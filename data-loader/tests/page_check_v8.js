@@ -1,4 +1,7 @@
-// page_check_v7.js -- DataLoader_v7.html in Chromium (Playwright).  Run: node tests/page_check_v7.js   (27 Nov 2026)
+// page_check_v8.js -- DataLoader_v8.html in Chromium (Playwright).  Run: node tests/page_check_v8.js   (28 Nov 2026)
+// v8: v7's checks, and three more: the steps for the Virtual Calculator, on the page and in the note that goes into the
+// zip, name the Prime Loader's button as it reads ("Load onto the Virtual Calculator"), and the current Prime Loader (the
+// one that prime-loader/index.html sends a browser to) has that button and the "Add a data file you were given" of step 2.
 // v7: v6's checks, and the note on a blank cell above a value (DataLoad beta 1i asks how the columns go together): it is
 // there for paired columns with a blank in the middle, names the columns and the two answers, and is not there for blanks only
 // at the foot, for one column, or for a blank only past the ninth column; a student's slip (a cell left empty in the middle
@@ -23,7 +26,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v7.html'));
+  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v8.html'));
   await p.waitForTimeout(500);
   const settle = () => p.waitForTimeout(450);
   const warn = async () => (await p.isVisible('#warnings')) ? await p.$$eval('#warnings li', l => l.map(x => x.textContent)) : [];
@@ -146,12 +149,24 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   const rm = await p.evaluate(() => readme('M1'));
   check('v7 the note in the zip has the sixth step, with both answers', /6\. If DataLoad says a column has a blank inside, choose "Pairs: keep complete rows"/.test(rm) &&
         /"Separate groups: drop blanks" when the columns are groups\./.test(rm), rm);
+  // ---- v8: the Prime Loader's button, by the name it carries ----
+  const howto = await p.textContent('ol.howto');
+  check('v8 the steps for the Virtual Calculator name the Prime Loader\'s button as it reads, Load onto the Virtual Calculator',
+        /Close the Virtual Calculator, then click Load onto the Virtual Calculator\./.test(howto) && !/click Load\./.test(howto), howto);
+  check('v8 ... and so does the note in the zip', /\r\n3\. Close the Virtual Calculator, then click Load onto the Virtual Calculator\.\r\n/.test(rm) && !/click Load\.\r\n/.test(rm), rm);
+  {
+    const pl = path.join(__dirname, '..', '..', 'prime-loader');
+    const cur = fs.readFileSync(path.join(pl, 'index.html'), 'utf8').match(/(PrimeLoader_v[0-9a-z]+\.html)/)[1];
+    const src = fs.readFileSync(path.join(pl, cur), 'utf8');
+    check('v8 ... and the current Prime Loader, ' + cur + ', has that button and, in its step 2, "Add a data file you were given"',
+          />Load onto the Virtual Calculator<\/button>/.test(src) && />Add a data file you were given/.test(src) && /<h2 id="s2">/.test(src), cur);
+  }
   await p.click('#clear'); await settle();
 
   // ---- v6: accessibility (WCAG 2.1 AA) ----
   {
     const narrow = await b.newContext({ viewport: { width: 320, height: 800 } }); const q = await narrow.newPage();
-    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v7.html'));
+    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v8.html'));
     const wide = () => q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('in a window 320 px wide the opened page does not scroll sideways', (await wide()) <= 0, await wide());
     await q.click('#example'); await q.waitForTimeout(300);
