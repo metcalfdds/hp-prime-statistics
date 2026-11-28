@@ -1,7 +1,10 @@
-// test_loader_v2s.js -- drives PrimeLoader_v2s.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v2t.js -- drives PrimeLoader_v2t.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v2s.js PrimeLoader_v2s.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v2t.js PrimeLoader_v2t.html PACK.zip
 //
+// v2t (28 Nov 2026, round 22): test_loader_v2s.js with the page's new name, its new sentence in the help ("loading never
+// deletes a program"), and one check more: wherever the page tells the student to click the Virtual Calculator's button,
+// it names the button as the button reads.  Starter pack v29 as before, so the cable's counted numbers are v2s's.
 // v2s (28 Nov 2026, round 21): test_loader_v2r.js with the page's new name and starter pack v29.  Every check is v2r's;
 // the counted numbers of the cable are new, because TTestLab beta 1n is 13,016 characters longer than beta 1m and
 // TTestLabG beta 1k 12,688 longer than beta 1j: the 30 programs that travel by cable are 4,091,012 characters,
@@ -456,7 +459,11 @@ function check(name, ok, detail) {
   check('the help has the Kit for the Virtual Calculator too, pointing at step 1', /Choose A real HP Prime in step 1/.test(await page.textContent('.help details:last-of-type')));
   check('the help says what became of a program that is gone: on a real HP Prime the book\'s other programs are taken off to make room and come back with their Sample; on the Virtual Calculator nothing is deleted',
         /On a real HP Prime: to make room, Send to the calculator takes the Statisticles programs that are not in the Sample you chose off the calculator/.test(await page.textContent('.help')) &&
-        /On the Virtual Calculator: Load never deletes a program\./.test(await page.textContent('.help')) && !/One chapter/.test(await page.evaluate(() => document.querySelector('main').innerText)));
+        /On the Virtual Calculator: loading never deletes a program\./.test(await page.textContent('.help')) && !/One chapter/.test(await page.evaluate(() => document.querySelector('main').innerText)));
+  { const src = fs.readFileSync(PAGE, 'utf8');
+    check('v2t: wherever the page tells the student to click the Virtual Calculator\'s button, it names the button as the button reads, Load onto the Virtual Calculator (5 places, and no bare "click Load")',
+          (src.match(/[Cc]lick (<b>)?Load onto the Virtual Calculator/g) || []).length === 5 && !/[Cc]lick (<b>)?Load(?! onto)/.test(src) && />Load onto the Virtual Calculator<\/button>/.test(src),
+          (src.match(/[Cc]lick (<b>)?Load\b.{0,30}/g) || [])); }
 
   // ---- 9b. from the Data Loader (?data=1): the page opens ready for a data file ----
   const dpg = await ctx.newPage();
@@ -482,8 +489,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v2s\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v2s\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v2t\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v2t\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -650,7 +657,7 @@ function check(name, ok, detail) {
         /went down the cable/.test(st.report[0]) && /Each download was then verified: the copy on the calculator is the same, character for character\./.test(st.report[0]) && /^To make room, the Statisticles programs that are not in your choice were taken off first \(those that were there\), and programs of your own were left where they are\. To load another Sample, choose that Sample in step 2 and click Send again\.$/.test(st.report[1]) && /^It took \d+(\.\d)? seconds\.$/.test(st.report[2]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v2s, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v2t, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + n + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
