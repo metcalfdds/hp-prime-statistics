@@ -53,7 +53,7 @@ Together, these 31 programs currently run to more than **95,000 lines**: 64,200 
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzc.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzd.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -270,6 +270,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **OCLab** (beta ver01, 28 November 2026): operating characteristic (OC) curves and power curves. For a test of a mean (a z-test, or a t-test worked out exactly by the noncentral t-distribution; two-sided, upper-tail or lower-tail) it draws one colored curve of P(do not reject H₀) for each of up to five sample sizes, with a marker to drag and the chance of not rejecting beside the chance of rejecting for every curve; one key turns the chart over to power. For a sampling plan (take n items, accept the lot with c or fewer defective ones) it draws the chance of accepting against the fraction defective, for one lot of N items (hypergeometric) or an endless process (binomial). A Tails page shows every tail area side by side for every curve; Find n gives the smallest sample for a wanted power, for the z-test and the t-test; Find gives the smallest plan that keeps a producer's and a consumer's risk. It does on the Prime what the HP-65 Stat Pac 2's programs 28 and 29 and the HP-67/97 Stat Pac 1's program 20 did, written new, and their two worked examples are among its examples, beside Student's sleep data of 1908. [Notes](docs/changes/OCLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
 
+**BayesLab** (beta ver01, 28 November 2026): Bayes' rule as a picture. Before the data there is a prior, a curve that says how believable each value of a proportion is; the data have a curve of their own; and the posterior is the two multiplied together. The student adds one case at a time with the buttons + Success and + Failure under the chart and watches the posterior move towards the data and grow narrower, with its credible interval beside Wilson's confidence interval and the data's weight in the posterior mean. It does the same for a mean with σ known (a normal prior, or a flat one), and for two proportions, where the chance that p₁ < p₂ stands beside the chance that p₁ > p₂. A red marker to drag gives the chance below it beside the chance above it on every chart. The areas under the Beta curve come from the Prime's own F commands, measured on the calculator first; the examples are a made-up coin, the grand juries of *Castaneda v. Partida* (1977) and the Rossi re-arrest experiment (1980). [Notes](docs/changes/BayesLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
+
 ---
 
 ## For programmers: where to find a feature
@@ -350,7 +352,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzc.md**](docs/lessons-learned_v7zzc.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzd.md**](docs/lessons-learned_v7zzd.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;

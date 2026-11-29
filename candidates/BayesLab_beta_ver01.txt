@@ -1,0 +1,1834 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BAYESLAB - beta ver01
+// Watch a belief being updated by data:
+//   a prior curve, the data's own curve and the posterior curve
+//   for a proportion, for a mean, and for two proportions,
+//   with a marker to drag and both tails at the marker
+// ============================================================
+// Author: Roger D. Metcalf, 2026.  Written with AI assistance
+//   (Anthropic Claude); concept, direction and all hardware
+//   testing by the author.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_BayesLab_beta_ver01.py checks every number against
+//   SciPy.
+//
+// Run BayesLab() from the Program Catalog.  The list BY_POST holds
+//   the posterior's numbers and stays in Home when the program ends:
+//   a proportion:    {a, b, mean, lower limit, upper limit,
+//                     chance below the marker, chance above it}
+//   a mean:          {mean, SD, lower limit, upper limit,
+//                     chance below the marker, chance above it}
+//   two proportions: {a1, b1, a2, b2, P(p1 > p2), P(p1 < p2)}
+//
+// WHAT IT TEACHES.  Bayes' rule, as a picture.  Before the data
+//   there is a PRIOR, a curve that says how believable each value
+//   of a proportion p is.  The data have a curve of their own, the
+//   LIKELIHOOD, which says how well each value of p explains what
+//   was seen.  The POSTERIOR is the prior times the likelihood,
+//   made to have an area of 1.  The student adds one case at a time
+//   and watches the posterior move and grow narrower.
+//   BayesTree, another program of this collection, shows Bayes'
+//   rule for a diagnostic test as a tree of 1,000 people.  BayesLab
+//   is about estimating a proportion or a mean, and none of
+//   BayesTree's pages is repeated here.  BayesLab was written new.
+//
+// HOW THE NUMBERS ARE MADE (each one is checked against SciPy):
+//   - A prior Beta(a, b) and k successes in n trials give the
+//     posterior Beta(a + k, b + n - k).  No integral is needed.
+//   - The Prime has no command for the Beta curve outside the CAS,
+//     and this collection keeps its numbers out of the CAS.  It
+//     has the F commands, and when F has (2a, 2b) degrees of
+//     freedom, a F / (b + a F) follows Beta(a, b).  So:
+//       lower tail at p = FISHER_CDF(2a, 2b, b p / (a (1 - p)))
+//       upper tail at p = FISHER_CDF(2b, 2a, a (1 - p) / (b p))
+//       a limit         = a f / (b + a f), f = FISHER_ICDF(2a, 2b, q)
+//     Each tail is a lower tail of its own F curve, so nothing is
+//     ever worked out as 1 minus a number close to 1.  The F
+//     commands refuse degrees of freedom that are not whole, which
+//     is why a and b are whole numbers or end in .5.
+//     (FProbe, a diagnostic, ran these three lines on the Virtual
+//     Calculator at 15 pairs of a and b up to 10,500: the tails
+//     agreed with SciPy to 6 digits or better even where a tail is
+//     1E-93, and the limits to 11 decimals.)
+//   - A curve's height is the F command's height at the curve's
+//     mean, carried to every other point by the Beta formula in
+//     logarithms (byBetaCv).
+//   - A mean with sigma known: the posterior is normal, in closed
+//     form; its tails are NORMALD_CDF's lower tails.
+//   - Two proportions: the chance that p1 > p2 is an integral over
+//     one posterior of the other's tail.  With p = sin(t)^2 a Beta
+//     curve is close to a normal curve in t, so 32 Gauss-Legendre
+//     nodes, which the program works out for itself (byGLInit),
+//     give 7 digits (byPgt).
+//
+// beta ver01 (28 Nov 2026): first version.  Roger, 28 Nov 2026:
+//   "yes lets start working on these extra programs for our
+//   advanced section"; and, of every screen that prints a tail
+//   area: "report both".  So the chance below the marker and the
+//   chance above it stand side by side, and so do the chance that
+//   p1 < p2 and the chance that p1 > p2.
+// ============================================================
+
+EXPORT BY_POST;
+
+// ---- what is being studied ----
+LOCAL byMode, byA0, byB0, byK1, byN1, byK2;
+LOCAL byN2, byM0, byS0, byFlat, bySg, byXb;
+LOCAL byNm, byLv, byMk;
+//  byMode 1 = a proportion, 2 = a mean (sigma known), 3 = two proportions
+//  byA0, byB0 the prior Beta(a, b); byK1 successes in byN1 trials
+//  (group 1), byK2 in byN2 (group 2)
+//  byM0, byS0 the normal prior of a mean, byFlat 1 = a flat prior;
+//  bySg sigma, byXb the sample mean, byNm the sample size
+//  byLv the level of the two intervals: 1 = 90%, 2 = 95%, 3 = 99%
+//  byMk the marker: a value of p, or of the mean
+
+// ---- the posterior, worked out by byPost ----
+LOCAL byQA, byQB, byRA, byRB, byPM, byPS;
+LOCAL byCLo, byCHi, byDLo, byDHi, byWLo, byWHi;
+LOCAL byDW, byGt, byLt, byDm, byLoT, byUpT;
+//  byQA, byQB the posterior Beta of group 1; byRA, byRB of group 2
+//  byPM, byPS the posterior mean and SD of a mean
+//  byCLo, byCHi the credible interval (group 1, or the mean);
+//  byDLo, byDHi group 2's; byWLo, byWHi the confidence interval
+//  byDW the data's weight in the posterior mean (0 to 1)
+//  byGt the chance that p1 > p2 and byLt the chance that p1 < p2
+//  byDm how many decimals a mean's numbers are printed with
+//  byLoT, byUpT the two tails that byTails last worked out
+
+// ---- the chart's window, and the kept curves ----
+LOCAL byX0, byX1, byW, byCt, byAw, byMd;
+LOCAL byAs, byOK, byCY, byYM, byUse;
+//  the window runs from byX0 to byX1; byW is half its width and
+//  byCt its center; byAw 1 = the program chooses the window;
+//  byMd is how many decimals the marker keeps and byAs one step of
+//  an arrow key; byOK 1 = the kept curves are up to date
+//  byCY the heights of three curves at 65 points each (slot 1 the
+//  prior, slot 2 the data alone or group 2, slot 3 the posterior
+//  or group 1); byUse which slots hold a curve; byYM the height
+//  that the top of the chart stands for
+
+// ---- the Gauss-Legendre nodes and weights (two proportions) ----
+LOCAL byGX, byGW;
+
+// ---- geometry, shared by the drawing and the touch code ----
+LOCAL byPL, byPR, byPT, byPB, byTX, byTY;
+//  the plot box, in pixels; byTX, byTY where the last tap landed
+
+// ---- house colours, glyphs, and the note under the chart ----
+LOCAL byBLUE, byMAG, byRED, byGRN, byORNG, byGRAY;
+LOCAL byFOOT, byGRID, byWHT, byBLK, byLORN, byLBLU;
+LOCAL bySHD, byLGRN, byLRED, byLMAG, byLGRY;
+LOCAL byAU, byXB, byNote, byNot2, byMn, byLvT;
+LOCAL byLvN;
+//  byAU turns radians into the angle unit that the calculator is
+//  using; byXB the x-bar glyph and byMn the minus sign that STRING
+//  writes; byNote and byNot2 are the two lines of a note under the
+//  chart, which lasts one frame; byLvT the tail outside each level
+//  and byLvN each level's name
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS
+// ------------------------------------------------------------
+
+// ---- byCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+byCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned s2).
+byF(fmV, fmD)
+BEGIN
+  RETURN byCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number as it was typed: up to six decimals, with the zeros at
+// the end taken off ("100", "0.05", "1.23").  A stripper of zeros
+// must look for the decimal point first, or 100 would become 1.
+byT(tvV)
+BEGIN
+  LOCAL tvS;
+  tvS := STRING(ROUND(tvV, 6), 2, 6);
+  IF INSTRING(tvS, ".") > 0 THEN
+    WHILE RIGHT(tvS, 1) == "0" DO tvS := LEFT(tvS, DIM(tvS) - 1); END;
+    IF RIGHT(tvS, 1) == "." THEN tvS := LEFT(tvS, DIM(tvS) - 1); END;
+  END;
+  RETURN byCm(tvS);
+END;
+
+// A probability for the screen, to four decimals.  A chance that
+// is small but not zero must never print as 0.0000, and one that
+// is close to 1 but not 1 must never print as 1.0000.  Only a
+// chance that is zero or one by the logic of the problem (no
+// defective items at all, for one) prints as 0.0000 or 1.0000.
+byP(ppV)
+BEGIN
+  IF ppV == 0 THEN RETURN "0.0000"; END;
+  IF ppV == 1 THEN RETURN "1.0000"; END;
+  IF ppV < 0.00005 THEN RETURN "< 0.0001"; END;
+  IF ppV >= 0.99995 THEN RETURN "> 0.9999"; END;
+  RETURN STRING(ROUND(ppV, 4), 2, 4);
+END;
+
+// Keeps a worked-out chance strictly between 0 and 1, so that byP
+// can tell it from a chance that is 0 or 1 by logic.  The Prime
+// keeps 12 digits, so the largest number below 1 is 1 - 1E-12.
+byCl(clV)
+BEGIN
+  RETURN MAX(1E-300, MIN(1 - 1E-12, clV));
+END;
+
+// The width in pixels of a NUMBER's text in font 1: a digit is 6
+// pixels, a period or a comma 3, the minus sign 5 (GlyphProbe, on
+// the Virtual Calculator).  Used to center the labels of the ticks.
+byNW(nwS)
+BEGIN
+  LOCAL nwI, nwW, nwC;
+  nwW := 0;
+  FOR nwI FROM 1 TO DIM(nwS) DO
+    nwC := MID(nwS, nwI, 1);
+    IF nwC == "." OR nwC == "," THEN
+      nwW := nwW + 3;
+    ELSE
+      IF nwC == byMn THEN nwW := nwW + 5; ELSE nwW := nwW + 6; END;
+    END;
+  END;
+  RETURN nwW;
+END;
+
+// The smallest "nice" number (1, 2 or 5 times a power of ten) that
+// is at least ncV: the chart's half-width and its tick step.
+byNice(ncV)
+BEGIN
+  LOCAL ncE, ncM;
+  ncE := 10 ^ FLOOR(LOG(ncV));
+  ncM := ncV / ncE;
+  // LOG can land a hair on the wrong side of a whole number
+  IF ncM < 1 THEN ncE := ncE / 10; ncM := ncM * 10; END;
+  IF ncM >= 10 THEN ncE := ncE * 10; ncM := ncM / 10; END;
+  IF ncM <= 1.0000001 THEN RETURN ncE; END;
+  IF ncM <= 2.0000001 THEN RETURN 2 * ncE; END;
+  IF ncM <= 5.0000001 THEN RETURN 5 * ncE; END;
+  RETURN 10 * ncE;
+END;
+
+// The next half-width on the 1-2-5 ladder: up (spD = 1) for a wider
+// chart, or down (spD = -1) for a closer one.  A half-width that is
+// not on the ladder (8, say) goes to the nearest step on its way.
+byStep(spV, spD)
+BEGIN
+  LOCAL spE, spM;
+  spE := 10 ^ FLOOR(LOG(spV) + 0.000000001);
+  spM := spV / spE;
+  IF spD > 0 THEN
+    IF spM < 1.9999999 THEN RETURN 2 * spE; END;
+    IF spM < 4.9999999 THEN RETURN 5 * spE; END;
+    RETURN 10 * spE;
+  END;
+  IF spM > 5.0000001 THEN RETURN 5 * spE; END;
+  IF spM > 2.0000001 THEN RETURN 2 * spE; END;
+  IF spM > 1.0000001 THEN RETURN spE; END;
+  RETURN spE / 2;
+END;
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+byDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+byAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  byDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in byTX, byTY).
+byWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  byDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  byTX := -1; byTY := -1;
+  IF SIZE(wm1) > 0 THEN byTX := wm1(1); byTY := wm1(2); wk := -1; END;
+  byDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// How many decimals a value of p is printed with: four, or six when
+// the value is within 0.01 of 0 or of 1, where four would hide it.
+byQd(qdV)
+BEGIN
+  IF qdV <= 0 OR qdV >= 1 THEN RETURN 4; END;
+  IF qdV < 0.01 OR qdV > 0.99 THEN RETURN 6; END;
+  RETURN 4;
+END;
+
+// A value of p with qvD decimals.
+byQ(qvV, qvD)
+BEGIN
+  RETURN STRING(ROUND(qvV, qvD), 2, qvD);
+END;
+
+// An interval for p, "0.3903 to 0.8907": both ends carry the same
+// count of decimals, so that they can be compared at a glance.
+byIv(ivA, ivB)
+BEGIN
+  LOCAL ivD;
+  ivD := MAX(byQd(ivA), byQd(ivB));
+  RETURN byQ(ivA, ivD) + " to " + byQ(ivB, ivD);
+END;
+
+// An interval for a mean.  The numbers lose decimals until the
+// text fits the 112 pixels at the right of the chart (byNW counts
+// every other character as wide as a digit, so the estimate errs
+// on the safe side).
+byMIv(mvA, mvB)
+BEGIN
+  LOCAL mvD, mvS;
+  mvD := byDm;
+  mvS := byF(mvA, mvD) + " to " + byF(mvB, mvD);
+  WHILE mvD > 0 AND byNW(mvS) > 110 DO
+    mvD := mvD - 1;
+    mvS := byF(mvA, mvD) + " to " + byF(mvB, mvD);
+  END;
+  RETURN mvS;
+END;
+
+// "Beta(8, 4)": a Beta curve's name, with its two numbers as typed.
+byBetaS(bsA, bsB)
+BEGIN
+  RETURN "Beta(" + byT(bsA) + ", " + byT(bsB) + ")";
+END;
+
+// A chance after "P(...)": "= 0.1133", or "< 0.0001" and "> 0.9999"
+// for a chance that four decimals cannot show.
+byPE(peV)
+BEGIN
+  IF peV == 0 THEN RETURN "= 0.0000"; END;
+  IF peV == 1 THEN RETURN "= 1.0000"; END;
+  IF peV < 0.00005 THEN RETURN "< 0.0001"; END;
+  IF peV >= 0.99995 THEN RETURN "> 0.9999"; END;
+  RETURN "= " + STRING(ROUND(peV, 4), 2, 4);
+END;
+
+// A count with its noun: "1 success" or "7 successes", "1 trial"
+// or "10 trials".
+byCnt(cnN, cnW)
+BEGIN
+  IF cnN == 1 THEN RETURN "1 " + cnW; END;
+  IF cnW == "success" THEN RETURN byF(cnN, 0) + " successes"; END;
+  RETURN byF(cnN, 0) + " " + cnW + "s";
+END;
+
+// A share as a percentage with one decimal: "83.3%".
+byPct(pcV)
+BEGIN
+  RETURN STRING(ROUND(100 * pcV, 1), 2, 1) + "%";
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// ---- byGLInit: the Gauss-Legendre nodes and weights ----
+// A Gauss-Legendre rule with 32 nodes integrates a smooth curve
+// almost exactly from only 32 heights.  The nodes are the roots of
+// the Legendre polynomial of degree 32.  Each root starts from a
+// well-known first guess and is polished by Newton's method; the
+// polynomial and the one before it come from the three-term
+// recurrence.  The roots are symmetric, so 16 are worked out and
+// mirrored.  The program builds the table itself, so no table of
+// digits is typed into the source.
+byGLInit()
+BEGIN
+  LOCAL glI, glX, glA, glB, glC, glK;
+  LOCAL glD, glT;
+  byGX := MAKELIST(0, glI, 1, 32, 1);
+  byGW := MAKELIST(0, glI, 1, 32, 1);
+  FOR glI FROM 1 TO 16 DO
+    // the first guess for root number glI, largest first; the angle
+    // is in radians, so byAU turns it into the calculator's unit
+    glX := COS(3.14159265359 * (glI - 0.25) / 32.5 * byAU);
+    glT := 0;
+    REPEAT
+      // glA = P(k-1) and glB = P(k) at glX, climbing from k = 1 to 32
+      glA := 1; glB := glX;
+      FOR glK FROM 2 TO 32 DO
+        glC := ((2 * glK - 1) * glX * glB - (glK - 1) * glA) / glK;
+        glA := glB; glB := glC;
+      END;
+      // the slope of P(32), then one step of Newton's method
+      glD := 32 * (glX * glB - glA) / (glX * glX - 1);
+      glC := glB / glD;
+      glX := glX - glC;
+      glT := glT + 1;
+    UNTIL ABS(glC) < 0.00000000001 OR glT >= 8;
+    // the slope once more, at the polished root, for the weight
+    glA := 1; glB := glX;
+    FOR glK FROM 2 TO 32 DO
+      glC := ((2 * glK - 1) * glX * glB - (glK - 1) * glA) / glK;
+      glA := glB; glB := glC;
+    END;
+    glD := 32 * (glX * glB - glA) / (glX * glX - 1);
+    byGX(glI) := -glX;
+    byGX(33 - glI) := glX;
+    byGW(glI) := 2 / ((1 - glX * glX) * glD * glD);
+    byGW(33 - glI) := byGW(glI);
+  END;
+END;
+
+// ---- byTails: both tails of Beta(btA, btB) at btX ----
+// Sets byLoT, the chance below btX, and byUpT, the chance above it.
+// If F has (2a, 2b) degrees of freedom, then a F / (b + a F) follows
+// Beta(a, b), so the chance that a Beta value is below p is the
+// chance that F is below b p / (a (1 - p)).  The upper tail is the
+// LOWER tail of the mirror image, Beta(b, a) at (1 - p): each tail
+// is worked out directly, and a tail of 1E-50 keeps its digits.
+byTails(btA, btB, btX)
+BEGIN
+  IF btX <= 0 THEN byLoT := 0; byUpT := 1; RETURN 0; END;
+  IF btX >= 1 THEN byLoT := 1; byUpT := 0; RETURN 0; END;
+  byLoT := byCl(FISHER_CDF(2 * btA, 2 * btB, btB * btX / (btA * (1 - btX))));
+  byUpT := byCl(FISHER_CDF(2 * btB, 2 * btA, btA * (1 - btX) / (btB * btX)));
+  RETURN 0;
+END;
+
+// ---- byQuant: the value of p that has the chance bqQ below it ----
+// The F command's own inverse, turned into a value of p.
+byQuant(bqA, bqB, bqQ)
+BEGIN
+  LOCAL bqF;
+  bqF := FISHER_ICDF(2 * bqA, 2 * bqB, bqQ);
+  RETURN bqA * bqF / (bqB + bqA * bqF);
+END;
+
+// ---- byLg: the logarithm of a Beta curve in the angle t ----
+// With p = sin(t)^2 a Beta(a, b) curve becomes
+// sin(t)^(2a - 1) cos(t)^(2b - 1), apart from a constant.  This
+// returns its logarithm; lgT is in radians, and byAU turns it into
+// the unit that the calculator is using.  A power of 0 is left
+// out, so that LN is never asked for at the very end of the range.
+byLg(lgA, lgB, lgT)
+BEGIN
+  LOCAL lgV;
+  lgV := 0;
+  IF lgA <> 0.5 THEN lgV := lgV + (2 * lgA - 1) * LN(SIN(lgT * byAU)); END;
+  IF lgB <> 0.5 THEN lgV := lgV + (2 * lgB - 1) * LN(COS(lgT * byAU)); END;
+  RETURN lgV;
+END;
+
+// ---- byPgt: the chance that p1 > p2, and the chance that p1 < p2 ----
+// Sets byGt and byLt.  The chance that p1 > p2 is the average, over
+// every value x that p1 can take, of the chance that p2 is below x.
+// The average is taken over the SHARPER of the two posteriors (the
+// one with the larger a + b), because the other one's tail is then
+// smooth across the range.  In the angle t, where p = sin(t)^2,
+// the sharper curve is close to a normal curve with a standard
+// deviation of 1 / (2 sqrt(a + b)), so the range is found by
+// walking out from the curve's top in quarter steps of that until
+// the curve has fallen by a factor of e^34, and 32 Gauss-Legendre
+// nodes across the range give 7 digits.  The weights are divided
+// by their own sum, so the curve's constant is never needed.
+byPgt()
+BEGIN
+  LOCAL pgA, pgB, pgC, pgD, pgS, pgT;
+  LOCAL pgTop, pgStp, pgHi, pgLo, pgI, pgH;
+  LOCAL pgF, pgG, pgL, pgTot, pgX, pgHp;
+  IF SIZE(byGX) == 0 THEN byGLInit(); END;
+  pgHp := 1.5707963267949;
+  // pgA, pgB the sharper posterior; pgC, pgD the other one;
+  // pgS = 1 when the sharper one is group 2
+  pgA := byQA; pgB := byQB; pgC := byRA; pgD := byRB; pgS := 0;
+  IF byQA + byQB < byRA + byRB THEN
+    pgA := byRA; pgB := byRB; pgC := byQA; pgD := byQB; pgS := 1;
+  END;
+  // the angle at which the sharper curve is highest
+  pgT := pgHp / 2;
+  IF pgB > 0.5 THEN
+    pgT := 0;
+    IF pgA > 0.5 THEN pgT := ATAN(SQRT((2 * pgA - 1) / (2 * pgB - 1))) / byAU; END;
+  ELSE
+    IF pgA > 0.5 THEN pgT := pgHp; END;
+  END;
+  pgTop := byLg(pgA, pgB, MIN(pgHp - 0.000000001, MAX(0.000000001, pgT)));
+  pgStp := 0.25 / SQRT(pgA + pgB);
+  // walk up from the top, a counted number of steps
+  pgHi := pgT; pgG := 1; pgI := 0;
+  WHILE pgG == 1 AND pgI < 400 DO
+    IF pgHi + pgStp >= pgHp - 0.000001 THEN
+      pgHi := pgHp; pgG := 0;
+    ELSE
+      IF byLg(pgA, pgB, pgHi + pgStp) - pgTop <= -34 THEN pgG := 0; END;
+      pgHi := pgHi + pgStp;
+    END;
+    pgI := pgI + 1;
+  END;
+  // and down
+  pgLo := pgT; pgG := 1; pgI := 0;
+  WHILE pgG == 1 AND pgI < 400 DO
+    IF pgLo - pgStp <= 0.000001 THEN
+      pgLo := 0; pgG := 0;
+    ELSE
+      IF byLg(pgA, pgB, pgLo - pgStp) - pgTop <= -34 THEN pgG := 0; END;
+      pgLo := pgLo - pgStp;
+    END;
+    pgI := pgI + 1;
+  END;
+  // the average: pgF gathers the chance that the other p is below
+  // the sharper one, pgL the chance that it is above
+  pgF := 0; pgL := 0; pgTot := 0;
+  FOR pgI FROM 1 TO 32 DO
+    pgX := (pgLo + pgHi) / 2 + (pgHi - pgLo) / 2 * byGX(pgI);
+    pgH := byGW(pgI) * EXP(MAX(-1000, byLg(pgA, pgB, pgX) - pgTop));
+    byTails(pgC, pgD, SIN(pgX * byAU) ^ 2);
+    pgF := pgF + pgH * byLoT;
+    pgL := pgL + pgH * byUpT;
+    pgTot := pgTot + pgH;
+  END;
+  IF pgS == 0 THEN
+    byGt := byCl(pgF / pgTot); byLt := byCl(pgL / pgTot);
+  ELSE
+    byGt := byCl(pgL / pgTot); byLt := byCl(pgF / pgTot);
+  END;
+  RETURN 0;
+END;
+
+// ---- byPost: the posterior and its two intervals ----
+// Everything that follows from the prior, the data and the level.
+// A credible interval has equal tails: the chance below its lower
+// limit is the same as the chance above its upper limit.  The upper
+// limit is 1 minus a LOWER limit of the mirror image, Beta(b, a),
+// so no command is asked for a chance close to 1.
+byPost()
+BEGIN
+  LOCAL poQ, poZ, poP, poT, poV;
+  poQ := byLvT(byLv);
+  poZ := -NORMALD_ICDF(0, 1, poQ);
+  IF byMode == 2 THEN
+    IF byFlat == 1 THEN
+      // a flat prior: the posterior is the data's own curve
+      byPM := byXb; byPS := bySg / SQRT(byNm); byDW := 1;
+    ELSE
+      // precisions add: 1 / s0^2 from the prior, n / sigma^2 from
+      // the data; the data's weight is the data's share of the sum
+      poT := 1 / byS0 ^ 2 + byNm / bySg ^ 2;
+      byDW := byNm / bySg ^ 2 / poT;
+      byPM := byM0 + byDW * (byXb - byM0);
+      byPS := 1 / SQRT(poT);
+    END;
+    byCLo := byPM - poZ * byPS; byCHi := byPM + poZ * byPS;
+    poV := poZ * bySg / SQRT(byNm);
+    byWLo := byXb - poV; byWHi := byXb + poV;
+    // three significant digits of the posterior's SD
+    byDm := MAX(0, MIN(6, 2 - FLOOR(LOG(byPS) + 0.000000001)));
+    RETURN 0;
+  END;
+  // ---- a proportion (group 1) ----
+  byQA := byA0 + byK1; byQB := byB0 + byN1 - byK1;
+  byCLo := byQuant(byQA, byQB, poQ);
+  byCHi := 1 - byQuant(byQB, byQA, poQ);
+  byDW := byN1 / (byA0 + byB0 + byN1);
+  // Wilson's confidence interval, from the data alone
+  byWLo := 0; byWHi := 1;
+  IF byN1 > 0 THEN
+    poP := byK1 / byN1; poT := poZ * poZ / byN1;
+    poV := poZ * SQRT(MAX(0, poP * (1 - poP) / byN1 + poT / (4 * byN1)));
+    byWLo := MAX(0, (poP + poT / 2 - poV) / (1 + poT));
+    byWHi := MIN(1, (poP + poT / 2 + poV) / (1 + poT));
+    // With no failure the upper limit is exactly 1, and with no
+    // success the lower limit is exactly 0.  The formula gives them
+    // exactly, but in the calculator's 12 digits 1 came out a hair
+    // below 1 (one success in one trial, on the Virtual Calculator,
+    // 28 Nov 2026), and the interval then printed with six decimals.
+    IF byK1 == byN1 THEN byWHi := 1; END;
+    IF byK1 == 0 THEN byWLo := 0; END;
+  END;
+  // ---- the second group ----
+  IF byMode == 3 THEN
+    byRA := byA0 + byK2; byRB := byB0 + byN2 - byK2;
+    byDLo := byQuant(byRA, byRB, poQ);
+    byDHi := 1 - byQuant(byRB, byRA, poQ);
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE CHART'S WINDOW AND THE MARKER
+// ------------------------------------------------------------
+
+// From pixels to the chart's units, and back.
+byXP(xpV)
+BEGIN
+  RETURN IP(byPL + (xpV - byX0) / (byX1 - byX0) * (byPR - byPL) + 0.5);
+END;
+
+byYP(ypV)
+BEGIN
+  RETURN IP(byPB - ypV * (byPB - byPT) + 0.5);
+END;
+
+byXV(xvP)
+BEGIN
+  RETURN byX0 + (xvP - byPL) / (byPR - byPL) * (byX1 - byX0);
+END;
+
+// Sets the window's two ends from its center and its half-width,
+// then the count of decimals that one pixel is worth and the step
+// of an arrow key.  A proportion lives from 0 to 1, so its window
+// is pushed back inside that range.
+byWin()
+BEGIN
+  IF byMode == 2 THEN
+    byX0 := byCt - byW; byX1 := byCt + byW;
+  ELSE
+    IF byW >= 0.5 THEN
+      byW := 0.5; byCt := 0.5; byX0 := 0; byX1 := 1;
+    ELSE
+      byX0 := byCt - byW; byX1 := byCt + byW;
+      IF byX0 < 0 THEN byX0 := 0; byX1 := 2 * byW; END;
+      IF byX1 > 1 THEN byX1 := 1; byX0 := 1 - 2 * byW; END;
+    END;
+  END;
+  byMd := MAX(0, MIN(10, -FLOOR(LOG((byX1 - byX0) / 188))));
+  byAs := byNice((byX1 - byX0) / 40);
+  byOK := 0;
+END;
+
+// Moves the marker to smV: kept inside the window and rounded to
+// what a pixel is worth.  Returns 1 when the marker moved.
+bySetMk(smV)
+BEGIN
+  LOCAL smN;
+  smN := ROUND(MAX(byX0, MIN(byX1, smV)), byMd);
+  smN := MAX(byX0, MIN(byX1, smN));
+  IF smN <> byMk THEN byMk := smN; RETURN 1; END;
+  RETURN 0;
+END;
+
+// One press of the Left or the Right key.
+byArrow(arD)
+BEGIN
+  RETURN bySetMk(byMk + arD * byAs);
+END;
+
+// Chooses a window with round ends that holds the posterior whole:
+// six of its standard deviations each way for a proportion (for
+// two proportions, both posteriors).  The ends are whole steps of a
+// nice number, a quarter of the range or a little more.  auK = 1
+// keeps the marker where it is when the new window still shows it;
+// otherwise the marker goes to the middle of the window.
+byAuto(auK)
+BEGIN
+  LOCAL auM, auS, auL, auH, auQ, auO;
+  LOCAL auT;
+  auO := byMk;
+  IF byMode == 2 THEN
+    // room for the posterior, for the data's own curve, and for as
+    // much of the prior as 12 of the posterior's SDs allow
+    auT := 4 * byPS;
+    IF byFlat == 0 THEN auT := MAX(auT, MIN(ABS(byM0 - byPM) + 2 * byS0, 12 * byPS)); END;
+    auT := MAX(auT, ABS(byXb - byPM) + 3 * bySg / SQRT(byNm));
+    auL := byPM - auT; auH := byPM + auT;
+  ELSE
+    auM := byQA / (byQA + byQB);
+    auS := SQRT(byQA * byQB / ((byQA + byQB) ^ 2 * (byQA + byQB + 1)));
+    auL := auM - 6 * auS; auH := auM + 6 * auS;
+    IF byMode == 3 THEN
+      auM := byRA / (byRA + byRB);
+      auS := SQRT(byRA * byRB / ((byRA + byRB) ^ 2 * (byRA + byRB + 1)));
+      auL := MIN(auL, auM - 6 * auS); auH := MAX(auH, auM + 6 * auS);
+    END;
+    auL := MAX(0, auL); auH := MIN(1, auH);
+  END;
+  IF byMode <> 2 AND auH - auL >= 0.6 THEN
+    byW := 0.5; byCt := 0.5;           // the whole scale, 0 to 1
+  ELSE
+    auQ := byNice((auH - auL) / 4);
+    auL := FLOOR(auL / auQ + 0.000000001) * auQ;
+    auH := CEILING(auH / auQ - 0.000000001) * auQ;
+    byW := (auH - auL) / 2; byCt := (auL + auH) / 2;
+  END;
+  byWin();
+  byMk := byX0 - 1;                    // so that bySetMk sees a change
+  IF auK == 1 AND auO >= byX0 AND auO <= byX1 THEN
+    bySetMk(auO);
+  ELSE
+    bySetMk((byX0 + byX1) / 2);
+  END;
+END;
+
+// Everything that follows a change of the prior, the data or the
+// level.  chK is handed on to byAuto.  Comparing two proportions
+// takes a moment on a calculator, so the screen says so.
+byChanged(chK)
+BEGIN
+  byPost();
+  IF byMode == 3 THEN
+    RECT_P(G0, 30, 86, 182, 108, byORNG, byLORN);
+    TEXTOUT_P("Working: comparing the two", G0, 38, 92, 1, byBLK, 140);
+    byPgt();
+  END;
+  IF byAw == 1 THEN byAuto(chK); END;
+  byOK := 0;
+END;
+
+// The Closer key (zmD = -1) and the Wider key (zmD = 1).  The chart
+// zooms about the marker, so the marker always stays in sight.  At
+// the end of the ladder the chart stays as it is, and the note
+// under the chart says so.  The narrowest half-width is 0.0002 for a
+// proportion; for a mean it is about seven digits below the size
+// of the window's center.  Each limit is written between two steps
+// of the ladder (0.00015), so that no step can land exactly on it.
+byZoom(zmD)
+BEGIN
+  LOCAL zmW, zmQ, zmO;
+  zmW := byStep(byW, zmD);
+  IF byMode == 2 THEN
+    IF zmW < MAX(ABS(byCt), 1) * 0.00000015 THEN byNote := "The chart cannot go"; byNot2 := "any closer than this."; RETURN 0; END;
+    IF zmW > 100000 THEN byNote := "The chart cannot go"; byNot2 := "any wider than this."; RETURN 0; END;
+  ELSE
+    IF zmW < 0.00015 THEN byNote := "The chart cannot go"; byNot2 := "any closer than this."; RETURN 0; END;
+    IF zmD > 0 AND byW >= 0.5 THEN byNote := "The chart already shows"; byNot2 := "every value from 0 to 1."; RETURN 0; END;
+  END;
+  zmO := byMk;
+  byW := zmW;
+  zmQ := byNice(byW / 2);
+  byCt := ROUND(zmO / zmQ, 0) * zmQ;
+  byAw := 0;                           // from now on the window is the student's
+  byWin();
+  byMk := byX0 - 1;
+  bySetMk(zmO);
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE CURVES: worked out once, kept, and drawn from the list
+// ------------------------------------------------------------
+
+// ---- byBetaCv: a Beta curve's height at 65 points across the window ----
+// Fills slot bcS of byCY.  The F command gives the height at the
+// curve's own mean, where F = 1:
+//   height at the mean = FISHER(2a, 2b, 1) (a + b)^2 / (a b)
+// Every other height follows from the Beta formula, as a ratio to
+// the height at the mean and in logarithms, so that nothing
+// overflows:
+//   ln(ratio) = (a - 1)(ln x - ln m) + (b - 1)(ln(1 - x) - ln(1 - m))
+// One call of the F command and 65 logarithms make a whole curve.
+// At the very ends of the scale the curve is 0 (a or b above 1),
+// a plain number (a or b equal to 1) or off the top of any chart
+// (a or b below 1), which is kept as 1E99.
+byBetaCv(bcS, bcA, bcB)
+BEGIN
+  LOCAL bcI, bcX, bcM, bcD, bcE, bcO;
+  LOCAL bcP, bcQ;
+  bcM := bcA / (bcA + bcB);
+  bcD := FISHER(2 * bcA, 2 * bcB, 1) * (bcA + bcB) ^ 2 / (bcA * bcB);
+  bcP := LN(bcM); bcQ := LN(1 - bcM);
+  bcO := (bcS - 1) * 65;
+  FOR bcI FROM 0 TO 64 DO
+    bcX := byX0 + (byX1 - byX0) * bcI / 64;
+    IF bcI == 64 THEN bcX := byX1; END;
+    bcE := 0;
+    IF bcX <= 0 THEN
+      IF bcA < 1 THEN bcE := 1E99; END;
+      IF bcA == 1 THEN bcE := bcD * EXP(-(bcB - 1) * bcQ); END;
+    ELSE
+      IF bcX >= 1 THEN
+        IF bcB < 1 THEN bcE := 1E99; END;
+        IF bcB == 1 THEN bcE := bcD * EXP(-(bcA - 1) * bcP); END;
+      ELSE
+        bcE := bcD * EXP(MAX(-1000, MIN(1000, (bcA - 1) * (LN(bcX) - bcP) + (bcB - 1) * (LN(1 - bcX) - bcQ))));
+      END;
+    END;
+    byCY(bcO + bcI + 1) := bcE;
+  END;
+  byUse(bcS) := 1;
+END;
+
+// ---- byNormCv: a normal curve's height at the same 65 points ----
+// 2.50662827463 is the square root of two pi.
+byNormCv(nvS, nvM, nvD)
+BEGIN
+  LOCAL nvI, nvX, nvZ, nvO;
+  nvO := (nvS - 1) * 65;
+  FOR nvI FROM 0 TO 64 DO
+    nvX := byX0 + (byX1 - byX0) * nvI / 64;
+    nvZ := (nvX - nvM) / nvD;
+    byCY(nvO + nvI + 1) := EXP(MAX(-1000, -nvZ * nvZ / 2)) / (nvD * 2.50662827463);
+  END;
+  byUse(nvS) := 1;
+END;
+
+// The height of the curve in slot cvS at any x in the window, on a
+// straight line between the two kept points on either side.
+byCvAt(cvS, cvX)
+BEGIN
+  LOCAL cvT, cvI, cvA, cvB;
+  cvT := MAX(0, MIN(64, (cvX - byX0) / (byX1 - byX0) * 64));
+  cvI := MIN(63, IP(cvT));
+  cvA := byCY((cvS - 1) * 65 + cvI + 1);
+  cvB := byCY((cvS - 1) * 65 + cvI + 2);
+  RETURN cvA + (cvT - cvI) * (cvB - cvA);
+END;
+
+// From a height to a pixel row, kept inside the plot box: a curve
+// that runs off the top is drawn along the top.
+byCvY(cyV)
+BEGIN
+  IF cyV >= byYM THEN RETURN byPT + 1; END;
+  RETURN MAX(byPT + 1, MIN(byPB - 1, byYP(cyV / byYM)));
+END;
+
+// Everything on the chart that does not move with the marker goes
+// into G2 once: the titles, the box, the ticks, the shaded credible
+// interval, the curves, the posterior's numbers at the right, and
+// the buttons or the bar under the chart.  A frame then starts from
+// a copy of G2 (BLIT_P is nearly free).
+byStatic()
+BEGIN
+  LOCAL stK, stI, stA, stB, stC, stD;
+  LOCAL stS, stT, stN, stX, stY, stQ;
+  LOCAL stE, stF, stG, stR, stV;
+  DIMGROB_P(G2, 320, 240, byWHT);
+  // ---- the title, the data, and which curve is which ----
+  IF byMode == 1 THEN
+    TEXTOUT_P("A proportion: prior to posterior", G2, 6, 1, 2, byBLUE, 310);
+    IF byN1 == 0 THEN
+      stS := "Data: none yet.  Tap + Success or + Failure.";
+    ELSE
+      stS := "Data: " + byCnt(byK1, "success") + " in " + byCnt(byN1, "trial");
+    END;
+  END;
+  IF byMode == 2 THEN
+    TEXTOUT_P("A mean: prior to posterior", G2, 6, 1, 2, byBLUE, 310);
+    stS := "Data: " + byXB + " = " + byT(byXb) + ", n = " + byF(byNm, 0) + ", σ = " + byT(bySg);
+  END;
+  IF byMode == 3 THEN
+    TEXTOUT_P("Two proportions: which is larger?", G2, 6, 1, 2, byBLUE, 310);
+    stS := "Data: " + byF(byK1, 0) + " of " + byF(byN1, 0) + " and " + byF(byK2, 0) + " of " + byF(byN2, 0);
+  END;
+  TEXTOUT_P(stS, G2, 6, 16, 1, byGRAY, 310);
+  // the prior's name stands beside its gray square when it fits
+  // the 132 pixels there
+  stS := "prior " + byBetaS(byA0, byB0);
+  IF byMode == 2 THEN
+    IF byFlat == 1 THEN
+      stS := "prior: flat, not drawn";
+    ELSE
+      stS := "prior: mean " + byT(byM0) + ", SD " + byT(byS0);
+      IF DIM(stS) > 24 THEN stS := "prior"; END;
+    END;
+  END;
+  RECT_P(G2, 6, 30, 12, 36, byGRAY);
+  TEXTOUT_P(stS, G2, 16, 28, 1, byGRAY, 132);
+  IF byMode == 3 THEN
+    RECT_P(G2, 152, 30, 158, 36, byBLUE);
+    TEXTOUT_P("group 1", G2, 162, 28, 1, byBLUE, 56);
+    RECT_P(G2, 222, 30, 228, 36, byMAG);
+    TEXTOUT_P("group 2", G2, 232, 28, 1, byMAG, 80);
+  ELSE
+    RECT_P(G2, 152, 30, 158, 36, byGRN);
+    RECT_P(G2, 222, 30, 228, 36, byBLUE);
+    IF byMode == 1 AND byN1 == 0 THEN
+      TEXTOUT_P("no data yet", G2, 162, 28, 1, byGRN, 56);
+    ELSE
+      TEXTOUT_P("data alone", G2, 162, 28, 1, byGRN, 56);
+    END;
+    TEXTOUT_P("posterior", G2, 232, 28, 1, byBLUE, 80);
+  END;
+  // ---- the box ----
+  RECT_P(G2, byPL, byPT, byPR, byPB, byGRAY, byWHT);
+  // ---- the ticks across: a nice step, about five of them ----
+  stT := byNice((byX1 - byX0) / 5);
+  stD := MAX(0, MIN(10, -FLOOR(LOG(stT) + 0.000000001)));
+  stA := CEILING(byX0 / stT - 0.000000001) * stT;
+  // wide labels are written at every other tick
+  stE := MAX(byNW(byF(byX0, stD)), byNW(byF(byX1, stD)));
+  stG := 1;
+  IF stE + 8 > stT / (byX1 - byX0) * (byPR - byPL) THEN stG := 2; END;
+  stN := 0;
+  stR := -100;
+  WHILE stA <= byX1 + stT * 0.000000001 AND stN < 40 DO
+    IF ABS(stA) < stT / 1000 THEN stA := 0; END;
+    stX := byXP(stA);
+    IF stX > byPL AND stX < byPR THEN LINE_P(G2, stX, byPT + 1, stX, byPB - 1, byGRID); END;
+    LINE_P(G2, stX, byPB, stX, byPB + 3, byGRAY);
+    IF stN MOD stG == 0 THEN
+      stS := byF(stA, stD);
+      stF := byNW(stS);
+      // a label ends two pixels inside the chart's right edge at
+      // most, clear of the numbers at the right; a label pushed in
+      // from an edge can land on its neighbor, and then it is left out
+      stQ := MAX(2, MIN(byPR - 2 - stF, stX - IP(stF / 2)));
+      IF stQ >= stR + 6 THEN
+        TEXTOUT_P(stS, G2, stQ, byPB + 8, 1, byGRAY, stF + 4);
+        stR := stQ + stF;
+      END;
+    END;
+    stN := stN + 1;
+    stA := stA + stT;
+  END;
+  // ---- the credible interval, shaded under the posterior, one
+  //      pixel column at a time ----
+  IF byMode <> 3 AND byCHi > byX0 AND byCLo < byX1 THEN
+    stA := MAX(byPL + 1, byXP(MAX(byCLo, byX0)));
+    stB := MIN(byPR - 1, byXP(MIN(byCHi, byX1)));
+    FOR stX FROM stA TO stB DO
+      stY := byCvY(byCvAt(3, byXV(stX)));
+      IF stY < byPB - 1 THEN LINE_P(G2, stX, stY, stX, byPB - 1, bySHD); END;
+    END;
+  END;
+  // ---- the curves, from the kept list: the prior thin, the
+  //      others two pixels thick ----
+  FOR stK FROM 1 TO 3 DO
+    IF byUse(stK) == 1 THEN
+      stC := byGRAY;
+      IF stK == 2 THEN
+        stC := byGRN;
+        IF byMode == 3 THEN stC := byMAG; END;
+      END;
+      IF stK == 3 THEN stC := byBLUE; END;
+      stQ := (stK - 1) * 65;
+      FOR stI FROM 1 TO 64 DO
+        stA := IP(byPL + (byPR - byPL) * (stI - 1) / 64 + 0.5);
+        stB := IP(byPL + (byPR - byPL) * stI / 64 + 0.5);
+        stE := byCvY(byCY(stQ + stI));
+        stF := byCvY(byCY(stQ + stI + 1));
+        LINE_P(G2, stA, stE, stB, stF, stC);
+        IF stK > 1 THEN LINE_P(G2, stA, stE + 1, stB, stF + 1, stC); END;
+      END;
+    END;
+  END;
+  // ---- the posterior's numbers, at the right ----
+  IF byMode == 1 THEN
+    stV := byQA / (byQA + byQB);
+    TEXTOUT_P("Posterior", G2, 206, 40, 1, byGRAY, 112);
+    TEXTOUT_P(byBetaS(byQA, byQB), G2, 206, 52, 1, byBLUE, 112);
+    TEXTOUT_P("mean " + byQ(stV, byQd(stV)), G2, 206, 64, 1, byBLK, 112);
+    TEXTOUT_P(byLvN(byLv) + " credible:", G2, 206, 78, 1, byGRAY, 112);
+    TEXTOUT_P(byIv(byCLo, byCHi), G2, 206, 90, 1, byBLK, 112);
+    TEXTOUT_P(byLvN(byLv) + " Wilson CI:", G2, 206, 104, 1, byGRAY, 112);
+    IF byN1 > 0 THEN
+      TEXTOUT_P(byIv(byWLo, byWHi), G2, 206, 116, 1, byBLK, 112);
+    ELSE
+      TEXTOUT_P("no data yet", G2, 206, 116, 1, byBLK, 112);
+    END;
+    TEXTOUT_P("Data's weight", G2, 206, 130, 1, byGRAY, 112);
+    TEXTOUT_P(byPct(byDW), G2, 206, 142, 1, byBLK, 112);
+  END;
+  IF byMode == 2 THEN
+    TEXTOUT_P("Posterior", G2, 206, 40, 1, byGRAY, 112);
+    TEXTOUT_P("mean " + byF(byPM, byDm), G2, 206, 52, 1, byBLUE, 112);
+    TEXTOUT_P("SD " + byF(byPS, MIN(8, byDm + 1)), G2, 206, 64, 1, byBLK, 112);
+    TEXTOUT_P(byLvN(byLv) + " credible:", G2, 206, 78, 1, byGRAY, 112);
+    TEXTOUT_P(byMIv(byCLo, byCHi), G2, 206, 90, 1, byBLK, 112);
+    TEXTOUT_P(byLvN(byLv) + " z-interval:", G2, 206, 104, 1, byGRAY, 112);
+    TEXTOUT_P(byMIv(byWLo, byWHi), G2, 206, 116, 1, byBLK, 112);
+    TEXTOUT_P("Data's weight", G2, 206, 130, 1, byGRAY, 112);
+    TEXTOUT_P(byPct(byDW), G2, 206, 142, 1, byBLK, 112);
+  END;
+  IF byMode == 3 THEN
+    RECT_P(G2, 206, 42, 212, 48, byBLUE);
+    TEXTOUT_P("Group 1", G2, 216, 40, 1, byBLUE, 100);
+    TEXTOUT_P(byBetaS(byQA, byQB), G2, 206, 52, 1, byBLK, 112);
+    stV := byQA / (byQA + byQB);
+    TEXTOUT_P("mean " + byQ(stV, byQd(stV)), G2, 206, 64, 1, byBLK, 112);
+    RECT_P(G2, 206, 80, 212, 86, byMAG);
+    TEXTOUT_P("Group 2", G2, 216, 78, 1, byMAG, 100);
+    TEXTOUT_P(byBetaS(byRA, byRB), G2, 206, 90, 1, byBLK, 112);
+    stV := byRA / (byRA + byRB);
+    TEXTOUT_P("mean " + byQ(stV, byQd(stV)), G2, 206, 102, 1, byBLK, 112);
+    TEXTOUT_P("Chance that", G2, 206, 170, 1, byGRAY, 112);
+    TEXTOUT_P("p₁ < p₂", G2, 206, 182, 1, byMAG, 50);
+    TEXTOUT_P(byP(byLt), G2, 262, 182, 1, byBLK, 56);
+    TEXTOUT_P("p₁ > p₂", G2, 206, 194, 1, byBLUE, 50);
+    TEXTOUT_P(byP(byGt), G2, 262, 194, 1, byBLK, 56);
+  END;
+  // ---- under the chart ----
+  IF byMode == 1 THEN
+    // three buttons: one more success, one more failure, start over
+    RECT_P(G2, 12, 171, 80, 189, byGRN, byLGRN);
+    TEXTOUT_P("+ Success", G2, 21, 175, 1, byBLK, 58);
+    RECT_P(G2, 84, 171, 152, 189, byRED, byLRED);
+    TEXTOUT_P("+ Failure", G2, 95, 175, 1, byBLK, 56);
+    RECT_P(G2, 156, 171, 200, 189, byORNG, byLORN);
+    TEXTOUT_P("Reset", G2, 165, 175, 1, byBLK, 34);
+  END;
+  IF byMode == 2 THEN
+    // a bar cut where the prior's weight ends and the data's begins
+    stA := IP(12 + 188 * (1 - byDW) + 0.5);
+    RECT_P(G2, 12, 172, 200, 186, byGRAY, byLGRN);
+    IF stA > 13 THEN RECT_P(G2, 12, 172, MIN(200, stA), 186, byGRAY, byLGRY); END;
+    IF stA - 12 >= 40 THEN TEXTOUT_P("prior", G2, 16, 174, 1, byBLK, 32); END;
+    IF 200 - stA >= 40 THEN TEXTOUT_P("data", G2, stA + 4, 174, 1, byBLK, 30); END;
+  END;
+  IF byMode == 3 THEN
+    // a bar cut in the proportion of the two chances
+    stA := IP(12 + 188 * byLt + 0.5);
+    RECT_P(G2, 12, 172, 200, 186, byGRAY, bySHD);
+    IF stA > 13 THEN RECT_P(G2, 12, 172, MIN(200, stA), 186, byGRAY, byLMAG); END;
+    IF stA - 12 >= 52 THEN TEXTOUT_P("p₁ < p₂", G2, 16, 174, 1, byBLK, 46); END;
+    IF 200 - stA >= 52 THEN TEXTOUT_P("p₁ > p₂", G2, stA + 4, 174, 1, byBLK, 46); END;
+  END;
+END;
+
+// Works out every curve at 65 points across the window, and the
+// height that the top of the chart stands for: a little above the
+// tallest point in sight.  A height that is off any scale (1E99,
+// the end of a curve with a or b below 1) is not counted.
+byBuild()
+BEGIN
+  LOCAL buI, buV, buM, buK;
+  byUse := {0, 0, 0};
+  IF byMode == 2 THEN
+    IF byFlat == 0 THEN byNormCv(1, byM0, byS0); END;
+    byNormCv(2, byXb, bySg / SQRT(byNm));
+    byNormCv(3, byPM, byPS);
+  ELSE
+    byBetaCv(1, byA0, byB0);
+    IF byMode == 1 THEN
+      // the data alone: the likelihood of k successes in n trials,
+      // made to have an area of 1, is the curve Beta(k + 1, n - k + 1)
+      IF byN1 > 0 THEN byBetaCv(2, byK1 + 1, byN1 - byK1 + 1); END;
+    ELSE
+      byBetaCv(2, byRA, byRB);
+    END;
+    byBetaCv(3, byQA, byQB);
+  END;
+  buM := 0;
+  FOR buK FROM 1 TO 3 DO
+    IF byUse(buK) == 1 THEN
+      FOR buI FROM 1 TO 65 DO
+        buV := byCY((buK - 1) * 65 + buI);
+        IF buV < 1E90 AND buV > buM THEN buM := buV; END;
+      END;
+    END;
+  END;
+  IF buM <= 0 THEN buM := 1; END;
+  byYM := buM * 1.06;
+  byStatic();
+  byOK := 1;
+END;
+
+// One frame: the kept picture, then the marker, a dot where the
+// marker crosses each curve, and the chance below the marker beside
+// the chance above it.  The list BY_POST is filled here, so Home
+// always has the numbers last shown.
+byDraw()
+BEGIN
+  LOCAL dwX, dwY, dwS, dwZ, dwA, dwB;
+  IF byOK == 0 THEN byBuild(); END;
+  BLIT_P(G1, 0, 0, G2);
+  dwX := byXP(byMk);
+  LINE_P(G1, dwX, byPT + 1, dwX, byPB - 1, byRED);
+  dwY := byCvY(byCvAt(3, byMk));
+  RECT_P(G1, dwX - 2, dwY - 2, dwX + 2, dwY + 2, byBLUE);
+  IF byMode == 3 THEN
+    dwY := byCvY(byCvAt(2, byMk));
+    RECT_P(G1, dwX - 2, dwY - 2, dwX + 2, dwY + 2, byMAG);
+    // ---- two proportions: both tails for each group ----
+    TEXTOUT_P("At p = " + byF(byMk, byMd) + ":", G1, 206, 118, 1, byRED, 112);
+    TEXTOUT_P("below", G1, 218, 130, 1, byGRAY, 46);
+    TEXTOUT_P("above", G1, 268, 130, 1, byGRAY, 46);
+    byTails(byQA, byQB, byMk);
+    RECT_P(G1, 206, 144, 212, 150, byBLUE);
+    TEXTOUT_P(byP(byLoT), G1, 218, 142, 1, byBLK, 48);
+    TEXTOUT_P(byP(byUpT), G1, 268, 142, 1, byBLK, 48);
+    byTails(byRA, byRB, byMk);
+    RECT_P(G1, 206, 156, 212, 162, byMAG);
+    TEXTOUT_P(byP(byLoT), G1, 218, 154, 1, byBLK, 48);
+    TEXTOUT_P(byP(byUpT), G1, 268, 154, 1, byBLK, 48);
+    BY_POST := {byQA, byQB, byRA, byRB, byGt, byLt};
+  ELSE
+    IF byMode == 1 THEN
+      byTails(byQA, byQB, byMk);
+      dwA := byLoT; dwB := byUpT;
+      BY_POST := {byQA, byQB, byQA / (byQA + byQB), byCLo, byCHi, dwA, dwB};
+      dwS := "p = " + byF(byMk, byMd);
+    ELSE
+      // a normal curve's two tails, each as a LOWER tail
+      dwZ := (byMk - byPM) / byPS;
+      dwA := byCl(NORMALD_CDF(0, 1, dwZ));
+      dwB := byCl(NORMALD_CDF(0, 1, -dwZ));
+      BY_POST := {byPM, byPS, byCLo, byCHi, dwA, dwB};
+      dwS := "μ = " + byF(byMk, byMd);
+    END;
+    TEXTOUT_P("At the marker,", G1, 206, 156, 1, byGRAY, 112);
+    TEXTOUT_P(dwS, G1, 206, 168, 1, byRED, 112);
+    TEXTOUT_P("below", G1, 206, 180, 1, byGRAY, 50);
+    TEXTOUT_P("above", G1, 264, 180, 1, byGRAY, 50);
+    TEXTOUT_P(byP(dwA), G1, 206, 192, 1, byBLK, 54);
+    TEXTOUT_P(byP(dwB), G1, 264, 192, 1, byBLK, 54);
+  END;
+  // ---- two short lines under the chart: a note that lasts one
+  //      frame, or the standing hint ----
+  IF DIM(byNote) > 0 THEN
+    TEXTOUT_P(byNote, G1, 6, 193, 1, byORNG, 196);
+    TEXTOUT_P(byNot2, G1, 6, 205, 1, byORNG, 196);
+  ELSE
+    IF byMode == 1 THEN
+      TEXTOUT_P("Drag the red marker.  The Up", G1, 6, 193, 1, byGRAY, 196);
+      TEXTOUT_P("and Down keys add a case too.", G1, 6, 205, 1, byGRAY, 196);
+    ELSE
+      TEXTOUT_P("Drag the red marker, or press", G1, 6, 193, 1, byGRAY, 196);
+      TEXTOUT_P("the Left and Right keys.", G1, 6, 205, 1, byGRAY, 196);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Prior", "Data", "Level", "Closer", "Wider", "Menu"});
+END;
+
+// A finger on the chart: the marker goes to the finger and follows
+// it until the finger lifts (or a key is pressed).
+byDrag(dgX)
+BEGIN
+  LOCAL dgM, dgM1, dgK;
+  IF bySetMk(byXV(dgX)) == 1 THEN byDraw(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF bySetMk(byXV(dgM1(1))) == 1 THEN byDraw(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  byDrain();
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, a footer
+// ------------------------------------------------------------
+
+// A page's frame and title.
+byPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, byWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+byLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit and the wait; returns the key (-1 for a tap).
+byPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, byFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN byWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// SHOW EVERY NUMBER: the prior, the data and the posterior in full
+// ------------------------------------------------------------
+// Roger's rule for every screen that prints a tail area: "report
+// both".  Each line that gives a chance below a value gives the
+// chance above it beside it.
+byShow()
+BEGIN
+  LOCAL shA, shB, shM, shS, shZ, shP;
+  LOCAL shD, shV;
+  IF byMode == 1 THEN
+    byPage("Every number: a proportion", byBLUE, byWHT);
+    shS := byT(byA0 + byB0) + " cases";
+    IF byA0 + byB0 == 1 THEN shS := "1 case"; END;
+    byLn("Prior: " + byBetaS(byA0, byB0) + ", which counts as much as " + shS, 30, byGRAY);
+    IF byN1 > 0 THEN
+      shP := byK1 / byN1;
+      byLn("Data: " + byCnt(byK1, "success") + " in " + byCnt(byN1, "trial") + ", proportion " + byQ(shP, 4), 43, byGRN);
+    ELSE
+      byLn("Data: none yet", 43, byGRN);
+    END;
+    shM := byQA / (byQA + byQB);
+    shV := SQRT(byQA * byQB / ((byQA + byQB) ^ 2 * (byQA + byQB + 1)));
+    shZ := byQuant(byQA, byQB, 0.5);
+    shD := MAX(byQd(shM), byQd(shZ));
+    byLn("Posterior: " + byBetaS(byQA, byQB), 63, byBLUE);
+    byLn("mean " + byQ(shM, shD) + ", median " + byQ(shZ, shD) + ", SD " + byQ(shV, shD), 76, byBLK);
+    IF byQA > 1 AND byQB > 1 THEN
+      shZ := (byQA - 1) / (byQA + byQB - 2);
+      byLn("most believable value (the mode) " + byQ(shZ, byQd(shZ)), 89, byBLK);
+    ELSE
+      byLn("the curve has no single peak inside the scale", 89, byBLK);
+    END;
+    byLn(byLvN(byLv) + " credible interval (equal tails):  " + byIv(byCLo, byCHi), 109, byBLK);
+    IF byN1 > 0 THEN
+      byLn(byLvN(byLv) + " Wilson confidence interval:  " + byIv(byWLo, byWHi), 122, byBLK);
+    ELSE
+      byLn("A confidence interval needs data.", 122, byBLK);
+    END;
+    byLn("Data's weight in the posterior mean: " + byPct(byDW), 135, byBLK);
+    byTails(byQA, byQB, byMk);
+    shS := byF(byMk, byMd);
+    byLn("At the marker, p = " + shS + ":", 155, byRED);
+    byLn("P(p < " + shS + ") " + byPE(byLoT) + "     P(p > " + shS + ") " + byPE(byUpT), 168, byBLK);
+    byLn("The list BY_POST holds a, b, the mean, the credible", 188, byGRAY);
+    byLn("interval and these two chances.", 201, byGRAY);
+  END;
+  IF byMode == 2 THEN
+    byPage("Every number: a mean", byBLUE, byWHT);
+    IF byFlat == 1 THEN
+      byLn("Prior: flat (no prior knowledge)", 30, byGRAY);
+    ELSE
+      byLn("Prior: normal, mean " + byT(byM0) + ", SD " + byT(byS0), 30, byGRAY);
+    END;
+    byLn("Data: " + byXB + " = " + byT(byXb) + ", n = " + byF(byNm, 0) + ", σ = " + byT(bySg), 43, byGRN);
+    byLn("standard error of " + byXB + " = " + byF(bySg / SQRT(byNm), MIN(8, byDm + 1)), 56, byGRN);
+    byLn("Posterior: normal", 76, byBLUE);
+    byLn("mean " + byF(byPM, byDm) + ", SD " + byF(byPS, MIN(8, byDm + 1)), 89, byBLK);
+    byLn(byLvN(byLv) + " credible interval:", 109, byGRAY);
+    byLn(byF(byCLo, byDm) + " to " + byF(byCHi, byDm), 122, byBLK);
+    byLn(byLvN(byLv) + " z-interval, from the data alone:", 135, byGRAY);
+    byLn(byF(byWLo, byDm) + " to " + byF(byWHi, byDm), 148, byBLK);
+    byLn("Data's weight in the posterior mean: " + byPct(byDW), 161, byBLK);
+    shZ := (byMk - byPM) / byPS;
+    shA := byCl(NORMALD_CDF(0, 1, shZ));
+    shB := byCl(NORMALD_CDF(0, 1, -shZ));
+    shS := byF(byMk, byMd);
+    byLn("At the marker, μ = " + shS + ":", 181, byRED);
+    byLn("P(μ < marker) " + byPE(shA) + "     P(μ > marker) " + byPE(shB), 194, byBLK);
+  END;
+  IF byMode == 3 THEN
+    byPage("Every number: two proportions", byBLUE, byWHT);
+    byLn("Prior for both groups: " + byBetaS(byA0, byB0), 30, byGRAY);
+    byLn("Group 1: " + byF(byK1, 0) + " of " + byF(byN1, 0) + ", posterior " + byBetaS(byQA, byQB), 43, byBLUE);
+    shM := byQA / (byQA + byQB);
+    byLn("mean " + byQ(shM, byQd(shM)) + ", " + byLvN(byLv) + " credible " + byIv(byCLo, byCHi), 56, byBLK);
+    byLn("Group 2: " + byF(byK2, 0) + " of " + byF(byN2, 0) + ", posterior " + byBetaS(byRA, byRB), 69, byMAG);
+    shM := byRA / (byRA + byRB);
+    byLn("mean " + byQ(shM, byQd(shM)) + ", " + byLvN(byLv) + " credible " + byIv(byDLo, byDHi), 82, byBLK);
+    byLn("How sure is it which proportion is the larger one?", 99, byGRAY);
+    byLn("P(p₁ < p₂) " + byPE(byLt) + "     P(p₁ > p₂) " + byPE(byGt), 112, byBLK);
+    // the classical test beside it: the pooled z-test of two
+    // proportions, with both of its tails
+    byLn("For comparison, the z-test of two proportions:", 129, byGRAY);
+    shZ := 0; shV := 0;
+    IF byN1 > 0 AND byN2 > 0 THEN
+      shP := (byK1 + byK2) / (byN1 + byN2);
+      shV := shP * (1 - shP) * (1 / byN1 + 1 / byN2);
+    END;
+    IF shV > 0 THEN
+      shZ := (byK1 / byN1 - byK2 / byN2) / SQRT(shV);
+      shA := byCl(NORMALD_CDF(0, 1, shZ));
+      shB := byCl(NORMALD_CDF(0, 1, -shZ));
+      byLn("z = " + byF(shZ, 3) + ";  P(Z < z) " + byPE(shA) + ",  P(Z > z) " + byPE(shB), 142, byBLK);
+    ELSE
+      byLn("the test needs data in both groups, with some", 142, byBLK);
+      byLn("successes and some failures", 155, byBLK);
+    END;
+    shS := byF(byMk, byMd);
+    byLn("At the marker, p = " + shS + ":", 172, byRED);
+    byTails(byQA, byQB, byMk);
+    byLn("group 1: below " + byP(byLoT) + ", above " + byP(byUpT), 185, byBLUE);
+    byTails(byRA, byRB, byMk);
+    byLn("group 2: below " + byP(byLoT) + ", above " + byP(byUpT), 198, byMAG);
+  END;
+  byPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE FORMS: the prior, the data, the level, the marker
+// ------------------------------------------------------------
+// A typed value outside its range is refused with a sentence that
+// gives the range, and nothing changes.  Nothing is committed until
+// every field of the form has passed.
+
+// ---- the prior ----
+byPrior()
+BEGIN
+  LOCAL prI, prA, prB, prOK, prS;
+  prI := 0;
+  IF byMode == 2 THEN
+    CHOOSE(prI, "The prior for the mean", {"Flat: no prior knowledge", "Normal: a mean and an SD"});
+    byAfter();
+    IF prI == 0 THEN RETURN 0; END;
+    IF prI == 1 THEN
+      byFlat := 1; byAw := 1;
+      byChanged(1);
+      RETURN 1;
+    END;
+    prA := byM0; prB := byS0;
+    prOK := INPUT({{prA,[0]},{prB,[0]}}, "A normal prior for the mean",
+      {"Prior mean:", "Prior SD:"},
+      {"What you expect: from −10,000 to 10,000", "How unsure you are: from 0.0001 to 1,000"});
+    byAfter();
+    IF prOK <> 1 THEN RETURN 0; END;
+    IF prA < -10000 OR prA > 10000 THEN
+      MSGBOX("The prior mean must be from −10,000 to 10,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF prB < 0.0001 OR prB > 1000 THEN
+      MSGBOX("The prior SD must be from 0.0001 to 1,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF prB < ABS(prA) / 100000 THEN
+      MSGBOX("That SD is too small beside a mean of " + byT(prA) + " for the calculator's 12 digits, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    byM0 := prA; byS0 := prB; byFlat := 0; byAw := 1;
+    byChanged(1);
+    RETURN 1;
+  END;
+  prS := "The prior for the proportion";
+  IF byMode == 3 THEN prS := "The prior, for both groups"; END;
+  CHOOSE(prI, prS, {"Flat: Beta(1, 1)", "Jeffreys: Beta(0.5, 0.5)", "My own a and b"});
+  byAfter();
+  IF prI == 0 THEN RETURN 0; END;
+  prA := 1; prB := 1;
+  IF prI == 2 THEN prA := 0.5; prB := 0.5; END;
+  IF prI == 3 THEN
+    prA := byA0; prB := byB0;
+    prOK := INPUT({{prA,[0]},{prB,[0]}}, "My own prior: Beta(a, b)",
+      {"a:", "b:"},
+      {"A larger a pulls p up: 0.5 to 500, steps of 0.5", "A larger b pulls p down: 0.5 to 500, same steps"});
+    byAfter();
+    IF prOK <> 1 THEN RETURN 0; END;
+    IF prA < 0.5 OR prA > 500 OR prB < 0.5 OR prB > 500 THEN
+      MSGBOX("a and b must each be from 0.5 to 500, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF FP(2 * prA) <> 0 OR FP(2 * prB) <> 0 THEN
+      MSGBOX("a and b must be whole numbers or end in .5, because the calculator's F commands need that, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+  END;
+  byA0 := prA; byB0 := prB; byAw := 1;
+  byChanged(1);
+  RETURN 1;
+END;
+
+// ---- the data ----
+byData()
+BEGIN
+  LOCAL dtK, dtN, dtA, dtB, dtOK;
+  IF byMode == 1 THEN
+    dtK := byK1; dtN := byN1;
+    dtOK := INPUT({{dtK,[0]},{dtN,[0]}}, "The data: k successes in n",
+      {"Successes k:", "Trials n:"},
+      {"A whole number from 0 to n", "A whole number from 0 to 10,000"});
+    byAfter();
+    IF dtOK <> 1 THEN RETURN 0; END;
+    IF dtN < 0 OR dtN > 10000 OR FP(dtN) <> 0 THEN
+      MSGBOX("The trials must be a whole number from 0 to 10,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF dtK < 0 OR dtK > dtN OR FP(dtK) <> 0 THEN
+      MSGBOX("The successes must be a whole number from 0 to the number of trials, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    byK1 := dtK; byN1 := dtN;
+  END;
+  IF byMode == 2 THEN
+    dtA := byXb; dtN := byNm; dtB := bySg;
+    dtOK := INPUT({{dtA,[0]},{dtN,[0]},{dtB,[0]}}, "The data: a sample mean",
+      {byXB + " (the mean):", "n:", "σ (known):"},
+      {"The sample mean: from −10,000 to 10,000", "The sample size: a whole number, 1 to 10,000", "The known standard deviation: 0.0001 to 1,000"});
+    byAfter();
+    IF dtOK <> 1 THEN RETURN 0; END;
+    IF dtA < -10000 OR dtA > 10000 THEN
+      MSGBOX("The sample mean must be from −10,000 to 10,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF dtN < 1 OR dtN > 10000 OR FP(dtN) <> 0 THEN
+      MSGBOX("The sample size must be a whole number from 1 to 10,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF dtB < 0.0001 OR dtB > 1000 THEN
+      MSGBOX("The standard deviation must be from 0.0001 to 1,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF dtB < ABS(dtA) / 100000 THEN
+      MSGBOX("That standard deviation is too small beside a mean of " + byT(dtA) + " for the calculator's 12 digits, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    byXb := dtA; byNm := dtN; bySg := dtB;
+  END;
+  IF byMode == 3 THEN
+    dtK := byK1; dtN := byN1; dtA := byK2; dtB := byN2;
+    dtOK := INPUT({{dtK,[0]},{dtN,[0]},{dtA,[0]},{dtB,[0]}}, "The data: two groups",
+      {"Group 1, k:", "Group 1, n:", "Group 2, k:", "Group 2, n:"},
+      {"Group 1's successes: 0 to its n", "Group 1's trials: a whole number, 0 to 10,000", "Group 2's successes: 0 to its n", "Group 2's trials: a whole number, 0 to 10,000"});
+    byAfter();
+    IF dtOK <> 1 THEN RETURN 0; END;
+    IF dtN < 0 OR dtN > 10000 OR FP(dtN) <> 0 OR dtB < 0 OR dtB > 10000 OR FP(dtB) <> 0 THEN
+      MSGBOX("Each group's trials must be a whole number from 0 to 10,000, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    IF dtK < 0 OR dtK > dtN OR FP(dtK) <> 0 OR dtA < 0 OR dtA > dtB OR FP(dtA) <> 0 THEN
+      MSGBOX("Each group's successes must be a whole number from 0 to that group's trials, so nothing was changed.");
+      byAfter(); RETURN 0;
+    END;
+    byK1 := dtK; byN1 := dtN; byK2 := dtA; byN2 := dtB;
+  END;
+  byAw := 1;
+  byChanged(1);
+  RETURN 1;
+END;
+
+// ---- the level of the credible interval and of the confidence interval ----
+byLevel()
+BEGIN
+  LOCAL lvI;
+  lvI := 0;
+  CHOOSE(lvI, "Level of the two intervals", {"90%", "95%", "99%"});
+  byAfter();
+  IF lvI == 0 THEN RETURN 0; END;
+  byLv := lvI;
+  byPost();
+  byOK := 0;
+  RETURN 1;
+END;
+
+// ---- the marker's value, typed ----
+byTypeMk()
+BEGIN
+  LOCAL tmV, tmOK;
+  tmV := byMk;
+  IF byMode == 2 THEN
+    tmOK := INPUT({{tmV,[0]}}, "The marker", {"Mean μ:"}, {"A value of the mean that the chart shows"});
+  ELSE
+    tmOK := INPUT({{tmV,[0]}}, "The marker", {"Proportion p:"}, {"A value of p that the chart shows"});
+  END;
+  byAfter();
+  IF tmOK <> 1 THEN RETURN 0; END;
+  IF tmV < byX0 OR tmV > byX1 THEN
+    MSGBOX("The chart runs from " + byF(byX0, byMd) + " to " + byF(byX1, byMd) + ", so the marker was not moved.  The Wider key shows more.");
+    byAfter(); RETURN 0;
+  END;
+  bySetMk(tmV);
+  RETURN 1;
+END;
+
+// ---- one more case: acS = 1 a success, 0 a failure ----
+// The + Success and + Failure buttons, and the Up and Down keys.
+byAddCase(acS)
+BEGIN
+  IF byMode <> 1 THEN
+    byNote := "A case is added one at a time"; byNot2 := "only in A proportion (Menu).";
+    RETURN 0;
+  END;
+  IF byN1 >= 10000 THEN
+    byNote := "The data hold 10,000 cases,"; byNot2 := "the most that BayesLab takes.";
+    RETURN 0;
+  END;
+  byN1 := byN1 + 1; byK1 := byK1 + acS;
+  byChanged(1);
+  IF acS == 1 THEN
+    byNote := "One more success: the blue"; byNot2 := "curve moved towards 1.";
+  ELSE
+    byNote := "One more failure: the blue"; byNot2 := "curve moved towards 0.";
+  END;
+  RETURN 1;
+END;
+
+// ---- the Reset button: the data are cleared, the prior stays ----
+byReset()
+BEGIN
+  IF byMode <> 1 THEN RETURN 0; END;
+  byK1 := 0; byN1 := 0; byAw := 1;
+  byChanged(1);
+  byNote := "The data were cleared, so the"; byNot2 := "posterior is the prior again.";
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE EXAMPLES, with where each one comes from
+// ------------------------------------------------------------
+byExample()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"A coin: 7 heads in 10 tosses", "The same coin, a strong prior", "Grand juries (Castaneda 1977)", "Rossi: re-arrest, aid or none", "Made-up scores (a mean)"});
+  byAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  byAw := 1;
+  IF exI == 1 THEN
+    // made up for this program
+    byMode := 1; byA0 := 1; byB0 := 1; byK1 := 7; byN1 := 10;
+    byChanged(0);
+    byNote := "Made up: a coin shows 7 heads"; byNot2 := "in 10 tosses.  Is p = 0.5?";
+  END;
+  IF exI == 2 THEN
+    // the same made-up coin, seen by someone who is nearly sure
+    // beforehand that the coin is fair
+    byMode := 1; byA0 := 30; byB0 := 30; byK1 := 7; byN1 := 10;
+    byChanged(0);
+    byNote := "The prior Beta(30, 30) counts"; byNot2 := "as much as 60 tosses.";
+  END;
+  IF exI == 3 THEN
+    // Castaneda v. Partida, 430 U.S. 482, 495-496 (1977): 339 of
+    // the 870 grand jurors were Mexican-American, in a county where
+    // 79.1% of the people were.  The window is set by hand, so that
+    // the marker can stand at 0.791.
+    byMode := 1; byA0 := 1; byB0 := 1; byK1 := 339; byN1 := 870;
+    byChanged(0);
+    byAw := 0; byW := 0.25; byCt := 0.6;
+    byWin();
+    byMk := -1;
+    bySetMk(0.791);
+    byNote := "Castaneda (1977): 339 of 870."; byNot2 := "The county was 79.1%.";
+  END;
+  IF exI == 4 THEN
+    // Rossi, Berk and Lenihan (1980): of 432 men released from
+    // prison, half were given financial aid.  Re-arrested within a
+    // year: 48 of the 216 with aid, 66 of the 216 without.
+    byMode := 3; byA0 := 1; byB0 := 1; byK1 := 48; byN1 := 216; byK2 := 66; byN2 := 216;
+    byChanged(0);
+    byNote := "Rossi (1980), re-arrested: 48 of"; byNot2 := "216 with aid, 66 of 216 without.";
+  END;
+  IF exI == 5 THEN
+    // made up for this program: scores with sigma = 15
+    byMode := 2; byFlat := 0; byM0 := 100; byS0 := 5; bySg := 15; byXb := 106; byNm := 25;
+    byChanged(0);
+    byNote := "Made-up scores: the prior says"; byNot2 := "100, and 25 scores average 106.";
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP: six drawn pages.  Any key or tap turns the page; Esc
+// goes back to the chart.
+// ------------------------------------------------------------
+byHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  byPage("BayesLab help 1/6: What the curves are", byBLUE, byLBLU);
+  byLn("Before any data you already believe something about", 30, byBLK);
+  byLn("a proportion p.  That belief is the PRIOR, a curve that", 43, byBLK);
+  byLn("stands tall over the values of p that you find likely.", 56, byBLK);
+  byLn("The data have a curve of their own, the LIKELIHOOD,", 76, byGRN);
+  byLn("which is tall where p explains well what was seen.", 89, byGRN);
+  byLn("Bayes' rule multiplies the two curves, value by value.", 109, byBLUE);
+  byLn("The result is the POSTERIOR: what you believe now", 122, byBLUE);
+  byLn("that the data are in.", 135, byBLUE);
+  byLn("Add one case at a time, and watch the blue curve move", 155, byMAG);
+  byLn("towards the data and grow narrower, because each", 168, byMAG);
+  byLn("case adds to what is known.", 181, byMAG);
+  hpK := byPgEnd("1/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  byPage("BayesLab help 2/6: The chart and its keys", byGRN, byWHT);
+  byLn("Gray = the prior, green = the data alone, blue = the", 30, byBLK);
+  byLn("posterior, with its credible interval shaded.", 43, byBLK);
+  byLn("Drag the red marker, and the numbers at the right give", 56, byBLK);
+  byLn("the chance below the marker and the chance above.", 69, byBLK);
+  byLn("Prior = choose the prior", 87, byBLUE);
+  byLn("Data = type the data", 100, byBLUE);
+  byLn("Level = 90%, 95% or 99% for the two intervals", 113, byBLUE);
+  byLn("Closer, Wider (or the + and − keys) = zoom at the marker", 126, byBLUE);
+  byLn("+ Success, + Failure (or Up, Down keys) = add one case", 139, byBLUE);
+  byLn("Reset = clear the data and keep the prior", 152, byBLUE);
+  byLn("Left, Right keys = move the marker one step", 165, byBLUE);
+  byLn("Menu (or Enter) = the other studies, examples, help", 178, byBLUE);
+  byLn("Esc = leave BayesLab", 191, byBLUE);
+  hpK := byPgEnd("2/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  byPage("BayesLab help 3/6: The prior", byMAG, byWHT);
+  byLn("The prior for a proportion is a curve called Beta(a, b).", 30, byBLK);
+  byLn("Flat, Beta(1, 1): before the data, every value of p is", 48, byBLUE);
+  byLn("as believable as any other.", 61, byBLUE);
+  byLn("Jeffreys, Beta(0.5, 0.5): a standard choice for someone", 79, byBLUE);
+  byLn("who knows very little.", 92, byBLUE);
+  byLn("My own a and b: a larger a pulls p up, and a larger b", 110, byBLUE);
+  byLn("pulls p down.  The prior counts as much as (a + b)", 123, byBLUE);
+  byLn("cases: Beta(30, 30) is a strong belief that p is near", 136, byBLUE);
+  byLn("0.5, and Beta(2, 2) is a weak one.", 149, byBLUE);
+  byLn("With k successes in n trials, the posterior is a Beta", 167, byBLK);
+  byLn("curve too.  Its first number is (a + k), and its second", 180, byBLK);
+  byLn("number is b plus the failures.", 193, byBLK);
+  hpK := byPgEnd("3/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  byPage("BayesLab help 4/6: Two kinds of interval", byORNG, byLORN);
+  byLn("A 95% CREDIBLE interval holds the middle 95% of the", 30, byBLUE);
+  byLn("posterior.  Given the prior and the data, the chance is", 43, byBLUE);
+  byLn("95% that p lies inside the interval.", 56, byBLUE);
+  byLn("A 95% CONFIDENCE interval comes from a method that", 76, byGRN);
+  byLn("catches the true p in 95% of all samples.  It uses no", 89, byGRN);
+  byLn("prior, and its 95% describes the method.", 102, byGRN);
+  byLn("BayesLab prints the two together.  With a flat prior", 122, byBLK);
+  byLn("and plenty of data they nearly agree.  With a strong", 135, byBLK);
+  byLn("prior or few data they differ, and the chart shows why.", 148, byBLK);
+  byLn("The confidence interval for a proportion is Wilson's.", 168, byGRAY);
+  byLn("For a mean it is the z-interval, " + byXB + " ± z σ/√n.", 181, byGRAY);
+  hpK := byPgEnd("4/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  byPage("BayesLab help 5/6: A mean, and two proportions", byBLUE, byWHT);
+  byLn("A mean (σ known): the prior for μ is a normal curve,", 30, byBLK);
+  byLn("or flat, and the posterior is a normal curve too.  Its", 43, byBLK);
+  byLn("mean lies between the prior's mean and " + byXB + ", and Data's", 56, byBLK);
+  byLn("weight tells you how far towards " + byXB + ".", 69, byBLK);
+  byLn("Two proportions: each group has a posterior of its", 89, byMAG);
+  byLn("own.  BayesLab gives the chance that p₁ < p₂ beside", 102, byMAG);
+  byLn("the chance that p₁ > p₂, and the bar under the chart", 115, byMAG);
+  byLn("is cut in the same proportion.", 128, byMAG);
+  byLn("Show every number, under Menu, lists everything in", 148, byBLUE);
+  byLn("full.  For two proportions the page also gives the", 161, byBLUE);
+  byLn("z-test of two proportions, for comparison.", 174, byBLUE);
+  hpK := byPgEnd("5/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  byPage("BayesLab help 6/6: How the numbers are made", byGRAY, byWHT);
+  byLn("The areas under a Beta curve come from the Prime's", 30, byBLK);
+  byLn("own F commands: when F has (2a, 2b) degrees of", 43, byBLK);
+  byLn("freedom, a F / (b + a F) follows Beta(a, b).  That is", 56, byBLK);
+  byLn("why a and b are whole numbers or end in .5.", 69, byBLK);
+  byLn("Each tail is worked out by itself, never as 1 minus", 89, byBLUE);
+  byLn("the other tail, so a very small chance stays exact.", 102, byBLUE);
+  byLn("The examples: Castaneda v. Partida, 430 U.S. 482 (1977),", 122, byBLK);
+  byLn("339 of 870 grand jurors; Rossi, Berk and Lenihan (1980),", 135, byBLK);
+  byLn("re-arrest within a year, with and without financial aid.", 148, byBLK);
+  byLn("The list BY_POST keeps the posterior's numbers in Home", 168, byGRAY);
+  byLn("when BayesLab ends.  BayesLab was written new for the", 181, byGRAY);
+  byLn("HP Prime.", 194, byGRAY);
+  byPgEnd("6/6, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+byMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "BayesLab", {"A proportion", "A mean (σ known)", "Two proportions", "Type the marker's value", "Show every number", "Load an example", "Help", "Quit"});
+  byAfter();
+  IF muI >= 1 AND muI <= 3 AND byMode <> muI THEN
+    byMode := muI; byAw := 1;
+    byChanged(0);
+  END;
+  IF muI == 4 THEN byTypeMk(); END;
+  IF muI == 5 THEN byShow(); END;
+  IF muI == 6 THEN byExample(); END;
+  IF muI == 7 THEN byHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+byInit()
+BEGIN
+  LOCAL ivI;
+  // ---- house colours ----
+  byBLUE := #003CC8h; byMAG := #C800C8h; byRED := #FF0000h;
+  byGRN := #008C3Ch; byORNG := #FF4500h; byGRAY := #5A5A5Ah;
+  byFOOT := #1E90FFh; byGRID := #E1E4EBh; byWHT := #FFFFFFh;
+  byBLK := #000000h; byLORN := #FFF0DCh; byLBLU := #EBF2FFh;
+  bySHD := #AACDFFh; byLGRN := #C8EBD2h; byLRED := #FFC8C8h;
+  byLMAG := #F5C8F5h; byLGRY := #DCDCDCh;
+  // ---- glyphs, and the angle unit ----
+  byXB := CHAR(57344);
+  byMn := CHAR(8722);
+  // ASIN(1) is a quarter turn in whatever unit the calculator (or
+  // the current app) is using; dividing by a quarter turn in radians
+  // gives the factor that turns radians into that unit
+  byAU := ASIN(1) / 1.5707963267949;
+  // ---- the plot box ----
+  byPL := 12; byPR := 200; byPT := 46; byPB := 150;
+  byTX := -1; byTY := -1;
+  // ---- the lists ----
+  byCY := MAKELIST(0, ivI, 1, 195, 1);
+  byUse := {0, 0, 0};
+  byGX := {}; byGW := {};
+  byLvT := {0.05, 0.025, 0.005};
+  byLvN := {"90%", "95%", "99%"};
+  // ---- the starting state: a flat prior and no data yet; the
+  //      other two studies start from their examples' numbers ----
+  byMode := 1; byA0 := 1; byB0 := 1; byK1 := 0; byN1 := 0; byK2 := 0; byN2 := 0;
+  byFlat := 0; byM0 := 100; byS0 := 5; bySg := 15; byXb := 106; byNm := 25;
+  byLv := 2; byMk := 0.5; byAw := 1; byW := 0.5; byCt := 0.5;
+  byNote := ""; byNot2 := "";
+  byQA := 1; byQB := 1; byRA := 1; byRB := 1; byPM := 0; byPS := 1;
+  byGt := 0.5; byLt := 0.5; byDm := 2; byLoT := 0; byUpT := 0;
+  byDLo := 0; byDHi := 1;
+  BY_POST := {};
+  byChanged(0);
+END;
+
+// The opening page: what the program shows and how to touch it.
+byWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, byWHT);
+  RECT_P(G1, 4, 4, 315, 235, byORNG, byLORN);
+  TEXTOUT_P("BayesLab", G1, 14, 10, 3, byBLUE, 292);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, byGRAY, 64);
+  TEXTOUT_P("Watch a belief being updated by data", G1, 14, 36, 1, byBLK, 292);
+  TEXTOUT_P("You begin with a prior: what you believe about a", G1, 14, 56, 1, byBLK, 292);
+  TEXTOUT_P("proportion before the data.  Each new case moves", G1, 14, 69, 1, byBLK, 292);
+  TEXTOUT_P("the curve, and the posterior is what you believe now.", G1, 14, 82, 1, byBLK, 292);
+  TEXTOUT_P("Tap + Success or + Failure to add one case at a time.", G1, 14, 102, 1, byGRN, 292);
+  TEXTOUT_P("Drag the red marker to read the chance on each side.", G1, 14, 115, 1, byGRN, 292);
+  TEXTOUT_P("Menu also has a mean, and two proportions, where", G1, 14, 135, 1, byMAG, 292);
+  TEXTOUT_P("the question is which of the two is the larger one.", G1, 14, 148, 1, byMAG, 292);
+  TEXTOUT_P("Enter: the menu, with examples and six pages of help.", G1, 14, 168, 1, byGRAY, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, byFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  byWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the live chart
+// ------------------------------------------------------------
+EXPORT BayesLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnV;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  byInit();
+  byWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a drag must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    byDrain();
+    byDraw();
+    byNote := ""; byNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 Prior, 2 Data, 3 Level, 4 Closer, 5 Wider, 6 Menu,
+    // 7 one more success, 8 one more failure, 9 Reset; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        byDrain();
+      ELSE
+        IF byMode == 1 AND mnY >= 169 AND mnY <= 191 AND mnX <= 202 THEN
+          // the three buttons under the chart
+          mnAct := 9;
+          IF mnX < 154 THEN mnAct := 8; END;
+          IF mnX < 82 THEN mnAct := 7; END;
+          byDrain();
+        ELSE
+          IF mnX >= byPL - 6 AND mnX <= byPR + 3 AND mnY >= byPT - 4 AND mnY <= byPB + 14 THEN
+            byDrag(mnX);               // a finger on the chart moves the marker
+          ELSE
+            byDrain();
+            // a tap on the numbers at the right: type the marker's value
+            IF mnX >= 204 AND mnY >= 38 AND mnY <= 212 THEN byTypeMk(); END;
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                       // Esc   = quit
+      IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF mnK == 7 THEN byArrow(-1); END;                     // Left
+      IF mnK == 8 THEN byArrow(1); END;                      // Right
+      IF mnK == 2 THEN mnAct := 7; END;                      // Up    = one more success
+      IF mnK == 12 THEN mnAct := 8; END;                     // Down  = one more failure
+      IF mnK == 50 THEN mnAct := 4; END;                     // +     = closer
+      IF mnK == 45 THEN mnAct := 5; END;                     // -     = wider
+    END;
+    IF mnAct == 1 THEN byPrior(); END;
+    IF mnAct == 2 THEN byData(); END;
+    IF mnAct == 3 THEN byLevel(); END;
+    IF mnAct == 4 THEN byZoom(-1); END;
+    IF mnAct == 5 THEN byZoom(1); END;
+    IF mnAct == 6 THEN mnGo := byMenu(); END;
+    IF mnAct == 7 THEN byAddCase(1); END;
+    IF mnAct == 8 THEN byAddCase(0); END;
+    IF mnAct == 9 THEN byReset(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in
+  // the history and no Terminal screen opens.
+  IF byMode == 1 THEN
+    mnV := byQA / (byQA + byQB);
+    mnS := "BayesLab: a proportion, posterior " + byBetaS(byQA, byQB) + ", mean " + byQ(mnV, byQd(mnV));
+  END;
+  IF byMode == 2 THEN
+    mnS := "BayesLab: a mean, posterior mean " + byF(byPM, byDm) + ", SD " + byF(byPS, MIN(8, byDm + 1));
+  END;
+  IF byMode == 3 THEN
+    mnS := "BayesLab: two proportions, P(p1 > p2) " + byPE(byGt) + ", P(p1 < p2) " + byPE(byLt);
+  END;
+  RETURN mnS + "; see BY_POST";
+END;
