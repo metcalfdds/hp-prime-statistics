@@ -1,0 +1,497 @@
+
+
+// ------------------------------------------------------------
+// THE TEXTS OF PAGES 1 AND 4 (made once for each set of classes)
+// ------------------------------------------------------------
+
+// The table's texts in one flat list: column c, row r at
+// (c - 1)(k + 2) + r, row 1 the headings, rows 2 to k + 1 the
+// classes, row k + 2 the totals.  The columns: 1 the limits, 2 the
+// boundaries, 3 the marks, 4 the counts f, 5 their shares, 6 the
+// cumulative counts, 7 their shares.  Then the columns are measured
+// and laid out side by side, 8 pixels apart; a column that does not
+// fit is left out: the boundaries first (the limits name the
+// class), then the marks, the cumulative counts, the cumulative
+// shares and the shares, so that a class's name and f stay.
+dscTabText()
+BEGIN
+  LOCAL ttR, ttJ, ttC, ttW, ttX, ttOn;
+  LOCAL ttT, ttS, ttM, ttB;
+  ttR := dscK + 2;
+  dscTT := MAKELIST(0, ttJ, 1, 7 * ttR);
+  ttT := {"Class", "Boundaries", "Mark", "f", "%", "Cum f", "Cum %"};
+  FOR ttC FROM 1 TO 7 DO dscTT((ttC - 1) * ttR + 1) := ttT(ttC); END;
+  FOR ttJ FROM 1 TO dscK DO
+    IF dscSrc <> 5 AND dscU > 0 THEN dscTT(ttJ + 1) := dscLabel(ttJ); ELSE dscTT(ttJ + 1) := ""; END;
+    dscTT(ttR + ttJ + 1) := dscBnds(ttJ);
+    dscTT(2 * ttR + ttJ + 1) := dscV(dscMk(ttJ));
+    dscTT(3 * ttR + ttJ + 1) := dscI(dscFq(ttJ));
+    dscTT(4 * ttR + ttJ + 1) := dscPct(dscFq(ttJ));
+    dscTT(5 * ttR + ttJ + 1) := dscI(dscC(ttJ));
+    dscTT(6 * ttR + ttJ + 1) := dscPct(dscC(ttJ));
+  END;
+  // the totals: "Total" names the row in the first column shown
+  ttT := {"Total", "", "", dscI(dscN), "100%", "", ""};
+  IF dscSrc == 5 OR dscU == 0 THEN ttT(1) := ""; ttT(2) := "Total"; END;
+  FOR ttC FROM 1 TO 7 DO dscTT(ttC * ttR) := ttT(ttC); END;
+  // each column's width: its widest text
+  ttW := MAKELIST(0, ttC, 1, 7);
+  FOR ttC FROM 1 TO 7 DO
+    FOR ttJ FROM 1 TO ttR DO
+      ttW(ttC) := MAX(ttW(ttC), dscTW(dscTT((ttC - 1) * ttR + ttJ)));
+    END;
+  END;
+  // which columns: the limits only for data with a unit
+  ttOn := {1, 1, 1, 1, 1, 1, 1};
+  IF dscSrc == 5 OR dscU == 0 THEN ttOn(1) := 0; END;
+  ttB := {2, 3, 6, 7, 5};
+  FOR ttJ FROM 1 TO 5 DO
+    ttS := -8;
+    FOR ttC FROM 1 TO 7 DO
+      IF ttOn(ttC) == 1 THEN ttS := ttS + ttW(ttC) + 8; END;
+    END;
+    // the boundaries go only when the limits are there to name the class
+    ttM := ttB(ttJ);
+    IF ttS > 306 THEN
+      IF ttM <> 2 OR ttOn(1) == 1 THEN ttOn(ttM) := 0; END;
+    END;
+  END;
+  // where each column goes: a class's name from its left edge, a
+  // number to its right edge
+  dscTL := {}; dscTPx := {};
+  ttX := 6;
+  FOR ttC FROM 1 TO 7 DO
+    IF ttOn(ttC) == 1 THEN
+      dscTL := CONCAT(dscTL, {ttC});
+      IF ttC <= 2 THEN dscTPx := CONCAT(dscTPx, {ttX}); ELSE dscTPx := CONCAT(dscTPx, {ttX + CEILING(ttW(ttC))}); END;
+      ttX := ttX + CEILING(ttW(ttC)) + 8;
+    END;
+  END;
+END;
+
+// The rows of page 4: 11 when s can be corrected for grouping
+// (Sheppard), which needs two values or more and classes wider than
+// one unit of the data; 10 otherwise.
+dscRows()
+BEGIN
+  IF dscN >= 2 AND (dscSrc == 5 OR dscU == 0 OR dscW > dscU * 1.0000001) THEN RETURN 11; END;
+  RETURN 10;
+END;
+
+// One row of page 4 from the table's number g and the raw values' r:
+// the same decimals for both (a statistic of location, rwL 1, keeps a
+// hundredth of the width too), and the difference as shown.  A number
+// that takes a power of ten gets no difference beside it.
+dscRowSet(rwI, rwG, rwR, rwL)
+BEGIN
+  LOCAL rwD, rwP;
+  IF dscSrc == 5 THEN rwR := 0; END;
+  IF rwL == 1 THEN rwD := dscDecL(rwG, rwR); ELSE rwD := dscDec(rwG, rwR); END;
+  dscDd(rwI) := rwD;
+  rwP := dscPair(rwG, rwR, rwD);
+  dscST(3 * rwI - 2) := rwP(1);
+  dscST(3 * rwI - 1) := ""; dscST(3 * rwI) := "";
+  IF dscSrc <> 5 THEN
+    dscST(3 * rwI - 1) := rwP(2);
+    IF INSTRING(rwP(1) + rwP(2), "E") == 0 THEN dscST(3 * rwI) := dscOff(rwG, rwR, rwD); END;
+  END;
+END;
+
+// The texts of page 4, once for each set of classes, so that page 4
+// and the work pages show the same numbers.  Rows: 1 n, 2 the mean,
+// 3 the median, 4 the mode, 5 Q1, 6 Q3, 7 the IQR, 8 s, 9 s squared,
+// 10 the range, 11 s corrected for grouping (Sheppard).  dscST(3i-2)
+// is row i's number from the table, dscST(3i-1) from the raw values,
+// dscST(3i) the difference.
+dscStatTexts()
+BEGIN
+  LOCAL sxI, sxD, sxG, sxR, sxE, sxQ;
+  LOCAL sxA, sxB, sxW, sxS, sxT, sxV;
+  dscST := MAKELIST(0, sxI, 1, 33);
+  dscDd := MAKELIST(2, sxI, 1, 11);
+  FOR sxI FROM 1 TO 33 DO dscST(sxI) := ""; END;
+  sxR := 1;
+  IF dscSrc == 5 THEN sxR := 0; END;
+  // 1: n
+  dscST(1) := dscI(dscN);
+  IF sxR == 1 THEN dscST(2) := dscI(dscN); END;
+  // 2, 3, 5, 6: the mean, the median and the quartiles
+  dscRowSet(2, dscGS(1), dscRS(1), 1); dscRowSet(3, dscGS(4), dscRS(4), 1);
+  dscRowSet(5, dscGS(5), dscRS(5), 1); dscRowSet(6, dscGS(6), dscRS(6), 1);
+  // 4: the mode, or "tie" when classes share the largest count; the
+  // raw values' most common value, "none" when every value comes
+  // once, or "tie" when values share the longest run
+  sxA := 1; sxB := 1;
+  IF dscGS(8) > 1 THEN sxA := 0; END;
+  IF sxR == 0 THEN sxB := 0; ELSE
+    IF dscRS(8) == 1 OR dscRS(9) > 1 THEN sxB := 0; END;
+  END;
+  IF sxB == 1 THEN dscRowSet(4, dscGS(7), dscRS(7), 1); ELSE dscRowSet(4, dscGS(7), 0, 1); END;
+  IF sxA == 0 THEN dscST(10) := "tie"; dscST(12) := ""; END;
+  IF sxR == 1 AND sxB == 0 THEN
+    dscST(12) := "";
+    IF dscRS(8) == 1 THEN dscST(11) := "none"; ELSE dscST(11) := "tie"; END;
+  END;
+  // 7: the IQR as Q3 - Q1 from the numbers shown, so that it checks
+  sxD := MAX(dscDd(5), dscDd(6));
+  dscDd(7) := sxD;
+  sxG := ROUND(ROUND(dscGS(6), dscDd(6)) - ROUND(dscGS(5), dscDd(5)), sxD);
+  sxV := 0;
+  IF sxR == 1 THEN sxV := ROUND(ROUND(dscRS(6), dscDd(6)) - ROUND(dscRS(5), dscDd(5)), sxD); END;
+  sxT := dscPair(sxG, sxV, sxD);
+  dscST(19) := sxT(1);
+  IF sxR == 1 THEN
+    dscST(20) := sxT(2);
+    IF INSTRING(sxT(1) + sxT(2), "E") == 0 THEN dscST(21) := dscOff(sxG, sxV, sxD); END;
+  END;
+  // 8, 9: s and s squared, s squared with the fewest decimals (from
+  // four significant digits up) at whose rounding the root still
+  // gives s as shown: the work page writes s as the root of s squared
+  IF dscN >= 2 THEN
+    dscRowSet(8, dscGS(3), dscRS(3), 0);
+    IF sxR == 1 THEN sxE := dscDec(dscGS(2), dscRS(2)); ELSE sxE := dscDec(dscGS(2), 0); END;
+    FOR sxI FROM 1 TO 4 DO
+      sxS := 0;
+      IF ROUND(ROUND(dscGS(2), sxE) ^ 0.5, dscDd(8)) <> ROUND(dscGS(3), dscDd(8)) THEN sxS := 1; END;
+      IF sxR == 1 THEN
+        IF ROUND(ROUND(dscRS(2), sxE) ^ 0.5, dscDd(8)) <> ROUND(dscRS(3), dscDd(8)) THEN sxS := 1; END;
+      END;
+      IF sxS == 1 AND sxE < 12 THEN sxE := sxE + 1; END;
+    END;
+    dscDd(9) := sxE;
+    IF sxR == 1 THEN
+      sxT := dscPair(dscGS(2), dscRS(2), sxE);
+      dscST(25) := sxT(1); dscST(26) := sxT(2);
+      IF INSTRING(sxT(1) + sxT(2), "E") == 0 THEN dscST(27) := dscOff(dscGS(2), dscRS(2), sxE); END;
+    ELSE
+      sxT := dscPair(dscGS(2), 0, sxE);
+      dscST(25) := sxT(1);
+    END;
+  ELSE
+    dscST(22) := "none"; dscST(25) := "none";
+    IF sxR == 1 THEN dscST(23) := "none"; dscST(26) := "none"; END;
+  END;
+  // 10: the range: the classes span k x w at most; the raw values'
+  // greatest minus their least
+  sxW := dscK * dscW;
+  dscRowSet(10, sxW, dscMax - dscMin, 0);
+  dscST(28) := dscLE + " " + dscST(28);
+  // 11: s corrected for grouping, the root of (s squared - w^2/12),
+  // from s squared as shown and w^2/12 to two more decimals
+  IF dscRows() == 11 THEN
+    sxQ := ROUND(dscW ^ 2 / 12, dscDd(9) + 2);
+    sxV := ROUND(ROUND(dscGS(2), dscDd(9)) - sxQ, dscDd(9) + 2);
+    IF sxV > 0 THEN
+      dscDd(11) := dscDd(8);
+      sxG := sxV ^ 0.5;
+      sxA := 0;
+      IF sxR == 1 THEN sxA := dscRS(3); END;
+      sxT := dscPair(sxG, sxA, dscDd(8));
+      dscST(31) := sxT(1);
+      IF sxR == 1 THEN
+        dscST(32) := sxT(2);
+        IF INSTRING(sxT(1) + sxT(2), "E") == 0 THEN dscST(33) := dscOff(sxG, sxA, dscDd(8)); END;
+      END;
+    ELSE
+      dscST(31) := "none";
+      IF sxR == 1 THEN dscST(32) := dscST(23); END;
+    END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE FOUR PAGES
+// ------------------------------------------------------------
+
+// One cell of the table: a class's name from the column's left edge,
+// a number to its right edge.
+dscTCell(tcS, tcC, tcX, tcY, tcCol)
+BEGIN
+  LOCAL tcL;
+  IF tcC <= 2 THEN
+    TEXTOUT_P(tcS, G1, tcX, tcY, 1, tcCol, 320 - tcX);
+  ELSE
+    tcL := tcX - dscTW(tcS);
+    // the width argument must be a whole number (TextOutProbe beta1,
+    // the Virtual Calculator: 100.5 is "Invalid input"), and tcL
+    // ends in .5 when the text's estimate does
+    TEXTOUT_P(tcS, G1, tcL, tcY, 1, tcCol, IP(320 - tcL));
+  END;
+END;
+
+// Page 1: the frequency table, 10 classes at a time from dscTop, in
+// rows 12 pixels apart (font 1's ink is 10 pixels tall, and the fleet
+// keeps 2 pixels between rows),
+// the picked class shaded.
+dscTable()
+BEGIN
+  LOCAL tbI, tbC, tbR, tbY, tbX, tbRR;
+  LOCAL tbLast, tbA, tbB;
+  dscFrame("Table: " + dscName);
+  tbRR := dscK + 2;
+  tbLast := MIN(dscK, dscTop + 9);
+  IF dscPk >= dscTop AND dscPk <= tbLast THEN
+    tbY := 35 + (dscPk - dscTop) * 12;
+    RECT_P(G1, 2, tbY - 1, 317, tbY + 10, dscLORN, dscLORN);
+  END;
+  FOR tbI FROM 1 TO SIZE(dscTL) DO
+    tbC := dscTL(tbI); tbX := dscTPx(tbI);
+    dscTCell(dscTT((tbC - 1) * tbRR + 1), tbC, tbX, 22, dscGRAY);
+    FOR tbR FROM dscTop TO tbLast DO
+      dscTCell(dscTT((tbC - 1) * tbRR + tbR + 1), tbC, tbX, 35 + (tbR - dscTop) * 12, dscBLK);
+    END;
+    dscTCell(dscTT(tbC * tbRR), tbC, tbX, 159, dscBLUE);
+  END;
+  LINE_P(G1, 2, 33, 317, 33, dscGRAY);
+  LINE_P(G1, 2, 156, 317, 156, dscGRAY);
+  IF dscSrc == 5 THEN
+    tbA := "Your table: width " + dscV(dscW) + ", " + dscKs(dscK) + ".";
+  ELSE
+    tbA := "Width " + dscV(dscW) + ", " + dscKs(dscK) + ".  +/- = width,  " + dscLR + " = start.";
+  END;
+  IF dscK > 10 THEN
+    tbB := "Classes " + dscI(dscTop) + " to " + dscI(tbLast) + " of " + dscI(dscK) + ":  " + dscUD + " moves down the table.";
+  ELSE
+    tbB := "Tap a row, or " + dscUD + ", to read its class.";
+  END;
+  dscUnder(tbA, tbB);
+END;
+
+// The x of value v on a plot from x0 to x1 that spans lo to hi.
+dscXp(xpV, xpLo, xpHi, xpX0, xpX1)
+BEGIN
+  RETURN xpX0 + IP((xpV - xpLo) / (xpHi - xpLo) * (xpX1 - xpX0) + 0.5);
+END;
+
+// Labels under a plot at the class boundaries, every s-th one, with s
+// the first of 1, 2, 5, 10 and 20 that keeps them apart.
+dscBLabels(blLo, blHi, blX0, blX1, blY)
+BEGIN
+  LOCAL blJ, blW, blS, blCw, blX, blT;
+  LOCAL blStp, blL, blR;
+  blW := 0;
+  FOR blJ FROM 0 TO dscK DO blW := MAX(blW, dscTW(dscV(dscB0 + blJ * dscW))); END;
+  blCw := (blX1 - blX0) * dscW / (blHi - blLo);
+  blStp := {1, 2, 5, 10, 20};
+  blS := 0;
+  FOR blJ FROM 1 TO 5 DO
+    IF blS == 0 AND blStp(blJ) * blCw >= blW + 4 THEN blS := blStp(blJ); END;
+  END;
+  // when even every 20th would touch, the first boundary alone
+  IF blS == 0 THEN blS := 1000; END;
+  // blR: the right edge of the last label drawn; a label kept on the
+  // screen at either end can come nearer its neighbor, and is then
+  // left out rather than drawn over it
+  blR := -100;
+  FOR blJ FROM 0 TO dscK DO
+    blX := dscXp(dscB0 + blJ * dscW, blLo, blHi, blX0, blX1);
+    LINE_P(G1, blX, blY, blX, blY + 3, dscGRAY);
+    IF blJ MOD blS == 0 THEN
+      blT := dscV(dscB0 + blJ * dscW);
+      blL := MAX(blX0 - 2, MIN(318 - CEILING(dscTW(blT)), blX - IP(dscTW(blT) / 2)));
+      IF blL >= blR + 6 THEN
+        TEXTOUT_P(blT, G1, blL, blY + 4, 1, dscGRAY, CEILING(dscTW(blT)) + 4);
+        blR := blL + CEILING(dscTW(blT));
+      END;
+    END;
+  END;
+END;
+
+// The histogram's count axis: {the top of its scale, its step}, the
+// top a whole number of nice steps at or above the largest count.
+dscHTop()
+BEGIN
+  LOCAL htM, htS;
+  htM := MAX(dscFq);
+  htS := MAX(1, dscNice(htM / 4));
+  RETURN {MAX(htS, CEILING(htM / htS - 0.000000001) * htS), htS};
+END;
+
+// Page 2: the histogram, a bar for each class, as wide as the class
+// and as tall as its count; the frequency polygon over it, which
+// joins the marks at the heights of their counts and comes down to
+// the axis half a class beyond each end; and the mean (green) and
+// the median (red) from the table.
+dscHisto()
+BEGIN
+  LOCAL hsMx, hsS, hsX0, hsX1, hsY0, hsY1;
+  LOCAL hsLo, hsHi, hsJ, hsXa, hsXb, hsY;
+  LOCAL hsV, hsT, hsC, hsPx, hsPy, hsX;
+  dscFrame("Histogram: " + dscName);
+  hsT := dscHTop();
+  hsMx := hsT(1); hsS := hsT(2);
+  // the left edge leaves room for the widest count on the axis
+  hsX0 := MAX(30, CEILING(dscTW(dscI(hsMx))) + 8);
+  hsX1 := 312; hsY0 := 30; hsY1 := 160;
+  hsLo := dscB0 - dscW; hsHi := dscB0 + (dscK + 1) * dscW;
+  FOR hsV FROM 0 TO hsMx STEP hsS DO
+    hsY := hsY1 - IP(hsV / hsMx * (hsY1 - hsY0) + 0.5);
+    IF hsV > 0 THEN LINE_P(G1, hsX0 + 1, hsY, hsX1, hsY, dscGRID); END;
+    hsT := dscI(hsV);
+    TEXTOUT_P(hsT, G1, hsX0 - 4 - dscTW(hsT), hsY - 5, 1, dscGRAY, hsX0);
+  END;
+  // the bars
+  FOR hsJ FROM 1 TO dscK DO
+    hsXa := dscXp(dscB0 + (hsJ - 1) * dscW, hsLo, hsHi, hsX0, hsX1);
+    hsXb := dscXp(dscB0 + hsJ * dscW, hsLo, hsHi, hsX0, hsX1);
+    hsY := hsY1 - IP(dscFq(hsJ) / hsMx * (hsY1 - hsY0) + 0.5);
+    hsC := dscLBLU;
+    IF hsJ == dscPk THEN hsC := dscORNG; END;
+    IF dscFq(hsJ) > 0 THEN RECT_P(G1, hsXa, hsY, hsXb, hsY1, dscBLUE, hsC); END;
+    IF dscFq(hsJ) == 0 AND hsJ == dscPk THEN LINE_P(G1, hsXa, hsY1 - 1, hsXb, hsY1 - 1, dscORNG); END;
+  END;
+  // the frequency polygon
+  hsPx := dscXp(dscB0 - dscW / 2, hsLo, hsHi, hsX0, hsX1); hsPy := hsY1;
+  FOR hsJ FROM 1 TO dscK + 1 DO
+    IF hsJ <= dscK THEN
+      hsX := dscXp(dscMk(hsJ), hsLo, hsHi, hsX0, hsX1);
+      hsY := hsY1 - IP(dscFq(hsJ) / hsMx * (hsY1 - hsY0) + 0.5);
+    ELSE
+      hsX := dscXp(dscB0 + (dscK + 0.5) * dscW, hsLo, hsHi, hsX0, hsX1);
+      hsY := hsY1;
+    END;
+    LINE_P(G1, hsPx, hsPy, hsX, hsY, dscMAG);
+    RECT_P(G1, hsX - 1, hsY - 1, hsX + 1, hsY + 1, dscMAG, dscMAG);
+    hsPx := hsX; hsPy := hsY;
+  END;
+  // the mean and the median from the table, dotted
+  hsX := dscXp(dscGS(1), hsLo, hsHi, hsX0, hsX1);
+  FOR hsY FROM hsY0 TO hsY1 STEP 3 DO PIXON_P(G1, hsX, hsY, dscGRN); END;
+  hsX := dscXp(dscGS(4), hsLo, hsHi, hsX0, hsX1);
+  FOR hsY FROM hsY0 + 1 TO hsY1 STEP 3 DO PIXON_P(G1, hsX, hsY, dscRED); END;
+  LINE_P(G1, hsX0, hsY0, hsX0, hsY1, dscBLK);
+  LINE_P(G1, hsX0, hsY1, hsX1, hsY1, dscBLK);
+  dscBLabels(hsLo, hsHi, hsX0, hsX1, hsY1);
+  IF DIM(dscNote) == 0 THEN dscNote := "Tap a bar, or " + dscUD + ", to read its class."; END;
+  dscUnder("Bars: the counts.  Magenta: the frequency polygon.",
+           "Green: the mean; red: the median (from the table).");
+END;
+
+// The percent at the height y of the ogive's plot, 1 to 99, or 0
+// outside the plot.
+dscOgP(opY)
+BEGIN
+  IF opY < 24 OR opY > 166 THEN RETURN 0; END;
+  RETURN MAX(1, MIN(99, ROUND((160 - opY) / 130 * 100, 0)));
+END;
+
+// Page 3: the ogive, the cumulative percent at each upper boundary,
+// joined by straight lines; behind it in gray, the raw values' own
+// cumulative percent, a step at each value; and the red marker: go
+// across from p% to the ogive and down to the axis, and the value
+// there is the p-th percentile from the table.
+dscOgive()
+BEGIN
+  LOCAL ogX0, ogX1, ogY0, ogY1, ogLo, ogHi;
+  LOCAL ogJ, ogV, ogX, ogY, ogPx, ogPy;
+  LOCAL ogP, ogT, ogQ, ogD, ogA, ogB;
+  dscFrame("Ogive: " + dscName);
+  ogX0 := 36; ogX1 := 312; ogY0 := 30; ogY1 := 160;
+  ogLo := dscB0 - dscW / 2; ogHi := dscB0 + (dscK + 0.5) * dscW;
+  // the percent axis: 0, 25, 50, 75 and 100%, with gridlines
+  FOR ogJ FROM 0 TO 4 DO
+    ogY := ogY1 - IP(ogJ / 4 * (ogY1 - ogY0) + 0.5);
+    IF ogJ > 0 THEN LINE_P(G1, ogX0 + 1, ogY, ogX1, ogY, dscGRID); END;
+    ogT := dscI(25 * ogJ) + "%";
+    TEXTOUT_P(ogT, G1, ogX0 - 4 - dscTW(ogT), ogY - 5, 1, dscGRAY, ogX0);
+  END;
+  // the raw values' cumulative percent, in gray steps: at each pixel
+  // column, the share of the values at or below its value
+  IF dscSrc <> 5 THEN
+    ogPx := -1; ogPy := ogY1;
+    FOR ogX FROM ogX0 + 1 TO ogX1 DO
+      ogV := ogLo + (ogX - ogX0) / (ogX1 - ogX0) * (ogHi - ogLo);
+      ogY := ogY1 - IP(dscAtMost(ogV) / dscN * (ogY1 - ogY0) + 0.5);
+      IF ogPx >= 0 THEN
+        LINE_P(G1, ogPx, ogPy, ogX, ogPy, dscGRAY);
+        IF ogY <> ogPy THEN LINE_P(G1, ogX, ogPy, ogX, ogY, dscGRAY); END;
+      END;
+      ogPx := ogX; ogPy := ogY;
+    END;
+  END;
+  // the ogive: from 0% at the first lower boundary, up to each class's
+  // upper boundary at its cumulative percent
+  ogPx := dscXp(dscB0, ogLo, ogHi, ogX0, ogX1); ogPy := ogY1;
+  RECT_P(G1, ogPx - 1, ogPy - 1, ogPx + 1, ogPy + 1, dscMAG, dscMAG);
+  FOR ogJ FROM 1 TO dscK DO
+    ogX := dscXp(dscB0 + ogJ * dscW, ogLo, ogHi, ogX0, ogX1);
+    ogY := ogY1 - IP(dscC(ogJ) / dscN * (ogY1 - ogY0) + 0.5);
+    LINE_P(G1, ogPx, ogPy, ogX, ogY, dscMAG);
+    RECT_P(G1, ogX - 1, ogY - 1, ogX + 1, ogY + 1, dscMAG, dscMAG);
+    ogPx := ogX; ogPy := ogY;
+  END;
+  // the red marker at dscOP percent, dashed: across, then down
+  ogP := dscOP;
+  ogQ := dscPctl(ogP);
+  ogX := dscXp(ogQ, ogLo, ogHi, ogX0, ogX1);
+  ogY := ogY1 - IP(ogP / 100 * (ogY1 - ogY0) + 0.5);
+  FOR ogJ FROM ogX0 + 1 TO ogX STEP 4 DO LINE_P(G1, ogJ, ogY, MIN(ogX, ogJ + 1), ogY, dscRED); END;
+  FOR ogJ FROM ogY TO ogY1 STEP 4 DO LINE_P(G1, ogX, ogJ, ogX, MIN(ogY1, ogJ + 1), dscRED); END;
+  RECT_P(G1, ogX - 2, ogY - 2, ogX + 2, ogY + 2, dscRED, dscRED);
+  LINE_P(G1, ogX0, ogY0, ogX0, ogY1, dscBLK);
+  LINE_P(G1, ogX0, ogY1, ogX1, ogY1, dscBLK);
+  dscBLabels(ogLo, ogHi, ogX0, ogX1, ogY1);
+  // the readout: the percentile as shown, and the raw values' share at
+  // or below that same shown value
+  ogD := dscDecL(ogQ, 0);
+  ogT := dscPair(ogQ, 0, ogD);
+  ogV := ROUND(ogQ, ogD);
+  IF INSTRING(ogT(1), "E") > 0 THEN ogV := ogQ; END;
+  ogA := "P" + dscI(ogP) + " = " + ogT(1) + ": the ogive puts " + dscI(ogP) + "% of the " + dscNP + " below it.";
+  IF dscSrc == 5 THEN
+    ogB := "A table has no raw values to set beside it.";
+  ELSE
+    ogB := "Of the raw values, " + dscF(100 * dscAtMost(ogV) / dscN, 1) + "% are " + ogT(1) + " or less (gray).";
+  END;
+  IF DIM(dscNote) == 0 THEN dscNote := "Drag up or down, or " + dscUD + ", to move the red marker."; END;
+  dscUnder(ogA, ogB);
+END;
+
+// Page 4: the statistics from the table beside those from the raw
+// values, and how far apart they are.
+dscStats()
+BEGIN
+  LOCAL stI, stY, stN, stL, stT;
+  dscFrame("Statistics: " + dscName);
+  stN := dscRows();
+  IF dscSP > stN THEN dscSP := 2; END;
+  stY := 35 + (dscSP - 1) * 12;
+  RECT_P(G1, 2, stY - 1, 317, stY + 10, dscLORN, dscLORN);
+  stT := "From the table";
+  TEXTOUT_P(stT, G1, 150 - dscTW(stT), 22, 1, dscGRAY, 100);
+  IF dscSrc <> 5 THEN
+    TEXTOUT_P("Raw values", G1, 232 - dscTW("Raw values"), 22, 1, dscGRAY, 80);
+    TEXTOUT_P("Off by", G1, 312 - dscTW("Off by"), 22, 1, dscGRAY, 60);
+  END;
+  LINE_P(G1, 2, 33, 317, 33, dscGRAY);
+  stL := {"n", "Mean " + dscXB, "Median", "Mode", "Q1", "Q3", "IQR", "s", "s" + dscSp2, "Range", "s, Sheppard"};
+  FOR stI FROM 1 TO stN DO
+    stY := 35 + (stI - 1) * 12;
+    TEXTOUT_P(stL(stI), G1, 6, stY, 1, dscBLK, 70);
+    TEXTOUT_P(dscST(3 * stI - 2), G1, 150 - dscTW(dscST(3 * stI - 2)), stY, 1, dscBLUE, 80);
+    IF dscSrc <> 5 THEN
+      TEXTOUT_P(dscST(3 * stI - 1), G1, 232 - dscTW(dscST(3 * stI - 1)), stY, 1, dscGRAY, 80);
+      TEXTOUT_P(dscST(3 * stI), G1, 312 - dscTW(dscST(3 * stI)), stY, 1, dscMAG, 76);
+    END;
+  END;
+  IF DIM(dscNote) == 0 THEN
+    IF dscSrc == 5 THEN
+      dscNote := "Tap a row twice, or Enter, to see it worked out from the table.";
+    ELSE
+      dscNote := "Tap a row twice, or Enter, to see it worked out.";
+    END;
+  END;
+  dscUnder("Table: each value at its class's mark (mean, s), or spread",
+           "evenly through its class (median, quartiles, mode).");
+END;
+
+// The page now in view, and its soft keys.
+dscDraw()
+BEGIN
+  IF dscView == 1 THEN dscTable(); END;
+  IF dscView == 2 THEN dscHisto(); END;
+  IF dscView == 3 THEN dscOgive(); END;
+  IF dscView == 4 THEN dscStats(); END;
+  dscShow({"Table", "Histo", "Ogive", "Stats", "Data", "Menu"});
+END;
