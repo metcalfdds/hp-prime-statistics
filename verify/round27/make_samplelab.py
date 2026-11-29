@@ -14,8 +14,8 @@ here from their sources and never typed (CLAUDE.md: a table a program needs is w
 """
 import io, os, re, sys, csv, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-OUT = os.environ.get('SAMPLELAB_OUT') or os.path.join(ROOT, 'candidates', 'SampleLab_beta_ver01.txt')   # SAMPLELAB_OUT: the verify script's S10 builds a copy elsewhere
-SRC_RG = io.open(os.path.join(ROOT, 'candidates', 'RegressLab_beta_ver01.txt'), encoding='utf-8').read()
+OUT = os.environ.get('SAMPLELAB_OUT') or os.path.join(ROOT, 'programs', 'SampleLab_beta_ver01.txt')   # SAMPLELAB_OUT: the verify script's S10 builds a copy elsewhere
+SRC_RG = io.open(os.path.join(ROOT, 'programs', 'RegressLab_beta_ver01.txt'), encoding='utf-8').read()
 HELPERS = ['rgCm', 'rgF', 'rgT', 'rgNice', 'rgDrain', 'rgAfter', 'rgWaitAny', 'rgG', 'rgPage', 'rgLn', 'rgPgEnd']
 TOWN_SEED = 20261129
 TOWN_MEANS = (6.5, 5.0, 3.5, 2.5)

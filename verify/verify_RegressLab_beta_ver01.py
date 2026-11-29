@@ -42,7 +42,7 @@ prime_facts_v1.apply()
 import numpy as np  # noqa: E402
 from scipy import stats  # noqa: E402
 
-PROG = os.path.join('candidates', 'RegressLab_beta_ver01.txt')
+PROG = os.path.join('programs', 'RegressLab_beta_ver01.txt')          # in candidates/ until round 30 (29 Nov 2026)
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
 FAIL, NPASS = [], [0]
@@ -278,9 +278,9 @@ check('S11 the examples\' data in the program are their sources\' to the last di
 if '--no-zip' not in sys.argv:
     from hpkit import program as kitprog  # noqa: E402
     import zipfile  # noqa: E402
-    _chk = zipfile.ZipFile(os.path.join('candidates', 'RegressLab_beta_ver01_checked.zip')).read('RegressLab_beta_ver01.hpprgm')
+    _chk = zipfile.ZipFile(os.path.join('verify', 'round30', 'checked', 'RegressLab_beta_ver01_checked.zip')).read('RegressLab_beta_ver01.hpprgm')
     _text, _, _start, _end = kitprog.read(_chk)
-    check('S12 the checked file in the zip beside the source, candidates/RegressLab_beta_ver01_checked.zip (RegressLab_beta_ver01.hpprgm, %s bytes), holds this source character for character and the block that the Virtual Calculator compiled at Check' % format(len(_chk), ','),
+    check('S12 the checked file in its zip, verify/round30/checked/RegressLab_beta_ver01_checked.zip (beside the source in candidates/ until round 30; RegressLab_beta_ver01.hpprgm, %s bytes), holds this source character for character and the block that the Virtual Calculator compiled at Check' % format(len(_chk), ','),
           kitprog.normalize_source(_text).rstrip() == kitprog.normalize_source(SRC).rstrip() and bool(kitprog.has_compiled_block(_chk, _start)))
 
 # ================================================================ A. arithmetic

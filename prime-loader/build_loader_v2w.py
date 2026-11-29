@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""build_loader_v2v.py -- assembles PrimeLoader_v2v.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v2w.py -- assembles PrimeLoader_v2w.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the chapter list, and every program file from a starter pack, embedded so the
 page works offline.
 
-    python3 build_loader_v2v.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v2w.py PACK.zip [OUT.html] [--kit PATH]
+v2w (29 Nov 2026, round 30): v2v's page, word for word, built from starter pack v32, which holds five programs more:
+OCLab, BayesLab, RegressLab, SampleLab and DescribeLab, the advanced Statisticles of rounds 24 to 28, which round 30
+took from candidates/ into programs/ (Roger, 29 Nov 2026, 13:17: "Book and Loader now").  So the Population is 36.
+They are in PROGRAMS below; no chapter of CHAPTERS names them, so the build deals them into Advanced 2 and Advanced 3
+with the other advanced programs (7 and 8 programs now), and CHAPTERS no longer names SampleLab and DescribeLab as
+still to come (verify/round30/make_v2w.py).
 v2v (29 Nov 2026, round 29): v2u's page, word for word, built from starter pack v31, whose AgreeLab, BiNorm3D, DNAMixLR
 and PowerViz are beta ver02, each with its message boxes in five lines or fewer.  They are the first programs with a
 version before them, so their older names are two, the plain name and _beta_ver01, which _label() below has given
@@ -211,7 +217,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2v.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2w.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -220,6 +226,7 @@ from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/
 PROGRAMS = {
   'AgreeLab':     ('AgreeLab.hpprgm', 'beta 1g', 'Examiner agreement: kappa and its cousins', 'AgreeLab'),
   'AnovaLab':     ('AnovaLab.hpprgm', 'beta 1f', 'ANOVA: one-way and two-way, and tests for variances', 'AnovaLab'),
+  'BayesLab':     ('BayesLab.hpprgm', 'beta ver01', 'A prior, the data and the posterior: Bayes for a proportion or a mean', 'BayesLab'),
   'BayesTree':    ('BayesTree.hpprgm', 'beta 8j', 'Bayes as a tree of 1,000 people: slide the prevalence', 'BayesTree'),
   'BiNorm3D':     ('BiNorm3D.hpprgm', 'beta 1f', 'Correlation in 3-D: turn the bivariate normal with a finger', 'BiNorm3D'),
   'BurrLab':      ('BurrLab.hpprgm', 'beta 1q', 'A model for long right tails (Burr XII)', 'BurrLab'),
@@ -228,17 +235,21 @@ PROGRAMS = {
   'ChiTable':     ('ChiTable.hpprgm', 'beta 3m', 'Chi-square for a two-way table: drag the bars', 'ChiTable'),
   'DNAMixLR':     ('DNAMixLR.hpprgm', 'beta 3j', 'Likelihood ratios for DNA mixtures', 'DNAMixLR'),
   'DataLoad':     ('DataLoad.hpprgm', 'beta 1f', 'Puts a data file into the Statistics lists, with box plots', 'DATALOAD'),
+  'DescribeLab':  ('DescribeLab.hpprgm', 'beta ver01', 'Grouped data: frequency tables, histograms and the ogive', 'DescribeLab'),
   'EpiStats':     ('EpiStats.hpprgm', 'v1.7k', 'Epidemiology: 2 x 2 tables, risk and odds', 'EpiStats'),
   'ErrorRate':    ('ErrorRate.hpprgm', 'beta 1j', 'Error rates from proficiency tests', 'ErrorRate'),
   'FitCheck':     ('FitCheck.hpprgm', 'beta 1f', 'Goodness of fit: does the data match the model?', 'FitCheck'),
   'GaltonBoard':  ('GaltonBoard.hpprgm', 'beta 3i', 'Pour balls through pegs: the binomial becomes normal', 'GaltonBoard'),
   'Norm3':        ('Norm3.hpprgm', 'v2.4g', 'Drag x and watch the normal area', 'Norm3'),
   'NormExplorer': ('NormExplorer.hpprgm', 'beta 42j', 'The normal curve: areas, z scores, your own data', 'NormExp'),
+  'OCLab':        ('OCLab.hpprgm', 'beta ver01', 'Operating characteristic and power curves, one for each sample size', 'OCLab'),
   'PowerViz':     ('PowerViz.hpprgm', 'v2.5r', 'Power: drag the curves and watch alpha, beta and power', 'POWERVIZ'),
   'RankLab':      ('RankLab.hpprgm', 'beta 1g', 'Rank tests: sign, Wilcoxon, Mann-Whitney, Kruskal-Wallis', 'RankLab'),
+  'RegressLab':   ('RegressLab.hpprgm', 'beta ver01', 'Multiple and polynomial regression, with a test for every coefficient', 'RegressLab'),
   'ResampLab':    ('ResampLab.hpprgm', 'beta 1h', 'Permutation tests and the bootstrap, drawn as they run', 'ResampLab'),
   'RiskLab':      ('RiskLab.hpprgm', 'beta 1f', 'Risk scores and ROC curves', 'RiskLab'),
   'SampDist':     ('SampDist.hpprgm', 'v2.3j', 'The sampling distribution of the mean', 'SampDist'),
+  'SampleLab':    ('SampleLab.hpprgm', 'beta ver01', 'Random samples, random assignment, and data made up from a model', 'SampleLab'),
   'ScatterLab':   ('ScatterLab.hpprgm', 'beta 2j', 'Build a scatterplot with your finger; fit the line', 'ScatterLab'),
   'ExhibitLab':   ('ExhibitLab.hpprgm', 'beta 1g', 'How many units of a drug seizure to test?', 'ExhibitLab'),
   'StatDist':     ('StatDist.hpprgm', 'v2.7l', '27 distributions, each a plot you can touch', 'StatDist'),
@@ -276,11 +287,13 @@ for _k in sorted(PROGRAMS):
     _ver = _label(_k, 'programs')
     PROGRAMS[_k] = (CALC[_k] + _ext, _ver) + PROGRAMS[_k][2:]
 
-# The book's chapters (Chapter Plan, 31 Oct 2026): (number, title, programs now, still to come)
+# The book's chapters (Chapter Plan, 31 Oct 2026): (number, title, programs now, still to come).  v2w: SampleLab (for
+# Chapter 1) and DescribeLab (for Chapters 2 and 3) are written, as advanced programs of the book's Appendix A, which
+# its chapters point to, as they point to EpiStats, ErrorRate, RiskLab and TrendTest; so no chapter waits for them.
 CHAPTERS = [
-  (1,  'Data, Sampling, and Study Design', [], 'SampleLab'),
-  (2,  'Graphs of Data', ['ScatterLab', 'DataLoad'], 'DescribeLab'),
-  (3,  'Describing Data with Numbers', ['DataLoad', 'NormExplorer'], 'DescribeLab'),
+  (1,  'Data, Sampling, and Study Design', [], None),
+  (2,  'Graphs of Data', ['ScatterLab', 'DataLoad'], None),
+  (3,  'Describing Data with Numbers', ['DataLoad', 'NormExplorer'], None),
   (4,  'Probability', ['BayesTree'], 'ProbLab'),
   (5,  'Binomial and Poisson', ['StatDist', 'GaltonBoard'], None),
   (6,  'The Normal Distribution', ['NormExplorer', 'Norm3', 'StatDist', 'GaltonBoard'], None),
@@ -371,7 +384,7 @@ for k, v in PROGRAMS.items():
         continue
     text, _, start, end = kitprog.read(packed[v[0]])
     mine = glob.glob(os.path.join(os.path.dirname(HERE), 'programs', k + '_*.txt'))
-    # (blank space after a program's last line does not count: make_starter_pack_v7.py compares the same way, and
+    # (blank space after a program's last line does not count: make_starter_pack_v8.py compares the same way, and
     # programs/ResampLab_beta1j.txt ends in one blank line more than its checked file)
     want = kitprog.normalize_source(open(mine[0], encoding='utf-8').read()).rstrip()
     if kitprog.normalize_source(text).rstrip() != want:
@@ -447,11 +460,11 @@ catalog = {
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v2v',
+  'loader': 'v2w',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v2v.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v2w.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -490,7 +503,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v2v.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v2w.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
