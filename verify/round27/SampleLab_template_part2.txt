@@ -1,0 +1,348 @@
+
+
+// ------------------------------------------------------------
+// A DOT PLOT (labs 2 and 3): values stacked as dots in columns
+// 4 pixels wide, on an axis with nice ticks
+// ------------------------------------------------------------
+
+// Draws the axis from aLo to aHi under a box from x0 to x1 at y,
+// with ticks and their labels at a nice step; returns the step.
+smpAxis(axLo, axHi, axX0, axX1, axY)
+BEGIN
+  LOCAL axS, axV, axP, axT, axD, axL;
+  LINE_P(G1, axX0, axY, axX1, axY, smpGRAY);
+  axS := smpNice((axHi - axLo) / 4);
+  axD := MAX(0, -FLOOR(LOG(axS) + 0.000000001));
+  axV := CEILING(axLo / axS - 0.000000001) * axS;
+  axL := -1000;
+  WHILE axV <= axHi + axS / 1000000 DO
+    axP := axX0 + IP((axV - axLo) / (axHi - axLo) * (axX1 - axX0) + 0.5);
+    LINE_P(G1, axP, axY, axP, axY + 3, smpGRAY);
+    axT := smpF(axV, axD);
+    // a label too wide for its 60 pixels takes a power of ten
+    IF smpTW(axT) > 58 THEN axT := smpG(axV); END;
+    IF ABS(axV) < axS / 1000000 THEN axT := smpF(0, axD); END;
+    // a label that would touch the one before it is left out
+    IF axP - smpTW(axT) / 2 > axL + 4 AND axP + smpTW(axT) / 2 <= 318 THEN
+      TEXTOUT_P(axT, G1, axP - IP(smpTW(axT) / 2), axY + 4, 1, smpGRAY, 60);
+      axL := axP + smpTW(axT) / 2;
+    END;
+    axV := axV + axS;
+  END;
+  RETURN axS;
+END;
+
+// Stacks the values of dtL as dots between x0 and x1 above y, no
+// higher than yTop: one column for each 4 pixels.  When a column
+// would be too tall, each dot stands for more than one value, and
+// the count is returned (1 = one value a dot).
+smpDots(dtL, dtLo, dtHi, dtX0, dtX1, dtY, dtYt, dtC)
+BEGIN
+  LOCAL dtK, dtN, dtI, dtB, dtM, dtH;
+  LOCAL dtJ, dtX, dtE;
+  dtK := IP((dtX1 - dtX0) / 4);
+  dtN := MAKELIST(0, dtI, 1, dtK);
+  FOR dtI FROM 1 TO SIZE(dtL) DO
+    dtB := IP((dtL(dtI) - dtLo) / (dtHi - dtLo) * dtK) + 1;
+    IF dtB < 1 THEN dtB := 1; END;
+    IF dtB > dtK THEN dtB := dtK; END;
+    dtN(dtB) := dtN(dtB) + 1;
+  END;
+  dtM := MAX(dtN);
+  dtH := IP((dtY - dtYt) / 4);
+  dtE := MAX(1, CEILING(dtM / dtH));
+  FOR dtI FROM 1 TO dtK DO
+    dtX := dtX0 + (dtI - 1) * 4;
+    FOR dtJ FROM 1 TO CEILING(dtN(dtI) / dtE) DO
+      RECT_P(G1, dtX, dtY - 4 * dtJ, dtX + 2, dtY - 4 * dtJ + 2, dtC, dtC);
+    END;
+  END;
+  RETURN dtE;
+END;
+
+
+// ------------------------------------------------------------
+// LAB 2: RANDOM ASSIGNMENT
+// ------------------------------------------------------------
+
+// A random order of 1 to N: the Fisher-Yates shuffle.  Place i
+// takes a number from the places i to N, chosen by RANDINT(i, N),
+// so every order is equally likely.
+smpShuf(shN)
+BEGIN
+  LOCAL shL, shI, shJ, shT;
+  shL := MAKELIST(shI, shI, 1, shN);
+  FOR shI FROM 1 TO shN - 1 DO
+    shJ := RANDINT(shI, shN);
+    shT := shL(shI); shL(shI) := shL(shJ); shL(shJ) := shT;
+  END;
+  RETURN shL;
+END;
+
+// The size of group g when N subjects go into k groups: as equal
+// as they can be, the first (N MOD k) groups one larger.
+smpGSize(gsN, gsK, gsG)
+BEGIN
+  IF gsG <= gsN MOD gsK THEN RETURN IP(gsN / gsK) + 1; END;
+  RETURN IP(gsN / gsK);
+END;
+
+// The subjects in a random order: the first ones to group A, the
+// next to B, and so on.  smpAG(s) is subject s's group.
+smpAssign()
+BEGIN
+  LOCAL asO, asG, asI, asE, asK;
+  asO := smpShuf(smpAN);
+  smpAG := MAKELIST(0, asK, 1, smpAN);
+  asG := 1; asE := smpGSize(smpAN, smpAK, 1);
+  FOR asI FROM 1 TO smpAN DO
+    IF asI > asE THEN asG := asG + 1; asE := asE + smpGSize(smpAN, smpAK, asG); END;
+    smpAG(asO(asI)) := asG;
+  END;
+  SMP_G := smpAG;
+  smpAPk := 0; smpAV := 0;
+END;
+
+// The real study's four means: age and prior convictions, of the
+// men given aid and of the men not given aid.
+smpRossiReal()
+BEGIN
+  LOCAL rrI, rrA1, rrA0, rrP1, rrP0, rrN;
+  rrA1 := 0; rrA0 := 0; rrP1 := 0; rrP0 := 0; rrN := 0;
+  FOR rrI FROM 1 TO 432 DO
+    IF smpRF(rrI) == 1 THEN
+      rrA1 := rrA1 + smpRA(rrI); rrP1 := rrP1 + smpRP(rrI); rrN := rrN + 1;
+    ELSE
+      rrA0 := rrA0 + smpRA(rrI); rrP0 := rrP0 + smpRP(rrI);
+    END;
+  END;
+  smpRs := {rrA1 / rrN, rrA0 / (432 - rrN), rrP1 / rrN, rrP0 / (432 - rrN)};
+END;
+
+// This draw's four means, in the same order (group 1 = aid).
+smpRossiNow()
+BEGIN
+  LOCAL rnI, rnA1, rnA0, rnP1, rnP0;
+  rnA1 := 0; rnA0 := 0; rnP1 := 0; rnP0 := 0;
+  FOR rnI FROM 1 TO 432 DO
+    IF smpAG(rnI) == 1 THEN
+      rnA1 := rnA1 + smpRA(rnI); rnP1 := rnP1 + smpRP(rnI);
+    ELSE
+      rnA0 := rnA0 + smpRA(rnI); rnP0 := rnP0 + smpRP(rnI);
+    END;
+  END;
+  RETURN {rnA1 / 216, rnA0 / 216, rnP1 / 216, rnP0 / 216};
+END;
+
+// The Rossi experiment, set up: 432 men, two groups of 216.
+smpRossiGo()
+BEGIN
+  smpAR := 1; smpAN := 432; smpAK := 2;
+  smpRossiReal();
+  smpAssign();
+END;
+
+// 100 more random assignments of the 432 men, re-run: only the
+// differences in mean age and in mean prior convictions are kept,
+// until the lab is left.  216 of the 432 are chosen for aid by the
+// first 216 steps of the shuffle.  The re-runs stop at 1,000.
+smpReRun()
+BEGIN
+  LOCAL rrR, rrL, rrI, rrJ, rrT, rrSa;
+  LOCAL rrSp, rrTa, rrTp, rrK, rrTk;
+  IF SIZE(smpRD) >= 1000 THEN
+    smpNote := "1,000 re-runs is the most.";
+    smpAV := 1;
+    RETURN 0;
+  END;
+  rrTa := 0; rrTp := 0;
+  FOR rrI FROM 1 TO 432 DO rrTa := rrTa + smpRA(rrI); rrTp := rrTp + smpRP(rrI); END;
+  rrTk := TICKS;
+  FOR rrR FROM 1 TO 100 DO
+    rrL := MAKELIST(rrK, rrK, 1, 432);
+    rrSa := 0; rrSp := 0;
+    FOR rrI FROM 1 TO 216 DO
+      rrJ := RANDINT(rrI, 432);
+      rrT := rrL(rrI); rrL(rrI) := rrL(rrJ); rrL(rrJ) := rrT;
+      rrSa := rrSa + smpRA(rrL(rrI)); rrSp := rrSp + smpRP(rrL(rrI));
+    END;
+    // aid minus no aid: rrSa/216 - (rrTa - rrSa)/216
+    smpRD := CONCAT(smpRD, {(2 * rrSa - rrTa) / 216});
+    smpRDp := CONCAT(smpRDp, {(2 * rrSp - rrTp) / 216});
+    IF TICKS - rrTk > 400 THEN
+      smpWork("Working: re-run " + smpI(SIZE(smpRD)) + " of " + smpI(100 * CEILING(SIZE(smpRD) / 100)));
+      rrTk := TICKS;
+    END;
+  END;
+  smpAV := 1;
+  RETURN 1;
+END;
+
+// The page of lab 2.
+smpPage2()
+BEGIN
+  LOCAL p2I, p2G, p2L, p2Y, p2M, p2S;
+  LOCAL p2N, p2K, p2R, p2D, p2A, p2B;
+  LOCAL p2E, p2Lo, p2Hi, p2X, p2T;
+  IF smpAR == 1 THEN
+    smpFrame("Random assignment: Rossi");
+    TEXTOUT_P("432 men just out of prison: 216 to get aid, 216 not.", G1, 6, 23, 1, smpBLK, 308);
+  ELSE
+    smpFrame("Random assignment");
+    p2S := smpI(smpAN) + " subjects in " + smpI(smpAK) + " groups:";
+    FOR p2G FROM 1 TO smpAK DO
+      p2S := p2S + " " + smpGN(p2G) + " " + smpI(smpGSize(smpAN, smpAK, p2G));
+      IF p2G < smpAK THEN p2S := p2S + ","; ELSE p2S := p2S + "."; END;
+    END;
+    TEXTOUT_P(p2S, G1, 6, 23, 1, smpBLK, 308);
+  END;
+  IF smpAR == 1 AND smpAV == 1 AND SIZE(smpRD) > 0 THEN
+    // ---- the re-runs: the differences in mean age, as dots ----
+    p2Lo := MIN(MIN(smpRD), -ABS(smpRs(1) - smpRs(2)));
+    p2Hi := MAX(MAX(smpRD), ABS(smpRs(1) - smpRs(2)));
+    p2E := MAX(ABS(p2Lo), ABS(p2Hi)) * 1.1;
+    p2Lo := -p2E; p2Hi := p2E;
+    RECT_P(G1, 6, 38, 156, 166, smpGRAY, smpWHT);
+    p2E := smpDots(smpRD, p2Lo, p2Hi, 10, 152, 160, 52, smpBLUE);
+    smpAxis(p2Lo, p2Hi, 10, 152, 166);
+    // the real study's difference, a red line
+    p2D := smpRs(1) - smpRs(2);
+    p2X := 10 + IP((p2D - p2Lo) / (p2Hi - p2Lo) * 142 + 0.5);
+    LINE_P(G1, p2X, 44, p2X, 160, smpRED);
+    TEXTOUT_P("real", G1, MIN(p2X + 2, 132), 40, 1, smpRED, 30);
+    p2N := SIZE(smpRD);
+    p2A := 0; p2B := 0;
+    FOR p2I FROM 1 TO p2N DO
+      IF smpRD(p2I) <= -ABS(p2D) THEN p2A := p2A + 1; END;
+      IF smpRD(p2I) >= ABS(p2D) THEN p2B := p2B + 1; END;
+    END;
+    TEXTOUT_P(smpI(p2N) + " re-runs: the", G1, 162, 38, 1, smpBLK, 152);
+    TEXTOUT_P("difference in mean age,", G1, 162, 50, 1, smpBLK, 152);
+    TEXTOUT_P("aid minus no aid:", G1, 162, 62, 1, smpBLK, 152);
+    TEXTOUT_P("from " + smpF(MIN(smpRD), 2) + " to " + smpF(MAX(smpRD), 2), G1, 162, 78, 1, smpBLUE, 152);
+    TEXTOUT_P("The real study: " + smpF(p2D, 2), G1, 162, 94, 1, smpRED, 152);
+    TEXTOUT_P(smpF(-ABS(p2D), 2) + " or below: " + smpI(p2A), G1, 162, 110, 1, smpBLK, 152);
+    TEXTOUT_P(smpF(ABS(p2D), 2) + " or above: " + smpI(p2B), G1, 162, 122, 1, smpBLK, 152);
+    TEXTOUT_P("Prior convictions:", G1, 162, 138, 1, smpGRAY, 152);
+    TEXTOUT_P("from " + smpF(MIN(smpRDp), 2) + " to " + smpF(MAX(smpRDp), 2), G1, 162, 150, 1, smpGRAY, 152);
+    TEXTOUT_P("real study: " + smpF(smpRs(3) - smpRs(4), 2), G1, 162, 162, 1, smpGRAY, 152);
+    // the dots' scale, unless a tap or the limit has a note now
+    IF p2E > 1 AND DIM(smpNote) == 0 THEN smpNote := "Each dot stands for " + smpI(p2E) + " re-runs."; END;
+    smpUnder("The real study's difference is one that chance alone makes,",
+             "so its two groups were as alike as random assignment makes them.");
+    smpShow({"Again", "Own", smpTm + "100", "View", "Help", "Back"});
+    RETURN 0;
+  END;
+  // ---- the subjects, each in its group's colour ----
+  smpGeom(smpAN, 0);
+  FOR p2I FROM 1 TO smpAN DO
+    smpCellDraw(p2I, smpGC(smpAG(p2I)), smpWHT);
+  END;
+  IF smpAPk > 0 THEN
+    p2L := smpCell(smpAPk);
+    smpRing(p2L(1), p2L(2), smpGp);
+  END;
+  IF smpAR == 1 THEN
+    p2M := smpRossiNow();
+    TEXTOUT_P("Means", G1, 162, 38, 1, smpGRAY, 60);
+    TEXTOUT_P("Aid", G1, 230, 38, 1, smpGC(1), 40);
+    TEXTOUT_P("No aid", G1, 272, 38, 1, smpGC(2), 44);
+    TEXTOUT_P("This draw:", G1, 162, 54, 1, smpBLK, 152);
+    TEXTOUT_P("age", G1, 168, 66, 1, smpBLK, 60);
+    TEXTOUT_P(smpF(p2M(1), 2), G1, 226, 66, 1, smpGC(1), 44);
+    TEXTOUT_P(smpF(p2M(2), 2), G1, 274, 66, 1, smpGC(2), 44);
+    TEXTOUT_P("priors", G1, 168, 78, 1, smpBLK, 60);
+    TEXTOUT_P(smpF(p2M(3), 2), G1, 226, 78, 1, smpGC(1), 44);
+    TEXTOUT_P(smpF(p2M(4), 2), G1, 274, 78, 1, smpGC(2), 44);
+    TEXTOUT_P("The real study:", G1, 162, 96, 1, smpBLK, 152);
+    TEXTOUT_P("age", G1, 168, 108, 1, smpBLK, 60);
+    TEXTOUT_P(smpF(smpRs(1), 2), G1, 226, 108, 1, smpGC(1), 44);
+    TEXTOUT_P(smpF(smpRs(2), 2), G1, 274, 108, 1, smpGC(2), 44);
+    TEXTOUT_P("priors", G1, 168, 120, 1, smpBLK, 60);
+    TEXTOUT_P(smpF(smpRs(3), 2), G1, 226, 120, 1, smpGC(1), 44);
+    TEXTOUT_P(smpF(smpRs(4), 2), G1, 274, 120, 1, smpGC(2), 44);
+    TEXTOUT_P("priors = prior convictions", G1, 162, 138, 1, smpGRAY, 152);
+    TEXTOUT_P("Rossi, Berk and Lenihan", G1, 162, 154, 1, smpGRAY, 152);
+    TEXTOUT_P("(1980), via Allison (1995)", G1, 162, 166, 1, smpGRAY, 152);
+    smpUnder("Chance, not a person, chose who got aid, so the groups were",
+             "alike before the aid began, in age and in prior convictions.");
+    smpShow({"Again", "Own", smpTm + "100", "View", "Help", "Back"});
+    RETURN 0;
+  END;
+  // ---- each group's subjects, as many lines as there is room for ----
+  p2K := IP(11 / smpAK);
+  p2Y := 38;
+  FOR p2G FROM 1 TO smpAK DO
+    p2L := {};
+    FOR p2I FROM 1 TO smpAN DO
+      IF smpAG(p2I) == p2G THEN p2L := CONCAT(p2L, {p2I}); END;
+    END;
+    p2R := smpNumLines(p2L, 118, p2K);
+    p2T := p2R(1);
+    FOR p2I FROM 1 TO SIZE(p2T) DO
+      IF p2I == 1 THEN TEXTOUT_P(smpGN(p2G) + ":", G1, 162, p2Y, 1, smpGC(p2G), 20); END;
+      p2S := p2T(p2I);
+      IF p2I == SIZE(p2T) AND p2R(2) < SIZE(p2L) THEN p2S := p2S + " ..."; END;
+      TEXTOUT_P(p2S, G1, 178, p2Y, 1, smpGC(p2G), 136);
+      p2Y := p2Y + 12;
+    END;
+    p2Y := p2Y + 2;
+  END;
+  smpUnder("Chance decides who gets which treatment, so the groups",
+           "differ only by chance, in age, in health and in all else.");
+  smpShow({"Again", "Size", "Rossi", "", "Help", "Back"});
+END;
+
+// The form for the subjects and the groups.  Nothing changes unless
+// both are allowed.
+smpSize2()
+BEGIN
+  LOCAL zaN, zaK, zaOK;
+  zaN := smpOwN; zaK := smpOwK;
+  zaOK := INPUT({{zaN,[0]},{zaK,[0]}}, "Subjects and groups", {"Subjects:", "Groups:"},
+                {"A whole number from 2 to 200", "The treatments: a whole number from 2 to 4"});
+  smpAfter();
+  IF zaOK <> 1 THEN RETURN 0; END;
+  IF zaN < 2 OR zaN > 200 OR FP(zaN) <> 0 THEN
+    MSGBOX("The number of subjects is a whole number from 2 to 200, so nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  IF zaK < 2 OR zaK > 4 OR FP(zaK) <> 0 THEN
+    MSGBOX("The number of groups is a whole number from 2 to 4, so nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  IF zaK > zaN THEN
+    MSGBOX("Every group needs at least one subject, so there are at most as many groups as subjects: nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  smpOwN := zaN; smpOwK := zaK;
+  smpAR := 0; smpAN := zaN; smpAK := zaK;
+  smpAssign();
+  RETURN 1;
+END;
+
+// Back to the student's own subjects, as they were last set.
+smpOwnGo()
+BEGIN
+  smpAR := 0; smpAN := smpOwN; smpAK := smpOwK;
+  smpAssign();
+END;
+
+// A tap on the picture: which subject, and its group.
+smpTap2(t2X, t2Y)
+BEGIN
+  LOCAL t2U, t2S;
+  IF smpAV == 1 AND smpAR == 1 AND SIZE(smpRD) > 0 THEN RETURN 0; END;
+  t2U := smpUnitAt(t2X, t2Y);
+  IF t2U == 0 THEN RETURN 0; END;
+  smpAPk := t2U;
+  IF smpAR == 1 THEN
+    t2S := "Man " + smpI(t2U) + ", age " + smpI(smpRA(t2U)) + ", " + smpPl(smpRP(t2U), "prior") + ": aid here ";
+    IF smpAG(t2U) == 1 THEN t2S := t2S + "yes, "; ELSE t2S := t2S + "no, "; END;
+    IF smpRF(t2U) == 1 THEN t2S := t2S + "in the study yes."; ELSE t2S := t2S + "in the study no."; END;
+    smpNote := t2S;
+  ELSE
+    smpNote := "Subject " + smpI(t2U) + " is in group " + smpGN(smpAG(t2U)) + ".";
+  END;
+  RETURN 1;
+END;

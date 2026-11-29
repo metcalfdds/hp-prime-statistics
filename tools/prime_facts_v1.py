@@ -69,6 +69,23 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      float (the binary error lies below that) and rounds it half away from zero, to n decimals or, for n < 0, to -n
      significant digits; a list or anything else not a real goes to the harness's own ROUND as before.  NOT
      MODELLED: the rest of the harness's arithmetic stays binary, so (1 + 1E-12) - 1 is 1.00008890058E-12 there.
+     And a negative value that rounds to zero is 0, with no sign (typed in Home, round 2; Lessons Learned v7zze s3:
+     STRING(ROUND(-0.004, 2), 2, 2) is "0.00", not "-0.00").  Added 29 Nov 2026, round 27, when SampleLab's
+     difference in prior convictions, -0.0046, printed as "-0.00" in the harness: Python's ROUND gives a negative
+     zero, which STRING writes with its sign.  MODELLED: ROUND's zero is always 0.
+
+  9. A list holds at most 10,000 elements (the same calculator, 29 Nov 2026, round 27; diagnostics/RandProbe_beta1a.txt,
+     verify/round27/vc/randprobe_beta1a_vc.png): MAKELIST of 10,000 elements gave a list of 10,000, and of 10,001,
+     12,000, 16,000 and 20,000 an error (caught by IFERR, so its words were not read); D9, a list of the Statistics
+     1Var app, took 10,000 values.  The harness made lists of any length.  MODELLED: MAKELIST and CONCAT raise when
+     the list they would make holds more than 10,000 elements.  NOT MODELLED: a list grown past 10,000 one element
+     at a time, by assigning to the element after its last.
+ 10. The calculator's random numbers are HP's own, and the harness's are Python's (the same probe): RANDSEED(3.14)
+     and then RANDOM(5) gave 3.34681220106, the value of HP's Command tree; RANDSEED(1) and then RANDOM gave
+     0.731362440213, twice; RANDINT(1, 6) drew 1 to 6 and nothing else in 6,000 draws (1,033, 991, 993, 988, 984 and
+     1,011); RANDOM's 10,000 draws lay from 0.000189 to 0.999939.  NOT PATCHED: the harness keeps Python's generator,
+     so a seeded run in the harness and on the calculator give different numbers; a tour reads the numbers a page
+     works from off its own screen.  RANDINT(n, a, b), RANDOM(a), RANDNORM and randperm are not in the harness.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -86,7 +103,12 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'the current app\'s own Angle Measure, when not System, is the unit of SIN and ASIN whatever HAngle says: '
          'Harness.app_angle (Virtual Calculator, 23 Nov 2026)',
          'ROUND rounds the decimal the calculator holds, a tie away from zero: ROUND(162.45/10, 2) = 16.25 '
-         '(Virtual Calculator, 28 Nov 2026)']
+         '(Virtual Calculator, 28 Nov 2026); a value that rounds to zero is 0, with no sign (Home, round 2; '
+         'added 29 Nov 2026)',
+         'a list holds at most 10,000 elements: MAKELIST and CONCAT raise past it (Virtual Calculator, 29 Nov 2026)',
+         'the random numbers are HP\'s own (RANDSEED(3.14); RANDOM(5) = 3.34681220106): recorded, not patched '
+         '(Virtual Calculator, 29 Nov 2026)']
+LIST_MAX = 10000
 TITLE_MAX = 31
 
 
@@ -148,7 +170,8 @@ def apply():
             t = -n if n >= 0 else d.adjusted() + n + 1     # the exponent of the last digit kept
             if t <= last:                                  # nothing to round off (1E300 to 2 decimals)
                 return float(d)
-            return float(d.quantize(decimal.Decimal(1).scaleb(t), rounding=decimal.ROUND_HALF_UP))
+            r = float(d.quantize(decimal.Decimal(1).scaleb(t), rounding=decimal.ROUND_HALF_UP))
+            return 0.0 if r == 0 else r                    # no negative zero: ROUND(-0.004, 2) is 0 (round 2)
     R.Harness._build_table = _build_table
     # fact 4: a CHOOSE title of more than 31 characters is cut; keep a record of each one shown
     oc = R.Harness._choose
@@ -179,6 +202,31 @@ def apply():
             return {'rad': 1.0, 'deg': math.pi / 180, 'grad': math.pi / 200}[aa]
         return oau(self)
     R.Harness._angle_unit = _angle_unit
+    # fact 9: a list holds at most 10,000 elements
+    obuild = R.Harness._build
+
+    def _build(self, which, arg_nodes, frame):
+        r = obuild(self, which, arg_nodes, frame)
+        if which == 'MAKELIST' and isinstance(r, list) and len(r) > LIST_MAX:
+            raise R.PPLError('MAKELIST of %d elements: a list holds at most 10,000 (Virtual Calculator, 29 Nov 2026; '
+                             'prime_facts_v1)' % len(r))
+        return r
+    R.Harness._build = _build
+    ob9 = R.Harness._build_table
+
+    def _build_table9(self):
+        t = ob9(self)
+        oc9 = t.get('CONCAT')
+
+        def concat(a, site):
+            r = oc9(a, site) if oc9 is not None else R.interp.BUILTINS['CONCAT'](self, a)
+            if isinstance(r, list) and len(r) > LIST_MAX:
+                raise R.PPLError('CONCAT of %d elements: a list holds at most 10,000 (Virtual Calculator, '
+                                 '29 Nov 2026; prime_facts_v1)' % len(r))
+            return r
+        t['CONCAT'] = concat
+        return t
+    R.Harness._build_table = _build_table9
     R.Harness._prime_facts_v1 = True
     return R
 

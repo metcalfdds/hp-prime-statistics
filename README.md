@@ -53,7 +53,7 @@ Together, these 31 programs currently run to more than **95,000 lines**: 64,200 
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zze.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzf.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -274,6 +274,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **RegressLab** (beta ver01, 29 November 2026): multiple and polynomial regression. A curve of degree 1 to 5 goes through the points, or a plane through up to five predictors at once, from the student's own lists or from three examples, and every coefficient gets its standard error, its interval and its t-test, with the chance below each statistic beside the chance above it. The + and − keys add or take away a degree, and the Model page shows which terms earn their place: for a curve, the F-test for adding each degree; for several predictors, each one in or out at a tap, so that a student can watch one coefficient's test change when another predictor comes in. A red marker gives the fitted value with the band for the mean and the wider band for one new y, and View shows the residuals, where a tap on a point gives its leverage and Cook's distance. The examples are Galileo's ramp (Drake 1978), Brownlee's stack loss (1965) and violent crime in the 50 states and the District of Columbia (2009). Every number was checked against an exact answer in rational arithmetic. [Notes](docs/changes/RegressLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
 
+**SampleLab** (beta ver01, 29 November 2026): random samples, random assignment and synthetic data. It draws a simple random sample the way the book's Chapter 1 tells a student to draw one in Home, with `RANDINT` and the repeats skipped, shows every unit chosen in the population's picture, and, 100 samples at a time, shows that every unit has the same chance n/N of being chosen. It deals subjects to two to four treatments at random and re-runs the random assignment of the Rossi experiment (432 men released from prison, half of them given financial aid) up to 1,000 times, so that a student can see that chance made the two groups alike in age and in prior convictions, with both tails of the re-runs counted. It samples a made-up town of 400 homes in six ways, simple random, systematic, stratified, cluster, a convenience sample and a self-selected one, 100 samples at a time, so that bias (where the means center) and spread (how far they scatter) stand side by side; and it makes synthetic data from a normal, uniform, exponential, binomial or Poisson model or from the student's own table, draws its histogram under the model's curve, and stores it in D1 to D9 for the other *Statisticles*. A seed makes every calculator draw the same numbers. Every sampler was checked value for value against an exact replica, and every chance against its exact answer. [Notes](docs/changes/SampleLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
+
 ---
 
 ## For programmers: where to find a feature
@@ -354,7 +356,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zze.md**](docs/lessons-learned_v7zze.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzf.md**](docs/lessons-learned_v7zzf.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
