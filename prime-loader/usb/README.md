@@ -155,7 +155,8 @@ Four projects, each under the MIT licence, worked out what travels on the cable 
 - **Why the G1 reset at Run on EpiStats.** It had ErrorRate and TrendTest sent behind it. Sent alone, it ran.
 - **Whether the G2 took the deletes.** They were acknowledged; nobody has yet looked at its Program Catalog after a group. (On the G1 the catalog held only the group: the deletes in the newer framing work there.)
 - **Whether a calculator still saying "send again" for an old message does harm.** The G2 did so all through the 16:46 run, for message 28 of 16:11, and the page's message numbers start at 1 each time, so its own message 28 (DataLoad) met it. Every download verified all the same. A restart before loading (the page's first step now) should clear it; that has not been watched.
-- **Whether deletes can go faster than 0.3 s apart.** Nothing shorter has been tried; 26 of them are 8 s of a load.
+- **Whether deletes can go faster than 0.3 s apart.** Nothing shorter has been tried; 26 of them are 8 s of a load, and since the Loader's v2u (28 November 2026, the labeled names) a Sample of four begins with 56, which is 17 s: each program that is not in the Sample goes under its name of today and under its older name, and each program sent loses its older copy. No more than 27 deletes in a row have been seen on a calculator.
+- **A labeled name on a calculator.** Since 28 November 2026 a program travels as `<Name>_beta_verNN` (`AnovaLab_beta_ver01`: 19 characters where there were 8). The messages are hp-prime-kit's for those names, byte for byte (the test below), and `validName` takes them; no labeled name has been sent to a G1 or a G2 yet.
 - **Why the G2 answers later as it fills, and what it does when it has no room.** It stopped taking reports; it did not keep an empty program as the G1 did.
 - **Whether a calculator that was left with an answer nobody took can be set right from the page.** On 18 November it took switching the G2 off and on.
 - **Whether the 0.4 s between a program's last acknowledgement and the request for it back can be shorter.** No shorter gap has been tried.
@@ -172,7 +173,7 @@ Four projects, each under the MIT licence, worked out what travels on the cable 
 | `prime_usb_v3d.js` | What travels on the cable: the messages, the two framings, a `Link` that opens a session (`begin`), sends a program, reads one back and deletes one; `load`, which puts a list of programs on a calculator and reads each back; `Tracer`, which writes the reports that pass as lines of a log; and `HidPort`, which wraps the browser's WebHID device. Each fact is marked with its source, the logs among them. No DOM. |
 | `logs/` | What the two test pages wrote on the author's G2 and G1, 17 Nov 2026: three logs of the first, two of the second. No serial number is in them. |
 | `tests/mock_prime_v3c.js` | A pretend calculator, written apart from `prime_usb_v3d.js`. By default it does what the two calculators did; what the logs do not show has a switch. |
-| `tests/kit_reference_v1.py` | Writes hp-prime-kit's own message for every program in `programs/`, for the next test to compare with. |
+| `tests/kit_reference_v2.py` | Writes hp-prime-kit's own message for every program in `programs/`, under the name it has on the cable (`<Name>_beta_verNN` since 28 November 2026; v1 read "AgreeLab_beta" out of `AgreeLab_beta_ver01.txt`), for the next test to compare with. |
 | `tests/test_usb_core_v3d.js` | The messages against hp-prime-kit's, byte for byte, and against hp-prime-web's published byte examples; the numbers in the logs; a `Link` and a `load` against the mock; that no wait is without an end; all the book's programs onto a pretend G1 and a pretend G2; the log. |
 | `tests/vc_2026-11-17/` | The test programs on the Virtual Calculator (below). |
 
@@ -208,7 +209,7 @@ This says the test programs are programs to HP's own compiler, the largest inclu
 ## Tests (18 November 2026; all against the mock)
 
 ```
-python3 tests/kit_reference_v1.py REF          # hp-prime-kit's messages, into a scratch folder
+python3 tests/kit_reference_v2.py REF          # hp-prime-kit's messages, into a scratch folder
 node tests/test_usb_core_v3d.js REF             # 95 PASS, 0 FAIL   (about two minutes)
 node ../tests/test_loader_v2q.js ../PrimeLoader_v2q.html ../../starter-pack/HP_Prime_Statistics_Starter_Pack_v27.zip     # the cable is its part 13, the bonus by cable part of 14
 ```
