@@ -56,6 +56,14 @@ For 23 of the 32 no line of code changed. `make_round23.py` built each file from
 
 The catalog of the Prime Loader gives each program its `calc` name and its `older` names (the plain name, and each earlier label), so the same code will take `_beta_ver01` away when `_beta_ver02` goes on. **What a program does while its older copy is still on the calculator was not tried.**
 
+## Three kinds of versions, and who has an older copy today
+
+Roger, the same evening, after reading what the label costs:
+
+- 19:38: "of course no students have the old versions yet -- only a few folks that might have downloaded from hpcalc.org or The Calculator Store". **What is at hpcalc.org** (read there on 28 November 2026): "Statistics Package", by Roger Metcalf, entry 9888, `hp-prime-statistics.zip`, added on 19 October 2026, 75 downloads so far. It is this repository as it stood that day: 253 files, with 19 programs as text in `programs/` (`StatDist_v2.7e.txt`, `EpiStats_v1.7d.txt` and so on), and no calculator files. Whoever put one of those on a calculator gave the program its plain name, which is the first of the `older` names that the Prime Loader takes away. One of the 19, Burr3, is not among today's 31, and so the Loader never touches it. His programs were not found on The Calculator Store's site by searching, so nothing can be said here of the names that its copies carry.
+- 19:45: "Maybe say that the alpha versions have no version number at all, then come the beta versions that are still being tested and those have a version number, and then the regular production versions will have just a version number but no beta designation -- say they should delete all the programs except those with format 'Program_verN'". So: **alpha** is a plain name (`AnovaLab`), **beta** is `AnovaLab_beta_ver01`, and **production** will be `AnovaLab_ver01`. No production version exists yet. The builds of the pack and of the two pages, `kit_reference_v2.py` and the Virtual Calculator's driver take only the beta form today; they are widened in the round that makes the first production version, where each program's `older` names gain its beta labels.
+- 19:48: "Should we say their loader will always pull the most current version from GitHub?" The page fetches nothing when it runs: the programs are inside it. So the book's Draft 139 says that the Prime Loader page "always has the newest version of every *Statisticle*", that the reader opens the page from the book's website each time, and that a saved copy of the page never gets the newer versions. **`tools/current_check_v1.py`** is the check that the sentence rests on: `programs/`, the pack, the page that the site opens and the Data Loader page must agree. What the check cannot see is the merge: the site shows what is on `main`.
+
 ## What changed, file by file
 
 - **`programs/` (31) and `extras/sudoku/` (1):** `make_round23.py`. A change note for each, `docs/changes/<Name>_beta_ver01_CHANGES.md` (`make_notes_r23.py`).
@@ -66,6 +74,7 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 - **`data-loader/`**: `page_template_v9.html`, `build_page_v9.py`, `DataLoader_v9.html`, `tests/page_check_v9.js` (`make_dataloader_r23.py`): its step 4 and its note in the zip name DataLoad as the Program Catalog shows it.
 - **`docs/lessons-learned_v7zzb.md`** (`make_ll_v7zzb.py`), and the standing documents (`make_docs_r23.py`): `CLAUDE.md`, the front README, `START_HERE.md`, `docs/README.md`, `docs/test-status.md`, and the READMEs of `tools/`, `verify/`, `prime-loader/`, `prime-loader/usb/`, `data-loader/` and `extras/sudoku/`.
 - **`templates/HelloDice_v1.txt`** and `templates/README.md`: the first program of the book's Appendix F, as the book prints it.
+- **`tools/current_check_v1.py`**, new, with its test `verify/round23/current_check_test.py`: one command that says whether what a student gets is the newest version of every program.
 
 ## What was checked
 
@@ -74,6 +83,7 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 - **On the Virtual Calculator 2.4.2** (`vc_record.txt`; captures in `vc/`): all 32 Checked under their labeled names, each with "No errors in the program", for the pack; then the nine programs that show a version were each run from the Program Catalog, started with no Check, and showed the new text whole. Before the pack's Check pass a first copy of the labeled app was started from the Application Library, where its name stands on two lines: it opened on the Numeric view of the app that it is built on until its program had been Checked, and then on its own opening screen.
 - **The Prime Loader v2u:** `tests/test_loader_v2u.js`, 186 PASS, 0 FAIL (v2t's 174 and twelve more); the cable's own test under the labeled names, `usb/tests/test_usb_core_v3d.js`, 95 PASS, 0 FAIL.
 - **The Data Loader v9:** `tests/test_core_v2.js`, 34 PASS; `tests/page_check_v9.js`, 50 PASS, 0 FAIL.
+- **`tools/current_check_v1.py`:** 5 checks, 0 failed, on the tree as it is; and `verify/round23/current_check_test.py`, which breaks a copy of the repository in ten ways (a letter changed in a program, a new label with nothing rebuilt, two versions of one program, a file with no label, the README linking another pack, the page missing, the page built from another pack, the page fetching something, the Data Loader naming DataLoad without its label, a production name): 11 of 11 cases as expected (`current_check_test_output.txt`).
 - **The two pages against WCAG 2.1 AA:** `tools/pages_a11y_v1.js`, 32 PASS, 0 FAIL (`pages_a11y_r23_output.txt`).
 
 ## What was found on the way, and fixed
@@ -108,4 +118,4 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 
 ## The round's files
 
-`make_round23.py`; `make_tools_r23.py` with `make_loader_r23.py`, `make_loader_test_r23.py`, `make_dataloader_r23.py`, `make_driver_r23.py`, `make_tlg_r23.py`, `make_usbtest_r23.py`; `make_ll_v7zzb.py`; `make_notes_r23.py`; `make_docs_r23.py` (which wrote this file, with the numbers read from the tests' saved outputs); `vc_r23.py`, `vc_record.txt` and `vc/`; `gates/`; `pages_a11y_r23_output.txt`.
+`make_round23.py`; `make_tools_r23.py` with `make_loader_r23.py`, `make_loader_test_r23.py`, `make_dataloader_r23.py`, `make_driver_r23.py`, `make_tlg_r23.py`, `make_usbtest_r23.py`; `make_ll_v7zzb.py`; `make_notes_r23.py`; `make_docs_r23.py` (which wrote this file, with the numbers read from the tests' saved outputs); `vc_r23.py`, `vc_record.txt` and `vc/`; `gates/`; `pages_a11y_r23_output.txt`; `current_check_test.py` and its output.

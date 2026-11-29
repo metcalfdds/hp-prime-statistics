@@ -67,7 +67,7 @@ s = rep(s, '- A changed program gets the next letter (`beta 15d` → `beta 15e`)
         'lists, keep the plain names, and a page names a program with its label wherever it sends a student to the Program Catalog. **With the version in the name a new version no longer replaces the old one by itself, and two copies of one program share '
         'one pool of routine names** (Lessons Learned §5), so whatever loads a program takes the older copy away: the Prime Loader\'s catalog gives each program its `calc` name and its `older` names (the plain name, and each earlier label), and the page '
         'moves an older copy into the backup (the Virtual Calculator), sends a delete for it (the cable), or says how to take it out (the Kit; Firefox\'s unpacking); the starter pack\'s instructions begin with moving the older copies out. '
-        'A new way of loading programs does the same, and its test seeds an older copy and looks for it afterwards. The entry point a program EXPORTs keeps its plain name (`EXPORT AnovaLab()`), so the name typed in Home has no label.\n'
+        'A new way of loading programs does the same, and its test seeds an older copy and looks for it afterwards. The entry point a program EXPORTs keeps its plain name (`EXPORT AnovaLab()`), so the name typed in Home has no label. **Three kinds of versions** (Roger, 28 Nov 2026, 19:45: "the alpha versions have no version number at all, then come the beta versions that are still being tested and those have a version number, and then the regular production versions will have just a version number but no beta designation"): an alpha version has a plain name (`AnovaLab`: every copy from before round 23, and the package at hpcalc.org of 19 Oct 2026), a beta version is `<Name>_beta_verNN`, and a production version will be `<Name>_verNN`. No production version exists yet. The pack\'s builder, the two pages\' builds, `kit_reference_v2.py` and the Virtual Calculator\'s driver take only the beta form today, and are widened in the round that makes the first production version, where each program\'s `older` names gain its beta labels; `tools/current_check_v1.py` and the book\'s note on the names (Draft 139) know the production form already.\n'
         '- A changed program gets the next number of its label (`AnovaLab_beta_ver01` → `AnovaLab_beta_ver02`; documents and tools keep their own numbers and letters), replaces the old file in `programs/` (git keeps the old one), updates its header and its "What changed" block,',
         where='claude convention')
 s = rep(s, 'build without `--checked` (`python3 tools/make_starter_pack_v6.py v30 --kit $HPKIT`);', 'build without `--checked` (`python3 tools/make_starter_pack_v7.py v31 --kit $HPKIT`);', where='claude pack')
@@ -95,6 +95,14 @@ s = rep(s, 'By the cable, the book\'s programs that are not in the chosen group 
 s = rep(s, '(`tools/vc_cloud_v1/vcdrive.py` does)', '(`tools/vc_cloud_v2/vcdrive.py` does)', where='claude keys')
 s = rep(s, '(`tools/make_tlg1_v6.py`, whose blocks are in `tools/tlg1_v6_blocks.txt`)', '(`tools/make_tlg1_v7.py`, whose blocks are in `tools/tlg1_v6_blocks.txt`)', where='claude tlg')
 assert 'v2t.' not in s.replace('v2t, of 28 Nov', '') and 'vc_cloud_v1' not in s and 'make_starter_pack_v6' not in s and 'v7zza' not in s
+s = rep(s, '- **Fleet names**: `python3 tools/fleet_names_v2.py programs/*.txt` (all programs share one pool of routine names on the calculator).\n',
+        '- **Fleet names**: `python3 tools/fleet_names_v2.py programs/*.txt` (all programs share one pool of routine names on the calculator).\n'
+        '- **What a student gets is the newest version** (since 28 Nov 2026, round 23): `python3 tools/current_check_v1.py`. The book tells its reader that the Prime Loader page "always has the newest version of every *Statisticle*" '
+        '(Draft 139; Roger: "Should we say their loader will always pull the most current version from GitHub?"). The page fetches nothing when it runs: the programs are inside it, built from the starter pack, which is built from `programs/`. '
+        'So the sentence is true exactly when the three agree, and this one command says whether they do: one labeled file for each program; one pack, linked by the front README, that holds each program under the name of its source file, '
+        'with that source inside and Checked; the page that `prime-loader/index.html` opens carrying that pack file for file, with no network request and each program under its label; and the Data Loader page naming DataLoad as the Program Catalog shows it. '
+        'It must end 0 failed in any pull request that changes `programs/`, the pack or either page (`verify/round23/current_check_test.py` breaks a copy of the repository in ten ways and looks for each FAIL). '
+        'It cannot see whether the pull request was merged: the site shows what is on `main`.\n', where='claude current check')
 wr('CLAUDE.md', s)
 
 # =============================================================================================== README.md
@@ -163,6 +171,10 @@ s = rep(s, '| `make_starter_pack_v6.py` + `CentralLimit_app_base_v1.hpapp` | **T
         'v6, 26 November 2026, evening:', where='tools pack')
 s += ('\n**`vc_cloud_v2/`** (28 November 2026, evening, round 23; it was `vc_cloud_v1/`): the Virtual Calculator in a cloud workspace, which is the recipe, the patch, the driver (`vcdrive.py`) and the Check tour (`check_all.py`). '
       'v2 tells two labeled names apart: a name on the screen is compared without its label with every name in the calculator\'s folder, and the best is taken only by a margin (its README says what went wrong with v1 and a labeled name).\n')
+s += ('\n**`current_check_v1.py`** (28 November 2026, night, round 23): is what a student gets the newest version of every program? One command, which changes nothing: `programs/`, the starter pack, the Prime Loader page that the site opens '
+      'and the Data Loader page must agree (its own first lines say what each of its five checks reads). The book\'s Draft 139 tells its reader that the Prime Loader page always has the newest versions, and this is the check that the sentence rests on. '
+      'Its test, `verify/round23/current_check_test.py`, breaks a copy of the repository in ten ways (a letter changed in a program, a new label with nothing rebuilt, two versions of one program, a file with no label, '
+      'the README linking another pack, the page missing, the page built from another pack, the page fetching something, the Data Loader naming DataLoad without its label, a production name) and finds each one.\n')
 wr('tools/README.md', s)
 
 # =============================================================================================== verify/README.md
@@ -305,6 +317,14 @@ For 23 of the 32 no line of code changed. `make_round23.py` built each file from
 
 The catalog of the Prime Loader gives each program its `calc` name and its `older` names (the plain name, and each earlier label), so the same code will take `_beta_ver01` away when `_beta_ver02` goes on. **What a program does while its older copy is still on the calculator was not tried.**
 
+## Three kinds of versions, and who has an older copy today
+
+Roger, the same evening, after reading what the label costs:
+
+- 19:38: "of course no students have the old versions yet -- only a few folks that might have downloaded from hpcalc.org or The Calculator Store". **What is at hpcalc.org** (read there on 28 November 2026): "Statistics Package", by Roger Metcalf, entry 9888, `hp-prime-statistics.zip`, added on 19 October 2026, 75 downloads so far. It is this repository as it stood that day: 253 files, with 19 programs as text in `programs/` (`StatDist_v2.7e.txt`, `EpiStats_v1.7d.txt` and so on), and no calculator files. Whoever put one of those on a calculator gave the program its plain name, which is the first of the `older` names that the Prime Loader takes away. One of the 19, Burr3, is not among today's 31, and so the Loader never touches it. His programs were not found on The Calculator Store's site by searching, so nothing can be said here of the names that its copies carry.
+- 19:45: "Maybe say that the alpha versions have no version number at all, then come the beta versions that are still being tested and those have a version number, and then the regular production versions will have just a version number but no beta designation -- say they should delete all the programs except those with format 'Program_verN'". So: **alpha** is a plain name (`AnovaLab`), **beta** is `AnovaLab_beta_ver01`, and **production** will be `AnovaLab_ver01`. No production version exists yet. The builds of the pack and of the two pages, `kit_reference_v2.py` and the Virtual Calculator's driver take only the beta form today; they are widened in the round that makes the first production version, where each program's `older` names gain its beta labels.
+- 19:48: "Should we say their loader will always pull the most current version from GitHub?" The page fetches nothing when it runs: the programs are inside it. So the book's Draft 139 says that the Prime Loader page "always has the newest version of every *Statisticle*", that the reader opens the page from the book's website each time, and that a saved copy of the page never gets the newer versions. **`tools/current_check_v1.py`** is the check that the sentence rests on: `programs/`, the pack, the page that the site opens and the Data Loader page must agree. What the check cannot see is the merge: the site shows what is on `main`.
+
 ## What changed, file by file
 
 - **`programs/` (31) and `extras/sudoku/` (1):** `make_round23.py`. A change note for each, `docs/changes/<Name>_beta_ver01_CHANGES.md` (`make_notes_r23.py`).
@@ -315,6 +335,7 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 - **`data-loader/`**: `page_template_v9.html`, `build_page_v9.py`, `DataLoader_v9.html`, `tests/page_check_v9.js` (`make_dataloader_r23.py`): its step 4 and its note in the zip name DataLoad as the Program Catalog shows it.
 - **`docs/lessons-learned_v7zzb.md`** (`make_ll_v7zzb.py`), and the standing documents (`make_docs_r23.py`): `CLAUDE.md`, the front README, `START_HERE.md`, `docs/README.md`, `docs/test-status.md`, and the READMEs of `tools/`, `verify/`, `prime-loader/`, `prime-loader/usb/`, `data-loader/` and `extras/sudoku/`.
 - **`templates/HelloDice_v1.txt`** and `templates/README.md`: the first program of the book's Appendix F, as the book prints it.
+- **`tools/current_check_v1.py`**, new, with its test `verify/round23/current_check_test.py`: one command that says whether what a student gets is the newest version of every program.
 
 ## What was checked
 
@@ -323,6 +344,7 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 - **On the Virtual Calculator 2.4.2** (`vc_record.txt`; captures in `vc/`): all 32 Checked under their labeled names, each with "No errors in the program", for the pack; then the nine programs that show a version were each run from the Program Catalog, started with no Check, and showed the new text whole. Before the pack's Check pass a first copy of the labeled app was started from the Application Library, where its name stands on two lines: it opened on the Numeric view of the app that it is built on until its program had been Checked, and then on its own opening screen.
 - **The Prime Loader v2u:** `tests/test_loader_v2u.js`, @LOADER@ PASS, 0 FAIL (v2t's 174 and twelve more); the cable's own test under the labeled names, `usb/tests/test_usb_core_v3d.js`, @USB@ PASS, 0 FAIL.
 - **The Data Loader v9:** `tests/test_core_v2.js`, 34 PASS; `tests/page_check_v9.js`, @DLPAGE@ PASS, 0 FAIL.
+- **`tools/current_check_v1.py`:** 5 checks, 0 failed, on the tree as it is; and `verify/round23/current_check_test.py`, which breaks a copy of the repository in ten ways (a letter changed in a program, a new label with nothing rebuilt, two versions of one program, a file with no label, the README linking another pack, the page missing, the page built from another pack, the page fetching something, the Data Loader naming DataLoad without its label, a production name): @CCT@ of @CCT@ cases as expected (`current_check_test_output.txt`).
 - **The two pages against WCAG 2.1 AA:** `tools/pages_a11y_v1.js`, @A11Y@ PASS, 0 FAIL (`pages_a11y_r23_output.txt`).
 
 ## What was found on the way, and fixed
@@ -357,12 +379,15 @@ The catalog of the Prime Loader gives each program its `calc` name and its `olde
 
 ## The round's files
 
-`make_round23.py`; `make_tools_r23.py` with `make_loader_r23.py`, `make_loader_test_r23.py`, `make_dataloader_r23.py`, `make_driver_r23.py`, `make_tlg_r23.py`, `make_usbtest_r23.py`; `make_ll_v7zzb.py`; `make_notes_r23.py`; `make_docs_r23.py` (which wrote this file, with the numbers read from the tests' saved outputs); `vc_r23.py`, `vc_record.txt` and `vc/`; `gates/`; `pages_a11y_r23_output.txt`.
+`make_round23.py`; `make_tools_r23.py` with `make_loader_r23.py`, `make_loader_test_r23.py`, `make_dataloader_r23.py`, `make_driver_r23.py`, `make_tlg_r23.py`, `make_usbtest_r23.py`; `make_ll_v7zzb.py`; `make_notes_r23.py`; `make_docs_r23.py` (which wrote this file, with the numbers read from the tests' saved outputs); `vc_r23.py`, `vc_record.txt` and `vc/`; `gates/`; `pages_a11y_r23_output.txt`; `current_check_test.py` and its output.
 '''
 _cable = [len(name) for path, folder, name, tag in R.old_files() if name != 'CentralLimit']      # the app does not travel by the cable
 LEN0, LEN1 = '%d to %d' % (min(_cable), max(_cable)), '%d to %d' % (min(_cable) + 11, max(_cable) + 11)
 assert len(_cable) == 31 and len('_beta_ver01') == 11
-for k, v in (('@LEN0@', LEN0), ('@LEN1@', LEN1), ('@VER@', VER), ('@SUDOKU@', SUDOKU), ('@LOADER@', LOADER), ('@USB@', USB), ('@DLPAGE@', DLPAGE), ('@A11Y@', A11Y)):
+_cct = io.open(os.path.join(ROOT, 'verify', 'round23', 'current_check_test_output.txt'), encoding='utf-8').read()
+assert _cct.rstrip().endswith("0 of the test's cases failed") and 'FAIL  T' not in _cct, 'the current check\'s test has not passed'
+CCT = str(sum(1 for l in _cct.split('\n') if l.startswith('PASS  T')))
+for k, v in (('@CCT@', CCT), ('@LEN0@', LEN0), ('@LEN1@', LEN1), ('@VER@', VER), ('@SUDOKU@', SUDOKU), ('@LOADER@', LOADER), ('@USB@', USB), ('@DLPAGE@', DLPAGE), ('@A11Y@', A11Y)):
     README = README.replace(k, v)
 assert not re.search(r'@[A-Z0-9]+@', README), re.findall(r'@[A-Z0-9]+@', README)
 wr('verify/round23/README.md', README)
