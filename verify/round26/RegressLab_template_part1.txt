@@ -1,0 +1,552 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// REGRESSLAB - beta ver01
+// Multiple and polynomial regression: a curve through the
+//   points, or several predictors at once, with every
+//   coefficient's test, both tails of every test, the bands
+//   around the fit, and the points that pull hardest
+// ============================================================
+// Author: Roger D. Metcalf, 2026.  Written with AI assistance
+//   (Anthropic Claude); concept, direction and all hardware
+//   testing by the author.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_RegressLab_beta_ver01.py checks every number against
+//   an exact answer (rational arithmetic) and against statsmodels.
+//
+// Run RegressLab() from the Program Catalog.  When it ends, two
+//   lists stay in Home: RG_B holds the coefficients (the constant
+//   first, in the order of the Coefs page) and RG_RES the
+//   residuals, one for each point, so that the residuals can be
+//   plotted in the Statistics 2Var app.
+//
+// WHAT IT TEACHES.  The Prime's own tools fit a quadratic, a
+//   cubic or a quartic (the Statistics 2Var app, and REGRS in the
+//   Spreadsheet), and the matrix command LSQ finds the
+//   coefficients of several predictors, but only a straight line
+//   gets a test and intervals there: the Inference app's
+//   Regression method offers Linear t test, Interval: Slope,
+//   Interval: Intercept, Interval: Mean response and Prediction
+//   interval (seen on the Virtual Calculator 2.4.2, 29 Nov 2026;
+//   HP's AP Statistics Summer Institute, 2015, pages 18 and 19;
+//   the HP Prime User Guide for REGRS and LSQ).  RegressLab gives:
+//   - a curve of degree 1 to 5, or up to five predictors;
+//   - the coefficients, their standard errors and intervals;
+//   - for every test, the chance below the statistic beside the
+//     chance above it (Roger's rule, "report both");
+//   - which terms earn their place (the Model page): for a curve,
+//     the F-test for adding each degree; for several predictors,
+//     each predictor in or out at a tap, so that a student can
+//     watch one coefficient change when another predictor enters;
+//   - the band for the mean and the wider band for one new y;
+//   - residuals, leverage and Cook's distance for every point.
+//   ScatterLab, another program of this collection, is the place
+//   for a straight line through points placed by a finger;
+//   RegressLab repeats none of its pages.  RegressLab was written
+//   new for the HP Prime.
+//
+// WHERE THE IDEA COMES FROM.  Urroz, G. E. (2000), Applications of
+//   the HP 48 G Series Calculator in Probability and Statistics,
+//   Part II, has directories MLIN (multiple linear regression) and
+//   POLY (polynomial fitting) for the HP 48G.  RegressLab does that
+//   job on the Prime, with the tests and pictures added; none of
+//   that book's code is here.
+//
+// HOW THE NUMBERS ARE MADE (each one is checked in the verify
+//   script against an exact answer in rational arithmetic):
+//   - Every predictor (or x, for a curve) is first centred at its
+//     mean and divided by its standard deviation, and a curve's
+//     powers are taken of that, so that the columns are of a size.
+//   - The least-squares fit is found by Householder reflections
+//     (rgFit): each reflection clears one column below its
+//     diagonal, and y is reflected with it.  No (X'X)^-1 is ever
+//     formed, which is what keeps a curve of degree 5 accurate in
+//     the calculator's 12 digits: in a 12-digit model of this
+//     arithmetic (verify/round26/decimal12_model.py), Galileo's
+//     quintic comes out right to 1E-9, and 267 problems to 1E-8.
+//   - The coefficients are turned back into the units of the data
+//     (binomial coefficients for a curve), and so are their
+//     standard errors, through the same matrix.
+//   - Every tail is a lower tail: P(T < t) is STUDENT_CDF(df, t)
+//     and P(T > t) is STUDENT_CDF(df, -t); P(F < f) is
+//     FISHER_CDF(d1, d2, f) and P(F > f) is FISHER_CDF(d2, d1, 1/f).
+//     Nothing is worked out as 1 minus a number close to 1.
+//
+// beta ver01 (29 Nov 2026): first version.  Roger, 28 Nov 2026:
+//   "yes lets start working on these extra programs for our
+//   advanced section"; and, of every screen that prints a tail
+//   area: "report both".
+// ============================================================
+
+EXPORT RG_B, RG_RES;
+
+// ---- the data ----
+LOCAL rgN, rgK, rgY, rgXM, rgNm, rgYN;
+LOCAL rgLab, rgSrc, rgEx;
+//  rgN rows; rgK predictor columns (x is column 1 for a curve);
+//  rgY the y values (a list); rgXM the predictors (a matrix, rgN
+//  rows and rgK columns); rgNm their names; rgYN the name of y;
+//  rgLab the cases' names ({} = numbered); rgSrc the data line;
+//  rgEx the example (0 = the student's own lists)
+
+// ---- the model ----
+LOCAL rgMode, rgDeg, rgIn, rgLv, rgView, rgMk;
+LOCAL rgPk, rgOK, rgFOK, rgMsg, rgWhy;
+//  rgMode 1 = a curve (polynomial), 2 = several predictors;
+//  rgDeg the degree of a curve (1 to 5); rgIn which predictors
+//  are in the model (1 or 0 each); rgLv the level of every
+//  interval (1 = 90%, 2 = 95%, 3 = 99%); rgView 1 = the fit,
+//  2 = the residuals; rgMk the marker (an x, in a curve's fit
+//  view); rgPk the point picked (0 = none); rgOK 1 = the picture
+//  in G2 is up to date; rgFOK 1 = the fit is made and usable;
+//  rgMsg and rgWhy say why a fit could not be made
+
+// ---- the fit, made by rgFit ----
+LOCAL rgNT, rgDf, rgC, rgRi, rgMs, rgSd;
+LOCAL rgBc, rgSE, rgSSE, rgSSR, rgSST, rgS;
+LOCAL rgR2, rgAR2, rgFv, rgFlo, rgFup, rgTc;
+LOCAL rgFt, rgRs, rgLev, rgCk, rgCols, rgPerf;
+LOCAL rgTn, rgYb, rgTL, rgTU, rgTP;
+//  rgNT terms (the constant counts); rgDf = rgN - rgNT; rgC the
+//  coefficients of the scaled columns; rgRi the inverse of the
+//  triangle R; rgMs, rgSd the means and SDs of the columns used;
+//  rgBc the coefficients in the data's units and rgSE their
+//  standard errors; the sums of squares; rgS = root(SSE / df);
+//  R^2 and adjusted R^2; the F statistic and its two tails;
+//  rgTc the t critical value of the level; rgFt, rgRs, rgLev,
+//  rgCk the fitted values, residuals, leverages and Cook's
+//  distances; rgCols the columns in the model; rgPerf 1 = the
+//  fit passes through every point; rgTn the terms' names;
+//  rgYb the mean of y; rgTL, rgTU, rgTP each term's lower tail,
+//  upper tail and two-sided p
+
+// ---- the chart ----
+LOCAL rgX0, rgX1, rgY0, rgY1, rgMd, rgAs;
+LOCAL rgBF, rgBC0, rgBC1, rgBP0, rgBP1, rgXmin;
+LOCAL rgXmax, rgPL, rgPR, rgPT, rgPB, rgTX;
+LOCAL rgTY;
+//  the window runs from rgX0 to rgX1 across and rgY0 to rgY1 up;
+//  rgMd how many decimals the marker keeps and rgAs one step of
+//  an arrow key; rgBF, rgBC0, rgBC1, rgBP0, rgBP1 the fit, the
+//  band for the mean and the band for one y at 65 points across
+//  the window; rgXmin, rgXmax the data's own range of x; the plot
+//  box; rgTX, rgTY where the last tap landed
+
+// ---- house colours, glyphs, and the note under the chart ----
+LOCAL rgBLUE, rgMAG, rgRED, rgGRN, rgORNG, rgGRAY;
+LOCAL rgFOOT, rgGRID, rgWHT, rgBLK, rgLORN, rgLBLU;
+LOCAL rgSHD, rgLGRN, rgLvT, rgLvN, rgMn, rgYH;
+LOCAL rgNote, rgNot2, rgR2T;
+//  rgMn the minus sign that STRING writes; rgYH the y-hat glyph
+//  (375); rgR2T is "R" with the small 2; rgNote and rgNot2 are the
+//  two lines of a note under the chart, which lasts one frame;
+//  rgLvT the tail outside each level and rgLvN each level's name
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS
+// ------------------------------------------------------------
+
+@@byCm@@
+
+@@byF@@
+
+@@byT@@
+
+@@byP@@
+
+@@byCl@@
+
+@@byNW@@
+
+@@byNice@@
+
+@@byDrain@@
+
+@@byAfter@@
+
+@@byWaitAny@@
+
+@@byPE@@
+
+// About four significant digits, with commas: 155.8, 0.8191,
+// -3.192, 76,846.7.  A number below 0.001 or of 10,000,000 or more
+// is written with a power of ten, 6.553E-6 (the E is a plain
+// capital E, because the calculator's own small E is not among the
+// glyphs measured on its screen).
+rgG(ggV)
+BEGIN
+  LOCAL ggA, ggE, ggM, ggS;
+  IF ggV == 0 THEN RETURN "0"; END;
+  ggA := ABS(ggV);
+  ggE := FLOOR(LOG(ggA) + 0.000000001);
+  IF ggA >= 0.001 AND ggA < 10000000 THEN
+    RETURN rgF(ggV, MAX(0, MIN(10, 3 - ggE)));
+  END;
+  ggM := ggV / 10 ^ ggE;
+  // 9.9996 rounds to 10.000: one more power of ten
+  IF ABS(ROUND(ggM, 3)) >= 10 THEN ggE := ggE + 1; ggM := ggV / 10 ^ ggE; END;
+  ggS := STRING(ROUND(ggM, 3), 2, 3) + "E" + STRING(ggE, 2, 0);
+  RETURN ggS;
+END;
+
+// A tick's label: a fixed count of decimals, with commas; for a
+// very large or very small axis, the short form with a power of
+// ten (2E8, 2.5E-6), so that every label of an axis fits beside it.
+rgTk(tkV, tkD, tkBig)
+BEGIN
+  LOCAL tkE, tkM, tkS;
+  IF tkBig == 0 THEN RETURN rgF(tkV, tkD); END;
+  IF tkV == 0 THEN RETURN "0"; END;
+  tkE := FLOOR(LOG(ABS(tkV)) + 0.000000001);
+  tkM := ROUND(tkV / 10 ^ tkE, 2);
+  IF ABS(tkM) >= 10 THEN tkE := tkE + 1; tkM := ROUND(tkV / 10 ^ tkE, 2); END;
+  tkS := STRING(tkM, 2, 2);
+  // the zeros at the end of the mantissa are taken off (it always
+  // has a decimal point here), then the point itself if it is last
+  WHILE RIGHT(tkS, 1) == "0" DO tkS := LEFT(tkS, DIM(tkS) - 1); END;
+  IF RIGHT(tkS, 1) == "." THEN tkS := LEFT(tkS, DIM(tkS) - 1); END;
+  RETURN tkS + "E" + STRING(tkE, 2, 0);
+END;
+
+// v to a whole power e of 0 or more, with v^0 = 1 even for v = 0.
+rgPw(pwV, pwE)
+BEGIN
+  LOCAL pwR, pwI;
+  pwR := 1;
+  FOR pwI FROM 1 TO pwE DO pwR := pwR * pwV; END;
+  RETURN pwR;
+END;
+
+// A curve's name: "the line", "quadratic", ... for degree 1 to 5.
+rgDegS(dsD)
+BEGIN
+  IF dsD == 1 THEN RETURN "a straight line"; END;
+  IF dsD == 2 THEN RETURN "quadratic"; END;
+  IF dsD == 3 THEN RETURN "cubic"; END;
+  IF dsD == 4 THEN RETURN "quartic"; END;
+  RETURN "quintic";
+END;
+
+// An interval, "465.4 to 477.8", made to fit ivW pixels: the ends
+// keep four significant digits and lose decimals together until
+// the text fits.  If it still does not fit (millions, or a power
+// of ten at both ends), the ends take the short form of a tick's
+// label, three significant digits and a power of ten: 1.23E6.
+rgIv(ivA, ivB, ivW)
+BEGIN
+  LOCAL ivD, ivS, ivE;
+  ivE := MAX(ABS(ivA), ABS(ivB));
+  IF ivE < 0.001 OR ivE >= 10000000 THEN
+    ivS := rgG(ivA) + " to " + rgG(ivB);
+  ELSE
+    ivD := MAX(0, MIN(10, 3 - FLOOR(LOG(MAX(ivE, 0.001)) + 0.000000001)));
+    ivS := rgF(ivA, ivD) + " to " + rgF(ivB, ivD);
+    WHILE ivD > 0 AND rgNW(ivS) > ivW DO
+      ivD := ivD - 1;
+      ivS := rgF(ivA, ivD) + " to " + rgF(ivB, ivD);
+    END;
+  END;
+  IF rgNW(ivS) > ivW THEN ivS := rgTk(ivA, 0, 1) + " to " + rgTk(ivB, 0, 1); END;
+  RETURN ivS;
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The mean and the standard deviation of a list, the standard
+// deviation from the deviations in a second pass (Lessons Learned
+// s11).  Returns {mean, SD}.
+rgMSd(msL)
+BEGIN
+  LOCAL msN, msI, msM, msQ;
+  msN := SIZE(msL);
+  msM := 0;
+  FOR msI FROM 1 TO msN DO msM := msM + msL(msI); END;
+  msM := msM / msN;
+  msQ := 0;
+  FOR msI FROM 1 TO msN DO msQ := msQ + (msL(msI) - msM) ^ 2; END;
+  RETURN {msM, SQRT(msQ / (msN - 1))};
+END;
+
+// Column j of the predictors, as a list.
+rgCol(clJ)
+BEGIN
+  LOCAL clI, clL;
+  clL := MAKELIST(0, clI, 1, rgN, 1);
+  FOR clI FROM 1 TO rgN DO clL(clI) := rgXM(clI, clJ); END;
+  RETURN clL;
+END;
+
+// One row of the fitted model, as the fit sees it: 1, then the
+// scaled columns (for a curve, 1, z, z^2, ... with z the scaled x).
+// rwI is a point's number; or rwI = 0 and rwX an x of a curve.
+rgRow(rwI, rwX)
+BEGIN
+  LOCAL rwA, rwJ, rwZ, rwV;
+  rwA := MAKELIST(1, rwJ, 1, rgNT, 1);
+  IF rgMode == 1 THEN
+    IF rwI > 0 THEN rwV := rgXM(rwI, 1); ELSE rwV := rwX; END;
+    rwZ := (rwV - rgMs(1)) / rgSd(1);
+    FOR rwJ FROM 2 TO rgNT DO rwA(rwJ) := rwA(rwJ - 1) * rwZ; END;
+  ELSE
+    FOR rwJ FROM 2 TO rgNT DO
+      rwA(rwJ) := (rgXM(rwI, rgCols(rwJ - 1)) - rgMs(rwJ - 1)) / rgSd(rwJ - 1);
+    END;
+  END;
+  RETURN rwA;
+END;
+
+// For a row a of the model: {the fitted value, h}, where h is the
+// row's leverage, a times the inverse of R'R times a.  With w the
+// solution of R'w = a (w = the inverse of R, transposed, times a),
+// h is the sum of the squares of w.
+rgAtRow(arA)
+BEGIN
+  LOCAL arF, arH, arJ, arK, arW;
+  arF := 0;
+  FOR arJ FROM 1 TO rgNT DO arF := arF + arA(arJ) * rgC(arJ); END;
+  arH := 0;
+  FOR arK FROM 1 TO rgNT DO
+    arW := 0;
+    FOR arJ FROM 1 TO arK DO arW := arW + rgRi(arJ, arK) * arA(arJ); END;
+    arH := arH + arW ^ 2;
+  END;
+  RETURN {arF, arH};
+END;
+
+// ---- rgFit: the least-squares fit of the model in use ----
+// Returns 1 when the fit is made; 0 when it cannot be, with the
+// reason in rgMsg (a sentence) and rgWhy (1 = too few points for
+// so many terms, 2 = y or a column is the same number in every row,
+// 3 = a column is a combination of the ones before it).
+rgFit()
+BEGIN
+  LOCAL ftN, ftP, ftI, ftJ, ftK, ftM;
+  LOCAL ftA, ftQ, ftV, ftVV, ftAl, ftF;
+  LOCAL ftT, ftZ, ftCn, ftL, ftG, ftR;
+  ftN := rgN;
+  rgFOK := 0; rgMsg := ""; rgWhy := 0;
+  // ---- the columns in the model ----
+  IF rgMode == 1 THEN
+    rgCols := {1};
+    ftP := rgDeg + 1;
+  ELSE
+    rgCols := {};
+    FOR ftJ FROM 1 TO rgK DO
+      IF rgIn(ftJ) == 1 THEN rgCols := CONCAT(rgCols, {ftJ}); END;
+    END;
+    ftP := SIZE(rgCols) + 1;
+  END;
+  // y must vary, or there is nothing to explain
+  ftL := rgMSd(rgY);
+  IF ftL(2) <= ABS(ftL(1)) * 0.000000001 THEN
+    rgWhy := 2;
+    rgMsg := rgYN + " is the same number in every row (or nearly so, for 12 digits), so there is nothing to explain.";
+    RETURN 0;
+  END;
+  rgYb := ftL(1);
+  rgSST := ftL(2) ^ 2 * (ftN - 1);
+  IF ftN - ftP < 1 THEN
+    rgWhy := 1;
+    rgMsg := "A model with " + rgF(ftP, 0) + " terms needs at least " + rgF(ftP + 1, 0) + " points, and there are " + rgF(ftN, 0) + ".";
+    RETURN 0;
+  END;
+  rgNT := ftP; rgDf := ftN - ftP;
+  // ---- the scaled columns: centred at the mean, divided by the SD ----
+  ftA := MAKEMAT(0, ftN, ftP);
+  rgMs := {}; rgSd := {};
+  FOR ftI FROM 1 TO ftN DO ftA(ftI, 1) := 1; END;
+  FOR ftJ FROM 1 TO SIZE(rgCols) DO
+    ftL := rgMSd(rgCol(rgCols(ftJ)));
+    IF ftL(2) <= ABS(ftL(1)) * 0.000000001 THEN
+      rgWhy := 2;
+      rgMsg := rgNm(rgCols(ftJ)) + " is the same number in every row (or nearly so, for 12 digits), so it cannot be used.";
+      RETURN 0;
+    END;
+    rgMs := CONCAT(rgMs, {ftL(1)}); rgSd := CONCAT(rgSd, {ftL(2)});
+  END;
+  IF rgMode == 1 THEN
+    FOR ftI FROM 1 TO ftN DO
+      ftZ := (rgXM(ftI, 1) - rgMs(1)) / rgSd(1);
+      FOR ftJ FROM 2 TO ftP DO ftA(ftI, ftJ) := ftA(ftI, ftJ - 1) * ftZ; END;
+    END;
+  ELSE
+    FOR ftJ FROM 2 TO ftP DO
+      FOR ftI FROM 1 TO ftN DO
+        ftA(ftI, ftJ) := (rgXM(ftI, rgCols(ftJ - 1)) - rgMs(ftJ - 1)) / rgSd(ftJ - 1);
+      END;
+    END;
+  END;
+  // each column's length before any reflection, to judge whether a
+  // column is (nearly) a combination of the ones before it
+  ftCn := MAKELIST(0, ftJ, 1, ftP, 1);
+  FOR ftJ FROM 1 TO ftP DO
+    ftT := 0;
+    FOR ftI FROM 1 TO ftN DO ftT := ftT + ftA(ftI, ftJ) ^ 2; END;
+    ftCn(ftJ) := SQRT(ftT);
+  END;
+  // ---- Householder reflections: column k is cleared below its
+  //      diagonal, and every later column and y are reflected too ----
+  ftQ := rgY;
+  FOR ftK FROM 1 TO ftP DO
+    ftAl := 0;
+    FOR ftI FROM ftK TO ftN DO ftAl := ftAl + ftA(ftI, ftK) ^ 2; END;
+    ftAl := SQRT(ftAl);
+    IF ftAl <= ftCn(ftK) * 0.000001 THEN
+      rgWhy := 3;
+      IF rgMode == 1 THEN
+        rgMsg := "x has too few different values for a curve of degree " + rgF(ftK - 1, 0) + ", so its x^" + rgF(ftK - 1, 0) + " term cannot be told from the others.";
+      ELSE
+        rgMsg := rgNm(rgCols(ftK - 1)) + " is (nearly) a combination of the predictors before it, so their coefficients cannot be told apart.";
+      END;
+      RETURN 0;
+    END;
+    // the sign that keeps the first element of v away from zero
+    IF ftA(ftK, ftK) > 0 THEN ftAl := -ftAl; END;
+    ftV := MAKELIST(0, ftI, 1, ftN - ftK + 1, 1);
+    FOR ftI FROM ftK TO ftN DO ftV(ftI - ftK + 1) := ftA(ftI, ftK); END;
+    ftV(1) := ftV(1) - ftAl;
+    ftVV := 0;
+    FOR ftI FROM 1 TO ftN - ftK + 1 DO ftVV := ftVV + ftV(ftI) ^ 2; END;
+    FOR ftJ FROM ftK + 1 TO ftP DO
+      ftF := 0;
+      FOR ftI FROM ftK TO ftN DO ftF := ftF + ftV(ftI - ftK + 1) * ftA(ftI, ftJ); END;
+      ftF := 2 * ftF / ftVV;
+      FOR ftI FROM ftK TO ftN DO ftA(ftI, ftJ) := ftA(ftI, ftJ) - ftF * ftV(ftI - ftK + 1); END;
+    END;
+    ftF := 0;
+    FOR ftI FROM ftK TO ftN DO ftF := ftF + ftV(ftI - ftK + 1) * ftQ(ftI); END;
+    ftF := 2 * ftF / ftVV;
+    FOR ftI FROM ftK TO ftN DO ftQ(ftI) := ftQ(ftI) - ftF * ftV(ftI - ftK + 1); END;
+    ftA(ftK, ftK) := ftAl;
+  END;
+  // ---- the coefficients of the scaled columns: R c = (Q'y), from the bottom up ----
+  rgC := MAKELIST(0, ftI, 1, ftP, 1);
+  FOR ftI FROM ftP DOWNTO 1 DO
+    ftT := ftQ(ftI);
+    FOR ftJ FROM ftI + 1 TO ftP DO ftT := ftT - ftA(ftI, ftJ) * rgC(ftJ); END;
+    rgC(ftI) := ftT / ftA(ftI, ftI);
+  END;
+  // ---- the inverse of the triangle R, column by column ----
+  rgRi := MAKEMAT(0, ftP, ftP);
+  FOR ftJ FROM 1 TO ftP DO
+    rgRi(ftJ, ftJ) := 1 / ftA(ftJ, ftJ);
+    FOR ftI FROM ftJ - 1 DOWNTO 1 DO
+      ftT := 0;
+      FOR ftK FROM ftI + 1 TO ftJ DO ftT := ftT + ftA(ftI, ftK) * rgRi(ftK, ftJ); END;
+      rgRi(ftI, ftJ) := -ftT / ftA(ftI, ftI);
+    END;
+  END;
+  // ---- the sums of squares: what the reflections left over is the
+  //      error; the part of y along the scaled columns is the model's ----
+  rgSSE := 0;
+  FOR ftI FROM ftP + 1 TO ftN DO rgSSE := rgSSE + ftQ(ftI) ^ 2; END;
+  rgSSR := 0;
+  FOR ftI FROM 2 TO ftP DO rgSSR := rgSSR + ftQ(ftI) ^ 2; END;
+  rgS := SQRT(rgSSE / rgDf);
+  rgR2 := MIN(1, rgSSR / rgSST);
+  rgAR2 := 1 - (rgSSE / rgDf) / (rgSST / (ftN - 1));
+  // a fit through every point leaves nothing to test with
+  rgPerf := 0;
+  IF rgSSE <= rgSST * 1E-20 THEN
+    // then by the logic of the problem, not by its last digits: no
+    // error at all, so s, the standard errors and the residuals are
+    // 0, and R^2 is 1
+    rgPerf := 1; rgSSE := 0; rgSSR := rgSST; rgS := 0; rgR2 := 1; rgAR2 := 1;
+  END;
+  // ---- back to the data's units: b = T c, where T turns the
+  //      coefficients of the scaled columns into those of the data's
+  //      own; the standard errors go through the same T ----
+  ftT := MAKEMAT(0, ftP, ftP);
+  IF rgMode == 1 THEN
+    // z = (x - m)/s, so z^k = sum over j of COMB(k, j) x^j (-m)^(k-j) / s^k
+    FOR ftJ FROM 1 TO ftP DO
+      FOR ftK FROM ftJ TO ftP DO
+        ftT(ftJ, ftK) := COMB(ftK - 1, ftJ - 1) * rgPw(-rgMs(1), ftK - ftJ) / rgPw(rgSd(1), ftK - 1);
+      END;
+    END;
+  ELSE
+    ftT(1, 1) := 1;
+    FOR ftJ FROM 2 TO ftP DO
+      ftT(ftJ, ftJ) := 1 / rgSd(ftJ - 1);
+      ftT(1, ftJ) := -rgMs(ftJ - 1) / rgSd(ftJ - 1);
+    END;
+  END;
+  rgBc := MAKELIST(0, ftI, 1, ftP, 1);
+  rgSE := MAKELIST(0, ftI, 1, ftP, 1);
+  FOR ftJ FROM 1 TO ftP DO
+    ftF := 0;
+    FOR ftK FROM ftJ TO ftP DO ftF := ftF + ftT(ftJ, ftK) * rgC(ftK); END;
+    rgBc(ftJ) := ftF;
+    // row j of G = T times the inverse of R (both are triangles):
+    // the variance of b(j) is s^2 times the sum of its squares
+    ftG := 0;
+    FOR ftK FROM ftJ TO ftP DO
+      ftR := 0;
+      FOR ftM FROM ftJ TO ftK DO ftR := ftR + ftT(ftJ, ftM) * rgRi(ftM, ftK); END;
+      ftG := ftG + ftR ^ 2;
+    END;
+    rgSE(ftJ) := rgS * SQRT(ftG);
+  END;
+  // ---- every point: fitted value, residual, leverage, Cook's distance ----
+  rgFt := MAKELIST(0, ftI, 1, ftN, 1);
+  rgRs := MAKELIST(0, ftI, 1, ftN, 1);
+  rgLev := MAKELIST(0, ftI, 1, ftN, 1);
+  rgCk := MAKELIST(0, ftI, 1, ftN, 1);
+  FOR ftI FROM 1 TO ftN DO
+    ftL := rgAtRow(rgRow(ftI, 0));
+    rgFt(ftI) := ftL(1);
+    rgRs(ftI) := rgY(ftI) - ftL(1);
+    rgLev(ftI) := ftL(2);
+    IF rgPerf == 1 THEN rgFt(ftI) := rgY(ftI); rgRs(ftI) := 0; END;
+    rgCk(ftI) := 0;
+    IF rgPerf == 0 AND ftL(2) < 0.9999999 THEN
+      rgCk(ftI) := rgRs(ftI) ^ 2 * ftL(2) / (ftP * rgS ^ 2 * (1 - ftL(2)) ^ 2);
+    END;
+  END;
+  // ---- the tests: each coefficient's t, and F for all of them ----
+  rgTc := -STUDENT_ICDF(rgDf, rgLvT(rgLv));
+  rgTL := MAKELIST(0, ftI, 1, ftP, 1);
+  rgTU := MAKELIST(0, ftI, 1, ftP, 1);
+  rgTP := MAKELIST(0, ftI, 1, ftP, 1);
+  rgFv := 0; rgFlo := 0; rgFup := 1;
+  IF rgPerf == 0 THEN
+    FOR ftJ FROM 1 TO ftP DO
+      ftT := rgBc(ftJ) / rgSE(ftJ);
+      rgTL(ftJ) := rgCl(STUDENT_CDF(rgDf, ftT));
+      rgTU(ftJ) := rgCl(STUDENT_CDF(rgDf, -ftT));
+      rgTP(ftJ) := rgCl(2 * STUDENT_CDF(rgDf, -ABS(ftT)));
+    END;
+    rgFv := (rgSSR / (ftP - 1)) / rgS ^ 2;
+    IF rgFv > 0 THEN
+      rgFlo := rgCl(FISHER_CDF(ftP - 1, rgDf, rgFv));
+      rgFup := rgCl(FISHER_CDF(rgDf, ftP - 1, 1 / rgFv));
+    END;
+  END;
+  // ---- the terms' names ----
+  rgTn := {"const"};
+  FOR ftJ FROM 2 TO ftP DO
+    IF rgMode == 1 THEN
+      IF ftJ == 2 THEN rgTn := CONCAT(rgTn, {"x"}); ELSE rgTn := CONCAT(rgTn, {"x^" + rgF(ftJ - 1, 0)}); END;
+    ELSE
+      rgTn := CONCAT(rgTn, {rgNm(rgCols(ftJ - 1))});
+    END;
+  END;
+  RG_B := rgBc; RG_RES := rgRs;
+  rgFOK := 1;
+  RETURN 1;
+END;

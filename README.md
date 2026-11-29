@@ -53,7 +53,7 @@ Together, these 31 programs currently run to more than **95,000 lines**: 64,200 
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzd.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zze.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -272,6 +272,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **BayesLab** (beta ver01, 28 November 2026): Bayes' rule as a picture. Before the data there is a prior, a curve that says how believable each value of a proportion is; the data have a curve of their own; and the posterior is the two multiplied together. The student adds one case at a time with the buttons + Success and + Failure under the chart and watches the posterior move towards the data and grow narrower, with its credible interval beside Wilson's confidence interval and the data's weight in the posterior mean. It does the same for a mean with σ known (a normal prior, or a flat one), and for two proportions, where the chance that p₁ < p₂ stands beside the chance that p₁ > p₂. A red marker to drag gives the chance below it beside the chance above it on every chart. The areas under the Beta curve come from the Prime's own F commands, measured on the calculator first; the examples are a made-up coin, the grand juries of *Castaneda v. Partida* (1977) and the Rossi re-arrest experiment (1980). [Notes](docs/changes/BayesLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
 
+**RegressLab** (beta ver01, 29 November 2026): multiple and polynomial regression. A curve of degree 1 to 5 goes through the points, or a plane through up to five predictors at once, from the student's own lists or from three examples, and every coefficient gets its standard error, its interval and its t-test, with the chance below each statistic beside the chance above it. The + and − keys add or take away a degree, and the Model page shows which terms earn their place: for a curve, the F-test for adding each degree; for several predictors, each one in or out at a tap, so that a student can watch one coefficient's test change when another predictor comes in. A red marker gives the fitted value with the band for the mean and the wider band for one new y, and View shows the residuals, where a tap on a point gives its leverage and Cook's distance. The examples are Galileo's ramp (Drake 1978), Brownlee's stack loss (1965) and violent crime in the 50 states and the District of Columbia (2009). Every number was checked against an exact answer in rational arithmetic. [Notes](docs/changes/RegressLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
+
 ---
 
 ## For programmers: where to find a feature
@@ -352,7 +354,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzd.md**](docs/lessons-learned_v7zzd.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zze.md**](docs/lessons-learned_v7zze.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;

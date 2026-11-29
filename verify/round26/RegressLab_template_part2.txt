@@ -1,0 +1,399 @@
+
+
+// ------------------------------------------------------------
+// THE CHART: its window, the bands, and what is kept in G2
+// ------------------------------------------------------------
+
+// From the chart's units to pixels, and back.
+rgXP(xpV)
+BEGIN
+  RETURN IP(rgPL + (xpV - rgX0) / (rgX1 - rgX0) * (rgPR - rgPL) + 0.5);
+END;
+
+rgYP(ypV)
+BEGIN
+  RETURN IP(rgPB - (ypV - rgY0) / (rgY1 - rgY0) * (rgPB - rgPT) + 0.5);
+END;
+
+rgXV(xvP)
+BEGIN
+  RETURN rgX0 + (xvP - rgPL) / (rgPR - rgPL) * (rgX1 - rgX0);
+END;
+
+// A row of pixels kept inside the plot box.
+rgCY(cyP)
+BEGIN
+  RETURN MAX(rgPT + 1, MIN(rgPB - 1, cyP));
+END;
+
+// Where point i stands on the chart, in pixels: {x, y}.  Across: x
+// (a curve) or the fitted value (several predictors); up: y (the
+// fit view) or the residual (the residual view).
+rgPtXY(ptI)
+BEGIN
+  LOCAL ptA, ptU;
+  IF rgMode == 1 THEN ptA := rgXM(ptI, 1); ELSE ptA := rgFt(ptI); END;
+  IF rgView == 1 THEN ptU := rgY(ptI); ELSE ptU := rgRs(ptI); END;
+  RETURN {rgXP(ptA), rgYP(ptU)};
+END;
+
+// The fit and its two bands at 65 points across the window: the
+// band for the mean is fit +/- t crit s root(h), the band for one
+// new y is fit +/- t crit s root(1 + h), where h is the leverage
+// of that x (rgAtRow).
+rgBands()
+BEGIN
+  LOCAL bdI, bdX, bdL, bdC, bdQ;
+  rgBF := MAKELIST(0, bdI, 1, 65, 1);
+  rgBC0 := rgBF; rgBC1 := rgBF; rgBP0 := rgBF; rgBP1 := rgBF;
+  FOR bdI FROM 0 TO 64 DO
+    bdX := rgX0 + (rgX1 - rgX0) * bdI / 64;
+    bdL := rgAtRow(rgRow(0, bdX));
+    bdC := rgTc * rgS * SQRT(bdL(2));
+    bdQ := rgTc * rgS * SQRT(1 + bdL(2));
+    rgBF(bdI + 1) := bdL(1);
+    rgBC0(bdI + 1) := bdL(1) - bdC; rgBC1(bdI + 1) := bdL(1) + bdC;
+    rgBP0(bdI + 1) := bdL(1) - bdQ; rgBP1(bdI + 1) := bdL(1) + bdQ;
+  END;
+END;
+
+// The window.  Across: a curve shows x from a tenth of its range
+// below the data to a tenth above, so that the bands can be seen
+// to widen outside the data; several predictors show the fitted
+// values.  Up: the fit view shows y and the fitted values (and,
+// for a curve, the curve over the data's own range); the residual
+// view is centred at 0 and holds every residual and the lines at
+// +/- 2s.
+rgWin()
+BEGIN
+  LOCAL wnI, wnLo, wnHi, wnR, wnV, wnA;
+  // ---- across ----
+  wnLo := 1E300; wnHi := -1E300;
+  FOR wnI FROM 1 TO rgN DO
+    IF rgMode == 1 THEN wnV := rgXM(wnI, 1); ELSE wnV := rgFt(wnI); END;
+    wnLo := MIN(wnLo, wnV); wnHi := MAX(wnHi, wnV);
+  END;
+  rgXmin := wnLo; rgXmax := wnHi;
+  wnR := wnHi - wnLo;
+  IF wnR <= 0 THEN wnR := MAX(ABS(wnLo) * 0.1, 1); END;
+  IF rgMode == 1 THEN
+    rgX0 := wnLo - 0.1 * wnR; rgX1 := wnHi + 0.1 * wnR;
+  ELSE
+    rgX0 := wnLo - 0.06 * wnR; rgX1 := wnHi + 0.06 * wnR;
+  END;
+  // ---- up ----
+  IF rgView == 1 THEN
+    wnLo := 1E300; wnHi := -1E300;
+    FOR wnI FROM 1 TO rgN DO
+      wnLo := MIN(wnLo, MIN(rgY(wnI), rgFt(wnI))); wnHi := MAX(wnHi, MAX(rgY(wnI), rgFt(wnI)));
+    END;
+    IF rgMode == 1 THEN
+      // the curve between the data's smallest and largest x
+      FOR wnI FROM 0 TO 32 DO
+        wnV := rgAtRow(rgRow(0, rgXmin + (rgXmax - rgXmin) * wnI / 32));
+        wnLo := MIN(wnLo, wnV(1)); wnHi := MAX(wnHi, wnV(1));
+      END;
+    ELSE
+      // observed against fitted: the same numbers up and across
+      wnLo := MIN(wnLo, rgX0); wnHi := MAX(wnHi, rgX1);
+    END;
+    wnR := wnHi - wnLo;
+    IF wnR <= 0 THEN wnR := MAX(ABS(wnLo) * 0.1, 1); END;
+    rgY0 := wnLo - 0.08 * wnR; rgY1 := wnHi + 0.08 * wnR;
+    IF rgMode == 2 THEN rgX0 := rgY0; rgX1 := rgY1; END;
+  ELSE
+    wnA := 2.4 * rgS;
+    FOR wnI FROM 1 TO rgN DO wnA := MAX(wnA, ABS(rgRs(wnI))); END;
+    IF wnA <= 0 THEN wnA := MAX(ABS(rgYb) * 0.01, 1); END;
+    rgY0 := -1.12 * wnA; rgY1 := 1.12 * wnA;
+  END;
+  // what one pixel of the marker is worth, and one arrow step
+  rgMd := MAX(0, MIN(10, -FLOOR(LOG((rgX1 - rgX0) / 158))));
+  rgAs := rgNice((rgX1 - rgX0) / 40);
+END;
+
+// The ticks and labels of one axis: axD = 1 across, 2 up.  Four to
+// seven ticks on a nice step; labels in the short form with a power
+// of ten when the axis is very large or very small.  Across, a
+// label that would land on the one before it is left out; up, a
+// label wider than the room beside the box is left out.
+rgAxis(axD)
+BEGIN
+  LOCAL axLo, axHi, axT, axD2, axA, axBig;
+  LOCAL axS, axW, axP, axR, axN, axQ;
+  IF axD == 1 THEN axLo := rgX0; axHi := rgX1; ELSE axLo := rgY0; axHi := rgY1; END;
+  axT := rgNice((axHi - axLo) / 6);
+  axD2 := MAX(0, MIN(10, -FLOOR(LOG(axT) + 0.000000001)));
+  axBig := 0;
+  IF MAX(ABS(axLo), ABS(axHi)) >= 100000 OR axT < 0.0001 THEN axBig := 1; END;
+  axA := CEILING(axLo / axT - 0.000000001) * axT;
+  axR := -100; axN := 0;
+  WHILE axA <= axHi + axT * 0.000000001 AND axN < 40 DO
+    IF ABS(axA) < axT / 1000 THEN axA := 0; END;
+    axS := rgTk(axA, axD2, axBig);
+    axW := rgNW(axS);
+    IF axD == 1 THEN
+      axP := rgXP(axA);
+      IF axP > rgPL AND axP < rgPR THEN LINE_P(G2, axP, rgPT + 1, axP, rgPB - 1, rgGRID); END;
+      LINE_P(G2, axP, rgPB, axP, rgPB + 3, rgGRAY);
+      axQ := MAX(2, MIN(rgPR - 2 - axW, axP - IP(axW / 2)));
+      IF axQ >= axR + 6 THEN
+        TEXTOUT_P(axS, G2, axQ, rgPB + 5, 1, rgGRAY, axW + 4);
+        axR := axQ + axW;
+      END;
+    ELSE
+      axP := rgYP(axA);
+      IF axP > rgPT AND axP < rgPB THEN LINE_P(G2, rgPL + 1, axP, rgPR - 1, axP, rgGRID); END;
+      LINE_P(G2, rgPL - 3, axP, rgPL, axP, rgGRAY);
+      IF axW <= rgPL - 6 AND axP - 5 >= rgPT - 6 AND axP + 5 <= rgPB + 6 THEN
+        TEXTOUT_P(axS, G2, rgPL - 4 - axW, axP - 5, 1, rgGRAY, axW + 2);
+      END;
+    END;
+    axN := axN + 1;
+    axA := axA + axT;
+  END;
+END;
+
+// A line between two points of the chart, kept inside the plot
+// box: a segment with both ends above the box, or both below it,
+// is left out; otherwise its ends are pulled to the box's edge.
+rgSeg(sgA, sgB, sgC, sgD, sgCol)
+BEGIN
+  IF (sgB < rgPT AND sgD < rgPT) OR (sgB > rgPB AND sgD > rgPB) THEN RETURN 0; END;
+  LINE_P(G2, sgA, rgCY(sgB), sgC, rgCY(sgD), sgCol);
+  RETURN 1;
+END;
+
+// Everything that does not move with the marker goes into G2 once:
+// the titles, the box, the axes, the reference lines, the band for
+// the mean (shaded one pixel column at a time), the band for one y
+// (dashed), the fitted curve, the points, and the model's own
+// numbers at the right.  A frame then starts from a copy of G2.
+rgStatic()
+BEGIN
+  LOCAL stI, stA, stB, stC, stD, stS;
+  LOCAL stX, stY, stT, stL, stU, stV;
+  DIMGROB_P(G2, 320, 240, rgWHT);
+  // ---- the title, the data, and what the chart shows ----
+  IF rgMode == 1 THEN
+    stS := "A curve: degree " + rgF(rgDeg, 0) + " (" + rgDegS(rgDeg) + ")";
+  ELSE
+    stS := "Several predictors: " + rgF(SIZE(rgCols), 0) + " in the model";
+    IF SIZE(rgCols) == 1 THEN stS := "Several predictors: 1 in the model"; END;
+  END;
+  TEXTOUT_P(stS, G2, 6, 1, 2, rgBLUE, 310);
+  TEXTOUT_P(rgSrc, G2, 6, 16, 1, rgGRAY, 310);
+  IF rgView == 1 THEN
+    IF rgMode == 1 THEN
+      stS := "Shaded: " + rgLvN(rgLv) + " for the mean.  Dashed: for one y.";
+    ELSE
+      stS := "Observed y (up) against fitted " + rgYH + " (across).";
+    END;
+  ELSE
+    IF rgMode == 1 THEN
+      stS := "Residuals (up) against " + rgNm(1) + ".  Dashed: " + CHAR(177) + "2s.";
+    ELSE
+      stS := "Residuals (up) against fitted " + rgYH + ".  Dashed: " + CHAR(177) + "2s.";
+    END;
+  END;
+  TEXTOUT_P(stS, G2, 6, 28, 1, rgBLK, 310);
+  // ---- the box and the axes ----
+  RECT_P(G2, rgPL, rgPT, rgPR, rgPB, rgGRAY, rgWHT);
+  rgAxis(1); rgAxis(2);
+  // ---- the axes' names, small and gray, inside the box: what
+  //      runs up at the top left, what runs across at the bottom
+  //      right ----
+  stU := rgYN; stV := rgNm(1);
+  IF rgView == 2 THEN stU := "residual"; END;
+  IF rgMode == 2 THEN stV := "fitted " + rgYH; END;
+  TEXTOUT_P(stU, G2, rgPL + 3, rgPT + 2, 1, rgGRAY, 96);
+  TEXTOUT_P(stV, G2, rgPR - 3 - rgNW(stV), rgPB - 13, 1, rgGRAY, 96);
+  // ---- the reference lines ----
+  IF rgView == 2 THEN
+    stY := rgYP(0);
+    LINE_P(G2, rgPL + 1, stY, rgPR - 1, stY, rgGRAY);
+    FOR stT FROM -1 TO 1 STEP 2 DO
+      stY := rgYP(2 * stT * rgS);
+      IF stY > rgPT AND stY < rgPB THEN
+        FOR stX FROM rgPL + 2 TO rgPR - 4 STEP 6 DO LINE_P(G2, stX, stY, stX + 2, stY, rgORNG); END;
+      END;
+    END;
+  END;
+  IF rgView == 1 AND rgMode == 2 THEN
+    // the line where observed = fitted, dotted
+    FOR stX FROM rgPL + 1 TO rgPR - 1 STEP 3 DO
+      stY := rgYP(rgXV(stX));
+      IF stY > rgPT AND stY < rgPB THEN PIXON_P(G2, stX, stY, rgGRAY); END;
+    END;
+  END;
+  // ---- a curve's two bands and the curve itself ----
+  IF rgView == 1 AND rgMode == 1 THEN
+    // the band for the mean, shaded one pixel column at a time
+    FOR stX FROM rgPL + 1 TO rgPR - 1 DO
+      stT := (stX - rgPL) / (rgPR - rgPL) * 64;
+      stI := MIN(63, IP(stT));
+      stA := rgBC0(stI + 1) + (stT - stI) * (rgBC0(stI + 2) - rgBC0(stI + 1));
+      stB := rgBC1(stI + 1) + (stT - stI) * (rgBC1(stI + 2) - rgBC1(stI + 1));
+      stC := rgCY(rgYP(stB)); stD := rgCY(rgYP(stA));
+      IF stD > stC THEN LINE_P(G2, stX, stC, stX, stD, rgSHD); END;
+    END;
+    // the band for one y, dashed, and the curve, two pixels thick
+    FOR stI FROM 1 TO 64 DO
+      stA := IP(rgPL + (rgPR - rgPL) * (stI - 1) / 64 + 0.5);
+      stB := IP(rgPL + (rgPR - rgPL) * stI / 64 + 0.5);
+      IF stI MOD 2 == 1 THEN
+        rgSeg(stA, rgYP(rgBP0(stI)), stB, rgYP(rgBP0(stI + 1)), rgMAG);
+        rgSeg(stA, rgYP(rgBP1(stI)), stB, rgYP(rgBP1(stI + 1)), rgMAG);
+      END;
+      stC := rgYP(rgBF(stI)); stD := rgYP(rgBF(stI + 1));
+      rgSeg(stA, stC, stB, stD, rgBLUE);
+      rgSeg(stA, stC + 1, stB, stD + 1, rgBLUE);
+    END;
+  END;
+  // ---- the points ----
+  FOR stI FROM 1 TO rgN DO
+    stL := rgPtXY(stI);
+    RECT_P(G2, stL(1) - 1, rgCY(stL(2)) - 1, stL(1) + 1, rgCY(stL(2)) + 1, rgBLK);
+  END;
+  // ---- the model's own numbers at the right ----
+  IF rgMode == 1 THEN
+    stS := "Degree " + rgF(rgDeg, 0);
+  ELSE
+    stS := rgF(SIZE(rgCols), 0) + " predictors";
+    IF SIZE(rgCols) == 1 THEN stS := "1 predictor"; END;
+  END;
+  TEXTOUT_P(stS, G2, 206, 44, 1, rgBLUE, 112);
+  TEXTOUT_P(rgR2T + " " + rgF(rgR2, 4), G2, 206, 56, 1, rgBLK, 112);
+  TEXTOUT_P("adj " + rgR2T + " " + rgF(rgAR2, 4), G2, 206, 68, 1, rgBLK, 112);
+  TEXTOUT_P("s " + rgG(rgS), G2, 206, 80, 1, rgBLK, 112);
+END;
+
+// Works out the window and the bands, then the picture in G2.
+rgBuild()
+BEGIN
+  rgWin();
+  IF rgMode == 1 THEN rgBands(); END;
+  rgStatic();
+  rgOK := 1;
+END;
+
+// Moves the marker of a curve to mkV: kept inside the window and
+// rounded to what a pixel is worth.  Returns 1 when it moved.
+rgSetMk(mkV)
+BEGIN
+  LOCAL mkN;
+  mkN := ROUND(MAX(rgX0, MIN(rgX1, mkV)), rgMd);
+  mkN := MAX(rgX0, MIN(rgX1, mkN));
+  IF mkN <> rgMk THEN rgMk := mkN; RETURN 1; END;
+  RETURN 0;
+END;
+
+// One frame: the kept picture, then the marker (a curve's fit
+// view) or the point picked (every other view), the numbers that
+// go with it, and the note under the chart.
+rgDraw()
+BEGIN
+  LOCAL dwL, dwF, dwC, dwQ, dwX, dwY;
+  IF rgOK == 0 THEN rgBuild(); END;
+  BLIT_P(G1, 0, 0, G2);
+  IF rgMode == 1 AND rgView == 1 THEN
+    // ---- the marker: the fit at x, and its two bands ----
+    dwL := rgAtRow(rgRow(0, rgMk));
+    dwF := dwL(1);
+    dwC := rgTc * rgS * SQRT(dwL(2));
+    dwQ := rgTc * rgS * SQRT(1 + dwL(2));
+    dwX := rgXP(rgMk);
+    LINE_P(G1, dwX, rgPT + 1, dwX, rgPB - 1, rgRED);
+    dwY := rgYP(dwF);
+    IF dwY > rgPT AND dwY < rgPB THEN RECT_P(G1, dwX - 2, dwY - 2, dwX + 2, dwY + 2, rgBLUE); END;
+    TEXTOUT_P("At x = " + rgF(rgMk, rgMd) + ":", G1, 206, 94, 1, rgRED, 112);
+    TEXTOUT_P(rgYH + " " + rgG(dwF), G1, 206, 106, 1, rgBLK, 112);
+    TEXTOUT_P(rgLvN(rgLv) + " for the mean:", G1, 206, 120, 1, rgGRAY, 112);
+    TEXTOUT_P(rgIv(dwF - dwC, dwF + dwC, 110), G1, 206, 132, 1, rgBLK, 112);
+    TEXTOUT_P(rgLvN(rgLv) + " for one y:", G1, 206, 146, 1, rgGRAY, 112);
+    TEXTOUT_P(rgIv(dwF - dwQ, dwF + dwQ, 110), G1, 206, 158, 1, rgBLK, 112);
+  ELSE
+    // ---- the point picked, and its numbers ----
+    IF rgPk > 0 THEN
+      dwL := rgPtXY(rgPk);
+      dwX := dwL(1); dwY := rgCY(dwL(2));
+      LINE_P(G1, dwX - 4, dwY - 4, dwX + 4, dwY - 4, rgRED);
+      LINE_P(G1, dwX - 4, dwY + 4, dwX + 4, dwY + 4, rgRED);
+      LINE_P(G1, dwX - 4, dwY - 4, dwX - 4, dwY + 4, rgRED);
+      LINE_P(G1, dwX + 4, dwY - 4, dwX + 4, dwY + 4, rgRED);
+      TEXTOUT_P("Point " + rgF(rgPk, 0) + " of " + rgF(rgN, 0), G1, 206, 94, 1, rgRED, 112);
+      IF SIZE(rgLab) >= rgPk THEN
+        TEXTOUT_P(rgLab(rgPk), G1, 206, 106, 1, rgBLK, 112);
+      ELSE
+        IF rgMode == 1 THEN TEXTOUT_P("x " + rgG(rgXM(rgPk, 1)), G1, 206, 106, 1, rgBLK, 112); END;
+      END;
+      TEXTOUT_P("y " + rgG(rgY(rgPk)), G1, 206, 118, 1, rgBLK, 112);
+      TEXTOUT_P(rgYH + " " + rgG(rgFt(rgPk)), G1, 206, 130, 1, rgBLK, 112);
+      TEXTOUT_P("residual " + rgG(rgRs(rgPk)), G1, 206, 142, 1, rgBLK, 112);
+      TEXTOUT_P("leverage " + rgF(rgLev(rgPk), 4), G1, 206, 154, 1, rgBLK, 112);
+      IF rgPerf == 0 AND rgLev(rgPk) < 0.9999999 THEN
+        TEXTOUT_P("Cook's D " + rgG(rgCk(rgPk)), G1, 206, 166, 1, rgBLK, 112);
+      END;
+    ELSE
+      TEXTOUT_P("Tap a point to", G1, 206, 94, 1, rgGRAY, 112);
+      TEXTOUT_P("see its numbers.", G1, 206, 106, 1, rgGRAY, 112);
+    END;
+  END;
+  // ---- two short lines under the chart: a note that lasts one
+  //      frame, or the standing hint ----
+  IF DIM(rgNote) > 0 THEN
+    TEXTOUT_P(rgNote, G1, 6, 192, 1, rgORNG, 196);
+    TEXTOUT_P(rgNot2, G1, 6, 204, 1, rgORNG, 196);
+  ELSE
+    IF rgMode == 1 AND rgView == 1 THEN
+      TEXTOUT_P("Drag the red marker.  The + and", G1, 6, 192, 1, rgGRAY, 196);
+      TEXTOUT_P(CHAR(8722) + " keys change the degree.", G1, 6, 204, 1, rgGRAY, 196);
+    ELSE
+      TEXTOUT_P("Tap a point, or press the Left", G1, 6, 192, 1, rgGRAY, 196);
+      TEXTOUT_P("and Right keys to step through.", G1, 6, 204, 1, rgGRAY, 196);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "Model", "Coefs", "Tails", "View", "Menu"});
+END;
+
+// The point nearest a finger at (nrX, nrY), in pixels.
+rgNear(nrX, nrY)
+BEGIN
+  LOCAL nrI, nrB, nrD, nrL, nrK;
+  nrB := 1E300; nrK := 1;
+  FOR nrI FROM 1 TO rgN DO
+    nrL := rgPtXY(nrI);
+    nrD := (nrL(1) - nrX) ^ 2 + (rgCY(nrL(2)) - nrY) ^ 2;
+    IF nrD < nrB THEN nrB := nrD; nrK := nrI; END;
+  END;
+  RETURN nrK;
+END;
+
+// A finger on the chart.  In a curve's fit view the marker goes to
+// the finger and follows it; in every other view the point nearest
+// the finger is picked, and the pick follows the finger.  Either
+// way until the finger lifts (or a key is pressed).
+rgDrag(dgX, dgY)
+BEGIN
+  LOCAL dgM, dgM1, dgK, dgN;
+  IF rgMode == 1 AND rgView == 1 THEN
+    IF rgSetMk(rgXV(dgX)) == 1 THEN rgDraw(); END;
+  ELSE
+    rgPk := rgNear(dgX, dgY); rgDraw();
+  END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF rgMode == 1 AND rgView == 1 THEN
+        IF rgSetMk(rgXV(dgM1(1))) == 1 THEN rgDraw(); END;
+      ELSE
+        dgN := rgNear(dgM1(1), dgM1(2));
+        IF dgN <> rgPk THEN rgPk := dgN; rgDraw(); END;
+      END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  rgDrain();
+END;
