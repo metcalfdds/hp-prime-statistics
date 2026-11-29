@@ -15,8 +15,8 @@ here from their sources and never typed (CLAUDE.md: a table a program needs is w
 import io, os, re, sys, csv, warnings
 warnings.filterwarnings('ignore')
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-OUT = os.environ.get('REGRESSLAB_OUT') or os.path.join(ROOT, 'candidates', 'RegressLab_beta_ver01.txt')   # REGRESSLAB_OUT: the verify script's S10 builds a copy elsewhere
-SRC_BY = io.open(os.path.join(ROOT, 'candidates', 'BayesLab_beta_ver01.txt'), encoding='utf-8').read()
+OUT = os.environ.get('REGRESSLAB_OUT') or os.path.join(ROOT, 'programs', 'RegressLab_beta_ver01.txt')   # REGRESSLAB_OUT: the verify script's S10 builds a copy elsewhere
+SRC_BY = io.open(os.path.join(ROOT, 'programs', 'BayesLab_beta_ver01.txt'), encoding='utf-8').read()
 HELPERS = ['byCm', 'byF', 'byT', 'byP', 'byCl', 'byNW', 'byNice', 'byDrain', 'byAfter', 'byWaitAny', 'byPE',
            'byPage', 'byLn', 'byPgEnd']
 

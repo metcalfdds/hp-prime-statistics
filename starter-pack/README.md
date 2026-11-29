@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v31, 2026-11-29. Built by `tools/make_starter_pack_v7.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v32, 2026-11-29. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v31.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v31.zip)** (one file).
+All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v32.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v32.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v31_NOTES.md](../docs/changes/StarterPack_v31_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v32_NOTES.md](../docs/changes/StarterPack_v32_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -29,7 +29,7 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 - `Sample data (optional)` holds `M1.hpmat`: the Rossi re-arrest data (432 rows x 5 columns: week of first re-arrest, arrest 1/0, financial aid 1/0, age, prior convictions). Copy it too if you want data to try: it becomes the calculator's matrix M1 and replaces what M1 held. Then DataLoad, Scores by group, scores in column 1, groups in column 3, puts the weeks without and with financial aid in D1 and D2, ready for TTestLab.
 
 ### Just for fun: the bonus
-- The folder `Bonus (optional)` holds `Sudoku_beta_ver01.hpprgm`, a bonus that is not one of the 31 *Statisticles*: Sudoku beta ver01, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
+- The folder `Bonus (optional)` holds `Sudoku_beta_ver01.hpprgm`, a bonus that is not one of the 36 *Statisticles*: Sudoku beta ver01, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
 
 ### Good to know
 - Windows asks before it replaces a file of the same name. Replacing it replaces that program on the calculator.
@@ -42,6 +42,7 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 |---|---|---|---|---|---|---|
 | AgreeLab | beta ver02 | `AgreeLab_beta_ver02` | 3,106 | `AgreeLab` |  | `d138cc0a1780` |
 | AnovaLab | beta ver01 | `AnovaLab_beta_ver01` | 4,764 | `AnovaLab` |  | `c8e1c4421e94` |
+| BayesLab | beta ver01 | `BayesLab_beta_ver01` | 1,835 | `BayesLab` |  | `004c944851e4` |
 | BayesTree | beta ver01 | `BayesTree_beta_ver01` | 3,466 | `BayesTree` |  | `d8dcc5f62e37` |
 | BiNorm3D | beta ver02 | `BiNorm3D_beta_ver02` | 1,636 | `BiNorm3D` |  | `da12b90b4b0d` |
 | BurrLab | beta ver01 | `BurrLab_beta_ver01` | 4,736 | `BurrLab` | MicroPython | `379612fc43ff` |
@@ -50,6 +51,7 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | ChiTable | beta ver01 | `ChiTable_beta_ver01` | 3,878 | `ChiTable` |  | `8a5ed87328de` |
 | DNAMixLR | beta ver02 | `DNAMixLR_beta_ver02` | 3,497 | `DNAMixLR` |  | `0eadebab0dae` |
 | DataLoad | beta ver01 | `DataLoad_beta_ver01` | 1,262 | `DATALOAD` |  | `cb60e688520f` |
+| DescribeLab | beta ver01 | `DescribeLab_beta_ver01` | 2,455 | `DescribeLab` |  | `6e2331e0616c` |
 | EpiStats | beta ver01 | `EpiStats_beta_ver01` | 6,320 | `EpiStats` |  | `230ee1153a89` |
 | ErrorRate | beta ver01 | `ErrorRate_beta_ver01` | 2,872 | `ErrorRate` | MicroPython | `9875bbaa42f3` |
 | ExhibitLab | beta ver01 | `ExhibitLab_beta_ver01` | 2,918 | `ExhibitLab` |  | `f90494d10aeb` |
@@ -57,11 +59,14 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | GaltonBoard | beta ver01 | `GaltonBoard_beta_ver01` | 2,548 | `GaltonBoard` | MicroPython | `9be0914dbde8` |
 | Norm3 | beta ver01 | `Norm3_beta_ver01` | 1,140 | `Norm3` |  | `f4397cf5504f` |
 | NormExplorer | beta ver01 | `NormExplorer_beta_ver01` | 4,246 | `NormExp` | MicroPython | `a42de8c21b3e` |
+| OCLab | beta ver01 | `OCLab_beta_ver01` | 1,953 | `OCLab` |  | `fc2543c52bfd` |
 | PowerViz | beta ver02 | `PowerViz_beta_ver02` | 4,241 | `POWERVIZ` |  | `3678a9ac3c9a` |
 | RankLab | beta ver01 | `RankLab_beta_ver01` | 5,115 | `RankLab` |  | `299d156149eb` |
+| RegressLab | beta ver01 | `RegressLab_beta_ver01` | 2,085 | `RegressLab` |  | `49b0f46ee3f6` |
 | ResampLab | beta ver01 | `ResampLab_beta_ver01` | 3,075 | `ResampLab` |  | `2010d606f24d` |
 | RiskLab | beta ver01 | `RiskLab_beta_ver01` | 3,184 | `RiskLab` |  | `bef5c91eb016` |
 | SampDist | beta ver01 | `SampDist_beta_ver01` | 1,954 | `SampDist` |  | `7b7abfb2e378` |
+| SampleLab | beta ver01 | `SampleLab_beta_ver01` | 2,630 | `SampleLab` |  | `4dcc10ce0f74` |
 | ScatterLab | beta ver01 | `ScatterLab_beta_ver01` | 2,750 | `ScatterLab` |  | `3cb0afa6f9db` |
 | StatDist | beta ver01 | `StatDist_beta_ver01` | 5,153 | `StatDist` |  | `327f1a40d27c` |
 | StudRange | beta ver01 | `StudRange_beta_ver01` | 2,775 | `StudRange` | MicroPython | `1a54e4991970` |
@@ -77,6 +82,6 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v7.py v31 --kit PATH_TO_hp-prime-kit --checked FOLDER` after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v8.py v33 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

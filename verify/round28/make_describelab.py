@@ -12,8 +12,8 @@ their source and never typed (CLAUDE.md: a table a program needs is written by i
 """
 import io, os, re, csv
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-OUT = os.environ.get('DESCRIBELAB_OUT') or os.path.join(ROOT, 'candidates', 'DescribeLab_beta_ver01.txt')
-SRC_SMP = io.open(os.path.join(ROOT, 'candidates', 'SampleLab_beta_ver01.txt'), encoding='utf-8').read()
+OUT = os.environ.get('DESCRIBELAB_OUT') or os.path.join(ROOT, 'programs', 'DescribeLab_beta_ver01.txt')
+SRC_SMP = io.open(os.path.join(ROOT, 'programs', 'SampleLab_beta_ver01.txt'), encoding='utf-8').read()
 HELPERS = ['smpCm', 'smpF', 'smpT', 'smpNice', 'smpDrain', 'smpAfter', 'smpWaitAny', 'smpG', 'smpPage', 'smpLn',
            'smpPgEnd', 'smpI', 'smpPl', 'smpTW', 'smpShow']
 

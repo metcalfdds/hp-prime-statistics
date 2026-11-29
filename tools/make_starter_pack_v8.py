@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""make_starter_pack_v7.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+"""make_starter_pack_v8.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+
+v8 (29 Nov 2026, round 30): THE COUNT.  The instructions told the student that the bonus is "not one of the 31
+Statisticles", a number typed into v7, and round 30 took five programs into programs/ (OCLab, BayesLab, RegressLab,
+SampleLab and DescribeLab), so the pack holds 36.  v8 counts the programs it packs.  The page's "Building it again"
+named pack v31 whatever pack it built; v8 names the number after the one it builds.  Nothing else is different
+(verify/round30/make_pack_tool_v8.py made this file from v7).
 
 v7 (28 Nov 2026, round 23): THE LABEL.  A program's file is <Name>_beta_verNN.txt, and its name on the calculator is
 that whole name, label and all (Roger, 28 Nov 2026: "we need to now label our programs as '_beta' with a version
@@ -350,7 +356,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
     """The student's instructions: READ_ME_FIRST.txt (plain) or starter-pack/README.md (Markdown)."""
     hd = (lambda s: s.upper()) if plain else (lambda s: '### ' + s)
     c = (lambda s: s) if plain else (lambda s: '`' + s + '`')
-    bon = [t for t in table if t.get('bonus')]                 # v5: the bonus programs, told apart from the 31
+    bon = [t for t in table if t.get('bonus')]                 # v5: the bonus programs, told apart from the Statisticles
     table = [t for t in table if not t.get('bonus')]
     app = [t for t in table if t['app']]
     py = [t['base'] for t in table if t['py']]
@@ -361,7 +367,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'https://github.com/metcalfdds/hp-prime-statistics', '']
     else:
         L += ['# Starter pack for the Virtual Calculator', '',
-              '*%s, %s. Built by `tools/make_starter_pack_v7.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
+              '*%s, %s. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
               % (ver, today), '',
               'All %d programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: '
               'no Connectivity Kit, no copying and pasting. Download **[%s](%s/%s)** (one file).'
@@ -408,7 +414,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
     L += ['- %s and %s carry MicroPython. They work the same way: the Virtual Calculator has the'
           ' calculator\'s own MicroPython.' % (', '.join(py[:-1]), py[-1]), '',
           ] + (dataload_lines(hd, c, sample, plain) if any(t['base'] == 'DataLoad' for t in table) else []) + [
-          ] + bonus_lines(hd, c, bon) + [
+          ] + bonus_lines(hd, c, bon, len(table)) + [
           hd('Good to know'),
           '- Windows asks before it replaces a file of the same name. Replacing it replaces that program on the'
           ' calculator.',
@@ -440,8 +446,8 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'made LF, trailing blank lines dropped): the file in `programs/` (or, for the bonus, `extras/sudoku/`) it was built from. Every file in the '
               'zip was read back and matched its source before the zip was written.*', '',
               '## Building it again', '',
-              '`python3 tools/make_starter_pack_v7.py v31 --kit PATH_TO_hp-prime-kit --checked FOLDER` after a '
-              'program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, '
+              '`python3 tools/make_starter_pack_v8.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
+              'number, after a program changes. The tool names each file,' % next_ver(ver) + ' checks the names, builds with hp-prime-kit (MIT, '
               '[JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix '
               'from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With '
               '`--checked` it carries each program as the Virtual Calculator wrote it back after one Check there '
@@ -453,14 +459,19 @@ def instructions(ver, today, table, zname, plain, sample=None):
     return '\n'.join(L)
 
 
-def bonus_lines(hd, c, bon):
-    """v5: what the bonus folder is."""
+def next_ver(ver):
+    """v8: the version after ver (v32 -> v33; v32a -> v33)"""
+    return 'v%d' % (int(re.match(r'^v(\d+)', ver).group(1)) + 1)
+
+
+def bonus_lines(hd, c, bon, count):
+    """v5: what the bonus folder is; v8: count is the number of programs, which v7 typed as 31."""
     if not bon:
         return []
     return [hd('Just for fun: the bonus'),
-            '- The folder %s holds %s, a bonus that is not one of the 31 %s: %s. Copy it into the Prime'
+            '- The folder %s holds %s, a bonus that is not one of the %d %s: %s. Copy it into the Prime'
             ' folder too if you want it, in the same way (calculator closed).' % (
-                c(BONUS_FOLDER), ', '.join(c(t['name'] + '.hpprgm') for t in bon),
+                c(BONUS_FOLDER), ', '.join(c(t['name'] + '.hpprgm') for t in bon), count,
                 'Statisticles' if c('x') == 'x' else '*Statisticles*',
                 '; '.join('%s %s, a Sudoku puzzle game that keeps a record of the games you finish for a class'
                           ' experiment' % (t['base'], t['ver']) if t['base'] == 'Sudoku' else t['base'] for t in bon)),

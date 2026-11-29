@@ -48,7 +48,7 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, 'verify', 'round28'))
 import make_describelab as MK  # noqa: E402
 
-PROG = os.path.join('candidates', 'DescribeLab_beta_ver01.txt')
+PROG = os.path.join('programs', 'DescribeLab_beta_ver01.txt')          # in candidates/ until round 30 (29 Nov 2026)
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
 FAIL, NPASS = [], [0]
@@ -494,9 +494,9 @@ check('S11 the refusals say their ranges and reasons in sentences', all(r in SRC
 if '--no-zip' not in sys.argv:
     from hpkit import program as kitprog  # noqa: E402
     import zipfile  # noqa: E402
-    _chk = zipfile.ZipFile(os.path.join('candidates', 'DescribeLab_beta_ver01_checked.zip')).read('DescribeLab_beta_ver01.hpprgm')
+    _chk = zipfile.ZipFile(os.path.join('verify', 'round30', 'checked', 'DescribeLab_beta_ver01_checked.zip')).read('DescribeLab_beta_ver01.hpprgm')
     _text, _, _start, _end = kitprog.read(_chk)
-    check('S13 the checked file in the zip beside the source, candidates/DescribeLab_beta_ver01_checked.zip (DescribeLab_beta_ver01.hpprgm,'
+    check('S13 the checked file in its zip, verify/round30/checked/DescribeLab_beta_ver01_checked.zip (beside the source in candidates/ until round 30; DescribeLab_beta_ver01.hpprgm,'
           ' %s bytes), holds this source character for character and the block that the Virtual Calculator compiled at Check' % format(len(_chk), ','),
           kitprog.normalize_source(_text).rstrip() == kitprog.normalize_source(SRC).rstrip() and bool(kitprog.has_compiled_block(_chk, _start)))
 # S12: the numbers that comments and the help claim
