@@ -1,0 +1,883 @@
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, a footer
+// ------------------------------------------------------------
+
+@@byPage@@
+
+@@byLn@@
+
+@@byPgEnd@@
+
+// What the model is about, in a few words: "y = distance, x = height".
+rgDesc()
+BEGIN
+  IF rgMode == 1 THEN RETURN "y = " + rgYN + ", x = " + rgNm(1); END;
+  RETURN "y = " + rgYN;
+END;
+
+// The place of predictor j among the terms (the constant is 1).
+rgTerm(tmJ)
+BEGIN
+  LOCAL tmK, tmT;
+  tmT := 1;
+  FOR tmK FROM 1 TO tmJ DO
+    IF rgIn(tmK) == 1 THEN tmT := tmT + 1; END;
+  END;
+  RETURN tmT;
+END;
+
+// A short "Working" note inside the chart, drawn straight onto the
+// screen while a slow job runs.
+rgWork(wkS)
+BEGIN
+  RECT_P(G0, 46, 92, 196, 114, rgORNG, rgLORN);
+  TEXTOUT_P(wkS, G0, 54, 98, 1, rgBLK, 138);
+END;
+
+
+// ------------------------------------------------------------
+// THE MODEL PAGE: which terms earn their place
+// ------------------------------------------------------------
+
+// ---- a curve: every degree side by side, each with the F-test
+//      for adding its top term (the chance below F beside the
+//      chance above it, which is the test's p-value) ----
+rgModelC()
+BEGIN
+  LOCAL mcD, mcK, mcMx, mcOld, mcM, mcY;
+  LOCAL mcF, mcS, mcT;
+  mcOld := rgDeg;
+  mcMx := MIN(5, rgN - 2);
+  rgWork("Working: every degree");
+  // columns: 1 made (1), through every point (2) or not (0);
+  // 2 R^2; 3 adjusted R^2; 4 s; 5 F; 6 below; 7 above; 8 df or why
+  mcM := MAKEMAT(0, 5, 8);
+  FOR mcD FROM 1 TO mcMx DO
+    rgDeg := mcD;
+    IF rgFit() == 1 THEN
+      mcM(mcD, 1) := 1; mcM(mcD, 2) := rgR2; mcM(mcD, 3) := rgAR2;
+      mcM(mcD, 4) := rgS; mcM(mcD, 8) := rgDf;
+      IF rgPerf == 1 THEN
+        mcM(mcD, 1) := 2;
+      ELSE
+        mcF := (rgBc(rgNT) / rgSE(rgNT)) ^ 2;
+        mcM(mcD, 5) := mcF;
+        mcM(mcD, 6) := rgCl(FISHER_CDF(1, rgDf, mcF));
+        mcM(mcD, 7) := 1;
+        IF mcF > 0 THEN mcM(mcD, 7) := rgCl(FISHER_CDF(rgDf, 1, 1 / mcF)); END;
+      END;
+    ELSE
+      mcM(mcD, 8) := rgWhy;
+    END;
+  END;
+  rgDeg := mcOld;
+  rgFit();
+  // ---- the page ----
+  rgPage("Which degree?  Tap one", rgBLUE, rgWHT);
+  FOR mcD FROM 1 TO mcMx DO
+    mcY := 30 + 32 * (mcD - 1);
+    IF mcD == rgDeg THEN RECT_P(G1, 8, mcY - 3, 311, mcY + 24, rgLBLU, rgLBLU); END;
+    mcS := rgF(mcD, 0) + ", " + rgDegS(mcD) + ":";
+    mcT := "x";
+    IF mcD > 1 THEN mcT := "x^" + rgF(mcD, 0); END;
+    IF mcM(mcD, 1) == 0 THEN
+      TEXTOUT_P(mcS + "  cannot be fitted", G1, 12, mcY, 1, rgGRAY, 296);
+      IF mcM(mcD, 8) == 1 THEN
+        TEXTOUT_P("it needs at least " + rgF(mcD + 2, 0) + " points", G1, 24, mcY + 12, 1, rgGRAY, 284);
+      ELSE
+        TEXTOUT_P("x has too few different values", G1, 24, mcY + 12, 1, rgGRAY, 284);
+      END;
+    ELSE
+      TEXTOUT_P(mcS + "  " + rgR2T + " " + rgF(mcM(mcD, 2), 4) + "   adj " + rgR2T + " " + rgF(mcM(mcD, 3), 4) + "   s " + rgG(mcM(mcD, 4)), G1, 12, mcY, 1, rgBLK, 296);
+      IF mcM(mcD, 1) == 2 THEN
+        TEXTOUT_P("passes through every point: nothing to test", G1, 24, mcY + 12, 1, rgGRAY, 284);
+      ELSE
+        TEXTOUT_P(mcT + ": F(1, " + rgF(mcM(mcD, 8), 0) + ") = " + rgG(mcM(mcD, 5)), G1, 24, mcY + 12, 1, rgMAG, 124);
+        TEXTOUT_P("below " + rgP(mcM(mcD, 6)), G1, 150, mcY + 12, 1, rgBLK, 78);
+        TEXTOUT_P("above " + rgP(mcM(mcD, 7)), G1, 230, mcY + 12, 1, rgBLK, 80);
+      END;
+    END;
+  END;
+  rgLn("A degree earns its place when the chance above F is small.", 196, rgGRAY);
+  mcK := rgPgEnd("tap a degree to use it; any key = back");
+  IF mcK <> -1 THEN RETURN 0; END;
+  mcD := 1 + IP((rgTY - 27) / 32);
+  IF rgTY < 27 OR mcD < 1 OR mcD > mcMx THEN RETURN 0; END;
+  IF mcM(mcD, 1) == 0 OR mcD == rgDeg THEN RETURN 0; END;
+  rgDeg := mcD;
+  rgFit();
+  rgOK := 0;
+  rgNote := "Degree " + rgF(mcD, 0) + " (" + rgDegS(mcD) + ") from";
+  rgNot2 := "the Model page.";
+  RETURN 1;
+END;
+
+// ---- several predictors: each one in or out at a tap, with its
+//      coefficient and both tails of its t-test when it is in ----
+rgModelP()
+BEGIN
+  LOCAL mpK, mpJ, mpY, mpT, mpGo, mpMsg;
+  LOCAL mpV;
+  mpGo := 1; mpMsg := "";
+  WHILE mpGo == 1 DO
+    rgPage("Which predictors?  Tap one", rgBLUE, rgWHT);
+    rgLn("In the model: " + rgR2T + " " + rgF(rgR2, 4) + "   adj " + rgR2T + " " + rgF(rgAR2, 4) + "   s " + rgG(rgS), 28, rgBLK);
+    FOR mpJ FROM 1 TO rgK DO
+      mpY := 46 + 32 * (mpJ - 1);
+      IF rgIn(mpJ) == 1 THEN
+        RECT_P(G1, 12, mpY + 2, 19, mpY + 9, rgBLUE);
+        TEXTOUT_P(rgNm(mpJ), G1, 26, mpY, 1, rgBLUE, 98);
+        mpT := rgTerm(mpJ);
+        TEXTOUT_P("b " + rgG(rgBc(mpT)) + "   SE " + rgG(rgSE(mpT)), G1, 130, mpY, 1, rgBLK, 180);
+        IF rgPerf == 0 THEN
+          mpV := rgBc(mpT) / rgSE(mpT);
+          TEXTOUT_P("t(" + rgF(rgDf, 0) + ") = " + rgF(mpV, 3), G1, 26, mpY + 12, 1, rgMAG, 120);
+          TEXTOUT_P("below " + rgP(rgTL(mpT)), G1, 150, mpY + 12, 1, rgBLK, 78);
+          TEXTOUT_P("above " + rgP(rgTU(mpT)), G1, 230, mpY + 12, 1, rgBLK, 80);
+        END;
+      ELSE
+        RECT_P(G1, 12, mpY + 2, 19, mpY + 9, rgGRAY, rgWHT);
+        TEXTOUT_P(rgNm(mpJ), G1, 26, mpY, 1, rgGRAY, 98);
+        TEXTOUT_P("out of the model: tap to put it in", G1, 26, mpY + 12, 1, rgGRAY, 280);
+      END;
+    END;
+    IF DIM(mpMsg) > 0 THEN
+      rgLn(mpMsg, 46 + 32 * rgK, rgORNG);
+    ELSE
+      rgLn("Each coefficient depends on what else is in.", 46 + 32 * rgK, rgGRAY);
+    END;
+    mpK := rgPgEnd("tap one to put it in or out; any key = back");
+    mpMsg := "";
+    IF mpK <> -1 THEN
+      mpGo := 0;
+    ELSE
+      mpJ := 1 + IP((rgTY - 43) / 32);
+      IF rgTY >= 43 AND mpJ >= 1 AND mpJ <= rgK THEN
+        IF rgIn(mpJ) == 1 AND SIZE(rgCols) == 1 THEN
+          mpMsg := "At least one predictor must stay in.";
+        ELSE
+          rgIn(mpJ) := 1 - rgIn(mpJ);
+          IF rgFit() == 0 THEN
+            MSGBOX(rgMsg + " Nothing was changed.");
+            rgAfter();
+            rgIn(mpJ) := 1 - rgIn(mpJ);
+            rgFit();
+          END;
+          rgOK := 0; rgPk := 0;
+        END;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+rgModel()
+BEGIN
+  IF rgMode == 1 THEN RETURN rgModelC(); END;
+  RETURN rgModelP();
+END;
+
+
+// ------------------------------------------------------------
+// COEFS, TAILS AND EVERY NUMBER
+// ------------------------------------------------------------
+
+// ---- each coefficient, its standard error and its interval ----
+rgCoefs()
+BEGIN
+  LOCAL cfJ, cfY;
+  rgPage("Coefficients, " + rgLvN(rgLv) + " intervals", rgBLUE, rgWHT);
+  rgLn(rgDesc() + ";  df = " + rgF(rgDf, 0), 28, rgGRAY);
+  FOR cfJ FROM 1 TO rgNT DO
+    cfY := 46 + 26 * (cfJ - 1);
+    TEXTOUT_P(rgTn(cfJ), G1, 12, cfY, 1, rgBLUE, 56);
+    TEXTOUT_P("b " + rgG(rgBc(cfJ)), G1, 70, cfY, 1, rgBLK, 116);
+    TEXTOUT_P("SE " + rgG(rgSE(cfJ)), G1, 190, cfY, 1, rgBLK, 118);
+    TEXTOUT_P(rgLvN(rgLv) + " CI: " + rgIv(rgBc(cfJ) - rgTc * rgSE(cfJ), rgBc(cfJ) + rgTc * rgSE(cfJ), 196), G1, 70, cfY + 12, 1, rgGRAY, 238);
+  END;
+  rgPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- both tails of every test (Roger's "report both") ----
+rgTails()
+BEGIN
+  LOCAL tlJ, tlY;
+  rgPage("Both tails of every test", rgMAG, rgWHT);
+  IF rgPerf == 1 THEN
+    rgLn("The fit passes through every point, so no error is", 30, rgBLK);
+    rgLn("left to test with: there is no t and no F.", 43, rgBLK);
+    rgPgEnd("tap or key = back to the chart");
+    RETURN 0;
+  END;
+  rgLn("df = (n " + rgMn + " p) = " + rgF(rgDf, 0) + ".  Two-sided p doubles the smaller tail.", 28, rgGRAY);
+  FOR tlJ FROM 1 TO rgNT DO
+    tlY := 44 + 24 * (tlJ - 1);
+    TEXTOUT_P(rgTn(tlJ), G1, 12, tlY, 1, rgBLUE, 60);
+    TEXTOUT_P("t = " + rgF(rgBc(tlJ) / rgSE(tlJ), 3), G1, 76, tlY, 1, rgBLK, 160);
+    TEXTOUT_P("below " + rgP(rgTL(tlJ)), G1, 24, tlY + 12, 1, rgBLK, 84);
+    TEXTOUT_P("above " + rgP(rgTU(tlJ)), G1, 112, tlY + 12, 1, rgBLK, 84);
+    TEXTOUT_P("two-sided p " + rgP(rgTP(tlJ)), G1, 200, tlY + 12, 1, rgBLK, 110);
+  END;
+  tlY := 44 + 24 * rgNT;
+  TEXTOUT_P("All the terms: F(" + rgF(rgNT - 1, 0) + ", " + rgF(rgDf, 0) + ") = " + rgG(rgFv), G1, 12, tlY, 1, rgMAG, 296);
+  TEXTOUT_P("below " + rgP(rgFlo), G1, 24, tlY + 12, 1, rgBLK, 84);
+  TEXTOUT_P("above " + rgP(rgFup) + ", the F-test's p", G1, 112, tlY + 12, 1, rgBLK, 196);
+  rgPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- every number: the analysis of variance, R^2, the F-test,
+//      and the fitted equation written out ----
+rgShow()
+BEGIN
+  LOCAL shY, shL, shJ, shS, shW, shT;
+  rgPage("Every number", rgBLUE, rgWHT);
+  rgLn(rgDesc() + ";  n = " + rgF(rgN, 0) + ",  " + rgF(rgNT, 0) + " terms", 28, rgGRAY);
+  TEXTOUT_P("Source", G1, 12, 44, 1, rgGRAY, 60);
+  TEXTOUT_P("df", G1, 76, 44, 1, rgGRAY, 30);
+  TEXTOUT_P("sum of squares", G1, 110, 44, 1, rgGRAY, 100);
+  TEXTOUT_P("mean square", G1, 216, 44, 1, rgGRAY, 96);
+  TEXTOUT_P("Model", G1, 12, 56, 1, rgBLK, 60);
+  TEXTOUT_P(rgF(rgNT - 1, 0), G1, 76, 56, 1, rgBLK, 30);
+  TEXTOUT_P(rgG(rgSSR), G1, 110, 56, 1, rgBLK, 100);
+  TEXTOUT_P(rgG(rgSSR / (rgNT - 1)), G1, 216, 56, 1, rgBLK, 96);
+  TEXTOUT_P("Error", G1, 12, 68, 1, rgBLK, 60);
+  TEXTOUT_P(rgF(rgDf, 0), G1, 76, 68, 1, rgBLK, 30);
+  TEXTOUT_P(rgG(rgSSE), G1, 110, 68, 1, rgBLK, 100);
+  TEXTOUT_P(rgG(rgSSE / rgDf), G1, 216, 68, 1, rgBLK, 96);
+  TEXTOUT_P("Total", G1, 12, 80, 1, rgBLK, 60);
+  TEXTOUT_P(rgF(rgN - 1, 0), G1, 76, 80, 1, rgBLK, 30);
+  TEXTOUT_P(rgG(rgSST), G1, 110, 80, 1, rgBLK, 100);
+  rgLn(rgR2T + " " + rgF(rgR2, 4) + "    adj " + rgR2T + " " + rgF(rgAR2, 4) + "    s " + rgG(rgS), 98, rgBLK);
+  IF rgPerf == 1 THEN
+    rgLn("No F: the fit passes through every point.", 110, rgMAG);
+  ELSE
+    rgLn("F(" + rgF(rgNT - 1, 0) + ", " + rgF(rgDf, 0) + ") = " + rgG(rgFv) + ":  below " + rgP(rgFlo) + ",  above " + rgP(rgFup), 110, rgMAG);
+  END;
+  rgLn("The fitted equation:", 128, rgGRAY);
+  // the equation in pieces, one for each term, laid into lines of
+  // at most 290 pixels
+  shL := {rgYH + " = " + rgG(rgBc(1))};
+  FOR shJ FROM 2 TO rgNT DO
+    IF rgBc(shJ) < 0 THEN shS := rgMn + " "; ELSE shS := "+ "; END;
+    shL := CONCAT(shL, {shS + rgG(ABS(rgBc(shJ))) + " " + rgTn(shJ)});
+  END;
+  shY := 140; shW := "";
+  FOR shJ FROM 1 TO SIZE(shL) DO
+    shT := shW + " " + shL(shJ);
+    IF shJ == 1 THEN shT := shL(1); END;
+    IF rgNW(shT) > 290 AND shY < 176 THEN
+      rgLn(shW, shY, rgBLUE);
+      shY := shY + 12;
+      shT := shL(shJ);
+    END;
+    shW := shT;
+  END;
+  rgLn(shW, shY, rgBLUE);
+  rgLn("Home keeps RG_B, the coefficients, and RG_RES.", 196, rgGRAY);
+  rgPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE DATA: the student's own lists, or an example
+// ------------------------------------------------------------
+
+// The name of list number i: 0 to 9 are C0 to C9 (the Statistics
+// 2Var app), 10 to 19 are D0 to D9 (the Statistics 1Var app).
+rgLName(lnI)
+BEGIN
+  IF lnI < 10 THEN RETURN "C" + rgF(lnI, 0); END;
+  RETURN "D" + rgF(lnI - 10, 0);
+END;
+
+// List number i, or {} when it is empty, not a list, not there yet
+// (the first read is inside IFERR: a list does not exist until its
+// app has been opened once), or holds a number of 1E50 or more,
+// which cannot be squared on the Prime (a sentence says so).
+rgRdL(rlI)
+BEGIN
+  LOCAL rlL, rlJ, rlOk;
+  rlL := {};
+  IFERR
+    IF rlI == 0 THEN rlL := C0; END;
+    IF rlI == 1 THEN rlL := C1; END;
+    IF rlI == 2 THEN rlL := C2; END;
+    IF rlI == 3 THEN rlL := C3; END;
+    IF rlI == 4 THEN rlL := C4; END;
+    IF rlI == 5 THEN rlL := C5; END;
+    IF rlI == 6 THEN rlL := C6; END;
+    IF rlI == 7 THEN rlL := C7; END;
+    IF rlI == 8 THEN rlL := C8; END;
+    IF rlI == 9 THEN rlL := C9; END;
+    IF rlI == 10 THEN rlL := D0; END;
+    IF rlI == 11 THEN rlL := D1; END;
+    IF rlI == 12 THEN rlL := D2; END;
+    IF rlI == 13 THEN rlL := D3; END;
+    IF rlI == 14 THEN rlL := D4; END;
+    IF rlI == 15 THEN rlL := D5; END;
+    IF rlI == 16 THEN rlL := D6; END;
+    IF rlI == 17 THEN rlL := D7; END;
+    IF rlI == 18 THEN rlL := D8; END;
+    IF rlI == 19 THEN rlL := D9; END;
+  THEN
+    rlL := {};
+  END;
+  IF TYPE(rlL) <> 6 THEN RETURN {}; END;
+  rlOk := 1;
+  IFERR
+    FOR rlJ FROM 1 TO SIZE(rlL) DO
+      IF ABS(rlL(rlJ)) >= 1E50 THEN rlOk := 0; END;
+    END;
+  THEN
+    rlOk := -1;
+  END;
+  // a list that cannot be used is left out with a sentence, as
+  // AnovaLab's are, so that the student knows why it is not offered
+  IF rlOk == 0 THEN
+    MSGBOX(rgLName(rlI) + " holds a number of 1E50 or more, which is too large to square, so RegressLab leaves " + rgLName(rlI) + " out.");
+    rgAfter();
+  END;
+  IF rlOk == -1 THEN
+    MSGBOX(rgLName(rlI) + " holds something that is not a number, so RegressLab leaves " + rgLName(rlI) + " out.");
+    rgAfter();
+  END;
+  IF rlOk < 1 THEN RETURN {}; END;
+  RETURN rlL;
+END;
+
+// The student's own lists: y first, then x (a curve) or up to five
+// predictors, each a list of the same length.  Nothing changes
+// until the last choice is made and the fit has worked.  New data
+// start as a straight line, as every example does, whatever degree
+// the data before them had.
+rgData()
+BEGIN
+  LOCAL daI, daJ, daL, daIt, daNo, daN;
+  LOCAL daY, daC, daK, daG, daS, daT;
+  LOCAL daI2, daN2, daOld, daM, daQ;
+  daL := {}; daIt := {}; daNo := {};
+  FOR daI FROM 0 TO 19 DO
+    daY := rgRdL(daI);
+    IF SIZE(daY) >= 3 THEN
+      daNo := CONCAT(daNo, {daI}); daL := CONCAT(daL, {SIZE(daY)});
+      daIt := CONCAT(daIt, {rgLName(daI) + ": " + rgF(SIZE(daY), 0) + " numbers"});
+    END;
+  END;
+  IF SIZE(daNo) < 2 THEN
+    MSGBOX("RegressLab needs two lists of 3 or more numbers in C0-C9 or D0-D9 (DataLoad can put them there). Nothing was changed.");
+    rgAfter(); RETURN 0;
+  END;
+  daI := 0;
+  CHOOSE(daI, "Which list holds y?", daIt);
+  rgAfter();
+  IF daI == 0 THEN RETURN 0; END;
+  daN := daL(daI);
+  IF daN > 500 THEN
+    MSGBOX("RegressLab takes up to 500 points, and " + rgLName(daNo(daI)) + " holds " + rgF(daN, 0) + ". Nothing was changed.");
+    rgAfter(); RETURN 0;
+  END;
+  daY := rgRdL(daNo(daI));
+  daS := "" + rgLName(daNo(daI));          // a string, for the linter too
+  daC := {}; daK := 0; daG := 1;
+  WHILE daG == 1 DO
+    // the lists of the same length that are not chosen yet
+    daI2 := {}; daN2 := {};
+    FOR daJ FROM 1 TO SIZE(daNo) DO
+      daT := 1;
+      IF daJ == daI OR daL(daJ) <> daN THEN daT := 0; END;
+      FOR daQ FROM 1 TO SIZE(daC) DO
+        IF daC(daQ) == daNo(daJ) THEN daT := 0; END;
+      END;
+      IF daT == 1 THEN daI2 := CONCAT(daI2, {daIt(daJ)}); daN2 := CONCAT(daN2, {daNo(daJ)}); END;
+    END;
+    IF SIZE(daN2) == 0 THEN
+      IF daK == 0 THEN
+        MSGBOX("No other list holds " + rgF(daN, 0) + " numbers, as " + daS + " does. Nothing was changed.");
+        rgAfter(); RETURN 0;
+      END;
+      daG := 0;
+    ELSE
+      IF rgMode == 2 AND daK >= 1 THEN daI2 := CONCAT(daI2, {"That is all"}); END;
+      daJ := 0;
+      IF rgMode == 1 THEN
+        CHOOSE(daJ, "Which list holds x?", daI2);
+      ELSE
+        CHOOSE(daJ, "Predictor " + rgF(daK + 1, 0) + ": which list?", daI2);
+      END;
+      rgAfter();
+      IF daJ == 0 THEN RETURN 0; END;
+      IF daJ > SIZE(daN2) THEN
+        daG := 0;
+      ELSE
+        daC := CONCAT(daC, {daN2(daJ)}); daK := daK + 1;
+        IF rgMode == 1 OR daK == 5 THEN daG := 0; END;
+      END;
+    END;
+  END;
+  // keep the data in use, put the new data in, and try the fit
+  daOld := {rgN, rgK, rgY, rgXM, rgNm, rgYN, rgLab, rgSrc, rgEx, rgIn, rgDeg};
+  rgN := daN; rgK := daK; rgY := daY;
+  rgXM := MAKEMAT(0, daN, daK);
+  rgNm := {};
+  FOR daJ FROM 1 TO daK DO
+    daM := rgRdL(daC(daJ));
+    FOR daQ FROM 1 TO daN DO rgXM(daQ, daJ) := daM(daQ); END;
+    rgNm := CONCAT(rgNm, {rgLName(daC(daJ))});
+  END;
+  rgYN := daS; rgLab := {}; rgEx := 0;
+  rgIn := MAKELIST(1, daQ, 1, daK, 1);
+  rgDeg := 1;
+  IF rgMode == 1 THEN
+    rgSrc := "y = " + daS + ", x = " + rgNm(1) + ",  n = " + rgF(daN, 0);
+  ELSE
+    rgSrc := "y = " + daS + ";  predictors " + rgNm(1);
+    FOR daJ FROM 2 TO daK DO rgSrc := rgSrc + ", " + rgNm(daJ); END;
+    rgSrc := rgSrc + ";  n = " + rgF(daN, 0);
+  END;
+  IF rgFit() == 0 THEN
+    MSGBOX(rgMsg + " Nothing was changed.");
+    rgAfter();
+    rgN := daOld(1); rgK := daOld(2); rgY := daOld(3); rgXM := daOld(4);
+    rgNm := daOld(5); rgYN := daOld(6); rgLab := daOld(7); rgSrc := daOld(8);
+    rgEx := daOld(9); rgIn := daOld(10); rgDeg := daOld(11);
+    rgFit();
+    RETURN 0;
+  END;
+  rgFresh();
+  rgNote := "Your lists: " + rgF(daN, 0) + " points.";
+  rgNot2 := "Model tests the terms.";
+  RETURN 1;
+END;
+
+// After new data: the picture, a marker in the middle of the data,
+// and no point picked.
+rgFresh()
+BEGIN
+  rgOK := 0; rgPk := 0;
+  rgBuild();
+  rgMk := rgX0 - 1;
+  rgSetMk((rgXmin + rgXmax) / 2);
+END;
+
+// ---- the examples: the numbers are written by the build script
+//      (verify/round26/make_regresslab.py) from their sources ----
+rgLoadEx(lxI)
+BEGIN
+  LOCAL lxA, lxB, lxC, lxD, lxE, lxJ;
+  LOCAL lxIn;
+  lxA := {}; lxB := {}; lxC := {}; lxD := {}; lxE := {};
+@@EXDATA@@
+  rgN := SIZE(rgY);
+  rgXM := MAKEMAT(0, rgN, rgK);
+  FOR lxJ FROM 1 TO rgN DO
+    rgXM(lxJ, 1) := lxA(lxJ);
+    IF rgK >= 2 THEN rgXM(lxJ, 2) := lxB(lxJ); END;
+    IF rgK >= 3 THEN rgXM(lxJ, 3) := lxC(lxJ); END;
+    IF rgK >= 4 THEN rgXM(lxJ, 4) := lxD(lxJ); END;
+    IF rgK >= 5 THEN rgXM(lxJ, 5) := lxE(lxJ); END;
+  END;
+  rgIn := lxIn;
+  rgEx := lxI;
+  rgFit();
+  rgFresh();
+  RETURN 0;
+END;
+
+rgExample()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"Galileo's ramp: a curve", "Stack loss: 3 predictors", "State crime 2009: 4 predictors"});
+  rgAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  rgLoadEx(exI);
+  IF exI == 1 THEN rgNote := "Galileo's ramp.  Press + to add a"; rgNot2 := "term; Model tests each degree."; END;
+  IF exI == 2 THEN rgNote := "Brownlee (1965).  Model shows"; rgNot2 := "which predictors earn their place."; END;
+  IF exI == 3 THEN rgNote := "Model: put single in, and watch"; rgNot2 := "what happens to poverty's t."; END;
+  RETURN 1;
+END;
+
+// ---- soft key 1: where the data come from ----
+rgDataMenu()
+BEGIN
+  LOCAL dmI;
+  dmI := 0;
+  CHOOSE(dmI, "Where are the data?", {"In my lists (C0-C9, D0-D9)", "An example"});
+  rgAfter();
+  IF dmI == 1 THEN RETURN rgData(); END;
+  IF dmI == 2 THEN RETURN rgExample(); END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE KEYS' SMALLER JOBS
+// ------------------------------------------------------------
+
+// The + key (dkD = 1) and the - key (dkD = -1): one degree more or
+// less.  A degree that cannot be fitted is refused with a note, and
+// a new degree's note gives the F-test for its top term.
+rgDegKey(dkD)
+BEGIN
+  LOCAL dkO, dkN, dkF, dkL, dkU;
+  IF rgMode <> 1 THEN
+    rgNote := "In Several predictors, Model"; rgNot2 := "puts predictors in or out.";
+    RETURN 0;
+  END;
+  dkO := rgDeg; dkN := rgDeg + dkD;
+  IF dkN < 1 THEN rgNote := "Degree 1, a straight line, is"; rgNot2 := "the simplest curve there is."; RETURN 0; END;
+  IF dkN > 5 THEN rgNote := "RegressLab goes up to degree 5,"; rgNot2 := "a quintic, and no further."; RETURN 0; END;
+  rgDeg := dkN;
+  IF rgFit() == 0 THEN
+    IF rgWhy == 1 THEN
+      rgNote := "Degree " + rgF(dkN, 0) + " needs at least " + rgF(dkN + 2, 0) + " points,"; rgNot2 := "and there are " + rgF(rgN, 0) + ".";
+    ELSE
+      rgNote := "x has too few different values"; rgNot2 := "for a curve of degree " + rgF(dkN, 0) + ".";
+    END;
+    rgDeg := dkO; rgFit();
+    RETURN 0;
+  END;
+  rgOK := 0;
+  IF rgPerf == 1 THEN
+    rgNote := "Degree " + rgF(dkN, 0) + " passes through every"; rgNot2 := "point, so nothing is left to test.";
+  ELSE
+    dkF := (rgBc(rgNT) / rgSE(rgNT)) ^ 2;
+    dkL := rgCl(FISHER_CDF(1, rgDf, dkF));
+    dkU := 1;
+    IF dkF > 0 THEN dkU := rgCl(FISHER_CDF(rgDf, 1, 1 / dkF)); END;
+    // up: the test for the term just added; down: the test for the
+    // top term of the curve that is left
+    IF dkD == 1 THEN
+      rgNote := "Adding " + rgTn(rgNT) + ": F(1, " + rgF(rgDf, 0) + ") = " + rgG(dkF) + ",";
+    ELSE
+      rgNote := "Top term " + rgTn(rgNT) + ": F(1, " + rgF(rgDf, 0) + ") = " + rgG(dkF) + ",";
+    END;
+    rgNot2 := "below " + rgP(dkL) + ", above " + rgP(dkU) + ".";
+  END;
+  RETURN 1;
+END;
+
+// The Left key (arD = -1) and the Right key (arD = 1): the marker
+// one step, or the point before or after the one picked.
+rgArrow(arD)
+BEGIN
+  IF rgMode == 1 AND rgView == 1 THEN RETURN rgSetMk(rgMk + arD * rgAs); END;
+  IF rgPk == 0 THEN
+    rgPk := 1;
+  ELSE
+    rgPk := rgPk + arD;
+    IF rgPk < 1 THEN rgPk := rgN; END;
+    IF rgPk > rgN THEN rgPk := 1; END;
+  END;
+  RETURN 1;
+END;
+
+// A tap on the numbers at the right: the marker's x, typed (a
+// curve's fit view), or the number of the point to pick.
+rgTypeMk()
+BEGIN
+  LOCAL tmV, tmOK;
+  IF rgMode == 1 AND rgView == 1 THEN
+    tmV := rgMk;
+    tmOK := INPUT({{tmV,[0]}}, "The marker", {"x:"}, {"A value of x that the chart shows"});
+    rgAfter();
+    IF tmOK <> 1 THEN RETURN 0; END;
+    IF tmV < rgX0 OR tmV > rgX1 THEN
+      MSGBOX("The chart runs from " + rgF(rgX0, rgMd) + " to " + rgF(rgX1, rgMd) + ", so the marker was not moved.");
+      rgAfter(); RETURN 0;
+    END;
+    rgSetMk(tmV);
+    RETURN 1;
+  END;
+  tmV := MAX(1, rgPk);
+  tmOK := INPUT({{tmV,[0]}}, "Pick a point", {"Point number:"}, {"A whole number from 1 to " + rgF(rgN, 0)});
+  rgAfter();
+  IF tmOK <> 1 THEN RETURN 0; END;
+  IF tmV < 1 OR tmV > rgN OR FP(tmV) <> 0 THEN
+    MSGBOX("A point's number is a whole number from 1 to " + rgF(rgN, 0) + ", so no point was picked.");
+    rgAfter(); RETURN 0;
+  END;
+  rgPk := tmV;
+  RETURN 1;
+END;
+
+// ---- a curve, or several predictors (Menu, items 1 and 2) ----
+rgSetMode(smM)
+BEGIN
+  LOCAL smO, smD, smJ, smA;
+  smO := rgMode; smD := rgDeg;
+  rgMode := smM;
+  IF smM == 1 THEN rgDeg := MAX(1, MIN(rgDeg, rgN - 2)); END;
+  IF smM == 2 THEN
+    smA := 0;
+    FOR smJ FROM 1 TO rgK DO smA := smA + rgIn(smJ); END;
+    IF smA == 0 THEN rgIn := MAKELIST(1, smJ, 1, rgK, 1); END;
+  END;
+  IF rgFit() == 0 THEN
+    MSGBOX(rgMsg + " Nothing was changed.");
+    rgAfter();
+    rgMode := smO; rgDeg := smD; rgFit();
+    RETURN 0;
+  END;
+  rgFresh();
+  IF smM == 1 AND rgK > 1 THEN rgNote := "x is the first predictor,"; rgNot2 := rgNm(1) + "."; END;
+  RETURN 1;
+END;
+
+// ---- the level of every interval and band ----
+rgLevel()
+BEGIN
+  LOCAL lvI;
+  lvI := 0;
+  CHOOSE(lvI, "Level of the intervals", {"90%", "95%", "99%"});
+  rgAfter();
+  IF lvI == 0 THEN RETURN 0; END;
+  rgLv := lvI;
+  rgFit();
+  rgOK := 0;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP: six drawn pages.  Any key or tap turns the page; Esc
+// goes back to the chart.
+// ------------------------------------------------------------
+rgHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  rgPage("RegressLab help 1/6: What regression does", rgBLUE, rgLBLU);
+  rgLn("Least squares finds the curve, or the plane, that comes", 30, rgBLK);
+  rgLn("closest to the points: the sum of the squared vertical", 43, rgBLK);
+  rgLn("distances, the residuals, is as small as it can be.", 56, rgBLK);
+  rgLn("A curve: y on x, x^2, x^3, and so on, up to degree 5.", 76, rgBLUE);
+  rgLn("Several predictors: y on up to five lists at once.", 89, rgBLUE);
+  rgLn(rgR2T + " is the share of y's variation that the model explains.", 109, rgGRN);
+  rgLn("Adjusted " + rgR2T + " charges for every term, so it can fall", 122, rgGRN);
+  rgLn("when a term that explains nothing is added.", 135, rgGRN);
+  rgLn("The Prime's Statistics 2Var app fits a quadratic, a cubic", 155, rgMAG);
+  rgLn("or a quartic, and its Inference app tests a straight line and", 168, rgMAG);
+  rgLn("gives its intervals, but no app of the Prime tests the terms", 181, rgMAG);
+  rgLn("of a curve or of several predictors, which RegressLab adds.", 194, rgMAG);
+  hpK := rgPgEnd("1/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  rgPage("RegressLab help 2/6: The chart and its keys", rgGRN, rgWHT);
+  rgLn("Drag the red marker along a curve: at the right are the", 30, rgBLK);
+  rgLn("fitted " + rgYH + ", the band for the mean and the band for one", 43, rgBLK);
+  rgLn("new y.  In the other views, tap a point for its numbers.", 56, rgBLK);
+  rgLn("Data = your own lists, C0-C9 or D0-D9, or an example", 74, rgBLUE);
+  rgLn("Model = which degree, or which predictors, earn a place", 87, rgBLUE);
+  rgLn("Coefs = each coefficient, its SE and its interval", 100, rgBLUE);
+  rgLn("Tails = every test, the chance below and the chance above", 113, rgBLUE);
+  rgLn("View = the fit, or the residuals", 126, rgBLUE);
+  rgLn("Menu (or Enter) = a curve or several, level, every number", 139, rgBLUE);
+  rgLn("+ and " + rgMn + " keys = one degree more or less, for a curve", 152, rgBLUE);
+  rgLn("Left, Right keys = the marker, or the next point", 165, rgBLUE);
+  rgLn("Esc = leave RegressLab", 178, rgBLUE);
+  hpK := rgPgEnd("2/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  rgPage("RegressLab help 3/6: Which terms earn a place", rgMAG, rgWHT);
+  rgLn("Adding a term always raises " + rgR2T + ", even a term that only", 30, rgBLK);
+  rgLn("follows the noise, so the Model page tests each one.", 43, rgBLK);
+  rgLn("For a curve, every degree has an F-test for adding its", 61, rgBLUE);
+  rgLn("top term.  When the chance above F is large, the new", 74, rgBLUE);
+  rgLn("term earned nothing, and the degree before it is enough.", 87, rgBLUE);
+  rgLn("On Galileo's ramp the cubic earns its place, and the", 100, rgBLUE);
+  rgLn("quartic does not.", 113, rgBLUE);
+  rgLn("For several predictors, tap one to put it in or take it", 131, rgGRN);
+  rgLn("out, and watch the others' tests change, because each", 144, rgGRN);
+  rgLn("coefficient depends on what else is in the model.", 157, rgGRN);
+  rgLn("Keep a curve's lower terms when a higher one is in: their", 175, rgGRAY);
+  rgLn("t-tests are about the curve at x = 0, which may mean little.", 188, rgGRAY);
+  hpK := rgPgEnd("3/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  rgPage("RegressLab help 4/6: Coefficients and tests", rgORNG, rgLORN);
+  rgLn("b is a coefficient and SE its standard error.  When the", 30, rgBLK);
+  rgLn("true coefficient is 0, t = b/SE has a t-distribution with", 43, rgBLK);
+  rgLn("df = (n " + rgMn + " p), where p counts the terms, the constant too.", 56, rgBLK);
+  rgLn("Tails gives P(T < t) beside P(T > t).  For the usual", 76, rgBLUE);
+  rgLn("two-sided test, p is twice the smaller of the two.", 89, rgBLUE);
+  rgLn("The F-test asks whether all the terms together explain", 109, rgMAG);
+  rgLn("anything, and its p-value is the chance above F.", 122, rgMAG);
+  rgLn("Each interval is b " + CHAR(177) + " (t crit)(SE), at the level chosen", 142, rgGRN);
+  rgLn("under Menu, Level of the intervals.", 155, rgGRN);
+  hpK := rgPgEnd("4/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  rgPage("RegressLab help 5/6: Bands and points", rgBLUE, rgWHT);
+  rgLn("The band for the mean shows where the true curve runs.", 30, rgBLK);
+  rgLn("The band for one y is wider, because one new point also", 43, rgBLK);
+  rgLn("scatters around the curve.  Both widen away from the data.", 56, rgBLK);
+  rgLn("A residual is y " + rgMn + " " + rgYH + ", and the dashed lines are at " + CHAR(177) + "2s.", 76, rgBLUE);
+  rgLn("Leverage h tells how far a point's x values lie from the", 96, rgMAG);
+  rgLn("others'; h above 2p/n is high.  Cook's distance D tells", 109, rgMAG);
+  rgLn("how much the fit would move without the point; D above 1", 122, rgMAG);
+  rgLn("is large, and D above 4/n is worth a look.", 135, rgMAG);
+  rgLn("In the state crime example, tap the highest point, which is", 155, rgGRN);
+  rgLn("the District of Columbia, and its leverage is only 0.06.  Put", 168, rgGRN);
+  rgLn("single in (Model) and tap it again, and its leverage is 0.49,", 181, rgGRN);
+  rgLn("because its share of single parents is far above any state's.", 194, rgGRN);
+  hpK := rgPgEnd("5/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  rgPage("RegressLab help 6/6: How the numbers are made", rgGRAY, rgWHT);
+  rgLn("Every column is centred and scaled first, and the fit is", 30, rgBLK);
+  rgLn("found by Householder reflections, never by inverting X'X,", 43, rgBLK);
+  rgLn("so a curve of degree 5 stays accurate in 12 digits.", 56, rgBLK);
+  rgLn("Each tail is worked out by itself, never as 1 minus the", 74, rgBLUE);
+  rgLn("other tail, so a very small chance keeps its digits.", 87, rgBLUE);
+  rgLn("The examples: Galileo's ramp, from Drake, Galileo at", 105, rgBLK);
+  rgLn("Work (1978); Brownlee's stack loss (1965); and violent", 118, rgBLK);
+  rgLn("crime in 2009, from the Statistical Abstract of the", 131, rgBLK);
+  rgLn("United States and the American Community Survey.", 144, rgBLK);
+  rgLn("RG_B keeps the coefficients and RG_RES the residuals in", 162, rgGRAY);
+  rgLn("Home.  RegressLab was written new for the HP Prime.", 175, rgGRAY);
+  rgPgEnd("6/6, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+rgMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "RegressLab", {"A curve (polynomial)", "Several predictors", "Level of the intervals", "Show every number", "Load an example", "Help", "Quit"});
+  rgAfter();
+  IF muI == 1 AND rgMode <> 1 THEN rgSetMode(1); END;
+  IF muI == 2 AND rgMode <> 2 THEN rgSetMode(2); END;
+  IF muI == 3 THEN rgLevel(); END;
+  IF muI == 4 THEN rgShow(); END;
+  IF muI == 5 THEN rgExample(); END;
+  IF muI == 6 THEN rgHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+rgInit()
+BEGIN
+  // ---- house colours ----
+  rgBLUE := #003CC8h; rgMAG := #C800C8h; rgRED := #FF0000h;
+  rgGRN := #008C3Ch; rgORNG := #FF4500h; rgGRAY := #5A5A5Ah;
+  rgFOOT := #1E90FFh; rgGRID := #E1E4EBh; rgWHT := #FFFFFFh;
+  rgBLK := #000000h; rgLORN := #FFF0DCh; rgLBLU := #EBF2FFh;
+  rgSHD := #AACDFFh; rgLGRN := #C8EBD2h;
+  // ---- glyphs ----
+  rgMn := CHAR(8722);
+  rgYH := CHAR(375);
+  rgR2T := "R" + CHAR(178);
+  // ---- the plot box ----
+  rgPL := 42; rgPR := 200; rgPT := 44; rgPB := 164;
+  rgTX := -1; rgTY := -1;
+  // ---- the levels ----
+  rgLvT := {0.05, 0.025, 0.005};
+  rgLvN := {"90%", "95%", "99%"};
+  // ---- the starting state: Galileo's ramp as a straight line ----
+  rgLv := 2; rgView := 1; rgMode := 1; rgDeg := 1; rgMk := 0; rgPk := 0;
+  rgNote := ""; rgNot2 := ""; rgK := 1; rgIn := {1};
+  RG_B := {}; RG_RES := {};
+  rgLoadEx(1);
+  rgNote := "Galileo's ramp.  Press + to add a"; rgNot2 := "term; Model tests each degree.";
+END;
+
+// The opening page: what the program shows and how to touch it.
+rgWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, rgWHT);
+  RECT_P(G1, 4, 4, 315, 235, rgORNG, rgLORN);
+  TEXTOUT_P("RegressLab", G1, 14, 10, 3, rgBLUE, 292);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, rgGRAY, 64);
+  TEXTOUT_P("Multiple and polynomial regression", G1, 14, 36, 1, rgBLK, 292);
+  TEXTOUT_P("A straight line is not always enough.  Fit a curve of", G1, 14, 56, 1, rgBLK, 292);
+  TEXTOUT_P("degree 1 to 5, or use up to five predictors at once,", G1, 14, 69, 1, rgBLK, 292);
+  TEXTOUT_P("and see which terms earn their place.", G1, 14, 82, 1, rgBLK, 292);
+  TEXTOUT_P("Drag the red marker to read the fit and its two bands.", G1, 14, 102, 1, rgGRN, 292);
+  TEXTOUT_P("Model, Coefs and Tails give every test, both tails.", G1, 14, 115, 1, rgGRN, 292);
+  TEXTOUT_P("Data takes your own lists; Menu has three examples", G1, 14, 135, 1, rgMAG, 292);
+  TEXTOUT_P("and six pages of help.", G1, 14, 148, 1, rgMAG, 292);
+  TEXTOUT_P("Enter: the menu.  Esc: leave RegressLab.", G1, 14, 168, 1, rgGRAY, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, rgFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  rgWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the live chart
+// ------------------------------------------------------------
+EXPORT RegressLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  rgInit();
+  rgWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a drag must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    rgDrain();
+    rgDraw();
+    rgNote := ""; rgNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 Data, 2 Model, 3 Coefs, 4 Tails, 5 View, 6 Menu
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        rgDrain();
+      ELSE
+        IF mnX >= rgPL - 6 AND mnX <= rgPR + 3 AND mnY >= rgPT - 4 AND mnY <= rgPB + 4 THEN
+          rgDrag(mnX, mnY);            // a finger on the chart
+        ELSE
+          rgDrain();
+          // a tap on the numbers at the right: type the marker, or a point's number
+          IF mnX >= 204 AND mnY >= 38 AND mnY <= 212 THEN rgTypeMk(); END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                       // Esc   = quit
+      IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF mnK == 7 THEN rgArrow(-1); END;                     // Left
+      IF mnK == 8 THEN rgArrow(1); END;                      // Right
+      IF mnK == 50 THEN rgDegKey(1); END;                    // +     = one degree more
+      IF mnK == 45 THEN rgDegKey(-1); END;                   // -     = one degree less
+    END;
+    IF mnAct == 1 THEN rgDataMenu(); END;
+    IF mnAct == 2 THEN rgModel(); END;
+    IF mnAct == 3 THEN rgCoefs(); END;
+    IF mnAct == 4 THEN rgTails(); END;
+    IF mnAct == 5 THEN rgView := 3 - rgView; rgOK := 0; END;
+    IF mnAct == 6 THEN mnGo := rgMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in
+  // the history and no Terminal screen opens.
+  IF rgMode == 1 THEN
+    mnS := "RegressLab: degree " + rgF(rgDeg, 0);
+  ELSE
+    mnS := "RegressLab: " + rgF(SIZE(rgCols), 0) + " predictors";
+    IF SIZE(rgCols) == 1 THEN mnS := "RegressLab: 1 predictor"; END;
+  END;
+  RETURN mnS + ", " + rgR2T + " " + rgF(rgR2, 4) + ", n = " + rgF(rgN, 0) + "; see RG_B and RG_RES";
+END;
