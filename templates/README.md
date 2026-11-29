@@ -1,0 +1,16 @@
+# Templates
+
+Two programs to start from. Neither is one of the 31 *Statisticles*, so neither is in the starter pack or the Prime Loader.
+
+| File | What it is |
+| --- | --- |
+| [`HelloDice_v1.txt`](HelloDice_v1.txt) | The first program of the book's Appendix F ("A first program of your own"): two dice are rolled 600 times, and a bar is drawn for each sum. It is 28 lines, each with a comment that says what the line is for, and it keeps the fleet's rules in small: the pragma line first, the book's four Home settings set at the start, every name carrying the program's own prefix (`hd`), and a returned value. The book prints it line for line, so this file and the page can be compared. |
+| [`TouchKit_template_v3.txt`](TouchKit_template_v3.txt) | The house touch-and-graphics kit as a starting point for a new program: drain, wait for a key or a tap, soft keys with "More" pages, hit boxes, and a draggable bar chart. |
+
+## HelloDice: what was tried, and where
+
+- **On the Virtual Calculator 2.4.2 (build 2026-09-09), 28 November 2026.** The file was made into `HelloDice.hpprgm` with hp-prime-kit, copied into the calculator's folder, Checked ("No errors in the program") and run: the white screen, the title, the eleven blue bars with the sums under them, and, after a key, the list of 12 counts in a box with OK. The book's Figure F.3 is that screen. The same day the program's frame was made the way a student makes it: Program Catalog, New, the name, OK twice, which opens `EXPORT` with the name, `BEGIN`, an empty line and `END;`, with no pragma line, so the pragma line is one of the lines a student types.
+- **The gate** (`tools/ppl_gate_v1e.py`): PASS. Its third tool takes a file's whole name for the entry point, and so remarks that there is no routine called `HelloDice_v1`; it says the same of every program of the fleet, whose files carry a version in their names too.
+- **Not tried:** a G1 or a G2.
+
+A program started from either template is the reader's own. Give every routine and every name in it a prefix of its own, because all the programs on a calculator share one pool of routine names (Lessons Learned, section 5).

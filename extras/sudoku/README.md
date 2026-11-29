@@ -8,13 +8,13 @@ It keeps 24 puzzles, six for each of four levels, and shows each one in a new di
 
 - **The Prime Loader** (`prime-loader/`, from v2p): under **More choices**, tick the box **Add Sudoku, just for fun**, and it goes onto the calculator with whatever else you choose; the page never takes it off a calculator.
 - **The Virtual Calculator, by hand**: the starter pack (`starter-pack/`, from v26) holds it in its folder `Bonus (optional)`, checked on the Virtual Calculator; copy `Sudoku.hpprgm` into the calculator's folder with the rest.
-- **HP's Connectivity Kit**: drag `Sudoku.hpprgm` from the starter pack onto the calculator's name, or paste `Sudoku_beta2a.txt` into a new program named Sudoku and Check it.
+- **HP's Connectivity Kit**: drag `Sudoku_beta_ver01.hpprgm` from the starter pack onto the calculator's name, or paste `Sudoku_beta_ver01.txt` into a new program named Sudoku_beta_ver01 and Check it. (Since 28 November 2026 the program carries the fleet's label: `Sudoku_beta_ver01` is beta 2a under a new name, `Sudoku_beta_ver01_CHANGES.md`. If an older copy named Sudoku is on the calculator, take it off first, because two copies of one program can get in each other's way.)
 
 Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in Home and press Enter.
 
 ## How it was tested
 
-- **In the PC harness** (`tools/ppl_run_v3e.py`): `verify_Sudoku_beta2a.py`, 161 checks, 161 passed (`verify_Sudoku_beta2a_output.txt`); 1,000 runs of random keys, taps and drags, all OK, then 300 runs started on the My games page with 13 games on it, all OK (`monkey_Sudoku_beta2a_output.txt`; the test-only copy that starts there is `test/Sudoku_beta2a_mygamestest.txt`, which is never sent to a calculator); the gate (`gate_output.txt`).
+- **In the PC harness** (`tools/ppl_run_v3e.py`): `verify_Sudoku_beta2a.py`, 161 checks, 161 passed (`verify_Sudoku_beta2a_output.txt`; run again on 28 November 2026 on the labeled file, `python3 verify_Sudoku_beta2a.py Sudoku_beta_ver01.txt`: 161 checks, 161 passed); 1,000 runs of random keys, taps and drags, all OK, then 300 runs started on the My games page with 13 games on it, all OK (`monkey_Sudoku_beta2a_output.txt`; the test-only copy that starts there is `test/Sudoku_beta2a_mygamestest.txt`, which is never sent to a calculator); the gate (`gate_output.txt`).
 - **On the Virtual Calculator**, 26 November 2026: Check, a new Easy puzzle, Hint, a game finished and kept in My games, the My games plot, and the copy into *Statistics 2Var* (`vc_2026-11-26/README.md`, with the captures).
 - **Not yet on a G1 or a G2.** The device checklist that is still open is in `Sudoku_beta2a_CHANGES.md` and in `vc_2026-11-26/README.md`.
 
@@ -22,7 +22,8 @@ Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in 
 
 | File | What it is |
 |---|---|
-| `Sudoku_beta2a.txt` | The program (1,961 lines of PPL) |
+| `Sudoku_beta_ver01.txt` | The program (1,968 lines of PPL): beta 2a under the fleet's label, with seven lines more in its header |
+| `Sudoku_beta_ver01_CHANGES.md` | The label, and nothing else (28 November 2026, round 23) |
 | `Sudoku_beta2a_CHANGES.md` | What beta 2a changed (My games, and the clock), with the line numbers, the checks and the device checklist; `Sudoku_beta2_CHANGES.md` and `Sudoku_beta1_CHANGES.md` are the versions before |
 | `verify_Sudoku_beta2a.py` and its output | The verify script and what it printed; it looks for this repository's `tools/` beside it or one folder up, and needs `HPKIT` for the gate |
 | `monkey_Sudoku_beta2a_output.txt`, `gate_output.txt` | Random use, and the gate |

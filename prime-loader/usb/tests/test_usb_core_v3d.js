@@ -1,7 +1,7 @@
 // test_usb_core_v3d.js -- prime_usb_v3d.js against hp-prime-kit's own code, against the numbers in the logs of two real
 // calculators, and against the mock calculator.  Roger Metcalf & Claude, 17 Nov 2026.
 //
-//     python3 kit_reference_v1.py REF      (writes hp-prime-kit's message for every program in programs/)
+//     python3 kit_reference_v2.py REF      (writes hp-prime-kit's message for every program in programs/)
 //     node test_usb_core_v3d.js REF
 //
 // 22 Nov 2026 (round 18): every program grew by the round's lines, so the numbers this test counts from programs/ are the
@@ -15,6 +15,14 @@
 // and the wait in proportion to it (4.9 s against the mock, where it was 4.7).  No check of the cable's own behaviour changed.
 // 28 Nov 2026 (round 21): TTestLab beta 1n is 13,016 characters longer than beta 1m (98,945) and TTestLabG beta 1k 12,688
 // longer than beta 1j (97,939), so A18, F1 and F2 count 25,704 more characters, 816 more reports of a G1 and 50 of a G2.
+// No check of the cable's own behaviour changed.
+// 28 Nov 2026, evening (round 23): THE LABEL.  A program's name on the cable is <Name>_beta_verNN now, so the reference
+// (kit_reference_v2.py) gives hp-prime-kit's messages under those names, and the two programs this test sends by name go
+// as EpiStats_beta_ver01 and DataLoad_beta_ver01.  Each name is 11 characters longer (22 bytes of every message), and
+// each program has seven lines more in its header, so A18, C10, C14, D6, E2, E4, E5, E14, F1 and F2 count the new numbers:
+// the fleet is 4,232,858 characters, 134,421 reports of a G1 and 8,294 of a G2; EpiStats is 293,172 characters, 9,308 and
+// 574 reports, its last acknowledgement numbered EC; DataLoad is 48,936 characters, 97,920 bytes in 96 reports, and the
+// wait in proportion to it is 5.0 s against the mock, where it was 4.9.
 // No check of the cable's own behaviour changed.
 //
 // NOTHING HERE TOUCHES A CALCULATOR.  A pass says this and no more:
@@ -119,8 +127,8 @@ const G1 = 0x1541;
   const biggest = rawAll.reduce((m, x) => x.chars > m.chars ? x : m), smallest = rawAll.reduce((m, x) => x.chars < m.chars ? x : m);
   console.log('     the ' + rawAll.length + ' programs: ' + num(chars) + ' characters; not compressed in the newer framing ' + num(g1Reports) + ' reports of a G1 and ' + num(g2Reports) + ' of a G2; the largest is ' +
               biggest.name + ' (' + num(biggest.chars) + ' characters, ' + num(reportsOf(biggest, 63)) + ' and ' + num(reportsOf(biggest, 1023)) + ' reports), the smallest ' + smallest.name + ' (' + num(smallest.chars) + ')');
-  check('A18 the book\'s ' + rawAll.length + ' programs are 4,210,652 characters: 133,704 reports of a G1 and 8,246 of a G2, not compressed in the newer framing; the largest, EpiStats, is 292,430 characters (9,285 and 572 reports)',
-        rawAll.length === 31 && chars === 4210652 && g1Reports === 133704 && g2Reports === 8246 && biggest.name === 'EpiStats' && biggest.chars === 292430 && reportsOf(biggest, 63) === 9285 && reportsOf(biggest, 1023) === 572,
+  check('A18 the book\'s ' + rawAll.length + ' programs are 4,232,858 characters: 134,421 reports of a G1 and 8,294 of a G2, not compressed in the newer framing; the largest, EpiStats_beta_ver01, is 293,172 characters (9,308 and 574 reports)',
+        rawAll.length === 31 && chars === 4232858 && g1Reports === 134421 && g2Reports === 8294 && biggest.name === 'EpiStats_beta_ver01' && biggest.chars === 293172 && reportsOf(biggest, 63) === 9308 && reportsOf(biggest, 1023) === 574,
         [rawAll.length, chars, g1Reports, g2Reports, biggest.name, biggest.chars].join(' '));
 
   // ---------------------------------------------------------------- B. the framing
@@ -153,7 +161,7 @@ const G1 = 0x1541;
   const e63 = P.framesV2(new Uint8Array(579648), 16, 63), e1023 = P.framesV2(new Uint8Array(579648), 16, 1023);
   check('B12 the 579,648 bytes of the largest test program: 9,201 reports of a G1, the 77th numbered 4D and the last 81; 567 of a G2, the last 3F; as the two logs number them',
         e63.length === 9201 && e63[76][0] === 0x4D && e63[9200][0] === 0x81 && e1023.length === 567 && e1023[76][0] === 0x4D && e1023[566][0] === 0x3F, [e63.length, P.hex2(e63[9200][0]), e1023.length, P.hex2(e1023[566][0])].join(' '));
-  check('B13 the time allowed for an answer to begin (v3a, after the G2 of 18 Nov, 15:49, whose answers came later as the load went on and outlasted 14.6 s for EpiStats): 30 s for a short program, and 59 s for EpiStats, the largest', P.patienceFor(0) === 30000 && P.patienceFor(300) === 30030 && P.patienceFor(289813) === 58982, P.patienceFor(289813));
+  check('B13 the time allowed for an answer to begin (v3a, after the G2 of 18 Nov, 15:49, whose answers came later as the load went on and outlasted 14.6 s for EpiStats_beta_ver01): 30 s for a short program, and 59 s for EpiStats_beta_ver01, the largest', P.patienceFor(0) === 30000 && P.patienceFor(300) === 30030 && P.patienceFor(289813) === 58982, P.patienceFor(289813));
   const d = (hexs, v2, ex) => P.describe(bytes(hexs + ' 00 00 00 00 00 00 00 00 00 00 00 00'), v2, ex);
   check('B14 a report is named for the log: an acknowledgement, a "send again" (always written), the last acknowledgement again (FF), a message\'s start',
         /^acknowledgement: report 4E, position 78,763, message 16$/.test(d('FE 01 4E 00 AB 33 01 00 10 00 00 00', true).text) && d('FE 00 02 00 F7 03 00 00 10 00 00 00', true).loud === true &&
@@ -170,7 +178,7 @@ const G1 = 0x1541;
     return { mock, link };
   };
   const tiny = 'EXPORT ZZT()\nBEGIN\n RETURN 1;\nEND;';
-  const dl = progs.find(r => r.name === 'DataLoad'), epi = progs.find(r => r.name === 'EpiStats');
+  const dl = progs.find(r => r.name === 'DataLoad_beta_ver01'), epi = progs.find(r => r.name === 'EpiStats_beta_ver01');
   const DL = src(dl), EPI = src(epi);
   // a program whose "F7 01" message fills exactly so many reports of the newer framing
   const fill = (name, reports, cap) => 'x'.repeat(Math.floor(((cap - 8) + (reports - 1) * cap - 10 - 2 * name.length) / 2));
@@ -234,12 +242,12 @@ const G1 = 0x1541;
   await link.begin(1000);
   const seenG1 = [];
   link.progress = (have, of) => seenG1.push(have + '/' + of);
-  out = await link.sendProgram('EpiStats', EPI);
-  f = await link.readProgram('EpiStats', { ver: 3 });
+  out = await link.sendProgram('EpiStats_beta_ver01', EPI);
+  f = await link.readProgram('EpiStats_beta_ver01', { ver: 3 });
   const ha = mock.hostAcks.filter(a => a.id === f.id);
-  check('C10 EpiStats to a G1: 9,285 reports, the last numbered D5; 121 acknowledgements (120 at every 77th report, and the whole); no report twice; progress is told at each',
-        out.reports === 9285 && out.acks.length === 121 && multiples(out.acks, 63, 9285) && out.acks[120].seq === 0xD5 && out.acks[120].pos === 584947 && out.backs === 0 && mock.outOfTurn === 0 &&
-        mock.programs.EpiStats === EPI && seenG1.filter(x => /\/9285$/.test(x)).length === 121 && seenG1[0] === '77/9285' && seenG1[120] === '9285/9285', JSON.stringify([out.reports, out.acks.length, out.acks[120], seenG1.length]));
+  check('C10 EpiStats_beta_ver01 to a G1: 9,308 reports, the last numbered EC; 121 acknowledgements (120 at every 77th report, and the whole); no report twice; progress is told at each',
+        out.reports === 9308 && out.acks.length === 121 && multiples(out.acks, 63, 9308) && out.acks[120].seq === 0xEC && out.acks[120].pos === 586396 && out.backs === 0 && mock.outOfTurn === 0 &&
+        mock.programs.EpiStats_beta_ver01 === EPI && seenG1.filter(x => /\/9308$/.test(x)).length === 121 && seenG1[0] === '77/9308' && seenG1[120] === '9308/9308', JSON.stringify([out.reports, out.acks.length, out.acks[120], seenG1.length]));
   const at = ha.map(a => P.reportsAt(a.pos, 63));
   check('C11 ... and it comes back the same in ' + num(f.reports) + ' reports: the Link acknowledges at 241 reports and every 240 after, with the number of the last report that came, and the whole, ' +
         'so the calculator, which stands at 240 reports\' worth unacknowledged, never stood for longer than a moment',
@@ -253,11 +261,11 @@ const G1 = 0x1541;
                    { product: G1, tickOnReport: 1, tickNack: true }, { product: G1, tickOnReport: 30, tickLate: 4 }, { product: G1, tickOnReport: 77, tickLate: 1 }]) {
     ({ mock, link } = session(Object.assign({ tickMs: 0 }, o)));
     await link.begin(1000);
-    out = await link.sendProgram('EpiStats', EPI);
+    out = await link.sendProgram('EpiStats_beta_ver01', EPI);
     // a "send again" that is out of date costs one report sent twice; an acknowledgement, or a word that is up to date, costs nothing
     const stale = mock.o.tickNack && mock.o.tickLate > 0 && mock.o.tickOnReport < 77, twice = stale ? 1 : 0;
-    if (!(mock.programs.EpiStats === EPI && mock.statuses === 1 && mock.outOfTurn === twice && out.backs === twice && out.again === twice && mock.nacks === twice))
-      clock.push(JSON.stringify(o) + ': ' + JSON.stringify([mock.programs.EpiStats === EPI, mock.statuses, mock.outOfTurn, out.backs, out.again, mock.nacks]));
+    if (!(mock.programs.EpiStats_beta_ver01 === EPI && mock.statuses === 1 && mock.outOfTurn === twice && out.backs === twice && out.again === twice && mock.nacks === twice))
+      clock.push(JSON.stringify(o) + ': ' + JSON.stringify([mock.programs.EpiStats_beta_ver01 === EPI, mock.statuses, mock.outOfTurn, out.backs, out.again, mock.nacks]));
     mock.stop();
   }
   check('C12 the calculator\'s clock says "send again" for a report that is on its way, as the G2\'s did after the first report of its longest message: ONE report is sent a second time, the calculator ' +
@@ -286,26 +294,26 @@ const G1 = 0x1541;
     stray.set(P.ackV2(0xFF, 1000000, link.id, true));             // "all of message N is here", said of another message N
     let k = 0;
     port.send = function (fr) { if (++k === 3) mock.onreport(stray); return send0.call(port, fr); };
-    out = await link.sendProgram('EpiStats', EPI);
+    out = await link.sendProgram('EpiStats_beta_ver01', EPI);
     port.send = send0;
   }
-  check('C14 a stray acknowledgement that claims more reports than have been sent is passed over: the message is not taken for finished, and arrives whole', out.reports === 572 && mock.programs.EpiStats === EPI && mock.outOfTurn === 0 && out.acks.length === 8, out.acks.length);
+  check('C14 a stray acknowledgement that claims more reports than have been sent is passed over: the message is not taken for finished, and arrives whole', out.reports === 574 && mock.programs.EpiStats_beta_ver01 === EPI && mock.outOfTurn === 0 && out.acks.length === 8, out.acks.length);
   mock.stop();
 
   // an answer that takes its time (a G1 took 3.1 s to begin sending 289,813 characters back; v2 waited 3.0)
   ({ mock, link } = session({ product: G1, lagMs: 3300 }));
   await link.begin(1000);
-  await link.sendProgram('DataLoad', DL);
+  await link.sendProgram('DataLoad_beta_ver01', DL);
   t0 = Date.now();
-  f = await link.readProgram('DataLoad', { ver: 3, first: P.patienceFor(289813) });
+  f = await link.readProgram('DataLoad_beta_ver01', { ver: 3, first: P.patienceFor(289813) });
   check('C15 an answer that begins 3.3 s after the request, where v2 gave up at 3.0: with the wait that the largest program is given, it is read back the same', !!f && f.text === DL && Date.now() - t0 >= 3250 && Date.now() - t0 < 4200, Date.now() - t0);
   mock.stop();
 
   // an answer that comes after the reader has given up must not be left standing
   ({ mock, link } = session({ product: G1, lagMs: 250 }));
   await link.begin(1000);
-  await link.sendProgram('EpiStats', EPI);
-  f = await link.readProgram('EpiStats', { ver: 3, first: 100 });
+  await link.sendProgram('EpiStats_beta_ver01', EPI);
+  f = await link.readProgram('EpiStats_beta_ver01', { ver: 3, first: 100 });
   const gaveUp = f === null;
   await P.sleep(400);                                             // by now the calculator has sent 241 reports and stands
   const stood = !!mock.standing && mock.standing.at === 241;
@@ -313,15 +321,15 @@ const G1 = 0x1541;
   check('C16 the reader gives up, the answer comes late and the calculator stands after 241 reports; before the next request the Link takes the answer to its end and acknowledges it, so the calculator ' +
         'answers again (on 17 Nov the G1\'s answer was thrown away, and it answered nothing more)',
         gaveUp && stood && i3.build === 15751 && !mock.standing && mock.flushed === 0 && mock.hostAcks.filter(a => P.reportsAt(a.pos, 63) >= 241).length >= 2, JSON.stringify([gaveUp, stood, !!mock.standing, mock.hostAcks.length]));
-  f = await link.readProgram('EpiStats', { ver: 3 });
+  f = await link.readProgram('EpiStats_beta_ver01', { ver: 3 });
   check('C17 ... and the program is then read back the same', !!f && f.text === EPI);
   mock.stop();
 
   // a calculator left standing by a page that is gone: the next page's first question, in the old framing, frees it
   ({ mock, link } = session({ product: G1 }));
   await link.begin(1000);
-  await link.sendProgram('EpiStats', EPI);
-  await link.send(P.requestMessage('EpiStats', 3, true));         // asked for, and then the page goes away without reading
+  await link.sendProgram('EpiStats_beta_ver01', EPI);
+  await link.send(P.requestMessage('EpiStats_beta_ver01', 3, true));         // asked for, and then the page goes away without reading
   await P.sleep(150);
   const stood2 = !!mock.standing;
   link.port.drain();
@@ -329,9 +337,9 @@ const G1 = 0x1541;
   b = await link2.begin(2000);
   check('C18 the G1 of 17 Nov at 210 s: asked "who are you" in the old framing while an answer stands, the mock sends the rest of that answer numbered in the old way (' + num(mock.flushed) +
         ' reports) and then answers; the new page reads its answer among them and begins as usual', stood2 && mock.flushed > 1000 && b.info.build === 15751 && b.ver === 3 && !b.told && link2.v2, JSON.stringify([stood2, mock.flushed, b.ver]));
-  out = await link2.sendProgram('DataLoad', DL);
-  f = await link2.readProgram('DataLoad', { ver: 3 });
-  check('C19 ... and loads and reads back a program', mock.programs.DataLoad === DL && !!f && f.text === DL);
+  out = await link2.sendProgram('DataLoad_beta_ver01', DL);
+  f = await link2.readProgram('DataLoad_beta_ver01', { ver: 3 });
+  check('C19 ... and loads and reads back a program', mock.programs.DataLoad_beta_ver01 === DL && !!f && f.text === DL);
   mock.stop();
 
   // a port whose reports are queued by hand
@@ -410,13 +418,13 @@ const G1 = 0x1541;
     const fr4 = P.framesV2(P.programV1('AAA', DL), 5, 1023);
     fr4.slice(0, 3).forEach(s4.push);
     r = await timed(() => lk4.recvV2([0xF7], 300, 300));
-    check('D6 an answer that breaks off after three reports: "the reply stopped after 3,061 of 96,478 bytes", 0.3 s after the last one, and what had come was acknowledged once on the way in case the calculator was waiting',
-          r.e instanceof P.Cut && /stopped after 3,061 of 96,478 bytes, 3 reports/.test(r.e.message) && r.ms >= 280 && r.ms < 600 && s4.sent.length === 1 && P.rdU32le(s4.sent[0], 4) === P.roomAfter(3, 1023), r.ms + ' ' + (r.e && r.e.message));
+    check('D6 an answer that breaks off after three reports: "the reply stopped after 3,061 of 97,886 bytes", 0.3 s after the last one, and what had come was acknowledged once on the way in case the calculator was waiting',
+          r.e instanceof P.Cut && /stopped after 3,061 of 97,886 bytes, 3 reports/.test(r.e.message) && r.ms >= 280 && r.ms < 600 && s4.sent.length === 1 && P.rdU32le(s4.sent[0], 4) === P.roomAfter(3, 1023), r.ms + ' ' + (r.e && r.e.message));
   }
   ({ mock, link } = session({ product: G1, dieAt: 700 }));
   await link.begin(1000);
-  r = await timed(() => link.sendProgram('DataLoad', DL));
-  check('D7 the calculator goes off the cable in the middle of a program: the send ends at once, with the error named Gone', P.isGone(r.e) && r.ms < 300 && !('DataLoad' in mock.programs), r.ms + ' ' + (r.e && r.e.name));
+  r = await timed(() => link.sendProgram('DataLoad_beta_ver01', DL));
+  check('D7 the calculator goes off the cable in the middle of a program: the send ends at once, with the error named Gone', P.isGone(r.e) && r.ms < 300 && !('DataLoad_beta_ver01' in mock.programs), r.ms + ' ' + (r.e && r.e.name));
   ({ mock, link } = session({ deadAfterNew: 2 }));              // (its two: "who are you" in the newer framing, and the program)
   await link.begin(1000);
   await link.sendProgram('ZZT', tiny);
@@ -433,41 +441,41 @@ const G1 = 0x1541;
     mock.stop();
     return { mock, res, log, items, text: log.join('\n') };
   };
-  const three = [{ name: 'AAA', source: tiny }, { name: 'DataLoad', source: DL + '\r\n' }, { name: 'CCC', source: tiny + '//c' }];
+  const three = [{ name: 'AAA', source: tiny }, { name: 'DataLoad_beta_ver01', source: DL + '\r\n' }, { name: 'CCC', source: tiny + '//c' }];
   let L = await run({}, three);
   check('E1 three programs onto a G2: all read back the same; each goes "send", "check", "ok"; a source with CRLF goes with LF, and nothing else of it is changed',
-        L.res.ok && L.res.done.join() === 'AAA,DataLoad,CCC' && L.res.failed === null && !L.res.gone && !L.res.stopped && L.items.join() === '0send,0check,0ok,1send,1check,1ok,2send,2check,2ok' &&
-        L.mock.programs.DataLoad === DL + '\n' && L.mock.programs.AAA === tiny && L.res.info.build === 15751 && L.res.told, JSON.stringify(L.res));
+        L.res.ok && L.res.done.join() === 'AAA,DataLoad_beta_ver01,CCC' && L.res.failed === null && !L.res.gone && !L.res.stopped && L.items.join() === '0send,0check,0ok,1send,1check,1ok,2send,2check,2ok' &&
+        L.mock.programs.DataLoad_beta_ver01 === DL + '\n' && L.mock.programs.AAA === tiny && L.res.info.build === 15751 && L.res.told, JSON.stringify(L.res));
   check('E2 its log says who answered, what was told, and for each program what was sent and that it was read back the same',
         /It answered: firmware build 15751, "V2\.060\.650", version 01\. Its reports carry 1,023 bytes each\./.test(L.text) && /it answered FD 01 00 00 00 01 03, and it now answers with version 03/.test(L.text) &&
-        /DataLoad: 48,232 characters\.\n(.*\n)*?  Sent 96,490 bytes in 95 reports, \d\.\d\d s\. Acknowledged 2 times\.\n(.*\n)*?  Read back the same: \d+ reports?, compressed/.test(L.text), L.text.slice(0, 1500));
+        /DataLoad_beta_ver01: 48,936 characters\.\n(.*\n)*?  Sent 97,920 bytes in 96 reports, \d\.\d\d s\. Acknowledged 2 times\.\n(.*\n)*?  Read back the same: \d+ reports?, compressed/.test(L.text), L.text.slice(0, 1500));
   let n = 0;
   L = await run({}, three, { stop: () => n++ >= 1 });
   check('E3 Stop is looked at between two programs and never inside one: after the first, the load ends with one program on the calculator, whole, and says which was not begun',
-        !L.res.ok && L.res.stopped && L.res.done.join() === 'AAA' && L.mock.arrived.length === 1 && /STOPPED by the Stop button, before DataLoad\./.test(L.text), JSON.stringify(L.res));
-  L = await run({ drop: ['DataLoad'] }, three);
+        !L.res.ok && L.res.stopped && L.res.done.join() === 'AAA' && L.mock.arrived.length === 1 && /STOPPED by the Stop button, before DataLoad_beta_ver01\./.test(L.text), JSON.stringify(L.res));
+  L = await run({ drop: ['DataLoad_beta_ver01'] }, three);
   check('E4 a program the calculator acknowledges and does not keep, as both did with a compressed one: "missing"; the first program is done, the third is never sent, and the load is not called good',
-        !L.res.ok && L.res.failed.name === 'DataLoad' && L.res.failed.why === 'missing' && L.res.done.join() === 'AAA' && L.mock.arrived.length === 2 && L.items.join() === '0send,0check,0ok,1send,1check,1bad' &&
-        /NOT ON THE CALCULATOR: it acknowledged the request for DataLoad and sent nothing in 4\.9 s\./.test(L.text), JSON.stringify(L.res) + L.items.join());
+        !L.res.ok && L.res.failed.name === 'DataLoad_beta_ver01' && L.res.failed.why === 'missing' && L.res.done.join() === 'AAA' && L.mock.arrived.length === 2 && L.items.join() === '0send,0check,0ok,1send,1check,1bad' &&
+        /NOT ON THE CALCULATOR: it acknowledged the request for DataLoad_beta_ver01 and sent nothing in 5\.0 s\./.test(L.text), JSON.stringify(L.res) + L.items.join());
   {
-    const mock = new MockPrime({ tickMs: 80, drop: ['DataLoad'] }), link = quick(new P.Link(mock.port())), log = [];
-    mock.programs.DataLoad = 'EXPORT DataLoad()\nBEGIN\n// the version of last term\nEND;';
+    const mock = new MockPrime({ tickMs: 80, drop: ['DataLoad_beta_ver01'] }), link = quick(new P.Link(mock.port())), log = [];
+    mock.programs.DataLoad_beta_ver01 = 'EXPORT DataLoad()\nBEGIN\n// the version of last term\nEND;';
     const res = await P.load(link, three, { log: t => log.push(t) }, { settle: 10, lull: 0, patience: c => 3000 + Math.ceil(0.04 * c) });
     mock.stop();
-    check('E5 ... and when an older DataLoad is on the calculator and the new one is not kept, the old one comes back: "differs", with both lengths and where they part',
-          !res.ok && res.failed.name === 'DataLoad' && res.failed.why === 'differs' && /NOT THE SAME: \d\d characters came back against 48,232 sent; the first difference is at character \d+\./.test(log.join('\n')), JSON.stringify(res.failed));
+    check('E5 ... and when an older DataLoad_beta_ver01 is on the calculator and the new one is not kept, the old one comes back: "differs", with both lengths and where they part',
+          !res.ok && res.failed.name === 'DataLoad_beta_ver01' && res.failed.why === 'differs' && /NOT THE SAME: \d\d characters came back against 48,936 sent; the first difference is at character \d+\./.test(log.join('\n')), JSON.stringify(res.failed));
   }
   L = await run({ cutAt: 30000 }, three);
-  check('E6 a calculator that keeps only the first 30,000 characters: "differs", the first difference at character 30,001', L.res.failed.why === 'differs' && L.res.failed.name === 'DataLoad' && /first difference is at character 30,001\./.test(L.text), L.text.slice(-300));
+  check('E6 a calculator that keeps only the first 30,000 characters: "differs", the first difference at character 30,001', L.res.failed.why === 'differs' && L.res.failed.name === 'DataLoad_beta_ver01' && /first difference is at character 30,001\./.test(L.text), L.text.slice(-300));
   L = await run({ room: 30000, product: 0x1541 }, three);
-  check('E6a a calculator with no room left, as the author\'s G1 on 18 Nov: it takes all of DataLoad and keeps the name only; the page reads it back EMPTY and says "full", AAA is done, CCC is never sent',
-        !L.res.ok && L.res.failed.name === 'DataLoad' && L.res.failed.why === 'full' && L.res.done.join() === 'AAA' && L.mock.programs.DataLoad === '' && L.mock.arrived.length === 2 &&
-        /NOT KEPT: the calculator took all of DataLoad and gave it back empty, as a calculator with no room left does\./.test(L.text), JSON.stringify(L.res.failed) + L.text.slice(-600));
+  check('E6a a calculator with no room left, as the author\'s G1 on 18 Nov: it takes all of DataLoad_beta_ver01 and keeps the name only; the page reads it back EMPTY and says "full", AAA is done, CCC is never sent',
+        !L.res.ok && L.res.failed.name === 'DataLoad_beta_ver01' && L.res.failed.why === 'full' && L.res.done.join() === 'AAA' && L.mock.programs.DataLoad_beta_ver01 === '' && L.mock.arrived.length === 2 &&
+        /NOT KEPT: the calculator took all of DataLoad_beta_ver01 and gave it back empty, as a calculator with no room left does\./.test(L.text), JSON.stringify(L.res.failed) + L.text.slice(-600));
   {
     const mock = new MockPrime({ tickMs: 600, lagMs: 20000 }), link = quick(new P.Link(mock.port())), log = [];
     const res = await P.load(link, three.slice(0, 1), { log: t => log.push(t) }, { settle: 10, lull: 0 });
     mock.stop();
-    check('E6b a calculator that begins its answer only after 20 s, saying where it stands every 0.6 s meanwhile (the G2 of 18 Nov, 15:49, took 8.0 s for DNAMixLR and more than 14.6 s for EpiStats): with the default wait the program is read back and found the same',
+    check('E6b a calculator that begins its answer only after 20 s, saying where it stands every 0.6 s meanwhile (the G2 of 18 Nov, 15:49, took 8.0 s for DNAMixLR and more than 14.6 s for EpiStats_beta_ver01): with the default wait the program is read back and found the same',
           res.ok && res.done.join() === 'AAA', JSON.stringify(res.failed) + log.join('\n').slice(-400));
   }
   {
@@ -486,7 +494,7 @@ const G1 = 0x1541;
     mock.stop();
     check('E6d making room on a ' + (prod === 0x2441 ? 'G2' : 'G1') + ' (ui.remove): the names given are taken off before anything is sent, one that is not there costs nothing, a program of the student\'s own stays, and the three then go on and verify',
           res.ok && res.removed.join() === 'ChiTable,Norm3,NotThere' && seen.join() === '0/3,1/3,2/3' && !('ChiTable' in mock.programs) && !('Norm3' in mock.programs) && mock.programs.MyOwn === 'EXPORT MyOwn()\nBEGIN\nEND;' &&
-          mock.programs.AAA === tiny && Object.keys(mock.programs).sort().join() === 'AAA,CCC,DataLoad,MyOwn' &&
+          mock.programs.AAA === tiny && Object.keys(mock.programs).sort().join() === 'AAA,CCC,DataLoad_beta_ver01,MyOwn' &&
           /Making room: taking off the book's programs that are not in this choice, if they are there \(3\): ChiTable, Norm3, NotThere\.\n(.*\n)*?  Done: 3 deletes sent\.\n(.*\n)*?AAA: /.test(log.join('\n') + '\n'), JSON.stringify(res.failed) + Object.keys(mock.programs) + log.slice(0, 8).join('|'));
   }
   {
@@ -496,7 +504,7 @@ const G1 = 0x1541;
   }
   {
     // v3b: the rest a program is given once its download is verified, before the next one is sent
-    check('E6f the rest is 2 s and 0.5 s more for each 100,000 characters on a G2, 2 s more on a G1: 2.0 s for nothing, 2.93 s for NormExplorer on a G2 (185,782 characters), 4.31 s for ErrorRate on a G1 (115,298), 7.8 s for EpiStats on a G1 (289,813)',
+    check('E6f the rest is 2 s and 0.5 s more for each 100,000 characters on a G2, 2 s more on a G1: 2.0 s for nothing, 2.93 s for NormExplorer on a G2 (185,782 characters), 4.31 s for ErrorRate on a G1 (115,298), 7.8 s for EpiStats_beta_ver01 on a G1 (289,813)',
           P.lullFor(0, 1024) === 2000 && P.lullFor(185782, 1024) === 2929 && P.lullFor(115298, 64) === 4306 && P.lullFor(289813, 64) === 7797 && P.lullFor(289813, 1024) === 3450 && P.lullFor(100000) === 2500,
           [P.lullFor(0, 1024), P.lullFor(185782, 1024), P.lullFor(115298, 64), P.lullFor(289813, 64), P.lullFor(289813, 1024), P.lullFor(100000)].join(' '));
     const mock = new MockPrime({ tickMs: 80 }), link = quick(new P.Link(mock.port())), log = [], rests = [];
@@ -506,8 +514,8 @@ const G1 = 0x1541;
     check('E6g a rest between programs, as the page has it (on 18 Nov a G2 would not run the two programs that had 0.54 s and 0.77 s before the next one began, and a G1 reset on the one whose 4.84 s it had spent answering the page): on a pretend G2 each program but the last is left alone for its rest after it is verified, the page is told when each rest begins, and the log says what each program was given',
           res.ok && quiet.length === 3 && quiet[0] >= 2000 && quiet[0] < 3500 && quiet[1] >= dlRest && quiet[1] < dlRest + 1500 && quiet[2] === undefined && Date.now() - t0 >= 2000 + dlRest &&
           rests.length === 2 && rests[0][0] === 0 && rests[1][0] === 1 && rests[0][1] > 1900 && rests[0][1] <= 2001 && rests[1][1] > dlRest - 100 && rests[1][1] <= dlRest &&
-          /\(AAA was left alone for 2\.\d\d s after it was verified, \d\.\d\d s after it arrived, before the next program began\)\nDataLoad: /.test(text) &&
-          /\(DataLoad was left alone for 2\.\d\d s after it was verified, \d\.\d\d s after it arrived, before the next program began\)\nCCC: /.test(text) && !/CCC was left alone/.test(text),
+          /\(AAA was left alone for 2\.\d\d s after it was verified, \d\.\d\d s after it arrived, before the next program began\)\nDataLoad_beta_ver01: /.test(text) &&
+          /\(DataLoad_beta_ver01 was left alone for 2\.\d\d s after it was verified, \d\.\d\d s after it arrived, before the next program began\)\nCCC: /.test(text) && !/CCC was left alone/.test(text),
           JSON.stringify([quiet, rests, dlRest]) + log.filter(l => /left alone/.test(l)).join('|'));
     const m2 = new MockPrime({ tickMs: 80 }), l2 = quick(new P.Link(m2.port()));
     await P.load(l2, three, {}, { settle: 10, lull: 0 });
@@ -529,7 +537,7 @@ const G1 = 0x1541;
     const t4 = Date.now(), r4 = await P.load(l4, three, { log: t => log4.push(t), stop: () => stopNow, resting: () => { setTimeout(() => { stopNow = true; }, 300); } }, { settle: 10, lull: 60000 });
     m4.stop();
     check('E6j Stop during a rest: the load ends there within a moment, the program that was resting counts as loaded, and the next is not sent',
-          !r4.ok && r4.stopped && r4.done.join() === 'AAA' && m4.arrived.length === 1 && Date.now() - t4 < 5000 && /STOPPED by the Stop button, before DataLoad\./.test(log4.join('\n')), JSON.stringify(r4) + (Date.now() - t4));
+          !r4.ok && r4.stopped && r4.done.join() === 'AAA' && m4.arrived.length === 1 && Date.now() - t4 < 5000 && /STOPPED by the Stop button, before DataLoad_beta_ver01\./.test(log4.join('\n')), JSON.stringify(r4) + (Date.now() - t4));
   }
   L = await run({ fdOld: null }, three);
   check('E7 a calculator that still says version 01 after the "FD": "version"; no program is sent and the newer framing is not asked for',
@@ -538,19 +546,19 @@ const G1 = 0x1541;
   check('E8 a calculator that answers nothing: "silent", after the 0.6 s allowed; nothing was sent but the question', L.res.failed.why === 'silent' && L.res.ms < 1000 && L.mock.reportsIn === 1 && /NO ANSWER: no answer within 0\.6 s\./.test(L.text), JSON.stringify(L.res));
   L = await run({ dieAt: 40 }, three);
   check('E9 the cable pulled in the middle of the second program: the load ends at once, "gone", with the first program done and no failure invented for the second',
-        L.res.gone && !L.res.ok && L.res.failed === null && L.res.done.join() === 'AAA' && L.res.ms < 800 && /THE CALCULATOR WENT OFF THE CABLE/.test(L.text) && !('DataLoad' in L.mock.programs), JSON.stringify(L.res));
+        L.res.gone && !L.res.ok && L.res.failed === null && L.res.done.join() === 'AAA' && L.res.ms < 800 && /THE CALCULATOR WENT OFF THE CABLE/.test(L.text) && !('DataLoad_beta_ver01' in L.mock.programs), JSON.stringify(L.res));
   L = await run({ deadAfterNew: 4 }, three);
-  check('E10 a calculator that takes the second program and then answers nothing: "unread" (the page cannot tell whether it arrived), not "missing"', L.res.failed.why === 'unread' && L.res.failed.name === 'DataLoad' && L.res.done.join() === 'AAA' && /NOT READ BACK: message \d+ stood/.test(L.text), JSON.stringify(L.res));
+  check('E10 a calculator that takes the second program and then answers nothing: "unread" (the page cannot tell whether it arrived), not "missing"', L.res.failed.why === 'unread' && L.res.failed.name === 'DataLoad_beta_ver01' && L.res.done.join() === 'AAA' && /NOT READ BACK: message \d+ stood/.test(L.text), JSON.stringify(L.res));
   L = await run({ crlf: true }, three);
   check('E11 a calculator that hands a program back with CRLF and a last line end: still the same program', L.res.ok && L.res.done.length === 3);
   L = await run({}, [{ name: 'bad name', source: tiny }]);
   check('E12 a name the calculator would not take is refused before anything of it is sent: "unsent", with the name', L.res.failed.why === 'unsent' && /"bad name" is not a name the calculator takes/.test(L.res.failed.text) && L.mock.arrived.length === 0);
-  L = await run({ product: G1, loseAt: 9 }, [{ name: 'EpiStats', source: EPI }, { name: 'ZZZ', source: tiny }]);
+  L = await run({ product: G1, loseAt: 9 }, [{ name: 'EpiStats_beta_ver01', source: EPI }, { name: 'ZZZ', source: tiny }]);
   check('E13 the log of a load: a "send again" is always in it, however long the message; the ordinary lines beyond the first forty are counted and left out',
         L.res.ok && /"SEND AGAIN": report 09, position 496, message 2/.test(L.text) && /1 time a report was sent again/.test(L.text) && /\(\d+ more lines of this kind left out\)/.test(L.text) && L.log.length < 200, L.log.length);
-  L = await run({ product: G1, muteAt: 5000, tickMs: 0 }, [{ name: 'EpiStats', source: EPI }, { name: 'ZZZ', source: tiny }]);
+  L = await run({ product: G1, muteAt: 5000, tickMs: 0 }, [{ name: 'EpiStats_beta_ver01', source: EPI }, { name: 'ZZZ', source: tiny }]);
   check('E14 ... and when a load fails, the last reports that the log had left out are written after the failure, since those are the ones wanted',
-        L.res.failed.why === 'unsent' && /\(\d+ more lines of this kind left out\)\n  NOT SENT: message 2 stood for 0\.5 s with 4,\d\d\d of its 9,285 reports acknowledged[^\n]*\n  The last reports before that, which the log had left out:\n(    \. [<>] [^\n]*\n){29}    \. [<>] [^\n]*$/.test(L.text), L.text.slice(-900));
+        L.res.failed.why === 'unsent' && /\(\d+ more lines of this kind left out\)\n  NOT SENT: message 2 stood for 0\.5 s with 4,\d\d\d of its 9,308 reports acknowledged[^\n]*\n  The last reports before that, which the log had left out:\n(    \. [<>] [^\n]*\n){29}    \. [<>] [^\n]*$/.test(L.text), L.text.slice(-900));
 
   // ---------------------------------------------------------------- F. the book's programs, every one
   const fleet = progs.map(r => ({ name: r.name, source: src(r) }));
@@ -560,7 +568,7 @@ const G1 = 0x1541;
     link.progress = () => { have++; };
     const t = Date.now(), res = await P.load(link, fleet, {}, { settle: 0, lull: 0 });
     mock.stop();
-    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 133704 : 8246;
+    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 134421 : 8294;
     check('F' + (product === G1 ? 1 : 2) + ' all ' + fleet.length + ' programs onto a pretend ' + (product === G1 ? 'G1' : 'G2') + ': each read back the same; ' + num(sent) + ' reports of programs, none sent twice, no word of the clock needed (' +
           ((Date.now() - t) / 1000).toFixed(1) + ' s against the mock, which takes a report at once)',
           res.ok && res.done.length === 31 && whole && sent === want && mock.outOfTurn === 0 && mock.nacks === 0 && mock.arrived.every(a => a.kept && a.layout === 'v1' && a.framing === 'new') &&
