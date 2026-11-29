@@ -1,0 +1,747 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// SAMPLELAB - beta ver01
+// Random samples, random assignment and synthetic data: how
+//   chance picks a sample, why a sample picked by chance is
+//   fair, and data made up by chance from a model
+// ============================================================
+// Author: Roger D. Metcalf, 2026.  Written with AI assistance
+//   (Anthropic Claude); concept, direction and all hardware
+//   testing by the author.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_SampleLab_beta_ver01.py checks every sample's rules,
+//   every chance against an exact answer, and every model
+//   against its own distribution.
+//
+// Run SampleLab() from the Program Catalog.  When it ends, three
+//   lists stay in Home: SMP_S holds the last simple random sample
+//   (in the order drawn), SMP_G the group of every subject of the
+//   last random assignment, and SMP_X the last synthetic data.
+//   Synthetic data can also be stored in D1 to D9, the lists of
+//   the Statistics 1Var app, which the other Statisticles read.
+//
+// WHAT IT TEACHES.  The Prime's own command RANDINT(1, N) draws
+//   one whole number from 1 to N, and a class can draw a simple
+//   random sample with it by skipping repeats, which is what the
+//   book's Chapter 1 tells a student to do in Home.  SampleLab:
+//   - draws the sample the same way, shows every unit chosen in
+//     the population's picture, counts the repeats it skipped,
+//     and, 100 samples at a time, shows that every unit has the
+//     same chance n/N of being chosen;
+//   - assigns subjects to 2 to 4 treatments at random, and
+//     re-runs the random assignment of the Rossi experiment
+//     (432 men released from prison, half of them given
+//     financial aid), to show that chance made the two groups
+//     alike in age and in prior convictions;
+//   - samples a made-up town of 400 households in six ways
+//     (simple random, systematic, stratified, cluster, a
+//     convenience sample and a self-selected one), 100 samples
+//     at a time, so that a student sees bias (the samples' means
+//     centred away from the town's) and spread (how far they
+//     scatter) side by side;
+//   - makes synthetic data from a normal, uniform, exponential,
+//     binomial or Poisson model or from a table of values and
+//     weights, draws its histogram under the model's curve, and
+//     stores it in a list for the other programs;
+//   - takes a seed: with the same seed every calculator gives the
+//     same numbers (RANDSEED; HP Prime User Guide).
+//
+// WHERE THE IDEA COMES FROM.  Urroz, G. E. (2000), Applications of
+//   the HP 48 G Series Calculator in Probability and Statistics,
+//   Part II, has directories SIMUL (lists of random numbers),
+//   SIMH (discrete synthetic data and its histogram) and SIMUC
+//   (synthetic data from continuous distributions) for the HP
+//   48G.  HP's Technology Corner 10 for The Practice of Statistics
+//   (2013) draws a simple random sample of 10 from 1,750 with
+//   RANDINT, RANDSEED and randperm.  SampleLab does those jobs on
+//   the Prime with pictures added; none of that code is here, and
+//   SampleLab was written new for the HP Prime.
+//
+// HOW THE NUMBERS ARE MADE (each one checked in the verify script):
+//   - A simple random sample: RANDINT(1, N) again and again, a
+//     number already drawn skipped, until n different numbers
+//     are drawn (smpPick).  Every set of n units is then equally
+//     likely.
+//   - A random assignment: a random order of the subjects (the
+//     Fisher-Yates shuffle, with RANDINT), the first ones to
+//     group A, the next to B, and so on (smpShuf).
+//   - Normal values by Marsaglia's polar method (no sine or
+//     cosine, so the calculator's angle setting cannot touch
+//     them); uniform and exponential values from RANDOM; binomial,
+//     Poisson and table values by looking a RANDOM number up in
+//     the distribution's cumulative table, which is built from
+//     the most likely value outward, so nothing underflows.
+//   - Every mean and SD of data is taken from the deviations from
+//     the mean, never from the sum of squares.
+//
+// beta ver01 (29 Nov 2026): first version.  Roger, 28 Nov 2026:
+//   "yes lets start working on these extra programs for our
+//   advanced section".
+// ============================================================
+
+EXPORT SMP_S, SMP_G, SMP_X;
+
+// ---- the seed, the last tap, the note, the house colours and glyphs ----
+LOCAL smpSeed, smpSdOK, smpTX, smpTY, smpNote;
+LOCAL smpBLUE, smpMAG, smpRED, smpGRN, smpORNG, smpGRAY;
+LOCAL smpFOOT, smpGRID, smpWHT, smpBLK, smpLORN, smpLBLU;
+LOCAL smpLGRN, smpLRED, smpSHD, smpGC, smpGL, smpGN;
+LOCAL smpMn, smpXB, smpMu, smpSg, smpTm, smpLam;
+LOCAL smpBl;
+//  smpSeed 0 = new numbers every time, or 1 to 9,999 (RANDSEED at
+//  the start of every lab); smpSdOK 0 if RANDSEED raised an error;
+//  smpTX, smpTY where the last tap landed (smpWaitAny); smpNote the
+//  note under a page, which lasts one frame (a tap's note or a
+//  limit's goes before the scale of a chart's dots); smpGC, smpGL the
+//  groups' colours and light colours, smpGN their names; the
+//  glyphs: minus, x-bar, mu, sigma, times, lambda; smpBl the five
+//  blues of the town's picture, light to dark
+
+// ---- the picture of the units (labs 1 and 2) ----
+LOCAL smpGc, smpGp, smpGx0, smpGy0, smpGr, smpGN0;
+LOCAL smpGBand;
+//  smpGc columns, smpGr rows, smpGp the pitch in pixels, smpGx0,
+//  smpGy0 the top left corner, smpGN0 how many units it holds;
+//  smpGBand 1 = a band of 20 rows (lab 1, N above 400)
+
+// ---- lab 1: a simple random sample ----
+LOCAL smpN, smpNs, smpS, smpSo, smpDr, smpOrd;
+LOCAL smpHit, smpRuns, smpPk;
+//  smpN the population (units 1 to N), smpNs the sample's size;
+//  smpS the sample in the order drawn, smpSo the same sorted;
+//  smpDr how many draws it took; smpOrd 1 = show the order drawn,
+//  2 = sorted; smpHit how often each unit (N up to 400) or each
+//  twentieth of the population (N above 400) was chosen in
+//  smpRuns samples; smpPk the unit tapped (0 = none)
+
+// ---- lab 2: random assignment ----
+LOCAL smpAN, smpAK, smpAG, smpAR, smpRA, smpRP;
+LOCAL smpRF, smpRD, smpRDp, smpRs, smpAPk, smpAV;
+LOCAL smpOwN, smpOwK;
+//  smpAN subjects, smpAK groups (2 to 4), smpAG the group of each
+//  subject; smpAR 1 = the Rossi experiment; smpRA, smpRP, smpRF
+//  the 432 men's ages, prior convictions and aid (1) or none (0);
+//  smpRD and smpRDp the differences (aid minus no aid) in mean
+//  age and in mean prior convictions over the assignments re-run;
+//  smpRs the real study's four means; smpAPk the subject tapped;
+//  smpAV 1 = the picture shows the re-runs; smpOwN, smpOwK the
+//  student's own subjects and groups, kept while Rossi is shown
+
+// ---- lab 3: six ways to sample a town ----
+LOCAL smpHV, smpHM, smpHn, smpHS, smpHMs, smpHPk;
+LOCAL smpHY, smpHMn, smpHD, smpHHn, smpHMY;
+//  smpHV the 400 households' fear of crime, 0 to 10 (row by row:
+//  streets 1 to 20, houses 1 to 20 on each); smpHM the method
+//  (1 to 6); smpHn the sample's size; smpHS the households chosen;
+//  smpHMs the means of the samples drawn 100 at a time (of the
+//  method smpHM); smpHPk the household tapped; smpHY the town's
+//  mean; smpHMn the methods' names; smpHD the methods'
+//  descriptions; smpHHn the four parts' names; smpHMY their means
+
+// ---- lab 4: synthetic data ----
+LOCAL smpDM, smpPA, smpPB, smpDn, smpX, smpCF;
+LOCAL smpCV, smpDMn, smpDLo, smpDHi, smpDW, smpDB;
+LOCAL smpDC, smpDPk, smpDsc, smpDmu, smpDsg, smpDE;
+//  smpDM the model (1 normal, 2 uniform, 3 exponential, 4
+//  binomial, 5 Poisson, 6 a table in C1 and C2); smpPA, smpPB each
+//  model's two numbers; smpDn how many values; smpX the values;
+//  smpCF and smpCV a discrete model's cumulative chances and its
+//  values; smpDMn the models' names; the histogram from smpDLo to
+//  smpDHi in smpDB bars of width smpDW, smpDC their counts;
+//  smpDPk the bar tapped; smpDsc 1 = the model is discrete;
+//  smpDmu, smpDsg the model's own mean and SD; smpDE the count the
+//  model gives each bar on average
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS (taken word for word from RegressLab)
+// ------------------------------------------------------------
+
+@@HELPERS@@
+
+// About four significant digits without the zeros at the end after
+// a decimal point, and in fixed form down to 1E-9, so that a chance
+// reads 0.1, 0.005714 or 0.000001 (smpG writes a power of ten below
+// 0.001); a number of 10,000,000 or more is smpG's.
+smpGs(gsV)
+BEGIN
+  LOCAL gsS, gsA, gsD;
+  IF gsV == 0 THEN RETURN "0"; END;
+  gsA := ABS(gsV);
+  IF gsA < 0.000000001 OR gsA >= 10000000 THEN RETURN smpG(gsV); END;
+  gsD := MAX(0, MIN(12, 3 - FLOOR(LOG(gsA) + 0.000000001)));
+  gsS := STRING(ROUND(gsV, gsD), 2, gsD);
+  IF INSTRING(gsS, ".") > 0 THEN
+    WHILE RIGHT(gsS, 1) == "0" DO gsS := LEFT(gsS, DIM(gsS) - 1); END;
+    IF RIGHT(gsS, 1) == "." THEN gsS := LEFT(gsS, DIM(gsS) - 1); END;
+  END;
+  RETURN smpCm(gsS);
+END;
+
+// A whole number with its commas: 1,750.
+smpI(siV)
+BEGIN
+  RETURN smpF(siV, 0);
+END;
+
+// A count and its noun, the noun with an s unless the count is 1:
+// "1 value", "2,000 values".
+smpPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN smpI(plN) + " " + plW + "s";
+END;
+
+// A label and a number for a narrow column: the number as smpGs
+// writes it, or with a power of ten (smpG) when that is too wide,
+// as 0.0000006674 is for lab 4's 80 pixels.
+smpFit(ftP, ftV, ftW)
+BEGIN
+  IF smpTW(ftP + smpGs(ftV)) <= ftW THEN RETURN ftP + smpGs(ftV); END;
+  RETURN ftP + smpG(ftV);
+END;
+
+// The width in pixels of a text in font 1, from the calculator's
+// own glyph widths (GlyphProbe, on the Virtual Calculator): a digit
+// 6, a period, comma, space, colon or parenthesis 3, the minus sign
+// 5, and 5.5 for any other character, which is a little more than
+// the narrow letters and a little less than the wide ones.
+smpTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING("0123456789", twC) > 0 THEN
+      twW := twW + 6;
+    ELSE
+      IF INSTRING(".,: ()", twC) > 0 THEN
+        twW := twW + 3;
+      ELSE
+        IF twC == smpMn THEN twW := twW + 5; ELSE twW := twW + 5.5; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// RANDSEED with the seed, when a seed is set; an error leaves a
+// sentence on the next page and the numbers go on unseeded.
+smpSeedGo()
+BEGIN
+  IF smpSeed > 0 THEN
+    IFERR RANDSEED(smpSeed); THEN smpSdOK := 0; END;
+  END;
+END;
+
+// A short "Working" note straight onto the screen while a slow job
+// runs, with how far it has got.
+smpWork(wkS)
+BEGIN
+  RECT_P(G0, 70, 100, 250, 124, smpORNG, smpLORN);
+  TEXTOUT_P(wkS, G0, 78, 106, 1, smpBLK, 166);
+END;
+
+// The frame of every lab's page: white, a blue title bar, and the
+// seed at its right when one is set.
+smpFrame(frT)
+BEGIN
+  DIMGROB_P(G1, 320, 240, smpWHT);
+  RECT_P(G1, 0, 0, 319, 19, smpBLUE, smpBLUE);
+  TEXTOUT_P(frT, G1, 6, 2, 2, smpWHT, 250);
+  IF smpSeed > 0 THEN
+    TEXTOUT_P("seed " + smpI(smpSeed), G1, 314 - smpTW("seed " + smpI(smpSeed)), 5, 1, smpWHT, 60);
+  END;
+END;
+
+// The two lines under a page, then the note (green) if there is one.
+smpUnder(unA, unB)
+BEGIN
+  TEXTOUT_P(unA, G1, 6, 182, 1, smpBLK, 308);
+  TEXTOUT_P(unB, G1, 6, 194, 1, smpBLK, 308);
+  IF smpSdOK == 0 AND smpSeed > 0 AND DIM(smpNote) == 0 THEN
+    smpNote := "RANDSEED did not work here: numbers will not repeat.";
+  END;
+  IF DIM(smpNote) > 0 THEN TEXTOUT_P(smpNote, G1, 6, 206, 1, smpGRN, 308); END;
+END;
+
+// The page goes to the screen, then its soft keys.
+smpShow(shM)
+BEGIN
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU(shM);
+END;
+
+// ---- the picture of N units: square cells in as many columns and
+//      rows as fill a box 150 pixels wide and 140 high.  Of the
+//      column counts near the right shape, the one that leaves the
+//      fewest empty cells is taken (432 is 24 by 18), then the one
+//      with the largest cells.  With gnB = 1 and N above 400 (lab 1)
+//      the picture is a band of 20 rows instead, each a twentieth of
+//      the population. ----
+smpGeom(geN, geB)
+BEGIN
+  LOCAL geC, geR, geP, geE, geBest, geQ;
+  smpGN0 := geN;
+  smpGx0 := 6; smpGy0 := 38; smpGBand := 0;
+  IF geB == 1 AND geN > 400 THEN
+    smpGc := 1; smpGr := 20; smpGp := 6; smpGBand := 1;
+    RETURN 0;
+  END;
+  geBest := -1;
+  FOR geC FROM MAX(1, CEILING(geN ^ 0.5) - 1) TO CEILING(geN ^ 0.5) + 6 DO
+    geR := CEILING(geN / geC);
+    geP := MIN(24, FLOOR(MIN(150 / geC, 140 / geR)));
+    geE := geC * geR - geN;
+    // fewer empty cells first, then larger cells, then more columns
+    geQ := geE * 100 - geP;
+    IF geP >= 3 AND (geBest == -1 OR geQ <= geBest) THEN
+      geBest := geQ; smpGc := geC; smpGr := geR; smpGp := geP;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// The top left corner of unit u's cell: {x, y}.
+smpCell(ceU)
+BEGIN
+  LOCAL ceR, ceC;
+  ceR := IP((ceU - 1) / smpGc);
+  ceC := (ceU - 1) - ceR * smpGc;
+  RETURN {smpGx0 + ceC * smpGp, smpGy0 + ceR * smpGp};
+END;
+
+// The unit under a tap on the picture, or 0.
+smpUnitAt(uaX, uaY)
+BEGIN
+  LOCAL uaC, uaR, uaU;
+  IF smpGBand == 1 THEN RETURN 0; END;
+  IF uaX < smpGx0 OR uaY < smpGy0 THEN RETURN 0; END;
+  uaC := IP((uaX - smpGx0) / smpGp);
+  uaR := IP((uaY - smpGy0) / smpGp);
+  IF uaC >= smpGc OR uaR >= smpGr THEN RETURN 0; END;
+  uaU := uaR * smpGc + uaC + 1;
+  IF uaU > smpGN0 THEN RETURN 0; END;
+  RETURN uaU;
+END;
+
+// One cell, filled, with its unit's number in it when the largest
+// unit's number fits in a cell (all the cells are numbered, or none).
+smpCellDraw(cdU, cdF, cdT)
+BEGIN
+  LOCAL cdP, cdS, cdW;
+  cdP := smpCell(cdU);
+  RECT_P(G1, cdP(1), cdP(2), cdP(1) + smpGp - 2, cdP(2) + smpGp - 2, cdF, cdF);
+  IF smpGp >= 13 AND smpTW(smpI(smpGN0)) <= smpGp - 3 THEN
+    cdS := smpI(cdU);
+    cdW := smpTW(cdS);
+    TEXTOUT_P(cdS, G1, cdP(1) + IP((smpGp - 1 - cdW) / 2), cdP(2) + IP((smpGp - 12) / 2), 1, cdT, smpGp);
+  END;
+END;
+
+// Lines of numbers that fit in a width, as many as fit in nl lines:
+// the list of lines, and how many numbers went in at its end.
+smpNumLines(nlL, nlW, nlK)
+BEGIN
+  LOCAL nlO, nlS, nlI, nlT, nlN, nlU;
+  nlO := {}; nlS := ""; nlN := 0;
+  FOR nlI FROM 1 TO SIZE(nlL) DO
+    nlT := smpI(nlL(nlI));
+    IF DIM(nlS) == 0 THEN nlU := nlT; ELSE nlU := nlS + ", " + nlT; END;
+    // room for the comma that follows a number at the end of a line
+    IF smpTW(nlU + ",") <= nlW THEN
+      nlS := nlU; nlN := nlI;
+    ELSE
+      IF SIZE(nlO) + 1 >= nlK THEN
+        nlO := CONCAT(nlO, {nlS + ","});
+        RETURN {nlO, nlN};
+      END;
+      nlO := CONCAT(nlO, {nlS + ","});
+      nlS := nlT; nlN := nlI;
+    END;
+  END;
+  IF DIM(nlS) > 0 THEN nlO := CONCAT(nlO, {nlS}); END;
+  RETURN {nlO, nlN};
+END;
+
+
+// ------------------------------------------------------------
+// LAB 1: A SIMPLE RANDOM SAMPLE
+// ------------------------------------------------------------
+
+// n different whole numbers from 1 to N, drawn with RANDINT(1, N)
+// and a number that was drawn before skipped, as a student does it
+// by hand.  Returns {the numbers in the order drawn, the same
+// numbers sorted, how many draws it took}; the sorted list is where
+// each new number is looked up, by halves.  It changes nothing
+// else, so that every lab can use it.
+smpPick(srN, srK)
+BEGIN
+  LOCAL srS, srO, srD, srV, srLo, srHi;
+  LOCAL srMd, srF;
+  srS := {}; srO := {}; srD := 0;
+  WHILE SIZE(srS) < srK DO
+    srV := RANDINT(1, srN);
+    srD := srD + 1;
+    // is srV in the sorted list?  by halves
+    srLo := 1; srHi := SIZE(srO); srF := 0;
+    WHILE srLo <= srHi AND srF == 0 DO
+      srMd := IP((srLo + srHi) / 2);
+      IF srO(srMd) == srV THEN
+        srF := 1;
+      ELSE
+        IF srO(srMd) < srV THEN srLo := srMd + 1; ELSE srHi := srMd - 1; END;
+      END;
+    END;
+    IF srF == 0 THEN
+      srS := CONCAT(srS, {srV});
+      // srV goes in at place srLo of the sorted list
+      IF srLo == 1 THEN
+        srO := CONCAT({srV}, srO);
+      ELSE
+        IF srLo > SIZE(srO) THEN
+          srO := CONCAT(srO, {srV});
+        ELSE
+          srO := CONCAT(CONCAT(SUB(srO, 1, srLo - 1), {srV}), SUB(srO, srLo, SIZE(srO)));
+        END;
+      END;
+    END;
+  END;
+  RETURN {srS, srO, srD};
+END;
+
+// Lab 1's sample: n of N, kept for the page and in SMP_S.
+smpSRS(ssN, ssK)
+BEGIN
+  LOCAL ssR;
+  ssR := smpPick(ssN, ssK);
+  smpS := ssR(1); smpSo := ssR(2); smpDr := ssR(3);
+  SMP_S := smpS;
+  RETURN smpDr;
+END;
+
+// A new sample, and the tally of the 100 samples starts again.
+smpDraw1()
+BEGIN
+  smpSRS(smpN, smpNs);
+  smpHit := {}; smpRuns := 0; smpPk := 0;
+END;
+
+// The number of different samples of n from N, C(N, n), as a
+// list {text, digits}.  Exactly, while every product on the way
+// stays below 1E12 (the calculator holds 12 digits, so a whole
+// number below 1E12 is exact, and each step's quotient is itself a
+// whole number, C(N - n + i, i)); otherwise in a short form with a
+// power of ten, from the sum of the steps' logarithms, and with its
+// count of digits.
+smpComb(cbN, cbK)
+BEGIN
+  LOCAL cbC, cbI, cbL, cbX, cbE, cbM;
+  cbC := 1; cbL := 0; cbX := 1;
+  FOR cbI FROM 1 TO cbK DO
+    cbL := cbL + LOG((cbN - cbK + cbI) / cbI);
+    IF cbX == 1 THEN
+      IF cbC * (cbN - cbK + cbI) < 1E12 THEN
+        cbC := ROUND(cbC * (cbN - cbK + cbI) / cbI, 0);
+      ELSE
+        cbX := 0;
+      END;
+    END;
+  END;
+  IF cbX == 1 THEN RETURN {smpI(cbC), 0}; END;
+  cbE := FLOOR(cbL); cbM := ROUND(10 ^ (cbL - cbE), 3);
+  // 9.9996 rounds to 10.000: one more power of ten
+  IF cbM >= 10 THEN cbM := ROUND(cbM / 10, 3); cbE := cbE + 1; END;
+  RETURN {"about " + STRING(cbM, 2, 3) + "E" + STRING(cbE, 2, 0), cbE + 1};
+END;
+
+// A whole number as a command is typed, with no commas: a comma
+// inside RANDINT(1, 1,750) would read as a third argument.
+smpPlain(plV)
+BEGIN
+  RETURN STRING(ROUND(plV, 0), 2, 0);
+END;
+
+// 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st.
+smpOrdn(onV)
+BEGIN
+  LOCAL onT, onH;
+  onT := onV MOD 10; onH := onV MOD 100;
+  IF onH >= 11 AND onH <= 13 THEN RETURN smpI(onV) + "th"; END;
+  IF onT == 1 THEN RETURN smpI(onV) + "st"; END;
+  IF onT == 2 THEN RETURN smpI(onV) + "nd"; END;
+  IF onT == 3 THEN RETURN smpI(onV) + "rd"; END;
+  RETURN smpI(onV) + "th";
+END;
+
+// Where v stands in a list, or 0 (a loop: the harness reads POS as
+// a search in a string).
+smpIn(ixL, ixV)
+BEGIN
+  LOCAL ixI;
+  FOR ixI FROM 1 TO SIZE(ixL) DO
+    IF ixL(ixI) == ixV THEN RETURN ixI; END;
+  END;
+  RETURN 0;
+END;
+
+// An orange frame around one cell (four lines).
+smpRing(riX, riY, riW)
+BEGIN
+  LINE_P(G1, riX - 1, riY - 1, riX + riW - 1, riY - 1, smpORNG);
+  LINE_P(G1, riX - 1, riY + riW - 1, riX + riW - 1, riY + riW - 1, smpORNG);
+  LINE_P(G1, riX - 1, riY - 1, riX - 1, riY + riW - 1, smpORNG);
+  LINE_P(G1, riX + riW - 1, riY - 1, riX + riW - 1, riY + riW - 1, smpORNG);
+END;
+
+// The page of lab 1.
+smpPage1()
+BEGIN
+  LOCAL p1I, p1P, p1C, p1L, p1W, p1Y;
+  LOCAL p1E, p1Mn, p1Mx, p1R, p1V, p1S;
+  smpFrame("A simple random sample");
+  TEXTOUT_P("Population: units 1 to " + smpI(smpN) + ".  Sample: n = " + smpI(smpNs) + ".", G1, 6, 23, 1, smpBLK, 308);
+  smpGeom(smpN, 1);
+  IF smpN <= 400 THEN
+    // ---- every unit a cell; the sample red, or the tally's blues ----
+    IF smpRuns == 0 THEN
+      FOR p1I FROM 1 TO smpN DO smpCellDraw(p1I, smpGRID, smpGRAY); END;
+      FOR p1I FROM 1 TO SIZE(smpS) DO smpCellDraw(smpS(p1I), smpRED, smpWHT); END;
+    ELSE
+      p1E := smpRuns * smpNs / smpN;
+      FOR p1I FROM 1 TO smpN DO
+        p1R := smpHit(p1I) / p1E;
+        p1C := smpBl(1);
+        IF p1R >= 0.7 THEN p1C := smpBl(2); END;
+        IF p1R >= 0.9 THEN p1C := smpBl(3); END;
+        IF p1R > 1.1 THEN p1C := smpBl(4); END;
+        IF p1R > 1.3 THEN p1C := smpBl(5); END;
+        p1L := smpBLK; IF p1R > 1.1 THEN p1L := smpWHT; END;
+        smpCellDraw(p1I, p1C, p1L);
+      END;
+    END;
+    IF smpPk > 0 THEN
+      p1P := smpCell(smpPk);
+      smpRing(p1P(1), p1P(2), smpGp);
+    END;
+  ELSE
+    // ---- a band: twenty rows, each a twentieth of 1 to N, read
+    //      like a page: unit v is in row 20(v - 1)/N, whole part
+    //      plus 1 (worked from whole numbers, so that a unit on the
+    //      edge of a row goes to the same row on any machine) ----
+    FOR p1I FROM 1 TO 20 DO
+      p1Y := smpGy0 + (p1I - 1) * 6 + 3;
+      LINE_P(G1, 6, p1Y, 156, p1Y, smpGRID);
+    END;
+    IF smpRuns == 0 THEN
+      FOR p1I FROM 1 TO SIZE(smpS) DO
+        p1V := smpS(p1I);
+        p1W := 20 * (p1V - 1) / smpN;
+        p1R := MIN(19, IP(p1W));
+        p1Y := smpGy0 + p1R * 6 + 3;
+        p1P := 6 + IP(150 * (p1W - p1R));
+        RECT_P(G1, p1P - 1, p1Y - 2, p1P + 1, p1Y + 2, smpRED, smpRED);
+      END;
+    ELSE
+      // how often each twentieth was chosen, as bars, with the
+      // count each should have on average as a dashed line; the
+      // scale reaches the longest bar, so no bar is cut short
+      p1E := smpRuns * smpNs / 20;
+      p1Mx := MAX(p1E * 1.6, MAX(smpHit), 1);
+      FOR p1I FROM 1 TO 20 DO
+        p1Y := smpGy0 + (p1I - 1) * 6 + 1;
+        p1L := 6 + IP(MIN(150, 150 * smpHit(p1I) / p1Mx));
+        IF p1L > 6 THEN RECT_P(G1, 6, p1Y, p1L, p1Y + 3, smpBLUE, smpBLUE); END;
+      END;
+      p1P := 6 + IP(150 * p1E / p1Mx);
+      FOR p1Y FROM smpGy0 TO smpGy0 + 118 STEP 4 DO PIXON_P(G1, p1P, p1Y, smpRED); PIXON_P(G1, p1P, p1Y + 1, smpRED); END;
+    END;
+    IF smpRuns == 0 THEN
+      TEXTOUT_P("1 to " + smpI(smpN) + ", row by row", G1, 6, 162, 1, smpGRAY, 150);
+    ELSE
+      // the bars' scale: none at the left, p1Mx at the right
+      TEXTOUT_P("0", G1, 6, 162, 1, smpGRAY, 30);
+      p1V := smpI(p1Mx) + " times";
+      TEXTOUT_P(p1V, G1, 157 - smpTW(p1V), 162, 1, smpGRAY, 100);
+    END;
+  END;
+  // ---- the right panel ----
+  IF smpRuns == 0 THEN
+    IF smpOrd == 1 THEN
+      TEXTOUT_P("In the order drawn:", G1, 162, 38, 1, smpGRAY, 152);
+      p1S := smpNumLines(smpS, 150, 6);
+    ELSE
+      TEXTOUT_P("Sorted:", G1, 162, 38, 1, smpGRAY, 152);
+      p1S := smpNumLines(smpSo, 150, 6);
+    END;
+    p1L := p1S(1);
+    FOR p1I FROM 1 TO SIZE(p1L) DO
+      TEXTOUT_P(p1L(p1I), G1, 162, 39 + 12 * p1I, 1, smpRED, 152);
+    END;
+    IF p1S(2) < smpNs THEN
+      TEXTOUT_P("... and " + smpI(smpNs - p1S(2)) + " more in SMP_S", G1, 162, 123, 1, smpGRAY, 152);
+    END;
+    // how many different samples there are, every one as likely
+    p1C := smpComb(smpN, smpNs);
+    TEXTOUT_P("Possible samples, all", G1, 162, 140, 1, smpGRAY, 152);
+    TEXTOUT_P("equally likely:", G1, 162, 152, 1, smpGRAY, 152);
+    p1V := p1C(1);
+    IF p1C(2) > 0 THEN
+      IF smpTW(p1V + " (" + smpI(p1C(2)) + " digits)") <= 152 THEN p1V := p1V + " (" + smpI(p1C(2)) + " digits)"; END;
+    END;
+    TEXTOUT_P(p1V, G1, 162, 164, 1, smpBLUE, 152);
+    smpUnder(smpPl(smpDr, "draw") + " of RANDINT(1, " + smpPlain(smpN) + "): " + smpPl(smpDr - smpNs, "repeat") + " skipped.",
+             "Each unit's chance of being in it: " + smpI(smpNs) + "/" + smpI(smpN) + " = " + smpGs(smpNs / smpN) + ".");
+  ELSE
+    p1Mn := MIN(smpHit); p1Mx := MAX(smpHit);
+    TEXTOUT_P("How often each was", G1, 162, 38, 1, smpBLK, 152);
+    IF smpN <= 400 THEN
+      TEXTOUT_P("chosen in " + smpI(smpRuns) + " samples:", G1, 162, 50, 1, smpBLK, 152);
+    ELSE
+      TEXTOUT_P("chosen (by twentieths)", G1, 162, 50, 1, smpBLK, 152);
+      TEXTOUT_P("in " + smpI(smpRuns) + " samples:", G1, 162, 62, 1, smpBLK, 152);
+    END;
+    IF smpN <= 400 THEN
+      p1E := smpRuns * smpNs / smpN;
+      TEXTOUT_P("on average " + smpG(p1E) + " times", G1, 162, 70, 1, smpBLUE, 152);
+      TEXTOUT_P("(" + smpI(smpRuns) + " " + smpTm + " " + smpI(smpNs) + "/" + smpI(smpN) + ")", G1, 162, 82, 1, smpBLUE, 152);
+      TEXTOUT_P("fewest: " + smpI(p1Mn), G1, 162, 102, 1, smpBLK, 152);
+      TEXTOUT_P("most: " + smpI(p1Mx), G1, 162, 114, 1, smpBLK, 152);
+      TEXTOUT_P("Darker: chosen more often", G1, 162, 134, 1, smpGRAY, 152);
+      TEXTOUT_P("than the average.", G1, 162, 146, 1, smpGRAY, 152);
+    ELSE
+      p1E := smpRuns * smpNs / 20;
+      TEXTOUT_P("on average " + smpG(p1E) + " each", G1, 162, 82, 1, smpBLUE, 152);
+      TEXTOUT_P("fewest: " + smpI(p1Mn), G1, 162, 102, 1, smpBLK, 152);
+      TEXTOUT_P("most: " + smpI(p1Mx), G1, 162, 114, 1, smpBLK, 152);
+      TEXTOUT_P("Red dashes: the average.", G1, 162, 134, 1, smpGRAY, 152);
+    END;
+    smpUnder("Every unit has the same chance, so the counts differ only",
+             "by chance, and less and less, for their size, as samples add up.");
+  END;
+  smpShow({"Draw", "Size", "Order", smpTm + "100", "Help", "Back"});
+END;
+
+// The form for N and n.  Nothing changes unless both are allowed.
+smpSize1()
+BEGIN
+  LOCAL szN, szK, szOK;
+  szN := smpN; szK := smpNs;
+  szOK := INPUT({{szN,[0]},{szK,[0]}}, "Population and sample", {"N:", "n:"},
+                {"A whole number from 2 to 1,000,000", "A whole number from 1 to 100, and at most N"});
+  smpAfter();
+  IF szOK <> 1 THEN RETURN 0; END;
+  IF szN < 2 OR szN > 1000000 OR FP(szN) <> 0 THEN
+    MSGBOX("The population N is a whole number from 2 to 1,000,000, so nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  IF szK < 1 OR szK > 100 OR FP(szK) <> 0 THEN
+    MSGBOX("The sample n is a whole number from 1 to 100, so nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  IF szK > szN THEN
+    MSGBOX("A sample cannot be larger than its population: n is at most N, so nothing was changed.");
+    smpAfter(); RETURN 0;
+  END;
+  smpN := szN; smpNs := szK;
+  smpDraw1();
+  RETURN 1;
+END;
+
+// 100 more samples, counted: for N up to 400 how often each unit
+// was chosen, and above that how often each twentieth of 1 to N.
+// The tally stops at 1,000 samples.
+smpTally1()
+BEGIN
+  LOCAL tlR, tlI, tlV, tlT, tlK;
+  IF smpRuns >= 1000 THEN
+    smpNote := "1,000 samples is the most; Draw starts again.";
+    RETURN 0;
+  END;
+  IF smpRuns == 0 THEN
+    IF smpN <= 400 THEN smpHit := MAKELIST(0, tlK, 1, smpN); ELSE smpHit := MAKELIST(0, tlK, 1, 20); END;
+  END;
+  tlT := TICKS;
+  FOR tlR FROM 1 TO 100 DO
+    smpSRS(smpN, smpNs);
+    FOR tlI FROM 1 TO smpNs DO
+      tlV := smpS(tlI);
+      IF smpN <= 400 THEN
+        smpHit(tlV) := smpHit(tlV) + 1;
+      ELSE
+        tlK := MIN(20, IP(20 * (tlV - 1) / smpN) + 1);
+        smpHit(tlK) := smpHit(tlK) + 1;
+      END;
+    END;
+    IF TICKS - tlT > 400 THEN
+      smpWork("Working: sample " + smpI(smpRuns + tlR) + " of " + smpI(smpRuns + 100));
+      tlT := TICKS;
+    END;
+  END;
+  smpRuns := smpRuns + 100;
+  smpPk := 0;
+  RETURN 1;
+END;
+
+// A tap on the picture: which unit, and what became of it.  On the
+// band (N above 400), which row: its first and last units, and how
+// many of this sample are in it, or how often it was chosen.
+smpTap1(t1X, t1Y)
+BEGIN
+  LOCAL t1U, t1I, t1P, t1R, t1A, t1B;
+  LOCAL t1S, t1C;
+  IF smpGBand == 1 THEN
+    IF t1X < 6 OR t1X > 156 OR t1Y < smpGy0 OR t1Y >= smpGy0 + 120 THEN RETURN 0; END;
+    t1R := IP((t1Y - smpGy0) / 6) + 1;
+    // the units of row t1R, those with 20(v - 1)/N from t1R - 1 to
+    // just below t1R (smpPage1 and smpTally1 use the same rule)
+    t1A := CEILING((t1R - 1) * smpN / 20) + 1;
+    t1B := CEILING(t1R * smpN / 20);
+    t1S := "Units " + smpI(t1A) + " to " + smpI(t1B) + ": ";
+    IF smpRuns > 0 THEN
+      t1C := smpHit(t1R);
+      smpNote := t1S + "chosen " + smpPl(t1C, "time") + " in " + smpI(smpRuns) + " samples.";
+    ELSE
+      t1C := 0;
+      FOR t1I FROM 1 TO SIZE(smpS) DO
+        IF MIN(20, IP(20 * (smpS(t1I) - 1) / smpN) + 1) == t1R THEN t1C := t1C + 1; END;
+      END;
+      IF t1C == 0 THEN
+        smpNote := t1S + "none of this sample.";
+      ELSE
+        smpNote := t1S + smpI(t1C) + " of this sample.";
+      END;
+    END;
+    RETURN 1;
+  END;
+  t1U := smpUnitAt(t1X, t1Y);
+  IF t1U == 0 THEN RETURN 0; END;
+  smpPk := t1U;
+  IF smpRuns > 0 THEN
+    t1C := smpHit(t1U);
+    smpNote := "Unit " + smpI(t1U) + " was chosen " + smpPl(t1C, "time") + " in " + smpI(smpRuns) + " samples.";
+    RETURN 1;
+  END;
+  t1P := 0;
+  FOR t1I FROM 1 TO SIZE(smpS) DO
+    IF smpS(t1I) == t1U THEN t1P := t1I; END;
+  END;
+  IF t1P == 0 THEN
+    smpNote := "Unit " + smpI(t1U) + " is not in this sample.";
+  ELSE
+    smpNote := "Unit " + smpI(t1U) + " is in the sample: it was drawn " + smpOrdn(t1P) + ".";
+  END;
+  RETURN 1;
+END;

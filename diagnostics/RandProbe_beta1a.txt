@@ -1,0 +1,98 @@
+#pragma mode( separator(.,;) integer(h32) )
+// RandProbe beta 1a (29 Nov 2026, round 27).  Beta 1 ran on the Virtual Calculator at 02:35 and read
+//  MAKELIST of 10,000 whole and of 20,000 an error; 1a asks 10,001, 12,000 and 16,000 too, and whether D9, a
+//  list of the Statistics 1Var app, takes 10,000 values (it is emptied again at the end).
+// RandProbe beta 1 (29 Nov 2026, round 27).  What SampleLab takes for granted about the
+// calculator's random numbers, read off the screen of the Virtual Calculator:
+//  1. HP's Command tree: RANDSEED(3.14); RANDOM(5) gives 3.34681220106.
+//  2. The same seed gives the same numbers (hp-prime-kit measured a - b = 0).
+//  3. RANDINT(1, 6): both ends drawn, nothing outside, 6,000 draws.
+//  4. RANDINT(1, 1000000): the smallest and largest of 5,000 draws.
+//  5. RANDOM: 10,000 draws, min, max and mean, and the time they took.
+//  6. RANDINT(3, 1, 6), the three-argument form: what kind of thing comes back.
+//  7. randperm(4): a random order of 0 to 3 (the User Guide) or of 1 to 4 (HP's AP sheet 68).
+//  8. How long a list may be: MAKELIST of 10,000 and of 20,000.
+//  9. RANDNORM(0, 1): the mean and SD of 2,000 draws.
+// Code is ASCII; every name carries rnp.  Run from Home: RandProbe
+EXPORT RandProbe()
+BEGIN
+  LOCAL rnpA, rnpB, rnpI, rnpK, rnpC, rnpL;
+  LOCAL rnpMn, rnpMx, rnpS, rnpT, rnpT2, rnpQ;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;
+  PRINT();
+  PRINT("RandProbe beta 1a");
+  // 1
+  RANDSEED(3.14);
+  rnpA := RANDOM(5);
+  PRINT("1 RANDSEED(3.14) RANDOM(5)= " + STRING(rnpA));
+  // 2
+  RANDSEED(1); rnpA := RANDOM; RANDSEED(1); rnpB := RANDOM;
+  PRINT("2 same seed: a-b= " + STRING(rnpA - rnpB) + " a= " + STRING(rnpA));
+  // 3
+  rnpC := MAKELIST(0, rnpI, 1, 8);
+  FOR rnpI FROM 1 TO 6000 DO
+    rnpK := RANDINT(1, 6);
+    IF rnpK >= 1 AND rnpK <= 6 AND rnpK == IP(rnpK) THEN
+      rnpC(rnpK) := rnpC(rnpK) + 1;
+    ELSE
+      rnpC(8) := rnpC(8) + 1;
+    END;
+  END;
+  PRINT("3 RANDINT(1,6): " + STRING(rnpC(1)) + " " + STRING(rnpC(2)) + " " + STRING(rnpC(3)) + " " + STRING(rnpC(4)) + " " + STRING(rnpC(5)) + " " + STRING(rnpC(6)) + " out " + STRING(rnpC(8)));
+  // 4
+  rnpMn := 2000000; rnpMx := -1;
+  FOR rnpI FROM 1 TO 5000 DO
+    rnpK := RANDINT(1, 1000000);
+    IF rnpK < rnpMn THEN rnpMn := rnpK; END;
+    IF rnpK > rnpMx THEN rnpMx := rnpK; END;
+  END;
+  PRINT("4 RANDINT(1,1E6): min " + STRING(rnpMn) + " max " + STRING(rnpMx));
+  // 5
+  rnpMn := 2; rnpMx := -1; rnpS := 0;
+  rnpT := TICKS;
+  FOR rnpI FROM 1 TO 10000 DO
+    rnpA := RANDOM;
+    rnpS := rnpS + rnpA;
+    IF rnpA < rnpMn THEN rnpMn := rnpA; END;
+    IF rnpA > rnpMx THEN rnpMx := rnpA; END;
+  END;
+  rnpT2 := TICKS;
+  PRINT("5 RANDOM: min " + STRING(rnpMn) + " max " + STRING(rnpMx));
+  PRINT("  mean " + STRING(rnpS / 10000) + " ms " + STRING(rnpT2 - rnpT));
+  // 6
+  rnpL := RANDINT(3, 1, 6);
+  PRINT("6 RANDINT(3,1,6): TYPE " + STRING(TYPE(rnpL)) + " " + STRING(rnpL));
+  // 7
+  IFERR
+    rnpL := randperm(4);
+    PRINT("7 randperm(4): " + STRING(rnpL));
+  THEN
+    PRINT("7 randperm(4): error");
+  END;
+  // 8
+  IFERR rnpL := MAKELIST(rnpI, rnpI, 1, 10000); rnpQ := SIZE(rnpL); THEN rnpQ := -1; END;
+  rnpA := rnpQ;
+  IFERR rnpL := MAKELIST(rnpI, rnpI, 1, 20000); rnpQ := SIZE(rnpL); THEN rnpQ := -1; END;
+  rnpB := rnpQ;
+  IFERR rnpL := MAKELIST(rnpI, rnpI, 1, 10001); rnpQ := SIZE(rnpL); THEN rnpQ := -1; END;
+  rnpS := rnpQ;
+  IFERR rnpL := MAKELIST(rnpI, rnpI, 1, 12000); rnpQ := SIZE(rnpL); THEN rnpQ := -1; END;
+  rnpT := rnpQ;
+  IFERR rnpL := MAKELIST(rnpI, rnpI, 1, 16000); rnpQ := SIZE(rnpL); THEN rnpQ := -1; END;
+  PRINT("8 MAKELIST 10000 " + STRING(rnpA) + " 10001 " + STRING(rnpS) + " 12000 " + STRING(rnpT) + " 16000 " + STRING(rnpQ) + " 20000 " + STRING(rnpB));
+  IFERR D9 := MAKELIST(rnpI, rnpI, 1, 10000); rnpQ := SIZE(D9); THEN rnpQ := -1; END;
+  D9 := {};
+  PRINT("  D9 of 10000: " + STRING(rnpQ) + ", emptied: " + STRING(SIZE(D9)));
+  // 9
+  rnpS := 0; rnpQ := 0;
+  rnpL := MAKELIST(0, rnpI, 1, 2000);
+  FOR rnpI FROM 1 TO 2000 DO
+    rnpL(rnpI) := RANDNORM(0, 1);
+    rnpS := rnpS + rnpL(rnpI);
+  END;
+  rnpA := rnpS / 2000;
+  FOR rnpI FROM 1 TO 2000 DO rnpQ := rnpQ + (rnpL(rnpI) - rnpA)^2; END;
+  PRINT("9 RANDNORM: mean " + STRING(ROUND(rnpA, 4)) + " sd " + STRING(ROUND((rnpQ / 1999)^0.5, 4)));
+  WAIT(-1);
+  RETURN "RandProbe: done";
+END;
