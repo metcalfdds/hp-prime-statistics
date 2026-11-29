@@ -1,0 +1,716 @@
+
+
+// ------------------------------------------------------------
+// WHAT THE KEYS AND TAPS DO
+// ------------------------------------------------------------
+
+// + and -: the next width on the ladder, wider or narrower, the
+// first class starting again at the largest multiple of the width
+// at or below the least value.
+dscWidth(wdD)
+BEGIN
+  LOCAL wdW;
+  IF dscSrc == 5 THEN dscNote := "A table's marks fix its classes, so + and " + dscMn + " leave them alone."; RETURN 0; END;
+  IF wdD > 0 AND dscK == 1 THEN dscNote := "Every value is in one class already, so wider classes add nothing."; RETURN 0; END;
+  wdW := dscWNext(dscW, wdD);
+  IF wdW < 0 THEN
+    IF wdD < 0 AND dscU > 0 AND dscW <= dscU * 1.0000001 THEN
+      dscNote := "The unit of the data, " + dscV(dscU) + ", is the narrowest a class can be.";
+    ELSE
+      IF wdD > 0 THEN
+        dscNote := "No wider class is needed, as the arrows can put every value in one.";
+      ELSE
+        dscNote := "Narrower classes would be more than 40, too many to show.";
+      END;
+    END;
+    RETURN 0;
+  END;
+  dscW := wdW; dscL1 := dscStart0(wdW);
+  dscBuild();
+  dscNote := dscFit("Width " + dscV(dscW) + ": " + dscKs(dscK) + ", the first " + dscLabel(1) + ".", "Width " + dscV(dscW) + ": " + dscKs(dscK) + ".");
+  RETURN 1;
+END;
+
+// Left and right: the first class's start moves down or up by one
+// unit of the data (a tenth of the width for finer data), round and
+// round through the starts that keep the least value in the first
+// class.
+dscShift(shD)
+BEGIN
+  LOCAL shS, shL, shLo, shE;
+  IF dscSrc == 5 THEN dscNote := "A table's marks fix its classes, so the arrows leave them alone."; RETURN 0; END;
+  IF dscU > 0 AND dscW <= dscU * 1.0000001 THEN
+    dscNote := "Classes one unit wide have just one start, so the arrows stay put.";
+    RETURN 0;
+  END;
+  shS := dscU;
+  IF dscU == 0 THEN shS := dscW / 10; END;
+  shE := shS * 0.000001;
+  shL := dscL1 + shD * shS;
+  // the starts that keep the least value in the first class: a lower
+  // limit from (least - width + unit) up to the least value itself;
+  // for finer data, a lower boundary above (least - width), up to the
+  // least value
+  IF shL > dscMin + shE THEN shL := shL - dscW; END;
+  IF dscU > 0 THEN
+    shLo := dscMin - dscW + dscU;
+    IF shL < shLo - shE THEN shL := shL + dscW; END;
+  ELSE
+    shLo := dscMin - dscW;
+    IF shL <= shLo + shE THEN shL := shL + dscW; END;
+  END;
+  // round off what binary or 12-digit arithmetic may have added to a
+  // step: to a whole number of units, or for finer data to a
+  // millionth of a step, which keeps a start as small as 1E-15
+  IF dscU > 0 THEN shL := ROUND(shL / dscU, 0) * dscU; ELSE shL := ROUND(shL / shS, 6) * shS; END;
+  dscL1 := shL;
+  dscBuild();
+  dscNote := dscFit("The first class is " + dscLabel(1) + " now: " + dscKs(dscK) + ".", "The first class starts at " + dscV(dscL1) + " now: " + dscKs(dscK) + ".");
+  RETURN 1;
+END;
+
+// Up and down: the class picked (pages 1 and 2), the ogive's percent
+// (page 3: up is a higher percent), or the row of page 4.
+dscUpDown(udD)
+BEGIN
+  IF dscView == 3 THEN
+    dscOP := MAX(1, MIN(99, dscOP - udD));
+    RETURN 0;
+  END;
+  IF dscView == 4 THEN
+    dscSP := dscSP + udD;
+    IF dscSP < 1 THEN dscSP := dscRows(); END;
+    IF dscSP > dscRows() THEN dscSP := 1; END;
+    RETURN 0;
+  END;
+  dscPk := dscPk + udD;
+  IF dscPk < 1 THEN dscPk := dscK; END;
+  IF dscPk > dscK THEN dscPk := 1; END;
+  // the picked row stays on the table's screen
+  IF dscPk < dscTop THEN dscTop := dscPk; END;
+  IF dscPk > dscTop + 9 THEN dscTop := dscPk - 9; END;
+  dscNote := dscClassNote(dscPk);
+  RETURN 0;
+END;
+
+// A tap above the soft keys: a row of the table, a bar of the
+// histogram, a row of page 4 (a second tap on the row picked shows
+// its work).  The ogive's taps go to dscDragOg.
+dscTap(tpX, tpY)
+BEGIN
+  LOCAL tpJ, tpV, tpX0, tpLo, tpHi, tpMx;
+  IF dscView == 1 THEN
+    IF tpY < 34 OR tpY > 154 THEN RETURN 0; END;
+    tpJ := IP((tpY - 34) / 12) + dscTop;
+    IF tpJ >= 1 AND tpJ <= MIN(dscK, dscTop + 9) THEN
+      dscPk := tpJ; dscNote := dscClassNote(tpJ);
+    END;
+    RETURN 0;
+  END;
+  IF dscView == 2 THEN
+    IF tpY < 28 OR tpY > 166 THEN RETURN 0; END;
+    tpMx := dscHTop();
+    tpX0 := MAX(30, CEILING(dscTW(dscI(tpMx(1)))) + 8);
+    tpLo := dscB0 - dscW; tpHi := dscB0 + (dscK + 1) * dscW;
+    IF tpX < tpX0 OR tpX > 312 THEN RETURN 0; END;
+    tpV := tpLo + (tpX - tpX0) / (312 - tpX0) * (tpHi - tpLo);
+    tpJ := FLOOR((tpV - dscB0) / dscW) + 1;
+    IF tpJ >= 1 AND tpJ <= dscK THEN dscPk := tpJ; dscNote := dscClassNote(tpJ); END;
+    RETURN 0;
+  END;
+  IF dscView == 4 THEN
+    IF tpY < 34 OR tpY > 34 + 12 * dscRows() THEN RETURN 0; END;
+    tpJ := IP((tpY - 34) / 12) + 1;
+    IF tpJ < 1 OR tpJ > dscRows() THEN RETURN 0; END;
+    IF tpJ == dscSP THEN dscWork(tpJ); ELSE dscSP := tpJ; END;
+  END;
+  RETURN 0;
+END;
+
+// A finger on the ogive: its height sets the percent, and the marker
+// follows the finger until it lifts.
+dscDragOg(dgX, dgY)
+BEGIN
+  LOCAL dgM, dgM1, dgK, dgP;
+  IF dgX < 30 THEN dscDrain(); RETURN 0; END;
+  dgP := dscOgP(dgY);
+  IF dgP > 0 THEN dscOP := dgP; dscDraw(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      dgP := dscOgP(dgM1(2));
+      IF dgP > 0 AND dgP <> dscOP THEN dscOP := dgP; dscDraw(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  dscDrain();
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE WORK: how a number of page 4 comes from the table
+// ------------------------------------------------------------
+
+// A paragraph on a page from y on, its words wrapped at the page's
+// 296 pixels; returns the y below its last line.  A "~" joins two
+// words that must stay on one line (n x 25/100 = 108, or a class
+// such as -51 to -42) and is drawn as a space.  Two spaces after a
+// sentence stay two.
+dscPara(paS, paY, paC)
+BEGIN
+  LOCAL paT, paI, paW, paL, paN, paY1;
+  paT := paS + " "; paL := ""; paY1 := paY;
+  WHILE DIM(paT) > 0 DO
+    paI := INSTRING(paT, " ");
+    // LEFT(s, 0) is the WHOLE string on the Prime (Lessons Learned
+    // s3), so a space in first place is a word of its own, ""
+    paW := "";
+    IF paI > 1 THEN paW := LEFT(paT, paI - 1); END;
+    paT := MID(paT, paI + 1);
+    IF DIM(paW) == 0 THEN
+      IF DIM(paL) > 0 THEN paL := paL + " "; END;
+    ELSE
+      paW := dscUnGlue(paW);
+      IF DIM(paL) == 0 THEN paN := paW; ELSE paN := paL + " " + paW; END;
+      IF dscTW(paN) > 296 AND DIM(paL) > 0 THEN
+        dscLn(paL, paY1, paC); paY1 := paY1 + 13; paL := paW;
+      ELSE
+        paL := paN;
+      END;
+    END;
+  END;
+  IF DIM(paL) > 0 THEN dscLn(paL, paY1, paC); paY1 := paY1 + 13; END;
+  RETURN paY1;
+END;
+
+// A word of dscPara with each "~" drawn as a space.
+dscUnGlue(ugS)
+BEGIN
+  LOCAL ugT, ugI;
+  ugT := ugS;
+  ugI := INSTRING(ugT, "~");
+  WHILE ugI > 0 DO
+    IF ugI > 1 THEN ugT := LEFT(ugT, ugI - 1) + " " + MID(ugT, ugI + 1); ELSE ugT := " " + MID(ugT, 2); END;
+    ugI := INSTRING(ugT, "~");
+  END;
+  RETURN ugT;
+END;
+
+// A text with each space turned into dscPara's "~", so that it stays
+// on one line: a class's name such as -51 to -42.
+dscGlue(glS)
+BEGIN
+  LOCAL glT, glI;
+  glT := glS;
+  glI := INSTRING(glT, " ");
+  WHILE glI > 0 DO
+    IF glI > 1 THEN glT := LEFT(glT, glI - 1) + "~" + MID(glT, glI + 1); ELSE glT := "~" + MID(glT, 2); END;
+    glI := INSTRING(glT, " ");
+  END;
+  RETURN glT;
+END;
+
+// The fewest decimals, from d + 1 up, at which a step shown rounded
+// still gives the answer: ROUND(a + ROUND(x, e), d) = ROUND(a + x, d),
+// so that a line "a + x = answer" checks from the screen.
+dscStepD(sdA, sdX, sdD)
+BEGIN
+  LOCAL sdE;
+  FOR sdE FROM sdD + 1 TO MIN(12, sdD + 6) DO
+    IF ROUND(sdA + ROUND(sdX, sdE), sdD) == ROUND(sdA + sdX, sdD) THEN RETURN sdE; END;
+  END;
+  RETURN MIN(12, sdD + 6);
+END;
+
+// The mean: each class's mark counted f times.
+dscWMean()
+BEGIN
+  LOCAL wmT, wmY;
+  dscPage("How the mean comes from the table", dscGRN, dscWHT);
+  dscLn("Each value is taken to sit at its class's mark m, so each", 30, dscBLK);
+  dscLn("mark counts f times, once for each value in its class:", 43, dscBLK);
+  dscLn(dscXB + " = (sum of f " + dscTm + " m) / n", 61, dscBLUE);
+  wmT := "  = (" + dscI(dscFq(1)) + " " + dscTm + " " + dscV(dscMk(1));
+  IF dscK >= 2 THEN wmT := wmT + " + " + dscI(dscFq(2)) + " " + dscTm + " " + dscV(dscMk(2)); END;
+  IF dscK >= 4 THEN wmT := wmT + " + ..."; END;
+  IF dscK >= 3 THEN wmT := wmT + " + " + dscI(dscFq(dscK)) + " " + dscTm + " " + dscV(dscMk(dscK)); END;
+  wmT := wmT + ") / " + dscI(dscN);
+  IF dscTW(wmT) > 296 THEN wmT := "  = (the sum over the " + dscKs(dscK) + ") / " + dscI(dscN); END;
+  dscLn(wmT, 74, dscBLUE);
+  // a line with large numbers wraps before its / or = (dscPara)
+  wmY := dscPara("~~=~" + dscSumT(dscGS(10)) + " /~" + dscI(dscN) + " =~" + dscST(4), 87, dscBLUE);
+  IF dscSrc <> 5 THEN
+    wmY := dscPara("From the raw values: " + dscSumT(dscRS(10)) + " /~" + dscI(dscN) + " =~" + dscST(5), wmY + 5, dscGRAY);
+    IF DIM(dscST(6)) > 0 THEN
+      dscPara("Grouping moved the mean by " + dscST(6) + ", because a value can lie anywhere in its class, not only at the mark.", wmY + 5, dscMAG);
+    END;
+  END;
+  RETURN dscPgEnd("Tap or any key = back to the statistics");
+END;
+
+// s and s squared: the marks' deviations from the mean.
+dscWSd()
+BEGIN
+  LOCAL wsQ, wsD, wsE, wsM, wsN, wsS;
+  LOCAL wsK, wsW, wsY;
+  wsS := "s" + dscSp2;
+  dscPage("How s comes from the table", dscGRN, dscWHT);
+  IF dscN < 2 THEN
+    dscLn("s needs two values or more, and the table counts " + dscI(dscN) + ".", 30, dscBLK);
+    RETURN dscPgEnd("Tap or any key = back to the statistics");
+  END;
+  dscLn(wsS + " = (sum of f " + dscTm + " (m " + dscMn + " " + dscXB + ")" + dscSp2 + ") / (n " + dscMn + " 1)", 30, dscBLUE);
+  // the sum shown with the fewest decimals from s squared's that give
+  // s squared as shown when it is divided by (n - 1); the mean shown
+  // with enough decimals that the sum checks from it: the sum taken
+  // from a mean off by e is larger by n e^2
+  wsQ := dscGS(11); wsN := dscN - 1; wsD := dscDd(9);
+  wsE := wsD;
+  WHILE wsE < MIN(12, wsD + 6) AND ROUND(ROUND(wsQ, wsE) / wsN, wsD) <> ROUND(wsQ / wsN, wsD) DO wsE := wsE + 1; END;
+  wsK := dscDd(2);
+  WHILE wsK < 12 AND dscN * (dscGS(1) - ROUND(dscGS(1), wsK)) ^ 2 >= 0.4 * 10 ^ (-wsE) DO wsK := wsK + 1; END;
+  // a mean of 10,000,000 or more is written as dscG writes it, and
+  // STRING is never asked for one of 10^12 or more (it would answer
+  // in the calculator's own scientific form)
+  IF ABS(dscGS(1)) >= 10000000 THEN wsM := dscG(dscGS(1)); ELSE wsM := dscF(dscGS(1), wsK); END;
+  dscLn("with " + dscXB + " = " + wsM + ", from the table:", 43, dscBLK);
+  wsW := dscFS(wsQ, wsE);
+  dscLn("sum of f " + dscTm + " (m " + dscMn + " " + dscXB + ")" + dscSp2 + " = " + wsW, 61, dscBLUE);
+  wsY := dscPara(wsS + "~=~" + wsW + " /~" + dscI(wsN) + " =~" + dscST(25), 74, dscBLUE);
+  dscLn("s = " + dscSq + dscST(25) + " = " + dscST(22), wsY, dscBLUE);
+  wsY := wsY + 13;
+  IF dscSrc <> 5 THEN
+    wsY := dscPara("From the raw values: " + wsS + "~=~" + dscST(26) + ", s~=~" + dscST(23) + ".", wsY + 5, dscGRAY);
+  END;
+  IF dscRows() == 11 THEN
+    dscPara("Grouping adds about w" + dscSp2 + "/12 to " + wsS + " when the classes are narrow and the values run on smoothly.  Sheppard's correction takes it off: w" + dscSp2 + "/12~=~" + dscV(ROUND(dscW ^ 2 / 12, dscDd(9) + 2)) + ".", wsY + 5, dscMAG);
+  END;
+  RETURN dscPgEnd("Tap or any key = back to the statistics");
+END;
+
+// The median and the quartiles: the class where the cumulative count
+// reaches n p/100, and its values spread evenly across it.
+dscWPct(wpP)
+BEGIN
+  LOCAL wpT, wpJ, wpC, wpF, wpL, wpX;
+  LOCAL wpR, wpN, wpH, wpD, wpE, wpS;
+  LOCAL wpA, wpB, wpY, wpU, wpZ;
+  wpJ := dscPctJ(wpP);
+  wpT := dscN * wpP / 100;
+  wpC := 0;
+  IF wpJ > 1 THEN wpC := dscC(wpJ - 1); END;
+  wpF := dscFq(wpJ);
+  wpL := dscB0 + (wpJ - 1) * dscW;
+  IF wpP == 50 THEN wpR := 3; wpN := "the median"; wpH := "half"; wpS := "median"; END;
+  IF wpP == 25 THEN wpR := 5; wpN := "Q1"; wpH := "a quarter"; wpS := "Q1"; END;
+  IF wpP == 75 THEN wpR := 6; wpN := "Q3"; wpH := "three quarters"; wpS := "Q3"; END;
+  wpD := dscDd(wpR);
+  wpX := (wpT - wpC) / wpF * dscW;
+  wpE := dscStepD(wpL, wpX, wpD);
+  dscPage("How " + wpN + " comes from the table", dscGRN, dscWHT);
+  // the words wrap (dscPara), so that a long class name or a large n
+  // cannot run off the page
+  wpA := dscI(wpC) + " values lie"; IF wpC == 1 THEN wpA := "1 value lies"; END;
+  wpB := dscI(wpF) + " are"; IF wpF == 1 THEN wpB := "1 is"; END;
+  wpU := wpS; IF wpP == 50 THEN wpU := "The median"; END;
+  wpY := dscPara(wpU + " has " + wpH + " of the values below it, so the cumulative counts must reach n~" + dscTm + "~" + dscI(wpP) + "/100~=~" + dscI(dscN) + "~" + dscTm + "~" + dscI(wpP) + "/100~=~" + dscT(wpT) + ".  They reach it in the class " + dscGlue(dscLabel(wpJ)) + ", where " + wpA + " below it (C) and " + wpB + " in it (f).  Its lower boundary is L~=~" + dscV(wpL) + ", and the width is w~=~" + dscV(dscW) + ".", 30, dscBLK);
+  dscLn("Spread the class's values evenly across it:", wpY + 5, dscBLUE);
+  dscLn(wpS + " = L + (" + dscT(wpT) + " " + dscMn + " C)/f " + dscTm + " w", wpY + 18, dscBLUE);
+  wpZ := dscPara("~~=~" + dscV(wpL) + " +~(" + dscT(wpT) + "~" + dscMn + "~" + dscI(wpC) + ")/" + dscI(wpF) + "~" + dscTm + "~" + dscV(dscW), wpY + 31, dscBLUE);
+  wpZ := dscPara("~~=~" + dscV(wpL) + " +~" + dscFS(wpX, wpE) + " =~" + dscST(3 * wpR - 2), wpZ, dscBLUE);
+  IF dscSrc <> 5 THEN
+    IF wpP == 50 THEN
+      dscPara("From the raw values: " + dscST(3 * wpR - 1) + ", the middle of the sorted values.", wpZ + 5, dscGRAY);
+    ELSE
+      dscPara("From the raw values: " + dscST(3 * wpR - 1) + ", by the Prime's rule (Help 7).", wpZ + 5, dscGRAY);
+    END;
+  END;
+  RETURN dscPgEnd("Tap or any key = back to the statistics");
+END;
+
+// The mode: in the class with the largest count, leaning toward the
+// larger neighbor.
+dscWMode()
+BEGIN
+  LOCAL wdJ, wdF, wdA, wdB, wdD1, wdD2;
+  LOCAL wdL, wdX, wdE, wdS, wdY, wdZ;
+  wdJ := dscGS(9); wdF := dscFq(wdJ);
+  wdA := 0; IF wdJ > 1 THEN wdA := dscFq(wdJ - 1); END;
+  wdB := 0; IF wdJ < dscK THEN wdB := dscFq(wdJ + 1); END;
+  wdD1 := wdF - wdA; wdD2 := wdF - wdB;
+  wdL := dscB0 + (wdJ - 1) * dscW;
+  dscPage("How the mode comes from the table", dscGRN, dscWHT);
+  wdY := dscPara("The modal class, the one that holds the most values, is " + dscGlue(dscLabel(wdJ)) + ", with " + dscI(wdF) + ".  The class before it holds " + dscI(wdA) + ", and the one after it " + dscI(wdB) + " (a class beyond the table's ends counts~0).", 30, dscBLK);
+  dscLn("d" + dscS1 + " = " + dscI(wdF) + " " + dscMn + " " + dscI(wdA) + " = " + dscI(wdD1) + ",   d" + dscS2 + " = " + dscI(wdF) + " " + dscMn + " " + dscI(wdB) + " = " + dscI(wdD2), wdY + 5, dscBLK);
+  dscLn("The mode leans toward the larger neighbor:", wdY + 23, dscBLUE);
+  dscLn("mode = L + d" + dscS1 + "/(d" + dscS1 + " + d" + dscS2 + ") " + dscTm + " w", wdY + 36, dscBLUE);
+  wdZ := wdY + 49;
+  IF wdD1 + wdD2 > 0 THEN
+    wdX := wdD1 / (wdD1 + wdD2) * dscW;
+    wdE := dscStepD(wdL, wdX, dscDd(4));
+    wdZ := dscPara("~~=~" + dscV(wdL) + " +~" + dscI(wdD1) + "/" + dscI(wdD1 + wdD2) + "~" + dscTm + "~" + dscV(dscW) + " =~" + dscV(wdL) + " +~" + dscFS(wdX, wdE), wdZ, dscBLUE);
+    wdS := dscST(10);
+    IF wdS == "tie" THEN wdS := dscFS(dscGS(7), dscDd(4)); END;
+    dscLn("  = " + wdS, wdZ, dscBLUE);
+    wdZ := wdZ + 13;
+  END;
+  IF dscGS(8) > 1 THEN
+    dscPara(dscI(dscGS(8)) + " classes tie for the most values, so the table has no single mode, and page 4 says tie: this one is worked from the first of them.", wdZ + 5, dscMAG);
+  ELSE
+    IF dscSrc <> 5 THEN
+      IF dscRS(8) == 1 THEN
+        dscPara("Every raw value comes once, so no value is most common.", wdZ + 5, dscGRAY);
+      ELSE
+        IF dscRS(9) > 1 THEN
+          dscPara("Raw values tie for the most common, each " + dscI(dscRS(8)) + " times.", wdZ + 5, dscGRAY);
+        ELSE
+          dscPara("The most common raw value is " + dscST(11) + ", which comes " + dscI(dscRS(8)) + " times.", wdZ + 5, dscGRAY);
+        END;
+      END;
+    END;
+  END;
+  RETURN dscPgEnd("Tap or any key = back to the statistics");
+END;
+
+// A row of page 4 picked twice (or with Enter): its work page, or a
+// sentence in a box for the rows that need no page.  A box shows five
+// lines and wraps its words itself, so a sentence that holds several
+// numbers of 12 digits goes in two boxes, the table's and the raw
+// values' (tools/msgbox_fit_v1.py; Lessons Learned v7zzg).
+dscWork(wkI)
+BEGIN
+  IF wkI == 2 THEN dscWMean(); END;
+  IF wkI == 3 THEN dscWPct(50); END;
+  IF wkI == 4 THEN dscWMode(); END;
+  IF wkI == 5 THEN dscWPct(25); END;
+  IF wkI == 6 THEN dscWPct(75); END;
+  IF wkI == 8 OR wkI == 9 THEN dscWSd(); END;
+  IF wkI == 1 THEN
+    MSGBOX("n is the number of values, and the counts of the " + dscKs(dscK) + " add up to " + dscI(dscN) + ".");
+    dscAfter();
+  END;
+  // the IQR and the range: two boxes, the table's and the raw values'
+  IF wkI == 7 THEN
+    MSGBOX("From the table, IQR = Q3 " + dscMn + " Q1 = " + dscST(16) + " " + dscMn + " " + dscST(13) + " = " + dscST(19) + ", with Q1 and Q3 as page 4 shows them.");
+    dscAfter();
+    IF dscSrc <> 5 THEN
+      MSGBOX("From the raw values, IQR = Q3 " + dscMn + " Q1 = " + dscST(17) + " " + dscMn + " " + dscST(14) + " = " + dscST(20) + ".");
+      dscAfter();
+    END;
+  END;
+  IF wkI == 10 THEN
+    MSGBOX("The classes run from " + dscV(dscB0) + " to " + dscV(dscB0 + dscK * dscW) + ", so the values span " + dscV(dscK * dscW) + " at most.");
+    dscAfter();
+    IF dscSrc <> 5 THEN
+      MSGBOX("The raw values run from " + dscV(dscMin) + " to " + dscV(dscMax) + ", a range of " + dscV(dscMax - dscMin) + ".");
+      dscAfter();
+    END;
+  END;
+  IF wkI == 11 THEN
+    IF dscST(31) == "none" THEN
+      MSGBOX("Sheppard's correction takes w" + dscSp2 + "/12 off s" + dscSp2 + ", and here that leaves nothing, so it does not apply.");
+    ELSE
+      MSGBOX("Sheppard's correction: s = " + dscSq + "(s" + dscSp2 + " " + dscMn + " w" + dscSp2 + "/12) = " + dscSq + "(" + dscST(25) + " " + dscMn + " " + dscV(ROUND(dscW ^ 2 / 12, dscDd(9) + 2)) + ") = " + dscST(31) + ".  It suits measurements more than counts.");
+    END;
+    dscAfter();
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE DATA: the Rossi data, a list, or a table of the student's
+// ------------------------------------------------------------
+
+// The Rossi data: three columns of the 432 men.
+dscRossi(roI)
+BEGIN
+  IF roI == 1 THEN dscSetRaw(dscRA, "Rossi: age at release", "man", "men", 1); END;
+  IF roI == 2 THEN dscSetRaw(dscRP, "Rossi: prior convictions", "man", "men", 2); END;
+  IF roI == 3 THEN dscSetRaw(dscRW, "Rossi: weeks to re-arrest", "man", "men", 3); END;
+  dscNote := dscName + ": " + dscCnt(dscN) + ", " + dscKs(dscK) + " (Sturges' rule).";
+END;
+
+// The name of list number i: 0 to 9 are C0 to C9 (the Statistics
+// 2Var app), 10 to 19 are D0 to D9 (the Statistics 1Var app).
+dscLName(lnI)
+BEGIN
+  IF lnI < 10 THEN RETURN "C" + dscF(lnI, 0); END;
+  RETURN "D" + dscF(lnI - 10, 0);
+END;
+
+// List number i, or {} when it is empty, not a list, not there yet
+// (the first read is inside IFERR: a list does not exist until its
+// app has been opened once), or holds a number of 1E50 or more,
+// which cannot be squared on the Prime, or something that is not a
+// number (a sentence says so).
+dscRdL(rlI)
+BEGIN
+  LOCAL rlL, rlJ, rlOk;
+  rlL := {};
+  IFERR
+    IF rlI == 0 THEN rlL := C0; END;
+    IF rlI == 1 THEN rlL := C1; END;
+    IF rlI == 2 THEN rlL := C2; END;
+    IF rlI == 3 THEN rlL := C3; END;
+    IF rlI == 4 THEN rlL := C4; END;
+    IF rlI == 5 THEN rlL := C5; END;
+    IF rlI == 6 THEN rlL := C6; END;
+    IF rlI == 7 THEN rlL := C7; END;
+    IF rlI == 8 THEN rlL := C8; END;
+    IF rlI == 9 THEN rlL := C9; END;
+    IF rlI == 10 THEN rlL := D0; END;
+    IF rlI == 11 THEN rlL := D1; END;
+    IF rlI == 12 THEN rlL := D2; END;
+    IF rlI == 13 THEN rlL := D3; END;
+    IF rlI == 14 THEN rlL := D4; END;
+    IF rlI == 15 THEN rlL := D5; END;
+    IF rlI == 16 THEN rlL := D6; END;
+    IF rlI == 17 THEN rlL := D7; END;
+    IF rlI == 18 THEN rlL := D8; END;
+    IF rlI == 19 THEN rlL := D9; END;
+  THEN
+    rlL := {};
+  END;
+  IF TYPE(rlL) <> 6 THEN RETURN {}; END;
+  rlOk := 1;
+  IFERR
+    FOR rlJ FROM 1 TO SIZE(rlL) DO
+      IF ABS(rlL(rlJ)) >= 1E50 THEN rlOk := 0; END;
+    END;
+  THEN
+    rlOk := -1;
+  END;
+  IF rlOk == 0 THEN
+    MSGBOX(dscLName(rlI) + " holds a number of 1E50 or more, which is too large to square, so DescribeLab leaves " + dscLName(rlI) + " out.");
+    dscAfter();
+  END;
+  IF rlOk == -1 THEN
+    MSGBOX(dscLName(rlI) + " holds something that is not a number, so DescribeLab leaves " + dscLName(rlI) + " out.");
+    dscAfter();
+  END;
+  IF rlOk < 1 THEN RETURN {}; END;
+  RETURN rlL;
+END;
+
+// The student's own list of raw values, from C0 to C9 and D0 to D9.
+// Nothing changes until the list has been read and checked.
+dscMyList()
+BEGIN
+  LOCAL mlI, mlL, mlIt, mlNo, mlS, mlA;
+  LOCAL mlB;
+  mlIt := {}; mlNo := {};
+  FOR mlI FROM 0 TO 19 DO
+    mlL := dscRdL(mlI);
+    IF SIZE(mlL) >= 1 THEN
+      mlNo := CONCAT(mlNo, {mlI});
+      mlIt := CONCAT(mlIt, {dscLName(mlI) + ": " + dscPl(SIZE(mlL), "number")});
+    END;
+  END;
+  IF SIZE(mlNo) == 0 THEN
+    MSGBOX("No list of C0-C9 or D0-D9 holds numbers yet (DataLoad can put your data there), so nothing was changed.");
+    dscAfter(); RETURN 0;
+  END;
+  mlI := 0;
+  CHOOSE(mlI, "Which list holds the data?", mlIt);
+  dscAfter();
+  IF mlI == 0 THEN RETURN 0; END;
+  mlL := dscRdL(mlNo(mlI));
+  mlS := "" + dscLName(mlNo(mlI));          // a string, for the linter too
+  mlA := MIN(mlL); mlB := MAX(mlL);
+  // a spread that 12 digits cannot tell from the values' size is
+  // refused (Lessons Learned s11): classes could not be drawn
+  IF mlB > mlA AND mlB - mlA < MAX(ABS(mlA), ABS(mlB)) * 0.00000001 THEN
+    MSGBOX(mlS + "'s values lie too close together for 12 digits to tell them apart (a spread below a hundred-millionth of their size), so nothing was changed.");
+    dscAfter(); RETURN 0;
+  END;
+  dscSetRaw(mlL, "List " + mlS, "value", "values", 4);
+  dscNote := mlS + ": " + dscPl(dscN, "value") + ", " + dscKs(dscK) + " (Sturges' rule).";
+  RETURN 1;
+END;
+
+// The student's own table: the class marks in one list and the
+// counts in another of the same length, 2 to 40 classes; the marks
+// rising by one width; the counts whole numbers from 0 to 100,000,
+// not all 0.  Nothing changes until both have been read and checked.
+dscMyTable()
+BEGIN
+  LOCAL mtI, mtJ, mtL, mtIt, mtNo, mtM;
+  LOCAL mtF, mtW, mtS, mtT, mtA, mtB;
+  LOCAL mtIt2, mtNo2, mtN, mtX;
+  mtIt := {}; mtNo := {}; mtN := {};
+  FOR mtI FROM 0 TO 19 DO
+    mtL := dscRdL(mtI);
+    IF SIZE(mtL) >= 2 AND SIZE(mtL) <= 40 THEN
+      mtNo := CONCAT(mtNo, {mtI}); mtN := CONCAT(mtN, {SIZE(mtL)});
+      mtIt := CONCAT(mtIt, {dscLName(mtI) + ": " + dscPl(SIZE(mtL), "number")});
+    END;
+  END;
+  IF SIZE(mtNo) < 2 THEN
+    MSGBOX("A table needs two lists of 2 to 40 numbers in C0-C9 or D0-D9: the class marks in one and the counts in the other.  Nothing was changed.");
+    dscAfter(); RETURN 0;
+  END;
+  mtI := 0;
+  CHOOSE(mtI, "Which list holds the marks?", mtIt);
+  dscAfter();
+  IF mtI == 0 THEN RETURN 0; END;
+  mtIt2 := {}; mtNo2 := {};
+  FOR mtJ FROM 1 TO SIZE(mtNo) DO
+    IF mtJ <> mtI AND mtN(mtJ) == mtN(mtI) THEN
+      mtNo2 := CONCAT(mtNo2, {mtNo(mtJ)}); mtIt2 := CONCAT(mtIt2, {mtIt(mtJ)});
+    END;
+  END;
+  mtS := "" + dscLName(mtNo(mtI));          // a string, for the linter too
+  IF SIZE(mtNo2) == 0 THEN
+    MSGBOX("No other list holds " + dscI(mtN(mtI)) + " numbers, as " + mtS + " does, so nothing was changed.");
+    dscAfter(); RETURN 0;
+  END;
+  mtJ := 0;
+  CHOOSE(mtJ, "Which list holds the counts?", mtIt2);
+  dscAfter();
+  IF mtJ == 0 THEN RETURN 0; END;
+  mtM := dscRdL(mtNo(mtI));
+  mtF := dscRdL(mtNo2(mtJ));
+  mtT := "" + dscLName(mtNo2(mtJ));
+  // the marks: rising by one width, to a millionth of it
+  mtW := mtM(2) - mtM(1);
+  mtA := "";
+  IF mtW <= 0 THEN mtA := "The marks in " + mtS + " must rise from one class to the next"; END;
+  IF mtA == "" THEN
+    FOR mtX FROM 2 TO SIZE(mtM) DO
+      IF ABS(mtM(mtX) - mtM(mtX - 1) - mtW) > mtW * 0.000001 THEN
+        mtA := "The marks in " + mtS + " must rise by one width, " + dscV(mtW) + ", from each class to the next";
+      END;
+    END;
+  END;
+  IF mtA == "" AND mtW < MAX(ABS(mtM(1)), ABS(mtM(SIZE(mtM)))) * 0.00000001 THEN
+    mtA := "The marks in " + mtS + " lie too close together for 12 digits to tell apart";
+  END;
+  // the counts: whole numbers from 0 to 100,000, not all 0
+  mtB := 0;
+  IF mtA == "" THEN
+    FOR mtX FROM 1 TO SIZE(mtF) DO
+      IF mtF(mtX) < 0 OR mtF(mtX) > 100000 OR FP(mtF(mtX)) <> 0 THEN
+        mtA := "The counts in " + mtT + " must be whole numbers from 0 to 100,000";
+      END;
+      mtB := mtB + mtF(mtX);
+    END;
+  END;
+  IF mtA == "" AND mtB == 0 THEN mtA := "The counts in " + mtT + " are all 0"; END;
+  IF mtA <> "" THEN
+    MSGBOX(mtA + ", so nothing was changed.");
+    dscAfter(); RETURN 0;
+  END;
+  dscSrc := 5; dscName := "Table " + mtS + ", " + mtT; dscNS := "value"; dscNP := "values";
+  dscRaw := {}; dscSrt := {}; dscU := 0;
+  dscTM := mtM; dscTF := mtF; dscW := mtW;
+  dscMin := mtM(1) - mtW / 2; dscMax := mtM(SIZE(mtM)) + mtW / 2;
+  dscPk := 0; dscTop := 1; dscSP := 2; dscOP := 50;
+  dscBuild();
+  dscNote := "Your table: " + dscKs(dscK) + " of width " + dscV(dscW) + ", n = " + dscI(dscN) + ".";
+  RETURN 1;
+END;
+
+// The Data key: which data.
+dscDataMenu()
+BEGIN
+  LOCAL daI;
+  daI := 0;
+  CHOOSE(daI, "Which data?", {"Rossi: age at release", "Rossi: prior convictions", "Rossi: weeks to re-arrest", "My list (C0-C9, D0-D9)", "My table: marks and counts"});
+  dscAfter();
+  IF daI >= 1 AND daI <= 3 THEN dscRossi(daI); END;
+  IF daI == 4 THEN dscMyList(); END;
+  IF daI == 5 THEN dscMyTable(); END;
+  RETURN daI;
+END;
+
+
+// ------------------------------------------------------------
+// THE FORMS: the classes, and a percent for the ogive
+// ------------------------------------------------------------
+
+// Menu > Classes: the first class's lower limit (its lower boundary
+// for finer data) and the width, typed.  Nothing changes unless both
+// are allowed.
+dscClassForm()
+BEGIN
+  LOCAL cfA, cfW, cfOK, cfS, cfLo, cfQ;
+  LOCAL cfS2;
+  IF dscSrc == 5 THEN
+    MSGBOX("A table's classes are set by its marks, so they cannot be changed here.");
+    dscAfter(); RETURN 0;
+  END;
+  cfA := dscL1; cfW := dscW;
+  IF dscU > 0 THEN
+    cfOK := INPUT({{cfA,[0]},{cfW,[0]}}, "The classes", {"First limit:", "Width:"},
+                  {"The first class's lower limit", "A whole multiple of the unit, " + dscV(dscU)});
+  ELSE
+    cfOK := INPUT({{cfA,[0]},{cfW,[0]}}, "The classes", {"First start:", "Width:"},
+                  {"The first class's lower boundary", "Above 0; 40 classes at most"});
+  END;
+  dscAfter();
+  IF cfOK <> 1 THEN RETURN 0; END;
+  // each refusal is a sentence that says why, and nothing changes; a
+  // refusal that gives four numbers takes two boxes, the reason and
+  // then the limits, so that numbers of 12 digits fit five lines each
+  cfS := ""; cfS2 := "";
+  IF cfW <= 0 THEN cfS := "The width must be above 0, so the classes were not changed."; END;
+  IF cfS == "" AND cfW > dscWMax() * 1.0000001 THEN
+    cfS := "The classes were not changed, because one class of width " + dscV(dscWMax()) + " can already hold every value, and a wider one shows nothing more.";
+  END;
+  IF cfS == "" AND dscU > 0 THEN
+    cfQ := cfW / dscU;
+    IF cfQ < 0.9999999 OR ABS(cfQ - ROUND(cfQ, 0)) > 0.000001 THEN
+      cfS := "The width must be a whole multiple of the data's unit, " + dscV(dscU) + ", so the classes were not changed.";
+    END;
+  END;
+  IF cfS == "" AND dscKWorst(cfW) > 40 THEN
+    cfS := "The classes were not changed, because that width can give more than 40 classes, while a width of " + dscV(dscWMin()) + " or more keeps them to 40 at most.";
+  END;
+  IF cfS == "" THEN
+    IF dscU > 0 THEN
+      cfLo := dscMin - cfW + dscU;
+      cfQ := cfA / dscU;
+      IF ABS(cfQ - ROUND(cfQ, 0)) > 0.000001 THEN
+        cfS := "The lower limit must be a whole multiple of the data's unit, " + dscV(dscU) + ", so the classes were not changed.";
+      END;
+      IF cfS == "" AND (cfA > dscMin OR cfA < cfLo - dscU * 0.000001) THEN
+        cfS := "The classes were not changed, because the first class must hold the least value, " + dscV(dscMin) + ".";
+        cfS2 := "With width " + dscV(cfW) + ", its lower limit must then be from " + dscV(cfLo) + " to " + dscV(dscMin) + ".";
+      END;
+    ELSE
+      IF cfA > dscMin OR cfA <= dscMin - cfW THEN
+        cfS := "The classes were not changed, because the first class must hold the least value, " + dscV(dscMin) + ".";
+        cfS2 := "With width " + dscV(cfW) + ", it must then start above " + dscV(dscMin - cfW) + " and at " + dscV(dscMin) + " at most.";
+      END;
+    END;
+  END;
+  IF cfS <> "" THEN
+    MSGBOX(cfS);
+    dscAfter();
+    IF cfS2 <> "" THEN MSGBOX(cfS2); dscAfter(); END;
+    RETURN 0;
+  END;
+  dscW := cfW; dscL1 := cfA;
+  dscBuild();
+  dscNote := dscFit("Width " + dscV(dscW) + ": " + dscKs(dscK) + ", the first " + dscLabel(1) + ".", "Width " + dscV(dscW) + ": " + dscKs(dscK) + ".");
+  RETURN 1;
+END;
+
+// Menu > A percent for the ogive: a whole number from 1 to 99.
+dscPctForm()
+BEGIN
+  LOCAL pfP, pfOK;
+  pfP := dscOP;
+  pfOK := INPUT({{pfP,[0]}}, "A percent for the ogive", {"Percent:"}, {"A whole number from 1 to 99"});
+  dscAfter();
+  IF pfOK <> 1 THEN RETURN 0; END;
+  IF pfP < 1 OR pfP > 99 OR FP(pfP) <> 0 THEN
+    MSGBOX("The percent is a whole number from 1 to 99, so the marker was not moved.");
+    dscAfter(); RETURN 0;
+  END;
+  dscOP := pfP; dscView := 3;
+  RETURN 1;
+END;

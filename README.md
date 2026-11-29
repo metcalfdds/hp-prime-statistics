@@ -53,7 +53,7 @@ Together, these 31 programs currently run to more than **95,000 lines**: 64,200 
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzf.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzg.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -276,6 +276,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **SampleLab** (beta ver01, 29 November 2026): random samples, random assignment and synthetic data. It draws a simple random sample the way the book's Chapter 1 tells a student to draw one in Home, with `RANDINT` and the repeats skipped, shows every unit chosen in the population's picture, and, 100 samples at a time, shows that every unit has the same chance n/N of being chosen. It deals subjects to two to four treatments at random and re-runs the random assignment of the Rossi experiment (432 men released from prison, half of them given financial aid) up to 1,000 times, so that a student can see that chance made the two groups alike in age and in prior convictions, with both tails of the re-runs counted. It samples a made-up town of 400 homes in six ways, simple random, systematic, stratified, cluster, a convenience sample and a self-selected one, 100 samples at a time, so that bias (where the means center) and spread (how far they scatter) stand side by side; and it makes synthetic data from a normal, uniform, exponential, binomial or Poisson model or from the student's own table, draws its histogram under the model's curve, and stores it in D1 to D9 for the other *Statisticles*. A seed makes every calculator draw the same numbers. Every sampler was checked value for value against an exact replica, and every chance against its exact answer. [Notes](docs/changes/SampleLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
 
+**DescribeLab** (beta ver01, 29 November 2026): grouped data. A textbook often gives data only as a table of classes and counts, and DescribeLab makes such a table from raw values (the Rossi men's ages at release, their prior convictions or their weeks to re-arrest, or any list of the student's) or takes one typed as class marks and counts: each class's limits, boundaries and mark, its count, and the relative and cumulative counts, with Sturges' rule for the first classes. It draws the histogram with its frequency polygon, and the ogive with the raw values' own cumulative percent in gray steps under it, from which a percentile is read by a finger dragged up the plot. It works the mean, s, the median, the quartiles and the mode out from the table alone, shows each one worked out number by number, and sets the same statistics from the raw values beside them, with Sheppard's correction for s, so that a student sees what grouping costs; + and − change the width of the classes and the arrows move their start, so that the same data give different pictures. Every class, count and statistic was checked against exact arithmetic. [Notes](docs/changes/DescribeLab_beta_ver01_CHANGES.md); PC harness and the Virtual Calculator, not yet a G1 or a G2.
+
 ---
 
 ## For programmers: where to find a feature
@@ -356,7 +358,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzf.md**](docs/lessons-learned_v7zzf.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzg.md**](docs/lessons-learned_v7zzg.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;

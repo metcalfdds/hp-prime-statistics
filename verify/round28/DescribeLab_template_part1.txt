@@ -1,0 +1,723 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// DESCRIBELAB - beta ver01
+// Grouped data: a frequency table, its histogram, frequency
+//   polygon and ogive, and the statistics worked out from the
+//   table beside the same statistics from the raw values
+// ============================================================
+// Author: Roger D. Metcalf, 2026.  Written with AI assistance
+//   (Anthropic Claude); concept, direction and all hardware
+//   testing by the author.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_DescribeLab_beta_ver01.py checks every class, every
+//   count and every statistic against exact arithmetic.
+//
+// Run DescribeLab() from the Program Catalog.  When it ends, two
+//   lists stay in Home: DSC_M holds the last table's class marks
+//   and DSC_F its counts.
+//
+// WHAT IT TEACHES.  A textbook often gives data only as a table of
+//   classes and counts, and a student who has the raw values can
+//   make such a table.  DescribeLab:
+//   - groups raw values into classes of one width: each class's
+//     limits (15-17 for whole numbers), its boundaries halfway
+//     between the limits (14.5 to 17.5; some books call them real
+//     limits), its mark (16), its count, and the relative and
+//     cumulative counts;
+//   - draws the histogram with its frequency polygon, and the
+//     ogive, from which a percentile is read by going across from
+//     a percent to the ogive and down to the axis;
+//   - works out the mean, s, the median, the quartiles and the
+//     mode from the table alone, shows each one worked out, and
+//     puts the same statistics from the raw values beside them, so
+//     that a student sees what grouping costs;
+//   - changes the width and the start of the classes with a key,
+//     so that the same data give different pictures.
+//
+// WHERE THE IDEA COMES FROM.  Urroz, G. E. (2000), Applications of
+//   the HP 48 G Series Calculator in Probability and Statistics,
+//   Part II: the directory ONEVAR, whose HISTO makes a frequency
+//   distribution from raw values (class marks and counts, a
+//   histogram, a "less than" ogive), and the directory GRSTA,
+//   which works grouped-data statistics out from class marks and
+//   counts (n, the mean, the variance and SD, the cumulative
+//   counts, percentiles, a histogram), for the HP 48G.
+//   DescribeLab does those jobs on the Prime with the work shown;
+//   none of that code is here, and DescribeLab was written new
+//   for the HP Prime.
+//
+// HOW THE NUMBERS ARE MADE (each one checked in the verify script):
+//   - A value x goes into class FLOOR((x - B0)/w) + 1, with B0 the
+//     first lower boundary and w the width.  For data with at most
+//     four decimals (and fewer than a billion units) the boundaries
+//     lie half a unit below the class limits, so no value lies on a
+//     boundary; for finer data, and for data of a billion units or
+//     more, a value on a boundary goes into the class above it.
+//     The counts come from the sorted values, by binary search.
+//   - The first classes follow Sturges' rule (Sturges 1926): about
+//     1 + log2(n) of them, CEILING(log2 n) + 1, from the narrowest
+//     width on the ladder 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 times a power
+//     of ten, a whole multiple of the data's unit, that gives that
+//     many classes or fewer.
+//   - From the table: the mean is (sum of f x m)/n, each value
+//     taken to sit at its class's mark m; s squared is the sum of
+//     f x (m - mean)^2 over (n - 1), from the deviations, never from
+//     the sum of squares; a percentile spreads the values of its
+//     class evenly across it, P = L + (n p/100 - C)/f x w; and the
+//     mode leans toward the larger neighbor, L + d1/(d1 + d2) x w.
+//   - From the raw values: the mean, s from the deviations, and the
+//     quartiles by the Prime's own rule (the median of each half,
+//     the median itself left out when n is odd), as the Statistics
+//     1Var app gives them.
+//
+// beta ver01 (29 Nov 2026): first version.  Roger, 28 Nov 2026:
+//   "yes lets start working on these extra programs for our
+//   advanced section".
+// ============================================================
+
+EXPORT DSC_M, DSC_F;
+
+// ---- the tap, the note, the page, the house colours and glyphs ----
+LOCAL dscTX, dscTY, dscNote, dscView, dscPk, dscTop;
+LOCAL dscBLUE, dscMAG, dscRED, dscGRN, dscORNG, dscGRAY;
+LOCAL dscFOOT, dscGRID, dscWHT, dscBLK, dscLORN, dscLBLU;
+LOCAL dscMn, dscXB, dscTm, dscSq, dscSp2, dscS1;
+LOCAL dscS2, dscUD, dscLR, dscLE;
+//  dscTX, dscTY where the last tap landed (dscWaitAny); dscNote the
+//  note under a page, which lasts one frame; dscView the page shown
+//  (1 the table, 2 the histogram, 3 the ogive, 4 the statistics);
+//  dscPk the class picked (0 = none); dscTop the first row of the
+//  table on the screen; the glyphs: minus, x-bar, times, root,
+//  squared, subscripts 1 and 2, the up-down and the left-right
+//  arrows, and "at most"
+
+// ---- the data ----
+LOCAL dscSrc, dscName, dscNS, dscNP, dscRaw, dscSrt;
+LOCAL dscN, dscU, dscMin, dscMax, dscRA, dscRP;
+LOCAL dscRW;
+//  dscSrc 1 to 3 the Rossi data (ages at release, prior convictions,
+//  weeks to re-arrest), 4 a list of the student's, 5 a table of the
+//  student's; dscName its name; dscNS, dscNP the noun for one value
+//  and for several ("man", "men"); dscRaw the raw values ({} for a
+//  table) and dscSrt the same sorted; dscN how many; dscU the data's
+//  unit (1, 0.1, 0.01, 0.001 or 0.0001; 0 for finer data); dscMin,
+//  dscMax the least and the greatest; dscRA, dscRP, dscRW the Rossi
+//  columns
+
+// ---- the classes ----
+LOCAL dscW, dscL1, dscB0, dscK, dscFq, dscC;
+LOCAL dscMk, dscTM, dscTF, dscTT, dscTL, dscTPx;
+//  dscW the width; dscL1 the first class's lower limit (its lower
+//  boundary for finer data); dscB0 the first lower boundary; dscK
+//  how many classes; dscFq the count in each, dscC the cumulative
+//  counts, dscMk the marks; dscTM, dscTF a student's table: its
+//  marks and counts; dscTT the table's texts, dscTL the columns that
+//  fit and dscTPx where they go
+
+// ---- the statistics ----
+LOCAL dscGS, dscRS, dscOP, dscSP, dscST, dscDd;
+//  dscGS from the table: {mean, s^2 (-1 when n < 2), s, median, Q1,
+//  Q3, mode, how many classes share the largest count, the modal
+//  class, the sum of f x m, the sum of f x (m - mean)^2}; dscRS from
+//  the raw values: {mean, s^2, s, median, Q1, Q3, the most common
+//  value, its count, how many values share that count, the sum of
+//  the values}; dscOP the ogive's percent (1 to 99); dscSP the row of
+//  page 4 picked; dscST the texts of page 4, dscDd each row's
+//  decimals
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS (taken word for word from SampleLab)
+// ------------------------------------------------------------
+
+@@HELPERS@@
+
+
+// ------------------------------------------------------------
+// DESCRIBELAB'S OWN HELPERS
+// ------------------------------------------------------------
+
+// The frame of every page: white, with a blue title bar.
+dscFrame(frT)
+BEGIN
+  DIMGROB_P(G1, 320, 240, dscWHT);
+  RECT_P(G1, 0, 0, 319, 19, dscBLUE, dscBLUE);
+  TEXTOUT_P(frT, G1, 6, 2, 2, dscWHT, 308);
+END;
+
+// The two lines under a page, then the note (green) if there is one.
+dscUnder(unA, unB)
+BEGIN
+  TEXTOUT_P(unA, G1, 6, 182, 1, dscBLK, 308);
+  TEXTOUT_P(unB, G1, 6, 194, 1, dscBLK, 308);
+  IF DIM(dscNote) > 0 THEN TEXTOUT_P(dscNote, G1, 6, 206, 1, dscGRN, 308); END;
+END;
+
+// A value of the data on the screen, every digit of it, so that a
+// student can type it back: as typed (up to six decimals, or up to
+// 12 significant digits for a value with more), the zeros at the end
+// taken off, with commas, from 0.000001 to 10^12 in size; outside
+// that, a power of ten after up to 12 significant digits.
+// 100,000,059.5 must not read 1.000E8, and a least value of
+// 0.123456789 must not read 0.123457 in a sentence that asks for a
+// start at or below it.
+dscV(vvV)
+BEGIN
+  LOCAL vvA, vvD, vvE, vvS;
+  IF vvV == 0 THEN RETURN "0"; END;
+  vvA := ABS(vvV);
+  IF vvA >= 0.000001 AND vvA < 1000000000000 THEN
+    vvD := 6;
+    IF ROUND(vvV, 6) <> vvV THEN vvD := MAX(6, MIN(12, 11 - FLOOR(LOG(vvA) + 0.000000001))); END;
+    RETURN dscCm(dscTrim(STRING(ROUND(vvV, vvD), 2, vvD)));
+  END;
+  vvE := FLOOR(LOG(vvA) + 0.000000001);
+  vvS := vvV / 10 ^ vvE;
+  // 9.99999999999996 rounds to 10: one more power of ten
+  IF ABS(ROUND(vvS, 11)) >= 10 THEN vvE := vvE + 1; vvS := vvV / 10 ^ vvE; END;
+  RETURN dscTrim(STRING(ROUND(vvS, 11), 2, 11)) + "E" + STRING(vvE, 2, 0);
+END;
+
+// A number's text without the zeros at the end of its decimals, nor
+// a point left last: "12.500" is "12.5", "3.000" is "3".
+dscTrim(tmS)
+BEGIN
+  LOCAL tmT;
+  tmT := tmS;
+  IF INSTRING(tmT, ".") > 0 THEN
+    WHILE RIGHT(tmT, 1) == "0" DO tmT := LEFT(tmT, DIM(tmT) - 1); END;
+    IF RIGHT(tmT, 1) == "." THEN tmT := LEFT(tmT, DIM(tmT) - 1); END;
+  END;
+  RETURN tmT;
+END;
+
+// A sum on a work page, every digit of it, up to 12 significant
+// digits (dscV), so that the line's division checks from the
+// screen; from 10^12 up, four significant digits with a power of
+// ten (dscG).
+dscSumT(suV)
+BEGIN
+  IF ABS(suV) >= 1000000000000 THEN RETURN dscG(suV); END;
+  RETURN dscV(suV);
+END;
+
+// The two ends of a class: "15-17", or "-5 to -1" when an end is
+// negative, so that a minus sign is never read as the dash.
+dscRng(rnA, rnB)
+BEGIN
+  IF rnA < 0 OR rnB < 0 THEN RETURN dscV(rnA) + " to " + dscV(rnB); END;
+  RETURN dscV(rnA) + "-" + dscV(rnB);
+END;
+
+// A number with d decimals (dscF) below 10^12; from 10^12 up, where
+// STRING writes the calculator's own small E (the harness's note on
+// STRING), four significant digits with a plain E (dscG).
+dscFS(fsV, fsD)
+BEGIN
+  IF ABS(fsV) >= 1000000000000 THEN RETURN dscG(fsV); END;
+  RETURN dscF(fsV, fsD);
+END;
+
+// A note for the line under a page: the full sentence when it fits
+// the line's 308 pixels, else the shorter one, so that no note is
+// cut off.
+dscFit(ftA, ftB)
+BEGIN
+  IF dscTW(ftA) <= 304 THEN RETURN ftA; END;
+  RETURN ftB;
+END;
+
+// A count and its noun: "1 man", "121 men".
+dscCnt(ctN)
+BEGIN
+  IF ctN == 1 THEN RETURN "1 " + dscNS; END;
+  RETURN dscI(ctN) + " " + dscNP;
+END;
+
+// "1 class", "10 classes".
+dscKs(ksN)
+BEGIN
+  IF ksN == 1 THEN RETURN "1 class"; END;
+  RETURN dscI(ksN) + " classes";
+END;
+
+// A share of n as a percent with one decimal, "28.0%"; a class that
+// holds values but less than 0.05% of them reads "<0.1%", not 0.0%.
+dscPct(ptF)
+BEGIN
+  LOCAL ptV;
+  IF dscN <= 0 THEN RETURN "0%"; END;
+  ptV := 100 * ptF / dscN;
+  IF ptF > 0 AND ptV < 0.05 THEN RETURN "<0.1%"; END;
+  RETURN dscF(ptV, 1) + "%";
+END;
+
+// The decimals that give about four significant digits to the larger
+// of two sizes (dscG's rule), so that 24.61 and 23.00 stand side by
+// side with the same decimals.
+dscDec(dcA, dcB)
+BEGIN
+  LOCAL dcM;
+  dcM := MAX(ABS(dcA), ABS(dcB));
+  IF dcM == 0 THEN RETURN 2; END;
+  RETURN MAX(0, MIN(12, 3 - FLOOR(LOG(dcM) + 0.000000001)));
+END;
+
+// Decimals for a statistic of location (a mean, a median, a quartile,
+// a mode): at least four significant digits (dscDec), and at least
+// a hundredth of the class width, so that 100,000,224.6 keeps its
+// tenths where four significant digits would round it to 100,000,000.
+dscDecL(dlA, dlB)
+BEGIN
+  RETURN MAX(dscDec(dlA, dlB), MIN(12, MAX(0, 2 - FLOOR(LOG(dscW) + 0.000000001))));
+END;
+
+// Two numbers with d decimals each, as a list of two texts for the
+// 74-pixel columns of page 4; with a power of ten (dscG) when the
+// larger is 10^12 or more, or below 10^-10, in size, or when the
+// fixed form does not fit the column.
+dscPair(prA, prB, prD)
+BEGIN
+  LOCAL prM, prS, prT;
+  prM := MAX(ABS(prA), ABS(prB));
+  IF prM <> 0 AND (prM < 0.0000000001 OR prM >= 1000000000000) THEN RETURN {dscG(prA), dscG(prB)}; END;
+  prS := dscF(prA, prD); prT := dscF(prB, prD);
+  IF dscTW(prS) > 74 OR dscTW(prT) > 74 THEN RETURN {dscG(prA), dscG(prB)}; END;
+  RETURN {prS, prT};
+END;
+
+// The difference of two numbers as they are shown, each rounded to d
+// decimals first, so that it checks from the screen; with its sign:
+// "+0.01", "-0.25" (the Prime's minus sign), "0.00".
+dscOff(ofA, ofB, ofD)
+BEGIN
+  LOCAL ofV, ofS;
+  ofV := ROUND(ROUND(ofA, ofD) - ROUND(ofB, ofD), ofD);
+  ofS := dscF(ofV, ofD);
+  // too wide for page 4's 76-pixel column (0.000000000000): about
+  // four significant digits, as dscG writes them
+  IF dscTW(ofS) > 70 THEN ofS := dscG(ofV); END;
+  IF ofV > 0 THEN RETURN "+" + ofS; END;
+  RETURN ofS;
+END;
+
+
+// ------------------------------------------------------------
+// THE DATA AND THE CLASSES
+// ------------------------------------------------------------
+
+// The data's unit: the largest of 1, 0.1, 0.01, 0.001 and 0.0001
+// that every value is a whole multiple of, or 0 when a value has
+// more than four decimals (finer measurements: boundaries only, no
+// class limits).  ROUND works in the Prime's own decimal digits.
+// Data of a billion units or more get 0 too: a boundary lies half a
+// unit from the values, and with a width of up to twice the range
+// it would need more than the Prime's 12 digits to stay there.
+dscUnitOf(unL)
+BEGIN
+  LOCAL unI, unD, unV, unM;
+  unD := 0; unM := 0;
+  FOR unI FROM 1 TO SIZE(unL) DO
+    unV := unL(unI);
+    unM := MAX(unM, ABS(unV));
+    WHILE unD <= 4 AND ROUND(unV, unD) <> unV DO unD := unD + 1; END;
+    IF unD > 4 THEN RETURN 0; END;
+  END;
+  IF unM * 10 ^ unD >= 1000000000 THEN RETURN 0; END;
+  RETURN 10 ^ (-unD);
+END;
+
+// How many of the sorted values lie below v: a binary search, so
+// that the classes are counted in a few steps however many values
+// there are.
+dscBelow(blV)
+BEGIN
+  LOCAL blLo, blHi, blMid;
+  blLo := 0; blHi := dscN;
+  WHILE blLo < blHi DO
+    blMid := IP((blLo + blHi + 1) / 2);
+    IF dscSrt(blMid) < blV THEN blLo := blMid; ELSE blHi := blMid - 1; END;
+  END;
+  RETURN blLo;
+END;
+
+// How many of the sorted values lie at or below v.
+dscAtMost(amV)
+BEGIN
+  LOCAL amLo, amHi, amMid;
+  amLo := 0; amHi := dscN;
+  WHILE amLo < amHi DO
+    amMid := IP((amLo + amHi + 1) / 2);
+    IF dscSrt(amMid) <= amV THEN amLo := amMid; ELSE amHi := amMid - 1; END;
+  END;
+  RETURN amLo;
+END;
+
+// The first boundary for a first class that starts at L (its lower
+// limit, or its lower boundary for finer data).
+dscBnd0(b0L)
+BEGIN
+  IF dscU > 0 THEN RETURN b0L - dscU / 2; END;
+  RETURN b0L;
+END;
+
+// How many classes of width w, the first starting at L, it takes to
+// reach the greatest value.  With a unit, the greatest value lies
+// half a unit from a boundary, so the quotient is never whole and
+// needs no margin; for finer data a value a billionth of a width
+// below a boundary counts as on it, as in dscBuild.
+dscKOf(koW, koL)
+BEGIN
+  IF dscU > 0 THEN RETURN FLOOR((dscMax - dscBnd0(koL)) / koW) + 1; END;
+  RETURN FLOOR((dscMax - dscBnd0(koL)) / koW + 0.000000001) + 1;
+END;
+
+// The most classes that width w can give from any start that keeps
+// the least value in the first class (the left and right keys move
+// the start, and the classes must stay 40 or fewer wherever it is):
+// FLOOR((range - unit)/w) + 2, taken half a unit up so that a whole
+// quotient is never at the mercy of the last digit.
+dscKWorst(kwW)
+BEGIN
+  IF dscU > 0 THEN RETURN FLOOR((dscMax - dscMin - dscU / 2) / kwW) + 2; END;
+  RETURN FLOOR((dscMax - dscMin) / kwW + 0.000000001) + 2;
+END;
+
+// The widest width there is any use for: ten times the data's range,
+// at which one class can already hold every value; when every value
+// is the same, ten units (ten times 0.0001 for finer data).  A wider
+// one shows nothing more, and a width of 1E300 would overflow w^2.
+dscWMax()
+BEGIN
+  IF dscMax > dscMin THEN RETURN 10 * (dscMax - dscMin); END;
+  RETURN 10 * MAX(dscU, 0.0001);
+END;
+
+// 1 when w can be the width: above 0, a whole multiple of the data's
+// unit, 40 classes at most, and no wider than dscWMax.
+dscWOk(woW)
+BEGIN
+  LOCAL woQ;
+  IF woW <= 0 OR woW > dscWMax() * 1.0000001 THEN RETURN 0; END;
+  IF dscU > 0 THEN
+    woQ := woW / dscU;
+    IF woQ < 0.9999999 OR ABS(woQ - ROUND(woQ, 0)) > 0.000001 THEN RETURN 0; END;
+  END;
+  IF dscKWorst(woW) > 40 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// The ladder of widths: 1, 1.5, 2, 2.5, 3, 4, 5, 6 and 8 times a
+// power of ten.  The next width on it above w (wnDir 1) or below it (wnDir
+// -1) that dscWOk takes, from the decade below w's to the decade
+// above it; -1 when there is none there.
+dscWNext(wnW, wnDir)
+BEGIN
+  LOCAL wnM, wnE, wnI, wnC, wnB, wnE0;
+  wnM := {1, 1.5, 2, 2.5, 3, 4, 5, 6, 8};
+  wnB := -1;
+  wnE0 := FLOOR(LOG(wnW) + 0.000000001);
+  FOR wnE FROM wnE0 - 1 TO wnE0 + 1 DO
+    FOR wnI FROM 1 TO 9 DO
+      wnC := ROUND(wnM(wnI) * 10 ^ wnE, MAX(0, 1 - wnE));
+      IF wnDir > 0 AND wnB == -1 AND wnC > wnW * 1.0000001 THEN
+        IF dscWOk(wnC) == 1 THEN wnB := wnC; END;
+      END;
+      IF wnDir < 0 AND wnC < wnW / 1.0000001 THEN
+        IF dscWOk(wnC) == 1 THEN wnB := wnC; END;
+      END;
+    END;
+  END;
+  RETURN wnB;
+END;
+
+// The narrowest width that keeps the classes to 40 from any start.
+// With a unit: the smallest whole multiple of the unit that dscWOk
+// takes, the first above (range - unit/2)/39.  For finer data any
+// width above range/39 will do, and none is the smallest, so this is
+// the number of four significant digits just above range/39.
+dscWMin()
+BEGIN
+  LOCAL wmW, wmI, wmE;
+  IF dscU > 0 THEN
+    wmW := (FLOOR((dscMax - dscMin - dscU) / (39 * dscU) + 0.000000001) + 1) * dscU;
+    IF wmW < dscU THEN wmW := dscU; END;
+    FOR wmI FROM 1 TO 3 DO
+      IF dscKWorst(wmW) > 40 THEN wmW := wmW + dscU; END;
+    END;
+    RETURN wmW;
+  END;
+  wmW := (dscMax - dscMin) / 39;
+  wmE := FLOOR(LOG(wmW) + 0.000000001) - 3;
+  RETURN (FLOOR(wmW / 10 ^ wmE + 0.000000001) + 1) * 10 ^ wmE;
+END;
+
+// The first class's start for width w, as Sturges' rule and the +
+// and - keys leave it: the largest multiple of w at or below the
+// least value.  With a unit, half a unit added keeps the quotient
+// off a whole number (the least value and w are whole multiples of
+// the unit), so that 0.3 / 0.1 cannot floor to 2.
+dscStart0(s0W)
+BEGIN
+  IF dscU > 0 THEN RETURN FLOOR((dscMin + dscU / 2) / s0W) * s0W; END;
+  RETURN FLOOR(dscMin / s0W + 0.000000001) * s0W;
+END;
+
+// Sturges' rule (Sturges 1926): about 1 + log2(n) classes, here
+// CEILING(log2 n) + 1 of them, of the narrowest width on the ladder
+// (dscWNext's: 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 times a power of ten)
+// that gives that many or fewer from the start above.
+dscSturges()
+BEGIN
+  LOCAL stK, stW, stR, stN;
+  IF dscSrc == 5 THEN dscBuild(); RETURN 0; END;
+  stK := 1;
+  IF dscN >= 2 THEN stK := CEILING(LOG(dscN) / LOG(2) - 0.000000001) + 1; END;
+  stR := dscMax - dscMin;
+  IF stR == 0 THEN
+    stW := dscU;
+    IF stW == 0 THEN stW := 0.0001; END;
+  ELSE
+    stW := dscWNext(MAX(dscU, stR / stK) / 1.000001, 1);
+    // wider, while the start above gives too many classes
+    stN := dscWNext(stW, 1);
+    WHILE dscKOf(stW, dscStart0(stW)) > stK AND stN > 0 DO
+      stW := stN; stN := dscWNext(stW, 1);
+    END;
+  END;
+  dscW := stW; dscL1 := dscStart0(stW);
+  dscBuild();
+END;
+
+// The classes from dscW and dscL1, or from a student's table: the
+// first lower boundary, how many classes, the count in each, the
+// cumulative counts and the marks; then the statistics and the
+// texts of pages 1 and 4.  A value x goes into class
+// FLOOR((x - B0)/w) + 1: the number of values below each boundary
+// comes from a binary search.  With a unit, every boundary lies half
+// a unit from the values and is taken as it is; for finer data each
+// boundary is taken a billionth of a width lower, so that a value
+// that 12 digits put a hair below its class's start stays in that
+// class.
+dscBuild()
+BEGIN
+  LOCAL bdJ, bdA, bdB, bdT, bdE;
+  IF dscSrc == 5 THEN
+    dscK := SIZE(dscTM);
+    dscB0 := dscTM(1) - dscW / 2;
+    dscFq := dscTF;
+  ELSE
+    dscB0 := dscBnd0(dscL1);
+    dscK := dscKOf(dscW, dscL1);
+    bdE := 0;
+    IF dscU == 0 THEN bdE := dscW * 0.000000001; END;
+    dscFq := MAKELIST(0, bdJ, 1, dscK);
+    bdA := 0;
+    FOR bdJ FROM 1 TO dscK DO
+      IF bdJ == dscK THEN
+        bdB := dscN;
+      ELSE
+        bdB := dscBelow(dscB0 + bdJ * dscW - bdE);
+      END;
+      dscFq(bdJ) := bdB - bdA;
+      bdA := bdB;
+    END;
+  END;
+  dscC := MAKELIST(0, bdJ, 1, dscK);
+  dscMk := MAKELIST(0, bdJ, 1, dscK);
+  bdT := 0;
+  FOR bdJ FROM 1 TO dscK DO
+    bdT := bdT + dscFq(bdJ);
+    dscC(bdJ) := bdT;
+    IF dscSrc == 5 THEN
+      dscMk(bdJ) := dscTM(bdJ);
+    ELSE
+      dscMk(bdJ) := dscB0 + (bdJ - 0.5) * dscW;
+    END;
+  END;
+  dscN := bdT;
+  DSC_M := dscMk; DSC_F := dscFq;
+  IF dscPk > dscK THEN dscPk := 0; END;
+  IF dscTop > MAX(1, dscK - 9) THEN dscTop := MAX(1, dscK - 9); END;
+  dscGStat();
+  dscTabText();
+  dscStatTexts();
+END;
+
+// A class's name: its limits ("15-17") for data with a unit, or its
+// one value ("19", not "19-19") when the class is one unit wide; its
+// boundaries otherwise.
+dscLabel(lbJ)
+BEGIN
+  IF dscSrc <> 5 AND dscU > 0 THEN
+    IF dscW <= dscU * 1.0000001 THEN RETURN dscV(dscL1 + (lbJ - 1) * dscW); END;
+    RETURN dscRng(dscL1 + (lbJ - 1) * dscW, dscL1 + lbJ * dscW - dscU);
+  END;
+  RETURN dscRng(dscB0 + (lbJ - 1) * dscW, dscB0 + lbJ * dscW);
+END;
+
+// A class's boundaries.
+dscBnds(bnJ)
+BEGIN
+  RETURN dscRng(dscB0 + (bnJ - 1) * dscW, dscB0 + bnJ * dscW);
+END;
+
+// A class's line under a page: its name, its count and share, and
+// the cumulative count and share up to it.
+dscClassNote(cnJ)
+BEGIN
+  LOCAL cnS, cnT;
+  cnS := "Class " + dscLabel(cnJ) + ": " + dscCnt(dscFq(cnJ)) + ", " + dscPct(dscFq(cnJ));
+  cnT := cnS + "; up to it " + dscI(dscC(cnJ)) + ", " + dscPct(dscC(cnJ)) + ".";
+  IF dscTW(cnT) <= 308 THEN RETURN cnT; END;
+  // a class whose name is long is named by its place
+  RETURN dscFit(cnS + ".", "Class " + dscI(cnJ) + " of " + dscI(dscK) + ": " + dscCnt(dscFq(cnJ)) + ", " + dscPct(dscFq(cnJ)) + ".");
+END;
+
+
+// ------------------------------------------------------------
+// THE STATISTICS
+// ------------------------------------------------------------
+
+// The class in which the cumulative count reaches n p/100.
+dscPctJ(pjP)
+BEGIN
+  LOCAL pjT, pjJ;
+  pjT := dscN * pjP / 100;
+  pjJ := 1;
+  WHILE pjJ < dscK AND dscC(pjJ) < pjT DO pjJ := pjJ + 1; END;
+  RETURN pjJ;
+END;
+
+// A percentile from the table: the values of its class spread evenly
+// across the class, P = L + (n p/100 - C)/f x w, with L the class's
+// lower boundary, C the count below the class and f its count.
+dscPctl(plP)
+BEGIN
+  LOCAL plT, plJ, plC;
+  plT := dscN * plP / 100;
+  plJ := dscPctJ(plP);
+  plC := 0;
+  IF plJ > 1 THEN plC := dscC(plJ - 1); END;
+  IF dscFq(plJ) == 0 THEN RETURN dscB0 + plJ * dscW; END;
+  RETURN dscB0 + (plJ - 1) * dscW + (plT - plC) / dscFq(plJ) * dscW;
+END;
+
+// The statistics from the table alone.
+dscGStat()
+BEGIN
+  LOCAL gsJ, gsA, gsM, gsQ, gsV, gsS;
+  LOCAL gsMx, gsT, gsJm, gsD1, gsD2, gsMo;
+  LOCAL gsD;
+  // the mean: each value at its class's mark.  The sum of f x m is
+  // kept for the work page; the mean itself is the first mark plus
+  // the mean of each mark's distance from it, so that marks far
+  // from 0 next to the width (100,000,000 in steps of 50; 1E30)
+  // lose no digits to cancellation
+  gsA := 0; gsD := 0;
+  FOR gsJ FROM 1 TO dscK DO
+    gsA := gsA + dscFq(gsJ) * dscMk(gsJ);
+    gsD := gsD + dscFq(gsJ) * (dscMk(gsJ) - dscMk(1));
+  END;
+  gsM := dscMk(1) + gsD / dscN;
+  // s from the deviations of the marks from the mean, never from the
+  // sum of squares (Lessons Learned s11), each deviation taken from
+  // the distances to the first mark: one class gives exactly 0
+  gsQ := 0;
+  FOR gsJ FROM 1 TO dscK DO gsQ := gsQ + dscFq(gsJ) * ((dscMk(gsJ) - dscMk(1)) - gsD / dscN) ^ 2; END;
+  gsV := -1; gsS := -1;
+  IF dscN >= 2 THEN gsV := gsQ / (dscN - 1); gsS := gsV ^ 0.5; END;
+  // the mode: in the class with the largest count, leaning toward the
+  // larger neighbor (a neighbor beyond the table's ends counts 0)
+  gsMx := MAX(dscFq);
+  gsT := 0; gsJm := 0;
+  FOR gsJ FROM 1 TO dscK DO
+    IF dscFq(gsJ) == gsMx THEN
+      gsT := gsT + 1;
+      IF gsJm == 0 THEN gsJm := gsJ; END;
+    END;
+  END;
+  gsD1 := gsMx;
+  IF gsJm > 1 THEN gsD1 := gsMx - dscFq(gsJm - 1); END;
+  gsD2 := gsMx;
+  IF gsJm < dscK THEN gsD2 := gsMx - dscFq(gsJm + 1); END;
+  IF gsD1 + gsD2 > 0 THEN
+    gsMo := dscB0 + (gsJm - 1) * dscW + gsD1 / (gsD1 + gsD2) * dscW;
+  ELSE
+    gsMo := dscMk(gsJm);
+  END;
+  dscGS := {gsM, gsV, gsS, dscPctl(50), dscPctl(25), dscPctl(75), gsMo, gsT, gsJm, gsA, gsQ};
+END;
+
+// The median of the sorted values from place a to place b.
+dscMedS(msA, msB)
+BEGIN
+  LOCAL msN, msM;
+  msN := msB - msA + 1;
+  msM := msA + IP((msN - 1) / 2);
+  IF msN MOD 2 == 1 THEN RETURN dscSrt(msM); END;
+  RETURN (dscSrt(msM) + dscSrt(msM + 1)) / 2;
+END;
+
+// The statistics from the raw values: the mean, s from the
+// deviations, the median, the quartiles by the Prime's own rule (the
+// median of each half, the median itself left out when n is odd: HP
+// Prime User Guide, Statistics 1Var; DataLoad's rule), and the most
+// common value: the longest run of equal values in the sorted list,
+// with how many values share that longest run.
+dscRStat()
+BEGIN
+  LOCAL rsI, rsA, rsM, rsQ, rsV, rsS;
+  LOCAL rsH, rsQ1, rsQ3, rsB, rsBn, rsT;
+  LOCAL rsR;
+  rsA := 0;
+  FOR rsI FROM 1 TO dscN DO rsA := rsA + dscSrt(rsI); END;
+  rsM := rsA / dscN;
+  rsQ := 0;
+  FOR rsI FROM 1 TO dscN DO rsQ := rsQ + (dscSrt(rsI) - rsM) ^ 2; END;
+  rsV := -1; rsS := -1;
+  IF dscN >= 2 THEN rsV := rsQ / (dscN - 1); rsS := rsV ^ 0.5; END;
+  IF dscN == 1 THEN
+    rsQ1 := dscSrt(1); rsQ3 := dscSrt(1);
+  ELSE
+    rsH := IP(dscN / 2);
+    rsQ1 := dscMedS(1, rsH);
+    rsQ3 := dscMedS(dscN - rsH + 1, dscN);
+  END;
+  rsB := dscSrt(1); rsBn := 0; rsT := 0; rsR := 0;
+  FOR rsI FROM 1 TO dscN DO
+    IF rsI > 1 AND dscSrt(rsI) == dscSrt(MAX(1, rsI - 1)) THEN rsR := rsR + 1; ELSE rsR := 1; END;
+    IF rsR > rsBn THEN
+      rsBn := rsR; rsB := dscSrt(rsI); rsT := 1;
+    ELSE
+      IF rsR == rsBn THEN rsT := rsT + 1; END;
+    END;
+  END;
+  dscRS := {rsM, rsV, rsS, dscMedS(1, dscN), rsQ1, rsQ3, rsB, rsBn, rsT, rsA};
+END;
+
+// New raw data, already checked: sorted, counted, their unit, the
+// raw statistics, and the classes of Sturges' rule.
+dscSetRaw(srL, srName, srNS, srNP, srSrc)
+BEGIN
+  dscSrc := srSrc; dscName := srName; dscNS := srNS; dscNP := srNP;
+  dscRaw := srL; dscSrt := SORT(srL); dscN := SIZE(srL);
+  dscMin := dscSrt(1); dscMax := dscSrt(dscN);
+  dscU := dscUnitOf(srL);
+  dscPk := 0; dscTop := 1; dscSP := 2; dscOP := 50;
+  dscTM := {}; dscTF := {};
+  dscRStat();
+  dscSturges();
+END;

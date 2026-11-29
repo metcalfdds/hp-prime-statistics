@@ -86,6 +86,20 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      1,011); RANDOM's 10,000 draws lay from 0.000189 to 0.999939.  NOT PATCHED: the harness keeps Python's generator,
      so a seeded run in the harness and on the calculator give different numbers; a tour reads the numbers a page
      works from off its own screen.  RANDINT(n, a, b), RANDOM(a), RANDNORM and randperm are not in the harness.
+ 11. TEXTOUT_P's width argument (after the colour) must be a whole number of 0 or more (the same calculator, 29 Nov
+     2026, round 28; diagnostics/TextOutProbe_beta1.txt, each call inside IFERR, verify/round28/textoutprobe_vc.png):
+     a width of 100.5 and a width of -5 were "Invalid input"; a width of 0, an empty text, an x of 10.5 and an x of
+     330 were not.  DescribeLab beta ver01's first file stopped so on its first table, whose right-aligned cells took
+     the width 320 - (x - a text's width estimated in steps of 0.5), where the harness drew it.  MODELLED: TEXTOUT_P
+     raises for a width argument that is not a whole number of 0 or more.
+ 12. A MSGBOX wraps its words itself and shows five lines; a sixth is lost without a mark (the same calculator, 29 Nov
+     2026, round 28; verify/round28/vc_boxes.py over the 24 boxes of DescribeLab's two tours).  A long text is set in
+     the 14-pixel font, words wrapped at a space at 223 to 228 pixels by the third column of
+     verify/round11/glyph_widths_vc.json; DescribeLab's refusal "... it then starts above 45.142857 and at 50.142857
+     at most." took six lines and the calculator showed five, without "most.".  The harness kept a box's text whole,
+     and MsgBox.over_five counted its line breaks only, so no check saw it.  MODELLED: MsgBox.over_five counts the
+     lines tools/msgbox_fit_v1.py sets the text in (223 pixels a line, the widest seen whole), and MsgBox.shown gives
+     those lines.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -107,7 +121,11 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'added 29 Nov 2026)',
          'a list holds at most 10,000 elements: MAKELIST and CONCAT raise past it (Virtual Calculator, 29 Nov 2026)',
          'the random numbers are HP\'s own (RANDSEED(3.14); RANDOM(5) = 3.34681220106): recorded, not patched '
-         '(Virtual Calculator, 29 Nov 2026)']
+         '(Virtual Calculator, 29 Nov 2026)',
+         'TEXTOUT_P\'s width argument must be a whole number of 0 or more: 100.5 and -5 are "Invalid input", '
+         'an x of 10.5 and an empty text are not (Virtual Calculator, TextOutProbe beta1, 29 Nov 2026)',
+         'a MSGBOX wraps its words at 223 to 228 pixels of its 14-pixel font and shows five lines: MsgBox.over_five '
+         'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours, 29 Nov 2026)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -227,6 +245,23 @@ def apply():
         t['CONCAT'] = concat
         return t
     R.Harness._build_table = _build_table9
+    # fact 11: TEXTOUT_P's width argument must be a whole number of 0 or more
+    otx = R.Harness._textout
+
+    def _textout(self, a, cmd):
+        rest = list(a[2:]) if len(a) > 1 and isinstance(a[1], R.Grob) else list(a[1:])
+        if len(rest) >= 5 and isinstance(rest[4], float) and (rest[4] != int(rest[4]) or rest[4] < 0):
+            raise R.PPLError('Invalid input: %s with a width argument of %r -- the Prime takes a whole number of 0 or '
+                             'more (Virtual Calculator, TextOutProbe beta1, 29 Nov 2026; prime_facts_v1)' % (cmd, rest[4]))
+        return otx(self, a, cmd)
+    R.Harness._textout = _textout
+    # fact 12: a message box wraps its words and shows five lines
+    import msgbox_fit_v1 as MF
+
+    def _shown(self):
+        return MF.box_lines(self.text)
+    R.MsgBox.shown = property(_shown)
+    R.MsgBox.over_five = property(lambda self: len(MF.box_lines(self.text)) > MF.LINES)
     R.Harness._prime_facts_v1 = True
     return R
 
