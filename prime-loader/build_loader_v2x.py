@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""build_loader_v2w.py -- assembles PrimeLoader_v2w.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v2x.py -- assembles PrimeLoader_v2x.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the chapter list, and every program file from a starter pack, embedded so the
 page works offline.
 
-    python3 build_loader_v2w.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v2x.py PACK.zip [OUT.html] [--kit PATH]
+v2x (29 Nov 2026, round 31): v2w's page, word for word, with the chapter lists of the book.  CHAPTERS was the
+Companion Guide's chapter plan of 31 Oct 2026, and the book's chapters have changed since: FitCheck was in no Sample
+for Chapters 3, 5 and 6, which describe it; TTestLab and StudRange, which Chapters 9, 11 and 14 name, were "programs of
+no chapter" and so in Advanced 3; and the tags of the list to tick differed from the book's table for 11 programs.
+Now CHAPTERS is the column "In this book" of the book's table (Draft 142), ADVANCED is the 14 Statisticles of the
+book's Appendix A, a Sample for chapters holds what its chapters name less the advanced ones, the build stops if a
+program is named neither by a chapter nor as advanced, and the limit for a Sample is 1,500,000 characters (Roger,
+29 Nov 2026, 16:26: "Then lets use a hard limit of 1.5 million for safety"; verify/round31/make_v2x.py).
 v2w (29 Nov 2026, round 30): v2v's page, word for word, built from starter pack v32, which holds five programs more:
 OCLab, BayesLab, RegressLab, SampleLab and DescribeLab, the advanced Statisticles of rounds 24 to 28, which round 30
 took from candidates/ into programs/ (Roger, 29 Nov 2026, 13:17: "Book and Loader now").  So the Population is 36.
@@ -217,7 +225,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2w.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2x.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -287,26 +295,32 @@ for _k in sorted(PROGRAMS):
     _ver = _label(_k, 'programs')
     PROGRAMS[_k] = (CALC[_k] + _ext, _ver) + PROGRAMS[_k][2:]
 
-# The book's chapters (Chapter Plan, 31 Oct 2026): (number, title, programs now, still to come).  v2w: SampleLab (for
-# Chapter 1) and DescribeLab (for Chapters 2 and 3) are written, as advanced programs of the book's Appendix A, which
-# its chapters point to, as they point to EpiStats, ErrorRate, RiskLab and TrendTest; so no chapter waits for them.
+# The book's chapters (v2x, round 31): (number, title, the Statisticles that the book's table of the Statisticles names
+# for the chapter in its column "In this book", the advanced ones too; those with a section of their own in the chapter
+# come first, in the chapter's order).  Read from the book's Draft 142 (verify/round31/book_table_draft142.json), and
+# written here by verify/round31/make_v2x.py.  When a chapter of the book gains or loses a Statisticle, this list
+# changes with it; the book's own verification compares the two at every draft.
 CHAPTERS = [
-  (1,  'Data, Sampling, and Study Design', [], None),
-  (2,  'Graphs of Data', ['ScatterLab', 'DataLoad'], None),
-  (3,  'Describing Data with Numbers', ['DataLoad', 'NormExplorer'], None),
-  (4,  'Probability', ['BayesTree'], 'ProbLab'),
-  (5,  'Binomial and Poisson', ['StatDist', 'GaltonBoard'], None),
-  (6,  'The Normal Distribution', ['NormExplorer', 'Norm3', 'StatDist', 'GaltonBoard'], None),
-  (7,  'Sampling Distributions and the CLT', ['CentralLimit', 'SampDist', 'GaltonBoard'], None),
-  (8,  'Confidence Intervals', ['CICatcher', 'ResampLab'], None),
-  (9,  'Hypothesis Testing: One Sample', ['TTestLabG', 'TDist3D', 'PowerViz', 'FitCheck', 'AnovaLab'], None),
-  (10, 'Power and Sample Size', ['PowerViz'], None),
-  (11, 't-Tests: Two Samples', ['TTestLabG', 'TDist3D', 'DataLoad', 'ResampLab'], None),
-  (12, 'Chi-Square', ['ChiTable', 'FitCheck'], None),
-  (13, 'Correlation and Regression', ['ScatterLab', 'BiNorm3D'], None),
-  (14, 'ANOVA', ['AnovaLab', 'DataLoad'], None),
-  (15, 'Nonparametric Tests', ['RankLab', 'ResampLab', 'DataLoad'], None),
+  (1,  'Data, Sampling, and Study Design', ['SampleLab', 'DataLoad']),
+  (2,  'Graphs of Data', ['DataLoad', 'NormExplorer', 'DescribeLab', 'ScatterLab']),
+  (3,  'Describing Data with Numbers', ['NormExplorer', 'FitCheck', 'DescribeLab']),
+  (4,  'Probability', ['BayesTree', 'BayesLab', 'GaltonBoard', 'CentralLimit']),
+  (5,  'Binomial and Poisson', ['StatDist', 'GaltonBoard', 'FitCheck']),
+  (6,  'The Normal Distribution', ['NormExplorer', 'Norm3', 'StatDist', 'FitCheck']),
+  (7,  'Sampling Distributions and the Central Limit Theorem', ['CentralLimit', 'SampDist', 'GaltonBoard', 'SampleLab']),
+  (8,  'Confidence Intervals', ['CICatcher', 'ResampLab', 'ErrorRate', 'BayesLab', 'EpiStats']),
+  (9,  'Hypothesis Testing: One Sample', ['TTestLabG', 'TDist3D', 'PowerViz', 'FitCheck', 'AnovaLab', 'TTestLab']),
+  (10, 'Power and Sample Size', ['PowerViz', 'OCLab']),
+  (11, 't-Tests: Two Samples', ['TTestLabG', 'TTestLab', 'PowerViz', 'ResampLab', 'RankLab']),
+  (12, 'Chi-Square', ['ChiTable', 'FitCheck', 'EpiStats', 'TrendTest']),
+  (13, 'Correlation and Regression', ['ScatterLab', 'BiNorm3D', 'RegressLab', 'RankLab', 'RiskLab']),
+  (14, 'ANOVA', ['AnovaLab', 'StudRange', 'RankLab']),
+  (15, 'Nonparametric Tests', ['RankLab', 'ResampLab']),
 ]
+# The 14 advanced Statisticles, which the book's Appendix A describes one by one, in the appendix's order.  They are in
+# the advanced Samples and in no Sample for chapters, whatever chapter points to them.
+ADVANCED = ['AgreeLab', 'SurvLab', 'ExhibitLab', 'DNAMixLR', 'EpiStats', 'ErrorRate', 'RiskLab',
+            'BurrLab', 'TrendTest', 'SampleLab', 'DescribeLab', 'BayesLab', 'OCLab', 'RegressLab']
 ALWAYS_OFFERED = 'TestChooser'      # the flowchart fits every chapter: offered beside them
 
 DATA = {
@@ -328,21 +342,29 @@ for _k, _v in list(BONUS.items()):               # v2u: the bonus carries its la
     BONUS_VER[_k] = _label(_k, _v[4])
     BONUS[_k] = ('Bonus (optional)/' + CALC[_k] + '.hpprgm', CALC[_k] + '.hpprgm') + _v[2:]
 
-for num, title, progs, _ in CHAPTERS:
+for num, title, progs in CHAPTERS:
+    assert progs, num                             # v2x: every chapter of the book names a Statisticle
     for p in progs:
         assert p in PROGRAMS, (num, p)
 assert ALWAYS_OFFERED in PROGRAMS
+assert len(ADVANCED) == len(set(ADVANCED)) and all(p in PROGRAMS for p in ADVANCED) and ALWAYS_OFFERED not in ADVANCED
 
 # Groups for a real HP Prime (Roger, 18 Nov 2026, 16:16 and 16:18: "for a physical G1 or G2 choose 1) Ch 1-3, 2) Ch 4-6,
 # 3) Ch 7--9. 4) Ch 10-12, 5) Ch 13-15, 6) Advanced 1, 7) Advanced 2, 8) Advanced 3"), because neither calculator
 # held all 30 programs (the G1 full after 15, the G2 stopped after 13: usb/logs/, 18 Nov).  A chapter group is its
-# chapters' programs and the flowchart.  The advanced programs (those of no chapter): EpiStats, the longest program
+# chapters' programs, less the advanced ones (v2x), and the flowchart.  The advanced programs (ADVANCED, above; until
+# v2x they were "those of no chapter"): EpiStats, the longest program
 # of all, is Advanced 1 by itself (Roger, 18 Nov, 17:25: "I wounder if we maybe should handle EpiStats separately from
 # the others?"; with ErrorRate and TrendTest sent behind it, his G1 would not run it and reset, and sent alone it ran),
 # and the others are dealt into Advanced 2 and Advanced 3, of about the same size, in alphabetical order within each,
 # by this script.
 CHAPTER_GROUPS = [(1, 3), (4, 6), (7, 9), (10, 12), (13, 15)]
 ALONE = 'EpiStats'
+# v2x: the most characters that a Sample may send down the cable, a hard limit (Roger, 29 Nov 2026, 16:26: "Then lets
+# use a hard limit of 1.5 million for safety").  It is not a limit of the calculator: on 18 Nov 2026 his G1 held 15
+# programs (2,104,376 characters) and kept only the name of the 16th, and his G2 stopped at the 14th, at about 1.9
+# million, having slowed from 0.4 s an answer to 22 s.  It was 1,300,000 from v2g to v2w.
+LIMIT = 1500000
 
 # ---- take the files from the pack ----
 zin = zipfile.ZipFile(PACK)
@@ -416,15 +438,20 @@ GROUPS = []
 _in_chapters = set()
 for a, b in CHAPTER_GROUPS:
     progs = set(ALWAYS_OFFERED for _ in [0])
-    for num, title, p, _ in CHAPTERS:
+    for num, title, p in CHAPTERS:
         if a <= num <= b:
-            progs |= set(p)
+            progs |= set(k for k in p if k not in ADVANCED)      # v2x: an advanced program stays in the advanced Samples
     _in_chapters |= progs
     GROUPS.append({'id': 'c%d' % a, 'title': 'Chapters %d\u2013%d' % (a, b), 'file': 'Chapters_%d-%d' % (a, b),
                    'programs': sorted(progs, key=str.lower)})
-assert ALONE in PROGRAMS and ALONE not in _in_chapters, ALONE
+assert ALONE in ADVANCED and ALONE not in _in_chapters, ALONE
 assert all(_chars(ALONE) >= _chars(k) for k in PROGRAMS), 'the program that goes alone is the longest'
-_adv = sorted((k for k in PROGRAMS if k not in _in_chapters and k != ALONE), key=lambda k: (-_chars(k), k))
+# v2x: every program is named, by a chapter or as advanced (the flowchart goes with every chapter).  Until v2x a program
+# that no chapter named was taken for an advanced one, and so TTestLab and StudRange were in Advanced 3.
+_unnamed = sorted(set(PROGRAMS) - set(ADVANCED) - _in_chapters)
+if _unnamed or set(ADVANCED) & _in_chapters:
+    sys.exit('STOP: named neither by a chapter of CHAPTERS nor in ADVANCED: %s; in both: %s' % (_unnamed, sorted(set(ADVANCED) & _in_chapters)))
+_adv = sorted((k for k in ADVANCED if k != ALONE), key=lambda k: (-_chars(k), k))
 _bins = [[ALONE], [], []]
 for k in _adv:                                   # largest first, each into the lightest group
     min(_bins[1:], key=lambda g: (sum(_chars(x) for x in g), len(g))).append(k)
@@ -433,7 +460,8 @@ for i, g in enumerate(_bins):
                    'programs': sorted(g, key=str.lower)})
 for g in GROUPS:
     g['chars'] = sum(_chars(k) for k in g['programs'])
-    assert g['chars'] < 1300000, (g['title'], g['chars'])      # both calculators gave out near 2,000,000 (18 Nov)
+    if g['chars'] > LIMIT:                                     # both calculators gave out near 2,000,000 (18 Nov)
+        sys.exit('STOP: %s would send %s characters, and the limit for a Sample is %s' % (g['title'], format(g['chars'], ','), format(LIMIT, ',')))
 assert sorted(set(k for g in GROUPS for k in g['programs'])) == sorted(PROGRAMS), 'every program is in a group'
 
 buf = io.BytesIO()
@@ -452,7 +480,9 @@ catalog = {
                for k, v in PROGRAMS.items()},
   'checked': {k: bool(c) for k, c in checked.items()},
   'all_checked': all(checked.values()),
-  'chapters': [{'num': n, 'title': t, 'programs': p, 'coming': c} for n, t, p, c in CHAPTERS],
+  'chapters': [{'num': n, 'title': t, 'programs': p} for n, t, p in CHAPTERS],
+  'advanced': ADVANCED,                          # v2x
+  'limit': LIMIT,                                # v2x
   'always': ALWAYS_OFFERED,
   'groups': GROUPS,
   'data': {k: {'file': v[1], 'what': v[2], 'bytes': len(packed[v[1]])} for k, v in DATA.items()},
@@ -460,11 +490,11 @@ catalog = {
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v2w',
+  'loader': 'v2x',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v2w.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v2x.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -503,12 +533,15 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v2w.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v2x.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
 open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'index.html'), 'w', encoding='utf-8').write(redirect)
 print('index.html -> ' + page + '; Data Loader link: ' + DL_URL)
+for _i, g in enumerate(GROUPS):                  # v2x: the Samples, for the round's record
+    print('Sample %d, %s: %d program%s, %s characters by cable: %s' % (_i + 1, g['title'].replace('\u2013', '-'), len(g['programs']), '' if len(g['programs']) == 1 else 's', format(g['chars'], ','), ', '.join(g['programs'])))
+print('the limit for a Sample: %s characters; the largest Sample: %s' % (format(LIMIT, ','), format(max(g['chars'] for g in GROUPS), ',')))
 print('bonus: ' + ', '.join('%s %s (%s, %d characters by the cable)' % (k, BONUS_VER[k], 'checked' if bonus_checked[k] else
       'NOT checked', bonus_len[k]) for k in BONUS))
 print(f'checked files: {sum(checked.values())} of {len(checked)}' + ('' if all(checked.values()) else
