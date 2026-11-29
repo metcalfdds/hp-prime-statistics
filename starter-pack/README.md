@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v30, 2026-11-28. Built by `tools/make_starter_pack_v7.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v31, 2026-11-29. Built by `tools/make_starter_pack_v7.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v30.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v30.zip)** (one file).
+All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v31.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v31.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v30_NOTES.md](../docs/changes/StarterPack_v30_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v31_NOTES.md](../docs/changes/StarterPack_v31_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -40,15 +40,15 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 | Program | Version | In the Program Catalog | Lines | In Home, type | Notes | Source checksum |
 |---|---|---|---|---|---|---|
-| AgreeLab | beta ver01 | `AgreeLab_beta_ver01` | 3,089 | `AgreeLab` |  | `d6866f924342` |
+| AgreeLab | beta ver02 | `AgreeLab_beta_ver02` | 3,106 | `AgreeLab` |  | `d138cc0a1780` |
 | AnovaLab | beta ver01 | `AnovaLab_beta_ver01` | 4,764 | `AnovaLab` |  | `c8e1c4421e94` |
 | BayesTree | beta ver01 | `BayesTree_beta_ver01` | 3,466 | `BayesTree` |  | `d8dcc5f62e37` |
-| BiNorm3D | beta ver01 | `BiNorm3D_beta_ver01` | 1,626 | `BiNorm3D` |  | `f8e1dce2c154` |
+| BiNorm3D | beta ver02 | `BiNorm3D_beta_ver02` | 1,636 | `BiNorm3D` |  | `da12b90b4b0d` |
 | BurrLab | beta ver01 | `BurrLab_beta_ver01` | 4,736 | `BurrLab` | MicroPython | `379612fc43ff` |
 | CICatcher | beta ver01 | `CICatcher_beta_ver01` | 2,504 | `CICatcher` |  | `17fb8fac8694` |
 | CentralLimit | beta ver01 | `CentralLimit_beta_ver01` | 2,804 | (an app) | app on Statistics 1Var | `5010c4bf6f1e` |
 | ChiTable | beta ver01 | `ChiTable_beta_ver01` | 3,878 | `ChiTable` |  | `8a5ed87328de` |
-| DNAMixLR | beta ver01 | `DNAMixLR_beta_ver01` | 3,486 | `DNAMixLR` |  | `dc9e15cd0876` |
+| DNAMixLR | beta ver02 | `DNAMixLR_beta_ver02` | 3,497 | `DNAMixLR` |  | `0eadebab0dae` |
 | DataLoad | beta ver01 | `DataLoad_beta_ver01` | 1,262 | `DATALOAD` |  | `cb60e688520f` |
 | EpiStats | beta ver01 | `EpiStats_beta_ver01` | 6,320 | `EpiStats` |  | `230ee1153a89` |
 | ErrorRate | beta ver01 | `ErrorRate_beta_ver01` | 2,872 | `ErrorRate` | MicroPython | `9875bbaa42f3` |
@@ -57,7 +57,7 @@ All 31 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | GaltonBoard | beta ver01 | `GaltonBoard_beta_ver01` | 2,548 | `GaltonBoard` | MicroPython | `9be0914dbde8` |
 | Norm3 | beta ver01 | `Norm3_beta_ver01` | 1,140 | `Norm3` |  | `f4397cf5504f` |
 | NormExplorer | beta ver01 | `NormExplorer_beta_ver01` | 4,246 | `NormExp` | MicroPython | `a42de8c21b3e` |
-| PowerViz | beta ver01 | `PowerViz_beta_ver01` | 4,226 | `POWERVIZ` |  | `297f5b1f7492` |
+| PowerViz | beta ver02 | `PowerViz_beta_ver02` | 4,241 | `POWERVIZ` |  | `3678a9ac3c9a` |
 | RankLab | beta ver01 | `RankLab_beta_ver01` | 5,115 | `RankLab` |  | `299d156149eb` |
 | ResampLab | beta ver01 | `ResampLab_beta_ver01` | 3,075 | `ResampLab` |  | `2010d606f24d` |
 | RiskLab | beta ver01 | `RiskLab_beta_ver01` | 3,184 | `RiskLab` |  | `bef5c91eb016` |

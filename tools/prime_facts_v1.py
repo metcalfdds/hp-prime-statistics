@@ -94,11 +94,12 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      raises for a width argument that is not a whole number of 0 or more.
  12. A MSGBOX wraps its words itself and shows five lines; a sixth is lost without a mark (the same calculator, 29 Nov
      2026, round 28; verify/round28/vc_boxes.py over the 24 boxes of DescribeLab's two tours).  A long text is set in
-     the 14-pixel font, words wrapped at a space at 223 to 228 pixels by the third column of
-     verify/round11/glyph_widths_vc.json; DescribeLab's refusal "... it then starts above 45.142857 and at 50.142857
+     the 14-pixel font, words wrapped at a space at 225 to 228 pixels by the third column of
+     verify/round11/glyph_widths_vc.json (225 since round 29, when AgreeLab's note on ICC(2,1) showed a line of 225
+     whole; round 28 had seen 223); DescribeLab's refusal "... it then starts above 45.142857 and at 50.142857
      at most." took six lines and the calculator showed five, without "most.".  The harness kept a box's text whole,
      and MsgBox.over_five counted its line breaks only, so no check saw it.  MODELLED: MsgBox.over_five counts the
-     lines tools/msgbox_fit_v1.py sets the text in (223 pixels a line, the widest seen whole), and MsgBox.shown gives
+     lines tools/msgbox_fit_v1.py sets the text in (225 pixels a line, the widest seen whole), and MsgBox.shown gives
      those lines.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
@@ -124,8 +125,8 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          '(Virtual Calculator, 29 Nov 2026)',
          'TEXTOUT_P\'s width argument must be a whole number of 0 or more: 100.5 and -5 are "Invalid input", '
          'an x of 10.5 and an empty text are not (Virtual Calculator, TextOutProbe beta1, 29 Nov 2026)',
-         'a MSGBOX wraps its words at 223 to 228 pixels of its 14-pixel font and shows five lines: MsgBox.over_five '
-         'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours, 29 Nov 2026)']
+         'a MSGBOX wraps its words at 225 to 228 pixels of its 14-pixel font and shows five lines: MsgBox.over_five '
+         'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours and AgreeLab\'s ICC note, 29 Nov 2026)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
