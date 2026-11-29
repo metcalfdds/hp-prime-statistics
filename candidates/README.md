@@ -15,5 +15,6 @@ The names of a candidate's routines are in the same pool as everyone else's on a
 | Candidate | What it does | Its notes |
 | --- | --- | --- |
 | `OCLab_beta_ver01.txt` | Operating characteristic curves and power curves: for a test of a mean (z or t, exact by the noncentral t) and for a sampling plan (one lot or an endless process), one curve for each sample size, a marker to drag, every tail area side by side, the smallest n for a power, and the smallest plan for two risks. Does on the Prime what the HP-65 Stat Pac 2's programs 28 and 29 and the HP-67/97 Stat Pac 1's program 20 did, written new. | [the change note](../docs/changes/OCLab_beta_ver01_CHANGES.md), `verify/verify_OCLab_beta_ver01.py`, `verify/round24/` |
+| `BayesLab_beta_ver01.txt` | A prior, the data and the posterior: for a proportion (Beta curves, one case at a time by buttons under the chart), for a mean with σ known (normal curves) and for two proportions; the credible interval beside the confidence interval, the data's weight, both tails at a marker, and the chance that p₁ < p₂ beside the chance that p₁ > p₂. The Beta curve comes from the Prime's own F commands. Written new. | [the change note](../docs/changes/BayesLab_beta_ver01_CHANGES.md), `verify/verify_BayesLab_beta_ver01.py`, `verify/round25/` |
 
-Still to come, in this order: BayesLab, RegressLab, SampleLab, DescribeLab.
+Still to come, in this order: RegressLab, SampleLab, DescribeLab.
