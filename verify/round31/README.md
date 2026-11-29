@@ -1,6 +1,6 @@
 # Round 31: the Prime Loader's chapter lists from the book, and a hard limit of 1,500,000 characters (29 November 2026, evening)
 
-Roger, 29 November 2026, 16:24: "And why is ther a 1.3 million character limit for Samples? And fix the damn plan—why do you wait? Fix the damn things that need fixing". 16:26: "Then lets use a hard limit of 1.5 million for safety".
+Roger, 29 November 2026, 16:24: "And why is ther a 1.3 million character limit for Samples?", and in the same message he asked for the Loader's chapter plan to be fixed without waiting. 16:26: "Then lets use a hard limit of 1.5 million for safety".
 
 "The plan" is the Prime Loader's chapter plan. The Loader's build held the chapter plan of the Companion Guide of 31 October 2026, typed by hand (`CHAPTERS` in `prime-loader/build_loader_v2w.py`), and the book's chapters have changed many times since. The check of the book's Draft 141 (every count of the *Statisticles*, and every reference from one part of the book to another) found that the two no longer agreed.
 

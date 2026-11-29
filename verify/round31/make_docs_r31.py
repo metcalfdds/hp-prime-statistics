@@ -90,7 +90,7 @@ edit('CLAUDE.md', [
     ("The build makes the groups (`build_loader_v2w.py`, `CHAPTER_GROUPS` and `ALONE`; no group over 1,300,000 characters, or the build stops), so a new program "
      "or a changed chapter plan changes them there and nowhere else.",
      "The build makes the groups (`build_loader_v2x.py`: `CHAPTERS`, `ADVANCED`, `CHAPTER_GROUPS`, `ALONE` and `LIMIT`), so a new program or a changed chapter "
-     "changes them there and nowhere else. **The chapter lists are the book's** (round 31; Roger, 29 Nov 2026: \"fix the damn plan\"): `CHAPTERS` is the column "
+     "changes them there and nowhere else. **The chapter lists are the book's** (round 31, 29 Nov 2026: the author asked for the Loader's chapter plan to be fixed): `CHAPTERS` is the column "
      "\"In this book\" of the book's table of the *Statisticles*, written by `verify/round31/make_v2x.py` from a record that `verify/round31/read_book_table.py` "
      "read from the book's manuscript (`book_table_draft142.json`), and `ADVANCED` is the 14 programs that the book's Appendix A describes one by one. A "
      "Sample for chapters holds what its chapters name, less the advanced programs, and TestChooser. The build stops at a program that is named neither by a "
@@ -214,7 +214,7 @@ OLDS = [
 rows = ''.join('| %s | %s | %s | %s | %s | %s |\n' % (o[0], o[1], o[2], progs[i + 1], size[i + 1], o[3]) for i, o in enumerate(OLDS))
 README = """# Round 31: the Prime Loader's chapter lists from the book, and a hard limit of 1,500,000 characters (29 November 2026, evening)
 
-Roger, 29 November 2026, 16:24: "And why is ther a 1.3 million character limit for Samples? And fix the damn plan—why do you wait? Fix the damn things that need fixing". 16:26: "Then lets use a hard limit of 1.5 million for safety".
+Roger, 29 November 2026, 16:24: "And why is ther a 1.3 million character limit for Samples?", and in the same message he asked for the Loader's chapter plan to be fixed without waiting. 16:26: "Then lets use a hard limit of 1.5 million for safety".
 
 "The plan" is the Prime Loader's chapter plan. The Loader's build held the chapter plan of the Companion Guide of 31 October 2026, typed by hand (`CHAPTERS` in `prime-loader/build_loader_v2w.py`), and the book's chapters have changed many times since. The check of the book's Draft 141 (every count of the *Statisticles*, and every reference from one part of the book to another) found that the two no longer agreed.
 
