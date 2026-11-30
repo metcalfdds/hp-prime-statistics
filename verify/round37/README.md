@@ -1,0 +1,44 @@
+# Round 37 (30 November 2026, afternoon): LineupLab beta ver01
+
+**What Roger asked.** "go ahead with any program you want to work on, don't wait for me!" (30 November 2026, 11:45), after he merged round 36. The plan for the second volume of the Statisticles books, which he approved, puts LineupLab after TippettLab: Chapter 16, eyewitness identification, "why confidence is not accuracy; ROC curves and calibration curves for lineups". The plan says what the program shows (how accurate eyewitnesses are at each level of confidence, and an ROC curve for lineups, methods that the Handbook's Chapter 21 borrows from diagnostic medicine), what goes in (for lineups with the culprit and lineups without him, how many witnesses chose the suspect at each level of confidence, from a published lineup study chosen in the round), what comes out (the ROC curve, the share of correct choices at each level of confidence, and the numbers behind each point) and the story that opens the chapter (Jennifer Thompson and Ronald Cotton).
+
+**What was done.** `candidates/LineupLab_beta_ver01.txt`, a new program written from the formulas of its sources, built from `LineupLab_template.txt` by `make_lineuplab_ver01.py`, which puts in GlassLab's 14 small routines that write numbers as text and wait for a key, word for word with the prefix changed, and writes the two studies' counts from the records of `read_sources.py`. Its first page is the ROC curve of two kinds of lineup, with the area under each shaded and red rings that Left, Right and a tap move along the curves; its second page shows how often a witness who chose the suspect was right, in the 2016 article's three groups of confidence or at each level, at the study's own share of guilty suspects or at one that the student sets; and the student can load counts of his or her own. Eight help pages, three pages of every number, and `LU_VALS` in Home.
+
+**The studies.** The plan left the choice of a published study to this round. The Handbook's chapter gives no counts. Karen Kafadar's slides in Roger's library (JSM 2016) use Table 3 of Mickes, Flowe and Wixted (2012), which gives rates with three decimals; for its Experiment 2, whose lineups held a look-alike innocent suspect, only one set of whole counts gives back all of those rates and the 556 witnesses, so that experiment is LineupLab's second study, and the help says where its counts come from. The first study is Seale-Carlisle and Mickes (2016), an open-access article (Creative Commons Attribution License 4.0) whose Table 1 gives the counts themselves for US and UK lineups; they were read cell by cell from the article's XML, which is kept in `sources/`.
+
+## The records
+
+| File | What it is |
+| --- | --- |
+| `../../candidates/LineupLab_beta_ver01.txt`, `../../candidates/LineupLab_beta_ver01_checked.zip` | the program, and the file that the Virtual Calculator wrote back after Check, collected before anything ran (made by `verify/round25/make_checked_zip.py`). |
+| `LineupLab_template.txt`, `make_lineuplab_ver01.py` | the program's source with two places to fill, and the build that fills them: GlassLab's helpers, and `luStudy`, the two studies' counts. |
+| `sources/SealeCarlisle_Mickes_2016_PMC5043314.xml` | the full text of Seale-Carlisle and Mickes (2016), *Royal Society Open Science* 3, 160300, as Europe PMC serves it (30 Nov 2026), under the Creative Commons Attribution License 4.0, which permits its use with the authors and the source credited. |
+| `read_sources.py`, `scm2016_table1.json`, `mfw2012_exp2.json` | the counts read from the two sources and checked, and the records that the build reads: Table 1 of the 2016 article cell by cell from the XML, which adds up to the four numbers of lineups of its text and gives back every rate of its Table 2; and Table 3 of the 2012 article (typed from its PDF, which `--pdftext` checks again), whose Experiment 2 has one set of whole counts only that fits all 40 rates and the 556 witnesses. |
+| `handbook_quotes.json` | short quotations, each under 15 words, of the *Handbook of Forensic Statistics*, Chapter 21 (pp. 499 to 511), for the facts and the page numbers that the help pages take from it. |
+| `lineup_ref.py` | LineupLab's arithmetic worked again in Python from the sources, in exact fractions: the rates, the ratios, the ROC curves and the areas under them, the groups and the shares right, and the chart's ends. |
+| `lineup12_model.py` | the model of LineupLab's texts in the calculator's 12 digits: Python's decimal module at 12 digits, rounding half away from zero, each step in LineupLab's order, and the exact numbers' texts beside them. |
+| `../verify_LineupLab_beta_ver01.py`, `..._output.txt` | the verify script and its output (S, the source; A, the arithmetic; B, every key, tap, form, refusal and menu; D, the layout). |
+| `../monkey_LineupLab_beta_ver01_output.txt` | the monkey test on the final file (`tools/monkey_v1b.py`). |
+| `monkey_labels_LineupLab.py`, `monkey_labels_LineupLab_output.txt` | LineupLab's labels under random use on the final file. |
+| `gate_LineupLab_beta_ver01.txt` | the gate's lines on the final file: PASS (the kit's lint 0 errors; its parser stops at `EXPORT LU_VALS;`, its known limit). |
+| `vc_LineupLab.py`, `vc/`, `vc_tour_log.txt`, `vc_record.txt` | the final file's tour on the cloud Virtual Calculator, eight stages from the opening page to Quit: its captures, its log, and the record of what was seen on both files. |
+| `vc_numbers.py`, `vc_numbers_output.txt` | every text with a digit of the final tour's pages, boxes and returned line beside the harness's for the same keys. `vc_numbers.py --dry` runs the tour's steps in the harness alone; it was run before each tour. |
+| `vc_look.py`, `vc_look_*.png` | the texts of pages that tesseract did not find, cut from their captures where the harness drew them, each read by eye. |
+| `vc_first_file/` | the first file's source and its tour: its captures, the log of its last five stages, and its `vc_numbers` output; what its tour showed is below. |
+| `make_ll_v7zzp.py` | Lessons Learned v7zzp from v7zzo, by exact replacements. |
+| `make_docs_r37.py` | the front README, `CLAUDE.md`, `START_HERE.md`, `docs/README.md`, `verify/README.md`, `docs/test-status.md` and `candidates/README.md`, and the numbers of the change note, read from these records. |
+
+## What went wrong on the way, and what it taught (Lessons Learned v7zzp has each)
+
+- A web reader's copy of a table is not the table. The first table of counts for fair lineups that was found (Seale-Carlisle, Wetmore, Flowe and Mickes, *Designing police lineups to maximize memory performance*) came only through a web reader that rewrites what it reads; its sums matched the 1,907 witnesses that the article analyses, but no single cell could be relied on, and the PDF itself came back to the workspace as a page that checks for a person, which is not to be got around. The 2016 article's table, read from its XML, needs no trust: every cell is the article's, and the checks above confirm them (rule 69).
+- Counts from a table of rates (rule 70): Experiment 2 of the 2012 article has one set of counts only; its Experiment 1 has several (the numbers of lineups without the culprit are not fixed by the rates and the total), so it was not used.
+- `tools/case_scan_v3.py --strict`, run before the file went to the calculator as rule 67 says, found `luK` and `luOf`, two variables spelled like routines that came with GlassLab's helpers and the program's own; renamed, and the first file passed Check.
+- Before any calculator saw it: a form that wrote into a routine's own parameters, the routine of the studies' counts after a routine that used it, two "0%" labels at the ROC chart's corner, four lines a few pixels too wide, and the tick labels of a chart of tiny rates (each chart's top is at least 1% now).
+- The 2016 article's areas under the curves, 0.017 and 0.010, were worked out with the statistics package pROC; LineupLab's trapezoids give 0.0163 and 0.00927, and why they differ is not known. Both say that the US lineups are better, and the help gives neither number (rule 71).
+- The first file's tour showed three wordings to make plainer ("the guilty share", the note of "As in the study", and the line of the rings on the first page of every number), and a fourth that the tour did not reach was changed with them ("no one chose", for a group in which no witness chose the suspect); each is a whole sentence or the panel's own words now.
+
+## Not done
+
+- LineupLab has not run on a G1 or a G2. The change note's device checklist says what to look at first.
+- The student's own counts were loaded only in the PC harness; on the Virtual Calculator the tour typed only list numbers that are refused (D7, which was empty, and D12).
+- The second volume's text for Chapter 16 is not written yet.
