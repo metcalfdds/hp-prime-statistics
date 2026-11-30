@@ -322,6 +322,7 @@ def run_program(name, softkey=6, names=None):
     soft key 1 is Edit).  Returns True when the key was pressed on a row whose name reads as `name` and as no other
     program's (is_name's rule; `names` are the names to tell it from, the calculator's own folder when None)."""
     names = sorted(set(known() if names is None else names) | {name})
+    seen = set()
     for _ in range(60):
         rows, hi = catalog_state()
         if hi is None:
@@ -332,7 +333,15 @@ def run_program(name, softkey=6, names=None):
             if who == name and best >= 0.8 and best - second >= MARGIN:
                 want.append((best, y))
         if not want:
-            for _k in range(5):                              # not in sight: five rows on (the list shows nine)
+            # not in sight: five rows on (the list shows nine).  The list wraps from its last row to its first, so
+            # when the number of rows is a multiple of five the same nine-row views come round again and the rows
+            # after the last view are never shown (round 35: with 45 rows, the last three, GlassLab_beta_ver01
+            # among them).  A view seen before therefore gets one row more, which moves the next round on by one.
+            view = tuple(sorted(w for w, b, _s in (which(t, names) for t, _y in rows) if w and b >= 0.8))
+            view = (view, round(hi / 21.0))                  # the names read clearly, and the highlight's row
+            steps = 6 if view in seen else 5
+            seen.add(view)
+            for _k in range(steps):
                 key('Down', hold=0.2); time.sleep(0.3)
             time.sleep(0.6)
             continue
