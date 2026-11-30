@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzm.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzn.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -287,6 +287,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **ProfileLab** (beta ver01, 30 November 2026): how rare a DNA profile is, and the second program for the second volume. A DNA profile reads two alleles at each of several places in the DNA, called loci, and how common each pair of alleles is, multiplied across the loci, says how rare the whole profile is: the product rule. ProfileLab draws each locus as a bar on a scale of powers of ten, so that the bars climb like stairs to the whole profile's "1 in N", with the allele counts of NIST's 1,036 people of four U.S. groups at the 20 loci of the FBI's national database. A finger drags θ (theta), which allows for people who share ancestors, and the bars and the numbers follow it. ProfileLab also works out the paternity index for a child, its mother, and an alleged father, with the chance that he is the father for several chances before the evidence, and it shows how many matches by coincidence a search of a database of N people can expect. It has David Lucy's bloodstain and paternity case (2005) and searches from Aitken and Taroni (2004) and the *Handbook of Forensic Statistics* (2020), each worked again with every digit, and its help says where the printed numbers differ and why. Its numbers are written with no more digits than the calculator's 12 keep, a rule that its own tour on the Virtual Calculator taught. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 33](verify/round33/README.md)).
 
+**GlassLab** (beta ver01, 30 November 2026): glass, and the third program for the second volume. A window is broken at a crime scene, and fragments of glass are found on a suspect's clothing; an examiner measures both and can answer in one of two ways. The first way is the match interval of the ASTM standards, which gives a yes or a no: for each element of the glass, an interval around the mean of the window's measurements, and the glasses are called distinguishable if the mean of the glass found falls outside any interval. GlassLab draws a row for each element of the *Handbook of Forensic Statistics*' Table 18.1, a finger drags k, the number of SDs on each side of the mean, and the answer changes from "distinguishable" to "not distinguishable" at k = 6.62, though no measurement has changed. A second page shows how often the interval calls two windows that truly differ by a few percent the same. The second way is the likelihood ratio for the refractive index (how much glass bends light), with Aitken and Taroni's formula and Lambert and Evett's 2,269 windows drawn as a sum of small bumps, whose width a finger drags, beside Evett's two-stage approach and its coincidence probability. It has seven examples from the Handbook, Aitken and Taroni (2004) and Lucy (2005), each worked again with every digit, and its help names two slips in those sources. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 35](verify/round35/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -367,7 +369,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzm.md**](docs/lessons-learned_v7zzm.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzn.md**](docs/lessons-learned_v7zzn.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
