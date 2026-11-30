@@ -2,7 +2,7 @@
 
 *Begun 28 November 2026 (round 24). Roger: "yes lets start working on these extra programs for our advanced section".*
 
-**The folder is empty now.** On 29 November 2026, afternoon, round 30 took all five candidates below into `programs/` at once, each file unchanged, before a calculator had run them: Roger chose to put them into the book's Draft 140 and into the starter pack and the Prime Loader together ("Book and Loader now"), each marked as not yet run on a G1 or a G2. Their checked files' zips are in `verify/round30/checked/`, and the round's account is [verify/round30/README.md](../verify/round30/README.md). The rest of this page says what a candidate is, for the next one.
+**Since round 32 (29 November 2026, night) the folder holds LRLab**, the first program for the second volume of the Statisticles books, which is to be about forensic statistics (Roger: "this is beyond awesome--let's get started!!!!!"). Before that, on 29 November 2026, afternoon, round 30 took all five earlier candidates into `programs/` at once, each file unchanged, before a calculator had run them: Roger chose to put them into the book's Draft 140 and into the starter pack and the Prime Loader together ("Book and Loader now"), each marked as not yet run on a G1 or a G2. Their checked files' zips are in `verify/round30/checked/`, and the round's account is [verify/round30/README.md](../verify/round30/README.md). The rest of this page says what a candidate is, for the next one.
 
 A candidate is a whole program with everything a program of the fleet has: the label in its name, the gate, a verify script that drives every Cancel and every refusal, a monkey test of 1,000 runs, a Check and a run on the Virtual Calculator, a change note and a device checklist. What it does not have yet is a place in `programs/`.
 
@@ -13,6 +13,10 @@ A candidate is a whole program with everything a program of the fleet has: the l
 **To try one now.** Each candidate's checked file is in a zip beside its source here while it is a candidate (`OCLab_beta_ver01_checked.zip` held `OCLab_beta_ver01.hpprgm` and a note; the repository keeps calculator files inside zips only), and the zip goes into its round's folder when the program goes into `programs/`: it is the file that the Virtual Calculator wrote back after Check, collected before anything was run, and the candidate's verify script stops if it does not hold the source character for character. Copy the `.hpprgm` into the Virtual Calculator's folder while the calculator is closed (`Documents\HP Prime\Calculators\Prime`), or send it to a calculator with the Connectivity Kit. It runs from the Program Catalog with no Check.
 
 The names of a candidate's routines are in the same pool as everyone else's on a calculator, so the name check takes this folder too: `python3 tools/fleet_names_v2.py programs/*.txt candidates/*.txt`.
+
+| Candidate | What it does | Its notes |
+| --- | --- | --- |
+| `LRLab_beta_ver01.txt` | The likelihood ratio, for the second volume: two normal curves and the ratio of their heights at the value that was seen, with a strip of the LR at every value; counted evidence with 1,000 squares; a ladder of odds before and after the evidence, and a table of one LR against many starting odds; Lucy's eight examples, the ENFSI scale's words, and `LR_VALS` in Home. Written new. | [the change note](../docs/changes/LRLab_beta_ver01_CHANGES.md), `verify/verify_LRLab_beta_ver01.py`, `verify/round32/` |
 
 | Candidate (in `programs/` since round 30) | What it does | Its notes |
 | --- | --- | --- |
