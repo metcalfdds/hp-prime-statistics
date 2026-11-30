@@ -28,11 +28,21 @@ line it calls too long might still fit by up to 3 pixels, and the model stays ca
 keeps its name, v1: tools/prime_facts_v1.py and the verify scripts import it by name, as they import prime_facts_v1.)
 
 A box shown by the Program Catalog for what a program returns is another box, with an icon: about 26 characters a
-line (CICatcher on the Virtual Calculator, 15 Nov 2026); the candidates' verify scripts check that one separately.
+line (CICatcher on the Virtual Calculator, 15 Nov 2026).  Round 38 (30 Nov 2026) measured it: NetLab beta ver01's
+first file returned "NetLab (A reported DNA match): suspect > 99.9% now, 66.7% before, LR 1,000,000,000; see NW_VALS",
+which a count of 26 characters a line called five lines, and the calculator set it in six and showed five, so that
+"NW_VALS"" was lost (verify/round38/vc_first_file/vc/quit_returned.png).  The box sets the program's name, with its
+label, a space and the returned text in quotation marks, in the same 14-pixel font, and wraps the words at a space
+as a message box does; on the twelve returned boxes of the tours of rounds 24 to 38, the widest line shown whole was
+179 pixels ("lineups 38.5% and 9.1%, UK", LineupLab) and the narrowest that broke was 182 ("suspect > 99.9% now,
+66.7%", NetLab).  returned_lines() wraps at 179 pixels, the widest line seen whole, so that it is cautious, never the
+other way.  The label makes the name long (NetLab_beta_ver01 is 17 characters), which the 26-character count of the
+verify scripts before round 38 left out.
 
-    from msgbox_fit_v1 import box_lines, fits, px
+    from msgbox_fit_v1 import box_lines, fits, px, returned_lines
     box_lines('The classes were not changed, ...')   # the lines as the box sets them
     fits(text)                                       # five lines or fewer
+    returned_lines('NetLab_beta_ver01', ret)         # the lines of the Program Catalog's box for a returned text
 """
 import json, os
 
@@ -64,6 +74,15 @@ def box_lines(text, width=WIDTH):
 
 def fits(text, width=WIDTH):
     return len(box_lines(text, width)) <= LINES
+
+
+RETURNED_WIDTH = 179   # pixels of a line of the Program Catalog's box for a returned text (179 shown whole, 182 broken)
+
+
+def returned_lines(name, text, width=RETURNED_WIDTH):
+    """The lines of the box in which the Program Catalog shows what a program returned: the program's name as the
+    catalog lists it (label and all), a space, and the text in quotation marks, wrapped at width pixels (round 38)."""
+    return box_lines('%s "%s"' % (name, text), width)
 
 
 if __name__ == '__main__':

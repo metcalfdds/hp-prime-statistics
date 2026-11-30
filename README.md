@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzp.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzq.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -293,6 +293,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **LineupLab** (beta ver01, 30 November 2026): eyewitness identification, and the fifth program for the second volume. A witness to a crime is shown a lineup, the police's suspect among fillers who are known to be innocent, chooses someone or no one, and says how sure the choice is. LineupLab draws the ROC curve of two kinds of lineup: at each level of confidence and above, how often the culprit was chosen in lineups that held him, against how often an innocent suspect was chosen in lineups that did not, with the area under each curve shaded and red rings that Left, Right and a tap move along the curves. A second page shows how often a witness who chose the suspect was right, in each group of confidence, beside the line on which the share right equals the confidence, and the student can change how often the suspects are guilty. The counts are those of two published studies, US and UK lineups (Seale-Carlisle and Mickes, 2016) and a lineup with a look-alike innocent suspect (Mickes, Flowe and Wixted, 2012), or the student's own. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 37](verify/round37/README.md)).
 
+**NetLab** (beta ver01, 30 November 2026): several pieces of evidence and one question, and the sixth and last program of the plan for the second volume, for its appendix. A Bayesian network is a picture of such a problem: a box for each thing that is not known for sure, with its two possible states, and an arrow from one box to another where the first influences the second. NetLab draws two networks, the *Handbook of Forensic Statistics*' hit-and-run cab, with an eyewitness, a flake of paint and two fleets of cabs, and a reported DNA match that a mistake in the laboratory could explain, at each row of Aitken and Taroni's Table 13.8. A tap on a state says that it is known, and every box works out its chances again, with a short dark line at each chance before; Steps shows the question's chance after each piece of evidence, with the likelihood ratio by which each piece multiplied the odds, and Tables and Every show and change every table and every row. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 38](verify/round38/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -373,7 +375,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzp.md**](docs/lessons-learned_v7zzp.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzq.md**](docs/lessons-learned_v7zzq.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
