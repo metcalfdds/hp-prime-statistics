@@ -1,0 +1,1991 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// LRLAB - beta ver01
+// What a likelihood ratio is:
+//   two curves, one for each side's account of what happened,
+//   and the ratio of their heights at the value that was seen;
+//   counted evidence (a type, such as a blood group); and what
+//   the ratio does to the odds before the evidence
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// November 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_LRLab_beta_ver01.py checks every number against SciPy
+//   and against exact fractions.
+//
+// Run LRLab() from the Program Catalog.  The list LR_VALS holds the
+//   numbers of the evidence on the screen, and it stays in Home
+//   when the program ends:
+//     {LR, P(E | Hp), P(E | Hd), odds before, odds after, P(Hp | E)}
+//   For a measurement, P(E | Hp) and P(E | Hd) are the heights of
+//   the two curves at the value that was seen.  An LR of 0 means
+//   that the evidence rules out Hp, and -1 stands for a number that
+//   is too large or too small for the calculator to hold.
+//
+// WHAT IT TEACHES.  A court hears two accounts of what happened:
+//   the prosecution's account, called Hp, and the defense's
+//   account, called Hd.  The scientist does not say which account
+//   is true.  The scientist asks how likely the evidence E would be
+//   if Hp were true, and how likely it would be if Hd were true, and
+//   divides the first chance by the second.  That ratio is the
+//   LIKELIHOOD RATIO, or LR:  LR = P(E | Hp) / P(E | Hd).
+//   - A MEASUREMENT (a height, say) gets two curves: the blue curve
+//     shows how the measurement would vary if Hp were true, and the
+//     magenta curve how it would vary if Hd were true.  The LR is
+//     the ratio of the two curves' heights at the value that was
+//     seen.  The student drags the value and watches the two heights
+//     and the LR change; a strip under the curves shows the LR at
+//     every value at once.
+//   - COUNTED EVIDENCE (a blood group, a make of shoe) gets two
+//     chances: the chance of the type if Hp were true (often 1), and
+//     how common the type is among everyone else.  1,000 squares
+//     show how common it is.
+//   - THE ODDS: odds after = LR x odds before.  On a ladder of powers
+//     of ten the LR is a step of one length, wherever the odds before
+//     the evidence stand; the student drags them and watches.
+//   The examples are David Lucy's (Introduction to Statistics for
+//   Forensic Scientists, Wiley 2005, Sections 9.1 and 12.1 to 12.5).
+//   The words for an LR are those of the ENFSI scale (2015), as
+//   Aitken and Taroni give it in the Handbook of Forensic Statistics
+//   (2020, p. 21).  LRLab was written new.
+//
+// HOW THE NUMBERS ARE MADE (each one is checked against SciPy):
+//   - A curve's height at x is e^(-z^2/2) / (SD x root(2 pi)), with
+//     z = (x - mean) / SD.  LRLab works it out as a logarithm, so a
+//     height far out in a tail never becomes 0:
+//       log10(height) = -log10(SD) - log10(root(2 pi)) - z^2 / (2 ln 10)
+//     and the LR from the difference of two such logarithms:
+//       log10(LR) = log10(SD_d / SD_p) + (z_d - z_p)(z_d + z_p) / (2 ln 10)
+//     The two constants are log10(root(2 pi)) = 0.399089934179 and
+//     1 / (2 ln 10) = 0.217147240952.  The curves themselves are
+//     drawn with the Prime's own NORMALD command.
+//   - The values of x where the LR is 1 are the roots of a quadratic
+//     in u = x - mean_p (lrCross), each written as a sum of two numbers
+//     of one sign, so that no digits are lost to a difference.
+//   - Counted evidence: P(E | Hp) = k of n, and P(E | Hd) = k of n,
+//     times a second part's k of n when the type has two parts.
+//   - The odds after the evidence, and both chances after it, are
+//     worked out from logarithms too, so that odds of a billion to 1
+//     still show the small chance that is left.
+//
+// beta ver01 (29 Nov 2026): first version.  Roger, 29 Nov 2026, of
+//   the plan for a second volume of Statisticles, on forensic
+//   statistics, which starts with this program: "this is beyond
+//   awesome--let's get started!!!!!"
+// ============================================================
+
+EXPORT LR_VALS;
+
+// ---- what is on the screen: the page, and the two kinds of evidence ----
+LOCAL lrMode, lrPg, lrMuP, lrSdP, lrMuD, lrSdD;
+LOCAL lrX, lrUnit, lrHpM, lrHdM, lrKp, lrNp;
+LOCAL lrK1, lrN1, lrK2, lrN2, lrHpC, lrHdC;
+LOCAL lrSeen, lrNoun, lrPo, lrPoA, lrPoB, lrPoT;
+//  lrMode 1 = a measurement (two curves), 2 = counted evidence (a type)
+//  lrPg 1 = the evidence's chart, 2 = the ladder of odds
+//  a measurement: the blue curve (if Hp is true) has mean lrMuP and SD
+//  lrSdP, the magenta curve (if Hd is true) mean lrMuD and SD lrSdD;
+//  lrX is the value that was seen, lrUnit its unit ("cm", or "");
+//  lrHpM, lrHdM the two accounts in words
+//  counted evidence: P(E | Hp) = lrKp of lrNp, and P(E | Hd) =
+//  (lrK1 of lrN1) x (lrK2 of lrN2); lrHpC, lrHdC the two accounts in
+//  words, lrSeen what was seen, lrNoun what the 1,000 squares are
+//  the odds for Hp before the evidence: lrPo; lrPoT 1 = typed by the
+//  student as lrPoA to lrPoB
+
+// ---- what lrCalc works out ----
+LOCAL lrL10, lrLR, lrNum, lrDen, lrLNum, lrLDen;
+LOCAL lrZp, lrZd, lrZero;
+//  lrL10 the LR's logarithm (base 10); lrLR the LR itself, or -1 when
+//  its logarithm is beyond 300 either way; lrNum and lrDen are P(E | Hp)
+//  and P(E | Hd) (for a measurement, the two heights, or 0 below 1E-300),
+//  lrLNum and lrLDen their logarithms (a measurement only); lrZp, lrZd
+//  how many SDs x lies from each curve's mean; lrZero 1 = the LR is 0
+
+// ---- the measurement's chart, and its kept columns ----
+LOCAL lrX0, lrX1, lrTk, lrStp, lrYM, lrR;
+LOCAL lrOK, lrOKc, lrLadOK, lrCY, lrCL;
+//  the chart runs from lrX0 to lrX1, with a tick every lrTk; a drag
+//  moves x in steps of lrStp; lrYM is the height that the top of the
+//  plot stands for; the strip under the curves reaches from 1/10^lrR to
+//  10^lrR; lrOK 1 = the measurement's picture in G2 is up to date,
+//  lrOKc the same for the counted picture, lrLadOK for the ladder's
+//  range; lrCY the two curves' pixel rows at 189 columns, lrCL the
+//  strip's log10 LR at each column
+
+// ---- the ladder of odds ----
+LOCAL lrLo, lrHi, lrLY0, lrLY1;
+//  the ladder runs from odds of 10^lrLo (at the pixel row lrLY1, the
+//  bottom) to 10^lrHi (at the row lrLY0, the top)
+
+// ---- geometry, shared by the drawing and the touch code ----
+LOCAL lrPL, lrPR, lrPT, lrPB, lrST, lrSB;
+LOCAL lrSM, lrTX, lrTY, lrNote, lrNot2, lrMn;
+//  the plot box lrPL..lrPR by lrPT..lrPB; the strip lrST..lrSB, with
+//  its middle (an LR of 1) at lrSM; lrTX, lrTY where the last tap
+//  landed; lrNote and lrNot2 a note of two lines that lasts one frame;
+//  lrMn the minus sign that STRING writes
+
+// ---- house colours ----
+LOCAL lrBLUE, lrMAG, lrRED, lrGRN, lrORNG, lrGRAY;
+LOCAL lrFOOT, lrGRID, lrWHT, lrBLK, lrLORN, lrLBLU;
+LOCAL lrLMAG, lrLPUR, lrLGRY, lrPALE, lrG2;
+//  lrG2 says which picture G2 holds: 1 the measurement's, 2 the counted
+//  page's, 0 neither
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- lrCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+lrCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Callers keep the
+// number below 1E12 and the decimals at 12 or fewer.
+lrF(fmV, fmD)
+BEGIN
+  RETURN lrCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number as it was typed: up to six decimals, with the zeros at
+// the end taken off ("185.5", "0.0001", "100").  A stripper of zeros
+// must look for the decimal point first, or 100 would become 1.
+lrT(tvV)
+BEGIN
+  LOCAL tvS;
+  tvS := STRING(ROUND(tvV, 6), 2, 6);
+  IF INSTRING(tvS, ".") > 0 THEN
+    WHILE RIGHT(tvS, 1) == "0" DO tvS := LEFT(tvS, DIM(tvS) - 1); END;
+    IF RIGHT(tvS, 1) == "." THEN tvS := LEFT(tvS, DIM(tvS) - 1); END;
+  END;
+  RETURN lrCm(tvS);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6, which errs on the wide side for the
+// subscripts.  Used to center and to right-align labels.
+lrTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == lrMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A positive number given by its logarithm (base 10) as a number
+// times a power of ten, with efN significant digits and a plain
+// capital E: "3.16E15", "2.07E-7" (with the Prime's minus sign).
+lrEF(efL, efN)
+BEGIN
+  LOCAL efK, efM;
+  efK := FLOOR(efL);
+  efM := ROUND(10 ^ (efL - efK), efN - 1);
+  IF efM >= 10 THEN efM := efM / 10; efK := efK + 1; END;
+  RETURN STRING(efM, 2, efN - 1) + "E" + STRING(efK, 2, 0);
+END;
+
+// A positive number given by its logarithm (base 10), with elN
+// significant digits.  From 0.0001 to just below 1E12 it is written
+// out in full ("0.05687", "1,052"); outside that, as a number times a
+// power of ten, with a plain capital E ("3.16E15", "2.07E-7").  The
+// Prime's own small E is not used, because its width has not been
+// measured on the screen.  Beyond 1E999 either way the number is too
+// long to matter, and the text says so.
+lrEL(elL, elN)
+BEGIN
+  LOCAL elK, elD, elV;
+  IF elL >= 1000 THEN RETURN "> 1E999"; END;
+  IF elL < -999 THEN RETURN "< 1E" + lrMn + "999"; END;
+  IF elL >= -4 AND elL < 12 THEN
+    elV := 10 ^ elL;
+    elK := FLOOR(elL);
+    // LOG can land a hair on the wrong side of a whole number
+    IF 10 ^ elK > elV THEN elK := elK - 1; END;
+    IF 10 ^ (elK + 1) <= elV THEN elK := elK + 1; END;
+    elD := MAX(0, elN - 1 - elK);
+    RETURN lrF(elV, elD);
+  END;
+  RETURN lrEF(elL, elN);
+END;
+
+// A positive number (or 0) with sgD significant digits, written out in
+// full from 0.0001 to just below 1E12, and with a power of ten outside.
+lrSig(sgV, sgD)
+BEGIN
+  IF sgV == 0 THEN RETURN "0"; END;
+  RETURN lrEL(LOG(sgV), sgD);
+END;
+
+// The logarithm of an LR, with fewer decimals as it grows.
+lrLg(lgL)
+BEGIN
+  LOCAL lgA;
+  lgA := ABS(lgL);
+  IF lgA < 10 THEN RETURN lrF(lgL, 3); END;
+  IF lgA < 100 THEN RETURN lrF(lgL, 2); END;
+  IF lgA < 100000 THEN RETURN lrF(lgL, 1); END;
+  IF lgL < 0 THEN RETURN lrMn + lrEF(LOG(lgA), 3); END;
+  RETURN lrEF(LOG(lgA), 3);
+END;
+
+// A probability given by its logarithm (base 10, so 0 or less).
+// It gets four decimals, so that the two chances on one page, which
+// add up to 1, are shown alike (0.6715 and 0.3285), and "> 0.9999"
+// when four decimals would round it to 1, because a chance that is not
+// 1 must never print as 1.  Below 0.01 it gets three significant
+// digits, so that a small chance shows what is left of it ("0.00990",
+// "1.05E-12").
+lrPrL(plL)
+BEGIN
+  LOCAL plV;
+  IF plL < -300 THEN RETURN lrEL(plL, 3); END;
+  plV := 10 ^ plL;
+  IF plV >= 0.99995 THEN RETURN "> 0.9999"; END;
+  IF plV >= 0.01 THEN RETURN STRING(ROUND(plV, 4), 2, 4); END;
+  IF plV >= 0.001 THEN RETURN STRING(ROUND(plV, 5), 2, 5); END;
+  RETURN lrEL(plL, 3);
+END;
+
+// The logarithm of the chance that Hp is true, from the logarithm of
+// the odds for Hp.  With odds O, the chance is O / (1 + O).  It is
+// worked out so that neither 1 + O nor O itself can overflow, and the
+// chance that Hd is true is lrPHp of the opposite logarithm, because
+// the odds for Hd are 1 / O.
+lrPHp(phL)
+BEGIN
+  IF phL >= 0 THEN
+    IF phL > 300 THEN RETURN 0; END;
+    RETURN -LOG(1 + 10 ^ (-phL));
+  END;
+  IF phL < -300 THEN RETURN phL; END;
+  RETURN phL - LOG(1 + 10 ^ phL);
+END;
+
+// A number of 1 or more, given by its logarithm, for a line of odds:
+// three significant digits ("1.05", "51.3"), a whole number with
+// commas from 1,000 ("1,052"), and a power of ten from 1E10, where
+// the whole number would no longer fit a column of the table of
+// starting odds ("1 to 1.22E11").  From 1E1000 it is "> 1E999", as
+// for the LR itself: a power of ten with nine digits would not fit
+// the column either, and its first digits would mean nothing,
+// because the calculator keeps only 12 digits of the logarithm.
+lrOv(ovL)
+BEGIN
+  LOCAL ovV;
+  IF ovL >= 1000 THEN RETURN "> 1E999"; END;
+  IF ovL >= 10 THEN RETURN lrEF(ovL, 3); END;
+  ovV := 10 ^ ovL;
+  IF ovV >= 1000 THEN RETURN lrF(ovV, 0); END;
+  RETURN lrEL(ovL, 3);
+END;
+
+// Odds given by their logarithm: "1,052 to 1", "1 to 51.3", "1 to 1".
+lrOdd(odL)
+BEGIN
+  IF odL == 0 THEN RETURN "1 to 1"; END;
+  IF odL > 0 THEN RETURN lrOv(odL) + " to 1"; END;
+  RETURN "1 to " + lrOv(-odL);
+END;
+
+// A tick of the ladder of odds, at odds of 10^k: "1 to 1,000", and
+// with a power of ten beyond a million, "1 to 1E9", to keep it short.
+lrTick(tkK)
+BEGIN
+  IF tkK == 0 THEN RETURN "1 to 1"; END;
+  IF tkK > 0 THEN
+    IF tkK <= 6 THEN RETURN lrF(10 ^ tkK, 0) + " to 1"; END;
+    RETURN "1E" + STRING(tkK, 2, 0) + " to 1";
+  END;
+  IF tkK >= -6 THEN RETURN "1 to " + lrF(10 ^ (-tkK), 0); END;
+  RETURN "1 to 1E" + STRING(-tkK, 2, 0);
+END;
+
+// The odds before the evidence as text: as the student typed them
+// ("231 to 113"), or from the ladder's steps ("1 to 100").
+lrPoS()
+BEGIN
+  IF lrPoT == 1 THEN RETURN lrT(lrPoA) + " to " + lrT(lrPoB); END;
+  // a step of the ladder is a whole number to 1, or 1 to a whole number
+  IF lrPo >= 1 THEN RETURN lrT(lrPo) + " to 1"; END;
+  RETURN "1 to " + lrT(1 / lrPo);
+END;
+
+// A chance for the counted page: 1 and 0 as they are, and four
+// significant digits otherwise ("0.6830", "0.0003601").
+lrPv(pvV)
+BEGIN
+  IF pvV == 1 THEN RETURN "1"; END;
+  RETURN lrSig(pvV, 4);
+END;
+
+// The LR as text, with four significant digits: written out in full
+// from 0.0001 up to 9,999,999,999, and from 1E10 with a power of ten,
+// so that "LR = " and the number fit the 110 pixels of the big type
+// beside the chart (an LR of 9,999,999,999 takes 105 of them).
+lrLRs()
+BEGIN
+  IF lrZero == 1 THEN RETURN "0"; END;
+  IF lrLR == 1 THEN RETURN "1"; END;
+  IF lrLR >= 9999999999.5 THEN RETURN lrEF(lrL10, 4); END;
+  IF lrLR > 0 THEN RETURN lrSig(lrLR, 4); END;
+  RETURN lrEL(lrL10, 4);
+END;
+
+// A value of x for a sentence: with the decimals that the chart's
+// step allows, and with a power of ten when it is far beyond the
+// chart (a crossing point can be).
+lrXd(xdV)
+BEGIN
+  LOCAL xdD;
+  xdD := MIN(8, MAX(0, 1 - FLOOR(LOG(lrStp))));
+  IF ABS(xdV) < 1000000000 THEN RETURN lrF(xdV, xdD); END;
+  IF xdV < 0 THEN RETURN lrMn + lrEL(LOG(-xdV), 4); END;
+  RETURN lrEL(LOG(xdV), 4);
+END;
+
+// The unit of the measurement, with a space before it, or nothing.
+lrUn()
+BEGIN
+  IF DIM(lrUnit) > 0 THEN RETURN " " + lrUnit; END;
+  RETURN "";
+END;
+
+// The smallest "nice" number (1, 2 or 5 times a power of ten) that
+// is at least ncV: the chart's tick step and its drag step.
+lrNice(ncV)
+BEGIN
+  LOCAL ncE, ncM;
+  ncE := 10 ^ FLOOR(LOG(ncV));
+  ncM := ncV / ncE;
+  // LOG can land a hair on the wrong side of a whole number
+  IF ncM < 1 THEN ncE := ncE / 10; ncM := ncM * 10; END;
+  IF ncM >= 10 THEN ncE := ncE * 10; ncM := ncM / 10; END;
+  IF ncM <= 1.0000001 THEN RETURN ncE; END;
+  IF ncM <= 2.0000001 THEN RETURN 2 * ncE; END;
+  IF ncM <= 5.0000001 THEN RETURN 5 * ncE; END;
+  RETURN 10 * ncE;
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+lrDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+lrAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  lrDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in lrTX, lrTY).
+lrWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  lrDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  lrTX := -1; lrTY := -1;
+  IF SIZE(wm1) > 0 THEN lrTX := wm1(1); lrTY := wm1(2); wk := -1; END;
+  lrDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// ---- lrCalc: the LR of the evidence on the screen ----
+lrCalc()
+BEGIN
+  LOCAL caD;
+  lrZero := 0;
+  IF lrMode == 1 THEN
+    // a measurement: the two heights at x, each as a logarithm
+    lrZp := (lrX - lrMuP) / lrSdP;
+    lrZd := (lrX - lrMuD) / lrSdD;
+    lrLNum := -LOG(lrSdP) - 0.399089934179 - 0.217147240952 * lrZp ^ 2;
+    lrLDen := -LOG(lrSdD) - 0.399089934179 - 0.217147240952 * lrZd ^ 2;
+    // the LR's logarithm straight from the two z's, so that two
+    // heights far out in their tails still give the right ratio
+    lrL10 := LOG(lrSdD / lrSdP) + 0.217147240952 * (lrZd - lrZp) * (lrZd + lrZp);
+    lrNum := 0; lrDen := 0; lrLR := -1;
+    IF lrLNum > -300 THEN lrNum := 10 ^ lrLNum; END;
+    IF lrLDen > -300 THEN lrDen := 10 ^ lrLDen; END;
+    IF ABS(lrL10) <= 300 THEN lrLR := 10 ^ lrL10; END;
+    IF lrL10 == 0 THEN lrLR := 1; END;
+  ELSE
+    // counted evidence: k of n, and the type's chance among everyone
+    // else, which may be a product of two parts
+    lrNum := lrKp / lrNp;
+    lrDen := (lrK1 / lrN1) * (lrK2 / lrN2);
+    IF lrKp == 0 THEN
+      // the suspect cannot have shown this type: the evidence rules
+      // out Hp, and the LR is 0
+      lrZero := 1; lrLR := 0; lrL10 := 0;
+    ELSE
+      lrLR := lrNum / lrDen;
+      caD := ABS(lrLR - 1);
+      // an LR of 1 to the last digit is 1: neither account is supported
+      IF caD <= 0.0000000001 THEN lrLR := 1; END;
+      lrL10 := LOG(lrLR);
+      IF lrLR == 1 THEN lrL10 := 0; END;
+    END;
+  END;
+END;
+
+// ---- the words for an LR: the ENFSI scale (2015), as Aitken and
+// Taroni give it in the Handbook of Forensic Statistics (2020, p. 21):
+// weak support for an LR above 1 up to 10, moderate up to 100,
+// moderately strong up to 1,000, strong up to 10,000, very strong up
+// to 1,000,000, and extremely strong above that.  For an LR below 1,
+// 1/LR is read on the same scale, as support for Hd.  Two lines. ----
+lrWords()
+BEGIN
+  LOCAL wdV, wdS;
+  IF lrZero == 1 THEN RETURN {"Hp is ruled out", "by the evidence"}; END;
+  IF lrLR == 1 THEN RETURN {"no support for", "either account"}; END;
+  wdS := "Hp";
+  IF lrL10 < 0 THEN wdS := "Hd"; END;
+  IF lrLR > 0 THEN
+    wdV := lrLR;
+    IF wdV < 1 THEN wdV := 1 / wdV; END;
+  ELSE
+    // too large or too small to hold: beyond every step of the scale
+    wdV := 10000000;
+  END;
+  IF wdV <= 10 THEN RETURN {"weak support", "for " + wdS}; END;
+  IF wdV <= 100 THEN RETURN {"moderate support", "for " + wdS}; END;
+  IF wdV <= 1000 THEN RETURN {"moderately strong", "support for " + wdS}; END;
+  IF wdV <= 10000 THEN RETURN {"strong support", "for " + wdS}; END;
+  IF wdV <= 1000000 THEN RETURN {"very strong", "support for " + wdS}; END;
+  RETURN {"extremely strong", "support for " + wdS};
+END;
+
+// The words in one line.
+lrWord1()
+BEGIN
+  LOCAL w1S;
+  w1S := lrWords();
+  RETURN w1S(1) + " " + w1S(2);
+END;
+
+// The colour of the words: blue for support for Hp, magenta for
+// support for Hd, gray for neither.
+lrWC()
+BEGIN
+  IF lrZero == 1 THEN RETURN lrMAG; END;
+  IF lrLR == 1 THEN RETURN lrGRAY; END;
+  IF lrL10 > 0 THEN RETURN lrBLUE; END;
+  RETURN lrMAG;
+END;
+
+// ---- lrCross: where the LR of a measurement is 1, and where it is
+// largest or smallest.  With u = x - mean_p, D = mean_p - mean_d and
+// V = SD_d^2 - SD_p^2, the logarithm of the LR is a quadratic in u:
+//   ln LR = ln(SD_d / SD_p) + ((u + D)^2 / SD_d^2 - u^2 / SD_p^2) / 2.
+// When the SDs differ, its top (or bottom) is at u = D SD_p^2 / V, where
+//   ln LR = ln(SD_d / SD_p) + D^2 / (2 V),
+// and the two values of u where ln LR is 0 lie half a width
+//   SD_p SD_d root(D^2 + 2 V ln(SD_d / SD_p)) / |V|
+// on either side of it.  Each of these is a sum of two numbers of one
+// sign (V and the logarithm always have the same sign), so no digits are
+// lost to a difference of two large numbers; the root nearer to u = 0
+// comes from the product of the two roots, which keeps its digits too.
+// Returns {kind, a, b, x of the top or bottom, log10 LR there}, where
+// kind is
+//   0 the curves are the same: the LR is 1 everywhere;
+//   1 the LR is above 1 between a and b (SD_p < SD_d), largest at x;
+//   2 the LR is below 1 between a and b (SD_p > SD_d), smallest at x;
+//   3 equal SDs: the LR is above 1 for every x above a;
+//   4 equal SDs: the LR is above 1 for every x below a. ----
+lrCross()
+BEGIN
+  LOCAL crD, crV, crL, crE, crU, crH;
+  LOCAL crQ, crR, crS;
+  crD := lrMuP - lrMuD;
+  crV := (lrSdD - lrSdP) * (lrSdD + lrSdP);
+  IF crV == 0 THEN
+    IF crD == 0 THEN RETURN {0, 0, 0, 0, 0}; END;
+    crU := (lrMuP + lrMuD) / 2;
+    IF crD > 0 THEN RETURN {3, crU, crU, crU, 0}; END;
+    RETURN {4, crU, crU, crU, 0};
+  END;
+  crL := LN(lrSdD / lrSdP);
+  crE := crD ^ 2 + 2 * crV * crL;
+  crU := crD * lrSdP ^ 2 / crV;
+  crH := lrSdP * lrSdD * SQRT(crE) / ABS(crV);
+  // the root farther from u = 0, then the other from the product of
+  // the roots, -SD_p^2 (D^2 + 2 SD_d^2 ln(SD_d / SD_p)) / V
+  IF crU >= 0 THEN crQ := crU + crH; ELSE crQ := crU - crH; END;
+  crR := -(lrSdP ^ 2) * (crD ^ 2 + 2 * lrSdD ^ 2 * crL) / crV / crQ;
+  crS := (crL + crD ^ 2 / (2 * crV)) / LN(10);
+  IF crV > 0 THEN
+    RETURN {1, lrMuP + MIN(crQ, crR), lrMuP + MAX(crQ, crR), lrMuP + crU, crS};
+  END;
+  RETURN {2, lrMuP + MIN(crQ, crR), lrMuP + MAX(crQ, crR), lrMuP + crU, crS};
+END;
+
+
+// ------------------------------------------------------------
+// THE MEASUREMENT'S CHART: two curves, the value seen, the strip
+// ------------------------------------------------------------
+
+// ---- the chart's window: both curves out to 4 SDs, and the value
+// that was seen, on ticks of a "nice" step ----
+lrWin()
+BEGIN
+  LOCAL wnL, wnH, wnW;
+  wnL := MIN(lrMuP - 4 * lrSdP, lrMuD - 4 * lrSdD);
+  wnH := MAX(lrMuP + 4 * lrSdP, lrMuD + 4 * lrSdD);
+  wnW := wnH - wnL;
+  IF lrX < wnL THEN wnL := lrX - 0.04 * wnW; END;
+  IF lrX > wnH THEN wnH := lrX + 0.04 * wnW; END;
+  lrTk := lrNice((wnH - wnL) / 5);
+  lrX0 := FLOOR(wnL / lrTk) * lrTk;
+  lrX1 := CEILING(wnH / lrTk) * lrTk;
+  lrStp := lrNice((lrX1 - lrX0) / 188);
+END;
+
+// A value of x to its pixel column, kept on the plot.
+lrXP(xpV)
+BEGIN
+  RETURN IP(lrPL + MAX(0, MIN(1, (xpV - lrX0) / (lrX1 - lrX0))) * (lrPR - lrPL) + 0.5);
+END;
+
+// A pixel column to a value of x, on the drag's steps, kept on the
+// chart, and rounded to the step's own decimals.
+lrXV(xvP)
+BEGIN
+  LOCAL xvV;
+  xvV := lrX0 + (MAX(lrPL, MIN(lrPR, xvP)) - lrPL) / (lrPR - lrPL) * (lrX1 - lrX0);
+  xvV := ROUND(xvV / lrStp, 0) * lrStp;
+  xvV := MAX(lrX0, MIN(lrX1, xvV));
+  RETURN ROUND(xvV, MIN(12, MAX(6, 2 - FLOOR(LOG(lrStp)))));
+END;
+
+// A curve's height to its pixel row, kept inside the plot.
+lrYP(ypV)
+BEGIN
+  RETURN IP(lrPB - MIN(1, ypV / lrYM) * (lrPB - lrPT) + 0.5);
+END;
+
+// A log10 LR to its pixel row in the strip, kept inside the strip.
+lrSY(syL)
+BEGIN
+  RETURN IP(lrSM - MAX(-1, MIN(1, syL / lrR)) * (lrSM - lrST - 2) + 0.5);
+END;
+
+// How far the strip must reach (in powers of ten) to show an LR whose
+// logarithm is rhL: 1 (an LR from 1/10 to 10, where weak evidence still
+// shows its shape), then 3, 6, 12, 24, 48 or 96.
+lrRch(rhL)
+BEGIN
+  LOCAL rhR;
+  rhR := 1;
+  IF ABS(rhL) > 1 THEN rhR := 3; END;
+  WHILE rhR < ABS(rhL) AND rhR < 96 DO rhR := 2 * rhR; END;
+  RETURN rhR;
+END;
+
+// The label at the top of the strip: 10^R ("1,000", "1E12").
+lrPw(pwR)
+BEGIN
+  IF pwR <= 6 THEN RETURN lrF(10 ^ pwR, 0); END;
+  RETURN "1E" + STRING(pwR, 2, 0);
+END;
+
+// A small filled disc: an octagon, because rings drawn with ARC_P
+// leave holes (GfxProbe T09).
+lrDisc(dsX, dsY, dsR, dsC)
+BEGIN
+  LOCAL dsH;
+  dsH := ROUND(dsR * 0.7, 0);
+  FILLPOLY_P(G1, {{dsX - dsR, dsY}, {dsX - dsH, dsY - dsH}, {dsX, dsY - dsR}, {dsX + dsH, dsY - dsH},
+    {dsX + dsR, dsY}, {dsX + dsH, dsY + dsH}, {dsX, dsY + dsR}, {dsX - dsH, dsY + dsH}}, dsC);
+END;
+
+// ---- lrBuild: everything on the measurement's chart that does not
+// move with x, drawn once into G2 ----
+lrBuild()
+BEGIN
+  LOCAL bdI, bdV, bdP, bdD, bdX, bdA;
+  LOCAL bdB, bdS, bdW, bdN, bdK, bdT;
+  LOCAL bdY, bdQ;
+  DIMGROB_P(G2, 320, 240, lrWHT);
+  // ---- the two accounts, in words ----
+  TEXTOUT_P("Hp: " + lrHpM, G2, 6, 3, 1, lrBLUE, 308);
+  TEXTOUT_P("Hd: " + lrHdM, G2, 6, 15, 1, lrMAG, 308);
+  // ---- the top of the plot stands for the taller peak, with room ----
+  lrYM := 1.08 * MAX(1 / lrSdP, 1 / lrSdD) / 2.50662827463;
+  // ---- the two curves' rows at each of the 189 columns, with the
+  //      Prime's own NORMALD, and the strip's log10 LR at each one ----
+  FOR bdI FROM 0 TO 188 DO
+    bdV := lrX0 + bdI * (lrX1 - lrX0) / 188;
+    bdP := (bdV - lrMuP) / lrSdP;
+    bdD := (bdV - lrMuD) / lrSdD;
+    // a height more than 40 SDs out is far below a pixel: the row of 0
+    lrCY(bdI + 1) := lrPB; lrCY(bdI + 190) := lrPB;
+    IF ABS(bdP) <= 40 THEN lrCY(bdI + 1) := lrYP(NORMALD(lrMuP, lrSdP, bdV)); END;
+    IF ABS(bdD) <= 40 THEN lrCY(bdI + 190) := lrYP(NORMALD(lrMuD, lrSdD, bdV)); END;
+    lrCL(bdI + 1) := LOG(lrSdD / lrSdP) + 0.217147240952 * (bdD - bdP) * (bdD + bdP);
+  END;
+  // ---- the areas under the curves, a column at a time: light purple
+  //      under both, and between them the light colour of the taller ----
+  FOR bdI FROM 0 TO 188 DO
+    bdX := lrPL + bdI;
+    bdA := lrCY(bdI + 1); bdB := lrCY(bdI + 190);
+    IF MAX(bdA, bdB) < lrPB THEN LINE_P(G2, bdX, MAX(bdA, bdB), bdX, lrPB - 1, lrLPUR); END;
+    IF bdA < bdB THEN LINE_P(G2, bdX, bdA, bdX, bdB - 1, lrLBLU); END;
+    IF bdB < bdA THEN LINE_P(G2, bdX, bdB, bdX, bdA - 1, lrLMAG); END;
+  END;
+  // ---- the axis and its ticks; a label on every tick, or on every
+  //      second or fifth one when the labels are wide ----
+  LINE_P(G2, lrPL, lrPB, lrPR, lrPB, lrGRAY);
+  bdW := MAX(lrTW(lrT(lrX0)), lrTW(lrT(lrX1)));
+  bdN := (lrPR - lrPL) * lrTk / (lrX1 - lrX0);
+  bdS := 1;
+  IF bdN < bdW + 6 THEN bdS := 2; END;
+  IF 2 * bdN < bdW + 6 THEN bdS := 5; END;
+  FOR bdK FROM ROUND(lrX0 / lrTk, 0) TO ROUND(lrX1 / lrTk, 0) DO
+    bdV := bdK * lrTk;
+    bdX := lrXP(bdV);
+    LINE_P(G2, bdX, lrPB, bdX, lrPB + 3, lrGRAY);
+    IF bdK MOD bdS == 0 THEN
+      bdT := lrT(bdV);
+      bdW := lrTW(bdT);
+      TEXTOUT_P(bdT, G2, MAX(0, MIN(319 - bdW, bdX - IP(bdW / 2))), lrPB + 4, 1, lrGRAY, bdW + 2);
+    END;
+  END;
+  // ---- the two curves, two pixels thick: magenta first, so that the
+  //      blue curve is on top where they cross ----
+  FOR bdI FROM 1 TO 188 DO
+    bdX := lrPL + bdI;
+    LINE_P(G2, bdX - 1, lrCY(bdI + 189), bdX, lrCY(bdI + 190), lrMAG);
+    LINE_P(G2, bdX - 1, lrCY(bdI + 189) - 1, bdX, lrCY(bdI + 190) - 1, lrMAG);
+  END;
+  FOR bdI FROM 1 TO 188 DO
+    bdX := lrPL + bdI;
+    LINE_P(G2, bdX - 1, lrCY(bdI), bdX, lrCY(bdI + 1), lrBLUE);
+    LINE_P(G2, bdX - 1, lrCY(bdI) - 1, bdX, lrCY(bdI + 1) - 1, lrBLUE);
+  END;
+  // ---- a curve narrower than a column would fall between the
+  //      columns: draw it as a line at its mean, as tall as its peak ----
+  bdQ := lrSdD / (lrX1 - lrX0) * 188;
+  IF bdQ < 1.5 THEN
+    bdX := lrXP(lrMuD);
+    LINE_P(G2, bdX, lrPB - 1, bdX, lrYP(1 / (lrSdD * 2.50662827463)), lrMAG);
+  END;
+  bdQ := lrSdP / (lrX1 - lrX0) * 188;
+  IF bdQ < 1.5 THEN
+    bdX := lrXP(lrMuP);
+    LINE_P(G2, bdX, lrPB - 1, bdX, lrYP(1 / (lrSdP * 2.50662827463)), lrBLUE);
+  END;
+  // ---- the strip: the LR at every value of x, on a scale of powers of
+  //      ten; light blue above its middle line (an LR above 1, which
+  //      supports Hp), light magenta below it (support for Hd) ----
+  RECT_P(G2, lrPL, lrST, lrPR, lrSB, lrGRAY, lrWHT);
+  FOR bdI FROM 0 TO 188 DO
+    bdX := lrPL + bdI;
+    bdY := lrSY(lrCL(bdI + 1));
+    IF bdY < lrSM THEN LINE_P(G2, bdX, bdY, bdX, lrSM - 1, lrLBLU); END;
+    IF bdY > lrSM THEN LINE_P(G2, bdX, lrSM + 1, bdX, bdY, lrLMAG); END;
+  END;
+  FOR bdI FROM lrPL TO lrPR STEP 3 DO PIXON_P(G2, bdI, lrSM, lrGRAY); END;
+  FOR bdI FROM 1 TO 188 DO
+    LINE_P(G2, lrPL + bdI - 1, lrSY(lrCL(bdI)), lrPL + bdI, lrSY(lrCL(bdI + 1)), lrFOOT);
+  END;
+  TEXTOUT_P(lrPw(lrR), G2, 206, lrST - 5, 1, lrFOOT, 110);
+  TEXTOUT_P("LR = 1", G2, 206, lrSM - 5, 1, lrGRAY, 110);
+  TEXTOUT_P("1/" + lrPw(lrR), G2, 206, lrSB - 5, 1, lrFOOT, 110);
+END;
+
+// ---- lrDrawM: one frame of the measurement's chart ----
+lrDrawM()
+BEGIN
+  LOCAL dwX, dwA, dwB, dwS, dwC;
+  IF lrOK == 0 OR lrG2 <> 1 THEN lrBuild(); lrOK := 1; lrG2 := 1; END;
+  BLIT_P(G1, 0, 0, G2);
+  dwX := lrXP(lrX);
+  // ---- the value that was seen: a red line through the plot and the strip ----
+  LINE_P(G1, dwX, lrPT, dwX, lrPB - 1, lrRED);
+  LINE_P(G1, dwX, lrST + 1, dwX, lrSB - 1, lrRED);
+  // ---- the two heights at x as bars, blue to the left of the line and
+  //      magenta to the right: the LR is the blue bar's height divided
+  //      by the magenta bar's height ----
+  dwA := lrYP(lrNum); dwB := lrYP(lrDen);
+  IF dwA < lrPB THEN RECT_P(G1, dwX - 4, dwA, dwX - 2, lrPB - 1, lrBLUE); END;
+  IF dwB < lrPB THEN RECT_P(G1, dwX + 2, dwB, dwX + 4, lrPB - 1, lrMAG); END;
+  lrDisc(dwX, lrSY(lrL10), 3, lrRED);
+  // ---- the numbers at the right ----
+  TEXTOUT_P("x = " + lrT(lrX) + lrUn(), G1, 206, 28, 1, lrRED, 110);
+  TEXTOUT_P("heights at x:", G1, 206, 42, 1, lrGRAY, 110);
+  TEXTOUT_P("Hp " + lrEL(lrLNum, 4), G1, 206, 54, 1, lrBLUE, 110);
+  TEXTOUT_P("Hd " + lrEL(lrLDen, 4), G1, 206, 66, 1, lrMAG, 110);
+  TEXTOUT_P("LR = " + lrLRs(), G1, 206, 80, 2, lrBLK, 110);
+  TEXTOUT_P("log" + CHAR(8321) + CHAR(8320) + " LR = " + lrLg(lrL10), G1, 206, 98, 1, lrGRAY, 110);
+  dwS := lrWords();
+  dwC := lrWC();
+  TEXTOUT_P(dwS(1), G1, 206, 188, 1, dwC, 110);
+  TEXTOUT_P(dwS(2), G1, 206, 200, 1, dwC, 110);
+  // ---- two short lines under the chart: a note that lasts one
+  //      frame, or the standing hint ----
+  IF DIM(lrNote) > 0 THEN
+    TEXTOUT_P(lrNote, G1, 6, 193, 1, lrORNG, 196);
+    TEXTOUT_P(lrNot2, G1, 6, 205, 1, lrORNG, 196);
+  ELSE
+    TEXTOUT_P("Drag the red line, or press", G1, 6, 193, 1, lrGRAY, 196);
+    TEXTOUT_P("the Left and Right keys.", G1, 6, 205, 1, lrGRAY, 196);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Hp", "Hd", "Value", "Odds", "Table", "Menu"});
+END;
+
+// ---- a new value of x: the LR again; the strip reaches farther when
+// the LR at x needs it (it never shrinks during a drag, so that the
+// strip does not jump).  Returns 1 if x changed. ----
+lrSetX(sxV)
+BEGIN
+  LOCAL sxR;
+  IF sxV == lrX THEN RETURN 0; END;
+  lrX := sxV;
+  lrCalc();
+  sxR := lrRch(lrL10);
+  IF sxR > lrR THEN lrR := sxR; lrOK := 0; END;
+  lrLadOK := 0;
+  RETURN 1;
+END;
+
+// A finger on the chart: the red line goes to the finger and follows
+// it until the finger lifts (or a key is pressed).
+lrDrag(dgX)
+BEGIN
+  LOCAL dgM, dgM1, dgK;
+  IF lrSetX(lrXV(dgX)) == 1 THEN lrDrawM(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF lrSetX(lrXV(dgM1(1))) == 1 THEN lrDrawM(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  lrDrain();
+END;
+
+// The Left and Right keys (one step), and Up and Down (ten steps).
+lrArrow(arD)
+BEGIN
+  lrSetX(ROUND(MAX(lrX0, MIN(lrX1, lrX + arD * lrStp)), MIN(12, MAX(6, 2 - FLOOR(LOG(lrStp))))));
+END;
+
+// After a change of a curve or of x: a new window, the LR, the strip's
+// reach, and every kept picture out of date.
+lrNewM()
+BEGIN
+  lrWin();
+  lrCalc();
+  lrR := lrRch(lrL10);
+  lrOK := 0; lrLadOK := 0;
+END;
+
+
+// ------------------------------------------------------------
+// COUNTED EVIDENCE: two chances, and 1,000 squares
+// ------------------------------------------------------------
+
+// "k of n" in the panel, in one line when it fits and in two when it
+// does not; returns the row below it.
+lrFrac(frK, frN, frP, frY, frC)
+BEGIN
+  LOCAL frS;
+  frS := frP + lrF(frK, 0) + " of " + lrF(frN, 0);
+  IF lrTW(frS) <= 108 THEN
+    TEXTOUT_P(frS, G2, 206, frY, 1, frC, 110);
+    RETURN frY + 12;
+  END;
+  TEXTOUT_P(frP + lrF(frK, 0) + " of", G2, 206, frY, 1, frC, 110);
+  TEXTOUT_P(lrF(frN, 0), G2, 206, frY + 12, 1, frC, 110);
+  RETURN frY + 24;
+END;
+
+// N in "1 in N": a whole number with commas up to 9,999,999,999, and
+// from 1E10 a power of ten with three significant digits ("2.45E11"),
+// so that "and 1 in N shows both parts." fits its 196 pixels under the
+// squares (with N = 9,999,999,999 it takes 195 of them).
+lrOneIn(oiV)
+BEGIN
+  IF oiV >= 9999999999.5 THEN RETURN lrEF(LOG(oiV), 3); END;
+  RETURN lrF(oiV, 0);
+END;
+
+// "about 683", or "about 1", for a count among 1,000 squares.
+lrAbout(abV)
+BEGIN
+  RETURN "about " + lrF(abV, 0);
+END;
+
+// ---- lrBuildC: the counted page, drawn once into G2 ----
+lrBuildC()
+BEGIN
+  LOCAL bcI, bcA, bcB, bcC, bcY, bcS;
+  LOCAL bcP, bcQ, bcN;
+  DIMGROB_P(G2, 320, 240, lrWHT);
+  TEXTOUT_P("Hp: " + lrHpC, G2, 6, 3, 1, lrBLUE, 308);
+  TEXTOUT_P("Hd: " + lrHdC, G2, 6, 15, 1, lrMAG, 308);
+  TEXTOUT_P("Seen: " + lrSeen, G2, 6, 27, 1, lrBLK, 308);
+  // ---- the two chances as bars, on a scale from 0 (row 139) up to 1
+  //      (row 41): the LR is the blue bar's height divided by the
+  //      magenta bar's height ----
+  FOR bcI FROM 8 TO 38 STEP 3 DO PIXON_P(G2, bcI, 40, lrGRAY); END;
+  LINE_P(G2, 8, 140, 38, 140, lrGRAY);
+  TEXTOUT_P("1", G2, 1, 42, 1, lrGRAY, 6);
+  TEXTOUT_P("0", G2, 1, 135, 1, lrGRAY, 6);
+  bcA := 139 - ROUND(98 * lrNum, 0);
+  bcB := 139 - ROUND(98 * lrDen, 0);
+  IF lrNum > 0 THEN RECT_P(G2, 11, MIN(139, bcA), 21, 139, lrBLUE); END;
+  IF lrDen > 0 THEN RECT_P(G2, 26, MIN(139, bcB), 36, 139, lrMAG); END;
+  TEXTOUT_P("Hp", G2, 9, 143, 1, lrBLUE, 14);
+  TEXTOUT_P("Hd", G2, 24, 143, 1, lrMAG, 14);
+  // ---- 1,000 squares, 40 across and 25 down: how common the type is
+  //      among everyone else.  With two parts, the light squares have
+  //      the first part, and the dark ones have both parts. ----
+  bcP := ROUND(1000 * lrK1 / lrN1, 0);
+  bcQ := ROUND(1000 * lrDen, 0);
+  FOR bcI FROM 0 TO 999 DO
+    bcC := lrLGRY;
+    IF bcI < bcP THEN bcC := lrPALE; END;
+    IF bcI < bcQ THEN bcC := lrMAG; END;
+    RECT_P(G2, 44 + 4 * (bcI MOD 40), 41 + 4 * IP(bcI / 40), 46 + 4 * (bcI MOD 40), 43 + 4 * IP(bcI / 40), bcC);
+  END;
+  // ---- the squares in words ----
+  TEXTOUT_P("Of 1,000 " + lrNoun + ":", G2, 6, 157, 1, lrGRAY, 196);
+  bcN := lrK2 <> 1 OR lrN2 <> 1;
+  IF bcN THEN
+    // two parts
+    IF bcP >= 1 THEN
+      bcS := lrAbout(bcP) + " show the first part,";
+    ELSE
+      bcS := "fewer than 1 shows the first part,";
+    END;
+    TEXTOUT_P(bcS, G2, 6, 169, 1, lrMAG, 196);
+    IF bcQ >= 1 THEN
+      bcS := "and " + lrAbout(bcQ) + " show both parts.";
+      IF bcQ == 1 THEN bcS := "and about 1 shows both parts."; END;
+    ELSE
+      bcS := "and 1 in " + lrOneIn(1 / lrDen) + " shows both parts.";
+    END;
+    TEXTOUT_P(bcS, G2, 6, 181, 1, lrMAG, 196);
+  ELSE
+    IF bcQ >= 1 THEN
+      bcS := lrAbout(bcQ) + " show the type that was seen.";
+      IF bcQ == 1 THEN bcS := "about 1 shows the type that was seen."; END;
+      TEXTOUT_P(bcS, G2, 6, 169, 1, lrMAG, 196);
+    ELSE
+      TEXTOUT_P("fewer than 1 shows the type that was", G2, 6, 169, 1, lrMAG, 196);
+      TEXTOUT_P("seen: about 1 in " + lrOneIn(1 / lrDen) + ".", G2, 6, 181, 1, lrMAG, 196);
+    END;
+  END;
+  // ---- the numbers at the right ----
+  bcY := 41;
+  TEXTOUT_P("P(E | Hp)", G2, 206, bcY, 1, lrBLUE, 110);
+  bcY := lrFrac(lrKp, lrNp, "", bcY + 12, lrBLUE);
+  TEXTOUT_P("= " + lrPv(lrNum), G2, 206, bcY, 1, lrBLUE, 110);
+  bcY := bcY + 16;
+  TEXTOUT_P("P(E | Hd)", G2, 206, bcY, 1, lrMAG, 110);
+  bcY := lrFrac(lrK1, lrN1, "", bcY + 12, lrMAG);
+  IF bcN THEN bcY := lrFrac(lrK2, lrN2, "× ", bcY, lrMAG); END;
+  TEXTOUT_P("= " + lrPv(lrDen), G2, 206, bcY, 1, lrMAG, 110);
+  bcY := bcY + 16;
+  TEXTOUT_P("LR = " + lrLRs(), G2, 206, bcY, 2, lrBLK, 110);
+  bcY := bcY + 18;
+  IF bcY <= 174 AND lrZero == 0 THEN
+    TEXTOUT_P("log" + CHAR(8321) + CHAR(8320) + " LR = " + lrLg(lrL10), G2, 206, bcY, 1, lrGRAY, 110);
+  END;
+  bcS := lrWords();
+  TEXTOUT_P(bcS(1), G2, 206, 188, 1, lrWC(), 110);
+  TEXTOUT_P(bcS(2), G2, 206, 200, 1, lrWC(), 110);
+END;
+
+// ---- lrDrawC: one frame of the counted page ----
+lrDrawC()
+BEGIN
+  IF lrOKc == 0 OR lrG2 <> 2 THEN lrBuildC(); lrOKc := 1; lrG2 := 2; END;
+  BLIT_P(G1, 0, 0, G2);
+  IF DIM(lrNote) > 0 THEN
+    TEXTOUT_P(lrNote, G1, 6, 193, 1, lrORNG, 196);
+    TEXTOUT_P(lrNot2, G1, 6, 205, 1, lrORNG, 196);
+  ELSE
+    TEXTOUT_P("P(E | Hd) is the chance of the type if", G1, 6, 193, 1, lrGRAY, 196);
+    TEXTOUT_P("Hd is true, not the chance that Hd is.", G1, 6, 205, 1, lrGRAY, 196);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Hp", "Hd", "", "Odds", "Table", "Menu"});
+END;
+
+// After a change of the counts: the LR, and the pictures out of date.
+lrNewC()
+BEGIN
+  lrCalc();
+  lrOKc := 0; lrLadOK := 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE ODDS: a ladder of powers of ten
+// ------------------------------------------------------------
+
+// ---- the ladder's range: the odds before and after the evidence,
+// with one power of ten to spare at each end, and at least six ----
+lrLad()
+BEGIN
+  LOCAL laP, laQ;
+  laP := LOG(lrPo);
+  laQ := laP;
+  IF lrZero == 0 THEN laQ := laP + lrL10; END;
+  lrLo := FLOOR(MIN(laP, laQ)) - 1;
+  lrHi := CEILING(MAX(laP, laQ)) + 1;
+  WHILE lrHi - lrLo < 6 DO
+    lrHi := lrHi + 1;
+    IF lrHi - lrLo < 6 THEN lrLo := lrLo - 1; END;
+  END;
+END;
+
+// A logarithm of odds to its pixel row on the ladder.
+lrLYp(lyL)
+BEGIN
+  RETURN IP(lrLY1 - (MAX(lrLo, MIN(lrHi, lyL)) - lrLo) / (lrHi - lrLo) * (lrLY1 - lrLY0) + 0.5);
+END;
+
+// The nearest odds of 1, 2 or 5 times a power of ten to the logarithm
+// snL, as a number: the steps of the ladder (1 to 100, 1 to 50, 1 to
+// 20, 1 to 10, ...), as in Lucy's Table 11.1.
+lrSnap(snL)
+BEGIN
+  LOCAL snK, snF;
+  snK := FLOOR(snL);
+  snF := snL - snK;
+  IF snF < 0.150514997832 THEN RETURN 10 ^ snK; END;
+  IF snF < 0.5 THEN RETURN 2 * 10 ^ snK; END;
+  IF snF < 0.849485002168 THEN RETURN 5 * 10 ^ snK; END;
+  RETURN 10 ^ (snK + 1);
+END;
+
+// The odds before the evidence, by the ladder's steps; the odds after
+// the evidence must stay on the ladder, and the odds before must stay
+// from 1 to a billion against to a billion to 1.  Returns 1 when the
+// odds changed.
+lrSetPo(spV)
+BEGIN
+  LOCAL spL, spA, spB;
+  spL := LOG(spV);
+  spA := MAX(-9, lrLo);
+  spB := MIN(9, lrHi);
+  IF lrZero == 0 THEN
+    spA := MAX(spA, lrLo - lrL10);
+    spB := MIN(spB, lrHi - lrL10);
+  END;
+  IF spL < spA - 0.000001 OR spL > spB + 0.000001 THEN RETURN 0; END;
+  IF spV == lrPo AND lrPoT == 0 THEN RETURN 0; END;
+  lrPo := spV; lrPoT := 0;
+  RETURN 1;
+END;
+
+// The Up and Down keys: the next step of the ladder up or down; the
+// ladder then fits itself around the new odds.
+lrPoStep(psD)
+BEGIN
+  LOCAL psL, psV;
+  psL := LOG(lrPo);
+  psV := lrSnap(psL);
+  IF psD > 0 AND LOG(psV) <= psL + 0.000001 THEN psV := lrSnap(LOG(psV) + 0.35); END;
+  IF psD < 0 AND LOG(psV) >= psL - 0.000001 THEN psV := lrSnap(LOG(psV) - 0.35); END;
+  IF LOG(psV) > 9.000001 THEN
+    lrNote := "1E9 to 1 is the top"; lrNot2 := "of the odds before.";
+    RETURN 0;
+  END;
+  IF LOG(psV) < -9.000001 THEN
+    lrNote := "1 to 1E9 is the bottom"; lrNot2 := "of the odds before.";
+    RETURN 0;
+  END;
+  lrPo := psV; lrPoT := 0;
+  lrLadOK := 0;
+  RETURN 1;
+END;
+
+// A finger on the ladder: the gray line (the odds before the
+// evidence) goes to the finger, by the ladder's steps.
+lrDragO(doY)
+BEGIN
+  LOCAL dgM, dgM1, dgK, dgL;
+  dgL := lrLo + (lrLY1 - MAX(lrLY0, MIN(lrLY1, doY))) / (lrLY1 - lrLY0) * (lrHi - lrLo);
+  IF lrSetPo(lrSnap(dgL)) == 1 THEN lrDrawO(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      dgL := lrLo + (lrLY1 - MAX(lrLY0, MIN(lrLY1, dgM1(2)))) / (lrLY1 - lrLY0) * (lrHi - lrLo);
+      IF lrSetPo(lrSnap(dgL)) == 1 THEN lrDrawO(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  lrDrain();
+END;
+
+// ---- lrDrawO: one frame of the odds page ----
+lrDrawO()
+BEGIN
+  LOCAL doP, doQ, doA, doB, doK, doJ;
+  LOCAL doS, doW, doN, doU;
+  IF lrLadOK == 0 THEN lrLad(); lrLadOK := 1; END;
+  DIMGROB_P(G1, 320, 240, lrWHT);
+  TEXTOUT_P("Odds before and after the evidence", G1, 6, 4, 2, lrMAG, 308);
+  doP := LOG(lrPo);
+  doQ := doP + lrL10;
+  IF lrHi - lrLo <= 30 THEN
+    // ---- the ladder: one tick at each power of ten, and a label on
+    //      every one, or on every second, third or fifth one ----
+    LINE_P(G1, 96, lrLY0, 96, lrLY1, lrGRAY);
+    doN := (lrLY1 - lrLY0) / (lrHi - lrLo);
+    doJ := 1;
+    IF doN < 13 THEN doJ := 2; END;
+    IF 2 * doN < 13 THEN doJ := 3; END;
+    IF 3 * doN < 13 THEN doJ := 5; END;
+    FOR doK FROM lrLo TO lrHi DO
+      doA := lrLYp(doK);
+      LINE_P(G1, 92, doA, 100, doA, lrGRAY);
+      IF doK MOD doJ == 0 THEN
+        doS := lrTick(doK);
+        doW := lrTW(doS);
+        TEXTOUT_P(doS, G1, 89 - doW, doA - 5, 1, lrGRAY, doW + 2);
+      END;
+    END;
+    // ---- the odds before the evidence: a gray line and dot ----
+    doA := lrLYp(doP);
+    LINE_P(G1, 96, doA, 144, doA, lrGRAY);
+    LINE_P(G1, 96, doA + 1, 144, doA + 1, lrGRAY);
+    lrDisc(96, doA, 4, lrGRAY);
+    IF lrZero == 0 THEN
+      // ---- the odds after the evidence: magenta, and the LR's step
+      //      between them as a dodger blue arrow ----
+      doB := lrLYp(doQ);
+      LINE_P(G1, 96, doB, 144, doB, lrMAG);
+      LINE_P(G1, 96, doB + 1, 144, doB + 1, lrMAG);
+      lrDisc(96, doB, 4, lrMAG);
+      IF ABS(doB - doA) >= 8 THEN
+        doU := 1;
+        IF doB > doA THEN doU := -1; END;
+        LINE_P(G1, 124, doA, 124, doB + 6 * doU, lrFOOT);
+        LINE_P(G1, 125, doA, 125, doB + 6 * doU, lrFOOT);
+        FILLPOLY_P(G1, {{120, doB + 6 * doU}, {129, doB + 6 * doU}, {124, doB}, {125, doB}}, lrFOOT);
+        IF ABS(doB - doA) >= 28 THEN
+          TEXTOUT_P("× LR", G1, 130, IP((doA + doB) / 2) - 5, 1, lrFOOT, 40);
+        END;
+      END;
+      TEXTOUT_P("before", G1, 148, doA - 5, 1, lrGRAY, 32);
+      // the label "after" stands at its line, unless that is within a
+      // row of "before": then a row above it, or below it where a row
+      // above would reach the title
+      doU := doB - 5;
+      IF ABS(doB - doA) < 12 THEN
+        IF doB <= doA THEN doU := doA - 17; ELSE doU := doA + 7; END;
+      END;
+      IF doU < 22 THEN doU := doA + 7; END;
+      TEXTOUT_P("after", G1, 148, doU, 1, lrMAG, 32);
+    ELSE
+      TEXTOUT_P("before", G1, 148, doA - 5, 1, lrGRAY, 32);
+    END;
+  ELSE
+    TEXTOUT_P("This LR is too large to draw", G1, 6, 60, 1, lrBLK, 170);
+    TEXTOUT_P("on a ladder of powers of ten.", G1, 6, 73, 1, lrBLK, 170);
+    TEXTOUT_P("The numbers at the right are", G1, 6, 93, 1, lrBLK, 170);
+    TEXTOUT_P("worked out all the same.", G1, 6, 106, 1, lrBLK, 170);
+  END;
+  // ---- the numbers at the right ----
+  TEXTOUT_P("Before the evidence", G1, 182, 32, 1, lrGRAY, 134);
+  TEXTOUT_P("odds " + lrPoS(), G1, 182, 44, 1, lrBLK, 134);
+  TEXTOUT_P("P(Hp) = " + lrPrL(lrPHp(doP)), G1, 182, 56, 1, lrBLK, 134);
+  TEXTOUT_P("P(Hd) = " + lrPrL(lrPHp(-doP)), G1, 182, 68, 1, lrBLK, 134);
+  TEXTOUT_P("The evidence", G1, 182, 88, 1, lrFOOT, 134);
+  TEXTOUT_P("LR = " + lrLRs(), G1, 182, 100, 1, lrBLK, 134);
+  TEXTOUT_P("After the evidence", G1, 182, 120, 1, lrMAG, 134);
+  IF lrZero == 1 THEN
+    TEXTOUT_P("Hp is ruled out", G1, 182, 132, 1, lrBLK, 134);
+    TEXTOUT_P("P(Hp | E) = 0", G1, 182, 144, 1, lrBLK, 134);
+    TEXTOUT_P("P(Hd | E) = 1", G1, 182, 156, 1, lrBLK, 134);
+  ELSE
+    TEXTOUT_P("odds " + lrOdd(doQ), G1, 182, 132, 1, lrBLK, 134);
+    TEXTOUT_P("P(Hp | E) = " + lrPrL(lrPHp(doQ)), G1, 182, 144, 1, lrBLK, 134);
+    TEXTOUT_P("P(Hd | E) = " + lrPrL(lrPHp(-doQ)), G1, 182, 156, 1, lrBLK, 134);
+  END;
+  IF DIM(lrNote) > 0 THEN
+    TEXTOUT_P(lrNote, G1, 182, 182, 1, lrORNG, 134);
+    TEXTOUT_P(lrNot2, G1, 182, 194, 1, lrORNG, 134);
+  ELSE
+    TEXTOUT_P("Drag the gray line", G1, 182, 182, 1, lrGRAY, 134);
+    TEXTOUT_P("or press Up and Down", G1, 182, 194, 1, lrGRAY, 134);
+    TEXTOUT_P("to change the odds.", G1, 182, 206, 1, lrGRAY, 134);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Prior", "", "", "Back", "Table", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, a footer
+// ------------------------------------------------------------
+
+// A page's frame and title.
+lrPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, lrWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+lrLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit and the wait; returns the key (-1 for a tap).
+lrPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, lrFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN lrWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// ONE LR, MANY STARTING ODDS: the sensitivity table
+// ------------------------------------------------------------
+// Robertson and Vignaux (1995) suggest showing one LR against several
+// odds before the evidence (Lucy 2005, Table 11.1).  The rows are the
+// powers of ten from 1 to 1,000,000 up to 10 to 1, and the student's
+// own odds, in red, where they fall among them.
+lrTable()
+BEGIN
+  LOCAL tbI, tbL, tbY, tbS, tbQ, tbC;
+  LOCAL tbM, tbP;
+  lrPage("One LR, many starting odds", lrMAG, lrWHT);
+  lrLn("LR = " + lrLRs() + ":  " + lrWord1() + ".", 30, lrBLK);
+  TEXTOUT_P("Odds before", G1, 12, 47, 1, lrGRAY, 100);
+  TEXTOUT_P("Odds after", G1, 118, 47, 1, lrGRAY, 100);
+  TEXTOUT_P("P(Hp | E) after", G1, 224, 47, 1, lrGRAY, 88);
+  LINE_P(G1, 12, 59, 307, 59, lrGRAY);
+  tbP := LOG(lrPo);
+  tbM := 0;
+  tbY := 63;
+  FOR tbI FROM -6 TO 1 DO
+    // the student's own odds, before the first power of ten above them
+    IF tbM == 0 AND tbP < tbI - 0.000001 THEN
+      tbM := 1; tbL := tbP; tbC := lrRED; tbS := lrPoS();
+    ELSE
+      tbL := tbI; tbC := lrBLK; tbS := lrTick(tbI);
+      IF ABS(tbP - tbI) <= 0.000001 THEN tbM := 1; tbC := lrRED; tbS := lrPoS(); END;
+    END;
+    TEXTOUT_P(tbS, G1, 12, tbY, 1, tbC, 100);
+    IF lrZero == 1 THEN
+      TEXTOUT_P("0 (Hp ruled out)", G1, 118, tbY, 1, tbC, 100);
+      TEXTOUT_P("0", G1, 224, tbY, 1, tbC, 88);
+    ELSE
+      tbQ := tbL + lrL10;
+      TEXTOUT_P(lrOdd(tbQ), G1, 118, tbY, 1, tbC, 100);
+      TEXTOUT_P(lrPrL(lrPHp(tbQ)), G1, 224, tbY, 1, tbC, 88);
+    END;
+    tbY := tbY + 13;
+    // a row of the student's own odds takes the place of no power of
+    // ten: draw this power of ten too
+    IF tbC == lrRED AND ABS(tbP - tbI) > 0.000001 THEN
+      TEXTOUT_P(lrTick(tbI), G1, 12, tbY, 1, lrBLK, 100);
+      IF lrZero == 1 THEN
+        TEXTOUT_P("0 (Hp ruled out)", G1, 118, tbY, 1, lrBLK, 100);
+        TEXTOUT_P("0", G1, 224, tbY, 1, lrBLK, 88);
+      ELSE
+        tbQ := tbI + lrL10;
+        TEXTOUT_P(lrOdd(tbQ), G1, 118, tbY, 1, lrBLK, 100);
+        TEXTOUT_P(lrPrL(lrPHp(tbQ)), G1, 224, tbY, 1, lrBLK, 88);
+      END;
+      tbY := tbY + 13;
+    END;
+  END;
+  // the student's odds above all eight rows
+  IF tbM == 0 THEN
+    TEXTOUT_P(lrPoS(), G1, 12, tbY, 1, lrRED, 100);
+    IF lrZero == 1 THEN
+      TEXTOUT_P("0 (Hp ruled out)", G1, 118, tbY, 1, lrRED, 100);
+      TEXTOUT_P("0", G1, 224, tbY, 1, lrRED, 88);
+    ELSE
+      tbQ := tbP + lrL10;
+      TEXTOUT_P(lrOdd(tbQ), G1, 118, tbY, 1, lrRED, 100);
+      TEXTOUT_P(lrPrL(lrPHp(tbQ)), G1, 224, tbY, 1, lrRED, 88);
+    END;
+  END;
+  lrLn("Every row is multiplied by the same LR.  Your odds", 182, lrGRAY);
+  lrLn("are in red.  The court, not the scientist, decides them.", 195, lrGRAY);
+  lrPgEnd("tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// SHOW EVERY NUMBER
+// ------------------------------------------------------------
+lrShow()
+BEGIN
+  LOCAL shC, shS, shT;
+  IF lrMode == 1 THEN
+    lrPage("Every number: a measurement", lrBLUE, lrWHT);
+    lrLn("Hp: " + lrHpM, 30, lrBLUE);
+    lrLn("its curve: mean " + lrT(lrMuP) + ", SD " + lrT(lrSdP), 43, lrBLUE);
+    lrLn("Hd: " + lrHdM, 58, lrMAG);
+    lrLn("its curve: mean " + lrT(lrMuD) + ", SD " + lrT(lrSdD), 71, lrMAG);
+    lrLn("Seen: x = " + lrT(lrX) + lrUn(), 86, lrRED);
+    lrLn("on the blue curve, z = " + lrLg(lrZp) + ", height " + lrEL(lrLNum, 6), 99, lrBLUE);
+    lrLn("on the magenta curve, z = " + lrLg(lrZd) + ", height " + lrEL(lrLDen, 6), 112, lrMAG);
+    lrLn("LR = blue height / magenta height = " + lrEL(lrL10, 6), 127, lrBLK);
+    lrLn("log" + CHAR(8321) + CHAR(8320) + " LR = " + lrLg(lrL10), 140, lrBLK);
+    lrLn("In words: " + lrWord1() + ".", 153, lrWC());
+    shC := lrCross();
+    IF shC(1) == 0 THEN
+      lrLn("The two curves are the same, so the LR is 1 for", 170, lrGRAY);
+      lrLn("every value of x.", 183, lrGRAY);
+    END;
+    IF shC(1) == 1 OR shC(1) == 2 THEN
+      shS := "above"; shT := "largest";
+      IF shC(1) == 2 THEN shS := "below"; shT := "smallest"; END;
+      lrLn("The LR is " + shS + " 1 for x from " + lrXd(shC(2)) + " to " + lrXd(shC(3)) + lrUn() + ",", 170, lrGRAY);
+      lrLn("and it is " + shT + ", " + lrEL(shC(5), 3) + ", at x = " + lrXd(shC(4)) + lrUn() + ".", 183, lrGRAY);
+    END;
+    IF shC(1) == 3 OR shC(1) == 4 THEN
+      shS := "above";
+      IF shC(1) == 4 THEN shS := "below"; END;
+      lrLn("The two SDs are equal, so the LR is above 1 for", 170, lrGRAY);
+      lrLn("every x " + shS + " " + lrXd(shC(2)) + lrUn() + ", halfway between the means.", 183, lrGRAY);
+    END;
+    lrLn("Odds: " + lrPoS() + " before, " + lrOdd(LOG(lrPo) + lrL10) + " after the evidence.", 200, lrGRAY);
+  ELSE
+    lrPage("Every number: counted evidence", lrMAG, lrWHT);
+    lrLn("Hp: " + lrHpC, 30, lrBLUE);
+    lrLn("Hd: " + lrHdC, 43, lrMAG);
+    lrLn("Seen: " + lrSeen, 56, lrBLK);
+    lrLn("P(E | Hp) = " + lrF(lrKp, 0) + " of " + lrF(lrNp, 0) + " = " + lrPv(lrNum), 73, lrBLUE);
+    IF lrK2 <> 1 OR lrN2 <> 1 THEN
+      shS := "P(E | Hd) = " + lrF(lrK1, 0) + " of " + lrF(lrN1, 0) + "  ×  ";
+      shT := lrF(lrK2, 0) + " of " + lrF(lrN2, 0);
+      IF lrTW(shS + shT) <= 290 THEN
+        lrLn(shS + shT, 86, lrMAG);
+        lrLn("= " + lrPv(lrK1 / lrN1) + " × " + lrPv(lrK2 / lrN2) + " = " + lrPv(lrDen), 99, lrMAG);
+      ELSE
+        // too long for one line: the second part goes to the next line
+        lrLn(shS, 86, lrMAG);
+        lrLn(shT + " = " + lrPv(lrK1 / lrN1) + " × " + lrPv(lrK2 / lrN2) + " = " + lrPv(lrDen), 99, lrMAG);
+      END;
+    ELSE
+      lrLn("P(E | Hd) = " + lrF(lrK1, 0) + " of " + lrF(lrN1, 0) + " = " + lrPv(lrDen), 86, lrMAG);
+      IF lrDen >= 0.001 THEN
+        lrLn("which is about " + lrF(1000 * lrDen, 1) + " in 1,000.", 99, lrMAG);
+      ELSE
+        lrLn("which is about 1 in " + lrOneIn(1 / lrDen) + ".", 99, lrMAG);
+      END;
+    END;
+    IF lrZero == 1 THEN
+      lrLn("LR = 0: if Hp were true, this type could not have", 116, lrBLK);
+      lrLn("been seen, so the evidence rules Hp out.", 129, lrBLK);
+    ELSE
+      lrLn("LR = " + lrPv(lrNum) + " / " + lrPv(lrDen) + " = " + lrLRs(), 116, lrBLK);
+      lrLn("log" + CHAR(8321) + CHAR(8320) + " LR = " + lrLg(lrL10), 129, lrBLK);
+    END;
+    lrLn("In words: " + lrWord1() + ".", 142, lrWC());
+    lrLn("Odds: " + lrPoS() + " before the evidence, and", 159, lrGRAY);
+    IF lrZero == 1 THEN
+      lrLn("0 to 1 after it, because Hp is ruled out.", 172, lrGRAY);
+    ELSE
+      lrLn(lrOdd(LOG(lrPo) + lrL10) + " after it, so P(Hp | E) = " + lrPrL(lrPHp(LOG(lrPo) + lrL10)) + ".", 172, lrGRAY);
+    END;
+    lrLn("P(E | Hd) is not the chance that Hd is true.  To read", 189, lrORNG);
+    lrLn("it so is the prosecutor's fallacy (help page 6).", 202, lrORNG);
+  END;
+  lrPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE FORMS
+// ------------------------------------------------------------
+// A typed value outside its range is refused with a sentence that
+// gives the range, and nothing changes.  Nothing is kept until every
+// field of the form has passed.
+
+// ---- a curve of a measurement: fmW = 1 the blue curve (Hp), 2 the
+// magenta curve (Hd) ----
+lrFormM(fmW)
+BEGIN
+  LOCAL fmM, fmS, fmOK, fmT;
+  fmM := lrMuP; fmS := lrSdP; fmT := "If Hp: the blue curve";
+  IF fmW == 2 THEN fmM := lrMuD; fmS := lrSdD; fmT := "If Hd: the magenta curve"; END;
+  fmOK := INPUT({{fmM,[0]},{fmS,[0]}}, fmT,
+    {"Mean:", "SD:"},
+    {"The curve's center: from −10,000 to 10,000", "Its spread: from 0.0001 to 1,000"});
+  lrAfter();
+  IF fmOK <> 1 THEN RETURN 0; END;
+  IF fmM < -10000 OR fmM > 10000 THEN
+    MSGBOX("The mean must be from −10,000 to 10,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  IF fmS < 0.0001 OR fmS > 1000 THEN
+    MSGBOX("The SD must be from 0.0001 to 1,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  IF fmS < ABS(fmM) / 100000 THEN
+    MSGBOX("That SD is too small beside a mean of " + lrT(fmM) + " for the calculator's 12 digits, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  IF fmW == 1 THEN lrMuP := fmM; lrSdP := fmS; ELSE lrMuD := fmM; lrSdD := fmS; END;
+  lrNewM();
+  RETURN 1;
+END;
+
+// ---- the value that was seen ----
+lrFormX()
+BEGIN
+  LOCAL fxV, fxOK;
+  fxV := lrX;
+  fxOK := INPUT({{fxV,[0]}}, "The value that was seen", {"x:"}, {"What was measured: from −10,000 to 10,000"});
+  lrAfter();
+  IF fxOK <> 1 THEN RETURN 0; END;
+  IF fxV < -10000 OR fxV > 10000 THEN
+    MSGBOX("The value that was seen must be from −10,000 to 10,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  lrX := fxV;
+  lrNewM();
+  RETURN 1;
+END;
+
+// ---- counted evidence: the chance of the type if Hp is true ----
+lrFormKp()
+BEGIN
+  LOCAL fkK, fkN, fkOK;
+  fkK := lrKp; fkN := lrNp;
+  fkOK := INPUT({{fkK,[0]},{fkN,[0]}}, "If Hp: the chance of the type",
+    {"k:", "of n:"},
+    {"How many show the type: from 0 to n", "A whole number from 1 to 1,000,000,000"});
+  lrAfter();
+  IF fkOK <> 1 THEN RETURN 0; END;
+  IF fkN < 1 OR fkN > 1000000000 OR FP(fkN) <> 0 THEN
+    MSGBOX("n must be a whole number from 1 to 1,000,000,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  IF fkK < 0 OR fkK > fkN OR FP(fkK) <> 0 THEN
+    MSGBOX("k must be a whole number from 0 to n, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  lrKp := fkK; lrNp := fkN;
+  lrNewC();
+  RETURN 1;
+END;
+
+// ---- counted evidence: the chance of the type if Hd is true, in one
+// part or two ----
+lrFormKd()
+BEGIN
+  LOCAL fdK, fdN, fdK2, fdN2, fdOK;
+  fdK := lrK1; fdN := lrN1; fdK2 := lrK2; fdN2 := lrN2;
+  fdOK := INPUT({{fdK,[0]},{fdN,[0]},{fdK2,[0]},{fdN2,[0]}}, "If Hd: the chance of the type",
+    {"k:", "of n:", "times k₂:", "of n₂:"},
+    {"How common the type is: from 1 to n", "A whole number from 1 to 1,000,000,000", "A second part, if any: from 1 to n₂", "Type 1 and 1 when there is no second part"});
+  lrAfter();
+  IF fdOK <> 1 THEN RETURN 0; END;
+  IF fdN < 1 OR fdN > 1000000000 OR FP(fdN) <> 0 OR fdN2 < 1 OR fdN2 > 1000000000 OR FP(fdN2) <> 0 THEN
+    MSGBOX("Each n must be a whole number from 1 to 1,000,000,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  IF fdK < 1 OR fdK > fdN OR FP(fdK) <> 0 OR fdK2 < 1 OR fdK2 > fdN2 OR FP(fdK2) <> 0 THEN
+    MSGBOX("Each k must be a whole number from 1 to its n, because a count of 0 would make the LR infinite, and a type that a survey did not find can still exist.  Nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  lrK1 := fdK; lrN1 := fdN; lrK2 := fdK2; lrN2 := fdN2;
+  lrNewC();
+  RETURN 1;
+END;
+
+// ---- the odds before the evidence, typed as a to b ----
+lrFormPo()
+BEGIN
+  LOCAL fpA, fpB, fpOK;
+  IF lrPoT == 1 THEN
+    fpA := lrPoA; fpB := lrPoB;
+  ELSE
+    IF lrPo >= 1 THEN fpA := lrPo; fpB := 1; ELSE fpA := 1; fpB := ROUND(1 / lrPo, 6); END;
+  END;
+  fpOK := INPUT({{fpA,[0]},{fpB,[0]}}, "The odds before the evidence",
+    {"For Hp, a:", "Against, b:"},
+    {"Odds of a to b: a from 1 to 1,000,000,000", "Against Hp, b: from 1 to 1,000,000,000"});
+  lrAfter();
+  IF fpOK <> 1 THEN RETURN 0; END;
+  IF fpA < 1 OR fpA > 1000000000 OR fpB < 1 OR fpB > 1000000000 THEN
+    MSGBOX("a and b must each be from 1 to 1,000,000,000, so nothing was changed.");
+    lrAfter(); RETURN 0;
+  END;
+  lrPoA := fpA; lrPoB := fpB; lrPo := fpA / fpB; lrPoT := 1;
+  lrLadOK := 0;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE EXAMPLES, with where each one comes from.  All are David Lucy's
+// (Introduction to Statistics for Forensic Scientists, Wiley 2005).
+// LRLab works with every digit, so its LRs can differ a little from
+// the LRs that Lucy prints, because Lucy rounds each step (help page 7).
+// ------------------------------------------------------------
+lrEx(exN)
+BEGIN
+  IF exN == 1 THEN
+    // Lucy 12.5: the cashier was 90% sure that the robber was from
+    // 5 ft 8 in (172.7 cm) to 6 ft 3 in (190.5 cm): a normal curve of
+    // mean 181.6 and SD 8.9 / 1.645 = 5.41.  Men in the United Kingdom:
+    // mean 177.5 cm, SD 9.76 (Patel and others, 2003).  The suspect is
+    // 6 ft 1 in, 185.5 cm.  Lucy gives 0.057 / 0.029 = 1.97.
+    lrMode := 1;
+    lrMuP := 181.6; lrSdP := 5.41; lrMuD := 177.5; lrSdD := 9.76; lrX := 185.5;
+    lrUnit := "cm";
+    lrHpM := "the suspect is the man the cashier saw";
+    lrHdM := "the cashier saw some other man";
+    lrNewM();
+    lrNote := "Lucy 12.5: a robber of about 6"; lrNot2 := "feet; the suspect is 185.5 cm.";
+  END;
+  IF exN == 2 OR exN == 3 THEN
+    // Lucy 12.1: blood on broken glass at a burglary in New Zealand.
+    // ABO types there (Buckleton and others, 1987): A 25.4%, B 6.3%,
+    // O 68.3%.  Lucy gives 1 / 0.683 = 1.464, and 1 / 0.063 = 15.87.
+    lrMode := 2;
+    lrKp := 1; lrNp := 1; lrK1 := 683; lrN1 := 1000; lrK2 := 1; lrN2 := 1;
+    lrHpC := "the blood came from the suspect";
+    lrHdC := "the blood came from someone else";
+    lrSeen := "the blood on the glass is type O";
+    lrNoun := "other people";
+    lrNote := "Lucy 12.1: type O blood at a"; lrNot2 := "burglary; 68.3% of people are O.";
+    IF exN == 3 THEN
+      lrK1 := 63;
+      lrSeen := "the blood on the glass is type B";
+      lrNote := "Lucy 12.1: the same, with type B,"; lrNot2 := "which only 6.3% of people have.";
+    END;
+    lrNewC();
+  END;
+  IF exN == 4 OR exN == 5 THEN
+    // Lucy 12.2: fibers on a car seat.  The suspect has 5 pairs of
+    // trousers.  Only 12,100 pairs of the rare kind came to New Zealand,
+    // so 12,099 are someone else's, among 1.49 million men with 7 pairs
+    // each: 10,430,000 pairs.  Lucy gives about 173.  Denim: 3 of his 5
+    // pairs are denim, and so are 60% of all trousers, so the LR is 1.
+    lrMode := 2;
+    lrKp := 1; lrNp := 5; lrK1 := 12099; lrN1 := 10430000; lrK2 := 1; lrN2 := 1;
+    lrHpC := "the fibers came from the suspect's trousers";
+    lrHdC := "they came from some other pair of trousers";
+    lrSeen := "fibers of one rare kind of men's trousers";
+    lrNoun := "other pairs of trousers";
+    lrNote := "Lucy 12.2: 1 of his 5 pairs; 12,099"; lrNot2 := "of 10,430,000 other pairs.";
+    IF exN == 5 THEN
+      lrKp := 3; lrK1 := 6; lrN1 := 10;
+      lrSeen := "denim fibers on the car seat";
+      lrNote := "Lucy 12.2: 3 of his 5 pairs are"; lrNot2 := "denim, and so are 60% of all.";
+    END;
+    lrNewC();
+  END;
+  IF exN == 6 THEN
+    // Lucy 12.3: a shoe mark on a window sill.  2 of the suspect's 6
+    // pairs are the make that left it; 35,000 pairs of that make were
+    // sold, so 34,998 are someone else's, among 97.2 million pairs fit
+    // for climbing in (United Kingdom sales, 2003).  The LR is
+    // (2 / 6) / (34,998 / 97,200,000) = 925.8.  Lucy prints 2,777.3,
+    // which is 97,200,000 / 34,998 alone: the top of the fraction,
+    // P(E | Hp) = 2/6 = 1/3, was left out of the arithmetic (Lucy
+    // 2005, p. 147).
+    lrMode := 2;
+    lrKp := 2; lrNp := 6; lrK1 := 34998; lrN1 := 97200000; lrK2 := 1; lrN2 := 1;
+    lrHpC := "one of the suspect's shoes made the mark";
+    lrHdC := "someone else's shoe made the mark";
+    lrSeen := "a Wellborn Stripe training shoe's mark";
+    lrNoun := "other pairs of shoes";
+    lrNote := "Lucy 12.3: 2 of his 6 pairs; 34,998"; lrNot2 := "of 97,200,000 other pairs.";
+    lrNewC();
+  END;
+  IF exN == 7 THEN
+    // Lucy 12.4: two pellets with the same rifling, of 0.25 caliber.
+    // 5 of the 29 air weapons seized in five years were Walkers (made-up
+    // numbers, Lucy's Table 12.3), and 11,880 of the 2,154,000 that
+    // Walker made were 0.25 caliber.  Lucy gives about 1,070.
+    lrMode := 2;
+    lrKp := 1; lrNp := 1; lrK1 := 5; lrN1 := 29; lrK2 := 11880; lrN2 := 2154000;
+    lrHpC := "one weapon fired both pellets";
+    lrHdC := "two different weapons fired them";
+    lrSeen := "Walker rifling, and 0.25 caliber";
+    lrNoun := "air weapons";
+    lrNote := "Lucy 12.4: 5 of 29 were Walkers,"; lrNot2 := "and 11,880 of 2,154,000 were .25.";
+    lrNewC();
+  END;
+  IF exN == 8 THEN
+    // Lucy 9.1, from Rogers and others (2000): of 231 male skeletons,
+    // 155 had a rhomboid fossa on the clavicle, and of 113 female
+    // skeletons, 12 did.  With the odds before set to 231 to 113, the
+    // odds after are 155 to 12: 93% male, as Lucy says, where 67% of
+    // males have the fossa.
+    lrMode := 2;
+    lrKp := 155; lrNp := 231; lrK1 := 12; lrN1 := 113; lrK2 := 1; lrN2 := 1;
+    lrHpC := "the skeleton is a male's";
+    lrHdC := "the skeleton is a female's";
+    lrSeen := "the clavicle has a rhomboid fossa";
+    lrNoun := "female skeletons";
+    lrPoA := 231; lrPoB := 113; lrPo := 231 / 113; lrPoT := 1;
+    lrNote := "Lucy 9.1: odds before set to 231"; lrNot2 := "males to 113 females (Odds).";
+    lrNewC();
+  END;
+  lrPg := 1; lrLadOK := 0;
+END;
+
+lrExample()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"Height seen by a cashier", "Blood type O at a burglary", "Blood type B instead", "Fibers from rare trousers", "Fibers from denim trousers", "A shoe mark on a window sill", "Pellets from air weapons", "A clavicle: male or female?"});
+  lrAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  lrEx(exI);
+  RETURN 1;
+END;
+
+
+// One line of the words' scale on help page 5: the LRs at the left,
+// the words at x = 168.
+lrCol(clA, clB, clY)
+BEGIN
+  TEXTOUT_P(clA, G1, 12, clY, 1, lrBLK, 150);
+  TEXTOUT_P(clB, G1, 168, clY, 1, lrBLUE, 140);
+END;
+
+// ------------------------------------------------------------
+// HELP: seven drawn pages.  Any key or tap turns the page; Esc
+// goes back to the chart.
+// ------------------------------------------------------------
+lrHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  lrPage("LRLab help 1/7: What an LR is", lrBLUE, lrLBLU);
+  lrLn("A court hears two accounts of what happened.  The", 30, lrBLK);
+  lrLn("prosecution's account is called Hp, and the defense's", 43, lrBLK);
+  lrLn("account is called Hd.  The scientist does not say which", 56, lrBLK);
+  lrLn("account is true.  The scientist asks how likely the", 69, lrBLK);
+  lrLn("evidence E would be if Hp were true, and how likely it", 82, lrBLK);
+  lrLn("would be if Hd were true, and divides the first chance", 95, lrBLK);
+  lrLn("by the second.  That is the likelihood ratio, or LR:", 108, lrBLK);
+  lrLn("LR = P(E | Hp) / P(E | Hd)", 126, lrBLUE);
+  lrLn("P(E | Hp) is read as " + CHAR(34) + "the probability of E if Hp is", 144, lrGRAY);
+  lrLn("true" + CHAR(34) + ", and the bar | is read as " + CHAR(34) + "if" + CHAR(34) + " or " + CHAR(34) + "given" + CHAR(34) + ".", 157, lrGRAY);
+  lrLn("An LR above 1 supports Hp, an LR below 1 supports Hd,", 175, lrMAG);
+  lrLn("and an LR of exactly 1 supports neither account.", 188, lrMAG);
+  hpK := lrPgEnd("1/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  lrPage("LRLab help 2/7: Two curves", lrGRN, lrWHT);
+  lrLn("A measurement, such as a height, varies.  The blue curve", 30, lrBLK);
+  lrLn("shows how it would vary if Hp were true, and the magenta", 43, lrBLK);
+  lrLn("curve how it would vary if Hd were true.  The red line", 56, lrBLK);
+  lrLn("is the value that was seen.  The LR is the blue curve's", 69, lrBLK);
+  lrLn("height there divided by the magenta curve's height there:", 82, lrBLK);
+  lrLn("the two bars beside the red line show the two heights.", 95, lrBLK);
+  lrLn("The strip under the curves shows the LR at every value:", 113, lrFOOT);
+  lrLn("above its middle line the evidence supports Hp, and", 126, lrFOOT);
+  lrLn("below it the evidence supports Hd.", 139, lrFOOT);
+  lrLn("Hp, Hd = type a curve's mean and SD (standard deviation)", 157, lrBLUE);
+  lrLn("Value (or a tap on the numbers) = type the value seen", 170, lrBLUE);
+  lrLn("Left, Right = move the red line; Up, Down = ten steps", 183, lrBLUE);
+  lrLn("Menu (or Enter) = examples, counted evidence, help", 196, lrBLUE);
+  hpK := lrPgEnd("2/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  lrPage("LRLab help 3/7: Counted evidence", lrMAG, lrWHT);
+  lrLn("Some evidence is a type, not a measurement: a blood", 30, lrBLK);
+  lrLn("group, a kind of fiber, a make of shoe.", 43, lrBLK);
+  lrLn("If Hp is true, the chance of seeing the type is often 1,", 61, lrBLUE);
+  lrLn("because the suspect's own blood is that type.  It can be", 74, lrBLUE);
+  lrLn("less: 2 of the suspect's 6 pairs of shoes are the make", 87, lrBLUE);
+  lrLn("that left a mark, so the chance is 2 of 6.", 100, lrBLUE);
+  lrLn("If Hd is true, the chance is how common the type is among", 118, lrMAG);
+  lrLn("everyone else, and the 1,000 squares show it: in Lucy's", 131, lrMAG);
+  lrLn("example 683 of 1,000 people in New Zealand had type O.", 144, lrMAG);
+  lrLn("A type can have two parts, such as a make of air weapon", 162, lrBLK);
+  lrLn("and a caliber.  Its chance is then the first part's chance", 175, lrBLK);
+  lrLn("times the chance of the second part among those with the", 188, lrBLK);
+  lrLn("first part.", 201, lrBLK);
+  hpK := lrPgEnd("3/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  lrPage("LRLab help 4/7: Odds before and after", lrORNG, lrLORN);
+  lrLn("Odds compare two chances: odds of 1 to 100 for Hp mean", 30, lrBLK);
+  lrLn("that Hd is 100 times as likely as Hp.  Bayes' rule, in", 43, lrBLK);
+  lrLn("odds, says how the evidence changes them:", 56, lrBLK);
+  lrLn("odds after the evidence = LR × odds before it", 74, lrMAG);
+  lrLn("So the evidence multiplies the odds by the LR, whatever", 92, lrBLK);
+  lrLn("the odds were before.  The Odds page draws the odds on a", 105, lrBLK);
+  lrLn("ladder of powers of ten, where the LR is a step of the", 118, lrBLK);
+  lrLn("same length wherever you drag the gray line.", 131, lrBLK);
+  lrLn("The odds before the evidence are for the court to judge,", 149, lrGRAY);
+  lrLn("not for the scientist, who reports only the LR (Lucy,", 162, lrGRAY);
+  lrLn("Section 9.3).  The Table key shows one LR beside many", 175, lrGRAY);
+  lrLn("odds before it, as Robertson and Vignaux (1995) suggest.", 188, lrGRAY);
+  hpK := lrPgEnd("4/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  lrPage("LRLab help 5/7: Words for an LR", lrBLUE, lrWHT);
+  lrLn("Some laboratories put an LR into words.  LRLab uses the", 30, lrBLK);
+  lrLn("scale of ENFSI, the European Network of Forensic Science", 43, lrBLK);
+  lrLn("Institutes (2015), as Aitken and Taroni give it (2020):", 56, lrBLK);
+  lrCol("an LR above 1, up to 10", "weak support", 72);
+  lrCol("above 10, up to 100", "moderate support", 85);
+  lrCol("above 100, up to 1,000", "moderately strong support", 98);
+  lrCol("above 1,000, up to 10,000", "strong support", 111);
+  lrCol("above 10,000, up to 1,000,000", "very strong support", 124);
+  lrCol("above 1,000,000", "extremely strong support", 137);
+  lrLn("For an LR below 1, divide 1 by the LR and read the same", 153, lrMAG);
+  lrLn("scale, as support for Hd.  Evett and others (2000) called", 166, lrMAG);
+  lrLn("the first step limited support.  The words have changed", 179, lrGRAY);
+  lrLn("over the years, so a report gives the number with them.", 192, lrGRAY);
+  hpK := lrPgEnd("5/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  lrPage("LRLab help 6/7: Two mistakes", lrRED, lrWHT);
+  lrLn("P(E | Hd) is the chance of the evidence if Hd is true.  It", 30, lrBLK);
+  lrLn("is not the chance that Hd is true, P(Hd | E).  To swap the", 43, lrBLK);
+  lrLn("two, putting the part after the bar before it, is the", 56, lrBLK);
+  lrLn("prosecutor's fallacy.  68.3% of people have type O blood,", 69, lrBLK);
+  lrLn("and that is not a 68.3% chance that a suspect with type O", 82, lrBLK);
+  lrLn("is innocent (Lucy, Section 13.1).", 95, lrBLK);
+  lrLn("The clavicles show the difference: 67% of male skeletons", 112, lrMAG);
+  lrLn("have a rhomboid fossa, but 93% of the skeletons with one", 125, lrMAG);
+  lrLn("are male (with the odds before set to 231 to 113).", 138, lrMAG);
+  lrLn("The defender's fallacy: " + CHAR(34) + "1% of 10,000 people share the", 155, lrBLUE);
+  lrLn("type, so 100 people could have left it, so it proves", 168, lrBLUE);
+  lrLn("nothing." + CHAR(34) + "  But the evidence has ruled out the other 9,900", 181, lrBLUE);
+  lrLn("people, and the 100 are not all equally likely.", 194, lrBLUE);
+  hpK := lrPgEnd("6/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  lrPage("LRLab help 7/7: Where the numbers come from", lrGRAY, lrWHT);
+  lrLn("The examples are David Lucy's, Introduction to Statistics", 30, lrBLK);
+  lrLn("for Forensic Scientists (Wiley, 2005): Sections 12.1 to", 43, lrBLK);
+  lrLn("12.5, and the clavicles of Rogers and others (2000), 9.1.", 56, lrBLK);
+  lrLn("LRLab keeps every digit, so its LR can differ a little from", 72, lrBLUE);
+  lrLn("the LR that Lucy prints, because Lucy rounds each step: 1.95", 85, lrBLUE);
+  lrLn("for the height (Lucy 1.97), 1,052 for the pellets (Lucy 1,070).", 98, lrBLUE);
+  lrLn("For the shoe mark Lucy prints 2,777.3, which leaves out the", 111, lrBLUE);
+  lrLn("top of the fraction, P(E | Hp) = 1/3; the right LR is 925.8.", 124, lrBLUE);
+  lrLn("The list LR_VALS keeps {LR, P(E | Hp), P(E | Hd), odds", 140, lrGRAY);
+  lrLn("before, odds after, P(Hp | E)} in Home when LRLab ends;", 153, lrGRAY);
+  lrLn("-1 stands for a number too large for the calculator.", 166, lrGRAY);
+  lrLn("A teaching and demonstration aid, not validated for forensic,", 182, lrRED);
+  lrLn("clinical or legal use.  LRLab was written new for the Prime.", 195, lrRED);
+  lrPgEnd("7/7, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+lrMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "LRLab", {"A measurement: two curves", "Counted evidence: a type", "Odds before and after", "One LR, many starting odds", "Show every number", "Load an example", "Help", "Quit"});
+  lrAfter();
+  IF muI == 1 OR muI == 2 THEN
+    IF lrMode <> muI THEN
+      lrMode := muI;
+      lrCalc();
+      lrLadOK := 0;
+    END;
+    lrPg := 1;
+  END;
+  IF muI == 3 THEN lrPg := 2; END;
+  IF muI == 4 THEN lrTable(); END;
+  IF muI == 5 THEN lrShow(); END;
+  IF muI == 6 THEN lrExample(); END;
+  IF muI == 7 THEN lrHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+lrInit()
+BEGIN
+  LOCAL ivI;
+  // ---- house colours ----
+  lrBLUE := #003CC8h; lrMAG := #C800C8h; lrRED := #FF0000h;
+  lrGRN := #008C3Ch; lrORNG := #FF4500h; lrGRAY := #5A5A5Ah;
+  lrFOOT := #1E90FFh; lrGRID := #E1E4EBh; lrWHT := #FFFFFFh;
+  lrBLK := #000000h; lrLORN := #FFF0DCh; lrLBLU := #DCE6FFh;
+  lrLMAG := #FADCFAh; lrLPUR := #E6DCF8h; lrLGRY := #DCDCDCh;
+  lrPALE := #F0AAF0h;
+  // ---- the minus sign that STRING writes ----
+  lrMn := CHAR(8722);
+  // ---- the plot box, the strip and the ladder ----
+  lrPL := 12; lrPR := 200; lrPT := 30; lrPB := 112;
+  lrST := 134; lrSB := 180; lrSM := 157;
+  lrLY0 := 34; lrLY1 := 206;
+  lrTX := -1; lrTY := -1;
+  // ---- the kept columns ----
+  lrCY := MAKELIST(0, ivI, 1, 378, 1);
+  lrCL := MAKELIST(0, ivI, 1, 189, 1);
+  // ---- the starting state: Lucy's two first examples, a counted one
+  //      kept ready behind the measurement, and odds of 1 to 100 ----
+  lrPo := 0.01; lrPoA := 1; lrPoB := 100; lrPoT := 0;
+  lrNote := ""; lrNot2 := "";
+  lrOK := 0; lrOKc := 0; lrLadOK := 0; lrG2 := 0;
+  lrLo := -6; lrHi := 2;
+  lrEx(2);
+  lrEx(1);
+  LR_VALS := {};
+END;
+
+// LR_VALS: the numbers of the evidence on the screen, kept in Home.
+lrVals()
+BEGIN
+  LOCAL vaQ, vaA, vaP;
+  vaQ := LOG(lrPo) + lrL10;
+  IF lrZero == 1 THEN
+    LR_VALS := {0, lrNum, lrDen, lrPo, 0, 0};
+  ELSE
+    vaA := -1;
+    IF ABS(vaQ) <= 300 THEN vaA := 10 ^ vaQ; END;
+    vaP := lrPHp(vaQ);
+    IF vaP > -300 THEN vaP := 10 ^ vaP; ELSE vaP := 0; END;
+    LR_VALS := {lrLR, lrNum, lrDen, lrPo, vaA, vaP};
+  END;
+END;
+
+// The opening page: what the program shows and how to touch it.
+lrWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, lrWHT);
+  RECT_P(G1, 4, 4, 315, 235, lrORNG, lrLORN);
+  TEXTOUT_P("LRLab", G1, 14, 10, 3, lrBLUE, 292);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, lrGRAY, 64);
+  TEXTOUT_P("How strongly does the evidence support one side?", G1, 14, 36, 1, lrBLK, 292);
+  TEXTOUT_P("A court hears two accounts: Hp, the prosecution's,", G1, 14, 56, 1, lrBLK, 292);
+  TEXTOUT_P("and Hd, the defense's.  The likelihood ratio, LR, says", G1, 14, 69, 1, lrBLK, 292);
+  TEXTOUT_P("how many times more likely the evidence is if Hp is", G1, 14, 82, 1, lrBLK, 292);
+  TEXTOUT_P("true than if Hd is true.", G1, 14, 95, 1, lrBLK, 292);
+  TEXTOUT_P("Drag the red line along the two curves and watch the", G1, 14, 115, 1, lrGRN, 292);
+  TEXTOUT_P("LR change.  The Odds key shows what the LR does.", G1, 14, 128, 1, lrGRN, 292);
+  TEXTOUT_P("Menu has counted evidence (blood types, fibers, shoes),", G1, 14, 148, 1, lrMAG, 292);
+  TEXTOUT_P("eight examples from Lucy (2005), and seven help pages.", G1, 14, 161, 1, lrMAG, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 181, 1, lrRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 210, 2, lrFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  lrWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the evidence's chart, or the ladder of odds
+// ------------------------------------------------------------
+EXPORT LRLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  lrInit();
+  lrWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a drag must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    lrDrain();
+    lrVals();
+    IF lrPg == 2 THEN
+      lrDrawO();
+    ELSE
+      IF lrMode == 1 THEN lrDrawM(); ELSE lrDrawC(); END;
+    END;
+    lrNote := ""; lrNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        lrDrain();
+      ELSE
+        IF lrPg == 2 THEN
+          IF mnX <= 176 AND mnY >= lrLY0 - 8 AND mnY <= lrLY1 + 8 AND lrHi - lrLo <= 30 THEN
+            lrDragO(mnY);              // a finger on the ladder moves the odds before
+          ELSE
+            lrDrain();
+            IF mnX >= 180 AND mnY >= 28 AND mnY <= 80 THEN lrFormPo(); END;
+          END;
+        ELSE
+          IF lrMode == 1 THEN
+            IF mnX >= lrPL - 6 AND mnX <= lrPR + 3 AND mnY >= lrPT - 4 AND mnY <= lrSB + 4 THEN
+              lrDrag(mnX);             // a finger on the chart moves the red line
+            ELSE
+              lrDrain();
+              // a tap on the numbers at the right: type the value seen
+              IF mnX >= 204 AND mnY >= 24 AND mnY <= 112 THEN lrFormX(); END;
+            END;
+          ELSE
+            lrDrain();
+            // a tap on the numbers at the right: type the counts
+            IF mnX >= 204 AND mnY >= 38 AND mnY <= 82 THEN lrFormKp(); END;
+            IF mnX >= 204 AND mnY > 82 AND mnY <= 150 THEN lrFormKd(); END;
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN
+        IF lrPg == 2 THEN lrPg := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF lrPg == 2 THEN
+        IF mnK == 2 OR mnK == 8 THEN lrPoStep(1); END;       // Up, Right = odds up
+        IF mnK == 12 OR mnK == 7 THEN lrPoStep(-1); END;     // Down, Left = odds down
+      ELSE
+        IF lrMode == 1 THEN
+          IF mnK == 7 THEN lrArrow(-1); END;                 // Left
+          IF mnK == 8 THEN lrArrow(1); END;                  // Right
+          IF mnK == 12 THEN lrArrow(-10); END;               // Down
+          IF mnK == 2 THEN lrArrow(10); END;                 // Up
+        END;
+      END;
+    END;
+    IF lrPg == 2 THEN
+      IF mnAct == 1 THEN lrFormPo(); END;
+      IF mnAct == 4 THEN lrPg := 1; END;
+      IF mnAct == 5 THEN lrTable(); END;
+      IF mnAct == 6 THEN mnGo := lrMenu(); END;
+    ELSE
+      IF lrMode == 1 THEN
+        IF mnAct == 1 THEN lrFormM(1); END;
+        IF mnAct == 2 THEN lrFormM(2); END;
+        IF mnAct == 3 THEN lrFormX(); END;
+      ELSE
+        IF mnAct == 1 THEN lrFormKp(); END;
+        IF mnAct == 2 THEN lrFormKd(); END;
+      END;
+      IF mnAct == 4 THEN lrPg := 2; END;
+      IF mnAct == 5 THEN lrTable(); END;
+      IF mnAct == 6 THEN mnGo := lrMenu(); END;
+    END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.
+  lrVals();
+  mnS := "LRLab: LR = " + lrLRs() + ", " + lrWord1();
+  RETURN mnS + "; see LR_VALS";
+END;
