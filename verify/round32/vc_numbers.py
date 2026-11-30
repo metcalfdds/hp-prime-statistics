@@ -84,7 +84,7 @@ STAGES += [
     ('huge', [soft(1), ans({'fmM': 0, 'fmS': 0.0001}), soft(2), ans({'fmM': 50, 'fmS': 1}), soft(3), ans({'fxV': 0}), ('page', 'huge_chart'),
               soft(4), ('page', 'huge_ladder'), soft(5), ('page', 'huge_table'), key('Enter'), soft(4),
               soft(6), pick(5), ('page', 'huge_every'), key('Enter'), soft(6), pick(6, 1), ('page', 'lucy_again')]),
-    ('help', [soft(6), pick(7)] + sum([[('page', 'help_%d' % k), key('Enter')] for k in range(1, 8)], []) + [('page', 'after_help')]),
+    ('help', [soft(6), pick(7)] + sum([[('page', 'help_%d' % k), key('Enter')] for k in range(1, 9)], []) + [('page', 'after_help')]),
     ('quit', [soft(6), pick(8), ('ret', 'returned')]),
 ]
 REST = {'odds': 'odds_rest', 'counted': 'counted_rest'}

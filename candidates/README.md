@@ -16,7 +16,7 @@ The names of a candidate's routines are in the same pool as everyone else's on a
 
 | Candidate | What it does | Its notes |
 | --- | --- | --- |
-| `LRLab_beta_ver01.txt` | The likelihood ratio, for the second volume: two normal curves and the ratio of their heights at the value that was seen, with a strip of the LR at every value; counted evidence with 1,000 squares; a ladder of odds before and after the evidence, and a table of one LR against many starting odds; Lucy's eight examples, the ENFSI scale's words, and `LR_VALS` in Home. Written new. | [the change note](../docs/changes/LRLab_beta_ver01_CHANGES.md), `verify/verify_LRLab_beta_ver01.py`, `verify/round32/` |
+| `LRLab_beta_ver01.txt` | The likelihood ratio, for the second volume: two normal curves and the ratio of their heights at the value that was seen, with a strip of the LR at every value; counted evidence with 1,000 squares; a ladder of odds before and after the evidence, and a table of one LR against many starting odds; Lucy's eight examples, the ENFSI scale's words with a help page on how DNAMixLR's words differ, and `LR_VALS` in Home. Written new. | [the change note](../docs/changes/LRLab_beta_ver01_CHANGES.md), `verify/verify_LRLab_beta_ver01.py`, `verify/round32/` |
 
 | Candidate (in `programs/` since round 30) | What it does | Its notes |
 | --- | --- | --- |

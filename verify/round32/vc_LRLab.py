@@ -189,8 +189,8 @@ elif STAGE == 'huge':
     t = shot('lucy_again'); V.must('x1855cm' in t, 'the eyewitness again')
 elif STAGE == 'help':
     soft(6, 'Menu'); V.must(V.pick(7), 'Help')
-    for k in range(1, 8):
-        t = shot('help_%d' % k); V.must('help%d7' % k in t, 'help page %d' % k)
+    for k in range(1, 9):
+        t = shot('help_%d' % k); V.must('help%d8' % k in t, 'help page %d' % k)
         press('Enter', 'the next page')
     shot('after_help')
 elif STAGE == 'quit':
