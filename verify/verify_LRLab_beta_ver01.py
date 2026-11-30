@@ -11,7 +11,7 @@ awesome--let's get started!!!!!"
 What this script checks, in the PC harness (ppl_run_v3e; nothing here is device evidence):
   S  static: the first line, the header, the four Home settings, ASCII code, the forms' number fields, no "1 - CDF",
      the names, every MSGBOX that refuses says that nothing was changed, and every number that a comment or a help
-     page claims (189 columns, 1,000 squares, seven help pages, the constants, Lucy's printed values beside the exact
+     page claims (189 columns, 1,000 squares, eight help pages, the constants, Lucy's printed values beside the exact
      ones).
   A  arithmetic: the two heights and the LR against SciPy's normal log-density, from the centre of the curves out to
      a hundred million SDs; counted LRs against exact fractions; where the LR is 1 and where it is largest or smallest
@@ -22,7 +22,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
      construction; the numbers on the screens do not use NORMALD (they come from LRLab's own logarithms), and the
      calculator's own screens are read in verify/round32/.
   B  behaviour: every soft key, tap and key on the three pages, every form with its Cancel and each of its
-     refusals (nothing changes), every menu with its Esc, the drags, the eight examples, the seven help pages, the
+     refusals (nothing changes), every menu with its Esc, the drags, the eight examples, the eight help pages, the
      table of starting odds, the page of every number for both kinds of evidence, an LR of 0, an LR of exactly 1,
      an LR too large to draw, and the largest numbers that the forms take.
   D  layout: text_overlap_v1 and label_fit_v1 over every screen drawn above; every text inside its width argument at
@@ -251,15 +251,15 @@ consts = {'0.399089934179': math.log10(sq2pi), '0.217147240952': 1 / (2 * LN10),
           '0.150514997832': math.log10(2) / 2, '0.849485002168': (math.log10(5) + 1) / 2}
 cok = {c: (c in SRC and abs(float(c) - v) <= 0.5e-12 * max(1, abs(v)) * 1.0001) for c, v in consts.items()}
 check('S8 the numbers that the comments claim: 189 columns (0 to 188) and two curves of them in one list of 378, 1,000 squares 40 across, '
-      'seven help pages numbered 1/7 to 7/7, and the five constants to 12 digits: log10(root(2 pi)), 1/(2 ln 10), root(2 pi), and the '
+      'eight help pages numbered 1/8 to 8/8, and the five constants to 12 digits: log10(root(2 pi)), 1/(2 ln 10), root(2 pi), and the '
       'two midpoints of the ladder\'s steps, log10(2)/2 and (log10(5) + 1)/2 (%s)' % ', '.join('%s %s' % (c, 'ok' if o else 'WRONG') for c, o in cok.items()),
       SRC.count('FOR bdI FROM 0 TO 188 DO') == 3 and 'MAKELIST(0, ivI, 1, 378, 1)' in SRC and 'MAKELIST(0, ivI, 1, 189, 1)' in SRC
       and 'FOR bcI FROM 0 TO 999 DO' in SRC and SRC.count('MOD 40') == 2 and SRC.count('IP(bcI / 40)') == 2
-      and [(a, b) for a, b, c in help_pages] == [(str(i), '7') for i in range(1, 8)] and all(cok.values()), (help_pages, cok))
+      and [(a, b) for a, b, c in help_pages] == [(str(i), '8') for i in range(1, 9)] and all(cok.values()), (help_pages, cok))
 msgs = re.findall(r'MSGBOX\((.*?)\);', SRC)
 check('S9 every MSGBOX (%d of them) refuses a typed value and says in the same box that nothing was changed' % len(msgs),
       len(msgs) == 9 and all(re.search(r'nothing was changed|Nothing was changed', mm) for mm in msgs), [mm[:80] for mm in msgs if 'othing was changed' not in mm])
-# Lucy's printed values beside the exact ones (help page 7 and the comments of lrEx)
+# Lucy's printed values beside the exact ones (help page 8 and the comments of lrEx)
 height = 10 ** ref_heights(181.6, 5.41, 177.5, 9.76, 185.5)[2]
 pellets = 1 / ((5 / 29) * (11880 / 2154000))
 shoe = Fr(2, 6) / Fr(34998, 97200000)
@@ -270,7 +270,7 @@ claims = {'rounds each step: 1.95': round(height, 2) == 1.95,
           'P(E | Hp) = 1/3; the right LR is 925.8': Fr(2, 6) == Fr(1, 3) and round(float(shoe), 1) == 925.8,
           'which is 97,200,000 / 34,998 alone': round(lucy_shoe, 1) == 2777.3,
           'Lucy gives 0.057 / 0.029 = 1.97': round(0.057 / 0.029, 2) == 1.97, 'Lucy gives 1 / 0.683 = 1.464, and 1 / 0.063 = 15.87': round(1 / 0.683, 3) == 1.464 and round(1 / 0.063, 2) == 15.87}
-check('S11 Lucy\'s printed LRs beside the exact ones, as help page 7 and the comments state them: the height %.4f (Lucy 1.97, from 0.057 / 0.029), '
+check('S11 Lucy\'s printed LRs beside the exact ones, as help page 8 and the comments state them: the height %.4f (Lucy 1.97, from 0.057 / 0.029), '
       'the pellets %.1f (Lucy 1,070, from 0.17 x 0.0055), the shoe mark %.4f, where Lucy prints 2,777.3 = 97,200,000 / 34,998 = %.4f, which leaves out '
       'the top of the fraction, P(E | Hp) = 2/6 = 1/3 (Lucy 2005, p. 147, read on the page image); each claim stands in the source'
       % (height, pellets, float(shoe), lucy_shoe),
@@ -657,7 +657,7 @@ e2 = close(lrline.split(' = ')[-1], 10 ** rl) and sig_shown(lrline.split(' = ')[
 h, res, err = run(lambda h: (h.press('Enter').choose(6).choose(7), h.press('Enter').choose(5)))
 t = alltext([p for p in h.pages if p.func == 'lrPgEnd'][-1])
 e3 = err is None and 'P(E | Hd) = 5 of 29  ×  11,880 of 2,154,000' in t and any(x.startswith('LR = 1 / 0.0009509 = 1,052') for x in t) \
-    and 'it so is the prosecutor\'s fallacy (help page 6).' in t
+    and 'it so is the prosecutor\'s fallacy (help page 7).' in t
 h, res, err = run(lambda h: (h.press('Enter').choose(6).choose(2), h.press('Enter').choose(5)))
 t2 = alltext([p for p in h.pages if p.func == 'lrPgEnd'][-1])
 e4 = 'which is about 683.0 in 1,000.' in t2
@@ -667,14 +667,14 @@ e5 = 'which is about 1 in 2,777.' in t3
 check('B18 the page of every number: for the height, where the LR is above 1 (175.6 to 191.2 cm, mpmath %.4f to %.4f) and where it is largest (2.05 at '
       '183.4 cm), the LR to six digits; for the pellets, both parts and the product; for type O, "683.0 in 1,000", and for the shoe mark, "1 in 2,777"'
       % (cr[1], cr[2]), e1 and e2 and e3 and e4 and e5, (e1, e2, e3, e4, e5, t, t2, t3))
-h, res, err = run(lambda h: h.press('Enter').choose(7).press('Enter', 'Enter', 'Enter', 'Enter', 'Enter', 'Enter', 'Enter'))
+h, res, err = run(lambda h: h.press('Enter').choose(7).press('Enter', 'Enter', 'Enter', 'Enter', 'Enter', 'Enter', 'Enter', 'Enter'))
 hp = [p for p in h.pages if p.func == 'lrPgEnd']
 hl = []
-for i in range(1, 8):
+for i in range(1, 9):
     h2, r2, e2_ = run(lambda h, i=i: h.press('Enter').choose(7).press(*(['Enter'] * (i - 1) + ['Esc'])))
-    hl.append(e2_ is None and len([p for p in h2.pages if p.func == 'lrPgEnd']) == i and h2.pages[-1].func == 'lrDrawM' or (e2_ is None and i == 7))
-check('B19 help: seven pages, turned by any key, and Esc on each one goes back to the chart', err is None and len(hp) == 7
-      and [alltext(p)[0] for p in hp] == ['LRLab help %d/7: %s' % (i + 1, c) for i, (a, b, c) in enumerate(help_pages)] and all(hl), (len(hp), hl))
+    hl.append(e2_ is None and len([p for p in h2.pages if p.func == 'lrPgEnd']) == i and h2.pages[-1].func == 'lrDrawM' or (e2_ is None and i == 8))
+check('B19 help: eight pages, turned by any key, and Esc on each one goes back to the chart', err is None and len(hp) == 8
+      and [alltext(p)[0] for p in hp] == ['LRLab help %d/8: %s' % (i + 1, c) for i, (a, b, c) in enumerate(help_pages)] and all(hl), (len(hp), hl))
 # ---- B21 the page of every number, for each kind of pair of curves
 kinds_ = {}
 for name, a1, a2, want in [('same curves', {'fmM': 177.5, 'fmS': 9.76}, None, ['The two curves are the same, so the LR is 1 for', 'every value of x.']),
@@ -753,6 +753,29 @@ check('B25 an LR of 1E10 or more is written with a power of ten in the big type 
       err is None and err2 is None and err3 is None and {'LR = 2.450E11', 'LR = 1.807E11'} <= set(t_ for t_, w_, wd in big)
       and all(w_ <= wd for t_, w_, wd in big + cap) and any('1 in 2.45E11' in t_ for t_, w_, wd in cap)
       and bool(col3) and all(t_ == '> 1E999 to 1' and w_ <= wd for t_, w_, wd in col3), (big, cap, col3, err, err2, err3))
+
+# ---- B26 help page 6, two scales of words (Roger, 29 Nov 2026, 20:11: "note them both and say here's a difference to be aware of"):
+#      the page says what the ENFSI guideline's own table and Aitken and Taroni each do, and the difference that it names holds in the
+#      two programs: LRLab calls Lucy's LR of 1.947 weak support for Hp, and DNAMixLR's own dmVerbal, run in the harness from
+#      programs/, calls it about equal support for Hp and Hd (and weak support only from 2)
+h, res, err = run(lambda h: h.press('Enter').choose(7).press('Enter', 'Enter', 'Enter', 'Enter', 'Enter'))
+p6 = [p for p in h.pages if p.func == 'lrPgEnd']
+t6 = ' '.join(alltext(p6[5])) if len(p6) >= 6 else ''
+lr_words = [x for x in alltext(last(h, 'lrDrawM')) if 'support' in x] if last(h, 'lrDrawM') else []
+dm_src = [f for f in os.listdir('programs') if f.startswith('DNAMixLR_beta_ver') and f.endswith('.txt')]
+hd = Harness(os.path.join('programs', sorted(dm_src)[-1]), idle_key=4, home_minus=True, seed=0)
+dm = {x: hd.execute('dmVerbal(%r)' % x) for x in (1.947, 1.5, 0.6, 2.0, 2.5)}
+h1, r1, e1 = run()
+w1 = [x for x in alltext(last(h1, 'lrDrawM')) if 'support' in x or x == 'for Hp']
+check('B26 help page 6 names both scales of words and the difference between them: the ENFSI guideline\'s own table (2015, p. 17) begins weak '
+      'support at 2 and gives no words between 1 and 2, Aitken and Taroni begin it just above 1, and DNAMixLR follows the table; and the '
+      'difference holds in the two programs: LRLab shows Lucy\'s LR of 1.947 as %s, and DNAMixLR\'s dmVerbal (%s) gives "%s" for 1.947, '
+      '"%s" for 1.5, "%s" for 0.6 and "%s" for 2.5' % (' '.join(w1), sorted(dm_src)[-1], dm[1.947], dm[1.5], dm[0.6], dm[2.5]),
+      err is None and 'LRLab help 6/8: Two scales of words' in t6 and "ENFSI's own guideline (2015, p. 17)" in t6 and 'begins weak' in t6
+      and 'no words for an LR between 1 and' in t6 and 'Aitken and Taroni (2020) begin weak' in t6 and 'Here is a difference to be aware of.' in t6
+      and 'about equal support for Hp and Hd.' in t6 and 'an LR of 1.947, is weak support for Hp' in t6
+      and dm[1.947] == dm[1.5] == dm[0.6] == 'about equal support for Hp and Hd' and dm[2.5].startswith('weak support for') and dm[2.0].startswith('weak support for')
+      and ' '.join(w1) == 'weak support for Hp', (t6[:300], dm, w1))
 
 # ---- B20 the largest numbers that the forms take
 big = []
