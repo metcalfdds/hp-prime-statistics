@@ -63,7 +63,8 @@ for f in ('README.md', 'START_HERE.md', 'docs/README.md', 'CLAUDE.md'):
         continue                                     # a run that stopped later had changed the links already
     edit(f, [('lessons-learned_v7zzp.md', 'lessons-learned_v7zzq.md', k)])
 
-edit('README.md', [
+if '**NetLab** (beta ver01' not in rd('README.md'):          # a run that stopped later had added it already
+  edit('README.md', [
     ('or the student\'s own. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 37](verify/round37/README.md)).',
      'or the student\'s own. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 37](verify/round37/README.md)).\n\n'
      '**NetLab** (beta ver01, 30 November 2026): several pieces of evidence and one question, and the sixth and last program of the plan for the '
@@ -98,7 +99,7 @@ edit('CLAUDE.md', [
      'about 180 pixels of its 14-pixel font (on twelve returned boxes of the tours, 179 pixels shown whole and 182 broken); NetLab\'s first file '
      'lost "see NW_VALS" so, where a count of 26 characters a line had called its line five lines. Set the longest line a program can give with '
      '`tools/msgbox_fit_v1.py`\'s `returned_lines(name, line)` in the verify script (`verify/verify_NetLab_beta_ver01.py`, D8), and write "over '
-     '99.9%" there rather than "> 99.9%", so that no line ends with a sign. `verify/round38/returned_sweep.py` sets every line that the fleet '
+     '99.9%%" there rather than "> 99.9%%", so that no line ends with a sign. `verify/round38/returned_sweep.py` sets every line that the fleet '
      'returned in the harness: %d programs of `programs/` can return a line of more than five lines (%s).' % (len(LONG), LONGTXT)),
 ])
 

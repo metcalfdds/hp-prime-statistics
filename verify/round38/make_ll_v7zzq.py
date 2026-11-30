@@ -72,7 +72,7 @@ rep('**What changed in v7zzp** (30 Nov 2026, afternoon;',
     'of the plan for the second volume of the Statisticles books, for its appendix: small Bayesian networks drawn as boxes and arrows, in which a '
     'tap says what is known and every box works out its chances again; a candidate in `candidates/`, not one of the 36 *Statisticles*):\n\n'
     '- **What a program returns is set after its name with its label, at 179 pixels a line** (§7, §14 rule 72). NetLab\'s first file returned '
-    '"NetLab (A reported DNA match): suspect > 99.9% now, 66.7% before, LR 1,000,000,000; see NW_VALS", and the Program Catalog\'s box set it in '
+    '"NetLab (A reported DNA match): suspect > 99.9%% now, 66.7%% before, LR 1,000,000,000; see NW_VALS", and the Program Catalog\'s box set it in '
     'six lines and showed five, so that "NW_VALS"" was lost. The verify script had counted 26 characters a line and had set the line after '
     '"NetLab()", where the box sets the name as the catalog lists it, NetLab_beta_ver01, a space and the line in quotation marks. On the twelve '
     'returned boxes of the tours of rounds 24 to 38 the widest line shown whole was 179 pixels of the box\'s 14-pixel font and the narrowest that '

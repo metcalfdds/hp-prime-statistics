@@ -42,5 +42,5 @@
 ## Not done
 
 - NetLab has not run on a G1 or a G2. The change note's device checklist says what to look at first.
-- The returned lines of the fleet that `returned_sweep.py` found too long for the Program Catalog's box are listed in `returned_sweep_output.txt`; no program of `programs/` was changed in this round.
+- Four programs of `programs/` can return a line that takes more than five lines of the Program Catalog's box, so that its last words are lost when the program is run from the catalog: BayesTree (6 lines, with two tests and an exact PPV), BurrLab (up to 8, after a fit: the data set's name, five numbers, the engine and the time), FitCheck (6, after several tests) and TrendTest (6, when the counts were edited). `returned_sweep_output.txt` has their lines. No program of `programs/` was changed in this round; a round of their own shortens them. The other lines that the sweep marks keep within five lines and only break a line after a sign ("P(p1 >" then "p2)"), which loses nothing.
 - The second volume's text for NetLab, its appendix, is not written yet.
