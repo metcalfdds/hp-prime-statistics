@@ -101,6 +101,15 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      and MsgBox.over_five counted its line breaks only, so no check saw it.  MODELLED: MsgBox.over_five counts the
      lines tools/msgbox_fit_v1.py sets the text in (225 pixels a line, the widest seen whole), and MsgBox.shown gives
      those lines.
+ 13. A name spelled exactly alike as a variable of the file (a file-level LOCAL or EXPORT) and as a routine of the
+     file is "Error: Syntax Error" at Check (the same calculator, 30 Nov 2026, round 36): TippettLab beta ver01's
+     first file declared LOCAL tpCm, its Cllr min, beside the routine tpCm(cmS) that writes commas, and the editor
+     stood at that routine, tpCm(cmS), when Check stopped (verify/round36/vc_record.txt).  The same letters in
+     another case are not an error: ChiTable's variable csGRID beside its routine csGrid, ErrorRate's erlCM beside
+     erlCm, GaltonBoard's gbFOOT and TestChooser's tcHATCH all pass Check, and ChiTable has run on a G1 and a G2.
+     The harness ran TippettLab's first file, and the gate passed it; tools/case_scan_v3.py --strict reports it
+     (SAME-NAME), and was not run before the first Check.  MODELLED: the harness refuses to load a file in which a
+     variable of the file and a routine are spelled exactly alike, with their names.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -126,7 +135,10 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'TEXTOUT_P\'s width argument must be a whole number of 0 or more: 100.5 and -5 are "Invalid input", '
          'an x of 10.5 and an empty text are not (Virtual Calculator, TextOutProbe beta1, 29 Nov 2026)',
          'a MSGBOX wraps its words at 225 to 228 pixels of its 14-pixel font and shows five lines: MsgBox.over_five '
-         'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours and AgreeLab\'s ICC note, 29 Nov 2026)']
+         'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours and AgreeLab\'s ICC note, 29 Nov 2026)',
+         'a variable of the file and a routine of the file spelled exactly alike are "Syntax Error" at Check (in '
+         'another case they are not): the harness refuses to load such a file (Virtual Calculator, TippettLab\'s '
+         'first file, 30 Nov 2026)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -263,6 +275,20 @@ def apply():
         return MF.box_lines(self.text)
     R.MsgBox.shown = property(_shown)
     R.MsgBox.over_five = property(lambda self: len(MF.box_lines(self.text)) > MF.LINES)
+    # fact 13: a variable of the file and a routine spelled exactly alike are a Syntax Error at Check
+    old_load = R.Harness.load_text
+
+    def load_text(self, text, filename='<ppl>'):
+        src, _notes = R.preprocess(text)
+        p = R._Parser(R.interp.lex(src), filename)
+        funcs, globs = p.program()
+        both = sorted(set(g for g, _i in globs if g in funcs))
+        if both:
+            raise R.PPLError('Syntax Error at Check: %s is both a variable of the file and a routine, spelled alike '
+                             '(Virtual Calculator, TippettLab beta ver01\'s first file, 30 Nov 2026; prime_facts_v1)'
+                             % ', '.join(both))
+        return old_load(self, text, filename)
+    R.Harness.load_text = load_text
     R.Harness._prime_facts_v1 = True
     return R
 

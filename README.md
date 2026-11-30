@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzn.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzo.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -289,6 +289,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **GlassLab** (beta ver01, 30 November 2026): glass, and the third program for the second volume. A window is broken at a crime scene, and fragments of glass are found on a suspect's clothing; an examiner measures both and can answer in one of two ways. The first way is the match interval of the ASTM standards, which gives a yes or a no: for each element of the glass, an interval around the mean of the window's measurements, and the glasses are called distinguishable if the mean of the glass found falls outside any interval. GlassLab draws a row for each element of the *Handbook of Forensic Statistics*' Table 18.1, a finger drags k, the number of SDs on each side of the mean, and the answer changes from "distinguishable" to "not distinguishable" at k = 6.62, though no measurement has changed. A second page shows how often the interval calls two windows that truly differ by a few percent the same. The second way is the likelihood ratio for the refractive index (how much glass bends light), with Aitken and Taroni's formula and Lambert and Evett's 2,269 windows drawn as a sum of small bumps, whose width a finger drags, beside Evett's two-stage approach and its coincidence probability. It has seven examples from the Handbook, Aitken and Taroni (2004) and Lucy (2005), each worked again with every digit, and its help names two slips in those sources. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 35](verify/round35/README.md)).
 
+**TippettLab** (beta ver01, 30 November 2026): testing a method, and the fourth program for the second volume. Before a laboratory uses a method of comparing items (two voices, two fingerprints, two pieces of glass), it runs the method on pairs whose answer is known, some from the same source and some from different sources, and each pair gives a likelihood ratio (LR). TippettLab draws the Tippett plot of those LRs, on which a finger drags a red line and the panel reads the share of each kind of pair whose LR is larger, in Aitken and Taroni's style or Morrison's, or as bars; it gives the rates of misleading evidence; and a second page shows what the log-likelihood-ratio cost (Cllr) charges each LR, with Cllr split into the part due to the overlap of the two kinds of LRs and the part due to calibration. Seven practice sets show a calibrated method, a biased one, an overconfident one and others; the student can load two lists of LRs, shift and stretch them, or calibrate them, and watch both pages change. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 36](verify/round36/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -369,7 +371,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzn.md**](docs/lessons-learned_v7zzn.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzo.md**](docs/lessons-learned_v7zzo.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
