@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v33, 2026-11-30. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v34, 2026-12-01. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v33.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v33.zip)** (one file).
+All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v34.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v34.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v33_NOTES.md](../docs/changes/StarterPack_v33_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v34_NOTES.md](../docs/changes/StarterPack_v34_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -55,7 +55,7 @@ All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | EpiStats | beta ver01 | `EpiStats_beta_ver01` | 6,320 | `EpiStats` |  | `230ee1153a89` |
 | ErrorRate | beta ver01 | `ErrorRate_beta_ver01` | 2,872 | `ErrorRate` | MicroPython | `9875bbaa42f3` |
 | ExhibitLab | beta ver01 | `ExhibitLab_beta_ver01` | 2,918 | `ExhibitLab` |  | `f90494d10aeb` |
-| FitCheck | beta ver02 | `FitCheck_beta_ver02` | 3,953 | `FitCheck` |  | `081b113bf861` |
+| FitCheck | beta ver03 | `FitCheck_beta_ver03` | 4,413 | `FitCheck` |  | `93639ac484ae` |
 | GaltonBoard | beta ver01 | `GaltonBoard_beta_ver01` | 2,548 | `GaltonBoard` | MicroPython | `9be0914dbde8` |
 | Norm3 | beta ver01 | `Norm3_beta_ver01` | 1,140 | `Norm3` |  | `f4397cf5504f` |
 | NormExplorer | beta ver01 | `NormExplorer_beta_ver01` | 4,246 | `NormExp` | MicroPython | `a42de8c21b3e` |
@@ -82,6 +82,6 @@ All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v8.py v34 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v8.py v35 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

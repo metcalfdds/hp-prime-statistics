@@ -2,7 +2,7 @@
 
 **For students: say which calculator and which programs, and click one button.** Then start the calculator, tap a program, tap Run. Nothing needs checking or compiling first.
 
-**Open it here: <https://metcalfdds.github.io/hp-prime-statistics/prime-loader/>.** That address never changes: it always opens the newest version (this folder's `index.html` sends the browser on to it). The page is one file, `PrimeLoader_v2y.html`, and also works offline: download it (on GitHub: open the file, then "Download raw file") and open it in any browser.
+**Open it here: <https://metcalfdds.github.io/hp-prime-statistics/prime-loader/>.** That address never changes: it always opens the newest version (this folder's `index.html` sends the browser on to it). The page is one file, `PrimeLoader_v2z.html`, and also works offline: download it (on GitHub: open the file, then "Download raw file") and open it in any browser.
 
 ## What it does (v2l, 18 November 2026)
 
@@ -72,6 +72,16 @@ CentralLimit, which is an app of three files, and data files do not travel this 
 - **v2h, v2j with the rest after each program:** G2 18:02 three of four ran; G2 18:43 four of four; G1 18:48 four of five (the last one sent went to Check). 11 of 13.
 - **v2i jammed the G2** (the report `01`); it was never published.
 - **v2l has run on the G1** (19 Nov, 14:23, Edge: Chapters 10–12, eight programs, all verified; `usb/logs/PrimeLoader_v2l_G1_Edge_2026-11-19_1423.txt`; four of them were then run and started with no Check, and Shift-Program afterwards showed PowerViz in the editor: `usb/README.md`, "Loader v2l on the G1"). **v2l has run on the G2 too** (19 Nov, 14:52: the same eight, all verified; `usb/logs/PrimeLoader_v2l_G2_Chrome_2026-11-19_1452.txt`; what ran afterwards is not yet reported). **v2k has run on no calculator.** Both differ from v2j in words only (v2k in two sentences, v2l in the places listed above). EpiStats alone as Advanced 1 has not been sent by a group (it ran when sent alone by tick, 17:28). The G2 did take its deletes: Roger looked at its Program Catalog (18 Nov, 19:28: "On the G2 it did clear the other Statisticles"), as he had looked at the G1's.
+
+### What v2z changes (1 December 2026): starter pack v34
+
+v2y's page, word for word: its words, its controls and its code did not change ([round 41](../verify/round41/README.md)). It is built from starter pack v34, in which FitCheck is beta ver03, with a lineup of plots on its normality pages. FitCheck has three older names now, its plain name and its labels of beta ver01 and beta ver02, and the page takes all three away, as it takes away the older copies of every program: by the cable, a delete for each, and on the Virtual Calculator, into the backup.
+
+The Samples hold the same programs as in v2y; the four that hold FitCheck grew with its new file: Sample 1 (Chapters 1–3) 641,636 characters by cable, Sample 2 (Chapters 4–6) 1,036,056, Sample 3 (Chapters 7–9) 1,369,699, the largest, Sample 4 (Chapters 10–12) 1,227,670; Sample 5 (Chapters 13–15) 933,817, Advanced 1 (EpiStats) 293,172, Advanced 2 739,358 and Advanced 3 784,190 are as before. The 35 programs that travel by cable are 4,586,208 characters, which would be 145,646 reports of a G1 and 8,986 of a G2, and they can stand on a calculator under 79 names in all, each program's own name and its older names.
+
+`verify/round41/make_v2z.py` made the build, the page's source and the test from v2y's, each by exact replacements, with the cable's numbers counted from pack v34. `loader_core_v3.js` and `usb/prime_usb_v3d.js` did not change. `tests/test_loader_v2z.js`: **190 PASS, 0 FAIL** (`tests/test_loader_v2z_output.txt`). The accessibility check of both pages (`tools/pages_a11y_v1.js`): 32 PASS, 0 FAIL; the Data Loader's page check against this page: 50 PASS, 0 FAIL.
+
+**Not yet seen on a calculator:** any Sample as v2z makes it, by the cable or by the Kit.
 
 ### What v2y changes (30 November 2026, evening): starter pack v33
 
@@ -305,12 +315,12 @@ The page was also looked at in light and dark, at desktop and phone widths: noth
 
 | File | What it is |
 |---|---|
-| `PrimeLoader_v2y.html` | The page, built: open this one. About 2.8 MB, all 36 programs inside, checked, and the bonus, Sudoku. |
+| `PrimeLoader_v2z.html` | The page, built: open this one. About 2.8 MB, all 36 programs inside, checked, and the bonus, Sudoku. |
 | `index.html` | Written by the build: sends a browser at `.../prime-loader/` on to the current page, with whatever follows the address (`?data=1`, `?usb=1`), so the book's link never changes. |
-| `loader_template_v2y.html` | The page's source, with slots for the three cores, the catalog, the files and the Data Loader's web address. |
+| `loader_template_v2z.html` | The page's source, with slots for the three cores, the catalog, the files and the Data Loader's web address. |
 | `loader_core_v3.js` | The file work: find the folder, check the lock, plan what to move (`planAdd`: only what is replaced; `planBook`: the book's programs, for one chapter, which the page has not offered since v2g), back up, write, read back; the check of a data file; and the zip reader for the embedded files (every CRC checked). No DOM: the page and the tests share it. |
-| `build_loader_v2y.py` | `python3 build_loader_v2y.py ../starter-pack/HP_Prime_Statistics_Starter_Pack_v33.zip --kit PATH_TO_hp-prime-kit`. Holds the chapter list (`CHAPTERS`: the column "In this book" of the book's table, written by `verify/round31/make_v2x.py`), the 14 advanced programs (`ADVANCED`), the groups for a real HP Prime (`CHAPTER_GROUPS`; the advanced programs are dealt into three by size), the limit for a group (`LIMIT`, 1,500,000 characters), each program's one line, and the name to type in Home. Stops if the catalog and the pack disagree, or if the source inside a program's file is not the one in `programs/`, and says how many files are checked. Uses `../data-loader/dl_core_v2.js` for the zip it offers and `usb/prime_usb_v3d.js` for the cable. |
-| `tests/test_loader_v2y.js` | The Chromium test: `node tests/test_loader_v2y.js PrimeLoader_v2y.html ../starter-pack/HP_Prime_Statistics_Starter_Pack_v33.zip` (Playwright; about thirteen minutes, most of it the cable's waits). |
+| `build_loader_v2z.py` | `python3 build_loader_v2z.py ../starter-pack/HP_Prime_Statistics_Starter_Pack_v34.zip --kit PATH_TO_hp-prime-kit`. Holds the chapter list (`CHAPTERS`: the column "In this book" of the book's table, written by `verify/round31/make_v2x.py`), the 14 advanced programs (`ADVANCED`), the groups for a real HP Prime (`CHAPTER_GROUPS`; the advanced programs are dealt into three by size), the limit for a group (`LIMIT`, 1,500,000 characters), each program's one line, and the name to type in Home. Stops if the catalog and the pack disagree, or if the source inside a program's file is not the one in `programs/`, and says how many files are checked. Uses `../data-loader/dl_core_v2.js` for the zip it offers and `usb/prime_usb_v3d.js` for the cable. |
+| `tests/test_loader_v2z.js` | The Chromium test: `node tests/test_loader_v2z.js PrimeLoader_v2z.html ../starter-pack/HP_Prime_Statistics_Starter_Pack_v34.zip` (Playwright; about thirteen minutes, most of it the cable's waits). |
 | `usb/` | A real HP Prime on its USB cable, from a web page: the code, a pretend calculator to test it with, and the logs of two real ones. [usb/README.md](usb/README.md). |
 | `tests/idb_handle_probe_v1.js` | Shows the browser fault the test steps round: a folder handle read back from IndexedDB ends Chrome for Testing 153 (see above). |
 
