@@ -1,0 +1,1230 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BENFORDLAB - beta ver01
+// Benford's law and the tests that auditors use: does a set of
+//   amounts have the pattern of first digits that many sets of
+//   natural amounts have, or does it look made up?
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// November 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_BenfordLab_beta_ver01.py checks every number against
+//   Python's exact fractions and a model of the Prime's 12 digits.
+//
+// Run BenfordLab() from the Program Catalog.  The list BJ_VALS holds
+//   the numbers of the page, and it stays in Home when the program
+//   ends: {the number of values N, the test (1 the first digit, 2 the
+//   second digit, 3 the first two digits), chi-square, its degrees of
+//   freedom (df), the p-value, the MAD}.
+//
+// WHAT IT SHOWS
+//   Bars: the share of the values whose first digit (or second digit,
+//   or first two digits) is each possible digit.  Dots: the share that
+//   Benford's law gives each digit.  Under the chart: chi-square with
+//   its p-value, the mean absolute deviation (MAD) with Mark Nigrini's
+//   words for it, and, for the bar that was tapped, its count, its
+//   share, the law's share and a z-statistic.  A second page multiplies
+//   every value by a factor from 1 to 10, as a change of units would,
+//   and a third lists every number.
+//
+// THE FORMULAS
+//   First digit d (1 to 9):        P(d) = log10(1 + 1/d)   (Benford, 1938)
+//   First two digits n (10 to 99): P(n) = log10(1 + 1/n)
+//   Second digit b (0 to 9):       P(b) = the sum, for a = 1 to 9, of
+//                                         log10(1 + 1/(10a + b))
+//                                         (Hill, 1995, Statistical Science)
+//   Chi-square: the sum of (O - E)^2 / E, where O is a digit's count and
+//     E = N P its expected count; 8, 9 or 89 df.  The upper tail is a
+//     finite sum of positive terms (TrendTest's trUpper), never 1 - CDF.
+//   MAD: the mean of |AP - EP| over the digits, where AP is the data's
+//     share and EP the law's share (Nigrini, 2012).  Nigrini's words for
+//     the first digit: below 0.006 close conformity, 0.006 to 0.012
+//     acceptable conformity, 0.012 to 0.015 marginally acceptable
+//     conformity, above 0.015 nonconformity; for the first two digits
+//     the limits are 0.0012, 0.0018 and 0.0022.  These are quoted from
+//     Nigrini (2012) by the R package benford.analysis and by several
+//     papers, which agree; the book itself was not read.  For the second
+//     digit those sources give the last limit as 0.011 or as 0.012, so
+//     the second digit's MAD is shown with no words.
+//   z for one digit: (|AP - EP| - 1/(2N)) / sqrt(EP (1 - EP) / N); the
+//     1/(2N), a continuity correction, is used only when it is smaller
+//     than |AP - EP| (Nigrini, 2012, as a thesis that uses it quotes).
+//
+// THE DIGITS ARE READ WITHOUT LOGARITHMS (bjDig).  On the Prime the
+//   fraction of LOG(200) is a hair below LOG(2), so a digit read from
+//   the logarithm would call 200 a 1.  bjDig divides the value by its
+//   power of ten instead, which the Prime's decimal arithmetic does
+//   exactly, and reads the digits of the result.  A value is read as it
+//   is written in scientific notation: 0.0523 has the first digit 5 and
+//   the second digit 2, and 7 counts as 7.0, whose second digit is 0.
+//
+// CREDITS: written new.  FitCheck (in the first book) tests the first
+//   digit and the first two digits with chi-square and gives the MAD;
+//   BenfordLab adds the second digit, Nigrini's words for the MAD, a z
+//   for each digit, the page that changes the units, and four sets of
+//   values.  The algorithms of the R package benford.analysis were read
+//   to check the formulas; none of its code is used.
+//
+// beta ver01 (30 Nov 2026): first version.  Roger, 30 Nov 2026, 21:10:
+//   "Very good please now continue on", and 21:19: "Keep going however
+//   you want to".  A candidate for the second volume of the
+//   Statisticles books, on forensic statistics.
+// ============================================================
+
+EXPORT BJ_VALS;
+
+// ---- the values in use: how many are above 0, how many were left
+//      out (0 or below), which set (1 Nelson, 2 growth, 3 made up,
+//      4 D1), the set's short title and its source line, and the
+//      first digit of each value ----
+LOCAL bjN, bjOut, bjSet, bjTtl, bjSrc, bjD1;
+// ---- the second digit of each value, the sorted fractions of the
+//      logarithms of the values (for the page that changes the
+//      units), the test (1 first digit, 2 second, 3 first two), the
+//      bar that is picked, a note that lasts one frame, the seed ----
+LOCAL bjD2, bjFr, bjKind, bjSel, bjNote, bjSeed;
+// ---- each digit's count and the law's share, how many digits the
+//      test has, chi-square, its df and its p-value ----
+LOCAL bjO, bjE, bjNK, bjChi, bjDf, bjP;
+// ---- the MAD, how many expected counts are below 5, the last answers
+//      of the form for made-up amounts, the logarithms of 1 to 10, and
+//      the name of chi-square ----
+LOCAL bjMAD, bjLow, bjMade1, bjMade2, bjLD, bjChiS;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL bjBLUE, bjMAG, bjRED, bjGRN, bjORNG, bjGRAY;
+LOCAL bjFOOT, bjGRID, bjWHT, bjBLK, bjLBLU, bjMn;
+// ---- the place of the last tap ----
+LOCAL bjTX, bjTY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- bjCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+bjCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Callers keep the
+// number below 1E12 and the decimals at 12 or fewer.
+bjF(fmV, fmD)
+BEGIN
+  RETURN bjCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+bjK(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6, which errs on the wide side for the
+// subscripts.  Used to center and to right-align labels.
+bjTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == bjMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 value", "23 values".
+bjPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN bjF(plN, 0) + " " + plW + "s";
+END;
+
+// A p-value: four decimals, or "p < 0.0001" when it is smaller, so
+// that a p-value that is not 0 never prints as 0.
+bjPv(pvP)
+BEGIN
+  IF pvP < 0.0001 THEN RETURN "p < 0.0001"; END;
+  RETURN "p = " + STRING(ROUND(pvP, 4), 2, 4);
+END;
+
+// The MAD as text: four decimals for the first and the second digit,
+// five for the first two digits, whose limits are ten times smaller.
+bjMadS()
+BEGIN
+  IF bjKind == 3 THEN RETURN STRING(ROUND(bjMAD, 5), 2, 5); END;
+  RETURN STRING(ROUND(bjMAD, 4), 2, 4);
+END;
+
+// The test's name: "First digits", "Second digits", "First two digits".
+bjKindS()
+BEGIN
+  IF bjKind == 2 THEN RETURN "Second digits"; END;
+  IF bjKind == 3 THEN RETURN "First two digits"; END;
+  RETURN "First digits";
+END;
+
+// The digit (or the two digits) of bar dsI of the test, as text:
+// 1 to 9, 0 to 9, or 10 to 99.
+bjDigS(dsI)
+BEGIN
+  IF bjKind == 2 THEN RETURN STRING(dsI - 1, 2, 0); END;
+  IF bjKind == 3 THEN RETURN STRING(dsI + 9, 2, 0); END;
+  RETURN STRING(dsI, 2, 0);
+END;
+
+// The step of the chart's grid: 1, 2 or 5 times a power of ten (the
+// fleet's NiceNum idiom), the smallest of them that is at least a
+// quarter of the top share niV.
+bjNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := bjK(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+bjDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+bjAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  bjDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in bjTX, bjTY).
+bjWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  bjDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  bjTX := -1; bjTY := -1;
+  IF SIZE(wm1) > 0 THEN bjTX := wm1(1); bjTY := wm1(2); wk := -1; END;
+  bjDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+bjMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  bjAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+bjBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, bjORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, bjBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// The first and second digits of dgX > 0, and its mantissa: dgX moved
+// into the range from 1 to 10 by a power of ten.  The power of ten
+// comes from LOG, and the division by 10^e is exact in the Prime's
+// decimal arithmetic, so the digits are the digits of the value
+// itself.  ROUND(m, 11) changes nothing on the Prime, whose m has at
+// most 11 decimals, and it puts right the PC's binary arithmetic, in
+// which 0.3 / 0.1 is 2.9999999999999996.
+bjDig(dgX)
+BEGIN
+  LOCAL dgE, dgM, dgA, dgB;
+  dgE := FLOOR(LOG(dgX));
+  dgM := dgX / 10 ^ dgE;
+  IF dgM >= 10 THEN dgM := dgM / 10; END;
+  IF dgM < 1 THEN dgM := dgM * 10; END;
+  dgM := ROUND(dgM, 11);
+  IF dgM >= 10 THEN dgM := 1; END;
+  dgA := IP(dgM);
+  dgB := IP(ROUND((dgM - dgA) * 10, 10));
+  IF dgB > 9 THEN dgB := 9; END;
+  RETURN {dgA, dgB, dgM};
+END;
+
+// Benford's shares for a test: 1 the first digit (9 shares, for the
+// digits 1 to 9), 2 the second digit (10 shares, for 0 to 9), 3 the
+// first two digits (90 shares, for 10 to 99).
+bjBen(bnK)
+BEGIN
+  LOCAL bnI, bnA, bnS, bnL;
+  IF bnK == 1 THEN RETURN MAKELIST(LOG(1 + 1 / bnI), bnI, 1, 9); END;
+  IF bnK == 3 THEN RETURN MAKELIST(LOG(1 + 1 / bnI), bnI, 10, 99); END;
+  bnL := MAKELIST(0, bnI, 1, 10);
+  FOR bnI FROM 0 TO 9 DO
+    bnS := 0;
+    FOR bnA FROM 1 TO 9 DO bnS := bnS + LOG(1 + 1 / (10 * bnA + bnI)); END;
+    bnL(bnI + 1) := bnS;
+  END;
+  RETURN bnL;
+END;
+
+// The chance that chi-square with upDF df is above upX, as a finite
+// sum of positive terms, so that a small p keeps its digits
+// (TrendTest's trUpper; Lessons Learned, section 3).  Even df: the
+// Poisson sum e^(-x/2) (1 + (x/2) + (x/2)^2/2! + ...); odd df: the
+// normal tail for 1 df and then the terms of the odd series.
+bjUpper(upDF, upX)
+BEGIN
+  LOCAL upH, upT, upS, upJ, upM;
+  IF upX <= 0 THEN RETURN 1; END;
+  upH := upX / 2;
+  IF upDF MOD 2 == 0 THEN
+    upM := upDF / 2;
+    upT := EXP(-upH); upS := upT;
+    FOR upJ FROM 1 TO upM - 1 DO
+      upT := upT * upH / upJ; upS := upS + upT;
+    END;
+    RETURN MIN(1, upS);
+  END;
+  upM := (upDF - 1) / 2;
+  upS := 2 * NORMALD_CDF(0, 1, -(upX^0.5));
+  IF upM >= 1 THEN
+    upT := (2 * upX / 3.14159265359)^0.5 * EXP(-upH); upS := upS + upT;
+    FOR upJ FROM 2 TO upM DO
+      upT := upT * upX / (2 * upJ - 1); upS := upS + upT;
+    END;
+  END;
+  RETURN MIN(1, upS);
+END;
+
+// Count the digits of the values for the test bjKind, and work out
+// chi-square, its df and p-value, the MAD, and how many of the
+// expected counts are below 5.
+bjCount()
+BEGIN
+  LOCAL ctI, ctJ, ctS, ctE, ctD;
+  bjE := bjBen(bjKind);
+  bjNK := SIZE(bjE);
+  bjO := MAKELIST(0, ctI, 1, bjNK);
+  FOR ctI FROM 1 TO bjN DO
+    ctJ := bjD1(ctI);
+    IF bjKind == 2 THEN ctJ := bjD2(ctI) + 1; END;
+    IF bjKind == 3 THEN ctJ := 10 * bjD1(ctI) + bjD2(ctI) - 9; END;
+    bjO(ctJ) := bjO(ctJ) + 1;
+  END;
+  ctS := 0; bjMAD := 0; bjLow := 0;
+  FOR ctI FROM 1 TO bjNK DO
+    ctE := bjN * bjE(ctI);
+    ctD := bjO(ctI) - ctE;
+    ctS := ctS + ctD * ctD / ctE;
+    bjMAD := bjMAD + ABS(bjO(ctI) / bjN - bjE(ctI));
+    IF ctE < 5 THEN bjLow := bjLow + 1; END;
+  END;
+  bjChi := ctS;
+  bjMAD := bjMAD / bjNK;
+  bjDf := bjNK - 1;
+  bjP := bjUpper(bjDf, bjChi);
+  IF bjSel > bjNK THEN bjSel := 1; END;
+END;
+
+// z for bar zI, with Nigrini's continuity correction 1/(2N), which is
+// used only when it is smaller than the difference of the shares.
+bjZ(zI)
+BEGIN
+  LOCAL zA, zE, zD, zC;
+  zA := bjO(zI) / bjN; zE := bjE(zI);
+  zD := ABS(zA - zE); zC := 1 / (2 * bjN);
+  IF zC < zD THEN zD := zD - zC; END;
+  RETURN zD / (zE * (1 - zE) / bjN)^0.5;
+END;
+
+// Nigrini's words for the MAD; none for the second digit, whose last
+// limit the sources give two ways.
+bjWords()
+BEGIN
+  IF bjKind == 1 THEN
+    IF bjMAD < 0.006 THEN RETURN "close conformity"; END;
+    IF bjMAD < 0.012 THEN RETURN "acceptable conformity"; END;
+    IF bjMAD < 0.015 THEN RETURN "marginally acceptable conformity"; END;
+    RETURN "nonconformity";
+  END;
+  IF bjKind == 3 THEN
+    IF bjMAD < 0.0012 THEN RETURN "close conformity"; END;
+    IF bjMAD < 0.0018 THEN RETURN "acceptable conformity"; END;
+    IF bjMAD < 0.0022 THEN RETURN "marginally acceptable conformity"; END;
+    RETURN "nonconformity";
+  END;
+  RETURN "";
+END;
+
+
+// ------------------------------------------------------------
+// THE SETS OF VALUES
+// ------------------------------------------------------------
+
+// Take a list of values for the tests: the values above 0 only.  Each
+// value's first and second digits are read, and the logarithm of its
+// mantissa is kept for the page that changes the units.  Returns 1 when
+// the values are taken, 0 (and changes nothing) when fewer than 10 are
+// above 0, and -1 (and changes nothing) when the list holds something
+// that is not a number: a TYPE other than 0 (a real number) or 1 (an
+// integer), or anything that makes the reading fail (IFERR).
+bjUse(usL, usT, usS)
+BEGIN
+  LOCAL usI, usV, usA, usB, usF, usR;
+  LOCAL usN, usO, usM, usOK;
+  usM := SIZE(usL);
+  usA := MAKELIST(0, usI, 1, MAX(1, usM));
+  usB := usA; usF := usA;
+  usN := 0; usO := 0; usOK := 1;
+  IFERR
+    FOR usI FROM 1 TO usM DO
+      usV := usL(usI);
+      IF TYPE(usV) > 1 THEN
+        usOK := 0;
+      ELSE
+        IF usV > 0 THEN
+          usR := bjDig(usV);
+          usN := usN + 1;
+          usA(usN) := usR(1);
+          usB(usN) := usR(2);
+          usF(usN) := LOG(usR(3));
+        ELSE
+          usO := usO + 1;
+        END;
+      END;
+    END;
+  THEN
+    usOK := 0;
+  END;
+  IF usOK == 0 THEN RETURN -1; END;
+  IF usN < 10 THEN RETURN 0; END;
+  bjN := usN; bjOut := usO; bjTtl := usT; bjSrc := usS;
+  bjD1 := MAKELIST(usA(usI), usI, 1, usN);
+  bjD2 := MAKELIST(usB(usI), usI, 1, usN);
+  bjFr := SORT(MAKELIST(usF(usI), usI, 1, usN));
+  bjSel := 1;
+  bjCount();
+  RETURN 1;
+END;
+
+// State of Arizona v. Wayne James Nelson (1993): the 23 checks to a
+// vendor that did not exist, as Triola prints them (Elementary
+// Statistics Using the TI-83/84 Plus, 2nd ed., p. 653), the list that
+// FitCheck uses.  Nigrini (1999, Journal of Accountancy) tells the case.
+bjNelson()
+BEGIN
+  LOCAL neV;
+  neV := {1927.48, 27902.31, 86241.90, 72117.46, 81321.75, 97473.96,
+    93249.11, 89658.16, 87776.89, 92105.83, 79949.16, 87602.93,
+    96879.27, 91806.47, 84991.67, 90831.83, 93766.67, 88336.72,
+    94639.49, 83709.26, 96412.21, 88432.86, 71552.16};
+  bjSet := 1;
+  bjUse(neV, "Arizona v. Nelson", "23 checks in State of Arizona v. Wayne James Nelson");
+END;
+
+// $100 that grows 7% a year: its value at the start and at the end of
+// each of 200 years (201 values), worked out by the program.
+bjGrow()
+BEGIN
+  LOCAL grI, grL;
+  grL := MAKELIST(100 * 1.07 ^ grI, grI, 0, 200);
+  bjSet := 2;
+  bjUse(grL, "$100 at 7% a year", "201 values: $100 growing 7% a year, for 200 years");
+END;
+
+// Made-up amounts: dollars and cents from $1,000 to $9,999.99, so that
+// each first digit from 1 to 9 is equally likely, a simple model of
+// amounts that do not follow the law.  The form asks how many and the
+// seed; a value out of its range is refused with a sentence, and
+// nothing changes.  A seed from 1 to 9,999 gives the same amounts every
+// time (RANDSEED); 0 gives new amounts every time.
+bjMade()
+BEGIN
+  LOCAL mdN, mdS, mdOK, mdL, mdI, mdT;
+  mdN := bjMade1; mdS := bjMade2;
+  mdOK := INPUT({{mdN,[0]},{mdS,[0]}}, "Made-up amounts", {"How many:", "Seed:"},
+    {"From 20 to 2,000; 200 is usual", "From 0 to 9,999; 0 gives new amounts every time"});
+  bjAfter();
+  IF mdOK == 0 THEN RETURN 0; END;
+  IF mdN < 20 OR mdN > 2000 OR FP(mdN) <> 0 THEN
+    bjMsg("How many must be a whole number from 20 to 2,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF mdS < 0 OR mdS > 9999 OR FP(mdS) <> 0 THEN
+    bjMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  bjMade1 := mdN; bjMade2 := mdS; bjSeed := mdS;
+  IF mdS > 0 THEN
+    IFERR RANDSEED(mdS); THEN bjSeed := -1; END;
+  END;
+  mdL := MAKELIST(RANDINT(1000, 9999) + RANDINT(0, 99) / 100, mdI, 1, mdN);
+  mdT := bjPl(mdN, "made-up amount") + ", each first digit equally likely";
+  IF mdS > 0 THEN mdT := mdT + ", seed " + bjF(mdS, 0); END;
+  bjSet := 3;
+  bjUse(mdL, "Made-up amounts", mdT);
+  RETURN 1;
+END;
+
+// The student's own values in D1, the first list of the Statistics
+// 1Var app (DataLoad puts the first column of a data file there).  D1
+// does not exist until that app has been opened once, so it is read
+// inside IFERR, and nothing changes unless the list is usable.
+bjMine()
+BEGIN
+  LOCAL miL, miOK, miR;
+  miOK := 1;
+  IFERR miL := D1; THEN miOK := 0; END;
+  IF miOK == 0 THEN
+    bjMsg("D1 could not be read, so nothing was changed: open the Statistics 1Var app once, type your values in D1, and choose this again.");
+    RETURN 0;
+  END;
+  IF TYPE(miL) <> 6 THEN
+    bjMsg("D1 does not hold a list of numbers, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF SIZE(miL) == 0 THEN
+    bjMsg("D1 is empty, so nothing was changed: type your values in D1 of the Statistics 1Var app, or put them there with DataLoad.");
+    RETURN 0;
+  END;
+  IF SIZE(miL) > 500 THEN bjBusy("Reading the digits of " + bjPl(SIZE(miL), "value") + " ..."); END;
+  miR := bjUse(miL, "My values in D1", "");
+  IF miR == -1 THEN
+    bjMsg("D1 holds something that is not a number, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF miR == 0 THEN
+    bjMsg("D1 has fewer than 10 values above 0, which is too few to compare with Benford's law, so nothing was changed.");
+    RETURN 0;
+  END;
+  bjSrc := bjPl(bjN, "value") + " from D1";
+  IF bjOut > 0 THEN bjSrc := bjSrc + "; " + bjPl(bjOut, "value") + " of 0 or below left out"; END;
+  bjSet := 4;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the chart and the tests
+// ------------------------------------------------------------
+// The chart's box runs from x = 40 to 312 and from y = 40 (the top
+// share) to 144 (0%), 104 pixels high; the bars' labels are under it,
+// then four lines of text, then the soft keys.
+
+bjDraw()
+BEGIN
+  LOCAL drI, drW, drX, drH, drTop, drStp;
+  LOCAL drY, drS, drC, drM, drX2, drY2;
+  LOCAL drZ, drL, drJ, drNt, drD;
+  DIMGROB_P(G1, 320, 240, bjWHT);
+  // ---- the title, and how many values ----
+  TEXTOUT_P(bjKindS() + ": " + bjTtl, G1, 6, 2, 2, bjBLUE, 308);
+  drS := ".  Bars: the data.  Dots: Benford's law.";
+  IF bjNK > 50 THEN drS := ".  Bars: the data.  Line: Benford's law."; END;
+  TEXTOUT_P(bjPl(bjN, "value") + drS, G1, 6, 19, 1, bjGRAY, 308);
+  // ---- the top of the chart: the largest share, of the data or of
+  //      the law, rounded up to a whole number of grid steps ----
+  drM := 0;
+  FOR drI FROM 1 TO bjNK DO drM := MAX(drM, MAX(bjO(drI) / bjN, bjE(drI))); END;
+  drStp := bjNice(drM);
+  drNt := CEILING(drM / drStp);
+  IF drNt * drStp < drM THEN drNt := drNt + 1; END;
+  drTop := drNt * drStp;
+  // ---- the grid, with the shares as percents on the left ----
+  drD := MAX(0, -bjK(100 * drStp));
+  FOR drJ FROM 0 TO drNt DO
+    drY := drJ * drStp;
+    drH := 144 - IP(104 * drY / drTop + 0.5);
+    LINE_P(G1, 40, drH, 312, drH, bjGRID);
+    drS := STRING(ROUND(100 * drY, drD), 2, drD) + "%";
+    TEXTOUT_P(drS, G1, 37 - bjTW(drS), drH - 5, 1, bjGRAY, 36);
+  END;
+  LINE_P(G1, 40, 40, 40, 144, bjGRAY);
+  // ---- the bars: blue, and red for the bar that is picked ----
+  drW := 272 / bjNK;
+  FOR drI FROM 1 TO bjNK DO
+    drX := 40 + (drI - 1) * drW;
+    drH := IP(104 * (bjO(drI) / bjN) / drTop + 0.5);
+    drC := bjBLUE;
+    IF drI == bjSel THEN drC := bjRED; END;
+    IF bjNK < 50 THEN
+      RECT_P(G1, IP(drX + drW * 0.2), 144 - drH, IP(drX + drW * 0.8), 144, drC, drC);
+    ELSE
+      RECT_P(G1, IP(drX) + 1, 144 - drH, IP(drX + drW) - 1, 144, drC, drC);
+    END;
+  END;
+  // ---- the law's shares: magenta dots joined by lines (a line alone
+  //      for the 90 bars of the first two digits) ----
+  FOR drI FROM 1 TO bjNK DO
+    drX2 := IP(40 + (drI - 0.5) * drW);
+    drY2 := 144 - IP(104 * bjE(drI) / drTop + 0.5);
+    IF drI > 1 THEN LINE_P(G1, drX, drL, drX2, drY2, bjMAG); END;
+    IF bjNK < 50 THEN RECT_P(G1, drX2 - 2, drY2 - 2, drX2 + 2, drY2 + 2, bjMAG, bjMAG); END;
+    drX := drX2; drL := drY2;
+  END;
+  // ---- the labels under the bars: every digit under the middle of its
+  //      bar, or every tenth pair of digits from the left edge of its bar
+  //      (so that "10" stays clear of the "0%" at the left) ----
+  FOR drI FROM 1 TO bjNK DO
+    IF bjNK < 50 THEN
+      drS := bjDigS(drI);
+      drX2 := IP(40 + (drI - 0.5) * drW);
+      TEXTOUT_P(drS, G1, drX2 - IP(bjTW(drS) / 2), 147, 1, bjBLK, 20);
+    ELSE
+      IF (drI - 1) MOD 10 == 0 THEN
+        TEXTOUT_P(bjDigS(drI), G1, IP(40 + (drI - 1) * drW), 147, 1, bjBLK, 20);
+      END;
+    END;
+  END;
+  LINE_P(G1, 40, 144, 312, 144, bjBLK);
+  // ---- the tests ----
+  TEXTOUT_P(bjChiS + " = " + bjF(bjChi, 2) + " with " + STRING(bjDf, 2, 0) + " df, " + bjPv(bjP), G1, 6, 160, 1, bjBLK, 308);
+  drS := "MAD = " + bjMadS();
+  IF DIM(bjWords()) > 0 THEN
+    drS := drS + ": " + bjWords() + " (Nigrini)";
+  ELSE
+    drS := drS + "; no words for the second digit (see Help)";
+  END;
+  TEXTOUT_P(drS, G1, 6, 173, 1, bjMAG, 308);
+  // ---- the bar that is picked ----
+  drS := "Digit ";
+  IF bjKind == 2 THEN drS := "Second digit "; END;
+  IF bjKind == 3 THEN drS := "Digits "; END;
+  drZ := bjZ(bjSel);
+  drS := drS + bjDigS(bjSel) + ": " + bjPl(bjO(bjSel), "value") + " (" + bjF(100 * bjO(bjSel) / bjN, 1) + "%); law " + bjF(100 * bjE(bjSel), 1) + "%; z = " + bjF(drZ, 2);
+  TEXTOUT_P(drS, G1, 6, 186, 1, bjRED, 308);
+  // ---- a note: what the last choice did, or a caution ----
+  drS := bjNote;
+  IF DIM(drS) == 0 THEN
+    drS := "Tap a bar, or press Left or Right, to see its numbers.";
+    IF bjLow == 1 THEN drS := "1 expected count is below 5, so p is only a rough guide."; END;
+    IF bjLow > 1 THEN drS := bjF(bjLow, 0) + " expected counts are below 5, so p is only a rough guide."; END;
+  END;
+  TEXTOUT_P(drS, G1, 6, 199, 1, bjORNG, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"1st", "2nd", "1st 2", "Units", "Every", "Menu"});
+END;
+
+// A tap on the chart picks the bar under it.
+bjTap(tpX, tpY)
+BEGIN
+  LOCAL tpI;
+  IF tpY >= 28 AND tpY <= 158 AND tpX >= 40 AND tpX < 312 THEN
+    tpI := IP((tpX - 40) / (272 / bjNK)) + 1;
+    bjSel := MAX(1, MIN(bjNK, tpI));
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE OTHER PAGES
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+bjPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, bjWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+bjLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One number of a table, ending at x = ceX.
+bjCell(ceS, ceX, ceY, ceC)
+BEGIN
+  LOCAL ceW;
+  ceW := bjTW(ceS);
+  TEXTOUT_P(ceS, G1, ceX - ceW, ceY, 1, ceC, ceW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+bjPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, bjFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN bjWaitAny();
+END;
+
+// How many of the sorted fractions bjFr are below cnV (a binary
+// search: about 14 steps for 10,000 values, fast enough for a drag).
+bjBelow(cnV)
+BEGIN
+  LOCAL cnLo, cnHi, cnMid;
+  cnLo := 0; cnHi := bjN;
+  WHILE cnLo < cnHi DO
+    cnMid := IP((cnLo + cnHi) / 2);
+    IF bjFr(cnMid + 1) < cnV THEN cnLo := cnMid + 1; ELSE cnHi := cnMid; END;
+  END;
+  RETURN cnLo;
+END;
+
+// The counts of the first digits when every value is multiplied by
+// 10^shS, for shS from 0 up to 1.  A value's first digit is then d when
+// the fraction of its logarithm, plus shS (less 1 if the sum passes 1),
+// is from LOG(d) up to LOG(d + 1).  For shS = 0 the digits that bjDig
+// read are counted instead, so that the factor 1 shows exactly the
+// main page's bars.
+bjShift(shS)
+BEGIN
+  LOCAL shD, shA, shB, shL, shC, shI;
+  shL := MAKELIST(0, shI, 1, 9);
+  IF shS == 0 THEN
+    FOR shI FROM 1 TO bjN DO shL(bjD1(shI)) := shL(bjD1(shI)) + 1; END;
+    RETURN shL;
+  END;
+  FOR shD FROM 1 TO 9 DO
+    shA := bjLD(shD) - shS; shB := bjLD(shD + 1) - shS;
+    IF shA >= 0 THEN
+      shC := bjBelow(shB) - bjBelow(shA);
+    ELSE
+      IF shB <= 0 THEN
+        shC := bjBelow(shB + 1) - bjBelow(shA + 1);
+      ELSE
+        shC := bjBelow(shB) + bjN - bjBelow(shA + 1);
+      END;
+    END;
+    shL(shD) := shC;
+  END;
+  RETURN shL;
+END;
+
+// The page that changes the units: every value is multiplied by a
+// factor from 1 to 10, as when dollars become pesos.  The first digits
+// are counted again for each factor.  Values that follow Benford's law
+// keep about the same bars, and Theodore Hill showed in 1995 that the
+// law is the only pattern of digits that does so; made-up amounts
+// change a lot.  The scale of the bars stays fixed while the factor
+// moves, so that the bars can be compared.
+bjUnits()
+BEGIN
+  LOCAL unS, unGo, unK, unM, unM1, unL;
+  LOCAL unI, unX, unH, unE, unCh, unF;
+  LOCAL unY, unTop, unPx, unPy, unPv, unS2;
+  unS := 0; unGo := 1; unE := bjBen(1);
+  WHILE unGo == 1 DO
+    unL := bjShift(unS);
+    unCh := 0;
+    FOR unI FROM 1 TO 9 DO unCh := unCh + (unL(unI) - bjN * unE(unI))^2 / (bjN * unE(unI)); END;
+    unTop := 0.5;
+    FOR unI FROM 1 TO 9 DO
+      IF unL(unI) / bjN > 0.5 THEN unTop := 1; END;
+    END;
+    unF := 10 ^ unS;
+    DIMGROB_P(G1, 320, 240, bjWHT);
+    TEXTOUT_P("Every value " + CHAR(215) + " " + STRING(ROUND(unF, 2), 2, 2) + ": the first digits", G1, 6, 2, 2, bjBLUE, 308);
+    TEXTOUT_P("As when dollars become pesos, every value is multiplied.", G1, 6, 19, 1, bjGRAY, 308);
+    // ---- the grid: every 10% (every 20% when a bar passes 50%) ----
+    FOR unI FROM 0 TO 5 DO
+      unY := 132 - IP(96 * unI / 5 + 0.5);
+      LINE_P(G1, 40, unY, 312, unY, bjGRID);
+      unS2 := STRING(ROUND(100 * unTop * unI / 5, 0), 2, 0) + "%";
+      TEXTOUT_P(unS2, G1, 37 - bjTW(unS2), unY - 5, 1, bjGRAY, 36);
+    END;
+    // ---- the bars and the digits under them ----
+    FOR unI FROM 1 TO 9 DO
+      unX := 40 + (unI - 1) * 272 / 9;
+      unH := IP(96 * (unL(unI) / bjN) / unTop + 0.5);
+      RECT_P(G1, IP(unX + 6), 132 - unH, IP(unX + 24), 132, bjBLUE, bjBLUE);
+      TEXTOUT_P(STRING(unI, 2, 0), G1, IP(unX + 13), 135, 1, bjBLK, 10);
+    END;
+    // ---- the law's shares: magenta dots joined by lines ----
+    FOR unI FROM 1 TO 9 DO
+      unPx := IP(40 + (unI - 0.5) * 272 / 9);
+      unY := 132 - IP(96 * unE(unI) / unTop + 0.5);
+      IF unI > 1 THEN LINE_P(G1, unPv, unPy, unPx, unY, bjMAG); END;
+      RECT_P(G1, unPx - 2, unY - 2, unPx + 2, unY + 2, bjMAG, bjMAG);
+      unPv := unPx; unPy := unY;
+    END;
+    LINE_P(G1, 40, 132, 312, 132, bjBLK);
+    TEXTOUT_P(bjChiS + " = " + bjF(unCh, 2) + " with 8 df, " + bjPv(bjUpper(8, unCh)), G1, 6, 150, 1, bjBLK, 308);
+    // ---- the factor's track: 1 at the left, 10 at the right, on a
+    //      scale of logarithms, so that 2 sits 30% of the way along ----
+    LINE_P(G1, 40, 180, 312, 180, bjGRAY);
+    FOR unI FROM 1 TO 10 DO
+      unPx := 40 + IP(272 * bjLD(unI) + 0.5);
+      LINE_P(G1, unPx, 176, unPx, 184, bjGRAY);
+      IF unI == 1 OR unI == 2 OR unI == 5 THEN
+        TEXTOUT_P(STRING(unI, 2, 0), G1, unPx - 3, 187, 1, bjGRAY, 12);
+      END;
+      IF unI == 10 THEN TEXTOUT_P("10", G1, unPx - 12, 187, 1, bjGRAY, 14); END;
+    END;
+    unPx := 40 + IP(272 * unS + 0.5);
+    RECT_P(G1, unPx - 3, 172, unPx + 3, 188, bjRED, bjRED);
+    TEXTOUT_P("Values that follow the law keep about the same bars.", G1, 6, 202, 1, bjMAG, 308);
+    TEXTOUT_P("tap or drag the track = factor, Left/Right = step, Esc = back", G1, 6, 220, 1, bjFOOT, 308);
+    BLIT_P(G0, 0, 0, G1);
+    // ---- a key, or a finger on the track (held: the factor follows it) ----
+    REPEAT unK := GETKEY; UNTIL unK == -1;
+    REPEAT
+      unK := GETKEY;
+      unM := MOUSE;
+      unM1 := unM(1);
+    UNTIL unK > -1 OR SIZE(unM1) > 0;
+    IF SIZE(unM1) > 0 THEN
+      IF unM1(2) >= 160 AND unM1(2) <= 215 THEN
+        unS := MAX(0, MIN(0.999, (unM1(1) - 40) / 272));
+      END;
+    ELSE
+      IF unK == 4 OR unK == 30 THEN unGo := 0; END;
+      IF unK == 8 THEN
+        unS := ROUND(unS + 0.01, 4);
+        IF unS >= 1 THEN unS := unS - 1; END;
+      END;
+      IF unK == 7 THEN
+        unS := ROUND(unS - 0.01, 4);
+        IF unS < 0 THEN unS := unS + 1; END;
+      END;
+    END;
+  END;
+  bjAfter();
+END;
+
+// Every number of the test, ten digits to a page: each digit's count,
+// the count that the law expects (N times the law's share), the two
+// shares, and z, in orange when z is above 1.96.
+bjEvery()
+BEGIN
+  LOCAL evP, evPg, evK, evI, evY, evZ;
+  LOCAL evC, evGo, evLo, evHi, evT;
+  evPg := CEILING(bjNK / 10); evP := 1; evGo := 1;
+  WHILE evGo == 1 DO
+    evT := "Every number: " + bjKindS();
+    IF evPg > 1 THEN evT := evT + " (" + STRING(evP, 2, 0) + " of " + STRING(evPg, 2, 0) + ")"; END;
+    bjPage(evT, bjBLUE, bjWHT);
+    bjLn(bjSrc, 26, bjGRAY);
+    evY := 42;
+    evT := "digit";
+    IF bjKind == 3 THEN evT := "digits"; END;
+    TEXTOUT_P(evT, G1, 12, evY, 1, bjBLK, 40);
+    bjCell("count", 92, evY, bjBLK);
+    bjCell("expected", 158, evY, bjBLK);
+    bjCell("data", 210, evY, bjBLK);
+    bjCell("law", 258, evY, bjBLK);
+    bjCell("z", 306, evY, bjBLK);
+    evLo := (evP - 1) * 10 + 1; evHi := MIN(bjNK, evP * 10);
+    FOR evI FROM evLo TO evHi DO
+      evY := evY + 14;
+      evZ := bjZ(evI);
+      evC := bjBLK;
+      IF evZ > 1.96 THEN evC := bjORNG; END;
+      TEXTOUT_P(bjDigS(evI), G1, 12, evY, 1, evC, 40);
+      bjCell(bjF(bjO(evI), 0), 92, evY, evC);
+      bjCell(bjF(bjN * bjE(evI), 2), 158, evY, evC);
+      bjCell(bjF(100 * bjO(evI) / bjN, 1) + "%", 210, evY, evC);
+      bjCell(bjF(100 * bjE(evI), 1) + "%", 258, evY, evC);
+      bjCell(bjF(evZ, 2), 306, evY, evC);
+    END;
+    bjLn("Orange: z above 1.96, which chance alone gives 5% of the time.", 199, bjORNG);
+    IF evPg > 1 THEN
+      evK := bjPgEnd("Left/Right = page, tap = next page, Esc = back");
+      IF evK == 4 THEN evGo := 0; END;
+      IF evK == 7 THEN
+        evP := evP - 1;
+        IF evP < 1 THEN evP := evPg; END;
+      END;
+      IF evK <> 4 AND evK <> 7 THEN
+        evP := evP + 1;
+        IF evP > evPg THEN evP := 1; END;
+      END;
+    ELSE
+      evK := bjPgEnd("tap or key = back");
+      evGo := 0;
+    END;
+  END;
+END;
+
+// Eight help pages; Esc goes back from any of them.
+bjHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  bjPage("BenfordLab help 1/8: The law", bjBLUE, bjLBLU);
+  bjLn("In many sets of amounts, such as sales or the populations", 30, bjBLK);
+  bjLn("of towns, the first digit is 1 about 30% of the time, 2 about", 43, bjBLK);
+  bjLn("18% of the time, and 9 less than 5% of the time.  The", 56, bjBLK);
+  bjLn("astronomer Simon Newcomb noticed this in 1881, and the", 69, bjBLK);
+  bjLn("physicist Frank Benford found it in 20 kinds of numbers in", 82, bjBLK);
+  bjLn("1938.  The law's share for a first digit d is log(1 + 1/d),", 95, bjBLK);
+  bjLn("where log is the logarithm to base 10; for d = 1 it is", 108, bjBLK);
+  bjLn("log(2) = 0.301, or 30.1%.", 121, bjBLK);
+  bjLn("The law fits best when the amounts spread over several", 139, bjBLUE);
+  bjLn("powers of ten, from tens of dollars to millions.  It does", 152, bjBLUE);
+  bjLn("not fit numbers that people assign, such as telephone", 165, bjBLUE);
+  bjLn("numbers, or amounts held in a narrow range, such as the", 178, bjBLUE);
+  bjLn("heights of adults.", 191, bjBLUE);
+  hpK := bjPgEnd("1/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  bjPage("BenfordLab help 2/8: Why auditors use it", bjBLUE, bjWHT);
+  bjLn("Amounts that a person makes up often do not follow the law,", 30, bjBLK);
+  bjLn("so a set of checks or invoices whose digits do not follow it", 43, bjBLK);
+  bjLn("can be a reason to look more closely.  In 1993, in State of", 56, bjBLK);
+  bjLn("Arizona v. Wayne James Nelson, a manager in the office of", 69, bjBLK);
+  bjLn("the Arizona State Treasurer was found guilty of trying to", 82, bjBLK);
+  bjLn("defraud the state of nearly $2 million with 23 checks to a", 95, bjBLK);
+  bjLn("vendor that did not exist.  Most of the amounts were just", 108, bjBLK);
+  bjLn("below $100,000, because larger checks got more scrutiny,", 121, bjBLK);
+  bjLn("and over 90% begin with 7, 8, or 9 (Nigrini, 1999).", 134, bjBLK);
+  bjLn("A set that does not follow the law is not proof of fraud,", 152, bjRED);
+  bjLn("because some honest sets never follow it and some fraud does.", 165, bjRED);
+  bjLn("The tests only show an auditor where to look first.", 178, bjRED);
+  hpK := bjPgEnd("2/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  bjPage("BenfordLab help 3/8: Chi-square", bjBLUE, bjWHT);
+  bjLn("Chi-square adds up, over the digits, (O " + bjMn + " E)" + CHAR(178) + "/E, where O is the", 30, bjBLK);
+  bjLn("count of a digit in the data and E is the count that the law", 43, bjBLK);
+  bjLn("expects, which is the number of values times the law's share.", 56, bjBLK);
+  bjLn("The p-value is the chance of a chi-square at least this large", 69, bjBLK);
+  bjLn("if the amounts do follow the law.  It has (9 " + bjMn + " 1) = 8 degrees", 82, bjBLK);
+  bjLn("of freedom (df) for the first digit, 9 for the second digit,", 95, bjBLK);
+  bjLn("and 89 for the first two digits.", 108, bjBLK);
+  bjLn("With many values, chi-square finds even tiny departures from", 126, bjMAG);
+  bjLn("the law, so large sets of honest amounts often give a small", 139, bjMAG);
+  bjLn("p-value.  With few values, an expected count below 5 makes", 152, bjMAG);
+  bjLn("the p-value only a rough guide, and the main page says so", 165, bjMAG);
+  bjLn("when that happens.", 178, bjMAG);
+  hpK := bjPgEnd("3/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  bjPage("BenfordLab help 4/8: The MAD", bjBLUE, bjWHT);
+  bjLn("Because chi-square grows with the number of values, the", 30, bjBLK);
+  bjLn("auditor Mark Nigrini uses the mean absolute deviation (MAD):", 43, bjBLK);
+  bjLn("the average, over the digits, of the distance between the", 56, bjBLK);
+  bjLn("data's share and the law's share, which does not grow with", 69, bjBLK);
+  bjLn("the number of values.", 82, bjBLK);
+  bjLn("Nigrini's words for the first digit (2012): below 0.006 close", 100, bjMAG);
+  bjLn("conformity, 0.006 to 0.012 acceptable conformity, 0.012 to", 113, bjMAG);
+  bjLn("0.015 marginally acceptable conformity, and above 0.015", 126, bjMAG);
+  bjLn("nonconformity.  For the first two digits the limits are", 139, bjMAG);
+  bjLn("0.0012, 0.0018, and 0.0022.", 152, bjMAG);
+  bjLn("For the second digit, the sources that we could read give the", 170, bjGRAY);
+  bjLn("last limit as 0.011 or as 0.012, so BenfordLab shows the", 183, bjGRAY);
+  bjLn("second digit's MAD without words.", 196, bjGRAY);
+  hpK := bjPgEnd("4/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  bjPage("BenfordLab help 5/8: One digit", bjBLUE, bjWHT);
+  bjLn("Tap a bar, or press Left or Right, to see that digit's count,", 30, bjBLK);
+  bjLn("its share of the values, the law's share, and its z-statistic:", 43, bjBLK);
+  bjLn("z = (|AP " + bjMn + " EP| " + bjMn + " 1/(2N)) / " + CHAR(8730) + "(EP(1 " + bjMn + " EP)/N), where AP is the", 56, bjBLK);
+  bjLn("data's share, EP the law's share, and N the number of values.", 69, bjBLK);
+  bjLn("The 1/(2N), a continuity correction, is used only when it is", 82, bjBLK);
+  bjLn("smaller than |AP " + bjMn + " EP| (Nigrini, 2012).", 95, bjBLK);
+  bjLn("If the amounts follow the law, a z above 1.96 happens for one", 113, bjBLUE);
+  bjLn("digit only 5% of the time.  Every (the soft key) lists every", 126, bjBLUE);
+  bjLn("digit, with each z above 1.96 in orange.  When many digits", 139, bjBLUE);
+  bjLn("are tested at once, a few can pass 1.96 by chance alone, so", 152, bjBLUE);
+  bjLn("look at the largest ones first.", 165, bjBLUE);
+  hpK := bjPgEnd("5/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  bjPage("BenfordLab help 6/8: More tests", bjBLUE, bjWHT);
+  bjLn("2nd (the soft key) tests the second digit, from 0 to 9.  The", 30, bjBLK);
+  bjLn("law gives it a flatter pattern: 12.0% for a second digit of 0", 43, bjBLK);
+  bjLn("and 8.5% for 9.  The share of b is the sum, over the first", 56, bjBLK);
+  bjLn("digits a, of log(1 + 1/(10a + b)) (Hill, 1995).", 69, bjBLK);
+  bjLn("1st 2 tests the first two digits together, from 10 to 99, each", 87, bjBLK);
+  bjLn("with the share log(1 + 1/n).  With 90 bars it needs many", 100, bjBLK);
+  bjLn("values, but it can show a favorite amount, such as many", 113, bjBLK);
+  bjLn("payments from $4,900 to $4,999 just below a limit of $5,000.", 126, bjBLK);
+  bjLn("Units (the soft key) multiplies every value by a factor from", 144, bjMAG);
+  bjLn("1 to 10.  Values that follow the law keep about the same bars", 157, bjMAG);
+  bjLn("in any units, and Theodore Hill showed in 1995 that the law is", 170, bjMAG);
+  bjLn("the only pattern of digits that does so.", 183, bjMAG);
+  hpK := bjPgEnd("6/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  bjPage("BenfordLab help 7/8: The values", bjBLUE, bjWHT);
+  bjLn("Arizona v. Nelson's checks: the 23 amounts as Triola prints", 30, bjBLK);
+  bjLn("them (Elementary Statistics Using the TI-83/84 Plus, 2nd ed.,", 43, bjBLK);
+  bjLn("p. 653), the same list that FitCheck uses.", 56, bjBLK);
+  bjLn("$100 that grows 7% a year: its value at the start and at the", 72, bjBLK);
+  bjLn("end of each of 200 years (201 values).", 85, bjBLK);
+  bjLn("Made-up amounts: from $1,000.00 to $9,999.99, so that each", 101, bjBLK);
+  bjLn("first digit is equally likely.  A seed from 1 to 9,999 gives", 114, bjBLK);
+  bjLn("the same amounts every time; a seed of 0 gives new ones.", 127, bjBLK);
+  bjLn("My values in D1: your values in list D1 of the Statistics 1Var", 143, bjBLK);
+  bjLn("app, typed there or put there by DataLoad; values of 0 or", 156, bjBLK);
+  bjLn("below are left out, and the main page says how many.", 169, bjBLK);
+  bjLn("A value's digits are read from scientific notation, so the", 185, bjGRAY);
+  bjLn("first two digits of 0.0523 are 5 and 2.", 198, bjGRAY);
+  hpK := bjPgEnd("7/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8 ----
+  bjPage("BenfordLab help 8/8: Home and sources", bjBLUE, bjWHT);
+  bjLn("BJ_VALS in Home holds the numbers of the last page: N, the", 30, bjBLK);
+  bjLn("test (1 the first digit, 2 the second digit, 3 the first two", 43, bjBLK);
+  bjLn("digits), chi-square, its df, the p-value, and the MAD.", 56, bjBLK);
+  bjLn("Newcomb, S. (1881), American Journal of Mathematics 4.", 74, bjBLUE);
+  bjLn("Benford, F. (1938), Proceedings of the American", 87, bjBLUE);
+  bjLn("Philosophical Society 78.  Hill, T. P. (1995), Statistical", 100, bjBLUE);
+  bjLn("Science 10.  Nigrini, M. J. (1999), Journal of Accountancy", 113, bjBLUE);
+  bjLn("187, May.  Nigrini, M. J. (2012), Benford's Law, Wiley.", 126, bjBLUE);
+  bjLn("Written new for the HP Prime by Roger D. Metcalf, 2026,", 144, bjBLK);
+  bjLn("with Claude (Anthropic).", 157, bjBLK);
+  bjLn("A teaching aid, not validated for forensic or legal use.", 175, bjRED);
+  bjPgEnd("8/8, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+bjMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "BenfordLab", {"Arizona v. Nelson's checks", "$100 that grows 7% a year", "Made-up amounts",
+    "My values in D1", "Change the units", "Every number", "Help", "Quit"});
+  bjAfter();
+  IF muI == 1 THEN bjNelson(); bjNote := "The 23 checks of State of Arizona v. Nelson."; END;
+  IF muI == 2 THEN bjGrow(); bjNote := "$100 growing 7% a year: 201 values."; END;
+  IF muI == 3 THEN
+    IF bjMade() == 1 THEN
+      bjNote := "Each first digit was equally likely.";
+      IF bjSeed == -1 THEN bjNote := "The seed could not be set, so these amounts are new ones."; END;
+    END;
+  END;
+  IF muI == 4 THEN
+    IF bjMine() == 1 THEN
+      bjNote := "Your values in D1.";
+      IF bjOut > 0 THEN bjNote := bjPl(bjOut, "value") + " of 0 or below left out of D1."; END;
+    END;
+  END;
+  IF muI == 5 THEN bjUnits(); END;
+  IF muI == 6 THEN bjEvery(); END;
+  IF muI == 7 THEN bjHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+bjInit()
+BEGIN
+  LOCAL inI;
+  // ---- house colours ----
+  bjBLUE := #003CC8h; bjMAG := #C800C8h; bjRED := #FF0000h;
+  bjGRN := #008C3Ch; bjORNG := #FF4500h; bjGRAY := #5A5A5Ah;
+  bjFOOT := #1E90FFh; bjGRID := #E1E4EBh; bjWHT := #FFFFFFh;
+  bjBLK := #000000h; bjLBLU := #DCE6FFh;
+  // ---- the minus sign that STRING writes, and chi-square's name ----
+  bjMn := CHAR(8722);
+  bjChiS := CHAR(967) + CHAR(178);
+  bjTX := -1; bjTY := -1;
+  bjNote := ""; bjKind := 1; bjSel := 1;
+  bjMade1 := 200; bjMade2 := 1; bjSeed := 1;
+  bjLD := MAKELIST(LOG(inI), inI, 1, 10);
+  // ---- the starting values: the checks of Arizona v. Nelson ----
+  bjNelson();
+  BJ_VALS := {};
+END;
+
+// BJ_VALS: the numbers of the page, kept in Home.
+bjVals()
+BEGIN
+  BJ_VALS := {bjN, bjKind, bjChi, bjDf, bjP, bjMAD};
+END;
+
+// The opening page: what the program shows and how to touch it.
+bjWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, bjWHT);
+  RECT_P(G1, 4, 4, 315, 235, bjORNG, #FFF0DCh);
+  TEXTOUT_P("BenfordLab", G1, 14, 10, 3, bjBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, bjGRAY, 64);
+  TEXTOUT_P("Do the digits of a set of amounts look natural?", G1, 14, 36, 1, bjBLK, 292);
+  TEXTOUT_P("In many sets of amounts, the first digit is 1 about 30% of", G1, 14, 56, 1, bjBLK, 292);
+  TEXTOUT_P("the time and 9 less than 5% of the time: Benford's law.", G1, 14, 69, 1, bjBLK, 292);
+  TEXTOUT_P("Amounts that people make up often do not follow it, so", G1, 14, 82, 1, bjBLK, 292);
+  TEXTOUT_P("auditors test for it.", G1, 14, 95, 1, bjBLK, 292);
+  TEXTOUT_P("Four sets of values: the checks of a fraud in Arizona, $100", G1, 14, 115, 1, bjGRN, 292);
+  TEXTOUT_P("that grows 7% a year, amounts made up so that every first", G1, 14, 128, 1, bjGRN, 292);
+  TEXTOUT_P("digit is equally likely, and your own values in D1.", G1, 14, 141, 1, bjGRN, 292);
+  TEXTOUT_P("Menu has the sets, a page that changes the units, every", G1, 14, 161, 1, bjMAG, 292);
+  TEXTOUT_P("number, and eight help pages.", G1, 14, 174, 1, bjMAG, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, bjRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, bjFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  bjWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the chart
+// ------------------------------------------------------------
+EXPORT BenfordLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnW;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  bjInit();
+  bjWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    bjDrain();
+    bjVals();
+    bjDraw();
+    bjNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      bjDrain();
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        bjTap(mnX, mnY);
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 THEN                                     // Left: the bar before
+        bjSel := bjSel - 1;
+        IF bjSel < 1 THEN bjSel := bjNK; END;
+      END;
+      IF mnK == 8 THEN                                     // Right: the bar after
+        bjSel := bjSel + 1;
+        IF bjSel > bjNK THEN bjSel := 1; END;
+      END;
+    END;
+    IF mnAct > 0 THEN
+      IF mnAct <= 3 THEN
+        IF bjKind <> mnAct THEN bjKind := mnAct; bjSel := 1; bjCount(); END;
+      END;
+      IF mnAct == 4 THEN bjUnits(); END;
+      IF mnAct == 5 THEN bjEvery(); END;
+      IF mnAct == 6 THEN mnGo := bjMenu(); END;
+    END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label on a line of its own, so the summary is short:
+  // the test, the MAD and Nigrini's words (for the second digit, which
+  // has no words, the p-value), in words with no signs; N, chi-square,
+  // its df and the p-value are in BJ_VALS.
+  bjVals();
+  mnS := "first digits";
+  IF bjKind == 2 THEN mnS := "second digits"; END;
+  IF bjKind == 3 THEN mnS := "first two digits"; END;
+  mnS := "BenfordLab: " + mnS + ", MAD " + bjMadS();
+  mnW := bjWords();
+  IF DIM(mnW) > 0 THEN
+    mnS := mnS + ", " + mnW;
+  ELSE
+    IF bjP < 0.0001 THEN mnS := mnS + ", p-value below 0.0001"; ELSE mnS := mnS + ", p-value " + STRING(ROUND(bjP, 4), 2, 4); END;
+  END;
+  RETURN mnS + "; see BJ_VALS";
+END;

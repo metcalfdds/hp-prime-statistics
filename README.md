@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzr.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzs.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -295,6 +295,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **NetLab** (beta ver01, 30 November 2026): several pieces of evidence and one question, and the sixth and last program of the plan for the second volume, for its appendix. A Bayesian network is a picture of such a problem: a box for each thing that is not known for sure, with its two possible states, and an arrow from one box to another where the first influences the second. NetLab draws two networks, the *Handbook of Forensic Statistics*' hit-and-run cab, with an eyewitness, a flake of paint and two fleets of cabs, and a reported DNA match that a mistake in the laboratory could explain, at each row of Aitken and Taroni's Table 13.8. A tap on a state says that it is known, and every box works out its chances again, with a short dark line at each chance before; Steps shows the question's chance after each piece of evidence, with the likelihood ratio by which each piece multiplied the odds, and Tables and Every show and change every table and every row. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 38](verify/round38/README.md)).
 
+**BenfordLab** (beta ver01, 30 November 2026): Benford's law, a seventh program for the second volume, beyond the plan. In many sets of amounts the first digit is 1 about 30% of the time and 9 less than 5% of the time, and amounts that a person makes up often do not follow that pattern, so auditors test sets of checks and invoices against it. BenfordLab draws the share of each first digit of a set of values beside the share that the law gives, and gives the tests that auditors use: chi-square with its p-value, the mean absolute deviation (MAD) with Mark Nigrini's words for it, and a z for the digit that a finger taps; the same for the second digit and for the first two digits; a page that multiplies every value by a factor from 1 to 10, as a change of units would; and four sets of values: the checks of a fraud in Arizona, $100 that grows 7% a year, made-up amounts, and the student's own values in D1. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 40](verify/round40/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -375,7 +377,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzr.md**](docs/lessons-learned_v7zzr.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzs.md**](docs/lessons-learned_v7zzs.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
