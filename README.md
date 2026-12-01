@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzt.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzu.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -297,6 +297,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **BenfordLab** (beta ver01, 30 November 2026): Benford's law, a seventh program for the second volume, beyond the plan. In many sets of amounts the first digit is 1 about 30% of the time and 9 less than 5% of the time, and amounts that a person makes up often do not follow that pattern, so auditors test sets of checks and invoices against it. BenfordLab draws the share of each first digit of a set of values beside the share that the law gives, and gives the tests that auditors use: chi-square with its p-value, the mean absolute deviation (MAD) with Mark Nigrini's words for it, and a z for the digit that a finger taps; the same for the second digit and for the first two digits; a page that multiplies every value by a factor from 1 to 10, as a change of units would; and four sets of values: the checks of a fraud in Arizona, $100 that grows 7% a year, made-up amounts, and the student's own values in D1. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 40](verify/round40/README.md)).
 
+**MetaLab** (beta ver01, 1 December 2026): meta-analysis, an eighth program for the second volume, beyond the plan. When several studies have asked the same question, each gives its own answer, and a meta-analysis combines them into one, giving each study a weight that grows with how precise its answer is. MetaLab draws a forest plot of the studies, each with its effect and its 95% confidence interval, and the combined effect of the fixed-effect and the random-effects models, with the 95% prediction interval, Q, I² and τ²; a tap picks a study and Drop leaves it out and combines the others again; and it has a funnel plot with Egger's test, a table of every study, and One study, which works out an effect size from what a paper reports. Two sets of studies come with it, the 13 trials of the BCG vaccine against tuberculosis and the 8 randomized trials of cognitive-behavioral therapy with young offenders, and it reads the student's own studies from D1 to D6. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 42](verify/round42/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -377,7 +379,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzt.md**](docs/lessons-learned_v7zzt.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzu.md**](docs/lessons-learned_v7zzu.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
