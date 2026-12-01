@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v2x.py -- assembles PrimeLoader_v2x.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v2y.py -- assembles PrimeLoader_v2y.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the chapter list, and every program file from a starter pack, embedded so the
 page works offline.
 
-    python3 build_loader_v2x.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v2y.py PACK.zip [OUT.html] [--kit PATH]
+v2y (30 Nov 2026, round 39): v2x's page, word for word, built from starter pack v33, whose BayesTree, BurrLab, FitCheck
+and TrendTest are beta ver02: the line that each returns to the Program Catalog's box fits in its five lines.  Their
+older names are two each, the plain name and _beta_ver01, which _label() below gives (verify/round39/make_v2y.py).
 v2x (29 Nov 2026, round 31): v2w's page, word for word, with the chapter lists of the book.  CHAPTERS was the
 Companion Guide's chapter plan of 31 Oct 2026, and the book's chapters have changed since: FitCheck was in no Sample
 for Chapters 3, 5 and 6, which describe it; TTestLab and StudRange, which Chapters 9, 11 and 14 name, were "programs of
@@ -225,7 +228,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2x.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2y.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -490,11 +493,11 @@ catalog = {
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v2x',
+  'loader': 'v2y',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v2x.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v2y.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -533,7 +536,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v2x.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v2y.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

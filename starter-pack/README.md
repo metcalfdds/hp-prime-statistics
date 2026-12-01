@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v32, 2026-11-29. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v33, 2026-11-30. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v32.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v32.zip)** (one file).
+All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v33.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v33.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v32_NOTES.md](../docs/changes/StarterPack_v32_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v33_NOTES.md](../docs/changes/StarterPack_v33_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -43,9 +43,9 @@ All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | AgreeLab | beta ver02 | `AgreeLab_beta_ver02` | 3,106 | `AgreeLab` |  | `d138cc0a1780` |
 | AnovaLab | beta ver01 | `AnovaLab_beta_ver01` | 4,764 | `AnovaLab` |  | `c8e1c4421e94` |
 | BayesLab | beta ver01 | `BayesLab_beta_ver01` | 1,835 | `BayesLab` |  | `004c944851e4` |
-| BayesTree | beta ver01 | `BayesTree_beta_ver01` | 3,466 | `BayesTree` |  | `d8dcc5f62e37` |
+| BayesTree | beta ver02 | `BayesTree_beta_ver02` | 3,488 | `BayesTree` |  | `6a1519550d84` |
 | BiNorm3D | beta ver02 | `BiNorm3D_beta_ver02` | 1,636 | `BiNorm3D` |  | `da12b90b4b0d` |
-| BurrLab | beta ver01 | `BurrLab_beta_ver01` | 4,736 | `BurrLab` | MicroPython | `379612fc43ff` |
+| BurrLab | beta ver02 | `BurrLab_beta_ver02` | 4,753 | `BurrLab` | MicroPython | `726f2e7fd0f3` |
 | CICatcher | beta ver01 | `CICatcher_beta_ver01` | 2,504 | `CICatcher` |  | `17fb8fac8694` |
 | CentralLimit | beta ver01 | `CentralLimit_beta_ver01` | 2,804 | (an app) | app on Statistics 1Var | `5010c4bf6f1e` |
 | ChiTable | beta ver01 | `ChiTable_beta_ver01` | 3,878 | `ChiTable` |  | `8a5ed87328de` |
@@ -55,7 +55,7 @@ All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | EpiStats | beta ver01 | `EpiStats_beta_ver01` | 6,320 | `EpiStats` |  | `230ee1153a89` |
 | ErrorRate | beta ver01 | `ErrorRate_beta_ver01` | 2,872 | `ErrorRate` | MicroPython | `9875bbaa42f3` |
 | ExhibitLab | beta ver01 | `ExhibitLab_beta_ver01` | 2,918 | `ExhibitLab` |  | `f90494d10aeb` |
-| FitCheck | beta ver01 | `FitCheck_beta_ver01` | 3,921 | `FitCheck` |  | `23ce89e7a162` |
+| FitCheck | beta ver02 | `FitCheck_beta_ver02` | 3,953 | `FitCheck` |  | `081b113bf861` |
 | GaltonBoard | beta ver01 | `GaltonBoard_beta_ver01` | 2,548 | `GaltonBoard` | MicroPython | `9be0914dbde8` |
 | Norm3 | beta ver01 | `Norm3_beta_ver01` | 1,140 | `Norm3` |  | `f4397cf5504f` |
 | NormExplorer | beta ver01 | `NormExplorer_beta_ver01` | 4,246 | `NormExp` | MicroPython | `a42de8c21b3e` |
@@ -75,13 +75,13 @@ All 36 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | TTestLabG | beta ver01 | `TTestLabG_beta_ver01` | 2,507 | `TTESTLABG` |  | `43dba7286421` |
 | TTestLab | beta ver01 | `TTestLab_beta_ver01` | 2,542 | `TTESTLAB` |  | `bc6b7a2fe955` |
 | TestChooser | beta ver01 | `TestChooser_beta_ver01` | 1,936 | `TestChooser` |  | `35a7c8b385d4` |
-| TrendTest | beta ver01 | `TrendTest_beta_ver01` | 2,311 | `TrendTest` |  | `5492dcf7a37e` |
+| TrendTest | beta ver02 | `TrendTest_beta_ver02` | 2,328 | `TrendTest` |  | `d3831ab77468` |
 | Sudoku | beta ver01 | `Sudoku_beta_ver01` | 1,969 | `Sudoku` | bonus, in `Bonus (optional)` (not one of the *Statisticles*) | `16a44bbcfd73` |
 
 *The checksum is the first 12 hex digits of SHA-256 over the program's source (line endings made LF, trailing blank lines dropped): the file in `programs/` (or, for the bonus, `extras/sudoku/`) it was built from. Every file in the zip was read back and matched its source before the zip was written.*
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v8.py v33 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v8.py v34 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*
