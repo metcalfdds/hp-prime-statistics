@@ -87,7 +87,7 @@ for name, (old, new, reps, ent) in B.PROGRAMS.items():
             continue
         what = []
         for a, b, k, w in reps:
-            if any(x in '\n'.join(l2[j1:j2]) for x in b.split('\n')):
+            if any(x.strip() and x.strip() in '\n'.join(l2[j1:j2]) for x in b.split('\n')):   # an empty piece is in every hunk
                 what.append(w)
         rng = ('line %d' % (j1 + 1)) if j2 - j1 == 1 else ('lines %d to %d' % (j1 + 1, j2))
         olds = ' / '.join(l.strip() for l in l1[i1:i2])[:200]
