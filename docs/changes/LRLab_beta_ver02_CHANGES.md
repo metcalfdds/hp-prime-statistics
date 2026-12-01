@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in November 2026.*
 
-LRLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students get: it is in no starter pack and in no Sample of the Prime Loader. What it does is in [the change note of beta ver01](LRLab_beta_ver01_CHANGES.md); this note says what beta ver02 changes and why. Nothing a student sees has moved: the pages, the soft keys, the menus and their items, the forms, the refusals and the help are those of beta ver01; only some numbers are written with fewer digits, the LR at its largest or smallest is written with more digits (or in words) when it lies very near 1, and some LRs far out in both tails come out right where beta ver01's did not.
+LRLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students will get: it is in no starter pack and in no Sample of the Prime Loader. What it does is in [the change note of beta ver01](LRLab_beta_ver01_CHANGES.md); this note says what beta ver02 changes and why. Nothing a student sees has moved: the pages, the soft keys, the menus and their items, the forms, the refusals and the help are those of beta ver01; only some numbers are written with fewer digits, the LR at its largest or smallest is written with more digits (or in words) when it lies very near 1, and some LRs far out in both tails come out right where beta ver01's did not.
 
 ## Why
 

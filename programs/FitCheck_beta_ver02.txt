@@ -14,7 +14,22 @@
 // hardware testing are Roger D. Metcalf's; the code, drafting and
 // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
 
-// FITCHECK - beta ver01  (28 Nov 2026)
+// FITCHECK - beta ver02  (30 Nov 2026)
+// beta ver02 (30 Nov 2026): Round 39: THE RETURNED LINE IN FIVE LINES.  Run from the Program Catalog, the calculator shows what a program returns in a box of five lines, after the
+//   program's name with its label, and drops the rest without a mark (round 38 measured the box: 179 pixels of
+//   its 14-pixel font shown whole, 182 broken; tools/msgbox_fit_v1.py, returned_lines()).
+//   With the chi-square fit beside Dixon's test or a binned sample, FitCheck's line took six or seven lines, and the
+//   last test was lost; with the fit, a sample and the binomial test it took six when the chi-square was 10,000,000
+//   or more.  In those cases the line now gives each test's p-value alone ("FitCheck: χ² fit p = 0.1234;
+//   Shapiro-Wilk p = 0.0978; Dixon p = 0.0456 (either end); binomial p < 0.0001"), which takes five lines at most,
+//   and the numbers are in Home (FC_X2, FC_DF, FC_W, FC_R and the rest, which the help's page of Home variables
+//   lists); every other line is as before, and takes five lines at most with the widest numbers.  The file-level
+//   variable fcPr (the expected proportions) is fcPrp now, and the parameters lhn of fc_LHyp and fhn and fhk of
+//   fc_Fisher are lhSn, fhSn and fhSk, because each had the same letters as another name of the file in a different
+//   case (fcPR, the plot's right edge; lhN, fhN and fhK), which
+//   tools/case_scan_v3.py --strict reports as an error; the calculator tells such names apart, so nothing ran
+//   differently.  No other line changed but the version on the opening page and two comments that say which
+//   parameter is n and which is k.
 // beta ver01 (28 Nov 2026): Round 23: THE LABEL, AND NOTHING ELSE.  Every one of the book's programs now
 //   carries the same kind of label, _beta_ver01, at the end of its file's name and of the name that the Program
 //   Catalog shows, so that anyone can see which version is on a calculator (Roger, 28 Nov 2026: "we need to now
@@ -265,8 +280,8 @@ EXPORT FC_PA, FC_D, FC_PD, FC_BP;
 EXPORT FC_R, FC_PR;                  // beta 1i: Dixon's ratio and its either-end p
 
 // ---- the chi-square fit: the raw cells ----
-LOCAL fcK, fcO, fcPr, fcLab, fcNPar, fcKind;
-//  fcK cells; fcO observed counts; fcPr expected proportions (sum 1);
+LOCAL fcK, fcO, fcPrp, fcLab, fcNPar, fcKind;
+//  fcK cells; fcO observed counts; fcPrp expected proportions (sum 1);
 //  fcLab the cells' labels; fcNPar parameters estimated from the data
 //  (0 none, 1 lambda or p, 2 mean and SD); fcKind: 1 counts and shares,
 //  2 Benford first digit, 3 Benford first two digits, 4 Poisson,
@@ -850,7 +865,7 @@ END;
 
 // ============================================================
 // THE CHI-SQUARE FIT ENGINE
-//   raw cells fcO (observed), fcPr (expected proportions), fcLab;
+//   raw cells fcO (observed), fcPrp (expected proportions), fcLab;
 //   the cells SHOWN (merged or not) fcVO, fcVE, fcVL; for each:
 //     E = N x (its proportion),  contribution (O - E)^2 / E,
 //     residual (O - E) / sqrt(E)  (its square is the contribution);
@@ -893,7 +908,7 @@ BEGIN
     ccO := 0; ccQ := 0;
     FOR ccI FROM ccS TO ccEd DO
       ccO := ccO + fcO(ccI);
-      ccQ := ccQ + fcPr(ccI);
+      ccQ := ccQ + fcPrp(ccI);
     END;
     ccE := fcN * ccQ;
     fcVO(ccG) := ccO; fcVE(ccG) := ccE;
@@ -931,7 +946,7 @@ END;
 fc_SetFit(sfO, sfPr, sfLab, sfNP, sfKd, sfTt, sfSr)
 BEGIN
   LOCAL sfI;
-  fcO := sfO; fcPr := sfPr; fcLab := sfLab;
+  fcO := sfO; fcPrp := sfPr; fcLab := sfLab;
   fcK := SIZE(sfO); fcNPar := sfNP; fcKind := sfKd;
   fcTtl := sfTt; fcSrc := sfSr;
   fcMrg := 0; fcFixG := 0; fcNote := ""; fcSel := 1; fcHasF := 1;
@@ -956,7 +971,7 @@ BEGIN
   amS := {}; amE := {}; amX := {};
   FOR amI FROM 1 TO fcK DO
     amS := CONCAT(amS, {amI}); amE := CONCAT(amE, {amI});
-    amX := CONCAT(amX, {fcN * fcPr(amI)});
+    amX := CONCAT(amX, {fcN * fcPrp(amI)});
   END;
   amGo := 1;
   WHILE amGo == 1 DO
@@ -1696,27 +1711,27 @@ END;
 //   P(j + 1)/P(j) = (K - j)(n - j) / ((j + 1)(N - K - n + j + 1)).
 // ============================================================
 
-// ln P(j) for the hypergeometric (N, K, n).
-fc_LHyp(lhN, lhK, lhn, lhj)
+// ln P(j) for the hypergeometric (N, K, n): lhN is N, lhK is K and lhSn is n.
+fc_LHyp(lhN, lhK, lhSn, lhj)
 BEGIN
   RETURN fc_LnGam(lhK + 1) - fc_LnGam(lhj + 1) - fc_LnGam(lhK - lhj + 1)
-    + fc_LnGam(lhN - lhK + 1) - fc_LnGam(lhn - lhj + 1) - fc_LnGam(lhN - lhK - lhn + lhj + 1)
-    - fc_LnGam(lhN + 1) + fc_LnGam(lhn + 1) + fc_LnGam(lhN - lhn + 1);
+    + fc_LnGam(lhN - lhK + 1) - fc_LnGam(lhSn - lhj + 1) - fc_LnGam(lhN - lhK - lhSn + lhj + 1)
+    - fc_LnGam(lhN + 1) + fc_LnGam(lhSn + 1) + fc_LnGam(lhN - lhSn + 1);
 END;
 
-// Fisher's two-sided p for k marked among n drawn: fcFshP, and its log
+// Fisher's two-sided p for k marked (fhSk) among n drawn (fhSn): fcFshP, and its log
 // fcFshL (so a tiny p can still be printed).
-fc_Fisher(fhN, fhK, fhn, fhk)
+fc_Fisher(fhN, fhK, fhSn, fhSk)
 BEGIN
   LOCAL fhJ, fhLo, fhHi, fhD, fhL, fhS;
-  fhLo := MAX(0, fhn + fhK - fhN); fhHi := MIN(fhn, fhK);
-  fhD := fc_LHyp(fhN, fhK, fhn, fhk) + LN(1 + 1E-7);
-  fhL := fc_LHyp(fhN, fhK, fhn, fhLo);
+  fhLo := MAX(0, fhSn + fhK - fhN); fhHi := MIN(fhSn, fhK);
+  fhD := fc_LHyp(fhN, fhK, fhSn, fhSk) + LN(1 + 1E-7);
+  fhL := fc_LHyp(fhN, fhK, fhSn, fhLo);
   fhS := 0;
   FOR fhJ FROM fhLo TO fhHi DO
     IF fhL <= fhD AND fhL - fhD > -700 THEN fhS := fhS + EXP(fhL - fhD); END;
     IF fhJ < fhHi THEN
-      fhL := fhL + LN((fhK - fhJ) * (fhn - fhJ)) - LN((fhJ + 1) * (fhN - fhK - fhn + fhJ + 1));
+      fhL := fhL + LN((fhK - fhJ) * (fhSn - fhJ)) - LN((fhJ + 1) * (fhN - fhK - fhSn + fhJ + 1));
     END;
   END;
   // fhS counts in units of P(k) (1 + 1E-7)
@@ -3714,7 +3729,7 @@ END;
 fc_Opening()
 BEGIN
   LOCAL opK;
-  fc_Frame("FitCheck - beta ver01");
+  fc_Frame("FitCheck - beta ver02");
   TEXTOUT_P("Goodness of fit and normality,", G1, 12, 28, 2, fcBLUE, 300);
   TEXTOUT_P("with courtroom and crime data", G1, 12, 46, 2, fcBLUE, 300);
   // beta 1i: five lines (Dixon's test is named), so they start 2 pixels
@@ -3915,6 +3930,23 @@ BEGIN
   // "nothing computed" (which is still what a session with no fit, no sample
   // and no test returns).
   IF fcHasN == 1 AND fcBin == 1 THEN mnS := mnS + " binned sample, skewness " + fc_Cm(fc_Sgn(fcSkw, 3)) + ", excess kurtosis " + fc_Cm(fc_Sgn(fcKur, 3)) + ";"; END;
+  // beta ver02 (round 39): the Program Catalog's box shows five lines,
+  // and with the chi-square fit beside a sample and Dixon's test, a
+  // binned sample or the binomial test, the line above can take six or
+  // seven.  Then it gives each test's p-value alone (the fit with no
+  // p-value says "no test", as its page does); the numbers are FC_X2,
+  // FC_DF, FC_W, FC_R and the rest, in Home.
+  IF fcHasF == 1 AND fcHasN == 1 AND (fcBin == 1 OR fcDxOK == 1 OR fcHasT == 1) THEN
+    mnS := "FitCheck: " + fcX2S + " fit";
+    IF fcDF >= 1 AND fcBad == 0 THEN mnS := mnS + " " + fc_PStr(fcP); ELSE mnS := mnS + ": no test"; END;
+    IF fcBin == 0 THEN
+      mnS := mnS + "; Shapiro-Wilk " + fc_PStr(fcPW);
+      IF fcDxOK == 1 THEN mnS := mnS + "; Dixon " + fc_PStr(MIN(1, 2 * fcDxP)) + " (either end)"; END;
+    ELSE
+      mnS := mnS + "; binned, skewness " + fc_Cm(fc_Sgn(fcSkw, 3)) + ", excess kurtosis " + fc_Cm(fc_Sgn(fcKur, 3));
+    END;
+    IF fcHasT == 1 THEN mnS := mnS + "; binomial " + fc_PStr(fcTp2); END;
+  END;
   IF mnS == "FitCheck:" THEN mnS := "FitCheck: nothing computed"; END;
   RETURN mnS;
 END;

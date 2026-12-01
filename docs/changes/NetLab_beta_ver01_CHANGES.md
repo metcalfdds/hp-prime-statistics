@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in November 2026.*
 
-NetLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students get: it is in no starter pack and in no Sample of the Prime Loader. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so.
+NetLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students will get: it is in no starter pack and in no Sample of the Prime Loader. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so.
 
 NetLab is about several pieces of evidence that bear on one question. A Bayesian network is a picture of such a problem: a box for each thing that is not known for sure, with its two possible states, and an arrow from one box to another where the first influences the second. Each box holds a table of chances. When the student taps a state to say that it is known, NetLab works out the chance of every state of every box again, and shows how far each one moved. The plan for the second volume asked for "a small network of three or four parts, drawn on the screen", from Lucy's section 17.1, the *Handbook of Forensic Statistics*' Chapter 8 and Aitken and Taroni's Chapter 14. NetLab has two networks: a hit-and-run cab with an eyewitness and a flake of paint (four boxes), and a reported DNA match that a mistake in the laboratory could explain (three boxes).
 

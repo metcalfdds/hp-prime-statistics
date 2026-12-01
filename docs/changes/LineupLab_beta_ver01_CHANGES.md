@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in November 2026.*
 
-LineupLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students get: it is in no starter pack and in no Sample of the Prime Loader. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so.
+LineupLab is a candidate (`candidates/README.md`). That means it has been written and checked, but it is not one of the 36 *Statisticles* that students will get: it is in no starter pack and in no Sample of the Prime Loader. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so.
 
 LineupLab is about eyewitnesses. A witness to a crime is shown a lineup: the police's suspect and fillers, people who are known to be innocent. The witness chooses someone or no one, and says how sure the choice is. In 1984 Jennifer Thompson chose Ronald Cotton from a lineup, and at a second lineup she was "absolutely sure" that he was the man who attacked her; DNA testing cleared him in 1995, after 10 years in prison (the *Handbook of Forensic Statistics*, Chapter 21, pp. 499 and 500). The plan for the second volume gives this program two pictures that the Handbook's chapter borrows from diagnostic medicine: the ROC curve for lineups, and how often a witness at each level of confidence was right. LineupLab draws both for two published lineup studies and for the student's own counts.
 
