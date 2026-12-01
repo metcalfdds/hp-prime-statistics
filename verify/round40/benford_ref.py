@@ -102,7 +102,10 @@ def tests(cnt, kind):
 
 
 def nelson():
-    src = io.open(os.path.join(REPO, 'programs', 'FitCheck_beta_ver02.txt'), encoding='utf-8').read()
+    # Nelson's data, read from the newest FitCheck in programs/ (round 44: round 41 made FitCheck beta ver03, whose list
+    # is the same 23 values as beta ver02's, and this line had named beta ver02, which is no longer in programs/).
+    import glob
+    src = io.open(sorted(glob.glob(os.path.join(REPO, 'programs', 'FitCheck_beta_ver*.txt')))[-1], encoding='utf-8').read()
     m = re.search(r'\{(1927\.48,[^}]*)\}', src)
     return [s.strip() for s in m.group(1).split(',')]
 

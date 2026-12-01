@@ -1,0 +1,2302 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// PROFILELAB - beta ver02
+// How rare a DNA profile is:
+//   how common each locus's pair of alleles is, multiplied across
+//   the loci; what the co-ancestry coefficient theta does to that
+//   number; the paternity index for a child, its mother, and an
+//   alleged father; and what a search of a database finds by
+//   coincidence
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// November 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// THE ALLELE COUNTS (pfTbl) are NIST's: the 1,036 people of NIST's
+//   U.S. population samples, 342 African American, 97 Asian, 361
+//   Caucasian, and 236 Hispanic, typed by sequencing, from NIST's data
+//   publication "U.S. population data for human identification
+//   markers" (doi:10.18434/t4/1500024; Gettings, Borsuk, Steffen,
+//   Kiesler, and Vallone, Forensic Science International: Genetics 37
+//   (2018) 106-115).  The counts of the alleles that share one
+//   length-based name were added up by verify/round33/make_pf_table.py,
+//   which wrote pfTbl; nothing in it was typed.  NIST asks that its
+//   statement go with its data:
+//   This data/work was created by employees of the National Institute
+//   of Standards and Technology (NIST), an agency of the Federal
+//   Government. Pursuant to title 17 United States Code Section 105,
+//   works of NIST employees are not subject to copyright protection in
+//   the United States. This data/work may be subject to foreign
+//   copyright. The data/work is provided by NIST as a public service
+//   and is expressly provided "AS IS." NIST MAKES NO WARRANTY OF ANY
+//   KIND, EXPRESS, IMPLIED OR STATUTORY, INCLUDING, WITHOUT LIMITATION,
+//   THE IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+//   PURPOSE, NON-INFRINGEMENT AND DATA ACCURACY. NIST does not warrant
+//   or make any representations regarding the use of the data or the
+//   results thereof, including but not limited to the correctness,
+//   accuracy, reliability or usefulness of the data. (The rest of the
+//   statement is at https://www.nist.gov/open/license.)
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_ProfileLab_beta_ver01.py checks every number against
+//   exact fractions.
+//
+// Run ProfileLab() from the Program Catalog.  The list PF_VALS holds
+//   the numbers on the screen, and it stays in Home when the program
+//   ends:
+//     {the profile's chance by the product rule, its chance with
+//      theta, LR = 1 / (its chance with theta), theta, the combined
+//      paternity index, the chance of at least one match by
+//      coincidence in the database}
+//   A paternity index of 0 means that a locus excludes the alleged
+//   father.
+//
+// WHAT IT TEACHES.  A DNA profile reads two alleles (two versions of
+//   the DNA, one from each parent) at each of several loci (places in
+//   the DNA).
+//   - THE PROFILE: how common each locus's pair of alleles is, by the
+//     Hardy-Weinberg rule (2pq for two different alleles, p x p for
+//     the same allele twice), and multiplied across the loci (the
+//     product rule).  Each locus is a bar on a scale of powers of ten,
+//     and the bars climb like stairs to the whole profile's "1 in N".
+//     The student drags theta, the co-ancestry coefficient, and
+//     watches the blue stairs (with theta) fall below the gray stairs
+//     (the product rule, theta = 0): for most profiles theta makes a
+//     match more likely and the LR smaller.
+//   - PATERNITY: for a child, its mother, and an alleged father, the
+//     paternity index at each locus (a bar above or below the line of
+//     1), their product, and the chance that he is the father for
+//     several chances before the evidence.
+//   - A DATABASE SEARCH: the chance of at least one match by
+//     coincidence, 1 - (1 - p)^N, as the database grows, beside N p.
+//   The examples are David Lucy's (Introduction to Statistics for
+//   Forensic Scientists, Wiley 2005, Sections 14.4, 14.5, and 15.1;
+//   the Turkish allele frequencies of his Table 14.3, from Cakir and
+//   others, 2001), Aitken and Taroni's (Statistics and the Evaluation
+//   of Evidence for Forensic Scientists, 2nd ed., Wiley 2004, Section
+//   13.8), and the Handbook of Forensic Statistics' (2021, Chapter
+//   14).  ProfileLab was written new.
+//
+// HOW THE NUMBERS ARE MADE (each one is checked against exact
+//   fractions):
+//   - A locus's chance by the product rule: p x p (the same allele
+//     twice) or 2 p q (two alleles), Lucy's Equation 34.
+//   - With theta, the Balding-Nichols formulas (Lucy's Equation 35;
+//     Aitken and Taroni 2004, Equations 13.6 to 13.8; Weir 2021,
+//     Equation 11.3): the chance that a second person has the type,
+//     given that one person is known to have it,
+//       same allele: [2t + (1-t)p][3t + (1-t)p] / [(1+t)(1+2t)]
+//       two alleles: 2[t + (1-t)p][t + (1-t)q] / [(1+t)(1+2t)]
+//     with t = theta.  With t = 0 they are p x p and 2 p q.
+//   - The loci multiply.  ProfileLab multiplies their chances for the
+//     numbers it writes, and adds their logarithms (base 10) for the
+//     heights of the chart's bars.  A number of 1,000,000 or more is
+//     written with three significant digits (its first three digits
+//     that are not 0) times a power of ten, such as 9.41E9 for
+//     9,410,000,000, because the calculator keeps 12 digits and a
+//     chance multiplied across 20 loci keeps at least 10 of them.
+//     Added logarithms keep as few as 9: when ProfileLab added them
+//     for its numbers too, the Virtual Calculator showed 1 / (N p) =
+//     9,405,207,084 where the exact number is 9,405,207,088.  (Both
+//     counts are from a model of the calculator's 12 digits, in
+//     verify_ProfileLab_beta_ver01.py, part A16.)
+//   - Paternity (Lucy 2005, Section 15.1, after Evett and Weir 1998):
+//     a parent passes on each of its two alleles with a chance of 1/2,
+//     and an unrelated man passes allele j with the chance p_j.  For
+//     a child with alleles i and j:
+//       PI = [m(i) f(j) + m(j) f(i)] / [m(i) p_j + m(j) p_i]
+//     where m(x) and f(x) are the chances that the mother and the
+//     alleged father pass on x; for a child with i twice,
+//       PI = m(i) f(i) / [m(i) p_i].
+//   - A database search: the chance of no match by coincidence among
+//     N people is (1 - p)^N, worked out as e^(N ln(1 - p)) with
+//     series for ln(1 + x) and e^x - 1 when x is small, so that a
+//     chance of 1 in 1E20 is not lost to the calculator's 12 digits.
+//
+// beta ver01 (29 Nov 2026): first version.  Roger, 29 Nov 2026,
+//   22:12, of the plan for the second volume, whose next program
+//   this is: "Well work on something".
+// beta ver02 (1 Dec 2026): Round 44: THE HANDBOOK'S YEAR.  The Handbook of Forensic Statistics (Banks, Kafadar, Kaye and Tackett, editors; CRC Press) was cited as
+//   2020.  Its own copyright page says "First edition published 2021", Routledge's page for it says "Copyright
+//   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
+//   now (round 44, found while the second volume's text was written).
+//   Four help pages and the help line of the form for theta say 2021.  Help page 7 said that the FBI's database
+//   held about 18 million profiles "in 2020"; Weir's chapter (p. 255) says "There are currently 18 million
+//   profiles in NDIS", so help page 7 says "when Weir wrote" now.  No other line changed but the version on the opening page.
+// ============================================================
+
+EXPORT PF_VALS;
+
+// ---- the page, the group, theta, and the profile ----
+LOCAL pfPg, pfGrp, pfTh, pfSel, pfN, pfLocN;
+LOCAL pfOn, pfA1, pfA2, pfP1, pfP2, pfPT;
+//  pfPg 1 = the profile, 2 = paternity, 3 = a database search
+//  pfGrp 1 to 4 = NIST's African American, Asian, Caucasian, or
+//  Hispanic people; 5 = Lucy's Table 14.3 (Turkey: TPOX, vWA, and TH01
+//  only)
+//  pfTh = theta, the co-ancestry coefficient, from 0 to 0.1
+//  pfSel = the locus picked on the chart; pfN = how many loci the
+//  profile has; pfLocN = the 20 loci's names
+//  for each locus L from 1 to 20: pfOn(L) 1 = in the profile; its
+//  alleles pfA1(L) <= pfA2(L), how common they are, pfP1(L) and
+//  pfP2(L); pfPT(L) 1 = the student typed them, so that a change of
+//  group keeps them
+
+// ---- what pfCalc works out ----
+LOCAL pfHW, pfBN, pfLH, pfLB, pfHi, pfIx;
+LOCAL pfVH, pfVB;
+//  pfHW(L), pfBN(L): the log10 of locus L's chance by the product
+//  rule and with theta; pfLH, pfLB their sums, the log10 of the whole
+//  profile's chance both ways, for the chart; pfVH, pfVB the whole
+//  profile's chance both ways, the loci's chances multiplied, for the
+//  numbers on the screen; pfHi the top of the chart, in powers of
+//  ten; pfIx the loci of the profile, in order
+
+// ---- paternity: a child, its mother, and an alleged father ----
+LOCAL pfQOn, pfC1, pfC2, pfM1, pfM2, pfF1;
+LOCAL pfF2, pfQ1, pfQ2, pfQN, pfQS, pfPI;
+LOCAL pfLPI, pfExc, pfQx, pfQR, pfVPI;
+//  pfQOn(L) 1 = locus L has a trio: the child pfC1(L), pfC2(L), the
+//  mother pfM1(L), pfM2(L), the alleged father pfF1(L), pfF2(L), and
+//  how common the child's two alleles are, pfQ1(L), pfQ2(L); pfQN how
+//  many loci have a trio; pfQS the locus picked; pfPI(L) the locus's
+//  paternity index; pfVPI the product of the PIs that are not 0, and
+//  pfLPI its log10, for the chart and the chances; pfExc how many loci
+//  exclude him; pfQx the trio loci in order; pfQR the chart's reach,
+//  in powers of ten, above and below 1
+
+// ---- a database search ----
+LOCAL pfDX, pfDT, pfDN, pfDP, pfDQ, pfDE;
+//  pfDX the X of the profile's chance p = 1 in X; pfDT 1 = X typed by
+//  the student, 0 = the profile's chance with theta; pfDN the
+//  database's size N; pfDP the chance of at least one match by
+//  coincidence, 1 - (1 - p)^N; pfDQ the chance of none, (1 - p)^N;
+//  pfDE = N p, the number of matches by coincidence to expect
+
+// ---- geometry, notes, and touch ----
+LOCAL pfXL, pfXR, pfYT, pfYB, pfTkY, pfTX;
+LOCAL pfTY, pfNote, pfNot2, pfMn, pfNP, pfGN;
+LOCAL pfQM, pfHs;
+//  the plot box pfXL..pfXR by pfYT..pfYB; the theta track at the row
+//  pfTkY; pfTX, pfTY where the last tap landed; pfNote and pfNot2 a
+//  note of two lines that lasts one frame; pfMn the minus sign that
+//  STRING writes; pfNP the people NIST typed in each group; pfGN the
+//  groups' names; pfQM the row of a PI of 1 on the paternity chart;
+//  pfHs the step between the profile chart's lines, in powers of ten
+
+// ---- house colours ----
+LOCAL pfBLUE, pfMAG, pfRED, pfGRN, pfORNG, pfGRAY;
+LOCAL pfFOOT, pfGRID, pfWHT, pfBLK, pfLORN, pfLBLU;
+LOCAL pfLMAG, pfLGRY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- pfCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+pfCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Callers keep the
+// number below 1E12 and the decimals at 12 or fewer.
+pfF(fmV, fmD)
+BEGIN
+  RETURN pfCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number as it was typed: up to six decimals, with the zeros at
+// the end taken off ("9.3", "0.0001", "100").  A stripper of zeros
+// must look for the decimal point first, or 100 would become 1.
+pfT(tvV)
+BEGIN
+  LOCAL tvS;
+  tvS := STRING(ROUND(tvV, 6), 2, 6);
+  IF INSTRING(tvS, ".") > 0 THEN
+    WHILE RIGHT(tvS, 1) == "0" DO tvS := LEFT(tvS, DIM(tvS) - 1); END;
+    IF RIGHT(tvS, 1) == "." THEN tvS := LEFT(tvS, DIM(tvS) - 1); END;
+  END;
+  RETURN pfCm(tvS);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to right-align labels.
+pfTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == pfMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A positive number given by its logarithm (base 10) as a number
+// times a power of ten, with efN significant digits and a plain
+// capital E: "3.72E18", "2.07E-7" (with the Prime's minus sign).
+pfEF(efL, efN)
+BEGIN
+  LOCAL efK, efM;
+  efK := FLOOR(efL);
+  efM := ROUND(10 ^ (efL - efK), efN - 1);
+  IF efM >= 10 THEN efM := efM / 10; efK := efK + 1; END;
+  RETURN STRING(efM, 2, efN - 1) + "E" + STRING(efK, 2, 0);
+END;
+
+// A positive number given by its logarithm (base 10), with elN
+// significant digits.  From 0.0001 to just below 1E12 it is written
+// out in full ("0.05687", "816,502"); outside that, as a number times
+// a power of ten, with a plain capital E ("3.72E18", "2.07E-7").  Only
+// the two chances of paternity that can be smaller than any number
+// the calculator holds come here (pfAfterS and pfNotS); every other
+// number is written from the number itself (pfEV, pfSig, pfIn).
+pfEL(elL, elN)
+BEGIN
+  LOCAL elK, elD, elV;
+  IF elL >= 1000 THEN RETURN "> 1E999"; END;
+  IF elL < -999 THEN RETURN "< 1E" + pfMn + "999"; END;
+  IF elL >= -4 AND elL < 12 THEN
+    elV := 10 ^ elL;
+    elK := FLOOR(elL);
+    // LOG can land a hair on the wrong side of a whole number
+    IF 10 ^ elK > elV THEN elK := elK - 1; END;
+    IF 10 ^ (elK + 1) <= elV THEN elK := elK + 1; END;
+    elD := MAX(0, elN - 1 - elK);
+    RETURN pfF(elV, elD);
+  END;
+  RETURN pfEF(elL, elN);
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+pfK(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// A positive number as a number times a power of ten, with evN
+// significant digits and a plain capital E: "9.41E9", "1.063E-10"
+// (with the Prime's minus sign).  The digits are rounded from the
+// number itself, because dividing it by a power of ten changes none
+// of its digits, and a half is rounded up, as ROUND does.
+pfEV(evV, evN)
+BEGIN
+  LOCAL evK, evM;
+  evK := pfK(evV);
+  evM := ROUND(evV / 10 ^ evK, evN - 1);
+  IF evM >= 10 THEN evM := evM / 10; evK := evK + 1; END;
+  RETURN STRING(evM, 2, evN - 1) + "E" + STRING(evK, 2, 0);
+END;
+
+// A positive number (or 0) with sgD significant digits: written out
+// in full from 0.0001 to just below 1E12 ("0.295", "0.00146",
+// "5.319"), and outside that as a number times a power of ten.
+pfSig(sgV, sgD)
+BEGIN
+  IF sgV == 0 THEN RETURN "0"; END;
+  IF sgV < 0.0001 OR sgV >= 1000000000000 THEN RETURN pfEV(sgV, sgD); END;
+  RETURN pfF(sgV, MAX(0, sgD - 1 - pfK(sgV)));
+END;
+
+// A locus's "1 in N" for a column of the page of every number, from
+// the number itself: in full below 100,000 ("886.5", "45,371"), and
+// from 100,000 as three significant digits times a power of ten
+// ("5.00E7"), so that it fits 48 pixels.
+pfInS(isV)
+BEGIN
+  IF isV >= 99999.5 THEN RETURN pfEV(isV, 3); END;
+  RETURN pfF(isV, MAX(0, 3 - pfK(isV)));
+END;
+
+// N in "1 in N", an LR, N p, or a paternity index, from the number
+// itself: written out in full below 1,000,000, with at least four
+// significant digits ("816,502", "12.35", "0.04536"); from 1,000,000
+// as three significant digits times a power of ten ("9.41E9"); and
+// below 0.0001 as four ("1.063E-10").  The calculator keeps 12 digits,
+// and a chance multiplied across 20 loci keeps at least 10 of them,
+// so a number of seven digits or more could show a last digit that is
+// not right (see "HOW THE NUMBERS ARE MADE" in the header).
+pfIn(ixV)
+BEGIN
+  IF ixV < 0.0001 THEN RETURN pfEV(ixV, 4); END;
+  IF ixV >= 999999.5 THEN RETURN pfEV(ixV, 3); END;
+  RETURN pfF(ixV, MAX(0, 3 - pfK(ixV)));
+END;
+
+// X of "p = 1 in X" on the page of a database search.  An X that the
+// student typed is exact, so it is written out in full up to
+// 9,999,999,999 ("1,000,000,000"); the profile's X is written as pfIn
+// writes it.
+pfDXs()
+BEGIN
+  IF pfDT == 1 AND pfDX < 9999999999.5 THEN RETURN pfF(pfDX, MAX(0, 3 - pfK(pfDX))); END;
+  RETURN pfIn(pfDX);
+END;
+
+// A number rounded as pfIn writes it: to a whole number below
+// 1,000,000, and to three significant digits from there, so that a
+// form offers no digit that the page does not show.
+pfR3(xrV)
+BEGIN
+  LOCAL xrK;
+  IF xrV < 999999.5 THEN RETURN ROUND(xrV, 0); END;
+  xrK := pfK(xrV) - 2;
+  RETURN ROUND(xrV / 10 ^ xrK, 0) * 10 ^ xrK;
+END;
+
+// A chance from 0 to 1, given as a number: four decimals, "> 0.9999"
+// when four decimals would round it to 1 (a chance that is not 1 must
+// never print as 1), and three significant digits below 0.01, so that
+// a small chance shows what is left of it ("0.00995", "1.80E-11").
+pfPr(prV)
+BEGIN
+  IF prV >= 0.99995 THEN RETURN "> 0.9999"; END;
+  IF prV >= 0.01 THEN RETURN STRING(ROUND(prV, 4), 2, 4); END;
+  IF prV <= 0 THEN RETURN "0"; END;
+  RETURN pfSig(prV, 3);
+END;
+
+// How common an allele of locus fsL is, as text: as the student typed
+// it or as Lucy prints it ("0.006"), and NIST's count divided by the
+// number of alleles with three significant digits ("0.295", "0.00146").
+pfFs(fsL, fsV)
+BEGIN
+  IF pfPT(fsL) == 1 OR pfGrp == 5 THEN RETURN pfT(fsV); END;
+  RETURN pfSig(fsV, 3);
+END;
+
+// An allele's name as text: "9", "9.3", "30.2".
+pfAl(alV)
+BEGIN
+  RETURN pfT(alV);
+END;
+
+// The smallest "nice" number (1, 2, or 5 times a power of ten) that
+// is at least ncV: the step between the chart's labels.
+pfNice(ncV)
+BEGIN
+  LOCAL ncE, ncM;
+  ncE := 10 ^ FLOOR(LOG(ncV));
+  ncM := ncV / ncE;
+  // LOG can land a hair on the wrong side of a whole number
+  IF ncM < 1 THEN ncE := ncE / 10; ncM := ncM * 10; END;
+  IF ncM >= 10 THEN ncE := ncE * 10; ncM := ncM / 10; END;
+  IF ncM <= 1.0000001 THEN RETURN ncE; END;
+  IF ncM <= 2.0000001 THEN RETURN 2 * ncE; END;
+  IF ncM <= 5.0000001 THEN RETURN 5 * ncE; END;
+  RETURN 10 * ncE;
+END;
+
+// A power of ten as a short label: "1", "10", "100", "1,000", then
+// "1E4", "1E25"; below 1, "0.1", "0.01", "0.001", then "1E-4".
+pfPow(pwK)
+BEGIN
+  IF pwK >= 0 AND pwK <= 3 THEN RETURN pfF(10 ^ pwK, 0); END;
+  IF pwK < 0 AND pwK >= -3 THEN RETURN pfF(10 ^ pwK, -pwK); END;
+  RETURN "1E" + STRING(pwK, 2, 0);
+END;
+
+// ln(1 + x) and e^x - 1 without the loss of digits when x is small:
+// below 1E-4 the first terms of their series, which then agree with
+// the true values to far more than the calculator's 12 digits.
+pfL1p(lpV)
+BEGIN
+  IF ABS(lpV) < 0.0001 THEN RETURN lpV * (1 - lpV * (0.5 - lpV * (1/3 - lpV / 4))); END;
+  RETURN LN(1 + lpV);
+END;
+
+pfEm1(emV)
+BEGIN
+  IF ABS(emV) < 0.0001 THEN RETURN emV * (1 + emV * (0.5 + emV * (1/6 + emV / 24))); END;
+  RETURN EXP(emV) - 1;
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+pfDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+pfAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  pfDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in pfTX, pfTY).
+pfWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  pfDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  pfTX := -1; pfTY := -1;
+  IF SIZE(wm1) > 0 THEN pfTX := wm1(1); pfTY := wm1(2); wk := -1; END;
+  pfDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+
+// ------------------------------------------------------------
+// THE TABLES OF ALLELES
+// ------------------------------------------------------------
+
+// ---- BEGIN THE TABLE (written by verify/round33/make_pf_table.py; never typed) ----
+// The NIST 1036 counts for the 20 CODIS core loci: for locus tbL (1 to 20, in the order of pfLocN), a list
+// of five lists: the alleles, then how many times each was counted among the African American, the Asian,
+// the Caucasian, and the Hispanic people.  A group's total is twice the number of its people typed there.
+pfTbl(tbL)
+BEGIN
+  CASE
+    IF tbL == 1 THEN RETURN {{7,8,9,10,11,12,13,14,15}, {38,38,27,171,170,202,32,6,0}, {4,0,13,39,42,75,17,3,1}, {0,4,10,159,223,260,59,7,0}, {6,2,11,112,132,177,28,3,1}}; END;
+    IF tbL == 2 THEN RETURN {{16.2,17,17.2,18,18.2,19,19.2,20,21,21.2,22,22.2,22.3,23,23.2,24,24.2,25,25.2,26,27,28,29,30,30.2,31.2,43.2}, {1,0,1,1,12,35,2,37,84,0,136,3,1,116,1,91,0,81,1,48,16,10,4,1,1,1,0}, {0,2,0,5,0,11,0,17,20,0,47,0,0,40,0,29,1,14,0,6,1,0,0,0,0,0,1}, {0,0,0,18,0,36,0,89,129,4,148,9,0,110,2,97,1,57,0,19,3,0,0,0,0,0,0}, {0,1,0,6,0,38,0,40,72,0,78,2,0,57,2,67,0,56,0,29,21,1,1,1,0,0,0}}; END;
+    IF tbL == 3 THEN RETURN {{5,6,7,8,9,9.3,10,11}, {3,90,279,134,109,66,3,0}, {0,33,52,14,86,8,1,0}, {1,170,140,69,86,249,6,1}, {0,113,140,43,69,103,4,0}}; END;
+    IF tbL == 4 THEN RETURN {{5,6,7,8,9,10,11,12,13}, {0,61,12,251,133,59,147,18,1}, {0,0,0,106,16,6,57,9,0}, {1,1,0,379,92,36,182,30,1}, {0,4,3,229,44,23,120,49,0}}; END;
+    IF tbL == 5 THEN RETURN {{11,12,13,14,15,16,17,18,19,20,21}, {2,1,6,55,131,171,161,102,43,11,1}, {0,0,0,38,4,27,61,40,21,3,0}, {0,1,1,67,76,145,205,146,75,5,1}, {1,0,0,38,68,134,116,85,24,5,1}}; END;
+    IF tbL == 6 THEN RETURN {{11,12,13,14,15,15.2,16,17,18,19,20}, {0,3,2,62,211,1,218,145,39,3,0}, {0,0,0,5,71,0,64,39,13,2,0}, {1,0,1,77,197,0,172,152,109,12,1}, {0,0,3,37,152,0,132,87,58,2,1}}; END;
+    IF tbL == 7 THEN RETURN {{7,8,9,10,11,12,13,14,15}, {1,33,22,50,160,252,153,11,2}, {3,1,19,44,53,40,31,3,0}, {2,4,30,40,257,280,103,5,1}, {16,4,25,27,184,160,51,4,1}}; END;
+    IF tbL == 8 THEN RETURN {{6,7,8,8.1,9,10,10.3,11,12,13,14}, {1,8,156,0,79,230,0,139,60,10,1}, {0,1,26,0,9,51,0,68,34,5,0}, {0,20,104,1,121,185,0,148,115,25,3}, {0,5,57,0,43,145,1,131,73,17,0}}; END;
+    IF tbL == 9 THEN RETURN {{8,9,10,11,12,13,14,15,16,17,18}, {5,3,21,36,89,150,201,130,44,3,2}, {0,0,24,23,23,39,39,25,18,2,1}, {10,4,74,55,121,238,120,75,24,1,0}, {7,3,44,25,61,129,124,61,15,2,1}}; END;
+    IF tbL == 10 THEN RETURN {{8,9,10,11,12,13,14,15}, {19,23,21,212,286,96,27,0}, {42,28,20,52,41,11,0,0}, {87,56,34,235,194,84,31,1}, {52,78,47,103,111,50,29,2}}; END;
+    IF tbL == 11 THEN RETURN {{5,8,9,10,11,12,13,14,15}, {1,22,125,80,215,140,84,17,0}, {0,0,69,32,37,34,19,3,0}, {0,13,77,41,227,227,118,19,0}, {0,9,66,71,125,131,63,6,1}}; END;
+    IF tbL == 12 THEN RETURN {{9,10,11,12,13,13.2,14,14.2,15,15.2,16,16.2,17,18,19,20,21,21.2,22,23,24,28}, {2,3,1,52,28,3,49,0,113,1,117,0,104,83,68,43,7,1,5,3,1,0}, {0,0,0,7,42,0,46,0,35,0,25,0,13,6,8,5,2,0,3,1,0,1}, {0,6,7,82,89,0,97,1,123,0,106,1,100,56,29,13,7,0,5,0,0,0}, {0,1,7,54,58,0,76,1,75,0,59,0,59,37,22,13,4,0,5,0,1,0}}; END;
+    IF tbL == 13 THEN RETURN {{24.2,25.2,26,26.2,27,28,28.2,29,29.2,29.3,30,30.2,30.3,31,31.2,32,32.2,33,33.1,33.2,34,34.2,35,36,37,38,39}, {0,0,1,0,51,168,0,140,0,1,116,12,0,54,35,6,42,3,2,24,4,0,15,6,2,1,1}, {0,0,0,0,0,11,1,39,0,0,64,1,2,24,7,11,22,3,0,9,0,0,0,0,0,0,0}, {0,1,0,0,16,115,0,146,2,0,204,21,0,52,71,4,65,1,0,19,0,3,1,1,0,0,0}, {1,0,0,1,13,47,0,98,1,0,129,11,0,36,47,8,60,2,1,16,1,0,0,0,0,0,0}}; END;
+    IF tbL == 14 THEN RETURN {{10,11,12,13,14,14.3,15,15.3,16,16.3,17,17.3,18,18.3,19.3}, {10,31,44,69,176,5,108,20,75,70,19,34,2,16,5}, {0,6,9,26,12,0,54,0,39,3,14,17,3,10,1}, {2,56,84,48,57,2,108,42,98,44,34,96,4,36,11}, {3,13,42,54,55,2,65,24,83,24,20,70,3,12,2}}; END;
+    IF tbL == 15 THEN RETURN {{8,9,9.1,10,11,11.3,12,12.3,13,13.3,14,14.3,15,16,17}, {0,2,0,58,248,30,113,4,30,2,183,1,13,0,0}, {1,0,1,52,68,6,42,1,5,0,16,0,2,0,0}, {0,1,1,152,248,44,34,3,21,0,174,0,43,1,0}, {0,0,0,159,141,21,17,1,11,0,97,0,23,1,1}}; END;
+    IF tbL == 16 THEN RETURN {{15,16,17,18,19,20,21,22,23,24,25,26,27}, {1,38,69,29,95,71,93,94,71,57,53,10,3}, {0,4,11,26,35,31,3,10,32,25,9,7,1}, {1,27,134,53,87,113,27,25,76,83,74,22,0}, {0,14,80,38,91,60,15,27,66,36,37,8,0}}; END;
+    IF tbL == 17 THEN RETURN {{8,9,10,11,12,13,14,15,16,17,18,19}, {2,2,5,24,89,160,189,135,60,17,1,0}, {0,0,1,0,17,62,49,40,19,6,0,0}, {0,0,0,1,23,222,215,142,96,20,1,2}, {0,0,0,2,20,129,160,100,47,12,1,1}}; END;
+    IF tbL == 18 THEN RETURN {{14,15,16,17,17.1,17.3,18,18.1,18.3,19,19.1,19.3,20,20.1,20.3,21,22,22.2,23,24,24.3,25,26,27}, {1,53,46,114,3,3,173,1,3,101,6,3,71,2,0,44,25,0,20,9,0,6,0,0}, {0,8,2,16,0,0,51,0,0,34,0,1,38,0,0,19,11,0,5,2,1,3,2,1}, {0,23,16,92,0,15,124,0,18,90,0,3,80,0,0,93,69,0,50,34,0,12,2,1}, {0,21,20,36,0,8,84,0,6,89,1,3,73,0,1,53,32,1,27,8,0,3,3,3}}; END;
+    IF tbL == 19 THEN RETURN {{9,10,11,12,12.2,13,13.2,14,14.2,15,15.2,16,16.2,17,17.2,18.2}, {0,7,43,84,25,168,36,144,51,55,42,3,18,0,6,2}, {0,0,0,7,5,55,4,58,20,12,24,2,6,0,1,0}, {0,1,4,51,1,184,5,261,17,113,26,41,11,5,1,1}, {1,1,7,31,6,105,21,167,18,64,26,12,13,0,0,0}}; END;
+    IF tbL == 20 THEN RETURN {{8,10,11,12,13,14,15,16,17,18,19}, {5,28,99,37,2,53,172,131,143,10,4}, {0,0,39,1,0,2,60,44,43,4,1}, {0,0,101,9,5,41,232,276,54,4,0}, {0,7,30,6,4,13,201,165,43,3,0}}; END;
+  END;
+  RETURN {{0}, {0}, {0}, {0}, {0}};
+END;
+
+// The 20 CODIS core loci, in the order of pfTbl.
+pfLocs()
+BEGIN
+  RETURN {"CSF1PO", "FGA", "TH01", "TPOX", "vWA", "D3S1358", "D5S818", "D7S820", "D8S1179", "D13S317", "D16S539", "D18S51", "D21S11", "D1S1656", "D2S441", "D2S1338", "D10S1248", "D12S391", "D19S433", "D22S1045"};
+END;
+
+// How many people NIST typed in each group: half the largest count of
+// alleles at any of the 20 loci.
+pfPeople()
+BEGIN
+  RETURN {342, 97, 361, 236};
+END;
+// ---- END THE TABLE ----
+
+// Lucy's Table 14.3: how common the alleles of TPOX, vWA, and TH01
+// were among people convicted of an offense in Turkey (Lucy 2005,
+// p. 167, from Cakir and others, 2001).  Returns {alleles, how
+// common each is} for locus tkL, or two empty lists for any other
+// locus.  Lucy's vWA column adds up to 0.984, as printed.
+pfTurk(tkL)
+BEGIN
+  IF tkL == 4 THEN RETURN {{6, 8, 9, 10, 11, 12}, {0.006, 0.506, 0.094, 0.063, 0.294, 0.038}}; END;
+  IF tkL == 5 THEN RETURN {{14, 15, 16, 17, 18, 19, 20, 21}, {0.086, 0.067, 0.276, 0.300, 0.205, 0.048, 0.001, 0.001}}; END;
+  IF tkL == 3 THEN RETURN {{6, 7, 8, 9, 9.3, 10}, {0.295, 0.147, 0.184, 0.232, 0.026, 0.116}}; END;
+  RETURN {{}, {}};
+END;
+
+// The alleles of locus agL in the group on the screen, and for each
+// one how often it was counted and how common it is:
+// {alleles, counts, how common}.  For Lucy's table the counts are 0,
+// because Lucy gives only how common each allele is.  An allele that
+// a group's survey did not find is left out.
+pfAlls(agL)
+BEGIN
+  LOCAL agT, agA, agC, agN, agI, agV;
+  LOCAL agO, agK, agP, agM, agJ;
+  IF pfGrp == 5 THEN
+    agT := pfTurk(agL);
+    agM := SIZE(agT(1));
+    IF agM == 0 THEN RETURN {{}, {}, {}}; END;
+    RETURN {agT(1), MAKELIST(0, agI, 1, agM, 1), agT(2)};
+  END;
+  agT := pfTbl(agL);
+  agA := agT(1);
+  agC := agT(pfGrp + 1);
+  // first count the alleles that were found, then fill lists of that
+  // size (a list is never stretched past its end)
+  agN := 0; agM := 0;
+  FOR agI FROM 1 TO SIZE(agC) DO
+    agN := agN + agC(agI);
+    IF agC(agI) > 0 THEN agM := agM + 1; END;
+  END;
+  agO := MAKELIST(0, agI, 1, agM, 1);
+  agK := MAKELIST(0, agI, 1, agM, 1);
+  agP := MAKELIST(0, agI, 1, agM, 1);
+  agJ := 0;
+  FOR agI FROM 1 TO SIZE(agC) DO
+    agV := agC(agI);
+    IF agV > 0 THEN
+      agJ := agJ + 1;
+      agO(agJ) := agA(agI);
+      agK(agJ) := agV;
+      agP(agJ) := agV / agN;
+    END;
+  END;
+  RETURN {agO, agK, agP};
+END;
+
+// How many alleles the group's survey counted at locus ntL (twice the
+// number of people typed there); 0 for Lucy's table.
+pfTot(ntL)
+BEGIN
+  LOCAL ntT, ntC, ntI, ntN;
+  IF pfGrp == 5 THEN RETURN 0; END;
+  ntT := pfTbl(ntL);
+  ntC := ntT(pfGrp + 1);
+  ntN := 0;
+  FOR ntI FROM 1 TO SIZE(ntC) DO ntN := ntN + ntC(ntI); END;
+  RETURN ntN;
+END;
+
+// How common allele fqA is at locus fqL in the group on the screen,
+// or -1 when the group's table does not have it.
+pfFreq(fqL, fqA)
+BEGIN
+  LOCAL fqT, fqA1, fqP, fqI;
+  fqT := pfAlls(fqL);
+  fqA1 := fqT(1); fqP := fqT(3);
+  FOR fqI FROM 1 TO SIZE(fqA1) DO
+    IF fqA1(fqI) == fqA THEN RETURN fqP(fqI); END;
+  END;
+  RETURN -1;
+END;
+
+// 1 when the group on the screen has a table for locus haL.
+pfHas(haL)
+BEGIN
+  IF pfGrp == 5 THEN RETURN (haL >= 3 AND haL <= 5); END;
+  RETURN 1;
+END;
+
+// The group's name for a line of text.
+pfGrpS()
+BEGIN
+  RETURN pfGN(pfGrp);
+END;
+
+// Where the group's numbers come from, in a few words.
+pfSrcS()
+BEGIN
+  IF pfGrp == 5 THEN RETURN "Lucy, Table 14.3"; END;
+  RETURN pfF(pfNP(pfGrp), 0) + " people, NIST";
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// ---- locus gtL's chance with theta = gtT: the Balding-Nichols
+// formulas, which with theta = 0 are the product rule's p x p and
+// 2 p q (see the header) ----
+pfGt(gtL, gtT)
+BEGIN
+  LOCAL gtP, gtQ, gtD;
+  gtP := pfP1(gtL); gtQ := pfP2(gtL);
+  gtD := (1 + gtT) * (1 + 2 * gtT);
+  IF pfA1(gtL) == pfA2(gtL) THEN
+    RETURN (2 * gtT + (1 - gtT) * gtP) * (3 * gtT + (1 - gtT) * gtP) / gtD;
+  END;
+  RETURN 2 * (gtT + (1 - gtT) * gtP) * (gtT + (1 - gtT) * gtQ) / gtD;
+END;
+
+// ---- pfDCalc: a database search.  p = 1 / pfDX is the profile's
+// chance with theta, unless the student typed X; the chance of no
+// match by coincidence among N people is (1 - p)^N = e^(N ln(1 - p)) ----
+pfDCalc()
+BEGIN
+  LOCAL dcX;
+  IF pfDT == 0 THEN pfDX := 1 / pfVB; END;
+  pfDE := pfDN / pfDX;
+  dcX := pfDN * pfL1p(-1 / pfDX);
+  pfDP := -pfEm1(dcX);
+  pfDQ := EXP(dcX);
+END;
+
+// ---- pfCalc: every locus's chance both ways, the profile's chance
+// both ways (multiplied for the numbers, and its logarithm added up
+// for the chart), and the chart's top ----
+pfCalc()
+BEGIN
+  LOCAL caL, caM, caH, caB;
+  pfLH := 0; pfLB := 0; pfVH := 1; pfVB := 1; pfN := 0;
+  FOR caL FROM 1 TO 20 DO pfIx(caL) := 0; END;
+  FOR caL FROM 1 TO 20 DO
+    IF pfOn(caL) == 1 THEN
+      caH := pfGt(caL, 0);
+      caB := pfGt(caL, pfTh);
+      pfVH := pfVH * caH;
+      pfVB := pfVB * caB;
+      pfHW(caL) := LOG(caH);
+      pfBN(caL) := LOG(caB);
+      pfLH := pfLH + pfHW(caL);
+      pfLB := pfLB + pfBN(caL);
+      pfN := pfN + 1;
+      pfIx(pfN) := caL;
+    END;
+  END;
+  // the chart reaches from 1 up to the larger of the two totals, in
+  // whole steps of a whole number of powers of ten
+  caM := MAX(1, MAX(-pfLH, -pfLB));
+  pfHs := MAX(1, pfNice(caM / 5));
+  pfHi := pfHs * CEILING(caM / pfHs - 0.0000001);
+  IF pfSel > 0 THEN
+    IF pfOn(pfSel) == 0 THEN pfSel := 0; END;
+  END;
+  IF pfSel == 0 THEN pfSel := pfIx(1); END;
+  pfDCalc();
+END;
+
+// The chance that a parent with alleles ptA and ptB passes on allele
+// ptX: 1/2 for each of its alleles that is ptX.
+pfPass(ptA, ptB, ptX)
+BEGIN
+  RETURN ((ptA == ptX) + (ptB == ptX)) / 2;
+END;
+
+// ---- the paternity index at locus piL, as {numerator, denominator}
+// (Lucy 2005, Section 15.1; see the header) ----
+pfPIx(piL)
+BEGIN
+  LOCAL piC1, piC2, piN, piD, piMa, piMb;
+  piC1 := pfC1(piL); piC2 := pfC2(piL);
+  piMa := pfPass(pfM1(piL), pfM2(piL), piC1);
+  piMb := pfPass(pfM1(piL), pfM2(piL), piC2);
+  IF piC1 == piC2 THEN
+    piN := piMa * pfPass(pfF1(piL), pfF2(piL), piC1);
+    piD := piMa * pfQ1(piL);
+  ELSE
+    piN := piMa * pfPass(pfF1(piL), pfF2(piL), piC2) + piMb * pfPass(pfF1(piL), pfF2(piL), piC1);
+    piD := piMa * pfQ2(piL) + piMb * pfQ1(piL);
+  END;
+  RETURN {piN, piD};
+END;
+
+// ---- pfQCalc: every trio's index, their product, the exclusions,
+// and the chart's reach ----
+pfQCalc()
+BEGIN
+  LOCAL qcL, qcV, qcM;
+  pfLPI := 0; pfVPI := 1; pfExc := 0; pfQN := 0; qcM := 0;
+  FOR qcL FROM 1 TO 20 DO pfQx(qcL) := 0; END;
+  FOR qcL FROM 1 TO 20 DO
+    IF pfQOn(qcL) == 1 THEN
+      qcV := pfPIx(qcL);
+      pfPI(qcL) := qcV(1) / qcV(2);
+      pfQN := pfQN + 1;
+      pfQx(pfQN) := qcL;
+      IF qcV(1) == 0 THEN
+        pfExc := pfExc + 1;
+      ELSE
+        pfVPI := pfVPI * pfPI(qcL);
+        pfLPI := pfLPI + LOG(pfPI(qcL));
+        qcM := MAX(qcM, ABS(LOG(pfPI(qcL))));
+      END;
+    END;
+  END;
+  pfQR := MAX(1, CEILING(qcM));
+  IF pfQS > 0 THEN
+    IF pfQOn(pfQS) == 0 THEN pfQS := 0; END;
+  END;
+  IF pfQS == 0 THEN pfQS := pfQx(1); END;
+END;
+
+// The log10 of the chance that the alleged father is the father,
+// from the log10 of the odds for it.  With odds O the chance is
+// O / (1 + O), worked out so that neither 1 + O nor O can overflow.
+pfPHp(phL)
+BEGIN
+  IF phL >= 0 THEN
+    IF phL > 300 THEN RETURN 0; END;
+    RETURN -LOG(1 + 10 ^ (-phL));
+  END;
+  IF phL < -300 THEN RETURN phL; END;
+  RETURN phL - LOG(1 + 10 ^ phL);
+END;
+
+// The chance that he is the father after the evidence, when the
+// chance before it was prV (from 0.01 to 0.99), as text.
+pfAfterS(prV)
+BEGIN
+  LOCAL asL;
+  IF pfExc > 0 THEN RETURN "0"; END;
+  asL := pfPHp(pfLPI + LOG(prV / (1 - prV)));
+  IF asL < -300 THEN RETURN pfEL(asL, 3); END;
+  RETURN pfPr(10 ^ asL);
+END;
+
+// The combined paternity index as text: 0 when a locus excludes him.
+pfCPIs()
+BEGIN
+  IF pfExc > 0 THEN RETURN "0"; END;
+  RETURN pfIn(pfVPI);
+END;
+
+
+// ------------------------------------------------------------
+// DRAWING HELPERS
+// ------------------------------------------------------------
+
+// A small filled disc: an octagon, because rings drawn with ARC_P
+// leave holes (GfxProbe T09).
+pfDisc(dsX, dsY, dsR, dsC)
+BEGIN
+  LOCAL dsH;
+  dsH := ROUND(dsR * 0.7, 0);
+  FILLPOLY_P(G1, {{dsX - dsR, dsY}, {dsX - dsH, dsY - dsH}, {dsX, dsY - dsR}, {dsX + dsH, dsY - dsH},
+    {dsX + dsR, dsY}, {dsX + dsH, dsY + dsH}, {dsX, dsY + dsR}, {dsX - dsH, dsY + dsH}}, dsC);
+END;
+
+// The frame of the plot box, as four lines.
+pfBox()
+BEGIN
+  LINE_P(G1, pfXL, pfYT, pfXR, pfYT, pfGRAY);
+  LINE_P(G1, pfXL, pfYB, pfXR, pfYB, pfGRAY);
+  LINE_P(G1, pfXL, pfYT, pfXL, pfYB, pfGRAY);
+  LINE_P(G1, pfXR, pfYT, pfXR, pfYB, pfGRAY);
+END;
+
+// The profile chart's row for a value of log10(1 / chance): 0 at the
+// bottom of the box and pfHi at the top.
+pfYv(yvV)
+BEGIN
+  RETURN pfYB - IP(yvV / pfHi * (pfYB - pfYT) + 0.5);
+END;
+
+// The paternity chart's row for a value of log10(PI): 0 (a PI of 1)
+// on the middle line, pfQR at the top, and -pfQR at the bottom.
+pfYq(yqV)
+BEGIN
+  RETURN pfQM - IP(yqV / pfQR * (pfQM - pfYT) + 0.5);
+END;
+
+// The theta track's column for theta = txV (from 0 to 0.1).
+pfXt(txV)
+BEGIN
+  RETURN pfXL + IP(txV / 0.1 * (pfXR - pfXL) + 0.5);
+END;
+
+// The database chart's column for a database of N people, from 1 at
+// the left to 1E10 at the right.
+pfXn(xnV)
+BEGIN
+  RETURN pfXL + IP(LOG(xnV) / 10 * (pfXR - pfXL) + 0.5);
+END;
+
+// The numbers of the slots under a chart of nlN bars: every one when
+// the slots are wide enough, and otherwise the first and every fifth.
+pfSlots(nlN, nlW, nlY)
+BEGIN
+  LOCAL nlI, nlS, nlK;
+  nlK := 1;
+  IF nlW < 13 THEN nlK := 5; END;
+  FOR nlI FROM 1 TO nlN DO
+    IF nlI == 1 OR nlI MOD nlK == 0 THEN
+      nlS := STRING(nlI, 2, 0);
+      TEXTOUT_P(nlS, G1, pfXL + IP((nlI - 0.5) * nlW) - IP(pfTW(nlS) / 2), nlY, 1, pfGRAY, 14);
+    END;
+  END;
+END;
+
+// The two lines under a chart: a note that lasts one frame, or the
+// page's standing hint.
+pfHint(hnA, hnB)
+BEGIN
+  IF DIM(pfNote) > 0 THEN
+    TEXTOUT_P(pfNote, G1, 6, 193, 1, pfORNG, 196);
+    TEXTOUT_P(pfNot2, G1, 6, 205, 1, pfORNG, 196);
+  ELSE
+    TEXTOUT_P(hnA, G1, 6, 193, 1, pfGRAY, 196);
+    TEXTOUT_P(hnB, G1, 6, 205, 1, pfGRAY, 196);
+  END;
+END;
+
+// Where locus psL stands among the profile's loci (1 for the first).
+pfPos(psL)
+BEGIN
+  LOCAL pzI;
+  FOR pzI FROM 1 TO pfN DO
+    IF pfIx(pzI) == psL THEN RETURN pzI; END;
+  END;
+  RETURN 0;
+END;
+
+// The same for the paternity loci.
+pfQPos(qpL)
+BEGIN
+  LOCAL qzI;
+  FOR qzI FROM 1 TO pfQN DO
+    IF pfQx(qzI) == qpL THEN RETURN qzI; END;
+  END;
+  RETURN 0;
+END;
+
+
+// A page's frame and title.
+pfPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, pfWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+pfLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+pfPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, pfFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN pfWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE PROFILE: stairs of powers of ten, and theta
+// ------------------------------------------------------------
+pfDrawP()
+BEGIN
+  LOCAL dpI, dpL, dpW, dpX, dpY0, dpY1;
+  LOCAL dpS, dpG0, dpG1, dpK, dpC, dpT;
+  DIMGROB_P(G1, 320, 240, pfWHT);
+  TEXTOUT_P("How rare is this DNA profile?", G1, 6, 3, 1, pfBLK, 196);
+  TEXTOUT_P("1 in", G1, 4, 16, 1, pfGRAY, 26);
+  // ---- the grid: a line at every step of powers of ten ----
+  dpK := 0;
+  WHILE dpK <= pfHi + 0.0000001 DO
+    dpY0 := pfYv(dpK);
+    LINE_P(G1, pfXL, dpY0, pfXR, dpY0, pfGRID);
+    dpS := pfPow(ROUND(dpK, 0));
+    TEXTOUT_P(dpS, G1, MAX(0, pfXL - 3 - pfTW(dpS)), dpY0 - 5, 1, pfGRAY, 30);
+    dpK := dpK + pfHs;
+  END;
+  pfBox();
+  // ---- the stairs: each locus's bar climbs from the profile's total
+  //      before it to the total after it.  Gray steps: the product rule
+  //      (theta = 0); blue bars: with theta ----
+  dpW := (pfXR - pfXL) / pfN;
+  dpG0 := 0; dpT := 0;
+  FOR dpI FROM 1 TO pfN DO
+    dpL := pfIx(dpI);
+    dpX := pfXL + IP((dpI - 1) * dpW);
+    dpC := pfXL + IP(dpI * dpW);
+    dpG1 := dpG0 - pfHW(dpL);
+    LINE_P(G1, dpX, pfYv(dpG1), dpC, pfYv(dpG1), pfGRAY);
+    IF dpI > 1 THEN LINE_P(G1, dpX, pfYv(dpG0), dpX, pfYv(dpG1), pfGRAY); END;
+    dpY0 := pfYv(dpT);
+    dpT := dpT - pfBN(dpL);
+    dpY1 := pfYv(dpT);
+    IF dpL == pfSel THEN
+      RECT_P(G1, dpX + 1, MIN(dpY0, dpY1), dpC - 1, MAX(dpY0, dpY1), pfBLUE, pfBLUE);
+    ELSE
+      RECT_P(G1, dpX + 1, MIN(dpY0, dpY1), dpC - 1, MAX(dpY0, dpY1), pfBLUE, pfLBLU);
+    END;
+    dpG0 := dpG1;
+  END;
+  pfSlots(pfN, dpW, pfYB + 3);
+  // ---- the theta track: from 0 to 0.1, a tick every 0.01 ----
+  LINE_P(G1, pfXL, pfTkY, pfXR, pfTkY, pfGRAY);
+  FOR dpI FROM 0 TO 10 DO
+    dpX := pfXt(dpI / 100);
+    LINE_P(G1, dpX, pfTkY - 2, dpX, pfTkY + 2, pfGRAY);
+  END;
+  TEXTOUT_P("0", G1, pfXL - 2, pfTkY + 6, 1, pfGRAY, 10);
+  TEXTOUT_P("0.05", G1, pfXt(0.05) - 9, pfTkY + 6, 1, pfGRAY, 24);
+  TEXTOUT_P("0.1", G1, pfXR - 15, pfTkY + 6, 1, pfGRAY, 20);
+  TEXTOUT_P("θ", G1, 14, pfTkY - 6, 1, pfRED, 12);
+  pfDisc(pfXt(pfTh), pfTkY, 4, pfRED);
+  // ---- the numbers at the right ----
+  TEXTOUT_P(pfGrpS(), G1, 206, 26, 1, pfBLK, 110);
+  TEXTOUT_P(pfSrcS(), G1, 206, 38, 1, pfGRAY, 110);
+  TEXTOUT_P("θ = " + pfT(pfTh), G1, 206, 52, 1, pfRED, 110);
+  TEXTOUT_P("Product rule:", G1, 206, 66, 1, pfGRAY, 110);
+  TEXTOUT_P("1 in " + pfIn(1 / pfVH), G1, 206, 78, 1, pfGRAY, 110);
+  TEXTOUT_P("With θ:", G1, 206, 92, 1, pfBLUE, 110);
+  TEXTOUT_P("1 in " + pfIn(1 / pfVB), G1, 206, 104, 1, pfBLUE, 110);
+  TEXTOUT_P("LR = " + pfIn(1 / pfVB), G1, 206, 118, 2, pfBLK, 110);
+  // ---- the locus picked ----
+  dpL := pfSel;
+  TEXTOUT_P("Locus " + STRING(pfPos(dpL), 2, 0) + ": " + pfLocN(dpL), G1, 206, 140, 1, pfBLUE, 110);
+  dpS := pfAl(pfA1(dpL)) + ", " + pfAl(pfA2(dpL));
+  IF pfPT(dpL) == 1 THEN dpS := dpS + "  typed"; END;
+  TEXTOUT_P(dpS, G1, 206, 152, 1, pfBLK, 110);
+  IF pfA1(dpL) == pfA2(dpL) THEN
+    TEXTOUT_P(pfFs(dpL, pfP1(dpL)) + " twice", G1, 206, 164, 1, pfGRAY, 110);
+  ELSE
+    TEXTOUT_P(pfFs(dpL, pfP1(dpL)) + ", " + pfFs(dpL, pfP2(dpL)), G1, 206, 164, 1, pfGRAY, 110);
+  END;
+  TEXTOUT_P("1 in " + pfIn(1 / pfGt(dpL, pfTh)), G1, 206, 176, 1, pfBLUE, 110);
+  pfHint("Drag θ, or press Left and Right.", "Tap a bar to see its locus.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Locus", "Group", "θ", "Pater.", "Search", "Menu"});
+END;
+
+// ---- a new theta: the arithmetic again.  Returns 1 if it changed ----
+pfSetT(stV)
+BEGIN
+  stV := ROUND(MAX(0, MIN(0.1, stV)), 6);
+  IF stV == pfTh THEN RETURN 0; END;
+  pfTh := stV;
+  pfCalc();
+  RETURN 1;
+END;
+
+// The Left and Right keys (0.001), and Up and Down (0.01).
+pfArrowT(atD)
+BEGIN
+  IF pfSetT(ROUND(pfTh + atD, 3)) == 0 THEN
+    pfNote := "θ is already at the end of its track,";
+    pfNot2 := "which runs from 0 to 0.1.";
+  END;
+END;
+
+// A finger on the theta track: the red disc goes to the finger and
+// follows it until the finger lifts (or a key is pressed).
+pfDragT(dtX)
+BEGIN
+  LOCAL dtM, dtM1, dtK;
+  IF pfSetT(ROUND((dtX - pfXL) / (pfXR - pfXL) * 0.1, 3)) == 1 THEN pfDrawP(); END;
+  REPEAT
+    dtM := MOUSE;
+    dtM1 := dtM(1);
+    dtK := GETKEY;
+    IF SIZE(dtM1) > 0 THEN
+      IF pfSetT(ROUND((dtM1(1) - pfXL) / (pfXR - pfXL) * 0.1, 3)) == 1 THEN pfDrawP(); END;
+    END;
+  UNTIL SIZE(dtM1) == 0 OR dtK > -1;
+  pfDrain();
+END;
+
+// ---- theta, typed ----
+pfFormT()
+BEGIN
+  LOCAL ftV, ftOK;
+  ftV := pfTh;
+  ftOK := INPUT({{ftV,[0]}}, "θ, the co-ancestry coefficient", {"θ:"},
+    {"From 0 to 0.1; Weir (2021): 0.01 to 0.05"});
+  pfAfter();
+  IF ftOK <> 1 THEN RETURN 0; END;
+  IF ftV < 0 OR ftV > 0.1 THEN
+    MSGBOX("θ must be from 0 to 0.1, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  pfTh := ftV;
+  pfCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// CHANGING THE PROFILE
+// ------------------------------------------------------------
+
+// 1 when an allele is not a number of repeats from 1 to 99 with at
+// most one decimal (9, 9.3 and 30.2 are allowed).
+pfBadA(baV)
+BEGIN
+  IF baV < 1 OR baV > 99 THEN RETURN 1; END;
+  IF ROUND(baV, 1) <> baV THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// The name of the table on the screen, for a sentence.
+pfTabS()
+BEGIN
+  IF pfGrp == 5 THEN RETURN "Lucy's Table 14.3"; END;
+  RETURN "NIST's table of " + pfGN(pfGrp) + " people";
+END;
+
+// Locus alL's two alleles, chosen from the group's table.  Returns 1
+// when the student chose both.
+pfAlle(alL)
+BEGIN
+  LOCAL alT, alS, alI, alJ, alK, alN;
+  LOCAL alA, alC, alP, alX, alY;
+  IF pfHas(alL) == 0 THEN
+    MSGBOX("Lucy's Table 14.3 has only TPOX, vWA, and TH01, so nothing was changed.  Type the alleles and frequencies of " + pfLocN(alL) + " instead.");
+    pfAfter(); RETURN 0;
+  END;
+  alT := pfAlls(alL);
+  alA := alT(1); alC := alT(2); alP := alT(3);
+  alN := pfTot(alL);
+  alS := MAKELIST("", alI, 1, SIZE(alA), 1);
+  FOR alI FROM 1 TO SIZE(alA) DO
+    IF pfGrp == 5 THEN
+      alS(alI) := pfAl(alA(alI)) + ": " + pfT(alP(alI));
+    ELSE
+      alS(alI) := pfAl(alA(alI)) + ": " + STRING(alC(alI), 2, 0) + " of " + pfF(alN, 0);
+    END;
+  END;
+  alJ := 0;
+  CHOOSE(alJ, pfLocN(alL) + ": the first allele", alS);
+  pfAfter();
+  IF alJ == 0 THEN RETURN 0; END;
+  alK := 0;
+  CHOOSE(alK, pfLocN(alL) + ": the second allele", alS);
+  pfAfter();
+  IF alK == 0 THEN RETURN 0; END;
+  // the smaller allele first
+  IF alA(alJ) > alA(alK) THEN alX := alK; alY := alJ; ELSE alX := alJ; alY := alK; END;
+  pfA1(alL) := alA(alX); pfA2(alL) := alA(alY);
+  pfP1(alL) := alP(alX); pfP2(alL) := alP(alY);
+  pfPT(alL) := 0; pfOn(alL) := 1; pfSel := alL;
+  pfCalc();
+  RETURN 1;
+END;
+
+// Locus flL's alleles and frequencies, typed.
+pfFormLoc(flL)
+BEGIN
+  LOCAL flA, flB, flP, flQ, flOK, flV;
+  flA := pfA1(flL); flB := pfA2(flL); flP := pfP1(flL); flQ := pfP2(flL);
+  IF pfOn(flL) == 0 THEN flA := 10; flB := 11; flP := 0.1; flQ := 0.1; END;
+  flOK := INPUT({{flA,[0]},{flB,[0]},{flP,[0]},{flQ,[0]}}, "Type the alleles of " + pfLocN(flL),
+    {"Allele 1:", "Allele 2:", "Frequency 1:", "Frequency 2:"},
+    {"Its repeats: 1 to 99, such as 9 or 9.3", "Its repeats: 1 to 99, such as 9 or 9.3",
+     "How common allele 1 is: 0.0001 to 1", "How common allele 2 is: 0.0001 to 1"});
+  pfAfter();
+  IF flOK <> 1 THEN RETURN 0; END;
+  IF pfBadA(flA) == 1 OR pfBadA(flB) == 1 THEN
+    MSGBOX("An allele is a number of repeats from 1 to 99, with at most one decimal, such as 9 or 9.3, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  IF flP < 0.0001 OR flP > 1 OR flQ < 0.0001 OR flQ > 1 THEN
+    MSGBOX("Each frequency must be from 0.0001 to 1, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  IF flA == flB AND flP <> flQ THEN
+    MSGBOX("The two alleles are the same, so their two frequencies must be the same too.  Nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  IF flA <> flB AND flP + flQ > 1 THEN
+    MSGBOX("Two different alleles cannot be more common together than all the alleles, so their frequencies must add up to 1 or less.  Nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  // the smaller allele first
+  IF flA > flB THEN
+    flV := flA; flA := flB; flB := flV;
+    flV := flP; flP := flQ; flQ := flV;
+  END;
+  pfA1(flL) := flA; pfA2(flL) := flB; pfP1(flL) := flP; pfP2(flL) := flQ;
+  pfPT(flL) := 1; pfOn(flL) := 1; pfSel := flL;
+  pfCalc();
+  RETURN 1;
+END;
+
+// ---- take the locus picked out of the profile ----
+pfOut()
+BEGIN
+  IF pfN <= 1 THEN
+    MSGBOX("A profile needs at least one locus, so " + pfLocN(pfSel) + " was not taken out.");
+    pfAfter(); RETURN 0;
+  END;
+  pfOn(pfSel) := 0; pfPT(pfSel) := 0;
+  pfCalc();
+  RETURN 1;
+END;
+
+// ---- add a locus: choose one that the profile does not have ----
+pfAdd()
+BEGIN
+  LOCAL adI, adJ, adS, adL, adK;
+  adK := 0;
+  FOR adI FROM 1 TO 20 DO
+    IF pfOn(adI) == 0 THEN adK := adK + 1; END;
+  END;
+  IF adK == 0 THEN
+    MSGBOX("The profile already has all 20 loci, so there is none to add.");
+    pfAfter(); RETURN 0;
+  END;
+  adS := MAKELIST("", adI, 1, adK, 1);
+  adL := MAKELIST(0, adI, 1, adK, 1);
+  adJ := 0;
+  FOR adI FROM 1 TO 20 DO
+    IF pfOn(adI) == 0 THEN adJ := adJ + 1; adS(adJ) := pfLocN(adI); adL(adJ) := adI; END;
+  END;
+  adI := 0;
+  CHOOSE(adI, "Add a locus", adS);
+  pfAfter();
+  IF adI == 0 THEN RETURN 0; END;
+  IF pfHas(adL(adI)) == 1 THEN RETURN pfAlle(adL(adI)); END;
+  RETURN pfFormLoc(adL(adI));
+END;
+
+// ---- the Locus key: what to do with the locus picked ----
+pfLocus()
+BEGIN
+  LOCAL lcI;
+  lcI := 0;
+  CHOOSE(lcI, "Locus " + pfLocN(pfSel), {"Choose its two alleles", "Type alleles and frequencies", "Take it out of the profile", "Add a locus to the profile"});
+  pfAfter();
+  IF lcI == 1 THEN pfAlle(pfSel); END;
+  IF lcI == 2 THEN pfFormLoc(pfSel); END;
+  IF lcI == 3 THEN pfOut(); END;
+  IF lcI == 4 THEN pfAdd(); END;
+END;
+
+// A sentence for an allele that the table on the screen lacks.
+pfMissS(mzL, mzA)
+BEGIN
+  RETURN "Allele " + pfAl(mzA) + " at " + pfLocN(mzL) + " is not in " + pfTabS() + ".";
+END;
+
+// "" when every allele that came from a table (in the profile and in
+// the trios) is in the table on the screen; otherwise a sentence that
+// names the first one that is not.
+pfMiss()
+BEGIN
+  LOCAL msL;
+  FOR msL FROM 1 TO 20 DO
+    IF pfOn(msL) == 1 AND pfPT(msL) == 0 THEN
+      IF pfHas(msL) == 0 THEN RETURN pfTabS() + " has no " + pfLocN(msL) + "."; END;
+      IF pfFreq(msL, pfA1(msL)) < 0 THEN RETURN pfMissS(msL, pfA1(msL)); END;
+      IF pfFreq(msL, pfA2(msL)) < 0 THEN RETURN pfMissS(msL, pfA2(msL)); END;
+    END;
+    IF pfQOn(msL) == 1 THEN
+      IF pfHas(msL) == 0 THEN RETURN pfTabS() + " has no " + pfLocN(msL) + "."; END;
+      IF pfFreq(msL, pfC1(msL)) < 0 THEN RETURN pfMissS(msL, pfC1(msL)); END;
+      IF pfFreq(msL, pfC2(msL)) < 0 THEN RETURN pfMissS(msL, pfC2(msL)); END;
+    END;
+  END;
+  RETURN "";
+END;
+
+// Every allele that came from a table, looked up again in the table
+// on the screen (after pfMiss has said that all of them are there).
+pfLookup()
+BEGIN
+  LOCAL luL;
+  FOR luL FROM 1 TO 20 DO
+    IF pfOn(luL) == 1 AND pfPT(luL) == 0 THEN
+      pfP1(luL) := pfFreq(luL, pfA1(luL));
+      pfP2(luL) := pfFreq(luL, pfA2(luL));
+    END;
+    IF pfQOn(luL) == 1 THEN
+      pfQ1(luL) := pfFreq(luL, pfC1(luL));
+      pfQ2(luL) := pfFreq(luL, pfC2(luL));
+    END;
+  END;
+END;
+
+// ---- the Group key: whose allele frequencies to use ----
+pfGroup()
+BEGIN
+  LOCAL gpI, gpOld, gpM;
+  gpI := 0;
+  CHOOSE(gpI, "Whose allele frequencies?", {"African American (NIST)", "Asian (NIST)", "Caucasian (NIST)", "Hispanic (NIST)", "Turkey (Lucy, 3 loci)"});
+  pfAfter();
+  IF gpI == 0 THEN RETURN 0; END;
+  gpOld := pfGrp; pfGrp := gpI;
+  gpM := pfMiss();
+  IF DIM(gpM) > 0 THEN
+    pfGrp := gpOld;
+    MSGBOX(gpM + "  So the group was not changed.");
+    pfAfter(); RETURN 0;
+  END;
+  pfLookup();
+  pfCalc(); pfQCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// PATERNITY: the index at each locus
+// ------------------------------------------------------------
+pfDrawQ()
+BEGIN
+  LOCAL dqI, dqL, dqW, dqX, dqC, dqY;
+  LOCAL dqS, dqK, dqStp, dqCol, dqF;
+  DIMGROB_P(G1, 320, 240, pfWHT);
+  TEXTOUT_P("Paternity: the index at each locus", G1, 6, 3, 1, pfBLK, 196);
+  TEXTOUT_P("PI", G1, 4, 16, 1, pfGRAY, 26);
+  // ---- the grid: the line of a PI of 1 in the middle, and powers of
+  //      ten above and below it ----
+  dqStp := MAX(1, pfNice(pfQR / 3));
+  dqK := -pfQR;
+  WHILE dqK <= pfQR + 0.0000001 DO
+    dqY := pfYq(dqK);
+    IF dqK == 0 THEN
+      LINE_P(G1, pfXL, dqY, pfXR, dqY, pfGRAY);
+    ELSE
+      LINE_P(G1, pfXL, dqY, pfXR, dqY, pfGRID);
+    END;
+    dqS := pfPow(ROUND(dqK, 0));
+    TEXTOUT_P(dqS, G1, MAX(0, pfXL - 3 - pfTW(dqS)), dqY - 5, 1, pfGRAY, 30);
+    dqK := dqK + dqStp;
+  END;
+  pfBox();
+  // ---- a bar for each locus: up for a PI above 1 (blue), down for a
+  //      PI below 1 (magenta), and a red X for an exclusion ----
+  dqW := (pfXR - pfXL) / pfQN;
+  FOR dqI FROM 1 TO pfQN DO
+    dqL := pfQx(dqI);
+    dqX := pfXL + IP((dqI - 1) * dqW);
+    dqC := pfXL + IP(dqI * dqW);
+    IF pfPI(dqL) == 0 THEN
+      dqF := IP((dqX + dqC) / 2);
+      LINE_P(G1, dqF - 3, pfQM - 3, dqF + 3, pfQM + 3, pfRED);
+      LINE_P(G1, dqF - 3, pfQM + 3, dqF + 3, pfQM - 3, pfRED);
+    ELSE
+      dqY := pfYq(LOG(pfPI(dqL)));
+      dqCol := pfBLUE;
+      IF pfPI(dqL) < 1 THEN dqCol := pfMAG; END;
+      IF dqL == pfQS THEN
+        RECT_P(G1, dqX + 1, MIN(dqY, pfQM), dqC - 1, MAX(dqY, pfQM), dqCol, dqCol);
+      ELSE
+        IF pfPI(dqL) < 1 THEN
+          RECT_P(G1, dqX + 1, MIN(dqY, pfQM), dqC - 1, MAX(dqY, pfQM), dqCol, pfLMAG);
+        ELSE
+          RECT_P(G1, dqX + 1, MIN(dqY, pfQM), dqC - 1, MAX(dqY, pfQM), dqCol, pfLBLU);
+        END;
+      END;
+    END;
+  END;
+  pfSlots(pfQN, dqW, pfYB + 3);
+  // ---- the numbers at the right ----
+  TEXTOUT_P(pfGrpS(), G1, 206, 26, 1, pfBLK, 110);
+  TEXTOUT_P(pfSrcS(), G1, 206, 38, 1, pfGRAY, 110);
+  TEXTOUT_P("All loci: PI =", G1, 206, 54, 1, pfGRAY, 110);
+  TEXTOUT_P(pfCPIs(), G1, 206, 66, 2, pfBLK, 110);
+  IF pfExc > 0 THEN
+    TEXTOUT_P("He is excluded.", G1, 206, 86, 1, pfRED, 110);
+  ELSE
+    TEXTOUT_P("If the chance before", G1, 206, 86, 1, pfGRAY, 110);
+    TEXTOUT_P("is 1/2, after: " + pfAfterS(0.5), G1, 206, 98, 1, pfBLUE, 110);
+  END;
+  // ---- the locus picked ----
+  dqL := pfQS;
+  TEXTOUT_P("Locus " + STRING(pfQPos(dqL), 2, 0) + ": " + pfLocN(dqL), G1, 206, 118, 1, pfBLUE, 110);
+  TEXTOUT_P("child " + pfAl(pfC1(dqL)) + ", " + pfAl(pfC2(dqL)), G1, 206, 130, 1, pfBLK, 110);
+  TEXTOUT_P("mother " + pfAl(pfM1(dqL)) + ", " + pfAl(pfM2(dqL)), G1, 206, 142, 1, pfBLK, 110);
+  TEXTOUT_P("alleged father:", G1, 206, 154, 1, pfBLK, 110);
+  TEXTOUT_P(pfAl(pfF1(dqL)) + ", " + pfAl(pfF2(dqL)), G1, 206, 166, 1, pfBLK, 110);
+  IF pfPI(dqL) == 0 THEN
+    TEXTOUT_P("PI = 0: he lacks the", G1, 206, 180, 1, pfRED, 110);
+    TEXTOUT_P("father's allele", G1, 206, 192, 1, pfRED, 110);
+  ELSE
+    TEXTOUT_P("PI = " + pfSig(pfPI(dqL), 4), G1, 206, 180, 1, pfBLUE, 110);
+  END;
+  pfHint("Tap a bar to see its locus.", "Chance key: other chances before.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Trio", "Group", "Chance", "Profile", "Search", "Menu"});
+END;
+
+// ---- the three people's alleles at locus fqL, typed ----
+pfFormQ(fqL)
+BEGIN
+  LOCAL fqC1, fqC2, fqM1, fqM2, fqF1, fqF2;
+  LOCAL fqOK, fqV, fqP, fqQ, fqT;
+  IF pfHas(fqL) == 0 THEN
+    MSGBOX("Lucy's Table 14.3 has only TPOX, vWA, and TH01, so nothing was changed.  A trio at " + pfLocN(fqL) + " needs one of NIST's groups (the Group key).");
+    pfAfter(); RETURN 0;
+  END;
+  IF pfQOn(fqL) == 1 THEN
+    fqC1 := pfC1(fqL); fqC2 := pfC2(fqL); fqM1 := pfM1(fqL);
+    fqM2 := pfM2(fqL); fqF1 := pfF1(fqL); fqF2 := pfF2(fqL);
+  ELSE
+    // a start: the group's first two alleles at this locus
+    fqT := pfAlls(fqL);
+    fqT := fqT(1);
+    fqC1 := fqT(1); fqC2 := fqT(MIN(2, SIZE(fqT)));
+    fqM1 := fqC1; fqM2 := fqC1; fqF1 := fqC2; fqF2 := fqC2;
+  END;
+  fqOK := INPUT({{fqC1,[0]},{fqC2,[0]},{fqM1,[0]},{fqM2,[0]},{fqF1,[0]},{fqF2,[0]}}, "The trio at " + pfLocN(fqL),
+    {"Child:", "and:", "Mother:", "and:", "Father:", "and:"},
+    {"The child's first allele", "The child's second allele", "The mother's first allele",
+     "The mother's second allele", "The alleged father's first allele", "The alleged father's second allele"});
+  pfAfter();
+  IF fqOK <> 1 THEN RETURN 0; END;
+  IF pfBadA(fqC1) + pfBadA(fqC2) + pfBadA(fqM1) + pfBadA(fqM2) + pfBadA(fqF1) + pfBadA(fqF2) > 0 THEN
+    MSGBOX("An allele is a number of repeats from 1 to 99, with at most one decimal, such as 9 or 9.3, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  IF pfPass(fqM1, fqM2, fqC1) + pfPass(fqM1, fqM2, fqC2) == 0 THEN
+    MSGBOX("The mother has neither of the child's alleles at " + pfLocN(fqL) + ", so she cannot be the child's mother as typed.  Nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  fqP := pfFreq(fqL, fqC1); fqQ := pfFreq(fqL, fqC2);
+  IF fqP < 0 THEN
+    MSGBOX(pfMissS(fqL, fqC1) + "  So its frequency is not known, and nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  IF fqQ < 0 THEN
+    MSGBOX(pfMissS(fqL, fqC2) + "  So its frequency is not known, and nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  // each pair with its smaller allele first
+  IF fqC1 > fqC2 THEN fqV := fqC1; fqC1 := fqC2; fqC2 := fqV; fqV := fqP; fqP := fqQ; fqQ := fqV; END;
+  IF fqM1 > fqM2 THEN fqV := fqM1; fqM1 := fqM2; fqM2 := fqV; END;
+  IF fqF1 > fqF2 THEN fqV := fqF1; fqF1 := fqF2; fqF2 := fqV; END;
+  pfC1(fqL) := fqC1; pfC2(fqL) := fqC2; pfM1(fqL) := fqM1;
+  pfM2(fqL) := fqM2; pfF1(fqL) := fqF1; pfF2(fqL) := fqF2;
+  pfQ1(fqL) := fqP; pfQ2(fqL) := fqQ;
+  pfQOn(fqL) := 1; pfQS := fqL;
+  pfQCalc();
+  RETURN 1;
+END;
+
+// ---- take the trio picked out ----
+pfOutQ()
+BEGIN
+  IF pfQN <= 1 THEN
+    MSGBOX("A paternity case needs at least one locus, so " + pfLocN(pfQS) + " was not taken out.");
+    pfAfter(); RETURN 0;
+  END;
+  pfQOn(pfQS) := 0;
+  pfQCalc();
+  RETURN 1;
+END;
+
+// ---- add a locus to the paternity case ----
+pfAddQ()
+BEGIN
+  LOCAL aqI, aqJ, aqS, aqL, aqK;
+  aqK := 0;
+  FOR aqI FROM 1 TO 20 DO
+    IF pfQOn(aqI) == 0 THEN aqK := aqK + 1; END;
+  END;
+  IF aqK == 0 THEN
+    MSGBOX("The paternity case already has all 20 loci, so there is none to add.");
+    pfAfter(); RETURN 0;
+  END;
+  aqS := MAKELIST("", aqI, 1, aqK, 1);
+  aqL := MAKELIST(0, aqI, 1, aqK, 1);
+  aqJ := 0;
+  FOR aqI FROM 1 TO 20 DO
+    IF pfQOn(aqI) == 0 THEN aqJ := aqJ + 1; aqS(aqJ) := pfLocN(aqI); aqL(aqJ) := aqI; END;
+  END;
+  aqI := 0;
+  CHOOSE(aqI, "Add a locus to the case", aqS);
+  pfAfter();
+  IF aqI == 0 THEN RETURN 0; END;
+  RETURN pfFormQ(aqL(aqI));
+END;
+
+// ---- the Trio key: what to do with the locus picked ----
+pfTrio()
+BEGIN
+  LOCAL trI;
+  trI := 0;
+  CHOOSE(trI, "Paternity at " + pfLocN(pfQS), {"Type the trio's alleles", "Take this locus out", "Add a locus"});
+  pfAfter();
+  IF trI == 1 THEN pfFormQ(pfQS); END;
+  IF trI == 2 THEN pfOutQ(); END;
+  IF trI == 3 THEN pfAddQ(); END;
+END;
+
+// ---- the Chance key: the chance that he is the father, after the
+// evidence, for several chances before it (Aitken and Taroni 2004,
+// Section 9.8.1: State of New Jersey v. J.M. Spann asked for chances
+// before from 0.1 to 0.9) ----
+// The chance that he is NOT the father after the evidence, when the
+// chance before was prV: worked out from the odds against him, so
+// that it shows what is left of it when the chance that he is the
+// father prints as "> 0.9999".
+pfNotS(prV)
+BEGIN
+  LOCAL nsL;
+  IF pfExc > 0 THEN RETURN "1"; END;
+  nsL := pfPHp(-(pfLPI + LOG(prV / (1 - prV))));
+  IF nsL < -300 THEN RETURN pfEL(nsL, 3); END;
+  RETURN pfPr(10 ^ nsL);
+END;
+
+pfChances()
+BEGIN
+  LOCAL chI, chY, chB;
+  chB := {0.1, 0.25, 0.5, 0.75, 0.9};
+  pfPage("The chance that he is the father", pfMAG, pfWHT);
+  pfLn("The paternity index is a likelihood ratio, so the odds", 30, pfBLK);
+  pfLn("after the evidence are PI × the odds before it.  For all", 43, pfBLK);
+  pfLn("the loci together, PI = " + pfCPIs() + ".", 56, pfBLK);
+  TEXTOUT_P("Chance before", G1, 20, 74, 1, pfGRAY, 90);
+  TEXTOUT_P("Chance after", G1, 116, 74, 1, pfGRAY, 90);
+  TEXTOUT_P("That he is not", G1, 212, 74, 1, pfGRAY, 96);
+  FOR chI FROM 1 TO 5 DO
+    chY := 74 + 13 * chI;
+    TEXTOUT_P(pfT(chB(chI)), G1, 20, chY, 1, pfBLK, 90);
+    TEXTOUT_P(pfAfterS(chB(chI)), G1, 116, chY, 1, pfBLUE, 90);
+    TEXTOUT_P(pfNotS(chB(chI)), G1, 212, chY, 1, pfMAG, 96);
+  END;
+  pfLn("A chance before of 1/2 says that he and one other man", 158, pfGRAY);
+  pfLn("are equally likely to be the father.  Courts have left the", 171, pfGRAY);
+  pfLn("chance before to the judge or jury, and one court asked", 184, pfGRAY);
+  pfLn("for chances before from 0.1 to 0.9 (Aitken and Taroni).", 197, pfGRAY);
+  pfPgEnd("tap or key = back");
+END;
+
+
+// ------------------------------------------------------------
+// A DATABASE SEARCH: matches by coincidence
+// ------------------------------------------------------------
+pfDrawD()
+BEGIN
+  LOCAL ddI, ddX, ddY, ddPX, ddPY, ddN;
+  LOCAL ddP, ddLp, ddS, ddV;
+  DIMGROB_P(G1, 320, 240, pfWHT);
+  TEXTOUT_P("Matches by coincidence in a database", G1, 6, 3, 1, pfBLK, 196);
+  TEXTOUT_P("chance", G1, 2, 16, 1, pfGRAY, 40);
+  // ---- the grid: a line at every power of ten of N, and at the
+  //      chances 0, 1/2, and 1 ----
+  FOR ddI FROM 0 TO 10 DO
+    ddX := pfXn(10 ^ ddI);
+    LINE_P(G1, ddX, pfYT, ddX, pfYB, pfGRID);
+  END;
+  FOR ddI FROM 0 TO 2 DO
+    ddY := pfYB - IP(ddI / 2 * (pfYB - pfYT) + 0.5);
+    LINE_P(G1, pfXL, ddY, pfXR, ddY, pfGRID);
+  END;
+  pfBox();
+  TEXTOUT_P("0", G1, pfXL - 9, pfYB - 5, 1, pfGRAY, 10);
+  TEXTOUT_P("0.5", G1, pfXL - 18, IP((pfYT + pfYB) / 2) - 5, 1, pfGRAY, 18);
+  TEXTOUT_P("1", G1, pfXL - 9, pfYT - 5, 1, pfGRAY, 10);
+  TEXTOUT_P("1", G1, pfXL - 2, pfYB + 3, 1, pfGRAY, 10);
+  TEXTOUT_P("1E5", G1, pfXn(100000) - 9, pfYB + 3, 1, pfGRAY, 22);
+  TEXTOUT_P("1E10", G1, pfXR - 22, pfYB + 3, 1, pfGRAY, 26);
+  TEXTOUT_P("people in the database, N", G1, 60, pfYB + 15, 1, pfGRAY, 140);
+  // ---- gray dashes: N × p (it keeps climbing past 1, so it is cut off
+  //      at the top); blue: the chance of at least one match ----
+  ddP := 1 / pfDX;
+  ddLp := pfL1p(-ddP);
+  ddPX := -1; ddPY := -1;
+  FOR ddX FROM pfXL TO pfXR DO
+    ddN := 10 ^ ((ddX - pfXL) / (pfXR - pfXL) * 10);
+    ddV := MIN(1, ddN * ddP);
+    IF (ddX - pfXL) MOD 6 < 3 THEN
+      ddY := pfYB - IP(ddV * (pfYB - pfYT) + 0.5);
+      LINE_P(G1, ddX, ddY - 1, ddX, ddY + 1, pfGRAY);
+    END;
+    ddY := pfYB - IP(-pfEm1(ddN * ddLp) * (pfYB - pfYT) + 0.5);
+    IF ddPX >= 0 THEN LINE_P(G1, ddPX, ddPY, ddX, ddY, pfBLUE); END;
+    ddPX := ddX; ddPY := ddY;
+  END;
+  // ---- N: the red line ----
+  ddX := pfXn(pfDN);
+  LINE_P(G1, ddX, pfYT, ddX, pfYB, pfRED);
+  pfDisc(ddX, pfYB - IP(pfDP * (pfYB - pfYT) + 0.5), 3, pfRED);
+  // ---- a profile so rare that the curve stays on 0 gets a note, on
+  //      white over the red line (at 1E10 people the chance is under
+  //      half a pixel's height) ----
+  ddV := -pfEm1(10000000000 * ddLp);
+  IF ddV < 0.004 THEN
+    RECT_P(G1, pfXL + 3, pfYT + 4, pfXL + 163, pfYT + 41, pfWHT, pfWHT);
+    TEXTOUT_P("The blue curve stays on 0: even", G1, pfXL + 5, pfYT + 6, 1, pfGRAY, 160);
+    TEXTOUT_P("1E10 people give a chance of", G1, pfXL + 5, pfYT + 18, 1, pfGRAY, 160);
+    TEXTOUT_P(pfPr(ddV) + " of a match.", G1, pfXL + 5, pfYT + 30, 1, pfGRAY, 160);
+  END;
+  // ---- the numbers at the right ----
+  TEXTOUT_P("p = 1 in", G1, 206, 26, 1, pfBLK, 110);
+  TEXTOUT_P(pfDXs(), G1, 206, 38, 1, pfBLUE, 110);
+  IF pfDT == 1 THEN ddS := "(typed)"; ELSE ddS := "(the profile, θ)"; END;
+  TEXTOUT_P(ddS, G1, 206, 50, 1, pfGRAY, 110);
+  TEXTOUT_P("N = " + pfF(pfDN, 0), G1, 206, 64, 1, pfRED, 110);
+  TEXTOUT_P("Expected, N × p:", G1, 206, 78, 1, pfGRAY, 110);
+  TEXTOUT_P(pfIn(pfDE), G1, 206, 90, 1, pfBLK, 110);
+  TEXTOUT_P("At least one:", G1, 206, 104, 1, pfBLUE, 110);
+  TEXTOUT_P(pfPr(pfDP), G1, 206, 116, 1, pfBLUE, 110);
+  TEXTOUT_P("NRC (1996): 1/(N p) =", G1, 206, 130, 1, pfGRAY, 110);
+  TEXTOUT_P(pfIn(pfDX / pfDN), G1, 206, 142, 1, pfBLK, 110);
+  TEXTOUT_P("Others: a little over", G1, 206, 156, 1, pfGRAY, 110);
+  TEXTOUT_P("1/p = " + pfDXs(), G1, 206, 168, 1, pfBLK, 110);
+  pfHint("Drag the red line, or press Left and Right.", "Blue: at least one match.  Gray: N × p.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"1 in", "N", "Prof. p", "Profile", "Pater.", "Menu"});
+END;
+
+// ---- a new N: the chances again.  Returns 1 if it changed ----
+pfSetN(snV)
+BEGIN
+  snV := ROUND(MAX(1, MIN(10000000000, snV)), 0);
+  IF snV == pfDN THEN RETURN 0; END;
+  pfDN := snV;
+  pfDCalc();
+  RETURN 1;
+END;
+
+// The value of step snS of the ladder 1, 2, 5, 10, 20, 50 ... 1E10
+// (step 0 is 1, step 30 is 1E10).
+pfLad(ldS)
+BEGIN
+  LOCAL ldB;
+  ldB := ldS MOD 3;
+  RETURN (1 + ldB + 2 * (ldB == 2)) * 10 ^ IP(ldS / 3);
+END;
+
+// The Left and Right keys: the next step of the ladder 1, 2, 5, 10 ...
+// down or up from N; Up and Down: ten times as many people, or a tenth.
+pfStepN(sdD)
+BEGIN
+  LOCAL sdK, sdS;
+  IF sdD == 10 THEN
+    IF pfSetN(pfDN * 10) == 0 THEN pfNote := "N is at its end, 10,000,000,000."; pfNot2 := ""; END;
+    RETURN 0;
+  END;
+  IF sdD == -10 THEN
+    IF pfSetN(pfDN / 10) == 0 THEN pfNote := "N is at its end, 1 person."; pfNot2 := ""; END;
+    RETURN 0;
+  END;
+  // the highest step of the ladder at or below N
+  sdS := 0;
+  FOR sdK FROM 0 TO 30 DO
+    IF pfLad(sdK) <= pfDN * 1.0000001 THEN sdS := sdK; END;
+  END;
+  IF sdD > 0 THEN
+    sdS := sdS + 1;
+  ELSE
+    IF pfLad(sdS) >= pfDN * 0.9999999 THEN sdS := sdS - 1; END;
+  END;
+  IF sdS < 0 OR sdS > 30 THEN
+    pfNote := "N runs from 1 to 10,000,000,000."; pfNot2 := "";
+    RETURN 0;
+  END;
+  pfSetN(pfLad(sdS));
+  RETURN 1;
+END;
+
+// A finger on the chart: N goes to the nearest step of the ladder
+// 1, 2, 5, 10 ... under the finger, and follows it until it lifts.
+pfNx(nxX)
+BEGIN
+  LOCAL nxL, nxK, nxF;
+  nxL := MAX(0, MIN(10, (nxX - pfXL) / (pfXR - pfXL) * 10));
+  nxK := FLOOR(nxL); nxF := nxL - nxK;
+  IF nxF < 0.15 THEN RETURN 10 ^ nxK; END;
+  IF nxF < 0.5 THEN RETURN 2 * 10 ^ nxK; END;
+  IF nxF < 0.85 THEN RETURN 5 * 10 ^ nxK; END;
+  RETURN 10 ^ (nxK + 1);
+END;
+
+pfDragN(dnX)
+BEGIN
+  LOCAL dnM, dnM1, dnK;
+  IF pfSetN(pfNx(dnX)) == 1 THEN pfDrawD(); END;
+  REPEAT
+    dnM := MOUSE;
+    dnM1 := dnM(1);
+    dnK := GETKEY;
+    IF SIZE(dnM1) > 0 THEN
+      IF pfSetN(pfNx(dnM1(1))) == 1 THEN pfDrawD(); END;
+    END;
+  UNTIL SIZE(dnM1) == 0 OR dnK > -1;
+  pfDrain();
+END;
+
+// ---- p, typed as 1 in X ----
+pfFormDp()
+BEGIN
+  LOCAL fdV, fdOK;
+  // the form offers the X on the page: as the student typed it, or
+  // the profile's, rounded as the page writes it
+  fdV := pfDX;
+  IF pfDT == 0 THEN fdV := pfR3(pfDX); END;
+  IF fdV > 1000000000000 THEN fdV := 1000000; END;
+  fdOK := INPUT({{fdV,[0]}}, "How rare the profile is", {"1 in:"},
+    {"X in 1 in X: from 2 to 1E30, such as 1000000"});
+  pfAfter();
+  IF fdOK <> 1 THEN RETURN 0; END;
+  IF fdV < 2 OR fdV > 10 ^ 30 THEN
+    MSGBOX("X must be from 2 to 1E30, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  pfDT := 1; pfDX := fdV;
+  pfDCalc();
+  RETURN 1;
+END;
+
+// ---- N, typed ----
+pfFormDN()
+BEGIN
+  LOCAL fnV, fnOK;
+  fnV := pfDN;
+  fnOK := INPUT({{fnV,[0]}}, "The database", {"N:"},
+    {"How many people: 1 to 10,000,000,000"});
+  pfAfter();
+  IF fnOK <> 1 THEN RETURN 0; END;
+  IF fnV < 1 OR fnV > 10000000000 OR FP(fnV) <> 0 THEN
+    MSGBOX("N must be a whole number from 1 to 10,000,000,000, so nothing was changed.");
+    pfAfter(); RETURN 0;
+  END;
+  pfDN := fnV;
+  pfDCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, a footer
+// ------------------------------------------------------------
+
+// One row of a page of numbers: up to five columns at the x
+// positions in rwX, each with its width in rwW.
+pfRow(rwS, rwX, rwW, rwY, rwC)
+BEGIN
+  LOCAL rwI;
+  FOR rwI FROM 1 TO SIZE(rwS) DO
+    TEXTOUT_P(rwS(rwI), G1, rwX(rwI), rwY, 1, rwC, rwW(rwI));
+  END;
+END;
+
+// ---- Show every number: the profile (ten loci a page), the trios
+// and the database search.  Esc goes back to the chart. ----
+pfShow()
+BEGIN
+  LOCAL shI, shL, shY, shS, shK, shPg;
+  LOCAL shX, shW, shNp, shQX, shQW;
+  // the columns: the profile's, then the trios'
+  shX := {12, 64, 116, 214, 264}; shW := {50, 50, 96, 48, 48};
+  shQX := {12, 64, 120, 176, 234}; shQW := {50, 54, 54, 54, 76};
+  shNp := CEILING(pfN / 10) + CEILING(pfQN / 10) + 1;
+  shPg := 0;
+  // ---- the profile ----
+  FOR shK FROM 0 TO CEILING(pfN / 10) - 1 DO
+    shPg := shPg + 1;
+    pfPage("Every number: the profile", pfBLUE, pfWHT);
+    pfLn(pfGrpS() + " (" + pfSrcS() + "), θ = " + pfT(pfTh), 28, pfGRAY);
+    pfRow({"Locus", "Alleles", "Frequencies", "Rule: 1 in", "θ: 1 in"}, shX, shW, 41, pfGRAY);
+    FOR shI FROM 1 TO 10 DO
+      IF shK * 10 + shI <= pfN THEN
+        shL := pfIx(shK * 10 + shI);
+        shY := 41 + 13 * shI;
+        shS := pfFs(shL, pfP1(shL));
+        IF pfA1(shL) <> pfA2(shL) THEN shS := shS + ", " + pfFs(shL, pfP2(shL)); END;
+        pfRow({pfLocN(shL), pfAl(pfA1(shL)) + ", " + pfAl(pfA2(shL)), shS, pfInS(1 / pfGt(shL, 0)), pfInS(1 / pfGt(shL, pfTh))}, shX, shW, shY, pfBLK);
+      END;
+    END;
+    pfLn("The whole profile by the product rule: 1 in " + pfIn(1 / pfVH), 186, pfGRAY);
+    pfLn("With θ: 1 in " + pfIn(1 / pfVB) + ", so LR = " + pfIn(1 / pfVB), 199, pfBLUE);
+    IF pfPgEnd(STRING(shPg, 2, 0) + "/" + STRING(shNp, 2, 0) + ", tap or key = next page, Esc = back") == 4 THEN RETURN 0; END;
+  END;
+  // ---- the trios ----
+  FOR shK FROM 0 TO CEILING(pfQN / 10) - 1 DO
+    shPg := shPg + 1;
+    pfPage("Every number: paternity", pfMAG, pfWHT);
+    pfLn(pfGrpS() + " (" + pfSrcS() + ")", 28, pfGRAY);
+    pfRow({"Locus", "Child", "Mother", "Father", "PI"}, shQX, shQW, 41, pfGRAY);
+    FOR shI FROM 1 TO 10 DO
+      IF shK * 10 + shI <= pfQN THEN
+        shL := pfQx(shK * 10 + shI);
+        shY := 41 + 13 * shI;
+        pfRow({pfLocN(shL), pfAl(pfC1(shL)) + ", " + pfAl(pfC2(shL)), pfAl(pfM1(shL)) + ", " + pfAl(pfM2(shL)),
+          pfAl(pfF1(shL)) + ", " + pfAl(pfF2(shL)), pfSig(pfPI(shL), 4)}, shQX, shQW, shY, pfBLK);
+      END;
+    END;
+    pfLn("All the loci together: PI = " + pfCPIs(), 186, pfMAG);
+    IF pfExc > 0 THEN
+      pfLn("He lacks the father's allele at " + STRING(pfExc, 2, 0) + " of the loci.", 199, pfRED);
+    ELSE
+      pfLn("With a chance before of 1/2, the chance after is " + pfAfterS(0.5) + ".", 199, pfBLUE);
+    END;
+    IF pfPgEnd(STRING(shPg, 2, 0) + "/" + STRING(shNp, 2, 0) + ", tap or key = next page, Esc = back") == 4 THEN RETURN 0; END;
+  END;
+  // ---- the database search ----
+  shPg := shPg + 1;
+  pfPage("Every number: a database search", pfGRN, pfWHT);
+  IF pfDT == 1 THEN shS := "typed"; ELSE shS := "the profile's chance with θ"; END;
+  pfLn("p = 1 in " + pfDXs() + " (" + shS + ")", 30, pfBLK);
+  pfLn("N = " + pfF(pfDN, 0) + " people in the database", 43, pfBLK);
+  pfLn("Matches by coincidence to expect, N × p = " + pfIn(pfDE), 61, pfBLK);
+  pfLn("The chance of none, (1 " + pfMn + " p)^N: " + pfPr(pfDQ), 74, pfBLK);
+  pfLn("The chance of at least one: " + pfPr(pfDP), 87, pfBLUE);
+  pfLn("If a search finds one person whose profile matches:", 105, pfGRAY);
+  pfLn("the National Research Council (1996) said to report", 118, pfGRAY);
+  pfLn("1 / (N p) = " + pfIn(pfDX / pfDN), 131, pfBLK);
+  pfLn("Balding and Donnelly (1996) and Evett and Weir (1998)", 149, pfGRAY);
+  pfLn("showed that the LR is a little over 1 / p = " + pfDXs() + ",", 162, pfGRAY);
+  pfLn("so reporting 1 / p is fair to the person (Aitken and", 175, pfGRAY);
+  pfLn("Taroni, 2004).  Help page 7 says more.", 188, pfGRAY);
+  pfPgEnd(STRING(shPg, 2, 0) + "/" + STRING(shNp, 2, 0) + ", tap or key = back to the chart");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE EXAMPLES, with where each one comes from
+// ------------------------------------------------------------
+
+// Locus slL in the profile, with alleles slA and slB from the table
+// on the screen.
+pfSetL(slL, slA, slB)
+BEGIN
+  pfA1(slL) := MIN(slA, slB); pfA2(slL) := MAX(slA, slB);
+  pfP1(slL) := pfFreq(slL, pfA1(slL)); pfP2(slL) := pfFreq(slL, pfA2(slL));
+  pfOn(slL) := 1; pfPT(slL) := 0;
+END;
+
+// A trio at locus sqL: the child, the mother, and the alleged father,
+// with the child's frequencies from the table on the screen.
+pfSetQ(sqL, sqC1, sqC2, sqM1, sqM2, sqF1, sqF2)
+BEGIN
+  pfC1(sqL) := MIN(sqC1, sqC2); pfC2(sqL) := MAX(sqC1, sqC2);
+  pfM1(sqL) := MIN(sqM1, sqM2); pfM2(sqL) := MAX(sqM1, sqM2);
+  pfF1(sqL) := MIN(sqF1, sqF2); pfF2(sqL) := MAX(sqF1, sqF2);
+  pfQ1(sqL) := pfFreq(sqL, pfC1(sqL)); pfQ2(sqL) := pfFreq(sqL, pfC2(sqL));
+  pfQOn(sqL) := 1;
+END;
+
+// Nothing in the profile and no trios.
+pfClear()
+BEGIN
+  LOCAL clL;
+  FOR clL FROM 1 TO 20 DO
+    pfOn(clL) := 0; pfPT(clL) := 0; pfQOn(clL) := 0;
+  END;
+END;
+
+// Lucy's bloodstain from broken glass in Turkey (Section 14.4) and
+// his paternity case (Section 15.1, Table 15.2), with the Turkish
+// frequencies of his Table 14.3.
+pfLucy()
+BEGIN
+  pfClear();
+  pfGrp := 5;
+  pfSetL(4, 6, 9); pfSetL(5, 17, 17); pfSetL(3, 9, 9.3);
+  pfSetQ(4, 6, 9, 6, 12, 8, 9);
+  pfSetQ(5, 17, 17, 17, 16, 17, 17);
+  pfSetQ(3, 7, 9, 9, 10, 7, 9);
+  pfSel := 4; pfQS := 4;
+END;
+
+// A made-up case at all 20 loci, from the four most common alleles
+// a1, a2, a3, a4 of each locus in a NIST group (a tie goes to the
+// smaller allele): the profile has a1 and a2; the child has a1 and a2,
+// the mother a1 and a3, and the alleged father a2 and a4.
+pfCommon()
+BEGIN
+  LOCAL cmL, cmT, cmA, cmP, cmI, cmJ;
+  LOCAL cmB, cmK;
+  IF pfGrp == 5 THEN pfGrp := 1; END;
+  pfClear();
+  FOR cmL FROM 1 TO 20 DO
+    cmT := pfAlls(cmL);
+    cmA := cmT(1); cmP := cmT(3);
+    cmB := {0, 0, 0, 0};
+    FOR cmJ FROM 1 TO 4 DO
+      cmK := 0;
+      FOR cmI FROM 1 TO SIZE(cmP) DO
+        IF cmI <> cmB(1) AND cmI <> cmB(2) AND cmI <> cmB(3) THEN
+          IF cmK == 0 THEN
+            cmK := cmI;
+          ELSE
+            IF cmP(cmI) > cmP(cmK) THEN cmK := cmI; END;
+          END;
+        END;
+      END;
+      cmB(cmJ) := cmK;
+    END;
+    pfSetL(cmL, cmA(cmB(1)), cmA(cmB(2)));
+    pfSetQ(cmL, cmA(cmB(1)), cmA(cmB(2)), cmA(cmB(1)), cmA(cmB(3)), cmA(cmB(2)), cmA(cmB(4)));
+  END;
+  pfSel := 1; pfQS := 1;
+END;
+
+pfEx(exN)
+BEGIN
+  IF exN <= 3 THEN
+    // Lucy, Sections 14.4, 14.5 (theta = 0.03) and 15.1
+    pfLucy();
+    pfTh := 0;
+    IF exN == 2 THEN pfTh := 0.03; END;
+    pfDT := 0;
+    pfCalc(); pfQCalc();
+    pfPg := 1;
+    IF exN == 3 THEN pfPg := 2; END;
+  END;
+  IF exN == 4 THEN
+    pfCommon();
+    pfTh := 0.01; pfDT := 0;
+    pfCalc(); pfQCalc();
+    pfPg := 1;
+  END;
+  IF exN == 5 THEN
+    // Aitken and Taroni (2004, Section 13.8): a profile of 1 in a
+    // million and a database of 10,000 people
+    pfDT := 1; pfDX := 1000000; pfDN := 10000;
+    pfDCalc(); pfPg := 3;
+  END;
+  IF exN == 6 THEN
+    // the Handbook of Forensic Statistics (2021, p. 331): 1 in a
+    // billion and 100,000 people
+    pfDT := 1; pfDX := 1000000000; pfDN := 100000;
+    pfDCalc(); pfPg := 3;
+  END;
+  IF exN == 7 THEN
+    // the profile on the screen against the FBI's national database,
+    // about 18 million profiles when Weir wrote (Weir 2021, p. 255)
+    pfDT := 0; pfDN := 18000000;
+    pfDCalc(); pfPg := 3;
+  END;
+END;
+
+pfExample()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"Lucy: a bloodstain in Turkey", "The same with θ = 0.03", "Lucy: a paternity case", "Common types, 20 loci", "Search: 1 in a million", "Search: 1 in a billion", "Search: 18 million profiles"});
+  pfAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  pfEx(exI);
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP: eight drawn pages.  Any key or tap turns the page; Esc
+// goes back to the chart.
+// ------------------------------------------------------------
+pfHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  pfPage("ProfileLab help 1/8: A DNA profile", pfBLUE, pfLBLU);
+  pfLn("A DNA profile reads the DNA at a few places, called loci", 30, pfBLK);
+  pfLn("(one place is a locus).  At each locus a person has two", 43, pfBLK);
+  pfLn("alleles, one from the mother and one from the father.", 56, pfBLK);
+  pfLn("An allele is named by how many times a short piece of DNA", 74, pfBLUE);
+  pfLn("repeats there.  TH01 9 has nine repeats of AATG, and TH01", 87, pfBLUE);
+  pfLn("9.3 has nine whole repeats and three more letters, ATG.", 100, pfBLUE);
+  pfLn("The two alleles at a locus are the person's genotype there:", 118, pfBLK);
+  pfLn("vWA 17, 17 is the same allele twice, and TH01 9, 9.3 is two", 131, pfBLK);
+  pfLn("different alleles.  The national database of the FBI, the", 144, pfBLK);
+  pfLn("Federal Bureau of Investigation, uses 20 loci, called the", 157, pfBLK);
+  pfLn("CODIS core loci (CODIS is the FBI's Combined DNA Index", 170, pfBLK);
+  pfLn("System; Weir, 2021).  ProfileLab lists all 20 of them.", 183, pfBLK);
+  hpK := pfPgEnd("1/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  pfPage("ProfileLab help 2/8: The product rule", pfGRN, pfWHT);
+  pfLn("How common each allele is comes from a survey: NIST, the", 30, pfBLK);
+  pfLn("U.S. National Institute of Standards and Technology,", 43, pfBLK);
+  pfLn("counted the alleles of 1,036 people.  If p and q are how", 56, pfBLK);
+  pfLn("common a genotype's two alleles are, and the alleles pair", 69, pfBLK);
+  pfLn("up at random (Hardy-Weinberg equilibrium), the chance of", 82, pfBLK);
+  pfLn("the genotype is", 95, pfBLK);
+  pfLn("2 × p × q for two different alleles, and", 111, pfBLUE);
+  pfLn("p × p for the same allele twice (Lucy, Equation 34).", 124, pfBLUE);
+  pfLn("If the loci are independent, their chances multiply: the", 142, pfBLK);
+  pfLn("product rule.  Lucy's stain from Turkey has TPOX 6, 9", 155, pfBLK);
+  pfLn("(2 × 0.006 × 0.094), vWA 17, 17 (0.3 × 0.3), and TH01 9, 9.3", 168, pfBLK);
+  pfLn("(2 × 0.232 × 0.026), so it is 1 in 816,502.", 181, pfBLK);
+  pfLn("The gray stairs on the chart climb by these numbers.", 197, pfGRAY);
+  hpK := pfPgEnd("2/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  pfPage("ProfileLab help 3/8: θ, shared ancestors", pfRED, pfWHT);
+  pfLn("People of one subpopulation, such as a town or an ethnic", 30, pfBLK);
+  pfLn("group, share ancestors, so their alleles match more often", 43, pfBLK);
+  pfLn("than the product rule says.  θ (theta), the co-ancestry", 56, pfBLK);
+  pfLn("coefficient, is the chance that two alleles from two people", 69, pfBLK);
+  pfLn("of one subpopulation are copies of one ancestor's allele", 82, pfBLK);
+  pfLn("(Lucy calls it F).  Balding and Nichols (1994) give the", 95, pfBLK);
+  pfLn("chance that a second person has the genotype when one", 108, pfBLK);
+  pfLn("person is known to have it (Lucy, Equation 35).", 121, pfBLK);
+  pfLn("For most profiles a larger θ makes that chance larger and", 139, pfBLUE);
+  pfLn("the LR smaller, which favors the defense.  The blue bars", 152, pfBLUE);
+  pfLn("use θ.  Weir (2021) suggests θ from 0.01 to 0.05, and with", 165, pfBLUE);
+  pfLn("θ = 0.03 Lucy's stain is 1 in 39,799.", 178, pfBLUE);
+  hpK := pfPgEnd("3/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  pfPage("ProfileLab help 4/8: From a match to an LR", pfBLUE, pfWHT);
+  pfLn("If the suspect left the stain, the stain's profile is sure", 30, pfBLK);
+  pfLn("to match the suspect's: a chance of 1.  If someone else", 43, pfBLK);
+  pfLn("left it, the chance is how likely another person is to", 56, pfBLK);
+  pfLn("have the same profile.  So the likelihood ratio is", 69, pfBLK);
+  pfLn("LR = 1 / (the chance of a match).", 85, pfBLUE);
+  pfLn("Aitken and Taroni (2004) call the product rule's number the", 103, pfGRAY);
+  pfLn("profile probability, and the number with θ the random match", 116, pfGRAY);
+  pfLn("probability: the chance that a second person has the", 129, pfGRAY);
+  pfLn("profile, given that one person is known to have it.", 142, pfGRAY);
+  pfLn("A chance of 1 in a billion is not a chance of 1 in a billion", 160, pfRED);
+  pfLn("that the suspect is innocent.  To read it that way is the", 173, pfRED);
+  pfLn("prosecutor's fallacy, which LRLab's help page 7 explains.", 186, pfRED);
+  hpK := pfPgEnd("4/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  pfPage("ProfileLab help 5/8: Paternity", pfMAG, pfLMAG);
+  pfLn("A child has one allele from the mother and one from the", 30, pfBLK);
+  pfLn("father.  The paternity index, PI, is an LR for two accounts:", 43, pfBLK);
+  pfLn("the alleged father is the father, or an unrelated man is.", 56, pfBLK);
+  pfLn("A parent passes on each of its two alleles with a chance of", 69, pfBLK);
+  pfLn("1/2, and an unrelated man passes allele j with the chance", 82, pfBLK);
+  pfLn("pj, how common j is (Lucy, Section 15.1).", 95, pfBLK);
+  pfLn("In Lucy's case the child's allele from its father at TPOX", 113, pfBLUE);
+  pfLn("must be 9, and the alleged father has one 9, so PI = 1 /", 126, pfBLUE);
+  pfLn("(2 × 0.094) = 5.32; with two 9s it would be twice that.", 139, pfBLUE);
+  pfLn("The loci's PIs multiply.  If he lacks the allele that the", 157, pfBLK);
+  pfLn("child must have from its father, PI = 0 there: he is", 170, pfBLK);
+  pfLn("excluded, unless a mutation changed the allele, which", 183, pfBLK);
+  pfLn("laboratories allow for and ProfileLab does not.", 196, pfBLK);
+  hpK := pfPgEnd("5/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  pfPage("ProfileLab help 6/8: Is he the father?", pfMAG, pfWHT);
+  pfLn("PI is an LR, so the odds after the evidence are PI times", 30, pfBLK);
+  pfLn("the odds before it.  With odds of 1 to 1 before (a chance", 43, pfBLK);
+  pfLn("of 1/2), the chance after is PI / (1 + PI): in Lucy's case", 56, pfBLK);
+  pfLn("60.31 / 61.31 = 0.9837.", 69, pfBLK);
+  pfLn("A chance before of 1/2 says that he and one other man are", 87, pfGRAY);
+  pfLn("equally likely to be the father, which Aitken and Taroni", 100, pfGRAY);
+  pfLn("(2004) call unrealistic, and courts have left the chance", 113, pfGRAY);
+  pfLn("before to the judge or jury.  One court asked to hear the", 126, pfGRAY);
+  pfLn("chances after for chances before from 0.1 to 0.9 (State of", 139, pfGRAY);
+  pfLn("New Jersey v. Spann).  The Chance key shows them.", 152, pfGRAY);
+  pfLn("The chance before is for the court to judge, and the", 170, pfBLUE);
+  pfLn("laboratory reports only the PI.", 183, pfBLUE);
+  hpK := pfPgEnd("6/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  pfPage("ProfileLab help 7/8: A database search", pfGRN, pfWHT);
+  pfLn("A profile from a crime can be compared with every profile", 30, pfBLK);
+  pfLn("in a database of N people.  If none of them left it and the", 43, pfBLK);
+  pfLn("profile's chance is p, then on average N × p of them match", 56, pfBLK);
+  pfLn("by coincidence, and the chance that at least one does is", 69, pfBLK);
+  pfLn("1 " + pfMn + " (1 " + pfMn + " p)^N (Lucy, Section 15.2; Sjerps, 2021).  So a", 82, pfBLK);
+  pfLn("short profile in a big database is likely to match someone.", 95, pfBLK);
+  pfLn("For a person found this way, the National Research Council", 113, pfGRAY);
+  pfLn("(NRC, 1996) said to report 1 / (N p).  Balding and Donnelly", 126, pfGRAY);
+  pfLn("(1996) and Evett and Weir (1998) showed that the LR is a", 139, pfGRAY);
+  pfLn("little over 1 / p, and most researchers agree with them", 152, pfGRAY);
+  pfLn("(Lucy, Section 15.3).", 165, pfGRAY);
+  pfLn("The FBI's national database held about 18 million profiles", 183, pfBLUE);
+  pfLn("when Weir wrote (Weir, 2021).", 196, pfBLUE);
+  hpK := pfPgEnd("7/8, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8 ----
+  pfPage("ProfileLab help 8/8: The numbers' sources", pfGRAY, pfWHT);
+  pfLn("Allele counts: NIST's U.S. population samples, 1,036 people", 30, pfBLK);
+  pfLn("typed by sequencing (Gettings and others, 2018): 342 African", 43, pfBLK);
+  pfLn("American, 97 Asian, 361 Caucasian, and 236 Hispanic people.", 56, pfBLK);
+  pfLn("NIST's data are not under copyright in the United States.", 69, pfBLK);
+  pfLn("Lucy is David Lucy, Introduction to Statistics for Forensic", 82, pfBLK);
+  pfLn("Scientists (Wiley, 2005); Weir and Sjerps wrote chapters of", 95, pfBLK);
+  pfLn("the Handbook of Forensic Statistics (2021).", 108, pfBLK);
+  pfLn("Lucy rounds his numbers at each step, and ProfileLab rounds", 124, pfBLUE);
+  pfLn("only the answer, so he prints 816501 for 816,502, 40,0051 for", 137, pfBLUE);
+  pfLn("39,799 (θ = 0.03), and 60.23 for the paternity case's PI of", 150, pfBLUE);
+  pfLn("60.31.  For N = 100,000 and p = 1 in a billion, the Handbook", 163, pfBLUE);
+  pfLn("(p. 331) prints about 0.1%, but the chance is about 0.01%.", 176, pfBLUE);
+  pfLn("A teaching aid, not validated for forensic, clinical or legal", 192, pfRED);
+  pfLn("use.  ProfileLab was written new.", 205, pfRED);
+  pfPgEnd("8/8, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+pfMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "ProfileLab", {"The profile: how rare it is", "Paternity: a trio", "A database search", "Show every number", "Load an example", "Help", "Quit"});
+  pfAfter();
+  IF muI == 1 THEN pfPg := 1; END;
+  IF muI == 2 THEN pfPg := 2; END;
+  IF muI == 3 THEN pfPg := 3; END;
+  IF muI == 4 THEN pfShow(); END;
+  IF muI == 5 THEN pfExample(); END;
+  IF muI == 6 THEN pfHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+pfInit()
+BEGIN
+  LOCAL ivI;
+  // ---- house colours ----
+  pfBLUE := #003CC8h; pfMAG := #C800C8h; pfRED := #FF0000h;
+  pfGRN := #008C3Ch; pfORNG := #FF4500h; pfGRAY := #5A5A5Ah;
+  pfFOOT := #1E90FFh; pfGRID := #E1E4EBh; pfWHT := #FFFFFFh;
+  pfBLK := #000000h; pfLORN := #FFF0DCh; pfLBLU := #DCE6FFh;
+  pfLMAG := #FADCFAh; pfLGRY := #DCDCDCh;
+  // ---- the minus sign that STRING writes ----
+  pfMn := CHAR(8722);
+  // ---- the plot box, the theta track, and the paternity middle line ----
+  pfXL := 32; pfXR := 200; pfYT := 34; pfYB := 148;
+  pfTkY := 170; pfQM := 91;
+  pfTX := -1; pfTY := -1;
+  // ---- the loci, the groups, and the people NIST typed ----
+  pfLocN := pfLocs();
+  pfNP := pfPeople();
+  pfGN := {"African American", "Asian", "Caucasian", "Hispanic", "Turkey"};
+  // ---- the lists, one place for each of the 20 loci ----
+  pfOn := MAKELIST(0, ivI, 1, 20, 1); pfA1 := MAKELIST(0, ivI, 1, 20, 1);
+  pfA2 := MAKELIST(0, ivI, 1, 20, 1); pfP1 := MAKELIST(0, ivI, 1, 20, 1);
+  pfP2 := MAKELIST(0, ivI, 1, 20, 1); pfPT := MAKELIST(0, ivI, 1, 20, 1);
+  pfHW := MAKELIST(0, ivI, 1, 20, 1); pfBN := MAKELIST(0, ivI, 1, 20, 1);
+  pfIx := MAKELIST(0, ivI, 1, 20, 1); pfQOn := MAKELIST(0, ivI, 1, 20, 1);
+  pfC1 := MAKELIST(0, ivI, 1, 20, 1); pfC2 := MAKELIST(0, ivI, 1, 20, 1);
+  pfM1 := MAKELIST(0, ivI, 1, 20, 1); pfM2 := MAKELIST(0, ivI, 1, 20, 1);
+  pfF1 := MAKELIST(0, ivI, 1, 20, 1); pfF2 := MAKELIST(0, ivI, 1, 20, 1);
+  pfQ1 := MAKELIST(0, ivI, 1, 20, 1); pfQ2 := MAKELIST(0, ivI, 1, 20, 1);
+  pfPI := MAKELIST(0, ivI, 1, 20, 1); pfQx := MAKELIST(0, ivI, 1, 20, 1);
+  // ---- the start: Lucy's stain and paternity case, and his profile
+  //      against a database the size of the FBI's when Weir wrote ----
+  pfNote := ""; pfNot2 := "";
+  pfSel := 0; pfQS := 0; pfTh := 0;
+  pfDT := 0; pfDN := 18000000; pfDX := 1;
+  pfVH := 1; pfVB := 1; pfVPI := 1;
+  pfEx(1);
+  PF_VALS := {};
+END;
+
+// PF_VALS: the numbers on the screen, kept in Home.
+pfVals()
+BEGIN
+  LOCAL vaP;
+  vaP := 0;
+  IF pfExc == 0 THEN vaP := pfVPI; END;
+  PF_VALS := {pfVH, pfVB, 1 / pfVB, pfTh, vaP, pfDP};
+END;
+
+// The opening page: what the program shows and how to touch it.
+pfWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, pfWHT);
+  RECT_P(G1, 4, 4, 315, 235, pfBLUE, pfLBLU);
+  TEXTOUT_P("ProfileLab", G1, 14, 10, 3, pfBLUE, 220);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, pfGRAY, 64);
+  TEXTOUT_P("How rare is a DNA profile?", G1, 14, 36, 1, pfBLK, 292);
+  TEXTOUT_P("A DNA profile reads two alleles at each of several loci.", G1, 14, 56, 1, pfBLK, 292);
+  TEXTOUT_P("How common each pair is, multiplied across the loci,", G1, 14, 69, 1, pfBLK, 292);
+  TEXTOUT_P("says how rare the whole profile is: the product rule.", G1, 14, 82, 1, pfBLK, 292);
+  TEXTOUT_P("θ allows for people who share ancestors.", G1, 14, 95, 1, pfBLK, 292);
+  TEXTOUT_P("Drag θ and watch each locus's bar and the total change.", G1, 14, 115, 1, pfGRN, 292);
+  TEXTOUT_P("The Pater. and Search keys show paternity and a search", G1, 14, 135, 1, pfMAG, 292);
+  TEXTOUT_P("of a database.  Menu has examples from Lucy (2005) and", G1, 14, 148, 1, pfMAG, 292);
+  TEXTOUT_P("NIST's allele counts, and eight help pages.", G1, 14, 161, 1, pfMAG, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 181, 1, pfRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 210, 2, pfFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  pfWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the profile, paternity, or a database search
+// ------------------------------------------------------------
+EXPORT ProfileLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnI, mnP;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  pfInit();
+  pfWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a drag must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    pfDrain();
+    pfVals();
+    IF pfPg == 1 THEN pfDrawP(); END;
+    IF pfPg == 2 THEN pfDrawQ(); END;
+    IF pfPg == 3 THEN pfDrawD(); END;
+    pfNote := ""; pfNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnP: the page that was on the screen; mnAct: 1 to 6 the soft
+    // keys, 0 nothing
+    mnP := pfPg;
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        pfDrain();
+      ELSE
+        IF mnP == 1 THEN
+          IF mnX >= pfXL - 8 AND mnX <= pfXR + 8 AND mnY >= pfTkY - 10 AND mnY <= pfTkY + 10 THEN
+            pfDragT(mnX);              // a finger on the track moves theta
+          ELSE
+            pfDrain();
+            // a tap on a bar picks its locus
+            IF mnX >= pfXL AND mnX <= pfXR AND mnY >= pfYT AND mnY <= pfYB + 12 THEN
+              mnI := IP((mnX - pfXL) / ((pfXR - pfXL) / pfN)) + 1;
+              pfSel := pfIx(MAX(1, MIN(pfN, mnI)));
+            END;
+            // a tap on the numbers at the right: theta, or the locus
+            IF mnX >= 204 AND mnY >= 48 AND mnY <= 62 THEN pfFormT(); END;
+            IF mnX >= 204 AND mnY >= 136 AND mnY <= 188 THEN pfLocus(); END;
+          END;
+        END;
+        IF mnP == 2 THEN
+          pfDrain();
+          IF mnX >= pfXL AND mnX <= pfXR AND mnY >= pfYT AND mnY <= pfYB + 12 THEN
+            mnI := IP((mnX - pfXL) / ((pfXR - pfXL) / pfQN)) + 1;
+            pfQS := pfQx(MAX(1, MIN(pfQN, mnI)));
+          END;
+          IF mnX >= 204 AND mnY >= 114 AND mnY <= 190 THEN pfTrio(); END;
+        END;
+        IF mnP == 3 THEN
+          IF mnX >= pfXL - 4 AND mnX <= pfXR + 4 AND mnY >= pfYT AND mnY <= pfYB THEN
+            pfDragN(mnX);              // a finger on the chart moves N
+          ELSE
+            pfDrain();
+            IF mnX >= 204 AND mnY >= 22 AND mnY <= 60 THEN pfFormDp(); END;
+            IF mnX >= 204 AND mnY > 60 AND mnY <= 74 THEN pfFormDN(); END;
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN
+        IF mnP <> 1 THEN pfPg := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF mnP == 1 THEN
+        IF mnK == 7 THEN pfArrowT(-0.001); END;              // Left
+        IF mnK == 8 THEN pfArrowT(0.001); END;               // Right
+        IF mnK == 12 THEN pfArrowT(-0.01); END;              // Down
+        IF mnK == 2 THEN pfArrowT(0.01); END;                // Up
+      END;
+      IF mnP == 2 THEN
+        IF mnK == 7 THEN pfQS := pfQx(MAX(1, pfQPos(pfQS) - 1)); END;
+        IF mnK == 8 THEN pfQS := pfQx(MIN(pfQN, pfQPos(pfQS) + 1)); END;
+      END;
+      IF mnP == 3 THEN
+        IF mnK == 7 THEN pfStepN(-1); END;
+        IF mnK == 8 THEN pfStepN(1); END;
+        IF mnK == 12 THEN pfStepN(-10); END;
+        IF mnK == 2 THEN pfStepN(10); END;
+      END;
+    END;
+    IF mnP == 1 THEN
+      IF mnAct == 1 THEN pfLocus(); END;
+      IF mnAct == 2 THEN pfGroup(); END;
+      IF mnAct == 3 THEN pfFormT(); END;
+      IF mnAct == 4 THEN pfPg := 2; END;
+      IF mnAct == 5 THEN pfPg := 3; END;
+    END;
+    IF mnP == 2 THEN
+      IF mnAct == 1 THEN pfTrio(); END;
+      IF mnAct == 2 THEN pfGroup(); END;
+      IF mnAct == 3 THEN pfChances(); END;
+      IF mnAct == 4 THEN pfPg := 1; END;
+      IF mnAct == 5 THEN pfPg := 3; END;
+    END;
+    IF mnP == 3 THEN
+      IF mnAct == 1 THEN pfFormDp(); END;
+      IF mnAct == 2 THEN pfFormDN(); END;
+      IF mnAct == 3 THEN
+        pfDT := 0; pfDCalc();
+        pfNote := "p is the profile's chance with θ again.";
+        pfNot2 := "";
+      END;
+      IF mnAct == 4 THEN pfPg := 1; END;
+      IF mnAct == 5 THEN pfPg := 2; END;
+    END;
+    IF mnAct == 6 THEN mnGo := pfMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.
+  pfVals();
+  mnS := "ProfileLab: 1 in " + pfIn(1 / pfVB) + " with θ = " + pfT(pfTh);
+  RETURN mnS + "; see PF_VALS";
+END;

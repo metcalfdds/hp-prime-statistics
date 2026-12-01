@@ -1,0 +1,2556 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// GLASSLAB - beta ver02
+// Two ways to compare glass:
+//   the match interval of the ASTM standards (a yes or a no), and
+//   the likelihood ratio (how strongly the measurements support one
+//   side); with how often the interval calls two different windows
+//   the same
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// November 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_GlassLab_beta_ver01.py checks every number against SciPy,
+//   against exact fractions, and against the tables of the sources.
+//
+// Run GlassLab() from the Program Catalog.  The list GL_VALS holds the
+//   numbers on the screen, and it stays in Home when the program ends:
+//     {LR, Z, coincidence probability, elements outside,
+//      smallest k that puts every element inside,
+//      share of comparisons that match at the red line}
+//   -1 stands for a number that is too large for the calculator to
+//   hold, or for one that does not exist (no k puts every element
+//   inside when an element's SD is 0 and the SD is used as measured).
+//
+// WHAT IT TEACHES.  A window is broken at a crime scene, and fragments
+//   of glass are found on a suspect's clothing.  A glass examiner
+//   measures the window's glass (the Known fragments, K) and the glass
+//   that was found (the Recovered fragments, R), and can answer in one
+//   of two ways.
+//   - THE MATCH INTERVAL.  The ASTM standards E2330-19 (ICP-MS) and
+//     E2927-16e1 (LA-ICP-MS) build, for each element, an interval
+//     around the mean of the Known measurements: the mean plus and
+//     minus 4 times the larger of their standard deviation (SD) and 3%
+//     of their mean.  If the Recovered mean of any element falls
+//     outside its interval, the two glasses are called
+//     "distinguishable"; if every element falls inside, they are not.
+//     E2926-17 (micro-XRF) uses 3 SD and no minimum.  The answer is a
+//     yes or a no, and the student drags k, the number of SDs, and
+//     watches where the answer changes.
+//   - HOW OFTEN THE INTERVAL ERRS.  When two windows truly differ by a
+//     few percent in every element, how often does the rule still call
+//     them the same?  A curve answers it for one element and for p
+//     elements, for r measurements of each window (the Handbook of
+//     Forensic Statistics, Section 18.4).
+//   - THE LIKELIHOOD RATIO, for the refractive index (RI) of glass.
+//     LR = P(E | Hp) / P(E | Hd): how many times more likely the
+//     measurements are if the fragments came from the broken window
+//     (Hp) than if they came from some other window (Hd).  It depends
+//     on how close the two means are, and on how common glass like
+//     them is among windows: Lambert and Evett (1984) measured 2,269
+//     fragments of float glass from buildings.  How common a value is
+//     comes from a kernel density estimate, a smooth curve made by
+//     putting a small bump on each window's value and adding the bumps
+//     up (Lucy's "sum of bumps").  The student drags the width of the
+//     bumps and watches the curve and the LR change.
+//   GlassLab was written new, from the formulas of the sources below.
+//
+// HOW THE NUMBERS ARE MADE (each one is checked against SciPy):
+//   - The match interval: mean +/- k x SD used, with the SD worked out
+//     from the deviations x - mean (never from the sum of squares), and
+//     SD used = the larger of the SD and 3% of the mean when the
+//     minimum is on.  The smallest k that puts every element inside is
+//     the largest |R - mean| / SD used.
+//   - The likelihood ratio is Aitken and Taroni's equation (10.13)
+//     (2004, p. 338), with the within-window SD (sigma) taken as known
+//     and each bump a normal curve whose SD is lambda times the SD s of
+//     all the windows' values:
+//       LR = f(x_bar - y_bar) g(w) / (g_m(x_bar) g_n(y_bar))
+//     where f is a normal curve of variance sigma^2 (1/m + 1/n),
+//     w = (m x_bar + n y_bar) / (m + n), and each g is the sum of
+//     bumps, widened by sigma^2 / (m + n), sigma^2 / m and sigma^2 / n.
+//     The sums are worked out as logarithms, each term relative to the
+//     largest, so that a value far from every window never makes a
+//     sum 0 (and the LR a division by 0).
+//   - The LR with a normal curve for the windows instead of the bumps
+//     (the curve with the windows' own mean and SD): the same formula
+//     with each sum of bumps replaced by one normal curve.
+//   - The comparison of Evett's two-stage approach: Z = (x_bar - y_bar)
+//     / (sigma root(1/m + 1/n)), "similar" when |Z| < 1.96.  The
+//     coincidence probability: the chance that n fragments from a
+//     window chosen at random would be called similar to the broken
+//     window, summed over the windows of the background (Aitken and
+//     Taroni, Section 4.7).
+//   - How often the rule calls two different windows the same: for one
+//     element, the chance that |R mean - K mean| <= k x max(s, 3%),
+//     where both means are of r measurements and s is the SD of the r
+//     Known measurements, on the scale of logarithms, where an SD is a
+//     relative SD.  s follows a chi distribution, so the chance is an
+//     integral over s, worked out with 32 Gauss-Legendre nodes; for p
+//     elements, that chance to the power p, as if the elements were
+//     independent.
+//
+// beta ver01 (30 Nov 2026): first version.  Roger, 30 Nov 2026, of the
+//   plan for the second volume of Statisticles, whose next program
+//   after ProfileLab is this one: "excellent no work on what?"
+// beta ver02 (1 Dec 2026): Round 44: THE HANDBOOK'S YEAR.  The Handbook of Forensic Statistics (Banks, Kafadar, Kaye and Tackett, editors; CRC Press) was cited as
+//   2020.  Its own copyright page says "First edition published 2021", Routledge's page for it says "Copyright
+//   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
+//   now (round 44, found while the second volume's text was written).
+//   Two help pages say 2021.  No other line changed but the version on the opening page.
+// ============================================================
+
+EXPORT GL_VALS;
+
+// ---- what is on the screen ----
+LOCAL glPg, glRule, glKk, glMin, glNote, glNot2;
+//  glPg 1 = the match interval (elements), 2 = the refractive index and
+//  its LR, 3 = how often the rule errs
+//  glRule 1 = ASTM E2330 or E2927 (k = 4, SD at least 3% of the mean),
+//  2 = ASTM E2926 (k = 3, the SD as measured), 3 = the student's own k;
+//  glKk the number of SDs, k; glMin 1 = the SD used is at least 3% of
+//  the mean; glNote, glNot2 a note of two lines that lasts one frame
+
+// ---- the elements ----
+LOCAL glEN, glKM, glRM, glP, glR, glESrc;
+LOCAL glMean, glSD, glUse, glTz, glOut, glKmin;
+//  glEN the elements' names; glKM the Known window's measurements, one
+//  list for each measurement (row), with one value for each element;
+//  glRM the Recovered fragment's mean for each element; glP elements,
+//  glR measurements of the Known window; glESrc where they came from
+//  for each element: glMean the Known mean, glSD its SD, glUse the SD
+//  used, glTz how many SDs used the Recovered mean lies from the Known
+//  mean (1E99 when the SD used is 0 and the means differ); glOut how
+//  many elements are outside; glKmin the smallest k that puts every
+//  element inside
+
+// ---- the refractive index ----
+LOCAL glXb, glM, glYb, glN, glSg, glLam;
+LOCAL glZ, glZc, glZl, glZn, glZmu, glZs;
+LOCAL glBg, glBgT, glQty, glXr, glYr, glDec;
+//  glXb the mean of glM measurements of the broken window, glYb the
+//  mean of glN measurements of the glass that was found, glSg the SD of
+//  one measurement of one window (taken as known), glLam lambda, the
+//  bumps' SD as a share of s
+//  the background: glZ its different values, glZc how many windows have
+//  each one, glZl the logarithm of each count, glZn all the windows,
+//  glZmu and glZs their mean and SD; glBg 1 = Lambert and Evett, 2 = a
+//  list of the student's, 3 = Lucy's three values; glBgT the background
+//  in words; glQty what is measured; glXr, glYr the measurements when
+//  they came as two lists ({} when typed); glDec decimals for the values
+LOCAL glZst, glCo, glL10, glN10, glLx, glLy;
+LOCAL glLw, glLd;
+//  glZst Z; glCo the coincidence probability; glL10 log10 of the LR with
+//  the bumps, glN10 with a normal curve; glLx, glLy, glLw log10 of the
+//  sums of bumps at x_bar, y_bar and w (each a height of a curve per
+//  unit of the measurement); glLd log10 of the height of f at x_bar -
+//  y_bar
+
+// ---- how often the rule errs ----
+LOCAL glOr, glOs, glOp, glOd, glOMx, glONs;
+LOCAL glOW, glO1, glOq0, glOg0, glOK3, glOm;
+//  glOr measurements of each window, glOs the within-window SD on the
+//  scale of logarithms (a relative SD), glOp elements; glOd the red
+//  line's true difference, in percent; glOMx the chart's right end, in
+//  percent; glONs and glOW the values of s at the 32 nodes and their
+//  weights; glO1 the chance for one element at each of 49 points of
+//  the chart; glOq0 the chance that s is below 3%; glOK3 1 = the curve
+//  is up to date; glOm the chance for one element at the red line
+
+// ---- the Gauss-Legendre nodes, written by the build from NumPy ----
+LOCAL glGX, glGW;
+
+// ---- geometry and kept pictures ----
+LOCAL glBxL, glBxR, glBxT, glBxB, glST, glSB;
+LOCAL glX0, glX1, glTk, glStp, glYM, glBw;
+LOCAL glOK1, glOK2, glG2, glTX, glTY, glMn;
+LOCAL glCY, glHB, glLamI, glLams;
+//  the RI chart: plot box glBxL..glBxR by glBxT..glBxB, the slider of the
+//  bumps' width at the row glST (glSB its labels); the chart runs from
+//  glX0 to glX1 with a tick every glTk, and a drag moves y_bar in steps
+//  of glStp; glYM the count that the top of the plot stands for; glBw
+//  the width of a bar of the histogram; glOK1, glOK2 1 = the element
+//  page's and the RI page's pictures are up to date; glG2 says which
+//  picture G2 holds (1, 2, 3, or 0); glTX, glTY the last tap; glMn the
+//  minus sign that STRING writes; glCY the curve's pixel rows, glHB the
+//  bars' counts; glLams the slider's steps of lambda, glLamI the step
+//  nearest lambda
+
+// ---- house colours ----
+LOCAL glBLUE, glMAG, glRED, glGRN, glORNG, glGRAY;
+LOCAL glFOOT, glGRID, glWHT, glBLK, glLORN, glLBLU;
+LOCAL glLMAG, glLGRN, glLRED, glLGRY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- glCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+glCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Callers keep the
+// number below 1E12 and the decimals at 12 or fewer.
+glF(fmV, fmD)
+BEGIN
+  RETURN glCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+glK(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// A positive number as a number times a power of ten, with evN
+// significant digits and a plain capital E: "2.683E7", "2.07E-7"
+// (with the Prime's minus sign).  The digits are rounded from the
+// number itself, because dividing it by a power of ten changes none
+// of its digits, and a half is rounded up, as ROUND does.
+glEV(evV, evN)
+BEGIN
+  LOCAL evK, evM;
+  evK := glK(evV);
+  evM := ROUND(evV / 10 ^ evK, evN - 1);
+  IF evM >= 10 THEN evM := evM / 10; evK := evK + 1; END;
+  RETURN STRING(evM, 2, evN - 1) + "E" + STRING(evK, 2, 0);
+END;
+
+// A number as it was typed: up to 10 significant digits, with the
+// zeros at the end taken off ("1.5195073", "0.00004", "30,500").  A
+// stripper of zeros must look for the decimal point first, or 100
+// would become 1.  A typed number is exact, so all of its digits are
+// shown; one of 1E12 or more is written with a power of ten.
+glT(tvV)
+BEGIN
+  LOCAL tvS, tvD;
+  IF tvV == 0 THEN RETURN "0"; END;
+  IF ABS(tvV) >= 1000000000000 THEN RETURN glEV(ABS(tvV), 6); END;
+  tvD := MIN(12, MAX(0, 9 - glK(ABS(tvV))));
+  tvS := STRING(ROUND(tvV, tvD), 2, tvD);
+  IF INSTRING(tvS, ".") > 0 THEN
+    WHILE RIGHT(tvS, 1) == "0" DO tvS := LEFT(tvS, DIM(tvS) - 1); END;
+    IF RIGHT(tvS, 1) == "." THEN tvS := LEFT(tvS, DIM(tvS) - 1); END;
+  END;
+  RETURN glCm(tvS);
+END;
+
+// A measured value of the refractive index page: as it was typed, but
+// with at least glDec decimals, the decimals of the windows' values
+// ("1.52000" beside "1.52001", not "1.52").
+glTd(tdV)
+BEGIN
+  LOCAL tdS, tdP;
+  tdS := glT(tdV);
+  tdP := INSTRING(tdS, ".");
+  IF tdP == 0 THEN tdP := DIM(tdS); END;
+  IF DIM(tdS) - tdP < glDec AND ABS(tdV) < 1000000 THEN RETURN glF(tdV, glDec); END;
+  RETURN tdS;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6, which errs on the wide side for the
+// subscripts.  Used to center and to right-align labels.
+glTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == glMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A positive number given by its logarithm (base 10) as a number
+// times a power of ten, with efN significant digits and a plain
+// capital E: "3.16E15", "2.07E-7" (with the Prime's minus sign).
+glEF(efL, efN)
+BEGIN
+  LOCAL efK, efM;
+  efK := FLOOR(efL);
+  efM := ROUND(10 ^ (efL - efK), efN - 1);
+  IF efM >= 10 THEN efM := efM / 10; efK := efK + 1; END;
+  RETURN STRING(efM, 2, efN - 1) + "E" + STRING(efK, 2, 0);
+END;
+
+// A positive number given by its logarithm (base 10), with elN
+// significant digits, or fewer when the logarithm is large: at most 5
+// from a logarithm of 10 either way, and at most 4 from 100, because
+// the error that 12 digits leave in a logarithm grows with the
+// logarithm (LRLab beta ver02's rule, Lessons Learned rule 60).  From
+// 0.0001 to just below 10 to the power of its digits it is written out
+// in full ("0.05687", "1,052"), so that a whole number never has more
+// digits than that; outside that, as a number times a power of ten,
+// with a plain capital E ("3.16E15", "2.07E-7").  Beyond 1E999 either
+// way the number is too long to matter, and the text says so.
+glEL(elL, elN)
+BEGIN
+  LOCAL elK, elD, elV, elM;
+  IF elL >= 1000 THEN RETURN "> 1E999"; END;
+  IF elL < -999 THEN RETURN "< 1E" + glMn + "999"; END;
+  elM := elN;
+  IF ABS(elL) >= 10 THEN elM := MIN(elM, 5); END;
+  IF ABS(elL) >= 100 THEN elM := MIN(elM, 4); END;
+  IF elL >= -4 AND elL < elM THEN
+    elV := 10 ^ elL;
+    elK := FLOOR(elL);
+    // LOG can land a hair on the wrong side of a whole number
+    IF 10 ^ elK > elV THEN elK := elK - 1; END;
+    IF 10 ^ (elK + 1) <= elV THEN elK := elK + 1; END;
+    elD := MAX(0, elM - 1 - elK);
+    // a number that rounds up to 10^elM takes a power of ten too
+    IF ROUND(elV, elD) < 10 ^ elM THEN RETURN glF(elV, elD); END;
+  END;
+  RETURN glEF(elL, elM);
+END;
+
+// A number with sgD significant digits, from the number itself:
+// written out in full from 0.0001 to just below 1E12, and with a power
+// of ten outside; a negative number gets the Prime's minus sign.
+glSig(sgV, sgD)
+BEGIN
+  IF sgV == 0 THEN RETURN "0"; END;
+  IF sgV < 0 THEN RETURN glMn + glSig(-sgV, sgD); END;
+  IF sgV < 0.0001 OR sgV >= 1000000000000 THEN RETURN glEV(sgV, sgD); END;
+  RETURN glF(sgV, MAX(0, sgD - 1 - glK(sgV)));
+END;
+
+// A distance in SDs, for the page of every number: three significant
+// digits and at most two decimals (0.6524 is written 0.65, not 0.650,
+// whose last 0 would be a digit that was never worked out), and from
+// 1,000 on with a power of ten, which keeps the column to 7 characters.
+glDst(dsV)
+BEGIN
+  IF ROUND(dsV, 2) == 0 THEN RETURN "0.00"; END;
+  IF dsV < 0 THEN RETURN glMn + glDst(-dsV); END;
+  IF ROUND(dsV, 2) < 10 THEN RETURN glF(dsV, 2); END;
+  IF ROUND(dsV, 1) < 100 THEN RETURN glF(dsV, 1); END;
+  IF ROUND(dsV, 0) < 1000 THEN RETURN glF(dsV, 0); END;
+  RETURN glEV(dsV, 3);
+END;
+
+// x_bar, y_bar and sigma as they are shown: as typed, or, when they
+// were worked out from two lists, with 8 significant digits for a
+// mean and 4 for the pooled SD, as Aitken and Taroni print them.
+glXbS()
+BEGIN
+  IF SIZE(glXr) > 0 THEN RETURN glSig(glXb, 8); END;
+  RETURN glTd(glXb);
+END;
+
+glYbS()
+BEGIN
+  IF SIZE(glXr) > 0 THEN RETURN glSig(glYb, 8); END;
+  RETURN glTd(glYb);
+END;
+
+glSgS()
+BEGIN
+  IF SIZE(glXr) > 0 THEN RETURN glSig(glSg, 4); END;
+  RETURN glT(glSg);
+END;
+
+// The logarithm of an LR, with fewer decimals as it grows.
+glLg(lgL)
+BEGIN
+  LOCAL lgA;
+  lgA := ABS(lgL);
+  IF lgA < 10 THEN RETURN glF(lgL, 3); END;
+  IF lgA < 100 THEN RETURN glF(lgL, 2); END;
+  IF lgA < 100000 THEN RETURN glF(lgL, 1); END;
+  IF lgL < 0 THEN RETURN glMn + glEF(LOG(lgA), 3); END;
+  RETURN glEF(LOG(lgA), 3);
+END;
+
+// The LR as text, from its logarithm, with four significant digits:
+// written out in full from 0.0001 to below 10,000 ("54.35", "2,297"),
+// and with a power of ten outside that ("1.789E4"), because an LR
+// worked out from logarithms does not keep all of the calculator's 12
+// digits (LRLab beta ver02).
+glLRs(lsL)
+BEGIN
+  IF lsL == 0 THEN RETURN "1"; END;
+  RETURN glEL(lsL, 4);
+END;
+
+// A share as a percent with one decimal, "85.6%", for the page of
+// errors.  A share that is not 0 or 1 never prints as 0% or 100%.
+glPct(pcV)
+BEGIN
+  IF pcV >= 0.9995 THEN
+    IF pcV >= 1 THEN RETURN "100%"; END;
+    RETURN "> 99.9%";
+  END;
+  IF pcV < 0.0005 THEN
+    IF pcV <= 0 THEN RETURN "0%"; END;
+    RETURN "< 0.1%";
+  END;
+  RETURN STRING(ROUND(100 * pcV, 1), 2, 1) + "%";
+END;
+
+// A chance with three significant digits ("0.0304", "6.28E-7"), and
+// "< 1E-99" for one smaller than that.
+glPr(prV)
+BEGIN
+  IF prV <= 0 THEN RETURN "0"; END;
+  IF prV < 1E-99 THEN RETURN "< 1E" + glMn + "99"; END;
+  RETURN glSig(prV, 3);
+END;
+
+// The smallest "nice" number (1, 2, or 5 times a power of ten) that
+// is at least ncV: a chart's tick step.
+glNice(ncV)
+BEGIN
+  LOCAL ncE, ncM;
+  ncE := 10 ^ FLOOR(LOG(ncV));
+  ncM := ncV / ncE;
+  // LOG can land a hair on the wrong side of a whole number
+  IF ncM < 1 THEN ncE := ncE / 10; ncM := ncM * 10; END;
+  IF ncM >= 10 THEN ncE := ncE * 10; ncM := ncM / 10; END;
+  IF ncM <= 1.0000001 THEN RETURN ncE; END;
+  IF ncM <= 2.0000001 THEN RETURN 2 * ncE; END;
+  IF ncM <= 5.0000001 THEN RETURN 5 * ncE; END;
+  RETURN 10 * ncE;
+END;
+
+// The largest "nice" number that is at most ndV: a histogram's bar.
+glNiceD(ndV)
+BEGIN
+  LOCAL ndN, ndM;
+  ndN := glNice(ndV);
+  IF ndN <= ndV * 1.0000001 THEN RETURN ndN; END;
+  // the nice number below 1, 2 or 5 times 10^k is 0.5, 1 or 2 times 10^k
+  ndM := ROUND(ndN / 10 ^ glK(ndN), 6);
+  IF ndM == 2 THEN RETURN ndN / 2; END;
+  IF ndM == 5 THEN RETURN ndN * 0.4; END;
+  RETURN ndN / 2;
+END;
+
+// A count's noun is singular for 1: "1 element", "3 elements".
+glPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN glF(plN, 0) + " " + plW + "s";
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+glDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+glAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  glDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in glTX, glTY).
+glWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  glDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  glTX := -1; glTY := -1;
+  IF SIZE(wm1) > 0 THEN glTX := wm1(1); glTY := wm1(2); wk := -1; END;
+  glDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+glMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  glAfter();
+END;
+
+// ------------------------------------------------------------
+// THE MATCH INTERVAL: one element at a time
+// ------------------------------------------------------------
+
+// The rule in words, for the line under the title.
+glRuleS()
+BEGIN
+  IF glRule == 1 THEN RETURN "Interval: mean ± 4 × SD used (ASTM E2330, E2927)"; END;
+  IF glRule == 2 THEN RETURN "Interval: mean ± 3 × SD (ASTM E2926, micro-XRF)"; END;
+  IF glMin == 1 THEN RETURN "Interval: mean ± " + glT(glKk) + " × SD used (your own k)"; END;
+  RETURN "Interval: mean ± " + glT(glKk) + " × SD (your own k)";
+END;
+
+// The Known measurement in row elI of element elJ: the rows are kept
+// one after another in one list, glP values to a row.
+glKV(kvI, kvJ)
+BEGIN
+  RETURN glKM((kvI - 1) * glP + kvJ);
+END;
+
+// ---- glElem: for each element, the Known mean, its SD (from the
+// deviations), the SD used, and how many SDs used the Recovered mean
+// lies from the Known mean; then how many elements are outside the
+// interval mean - k x SD used to mean + k x SD used, and the smallest
+// k that puts every element inside ----
+glElem()
+BEGIN
+  LOCAL elJ, elI, elS, elM, elD, elU;
+  LOCAL elA;
+  glMean := MAKELIST(0, elJ, 1, glP, 1);
+  glSD := MAKELIST(0, elJ, 1, glP, 1);
+  glUse := MAKELIST(0, elJ, 1, glP, 1);
+  glTz := MAKELIST(0, elJ, 1, glP, 1);
+  glOut := 0; glKmin := 0;
+  FOR elJ FROM 1 TO glP DO
+    elS := 0;
+    FOR elI FROM 1 TO glR DO elS := elS + glKV(elI, elJ); END;
+    elM := elS / glR;
+    elD := 0;
+    FOR elI FROM 1 TO glR DO elD := elD + (glKV(elI, elJ) - elM) ^ 2; END;
+    elD := (MAX(0, elD / (glR - 1))) ^ 0.5;
+    elU := elD;
+    IF glMin == 1 THEN elU := MAX(elD, 0.03 * ABS(elM)); END;
+    glMean(elJ) := elM; glSD(elJ) := elD; glUse(elJ) := elU;
+    elA := glRM(elJ) - elM;
+    IF elU > 0 THEN
+      glTz(elJ) := elA / elU;
+    ELSE
+      // all the Known measurements are the same and no minimum is used:
+      // only the same value is inside, for every k
+      glTz(elJ) := 0;
+      IF elA > 0 THEN glTz(elJ) := 1E99; END;
+      IF elA < 0 THEN glTz(elJ) := -1E99; END;
+    END;
+    // outside, as the standard says: below the lower end or above the upper end
+    IF glRM(elJ) < elM - glKk * elU OR glRM(elJ) > elM + glKk * elU THEN glOut := glOut + 1; END;
+    glKmin := MAX(glKmin, ABS(glTz(elJ)));
+  END;
+END;
+
+// The smallest k that puts every element inside, rounded UP to two
+// decimals, so that at the k shown every element is inside; -1 when no
+// k can (an element whose SD is 0, with no minimum).
+glKminV()
+BEGIN
+  IF glKmin >= 1E98 THEN RETURN -1; END;
+  RETURN CEILING(ROUND(glKmin * 100, 6)) / 100;
+END;
+
+// The Handbook's Table 18.1 (Banks, Kafadar, Kaye and Tackett, eds.,
+// Handbook of Forensic Statistics, 2021, p. 424): a hypothetical data
+// set that illustrates ASTM E2330, three measurements of the Known
+// window and the Recovered fragment's mean, for ten elements.
+glT181()
+BEGIN
+  glEN := {"Mg", "Al", "Fe", "Ti", "Mn", "La", "Ce", "Nd", "Sm", "Pb"};
+  glKM := {30500, 2217, 4169, 206, 112, 2.994, 5.728, 2.54, 0.542, 1.086,
+    30110, 2150, 4213, 194, 111, 3.034, 5.648, 2.81, 0.68, 1.056,
+    30580, 2226, 4155, 208, 115, 2.954, 5.69, 2.58, 0.89, 1.13};
+  glRM := {30400, 2321, 4590, 240, 112, 2.4, 5.8, 3, 0.7, 1.3};
+  glP := 10; glR := 3;
+  glESrc := "the Handbook's Table 18.1, 3 measurements";
+  glOK1 := 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE REFRACTIVE INDEX: the background, the bumps, and the LR
+// ------------------------------------------------------------
+
+// Phi(bwH) - Phi(bwL), the chance between two points of the standard
+// normal curve, worked out from two small tails when both points lie
+// above 0, so that it is never a difference of two numbers near 1.
+glBetw(bwL, bwH)
+BEGIN
+  IF bwL >= 0 THEN RETURN NORMALD_CDF(0, 1, -bwL) - NORMALD_CDF(0, 1, -bwH); END;
+  RETURN NORMALD_CDF(0, 1, bwH) - NORMALD_CDF(0, 1, bwL);
+END;
+
+// ---- the background's count of windows, its mean, its SD (from the
+// deviations), and the logarithm of each count; the values glZ must be
+// in increasing order ----
+glBgSet()
+BEGIN
+  LOCAL bsI, bsS, bsD;
+  glZn := 0; bsS := 0;
+  FOR bsI FROM 1 TO SIZE(glZ) DO
+    glZn := glZn + glZc(bsI);
+    bsS := bsS + glZc(bsI) * glZ(bsI);
+  END;
+  glZmu := bsS / glZn;
+  bsD := 0;
+  FOR bsI FROM 1 TO SIZE(glZ) DO bsD := bsD + glZc(bsI) * (glZ(bsI) - glZmu) ^ 2; END;
+  glZs := (MAX(0, bsD / (glZn - 1))) ^ 0.5;
+  glZl := MAKELIST(LN(glZc(bsI)), bsI, 1, SIZE(glZ), 1);
+  glOK2 := 0;
+END;
+
+// The refractive indices of 2,269 fragments of float glass from
+// buildings (Lambert and Evett 1984), as Aitken and Taroni give them
+// (2004, Table 10.5, p. 340): 108 different values and how many
+// fragments had each one.  Written by the build from
+// verify/round35/lambert_evett_1984.json.
+glLE()
+BEGIN
+  glZ := {1.5081, 1.5119, 1.5124, 1.5128, 1.5134, 1.5143, 1.5146, 1.5149, 1.5151, 1.5152, 1.5153, 1.5154,
+    1.5155, 1.5156, 1.5157, 1.5158, 1.5159, 1.5160, 1.5161, 1.5162, 1.5163, 1.5164, 1.5165, 1.5166,
+    1.5167, 1.5168, 1.5169, 1.5170, 1.5171, 1.5172, 1.5173, 1.5174, 1.5175, 1.5176, 1.5177, 1.5178,
+    1.5179, 1.5180, 1.5181, 1.5182, 1.5183, 1.5184, 1.5185, 1.5186, 1.5187, 1.5188, 1.5189, 1.5190,
+    1.5191, 1.5192, 1.5193, 1.5194, 1.5195, 1.5196, 1.5197, 1.5198, 1.5199, 1.5201, 1.5202, 1.5203,
+    1.5204, 1.5205, 1.5206, 1.5207, 1.5208, 1.5209, 1.5211, 1.5212, 1.5213, 1.5215, 1.5216, 1.5217,
+    1.5218, 1.5219, 1.5220, 1.5221, 1.5222, 1.5223, 1.5224, 1.5225, 1.5226, 1.5230, 1.5233, 1.5234,
+    1.5237, 1.5240, 1.5241, 1.5242, 1.5243, 1.5244, 1.5246, 1.5247, 1.5249, 1.5250, 1.5254, 1.5259,
+    1.5265, 1.5269, 1.5272, 1.5274, 1.5280, 1.5287, 1.5288, 1.5303, 1.5312, 1.5322, 1.5333, 1.5343};
+  glZc := {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
+    5, 2, 1, 7, 13, 6, 6, 7, 6, 8, 9, 16,
+    15, 25, 49, 65, 93, 142, 145, 167, 173, 128, 127, 111,
+    81, 70, 55, 40, 28, 18, 15, 11, 19, 33, 47, 51,
+    64, 72, 56, 30, 11, 3, 7, 1, 2, 4, 2, 4,
+    2, 3, 5, 2, 3, 2, 1, 1, 1, 1, 3, 4,
+    12, 21, 30, 25, 28, 13, 6, 3, 5, 1, 1, 1,
+    1, 1, 1, 1, 3, 1, 2, 2, 1, 1, 1, 1,
+    1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 1, 1};
+  glBg := 1; glBgT := "Lambert and Evett (1984): 2,269 windows";
+  glQty := "refractive index"; glDec := 5;
+  glBgSet();
+END;
+
+// Lucy's three values (Introduction to Statistics for Forensic
+// Scientists, 2005, Figure 17.2): a sum of three bumps.
+glLucy3()
+BEGIN
+  glZ := {2, 4, 5}; glZc := {1, 1, 1};
+  glBg := 3; glBgT := "Lucy's three values: 2, 4 and 5";
+  glQty := "measured value"; glDec := 2;
+  glBgSet();
+END;
+
+// log10 of the height of a normal curve (mean lnM, variance lnV) at lnX.
+glLNorm(lnX, lnM, lnV)
+BEGIN
+  RETURN (-(lnX - lnM) ^ 2 / (2 * lnV) - 0.5 * LN(6.28318530718 * lnV)) / 2.30258509299;
+END;
+
+// ---- log10 of the sum of bumps at lsX: (1/N) times the sum, over the
+// windows' values, of a normal curve of variance lsV around each value.
+// Each term is taken relative to the largest one, so that the sum is
+// never 0, however far lsX lies from every window. ----
+glLSE(lsX, lsV)
+BEGIN
+  LOCAL lsI, lsM, lsT, lsS, lsW;
+  lsW := 1 / (2 * lsV);
+  lsM := glZl(1) - (lsX - glZ(1)) ^ 2 * lsW;
+  FOR lsI FROM 2 TO SIZE(glZ) DO
+    lsT := glZl(lsI) - (lsX - glZ(lsI)) ^ 2 * lsW;
+    IF lsT > lsM THEN lsM := lsT; END;
+  END;
+  lsS := 0;
+  FOR lsI FROM 1 TO SIZE(glZ) DO
+    lsT := glZl(lsI) - (lsX - glZ(lsI)) ^ 2 * lsW - lsM;
+    IF lsT > -700 THEN lsS := lsS + EXP(lsT); END;
+  END;
+  RETURN (lsM + LN(lsS) - LN(glZn) - 0.5 * LN(6.28318530718 * lsV)) / 2.30258509299;
+END;
+
+// ---- glCalcR: Z, and the LR with the bumps (Aitken and Taroni's
+// equation 10.13) and with one normal curve for the windows ----
+glCalcR()
+BEGIN
+  LOCAL crA, crW, crH, crV;
+  crA := 1 / glM + 1 / glN;
+  glZst := (glXb - glYb) / (glSg * crA ^ 0.5);
+  crW := (glM * glXb + glN * glYb) / (glM + glN);
+  crH := (glLam * glZs) ^ 2;
+  crV := glSg ^ 2;
+  // how close the two means are: the height of f at x_bar - y_bar
+  glLd := (-(glZst ^ 2) / 2 - 0.5 * LN(6.28318530718 * crA * crV)) / 2.30258509299;
+  // how common glass like them is: the sums of bumps at w, x_bar, y_bar
+  glLw := glLSE(crW, crV / (glM + glN) + crH);
+  glLx := glLSE(glXb, crV / glM + crH);
+  glLy := glLSE(glYb, crV / glN + crH);
+  glL10 := glLd + glLw - glLx - glLy;
+  glN10 := glLd + glLNorm(crW, glZmu, crV / (glM + glN) + glZs ^ 2)
+    - glLNorm(glXb, glZmu, crV / glM + glZs ^ 2) - glLNorm(glYb, glZmu, crV / glN + glZs ^ 2);
+END;
+
+// ---- the coincidence probability of Evett's two-stage approach: for
+// each window of the background, with mean u, the chance that the
+// mean of n fragments from it lies within 1.96 sigma root(1/m + 1/n)
+// of x_bar, which is Phi(g + h) - Phi(g - h) with g = (x_bar - u)
+// root(n) / sigma and h = 1.96 root(1 + n/m); then the average over the
+// windows.  (Aitken and Taroni's equation 4.8, p. 153, prints root(m)
+// and 1 + m/n, with m and n the other way round from their own
+// definitions; help page 8.) ----
+glCoinc()
+BEGIN
+  LOCAL ccI, ccG, ccH, ccS, ccR;
+  ccH := 1.96 * (1 + glN / glM) ^ 0.5;
+  ccR := glN ^ 0.5 / glSg;
+  ccS := 0;
+  FOR ccI FROM 1 TO SIZE(glZ) DO
+    ccG := (glXb - glZ(ccI)) * ccR;
+    ccS := ccS + glZc(ccI) * glBetw(ccG - ccH, ccG + ccH);
+  END;
+  glCo := ccS / glZn;
+END;
+
+
+// ------------------------------------------------------------
+// HOW OFTEN THE RULE CALLS TWO DIFFERENT WINDOWS THE SAME
+// ------------------------------------------------------------
+// On the scale of logarithms each measurement of a window varies with
+// SD glOs (a relative SD: 0.04 is 4%), and the two windows' true
+// values differ by D (a difference of D on this scale is 100(e^D - 1)
+// percent).  With r measurements of each window, the difference of
+// the two means varies around D with SD glOs root(2 / r), and the SD s
+// of the r Known measurements follows glOs root(chi2(r - 1) / (r - 1)).
+// The chance for one element is the average over s of the chance that
+// the difference lies within k x max(s, 0.03) of 0.  Below s = 0.03 the
+// 3% minimum holds the interval fixed, so that part is one number
+// times the chance glOq0 that s is below 0.03; above it, 32
+// Gauss-Legendre nodes in the chance (from glOq0 to 1), spaced by the
+// curve 3t^2 - 2t^3, which puts more of them near both ends, where s
+// changes fastest (an absolute error of at most 4.2E-6 against an
+// adaptive integral at 1,568 settings, r from 2 to 30, in
+// verify/round35/glass_ref.py; the page shows the shares to 0.1%).
+
+// The 32 nodes' values of s and their weights, for the current r,
+// spread and rule.
+glONodes()
+BEGIN
+  LOCAL onI, onT, onW, onQ, onD;
+  onD := glOr - 1;
+  glOq0 := 0;
+  IF glMin == 1 THEN glOq0 := CHISQUARE_CDF(onD, onD * (0.03 / glOs) ^ 2); END;
+  glONs := MAKELIST(0, onI, 1, 32, 1);
+  glOW := MAKELIST(0, onI, 1, 32, 1);
+  FOR onI FROM 1 TO 32 DO
+    onT := (glGX(onI) + 1) / 2;
+    onW := glGW(onI) / 2 * 6 * onT * (1 - onT);
+    onT := onT * onT * (3 - 2 * onT);
+    onQ := glOq0 + (1 - glOq0) * onT;
+    IF onQ > 0 AND onQ < 1 THEN
+      glONs(onI) := glOs * (CHISQUARE_ICDF(onD, onQ) / onD) ^ 0.5;
+      glOW(onI) := onW * (1 - glOq0);
+    END;
+  END;
+END;
+
+// The chance that the rule calls one element the same, when the two
+// windows' true values differ by o1D on the scale of logarithms.
+glOne(o1D)
+BEGIN
+  LOCAL o1I, o1T, o1S, o1M;
+  o1T := glOs * (2 / glOr) ^ 0.5;
+  o1S := 0;
+  IF glMin == 1 THEN o1S := glOq0 * glBetw((-glKk * 0.03 - o1D) / o1T, (glKk * 0.03 - o1D) / o1T); END;
+  FOR o1I FROM 1 TO 32 DO
+    IF glOW(o1I) > 0 THEN
+      o1M := glONs(o1I);
+      IF glMin == 1 THEN o1M := MAX(o1M, 0.03); END;
+      o1S := o1S + glOW(o1I) * glBetw((-glKk * o1M - o1D) / o1T, (glKk * o1M - o1D) / o1T);
+    END;
+  END;
+  RETURN MIN(1, MAX(0, o1S));
+END;
+
+// The chart's 49 points, from a difference of 0% to glOMx percent, and
+// the chance at the red line.
+glOCurve()
+BEGIN
+  LOCAL ocI;
+  glONodes();
+  glO1 := MAKELIST(0, ocI, 1, 49, 1);
+  FOR ocI FROM 0 TO 48 DO
+    glO1(ocI + 1) := glOne(LN(1 + glOMx * ocI / 4800));
+  END;
+  glOm := glOne(LN(1 + glOd / 100));
+  glOK3 := 1;
+END;
+
+// The chart's right end: the smallest round number of percent (1, 2
+// or 5 times a power of ten) that is at least twelve times the
+// spread, and from 10% to 200%.
+glOEnd()
+BEGIN
+  glOMx := MIN(200, MAX(10, glNice(1200 * glOs)));
+  glOd := MIN(glOd, glOMx);
+END;
+
+// ------------------------------------------------------------
+// DRAWING: small shapes and the words for an LR
+// ------------------------------------------------------------
+
+// A small filled disc: an octagon, because rings drawn with ARC_P
+// leave holes (GfxProbe T09).
+glDisc(dsX, dsY, dsR, dsC)
+BEGIN
+  LOCAL dsH;
+  dsH := ROUND(dsR * 0.7, 0);
+  FILLPOLY_P(G1, {{dsX - dsR, dsY}, {dsX - dsH, dsY - dsH}, {dsX, dsY - dsR}, {dsX + dsH, dsY - dsH},
+    {dsX + dsR, dsY}, {dsX + dsH, dsY + dsH}, {dsX, dsY + dsR}, {dsX - dsH, dsY + dsH}}, dsC);
+END;
+
+// ---- the words for an LR: the ENFSI scale (2015), as Aitken and
+// Taroni give it in the Handbook of Forensic Statistics (2021, p. 21),
+// as LRLab uses it: weak support for an LR above 1 up to 10, moderate
+// up to 100, moderately strong up to 1,000, strong up to 10,000, very
+// strong up to 1,000,000, and extremely strong above that.  For an LR
+// below 1, 1/LR is read on the same scale, as support for Hd.  Two
+// lines.  wdL is log10 of the LR. ----
+glWords(wdL)
+BEGIN
+  LOCAL wdA, wdS;
+  IF wdL == 0 THEN RETURN {"no support for", "either account"}; END;
+  wdS := "Hp";
+  IF wdL < 0 THEN wdS := "Hd"; END;
+  wdA := ABS(wdL);
+  IF wdA <= 1 THEN RETURN {"weak support", "for " + wdS}; END;
+  IF wdA <= 2 THEN RETURN {"moderate support", "for " + wdS}; END;
+  IF wdA <= 3 THEN RETURN {"moderately strong", "support for " + wdS}; END;
+  IF wdA <= 4 THEN RETURN {"strong support", "for " + wdS}; END;
+  IF wdA <= 6 THEN RETURN {"very strong", "support for " + wdS}; END;
+  RETURN {"extremely strong", "support for " + wdS};
+END;
+
+// The words in one line, and their colour: blue for support for Hp,
+// magenta for support for Hd, gray for neither.
+glWord1(w1L)
+BEGIN
+  LOCAL w1S;
+  w1S := glWords(w1L);
+  RETURN w1S(1) + " " + w1S(2);
+END;
+
+glWC(wcL)
+BEGIN
+  IF wcL > 0 THEN RETURN glBLUE; END;
+  IF wcL < 0 THEN RETURN glMAG; END;
+  RETURN glGRAY;
+END;
+
+// The standing hint under a chart, or the note of the last action,
+// which lasts one frame.
+glHint(hnA, hnB)
+BEGIN
+  IF DIM(glNote) > 0 THEN
+    TEXTOUT_P(glNote, G1, 6, 193, 1, glORNG, 196);
+    TEXTOUT_P(glNot2, G1, 6, 205, 1, glORNG, 196);
+  ELSE
+    TEXTOUT_P(hnA, G1, 6, 193, 1, glGRAY, 196);
+    TEXTOUT_P(hnB, G1, 6, 205, 1, glGRAY, 196);
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// PAGE 1: THE MATCH INTERVAL, one row for each element
+// ------------------------------------------------------------
+// Each row's scale is the element's own SD used: the center (x = 116)
+// is the Known mean, and 8 pixels are one SD used, from -10 to 10.
+
+// SDs used to a pixel column, kept on the row.
+glXE(xeT)
+BEGIN
+  RETURN IP(116 + 8 * MAX(-10, MIN(10, xeT)) + 0.5);
+END;
+
+// Is element ouJ outside its interval?  (As the standard says: below
+// the lower end or above the upper end.)
+glOutJ(ouJ)
+BEGIN
+  IF glRM(ouJ) < glMean(ouJ) - glKk * glUse(ouJ) THEN RETURN 1; END;
+  IF glRM(ouJ) > glMean(ouJ) + glKk * glUse(ouJ) THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// The names of the elements that are outside, as far as they fit in
+// onW pixels: "Ti, La, Pb", or "Ti, La, and 3 more".
+glOutNames(onW)
+BEGIN
+  LOCAL onJ, onS, onT, onC, onK;
+  // all of them, when they fit
+  onS := "";
+  FOR onJ FROM 1 TO glP DO
+    IF glOutJ(onJ) == 1 THEN
+      IF DIM(onS) > 0 THEN onS := onS + ", "; END;
+      onS := onS + glEN(onJ);
+    END;
+  END;
+  IF glTW(onS) <= onW THEN RETURN onS; END;
+  // too long: as many as fit with ", and N more" after them
+  onS := ""; onK := 0; onC := 1;
+  FOR onJ FROM 1 TO glP DO
+    IF onC == 1 THEN
+      IF glOutJ(onJ) == 1 THEN
+        onT := onS;
+        IF DIM(onT) > 0 THEN onT := onT + ", "; END;
+        onT := onT + glEN(onJ);
+        IF glTW(onT + ", and " + glF(glOut - onK - 1, 0) + " more") <= onW THEN
+          onS := onT; onK := onK + 1;
+        ELSE
+          onC := 0;
+        END;
+      END;
+    END;
+  END;
+  IF onK == 0 THEN RETURN glPl(glOut, "element"); END;
+  RETURN onS + ", and " + glF(glOut - onK, 0) + " more";
+END;
+
+glDrawE()
+BEGIN
+  LOCAL deJ, deY, deX, deI, deC, deB;
+  LOCAL deH, deA, deZ, deK, deS;
+  IF glOK1 == 0 THEN glElem(); glOK1 := 1; END;
+  DIMGROB_P(G1, 320, 240, glWHT);
+  TEXTOUT_P("Window: " + glESrc, G1, 6, 3, 1, glBLUE, 308);
+  TEXTOUT_P(glRuleS(), G1, 6, 15, 1, glGRAY, 308);
+  deB := 30 + 12 * glP;
+  // ---- light lines every 2 SDs, and the Known mean's line ----
+  FOR deI FROM -10 TO 10 STEP 2 DO
+    deX := 116 + 8 * deI;
+    LINE_P(G1, deX, 29, deX, deB, glGRID);
+  END;
+  // ---- one row for each element ----
+  FOR deJ FROM 1 TO glP DO
+    deY := 30 + 12 * (deJ - 1);
+    deA := glOutJ(deJ);
+    deC := glLGRN;
+    IF deA == 1 THEN deC := glLRED; END;
+    RECT_P(G1, glXE(-glKk), deY + 1, glXE(glKk), deY + 10, glORNG, deC);
+    LINE_P(G1, 116, deY + 1, 116, deY + 10, glGRAY);
+    // the Known measurements, in blue
+    FOR deI FROM 1 TO glR DO
+      deH := 0;
+      IF glUse(deJ) > 0 THEN deH := (glKV(deI, deJ) - glMean(deJ)) / glUse(deJ); END;
+      glDisc(glXE(deH), deY + 6, 2, glBLUE);
+    END;
+    // the Recovered mean, in red; beyond 10 SDs, a pointer at the edge
+    deZ := glTz(deJ);
+    IF ABS(deZ) <= 10 THEN
+      glDisc(glXE(deZ), deY + 6, 3, glRED);
+    ELSE
+      IF deZ > 0 THEN
+        FILLPOLY_P(G1, {{194, deY + 2}, {201, deY + 6}, {194, deY + 10}}, glRED);
+      ELSE
+        FILLPOLY_P(G1, {{38, deY + 2}, {31, deY + 6}, {38, deY + 10}}, glRED);
+      END;
+    END;
+    deC := glBLK;
+    IF deA == 1 THEN deC := glRED; END;
+    TEXTOUT_P(glEN(deJ), G1, 4, deY + 1, 1, deC, 26);
+  END;
+  // ---- the scale under the rows ----
+  FOR deI FROM -8 TO 8 STEP 4 DO
+    deS := glF(ABS(deI), 0);
+    IF deI < 0 THEN deS := glMn + deS; END;
+    IF deI > 0 THEN deS := "+" + deS; END;
+    deX := 116 + 8 * deI;
+    TEXTOUT_P(deS, G1, deX - IP(glTW(deS) / 2), deB + 2, 1, glGRAY, 24);
+  END;
+  IF deB + 26 <= 191 THEN
+    TEXTOUT_P("SDs used from the window's mean", G1, 36, deB + 14, 1, glGRAY, 164);
+  END;
+  // ---- the numbers at the right ----
+  TEXTOUT_P("k = " + glT(glKk), G1, 206, 28, 2, glBLK, 110);
+  TEXTOUT_P("SD used:", G1, 206, 48, 1, glGRAY, 110);
+  IF glMin == 1 THEN
+    TEXTOUT_P("the larger of the SD", G1, 206, 60, 1, glGRAY, 110);
+    TEXTOUT_P("and 3% of the mean", G1, 206, 72, 1, glGRAY, 110);
+  ELSE
+    TEXTOUT_P("the SD as it was", G1, 206, 60, 1, glGRAY, 110);
+    TEXTOUT_P("measured", G1, 206, 72, 1, glGRAY, 110);
+  END;
+  IF glOut > 0 THEN
+    TEXTOUT_P(glPl(glOut, "element") + " outside:", G1, 206, 90, 1, glRED, 110);
+    TEXTOUT_P(glOutNames(110), G1, 206, 102, 1, glRED, 110);
+    TEXTOUT_P("The rule says:", G1, 206, 120, 1, glGRAY, 110);
+    TEXTOUT_P("distinguishable", G1, 206, 132, 1, glRED, 110);
+  ELSE
+    TEXTOUT_P("Every element is", G1, 206, 90, 1, glGRN, 110);
+    TEXTOUT_P("inside.", G1, 206, 102, 1, glGRN, 110);
+    TEXTOUT_P("The rule says:", G1, 206, 120, 1, glGRAY, 110);
+    TEXTOUT_P("not distinguishable", G1, 206, 132, 1, glGRN, 110);
+  END;
+  deK := glKminV();
+  IF deK < 0 THEN
+    TEXTOUT_P("No k puts every", G1, 206, 150, 1, glMAG, 110);
+    TEXTOUT_P("element inside.", G1, 206, 162, 1, glMAG, 110);
+  ELSE
+    TEXTOUT_P("Every one is inside", G1, 206, 150, 1, glMAG, 110);
+    TEXTOUT_P("when k is " + glF(deK, 2), G1, 206, 162, 1, glMAG, 110);
+    TEXTOUT_P("or more.", G1, 206, 174, 1, glMAG, 110);
+  END;
+  glHint("Drag across the rows to change k,", "or press Left and Right.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"k", "Rule", "Data", "Errors", "Every", "Menu"});
+END;
+
+// A new k from the drag or the keys: the student's own rule.
+glSetK(skV)
+BEGIN
+  LOCAL skK;
+  skK := MAX(0.5, MIN(10, ROUND(skV, 1)));
+  IF skK == glKk THEN RETURN 0; END;
+  glKk := skK;
+  IF glRule <> 3 THEN glRule := 3; END;
+  glOK1 := 0; glOK3 := 0;
+  RETURN 1;
+END;
+
+// A finger on the rows: k follows the finger's distance from the
+// center, until the finger lifts or a key is pressed.
+glDragE(dgX)
+BEGIN
+  LOCAL dgM, dgM1, dgK;
+  IF glSetK(ABS(dgX - 116) / 8) == 1 THEN glDrawE(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF glSetK(ABS(dgM1(1) - 116) / 8) == 1 THEN glDrawE(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  glDrain();
+END;
+
+
+// ------------------------------------------------------------
+// PAGE 2: THE REFRACTIVE INDEX, the windows' bumps, and the LR
+// ------------------------------------------------------------
+
+// The chart's window: the middle 98% of the windows' values, and the
+// two means, with room at both ends; a tick every glTk, and a drag
+// step of glStp.  It is set when the data change, not during a drag.
+// (Lambert and Evett's values have long tails: by this count their
+// middle 99% runs from 1.5154 to 1.5272, and their middle 98% from
+// 1.5158 to 1.5246.)
+glWinR()
+BEGIN
+  LOCAL wrI, wrA, wrL, wrH, wrW, wrC;
+  wrA := 0; wrC := 0;
+  wrL := glZ(1); wrH := glZ(SIZE(glZ));
+  FOR wrI FROM 1 TO SIZE(glZ) DO
+    wrA := wrA + glZc(wrI);
+    IF wrC == 0 AND wrA >= 0.01 * glZn THEN wrL := glZ(wrI); wrC := 1; END;
+    IF wrA <= 0.99 * glZn THEN wrH := glZ(MIN(SIZE(glZ), wrI + 1)); END;
+  END;
+  wrL := MIN(wrL, MIN(glXb, glYb));
+  wrH := MAX(wrH, MAX(glXb, glYb));
+  wrW := MAX(wrH - wrL, 6 * glLam * glZs);
+  wrW := MAX(wrW, 6 * glSg);
+  wrL := wrL - MAX(0.05 * wrW, 3 * glLam * glZs);
+  wrH := wrH + MAX(0.05 * wrW, 3 * glLam * glZs);
+  glTk := glNice((wrH - wrL) / 8);
+  glX0 := FLOOR(wrL / glTk) * glTk;
+  glX1 := CEILING(wrH / glTk) * glTk;
+  glStp := glNice((glX1 - glX0) / 188);
+  glBw := glNiceD((glX1 - glX0) / 48);
+END;
+
+// A value to its pixel column, kept on the chart.
+glXP(xpV)
+BEGIN
+  RETURN IP(glBxL + MAX(0, MIN(1, (xpV - glX0) / (glX1 - glX0))) * (glBxR - glBxL) + 0.5);
+END;
+
+// A pixel column to a value, on the drag's steps, kept on the chart,
+// and rounded to the step's own decimals.
+glXV(xvP)
+BEGIN
+  LOCAL xvV;
+  xvV := glX0 + (MAX(glBxL, MIN(glBxR, xvP)) - glBxL) / (glBxR - glBxL) * (glX1 - glX0);
+  xvV := ROUND(xvV / glStp, 0) * glStp;
+  xvV := MAX(glX0, MIN(glX1, xvV));
+  RETURN ROUND(xvV, MIN(12, MAX(6, 2 - FLOOR(LOG(glStp)))));
+END;
+
+// A count of windows to its pixel row, kept inside the plot.
+glYP(ypV)
+BEGIN
+  RETURN IP(glBxB - MIN(1, ypV / glYM) * (glBxB - glBxT) + 0.5);
+END;
+
+// lambda to its column on the slider, which runs from 0.01 to 2 on a
+// scale of logarithms.
+glLamX(lxV)
+BEGIN
+  RETURN IP(glBxL + MAX(0, MIN(1, (LOG(lxV) + 2) / 2.30102999566)) * (glBxR - glBxL) + 0.5);
+END;
+
+// ---- glBuildR: everything on the RI chart that does not move with
+// y_bar, drawn once into G2: the histogram of the windows, the sum of
+// bumps, the axis, and the slider's track ----
+glBuildR()
+BEGIN
+  LOCAL brI, brJ, brK, brN, brX, brY;
+  LOCAL brH, brQ, brS, brU, brA, brM;
+  LOCAL brT, brW, brG, brC, brL, brD;
+  DIMGROB_P(G2, 320, 240, glWHT);
+  TEXTOUT_P("Hp: the glass found came from the broken window", G2, 6, 3, 1, glBLUE, 308);
+  TEXTOUT_P("Hd: it came from some other window", G2, 6, 15, 1, glMAG, 308);
+  // ---- the histogram: how many windows have a value in each bar ----
+  brN := ROUND((glX1 - glX0) / glBw, 0);
+  glHB := MAKELIST(0, brI, 1, brN, 1);
+  FOR brI FROM 1 TO SIZE(glZ) DO
+    brK := FLOOR((glZ(brI) - glX0) / glBw + 0.000000001) + 1;
+    IF brK >= 1 AND brK <= brN THEN glHB(brK) := glHB(brK) + glZc(brI); END;
+  END;
+  brM := MAX(glHB);
+  // ---- the sum of bumps, as windows per bar, at brC points; each
+  //      bump reaches 6 of its SDs, so only the values near a point
+  //      are added up there (the values are in increasing order) ----
+  brH := glLam * glZs;
+  brC := MIN(95, MAX(32, CEILING(3 * (glX1 - glX0) / brH)));
+  brQ := glBw / (brH * 2.50662827463);
+  glCY := MAKELIST(0, brI, 1, brC, 1);
+  brA := 1;
+  FOR brI FROM 1 TO brC DO
+    brX := glX0 + (brI - 1) * (glX1 - glX0) / (brC - 1);
+    brG := 1;
+    WHILE brG == 1 DO
+      brG := 0;
+      IF brA <= SIZE(glZ) THEN
+        IF glZ(brA) < brX - 6 * brH THEN brA := brA + 1; brG := 1; END;
+      END;
+    END;
+    brS := 0; brJ := brA; brG := 1;
+    WHILE brG == 1 DO
+      brG := 0;
+      IF brJ <= SIZE(glZ) THEN
+        IF glZ(brJ) <= brX + 6 * brH THEN
+          brU := (brX - glZ(brJ)) / brH;
+          brS := brS + glZc(brJ) * EXP(-brU * brU / 2);
+          brJ := brJ + 1; brG := 1;
+        END;
+      END;
+    END;
+    glCY(brI) := brQ * brS;
+  END;
+  glYM := 1.08 * MAX(brM, MAX(glCY));
+  // With a few values (12 or fewer, the ones whose own bumps are drawn)
+  // a bar is one window or two, far above the curve, which would be
+  // squeezed into the bottom tenth of the chart (Lucy's three values on
+  // the Virtual Calculator): the chart then takes the curve's height,
+  // and the bars, cut at the top, only mark where the values are.
+  IF SIZE(glZ) <= 12 THEN glYM := 1.08 * MAX(glCY); END;
+  IF glYM <= 0 THEN glYM := 1; END;
+  // ---- the bars, light blue ----
+  FOR brI FROM 1 TO brN DO
+    IF glHB(brI) > 0 THEN
+      brX := glXP(glX0 + (brI - 1) * glBw);
+      brW := glXP(glX0 + brI * glBw) - 1;
+      IF brW < brX THEN brW := brX; END;
+      RECT_P(G2, brX, glYP(glHB(brI)), brW, glBxB - 1, glLBLU, glLBLU);
+    END;
+  END;
+  // ---- with a few values, each one's own bump, dotted in orange ----
+  IF SIZE(glZ) <= 12 THEN
+    FOR brJ FROM 1 TO SIZE(glZ) DO
+      FOR brI FROM glBxL TO glBxR STEP 2 DO
+        brX := glX0 + (brI - glBxL) / (glBxR - glBxL) * (glX1 - glX0);
+        brU := (brX - glZ(brJ)) / brH;
+        IF ABS(brU) < 6 THEN
+          brY := glYP(brQ * glZc(brJ) * EXP(-brU * brU / 2));
+          IF brY < glBxB THEN PIXON_P(G2, brI, brY, glORNG); END;
+        END;
+      END;
+    END;
+  END;
+  // ---- the axis and its ticks; a label on every tick, or on every
+  //      second or fifth one when the labels are wide ----
+  LINE_P(G2, glBxL, glBxB, glBxR, glBxB, glGRAY);
+  brD := MAX(0, -glK(glTk));
+  brW := MAX(glTW(glF(glX0, brD)), glTW(glF(glX1, brD)));
+  brT := (glBxR - glBxL) * glTk / (glX1 - glX0);
+  brL := 1;
+  IF brT < brW + 6 THEN brL := 2; END;
+  IF 2 * brT < brW + 6 THEN brL := 5; END;
+  FOR brK FROM ROUND(glX0 / glTk, 0) TO ROUND(glX1 / glTk, 0) DO
+    brX := glXP(brK * glTk);
+    LINE_P(G2, brX, glBxB, brX, glBxB + 3, glGRAY);
+    IF brK MOD brL == 0 THEN
+      brS := glF(brK * glTk, brD);
+      brW := glTW(brS);
+      TEXTOUT_P(brS, G2, MAX(0, MIN(203 - brW, brX - IP(brW / 2))), glBxB + 4, 1, glGRAY, brW + 2);
+    END;
+  END;
+  // ---- the sum of bumps, two pixels thick, in blue ----
+  FOR brI FROM 2 TO brC DO
+    brX := glBxL + IP((brI - 2) * (glBxR - glBxL) / (brC - 1) + 0.5);
+    brW := glBxL + IP((brI - 1) * (glBxR - glBxL) / (brC - 1) + 0.5);
+    LINE_P(G2, brX, glYP(glCY(brI - 1)), brW, glYP(glCY(brI)), glBLUE);
+    LINE_P(G2, brX, glYP(glCY(brI - 1)) - 1, brW, glYP(glCY(brI)) - 1, glBLUE);
+  END;
+  TEXTOUT_P("windows (bars) and the sum of bumps", G2, glBxL + 2, glBxT - 1, 1, glGRAY, 186);
+  // ---- the slider's track, with 0.01, 0.1 and 1 marked ----
+  LINE_P(G2, glBxL, glST, glBxR, glST, glGRAY);
+  FOR brI FROM -2 TO 0 DO
+    brX := glLamX(10 ^ brI);
+    LINE_P(G2, brX, glST - 3, brX, glST + 3, glGRAY);
+    brS := glT(10 ^ brI);
+    TEXTOUT_P(brS, G2, MAX(glBxL, MIN(glBxR - glTW(brS), brX - IP(glTW(brS) / 2))), glSB, 1, glGRAY, 30);
+  END;
+END;
+
+glDrawR()
+BEGIN
+  LOCAL drX, drY, drS, drC, drW;
+  IF glOK2 == 0 OR glG2 <> 2 THEN glBuildR(); glOK2 := 1; glG2 := 2; END;
+  BLIT_P(G1, 0, 0, G2);
+  // ---- the two means: the broken window's in green, the glass
+  //      found's in red ----
+  drX := glXP(glXb);
+  LINE_P(G1, drX, glBxT + 10, drX, glBxB - 1, glGRN);
+  drY := glXP(glYb);
+  LINE_P(G1, drY, glBxT + 10, drY, glBxB - 1, glRED);
+  // ---- the slider's knob, and its words ----
+  TEXTOUT_P("Width of the bumps: " + CHAR(955) + " = " + glT(glLam), G1, glBxL, glST - 16, 1, glORNG, 188);
+  glDisc(glLamX(glLam), glST, 4, glORNG);
+  // ---- the numbers at the right ----
+  TEXTOUT_P(CHAR(57344) + " = " + glXbS(), G1, 206, 28, 1, glGRN, 110);
+  TEXTOUT_P(CHAR(563) + " = " + glYbS(), G1, 206, 40, 1, glRED, 110);
+  TEXTOUT_P("m = " + glF(glM, 0) + ", n = " + glF(glN, 0), G1, 206, 52, 1, glGRAY, 110);
+  TEXTOUT_P(CHAR(963) + " = " + glSgS(), G1, 206, 64, 1, glGRAY, 110);
+  drS := "Z = " + glSig(glZst, 3);
+  // A Z of five digits or more ("Z = " + "-17,925: not similar" is 111
+  // pixels) does not fit the 110 pixels of the panel, so the panel says
+  // only that Z is beyond 9,999, and the page of every number writes Z
+  // whole.  9,999.5 and more would round to 10,000.
+  IF glZst <= -9999.5 THEN drS := "Z < " + glMn + "9,999"; END;
+  IF glZst >= 9999.5 THEN drS := "Z > 9,999"; END;
+  IF ABS(glZst) < 1.96 THEN
+    TEXTOUT_P(drS + ": similar", G1, 206, 78, 1, glGRN, 110);
+  ELSE
+    TEXTOUT_P(drS + ": not similar", G1, 206, 78, 1, glRED, 110);
+  END;
+  TEXTOUT_P("LR = " + glLRs(glL10), G1, 206, 92, 2, glBLK, 110);
+  drW := glWords(glL10);
+  drC := glWC(glL10);
+  TEXTOUT_P(drW(1), G1, 206, 110, 1, drC, 110);
+  TEXTOUT_P(drW(2), G1, 206, 122, 1, drC, 110);
+  TEXTOUT_P("one normal curve", G1, 206, 138, 1, glGRAY, 110);
+  TEXTOUT_P("instead: " + glLRs(glN10), G1, 206, 150, 1, glGRAY, 110);
+  TEXTOUT_P("coincidence:", G1, 206, 166, 1, glGRAY, 110);
+  TEXTOUT_P(glPr(glCo), G1, 206, 178, 1, glGRAY, 110);
+  glHint("Drag the red line or the orange dot,", "or press the arrow keys.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Window", "Found", "Width", "Data", "Every", "Menu"});
+END;
+
+// A new y_bar from the drag or the keys.  Returns 1 if it changed.
+glSetY(syV)
+BEGIN
+  IF syV == glYb THEN RETURN 0; END;
+  glYb := syV;
+  glCalcR();
+  RETURN 1;
+END;
+
+// A new lambda: the curve is drawn again.  Returns 1 if it changed.
+glSetL(slV)
+BEGIN
+  IF slV == glLam THEN RETURN 0; END;
+  glLam := slV;
+  glCalcR();
+  glOK2 := 0;
+  RETURN 1;
+END;
+
+// The slider's step of lambda nearest a column of the slider.
+glLamAt(laX)
+BEGIN
+  LOCAL laI, laB, laD, laV;
+  laV := -2 + MAX(0, MIN(1, (laX - glBxL) / (glBxR - glBxL))) * 2.30102999566;
+  laB := 1; laD := 99;
+  FOR laI FROM 1 TO SIZE(glLams) DO
+    IF ABS(LOG(glLams(laI)) - laV) < laD THEN laD := ABS(LOG(glLams(laI)) - laV); laB := laI; END;
+  END;
+  RETURN glLams(laB);
+END;
+
+// The Up and Down keys: the next step of lambda above or below.
+glLamStep(lpD)
+BEGIN
+  LOCAL lpI, lpV;
+  lpV := glLam;
+  IF lpD > 0 THEN
+    FOR lpI FROM SIZE(glLams) DOWNTO 1 DO
+      IF glLams(lpI) > glLam * 1.000001 THEN lpV := glLams(lpI); END;
+    END;
+  ELSE
+    FOR lpI FROM 1 TO SIZE(glLams) DO
+      IF glLams(lpI) < glLam / 1.000001 THEN lpV := glLams(lpI); END;
+    END;
+  END;
+  IF lpV == glLam THEN
+    glNote := "That is the end of the slider; Width";
+    glNot2 := "types any " + CHAR(955) + " from 0.001 to 10.";
+  END;
+  glSetL(lpV);
+END;
+
+// A finger on the chart moves the red line; a finger on the slider
+// moves the orange dot; either follows the finger until it lifts.
+glDragR(dgX, dgY)
+BEGIN
+  LOCAL dgM, dgM1, dgK, dgS;
+  dgS := 1;
+  IF dgY >= glST - 12 THEN dgS := 2; END;
+  IF dgS == 1 THEN
+    IF glSetY(glXV(dgX)) == 1 THEN glDrawR(); END;
+  ELSE
+    IF glSetL(glLamAt(dgX)) == 1 THEN glDrawR(); END;
+  END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF dgS == 1 THEN
+        IF glSetY(glXV(dgM1(1))) == 1 THEN glDrawR(); END;
+      ELSE
+        IF glSetL(glLamAt(dgM1(1))) == 1 THEN glDrawR(); END;
+      END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  glDrain();
+END;
+
+// After a change of the window, the background or the means: a new
+// chart window, Z, the LR and the coincidence probability.
+glNewR()
+BEGIN
+  glWinR();
+  glCalcR();
+  glCoinc();
+  glOK2 := 0;
+END;
+
+
+// ------------------------------------------------------------
+// PAGE 3: HOW OFTEN THE RULE CALLS TWO DIFFERENT WINDOWS THE SAME
+// ------------------------------------------------------------
+
+// A percent of difference to its pixel column, and a share to its row.
+glOX(oxV)
+BEGIN
+  RETURN IP(34 + MAX(0, MIN(1, oxV / glOMx)) * 164 + 0.5);
+END;
+
+glOY(oyV)
+BEGIN
+  RETURN IP(150 - MAX(0, MIN(1, oyV)) * 120 + 0.5);
+END;
+
+glBuildO()
+BEGIN
+  LOCAL boI, boX, boS, boT, boW, boP;
+  IF glOK3 == 0 THEN glOCurve(); END;
+  DIMGROB_P(G2, 320, 240, glWHT);
+  TEXTOUT_P("How often does the rule call two windows the same?", G2, 6, 3, 1, glBLUE, 308);
+  TEXTOUT_P(glRuleS(), G2, 6, 15, 1, glGRAY, 308);
+  // ---- the grid: 0%, 50% and 100% of comparisons ----
+  FOR boI FROM 0 TO 2 DO
+    LINE_P(G2, 34, glOY(boI / 2), 198, glOY(boI / 2), glGRID);
+  END;
+  TEXTOUT_P("100%", G2, 4, 27, 1, glGRAY, 28);
+  TEXTOUT_P("50%", G2, 10, 85, 1, glGRAY, 24);
+  TEXTOUT_P("0%", G2, 16, 145, 1, glGRAY, 18);
+  LINE_P(G2, 34, 150, 198, 150, glGRAY);
+  LINE_P(G2, 34, 30, 34, 150, glGRAY);
+  // ---- the axis: the true difference between the two windows ----
+  boT := glNice(glOMx / 5);
+  FOR boI FROM 0 TO ROUND(glOMx / boT, 0) DO
+    boX := glOX(boI * boT);
+    LINE_P(G2, boX, 150, boX, 153, glGRAY);
+    boS := glT(boI * boT) + "%";
+    boW := glTW(boS);
+    TEXTOUT_P(boS, G2, MAX(20, MIN(203 - boW, boX - IP(boW / 2))), 155, 1, glGRAY, boW + 2);
+  END;
+  TEXTOUT_P("how much the windows truly differ", G2, 34, 167, 1, glGRAY, 164);
+  // ---- the two curves: one element in magenta, p elements in blue ----
+  FOR boI FROM 1 TO 48 DO
+    boX := IP(34 + (boI - 1) * 164 / 48 + 0.5);
+    boW := IP(34 + boI * 164 / 48 + 0.5);
+    LINE_P(G2, boX, glOY(glO1(boI)), boW, glOY(glO1(boI + 1)), glMAG);
+    LINE_P(G2, boX, glOY(glO1(boI)) - 1, boW, glOY(glO1(boI + 1)) - 1, glMAG);
+    boP := glOp;
+    LINE_P(G2, boX, glOY(glO1(boI) ^ boP), boW, glOY(glO1(boI + 1) ^ boP), glBLUE);
+    LINE_P(G2, boX, glOY(glO1(boI) ^ boP) - 1, boW, glOY(glO1(boI + 1) ^ boP) - 1, glBLUE);
+  END;
+END;
+
+glDrawO()
+BEGIN
+  LOCAL doX, doS;
+  IF glOK3 == 0 OR glG2 <> 3 THEN glBuildO(); glG2 := 3; END;
+  BLIT_P(G1, 0, 0, G2);
+  doX := glOX(glOd);
+  LINE_P(G1, doX, 30, doX, 149, glRED);
+  glDisc(doX, glOY(glOm), 3, glMAG);
+  glDisc(doX, glOY(glOm ^ glOp), 3, glBLUE);
+  // ---- the numbers at the right ----
+  TEXTOUT_P(glPl(glOr, "measurement"), G1, 206, 28, 1, glBLK, 110);
+  TEXTOUT_P("of each window", G1, 206, 40, 1, glBLK, 110);
+  TEXTOUT_P("spread (SD) " + glT(100 * glOs) + "%", G1, 206, 54, 1, glBLK, 110);
+  TEXTOUT_P(glPl(glOp, "element"), G1, 206, 66, 1, glBLK, 110);
+  TEXTOUT_P("If the windows truly", G1, 206, 84, 1, glRED, 110);
+  TEXTOUT_P("differ by " + glT(glOd) + "%, the", G1, 206, 96, 1, glRED, 110);
+  TEXTOUT_P("rule says the same:", G1, 206, 108, 1, glRED, 110);
+  TEXTOUT_P("1 element: " + glPct(glOm), G1, 206, 124, 1, glMAG, 110);
+  IF glOp > 1 THEN
+    doS := glF(glOp, 0) + " elements: ";
+    TEXTOUT_P(doS + glPct(glOm ^ glOp), G1, 206, 136, 1, glBLUE, 110);
+  END;
+  TEXTOUT_P("of comparisons", G1, 206, 148, 1, glGRAY, 110);
+  glHint("Drag the red line, or press Left and Right.", "Set changes measurements and spread.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Set", "Rule", "Back", "", "Every", "Menu"});
+END;
+
+// A new place for the red line, in steps of a hundredth of the chart.
+glSetO(soV)
+BEGIN
+  LOCAL soP;
+  soP := MAX(0, MIN(glOMx, ROUND(soV / (glOMx / 100), 0) * (glOMx / 100)));
+  soP := ROUND(soP, 6);
+  IF soP == glOd THEN RETURN 0; END;
+  glOd := soP;
+  glOm := glOne(LN(1 + glOd / 100));
+  RETURN 1;
+END;
+
+glDragO(doX)
+BEGIN
+  LOCAL dgM, dgM1, dgK;
+  IF glSetO((doX - 34) / 164 * glOMx) == 1 THEN glDrawO(); END;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    dgK := GETKEY;
+    IF SIZE(dgM1) > 0 THEN
+      IF glSetO((dgM1(1) - 34) / 164 * glOMx) == 1 THEN glDrawO(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR dgK > -1;
+  glDrain();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title in font 2.
+glPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, glWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+glLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// A number right-aligned at the column rnX.
+glRt(rnS, rnX, rnY, rnC)
+BEGIN
+  TEXTOUT_P(rnS, G1, rnX - glTW(rnS), rnY, 1, rnC, glTW(rnS) + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+glPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, glFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN glWaitAny();
+END;
+
+// ---- every number of the match interval, on two pages ----
+glShowE()
+BEGIN
+  LOCAL seJ, seY, seK, seCol;
+  IF glOK1 == 0 THEN glElem(); glOK1 := 1; END;
+  glPage("Every number 1/2: the window", glBLUE, glWHT);
+  glLn("The Known window: " + glPl(glR, "measurement") + " of each element.", 30, glBLK);
+  TEXTOUT_P("element", G1, 12, 46, 1, glGRAY, 50);
+  glRt("mean", 112, 46, glGRAY);
+  glRt("SD", 166, 46, glGRAY);
+  glRt("3% of mean", 236, 46, glGRAY);
+  glRt("SD used", 302, 46, glMAG);
+  FOR seJ FROM 1 TO glP DO
+    seY := 48 + 12 * seJ;
+    TEXTOUT_P(glEN(seJ), G1, 12, seY, 1, glBLK, 40);
+    glRt(glSig(glMean(seJ), 5), 112, seY, glBLUE);
+    glRt(glSig(glSD(seJ), 5), 166, seY, glBLUE);
+    glRt(glSig(0.03 * ABS(glMean(seJ)), 5), 236, seY, glGRAY);
+    glRt(glSig(glUse(seJ), 5), 302, seY, glMAG);
+  END;
+  IF glMin == 1 THEN
+    glLn("SD used: the larger of the SD and 3% of the mean.", 205, glGRAY);
+  ELSE
+    glLn("SD used: the SD as it was measured.", 205, glGRAY);
+  END;
+  seK := glPgEnd("1/2, tap or key = next page, Esc = back");
+  IF seK == 4 THEN RETURN 0; END;
+  glPage("Every number 2/2: the interval", glORNG, glWHT);
+  glLn("The interval is the mean ± " + glT(glKk) + " × SD used.", 30, glBLK);
+  TEXTOUT_P("element", G1, 12, 46, 1, glGRAY, 50);
+  glRt("lower end", 112, 46, glGRAY);
+  glRt("upper end", 172, 46, glGRAY);
+  glRt("found", 222, 46, glRED);
+  glRt("SDs", 266, 46, glGRAY);
+  FOR seJ FROM 1 TO glP DO
+    seY := 48 + 12 * seJ;
+    seCol := glBLK;
+    IF glOutJ(seJ) == 1 THEN seCol := glRED; END;
+    TEXTOUT_P(glEN(seJ), G1, 12, seY, 1, seCol, 40);
+    glRt(glSig(glMean(seJ) - glKk * glUse(seJ), 5), 112, seY, glGRAY);
+    glRt(glSig(glMean(seJ) + glKk * glUse(seJ), 5), 172, seY, glGRAY);
+    glRt(glT(glRM(seJ)), 222, seY, glRED);
+    IF ABS(glTz(seJ)) >= 1E98 THEN
+      glRt("no end", 266, seY, seCol);
+    ELSE
+      glRt(glDst(glTz(seJ)), 266, seY, seCol);
+    END;
+    IF glOutJ(seJ) == 1 THEN
+      TEXTOUT_P("out", G1, 276, seY, 1, glRED, 30);
+    ELSE
+      TEXTOUT_P("in", G1, 276, seY, 1, glGRN, 30);
+    END;
+  END;
+  glLn("SDs: how many SDs used the found mean lies from the", 193, glGRAY);
+  glLn("window's mean.  Outside: more than k = " + glT(glKk) + ".", 205, glGRAY);
+  glPgEnd("2/2, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- every number of the refractive index ----
+glShowR()
+BEGIN
+  LOCAL srS, srC;
+  glPage("Every number: the " + glQty, glBLUE, glWHT);
+  glLn("Broken window: " + CHAR(57344) + " = " + glXbS() + ", the mean of m = " + glF(glM, 0) + " values", 30, glGRN);
+  glLn("Glass found: " + CHAR(563) + " = " + glYbS() + ", the mean of n = " + glF(glN, 0) + " values", 43, glRED);
+  glLn("One measurement's SD, taken as known: " + CHAR(963) + " = " + glSgS(), 56, glGRAY);
+  srS := "not similar";
+  srC := glRED;
+  IF ABS(glZst) < 1.96 THEN srS := "similar"; srC := glGRN; END;
+  glLn("Z = (" + CHAR(57344) + " " + glMn + " " + CHAR(563) + ") / (" + CHAR(963) + " " + CHAR(8730) + "(1/m + 1/n)) = " + glSig(glZst, 4) + ": " + srS, 72, srC);
+  glLn("Coincidence probability: " + glPr(glCo), 85, glGRAY);
+  glLn("The windows: " + glBgT + ",", 101, glBLUE);
+  glLn("mean " + glSig(glZmu, 6) + ", SD s = " + glSig(glZs, 4) + "; bumps' SD " + CHAR(955) + " s = " + glSig(glLam * glZs, 3), 114, glBLUE);
+  glLn("Heights per unit of the " + glQty + ": how close " + CHAR(57344) + " and " + CHAR(563) + " are,", 130, glBLK);
+  glLn("f = " + glEL(glLd, 4) + "; the bumps at the weighted mean w, " + glEL(glLw, 4) + ",", 143, glBLK);
+  glLn("at " + CHAR(57344) + ", " + glEL(glLx, 4) + ", and at " + CHAR(563) + ", " + glEL(glLy, 4) + ".", 156, glBLK);
+  glLn("LR = f × bumps at w / (bumps at " + CHAR(57344) + " × bumps at " + CHAR(563) + ") = " + glLRs(glL10), 172, glBLK);
+  glLn("log" + CHAR(8321) + CHAR(8320) + " LR = " + glLg(glL10) + ": " + glWord1(glL10), 185, glWC(glL10));
+  glLn("With one normal curve for the windows: LR = " + glLRs(glN10), 201, glGRAY);
+  glPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- every number of the page of errors ----
+glShowO()
+BEGIN
+  LOCAL soI, soY, soV, soD;
+  IF glOK3 == 0 THEN glOCurve(); END;
+  glPage("Every number: how often it errs", glMAG, glWHT);
+  glLn(glPl(glOr, "measurement") + " of each window; each one varies with an SD of", 30, glBLK);
+  glLn(glT(100 * glOs) + "% of the value (an SD on the scale of logarithms).", 43, glBLK);
+  glLn(glRuleS(), 56, glGRAY);
+  glLn("The chance that the SD of the window's measurements is", 72, glGRAY);
+  glLn("below 3%: " + glPr(glOq0), 85, glGRAY);
+  TEXTOUT_P("true difference", G1, 12, 101, 1, glGRAY, 100);
+  glRt("1 element", 196, 101, glMAG);
+  IF glOp > 1 THEN glRt(glPl(glOp, "element"), 290, 101, glBLUE); END;
+  soD := {0, 5, 10, 15, 20, 30};
+  FOR soI FROM 1 TO 6 DO
+    soY := 101 + 12 * soI;
+    soV := glOne(LN(1 + soD(soI) / 100));
+    TEXTOUT_P(glF(soD(soI), 0) + "%", G1, 12, soY, 1, glBLK, 60);
+    glRt(glPct(soV), 196, soY, glMAG);
+    IF glOp > 1 THEN glRt(glPct(soV ^ glOp), 290, soY, glBLUE); END;
+  END;
+  soY := 101 + 12 * 7 + 4;
+  TEXTOUT_P(glT(glOd) + "% (the red line)", G1, 12, soY, 1, glRED, 120);
+  glRt(glPct(glOm), 196, soY, glMAG);
+  IF glOp > 1 THEN glRt(glPct(glOm ^ glOp), 290, soY, glBLUE); END;
+  glLn("Shares of comparisons that the rule calls the same.", 205, glGRAY);
+  glPgEnd("tap or key = back to the chart");
+  RETURN 0;
+END;
+
+glShow()
+BEGIN
+  IF glPg == 1 THEN glShowE(); END;
+  IF glPg == 2 THEN glShowR(); END;
+  IF glPg == 3 THEN glShowO(); END;
+END;
+
+
+// ------------------------------------------------------------
+// THE FORMS
+// ------------------------------------------------------------
+// A typed value outside its range is refused with a sentence that
+// gives the range, and nothing changes.  Nothing is kept until every
+// field of the form has passed.
+
+// ---- k ----
+glFormK()
+BEGIN
+  LOCAL fkV, fkOK;
+  fkV := glKk;
+  fkOK := INPUT({{fkV,[0]}}, "k: how many SDs", {"k:"}, {"The interval's half-width in SDs: 0.5 to 10"});
+  glAfter();
+  IF fkOK <> 1 THEN RETURN 0; END;
+  IF fkV < 0.5 OR fkV > 10 THEN
+    glMsg("k must be from 0.5 to 10, so nothing was changed.");
+    RETURN 0;
+  END;
+  glKk := fkV; glRule := 3; glOK1 := 0; glOK3 := 0;
+  RETURN 1;
+END;
+
+// ---- the rule ----
+glRuleMenu()
+BEGIN
+  LOCAL ruI;
+  ruI := 0;
+  CHOOSE(ruI, "The rule for the interval", {"ASTM E2330 or E2927: 4 SD", "ASTM E2926 (micro-XRF): 3 SD", "Your own k, SD at least 3%", "Your own k, SD as measured"});
+  glAfter();
+  IF ruI == 0 THEN RETURN 0; END;
+  IF ruI == 1 THEN glRule := 1; glKk := 4; glMin := 1; END;
+  IF ruI == 2 THEN glRule := 2; glKk := 3; glMin := 0; END;
+  IF ruI == 3 THEN glRule := 3; glMin := 1; END;
+  IF ruI == 4 THEN glRule := 3; glMin := 0; END;
+  glOK1 := 0; glOK3 := 0;
+  RETURN 1;
+END;
+
+// A matrix M0 to M9, or 0 when it is not there yet or cannot be read.
+glMatRead(mrI)
+BEGIN
+  LOCAL mrM;
+  mrM := 0;
+  IFERR
+    IF mrI == 0 THEN mrM := M0; END;
+    IF mrI == 1 THEN mrM := M1; END;
+    IF mrI == 2 THEN mrM := M2; END;
+    IF mrI == 3 THEN mrM := M3; END;
+    IF mrI == 4 THEN mrM := M4; END;
+    IF mrI == 5 THEN mrM := M5; END;
+    IF mrI == 6 THEN mrM := M6; END;
+    IF mrI == 7 THEN mrM := M7; END;
+    IF mrI == 8 THEN mrM := M8; END;
+    IF mrI == 9 THEN mrM := M9; END;
+  THEN
+    mrM := 0;
+  END;
+  RETURN mrM;
+END;
+
+// ---- the student's own elements: a matrix whose first rows are the
+// Known window's measurements and whose other rows are the Recovered
+// glass's measurements, one column for each element ----
+glFormMat()
+BEGIN
+  LOCAL fmI, fmK, fmOK, fmM, fmS, fmR;
+  LOCAL fmC, fmA, fmB, fmV, fmL, fmQ;
+  fmI := 1; fmK := 0;
+  fmOK := INPUT({{fmI,[0]},{fmK,[0]}}, "Your elements: a matrix",
+    {"Matrix M:", "Window rows:"},
+    {"Which matrix, 0 to 9 (M0 to M9)", "Rows of the window: 0 = all but the last"});
+  glAfter();
+  IF fmOK <> 1 THEN RETURN 0; END;
+  IF fmI < 0 OR fmI > 9 OR FP(fmI) <> 0 THEN
+    glMsg("The matrix must be one of M0 to M9, so type a whole number from 0 to 9.  Nothing was changed.");
+    RETURN 0;
+  END;
+  fmM := glMatRead(fmI);
+  IF TYPE(fmM) <> 4 THEN
+    glMsg("M" + glF(fmI, 0) + " is not a matrix yet, so nothing was changed.  Make it in the Matrix Editor (Shift, 4).");
+    RETURN 0;
+  END;
+  fmS := SIZE(fmM);
+  IF SIZE(fmS) < 2 THEN
+    glMsg("M" + glF(fmI, 0) + " has only one row of numbers, so nothing was changed.  Put the window's measurements in its first rows and the glass found in the rest.");
+    RETURN 0;
+  END;
+  fmR := fmS(1); fmC := fmS(2);
+  IF fmC > 12 THEN
+    glMsg("GlassLab takes at most 12 elements, one in each column, and M" + glF(fmI, 0) + " has " + glF(fmC, 0) + ".  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF fmR < 3 OR fmR > 50 THEN
+    glMsg("The matrix needs from 3 to 50 rows: at least 2 of the window and 1 of the glass found.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF FP(fmK) <> 0 OR fmK < 0 OR fmK == 1 OR fmK > fmR - 1 THEN
+    glMsg("Window rows must be 0, or a whole number from 2 to " + glF(fmR - 1, 0) + ", so that 1 row or more is left for the glass found.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF fmK == 0 THEN fmK := fmR - 1; END;
+  FOR fmA FROM 1 TO fmR DO
+    FOR fmB FROM 1 TO fmC DO
+      fmV := fmM(fmA, fmB);
+      IF TYPE(fmV) <> 0 THEN
+        glMsg("Every entry must be a number, so nothing was changed.");
+        RETURN 0;
+      END;
+      IF fmV <= 0 OR fmV >= 1000000000000 THEN
+        glMsg("Every entry must be a concentration above 0 and below 1E12, so nothing was changed.");
+        RETURN 0;
+      END;
+    END;
+  END;
+  // all tests passed: keep the window's rows, and the mean of the rest
+  fmL := {}; fmQ := {};
+  FOR fmA FROM 1 TO fmK DO
+    FOR fmB FROM 1 TO fmC DO fmL := CONCAT(fmL, {fmM(fmA, fmB)}); END;
+  END;
+  FOR fmB FROM 1 TO fmC DO
+    fmV := 0;
+    FOR fmA FROM fmK + 1 TO fmR DO fmV := fmV + fmM(fmA, fmB); END;
+    fmQ := CONCAT(fmQ, {fmV / (fmR - fmK)});
+  END;
+  glKM := fmL; glRM := fmQ; glP := fmC; glR := fmK;
+  glEN := {};
+  FOR fmA FROM 1 TO fmC DO glEN := CONCAT(glEN, {"E" + glF(fmA, 0)}); END;
+  glESrc := "M" + glF(fmI, 0) + ", " + glPl(fmK, "measurement") + "; found: mean of " + glPl(fmR - fmK, "row");
+  glOK1 := 0;
+  RETURN 1;
+END;
+
+glDataE()
+BEGIN
+  LOCAL deI;
+  deI := 0;
+  CHOOSE(deI, "Data for the elements", {"The Handbook's Table 18.1", "A matrix of yours, M0 to M9"});
+  glAfter();
+  IF deI == 1 THEN glT181(); RETURN 1; END;
+  IF deI == 2 THEN RETURN glFormMat(); END;
+  RETURN 0;
+END;
+
+// ---- the broken window: its mean, how many measurements, and the SD of
+// one measurement ----
+glFormW()
+BEGIN
+  LOCAL fwX, fwM, fwS, fwOK;
+  fwX := glXb; fwM := glM; fwS := glSg;
+  fwOK := INPUT({{fwX,[0]},{fwM,[0]},{fwS,[0]}}, "The broken window",
+    {CHAR(57344) + ":", "m:", CHAR(963) + ":"},
+    {"Its measurements' mean: −10,000 to 10,000", "How many measurements: 1 to 10,000", "One measurement's SD: 1E−7 to 1,000"});
+  glAfter();
+  IF fwOK <> 1 THEN RETURN 0; END;
+  IF fwX < -10000 OR fwX > 10000 THEN
+    glMsg("The mean must be from −10,000 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fwM < 1 OR fwM > 10000 OR FP(fwM) <> 0 THEN
+    glMsg("m must be a whole number from 1 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fwS < 0.0000001 OR fwS > 1000 THEN
+    glMsg("The SD must be from 1E−7 (0.0000001) to 1,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fwS < ABS(fwX) / 100000000 THEN
+    glMsg("That SD is too small beside a mean of " + glT(fwX) + " for the calculator's 12 digits, so nothing was changed.");
+    RETURN 0;
+  END;
+  glXb := fwX; glM := fwM; glSg := fwS; glXr := {}; glYr := {};
+  glNewR();
+  RETURN 1;
+END;
+
+// ---- the glass found: its mean and how many measurements ----
+glFormF()
+BEGIN
+  LOCAL ffY, ffN, ffOK;
+  ffY := glYb; ffN := glN;
+  ffOK := INPUT({{ffY,[0]},{ffN,[0]}}, "The glass found on the suspect",
+    {CHAR(563) + ":", "n:"},
+    {"Its measurements' mean: −10,000 to 10,000", "How many measurements: 1 to 10,000"});
+  glAfter();
+  IF ffOK <> 1 THEN RETURN 0; END;
+  IF ffY < -10000 OR ffY > 10000 THEN
+    glMsg("The mean must be from −10,000 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ffN < 1 OR ffN > 10000 OR FP(ffN) <> 0 THEN
+    glMsg("n must be a whole number from 1 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF glSg < ABS(ffY) / 100000000 THEN
+    glMsg("The window's SD is too small beside a mean of " + glT(ffY) + " for the calculator's 12 digits, so nothing was changed.");
+    RETURN 0;
+  END;
+  glYb := ffY; glN := ffN; glXr := {}; glYr := {};
+  glNewR();
+  RETURN 1;
+END;
+
+// ---- the width of the bumps ----
+glFormL()
+BEGIN
+  LOCAL flV, flOK;
+  flV := glLam;
+  flOK := INPUT({{flV,[0]}}, "The width of the bumps", {CHAR(955) + ":"},
+    {"Bumps' SD as a share of s: 0.001 to 10"});
+  glAfter();
+  IF flOK <> 1 THEN RETURN 0; END;
+  IF flV < 0.001 OR flV > 10 THEN
+    glMsg(CHAR(955) + " must be from 0.001 to 10, so nothing was changed.");
+    RETURN 0;
+  END;
+  glSetL(flV);
+  glWinR();
+  RETURN 1;
+END;
+
+// A list D0 to D9, or {} when it is empty, not a list, or not there yet
+// (the first read is inside IFERR: a list does not exist until the
+// Statistics 1Var app has been opened once).
+glReadD(rdI)
+BEGIN
+  LOCAL rdL;
+  rdL := {};
+  IFERR
+    IF rdI == 0 THEN rdL := D0; END;
+    IF rdI == 1 THEN rdL := D1; END;
+    IF rdI == 2 THEN rdL := D2; END;
+    IF rdI == 3 THEN rdL := D3; END;
+    IF rdI == 4 THEN rdL := D4; END;
+    IF rdI == 5 THEN rdL := D5; END;
+    IF rdI == 6 THEN rdL := D6; END;
+    IF rdI == 7 THEN rdL := D7; END;
+    IF rdI == 8 THEN rdL := D8; END;
+    IF rdI == 9 THEN rdL := D9; END;
+  THEN
+    rdL := {};
+  END;
+  IF TYPE(rdL) <> 6 THEN rdL := {}; END;
+  RETURN rdL;
+END;
+
+// A list's values are numbers from -10,000 to 10,000?  Returns 1 if so.
+glListOK(loL)
+BEGIN
+  LOCAL loI;
+  FOR loI FROM 1 TO SIZE(loL) DO
+    IF TYPE(loL(loI)) <> 0 THEN RETURN 0; END;
+    IF loL(loI) < -10000 OR loL(loI) > 10000 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// ---- the windows of the background: a list of the student's ----
+glFormBg()
+BEGIN
+  LOCAL fbI, fbOK, fbL, fbS, fbV, fbC;
+  LOCAL fbJ, fbM, fbD;
+  fbI := 1;
+  fbOK := INPUT({{fbI,[0]}}, "The windows: a list of yours", {"List D:"},
+    {"Which list, 0 to 9 (D0 to D9)"});
+  glAfter();
+  IF fbOK <> 1 THEN RETURN 0; END;
+  IF fbI < 0 OR fbI > 9 OR FP(fbI) <> 0 THEN
+    glMsg("The list must be one of D0 to D9, so type a whole number from 0 to 9.  Nothing was changed.");
+    RETURN 0;
+  END;
+  fbL := glReadD(fbI);
+  IF SIZE(fbL) < 2 THEN
+    glMsg("D" + glF(fbI, 0) + " needs at least 2 values, one for each window, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF glListOK(fbL) == 0 THEN
+    glMsg("Every value of D" + glF(fbI, 0) + " must be a number from −10,000 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  // the different values, in increasing order, and how many of each
+  fbS := SORT(fbL);
+  fbV := {fbS(1)}; fbC := {1};
+  FOR fbJ FROM 2 TO SIZE(fbS) DO
+    IF fbS(fbJ) == fbV(SIZE(fbV)) THEN
+      fbC(SIZE(fbC)) := fbC(SIZE(fbC)) + 1;
+    ELSE
+      fbV := CONCAT(fbV, {fbS(fbJ)}); fbC := CONCAT(fbC, {1});
+    END;
+  END;
+  IF SIZE(fbV) > 300 THEN
+    glMsg("D" + glF(fbI, 0) + " has " + glF(SIZE(fbV), 0) + " different values, and GlassLab takes at most 300, so that it answers quickly.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF SIZE(fbV) < 2 THEN
+    glMsg("The values of D" + glF(fbI, 0) + " are all the same, so they have no spread for the bumps.  Nothing was changed.");
+    RETURN 0;
+  END;
+  fbM := 0;
+  FOR fbJ FROM 1 TO SIZE(fbS) DO fbM := fbM + fbS(fbJ); END;
+  fbM := fbM / SIZE(fbS);
+  fbD := 0;
+  FOR fbJ FROM 1 TO SIZE(fbS) DO fbD := fbD + (fbS(fbJ) - fbM) ^ 2; END;
+  fbD := (fbD / (SIZE(fbS) - 1)) ^ 0.5;
+  IF fbD < ABS(fbM) / 100000000 THEN
+    glMsg("The values of D" + glF(fbI, 0) + " are too close together beside their size for the calculator's 12 digits, so nothing was changed.");
+    RETURN 0;
+  END;
+  glZ := fbV; glZc := fbC; glBg := 2;
+  glBgT := "your list D" + glF(fbI, 0) + ", " + glPl(SIZE(fbS), "value");
+  glQty := "measured value"; glDec := 0;
+  glBgSet();
+  glNewR();
+  RETURN 1;
+END;
+
+// The mean of a list, and the sum of its squared deviations.
+glMeanSS(msL)
+BEGIN
+  LOCAL msI, msM, msD;
+  msM := 0;
+  FOR msI FROM 1 TO SIZE(msL) DO msM := msM + msL(msI); END;
+  msM := msM / SIZE(msL);
+  msD := 0;
+  FOR msI FROM 1 TO SIZE(msL) DO msD := msD + (msL(msI) - msM) ^ 2; END;
+  RETURN {msM, msD};
+END;
+
+// ---- the measurements themselves, in two lists: the window's and the
+// glass found's; sigma is their pooled SD ----
+glForm2L()
+BEGIN
+  LOCAL f2I, f2J, f2OK, f2A, f2B, f2P;
+  LOCAL f2Q, f2S;
+  f2I := 1; f2J := 2;
+  f2OK := INPUT({{f2I,[0]},{f2J,[0]}}, "Measurements in two lists",
+    {"Window D:", "Found D:"},
+    {"The window's measurements: list 0 to 9", "The glass found's measurements: 0 to 9"});
+  glAfter();
+  IF f2OK <> 1 THEN RETURN 0; END;
+  IF f2I < 0 OR f2I > 9 OR FP(f2I) <> 0 OR f2J < 0 OR f2J > 9 OR FP(f2J) <> 0 THEN
+    glMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
+    RETURN 0;
+  END;
+  f2A := glReadD(f2I); f2B := glReadD(f2J);
+  IF SIZE(f2A) < 1 OR SIZE(f2B) < 1 OR SIZE(f2A) + SIZE(f2B) < 3 THEN
+    glMsg("Each list needs at least 1 measurement, and the two together at least 3, so that they have an SD.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF glListOK(f2A) == 0 OR glListOK(f2B) == 0 THEN
+    glMsg("Every measurement must be a number from −10,000 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  f2P := glMeanSS(f2A); f2Q := glMeanSS(f2B);
+  f2S := ((f2P(2) + f2Q(2)) / (SIZE(f2A) + SIZE(f2B) - 2)) ^ 0.5;
+  IF f2S < MAX(ABS(f2P(1)), ABS(f2Q(1))) / 100000000 OR f2S < 0.0000001 THEN
+    glMsg("The measurements hardly vary at all, so their SD is too small for the calculator's 12 digits.  Nothing was changed.");
+    RETURN 0;
+  END;
+  glXb := f2P(1); glM := SIZE(f2A); glYb := f2Q(1); glN := SIZE(f2B); glSg := f2S;
+  glXr := f2A; glYr := f2B;
+  glNewR();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// THE EXAMPLES, with where each one comes from
+// ------------------------------------------------------------
+
+// The means and the pooled SD of the two lists glXr and glYr.
+glExLists()
+BEGIN
+  LOCAL elP, elQ;
+  elP := glMeanSS(glXr); elQ := glMeanSS(glYr);
+  glXb := elP(1); glM := SIZE(glXr); glYb := elQ(1); glN := SIZE(glYr);
+  glSg := ((elP(2) + elQ(2)) / (glM + glN - 2)) ^ 0.5;
+END;
+
+glEx(exN)
+BEGIN
+  IF exN == 1 THEN
+    // the Handbook of Forensic Statistics, Table 18.1 (p. 424), with
+    // ASTM E2330's rule
+    glT181();
+    glRule := 1; glKk := 4; glMin := 1;
+    glPg := 1;
+  END;
+  IF exN >= 2 AND exN <= 4 THEN
+    // Aitken and Taroni (2004), Table 10.6 (p. 341): m = 10, n = 5,
+    // sigma = 0.00004, Lambert and Evett's windows, lambda = 0.05
+    glLE();
+    glM := 10; glN := 5; glSg := 0.00004; glLam := 0.05;
+    IF exN == 2 THEN glXb := 1.518; glYb := 1.51801; END;
+    IF exN == 3 THEN glXb := 1.52; glYb := 1.52001; END;
+    IF exN == 4 THEN glXb := 1.516; glYb := 1.5161; END;
+    glXr := {}; glYr := {};
+    glNewR();
+    glPg := 2;
+  END;
+  IF exN == 5 THEN
+    // Walsh and others (1996), as Aitken and Taroni give it (2004,
+    // Table 10.11, p. 355): 10 measurements of the window (the control)
+    // and 11 of the glass found on Johnston; sigma is their pooled SD
+    glLE();
+    glXr := {1.5195, 1.51952, 1.51953, 1.51956, 1.51957, 1.51959, 1.5196, 1.5196, 1.51962, 1.51964};
+    glYr := {1.5194, 1.51946, 1.51947, 1.51948, 1.5195, 1.51952, 1.51952, 1.51953, 1.51956, 1.51957, 1.51957};
+    glExLists();
+    glLam := 0.05;
+    glNewR();
+    glPg := 2;
+  END;
+  IF exN == 6 THEN
+    // Lucy (2005), Figure 17.2: bumps of SD 0.5 on the values 2, 4 and
+    // 5.  The window and the glass found are made up to go with them.
+    glLucy3();
+    glLam := ROUND(0.5 / glZs, 4);
+    glXb := 3; glM := 3; glYb := 3.1; glN := 3; glSg := 0.1;
+    glXr := {}; glYr := {};
+    glNewR();
+    glPg := 2;
+  END;
+  IF exN == 7 THEN
+    // the Handbook, Section 18.4: three measurements of each window, as
+    // the ASTM standards allow, a spread of 4%, and ten elements
+    glOr := 3; glOs := 0.04; glOp := 10; glOd := 10;
+    glRule := 1; glKk := 4; glMin := 1;
+    glOEnd(); glOK1 := 0; glOK3 := 0;
+    glPg := 3;
+  END;
+END;
+
+glExample()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"The Handbook's Table 18.1", "Common glass, RI 1.518", "Rare glass, RI 1.520", "Further apart: 1.516, 1.5161", "Johnston (Walsh, 1996)", "Lucy's sum of bumps", "Errors: 3 measurements"});
+  glAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  glEx(exI);
+  RETURN 1;
+END;
+
+glDataR()
+BEGIN
+  LOCAL drI;
+  drI := 0;
+  CHOOSE(drI, "Data for the refractive index", {"Lambert and Evett: 2,269", "A list of windows of yours", "Lucy's three values", "Measurements in two lists"});
+  glAfter();
+  IF drI == 1 THEN glLE(); glNewR(); RETURN 1; END;
+  IF drI == 2 THEN RETURN glFormBg(); END;
+  IF drI == 3 THEN glEx(6); RETURN 1; END;
+  IF drI == 4 THEN RETURN glForm2L(); END;
+  RETURN 0;
+END;
+
+// ---- the page of errors: measurements, spread, elements ----
+glFormO()
+BEGIN
+  LOCAL foN, foS, foP, foOK;
+  foN := glOr; foS := ROUND(100 * glOs, 6); foP := glOp;
+  foOK := INPUT({{foN,[0]},{foS,[0]},{foP,[0]}}, "How often the rule errs",
+    {"r:", "Spread %:", "Elements:"},
+    {"Measurements of each window: 2 to 30", "Each measurement's SD, in %: 0.5 to 30", "How many elements: 1 to 20"});
+  glAfter();
+  IF foOK <> 1 THEN RETURN 0; END;
+  IF foN < 2 OR foN > 30 OR FP(foN) <> 0 THEN
+    glMsg("r must be a whole number from 2 to 30, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF foS < 0.5 OR foS > 30 THEN
+    glMsg("The spread must be from 0.5% to 30%, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF foP < 1 OR foP > 20 OR FP(foP) <> 0 THEN
+    glMsg("The number of elements must be a whole number from 1 to 20, so nothing was changed.");
+    RETURN 0;
+  END;
+  glOr := foN; glOs := foS / 100; glOp := foP;
+  glOEnd();
+  glOK3 := 0;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP: eight drawn pages.  Any key or tap turns the page; Esc
+// goes back to the chart.
+// ------------------------------------------------------------
+glHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  glPage("GlassLab help 1/9: Two answers", glBLUE, glLBLU);
+  glLn("A window is broken at a crime scene, and fragments of", 30, glBLK);
+  glLn("glass are found on a suspect's clothing.  An examiner", 43, glBLK);
+  glLn("measures the window's glass (the Known fragments, K)", 56, glBLK);
+  glLn("and the glass that was found (the Recovered fragments,", 69, glBLK);
+  glLn("R), and can answer in one of two ways.", 82, glBLK);
+  glLn("A match interval gives a yes or a no: the glass found is,", 100, glORNG);
+  glLn("or is not, distinguishable from the window's glass.", 113, glORNG);
+  glLn("A likelihood ratio, LR, says how many times more likely", 131, glBLUE);
+  glLn("the measurements are if the glass found came from the", 144, glBLUE);
+  glLn("broken window (Hp) than if it came from some other", 157, glBLUE);
+  glLn("window (Hd).  An LR above 1 supports Hp, and below 1, Hd.", 170, glBLUE);
+  glLn("Help pages 2 to 5 are about the interval, 6 and 7 the LR.", 188, glGRAY);
+  hpK := glPgEnd("1/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  glPage("GlassLab help 2/9: The match interval", glORNG, glWHT);
+  glLn("ASTM International writes standards for laboratories, and", 30, glBLK);
+  glLn("three of them are about the elements in glass.  E2330 and", 43, glBLK);
+  glLn("E2927 weigh the atoms with a mass spectrometer: ICP-MS", 56, glBLK);
+  glLn("(inductively coupled plasma mass spectrometry), and", 69, glBLK);
+  glLn("LA-ICP-MS, where a laser takes the sample (laser ablation).", 82, glBLK);
+  glLn("Both build an interval for every element: the mean of", 95, glBLK);
+  glLn("the Known measurements, plus and minus 4 times the SD used,", 108, glBLK);
+  glLn("the larger of their SD (standard deviation) and 3% of their", 121, glBLK);
+  glLn("mean.  If the Recovered mean of any element falls outside", 134, glBLK);
+  glLn("its interval, the two glasses are called distinguishable.", 147, glBLK);
+  glLn("E2926 is for micro-XRF (micro X-ray fluorescence: X-rays", 165, glMAG);
+  glLn("make each element give off X-rays of its own), and it uses", 178, glMAG);
+  glLn("3 SDs, with no minimum.", 191, glMAG);
+  hpK := glPgEnd("2/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  glPage("GlassLab help 3/9: The first page", glBLUE, glWHT);
+  glLn("Each row of the first page is one element.  Its band is the", 30, glBLK);
+  glLn("interval, the blue dots are the Known measurements, and the", 43, glBLK);
+  glLn("red dot is the Recovered mean.  An element whose red dot is", 56, glBLK);
+  glLn("outside its band is named in red.  The panel at the right", 69, glBLK);
+  glLn("counts those elements and says whether the rule calls the", 82, glBLK);
+  glLn("two glasses distinguishable.", 95, glBLK);
+  glLn("k is the number of SDs on each side of the mean.  Drag", 110, glBLUE);
+  glLn("across the rows to change it: the farther your finger is", 123, glBLUE);
+  glLn("from the middle line, the larger k.  Left and Right change", 136, glBLUE);
+  glLn("k by 0.1, and Up and Down by 1.  The soft key k, or a tap", 149, glBLUE);
+  glLn("on k = ..., opens a form for any k from 0.5 to 10.", 162, glBLUE);
+  glLn("Rule chooses a standard, or your own k.  Data chooses the", 177, glMAG);
+  glLn("Handbook's Table 18.1, or a matrix of yours (M0 to M9): a", 190, glMAG);
+  glLn("column for each element, with the window's rows first.", 203, glMAG);
+  hpK := glPgEnd("3/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  glPage("GlassLab help 4/9: Where the edge falls", glMAG, glWHT);
+  glLn("The edge of an interval is a choice.  In the Handbook's", 30, glBLK);
+  glLn("Table 18.1, k = 4 calls the glass distinguishable, and k =", 43, glBLK);
+  glLn("6.62 or more calls it not distinguishable.  The numbers did", 56, glBLK);
+  glLn("not change: only the edge moved.", 69, glBLK);
+  glLn("Lucy (2005) writes that for measurements on a continuous", 87, glMAG);
+  glLn("scale " + CHAR(34) + "the notion of match is entirely artificial" + CHAR(34) + ",", 100, glMAG);
+  glLn("because no two pieces of glass are exactly the same.", 113, glMAG);
+  glLn("The Handbook of Forensic Statistics (2021) adds that the", 131, glBLK);
+  glLn("SD comes from as few as 3 measurements, that 99.7% of the", 144, glBLK);
+  glLn("measurements fall within 3 SDs only when the SD is known,", 157, glBLK);
+  glLn("and that the elements are correlated (they rise and fall", 170, glBLK);
+  glLn("together), while the rule treats each one alone.  It asks", 183, glBLK);
+  glLn("how often the rule is wrong: help page 5.", 196, glBLK);
+  hpK := glPgEnd("4/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  glPage("GlassLab help 5/9: How often it errs", glMAG, glWHT);
+  glLn("The Errors page asks: when two windows truly differ by a", 30, glBLK);
+  glLn("few percent in every element, how often does the rule", 43, glBLK);
+  glLn("still call them the same?  Each window is measured r", 56, glBLK);
+  glLn("times, and each measurement varies by the spread, an SD", 69, glBLK);
+  glLn("given as a percent of the value.", 82, glBLK);
+  glLn("The magenta curve answers that question for one element,", 97, glBLUE);
+  glLn("and the blue curve for all p elements, as if each element", 110, glBLUE);
+  glLn("varied by itself.  Real elements rise and fall together,", 123, glBLUE);
+  glLn("and then the blue curve can be higher, but never above the", 136, glBLUE);
+  glLn("magenta curve.", 149, glBLUE);
+  glLn("The interval is built from the spread of single", 164, glGRAY);
+  glLn("measurements, not of their mean, so more measurements do", 177, glGRAY);
+  glLn("not make it narrower, and the share can even rise (the", 190, glGRAY);
+  glLn("Handbook of Forensic Statistics, Section 18.4).", 203, glGRAY);
+  hpK := glPgEnd("5/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  glPage("GlassLab help 6/9: Refractive index", glGRN, glWHT);
+  glLn("The refractive index (RI) says how much glass bends light.", 30, glBLK);
+  glLn("Lambert and Evett (1984) measured the RI of 2,269 fragments", 43, glBLK);
+  glLn("of float glass from buildings: the bars show them, and the", 56, glBLK);
+  glLn("blue curve is their sum of bumps (help page 7).", 69, glBLK);
+  glLn(CHAR(57344) + " is the mean of the broken window's m measurements, " + CHAR(563), 84, glGRN);
+  glLn("the mean of the glass found's n measurements, and " + CHAR(963) + " the", 97, glGRN);
+  glLn("SD of one measurement.  Evett's two-stage approach first", 110, glGRN);
+  glLn("compares the means: Z = (" + CHAR(57344) + " " + glMn + " " + CHAR(563) + ") / (" + CHAR(963) + " " + CHAR(8730) + "(1/m + 1/n)), and a Z", 123, glGRN);
+  glLn("from " + glMn + "1.96 to 1.96 is called similar.  It then gives the", 136, glGRN);
+  glLn("coincidence probability: the chance that glass from a window", 149, glGRN);
+  glLn("chosen at random would be called similar too (Aitken and", 162, glGRN);
+  glLn("Taroni, 2004, Section 4.7).", 175, glGRN);
+  glLn("The LR does both steps at once, with no edge where a yes", 190, glBLUE);
+  glLn("turns into a no.", 203, glBLUE);
+  hpK := glPgEnd("6/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  glPage("GlassLab help 7/9: The LR and the bumps", glBLUE, glWHT);
+  glLn("LR = P(E | Hp) / P(E | Hd): P(E | Hp) is the chance of the", 30, glBLK);
+  glLn("measurements, E, if Hp is true, and P(E | Hd) if Hd is.", 43, glBLK);
+  glLn("Aitken and Taroni's equation 10.13 (2004) makes the LR", 56, glBLK);
+  glLn("large when " + CHAR(57344) + " and " + CHAR(563) + " are close and glass like them is rare,", 69, glBLK);
+  glLn("so the same small difference gives a larger LR for a rare", 82, glBLK);
+  glLn("RI than for a common RI.", 95, glBLK);
+  glLn("How common an RI is comes from a kernel density estimate:", 110, glBLUE);
+  glLn("a small normal curve, a bump, on each window's value, and", 123, glBLUE);
+  glLn("all the bumps added up (Lucy's " + CHAR(34) + "sum of bumps" + CHAR(34) + ").  The bumps'", 136, glBLUE);
+  glLn("SD is " + CHAR(955) + " times s, the SD of all the windows' values.", 149, glBLUE);
+  glLn("Drag the orange dot: narrow bumps make a spiky curve, and", 164, glORNG);
+  glLn("wide bumps a smooth one.  Watch the LR change with them.", 177, glORNG);
+  glLn("Window, Found = type the means; Width = type " + CHAR(955) + ";", 190, glGRAY);
+  glLn("Data = other windows, or measurements in two lists.", 203, glGRAY);
+  hpK := glPgEnd("7/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8 ----
+  glPage("GlassLab help 8/9: Two slips in the sources", glRED, glWHT);
+  glLn("The Handbook's Table 18.1 (p. 424) says that two elements,", 30, glBLK);
+  glLn("Ti and Pb, fall outside their intervals.  La does too: its", 43, glBLK);
+  glLn("Recovered mean, 2.4, is below its lower end, 2.63, so three", 56, glBLK);
+  glLn("elements are outside.  The table also works some ends out", 69, glBLK);
+  glLn("from rounded means and SDs: Nd's lower end, 2.04, is 2.06", 82, glBLK);
+  glLn("from every digit.  GlassLab keeps every digit.", 95, glBLK);
+  glLn("Aitken and Taroni's equation 4.8 (2004, p. 153) has m and n", 110, glMAG);
+  glLn("the other way round from their own definitions, and their", 123, glMAG);
+  glLn("Table 10.6 follows the equation as printed.  GlassLab", 136, glMAG);
+  glLn("follows the definitions, so for " + CHAR(57344) + " = 1.515 its coincidence", 149, glMAG);
+  glLn("probability is 6.28E" + glMn + "7, where the table has 2.845E" + glMn + "9.", 162, glMAG);
+  glLn("The table's 36 LRs with bumps come from equation 10.13.", 177, glBLUE);
+  glLn("GlassLab gives 32 of them to the digits printed, and the", 190, glBLUE);
+  glLn("other 4 within one unit of their last digit (304.5 for 304).", 203, glBLUE);
+  hpK := glPgEnd("8/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 9 ----
+  glPage("GlassLab help 9/9: Where the numbers come from", glGRAY, glWHT);
+  glLn("The intervals: ASTM E2330-19, E2927-16e1 and E2926-17, as", 30, glBLK);
+  glLn("the Handbook of Forensic Statistics (Banks, Kafadar, Kaye", 43, glBLK);
+  glLn("and Tackett, 2021, Chapter 18) gives them, and its Table 18.1.", 56, glBLK);
+  glLn("The RIs: Lambert and Evett (1984), in Aitken and Taroni", 69, glBLK);
+  glLn("(2004), Table 10.5.  The LR: Aitken and Taroni, equation", 82, glBLK);
+  glLn("10.13.  Johnston: Walsh and others (1996), in Aitken and", 95, glBLK);
+  glLn("Taroni, Table 10.11.  The bumps: Lucy (2005), Figure 17.2.", 108, glBLK);
+  glLn("The list GL_VALS keeps {LR, Z, coincidence probability,", 126, glGRAY);
+  glLn("elements outside, smallest k, share at the red line} in", 139, glGRAY);
+  glLn("Home when GlassLab ends; " + glMn + "1 stands for a number that is", 152, glGRAY);
+  glLn("too large to hold, or that does not exist.", 165, glGRAY);
+  glLn("A teaching and demonstration aid, not validated for forensic,", 183, glRED);
+  glLn("clinical or legal use.  GlassLab was written new for the Prime.", 196, glRED);
+  glPgEnd("9/9, tap or key = back to the chart");
+  RETURN 0;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+glMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "GlassLab", {"Match interval: elements", "Refractive index: the LR", "How often the rule errs", "Show every number", "Load an example", "Help", "Quit"});
+  glAfter();
+  IF muI == 1 THEN glPg := 1; END;
+  IF muI == 2 THEN glPg := 2; END;
+  IF muI == 3 THEN glPg := 3; END;
+  IF muI == 4 THEN glShow(); END;
+  IF muI == 5 THEN glExample(); END;
+  IF muI == 6 THEN glHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+glInit()
+BEGIN
+  // ---- house colours ----
+  glBLUE := #003CC8h; glMAG := #C800C8h; glRED := #FF0000h;
+  glGRN := #008C3Ch; glORNG := #FF4500h; glGRAY := #5A5A5Ah;
+  glFOOT := #1E90FFh; glGRID := #E1E4EBh; glWHT := #FFFFFFh;
+  glBLK := #000000h; glLORN := #FFF0DCh; glLBLU := #DCE6FFh;
+  glLMAG := #FADCFAh; glLGRN := #E8F6EBh; glLRED := #FFEBEBh;
+  glLGRY := #DCDCDCh;
+  // ---- the minus sign that STRING writes ----
+  glMn := CHAR(8722);
+  // ---- the RI chart's plot box and slider ----
+  glBxL := 12; glBxR := 200; glBxT := 30; glBxB := 136;
+  glST := 168; glSB := 174;
+  glTX := -1; glTY := -1;
+  // ---- the slider's steps of lambda ----
+  glLams := {0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15,
+    0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2};
+  // ---- the 32 Gauss-Legendre nodes and weights on (-1, 1) ----
+  glGX := {-0.997263861849, -0.985611511545, -0.964762255588, -0.934906075938, -0.896321155766, -0.849367613733, -0.794483795968, -0.73218211874, -0.66304426693, -0.587715757241, -0.506899908932, -0.421351276131,
+    -0.331868602282, -0.239287362252, -0.144471961583, -0.0483076656877, 0.0483076656877, 0.144471961583, 0.239287362252, 0.331868602282, 0.421351276131, 0.506899908932, 0.587715757241, 0.66304426693,
+    0.73218211874, 0.794483795968, 0.849367613733, 0.896321155766, 0.934906075938, 0.964762255588, 0.985611511545, 0.997263861849};
+  glGW := {0.00701861000947, 0.0162743947309, 0.0253920653093, 0.034273862913, 0.0428358980222, 0.0509980592624, 0.0586840934785, 0.0658222227764, 0.0723457941088, 0.0781938957871, 0.0833119242269, 0.0876520930044,
+    0.0911738786958, 0.0938443990808, 0.0956387200793, 0.0965400885147, 0.0965400885147, 0.0956387200793, 0.0938443990808, 0.0911738786958, 0.0876520930044, 0.0833119242269, 0.0781938957871, 0.0723457941088,
+    0.0658222227764, 0.0586840934785, 0.0509980592624, 0.0428358980222, 0.034273862913, 0.0253920653093, 0.0162743947309, 0.00701861000947};
+  // ---- the starting state: the Handbook's Table 18.1 with E2330's
+  //      rule; Aitken and Taroni's common glass; three measurements,
+  //      a spread of 4%, and ten elements on the page of errors ----
+  glNote := ""; glNot2 := "";
+  glOK1 := 0; glOK2 := 0; glOK3 := 0; glG2 := 0;
+  glRule := 1; glKk := 4; glMin := 1;
+  glT181();
+  glEx(2);
+  glOr := 3; glOs := 0.04; glOp := 10; glOd := 10;
+  glOEnd();
+  glPg := 1;
+  GL_VALS := {};
+END;
+
+// GL_VALS: the numbers on the screen, kept in Home.  The share at the
+// red line is -1 until the page of errors has been worked out.
+glVals()
+BEGIN
+  LOCAL vaL, vaK, vaS;
+  IF glOK1 == 0 THEN glElem(); glOK1 := 1; END;
+  vaL := -1;
+  IF ABS(glL10) <= 300 THEN vaL := 10 ^ glL10; END;
+  vaK := glKminV();
+  vaS := -1;
+  IF glOK3 == 1 THEN vaS := glOm ^ glOp; END;
+  GL_VALS := {vaL, glZst, glCo, glOut, vaK, vaS};
+END;
+
+// The opening page: what the program shows and how to touch it.
+glWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, glWHT);
+  RECT_P(G1, 4, 4, 315, 235, glORNG, glLORN);
+  TEXTOUT_P("GlassLab", G1, 14, 10, 3, glBLUE, 292);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, glGRAY, 64);
+  TEXTOUT_P("How alike are two pieces of glass?", G1, 14, 36, 1, glBLK, 292);
+  TEXTOUT_P("A window is broken, and glass is found on a suspect.", G1, 14, 56, 1, glBLK, 292);
+  TEXTOUT_P("An examiner can answer in two ways: with a match", G1, 14, 69, 1, glBLK, 292);
+  TEXTOUT_P("interval, which says yes or no, or with a likelihood", G1, 14, 82, 1, glBLK, 292);
+  TEXTOUT_P("ratio, LR, which says how strongly the measurements", G1, 14, 95, 1, glBLK, 292);
+  TEXTOUT_P("support one side or the other.", G1, 14, 108, 1, glBLK, 292);
+  TEXTOUT_P("Drag k and watch the yes or no change; drag the width", G1, 14, 128, 1, glGRN, 292);
+  TEXTOUT_P("of the bumps and watch the LR change.", G1, 14, 141, 1, glGRN, 292);
+  TEXTOUT_P("Menu has the refractive index, how often the rule", G1, 14, 161, 1, glMAG, 292);
+  TEXTOUT_P("errs, seven examples, and nine help pages.", G1, 14, 174, 1, glMAG, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, glRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, glFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  glWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the match interval, the refractive index, or the errors
+// ------------------------------------------------------------
+EXPORT GlassLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  glInit();
+  glWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a drag must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    glDrain();
+    glVals();
+    IF glPg == 1 THEN glDrawE(); END;
+    IF glPg == 2 THEN glDrawR(); END;
+    IF glPg == 3 THEN glDrawO(); END;
+    glNote := ""; glNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        glDrain();
+      ELSE
+        IF glPg == 1 THEN
+          IF mnX >= 28 AND mnX <= 204 AND mnY >= 28 AND mnY <= 30 + 12 * glP THEN
+            glDragE(mnX);              // a finger on the rows sets k
+          ELSE
+            glDrain();
+            IF mnX >= 204 AND mnY >= 24 AND mnY <= 46 THEN glFormK(); END;
+          END;
+        ELSE
+          IF glPg == 2 THEN
+            IF mnX >= glBxL - 8 AND mnX <= glBxR + 4 AND mnY >= glBxT AND mnY <= glST + 10 THEN
+              glDragR(mnX, mnY);       // the red line, or the orange dot
+            ELSE
+              glDrain();
+              IF mnX >= 204 AND mnY >= 24 AND mnY <= 36 THEN glFormW(); END;
+              IF mnX >= 204 AND mnY > 36 AND mnY <= 48 THEN glFormF(); END;
+              IF mnX >= 204 AND mnY > 48 AND mnY <= 74 THEN glFormW(); END;
+            END;
+          ELSE
+            IF mnX >= 28 AND mnX <= 204 AND mnY >= 26 AND mnY <= 154 THEN
+              glDragO(mnX);            // the red line of the page of errors
+            ELSE
+              glDrain();
+              IF mnX >= 204 AND mnY >= 24 AND mnY <= 76 THEN glFormO(); END;
+            END;
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN
+        IF glPg == 3 THEN glPg := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF glPg == 1 THEN
+        IF mnK == 7 THEN glSetK(glKk - 0.1); END;            // Left
+        IF mnK == 8 THEN glSetK(glKk + 0.1); END;            // Right
+        IF mnK == 12 THEN glSetK(glKk - 1); END;             // Down
+        IF mnK == 2 THEN glSetK(glKk + 1); END;              // Up
+      END;
+      IF glPg == 2 THEN
+        IF mnK == 7 THEN glSetY(ROUND(glYb - glStp / 10, 12)); END;
+        IF mnK == 8 THEN glSetY(ROUND(glYb + glStp / 10, 12)); END;
+        IF mnK == 2 THEN glLamStep(1); END;
+        IF mnK == 12 THEN glLamStep(-1); END;
+      END;
+      IF glPg == 3 THEN
+        IF mnK == 7 THEN glSetO(glOd - glOMx / 100); END;
+        IF mnK == 8 THEN glSetO(glOd + glOMx / 100); END;
+        IF mnK == 12 THEN glSetO(glOd - glOMx / 10); END;
+        IF mnK == 2 THEN glSetO(glOd + glOMx / 10); END;
+      END;
+    END;
+    IF mnAct > 0 THEN
+      IF glPg == 1 THEN
+        IF mnAct == 1 THEN glFormK(); END;
+        IF mnAct == 2 THEN glRuleMenu(); END;
+        IF mnAct == 3 THEN glDataE(); END;
+        IF mnAct == 4 THEN glPg := 3; END;
+        IF mnAct == 5 THEN glShow(); END;
+        IF mnAct == 6 THEN mnGo := glMenu(); END;
+      ELSE
+        IF glPg == 2 THEN
+          IF mnAct == 1 THEN glFormW(); END;
+          IF mnAct == 2 THEN glFormF(); END;
+          IF mnAct == 3 THEN glFormL(); END;
+          IF mnAct == 4 THEN glDataR(); END;
+          IF mnAct == 5 THEN glShow(); END;
+          IF mnAct == 6 THEN mnGo := glMenu(); END;
+        ELSE
+          IF mnAct == 1 THEN glFormO(); END;
+          IF mnAct == 2 THEN glRuleMenu(); END;
+          IF mnAct == 3 THEN glPg := 1; END;
+          IF mnAct == 5 THEN glShow(); END;
+          IF mnAct == 6 THEN mnGo := glMenu(); END;
+        END;
+      END;
+    END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.
+  IF glOK3 == 0 THEN glOCurve(); END;
+  glVals();
+  mnS := "GlassLab: " + glF(glOut, 0) + " of " + glPl(glP, "element") + " outside at k = " + glT(glKk);
+  RETURN mnS + "; LR = " + glLRs(glL10) + "; see GL_VALS";
+END;
