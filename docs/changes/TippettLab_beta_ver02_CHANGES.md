@@ -1,0 +1,36 @@
+# TippettLab_beta_ver02: changes (1 December 2026)
+
+Round 44 of 1 December 2026, found while the text of the second volume's chapters was written. The *Handbook of Forensic Statistics* (Banks, Kafadar, Kaye and Tackett, editors; CRC Press) was cited as 2020. The book's own copyright page says "First edition published 2021" and "© 2021" (the author's copy, read by tesseract on 1 December 2026; that copy is the paperback of 2022, a reprint), Routledge's page for the book says "Copyright 2021", and the catalogue of the Texas A&M University Libraries gives "Chapman & Hall/CRC, 2021". So every citation of the Handbook, and of the chapters that it holds, says 2021 now. A citation must be "dead on accurate" (the book's style rules, rule 4.2), and a student who looks the book up by its year should find it.
+
+## What changed
+
+1. **the title line** (line 4): `// TIPPETTLAB - beta ver01` became `// TIPPETTLAB - beta ver02`.
+2. **the header** (line 48): `//   - THE TIPPETT PLOT (the Handbook of Forensic Statistics, 2020,` became `//   - THE TIPPETT PLOT (the Handbook of Forensic Statistics, 2021,`.
+3. **The header's history** (lines 98 to 102): a new entry, round 44's, which says what changed and why.
+4. **a help page** (line 1498): `tpLn("and Taroni, Handbook of Forensic Statistics, 2020, p. 23).", 113, tpBLUE);` became `tpLn("and Taroni, Handbook of Forensic Statistics, 2021, p. 23).", 113, tpBLUE);`.
+5. **the opening page** (line 1674): `TEXTOUT_P("beta ver01", G1, 244, 14, 1, tpGRAY, 64);` became `TEXTOUT_P("beta ver02", G1, 244, 14, 1, tpGRAY, 64);`.
+
+No other line changed. The file has 1,769 lines (TippettLab_beta_ver01 had 1,764).
+
+## For the book
+
+One help page says 2021. No menu item moved and no page changed in any other way.
+
+## Checks
+
+- `verify/verify_round44_v1.py` (one script for the round's seven programs; its output is beside it): 56 checks, 0 failed. For TippettLab: T1 (`verify/round44/make_round44.py` writes the file from TippettLab_beta_ver01 as main had it, and every line that differs is one of its replacements, which read back gives the old line, or a line of the header's new entry), T3 (Help drawn in the harness in both files: 8 help pages drawn, and each changed line fits the screen at the Virtual Calculator's glyph widths), T2 (the gate's record, `case_scan_v3.py --strict`, the fleet's names, the screen text, and no citation of the Handbook as 2020) and T4 (60 seeds of the same random keys on the old file and the new one: 60 seeds in 126 s; 60 the same in both, 0 not; 17 showed a help page; 0 stopped (the same in both)).
+- `tools/ppl_gate_v1e.py` (`verify/round44/gate_TippettLab_beta_ver02.txt`): PASS, the kit's lint 0 errors.
+- The monkey test (`tools/monkey_v1b.py candidates/TippettLab_beta_ver02.txt "TippettLab()" --runs 1000 --lists`): 1,000 runs, 1,000 OK, 852 s (`verify/monkey_TippettLab_beta_ver02_output.txt`).
+- HP Prime Virtual Calculator 2.4.2 (build 2026-09-09), in the cloud workspace, 1 Dec 2026: Program Catalog, Edit, Check at 15:35 under the name TippettLab_beta_ver02: "No errors in the program". That Checked file was collected before anything ran (`candidates/TippettLab_beta_ver02_checked.zip`). Then: the opening page "beta ver02"; the eight help pages, "and Taroni, Handbook of Forensic Statistics, 2021, p. 23)." on page 2 (TippettLab_help_2.png); Esc, and the returned box (15:46 to 15:47, 12 captures).
+
+## On a G1 or a G2
+
+Not yet on a G1 or a G2. The check, which takes a minute:
+
+1. Put `TippettLab_beta_ver02.hpprgm` on the calculator (from `candidates/TippettLab_beta_ver02_checked.zip`, with the Connectivity Kit), and take any older copy of TippettLab off first, because two copies share one pool of routine names.
+2. Run it from the Program Catalog. The opening page says "beta ver02".
+3. Menu, Help: "Handbook of Forensic Statistics, 2021, p. 23)."
+
+## Unresolved
+
+- Not yet on a G1 or a G2.

@@ -283,7 +283,8 @@ mcm = re.search(r'^mqCm\(cmS\).*?^END;', SRC, re.M | re.S)
 tr = io.open(os.path.join('programs', 'TrendTest_beta_ver02.txt'), encoding='utf-8').read()
 mtr = re.search(r'^trUpper\(.*?^END;', tr, re.M | re.S); mup = re.search(r'^mqUpper\(.*?^END;', SRC, re.M | re.S)
 norm = lambda s: re.sub(r'\b(tr|up|mq)([A-Za-z0-9]*)', r'\2', re.sub(r'\s+', ' ', re.sub(r'//[^\n]*', '', s))).strip()
-gl = io.open(os.path.join('candidates', 'GlassLab_beta_ver01.txt'), encoding='utf-8').read()
+# round 44: GlassLab beta ver02 replaced ver01 (only the Handbook's year changed, so glDisc is the same)
+gl = io.open(os.path.join('candidates', 'GlassLab_beta_ver02.txt'), encoding='utf-8').read()
 mgl = re.search(r'^glDisc\(.*?^END;', gl, re.M | re.S); mdi = re.search(r'^mqDisc\(.*?^END;', SRC, re.M | re.S)
 used = [n for n in heads if n not in ('MetaLab',) and len(re.findall(r'\b' + n + r'\(', SRC)) < 2]
 check('S10 the %d helpers that write numbers as text, wait for a key and draw a page are BenfordLab beta ver01\'s, routine for routine, with the '

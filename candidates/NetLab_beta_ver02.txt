@@ -1,0 +1,1450 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// NETLAB - beta ver02
+// How several pieces of evidence bear on one question: small
+//   Bayesian networks, drawn as boxes and arrows, in which a tap says
+//   what is known and every box works out its chances again
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// November 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_NetLab_beta_ver01.py checks every number against exact
+//   fractions worked out in Python from the two sources.
+//
+// Run NetLab() from the Program Catalog.  The list NW_VALS holds the
+//   numbers on the screen, and it stays in Home when the program ends:
+//     {the network (1 the hit-and-run cab, 2 the reported DNA match),
+//      the chance of the question's state before anything is known,
+//      its chance now, the LR of what is known, the odds now,
+//      the chance of what is known,
+//      and then each box's chance of its first state now}
+//   -1 stands for a number that does not exist: the LR when nothing is
+//   known, and the LR and the odds when the question's own box is known
+//   or what is known leaves only one of its states.  A chance that is not
+//   1 by the tables, but that 12 digits round to 1, is kept at
+//   0.99999999999, so that it never prints as 100%.
+//
+// WHAT IT TEACHES.  A Bayesian network is a picture of a problem: a box
+//   for each thing that is not known for sure, with its two states, and
+//   an arrow where one thing influences another.  Each box holds a table
+//   of chances.  When the student taps a state to say that it is known,
+//   NetLab works out the chance of every state of every box again.
+//   - THE CAB (Handbook of Forensic Statistics, 2021, Chapter 8, by
+//     Dawid and Mortera, Example 8.1, pp. 168 to 175): a hit-and-run
+//     cab, white or blue; an eyewitness who says it was blue; a flake of
+//     paint from the cab; the fleet that owns the cab.  The witness's LR
+//     is 0.7 / 0.2 = 3.5 (p. 171); with the flake the LRs multiply to
+//     31.5, and the cab is blue with a chance of 95.08% (Figure 8.8,
+//     p. 175).
+//   - THE DNA MATCH (Aitken and Taroni, 2004, Statistics and the
+//     Evaluation of Evidence for Forensic Scientists, 2nd edition, 13.11
+//     and 14.5, after Thompson, Taroni and Aitken, 2003): whether the
+//     suspect is the source of a stain, whether the profiles match, and
+//     whether the laboratory reports a match.  The LR of a reported
+//     match is 1 / (RMP + FPP x (1 - RMP)) (p. 426), and the eight rows of
+//     Table 13.8 show that a tiny random match probability (RMP) does not
+//     help when the false positive probability (FPP) is larger.
+//   NetLab was written new, from the tables and formulas of its sources.
+//
+// HOW THE NUMBERS ARE MADE: a row is one combination of states, one for
+//   each box; its chance is the product of one number from each box's
+//   table (the chain rule, Aitken and Taroni, p. 434).  The chance of
+//   what is known is the sum of the rows that agree with it, and a
+//   state's chance now is the sum of its agreeing rows divided by that.
+//   For the question's two states, "for" (the one the question asks
+//   about) and "against", the odds now are P(known and for) / P(known
+//   and against), and the LR of what is known is (P(known and for) /
+//   P(for)) / (P(known and against) / P(against)), where P(for) and
+//   P(against) are the chances before anything is known.
+//
+// beta ver01 (30 Nov 2026): first version.  Roger, 30 Nov 2026, 15:05:
+//   "go ahead with another Statisticle"  NetLab is the last program of
+//   the plan for the second volume of Statisticles, for its appendix.
+// beta ver02 (1 Dec 2026): Round 44: THE HANDBOOK'S YEAR.  The Handbook of Forensic Statistics (Banks, Kafadar, Kaye and Tackett, editors; CRC Press) was cited as
+//   2020.  Its own copyright page says "First edition published 2021", Routledge's page for it says "Copyright
+//   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
+//   now (round 44, found while the second volume's text was written).
+//   Two help pages say 2021.  No other line changed but the version on the opening page.
+// ============================================================
+
+EXPORT NW_VALS;
+
+// ---- the network: which one (1 the cab, 2 the DNA match), how many
+//      boxes, their names, the names of their first and second states,
+//      and the box that each one's arrow comes from (0 for none) ----
+LOCAL nwNt, nwNb, nwNm, nwSa, nwSb, nwUp;
+// ---- each box's table: its chance of its first state (when the box
+//      above is in its first state), and its chance of its first state
+//      when the box above is in its second state; the boxes' short
+//      names, the help lines of their forms, and the row of Table 13.8
+//      in use (0 for none) ----
+LOCAL nwTa, nwTb, nwCol, nwHa, nwHb, nwRow;
+// ---- what is known of each box (0 nothing, 1 or 2 its state), the
+//      boxes in the order in which they were made known, the box that
+//      Left and Right chose, the question's box, the state it asks
+//      about, and the question in words ----
+LOCAL nwKn, nwOrd, nwSel, nwQb, nwQs, nwQq;
+// ---- the places of the boxes and of the arrows; each box's chances
+//      of its two states before anything is known, and now ----
+LOCAL nwBx, nwBy, nwAr, nwB1, nwB2, nwA1;
+// ---- the chances now of the second states; the chance of what is
+//      known; the sums of its rows with the question's state for and
+//      against, and the same sums before anything is known ----
+LOCAL nwA2, nwPe, nwFor, nwAga, nwFb, nwAb;
+// ---- the LR of what is known and the odds now (-1: none), the title
+//      and the source line, the rows of Table 13.8, the powers of 2 ----
+LOCAL nwLR, nwOdd, nwTtl, nwSrc, nwT13, nwPw;
+// ---- the minus sign, the quotation mark, the place of the last tap,
+//      a note that lasts one frame ----
+LOCAL nwMn, nwQt, nwTX, nwTY, nwNote, nwNot2;
+// ---- the house colours ----
+LOCAL nwBLUE, nwMAG, nwRED, nwGRN, nwORNG, nwGRAY;
+LOCAL nwFOOT, nwGRID, nwWHT, nwBLK, nwLBLU, nwNAVY;
+LOCAL nwLGRY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- nwCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+nwCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Callers keep the
+// number below 1E12 and the decimals at 12 or fewer.
+nwF(fmV, fmD)
+BEGIN
+  RETURN nwCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+nwK(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// A positive number as a number times a power of ten, with evN
+// significant digits and a plain capital E: "2.683E7", "2.07E-7"
+// (with the Prime's minus sign).  The digits are rounded from the
+// number itself, because dividing it by a power of ten changes none
+// of its digits, and a half is rounded up, as ROUND does.
+nwEV(evV, evN)
+BEGIN
+  LOCAL evK, evM;
+  evK := nwK(evV);
+  evM := ROUND(evV / 10 ^ evK, evN - 1);
+  IF evM >= 10 THEN evM := evM / 10; evK := evK + 1; END;
+  RETURN STRING(evM, 2, evN - 1) + "E" + STRING(evK, 2, 0);
+END;
+
+// A number as it was typed: up to 10 significant digits, with the
+// zeros at the end taken off ("1.5195073", "0.00004", "30,500").  A
+// stripper of zeros must look for the decimal point first, or 100
+// would become 1.  A typed number is exact, so all of its digits are
+// shown; one of 1E12 or more is written with a power of ten.
+nwT(tvV)
+BEGIN
+  LOCAL tvS, tvD;
+  IF tvV == 0 THEN RETURN "0"; END;
+  IF ABS(tvV) >= 1000000000000 THEN RETURN nwEV(ABS(tvV), 6); END;
+  tvD := MIN(12, MAX(0, 9 - nwK(ABS(tvV))));
+  tvS := STRING(ROUND(tvV, tvD), 2, tvD);
+  IF INSTRING(tvS, ".") > 0 THEN
+    WHILE RIGHT(tvS, 1) == "0" DO tvS := LEFT(tvS, DIM(tvS) - 1); END;
+    IF RIGHT(tvS, 1) == "." THEN tvS := LEFT(tvS, DIM(tvS) - 1); END;
+  END;
+  RETURN nwCm(tvS);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6, which errs on the wide side for the
+// subscripts.  Used to center and to right-align labels.
+nwTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == nwMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A chance as a percent with one decimal, "85.6%", for the boxes
+// and the pages.  A share that is not 0 or 1 never prints as 0% or 100%.
+nwPct(pcV)
+BEGIN
+  IF pcV >= 0.9995 THEN
+    IF pcV >= 1 THEN RETURN "100%"; END;
+    RETURN "> 99.9%";
+  END;
+  IF pcV < 0.0005 THEN
+    IF pcV <= 0 THEN RETURN "0%"; END;
+    RETURN "< 0.1%";
+  END;
+  RETURN STRING(ROUND(100 * pcV, 1), 2, 1) + "%";
+END;
+
+// A count's noun is singular for 1: "1 row", "3 rows".
+nwPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN nwF(plN, 0) + " " + plW + "s";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+nwDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+nwAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  nwDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in nwTX, nwTY).
+nwWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  nwDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  nwTX := -1; nwTY := -1;
+  IF SIZE(wm1) > 0 THEN nwTX := wm1(1); nwTY := wm1(2); wk := -1; END;
+  nwDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+nwMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  nwAfter();
+END;
+
+// ------------------------------------------------------------
+// SMALL HELPERS OF NETLAB'S OWN
+// ------------------------------------------------------------
+
+// A positive number with sxD significant digits, from the number
+// itself, with the zeros at the end of its decimals taken off: "31.5",
+// "3.5", "19,999.8", "2,000,000,000".  From 1E10 on, and below 0.0001,
+// it is a number times a power of ten with a plain capital E ("2E12",
+// "3.33337E-5" with the Prime's minus sign), because written out in
+// full it would show digits that 12-digit arithmetic does not keep.
+nwSix(sxV, sxD)
+BEGIN
+  LOCAL sxK, sxS, sxE, sxM;
+  IF sxV == 0 THEN RETURN "0"; END;
+  IF sxV < 0 THEN RETURN nwMn + nwSix(-sxV, sxD); END;
+  sxK := nwK(sxV);
+  IF sxK >= 10 OR sxK < -4 THEN
+    // the form with a power of ten, the zeros at the end of its digits
+    // taken off ("2.00000E12" is "2E12")
+    sxS := nwEV(sxV, sxD);
+    sxE := INSTRING(sxS, "E");
+    sxM := LEFT(sxS, sxE - 1);
+    IF INSTRING(sxM, ".") > 0 THEN
+      WHILE RIGHT(sxM, 1) == "0" DO sxM := LEFT(sxM, DIM(sxM) - 1); END;
+      IF RIGHT(sxM, 1) == "." THEN sxM := LEFT(sxM, DIM(sxM) - 1); END;
+    END;
+    RETURN sxM + MID(sxS, sxE, DIM(sxS) - sxE + 1);
+  END;
+  IF sxK >= sxD THEN
+    // more whole digits than significant ones: round at the last one
+    // kept; dividing by a power of ten changes none of the digits
+    sxM := 10 ^ (sxK - sxD + 1);
+    sxS := STRING(ROUND(sxV / sxM, 0) * sxM, 2, 0);
+  ELSE
+    sxS := STRING(ROUND(sxV, sxD - 1 - sxK), 2, sxD - 1 - sxK);
+  END;
+  // a stripper of zeros looks for the decimal point first, or 100
+  // would become 1
+  IF INSTRING(sxS, ".") > 0 THEN
+    WHILE RIGHT(sxS, 1) == "0" DO sxS := LEFT(sxS, DIM(sxS) - 1); END;
+    IF RIGHT(sxS, 1) == "." THEN sxS := LEFT(sxS, DIM(sxS) - 1); END;
+  END;
+  RETURN nwCm(sxS);
+END;
+
+// A chance as the returned line writes it: in words where the screen
+// writes a sign, "over 99.9%" for "> 99.9%" and "under 0.1%" for
+// "< 0.1%".  The Program Catalog's box breaks its lines at the spaces,
+// and a sign left alone at the end of a line is hard to read.
+nwPctW(pwV)
+BEGIN
+  IF pwV >= 0.9995 AND pwV < 1 THEN RETURN "over 99.9%"; END;
+  IF pwV > 0 AND pwV < 0.0005 THEN RETURN "under 0.1%"; END;
+  RETURN nwPct(pwV);
+END;
+
+// Odds in words: "19.306 to 1" for odds of 1 or more, and "1 to 1,000"
+// for odds below 1, the way Table 13.8 writes them.  Callers keep the
+// odds above 0.
+nwOddT(odV)
+BEGIN
+  IF odV >= 1 THEN RETURN nwSix(odV, 5) + " to 1"; END;
+  RETURN "1 to " + nwSix(1 / odV, 5);
+END;
+
+// A chance as text: as typed ("0.7"), and below 0.01 as "1 in N"
+// ("1 in 1,000,000,000"); 0 is "0".
+nwInN(nnV)
+BEGIN
+  IF nnV <= 0 THEN RETURN "0"; END;
+  IF nnV >= 0.01 THEN RETURN nwTv(nnV); END;
+  RETURN "1 in " + nwSix(1 / nnV, 5);
+END;
+
+// A number of a table: as typed, with up to 10 significant digits
+// ("0.7", "0.999999999"), and below 0.0001 with a power of ten
+// ("1E-9" with the Prime's minus sign), because a typed 1E-20 written
+// with 12 decimals would be 0.
+nwTv(tvV)
+BEGIN
+  IF tvV <= 0 THEN RETURN "0"; END;
+  IF tvV < 0.0001 THEN RETURN nwSix(tvV, 10); END;
+  RETURN nwT(tvV);
+END;
+
+// The name of state snS (1 or 2) of box snB.
+nwStN(snB, snS)
+BEGIN
+  IF snS == 1 THEN RETURN nwSa(snB); END;
+  RETURN nwSb(snB);
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC: ROWS, SUMS AND CHANCES
+// ------------------------------------------------------------
+
+// The state (1 or 2) of box stB in row stR of the 2^n rows.  The first
+// box changes slowest, as in a tree of chances, so the first 8 rows of
+// the cab have the fleet WHITE.
+nwSt(stR, stB)
+BEGIN
+  RETURN IP((stR - 1) / nwPw(nwNb - stB + 1)) MOD 2 + 1;
+END;
+
+// The chance of row rpR: one number from each box's table, multiplied
+// box by box (the chain rule).  A box's table gives the chance of its
+// first state; the chance of its second state is 1 minus that.
+nwRowP(rpR)
+BEGIN
+  LOCAL rpB, rpC, rpP;
+  rpP := 1;
+  FOR rpB FROM 1 TO nwNb DO
+    rpC := nwTa(rpB);
+    IF nwUp(rpB) > 0 THEN
+      IF nwSt(rpR, nwUp(rpB)) == 2 THEN rpC := nwTb(rpB); END;
+    END;
+    IF nwSt(rpR, rpB) == 1 THEN rpP := rpP * rpC; ELSE rpP := rpP * (1 - rpC); END;
+  END;
+  RETURN rpP;
+END;
+
+// For what is known, smK (0, 1 or 2 for each box): {the chance of what
+// is known, for each box the sum of the agreeing rows with the box in
+// its first state, and the same in its second state}.  A row agrees
+// when every box that is known has its known state in the row.
+nwSums(smK)
+BEGIN
+  LOCAL smR, smB, smP, smE, smA, smZ;
+  LOCAL smOK;
+  smE := 0;
+  smA := MAKELIST(0, smB, 1, nwNb); smZ := smA;
+  FOR smR FROM 1 TO 2 * nwPw(nwNb) DO
+    smOK := 1;
+    FOR smB FROM 1 TO nwNb DO
+      IF smK(smB) > 0 THEN
+        IF nwSt(smR, smB) <> smK(smB) THEN smOK := 0; END;
+      END;
+    END;
+    IF smOK == 1 THEN
+      smP := nwRowP(smR);
+      smE := smE + smP;
+      FOR smB FROM 1 TO nwNb DO
+        IF nwSt(smR, smB) == 1 THEN smA(smB) := smA(smB) + smP; ELSE smZ(smB) := smZ(smB) + smP; END;
+      END;
+    END;
+  END;
+  RETURN {smE, smA, smZ};
+END;
+
+// A chance worked out as a sum of rows over the chance of what is
+// known: when 12 digits round it to 1 although the other state's rows
+// add up to more than 0, it is kept just below 1, so that it never
+// prints as 100%, because it is not certain.
+nwUnder1(u1V, u1O)
+BEGIN
+  IF u1O > 0 AND u1V >= 1 THEN RETURN 0.99999999999; END;
+  RETURN u1V;
+END;
+
+// The chances before anything is known, and the question's sums for
+// and against before anything is known.
+nwPrior()
+BEGIN
+  LOCAL prR, prA, prZ, prB, prL, prM;
+  prL := MAKELIST(0, prB, 1, nwNb);
+  prR := nwSums(prL);
+  prA := prR(2); prZ := prR(3);
+  prM := prL;
+  FOR prB FROM 1 TO nwNb DO
+    prL(prB) := nwUnder1(prA(prB) / prR(1), prZ(prB));
+    prM(prB) := nwUnder1(prZ(prB) / prR(1), prA(prB));
+  END;
+  nwB1 := prL; nwB2 := prM;
+  IF nwQs == 1 THEN nwFb := prA(nwQb); nwAb := prZ(nwQb); ELSE nwFb := prZ(nwQb); nwAb := prA(nwQb); END;
+END;
+
+// The chances now, from what is known.  A box that is known has the
+// chance 1 for its known state and 0 for the other, set by the logic
+// of the problem, not worked out.
+nwWork()
+BEGIN
+  LOCAL wkR, wkA, wkZ, wkB, wkL, wkM;
+  wkR := nwSums(nwKn);
+  nwPe := wkR(1); wkA := wkR(2); wkZ := wkR(3);
+  wkL := MAKELIST(0, wkB, 1, nwNb); wkM := wkL;
+  FOR wkB FROM 1 TO nwNb DO
+    IF nwKn(wkB) == 1 THEN wkL(wkB) := 1; END;
+    IF nwKn(wkB) == 2 THEN wkM(wkB) := 1; END;
+    IF nwKn(wkB) == 0 THEN
+      wkL(wkB) := nwUnder1(wkA(wkB) / nwPe, wkZ(wkB));
+      wkM(wkB) := nwUnder1(wkZ(wkB) / nwPe, wkA(wkB));
+    END;
+  END;
+  nwA1 := wkL; nwA2 := wkM;
+  // the question: the sums of what is known with its state for and
+  // against
+  IF nwQs == 1 THEN nwFor := wkA(nwQb); nwAga := wkZ(nwQb); ELSE nwFor := wkZ(nwQb); nwAga := wkA(nwQb); END;
+  nwLR := -1; nwOdd := -1;
+  IF nwKn(nwQb) == 0 AND nwFor > 0 AND nwAga > 0 THEN
+    nwOdd := nwFor / nwAga;
+    IF SIZE(nwOrd) > 0 AND nwFb > 0 AND nwAb > 0 THEN nwLR := (nwFor / nwFb) / (nwAga / nwAb); END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// WHAT IS KNOWN, AND THE NETWORKS
+// ------------------------------------------------------------
+
+// Says what is known of box kwB: kwS 0 (nothing), 1 or 2 (its state).
+// A state that cannot happen together with what is already known (a
+// chance of 0) is refused, and nothing changes.  The box goes to the
+// end of the order in which boxes were made known.  Returns 1 when it
+// was done.
+nwKnow(kwB, kwS)
+BEGIN
+  LOCAL kwK, kwR, kwO, kwI;
+  kwK := nwKn; kwK(kwB) := kwS;
+  IF kwS > 0 THEN
+    kwR := nwSums(kwK);
+    IF kwR(1) <= 0 THEN
+      nwMsg("With these tables, that cannot happen together with what is already known, because its chance is 0, so nothing was changed.");
+      RETURN 0;
+    END;
+  END;
+  kwO := {};
+  FOR kwI FROM 1 TO SIZE(nwOrd) DO
+    IF nwOrd(kwI) <> kwB THEN kwO := CONCAT(kwO, {nwOrd(kwI)}); END;
+  END;
+  IF kwS > 0 THEN kwO := CONCAT(kwO, {kwB}); END;
+  nwOrd := kwO; nwKn := kwK;
+  nwWork();
+  RETURN 1;
+END;
+
+// A tap or a key on a state: it becomes known, or, if it was the known
+// state, it is forgotten.
+nwToggle(tgB, tgS)
+BEGIN
+  IF nwKn(tgB) == tgS THEN RETURN nwKnow(tgB, 0); END;
+  RETURN nwKnow(tgB, tgS);
+END;
+
+// Nothing is known.
+nwForget()
+BEGIN
+  LOCAL fgB;
+  nwKn := MAKELIST(0, fgB, 1, nwNb); nwOrd := {};
+  nwWork();
+END;
+
+// A network has just been set: the first box chosen, the chances
+// before worked out, and nothing known.
+nwStart()
+BEGIN
+  nwSel := 1;
+  nwPrior();
+  nwForget();
+END;
+
+// The eight rows of Aitken and Taroni's Table 13.8 (p. 426), from
+// verify/round38/networks.json: {the odds before, as two numbers; the
+// RMP; the FPP; the odds after a reported match that the book prints}.
+nwTab13()
+BEGIN
+  nwT13 := {{2, 1, 0.000000001, 0, "2,000,000,000"},
+    {2, 1, 0.000000001, 0.0001, "20,000"},
+    {2, 1, 0.000001, 0, "2,000,000"},
+    {2, 1, 0.000001, 0.0001, "19,802"},
+    {1, 1000, 0.000000001, 0, "1,000,000"},
+    {1, 1000, 0.000000001, 0.0001, "10"},
+    {1, 1000, 0.000001, 0, "1,000"},
+    {1, 1000, 0.000001, 0.0001, "9.9"}};
+END;
+
+// The DNA network's tables from row srR of Table 13.8: the chance that
+// the suspect is the source from the odds before (2 to 1 is 2 / 3), the
+// profiles match for sure if the suspect is the source and with the
+// RMP if not, and a match is reported for sure if the profiles match
+// and with the FPP if not (Aitken and Taroni, p. 426).
+nwSet13(srR)
+BEGIN
+  LOCAL srT;
+  srT := nwT13(srR);
+  nwTa := {srT(1) / (srT(1) + srT(2)), 1, 1};
+  nwTb := {0, srT(3), srT(4)};
+  nwRow := srR;
+END;
+
+// nwNet(n) sets network n, from verify/round38/networks.json (each table names its page there):
+// 1, the hit-and-run cab: Dawid and Mortera, Handbook of Forensic Statistics
+//   (2021), Chapter 8, Example 8.1, Tables 8.5 (p. 173), 8.6 (p. 174), 8.2
+//   (p. 169) and 8.4 (p. 172); the question is whether the cab was blue;
+// 2, a reported DNA match: Aitken and Taroni (2004), 13.11 and 14.5; its
+//   tables come from a row of Table 13.8 (p. 426), row 2 to begin with, and
+//   the question is whether the suspect is the source of the stain.
+nwNet(ntN)
+BEGIN
+  IF ntN == 1 THEN
+    nwNb := 4;
+    nwNm := {"Fleet", "Cab color", "Eye witness says", "Paint flake"};
+    nwCol := {"Fleet", "Cab", "Witness", "Flake"};
+    nwSa := {"WHITE", "white", "white", "white"};
+    nwSb := {"BLUE", "blue", "blue", "blue"};
+    nwUp := {0, 1, 2, 2};
+    nwTa := {0.8, 0.7, 0.8, 0.9};
+    nwTb := {0, 0.3, 0.3, 0.1};
+    nwHa := {"The chance that the fleet is WHITE, 0 to 1", "white if the fleet is WHITE, from 0 to 1", "says white if the cab is white, 0 to 1", "white if the cab is white, from 0 to 1"};
+    nwHb := {"", "white if the fleet is BLUE, from 0 to 1", "says white if the cab is blue, 0 to 1", "white if the cab is blue, from 0 to 1"};
+    nwBx := {4, 117, 230, 230}; nwBy := {72, 72, 30, 110};
+    nwAr := {{90, 99, 116, 99}, {203, 88, 229, 60}, {203, 110, 229, 135}};
+    nwQb := 2; nwQs := 2; nwQq := "Was the cab blue?";
+    nwTtl := "The hit-and-run cab"; nwSrc := "Handbook of Forensic Statistics, Ch. 8, Example 8.1";
+    nwRow := 0;
+  END;
+  IF ntN == 2 THEN
+    nwNb := 3;
+    nwNm := {"Stain's source", "Profiles match", "Match reported"};
+    nwCol := {"Source", "Profiles", "Report"};
+    nwSa := {"suspect", "yes", "yes"};
+    nwSb := {"other", "no", "no"};
+    nwUp := {0, 1, 2};
+    nwHa := {"The chance that it is the suspect, 0 to 1", "yes if the source is the suspect, 0 to 1", "yes if the profiles match, from 0 to 1"};
+    nwHb := {"", "yes if it is someone else: the RMP, 0 to 1", "yes if they differ: the FPP, from 0 to 1"};
+    nwBx := {4, 117, 230}; nwBy := {72, 72, 72};
+    nwAr := {{90, 99, 116, 99}, {203, 99, 229, 99}};
+    nwQb := 1; nwQs := 1; nwQq := "Is the suspect the stain's source?";
+    nwTtl := "A reported DNA match"; nwSrc := "Aitken and Taroni, 2004, Table 13.8 and Figure 14.6";
+    nwSet13(2);
+  END;
+  nwNt := ntN;
+  nwStart();
+END;
+
+
+// ------------------------------------------------------------
+// THE NETWORK ON THE SCREEN
+// ------------------------------------------------------------
+
+// The two lines of hints under the question, or the note of one frame.
+nwHint(hnA, hnB)
+BEGIN
+  IF DIM(nwNote) > 0 THEN
+    TEXTOUT_P(nwNote, G1, 6, 194, 1, nwORNG, 308);
+    TEXTOUT_P(nwNot2, G1, 6, 206, 1, nwORNG, 308);
+  ELSE
+    TEXTOUT_P(hnA, G1, 6, 194, 1, nwGRAY, 308);
+    TEXTOUT_P(hnB, G1, 6, 206, 1, nwGRAY, 308);
+  END;
+END;
+
+// One state of a box, from y = brY: its name, its chance now on the
+// right, and under them its bar, 80 pixels long for a chance of 1, with
+// a short dark line where the chance stood before anything was known.
+// A known state's bar is green.
+nwBar(brX, brY, brS, brP, brB, brC)
+BEGIN
+  LOCAL brT, brW, brL;
+  brT := nwPct(brP); brW := nwTW(brT);
+  TEXTOUT_P(brS, G1, brX + 3, brY, 1, nwBLK, 50);
+  TEXTOUT_P(brT, G1, brX + 83 - brW, brY, 1, brC, brW + 2);
+  RECT_P(G1, brX + 3, brY + 12, brX + 82, brY + 16, nwGRID, nwGRID);
+  brL := ROUND(79 * brP, 0);
+  IF brL >= 1 THEN RECT_P(G1, brX + 3, brY + 12, brX + 3 + brL, brY + 16, brC, brC); END;
+  brL := brX + 3 + ROUND(79 * brB, 0);
+  LINE_P(G1, brL, brY + 10, brL, brY + 18, nwNAVY);
+END;
+
+// One box: a frame (red, with a red edge outside it, for the box that
+// Left and Right chose), its name on a band that is green when the box
+// is known, and its two states.  The bars are blue while nothing is
+// known and magenta once something is, because they then show chances
+// worked out from the evidence.
+nwBox(bxB)
+BEGIN
+  LOCAL bxX, bxY, bxK, bxC, bxN, bxF;
+  LOCAL bxE, bxG1, bxG2;
+  bxX := nwBx(bxB); bxY := nwBy(bxB); bxK := nwKn(bxB);
+  bxE := nwBLUE;
+  IF bxB == nwSel THEN
+    RECT_P(G1, bxX - 2, bxY - 2, bxX + 87, bxY + 55, nwRED, nwRED);
+    bxE := nwRED;
+  END;
+  RECT_P(G1, bxX, bxY, bxX + 85, bxY + 53, bxE, nwWHT);
+  bxC := nwLBLU; bxN := nwBLUE;
+  IF bxK > 0 THEN bxC := nwGRN; bxN := nwWHT; END;
+  RECT_P(G1, bxX + 1, bxY + 1, bxX + 84, bxY + 12, bxC, bxC);
+  TEXTOUT_P(nwNm(bxB), G1, bxX + 3, bxY + 2, 1, bxN, 80);
+  bxF := nwBLUE;
+  IF SIZE(nwOrd) > 0 THEN bxF := nwMAG; END;
+  bxG1 := bxF; bxG2 := bxF;
+  IF bxK == 1 THEN bxG1 := nwGRN; END;
+  IF bxK == 2 THEN bxG2 := nwGRN; END;
+  nwBar(bxX, bxY + 15, nwSa(bxB), nwA1(bxB), nwB1(bxB), bxG1);
+  nwBar(bxX, bxY + 34, nwSb(bxB), nwA2(bxB), nwB2(bxB), bxG2);
+END;
+
+// Arrow awI, 2 pixels wide, with its head at its end.
+nwArrow(awI)
+BEGIN
+  LOCAL awA, awX, awY, awU, awV, awD;
+  awA := nwAr(awI);
+  awX := awA(3) - awA(1); awY := awA(4) - awA(2);
+  awD := (awX ^ 2 + awY ^ 2) ^ 0.5;
+  awU := awX / awD; awV := awY / awD;
+  LINE_P(G1, awA(1), awA(2), awA(3), awA(4), nwGRAY);
+  LINE_P(G1, awA(1), awA(2) + 1, awA(3), awA(4) + 1, nwGRAY);
+  FILLPOLY_P(G1, {{awA(3), awA(4)}, {ROUND(awA(3) - 8 * awU + 4 * awV, 0), ROUND(awA(4) - 8 * awV - 4 * awU, 0)},
+    {ROUND(awA(3) - 8 * awU - 4 * awV, 0), ROUND(awA(4) - 8 * awV + 4 * awU, 0)}}, nwGRAY);
+END;
+
+// The question's two lines under the network: its chance before and
+// now, then its odds now and the LR of what is known, or why they are
+// not there.
+nwPanel()
+BEGIN
+  LOCAL pnB, pnN, pnS, pnT;
+  IF nwQs == 1 THEN pnB := nwB1(nwQb); pnN := nwA1(nwQb); ELSE pnB := nwB2(nwQb); pnN := nwA2(nwQb); END;
+  IF nwKn(nwQb) > 0 THEN
+    pnS := nwQq + "  It is known: " + nwStN(nwQb, nwKn(nwQb)) + ".";
+    pnT := "The other boxes show what that makes likely.";
+  ELSE
+    pnS := nwQq + "  Before " + nwPct(pnB) + ", now " + nwPct(pnN);
+    IF nwFb <= 0 OR nwAb <= 0 THEN
+      pnT := "The tables settle it before anything is known.";
+    ELSE
+      IF SIZE(nwOrd) == 0 THEN
+        pnT := "Nothing is known yet: the odds are " + nwOddT(nwOdd) + ".";
+      ELSE
+        IF nwAga <= 0 THEN
+          pnT := "What is known makes it certain.";
+        ELSE
+          IF nwFor <= 0 THEN
+            pnT := "What is known makes it impossible.";
+          ELSE
+            pnT := "Odds now " + nwOddT(nwOdd) + "; the LR of what is known: " + nwSix(nwLR, 5);
+            IF nwTW(pnT) > 302 THEN pnT := "Odds now " + nwOddT(nwOdd) + "; LR " + nwSix(nwLR, 5); END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  TEXTOUT_P(pnS, G1, 6, 170, 1, nwMAG, 308);
+  TEXTOUT_P(pnT, G1, 6, 182, 1, nwMAG, 308);
+  nwHint("Tap a state to say that it is known; tap it again to forget it.",
+    "Left and Right choose a box; Up or Down, its upper or lower state.");
+END;
+
+// The network page: the title, the arrows, the boxes, what the page
+// says about its network, the question, and the soft keys.
+nwDraw()
+BEGIN
+  LOCAL dwI, dwT;
+  DIMGROB_P(G1, 320, 240, nwWHT);
+  TEXTOUT_P(nwTtl + ": tap what is known", G1, 6, 3, 1, nwBLUE, 308);
+  TEXTOUT_P(nwSrc, G1, 6, 15, 1, nwGRAY, 308);
+  // the arrows first, so that the boxes are drawn over their ends
+  FOR dwI FROM 1 TO SIZE(nwAr) DO nwArrow(dwI); END;
+  FOR dwI FROM 1 TO nwNb DO nwBox(dwI); END;
+  IF nwNt == 1 THEN
+    TEXTOUT_P("Each bar is a chance now, and its", G1, 6, 34, 1, nwGRAY, 214);
+    TEXTOUT_P("short dark line the chance before", G1, 6, 46, 1, nwGRAY, 214);
+    TEXTOUT_P("anything was known.", G1, 6, 58, 1, nwGRAY, 214);
+  ELSE
+    IF nwRow > 0 THEN
+      dwT := nwT13(nwRow);
+      TEXTOUT_P("Row " + nwF(nwRow, 0) + " of Table 13.8: odds before " + nwOddT(dwT(1) / dwT(2)) + ".", G1, 6, 34, 1, nwGRAY, 308);
+      TEXTOUT_P("With a match reported, the book prints " + dwT(5) + " to 1.", G1, 6, 46, 1, nwGRAY, 308);
+    ELSE
+      TEXTOUT_P("Your own numbers: Tables shows them and changes them.", G1, 6, 34, 1, nwGRAY, 308);
+    END;
+    TEXTOUT_P("Random match probability (RMP): " + nwInN(nwTb(2)), G1, 6, 134, 1, nwGRAY, 308);
+    TEXTOUT_P("False positive probability (FPP): " + nwInN(nwTb(3)), G1, 6, 146, 1, nwGRAY, 308);
+    TEXTOUT_P("Each bar's short dark line: the chance before.", G1, 6, 158, 1, nwGRAY, 308);
+  END;
+  nwPanel();
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Forget", "Steps", "Tables", "Every", "Help", "Menu"});
+END;
+
+// A tap on the network: on a box's name it chooses the box; on one of
+// its states it makes that state known, or forgets it.
+nwTap(tpX, tpY)
+BEGIN
+  LOCAL tpB, tpI;
+  tpB := 0;
+  FOR tpI FROM 1 TO nwNb DO
+    IF tpX >= nwBx(tpI) AND tpX <= nwBx(tpI) + 85 AND tpY >= nwBy(tpI) AND tpY <= nwBy(tpI) + 53 THEN tpB := tpI; END;
+  END;
+  IF tpB == 0 THEN
+    nwNote := "Tap a state inside a box, such as blue, to say that it"; nwNot2 := "is known.";
+    IF nwNt == 2 THEN nwNote := "Tap a state inside a box, such as yes, to say that it"; END;
+    RETURN 0;
+  END;
+  nwSel := tpB;
+  IF tpY >= nwBy(tpB) + 13 AND tpY <= nwBy(tpB) + 32 THEN nwToggle(tpB, 1); END;
+  IF tpY >= nwBy(tpB) + 33 THEN nwToggle(tpB, 2); END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title in font 2.
+nwPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, nwWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+nwLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One number of a table, ending at x = ceX.
+nwCell(ceS, ceX, ceY, ceC)
+BEGIN
+  LOCAL ceW;
+  ceW := nwTW(ceS);
+  TEXTOUT_P(ceS, G1, ceX - ceW, ceY, 1, ceC, ceW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+nwPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, nwFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN nwWaitAny();
+END;
+
+// ---- step by step: the question's chance after each piece of
+//      evidence, in the order in which the boxes were made known ----
+nwSteps()
+BEGIN
+  LOCAL spK, spI, spY, spB, spR, spP;
+  LOCAL spF, spG, spO, spPo, spT, spC;
+  LOCAL spA, spZ, spL;
+  nwPage("Step by step", nwBLUE, nwWHT);
+  nwLn(nwQq, 30, nwMAG);
+  IF nwKn(nwQb) > 0 THEN
+    nwLn("The question's own box is known, so its chance is set.", 50, nwBLK);
+    nwLn("Forget that box (tap its known state again) to see the", 63, nwBLK);
+    nwLn("steps.", 76, nwBLK);
+    nwPgEnd("tap or key = back to the network");
+    RETURN 0;
+  END;
+  spK := MAKELIST(0, spB, 1, nwNb);
+  spPo := -1;
+  FOR spI FROM 0 TO SIZE(nwOrd) DO
+    IF spI > 0 THEN spB := nwOrd(spI); spK(spB) := nwKn(spB); END;
+    spR := nwSums(spK);
+    spA := spR(2); spZ := spR(3);
+    IF nwQs == 1 THEN spF := spA(nwQb); spG := spZ(nwQb); ELSE spF := spZ(nwQb); spG := spA(nwQb); END;
+    spP := nwUnder1(spF / spR(1), spG);
+    spO := -1;
+    IF spF > 0 AND spG > 0 THEN spO := spF / spG; END;
+    spY := 46 + 30 * spI;
+    spC := nwMAG;
+    IF spI == 0 THEN
+      spC := nwBLUE;
+      nwLn("Before anything is known", spY, nwBLK);
+    ELSE
+      nwLn("+ " + nwNm(spB) + ": " + nwStN(spB, nwKn(spB)), spY, nwBLK);
+      spT := "";
+      IF spO > 0 AND spPo > 0 THEN spT := "LR " + nwSix(spO / spPo, 5); END;
+      IF spPo > 0 AND spG <= 0 THEN spT := "makes it certain"; END;
+      IF spPo > 0 AND spF <= 0 THEN spT := "makes it impossible"; END;
+      IF DIM(spT) > 0 THEN nwCell(spT, 304, spY, nwMAG); END;
+    END;
+    RECT_P(G1, 12, spY + 13, 211, spY + 21, nwGRID, nwGRID);
+    spL := ROUND(199 * spP, 0);
+    IF spL >= 1 THEN RECT_P(G1, 12, spY + 13, 12 + spL, spY + 21, spC, spC); END;
+    TEXTOUT_P(nwPct(spP), G1, 218, spY + 12, 1, spC, 80);
+    spPo := spO;
+  END;
+  IF SIZE(nwOrd) == 0 THEN
+    nwLn("Tap states on the network to make them known; each", 170, nwBLK);
+    nwLn("one adds a step here.", 183, nwBLK);
+  ELSE
+    nwLn("Each step multiplies the odds by its LR.", 164, nwBLK);
+    IF nwNt == 1 THEN
+      nwLn("Given the cab's color, the other boxes do not depend on", 177, nwGRAY);
+      nwLn("each other, so each LR is the same in any order, and the", 190, nwGRAY);
+      nwLn("LRs multiply.", 203, nwGRAY);
+    ELSE
+      nwLn("The profiles stand between the source and the report:", 177, nwGRAY);
+      nwLn("once the profiles are known, the report adds nothing, so", 190, nwGRAY);
+      nwLn("make the profiles known first, and the report's LR is 1.", 203, nwGRAY);
+    END;
+  END;
+  nwPgEnd("tap or key = back to the network");
+  RETURN 0;
+END;
+
+// ---- the form of one box's table ----
+// A typed chance outside 0 to 1 is refused with a sentence, and so is
+// a chance above 0 but below 1E-40, and a table with which what is
+// known could not happen; nothing changes until every test has passed.
+// INPUT writes into local variables, never into a routine's own
+// parameters.
+nwForm(fmB)
+BEGIN
+  LOCAL fmA, fmZ, fmOK, fmU, fmR, fmL;
+  LOCAL fmM, fmOa, fmOb;
+  fmA := nwTa(fmB); fmZ := nwTb(fmB); fmU := nwUp(fmB);
+  IF fmU == 0 THEN
+    fmOK := INPUT({{fmA,[0]}}, "The table of " + nwNm(fmB), {nwSa(fmB) + ":"}, {nwHa(fmB)});
+  ELSE
+    fmOK := INPUT({{fmA,[0]},{fmZ,[0]}}, "The table of " + nwNm(fmB), {"If " + nwSa(fmU) + ":", "If " + nwSb(fmU) + ":"},
+      {nwHa(fmB), nwHb(fmB)});
+  END;
+  nwAfter();
+  IF fmOK <> 1 THEN RETURN 0; END;
+  IF fmA < 0 OR fmA > 1 OR fmZ < 0 OR fmZ > 1 THEN
+    nwMsg("A chance must be from 0 to 1, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF (fmA > 0 AND fmA < 1E-40) OR (fmZ > 0 AND fmZ < 1E-40) THEN
+    nwMsg("A chance above 0 must be at least 1E" + nwMn + "40, because a product of four smaller chances could be too small for the calculator, so nothing was changed.");
+    RETURN 0;
+  END;
+  fmOa := nwTa; fmOb := nwTb;
+  fmL := nwTa; fmL(fmB) := fmA; fmM := nwTb; fmM(fmB) := fmZ;
+  nwTa := fmL; nwTb := fmM;
+  fmR := nwSums(nwKn);
+  IF fmR(1) <= 0 THEN
+    nwTa := fmOa; nwTb := fmOb;
+    nwMsg("With these numbers, what is known now could not happen, because its chance would be 0, so nothing was changed.");
+    RETURN 0;
+  END;
+  nwRow := 0;
+  nwPrior(); nwWork();
+  RETURN 1;
+END;
+
+// ---- the tables of chances; a tap on a table opens its form ----
+nwTables()
+BEGIN
+  LOCAL tbK, tbB, tbY, tbT, tbU, tbGo;
+  LOCAL tbH, tbP;
+  tbGo := 1;
+  WHILE tbGo == 1 DO
+    nwPage("The tables of chances", nwORNG, nwWHT);
+    tbT := MAKELIST(0, tbB, 1, nwNb); tbU := tbT;
+    tbY := 30;
+    FOR tbB FROM 1 TO nwNb DO
+      tbT(tbB) := tbY;
+      tbP := nwUp(tbB);
+      IF tbP == 0 THEN
+        nwLn(nwNm(tbB) + ":  " + nwSa(tbB) + " " + nwTv(nwTa(tbB)) + ",  " + nwSb(tbB) + " " + nwTv(1 - nwTa(tbB)), tbY, nwBLUE);
+        tbY := tbY + 12;
+      ELSE
+        // one line for each state of the box above, as the box's form
+        // asks for them ("If WHITE:"); each line adds up to 1
+        nwLn(nwNm(tbB) + ", given " + nwNm(tbP) + ":", tbY, nwBLUE);
+        TEXTOUT_P("if " + nwSa(tbP) + ":  " + nwSa(tbB) + " " + nwTv(nwTa(tbB)) + ",  " + nwSb(tbB) + " " + nwTv(1 - nwTa(tbB)),
+          G1, 24, tbY + 12, 1, nwBLK, 284);
+        TEXTOUT_P("if " + nwSb(tbP) + ":  " + nwSa(tbB) + " " + nwTv(nwTb(tbB)) + ",  " + nwSb(tbB) + " " + nwTv(1 - nwTb(tbB)),
+          G1, 24, tbY + 24, 1, nwBLK, 284);
+        tbY := tbY + 36;
+      END;
+      tbU(tbB) := tbY;
+      tbY := tbY + 6;
+    END;
+    nwLn("Each line adds up to 1: a state's chance and the other's.", 188, nwGRAY);
+    nwLn("Tap a table to type its numbers.", 201, nwGRAY);
+    tbK := nwPgEnd("Tap a table to change it, key = back");
+    tbGo := 0;
+    IF tbK == -1 THEN
+      tbH := 0;
+      FOR tbB FROM 1 TO nwNb DO
+        IF nwTY >= tbT(tbB) - 3 AND nwTY <= tbU(tbB) + 2 THEN tbH := tbB; END;
+      END;
+      IF tbH > 0 THEN nwForm(tbH); tbGo := 1; END;
+    END;
+  END;
+END;
+
+// ---- every number: the rows, 8 to a page, then their sums ----
+nwEvery()
+BEGIN
+  LOCAL evN, evP, evNp, evR, evI, evY;
+  LOCAL evB, evK, evC, evS, evX, evIn;
+  LOCAL evA, evZ, evT, evCo, evQ;
+  evN := 2 * nwPw(nwNb);
+  evNp := evN / 8 + 1;
+  evX := {12, 62, 108, 158};
+  IF nwNb == 3 THEN evX := {12, 82, 152}; END;
+  evC := 0;
+  FOR evP FROM 1 TO evN / 8 DO
+    nwPage("Every number " + nwF(evP, 0) + "/" + nwF(evNp, 0) + ": the rows", nwBLUE, nwWHT);
+    // the first row of the page, worked as a product
+    evR := 8 * (evP - 1) + 1;
+    // its numbers as the tables show them, or, when that is too wide for
+    // the line, with 4 significant digits and the word about
+    evS := ""; evQ := "";
+    FOR evB FROM 1 TO nwNb DO
+      evT := nwTa(evB);
+      IF nwUp(evB) > 0 THEN
+        IF nwSt(evR, nwUp(evB)) == 2 THEN evT := nwTb(evB); END;
+      END;
+      IF nwSt(evR, evB) == 2 THEN evT := 1 - evT; END;
+      IF evB > 1 THEN evS := evS + " " + CHAR(215) + " "; evQ := evQ + " " + CHAR(215) + " "; END;
+      evS := evS + nwTv(evT);
+      evQ := evQ + nwSix(evT, 4);
+    END;
+    evS := "row " + nwF(evR, 0) + ": " + evS + " = " + nwSix(nwRowP(evR), 5);
+    IF nwTW(evS) > 296 THEN evS := "row " + nwF(evR, 0) + ": about " + evQ + " = " + nwSix(nwRowP(evR), 5); END;
+    nwLn("Each row's chance multiplies one number from each table:", 30, nwBLK);
+    nwLn(evS, 43, nwBLK);
+    FOR evB FROM 1 TO nwNb DO TEXTOUT_P(nwCol(evB), G1, evX(evB), 60, 1, nwBLUE, 70); END;
+    nwCell("chance", 250, 60, nwBLUE);
+    TEXTOUT_P("known?", G1, 262, 60, 1, nwBLUE, 50);
+    FOR evI FROM 0 TO 7 DO
+      evR := 8 * (evP - 1) + 1 + evI;
+      evY := 73 + 12 * evI;
+      evIn := 1;
+      FOR evB FROM 1 TO nwNb DO
+        IF nwKn(evB) > 0 THEN
+          IF nwSt(evR, evB) <> nwKn(evB) THEN evIn := 0; END;
+        END;
+      END;
+      evCo := nwLGRY;
+      IF evIn == 1 THEN evCo := nwBLK; evC := evC + 1; END;
+      FOR evB FROM 1 TO nwNb DO TEXTOUT_P(nwStN(evB, nwSt(evR, evB)), G1, evX(evB), evY, 1, evCo, 70); END;
+      nwCell(nwSix(nwRowP(evR), 4), 250, evY, evCo);
+      IF evIn == 1 THEN TEXTOUT_P("in", G1, 262, evY, 1, evCo, 50); ELSE TEXTOUT_P("out", G1, 262, evY, 1, evCo, 50); END;
+    END;
+    nwLn("in: the row agrees with what is known; out: it does not.", 175, nwGRAY);
+    nwLn("The chances are rounded to 4 digits here.", 188, nwGRAY);
+    evK := nwPgEnd(nwF(evP, 0) + "/" + nwF(evNp, 0) + ", tap or key = next page, Esc = back");
+    IF evK == 4 THEN RETURN 0; END;
+  END;
+  // ---- the sums ----
+  nwPage("Every number " + nwF(evNp, 0) + "/" + nwF(evNp, 0) + ": adding up", nwBLUE, nwWHT);
+  evR := nwSums(nwKn);
+  evA := evR(2); evZ := evR(3);
+  nwLn("The " + nwPl(evC, "row") + " marked in add up to " + nwSix(nwPe, 5) + ", the chance", 30, nwBLK);
+  nwLn("of what is known; each state's chance is its rows' sum over it:", 43, nwBLK);
+  FOR evB FROM 1 TO nwNb DO
+    evY := 60 + 24 * (evB - 1);
+    nwLn(nwNm(evB) + ": " + nwSa(evB) + " " + nwSix(evA(evB), 5) + " / " + nwSix(nwPe, 5) + " gives " + nwPct(nwA1(evB)), evY, nwBLUE);
+    nwLn("    " + nwSb(evB) + " " + nwSix(evZ(evB), 5) + " / " + nwSix(nwPe, 5) + " gives " + nwPct(nwA2(evB)), evY + 12, nwBLUE);
+  END;
+  evY := 60 + 24 * nwNb + 4;
+  IF nwLR > 0 THEN
+    nwLn("The LR of what is known, with the sums before from all " + nwF(evN, 0) + " rows:", evY, nwMAG);
+    nwLn("LR = (" + nwSix(nwFor, 5) + " / " + nwSix(nwFb, 5) + ") / (" + nwSix(nwAga, 5) + " / " + nwSix(nwAb, 5) + ")", evY + 13, nwMAG);
+    nwLn("    = " + nwSix(nwLR, 5) + ".  Odds now = " + nwSix(nwFor, 5) + " / " + nwSix(nwAga, 5), evY + 26, nwMAG);
+    nwLn("    = " + nwOddT(nwOdd) + ".", evY + 39, nwMAG);
+  ELSE
+    nwLn("There is no LR now: nothing is known, or the question's", evY, nwMAG);
+    nwLn("box is known, or what is known leaves only one of its states.", evY + 13, nwMAG);
+  END;
+  nwPgEnd(nwF(evNp, 0) + "/" + nwF(evNp, 0) + ", tap or key = back to the network");
+  RETURN 0;
+END;
+
+// ---- the help, 10 pages, laid out by make_netlab_ver01.py ----
+nwHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  nwPage("NetLab help 1/10: Boxes and arrows", nwBLUE, nwLBLU);
+  nwLn("A Bayesian network is a picture of a problem in which some", 30, nwBLK);
+  nwLn("things are not known for sure.  Each box stands for one of them,", 43, nwBLK);
+  nwLn("with its two possible states, such as the color of a cab, white or", 56, nwBLK);
+  nwLn("blue.  An arrow from one box to another means that the first one", 69, nwBLK);
+  nwLn("influences the second: the cab's color influences what an", 82, nwBLK);
+  nwLn("eyewitness says.", 95, nwBLK);
+  nwLn("Each box holds a table of chances.  A box with no arrow into it", 113, nwBLUE);
+  nwLn("has a chance for each of its states.  A box with an arrow into it", 126, nwBLUE);
+  nwLn("has a chance for each of its states for each state of the box that", 139, nwBLUE);
+  nwLn("the arrow comes from, which is what " + nwQt + "given" + nwQt + " means on the", 152, nwBLUE);
+  nwLn("Tables page (Handbook of Forensic Statistics, 2021, Chapter 8,", 165, nwBLUE);
+  nwLn("by Dawid and Mortera, pp. 168 and 169).", 178, nwBLUE);
+  nwLn("When something is known, NetLab works out every box again.", 196, nwMAG);
+  hpK := nwPgEnd("1/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  nwPage("NetLab help 2/10: The hit-and-run cab", nwBLUE, nwWHT);
+  nwLn("At night, a cab was in a hit-and-run accident.  In the city, 62%", 30, nwBLK);
+  nwLn("of the cabs are white and 38% are blue.  An elderly eyewitness", 43, nwBLK);
+  nwLn("says that the cab was blue.  Tested in the same conditions, the", 56, nwBLK);
+  nwLn("witness named a white cab correctly 80% of the time and a blue", 69, nwBLK);
+  nwLn("cab correctly 70% of the time (Handbook, p. 168).", 82, nwBLK);
+  nwLn("A flake of blue paint from the cab was found at the scene.  White", 100, nwBLUE);
+  nwLn("cabs have some blue paint and blue cabs some white paint, so", 113, nwBLUE);
+  nwLn("the flake is blue for 10% of the white cabs and for 90% of the", 126, nwBLUE);
+  nwLn("blue ones (p. 172).", 139, nwBLUE);
+  nwLn("Two fleets own the cabs: the fleet called WHITE has 80% of them", 157, nwMAG);
+  nwLn("and the fleet called BLUE has 20%, and 70% of each fleet's cabs", 170, nwMAG);
+  nwLn("are the fleet's own color (pp. 173 and 174).  So", 183, nwMAG);
+  nwLn("0.8 " + CHAR(215) + " 0.7 + 0.2 " + CHAR(215) + " 0.3 = 0.62 of the cabs are white.", 196, nwMAG);
+  hpK := nwPgEnd("2/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  nwPage("NetLab help 3/10: How to use NetLab", nwBLUE, nwWHT);
+  nwLn("Tap a state in a box, such as blue, to say that it is known.  The", 30, nwBLK);
+  nwLn("band at the top of the box turns green, and every other box", 43, nwBLK);
+  nwLn("shows its new chances.  Tap the same state again to forget it.", 56, nwBLK);
+  nwLn("Forget, the first soft key, forgets everything.", 69, nwBLK);
+  nwLn("With the keys: Left and Right choose a box, which then has a red", 87, nwBLUE);
+  nwLn("frame.  Up makes its upper state known and Down its lower", 100, nwBLUE);
+  nwLn("state, and the same key again forgets it.", 113, nwBLUE);
+  nwLn("Each bar shows a chance now.  Its short dark line shows the", 131, nwMAG);
+  nwLn("chance before anything was known, so that you can see how far", 144, nwMAG);
+  nwLn("the chance has moved.", 157, nwMAG);
+  nwLn("Under the network, the question (was the cab blue?) gets its", 175, nwGRN);
+  nwLn("chance before and now, its odds now, and the likelihood ratio", 188, nwGRN);
+  nwLn("(LR) of all that is known.  Page 4 explains odds and the LR.", 201, nwGRN);
+  hpK := nwPgEnd("3/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  nwPage("NetLab help 4/10: Odds and the LR", nwBLUE, nwWHT);
+  nwLn("Odds compare the chances of two states: 75% and 25% are odds", 30, nwBLK);
+  nwLn("of 3 to 1.  The likelihood ratio (LR) of a piece of evidence is its", 43, nwBLK);
+  nwLn("chance if the cab was blue divided by its chance if the cab was", 56, nwBLK);
+  nwLn("white; for the witness who says blue, the LR is 0.7 / 0.2 = 3.5", 69, nwBLK);
+  nwLn("(Handbook, p. 171).", 82, nwBLK);
+  nwLn("Bayes' theorem says that the odds after the evidence are the", 100, nwBLUE);
+  nwLn("odds before the evidence times the evidence's LR.  Before the", 113, nwBLUE);
+  nwLn("witness spoke, the odds that the cab was blue were", 126, nwBLUE);
+  nwLn("0.38 / 0.62 = 0.6129 to 1, which NetLab writes as 1 to 1.6316;", 139, nwBLUE);
+  nwLn("times 3.5 they are 2.1452 to 1, a chance of", 152, nwBLUE);
+  nwLn("2.1452 / 3.1452 = 68.2% (Figure 8.3, p. 170).", 165, nwBLUE);
+  nwLn("An LR below 1 makes a state less likely: if the witness says white,", 183, nwMAG);
+  nwLn("the LR for blue is 0.3 / 0.8 = 0.375.", 196, nwMAG);
+  hpK := nwPgEnd("4/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  nwPage("NetLab help 5/10: Two pieces, and a chain", nwBLUE, nwWHT);
+  nwLn("Given the cab's color, what the witness says and the color of the", 30, nwBLK);
+  nwLn("flake do not depend on each other, and so no arrow joins their", 43, nwBLK);
+  nwLn("boxes (p. 172).  So their LRs multiply: 3.5 " + CHAR(215) + " 9 = 31.5, and the", 56, nwBLK);
+  nwLn("chance that the cab was blue rises to 95.08%, as in the", 69, nwBLK);
+  nwLn("Handbook's Figures 8.6 and 8.8 (pp. 173 and 175).", 82, nwBLK);
+  nwLn("The fleet comes before the cab's color in a chain, and the", 100, nwBLUE);
+  nwLn("witness and the flake depend on the fleet only through the color.", 113, nwBLUE);
+  nwLn("With both pieces of evidence known, the fleet WHITE has a", 126, nwBLUE);
+  nwLn("chance of 64.50% (Figure 8.8, p. 175; the text on p. 174 rounds", 139, nwBLUE);
+  nwLn("that chance to 65%).", 152, nwBLUE);
+  nwLn("Steps shows the question's chance after each piece, in the order", 170, nwMAG);
+  nwLn("in which you made them known, with each piece's LR; in this", 183, nwMAG);
+  nwLn("network a piece has the same LR in any order.", 196, nwMAG);
+  hpK := nwPgEnd("5/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  nwPage("NetLab help 6/10: The chance before", nwBLUE, nwWHT);
+  nwLn("The LR of the witness, 3.5, is made only of the witness's own", 30, nwBLK);
+  nwLn("chances, which stay the same from one city to another, while the", 43, nwBLK);
+  nwLn("chance after the evidence depends on the chance before the", 56, nwBLK);
+  nwLn("evidence as well (Handbook, p. 171).  Set the fleet WHITE to 0.5", 69, nwBLK);
+  nwLn("with Tables: each color then has a chance of 0.5, as in the", 82, nwBLK);
+  nwLn("Handbook's Table 8.3, and the witness's blue gives 77.8% (the", 95, nwBLK);
+  nwLn("Handbook's 0.78) instead of 68.2%.", 108, nwBLK);
+  nwLn("A network of two boxes, such as the cab and the witness, is", 126, nwBLUE);
+  nwLn("Bayes' theorem itself (Lucy, 2005, section 17.1).  A network is", 139, nwBLUE);
+  nwLn("most useful when there are more boxes, because it keeps track", 152, nwBLUE);
+  nwLn("of how each piece of evidence bears on each of them.", 165, nwBLUE);
+  hpK := nwPgEnd("6/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  nwPage("NetLab help 7/10: A reported DNA match", nwBLUE, nwWHT);
+  nwLn("A laboratory reports that the DNA profile of a stain from a crime", 30, nwBLK);
+  nwLn("scene matches the suspect's profile.  If the suspect is not the", 43, nwBLK);
+  nwLn("stain's source, two things can still give that report: someone", 56, nwBLK);
+  nwLn("else with the same profile, which happens with the random", 69, nwBLK);
+  nwLn("match probability (RMP), or a mistake in the laboratory, which", 82, nwBLK);
+  nwLn("happens with the false positive probability (FPP); Aitken and", 95, nwBLK);
+  nwLn("Taroni (2004, pp. 424 to 426) explain both.", 108, nwBLK);
+  nwLn("The network is a chain: the stain's source, then whether the", 126, nwBLUE);
+  nwLn("profiles match, then the report (their Figure 14.6, p. 443).  The", 139, nwBLUE);
+  nwLn("LR of a reported match is 1 / [RMP + FPP " + CHAR(215) + " (1 " + nwMn + " RMP)] (p. 426).", 152, nwBLUE);
+  nwLn("Once the profiles are known, the report adds nothing more,", 170, nwMAG);
+  nwLn("because the profiles stand between the report and the source:", 183, nwMAG);
+  nwLn("tap Profiles match, then Match reported, and look at Steps.", 196, nwMAG);
+  hpK := nwPgEnd("7/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8 ----
+  nwPage("NetLab help 8/10: Table 13.8", nwBLUE, nwWHT);
+  nwLn("Aitken and Taroni's Table 13.8 (p. 426), taken from Thompson,", 30, nwBLK);
+  nwLn("Taroni and Aitken (2003), gives the odds after a reported match", 43, nwBLK);
+  nwLn("for two odds before, two RMPs and two FPPs.  With odds before", 56, nwBLK);
+  nwLn("of 2 to 1 and an RMP of 1 in 1,000,000,000, the odds after are", 69, nwBLK);
+  nwLn("2,000,000,000 to 1 if the laboratory makes no mistakes, but", 82, nwBLK);
+  nwLn("only about 20,000 to 1 with an FPP of 1 in 10,000.", 95, nwBLK);
+  nwLn("So a tiny RMP does not help when mistakes in the laboratory are", 113, nwBLUE);
+  nwLn("more common, because the LR can never be larger than 1 / FPP.", 126, nwBLUE);
+  nwLn("Menu has the table's eight rows: each row sets the DNA", 144, nwMAG);
+  nwLn("network's tables and says that a match was reported, and the", 157, nwMAG);
+  nwLn("page shows the odds that the book prints beside NetLab's own.", 170, nwMAG);
+  hpK := nwPgEnd("8/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 9 ----
+  nwPage("NetLab help 9/10: Every number, and pages", nwBLUE, nwWHT);
+  nwLn("NetLab works the chances out by adding up rows.  Each row is", 30, nwBLK);
+  nwLn("one combination of states, one state for each box, and its", 43, nwBLK);
+  nwLn("chance is the product of one number from each box's table", 56, nwBLK);
+  nwLn("(the chain rule; Aitken and Taroni, p. 434).  The rows that", 69, nwBLK);
+  nwLn("disagree with what is known drop out, and each state's chance is", 82, nwBLK);
+  nwLn("the sum of its rows divided by the sum of all the rows that are", 95, nwBLK);
+  nwLn("left.", 108, nwBLK);
+  nwLn("Steps: the question's chance after each piece of evidence.", 126, nwBLUE);
+  nwLn("Tables: the table of chances of each box; tap a table to type its", 139, nwBLUE);
+  nwLn("numbers.  Every: each row and each sum.  Menu: the other", 152, nwBLUE);
+  nwLn("network, a row of Table 13.8, help, and Quit.", 165, nwBLUE);
+  nwLn("NW_VALS keeps the numbers on the screen in Home when", 183, nwGRAY);
+  nwLn("NetLab ends.", 196, nwGRAY);
+  hpK := nwPgEnd("9/10, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 10 ----
+  nwPage("NetLab help 10/10: Sources", nwBLUE, nwWHT);
+  nwLn("Dawid, A. P., and Mortera, J. Bayesian networks in forensic", 30, nwBLK);
+  nwLn("science.  Handbook of Forensic Statistics (2021), Chapter 8,", 43, nwBLK);
+  nwLn("pp. 165 to 197.", 56, nwBLK);
+  nwLn("Aitken, C. G. G., and Taroni, F. Statistics and the Evaluation of", 74, nwBLK);
+  nwLn("Evidence for Forensic Scientists, 2nd edition, 2004:", 87, nwBLK);
+  nwLn("section 13.11 and Chapter 14.", 100, nwBLK);
+  nwLn("Thompson, W. C., Taroni, F., and Aitken, C. G. G. How the", 118, nwBLK);
+  nwLn("probability of a false positive affects the value of DNA evidence.", 131, nwBLK);
+  nwLn("Journal of Forensic Sciences 48, 2003, pp. 47 to 54.", 144, nwBLK);
+  nwLn("Lucy, D. Introduction to Statistics for Forensic Scientists, 2005,", 162, nwBLK);
+  nwLn("section 17.1.", 175, nwBLK);
+  nwLn("A teaching aid, not validated for forensic or legal use.", 193, nwRED);
+  nwPgEnd("10/10, tap or key = back to the network");
+  RETURN 0;
+END;
+
+// ---- a row of Table 13.8: the DNA network with its numbers, and a
+//      match reported, as the table supposes ----
+nwPick13()
+BEGIN
+  LOCAL pkI, pkL, pkJ, pkT;
+  pkL := {};
+  FOR pkJ FROM 1 TO 8 DO
+    pkT := nwT13(pkJ);
+    pkL := CONCAT(pkL, {nwF(pkT(1), 0) + ":" + nwCm(STRING(pkT(2), 1, 0)) + ", RMP " + nwSix(pkT(3), 5) + ", FPP " + nwSix(pkT(4), 5)});
+  END;
+  pkI := 0;
+  CHOOSE(pkI, "A row of Table 13.8", pkL);
+  nwAfter();
+  IF pkI == 0 THEN RETURN 0; END;
+  nwNet(2);
+  nwSet13(pkI);
+  nwStart();
+  nwKnow(3, 1);
+  pkT := nwT13(pkI);
+  nwNote := "Row " + nwF(pkI, 0) + " of Table 13.8 with a match reported: the book";
+  nwNot2 := "prints odds of " + pkT(5) + " to 1, and NetLab's are above.";
+  RETURN 1;
+END;
+
+// ---- the network to look at ----
+nwNetMenu()
+BEGIN
+  LOCAL nmI;
+  nmI := 0;
+  CHOOSE(nmI, "Which network?", {"The hit-and-run cab", "A reported DNA match"});
+  nwAfter();
+  IF nmI > 0 THEN nwNet(nmI); END;
+END;
+
+// ---- the menu behind soft key 6 and the Enter key ----
+// Returns 0 for Quit and 1 otherwise.
+nwMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "NetLab", {"Another network", "A row of Table 13.8 (DNA)", "Step by step", "The tables of chances",
+    "Every number", "Forget what is known", "Help", "Quit"});
+  nwAfter();
+  IF muI == 1 THEN nwNetMenu(); END;
+  IF muI == 2 THEN nwPick13(); END;
+  IF muI == 3 THEN nwSteps(); END;
+  IF muI == 4 THEN nwTables(); END;
+  IF muI == 5 THEN nwEvery(); END;
+  IF muI == 6 THEN
+    nwForget();
+    nwNote := "Nothing is known now, so every box shows its chances"; nwNot2 := "before any evidence.";
+  END;
+  IF muI == 7 THEN nwHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+
+nwInit()
+BEGIN
+  // ---- house colours ----
+  nwBLUE := #003CC8h; nwMAG := #C800C8h; nwRED := #FF0000h;
+  nwGRN := #008C3Ch; nwORNG := #FF4500h; nwGRAY := #5A5A5Ah;
+  nwFOOT := #1E90FFh; nwGRID := #E1E4EBh; nwWHT := #FFFFFFh;
+  nwBLK := #000000h; nwLBLU := #DCE6FFh; nwNAVY := #001E64h;
+  nwLGRY := #A0A0A0h;
+  // ---- the minus sign that STRING writes, and the quotation mark ----
+  nwMn := CHAR(8722); nwQt := CHAR(34);
+  nwTX := -1; nwTY := -1;
+  nwPw := {1, 2, 4, 8};
+  nwNote := ""; nwNot2 := "";
+  nwTab13();
+  // ---- the starting state: the hit-and-run cab, nothing known ----
+  nwNet(1);
+  NW_VALS := {};
+END;
+
+// NW_VALS: the numbers on the screen, kept in Home.
+nwVals()
+BEGIN
+  LOCAL vaB, vaN, vaL, vaI;
+  IF nwQs == 1 THEN vaB := nwB1(nwQb); vaN := nwA1(nwQb); ELSE vaB := nwB2(nwQb); vaN := nwA2(nwQb); END;
+  vaL := {nwNt, vaB, vaN, nwLR, nwOdd, nwPe};
+  FOR vaI FROM 1 TO nwNb DO vaL := CONCAT(vaL, {nwA1(vaI)}); END;
+  NW_VALS := vaL;
+END;
+
+// The opening page: what the program shows and how to touch it.
+nwWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, nwWHT);
+  RECT_P(G1, 4, 4, 315, 235, nwORNG, #FFF0DCh);
+  TEXTOUT_P("NetLab", G1, 14, 10, 3, nwBLUE, 292);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, nwGRAY, 64);
+  TEXTOUT_P("How several pieces of evidence bear on one question", G1, 14, 36, 1, nwBLK, 292);
+  TEXTOUT_P("A Bayesian network draws a box for each thing that is not", G1, 14, 56, 1, nwBLK, 292);
+  TEXTOUT_P("known for sure, and an arrow where one thing influences", G1, 14, 69, 1, nwBLK, 292);
+  TEXTOUT_P("another.  Tap what is known, and every box works out its", G1, 14, 82, 1, nwBLK, 292);
+  TEXTOUT_P("chances again.", G1, 14, 95, 1, nwBLK, 292);
+  TEXTOUT_P("Two networks: a hit-and-run cab with an eyewitness and a", G1, 14, 115, 1, nwGRN, 292);
+  TEXTOUT_P("flake of paint, and a reported DNA match that a mistake in", G1, 14, 128, 1, nwGRN, 292);
+  TEXTOUT_P("the laboratory could explain.", G1, 14, 141, 1, nwGRN, 292);
+  TEXTOUT_P("Menu has the other network, the tables, every number, and", G1, 14, 161, 1, nwMAG, 292);
+  TEXTOUT_P("ten help pages.", G1, 14, 174, 1, nwMAG, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, nwRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, nwFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  nwWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the network
+// ------------------------------------------------------------
+EXPORT NetLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnB, mnN;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  nwInit();
+  nwWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    nwDrain();
+    nwVals();
+    nwDraw();
+    nwNote := ""; nwNot2 := "";        // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      nwDrain();
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        nwTap(mnX, mnY);
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 THEN                                     // Left: the box before
+        nwSel := nwSel - 1;
+        IF nwSel < 1 THEN nwSel := nwNb; END;
+      END;
+      IF mnK == 8 THEN                                     // Right: the box after
+        nwSel := nwSel + 1;
+        IF nwSel > nwNb THEN nwSel := 1; END;
+      END;
+      IF mnK == 2 THEN nwToggle(nwSel, 1); END;            // Up: the upper state
+      IF mnK == 12 THEN nwToggle(nwSel, 2); END;           // Down: the lower state
+    END;
+    IF mnAct > 0 THEN
+      IF mnAct == 1 THEN
+        nwForget();
+        nwNote := "Nothing is known now, so every box shows its chances"; nwNot2 := "before any evidence.";
+      END;
+      IF mnAct == 2 THEN nwSteps(); END;
+      IF mnAct == 3 THEN nwTables(); END;
+      IF mnAct == 4 THEN nwEvery(); END;
+      IF mnAct == 5 THEN nwHelp(); END;
+      IF mnAct == 6 THEN mnGo := nwMenu(); END;
+    END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so it names no network: the question's state
+  // (blue or white, suspect or other) says which network it was.
+  nwVals();
+  IF nwQs == 1 THEN mnB := nwB1(nwQb); mnN := nwA1(nwQb); ELSE mnB := nwB2(nwQb); mnN := nwA2(nwQb); END;
+  mnS := "NetLab: ";
+  IF nwKn(nwQb) > 0 THEN
+    mnS := mnS + nwNm(nwQb) + " is known, " + nwStN(nwQb, nwKn(nwQb));
+  ELSE
+    IF SIZE(nwOrd) == 0 THEN
+      mnS := mnS + "nothing is known, " + nwStN(nwQb, nwQs) + " " + nwPctW(mnB);
+    ELSE
+      mnS := mnS + nwStN(nwQb, nwQs) + " " + nwPctW(mnN) + " now, " + nwPctW(mnB) + " before";
+      IF nwLR > 0 THEN mnS := mnS + ", LR " + nwSix(nwLR, 5); END;
+    END;
+  END;
+  RETURN mnS + "; see NW_VALS";
+END;

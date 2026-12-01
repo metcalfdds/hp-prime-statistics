@@ -254,7 +254,8 @@ msgs = re.findall(r'bjMsg\((.*)\);', SRC)
 refusals = [mm for mm in msgs if 'nothing was changed' in mm.lower()]
 check('S9 every message box is a refusal that says nothing was changed (%d of %d), and MSGBOX is called only in bjMsg' % (len(refusals), len(msgs)),
       len(refusals) == len(msgs) == 7 and SRC.count('MSGBOX(') == 1, [mm for mm in msgs if mm not in refusals])
-net = io.open(os.path.join('candidates', 'NetLab_beta_ver01.txt'), encoding='utf-8').read()
+# round 44: NetLab beta ver02 replaced ver01 (only the Handbook's year changed, so the helpers are the same)
+net = io.open(os.path.join('candidates', 'NetLab_beta_ver02.txt'), encoding='utf-8').read()
 same_, KEEP = [], ['Cm', 'F', 'K', 'TW', 'Pl', 'Drain', 'After', 'WaitAny', 'Msg', 'Page', 'Ln', 'Cell', 'PgEnd']
 for nm in KEEP:
     mg = re.search(r'^nw' + nm + r'\(.*?^END;', net, re.M | re.S); mt = re.search(r'^bj' + nm + r'\(.*?^END;', SRC, re.M | re.S)
