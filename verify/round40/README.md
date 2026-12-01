@@ -1,0 +1,38 @@
+# Round 40 (30 November 2026, night): BenfordLab beta ver01
+
+**What Roger asked.** "Very good please now continue on" (30 November 2026, 21:10), after the covers of the three volumes, and, when he was asked whether the first volume should come first, "Keep going however you want to" (21:19). The plan for the second volume of the Statisticles books, on forensic statistics, ended with NetLab (round 38); BenfordLab is a seventh program for that volume, beyond the plan, because Benford's law is how forensic accountants first look at a set of amounts.
+
+**What was done.** `candidates/BenfordLab_beta_ver01.txt`, a new program written from its formulas: the share of each first digit (or second digit, or first two digits) of a set of values beside the share that Benford's law gives; chi-square with its p-value (TrendTest's finite sums of positive terms, step for step); the mean absolute deviation (MAD) with Mark Nigrini's words for it; a z for the tapped bar, with Nigrini's continuity correction; a page that multiplies every value by a factor from 1 to 10, as a change of units would; a page of every number; four sets of values (the 23 checks of State of Arizona v. Wayne James Nelson, as FitCheck has them, $100 that grows 7% a year for 200 years, made-up amounts from a seed, and the student's own values in D1); eight help pages; and `BJ_VALS` in Home. The helpers that write numbers as text and wait for a key are NetLab's, word for word with the prefix changed (the verify script checks it). The change note is [docs/changes/BenfordLab_beta_ver01_CHANGES.md](../../docs/changes/BenfordLab_beta_ver01_CHANGES.md).
+
+**What the Virtual Calculator's tour found.** The first file read the largest value that the Prime holds, 9.99999999999E499, as a 1. In 12 digits its LOG is 500, so the first file's bjDig worked out 10^500, which is beyond the Prime's range; the calculator gave 9.99999999999E499 for it, and the value divided by that is 1. The PC harness could not have found it, because a double stops at 1.8E308, and the model of 12 digits had not modelled the end of the range. bjDig keeps the power of ten from -499 to 499 now, and `digits12.py` models the end of the range. The second file's help pages, read whole, had sentences that did not say what "it" referred to, and a term that was not explained; the final file says them plainly. The final file's tour showed every number of its pages as the exact numbers give them.
+
+## The records
+
+| File | What it is |
+| --- | --- |
+| `../../candidates/BenfordLab_beta_ver01.txt`, `../../candidates/BenfordLab_beta_ver01_checked.zip` | the program, and the file that the Virtual Calculator wrote back after Check, collected before anything ran (made by `verify/round25/make_checked_zip.py`). |
+| `benford_ref.py` | BenfordLab's numbers worked again in Python with no code of the program's: the digits of a value from its exact decimal form, the law's shares (mpmath at 40 digits), chi-square and its p-value (mpmath, and SciPy as a second reference), the MAD and Nigrini's words, z with the continuity correction, Nelson's amounts read from FitCheck's source, the growth set as exact fractions, and the harness's made-up amounts. |
+| `digits12.py` | the model of the Prime's 12 digits: Python's decimal module at 12 digits, each step in BenfordLab's order, with 10^500 as the calculator gave it; bjDig, the first digit read from LOG alone (which bjDig avoids), the shares, chi-square, the MAD, z and the p-value. |
+| `source_quotes.json` | short quotations, each under 15 words, of Nigrini (1999), Hill (1995) and a thesis that quotes Nigrini (2012), and the MAD's limits as benford.analysis and two papers give them, for the facts that the help pages and the header take from them. |
+| `../verify_BenfordLab_beta_ver01.py`, `..._output.txt` | the verify script and its output (S, the source; A, the arithmetic; B, every key, tap, form, refusal and menu; D, the layout; Z, the checked file). |
+| `../monkey_BenfordLab_beta_ver01_output.txt` | the monkey test on the final file (`tools/monkey_v1b.py --lists`, with random lists in D1 and D2). |
+| `monkey_labels_BenfordLab.py`, `monkey_labels_BenfordLab_output.txt` | BenfordLab's labels under random use on the final file. |
+| `gate_BenfordLab_beta_ver01.txt` | the gate's lines on the final file: PASS (the kit's lint 0 errors; its parser stops at `EXPORT BJ_VALS;`, its known limit). |
+| `make_bjseed.py`, `../../diagnostics/BjSeed_beta1.txt` | the diagnostic that puts 23 values into D1 for the tour: two zeros and a negative, values next to a boundary of a digit (200, 199.999999999, 999.999999999, 9.99999999999, 8.99999999999), and the ends of the Prime's range (1E499, 9.99999999999E499, 1E-499). Like `SmpSeed_beta1` and `RgSeed_beta1`, it is not one of the Statisticles. |
+| `vc_BenfordLab.py`, `vc/`, `vc_tour_log.txt`, `vc_record.txt` | the final file's tour on the cloud Virtual Calculator, ten stages from the opening page to Quit and a second run with D1 filled: its captures, its log, and the record of what was seen on all three files. |
+| `vc_numbers.py`, `vc_numbers_output.txt` | every text with a digit of the final tour's pages beside the text that the exact numbers give for that page (the made-up amounts, HP's own random numbers, against their own page of every number). |
+| `vc_look.py`, `vc_look_1.png` | the texts that tesseract did not find, cut from their captures where BenfordLab draws them, each read by eye. |
+| `vc_first_file/` | the first file's source, its checked zip and its tour: its captures and its log. `vc/seeded_mine.png` shows "Digit 1: 10 values (50.0%)", the misreading of 9.99999999999E499. |
+| `vc_second_file/` | the second file's source (read back from its checked file), its tour, and its `vc_numbers` output and cut-outs. |
+| `make_ll_v7zzs.py` | Lessons Learned v7zzs from v7zzr, by exact replacements. |
+| `make_docs_r40.py` | the front README, `CLAUDE.md`, `START_HERE.md`, `docs/README.md`, `verify/README.md`, `docs/test-status.md` and `candidates/README.md`, from these records. |
+
+## What went wrong on the way, and what it taught (Lessons Learned v7zzs has each)
+
+- **A power of ten at the end of the Prime's range** (rule 75). The first file read 9.99999999999E499 as a 1 on the Virtual Calculator, because its LOG is 500 in 12 digits and 10^500 is beyond the range. The power of ten stays from -499 to 499 now. A model of 12 digits models the ends of the range, and a tour puts them into a list.
+- **A digit by division, not from a logarithm** (rule 76). In 12 digits the fraction of LOG(200) is a hair below LOG(2), so the logarithm alone calls 200 a 1; in the model that reading is wrong for 1,034 of 20,432 values. bjDig divides by the power of ten and reads the digits of the quotient.
+- **TYPE first where the harness stops** (rule 77). The harness stops at a comparison of text with a number, where the calculator raises an error that IFERR catches, so a D1 that holds text could not be refused in a verify script until each value's TYPE was checked first.
+- **Before any calculator saw the file**: the line under the title touched the label of the chart's top grid line, the label "10" under the first of 90 bars touched the "0%" at the left, one help line was two pixels wider than its room, and the returned line could take eight lines of the Program Catalog's box; each was fixed, and the returned line now says the test, the MAD and Nigrini's words.
+- **The second file's help, read whole**: "It has (9 - 1) = 8 degrees of freedom" followed a sentence about the p-value, so "It" could be read as the p-value; it says "Chi-square has" now, and six more sentences say what they refer to or explain their term.
+
+Not run on a G1 or a G2.
