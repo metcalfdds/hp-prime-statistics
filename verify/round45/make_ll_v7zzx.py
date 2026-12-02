@@ -64,10 +64,10 @@ R = [
      'every program, with its file** (round 45, v7zzx, rule 97): read the title first.', 1),
     ('\n**IDLab beta ver01 on the Virtual Calculator (v7zzv;',
      '\n**FDAES beta ver01 on the Virtual Calculator (v7zzx; 1 Dec 2026, 22:11 to 22:18, `verify/round45/vc_record.txt`).** '
-     'Checked at 22:11 ("No errors in the program") and collected before anything ran, then toured from the Program '
-     'Catalog (21 captures): Setup (a white male), Lamendin and Prince-Ubelaker with the example of the program\'s own '
-     'comment (46.82 years by Prince and Ubelaker, 45.93 by Lamendin), the pool, the posterior\'s numbers, curve and forest '
-     'plot, the report, the third molar at stage G in the lower jaw (56.0% for males), and the returned line, whole in five '
+     'Checked at 22:11 ("No errors in the program") and collected before anything ran, then toured twice from the Program '
+     'Catalog (37 captures): Setup (a white male), Lamendin and Prince-Ubelaker with the example of the program\'s own '
+     'comment (46.82 years by Prince and Ubelaker, 45.93 by Lamendin), the pool with a second tooth by Bang and Ramm (53.46 years, the pooled SD raised to the better method\'s), the '
+     'posterior\'s numbers, curve (a tap moved its red line to 40 years) and forest plot, the report, the third molar at stage G in the lower jaw (56.0% for males), and the returned line, whole in five '
      'lines. Every number was worked again in Python and agrees. The virtual display reached its time limit in the '
      'workspace after the last capture and took the calculator with it: the checked file had been collected before '
      'anything ran, so nothing was lost, but a tour that ends so writes nothing back.\n'
