@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzy.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzz.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -307,6 +307,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **DiceLab** (beta ver01, 3 December 2026): a game, and the second of six that show principles of statistics. Each case is a die that is fair or loaded; the student rolls it, a point a roll, watches a bar for each face beside a fair die's count with chi-square and its p-value, and calls it fair or loaded, winning or losing 50 points. A record counts the two kinds of mistakes, false accusations and misses, and a page of many dice shows that the rule "call it loaded if p is below α" accuses about α of the fair dice, and how many loaded dice it catches. A help page tells of Weldon's 26,306 throws of 12 dice (1894), which Karl Pearson used in 1900 for the first chi-square test. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 47](verify/round47/README.md)).
 
+**CoinLab** (beta ver01, 3 December 2026): a game, and the third of six that show principles of statistics. Each round shows two lists of 200 coin flips, one from a real coin and one made up by a writer who switches sides too often, and the student picks the real one; then the page marks each list's longest run in red, counts its switches, and says what a simple rule picked. A page of many lists draws how long the longest runs are, beside the exact chance that 200 real flips hold a run of 6 or more (96.5%). A help page tells of Theodore Hill's homework of 200 flips, which he sorted into real and made-up lists at a glance (Hill, 1999). Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 48](verify/round48/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -387,7 +389,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzy.md**](docs/lessons-learned_v7zzy.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzz.md**](docs/lessons-learned_v7zzz.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
