@@ -1,0 +1,1051 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// MONTYLAB - beta ver01
+// A game: three doors, a car behind one of them and a goat behind
+//   each of the others.  The student picks a door, the host opens
+//   another door with a goat behind it, and the student stays or
+//   switches.  The record and a page of many games show why
+//   switching wins 2 times in 3, and why it would not if the host
+//   did not know where the car is.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_MontyLab_beta_ver01.py checks every number against
+//   Python's exact fractions.
+//
+// Run MontyLab() from the Program Catalog.  The list MH_VALS holds
+//   the game's numbers, and it stays in Home when the program ends:
+//   {the games that counted, the games in which you stayed, the ones
+//   of those you won, the games in which you switched, the ones of
+//   those you won, the games that did not count}.
+//
+// THE GAME
+//   Each game has n doors (3 at first; 3 to 10 in Settings).  The car is
+//   behind one of them, each door with a chance of 1/n, and a goat is
+//   behind each of the others.  The student taps a door.  The host then
+//   opens every other door but one, so that two doors stay closed: the
+//   student's door and one more.  The student stays or switches, and
+//   every door is opened.
+//   The host who knows (at first) never opens the car's door: when the
+//   student's door has the car he leaves closed one of the other doors,
+//   picked at random; when it does not, he leaves closed the car's door.
+//   The host who guesses (Settings) leaves closed one of the other doors
+//   at random, and so he sometimes opens the car's door; that game does
+//   not count.
+//
+// THE FORMULAS (n doors)
+//   The host who knows: staying wins only when the first pick had the
+//   car, with a chance of 1/n; switching wins whenever it did not, with
+//   a chance of (n - 1)/n.  For 3 doors, 1/3 and 2/3.
+//   The host who guesses: he shows the car with a chance of (n - 2)/n
+//   (1/3 for 3 doors).  Of the games in which he shows only goats,
+//   staying wins with a chance of (1/n) / (1/n + 1/n) = 1/2, and so does
+//   switching (verify: Python's exact fractions over every car, pick
+//   and choice of the host).
+//   In every game that counts, exactly one of the two closed doors has
+//   the car, so what staying loses, switching wins.
+//
+// THE HISTORY (help page 5)
+//   Selvin, S. (1975), letters to the editor of The American
+//   Statistician 29(1) and 29(3): a contestant picks one of three
+//   boxes, one of which holds the keys to a car; Monty Hall, who knows
+//   where the keys are, opens an empty box and offers a trade; the
+//   chosen box keeps its chance of 1/3, and the other has 2/3.  The
+//   second letter, "On the Monty Hall problem", was the first to call
+//   it that.
+//   Tierney, J. (1991, July 21), "Behind Monty Hall's doors: Puzzle,
+//   debate and answer?", The New York Times: Marilyn vos Savant's
+//   column in Parade of September 1990 answered that the contestant
+//   should switch; she estimated 10,000 letters, most of them saying
+//   she was wrong, close to 1,000 signed with a Ph.D.; at his dining-
+//   room table Monty Hall played it 10 times without switching (four
+//   cars) and 10 times switching (eight cars); and Martin Gardner and
+//   Persi Diaconis said the answer depends on what the host must do.
+//
+// CREDITS: written new.
+//
+// beta ver01 (3 Dec 2026): first version.  Roger, 3 Dec 2026, 07:40,
+//   of six games that show principles of statistics: "Shoot--lets do
+//   them all".  The fourth game, after TankLab, DiceLab and CoinLab.
+// ============================================================
+
+EXPORT MH_VALS;
+
+// ---- the game: the doors, the car's door, your door, the other door
+//      the host left closed, the state (1 picking, 2 stay or switch,
+//      3 the host showed the car, 4 decided), and your choice (1 stay,
+//      2 switch) ----
+LOCAL mhN, mhCar, mhPick, mhLeft, mhSt, mhV;
+// ---- the settings: whether the host knows (1) or guesses (0), the
+//      seed, and whether RANDSEED worked ----
+LOCAL mhKnow, mhSeed, mhSdOK;
+// ---- the record: games that counted, stays and the stays won,
+//      switches and the switches won, games that did not count ----
+LOCAL mhRg, mhRs, mhRsw, mhRc, mhRcw, mhRv;
+// ---- many games: how many, how many were played, the games that
+//      counted, the stays won, the games not counted, and the
+//      points of the chart (the games played, and staying's share
+//      of the games won so far) ----
+LOCAL mhMK, mhMP, mhMC, mhMS, mhMV, mhMX;
+LOCAL mhMY;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL mhBLUE, mhMAG, mhRED, mhGRN, mhORNG, mhGRAY;
+LOCAL mhFOOT, mhGRID, mhWHT, mhBLK, mhLBLU, mhMn;
+LOCAL mhLORG;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL mhTX, mhTY, mhNote;
+
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- mhCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+mhCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+mhF(fmV, fmD)
+BEGIN
+  RETURN mhCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+mhPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+mhTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == mhMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+mhPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN mhF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+mhNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := mhPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+mhShare(shK, shN)
+BEGIN
+  IF shN == 0 THEN RETURN "none yet"; END;
+  RETURN mhF(shK, 0) + " of " + mhF(shN, 0) + " (" + mhF(100 * shK / shN, 1) + "%)";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+mhDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+mhAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  mhDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in mhTX, mhTY).
+mhWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  mhDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  mhTX := -1; mhTY := -1;
+  IF SIZE(wm1) > 0 THEN mhTX := wm1(1); mhTY := wm1(2); wk := -1; END;
+  mhDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+mhMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  mhAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+mhBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, mhORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, mhBLK, 240);
+END;
+
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+mhPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, mhWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+mhLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+mhRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := mhTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+mhPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, mhFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN mhWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// A GAME
+// ------------------------------------------------------------
+
+// A door picked at random from the doors other than otD, each of the
+// (n - 1) of them with a chance of 1/(n - 1).
+mhOther(otD)
+BEGIN
+  LOCAL otR;
+  otR := RANDINT(1, mhN - 1);
+  IF otR >= otD THEN otR := otR + 1; END;
+  RETURN otR;
+END;
+
+// The door the host leaves closed, besides your door pkD, when the
+// car is behind door pkC.  The host who knows leaves the car's door
+// closed, or, when your door has the car, one of the others at
+// random.  The host who guesses leaves one of the others at random.
+mhHost(pkD, pkC)
+BEGIN
+  IF mhKnow == 1 AND pkD <> pkC THEN RETURN pkC; END;
+  RETURN mhOther(pkD);
+END;
+
+// A new game: the car behind one of the doors, each with a chance of
+// 1/n, and no door picked yet.
+mhNew()
+BEGIN
+  mhCar := RANDINT(1, mhN);
+  mhPick := 0; mhLeft := 0; mhV := 0;
+  mhSt := 1;
+END;
+
+// A new game, with the record emptied.  A seed sets the random numbers
+// here, so that the same seed gives the same games.
+mhGame()
+BEGIN
+  mhRg := 0; mhRs := 0; mhRsw := 0; mhRc := 0; mhRcw := 0; mhRv := 0;
+  mhSdOK := 1;
+  IF mhSeed > 0 THEN
+    IFERR RANDSEED(mhSeed); THEN mhSdOK := 0; END;
+  END;
+  mhNew();
+END;
+
+// Your pick, door pkD: the host opens every other door but one.  If
+// he opened the car's door (the host who guesses can), the game does
+// not count.
+mhPickDoor(pkD)
+BEGIN
+  IF mhSt <> 1 THEN RETURN 0; END;
+  mhPick := pkD;
+  mhLeft := mhHost(mhPick, mhCar);
+  mhSt := 2;
+  IF mhCar <> mhPick AND mhCar <> mhLeft THEN
+    mhSt := 3;
+    mhRv := mhRv + 1;
+  END;
+  RETURN 1;
+END;
+
+// Your choice: 1 stays with your door, 2 switches to the other closed
+// door.  It decides the game and scores it.
+mhChoose(chV)
+BEGIN
+  IF mhSt <> 2 THEN RETURN 0; END;
+  mhV := chV;
+  mhSt := 4;
+  mhRg := mhRg + 1;
+  IF chV == 1 THEN
+    mhRs := mhRs + 1;
+    IF mhPick == mhCar THEN mhRsw := mhRsw + 1; END;
+  ELSE
+    mhRc := mhRc + 1;
+    IF mhLeft == mhCar THEN mhRcw := mhRcw + 1; END;
+  END;
+  RETURN 1;
+END;
+
+// The exact chances as text, for n doors and this host: {staying,
+// switching}, as fractions and as percents.
+mhExact()
+BEGIN
+  IF mhKnow == 0 THEN RETURN {"1/2", "1/2", 0.5, 0.5}; END;
+  RETURN {"1/" + mhF(mhN, 0), mhF(mhN - 1, 0) + "/" + mhF(mhN, 0), 1 / mhN, (mhN - 1) / mhN};
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the doors
+// ------------------------------------------------------------
+// The n doors stand in a row from x = 10, each in a slot of IP(300/n)
+// pixels and at most 72 pixels wide, from y = 36 to 128.  A closed door
+// is orange with its number; an open door is white, with a goat or the
+// car.  Your door has a blue frame and "your door" under it.
+
+mhSlot()
+BEGIN
+  RETURN IP(300 / mhN);
+END;
+
+mhWide()
+BEGIN
+  RETURN MIN(72, mhSlot() - 8);
+END;
+
+mhDoorX(dxI)
+BEGIN
+  RETURN 10 + mhSlot() * (dxI - 1) + IP((mhSlot() - mhWide()) / 2);
+END;
+
+// The door under a tap at x, or 0 between the doors.
+mhDoorAt(daX)
+BEGIN
+  LOCAL daI;
+  FOR daI FROM 1 TO mhN DO
+    IF daX >= mhDoorX(daI) AND daX <= mhDoorX(daI) + mhWide() THEN RETURN daI; END;
+  END;
+  RETURN 0;
+END;
+
+// A simple car, centered at cx, its wheels' bottom at y = 108.
+mhCarPic(cpX, cpW)
+BEGIN
+  LOCAL cpH;
+  cpH := IP(cpW / 2) - 2;
+  RECT_P(G1, cpX - cpH, 92, cpX + cpH, 102, mhGRN, mhGRN);
+  RECT_P(G1, cpX - IP(cpH / 2), 84, cpX + IP(cpH / 2), 92, mhGRN, mhGRN);
+  RECT_P(G1, cpX - cpH + 2, 102, cpX - cpH + 6, 106, mhBLK, mhBLK);
+  RECT_P(G1, cpX + cpH - 6, 102, cpX + cpH - 2, 106, mhBLK, mhBLK);
+END;
+
+// One door: its number dnI, open (dnO = 1) or closed.
+mhDoorPic(dnI, dnO)
+BEGIN
+  LOCAL dnX, dnW, dnS, dnC;
+  dnX := mhDoorX(dnI); dnW := mhWide();
+  IF dnI == mhPick THEN RECT_P(G1, dnX - 3, 33, dnX + dnW + 3, 131, mhBLUE, mhBLUE); END;
+  dnS := mhF(dnI, 0);
+  IF dnO == 0 THEN
+    RECT_P(G1, dnX, 36, dnX + dnW, 128, mhORNG, mhLORG);
+    // a wide door (6 doors or fewer) has a big number and a knob; a
+    // narrow one has a smaller number and no knob, which would stand
+    // on the number (7 to 10 doors, on the Virtual Calculator)
+    IF dnW >= 40 THEN
+      TEXTOUT_P(dnS, G1, dnX + IP(dnW / 2) - 5 * DIM(dnS), 74, 3, mhORNG, 24);
+      RECT_P(G1, dnX + dnW - 7, 88, dnX + dnW - 4, 91, mhORNG, mhORNG);
+    ELSE
+      TEXTOUT_P(dnS, G1, dnX + IP(dnW / 2) - 4 * DIM(dnS), 76, 2, mhORNG, 18);
+    END;
+  ELSE
+    dnC := mhGRAY;
+    IF dnI == mhCar THEN dnC := mhGRN; END;
+    RECT_P(G1, dnX, 36, dnX + dnW, 128, dnC, mhWHT);
+    TEXTOUT_P(dnS, G1, dnX + 3, 39, 1, dnC, 16);
+    IF dnI == mhCar THEN
+      mhCarPic(dnX + IP(dnW / 2), dnW);
+      TEXTOUT_P("car", G1, dnX + IP(dnW / 2) - 7, 112, 1, mhGRN, 20);
+    ELSE
+      TEXTOUT_P("goat", G1, dnX + IP(dnW / 2) - 10, 84, 1, mhGRAY, 24);
+    END;
+  END;
+  IF dnI == mhPick THEN
+    TEXTOUT_P("yours", G1, dnX + IP(dnW / 2) - 12, 133, 1, mhBLUE, 30);
+  END;
+END;
+
+// "door 3".
+mhDr(drI)
+BEGIN
+  RETURN "door " + mhF(drI, 0);
+END;
+
+mhDraw()
+BEGIN
+  LOCAL dwI, dwO, dwS, dwE;
+  DIMGROB_P(G1, 320, 240, mhWHT);
+  TEXTOUT_P("MontyLab: game " + mhF(mhRg + mhRv + IFTE(mhSt <= 2, 1, 0), 0), G1, 6, 2, 2, mhBLUE, 308);
+  IF mhKnow == 1 THEN
+    TEXTOUT_P("The host knows where the car is.", G1, 6, 19, 1, mhGRAY, 308);
+  ELSE
+    TEXTOUT_P("The host does not know where the car is.", G1, 6, 19, 1, mhGRAY, 308);
+  END;
+  // ---- the doors: open once the host has opened them, all open at
+  //      the end ----
+  FOR dwI FROM 1 TO mhN DO
+    dwO := 0;
+    IF mhSt >= 2 AND dwI <> mhPick AND dwI <> mhLeft THEN dwO := 1; END;
+    IF mhSt >= 3 THEN dwO := 1; END;
+    mhDoorPic(dwI, dwO);
+  END;
+  // ---- the text ----
+  IF mhSt == 1 THEN
+    TEXTOUT_P("Behind one door is a car, and behind each other door", G1, 6, 151, 1, mhBLK, 308);
+    TEXTOUT_P("is a goat.  Tap a door to pick it.", G1, 6, 164, 1, mhBLK, 308);
+    TEXTOUT_P("The host will then open other doors, and you may switch.", G1, 6, 177, 1, mhGRAY, 308);
+  END;
+  IF mhSt >= 2 THEN
+    TEXTOUT_P("You picked " + mhDr(mhPick) + ".", G1, 6, 151, 1, mhBLUE, 308);
+  END;
+  IF mhSt == 2 THEN
+    dwS := "The host opened " + mhDr(6 - mhPick - mhLeft) + ", and it has a goat.";
+    IF mhN > 3 THEN dwS := "The host opened every other door but " + mhDr(mhLeft) + ": goats."; END;
+    TEXTOUT_P(dwS, G1, 6, 164, 1, mhGRAY, 308);
+    TEXTOUT_P("Stay with " + mhDr(mhPick) + ", or switch to " + mhDr(mhLeft) + "?", G1, 6, 177, 1, mhBLK, 308);
+    TEXTOUT_P("Tap Stay or Switch, or tap the door you want.", G1, 6, 190, 1, mhGRAY, 308);
+  END;
+  IF mhSt == 3 THEN
+    TEXTOUT_P("The host guessed, and he opened the car's door, " + mhDr(mhCar) + ".", G1, 6, 164, 1, mhRED, 308);
+    TEXTOUT_P("This game does not count, because the host showed the car.", G1, 6, 177, 1, mhBLK, 308);
+    TEXTOUT_P("Tap Next for a new game.", G1, 6, 190, 1, mhGRAY, 308);
+  END;
+  IF mhSt == 4 THEN
+    dwE := IFTE(mhV == 1, mhPick, mhLeft);
+    dwS := IFTE(mhV == 1, "You stayed with ", "You switched to ") + mhDr(dwE);
+    IF dwE == mhCar THEN
+      TEXTOUT_P(dwS + ", and you won the car.", G1, 6, 164, 1, mhGRN, 308);
+    ELSE
+      TEXTOUT_P(dwS + ", and you got a goat.", G1, 6, 164, 1, mhRED, 308);
+    END;
+    TEXTOUT_P("The car was behind " + mhDr(mhCar) + ", and the host left " + mhDr(mhLeft) + " closed.", G1, 6, 177, 1, mhBLK, 308);
+    TEXTOUT_P("Staying wins this game if and only if switching loses it.", G1, 6, 190, 1, mhGRAY, 308);
+  END;
+  // ---- the score, or a note that the last choice left ----
+  IF DIM(mhNote) > 0 THEN
+    TEXTOUT_P(mhNote, G1, 6, 203, 1, mhORNG, 308);
+  ELSE
+    TEXTOUT_P("Won: staying " + mhF(mhRsw, 0) + " of " + mhF(mhRs, 0) + ", switching " + mhF(mhRcw, 0) + " of " + mhF(mhRc, 0) + ".", G1, 6, 203, 1, mhORNG, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF mhSt == 2 THEN
+    DRAWMENU({"Stay", "Switch", "Record", "Many", "Help", "Menu"});
+  ELSE
+    IF mhSt == 1 THEN
+      DRAWMENU({"", "", "Record", "Many", "Help", "Menu"});
+    ELSE
+      DRAWMENU({"Next", "", "Record", "Many", "Help", "Menu"});
+    END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE RECORD
+// ------------------------------------------------------------
+
+// A bar of a share from x = 12 (0) to 292 (1), with a red mark at the
+// exact chance.
+mhBar(baK, baN, baP, baY, baC)
+BEGIN
+  LOCAL baX;
+  RECT_P(G1, 12, baY, 292, baY + 10, mhGRID, mhGRID);
+  IF baN > 0 AND baK > 0 THEN
+    baX := 12 + IP(280 * baK / baN + 0.5);
+    RECT_P(G1, 12, baY, baX, baY + 10, baC, baC);
+  END;
+  baX := 12 + IP(280 * baP + 0.5);
+  RECT_P(G1, baX - 1, baY - 3, baX + 1, baY + 13, mhRED, mhRED);
+END;
+
+mhRecord()
+BEGIN
+  LOCAL reK, reE;
+  IF mhRg == 0 THEN
+    mhMsg("No game has been decided yet: pick a door, then tap Stay or Switch to decide the first game.");
+    RETURN 0;
+  END;
+  reE := mhExact();
+  mhPage("MontyLab: your record", mhBLUE, mhWHT);
+  mhLn("Games that counted: " + mhF(mhRg, 0), 30, mhBLK);
+  IF mhRv > 0 THEN mhLn("Games in which the host showed the car: " + mhF(mhRv, 0), 43, mhGRAY); END;
+  mhLn("You stayed with your first door and won:", 58, mhMAG);
+  mhRt(mhShare(mhRsw, mhRs), 300, 71, mhMAG);
+  mhBar(mhRsw, mhRs, reE(3), 86, mhMAG);
+  mhLn("You switched to the other door and won:", 106, mhBLUE);
+  mhRt(mhShare(mhRcw, mhRc), 300, 119, mhBLUE);
+  mhBar(mhRcw, mhRc, reE(4), 134, mhBLUE);
+  mhLn("The red marks stand at the exact chances: staying " + reE(1) + ",", 156, mhGRAY);
+  mhLn("switching " + reE(2) + ".  A few games can wander far from them;", 169, mhGRAY);
+  mhLn("many games come close to them (try Many).", 182, mhGRAY);
+  reK := mhPgEnd("Tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Six help pages; Esc goes back from any of them.
+mhHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  mhPage("MontyLab help 1/6: The game", mhBLUE, mhLBLU);
+  mhLn("Behind one of three doors is a car, and behind each of the", 30, mhBLK);
+  mhLn("other two is a goat.  Tap a door to pick it.", 43, mhBLK);
+  mhLn("The host, who knows where the car is, then opens one of the", 61, mhBLK);
+  mhLn("other two doors, always one with a goat, and asks whether", 74, mhBLK);
+  mhLn("you want to stay with your door or switch to the other one.", 87, mhBLK);
+  mhLn("Tap Stay or Switch (or tap the door you want).  Then every", 105, mhGRN);
+  mhLn("door opens, and you see whether you won the car.", 118, mhGRN);
+  mhLn("Record keeps how often staying won and how often switching", 136, mhBLUE);
+  mhLn("won.  Which wins more often?  Most people guess that it", 149, mhBLUE);
+  mhLn("makes no difference.  Play twenty games and see.", 162, mhBLUE);
+  hpK := mhPgEnd("1/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  mhPage("MontyLab help 2/6: Why switching wins", mhBLUE, mhWHT);
+  mhLn("Your first pick has the car 1 time in 3, because the car", 30, mhBLK);
+  mhLn("is behind each door with the same chance.", 43, mhBLK);
+  mhLn("The host never opens the car's door.  So when your first", 61, mhBLUE);
+  mhLn("pick was wrong, which happens 2 times in 3, the car must be", 74, mhBLUE);
+  mhLn("behind the other closed door, and switching wins it.", 87, mhBLUE);
+  mhLn("When your first pick was right, 1 time in 3, switching loses.", 105, mhMAG);
+  mhLn("So staying wins 1 time in 3, and switching wins 2 times in 3.", 123, mhGRN);
+  mhLn("With 10 doors (Settings), the host opens 8 of them, all", 141, mhGRAY);
+  mhLn("goats: staying wins 1 time in 10, and switching 9 times", 154, mhGRAY);
+  mhLn("in 10.  The more doors, the plainer the reason.", 167, mhGRAY);
+  hpK := mhPgEnd("2/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  mhPage("MontyLab help 3/6: A host who guesses", mhBLUE, mhWHT);
+  mhLn("Settings can give you a host who does not know where the", 30, mhBLK);
+  mhLn("car is.  He opens a door at random, and with 3 doors he", 43, mhBLK);
+  mhLn("shows the car 1 time in 3; such a game does not count.", 56, mhBLK);
+  mhLn("In the games in which he happens to show a goat, staying", 74, mhBLUE);
+  mhLn("and switching each win 1 time in 2.  The screen looks just", 87, mhBLUE);
+  mhLn("the same as with the host who knows, but the goat means", 100, mhBLUE);
+  mhLn("something else, because it was found in a different way.", 113, mhBLUE);
+  mhLn("Forensic evidence is the same: what a finding means depends", 131, mhRED);
+  mhLn("on how it was found, so an examiner must know, and report,", 144, mhRED);
+  mhLn("how a search or a test was done, and not only what it found.", 157, mhRED);
+  hpK := mhPgEnd("3/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  mhPage("MontyLab help 4/6: Many games at once", mhBLUE, mhWHT);
+  mhLn("Many plays many games at once, 1,000 at first (10 to 10,000", 30, mhBLK);
+  mhLn("with Set), each of them both ways: staying and switching.", 43, mhBLK);
+  mhLn("The chart follows the share of the games won so far: blue", 61, mhBLUE);
+  mhLn("for switching and magenta for staying, with red dashes at", 74, mhBLUE);
+  mhLn("the exact chances.  After a few games the two lines wander;", 87, mhBLUE);
+  mhLn("after many games they settle close to the red dashes.", 100, mhBLUE);
+  mhLn("That settling is called the law of large numbers: the share", 118, mhGRN);
+  mhLn("in many tries comes close to the chance of one try.", 131, mhGRN);
+  mhLn("The two lines are mirror images, because in every game that", 149, mhGRAY);
+  mhLn("counts one of the two closed doors has the car: what staying", 162, mhGRAY);
+  mhLn("loses, switching wins.", 175, mhGRAY);
+  hpK := mhPgEnd("4/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  mhPage("MontyLab help 5/6: Monty Hall's doors", mhBLUE, mhWHT);
+  mhLn("The puzzle is named for Monty Hall, the host of the game show", 30, mhBLK);
+  mhLn("Let's Make a Deal.  The statistician Steve Selvin of the", 43, mhBLK);
+  mhLn("University of California at Berkeley set it, with boxes and", 56, mhBLK);
+  mhLn("the keys to a car, in two letters to The American", 69, mhBLK);
+  mhLn("Statistician in 1975, and gave the answer: switch, 2 in 3.", 82, mhBLK);
+  mhLn("In September 1990 Marilyn vos Savant gave the same answer in", 100, mhBLUE);
+  mhLn("her column in Parade.  She got about 10,000 letters, most", 113, mhBLUE);
+  mhLn("of them saying that she was wrong, and close to 1,000 of", 126, mhBLUE);
+  mhLn("them signed by people with a Ph.D.  At his own table, Monty", 139, mhBLUE);
+  mhLn("Hall played it 10 times staying (4 cars) and 10 times", 152, mhBLUE);
+  mhLn("switching (8 cars), and agreed that she was right.", 165, mhBLUE);
+  mhLn("(Tierney, 1991, The New York Times.)", 178, mhGRAY);
+  hpK := mhPgEnd("5/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  mhPage("MontyLab help 6/6: Settings, Home, sources", mhBLUE, mhWHT);
+  mhLn("Settings, in Menu: the host who knows or the host who", 30, mhBLK);
+  mhLn("guesses, the doors (3 to 10), and a seed from 0 to 9,999.", 43, mhBLK);
+  mhLn("A seed gives the same games every time, so that a class can", 56, mhBLK);
+  mhLn("play the same games; 0 gives new ones.  New settings start", 69, mhBLK);
+  mhLn("a new game.", 82, mhBLK);
+  mhLn("MH_VALS in Home holds the games that counted, your stays and", 100, mhBLUE);
+  mhLn("the stays you won, your switches and the switches you won,", 113, mhBLUE);
+  mhLn("and the games that did not count.", 126, mhBLUE);
+  mhLn("Selvin, S. (1975).  Letters to the editor.  The American", 144, mhBLK);
+  mhLn("Statistician 29(1) and 29(3).  Tierney, J. (1991, July 21).", 157, mhBLK);
+  mhLn("Behind Monty Hall's doors.  The New York Times.", 170, mhBLK);
+  mhLn("Written new for the HP Prime by Roger D. Metcalf, 2026, with", 188, mhBLK);
+  mhLn("Claude (Anthropic).", 201, mhBLK);
+  mhPgEnd("6/6, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// MANY GAMES AT ONCE
+// ------------------------------------------------------------
+
+// Plays mhMK games, each of them both ways, and keeps up to about 100
+// points of the chart: the games played so far, and staying's share
+// of the games won so far.  Esc stops early, after 10 games or more
+// (an Esc pressed sooner stops them at 10), and the games played so
+// far are kept.
+mhManyRun()
+BEGIN
+  LOCAL mrI, mrK, mrC, mrP, mrL, mrStp;
+  LOCAL mrEsc;
+  mhMP := 0; mhMC := 0; mhMS := 0; mhMV := 0;
+  mhMX := {}; mhMY := {};
+  mrEsc := 0;
+  mrStp := MAX(1, IP(mhMK / 100));
+  RECT_P(G0, 0, 0, 319, 239, mhWHT, mhWHT);
+  IF mhSeed > 0 THEN
+    IFERR RANDSEED(mhSeed); THEN mhSdOK := 0; END;
+  END;
+  FOR mrI FROM 1 TO mhMK DO
+    IF mrI MOD 500 == 1 THEN
+      mhBusy("Playing game " + mhF(mrI, 0) + " of " + mhF(mhMK, 0) + ".  Esc stops.");
+      mrK := GETKEY;
+      IF mrK == 4 THEN mrEsc := 1; END;
+    END;
+    IF mrEsc == 1 AND mrI > 10 THEN BREAK; END;
+    mrC := RANDINT(1, mhN);
+    mrP := RANDINT(1, mhN);
+    mrL := mhHost(mrP, mrC);
+    IF mrC <> mrP AND mrC <> mrL THEN
+      mhMV := mhMV + 1;
+    ELSE
+      mhMC := mhMC + 1;
+      IF mrC == mrP THEN mhMS := mhMS + 1; END;
+    END;
+    mhMP := mrI;
+    IF (mrI MOD mrStp == 0 OR mrI == mhMK) AND mhMC > 0 THEN
+      mhMX(SIZE(mhMX) + 1) := mrI;
+      mhMY(SIZE(mhMY) + 1) := mhMS / mhMC;
+    END;
+  END;
+  mhAfter();
+END;
+
+// The chart's box runs from x = 36 (no games) to 302 (the games
+// played) and from y = 50 (a share of 1) to 132 (0).
+mhManyDraw()
+BEGIN
+  LOCAL mdS, mdI, mdX, mdY, mdX0, mdY0;
+  LOCAL mdE, mdC, mdL;
+  mdE := mhExact();
+  mdL := {"0", "0.25", "0.5", "0.75", "1"};
+  DIMGROB_P(G1, 320, 240, mhWHT);
+  TEXTOUT_P("Many games, " + mhF(mhN, 0) + " doors", G1, 6, 2, 2, mhBLUE, 308);
+  TEXTOUT_P("The share of the games won: blue switching, magenta staying.", G1, 6, 19, 1, mhGRAY, 308);
+  mdS := mhPl(mhMP, "game") + "; the host " + IFTE(mhKnow == 1, "knows where the car is.", "guesses.");
+  IF mhMP < mhMK THEN mdS := mhF(mhMP, 0) + " of " + mhPl(mhMK, "game") + " (stopped)."; END;
+  TEXTOUT_P(mdS, G1, 6, 32, 1, mhGRAY, 308);
+  // ---- the grid: shares 0, 1/4, 1/2, 3/4 and 1 ----
+  FOR mdI FROM 0 TO 4 DO
+    mdY := 132 - IP(82 * mdI / 4 + 0.5);
+    LINE_P(G1, 36, mdY, 302, mdY, mhGRID);
+    mdS := mdL(mdI + 1);
+    TEXTOUT_P(mdS, G1, 33 - mhTW(mdS), mdY - 5, 1, mhGRAY, 32);
+  END;
+  // ---- the exact chances, red dashes ----
+  FOR mdC FROM 3 TO 4 DO
+    mdY := 132 - IP(82 * mdE(mdC) + 0.5);
+    FOR mdX FROM 36 TO 296 STEP 10 DO LINE_P(G1, mdX, mdY, mdX + 5, mdY, mhRED); END;
+  END;
+  // ---- the two lines: staying (magenta) and switching (blue) ----
+  mdX0 := -1;
+  FOR mdI FROM 1 TO SIZE(mhMX) DO
+    mdX := 36 + IP(266 * mhMX(mdI) / mhMP + 0.5);
+    mdY := 132 - IP(82 * mhMY(mdI) + 0.5);
+    IF mdX0 >= 0 THEN
+      LINE_P(G1, mdX0, mdY0, mdX, mdY, mhMAG);
+      // switching's share is 1 minus staying's: its point is the
+      // mirror image of staying's about the middle line, y = 91
+      LINE_P(G1, mdX0, 182 - mdY0, mdX, 182 - mdY, mhBLUE);
+    END;
+    mdX0 := mdX; mdY0 := mdY;
+  END;
+  LINE_P(G1, 36, 132, 302, 132, mhBLK);
+  TEXTOUT_P("0", G1, 34, 135, 1, mhGRAY, 10);
+  mdS := mhF(mhMP, 0) + " games";
+  TEXTOUT_P(mdS, G1, 302 - mhTW(mdS), 135, 1, mhGRAY, mhTW(mdS) + 2);
+  // ---- the text ----
+  TEXTOUT_P("Always switching won: " + mhShare(mhMC - mhMS, mhMC), G1, 6, 151, 1, mhBLUE, 308);
+  TEXTOUT_P("Always staying won: " + mhShare(mhMS, mhMC), G1, 6, 164, 1, mhMAG, 308);
+  TEXTOUT_P("The exact chances: switching " + mdE(2) + ", staying " + mdE(1) + ".", G1, 6, 177, 1, mhRED, 308);
+  IF mhKnow == 0 THEN
+    TEXTOUT_P("The host showed the car in " + mhF(mhMV, 0) + " games, which did not count.", G1, 6, 190, 1, mhGRAY, 308);
+  ELSE
+    TEXTOUT_P("Every game counted, because the host never shows the car.", G1, 6, 190, 1, mhGRAY, 308);
+  END;
+  IF DIM(mhNote) > 0 THEN
+    TEXTOUT_P(mhNote, G1, 6, 203, 1, mhORNG, 308);
+  ELSE
+    TEXTOUT_P("What staying lost, switching won, in every game that counted.", G1, 6, 203, 1, mhGRAY, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
+END;
+
+// The form for many games: how many.  Nothing changes unless the value
+// is allowed.
+mhManySet()
+BEGIN
+  LOCAL msN, msOK;
+  msN := mhMK;
+  msOK := INPUT({{msN,[0]}}, "Many games", {"Games:"}, {"From 10 to 10,000; 1,000 is usual"});
+  mhAfter();
+  IF msOK == 0 THEN RETURN 0; END;
+  IF msN < 10 OR msN > 10000 OR FP(msN) <> 0 THEN
+    mhMsg("The games must be a whole number from 10 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  mhMK := msN;
+  RETURN 1;
+END;
+
+// The page of many games, with its own soft keys; Esc goes back.
+mhMany()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY;
+  mhManyRun();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    mhDrain();
+    mhManyDraw();
+    mhNote := "";
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      mhDrain();
+      IF mnY >= 218 THEN mnAct := MIN(6, IP(mnX / 53.4) + 1); END;
+    ELSE
+      IF mnK == 4 THEN mnGo := 0; END;
+      IF mnK == 30 THEN mnAct := 1; END;
+    END;
+    IF mnAct == 1 THEN mhManyRun(); END;
+    IF mnAct == 2 THEN
+      IF mhManySet() == 1 THEN mhManyRun(); END;
+    END;
+    IF mnAct == 5 THEN mhHelp(); END;
+    IF mnAct == 6 THEN mnGo := 0; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE SETTINGS
+// ------------------------------------------------------------
+
+// The host from a menu, then the doors and the seed.  Cancel at either
+// step changes nothing.  New settings start a new game.
+mhSet()
+BEGIN
+  LOCAL seI, seN, seS, seOK;
+  seI := 0;
+  CHOOSE(seI, "Which host?", {"The host knows (shows a goat)", "The host guesses at random"});
+  mhAfter();
+  IF seI == 0 THEN RETURN 0; END;
+  seN := mhN; seS := mhSeed;
+  seOK := INPUT({{seN,[0]},{seS,[0]}}, "Settings (a new game)", {"Doors:", "Seed:"},
+    {"From 3 to 10; the game show had 3", "From 0 to 9,999; 0 gives new games"});
+  mhAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seN < 3 OR seN > 10 OR FP(seN) <> 0 THEN
+    mhMsg("The doors must be a whole number from 3 to 10, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    mhMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  mhKnow := 2 - seI;
+  mhN := seN;
+  mhSeed := seS;
+  mhGame();
+  mhNote := "A new game with the new settings.";
+  IF mhSdOK == 0 THEN mhNote := "The seed could not be set, so the games are new ones."; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+mhMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "MontyLab", {"Next game", "Your record", "Many games at once",
+    "Settings", "Start a new game", "Help", "Quit"});
+  mhAfter();
+  IF muI == 1 THEN
+    IF mhSt == 1 OR mhSt == 2 THEN mhNote := "That game was put away, not decided and not scored."; END;
+    mhNew();
+  END;
+  IF muI == 2 THEN mhRecord(); END;
+  IF muI == 3 THEN mhMany(); END;
+  IF muI == 4 THEN mhSet(); END;
+  IF muI == 5 THEN mhGame(); mhNote := "A new game: no games played yet."; END;
+  IF muI == 6 THEN mhHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+mhInit()
+BEGIN
+  // ---- house colours ----
+  mhBLUE := #003CC8h; mhMAG := #C800C8h; mhRED := #FF0000h;
+  mhGRN := #008C3Ch; mhORNG := #FF4500h; mhGRAY := #5A5A5Ah;
+  mhFOOT := #1E90FFh; mhGRID := #E1E4EBh; mhWHT := #FFFFFFh;
+  mhBLK := #000000h; mhLBLU := #DCE6FFh; mhLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  mhMn := CHAR(8722);
+  mhTX := -1; mhTY := -1;
+  mhNote := "";
+  // ---- the settings at the start: 3 doors, the host who knows, new
+  //      games every time; many games: 1,000 ----
+  mhN := 3; mhKnow := 1; mhSeed := 0;
+  mhMK := 1000;
+  mhMP := 0; mhMC := 0; mhMS := 0; mhMV := 0; mhMX := {}; mhMY := {};
+  mhGame();
+  MH_VALS := {};
+END;
+
+// MH_VALS: the game's numbers, kept in Home.
+mhVals()
+BEGIN
+  MH_VALS := {mhRg, mhRs, mhRsw, mhRc, mhRcw, mhRv};
+END;
+
+// The opening page: what the game is and how to play it.
+mhWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, mhWHT);
+  RECT_P(G1, 4, 4, 315, 235, mhORNG, mhLORG);
+  TEXTOUT_P("MontyLab", G1, 14, 10, 3, mhBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, mhGRAY, 64);
+  TEXTOUT_P("Stay, or switch?", G1, 14, 36, 1, mhBLK, 292);
+  TEXTOUT_P("A car is behind one of three doors, and a goat is behind", G1, 14, 56, 1, mhBLK, 292);
+  TEXTOUT_P("each of the others.  Pick a door; the host opens another", G1, 14, 69, 1, mhBLK, 292);
+  TEXTOUT_P("one, with a goat, and you may switch to the last door.", G1, 14, 82, 1, mhBLK, 292);
+  TEXTOUT_P("Does switching help?  Play and keep count.", G1, 14, 102, 1, mhGRN, 292);
+  TEXTOUT_P("Menu has your record, many games at once, the settings", G1, 14, 122, 1, mhBLUE, 292);
+  TEXTOUT_P("(up to 10 doors, and a host who only guesses), and six", G1, 14, 135, 1, mhBLUE, 292);
+  TEXTOUT_P("help pages, one on the puzzle's famous history.", G1, 14, 148, 1, mhBLUE, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, mhFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  mhWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the game
+// ------------------------------------------------------------
+EXPORT MontyLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnD, mnS0;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  mhInit();
+  mhWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    mhDrain();
+    mhVals();
+    mhDraw();
+    mhNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys, 7 a tap on a door (mnD)
+    mnAct := 0; mnD := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      mhDrain();
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF mnY >= 33 AND mnY <= 139 THEN mnD := mhDoorAt(mnX); END;
+        IF mnD > 0 THEN mnAct := 7; END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    // picking: a tap on a door.  Stay or switch: the soft keys, or a
+    // tap on your door (stay) or on the other closed door (switch).
+    // Decided: Next.
+    // mnS0 is the state before this press, so that the tap that picks a
+    // door is not also taken as a choice
+    mnS0 := mhSt;
+    IF mnS0 == 1 AND mnAct == 7 THEN mhPickDoor(mnD); END;
+    IF mnS0 == 2 THEN
+      IF mnAct == 1 OR (mnAct == 7 AND mnD == mhPick) THEN mhChoose(1); END;
+      IF mnAct == 2 OR (mnAct == 7 AND mnD == mhLeft) THEN mhChoose(2); END;
+    ELSE
+      IF mnS0 >= 3 AND mnAct == 1 THEN mhNew(); END;
+    END;
+    IF mnAct == 3 THEN mhRecord(); END;
+    IF mnAct == 4 THEN mhMany(); END;
+    IF mnAct == 5 THEN mhHelp(); END;
+    IF mnAct == 6 THEN mnGo := mhMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in MH_VALS.
+  mhVals();
+  mnS := "MontyLab: " + mhPl(mhRg, "game") + "; won staying " + mhF(mhRsw, 0) + " of " + mhF(mhRs, 0) + ", switching " + mhF(mhRcw, 0) + " of " + mhF(mhRc, 0) + "; see MH_VALS";
+  RETURN mnS;
+END;
