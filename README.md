@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzx.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzy.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -303,6 +303,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **FDAES** (beta ver01, 1 December 2026): age from the teeth, a tenth program for the second volume, whose Chapter 12 uses it, and the first that was not written new for that volume: Roger's Forensic Dental Age Estimation System, whose v3.9d of 4 November 2026 is in [extras/fdaes/](extras/fdaes/README.md). It estimates a person's age by seven methods of the literature, Willems (2001) and Liversidge (2006) for children from the stages of their developing teeth, tapped on a drawing of the teeth, the chance that a person is at least 18 from the stage of a third molar (Mincer, Harris and Berryman, 1993, with the journal's erratum), Lamendin (1992) and Prince and Ubelaker (2002) for adults from three heights measured on one root, Johanson (1971) and Bang and Ramm (1970), and it pools the estimates, each weighted by one over the square of its SD, with the pooled SD widened by 1.25 because the methods are not independent and never narrower than the best method's, and draws the result as a normal curve with a red line at an age that a finger moves. Beta ver01 is v3.9d with the fleet's rules that came after it and nothing else: the label, the book's four Home settings, three names that differed from others only in case, and commas in nine counts. Like every *Statisticle*, it is a teaching and demonstration aid, not validated casework software. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 45](verify/round45/README.md)).
 
+**TankLab** (beta ver01, 3 December 2026): a game, and the first of six games that show principles of statistics. A factory numbers its tanks 1, 2, 3, and so on, up to a secret N; each round captures a few tanks at random, the student guesses N from their serial numbers, and the page scores the guess beside the largest number seen, which is always too low, and the rule m + (m − k)/k that Allied statisticians used in World War II, so that the student plays against the rule. Many plays up to 2,000 rounds at once and draws the estimates of three rules as bar charts, which shows what a biased estimate is and why spread matters. Two help pages tell the history from Ruggles and Brodie (1947): in June 1940 Allied intelligence guessed 1,000 tanks a month, the serial numbers gave 169, and Germany's own records, found after the war, said 122. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 46](verify/round46/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
@@ -383,7 +385,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzx.md**](docs/lessons-learned_v7zzx.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzy.md**](docs/lessons-learned_v7zzy.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
