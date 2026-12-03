@@ -1,0 +1,1165 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// TANKLAB - beta ver01
+// A game: guess how many tanks a factory made from the serial
+//   numbers of a few captured tanks, and try to beat the rule
+//   that statisticians used in World War II.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_TankLab_beta_ver01.py checks every number against
+//   Python's exact fractions.
+//
+// Run TankLab() from the Program Catalog.  The list TK_VALS holds
+//   the game's numbers, and it stays in Home when the program ends:
+//   {the rounds played, your points, the rule's points, the last
+//   round's N, your last guess, the rule's last estimate}.
+//
+// THE GAME
+//   A factory numbers its tanks 1, 2, 3, ... up to N, the number of
+//   tanks it made, and N is secret.  Each round captures k tanks at
+//   random (k from 2 to 10; 5 at first) and shows their serial
+//   numbers on a number line.  The student guesses N.  Then the red
+//   line shows the true N, and the page compares the guess with the
+//   largest serial number seen, m, and with the rule m + m/k - 1.
+//   Points: 100 minus the percent that an estimate is off, and never
+//   below 0.  Rounds shows every round's errors as percents of N;
+//   Many plays up to 2,000 rounds at once and draws the estimates of
+//   three rules as bar charts.
+//
+// THE FORMULAS (N tanks, k captured, m the largest number seen)
+//   The rule:            m + m/k - 1 = m + (m - k)/k, the largest
+//                        number plus the average gap below it: the
+//                        m - k numbers below m that were not seen,
+//                        shared among the k gaps.
+//   Average of m:        k (N + 1) / (k + 1), always below N for k < N.
+//   Average of the rule: N exactly (an unbiased estimate).
+//   Twice the average:   2 times the average of the k numbers; its
+//                        own average is N + 1.
+//   verify_TankLab_beta_ver01.py works out these averages exactly, by
+//   counting every set of k numbers, for small N.
+//
+// THE HISTORY (help pages 2 and 3), from Ruggles, R., and Brodie, H.
+//   (1947), "An empirical approach to economic intelligence in World
+//   War II", Journal of the American Statistical Association 42,
+//   72-91: the Economic Warfare Division of the American Embassy in
+//   London, from early 1943, studying the markings on captured German
+//   equipment (p. 72); about 1,200 tank chassis serial numbers from
+//   captured log books, the records of repair depots and tanks that
+//   could be inspected, numbered in a series for each type of tank
+//   (pp. 78-79); engine and gearbox numbers, and the mold numbers of
+//   the tires of the road wheels (pp. 79-83); June 1940: the serial numbers 169 a
+//   month, Munitions Record No. 24 of 10 August 1942 (the Allied
+//   estimate) 1,000, the Speer Ministry's records 122; June 1941: 244
+//   and 271; August 1942: 327 and 342 (p. 89); the Mark V (Panther):
+//   270 a month by February 1944 from the tires of two captured tanks,
+//   276 in the records found after the war (p. 83); one tire maker's
+//   highest mold number 77 and gaps of about 3, so about 80 molds
+//   (pp. 82-83).  The Allied estimates for June 1941 and August 1942
+//   are 1,550 each, "the combined views of American and British
+//   intelligence agencies" (p. 89), read from the paper's page image
+//   (the copy that Roger sent on 3 Dec 2026).
+//
+// CREDITS: written new.  Texas Instruments' activity "German Tanks:
+//   Exploring Sampling Distributions" (2011, for the TI-Nspire)
+//   compares rules for the same problem over many samples; it was
+//   read to see what it does, and none of its code is used.
+//
+// beta ver01 (3 Dec 2026): first version.  Roger, 3 Dec 2026, 07:40,
+//   of six games that show principles of statistics: "Shoot--lets do
+//   them all-a bit of history of the serial number game would help".
+// ============================================================
+
+EXPORT TK_VALS;
+
+// ---- the round: the secret N, the serial numbers captured (sorted),
+//      the largest of them, the student's guess, the state of the
+//      round (1 captured and waiting for a guess, 2 shown), and the
+//      rule's estimate ----
+LOCAL kqN, kqS, kqM, kqG, kqSt, kqE;
+// ---- the settings: tanks captured each round, the least and the
+//      most that N can be, the seed, and whether RANDSEED worked ----
+LOCAL kqK, kqLo, kqHi, kqSeed, kqSdOK;
+// ---- the game: rounds played, your points, the rule's points, and
+//      the errors of each round as percents of N (the first 100
+//      rounds): your guess, the largest, the rule ----
+LOCAL kqR, kqPY, kqPR, kqEg, kqEm, kqEr;
+// ---- many rounds: N, k, how many rounds, how many were played, the
+//      estimates of the three rules (largest, twice the average, the
+//      rule) ----
+LOCAL kqMNt, kqMK, kqMR, kqMP, kqV1, kqV2;
+LOCAL kqV3;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL kqBLUE, kqMAG, kqRED, kqGRN, kqORNG, kqGRAY;
+LOCAL kqFOOT, kqGRID, kqWHT, kqBLK, kqLBLU, kqMn;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL kqTX, kqTY, kqNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- kqCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+kqCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+kqF(fmV, fmD)
+BEGIN
+  RETURN kqCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// An estimate: a whole number as it is, and any other with one
+// decimal ("707", "785.7").
+kqEs(esV)
+BEGIN
+  IF FP(ROUND(esV, 1)) == 0 THEN RETURN kqF(esV, 0); END;
+  RETURN kqF(esV, 1);
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+kqPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+kqTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == kqMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+kqPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN kqF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+kqNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := kqPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+kqDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+kqAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  kqDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in kqTX, kqTY).
+kqWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  kqDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  kqTX := -1; kqTY := -1;
+  IF SIZE(wm1) > 0 THEN kqTX := wm1(1); kqTY := wm1(2); wk := -1; END;
+  kqDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+kqMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  kqAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+kqBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, kqORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, kqBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// k different whole numbers from 1 to n, drawn at random and sorted.
+// Each draw that repeats a number already drawn is drawn again; with
+// k at most 10 and n at least k, that ends quickly.
+kqDrawK(dkN, dkK)
+BEGIN
+  LOCAL dkL, dkV, dkNew, dkJ;
+  dkL := {};
+  WHILE SIZE(dkL) < dkK DO
+    dkV := RANDINT(1, dkN);
+    dkNew := 1;
+    FOR dkJ FROM 1 TO SIZE(dkL) DO
+      IF dkL(dkJ) == dkV THEN dkNew := 0; END;
+    END;
+    IF dkNew == 1 THEN dkL := CONCAT(dkL, {dkV}); END;
+  END;
+  RETURN SORT(dkL);
+END;
+
+// The rule: m + m/k - 1, the largest number seen plus the average
+// gap below it.
+kqRule(ruM, ruK)
+BEGIN
+  RETURN ruM + ruM / ruK - 1;
+END;
+
+// The points of an estimate: 100 minus the percent that it is off,
+// rounded to a whole number, and never below 0.
+kqPts(ptE, ptN)
+BEGIN
+  RETURN MAX(0, ROUND(100 - 100 * ABS(ptE - ptN) / ptN, 0));
+END;
+
+// A new round: a secret N from the settings' range, and k tanks.
+kqNew()
+BEGIN
+  kqN := RANDINT(kqLo, kqHi);
+  kqS := kqDrawK(kqN, kqK);
+  kqM := MAX(kqS);
+  kqE := kqRule(kqM, kqK);
+  kqG := 0;
+  kqSt := 1;
+END;
+
+// A new game: no rounds, no points, and a first round.  A seed sets
+// the random numbers here, so that the same seed gives the same
+// game; RANDSEED is tried inside IFERR, and kqSdOK says whether it
+// worked.
+kqGame()
+BEGIN
+  kqR := 0; kqPY := 0; kqPR := 0;
+  kqEg := {}; kqEm := {}; kqEr := {};
+  kqSdOK := 1;
+  IF kqSeed > 0 THEN
+    IFERR RANDSEED(kqSeed); THEN kqSdOK := 0; END;
+  END;
+  kqNew();
+END;
+
+// Your guess: a form for N, then the round is shown and scored.
+// A guess below the largest number seen is refused, because the
+// factory made at least that many tanks.
+kqGuess()
+BEGIN
+  LOCAL guV, guOK, guH;
+  IF kqSt <> 1 THEN
+    kqNote := "This round is over: tap New for the next one.";
+    RETURN 0;
+  END;
+  guV := kqM;
+  guH := "A whole number from " + kqF(kqM, 0) + " to 100,000";
+  guOK := INPUT({{guV,[0]}}, "How many tanks did it make?", {"N:"}, {guH});
+  kqAfter();
+  IF guOK == 0 THEN RETURN 0; END;
+  IF FP(guV) <> 0 THEN
+    kqMsg("Tanks are counted in whole numbers, so your guess must be a whole number.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF guV < kqM THEN
+    kqMsg("You captured tank " + kqF(kqM, 0) + ", so the factory made at least " + kqF(kqM, 0) + " tanks.  Your guess must be at least that.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF guV > 100000 THEN
+    kqMsg("Your guess must be at most 100,000.  Nothing was changed.");
+    RETURN 0;
+  END;
+  kqG := guV;
+  kqSt := 2;
+  kqR := kqR + 1;
+  kqPY := kqPY + kqPts(kqG, kqN);
+  kqPR := kqPR + kqPts(kqE, kqN);
+  IF SIZE(kqEg) < 100 THEN
+    kqEg := CONCAT(kqEg, {100 * (kqG - kqN) / kqN});
+    kqEm := CONCAT(kqEm, {100 * (kqM - kqN) / kqN});
+    kqEr := CONCAT(kqEr, {100 * (kqE - kqN) / kqN});
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the captured tanks on a number line
+// ------------------------------------------------------------
+// The line runs from x = 16 (0) to x = 304 (the most that N can be),
+// at y = 92.  The tanks stand on it; their numbers are above them in
+// two rows; the text is under it, then the soft keys.
+
+// The x of a value on the line.
+kqX(xV)
+BEGIN
+  RETURN 16 + IP(288 * xV / kqHi + 0.5);
+END;
+
+// A small tank at x, standing on the line: a body, a turret and a
+// gun.
+kqTank(taX, taC)
+BEGIN
+  RECT_P(G1, taX - 5, 82, taX + 5, 89, taC, taC);
+  RECT_P(G1, taX - 2, 78, taX + 2, 82, taC, taC);
+  LINE_P(G1, taX + 2, 79, taX + 7, 79, taC);
+  LINE_P(G1, taX - 5, 90, taX + 5, 90, kqBLK);
+END;
+
+// The captured numbers as one or two lines of text, each at most
+// 296 pixels wide.
+kqCapL()
+BEGIN
+  LOCAL clA, clB, clI, clS;
+  clA := "Captured (k = " + kqF(kqK, 0) + "):";
+  clB := "";
+  FOR clI FROM 1 TO SIZE(kqS) DO
+    clS := " " + kqF(kqS(clI), 0);
+    IF clI < SIZE(kqS) THEN clS := clS + ","; END;
+    IF DIM(clB) == 0 AND kqTW(clA + clS) <= 296 THEN
+      clA := clA + clS;
+    ELSE
+      clB := clB + clS;
+    END;
+  END;
+  IF DIM(clB) > 0 THEN clB := MID(clB, 2, DIM(clB) - 1); END;
+  RETURN {clA, clB};
+END;
+
+kqDraw()
+BEGIN
+  LOCAL drI, drX, drS, drW, drY, drL;
+  LOCAL drA, drB, drStp, drT, drC, drP;
+  DIMGROB_P(G1, 320, 240, kqWHT);
+  // ---- the title ----
+  drS := "TankLab: round " + kqF(kqR + IFTE(kqSt == 1, 1, 0), 0);
+  TEXTOUT_P(drS, G1, 6, 2, 2, kqBLUE, 308);
+  drS := "Tanks are numbered 1 to N; N is from " + kqF(kqLo, 0) + " to " + kqF(kqHi, 0) + ".";
+  TEXTOUT_P(drS, G1, 6, 19, 1, kqGRAY, 308);
+  // ---- the line, with its ticks ----
+  drStp := kqNice(kqHi);
+  LINE_P(G1, 16, 92, 304, 92, kqBLK);
+  drT := 0;
+  WHILE drT <= kqHi DO
+    drX := kqX(drT);
+    LINE_P(G1, drX, 92, drX, 96, kqBLK);
+    drS := kqF(drT, 0);
+    drW := kqTW(drS);
+    drP := MIN(316 - drW, MAX(2, drX - IP(drW / 2)));
+    TEXTOUT_P(drS, G1, drP, 98, 1, kqGRAY, drW + 2);
+    drT := drT + drStp;
+  END;
+  // ---- when the round is shown: the true N (red), the guess (green)
+  //      and the rule's estimate (magenta), as lines up to the
+  //      number line, drawn before the tanks ----
+  IF kqSt == 2 THEN
+    drX := MIN(304, kqX(kqE));
+    LINE_P(G1, drX, 34, drX, 91, kqMAG);
+    drX := MIN(304, kqX(kqG));
+    LINE_P(G1, drX, 34, drX, 91, kqGRN);
+    drX := kqX(kqN);
+    LINE_P(G1, drX, 34, drX, 91, kqRED);
+    LINE_P(G1, drX + 1, 34, drX + 1, 91, kqRED);
+  END;
+  // ---- the tanks, and their numbers in two rows above them; a
+  //      number that would touch both rows' last numbers is left out
+  //      (the text under the line lists every number) ----
+  drA := -100; drB := -100;
+  FOR drI FROM 1 TO SIZE(kqS) DO
+    drX := kqX(kqS(drI));
+    kqTank(drX, kqBLUE);
+    drS := kqF(kqS(drI), 0);
+    drW := kqTW(drS);
+    drL := MIN(316 - drW, MAX(2, drX - IP(drW / 2)));
+    IF drL >= drA + 3 THEN
+      TEXTOUT_P(drS, G1, drL, 64, 1, kqBLUE, drW + 2);
+      drA := drL + drW;
+    ELSE
+      IF drL >= drB + 3 THEN
+        TEXTOUT_P(drS, G1, drL, 51, 1, kqBLUE, drW + 2);
+        drB := drL + drW;
+      END;
+    END;
+  END;
+  // ---- the text ----
+  drC := kqCapL();
+  TEXTOUT_P(drC(1), G1, 6, 113, 1, kqBLK, 308);
+  drY := 126;
+  IF DIM(drC(2)) > 0 THEN
+    TEXTOUT_P(drC(2), G1, 6, drY, 1, kqBLK, 308);
+    drY := drY + 13;
+  END;
+  IF kqSt == 1 THEN
+    TEXTOUT_P("The largest number seen is m = " + kqF(kqM, 0) + ".", G1, 6, drY, 1, kqBLUE, 308);
+    TEXTOUT_P("How many tanks did the factory make?  Tap Guess.", G1, 6, drY + 13, 1, kqBLK, 308);
+    TEXTOUT_P("Points: 100 minus the percent that your guess is off.", G1, 6, drY + 26, 1, kqGRAY, 308);
+  ELSE
+    TEXTOUT_P("The factory made N = " + kqF(kqN, 0) + " tanks (the red line).", G1, 6, drY, 1, kqRED, 308);
+    drS := "You guessed " + kqF(kqG, 0) + ": ";
+    IF kqG == kqN THEN
+      drS := drS + "exactly right, 100 points.";
+    ELSE
+      // the percent only below 100%: above it the guess scores 0 anyway,
+      // and the percent of a guess of 100,000 for N = 10 would not fit
+      IF ABS(kqG - kqN) < kqN THEN
+        drS := drS + "off by " + kqF(ABS(kqG - kqN), 0) + " (" + kqF(100 * ABS(kqG - kqN) / kqN, 1) + "%), " + kqPl(kqPts(kqG, kqN), "point") + ".";
+      ELSE
+        drS := drS + "off by " + kqF(ABS(kqG - kqN), 0) + ", " + kqPl(kqPts(kqG, kqN), "point") + ".";
+      END;
+    END;
+    TEXTOUT_P(drS, G1, 6, drY + 13, 1, kqGRN, 308);
+    drS := "Largest seen m = " + kqF(kqM, 0) + ": ";
+    IF kqM == kqN THEN
+      drS := drS + "exactly N this time.";
+    ELSE
+      drS := drS + kqF(kqN - kqM, 0) + " too low (" + kqF(100 * (kqN - kqM) / kqN, 1) + "%).";
+    END;
+    TEXTOUT_P(drS, G1, 6, drY + 26, 1, kqBLUE, 308);
+    drS := "Rule m + (m " + kqMn + " k)/k = " + kqEs(kqE) + ": off by " + kqEs(ABS(kqE - kqN)) + ", " + kqPl(kqPts(kqE, kqN), "point") + ".";
+    TEXTOUT_P(drS, G1, 6, drY + 39, 1, kqMAG, 308);
+    drS := "Points after " + kqPl(kqR, "round") + ": you " + kqF(kqPY, 0) + ", the rule " + kqF(kqPR, 0) + ".";
+    TEXTOUT_P(drS, G1, 6, drY + 52, 1, kqORNG, 308);
+  END;
+  // ---- a note: what the last choice did ----
+  IF DIM(kqNote) > 0 THEN
+    TEXTOUT_P(kqNote, G1, 6, 205, 1, kqORNG, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Guess", "Rounds", "Many", "Help", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// THE OTHER PAGES
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+kqPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, kqWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+kqLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+kqRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := kqTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+kqPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, kqFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN kqWaitAny();
+END;
+
+// The average of a list, and the average of its sizes (each value
+// without its sign).
+kqAvg(avL)
+BEGIN
+  LOCAL avI, avS;
+  avS := 0;
+  FOR avI FROM 1 TO SIZE(avL) DO avS := avS + avL(avI); END;
+  RETURN avS / SIZE(avL);
+END;
+
+kqAvgA(zaL)
+BEGIN
+  LOCAL zaI, zaS;
+  zaS := 0;
+  FOR zaI FROM 1 TO SIZE(zaL) DO zaS := zaS + ABS(zaL(zaI)); END;
+  RETURN zaS / SIZE(zaL);
+END;
+
+// A percent with its sign: "+3.2%", "-7.4%" (the minus sign that
+// STRING writes), "0.0%".
+kqSg(sgV)
+BEGIN
+  IF ROUND(sgV, 1) > 0 THEN RETURN "+" + kqF(sgV, 1) + "%"; END;
+  RETURN kqF(sgV, 1) + "%";
+END;
+
+// One row of dots on the page of rounds: each round's error, as a
+// percent of N, from -50% (x = 30) to +50% (x = 290); an error past
+// either end is drawn at the end as a small arrow.
+kqDots(dtL, dtY, dtC)
+BEGIN
+  LOCAL dtI, dtV, dtX;
+  FOR dtI FROM 1 TO SIZE(dtL) DO
+    dtV := dtL(dtI);
+    IF dtV < -50 THEN
+      TRIANGLE_P(G1, 26, dtY, 31, dtY - 3, 31, dtY + 3, dtC);
+    ELSE
+      IF dtV > 50 THEN
+        TRIANGLE_P(G1, 294, dtY, 289, dtY - 3, 289, dtY + 3, dtC);
+      ELSE
+        dtX := 160 + IP(2.6 * dtV + 0.5);
+        RECT_P(G1, dtX - 2, dtY - 2, dtX + 2, dtY + 2, dtC, dtC);
+      END;
+    END;
+  END;
+END;
+
+// Your rounds so far: three rows of dots and the averages.
+kqRounds()
+BEGIN
+  LOCAL roI, roX, roS, roK;
+  IF SIZE(kqEg) == 0 THEN
+    kqMsg("No round has been played yet: tap Guess on the main page to finish the first one.");
+    RETURN 0;
+  END;
+  kqPage("Your rounds: how far off, as % of N", kqBLUE, kqWHT);
+  // ---- the scale, from -50% to +50%, with N in the middle ----
+  FOR roI FROM -2 TO 2 DO
+    roX := 160 + 65 * roI;
+    LINE_P(G1, roX, 40, roX, 150, kqGRID);
+    roS := kqF(25 * roI, 0) + "%";
+    IF roI > 0 THEN roS := "+" + roS; END;
+    IF roI == 0 THEN roS := "N"; END;
+    TEXTOUT_P(roS, G1, roX - IP(kqTW(roS) / 2), 152, 1, kqGRAY, 40);
+  END;
+  LINE_P(G1, 160, 36, 160, 150, kqRED);
+  TEXTOUT_P("You", G1, 12, 46, 1, kqGRN, 60);
+  kqDots(kqEg, 62, kqGRN);
+  TEXTOUT_P("Largest seen, m", G1, 12, 80, 1, kqBLUE, 120);
+  kqDots(kqEm, 96, kqBLUE);
+  TEXTOUT_P("Rule m + (m " + kqMn + " k)/k", G1, 12, 114, 1, kqMAG, 120);
+  kqDots(kqEr, 130, kqMAG);
+  roS := kqPl(SIZE(kqEg), "round");
+  IF kqR > SIZE(kqEg) THEN roS := "the first 100 rounds"; END;
+  kqLn("Averages over " + roS + ": the error, then its size", 166, kqBLK);
+  kqLn("You: " + kqSg(kqAvg(kqEg)) + ", " + kqF(kqAvgA(kqEg), 1) + "%", 179, kqGRN);
+  kqLn("Largest seen: " + kqSg(kqAvg(kqEm)) + ", " + kqF(kqAvgA(kqEm), 1) + "%", 192, kqBLUE);
+  kqLn("Rule: " + kqSg(kqAvg(kqEr)) + ", " + kqF(kqAvgA(kqEr), 1) + "%", 205, kqMAG);
+  roK := kqPgEnd("Left of N = too low, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Seven help pages; Esc goes back from any of them.
+kqHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  kqPage("TankLab help 1/7: The game", kqBLUE, kqLBLU);
+  kqLn("A factory numbers its tanks 1, 2, 3, and so on, up to N,", 30, kqBLK);
+  kqLn("the number of tanks that it made.  You capture a few tanks", 43, kqBLK);
+  kqLn("at random and read their serial numbers.  From those", 56, kqBLK);
+  kqLn("numbers alone, guess N.  New captures k tanks; Guess asks", 69, kqBLK);
+  kqLn("for your guess; then a red line shows the true N.", 82, kqBLK);
+  kqLn("Points: 100 minus the percent that a guess is off, and", 100, kqGRN);
+  kqLn("never below 0.  Beside your guess, the page shows the", 113, kqGRN);
+  kqLn("largest serial number seen, m, and the rule", 126, kqGRN);
+  kqLn("m + (m " + kqMn + " k)/k, with the points that the rule would have", 139, kqGRN);
+  kqLn("scored.  Can you beat the rule over many rounds?", 152, kqGRN);
+  kqLn("A guess below m is refused, because the factory made at", 170, kqGRAY);
+  kqLn("least m tanks: you captured tank number m.", 183, kqGRAY);
+  hpK := kqPgEnd("1/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  kqPage("TankLab help 2/7: The real tanks", kqBLUE, kqWHT);
+  kqLn("In World War II, from early 1943, analysts at the American", 30, kqBLK);
+  kqLn("Embassy in London studied the markings on captured German", 43, kqBLK);
+  kqLn("equipment.  For tanks they gathered about 1,200 chassis", 56, kqBLK);
+  kqLn("serial numbers, from captured log books, repair records,", 69, kqBLK);
+  kqLn("and tanks that they could inspect, with the numbers on", 82, kqBLK);
+  kqLn("engines and gearboxes and the mold numbers of the tires on", 95, kqBLK);
+  kqLn("the road wheels.  From those numbers they estimated how", 108, kqBLK);
+  kqLn("many tanks Germany made each month.", 121, kqBLK);
+  kqLn("Richard Ruggles and Henry Brodie told the story in 1947,", 139, kqBLUE);
+  kqLn("and compared the estimates with Germany's own records,", 152, kqBLUE);
+  kqLn("which were found after the war.", 165, kqBLUE);
+  kqLn("The real numbers came in blocks, one series for each kind", 183, kqGRAY);
+  kqLn("of tank, so their work was harder than this game.", 196, kqGRAY);
+  hpK := kqPgEnd("2/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  kqPage("TankLab help 3/7: How close they came", kqBLUE, kqWHT);
+  kqLn("Tanks made each month (Ruggles and Brodie, 1947, p. 89):", 30, kqBLK);
+  kqRt("Allied", 150, 46, kqGRAY); kqRt("Serial-number", 232, 46, kqMAG); kqRt("German", 300, 46, kqBLK);
+  kqLn("Month", 58, kqBLK);
+  kqRt("guess", 150, 58, kqGRAY); kqRt("estimate", 232, 58, kqMAG); kqRt("records", 300, 58, kqBLK);
+  LINE_P(G1, 12, 70, 302, 70, kqGRID);
+  kqLn("June 1940", 74, kqBLK);
+  kqRt("1,000", 150, 74, kqGRAY); kqRt("169", 232, 74, kqMAG); kqRt("122", 300, 74, kqBLK);
+  kqLn("June 1941", 87, kqBLK);
+  kqRt("1,550", 150, 87, kqGRAY); kqRt("244", 232, 87, kqMAG); kqRt("271", 300, 87, kqBLK);
+  kqLn("August 1942", 100, kqBLK);
+  kqRt("1,550", 150, 100, kqGRAY); kqRt("327", 232, 100, kqMAG); kqRt("342", 300, 100, kqBLK);
+  kqLn("The Allied guesses were the combined views of the American", 118, kqGRAY);
+  kqLn("and British intelligence agencies in August 1942.", 131, kqGRAY);
+  kqLn("For the Mark V (Panther) tank, the tires of the road wheels", 149, kqBLUE);
+  kqLn("of two captured tanks gave 270 a month for February 1944,", 162, kqBLUE);
+  kqLn("and the German records said 276 (p. 83).  One tire maker's", 175, kqBLUE);
+  kqLn("highest mold number was 77, with gaps of about 3 between", 188, kqBLUE);
+  kqLn("the numbers seen, so they estimated about 80 molds.", 201, kqBLUE);
+  hpK := kqPgEnd("3/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  kqPage("TankLab help 4/7: Why m is too low", kqBLUE, kqWHT);
+  kqLn("The largest number you captured, m, can never be more than", 30, kqBLK);
+  kqLn("N, and it is almost always less, because the tanks above m", 43, kqBLK);
+  kqLn("were made but not captured.  On average, the largest of k", 56, kqBLK);
+  kqLn("numbers drawn from 1 to N is k(N + 1)/(k + 1): for N = 300", 69, kqBLK);
+  kqLn("and k = 5, that is 250.8, about 49 below N.", 82, kqBLK);
+  kqLn("The rule adds the average gap.  Below m there are m " + kqMn + " k", 100, kqMAG);
+  kqLn("numbers that you did not see, shared among k gaps, so a", 113, kqMAG);
+  kqLn("gap holds (m " + kqMn + " k)/k numbers on average.  Adding that to m", 126, kqMAG);
+  kqLn("gives the rule, m + (m " + kqMn + " k)/k: the same as m + m/k", 139, kqMAG);
+  kqLn("minus 1.  Its average over every possible capture is N.", 152, kqMAG);
+  kqLn("With m = 590 and k = 5: 590 + (590 " + kqMn + " 5)/5 = 590 + 117 = 707.", 170, kqGRAY);
+  hpK := kqPgEnd("4/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  kqPage("TankLab help 5/7: Many rounds", kqBLUE, kqWHT);
+  kqLn("Many (the soft key) plays many rounds at once with an N", 30, kqBLK);
+  kqLn("that you know, and draws a bar chart of the estimates of", 43, kqBLK);
+  kqLn("three rules: the largest number seen, m (blue); twice the", 56, kqBLK);
+  kqLn("average of the numbers seen (orange); and m + (m " + kqMn + " k)/k", 69, kqBLK);
+  kqLn("(magenta).  The red line is the true N.", 82, kqBLK);
+  kqLn("A rule whose estimates are centered on N is unbiased: its", 100, kqMAG);
+  kqLn("estimates are too high as much as too low.  The largest is", 113, kqMAG);
+  kqLn("biased: nearly all of its estimates are below N.  Twice the", 126, kqMAG);
+  kqLn("average is centered on N + 1, but it spreads widely.  The", 139, kqMAG);
+  kqLn("rule m + (m " + kqMn + " k)/k is unbiased and spreads the least.", 152, kqMAG);
+  kqLn("SD, the standard deviation, measures the spread: how far", 170, kqGRAY);
+  kqLn("the estimates usually fall from their own average.", 183, kqGRAY);
+  hpK := kqPgEnd("5/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  kqPage("TankLab help 6/7: Rounds and settings", kqBLUE, kqWHT);
+  kqLn("Rounds (the soft key) shows how far off you, m, and the rule", 30, kqBLK);
+  kqLn("were in each round, as a percent of N: a dot left of the red", 43, kqBLK);
+  kqLn("line was too low, and a dot right of it was too high.", 56, kqBLK);
+  kqLn("Settings, in Menu: the tanks seen each round, k, from 2 to", 74, kqBLUE);
+  kqLn("10; the least and the most that N can be, from 10 to 10,000;", 87, kqBLUE);
+  kqLn("and a seed from 0 to 9,999.  A seed gives the same rounds", 100, kqBLUE);
+  kqLn("every time, so that a class can play the same game; a seed", 113, kqBLUE);
+  kqLn("of 0 gives new rounds.  New settings start a new game.", 126, kqBLUE);
+  kqLn("On the main page, Esc quits and Enter opens Menu.  On the", 144, kqGRAY);
+  kqLn("page of many rounds, Enter plays them again and Esc goes", 157, kqGRAY);
+  kqLn("back.", 170, kqGRAY);
+  hpK := kqPgEnd("6/7, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  kqPage("TankLab help 7/7: Home and sources", kqBLUE, kqWHT);
+  kqLn("TK_VALS in Home holds the rounds played, your points, the", 30, kqBLK);
+  kqLn("rule's points, and the last round's N, your guess, and the", 43, kqBLK);
+  kqLn("rule's estimate.", 56, kqBLK);
+  kqLn("Ruggles, R., and Brodie, H. (1947).  An empirical approach to", 74, kqBLUE);
+  kqLn("economic intelligence in World War II.  Journal of the", 87, kqBLUE);
+  kqLn("American Statistical Association 42, 72" + kqMn + "91.", 100, kqBLUE);
+  kqLn("Texas Instruments' activity German Tanks: Exploring", 118, kqBLK);
+  kqLn("Sampling Distributions (2011) compares rules like these on", 131, kqBLK);
+  kqLn("the TI-Nspire; TankLab was written new, with none of its code.", 144, kqBLK);
+  kqLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 162, kqBLK);
+  kqLn("Claude (Anthropic).", 175, kqBLK);
+  kqPgEnd("7/7, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// MANY ROUNDS AT ONCE: the estimates of three rules
+// ------------------------------------------------------------
+
+// Plays kqMR rounds with N = kqMNt and k = kqMK, and keeps each
+// round's three estimates: the largest, twice the average, and the
+// rule.  Esc stops early, after a hundred rounds or more, and the
+// rounds played so far are kept.
+kqManyRun()
+BEGIN
+  LOCAL mrI, mrL, mrM, mrA, mrJ, mrK;
+  kqV1 := {}; kqV2 := {}; kqV3 := {};
+  kqMP := 0;
+  RECT_P(G0, 0, 0, 319, 239, kqWHT, kqWHT);
+  IF kqSeed > 0 THEN
+    IFERR RANDSEED(kqSeed); THEN kqSdOK := 0; END;
+  END;
+  FOR mrI FROM 1 TO kqMR DO
+    IF mrI MOD 100 == 1 AND mrI > 1 THEN
+      kqBusy("Playing round " + kqF(mrI, 0) + " of " + kqF(kqMR, 0) + ".  Esc stops.");
+      mrK := GETKEY;
+      IF mrK == 4 THEN BREAK; END;
+    END;
+    mrL := kqDrawK(kqMNt, kqMK);
+    mrM := MAX(mrL);
+    mrA := 0;
+    FOR mrJ FROM 1 TO kqMK DO mrA := mrA + mrL(mrJ); END;
+    mrA := mrA / kqMK;
+    kqV1 := CONCAT(kqV1, {mrM});
+    kqV2 := CONCAT(kqV2, {2 * mrA});
+    kqV3 := CONCAT(kqV3, {kqRule(mrM, kqMK)});
+    kqMP := mrI;
+  END;
+  kqAfter();
+END;
+
+// The average, the SD (from the deviations, in a second pass), and
+// the share below N, of one rule's estimates.
+kqStat(stL)
+BEGIN
+  LOCAL stI, stA, stD, stB;
+  stA := kqAvg(stL);
+  stD := 0; stB := 0;
+  FOR stI FROM 1 TO SIZE(stL) DO
+    stD := stD + (stL(stI) - stA) ^ 2;
+    IF stL(stI) < kqMNt THEN stB := stB + 1; END;
+  END;
+  RETURN {stA, (stD / (SIZE(stL) - 1)) ^ 0.5, 100 * stB / SIZE(stL)};
+END;
+
+// One rule's bar chart: 48 bars from 0 to hiTop, in a strip from y =
+// hiY to hiY + 32, scaled to the tallest bar of the three charts (hiH).
+kqHist(hiL, hiY, hiC, hiTop, hiH)
+BEGIN
+  LOCAL hiI, hiJ, hiX, hiN, hiCt;
+  hiCt := MAKELIST(0, hiI, 1, 48);
+  FOR hiI FROM 1 TO SIZE(hiL) DO
+    hiJ := MIN(48, IP(48 * hiL(hiI) / hiTop) + 1);
+    hiCt(hiJ) := hiCt(hiJ) + 1;
+  END;
+  FOR hiJ FROM 1 TO 48 DO
+    IF hiCt(hiJ) > 0 THEN
+      hiX := 16 + 6 * (hiJ - 1);
+      hiN := MAX(1, IP(30 * hiCt(hiJ) / hiH + 0.5));
+      RECT_P(G1, hiX, hiY + 32 - hiN, hiX + 4, hiY + 32, hiC, hiC);
+    END;
+  END;
+  LINE_P(G1, 16, hiY + 32, 304, hiY + 32, kqGRAY);
+END;
+
+// The tallest bar of one rule's chart.
+kqTall(taL, taTop)
+BEGIN
+  LOCAL taI, taJ, taCt;
+  taCt := MAKELIST(0, taI, 1, 48);
+  FOR taI FROM 1 TO SIZE(taL) DO
+    taJ := MIN(48, IP(48 * taL(taI) / taTop) + 1);
+    taCt(taJ) := taCt(taJ) + 1;
+  END;
+  RETURN MAX(taCt);
+END;
+
+// A chart's name at its top left, on a white box of its own, drawn
+// after the bars so that no bar crosses it.
+kqTag(tgS, tgY, tgC)
+BEGIN
+  LOCAL tgW;
+  tgW := kqTW(tgS);
+  RECT_P(G1, 17, tgY - 1, 20 + tgW, tgY + 10, kqWHT, kqWHT);
+  TEXTOUT_P(tgS, G1, 18, tgY, 1, tgC, tgW + 2);
+END;
+
+kqManyDraw()
+BEGIN
+  LOCAL mdTop, mdH, mdX, mdS, mdT, mdStp;
+  LOCAL mdA, mdB, mdC, mdW, mdP;
+  DIMGROB_P(G1, 320, 240, kqWHT);
+  TEXTOUT_P("Many rounds: N = " + kqF(kqMNt, 0) + ", k = " + kqF(kqMK, 0), G1, 6, 2, 2, kqBLUE, 308);
+  mdS := kqPl(kqMP, "round") + " played.  Red line: the true N.";
+  IF kqMP < kqMR THEN mdS := kqPl(kqMP, "round") + " of " + kqF(kqMR, 0) + " (stopped).  Red line: N."; END;
+  TEXTOUT_P(mdS, G1, 6, 19, 1, kqGRAY, 308);
+  // ---- the scale: from 0 to a round number above every estimate ----
+  mdTop := MAX(MAX(kqV1), MAX(MAX(kqV2), MAX(kqV3)));
+  mdStp := kqNice(mdTop);
+  mdTop := CEILING(mdTop / mdStp) * mdStp;
+  IF mdTop <= MAX(MAX(kqV1), MAX(MAX(kqV2), MAX(kqV3))) THEN mdTop := mdTop + mdStp; END;
+  mdH := MAX(kqTall(kqV1, mdTop), MAX(kqTall(kqV2, mdTop), kqTall(kqV3, mdTop)));
+  kqHist(kqV1, 30, kqBLUE, mdTop, mdH);
+  kqHist(kqV2, 66, kqORNG, mdTop, mdH);
+  kqHist(kqV3, 102, kqMAG, mdTop, mdH);
+  kqTag("Largest seen, m", 31, kqBLUE);
+  kqTag("Twice the average", 67, kqORNG);
+  kqTag("The rule m + (m " + kqMn + " k)/k", 103, kqMAG);
+  // ---- the true N ----
+  mdX := 16 + IP(288 * kqMNt / mdTop + 0.5);
+  LINE_P(G1, mdX, 28, mdX, 134, kqRED);
+  // ---- the axis ----
+  mdT := 0;
+  WHILE mdT <= mdTop DO
+    mdX := 16 + IP(288 * mdT / mdTop + 0.5);
+    LINE_P(G1, mdX, 134, mdX, 137, kqBLK);
+    mdS := kqF(mdT, 0);
+    mdW := kqTW(mdS);
+    mdP := MIN(316 - mdW, MAX(2, mdX - IP(mdW / 2)));
+    TEXTOUT_P(mdS, G1, mdP, 139, 1, kqGRAY, mdW + 2);
+    mdT := mdT + mdStp;
+  END;
+  // ---- each rule's average, SD, and share below N ----
+  mdA := kqStat(kqV1); mdB := kqStat(kqV2); mdC := kqStat(kqV3);
+  TEXTOUT_P("Average, then SD (the spread), then the share below N:", G1, 6, 153, 1, kqBLK, 308);
+  TEXTOUT_P("Largest seen: " + kqF(mdA(1), 1) + ", " + kqF(mdA(2), 1) + ", " + kqF(mdA(3), 1) + "%", G1, 6, 166, 1, kqBLUE, 308);
+  TEXTOUT_P("Twice the average: " + kqF(mdB(1), 1) + ", " + kqF(mdB(2), 1) + ", " + kqF(mdB(3), 1) + "%", G1, 6, 179, 1, kqORNG, 308);
+  TEXTOUT_P("Rule m + (m " + kqMn + " k)/k: " + kqF(mdC(1), 1) + ", " + kqF(mdC(2), 1) + ", " + kqF(mdC(3), 1) + "%", G1, 6, 192, 1, kqMAG, 308);
+  IF DIM(kqNote) > 0 THEN
+    TEXTOUT_P(kqNote, G1, 6, 205, 1, kqORNG, 308);
+  ELSE
+    TEXTOUT_P("A good rule centers on N, with little spread.", G1, 6, 205, 1, kqGRAY, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
+END;
+
+// The form for many rounds: N, k, and how many rounds.  Nothing
+// changes unless every value is allowed.
+kqManySet()
+BEGIN
+  LOCAL msN, msK, msR, msOK;
+  msN := kqMNt; msK := kqMK; msR := kqMR;
+  msOK := INPUT({{msN,[0]},{msK,[0]},{msR,[0]}}, "Many rounds", {"N:", "Tanks seen k:", "Rounds:"},
+    {"From 10 to 10,000; 300 is usual", "From 2 to 10; 5 is usual", "From 100 to 2,000; 1,000 is usual"});
+  kqAfter();
+  IF msOK == 0 THEN RETURN 0; END;
+  IF msN < 10 OR msN > 10000 OR FP(msN) <> 0 THEN
+    kqMsg("N must be a whole number from 10 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msK < 2 OR msK > 10 OR FP(msK) <> 0 THEN
+    kqMsg("The tanks seen, k, must be a whole number from 2 to 10, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msR < 100 OR msR > 2000 OR FP(msR) <> 0 THEN
+    kqMsg("The rounds must be a whole number from 100 to 2,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  kqMNt := msN; kqMK := msK; kqMR := msR;
+  RETURN 1;
+END;
+
+// The page of many rounds, with its own soft keys; Esc goes back.
+kqMany()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY;
+  kqManyRun();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    kqDrain();
+    kqManyDraw();
+    kqNote := "";
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      kqDrain();
+      IF mnY >= 218 THEN mnAct := MIN(6, IP(mnX / 53.4) + 1); END;
+    ELSE
+      IF mnK == 4 THEN mnGo := 0; END;
+      IF mnK == 30 THEN mnAct := 1; END;
+    END;
+    IF mnAct == 1 THEN kqManyRun(); END;
+    IF mnAct == 2 THEN
+      IF kqManySet() == 1 THEN kqManyRun(); END;
+    END;
+    IF mnAct == 5 THEN kqHelp(); END;
+    IF mnAct == 6 THEN mnGo := 0; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE SETTINGS
+// ------------------------------------------------------------
+
+// The game's settings: k, the least and the most that N can be, and
+// the seed.  Each refusal names the one rule that was broken, and
+// nothing changes unless every value is allowed.  New settings start
+// a new game.
+kqSet()
+BEGIN
+  LOCAL seK, seLo, seHi, seS, seOK;
+  seK := kqK; seLo := kqLo; seHi := kqHi; seS := kqSeed;
+  seOK := INPUT({{seK,[0]},{seLo,[0]},{seHi,[0]},{seS,[0]}}, "Settings (a new game)",
+    {"Tanks seen k:", "Least N:", "Most N:", "Seed:"},
+    {"From 2 to 10; 5 is usual", "From 10 to 9,999", "From the least N + 1 to 10,000",
+     "From 0 to 9,999; 0 gives new rounds every time"});
+  kqAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seK < 2 OR seK > 10 OR FP(seK) <> 0 THEN
+    kqMsg("The tanks seen, k, must be a whole number from 2 to 10, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seLo < 10 OR seLo > 9999 OR FP(seLo) <> 0 THEN
+    kqMsg("The least N must be a whole number from 10 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seHi <= seLo OR seHi > 10000 OR FP(seHi) <> 0 THEN
+    kqMsg("The most N must be a whole number above the least N and at most 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    kqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  kqK := seK; kqLo := seLo; kqHi := seHi; kqSeed := seS;
+  kqGame();
+  kqNote := "A new game with the new settings.";
+  IF kqSdOK == 0 THEN kqNote := "The seed could not be set, so the rounds are new ones."; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+kqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "TankLab", {"New round", "Guess N", "Your rounds so far", "Many rounds at once",
+    "Settings", "Start a new game", "Help", "Quit"});
+  kqAfter();
+  IF muI == 1 THEN kqNew(); END;
+  IF muI == 2 THEN kqGuess(); END;
+  IF muI == 3 THEN kqRounds(); END;
+  IF muI == 4 THEN kqMany(); END;
+  IF muI == 5 THEN kqSet(); END;
+  IF muI == 6 THEN kqGame(); kqNote := "A new game: no rounds and no points yet."; END;
+  IF muI == 7 THEN kqHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+kqInit()
+BEGIN
+  // ---- house colours ----
+  kqBLUE := #003CC8h; kqMAG := #C800C8h; kqRED := #FF0000h;
+  kqGRN := #008C3Ch; kqORNG := #FF4500h; kqGRAY := #5A5A5Ah;
+  kqFOOT := #1E90FFh; kqGRID := #E1E4EBh; kqWHT := #FFFFFFh;
+  kqBLK := #000000h; kqLBLU := #DCE6FFh;
+  // ---- the minus sign that STRING writes ----
+  kqMn := CHAR(8722);
+  kqTX := -1; kqTY := -1;
+  kqNote := "";
+  // ---- the settings at the start: 5 tanks a round, N from 100 to
+  //      1,000, new rounds every time; many rounds: N = 300, k = 5,
+  //      1,000 rounds ----
+  kqK := 5; kqLo := 100; kqHi := 1000; kqSeed := 0;
+  kqMNt := 300; kqMK := 5; kqMR := 1000; kqMP := 0;
+  kqV1 := {0}; kqV2 := {0}; kqV3 := {0};
+  kqGame();
+  TK_VALS := {};
+END;
+
+// TK_VALS: the game's numbers, kept in Home.
+kqVals()
+BEGIN
+  TK_VALS := {kqR, kqPY, kqPR, kqN, kqG, kqE};
+END;
+
+// The opening page: what the game is and how to play it.
+kqWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, kqWHT);
+  RECT_P(G1, 4, 4, 315, 235, kqORNG, #FFF0DCh);
+  TEXTOUT_P("TankLab", G1, 14, 10, 3, kqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, kqGRAY, 64);
+  TEXTOUT_P("How many tanks did the factory make?", G1, 14, 36, 1, kqBLK, 292);
+  TEXTOUT_P("The tanks are numbered 1, 2, 3, and so on.  Capture a few,", G1, 14, 56, 1, kqBLK, 292);
+  TEXTOUT_P("read their serial numbers, and guess how many there are.", G1, 14, 69, 1, kqBLK, 292);
+  TEXTOUT_P("In World War II, Allied statisticians did just this with", G1, 14, 89, 1, kqGRN, 292);
+  TEXTOUT_P("German tanks, and came far closer than the other guesses.", G1, 14, 102, 1, kqGRN, 292);
+  TEXTOUT_P("Each round scores your guess and the rule that they used.", G1, 14, 122, 1, kqMAG, 292);
+  TEXTOUT_P("Can you beat the rule?", G1, 14, 135, 1, kqMAG, 292);
+  TEXTOUT_P("Menu has many rounds at once, the settings, and seven", G1, 14, 155, 1, kqBLUE, 292);
+  TEXTOUT_P("help pages, two of them on the history.", G1, 14, 168, 1, kqBLUE, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, kqFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  kqWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the game
+// ------------------------------------------------------------
+EXPORT TankLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  kqInit();
+  kqWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    kqDrain();
+    kqVals();
+    kqDraw();
+    kqNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; 0 nothing
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      kqDrain();
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct == 1 THEN
+      IF kqSt == 1 THEN kqNote := "The last round was skipped and not scored."; END;
+      kqNew();
+    END;
+    IF mnAct == 2 THEN kqGuess(); END;
+    IF mnAct == 3 THEN kqRounds(); END;
+    IF mnAct == 4 THEN kqMany(); END;
+    IF mnAct == 5 THEN kqHelp(); END;
+    IF mnAct == 6 THEN mnGo := kqMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in
+  // TK_VALS.  The estimates of many rounds are let go (Lessons Learned
+  // rule 81).
+  kqVals();
+  kqV1 := {0}; kqV2 := {0}; kqV3 := {0};
+  mnS := "TankLab: " + kqPl(kqR, "round") + "; points: you " + kqF(kqPY, 0) + ", the rule " + kqF(kqPR, 0) + "; see TK_VALS";
+  RETURN mnS;
+END;
