@@ -309,6 +309,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **CoinLab** (beta ver01, 3 December 2026): a game, and the third of six that show principles of statistics. Each round shows two lists of 200 coin flips, one from a real coin and one made up by a writer who switches sides too often, and the student picks the real one; then the page marks each list's longest run in red, counts its switches, and says what a simple rule picked. A page of many lists draws how long the longest runs are, beside the exact chance that 200 real flips hold a run of 6 or more (96.5%). A help page tells of Theodore Hill's homework of 200 flips, which he sorted into real and made-up lists at a glance (Hill, 1999). Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 48](verify/round48/README.md)).
 
+**MontyLab** (beta ver01, 3 December 2026): a game, and the fourth of six that show principles of statistics: the Monty Hall game. The student picks one of three doors, the host opens a door with a goat behind it, and the student stays or switches; the record and a page of many games show switching winning 2 times in 3, and a host who only guesses shows why the answer depends on how the evidence was found. A help page tells of Steve Selvin's letters of 1975 and the letters Marilyn vos Savant received in 1990. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 49](verify/round49/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
