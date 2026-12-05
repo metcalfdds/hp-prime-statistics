@@ -3,7 +3,7 @@ Read [COORDINATION_PROTOCOL.md](COORDINATION_PROTOCOL.md) first. One writer per 
 
 | ID | Owner | Status | Scope / deliverable | Dependency |
 |---|---|---|---|---|
-| T-000 | Claude | AWAITING_ACK | Report active local tasks, canonical manuscript versions and hashes, current branch/commit, pending edits, program/test inventory locations, conflicts, proposed ownership exceptions. No new overlapping changes. | None |
+| T-000 | Claude | READY_FOR_REVIEW (report: [reports/T-000_claude_report.md](reports/T-000_claude_report.md), 2026-12-05, base 393357b, branch claude/T-000) | Report active local tasks, canonical manuscript versions and hashes, current branch/commit, pending edits, program/test inventory locations, conflicts, proposed ownership exceptions. No new overlapping changes. | None |
 | T-001 | Roger | QUEUED | Resolve ownership or baseline discrepancies; confirm canonical master/integrator and priorities. | T-000 |
 | T-002 | ChatGPT | QUEUED | Read all available manuscripts in ordered sections; source-linked content recovery and cross-part map, proposed book vs web disposition. New editorial inventory file only; no master changes. | T-001, access to actual drafts |
 | T-003 | Claude | QUEUED | Inventory existing program capabilities, SPSS/PSPP output alignment, hardware/virtual tests and known issues; report actual state before new code. | T-001 |
