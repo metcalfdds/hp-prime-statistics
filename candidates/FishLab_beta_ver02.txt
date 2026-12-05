@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FISHLAB - beta ver01
+// FISHLAB - beta ver02
 // A game: how many fish are in the pond?  Nobody can count them, so
 //   the student catches some, tags them, lets them go, and catches
 //   some again.  The share of tagged fish in the second net tells how
@@ -25,7 +25,7 @@
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e) and on the
 //   HP Prime Virtual Calculator; not yet on a G1 or a G2.
-//   verify_FishLab_beta_ver01.py checks every number against
+//   verify_FishLab_beta_ver02.py checks every number against
 //   Python's exact fractions.
 //
 // Run FishLab() from the Program Catalog.  The list FL_VALS holds
@@ -73,6 +73,17 @@
 //
 // CREDITS: written new.
 //
+// beta ver02 (5 Dec 2026): what changed.  A review of beta ver01 (Codex,
+//   on pull request #71) found that help page 4 said the average of
+//   the rule's guesses lands close to the truth.  That holds for the
+//   nets the game starts with (40 and 40: the exact average is 299.5
+//   for a pond of 300 fish) and not for small nets: with nets of 10
+//   and 10 the rule's largest guess is (11 x 11) - 1 = 120 fish, and
+//   its exact average for a pond of 300 is 101.6.  Help pages 3 and 4
+//   now say for which nets their claims hold, and help page 4 tells
+//   of small nets; and the page of many ponds says so on its last
+//   line when the rule's exact average is below 95% of the pond.
+//   Nothing else changed.
 // beta ver01 (5 Dec 2026): first version.  Roger, 3 Dec 2026, 07:40,
 //   of six games that show principles of statistics: "Shoot--lets do
 //   them all".  The fifth game, after TankLab, DiceLab, CoinLab and
@@ -596,14 +607,15 @@ BEGIN
   // ---- 3 ----
   fjPage("FishLab help 3/6: The rule and its conditions", fjBLUE, fjWHT);
   fjLn("The rule uses a corrected form: (M + 1) " + CHAR(215) + " (C + 1) / (R + 1),", 30, fjBLK);
-  fjLn("less 1 (Seber, 1982).  It never divides by 0, and on average", 43, fjBLK);
-  fjLn("it lands closer to the truth than M " + CHAR(215) + " C / R, which runs high.", 56, fjBLK);
-  fjLn("Both forms are right only when these things are true:", 74, fjRED);
-  fjLn("no fish are born, die, come or go between the two nets;", 87, fjRED);
-  fjLn("every fish has the same chance of being caught; tags do not", 100, fjRED);
-  fjLn("fall off; and a tag does not change how a fish behaves.", 113, fjRED);
-  fjLn("In this game all of them are true, so only luck, the fish", 131, fjGRAY);
-  fjLn("that happen to swim into the net, makes the rule miss.", 144, fjGRAY);
+  fjLn("less 1 (Seber, 1982).  It never divides by 0.  With nets of 40", 43, fjBLK);
+  fjLn("and 40 it lands closer to the truth, on average, than", 56, fjBLK);
+  fjLn("M " + CHAR(215) + " C / R, which runs high.", 69, fjBLK);
+  fjLn("Both forms are right only when these things are true:", 87, fjRED);
+  fjLn("no fish are born, die, come or go between the two nets;", 100, fjRED);
+  fjLn("every fish has the same chance of being caught; tags do not", 113, fjRED);
+  fjLn("fall off; and a tag does not change how a fish behaves.", 126, fjRED);
+  fjLn("In this game all of them are true, so only luck, the fish", 144, fjGRAY);
+  fjLn("that happen to swim into the net, makes the rule miss.", 157, fjGRAY);
   hpK := fjPgEnd("3/6, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
   // ---- 4 ----
@@ -613,11 +625,13 @@ BEGIN
   fjLn("guesses as blue bars, with a red line at the true number.", 56, fjBLK);
   fjLn("The black dots show how many ponds the exact chances", 74, fjBLUE);
   fjLn("expect in each bar, worked out by counting, not by playing.", 87, fjBLUE);
-  fjLn("The guesses spread out, and a few land far too high, but", 105, fjMAG);
-  fjLn("their average, the magenta line, lands close to the truth.", 118, fjMAG);
-  fjLn("Set (the soft key) changes the fish and the number of", 136, fjGRAY);
-  fjLn("ponds.  Settings in Menu change the nets: bigger nets", 149, fjGRAY);
-  fjLn("catch more tags, and the guesses spread out less.", 162, fjGRAY);
+  fjLn("With nets of 40 and 40, the guesses spread out, and a few", 105, fjMAG);
+  fjLn("land far too high, but their average, the magenta line,", 118, fjMAG);
+  fjLn("lands close to the truth.", 131, fjMAG);
+  fjLn("Small nets catch few tagged fish, or none.  Then the rule", 149, fjRED);
+  fjLn("cannot guess high enough, and its average runs low: nets of", 162, fjRED);
+  fjLn("10 and 10 fish never give a guess above 120 fish.", 175, fjRED);
+  fjLn("Set changes the fish and the ponds; Settings, the nets.", 193, fjGRAY);
   hpK := fjPgEnd("4/6, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
   // ---- 5 ----
@@ -781,7 +795,13 @@ BEGIN
   IF DIM(fjNote) > 0 THEN
     TEXTOUT_P(fjNote, G1, 6, 203, 1, fjORNG, 308);
   ELSE
-    TEXTOUT_P("Red: the true number.  Magenta: the average guess.", G1, 6, 203, 1, fjGRAY, 308);
+    // when the exact average is below 95% of the pond, the nets are
+    // too small for it, and the page says so
+    IF mdMn < 0.95 * fjKN THEN
+      TEXTOUT_P("These nets are small for this pond, so the rule runs low.", G1, 6, 203, 1, fjORNG, 308);
+    ELSE
+      TEXTOUT_P("Red: the true number.  Magenta: the average guess.", G1, 6, 203, 1, fjGRAY, 308);
+    END;
   END;
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
@@ -945,7 +965,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fjWHT);
   RECT_P(G1, 4, 4, 315, 235, fjORNG, fjLORG);
   TEXTOUT_P("FishLab", G1, 14, 10, 3, fjBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, fjGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, fjGRAY, 64);
   TEXTOUT_P("How many fish are in the pond?", G1, 14, 36, 1, fjBLK, 292);
   TEXTOUT_P("You cannot count them, so catch some, tag them, let them", G1, 14, 56, 1, fjBLK, 292);
   TEXTOUT_P("go, and catch some again.  The tags in the second net tell", G1, 14, 69, 1, fjBLK, 292);
