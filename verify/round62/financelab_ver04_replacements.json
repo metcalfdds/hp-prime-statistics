@@ -1,0 +1,42 @@
+[
+ [
+  "// FINANCELAB - beta ver03\n",
+  "// FINANCELAB - beta ver04\n"
+ ],
+ [
+  "//   on a G1 or a G2.  verify_FinanceLab_beta_ver03.py checks every\n",
+  "//   on a G1 or a G2.  verify_FinanceLab_beta_ver04.py checks every\n"
+ ],
+ [
+  "//   (fyCfIrr, fyCfTch).\n// ============================================================\n",
+  "//   (fyCfIrr, fyCfTch).\n//\n// beta ver04 (6 Dec 2026): round 62.  Roger, 16:19: \"use the 12c date\n//   format\".  The bond page asks for a date as the 12C does, as one\n//   number: M.DDYYYY, so 4.282004 is 28 April 2004 (12c guide, pages 37\n//   and 38), or D.MMYYYY, 28.042004, after the Bonds menu's new item 7,\n//   as the 12C's D.MY setting; the settings line says \", D.MY\" in orange\n//   while it is on (fyDtTw, fyBdDate).  The form shows six decimals\n//   (Home is Fixed 6 while it is open, then Standard again), so that\n//   1.152010 keeps the last 0 of its year.  Until beta ver03 the date\n//   was typed in a form of three fields, which wrote the year as\n//   \"2,020\" with the book's digit grouping.\n// ============================================================\n"
+ ],
+ [
+  "//      interest, and why no answer (two lines) ----\nLOCAL fyBdN, fyBdE, fyBdA, fyBdDsc, fyBdDsm, fyBdPc;\nLOCAL fyBdNc, fyBdAI, fyBdWhy;\n",
+  "//      interest, why no answer (two lines), and the date format (0\n//      M.DDYYYY, 1 D.MMYYYY, as the 12C's D.MY) ----\nLOCAL fyBdN, fyBdE, fyBdA, fyBdDsc, fyBdDsm, fyBdPc;\nLOCAL fyBdNc, fyBdAI, fyBdWhy, fyBdDMY;\n"
+ ],
+ [
+  "    + \", redeemed at \" + fyNum(fyBdRV);\n  TEXTOUT_P(bdS, G1, 6, 13, 1, IFTE(fyBdRV <> 100, fyORNG, fyGRAY), 308);\n",
+  "    + \", redeemed at \" + fyNum(fyBdRV) + IFTE(fyBdDMY == 1, \", D.MY\", \"\");\n  TEXTOUT_P(bdS, G1, 6, 13, 1, IFTE(fyBdRV <> 100 OR fyBdDMY == 1, fyORNG, fyGRAY), 308);\n"
+ ],
+ [
+  "// Types a date, settlement (dtR = 1) or maturity (dtR = 2), as a day, a\n// month and a year.  A date that does not exist is refused, and nothing\n// changes.\nfyBdDate(dtR)\nBEGIN\n  LOCAL daD, daM, daY, daOK, daT, daL;\n  IF dtR == 1 THEN daL := fyBdS; ELSE daL := fyBdM; END;\n  daY := daL(1); daM := daL(2); daD := daL(3);\n  daT := IFTE(dtR == 1, \"SETT: the day you buy the bond\", \"MAT: the day the bond ends\");\n  daOK := INPUT({{daD,[0]}, {daM,[0]}, {daY,[0]}}, daT, {\"Day:\", \"Month:\", \"Year:\"},\n    {\"1 to 31, as the month allows\", \"1 to 12; January is 1\", \"From 1901 to 2199\"});\n  fyAfter();\n  IF daOK == 0 THEN RETURN 0; END;\n  IF FP(daD) <> 0 OR FP(daM) <> 0 OR FP(daY) <> 0 THEN\n    fyMsg(\"The day, the month and the year must be whole numbers, so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF daY < 1901 OR daY > 2199 THEN\n    fyMsg(\"The year must be from 1901 to 2199, so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF daM < 1 OR daM > 12 THEN\n    fyMsg(\"The month must be from 1 to 12 (January is 1), so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF daD < 1 OR daD > fyMl(daY, daM) THEN\n    fyMsg(\"The day must be from 1 to \" + STRING(fyMl(daY, daM), 2, 0) + \" in that month, so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF dtR == 1 THEN fyBdS := {daY, daM, daD}; ELSE fyBdM := {daY, daM, daD}; END;\n",
+  "// A date {year, month, day} as the 12C writes it: M.DDYYYY (4.282004 is\n// 28 Apr 2004), or D.MMYYYY (28.042004) when the 12C's D.MY setting is\n// on (12c guide, page 37: Roger, 6 Dec 2026, 16:19, \"use the 12c date\n// format\").\nfyDtTw(d2D)\nBEGIN\n  IF fyBdDMY == 1 THEN RETURN d2D(3) + d2D(2) / 100 + d2D(1) / 1000000; END;\n  RETURN d2D(2) + d2D(3) / 100 + d2D(1) / 1000000;\nEND;\n\n// Types a date, settlement (dtR = 1) or maturity (dtR = 2), as the 12C\n// takes it: one number, M.DDYYYY (or D.MMYYYY with D.MY on), whose six\n// decimals are the day (or the month) and the year.  A number that is\n// not such a date, or a date that does not exist, is refused, and\n// nothing changes.\nfyBdDate(dtR)\nBEGIN\n  LOCAL dtV, dtOK, dtT, dtN, dtA, dtB;\n  LOCAL dtY, dtM, dtD, dtF, dtH;\n  dtV := fyDtTw(IFTE(dtR == 1, fyBdS, fyBdM));\n  dtT := IFTE(dtR == 1, \"SETT: the day you buy the bond\", \"MAT: the day the bond ends\");\n  dtF := IFTE(fyBdDMY == 1, \"D.MMYYYY\", \"M.DDYYYY\");\n  // The form shows the date with six decimals, as the 12C shows one:\n  // in Home's Standard format 1.152010 would show as 1.15201, without\n  // the last 0 of its year (the Virtual Calculator, 6 Dec 2026).  So\n  // Home is set to Fixed 6 while the form is open, then back to\n  // Standard, the book's setting, and to the reader's own number of\n  // digits.\n  dtH := HDigits;\n  HFormat := 1; HDigits := 6;\n  dtOK := INPUT({{dtV,[0]}}, dtT, {\"Date:\"},\n    {IFTE(fyBdDMY == 1, \"D.MMYYYY, as the 12C: 28.042004 is 28 Apr 2004\", \"M.DDYYYY, as the 12C: 4.282004 is 28 Apr 2004\")});\n  HFormat := 0; HDigits := dtH;\n  fyAfter();\n  IF dtOK == 0 THEN RETURN 0; END;\n  // the six decimals as a whole number: 4.282004 is 4282004\n  dtN := ROUND(dtV * 1000000, 0);\n  IF dtV < 1 OR dtV >= 100 OR ABS(dtV * 1000000 - dtN) > 0.001 THEN\n    fyMsg(\"A date is typed as \" + dtF + \", as on the 12C (\" + IFTE(fyBdDMY == 1, \"28.042004\", \"4.282004\") + \" is 28 Apr 2004), so nothing was changed.\");\n    RETURN 0;\n  END;\n  dtA := IP(dtN / 1000000); dtB := IP(dtN / 10000) MOD 100; dtY := dtN MOD 10000;\n  IF fyBdDMY == 1 THEN dtD := dtA; dtM := dtB; ELSE dtM := dtA; dtD := dtB; END;\n  IF dtY < 1901 OR dtY > 2199 THEN\n    fyMsg(\"The year must be from 1901 to 2199 (the last four decimals of \" + dtF + \"), so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF dtM < 1 OR dtM > 12 THEN\n    fyMsg(\"The month must be from 1 to 12 (January is 1), so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF dtD < 1 OR dtD > fyMl(dtY, dtM) THEN\n    fyMsg(\"The day must be from 1 to \" + STRING(fyMl(dtY, dtM), 2, 0) + \" in that month, so nothing was changed.\");\n    RETURN 0;\n  END;\n  IF dtR == 1 THEN fyBdS := {dtY, dtM, dtD}; ELSE fyBdM := {dtY, dtM, dtD}; END;\n"
+ ],
+ [
+  "  fyLn(\"The menu sets coupons once or twice a year, and days\", 87, fyBLUE);\n  fyLn(\"counted as they fall (actual), as for Treasury bonds, or\", 100, fyBLUE);\n  fyLn(\"as 30-day months (30/360), as for most municipal and\", 113, fyBLUE);\n  fyLn(\"corporate bonds.  A call value other than 100 gives the\", 126, fyBLUE);\n  fyLn(\"yield to a call, the date the bond may be bought back.\", 139, fyBLUE);\n  fyLn(\"From the formulas of the 12c guide (Appendix E) and the\", 157, fyGRAY);\n  fyLn(\"19BII manual (Appendix B), checked against the examples\", 170, fyGRAY);\n  fyLn(\"of those books and of the HP 10bII+ guide.\", 183, fyGRAY);\n",
+  "  fyLn(\"Dates are typed as on the 12C: 4.282004 is 28 Apr 2004\", 84, fyBLK);\n  fyLn(\"(M.DDYYYY); the menu switches to 28.042004 (D.MMYYYY).\", 97, fyBLK);\n  fyLn(\"The menu sets coupons once or twice a year, and days\", 112, fyBLUE);\n  fyLn(\"counted as they fall (actual), as for Treasury bonds, or\", 125, fyBLUE);\n  fyLn(\"as 30-day months (30/360), as for most municipal and\", 138, fyBLUE);\n  fyLn(\"corporate bonds.  A call value other than 100 gives the\", 151, fyBLUE);\n  fyLn(\"yield to a call, the date the bond may be bought back.\", 164, fyBLUE);\n  fyLn(\"From the formulas of the 12c guide (Appendix E) and the\", 180, fyGRAY);\n  fyLn(\"19BII manual (Appendix B), checked against the examples\", 193, fyGRAY);\n  fyLn(\"of those books and of the HP 10bII+ guide.\", 206, fyGRAY);\n"
+ ],
+ [
+  "    \"Examples\", \"The price and yield curve\", \"Help\"});\n  fyAfter();\n",
+  "    \"Examples\", \"The price and yield curve\", \"Help\",\n    IFTE(fyBdDMY == 1, \"Type dates as M.DDYYYY (M.DY)\", \"Type dates as D.MMYYYY (D.MY)\")});\n  fyAfter();\n  IF bmI == 7 THEN fyBdDMY := 1 - fyBdDMY; END;\n"
+ ],
+ [
+  "  fyBdWhy := {\"\", \"\"};\n",
+  "  fyBdWhy := {\"\", \"\"}; fyBdDMY := 0;\n"
+ ],
+ [
+  "  TEXTOUT_P(\"beta ver03\", G1, 244, 14, 1, fyGRAY, 64);\n",
+  "  TEXTOUT_P(\"beta ver04\", G1, 244, 14, 1, fyGRAY, 64);\n"
+ ]
+]

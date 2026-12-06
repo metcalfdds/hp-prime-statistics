@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver03
+// FINANCELAB - beta ver04
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
 //   title for the book's section, 6 Dec 2026), on four pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
@@ -28,7 +28,7 @@
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e); see its change
 //   note for what has run on the HP Prime Virtual Calculator.  Not yet
-//   on a G1 or a G2.  verify_FinanceLab_beta_ver03.py checks every
+//   on a G1 or a G2.  verify_FinanceLab_beta_ver04.py checks every
 //   number against mpmath at 50 digits and against the worked examples
 //   of HP's 12c platinum user's guide, the HP 19BII owner's manual and
 //   the HP 10bII+ user's guide.
@@ -135,6 +135,17 @@
 //   the cents apart, so that 12 digits keep its cents (fyCfTot, fyCfTotE);
 //   and a rate where the NPV touches 0 without crossing it is found
 //   (fyCfIrr, fyCfTch).
+//
+// beta ver04 (6 Dec 2026): round 62.  Roger, 16:19: "use the 12c date
+//   format".  The bond page asks for a date as the 12C does, as one
+//   number: M.DDYYYY, so 4.282004 is 28 April 2004 (12c guide, pages 37
+//   and 38), or D.MMYYYY, 28.042004, after the Bonds menu's new item 7,
+//   as the 12C's D.MY setting; the settings line says ", D.MY" in orange
+//   while it is on (fyDtTw, fyBdDate).  The form shows six decimals
+//   (Home is Fixed 6 while it is open, then Standard again), so that
+//   1.152010 keeps the last 0 of its year.  Until beta ver03 the date
+//   was typed in a form of three fields, which wrote the year as
+//   "2,020" with the book's digit grouping.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -177,9 +188,10 @@ LOCAL fyBdPer, fyBdBas, fyBdLit, fyBdSt, fyBdEY, fyBdEP;
 //      in the coupon period, the days from the last coupon to the
 //      settlement, from the settlement to the next coupon and to the
 //      maturity, the last and the next coupon dates, the accrued
-//      interest, and why no answer (two lines) ----
+//      interest, why no answer (two lines), and the date format (0
+//      M.DDYYYY, 1 D.MMYYYY, as the 12C's D.MY) ----
 LOCAL fyBdN, fyBdE, fyBdA, fyBdDsc, fyBdDsm, fyBdPc;
-LOCAL fyBdNc, fyBdAI, fyBdWhy;
+LOCAL fyBdNc, fyBdAI, fyBdWhy, fyBdDMY;
 // ---- the cash-flow page: the flows (the first is FLOW(0), now), how
 //      many times each comes, I% (a period), the periods a year, the
 //      flow chosen, and the first row shown ----
@@ -1868,8 +1880,8 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   TEXTOUT_P("Adapted from the HP 12C and the HP 17BII and 19BII BOND menu", G1, 1, 1, 1, fyBLUE, 319);
   bdS := IFTE(fyBdPer == 1, "Coupons once a year", "Coupons twice a year") + ", " + IFTE(fyBdBas == 1, "actual days", "30/360 days")
-    + ", redeemed at " + fyNum(fyBdRV);
-  TEXTOUT_P(bdS, G1, 6, 13, 1, IFTE(fyBdRV <> 100, fyORNG, fyGRAY), 308);
+    + ", redeemed at " + fyNum(fyBdRV) + IFTE(fyBdDMY == 1, ", D.MY", "");
+  TEXTOUT_P(bdS, G1, 6, 13, 1, IFTE(fyBdRV <> 100 OR fyBdDMY == 1, fyORNG, fyGRAY), 308);
   bdNm := {"SETT", "MAT", "CPN%", "YLD%", "PRICE"};
   bdUn := {"the day you buy", "the day it ends", "coupon a year", "yield a year", "per 100 of face"};
   // ---- the five rows: the orange one is the one worked out ----
@@ -1933,36 +1945,62 @@ BEGIN
   DRAWMENU({"SETT", "MAT", "CPN%", "YLD%", "PRICE", "Curve"});
 END;
 
-// Types a date, settlement (dtR = 1) or maturity (dtR = 2), as a day, a
-// month and a year.  A date that does not exist is refused, and nothing
-// changes.
+// A date {year, month, day} as the 12C writes it: M.DDYYYY (4.282004 is
+// 28 Apr 2004), or D.MMYYYY (28.042004) when the 12C's D.MY setting is
+// on (12c guide, page 37: Roger, 6 Dec 2026, 16:19, "use the 12c date
+// format").
+fyDtTw(d2D)
+BEGIN
+  IF fyBdDMY == 1 THEN RETURN d2D(3) + d2D(2) / 100 + d2D(1) / 1000000; END;
+  RETURN d2D(2) + d2D(3) / 100 + d2D(1) / 1000000;
+END;
+
+// Types a date, settlement (dtR = 1) or maturity (dtR = 2), as the 12C
+// takes it: one number, M.DDYYYY (or D.MMYYYY with D.MY on), whose six
+// decimals are the day (or the month) and the year.  A number that is
+// not such a date, or a date that does not exist, is refused, and
+// nothing changes.
 fyBdDate(dtR)
 BEGIN
-  LOCAL daD, daM, daY, daOK, daT, daL;
-  IF dtR == 1 THEN daL := fyBdS; ELSE daL := fyBdM; END;
-  daY := daL(1); daM := daL(2); daD := daL(3);
-  daT := IFTE(dtR == 1, "SETT: the day you buy the bond", "MAT: the day the bond ends");
-  daOK := INPUT({{daD,[0]}, {daM,[0]}, {daY,[0]}}, daT, {"Day:", "Month:", "Year:"},
-    {"1 to 31, as the month allows", "1 to 12; January is 1", "From 1901 to 2199"});
+  LOCAL dtV, dtOK, dtT, dtN, dtA, dtB;
+  LOCAL dtY, dtM, dtD, dtF, dtH;
+  dtV := fyDtTw(IFTE(dtR == 1, fyBdS, fyBdM));
+  dtT := IFTE(dtR == 1, "SETT: the day you buy the bond", "MAT: the day the bond ends");
+  dtF := IFTE(fyBdDMY == 1, "D.MMYYYY", "M.DDYYYY");
+  // The form shows the date with six decimals, as the 12C shows one:
+  // in Home's Standard format 1.152010 would show as 1.15201, without
+  // the last 0 of its year (the Virtual Calculator, 6 Dec 2026).  So
+  // Home is set to Fixed 6 while the form is open, then back to
+  // Standard, the book's setting, and to the reader's own number of
+  // digits.
+  dtH := HDigits;
+  HFormat := 1; HDigits := 6;
+  dtOK := INPUT({{dtV,[0]}}, dtT, {"Date:"},
+    {IFTE(fyBdDMY == 1, "D.MMYYYY, as the 12C: 28.042004 is 28 Apr 2004", "M.DDYYYY, as the 12C: 4.282004 is 28 Apr 2004")});
+  HFormat := 0; HDigits := dtH;
   fyAfter();
-  IF daOK == 0 THEN RETURN 0; END;
-  IF FP(daD) <> 0 OR FP(daM) <> 0 OR FP(daY) <> 0 THEN
-    fyMsg("The day, the month and the year must be whole numbers, so nothing was changed.");
+  IF dtOK == 0 THEN RETURN 0; END;
+  // the six decimals as a whole number: 4.282004 is 4282004
+  dtN := ROUND(dtV * 1000000, 0);
+  IF dtV < 1 OR dtV >= 100 OR ABS(dtV * 1000000 - dtN) > 0.001 THEN
+    fyMsg("A date is typed as " + dtF + ", as on the 12C (" + IFTE(fyBdDMY == 1, "28.042004", "4.282004") + " is 28 Apr 2004), so nothing was changed.");
     RETURN 0;
   END;
-  IF daY < 1901 OR daY > 2199 THEN
-    fyMsg("The year must be from 1901 to 2199, so nothing was changed.");
+  dtA := IP(dtN / 1000000); dtB := IP(dtN / 10000) MOD 100; dtY := dtN MOD 10000;
+  IF fyBdDMY == 1 THEN dtD := dtA; dtM := dtB; ELSE dtM := dtA; dtD := dtB; END;
+  IF dtY < 1901 OR dtY > 2199 THEN
+    fyMsg("The year must be from 1901 to 2199 (the last four decimals of " + dtF + "), so nothing was changed.");
     RETURN 0;
   END;
-  IF daM < 1 OR daM > 12 THEN
+  IF dtM < 1 OR dtM > 12 THEN
     fyMsg("The month must be from 1 to 12 (January is 1), so nothing was changed.");
     RETURN 0;
   END;
-  IF daD < 1 OR daD > fyMl(daY, daM) THEN
-    fyMsg("The day must be from 1 to " + STRING(fyMl(daY, daM), 2, 0) + " in that month, so nothing was changed.");
+  IF dtD < 1 OR dtD > fyMl(dtY, dtM) THEN
+    fyMsg("The day must be from 1 to " + STRING(fyMl(dtY, dtM), 2, 0) + " in that month, so nothing was changed.");
     RETURN 0;
   END;
-  IF dtR == 1 THEN fyBdS := {daY, daM, daD}; ELSE fyBdM := {daY, daM, daD}; END;
+  IF dtR == 1 THEN fyBdS := {dtY, dtM, dtD}; ELSE fyBdM := {dtY, dtM, dtD}; END;
   fyBdCalc();
   RETURN 1;
 END;
@@ -2233,14 +2271,16 @@ BEGIN
   fyLn("coupon, so the buyer pays it too, as accrued interest: in", 43, fyBLK);
   fyLn("the 12C guide's example, 146 of the 183 days of the coupon", 56, fyBLK);
   fyLn("period, or 146/183 of 3.375 = 2.69 per 100.", 69, fyBLK);
-  fyLn("The menu sets coupons once or twice a year, and days", 87, fyBLUE);
-  fyLn("counted as they fall (actual), as for Treasury bonds, or", 100, fyBLUE);
-  fyLn("as 30-day months (30/360), as for most municipal and", 113, fyBLUE);
-  fyLn("corporate bonds.  A call value other than 100 gives the", 126, fyBLUE);
-  fyLn("yield to a call, the date the bond may be bought back.", 139, fyBLUE);
-  fyLn("From the formulas of the 12c guide (Appendix E) and the", 157, fyGRAY);
-  fyLn("19BII manual (Appendix B), checked against the examples", 170, fyGRAY);
-  fyLn("of those books and of the HP 10bII+ guide.", 183, fyGRAY);
+  fyLn("Dates are typed as on the 12C: 4.282004 is 28 Apr 2004", 84, fyBLK);
+  fyLn("(M.DDYYYY); the menu switches to 28.042004 (D.MMYYYY).", 97, fyBLK);
+  fyLn("The menu sets coupons once or twice a year, and days", 112, fyBLUE);
+  fyLn("counted as they fall (actual), as for Treasury bonds, or", 125, fyBLUE);
+  fyLn("as 30-day months (30/360), as for most municipal and", 138, fyBLUE);
+  fyLn("corporate bonds.  A call value other than 100 gives the", 151, fyBLUE);
+  fyLn("yield to a call, the date the bond may be bought back.", 164, fyBLUE);
+  fyLn("From the formulas of the 12c guide (Appendix E) and the", 180, fyGRAY);
+  fyLn("19BII manual (Appendix B), checked against the examples", 193, fyGRAY);
+  fyLn("of those books and of the HP 10bII+ guide.", 206, fyGRAY);
   fyPgEnd("3/3, tap or key = back");
   RETURN 0;
 END;
@@ -2252,8 +2292,10 @@ BEGIN
   bmI := 0;
   CHOOSE(bmI, "Bonds", {IFTE(fyBdPer == 2, "Change to coupons once a year", "Change to coupons twice a year"),
     IFTE(fyBdBas == 1, "Change to 30/360 days", "Change to actual days"), "Call or redemption value",
-    "Examples", "The price and yield curve", "Help"});
+    "Examples", "The price and yield curve", "Help",
+    IFTE(fyBdDMY == 1, "Type dates as M.DDYYYY (M.DY)", "Type dates as D.MMYYYY (D.MY)")});
   fyAfter();
+  IF bmI == 7 THEN fyBdDMY := 1 - fyBdDMY; END;
   IF bmI == 1 THEN fyBdPer := 3 - fyBdPer; fyBdCalc(); END;
   IF bmI == 2 THEN fyBdBas := 1 - fyBdBas; fyBdCalc(); END;
   IF bmI == 3 THEN fyBdRedeem(); END;
@@ -3547,7 +3589,7 @@ BEGIN
   // ---- Bonds: the 12c guide's Treasury bond (page 82), yield typed ----
   fyBdExSet({2004, 4, 28}, {2018, 6, 4}, 6.75, 100, 2, 1);
   fyBdY := 4.75; fyBdP := 0; fyBdLit := 4; fyBdEY := 0; fyBdEP := 0;
-  fyBdWhy := {"", ""};
+  fyBdWhy := {"", ""}; fyBdDMY := 0;
   fyBdCalc();
   // ---- Cash flows: the 19BII manual's investment (page 119) ----
   fyCfExSet({-80000, 5000, 4500, 5500, 4000, 115000}, {1, 1, 1, 1, 1, 1}, 10.5, 1);
@@ -3571,7 +3613,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
   TEXTOUT_P("Four pages, from HP's business calculators:", G1, 14, 54, 1, fyBLK, 292);
   TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 70, 1, fyBLUE, 292);
