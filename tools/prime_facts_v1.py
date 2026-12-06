@@ -47,7 +47,10 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
   6. A program reads and assigns Home's settings (the same calculator, 22 Nov 2026; diagnostics/SetProbe_beta1.txt,
      SetOdd_beta1.txt, SetBook_beta1.txt): HSeparator, HAngle, HFormat, HDigits and Entry.  A change acts at once
      (HAngle:=1 made SIN(90) 1; HFormat:=1 with HDigits:=2 made STRING(0.046) "0.05") and stays after the program ends
-     unless the program puts it back.  The book's settings are all code 0.  NOT PATCHED: the harness has none of the five.
+     unless the program puts it back.  The book's settings are all code 0.  MODELLED IN PART (6 Dec 2026, round 62):
+     a new harness holds HSeparator, HFormat and Entry as 0, the book's settings, and HDigits as 4, a stand-in (the
+     Prime's own start is not recorded), so that a program may read them, as FinanceLab beta ver04 reads HDigits to put
+     it back after a form shown in Fixed 6; what they do to STRING and to a form is NOT PATCHED.
 
   7. The current app's own Angle Measure, when it is not System, is the unit of SIN, ASIN and the rest, in Home and in a
      running program, whatever HAngle says (the same calculator, 23 Nov 2026, round 19; verify/round19/vc_record.txt).
@@ -130,8 +133,9 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          '15 Nov 2026)',
          'STRING writes the decimal mark of Home\'s Digit Grouping, "1234,5678" with 123.456,789: recorded, not '
          'patched (Virtual Calculator, 22 Nov 2026)',
-         'a program reads and assigns HSeparator, HAngle, HFormat, HDigits and Entry: recorded, not patched '
-         '(Virtual Calculator, 22 Nov 2026)',
+         'a program reads and assigns HSeparator, HAngle, HFormat, HDigits and Entry: a new harness holds the book\'s '
+         'settings and HDigits 4, a stand-in, so that they can be read; their effects are not patched (Virtual '
+         'Calculator, 22 Nov 2026; modelled in part 6 Dec 2026)',
          'the current app\'s own Angle Measure, when not System, is the unit of SIN and ASIN whatever HAngle says: '
          'Harness.app_angle (Virtual Calculator, 23 Nov 2026)',
          'ROUND rounds the decimal the calculator holds, a tie away from zero: ROUND(162.45/10, 2) = 16.25 '
@@ -308,6 +312,14 @@ def apply():
                              % ', '.join(both))
         return old_load(self, text, filename)
     R.Harness.load_text = load_text
+    # fact 6, in part: Home's settings can be read (HAngle is the harness's own, from its angle argument)
+    oinit = R.Harness.__init__
+
+    def __init__(self, *a, **k):
+        oinit(self, *a, **k)
+        for n_, v_ in (('HSeparator', 0.0), ('HFormat', 0.0), ('HDigits', 4.0), ('Entry', 0.0)):
+            self.globals_.setdefault(n_, v_)
+    R.Harness.__init__ = __init__
     R.Harness._prime_facts_v1 = True
     return R
 
