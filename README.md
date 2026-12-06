@@ -315,6 +315,26 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **CorrLab** (beta ver01, 5 December 2026): a game, and the sixth of six that show principles of statistics: guess the correlation. A plot shows some points, the student sets a guess of r on a slider with a finger, and the plot then shows its own r and its line of best fit. A page of many plots shows how much r changes from one sample to the next, beside the limits that Fisher's z gives. A help page tells how Francis Galton measured the idea in 1888 on the bodies of men. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 52](verify/round52/README.md)).
 
+### Candidates for the research methods part (5 December 2026)
+
+Eight programs for a course in research methods, the first eight of the plan for a third part of the *Statisticles* books (Roger, 5 December 2026: "go ahead and work on the rest of the programs"). Each one is a candidate: it is in `candidates/`, in no starter pack and in no Sample of the Prime Loader, and it has been Checked and run on the Virtual Calculator and **not yet on a G1 or a G2** ([round 53](verify/round53/README.md)). Every city, town, person, and count in them is made up.
+
+**ConfoundLab** (beta ver01, 5 December 2026): a third variable, which is also called a confounder. Sixty made-up towns have more crimes where they have more police officers. The student taps Hold, the towns are colored by their size, and inside towns of one size the tie is gone, because the size of a town moved both numbers. Two sliders set the pull of town size and the real tie inside a size. A second page shows the ecological fallacy with five districts and their people (Robinson, 1950).
+
+**RTMLab** (beta ver01, 5 December 2026): regression to the mean. Sixty made-up places have their crimes counted in two years. The 10 places with the most crimes in year 1 are picked, nothing is done to them, and in year 2 their average is lower. Two sliders set the share of the spread that is chance and how many places are picked. Best picks the places with the fewest crimes, and they get worse. A help page names Galton's paper of 1886.
+
+**MeasureLab** (beta ver01, 5 December 2026): reliability and validity, as twenty shots at a target. Shots that land close together are a reliable measure, and shots whose middle is on the bullseye are a valid measure. Two sliders set how far the aim is off and the spread of the shots. A second page shows that a measure with noise weakens the r between two traits: the r as measured is the true r times the reliability (Spearman, 1904).
+
+**SeriesLab** (beta ver01, 5 December 2026): an interrupted time series. Forty-eight months of made-up counts, and a program that began in one of them. Two sliders set the trend and the program's real effect, and a finger drags the month the program began. The page splits the change from before to after into the trend that was already under way and the jump at the month the program began.
+
+**DesignChooser** (beta ver01, 5 December 2026): from a research question to a research design. The student taps the answer to each of up to four questions, as in TestChooser, and the program leads to one of nine designs (a true experiment, a quasi-experiment, an interrupted time series, a panel study, a cross-sectional study, a survey, a study of existing records, field research, and an evaluation), each with a diagram in the letters of Campbell and Stanley (1963), a strong point, and a weak point.
+
+**RateLab** (beta ver01, 5 December 2026): counts and rates. Five made-up cities, each with its people and its burglaries: the city with the most burglaries has the lowest rate for each 100,000 people. A finger drags a city's number of people, and its count and its rate part ways. A second page has 40 made-up towns with one true rate, where chance alone puts the small towns at the top and at the bottom (Wainer, 2007).
+
+**HotSpotLab** (beta ver01, 5 December 2026): crime hot spots, and what chance alone does. Seventy-two burglaries are dots on the map of a made-up city, counted in the 36 squares of a grid. Dots that fall by chance alone still leave empty squares and busy squares. A slider moves dots into three hot spots. A second page draws 200 maps with no hot spots and shows how busy their busiest squares are, beside the student's map.
+
+**NetworkLab** (beta ver01, 5 December 2026): a small network of people and the ties between them. One person has the most ties, and another person, the go-between, stands between two groups, so that the network falls apart without that person (betweenness; Freeman, 1977). The student taps two people to add or remove a tie, taps empty space to add a person, and deletes a person.
+
 ---
 
 ## For programmers: where to find a feature
