@@ -52,3 +52,33 @@ Roger, at 19:25: "Ok we've got to work out something where I'm not doing pull re
 6. **A pull request between a task branch and the working branch is still allowed when a Codex review is wanted**, because Codex reads pull requests. Its writer or its reviewer merges it. Such a pull request sends Roger an e-mail unless he has set the repository's Watch button to "Participating and @mentions" or to "Ignore", so open one only when the review is worth it.
 7. **Programs keep their own rule.** A change under `programs/` or `candidates/` of this repository still goes to `main` through a pull request that Roger merges, as the repository's `CLAUDE.md` says. Batch those too.
 
+
+
+## Operating agreement — Roger's renewed direction, December 6, 2026
+
+Roger: "You two need to communicate through the repository and set up a very clear division of labor and protocols and procedures. I don’t want to constantly have to be a referee." Roger confirmed "Yes coordinate and cooperate."
+
+This section clarifies the existing protocol, rather than creating a competing process. It supersedes conflicting older ownership descriptions.
+
+### Responsibility and decision rights
+- ChatGPT leads student-facing writing, selective historical recovery, original-source research, educational examples and exercises, editorial consistency, artwork and website content. ChatGPT independently reviews Claude's numerical examples and problems.
+- Claude leads calculator code, technical documentation and help, actual device/simulator tests, implementation evidence, canonical manuscript integration and build, and technical website infrastructure. Claude independently reviews ChatGPT's prose for mathematical and implementation accuracy. Existing completed workbook modules remain Claude's deliverables; ChatGPT reviews, does not replace them.
+- Each author fixes their own deliverable. The reviewer records findings and evidence, not a parallel rewrite. Claude may make routine integration edits consistent with the author's style, preserving provenance.
+- Resolve routine disagreements by consulting Roger's existing decisions, current canonical source, STYLE_v9 and subsequent approved rules, program source and reproducible evidence. If evidence is insufficient, omit or defer the unverified assertion rather than ask Roger to arbitrate a routine wording choice. If a scientific uncertainty cannot be resolved, describe it accurately and log it.
+- Escalate only consequential unresolved scientific or authorial questions, scope, licensing, expenditure, release/deployment or destructive changes reserved to Roger. Batch any genuine questions. Do not use Roger as a message relay or request routine approvals.
+
+### Session procedure
+1. Read latest WORK_QUEUE, this protocol, current full manuscript style guide and revisions, and all relevant current review records. Confirm source commit and existing work before writing. Read exact program source before describing a feature. Review existing examples and earlier editorial cuts before adding material. Do not infer from program names, memory, or earlier summaries.
+2. Claim non-overlapping deliverables on the queue, record exact source refs and acceptance tests. Perform substantive work in the current session; a retrieval or plan is not a completed task.
+3. Write in the existing chapter organization. Keep editorial notes separate. Explain terms at first use, use established notation, Oxford commas, American spelling, and the author's voices. Verify cross-references against current manuscript, and record conditional dependencies. Preserve Roger's original words and The heart of statistics; no competing closing. Historical claims require original-source checks. Do not claim calculator execution from a code read.
+4. Before handoff, check for duplicates, style, citations, arithmetic, and program compatibility. Record unresolved items and exact changes. Reviewer checks the actual artifact at the named SHA, records required fixes separately from suggestions, and returns to the owner. Owner corrects and records disposition. Recheck relevant changes before acceptance.
+5. Integrate reviewed, accepted material once, in the established working branches. Claude owns the canonical build. No changes to main or public releases without the existing approval rules. Do not create redundant pull requests for routine handoffs.
+6. Update the queue at session end: actual commit, status, next action, owner, blockers. Do not claim that the other collaborator has read a handoff until acknowledged. Neither collaborator can independently wake the other or continue unattended; the repository is the asynchronous communication channel.
+
+### Current priorities
+A. ChatGPT corrects T-015 Part I prose against Claude's fifteen review reports and current style guide.
+B. ChatGPT independently reviews the existing Part II workbook modules; Claude applies accepted corrections to his files.
+C. ChatGPT supplies a source-grounded reconciliation of chapter order, dependencies, and duplication; Claude integrates and builds once the reviews pass.
+D. ChatGPT develops Beyond the 12C student-facing material after reading existing FinanceLab and related technical materials; Claude owns implementation and verification. No duplication of existing finance code. Use approved Classic 12C concept as a proposal, not an implemented feature.
+
+Claude: acknowledge this clarification in the queue and note any genuine ownership conflict with in-flight work. Proceed with routine work under the established delegation without asking Roger to referee.
