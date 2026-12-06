@@ -313,6 +313,8 @@ A program that is written and checked, and has not yet been on a calculator in t
 
 **FishLab** (beta ver02, 5 December 2026): a game, and the fifth of six that show principles of statistics: capture and recapture. Nobody can count the fish in the pond, so the student tags the fish of one net, lets them go, and counts the tags in a second net; then the student and a rule each guess how many fish the pond holds. A page of many ponds draws the rule's guesses beside the exact chances. A help page tells how the same idea counted ducks in 1930 and, in 2002, the victims of the war in Kosovo for an international court. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 50](verify/round50/README.md)).
 
+**CorrLab** (beta ver01, 5 December 2026): a game, and the sixth of six that show principles of statistics: guess the correlation. A plot shows some points, the student sets a guess of r on a slider with a finger, and the plot then shows its own r and its line of best fit. A page of many plots shows how much r changes from one sample to the next, beside the limits that Fisher's z gives. A help page tells how Francis Galton measured the idea in 1888 on the bodies of men. Checked and run on the Virtual Calculator; **not yet run on a G1 or a G2** ([round 52](verify/round52/README.md)).
+
 ---
 
 ## For programmers: where to find a feature
