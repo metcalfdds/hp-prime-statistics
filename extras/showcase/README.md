@@ -9,7 +9,7 @@ These programs are not *Statisticles*. Like Sudoku in `../sudoku/`, they are kep
 | Program | What it shows | Status |
 | --- | --- | --- |
 | `FieldLab_beta_ver01.txt` | **The electric field** of up to six charges: field lines from the + charges to the − charges, colored volt rings, charges that a finger drags, and a probe that gives the field and the voltage at a point. Help page 4 tells how the picture is drawn. | Checked and toured on the Virtual Calculator (round 58); not yet on a G1 or a G2. Change note: `docs/changes/FieldLab_beta_ver01_CHANGES.md`. |
-| (to come) | **A bridge truss**: a load dragged across a bridge, each bar colored by how hard it is stretched or squeezed. | Not yet written. |
+| `TrussLab_beta_ver01.txt` | **A truss bridge** (Warren, Pratt or Howe) with a load that a finger drags across: each bar blue when stretched and red when squeezed, thicker for a bigger force, and the picked bar's force for every place of the load in a plot under the bridge. Help page 4 tells how the forces are worked out. | Checked and toured on the Virtual Calculator (round 59); not yet on a G1 or a G2. Change note: `docs/changes/TrussLab_beta_ver01_CHANGES.md`. |
 | (to come) | **The Mandelbrot set**, in color, with a tap to zoom in. | Not yet written. |
 
-`FieldLab_beta_ver01_checked.zip` holds the file that the Virtual Calculator wrote back after Check, collected before anything ran, with a note on how to load it.
+Each program's `_checked.zip` holds the file that the Virtual Calculator wrote back after Check, collected before anything ran, with a note on how to load it.

@@ -1,0 +1,950 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// TRUSSLAB - beta ver01
+// A showcase of the HP Prime's graphics for the programmers' section
+//   of the Statisticles book: a truss bridge with a load that a finger
+//   drags across.  Each bar is colored by its force, blue for tension
+//   (stretched) and red for compression (squeezed), and drawn
+//   thicker for a bigger force.  A plot under the bridge shows the
+//   picked bar's force for every place of the load.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.  Not for the design of any structure.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_TrussLab_beta_ver01.py checks every number against
+//   Python.
+//
+// Run TrussLab() from the Program Catalog.  The list TS_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the truss (1 Warren, 2 Pratt, 3 Howe), the load in kN, its place
+//   in m from the left end, the largest tension in kN, the largest
+//   compression in kN, the left support's force in kN, the right
+//   support's force in kN}.
+//
+// THE BRIDGE
+//   24 m long, in 6 panels of 4 m; 1 m is 10 pixels.  The left end
+//   stands on a pin and the right end on a roller, so the supports
+//   push up only.  The load, from 10 kN to 100 kN, stands on the deck,
+//   which the bottom bars carry.  A load between two bottom joints is
+//   handed to those two joints by the lever rule.
+//   Warren: 13 joints and 23 bars (6 bottom, 5 top, 12 diagonals), in
+//     triangles with three equal sides of 4 m, 3.464 m high.
+//   Pratt: 12 joints and 21 bars (6 bottom, 4 top, 6 diagonals, 5
+//     uprights), 4 m high; the diagonals lean down toward the middle.
+//   Howe: the same, with the diagonals leaning up toward the middle.
+//   The two leaning end bars of the Pratt and the Howe are counted
+//   with the diagonals.
+//
+// THE FORCES
+//   The method of joints: the forces on each joint add up to nothing,
+//   across and up, which gives 2 equations for each joint, as many as
+//   the bars and the 3 support forces together (26 for the Warren, 24
+//   for the others).  jwSolve solves them by Gaussian elimination
+//   with partial pivoting, five times over, for a load of 1 at each
+//   of the bottom joints 2 to 6, once for each truss.  The forces for
+//   any load at any place are then a mix of two of those answers, so
+//   the page is drawn again at once while a finger drags the load.
+//   The plot under the bridge is the picked bar's influence line.
+//
+// THE SOURCES (help page 2)
+//   Howe's patent of 1840 and the Pratts' truss of 1844: Tennessee
+//   Department of Transportation, "History of a Truss Bridge".
+//   Warren and Monzani's English patent of 15 August 1848: Griggs,
+//   F. E., in STRUCTURE magazine (structuremag.org), on the Warren
+//   truss.  Each page's passage on the date was read, not the whole.
+//
+// CREDITS: written new.  D:\HP-Prime has two truss programs, Eddie
+//   Shore's WTRUSS (2015), which works out the supports' forces of a
+//   Warren truss, and RLado's PrimeMatTruss, matrix functions for the
+//   stiffness method; neither draws, and none of their code is here.
+//
+// beta ver01 (6 Dec 2026): first version.  Roger, 6 Dec 2026, 11:19:
+//   "I'm thinking in the Programmer's section add one example from
+//   physics, one from engineering, and one from mathematics that
+//   really show off the HP's graphics...."; for engineering he chose
+//   the bridge truss.
+// ============================================================
+
+EXPORT TS_VALS;
+
+// ---- the truss: its kind, the joints in metres and in pixels, the
+//      bars (two joints, a kind, a number within the kind), the count
+//      of each kind ----
+LOCAL jwType, jwNJ, jwJX, jwJY, jwQX, jwQY;
+LOCAL jwNB, jwB1, jwB2, jwBK, jwBN, jwKC;
+// ---- each bar's force for a load of 1 at each deck joint, the
+//      largest of them, and the answers kept for the three trusses ----
+LOCAL jwInf, jwMaxI, jwKeep, jwNames;
+// ---- the load in kN, its pixel across, the picked bar; the forces
+//      now, the supports' forces, the largest tension and compression ----
+LOCAL jwP, jwLX, jwSel, jwFc, jwRA, jwRB;
+LOCAL jwMaxT, jwMaxC, jwNote, jwTX, jwTY, jwMn;
+// ---- the house colours ----
+LOCAL jwBLUE, jwMAG, jwRED, jwGRN, jwORNG, jwGRAY;
+LOCAL jwFOOT, jwGRID, jwWHT, jwBLK, jwLBLU, jwLORG;
+LOCAL jwLRED;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- jwCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+jwCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+jwF(fmV, fmD)
+BEGIN
+  RETURN jwCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+jwPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+jwTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == jwMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+jwDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every CHOOSE: empty the key buffer and wait for the finger to
+// lift.
+jwAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  jwDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in jwTX, jwTY).
+jwWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  jwDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  jwTX := -1; jwTY := -1;
+  IF SIZE(wm1) > 0 THEN jwTX := wm1(1); jwTY := wm1(2); wk := -1; END;
+  jwDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+jwPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, jwWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+jwLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+jwPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, jwFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN jwWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE TRUSS
+// ------------------------------------------------------------
+
+// One bar added to the lists: from joint adA to joint adB, of kind
+// adK (1 bottom, 2 top, 3 diagonal, 4 upright).
+jwAddBar(adA, adB, adK)
+BEGIN
+  jwNB := jwNB + 1;
+  jwB1 := CONCAT(jwB1, {adA}); jwB2 := CONCAT(jwB2, {adB}); jwBK := CONCAT(jwBK, {adK});
+  jwKC(adK) := jwKC(adK) + 1;
+  jwBN := CONCAT(jwBN, {jwKC(adK)});
+END;
+
+// The joints and the bars of truss buT (1 Warren, 2 Pratt, 3 Howe),
+// in metres from the left support.  Joints 1 to 7 are the bottom
+// joints, 4 m apart; the others are the top joints.
+jwBuild(buT)
+BEGIN
+  LOCAL buI;
+  jwType := buT;
+  jwNB := 0; jwB1 := {}; jwB2 := {}; jwBK := {}; jwBN := {}; jwKC := {0, 0, 0, 0};
+  IF buT == 1 THEN
+    // Warren: triangles with three equal sides of 4 m, so the top
+    // joints stand over the middles of the bottom bars, 3.464 m up
+    jwNJ := 13;
+    jwJX := CONCAT(MAKELIST(4 * (buI - 1), buI, 1, 7), MAKELIST(4 * buI - 2, buI, 1, 6));
+    jwJY := CONCAT(MAKELIST(0, buI, 1, 7), MAKELIST(3.46410161514, buI, 1, 6));
+    FOR buI FROM 1 TO 6 DO jwAddBar(buI, buI + 1, 1); END;
+    FOR buI FROM 8 TO 12 DO jwAddBar(buI, buI + 1, 2); END;
+    FOR buI FROM 1 TO 6 DO
+      jwAddBar(buI, buI + 7, 3);
+      jwAddBar(buI + 7, buI + 1, 3);
+    END;
+  ELSE
+    // Pratt and Howe: square panels 4 m wide and 4 m high; top joints
+    // 8 to 12 stand over bottom joints 2 to 6
+    jwNJ := 12;
+    jwJX := CONCAT(MAKELIST(4 * (buI - 1), buI, 1, 7), MAKELIST(4 * buI, buI, 1, 5));
+    jwJY := CONCAT(MAKELIST(0, buI, 1, 7), MAKELIST(4, buI, 1, 5));
+    FOR buI FROM 1 TO 6 DO jwAddBar(buI, buI + 1, 1); END;
+    FOR buI FROM 8 TO 11 DO jwAddBar(buI, buI + 1, 2); END;
+    jwAddBar(1, 8, 3);
+    IF buT == 2 THEN
+      // Pratt: the diagonals lean down toward the middle
+      jwAddBar(8, 3, 3); jwAddBar(9, 4, 3); jwAddBar(11, 4, 3); jwAddBar(12, 5, 3);
+    ELSE
+      // Howe: the diagonals lean up toward the middle
+      jwAddBar(2, 9, 3); jwAddBar(3, 10, 3); jwAddBar(5, 10, 3); jwAddBar(6, 11, 3);
+    END;
+    jwAddBar(7, 12, 3);
+    FOR buI FROM 2 TO 6 DO jwAddBar(buI, buI + 6, 4); END;
+  END;
+  // the joints on the screen: 1 m is 10 pixels, the left support at
+  // (40, 92)
+  jwQX := MAKELIST(40 + ROUND(10 * jwJX(buI), 0), buI, 1, jwNJ);
+  jwQY := MAKELIST(92 - ROUND(10 * jwJY(buI), 0), buI, 1, jwNJ);
+END;
+
+// The method of joints.  Each joint stands still, so the pulls on it
+// add up to nothing, across and up: two equations for each joint.
+// The unknowns are the force in each bar (a pull, tension, counts as
+// +) and the three forces of the supports (across and up at the left
+// support, up at the right one).  The equations are solved five times
+// over, for a load of 1 at each of the bottom joints 2 to 6, by
+// Gaussian elimination with the largest number of each column as its
+// pivot.  jwInf(5 (b - 1) + k) is then the force in bar b for a load
+// of 1 at bottom joint k + 1.
+jwSolve()
+BEGIN
+  LOCAL soN, soW, soA, soB, soI, soJ;
+  LOCAL soDx, soDy, soL, soC, soR, soP;
+  LOCAL soF, soQ, soT, soK, soX, soS;
+  soN := 2 * jwNJ; soW := soN + 5;
+  soA := MAKELIST(0, soI, 1, soN * soW);
+  FOR soB FROM 1 TO jwNB DO
+    soI := jwB1(soB); soJ := jwB2(soB);
+    soDx := jwJX(soJ) - jwJX(soI); soDy := jwJY(soJ) - jwJY(soI);
+    soL := (soDx * soDx + soDy * soDy) ^ 0.5;
+    // a pull in the bar draws joint soI toward joint soJ, and soJ
+    // toward soI
+    soA((2 * soI - 2) * soW + soB) := soDx / soL;
+    soA((2 * soI - 1) * soW + soB) := soDy / soL;
+    soA((2 * soJ - 2) * soW + soB) := -soDx / soL;
+    soA((2 * soJ - 1) * soW + soB) := -soDy / soL;
+  END;
+  // the supports: joint 1 is held across and up, joint 7 up only
+  soA(jwNB + 1) := 1;
+  soA(soW + jwNB + 2) := 1;
+  soA(13 * soW + jwNB + 3) := 1;
+  // the five loads of 1, down, at bottom joints 2 to 6
+  FOR soK FROM 1 TO 5 DO soA((2 * soK + 1) * soW + soN + soK) := 1; END;
+  // ---- elimination ----
+  FOR soC FROM 1 TO soN DO
+    soP := soC; soF := ABS(soA((soC - 1) * soW + soC));
+    FOR soR FROM soC + 1 TO soN DO
+      IF ABS(soA((soR - 1) * soW + soC)) > soF THEN soF := ABS(soA((soR - 1) * soW + soC)); soP := soR; END;
+    END;
+    IF soP <> soC THEN
+      FOR soQ FROM soC TO soW DO
+        soT := soA((soC - 1) * soW + soQ);
+        soA((soC - 1) * soW + soQ) := soA((soP - 1) * soW + soQ);
+        soA((soP - 1) * soW + soQ) := soT;
+      END;
+    END;
+    soT := soA((soC - 1) * soW + soC);
+    FOR soR FROM soC + 1 TO soN DO
+      soF := soA((soR - 1) * soW + soC);
+      // most of the numbers are 0, and a row with a 0 here is left alone
+      IF soF <> 0 THEN
+        soF := soF / soT;
+        FOR soQ FROM soC + 1 TO soW DO
+          soA((soR - 1) * soW + soQ) := soA((soR - 1) * soW + soQ) - soF * soA((soC - 1) * soW + soQ);
+        END;
+        soA((soR - 1) * soW + soC) := 0;
+      END;
+    END;
+  END;
+  // ---- back substitution, once for each load ----
+  jwInf := MAKELIST(0, soI, 1, 5 * jwNB);
+  soX := MAKELIST(0, soI, 1, soN);
+  FOR soK FROM 1 TO 5 DO
+    soR := soN;
+    WHILE soR >= 1 DO
+      soS := soA((soR - 1) * soW + soN + soK);
+      FOR soQ FROM soR + 1 TO soN DO soS := soS - soA((soR - 1) * soW + soQ) * soX(soQ); END;
+      soX(soR) := soS / soA((soR - 1) * soW + soR);
+      soR := soR - 1;
+    END;
+    FOR soB FROM 1 TO jwNB DO
+      // a force below a billionth of the load is a bar with no force
+      IF ABS(soX(soB)) < 0.000000001 THEN soX(soB) := 0; END;
+      jwInf(5 * (soB - 1) + soK) := soX(soB);
+    END;
+  END;
+  jwMaxI := 0;
+  FOR soI FROM 1 TO 5 * jwNB DO jwMaxI := MAX(jwMaxI, ABS(jwInf(soI))); END;
+END;
+
+// Truss stT made the truss of the page: its joints and bars, and its
+// forces for a load of 1, worked out the first time and kept.
+jwSetType(stT)
+BEGIN
+  LOCAL stI;
+  jwBuild(stT);
+  IF SIZE(jwKeep(stT)) == 0 THEN
+    RECT_P(G0, 30, 100, 289, 136, jwORNG, #FFF0DCh);
+    TEXTOUT_P("Working out the " + jwNames(stT) + " truss ...", G0, 40, 112, 1, jwBLK, 240);
+    jwSolve();
+    jwKeep(stT) := jwInf;
+  ELSE
+    jwInf := jwKeep(stT);
+    jwMaxI := 0;
+    FOR stI FROM 1 TO 5 * jwNB DO jwMaxI := MAX(jwMaxI, ABS(jwInf(stI))); END;
+  END;
+  // the picked bar: the third bottom bar
+  jwSel := 3;
+END;
+
+// The force in bar inB for a load of 1 at bottom joint inK + 1, where
+// inK runs from 0 to 6: a load on a support (0 or 6) goes straight
+// into the support, and no bar feels it.
+jwI(inB, inK)
+BEGIN
+  IF inK < 1 OR inK > 5 THEN RETURN 0; END;
+  RETURN jwInf(5 * (inB - 1) + inK);
+END;
+
+// The forces for the load where it stands.  The deck hands a load
+// between two joints to those two joints, more to the nearer one
+// (the lever rule), so each bar's force is a mix of its forces for
+// the two joints.  Also the two supports' forces, and the largest
+// tension and the largest compression.
+jwForce()
+BEGIN
+  LOCAL foX, foP, foF, foB, foV;
+  foX := (jwLX - 40) / 10;
+  foP := MIN(5, IP(foX / 4));
+  foF := foX / 4 - foP;
+  jwFc := MAKELIST(0, foB, 1, jwNB);
+  jwMaxT := 0; jwMaxC := 0;
+  FOR foB FROM 1 TO jwNB DO
+    foV := jwP * ((1 - foF) * jwI(foB, foP) + foF * jwI(foB, foP + 1));
+    jwFc(foB) := foV;
+    jwMaxT := MAX(jwMaxT, foV);
+    jwMaxC := MAX(jwMaxC, -foV);
+  END;
+  jwRA := jwP * (1 - foX / 24);
+  jwRB := jwP * foX / 24;
+END;
+
+// A force in kN as text, with one decimal and no sign.  A very small
+// number is added first, so that a force of exactly 12.25 is 12.3 on
+// the calculator's 12 digits as it is on paper.
+jwKN(knV)
+BEGIN
+  RETURN jwF(ABS(knV) + 0.0000001, 1);
+END;
+
+// The name of bar nmB: "Diagonal 2 of 6".
+jwBarName(nmB)
+BEGIN
+  LOCAL nmL;
+  nmL := {"Bottom bar", "Top bar", "Diagonal", "Upright"};
+  RETURN nmL(jwBK(nmB)) + " " + jwF(jwBN(nmB), 0) + " of " + jwF(jwKC(jwBK(nmB)), 0);
+END;
+
+// What bar stB does now: "35.4 kN of tension (stretched)".  A force
+// that would show as 0.0 is no force.
+jwState(stB)
+BEGIN
+  IF ABS(jwFc(stB)) < 0.05 THEN RETURN "no force"; END;
+  IF jwFc(stB) > 0 THEN RETURN jwKN(jwFc(stB)) + " kN of tension (stretched)"; END;
+  RETURN jwKN(jwFc(stB)) + " kN of compression (squeezed)";
+END;
+
+// The colour of a force: blue for tension, red for compression, gray
+// for none.
+jwCol(coV)
+BEGIN
+  IF ABS(coV) < 0.05 THEN RETURN jwGRAY; END;
+  IF coV > 0 THEN RETURN jwBLUE; END;
+  RETURN jwRED;
+END;
+
+
+// ------------------------------------------------------------
+// DRAWING
+// ------------------------------------------------------------
+
+// An arrowhead in G1 whose tip is at (hdX, hdY), pointing down
+// (hdD = 1) or up (hdD = -1).
+jwHead(hdX, hdY, hdD, hdC)
+BEGIN
+  FILLPOLY_P(G1, {{hdX, hdY}, {hdX - 4, hdY - 7 * hdD}, {hdX + 4, hdY - 7 * hdD}}, hdC);
+END;
+
+// Bar brB in G1: a strip whose width grows with its force, from 1
+// pixel to 8 pixels at the largest force that a load of 100 kN can
+// put into any bar of this truss; its colour says tension or
+// compression.  The picked bar has a green line along each side.
+jwBar(brB)
+BEGIN
+  LOCAL brX1, brY1, brX2, brY2, brL, brH;
+  LOCAL brNx, brNy, brC;
+  brX1 := jwQX(jwB1(brB)); brY1 := jwQY(jwB1(brB));
+  brX2 := jwQX(jwB2(brB)); brY2 := jwQY(jwB2(brB));
+  brL := ((brX2 - brX1) ^ 2 + (brY2 - brY1) ^ 2) ^ 0.5;
+  brC := jwCol(jwFc(brB));
+  brH := 0;
+  IF brC <> jwGRAY THEN brH := (1 + 7 * ABS(jwFc(brB)) / (100 * jwMaxI)) / 2; END;
+  // the unit arrow across the bar
+  brNx := -(brY2 - brY1) / brL; brNy := (brX2 - brX1) / brL;
+  IF brH > 0.5 THEN
+    FILLPOLY_P(G1, {{brX1 + brH * brNx, brY1 + brH * brNy}, {brX2 + brH * brNx, brY2 + brH * brNy},
+      {brX2 - brH * brNx, brY2 - brH * brNy}, {brX1 - brH * brNx, brY1 - brH * brNy}}, brC);
+  END;
+  LINE_P(G1, brX1, brY1, brX2, brY2, brC);
+  IF brB == jwSel THEN
+    brH := brH + 3;
+    LINE_P(G1, brX1 + brH * brNx, brY1 + brH * brNy, brX2 + brH * brNx, brY2 + brH * brNy, jwGRN);
+    LINE_P(G1, brX1 - brH * brNx, brY1 - brH * brNy, brX2 - brH * brNx, brY2 - brH * brNy, jwGRN);
+  END;
+END;
+
+// A text in G1 that ends at x = rtX.
+jwRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := jwTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The bridge in G1: the bars, the joints, the two supports with their
+// forces, and the load.
+jwBridge()
+BEGIN
+  LOCAL bgB, bgJ, bgS, bgW;
+  FOR bgB FROM 1 TO jwNB DO jwBar(bgB); END;
+  FOR bgJ FROM 1 TO jwNJ DO
+    RECT_P(G1, jwQX(bgJ) - 2, jwQY(bgJ) - 2, jwQX(bgJ) + 2, jwQY(bgJ) + 2, jwBLK, jwWHT);
+  END;
+  // the supports: a pin on the left, a roller on the right
+  FILLPOLY_P(G1, {{40, 95}, {33, 105}, {47, 105}}, jwGRAY);
+  FILLPOLY_P(G1, {{280, 95}, {273, 102}, {287, 102}}, jwGRAY);
+  RECT_P(G1, 274, 103, 277, 105, jwGRAY, jwGRAY);
+  RECT_P(G1, 283, 103, 286, 105, jwGRAY, jwGRAY);
+  LINE_P(G1, 26, 106, 54, 106, jwGRAY);
+  LINE_P(G1, 266, 106, 294, 106, jwGRAY);
+  // the supports' forces, up
+  LINE_P(G1, 40, 124, 40, 110, jwGRN); jwHead(40, 108, -1, jwGRN);
+  LINE_P(G1, 280, 124, 280, 110, jwGRN); jwHead(280, 108, -1, jwGRN);
+  TEXTOUT_P(jwKN(jwRA) + " kN up", G1, 4, 127, 1, jwGRN, 100);
+  jwRt(jwKN(jwRB) + " kN up", 316, 127, jwGRN);
+  // the load, down
+  LINE_P(G1, jwLX, 96, jwLX, 112, jwBLK);
+  LINE_P(G1, jwLX + 1, 96, jwLX + 1, 112, jwBLK);
+  jwHead(jwLX, 119, 1, jwBLK);
+  bgS := jwF(jwP, 0) + " kN";
+  bgW := jwTW(bgS);
+  IF jwLX > 230 THEN
+    TEXTOUT_P(bgS, G1, jwLX - 8 - bgW, 108, 1, jwBLK, bgW + 2);
+  ELSE
+    TEXTOUT_P(bgS, G1, jwLX + 8, 108, 1, jwBLK, bgW + 2);
+  END;
+END;
+
+// The plot under the bridge: the picked bar's force for every place
+// of the load, drawn right under that place.  Blue above the middle
+// line is tension, red below it is compression.  The frame runs from
+// x = 40 to 280 and from y = 154 to 210, with no force at y = 182.
+jwPlot()
+BEGIN
+  LOCAL plK, plS, plV0, plV1, plX0, plX1;
+  LOCAL plY0, plY1, plXz, plNow, plF, plP;
+  TEXTOUT_P(jwBarName(jwSel) + ": its force (kN) for each place of the load", G1, 4, 140, 1, jwGRAY, 312);
+  RECT_P(G1, 40, 154, 280, 210, jwGRID, jwWHT);
+  // the largest force that the load can put into this bar
+  plS := 0;
+  FOR plK FROM 1 TO 5 DO plS := MAX(plS, ABS(jwI(jwSel, plK))); END;
+  plS := plS * jwP;
+  IF plS < 0.05 THEN
+    LINE_P(G1, 40, 182, 280, 182, jwGRAY);
+    TEXTOUT_P("This bar has no force wherever the load stands.", G1, 46, 160, 1, jwGRAY, 230);
+  ELSE
+    FOR plK FROM 0 TO 5 DO
+      plV0 := jwP * jwI(jwSel, plK); plV1 := jwP * jwI(jwSel, plK + 1);
+      plX0 := 40 + 40 * plK; plX1 := plX0 + 40;
+      plY0 := 182 - 24 * plV0 / plS; plY1 := 182 - 24 * plV1 / plS;
+      IF plV0 * plV1 >= 0 THEN
+        // one colour over this panel
+        IF plV0 + plV1 <> 0 THEN
+          FILLPOLY_P(G1, {{plX0, 182}, {plX0, plY0}, {plX1, plY1}, {plX1, 182}}, IFTE(plV0 + plV1 > 0, jwLBLU, jwLRED));
+        END;
+      ELSE
+        // the force changes sign inside this panel
+        plXz := plX0 + 40 * plV0 / (plV0 - plV1);
+        FILLPOLY_P(G1, {{plX0, 182}, {plX0, plY0}, {plXz, 182}}, IFTE(plV0 > 0, jwLBLU, jwLRED));
+        FILLPOLY_P(G1, {{plXz, 182}, {plX1, plY1}, {plX1, 182}}, IFTE(plV1 > 0, jwLBLU, jwLRED));
+      END;
+      LINE_P(G1, plX0, plY0, plX1, plY1, jwBLK);
+    END;
+    LINE_P(G1, 40, 182, 280, 182, jwGRAY);
+    jwRt("+" + jwKN(plS), 37, 156, jwBLUE);
+    jwRt("0", 37, 176, jwGRAY);
+    jwRt(jwMn + jwKN(plS), 37, 198, jwRED);
+    // the load's place now, and the bar's force now
+    plNow := jwFc(jwSel);
+    LINE_P(G1, jwLX, 155, jwLX, 209, jwGRAY);
+    plP := 182 - 24 * plNow / plS;
+    RECT_P(G1, jwLX - 2, plP - 2, jwLX + 2, plP + 2, jwBLK, jwCol(plNow));
+  END;
+END;
+
+// The soft keys.
+jwMenuKeys()
+BEGIN
+  DRAWMENU({"Truss", "Roll", "Load +", "Load " + jwMn, "Help", "Menu"});
+END;
+
+// The whole page.
+jwDraw()
+BEGIN
+  DIMGROB_P(G1, 320, 240, jwWHT);
+  TEXTOUT_P(jwNames(jwType) + " truss, 24 m: a load of " + jwF(jwP, 0) + " kN, " + jwF((jwLX - 40) / 10, 1) + " m from the left end", G1, 4, 2, 1, jwBLK, 314);
+  IF DIM(jwNote) > 0 THEN
+    TEXTOUT_P(jwNote, G1, 4, 15, 1, jwORNG, 314);
+  ELSE
+    TEXTOUT_P(jwBarName(jwSel) + ": " + jwState(jwSel), G1, 4, 15, 1, jwCol(jwFc(jwSel)), 314);
+  END;
+  TEXTOUT_P("Blue = tension (stretched).  Red = compression (squeezed).", G1, 4, 28, 1, jwGRAY, 314);
+  jwBridge();
+  jwPlot();
+  BLIT_P(G0, 0, 0, G1);
+  jwMenuKeys();
+END;
+
+
+// ------------------------------------------------------------
+// TAPS, DRAGS AND KEYS
+// ------------------------------------------------------------
+
+// The bar nearest the pixel (nrX, nrY), when it is within 6 pixels of
+// the bar's middle line; 0 when no bar is.
+jwNear(nrX, nrY)
+BEGIN
+  LOCAL nrB, nrD, nrBest, nrBD, nrT, nrL;
+  LOCAL nrX1, nrY1, nrDx, nrDy;
+  nrBest := 0; nrBD := 6.5;
+  FOR nrB FROM 1 TO jwNB DO
+    nrX1 := jwQX(jwB1(nrB)); nrY1 := jwQY(jwB1(nrB));
+    nrDx := jwQX(jwB2(nrB)) - nrX1; nrDy := jwQY(jwB2(nrB)) - nrY1;
+    nrL := nrDx * nrDx + nrDy * nrDy;
+    // the place along the bar that is nearest the tap, from 0 to 1
+    nrT := MAX(0, MIN(1, ((nrX - nrX1) * nrDx + (nrY - nrY1) * nrDy) / nrL));
+    nrD := ((nrX - nrX1 - nrT * nrDx) ^ 2 + (nrY - nrY1 - nrT * nrDy) ^ 2) ^ 0.5;
+    IF nrD < nrBD THEN nrBD := nrD; nrBest := nrB; END;
+  END;
+  RETURN nrBest;
+END;
+
+// The load put at the pixel lxX across, kept on the bridge.
+jwSetX(lxX)
+BEGIN
+  jwLX := ROUND(MIN(280, MAX(40, lxX)), 0);
+END;
+
+// A finger on the bridge or on the plot at (prX, prY).  A finger that
+// moves drags the load, and the bars change as it goes.  A tap, with
+// no move, picks the bar it is on, or puts the load there.  The wait
+// for the lift has a limit of 60 seconds (TICKS), because a MOUSE
+// reading can stay "down" on some hardware.
+jwPress(prX, prY)
+BEGIN
+  LOCAL prM, prM1, prT, prMv, prB, prO;
+  prMv := 0; prT := TICKS;
+  REPEAT
+    prM := MOUSE;
+    prM1 := prM(1);
+    IF SIZE(prM1) > 0 THEN
+      IF prMv == 0 AND ABS(prM1(1) - prX) + ABS(prM1(2) - prY) > 4 THEN prMv := 1; END;
+      IF prMv == 1 THEN
+        prO := jwLX;
+        jwSetX(prM1(1));
+        IF jwLX <> prO THEN jwForce(); jwDraw(); END;
+      END;
+    END;
+  UNTIL SIZE(prM1) == 0 OR TICKS - prT > 60000;
+  IF prMv == 0 THEN
+    prB := 0;
+    IF prY < 136 THEN prB := jwNear(prX, prY); END;
+    IF prB > 0 THEN jwSel := prB; ELSE jwSetX(prX); END;
+  END;
+END;
+
+// Roll: the load rolls across the bridge from the left end to the
+// right end in 49 steps of half a metre, each shown for at least 60
+// thousandths of a second, and then stands where it stood before.  A
+// key or a finger stops it.
+jwRoll()
+BEGIN
+  LOCAL roI, roO, roT, roGo, roM, roM1;
+  roO := jwLX; roGo := 1; roI := 0;
+  jwDrain();
+  WHILE roGo == 1 AND roI <= 48 DO
+    jwLX := 40 + 5 * roI;
+    jwForce();
+    jwDraw();
+    roT := TICKS;
+    REPEAT
+      IF GETKEY > -1 THEN roGo := 0; END;
+      roM := MOUSE;
+      roM1 := roM(1);
+      IF SIZE(roM1) > 0 THEN roGo := 0; END;
+    UNTIL roGo == 0 OR TICKS - roT >= 60;
+    roI := roI + 1;
+  END;
+  jwLX := roO;
+  jwAfter();
+END;
+
+// The load made bigger or smaller by 10 kN, from 10 kN to 100 kN.
+jwLoad(ldD)
+BEGIN
+  IF jwP + ldD < 10 OR jwP + ldD > 100 THEN
+    jwNote := "The load is from 10 kN to 100 kN here; it stays at " + jwF(jwP, 0) + " kN.";
+    RETURN 0;
+  END;
+  jwP := jwP + ldD;
+  RETURN 1;
+END;
+
+// The bar with the largest force now is picked.
+jwBusy()
+BEGIN
+  LOCAL byB, byV;
+  byV := -1;
+  FOR byB FROM 1 TO jwNB DO
+    IF ABS(jwFc(byB)) > byV + 0.0000001 THEN byV := ABS(jwFc(byB)); jwSel := byB; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+jwHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  jwPage("TrussLab help 1/4: What you see", jwBLUE, jwLBLU);
+  jwLn("A truss is a frame of straight bars joined at their ends,", 30, jwBLK);
+  jwLn("and many bridges are trusses.  This bridge is 24 m long,", 43, jwBLK);
+  jwLn("and it stands on a support at each end.", 56, jwBLK);
+  jwLn("A load on the bridge pulls on some bars and pushes on", 74, jwBLK);
+  jwLn("others.  A bar that is pulled is stretched: it is in tension,", 87, jwBLUE);
+  jwLn("and it is drawn blue.  A bar that is pushed is squeezed: it", 100, jwRED);
+  jwLn("is in compression, and it is drawn red.  A thicker bar has a", 113, jwRED);
+  jwLn("bigger force, and a thin gray bar has none.", 126, jwGRAY);
+  jwLn("The forces are in kN (kilonewtons).  A weight of about 100", 144, jwBLK);
+  jwLn("kilograms presses down with 1 kN, so the load of 50 kN at", 157, jwBLK);
+  jwLn("the start is like a truck of about 5 tonnes.", 170, jwBLK);
+  jwLn("The green arrows are the pushes of the two supports.", 188, jwGRN);
+  hpK := jwPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  jwPage("TrussLab help 2/4: Three famous trusses", jwBLUE, jwWHT);
+  jwLn("William Howe patented his truss in 1840.  Its diagonals", 30, jwBLK);
+  jwLn("lean up toward the middle.  With a load in the middle they", 43, jwBLK);
+  jwLn("are squeezed and the uprights are stretched, which suited", 56, jwBLK);
+  jwLn("wooden diagonals and iron rods for uprights.", 69, jwBLK);
+  jwLn("In 1844 Caleb Pratt and his son Thomas turned the", 87, jwBLUE);
+  jwLn("diagonals the other way: now they are stretched, and the", 100, jwBLUE);
+  jwLn("uprights are squeezed.", 113, jwBLUE);
+  jwLn("In 1848 James Warren and Willoughby Monzani patented", 131, jwMAG);
+  jwLn("in England a truss of plain triangles with no uprights.", 144, jwMAG);
+  jwLn("Tap Truss to go from one to the next, put the load in the", 162, jwGRN);
+  jwLn("middle, and compare the colors of the diagonals.", 175, jwGRN);
+  hpK := jwPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  jwPage("TrussLab help 3/4: Try it", jwBLUE, jwWHT);
+  jwLn("Drag the load with your finger, on the bridge or on the", 30, jwBLK);
+  jwLn("plot: the bars change color and width as it moves.  The", 43, jwBLK);
+  jwLn("left and right arrow keys move it half a metre.", 56, jwBLK);
+  jwLn("Tap a bar to pick it (green lines mark it), or use the up", 74, jwGRN);
+  jwLn("and down arrow keys.  The plot under the bridge shows the", 87, jwGRN);
+  jwLn("picked bar's force for every place of the load.  Engineers", 100, jwGRN);
+  jwLn("call this plot the bar's influence line.", 113, jwGRN);
+  jwLn("Roll sends the load across the bridge.  Load + and Load " + jwMn, 131, jwBLK);
+  jwLn("change it by 10 kN, from 10 kN to 100 kN.", 144, jwBLK);
+  jwLn("Pick a diagonal near the middle and roll the load: the bar", 162, jwMAG);
+  jwLn("is stretched for part of the way and squeezed for the", 175, jwMAG);
+  jwLn("rest.  A bridge has to be built for both.", 188, jwMAG);
+  hpK := jwPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  jwPage("TrussLab help 4/4: How it is worked out", jwBLUE, jwWHT);
+  jwLn("Every joint stands still, so the forces on it add up to", 30, jwBLK);
+  jwLn("nothing, across and up: two equations for each joint (the", 43, jwBLK);
+  jwLn("method of joints).  The Warren truss has 13 joints, so it", 56, jwBLK);
+  jwLn("has 26 equations, for its 23 bars and 3 support forces.", 69, jwBLK);
+  jwLn("The program solves them by Gaussian elimination, once for", 87, jwMAG);
+  jwLn("a load of 1 at each joint of the deck.  After that, the", 100, jwMAG);
+  jwLn("forces for any load anywhere are a few multiplications, so", 113, jwMAG);
+  jwLn("the picture keeps up with your finger.", 126, jwMAG);
+  jwLn("Each bar is a FILLPOLY_P strip, drawn in G1 and copied to", 144, jwBLUE);
+  jwLn("the screen in one piece.", 157, jwBLUE);
+  jwLn("TS_VALS in Home holds the truss (1 Warren, 2 Pratt, 3", 175, jwGRN);
+  jwLn("Howe), the load and its place, and the largest forces.", 188, jwGRN);
+  jwLn("Written new for the Prime; a teaching aid, not for design.", 203, jwORNG);
+  hpK := jwPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+jwMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "TrussLab", {"Warren truss", "Pratt truss", "Howe truss", "Roll the load across",
+    "The bar with the most force", "Help", "Quit"});
+  jwAfter();
+  IF muI >= 1 AND muI <= 3 THEN jwSetType(muI); END;
+  IF muI == 4 THEN jwRoll(); END;
+  IF muI == 5 THEN jwForce(); jwBusy(); END;
+  IF muI == 6 THEN jwHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+jwInit()
+BEGIN
+  // ---- house colours ----
+  jwBLUE := #003CC8h; jwMAG := #C800C8h; jwRED := #FF0000h;
+  jwGRN := #008C3Ch; jwORNG := #FF4500h; jwGRAY := #5A5A5Ah;
+  jwFOOT := #1E90FFh; jwGRID := #E1E4EBh; jwWHT := #FFFFFFh;
+  jwBLK := #000000h; jwLBLU := #DCE6FFh; jwLORG := #FFF0DCh;
+  jwLRED := #FFD2C8h;
+  // ---- the minus sign that STRING writes ----
+  jwMn := CHAR(8722);
+  jwNames := {"Warren", "Pratt", "Howe"};
+  jwKeep := {{}, {}, {}};
+  jwTX := -1; jwTY := -1;
+  jwNote := "";
+  jwP := 50; jwLX := 160;
+  jwSetType(1);
+  jwForce();
+  TS_VALS := {};
+END;
+
+// TS_VALS: the last numbers, kept in Home.
+jwVals()
+BEGIN
+  TS_VALS := {jwType, jwP, (jwLX - 40) / 10, jwMaxT, jwMaxC, jwRA, jwRB};
+END;
+
+// The opening page.
+jwWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, jwWHT);
+  RECT_P(G1, 4, 4, 315, 235, jwORNG, jwLORG);
+  TEXTOUT_P("TrussLab", G1, 14, 10, 3, jwBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, jwGRAY, 64);
+  TEXTOUT_P("A truss bridge with a load that your finger drags across.", G1, 14, 36, 1, jwBLK, 292);
+  TEXTOUT_P("Each bar turns blue when the load stretches it and red", G1, 14, 56, 1, jwBLK, 292);
+  TEXTOUT_P("when the load squeezes it, and a bar with a bigger force", G1, 14, 69, 1, jwBLK, 292);
+  TEXTOUT_P("is drawn thicker.  Three famous trusses: Warren, Pratt,", G1, 14, 82, 1, jwBLK, 292);
+  TEXTOUT_P("and Howe.", G1, 14, 95, 1, jwBLK, 292);
+  TEXTOUT_P("A showcase of the Prime's graphics, for programmers:", G1, 14, 115, 1, jwGRN, 292);
+  TEXTOUT_P("Help page 4 tells how the forces are worked out.", G1, 14, 128, 1, jwGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, jwFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  jwWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT TrussLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
+  LOCAL mnX, mnY;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  jwInit();
+  jwWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    jwForce();
+    jwVals();
+    jwDraw();
+    jwNote := "";                      // a note lasts one frame
+    // wait for a key or a finger
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    jwDrain();
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        jwDrain();
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF mnY >= 40 THEN jwPress(mnX, mnY); ELSE jwDrain(); END;
+      END;
+    ELSE
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 THEN jwSetX(jwLX - 5); END;              // Left = the load half a metre left
+      IF mnK == 8 THEN jwSetX(jwLX + 5); END;              // Right
+      IF mnK == 2 THEN jwSel := IFTE(jwSel == 1, jwNB, jwSel - 1); END;   // Up = the bar before
+      IF mnK == 12 THEN jwSel := IFTE(jwSel == jwNB, 1, jwSel + 1); END;  // Down = the next bar
+      IF mnK == 50 THEN mnAct := 3; END;                   // + = Load +
+      IF mnK == 45 THEN mnAct := 4; END;                   // - = Load -
+    END;
+    IF mnAct == 1 THEN jwSetType(IFTE(jwType == 3, 1, jwType + 1)); END;
+    IF mnAct == 2 THEN jwRoll(); END;
+    IF mnAct == 3 THEN jwLoad(10); END;
+    IF mnAct == 4 THEN jwLoad(-10); END;
+    IF mnAct == 5 THEN jwHelp(); END;
+    IF mnAct == 6 THEN mnGo := jwMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in TS_VALS.
+  jwForce();
+  jwVals();
+  mnS := "TrussLab: " + jwNames(jwType) + " truss, " + jwF(jwP, 0) + " kN at " + jwF((jwLX - 40) / 10, 1) + " m; see TS_VALS";
+  RETURN mnS;
+END;
