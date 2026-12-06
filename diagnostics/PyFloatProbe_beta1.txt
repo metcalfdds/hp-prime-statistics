@@ -1,0 +1,65 @@
+#pragma mode( separator(.,;) integer(h32) )
+// PyFloatProbe beta1 (6 Dec 2026, round 60): how many bits a MicroPython float has on
+// the Prime, how long 100,000 steps of z -> z^2 + c take in Python and in PPL, and
+// whether hpprime.fillrect(gr, x, y, w, h, edge, fill) fills on the screen.
+// The answers go into PF_OUT: {the bits, Python ms, PPL ms, 1 when Python ran}.
+EXPORT PF_OUT;
+EXPORT PF_PY;
+
+#PYTHON pfProbe
+from hpprime import eval as ppl, fillrect
+def main():
+    e = 1.0
+    b = 0
+    while 1.0 + e / 2 != 1.0:
+        e = e / 2
+        b = b + 1
+    t0 = int(float(ppl("TICKS")))
+    cr = -0.75
+    ci = 0.1
+    n = 0
+    zr = 0.0
+    zi = 0.0
+    while n < 100000:
+        zr2 = zr * zr
+        zi2 = zi * zi
+        if zr2 + zi2 > 4.0:
+            zr = 0.0
+            zi = 0.0
+        zi = 2.0 * zr * zi + ci
+        zr = zr2 - zi2 + cr
+        n = n + 1
+    t1 = int(float(ppl("TICKS")))
+    fillrect(0, 100, 100, 60, 40, 0xFF0000, 0x00AA00)
+    ppl("PF_PY:={" + str(b) + "," + str(t1 - t0) + "}")
+main()
+#END
+
+EXPORT PyFloatProbe()
+BEGIN
+  LOCAL pfT, pfN, pfR, pfI, pfZr, pfZi;
+  LOCAL pfZ2, pfI2, pfOK;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;
+  RECT_P(G0, 0, 0, 319, 239, #FFFFFFh, #FFFFFFh);
+  PF_PY := {-1, -1};
+  IFERR PYTHON(pfProbe); THEN END;
+  pfOK := 0;
+  IFERR
+    IF PF_PY(1) > 0 THEN pfOK := 1; END;
+  THEN
+    pfOK := 0;
+  END;
+  pfT := TICKS;
+  pfZr := 0; pfZi := 0;
+  FOR pfN FROM 1 TO 10000 DO
+    pfZ2 := pfZr * pfZr; pfI2 := pfZi * pfZi;
+    IF pfZ2 + pfI2 > 4 THEN pfZr := 0; pfZi := 0; END;
+    pfZi := 2 * pfZr * pfZi + 0.1;
+    pfZr := pfZ2 - pfI2 - 0.75;
+  END;
+  pfT := TICKS - pfT;
+  PF_OUT := {PF_PY(1), PF_PY(2), 10 * pfT, pfOK};
+  TEXTOUT_P("PF_OUT = " + STRING(PF_OUT), G0, 10, 10, 2, #000000h, 300);
+  WAIT(-1);
+  RETURN PF_OUT;
+END;

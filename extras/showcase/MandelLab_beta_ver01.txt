@@ -1,0 +1,889 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// MANDELLAB - beta ver01
+// A showcase of the HP Prime's graphics for the programmers' section
+//   of the Statisticles book: the Mandelbrot set in color.  A tap
+//   zooms in 4 times about the place tapped.  MicroPython draws the
+//   picture, and PPL runs the page; if Python does not answer, PPL
+//   draws the same picture itself.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e, with the Python
+//   engine run in CPython beside it) and on the HP Prime Virtual
+//   Calculator; not yet on a G1 or a G2.
+//   verify_MandelLab_beta_ver01.py checks every pixel against Python.
+//
+// Run MandelLab() from the Program Catalog.  The list MB_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the middle across, the middle up, the width, the steps, the
+//   engine that drew the last picture (1 MicroPython, 2 PPL), the
+//   milliseconds it took}.  MB_CX, MB_CY, MB_W, MB_IT, MB_PAL and
+//   MB_OUT are the bridge to the Python engine.
+//
+// THE PICTURE
+//   320 by 192 pixels, from y = 26 to 217, under a band of two lines.
+//   The pixel (x, y) is c = a + bi with a = CX + (x - 159.5) W / 320
+//   and b = CY - (y - 95.5) W / 320, where (CX, CY) is the middle and
+//   W the width.  z starts at 0 and becomes z^2 + c until it is more
+//   than 2 from 0, or for at most the number of steps (32 to 1,024;
+//   64 at the start).  A point whose z stays is black; any other point
+//   takes colour (steps MOD 32) of the palette, 32 colours made from
+//   four key colours with 8 steps between each two.  No steps are
+//   spent on the main cardioid and the disc of radius 1/4 about -1,
+//   which a formula shows are in the set.
+//   The picture comes in four passes: blocks of 8 by 8 pixels, then 4,
+//   2 and 1, each point worked out once, so the whole picture shows
+//   at once and then sharpens.  A key or a finger stops it.
+//   A tap zooms in 4 times about the pixel tapped, down to a width of
+//   1E-10 with MicroPython (52 binary digits, read on the Virtual
+//   Calculator by diagnostics/PyFloatProbe_beta1.txt) and 3E-7 with
+//   PPL (12 decimal digits): a pixel is then at least 700 times and at
+//   least 90 times the step between two numbers that the engine holds
+//   from 2 to 4 and from 1 to 10.  The middle is a PPL number of 12
+//   digits, so the picture is also kept at least 640 times the step of
+//   the middle's 12th digit wide (6.4E-10 for a middle from 0.1 to 1,
+//   6.4E-9 from 1 to 10): a tap then lands within a quarter of a pixel
+//   of the place tapped.  Out zooms out 4 times, to 15.36 wide.
+//   Deep in, with 512 steps, a point near the edge is worked out
+//   through hundreds of steps, and each step rounds: PPL's 12 digits
+//   get about 2 pixels in 100 a step or more off, and MicroPython's 52
+//   binary digits fewer than 1 in 200 (beside the steps worked out in
+//   34 digits: verify_MandelLab_beta_ver01.py, check A5).
+//   The whole set: middle -0.75, 3.84 wide, so that its 192 rows
+//   reach 1.152 up and down and the set (to about 1.12) fits.
+//
+// THE SOURCES (help page 1)
+//   Horgan, J. (1990), on the Mandelbrot set, Scientific American: that
+//   Mandelbrot made recognizable pictures of the set from late 1979,
+//   and that Douady and Hubbard named it after him in the early 1980s.
+//   The passages were read, not the whole article.
+//
+// CREDITS: written new.  D:\HP-Prime has Mandelbrot programs by Stefan
+//   Wolfrum (2013, PPL), Simon Bryntse (2024, GPL) and Gunter Schink
+//   (Mandelbrot Explorer, Python, 2021-2022), and a Julia set program.
+//   The stretched picture while a zoom is worked out is Schink's idea,
+//   as the Project's Technique Catalog describes it; none of the code of
+//   any of them is here.
+//
+// beta ver01 (6 Dec 2026): first version.  Roger, 6 Dec 2026, 11:19:
+//   "I'm thinking in the Programmer's section add one example from
+//   physics, one from engineering, and one from mathematics that
+//   really show off the HP's graphics...."; for mathematics he chose
+//   the Mandelbrot set.
+// ============================================================
+
+EXPORT MB_CX, MB_CY, MB_W, MB_IT, MB_PAL, MB_OUT;
+EXPORT MB_VALS;
+
+// ---- the view: the middle, the width, the steps; the palette and
+//      its 32 colours; the views before, for Back ----
+LOCAL zkCX, zkCY, zkW, zkIt, zkPal, zkPL;
+LOCAL zkHist, zkDirty, zkNote, zkPrev;
+// ---- the engine: 1 to try MicroPython; the engine that drew the
+//      last picture (1 Python, 2 PPL); 1 when that picture is whole;
+//      its time in ms ----
+LOCAL zkUsePy, zkEng, zkDone, zkMs;
+// ---- a press that stopped the drawing: -1 for a finger at zkHX,
+//      zkHY, a key's code, or 0 for none; the place of the last tap ----
+LOCAL zkHK, zkHX, zkHY, zkTX, zkTY, zkMn;
+// ---- the house colours ----
+LOCAL zkBLUE, zkMAG, zkRED, zkGRN, zkORNG, zkGRAY;
+LOCAL zkFOOT, zkGRID, zkWHT, zkBLK, zkLBLU, zkLORG;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- zkCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+zkCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+zkF(fmV, fmD)
+BEGIN
+  RETURN zkCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+zkPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+zkDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every CHOOSE: empty the key buffer and wait for the finger to
+// lift.
+zkAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  zkDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in zkTX, zkTY).
+zkWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  zkDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  zkTX := -1; zkTY := -1;
+  IF SIZE(wm1) > 0 THEN zkTX := wm1(1); zkTY := wm1(2); wk := -1; END;
+  zkDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+zkPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, zkWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+zkLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+zkPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, zkFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN zkWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE COLOURS
+// ------------------------------------------------------------
+
+// The 32 colours of palette plP: four key colours, 8 steps from each
+// to the next, and from the last back to the first, each part of a
+// colour rounded to a whole number.  The MicroPython engine builds the
+// same 32 colours the same way.
+zkPalette(plP)
+BEGIN
+  LOCAL plK, plS, plF, plA, plB, plC;
+  LOCAL plOut;
+  // the key colours as {red, green, blue}, from 0 to 255
+  plK := {{{0, 7, 100}, {32, 107, 203}, {237, 255, 255}, {255, 170, 0}},
+    {{40, 0, 0}, {200, 30, 0}, {255, 200, 0}, {255, 255, 200}},
+    {{0, 40, 60}, {0, 140, 140}, {200, 255, 200}, {0, 100, 40}}};
+  plC := plK(plP);
+  plOut := {};
+  FOR plS FROM 0 TO 31 DO
+    plF := (plS MOD 8) / 8;
+    plA := plC(IP(plS / 8) + 1);
+    plB := plC((IP(plS / 8) + 1) MOD 4 + 1);
+    plOut := CONCAT(plOut, {RGB(FLOOR(plA(1) + (plB(1) - plA(1)) * plF + 0.5), FLOOR(plA(2) + (plB(2) - plA(2)) * plF + 0.5),
+      FLOOR(plA(3) + (plB(3) - plA(3)) * plF + 0.5))});
+  END;
+  RETURN plOut;
+END;
+
+
+// ------------------------------------------------------------
+// THE ENGINE IN MICROPYTHON
+// Route A (Lessons Learned section 8): the Python lives in this file
+// and is run by PYTHON(zkPyDraw); there is no .py file.  The bridge
+// (section 9): PPL writes MB_CX, MB_CY, MB_W, MB_IT and MB_PAL, which
+// Python reads with hpprime.eval (only EXPORTed names can be read),
+// and Python writes back one number, MB_OUT: 1 when the picture is
+// whole, 2 when a key or a finger stopped it.  Python draws straight
+// on the screen with hpprime.fillrect(0, x, y, w, h, edge, fill), the
+// argument order that ran on a G2 (Lessons Learned section 8) and on
+// the Virtual Calculator (diagnostics/PyFloatProbe_beta1.txt).
+// MicroPython 1.9.4 knows no f-strings, so text is joined with +.
+// ------------------------------------------------------------
+#PYTHON zkPyDraw
+from hpprime import eval as ppl, fillrect, keyboard
+
+def touched():
+    # 1 when a finger is on the screen: MOUSE(1) is a list then, and
+    # -1 otherwise; only a number crosses the bridge
+    return int(float(ppl("IFTE(TYPE(MOUSE(1))==0,0,1)")))
+
+def palette(p):
+    keys = [[(0, 7, 100), (32, 107, 203), (237, 255, 255), (255, 170, 0)],
+            [(40, 0, 0), (200, 30, 0), (255, 200, 0), (255, 255, 200)],
+            [(0, 40, 60), (0, 140, 140), (200, 255, 200), (0, 100, 40)]][p - 1]
+    out = []
+    for s in range(32):
+        f = (s % 8) / 8.0
+        a = keys[s // 8]
+        b = keys[(s // 8 + 1) % 4]
+        c = 0
+        for k in range(3):
+            c = c * 256 + int(a[k] + (b[k] - a[k]) * f + 0.5)
+        out.append(c)
+    return out
+
+def main():
+    cx = float(ppl("MB_CX"))
+    cy = float(ppl("MB_CY"))
+    w = float(ppl("MB_W"))
+    it = int(float(ppl("MB_IT")))
+    pal = palette(int(float(ppl("MB_PAL"))))
+    d = w / 320.0
+    # the key or the finger that started the drawing must be let go
+    # first: wait for it, at most 1.5 seconds
+    t0 = int(float(ppl("TICKS")))
+    while (keyboard() != 0 or touched() == 1) and int(float(ppl("TICKS"))) - t0 < 1500:
+        pass
+    status = 1
+    for b in (8, 4, 2, 1):
+        b2 = b + b
+        y = 0
+        while y < 192:
+            ci = cy - (y - 95.5) * d
+            x = 0
+            while x < 320:
+                # a point that a bigger block already worked out is left
+                if b == 8 or x % b2 != 0 or y % b2 != 0:
+                    cr = cx + (x - 159.5) * d
+                    # the main cardioid and the disc to its left are in
+                    # the set: no steps needed
+                    q = (cr - 0.25) * (cr - 0.25) + ci * ci
+                    if q * (q + (cr - 0.25)) <= 0.25 * ci * ci or (cr + 1.0) * (cr + 1.0) + ci * ci <= 0.0625:
+                        n = it
+                    else:
+                        zr = 0.0
+                        zi = 0.0
+                        n = 0
+                        while n < it:
+                            zr2 = zr * zr
+                            zi2 = zi * zi
+                            if zr2 + zi2 > 4.0:
+                                break
+                            zi = 2.0 * zr * zi + ci
+                            zr = zr2 - zi2 + cr
+                            n = n + 1
+                    if n >= it:
+                        c = 0
+                    else:
+                        c = pal[n % 32]
+                    fillrect(0, x, 26 + y, b, b, c, c)
+                x = x + b
+            if keyboard() != 0 or touched() == 1:
+                status = 2
+                break
+            y = y + b
+        if status == 2:
+            break
+    ppl("MB_OUT:=" + str(status))
+
+main()
+#END
+
+
+// ------------------------------------------------------------
+// THE ENGINE IN PPL (the fallback, and the choice of the menu)
+// ------------------------------------------------------------
+
+// The steps for the point c = (esR, esI): z starts at 0 and becomes
+// z^2 + c until it is more than 2 from 0 (then the steps so far) or
+// until zkIt steps (then zkIt: in the set, as far as the picture can
+// tell).  The main cardioid and the disc to its left are known to be
+// in the set and take no steps.
+zkEsc(esR, esI)
+BEGIN
+  LOCAL esQ, esZr, esZi, esZ2, esI2, esN;
+  esQ := (esR - 0.25) * (esR - 0.25) + esI * esI;
+  IF esQ * (esQ + (esR - 0.25)) <= 0.25 * esI * esI OR (esR + 1) * (esR + 1) + esI * esI <= 0.0625 THEN RETURN zkIt; END;
+  esZr := 0; esZi := 0; esN := 0;
+  WHILE esN < zkIt DO
+    esZ2 := esZr * esZr; esI2 := esZi * esZi;
+    IF esZ2 + esI2 > 4 THEN RETURN esN; END;
+    esZi := 2 * esZr * esZi + esI;
+    esZr := esZ2 - esI2 + esR;
+    esN := esN + 1;
+  END;
+  RETURN zkIt;
+END;
+
+// While PPL draws: a key or a finger stops the drawing, and the press
+// is kept in zkHK, zkHX and zkHY for the main loop.  Returns 1 when
+// something was pressed.
+zkPoll()
+BEGIN
+  LOCAL plK, plM, plM1;
+  plK := GETKEY;
+  IF plK > -1 THEN zkHK := plK; RETURN 1; END;
+  plM := MOUSE;
+  plM1 := plM(1);
+  IF SIZE(plM1) > 0 THEN
+    zkHK := -1; zkHX := plM1(1); zkHY := plM1(2);
+    RETURN 1;
+  END;
+  RETURN 0;
+END;
+
+// The picture in PPL, in four passes as the Python engine draws it:
+// blocks of 8 by 8 pixels, then 4, 2 and 1, each point worked out
+// once.  Returns 1 when the picture is whole and 0 when a key or a
+// finger stopped it.
+zkPplDraw()
+BEGIN
+  LOCAL pdB, pdX, pdY, pdD, pdN, pdC;
+  LOCAL pdL;
+  pdD := zkW / 320;
+  FOR pdL FROM 1 TO 4 DO
+    pdB := 2 ^ (4 - pdL);
+    FOR pdY FROM 0 TO 191 STEP pdB DO
+      FOR pdX FROM 0 TO 319 STEP pdB DO
+        IF pdB == 8 OR (pdX MOD (2 * pdB)) <> 0 OR (pdY MOD (2 * pdB)) <> 0 THEN
+          pdN := zkEsc(zkCX + (pdX - 159.5) * pdD, zkCY - (pdY - 95.5) * pdD);
+          pdC := IFTE(pdN >= zkIt, 0, zkPL((pdN MOD 32) + 1));
+          RECT_P(G0, pdX, 26 + pdY, pdX + pdB - 1, 26 + pdY + pdB - 1, pdC, pdC);
+        END;
+      END;
+      IF zkPoll() == 1 THEN RETURN 0; END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE PICTURE
+// ------------------------------------------------------------
+
+// The two lines of the band at the top, in G0 or G1 (gD).
+zkBandTo(gD, bdS1, bdS2, bdC2)
+BEGIN
+  IF gD == 0 THEN
+    RECT_P(G0, 0, 0, 319, 25, zkWHT, zkWHT);
+    TEXTOUT_P(bdS1, G0, 4, 1, 1, zkBLK, 312);
+    TEXTOUT_P(bdS2, G0, 4, 13, 1, bdC2, 312);
+  ELSE
+    RECT_P(G1, 0, 0, 319, 25, zkWHT, zkWHT);
+    TEXTOUT_P(bdS1, G1, 4, 1, 1, zkBLK, 312);
+    TEXTOUT_P(bdS2, G1, 4, 13, 1, bdC2, 312);
+  END;
+END;
+
+// The middle of the picture as a complex number: "-0.7453 + 0.1127i",
+// with as many decimals as the width needs to tell two pixels apart,
+// and two more.
+zkCenter()
+BEGIN
+  LOCAL ceD, ceS;
+  ceD := MIN(12, MAX(2, 2 - zkPw(zkW / 320)));
+  ceS := zkF(zkCX, ceD);
+  IF zkCY < 0 THEN
+    ceS := ceS + " " + zkMn + " " + zkF(-zkCY, ceD) + "i";
+  ELSE
+    ceS := ceS + " + " + zkF(zkCY, ceD) + "i";
+  END;
+  RETURN ceS;
+END;
+
+// How many times the picture is magnified, beside the whole set
+// (3.84 wide): three significant digits, with commas.
+zkZoom()
+BEGIN
+  LOCAL zmV, zmK;
+  zmV := 3.84 / zkW;
+  IF zmV < 99.95 THEN RETURN zkF(zmV, 1); END;
+  zmK := zkPw(zmV);
+  RETURN zkF(ROUND(zmV / 10 ^ (zmK - 2), 0) * 10 ^ (zmK - 2), 0);
+END;
+
+// The first line of the band: the middle and the steps.  (With the
+// magnification as well it was 367 pixels wide at the deepest zoom,
+// where the band has 312: the magnification is on the second line.)
+zkLine1()
+BEGIN
+  RETURN "Middle " + zkCenter() + ",  " + zkF(zkIt, 0) + " steps";
+END;
+
+// The soft keys.
+zkMenuKeys()
+BEGIN
+  DRAWMENU({"Back", "Out", "Steps", "Colors", "Help", "Menu"});
+END;
+
+// A key or a finger that stopped the MicroPython engine is still
+// waiting: the key in GETKEY's buffer, or the finger on the screen.
+// It is kept in zkHK, zkHX and zkHY as zkPoll keeps it.
+zkCatch()
+BEGIN
+  LOCAL caK, caM, caM1;
+  caK := GETKEY;
+  IF caK > -1 THEN zkHK := caK; RETURN 1; END;
+  caM := MOUSE;
+  caM1 := caM(1);
+  IF SIZE(caM1) > 0 THEN zkHK := -1; zkHX := caM1(1); zkHY := caM1(2); RETURN 1; END;
+  RETURN 0;
+END;
+
+// The picture: MicroPython first, unless the menu chose PPL, and PPL
+// when Python did not answer.  Python's answer is checked by USING
+// it (Lessons Learned section 9): MB_OUT is cleared to -1 first, and
+// only a 1 or a 2 counts.  The picture is then kept in G2.
+zkRender()
+BEGIN
+  LOCAL rnT, rnOK, rnO;
+  // the old picture stays on the screen while the new one covers it,
+  // unless a zoom has just stretched part of it over the screen
+  IF zkPrev == 0 THEN BLIT_P(G0, 0, 0, G2); END;
+  zkPrev := 0;
+  zkBandTo(0, zkLine1(), "Drawing ... a key or a tap stops it.", zkGRAY);
+  zkMenuKeys();
+  rnOK := 0;
+  rnT := TICKS;
+  IF zkUsePy == 1 THEN
+    MB_CX := zkCX; MB_CY := zkCY; MB_W := zkW; MB_IT := zkIt; MB_PAL := zkPal;
+    MB_OUT := -1;
+    IFERR
+      PYTHON(zkPyDraw);
+    THEN
+      rnOK := 0;
+    END;
+    IFERR
+      rnO := MB_OUT + 0;
+      IF rnO == 1 OR rnO == 2 THEN rnOK := 1; END;
+    THEN
+      rnOK := 0;
+    END;
+  END;
+  IF rnOK == 1 THEN
+    zkEng := 1;
+    zkDone := IFTE(rnO == 1, 1, 0);
+    IF zkDone == 0 THEN zkCatch(); END;
+  ELSE
+    zkEng := 2;
+    zkDone := zkPplDraw();
+  END;
+  zkMs := TICKS - rnT;
+  DIMGROB_P(G2, 320, 240, zkWHT);
+  BLIT_P(G2, 0, 0, G0);
+END;
+
+// The page: the picture from G2, the band and the soft keys.
+zkDraw()
+BEGIN
+  LOCAL dwS, dwC;
+  DIMGROB_P(G1, 320, 240, zkWHT);
+  BLIT_P(G1, 0, 0, G2);
+  IF DIM(zkNote) > 0 THEN
+    dwS := zkNote; dwC := zkORNG;
+  ELSE
+    dwS := "Magnified " + zkZoom() + " times.  ";
+    IF zkDone == 1 THEN
+      dwS := dwS + IFTE(zkEng == 1, "MicroPython", "PPL") + " took " + zkF(zkMs / 1000, 1) + " s.";
+    ELSE
+      dwS := dwS + "Stopped after " + zkF(zkMs / 1000, 1) + " s.";
+    END;
+    dwC := IFTE(zkEng == 1, zkGRN, zkMAG);
+    IF zkDone == 0 THEN dwC := zkORNG; END;
+  END;
+  zkBandTo(1, zkLine1(), dwS, dwC);
+  BLIT_P(G0, 0, 0, G1);
+  zkMenuKeys();
+END;
+
+
+// ------------------------------------------------------------
+// MOVING ABOUT
+// ------------------------------------------------------------
+
+// The view now put on the list of views, for Back (the last 30).
+zkPush()
+BEGIN
+  zkHist := CONCAT(zkHist, {{zkCX, zkCY, zkW}});
+  IF SIZE(zkHist) > 30 THEN zkHist := SUB(zkHist, 2, 31); END;
+END;
+
+// The narrowest picture about the middle (wmX, wmY): 1E-10 wide for
+// MicroPython, whose numbers have 52 binary digits, and 3E-7 for PPL,
+// whose numbers have 12 decimal digits.  The middle is kept in PPL's
+// 12 digits, so for MicroPython the picture is also at least 640
+// times the step of the middle's 12th digit wide: a pixel is then at
+// least twice that step, and the middle is within a quarter of a
+// pixel of the place tapped.
+zkWMin(wmX, wmY)
+BEGIN
+  LOCAL wmS;
+  IF zkUsePy == 1 AND zkEng <> 2 THEN
+    wmS := 10 ^ (zkPw(MAX(ABS(wmX), ABS(wmY), 0.01)) - 11);
+    RETURN MAX(0.0000000001, 640 * wmS);
+  END;
+  RETURN 0.0000003;
+END;
+
+// Zoom in by 4 with the pixel (zmX, zmY) in the middle.  While the
+// new picture is worked out, the part of the old picture that it
+// shows is stretched over the screen at once (the 10-argument
+// BLIT_P), an idea of Gunter Schink's Mandelbrot Explorer.
+zkIn(zmX, zmY)
+BEGIN
+  LOCAL zmD, zmX0, zmY0, zmCX, zmCY;
+  zmD := zkW / 320;
+  zmCX := zkCX + (zmX - 159.5) * zmD;
+  zmCY := zkCY - (zmY - 26 - 95.5) * zmD;
+  IF zkW / 4 < zkWMin(zmCX, zmCY) THEN
+    zkNote := "This is as far in as the calculator's numbers can go.";
+    RETURN 0;
+  END;
+  zkPush();
+  zkCX := zmCX; zkCY := zmCY;
+  zkW := zkW / 4;
+  zmX0 := ROUND(zmX - 40, 0); zmY0 := ROUND(zmY - 24, 0);
+  IF zmX0 >= 0 AND zmX0 + 80 <= 320 AND zmY0 >= 26 AND zmY0 + 48 <= 218 THEN
+    BLIT_P(G0, 0, 26, 320, 218, G2, zmX0, zmY0, zmX0 + 80, zmY0 + 48);
+    zkPrev := 1;
+  END;
+  zkDirty := 1;
+  RETURN 1;
+END;
+
+// Zoom out by 4 about the middle, up to 15.36 wide (4 times the
+// whole set's 3.84).
+zkOut()
+BEGIN
+  IF zkW * 4 > 15.4 THEN zkNote := "This is as far out as the picture goes."; RETURN 0; END;
+  zkPush();
+  zkW := zkW * 4;
+  zkDirty := 1;
+  RETURN 1;
+END;
+
+// Back to the view before.
+zkBack()
+BEGIN
+  LOCAL bkV;
+  IF SIZE(zkHist) == 0 THEN zkNote := "This is the first picture: there is no picture before it."; RETURN 0; END;
+  bkV := zkHist(SIZE(zkHist));
+  IF SIZE(zkHist) == 1 THEN zkHist := {}; ELSE zkHist := SUB(zkHist, 1, SIZE(zkHist) - 1); END;
+  zkCX := bkV(1); zkCY := bkV(2); zkW := bkV(3);
+  zkDirty := 1;
+  RETURN 1;
+END;
+
+// The picture moved by a quarter of its width (the arrow keys).
+zkPan(pnX, pnY)
+BEGIN
+  zkPush();
+  zkCX := zkCX + pnX * zkW / 4;
+  zkCY := zkCY + pnY * zkW / 4;
+  zkDirty := 1;
+END;
+
+// A place to visit, from the list below.
+zkGo(goI)
+BEGIN
+  LOCAL goL, goV;
+  goL := {{-0.75, 0, 3.84, 64}, {-0.7453, 0.1127, 0.01, 256}, {0.2825, 0.0105, 0.012, 256},
+    {-1.7549, 0, 0.04, 256}, {-0.7615, -0.0848, 0.004, 512}, {-0.1011, 0.9563, 0.02, 256}};
+  goV := goL(goI);
+  zkPush();
+  zkCX := goV(1); zkCY := goV(2); zkW := goV(3); zkIt := goV(4);
+  zkDirty := 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+zkHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  zkPage("MandelLab help 1/4: What you see", zkBLUE, zkLBLU);
+  zkLn("Each pixel is a number c.  Start with z = 0, and again and", 30, zkBLK);
+  zkLn("again make z into z^2 + c.  For some c, z stays near 0", 43, zkBLK);
+  zkLn("forever: those c are the Mandelbrot set, drawn black.", 56, zkBLK);
+  zkLn("For every other c, z runs away.  Once z is more than 2", 74, zkBLUE);
+  zkLn("from 0 it never comes back, and the color says how many", 87, zkBLUE);
+  zkLn("steps it took to get there: the colors go round every 32", 100, zkBLUE);
+  zkLn("steps.  After the number of steps that the page shows, a", 113, zkBLUE);
+  zkLn("point that has not run away is counted in the set.", 126, zkBLUE);
+  zkLn("Benoit Mandelbrot drew some of the first pictures of the", 144, zkGRN);
+  zkLn("set on a computer, in 1979 and 1980.  In the early 1980s", 157, zkGRN);
+  zkLn("Adrien Douady and John Hubbard named it after him.", 170, zkGRN);
+  hpK := zkPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  zkPage("MandelLab help 2/4: Numbers with two parts", zkBLUE, zkWHT);
+  zkLn("The numbers c and z are complex numbers: c = a + bi has a", 30, zkBLK);
+  zkLn("part a, drawn across, and a part b, drawn up, and i times i", 43, zkBLK);
+  zkLn("is " + zkMn + "1.  So when z = x + yi,", 56, zkBLK);
+  zkLn("z^2 + c = (x^2 " + zkMn + " y^2 + a) + (2xy + b)i,", 74, zkBLUE);
+  zkLn("which a calculator can work out with ordinary numbers.", 87, zkBLUE);
+  zkLn("The whole set fits between " + zkMn + "2 and 0.5 across and " + zkMn + "1.2 and", 105, zkBLK);
+  zkLn("1.2 up.  Its edge is endlessly wrinkled: however far you", 118, zkBLK);
+  zkLn("zoom in, there is more to see, and somewhere in it there", 131, zkBLK);
+  zkLn("are small copies of the whole set.", 144, zkBLK);
+  zkLn("The first line at the top gives the middle of the picture", 162, zkGRN);
+  zkLn("and the steps.  The second line gives how many times the", 175, zkGRN);
+  zkLn("picture is magnified and how long the drawing took.", 188, zkGRN);
+  hpK := zkPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  zkPage("MandelLab help 3/4: Try it", zkBLUE, zkWHT);
+  zkLn("Tap the picture to zoom in 4 times there.  Back goes to", 30, zkBLK);
+  zkLn("the picture before, Out zooms out 4 times, and the arrow", 43, zkBLK);
+  zkLn("keys move the picture; + and " + zkMn + " zoom in and out too.", 56, zkBLK);
+  zkLn("Steps: 32, 64, 128 up to 1,024 steps; deep in, more steps", 74, zkBLUE);
+  zkLn("show more of the edge, and take longer.  Colors: three", 87, zkBLUE);
+  zkLn("sets of colors.", 100, zkBLUE);
+  zkLn("Menu, Places to visit: Seahorse Valley, Elephant Valley, a", 118, zkGRN);
+  zkLn("small copy of the set, a spiral, and branches.", 131, zkGRN);
+  zkLn("The picture comes in blocks of 8 pixels first, then 4, 2", 149, zkMAG);
+  zkLn("and 1.  A key or a tap stops the drawing, and a tap on", 162, zkMAG);
+  zkLn("the picture then zooms in there.", 175, zkMAG);
+  hpK := zkPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  zkPage("MandelLab help 4/4: How it is drawn", zkBLUE, zkWHT);
+  zkLn("The picture is drawn by MicroPython, the Python inside the", 30, zkBLK);
+  zkLn("Prime, which is many times faster than PPL at this.  PPL", 43, zkBLK);
+  zkLn("passes the middle, the width, the steps and the colors in", 56, zkBLK);
+  zkLn("MB_ variables, and Python draws each block with", 69, zkBLK);
+  zkLn("hpprime.fillrect.  If Python does not answer, PPL draws the", 82, zkBLK);
+  zkLn("same picture itself.  The second line at the top says which", 95, zkBLK);
+  zkLn("of the two drew a finished picture, and how long it took.", 108, zkBLK);
+  zkLn("No steps are spent on the big heart shape (the cardioid)", 124, zkMAG);
+  zkLn("and the disc beside it: a formula shows they are in the set.", 137, zkMAG);
+  zkLn("MB_VALS in Home holds the middle (across, up), the width,", 153, zkGRN);
+  zkLn("the steps, the engine (1 MicroPython, 2 PPL), the time in ms.", 166, zkGRN);
+  zkLn("The stretched picture while you wait is an idea of Gunter", 179, zkGRAY);
+  zkLn("Schink's Mandelbrot Explorer; none of its code is here.", 192, zkGRAY);
+  zkLn("Written new for the Prime; a teaching aid.", 205, zkORNG);
+  hpK := zkPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+// Places to visit; Esc changes nothing.
+zkPlaces()
+BEGIN
+  LOCAL plI;
+  plI := 0;
+  CHOOSE(plI, "Places to visit", {"The whole set", "Seahorse Valley", "Elephant Valley", "A small copy of the set",
+    "A spiral", "Branches"});
+  zkAfter();
+  IF plI > 0 THEN zkGo(plI); END;
+END;
+
+zkMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "MandelLab", {"Places to visit", IFTE(zkUsePy == 1, "Draw with PPL only", "Draw with MicroPython"),
+    "Fewer steps", "Help", "Quit"});
+  zkAfter();
+  IF muI == 1 THEN zkPlaces(); END;
+  IF muI == 2 THEN
+    zkUsePy := 1 - zkUsePy;
+    IF zkUsePy == 0 AND zkW < 0.0000003 THEN zkW := 0.0000003; END;
+    zkDirty := 1;
+  END;
+  IF muI == 3 THEN
+    IF zkIt <= 32 THEN zkNote := "32 steps is the fewest."; ELSE zkIt := zkIt / 2; zkDirty := 1; END;
+  END;
+  IF muI == 4 THEN zkHelp(); END;
+  IF muI == 5 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+zkInit()
+BEGIN
+  // ---- house colours ----
+  zkBLUE := #003CC8h; zkMAG := #C800C8h; zkRED := #FF0000h;
+  zkGRN := #008C3Ch; zkORNG := #FF4500h; zkGRAY := #5A5A5Ah;
+  zkFOOT := #1E90FFh; zkGRID := #E1E4EBh; zkWHT := #FFFFFFh;
+  zkBLK := #000000h; zkLBLU := #DCE6FFh; zkLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  zkMn := CHAR(8722);
+  zkTX := -1; zkTY := -1;
+  zkNote := "";
+  zkHK := 0; zkHX := 0; zkHY := 0;
+  zkCX := -0.75; zkCY := 0; zkW := 3.84; zkIt := 64;
+  zkPal := 1; zkPL := zkPalette(1);
+  zkHist := {};
+  zkUsePy := 1; zkEng := 0; zkDone := 0; zkMs := 0;
+  zkDirty := 1; zkPrev := 0;
+  DIMGROB_P(G2, 320, 240, zkWHT);
+  MB_VALS := {};
+END;
+
+// MB_VALS: the last numbers, kept in Home.
+zkVals()
+BEGIN
+  MB_VALS := {zkCX, zkCY, zkW, zkIt, zkEng, zkMs};
+END;
+
+// The opening page.
+zkWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, zkWHT);
+  RECT_P(G1, 4, 4, 315, 235, zkORNG, zkLORG);
+  TEXTOUT_P("MandelLab", G1, 14, 10, 3, zkBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, zkGRAY, 64);
+  TEXTOUT_P("The Mandelbrot set, in color.  Tap the picture to zoom", G1, 14, 36, 1, zkBLK, 292);
+  TEXTOUT_P("in 4 times there, and keep going: its edge has no end of", G1, 14, 49, 1, zkBLK, 292);
+  TEXTOUT_P("detail.  Menu, Places to visit, has six famous spots.", G1, 14, 62, 1, zkBLK, 292);
+  TEXTOUT_P("A showcase of the Prime's graphics, for programmers:", G1, 14, 82, 1, zkGRN, 292);
+  TEXTOUT_P("MicroPython draws the picture, and PPL runs the page.", G1, 14, 95, 1, zkGRN, 292);
+  TEXTOUT_P("Help page 4 tells how.", G1, 14, 108, 1, zkGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, zkFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  zkWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT MandelLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  zkInit();
+  zkWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // ---- the picture, when it is out of date and nothing waits ----
+    IF zkHK == 0 AND zkDirty == 1 THEN zkRender(); zkDirty := 0; END;
+    IF zkHK == 0 THEN
+      zkVals();
+      zkDraw();
+      zkNote := "";                      // a note lasts one frame
+      REPEAT mnK := GETKEY; UNTIL mnK == -1;
+      zkDrain();
+      REPEAT
+        mnK := GETKEY;
+        mnM := MOUSE;
+        mnM1 := mnM(1);
+      UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+      IF SIZE(mnM1) > 0 THEN zkHK := -1; zkHX := mnM1(1); zkHY := mnM1(2); ELSE zkHK := mnK; END;
+    END;
+    mnK := zkHK; zkHK := 0;
+    mnAct := 0;
+    IF mnK == -1 THEN
+      zkDrain();
+      IF zkHY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(zkHX / 53.4) + 1);
+      ELSE
+        IF zkHY >= 26 THEN zkIn(zkHX, zkHY); END;
+      END;
+    ELSE
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 50 THEN zkIn(159.5, 121.5); END;           // + = zoom in about the middle
+      IF mnK == 45 THEN zkOut(); END;                      // - = zoom out
+      IF mnK == 7 THEN zkPan(-1, 0); END;                  // the arrows move the picture
+      IF mnK == 8 THEN zkPan(1, 0); END;
+      IF mnK == 2 THEN zkPan(0, 1); END;
+      IF mnK == 12 THEN zkPan(0, -1); END;
+    END;
+    IF mnAct == 1 THEN zkBack(); END;
+    IF mnAct == 2 THEN zkOut(); END;
+    IF mnAct == 3 THEN zkIt := IFTE(zkIt >= 1024, 32, 2 * zkIt); zkDirty := 1; END;
+    IF mnAct == 4 THEN zkPal := IFTE(zkPal == 3, 1, zkPal + 1); zkPL := zkPalette(zkPal); zkDirty := 1; END;
+    IF mnAct == 5 THEN zkHelp(); END;
+    IF mnAct == 6 THEN mnGo := zkMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in MB_VALS.
+  zkVals();
+  mnS := "MandelLab: magnified " + zkZoom() + " times, " + zkF(zkIt, 0) + " steps; see MB_VALS";
+  RETURN mnS;
+END;
