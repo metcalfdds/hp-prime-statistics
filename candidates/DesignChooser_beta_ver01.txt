@@ -1,0 +1,910 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// DESIGNCHOOSER - beta ver01
+// A guide for a research methods course: from a research question to
+//   a research design.  The student taps the answer to each question,
+//   and the program leads to one of nine designs, with a diagram and
+//   the strong point and the weak point of the design.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_DesignChooser_beta_ver01.py walks every path of the
+//   questions.
+//
+// Run DesignChooser() from the Program Catalog.  The list DC_VALS holds
+//   the pages of the last path, and it stays in Home when the program
+//   ends: 1 to 6 is a question, 11 to 19 is a design, and 20 is the
+//   list of the nine designs.
+//
+// THE PAGES
+//   Questions (the number of the page):
+//     1  What do you want to find out?
+//     2  Can you decide who gets the treatment?
+//     3  Can chance decide who gets the treatment?
+//     4  Where is the information that you need?
+//     5  Is there a long record of counts, before and after?
+//     6  Can you measure the same people more than once?
+//   Designs (the number of the page is 10 more):
+//     1 a true experiment          2 a quasi-experiment
+//     3 an interrupted time series 4 a panel study
+//     5 a cross-sectional study    6 a survey
+//     7 a study of existing records
+//     8 field research             9 an evaluation
+//   The paths:
+//     1: a cause -> 2;  how common -> 4;  an experience -> design 8;
+//        a program -> design 9 (whose soft key Cause goes to 2)
+//     2: you decide -> 3;  not yours to give -> 5
+//     3: by chance -> design 1;  the groups exist -> design 2
+//     4: in records -> design 7;  ask people -> design 6;
+//        watch -> design 8
+//     5: a long record -> design 3;  no long record -> 6
+//     6: the same people -> design 4;  measured once -> design 5
+//
+// THE SOURCES (help pages 2 and 3)
+//   The letters R, O and X of the diagrams, the order of time from left
+//   to right, one row for each group, and the dashed line between
+//   groups that chance did not form are the notation of Campbell, D.
+//   T., and Stanley, J. C. (1963), Experimental and Quasi-Experimental
+//   Designs for Research, Rand McNally; the book's own definitions of
+//   the three letters and of the dashed line were read for this
+//   program.
+//   Bachman, R. D., and Schutt, R. K. (2024), The Practice of Research
+//   in Criminology and Criminal Justice (8th ed.), SAGE, is the
+//   textbook that the plan for the research methods part follows; the
+//   book was not opened again for this program.  The questions, their
+//   order and the words on each design's page are this program's own,
+//   and no textbook is quoted.
+//
+// CREDITS: written new.  TestChooser, of this fleet, leads from a
+//   question to a statistical test in the same way; none of its code
+//   is used here.
+//
+// beta ver01 (5 Dec 2026): first version, the fifth new program of
+//   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
+//   "go ahead and work on the rest of the programs".
+// ============================================================
+
+EXPORT DC_VALS;
+
+// ---- the pages of the path, the last one being the page in sight;
+//      and, for each page, the answer that led to it (10 times the
+//      question, plus the answer's place; 0 for a soft key or the
+//      list) ----
+LOCAL vqSt, vqLc;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL vqBLUE, vqMAG, vqRED, vqGRN, vqORNG, vqGRAY;
+LOCAL vqFOOT, vqGRID, vqWHT, vqBLK, vqLBLU, vqMn;
+LOCAL vqLORG;
+// ---- the place of the last tap ----
+LOCAL vqTX, vqTY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- vqCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+vqCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+vqF(fmV, fmD)
+BEGIN
+  RETURN vqCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+vqPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+vqTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == vqMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+vqPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN vqF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+vqNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := vqPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+vqShare(shK, shN)
+BEGIN
+  IF shN == 0 THEN RETURN "none yet"; END;
+  RETURN vqF(shK, 0) + " of " + vqF(shN, 0) + " (" + vqF(100 * shK / shN, 1) + "%)";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+vqDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+vqAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  vqDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in vqTX, vqTY).
+vqWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  vqDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  vqTX := -1; vqTY := -1;
+  IF SIZE(wm1) > 0 THEN vqTX := wm1(1); vqTY := wm1(2); wk := -1; END;
+  vqDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+vqMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  vqAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+vqBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, vqORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, vqBLK, 240);
+END;
+
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+vqPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, vqWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+vqLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+vqRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := vqTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+vqPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, vqFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN vqWaitAny();
+END;
+
+// ------------------------------------------------------------
+// THE QUESTIONS, THE ANSWERS AND THE DESIGNS
+// ------------------------------------------------------------
+
+// The name of design dnD (1 to 9).
+vqName(dnD)
+BEGIN
+  CASE
+    IF dnD == 1 THEN RETURN "A true experiment"; END;
+    IF dnD == 2 THEN RETURN "A quasi-experiment"; END;
+    IF dnD == 3 THEN RETURN "An interrupted time series"; END;
+    IF dnD == 4 THEN RETURN "A panel study"; END;
+    IF dnD == 5 THEN RETURN "A cross-sectional study"; END;
+    IF dnD == 6 THEN RETURN "A survey"; END;
+    IF dnD == 7 THEN RETURN "A study of existing records"; END;
+    IF dnD == 8 THEN RETURN "Field research"; END;
+  END;
+  RETURN "An evaluation";
+END;
+
+// The two lines of question qsN (1 to 6).
+vqQues(qsN)
+BEGIN
+  CASE
+    IF qsN == 1 THEN RETURN {"What do you want to find out?", ""}; END;
+    IF qsN == 2 THEN RETURN {"Can you, the researcher, decide who", "gets the treatment?"}; END;
+    IF qsN == 3 THEN RETURN {"Can chance decide who gets the", "treatment: a coin flip, a random number?"}; END;
+    IF qsN == 4 THEN RETURN {"Where is the information that you", "need?"}; END;
+    IF qsN == 5 THEN RETURN {"Is there a long record of counts, from", "before the change and after it?"}; END;
+  END;
+  RETURN {"Can you measure the same people more", "than once, over time?"};
+END;
+
+// The answers of question anN: for each one its two lines, the page it
+// leads to, and its few words for the line "So far".
+vqAns(anN)
+BEGIN
+  CASE
+    IF anN == 1 THEN
+      RETURN {{"Whether one thing causes another.", "Does a curfew cut the number of burglaries?", 2, "a cause"},
+              {"How common something is, or what people think.", "What share of residents fear crime at night?", 4, "how common"},
+              {"What an experience is like for the people in it.", "How do new officers learn the job?", 18, "an experience"},
+              {"Whether a program or a policy is working.", "Is the drug court worth what it costs?", 19, "a program"}};
+    END;
+    IF anN == 2 THEN
+      RETURN {{"Yes.  I decide who gets it and who does not.", "The treatment is the thing whose effect I want to know.", 3, "you decide"},
+              {"No.  It has already happened, or it is not mine to give.", "A new law, a divorce, an arrest.", 5, "not yours to give"}};
+    END;
+    IF anN == 3 THEN
+      RETURN {{"Yes.  Chance can put each person into a group.", "", 11, "by chance"},
+              {"No.  The groups already exist.", "Two cities, two prisons, two school classes.", 12, "the groups exist"}};
+    END;
+    IF anN == 4 THEN
+      RETURN {{"In records that exist already.", "Police reports, court files, the census, news stories.", 17, "in records"},
+              {"In people's heads.  They can tell me, if I ask them.", "", 16, "ask people"},
+              {"In what people do.  I have to watch it happen.", "", 18, "watch"}};
+    END;
+    IF anN == 5 THEN
+      RETURN {{"Yes.  Counts for many months or years, on both sides.", "", 13, "a long record"},
+              {"No.  There is no such record.", "", 6, "no long record"}};
+    END;
+  END;
+  RETURN {{"Yes.  I can go back to the same people.", "", 14, "the same people"},
+          {"No.  I can measure each person only once.", "", 15, "measured once"}};
+END;
+
+
+// ------------------------------------------------------------
+// THE PATH
+// ------------------------------------------------------------
+
+// Goes to page goN, reached by the answer goC.  A page that is already
+// on the path is not added again: the path is cut back to it, so the
+// path never grows without end.
+vqGo(goN, goC)
+BEGIN
+  LOCAL goI, goP, goK;
+  goP := 0;
+  FOR goI FROM 1 TO SIZE(vqSt) DO
+    IF vqSt(goI) == goN THEN goP := goI; END;
+  END;
+  IF goP > 0 THEN
+    vqSt := MAKELIST(vqSt(goK), goK, 1, goP);
+    vqLc := MAKELIST(vqLc(goK), goK, 1, goP);
+  ELSE
+    vqSt := CONCAT(vqSt, {goN});
+    vqLc := CONCAT(vqLc, {goC});
+  END;
+END;
+
+// One page back; on the first page nothing happens.
+vqBack()
+BEGIN
+  LOCAL bkK, bkN;
+  bkN := SIZE(vqSt);
+  IF bkN > 1 THEN
+    vqSt := MAKELIST(vqSt(bkK), bkK, 1, bkN - 1);
+    vqLc := MAKELIST(vqLc(bkK), bkK, 1, bkN - 1);
+  END;
+END;
+
+// The first question again.
+vqFirst()
+BEGIN
+  vqSt := {1};
+  vqLc := {0};
+END;
+
+// The answers so far, in a few words each: "a cause, you decide".
+vqTrail()
+BEGIN
+  LOCAL trI, trC, trA, trB, trS;
+  trS := "";
+  FOR trI FROM 1 TO SIZE(vqLc) DO
+    trC := vqLc(trI);
+    IF trC > 0 THEN
+      trA := vqAns(IP(trC / 10));
+      trB := trA(trC - 10 * IP(trC / 10));
+      IF DIM(trS) > 0 THEN trS := trS + ", "; END;
+      trS := trS + trB(4);
+    END;
+  END;
+  RETURN trS;
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE OF A QUESTION
+// ------------------------------------------------------------
+
+vqDrawQ(dqN)
+BEGIN
+  LOCAL dqQ, dqA, dqB, dqI, dqY;
+  DIMGROB_P(G1, 320, 240, vqWHT);
+  TEXTOUT_P("DesignChooser", G1, 6, 2, 2, vqBLUE, 150);
+  IF DIM(vqTrail()) > 0 THEN
+    TEXTOUT_P("So far: " + vqTrail(), G1, 6, 20, 1, vqGRAY, 310);
+  ELSE
+    TEXTOUT_P("Tap the answer that fits your study.", G1, 6, 20, 1, vqGRAY, 310);
+  END;
+  dqQ := vqQues(dqN);
+  TEXTOUT_P(dqQ(1), G1, 6, 35, 2, vqBLK, 310);
+  IF DIM(dqQ(2)) > 0 THEN TEXTOUT_P(dqQ(2), G1, 6, 52, 2, vqBLK, 310); END;
+  dqA := vqAns(dqN);
+  FOR dqI FROM 1 TO SIZE(dqA) DO
+    dqB := dqA(dqI);
+    dqY := 72 + 36 * (dqI - 1);
+    RECT_P(G1, 8, dqY, 311, dqY + 33, vqORNG, vqLORG);
+    IF DIM(dqB(2)) > 0 THEN
+      TEXTOUT_P(dqB(1), G1, 14, dqY + 3, 1, vqBLK, 294);
+      TEXTOUT_P(dqB(2), G1, 14, dqY + 17, 1, vqGRAY, 294);
+    ELSE
+      TEXTOUT_P(dqB(1), G1, 14, dqY + 10, 1, vqBLK, 294);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Back", "Start", "", "List", "Help", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE OF A DESIGN
+// ------------------------------------------------------------
+
+// One letter of a diagram in its box (syK: 1 is R, put into a group by
+// chance; 2 is O, a measurement; 3 is X, the treatment).
+vqSym(syX, syY, syK)
+BEGIN
+  IF syK == 1 THEN
+    RECT_P(G1, syX, syY, syX + 19, syY + 15, vqGRN, vqWHT);
+    TEXTOUT_P("R", G1, syX + 6, syY + 1, 2, vqGRN, 13);
+  END;
+  IF syK == 2 THEN
+    RECT_P(G1, syX, syY, syX + 19, syY + 15, vqBLUE, vqWHT);
+    TEXTOUT_P("O", G1, syX + 5, syY + 1, 2, vqBLUE, 14);
+  END;
+  IF syK == 3 THEN
+    RECT_P(G1, syX, syY, syX + 19, syY + 15, vqRED, vqWHT);
+    TEXTOUT_P("X", G1, syX + 6, syY + 1, 2, vqRED, 13);
+  END;
+END;
+
+// An arrow to the right, from arX to arX2 at the height arY.
+vqArrow(arX, arX2, arY)
+BEGIN
+  LINE_P(G1, arX, arY, arX2, arY, vqGRAY);
+  LINE_P(G1, arX2 - 4, arY - 3, arX2, arY, vqGRAY);
+  LINE_P(G1, arX2 - 4, arY + 3, arX2, arY, vqGRAY);
+END;
+
+// A box with a word in it.
+vqBox(bxX, bxY, bxW, bxS)
+BEGIN
+  RECT_P(G1, bxX, bxY, bxX + bxW, bxY + 23, vqORNG, vqLORG);
+  TEXTOUT_P(bxS, G1, bxX + 5, bxY + 6, 1, vqBLK, bxW - 6);
+END;
+
+// "earlier" and "later", with a line between them, under a diagram in
+// which time runs from left to right.
+vqTime()
+BEGIN
+  TEXTOUT_P("earlier", G1, 14, 71, 1, vqGRAY, 40);
+  TEXTOUT_P("later", G1, 280, 71, 1, vqGRAY, 28);
+  vqArrow(56, 272, 78);
+END;
+
+// The diagram of design dgD, inside the frame from y = 22 to y = 86.
+vqDiag(dgD)
+BEGIN
+  LOCAL dgI, dgX, dgC, dgR, dgP;
+  RECT_P(G1, 8, 22, 311, 86, vqGRAY, vqWHT);
+  IF dgD == 1 THEN
+    TEXTOUT_P("Group 1", G1, 14, 28, 1, vqGRAY, 46);
+    TEXTOUT_P("Group 2", G1, 14, 50, 1, vqGRAY, 46);
+    vqSym(70, 26, 1); vqSym(120, 26, 2); vqSym(170, 26, 3); vqSym(220, 26, 2);
+    vqSym(70, 48, 1); vqSym(120, 48, 2); vqSym(220, 48, 2);
+    vqTime();
+  END;
+  IF dgD == 2 THEN
+    TEXTOUT_P("Group 1", G1, 14, 28, 1, vqGRAY, 46);
+    TEXTOUT_P("Group 2", G1, 14, 50, 1, vqGRAY, 46);
+    vqSym(120, 26, 2); vqSym(170, 26, 3); vqSym(220, 26, 2);
+    vqSym(120, 50, 2); vqSym(220, 50, 2);
+    FOR dgX FROM 64 TO 250 STEP 8 DO
+      LINE_P(G1, dgX, 45, dgX + 4, 45, vqGRAY);
+    END;
+    vqTime();
+  END;
+  IF dgD == 3 THEN
+    FOR dgI FROM 0 TO 8 DO
+      IF dgI == 4 THEN vqSym(22 + 31 * dgI, 38, 3); ELSE vqSym(22 + 31 * dgI, 38, 2); END;
+    END;
+    vqTime();
+  END;
+  IF dgD == 4 THEN
+    vqSym(70, 32, 2); vqSym(150, 32, 2); vqSym(230, 32, 2);
+    TEXTOUT_P("the same people each time", G1, 96, 53, 1, vqGRAY, 150);
+    vqTime();
+  END;
+  IF dgD == 5 THEN
+    vqSym(150, 32, 2);
+    TEXTOUT_P("everyone, once", G1, 124, 53, 1, vqGRAY, 100);
+    vqTime();
+  END;
+  IF dgD == 6 THEN
+    // a population of 40 squares; chance picked the 8 blue ones
+    dgP := {3, 8, 14, 17, 22, 29, 31, 38};
+    FOR dgI FROM 0 TO 39 DO
+      dgC := vqGRID;
+      FOR dgR FROM 1 TO 8 DO
+        IF dgP(dgR) == dgI + 1 THEN dgC := vqBLUE; END;
+      END;
+      dgX := 20 + 9 * (dgI - 10 * IP(dgI / 10));
+      RECT_P(G1, dgX, 28 + 9 * IP(dgI / 10), dgX + 5, 33 + 9 * IP(dgI / 10), dgC, dgC);
+    END;
+    TEXTOUT_P("a population", G1, 20, 66, 1, vqGRAY, 90);
+    vqArrow(118, 152, 44);
+    FOR dgI FROM 0 TO 7 DO
+      RECT_P(G1, 162 + 9 * dgI, 41, 167 + 9 * dgI, 46, vqBLUE, vqBLUE);
+    END;
+    TEXTOUT_P("a sample", G1, 162, 66, 1, vqGRAY, 70);
+    vqArrow(240, 270, 44);
+    vqSym(280, 36, 2);
+  END;
+  IF dgD == 7 THEN
+    vqBox(20, 34, 50, "police");
+    vqBox(80, 34, 50, "courts");
+    vqBox(140, 34, 52, "census");
+    TEXTOUT_P("collected by someone else, for another purpose", G1, 20, 66, 1, vqGRAY, 280);
+    vqArrow(204, 244, 46);
+    vqSym(256, 38, 2);
+  END;
+  IF dgD == 8 THEN
+    RECT_P(G1, 20, 32, 300, 54, vqBLUE, vqLBLU);
+    TEXTOUT_P("in the setting: watching, listening, asking", G1, 28, 37, 1, vqBLUE, 268);
+    TEXTOUT_P("for weeks or months", G1, 20, 62, 1, vqGRAY, 150);
+  END;
+  IF dgD == 9 THEN
+    vqBox(14, 32, 58, "Inputs");
+    vqBox(90, 32, 58, "Program");
+    vqBox(166, 32, 58, "Outputs");
+    vqBox(242, 32, 62, "Outcomes");
+    vqArrow(74, 88, 44); vqArrow(150, 164, 44); vqArrow(226, 240, 44);
+    TEXTOUT_P("what goes in, what is done, what comes out, what changes", G1, 14, 64, 1, vqGRAY, 294);
+  END;
+END;
+
+// Line dlK (1 to 8) of a design's page.
+vqDl(dlS, dlK, dlC)
+BEGIN
+  vqLn(dlS, 91 + 13 * dlK, dlC);
+END;
+
+vqDrawD(ddD)
+BEGIN
+  DIMGROB_P(G1, 320, 240, vqWHT);
+  TEXTOUT_P(vqName(ddD), G1, 6, 2, 2, vqBLUE, 310);
+  vqDiag(ddD);
+  IF ddD == 1 THEN
+    TEXTOUT_P("R = by chance,  O = a measurement,  X = the treatment", G1, 12, 89, 1, vqGRAY, 300);
+  END;
+  IF ddD == 2 OR ddD == 3 THEN
+    TEXTOUT_P("O = a measurement,  X = the treatment", G1, 12, 89, 1, vqGRAY, 300);
+  END;
+  IF ddD == 4 OR ddD == 5 THEN
+    TEXTOUT_P("O = a measurement", G1, 12, 89, 1, vqGRAY, 300);
+  END;
+  IF ddD == 1 THEN
+    vqDl("Chance puts each person into the treatment group or the", 1, vqBLK);
+    vqDl("comparison group, so the two groups differ only by chance", 2, vqBLK);
+    vqDl("at the start.", 3, vqBLK);
+    vqDl("Strong point: a difference afterward is the treatment's", 4, vqGRN);
+    vqDl("doing or chance, and a test weighs chance.  No design is", 5, vqGRN);
+    vqDl("better for showing a cause.", 6, vqGRN);
+    vqDl("Weak point: ethics, the law or cost often forbid it.", 7, vqMAG);
+    vqDl("Try: SampleLab, PowerViz, TTestLab.", 8, vqBLUE);
+  END;
+  IF ddD == 2 THEN
+    vqDl("A treatment group and a comparison group that chance did", 1, vqBLK);
+    vqDl("not form: two cities, two prisons, this year's cases and", 2, vqBLK);
+    vqDl("last year's.  The dashed line says so.", 3, vqBLK);
+    vqDl("Strong point: it can be done where a true experiment", 4, vqGRN);
+    vqDl("cannot.", 5, vqGRN);
+    vqDl("Weak point: the groups may have differed before the", 6, vqMAG);
+    vqDl("treatment, and that difference can pass for an effect.", 7, vqMAG);
+    vqDl("Try: ConfoundLab, RTMLab.", 8, vqBLUE);
+  END;
+  IF ddD == 3 THEN
+    vqDl("One place, measured many times before a change (X) and", 1, vqBLK);
+    vqDl("many times after it.", 2, vqBLK);
+    vqDl("Strong point: the measurements before the change show the", 3, vqGRN);
+    vqDl("trend that was already under way, so that trend is not", 4, vqGRN);
+    vqDl("mistaken for an effect.", 5, vqGRN);
+    vqDl("Weak point: something else may have begun at the same", 6, vqMAG);
+    vqDl("time as the change.", 7, vqMAG);
+    vqDl("Try: SeriesLab, RTMLab.", 8, vqBLUE);
+  END;
+  IF ddD == 4 THEN
+    vqDl("The same people, measured at several times.  It is one", 1, vqBLK);
+    vqDl("kind of longitudinal study: a study that goes on over time.", 2, vqBLK);
+    vqDl("Strong point: it shows which thing came first, and a cause", 3, vqGRN);
+    vqDl("must come before its effect.", 4, vqGRN);
+    vqDl("Weak point: people drop out, the study takes years, and a", 5, vqMAG);
+    vqDl("third thing may still be the cause of both.", 6, vqMAG);
+    vqDl("Try: ConfoundLab, SurvLab.", 8, vqBLUE);
+  END;
+  IF ddD == 5 THEN
+    vqDl("Everyone is measured once, at about the same time.", 1, vqBLK);
+    vqDl("Strong point: it is quick, and it shows which things go", 3, vqGRN);
+    vqDl("together.", 4, vqGRN);
+    vqDl("Weak point: it cannot show which thing came first, and a", 5, vqMAG);
+    vqDl("third thing may be the cause of both.  Two things that go", 6, vqMAG);
+    vqDl("together need not be cause and effect.", 7, vqMAG);
+    vqDl("Try: ConfoundLab, RegressLab.", 8, vqBLUE);
+  END;
+  IF ddD == 6 THEN
+    vqDl("Ask the same questions of a sample of people.  When chance", 1, vqBLK);
+    vqDl("picks the sample, the sample stands for the whole", 2, vqBLK);
+    vqDl("population, within a margin of error.", 3, vqBLK);
+    vqDl("Strong point: many people and many questions, at a low", 4, vqGRN);
+    vqDl("cost.", 5, vqGRN);
+    vqDl("Weak point: some people do not answer, and some do not", 6, vqMAG);
+    vqDl("answer truthfully.", 7, vqMAG);
+    vqDl("Try: SampleLab, CICatcher.", 8, vqBLUE);
+  END;
+  IF ddD == 7 THEN
+    vqDl("Use what was already collected: police reports, court", 1, vqBLK);
+    vqDl("files, the census, older surveys.  Counting what is in", 2, vqBLK);
+    vqDl("texts, such as news stories, is called content analysis.", 3, vqBLK);
+    vqDl("Strong point: cheap, large, and often many years long.", 4, vqGRN);
+    vqDl("Weak point: the records were made for another purpose,", 5, vqMAG);
+    vqDl("and a crime that nobody reported is not in them.", 6, vqMAG);
+    vqDl("Try: DataLoad, AgreeLab.", 8, vqBLUE);
+  END;
+  IF ddD == 8 THEN
+    vqDl("Go where it happens.  Watch, listen, and talk with people", 1, vqBLK);
+    vqDl("at length.  The notes are words, not numbers.", 2, vqBLK);
+    vqDl("Strong point: depth.  It shows what things mean to the", 3, vqGRN);
+    vqDl("people involved, and it finds what nobody thought to ask.", 4, vqGRN);
+    vqDl("Weak point: few people and one setting, so the findings", 5, vqMAG);
+    vqDl("may not hold in another place.", 6, vqMAG);
+    vqDl("Try: AgreeLab, when two people code the same notes.", 8, vqBLUE);
+  END;
+  IF ddD == 9 THEN
+    vqDl("An evaluation asks about a program.  Is it needed?  Is it", 1, vqBLK);
+    vqDl("run as planned?  Does it change anything?  Is it worth", 2, vqBLK);
+    vqDl("what it costs?", 3, vqBLK);
+    vqDl("To show that the program caused a change, an evaluation", 4, vqGRN);
+    vqDl("needs one of the designs for a cause.  Tap Cause.", 5, vqGRN);
+    vqDl("Caution: places that enter a program at their worst get", 6, vqMAG);
+    vqDl("better anyway.  RTMLab shows why.", 7, vqMAG);
+    vqDl("Try: RTMLab, SeriesLab, RiskLab.", 8, vqBLUE);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF ddD == 9 THEN
+    DRAWMENU({"Back", "Start", "Cause", "List", "Help", "Menu"});
+  ELSE
+    DRAWMENU({"Back", "Start", "", "List", "Help", "Menu"});
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE LIST OF THE NINE DESIGNS
+// ------------------------------------------------------------
+
+vqDrawL()
+BEGIN
+  LOCAL dlI, dlY;
+  DIMGROB_P(G1, 320, 240, vqWHT);
+  TEXTOUT_P("DesignChooser: the nine designs", G1, 6, 2, 2, vqBLUE, 310);
+  FOR dlI FROM 1 TO 9 DO
+    dlY := 22 + 21 * (dlI - 1);
+    RECT_P(G1, 8, dlY, 311, dlY + 18, vqORNG, vqLORG);
+    TEXTOUT_P(vqName(dlI), G1, 14, dlY + 3, 1, vqBLK, 294);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Back", "Start", "", "", "Help", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Three help pages; Esc goes back from any of them.
+vqHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  vqPage("DesignChooser help 1/3: How to use it", vqBLUE, vqLBLU);
+  vqLn("A research design is the plan of a study: who is measured,", 30, vqBLK);
+  vqLn("when, and how each person comes to be in a group.", 43, vqBLK);
+  vqLn("DesignChooser asks up to four questions about your study", 61, vqBLK);
+  vqLn("and leads to one of nine designs.  Tap the answer that fits.", 74, vqBLK);
+  vqLn("Back, or the Esc key, goes one page back.  On the first", 92, vqGRN);
+  vqLn("page the Esc key ends the program.  Start goes to the first", 105, vqGRN);
+  vqLn("question.  List shows all nine designs: tap one to read it.", 118, vqGRN);
+  vqLn("Each design's page has a diagram, a strong point, a weak", 136, vqBLUE);
+  vqLn("point, and other programs of this collection to try.", 149, vqBLUE);
+  vqLn("The questions are a guide and not a rule.  Many real", 167, vqMAG);
+  vqLn("studies use two designs together: an evaluation may use an", 180, vqMAG);
+  vqLn("experiment and a survey.", 193, vqMAG);
+  hpK := vqPgEnd("1/3, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  vqPage("DesignChooser help 2/3: The letters R, O and X", vqBLUE, vqWHT);
+  vqSym(14, 30, 2);
+  TEXTOUT_P("is an observation: one measurement of a group.", G1, 42, 32, 1, vqBLK, 266);
+  vqSym(14, 50, 3);
+  TEXTOUT_P("is the treatment: the thing whose effect the study", G1, 42, 52, 1, vqBLK, 266);
+  TEXTOUT_P("is about, such as a program or a new law.", G1, 42, 65, 1, vqBLK, 266);
+  vqSym(14, 83, 1);
+  TEXTOUT_P("means that chance put each person into a group.", G1, 42, 85, 1, vqBLK, 266);
+  vqLn("Time runs from left to right, and each row is one group of", 105, vqGRN);
+  vqLn("people.  A dashed line between two rows means that chance", 118, vqGRN);
+  vqLn("did not form the two groups.", 131, vqGRN);
+  vqLn("The letters are those of Donald Campbell and Julian", 149, vqMAG);
+  vqLn("Stanley (1963), and books on research methods still use", 162, vqMAG);
+  vqLn("them.", 175, vqMAG);
+  hpK := vqPgEnd("2/3, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  vqPage("DesignChooser help 3/3: Home, and sources", vqBLUE, vqWHT);
+  vqLn("When the program ends, the list DC_VALS in Home holds the", 30, vqGRN);
+  vqLn("pages of the last path: 1 to 6 is a question, 11 to 19 is", 43, vqGRN);
+  vqLn("a design, and 20 is the list of the nine designs.", 56, vqGRN);
+  vqLn("Campbell, D. T., & Stanley, J. C. (1963). Experimental and", 74, vqGRAY);
+  vqLn("quasi-experimental designs for research. Rand McNally.", 87, vqGRAY);
+  vqLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 105, vqGRAY);
+  vqLn("research in criminology and criminal justice (8th ed.). SAGE.", 118, vqGRAY);
+  vqLn("The questions and the words on each design's page are this", 136, vqBLK);
+  vqLn("program's own.", 149, vqBLK);
+  vqLn("A teaching aid; not validated for forensic or legal use.", 167, vqORNG);
+  hpK := vqPgEnd("3/3, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+vqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "DesignChooser", {"Start again", "The nine designs", "Help", "Quit"});
+  vqAfter();
+  IF muI == 1 THEN vqFirst(); END;
+  IF muI == 2 THEN vqGo(20, 0); END;
+  IF muI == 3 THEN vqHelp(); END;
+  IF muI == 4 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+vqInit()
+BEGIN
+  // ---- house colours ----
+  vqBLUE := #003CC8h; vqMAG := #C800C8h; vqRED := #FF0000h;
+  vqGRN := #008C3Ch; vqORNG := #FF4500h; vqGRAY := #5A5A5Ah;
+  vqFOOT := #1E90FFh; vqGRID := #E1E4EBh; vqWHT := #FFFFFFh;
+  vqBLK := #000000h; vqLBLU := #DCE6FFh; vqLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  vqMn := CHAR(8722);
+  vqTX := -1; vqTY := -1;
+  vqFirst();
+  DC_VALS := {};
+END;
+
+// The opening page.
+vqWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, vqWHT);
+  RECT_P(G1, 4, 4, 315, 235, vqORNG, vqLORG);
+  TEXTOUT_P("DesignChooser", G1, 14, 10, 3, vqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, vqGRAY, 64);
+  TEXTOUT_P("From a research question to a research design.", G1, 14, 36, 1, vqBLK, 292);
+  TEXTOUT_P("You have a question about crime, or the courts, or the", G1, 14, 56, 1, vqBLK, 292);
+  TEXTOUT_P("police.  What kind of study can answer it?", G1, 14, 69, 1, vqBLK, 292);
+  TEXTOUT_P("Tap the answer to each question, and the program leads to", G1, 14, 89, 1, vqBLK, 292);
+  TEXTOUT_P("one of nine designs: an experiment, a survey, a study of", G1, 14, 102, 1, vqBLK, 292);
+  TEXTOUT_P("records, and six more.", G1, 14, 115, 1, vqBLK, 292);
+  TEXTOUT_P("Each design has a diagram, a strong point and a weak", G1, 14, 135, 1, vqGRN, 292);
+  TEXTOUT_P("point.", G1, 14, 148, 1, vqGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, vqFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  vqWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT DesignChooser()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnCur, mnI, mnA;
+  LOCAL mnB, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  vqInit();
+  vqWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    mnCur := vqSt(SIZE(vqSt));
+    DC_VALS := vqSt;
+    IF mnCur <= 6 THEN vqDrawQ(mnCur); END;
+    IF mnCur >= 11 AND mnCur <= 19 THEN vqDrawD(mnCur - 10); END;
+    IF mnCur == 20 THEN vqDrawL(); END;
+    // a key, or a tap whose place is left in vqTX and vqTY
+    mnK := vqWaitAny();
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    IF mnK == -1 THEN
+      IF vqTY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(vqTX / 53.4) + 1);
+      ELSE
+        IF mnCur <= 6 AND vqTX >= 8 AND vqTX <= 311 AND vqTY >= 72 THEN
+          // an answer's box: 34 pixels high, one every 36 pixels
+          mnA := vqAns(mnCur);
+          mnI := IP((vqTY - 72) / 36) + 1;
+          IF mnI <= SIZE(mnA) AND vqTY <= 72 + 36 * (mnI - 1) + 33 THEN
+            mnB := mnA(mnI);
+            vqGo(mnB(3), 10 * mnCur + mnI);
+          END;
+        END;
+        IF mnCur == 20 AND vqTX >= 8 AND vqTX <= 311 AND vqTY >= 22 THEN
+          // a design's row: 19 pixels high, one every 21 pixels
+          mnI := IP((vqTY - 22) / 21) + 1;
+          IF mnI <= 9 AND vqTY <= 22 + 21 * (mnI - 1) + 18 THEN vqGo(10 + mnI, 0); END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN                                     // Esc = back, or quit on the first page
+        IF SIZE(vqSt) > 1 THEN vqBack(); ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct == 1 THEN vqBack(); END;
+    IF mnAct == 2 THEN vqFirst(); END;
+    IF mnAct == 3 AND mnCur == 19 THEN vqGo(2, 0); END;
+    IF mnAct == 4 AND mnCur <> 20 THEN vqGo(20, 0); END;
+    IF mnAct == 5 THEN vqHelp(); END;
+    IF mnAct == 6 THEN mnGo := vqMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the path is in DC_VALS.
+  DC_VALS := vqSt;
+  mnCur := vqSt(SIZE(vqSt));
+  IF mnCur >= 11 AND mnCur <= 19 THEN
+    mnS := "DesignChooser: design " + vqF(mnCur - 10, 0) + " of 9, " + vqName(mnCur - 10) + "; see DC_VALS";
+  ELSE
+    mnS := "DesignChooser: no design was on the page; see DC_VALS";
+  END;
+  RETURN mnS;
+END;
