@@ -128,7 +128,13 @@
 //   Quit item 6 (they were 2 and 3), and Help asks which page's help.
 //   The opening page leads to that menu, no longer to Classic 12C, and
 //   its second line is the section's title in Roger's words (14:53):
-//   "Beyond the Iconic 12C: Doing Business with the Prime".
+//   "Beyond the Iconic 12C: Doing Business with the Prime".  And after
+//   Codex's review of pull request #84: an interest rate below 0 credits
+//   the interest of each period (fyAmCalc); #P can change when only a
+//   bar's sums were too large (fyAmSetP); TOTAL adds the whole parts and
+//   the cents apart, so that 12 digits keep its cents (fyCfTot, fyCfTotE);
+//   and a rate where the NPV touches 0 without crossing it is found
+//   (fyCfIrr, fyCfTch).
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -2394,26 +2400,49 @@ BEGIN
   RETURN {gsD, gsS * gsFd};
 END;
 
+// How far a rate where the NPV touches 0 without crossing it may be
+// from the exact one, in LN(1 + i): where the slope is 0, a change e in
+// the NPV moves the rate by SQRT(2 e / c), c being the NPV's curvature
+// there, measured across a step of 0.001 either side.  1,000,000 when
+// the NPV has no curvature there.
+fyCfTch(tcX)
+BEGIN
+  LOCAL tcD, tcC;
+  tcD := 0.001 * (1 + ABS(tcX));
+  tcC := ABS(fyCfNpv(tcX + tcD) - 2 * fyCfNpv(tcX) + fyCfNpv(tcX - tcD)) / (tcD * tcD);
+  IF tcC == 0 THEN RETURN 1000000; END;
+  RETURN (2 * fyCfErr(tcX) / tcC) ^ 0.5;
+END;
+
 // How far an IRR% found at rrX (its LNP1) may be from the exact one, in
-// per cent: the NPV's rounding over its slope there.
+// per cent: the NPV's rounding over its slope there, or, where the slope
+// is nearly 0 (a rate where the NPV touches 0), over its curvature
+// (fyCfTch), whichever is less.
 fyCfRtE(rrX)
 BEGIN
-  LOCAL rrD, rrS;
+  LOCAL rrD, rrS, rrA;
   rrD := 0.00001 * (1 + ABS(rrX));
   rrS := ABS(fyCfNpv(rrX + rrD) - fyCfNpv(rrX - rrD)) / (2 * rrD);
-  IF rrS == 0 THEN RETURN 1000000; END;
-  RETURN 100 * EXP(rrX) * (fyCfErr(rrX) / rrS + 0.00000000001 * (1 + ABS(rrX)));
+  rrA := fyCfTch(rrX);
+  IF rrS > 0 THEN rrA := MIN(rrA, fyCfErr(rrX) / rrS); END;
+  IF rrA >= 1000000 THEN RETURN 1000000; END;
+  RETURN 100 * EXP(rrX) * (rrA + 0.00000000001 * (1 + ABS(rrX)));
 END;
 
 // IRR%: every rate from -10% to 100% a period at which the NPV is 0.
 // The NPV's sign is read at 301 rates, evenly spaced in LN(1 + i); each
 // change of sign is closed in on by halving, and each dip of the NPV
 // toward 0 (at the two ends too) is searched for two rates closer
-// together than the grid's step.  At most 10 rates are kept.
+// together than the grid's step.  A dip whose bottom is 0 within the
+// NPV's rounding is one rate, where the NPV touches 0 without crossing
+// it (Codex's review of pull request #84: -10,000, 21,000, -11,025 has
+// exactly 5%), and so are two rates closer together than that rounding
+// can tell apart.  At most 10 rates are kept.
 fyCfIrr()
 BEGIN
   LOCAL irX0, irH, irK, irX, irF, irG;
   LOCAL irR, irDl, irDr, irS, irLo, irHi;
+  LOCAL irA, irB;
   IF SIZE(fyCfA) < 2 THEN
     fyCfR := {}; fyCfRE := {}; fyCfOK := 1;
     fyCfWhy := "IRR%: FLOW(0) alone has no rate of return.";
@@ -2454,7 +2483,10 @@ BEGIN
       IF irK < 301 THEN irHi := irX + irH; END;
       irG := fyCfGold(irLo, irHi, irS);
       IF irS * irG(2) < 0 THEN
-        irR := CONCAT(irR, {fyCfBis(irLo, irG(1), irF(irK)), fyCfBis(irG(1), irHi, irG(2))});
+        irA := fyCfBis(irLo, irG(1), irF(irK)); irB := fyCfBis(irG(1), irHi, irG(2));
+        IF irB - irA <= 2 * fyCfTch(irG(1)) THEN irR := CONCAT(irR, {irG(1)}); ELSE irR := CONCAT(irR, {irA, irB}); END;
+      ELSE
+        IF ABS(irG(2)) <= fyCfErr(irG(1)) THEN irR := CONCAT(irR, {irG(1)}); END;
       END;
     END;
   END;
@@ -2485,13 +2517,41 @@ BEGIN
   RETURN rtS;
 END;
 
-// TOTAL: the flows added up as they are, with no interest.
+// TOTAL: the flows added up as they are, with no interest.  A flow
+// times its times can pass 12 digits with its cents (999,999,999.99 x
+// 599), so the whole parts and the cents are added apart: each whole
+// part times its times is below 1,000,000,000,000 and exact, and so are
+// the cents (Codex's review of pull request #84: 999,999,999.99 and
+// -999,999,999.98, each 599 times, gave 6 where TOTAL is 5.99).
 fyCfTot()
 BEGIN
-  LOCAL toJ, toS;
-  toS := fyCfA(1);
-  FOR toJ FROM 2 TO SIZE(fyCfA) DO toS := toS + fyCfA(toJ) * fyCfT(toJ); END;
-  RETURN toS;
+  LOCAL toJ, toW, toC, toA, toS;
+  toW := 0; toC := 0;
+  FOR toJ FROM 1 TO SIZE(fyCfA) DO
+    toA := fyCfA(toJ);
+    toS := IP(toA);
+    toW := toW + toS * fyCfT(toJ);
+    toC := toC + ROUND((toA - toS) * 100, 0) * fyCfT(toJ);
+  END;
+  RETURN toW + toC / 100;
+END;
+
+// How far TOTAL may be from the exact sum: 0 while every partial sum of
+// the whole parts is below 1,000,000,000,000 (whole numbers of 12
+// digits are exact) and TOTAL is below 10,000,000,000 (its cents then
+// fit in 12 digits); else half a unit of the 12th digit for each
+// addition.
+fyCfTotE()
+BEGIN
+  LOCAL teJ, teW, teM, teT;
+  teW := 0; teM := 0;
+  FOR teJ FROM 1 TO SIZE(fyCfA) DO
+    teW := teW + IP(fyCfA(teJ)) * fyCfT(teJ);
+    teM := MAX(teM, ABS(teW));
+  END;
+  teT := ABS(fyCfTot());
+  IF teM < 1000000000000 AND teT < 10000000000 THEN RETURN 0; END;
+  RETURN (SIZE(fyCfA) + 1) * 0.5 * 10 ^ (fyPw(MAX(MAX(teM, teT), 1)) - 11);
 END;
 
 // FIN_CFLO in Home: {NPV, NUS, NFV, TOTAL, then each IRR% found}; NUS is
@@ -2576,9 +2636,9 @@ BEGIN
   RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
   TEXTOUT_P("NPV = " + fyMoney(cdV, cdE) + " at I% " + fyRate(fyCfI), G1, 8, 157, 2, fyGRN, 304);
   IF cdNp == 0 THEN
-    cdQ := "FLOW(0) alone: no period for NUS; TOTAL = " + fyMoney(fyCfTot(), 0);
+    cdQ := "FLOW(0) alone: no period for NUS; TOTAL = " + fyMoney(fyCfTot(), fyCfTotE());
   ELSE
-    cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2) + ", TOTAL = " + fyMoney(fyCfTot(), 0);
+    cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2) + ", TOTAL = " + fyMoney(fyCfTot(), fyCfTotE());
     IF fyTW(cdQ) > 304 THEN cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2); END;
   END;
   TEXTOUT_P(cdQ, G1, 8, 173, 1, fyBLK, 304);
@@ -3112,15 +3172,19 @@ END;
 // The schedule of the loan that the Classic 12C page holds, #P payments
 // a bar (12c guide, page 69 and Appendix E, page 251; 19BII manual,
 // pages 85 to 88): PV and PMT are taken rounded to the cent; each
-// period's interest is the balance times i, rounded to the cent, with
-// the sign of PMT (none for the first payment in Begin mode); the rest
+// period's interest is the balance times i, rounded to the cent (none
+// for the first payment in Begin mode), with the sign the five
+// registers' equation gives it: -ROUND(balance x i, 2), which is the
+// guide's |balance x i| with the sign of PMT for every ordinary loan,
+// and credits the interest when i is below 0 (Codex's review of pull
+// request #84: PV 1,000, i -1%, PMT -90 leaves 900, not 920).  The rest
 // of the payment, the principal, changes the balance.  Returns 1, or 0
 // with the reason in fyAmWhy.
 fyAmCalc()
 BEGIN
   LOCAL acJ, acB, acI, acPr, acK, acN;
   LOCAL acSI, acSP, acIp, acS;
-  fyAmOK := 0;
+  fyAmOK := 0; fyAmN := 0;
   fyAmI := {}; fyAmPr := {}; fyAmB := {};
   acN := fyR(1); acIp := fyR(2) / 100;
   IF ROUND(fyR(4), 2) == 0 THEN
@@ -3143,7 +3207,7 @@ BEGIN
   fyAmI := MAKELIST(0, acK, 1, acS); fyAmPr := fyAmI; fyAmB := fyAmI;
   acB := fyAmPv; acSI := 0; acSP := 0; acK := 1;
   FOR acJ FROM 1 TO acN DO
-    IF fyBeg == 1 AND acJ == 1 THEN acI := 0; ELSE acI := ROUND(ABS(acB * acIp), 2) * SIGN(fyAmPm); END;
+    IF fyBeg == 1 AND acJ == 1 THEN acI := 0; ELSE acI := -ROUND(acB * acIp, 2); END;
     acPr := fyAmPm - acI;
     acB := acB + acPr;
     acSI := acSI + acI; acSP := acSP + acPr;
@@ -3216,13 +3280,15 @@ BEGIN
   // ---- the second line: what each bar shows, in its colours ----
   adS := "Each bar is " + fyF(fyAmP, 0) + IFTE(fyAmP == 1, " payment", " payments") + ": interest (magenta), principal (blue)";
   TEXTOUT_P(adS, G1, 6, 13, 1, fyGRAY, 308);
-  // ---- the bars: interest from 0 up, principal on top of it; a
-  //      principal of the other sign (the balance growing) goes below ----
+  // ---- the bars: each part measured in the payment's direction;
+  //      interest from 0 up and principal on top of it, and a part of
+  //      the other sign (interest credited at a rate below 0, or a
+  //      balance that grows) below 0, interest first ----
   adHi := 0; adLo := 0;
   FOR adK FROM 1 TO adN DO
-    adA := ABS(fyAmI(adK)); adB := fyAmPr(adK) * adSg;
-    adHi := MAX(adHi, adA + MAX(0, adB));
-    adLo := MIN(adLo, MIN(0, adB));
+    adA := fyAmI(adK) * adSg; adB := fyAmPr(adK) * adSg;
+    adHi := MAX(adHi, MAX(0, adA) + MAX(0, adB));
+    adLo := MIN(adLo, MIN(0, adA) + MIN(0, adB));
   END;
   IF adHi <= adLo THEN adHi := adLo + 1; END;
   adW := MAX(1, IP(260 / adN));
@@ -3233,18 +3299,18 @@ BEGIN
   LINE_P(G1, adL0, 30, adL0, 92, fyGRID);
   FOR adK FROM 1 TO adN DO
     adX := adL0 + (adK - 1) * adW;
-    adA := ABS(fyAmI(adK)); adB := fyAmPr(adK) * adSg;
-    adY1 := adY0 - ROUND(adA / (adHi - adLo) * 62, 0);
+    adA := fyAmI(adK) * adSg; adB := fyAmPr(adK) * adSg;
     adQ := adX + MAX(0, adW - 1 - IFTE(adW >= 4, 1, 0));
+    // above 0: the interest, then the principal on top of it
+    adY1 := adY0 - ROUND(MAX(0, adA) / (adHi - adLo) * 62, 0);
     IF adA > 0 THEN RECT_P(G1, adX, adY1, adQ, adY0, fyMAG, fyMAG); END;
-    IF adB > 0 THEN
-      adY2 := adY1 - ROUND(adB / (adHi - adLo) * 62, 0);
-      IF adY2 < adY1 THEN RECT_P(G1, adX, adY2, adQ, adY1 - 1, fyBLUE, fyBLUE); END;
-    END;
-    IF adB < 0 THEN
-      adY2 := adY0 - ROUND(adB / (adHi - adLo) * 62, 0);
-      RECT_P(G1, adX, adY0 + 1, adQ, adY2, fyBLUE, fyBLUE);
-    END;
+    adY2 := adY1 - ROUND(MAX(0, adB) / (adHi - adLo) * 62, 0);
+    IF adY2 < adY1 THEN RECT_P(G1, adX, adY2, adQ, adY1 - 1, fyBLUE, fyBLUE); END;
+    // below 0: the interest, then the principal under it
+    adY1 := adY0 + ROUND(-MIN(0, adA) / (adHi - adLo) * 62, 0);
+    IF adY1 > adY0 THEN RECT_P(G1, adX, adY0 + 1, adQ, adY1, fyMAG, fyMAG); END;
+    adY2 := adY1 + ROUND(-MIN(0, adB) / (adHi - adLo) * 62, 0);
+    IF adY2 > adY1 THEN RECT_P(G1, adX, adY1 + 1, adQ, adY2, fyBLUE, fyBLUE); END;
     IF adK == fyAmK THEN
       fyBox(MAX(0, adX - 1), 28, adQ + 1, 93, fyRED);
     END;
@@ -3292,7 +3358,10 @@ END;
 fyAmSetP()
 BEGIN
   LOCAL spV, spOK, spLo;
-  IF fyAmOK == 0 THEN
+  // #P can change whenever the loan itself is known (fyAmN > 0), also
+  // when a bar's sums were too large, which a smaller #P mends (Codex's
+  // review of pull request #84)
+  IF fyAmN == 0 THEN
     fyMsg("There is no schedule yet: " + fyAmWhy(1) + " " + fyAmWhy(2) + "  Nothing was changed.");
     RETURN 0;
   END;

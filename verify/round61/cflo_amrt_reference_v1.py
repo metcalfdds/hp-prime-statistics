@@ -63,12 +63,16 @@ def rnd(x, d=2):
 
 def amort(pv, ipct, pmt, first, last, begin=False):
     """Payments first..last of a loan (1-based), with the 12C's rule (Appendix E, page 251): each period's interest is
-    |balance x i| rounded to the cent, with the sign of PMT; PV and PMT are taken rounded to the cent (the 19B II manual,
-    page 87).  Returns the interest and the principal of those payments, and the balance after them."""
+    |balance x i| rounded to the cent, with the sign of PMT, which for every ordinary loan is -(balance x i) to the cent;
+    that form also credits the interest at a rate below 0 (Codex's review of pull request #84).  PV and PMT are taken
+    rounded to the cent (the 19B II manual, page 87).  Returns the interest and the principal of those payments, and the
+    balance after them."""
     i = mp.mpf(ipct) / 100; bal = rnd(mp.mpf(pv)); pmt = rnd(mp.mpf(pmt))
     ti = tp = mp.mpf(0)
     for j in range(1, last + 1):
-        it = mp.mpf(0) if (begin and j == 1) else rnd(abs(bal * i)) * (1 if pmt > 0 else -1)
+        # the interest with the sign the five registers' equation gives it, -(balance x i) to the cent: the guide's
+        # |balance x i| with the sign of PMT for every ordinary loan, and a credit at a rate below 0
+        it = mp.mpf(0) if (begin and j == 1) else -rnd(bal * i)
         pr = pmt - it
         bal = bal + pr
         if j >= first: ti += it; tp += pr

@@ -21,6 +21,8 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
      (pages 87 and 88), and 300 random loans payment by payment to the cent; then each page through its keys: every row, soft
      key and menu item, Cancel and every refusal, the plots with a finger and the arrows, the examples, the help pages, the lists
      FIN_BOND, FIN_CFLO and FIN_AMRT, FinanceLab's menu and what it returns; the pages at their widest numbers.
+     NX1 to NX4 are the four examples of Codex's review of pull request #84 (a rate below 0 in an amortization, #P after a bar's
+     sums were too large, TOTAL's cents in 12 digits, a rate where the NPV touches 0).
   B  the Classic 12C page through its keys, as for beta ver02.
   D  layout over every screen of all the runs above, as for beta ver02, with the years of the bond dates left alone.
   R  the build: make_financelab_ver03.py's 12 replacements, applied to beta ver02 as committed (fd8c6b4), give this file.
@@ -1401,7 +1403,7 @@ for k in range(300):
     for j in range(1, n + 1):
         raw = abs(bal * i_) * 100
         if abs(raw - mp.floor(raw) - mp.mpf('0.5')) < mp.mpf('1e-6'): near = True
-        it = mp.mpf(0) if (beg and j == 1) else CR.rnd(abs(bal * i_)) * (1 if pm_ > 0 else -1)
+        it = mp.mpf(0) if (beg and j == 1) else -CR.rnd(bal * i_)
         bal = bal + pm_ - it; si += it; sp += pm_ - it
         if abs(bal) >= 1000000000 or abs(si) >= 10000000000 or abs(sp) >= 10000000000: big = True; break
         if j % p == 0 or j == n: ri.append(si); rp.append(sp); rb.append(bal); si = sp = mp.mpf(0)
@@ -1488,6 +1490,73 @@ check('NM2 the last answer of any page is the one the program returns: "%s"; FIN
       res_ == 'FinanceLab: last answer, YLD% ' + y110 + '; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT'
       and len(G(h, 'FIN_CFLO')) == 5 and len(G(h, 'FIN_BOND')) == 4 and not err, (res_, err))
 
+
+# ---------------------------------------------------------------- Codex's review of pull request #84: its four examples
+hx = fresh()
+hx.execute('fyExSet({1, -1, 1000, -90, 0}, 0, 12, 0, 4)'); setg(hx, 'fyAmP', 12.0); hx.execute('fyAmCalc()')
+x1 = (G(hx, 'fyAmI')[0], G(hx, 'fyAmPr')[0], G(hx, 'fyAmB')[0])
+x1r = CR.amort(1000, -1, -90, 1, 1)
+check('NX1 a rate below 0 credits the interest (Codex: End, PV 1,000, i -1%%, PMT -90, n 1): interest %s, principal %s, balance %s, '
+      'which is 1,000 x 0.99 - 90 = 900 (the reference, with the interest as -(balance x i) to the cent: %s, %s, %s)'
+      % (fx(x1[0], 2), fx(x1[1], 2), fx(x1[2], 2), fx(x1r[0], 2), fx(x1r[1], 2), fx(x1r[2], 2)),
+      x1 == (10.0, -100.0, 900.0) and [fx(v, 2) for v in x1] == [fx(v, 2) for v in x1r], x1)
+hx.execute('fyExSet({24, 100, 999999999, -999999999, 0}, 0, 12, 0, 4)'); setg(hx, 'fyAmP', 12.0)
+r2a = (hx.execute('fyAmCalc()'), list(G(hx, 'fyAmWhy')))
+n0 = len(hx.msgboxes)
+hx.answer([5]); r2b = hx.execute('fyAmSetP()')
+r2c = (hx.execute('fyAmCalc()'), G(hx, 'fyAmP'), len(G(hx, 'fyAmI')))
+check('NX2 a schedule refused because a bar\'s sums pass 9,999,999,999.99 (Codex: n 24, i 100%%, PV 999,999,999, PMT -999,999,999, '
+      'bars of 12) lets #P change, as its sentence asks: #P 5 is taken and gives %d bars' % r2c[2],
+      r2a[0] == 0 and 'would pass' in r2a[1][0] and r2b == 1 and len(hx.msgboxes) == n0 and r2c == (1, 5, 5), (r2a, r2b, r2c))
+
+
+def tot12(amts, tms, split):
+    """TOTAL in a model of the Prime's 12 digits: each product and sum rounded to 12 significant digits (B12.op), the flows
+    multiplied as they are (beta ver03 as first written) or split into whole parts and cents (fyCfTot)"""
+    if not split:
+        t = B12.r12(amts[0])
+        for a, n in zip(amts[1:], tms[1:]): t = B12.op(t, B12.op(B12.r12(a), n, '*'), '+')
+        return t
+    w = Decimal(0); c = Decimal(0)
+    for a, n in zip(amts, tms):
+        a = B12.r12(a); ip = Decimal(int(a))
+        w = B12.op(w, B12.op(ip, n, '*'), '+')
+        c = B12.op(c, B12.op((B12.op(a, ip, '-') * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP), n, '*'), '+')
+    return B12.op(w, B12.op(c, 100, '/'), '+')
+
+
+cset(hx, [0, 999999999.99, -999999999.98], [1, 599, 599], 10)
+hx.execute('fyCfDraw()')
+x3 = (hx.execute('fyCfTot()'), hx.execute('fyCfTotE()'), [t for t in alltext(pages(hx, 'fyCfDraw')[-1]) if 'TOTAL' in t])
+m_old = tot12([0, 999999999.99, -999999999.98], [1, 599, 599], False); m_new = tot12([0, 999999999.99, -999999999.98], [1, 599, 599], True)
+bad = []
+for k in range(400):
+    g = rng.randint(1, 8)
+    amts = [round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 9), 2)] + [round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 9), 2) for _ in range(g)]
+    amts = [max(-999999999.99, min(999999999.99, a)) for a in amts]
+    tms = [1] + [rng.randint(1, 999 if g < 2 else 150) for _ in range(g)]
+    with localcontext() as _c:
+        _c.prec = 50           # the module of round 56's model sets the default context to 12 digits
+        exact = sum(Decimal(repr(a)) * n for a, n in zip(amts, tms))
+    cset(hx, amts, tms, 10)
+    e = hx.execute('fyCfTotE()'); t12 = tot12(amts, tms, True)
+    if abs(t12 - exact) > Decimal(repr(e)): bad.append((amts, tms, str(t12), str(exact), e))
+check('NX3 TOTAL keeps its cents (Codex: 999,999,999.99 and -999,999,999.98, each 599 times): the program gives %s with a bound of %s '
+      'and writes "%s"; in a model of the 12 digits the flows multiplied as they are give %s and the whole parts and cents added apart '
+      'give %s; and for 400 random lists the 12-digit model is within the bound fyCfTotE gives' % (x3[0], x3[1], x3[2], m_old, m_new),
+      x3[0] == 5.99 and x3[1] == 0 and any(t.endswith('TOTAL = 5.99') for t in x3[2]) and m_old == 6 and m_new == Decimal('5.99') and not bad,
+      (x3, bad[:2]))
+cset(hx, [-10000, 21000, -11025], [1, 1, 1], 10); hx.execute('fyCfIrr()')
+x4 = (list(G(hx, 'fyCfR')), list(G(hx, 'fyCfRE')))
+hx.execute('fyCfDraw()'); x4t = [t for t in alltext(pages(hx, 'fyCfDraw')[-1]) if t.startswith('IRR%')]
+cset(hx, [-1000000, 2282000, -1301880], [1, 1, 1], 10); hx.execute('fyCfIrr()')
+x4b = list(G(hx, 'fyCfR'))
+check('NX4 a rate where the NPV touches 0 without crossing it (Codex: -10,000, 21,000, -11,025, whose NPV is -10,000 (1 - 1.05 v)^2) is '
+      'found once, %s%% within its bound %s, and the page writes %s; two rates 0.2%% apart (14%% and 14.2%%) are still two, %s'
+      % (x4[0], x4[1], x4t, [round(x, 6) for x in x4b]),
+      len(x4[0]) == 1 and abs(x4[0][0] - 5) <= x4[1][0] and x4[1][0] < 0.01 and len(x4b) == 2 and abs(x4b[0] - 14) < 1e-6
+      and abs(x4b[1] - 14.2) < 1e-6, (x4, x4t, x4b))
+
 # ---------------------------------------------------------------- the new pages at their widest numbers, for part D
 hw2 = fresh()
 for s, m, cpn, rv, per, bas, given, val in [(D_(2099, 12, 31), D_(2199, 12, 30), 29.9999, 199.99, 2, 1, 'yield', 0.0001),
@@ -1524,7 +1593,7 @@ setg(hm2, 'fyBdS', [1901.0, 1.0, 1.0]); setg(hm2, 'fyBdM', [2199.0, 12.0, 31.0])
 for _w in (['n must be a whole number of payments from 1 to', '1,200 on the Classic 12C page; n is 36,499.9999.'],
            ['The balance passes 999,999,999.99 at payment 1,200,', 'because PMT does not keep up with the interest.'],
            ['A bar\'s interest or principal would pass', '9,999,999,999.99: choose a smaller #P (Ent).']):
-    setg(hm2, 'fyAmOK', 0.0); setg(hm2, 'fyAmWhy', _w); hm2.execute('fyAmSetP()')
+    setg(hm2, 'fyAmOK', 0.0); setg(hm2, 'fyAmN', 0.0); setg(hm2, 'fyAmWhy', _w); hm2.execute('fyAmSetP()')
 wide_boxes += [m.text for m in hm2.msgboxes]
 check('NW2 the new pages\' widest message boxes were shown (%d)' % len(hm2.msgboxes), len(hm2.msgboxes) >= 7, [m.text for m in hm2.msgboxes])
 

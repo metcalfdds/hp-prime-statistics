@@ -172,6 +172,15 @@ L12 = (250000, mp.mpf('5.25') / 12, -1498.12)
 has('f38_amrt_12c', bar(1, 12, L12), ['of 300'])
 has('f49_returned', [bar(1, 12, L12)[2]], ['FinanceLab', 'last answer', 'balance'])
 
+# ---------------------------------------------------------------- tour 4: the file Checked after Codex's review of pull request #84
+has('k01_welcome', [], ['beta ver03', 'Beyond the Iconic 12C: Doing Business with the Prime'])
+has('k02_amrt_none', [], ['No schedule yet', 'The Classic 12C page holds no payment (PMT is 0).'])
+has('k03_amrt_19b', bar(1, 12), ['Bar 1 of 30'])
+has('k04_amrt_bar3', bar(25, 36), ['Bar 3 of 30: payments 25 to 36 of 360'])
+has('k05_cflo', [fx(CR.npv(10.5, CF1), 2), fx(CR.nus(10.5, CF1), 2), fx(CR.nfv(10.5, CF1), 2), '54,000.00'], ['NPV ='], first_line=True)
+has('k06_irr', [rates(irr1)], ['IRR% ='])
+has('k07_returned', [rates(irr1)], ['FinanceLab', 'last answer', 'FIN_VALS'])
+
 # ---------------------------------------------------------------- help pages
 for c, w in [('f41_bond_help1', 'Bonds help 1/3: What a bond is'), ('f42_bond_help2', 'Bonds help 2/3: Price and yield'),
              ('f43_bond_help3', 'Bonds help 3/3: Interest owed; credits'), ('f44_cf_help1', 'Cash flows help 1/3: Flows and times'),
