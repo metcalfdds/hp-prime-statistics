@@ -62,3 +62,9 @@ Interpretation for implementation: one book, with Section I elementary statistic
 Claude asked: "One thing your list leaves open: where does Beyond the 12C (business and finance, with FinanceLab) go?", with three choices: "Its own section" (a business and finance section in this same book, after research methods), "A later companion" (a separate book later), or "An appendix". Roger chose **"Its own section"**.
 
 So the one book has Section I (the companion to elementary statistics textbooks), Section II (forensic statistics), Section III (research methods), and a section of its own for Beyond the 12C (business, economics and finance on the HP Prime), after Section III; the HP 50g and NumWorks material goes to the section for programmers, as Roger said at 09:37. The order of the programmers' section and Beyond the 12C, and their numbers, are not yet set. This settles the "Beyond the 12C placement remains open" line of the 09:37 entry above.
+
+## Roger's MBA and data analytics certificate — Roger, December 6, 2026, 09:40 Central (recorded by Claude)
+
+Roger's exact words: "And please be sure to note that I have an MBA plus a Graduate Certificate in Data Analystics"
+
+Both are already in the book's About the Author (Draft 149: "MBA also from Texas Wesleyan University" and "a Graduate Certificate in Data Analytics from Harvard Extension School"; the same paragraph says he took that certificate because he liked his statistics classes so much). For Beyond the 12C, now a section of its own, the section's introduction and any author note should name both, the MBA (Texas Wesleyan University) and the Graduate Certificate in Data Analytics (Harvard Extension School), as the background he brings to business, economics, finance and data analytics; `BEYOND_THE_12C_HANDOFF.md` names only "Roger's MBA background". Use the names of the degree and the certificate exactly as the About the Author has them.
