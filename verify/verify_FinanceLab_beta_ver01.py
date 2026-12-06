@@ -587,6 +587,40 @@ check('A7b that problem now shows %s (the 12 digits give %s with a bound of %s; 
       _sh[0] == 'E' and abs(M12.mp.mpf(str(_sh[1])) * 10 ** _sh[2] - _ex) <= abs(_ex) * M12.mp.mpf('1e-5') and 'E' in _txt,
       (_sh, _txt))
 
+# ---- the four findings of Codex's review of pull request #80 (6 Dec 2026), each mended ----
+def _codex(vals, beg, lit, call):
+    h_ = fresh(); exset(h_, vals, beg, 12, 0, lit); h_.execute(call)
+    return h_, [m.text for m in h_.msgboxes]
+_h, _m = _codex([100, 0, -1e-9, 0, 1e9], 0, 2, 'fySolveI()')
+_ex = 100 * (mp.mpf(10) ** (mp.mpf(18) / 100) - 1)
+check('C1 i for n 100, PV -0.000000001, PMT 0, FV 1,000,000,000 is %s%% (exact %s%%): the factor (1 + i)^-N from EXP, not EXPM1 + 1, '
+      'which rounded it to 0 and gave 45.397252%%' % (G(_h, 'fyR')[1], mp.nstr(_ex, 10)),
+      abs(G(_h, 'fyR')[1] - float(_ex)) < 1e-9 and not _m, (G(_h, 'fyR'), _m))
+_h, _m = _codex([0, -1, 1e9, 0, -0.0001], 0, 1, 'fySolveN()')
+_ex = mp.log(mp.mpf('1e-13')) / mp.log(mp.mpf('0.99'))
+check('C2 n for i -1%%, PV 1,000,000,000, PMT 0, FV -0.0001 (End): n was %s (exact %s), rounded up to %s; the ratio worked out '
+      'directly below 0.5, where FV + PV rounds the small FV away in 12 digits and the 12-digit program refused the problem'
+      % (G(_h, 'fyNRaw'), mp.nstr(_ex, 10), G(_h, 'fyR')[0]),
+      abs(G(_h, 'fyNRaw') - float(_ex)) < 1e-6 and G(_h, 'fyR')[0] == 2979 and not _m, (G(_h, 'fyNRaw'), _m))
+_h, _m = _codex([1, 5, 100, -100, 0], 1, 2, 'fySolveI()')
+_h2, _m2 = _codex([1, 5, 0, -100, 100], 0, 2, 'fySolveI()')
+check('C3 one period whose payment cancels PV (Begin) or FV (End), the other 0: every rate balances, so a sentence says so and i stays '
+      '5 (Begin: PV 100, PMT -100, FV 0; End: PV 0, PMT -100, FV 100)',
+      len(_m) == 1 and 'every rate' in _m[0] and G(_h, 'fyR')[1] == 5 and len(_m2) == 1 and 'cancels FV' in _m2[0]
+      and G(_h2, 'fyR')[1] == 5, (_m, _m2))
+_h, _m = _codex([2, 0, -1, 199, -10099], 0, 2, 'fySolveI()')
+check('C4 two rates in the grid\'s last step, 9,800%% and 9,900%% (n 2, PV -1, PMT 199, FV -10,099): the dip at the end of the grid is '
+      'searched too, and both are found (%s); each is shown with the decimals its bound decides, because the equation is flat where '
+      'two rates nearly touch (the Virtual Calculator had written 9,899.999987): "%s"' % (G(_h, 'fyRts'), G(_h, 'fyP2')),
+      len(G(_h, 'fyRts')) == 2 and abs(G(_h, 'fyRts')[0] - 9800) < 1e-6 and abs(G(_h, 'fyRts')[1] - 9900) < 1e-6 and not _m
+      and G(_h, 'fyP2') == 'i = 9,800.0% a period (kept), or 9,900.0%.' and min(G(_h, 'fyRtE')) > 1e-4,
+      (G(_h, 'fyRts'), G(_h, 'fyP2'), G(_h, 'fyRtE'), _m))
+# an ordinary rate keeps its six decimals: example 3 of the guide
+_h, _m = _codex([32, 0, -6000, 0, 10000], 0, 2, 'fySolveI()')
+check('C5 an ordinary rate keeps its six decimals (the guide\'s 6,000 to 10,000 in 32 quarters at 12 periods a year: "%s"; its bound %s)'
+      % (G(_h, 'fyP1'), G(_h, 'fyRtE')), G(_h, 'fyP1') == 'Solved: i = 1.609139% a period' and max(G(_h, 'fyRtE')) < 1e-8,
+      (G(_h, 'fyP1'), G(_h, 'fyRtE')))
+
 # ---- the scaled sign of the rate search ----
 bad = []
 for k in range(1500):
@@ -683,9 +717,9 @@ titles = [t for p in pages(h, 'fyDraw') for t in alltext(p)[:2]]
 tops = set(alltext(p)[0] for p in pages(h, 'fyDraw'))
 check('B6 Settings: Cancel; Begin makes the answer "?" again and the second line "Begin mode, 12 periods a year" in orange; periods a '
       'year 0, 2.5 and 366 refused, Cancel, 4 kept; compound shows ", odd period: compound (C)"; simple; End; and the top line of every '
-      'page reads Roger\'s "Adapted from the Classic 12C and HP 95/100/200 Financial Solver"',
+      'page reads Roger\'s "Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver"',
       'Begin mode, 12 periods a year' in titles and 'Begin mode, 4 periods a year, odd period: compound (C)' in titles
-      and 'End mode, 4 periods a year' in titles and tops == {'Adapted from the Classic 12C and HP 95/100/200 Financial Solver'}
+      and 'End mode, 4 periods a year' in titles and tops == {'Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver'}
       and len(h.msgboxes) == 3 and G(h, 'fyPY') == 4 and G(h, 'fyBeg') == 0 and G(h, 'fyOC') == 0
       and '?' in alltext(pages(h, 'fyDraw')[3]) and not err, (titles[-12:], [m.text for m in h.msgboxes], err))
 want_ex = {1: (4, '1,380.51'), 2: (1, '328'), 3: (2, '1.609139'), 4: (5, '1,281.34'), 5: (4, MINUS + '135.17'), 6: (2, '10.00')}

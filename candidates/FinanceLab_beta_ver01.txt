@@ -62,7 +62,7 @@
 //   from -99.99% to 10,000% a period that balances the five numbers
 //   (two at most for these problems), and keeps the lowest in i.
 //
-// CREDITS: adapted from the Classic 12C and HP 95/100/200 Financial
+// CREDITS: adapted from the Classic 12C and HP 95/100/200 LX Financial
 //   Solver, as the page's top line says (Roger, 6 Dec 2026); written new,
 //   from the formulas and rules of the guide above; none of HP's code.
 //
@@ -77,7 +77,15 @@
 //   digit of money or of n is shown only when the value is farther from
 //   the half-way point of that digit than its bound (fyHalf): a model of
 //   the 12 digits had found one whole number, 93,724,829, whose exact
-//   answer was 93,724,828.
+//   answer was 93,724,828.  At 10:40 Roger added "LX": "I should have
+//   said 95/100/200 LX Financial Solver"; the line is 318 pixels wide,
+//   so it starts at x = 1.  And the four findings of Codex's review of
+//   pull request #80: the factor (1 + i)^-N from EXP in fySgnF; n from
+//   the ratio's own LN when the ratio is below 0.5; one period whose
+//   payment cancels PV or FV refused, because every rate balances it;
+//   and the dips at the two ends of the rate grid searched too.  A rate
+//   found by Solve shows the decimals that its bound decides (fyRateE),
+//   because where two rates nearly touch few of them are known.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -92,10 +100,11 @@ LOCAL fyR, fyLit, fySt, fyBeg, fyPY, fyOC;
 //      answer was not n), the three lines of the answer's panel, the
 //      last answer as text, and the rates found by the last Solve for i ----
 LOCAL fyNRaw, fyP1, fyP2, fyP3, fyLast, fyRts;
-// ---- how far that n may be from the exact n ----
-LOCAL fyNErr;
+// ---- how far that n may be from the exact n, and how far each rate
+//      found by the last Solve for i may be from the exact one ----
+LOCAL fyNErr, fyRtE;
 // ---- the registers' names and what each one means, and how far each
-//      money register may be from the exact answer (0 for a typed value) ----
+//      register but n may be from the exact answer (0 for a typed value) ----
 LOCAL fyNm, fyUn, fyEr;
 // ---- the house colours, and the minus sign that STRING writes ----
 LOCAL fyBLUE, fyMAG, fyRED, fyGRN, fyORNG, fyGRAY;
@@ -303,6 +312,26 @@ BEGIN
   RETURN fyCm(fyTrim(STRING(ROUND(raV, 6), 2, 6), 2));
 END;
 
+// A rate in per cent, with no more decimals than are known: up to six,
+// the last one decided (fyHalf) and 30 times rtE or more; a typed rate
+// (rtE = 0) as fyRate writes it.  Where two rates nearly touch, the
+// equation is flat at each, and few of their digits are known (the
+// Virtual Calculator wrote 9,899.999987 for 9,900 before this, 6 Dec
+// 2026).
+fyRateE(rtV, rtE)
+BEGIN
+  LOCAL rtD, rtU;
+  IF rtE == 0 THEN RETURN fyRate(rtV); END;
+  FOR rtD FROM 6 DOWNTO 0 DO
+    rtU := 10 ^ (-rtD);
+    IF rtE <= rtU / 30 AND fyHalf(rtV, rtU) > rtE THEN
+      IF rtD >= 2 THEN RETURN fyCm(fyTrim(STRING(ROUND(rtV, rtD), 2, rtD), 2)); END;
+      RETURN fyF(rtV, rtD);
+    END;
+  END;
+  RETURN fySci(rtV, MAX(1, MIN(6, fyPw(ABS(rtV)) - fyPw(30 * rtE))));
+END;
+
 // A number of periods: up to four decimals, none when it is whole.
 fyNum(nuV)
 BEGIN
@@ -325,7 +354,7 @@ END;
 fyShow(shR)
 BEGIN
   IF shR == 1 THEN RETURN fyNum(fyR(1)); END;
-  IF shR == 2 THEN RETURN fyRate(fyR(2)); END;
+  IF shR == 2 THEN RETURN fyRateE(fyR(2), fyEr(2)); END;
   RETURN fyMoney(fyR(shR), fyEr(shR));
 END;
 
@@ -426,7 +455,7 @@ BEGIN
   LOCAL dwR, dwY, dwS, dwC, dwW, dwV;
   DIMGROB_P(G1, 320, 240, fyWHT);
   // ---- the top line: what the page is adapted from (Roger, 6 Dec 2026) ----
-  TEXTOUT_P("Adapted from the Classic 12C and HP 95/100/200 Financial Solver", G1, 6, 1, 1, fyBLUE, 308);
+  TEXTOUT_P("Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver", G1, 1, 1, 1, fyBLUE, 319);
   // ---- the second line: the settings, in words (orange in Begin mode) ----
   dwS := IFTE(fyBeg == 1, "Begin mode", "End mode") + ", " + fyF(fyPY, 0) + IFTE(fyPY == 1, " period a year", " periods a year")
     + IFTE(fyOC == 1, ", odd period: compound (C)", "");
@@ -454,7 +483,7 @@ BEGIN
   IF fyLit == 2 AND fySt == 0 THEN
     dwS := "Yearly rate: i × " + fyF(fyPY, 0) + ", once i is worked out.";
   ELSE
-    dwS := "Yearly rate: " + fyRate(fyR(2)) + "% × " + fyF(fyPY, 0) + " = " + fyRate(fyR(2) * fyPY) + "% a year";
+    dwS := "Yearly rate: " + fyRateE(fyR(2), fyEr(2)) + "% × " + fyF(fyPY, 0) + " = " + fyRateE(fyR(2) * fyPY, fyEr(2) * fyPY) + "% a year";
   END;
   TEXTOUT_P(dwS, G1, 6, 142, 1, fyMAG, 308);
   // ---- the answer's panel ----
@@ -497,9 +526,13 @@ END;
 // or more it is the equation itself, in which (1 + i)^-N is at most 1;
 // below 0 it is the equation times (1 + i)^N, which is at most 1 there.
 // Multiplying by a positive number does not change where it is 0.
+// The factor (1 + i)^-N (or ^N) is worked out with EXP itself: as
+// EXPM1 + 1 it would round to 0 when it is tiny, and FV times it would
+// be lost next to a small PV (Codex's review of pull request #80).  An
+// exponent below -1,140 gives 0 (1E-499 is about EXP(-1,149)).
 fySgnF(sgX, sgN, sgF, sgPV, sgPM, sgFV)
 BEGIN
-  LOCAL sgI, sgC, sgA, sgE;
+  LOCAL sgI, sgC, sgA, sgE, sgV;
   sgI := EXPM1(sgX);
   sgC := 1 + sgI * fyBeg;
   sgA := 1;
@@ -507,12 +540,14 @@ BEGIN
     IF fyOC == 1 THEN sgA := EXP(sgF * sgX); ELSE sgA := 1 + sgI * sgF; END;
   END;
   IF sgI == 0 THEN RETURN sgPV * sgA + sgPM * sgN + sgFV; END;
+  sgV := 0;
+  IF ABS(sgX) * sgN < 1140 THEN sgV := EXP(-ABS(sgX) * sgN); END;
   IF sgX > 0 THEN
     sgE := EXPM1(-sgX * sgN);
-    RETURN sgPV * sgA + sgC * sgPM * (-sgE / sgI) + sgFV * (sgE + 1);
+    RETURN sgPV * sgA + sgC * sgPM * (-sgE / sgI) + sgFV * sgV;
   END;
   sgE := EXPM1(sgX * sgN);
-  RETURN sgPV * sgA * (sgE + 1) + sgC * sgPM * (sgE / sgI) + sgFV;
+  RETURN sgPV * sgA * sgV + sgC * sgPM * (sgE / sgI) + sgFV;
 END;
 
 // Solve for PV (3), PMT (4) or FV (5) from the other four registers.
@@ -581,7 +616,7 @@ fySolveN()
 BEGIN
   LOCAL snIp, snPV, snPM, snFV, snC, snD;
   LOCAL snU, snW, snR, snOld, snS, snQ;
-  LOCAL snEr;
+  LOCAL snEr, snR0, snE1;
   snIp := fyR(2) / 100;
   snPV := fyR(3); snPM := fyR(4); snFV := fyR(5);
   snC := 1 + snIp * fyBeg;
@@ -599,21 +634,37 @@ BEGIN
     IF snQ > 0 THEN snEr := ABS(snW) * 0.00000000001 * (2 + snS / snQ); END;
   ELSE
     // n = LN((c PMT - FV i) / (c PMT + PV i)) / LN(1 + i); the ratio is
-    // 1 + snU, and LNP1(snU) keeps its digits when snU is small
+    // 1 + snU, and LNP1(snU) keeps its digits when snU is small.  When
+    // the ratio is below 0.5 it is worked out directly as snR0, because
+    // FV + PV can round a small FV away next to a large PV (Codex's
+    // review of pull request #80: i = -1%, PV 1,000,000,000, FV -0.0001).
     snD := snC * snPM + snPV * snIp;
-    snU := 0;
-    IF snD <> 0 THEN snU := -snIp * (snFV + snPV) / snD; END;
-    IF snD == 0 OR snU <= -1 THEN
+    snU := 0; snR0 := 1;
+    IF snD <> 0 THEN
+      snU := -snIp * (snFV + snPV) / snD;
+      IF snU < -0.5 THEN snR0 := (snC * snPM - snFV * snIp) / snD; END;
+    END;
+    IF snD == 0 OR snR0 <= 0 OR (snU < -0.5 AND snR0 >= 1) THEN
       fyMsg("No number of periods works at " + fyRate(fyR(2)) + "% a period: the payment is below the interest, or the signs do not fit a loan (Error 5).  Nothing was changed.");
       RETURN 0;
     END;
-    snW := LNP1(snU) / LNP1(snIp);
+    IF snU < -0.5 THEN
+      // the ratio far from 1: its own LN; how far snW may be off: the
+      // ratio's two sums carry their errors, the more when they cancel,
+      // and LN turns a relative error into the same absolute one
+      snW := LN(snR0) / LNP1(snIp);
+      snE1 := 0.00000000001 * (2 + (ABS(snC * snPM) + ABS(snFV * snIp)) / ABS(snC * snPM - snFV * snIp)
+        + (ABS(snC * snPM) + ABS(snPV * snIp)) / ABS(snD));
+      snEr := ABS(snW) * (snE1 / ABS(LN(snR0)) + 0.00000000003);
+    ELSE
+      snW := LNP1(snU) / LNP1(snIp);
+    END;
     // how far snW may be off: u carries the error of its sums, PV + FV
     // most when the two cancel, and LNP1 multiplies that by
     // |u / ((1 + u) LNP1(u))|, which is large when 1 + u is near 0
     // (the payment barely keeps up with the interest)
-    snEr := 0;
-    IF snU <> 0 THEN
+    IF snU >= -0.5 THEN snEr := 0; END;
+    IF snU <> 0 AND snU >= -0.5 THEN
       snS := ABS(snPV) + ABS(snFV); snQ := ABS(snPV + snFV);
       snEr := 0.00000000001 * (4 + snS / snQ + (ABS(snC * snPM) + ABS(snPV * snIp)) / ABS(snD));
       snEr := ABS(snW) * (snEr * ABS(snU / ((1 + snU) * LNP1(snU))) + 0.00000000003);
@@ -648,6 +699,43 @@ BEGIN
   IF snOld > 0 THEN fyP3 := "The old n's fraction (odd period) was not used."; END;
   fyLast := "n " + fyNum(snR);
   RETURN 1;
+END;
+
+// The sizes of the terms of fySgnF's equation, added up: how large the
+// numbers are that the 12 digits round, at the rate whose LNP1 is tmX.
+fyTrm(tmX, tmN, tmF, tmPV, tmPM, tmFV)
+BEGIN
+  LOCAL tmI, tmC, tmA, tmE, tmV;
+  tmI := EXPM1(tmX);
+  tmC := 1 + tmI * fyBeg;
+  tmA := 1;
+  IF tmF > 0 THEN
+    IF fyOC == 1 THEN tmA := EXP(tmF * tmX); ELSE tmA := 1 + tmI * tmF; END;
+  END;
+  IF tmI == 0 THEN RETURN ABS(tmPV * tmA) + ABS(tmPM * tmN) + ABS(tmFV); END;
+  tmV := 0;
+  IF ABS(tmX) * tmN < 1140 THEN tmV := EXP(-ABS(tmX) * tmN); END;
+  IF tmX > 0 THEN
+    tmE := EXPM1(-tmX * tmN);
+    RETURN ABS(tmPV * tmA) + ABS(tmC * tmPM * tmE / tmI) + ABS(tmFV * tmV);
+  END;
+  tmE := EXPM1(tmX * tmN);
+  RETURN ABS(tmPV * tmA * tmV) + ABS(tmC * tmPM * tmE / tmI) + ABS(tmFV);
+END;
+
+// How far a rate found at rrX (its LNP1) may be from the exact rate, in
+// per cent: the equation's rounding, about 1E-11 times (|rrX N| + 10)
+// times the sizes of its terms, over the equation's slope there,
+// measured across a small step.  Where two rates nearly touch, the slope
+// is small and the error large.
+fyRtErr(rrX, rrN, rrF, rrPV, rrPM, rrFV)
+BEGIN
+  LOCAL rrD, rrS, rrT;
+  rrD := 0.00001 * (1 + ABS(rrX));
+  rrS := ABS(fySgnF(rrX + rrD, rrN, rrF, rrPV, rrPM, rrFV) - fySgnF(rrX - rrD, rrN, rrF, rrPV, rrPM, rrFV)) / (2 * rrD);
+  rrT := 0.00000000001 * (ABS(rrX) * rrN + 10) * fyTrm(rrX, rrN, rrF, rrPV, rrPM, rrFV);
+  IF rrS == 0 THEN RETURN 1000000; END;
+  RETURN 100 * EXP(rrX) * (rrT / rrS + 0.00000000001 * (1 + ABS(rrX)));
 END;
 
 // Halving: a root of the equation between the rates whose LNP1 are bsA
@@ -711,6 +799,7 @@ BEGIN
   LOCAL siNn, siF, siPV, siPM, siFV, siK;
   LOCAL siX0, siH, siX, siFp, siFx, siR;
   LOCAL siFg, siS, siG, siO1, siO2, siO3;
+  LOCAL siDl, siDr, siLo, siHi;
   siNn := IP(fyR(1)); siF := fyR(1) - siNn;
   siPV := fyR(3); siPM := fyR(4); siFV := fyR(5);
   IF siNn < 1 THEN
@@ -719,6 +808,14 @@ BEGIN
   END;
   IF siPV == 0 AND siPM == 0 AND siFV == 0 THEN
     fyMsg("PV, PMT and FV are all 0, so every rate balances them: type at least two of them first.  Nothing was changed.");
+    RETURN 0;
+  END;
+  // one whole period and no odd one: in Begin mode the payment falls
+  // with PV, in End mode with FV, and when it cancels that one and the
+  // other is 0, every rate balances them (Codex's review of pull
+  // request #80: Begin, n 1, PV 100, PMT -100, FV 0)
+  IF siNn == 1 AND siF == 0 AND ((fyBeg == 1 AND siPV + siPM == 0 AND siFV == 0) OR (fyBeg == 0 AND siPV == 0 AND siPM + siFV == 0)) THEN
+    fyMsg("With one period, the payment cancels " + IFTE(fyBeg == 1, "PV", "FV") + " and nothing else is left, so every rate balances these amounts and i cannot be worked out.  Nothing was changed.");
     RETURN 0;
   END;
   IF (siPV >= 0 AND siPM >= 0 AND siFV >= 0) OR (siPV <= 0 AND siPM <= 0 AND siFV <= 0) THEN
@@ -752,16 +849,25 @@ BEGIN
     END;
     siFp := siFx;
   END;
-  // no change of sign: look in each dip of |equation| for two rates
+  // no change of sign: look in each dip of |equation| for two rates,
+  // at the two ends of the grid as well (Codex's review of pull request
+  // #80: rates of 9,800% and 9,900% lie in the last step, where |the
+  // equation| is smallest at the end itself)
   IF SIZE(siR) == 0 THEN
-    FOR siK FROM 2 TO 300 DO
-      IF SIZE(siR) == 0 AND ABS(siFg(siK)) < ABS(siFg(siK - 1)) AND ABS(siFg(siK)) <= ABS(siFg(siK + 1)) THEN
+    FOR siK FROM 1 TO 301 DO
+      siDl := 1; siDr := 1;
+      IF siK > 1 THEN siDl := IFTE(ABS(siFg(siK)) < ABS(siFg(siK - 1)), 1, 0); END;
+      IF siK < 301 THEN siDr := IFTE(ABS(siFg(siK)) <= ABS(siFg(siK + 1)), 1, 0); END;
+      IF SIZE(siR) == 0 AND siDl == 1 AND siDr == 1 THEN
         siS := SIGN(siFg(siK));
         siX := siX0 + (siK - 1) * siH;
-        siG := fyGold(siX - siH, siX + siH, siS, siNn, siF, {siPV, siPM, siFV});
+        siLo := siX; siHi := siX;
+        IF siK > 1 THEN siLo := siX - siH; END;
+        IF siK < 301 THEN siHi := siX + siH; END;
+        siG := fyGold(siLo, siHi, siS, siNn, siF, {siPV, siPM, siFV});
         IF siS * siG(2) < 0 THEN
-          siR := {fyBis(siX - siH, siG(1), siFg(siK - 1), siNn, siF, siPV, siPM, siFV),
-            fyBis(siG(1), siX + siH, siG(2), siNn, siF, siPV, siPM, siFV)};
+          siR := {fyBis(siLo, siG(1), siFg(MAX(1, siK - 1)), siNn, siF, siPV, siPM, siFV),
+            fyBis(siG(1), siHi, siG(2), siNn, siF, siPV, siPM, siFV)};
         END;
       END;
     END;
@@ -772,19 +878,21 @@ BEGIN
     RETURN 0;
   END;
   fyRts := MAKELIST(100 * EXPM1(siR(siK)), siK, 1, SIZE(siR));
+  fyRtE := MAKELIST(fyRtErr(siR(siK), siNn, siF, siPV, siPM, siFV), siK, 1, SIZE(siR));
   fyR(2) := fyRts(1);
+  fyEr(2) := fyRtE(1);
   fyNRaw := -1;
   IF SIZE(fyRts) == 1 THEN
-    fyP1 := "Solved: i = " + fyRate(fyR(2)) + "% a period";
-    fyP2 := "That is " + fyRate(fyR(2) * fyPY) + "% a year, at " + fyF(fyPY, 0) + " periods a year.";
+    fyP1 := "Solved: i = " + fyRateE(fyR(2), fyEr(2)) + "% a period";
+    fyP2 := "That is " + fyRateE(fyR(2) * fyPY, fyEr(2) * fyPY) + "% a year, at " + fyF(fyPY, 0) + " periods a year.";
     fyP3 := "";
     IF siF > 0 THEN fyP3 := "n's fraction is an odd first period (" + IFTE(fyOC == 1, "compound", "simple") + " interest)."; END;
   ELSE
     fyP1 := IFTE(SIZE(fyRts) == 2, "Two rates balance these amounts", "Several rates balance these");
-    fyP2 := "i = " + fyRate(fyRts(1)) + "% a period (kept), or " + fyRate(fyRts(2)) + "%.";
+    fyP2 := "i = " + fyRateE(fyRts(1), fyRtE(1)) + "% a period (kept), or " + fyRateE(fyRts(2), fyRtE(2)) + "%.";
     fyP3 := "The money changes direction twice: Help, page 5.";
   END;
-  fyLast := "i " + fyRate(fyR(2)) + "%";
+  fyLast := "i " + fyRateE(fyR(2), fyEr(2)) + "%";
   RETURN 1;
 END;
 
@@ -885,7 +993,7 @@ BEGIN
     fyMsg("A yearly rate of " + fyRate(yrV) + "% gives a rate of " + fyRate(yrI) + "% a period, outside " + fyMn + "99 to 1,000, so nothing was changed.");
     RETURN 0;
   END;
-  fyR(2) := yrI;
+  fyR(2) := yrI; fyEr(2) := 0;
   IF fyLit == 2 THEN fySt := 2; ELSE fyStale(); END;
   fyP1 := "i = " + fyRate(yrV) + " / " + fyF(fyPY, 0) + " = " + fyRate(yrI) + "%";
   fyP2 := "The yearly rate divided by the periods a year, as";
@@ -1171,9 +1279,9 @@ BEGIN
   fyLn("when they do not; i shows up to 6 decimals, n up to 4.", 108, fyBLK);
   fyLn("FIN_VALS in Home holds n, i, PV, PMT, FV, Begin (1) or", 124, fyBLUE);
   fyLn("End (0), and the periods a year.", 137, fyBLUE);
-  fyLn("Adapted from the Classic 12C and HP 95/100/200 Financial", 153, fyBLK);
-  fyLn("Solver; written new, by the rules of HP's 12c platinum", 166, fyBLK);
-  fyLn("user's guide (Edition 4, 2005); none of HP's code.", 179, fyBLK);
+  fyLn("Adapted from the Classic 12C and HP 95/100/200 LX", 153, fyBLK);
+  fyLn("Financial Solver; written new, by the rules of HP's 12c", 166, fyBLK);
+  fyLn("platinum user's guide (Edition 4, 2005); none of HP's code.", 179, fyBLK);
   fyLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 193, fyBLK);
   fyLn("Claude (Anthropic).  Not financial advice.", 206, fyBLK);
   fyPgEnd("6/6, tap or key = back");
@@ -1282,7 +1390,7 @@ BEGIN
   fyTX := -1; fyTY := -1;
   fyNm := {"n", "i", "PV", "PMT", "FV"};
   fyUn := {"periods", "% a period", "at the start", "each period", "at the end"};
-  fyRts := {};
+  fyRts := {}; fyRtE := {};
   fyEr := {0, 0, 0, 0, 0};
   fyNErr := 0;
   fyLast := "";
