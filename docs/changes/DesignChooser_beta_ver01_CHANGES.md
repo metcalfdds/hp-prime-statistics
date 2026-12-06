@@ -38,7 +38,7 @@ Written new. TestChooser leads from a question to a statistical test in the same
 - **The gate**: PASS (`verify/round53/gate_DesignChooser_beta_ver01.txt`). `case_scan_v3 --strict`, `fleet_names_v2`, and `screen_text_v1` find nothing.
 - **`verify/verify_DesignChooser_beta_ver01.py`**: 38 checks, 0 failed, with the checked file. Every program that a line "Try:" names is a file of `programs/` or `candidates/`.
 - **The monkey test**: 1,000 runs, 1,000 OK.
-- **The Virtual Calculator 2.4.2**: Checked ("No errors in the program") and toured, 31 captures (`verify/round53/vc_record_DesignChooser.txt`). Read off the captures by `verify/round53/read_design.py`, the diagrams hold the letters that the program's header names. No fault was found.
+- **The Virtual Calculator 2.4.2**: Checked ("No errors in the program") and toured, 28 captures (`verify/round53/vc_record_DesignChooser.txt`). Read off the captures by `verify/round53/read_design.py`, the diagrams hold the letters that the program's header names. No fault was found.
 
 ## Device checklist
 
