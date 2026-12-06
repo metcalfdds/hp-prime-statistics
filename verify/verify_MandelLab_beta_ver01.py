@@ -19,7 +19,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
      the returned line.
   D  layout, and Z the checked file, as TrussLab's script, with the band's two lines at their widest.
 
-    python3 verify/verify_MandelLab_beta_ver01.py            (about five minutes)
+    python3 verify/verify_MandelLab_beta_ver01.py            (about three minutes)
     python3 verify/verify_MandelLab_beta_ver01.py --no-zip   (before the checked file exists)
 """
 import os, sys, io, re, json, time, math, warnings, zipfile, subprocess, glob, types
@@ -688,6 +688,21 @@ mbo = [a for c_, a in hB.log if c_ == 'PYTHON']
 check('B14 MB_OUT is set to -1 before PYTHON runs and read back after; Python asks only for %s' % asked_,
       asked_ == sorted(['IFTE(TYPE(MOUSE(1))==0,0,1)', 'MB_CX', 'MB_CY', 'MB_IT', 'MB_OUT:=', 'MB_PAL', 'MB_W', 'TICKS'])
       and re.search(r'MB_OUT := -1;\s*IFERR\s*PYTHON\(zkPyDraw\);', SRC) is not None and len(mbo) == 1 and not eB, (asked_, mbo))
+
+def sc_back_ppl(h):
+    for _ in range(14): h.press('Plus')            # MicroPython to 3.84 / 4^14 wide, below PPL's 3E-7
+    h.press('Enter'); h.choose(2)                  # Draw with PPL only: widened to 3E-7
+    h.tap(*K1); h.tap(*K1); h.tap(*K1)             # Back to 3.84 / 4^13, 4^12 and 4^11 wide
+hB, rB, eB = run(sc_back_ppl)
+ds = draws(hB)
+mags = [bands(s)[1].split(' times')[0] for s in ds[-4:]]
+h_ = fresh()
+setg(h_, 'zkUsePy', 0.0); setg(h_, 'zkW', 1e-9); h_.execute('zkRender()')
+w_r = G(h_, 'zkW')
+check('B16 with PPL only, no picture narrower than 3E-7 is drawn (Codex\'s review of #83): Back through MicroPython\'s deeper views draws '
+      '%s, each with PPL; a view 1E-9 wide that reaches the PPL engine is drawn %.1e wide' % (mags, w_r),
+      mags == ['Magnified 12,800,000', 'Magnified 12,800,000', 'Magnified 12,800,000', 'Magnified 4,190,000']
+      and all('PPL took' in bands(s)[1] for s in ds[-4:]) and w_r == 3e-7 and not eB, (mags, [bands(s) for s in ds[-4:]], w_r, eB))
 
 # ---- every place, every palette, steps and both engines, for the layout ----
 def sc_all(h):

@@ -10,11 +10,11 @@ The third of the three showcase programs that Roger asked for on 6 December 2026
 | --- | --- |
 | `../../extras/showcase/MandelLab_beta_ver01.txt` | the program, 889 lines, written new: PPL with one `#PYTHON` block |
 | `../../extras/showcase/MandelLab_beta_ver01_checked.zip` | the file that the Virtual Calculator wrote back after Check, collected before anything ran |
-| `../verify_MandelLab_beta_ver01.py`, `../verify_MandelLab_beta_ver01_output.txt` | the verify script and its output: 47 checks, 0 failed |
+| `../verify_MandelLab_beta_ver01.py`, `../verify_MandelLab_beta_ver01_output.txt` | the verify script and its output: 48 checks, 0 failed |
 | `py_engine.py` | runs the program's `#PYTHON` block in CPython beside the harness, with a stub of `hpprime`, and keeps the picture's blocks apart from the harness's drawing lists |
 | `monkey_run.py`, `monkey_MandelLab_beta_ver01.txt` | the monkey test: 1,000 runs of 120 events, 1,000 OK, on a copy whose engines draw only their first pass |
 | `gate_MandelLab_beta_ver01.txt` | the gate's record: PASS |
-| `vc_record_MandelLab.txt`, `vc_mandellab/` | the Check and the tour on the Virtual Calculator (2.4.2, build 2026-09-09), with 36 captures |
+| `vc_record_MandelLab.txt`, `vc_mandellab/` | the Check and the tour on the Virtual Calculator (2.4.2, build 2026-09-09), with 40 captures |
 | `read_picture.py`, `read_tour.py`, `read_tour_output.txt` | a capture's picture beside the model, pixel for pixel: 14 of 15 pictures exact |
 | `../../diagnostics/PyFloatProbe_beta1.txt` | the probe that measured MicroPython's numbers (52 binary digits), its speed beside PPL's, and `hpprime.fillrect`, on the Virtual Calculator before MandelLab was written |
 
@@ -27,6 +27,8 @@ The third of the three showcase programs that Roger asked for on 6 December 2026
 - **On the Virtual Calculator, MicroPython drew the whole set in 0.6 s and PPL in 3.6 s.** Every pixel of 14 pictures was the model's. At 1,024 steps, 16 of 61,440 pixels were not, all on points of 768 or more steps.
 - **A key pressed while Python drew was kept for GETKEY** on the Virtual Calculator, and a finger was still on the screen for MOUSE, so the key or the tap that stopped a drawing then acted on the page.
 - **The harness keeps every shape ever drawn.** A picture is 61,440 blocks, copied into G2, into G1 and onto every screen, and ten pictures filled the memory. `py_engine.py` keeps the blocks apart, lets a large filled rectangle cover what is under it, and stretches the 10-argument `BLIT_P` as the calculator does.
+
+- **Codex's review of pull request #83**: Back could hand PPL a view narrower than 3E-7 that MicroPython had drawn. The PPL engine now widens such a view to 3E-7 first (verify script, B16; the Virtual Calculator's `codex_c1` to `codex_c4`). The file was Checked again, and the checked zip, the gate's record, the monkey test and the verify output are of this file.
 
 ## Not yet done
 
