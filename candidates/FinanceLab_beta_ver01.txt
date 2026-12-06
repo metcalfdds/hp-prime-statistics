@@ -1,0 +1,1345 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// FINANCELAB - beta ver01
+// Beyond the 12C: money questions on the HP Prime.  Its first
+//   page, Classic 12C, keeps the five numbers of a loan or a
+//   savings plan as HP's 12C financial calculator does, each in
+//   a register (a storage place) named after its key, and works
+//   out any one of them from the other four, by the 12C's rules.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.  Not financial advice.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e); see its change
+//   note for what has run on the HP Prime Virtual Calculator.  Not yet
+//   on a G1 or a G2.  verify_FinanceLab_beta_ver01.py checks every
+//   number against mpmath at 50 digits and against the worked examples
+//   of HP's 12c platinum user's guide.
+//
+// Run FinanceLab() from the Program Catalog.  The list FIN_VALS holds
+//   {n, i, PV, PMT, FV, Begin (1) or End (0), periods a year}, and it
+//   stays in Home when the program ends.
+//
+// THE FIVE REGISTERS (as on the 12C)
+//   n    the number of periods (a fraction means an odd first period)
+//   i    the interest rate for ONE period, in per cent
+//   PV   the present value, the money at the start
+//   PMT  the payment made in each period
+//   FV   the future value, the money at the end
+//   Money that comes to you is positive; money paid out is negative.
+//
+// THE EQUATION (12c platinum user's guide, Edition 4, 2005, Appendix E,
+//   page 251), with i as a decimal, S = 0 for End and 1 for Begin,
+//   N the whole part of n and f its fraction:
+//     0 = PV A + (1 + i S) PMT [1 - (1 + i)^-N] / i + FV (1 + i)^-N
+//   A = 1 with no odd period, 1 + i f with simple interest for the odd
+//   period, and (1 + i)^f with compound interest (the 12C's C).
+//   At i = 0 the bracket over i is N.  (1 + i)^-N - 1 is worked out as
+//   EXPM1(-N LNP1(i)), which keeps the Prime's 12 digits at small rates,
+//   where 1 + i would round most of i away (verify, part D).
+//
+// THE 12C'S RULES THAT CLASSIC 12C FOLLOWS
+//   - n is worked out and then rounded UP to a whole number, or down when
+//     its fraction is below 0.005 (guide, page 50); the other registers
+//     are not changed, and the last payment is then smaller (page 51).
+//   - Solving for n ignores a fraction in n (guide, page 64).
+//   - "Error 5" (guide, Appendix D, page 247) becomes a sentence that
+//     names the rule that was broken.
+//   Where the 12C shows one interest rate, Classic 12C shows every rate
+//   from -99.99% to 10,000% a period that balances the five numbers
+//   (two at most for these problems), and keeps the lowest in i.
+//
+// CREDITS: adapted from the Classic 12C and HP 95/100/200 Financial
+//   Solver, as the page's top line says (Roger, 6 Dec 2026); written new,
+//   from the formulas and rules of the guide above; none of HP's code.
+//
+// beta ver01 (6 Dec 2026): first version, round 56.  Roger approved the
+//   Classic 12C screen (CLASSIC_12C_UI_MOCKUP.md) and the title Beyond
+//   the 12C on 6 Dec 2026, and at 08:48: "Great! Go!".  After the first
+//   tour on the Virtual Calculator (6 Dec 2026, 10:01, Roger: "please
+//   have the top line say Adapted from the Classic 12C and HP 95/100/200
+//   Financial Solver"): that is the page's top line; the settings moved
+//   under it, in words ("End mode, 12 periods a year"); the five rows are
+//   23 pixels apart from y = 26 (24 from y = 22 before).  And: a last
+//   digit of money or of n is shown only when the value is farther from
+//   the half-way point of that digit than its bound (fyHalf): a model of
+//   the 12 digits had found one whole number, 93,724,829, whose exact
+//   answer was 93,724,828.
+// ============================================================
+
+EXPORT FIN_VALS;
+
+// ---- the five registers {n, i, PV, PMT, FV}; the register that Solve
+//      works out (1 to 5); its state (0 not yet worked out, shown "?";
+//      1 just worked out, shown in green; 2 typed); Begin (1) or End (0);
+//      the periods a year; compound (1) or simple (0) interest for an
+//      odd first period ----
+LOCAL fyR, fyLit, fySt, fyBeg, fyPY, fyOC;
+// ---- the n worked out before the 12C rounded it (-1 when the last
+//      answer was not n), the three lines of the answer's panel, the
+//      last answer as text, and the rates found by the last Solve for i ----
+LOCAL fyNRaw, fyP1, fyP2, fyP3, fyLast, fyRts;
+// ---- how far that n may be from the exact n ----
+LOCAL fyNErr;
+// ---- the registers' names and what each one means, and how far each
+//      money register may be from the exact answer (0 for a typed value) ----
+LOCAL fyNm, fyUn, fyEr;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL fyBLUE, fyMAG, fyRED, fyGRN, fyORNG, fyGRAY;
+LOCAL fyFOOT, fyGRID, fyWHT, fyBLK, fyLBLU, fyMn;
+LOCAL fyLORG, fyLGRN;
+// ---- the place of the last tap ----
+LOCAL fyTX, fyTY;
+
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- fyCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+fyCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number that comes
+// here is below 1E12, so it never needs more than 12 digits.
+fyF(fmV, fmD)
+BEGIN
+  RETURN fyCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+fyPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to place text at the right.
+fyTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == fyMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// The width in pixels of a register's value in font 3, where a digit
+// is 8 pixels, a comma or a point 4, the minus sign and E 7, and ? 6
+// (GlyphProbe, verify/round11/glyph_widths_vc.json).  A value holds
+// only those characters.
+fyTW3(t3S)
+BEGIN
+  LOCAL t3I, t3W, t3C;
+  t3W := 0;
+  FOR t3I FROM 1 TO DIM(t3S) DO
+    t3C := MID(t3S, t3I, 1);
+    IF t3C == "," OR t3C == "." THEN
+      t3W := t3W + 4;
+    ELSE
+      IF t3C == fyMn OR t3C == "E" THEN
+        t3W := t3W + 7;
+      ELSE
+        IF t3C == "?" THEN t3W := t3W + 6; ELSE t3W := t3W + 8; END;
+      END;
+    END;
+  END;
+  RETURN t3W;
+END;
+
+// Takes the zeros off the end of a number's decimals, keeping at least
+// trK decimals; with none left, the point goes too.  The text always
+// holds a point here (STRING's mode 2 with decimals, below 1E12).
+fyTrim(trS, trK)
+BEGIN
+  LOCAL trP, trD;
+  IF DIM(trS) == 0 THEN RETURN trS; END;
+  trP := INSTRING(trS, ".");
+  IF trP == 0 THEN RETURN trS; END;
+  trD := DIM(trS) - trP;
+  WHILE trD > trK AND RIGHT(trS, 1) == "0" DO
+    trS := LEFT(trS, DIM(trS) - 1);
+    trD := trD - 1;
+  END;
+  IF trD == 0 THEN trS := LEFT(trS, DIM(trS) - 1); END;
+  RETURN trS;
+END;
+
+// A number with scK significant digits (2 to 6) and a power of ten:
+// "1.23457E14".  The digits are those of the number itself, divided by
+// its power of ten (exact in decimal).
+fySci(scV, scK)
+BEGIN
+  LOCAL scE, scM;
+  IF scV == 0 THEN RETURN "0"; END;
+  scE := fyPw(ABS(scV));
+  scM := ROUND(scV / 10 ^ scE, scK - 1);
+  IF ABS(scM) >= 10 THEN scM := scM / 10; scE := scE + 1; END;
+  RETURN STRING(scM, 2, scK - 1) + "E" + STRING(scE, 2, 0);
+END;
+
+// How far hfV is from the nearest point half-way between two multiples
+// of hfU (for hfU = 0.01, from the nearest half-cent).  A last digit is
+// decided only when the value is farther from that point than it may be
+// from the exact answer; otherwise the exact answer may round the other
+// way.
+fyHalf(hfV, hfU)
+BEGIN
+  RETURN ABS(FP(ABS(hfV) / hfU) - 0.5) * hfU;
+END;
+
+// Money, with no more digits than are known (Lessons Learned, rules 56
+// and 105).  moE is how far the value may be from the exact answer: 0
+// for a typed value, and for an answer the bound that fySolveM works out.
+// Two decimals, as the 12C shows money, when moE is at most 0.0003 (a
+// thirtieth of a cent or less, and the value below 10,000,000,000, where
+// cents still fit in 12 digits) and the cent is decided; a whole number
+// when moE is at most 0.03 (below 1,000,000,000,000) and the whole is
+// decided; otherwise a power of ten with the digits that are known, 1 to
+// 6 of them, the last one 30 times moE or more and decided.  In a model
+// of the 12 digits no text so chosen differed from the exact answer's
+// (verify/round56/digits12_model_v1.py).
+fyMoney(moV, moE)
+BEGIN
+  LOCAL moK, moU;
+  IF moE <= 0.0003 AND ABS(ROUND(moV, 2)) < 10000000000 THEN
+    IF moE == 0 OR fyHalf(moV, 0.01) > moE THEN RETURN fyF(moV, 2); END;
+  END;
+  IF moE <= 0.03 AND ABS(ROUND(moV, 0)) < 1000000000000 THEN
+    IF moE == 0 OR fyHalf(moV, 1) > moE THEN RETURN fyF(moV, 0); END;
+  END;
+  IF moV == 0 THEN RETURN "0"; END;
+  moK := 6;
+  IF moE > 0 THEN
+    moK := MAX(1, MIN(6, fyPw(ABS(moV)) - fyPw(30 * moE)));
+    // the unit of the last digit shown; one digit fewer while it is not decided
+    moU := 10 ^ (fyPw(ABS(moV)) - moK + 1);
+    WHILE moK > 1 AND fyHalf(moV, moU) <= moE DO
+      moK := moK - 1; moU := moU * 10;
+    END;
+  END;
+  RETURN fySci(moV, moK);
+END;
+
+// A rate in per cent: up to six decimals, at least two.
+fyRate(raV)
+BEGIN
+  RETURN fyCm(fyTrim(STRING(ROUND(raV, 6), 2, 6), 2));
+END;
+
+// A number of periods: up to four decimals, none when it is whole.
+fyNum(nuV)
+BEGIN
+  RETURN fyCm(fyTrim(STRING(ROUND(nuV, 4), 2, 4), 0));
+END;
+
+// A number of periods that was worked out, with no more decimals than
+// are known: four when it may be off by a millionth at most, two when by
+// a ten-thousandth, none when by a hundredth, and three significant
+// digits beyond that.
+fyNumE(neV, neE)
+BEGIN
+  IF neE <= 0.000001 AND (neE == 0 OR fyHalf(neV, 0.0001) > neE) THEN RETURN fyNum(neV); END;
+  IF neE <= 0.0001 AND (neE == 0 OR fyHalf(neV, 0.01) > neE) THEN RETURN fyF(neV, 2); END;
+  IF neE <= 0.01 AND (neE == 0 OR fyHalf(neV, 1) > neE) THEN RETURN fyF(neV, 0); END;
+  RETURN fySci(neV, 3);
+END;
+
+// A register's value as text.
+fyShow(shR)
+BEGIN
+  IF shR == 1 THEN RETURN fyNum(fyR(1)); END;
+  IF shR == 2 THEN RETURN fyRate(fyR(2)); END;
+  RETURN fyMoney(fyR(shR), fyEr(shR));
+END;
+
+// What the sign of a money register means, in a sentence.
+fyMean(meR, meV)
+BEGIN
+  LOCAL meW;
+  meW := {"", "", "at the start", "in each period", "at the end"};
+  IF meV > 0 THEN RETURN "Positive: money that comes to you " + meW(meR) + "."; END;
+  IF meV < 0 THEN RETURN "Negative: money that you pay out " + meW(meR) + "."; END;
+  RETURN "Zero: no money " + meW(meR) + ".";
+END;
+
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+fyDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+fyAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  fyDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in fyTX, fyTY).
+fyWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  fyDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  fyTX := -1; fyTY := -1;
+  IF SIZE(wm1) > 0 THEN fyTX := wm1(1); fyTY := wm1(2); wk := -1; END;
+  fyDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+fyMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  fyAfter();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+fyPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+fyLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+fyPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, fyFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN fyWaitAny();
+END;
+
+
+
+// ------------------------------------------------------------
+// THE PAGE: five registers, a line for the yearly rate, the answer
+// ------------------------------------------------------------
+
+fyDraw()
+BEGIN
+  LOCAL dwR, dwY, dwS, dwC, dwW, dwV;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  // ---- the top line: what the page is adapted from (Roger, 6 Dec 2026) ----
+  TEXTOUT_P("Adapted from the Classic 12C and HP 95/100/200 Financial Solver", G1, 6, 1, 1, fyBLUE, 308);
+  // ---- the second line: the settings, in words (orange in Begin mode) ----
+  dwS := IFTE(fyBeg == 1, "Begin mode", "End mode") + ", " + fyF(fyPY, 0) + IFTE(fyPY == 1, " period a year", " periods a year")
+    + IFTE(fyOC == 1, ", odd period: compound (C)", "");
+  TEXTOUT_P(dwS, G1, 6, 13, 1, IFTE(fyBeg == 1, fyORNG, fyGRAY), 308);
+  // ---- the five registers: the orange one is the one Solve works out ----
+  FOR dwR FROM 1 TO 5 DO
+    dwY := 26 + 23 * (dwR - 1);
+    IF dwR == fyLit THEN
+      RECT_P(G1, 3, dwY, 316, dwY + 20, fyORNG, fyLORG);
+    ELSE
+      LINE_P(G1, 3, dwY + 21, 316, dwY + 21, fyGRID);
+    END;
+    TEXTOUT_P(fyNm(dwR), G1, 9, dwY + 2, 3, fyBLUE, 60);
+    IF dwR == fyLit AND fySt == 0 THEN
+      dwV := "?"; dwC := fyRED;
+    ELSE
+      dwV := fyShow(dwR);
+      dwC := IFTE(dwR == fyLit AND fySt == 1, fyGRN, fyBLK);
+    END;
+    dwW := fyTW3(dwV);
+    TEXTOUT_P(dwV, G1, 206 - dwW, dwY + 2, 3, dwC, dwW + 2);
+    TEXTOUT_P(fyUn(dwR), G1, 214, dwY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- the yearly rate, worked out in plain sight ----
+  IF fyLit == 2 AND fySt == 0 THEN
+    dwS := "Yearly rate: i × " + fyF(fyPY, 0) + ", once i is worked out.";
+  ELSE
+    dwS := "Yearly rate: " + fyRate(fyR(2)) + "% × " + fyF(fyPY, 0) + " = " + fyRate(fyR(2) * fyPY) + "% a year";
+  END;
+  TEXTOUT_P(dwS, G1, 6, 142, 1, fyMAG, 308);
+  // ---- the answer's panel ----
+  RECT_P(G1, 3, 158, 316, 199, fyGRN, fyLGRN);
+  TEXTOUT_P(fyP1, G1, 8, 160, 2, fyGRN, 304);
+  TEXTOUT_P(fyP2, G1, 8, 175, 1, fyBLK, 304);
+  TEXTOUT_P(fyP3, G1, 8, 187, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a key or row = choose, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"n", "i", "PV", "PMT", "FV", "Solve"});
+END;
+
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC OF THE FIVE REGISTERS
+// ------------------------------------------------------------
+
+// [1 - (1 + i)^-N] / i, with i as a decimal (anIp): the value now of
+// a payment of 1 at the end of each of N periods.  It is N at i = 0.
+// EXPM1 and LNP1 keep its digits when i is small.
+fyAnn(anIp, anN)
+BEGIN
+  IF anIp == 0 THEN RETURN anN; END;
+  RETURN -EXPM1(-anN * LNP1(anIp)) / anIp;
+END;
+
+// The factor on PV for an odd first period of a fraction odF of a
+// period: 1 with none, 1 + i f for simple interest, (1 + i)^f for
+// compound interest (the 12C's C).
+fyOdd(odIp, odF)
+BEGIN
+  IF odF == 0 THEN RETURN 1; END;
+  IF fyOC == 1 THEN RETURN EXP(odF * LNP1(odIp)); END;
+  RETURN 1 + odIp * odF;
+END;
+
+// The equation's right side at a rate whose LNP1 is sgX, with its sign
+// kept and its size never beyond the calculator's range.  For sgX of 0
+// or more it is the equation itself, in which (1 + i)^-N is at most 1;
+// below 0 it is the equation times (1 + i)^N, which is at most 1 there.
+// Multiplying by a positive number does not change where it is 0.
+fySgnF(sgX, sgN, sgF, sgPV, sgPM, sgFV)
+BEGIN
+  LOCAL sgI, sgC, sgA, sgE;
+  sgI := EXPM1(sgX);
+  sgC := 1 + sgI * fyBeg;
+  sgA := 1;
+  IF sgF > 0 THEN
+    IF fyOC == 1 THEN sgA := EXP(sgF * sgX); ELSE sgA := 1 + sgI * sgF; END;
+  END;
+  IF sgI == 0 THEN RETURN sgPV * sgA + sgPM * sgN + sgFV; END;
+  IF sgX > 0 THEN
+    sgE := EXPM1(-sgX * sgN);
+    RETURN sgPV * sgA + sgC * sgPM * (-sgE / sgI) + sgFV * (sgE + 1);
+  END;
+  sgE := EXPM1(sgX * sgN);
+  RETURN sgPV * sgA * (sgE + 1) + sgC * sgPM * (sgE / sgI) + sgFV;
+END;
+
+// Solve for PV (3), PMT (4) or FV (5) from the other four registers.
+// Returns 1 when the answer is stored, 0 after a refusal that changed
+// nothing.
+fySolveM(smT)
+BEGIN
+  LOCAL smN, smIp, smPV, smPM, smFV, smF;
+  LOCAL smG, smVN, smAn, smC, smA, smX;
+  LOCAL smT1, smT2, smK, smE;
+  smN := IP(fyR(1)); smF := fyR(1) - smN;
+  smIp := fyR(2) / 100;
+  smPV := fyR(3); smPM := fyR(4); smFV := fyR(5);
+  IF smT == 4 AND smN < 1 THEN
+    fyMsg("To work out PMT, n must be at least 1: with no whole period there is no payment.  n is " + fyNum(fyR(1)) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  smG := smN * LNP1(smIp);
+  IF smG < -600 THEN
+    fyMsg("At " + fyRate(fyR(2)) + "% a period for " + fyNum(smN) + " periods, money would shrink below 1 part in 10^260 of itself, beyond what FinanceLab works with, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF smT == 5 AND smG > 600 THEN
+    fyMsg("At " + fyRate(fyR(2)) + "% a period for " + fyNum(smN) + " periods, money would grow more than 10^260 times, beyond what FinanceLab works with, so nothing was changed.");
+    RETURN 0;
+  END;
+  smVN := EXP(-smG);
+  smAn := fyAnn(smIp, smN);
+  smC := 1 + smIp * fyBeg;
+  smA := fyOdd(smIp, smF);
+  // the answer is -(smT1 + smT2) times smK; each 12-digit step may be off
+  // by half a unit of its 12th digit (up to 5E-12 of itself), and an
+  // error in g grows in EXP(g), so the answer may be off by up to about
+  // 1E-11 (|g| + 10) times (|smT1| + |smT2|) smK, which is large when smT1
+  // and smT2 cancel.  verify/round56/digits12_model_v1.py found the error
+  // at most 0.45 of this bound in a model of the 12 digits.
+  IF smT == 3 THEN smT1 := smC * smPM * smAn; smT2 := smFV * smVN; smK := 1 / smA; END;
+  IF smT == 4 THEN smT1 := smPV * smA; smT2 := smFV * smVN; smK := 1 / (smC * smAn); END;
+  IF smT == 5 THEN smT1 := smPV * smA; smT2 := smC * smPM * smAn; smK := EXP(smG); END;
+  smX := -(smT1 + smT2) * smK;
+  smE := 0.00000000001 * (ABS(smG) + 10) * (ABS(smT1) + ABS(smT2)) * smK;
+  IF smE > 0.03 AND 30 * smE > ABS(smX) THEN
+    fyMsg("The answer is a small difference of large numbers that cancel, so the calculator's 12 digits keep none of its digits.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF ABS(smX) >= 1000000000000000 THEN
+    fyMsg("The answer for " + fyNm(smT) + ", about " + fySci(smX, 3) + ", is beyond the 1,000,000,000,000,000 that FinanceLab keeps, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyR(smT) := smX;
+  fyEr(smT) := smE;
+  fyP1 := "Solved: " + fyNm(smT) + " = " + fyMoney(smX, smE);
+  fyP2 := fyMean(smT, smX);
+  fyP3 := IFTE(fyBeg == 1, "Begin: each payment at the start of its period.", "End: each payment at the end of its period.");
+  IF smF > 0 THEN
+    fyP3 := "n's fraction is an odd first period (" + IFTE(fyOC == 1, "compound", "simple") + " interest).";
+  END;
+  fyLast := fyNm(smT) + " " + fyMoney(smX, smE);
+  RETURN 1;
+END;
+
+// Solve for n.  The 12C's way: the exact n, then rounded up to a whole
+// number, or down when its fraction is below 0.005 (guide, page 50).
+// A fraction already in n is ignored, as on the 12C (page 64).
+fySolveN()
+BEGIN
+  LOCAL snIp, snPV, snPM, snFV, snC, snD;
+  LOCAL snU, snW, snR, snOld, snS, snQ;
+  LOCAL snEr;
+  snIp := fyR(2) / 100;
+  snPV := fyR(3); snPM := fyR(4); snFV := fyR(5);
+  snC := 1 + snIp * fyBeg;
+  snOld := fyR(1) - IP(fyR(1));
+  IF snIp == 0 THEN
+    IF snPM == 0 THEN
+      fyMsg("With no interest and no payment (i and PMT both 0), the money never changes, so no number of periods takes PV to FV.  Nothing was changed.");
+      RETURN 0;
+    END;
+    snW := -(snPV + snFV) / snPM;
+    // how far snW may be off: each step by up to 5E-12 of itself (twice
+    // that, for a margin), and PV + FV by more when the two cancel
+    snS := ABS(snPV) + ABS(snFV); snQ := ABS(snPV + snFV);
+    snEr := 0;
+    IF snQ > 0 THEN snEr := ABS(snW) * 0.00000000001 * (2 + snS / snQ); END;
+  ELSE
+    // n = LN((c PMT - FV i) / (c PMT + PV i)) / LN(1 + i); the ratio is
+    // 1 + snU, and LNP1(snU) keeps its digits when snU is small
+    snD := snC * snPM + snPV * snIp;
+    snU := 0;
+    IF snD <> 0 THEN snU := -snIp * (snFV + snPV) / snD; END;
+    IF snD == 0 OR snU <= -1 THEN
+      fyMsg("No number of periods works at " + fyRate(fyR(2)) + "% a period: the payment is below the interest, or the signs do not fit a loan (Error 5).  Nothing was changed.");
+      RETURN 0;
+    END;
+    snW := LNP1(snU) / LNP1(snIp);
+    // how far snW may be off: u carries the error of its sums, PV + FV
+    // most when the two cancel, and LNP1 multiplies that by
+    // |u / ((1 + u) LNP1(u))|, which is large when 1 + u is near 0
+    // (the payment barely keeps up with the interest)
+    snEr := 0;
+    IF snU <> 0 THEN
+      snS := ABS(snPV) + ABS(snFV); snQ := ABS(snPV + snFV);
+      snEr := 0.00000000001 * (4 + snS / snQ + (ABS(snC * snPM) + ABS(snPV * snIp)) / ABS(snD));
+      snEr := ABS(snW) * (snEr * ABS(snU / ((1 + snU) * LNP1(snU))) + 0.00000000003);
+    END;
+  END;
+  IF snW < 0 THEN
+    fyMsg("The answer would be a negative number of periods, " + fyNumE(snW, snEr) + ", so the signs of PV, PMT and FV do not fit one loan or savings plan.  Nothing was changed.");
+    RETURN 0;
+  END;
+  snR := IP(snW);
+  IF snW - snR >= 0.005 THEN snR := snR + 1; END;
+  IF snR > 100000 THEN
+    fyMsg("The answer would be more than 100,000 periods (about " + fySci(snW, 3) + "), the most that FinanceLab keeps in n, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyR(1) := snR;
+  fyNRaw := snW;
+  fyNErr := snEr;
+  fyP1 := "Solved: n = " + fyNum(snR) + IFTE(snR == 1, " period", " periods");
+  IF ABS(snW - snR) < 0.00005 THEN
+    fyP2 := "That is " + fyNum(snR / fyPY) + " years, at " + fyF(fyPY, 0) + " periods a year.";
+    fyP3 := "Every payment is a full one.";
+  ELSE
+    IF snR > snW THEN
+      fyP2 := "n was " + fyNumE(snW, snEr) + "; the 12C rounds it up to " + fyNum(snR) + ",";
+      fyP3 := "so the last payment is smaller (Ent, item 6).";
+    ELSE
+      fyP2 := "n was " + fyNumE(snW, snEr) + "; the 12C rounds it down to " + fyNum(snR) + ",";
+      fyP3 := "a fraction below 0.005; the last payment is larger.";
+    END;
+  END;
+  IF snOld > 0 THEN fyP3 := "The old n's fraction (odd period) was not used."; END;
+  fyLast := "n " + fyNum(snR);
+  RETURN 1;
+END;
+
+// Halving: a root of the equation between the rates whose LNP1 are bsA
+// and bsB, where the equation's sign at bsA is that of bsFa and at bsB
+// the other one, closed in on until the two ends are next to each other
+// in the calculator's digits.
+fyBis(bsA, bsB, bsFa, bsN, bsF, bsPV, bsPM, bsFV)
+BEGIN
+  LOCAL bsL, bsR, bsFl, bsM, bsFm, bsIt;
+  bsL := bsA; bsR := bsB; bsFl := bsFa; bsIt := 0;
+  WHILE bsIt < 60 DO
+    bsIt := bsIt + 1;
+    bsM := (bsL + bsR) / 2;
+    IF bsM == bsL OR bsM == bsR THEN BREAK; END;
+    bsFm := fySgnF(bsM, bsN, bsF, bsPV, bsPM, bsFV);
+    IF bsFm == 0 THEN RETURN bsM; END;
+    IF (bsFm < 0) == (bsFl < 0) THEN bsL := bsM; bsFl := bsFm; ELSE bsR := bsM; END;
+  END;
+  RETURN (bsL + bsR) / 2;
+END;
+
+// The golden-section search: the place between gsA and gsB where the
+// equation times gsS (its sign at the grid's point between them) is
+// least.  Returns {that place, the equation there}.  Two roots closer
+// together than the grid's step leave the same sign at every point of
+// the grid, and then this finds the dip between them.
+fyGold(gsA, gsB, gsS, gsN, gsF, gsV)
+BEGIN
+  LOCAL gsL, gsR, gsC, gsD, gsFc, gsFd;
+  LOCAL gsIt, gsG;
+  gsG := 0.38196601125;
+  gsL := gsA; gsR := gsB;
+  gsC := gsL + gsG * (gsR - gsL); gsD := gsR - gsG * (gsR - gsL);
+  gsFc := gsS * fySgnF(gsC, gsN, gsF, gsV(1), gsV(2), gsV(3));
+  gsFd := gsS * fySgnF(gsD, gsN, gsF, gsV(1), gsV(2), gsV(3));
+  FOR gsIt FROM 1 TO 50 DO
+    IF gsFc < gsFd THEN
+      gsR := gsD; gsD := gsC; gsFd := gsFc;
+      gsC := gsL + gsG * (gsR - gsL);
+      gsFc := gsS * fySgnF(gsC, gsN, gsF, gsV(1), gsV(2), gsV(3));
+    ELSE
+      gsL := gsC; gsC := gsD; gsFc := gsFd;
+      gsD := gsR - gsG * (gsR - gsL);
+      gsFd := gsS * fySgnF(gsD, gsN, gsF, gsV(1), gsV(2), gsV(3));
+    END;
+  END;
+  IF gsFc < gsFd THEN RETURN {gsC, gsS * gsFc}; END;
+  RETURN {gsD, gsS * gsFd};
+END;
+
+// Solve for i: every rate from -99.99% to 10,000% a period at which
+// the equation is 0.  The equation's sign is read at 301 rates, evenly
+// spaced in LN(1 + i), and each change of sign is closed in on by
+// halving, to the calculator's last digit.  These problems have two
+// rates at most (the money changes direction twice at most), so when no
+// sign changes, the dips of the equation toward 0 are searched too, for
+// two rates closer together than the grid's step.  The lowest rate goes
+// into i.
+fySolveI()
+BEGIN
+  LOCAL siNn, siF, siPV, siPM, siFV, siK;
+  LOCAL siX0, siH, siX, siFp, siFx, siR;
+  LOCAL siFg, siS, siG, siO1, siO2, siO3;
+  siNn := IP(fyR(1)); siF := fyR(1) - siNn;
+  siPV := fyR(3); siPM := fyR(4); siFV := fyR(5);
+  IF siNn < 1 THEN
+    fyMsg("To work out i, n must be at least 1: with no whole period there is nothing for interest to act on.  n is " + fyNum(fyR(1)) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF siPV == 0 AND siPM == 0 AND siFV == 0 THEN
+    fyMsg("PV, PMT and FV are all 0, so every rate balances them: type at least two of them first.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF (siPV >= 0 AND siPM >= 0 AND siFV >= 0) OR (siPV <= 0 AND siPM <= 0 AND siFV <= 0) THEN
+    fyMsg("PV, PMT and FV all have one sign, so no rate balances them: one of them needs the other sign (the 12C's Error 5).  Nothing was changed.");
+    RETURN 0;
+  END;
+  // the answer's panel says what is happening while the rates are tried
+  siO1 := fyP1; siO2 := fyP2; siO3 := fyP3;
+  fyP1 := "Working out i ...";
+  fyP2 := "trying the rates from " + fyMn + "99.99% to 10,000% a period";
+  fyP3 := "";
+  fyDraw();
+  // LNP1(-0.9999) and LNP1(100), to 12 digits
+  siX0 := -9.21034037198;
+  siH := (4.61512051684 - siX0) / 300;
+  siR := {};
+  siFg := MAKELIST(0, siK, 1, 301);
+  siFp := fySgnF(siX0, siNn, siF, siPV, siPM, siFV);
+  siFg(1) := siFp;
+  IF siFp == 0 THEN siR := CONCAT(siR, {siX0}); END;
+  FOR siK FROM 1 TO 300 DO
+    siX := siX0 + siK * siH;
+    siFx := fySgnF(siX, siNn, siF, siPV, siPM, siFV);
+    siFg(siK + 1) := siFx;
+    IF siFx == 0 THEN
+      siR := CONCAT(siR, {siX});
+    ELSE
+      IF siFp <> 0 AND ((siFp < 0) <> (siFx < 0)) THEN
+        siR := CONCAT(siR, {fyBis(siX - siH, siX, siFp, siNn, siF, siPV, siPM, siFV)});
+      END;
+    END;
+    siFp := siFx;
+  END;
+  // no change of sign: look in each dip of |equation| for two rates
+  IF SIZE(siR) == 0 THEN
+    FOR siK FROM 2 TO 300 DO
+      IF SIZE(siR) == 0 AND ABS(siFg(siK)) < ABS(siFg(siK - 1)) AND ABS(siFg(siK)) <= ABS(siFg(siK + 1)) THEN
+        siS := SIGN(siFg(siK));
+        siX := siX0 + (siK - 1) * siH;
+        siG := fyGold(siX - siH, siX + siH, siS, siNn, siF, {siPV, siPM, siFV});
+        IF siS * siG(2) < 0 THEN
+          siR := {fyBis(siX - siH, siG(1), siFg(siK - 1), siNn, siF, siPV, siPM, siFV),
+            fyBis(siG(1), siX + siH, siG(2), siNn, siF, siPV, siPM, siFV)};
+        END;
+      END;
+    END;
+  END;
+  IF SIZE(siR) == 0 THEN
+    fyP1 := siO1; fyP2 := siO2; fyP3 := siO3;
+    fyMsg("No interest rate from " + fyMn + "99.99% to 10,000% a period balances these amounts, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyRts := MAKELIST(100 * EXPM1(siR(siK)), siK, 1, SIZE(siR));
+  fyR(2) := fyRts(1);
+  fyNRaw := -1;
+  IF SIZE(fyRts) == 1 THEN
+    fyP1 := "Solved: i = " + fyRate(fyR(2)) + "% a period";
+    fyP2 := "That is " + fyRate(fyR(2) * fyPY) + "% a year, at " + fyF(fyPY, 0) + " periods a year.";
+    fyP3 := "";
+    IF siF > 0 THEN fyP3 := "n's fraction is an odd first period (" + IFTE(fyOC == 1, "compound", "simple") + " interest)."; END;
+  ELSE
+    fyP1 := IFTE(SIZE(fyRts) == 2, "Two rates balance these amounts", "Several rates balance these");
+    fyP2 := "i = " + fyRate(fyRts(1)) + "% a period (kept), or " + fyRate(fyRts(2)) + "%.";
+    fyP3 := "The money changes direction twice: Help, page 5.";
+  END;
+  fyLast := "i " + fyRate(fyR(2)) + "%";
+  RETURN 1;
+END;
+
+// Solve for the orange register.
+fySolve()
+BEGIN
+  LOCAL soOK;
+  soOK := 0;
+  IF fyLit == 1 THEN soOK := fySolveN(); END;
+  IF fyLit == 2 THEN soOK := fySolveI(); END;
+  IF fyLit >= 3 THEN soOK := fySolveM(fyLit); END;
+  IF soOK == 1 THEN
+    fySt := 1;
+    IF fyLit >= 3 THEN fyNRaw := -1; END;
+  END;
+END;
+
+
+
+// ------------------------------------------------------------
+// CHOOSING AND TYPING
+// ------------------------------------------------------------
+
+// A change to a register or a setting: an answer worked out before it
+// is no longer the answer, so it shows "?" again.  A register typed by
+// the student keeps its value.
+fyStale()
+BEGIN
+  IF fySt == 1 THEN fySt := 0; END;
+  fyNRaw := -1;
+END;
+
+// Types a value into register tyR (always the orange one).  A value
+// outside its range is refused with a sentence, and nothing changes.
+fyType(tyR)
+BEGIN
+  LOCAL tyV, tyOK, tyT, tyH;
+  tyV := fyR(tyR);
+  tyT := {"n: the number of periods", "i: the rate for one period, %", "PV: the money at the start",
+    "PMT: the payment each period", "FV: the money at the end"};
+  tyH := {"From 0 to 100,000; a fraction is an odd period", "Per cent a period, from " + fyMn + "99 to 1,000",
+    "Paid out is negative; size below 10,000,000,000", "Paid out is negative; size below 10,000,000,000",
+    "Paid out is negative; size below 10,000,000,000"};
+  tyOK := INPUT({{tyV,[0]}}, tyT(tyR), {fyNm(tyR) + ":"}, {tyH(tyR)});
+  fyAfter();
+  IF tyOK == 0 THEN RETURN 0; END;
+  IF tyR == 1 AND (tyV < 0 OR tyV > 100000) THEN
+    fyMsg("n must be from 0 to 100,000 periods, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyR == 2 AND (tyV < -99 OR tyV > 1000) THEN
+    fyMsg("i must be from " + fyMn + "99 to 1,000 per cent a period, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyR >= 3 AND ABS(tyV) >= 10000000000 THEN
+    fyMsg(fyNm(tyR) + " must be between " + fyMn + "10,000,000,000 and 10,000,000,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyR(tyR) := tyV;
+  fyEr(tyR) := 0;
+  IF tyR == fyLit THEN fySt := 2; ELSE fyStale(); END;
+  fyNRaw := -1;
+  fyP1 := "Typed: " + fyNm(tyR) + " = " + fyShow(tyR);
+  fyP2 := "Tap the register to work out, then Solve.";
+  IF tyR >= 3 THEN fyP2 := fyMean(tyR, tyV); END;
+  fyP3 := "";
+  RETURN 1;
+END;
+
+// A tap on a register's key or row: the first tap makes it the orange
+// register, which Solve works out; a tap on the orange one types its
+// value.
+fyPick(pkR)
+BEGIN
+  IF pkR == fyLit THEN
+    fyType(pkR);
+    RETURN 0;
+  END;
+  fyLit := pkR; fySt := 0; fyNRaw := -1;
+  fyP1 := "Tap Solve to work out " + fyNm(pkR) + ".";
+  fyP2 := "Or tap " + fyNm(pkR) + " again to type its value.";
+  fyP3 := "";
+  RETURN 0;
+END;
+
+// A yearly rate, divided by the periods a year into i, as the 12C's
+// 12-divide key does; the division is shown.
+fyYear()
+BEGIN
+  LOCAL yrV, yrOK, yrI;
+  yrV := fyR(2) * fyPY;
+  yrOK := INPUT({{yrV,[0]}}, "A yearly rate, divided into i", {"Yearly %:"},
+    {"Divided by " + fyF(fyPY, 0) + " periods a year, into i"});
+  fyAfter();
+  IF yrOK == 0 THEN RETURN 0; END;
+  yrI := yrV / fyPY;
+  IF yrI < -99 OR yrI > 1000 THEN
+    fyMsg("A yearly rate of " + fyRate(yrV) + "% gives a rate of " + fyRate(yrI) + "% a period, outside " + fyMn + "99 to 1,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyR(2) := yrI;
+  IF fyLit == 2 THEN fySt := 2; ELSE fyStale(); END;
+  fyP1 := "i = " + fyRate(yrV) + " / " + fyF(fyPY, 0) + " = " + fyRate(yrI) + "%";
+  fyP2 := "The yearly rate divided by the periods a year, as";
+  fyP3 := "the 12C's divide-by-12 key does for 12 periods.";
+  RETURN 1;
+END;
+
+// A number of years, multiplied by the periods a year into n, as the
+// 12C's 12-times key does; the product is shown.
+fyYears()
+BEGIN
+  LOCAL ysV, ysOK, ysN;
+  ysV := fyR(1) / fyPY;
+  ysOK := INPUT({{ysV,[0]}}, "A number of years, into n", {"Years:"},
+    {"Multiplied by " + fyF(fyPY, 0) + " periods a year, into n"});
+  fyAfter();
+  IF ysOK == 0 THEN RETURN 0; END;
+  ysN := ysV * fyPY;
+  IF ysN < 0 OR ysN > 100000 THEN
+    fyMsg(fyNum(ysV) + " years of " + fyF(fyPY, 0) + " periods give " + fyNum(ysN) + " periods, outside 0 to 100,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyR(1) := ysN;
+  IF fyLit == 1 THEN fySt := 2; ELSE fyStale(); END;
+  fyP1 := "n = " + fyNum(ysV) + " × " + fyF(fyPY, 0) + " = " + fyNum(ysN) + " periods";
+  fyP2 := "The years times the periods a year, as the 12C's";
+  fyP3 := "times-12 key does for 12 periods a year.";
+  RETURN 1;
+END;
+
+// The periods a year: a whole number from 1 to 365.  It changes only
+// the yearly rate shown and the menu's yearly rate and years, not i
+// and not n.
+fyPer()
+BEGIN
+  LOCAL peV, peOK;
+  peV := fyPY;
+  peOK := INPUT({{peV,[0]}}, "Periods a year", {"Periods:"}, {"From 1 to 365; 12 for months, 4 for quarters"});
+  fyAfter();
+  IF peOK == 0 THEN RETURN 0; END;
+  IF peV < 1 OR peV > 365 OR FP(peV) <> 0 THEN
+    fyMsg("The periods a year must be a whole number from 1 to 365, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyPY := peV;
+  fyP1 := "Periods a year: " + fyF(fyPY, 0);
+  fyP2 := "This changes the yearly rate shown, not i or n:";
+  fyP3 := "i is still the rate for one period.";
+  RETURN 1;
+END;
+
+// End or Begin, the periods a year, and the odd first period.
+fySet()
+BEGIN
+  LOCAL seI, seB, seOc;
+  seI := 0;
+  CHOOSE(seI, "Settings: " + IFTE(fyBeg == 1, "Begin", "End") + ", " + fyF(fyPY, 0) + " a year",
+    {"Payments at the end (End)", "Payments at the start (Begin)", "Periods a year (now " + fyF(fyPY, 0) + ")",
+    "Odd period: simple interest", "Odd period: compound (C)"});
+  fyAfter();
+  IF seI == 0 THEN RETURN 0; END;
+  IF seI == 3 THEN fyPer(); RETURN 0; END;
+  seB := fyBeg; seOc := fyOC;
+  IF seI == 1 THEN fyBeg := 0; END;
+  IF seI == 2 THEN fyBeg := 1; END;
+  IF seI == 4 THEN fyOC := 0; END;
+  IF seI == 5 THEN fyOC := 1; END;
+  IF seB <> fyBeg OR seOc <> fyOC THEN fyStale(); END;
+  IF seI <= 2 THEN
+    fyP1 := IFTE(fyBeg == 1, "Begin mode", "End mode");
+    fyP2 := IFTE(fyBeg == 1, "Each payment falls at the start of its period,", "Each payment falls at the end of its period,");
+    fyP3 := IFTE(fyBeg == 1, "as with rent or a lease.", "as with most loans.");
+  ELSE
+    fyP1 := IFTE(fyOC == 1, "Odd period: compound (C)", "Odd period: simple");
+    fyP2 := "A fraction in n is an odd first period, before the";
+    fyP3 := "first full one, with " + IFTE(fyOC == 1, "compound", "simple") + " interest for it.";
+  END;
+  RETURN 1;
+END;
+
+// One example: the registers, the settings, the orange register and
+// two lines that say what it is.
+fyExSet(exV, exB, exPy, exC, exL)
+BEGIN
+  fyR := exV; fyEr := {0, 0, 0, 0, 0}; fyBeg := exB; fyPY := exPy; fyOC := exC;
+  fyLit := exL; fySt := 0; fyNRaw := -1;
+END;
+
+// Six examples, five of them the worked examples of HP's 12c platinum
+// user's guide, Edition 4 (2005), whose page each one names.
+fyEx()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Examples", {"A mortgage of 250,000", "How long to repay a loan?", "What rate: 6,000 to 10,000",
+    "Deposits at the start (Begin)", "An odd first period", "A problem with two rates"});
+  fyAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  fyP3 := "Tap Solve.";
+  IF exI == 1 THEN
+    fyExSet({360, 5.25 / 12, -250000, 0, 0}, 0, 12, 0, 4);
+    fyP1 := "A 30-year mortgage";
+    fyP2 := "250,000 at 5.25% a year, from the lender's side.";
+  END;
+  IF exI == 2 THEN
+    fyExSet({0, 10.5 / 12, 35000, -325, 0}, 0, 12, 0, 1);
+    fyP1 := "How many payments?";
+    fyP2 := "35,000 at 10.5% a year, 325 a month (guide p. 50).";
+  END;
+  IF exI == 3 THEN
+    fyExSet({32, 0, -6000, 0, 10000}, 0, 4, 0, 2);
+    fyP1 := "What rate?";
+    fyP2 := "6,000 grows to 10,000 in 8 years (guide p. 55).";
+  END;
+  IF exI == 4 THEN
+    fyExSet({24, 6.25 / 12, 0, -50, 0}, 1, 12, 0, 5);
+    fyP1 := "Deposits at the start";
+    fyP2 := "50 a month for 2 years at 6.25% (guide p. 62).";
+  END;
+  IF exI == 5 THEN
+    fyExSet({36 + 16 / 30, 5 / 12, 4500, 0, 0}, 0, 12, 1, 4);
+    fyP1 := "An odd first period";
+    fyP2 := "4,500 at 5%, 36 months and 16 days (guide p. 65).";
+  END;
+  IF exI == 6 THEN
+    fyExSet({2, 0, -1000, 2300, -3620}, 0, 1, 0, 2);
+    fyP1 := "Two rates";
+    fyP2 := "Pay 1,000, get 2,300 twice, then pay 3,620.";
+  END;
+  RETURN 1;
+END;
+
+// The last, smaller payment after n was rounded up (guide, page 51, which
+// works it out as FV at the rounded n, plus PMT, less the FV asked for):
+// here from the balance after the full payments, which gives the same
+// payment with more of its digits (verify, part A).  Nothing in the
+// registers changes.
+fyLastPay()
+BEGIN
+  LOCAL lpN, lpIp, lpC, lpR, lpLr, lpV;
+  LOCAL lpA, lpT1, lpT2, lpB, lpL, lpE;
+  IF fyLit <> 1 OR fySt <> 1 OR fyNRaw < 0 THEN
+    fyMsg("First tap n and Solve: the last payment comes from the n that the 12C rounds to a whole number.");
+    RETURN 0;
+  END;
+  lpN := fyR(1);
+  IF ABS(fyNRaw - lpN) < 0.00005 THEN
+    fyMsg("n came out whole, " + fyNum(lpN) + ", so every payment is a full one and there is no smaller last payment.");
+    RETURN 0;
+  END;
+  lpIp := fyR(2) / 100;
+  lpC := 1 + lpIp * fyBeg;
+  // the balance after the (n - 1) full payments, from the n before it was
+  // rounded: what the payments of the last lpR periods (from 0 to 1.005
+  // of a period) and FV are worth then.  Worked so, it is a sum of two
+  // small numbers, not a small difference of two large ones.
+  lpR := fyNRaw - (lpN - 1);
+  lpLr := LNP1(lpIp);
+  lpV := EXP(-lpR * lpLr);
+  lpA := lpR;
+  IF lpIp <> 0 THEN lpA := -EXPM1(-lpR * lpLr) / lpIp; END;
+  lpT1 := lpC * fyR(4) * lpA; lpT2 := fyR(5) * lpV;
+  lpB := -(lpT1 + lpT2);
+  // the last period: the balance grows by (1 + i), and the last payment
+  // with FV pays it off; in Begin mode the payment is a period earlier
+  lpL := -(lpB * (1 + lpIp) + fyR(5)) / lpC;
+  // how far lpL may be off: its own steps, and the error of n before it
+  // was rounded (fyNErr) times how fast the balance changes with n
+  lpE := 0.0000000001 * ((ABS(lpT1) + ABS(lpT2)) * (1 + ABS(lpIp)) + ABS(fyR(5))) / lpC;
+  lpE := lpE + 2 * fyNErr * (lpC * ABS(fyR(4)) + ABS(fyR(5) * lpLr)) * (1 + ABS(lpIp)) / lpC;
+  fyP1 := "The last payment: " + fyMoney(lpL, lpE);
+  fyP2 := fyNum(lpN - 1) + " payments of " + fyMoney(fyR(4), fyEr(4)) + ", then one of " + fyMoney(lpL, lpE) + ".";
+  IF fyTW(fyP2) > 300 THEN fyP2 := fyNum(lpN - 1) + " full payments, then this smaller one."; END;
+  fyP3 := "The 12C guide works it out so on page 51.";
+  RETURN 1;
+END;
+
+// The 12C's f CLEAR FIN: all five registers to 0; the settings stay.
+fyClear()
+BEGIN
+  fyR := {0, 0, 0, 0, 0}; fyEr := {0, 0, 0, 0, 0};
+  fySt := 0; fyNRaw := -1;
+  fyP1 := "All five registers are 0";
+  fyP2 := "as after the 12C's f CLEAR FIN; the settings stay.";
+  fyP3 := "";
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Six help pages; Esc goes back from any of them.
+fyHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  fyPage("FinanceLab help 1/6: Five registers", fyBLUE, fyLBLU);
+  fyLn("Classic 12C keeps five numbers, as HP's 12C calculator", 30, fyBLK);
+  fyLn("does, each in a register (a storage place) named after", 43, fyBLK);
+  fyLn("its key:", 56, fyBLK);
+  fyLn("n     the number of periods (for example, months)", 72, fyBLUE);
+  fyLn("i      the interest rate for ONE period, in per cent", 85, fyBLUE);
+  fyLn("PV   present value: the money at the start", 98, fyBLUE);
+  fyLn("PMT  the payment made in each period", 111, fyBLUE);
+  fyLn("FV   future value: the money at the end", 124, fyBLUE);
+  fyLn("Give any four, and Solve works out the fifth.", 140, fyBLK);
+  fyLn("Tap a register's key, or its row, to choose it: it turns", 156, fyGRN);
+  fyLn("orange and shows ?.  Tap it again to type its value", 169, fyGRN);
+  fyLn("(a negative number takes the +/" + fyMn + " key).  Then tap Solve.", 182, fyGRN);
+  hpK := fyPgEnd("1/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  fyPage("FinanceLab help 2/6: The sign of money", fyBLUE, fyWHT);
+  fyLn("Money that comes to you is a positive number, and money", 30, fyBLK);
+  fyLn("that you pay out is a negative number, on the 12C and on", 43, fyBLK);
+  fyLn("the Prime's own Finance app alike.", 56, fyBLK);
+  fyLn("A bank that lends 250,000 pays it out: PV = " + fyMn + "250,000.", 74, fyBLUE);
+  fyLn("The 360 monthly payments come to the bank, so the bank's", 87, fyBLUE);
+  fyLn("PMT is positive: +1,380.51 at 5.25% a year.", 100, fyBLUE);
+  fyLn("The borrower sees the same loan the other way round:", 118, fyMAG);
+  fyLn("PV = +250,000 (money received), PMT = " + fyMn + "1,380.51.", 131, fyMAG);
+  fyLn("Both are right: they are the two sides of one loan.  Decide", 149, fyBLK);
+  fyLn("whose side you are on, then give every amount its sign.", 162, fyBLK);
+  fyLn("If PV, PMT and FV all have one sign, no interest rate can", 180, fyGRAY);
+  fyLn("balance them, and FinanceLab says so.", 193, fyGRAY);
+  hpK := fyPgEnd("2/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  fyPage("FinanceLab help 3/6: A period or a year", fyBLUE, fyWHT);
+  fyLn("On the 12C, i is the rate for one period.  A loan at 5.25%", 30, fyBLK);
+  fyLn("a year, paid monthly, has i = 5.25 / 12 = 0.4375.", 43, fyBLK);
+  fyLn("The line under the registers shows the yearly rate:", 61, fyMAG);
+  fyLn("i times the periods a year (12 at first; see Settings).", 74, fyMAG);
+  fyLn("In the menu, Type a yearly rate divides by the periods a", 92, fyBLUE);
+  fyLn("year into i, as the 12C's divide-by-12 key does; Type the", 105, fyBLUE);
+  fyLn("number of years multiplies into n, as its times-12 key does.", 118, fyBLUE);
+  fyLn("The Prime's own Finance app asks instead for the yearly", 136, fyBLK);
+  fyLn("rate (I%YR) and the payments a year (P/YR), and divides", 149, fyBLK);
+  fyLn("for you.  Both give the same payment; they only ask for", 162, fyBLK);
+  fyLn("the rate in different units.  FinanceLab never changes", 175, fyBLK);
+  fyLn("a unit without showing the change.", 188, fyBLK);
+  hpK := fyPgEnd("3/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  fyPage("FinanceLab help 4/6: n, End and Begin", fyBLUE, fyWHT);
+  fyLn("A loan of 35,000 at 10.5% a year (i = 0.875), repaid at", 30, fyBLK);
+  fyLn("325 a month, needs n = 327.44 payments.  The 12C rounds n", 43, fyBLK);
+  fyLn("up to 328 (down only when the fraction is below 0.005):", 56, fyBLK);
+  fyLn("327 full payments and a smaller last one.  The menu's", 69, fyBLK);
+  fyLn("The last, smaller payment works it out: " + fyMn + "143.11, as on", 82, fyBLK);
+  fyLn("page 51 of the 12C's guide.", 95, fyBLK);
+  fyLn("End: each payment falls at the end of its period, as with", 113, fyBLUE);
+  fyLn("most loans.  Begin: at the start, as with rent or a lease.", 126, fyBLUE);
+  fyLn("Settings switches them; the page's second line says which.", 139, fyBLUE);
+  fyLn("Begin makes the mortgage's payment 1,374.50 instead of", 157, fyMAG);
+  fyLn("1,380.51, because each payment is made a month sooner.", 170, fyMAG);
+  hpK := fyPgEnd("4/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  fyPage("FinanceLab help 5/6: Odd periods, two rates", fyBLUE, fyWHT);
+  fyLn("A fraction in n means an odd first period: interest runs", 30, fyBLK);
+  fyLn("for part of a period before the first full one.  The 12C", 43, fyBLK);
+  fyLn("guide's loan of 4,500 (page 65) starts 16 days early, so", 56, fyBLK);
+  fyLn("n = 36 + 16/30 = 36.5333.  Settings chooses simple or", 69, fyBLK);
+  fyLn("compound interest for those days; the page's second line", 82, fyBLK);
+  fyLn("shows C for compound.  Solving for n leaves the fraction", 95, fyBLK);
+  fyLn("out, as the 12C does.", 108, fyBLK);
+  fyLn("Some problems have two rates that balance them, because", 126, fyBLUE);
+  fyLn("the money changes direction twice: pay 1,000, get 2,300", 139, fyBLUE);
+  fyLn("a period later, then pay 1,320 a period after that.  Both", 152, fyBLUE);
+  fyLn("10% and 20% balance it.  FinanceLab shows both and keeps", 165, fyBLUE);
+  fyLn("the lower one in i; the 12C would show only one of them.", 178, fyBLUE);
+  hpK := fyPgEnd("5/6, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  fyPage("FinanceLab help 6/6: No answer; credits", fyBLUE, fyWHT);
+  fyLn("When no answer exists, FinanceLab says why in a sentence,", 30, fyBLK);
+  fyLn("where the 12C shows Error 5: a payment too small to keep", 43, fyBLK);
+  fyLn("up with the interest, amounts all of one sign, or an n of", 56, fyBLK);
+  fyLn("less than 1 when solving for i or PMT.", 69, fyBLK);
+  fyLn("Answers are worked out to the Prime's 12 digits.  Money", 82, fyBLK);
+  fyLn("shows 2 decimals when the 12 digits keep them, fewer", 95, fyBLK);
+  fyLn("when they do not; i shows up to 6 decimals, n up to 4.", 108, fyBLK);
+  fyLn("FIN_VALS in Home holds n, i, PV, PMT, FV, Begin (1) or", 124, fyBLUE);
+  fyLn("End (0), and the periods a year.", 137, fyBLUE);
+  fyLn("Adapted from the Classic 12C and HP 95/100/200 Financial", 153, fyBLK);
+  fyLn("Solver; written new, by the rules of HP's 12c platinum", 166, fyBLK);
+  fyLn("user's guide (Edition 4, 2005); none of HP's code.", 179, fyBLK);
+  fyLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 193, fyBLK);
+  fyLn("Claude (Anthropic).  Not financial advice.", 206, fyBLK);
+  fyPgEnd("6/6, tap or key = back");
+  RETURN 0;
+END;
+
+
+
+// The menu that Enter opens: eight items, so that all of them are in
+// sight (a CHOOSE box shows eight).  Esc on the page goes back to
+// FinanceLab's menu.
+fyMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "Classic 12C", {"Type a value for " + fyNm(fyLit), "Type a yearly rate", "Type the number of years",
+    "Settings", "Examples", "The last, smaller payment", "Help", "Clear all five registers"});
+  fyAfter();
+  IF muI == 1 THEN fyType(fyLit); END;
+  IF muI == 2 THEN fyYear(); END;
+  IF muI == 3 THEN fyYears(); END;
+  IF muI == 4 THEN fySet(); END;
+  IF muI == 5 THEN fyEx(); END;
+  IF muI == 6 THEN fyLastPay(); END;
+  IF muI == 7 THEN fyHelp(); END;
+  IF muI == 8 THEN fyClear(); END;
+  RETURN 1;
+END;
+
+
+
+
+
+
+// FIN_VALS: the five registers and the settings, kept in Home.
+fyVals()
+BEGIN
+  FIN_VALS := {fyR(1), fyR(2), fyR(3), fyR(4), fyR(5), fyBeg, fyPY};
+END;
+
+
+// ------------------------------------------------------------
+// CLASSIC 12C: the page and its keys
+// ------------------------------------------------------------
+
+// Returns when the student goes back to FinanceLab's menu (Esc).
+fyClassic()
+BEGIN
+  LOCAL ckK, ckM, ckM1, ckGo, ckAct, ckX;
+  LOCAL ckY;
+  ckGo := 1;
+  WHILE ckGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT ckK := GETKEY; UNTIL ckK == -1;
+    fyDrain();
+    fyVals();
+    fyDraw();
+    REPEAT
+      ckK := GETKEY;
+      ckM := MOUSE;
+      ckM1 := ckM(1);                  // the first finger, if any
+    UNTIL ckK > -1 OR SIZE(ckM1) > 0;
+    // ckAct: 1 to 5 a register (its soft key, its row, or the arrows),
+    // 6 Solve, 7 the menu
+    ckAct := 0;
+    IF SIZE(ckM1) > 0 THEN
+      ckX := ckM1(1); ckY := ckM1(2);
+      fyDrain();
+      IF ckY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        ckAct := MIN(6, IP(ckX / 53.4) + 1);
+      ELSE
+        // a row of the registers: 23 pixels each from y = 26
+        IF ckY >= 26 AND ckY < 141 THEN ckAct := IP((ckY - 26) / 23) + 1; END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF ckK == 4 THEN ckGo := 0; END;                               // Esc = back
+      IF ckK == 30 THEN ckAct := 7; END;                             // Enter = the menu
+      IF ckK == 2 AND fyLit > 1 THEN ckAct := fyLit - 1; END;        // Up
+      IF ckK == 12 AND fyLit < 5 THEN ckAct := fyLit + 1; END;       // Down
+    END;
+    IF ckAct >= 1 AND ckAct <= 5 THEN fyPick(ckAct); END;
+    IF ckAct == 6 THEN fySolve(); END;
+    IF ckAct == 7 THEN fyMenu(); END;
+  END;
+END;
+
+
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+
+fyInit()
+BEGIN
+  // ---- house colours ----
+  fyBLUE := #003CC8h; fyMAG := #C800C8h; fyRED := #FF0000h;
+  fyGRN := #008C3Ch; fyORNG := #FF4500h; fyGRAY := #5A5A5Ah;
+  fyFOOT := #1E90FFh; fyGRID := #E1E4EBh; fyWHT := #FFFFFFh;
+  fyBLK := #000000h; fyLBLU := #DCE6FFh; fyLORG := #FFF0DCh;
+  fyLGRN := #E8F6EBh;
+  // ---- the minus sign that STRING writes ----
+  fyMn := CHAR(8722);
+  fyTX := -1; fyTY := -1;
+  fyNm := {"n", "i", "PV", "PMT", "FV"};
+  fyUn := {"periods", "% a period", "at the start", "each period", "at the end"};
+  fyRts := {};
+  fyEr := {0, 0, 0, 0, 0};
+  fyNErr := 0;
+  fyLast := "";
+  // ---- the start: the approved mockup's mortgage, PMT to work out ----
+  fyExSet({360, 5.25 / 12, -250000, 0, 0}, 0, 12, 0, 4);
+  fyP1 := "A 30-year mortgage";
+  fyP2 := "250,000 at 5.25% a year, from the lender's side.";
+  fyP3 := "Tap Solve to work out the monthly payment.";
+  FIN_VALS := {};
+END;
+
+// The opening page: what FinanceLab is and how to begin.
+fyWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
+  TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("Beyond the 12C: money questions on the HP Prime", G1, 14, 36, 1, fyBLK, 292);
+  TEXTOUT_P("Classic 12C works out the five numbers of a loan or a", G1, 14, 56, 1, fyBLK, 292);
+  TEXTOUT_P("savings plan the way HP's 12C calculator does: how many", G1, 14, 69, 1, fyBLK, 292);
+  TEXTOUT_P("periods, what rate, how much at the start, how much in", G1, 14, 82, 1, fyBLK, 292);
+  TEXTOUT_P("each period, and how much at the end.", G1, 14, 95, 1, fyBLK, 292);
+  TEXTOUT_P("It opens on a mortgage of 250,000 for 30 years at 5.25%", G1, 14, 115, 1, fyGRN, 292);
+  TEXTOUT_P("a year: tap Solve to work out the monthly payment.", G1, 14, 128, 1, fyGRN, 292);
+  TEXTOUT_P("Ent opens the menu: typing, settings, six examples, the", G1, 14, 148, 1, fyBLUE, 292);
+  TEXTOUT_P("last payment of a loan, and six help pages.", G1, 14, 161, 1, fyBLUE, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, fyFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  fyWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: FinanceLab's menu, with Classic 12C first
+// ------------------------------------------------------------
+EXPORT FinanceLab()
+BEGIN
+  LOCAL mnI, mnGo, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  fyInit();
+  fyWelcome();
+  fyClassic();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    mnI := 0;
+    CHOOSE(mnI, "FinanceLab", {"Classic 12C (money over time)", "Help", "Quit"});
+    fyAfter();
+    IF mnI == 1 THEN fyClassic(); END;
+    IF mnI == 2 THEN fyHelp(); END;
+    IF mnI == 0 OR mnI == 3 THEN mnGo := 0; END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so it is short; the
+  // registers are in FIN_VALS.
+  fyVals();
+  mnS := "FinanceLab: " + IFTE(DIM(fyLast) > 0, "last answer, " + fyLast, "no answer worked out") + "; the five registers are in FIN_VALS";
+  RETURN mnS;
+END;

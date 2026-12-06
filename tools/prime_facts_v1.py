@@ -110,6 +110,14 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      The harness ran TippettLab's first file, and the gate passed it; tools/case_scan_v3.py --strict reports it
      (SAME-NAME), and was not run before the first Check.  MODELLED: the harness refuses to load a file in which a
      variable of the file and a routine are spelled exactly alike, with their names.
+ 14. LNP1(x) is ln(1 + x) and EXPM1(x) is e^x - 1, each keeping its digits where 1 + x would round x away: hp-prime-kit
+     read LNP1(0.5) = 0.405465108108 and EXPM1(0.5) = 0.6487212707 on the Virtual Calculator 2.4, build 2025-09-15
+     (its docs/commands/results.tsv, 13 Sep 2026).  The harness had neither command, so FinanceLab beta ver01's
+     time-value routines (6 Dec 2026, round 56), which use them to keep 12 digits at small rates, could not run.
+     Read again by our own probe, diagnostics/FinProbe_beta1.txt, on the Virtual Calculator 2.4.2, build 2026-09-09
+     (6 Dec 2026): LNP1(0.5) = 0.405465108108, EXPM1(0.5) = 0.6487212707, LNP1(1E-10) = 9.9999999995E-11,
+     EXPM1(1E-10) = 1.00000000005E-10, LNP1(-0.999) = -6.90775527898, EXPM1(-30) = -1 (verify/round56/vc_record_FinanceLab.txt).
+     MODELLED: LNP1 and EXPM1 are Python's math.log1p and math.expm1 (an argument of -1 or less for LNP1 raises).
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -138,7 +146,9 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'counts the wrapped lines (Virtual Calculator, DescribeLab\'s two tours and AgreeLab\'s ICC note, 29 Nov 2026)',
          'a variable of the file and a routine of the file spelled exactly alike are "Syntax Error" at Check (in '
          'another case they are not): the harness refuses to load such a file (Virtual Calculator, TippettLab\'s '
-         'first file, 30 Nov 2026)']
+         'first file, 30 Nov 2026)',
+         'LNP1(x) = ln(1 + x) and EXPM1(x) = e^x - 1 keep their digits at a small x: modelled as math.log1p and '
+         'math.expm1 (hp-prime-kit on the Virtual Calculator 2.4; added 6 Dec 2026, round 56)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -256,6 +266,15 @@ def apply():
                                  '29 Nov 2026; prime_facts_v1)' % len(r))
             return r
         t['CONCAT'] = concat
+        # fact 14: LNP1 and EXPM1
+        import math as _m
+
+        def lnp1(a, site):
+            if a[0] <= -1:
+                raise R.PPLError('LNP1(%r): the argument must be above -1 (prime_facts_v1, fact 14)' % (a[0],))
+            return float(_m.log1p(a[0]))
+        t['LNP1'] = lnp1
+        t['EXPM1'] = lambda a, site: float(_m.expm1(a[0]))
         return t
     R.Harness._build_table = _build_table9
     # fact 11: TEXTOUT_P's width argument must be a whole number of 0 or more
