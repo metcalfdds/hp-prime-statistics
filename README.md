@@ -335,6 +335,12 @@ Eight programs for a course in research methods, the first eight of the plan for
 
 **NetworkLab** (beta ver01, 5 December 2026): a small network of people and the ties between them. One person has the most ties, and another person, the go-between, stands between two groups, so that the network falls apart without that person (betweenness; Freeman, 1977). The student taps two people to add or remove a tie, taps empty space to add a person, and deletes a person.
 
+Two more candidates are **optional** in the plan, and whether they are in is Roger's decision ([round 54](verify/round54/README.md)). Each has been Checked and run on the Virtual Calculator and **not yet on a G1 or a G2**.
+
+**RRLab** (beta ver01, 5 December 2026, optional): the randomized response technique, a way to ask people about their own crimes without any one answer giving the person away (Warner, 1965). Each of 200 made-up people flips a coin in private: heads, answer the real question truthfully; tails, say yes. The share of people with the trait is still estimated, with its margin of error. Two sliders set the true share and the chance of the real question, and a second page draws 100 surveys. More privacy costs a wider margin.
+
+**GraphLab** (beta ver01, 5 December 2026, optional): honest graphs and misleading graphs. Two bars show 1,000 and 1,050 burglaries. A finger moves the number where the axis starts, and a rise of 5% looks like a rise of 250%. A second page draws two houses for two numbers, scaled by their height (four times the area for twice the number) or by their area. Both pages give the lie factor (Tufte, 1983).
+
 ---
 
 ## For programmers: where to find a feature
