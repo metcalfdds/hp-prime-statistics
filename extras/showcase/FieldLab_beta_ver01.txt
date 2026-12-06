@@ -1,0 +1,1360 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// FIELDLAB - beta ver01
+// A showcase of the HP Prime's graphics for the programmers' section
+//   of the Statisticles book: the electric field of up to six charges.
+//   Field lines run from the + charges to the - charges, colored
+//   volt rings show the voltage, and a finger drags the charges
+//   around.  A probe, tapped anywhere, gives the field and the
+//   voltage at that point.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_FieldLab_beta_ver01.py checks every number against
+//   Python.
+//
+// Run FieldLab() from the Program Catalog.  The list FD_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the charges, the net charge in nC, the field E at the probe in
+//   newtons per coulomb (-1 when there is no probe), the voltage V at
+//   the probe in volts (0 when there is no probe)}.
+//
+// THE PHYSICS
+//   A charge q is 1, 2 or 3 nC (nanocoulombs, billionths of a
+//   coulomb), + or -.  The screen's field is 16 cm across and 10 cm
+//   up, and 1 cm is 20 pixels.  At a distance r from a charge q:
+//     the field  E = k q / r^2 (newtons per coulomb, N/C), pointing
+//                away from a + charge and toward a - charge;
+//     the volts  V = k q / r,
+//   with k = 8.9875517923E9 N m^2 / C^2 (CODATA 2018).  The fields of
+//   several charges add up as arrows, and their volts add up as
+//   numbers.  In pixels, with q in nC and r in pixels (1 pixel is
+//   0.0005 m):
+//     E = 35,950,207.1692 q / r^2  and  V = 17,975.1035846 q / r.
+//   So 1 nC at 1 cm (20 pixels) gives E = 89,875.5 N/C and V = 898.8 V.
+//
+// HOW IT IS DRAWN (for programmers)
+//   The field lines.  From each + charge, 12 lines for each nC start
+//   just outside its disc, at equal angles.  Each line is followed
+//   in steps of 1.5 to 6 pixels (a quarter of the distance to the
+//   nearest charge) by the midpoint method, a Runge-Kutta method of
+//   order 2: the direction of the field where the line is, half a
+//   step, the direction there, and the whole step in that second
+//   direction.  A line stops on a - charge's disc, far off the
+//   screen, where the field is 0, or after 400 steps.  Then each -
+//   charge, which should take 12 lines for each nC, gets the lines it
+//   is still short of, started in the widest gaps between the lines
+//   that reached it and followed against the field.  A small arrow
+//   at the middle of each line points along the field.
+//   The volt rings.  The volts are worked out at 1,066 points, 41
+//   across and 26 down, 8 pixels apart.  Each square of 4 points is
+//   crossed by the rings whose voltage lies between its corners'
+//   voltages (the marching squares method), at -750, -600, ..., 600,
+//   750 volts, 150 volts apart.  Where a ring crosses a side of a
+//   square is found by straight-line interpolation in
+//   T = LN(1 + V / 150) for V >= 0 and -LN(1 - V / 150) for V < 0,
+//   which follows 1 / r near a charge far better than V itself.  When
+//   a square has 4 crossings, the volts at its middle decide which
+//   corners the ring goes around.
+//   While a finger drags a charge, the page shows only arrows on a
+//   grid of 8 by 5 points, so that it keeps up with the finger; the
+//   lines and rings are drawn again when the finger lifts.  The whole
+//   picture is drawn in the graphic G2 and copied to the screen after
+//   every line, and a key or a finger stops the drawing at once.
+//   The discs are FILLPOLY_P polygons of 16 corners (ARC_P leaves
+//   holes, Lessons Learned).  The angles are measured in the unit that
+//   the calculator is set to (ASIN(1) / 1.5707963267949 is 1 for
+//   radians), so the program draws the same in degrees.
+//
+// THE SOURCES (help page 2)
+//   Coulomb's measurement of 1785 with his torsion balance: American
+//   Physical Society, "June 1785: Coulomb Measures the Electric
+//   Force", APS News, June 2016.
+//   Faraday, M. (1838), Experimental researches in electricity,
+//   eleventh series, Philosophical Transactions of the Royal Society
+//   of London 128, 1-40 (read 21 December 1837), whose part iv is
+//   "Induction in curved lines"; its title page and table of contents
+//   were read, not the whole paper.
+//
+// CREDITS: written new.  No FieldLab-like program was found in
+//   D:\HP-Prime or in the Project's program library (6 Dec 2026).
+//
+// beta ver01 (6 Dec 2026): first version.  Roger, 6 Dec 2026, 11:19:
+//   "I'm thinking in the Programmer's section add one example from
+//   physics, one from engineering, and one from mathematics that
+//   really show off the HP's graphics....", and for physics: "I kinda'
+//   like the electric field".
+// ============================================================
+
+EXPORT FD_VALS;
+
+// ---- the charges: pixel across, pixel down, size in nC (+ or -);
+//      how many; the picked charge (0 for none) ----
+LOCAL vxX, vxY, vxQ, vxN, vxSel;
+// ---- the probe: its pixel (vxPX = -1 for no probe), the field E in
+//      N/C and the volts V there, and the points of its field line,
+//      forward along the field and backward ----
+LOCAL vxPX, vxPY, vxPE, vxPV;
+LOCAL vxFX, vxFY, vxBX, vxBY;
+// ---- show the lines, show the rings, the picture is out of date ----
+LOCAL vxShL, vxShV, vxDirty;
+// ---- a press that stopped the drawing: -1 for a finger at vxHX,
+//      vxHY, a key's code, or 0 for none ----
+LOCAL vxHK, vxHX, vxHY;
+// ---- the last field worked out: E across and down (in nC per square
+//      pixel), the distance to the nearest charge and its number ----
+LOCAL vxEx, vxEy, vxDm, vxNi;
+// ---- the last line followed: its points and how many ----
+LOCAL vxTrX, vxTrY, vxTrN;
+// ---- where the lines from the + charges reached the - charges: the
+//      angle, and the charge ----
+LOCAL vxAA, vxAC;
+// ---- the volts at the 1,066 points; the corners of one square ----
+LOCAL vxV, vxCa, vxCb, vxCc, vxCd;
+LOCAL vxCx, vxCy;
+// ---- the angle unit (1 for radians); a circle of 16 corners;
+//      the rings' T values and colours ----
+LOCAL vxU, vxCO, vxSI, vxTL, vxLC;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL vxBLUE, vxMAG, vxRED, vxGRN, vxORNG, vxGRAY;
+LOCAL vxFOOT, vxGRID, vxWHT, vxBLK, vxLINE, vxARR;
+LOCAL vxLORG, vxLBLU, vxMn, vxNote;
+// ---- the place of the last tap ----
+LOCAL vxTX, vxTY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- vxCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+vxCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+vxF(fmV, fmD)
+BEGIN
+  RETURN vxCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+vxPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+vxTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == vxMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A number with three significant digits and its commas, for E and
+// V: 89875.5 -> "89,900", 898.755 -> "899", 12.345 -> "12.3".  Below 1
+// it keeps two decimals, and a number that rounds to 0.00 is "0".
+vxSig(sgV)
+BEGIN
+  LOCAL sgA, sgK, sgP;
+  sgA := ABS(sgV);
+  IF sgA < 0.005 THEN RETURN "0"; END;
+  IF sgA < 1 THEN RETURN vxF(sgV, 2); END;
+  sgK := vxPw(sgA);
+  IF sgK <= 2 THEN RETURN vxF(sgV, 2 - sgK); END;
+  sgP := 10 ^ (sgK - 2);
+  RETURN vxF(ROUND(sgV / sgP, 0) * sgP, 0);
+END;
+
+// A charge as text: "+2 nC", "-1 nC" (with the minus sign that STRING
+// writes), "0 nC".
+vxQS(qsQ)
+BEGIN
+  IF qsQ > 0 THEN RETURN "+" + vxF(qsQ, 0) + " nC"; END;
+  RETURN vxF(qsQ, 0) + " nC";
+END;
+
+// A place on the field as text, in cm from the bottom left corner:
+// "5.0 cm across and 5.0 cm up".
+vxPos(psX, psY)
+BEGIN
+  RETURN vxF(psX / 20, 1) + " cm across and " + vxF((216 - psY) / 20, 1) + " cm up";
+END;
+
+// The letter of a charge: A to F.
+vxLt(ltI)
+BEGIN
+  RETURN CHAR(64 + ltI);
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+vxDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every CHOOSE: empty the key buffer and wait for the finger to
+// lift.
+vxAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  vxDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in vxTX, vxTY).
+vxWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  vxDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  vxTX := -1; vxTY := -1;
+  IF SIZE(wm1) > 0 THEN vxTX := wm1(1); vxTY := wm1(2); wk := -1; END;
+  vxDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// While the picture is drawn: a key or a finger stops the drawing,
+// and the press is kept in vxHK, vxHX and vxHY for the main loop.
+// Returns 1 when something was pressed.
+vxPoll()
+BEGIN
+  LOCAL plK, plM, plM1;
+  plK := GETKEY;
+  IF plK > -1 THEN vxHK := plK; RETURN 1; END;
+  plM := MOUSE;
+  plM1 := plM(1);
+  IF SIZE(plM1) > 0 THEN
+    vxHK := -1; vxHX := plM1(1); vxHY := plM1(2);
+    RETURN 1;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+vxPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, vxWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+vxLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+vxPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, vxFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN vxWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE PHYSICS
+// ------------------------------------------------------------
+
+// The radius in pixels of a charge's disc: 6, 8 or 10 for 1, 2 or
+// 3 nC.  A line that comes this close to a charge of the other sign
+// ends there.
+vxRad(rdI)
+BEGIN
+  RETURN 4 + 2 * ABS(vxQ(rdI));
+END;
+
+// The field at the pixel (evX, evY): the sum over the charges of
+// q (p - c) / r^3, in nC per square pixel, across (vxEx) and down
+// (vxEy), with the distance to the nearest charge (vxDm) and its
+// number (vxNi).  Multiply the length of (vxEx, vxEy) by
+// 35,950,207.1692 for newtons per coulomb.
+vxEval(evX, evY)
+BEGIN
+  LOCAL evC, evDx, evDy, evR2, evR, evW;
+  vxEx := 0; vxEy := 0; vxDm := 1000000; vxNi := 0;
+  FOR evC FROM 1 TO vxN DO
+    evDx := evX - vxX(evC);
+    evDy := evY - vxY(evC);
+    evR2 := evDx * evDx + evDy * evDy;
+    IF evR2 < 0.01 THEN evR2 := 0.01; END;
+    evR := evR2 ^ 0.5;
+    evW := vxQ(evC) / (evR2 * evR);
+    vxEx := vxEx + evW * evDx;
+    vxEy := vxEy + evW * evDy;
+    IF evR < vxDm THEN vxDm := evR; vxNi := evC; END;
+  END;
+END;
+
+// The volts at the pixel (vtX, vtY): 17,975.1035846 times the sum
+// over the charges of q / r, with r in pixels and at least 1.
+vxVolt(vtX, vtY)
+BEGIN
+  LOCAL vtC, vtDx, vtDy, vtR, vtS;
+  vtS := 0;
+  FOR vtC FROM 1 TO vxN DO
+    vtDx := vtX - vxX(vtC);
+    vtDy := vtY - vxY(vtC);
+    vtR := (vtDx * vtDx + vtDy * vtDy) ^ 0.5;
+    IF vtR < 1 THEN vtR := 1; END;
+    vtS := vtS + vxQ(vtC) / vtR;
+  END;
+  RETURN 17975.1035846 * vtS;
+END;
+
+// The volts made gentler for the rings' interpolation:
+// LN(1 + V / 150) for V >= 0, and -LN(1 - V / 150) below 0.
+vxTv(tvV)
+BEGIN
+  IF tvV >= 0 THEN RETURN LN(1 + tvV / 150); END;
+  RETURN -LN(1 - tvV / 150);
+END;
+
+// The angle of the arrow (agX, agY), with up as + (as in mathematics),
+// in radians from 0 to 2 pi.
+vxAng(agX, agY)
+BEGIN
+  LOCAL agA;
+  IF agX == 0 THEN
+    IF agY >= 0 THEN RETURN 1.5707963268; END;
+    RETURN 4.71238898038;
+  END;
+  agA := ATAN(agY / agX) / vxU;
+  IF agX < 0 THEN agA := agA + 3.14159265359; END;
+  IF agA < 0 THEN agA := agA + 6.28318530718; END;
+  RETURN agA;
+END;
+
+// Follows a field line from (trX0, trY0): along the field for
+// trD = 1, against it for trD = -1, for at most trMax steps.  The
+// points go into vxTrX and vxTrY, and vxTrN counts them.  Returns the
+// charge whose disc stopped the line, -1 where the field is 0, and 0
+// when the line ran far off the screen or out of steps.
+vxTr(trX0, trY0, trD, trMax)
+BEGIN
+  LOCAL trS, trPX, trPY, trE, trH, trGo;
+  LOCAL trMX, trMY, trEnd;
+  trPX := trX0; trPY := trY0;
+  vxTrX(1) := trPX; vxTrY(1) := trPY; vxTrN := 1;
+  trEnd := 0; trS := 0; trGo := 1;
+  WHILE trGo == 1 AND trS < trMax DO
+    trS := trS + 1;
+    vxEval(trPX, trPY);
+    // a charge of the other sign: the line ends on its disc
+    IF vxQ(vxNi) * trD < 0 AND vxDm <= vxRad(vxNi) THEN
+      trEnd := vxNi; trGo := 0;
+    END;
+    IF trGo == 1 THEN
+      trE := (vxEx * vxEx + vxEy * vxEy) ^ 0.5;
+      IF trE < 1E-12 THEN trEnd := -1; trGo := 0; END;
+    END;
+    IF trGo == 1 THEN
+      // the step: a quarter of the distance to the nearest charge,
+      // from 1.5 to 6 pixels
+      trH := MIN(6, MAX(1.5, 0.25 * vxDm));
+      // half a step in the field's direction here ...
+      trMX := trPX + 0.5 * trH * trD * vxEx / trE;
+      trMY := trPY + 0.5 * trH * trD * vxEy / trE;
+      vxEval(trMX, trMY);
+      trE := (vxEx * vxEx + vxEy * vxEy) ^ 0.5;
+      IF trE < 1E-12 THEN trEnd := -1; trGo := 0; END;
+    END;
+    IF trGo == 1 THEN
+      // ... and the whole step in the direction at the half step
+      trPX := trPX + trH * trD * vxEx / trE;
+      trPY := trPY + trH * trD * vxEy / trE;
+      vxTrN := vxTrN + 1;
+      vxTrX(vxTrN) := trPX; vxTrY(vxTrN) := trPY;
+      IF trPX < -160 OR trPX > 480 OR trPY < -150 OR trPY > 380 THEN trGo := 0; END;
+    END;
+  END;
+  RETURN trEnd;
+END;
+
+// For the lines that a - charge is still short of: flD new angles,
+// each one the middle of the widest gap between the angles flA0 (in
+// radians, from 0 to 2 pi) and the new angles before it.
+vxFill(flA0, flD)
+BEGIN
+  LOCAL flA, flI, flK, flG, flB, flW;
+  LOCAL flN, flM, flOut;
+  flA := SORT(flA0);
+  flOut := {};
+  FOR flK FROM 1 TO flD DO
+    flN := SIZE(flA);
+    flB := 1; flW := -1;
+    FOR flI FROM 1 TO flN DO
+      IF flI < flN THEN
+        flG := flA(flI + 1) - flA(flI);
+      ELSE
+        // the gap from the last angle round to the first
+        flG := flA(1) + 6.28318530718 - flA(flN);
+      END;
+      IF flG > flW THEN flW := flG; flB := flI; END;
+    END;
+    flM := flA(flB) + flW / 2;
+    IF flM >= 6.28318530718 THEN flM := flM - 6.28318530718; END;
+    flOut := CONCAT(flOut, {flM});
+    flA := SORT(CONCAT(flA, {flM}));
+  END;
+  RETURN flOut;
+END;
+
+
+// ------------------------------------------------------------
+// DRAWING
+// ------------------------------------------------------------
+
+// A line in G1 (gD = 1) or in G2 (gD = 2).
+vxSeg(gD, sgX1, sgY1, sgX2, sgY2, sgC)
+BEGIN
+  IF gD == 2 THEN
+    LINE_P(G2, sgX1, sgY1, sgX2, sgY2, sgC);
+  ELSE
+    LINE_P(G1, sgX1, sgY1, sgX2, sgY2, sgC);
+  END;
+END;
+
+// An arrowhead whose tip is at (hdX, hdY), pointing along (hdDx,
+// hdDy), in G1 or G2: a filled triangle 6 pixels long.
+vxHead(gD, hdX, hdY, hdDx, hdDy, hdC)
+BEGIN
+  LOCAL hdL, hdUx, hdUy, hdP;
+  hdL := (hdDx * hdDx + hdDy * hdDy) ^ 0.5;
+  IF hdL <= 0 THEN RETURN 0; END;
+  hdUx := hdDx / hdL; hdUy := hdDy / hdL;
+  hdP := {{hdX + 2 * hdUx, hdY + 2 * hdUy}, {hdX - 4 * hdUx - 3 * hdUy, hdY - 4 * hdUy + 3 * hdUx},
+    {hdX - 4 * hdUx + 3 * hdUy, hdY - 4 * hdUy - 3 * hdUx}};
+  IF gD == 2 THEN FILLPOLY_P(G2, hdP, hdC); ELSE FILLPOLY_P(G1, hdP, hdC); END;
+  RETURN 1;
+END;
+
+// The grid of centimetres, 20 pixels apart, in G1 or G2.
+vxGridCm(gD)
+BEGIN
+  LOCAL gcI;
+  FOR gcI FROM 0 TO 16 DO vxSeg(gD, 20 * gcI, 16, 20 * gcI, 216, vxGRID); END;
+  FOR gcI FROM 0 TO 10 DO vxSeg(gD, 0, 16 + 20 * gcI, 319, 16 + 20 * gcI, vxGRID); END;
+END;
+
+// The charges, in G1 or G2: a disc of 16 corners, red for + and blue
+// for -, with its sign in white, and its letter beside it when chL
+// is 1.
+vxChg(gD, chL)
+BEGIN
+  LOCAL chI, chK, chR, chP, chC, chX;
+  LOCAL chY, chT, chU;
+  FOR chI FROM 1 TO vxN DO
+    chX := vxX(chI); chY := vxY(chI); chR := vxRad(chI);
+    // the letter's place: up and to the right of the disc, or to its
+    // left at the right edge of the screen, or under it at the top of
+    // the field
+    chT := chX + chR; chU := chY - chR - 9;
+    IF chT > 312 THEN chT := chX - chR - 6; END;
+    IF chU < 17 THEN chU := chY + chR + 1; END;
+    chP := MAKELIST({chX + chR * vxCO(chK), chY - chR * vxSI(chK)}, chK, 1, 16);
+    chC := IFTE(vxQ(chI) > 0, vxRED, vxBLUE);
+    IF gD == 2 THEN FILLPOLY_P(G2, chP, chC); ELSE FILLPOLY_P(G1, chP, chC); END;
+    // the sign: a bar across, and for + a bar down
+    IF gD == 2 THEN
+      RECT_P(G2, chX - 3, chY - 1, chX + 3, chY, vxWHT, vxWHT);
+      IF vxQ(chI) > 0 THEN RECT_P(G2, chX - 1, chY - 3, chX, chY + 2, vxWHT, vxWHT); END;
+      IF chL == 1 THEN TEXTOUT_P(vxLt(chI), G2, chT, chU, 1, vxBLK, 8); END;
+    ELSE
+      RECT_P(G1, chX - 3, chY - 1, chX + 3, chY, vxWHT, vxWHT);
+      IF vxQ(chI) > 0 THEN RECT_P(G1, chX - 1, chY - 3, chX, chY + 2, vxWHT, vxWHT); END;
+      IF chL == 1 THEN TEXTOUT_P(vxLt(chI), G1, chT, chU, 1, vxBLK, 8); END;
+    END;
+  END;
+END;
+
+// A ring of 16 corners round (rnX, rnY) in G1: the picked charge
+// (green) or the probe (magenta).
+vxRing(rnX, rnY, rnR, rnC)
+BEGIN
+  LOCAL rnK, rnJ;
+  FOR rnK FROM 1 TO 16 DO
+    rnJ := IFTE(rnK == 16, 1, rnK + 1);
+    LINE_P(G1, rnX + rnR * vxCO(rnK), rnY - rnR * vxSI(rnK), rnX + rnR * vxCO(rnJ), rnY - rnR * vxSI(rnJ), rnC);
+  END;
+END;
+
+// The picked charge's mark in G1: three green rings round its disc,
+// green because the volt rings near a charge are red or blue.
+vxPick(pkI)
+BEGIN
+  LOCAL pkK;
+  FOR pkK FROM 3 TO 5 DO vxRing(vxX(pkI), vxY(pkI), vxRad(pkI) + pkK, vxGRN); END;
+END;
+
+// The band at the top of the field, in G1: the note of one frame
+// (orange), the picked charge (green), the probe (magenta), or what
+// to do (gray).
+vxBand(bdS, bdC)
+BEGIN
+  RECT_P(G1, 0, 0, 319, 15, vxWHT, vxWHT);
+  LINE_P(G1, 0, 15, 319, 15, vxGRID);
+  TEXTOUT_P(bdS, G1, 4, 2, 1, bdC, 312);
+END;
+
+// The text of the band for the page as it stands.
+vxBandText()
+BEGIN
+  IF DIM(vxNote) > 0 THEN vxBand(vxNote, vxORNG); RETURN 0; END;
+  IF vxSel > 0 THEN
+    vxBand("Charge " + vxLt(vxSel) + ": " + vxQS(vxQ(vxSel)) + ", at " + vxPos(vxX(vxSel), vxY(vxSel)), vxGRN);
+    RETURN 0;
+  END;
+  IF vxPX >= 0 THEN
+    vxBand("Probe: E = " + vxSig(vxPE) + " N/C and V = " + vxSig(vxPV) + " volts", vxMAG);
+    RETURN 0;
+  END;
+  vxBand("Drag a charge.  Tap one to pick it, or tap empty space.", vxGRAY);
+  RETURN 0;
+END;
+
+// The soft keys.
+vxMenuKeys()
+BEGIN
+  DRAWMENU({"Add +", "Add " + vxMn, "Size", "Delete", "Help", "Menu"});
+END;
+
+// While the picture is drawn: G2 on the screen, with a line of
+// progress in the band, and the soft keys.
+vxShow(shS)
+BEGIN
+  BLIT_P(G0, 0, 0, G2);
+  RECT_P(G0, 0, 0, 319, 15, vxWHT, vxWHT);
+  TEXTOUT_P(shS, G0, 4, 2, 1, vxGRAY, 312);
+  vxMenuKeys();
+END;
+
+
+// ------------------------------------------------------------
+// THE VOLT RINGS
+// ------------------------------------------------------------
+
+// One ring, at 150 lvK volts, through the square whose corners are
+// vxCa (top left), vxCb (top right), vxCc (bottom right) and vxCd
+// (bottom left), with its top left corner at the pixel (vxCx, vxCy).
+// A corner is "in" when its volts are at least the ring's.  A side
+// with one corner in and one out is crossed, and the place of the
+// crossing is interpolated in T (vxTv).
+vxLev(lvK)
+BEGIN
+  LOCAL lvT, lvTT, lvA, lvB, lvC, lvD;
+  LOCAL lvPX, lvPY, lvN, lvM, lvCol, lvF;
+  lvT := 150 * lvK; lvTT := vxTL(lvK + 6); lvCol := vxLC(lvK + 6);
+  lvA := (vxCa >= lvT); lvB := (vxCb >= lvT); lvC := (vxCc >= lvT); lvD := (vxCd >= lvT);
+  lvPX := {0, 0, 0, 0}; lvPY := {0, 0, 0, 0}; lvN := 0;
+  // the top side, from a to b
+  IF lvA <> lvB THEN
+    lvF := (lvTT - vxTv(vxCa)) / (vxTv(vxCb) - vxTv(vxCa));
+    lvN := lvN + 1; lvPX(lvN) := vxCx + 8 * lvF; lvPY(lvN) := vxCy;
+  END;
+  // the right side, from b to c
+  IF lvB <> lvC THEN
+    lvF := (lvTT - vxTv(vxCb)) / (vxTv(vxCc) - vxTv(vxCb));
+    lvN := lvN + 1; lvPX(lvN) := vxCx + 8; lvPY(lvN) := vxCy + 8 * lvF;
+  END;
+  // the bottom side, from d to c
+  IF lvD <> lvC THEN
+    lvF := (lvTT - vxTv(vxCd)) / (vxTv(vxCc) - vxTv(vxCd));
+    lvN := lvN + 1; lvPX(lvN) := vxCx + 8 * lvF; lvPY(lvN) := vxCy + 8;
+  END;
+  // the left side, from a to d
+  IF lvA <> lvD THEN
+    lvF := (lvTT - vxTv(vxCa)) / (vxTv(vxCd) - vxTv(vxCa));
+    lvN := lvN + 1; lvPX(lvN) := vxCx; lvPY(lvN) := vxCy + 8 * lvF;
+  END;
+  IF lvN == 2 THEN
+    LINE_P(G2, lvPX(1), lvPY(1), lvPX(2), lvPY(2), lvCol);
+  END;
+  IF lvN == 4 THEN
+    // a and c are on one side, b and d on the other: the volts at the
+    // middle of the square decide which corners the ring goes around
+    lvM := ((vxCa + vxCb + vxCc + vxCd) / 4 >= lvT);
+    IF lvM == lvA THEN
+      // b alone (top and right), and d alone (bottom and left)
+      LINE_P(G2, lvPX(1), lvPY(1), lvPX(2), lvPY(2), lvCol);
+      LINE_P(G2, lvPX(3), lvPY(3), lvPX(4), lvPY(4), lvCol);
+    ELSE
+      // a alone (left and top), and c alone (right and bottom)
+      LINE_P(G2, lvPX(4), lvPY(4), lvPX(1), lvPY(1), lvCol);
+      LINE_P(G2, lvPX(2), lvPY(2), lvPX(3), lvPY(3), lvCol);
+    END;
+  END;
+END;
+
+// One square of the grid: the ring levels between its lowest and its
+// highest corner, from -5 to 5 (that is, -750 to 750 volts).
+vxCell(ceI, ceJ)
+BEGIN
+  LOCAL ceN, ceLo, ceHi, ceK1, ceK2, ceK;
+  ceN := 41 * (ceJ - 1) + ceI;
+  vxCa := vxV(ceN); vxCb := vxV(ceN + 1); vxCc := vxV(ceN + 42); vxCd := vxV(ceN + 41);
+  ceLo := MIN(MIN(vxCa, vxCb), MIN(vxCc, vxCd));
+  ceHi := MAX(MAX(vxCa, vxCb), MAX(vxCc, vxCd));
+  ceK1 := MAX(-5, FLOOR(ceLo / 150) + 1);
+  ceK2 := MIN(5, FLOOR(ceHi / 150));
+  IF ceK1 <= ceK2 THEN
+    vxCx := 8 * (ceI - 1); vxCy := 16 + 8 * (ceJ - 1);
+    FOR ceK FROM ceK1 TO ceK2 DO vxLev(ceK); END;
+  END;
+END;
+
+// The volts at the 1,066 points, row by row, and the rings of each
+// row of squares as soon as both of its rows of points are known.
+// Returns 0 when a key or a finger stopped the drawing.
+vxRings()
+BEGIN
+  LOCAL rgI, rgJ, rgY;
+  FOR rgJ FROM 1 TO 26 DO
+    rgY := 16 + 8 * (rgJ - 1);
+    FOR rgI FROM 1 TO 41 DO
+      vxV(41 * (rgJ - 1) + rgI) := vxVolt(8 * (rgI - 1), rgY);
+    END;
+    IF rgJ > 1 THEN
+      FOR rgI FROM 1 TO 40 DO vxCell(rgI, rgJ - 1); END;
+    END;
+    IF (rgJ MOD 5) == 0 THEN
+      vxShow("Drawing the volt rings ...");
+      IF vxPoll() == 1 THEN RETURN 0; END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE FIELD LINES
+// ------------------------------------------------------------
+
+// 1 when the point ptI of the last line is on the field's part of
+// the screen (0 to 319 across, 16 to 217 down).
+vxSeen(ptI)
+BEGIN
+  RETURN vxTrX(ptI) >= 0 AND vxTrX(ptI) <= 319 AND vxTrY(ptI) >= 16 AND vxTrY(ptI) <= 217;
+END;
+
+// The line just followed, in G2: dark gray, with an arrowhead at the
+// middle of the part that is on the screen, pointing along the field
+// (ptD = 1 when the line was followed along the field, -1 when
+// against it).  A piece is drawn only near the screen.
+vxPlotTr(ptD)
+BEGIN
+  LOCAL ptI, ptM, ptV, ptK;
+  FOR ptI FROM 2 TO vxTrN DO
+    IF MIN(vxTrX(ptI - 1), vxTrX(ptI)) > -10 AND MAX(vxTrX(ptI - 1), vxTrX(ptI)) < 330 AND
+      MIN(vxTrY(ptI - 1), vxTrY(ptI)) > 6 AND MAX(vxTrY(ptI - 1), vxTrY(ptI)) < 226 THEN
+      LINE_P(G2, vxTrX(ptI - 1), vxTrY(ptI - 1), vxTrX(ptI), vxTrY(ptI), vxLINE);
+    END;
+  END;
+  // the points on the screen, not counting the first and the last
+  ptV := 0;
+  FOR ptI FROM 2 TO vxTrN - 1 DO ptV := ptV + vxSeen(ptI); END;
+  IF ptV >= 3 THEN
+    ptK := 0; ptM := 0;
+    FOR ptI FROM 2 TO vxTrN - 1 DO
+      IF vxSeen(ptI) == 1 THEN
+        ptK := ptK + 1;
+        IF ptK == IP((ptV + 1) / 2) THEN ptM := ptI; END;
+      END;
+    END;
+    vxHead(2, vxTrX(ptM), vxTrY(ptM), ptD * (vxTrX(ptM + 1) - vxTrX(ptM - 1)), ptD * (vxTrY(ptM + 1) - vxTrY(ptM - 1)), vxLINE);
+  END;
+END;
+
+// All the field lines.  Returns 0 when a key or a finger stopped the
+// drawing.
+vxLines()
+BEGIN
+  LOCAL lnC, lnK, lnN, lnT, lnE, lnR;
+  LOCAL lnA, lnI, lnNew;
+  vxAA := {}; vxAC := {};
+  // ---- from the + charges, along the field ----
+  FOR lnC FROM 1 TO vxN DO
+    IF vxQ(lnC) > 0 THEN
+      lnN := 12 * vxQ(lnC); lnR := vxRad(lnC) + 1;
+      FOR lnK FROM 0 TO lnN - 1 DO
+        lnT := 6.28318530718 * lnK / lnN;
+        lnE := vxTr(vxX(lnC) + lnR * COS(lnT * vxU), vxY(lnC) - lnR * SIN(lnT * vxU), 1, 400);
+        IF lnE > 0 THEN
+          // the line reached the - charge lnE: keep the angle it came in at
+          vxAA := CONCAT(vxAA, {vxAng(vxTrX(vxTrN) - vxX(lnE), vxY(lnE) - vxTrY(vxTrN))});
+          vxAC := CONCAT(vxAC, {lnE});
+        END;
+        vxPlotTr(1);
+        vxShow("Drawing the field lines ...");
+        IF vxPoll() == 1 THEN RETURN 0; END;
+      END;
+    END;
+  END;
+  // ---- into the - charges: the lines each one is still short of,
+  //      followed against the field ----
+  FOR lnC FROM 1 TO vxN DO
+    IF vxQ(lnC) < 0 THEN
+      lnN := -12 * vxQ(lnC); lnR := vxRad(lnC) + 1;
+      lnA := {};
+      FOR lnI FROM 1 TO SIZE(vxAA) DO
+        IF vxAC(lnI) == lnC THEN lnA := CONCAT(lnA, {vxAA(lnI)}); END;
+      END;
+      lnNew := {};
+      IF SIZE(lnA) == 0 THEN
+        lnNew := MAKELIST(6.28318530718 * lnK / lnN, lnK, 0, lnN - 1);
+      ELSE
+        IF SIZE(lnA) < lnN THEN lnNew := vxFill(lnA, lnN - SIZE(lnA)); END;
+      END;
+      FOR lnI FROM 1 TO SIZE(lnNew) DO
+        lnT := lnNew(lnI);
+        vxTr(vxX(lnC) + lnR * COS(lnT * vxU), vxY(lnC) - lnR * SIN(lnT * vxU), -1, 400);
+        vxPlotTr(-1);
+        vxShow("Drawing the field lines ...");
+        IF vxPoll() == 1 THEN RETURN 0; END;
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// The whole picture in G2.  Returns 1 when it is finished, and 0 when
+// a key or a finger stopped it (vxHK holds the press).
+vxRender()
+BEGIN
+  DIMGROB_P(G2, 320, 240, vxWHT);
+  vxGridCm(2);
+  // the discs first, without their letters, so that the lines are seen
+  // to leave them; the discs again on top at the end, with the letters
+  vxChg(2, 0);
+  IF vxShV == 1 THEN
+    IF vxRings() == 0 THEN RETURN 0; END;
+  END;
+  IF vxShL == 1 THEN
+    IF vxLines() == 0 THEN RETURN 0; END;
+  END;
+  vxChg(2, 1);
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE PROBE, AND THE PAGE
+// ------------------------------------------------------------
+
+// The probe: E and V where it stands, and its field line both ways.
+// A probe that a charge now covers is taken away.
+vxProbe()
+BEGIN
+  LOCAL pbI, pbDx, pbDy;
+  IF vxPX < 0 THEN RETURN 0; END;
+  FOR pbI FROM 1 TO vxN DO
+    pbDx := vxPX - vxX(pbI); pbDy := vxPY - vxY(pbI);
+    IF (pbDx * pbDx + pbDy * pbDy) ^ 0.5 < vxRad(pbI) + 2 THEN
+      vxPX := -1; vxPY := -1;
+      RETURN 0;
+    END;
+  END;
+  vxEval(vxPX, vxPY);
+  vxPE := 35950207.1692 * (vxEx * vxEx + vxEy * vxEy) ^ 0.5;
+  vxPV := vxVolt(vxPX, vxPY);
+  vxTr(vxPX, vxPY, 1, 300);
+  vxFX := SUB(vxTrX, 1, vxTrN); vxFY := SUB(vxTrY, 1, vxTrN);
+  vxTr(vxPX, vxPY, -1, 300);
+  vxBX := SUB(vxTrX, 1, vxTrN); vxBY := SUB(vxTrY, 1, vxTrN);
+  RETURN 1;
+END;
+
+// The probe's field line in G1, magenta, two pixels wide.
+vxPLine(plX, plY)
+BEGIN
+  LOCAL plI;
+  FOR plI FROM 2 TO SIZE(plX) DO
+    IF MIN(plX(plI - 1), plX(plI)) > -10 AND MAX(plX(plI - 1), plX(plI)) < 330 AND
+      MIN(plY(plI - 1), plY(plI)) > 6 AND MAX(plY(plI - 1), plY(plI)) < 226 THEN
+      LINE_P(G1, plX(plI - 1), plY(plI - 1), plX(plI), plY(plI), vxMAG);
+      LINE_P(G1, plX(plI - 1), plY(plI - 1) + 1, plX(plI), plY(plI) + 1, vxMAG);
+    END;
+  END;
+END;
+
+// The page: the picture from G2, the probe, the picked charge, the
+// band and the soft keys.
+vxDraw()
+BEGIN
+  LOCAL dwE;
+  DIMGROB_P(G1, 320, 240, vxWHT);
+  BLIT_P(G1, 0, 0, G2);
+  IF vxPX >= 0 THEN
+    vxPLine(vxFX, vxFY);
+    vxPLine(vxBX, vxBY);
+    vxRing(vxPX, vxPY, 4, vxMAG);
+    vxEval(vxPX, vxPY);
+    dwE := (vxEx * vxEx + vxEy * vxEy) ^ 0.5;
+    IF dwE > 0 THEN
+      LINE_P(G1, vxPX, vxPY, vxPX + 20 * vxEx / dwE, vxPY + 20 * vxEy / dwE, vxMAG);
+      vxHead(1, vxPX + 20 * vxEx / dwE, vxPY + 20 * vxEy / dwE, vxEx, vxEy, vxMAG);
+    END;
+  END;
+  IF vxSel > 0 THEN vxPick(vxSel); END;
+  vxBandText();
+  BLIT_P(G0, 0, 0, G1);
+  vxMenuKeys();
+END;
+
+// While a finger drags charge pvI: arrows on a grid of 8 by 5 points
+// that show the field's direction, and the charges.  The lines and
+// rings wait for the finger to lift.
+vxPreview(pvI)
+BEGIN
+  LOCAL pvA, pvB, pvX, pvY, pvE;
+  DIMGROB_P(G1, 320, 240, vxWHT);
+  vxGridCm(1);
+  FOR pvB FROM 0 TO 4 DO
+    FOR pvA FROM 0 TO 7 DO
+      pvX := 20 + 40 * pvA; pvY := 36 + 40 * pvB;
+      vxEval(pvX, pvY);
+      pvE := (vxEx * vxEx + vxEy * vxEy) ^ 0.5;
+      IF vxDm > 16 AND pvE > 0 THEN
+        LINE_P(G1, pvX - 7 * vxEx / pvE, pvY - 7 * vxEy / pvE, pvX + 7 * vxEx / pvE, pvY + 7 * vxEy / pvE, vxARR);
+        vxHead(1, pvX + 7 * vxEx / pvE, pvY + 7 * vxEy / pvE, vxEx, vxEy, vxARR);
+      END;
+    END;
+  END;
+  vxChg(1, 1);
+  vxPick(pvI);
+  vxBand("Charge " + vxLt(pvI) + ": " + vxQS(vxQ(pvI)) + ", at " + vxPos(vxX(pvI), vxY(pvI)), vxGRN);
+  BLIT_P(G0, 0, 0, G1);
+  vxMenuKeys();
+END;
+
+
+// ------------------------------------------------------------
+// TAPS, DRAGS AND THE CHARGES
+// ------------------------------------------------------------
+
+// The charge whose disc, widened by 6 pixels, holds the pixel (nrX,
+// nrY); the nearest one when two do, and 0 when none does.
+vxNear(nrX, nrY)
+BEGIN
+  LOCAL nrI, nrD, nrB, nrBD;
+  nrB := 0; nrBD := 1000000;
+  FOR nrI FROM 1 TO vxN DO
+    nrD := ((nrX - vxX(nrI)) ^ 2 + (nrY - vxY(nrI)) ^ 2) ^ 0.5;
+    IF nrD <= vxRad(nrI) + 6 AND nrD < nrBD THEN nrB := nrI; nrBD := nrD; END;
+  END;
+  RETURN nrB;
+END;
+
+// 1 when charge okI may stand at the pixel (okX, okY): its disc and
+// every other charge's disc 6 pixels apart.
+vxOK(okI, okX, okY)
+BEGIN
+  LOCAL okJ, okD;
+  FOR okJ FROM 1 TO vxN DO
+    IF okJ <> okI THEN
+      okD := ((okX - vxX(okJ)) ^ 2 + (okY - vxY(okJ)) ^ 2) ^ 0.5;
+      IF okD < vxRad(okI) + vxRad(okJ) + 6 THEN RETURN 0; END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// A finger on the field at (prX, prY).  On a charge: the charge
+// follows the finger until it lifts (a tap, with no move, picks the
+// charge or lets it go).  On empty space: the probe goes there.  The
+// wait for the lift has a limit of 60 seconds (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+vxPress(prX, prY)
+BEGIN
+  LOCAL prI, prM, prM1, prT, prMv, prNX;
+  LOCAL prNY;
+  prI := vxNear(prX, prY);
+  IF prI == 0 THEN
+    vxDrain();
+    vxPX := prX; vxPY := MAX(17, prY); vxSel := 0;
+    IF vxProbe() == 0 THEN vxNote := "The probe cannot stand on a charge."; END;
+    RETURN 0;
+  END;
+  prMv := 0; prT := TICKS;
+  REPEAT
+    prM := MOUSE;
+    prM1 := prM(1);
+    IF SIZE(prM1) > 0 THEN
+      prNX := prM1(1); prNY := prM1(2);
+      IF prMv == 0 AND ABS(prNX - prX) + ABS(prNY - prY) > 4 THEN prMv := 1; END;
+      IF prMv == 1 THEN
+        prNX := ROUND(MIN(308, MAX(12, prNX)), 0);
+        prNY := ROUND(MIN(205, MAX(28, prNY)), 0);
+        IF prNX <> vxX(prI) OR prNY <> vxY(prI) THEN
+          IF vxOK(prI, prNX, prNY) == 1 THEN
+            vxX(prI) := prNX; vxY(prI) := prNY;
+            vxPreview(prI);
+          END;
+        END;
+      END;
+    END;
+  UNTIL SIZE(prM1) == 0 OR TICKS - prT > 60000;
+  IF prMv == 0 THEN
+    IF vxSel == prI THEN vxSel := 0; ELSE vxSel := prI; END;
+  ELSE
+    vxSel := prI; vxDirty := 1;
+  END;
+  RETURN 0;
+END;
+
+// A new charge of 1 nC, + (adSg = 1) or - (adSg = -1): at the probe,
+// when there is room there, or else at the free place of a grid of
+// 7 by 5 points that is nearest the middle.
+vxAdd(adSg)
+BEGIN
+  LOCAL adX, adY, adA, adB, adD, adBD;
+  IF vxN >= 6 THEN vxNote := "Six charges is the most this page holds."; RETURN 0; END;
+  // the new charge goes at the end of the lists, far away until its
+  // place is found
+  vxX := CONCAT(vxX, {-999}); vxY := CONCAT(vxY, {-999}); vxQ := CONCAT(vxQ, {adSg});
+  vxN := vxN + 1;
+  adBD := -1;
+  IF vxPX >= 0 THEN
+    adX := ROUND(MIN(308, MAX(12, vxPX)), 0); adY := ROUND(MIN(205, MAX(28, vxPY)), 0);
+    IF vxOK(vxN, adX, adY) == 1 THEN adBD := 0; END;
+  END;
+  IF adBD < 0 THEN
+    FOR adB FROM 0 TO 4 DO
+      FOR adA FROM 0 TO 6 DO
+        adD := ABS(40 + 40 * adA - 160) + ABS(36 + 40 * adB - 116);
+        IF vxOK(vxN, 40 + 40 * adA, 36 + 40 * adB) == 1 AND (adBD < 0 OR adD < adBD) THEN
+          adBD := adD; adX := 40 + 40 * adA; adY := 36 + 40 * adB;
+        END;
+      END;
+    END;
+  END;
+  IF adBD < 0 THEN
+    vxN := vxN - 1;
+    vxX := SUB(vxX, 1, vxN); vxY := SUB(vxY, 1, vxN); vxQ := SUB(vxQ, 1, vxN);
+    vxNote := "No room for a new charge: drag the others apart first.";
+    RETURN 0;
+  END;
+  vxX(vxN) := adX; vxY(vxN) := adY;
+  IF vxPX >= 0 AND adX == ROUND(MIN(308, MAX(12, vxPX)), 0) AND adY == ROUND(MIN(205, MAX(28, vxPY)), 0) THEN
+    vxPX := -1; vxPY := -1;
+  END;
+  vxSel := vxN; vxDirty := 1;
+  RETURN 1;
+END;
+
+// The picked charge taken out; at least one charge stays.
+vxDel()
+BEGIN
+  LOCAL deI, deX, deY, deQ;
+  IF vxSel == 0 THEN vxNote := "Tap a charge to pick it, then Delete."; RETURN 0; END;
+  IF vxN == 1 THEN vxNote := "One charge has to stay on the page."; RETURN 0; END;
+  deX := {}; deY := {}; deQ := {};
+  FOR deI FROM 1 TO vxN DO
+    IF deI <> vxSel THEN
+      deX := CONCAT(deX, {vxX(deI)}); deY := CONCAT(deY, {vxY(deI)}); deQ := CONCAT(deQ, {vxQ(deI)});
+    END;
+  END;
+  vxNote := "Charge " + vxLt(vxSel) + " was taken out.";
+  vxX := deX; vxY := deY; vxQ := deQ;
+  vxN := vxN - 1; vxSel := 0; vxDirty := 1;
+  RETURN 1;
+END;
+
+// The picked charge set to size szQ (from -3 to 3, never 0), when its
+// bigger disc has room.
+vxSetQ(szQ)
+BEGIN
+  LOCAL szO;
+  szO := vxQ(vxSel);
+  vxQ(vxSel) := szQ;
+  IF vxOK(vxSel, vxX(vxSel), vxY(vxSel)) == 0 THEN
+    vxQ(vxSel) := szO;
+    vxNote := "No room for a bigger disc: drag the charge away first.";
+    RETURN 0;
+  END;
+  IF szQ <> szO THEN vxDirty := 1; END;
+  RETURN 1;
+END;
+
+// Size: 1, 2, 3 nC, and round again, with the same sign.
+vxSize()
+BEGIN
+  LOCAL siA;
+  IF vxSel == 0 THEN vxNote := "Tap a charge to pick it, then Size."; RETURN 0; END;
+  siA := ABS(vxQ(vxSel)) + 1;
+  IF siA > 3 THEN siA := 1; END;
+  RETURN vxSetQ(IFTE(vxQ(vxSel) > 0, siA, -siA));
+END;
+
+// The + and - keys: the picked charge up or down by 1 nC, from -3
+// to 3, passing over 0.
+vxStep(stD)
+BEGIN
+  LOCAL stQ;
+  IF vxSel == 0 THEN vxNote := "Tap a charge to pick it first."; RETURN 0; END;
+  stQ := vxQ(vxSel) + stD;
+  IF stQ == 0 THEN stQ := stD; END;
+  IF stQ > 3 OR stQ < -3 THEN vxNote := "A charge is from 3 nC to " + vxMn + "3 nC here."; RETURN 0; END;
+  RETURN vxSetQ(stQ);
+END;
+
+// A set of charges to start with.
+vxPreset(stK)
+BEGIN
+  IF stK == 1 THEN vxX := {100, 220}; vxY := {116, 116}; vxQ := {1, -1}; END;
+  IF stK == 2 THEN vxX := {100, 220}; vxY := {116, 116}; vxQ := {1, 1}; END;
+  IF stK == 3 THEN vxX := {100, 220}; vxY := {116, 116}; vxQ := {2, -1}; END;
+  IF stK == 4 THEN vxX := {100, 220, 100, 220}; vxY := {66, 66, 166, 166}; vxQ := {1, -1, -1, 1}; END;
+  IF stK == 5 THEN vxX := {100, 160, 220, 100, 160, 220}; vxY := {56, 56, 56, 176, 176, 176}; vxQ := {1, 1, 1, -1, -1, -1}; END;
+  vxN := SIZE(vxQ);
+  vxSel := 0; vxPX := -1; vxPY := -1; vxDirty := 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+vxHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  vxPage("FieldLab help 1/4: What you see", vxBLUE, vxLBLU);
+  vxLn("Each disc is an electric charge: red for a + charge and", 30, vxBLK);
+  vxLn("blue for a " + vxMn + " charge.  A bigger disc is a bigger charge: 1,", 43, vxBLK);
+  vxLn("2 or 3 nC.  An nC (nanocoulomb) is one billionth of a", 56, vxBLK);
+  vxLn("coulomb, the unit of electric charge.", 69, vxBLK);
+  vxLn("The dark gray lines are field lines.  They show which way a", 87, vxLINE);
+  vxLn("small + charge would be pushed at each point: away from +", 100, vxLINE);
+  vxLn("charges and toward " + vxMn + " charges.  Each line starts on a +", 113, vxLINE);
+  vxLn("charge and ends on a " + vxMn + " charge or runs off the screen.", 126, vxLINE);
+  vxLn("The colored rings are volt rings: every point of one ring", 144, vxMAG);
+  vxLn("has the same voltage.  The rings are 150 volts apart, red", 157, vxMAG);
+  vxLn("for + volts, blue for " + vxMn + " volts, and gray for 0 volts.", 170, vxMAG);
+  hpK := vxPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  vxPage("FieldLab help 2/4: Coulomb's law", vxBLUE, vxWHT);
+  vxLn("In 1785 Charles-Augustin de Coulomb measured the push", 30, vxBLK);
+  vxLn("between two charges with a twisting balance: twice as far", 43, vxBLK);
+  vxLn("apart, the push is a quarter as strong.", 56, vxBLK);
+  vxLn("The field E at a point is the push on each coulomb of a", 74, vxBLUE);
+  vxLn("small + charge there.  At a distance r from a charge q,", 87, vxBLUE);
+  vxLn("E = k q / r^2 newtons per coulomb (N/C) and V = k q / r", 100, vxBLUE);
+  vxLn("volts, with k = 8.99 billion N m^2 / C^2.  So 1 nC gives", 113, vxBLUE);
+  vxLn("E = 89,900 N/C and V = 899 volts 1 cm away.  Each square", 126, vxBLUE);
+  vxLn("of the grid is 1 cm, and the pushes of several charges", 139, vxBLUE);
+  vxLn("add up as arrows; their volts add up as numbers.", 152, vxBLUE);
+  vxLn("In 1837 Michael Faraday showed that the push can follow", 170, vxGRN);
+  vxLn("curved lines, and he pictured it as lines of force.", 183, vxGRN);
+  hpK := vxPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  vxPage("FieldLab help 3/4: Try it", vxBLUE, vxWHT);
+  vxLn("Drag a charge with your finger: arrows show the push while", 30, vxBLK);
+  vxLn("it moves, and the lines and rings are drawn again when", 43, vxBLK);
+  vxLn("your finger lifts.  Tap a charge to pick it: Size, or the", 56, vxBLK);
+  vxLn("+ and " + vxMn + " keys, change it, and Delete takes it out.  Add +", 69, vxBLK);
+  vxLn("and Add " + vxMn + " put a new charge at the probe or in a free spot.", 82, vxBLK);
+  vxLn("Tap empty space for the probe: it gives E and V there, and", 100, vxMAG);
+  vxLn("its magenta line is the field line through that point.", 113, vxMAG);
+  vxLn("The field lines cross the rings at right angles, and where", 131, vxGRN);
+  vxLn("the rings crowd together, the push is strongest.", 144, vxGRN);
+  vxLn("Menu, Other charges: between two + charges is a point with", 162, vxBLUE);
+  vxLn("no push at all.  Between two rows of charges the lines run", 175, vxBLUE);
+  vxLn("nearly straight, as between the plates of a capacitor.", 188, vxBLUE);
+  hpK := vxPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  vxPage("FieldLab help 4/4: How it is drawn", vxBLUE, vxWHT);
+  vxLn("Each field line is followed in steps of 1.5 to 6 pixels:", 30, vxBLK);
+  vxLn("the program finds the push where the line is, takes half a", 43, vxBLK);
+  vxLn("step, finds the push there, and takes the whole step that", 56, vxBLK);
+  vxLn("way (the midpoint method, a Runge-Kutta method).", 69, vxBLK);
+  vxLn("The volts are worked out at 1,066 points 8 pixels apart,", 87, vxMAG);
+  vxLn("and each square of 4 points is crossed by the rings that", 100, vxMAG);
+  vxLn("pass through it (the marching squares method).", 113, vxMAG);
+  vxLn("The discs are FILLPOLY_P polygons, and the picture is kept", 131, vxBLUE);
+  vxLn("in G2, so that the probe and the picked charge redraw at once.", 144, vxBLUE);
+  vxLn("FD_VALS in Home holds the charges, the net charge in nC,", 162, vxGRN);
+  vxLn("and the probe's E in N/C (" + vxMn + "1 for no probe) and V in volts.", 175, vxGRN);
+  vxLn("Written new for the Prime; a teaching aid.", 193, vxORNG);
+  hpK := vxPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+// Other charges to start with; Esc changes nothing.
+vxSets()
+BEGIN
+  LOCAL stI;
+  stI := 0;
+  CHOOSE(stI, "Charges to start with", {"Two charges, + and " + vxMn, "Two + charges", "+2 nC and " + vxMn + "1 nC",
+    "Four charges in a square", "Two rows: 3 + over 3 " + vxMn});
+  vxAfter();
+  IF stI > 0 THEN vxPreset(stI); END;
+END;
+
+vxMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "FieldLab", {"Other charges to start with", "Flip the picked charge",
+    IFTE(vxShL == 1, "Hide the field lines", "Show the field lines"), IFTE(vxShV == 1, "Hide the volt rings", "Show the volt rings"),
+    "Take the probe away", "Help", "Quit"});
+  vxAfter();
+  IF muI == 1 THEN vxSets(); END;
+  IF muI == 2 THEN
+    IF vxSel == 0 THEN vxNote := "Tap a charge to pick it, then flip it."; ELSE vxSetQ(-vxQ(vxSel)); END;
+  END;
+  IF muI == 3 THEN vxShL := 1 - vxShL; vxDirty := 1; END;
+  IF muI == 4 THEN vxShV := 1 - vxShV; vxDirty := 1; END;
+  IF muI == 5 THEN vxPX := -1; vxPY := -1; END;
+  IF muI == 6 THEN vxHelp(); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+vxInit()
+BEGIN
+  LOCAL inK;
+  // ---- house colours ----
+  vxBLUE := #003CC8h; vxMAG := #C800C8h; vxRED := #FF0000h;
+  vxGRN := #008C3Ch; vxORNG := #FF4500h; vxGRAY := #5A5A5Ah;
+  vxFOOT := #1E90FFh; vxGRID := #E1E4EBh; vxWHT := #FFFFFFh;
+  vxBLK := #000000h; vxLBLU := #DCE6FFh; vxLORG := #FFF0DCh;
+  // ---- the field lines, and the arrows while a finger drags ----
+  vxLINE := #3C3C3Ch; vxARR := #787878h;
+  // ---- the rings at -750, -600, ..., 750 volts: blues, gray, reds ----
+  vxLC := {#1432C3h, #3250D7h, #5070E6h, #6E8CF5h, #8CAAFFh, #A0A0A0h,
+    #FFAA8Ch, #FF8260h, #FA5A3Ch, #E6321Eh, #C81410h};
+  // ---- the minus sign that STRING writes ----
+  vxMn := CHAR(8722);
+  // ---- the angle unit: 1 when the calculator works in radians ----
+  vxU := ASIN(1) / 1.5707963267949;
+  vxCO := MAKELIST(COS(0.392699081699 * inK * vxU), inK, 1, 16);
+  vxSI := MAKELIST(SIN(0.392699081699 * inK * vxU), inK, 1, 16);
+  vxTL := MAKELIST(vxTv(150 * (inK - 6)), inK, 1, 11);
+  vxV := MAKELIST(0, inK, 1, 1066);
+  vxTrX := MAKELIST(0, inK, 1, 402); vxTrY := MAKELIST(0, inK, 1, 402); vxTrN := 0;
+  vxFX := {}; vxFY := {}; vxBX := {}; vxBY := {};
+  vxAA := {}; vxAC := {};
+  vxShL := 1; vxShV := 1; vxHK := 0; vxHX := 0; vxHY := 0;
+  vxTX := -1; vxTY := -1; vxPE := 0; vxPV := 0;
+  vxNote := "";
+  vxPreset(1);
+  FD_VALS := {};
+END;
+
+// FD_VALS: the last numbers, kept in Home.
+vxVals()
+BEGIN
+  LOCAL vlI, vlS;
+  vlS := 0;
+  FOR vlI FROM 1 TO vxN DO vlS := vlS + vxQ(vlI); END;
+  IF vxPX >= 0 THEN
+    FD_VALS := {vxN, vlS, vxPE, vxPV};
+  ELSE
+    FD_VALS := {vxN, vlS, -1, 0};
+  END;
+  RETURN vlS;
+END;
+
+// The opening page.
+vxWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, vxWHT);
+  RECT_P(G1, 4, 4, 315, 235, vxORNG, vxLORG);
+  TEXTOUT_P("FieldLab", G1, 14, 10, 3, vxBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, vxGRAY, 64);
+  TEXTOUT_P("The electric field of up to six charges, drawn as field", G1, 14, 36, 1, vxBLK, 292);
+  TEXTOUT_P("lines and colored volt rings.", G1, 14, 49, 1, vxBLK, 292);
+  TEXTOUT_P("Drag a charge with your finger, and the field is drawn", G1, 14, 69, 1, vxBLK, 292);
+  TEXTOUT_P("again when your finger lifts.  Tap empty space for the", G1, 14, 82, 1, vxBLK, 292);
+  TEXTOUT_P("probe, which gives the field and the voltage there.", G1, 14, 95, 1, vxBLK, 292);
+  TEXTOUT_P("A showcase of the Prime's graphics, for programmers:", G1, 14, 115, 1, vxGRN, 292);
+  TEXTOUT_P("Help page 4 tells how the picture is drawn.", G1, 14, 128, 1, vxGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, vxFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  vxWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT FieldLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnW, mnM;
+  LOCAL mnM1;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  vxInit();
+  vxWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // ---- the picture, when it is out of date and nothing is waiting;
+    //      a key or a finger during the drawing stops it, and is kept
+    //      in vxHK for the lines below ----
+    IF vxHK == 0 AND vxDirty == 1 THEN
+      IF vxRender() == 1 THEN vxDirty := 0; vxProbe(); END;
+    END;
+    IF vxHK == 0 THEN
+      vxVals();
+      vxDraw();
+      vxNote := "";                      // a note lasts one frame
+      // wait for a key or a finger
+      REPEAT mnK := GETKEY; UNTIL mnK == -1;
+      vxDrain();
+      REPEAT
+        mnK := GETKEY;
+        mnM := MOUSE;
+        mnM1 := mnM(1);
+      UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+      IF SIZE(mnM1) > 0 THEN vxHK := -1; vxHX := mnM1(1); vxHY := mnM1(2); ELSE vxHK := mnK; END;
+    END;
+    mnK := vxHK; vxHK := 0;
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    IF mnK == -1 THEN
+      IF vxHY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        vxDrain();
+        mnAct := MIN(6, IP(vxHX / 53.4) + 1);
+      ELSE
+        IF vxHY >= 16 THEN
+          vxPress(vxHX, vxHY);
+        ELSE
+          vxDrain();
+        END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 50 THEN vxStep(1); END;                    // + = the picked charge up 1 nC
+      IF mnK == 45 THEN vxStep(-1); END;                   // - = down 1 nC
+    END;
+    IF mnAct == 1 THEN vxAdd(1); END;
+    IF mnAct == 2 THEN vxAdd(-1); END;
+    IF mnAct == 3 THEN vxSize(); END;
+    IF mnAct == 4 THEN vxDel(); END;
+    IF mnAct == 5 THEN vxHelp(); END;
+    IF mnAct == 6 THEN mnGo := vxMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in FD_VALS.
+  mnW := vxVals();
+  mnS := "FieldLab: " + vxF(vxN, 0) + IFTE(vxN == 1, " charge", " charges") + ", net charge " + vxQS(mnW) + "; see FD_VALS";
+  RETURN mnS;
+END;
