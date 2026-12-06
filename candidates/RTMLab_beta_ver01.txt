@@ -1,0 +1,796 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// RTMLAB - beta ver01
+// A demonstration for a research methods course: regression to the
+//   mean.  Sixty made-up places have their crimes counted in two
+//   years.  The places with the most crimes in year 1 are picked, as
+//   if for a crackdown, and in year 2 their average is lower, though
+//   nothing was done, because part of every high count was bad luck.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_RTMLab_beta_ver01.py checks every number against Python
+//   (exact where it can be, NumPy elsewhere).
+//
+// Run RTMLab() from the Program Catalog.  The list RM_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the share that is chance in percent, the places picked, the
+//   picked places' average in year 1, their average in year 2, the
+//   change, the average of all 60 places in year 1, and in year 2}.
+//
+// THE PLACES
+//   Each of 60 made-up places has a level t and two years' luck, e1
+//   and e2, three independent standard normal numbers.  With c the
+//   share that is chance (0 to 1; 0.50 at first), its crimes are
+//     year 1:  100 + 20 ((1 - c)^0.5 t + c^0.5 e1)
+//     year 2:  100 + 20 ((1 - c)^0.5 t + c^0.5 e2)
+//   each rounded to a whole number and never below 0.  The sliders
+//   keep the same t, e1 and e2, so the cloud moves smoothly.  The k
+//   places with the most crimes in year 1 are picked (k from 5 to 30;
+//   10 at first; among equal counts the place drawn first), or, with
+//   Best, the k places with the fewest.
+//   Before rounding, the two years have the r (1 - c), so a place that
+//   stands d above the average in year 1 is expected (1 - c) d above
+//   it in year 2: a group keeps the share that is not chance of its
+//   distance from the average (verify: by simulation).
+//
+// THE SOURCES (help page 3)
+//   Galton, F. (1886), "Regression towards mediocrity in hereditary
+//   stature", The Journal of the Anthropological Institute of Great
+//   Britain and Ireland 15, 246-263: the children of parents of
+//   extreme height tend back toward the average.  (From the Wikipedia
+//   article "Regression toward the mean", which also says that the
+//   best protection is to divide a group at random into a treated and
+//   an untreated half; the paper itself was not read.)
+//
+// CREDITS: written new.
+//
+// beta ver01 (5 Dec 2026): first version, the second new program of
+//   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
+//   "go ahead and work on the rest of the programs".
+// ============================================================
+
+EXPORT RM_VALS;
+
+// ---- the share that is chance in percent, the places picked, the
+//      levels and the two years' luck of the 60 places, and their
+//      crimes in year 1 ----
+LOCAL qkC, qkK, qkT, qkE1, qkE2, qkY1;
+// ---- their crimes in year 2, which places are picked (1 or 0), the
+//      mode (0 the most crimes, 1 the fewest), the plot's scale in
+//      pixels for 20 crimes, the seed, and whether RANDSEED worked ----
+LOCAL qkY2, qkPk, qkMode, qkSc, qkSeed, qkSdOK;
+// ---- the picked places' averages in the two years, the change, the
+//      change in percent, and the averages of all 60 places (each
+//      rounded to one decimal) ----
+LOCAL qkP1, qkP2, qkCh, qkPc, qkA1, qkA2;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL qkBLUE, qkMAG, qkRED, qkGRN, qkORNG, qkGRAY;
+LOCAL qkFOOT, qkGRID, qkWHT, qkBLK, qkLBLU, qkMn;
+LOCAL qkLORG;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL qkTX, qkTY, qkNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- qkCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+qkCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+qkF(fmV, fmD)
+BEGIN
+  RETURN qkCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+qkPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+qkTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == qkMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+qkPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN qkF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+qkNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := qkPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+qkShare(shK, shN)
+BEGIN
+  IF shN == 0 THEN RETURN "none yet"; END;
+  RETURN qkF(shK, 0) + " of " + qkF(shN, 0) + " (" + qkF(100 * shK / shN, 1) + "%)";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+qkDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+qkAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  qkDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in qkTX, qkTY).
+qkWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  qkDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  qkTX := -1; qkTY := -1;
+  IF SIZE(wm1) > 0 THEN qkTX := wm1(1); qkTY := wm1(2); wk := -1; END;
+  qkDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+qkMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  qkAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+qkBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, qkORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, qkBLK, 240);
+END;
+
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+qkPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, qkWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+qkLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+qkRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := qkTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+qkPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, qkFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN qkWaitAny();
+END;
+
+// ------------------------------------------------------------
+// THE NUMBERS AND THE DRAWING (as in ConfoundLab)
+// ------------------------------------------------------------
+
+// Two independent standard normal numbers, by the polar method: no
+// sine and no cosine, so the angle setting does not matter.
+qkPair()
+BEGIN
+  LOCAL npU, npV, npS, npF;
+  REPEAT
+    npU := 2 * RANDOM - 1;
+    npV := 2 * RANDOM - 1;
+    npS := npU * npU + npV * npV;
+  UNTIL npS < 1 AND npS > 0;
+  npF := (0 - 2 * LN(npS) / npS) ^ 0.5;
+  RETURN {npU * npF, npV * npF};
+END;
+
+// A number of hundredths as text: 45 is "0.45".
+qkHun(huV)
+BEGIN
+  RETURN qkF(huV / 100, 2);
+END;
+
+// The frame of a plot: a square from x = 8 to 134 and from y = 34 to
+// 160, its middle at (71, 97).
+qkFrame()
+BEGIN
+  RECT_P(G1, 8, 34, 134, 160, qkGRAY, qkWHT);
+  LINE_P(G1, 9, 97, 133, 97, qkGRID);
+  LINE_P(G1, 71, 35, 71, 159, qkGRID);
+END;
+
+// A dot: a square of (2 dtR + 1) pixels at the place of (dtX, dtY) at
+// the scale dtS.
+qkDot(dtX, dtY, dtS, dtR, dtC)
+BEGIN
+  LOCAL dtPX, dtPY;
+  dtPX := ROUND(71 + dtS * dtX, 0);
+  dtPY := ROUND(97 - dtS * dtY, 0);
+  RECT_P(G1, dtPX - dtR, dtPY - dtR, dtPX + dtR, dtPY + dtR, dtC, dtC);
+END;
+
+// The line y = seB0 + seB1 x from x = seLo to x = seHi at the scale
+// seS, cut off at 62 pixels from the middle, two pixels thick.
+qkSeg(seB1, seB0, seLo, seHi, seS, seCo)
+BEGIN
+  LOCAL seL, seA, seB, seX1, seX2, seY1;
+  LOCAL seY2;
+  seL := 62 / seS;
+  seA := MAX(seLo, 0 - seL); seB := MIN(seHi, seL);
+  IF seB1 > 0 THEN
+    seA := MAX(seA, (0 - seL - seB0) / seB1);
+    seB := MIN(seB, (seL - seB0) / seB1);
+  END;
+  IF seB1 < 0 THEN
+    seA := MAX(seA, (seL - seB0) / seB1);
+    seB := MIN(seB, (0 - seL - seB0) / seB1);
+  END;
+  IF seA < seB THEN
+    IF ABS(seB0 + seB1 * seA) <= seL + 0.001 THEN
+      seX1 := ROUND(71 + seS * seA, 0);
+      seX2 := ROUND(71 + seS * seB, 0);
+      seY1 := ROUND(97 - seS * (seB0 + seB1 * seA), 0);
+      seY2 := ROUND(97 - seS * (seB0 + seB1 * seB), 0);
+      LINE_P(G1, seX1, seY1, seX2, seY2, seCo);
+      LINE_P(G1, seX1, seY1 + 1, seX2, seY2 + 1, seCo);
+    END;
+  END;
+END;
+
+// A slider's track at the height trY with its knob at the pixel trK.
+qkTrack(trY, trK)
+BEGIN
+  RECT_P(G1, 152, trY, 302, trY + 2, qkGRAY, qkGRAY);
+  LINE_P(G1, 152, trY - 4, 152, trY + 6, qkGRAY);
+  LINE_P(G1, 227, trY - 4, 227, trY + 6, qkGRAY);
+  LINE_P(G1, 302, trY - 4, 302, trY + 6, qkGRAY);
+  RECT_P(G1, trK - 3, trY - 5, trK + 3, trY + 7, qkGRN, qkGRN);
+END;
+
+// ------------------------------------------------------------
+// THE PLACES
+// ------------------------------------------------------------
+
+// New levels and new luck for the 60 places.
+qkDrawT()
+BEGIN
+  LOCAL dtI, dtP, dtQ;
+  qkT := MAKELIST(0, dtI, 1, 60);
+  qkE1 := MAKELIST(0, dtI, 1, 60);
+  qkE2 := MAKELIST(0, dtI, 1, 60);
+  FOR dtI FROM 1 TO 60 DO
+    dtP := qkPair();
+    dtQ := qkPair();
+    qkT(dtI) := dtP(1);
+    qkE1(dtI) := dtP(2);
+    qkE2(dtI) := dtQ(1);
+  END;
+END;
+
+// The two years' crimes from the levels, the luck and the share that
+// is chance; then the picked places and every average of the page.
+qkMake()
+BEGIN
+  LOCAL mkI, mkJ, mkW1, mkW2, mkB, mkM;
+  LOCAL mkS1, mkS2, mkV;
+  mkW1 := (1 - qkC / 100) ^ 0.5; mkW2 := (qkC / 100) ^ 0.5;
+  qkY1 := MAKELIST(0, mkI, 1, 60);
+  qkY2 := MAKELIST(0, mkI, 1, 60);
+  qkPk := MAKELIST(0, mkI, 1, 60);
+  mkM := 0; mkS1 := 0; mkS2 := 0;
+  FOR mkI FROM 1 TO 60 DO
+    qkY1(mkI) := MAX(0, ROUND(100 + 20 * (mkW1 * qkT(mkI) + mkW2 * qkE1(mkI)), 0));
+    qkY2(mkI) := MAX(0, ROUND(100 + 20 * (mkW1 * qkT(mkI) + mkW2 * qkE2(mkI)), 0));
+    mkM := MAX(mkM, MAX(ABS(qkY1(mkI) - 100), ABS(qkY2(mkI) - 100)));
+    mkS1 := mkS1 + qkY1(mkI); mkS2 := mkS2 + qkY2(mkI);
+  END;
+  qkA1 := ROUND(mkS1 / 60, 1); qkA2 := ROUND(mkS2 / 60, 1);
+  // the scale: 19 pixels for 20 crimes, or fewer when a place lies
+  // farther than 60 pixels from the middle at that scale
+  qkSc := 19;
+  IF mkM / 20 * 19 > 60 THEN qkSc := 60 / (mkM / 20); END;
+  // the picked places: qkK times, the place not yet picked with the
+  // most crimes in year 1 (or the fewest), the first of equals
+  mkS1 := 0; mkS2 := 0;
+  FOR mkJ FROM 1 TO qkK DO
+    mkB := 0;
+    FOR mkI FROM 1 TO 60 DO
+      IF qkPk(mkI) == 0 THEN
+        mkV := qkY1(mkI);
+        IF qkMode == 1 THEN mkV := 0 - mkV; END;
+        IF mkB == 0 THEN
+          mkB := mkI; mkM := mkV;
+        ELSE
+          IF mkV > mkM THEN mkB := mkI; mkM := mkV; END;
+        END;
+      END;
+    END;
+    qkPk(mkB) := 1;
+    mkS1 := mkS1 + qkY1(mkB); mkS2 := mkS2 + qkY2(mkB);
+  END;
+  qkP1 := ROUND(mkS1 / qkK, 1); qkP2 := ROUND(mkS2 / qkK, 1);
+  qkCh := ROUND(qkP2 - qkP1, 1);
+  qkPc := 0;
+  IF qkP1 > 0 THEN qkPc := ROUND(100 * qkCh / qkP1, 1); END;
+END;
+
+// New places.
+qkNew()
+BEGIN
+  qkDrawT();
+  qkMake();
+END;
+
+// A number with one decimal and its sign: "+3.2", and the minus sign
+// that STRING writes for a number below 0.
+qkSg(sgV)
+BEGIN
+  IF sgV > 0 THEN RETURN "+" + qkF(sgV, 1); END;
+  RETURN qkF(sgV, 1);
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE
+// ------------------------------------------------------------
+
+// The two sliders run from x = 152 to x = 302.  The share that is
+// chance: 1.5 pixels for 1%, from 0% to 100%.  The places picked: 6
+// pixels for one place, from 5 to 30.
+qkSetC(scX)
+BEGIN
+  qkC := MAX(0, MIN(100, ROUND((scX - 152) / 1.5, 0)));
+END;
+
+qkSetK(skX)
+BEGIN
+  qkK := MAX(5, MIN(30, ROUND((skX - 152) / 6, 0) + 5));
+END;
+
+qkDraw()
+BEGIN
+  LOCAL dwI, dwC, dwL, dwW;
+  DIMGROB_P(G1, 320, 240, qkWHT);
+  TEXTOUT_P("RTMLab: 60 made-up places, two years", G1, 6, 2, 2, qkBLUE, 308);
+  TEXTOUT_P("Across: crimes in year 1.  Up: crimes in year 2.", G1, 6, 19, 1, qkGRAY, 308);
+  qkFrame();
+  qkSeg(1, 0, -99, 99, qkSc, qkGRAY);
+  FOR dwI FROM 1 TO 60 DO
+    dwC := qkBLUE;
+    IF qkPk(dwI) == 1 THEN dwC := qkMAG; END;
+    qkDot((qkY1(dwI) - 100) / 20, (qkY2(dwI) - 100) / 20, qkSc, 1, dwC);
+  END;
+  qkDot((qkP1 - 100) / 20, (qkP2 - 100) / 20, qkSc, 3, qkORNG);
+  // ---- the two sliders ----
+  TEXTOUT_P("Share that is chance: " + qkF(qkC, 0) + "%", G1, 142, 34, 1, qkBLK, 172);
+  qkTrack(50, ROUND(152 + 1.5 * qkC, 0));
+  TEXTOUT_P("Places picked: " + qkF(qkK, 0), G1, 142, 61, 1, qkBLK, 172);
+  qkTrack(77, 152 + 6 * (qkK - 5));
+  // ---- the averages ----
+  TEXTOUT_P("Picked, year 1: " + qkF(qkP1, 1), G1, 142, 90, 1, qkMAG, 172);
+  TEXTOUT_P("Picked, year 2: " + qkF(qkP2, 1), G1, 142, 103, 1, qkMAG, 172);
+  TEXTOUT_P("Change: " + qkSg(qkCh) + " (" + qkSg(qkPc) + "%)", G1, 142, 116, 1, qkORNG, 172);
+  TEXTOUT_P("All 60, year 1: " + qkF(qkA1, 1), G1, 142, 131, 1, qkGRAY, 172);
+  TEXTOUT_P("All 60, year 2: " + qkF(qkA2, 1), G1, 142, 144, 1, qkGRAY, 172);
+  // ---- the words ----
+  dwW := {"most", "fewest"};
+  TEXTOUT_P("Magenta: the " + qkF(qkK, 0) + " places with the " + dwW(qkMode + 1) + " crimes in year 1.", G1, 6, 164, 1, qkMAG, 308);
+  IF qkCh == 0 THEN
+    TEXTOUT_P("Nothing was done to them, and their average did not", G1, 6, 177, 1, qkBLK, 308);
+    TEXTOUT_P("change.", G1, 6, 190, 1, qkBLK, 308);
+  ELSE
+    IF qkMode == 0 THEN
+      IF qkCh < 0 THEN
+        TEXTOUT_P("Nothing was done to them, and yet they fell by " + qkF(ABS(qkCh), 1) + " on", G1, 6, 177, 1, qkBLK, 308);
+        TEXTOUT_P("average, because part of every high count was bad luck.", G1, 6, 190, 1, qkBLK, 308);
+      ELSE
+        TEXTOUT_P("Nothing was done to them, and this time they rose by " + qkF(ABS(qkCh), 1), G1, 6, 177, 1, qkBLK, 308);
+        TEXTOUT_P("on average.  Tap New: most sets of places fall.", G1, 6, 190, 1, qkBLK, 308);
+      END;
+    ELSE
+      IF qkCh > 0 THEN
+        TEXTOUT_P("Nothing was done to them, and yet they rose by " + qkF(ABS(qkCh), 1) + " on", G1, 6, 177, 1, qkBLK, 308);
+        TEXTOUT_P("average, because part of every low count was good luck.", G1, 6, 190, 1, qkBLK, 308);
+      ELSE
+        TEXTOUT_P("Nothing was done to them, and this time they fell by " + qkF(ABS(qkCh), 1), G1, 6, 177, 1, qkBLK, 308);
+        TEXTOUT_P("on average.  Tap New: most sets of places rise.", G1, 6, 190, 1, qkBLK, 308);
+      END;
+    END;
+  END;
+  IF DIM(qkNote) > 0 THEN
+    TEXTOUT_P(qkNote, G1, 6, 203, 1, qkORNG, 308);
+  ELSE
+    TEXTOUT_P("The orange dot is their average.  On the gray line: no change.", G1, 6, 203, 1, qkORNG, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  dwL := {"Best", "Worst"};
+  DRAWMENU({"New", dwL(qkMode + 1), "", "", "Help", "Menu"});
+END;
+
+// A finger on a slider (slW: 1 the share that is chance, 2 the places
+// picked): the value follows the finger until it lifts.  The wait has
+// a limit of 20 seconds (TICKS), because a MOUSE reading can stay
+// "down" on some hardware.
+qkSlide(slW, slX)
+BEGIN
+  LOCAL slM, slM1, slT, slO;
+  IF slW == 1 THEN qkSetC(slX); ELSE qkSetK(slX); END;
+  qkMake();
+  qkDraw();
+  slT := TICKS;
+  REPEAT
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN
+      slO := 1000 * qkC + qkK;
+      IF slW == 1 THEN qkSetC(slM1(1)); ELSE qkSetK(slM1(1)); END;
+      IF 1000 * qkC + qkK <> slO THEN qkMake(); qkDraw(); END;
+    END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+qkHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  qkPage("RTMLab help 1/4: The trap", qkBLUE, qkLBLU);
+  qkLn("The page shows 60 made-up places.  Each dot is one place:", 30, qkBLK);
+  qkLn("across is its number of crimes in year 1, and up is its", 43, qkBLK);
+  qkLn("number in year 2.  A dot on the gray line did not change.", 56, qkBLK);
+  qkLn("The magenta dots are the 10 places with the most crimes in", 74, qkMAG);
+  qkLn("year 1.  Suppose the police chose those 10 for a crackdown.", 87, qkMAG);
+  qkLn("In year 2 their average is lower.  But nothing was done:", 100, qkMAG);
+  qkLn("this program has no crackdown in it.  They fell anyway.", 113, qkMAG);
+  qkLn("This is called regression to the mean.  Places, people, or", 131, qkBLUE);
+  qkLn("years that are picked because they were extreme come back", 144, qkBLUE);
+  qkLn("toward the average the next time, with no help at all.", 157, qkBLUE);
+  hpK := qkPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  qkPage("RTMLab help 2/4: Why it happens", qkBLUE, qkWHT);
+  qkLn("Every count is part level and part luck.  The level is what", 30, qkBLK);
+  qkLn("a place has year after year.  The luck changes every year.", 43, qkBLK);
+  qkLn("The places at the top in year 1 are there partly because", 61, qkBLK);
+  qkLn("their level is high, and partly because their luck was bad", 74, qkBLK);
+  qkLn("that year.  Next year the level stays, and the luck is as", 87, qkBLK);
+  qkLn("likely to be good as bad.  So the group comes down.", 100, qkBLK);
+  qkLn("Share that is chance sets how much of the spread among the", 118, qkGRN);
+  qkLn("counts is luck.  At 0% a place repeats its count, and no", 131, qkGRN);
+  qkLn("group falls.  At 100% the counts are all luck, and the", 144, qkGRN);
+  qkLn("picked places come all the way back to the average.", 157, qkGRN);
+  qkLn("In the long run a group keeps the share that is not chance", 175, qkBLUE);
+  qkLn("of its distance from the average: at 50%, half of it.", 188, qkBLUE);
+  hpK := qkPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  qkPage("RTMLab help 3/4: What to do about it", qkBLUE, qkWHT);
+  qkLn("A program that starts when things are at their worst will", 30, qkBLK);
+  qkLn("look like a success even if it does nothing.", 43, qkBLK);
+  qkLn("The cure is a comparison group.  Pick the worst places,", 61, qkGRN);
+  qkLn("then let chance decide which half gets the program.  Both", 74, qkGRN);
+  qkLn("halves come back toward the average, and the program", 87, qkGRN);
+  qkLn("worked only if its half came back more.", 100, qkGRN);
+  qkLn("Tap Best: the 10 places with the fewest crimes get worse", 118, qkBLK);
+  qkLn("in year 2, and no one is to blame for that either.", 131, qkBLK);
+  qkLn("Francis Galton described this in 1886.  The grown children", 149, qkMAG);
+  qkLn("of very tall parents were tall, but less tall than their", 162, qkMAG);
+  qkLn("parents.  He called it regression towards mediocrity, and", 175, qkMAG);
+  qkLn("by mediocrity he meant the average.", 188, qkMAG);
+  hpK := qkPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  qkPage("RTMLab help 4/4: Settings, Home, and sources", qkBLUE, qkWHT);
+  qkLn("Places picked, the second slider: from 5 to 30 places.", 30, qkBLK);
+  qkLn("Menu, Settings: a seed.  A seed above 0 gives the same", 43, qkBLK);
+  qkLn("places every time.", 56, qkBLK);
+  qkLn("When the program ends, the list RM_VALS in Home holds: the", 74, qkGRN);
+  qkLn("share that is chance, the places picked, their average in", 87, qkGRN);
+  qkLn("year 1 and in year 2, the change, and the average of all", 100, qkGRN);
+  qkLn("60 places in year 1 and in year 2.", 113, qkGRN);
+  qkLn("Galton, F. (1886). Regression towards mediocrity in", 131, qkGRAY);
+  qkLn("hereditary stature. The Journal of the Anthropological", 144, qkGRAY);
+  qkLn("Institute of Great Britain and Ireland, 15, 246-263.", 157, qkGRAY);
+  qkLn("Every place here is made up.", 175, qkORNG);
+  qkLn("A teaching aid; not validated for forensic or legal use.", 188, qkORNG);
+  hpK := qkPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE SETTINGS, THE MENU AND THE START
+// ------------------------------------------------------------
+
+// Sets the random numbers from the seed, then draws new places.
+qkStart()
+BEGIN
+  qkSdOK := 1;
+  IF qkSeed > 0 THEN
+    IFERR RANDSEED(qkSeed); THEN qkSdOK := 0; END;
+  END;
+  qkNew();
+END;
+
+// The seed.  Cancel changes nothing.
+qkSet()
+BEGIN
+  LOCAL seS, seOK;
+  seS := qkSeed;
+  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new places"});
+  qkAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    qkMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  qkSeed := seS;
+  qkStart();
+  qkNote := "New places with the new seed.";
+  IF qkSdOK == 0 THEN qkNote := "The seed could not be set, so the places are new ones."; END;
+  RETURN 1;
+END;
+
+qkMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "RTMLab", {"New places", "Pick the most, or the fewest", "Settings", "Help", "Quit"});
+  qkAfter();
+  IF muI == 1 THEN qkNew(); qkNote := "Sixty new places."; END;
+  IF muI == 2 THEN qkMode := 1 - qkMode; qkMake(); END;
+  IF muI == 3 THEN qkSet(); END;
+  IF muI == 4 THEN qkHelp(); END;
+  IF muI == 5 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+qkInit()
+BEGIN
+  // ---- house colours ----
+  qkBLUE := #003CC8h; qkMAG := #C800C8h; qkRED := #FF0000h;
+  qkGRN := #008C3Ch; qkORNG := #FF4500h; qkGRAY := #5A5A5Ah;
+  qkFOOT := #1E90FFh; qkGRID := #E1E4EBh; qkWHT := #FFFFFFh;
+  qkBLK := #000000h; qkLBLU := #DCE6FFh; qkLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  qkMn := CHAR(8722);
+  qkTX := -1; qkTY := -1;
+  qkNote := "";
+  // ---- the settings at the start: half of the spread is chance, the
+  //      10 places with the most crimes are picked, new numbers every
+  //      time ----
+  qkC := 50; qkK := 10; qkMode := 0; qkSeed := 0;
+  qkStart();
+  RM_VALS := {};
+END;
+
+// RM_VALS: the last numbers, kept in Home.
+qkVals()
+BEGIN
+  RM_VALS := {qkC, qkK, qkP1, qkP2, qkCh, qkA1, qkA2};
+END;
+
+// The opening page.
+qkWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, qkWHT);
+  RECT_P(G1, 4, 4, 315, 235, qkORNG, qkLORG);
+  TEXTOUT_P("RTMLab", G1, 14, 10, 3, qkBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, qkGRAY, 64);
+  TEXTOUT_P("Regression to the mean: why the worst get better by", G1, 14, 36, 1, qkBLK, 292);
+  TEXTOUT_P("themselves.", G1, 14, 49, 1, qkBLK, 292);
+  TEXTOUT_P("Sixty made-up places have their crimes counted in two", G1, 14, 69, 1, qkBLK, 292);
+  TEXTOUT_P("years.  The 10 places with the most crimes in year 1 are", G1, 14, 82, 1, qkBLK, 292);
+  TEXTOUT_P("picked, as if for a crackdown.  Nothing is done to them.", G1, 14, 95, 1, qkBLK, 292);
+  TEXTOUT_P("Watch what happens to them in year 2.", G1, 14, 108, 1, qkBLK, 292);
+  TEXTOUT_P("Two sliders set how much of every count is chance, and", G1, 14, 128, 1, qkGRN, 292);
+  TEXTOUT_P("how many places are picked.", G1, 14, 141, 1, qkGRN, 292);
+  TEXTOUT_P("Best picks the places with the fewest crimes instead.", G1, 14, 161, 1, qkBLUE, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, qkFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  qkWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT RTMLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  qkInit();
+  qkWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    qkDrain();
+    qkVals();
+    qkDraw();
+    qkNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on a slider moves it
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        qkDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF mnX >= 142 AND mnY >= 42 AND mnY <= 59 THEN
+          qkSlide(1, mnX);
+        ELSE
+          IF mnX >= 142 AND mnY >= 69 AND mnY <= 87 THEN
+            qkSlide(2, mnX);
+          ELSE
+            qkDrain();
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct == 1 THEN qkNew(); qkNote := "Sixty new places."; END;
+    IF mnAct == 2 THEN qkMode := 1 - qkMode; qkMake(); END;
+    IF mnAct == 5 THEN qkHelp(); END;
+    IF mnAct == 6 THEN mnGo := qkMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in RM_VALS.
+  qkVals();
+  mnS := "RTMLab: the " + qkF(qkK, 0) + " picked places went from " + qkF(qkP1, 1) + " to " + qkF(qkP2, 1) + " crimes; see RM_VALS";
+  RETURN mnS;
+END;

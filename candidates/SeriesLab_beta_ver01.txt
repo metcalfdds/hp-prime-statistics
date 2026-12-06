@@ -1,0 +1,743 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// SERIESLAB - beta ver01
+// A demonstration for a research methods course: the interrupted time
+//   series.  Forty-eight months of made-up counts, and a program that
+//   began in one of them.  The counts after are lower than the counts
+//   before: but how much of that is a trend that was already under
+//   way, and how much is a jump at the month the program began?
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_SeriesLab_beta_ver01.py checks every number against
+//   Python (NumPy's least squares).
+//
+// Run SeriesLab() from the Program Catalog.  The list IT_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the trend a month, the real effect, the month the program began,
+//   the average before, the average after, the change, the part of the
+//   change that is trend, and the jump}.
+//
+// THE COUNTS
+//   Month m (1 to 48) has the count
+//     100 + b (m - 24.5) + e [m >= M] + 4 z,
+//   rounded to a whole number and never below 0, where b is the trend
+//   a month (-1.0 to 1.0; -0.5 at first), e the real effect of the
+//   program (-30 to 30; 0 at first), M the month the program began (7
+//   to 42; 25 at first), and z a standard normal number that stays the
+//   same while the sliders move.
+//
+// THE THREE NUMBERS
+//   The change is the average of the months from M on, less the
+//   average of the months before M.
+//   The jump is the c of the least-squares fit of
+//     count = a + (slope) m + c [m >= M]
+//   to the 48 months: one line with one jump at M.
+//   Because the residuals of that fit add up to 0 before M and from M
+//   on, the change is exactly the jump plus the slope times the
+//   distance between the middles of the two stretches of months, which
+//   is 24 months wherever M is.  The page shows the change and the
+//   jump, each rounded to one decimal, and the trend's part as their
+//   difference, so that the three numbers always add up.
+//
+// THE SOURCE (help page 3)
+//   Bachman, R. D., and Schutt, R. K. (2024), The Practice of Research
+//   in Criminology and Criminal Justice (8th ed.), SAGE: the plan for
+//   the research methods part, Draft 4, places the interrupted time
+//   series with their chapter on experimental designs; the book was not
+//   opened again for this program.
+//
+// NOT IN THIS VERSION
+//   The plan describes the counts "with the trend and the season taken
+//   into account".  These counts have a trend and no season.
+//
+// CREDITS: written new.
+//
+// beta ver01 (5 Dec 2026): first version, the fourth new program of
+//   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
+//   "go ahead and work on the rest of the programs".
+// ============================================================
+
+EXPORT IT_VALS;
+
+// ---- the trend a month in tenths, the real effect, the month the
+//      program began, the 48 random numbers, the 48 counts, and the
+//      seed ----
+LOCAL jqB, jqE, jqM, jqZ, jqY, jqSeed;
+// ---- whether RANDSEED worked; the fit (intercept, slope, jump); the
+//      smallest and the largest count ----
+LOCAL jqSdOK, jqFA, jqFB, jqFC, jqLo, jqHi;
+// ---- the averages before and after, the change, the trend's part and
+//      the jump, each rounded to one decimal ----
+LOCAL jqAv1, jqAv2, jqCh, jqTr, jqJp;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL jqBLUE, jqMAG, jqRED, jqGRN, jqORNG, jqGRAY;
+LOCAL jqFOOT, jqGRID, jqWHT, jqBLK, jqLBLU, jqMn;
+LOCAL jqLORG;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL jqTX, jqTY, jqNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- jqCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+jqCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+jqF(fmV, fmD)
+BEGIN
+  RETURN jqCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+jqPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+jqTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == jqMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+jqPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN jqF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+jqNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := jqPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+jqShare(shK, shN)
+BEGIN
+  IF shN == 0 THEN RETURN "none yet"; END;
+  RETURN jqF(shK, 0) + " of " + jqF(shN, 0) + " (" + jqF(100 * shK / shN, 1) + "%)";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+jqDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+jqAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  jqDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in jqTX, jqTY).
+jqWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  jqDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  jqTX := -1; jqTY := -1;
+  IF SIZE(wm1) > 0 THEN jqTX := wm1(1); jqTY := wm1(2); wk := -1; END;
+  jqDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+jqMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  jqAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+jqBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, jqORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, jqBLK, 240);
+END;
+
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+jqPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, jqWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+jqLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+jqRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := jqTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+jqPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, jqFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN jqWaitAny();
+END;
+
+// ------------------------------------------------------------
+// THE NORMAL NUMBERS AND THE SLIDERS' TRACKS (as in ConfoundLab)
+// ------------------------------------------------------------
+
+// Two independent standard normal numbers, by the polar method: no
+// sine and no cosine, so the angle setting does not matter.
+jqPair()
+BEGIN
+  LOCAL npU, npV, npS, npF;
+  REPEAT
+    npU := 2 * RANDOM - 1;
+    npV := 2 * RANDOM - 1;
+    npS := npU * npU + npV * npV;
+  UNTIL npS < 1 AND npS > 0;
+  npF := (0 - 2 * LN(npS) / npS) ^ 0.5;
+  RETURN {npU * npF, npV * npF};
+END;
+
+// A slider's track at the height trY with its knob at the pixel trK.
+jqTrack(trY, trK)
+BEGIN
+  RECT_P(G1, 152, trY, 302, trY + 2, jqGRAY, jqGRAY);
+  LINE_P(G1, 152, trY - 4, 152, trY + 6, jqGRAY);
+  LINE_P(G1, 227, trY - 4, 227, trY + 6, jqGRAY);
+  LINE_P(G1, 302, trY - 4, 302, trY + 6, jqGRAY);
+  RECT_P(G1, trK - 3, trY - 5, trK + 3, trY + 7, jqGRN, jqGRN);
+END;
+
+// ------------------------------------------------------------
+// THE COUNTS AND THE FIT
+// ------------------------------------------------------------
+
+// Forty-eight new random numbers.
+jqDrawZ()
+BEGIN
+  LOCAL dzI, dzP;
+  jqZ := MAKELIST(0, dzI, 1, 48);
+  FOR dzI FROM 1 TO 47 STEP 2 DO
+    dzP := jqPair();
+    jqZ(dzI) := dzP(1);
+    jqZ(dzI + 1) := dzP(2);
+  END;
+END;
+
+// The 48 counts from the random numbers, the trend, the real effect
+// and the month the program began; then the two averages and the fit
+// of one line with one jump.  The sums are taken from the deviations
+// from the three means.
+jqMake()
+BEGIN
+  LOCAL mkI, mkD, mkV, mkN1, mkS1, mkS2;
+  LOCAL mkMT, mkMD, mkMY, mkTT, mkDD, mkTD;
+  LOCAL mkTY, mkDY, mkDT, mkQ;
+  jqY := MAKELIST(0, mkI, 1, 48);
+  mkS1 := 0; mkS2 := 0;
+  FOR mkI FROM 1 TO 48 DO
+    mkD := 0;
+    IF mkI >= jqM THEN mkD := 1; END;
+    mkV := MAX(0, ROUND(100 + jqB / 10 * (mkI - 24.5) + jqE * mkD + 4 * jqZ(mkI), 0));
+    jqY(mkI) := mkV;
+    IF mkD == 1 THEN mkS2 := mkS2 + mkV; ELSE mkS1 := mkS1 + mkV; END;
+    IF mkI == 1 THEN jqLo := mkV; jqHi := mkV; END;
+    jqLo := MIN(jqLo, mkV); jqHi := MAX(jqHi, mkV);
+  END;
+  mkN1 := 49 - jqM;
+  jqAv1 := ROUND(mkS1 / (48 - mkN1), 1); jqAv2 := ROUND(mkS2 / mkN1, 1);
+  jqCh := ROUND(mkS2 / mkN1 - mkS1 / (48 - mkN1), 1);
+  mkMT := 24.5; mkMD := mkN1 / 48; mkMY := (mkS1 + mkS2) / 48;
+  mkTT := 0; mkDD := 0; mkTD := 0; mkTY := 0; mkDY := 0;
+  FOR mkI FROM 1 TO 48 DO
+    mkD := 0;
+    IF mkI >= jqM THEN mkD := 1; END;
+    mkDT := mkI - mkMT; mkQ := mkD - mkMD;
+    mkTT := mkTT + mkDT * mkDT; mkDD := mkDD + mkQ * mkQ; mkTD := mkTD + mkDT * mkQ;
+    mkTY := mkTY + mkDT * (jqY(mkI) - mkMY); mkDY := mkDY + mkQ * (jqY(mkI) - mkMY);
+  END;
+  mkQ := mkTT * mkDD - mkTD * mkTD;
+  jqFB := (mkTY * mkDD - mkDY * mkTD) / mkQ;
+  jqFC := (mkDY * mkTT - mkTY * mkTD) / mkQ;
+  jqFA := mkMY - jqFB * mkMT - jqFC * mkMD;
+  jqJp := ROUND(jqFC, 1);
+  jqTr := ROUND(jqCh - jqJp, 1);
+END;
+
+// New counts.
+jqNew()
+BEGIN
+  jqDrawZ();
+  jqMake();
+END;
+
+// A number with one decimal and its sign: "+3.2", and the minus sign
+// that STRING writes for a number below 0.
+jqSg(sgV, sgD)
+BEGIN
+  IF sgV > 0 THEN RETURN "+" + jqF(sgV, sgD); END;
+  RETURN jqF(sgV, sgD);
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE
+// ------------------------------------------------------------
+
+// The pixel across of month pxM: 6 pixels a month from x = 16.
+jqPX(pxM)
+BEGIN
+  RETURN 16 + 6 * (pxM - 1);
+END;
+
+// The pixel down of a count: the smallest count at y = 118 and the
+// largest at y = 52, never outside those two.
+jqPY(pyV)
+BEGIN
+  IF jqHi <= jqLo THEN RETURN 85; END;
+  RETURN MAX(52, MIN(118, ROUND(118 - 66 * (pyV - jqLo) / (jqHi - jqLo), 0)));
+END;
+
+// The three things a finger sets (svW: 1 the trend, 2 the real effect,
+// 3 the month the program began).  The two sliders run from x = 152 to
+// x = 302 with 0 at x = 227: 7.5 pixels for 0.1 of trend, and 2.5
+// pixels for 1 of effect.  On the plot a month is 6 pixels.
+jqSetV(svW, svX)
+BEGIN
+  IF svW == 1 THEN jqB := MAX(-10, MIN(10, ROUND((svX - 227) / 7.5, 0))); END;
+  IF svW == 2 THEN jqE := MAX(-30, MIN(30, ROUND((svX - 227) / 2.5, 0))); END;
+  IF svW == 3 THEN jqM := MAX(7, MIN(42, ROUND((svX - 13) / 6, 0) + 1)); END;
+END;
+
+jqDraw()
+BEGIN
+  LOCAL dwI, dwC, dwX, dwY, dwK;
+  DIMGROB_P(G1, 320, 240, jqWHT);
+  TEXTOUT_P("SeriesLab: 48 months of made-up counts", G1, 6, 2, 2, jqBLUE, 308);
+  TEXTOUT_P("The red line is the month a program began.  Drag it.", G1, 6, 19, 1, jqGRAY, 308);
+  RECT_P(G1, 8, 34, 312, 124, jqGRAY, jqWHT);
+  FOR dwK FROM 1 TO 4 DO
+    IF dwK > 1 THEN LINE_P(G1, jqPX(12 * dwK - 11) - 3, 35, jqPX(12 * dwK - 11) - 3, 123, jqGRID); END;
+    TEXTOUT_P("Year " + jqF(dwK, 0), G1, jqPX(12 * dwK - 11) + 2, 36, 1, jqGRAY, 40);
+  END;
+  // ---- the fit: one line with one jump, in orange ----
+  LINE_P(G1, jqPX(1), jqPY(jqFA + jqFB), jqPX(jqM - 1), jqPY(jqFA + jqFB * (jqM - 1)), jqORNG);
+  LINE_P(G1, jqPX(jqM), jqPY(jqFA + jqFB * jqM + jqFC), jqPX(48), jqPY(jqFA + jqFB * 48 + jqFC), jqORNG);
+  // ---- the month the program began: red dashes ----
+  dwX := jqPX(jqM) - 3;
+  FOR dwY FROM 48 TO 120 STEP 6 DO
+    LINE_P(G1, dwX, dwY, dwX, dwY + 3, jqRED);
+  END;
+  FOR dwI FROM 1 TO 48 DO
+    dwC := jqBLUE;
+    IF dwI >= jqM THEN dwC := jqMAG; END;
+    dwX := jqPX(dwI); dwY := jqPY(jqY(dwI));
+    RECT_P(G1, dwX - 1, dwY - 1, dwX + 1, dwY + 1, dwC, dwC);
+  END;
+  // ---- the two sliders ----
+  TEXTOUT_P("Trend: " + jqSg(jqB / 10, 1) + " a month", G1, 6, 128, 1, jqBLK, 142);
+  jqTrack(132, ROUND(227 + 7.5 * jqB, 0));
+  TEXTOUT_P("Real effect: " + jqSg(jqE, 0), G1, 6, 146, 1, jqBLK, 142);
+  jqTrack(150, ROUND(227 + 2.5 * jqE, 0));
+  // ---- the three numbers ----
+  TEXTOUT_P("Before: " + jqF(jqAv1, 1) + " a month.  After: " + jqF(jqAv2, 1) + ".  Change: " + jqSg(jqCh, 1) + ".", G1, 6, 164, 1, jqBLK, 308);
+  TEXTOUT_P("The trend that was already under way: " + jqSg(jqTr, 1) + " of that change.", G1, 6, 177, 1, jqBLUE, 308);
+  TEXTOUT_P("What is left is the jump at the red line: " + jqSg(jqJp, 1) + ".", G1, 6, 190, 1, jqORNG, 308);
+  IF DIM(jqNote) > 0 THEN
+    TEXTOUT_P(jqNote, G1, 6, 203, 1, jqMAG, 308);
+  ELSE
+    TEXTOUT_P("The truth, set by the second slider: a real effect of " + jqSg(jqE, 0) + ".", G1, 6, 203, 1, jqMAG, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "", "", "", "Help", "Menu"});
+END;
+
+// A finger on a slider or on the plot (slW as in jqSetV): the value
+// follows the finger until it lifts.  The wait has a limit of 20
+// seconds (TICKS), because a MOUSE reading can stay "down" on some
+// hardware.
+jqSlide(slW, slX)
+BEGIN
+  LOCAL slM, slM1, slT, slO;
+  slO := -99999;
+  slT := TICKS;
+  slM1 := {slX};
+  REPEAT
+    IF SIZE(slM1) > 0 THEN
+      jqSetV(slW, slM1(1));
+      IF jqB + 100 * jqE + 10000 * jqM <> slO THEN
+        slO := jqB + 100 * jqE + 10000 * jqM;
+        jqMake();
+        jqDraw();
+      END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+jqHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  jqPage("SeriesLab help 1/4: Before and after", jqBLUE, jqLBLU);
+  jqLn("The page shows the count of some crime in each of 48", 30, jqBLK);
+  jqLn("months, in a made-up city.  A program began at the red", 43, jqBLK);
+  jqLn("line.  The blue months came before it, and the magenta", 56, jqBLK);
+  jqLn("months came after.", 69, jqBLK);
+  jqLn("The simplest test of the program is to compare the average", 87, jqBLK);
+  jqLn("after with the average before.  At the start the average", 100, jqBLK);
+  jqLn("after is lower by about 12 a month.  Did the program work?", 113, jqBLK);
+  jqLn("No.  Look at the second slider: the real effect is 0.  The", 131, jqMAG);
+  jqLn("counts were falling by half a crime a month the whole time,", 144, jqMAG);
+  jqLn("before the program and after it.  A trend that was already", 157, jqMAG);
+  jqLn("under way makes any program that starts in the middle look", 170, jqMAG);
+  jqLn("like a success.", 183, jqMAG);
+  hpK := jqPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  jqPage("SeriesLab help 2/4: The three numbers", jqBLUE, jqWHT);
+  jqLn("Change: the average after, less the average before.", 30, jqBLK);
+  jqLn("The orange line is one straight line through all 48 months", 48, jqORNG);
+  jqLn("that is allowed one jump, at the red line.  Its slope is", 61, jqORNG);
+  jqLn("the trend, and its jump is what happened when the program", 74, jqORNG);
+  jqLn("began.", 87, jqORNG);
+  jqLn("The trend's part of the change is the slope times 24 months,", 105, jqBLUE);
+  jqLn("because the middle of the months after is always 24 months", 118, jqBLUE);
+  jqLn("later than the middle of the months before.", 131, jqBLUE);
+  jqLn("The jump is what is left.  Compare the jump with the truth", 149, jqMAG);
+  jqLn("on the last line.  It is near the truth, and not exactly", 162, jqMAG);
+  jqLn("on it, because every month's count has some chance in it.", 175, jqMAG);
+  jqLn("Tap New to see how far the jump strays.", 188, jqMAG);
+  hpK := jqPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  jqPage("SeriesLab help 3/4: Try it, and what it cannot do", jqBLUE, jqWHT);
+  jqLn("Trend: from " + jqMn + "1.0 to +1.0 a month.  Real effect: from " + jqMn + "30", 30, jqBLK);
+  jqLn("to +30.  Drag the red line to any month from 7 to 42.", 43, jqBLK);
+  jqLn("Set a trend of 0 and a real effect of " + jqMn + "15: the change and", 61, jqGRN);
+  jqLn("the jump nearly agree.  Set a trend of +0.5 and a real", 74, jqGRN);
+  jqLn("effect of " + jqMn + "12: the change is near 0, and a program that", 87, jqGRN);
+  jqLn("works looks as if it did nothing.", 100, jqGRN);
+  jqLn("This design is called an interrupted time series.  It needs", 118, jqBLUE);
+  jqLn("many counts before and after, not one of each.", 131, jqBLUE);
+  jqLn("It cannot tell the program from something else that began", 149, jqMAG);
+  jqLn("in the same month.  And a program that begins because the", 162, jqMAG);
+  jqLn("last months were unusually bad will be followed by better", 175, jqMAG);
+  jqLn("months anyway: that is regression to the mean (RTMLab).", 188, jqMAG);
+  hpK := jqPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  jqPage("SeriesLab help 4/4: Settings, Home, and sources", jqBLUE, jqWHT);
+  jqLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, jqBLK);
+  jqLn("counts every time.", 43, jqBLK);
+  jqLn("When the program ends, the list IT_VALS in Home holds: the", 61, jqGRN);
+  jqLn("trend, the real effect, the month the program began, the", 74, jqGRN);
+  jqLn("average before, the average after, the change, the trend's", 87, jqGRN);
+  jqLn("part of the change, and the jump.", 100, jqGRN);
+  jqLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, jqGRAY);
+  jqLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, jqGRAY);
+  jqLn("Every count here is made up.", 149, jqORNG);
+  jqLn("A teaching aid; not validated for forensic or legal use.", 162, jqORNG);
+  hpK := jqPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE SETTINGS, THE MENU AND THE START
+// ------------------------------------------------------------
+
+// Sets the random numbers from the seed, then draws new counts.
+jqStart()
+BEGIN
+  jqSdOK := 1;
+  IF jqSeed > 0 THEN
+    IFERR RANDSEED(jqSeed); THEN jqSdOK := 0; END;
+  END;
+  jqNew();
+END;
+
+// The seed.  Cancel changes nothing.
+jqSet()
+BEGIN
+  LOCAL seS, seOK;
+  seS := jqSeed;
+  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new counts"});
+  jqAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    jqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  jqSeed := seS;
+  jqStart();
+  jqNote := "New counts with the new seed.";
+  IF jqSdOK == 0 THEN jqNote := "The seed could not be set, so the counts are new ones."; END;
+  RETURN 1;
+END;
+
+jqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "SeriesLab", {"New counts", "Back to the start", "Settings", "Help", "Quit"});
+  jqAfter();
+  IF muI == 1 THEN jqNew(); jqNote := "Forty-eight new counts."; END;
+  IF muI == 2 THEN
+    jqB := -5; jqE := 0; jqM := 25;
+    jqMake();
+    jqNote := "The trend, the effect and the month are as at the start.";
+  END;
+  IF muI == 3 THEN jqSet(); END;
+  IF muI == 4 THEN jqHelp(); END;
+  IF muI == 5 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+jqInit()
+BEGIN
+  // ---- house colours ----
+  jqBLUE := #003CC8h; jqMAG := #C800C8h; jqRED := #FF0000h;
+  jqGRN := #008C3Ch; jqORNG := #FF4500h; jqGRAY := #5A5A5Ah;
+  jqFOOT := #1E90FFh; jqGRID := #E1E4EBh; jqWHT := #FFFFFFh;
+  jqBLK := #000000h; jqLBLU := #DCE6FFh; jqLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  jqMn := CHAR(8722);
+  jqTX := -1; jqTY := -1;
+  jqNote := "";
+  // ---- the settings at the start: a trend of -0.5 a month, no real
+  //      effect, the program began in month 25, new numbers every
+  //      time ----
+  jqB := -5; jqE := 0; jqM := 25; jqSeed := 0;
+  jqStart();
+  IT_VALS := {};
+END;
+
+// IT_VALS: the last numbers, kept in Home.
+jqVals()
+BEGIN
+  IT_VALS := {jqB / 10, jqE, jqM, jqAv1, jqAv2, jqCh, jqTr, jqJp};
+END;
+
+// The opening page.
+jqWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, jqWHT);
+  RECT_P(G1, 4, 4, 315, 235, jqORNG, jqLORG);
+  TEXTOUT_P("SeriesLab", G1, 14, 10, 3, jqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, jqGRAY, 64);
+  TEXTOUT_P("Did the program work, or were things getting better", G1, 14, 36, 1, jqBLK, 292);
+  TEXTOUT_P("anyway?", G1, 14, 49, 1, jqBLK, 292);
+  TEXTOUT_P("Forty-eight months of made-up counts, and a program that", G1, 14, 69, 1, jqBLK, 292);
+  TEXTOUT_P("began in one of them.  The counts after are lower than", G1, 14, 82, 1, jqBLK, 292);
+  TEXTOUT_P("the counts before.  The page splits that change into the", G1, 14, 95, 1, jqBLK, 292);
+  TEXTOUT_P("trend that was already under way, and the jump at the", G1, 14, 108, 1, jqBLK, 292);
+  TEXTOUT_P("month the program began.", G1, 14, 121, 1, jqBLK, 292);
+  TEXTOUT_P("Two sliders set the trend and the program's real effect,", G1, 14, 141, 1, jqGRN, 292);
+  TEXTOUT_P("and a finger drags the month the program began.", G1, 14, 154, 1, jqGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, jqFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  jqWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT SeriesLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  jqInit();
+  jqWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    jqDrain();
+    jqVals();
+    jqDraw();
+    jqNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on a slider or on the plot
+    // moves what it touches
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        jqDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF mnY >= 34 AND mnY <= 123 THEN
+          jqSlide(3, mnX);
+        ELSE
+          IF mnX >= 148 AND mnY >= 124 AND mnY <= 141 THEN
+            jqSlide(1, mnX);
+          ELSE
+            IF mnX >= 148 AND mnY >= 142 AND mnY <= 160 THEN
+              jqSlide(2, mnX);
+            ELSE
+              jqDrain();
+            END;
+          END;
+        END;
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct == 1 THEN jqNew(); jqNote := "Forty-eight new counts."; END;
+    IF mnAct == 5 THEN jqHelp(); END;
+    IF mnAct == 6 THEN mnGo := jqMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in IT_VALS.
+  jqVals();
+  mnS := "SeriesLab: change " + jqSg(jqCh, 1) + ", of which trend " + jqSg(jqTr, 1) + " and jump " + jqSg(jqJp, 1) + "; see IT_VALS";
+  RETURN mnS;
+END;

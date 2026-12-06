@@ -70,7 +70,9 @@ for k, name in enumerate(names):
             t = open_editor(name)
         else:
             t = title()
-        if 'Main' not in t or not V.is_name(t, name, cut_left=True):
+        # a title that shows the whole name is that program (5 Dec 2026, round 54: RRLab's title, read whole, was level with
+        # BurrLab's and CorrLab's last five letters when only the ends of longer names are compared)
+        if 'Main' not in t or not (t.startswith(name + ':') or V.is_name(t, name, cut_left=True)):
             log('STOP %s: the editor\'s title reads %r' % (name, t)); sys.exit(1)
         V.soft(6)                                         # Check
     t0 = time.time(); box = ''

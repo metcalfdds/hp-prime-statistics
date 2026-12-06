@@ -1,0 +1,24 @@
+# Round 53 (5 December 2026, night): eight candidates for the research methods part
+
+**Why.** Roger, 5 December 2026, 20:13: "Look, we've been working on this long enough that you don't really need my approval every few minutes, go ahead and work on the  rest of the programs". The rest of the programs are the new programs of the plan for the research methods part (the plan *Statisticles III*, Draft 4). This is task T-014 of `docs/statisticles/WORK_QUEUE.md` (on the branch `statisticles-development`).
+
+**What was done.** Eight new candidates, each `candidates/<Name>_beta_ver01.txt` with its checked file beside it: ConfoundLab, RTMLab, MeasureLab, SeriesLab, DesignChooser, RateLab, HotSpotLab, and NetworkLab. Each has a change note in `docs/changes/`, a verify script and its saved output in `verify/`, the saved output of its monkey test, and in this folder its gate's output, the record of what was read in its sources, a reader of its captures, the captures, and the record of its Check and its tour on the Virtual Calculator. The plan's three optional programs (RRLab, GraphLab, and CheckLab) are not written yet.
+
+| Program | Its verify script | What the script checks beside the fleet's static and layout checks | Sources read | Captures and their reader | The record |
+| --- | --- | --- | --- | --- | --- |
+| ConfoundLab | 40 checks, 0 failed | the towns and the districts against exact replicas; the r of all towns and the r inside one size against NumPy; Robinson (1950) as it was read | `source_facts.json` | `vc_confoundlab/` (16 captures), `read_towns.py` | `vc_record_ConfoundLab.txt` |
+| RTMLab | 36 checks, 0 failed | the two years' counts against an exact replica; the picked places' averages; the fall of the picked places for every share of chance | `source_facts_RTMLab.json` | `vc_rtmlab/` (13 captures), `read_places.py` | `vc_record_RTMLab.txt` |
+| MeasureLab | 38 checks, 0 failed | the shots, exact for every aim and spread; the r as measured, which is the true r times the reliability, against NumPy | `source_facts_MeasureLab.json` | `vc_measurelab/` (16 captures), `read_target.py` | `vc_record_MeasureLab.txt` |
+| SeriesLab | 37 checks, 0 failed | the counts and the fit of one line with one jump against NumPy's least squares for 125 settings; change = jump + 24 months of slope | `source_facts.json` | `vc_serieslab/` (16 captures), `read_series.py` | `vc_record_SeriesLab.txt` |
+| DesignChooser | 38 checks, 0 failed | every one of the 10 paths walked by taps; the diagrams letter by letter; every program that a page names is a file of the repository | `source_facts_DesignChooser.json` | `vc_designchooser/` (28 captures), `read_design.py` | `vc_record_DesignChooser.txt` |
+| RateLab | 39 checks, 0 failed | the 61 places of each slider, exactly; the Poisson counts against SciPy; the 40 towns against an exact replica | `source_facts_RateLab.json` | `vc_ratelab/` (19 captures), `read_rates.py` | `vc_record_RateLab.txt` |
+| HotSpotLab | 39 checks, 0 failed | the dots and the 200 maps against exact replicas; the counts of the 36 squares against NumPy; the header's chances against 400,000 maps | `source_facts.json` | `vc_hotspotlab/` (18 captures), `read_map.py` | `vc_record_HotSpotLab.txt` |
+| NetworkLab | 37 checks, 0 failed | every number of the page against NetworkX for 400 random networks; the taps' routines against a model | `source_facts_NetworkLab.json` | `vc_networklab/` (19 captures), `read_network.py` | `vc_record_NetworkLab.txt` |
+
+Each program's gate is PASS (`gate_<Name>_beta_ver01.txt`), and each monkey test is 1,000 runs, 1,000 OK (`../monkey_<Name>_beta_ver01_output.txt`).
+
+**How they were built.** Each program is a head, FishLab's helpers with the program's own prefix (zf, qk, zq, jq, vq, qj, jz, and zj), the routines it shares with ConfoundLab (the normal numbers and a slider's track), and its own body. Each verify script takes its head, its static checks, and its layout checks from CorrLab's script, renamed, and adds the checks that are the program's own.
+
+**What the checks found on the way.** A name that matched a built-in ignoring case (`seC`); a prefix that began words of other programs (`cf`); a variable and a routine spelled alike (`zqRt`); a returned line that ended a line of the Program Catalog's box with "="; in NetworkLab, a person added when all 12 places were taken, and a soft key's label 52 pixels wide in a slot of 53; and in NetworkLab a percent that ends in exactly one half, which the last digits of a sum decided. Each is in its program's change note.
+
+**Not done, and for Roger.** None of the eight has run on a G1 or a G2. The words of DesignChooser's nine pages are mine and want a methods instructor's eye. SeriesLab has a trend and no season, where the plan names both. NetworkLab and NetLab have similar names. MeasureLab's two limits for "reliable" and "valid" are mine. The time that HotSpotLab's 200 maps take on a G1 is not known.
