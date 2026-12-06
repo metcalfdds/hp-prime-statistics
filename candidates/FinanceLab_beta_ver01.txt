@@ -62,13 +62,22 @@
 //   from -99.99% to 10,000% a period that balances the five numbers
 //   (two at most for these problems), and keeps the lowest in i.
 //
-// CREDITS: does on the Prime what HP's 12C does with its five financial
-//   registers; written new, from the formulas and rules of the guide
-//   above; none of HP's code.
+// CREDITS: adapted from the Classic 12C and HP 95/100/200 Financial
+//   Solver, as the page's top line says (Roger, 6 Dec 2026); written new,
+//   from the formulas and rules of the guide above; none of HP's code.
 //
 // beta ver01 (6 Dec 2026): first version, round 56.  Roger approved the
 //   Classic 12C screen (CLASSIC_12C_UI_MOCKUP.md) and the title Beyond
-//   the 12C on 6 Dec 2026, and at 08:48: "Great! Go!".
+//   the 12C on 6 Dec 2026, and at 08:48: "Great! Go!".  After the first
+//   tour on the Virtual Calculator (6 Dec 2026, 10:01, Roger: "please
+//   have the top line say Adapted from the Classic 12C and HP 95/100/200
+//   Financial Solver"): that is the page's top line; the settings moved
+//   under it, in words ("End mode, 12 periods a year"); the five rows are
+//   23 pixels apart from y = 26 (24 from y = 22 before).  And: a last
+//   digit of money or of n is shown only when the value is farther from
+//   the half-way point of that digit than its bound (fyHalf): a model of
+//   the 12 digits had found one whole number, 93,724,829, whose exact
+//   answer was 93,724,828.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -245,24 +254,46 @@ BEGIN
   RETURN STRING(scM, 2, scK - 1) + "E" + STRING(scE, 2, 0);
 END;
 
-// Money, with no more digits than are known (Lessons Learned, rule 56).
-// moE is how far the value may be from the exact answer: 0 for a typed
-// value, and for an answer the bound that fySolveM works out.  Two
-// decimals, as the 12C shows money, when moE is at most 0.0003 (a
+// How far hfV is from the nearest point half-way between two multiples
+// of hfU (for hfU = 0.01, from the nearest half-cent).  A last digit is
+// decided only when the value is farther from that point than it may be
+// from the exact answer; otherwise the exact answer may round the other
+// way.
+fyHalf(hfV, hfU)
+BEGIN
+  RETURN ABS(FP(ABS(hfV) / hfU) - 0.5) * hfU;
+END;
+
+// Money, with no more digits than are known (Lessons Learned, rules 56
+// and 105).  moE is how far the value may be from the exact answer: 0
+// for a typed value, and for an answer the bound that fySolveM works out.
+// Two decimals, as the 12C shows money, when moE is at most 0.0003 (a
 // thirtieth of a cent or less, and the value below 10,000,000,000, where
-// cents still fit in 12 digits); a whole number when moE is at most 0.03
-// (below 1,000,000,000,000); otherwise a power of ten with the digits
-// that are known, 1 to 6 of them, the last one 30 times moE or more.
-// In a model of the 12 digits no text so chosen differed from the exact
-// answer's (verify/round56/digits12_model_v1.py).
+// cents still fit in 12 digits) and the cent is decided; a whole number
+// when moE is at most 0.03 (below 1,000,000,000,000) and the whole is
+// decided; otherwise a power of ten with the digits that are known, 1 to
+// 6 of them, the last one 30 times moE or more and decided.  In a model
+// of the 12 digits no text so chosen differed from the exact answer's
+// (verify/round56/digits12_model_v1.py).
 fyMoney(moV, moE)
 BEGIN
-  LOCAL moK;
-  IF moE <= 0.0003 AND ABS(ROUND(moV, 2)) < 10000000000 THEN RETURN fyF(moV, 2); END;
-  IF moE <= 0.03 AND ABS(ROUND(moV, 0)) < 1000000000000 THEN RETURN fyF(moV, 0); END;
+  LOCAL moK, moU;
+  IF moE <= 0.0003 AND ABS(ROUND(moV, 2)) < 10000000000 THEN
+    IF moE == 0 OR fyHalf(moV, 0.01) > moE THEN RETURN fyF(moV, 2); END;
+  END;
+  IF moE <= 0.03 AND ABS(ROUND(moV, 0)) < 1000000000000 THEN
+    IF moE == 0 OR fyHalf(moV, 1) > moE THEN RETURN fyF(moV, 0); END;
+  END;
   IF moV == 0 THEN RETURN "0"; END;
   moK := 6;
-  IF moE > 0 THEN moK := MAX(1, MIN(6, fyPw(ABS(moV)) - fyPw(30 * moE))); END;
+  IF moE > 0 THEN
+    moK := MAX(1, MIN(6, fyPw(ABS(moV)) - fyPw(30 * moE)));
+    // the unit of the last digit shown; one digit fewer while it is not decided
+    moU := 10 ^ (fyPw(ABS(moV)) - moK + 1);
+    WHILE moK > 1 AND fyHalf(moV, moU) <= moE DO
+      moK := moK - 1; moU := moU * 10;
+    END;
+  END;
   RETURN fySci(moV, moK);
 END;
 
@@ -284,9 +315,9 @@ END;
 // digits beyond that.
 fyNumE(neV, neE)
 BEGIN
-  IF neE <= 0.000001 THEN RETURN fyNum(neV); END;
-  IF neE <= 0.0001 THEN RETURN fyF(neV, 2); END;
-  IF neE <= 0.01 THEN RETURN fyF(neV, 0); END;
+  IF neE <= 0.000001 AND (neE == 0 OR fyHalf(neV, 0.0001) > neE) THEN RETURN fyNum(neV); END;
+  IF neE <= 0.0001 AND (neE == 0 OR fyHalf(neV, 0.01) > neE) THEN RETURN fyF(neV, 2); END;
+  IF neE <= 0.01 AND (neE == 0 OR fyHalf(neV, 1) > neE) THEN RETURN fyF(neV, 0); END;
   RETURN fySci(neV, 3);
 END;
 
@@ -394,20 +425,21 @@ fyDraw()
 BEGIN
   LOCAL dwR, dwY, dwS, dwC, dwW, dwV;
   DIMGROB_P(G1, 320, 240, fyWHT);
-  TEXTOUT_P("Classic 12C", G1, 6, 2, 2, fyBLUE, 150);
-  // ---- the settings, at the right of the title ----
-  dwS := IFTE(fyBeg == 1, "Begin", "End") + ", " + fyF(fyPY, 0) + " a year" + IFTE(fyOC == 1, ", C", "");
-  dwW := fyTW(dwS);
-  TEXTOUT_P(dwS, G1, 314 - dwW, 5, 1, IFTE(fyBeg == 1, fyORNG, fyGRAY), dwW + 2);
+  // ---- the top line: what the page is adapted from (Roger, 6 Dec 2026) ----
+  TEXTOUT_P("Adapted from the Classic 12C and HP 95/100/200 Financial Solver", G1, 6, 1, 1, fyBLUE, 308);
+  // ---- the second line: the settings, in words (orange in Begin mode) ----
+  dwS := IFTE(fyBeg == 1, "Begin mode", "End mode") + ", " + fyF(fyPY, 0) + IFTE(fyPY == 1, " period a year", " periods a year")
+    + IFTE(fyOC == 1, ", odd period: compound (C)", "");
+  TEXTOUT_P(dwS, G1, 6, 13, 1, IFTE(fyBeg == 1, fyORNG, fyGRAY), 308);
   // ---- the five registers: the orange one is the one Solve works out ----
   FOR dwR FROM 1 TO 5 DO
-    dwY := 22 + 24 * (dwR - 1);
+    dwY := 26 + 23 * (dwR - 1);
     IF dwR == fyLit THEN
-      RECT_P(G1, 3, dwY, 316, dwY + 21, fyORNG, fyLORG);
+      RECT_P(G1, 3, dwY, 316, dwY + 20, fyORNG, fyLORG);
     ELSE
-      LINE_P(G1, 3, dwY + 22, 316, dwY + 22, fyGRID);
+      LINE_P(G1, 3, dwY + 21, 316, dwY + 21, fyGRID);
     END;
-    TEXTOUT_P(fyNm(dwR), G1, 9, dwY + 3, 3, fyBLUE, 60);
+    TEXTOUT_P(fyNm(dwR), G1, 9, dwY + 2, 3, fyBLUE, 60);
     IF dwR == fyLit AND fySt == 0 THEN
       dwV := "?"; dwC := fyRED;
     ELSE
@@ -415,8 +447,8 @@ BEGIN
       dwC := IFTE(dwR == fyLit AND fySt == 1, fyGRN, fyBLK);
     END;
     dwW := fyTW3(dwV);
-    TEXTOUT_P(dwV, G1, 206 - dwW, dwY + 3, 3, dwC, dwW + 2);
-    TEXTOUT_P(fyUn(dwR), G1, 214, dwY + 6, 1, fyGRAY, 100);
+    TEXTOUT_P(dwV, G1, 206 - dwW, dwY + 2, 3, dwC, dwW + 2);
+    TEXTOUT_P(fyUn(dwR), G1, 214, dwY + 5, 1, fyGRAY, 100);
   END;
   // ---- the yearly rate, worked out in plain sight ----
   IF fyLit == 2 AND fySt == 0 THEN
@@ -424,7 +456,7 @@ BEGIN
   ELSE
     dwS := "Yearly rate: " + fyRate(fyR(2)) + "% × " + fyF(fyPY, 0) + " = " + fyRate(fyR(2) * fyPY) + "% a year";
   END;
-  TEXTOUT_P(dwS, G1, 6, 145, 1, fyMAG, 308);
+  TEXTOUT_P(dwS, G1, 6, 142, 1, fyMAG, 308);
   // ---- the answer's panel ----
   RECT_P(G1, 3, 158, 316, 199, fyGRN, fyLGRN);
   TEXTOUT_P(fyP1, G1, 8, 160, 2, fyGRN, 304);
@@ -1107,7 +1139,7 @@ BEGIN
   fyLn("page 51 of the 12C's guide.", 95, fyBLK);
   fyLn("End: each payment falls at the end of its period, as with", 113, fyBLUE);
   fyLn("most loans.  Begin: at the start, as with rent or a lease.", 126, fyBLUE);
-  fyLn("Settings switches them, and the title shows which.", 139, fyBLUE);
+  fyLn("Settings switches them; the page's second line says which.", 139, fyBLUE);
   fyLn("Begin makes the mortgage's payment 1,374.50 instead of", 157, fyMAG);
   fyLn("1,380.51, because each payment is made a month sooner.", 170, fyMAG);
   hpK := fyPgEnd("4/6, tap or key = next page, Esc = back");
@@ -1118,9 +1150,9 @@ BEGIN
   fyLn("for part of a period before the first full one.  The 12C", 43, fyBLK);
   fyLn("guide's loan of 4,500 (page 65) starts 16 days early, so", 56, fyBLK);
   fyLn("n = 36 + 16/30 = 36.5333.  Settings chooses simple or", 69, fyBLK);
-  fyLn("compound interest for those days; the title shows C for", 82, fyBLK);
-  fyLn("compound.  Solving for n leaves the fraction out, as the", 95, fyBLK);
-  fyLn("12C does.", 108, fyBLK);
+  fyLn("compound interest for those days; the page's second line", 82, fyBLK);
+  fyLn("shows C for compound.  Solving for n leaves the fraction", 95, fyBLK);
+  fyLn("out, as the 12C does.", 108, fyBLK);
   fyLn("Some problems have two rates that balance them, because", 126, fyBLUE);
   fyLn("the money changes direction twice: pay 1,000, get 2,300", 139, fyBLUE);
   fyLn("a period later, then pay 1,320 a period after that.  Both", 152, fyBLUE);
@@ -1139,8 +1171,8 @@ BEGIN
   fyLn("when they do not; i shows up to 6 decimals, n up to 4.", 108, fyBLK);
   fyLn("FIN_VALS in Home holds n, i, PV, PMT, FV, Begin (1) or", 124, fyBLUE);
   fyLn("End (0), and the periods a year.", 137, fyBLUE);
-  fyLn("Does on the Prime what HP's 12C does with these five", 153, fyBLK);
-  fyLn("registers; written new, by the rules of HP's 12c platinum", 166, fyBLK);
+  fyLn("Adapted from the Classic 12C and HP 95/100/200 Financial", 153, fyBLK);
+  fyLn("Solver; written new, by the rules of HP's 12c platinum", 166, fyBLK);
   fyLn("user's guide (Edition 4, 2005); none of HP's code.", 179, fyBLK);
   fyLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 193, fyBLK);
   fyLn("Claude (Anthropic).  Not financial advice.", 206, fyBLK);
@@ -1215,8 +1247,8 @@ BEGIN
         // the soft-key strip: six 53-px slots, left to right
         ckAct := MIN(6, IP(ckX / 53.4) + 1);
       ELSE
-        // a row of the registers: 24 pixels each from y = 22
-        IF ckY >= 22 AND ckY < 142 THEN ckAct := IP((ckY - 22) / 24) + 1; END;
+        // a row of the registers: 23 pixels each from y = 26
+        IF ckY >= 26 AND ckY < 141 THEN ckAct := IP((ckY - 26) / 23) + 1; END;
       END;
     ELSE
       // the keys remain as shortcuts

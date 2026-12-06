@@ -54,7 +54,7 @@ Together, these 36 programs currently run to more than **108,000 lines**: 73,000
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzz.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzza.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -343,7 +343,7 @@ Three more candidates are **optional** in the plan, and whether they are in is R
 
 **CheckLab** (beta ver01, 5 December 2026, optional): is a published number right? A result as a paper prints it (a t, an F, a chi-square or a z, with its degrees of freedom and its p-value) is worked out again, and a curve shows the area that is the p-value. The page says whether the printed p-value agrees, and whether a test at 0.05 would give a different verdict (the check of Nuijten and others, 2016). A second page works out again one value of a printed table, with three misprints of real books of tables as examples.
 
-**FinanceLab** (beta ver01, 6 December 2026): the first program for Beyond the 12C, the book's section on business, economics and finance, which Roger made a section of its own on 6 December 2026. Its first page, Classic 12C, keeps the five numbers of a loan or a savings plan as HP's 12C financial calculator does (the number of periods, the rate for one period, the money at the start, the payment, and the money at the end) and works out any one of them from the other four by the 12C's own rules, with the yearly rate worked out beside the rate per period so that no unit changes without the student seeing it. It has six examples from the 12C's guide and six help pages, and it shows both interest rates when two balance a problem. It has run in the PC harness only, and **not yet on the Virtual Calculator, a G1 or a G2** ([round 56](verify/round56/README.md)).
+**FinanceLab** (beta ver01, 6 December 2026): the first program for Beyond the 12C, the book's section on business, economics and finance, which Roger made a section of its own on 6 December 2026. Its first page, Classic 12C, keeps the five numbers of a loan or a savings plan as HP's 12C financial calculator does (the number of periods, the rate for one period, the money at the start, the payment, and the money at the end) and works out any one of them from the other four by the 12C's own rules, with the yearly rate worked out beside the rate per period so that no unit changes without the student seeing it. It has six examples from the 12C's guide and six help pages, and it shows both interest rates when two balance a problem. Its top line says, in Roger's words, "Adapted from the Classic 12C and HP 95/100/200 Financial Solver". It has run in the PC harness and on the Virtual Calculator, where every answer on its screens agreed with the harness's, and **not yet on a G1 or a G2** ([round 56](verify/round56/README.md)).
 
 ---
 
@@ -425,7 +425,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzz.md**](docs/lessons-learned_v7zzz.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzza.md**](docs/lessons-learned_v7zzza.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;

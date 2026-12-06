@@ -8,6 +8,10 @@ digits, then rounded), in the program's own order.  The text the program would w
 whose exact value lies within 2 units of the 12th significant digit of a half-cent is a near tie and is counted apart
 (Lessons Learned rules 57 and 62).  It prints, for each size of answer (a power of ten), how many texts differ.
 
+A whole number or a last digit is chosen only when the value lies farther than its bound from the half-way point of
+that digit (fyHalf, added after a run of this model found the whole number 93,724,829 where the exact answer's was
+93,724,828: 6 Dec 2026, after the Virtual Calculator's tour).
+
     python3 verify/round56/digits12_model_v1.py [N]      (N random problems of each kind, 4,000 at first)
 """
 import sys, random
@@ -94,6 +98,15 @@ def pw(v):
     return D(v).adjusted()
 
 
+def half(v, u):
+    """fyHalf: how far v is from the nearest point half-way between two multiples of u (v and u decimals; the
+    program works it in 12 digits, where |v| / u has room for its fraction whenever the digit is shown)"""
+    with localcontext() as c:
+        c.prec = 60
+        r = abs(v) / u
+        return abs(r - r.to_integral_value(rounding='ROUND_FLOOR') - D('0.5')) * u
+
+
 def money_text(v, e):
     """fyMoney(v, e)'s choice, worked on exact decimals: ('2', text) for two decimals, ('0', text) for a whole number,
     ('E', mantissa, power) for a power of ten with k digits"""
@@ -101,12 +114,19 @@ def money_text(v, e):
     with localcontext() as c:
         c.prec = 60
         if e <= D('0.0003') and abs(v.quantize(D('0.01'), rounding=ROUND_HALF_UP)) < D('1E10'):
-            return ('2', v.quantize(D('0.01'), rounding=ROUND_HALF_UP))
+            if e == 0 or half(v, D('0.01')) > e:
+                return ('2', v.quantize(D('0.01'), rounding=ROUND_HALF_UP))
         if e <= D('0.03') and abs(v.quantize(D('1'), rounding=ROUND_HALF_UP)) < D('1E12'):
-            return ('0', v.quantize(D('1'), rounding=ROUND_HALF_UP))
+            if e == 0 or half(v, D(1)) > e:
+                return ('0', v.quantize(D('1'), rounding=ROUND_HALF_UP))
         if v == 0:
             return ('0', D(0))
         k = 6 if e <= 0 else max(1, min(6, pw(abs(v)) - pw(30 * e)))
+        if e > 0:
+            u = D(10) ** (pw(abs(v)) - k + 1)
+            while k > 1 and half(v, u) <= e:
+                k -= 1
+                u *= 10
         ex = pw(abs(v))
         m = (v / D(10) ** ex).quantize(D(1).scaleb(-(k - 1)), rounding=ROUND_HALF_UP)
         if abs(m) >= 10:

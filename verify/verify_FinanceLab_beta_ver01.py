@@ -56,7 +56,7 @@ FAIL, NPASS = [], [0]
 MINUS = chr(8722)
 K1, K2, K3, K4, K5, K6 = (26, 228), (80, 228), (133, 228), (186, 228), (240, 228), (293, 228)
 KEYS = [K1, K2, K3, K4, K5]
-ROW = [(100, 33), (100, 57), (100, 81), (100, 105), (100, 129)]
+ROW = [(100, 37), (100, 60), (100, 83), (100, 106), (100, 129)]      # the rows' middles: 23 px apart from y = 26
 T0 = time.time()
 NOZIP = '--no-zip' in sys.argv
 
@@ -573,6 +573,20 @@ check('A7 a model of the Prime\'s 12 digits (verify/round56/digits12_model_v1.py
       'the program would write differs from the exact answer\'s text (%d near ties set apart; texts by kind %s)'
       % (tot12, worst12, ties12, kinds12), worst12 < 1 and not bad12 and tot12 > 7000, bad12[:3])
 
+# the problem in which a run of the model of 4,000 problems a kind found the whole number 93,724,829 where the exact answer's
+# was 93,724,828 (6 Dec 2026): PV for n = 392, i = -2.86680371791 % a period, PMT 596.24 ... as rand_problem drew it
+_p = (3, M12.D('392'), M12.D('-2.86680371791'), M12.D('596.24'), M12.D('-18.06'), M12.D('-417.13'), 0, 1)
+_md, _bd = M12.model_money(*_p)
+_ex = M12.exact_money(*_p)
+_sh = M12.money_text(_md, _bd)
+_hp = fresh()
+_txt = _hp.execute('fyMoney(%s, %s)' % (repr(float(_md)), repr(float(_bd))))
+check('A7b that problem now shows %s (the 12 digits give %s with a bound of %s; the exact answer is %s): fyHalf drops a last '
+      'digit that the bound does not decide, in the model and in the program'
+      % (_txt, _md, M12.mp.nstr(M12.mp.mpf(str(_bd)), 3), M12.mp.nstr(_ex, 14)),
+      _sh[0] == 'E' and abs(M12.mp.mpf(str(_sh[1])) * 10 ** _sh[2] - _ex) <= abs(_ex) * M12.mp.mpf('1e-5') and 'E' in _txt,
+      (_sh, _txt))
+
 # ---- the scaled sign of the rate search ----
 bad = []
 for k in range(1500):
@@ -666,9 +680,13 @@ h, res_, err = run(lambda h: (h.tap(*K6), h.press('Enter'), h.choose(4), h.choos
                               h.press('Enter'), h.choose(4), h.choose(5), h.press('Enter'), h.choose(4), h.choose(4),
                               h.press('Enter'), h.choose(4), h.choose(1)))
 titles = [t for p in pages(h, 'fyDraw') for t in alltext(p)[:2]]
-check('B6 Settings: Cancel; Begin makes the answer "?" again and the title "Begin, 12 a year" in orange; periods a year 0, 2.5 and 366 '
-      'refused, Cancel, 4 kept; compound shows ", C"; simple; End', 'Begin, 12 a year' in titles and 'Begin, 4 a year, C' in titles
-      and 'End, 4 a year' in titles and len(h.msgboxes) == 3 and G(h, 'fyPY') == 4 and G(h, 'fyBeg') == 0 and G(h, 'fyOC') == 0
+tops = set(alltext(p)[0] for p in pages(h, 'fyDraw'))
+check('B6 Settings: Cancel; Begin makes the answer "?" again and the second line "Begin mode, 12 periods a year" in orange; periods a '
+      'year 0, 2.5 and 366 refused, Cancel, 4 kept; compound shows ", odd period: compound (C)"; simple; End; and the top line of every '
+      'page reads Roger\'s "Adapted from the Classic 12C and HP 95/100/200 Financial Solver"',
+      'Begin mode, 12 periods a year' in titles and 'Begin mode, 4 periods a year, odd period: compound (C)' in titles
+      and 'End mode, 4 periods a year' in titles and tops == {'Adapted from the Classic 12C and HP 95/100/200 Financial Solver'}
+      and len(h.msgboxes) == 3 and G(h, 'fyPY') == 4 and G(h, 'fyBeg') == 0 and G(h, 'fyOC') == 0
       and '?' in alltext(pages(h, 'fyDraw')[3]) and not err, (titles[-12:], [m.text for m in h.msgboxes], err))
 want_ex = {1: (4, '1,380.51'), 2: (1, '328'), 3: (2, '1.609139'), 4: (5, '1,281.34'), 5: (4, MINUS + '135.17'), 6: (2, '10.00')}
 bad = []
@@ -769,7 +787,7 @@ hw.execute('fyLastPay()'); hw.execute('fyDraw()')
 wide_txt = [t for p in hw.pages for t in alltext(p)]
 check('B14 the page at its widest numbers was drawn (n 99,999.9999, i -99.999999 and 9,999.999999, money -9,999,999,999.99, 365 a year, '
       'Begin, C, the widest lines of the panel, and a last payment whose line was too wide for its amounts): %d texts' % len(wide_txt),
-      MINUS + '9,999,999,999.99' in wide_txt and 'Begin, 365 a year, C' in wide_txt and '99,999.9999' in wide_txt
+      MINUS + '9,999,999,999.99' in wide_txt and 'Begin mode, 365 periods a year, odd period: compound (C)' in wide_txt and '99,999.9999' in wide_txt
       and any(t.endswith('full payments, then this smaller one.') for t in wide_txt), wide_txt[-6:])
 # the message boxes at their widest numbers
 hm = fresh()

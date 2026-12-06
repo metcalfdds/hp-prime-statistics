@@ -114,6 +114,9 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      read LNP1(0.5) = 0.405465108108 and EXPM1(0.5) = 0.6487212707 on the Virtual Calculator 2.4, build 2025-09-15
      (its docs/commands/results.tsv, 13 Sep 2026).  The harness had neither command, so FinanceLab beta ver01's
      time-value routines (6 Dec 2026, round 56), which use them to keep 12 digits at small rates, could not run.
+     Read again by our own probe, diagnostics/FinProbe_beta1.txt, on the Virtual Calculator 2.4.2, build 2026-09-09
+     (6 Dec 2026): LNP1(0.5) = 0.405465108108, EXPM1(0.5) = 0.6487212707, LNP1(1E-10) = 9.9999999995E-11,
+     EXPM1(1E-10) = 1.00000000005E-10, LNP1(-0.999) = -6.90775527898, EXPM1(-30) = -1 (verify/round56/vc_record_FinanceLab.txt).
      MODELLED: LNP1 and EXPM1 are Python's math.log1p and math.expm1 (an argument of -1 or less for LNP1 raises).
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.

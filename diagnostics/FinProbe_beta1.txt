@@ -1,0 +1,81 @@
+#pragma mode( separator(.,;) integer(h32) )
+// FinProbe beta1 -- a diagnostic for FinanceLab (round 56), 6 Dec 2026.
+// It puts to the calculator itself the questions that the PC harness
+// cannot answer: what LNP1 and EXPM1 give (fact 14 of prime_facts_v1.py
+// rests on hp-prime-kit's reading), and what the Prime's own Finance
+// functions answer for FinanceLab's examples, under their names of the
+// User Guide (CalcPMT, CalcFV, CalcPV, CalcNbPmt, CalcIPYR) and of
+// hp-prime-kit's reading (TvmPMT and so on).  Each call goes through
+// EXPR inside IFERR, so a name the firmware does not know shows
+// "error" and stops nothing.  Two pages; any key turns to the next.
+// Not one of the Statisticles; it is run once and then deleted.
+//
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+// forensic, clinical or legal use; do not rely on its results for legal
+// purposes.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+
+EXPORT FZ_VALS;
+
+// one call, as text; "error" when the calculator refuses it
+fzTry(fzS)
+BEGIN
+  LOCAL fzR;
+  fzR := "error";
+  IFERR
+    fzR := STRING(EXPR(fzS));
+  THEN
+    fzR := "error";
+  END;
+  RETURN fzR;
+END;
+
+// one page of lines: a label and the answer under it
+fzPage(fzT, fzL, fzA, fzB)
+BEGIN
+  LOCAL fzK, fzY;
+  RECT_P(G0, 0, 0, 319, 239, #FFFFFFh, #FFFFFFh);
+  TEXTOUT_P(fzT, G0, 4, 2, 2, #003CC8h, 312);
+  fzY := 22;
+  FOR fzK FROM fzA TO fzB DO
+    TEXTOUT_P(fzL(fzK) + " = " + FZ_VALS(fzK), G0, 4, fzY, 2, #000000h, 314);
+    fzY := fzY + 17;
+  END;
+  WAIT(-1);
+END;
+
+EXPORT FinProbe()
+BEGIN
+  LOCAL fzQ, fzL, fzK;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings
+  // the questions, as the calculator reads them
+  fzQ := {"LNP1(0.5)", "EXPM1(0.5)", "LNP1(1E-10)", "EXPM1(1E-10)",
+    "LNP1(-0.999)", "EXPM1(-30)",
+    "CalcPMT(360,5.25,-250000,0)", "TvmPMT(360,5.25,-250000,0)",
+    "CalcPMT(360,0.4375,-250000,0,1,1,0)", "CalcPMT(360,0.4375,-250000,0,1,1,1)",
+    "CalcNbPmt(10.5,35000,-325,0)", "CalcIPYR(32,-6000,0,10000,4,4,0)",
+    "CalcFV(24,6.25,0,-50,12,12,1)", "CalcPMT(36+16/30,5,4500,0)",
+    "CalcIPYR(2,-1000,2300,-3620,1,1,0)", "TvmIPYR(2,-1000,2300,-3620,1,1,0)",
+    "TvmFV(12,5,-1000,0)", "TvmNbPmt(5,-1000,0,1051.16)",
+    "CalcPV(60,5.5,-300,0)", "CalcFV(360,6.5,150000,-948.10)"};
+  // the labels on the screen: short, so that each line fits
+  fzL := {"LNP1(0.5)", "EXPM1(0.5)", "LNP1(1E-10)", "EXPM1(1E-10)",
+    "LNP1(-0.999)", "EXPM1(-30)",
+    "CalcPMT mortgage", "TvmPMT mortgage",
+    "CalcPMT 1/yr End", "CalcPMT 1/yr Begin",
+    "CalcNbPmt ex. 2", "CalcIPYR ex. 3",
+    "CalcFV ex. 4", "CalcPMT ex. 5",
+    "CalcIPYR ex. 6", "TvmIPYR ex. 6",
+    "TvmFV kit", "TvmNbPmt kit",
+    "CalcPV guide", "CalcFV guide"};
+  FZ_VALS := {};
+  FOR fzK FROM 1 TO SIZE(fzQ) DO
+    FZ_VALS(fzK) := fzTry(fzQ(fzK));
+  END;
+  fzPage("FinProbe 1 of 2", fzL, 1, 10);
+  fzPage("FinProbe 2 of 2", fzL, 11, 20);
+  RETURN "FinProbe: 20 answers in FZ_VALS";
+END;
