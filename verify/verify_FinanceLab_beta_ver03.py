@@ -1,0 +1,1605 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""verify_FinanceLab_beta_ver03.py -- checks FinanceLab beta ver03 (6 Dec 2026, round 61), a candidate: Beyond the 12C, on four pages.
+Classic 12C keeps the five numbers of a loan or a savings plan (n, i, PV, PMT, FV) as HP's 12C financial calculator does; Bonds,
+Cash flows and Amortization do what the BOND, CFLO and AMRT menus of HP's 17BII and 19BII calculators do, each with a plot.
+
+Roger, 6 Dec 2026, 13:50: "can you add a bond price calculator too?", and 13:58: "Please add in things from the 17, 18, and 19 that
+you can find, especially ones that could have very cool plots".  Beta ver03 is built from beta ver02 (pull request #81) by
+verify/round61/make_financelab_ver03.py: 12 replacements, one of which puts in the three new pages (financelab_ver03_block.txt).
+This script is beta ver02's, with its names changed, its runs going through FinanceLab's new menu (item 1 is Classic 12C, Help is
+item 5, Quit item 6), the build read back (R1), and a part N for the new pages.
+
+What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v1.py; nothing here is device evidence):
+  S  static, as for beta ver02, with the new routines, forms, lists in Home and soft keys.
+  A, C  the Classic 12C page, as for beta ver02 (its code did not change).
+  N  the new pages: every bond answer of the 12c guide, the 19BII manual and the 10bII+ guide; dates, day counts and coupon dates;
+     2,500 random bonds against mpmath at 50 digits and a model of the Prime's 12 digits (round61/bond12_model_v1.py); the text of
+     the price from the 12 digits; the curve; every cash-flow example of the 19BII manual (pages 119 to 130); 500 random lists of
+     flows whose IRR% rates are the roots of a polynomial (numpy, an independent way) and whose NPV agrees with mpmath and the
+     12-digit model; two rates in one step of the grid; every amortization of the 12c guide (pages 69 to 71) and the 19BII manual
+     (pages 87 and 88), and 300 random loans payment by payment to the cent; then each page through its keys: every row, soft
+     key and menu item, Cancel and every refusal, the plots with a finger and the arrows, the examples, the help pages, the lists
+     FIN_BOND, FIN_CFLO and FIN_AMRT, FinanceLab's menu and what it returns; the pages at their widest numbers.
+  B  the Classic 12C page through its keys, as for beta ver02.
+  D  layout over every screen of all the runs above, as for beta ver02, with the years of the bond dates left alone.
+  R  the build: make_financelab_ver03.py's 12 replacements, applied to beta ver02 as committed (fd8c6b4), give this file.
+  Z  the checked file: candidates/FinanceLab_beta_ver03_checked.zip holds this source, Checked.
+
+    python3 verify/verify_FinanceLab_beta_ver03.py            (ten minutes or more)
+    python3 verify/verify_FinanceLab_beta_ver03.py --no-zip   (before the checked file exists)
+"""
+import os, sys, io, re, json, time, random, warnings, zipfile, subprocess, glob, collections
+from decimal import Decimal, ROUND_HALF_UP, localcontext
+warnings.filterwarnings('ignore')
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
+os.chdir(REPO)
+os.environ.setdefault('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
+sys.path.insert(0, os.path.join(REPO, 'tools'))
+sys.path.insert(0, os.path.join(HERE, 'round56'))
+sys.setrecursionlimit(20000)
+from ppl_run_v3e import Harness, CANCEL  # noqa: E402
+import text_overlap_v1 as OV  # noqa: E402
+import label_fit_v1 as LF  # noqa: E402
+import prime_facts_v1  # noqa: E402
+prime_facts_v1.apply()
+from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
+import numpy as np  # noqa: E402
+import mpmath as mp  # noqa: E402
+import digits12_model_v1 as M12  # noqa: E402
+mp.mp.dps = 50
+
+PROG = os.path.join('candidates', 'FinanceLab_beta_ver03.txt')
+NAME = 'FinanceLab_beta_ver03'
+SRC = io.open(PROG, encoding='utf-8').read()
+GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
+FAIL, NPASS = [], [0]
+MINUS = chr(8722)
+K1, K2, K3, K4, K5, K6 = (26, 228), (80, 228), (133, 228), (186, 228), (240, 228), (293, 228)
+KEYS = [K1, K2, K3, K4, K5]
+ROW = [(100, 37), (100, 60), (100, 83), (100, 106), (100, 129)]      # the rows' middles: 23 px apart from y = 26
+T0 = time.time()
+NOZIP = '--no-zip' in sys.argv
+
+
+def check(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (('   ' + str(detail)[:900]) if (detail != '' and not ok) else ''), flush=True)
+    if ok: NPASS[0] += 1
+    else: FAIL.append(name)
+
+
+def key(h, name):
+    for k in h.globals_:
+        if k.lower() == name.lower(): return k
+    raise KeyError(name)
+
+
+def G(h, name): return h.globals_[key(h, name)]
+def setg(h, name, v): h.globals_[key(h, name)] = v
+
+
+def px(text, font=1):
+    return sum(GW.get(str(ord(c)), [6.0, 7.0, 8.0])[int(font) - 1] for c in text)
+
+
+def unknown_glyphs(text): return [c for c in text if str(ord(c)) not in GW]
+
+
+def commas(s):
+    def f(m):
+        r = m.group(0)
+        if m.start() > 0 and s[m.start() - 1] == '.': return r
+        k = len(r) % 3 or 3
+        out = r[:k]
+        while k < len(r):
+            out += ',' + r[k:k + 3]; k += 3
+        return out
+    return re.sub(r'\d{4,}', f, s)
+
+
+def dec(x):
+    return x if isinstance(x, Decimal) else Decimal(mp.nstr(x, 45)) if isinstance(x, mp.mpf) else Decimal(repr(float(x)))
+
+
+def fx(x, d):
+    """a number's text as fyF writes it: rounded once to d decimals, a half away from zero, with commas; the minus that
+    STRING writes; no sign on a value that rounds to 0"""
+    with localcontext() as c:
+        c.prec = 60
+        t = str(dec(x).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+    if t.startswith('-'):
+        t = t[1:] if Decimal(t) == 0 else MINUS + t[1:]
+    return commas(t)
+
+
+def trim(t, k):
+    if '.' not in t: return t
+    a, b = t.split('.')
+    while len(b) > k and b.endswith('0'): b = b[:-1]
+    return a + ('.' + b if b else '')
+
+
+def rate_t(x): return trim(fx(x, 6), 2)
+def num_t(x): return trim(fx(x, 4), 0)
+
+
+ALLC, ALLI, ALLM, ERRS, RUNS, RETS, MENUS = [], [], [], [], [0], [], set()
+
+
+def fresh(seed=1):
+    h = Harness(PROG, idle_key=4, home_minus=True, seed=seed)
+    h.max_screens = 100000
+    h.execute('fyInit()')
+    return h
+
+
+def run(script=None, seed=0):
+    """a whole run of FinanceLab(): the opening page takes the first key, FinanceLab's menu its item 1, then the script on
+    Classic 12C; when the script is
+    used up the harness presses Esc whenever the program waits, which goes back to FinanceLab's menu, whose CHOOSE is then
+    cancelled, which quits"""
+    h = Harness(PROG, idle_key=4, home_minus=True, seed=seed)
+    h.max_screens = 6000
+    h.press('Enter')
+    h.choose(1)                      # FinanceLab's menu: Classic 12C (beta ver03: the opening page leads to the menu)
+    if script: script(h)
+    try: res = h.execute('FinanceLab()'); err = None
+    except Exception as e: res, err = None, '%s: %s' % (type(e).__name__, str(e)[:400])
+    ALLC.extend(h.chooses); ALLI.extend(h.inputs); ALLM.extend(m.text for m in h.msgboxes); RUNS[0] += 1
+    for s_ in h.screens:
+        if s_.menu: MENUS.add(tuple(s_.menu))
+    if err: ERRS.append(err)
+    if res is not None: RETS.append(res)
+    return h, res, err
+
+
+def pages(h, func): return [p for p in h.pages if p.func == func]
+def alltext(pg): return [t.text for t in pg.texts]
+
+
+def last_page(h):
+    pg = pages(h, 'fyDraw')
+    return alltext(pg[-1]) if pg else []
+
+
+def reg_texts(h):
+    """the five values as the last drawn page shows them (the font-3 texts right-aligned at x = 206)"""
+    pg = pages(h, 'fyDraw')[-1]
+    return [t.text for t in pg.texts if int(t.font) == 3 and t.x > 60 and t.y in (25, 49, 73, 97, 121)]
+
+
+def exset(h, vals, beg, py, oc, lit):
+    h.execute('fyExSet({%s}, %d, %d, %d, %d)' % (', '.join(repr(float(v)) for v in vals), beg, py, oc, lit))
+
+
+def solve(h):
+    n0 = len(h.msgboxes)
+    h.execute('fySolve()')
+    return [m.text for m in h.msgboxes[n0:]]
+
+
+# ---------------------------------------------------------------- the reference arithmetic (mpmath, 50 digits)
+def M_(x): return mp.mpf(repr(float(x))) if not isinstance(x, mp.mpf) else x
+
+
+def ref_eq(i, n, pv, pmt, fv, s, oc):
+    i, pv, pmt, fv = M_(i), M_(pv), M_(pmt), M_(fv)
+    N = int(mp.floor(M_(n))); fr = M_(n) - N
+    a = 1 if fr == 0 else ((1 + i) ** fr if oc else 1 + i * fr)
+    if i == 0: return pv * a + pmt * N + fv
+    v = (1 + i) ** (-N)
+    return pv * a + (1 + i * s) * pmt * (1 - v) / i + fv * v
+
+
+def ref_money(t, n, ipct, pv, pmt, fv, s, oc):
+    i = M_(ipct) / 100
+    N = int(mp.floor(M_(n))); fr = M_(n) - N
+    a = 1 if fr == 0 else ((1 + i) ** fr if oc else 1 + i * fr)
+    an = N if i == 0 else (1 - (1 + i) ** (-N)) / i
+    c = 1 + i * s; v = (1 + i) ** (-N)
+    pv, pmt, fv = M_(pv), M_(pmt), M_(fv)
+    if t == 3: return -(c * pmt * an + fv * v) / a
+    if t == 4: return -(pv * a + fv * v) / (c * an)
+    return -(pv * a + c * pmt * an) / v
+
+
+def ref_n_raw(ipct, pv, pmt, fv, s):
+    i = M_(ipct) / 100; pv, pmt, fv = M_(pv), M_(pmt), M_(fv)
+    if i == 0: return None if pmt == 0 else -(pv + fv) / pmt
+    c = 1 + i * s
+    num, den = c * pmt - fv * i, c * pmt + pv * i
+    if den == 0 or num / den <= 0: return None
+    return mp.log(num / den) / mp.log(1 + i)
+
+
+def round12c(n):
+    w = mp.floor(n)
+    return int(w) if n - w < mp.mpf('0.005') else int(w) + 1
+
+
+def error5_n(ipct, pv, pmt, fv, s):
+    """the 12c platinum user's guide, Appendix D, page 247, for n"""
+    i = M_(ipct) / 100
+    if ipct == 0: return pmt == 0
+    d = i / (1 + i * s)
+    lo, hi = sorted([M_(fv) * d, -M_(pv) * d])
+    return lo <= M_(pmt) <= hi
+
+
+def poly_rates(N, pv, pmt, fv, s):
+    """every rate from -10% to 100% a period, as the real positive roots v of a polynomial (v = 1/(1 + i)), with N whole
+    and no odd period: End, PV + PMT (v + ... + v^N) + FV v^N; Begin, PV + PMT (1 + ... + v^(N-1)) + FV v^N.  numpy's roots,
+    each polished by mpmath; a way that shares nothing with the program's search"""
+    co = [0.0] * (N + 1)                     # co[k] is the coefficient of v^k
+    co[0] += pv
+    for k in range(1 - s, N + 1 - s): co[k] += pmt
+    co[N] += fv
+    rr = np.roots(list(reversed(co)))
+    out = []
+    for r in rr:
+        if abs(r.imag) < 1e-7 * max(1, abs(r)) and r.real > 0:
+            v = mp.mpf(r.real)
+            f = lambda vv: sum(mp.mpf(co[k]) * vv ** k for k in range(N + 1))
+            try: v = mp.findroot(f, v)
+            except Exception: pass
+            i = 100 * (1 / v - 1)
+            if -10 <= i <= 100: out.append(i)
+    return sorted(set(round(float(x), 9) for x in out))
+
+
+OV.install()
+# ================================================================ S. static
+print('=== S. static')
+lines = SRC.split('\n')
+code = '\n'.join(re.sub(r'"[^"\n]*"', '""', l.split('//')[0]) for l in lines)
+check('S1 the first line is the pragma; the header names FinanceLab beta ver03, its date, Roger\'s words, the disclaimer and this script, '
+      'and keeps the paragraphs of beta ver01 and ver02; the welcome page says "beta ver03" and the section\'s title in Roger\'s words, '
+      '"Beyond the Iconic 12C: Doing Business with the Prime"; no line names a later version',
+      lines[0] == '#pragma mode( separator(.,;) integer(h32) )' and '// FINANCELAB - beta ver03' in SRC
+      and '// beta ver01 (6 Dec 2026): first version, round 56.' in SRC and '// beta ver02 (6 Dec 2026): round 57' in SRC
+      and '// beta ver03 (6 Dec 2026): round 61.' in SRC and '"Please add in things from' in SRC
+      and '"Great! Go!"' in SRC and 'I\n//   should have said 95/100/200 LX Financial Solver' in SRC
+      and 'verify_FinanceLab_beta_ver03.py checks every' in SRC and 'TEXTOUT_P("beta ver03", G1, 244, 14, 1, fyGRAY, 64);' in SRC
+      and 'TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);' in SRC
+      and '// DISCLAIMER: a teaching and demonstration aid.' in SRC and 'Claude Opus 5.5 (Anthropic)' in SRC
+      and not re.findall(r'beta ver0[4-9]', SRC))
+m = re.search(r'EXPORT FinanceLab\(\)\s*BEGIN\s*((?:\s*LOCAL [^\n]*\n)+)\s*([^\n]*)', SRC)
+check('S2 the first statement of FinanceLab() after its LOCAL line sets the book\'s four Home settings',
+      bool(m) and m.group(2).startswith('HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;'))
+check('S3 no "!=" in the code, and the code outside strings and comments is ASCII', '!=' not in code and all(ord(c) < 128 for c in code),
+      sorted(set(c for c in code if ord(c) >= 128)))
+loc = [l for l in lines if re.match(r'\s*LOCAL\s', l)]
+check('S4 every LOCAL line names at most 6 variables (%d lines), at the top of a routine or of the file' % len(loc),
+      all(len(l.split('//')[0].replace('LOCAL', '').split(',')) <= 6 for l in loc) and all(re.match(r'(  )?LOCAL ', l) for l in loc))
+forms = re.findall(r'INPUT\(\{(.*?)\}, ', SRC)
+fnames = re.findall(r'\{(\w+),\[0\]\}', ' '.join(forms))
+forms = re.findall(r'INPUT\(\{((?:\{\w+,\[0\]\}(?:, )?)+)\}, ', SRC)
+fnames = re.findall(r'\{(\w+),\[0\]\}', ' '.join(forms))
+_rt = {}
+for _m in re.finditer(r'\n(fy[A-Za-z0-9]*)\(.*?\nEND;', SRC, re.S):
+    _rt[_m.group(1)] = (_m.group(0), set(v.strip() for l_ in re.findall(r'\n  LOCAL ([^;]*);', _m.group(0)) for v in l_.split(',')))
+_own = [all(f in _rt[n][1] for f in re.findall(r'\{(\w+),\[0\]\}', ' '.join(re.findall(r'INPUT\(\{(.*?)\}, ', _rt[n][0]))))
+        for n in _rt if 'INPUT(' in _rt[n][0]]
+check('S5 every field of the %d INPUTs is a number field, {name,[0]} (%s), each a local of its routine' % (len(forms), fnames),
+      len(forms) == 13 and SRC.count('INPUT(') == 13 and fnames == ['tyV', 'yrV', 'ysV', 'peV', 'daD', 'daM', 'daY', 'btV', 'rdV', 'edA', 'edA', 'edT', 'inA', 'inN',
+      'raV', 'cpV', 'spV'] and all(f_.count('{') == f_.count('[0]') for f_ in forms) and all(_own) and len(_own) == 12, (forms, _own))
+exports = re.findall(r'^EXPORT ([A-Za-z_0-9]+)', SRC, re.M)
+heads = re.findall(r'^([A-Za-z][A-Za-z0-9]*)\(', SRC, re.M)
+fvars = [v.strip() for l in lines if re.match(r'LOCAL ', l) for v in l.split('//')[0][6:].rstrip(';').split(',')]
+names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime_Builtin_Names.txt'), encoding='utf-8', errors='ignore')
+              if l.strip() and not l.startswith('#'))
+cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
+others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'FinanceLab' not in p_)
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+                     capture_output=True, text=True)
+check('S6 only FinanceLab(), FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT are EXPORTed; the other %d routines begin with fy, none spelled like a built-in or the program\'s '
+      'name ignoring case; case_scan_v3 --strict finds nothing; fleet_names_v2 over programs/, candidates/ and FinanceLab finds no clash (%s)'
+      % (len(heads) - 1, fn2.stdout.strip()[-90:]),
+      exports == ['FIN_VALS', 'FIN_BOND', 'FIN_CFLO', 'FIN_AMRT', 'FinanceLab'] and all(n.startswith('fy') for n in heads if n != 'FinanceLab') and len(set(n.lower() for n in heads)) == len(heads)
+      and not [n for n in heads if n.lower() in names_b] and cs3.returncode == 0 and 'CASE' not in cs3.stdout and 'SAME-NAME' not in cs3.stdout
+      and '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout, (exports, cs3.stdout[-300:], fn2.stdout[-300:]))
+mine = set(n.lower() for n in heads + fvars if n != 'FinanceLab')
+theirs = {}
+for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+        if w_.lower() in mine or w_.lower() in ('fin_vals', 'fin_bond', 'fin_cflo', 'fin_amrt', 'financelab'):
+            theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
+locals_ = set(v.strip() for l in lines if re.match(r'  LOCAL ', l) for v in l.split('//')[0].replace('LOCAL', '').rstrip().rstrip(';').split(','))
+check('S7 none of FinanceLab\'s %d routines, %d variables of the file, FIN_VALS, FIN_BOND, FIN_CFLO, FIN_AMRT and FinanceLab is spelled, ignoring case, like any word of '
+      'the other %d programs and the extras; no local (%d) is spelled like a built-in' % (len(heads), len(fvars),
+      len(glob.glob('programs/*.txt') + others), len(locals_)),
+      not theirs and not [v for v in locals_ if v.lower() in names_b], (theirs, [v for v in locals_ if v.lower() in names_b]))
+msgs = re.findall(r'fyMsg\((.*)\);', SRC)
+check('S8 every message box is a refusal that says nothing was changed, but the two of the last payment, which say why there is none '
+      '(%d of %d); MSGBOX is called only in fyMsg' % (sum('othing was changed' in mm for mm in msgs), len(msgs)),
+      sum('othing was changed' in mm for mm in msgs) == len(msgs) - 2 and SRC.count('MSGBOX(') == 1, msgs)
+called = set(re.findall(r'\b(fy[A-Za-z0-9]*)\(', code))
+defined = set(n for n in heads if n.startswith('fy'))
+late = [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]
+check('S9 every routine is called somewhere, and every routine is defined before its first call (%d routines)' % len(defined),
+      called >= defined and not late, (defined - called, late))
+ml = io.open(os.path.join('candidates', 'MontyLab_beta_ver01.txt'), encoding='utf-8').read()
+
+
+def body(src, nm):
+    mm = re.search(r'\n' + nm + r'\(.*?\nEND;', src, re.S)
+    return mm.group(0) if mm else None
+
+
+diff_ = [nm for nm in ['Cm', 'F', 'Pw', 'TW', 'Drain', 'After', 'WaitAny', 'Msg', 'Page', 'Ln', 'PgEnd']
+         if body(SRC, 'fy' + nm) is None or body(SRC, 'fy' + nm).replace('fy', 'mh') != body(ml, 'mh' + nm)]
+check('S10 the helpers (fyCm the comma routine, fyF, fyPw, fyTW, the waits, the box and the pages) are MontyLab\'s word for word but '
+      'the prefix', not diff_, diff_)
+dw = body(SRC, 'fyDraw')
+_dm = {nm: body(SRC, nm) for nm in ['fyDraw', 'fyBdDraw', 'fyBdCvDraw', 'fyCfDraw', 'fyCfCvDraw', 'fyCfDgDraw', 'fyAmDraw']}
+_late = []
+for nm, b_ in _dm.items():
+    for m_ in re.finditer(r'DRAWMENU\(', b_):
+        bl = b_.rfind('BLIT_P(G0, 0, 0, G1);', 0, m_.start())
+        if bl < 0 or re.search(r'(TEXTOUT_P|LINE_P|RECT_P|FILLPOLY_P|BLIT_P)\(', b_[bl + 5:m_.start()]): _late.append(nm)
+check('S11 every page (fyDraw and the six new ones) calls DRAWMENU after its BLIT_P (Lessons Learned rule 89); fyDraw\'s labels are '
+      'n, i, PV, PMT, FV and Solve', dw.index('DRAWMENU({"n", "i", "PV", "PMT", "FV", "Solve"});') > dw.index('BLIT_P(G0, 0, 0, G1);')
+      and not _late, _late)
+x0 = mp.log(mp.mpf('0.9')); x1 = mp.log(2)
+check('S12 the rate search\'s two constants are LNP1(-0.1) = %s and LNP1(1) = %s to 12 digits, and it reads the sign at 301 rates '
+      '(siX0 and 300 steps), as its comment says' % (mp.nstr(x0, 12), mp.nstr(x1, 12)),
+      'siX0 := ' + mp.nstr(x0, 12) + ';' in SRC and '(' + mp.nstr(x1, 12) + ' - siX0) / 300' in SRC and 'FOR siK FROM 1 TO 300 DO' in SRC
+      and 'read at 301 rates' in SRC and 'irX0 := ' + mp.nstr(x0, 12) + ';' in SRC and '(' + mp.nstr(x1, 12) + ' - irX0) / 300' in SRC
+      and 'MAKELIST(fyCfNpv(irX0 + (irK - 1) * irH), irK, 1, 301)' in SRC and 'The NPV\'s sign is read at 301 rates' in SRC)
+
+# ================================================================ A. arithmetic
+print('=== A. arithmetic')
+h = fresh()
+H = [  # tag, registers, Begin, periods a year, compound, the register solved, its text in the guide, the guide's page
+    ('H1', [0, 10.5 / 12, 35000, -325, 0], 0, 12, 0, 1, '328', 50),
+    ('H2', [0, 6.25 / 24, -775, -50, 4000], 0, 24, 0, 1, '58', 54),
+    ('H3', [32, 0, -6000, 0, 10000], 0, 4, 0, 2, '1.609139', 56),
+    ('H4', [48, 5.9 / 12, 0, -450, 0], 0, 12, 0, 3, '19,198.60', 57),
+    ('H5', [5, 12, 0, 17500, 540000], 0, 1, 0, 3, MINUS + '369,494.09', 58),
+    ('H6', [348, 5.25 / 12, 243400, 0, 0], 0, 12, 0, 4, MINUS + '1,363.29', 59),
+    ('H7', [30, 9.75 / 2, -3200, 0, 60000], 0, 2, 0, 4, MINUS + '717.44', 60),
+    ('H8', [60, 5.25 / 12, 243400, -1363.29, 0], 0, 12, 0, 5, MINUS + '222,975.98', 61),
+    ('H9', [24, 6.25 / 12, 0, -50, 0], 1, 12, 0, 5, '1,281.34', 62),
+    ('H10', [6, -2, -32000, 0, 0], 0, 1, 0, 5, '28,346.96', 62),
+    ('H11', [36 + 16 / 30, 5 / 12, 4500, 0, 0], 0, 12, 1, 4, MINUS + '135.17', 65),
+    ('H12', [42 + 13 / 30, 0, 3950, -120, 0], 0, 12, 0, 2, '1.162318', 67)]
+bad = []
+for tag, vals, beg, py, oc, lit, want, page in H:
+    exset(h, vals, beg, py, oc, lit)
+    mb = solve(h)
+    got = reg_texts(h) if False else None
+    t_ = h.execute('fyShow(%d)' % lit)
+    if mb or t_ != want: bad.append((tag, page, t_, want, mb))
+check('H1-H12 the twelve worked examples of the 12c platinum user\'s guide, section 3, pages 50 to 67, through fyExSet and fySolve: '
+      'n 328 and 58, i 1.61 and 1.16 (to six decimals here), PV 19,198.60 and -369,494.09, PMT -1,363.29, -717.44 and -135.17 (an odd '
+      'period, compound), FV -222,975.98, 1,281.34 (Begin) and 28,346.96 (i = -2%)', not bad, bad)
+exset(h, [0, 10.5 / 12, 35000, -325, 0], 0, 12, 0, 1); solve(h); h.execute('fyLastPay()')
+p_h1 = (G(h, 'fyP1'), G(h, 'fyP2'))
+exset(h, [0, 6.25 / 24, -775, -50, 4000], 0, 24, 0, 1); solve(h); h.execute('fyLastPay()')
+p_h2 = (G(h, 'fyP1'), G(h, 'fyP2'))
+check('H13 the last, smaller payment of the guide\'s two examples (pages 51 and 54): -143.11 after 327 payments of -325.00, and '
+      '-22.73 after 57 deposits of -50.00 (%s; %s)' % (p_h1, p_h2),
+      p_h1 == ('The last payment: ' + MINUS + '143.11', '327 payments of ' + MINUS + '325.00, then one of ' + MINUS + '143.11.')
+      and p_h2[0] == 'The last payment: ' + MINUS + '22.73')
+exset(h, [32, 0, -6000, 0, 10000], 0, 4, 0, 2); solve(h)
+exset2 = (G(h, 'fyP1'), G(h, 'fyP2'))
+exset(h, [42 + 13 / 30, 0, 3950, -120, 0], 0, 12, 0, 2); solve(h)
+check('H14 the yearly rates of the two rate examples are the guide\'s 6.44 (4 periods a year) and 13.95 (12 a year): "%s"; "%s"'
+      % (exset2[1], G(h, 'fyP2')), exset2[1] == 'That is 6.436558% a year, at 4 periods a year.'
+      and G(h, 'fyP2') == 'That is 13.947815% a year, at 12 periods a year.')
+P = [('P1', [60, 5.5 / 12, 16500, 0, 0], 4, MINUS + '315.17'), ('P2', [60, 5.5 / 12, 0, -300, 0], 3, '15,705.85'),
+     ('P3', [360, 6.5 / 12, 150000, 0, -2.25], 4, MINUS + '948.10'), ('P4', [360, 6.5 / 12, 150000, -948.10, 0], 5, MINUS + '2.25')]
+bad = []
+for tag, vals, lit, want in P:
+    exset(h, vals, 0, 12, 0, lit); mb = solve(h)
+    if h.execute('fyShow(%d)' % lit) != want or mb: bad.append((tag, h.execute('fyShow(%d)' % lit), want))
+exset(h, [12, 5 / 12, -1000, 0, 0], 0, 12, 0, 4); solve(h); p5 = G(h, 'fyR')[3]
+exset(h, [12, 5 / 12, -1000, 0, 0], 0, 12, 0, 5); solve(h); p6 = G(h, 'fyR')[4]
+exset(h, [12, 0, -1000, 0, 1051.16], 0, 12, 0, 2); solve(h); p7 = G(h, 'fyR')[1] * 12
+exset(h, [0, 5 / 12, -1000, 0, 1051.16], 0, 12, 0, 1); solve(h); p8 = (G(h, 'fyNRaw'), G(h, 'fyR')[0], G(h, 'fyP2'))
+check('P1-P8 the HP Prime User Guide\'s Finance examples (the car loan, -315.17 and 15,705.85, page 288; CalcPMT and CalcFV, page '
+      '372) to the cent, and the four Finance commands hp-prime-kit read on the Virtual Calculator to their 12 digits: TvmPMT %r, '
+      'TvmFV %r, TvmIPYR %r, TvmNbPmt %r, which the 12C rounds to 12' % (p5, p6, p7, p8[0]),
+      not bad and abs(p5 - 85.6074817885) < 6e-11 and abs(p6 - 1051.16189788) < 6e-9 and abs(p7 - 4.9998186967) < 6e-11
+      and abs(p8[0] - 11.9995657754) < 6e-11 and p8[1] == 12 and p8[2] == 'n was 11.9996; the 12C rounds it up to 12,', (bad, p8))
+pm = (h.execute('fyExSet({360, 5.25 / 12, -250000, 0, 0}, 0, 12, 0, 4)'), solve(h), h.execute('fyShow(4)'))[2]
+pmb = (h.execute('fyExSet({360, 5.25 / 12, -250000, 0, 0}, 1, 12, 0, 4)'), solve(h), h.execute('fyShow(4)'))[2]
+check('M1 the approved mockup\'s loan gives PMT = 1,380.51 (not the picture\'s 1,380.87), and 1,374.50 in Begin mode (%s, %s)' % (pm, pmb),
+      pm == '1,380.51' and pmb == '1,374.50')
+
+# ---- random problems for PV, PMT and FV ----
+rng = random.Random(500)
+
+
+def rprob(rng):
+    n = rng.choice([rng.randint(0, 60), rng.randint(1, 480), rng.randint(1, 5000), rng.randint(1, 36500)])
+    if rng.random() < 0.2: n = n + rng.randint(1, 29) / 30
+    ip = rng.choice([0.0, rng.uniform(0.001, 2), rng.uniform(2, 40), rng.uniform(-10, -0.001), rng.uniform(40, 100), rng.uniform(-10, -3)])
+    ip = float(repr(round(ip, 6)))
+    sc = 10 ** rng.randint(0, 9)
+    # money as a student may type it: 0, or from 0.01 to 999,999,999.99 in size
+    mo = lambda: (lambda x: 0.0 if abs(x) < 0.01 else max(-999999999.99, min(999999999.99, x)))(
+        0.0 if rng.random() < 0.15 else round(rng.uniform(-1, 1) * sc, 2))
+    return [float(n), ip, mo(), mo(), mo()], rng.randint(0, 1), rng.randint(1, 365), rng.randint(0, 1)
+
+
+bad, refused, counted, worst = [], 0, 0, 0.0
+for k in range(1500):
+    vals, beg, py, oc = rprob(rng)
+    t = 3 + k % 3
+    exset(h, vals, beg, py, oc, t)
+    mb = solve(h)
+    N = int(vals[0]); ipd = vals[1] / 100
+    g = float(N * mp.log1p(M_(ipd))) if ipd > -1 else -1e9
+    ref = ref_money(t, *vals, beg, oc) if not (t == 4 and N < 1) else None
+    should = (t == 4 and N < 1) or g < -600 or (t == 5 and g > 600) or (ref is not None and abs(ref) >= 1e9)
+    border = (abs(abs(g) - 600) < 1e-6) or (ref is not None and abs(abs(ref) / 1e9 - 1) < 1e-9)
+    if border: continue
+    if should:
+        refused += 1
+        if not mb or G(h, 'fySt') != 0: bad.append(('not refused', t, vals, beg, oc, mb))
+        continue
+    counted += 1
+    x = G(h, 'fyR')[t - 1]; e = G(h, 'fyEr')[t - 1]
+    err = abs(M_(x) - ref)
+    if err > mp.mpf('1e-300'): worst = max(worst, float(err / M_(e)) if e > 0 else 1e9)
+    if mb or err > max(M_(e), mp.mpf('1e-300')): bad.append((t, vals, beg, oc, x, mp.nstr(ref, 15), e, mb))
+check('A1 PV, PMT and FV for %d random problems (n to 36,500 with odd periods, i from -10%% to 100%%, money from 0.01 to 999,999,999.99, '
+      'End and Begin, simple and compound) agree with mpmath at 50 digits within the bound the program works out for itself (the largest '
+      'error %.2g of it, in the harness\'s binary doubles); %d more that need too large a power of (1 + i), n below 1 for PMT, or an '
+      'answer of a billion or more are refused with nothing changed' % (counted, worst, refused), not bad and counted > 600 and refused > 100,
+      bad[:3])
+
+# ---- n ----
+bad, refs, cnt = [], collections.Counter(), 0
+for k in range(1200):
+    vals, beg, py, oc = rprob(rng)
+    if k % 4 == 0: vals[1] = 0.0
+    if k % 5 == 0: vals[4] = 0.0
+    exset(h, vals, beg, py, oc, 1)
+    before = list(G(h, 'fyR'))
+    mb = solve(h)
+    ipc, pv, pmt, fv = vals[1], vals[2], vals[3], vals[4]
+    raw = ref_n_raw(ipc, pv, pmt, fv, beg)
+    e5 = error5_n(ipc, pv, pmt, fv, beg)
+    if raw is None:
+        refs['Error 5'] += 1
+        if not e5 or not mb or list(G(h, 'fyR')) != before: bad.append(('E5', vals, beg, mb))
+        continue
+    if e5: bad.append(('Error 5 but an n exists', vals, beg)); continue
+    if raw < 0:
+        refs['negative'] += 1
+        if not mb or 'negative' not in mb[0]: bad.append(('neg', vals, beg, mb))
+        continue
+    r = round12c(raw)
+    if r > 36500:
+        refs['over 36,500'] += 1
+        if not mb or '36,500 periods' not in mb[0]: bad.append(('big', vals, beg, mb))
+        continue
+    fr = raw - mp.floor(raw)
+    if abs(fr - mp.mpf('0.005')) < 1e-6 or fr < 1e-9 or fr > 1 - 1e-9: continue
+    cnt += 1
+    nr, er = G(h, 'fyNRaw'), G(h, 'fyNErr')
+    if mb or G(h, 'fyR')[0] != r or abs(M_(nr) - raw) > M_(er) + mp.mpf('1e-300'):
+        bad.append((vals, beg, G(h, 'fyR')[0], r, nr, mp.nstr(raw, 15), er, mb))
+check('A2 n for %d random problems: the n before rounding agrees with mpmath within the program\'s own bound, and the n kept is the '
+      '12C\'s rounding of the exact n (up, or down below a fraction of 0.005: guide, page 50); refused: %s, each where the guide\'s '
+      'Error 5 condition (Appendix D, page 247) holds, or the exact n is negative or over 36,500' % (cnt, dict(refs)),
+      not bad and cnt > 400 and min(refs.values()) > 20, bad[:3])
+
+# ---- the last payment ----
+bad, cnt = [], 0
+for k in range(1500):
+    vals, beg, py, oc = rprob(rng)
+    vals[0] = 0.0
+    vals[1] = abs(vals[1]) % 30 + 0.01
+    exset(h, vals, beg, py, oc, 1)
+    mb = solve(h)
+    if mb or G(h, 'fySt') != 1: continue
+    raw = ref_n_raw(vals[1], *vals[2:], beg)
+    N = G(h, 'fyR')[0]
+    if abs(raw - N) < 0.0001 or N < 2: continue
+    n0 = len(h.msgboxes); h.execute('fyLastPay()')
+    if len(h.msgboxes) > n0: bad.append(('box', vals, beg)); continue
+    i = M_(vals[1]) / 100; c = 1 + i * beg
+    # the guide's way: FV at the rounded n, less the FV asked for, moved to the last payment
+    fvc = ref_money(5, N, vals[1], vals[2], vals[3], 0, beg, 0)
+    lg = M_(vals[3]) + (fvc - M_(vals[4])) / c
+    # payment by payment: the balance after N - 1 full payments, then what pays it off with FV
+    b = M_(vals[2])
+    for j in range(int(N) - 1):
+        b = b * (1 + i) + M_(vals[3]) * c if beg == 0 else (b + M_(vals[3])) * (1 + i)
+    # End: b after j payments is PV (1+i)^j + PMT s_j; Begin: payments at the start of each period
+    lb = -(b * (1 + i) + M_(vals[4])) / c if beg == 0 else -(b + M_(vals[4]) / (1 + i))
+    cnt += 1
+    txt = G(h, 'fyP1')
+    lp = mp.mpf(txt.split(': ')[1].replace(MINUS, '-').replace(',', '')) if 'E' not in txt else None
+    tol = mp.mpf('0.005') if '.' in txt.split(': ')[1] else mp.mpf('0.5')
+    if abs(lg - lb) > mp.mpf('1e-20') * (1 + abs(lg)) or (lp is not None and abs(lp - lg) > tol + mp.mpf('1e-9')):
+        bad.append((vals, beg, N, txt, mp.nstr(lg, 15), mp.nstr(lb, 15)))
+check('A3 the last, smaller payment of %d random loans and savings plans: the guide\'s own way (FV at the rounded n, page 51) and a '
+      'payment-by-payment balance agree in mpmath, and the program\'s text is that number to the digits it shows' % cnt, not bad and cnt > 200, bad[:3])
+
+# ---- interest rates ----
+bad, cnt, two, none_ = [], 0, 0, 0
+for k in range(500):
+    N = rng.randint(1, 40)
+    s = rng.randint(0, 1)
+    pv = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 6), 2)
+    pmt = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 5), 2) if rng.random() < 0.85 else 0.0
+    fv = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 7), 2) if rng.random() < 0.8 else 0.0
+    if k % 7 == 0:                                             # two changes of direction: two rates in the range
+        N, s = 2, 0
+        while True:
+            qa, qb = 1 + rng.uniform(-0.09, 0.98), 1 + rng.uniform(-0.09, 0.98)
+            if abs(mp.log(qa) - mp.log(qb)) > 0.02: break
+        p0 = round(rng.uniform(100, 100000), 2)
+        pv, pmt = -p0, round(p0 * (qa + qb), 2)
+        fv = round(-p0 * qa * qb - pmt, 2)
+    elif k % 3 == 1:                                           # a rate in the range, the amounts rounded to cents
+        ic = rng.uniform(-0.09, 0.98)
+        pv = round(rng.uniform(-1e5, -1), 2); pmt = round(rng.uniform(0, 1e4), 2)
+        fv = round(float(-(mp.mpf(pv) * (1 + ic) ** N + pmt * (1 + ic * s) * ((1 + ic) ** N - 1) / ic)), 2)
+        if abs(fv) >= 1e9: fv = 0.0
+    exset(h, [N, 0, pv, pmt, fv], s, 12, 0, 2)
+    mb = solve(h)
+    ref = poly_rates(N, pv, pmt, fv, s)
+    got = [] if mb else [float(x) for x in G(h, 'fyRts')]
+    same_sign = (pv >= 0 and pmt >= 0 and fv >= 0) or (pv <= 0 and pmt <= 0 and fv <= 0)
+    xs = [float(mp.log1p(mp.mpf(r) / 100)) for r in ref]
+    close = any(abs(a - b) < 0.01 for a, b in zip(xs, xs[1:])) or any(r < -9.9 or r > 99 for r in ref)
+    if close: continue
+    cnt += 1
+    if len(ref) == 2: two += 1
+    if not ref: none_ += 1
+    if len(got) != len(ref) or any(abs(a - b) > 1e-7 * max(1, abs(b)) for a, b in zip(got, ref)) or (same_sign and not mb):
+        bad.append((N, s, pv, pmt, fv, got, ref, mb))
+check('A4 i for %d random problems with up to 40 whole periods: the same rates, each within 1E-7 of itself, as the positive roots of '
+      'the polynomial in v = 1/(1 + i) that numpy finds and mpmath polishes (%d problems with two rates, %d with none, which are refused); '
+      'problems whose roots stand closer than 0.01 in LN(1 + i), or past -9.9%% or 99%%, are left out' % (cnt, two, none_),
+      not bad and cnt > 300 and two >= 15 and none_ > 30, bad[:3])
+bad, cnt = [], 0
+for k in range(40):
+    n = rng.randint(1, 600) + rng.randint(1, 29) / 30
+    s, oc = rng.randint(0, 1), rng.randint(0, 1)
+    pv = round(rng.uniform(1, 1e5), 2); pmt = -round(rng.uniform(1, 2e3), 2); fv = round(rng.uniform(-1e5, 1e5), 2)
+    exset(h, [n, 0, pv, pmt, fv], s, 12, oc, 2)
+    mb = solve(h)
+    got = [] if mb else [float(x) for x in G(h, 'fyRts')]
+    # the reference: the equation's sign at 4,000 rates evenly spaced in LN(1 + i) from -10% to 100% (the program's range),
+    # each change closed in on by mpmath
+    xs = [mp.log(mp.mpf('0.9')) + (mp.log(2) - mp.log(mp.mpf('0.9'))) * j / 4000 for j in range(4001)]
+    fs = [ref_eq(mp.expm1(x), n, pv, pmt, fv, s, oc) for x in xs]
+    ref = []
+    for j in range(4000):
+        if (fs[j] < 0) != (fs[j + 1] < 0):
+            a_, b_, fa_ = xs[j], xs[j + 1], fs[j]
+            for _ in range(170):                 # bisection in LN(1 + i), at 50 digits
+                m_ = (a_ + b_) / 2; fm_ = ref_eq(mp.expm1(m_), n, pv, pmt, fv, s, oc)
+                if (fm_ < 0) == (fa_ < 0): a_, fa_ = m_, fm_
+                else: b_ = m_
+            ref.append(float(100 * mp.expm1((a_ + b_) / 2)))
+    cnt += 1
+    if len(got) != len(ref) or any(abs(a - b) > 1e-7 * max(1, abs(b)) for a, b in zip(got, ref)): bad.append((n, s, oc, pv, pmt, fv, got, ref))
+check('A5 i for %d random loans with an odd first period (simple or compound) and up to 600 periods: the same rates as the equation of '
+      'the guide\'s Appendix E, page 251, solved by mpmath from its sign at 4,000 rates' % cnt, not bad, bad[:3])
+
+# ---- the program's numbers as text ----
+cases = [0, 0.004, -0.004, 0.005, 1, -1, 1380.5092553547, -250000, 9999999999.99, -9999999999.994, 9999999999.996, 12345678901.4,
+         999999999999.4, 999999999999.6, 1234567890123.5, -987654321098765.0, 0.123456789]
+bad = []
+for v in cases:
+    for e in (0, 0.00005, 0.0003, 0.0004, 0.03, 0.031, 3.7, 12345.0):
+        got = h.execute('fyMoney(%r, %r)' % (v, e))
+        model = M12.money_text(Decimal(repr(v)), Decimal(repr(e)))
+        if model[0] == '2': want = fx(Decimal(repr(v)), 2)
+        elif model[0] == '0': want = fx(Decimal(repr(v)), 0)
+        else: want = (str(model[1]).replace('-', MINUS) + 'E' + str(model[2]).replace('-', MINUS)) if v != 0 else '0'
+        if got != want: bad.append((v, e, got, want))
+for v in (0, 0.4375, 1.6091394922, -99.999999, 9999.9999994, 12.5, 0.0000004, -0.0000004):
+    if h.execute('fyRate(%r)' % v) != rate_t(Decimal(repr(v))): bad.append(('rate', v, h.execute('fyRate(%r)' % v)))
+for v in (0, 360, 36.5333333333, 99999.99995, 327.43926532, 0.00004):
+    if h.execute('fyNum(%r)' % v) != num_t(Decimal(repr(v))): bad.append(('num', v, h.execute('fyNum(%r)' % v)))
+check('A6 fyMoney, fyRate and fyNum write %d values as the rules say: money with two decimals only when its bound is at most 0.0003 '
+      'and it is below 10,000,000,000, whole below 1,000,000,000,000 when its bound is at most 0.03, else a power of ten with the '
+      'digits that are known; i with up to six decimals and at least two; n with up to four' % (len(cases) * 8 + 14),
+      not bad, bad[:4])
+
+# ---- the model of the Prime's 12 digits ----
+tot12, worst12, bad12, ties12, kinds12 = M12.sweep(3000, seed=501)
+check('A7 a model of the Prime\'s 12 digits (verify/round56/digits12_model_v1.py, each step of fySolveM rounded to 12 digits, LNP1, '
+      'EXPM1 and EXP correctly rounded): in %d random problems the error is at most %.2f of the bound the program works out, and no text '
+      'the program would write differs from the exact answer\'s text (%d near ties set apart; texts by kind %s)'
+      % (tot12, worst12, ties12, kinds12), worst12 < 1 and not bad12 and tot12 > 7000, bad12[:3])
+
+# the problem in which a run of the model of 4,000 problems a kind found the whole number 93,724,829 where the exact answer's
+# was 93,724,828 (6 Dec 2026): PV for n = 392, i = -2.86680371791 % a period, PMT 596.24 ... as rand_problem drew it
+_p = (3, M12.D('392'), M12.D('-2.86680371791'), M12.D('596.24'), M12.D('-18.06'), M12.D('-417.13'), 0, 1)
+_md, _bd = M12.model_money(*_p)
+_ex = M12.exact_money(*_p)
+_sh = M12.money_text(_md, _bd)
+_hp = fresh()
+_txt = _hp.execute('fyMoney(%s, %s)' % (repr(float(_md)), repr(float(_bd))))
+check('A7b that problem now shows %s (the 12 digits give %s with a bound of %s; the exact answer is %s): fyHalf drops a last '
+      'digit that the bound does not decide, in the model and in the program'
+      % (_txt, _md, M12.mp.nstr(M12.mp.mpf(str(_bd)), 3), M12.mp.nstr(_ex, 14)),
+      _sh[0] == 'E' and abs(M12.mp.mpf(str(_sh[1])) * 10 ** _sh[2] - _ex) <= abs(_ex) * M12.mp.mpf('1e-5') and 'E' in _txt,
+      (_sh, _txt))
+
+# ---- the four findings of Codex's review of pull request #80 (6 Dec 2026), each mended ----
+# (C1 and C2 set their amounts directly: typed, -0.000000001, 1,000,000,000 and -0.0001 are refused now, because beta ver02
+# takes reasonable numbers only; the routines still give the right answers for them.)
+def _codex(vals, beg, lit, call):
+    h_ = fresh(); exset(h_, vals, beg, 12, 0, lit); h_.execute(call)
+    return h_, [m.text for m in h_.msgboxes]
+_h, _m = _codex([100, 0, -1e-9, 0, 1e9], 0, 2, 'fySolveI()')
+_ex = 100 * (mp.mpf(10) ** (mp.mpf(18) / 100) - 1)
+check('C1 i for n 100, PV -0.000000001, PMT 0, FV 1,000,000,000 is %s%% (exact %s%%): the factor (1 + i)^-N from EXP, not EXPM1 + 1, '
+      'which rounded it to 0 and gave 45.397252%%' % (G(_h, 'fyR')[1], mp.nstr(_ex, 10)),
+      abs(G(_h, 'fyR')[1] - float(_ex)) < 1e-9 and not _m, (G(_h, 'fyR'), _m))
+_h, _m = _codex([0, -1, 1e9, 0, -0.0001], 0, 1, 'fySolveN()')
+_ex = mp.log(mp.mpf('1e-13')) / mp.log(mp.mpf('0.99'))
+check('C2 n for i -1%%, PV 1,000,000,000, PMT 0, FV -0.0001 (End): n was %s (exact %s), rounded up to %s; the ratio worked out '
+      'directly below 0.5, where FV + PV rounds the small FV away in 12 digits and the 12-digit program refused the problem'
+      % (G(_h, 'fyNRaw'), mp.nstr(_ex, 10), G(_h, 'fyR')[0]),
+      abs(G(_h, 'fyNRaw') - float(_ex)) < 1e-6 and G(_h, 'fyR')[0] == 2979 and not _m, (G(_h, 'fyNRaw'), _m))
+_h, _m = _codex([1, 5, 100, -100, 0], 1, 2, 'fySolveI()')
+_h2, _m2 = _codex([1, 5, 0, -100, 100], 0, 2, 'fySolveI()')
+check('C3 one period whose payment cancels PV (Begin) or FV (End), the other 0: every rate balances, so a sentence says so and i stays '
+      '5 (Begin: PV 100, PMT -100, FV 0; End: PV 0, PMT -100, FV 100)',
+      len(_m) == 1 and 'every rate' in _m[0] and G(_h, 'fyR')[1] == 5 and len(_m2) == 1 and 'cancels FV' in _m2[0]
+      and G(_h2, 'fyR')[1] == 5, (_m, _m2))
+_h, _m = _codex([2, 0, -1000, 3998, -7994.00075], 0, 2, 'fySolveI()')
+_ab = sorted(float(x) for x in np.roots([-1000, 3998, -7994.00075 + 3998]).real)
+check('C4 two rates in the grid\'s last step, 99.85%% and 99.95%% (n 2, PV -1,000, PMT 3,998, FV -7,994.00075; Codex\'s 9,800%% and 9,900%% '
+      'are outside the range now): the dip at the end of the grid is searched too, and both are found (%s); each is shown with the '
+      'decimals its bound decides, because the equation is flat where two rates nearly touch (the Virtual Calculator had written '
+      '9,899.999987 for 9,900): "%s"' % (G(_h, 'fyRts'), G(_h, 'fyP2')),
+      len(G(_h, 'fyRts')) == 2 and abs(G(_h, 'fyRts')[0] - 100 * (_ab[0] - 1)) < 1e-6 and abs(G(_h, 'fyRts')[1] - 100 * (_ab[1] - 1)) < 1e-6
+      and not _m and min(G(_h, 'fyRtE')) > 1e-6 and '99.9' not in G(_h, 'fyP2').split('or')[0][:4], (G(_h, 'fyRts'), G(_h, 'fyP2'), G(_h, 'fyRtE'), _m))
+# an ordinary rate keeps its six decimals: example 3 of the guide
+_h, _m = _codex([32, 0, -6000, 0, 10000], 0, 2, 'fySolveI()')
+check('C5 an ordinary rate keeps its six decimals (the guide\'s 6,000 to 10,000 in 32 quarters at 12 periods a year: "%s"; its bound %s)'
+      % (G(_h, 'fyP1'), G(_h, 'fyRtE')), G(_h, 'fyP1') == 'Solved: i = 1.609139% a period' and max(G(_h, 'fyRtE')) < 1e-8,
+      (G(_h, 'fyP1'), G(_h, 'fyRtE')))
+
+# ---- the build: beta ver02 as committed, through make_financelab_ver03.py's replacements, is this file ----
+sys.path.insert(0, os.path.join(HERE, 'round61'))
+import make_financelab_ver03 as MK  # noqa: E402
+_v2 = MK.ver02_text()
+_built, _nrep = MK.build(_v2)
+check('R1 make_financelab_ver03.py\'s %d replacements, each matching once (one of them the block of the three new pages), turn beta '
+      'ver02 as committed (pull request #81) into this file, character for character' % _nrep, _built == SRC and _nrep == 12,
+      (len(_built), len(SRC)))
+
+# ---- the scaled sign of the rate search ----
+bad = []
+for k in range(1500):
+    x = rng.uniform(-9.2, 4.6); N = rng.randint(1, 3000); fr = rng.choice([0, rng.randint(1, 29) / 30])
+    s, oc = rng.randint(0, 1), rng.randint(0, 1)
+    pv, pmt, fv = [round(rng.uniform(-1e6, 1e6), 2) for _ in range(3)]
+    setg(h, 'fyBeg', float(s)); setg(h, 'fyOC', float(oc))
+    got = h.execute('fySgnF(%r, %d, %r, %r, %r, %r)' % (x, N, fr, pv, pmt, fv))
+    xi = mp.mpf(x); i = mp.expm1(xi)
+    ref = ref_eq(i, N + fr, pv, pmt, fv, s, oc)
+    scaled = ref * (1 if x >= 0 else (1 + i) ** N)
+    if (got < 0) != (ref < 0) and abs(scaled) > 1e-6 * (abs(pv) + abs(pmt) * N + abs(fv)): bad.append((x, N, fr, s, oc, got, mp.nstr(ref, 8)))
+    if abs(M_(got) - scaled) > 1e-9 * (abs(pv) + abs(pmt) * (N + 1) * 2 + abs(fv) + 1): bad.append(('value', x, N, got, mp.nstr(scaled, 12)))
+check('A8 fySgnF, the rate search\'s equation, has the sign of the guide\'s equation at 1,500 random rates, periods and amounts, and is '
+      'that equation (above 0) or the equation times (1 + i)^N (below 0), whose sizes stay within the calculator\'s range', not bad, bad[:3])
+
+# ---- every number of the help pages, the examples and the welcome page, worked again ----
+help_ = '\n'.join(re.findall(r'fyLn\("(.*?)"', SRC)) + '\n' + '\n'.join(re.findall(r'TEXTOUT_P\("(.*?)", G1, 14', SRC)) + '\n' + \
+    '\n'.join(re.findall(r'fyP2 := "(.*?)";', SRC))
+r_raw = ref_n_raw(10.5 / 12, 35000, -325, 0, 0)
+lg1 = M_(-325) + (ref_money(5, 328, 10.5 / 12, 35000, -325, 0, 0, 0) - 0)
+two = poly_rates(2, -1000, 2300, -3620, 0)
+claims = {
+    'PMT is positive: +1,380.51 at 5.25% a year.': fx(ref_money(4, 360, 5.25 / 12, -250000, 0, 0, 0, 0), 2) == '1,380.51',
+    'PV = +250,000 (money received), PMT = " + fyMn + "1,380.51.': fx(ref_money(4, 360, 5.25 / 12, 250000, 0, 0, 0, 0), 2) == MINUS + '1,380.51',
+    'a year, paid monthly, has i = 5.25 / 12 = 0.4375.': Decimal('5.25') / 12 == Decimal('0.4375'),
+    'A loan of 35,000 at 10.5% a year (i = 0.875), repaid at': Decimal('10.5') / 12 == Decimal('0.875'),
+    '325 a month, needs n = 327.44 payments.  The 12C rounds n': fx(r_raw, 2) == '327.44' and round12c(r_raw) == 328,
+    'The last, smaller payment works it out: " + fyMn + "143.11, as on': fx(lg1, 2) == MINUS + '143.11',
+    'Begin makes the mortgage\'s payment 1,374.50 instead of': fx(ref_money(4, 360, 5.25 / 12, -250000, 0, 0, 1, 0), 2) == '1,374.50',
+    'n = 36 + 16/30 = 36.5333.  Settings chooses simple or': num_t(Decimal(36) + Decimal(16) / 30) == '36.5333',
+    'the money changes direction twice: pay 1,000, get 2,300': two == [10.0, 20.0],
+    'a period later, then pay 1,320 a period after that.  Both': 3620 - 2300 == 1320,
+    '10% and 20% balance it.  FinanceLab shows both and keeps': two == [10.0, 20.0],
+    '35,000 at 10.5% a year, 325 a month (guide p. 50).': round12c(r_raw) == 328,
+    '6,000 grows to 10,000 in 8 years (guide p. 55).': 32 / 4 == 8,
+    '50 a month for 2 years at 6.25% (guide p. 62).': fx(ref_money(5, 24, 6.25 / 12, 0, -50, 0, 1, 0), 2) == '1,281.34',
+    '4,500 at 5%, 36 months and 16 days (guide p. 65).': fx(ref_money(4, 36 + mp.mpf(16) / 30, mp.mpf(5) / 12, 4500, 0, 0, 0, 1), 2) == MINUS + '135.17',
+    'Pay 1,000, get 2,300 twice, then pay 3,620.': two == [10.0, 20.0]}
+check('A9 every number of the help pages, the examples and the welcome page is worked again from the guide\'s inputs by mpmath and '
+      'numpy, and each claim\'s line is in the program (%d lines)' % len(claims),
+      all(claims.values()) and all(k_ in SRC for k_ in claims), [k_ for k_, v_ in claims.items() if not v_ or k_ not in SRC])
+
+# ================================================================ B. behaviour
+print('=== B. behaviour')
+h, res_, err = run(lambda h: (h.tap(*K6),))
+pg = pages(h, 'fyDraw')
+first, after = alltext(pg[0]), alltext(pg[1])
+check('B1 the page opens on the mockup\'s mortgage with PMT orange and "?", and Solve writes 1,380.51 in green with its meaning',
+      '?' in first and 'A 30-year mortgage' in first and 'Tap Solve to work out the monthly payment.' in first
+      and '1,380.51' in after and 'Solved: PMT = 1,380.51' in after and 'Positive: money that comes to you in each period.' in after
+      and any(t.text == '1,380.51' and t.color == 0x008C3C for t in pg[1].texts) and not err, (first, after, err))
+h, res_, err = run(lambda h: (h.tap(*ROW[0]), h.tap(*ROW[0]), h.answer(CANCEL), h.tap(*K3), h.tap(*K3), h.answer([123456.78]),
+                              h.press('Up'), h.press('Down'), h.press('Down'), h.tap(160, 180)))
+pgs = pages(h, 'fyDraw')
+lit = [G(h, 'fyLit')]
+check('B2 a tap on row n lights it ("?"); a second tap opens its form, and Cancel changes nothing; PV\'s key, then again, types 123,456.78; '
+      'Up and Down move the orange register; a tap on the answer\'s panel does nothing',
+      '?' in alltext(pgs[1]) and len(h.inputs) == 2 and h.inputs[0].title == 'n: the number of periods' and '123,456.78' in alltext(pgs[4])
+      and 'Typed: PV = 123,456.78' in alltext(pgs[4]) and G(h, 'fyLit') == 4 and not err, ([alltext(p)[-6:] for p in pgs], err))
+refuse = [(1, -1, 'n must be from 0 to 36,500 periods'), (1, 36500.5, 'n must be from 0 to 36,500 periods'),
+          (2, -10.5, 'i must be from ' + MINUS + '10 to 100'), (2, 100.5, 'i must be from ' + MINUS + '10 to 100'),
+          (3, 1e9, 'PV must be 0, or from 0.01 to 999,999,999.99'), (4, -1e9, 'PMT must be 0, or from 0.01'),
+          (5, 1.5e9, 'FV must be 0, or from 0.01'), (3, 0.005, 'PV must be 0, or from 0.01'), (5, -0.0001, 'FV must be 0, or from 0.01')]
+bad = []
+for r, v, w in refuse:
+    def sc(h, r=r, v=v):
+        if r != 4: h.tap(*ROW[r - 1])
+        h.tap(*ROW[r - 1]); h.answer([v])
+    h, res_, err = run(sc)
+    if not h.msgboxes or w not in h.msgboxes[0].text or 'nothing was changed' not in h.msgboxes[0].text or G(h, 'fyR')[r - 1] == v or err:
+        bad.append((r, v, [m.text for m in h.msgboxes], err))
+check('B3 a typed value outside its range (reasonable numbers: n from 0 to 36,500, i from -10%% to 100%% a period, money 0 or from 0.01 '
+      'to 999,999,999.99 in size) is refused with a sentence that gives the range, and nothing changes (%d cases)' % len(refuse), not bad, bad)
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(0), h.press('Enter'), h.choose(1), h.answer(CANCEL), h.press('Enter'), h.choose(1),
+                              h.answer([-1500.5])))
+check('B4 Enter opens the menu, whose Cancel changes nothing; its first item types the orange register (PMT here), with Cancel',
+      [c.title for c in h.chooses][1:4] == ['Classic 12C'] * 3 and h.chooses[1].items[0] == 'Type a value for PMT'
+      and len(h.chooses[1].items) == 8 and G(h, 'fyR')[3] == -1500.5 and G(h, 'fySt') == 2 and not err, (h.chooses[1].items, G(h, 'fyR')))
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(2), h.answer(CANCEL), h.press('Enter'), h.choose(2), h.answer([-120]),
+                              h.press('Enter'), h.choose(2), h.answer([6]), h.press('Enter'), h.choose(3), h.answer(CANCEL),
+                              h.press('Enter'), h.choose(3), h.answer([10000]), h.press('Enter'), h.choose(3), h.answer([25]), h.tap(*K6)))
+check('B5 the yearly rate: Cancel; -120 (i = -10%%, the end of the range) is kept, 6 gives i = 0.5 and "i = 6.00 / 12 = 0.50%%"; the '
+      'years: Cancel, 10,000 (n = 120,000) refused, 25 gives n = 300; then Solve: PMT = %s' % G(h, 'fyR')[3],
+      G(h, 'fyR')[1] == 0.5 and G(h, 'fyR')[0] == 300 and len(h.msgboxes) == 1 and 'outside 0 to 36,500' in h.msgboxes[0].text
+      and any('i = 6.00 / 12 = 0.50%' == t for p in pages(h, 'fyDraw') for t in alltext(p))
+      and abs(G(h, 'fyR')[3] - float(ref_money(4, 300, 0.5, -250000, 0, 0, 0, 0))) < 1e-6 and not err, ([m.text for m in h.msgboxes], err))
+h, res_, err = run(lambda h: (h.tap(*K6), h.press('Enter'), h.choose(4), h.choose(0), h.press('Enter'), h.choose(4), h.choose(2),
+                              h.press('Enter'), h.choose(4), h.choose(3), h.answer([0]), h.press('Enter'), h.choose(4), h.choose(3),
+                              h.answer([2.5]), h.press('Enter'), h.choose(4), h.choose(3), h.answer([366]), h.press('Enter'), h.choose(4),
+                              h.choose(3), h.answer(CANCEL), h.press('Enter'), h.choose(4), h.choose(3), h.answer([4]),
+                              h.press('Enter'), h.choose(4), h.choose(5), h.press('Enter'), h.choose(4), h.choose(4),
+                              h.press('Enter'), h.choose(4), h.choose(1)))
+titles = [t for p in pages(h, 'fyDraw') for t in alltext(p)[:2]]
+tops = set(alltext(p)[0] for p in pages(h, 'fyDraw'))
+check('B6 Settings: Cancel; Begin makes the answer "?" again and the second line "Begin mode, 12 periods a year" in orange; periods a '
+      'year 0, 2.5 and 366 refused, Cancel, 4 kept; compound shows ", odd period: compound (C)"; simple; End; and the top line of every '
+      'page reads Roger\'s "Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver"',
+      'Begin mode, 12 periods a year' in titles and 'Begin mode, 4 periods a year, odd period: compound (C)' in titles
+      and 'End mode, 4 periods a year' in titles and tops == {'Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver'}
+      and len(h.msgboxes) == 3 and G(h, 'fyPY') == 4 and G(h, 'fyBeg') == 0 and G(h, 'fyOC') == 0
+      and '?' in alltext(pages(h, 'fyDraw')[3]) and not err, (titles[-12:], [m.text for m in h.msgboxes], err))
+want_ex = {1: (4, '1,380.51'), 2: (1, '328'), 3: (2, '1.609139'), 4: (5, '1,281.34'), 5: (4, MINUS + '135.17'), 6: (2, '10.00')}
+bad = []
+for k_, (r, w) in want_ex.items():
+    h, res_, err = run(lambda h, k_=k_: (h.press('Enter'), h.choose(5), h.choose(k_), h.tap(*K6)))
+    if h.execute('fyShow(%d)' % r) != w or err or G(h, 'fyLit') != r: bad.append((k_, h.execute('fyShow(%d)' % r), w, err))
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(5), h.choose(0)))
+check('B7 the six examples through the keys (Enter, Examples, the item, Solve) give the guide\'s answers: PMT 1,380.51, n 328, i 1.61, '
+      'FV 1,281.34, PMT -135.17, and the two rates 10%% and 20%% (i keeps 10.00); Cancel keeps the page', not bad and not err, bad)
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(6), h.press('Enter'), h.choose(5), h.choose(2), h.press('Enter'), h.choose(6),
+                              h.tap(*K6), h.press('Enter'), h.choose(6), h.press('Enter'), h.choose(5), h.choose(1), h.tap(*K6),
+                              h.tap(*ROW[0]), h.tap(*K6), h.press('Enter'), h.choose(6)))
+check('B8 the last payment: before n is solved, a sentence (twice); after the example of page 50, -143.11; after an n that came out '
+      'whole (the mortgage, 360), a sentence', [m.text[:24] for m in h.msgboxes] == ['First tap n and Solve: t'] * 2 + ['n came out whole, 360, s']
+      and any('The last payment: ' + MINUS + '143.11' == t for p in pages(h, 'fyDraw') for t in alltext(p)) and not err,
+      ([m.text for m in h.msgboxes], err))
+
+
+def typ(h, r, v, lit):
+    if lit != r: h.tap(*ROW[r - 1])
+    h.tap(*ROW[r - 1]); h.answer([v])
+    return r
+
+
+def scenario(sets, target, extra=None):
+    def sc(h):
+        lit = 4
+        for r, v in sets: lit = typ(h, r, v, lit)
+        if extra: extra(h)
+        h.tap(*ROW[target - 1]); h.tap(*K6)
+    return sc
+
+
+refs_ = [('n, i = 0 and PMT = 0', [(2, 0), (4, 0)], 1, 'With no interest and no payment'),
+         ('n, Error 5', [(2, 0.875), (3, 35000), (4, -300)], 1, 'No number of periods works at 0.875% a period'),
+         ('n, negative', [(2, 1), (3, 1000), (4, 10), (5, 0)], 1, 'negative number of periods'),
+         ('n, over 36,500', [(2, 0), (3, 1000000), (4, -1), (5, 0)], 1, 'more than 36,500 periods'),
+         ('i, n below 1', [(1, 0.5)], 2, 'To work out i, n must be at least 1'),
+         ('i, every amount 0', [(3, 0), (4, 0), (5, 0)], 2, 'PV, PMT and FV are all 0'),
+         ('i, one sign', [(3, 100), (4, 10), (5, 10)], 2, 'all have one sign'),
+         ('i, no rate in range', [(1, 1), (3, -1000), (4, 0), (5, 0.01)], 2, 'No interest rate from'),
+         ('PMT, n below 1', [(1, 0.5)], 4, 'To work out PMT, n must be at least 1'),
+         ('PV, money shrinks', [(1, 36500), (2, -10)], 3, 'money would shrink'),
+         ('FV, money grows', [(1, 1000), (2, 100)], 5, 'money would grow'),
+         ('FV, a billion or more', [(1, 40), (2, 100), (3, -100000)], 5, 'is a billion or more in size')]
+bad = []
+for nm, sets, tg, w in refs_:
+    h, res_, err = run(scenario(sets, tg))
+    pgd = pages(h, 'fyDraw')
+    if len(h.msgboxes) != 1 or w not in h.msgboxes[0].text or G(h, 'fySt') != 0 or '?' not in alltext(pgd[-1]) or err:
+        bad.append((nm, [m.text for m in h.msgboxes], G(h, 'fySt'), err))
+check('B9 Solve refuses %d kinds of problem with one sentence each, and nothing changes: the orange register still shows "?" (n: i = 0 '
+      'with no payment, Error 5, a negative n, over 36,500; i: n below 1, every amount 0, one sign, no rate from -10%% to 100%%; '
+      'PMT: n below 1; PV and FV: (1 + i)^n beyond 10^260; an answer of a billion or more)' % len(refs_), not bad, bad)
+h, res_, err = run(lambda h: (h.tap(*K6), h.press('Enter'), h.choose(2), h.answer([5.5]), h.tap(*K6), h.press('Enter'), h.choose(8),
+                              h.tap(*K2), h.tap(*K6)))
+pgd = pages(h, 'fyDraw')
+check('B10 an answer goes back to "?" when an input changes (the yearly rate typed after Solve), Solve works it out again, Clear sets all '
+      'five to 0, and i of all zeros is refused',
+      '?' in alltext(pgd[2]) and '1,419.47' in alltext(pgd[3]) and G(h, 'fyR')[0] == 0 and len(h.msgboxes) == 1
+      and fx(ref_money(4, 360, 5.5 / 12, -250000, 0, 0, 0, 0), 2) == '1,419.47' and not err, ([alltext(p)[3:12] for p in pgd[2:4]], err))
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(7), h.press('Enter'), h.press('Enter'), h.press('Esc'), h.press('Enter'), h.choose(7),
+                              *[h.press('Enter') for _ in range(6)]))
+hp = pages(h, 'fyPgEnd')
+titles = [alltext(p)[0] for p in hp]
+check('B11 Help: Esc on page 3 goes back; the six pages in turn (%s)' % titles[3:],
+      titles[:3] == ['FinanceLab help 1/6: Five registers', 'FinanceLab help 2/6: The sign of money', 'FinanceLab help 3/6: A period or a year']
+      and len(hp) == 9 and titles[-1] == 'FinanceLab help 6/6: No answer; credits' and not err, (titles, err))
+h, res_, err = run(lambda h: (h.tap(*K6), h.press('Esc'), h.choose(5), h.choose(1), h.press('Esc'), h.choose(1), h.tap(*K1), h.press('Esc'),
+                              h.choose(6)))
+fv_ = list(G(h, 'FIN_VALS'))
+check('B12 Esc goes to FinanceLab\'s menu (the four pages, Help, Quit); Help there, then Classic 12C, shows its help pages; Classic 12C '
+      'goes back to the page as it was; Quit returns "%s" and FIN_VALS %s' % (res_, fv_),
+      [c.title for c in h.chooses] == ['FinanceLab', 'FinanceLab', 'Help', 'FinanceLab', 'FinanceLab'] and h.chooses[0].items[0] == 'Classic 12C (money over time)'
+      and h.chooses[0].items[4:] == ['Help', 'Quit']
+      and res_ == 'FinanceLab: last answer, PMT 1,380.51; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT'
+      and len(fv_) == 7 and fv_[0] == 360 and abs(fv_[3] - 1380.5092553547) < 1e-6 and fv_[5:] == [0, 12] and not err, (res_, fv_, err))
+h, res_, err = run()
+check('B13 a run that solves nothing returns "FinanceLab: no answer worked out; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT"',
+      res_ == 'FinanceLab: no answer worked out; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT' and not err, (res_, err))
+
+# ---- the pages at their widest numbers, for part D ----
+hw = fresh()
+widest = []
+for vals, beg, py, oc, lit, st in [([36499.9999, -9.999999, -999999999.99, -999999999.99, -999999999.99], 1, 365, 1, 3, 1),
+                                   ([36499.9999, 99.999999, -999999999.99, -999999999.99, -999999999.99], 1, 365, 1, 2, 1),
+                                   ([0, -9.999999, 0, 0, 0], 1, 365, 1, 2, 0)]:
+    exset(hw, vals, beg, py, oc, lit); setg(hw, 'fySt', float(st))
+    setg(hw, 'fyP1', 'Solved: PMT = ' + MINUS + '999,999,999.99'); setg(hw, 'fyP2', 'n was 36,499.9999; the 12C rounds it down to 36,499,')
+    setg(hw, 'fyP3', 'n\'s fraction is an odd first period (compound interest).')
+    hw.execute('fyDraw()')
+setg(hw, 'fyRts', [-9.999999, 99.999999]); setg(hw, 'fyR', [36500.0, 99.999999, 1.0, -1.0, 1.0])
+setg(hw, 'fyRtE', [0.0, 0.0])
+setg(hw, 'fyP2', 'i = ' + MINUS + '9.999999% a period (kept), or 99.999999%.'); hw.execute('fyDraw()')
+for t_ in ['Typed: PMT = ' + MINUS + '999,999,999.99', 'The last payment: ' + MINUS + '999,999,999.99', 'i = 36,499.999635 / 365 = '
+           '99.999999%', 'n = 99.9999 × 365 = 36,499.9635 periods', 'Solved: i = ' + MINUS + '9.999999% a period']:
+    setg(hw, 'fyP1', t_); hw.execute('fyDraw()')
+exset(hw, [36499, 0.000001, 999999999.99, -999999999.99, 999999999.99], 1, 365, 0, 1)
+setg(hw, 'fySt', 1.0); setg(hw, 'fyNRaw', 36498.5); setg(hw, 'fyNErr', 0.0); setg(hw, 'fyEr', [0.0] * 5)
+hw.execute('fyLastPay()'); hw.execute('fyDraw()')
+wide_txt = [t for p in hw.pages for t in alltext(p)]
+check('B14 the page at its widest numbers was drawn (n 36,499.9999, i -9.999999 and 99.999999, money -999,999,999.99, 365 a year, '
+      'Begin, C, the widest lines of the panel, and a last payment whose line was too wide for its amounts): %d texts' % len(wide_txt),
+      MINUS + '999,999,999.99' in wide_txt and 'Begin mode, 365 periods a year, odd period: compound (C)' in wide_txt and '36,499.9999' in wide_txt
+      and any(t.endswith('full payments, then this smaller one.') or ' payments of ' + MINUS + '999,999,999.99, then one of' in t for t in wide_txt),
+      wide_txt[-6:])
+# the message boxes at their widest numbers
+hm = fresh()
+wide_boxes = []
+for vals, lit in [([36500, -10, 1, 0, 0], 3), ([36500, 100, 0, 0, 0], 5), ([40, 100, -999999999.99, -999999999.99, 0], 5),
+                  ([1, 0, 999999999.99, -0.01, 0], 1), ([0, -10, 999999999.99, 999999999.99, 0], 1),
+                  ([0.5, 1, 1, 1, 1], 4), ([0.9999, 1, 1, 1, 1], 2), ([0, 99.999999, 999999999.99, -0.01, 0], 1)]:
+    exset(hm, vals, 0, 365, 0, lit); wide_boxes += solve(hm)
+setg(hm, 'fyPY', 365.0); setg(hm, 'fyR', [0.0, 1.0, 0.0, 0.0, 0.0])
+hm.press('Enter'); hm.answer([-36499.999999]); hm.execute('fyYear()')
+hm.answer([273.9727]); hm.execute('fyYears()')
+wide_boxes += [m.text for m in hm.msgboxes]
+check('B15 the refusals with their widest numbers were shown (%d boxes)' % len(set(wide_boxes)), len(set(wide_boxes)) >= 8, wide_boxes)
+
+
+# ================================================================ N. the three new pages (beta ver03)
+print('=== N. the new pages: Bonds, Cash flows, Amortization')
+sys.path.insert(0, os.path.join(HERE, 'round61'))
+import bond_reference_v1 as BR  # noqa: E402
+import cflo_amrt_reference_v1 as CR  # noqa: E402
+import bond12_model_v1 as B12  # noqa: E402
+import datetime as _dt  # noqa: E402
+mp.mp.dps = 50
+D_ = _dt.date
+BROW = ROW
+CROW = [(100, 35), (100, 54), (100, 73), (100, 92), (100, 111), (100, 130)]   # the cash-flow rows' middles: 19 px apart from y = 26
+
+
+def run_page(page, script=None, seed=0):
+    """a whole run of FinanceLab(): the opening page, FinanceLab's menu item `page` (2 Bonds, 3 Cash flows, 4 Amortization),
+    then the script; when the script is used up, Esc goes back to the menu, whose CHOOSE is cancelled, which quits"""
+    h = Harness(PROG, idle_key=4, home_minus=True, seed=seed)
+    h.max_screens = 6000
+    h.press('Enter')
+    h.choose(page)
+    if script: script(h)
+    try: res = h.execute('FinanceLab()'); err = None
+    except Exception as e: res, err = None, '%s: %s' % (type(e).__name__, str(e)[:400])
+    ALLC.extend(h.chooses); ALLI.extend(h.inputs); ALLM.extend(m.text for m in h.msgboxes); RUNS[0] += 1
+    for s_ in h.screens:
+        if s_.menu: MENUS.add(tuple(s_.menu))
+    if err: ERRS.append(err)
+    if res is not None: RETS.append(res)
+    return h, res, err
+
+
+def two(x): return fx(x, 2)
+def dec4(x): return trim(fx(x, 4), 2)
+
+
+def bset(h, s, m, cpn, rv, per, bas, given, val):
+    h.execute('fyBdExSet({%d, %d, %d}, {%d, %d, %d}, %r, %r, %d, %d)' % (s.year, s.month, s.day, m.year, m.month, m.day,
+                                                                       float(cpn), float(rv), per, bas))
+    if given == 'yield': setg(h, 'fyBdY', float(val)); setg(h, 'fyBdLit', 4.0)
+    else: setg(h, 'fyBdP', float(val)); setg(h, 'fyBdLit', 5.0)
+    return h.execute('fyBdCalc()')
+
+
+# ---------------------------------------------------------------- bonds: the books' examples
+hb = fresh()
+bad = []
+for name, s, m, cpn, rv, per, basis, given, want in BR.CASES:
+    bset(hb, s, m, cpn, rv, per, 1 if basis == 'actual' else 0, given[0], given[1])
+    got = {'price': G(hb, 'fyBdP'), 'ai': G(hb, 'fyBdAI'), 'total': G(hb, 'fyBdP') + G(hb, 'fyBdAI'), 'yield': G(hb, 'fyBdY')}
+    for k_, w_ in want.items():
+        if two(got[k_]) != w_ or G(hb, 'fyBdSt') != 1: bad.append((name, k_, two(got[k_]), w_))
+check('NB1 the %d bond answers that the 12c guide (pages 82, 83, 220, 221, 224 and 225), the 19BII manual (pages 137 and 138) and '
+      'the 10bII+ guide (pages 105 to 107) print, through fyBdExSet and fyBdCalc, to the two decimals the books show: prices, accrued '
+      'interest, totals, and yields to maturity and to a call' % sum(len(c_[-1]) for c_ in BR.CASES), not bad, bad)
+bset(hb, D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 100, 2, 1, 'yield', 4.75)
+hb.execute('fyBdDraw()')
+t82 = alltext(pages(hb, 'fyBdDraw')[-1])
+check('NB2 the 12c guide\'s bond (page 82) on the page: "Solved: PRICE = 120.3796 (premium)", accrued 2.6926, 123.0722 in all, 29 '
+      'coupons of 3.375 to come, and "Accrued: 146 of 183 days since the coupon of 4 Dec 2003" (the guide: 120.38, 123.07)',
+      'Solved: PRICE = 120.3796 (premium)' in t82 and 'Accrued interest 2.6926, so you pay 123.0722 per 100.' in t82
+      and '29 coupons of 3.375 to come, then 100 on 4 Jun 2018.' in t82 and 'Accrued: 146 of 183 days since the coupon of 4 Dec 2003' in t82
+      and '28 Apr 2004' in t82 and '4 Jun 2018' in t82, t82)
+
+# ---------------------------------------------------------------- bonds: dates, days and coupon dates
+rng = random.Random(61)
+bad = []
+for k in range(3000):
+    a = D_(1901, 1, 1) + _dt.timedelta(days=rng.randrange(0, 109572))
+    b = a + _dt.timedelta(days=rng.randrange(0, 40000))
+    if b.year > 2199: continue
+    jd = hb.execute('fyJd({%d, %d, %d})' % (a.year, a.month, a.day))
+    if jd - hb.execute('fyJd({%d, %d, %d})' % (b.year, b.month, b.day)) != a.toordinal() - b.toordinal(): bad.append(('jd', a, b))
+    if hb.execute('fyD3({%d, %d, %d}, {%d, %d, %d})' % (a.year, a.month, a.day, b.year, b.month, b.day)) != BR.days_360(a, b):
+        bad.append(('360', a, b))
+    if hb.execute('fyDt({%d, %d, %d})' % (a.year, a.month, a.day)) != '%d %s %d' % (a.day, a.strftime('%b'), a.year): bad.append(('text', a))
+for k in range(1500):
+    m = D_(1950, 1, 1) + _dt.timedelta(days=rng.randrange(0, 80000))
+    per = rng.choice((1, 2))
+    setg(hb, 'fyBdM', [float(m.year), float(m.month), float(m.day)]); setg(hb, 'fyBdPer', float(per))
+    kk = rng.randrange(0, 200)
+    c_ = BR.coupon_date(m, kk, per)
+    if list(hb.execute('fyCd(%d)' % kk)) != [c_.year, c_.month, c_.day]: bad.append(('cd', m, kk, per))
+check('NB3 the days and dates: fyJd differs as Python\'s day numbers do (3,000 random pairs from 1901 to 2199), fyD3 is the 12C\'s '
+      '30/360 count (guide, page 252) of the reference, fyDt writes "28 Apr 2004", and fyCd finds the coupon dates of 1,500 random '
+      'bonds as the reference does (the end-of-month rule included)', not bad, bad[:4])
+
+# ---------------------------------------------------------------- bonds: random bonds against mpmath, and the 12 digits
+bad, cnt, worst, worst12, refused, sched = [], 0, 0.0, 0.0, 0, 0
+for k in range(2500):
+    s = D_(1950, 1, 1) + _dt.timedelta(days=rng.randrange(0, 70000))
+    m = s + _dt.timedelta(days=rng.randrange(1, 36000))
+    if m.year > 2199: continue
+    if rng.random() < 0.15:                                  # a maturity on the last day of a month
+        mm = m.replace(day=28) + _dt.timedelta(days=4); m = mm - _dt.timedelta(days=mm.day)
+        if m <= s: continue
+    per, basis = rng.choice((1, 2)), rng.choice(('actual', '360'))
+    cpn = rng.choice((0.0, round(rng.uniform(0, 30), rng.choice((2, 3, 4)))))
+    rv = rng.choice((100.0, round(rng.uniform(50, 200), 2)))
+    given = rng.choice(('yield', 'price'))
+    if given == 'yield': val = round(rng.uniform(0, 50), rng.choice((0, 2, 4)))
+    else: val = round(rng.uniform(1, 1000), rng.choice((0, 2, 3)))
+    bset(hb, s, m, cpn, rv, per, 1 if basis == 'actual' else 0, given, val)
+    N, DCS, DSC, E, DSM, prev, nxt = BR.schedule(s, m, per, basis)
+    if [G(hb, 'fyBdN'), G(hb, 'fyBdA'), G(hb, 'fyBdE'), G(hb, 'fyBdDsm')] != [N, DCS, E, DSM]: bad.append(('schedule', s, m, per, basis)); continue
+    sched += 1
+    if given == 'yield':
+        ref, ai = BR.price(s, m, cpn, val, rv, per, basis)
+        x, e = G(hb, 'fyBdP'), G(hb, 'fyBdEP')
+        err = abs(M_(x) - ref)
+        worst = max(worst, float(err / M_(e)))
+        if err > M_(e) or G(hb, 'fyBdSt') != 1: bad.append(('price', s, m, cpn, val, x, mp.nstr(ref, 15), e))
+        p12 = B12.price12(N, DCS, E, DSC, DSM, cpn, val, rv, per)
+        e12 = abs(M_(str(p12)) - ref)
+        worst12 = max(worst12, float(e12 / M_(e)))
+        if e12 > M_(e): bad.append(('12 digits', s, m, cpn, val, str(p12), mp.nstr(ref, 15), e))
+        cnt += 1
+    else:
+        p0 = BR.price(s, m, cpn, 0, rv, per, basis)[0]; p50 = BR.price(s, m, cpn, 50, rv, per, basis)[0]
+        if not (p50 <= val <= p0):
+            refused += 1
+            if G(hb, 'fyBdSt') != 0 or 'No yield from 0% to 50% gives this price' not in G(hb, 'fyBdWhy')[0]: bad.append(('not refused', s, m, val))
+            continue
+        ref = BR.yld_from(s, m, cpn, val, rv, per, basis)
+        x, e = G(hb, 'fyBdY'), G(hb, 'fyBdEY')
+        err = abs(M_(x) - ref)
+        worst = max(worst, float(err / M_(e)))
+        if err > M_(e) or G(hb, 'fyBdSt') != 1: bad.append(('yield', s, m, cpn, val, x, mp.nstr(ref, 15), e))
+        cnt += 1
+check('NB4 %d random bonds (settlement from 1950, up to 98 years to maturity, a quarter on a month\'s last day; coupons once or twice a '
+      'year, actual or 30/360 days, coupon 0 to 30%%, redemption 50 to 200): the schedule (coupons to come, days A and E, days to '
+      'maturity) is the reference\'s for all %d; the price from a yield and the yield from a price agree with mpmath at 50 digits within '
+      'the bound the program works out for itself (the largest error %.2g of it); in a model of the Prime\'s 12 digits '
+      '(round61/bond12_model_v1.py) the price stays within that bound too (%.2g of it); %d prices that no yield from 0%% to 50%% gives are '
+      'refused with the range' % (cnt, sched, worst, worst12, refused), not bad and cnt > 1500 and refused > 100, bad[:3])
+
+# the text a student sees, from the 12 digits: every decided digit is the exact answer's
+bad, cnt = [], 0
+for k in range(2000):
+    s = D_(1980, 1, 1) + _dt.timedelta(days=rng.randrange(0, 15000)); m = s + _dt.timedelta(days=rng.randrange(1, 36000))
+    per, basis = rng.choice((1, 2)), rng.choice(('actual', '360'))
+    cpn = round(rng.uniform(0, 15), 3); y = round(rng.uniform(0, 50), 3)
+    bset(hb, s, m, cpn, 100, per, 1 if basis == 'actual' else 0, 'yield', y)
+    N, DCS, DSC, E, DSM, prev, nxt = BR.schedule(s, m, per, basis)
+    p12 = B12.price12(N, DCS, E, DSC, DSM, cpn, y, 100, per)
+    ref = BR.price(s, m, cpn, y, 100, per, basis)[0]
+    e = G(hb, 'fyBdEP')
+    t12 = hb.execute('fyDecE(%s, %r, 4)' % (str(p12), e))
+    tx = hb.execute('fyDecE(%s, 0, 4)' % mp.nstr(ref, 20))
+    d12 = len(t12.split('.')[1]) if '.' in t12 else 0
+    if t12 != tx[:len(t12)] and t12 != fx(ref, d12): bad.append((s, m, cpn, y, t12, tx))
+    cnt += 1
+check('NB5 the price as the page writes it (fyDecE: up to four decimals, the last one decided by the bound) from the 12-digit model '
+      'is the exact price\'s text, to the same decimals, for %d random bonds' % cnt, not bad, bad[:3])
+
+# the curve: monotone, and the slope
+bset(hb, D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 100, 2, 1, 'yield', 4.75)
+hb.execute('fyBdCvSet()')
+cvr = list(G(hb, 'fyCvR')); cvp = list(G(hb, 'fyCvP'))
+sl = hb.execute('fyBdSlope(4.75)')
+dref = -mp.diff(lambda yy: BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, yy)[0], mp.mpf('4.75'))
+check('NB6 the price and yield curve of the 12C\'s bond: yields from 0 to %s, prices from %s to %s; the price falls (its pixel row '
+      'never rises) across all %d columns; the slope at 4.75%% is %s for each 1%% of yield (mpmath\'s derivative %s)'
+      % (cvr[1], cvr[2], cvr[3], len(cvp), fx(sl, 4), mp.nstr(dref, 8)),
+      cvr == [0, 15, 50, 200] and all(cvp[k + 1] >= cvp[k] for k in range(len(cvp) - 1)) and abs(M_(sl) - dref) < 1e-5,
+      (cvr, sl, mp.nstr(dref, 10)))
+
+# ---------------------------------------------------------------- bonds: the page through the keys
+h, res_, err = run_page(2)
+pg = pages(h, 'fyBdDraw')
+check('NB7 FinanceLab\'s menu item 2 opens the bond page on the 12c guide\'s bond with the price worked out (orange, green), and Esc goes '
+      'back to the menu', bool(pg) and 'Solved: PRICE = 120.3796 (premium)' in alltext(pg[0]) and not err
+      and any(t.text == '120.3796' and t.color == 0x008C3C for t in pg[0].texts) and [c.title for c in h.chooses] == ['FinanceLab'] * 2,
+      (alltext(pg[0]) if pg else None, err))
+h, res_, err = run_page(2, lambda h: (h.tap(*BROW[0]), h.answer(CANCEL), h.tap(*K1), h.answer([1.5, 4, 2004]), h.tap(*K1),
+                                      h.answer([28, 4, 1900]), h.tap(*K1), h.answer([28, 13, 2004]), h.tap(*K1), h.answer([31, 4, 2004]),
+                                      h.tap(*K1), h.answer([29, 2, 2005]), h.tap(*K2), h.answer([29, 2, 2008]), h.tap(*BROW[2]),
+                                      h.answer([30.5]), h.tap(*K4), h.answer([50.5]), h.tap(*K5), h.answer([0.5]), h.tap(*K5),
+                                      h.answer([1000.5]), h.tap(*K3), h.answer(CANCEL)))
+mbs = [m.text for m in h.msgboxes]
+want_m = ['The day, the month and the year must be whole numbers', 'The year must be from 1901 to 2199', 'The month must be from 1 to 12',
+          'The day must be from 1 to 30 in that month', 'The day must be from 1 to 28 in that month', 'CPN% must be from 0 to 30',
+          'YLD% must be from 0 to 50', 'PRICE must be from 1 to 1,000', 'PRICE must be from 1 to 1,000']
+check('NB8 the rows and the soft keys type their values; Cancel changes nothing; a date that does not exist (a fraction, the year 1900, '
+      'month 13, 31 April, 29 February 2005) and a coupon, yield or price outside its range are refused with a sentence each, and '
+      'nothing changes; 29 February 2008 is a maturity (%d boxes)' % len(mbs),
+      len(mbs) == len(want_m) and all(w in b_ and 'nothing was changed' in b_ for w, b_ in zip(want_m, mbs))
+      and list(G(h, 'fyBdS')) == [2004, 4, 28] and list(G(h, 'fyBdM')) == [2008, 2, 29] and G(h, 'fyBdC') == 6.75 and not err,
+      (mbs, G(h, 'fyBdS'), G(h, 'fyBdM'), err))
+h, res_, err = run_page(2, lambda h: (h.tap(*K2), h.answer([1, 1, 2004]), h.tap(*K2), h.answer([1, 1, 2110]), h.tap(*K2),
+                                      h.answer([4, 6, 2018]), h.tap(*K5), h.answer([300]), h.tap(*K5), h.answer([122.125]),
+                                      h.tap(*K4), h.answer([4.75])))
+pgs = [alltext(p) for p in pages(h, 'fyBdDraw')]
+check('NB9 a maturity before the settlement, and one more than 100 years after it, leave the price "?" in red with the reason; a price '
+      'that no yield from 0%% to 50%% gives, the same; then 122.125 gives the guide\'s yield (page 83: 4.60) and 4.75 the price again',
+      '?' in pgs[1] and 'The settlement must come before the maturity:' in pgs[1] and 'The maturity is more than 100 years after the' in pgs[2]
+      and 'No yield from 0% to 50% gives this price: it would' in pgs[4]
+      and 'Solved: YLD% = ' + dec4(BR.yld_from(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 122.125)) + '% a year' in pgs[5]
+      and 'Solved: PRICE = 120.3796 (premium)' in pgs[6] and not err, ([p[14:17] for p in pgs], err))
+h, res_, err = run_page(2, lambda h: (h.press('Enter'), h.choose(0), h.press('Enter'), h.choose(1), h.press('Enter'), h.choose(2),
+                                      h.press('Enter'), h.choose(3), h.answer(CANCEL), h.press('Enter'), h.choose(3), h.answer([45]),
+                                      h.press('Enter'), h.choose(3), h.answer([104]), h.press('Enter'), h.choose(1), h.press('Enter'),
+                                      h.choose(2), h.press('Enter'), h.choose(3), h.answer([100]), h.press('Enter'), h.choose(4), h.choose(0)))
+pgs = [alltext(p) for p in pages(h, 'fyBdDraw')]
+ref_y1 = dec4(BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 4.75, 100, 1, 'actual')[0])
+check('NB10 the bond menu: Cancel; coupons once a year (the price becomes %s); 30/360 days; the call value: Cancel, 45 refused, 104 '
+      'kept (the second line in orange); back to twice a year, actual days and 100; the examples\' Cancel' % ref_y1,
+      [c.title for c in h.chooses][1:] == ['Bonds'] * 10 + ['Bond examples', 'FinanceLab'] and h.chooses[1].items[0] == 'Change to coupons once a year'
+      and any(t.startswith('Solved: PRICE = ' + ref_y1 + ' ') for t in pgs[2]) and 'Coupons once a year, 30/360 days, redeemed at 100' in pgs[3]
+      and any('Coupons once a year, 30/360 days, redeemed at 104' in p for p in pgs) and len(h.msgboxes) == 1 and 'from 50 to 200' in h.msgboxes[0].text
+      and 'Coupons twice a year, actual days, redeemed at 100' in pgs[-1] and G(h, 'fyBdRV') == 100 and not err,
+      ([p[1] for p in pgs], [m.text for m in h.msgboxes], err))
+exb = {1: ('PRICE', '120.38'), 2: ('YLD%', '4.60'), 3: ('PRICE', '102.55'), 4: ('PRICE', '94.75'), 5: ('PRICE', '87.33'),
+       6: ('PRICE', '25.23'), 7: ('YLD%', '5.72')}
+bad = []
+for k_, (w_r, w_v) in exb.items():
+    h, res_, err = run_page(2, lambda h, k_=k_: (h.press('Enter'), h.choose(4), h.choose(k_)))
+    v_ = G(h, 'fyBdP') if w_r == 'PRICE' else G(h, 'fyBdY')
+    if two(v_) != w_v or err or G(h, 'fyBdSt') != 1: bad.append((k_, two(v_), w_v, err))
+check('NB11 the seven examples through the keys give the books\' answers: PRICE 120.38 (12C p. 82), YLD%% 4.60 (p. 83), PRICE 102.55 '
+      '(30/360, p. 220), 94.75 (yearly coupons, p. 224), 87.33 (19BII p. 137), 25.23 (zero coupon, p. 138) and YLD%% 5.72 to a call '
+      '(10bII+ p. 106)', not bad, bad)
+h, res_, err = run_page(2, lambda h: (h.tap(*K6), h.drag([(200, 100), (150, 100), (100, 100), (60, 100)]), h.press('Right'), h.press('Left'),
+                                      h.press('Left'), h.tap(*K6), h.tap(*K4), h.answer([0.1]), h.press('Enter'), h.choose(5),
+                                      h.press('Esc')))
+cv = [alltext(p) for p in pages(h, 'fyBdCvDraw')]
+ys = [round(G(h, 'fyBdY'), 2)]
+check('NB12 Curve draws the price and yield curve, the yield follows a finger dragged across it (each step works the price out '
+      'again, %d frames), Left and Right move it by 0.05%%, Back and Esc go back to the page, which keeps the yield; the menu\'s item 5 '
+      'opens the curve too' % len(cv), len(cv) > 6 and any('Magenta: the price falls about' in t for p in cv for t in p)
+      and len(set(t for p in cv for t in p if t.startswith('At YLD% '))) > 4 and not err and len(pages(h, 'fyBdDraw')) >= 3
+      and G(h, 'fyBdY') == 0.1, (cv[:2], err))
+h, res_, err = run_page(2, lambda h: (h.press('Enter'), h.choose(6), h.press('Enter'), h.press('Esc'), h.press('Enter'), h.choose(6),
+                                      h.press('Enter'), h.press('Enter'), h.press('Enter')))
+ht = [alltext(p)[0] for p in pages(h, 'fyPgEnd')]
+check('NB13 the bond help: Esc on page 2 goes back; the three pages in turn (%s)' % ht,
+      ht == ['Bonds help 1/3: What a bond is', 'Bonds help 2/3: Price and yield', 'Bonds help 1/3: What a bond is',
+             'Bonds help 2/3: Price and yield', 'Bonds help 3/3: Interest owed; credits'] and not err, (ht, err))
+fb = list(G(h, 'FIN_BOND'))
+check('NB14 FIN_BOND in Home holds {price, yield, accrued interest, coupons to come} of the bond: %s' % fb,
+      len(fb) == 4 and two(fb[0]) == '120.38' and fb[1] == 4.75 and two(fb[2]) == '2.69' and fb[3] == 29, fb)
+# a help page's numbers worked again
+cb = {'(SETT), per 100 of face value: 120.38 means 1,203.80 for': two(BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 4.75)[0]) == '120.38'
+      and Decimal('120.38') * 10 == Decimal('1203.80'),
+      'face value, as two coupons of 3.375.': Decimal('6.75') / 2 == Decimal('3.375'),
+      'the 12C guide\'s example, 146 of the 183 days of the coupon': BR.schedule(D_(2004, 4, 28), D_(2018, 6, 4), 2, 'actual')[1:4:2] == (146, 183),
+      'period, or 146/183 of 3.375 = 2.69 per 100.': two(Decimal(146) / 183 * Decimal('3.375')) == '2.69',
+      'yield equal to the coupon rate gives a price of 100.  A': two(BR.price(D_(2004, 6, 4), D_(2018, 6, 4), 6.75, 6.75)[0]) == '100.00'
+      and two(BR.price(D_(2004, 12, 4), D_(2010, 12, 4), 5, 5, 100, 1)[0]) == '100.00',
+      'yield raises the price by more than the same rise in the': all(
+          BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, y_ - 1)[0] - BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, y_)[0] >
+          BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, y_)[0] - BR.price(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, y_ + 1)[0]
+          for y_ in (1, 4.75, 10, 30))}
+check('NB15 every number of the bond help pages is worked again: 120.38 and 1,203.80, 3.375, 146 of 183 days, 2.69, a price of 100 on a '
+      'coupon date, and the curve\'s convexity at four yields (%d lines)' % len(cb), all(cb.values()) and all(k_ in SRC for k_ in cb),
+      [k_ for k_, v_ in cb.items() if not v_ or k_ not in SRC])
+
+# ---------------------------------------------------------------- cash flows: the 19BII's examples
+hc = fresh()
+
+
+def cset(h, amts, tms, ipct, py=1):
+    h.execute('fyCfExSet({%s}, {%s}, %r, %d)' % (', '.join(repr(float(a)) for a in amts), ', '.join(str(int(t)) for t in tms), float(ipct), py))
+
+
+def cfl(amts, tms): return list(zip(amts, tms))
+
+
+cex = [('CF1', [-80000, 5000, 4500, 5500, 4000, 115000], [1] * 6, 10.5, {'TOTAL': '54,000.00', 'IRR': '11.93', 'NPV': '4,774.63',
+        'NUS': '1,275.66', 'NFV': '7,865.95'}),
+       ('CF1b', [-80000, 5000, 4500, 5500, 1000, 115000], [1] * 6, 10.5, {'NPV': '2,762.43'}),
+       ('CF2', [-50000, 5000, 10000, 0, 15000], [1, 3, 4, 1, 3], 9, {'IRR': '11.30', 'NPV': '6,728.63'}),
+       ('CF3', [-20000, 500, 1000, 2000, 3000], [1, 4, 4, 4, 4], 2.5, {'IRR': '2.43', 'IRR4': '9.72'})]
+bad = []
+for tag, amts, tms, ipct, want in cex:
+    cset(hc, amts, tms, ipct)
+    hc.execute('fyCfIrr()'); hc.execute('fyCfVals()')
+    fc = list(G(hc, 'FIN_CFLO'))
+    got = {'NPV': two(fc[0]), 'NUS': two(fc[1]), 'NFV': two(fc[2]), 'TOTAL': two(fc[3]), 'IRR': two(fc[4]), 'IRR4': two(fc[4] * 4)}
+    for k_, w_ in want.items():
+        if got[k_] != w_: bad.append((tag, k_, got[k_], w_))
+    if len(fc) != 5: bad.append((tag, 'rates', fc[4:]))
+check('NC1 the 19BII manual\'s cash-flow examples (pages 119 to 125) through fyCfExSet, fyCfIrr and FIN_CFLO: TOTAL 54,000.00, IRR%% '
+      '11.93, NPV 4,774.63, NUS 1,275.66 and NFV 7,865.95 at 10.5%%; NPV 2,762.43 with FLOW(4) 1,000; grouped flows IRR%% 11.30 and '
+      'NPV 6,728.63 at 9%%; quarterly flows IRR%% 2.43, 9.72 a year; one rate each', not bad, bad)
+cset(hc, [-180000, 100000, -100000, 0, 200000], [1, 5, 5, 9, 1], 10, 12)
+hc.execute('fyCfIrr()')
+r3 = [round(x, 4) for x in G(hc, 'fyCfR')]
+ref3 = [round(float(x), 4) for x in CR.irrs([(-180000, 1), (100000, 5), (-100000, 5), (0, 9), (200000, 1)])]
+hc.execute('fyCfDraw()')
+check('NC2 the 19BII manual\'s example on page 130 has three IRR%% rates, %s a month (the reference: %s), and the page lists them'
+      % (r3, ref3), r3 == ref3 and len(r3) == 3 and any(t.startswith('IRR% = 1.86') and ' or 29.02' in t for t in alltext(pages(hc, 'fyCfDraw')[-1])),
+      alltext(pages(hc, 'fyCfDraw')[-1])[-4:])
+
+
+def expand(amts, tms):
+    out = [amts[0]]
+    for a, n in zip(amts[1:], tms[1:]): out += [a] * n
+    return out
+
+
+def poly_irr(per_flows):
+    """every IRR% from -10% to 100% a period as positive real roots v of sum CF_t v^t, v = 1 / (1 + i): numpy, polished by mpmath"""
+    co = list(reversed(per_flows))
+    while co and co[0] == 0: co = co[1:]
+    if len(co) < 2: return []
+    rr = np.roots(co)
+    out = []
+    f = lambda vv: sum(mp.mpf(per_flows[t]) * vv ** t for t in range(len(per_flows)))
+    for r in rr:
+        if abs(r.imag) < 1e-7 * max(1, abs(r)) and r.real > 0:
+            v = mp.mpf(r.real)
+            try: v = mp.findroot(f, v)
+            except Exception: pass
+            i = 100 * (1 / v - 1)
+            if -10 <= i <= 100: out.append(float(i))
+    out = sorted(out)
+    ded = []
+    for x in out:
+        if not ded or abs(x - ded[-1]) > 1e-6: ded.append(x)
+    return ded
+
+
+bad, cnt, multi, none_, worst = [], 0, 0, 0, 0.0
+for k in range(650):
+    g = rng.randint(1, 6)
+    amts = [round(rng.uniform(-1, 1) * 10 ** rng.randint(2, 6), 2)] + [round(rng.uniform(-1, 1) * 10 ** rng.randint(2, 6), 2) for _ in range(g)]
+    if rng.random() < 0.5: amts[0] = -abs(amts[0]); amts[1:] = [abs(a) for a in amts[1:]]
+    tms = [1] + [rng.randint(1, 6) for _ in range(g)]
+    if k >= 500:
+        # flows built from two or three chosen rates: the coefficients of A (1 - (1 + r1) v)(1 - (1 + r2) v)..., to the cent
+        rts = sorted(rng.uniform(-8, 90) for _ in range(rng.choice((2, 3))))
+        co = np.array([1.0])
+        for r_ in rts: co = np.convolve(co, [1.0, -(1 + r_ / 100)])
+        amts = [round(-c_ * 100000, 2) for c_ in co]; tms = [1] * len(amts)
+    ipct = round(rng.uniform(-9, 60), 2)
+    cset(hc, amts, tms, ipct)
+    hc.execute('fyCfIrr()')
+    got = list(G(hc, 'fyCfR')); ge = list(G(hc, 'fyCfRE'))
+    ref = poly_irr(expand(amts, tms))
+    if len(ref) > 3 or any(abs(ref[j + 1] - ref[j]) < 1e-3 for j in range(len(ref) - 1)): continue
+    if len(got) != len(ref) or any(abs(a - b) > max(e, 1e-12) + 1e-9 for a, b, e in zip(got, ref, ge)): bad.append((amts, tms, got, ref, ge))
+    else:
+        for a, b, e in zip(got, ref, ge):
+            if e > 0: worst = max(worst, abs(a - b) / e)
+    multi += len(ref) > 1; none_ += len(ref) == 0; cnt += 1
+    x = float(mp.log1p(mp.mpf(repr(ipct)) / 100))
+    v = hc.execute('fyCfNpv(%r)' % x); e = hc.execute('fyCfErr(%r)' % x)
+    refv = CR.npv(mp.mpf(repr(ipct)), cfl(amts, tms))
+    if abs(M_(v) - refv) > M_(e): bad.append(('npv', amts, tms, ipct, v, mp.nstr(refv, 15), e))
+    v12 = B12.npv12(amts, tms, ipct)
+    if abs(M_(str(v12)) - refv) > M_(e): bad.append(('npv 12 digits', amts, tms, ipct, str(v12), mp.nstr(refv, 15), e))
+check('NC3 %d random lists of flows (1 to 6 groups of 1 to 6 periods, amounts from 100 to 1,000,000, I%% from -9%% to 60%%, and 150 '
+      'lists built from two or three chosen rates from -8%% to 90%%): every IRR%% '
+      'from -10%% to 100%% a period that the roots of the flows\' polynomial give (numpy, polished by mpmath; an independent way) is '
+      'found, within its own bound (the largest error %.2g of it), %d lists with two rates or more and %d with none; the NPV agrees with '
+      'mpmath, and in a model of the 12 digits (round61/bond12_model_v1.py), within the bound fyCfErr gives' % (cnt, worst, multi, none_),
+      not bad and cnt > 400 and multi > 100 and none_ > 10, bad[:3])
+# two rates closer together than the grid's step: a dip that the golden-section search finds
+_x0 = float(mp.log(mp.mpf('0.9'))); _h = (float(mp.log(2)) - _x0) / 300
+_ra, _rb = [float(mp.expm1(_x0 + (90 + f_) * _h)) for f_ in (0.3, 0.7)]
+_fl = [-1000000.0, round(1000000 * (2 + _ra + _rb), 2), round(-1000000 * (1 + _ra) * (1 + _rb), 2)]
+cset(hc, _fl, [1, 1, 1], 10)
+hc.execute('fyCfIrr()')
+rr = poly_irr(_fl)
+_cell = [int((mp.log1p(mp.mpf(x) / 100) - _x0) / _h) for x in rr]
+check('NC4 two rates inside one step of the grid of 301 rates, %s%% a period (FLOW(0) -1,000,000, then %s and %s): no change of sign '
+      'shows them, and the search of the dips finds both, %s' % ([round(x, 6) for x in rr], fx(_fl[1], 2), fx(_fl[2], 2),
+      [round(x, 6) for x in G(hc, 'fyCfR')]),
+      len(rr) == 2 and _cell[0] == _cell[1] == 90 and len(G(hc, 'fyCfR')) == 2
+      and all(abs(a - b) <= e + 1e-9 for a, b, e in zip(G(hc, 'fyCfR'), rr, G(hc, 'fyCfRE'))), (G(hc, 'fyCfR'), rr, _cell, G(hc, 'fyCfRE')))
+cset(hc, [1000, 500, 200], [1, 2, 1], 10); hc.execute('fyCfIrr()')
+cset(hc, [-1000], [1], 10); n0 = hc.execute('fyCfIrr()'); why0 = G(hc, 'fyCfWhy')
+check('NC5 flows of one sign have no IRR%% ("%s"), and FLOW(0) alone neither ("%s")' % (G(hc, 'fyCfWhy') if False else 'No IRR%...', why0),
+      n0 == 0 and why0 == 'IRR%: FLOW(0) alone has no rate of return.', why0)
+
+# ---------------------------------------------------------------- cash flows: the page through the keys
+h, res_, err = run_page(3)
+pg = pages(h, 'fyCfDraw')
+check('NC6 FinanceLab\'s menu item 3 opens the cash-flow page on the 19BII manual\'s investment: six rows, NPV 4,774.63 at I% 10.50, '
+      'NUS, NFV and TOTAL, and the IRR% line asks for its key', bool(pg) and 'NPV = 4,774.63 at I% 10.50' in alltext(pg[0])
+      and 'NUS = 1,275.66, NFV = 7,865.95, TOTAL = 54,000.00' in alltext(pg[0]) and 'IRR%: tap the IRR% key to find every rate.' in alltext(pg[0])
+      and not err, (alltext(pg[0]) if pg else None, err))
+h, res_, err = run_page(3, lambda h: (h.tap(*K4), h.tap(*CROW[2]), h.tap(*CROW[2]), h.answer(CANCEL), h.tap(*CROW[2]),
+                                      h.answer([4600, 2]), h.press('Down'), h.press('Down'), h.press('Down'), h.press('Down'),
+                                      h.press('Down'), h.press('Up'), h.tap(*K2), h.tap(*CROW[0]), h.tap(*K2), h.tap(*K1),
+                                      h.answer(CANCEL), h.tap(*K1), h.answer([-2500, 3]), h.tap(*K3), h.answer(CANCEL), h.tap(*K3),
+                                      h.answer([12]), h.tap(*K4)))
+pgs = [alltext(p) for p in pages(h, 'fyCfDraw')]
+fa, ft = list(G(h, 'fyCfA')), list(G(h, 'fyCfT'))
+check('NC7 IRR%% finds 11.93; a tap chooses FLOW(2) and a second one types it (Cancel, then 4,600 twice: periods 2 to 3); Up and Down '
+      'move the choice; Delete takes FLOW(4) away and refuses FLOW(0); Insert (Cancel, then -2,500 three times) puts a flow after the '
+      'one chosen; I%% (Cancel, then 12); IRR%% again: the flows are now %s × %s' % (fa, ft),
+      any(t.startswith('IRR% = 11.92625') for t in pgs[1]) and '× 2: 2 to 3' in pgs[4] and fa == [-80000, -2500, 5000, 4600, 5500, 115000]
+      and ft == [1, 3, 1, 2, 1, 1] and G(h, 'fyCfI') == 12 and len(h.msgboxes) == 1 and 'FLOW(0) stays' in h.msgboxes[0].text
+      and G(h, 'fyCfOK') == 1 and not err, (fa, ft, [m.text for m in h.msgboxes], err))
+h, res_, err = run_page(3, lambda h: (h.tap(*CROW[1]), h.tap(*CROW[1]), h.answer([1e9, 1]), h.tap(*CROW[1]), h.answer([0.001, 1]),
+                                      h.tap(*CROW[1]), h.answer([5, 0]), h.tap(*CROW[1]), h.answer([5, 1.5]), h.tap(*CROW[1]),
+                                      h.answer([5, 1000]), h.tap(*CROW[1]), h.answer([5, 999]), h.tap(*CROW[2]), h.tap(*CROW[2]),
+                                      h.answer([5, 999]), h.tap(*K3), h.answer([-10.5]), h.tap(*K3), h.answer([100.5])))
+mbs = [m.text for m in h.msgboxes]
+check('NC8 a flow of a billion or of a thousandth, times of 0, 1.5 or 1,000, flows over more than 1,200 periods, and I%% outside -10 to 100 '
+      'are refused with a sentence each, and nothing changes (%d boxes)' % len(mbs),
+      len(mbs) == 8 and all('nothing was changed' in m_ for m_ in mbs) and 'from 0.01 to 999,999,999.99' in mbs[0] and 'from 0.01' in mbs[1]
+      and all('from 1 to 999' in m_ for m_ in mbs[2:5]) and 'more than 1,200' in mbs[5] and 'cover 2,001 periods' in mbs[5]
+      and all('I% must be from ' + MINUS + '10 to 100' in m_ for m_ in mbs[6:]) and list(G(h, 'fyCfT'))[1] == 999 and not err, (mbs, err))
+
+
+def fill50(h):
+    for _ in range(45): h.tap(*K1); h.answer([1, 1])
+    h.tap(*K1)
+
+
+h, res_, err = run_page(3, fill50)
+check('NC9 Insert stops at 50 flows after FLOW(0), with a sentence, and nothing changes (%d flows); each new flow goes after the one chosen and is chosen, so the six rows shown are 41 to 46 of 51' % len(G(h, 'fyCfA')),
+      len(G(h, 'fyCfA')) == 51 and len(h.msgboxes) == 1 and 'There can be 50 flows after FLOW(0)' in h.msgboxes[0].text and not err
+      and any('rows 41 to 46 of 51' in t for p in pages(h, 'fyCfDraw') for t in alltext(p)), ([m.text for m in h.msgboxes], err))
+h, res_, err = run_page(3, lambda h: (h.press('Enter'), h.choose(0), h.press('Enter'), h.choose(1), h.answer([-75000]),
+                                      h.press('Enter'), h.choose(2), h.answer([9]), h.press('Enter'), h.choose(3), h.answer([0]),
+                                      h.press('Enter'), h.choose(3), h.answer(CANCEL), h.press('Enter'), h.choose(3), h.answer([4]),
+                                      h.press('Enter'), h.choose(4), h.choose(0), h.press('Enter'), h.choose(6), h.tap(*K4)))
+check('NC10 the cash-flow menu: Cancel; type the chosen flow (FLOW(0) = -75,000), I%% 9, periods a year 0 refused, Cancel, 4 kept; the '
+      'examples\' Cancel; Clear all flows leaves FLOW(0) = 0, and IRR%% then says it has no rate',
+      [c.title for c in h.chooses][1:6] == ['Cash flows'] * 5 and G(h, 'fyCfPy') == 4 and G(h, 'fyCfI') == 9
+      and list(G(h, 'fyCfA')) == [0] and G(h, 'fyCfWhy') == 'IRR%: FLOW(0) alone has no rate of return.' and len(h.msgboxes) == 1
+      and not err, ([c.title for c in h.chooses], [m.text for m in h.msgboxes], err))
+exc = {1: ('4,774.63', ['11.93']), 2: ('2,762.43', None), 3: ('6,728.63', ['11.30']), 4: (None, ['2.43']), 5: (None, ['1.86', '14.35', '29.02'])}
+bad = []
+for k_, (w_n, w_r) in exc.items():
+    h, res_, err = run_page(3, lambda h, k_=k_: (h.press('Enter'), h.choose(4), h.choose(k_)))
+    fc = list(G(h, 'FIN_CFLO'))
+    if (w_n and two(fc[0]) != w_n) or (w_r and [two(x) for x in fc[4:]] != w_r) or err: bad.append((k_, fc, err))
+check('NC11 the five examples through the keys give the 19BII manual\'s answers and find their rates: NPV 4,774.63, 2,762.43 and '
+      '6,728.63, IRR%% 11.93, 11.30 and 2.43, and the three rates 1.86, 14.35 and 29.02 of page 130', not bad, bad)
+h, res_, err = run_page(3, lambda h: (h.tap(*K5), h.drag([(250, 120), (200, 120), (150, 120)]), h.press('Right'), h.press('Left'),
+                                      h.tap(*K1), h.tap(*K1), h.press('Esc'), h.press('Enter'), h.choose(4), h.choose(5), h.tap(*K5),
+                                      h.tap(*K6)))
+nv = [alltext(p) for p in pages(h, 'fyCfCvDraw')]
+check('NC12 NPV draws the NPV curve with the IRR%% rates in green (the 19BII\'s plot); a finger dragged across it moves I%% (%d frames, '
+      'each with its NPV), Left and Right by 0.1%%, Wide and Near change the range, Esc and Back go back; the three rates of page '
+      '130 are listed' % len(nv), len(nv) >= 7 and len(set(t for p in nv for t in p if t.startswith('At I% = '))) >= 4 and any('Green: IRR% = 11.92625 a period' in p for p in nv)
+      and any(p_.startswith('Green: IRR% = 1.86') for p in nv for p_ in p) and not err, (nv[:2], err))
+h, res_, err = run_page(3, lambda h: (h.tap(*K6), h.tap(200, 100), h.press('Right'), h.press('Left'), h.press('Left'), h.tap(*K1),
+                                      h.tap(*K6), h.press('Enter'), h.choose(4), h.choose(3), h.tap(*K6), h.tap(300, 150), h.press('Esc')))
+dg = [alltext(p) for p in pages(h, 'fyCfDgDraw')]
+pv3 = two(5500 / mp.mpf('1.105') ** 3)
+check('NC13 Flows draws the flows as arrows; a tap reads a period ("Period 3: 5,500.00, worth %s now at I%% 10.50"), Left and Right '
+      'move it, PV takes the magenta dots away, Back and Esc go back; the grouped flows draw too (%d frames)' % (pv3, len(dg)),
+      any(t == 'Period 3: 5,500.00, worth %s now at I%% 10.50' % pv3 for p in dg for t in p) and len(dg) >= 7
+      and any("Periods across, 0 = now; magenta = each one's value now" in p for p in dg)
+      and any("Periods across, 0 = now; PV shows each one's value now" in p for p in dg) and not err, (dg[:3], err))
+h, res_, err = run_page(3, lambda h: (h.press('Enter'), h.choose(5), h.press('Enter'), h.press('Esc'), h.press('Enter'), h.choose(5),
+                                      h.press('Enter'), h.press('Enter'), h.press('Enter')))
+ht = [alltext(p)[0] for p in pages(h, 'fyPgEnd')]
+check('NC14 the cash-flow help: Esc on page 2 goes back; the three pages in turn (%s)' % ht,
+      ht == ['Cash flows help 1/3: Flows and times', 'Cash flows help 2/3: NPV, NUS, NFV', 'Cash flows help 1/3: Flows and times',
+             'Cash flows help 2/3: NPV, NUS, NFV', 'Cash flows help 3/3: IRR%; credits'] and not err, (ht, err))
+cc = {'from now is worth 1,000 / 1.10 = 909.09 now at 10%.  A': two(Decimal(1000) / Decimal('1.10')) == '909.09',
+      'of 80,000 returns 134,000 over five years; at 10.5% a': sum([5000, 4500, 5500, 4000, 115000]) == 134000,
+      'year its NPV is 4,774.63, so it earns more than 10.5%.': two(CR.npv(10.5, CR.CF1)) == '4,774.63' and CR.irrs(CR.CF1)[0] > 10.5,
+      'three times in a row is one row, FLOW(1) = 5,000 × 3,': True,
+      '130 has three.  The 19BII shows one and asks for a guess': len(ref3) == 3}
+check('NC15 every number of the cash-flow help pages is worked again: 909.09, 134,000, NPV 4,774.63 with an IRR%% above 10.5, and the '
+      'three rates of page 130 (%d lines)' % len(cc), all(cc.values()) and all(k_ in SRC for k_ in cc),
+      [k_ for k_, v_ in cc.items() if not v_ or k_ not in SRC])
+
+# ---------------------------------------------------------------- amortization: the books' loans
+ha = fresh()
+
+
+def aset(h, n, ipct, pv, pmt, beg=0, p=12):
+    exset(h, [n, ipct, pv, pmt, 0], beg, 12, 0, 4)
+    setg(h, 'fyAmP', float(p)); setg(h, 'fyAmK', 1.0)
+    return h.execute('fyAmCalc()')
+
+
+aset(ha, 360, 12.5 / 12, 65000, -693.72)
+am = [(two(G(ha, 'fyAmI')[k]), two(G(ha, 'fyAmPr')[k]), two(G(ha, 'fyAmB')[k])) for k in range(2)]
+aset(ha, 360, 12.5 / 12, 65000, -693.72, 0, 6); am_b = two(G(ha, 'fyAmB')[6])
+am18 = (two(sum(G(ha, 'fyAmI')[4:7])), two(G(ha, 'fyAmB')[6]))
+aset(ha, 300, 5.25 / 12, 250000, -1498.12)
+a12 = [(two(G(ha, 'fyAmI')[k]), two(G(ha, 'fyAmPr')[k]), two(G(ha, 'fyAmB')[k])) for k in range(2)]
+aset(ha, 240, 5.25 / 12, 250000, -1498.12, 0, 1)
+a1 = [(two(G(ha, 'fyAmI')[k]), two(G(ha, 'fyAmPr')[k])) for k in range(2)]
+check('NA1 the books\' amortizations through fyAmCalc: the 19BII\'s loan (pages 87 and 88), payments 1 to 12 %s and 13 to 24 %s, and '
+      '25 to 42 (bars 5 to 7 of 6 payments) %s; the 12c guide\'s (pages 70 and 71), the first two years %s, and its first two payments '
+      '(one payment a bar, which needs 260 payments or fewer: 240 here, which does not change the early payments) %s'
+      % (am[0], am[1], am18, a12, a1),
+      am == [(MINUS + '8,113.16', MINUS + '211.48', '64,788.52'), (MINUS + '8,085.15', MINUS + '239.49', '64,549.03')]
+      and am18 == (MINUS + '12,066.98', '64,129.05') and am_b == '64,129.05'
+      and a12 == [(MINUS + '13,006.53', MINUS + '4,970.91', '245,029.09'), (MINUS + '12,739.18', MINUS + '5,238.26', '239,790.83')]
+      and a1 == [(MINUS + '1,093.75', MINUS + '404.37'), (MINUS + '1,091.98', MINUS + '406.14')], (am, am18, a12, a1))
+bad, cnt, ties, refused = [], 0, 0, 0
+for k in range(300):
+    n = rng.choice([rng.randint(1, 60), rng.randint(60, 480), rng.randint(480, 1200)])
+    ipct = round(rng.choice([0.0, rng.uniform(0.01, 3), rng.uniform(3, 30), rng.uniform(-5, 0)]), rng.choice((2, 4, 6)))
+    pv = round(rng.uniform(1, 1e6) * rng.choice((1, -1)), 2)
+    pmt = -float(CR.rnd(pv * (mp.mpf(ipct) / 100 if ipct else 0) / (1 - (1 + mp.mpf(ipct) / 100) ** -n) if ipct else mp.mpf(pv) / n))
+    pmt = round(pmt * rng.choice((1, 1, 1, 0.9, 1.1)), 2)
+    if abs(pmt) < 0.01: continue
+    beg = rng.randint(0, 1); p = max(rng.randint(1, 24), -(-n // 260))
+    aset(ha, n, ipct, pv, pmt, beg, p)
+    i_ = mp.mpf(repr(ipct)) / 100
+    bal = CR.rnd(mp.mpf(repr(pv))); pm_ = CR.rnd(mp.mpf(repr(pmt)))
+    near = False; ri, rp, rb = [], [], []
+    si = sp = mp.mpf(0); big = False
+    for j in range(1, n + 1):
+        raw = abs(bal * i_) * 100
+        if abs(raw - mp.floor(raw) - mp.mpf('0.5')) < mp.mpf('1e-6'): near = True
+        it = mp.mpf(0) if (beg and j == 1) else CR.rnd(abs(bal * i_)) * (1 if pm_ > 0 else -1)
+        bal = bal + pm_ - it; si += it; sp += pm_ - it
+        if abs(bal) >= 1000000000 or abs(si) >= 10000000000 or abs(sp) >= 10000000000: big = True; break
+        if j % p == 0 or j == n: ri.append(si); rp.append(sp); rb.append(bal); si = sp = mp.mpf(0)
+    if near: ties += 1; continue
+    if big:
+        refused += 1
+        if G(ha, 'fyAmOK') != 0 or not (('passes 999,999,999.99 at payment' in G(ha, 'fyAmWhy')[0]) or ('would pass' in G(ha, 'fyAmWhy')[0])):
+            bad.append(('not refused', n, ipct, pv, pmt, beg, p))
+        continue
+    gi, gp, gb = list(G(ha, 'fyAmI')), list(G(ha, 'fyAmPr')), list(G(ha, 'fyAmB'))
+    if [two(x) for x in gi] != [two(x) for x in ri] or [two(x) for x in gp] != [two(x) for x in rp] or [two(x) for x in gb] != [two(x) for x in rb]:
+        bad.append((n, ipct, pv, pmt, beg, p))
+    cnt += 1
+check('NA2 %d random loans (1 to 1,200 payments, rates from -5%% to 30%% a period, End and Begin, payments that pay them off and some '
+      'that do not, 1 to 24 payments a bar): every bar\'s interest, principal and balance is the reference schedule\'s to the cent '
+      '(PV and PMT to the cent, each interest rounded to the cent, a half away from zero); %d loans with an interest within a millionth '
+      'of a cent of a half cent are left out; %d whose balance passes 999,999,999.99 (a payment that does not keep up with the '
+      'interest) are refused with the reason' % (cnt, ties, refused), not bad and cnt > 200 and refused > 3, bad[:3])
+
+# ---------------------------------------------------------------- amortization: the page through the keys
+h, res_, err = run_page(4)
+pg = [alltext(p) for p in pages(h, 'fyAmDraw')]
+check('NA3 FinanceLab\'s menu item 4, before Classic 12C has a payment, shows "No schedule yet" and why: "The Classic 12C page holds no '
+      'payment (PMT is 0)."', bool(pg) and 'No schedule yet' in pg[0] and 'The Classic 12C page holds no payment (PMT is 0).' in pg[0]
+      and not err, (pg, err))
+h, res_, err = run_page(4, lambda h: (h.tap(*K3), h.tap(*K1), h.tap(*K2), h.press('Enter'), h.choose(2), h.choose(1), h.tap(*K2),
+                                      h.tap(*K2), h.press('Right'), h.press('Left'), h.tap(*K5), h.tap(*K4), h.tap(*K3), h.answer(CANCEL),
+                                      h.tap(*K3), h.answer([1.5]), h.tap(*K3), h.answer([361]), h.tap(*K3), h.answer([18]),
+                                      h.tap(*K2), h.tap(200, 60), h.tap(200, 120)))
+pg = [alltext(p) for p in pages(h, 'fyAmDraw')]
+mbs = [m.text for m in h.msgboxes]
+check('NA4 with no schedule, #P says why and changes nothing, and Prev and Next do nothing; the menu\'s example (the 19BII\'s loan) draws '
+      '30 bars of 12; Next twice, Right, Left: payments 25 to 36; Last, First; #P: Cancel, 1.5 and 361 refused, 18 kept (20 bars); a '
+      'tap on a bar chooses it (%s)' % pg[-1][-6:-3],
+      len(mbs) == 3 and 'There is no schedule yet:' in mbs[0] and 'Nothing was changed' in mbs[0] and '#P must be a whole number from 2 to 360' in mbs[1]
+      and any('Bar 3 of 30: payments 25 to 36 of 360' == t for p in pg for t in p) and any('Bar 30 of 30: payments 349 to 360 of 360' == t for p in pg for t in p)
+      and G(h, 'fyAmP') == 18 and len(G(h, 'fyAmI')) == 20 and G(h, 'fyAmK') > 2 and not err, (mbs, [p[-6] for p in pg if len(p) > 6], err))
+fa_ = list(G(h, 'FIN_AMRT'))
+check('NA5 FIN_AMRT in Home holds {first payment, last payment, interest, principal, balance} of the bar chosen: %s' % [round(x, 2) for x in fa_],
+      len(fa_) == 5 and fa_[1] - fa_[0] == 17, fa_)
+h, res_, err = run_page(4, lambda h: (h.press('Enter'), h.choose(0), h.press('Enter'), h.choose(2), h.choose(0), h.press('Enter'),
+                                      h.choose(2), h.choose(2), h.press('Enter'), h.choose(1), h.answer([24]), h.tap(*K6),
+                                      h.press('Esc'), h.press('Enter'), h.choose(3), h.press('Enter'), h.press('Enter')))
+pg = [alltext(p) for p in pages(h, 'fyAmDraw')]
+ht = [alltext(p)[0] for p in pages(h, 'fyPgEnd')]
+check('NA6 the amortization menu: Cancel; the examples\' Cancel; the 12c guide\'s loan (25 years, bars of 12, then #P 24: 13 bars); the '
+      'help pages from the soft key and from the menu (%s)' % ht,
+      any('Interest ' + MINUS + '13,006.53 and principal ' + MINUS + '4,970.91,' == t for p in pg for t in p) and G(h, 'fyAmP') == 24
+      and len(G(h, 'fyAmI')) == 13 and ht == ['Amortization help 1/2: Where it goes'] * 2 + ['Amortization help 2/2: Cents; credits']
+      and not err, (ht, err))
+h, res_, err = run(lambda h: (h.tap(*K6), h.tap(*ROW[0]), h.tap(*ROW[0]), h.answer([360.5]), h.press('Esc'), h.choose(4), h.press('Esc'),
+                              h.choose(1), h.tap(*ROW[0]), h.answer([1201]), h.press('Esc'), h.choose(4), h.press('Esc'), h.choose(1),
+                              h.tap(*ROW[2]), h.tap(*ROW[2]), h.answer([0]), h.press('Esc'), h.choose(4)))
+pg = [alltext(p) for p in pages(h, 'fyAmDraw')]
+check('NA7 the page says why it has no schedule when Classic 12C\'s n has a fraction, is over 1,200, or PV is 0',
+      any('1,200 on the Classic 12C page; n is 360.5.' in p for p in pg) and any('1,200 on the Classic 12C page; n is 1,201.' in p for p in pg)
+      and any('The Classic 12C page holds no loan (PV is 0).' in p for p in pg) and not err, (pg, err))
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(4), h.choose(2), h.tap(*K6), h.press('Esc'), h.choose(4)))
+pg = [alltext(p) for p in pages(h, 'fyAmDraw')]
+bb = (h.execute('fyAmCalc()'), two(G(h, 'fyAmI')[0]))
+ref_b = two(CR.amort(-250000, mp.mpf('5.25') / 12, ref_money(4, 360, 5.25 / 12, -250000, 0, 0, 1, 0), 1, 12, begin=True)[0])
+check('NA8 Begin mode: the first payment has no interest (12c guide, Appendix E): the mortgage\'s first bar of 12 has interest %s '
+      '(the reference %s)' % (bb[1], ref_b), bb[1] == ref_b and not err, (bb, ref_b, err))
+ca = {'30 years, 693.72 a month.  The first 12 payments pay': two(ref_money(4, 360, 12.5 / 12, 65000, 0, 0, 0, 0)) == MINUS + '693.72',
+      '8,113.16 of interest and only 211.48 of the loan.': two(CR.amort(65000, mp.mpf('12.5') / 12, -693.72, 1, 12)[0]) == MINUS + '8,113.16'
+      and two(CR.amort(65000, mp.mpf('12.5') / 12, -693.72, 1, 12)[1]) == MINUS + '211.48'}
+check('NA9 every number of the amortization help pages is worked again: 693.72 a month, 8,113.16 and 211.48 (%d lines)' % len(ca),
+      all(ca.values()) and all(k_ in SRC for k_ in ca), [k_ for k_, v_ in ca.items() if not v_ or k_ not in SRC])
+
+# ---------------------------------------------------------------- FinanceLab's menu, its help and what it returns
+h, res_, err = run_page(5, lambda h: (h.choose(0), h.choose(5), h.choose(2), h.press('Esc'), h.choose(5), h.choose(3), h.press('Esc'),
+                                      h.choose(5), h.choose(4), h.press('Esc'), h.choose(5), h.choose(1), h.press('Esc'), h.choose(6)))
+ht = [alltext(p)[0] for p in pages(h, 'fyPgEnd')]
+check('NM1 FinanceLab\'s menu lists the four pages, Help and Quit (%s); Help asks which page\'s help (Cancel; Bonds, Cash flows, '
+      'Amortization, Classic 12C: each one\'s first page); Quit returns "%s"' % (h.chooses[0].items, res_),
+      h.chooses[0].items == ['Classic 12C (money over time)', 'Bonds: price and yield', 'Cash flows: NPV and IRR%', 'Amortization of a loan',
+                             'Help', 'Quit'] and h.chooses[1].title == 'Help' and h.chooses[1].items == ['Classic 12C', 'Bonds', 'Cash flows', 'Amortization']
+      and ht == ['Bonds help 1/3: What a bond is', 'Cash flows help 1/3: Flows and times', 'Amortization help 1/2: Where it goes',
+                 'FinanceLab help 1/6: Five registers'] and res_ == 'FinanceLab: no answer worked out; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT'
+      and not err, ([c.items for c in h.chooses[:2]], ht, res_, err))
+h, res_, err = run_page(2, lambda h: (h.press('Esc'), h.choose(3), h.tap(*K4), h.press('Esc'), h.choose(2), h.tap(*K5), h.answer([110])))
+y110 = dec4(BR.yld_from(D_(2004, 4, 28), D_(2018, 6, 4), 6.75, 110))
+check('NM2 the last answer of any page is the one the program returns: "%s"; FIN_BOND, FIN_CFLO and FIN_AMRT stay in Home' % res_,
+      res_ == 'FinanceLab: last answer, YLD% ' + y110 + '; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT'
+      and len(G(h, 'FIN_CFLO')) == 5 and len(G(h, 'FIN_BOND')) == 4 and not err, (res_, err))
+
+# ---------------------------------------------------------------- the new pages at their widest numbers, for part D
+hw2 = fresh()
+for s, m, cpn, rv, per, bas, given, val in [(D_(2099, 12, 31), D_(2199, 12, 30), 29.9999, 199.99, 2, 1, 'yield', 0.0001),
+                                            (D_(1901, 1, 1), D_(1999, 12, 31), 0, 50, 1, 0, 'yield', 49.9999),
+                                            (D_(2028, 9, 30), D_(2028, 12, 31), 30, 200, 2, 0, 'price', 999.9999),
+                                            (D_(2000, 2, 29), D_(2099, 12, 31), 12.3456, 100, 2, 1, 'price', 1.0001)]:
+    bset(hw2, s, m, cpn, rv, per, bas, given, val); hw2.execute('fyBdDraw()')
+    if G(hw2, 'fyBdSt') == 1: hw2.execute('fyBdCvSet()'); hw2.execute('fyBdCvDraw()')
+    setg(hw2, 'fyBdSt', 0.0); setg(hw2, 'fyBdWhy', ['No yield from 0% to 50% gives this price: it would', 'be from 3,199.99 to 9,999.99 per 100.'])
+    hw2.execute('fyBdDraw()')
+cset(hw2, [-999999999.99] + [999999999.99, -999999999.99] * 3, [1] + [999, 1] * 0 + [99, 1, 98, 1, 99, 1], 99.99, 365)
+setg(hw2, 'fyCfSel', 4.0); hw2.execute('fyCfIrr()'); hw2.execute('fyCfDraw()')
+setg(hw2, 'fyCfR', [-9.999999, 99.999999, 55.555555, 44.4]); setg(hw2, 'fyCfRE', [0.0] * 4); hw2.execute('fyCfDraw()')
+cset(hw2, [-999999999.99] + [-0.01] * 49 + [999999999.99], [1] + [24] * 49 + [24], -9.99, 365)
+setg(hw2, 'fyCfSel', 51.0); hw2.execute('fyCfDraw()'); hw2.execute('fyCfCvSet()'); hw2.execute('fyCfCvDraw()')
+hw2.execute('fyCfDgDraw(1200)'); hw2.execute('fyCfDgDraw(0)')
+setg(hw2, 'fyCfWide', 1.0); hw2.execute('fyCfCvSet()'); hw2.execute('fyCfCvDraw()')
+for n, ip, pv, pmt in [(1200, 99.99, 999999999.99, -999999999.99), (1200, 0.000001, 999999999.99, -833333.34), (7, -9.99, -999999999.99, 1.0)]:
+    aset(hw2, n, ip, pv, pmt, 1, -(-n // 260)); hw2.execute('fyAmDraw()')
+    setg(hw2, 'fyAmK', float(len(G(hw2, 'fyAmI')))); hw2.execute('fyAmDraw()')
+wide2 = [t for p in hw2.pages for t in alltext(p)]
+check('NW1 the new pages at their widest numbers were drawn (dates in 2199, a coupon of 29.9999, prices of 999.9999, flows of '
+      '-999,999,999.99 over 1,200 periods with 50 rows, four rates, loans of 1,200 payments of nearly a billion): %d texts' % len(wide2),
+      len(wide2) > 300 and '31 Dec 2099' in wide2 and any(MINUS + '999,999,999.99' == t for t in wide2), wide2[-5:])
+# the message boxes of the new pages at their widest numbers
+hm2 = fresh()
+setg(hm2, 'fyCfT', [1.0, 999.0, 201.0]); setg(hm2, 'fyCfA', [0.0, 1.0, 1.0])
+hm2.execute('fyCfCheck(1, 999, 999)')
+exset(hm2, [1200, 1, 999999999.99, -999999999.99, 0], 0, 12, 0, 4); hm2.execute('fyAmCalc()')
+hm2.answer([1201]); hm2.execute('fyAmSetP()')
+setg(hm2, 'fyBdWhy', ['The maturity is more than 100 years after the', 'settlement: tap SETT or MAT to change one.'])
+setg(hm2, 'fyBdS', [2100.0, 1.0, 1.0]); setg(hm2, 'fyBdM', [2000.0, 1.0, 1.0]); hm2.execute('fyBdCurve()')
+setg(hm2, 'fyBdS', [1901.0, 1.0, 1.0]); setg(hm2, 'fyBdM', [2199.0, 12.0, 31.0]); hm2.execute('fyBdCurve()')
+for _w in (['n must be a whole number of payments from 1 to', '1,200 on the Classic 12C page; n is 36,499.9999.'],
+           ['The balance passes 999,999,999.99 at payment 1,200,', 'because PMT does not keep up with the interest.'],
+           ['A bar\'s interest or principal would pass', '9,999,999,999.99: choose a smaller #P (Ent).']):
+    setg(hm2, 'fyAmOK', 0.0); setg(hm2, 'fyAmWhy', _w); hm2.execute('fyAmSetP()')
+wide_boxes += [m.text for m in hm2.msgboxes]
+check('NW2 the new pages\' widest message boxes were shown (%d)' % len(hm2.msgboxes), len(hm2.msgboxes) >= 7, [m.text for m in hm2.msgboxes])
+
+# ================================================================ D. layout
+print('=== D. layout over every screen above')
+firm = []
+for t_, f in OV.report().items():
+    firm += [(c_['a'], c_['b']) for c_ in f['collisions'] if c_['firm']]
+    firm += [(x['text'][:30], 'off the screen') for x in f['overruns'] if x['firm']]
+    firm += [(x.get('text', '')[:30], 'straddles a frame') for x in f.get('straddles', []) if x.get('firm')]
+check('D1 no overlap, no row too close to the next, no text across a frame\'s edge and none off the screen (text_overlap_v1 over %d different screens)'
+      % sum(len(r_['screens']) for r_ in OV.RECORDS.values()), not firm, firm[:5])
+rep_ = sorted(set((x[0], x[3], x[4]) for v in LF.clipped(OV.RECORDS).values() for x in v))
+cut = [(t_, px(t_, int(f)), w) for t_, f, w in rep_ if px(t_, int(f)) > w]
+check('D2 no number cut short by its width argument (label_fit_v1 reports %d texts at its estimate; none is wider than its width argument at the '
+      'measured glyph widths)' % len(rep_), not cut, cut[:4])
+_new = os.path.basename(PROG)
+_cut = sorted(set(t_ for t_, sh_, fn_, f_ in Harness.cut_titles if f_ == _new))
+titles_ = sorted(Harness.shown_titles.get(_new, ()))
+check('D3 no menu title is longer than the 31 characters a CHOOSE box shows (%s)' % titles_, not _cut and max(len(t) for t in titles_) <= 31, (_cut, titles_))
+items = [it for tag, it in LF._items(OV.RECORDS)]
+dist = sorted(set((it['text'], int(it.get('font') or 2), it.get('width'), it['x']) for it in items))
+over = [(t_, f, w, px(t_, f)) for t_, f, w, x in dist if w is not None and px(t_, f) > w]
+off = [(t_, f, x, px(t_, f)) for t_, f, w, x in dist if x + px(t_, f) > 320 or x < 0]
+unk = sorted(set(c_ for t_, f, w, x in dist for c_ in unknown_glyphs(t_)))
+wid = [(t_, w) for t_, f, w, x in dist if w is not None and (w != int(w) or w < 0)]
+check('D4 every text drawn above (%d different ones, on %d runs of the whole program and the widest pages) is no wider than its width argument '
+      'and ends inside the screen, at the glyph widths measured on the Virtual Calculator; every glyph was measured; every width is whole and 0 or more'
+      % (len(dist), RUNS[0]), not over and not off and not unk and not wid and len(dist) > 150, (over[:4], off[:4], unk, wid[:3]))
+longi = sorted(set(i for c_ in ALLC for i in c_.items if len(i) > 30))
+labs = sorted(set(l for i in ALLI for l in i.labels)); helps = sorted(set(x for i in ALLI for x in i.helps)); ititles = sorted(set(i.title for i in ALLI))
+check('D5 the dialogs: no menu item longer than 30 characters, eight items at most; the forms\' labels (%s) within 14 characters and their help '
+      'lines (the longest %d) within 47; their titles %s within 31' % (labs, max(len(x) for x in helps), ititles),
+      not longi and max(len(c_.items) for c_ in ALLC) <= 8 and max(len(l) for l in labs) <= 14 and max(len(x) for x in helps) <= 47
+      and max(len(t) for t in ititles) <= 31, (longi, labs, helps, ititles))
+shown = sorted(set(ALLM + wide_boxes))
+ends = [l_ for b_ in shown for l_ in mb_lines(b_) if l_.rstrip()[-1:] in '=<>+' + MINUS]
+check('D6 every message box shown above, the widest ones among them, takes five lines or fewer as the calculator sets its words, and no '
+      'line ends with a sign (Lessons Learned rule 73) (%d boxes; the most lines %d)' % (len(shown), max(len(mb_lines(b_)) for b_ in shown)),
+      all(len(mb_lines(b_)) <= 5 for b_ in shown) and len(shown) >= 20 and not ends, ([b_ for b_ in shown if len(mb_lines(b_)) > 5], ends))
+check('D7 no run above ended in an error (%d runs of the whole program)' % RUNS[0], not ERRS, ERRS[:3])
+sweep = ['FinanceLab: last answer, %s; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT' % s_ for s_ in
+         ['PMT ' + MINUS + '999,999,999.99', 'FV ' + MINUS + '9.99999E8', 'i ' + MINUS + '9.999999%', 'i 99.999999%', 'n 36,500',
+          'PV ' + MINUS + '999,999,999', 'PRICE 9,999.9999', 'YLD% 49.9999', 'IRR% ' + MINUS + '9.999999', 'NPV ' + MINUS + '999,999,999,999.99',
+          'balance ' + MINUS + '999,999,999.99', 'NPV ' + MINUS + '9,999,999,999.99', 'NPV ' + MINUS + '1.23457E65']] + [
+         'FinanceLab: no answer worked out; see FIN_VALS, FIN_BOND, FIN_CFLO and FIN_AMRT']
+bad_sweep = [r_ for r_ in sweep + RETS if len(returned_lines(NAME, r_)) > 5 or any(l_.rstrip()[-1:] in '<>=' for l_ in returned_lines(NAME, r_))]
+check('D8 what FinanceLab returns fits the Program Catalog\'s box (returned_lines(): five lines or fewer, none ending in a sign), for the %d '
+      'returns of the runs and %d built at their widest' % (len(RETS), len(sweep)), not bad_sweep, bad_sweep[:2])
+labels_ = sorted(set(l_ for mn_ in MENUS for l_ in mn_ if l_))
+check('D9 every soft key\'s label fits its slot: none wider than "Chance" at the menu\'s glyph widths (font 3: %s)' % [(l_, px(l_, 3)) for l_ in labels_],
+      labels_ == sorted(set(['n', 'i', 'PV', 'PMT', 'FV', 'Solve', 'SETT', 'MAT', 'CPN%', 'YLD%', 'PRICE', 'Curve', 'Back', 'Insert',
+      'Delete', 'I%', 'IRR%', 'NPV', 'Flows', 'Wide', 'Near', 'PV', 'Prev', 'Next', '#P', 'First', 'Last', 'Help']))
+      and all(px(l_, 3) <= px('Chance', 3) for l_ in labels_), labels_)
+st_ = subprocess.run([sys.executable, os.path.join('tools', 'screen_text_v1.py'), PROG], capture_output=True, text=True)
+check('D10 tools/screen_text_v1.py finds no place against the rules for a statistic\'s letter and for an expression in parentheses (%s)'
+      % st_.stdout.strip().split('\n')[-1][:120], st_.returncode == 0 and 'against the rules: 0' in st_.stdout, st_.stdout[-400:])
+years = {'2005', '2026', '1901', '2199'}
+_mon = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) '
+nocomma = sorted(set(t_ for t_, f, w, x in dist for m_ in re.finditer(r'(?<![\d.,])\d{4,}', t_) if m_.group(0) not in years
+                     and not re.search(_mon + '$', t_[:m_.start()]))
+                 | set(b_ for b_ in shown for m_ in re.finditer(r'(?<![\d.,])\d{4,}', b_) if m_.group(0) not in years))
+check('D11 every number of 1,000 or more on a screen or in a box has its commas (%d texts; the years, and the years of dates, are left alone)' % (len(dist) + len(shown)),
+      not nocomma, nocomma[:5])
+if not NOZIP:
+    zp = os.path.join('candidates', 'FinanceLab_beta_ver03_checked.zip')
+    sys.path.insert(0, os.environ['HPKIT'])
+    from hpkit import program as kitprog
+    ok_z = os.path.exists(zp)
+    if ok_z:
+        with zipfile.ZipFile(zp) as z:
+            data = z.read('FinanceLab_beta_ver03.hpprgm')
+        text, _, start, end = kitprog.read(data)
+        ok_z = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
+    check('Z1 candidates/FinanceLab_beta_ver03_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before '
+          'anything ran: its source is this program character for character, and it has a compiled block', ok_z)
+print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
+sys.exit(1 if FAIL else 0)

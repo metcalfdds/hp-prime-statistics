@@ -1,0 +1,1997 @@
+// ============================================================
+// BEYOND THE 12C (beta ver03): three more pages, from the menus of
+// HP's 17BII, 18C and 19BII business calculators: Bonds, Cash flows
+// and Amortization, each with a plot (Roger, 6 Dec 2026, 13:58:
+// "Please add in things from the 17, 18, and 19 that you can find,
+// especially ones that could have very cool plots").
+// ============================================================
+
+// ------------------------------------------------------------
+// SHARED HELPERS: widths, ticks, dashes, dots, plots
+// ------------------------------------------------------------
+
+// The width in pixels of a text in font fk (1, 2 or 3), from the widths
+// that GlyphProbe measured on the Virtual Calculator
+// (verify/round11/glyph_widths_vc.json).  Each table holds one letter
+// for each character from the space (32) to the tilde (126); the
+// letter's code less 64 is the width.  The minus sign that STRING
+// writes is 5, 6 or 7 pixels, and any other character counts as a
+// digit.
+fyTWk(fkS, fk)
+BEGIN
+  LOCAL fkI, fkW, fkC, fkT, fkD, fkE;
+  fkT := {"CCDFFHGCCCEFCFCDFFFFFFFFFFCCFFFDIFFFGEEGGCEFEIGGFGFEEGFIEEECDCEDFEFEFECEFCCECIFFFFDECFEGEEDDFDF",
+    "CCEHGJHCDDGGCGCEGGGGGGGGGGCCGGGEJGGGHFFHHDEGFJIIGIGFFHGKGFFDEDFEGFGFGFDFGCCFCKGGGGEEDGFIFFEDGDG",
+    "DDFIHLJDDDHHDHDEHHHHHHHHHHDDHHHFLIIHJGGJJEFHGLJJHJHGGJHLHGHDEDGFHGHGHHEGHDDGDMHHHHFFEHGJGGFEHEH"};
+  fkD := {6, 7, 8};
+  fkW := 0;
+  FOR fkI FROM 1 TO DIM(fkS) DO
+    fkC := ASC(MID(fkS, fkI, 1));
+    fkC := fkC(1);
+    IF fkC >= 32 AND fkC <= 126 THEN
+      fkE := ASC(MID(fkT(fk), fkC - 31, 1));
+      fkW := fkW + fkE(1) - 64;
+    ELSE
+      IF fkC == 8722 THEN fkW := fkW + fk + 4; ELSE fkW := fkW + fkD(fk); END;
+    END;
+  END;
+  RETURN fkW;
+END;
+
+// A tidy step for an axis: 1, 2 or 5 times a power of ten, near a
+// span divided into nsN parts (the NiceNum idea of the fleet).
+fyNice(nsS, nsN)
+BEGIN
+  LOCAL nsR, nsE, nsF;
+  nsR := nsS / nsN;
+  IF nsR <= 0 THEN RETURN 1; END;
+  nsE := fyPw(nsR);
+  nsF := nsR / 10 ^ nsE;
+  IF nsF <= 1 THEN RETURN 10 ^ nsE; END;
+  IF nsF <= 2 THEN RETURN 2 * 10 ^ nsE; END;
+  IF nsF <= 5 THEN RETURN 5 * 10 ^ nsE; END;
+  RETURN 10 ^ (nsE + 1);
+END;
+
+// The label of a tick at axV, for ticks axS apart: as many decimals as
+// the step needs, and commas in big numbers.
+fyAxT(axV, axS)
+BEGIN
+  LOCAL axD;
+  axD := MAX(0, -fyPw(axS));
+  IF ABS(axV) < axS / 1000 THEN axV := 0; END;
+  RETURN fyF(axV, axD);
+END;
+
+// A dashed line (3 pixels drawn, 3 left out), because LINE_P has no
+// dashes.
+fyDash(daX1, daY1, daX2, daY2, daC)
+BEGIN
+  LOCAL daL, daK, daA, daB;
+  daL := MAX(ABS(daX2 - daX1), ABS(daY2 - daY1));
+  IF daL < 1 THEN RETURN 0; END;
+  FOR daK FROM 0 TO IP(daL / 6) DO
+    daA := daK * 6 / daL;
+    daB := MIN(1, (daK * 6 + 3) / daL);
+    LINE_P(G1, ROUND(daX1 + daA * (daX2 - daX1), 0), ROUND(daY1 + daA * (daY2 - daY1), 0),
+      ROUND(daX1 + daB * (daX2 - daX1), 0), ROUND(daY1 + daB * (daY2 - daY1), 0), daC);
+  END;
+  RETURN 0;
+END;
+
+// A small filled disc: an octagon, because rings drawn with ARC_P
+// leave holes (GfxProbe T09).
+fyDot(dtX, dtY, dtR, dtC)
+BEGIN
+  LOCAL dtH;
+  dtX := ROUND(dtX, 0); dtY := ROUND(dtY, 0);
+  dtH := ROUND(dtR * 0.7, 0);
+  FILLPOLY_P(G1, {{dtX - dtR, dtY}, {dtX - dtH, dtY - dtH}, {dtX, dtY - dtR}, {dtX + dtH, dtY - dtH},
+    {dtX + dtR, dtY}, {dtX + dtH, dtY + dtH}, {dtX, dtY + dtR}, {dtX - dtH, dtY + dtH}}, dtC);
+END;
+
+// The outline of a box: four lines (RECT_P with one colour fills).
+fyBox(bxA, bxB, bxC, bxD, bxK)
+BEGIN
+  LINE_P(G1, bxA, bxB, bxC, bxB, bxK);
+  LINE_P(G1, bxC, bxB, bxC, bxD, bxK);
+  LINE_P(G1, bxC, bxD, bxA, bxD, bxK);
+  LINE_P(G1, bxA, bxD, bxA, bxB, bxK);
+END;
+
+// Where a value lands on the plot whose frame and ranges are in fyGeo
+// ({left, right, top, bottom} in pixels, then {x from, x to, y from,
+// y to}): across for gxV, and up for gyV.
+fyGx(gxV)
+BEGIN
+  RETURN fyGeo(1) + (gxV - fyGeo(5)) / (fyGeo(6) - fyGeo(5)) * (fyGeo(2) - fyGeo(1));
+END;
+
+fyGy(gyV)
+BEGIN
+  RETURN fyGeo(4) - (gyV - fyGeo(7)) / (fyGeo(8) - fyGeo(7)) * (fyGeo(4) - fyGeo(3));
+END;
+
+// The value across at the pixel column gvX, the inverse of fyGx.
+fyGv(gvX)
+BEGIN
+  RETURN fyGeo(5) + (gvX - fyGeo(1)) / (fyGeo(2) - fyGeo(1)) * (fyGeo(6) - fyGeo(5));
+END;
+
+// A plot's grid: x from grXa to grXb, y from grYa to grYb, between the
+// pixel rows grT and grB.  The widest label of the y axis sets the left
+// edge; the right edge is at 312.  Gray lines at tidy steps, with gray
+// labels, each label of the y axis kept within the frame's rows so that
+// it meets neither the line above the plot nor the labels below it;
+// sets fyGeo.
+fyGridP(grXa, grXb, grYa, grYb, grT, grB)
+BEGIN
+  LOCAL grSx, grSy, grV, grW, grS, grP;
+  LOCAL grQ;
+  grSy := fyNice(grYb - grYa, 5);
+  grW := 0;
+  FOR grV FROM CEILING(grYa / grSy) TO FLOOR(grYb / grSy) DO
+    grW := MAX(grW, fyTW(fyAxT(grV * grSy, grSy)));
+  END;
+  fyGeo := {grW + 6, 312, grT, grB, grXa, grXb, grYa, grYb};
+  FOR grV FROM CEILING(grYa / grSy) TO FLOOR(grYb / grSy) DO
+    grP := ROUND(fyGy(grV * grSy), 0);
+    LINE_P(G1, fyGeo(1), grP, 312, grP, fyGRID);
+    grS := fyAxT(grV * grSy, grSy);
+    grQ := MAX(grT, MIN(grB - 10, grP - 5));
+    TEXTOUT_P(grS, G1, MAX(0, fyGeo(1) - 3 - fyTW(grS)), grQ, 1, fyGRAY, fyTW(grS) + 2);
+  END;
+  grSx := fyNice(grXb - grXa, 6);
+  FOR grV FROM CEILING(grXa / grSx) TO FLOOR(grXb / grSx) DO
+    grP := ROUND(fyGx(grV * grSx), 0);
+    LINE_P(G1, grP, grT, grP, grB, fyGRID);
+    grS := fyAxT(grV * grSx, grSx);
+    TEXTOUT_P(grS, G1, MAX(0, MIN(318 - fyTW(grS), grP - IP(fyTW(grS) / 2))), grB + 3, 1, fyGRAY, fyTW(grS) + 2);
+  END;
+  fyBox(fyGeo(1), grT, 312, grB, fyGRAY);
+END;
+
+// A number with no more decimals than are known: up to deD (at least
+// two shown when it has any), the last one decided (fyHalf) and 30
+// times deE or more; a typed value (deE = 0) with up to deD decimals.
+fyDecE(deV, deE, deD)
+BEGIN
+  LOCAL deK, deU;
+  IF deV == 0 THEN RETURN "0.00"; END;
+  FOR deK FROM deD DOWNTO 0 DO
+    deU := 10 ^ (-deK);
+    IF deE == 0 OR (deE <= deU / 30 AND fyHalf(deV, deU) > deE) THEN
+      IF deK >= 2 THEN RETURN fyCm(fyTrim(STRING(ROUND(deV, deK), 2, deK), 2)); END;
+      RETURN fyF(deV, deK);
+    END;
+  END;
+  RETURN fySci(deV, MAX(1, MIN(6, fyPw(ABS(deV)) - fyPw(30 * deE))));
+END;
+
+// A plot page's loop helper: waits for a key or a finger, and returns
+// the key (-1 for a finger, with the place in fyTX, fyTY; the finger is
+// not drained, so that a drag can follow it).
+fyPlotWait()
+BEGIN
+  LOCAL pwK, pwM, pwM1;
+  REPEAT pwK := GETKEY; UNTIL pwK == -1;
+  REPEAT
+    pwK := GETKEY;
+    pwM := MOUSE;
+    pwM1 := pwM(1);
+  UNTIL pwK > -1 OR SIZE(pwM1) > 0;
+  fyTX := -1; fyTY := -1;
+  IF SIZE(pwM1) > 0 THEN fyTX := pwM1(1); fyTY := pwM1(2); pwK := -1; END;
+  RETURN pwK;
+END;
+
+
+
+// ------------------------------------------------------------
+// BONDS: DATES
+// ------------------------------------------------------------
+
+// 1 when the year lpY has a 29 February, else 0.
+fyLp(lpY)
+BEGIN
+  IF lpY MOD 400 == 0 THEN RETURN 1; END;
+  IF lpY MOD 100 == 0 THEN RETURN 0; END;
+  IF lpY MOD 4 == 0 THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// The days in month mlM of year mlY.
+fyMl(mlY, mlM)
+BEGIN
+  IF mlM == 2 THEN RETURN 28 + fyLp(mlY); END;
+  IF mlM == 4 OR mlM == 6 OR mlM == 9 OR mlM == 11 THEN RETURN 30; END;
+  RETURN 31;
+END;
+
+// The day number of a date {year, month, day}: the Julian day number,
+// a count of days, so that the difference of two of them is the actual
+// days between the two dates.
+fyJd(jdD)
+BEGIN
+  LOCAL jdA, jdY, jdM;
+  jdA := IP((14 - jdD(2)) / 12);
+  jdY := jdD(1) + 4800 - jdA;
+  jdM := jdD(2) + 12 * jdA - 3;
+  RETURN jdD(3) + IP((153 * jdM + 2) / 5) + 365 * jdY + IP(jdY / 4) - IP(jdY / 100) + IP(jdY / 400) - 32045;
+END;
+
+// The days from date d3A to date d3B as the 12C counts them on its
+// 30/360 basis (12c guide, Appendix E, page 252): every month has 30
+// days, a 31st counts as the 30th, and so does a 31st of d3B when d3A
+// is the 30th or the 31st.
+fyD3(d3A, d3B)
+BEGIN
+  LOCAL d3Z1, d3Z2;
+  d3Z1 := d3A(3);
+  IF d3Z1 == 31 THEN d3Z1 := 30; END;
+  d3Z2 := d3B(3);
+  IF d3Z2 == 31 AND d3A(3) >= 30 THEN d3Z2 := 30; END;
+  RETURN 360 * (d3B(1) - d3A(1)) + 30 * (d3B(2) - d3A(2)) + d3Z2 - d3Z1;
+END;
+
+// A date as text: "28 Apr 2004" (a year never gets a comma).
+fyDt(dtD)
+BEGIN
+  LOCAL dtM;
+  dtM := {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  RETURN STRING(dtD(3), 2, 0) + " " + dtM(dtD(2)) + " " + STRING(dtD(1), 2, 0);
+END;
+
+// The coupon date cdK coupon periods before the maturity (cdK = 0 is
+// the maturity itself): 12 / (coupons a year) months back each time, on
+// the maturity's day of the month, or on the last day of a shorter
+// month; when the maturity is the last day of its month, every coupon
+// date is the last day of its month.
+fyCd(cdK)
+BEGIN
+  LOCAL cdT, cdY, cdMo, cdL, cdD;
+  cdT := fyBdM(1) * 12 + fyBdM(2) - 1 - cdK * (12 / fyBdPer);
+  cdY := FLOOR(cdT / 12);
+  cdMo := cdT - 12 * cdY + 1;
+  cdL := fyMl(cdY, cdMo);
+  cdD := MIN(fyBdM(3), cdL);
+  IF fyBdM(3) == fyMl(fyBdM(1), fyBdM(2)) THEN cdD := cdL; END;
+  RETURN {cdY, cdMo, cdD};
+END;
+
+// ------------------------------------------------------------
+// BONDS: THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The coupon schedule from the settlement to the maturity: the coupons
+// still to come (N), the last coupon date before the settlement and the
+// next one, the days in that coupon period (E), the days from the last
+// coupon to the settlement (A), from the settlement to the next coupon
+// (E - A), and to the maturity; and the interest owed to the seller
+// (accrued).  Returns 1, or 0 with the reason in fyBdWhy.
+fyBdSch()
+BEGIN
+  LOCAL scK, scJs, scJm, scP;
+  scJs := fyJd(fyBdS); scJm := fyJd(fyBdM);
+  IF scJs >= scJm THEN
+    fyBdWhy := {"The settlement must come before the maturity:", "tap SETT or MAT to change one of them."};
+    RETURN 0;
+  END;
+  IF scJm - scJs > 36525 THEN
+    fyBdWhy := {"The maturity is more than 100 years after the", "settlement: tap SETT or MAT to change one."};
+    RETURN 0;
+  END;
+  scK := 1;
+  scP := fyCd(1);
+  WHILE fyJd(scP) > scJs DO
+    scK := scK + 1;
+    scP := fyCd(scK);
+  END;
+  fyBdN := scK; fyBdPc := scP; fyBdNc := fyCd(scK - 1);
+  IF fyBdBas == 1 THEN
+    fyBdE := fyJd(fyBdNc) - fyJd(fyBdPc);
+    fyBdA := scJs - fyJd(fyBdPc);
+    fyBdDsm := scJm - scJs;
+  ELSE
+    fyBdE := 360 / fyBdPer;
+    fyBdA := fyD3(fyBdPc, fyBdS);
+    fyBdDsm := fyD3(fyBdS, fyBdM);
+  END;
+  fyBdDsc := fyBdE - fyBdA;
+  fyBdAI := fyBdC / fyBdPer * fyBdA / fyBdE;
+  RETURN 1;
+END;
+
+// The price per 100 of face value, without the accrued interest, at the
+// yield bpY (% a year): the formulas of the 12c guide (Appendix E, page
+// 253) and the 19BII manual (Appendix B), with the coupons a year M in
+// place of 2.  c is one coupon (CPN / M), v = 1 / (1 + Y / (100 M)), and
+// f = (E - A) / E is the part of a period to the next coupon.
+//   One coupon left:  100 (RV + c) / (100 + (DSM / E) Y / M) - c A / E
+//   More:  RV v^(N - 1 + f) + c v^f (1 - v^N) / (1 - v) - c A / E
+// With x = LNP1(Y / (100 M)), v^k is EXP(-k x), and (1 - v^N) / (1 - v)
+// is EXPM1(-N x) / EXPM1(-x), N at a yield of 0.
+fyBdPr(bpY)
+BEGIN
+  LOCAL bpC, bpX, bpF, bpS;
+  bpC := fyBdC / fyBdPer;
+  IF fyBdN == 1 THEN
+    RETURN 100 * (fyBdRV + bpC) / (100 + fyBdDsm / fyBdE * bpY / fyBdPer) - bpC * fyBdA / fyBdE;
+  END;
+  bpX := LNP1(bpY / (100 * fyBdPer));
+  bpF := fyBdDsc / fyBdE;
+  bpS := fyBdN;
+  IF bpX <> 0 THEN bpS := EXPM1(-fyBdN * bpX) / EXPM1(-bpX); END;
+  RETURN fyBdRV * EXP(-(fyBdN - 1 + bpF) * bpX) + bpC * EXP(-bpF * bpX) * bpS - bpC * fyBdA / fyBdE;
+END;
+
+// How far a price worked out at the yield beY may be from the exact one:
+// the 12 digits' rounding, about 1E-11 times (N x + 10) times the sizes
+// of the price's terms (a model of the 12 digits checks it: verify,
+// part A).
+fyBdErr(beY)
+BEGIN
+  RETURN 0.00000000001 * (fyBdN * ABS(LNP1(beY / (100 * fyBdPer))) + 10) * (fyBdRV + fyBdN * fyBdC / fyBdPer + 1);
+END;
+
+// The slope of the price at the yield slY: how much it falls for each 1%
+// of yield, measured across a step of 0.001% either side.
+fyBdSlope(slY)
+BEGIN
+  RETURN (fyBdPr(slY - 0.001) - fyBdPr(slY + 0.001)) / 0.002;
+END;
+
+// The yield (% a year) that gives the price fyBdP, by halving between 0%
+// and 50%: the price falls as the yield rises, so one yield at most
+// gives it.  Returns 1, or 0 with the reason in fyBdWhy.
+fyBdSolY()
+BEGIN
+  LOCAL syL, syR, syM, syP0, syP1, syIt;
+  syP0 := fyBdPr(0); syP1 := fyBdPr(50);
+  IF fyBdP > syP0 OR fyBdP < syP1 THEN
+    fyBdWhy := {"No yield from 0% to 50% gives this price: it would", "be from " + fyDecE(syP1, fyBdErr(50), 2) + " to " + fyDecE(syP0, fyBdErr(0), 2) + " per 100."};
+    RETURN 0;
+  END;
+  syL := 0; syR := 50;
+  FOR syIt FROM 1 TO 60 DO
+    syM := (syL + syR) / 2;
+    IF syM == syL OR syM == syR THEN BREAK; END;
+    IF fyBdPr(syM) > fyBdP THEN syL := syM; ELSE syR := syM; END;
+  END;
+  fyBdY := (syL + syR) / 2;
+  fyBdEY := fyBdErr(fyBdY) / MAX(0.0000001, fyBdSlope(fyBdY)) + 0.0000000001 * (1 + fyBdY);
+  RETURN 1;
+END;
+
+// Works out the row that was not typed: the price from a typed yield,
+// or the yield from a typed price.  fyBdSt is 1 when it is known.
+fyBdCalc()
+BEGIN
+  fyBdSt := 0;
+  IF fyBdSch() == 0 THEN RETURN 0; END;
+  IF fyBdLit == 4 THEN
+    fyBdP := fyBdPr(fyBdY);
+    fyBdEP := fyBdErr(fyBdY);
+    fyBdEY := 0;
+    fyBdSt := 1;
+    fyLast := "PRICE " + fyDecE(fyBdP, fyBdEP, 4);
+  ELSE
+    fyBdEP := 0;
+    IF fyBdSolY() == 0 THEN RETURN 0; END;
+    fyBdSt := 1;
+    fyLast := "YLD% " + fyDecE(fyBdY, fyBdEY, 4);
+  END;
+  RETURN 1;
+END;
+
+// FIN_BOND in Home: {price, yield, accrued interest, coupons to come}
+// (an empty list when the numbers do not make a bond).
+fyBdVals()
+BEGIN
+  FIN_BOND := {};
+  IF fyBdSt == 1 THEN FIN_BOND := {fyBdP, fyBdY, fyBdAI, fyBdN}; END;
+END;
+
+// ------------------------------------------------------------
+// BONDS: THE PAGE
+// ------------------------------------------------------------
+
+fyBdDraw()
+BEGIN
+  LOCAL bdR, bdY, bdS, bdC, bdW, bdV;
+  LOCAL bdNm, bdUn, bdQ1, bdQ2, bdQ3, bdK;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 12C and the HP 17BII and 19BII BOND menu", G1, 1, 1, 1, fyBLUE, 319);
+  bdS := IFTE(fyBdPer == 1, "Coupons once a year", "Coupons twice a year") + ", " + IFTE(fyBdBas == 1, "actual days", "30/360 days")
+    + ", redeemed at " + fyNum(fyBdRV);
+  TEXTOUT_P(bdS, G1, 6, 13, 1, IFTE(fyBdRV <> 100, fyORNG, fyGRAY), 308);
+  bdNm := {"SETT", "MAT", "CPN%", "YLD%", "PRICE"};
+  bdUn := {"the day you buy", "the day it ends", "coupon a year", "yield a year", "per 100 of face"};
+  // ---- the five rows: the orange one is the one worked out ----
+  FOR bdR FROM 1 TO 5 DO
+    bdY := 26 + 23 * (bdR - 1);
+    IF bdR == 9 - fyBdLit THEN
+      RECT_P(G1, 3, bdY, 316, bdY + 20, fyORNG, fyLORG);
+    ELSE
+      LINE_P(G1, 3, bdY + 21, 316, bdY + 21, fyGRID);
+    END;
+    TEXTOUT_P(bdNm(bdR), G1, 9, bdY + 2, 3, fyBLUE, 70);
+    bdC := fyBLK;
+    IF bdR == 1 THEN bdV := fyDt(fyBdS); END;
+    IF bdR == 2 THEN bdV := fyDt(fyBdM); END;
+    IF bdR == 3 THEN bdV := fyRate(fyBdC); END;
+    IF bdR == 4 THEN
+      IF fyBdLit == 4 THEN bdV := fyRate(fyBdY); ELSE bdV := fyDecE(fyBdY, fyBdEY, 4); END;
+    END;
+    IF bdR == 5 THEN
+      IF fyBdLit == 5 THEN bdV := fyRate(fyBdP); ELSE bdV := fyDecE(fyBdP, fyBdEP, 4); END;
+    END;
+    IF bdR == 9 - fyBdLit THEN
+      IF fyBdSt == 1 THEN bdC := fyGRN; ELSE bdV := "?"; bdC := fyRED; END;
+    END;
+    bdW := fyTWk(bdV, 3);
+    TEXTOUT_P(bdV, G1, 206 - bdW, bdY + 2, 3, bdC, bdW + 2);
+    TEXTOUT_P(bdUn(bdR), G1, 214, bdY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- the accrued interest, worked out in plain sight ----
+  bdS := "";
+  IF fyBdSch() == 1 THEN
+    bdS := "Accrued: " + fyF(fyBdA, 0) + " of " + fyF(fyBdE, 0) + " days since the coupon of " + fyDt(fyBdPc);
+  END;
+  TEXTOUT_P(bdS, G1, 6, 142, 1, fyMAG, 308);
+  // ---- the answer's panel ----
+  IF fyBdSt == 1 THEN
+    IF fyBdLit == 4 THEN
+      bdV := fyDecE(fyBdP, fyBdEP, 4);
+      bdQ1 := "Solved: PRICE = " + bdV + IFTE(fyBdP > fyBdRV, " (premium)", IFTE(fyBdP < fyBdRV, " (discount)", ""));
+    ELSE
+      bdV := fyRate(fyBdP);
+      bdQ1 := "Solved: YLD% = " + fyDecE(fyBdY, fyBdEY, 4) + "% a year";
+    END;
+    bdQ2 := "Accrued interest " + fyDecE(fyBdAI, 0.000000000001 * fyBdAI, 4) + ", so you pay " + fyDecE(fyBdP + fyBdAI, fyBdEP + 0.000000000001 * fyBdAI, 4) + " per 100.";
+    bdK := fyBdC / fyBdPer;
+    IF fyBdC == 0 THEN
+      bdQ3 := "No coupons (a zero coupon bond), then " + fyNum(fyBdRV) + " on " + fyDt(fyBdM) + ".";
+    ELSE
+      bdQ3 := fyF(fyBdN, 0) + IFTE(fyBdN == 1, " coupon of ", " coupons of ") + fyRate(bdK) + " to come, then " + fyNum(fyBdRV) + " on " + fyDt(fyBdM) + ".";
+    END;
+  ELSE
+    bdQ1 := "No " + IFTE(fyBdLit == 4, "PRICE", "YLD%") + " for these numbers";
+    bdQ2 := fyBdWhy(1); bdQ3 := fyBdWhy(2);
+  END;
+  RECT_P(G1, 3, 158, 316, 199, fyGRN, fyLGRN);
+  TEXTOUT_P(bdQ1, G1, 8, 160, 2, IFTE(fyBdSt == 1, fyGRN, fyRED), 304);
+  TEXTOUT_P(bdQ2, G1, 8, 175, 1, fyBLK, 304);
+  TEXTOUT_P(bdQ3, G1, 8, 187, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"SETT", "MAT", "CPN%", "YLD%", "PRICE", "Curve"});
+END;
+
+// Types a date, settlement (dtR = 1) or maturity (dtR = 2), as a day, a
+// month and a year.  A date that does not exist is refused, and nothing
+// changes.
+fyBdDate(dtR)
+BEGIN
+  LOCAL daD, daM, daY, daOK, daT, daL;
+  IF dtR == 1 THEN daL := fyBdS; ELSE daL := fyBdM; END;
+  daY := daL(1); daM := daL(2); daD := daL(3);
+  daT := IFTE(dtR == 1, "SETT: the day you buy the bond", "MAT: the day the bond ends");
+  daOK := INPUT({{daD,[0]}, {daM,[0]}, {daY,[0]}}, daT, {"Day:", "Month:", "Year:"},
+    {"1 to 31, as the month allows", "1 to 12; January is 1", "From 1901 to 2199"});
+  fyAfter();
+  IF daOK == 0 THEN RETURN 0; END;
+  IF FP(daD) <> 0 OR FP(daM) <> 0 OR FP(daY) <> 0 THEN
+    fyMsg("The day, the month and the year must be whole numbers, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF daY < 1901 OR daY > 2199 THEN
+    fyMsg("The year must be from 1901 to 2199, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF daM < 1 OR daM > 12 THEN
+    fyMsg("The month must be from 1 to 12 (January is 1), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF daD < 1 OR daD > fyMl(daY, daM) THEN
+    fyMsg("The day must be from 1 to " + STRING(fyMl(daY, daM), 2, 0) + " in that month, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 1 THEN fyBdS := {daY, daM, daD}; ELSE fyBdM := {daY, daM, daD}; END;
+  fyBdCalc();
+  RETURN 1;
+END;
+
+// Types a row: a date, the coupon, the yield or the price.  Typing the
+// yield works out the price, and typing the price works out the yield.
+fyBdType(btR)
+BEGIN
+  LOCAL btV, btOK, btT, btH, btL;
+  IF btR <= 2 THEN RETURN fyBdDate(btR); END;
+  btT := {"", "", "CPN%: the coupon, % a year", "YLD%: the yield, % a year", "PRICE: per 100 of face value"};
+  btH := {"", "", "From 0 to 30; 6.75 pays 6.75 a year per 100", "From 0 to 50; then the price is worked out",
+    "From 1 to 1,000; then the yield is worked out"};
+  btL := {"", "", "CPN%:", "YLD%:", "PRICE:"};
+  btV := {0, 0, fyBdC, fyBdY, fyBdP};
+  btV := btV(btR);
+  btOK := INPUT({{btV,[0]}}, btT(btR), {btL(btR)}, {btH(btR)});
+  fyAfter();
+  IF btOK == 0 THEN RETURN 0; END;
+  IF btR == 3 AND (btV < 0 OR btV > 30) THEN
+    fyMsg("CPN% must be from 0 to 30 per cent a year, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF btR == 4 AND (btV < 0 OR btV > 50) THEN
+    fyMsg("YLD% must be from 0 to 50 per cent a year, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF btR == 5 AND (btV < 1 OR btV > 1000) THEN
+    fyMsg("PRICE must be from 1 to 1,000 per 100 of face value, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF btR == 3 THEN fyBdC := btV; END;
+  IF btR == 4 THEN fyBdY := btV; fyBdLit := 4; END;
+  IF btR == 5 THEN fyBdP := btV; fyBdLit := 5; END;
+  fyBdCalc();
+  RETURN 1;
+END;
+
+// The redemption value per 100: 100 at maturity, or the price at which
+// the bond may be called (bought back early), for the yield to a call.
+fyBdRedeem()
+BEGIN
+  LOCAL rdV, rdOK;
+  rdV := fyBdRV;
+  rdOK := INPUT({{rdV,[0]}}, "Redemption value, per 100", {"Value:"}, {"50 to 200; 100 at maturity, or a call price"});
+  fyAfter();
+  IF rdOK == 0 THEN RETURN 0; END;
+  IF rdV < 50 OR rdV > 200 THEN
+    fyMsg("The redemption value must be from 50 to 200 per 100 of face value, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyBdRV := rdV;
+  fyBdCalc();
+  RETURN 1;
+END;
+
+// One example: settlement, maturity, coupon, redemption value, coupons a
+// year, days (1 actual), the row typed (4 yield, 5 price) and its value.
+fyBdExSet(bxS, bxM, bxC, bxRv, bxPer, bxB)
+BEGIN
+  fyBdS := bxS; fyBdM := bxM; fyBdC := bxC; fyBdRV := bxRv; fyBdPer := bxPer; fyBdBas := bxB;
+END;
+
+// Seven examples from the books: the 12c platinum user's guide (Edition
+// 4, 2005), the HP 19BII owner's manual (Edition 2, February 1991) and
+// the HP 10bII+ user's guide (Edition 1, May 2010), at the pages each one
+// names.
+fyBdEx()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Bond examples", {"12C p. 82: price at 4.75%", "12C p. 83: yield at 122.125", "12C p. 220: 30/360 days",
+    "12C p. 224: yearly coupons", "19BII p. 137: price at 8.25%", "19BII p. 138: a zero coupon",
+    "10bII+ p. 106: yield to a call"});
+  fyAfter();
+  IF exI == 0 THEN RETURN 0; END;
+  IF exI == 1 THEN fyBdExSet({2004, 4, 28}, {2018, 6, 4}, 6.75, 100, 2, 1); fyBdY := 4.75; fyBdLit := 4; END;
+  IF exI == 2 THEN fyBdExSet({2004, 4, 28}, {2018, 6, 4}, 6.75, 100, 2, 1); fyBdP := 122.125; fyBdLit := 5; END;
+  IF exI == 3 THEN fyBdExSet({2004, 8, 28}, {2008, 6, 1}, 5.5, 100, 2, 0); fyBdY := 4.75; fyBdLit := 4; END;
+  IF exI == 4 THEN fyBdExSet({2004, 8, 15}, {2023, 12, 1}, 6.5, 100, 1, 1); fyBdY := 7; fyBdLit := 4; END;
+  IF exI == 5 THEN fyBdExSet({1987, 8, 10}, {2002, 5, 1}, 6.75, 100, 2, 1); fyBdY := 8.25; fyBdLit := 4; END;
+  IF exI == 6 THEN fyBdExSet({1986, 5, 19}, {2000, 6, 30}, 0, 100, 2, 0); fyBdY := 10; fyBdLit := 4; END;
+  IF exI == 7 THEN fyBdExSet({2012, 4, 15}, {2020, 10, 15}, 5.5, 104, 2, 1); fyBdP := 101; fyBdLit := 5; END;
+  fyBdCalc();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// BONDS: THE PRICE AND YIELD CURVE
+// ------------------------------------------------------------
+
+// The curve's ranges, and the pixel row of the price at each pixel
+// column, kept in fyCvP, because a drag moves only the point.
+fyBdCvSet()
+BEGIN
+  LOCAL csX, csS, csA, csB, csK, csN;
+  csX := MIN(50, MAX(10, 2 * fyBdY, 2 * fyBdC));
+  csS := fyNice(csX, 5);
+  csX := MIN(50, CEILING(csX / csS) * csS);
+  csA := MIN(fyBdPr(csX), fyBdRV);
+  csB := MAX(fyBdPr(0), fyBdRV);
+  csS := fyNice(csB - csA, 5);
+  csA := FLOOR(csA / csS) * csS;
+  csB := CEILING(csB / csS) * csS;
+  IF csB <= csA THEN csB := csA + csS; END;
+  fyCvR := {0, csX, csA, csB};
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  csN := 311 - fyGeo(1);
+  fyCvP := MAKELIST(ROUND(fyGy(fyBdPr(fyGv(fyGeo(1) + csK))), 0), csK, 1, csN);
+  RETURN 0;
+END;
+
+fyBdCvDraw()
+BEGIN
+  LOCAL cdK, cdX, cdP, cdQ, cdPar, cdS;
+  LOCAL cdY0, cdP0, cdW1, cdW2, cdSl, cdT;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("PRICE per 100 (up) and YLD% a year (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  cdPar := ROUND(fyGy(fyBdRV), 0);
+  // ---- the curve, with the space between it and the redemption
+  //      value shaded: green above (a premium), orange below (a
+  //      discount) ----
+  cdQ := -1;
+  FOR cdX FROM fyGeo(1) + 1 TO 311 DO
+    cdP := MAX(32, MIN(176, fyCvP(cdX - fyGeo(1))));
+    IF cdP < cdPar THEN LINE_P(G1, cdX, cdP, cdX, cdPar - 1, fyLGRN); END;
+    IF cdP > cdPar THEN LINE_P(G1, cdX, cdPar + 1, cdX, cdP, fyLORG); END;
+    IF cdQ >= 0 THEN
+      LINE_P(G1, cdX - 1, cdQ, cdX, cdP, fyBLUE);
+      LINE_P(G1, cdX - 1, cdQ + 1, cdX, cdP + 1, fyBLUE);
+    END;
+    cdQ := cdP;
+  END;
+  // ---- the redemption value (dashed gray) and the coupon rate (dashed
+  //      green): on a coupon date, a yield equal to the coupon rate
+  //      gives a price of 100 ----
+  fyDash(fyGeo(1), cdPar, 312, cdPar, fyGRAY);
+  cdS := "at " + fyNum(fyBdRV);
+  TEXTOUT_P(cdS, G1, 309 - fyTW(cdS), MAX(33, cdPar - 11), 1, fyGRAY, fyTW(cdS) + 2);
+  IF fyBdC > 0 AND fyBdC <= fyCvR(2) THEN
+    cdK := ROUND(fyGx(fyBdC), 0);
+    fyDash(cdK, 32, cdK, 176, fyGRN);
+    cdS := "coupon " + fyRate(fyBdC) + "%";
+    TEXTOUT_P(cdS, G1, MIN(310 - fyTW(cdS), cdK + 3), 34, 1, fyGRN, fyTW(cdS) + 2);
+  END;
+  // ---- the point and the line that touches the curve there ----
+  cdY0 := fyBdY; cdP0 := fyBdP;
+  cdT := "";
+  IF fyBdSt == 1 AND cdY0 >= 0 AND cdY0 <= fyCvR(2) THEN
+    cdSl := fyBdSlope(cdY0);
+    cdW1 := fyCvR(2) / 5; cdW2 := cdW1;
+    IF cdSl > 0 THEN
+      cdW1 := MIN(cdW1, (fyCvR(4) - cdP0) / cdSl);
+      cdW2 := MIN(cdW2, (cdP0 - fyCvR(3)) / cdSl);
+    END;
+    cdW1 := MAX(0, MIN(cdW1, cdY0)); cdW2 := MAX(0, MIN(cdW2, fyCvR(2) - cdY0));
+    LINE_P(G1, ROUND(fyGx(cdY0 - cdW1), 0), ROUND(fyGy(cdP0 + cdSl * cdW1), 0),
+      ROUND(fyGx(cdY0 + cdW2), 0), ROUND(fyGy(cdP0 - cdSl * cdW2), 0), fyMAG);
+    fyDot(fyGx(cdY0), fyGy(cdP0), 4, fyRED);
+    cdT := "At YLD% " + fyRate(cdY0) + ", PRICE is " + fyDecE(cdP0, fyBdEP, 4) + IFTE(cdP0 > fyBdRV, " (a premium)", IFTE(cdP0 < fyBdRV, " (a discount)", ""));
+    TEXTOUT_P("Magenta: the price falls about " + fyF(cdSl, 2) + " for each 1% of yield", G1, 6, 191, 1, fyMAG, 308);
+  ELSE
+    cdT := "Drag a finger across the plot to choose a yield.";
+  END;
+  TEXTOUT_P(cdT, G1, 6, 13, 1, fyBLK, 308);
+  TEXTOUT_P("Drag = move the yield, Left/Right = 0.05%, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "", "Back"});
+END;
+
+// A finger on the plot: the yield follows it, to a hundredth of a per
+// cent, until it lifts; the price is worked out at each step.  The wait
+// has a limit of 20 seconds (TICKS), because a MOUSE reading can stay
+// "down" on some hardware.
+fyBdDrag()
+BEGIN
+  LOCAL dgT, dgM, dgM1, dgY;
+  dgT := TICKS;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    IF SIZE(dgM1) > 0 THEN
+      dgY := MAX(0, MIN(fyCvR(2), ROUND(fyGv(dgM1(1)), 2)));
+      IF dgY <> fyBdY OR fyBdLit <> 4 OR fyBdSt <> 1 THEN
+        fyBdY := dgY; fyBdLit := 4;
+        fyBdCalc();
+        fyBdCvDraw();
+      END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// The curve's page: a drag or Left and Right move the yield; Esc, Enter
+// or Back go back to the bond page, which keeps the yield.
+fyBdCurve()
+BEGIN
+  LOCAL cuGo, cuK;
+  IF fyBdSch() == 0 THEN
+    fyMsg("The curve needs dates that make a bond: " + fyBdWhy(1) + " " + fyBdWhy(2) + "  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF fyBdSt == 0 THEN
+    fyBdY := MIN(50, MAX(0, fyBdC)); fyBdLit := 4;
+    fyBdCalc();
+  END;
+  fyBdCvSet();
+  cuGo := 1;
+  WHILE cuGo == 1 DO
+    fyBdCvDraw();
+    cuK := fyPlotWait();
+    IF cuK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        IF MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN cuGo := 0; END;
+      ELSE
+        fyBdDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF cuK == 4 OR cuK == 30 THEN cuGo := 0; END;
+      IF cuK == 7 OR cuK == 8 THEN
+        fyBdY := MAX(0, MIN(fyCvR(2), ROUND(fyBdY + IFTE(cuK == 7, -0.05, 0.05), 2)));
+        fyBdLit := 4;
+        fyBdCalc();
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Three help pages for the bond page; Esc goes back from any of them.
+fyBdHelp()
+BEGIN
+  LOCAL hbK;
+  fyPage("Bonds help 1/3: What a bond is", fyBLUE, fyLBLU);
+  fyLn("A bond is a loan that you make to a government or to a", 30, fyBLK);
+  fyLn("company.  It pays you interest, the coupon, once or twice", 43, fyBLK);
+  fyLn("a year, and pays back 100 for each 100 of its face value", 56, fyBLK);
+  fyLn("on its last day, the maturity date (MAT).", 69, fyBLK);
+  fyLn("A 6.75% Treasury bond pays 6.75 a year for each 100 of", 87, fyBLUE);
+  fyLn("face value, as two coupons of 3.375.", 100, fyBLUE);
+  fyLn("PRICE is what the bond costs on the settlement date", 118, fyMAG);
+  fyLn("(SETT), per 100 of face value: 120.38 means 1,203.80 for", 131, fyMAG);
+  fyLn("a bond of 1,000.  YLD%, the yield, is the rate a year that", 144, fyMAG);
+  fyLn("the bond earns you at that price if you keep it to the end.", 157, fyMAG);
+  fyLn("Type the yield and FinanceLab works out the price; type", 175, fyGRN);
+  fyLn("the price and it works out the yield (the orange row).", 188, fyGRN);
+  hbK := fyPgEnd("1/3, tap or key = next page, Esc = back");
+  IF hbK == 4 THEN RETURN 0; END;
+  fyPage("Bonds help 2/3: Price and yield", fyBLUE, fyWHT);
+  fyLn("The price and the yield move in opposite directions: a", 30, fyBLK);
+  fyLn("higher yield means a lower price.  On a coupon date, a", 43, fyBLK);
+  fyLn("yield equal to the coupon rate gives a price of 100.  A", 56, fyBLK);
+  fyLn("lower yield gives a price above 100 (a premium), and a", 69, fyBLK);
+  fyLn("higher yield a price below 100 (a discount).", 82, fyBLK);
+  fyLn("Curve draws the price at every yield.  Drag a finger", 100, fyBLUE);
+  fyLn("across it to move the yield; the magenta line touches the", 113, fyBLUE);
+  fyLn("curve and shows how fast the price changes there.", 126, fyBLUE);
+  fyLn("The curve bends upward (its convexity), so a fall in the", 144, fyMAG);
+  fyLn("yield raises the price by more than the same rise in the", 157, fyMAG);
+  fyLn("yield lowers it.", 170, fyMAG);
+  hbK := fyPgEnd("2/3, tap or key = next page, Esc = back");
+  IF hbK == 4 THEN RETURN 0; END;
+  fyPage("Bonds help 3/3: Interest owed; credits", fyBLUE, fyWHT);
+  fyLn("Between coupons, the seller has earned part of the next", 30, fyBLK);
+  fyLn("coupon, so the buyer pays it too, as accrued interest: in", 43, fyBLK);
+  fyLn("the 12C guide's example, 146 of the 183 days of the coupon", 56, fyBLK);
+  fyLn("period, or 146/183 of 3.375 = 2.69 per 100.", 69, fyBLK);
+  fyLn("The menu sets coupons once or twice a year, and days", 87, fyBLUE);
+  fyLn("counted as they fall (actual), as for Treasury bonds, or", 100, fyBLUE);
+  fyLn("as 30-day months (30/360), as for most municipal and", 113, fyBLUE);
+  fyLn("corporate bonds.  A call value other than 100 gives the", 126, fyBLUE);
+  fyLn("yield to a call, the date the bond may be bought back.", 139, fyBLUE);
+  fyLn("From the formulas of the 12c guide (Appendix E) and the", 157, fyGRAY);
+  fyLn("19BII manual (Appendix B), checked against the examples", 170, fyGRAY);
+  fyLn("of those books and of the HP 10bII+ guide.", 183, fyGRAY);
+  fyPgEnd("3/3, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the bond page.
+fyBdMenu()
+BEGIN
+  LOCAL bmI;
+  bmI := 0;
+  CHOOSE(bmI, "Bonds", {IFTE(fyBdPer == 2, "Change to coupons once a year", "Change to coupons twice a year"),
+    IFTE(fyBdBas == 1, "Change to 30/360 days", "Change to actual days"), "Call or redemption value",
+    "Examples", "The price and yield curve", "Help"});
+  fyAfter();
+  IF bmI == 1 THEN fyBdPer := 3 - fyBdPer; fyBdCalc(); END;
+  IF bmI == 2 THEN fyBdBas := 1 - fyBdBas; fyBdCalc(); END;
+  IF bmI == 3 THEN fyBdRedeem(); END;
+  IF bmI == 4 THEN fyBdEx(); END;
+  IF bmI == 5 THEN fyBdCurve(); END;
+  IF bmI == 6 THEN fyBdHelp(); END;
+  RETURN 1;
+END;
+
+// The bond page: returns when the student goes back to FinanceLab's
+// menu (Esc).
+fyBond()
+BEGIN
+  LOCAL boK, boM, boM1, boGo, boAct, boX;
+  LOCAL boY;
+  boGo := 1;
+  WHILE boGo == 1 DO
+    REPEAT boK := GETKEY; UNTIL boK == -1;
+    fyDrain();
+    fyBdVals();
+    fyBdDraw();
+    REPEAT
+      boK := GETKEY;
+      boM := MOUSE;
+      boM1 := boM(1);
+    UNTIL boK > -1 OR SIZE(boM1) > 0;
+    // boAct: 1 to 5 a row (its soft key or the row), 6 the curve, 7 the menu
+    boAct := 0;
+    IF SIZE(boM1) > 0 THEN
+      boX := boM1(1); boY := boM1(2);
+      fyDrain();
+      IF boY >= 218 THEN
+        boAct := MIN(6, IP(boX / 53.4) + 1);
+      ELSE
+        IF boY >= 26 AND boY < 141 THEN boAct := IP((boY - 26) / 23) + 1; END;
+      END;
+    ELSE
+      IF boK == 4 THEN boGo := 0; END;
+      IF boK == 30 THEN boAct := 7; END;
+    END;
+    IF boAct >= 1 AND boAct <= 5 THEN fyBdType(boAct); END;
+    IF boAct == 6 THEN fyBdCurve(); END;
+    IF boAct == 7 THEN fyBdMenu(); END;
+  END;
+  fyBdVals();
+END;
+
+
+
+// ------------------------------------------------------------
+// CASH FLOWS: THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The net present value of the flows at the rate i whose LNP1 is nvX
+// (the 19BII manual, Appendix B): FLOW(0), now, and each group of equal
+// flows CF that comes n times in a row after t periods, worth
+// CF (1 - (1 + i)^-n) / i times (1 + i)^-t; n times CF at i = 0.
+fyCfNpv(nvX)
+BEGIN
+  LOCAL nvS, nvT, nvJ, nvI, nvU;
+  nvI := EXPM1(nvX);
+  nvS := fyCfA(1); nvT := 0;
+  FOR nvJ FROM 2 TO SIZE(fyCfA) DO
+    nvU := fyCfT(nvJ);
+    IF nvI <> 0 THEN nvU := -EXPM1(-fyCfT(nvJ) * nvX) / nvI; END;
+    nvS := nvS + fyCfA(nvJ) * nvU * EXP(-nvT * nvX);
+    nvT := nvT + fyCfT(nvJ);
+  END;
+  RETURN nvS;
+END;
+
+// The sizes of the NPV's terms, added up: how large the numbers are
+// that the 12 digits round, at the rate whose LNP1 is tmX.
+fyCfTrm(tmX)
+BEGIN
+  LOCAL tmS, tmT, tmJ, tmI, tmU;
+  tmI := EXPM1(tmX);
+  tmS := ABS(fyCfA(1)); tmT := 0;
+  FOR tmJ FROM 2 TO SIZE(fyCfA) DO
+    tmU := fyCfT(tmJ);
+    IF tmI <> 0 THEN tmU := -EXPM1(-fyCfT(tmJ) * tmX) / tmI; END;
+    tmS := tmS + ABS(fyCfA(tmJ) * tmU * EXP(-tmT * tmX));
+    tmT := tmT + fyCfT(tmJ);
+  END;
+  RETURN tmS;
+END;
+
+// The number of periods the flows cover.
+fyCfNp()
+BEGIN
+  LOCAL npJ, npT;
+  npT := 0;
+  FOR npJ FROM 2 TO SIZE(fyCfT) DO npT := npT + fyCfT(npJ); END;
+  RETURN npT;
+END;
+
+// How far an NPV worked out at the rate whose LNP1 is neX may be from
+// the exact one: 1E-11 times (N |x| + 10) times the sizes of its terms.
+fyCfErr(neX)
+BEGIN
+  RETURN 0.00000000001 * (fyCfNp() * ABS(neX) + 10) * fyCfTrm(neX);
+END;
+
+// Halving: a rate (its LNP1) between bsA and bsB at which the NPV is 0,
+// where its sign at bsA is that of bsFa and at bsB the other one.
+fyCfBis(bsA, bsB, bsFa)
+BEGIN
+  LOCAL bsL, bsR, bsFl, bsM, bsFm, bsIt;
+  bsL := bsA; bsR := bsB; bsFl := bsFa;
+  FOR bsIt FROM 1 TO 60 DO
+    bsM := (bsL + bsR) / 2;
+    IF bsM == bsL OR bsM == bsR THEN BREAK; END;
+    bsFm := fyCfNpv(bsM);
+    IF bsFm == 0 THEN RETURN bsM; END;
+    IF (bsFm < 0) == (bsFl < 0) THEN bsL := bsM; bsFl := bsFm; ELSE bsR := bsM; END;
+  END;
+  RETURN (bsL + bsR) / 2;
+END;
+
+// The golden-section search: where, between gsA and gsB, the NPV times
+// gsS (its sign at the grid's point there) is least.  Returns {that
+// place, the NPV there}: two rates closer together than the grid's step
+// leave a dip whose bottom has the other sign.
+fyCfGold(gsA, gsB, gsS)
+BEGIN
+  LOCAL gsL, gsR, gsC, gsD, gsFc, gsFd;
+  LOCAL gsIt, gsG;
+  gsG := 0.38196601125;
+  gsL := gsA; gsR := gsB;
+  gsC := gsL + gsG * (gsR - gsL); gsD := gsR - gsG * (gsR - gsL);
+  gsFc := gsS * fyCfNpv(gsC); gsFd := gsS * fyCfNpv(gsD);
+  FOR gsIt FROM 1 TO 50 DO
+    IF gsFc < gsFd THEN
+      gsR := gsD; gsD := gsC; gsFd := gsFc;
+      gsC := gsL + gsG * (gsR - gsL);
+      gsFc := gsS * fyCfNpv(gsC);
+    ELSE
+      gsL := gsC; gsC := gsD; gsFc := gsFd;
+      gsD := gsR - gsG * (gsR - gsL);
+      gsFd := gsS * fyCfNpv(gsD);
+    END;
+  END;
+  IF gsFc < gsFd THEN RETURN {gsC, gsS * gsFc}; END;
+  RETURN {gsD, gsS * gsFd};
+END;
+
+// How far an IRR% found at rrX (its LNP1) may be from the exact one, in
+// per cent: the NPV's rounding over its slope there.
+fyCfRtE(rrX)
+BEGIN
+  LOCAL rrD, rrS;
+  rrD := 0.00001 * (1 + ABS(rrX));
+  rrS := ABS(fyCfNpv(rrX + rrD) - fyCfNpv(rrX - rrD)) / (2 * rrD);
+  IF rrS == 0 THEN RETURN 1000000; END;
+  RETURN 100 * EXP(rrX) * (fyCfErr(rrX) / rrS + 0.00000000001 * (1 + ABS(rrX)));
+END;
+
+// IRR%: every rate from -10% to 100% a period at which the NPV is 0.
+// The NPV's sign is read at 301 rates, evenly spaced in LN(1 + i); each
+// change of sign is closed in on by halving, and each dip of the NPV
+// toward 0 (at the two ends too) is searched for two rates closer
+// together than the grid's step.  At most 10 rates are kept.
+fyCfIrr()
+BEGIN
+  LOCAL irX0, irH, irK, irX, irF, irG;
+  LOCAL irR, irDl, irDr, irS, irLo, irHi;
+  IF SIZE(fyCfA) < 2 THEN
+    fyCfR := {}; fyCfRE := {}; fyCfOK := 1;
+    fyCfWhy := "IRR%: FLOW(0) alone has no rate of return.";
+    RETURN 0;
+  END;
+  fyCfWhy := "";
+  irX0 := -0.105360515658;
+  irH := (0.69314718056 - irX0) / 300;
+  irF := MAKELIST(fyCfNpv(irX0 + (irK - 1) * irH), irK, 1, 301);
+  irR := {};
+  FOR irK FROM 1 TO 301 DO
+    irX := irX0 + (irK - 1) * irH;
+    IF irF(irK) == 0 THEN
+      irR := CONCAT(irR, {irX});
+    ELSE
+      IF irK > 1 THEN
+        IF irF(irK - 1) <> 0 AND ((irF(irK - 1) < 0) <> (irF(irK) < 0)) THEN
+          irR := CONCAT(irR, {fyCfBis(irX - irH, irX, irF(irK - 1))});
+        END;
+      END;
+    END;
+  END;
+  // the dips: a point whose |NPV| is no larger than at its neighbours,
+  // with no change of sign on either side
+  FOR irK FROM 1 TO 301 DO
+    irDl := 1; irDr := 1;
+    IF irK > 1 THEN
+      irDl := IFTE((ABS(irF(irK)) < ABS(irF(irK - 1))) AND ((irF(irK) < 0) == (irF(irK - 1) < 0)), 1, 0);
+    END;
+    IF irK < 301 THEN
+      irDr := IFTE((ABS(irF(irK)) <= ABS(irF(irK + 1))) AND ((irF(irK) < 0) == (irF(irK + 1) < 0)), 1, 0);
+    END;
+    IF irDl == 1 AND irDr == 1 AND irF(irK) <> 0 AND SIZE(irR) < 9 THEN
+      irS := SIGN(irF(irK));
+      irX := irX0 + (irK - 1) * irH;
+      irLo := irX; irHi := irX;
+      IF irK > 1 THEN irLo := irX - irH; END;
+      IF irK < 301 THEN irHi := irX + irH; END;
+      irG := fyCfGold(irLo, irHi, irS);
+      IF irS * irG(2) < 0 THEN
+        irR := CONCAT(irR, {fyCfBis(irLo, irG(1), irF(irK)), fyCfBis(irG(1), irHi, irG(2))});
+      END;
+    END;
+  END;
+  fyCfOK := 1;
+  IF SIZE(irR) == 0 THEN
+    fyCfR := {}; fyCfRE := {};
+    fyCfWhy := "No IRR% from " + fyMn + "10% to 100% a period balances these flows.";
+    RETURN 0;
+  END;
+  IF SIZE(irR) > 1 THEN irR := SORT(irR); END;
+  IF SIZE(irR) > 10 THEN irR := SUB(irR, 1, 10); END;
+  fyCfR := MAKELIST(100 * EXPM1(irR(irK)), irK, 1, SIZE(irR));
+  fyCfRE := MAKELIST(fyCfRtE(irR(irK)), irK, 1, SIZE(irR));
+  fyLast := "IRR% " + fyRateE(fyCfR(1), fyCfRE(1));
+  RETURN 1;
+END;
+
+// The rates found, as text: up to three, then "and more".
+fyCfRts()
+BEGIN
+  LOCAL rtS, rtK;
+  rtS := "";
+  FOR rtK FROM 1 TO MIN(3, SIZE(fyCfR)) DO
+    IF rtK > 1 THEN rtS := rtS + IFTE(rtK == SIZE(fyCfR), " or ", ", "); END;
+    rtS := rtS + fyRateE(fyCfR(rtK), fyCfRE(rtK));
+  END;
+  IF SIZE(fyCfR) > 3 THEN rtS := rtS + " and more"; END;
+  RETURN rtS;
+END;
+
+// TOTAL: the flows added up as they are, with no interest.
+fyCfTot()
+BEGIN
+  LOCAL toJ, toS;
+  toS := fyCfA(1);
+  FOR toJ FROM 2 TO SIZE(fyCfA) DO toS := toS + fyCfA(toJ) * fyCfT(toJ); END;
+  RETURN toS;
+END;
+
+// FIN_CFLO in Home: {NPV, NUS, NFV, TOTAL, then each IRR% found}; NUS is
+// 0 when FLOW(0) is alone.
+fyCfVals()
+BEGIN
+  LOCAL cvX, cvN, cvU, cvV;
+  cvX := LNP1(fyCfI / 100);
+  cvN := fyCfNp();
+  cvV := fyCfNpv(cvX);
+  cvU := cvN;
+  IF fyCfI <> 0 THEN cvU := -EXPM1(-cvN * cvX) / (fyCfI / 100); END;
+  // with FLOW(0) alone there is no period to spread the NPV over, and
+  // NUS is given as 0
+  IF cvN == 0 THEN cvU := 0; ELSE cvU := cvV / cvU; END;
+  FIN_CFLO := CONCAT({cvV, cvU, cvV * EXP(cvN * cvX), fyCfTot()}, IFTE(fyCfOK == 1, fyCfR, {}));
+END;
+
+// The first period of flow ffJ (FLOW(1) comes at the end of period 1).
+fyCfFirst(ffJ)
+BEGIN
+  LOCAL ffK, ffP;
+  ffP := 1;
+  FOR ffK FROM 2 TO ffJ - 1 DO ffP := ffP + fyCfT(ffK); END;
+  RETURN ffP;
+END;
+
+// ------------------------------------------------------------
+// CASH FLOWS: THE PAGE
+// ------------------------------------------------------------
+
+fyCfDraw()
+BEGIN
+  LOCAL cdR, cdJ, cdY, cdV, cdW, cdS;
+  LOCAL cdX, cdN, cdNp, cdE, cdU, cdQ;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 17BII and 19BII CFLO menu and NPV plot", G1, 1, 1, 1, fyBLUE, 319);
+  cdN := SIZE(fyCfA) - 1; cdNp := fyCfNp();
+  cdS := fyF(cdN + 1, 0) + IFTE(cdN == 0, " flow", " flows") + " over " + fyF(cdNp, 0) + IFTE(cdNp == 1, " period", " periods") + "; " + fyF(fyCfPy, 0) + IFTE(fyCfPy == 1, " period a year", " periods a year");
+  TEXTOUT_P(cdS, G1, 6, 13, 1, fyGRAY, 308);
+  // ---- six rows of flows from fyCfTop: the chosen one is orange ----
+  IF fyCfSel < fyCfTop THEN fyCfTop := fyCfSel; END;
+  IF fyCfSel > fyCfTop + 5 THEN fyCfTop := fyCfSel - 5; END;
+  FOR cdR FROM 1 TO 6 DO
+    cdJ := fyCfTop + cdR - 1;
+    cdY := 26 + 19 * (cdR - 1);
+    IF cdJ <= SIZE(fyCfA) THEN
+      IF cdJ == fyCfSel THEN
+        RECT_P(G1, 3, cdY, 316, cdY + 18, fyORNG, fyLORG);
+      ELSE
+        LINE_P(G1, 3, cdY + 18, 316, cdY + 18, fyGRID);
+      END;
+      TEXTOUT_P("FLOW(" + STRING(cdJ - 1, 2, 0) + ")", G1, 9, cdY + 3, 2, fyBLUE, 80);
+      cdV := fyMoney(fyCfA(cdJ), 0);
+      cdW := fyTWk(cdV, 3);
+      TEXTOUT_P(cdV, G1, 206 - cdW, cdY + 2, 3, fyBLK, cdW + 2);
+      IF cdJ == 1 THEN
+        cdS := "now";
+      ELSE
+        cdX := fyCfFirst(cdJ);
+        IF fyCfT(cdJ) == 1 THEN
+          cdS := "period " + fyF(cdX, 0);
+        ELSE
+          cdS := "× " + fyF(fyCfT(cdJ), 0) + ": " + fyF(cdX, 0) + " to " + fyF(cdX + fyCfT(cdJ) - 1, 0);
+        END;
+      END;
+      TEXTOUT_P(cdS, G1, 214, cdY + 5, 1, fyGRAY, 100);
+    END;
+  END;
+  IF SIZE(fyCfA) > 6 THEN
+    cdS := "rows " + fyF(fyCfTop, 0) + " to " + fyF(MIN(SIZE(fyCfA), fyCfTop + 5), 0) + " of " + fyF(SIZE(fyCfA), 0);
+  ELSE
+    cdS := "";
+  END;
+  // ---- the rate, and the results at it ----
+  cdX := LNP1(fyCfI / 100);
+  cdV := fyCfNpv(cdX);
+  cdE := fyCfErr(cdX);
+  cdU := cdNp;
+  IF fyCfI <> 0 THEN cdU := -EXPM1(-cdNp * cdX) / (fyCfI / 100); END;
+  TEXTOUT_P("I% = " + fyRate(fyCfI) + " a period" + IFTE(DIM(cdS) > 0, ";  " + cdS, ""), G1, 6, 142, 1, fyMAG, 308);
+  RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
+  TEXTOUT_P("NPV = " + fyMoney(cdV, cdE) + " at I% " + fyRate(fyCfI), G1, 8, 157, 2, fyGRN, 304);
+  IF cdNp == 0 THEN
+    cdQ := "FLOW(0) alone: no period for NUS; TOTAL = " + fyMoney(fyCfTot(), 0);
+  ELSE
+    cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2) + ", TOTAL = " + fyMoney(fyCfTot(), 0);
+    IF fyTW(cdQ) > 304 THEN cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2); END;
+  END;
+  TEXTOUT_P(cdQ, G1, 8, 173, 1, fyBLK, 304);
+  IF fyCfOK == 1 THEN
+    IF SIZE(fyCfR) == 0 THEN
+      cdQ := fyCfWhy;
+    ELSE
+      cdQ := "IRR% = " + fyCfRts() + " a period";
+      IF SIZE(fyCfR) == 1 AND fyCfPy > 1 THEN cdQ := cdQ + ", " + fyRateE(fyCfR(1) * fyCfPy, fyCfRE(1) * fyCfPy) + " a year"; END;
+    END;
+  ELSE
+    cdQ := "IRR%: tap the IRR% key to find every rate.";
+  END;
+  TEXTOUT_P(cdQ, G1, 8, 186, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a row = choose, again = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Insert", "Delete", "I%", "IRR%", "NPV", "Flows"});
+END;
+
+// Checks an amount and its times before they go into the list: returns
+// 1, or 0 after a sentence that says why not.  ckDT is how the times
+// change the periods the flows cover.
+fyCfCheck(ckA, ckT, ckDT)
+BEGIN
+  IF ABS(ckA) >= 1000000000 OR (ckA <> 0 AND ABS(ckA) < 0.01) THEN
+    fyMsg("A flow must be 0, or from 0.01 to 999,999,999.99 in size (paid out is negative), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ckT < 1 OR ckT > 999 OR FP(ckT) <> 0 THEN
+    fyMsg("The times must be a whole number from 1 to 999, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fyCfNp() + ckDT > 1200 THEN
+    fyMsg("The flows would then cover " + fyF(fyCfNp() + ckDT, 0) + " periods, more than 1,200 (100 years of months), so nothing was changed.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// Types the chosen flow: its amount, and for FLOW(1) on, its times.
+fyCfEdit()
+BEGIN
+  LOCAL edA, edT, edOK, edJ;
+  edJ := fyCfSel;
+  edA := fyCfA(edJ); edT := fyCfT(edJ);
+  IF edJ == 1 THEN
+    edOK := INPUT({{edA,[0]}}, "FLOW(0): the flow now", {"Amount:"}, {"Paid out is negative; 0 to 999,999,999.99"});
+  ELSE
+    edOK := INPUT({{edA,[0]}, {edT,[0]}}, "FLOW(" + STRING(edJ - 1, 2, 0) + "): amount and times", {"Amount:", "Times:"},
+      {"Paid out is negative; 0 to 999,999,999.99", "How many periods in a row: 1 to 999"});
+  END;
+  fyAfter();
+  IF edOK == 0 THEN RETURN 0; END;
+  IF fyCfCheck(edA, edT, edT - fyCfT(edJ)) == 0 THEN RETURN 0; END;
+  fyCfA(edJ) := edA; fyCfT(edJ) := edT;
+  fyCfOK := 0;
+  RETURN 1;
+END;
+
+// Puts a new flow after the chosen one; it becomes the chosen one.
+fyCfIns()
+BEGIN
+  LOCAL inA, inN, inOK, inJ;
+  IF SIZE(fyCfA) >= 51 THEN
+    fyMsg("There can be 50 flows after FLOW(0), and there are 50 already, so nothing was changed.");
+    RETURN 0;
+  END;
+  inJ := fyCfSel;
+  inA := 0; inN := 1;
+  inOK := INPUT({{inA,[0]}, {inN,[0]}}, "A new FLOW(" + STRING(inJ, 2, 0) + ")", {"Amount:", "Times:"},
+    {"Paid out is negative; 0 to 999,999,999.99", "How many periods in a row: 1 to 999"});
+  fyAfter();
+  IF inOK == 0 THEN RETURN 0; END;
+  IF fyCfCheck(inA, inN, inN) == 0 THEN RETURN 0; END;
+  IF inJ < SIZE(fyCfA) THEN
+    fyCfA := CONCAT(CONCAT(SUB(fyCfA, 1, inJ), {inA}), SUB(fyCfA, inJ + 1, SIZE(fyCfA)));
+    fyCfT := CONCAT(CONCAT(SUB(fyCfT, 1, inJ), {inN}), SUB(fyCfT, inJ + 1, SIZE(fyCfT)));
+  ELSE
+    fyCfA := CONCAT(fyCfA, {inA});
+    fyCfT := CONCAT(fyCfT, {inN});
+  END;
+  fyCfSel := inJ + 1;
+  fyCfOK := 0;
+  RETURN 1;
+END;
+
+// Takes the chosen flow away; FLOW(0) stays.
+fyCfDel()
+BEGIN
+  LOCAL dlJ;
+  dlJ := fyCfSel;
+  IF dlJ == 1 THEN
+    fyMsg("FLOW(0) stays, because every list of flows starts now; type 0 for it instead, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dlJ < SIZE(fyCfA) THEN
+    fyCfA := CONCAT(SUB(fyCfA, 1, dlJ - 1), SUB(fyCfA, dlJ + 1, SIZE(fyCfA)));
+    fyCfT := CONCAT(SUB(fyCfT, 1, dlJ - 1), SUB(fyCfT, dlJ + 1, SIZE(fyCfT)));
+  ELSE
+    fyCfA := SUB(fyCfA, 1, dlJ - 1);
+    fyCfT := SUB(fyCfT, 1, dlJ - 1);
+  END;
+  fyCfSel := MIN(dlJ, SIZE(fyCfA));
+  fyCfOK := 0;
+  RETURN 1;
+END;
+
+// Types I%, the rate for one period at which NPV, NUS and NFV are
+// worked out.
+fyCfRate()
+BEGIN
+  LOCAL raV, raOK;
+  raV := fyCfI;
+  raOK := INPUT({{raV,[0]}}, "I%: the rate for one period", {"I%:"}, {"Per cent a period, from " + fyMn + "10 to 100"});
+  fyAfter();
+  IF raOK == 0 THEN RETURN 0; END;
+  IF raV < -10 OR raV > 100 THEN
+    fyMsg("I% must be from " + fyMn + "10 to 100 per cent a period, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyCfI := raV;
+  fyLast := "NPV " + fyMoney(fyCfNpv(LNP1(fyCfI / 100)), fyCfErr(LNP1(fyCfI / 100)));
+  RETURN 1;
+END;
+
+// The periods a year, for the IRR% a year: a whole number from 1 to 365.
+fyCfPer()
+BEGIN
+  LOCAL cpV, cpOK;
+  cpV := fyCfPy;
+  cpOK := INPUT({{cpV,[0]}}, "Periods a year", {"Periods:"}, {"From 1 to 365; 4 for quarters, 12 for months"});
+  fyAfter();
+  IF cpOK == 0 THEN RETURN 0; END;
+  IF cpV < 1 OR cpV > 365 OR FP(cpV) <> 0 THEN
+    fyMsg("The periods a year must be a whole number from 1 to 365, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyCfPy := cpV;
+  RETURN 1;
+END;
+
+// One example: the flows, their times, I% and the periods a year.
+fyCfExSet(ceA, ceT, ceI, cePy)
+BEGIN
+  fyCfA := ceA; fyCfT := ceT; fyCfI := ceI; fyCfPy := cePy;
+  fyCfSel := 1; fyCfTop := 1; fyCfOK := 0; fyCfR := {}; fyCfRE := {};
+END;
+
+// Five examples, from the HP 19BII owner's manual (Edition 2, February
+// 1991), at the pages each one names.
+fyCfEx()
+BEGIN
+  LOCAL ceI;
+  ceI := 0;
+  CHOOSE(ceI, "Cash flow examples", {"19BII p. 119: an investment", "19BII p. 121: FLOW(4) is 1,000",
+    "19BII p. 121: grouped flows", "19BII p. 123: quarterly flows", "19BII p. 130: three IRR% rates"});
+  fyAfter();
+  IF ceI == 1 THEN fyCfExSet({-80000, 5000, 4500, 5500, 4000, 115000}, {1, 1, 1, 1, 1, 1}, 10.5, 1); END;
+  IF ceI == 2 THEN fyCfExSet({-80000, 5000, 4500, 5500, 1000, 115000}, {1, 1, 1, 1, 1, 1}, 10.5, 1); END;
+  IF ceI == 3 THEN fyCfExSet({-50000, 5000, 10000, 0, 15000}, {1, 3, 4, 1, 3}, 9, 1); END;
+  IF ceI == 4 THEN fyCfExSet({-20000, 500, 1000, 2000, 3000}, {1, 4, 4, 4, 4}, 2.5, 4); END;
+  IF ceI == 5 THEN fyCfExSet({-180000, 100000, -100000, 0, 200000}, {1, 5, 5, 9, 1}, 10, 12); END;
+  IF ceI > 0 THEN fyCfIrr(); END;
+  RETURN ceI;
+END;
+
+// ------------------------------------------------------------
+// CASH FLOWS: THE NPV CURVE
+// ------------------------------------------------------------
+
+// The curve's ranges, and the NPV at every second pixel column, kept
+// in fyCvP: a drag moves only the point.  Near the rates, the rates run
+// from the lowest of 0, I% and the IRR% rates to twice the highest; the
+// wide range is the search's, -10% to 100% a period.  The NPV is shown
+// from -S to S at most, S being the flows' sizes added up, because at
+// negative rates far-off flows grow without end.
+fyCfCvSet()
+BEGIN
+  LOCAL cvA, cvB, cvS, cvK, cvV, cvL;
+  LOCAL cvH, cvM;
+  IF fyCfWide == 1 THEN
+    cvA := -10; cvB := 100;
+  ELSE
+    cvA := MIN(0, fyCfI); cvB := MAX(5, 2 * fyCfI);
+    IF SIZE(fyCfR) > 0 THEN cvA := MIN(cvA, fyCfR(1)); cvB := MAX(cvB, 1.5 * fyCfR(SIZE(fyCfR))); END;
+    cvA := MAX(-10, cvA); cvB := MIN(100, cvB);
+    cvS := fyNice(cvB - cvA, 6);
+    cvA := MAX(-10, FLOOR(cvA / cvS) * cvS); cvB := MIN(100, CEILING(cvB / cvS) * cvS);
+  END;
+  cvM := ABS(fyCfA(1));
+  FOR cvK FROM 2 TO SIZE(fyCfA) DO cvM := cvM + ABS(fyCfA(cvK)) * fyCfT(cvK); END;
+  IF cvM == 0 THEN cvM := 1; END;
+  // the NPV at 141 rates, for the range up and down
+  cvL := MAKELIST(MAX(-cvM, MIN(cvM, fyCfNpv(LNP1((cvA + (cvB - cvA) * (cvK - 1) / 140) / 100)))), cvK, 1, 141);
+  cvV := MIN(0, MIN(cvL)); cvH := MAX(0, MAX(cvL));
+  IF cvH <= cvV THEN cvH := cvV + 1; END;
+  cvS := fyNice(cvH - cvV, 5);
+  fyCvR := {cvA, cvB, FLOOR(cvV / cvS) * cvS, CEILING(cvH / cvS) * cvS};
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  fyCvP := MAKELIST(fyCfNpv(LNP1(fyGv(fyGeo(1) + 2 * cvK - 1) / 100)), cvK, 1, IP((310 - fyGeo(1)) / 2) + 1);
+  RETURN 0;
+END;
+
+fyCfCvDraw()
+BEGIN
+  LOCAL ccX, ccP, ccQ, ccZ, ccK, ccS;
+  LOCAL ccV, ccE;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("NPV (up) at each rate I% a period (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  ccZ := ROUND(fyGy(0), 0);
+  // ---- the curve, shaded green where the NPV is above 0 and orange
+  //      where it is below ----
+  ccQ := -1;
+  FOR ccX FROM fyGeo(1) + 1 TO 311 STEP 2 DO
+    ccV := fyCvP(IP((ccX - fyGeo(1) - 1) / 2) + 1);
+    ccP := ROUND(fyGy(MAX(fyCvR(3), MIN(fyCvR(4), ccV))), 0);
+    IF ccP < ccZ THEN LINE_P(G1, ccX, ccP, ccX, ccZ - 1, fyLGRN); LINE_P(G1, ccX + 1, ccP, ccX + 1, ccZ - 1, fyLGRN); END;
+    IF ccP > ccZ THEN LINE_P(G1, ccX, ccZ + 1, ccX, ccP, fyLORG); LINE_P(G1, ccX + 1, ccZ + 1, ccX + 1, ccP, fyLORG); END;
+    IF ccQ >= 0 THEN
+      LINE_P(G1, ccX - 2, ccQ, ccX, ccP, fyBLUE);
+      LINE_P(G1, ccX - 2, ccQ + 1, ccX, ccP + 1, fyBLUE);
+    END;
+    ccQ := ccP;
+  END;
+  LINE_P(G1, fyGeo(1), ccZ, 312, ccZ, fyBLK);
+  // ---- the IRR% rates: green dots where the curve crosses 0 ----
+  IF fyCfOK == 1 THEN
+    FOR ccK FROM 1 TO SIZE(fyCfR) DO
+      IF fyCfR(ccK) >= fyCvR(1) AND fyCfR(ccK) <= fyCvR(2) THEN fyDot(fyGx(fyCfR(ccK)), ccZ, 4, fyGRN); END;
+    END;
+    IF SIZE(fyCfR) == 0 THEN ccS := fyCfWhy; ELSE ccS := "Green: IRR% = " + fyCfRts() + " a period"; END;
+    TEXTOUT_P(ccS, G1, 6, 191, 1, fyGRN, 308);
+  END;
+  // ---- I%: the red dot, and the NPV there ----
+  ccX := LNP1(fyCfI / 100);
+  ccV := fyCfNpv(ccX); ccE := fyCfErr(ccX);
+  IF fyCfI >= fyCvR(1) AND fyCfI <= fyCvR(2) AND ccV >= fyCvR(3) AND ccV <= fyCvR(4) THEN
+    fyDash(ROUND(fyGx(fyCfI), 0), ccZ, ROUND(fyGx(fyCfI), 0), ROUND(fyGy(ccV), 0), fyMAG);
+    fyDot(fyGx(fyCfI), fyGy(ccV), 4, fyRED);
+  END;
+  TEXTOUT_P("At I% = " + fyRate(fyCfI) + " a period, NPV = " + fyMoney(ccV, ccE), G1, 6, 13, 1, fyBLK, 308);
+  TEXTOUT_P("Drag = move I%, Left/Right = 0.1%, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({IFTE(fyCfWide == 1, "Near", "Wide"), "", "", "", "", "Back"});
+END;
+
+// A finger on the plot: I% follows it, to a hundredth of a per cent,
+// until it lifts (20 seconds at most, as in fyBdDrag).
+fyCfDrag()
+BEGIN
+  LOCAL cgT, cgM, cgM1, cgI;
+  cgT := TICKS;
+  REPEAT
+    cgM := MOUSE;
+    cgM1 := cgM(1);
+    IF SIZE(cgM1) > 0 THEN
+      cgI := MAX(fyCvR(1), MIN(fyCvR(2), ROUND(fyGv(cgM1(1)), 2)));
+      IF cgI <> fyCfI THEN fyCfI := cgI; fyCfCvDraw(); END;
+    END;
+  UNTIL SIZE(cgM1) == 0 OR TICKS - cgT > 20000;
+END;
+
+// The NPV curve's page (the 19BII manual draws it on pages 125 and 126).
+fyCfCurve()
+BEGIN
+  LOCAL ncGo, ncK;
+  IF fyCfOK == 0 THEN fyCfIrr(); END;
+  fyCfCvSet();
+  ncGo := 1;
+  WHILE ncGo == 1 DO
+    fyCfCvDraw();
+    ncK := fyPlotWait();
+    IF ncK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        ncK := MIN(6, IP(fyTX / 53.4) + 1);
+        IF ncK == 6 THEN ncGo := 0; END;
+        IF ncK == 1 THEN fyCfWide := 1 - fyCfWide; fyCfCvSet(); END;
+      ELSE
+        fyCfDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF ncK == 4 OR ncK == 30 THEN ncGo := 0; END;
+      IF ncK == 7 OR ncK == 8 THEN
+        fyCfI := MAX(-10, MIN(100, ROUND(fyCfI + IFTE(ncK == 7, -0.1, 0.1), 2)));
+        IF fyCfI < fyCvR(1) OR fyCfI > fyCvR(2) THEN fyCfCvSet(); END;
+      END;
+    END;
+  END;
+  fyLast := "NPV " + fyMoney(fyCfNpv(LNP1(fyCfI / 100)), fyCfErr(LNP1(fyCfI / 100)));
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// CASH FLOWS: THE DIAGRAM
+// ------------------------------------------------------------
+
+// The amount that comes at period ftT (FLOW(0) at 0).
+fyCfAt(ftT)
+BEGIN
+  LOCAL ftJ, ftS;
+  IF ftT == 0 THEN RETURN fyCfA(1); END;
+  ftS := 0;
+  FOR ftJ FROM 2 TO SIZE(fyCfA) DO
+    IF ftT > ftS AND ftT <= ftS + fyCfT(ftJ) THEN RETURN fyCfA(ftJ); END;
+    ftS := ftS + fyCfT(ftJ);
+  END;
+  RETURN 0;
+END;
+
+// The flows as arrows over the periods: up (green) for money in, down
+// (red) for money out; magenta dots show what each one is worth now at
+// I%, and the bands mark the flows that are typed as one row.
+fyCfDgDraw(dgP)
+BEGIN
+  LOCAL dgN, dgM, dgK, dgX, dgY, dgV;
+  LOCAL dgZ, dgS, dgW, dgJ, dgA, dgB;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("The flows: up = money in, down = money out", G1, 1, 1, 1, fyBLUE, 319);
+  dgN := fyCfNp();
+  dgM := ABS(fyCfA(1));
+  FOR dgK FROM 2 TO SIZE(fyCfA) DO dgM := MAX(dgM, ABS(fyCfA(dgK))); END;
+  IF dgM == 0 THEN dgM := 1; END;
+  dgA := MIN(0, fyCfA(1)); dgB := MAX(0, fyCfA(1));
+  FOR dgK FROM 2 TO SIZE(fyCfA) DO dgA := MIN(dgA, fyCfA(dgK)); dgB := MAX(dgB, fyCfA(dgK)); END;
+  IF dgB <= dgA THEN dgB := dgA + 1; END;
+  dgS := fyNice(dgB - dgA, 5);
+  fyGridP(-0.5, MAX(1, dgN) + 0.5, FLOOR(dgA / dgS) * dgS, CEILING(dgB / dgS) * dgS, 32, 176);
+  dgZ := ROUND(fyGy(0), 0);
+  // ---- bands: every second row of flows is shaded light gray ----
+  dgX := 1;
+  FOR dgJ FROM 2 TO SIZE(fyCfA) DO
+    IF dgJ MOD 2 == 1 THEN
+      RECT_P(G1, ROUND(fyGx(dgX - 0.5), 0), 33, ROUND(fyGx(dgX + fyCfT(dgJ) - 0.5), 0), 175, #F0F2F6h, #F0F2F6h);
+    END;
+    dgX := dgX + fyCfT(dgJ);
+  END;
+  LINE_P(G1, fyGeo(1), dgZ, 312, dgZ, fyBLK);
+  dgW := (fyGeo(2) - fyGeo(1)) / (MAX(1, dgN) + 1);
+  // ---- the arrows, and the value of each one now ----
+  FOR dgK FROM 0 TO dgN DO
+    dgV := fyCfAt(dgK);
+    IF dgV <> 0 THEN
+      dgX := ROUND(fyGx(dgK), 0);
+      dgY := ROUND(fyGy(dgV), 0);
+      LINE_P(G1, dgX, dgZ, dgX, dgY, IFTE(dgV > 0, fyGRN, fyRED));
+      IF dgW >= 4 THEN
+        LINE_P(G1, dgX + 1, dgZ, dgX + 1, dgY, IFTE(dgV > 0, fyGRN, fyRED));
+      END;
+      IF dgW >= 6 THEN
+        IF dgV > 0 THEN
+          FILLPOLY_P(G1, {{dgX - 3, dgY + 4}, {dgX + 4, dgY + 4}, {dgX, dgY - 1}}, fyGRN);
+        ELSE
+          FILLPOLY_P(G1, {{dgX - 3, dgY - 4}, {dgX + 4, dgY - 4}, {dgX, dgY + 1}}, fyRED);
+        END;
+      END;
+      IF fyCfPvOn == 1 THEN
+        fyDot(dgX, fyGy(dgV * EXP(-dgK * LNP1(fyCfI / 100))), IFTE(dgW >= 6, 2, 1), fyMAG);
+      END;
+    END;
+  END;
+  // ---- the period tapped ----
+  IF dgP >= 0 AND dgP <= dgN THEN
+    dgX := ROUND(fyGx(dgP), 0);
+    fyDash(dgX, 32, dgX, 176, fyORNG);
+    dgV := fyCfAt(dgP);
+    dgS := IFTE(dgP == 0, "Now", "Period " + fyF(dgP, 0)) + ": " + fyMoney(dgV, 0) + ", worth " + fyMoney(dgV * EXP(-dgP * LNP1(fyCfI / 100)), fyCfErr(LNP1(fyCfI / 100))) + " now at I% " + fyRate(fyCfI);
+    TEXTOUT_P(dgS, G1, 6, 191, 1, fyORNG, 308);
+  ELSE
+    TEXTOUT_P("Tap a period to read its flow.", G1, 6, 191, 1, fyGRAY, 308);
+  END;
+  dgS := "Periods across, 0 = now; " + IFTE(fyCfPvOn == 1, "magenta = each one's value now", "PV shows each one's value now");
+  TEXTOUT_P(dgS, G1, 6, 13, 1, IFTE(fyCfPvOn == 1, fyMAG, fyBLK), 308);
+  TEXTOUT_P("Tap = a period, PV = the values now, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"PV", "", "", "", "", "Back"});
+END;
+
+fyCfDiag()
+BEGIN
+  LOCAL fdGo, fdK, fdP;
+  fdP := -1;
+  fdGo := 1;
+  WHILE fdGo == 1 DO
+    fyCfDgDraw(fdP);
+    fdK := fyWaitAny();
+    IF fdK == -1 THEN
+      IF fyTY >= 218 THEN
+        fdK := MIN(6, IP(fyTX / 53.4) + 1);
+        IF fdK == 6 THEN fdGo := 0; END;
+        IF fdK == 1 THEN fyCfPvOn := 1 - fyCfPvOn; END;
+      ELSE
+        IF fyTY >= 32 AND fyTY <= 176 AND fyTX >= fyGeo(1) THEN
+          fdP := MAX(0, MIN(fyCfNp(), ROUND(fyGv(fyTX), 0)));
+        END;
+      END;
+    ELSE
+      IF fdK == 4 OR fdK == 30 THEN fdGo := 0; END;
+      IF fdK == 7 THEN fdP := MAX(0, fdP - 1); END;
+      IF fdK == 8 THEN fdP := MIN(fyCfNp(), fdP + 1); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Three help pages for the cash-flow page.
+fyCfHelp()
+BEGIN
+  LOCAL hcK;
+  fyPage("Cash flows help 1/3: Flows and times", fyBLUE, fyLBLU);
+  fyLn("A cash flow is money that moves at one time: money that", 30, fyBLK);
+  fyLn("comes to you is positive, money paid out is negative.", 43, fyBLK);
+  fyLn("FLOW(0) is now; FLOW(1), FLOW(2), and so on come at the", 56, fyBLK);
+  fyLn("ends of the periods that follow, one period apart.", 69, fyBLK);
+  fyLn("A flow that repeats is typed once, with its times: 5,000", 87, fyBLUE);
+  fyLn("three times in a row is one row, FLOW(1) = 5,000 × 3,", 100, fyBLUE);
+  fyLn("which covers periods 1 to 3.", 113, fyBLUE);
+  fyLn("Tap a row to choose it, and tap it again to type it.", 131, fyGRN);
+  fyLn("Insert puts a new flow after the chosen one, and Delete", 144, fyGRN);
+  fyLn("takes the chosen one away.  Flows draws them as arrows:", 157, fyGRN);
+  fyLn("up for money in, down for money out.", 170, fyGRN);
+  hcK := fyPgEnd("1/3, tap or key = next page, Esc = back");
+  IF hcK == 4 THEN RETURN 0; END;
+  fyPage("Cash flows help 2/3: NPV, NUS, NFV", fyBLUE, fyWHT);
+  fyLn("NPV, the net present value, is every flow moved back to", 30, fyBLK);
+  fyLn("now at the rate I% a period and added up: 1,000 a period", 43, fyBLK);
+  fyLn("from now is worth 1,000 / 1.10 = 909.09 now at 10%.  A", 56, fyBLK);
+  fyLn("positive NPV means that the flows earn more than I%.", 69, fyBLK);
+  fyLn("NFV, the net future value, is the NPV moved forward to", 87, fyBLUE);
+  fyLn("the end of the last period.  NUS, the net uniform series,", 100, fyBLUE);
+  fyLn("is the one payment, the same in every period, that has", 113, fyBLUE);
+  fyLn("the same NPV.  TOTAL adds the flows with no interest.", 126, fyBLUE);
+  fyLn("In the 19BII manual's example (page 119), an investment", 144, fyMAG);
+  fyLn("of 80,000 returns 134,000 over five years; at 10.5% a", 157, fyMAG);
+  fyLn("year its NPV is 4,774.63, so it earns more than 10.5%.", 170, fyMAG);
+  hcK := fyPgEnd("2/3, tap or key = next page, Esc = back");
+  IF hcK == 4 THEN RETURN 0; END;
+  fyPage("Cash flows help 3/3: IRR%; credits", fyBLUE, fyWHT);
+  fyLn("IRR%, the internal rate of return, is the rate a period", 30, fyBLK);
+  fyLn("at which the NPV is 0.  NPV draws the NPV at every rate,", 43, fyBLK);
+  fyLn("as the 19BII does (manual, pages 125 and 126): the curve", 56, fyBLK);
+  fyLn("crosses 0 at each IRR% (green dots).  Drag a finger", 69, fyBLK);
+  fyLn("across it to move I% (the red dot).", 82, fyBLK);
+  fyLn("When the flows change sign more than once, there can be", 100, fyBLUE);
+  fyLn("more than one IRR%: the 19BII manual's example on page", 113, fyBLUE);
+  fyLn("130 has three.  The 19BII shows one and asks for a guess", 126, fyBLUE);
+  fyLn("to seek another; FinanceLab looks from " + fyMn + "10% to 100% a", 139, fyBLUE);
+  fyLn("period and shows every rate it finds.", 152, fyBLUE);
+  fyLn("From the equations of the 19BII manual (Appendix B),", 170, fyGRAY);
+  fyLn("checked against its examples on pages 119 to 125.", 183, fyGRAY);
+  fyPgEnd("3/3, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the cash-flow page.
+fyCfMenu()
+BEGIN
+  LOCAL cmI;
+  cmI := 0;
+  CHOOSE(cmI, "Cash flows", {"Type the chosen flow", "Type I% (a period)", "Periods a year (now " + fyF(fyCfPy, 0) + ")",
+    "Examples", "Help", "Clear all flows"});
+  fyAfter();
+  IF cmI == 1 THEN fyCfEdit(); END;
+  IF cmI == 2 THEN fyCfRate(); END;
+  IF cmI == 3 THEN fyCfPer(); END;
+  IF cmI == 4 THEN fyCfEx(); END;
+  IF cmI == 5 THEN fyCfHelp(); END;
+  IF cmI == 6 THEN fyCfExSet({0}, {1}, fyCfI, fyCfPy); END;
+  RETURN 1;
+END;
+
+// The cash-flow page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyCflo()
+BEGIN
+  LOCAL clK, clM, clM1, clGo, clAct, clX;
+  LOCAL clY, clJ;
+  clGo := 1;
+  WHILE clGo == 1 DO
+    REPEAT clK := GETKEY; UNTIL clK == -1;
+    fyDrain();
+    fyCfVals();
+    fyCfDraw();
+    REPEAT
+      clK := GETKEY;
+      clM := MOUSE;
+      clM1 := clM(1);
+    UNTIL clK > -1 OR SIZE(clM1) > 0;
+    // clAct: 1 to 6 a soft key, 7 the menu, 8 type the chosen flow
+    clAct := 0;
+    IF SIZE(clM1) > 0 THEN
+      clX := clM1(1); clY := clM1(2);
+      fyDrain();
+      IF clY >= 218 THEN
+        clAct := MIN(6, IP(clX / 53.4) + 1);
+      ELSE
+        IF clY >= 26 AND clY < 140 THEN
+          clJ := fyCfTop + IP((clY - 26) / 19);
+          IF clJ <= SIZE(fyCfA) THEN
+            IF clJ == fyCfSel THEN clAct := 8; ELSE fyCfSel := clJ; END;
+          END;
+        END;
+      END;
+    ELSE
+      IF clK == 4 THEN clGo := 0; END;
+      IF clK == 30 THEN clAct := 7; END;
+      IF clK == 2 AND fyCfSel > 1 THEN fyCfSel := fyCfSel - 1; END;
+      IF clK == 12 AND fyCfSel < SIZE(fyCfA) THEN fyCfSel := fyCfSel + 1; END;
+    END;
+    IF clAct == 1 THEN fyCfIns(); END;
+    IF clAct == 2 THEN fyCfDel(); END;
+    IF clAct == 3 THEN fyCfRate(); END;
+    IF clAct == 4 THEN fyCfIrr(); END;
+    IF clAct == 5 THEN fyCfCurve(); END;
+    IF clAct == 6 THEN fyCfDiag(); END;
+    IF clAct == 7 THEN fyCfMenu(); END;
+    IF clAct == 8 THEN fyCfEdit(); END;
+  END;
+  fyCfVals();
+END;
+
+
+
+// ------------------------------------------------------------
+// AMORTIZATION: THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The schedule of the loan that the Classic 12C page holds, #P payments
+// a bar (12c guide, page 69 and Appendix E, page 251; 19BII manual,
+// pages 85 to 88): PV and PMT are taken rounded to the cent; each
+// period's interest is the balance times i, rounded to the cent, with
+// the sign of PMT (none for the first payment in Begin mode); the rest
+// of the payment, the principal, changes the balance.  Returns 1, or 0
+// with the reason in fyAmWhy.
+fyAmCalc()
+BEGIN
+  LOCAL acJ, acB, acI, acPr, acK, acN;
+  LOCAL acSI, acSP, acIp, acS;
+  fyAmOK := 0;
+  fyAmI := {}; fyAmPr := {}; fyAmB := {};
+  acN := fyR(1); acIp := fyR(2) / 100;
+  IF ROUND(fyR(4), 2) == 0 THEN
+    fyAmWhy := {"The Classic 12C page holds no payment (PMT is 0).", "Work out PMT there, or choose an example (Ent)."};
+    RETURN 0;
+  END;
+  IF ROUND(fyR(3), 2) == 0 THEN
+    fyAmWhy := {"The Classic 12C page holds no loan (PV is 0).", "Type PV there, or choose an example (Ent)."};
+    RETURN 0;
+  END;
+  IF acN < 1 OR acN > 1200 OR FP(acN) <> 0 THEN
+    fyAmWhy := {"n must be a whole number of payments from 1 to", "1,200 on the Classic 12C page; n is " + fyNum(acN) + "."};
+    RETURN 0;
+  END;
+  fyAmN := acN;
+  fyAmP := MAX(fyAmP, CEILING(acN / 260));
+  fyAmP := MIN(fyAmP, acN);
+  fyAmPv := ROUND(fyR(3), 2); fyAmPm := ROUND(fyR(4), 2);
+  acS := CEILING(acN / fyAmP);
+  fyAmI := MAKELIST(0, acK, 1, acS); fyAmPr := fyAmI; fyAmB := fyAmI;
+  acB := fyAmPv; acSI := 0; acSP := 0; acK := 1;
+  FOR acJ FROM 1 TO acN DO
+    IF fyBeg == 1 AND acJ == 1 THEN acI := 0; ELSE acI := ROUND(ABS(acB * acIp), 2) * SIGN(fyAmPm); END;
+    acPr := fyAmPm - acI;
+    acB := acB + acPr;
+    acSI := acSI + acI; acSP := acSP + acPr;
+    // reasonable numbers: a balance of a billion or more means that the
+    // payment does not keep up with the interest; and a bar's sums stay
+    // below 10,000,000,000, where 12 digits still keep the cents
+    IF ABS(acB) >= 1000000000 THEN
+      fyAmWhy := {"The balance passes 999,999,999.99 at payment " + fyF(acJ, 0) + ",", "because PMT does not keep up with the interest."};
+      RETURN 0;
+    END;
+    IF ABS(acSI) >= 10000000000 OR ABS(acSP) >= 10000000000 THEN
+      fyAmWhy := {"A bar's interest or principal would pass", "9,999,999,999.99: choose a smaller #P (Ent)."};
+      RETURN 0;
+    END;
+    IF acJ MOD fyAmP == 0 OR acJ == acN THEN
+      fyAmI(acK) := acSI; fyAmPr(acK) := acSP; fyAmB(acK) := acB;
+      acK := acK + 1; acSI := 0; acSP := 0;
+    END;
+  END;
+  fyAmK := MAX(1, MIN(fyAmK, acS));
+  fyAmOK := 1;
+  RETURN 1;
+END;
+
+// FIN_AMRT in Home: {first payment, last payment, interest, principal,
+// balance after} of the bar chosen (empty when there is no schedule).
+fyAmVals()
+BEGIN
+  FIN_AMRT := {};
+  IF fyAmOK == 1 THEN
+    FIN_AMRT := {(fyAmK - 1) * fyAmP + 1, MIN(fyAmN, fyAmK * fyAmP), fyAmI(fyAmK), fyAmPr(fyAmK), fyAmB(fyAmK)};
+  END;
+END;
+
+// ------------------------------------------------------------
+// AMORTIZATION: THE PAGE
+// ------------------------------------------------------------
+
+// The label of a chart's largest value, in the space alW to the left of
+// the chart: whole, with commas, or with three digits and a power of ten
+// when that is too wide.
+fyAmLbl(alV, alW)
+BEGIN
+  LOCAL alS;
+  alS := fyF(alV, 0);
+  IF fyTW(alS) > alW - 4 THEN alS := fySci(alV, 2); END;
+  RETURN alS;
+END;
+
+fyAmDraw()
+BEGIN
+  LOCAL adS, adK, adX, adW, adA, adB;
+  LOCAL adT, adLo, adHi, adY0, adY1, adY2;
+  LOCAL adN, adF, adL, adQ, adSg, adL0;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 12C AMORT and the 17BII and 19BII AMRT", G1, 1, 1, 1, fyBLUE, 319);
+  IF fyAmOK == 0 THEN
+    RECT_P(G1, 3, 40, 316, 110, fyORNG, fyLORG);
+    TEXTOUT_P("No schedule yet", G1, 10, 46, 2, fyRED, 300);
+    TEXTOUT_P(fyAmWhy(1), G1, 10, 66, 1, fyBLK, 300);
+    TEXTOUT_P(fyAmWhy(2), G1, 10, 80, 1, fyBLK, 300);
+    TEXTOUT_P("This page draws the loan of the Classic 12C page.", G1, 10, 94, 1, fyGRAY, 300);
+    TEXTOUT_P("Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Prev", "Next", "#P", "First", "Last", "Help"});
+    RETURN 0;
+  END;
+  adN := SIZE(fyAmI);
+  adSg := SIGN(fyAmPm);
+  // ---- the second line: what each bar shows, in its colours ----
+  adS := "Each bar is " + fyF(fyAmP, 0) + IFTE(fyAmP == 1, " payment", " payments") + ": interest (magenta), principal (blue)";
+  TEXTOUT_P(adS, G1, 6, 13, 1, fyGRAY, 308);
+  // ---- the bars: interest from 0 up, principal on top of it; a
+  //      principal of the other sign (the balance growing) goes below ----
+  adHi := 0; adLo := 0;
+  FOR adK FROM 1 TO adN DO
+    adA := ABS(fyAmI(adK)); adB := fyAmPr(adK) * adSg;
+    adHi := MAX(adHi, adA + MAX(0, adB));
+    adLo := MIN(adLo, MIN(0, adB));
+  END;
+  IF adHi <= adLo THEN adHi := adLo + 1; END;
+  adW := MAX(1, IP(260 / adN));
+  adL0 := 312 - adW * adN;
+  adY0 := 92 - ROUND((0 - adLo) / (adHi - adLo) * 62, 0);
+  adS := fyAmLbl(adHi, adL0);
+  TEXTOUT_P(adS, G1, adL0 - 3 - fyTW(adS), 26, 1, fyGRAY, fyTW(adS) + 2);
+  LINE_P(G1, adL0, 30, adL0, 92, fyGRID);
+  FOR adK FROM 1 TO adN DO
+    adX := adL0 + (adK - 1) * adW;
+    adA := ABS(fyAmI(adK)); adB := fyAmPr(adK) * adSg;
+    adY1 := adY0 - ROUND(adA / (adHi - adLo) * 62, 0);
+    adQ := adX + MAX(0, adW - 1 - IFTE(adW >= 4, 1, 0));
+    IF adA > 0 THEN RECT_P(G1, adX, adY1, adQ, adY0, fyMAG, fyMAG); END;
+    IF adB > 0 THEN
+      adY2 := adY1 - ROUND(adB / (adHi - adLo) * 62, 0);
+      IF adY2 < adY1 THEN RECT_P(G1, adX, adY2, adQ, adY1 - 1, fyBLUE, fyBLUE); END;
+    END;
+    IF adB < 0 THEN
+      adY2 := adY0 - ROUND(adB / (adHi - adLo) * 62, 0);
+      RECT_P(G1, adX, adY0 + 1, adQ, adY2, fyBLUE, fyBLUE);
+    END;
+    IF adK == fyAmK THEN
+      fyBox(MAX(0, adX - 1), 28, adQ + 1, 93, fyRED);
+    END;
+  END;
+  LINE_P(G1, adL0, adY0, 312, adY0, fyBLK);
+  // ---- the balance after each bar, from PV at the start ----
+  adHi := MAX(0, fyAmPv); adLo := MIN(0, fyAmPv);
+  FOR adK FROM 1 TO adN DO adHi := MAX(adHi, fyAmB(adK)); adLo := MIN(adLo, fyAmB(adK)); END;
+  IF adHi <= adLo THEN adHi := adLo + 1; END;
+  fyBox(adL0, 98, 312, 138, fyGRID);
+  adT := 136 - ROUND((0 - adLo) / (adHi - adLo) * 36, 0);
+  LINE_P(G1, adL0, adT, 312, adT, fyGRAY);
+  adF := adL0;
+  adQ := 136 - ROUND((fyAmPv - adLo) / (adHi - adLo) * 36, 0);
+  FOR adK FROM 1 TO adN DO
+    adX := adL0 + adK * adW - 1;
+    adY1 := 136 - ROUND((fyAmB(adK) - adLo) / (adHi - adLo) * 36, 0);
+    LINE_P(G1, adF, adQ, adX, adY1, fyGRN);
+    LINE_P(G1, adF, adQ - 1, adX, adY1 - 1, fyGRN);
+    IF adK == fyAmK THEN adA := adX; adB := adY1; END;
+    adF := adX; adQ := adY1;
+  END;
+  fyDot(adA, adB, 3, fyRED);
+  TEXTOUT_P("balance", G1, 314 - fyTW("balance"), 100, 1, fyGRN, 60);
+  adS := fyAmLbl(IFTE(ABS(adHi) >= ABS(adLo), adHi, adLo), adL0);
+  TEXTOUT_P(adS, G1, adL0 - 3 - fyTW(adS), IFTE(ABS(adHi) >= ABS(adLo), 99, 128), 1, fyGRAY, fyTW(adS) + 2);
+  // ---- the bar chosen, in words ----
+  adF := (fyAmK - 1) * fyAmP + 1; adL := MIN(fyAmN, fyAmK * fyAmP);
+  adS := "Bar " + fyF(fyAmK, 0) + " of " + fyF(adN, 0) + ": " + IFTE(adF == adL, "payment " + fyF(adF, 0), "payments " + fyF(adF, 0) + " to " + fyF(adL, 0)) + " of " + fyF(fyAmN, 0);
+  TEXTOUT_P(adS, G1, 6, 142, 1, fyMAG, 308);
+  RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
+  TEXTOUT_P(IFTE(adF == adL, "Payment " + fyF(adF, 0), "Payments " + fyF(adF, 0) + " to " + fyF(adL, 0)), G1, 8, 157, 2, fyGRN, 304);
+  TEXTOUT_P("Interest " + fyF(fyAmI(fyAmK), 2) + " and principal " + fyF(fyAmPr(fyAmK), 2) + ",", G1, 8, 173, 1, fyBLK, 304);
+  TEXTOUT_P("so the balance after payment " + fyF(adL, 0) + " is " + fyF(fyAmB(fyAmK), 2) + ".", G1, 8, 186, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a bar or Left/Right = choose, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Prev", "Next", "#P", "First", "Last", "Help"});
+  // the bars' left edge and width, for a tap (fyGeo is free here,
+  // because this page draws no fyGrid plot)
+  fyGeo := {adL0, adW, 0, 0, 0, 0, 0, 0};
+  RETURN 1;
+END;
+
+// #P: the payments in each bar.
+fyAmSetP()
+BEGIN
+  LOCAL spV, spOK, spLo;
+  IF fyAmOK == 0 THEN
+    fyMsg("There is no schedule yet: " + fyAmWhy(1) + " " + fyAmWhy(2) + "  Nothing was changed.");
+    RETURN 0;
+  END;
+  spLo := CEILING(fyAmN / 260);
+  spV := fyAmP;
+  spOK := INPUT({{spV,[0]}}, "#P: payments in each bar", {"#P:"}, {"From " + fyF(spLo, 0) + " to " + fyF(fyAmN, 0) + "; 12 = a year of months"});
+  fyAfter();
+  IF spOK == 0 THEN RETURN 0; END;
+  IF spV < spLo OR spV > fyAmN OR FP(spV) <> 0 THEN
+    fyMsg("#P must be a whole number from " + fyF(spLo, 0) + " to " + fyF(fyAmN, 0) + " (at most 260 bars), so nothing was changed.");
+    RETURN 0;
+  END;
+  fyAmP := spV; fyAmK := 1;
+  RETURN 1;
+END;
+
+// Two examples: the loans of the 19BII manual (page 87) and of the 12c
+// guide (page 69), put on the Classic 12C page, PMT as typed.
+fyAmEx()
+BEGIN
+  LOCAL aeI;
+  aeI := 0;
+  CHOOSE(aeI, "Amortization examples", {"19BII p. 87: 65,000 at 12.5%", "12C p. 69: 250,000 at 5.25%"});
+  fyAfter();
+  IF aeI == 1 THEN
+    fyExSet({360, 12.5 / 12, 65000, -693.72, 0}, 0, 12, 0, 4);
+    fyP1 := "A 30-year mortgage (19BII manual, p. 87)";
+    fyP2 := "65,000 at 12.5% a year, from the borrower's side.";
+  END;
+  IF aeI == 2 THEN
+    fyExSet({300, 5.25 / 12, 250000, -1498.12, 0}, 0, 12, 0, 4);
+    fyP1 := "A 25-year mortgage (12C guide, p. 69)";
+    fyP2 := "250,000 at 5.25% a year, from the borrower's side.";
+  END;
+  IF aeI > 0 THEN
+    fySt := 2;
+    fyP3 := "PMT as the book types it; Amortization draws it.";
+    fyAmP := 12; fyAmK := 1;
+  END;
+  RETURN aeI;
+END;
+
+// Two help pages for the amortization page.
+fyAmHelp()
+BEGIN
+  LOCAL haK;
+  fyPage("Amortization help 1/2: Where it goes", fyBLUE, fyLBLU);
+  fyLn("Each payment on a loan first pays the interest for its", 30, fyBLK);
+  fyLn("period, and the rest of it, the principal, pays the loan", 43, fyBLK);
+  fyLn("down.  Early on the balance is large, so most of each", 56, fyBLK);
+  fyLn("payment is interest; later, most of it is principal.", 69, fyBLK);
+  fyLn("This page draws the loan of the Classic 12C page (n, i,", 87, fyBLUE);
+  fyLn("PV, PMT, and End or Begin).  Each bar is #P payments:", 100, fyBLUE);
+  fyLn("magenta for interest and blue for principal.  The green", 113, fyBLUE);
+  fyLn("line under the bars is the balance after each bar.", 126, fyBLUE);
+  fyLn("Tap a bar, or use Left and Right or Prev and Next, to read", 144, fyGRN);
+  fyLn("its numbers.  #P sets the payments in each bar: 12 makes", 157, fyGRN);
+  fyLn("each bar a year of monthly payments.", 170, fyGRN);
+  haK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF haK == 4 THEN RETURN 0; END;
+  fyPage("Amortization help 2/2: Cents; credits", fyBLUE, fyWHT);
+  fyLn("As the 12C and the 19BII do, the loan and the payment are", 30, fyBLK);
+  fyLn("taken to the cent, and each period's interest is rounded", 43, fyBLK);
+  fyLn("to the cent, so the balance is the one that a lender's", 56, fyBLK);
+  fyLn("statement shows, within a few cents.", 69, fyBLK);
+  fyLn("The 19BII manual's loan (page 87): 65,000 at 12.5% for", 87, fyBLUE);
+  fyLn("30 years, 693.72 a month.  The first 12 payments pay", 100, fyBLUE);
+  fyLn("8,113.16 of interest and only 211.48 of the loan.", 113, fyBLUE);
+  fyLn("Amounts paid out are negative, as on the Classic page.", 131, fyMAG);
+  fyLn("Adapted from the 12C's AMORT (guide, page 69) and the", 149, fyGRAY);
+  fyLn("17BII and 19BII AMRT menu, and checked against the", 162, fyGRAY);
+  fyLn("examples of both books.", 175, fyGRAY);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the amortization page.
+fyAmMenu()
+BEGIN
+  LOCAL amI;
+  amI := 0;
+  CHOOSE(amI, "Amortization", {"Payments in each bar (#P)", "Examples", "Help"});
+  fyAfter();
+  IF amI == 1 THEN RETURN fyAmSetP(); END;
+  IF amI == 2 THEN RETURN IFTE(fyAmEx() > 0, 1, 0); END;
+  IF amI == 3 THEN fyAmHelp(); END;
+  RETURN 0;
+END;
+
+// The amortization page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyAmrt()
+BEGIN
+  LOCAL arK, arM, arM1, arGo, arAct, arX;
+  LOCAL arY, arN, arRe;
+  arGo := 1; arRe := 1;
+  WHILE arGo == 1 DO
+    REPEAT arK := GETKEY; UNTIL arK == -1;
+    fyDrain();
+    // the schedule is worked out again only after the loan or #P changed
+    IF arRe == 1 THEN fyAmCalc(); arRe := 0; END;
+    fyAmDraw();
+    fyAmVals();
+    arN := 0;
+    IF fyAmOK == 1 THEN arN := SIZE(fyAmI); END;
+    REPEAT
+      arK := GETKEY;
+      arM := MOUSE;
+      arM1 := arM(1);
+    UNTIL arK > -1 OR SIZE(arM1) > 0;
+    // arAct: 1 to 6 a soft key, 7 the menu
+    arAct := 0;
+    IF SIZE(arM1) > 0 THEN
+      arX := arM1(1); arY := arM1(2);
+      fyDrain();
+      IF arY >= 218 THEN
+        arAct := MIN(6, IP(arX / 53.4) + 1);
+      ELSE
+        IF arN > 0 AND arY >= 26 AND arY <= 140 AND arX >= fyGeo(1) THEN
+          fyAmK := MAX(1, MIN(arN, IP((arX - fyGeo(1)) / fyGeo(2)) + 1));
+        END;
+      END;
+    ELSE
+      IF arK == 4 THEN arGo := 0; END;
+      IF arK == 30 THEN arAct := 7; END;
+      IF arK == 7 THEN arAct := 1; END;
+      IF arK == 8 THEN arAct := 2; END;
+    END;
+    IF arAct == 1 AND fyAmK > 1 THEN fyAmK := fyAmK - 1; END;
+    IF arAct == 2 AND fyAmK < arN THEN fyAmK := fyAmK + 1; END;
+    IF arAct == 3 THEN arRe := fyAmSetP(); END;
+    IF arAct == 4 THEN fyAmK := 1; END;
+    IF arAct == 5 AND arN > 0 THEN fyAmK := arN; END;
+    IF arAct == 6 THEN fyAmHelp(); END;
+    IF arAct == 7 THEN arRe := fyAmMenu(); END;
+  END;
+  IF fyAmOK == 1 THEN
+    fyLast := "balance " + fyF(fyAmB(fyAmK), 2);
+  END;
+  fyAmVals();
+END;
+
+
+
+// ------------------------------------------------------------
+// HELP FROM FINANCELAB'S MENU: one page's help or another's
+// ------------------------------------------------------------
+fyHelpAll()
+BEGIN
+  LOCAL haI;
+  haI := 0;
+  CHOOSE(haI, "Help", {"Classic 12C", "Bonds", "Cash flows", "Amortization"});
+  fyAfter();
+  IF haI == 1 THEN fyHelp(); END;
+  IF haI == 2 THEN fyBdHelp(); END;
+  IF haI == 3 THEN fyCfHelp(); END;
+  IF haI == 4 THEN fyAmHelp(); END;
+  RETURN haI;
+END;
+
+
