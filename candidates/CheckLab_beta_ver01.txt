@@ -1,0 +1,1004 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// CHECKLAB - beta ver01
+// A demonstration for a research methods course: is a published
+//   number right?  A result as a paper prints it (a t, an F, a
+//   chi-square or a z, with its degrees of freedom and its p-value) is
+//   worked out again, and a curve shows the area that is the p-value.
+//   A second page works out again one value of a printed table, with
+//   three misprints of real books of tables as examples.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 and Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_CheckLab_beta_ver01.py checks every number against
+//   Python (SciPy).
+//
+// Run CheckLab() from the Program Catalog.  The list CK_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the kind of the result (1 t, 2 F, 3 chi-square, 4 z), its
+//   statistic, its one or two degrees of freedom, the p-value as
+//   printed, the p-value worked out again, the verdict (1 agrees, 2
+//   does not agree, 3 does not agree and changes the verdict at 0.05),
+//   and, for the table's value, the right value, how many units of its
+//   last place the printed value is off, and the verdict (1 right, 2
+//   off by one, 3 wrong)}.
+//
+// THE P-VALUE OF A RESULT
+//   t and z: two tails, twice the area below -|statistic|
+//     (STUDENT_CDF and NORMALD_CDF, lower tails).
+//   F: the upper tail, as the lower tail of F with its two degrees of
+//     freedom exchanged at 1 / statistic (FISHER_CDF).
+//   Chi-square: the upper tail as a finite sum of positive terms.
+//     With an even number 2m of degrees of freedom it is
+//       EXP(-x/2) (1 + (x/2) + (x/2)^2 / 2! + ... + (x/2)^(m-1) / (m-1)!),
+//     and with an odd number (2m + 1) it is
+//       2 P(Z < -x^0.5) + 2 f(x^0.5) (x^0.5 + x^1.5 / 3 + x^2.5 / (3 x 5) + ...)
+//     with m terms in the bracket, where f is the normal curve's
+//     height.  No tail is taken as 1 less a CDF.
+//
+// DOES A PRINTED P-VALUE AGREE?
+//   A printed statistic was rounded, so the true statistic lies within
+//   half a unit of its last printed place, and the p-value lies between
+//   the p-values of those two ends.  A printed p-value was rounded too.
+//   The printed p-value agrees when the two ranges meet.  When they do
+//   not meet, and the printed p-value and the p-value worked out again
+//   are on different sides of 0.05, the verdict of a test at 0.05
+//   changes.  This is the way of Nuijten and others (2016), whose
+//   program statcheck works out again the p-values that papers print.
+//
+// A TABLE'S VALUE
+//   The value with a given upper-tail area: -STUDENT_ICDF(df, area),
+//   -NORMALD_ICDF(0, 1, area), CHISQUARE_ICDF(df, 1 - area) and
+//   FISHER_ICDF(df1, df2, 1 - area).  A printed value is right when it
+//   is the right value rounded to the places printed, off by one when
+//   it misses by one unit of its last place, and wrong otherwise.
+//
+// THE SOURCES (help pages 1, 3 and 4)
+//   Nuijten, M. B., Hartgerink, C. H. J., van Assen, M. A. L. M.,
+//   Epskamp, S., and Wicherts, J. M. (2016), The prevalence of
+//   statistical reporting errors in psychology (1985-2013), Behavior
+//   Research Methods 48(4), 1205-1226.  The numbers on help page 1 were
+//   read on the publisher's page of the article on 5 Dec 2026; the
+//   title is given from memory and was not read on that page.
+//   Zwillinger, D., and Kokoska, S. (2000), CRC Standard Probability
+//   and Statistics Tables and Formulae, Chapman & Hall/CRC: the two
+//   examples of its page 166, and the count of help page 3, are from
+//   the check of that book made for the Statisticles book on 15 Nov
+//   2026 (39,164 printed values checked, 2,834 wrong).
+//   Abramowitz, M., and Stegun, I. A. (Eds.) (1972), Handbook of
+//   Mathematical Functions, tenth printing, National Bureau of
+//   Standards: the example of its Table 26.10 is from the check of
+//   16 Nov 2026.
+//   The five results of the menu "Made-up results" are made up.
+//
+// CREDITS: written new.
+//
+// beta ver01 (5 Dec 2026): first version, the third optional program
+//   of the plan for the research methods part.  Roger, 5 Dec 2026,
+//   22:52: "go!".
+// ============================================================
+
+EXPORT CK_VALS;
+
+// ---- the result: its kind, its statistic, its degrees of freedom, the
+//      p-value as printed, and the decimals of the statistic and of the
+//      p-value as printed ----
+LOCAL kzK, kzV, kzD1, kzD2, kzPP, kzDS;
+LOCAL kzDP;
+// ---- the p-value worked out again, its two ends with the statistic's
+//      rounding, and the verdict ----
+LOCAL kzP, kzPLo, kzPHi, kzVer;
+// ---- the table's value: its kind, its degrees of freedom, its upper
+//      tail, the value as printed, its decimals, and where it is from ----
+LOCAL kzTK, kzTD1, kzTD2, kzTA, kzTV, kzTDc;
+LOCAL kzTSrc;
+// ---- the right value, the units that the printed value is off, the
+//      verdict, and the upper tail that the printed value cuts off ----
+LOCAL kzTR, kzTU, kzTVer, kzTAr;
+// ---- the page in sight (1 the result, 2 the table's value) ----
+LOCAL kzPg;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL kzBLUE, kzMAG, kzRED, kzGRN, kzORNG, kzGRAY;
+LOCAL kzFOOT, kzGRID, kzWHT, kzBLK, kzLBLU, kzMn;
+LOCAL kzLORG;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL kzTX, kzTY, kzNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- kzCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+kzCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+kzF(fmV, fmD)
+BEGIN
+  RETURN kzCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+kzPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+kzTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == kzMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 round", "23 rounds".
+kzPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN kzF(plN, 0) + " " + plW + "s";
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten (the fleet's
+// NiceNum idiom), the smallest of them that is at least a quarter
+// of niV.
+kzNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := niV / 4;
+  niK := kzPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+kzShare(shK, shN)
+BEGIN
+  IF shN == 0 THEN RETURN "none yet"; END;
+  RETURN kzF(shK, 0) + " of " + kzF(shN, 0) + " (" + kzF(100 * shK / shN, 1) + "%)";
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+kzDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+kzAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  kzDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in kzTX, kzTY).
+kzWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  kzDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  kzTX := -1; kzTY := -1;
+  IF SIZE(wm1) > 0 THEN kzTX := wm1(1); kzTY := wm1(2); wk := -1; END;
+  kzDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+kzMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  kzAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+kzBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, kzORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, kzBLK, 240);
+END;
+
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+kzPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, kzWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+kzLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+kzRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := kzTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+kzPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, kzFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN kzWaitAny();
+END;
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The upper tail of chi-square with cqD degrees of freedom beyond cqX,
+// as a finite sum of positive terms (the header has the two sums).
+kzChiQ(cqD, cqX)
+BEGIN
+  LOCAL cqM, cqT, cqS, cqK, cqR;
+  IF cqX <= 0 THEN RETURN 1; END;
+  IF FP(cqD / 2) == 0 THEN
+    cqM := cqD / 2;
+    cqT := EXP(0 - cqX / 2); cqS := cqT;
+    FOR cqK FROM 1 TO cqM - 1 DO
+      cqT := cqT * (cqX / 2) / cqK;
+      cqS := cqS + cqT;
+    END;
+    RETURN MIN(1, cqS);
+  END;
+  cqM := (cqD - 1) / 2;
+  cqR := cqX ^ 0.5;
+  cqS := 2 * NORMALD_CDF(0, 1, 0 - cqR);
+  cqT := 2 * NORMALD(0, 1, cqR) * cqR;
+  FOR cqK FROM 1 TO cqM DO
+    cqS := cqS + cqT;
+    cqT := cqT * cqX / (2 * cqK + 1);
+  END;
+  RETURN MIN(1, cqS);
+END;
+
+// The p-value of a statistic tlV of the kind tlK (1 t, 2 F, 3
+// chi-square, 4 z): two tails for t and z, the upper tail for F and
+// chi-square.
+kzTail(tlK, tlV, tlD1, tlD2)
+BEGIN
+  IF tlK == 1 THEN RETURN 2 * STUDENT_CDF(tlD1, 0 - ABS(tlV)); END;
+  IF tlK == 2 THEN
+    IF tlV <= 0 THEN RETURN 1; END;
+    RETURN FISHER_CDF(tlD2, tlD1, 1 / tlV);
+  END;
+  IF tlK == 3 THEN RETURN kzChiQ(tlD1, tlV); END;
+  RETURN 2 * NORMALD_CDF(0, 1, 0 - ABS(tlV));
+END;
+
+// The upper tail beyond the value arV: one tail for every kind.
+kzArea(arK, arV, arD1, arD2)
+BEGIN
+  IF arK == 1 THEN RETURN STUDENT_CDF(arD1, 0 - arV); END;
+  IF arK == 4 THEN RETURN NORMALD_CDF(0, 1, 0 - arV); END;
+  RETURN kzTail(arK, arV, arD1, arD2);
+END;
+
+// The value with the upper tail crA: one tail for every kind.  The
+// area is kept inside 0 to 1, because an inverse CDF of 0 or of 1 is
+// infinite on the calculator.
+kzCrit(crK, crA, crD1, crD2)
+BEGIN
+  LOCAL crP;
+  crP := MAX(0.0000000001, MIN(0.9999999999, crA));
+  IF crK == 1 THEN RETURN 0 - STUDENT_ICDF(crD1, crP); END;
+  IF crK == 2 THEN RETURN FISHER_ICDF(crD1, crD2, 1 - crP); END;
+  IF crK == 3 THEN RETURN CHISQUARE_ICDF(crD1, 1 - crP); END;
+  RETURN 0 - NORMALD_ICDF(0, 1, crP);
+END;
+
+// Works the result out again: its p-value, the two ends that the
+// statistic's rounding allows, and the verdict.
+kzCheck()
+BEGIN
+  LOCAL ckH, ckG, ckA;
+  ckH := 0.5 * 10 ^ (0 - kzDS);
+  ckG := 0.5 * 10 ^ (0 - kzDP);
+  ckA := ABS(kzV);
+  kzP := kzTail(kzK, ckA, kzD1, kzD2);
+  kzPLo := kzTail(kzK, ckA + ckH, kzD1, kzD2);
+  kzPHi := kzTail(kzK, MAX(0, ckA - ckH), kzD1, kzD2);
+  kzVer := 2;
+  IF kzPLo < kzPP + ckG AND kzPHi >= kzPP - ckG THEN kzVer := 1; END;
+  IF kzVer == 2 THEN
+    IF (kzPP < 0.05 AND kzP >= 0.05) OR (kzPP >= 0.05 AND kzP < 0.05) THEN kzVer := 3; END;
+  END;
+END;
+
+// Works the table's value out again: the right value, how many units
+// of its last place the printed value is off, the verdict, and the
+// upper tail that the printed value cuts off.
+kzTCheck()
+BEGIN
+  kzTR := kzCrit(kzTK, kzTA, kzTD1, kzTD2);
+  kzTU := ROUND(ABS(kzTV - ROUND(kzTR, kzTDc)) * 10 ^ kzTDc, 0);
+  kzTVer := 3;
+  IF kzTU == 0 THEN kzTVer := 1; END;
+  IF kzTU == 1 THEN kzTVer := 2; END;
+  kzTAr := kzArea(kzTK, kzTV, kzTD1, kzTD2);
+END;
+
+// An area or a p-value as text: seven decimals at most, with the zeros
+// at its end left off ("0.1", "0.0000005").
+kzAr(aaV)
+BEGIN
+  LOCAL aaT;
+  aaT := STRING(ROUND(aaV, 7), 2, 7);
+  WHILE DIM(aaT) > 3 AND RIGHT(aaT, 1) == "0" DO
+    aaT := LEFT(aaT, DIM(aaT) - 1);
+  END;
+  RETURN aaT;
+END;
+
+// The result as a paper prints it: "t(28) = 2.20".
+kzLab()
+BEGIN
+  IF kzK == 1 THEN RETURN "t(" + kzF(kzD1, 0) + ") = " + kzF(kzV, kzDS); END;
+  IF kzK == 2 THEN RETURN "F(" + kzF(kzD1, 0) + ", " + kzF(kzD2, 0) + ") = " + kzF(kzV, kzDS); END;
+  IF kzK == 3 THEN RETURN "chi-square(" + kzF(kzD1, 0) + ") = " + kzF(kzV, kzDS); END;
+  RETURN "z = " + kzF(kzV, kzDS);
+END;
+
+// The table's value as its book labels it: "Student's t, 100 df, upper
+// tail 0.1".
+kzTLab()
+BEGIN
+  IF kzTK == 1 THEN RETURN "Student's t, " + kzF(kzTD1, 0) + " df, upper tail " + kzAr(kzTA); END;
+  IF kzTK == 2 THEN RETURN "F, " + kzF(kzTD1, 0) + " and " + kzF(kzTD2, 0) + " df, upper tail " + kzAr(kzTA); END;
+  IF kzTK == 3 THEN RETURN "Chi-square, " + kzF(kzTD1, 0) + " df, upper tail " + kzAr(kzTA); END;
+  RETURN "Normal z, upper tail " + kzAr(kzTA);
+END;
+
+// The height of the result's curve at dnX.
+kzDens(dnX)
+BEGIN
+  IF kzK == 1 THEN RETURN STUDENT(kzD1, dnX); END;
+  IF kzK == 2 THEN RETURN FISHER(kzD1, kzD2, dnX); END;
+  IF kzK == 3 THEN RETURN CHISQUARE(kzD1, dnX); END;
+  RETURN NORMALD(0, 1, dnX);
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE OF A RESULT
+// ------------------------------------------------------------
+
+kzDraw()
+BEGIN
+  LOCAL dwI, dwX, dwA, dwB, dwH, dwM;
+  LOCAL dwY, dwO, dwC, dwS, dwQ;
+  DIMGROB_P(G1, 320, 240, kzWHT);
+  TEXTOUT_P("CheckLab: is a printed p-value right?", G1, 6, 2, 2, kzBLUE, 310);
+  TEXTOUT_P("As printed: " + kzLab() + ", p = " + kzF(kzPP, kzDP), G1, 6, 19, 2, kzBLK, 310);
+  RECT_P(G1, 8, 38, 312, 122, kzGRAY, kzWHT);
+  // ---- the curve's range: both tails for t and z, from 0 for F and
+  //      chi-square ----
+  IF kzK == 1 OR kzK == 4 THEN
+    dwB := MAX(4, MIN(ABS(kzV) + 1, 12)); dwA := 0 - dwB;
+  ELSE
+    dwA := 0; dwB := MAX(kzCrit(kzK, 0.001, kzD1, kzD2), 1.2 * kzV);
+  END;
+  // ---- 151 heights, 2 pixels apart, from x = 10 to x = 310; the first
+  //      point of F and chi-square is a little above 0, where a curve
+  //      can be infinite ----
+  dwH := MAKELIST(0, dwI, 1, 151);
+  dwM := 0;
+  FOR dwI FROM 1 TO 151 DO
+    dwX := dwA + (dwB - dwA) * (dwI - 1) / 150;
+    IF dwA == 0 AND dwI == 1 THEN dwX := dwB / 600; END;
+    dwH(dwI) := kzDens(dwX);
+    IF dwI > 1 THEN dwM := MAX(dwM, dwH(dwI)); END;
+  END;
+  // ---- with 1 degree of freedom a chi-square curve, or an F curve,
+  //      climbs without limit toward 0, and the tail would be too low
+  //      to see: the curve is then cut off at the top of the frame, at
+  //      8 times its height at the statistic ----
+  IF (kzK == 2 OR kzK == 3) AND kzD1 == 1 AND kzV > 0 THEN
+    dwM := MIN(dwM, MAX(8 * kzDens(kzV), kzDens(dwB / 4)));
+  END;
+  IF dwM <= 0 THEN dwM := 1; END;
+  dwO := -1;
+  FOR dwI FROM 1 TO 151 DO
+    dwX := dwA + (dwB - dwA) * (dwI - 1) / 150;
+    dwY := 120 - ROUND(76 * MIN(1, dwH(dwI) / dwM), 0);
+    dwC := 0;
+    IF kzK == 1 OR kzK == 4 THEN
+      IF ABS(dwX) >= ABS(kzV) THEN dwC := 1; END;
+    ELSE
+      IF dwX >= kzV THEN dwC := 1; END;
+    END;
+    IF dwC == 1 THEN
+      LINE_P(G1, 8 + 2 * dwI, dwY, 8 + 2 * dwI, 120, kzBLUE);
+      LINE_P(G1, 9 + 2 * dwI, dwY, 9 + 2 * dwI, 120, kzBLUE);
+    END;
+    IF dwO >= 0 THEN LINE_P(G1, 6 + 2 * dwI, dwO, 8 + 2 * dwI, dwY, kzBLK); END;
+    dwO := dwY;
+  END;
+  LINE_P(G1, 10, 120, 310, 120, kzGRAY);
+  // ---- where the statistic would be for the printed p-value: magenta
+  //      dashes, when the printed p-value does not agree ----
+  IF kzVer <> 1 THEN
+    IF kzK == 1 OR kzK == 4 THEN dwQ := kzCrit(kzK, kzPP / 2, kzD1, kzD2); ELSE dwQ := kzCrit(kzK, kzPP, kzD1, kzD2); END;
+    FOR dwS FROM 0 TO 1 DO
+      IF dwS == 0 OR kzK == 1 OR kzK == 4 THEN
+        dwX := dwQ;
+        IF dwS == 1 THEN dwX := 0 - dwQ; END;
+        IF dwX >= dwA AND dwX <= dwB THEN
+          dwI := ROUND(10 + 300 * (dwX - dwA) / (dwB - dwA), 0);
+          FOR dwY FROM 42 TO 116 STEP 6 DO
+            LINE_P(G1, dwI, dwY, dwI, dwY + 3, kzMAG);
+          END;
+        END;
+      END;
+    END;
+  END;
+  // ---- the lines ----
+  TEXTOUT_P("Blue: the area beyond the statistic, which is the p-value.", G1, 6, 126, 1, kzBLUE, 310);
+  IF kzP < 0.00005 THEN
+    TEXTOUT_P("Worked out again: p is below 0.0001.", G1, 6, 139, 1, kzBLK, 310);
+  ELSE
+    TEXTOUT_P("Worked out again: p = " + kzF(kzP, 4) + ".", G1, 6, 139, 1, kzBLK, 310);
+  END;
+  TEXTOUT_P("With the statistic's rounding: from " + kzF(kzPLo, 4) + " to " + kzF(kzPHi, 4) + ".", G1, 6, 152, 1, kzGRAY, 310);
+  IF kzVer == 1 THEN
+    TEXTOUT_P("The printed p-value agrees.", G1, 6, 167, 2, kzGRN, 310);
+    TEXTOUT_P("Type = your own result.  Cases = five made-up results.", G1, 6, 187, 1, kzGRAY, 310);
+  ELSE
+    IF kzVer == 2 THEN
+      TEXTOUT_P("The printed p-value does not agree.", G1, 6, 167, 2, kzRED, 310);
+    ELSE
+      TEXTOUT_P("It does not agree, and the verdict changes.", G1, 6, 167, 2, kzRED, 310);
+    END;
+    TEXTOUT_P("Magenta: where the statistic would be for p = " + kzF(kzPP, kzDP) + ".", G1, 6, 187, 1, kzMAG, 310);
+  END;
+  IF DIM(kzNote) > 0 THEN
+    TEXTOUT_P(kzNote, G1, 6, 201, 1, kzBLUE, 310);
+  ELSE
+    IF kzVer == 3 THEN
+      TEXTOUT_P("At the 0.05 level one p-value rejects, and the other does not.", G1, 6, 201, 1, kzRED, 310);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Type", "Cases", "Table", "", "Help", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE OF A TABLE'S VALUE
+// ------------------------------------------------------------
+
+kzTDraw()
+BEGIN
+  LOCAL tdC;
+  DIMGROB_P(G1, 320, 240, kzWHT);
+  TEXTOUT_P("CheckLab: is a table's value right?", G1, 6, 2, 2, kzBLUE, 310);
+  TEXTOUT_P(kzTLab(), G1, 6, 21, 1, kzBLK, 310);
+  tdC := kzGRN;
+  IF kzTVer == 2 THEN tdC := kzORNG; END;
+  IF kzTVer == 3 THEN tdC := kzRED; END;
+  RECT_P(G1, 8, 38, 156, 96, tdC, kzLORG);
+  TEXTOUT_P("As printed", G1, 16, 43, 1, kzGRAY, 132);
+  TEXTOUT_P(kzF(kzTV, kzTDc), G1, 16, 64, 3, tdC, 136);
+  RECT_P(G1, 164, 38, 312, 96, kzBLUE, kzLBLU);
+  TEXTOUT_P("Worked out again", G1, 172, 43, 1, kzGRAY, 132);
+  TEXTOUT_P(kzF(kzTR, kzTDc), G1, 172, 64, 3, kzBLUE, 136);
+  IF kzTVer == 1 THEN TEXTOUT_P("The printed value is right.", G1, 6, 104, 2, kzGRN, 310); END;
+  IF kzTVer == 2 THEN TEXTOUT_P("It is off by one in its last place.", G1, 6, 104, 2, kzORNG, 310); END;
+  IF kzTVer == 3 THEN TEXTOUT_P("The printed value is wrong.", G1, 6, 104, 2, kzRED, 310); END;
+  IF kzTVer == 3 THEN
+    TEXTOUT_P("It misses by " + kzF(kzTU, 0) + " units of its last place.", G1, 6, 126, 1, kzRED, 310);
+  END;
+  TEXTOUT_P("The right value to two more places: " + kzF(kzTR, kzTDc + 2) + ".", G1, 6, 139, 1, kzBLK, 310);
+  TEXTOUT_P("The printed value cuts off an upper tail of " + kzAr(kzTAr) + ".", G1, 6, 152, 1, kzMAG, 310);
+  IF DIM(kzTSrc) > 0 THEN TEXTOUT_P(kzTSrc, G1, 6, 170, 1, kzGRAY, 310); END;
+  IF DIM(kzNote) > 0 THEN
+    TEXTOUT_P(kzNote, G1, 6, 201, 1, kzBLUE, 310);
+  ELSE
+    TEXTOUT_P("Type = a value of your own table.  Cases = three misprints.", G1, 6, 201, 1, kzGRAY, 310);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Type", "Cases", "Result", "", "Help", "Menu"});
+END;
+
+
+// ------------------------------------------------------------
+// WHAT A STUDENT TYPES
+// ------------------------------------------------------------
+
+// How many decimals a typed number has, up to 8; 9 for more.
+kzDecs(dcV)
+BEGIN
+  LOCAL dcK;
+  FOR dcK FROM 0 TO 8 DO
+    IF ABS(dcV * 10 ^ dcK - ROUND(dcV * 10 ^ dcK, 0)) < 0.000001 THEN RETURN dcK; END;
+  END;
+  RETURN 9;
+END;
+
+// Whether a number of degrees of freedom is a whole number from 1 to
+// 200 (1 or 0).
+kzDfOK(dfV)
+BEGIN
+  IF dfV < 1 OR dfV > 200 OR FP(dfV) <> 0 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// The kind of a statistic: 1 t, 2 F, 3 chi-square, 4 z; 0 for Cancel.
+kzKind()
+BEGIN
+  LOCAL knI;
+  knI := 0;
+  CHOOSE(knI, "Which statistic?", {"t", "F", "Chi-square", "z"});
+  kzAfter();
+  RETURN knI;
+END;
+
+// A result of the student's own.  Cancel, or a number outside its
+// range, changes nothing; a refusal names the one rule that was broken.
+kzType()
+BEGIN
+  LOCAL tyK, tyV, tyA, tyB, tyP, tyS;
+  LOCAL tyQ, tyOK;
+  tyOK := 0;
+  tyK := kzKind();
+  IF tyK == 0 THEN RETURN 0; END;
+  tyV := 2; tyA := 20; tyB := 20; tyP := 0.05; tyS := 2; tyQ := 2;
+  IF tyK == kzK THEN tyV := kzV; tyA := kzD1; tyB := kzD2; tyP := kzPP; tyS := kzDS; tyQ := kzDP; END;
+  IF tyK == 1 OR tyK == 3 THEN
+    tyOK := INPUT({{tyV,[0]}, {tyA,[0]}, {tyP,[0]}, {tyS,[0]}, {tyQ,[0]}}, "A result as printed", {"Statistic:", "df:", "p as printed:", "Decimals:", "p decimals:"}, {"The statistic as printed, such as 2.20", "Degrees of freedom, from 1 to 200", "The p-value as printed, from 0.0001 to 1", "Decimals of the statistic, from 0 to 4", "Decimals of the p-value, from 2 to 4"});
+  END;
+  IF tyK == 2 THEN
+    tyOK := INPUT({{tyV,[0]}, {tyA,[0]}, {tyB,[0]}, {tyP,[0]}, {tyS,[0]}, {tyQ,[0]}}, "A result as printed", {"F:", "df 1:", "df 2:", "p as printed:", "Decimals:", "p decimals:"}, {"The statistic as printed, such as 3.10", "The first degrees of freedom, 1 to 200", "The second degrees of freedom, 1 to 200", "The p-value as printed, from 0.0001 to 1", "Decimals of the statistic, from 0 to 4", "Decimals of the p-value, from 2 to 4"});
+  END;
+  IF tyK == 4 THEN
+    tyOK := INPUT({{tyV,[0]}, {tyP,[0]}, {tyS,[0]}, {tyQ,[0]}}, "A result as printed", {"z:", "p as printed:", "Decimals:", "p decimals:"}, {"The statistic as printed, such as 1.90", "The p-value as printed, from 0.0001 to 1", "Decimals of the statistic, from 0 to 4", "Decimals of the p-value, from 2 to 4"});
+  END;
+  kzAfter();
+  IF tyOK == 0 THEN RETURN 0; END;
+  IF tyS < 0 OR tyS > 4 OR FP(tyS) <> 0 THEN
+    kzMsg("The decimals of the statistic must be a whole number from 0 to 4, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyQ < 2 OR tyQ > 4 OR FP(tyQ) <> 0 THEN
+    kzMsg("The decimals of the p-value must be 2, 3 or 4, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ABS(tyV) > 9999 OR ((tyK == 2 OR tyK == 3) AND tyV < 0) THEN
+    kzMsg("The statistic must be from 0 to 9,999 (a t or a z may also be below 0), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF kzDecs(tyV) > tyS THEN
+    kzMsg("The statistic has more decimals than the form says, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyK <> 4 AND kzDfOK(tyA) == 0 THEN
+    kzMsg("The degrees of freedom must be a whole number from 1 to 200, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyK == 2 AND kzDfOK(tyB) == 0 THEN
+    kzMsg("The second degrees of freedom must be a whole number from 1 to 200, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF tyP < 0.0001 OR tyP > 1 THEN
+    kzMsg("The p-value must be from 0.0001 to 1, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF kzDecs(tyP) > tyQ THEN
+    kzMsg("The p-value has more decimals than the form says, so nothing was changed.");
+    RETURN 0;
+  END;
+  kzK := tyK; kzV := tyV; kzD1 := tyA; kzD2 := tyB; kzPP := tyP; kzDS := tyS; kzDP := tyQ;
+  IF kzK == 4 THEN kzD1 := 1; END;
+  IF kzK <> 2 THEN kzD2 := 1; END;
+  kzCheck();
+  kzNote := "Your own result.";
+  RETURN 1;
+END;
+
+// A value of the student's own table.
+kzTType()
+BEGIN
+  LOCAL ttK, ttA, ttB, ttR, ttV, ttC;
+  LOCAL ttOK;
+  ttOK := 0;
+  ttK := kzKind();
+  IF ttK == 0 THEN RETURN 0; END;
+  ttA := 20; ttB := 20; ttR := 0.05; ttV := 1.725; ttC := 3;
+  IF ttK == kzTK THEN ttA := kzTD1; ttB := kzTD2; ttR := kzTA; ttV := kzTV; ttC := kzTDc; END;
+  IF ttK == 1 OR ttK == 3 THEN
+    ttOK := INPUT({{ttA,[0]}, {ttR,[0]}, {ttV,[0]}, {ttC,[0]}}, "A table's value", {"df:", "Upper tail:", "Printed:", "Decimals:"}, {"Degrees of freedom, from 1 to 200", "The upper tail's area, such as 0.05", "The value as the table prints it", "Decimals of the printed value, 0 to 6"});
+  END;
+  IF ttK == 2 THEN
+    ttOK := INPUT({{ttA,[0]}, {ttB,[0]}, {ttR,[0]}, {ttV,[0]}, {ttC,[0]}}, "A table's value", {"df 1:", "df 2:", "Upper tail:", "Printed:", "Decimals:"}, {"The first degrees of freedom, 1 to 200", "The second degrees of freedom, 1 to 200", "The upper tail's area, such as 0.05", "The value as the table prints it", "Decimals of the printed value, 0 to 6"});
+  END;
+  IF ttK == 4 THEN
+    ttOK := INPUT({{ttR,[0]}, {ttV,[0]}, {ttC,[0]}}, "A table's value", {"Upper tail:", "Printed:", "Decimals:"}, {"The upper tail's area, such as 0.05", "The value as the table prints it", "Decimals of the printed value, 0 to 6"});
+  END;
+  kzAfter();
+  IF ttOK == 0 THEN RETURN 0; END;
+  IF ttC < 0 OR ttC > 6 OR FP(ttC) <> 0 THEN
+    kzMsg("The decimals of the printed value must be a whole number from 0 to 6, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ttK <> 4 AND kzDfOK(ttA) == 0 THEN
+    kzMsg("The degrees of freedom must be a whole number from 1 to 200, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ttK == 2 AND kzDfOK(ttB) == 0 THEN
+    kzMsg("The second degrees of freedom must be a whole number from 1 to 200, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ttR < 0.0000001 OR ttR > 0.9999999 THEN
+    kzMsg("The upper tail's area must be from 0.0000001 to 0.9999999, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ABS(ttV) > 9999 OR ((ttK == 2 OR ttK == 3) AND ttV < 0) THEN
+    kzMsg("The printed value must be from 0 to 9,999 (a t or a z may also be below 0), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF kzDecs(ttV) > ttC THEN
+    kzMsg("The printed value has more decimals than the form says, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ttK == 4 THEN ttA := 1; ttB := 1; END;
+  IF ttK <> 2 THEN ttB := 1; END;
+  IF kzCrit(ttK, ttR, ttA, ttB) >= 10000 THEN
+    kzMsg("The right value for these numbers is 10,000 or more, which this page cannot show, so nothing was changed.");
+    RETURN 0;
+  END;
+  kzTK := ttK; kzTD1 := ttA; kzTD2 := ttB; kzTA := ttR; kzTV := ttV; kzTDc := ttC; kzTSrc := "";
+  IF kzTK == 4 THEN kzTD1 := 1; kzTD2 := 1; END;
+  kzTCheck();
+  kzNote := "A value of your own table.";
+  RETURN 1;
+END;
+
+// One of five made-up results (exI from 1 to 5).
+kzEx(exI)
+BEGIN
+  kzD2 := 1; kzDS := 2; kzDP := 2;
+  IF exI == 1 THEN kzK := 1; kzV := 2.2; kzD1 := 28; kzPP := 0.04; END;
+  IF exI == 2 THEN kzK := 1; kzV := 1.7; kzD1 := 28; kzPP := 0.04; END;
+  IF exI == 3 THEN kzK := 2; kzV := 3.1; kzD1 := 2; kzD2 := 57; kzPP := 0.03; END;
+  IF exI == 4 THEN kzK := 3; kzV := 3.7; kzD1 := 1; kzPP := 0.06; END;
+  IF exI == 5 THEN kzK := 4; kzV := 1.9; kzD1 := 1; kzPP := 0.06; END;
+  kzCheck();
+END;
+
+// One of three misprints of real books of tables (txI from 1 to 3).
+kzTEx(txI)
+BEGIN
+  kzTK := 1; kzTD2 := 1; kzTDc := 3;
+  IF txI == 1 THEN
+    kzTD1 := 100; kzTA := 0.1; kzTV := 0.29;
+    kzTSrc := "Zwillinger and Kokoska (2000), page 166: 0.290 for 1.290.";
+  END;
+  IF txI == 2 THEN
+    kzTD1 := 27; kzTA := 0.001; kzTV := 3.69;
+    kzTSrc := "The same page: 3.690 is the right value for a tail of 0.0005.";
+  END;
+  IF txI == 3 THEN
+    kzTD1 := 7; kzTA := 0.0000005; kzTV := 15.764;
+    kzTSrc := "Abramowitz and Stegun (1972), Table 26.10: 15.764 for 15.767.";
+  END;
+  kzTCheck();
+END;
+
+// The menu of examples of the page in sight.
+kzPick()
+BEGIN
+  LOCAL pkI;
+  pkI := 0;
+  IF kzPg == 1 THEN
+    CHOOSE(pkI, "Made-up results", {"t(28) = 2.20, p = .04", "t(28) = 1.70, p = .04", "F(2, 57) = 3.10, p = .03", "chi-square(1) = 3.70, p = .06", "z = 1.90, p = .06"});
+    kzAfter();
+    IF pkI > 0 THEN kzEx(pkI); kzNote := "A made-up result, number " + kzF(pkI, 0) + " of 5."; END;
+  ELSE
+    CHOOSE(pkI, "Misprints in real tables", {"t(100), tail 0.1: 0.290", "t(27), tail 0.001: 3.690", "t(7), tail 0.0000005: 15.764"});
+    kzAfter();
+    IF pkI > 0 THEN kzTEx(pkI); END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Four help pages; Esc goes back from any of them.
+kzHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  kzPage("CheckLab help 1/4: Is a published number right?", kzBLUE, kzLBLU);
+  kzLn("A paper prints a result like this:  t(28) = 2.20, p = .04.", 30, kzBLK);
+  kzLn("The statistic is 2.20, it has 28 degrees of freedom, and", 43, kzBLK);
+  kzLn("the p-value is .04.  The p-value follows from the other two", 56, kzBLK);
+  kzLn("numbers, so anyone can work it out again.", 69, kzBLK);
+  kzLn("Nuijten and her colleagues (2016) did that for the results", 87, kzMAG);
+  kzLn("of 16,695 psychology articles.  In about half of the", 100, kzMAG);
+  kzLn("articles at least one printed p-value did not agree with", 113, kzMAG);
+  kzLn("its own statistic.  In about one article in eight, a", 126, kzMAG);
+  kzLn("p-value was off by enough to change a verdict.", 139, kzMAG);
+  kzLn("This page does the same check for one result.  The blue", 157, kzGRN);
+  kzLn("area under the curve is the p-value worked out again.", 170, kzGRN);
+  kzLn("Tap Cases for five made-up results, or Type for your own.", 188, kzBLUE);
+  hpK := kzPgEnd("1/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  kzPage("CheckLab help 2/4: When does a p-value agree?", kzBLUE, kzWHT);
+  kzLn("A printed statistic was rounded: 2.20 may have been", 30, kzBLK);
+  kzLn("anything from 2.195 to 2.205.  So the p-value worked out", 43, kzBLK);
+  kzLn("again is a small range, and the page shows its two ends.", 56, kzBLK);
+  kzLn("The printed p-value was rounded too: .04 stands for", 74, kzBLK);
+  kzLn("anything from .035 to .045.", 87, kzBLK);
+  kzLn("The printed p-value agrees when the two ranges meet.", 105, kzGRN);
+  kzLn("When they do not meet, and one p-value is below 0.05 while", 123, kzRED);
+  kzLn("the other is not, a test at the 0.05 level gives a", 136, kzRED);
+  kzLn("different verdict: the page says that the verdict changes.", 149, kzRED);
+  kzLn("For a t and a z the p-value has two tails.  For an F and a", 167, kzGRAY);
+  kzLn("chi-square it is the upper tail.  A result printed only as", 180, kzGRAY);
+  kzLn("p < .05, with no number of its own, cannot be typed here.", 193, kzGRAY);
+  hpK := kzPgEnd("2/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  kzPage("CheckLab help 3/4: Tables can be wrong too", kzBLUE, kzWHT);
+  kzLn("Table opens a second page.  It works out again one value of", 30, kzBLK);
+  kzLn("a printed table of t, F, chi-square or z.", 43, kzBLK);
+  kzLn("A printed value is right when it is the right value rounded", 61, kzGRN);
+  kzLn("to the places printed.  It is off by one when it misses by", 74, kzGRN);
+  kzLn("one unit of its last place.  Otherwise it is wrong.", 87, kzGRN);
+  kzLn("Cases has three misprints of real books.  In one book of", 105, kzMAG);
+  kzLn("tables of the year 2000, a check of 39,164 printed values", 118, kzMAG);
+  kzLn("found 2,834 wrong ones.  Its t-table prints 0.290 where", 131, kzMAG);
+  kzLn("1.290 belongs, and one column stands under a wrong heading.", 144, kzMAG);
+  kzLn("The last line of the page says which upper tail the printed", 162, kzBLUE);
+  kzLn("value really cuts off.  That shows a wrong heading: the", 175, kzBLUE);
+  kzLn("value is right, but for another tail.", 188, kzBLUE);
+  hpK := kzPgEnd("3/4, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  kzPage("CheckLab help 4/4: Home, and sources", kzBLUE, kzWHT);
+  kzLn("When the program ends, the list CK_VALS in Home holds the", 30, kzGRN);
+  kzLn("result, its p-value worked out again and the verdict, and", 43, kzGRN);
+  kzLn("the table's right value, its units off and the verdict.", 56, kzGRN);
+  kzLn("Nuijten, M. B., et al. (2016). The prevalence of statistical", 74, kzGRAY);
+  kzLn("reporting errors in psychology (1985-2013). Behavior", 87, kzGRAY);
+  kzLn("Research Methods, 48(4), 1205-1226.", 100, kzGRAY);
+  kzLn("Zwillinger, D., & Kokoska, S. (2000). CRC standard", 113, kzGRAY);
+  kzLn("probability and statistics tables and formulae. CRC.", 126, kzGRAY);
+  kzLn("Abramowitz, M., & Stegun, I. A. (Eds.). (1972). Handbook of", 139, kzGRAY);
+  kzLn("mathematical functions. National Bureau of Standards.", 152, kzGRAY);
+  kzLn("The five results of the menu Made-up results are made up.", 170, kzORNG);
+  kzLn("A teaching aid; not validated for forensic or legal use.", 183, kzORNG);
+  hpK := kzPgEnd("4/4, tap or key = back");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+kzMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "CheckLab", {"A result of a paper", "A value of a table", "Help", "Quit"});
+  kzAfter();
+  IF muI == 1 THEN kzPg := 1; END;
+  IF muI == 2 THEN kzPg := 2; END;
+  IF muI == 3 THEN kzHelp(); END;
+  IF muI == 4 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+kzInit()
+BEGIN
+  // ---- house colours ----
+  kzBLUE := #003CC8h; kzMAG := #C800C8h; kzRED := #FF0000h;
+  kzGRN := #008C3Ch; kzORNG := #FF4500h; kzGRAY := #5A5A5Ah;
+  kzFOOT := #1E90FFh; kzGRID := #E1E4EBh; kzWHT := #FFFFFFh;
+  kzBLK := #000000h; kzLBLU := #DCE6FFh; kzLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  kzMn := CHAR(8722);
+  kzTX := -1; kzTY := -1;
+  kzNote := "";
+  kzPg := 1; kzTSrc := "";
+  // ---- at the start: the first made-up result, and the first misprint ----
+  kzEx(1);
+  kzTEx(1);
+  CK_VALS := {};
+END;
+
+// CK_VALS: the last numbers, kept in Home.
+kzVals()
+BEGIN
+  CK_VALS := {kzK, kzV, kzD1, kzD2, kzPP, kzP, kzVer, kzTR, kzTU, kzTVer};
+END;
+
+// The opening page.
+kzWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, kzWHT);
+  RECT_P(G1, 4, 4, 315, 235, kzORNG, kzLORG);
+  TEXTOUT_P("CheckLab", G1, 14, 10, 3, kzBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, kzGRAY, 64);
+  TEXTOUT_P("Is a published number right?", G1, 14, 36, 1, kzBLK, 292);
+  TEXTOUT_P("A paper prints a statistic, its degrees of freedom and its", G1, 14, 56, 1, kzBLK, 292);
+  TEXTOUT_P("p-value.  The p-value follows from the other two, so it", G1, 14, 69, 1, kzBLK, 292);
+  TEXTOUT_P("can be worked out again.  Sometimes the two do not agree.", G1, 14, 82, 1, kzBLK, 292);
+  TEXTOUT_P("A curve shows the area that is the p-value.", G1, 14, 102, 1, kzGRN, 292);
+  TEXTOUT_P("A second page works out again a value of a printed table,", G1, 14, 122, 1, kzMAG, 292);
+  TEXTOUT_P("with three misprints of real books as examples.", G1, 14, 135, 1, kzMAG, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, kzFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  kzWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT CheckLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnW, mnT;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  kzInit();
+  kzWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    kzVals();
+    IF kzPg == 1 THEN kzDraw(); ELSE kzTDraw(); END;
+    kzNote := "";                      // a note lasts one frame
+    // a key, or a tap whose place is left in kzTX and kzTY
+    mnK := kzWaitAny();
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    IF mnK == -1 THEN
+      IF kzTY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(kzTX / 53.4) + 1);
+      END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN                                     // Esc = back to the result, or quit
+        IF kzPg == 2 THEN kzPg := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct == 1 THEN
+      IF kzPg == 1 THEN kzType(); ELSE kzTType(); END;
+    END;
+    IF mnAct == 2 THEN kzPick(); END;
+    IF mnAct == 3 THEN kzPg := 3 - kzPg; END;
+    IF mnAct == 5 THEN kzHelp(); END;
+    IF mnAct == 6 THEN mnGo := kzMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in CK_VALS.
+  kzVals();
+  mnW := "agrees";
+  IF kzVer == 2 THEN mnW := "does not agree"; END;
+  IF kzVer == 3 THEN mnW := "changes the verdict"; END;
+  mnT := "right";
+  IF kzTVer == 2 THEN mnT := "off by one"; END;
+  IF kzTVer == 3 THEN mnT := "wrong"; END;
+  mnS := "CheckLab: printed p " + kzF(kzPP, kzDP) + " " + mnW + "; table value " + mnT + "; see CK_VALS";
+  RETURN mnS;
+END;
