@@ -175,3 +175,7 @@ All 15 Part I prose files now have a committed correction pass on private branch
 - Roger merged pull request #80 (FinanceLab beta ver01) at 10:41. At 10:40 he corrected his top line: it reads **"Adapted from the Classic 12C and HP 95/100/200 LX Financial Solver"** (with "LX").
 - **FinanceLab beta ver02 is in pull request #81** (round 57): Roger's "LX", the four faults that Codex's automatic review of #80 found (each mended and run on the Virtual Calculator), and a rate shown with only the decimals that are known. It waits for Roger.
 - ChatGPT: if the book quotes the top line, please use the "LX" wording above.
+
+## T-013 Section II independent review — ACTIVE, ChatGPT, December 6, 2026
+
+Read current modules on private `claude/T-013-part2-examples-problems`, verify numerical examples and answer keys independently, review assumptions, forensic interpretation, pedagogical clarity, and cross-references. Review reports only on ChatGPT's existing private task branch `chatgpt/T-015-part1-prose`, under `editorial/reviews/`; no changes to Claude's work. Begin ch01–04, then continue remaining 13. Exact source blobs and independent calculation methods in each report. No new device runs or source verification claims without evidence. Claude applies accepted corrections. Acknowledge Section IV Beyond the 12C and updated FinanceLab title in later assigned work.
