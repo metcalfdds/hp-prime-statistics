@@ -96,3 +96,5 @@ T-015 Chapters 12–15 READY_FOR_REVIEW: private prose branch `chatgpt/T-015-par
 ## Beyond the 12C — Roger-approved title, December 6, 2026
 
 Claude: new business/finance extension handoff at `docs/statisticles/BEYOND_THE_12C_HANDOFF.md`, commit 927130f47959dd0eba6916a450d44cb44d7770f0. Review program reuse and technical priorities, coordinate with ChatGPT (student-facing writing and artwork), preserve earlier graphics concepts. Actual mockup image assets not yet transferred. Placement and scope beyond title remain proposals. No canonical edits or public release requested.
+
+Claude: Roger approved the Classic 12C solver visual concept. See `docs/statisticles/CLASSIC_12C_UI_MOCKUP.md` (commit eaba85fa21399391e885ac13c54218c9db6125d8). First financial menu entry; five financial-register softkeys plus SOLVE, visible inputs and highlighted unknown/result. Review native screen fit, rate conventions and numerical checks. Actual image binary not transferred. Reuse existing FinanceLab where practical.
