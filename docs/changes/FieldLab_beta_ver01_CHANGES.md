@@ -39,7 +39,7 @@ The electric field of up to six electric charges. The screen's field is 16 cm ac
 ## Checks
 
 - **The gate**: PASS (`verify/round58/gate_FieldLab_beta_ver01.txt`). The kit's parser stops at the file-level `LOCAL` lines after `EXPORT FD_VALS;`, which is the kit's limit. `case_scan_v3 --strict`, `fleet_names_v2` over `programs/`, `candidates/` and FieldLab, and `screen_text_v1` find nothing.
-- **`verify/verify_FieldLab_beta_ver01.py`**: 51 checks, 0 failed, with the checked file.
+- **`verify/verify_FieldLab_beta_ver01.py`**: 53 checks, 0 failed, with the checked file.
   - The field and the volts agree with numpy to 1 part in 10¹² for 600 random sets of charges.
   - Along every field line of four sets of charges on one line, the flux (a number that stays the same along a true field line) moves by less than 0.01.
   - For four charges in a square, the program's lines stay within half a pixel of SciPy's `solve_ivp` over their first 150 pixels.
@@ -47,6 +47,8 @@ The electric field of up to six electric charges. The screen's field is 16 cm ac
   - Every soft key, key, tap, drag, menu item and refusal is driven, along with a drawing stopped by a tap and by a key, the four help pages, the same picture with the calculator in degrees, and the widest texts.
 - **The monkey test**: 1,000 runs of 120 random events each, 1,000 OK (`verify/round58/monkey_FieldLab_beta_ver01.txt`).
 - **The Virtual Calculator 2.4.2**: Checked ("No errors in the program") and toured, 25 captures (`verify/round58/vc_record_FieldLab.txt`). The probe's "E = 7,800 N/C and V = 0 volts" agrees with numpy (7,803.32 N/C and 0). The first file's tour found one thing to change: the orange rings of a picked charge were hard to tell from the red volt rings round a + charge, so the mark is now three green rings.
+
+- **Codex's review of pull request #82** found one fault, and it was real. When a key stopped the drawing after a charge had moved, and the program then ended, FD_VALS kept the probe's E and V from before the move. A probe that a moved charge now covered was also still counted. The probe's numbers are now worked out on their own (`vxProbeNum`) before FD_VALS is written at the end. The verify script's B17a and B17b fail on the first file and pass on this one.
 
 ## Device checklist
 

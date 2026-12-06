@@ -650,6 +650,24 @@ def sc_stop_key(h): h.event(Key(4, anytime=True))
 hB, rB, eB = run(sc_stop_key)
 check('B17 the Esc key while the first picture is drawn ends the program at once, with "%s"' % rB,
       rB == 'FieldLab: 2 charges, net charge 0 nC; see FD_VALS' and not draws(hB) and not eB, (rB, len(draws(hB))))
+
+
+def sc_stale(h): h.tap(160, 60); h.drag([(100, 116), (120, 100), (140, 90)]); h.event(Key(4, anytime=True))
+hB, rB, eB = run(sc_stale)
+chs = charges(hB)
+ex, ey, dm, ni = field(160, 60, chs)
+fv = [float(v) for v in G(hB, 'FD_VALS')]
+check('B17a with the probe placed, a drag of A, and Esc while the picture is drawn again: the drawing stops, and FD_VALS still gives the '
+      'probe\'s E and V for the charges as they now stand (%s; numpy %.3f N/C and %.3f V), not those before the drag (Codex\'s review of '
+      'pull request #82)' % ([round(v, 3) for v in fv], CE * math.hypot(ex, ey), volts(160, 60, chs)),
+      chs[0][:2] == (140.0, 90.0) and abs(fv[2] - CE * math.hypot(ex, ey)) < 1e-6 * fv[2] and abs(fv[3] - volts(160, 60, chs)) < 1e-6 * abs(fv[3])
+      and len(draws(hB)) == 2 and not eB, (chs, fv, len(draws(hB))))
+
+
+def sc_stale2(h): h.tap(160, 60); h.drag([(100, 116), (130, 90), (158, 62)]); h.event(Key(4, anytime=True))
+hB, rB, eB = run(sc_stale2)
+check('B17b ... and with A dragged onto the probe, Esc during the drawing leaves FD_VALS with no probe (E = -1): %s' % [float(v) for v in G(hB, 'FD_VALS')],
+      float(G(hB, 'FD_VALS')[2]) == -1 and not eB)
 # degrees
 Harness.app_angle = 'deg'
 hD, rD, eD = run()
