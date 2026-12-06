@@ -59,7 +59,7 @@
 //   - "Error 5" (guide, Appendix D, page 247) becomes a sentence that
 //     names the rule that was broken.
 //   Where the 12C shows one interest rate, Classic 12C shows every rate
-//   from -99.99% to 10,000% a period that balances the five numbers
+//   from -10% to 100% a period that balances the five numbers
 //   (two at most for these problems), and keeps the lowest in i.
 //
 // CREDITS: adapted from the Classic 12C and HP 95/100/200 LX Financial
@@ -91,7 +91,12 @@
 //   rate grid searched too.  And a rate found by Solve shows only the
 //   decimals that a bound on its error decides (fyRtErr, fyRateE),
 //   because where two rates nearly touch few are known: the Virtual
-//   Calculator had written 9,899.999987 for 9,900.
+//   Calculator had written 9,899.999987 for 9,900.  And reasonable numbers
+//   only (Roger, 6 Dec 2026, 11:01: "you need to limit the input to
+//   reasonable numbers"): n from 0 to 36,500 (100 years of daily
+//   periods), i from -10% to 100% a period, and money of 0 or from 0.01
+//   to 999,999,999.99 in size, typed or worked out; the rate search
+//   covers -10% to 100%.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -599,8 +604,8 @@ BEGIN
     fyMsg("The answer is a small difference of large numbers that cancel, so the calculator's 12 digits keep none of its digits.  Nothing was changed.");
     RETURN 0;
   END;
-  IF ABS(smX) >= 1000000000000000 THEN
-    fyMsg("The answer for " + fyNm(smT) + ", about " + fySci(smX, 3) + ", is beyond the 1,000,000,000,000,000 that FinanceLab keeps, so nothing was changed.");
+  IF ABS(smX) >= 1000000000 THEN
+    fyMsg("The answer for " + fyNm(smT) + ", about " + fySci(smX, 3) + ", is a billion or more in size, more than FinanceLab keeps (999,999,999.99 at most), so nothing was changed.");
     RETURN 0;
   END;
   fyR(smT) := smX;
@@ -682,8 +687,8 @@ BEGIN
   END;
   snR := IP(snW);
   IF snW - snR >= 0.005 THEN snR := snR + 1; END;
-  IF snR > 100000 THEN
-    fyMsg("The answer would be more than 100,000 periods (about " + fySci(snW, 3) + "), the most that FinanceLab keeps in n, so nothing was changed.");
+  IF snR > 36500 THEN
+    fyMsg("The answer would be more than 36,500 periods (about " + fySci(snW, 3) + "), the most that FinanceLab keeps in n (100 years of daily periods), so nothing was changed.");
     RETURN 0;
   END;
   fyR(1) := snR;
@@ -792,7 +797,7 @@ BEGIN
   RETURN {gsD, gsS * gsFd};
 END;
 
-// Solve for i: every rate from -99.99% to 10,000% a period at which
+// Solve for i: every rate from -10% to 100% a period at which
 // the equation is 0.  The equation's sign is read at 301 rates, evenly
 // spaced in LN(1 + i), and each change of sign is closed in on by
 // halving, to the calculator's last digit.  These problems have two
@@ -831,12 +836,13 @@ BEGIN
   // the answer's panel says what is happening while the rates are tried
   siO1 := fyP1; siO2 := fyP2; siO3 := fyP3;
   fyP1 := "Working out i ...";
-  fyP2 := "trying the rates from " + fyMn + "99.99% to 10,000% a period";
+  fyP2 := "trying the rates from " + fyMn + "10% to 100% a period";
   fyP3 := "";
   fyDraw();
-  // LNP1(-0.9999) and LNP1(100), to 12 digits
-  siX0 := -9.21034037198;
-  siH := (4.61512051684 - siX0) / 300;
+  // LNP1(-0.1) and LNP1(1), to 12 digits: the rates from -10% to 100%
+  // a period, a range that holds every reasonable loan and savings plan
+  siX0 := -0.105360515658;
+  siH := (0.69314718056 - siX0) / 300;
   siR := {};
   siFg := MAKELIST(0, siK, 1, 301);
   siFp := fySgnF(siX0, siNn, siF, siPV, siPM, siFV);
@@ -880,7 +886,7 @@ BEGIN
   END;
   IF SIZE(siR) == 0 THEN
     fyP1 := siO1; fyP2 := siO2; fyP3 := siO3;
-    fyMsg("No interest rate from " + fyMn + "99.99% to 10,000% a period balances these amounts, so nothing was changed.");
+    fyMsg("No interest rate from " + fyMn + "10% to 100% a period balances these amounts, so nothing was changed.");
     RETURN 0;
   END;
   fyRts := MAKELIST(100 * EXPM1(siR(siK)), siK, 1, SIZE(siR));
@@ -939,22 +945,25 @@ BEGIN
   tyV := fyR(tyR);
   tyT := {"n: the number of periods", "i: the rate for one period, %", "PV: the money at the start",
     "PMT: the payment each period", "FV: the money at the end"};
-  tyH := {"From 0 to 100,000; a fraction is an odd period", "Per cent a period, from " + fyMn + "99 to 1,000",
-    "Paid out is negative; size below 10,000,000,000", "Paid out is negative; size below 10,000,000,000",
-    "Paid out is negative; size below 10,000,000,000"};
+  tyH := {"From 0 to 36,500; a fraction is an odd period", "Per cent a period, from " + fyMn + "10 to 100",
+    "Paid out is negative; 0.01 to 999,999,999.99", "Paid out is negative; 0.01 to 999,999,999.99",
+    "Paid out is negative; 0.01 to 999,999,999.99"};
   tyOK := INPUT({{tyV,[0]}}, tyT(tyR), {fyNm(tyR) + ":"}, {tyH(tyR)});
   fyAfter();
   IF tyOK == 0 THEN RETURN 0; END;
-  IF tyR == 1 AND (tyV < 0 OR tyV > 100000) THEN
-    fyMsg("n must be from 0 to 100,000 periods, so nothing was changed.");
+  // reasonable numbers only (Roger, 6 Dec 2026): at most 100 years of
+  // daily periods, a rate from -10% to 100% a period, and money of 0 or
+  // from a cent to just under a billion in size
+  IF tyR == 1 AND (tyV < 0 OR tyV > 36500) THEN
+    fyMsg("n must be from 0 to 36,500 periods (100 years of daily periods), so nothing was changed.");
     RETURN 0;
   END;
-  IF tyR == 2 AND (tyV < -99 OR tyV > 1000) THEN
-    fyMsg("i must be from " + fyMn + "99 to 1,000 per cent a period, so nothing was changed.");
+  IF tyR == 2 AND (tyV < -10 OR tyV > 100) THEN
+    fyMsg("i must be from " + fyMn + "10 to 100 per cent a period, so nothing was changed.");
     RETURN 0;
   END;
-  IF tyR >= 3 AND ABS(tyV) >= 10000000000 THEN
-    fyMsg(fyNm(tyR) + " must be between " + fyMn + "10,000,000,000 and 10,000,000,000, so nothing was changed.");
+  IF tyR >= 3 AND (ABS(tyV) >= 1000000000 OR (tyV <> 0 AND ABS(tyV) < 0.01)) THEN
+    fyMsg(fyNm(tyR) + " must be 0, or from 0.01 to 999,999,999.99 in size (paid out is negative), so nothing was changed.");
     RETURN 0;
   END;
   fyR(tyR) := tyV;
@@ -995,8 +1004,8 @@ BEGIN
   fyAfter();
   IF yrOK == 0 THEN RETURN 0; END;
   yrI := yrV / fyPY;
-  IF yrI < -99 OR yrI > 1000 THEN
-    fyMsg("A yearly rate of " + fyRate(yrV) + "% gives a rate of " + fyRate(yrI) + "% a period, outside " + fyMn + "99 to 1,000, so nothing was changed.");
+  IF yrI < -10 OR yrI > 100 THEN
+    fyMsg("A yearly rate of " + fyRate(yrV) + "% gives a rate of " + fyRate(yrI) + "% a period, outside " + fyMn + "10 to 100, so nothing was changed.");
     RETURN 0;
   END;
   fyR(2) := yrI; fyEr(2) := 0;
@@ -1018,8 +1027,8 @@ BEGIN
   fyAfter();
   IF ysOK == 0 THEN RETURN 0; END;
   ysN := ysV * fyPY;
-  IF ysN < 0 OR ysN > 100000 THEN
-    fyMsg(fyNum(ysV) + " years of " + fyF(fyPY, 0) + " periods give " + fyNum(ysN) + " periods, outside 0 to 100,000, so nothing was changed.");
+  IF ysN < 0 OR ysN > 36500 THEN
+    fyMsg(fyNum(ysV) + " years of " + fyF(fyPY, 0) + " periods give " + fyNum(ysN) + " periods, outside 0 to 36,500, so nothing was changed.");
     RETURN 0;
   END;
   fyR(1) := ysN;

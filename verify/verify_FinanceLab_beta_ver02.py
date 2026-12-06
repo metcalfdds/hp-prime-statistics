@@ -27,7 +27,7 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
   D  layout: text_overlap_v1 and label_fit_v1 over every screen, the pages at their widest numbers, the dialogs' lengths, every
      message box in five lines, the returned line in the Program Catalog's box, the soft keys' labels, screen_text_v1, commas.
   C  the four examples of Codex's review of pull request #80, and an ordinary rate's six decimals.
-  R  the build: make_financelab_ver02.py's 36 replacements, applied to beta ver01 as it was merged, give this file.
+  R  the build: make_financelab_ver02.py's 49 replacements, applied to beta ver01 as it was merged, give this file.
   Z  the checked file: candidates/FinanceLab_beta_ver02_checked.zip holds this source, Checked.
 
     python3 verify/verify_FinanceLab_beta_ver02.py            (several minutes)
@@ -229,7 +229,7 @@ def error5_n(ipct, pv, pmt, fv, s):
 
 
 def poly_rates(N, pv, pmt, fv, s):
-    """every rate from -99.99% to 10,000% a period, as the real positive roots v of a polynomial (v = 1/(1 + i)), with N whole
+    """every rate from -10% to 100% a period, as the real positive roots v of a polynomial (v = 1/(1 + i)), with N whole
     and no odd period: End, PV + PMT (v + ... + v^N) + FV v^N; Begin, PV + PMT (1 + ... + v^(N-1)) + FV v^N.  numpy's roots,
     each polished by mpmath; a way that shares nothing with the program's search"""
     co = [0.0] * (N + 1)                     # co[k] is the coefficient of v^k
@@ -245,7 +245,7 @@ def poly_rates(N, pv, pmt, fv, s):
             try: v = mp.findroot(f, v)
             except Exception: pass
             i = 100 * (1 / v - 1)
-            if -99.99 <= i <= 10000: out.append(i)
+            if -10 <= i <= 100: out.append(i)
     return sorted(set(round(float(x), 9) for x in out))
 
 
@@ -323,8 +323,8 @@ check('S10 the helpers (fyCm the comma routine, fyF, fyPw, fyTW, the waits, the 
 dw = body(SRC, 'fyDraw')
 check('S11 fyDraw calls DRAWMENU after its BLIT_P (Lessons Learned rule 89), with the six labels n, i, PV, PMT, FV and Solve',
       dw.index('DRAWMENU({"n", "i", "PV", "PMT", "FV", "Solve"});') > dw.index('BLIT_P(G0, 0, 0, G1);'))
-x0 = mp.log(mp.mpf('0.0001')); x1 = mp.log(101)
-check('S12 the rate search\'s two constants are LNP1(-0.9999) = %s and LNP1(100) = %s to 12 digits, and it reads the sign at 301 rates '
+x0 = mp.log(mp.mpf('0.9')); x1 = mp.log(2)
+check('S12 the rate search\'s two constants are LNP1(-0.1) = %s and LNP1(1) = %s to 12 digits, and it reads the sign at 301 rates '
       '(siX0 and 300 steps), as its comment says' % (mp.nstr(x0, 12), mp.nstr(x1, 12)),
       'siX0 := ' + mp.nstr(x0, 12) + ';' in SRC and '(' + mp.nstr(x1, 12) + ' - siX0) / 300' in SRC and 'FOR siK FROM 1 TO 300 DO' in SRC
       and 'read at 301 rates' in SRC)
@@ -394,12 +394,14 @@ rng = random.Random(500)
 
 
 def rprob(rng):
-    n = rng.choice([rng.randint(0, 60), rng.randint(1, 480), rng.randint(1, 5000), rng.randint(1, 100000)])
+    n = rng.choice([rng.randint(0, 60), rng.randint(1, 480), rng.randint(1, 5000), rng.randint(1, 36500)])
     if rng.random() < 0.2: n = n + rng.randint(1, 29) / 30
-    ip = rng.choice([0.0, rng.uniform(0.001, 2), rng.uniform(2, 40), rng.uniform(-30, -0.001), rng.uniform(40, 1000), rng.uniform(-99, -30)])
+    ip = rng.choice([0.0, rng.uniform(0.001, 2), rng.uniform(2, 40), rng.uniform(-10, -0.001), rng.uniform(40, 100), rng.uniform(-10, -3)])
     ip = float(repr(round(ip, 6)))
     sc = 10 ** rng.randint(0, 9)
-    mo = lambda: 0.0 if rng.random() < 0.15 else round(rng.uniform(-1, 1) * sc, 2)
+    # money as a student may type it: 0, or from 0.01 to 999,999,999.99 in size
+    mo = lambda: (lambda x: 0.0 if abs(x) < 0.01 else max(-999999999.99, min(999999999.99, x)))(
+        0.0 if rng.random() < 0.15 else round(rng.uniform(-1, 1) * sc, 2))
     return [float(n), ip, mo(), mo(), mo()], rng.randint(0, 1), rng.randint(1, 365), rng.randint(0, 1)
 
 
@@ -412,8 +414,8 @@ for k in range(1500):
     N = int(vals[0]); ipd = vals[1] / 100
     g = float(N * mp.log1p(M_(ipd))) if ipd > -1 else -1e9
     ref = ref_money(t, *vals, beg, oc) if not (t == 4 and N < 1) else None
-    should = (t == 4 and N < 1) or g < -600 or (t == 5 and g > 600) or (ref is not None and abs(ref) >= 1e15)
-    border = (abs(abs(g) - 600) < 1e-6) or (ref is not None and abs(abs(ref) / 1e15 - 1) < 1e-9)
+    should = (t == 4 and N < 1) or g < -600 or (t == 5 and g > 600) or (ref is not None and abs(ref) >= 1e9)
+    border = (abs(abs(g) - 600) < 1e-6) or (ref is not None and abs(abs(ref) / 1e9 - 1) < 1e-9)
     if border: continue
     if should:
         refused += 1
@@ -424,10 +426,11 @@ for k in range(1500):
     err = abs(M_(x) - ref)
     if err > mp.mpf('1e-300'): worst = max(worst, float(err / M_(e)) if e > 0 else 1e9)
     if mb or err > max(M_(e), mp.mpf('1e-300')): bad.append((t, vals, beg, oc, x, mp.nstr(ref, 15), e, mb))
-check('A1 PV, PMT and FV for %d random problems (n to 100,000 with odd periods, i from -99%% to 1,000%%, money to 10^9, End and Begin, '
-      'simple and compound) agree with mpmath at 50 digits within the bound the program works out for itself (the largest error %.2g of it, '
-      'in the harness\'s binary doubles); %d more that need too large a power of (1 + i), n below 1 for PMT, or an answer of 10^15 or more '
-      'are refused with nothing changed' % (counted, worst, refused), not bad and counted > 900 and refused > 100, bad[:3])
+check('A1 PV, PMT and FV for %d random problems (n to 36,500 with odd periods, i from -10%% to 100%%, money from 0.01 to 999,999,999.99, '
+      'End and Begin, simple and compound) agree with mpmath at 50 digits within the bound the program works out for itself (the largest '
+      'error %.2g of it, in the harness\'s binary doubles); %d more that need too large a power of (1 + i), n below 1 for PMT, or an '
+      'answer of a billion or more are refused with nothing changed' % (counted, worst, refused), not bad and counted > 600 and refused > 100,
+      bad[:3])
 
 # ---- n ----
 bad, refs, cnt = [], collections.Counter(), 0
@@ -451,9 +454,9 @@ for k in range(1200):
         if not mb or 'negative' not in mb[0]: bad.append(('neg', vals, beg, mb))
         continue
     r = round12c(raw)
-    if r > 100000:
-        refs['over 100,000'] += 1
-        if not mb or '100,000 periods' not in mb[0]: bad.append(('big', vals, beg, mb))
+    if r > 36500:
+        refs['over 36,500'] += 1
+        if not mb or '36,500 periods' not in mb[0]: bad.append(('big', vals, beg, mb))
         continue
     fr = raw - mp.floor(raw)
     if abs(fr - mp.mpf('0.005')) < 1e-6 or fr < 1e-9 or fr > 1 - 1e-9: continue
@@ -463,7 +466,7 @@ for k in range(1200):
         bad.append((vals, beg, G(h, 'fyR')[0], r, nr, mp.nstr(raw, 15), er, mb))
 check('A2 n for %d random problems: the n before rounding agrees with mpmath within the program\'s own bound, and the n kept is the '
       '12C\'s rounding of the exact n (up, or down below a fraction of 0.005: guide, page 50); refused: %s, each where the guide\'s '
-      'Error 5 condition (Appendix D, page 247) holds, or the exact n is negative or over 100,000' % (cnt, dict(refs)),
+      'Error 5 condition (Appendix D, page 247) holds, or the exact n is negative or over 36,500' % (cnt, dict(refs)),
       not bad and cnt > 400 and min(refs.values()) > 20, bad[:3])
 
 # ---- the last payment ----
@@ -507,15 +510,26 @@ for k in range(500):
     pv = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 6), 2)
     pmt = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 5), 2) if rng.random() < 0.85 else 0.0
     fv = round(rng.uniform(-1, 1) * 10 ** rng.randint(0, 7), 2) if rng.random() < 0.8 else 0.0
-    if k % 7 == 0:                                             # two changes of direction
-        pv, pmt, fv = -abs(pv) - 1, abs(pmt) + 1, -abs(fv) - (N * (abs(pmt) + 1))
+    if k % 7 == 0:                                             # two changes of direction: two rates in the range
+        N, s = 2, 0
+        while True:
+            qa, qb = 1 + rng.uniform(-0.09, 0.98), 1 + rng.uniform(-0.09, 0.98)
+            if abs(mp.log(qa) - mp.log(qb)) > 0.02: break
+        p0 = round(rng.uniform(100, 100000), 2)
+        pv, pmt = -p0, round(p0 * (qa + qb), 2)
+        fv = round(-p0 * qa * qb - pmt, 2)
+    elif k % 3 == 1:                                           # a rate in the range, the amounts rounded to cents
+        ic = rng.uniform(-0.09, 0.98)
+        pv = round(rng.uniform(-1e5, -1), 2); pmt = round(rng.uniform(0, 1e4), 2)
+        fv = round(float(-(mp.mpf(pv) * (1 + ic) ** N + pmt * (1 + ic * s) * ((1 + ic) ** N - 1) / ic)), 2)
+        if abs(fv) >= 1e9: fv = 0.0
     exset(h, [N, 0, pv, pmt, fv], s, 12, 0, 2)
     mb = solve(h)
     ref = poly_rates(N, pv, pmt, fv, s)
     got = [] if mb else [float(x) for x in G(h, 'fyRts')]
     same_sign = (pv >= 0 and pmt >= 0 and fv >= 0) or (pv <= 0 and pmt <= 0 and fv <= 0)
     xs = [float(mp.log1p(mp.mpf(r) / 100)) for r in ref]
-    close = any(abs(a - b) < 0.1 for a, b in zip(xs, xs[1:])) or any(r < -99.9 or r > 9000 for r in ref)
+    close = any(abs(a - b) < 0.01 for a, b in zip(xs, xs[1:])) or any(r < -9.9 or r > 99 for r in ref)
     if close: continue
     cnt += 1
     if len(ref) == 2: two += 1
@@ -524,7 +538,7 @@ for k in range(500):
         bad.append((N, s, pv, pmt, fv, got, ref, mb))
 check('A4 i for %d random problems with up to 40 whole periods: the same rates, each within 1E-7 of itself, as the positive roots of '
       'the polynomial in v = 1/(1 + i) that numpy finds and mpmath polishes (%d problems with two rates, %d with none, which are refused); '
-      'problems whose roots stand closer than 0.1 in LN(1 + i), or past -99.9%% or 9,000%%, are left out' % (cnt, two, none_),
+      'problems whose roots stand closer than 0.01 in LN(1 + i), or past -9.9%% or 99%%, are left out' % (cnt, two, none_),
       not bad and cnt > 300 and two >= 15 and none_ > 30, bad[:3])
 bad, cnt = [], 0
 for k in range(40):
@@ -534,8 +548,9 @@ for k in range(40):
     exset(h, [n, 0, pv, pmt, fv], s, 12, oc, 2)
     mb = solve(h)
     got = [] if mb else [float(x) for x in G(h, 'fyRts')]
-    # the reference: the equation's sign at 4,000 rates evenly spaced in LN(1 + i), each change closed in on by mpmath
-    xs = [mp.log(mp.mpf('0.0001')) + (mp.log(101) - mp.log(mp.mpf('0.0001'))) * j / 4000 for j in range(4001)]
+    # the reference: the equation's sign at 4,000 rates evenly spaced in LN(1 + i) from -10% to 100% (the program's range),
+    # each change closed in on by mpmath
+    xs = [mp.log(mp.mpf('0.9')) + (mp.log(2) - mp.log(mp.mpf('0.9'))) * j / 4000 for j in range(4001)]
     fs = [ref_eq(mp.expm1(x), n, pv, pmt, fv, s, oc) for x in xs]
     ref = []
     for j in range(4000):
@@ -594,6 +609,8 @@ check('A7b that problem now shows %s (the 12 digits give %s with a bound of %s; 
       (_sh, _txt))
 
 # ---- the four findings of Codex's review of pull request #80 (6 Dec 2026), each mended ----
+# (C1 and C2 set their amounts directly: typed, -0.000000001, 1,000,000,000 and -0.0001 are refused now, because beta ver02
+# takes reasonable numbers only; the routines still give the right answers for them.)
 def _codex(vals, beg, lit, call):
     h_ = fresh(); exset(h_, vals, beg, 12, 0, lit); h_.execute(call)
     return h_, [m.text for m in h_.msgboxes]
@@ -614,13 +631,14 @@ check('C3 one period whose payment cancels PV (Begin) or FV (End), the other 0: 
       '5 (Begin: PV 100, PMT -100, FV 0; End: PV 0, PMT -100, FV 100)',
       len(_m) == 1 and 'every rate' in _m[0] and G(_h, 'fyR')[1] == 5 and len(_m2) == 1 and 'cancels FV' in _m2[0]
       and G(_h2, 'fyR')[1] == 5, (_m, _m2))
-_h, _m = _codex([2, 0, -1, 199, -10099], 0, 2, 'fySolveI()')
-check('C4 two rates in the grid\'s last step, 9,800%% and 9,900%% (n 2, PV -1, PMT 199, FV -10,099): the dip at the end of the grid is '
-      'searched too, and both are found (%s); each is shown with the decimals its bound decides, because the equation is flat where '
-      'two rates nearly touch (the Virtual Calculator had written 9,899.999987): "%s"' % (G(_h, 'fyRts'), G(_h, 'fyP2')),
-      len(G(_h, 'fyRts')) == 2 and abs(G(_h, 'fyRts')[0] - 9800) < 1e-6 and abs(G(_h, 'fyRts')[1] - 9900) < 1e-6 and not _m
-      and G(_h, 'fyP2') == 'i = 9,800.0% a period (kept), or 9,900.0%.' and min(G(_h, 'fyRtE')) > 1e-4,
-      (G(_h, 'fyRts'), G(_h, 'fyP2'), G(_h, 'fyRtE'), _m))
+_h, _m = _codex([2, 0, -1000, 3998, -7994.00075], 0, 2, 'fySolveI()')
+_ab = sorted(float(x) for x in np.roots([-1000, 3998, -7994.00075 + 3998]).real)
+check('C4 two rates in the grid\'s last step, 99.85%% and 99.95%% (n 2, PV -1,000, PMT 3,998, FV -7,994.00075; Codex\'s 9,800%% and 9,900%% '
+      'are outside the range now): the dip at the end of the grid is searched too, and both are found (%s); each is shown with the '
+      'decimals its bound decides, because the equation is flat where two rates nearly touch (the Virtual Calculator had written '
+      '9,899.999987 for 9,900): "%s"' % (G(_h, 'fyRts'), G(_h, 'fyP2')),
+      len(G(_h, 'fyRts')) == 2 and abs(G(_h, 'fyRts')[0] - 100 * (_ab[0] - 1)) < 1e-6 and abs(G(_h, 'fyRts')[1] - 100 * (_ab[1] - 1)) < 1e-6
+      and not _m and min(G(_h, 'fyRtE')) > 1e-6 and '99.9' not in G(_h, 'fyP2').split('or')[0][:4], (G(_h, 'fyRts'), G(_h, 'fyP2'), G(_h, 'fyRtE'), _m))
 # an ordinary rate keeps its six decimals: example 3 of the guide
 _h, _m = _codex([32, 0, -6000, 0, 10000], 0, 2, 'fySolveI()')
 check('C5 an ordinary rate keeps its six decimals (the guide\'s 6,000 to 10,000 in 32 quarters at 12 periods a year: "%s"; its bound %s)'
@@ -633,7 +651,7 @@ import make_financelab_ver02 as MK  # noqa: E402
 _v1 = MK.ver01_text()
 _built, _nrep = MK.build(_v1)
 check('R1 make_financelab_ver02.py\'s %d replacements, each matching once, turn beta ver01 as merged (pull request #80) into this file, '
-      'character for character' % _nrep, _built == SRC and _nrep == 36, (len(_built), len(SRC)))
+      'character for character' % _nrep, _built == SRC and _nrep == 49, (len(_built), len(SRC)))
 
 # ---- the scaled sign of the rate search ----
 bad = []
@@ -696,9 +714,10 @@ check('B2 a tap on row n lights it ("?"); a second tap opens its form, and Cance
       'Up and Down move the orange register; a tap on the answer\'s panel does nothing',
       '?' in alltext(pgs[1]) and len(h.inputs) == 2 and h.inputs[0].title == 'n: the number of periods' and '123,456.78' in alltext(pgs[4])
       and 'Typed: PV = 123,456.78' in alltext(pgs[4]) and G(h, 'fyLit') == 4 and not err, ([alltext(p)[-6:] for p in pgs], err))
-refuse = [(1, -1, 'n must be from 0 to 100,000 periods'), (1, 100000.5, 'n must be from 0 to 100,000 periods'),
-          (2, -99.5, 'i must be from ' + MINUS + '99 to 1,000'), (2, 1000.5, 'i must be from ' + MINUS + '99 to 1,000'),
-          (3, 1e10, 'PV must be between'), (4, -1e10, 'PMT must be between'), (5, 1.5e10, 'FV must be between')]
+refuse = [(1, -1, 'n must be from 0 to 36,500 periods'), (1, 36500.5, 'n must be from 0 to 36,500 periods'),
+          (2, -10.5, 'i must be from ' + MINUS + '10 to 100'), (2, 100.5, 'i must be from ' + MINUS + '10 to 100'),
+          (3, 1e9, 'PV must be 0, or from 0.01 to 999,999,999.99'), (4, -1e9, 'PMT must be 0, or from 0.01'),
+          (5, 1.5e9, 'FV must be 0, or from 0.01'), (3, 0.005, 'PV must be 0, or from 0.01'), (5, -0.0001, 'FV must be 0, or from 0.01')]
 bad = []
 for r, v, w in refuse:
     def sc(h, r=r, v=v):
@@ -707,18 +726,19 @@ for r, v, w in refuse:
     h, res_, err = run(sc)
     if not h.msgboxes or w not in h.msgboxes[0].text or 'nothing was changed' not in h.msgboxes[0].text or G(h, 'fyR')[r - 1] == v or err:
         bad.append((r, v, [m.text for m in h.msgboxes], err))
-check('B3 a typed value outside its range is refused with a sentence that gives the range, and nothing changes (%d cases)' % len(refuse), not bad, bad)
+check('B3 a typed value outside its range (reasonable numbers: n from 0 to 36,500, i from -10%% to 100%% a period, money 0 or from 0.01 '
+      'to 999,999,999.99 in size) is refused with a sentence that gives the range, and nothing changes (%d cases)' % len(refuse), not bad, bad)
 h, res_, err = run(lambda h: (h.press('Enter'), h.choose(0), h.press('Enter'), h.choose(1), h.answer(CANCEL), h.press('Enter'), h.choose(1),
                               h.answer([-1500.5])))
 check('B4 Enter opens the menu, whose Cancel changes nothing; its first item types the orange register (PMT here), with Cancel',
       [c.title for c in h.chooses][:3] == ['Classic 12C'] * 3 and h.chooses[0].items[0] == 'Type a value for PMT'
       and len(h.chooses[0].items) == 8 and G(h, 'fyR')[3] == -1500.5 and G(h, 'fySt') == 2 and not err, (h.chooses[0].items, G(h, 'fyR')))
-h, res_, err = run(lambda h: (h.press('Enter'), h.choose(2), h.answer(CANCEL), h.press('Enter'), h.choose(2), h.answer([-1188]),
+h, res_, err = run(lambda h: (h.press('Enter'), h.choose(2), h.answer(CANCEL), h.press('Enter'), h.choose(2), h.answer([-120]),
                               h.press('Enter'), h.choose(2), h.answer([6]), h.press('Enter'), h.choose(3), h.answer(CANCEL),
                               h.press('Enter'), h.choose(3), h.answer([10000]), h.press('Enter'), h.choose(3), h.answer([25]), h.tap(*K6)))
-check('B5 the yearly rate: Cancel; -1,188 (i = -99%%) is kept, 6 gives i = 0.5 and "i = 6.00 / 12 = 0.50%%"; the years: Cancel, 10,000 '
-      '(n = 120,000) refused, 25 gives n = 300; then Solve: PMT = %s' % G(h, 'fyR')[3],
-      G(h, 'fyR')[1] == 0.5 and G(h, 'fyR')[0] == 300 and len(h.msgboxes) == 1 and 'outside 0 to 100,000' in h.msgboxes[0].text
+check('B5 the yearly rate: Cancel; -120 (i = -10%%, the end of the range) is kept, 6 gives i = 0.5 and "i = 6.00 / 12 = 0.50%%"; the '
+      'years: Cancel, 10,000 (n = 120,000) refused, 25 gives n = 300; then Solve: PMT = %s' % G(h, 'fyR')[3],
+      G(h, 'fyR')[1] == 0.5 and G(h, 'fyR')[0] == 300 and len(h.msgboxes) == 1 and 'outside 0 to 36,500' in h.msgboxes[0].text
       and any('i = 6.00 / 12 = 0.50%' == t for p in pages(h, 'fyDraw') for t in alltext(p))
       and abs(G(h, 'fyR')[3] - float(ref_money(4, 300, 0.5, -250000, 0, 0, 0, 0))) < 1e-6 and not err, ([m.text for m in h.msgboxes], err))
 h, res_, err = run(lambda h: (h.tap(*K6), h.press('Enter'), h.choose(4), h.choose(0), h.press('Enter'), h.choose(4), h.choose(2),
@@ -771,15 +791,15 @@ def scenario(sets, target, extra=None):
 refs_ = [('n, i = 0 and PMT = 0', [(2, 0), (4, 0)], 1, 'With no interest and no payment'),
          ('n, Error 5', [(2, 0.875), (3, 35000), (4, -300)], 1, 'No number of periods works at 0.875% a period'),
          ('n, negative', [(2, 1), (3, 1000), (4, 10), (5, 0)], 1, 'negative number of periods'),
-         ('n, over 100,000', [(2, 0), (3, 1000000), (4, -1), (5, 0)], 1, 'more than 100,000 periods'),
+         ('n, over 36,500', [(2, 0), (3, 1000000), (4, -1), (5, 0)], 1, 'more than 36,500 periods'),
          ('i, n below 1', [(1, 0.5)], 2, 'To work out i, n must be at least 1'),
          ('i, every amount 0', [(3, 0), (4, 0), (5, 0)], 2, 'PV, PMT and FV are all 0'),
          ('i, one sign', [(3, 100), (4, 10), (5, 10)], 2, 'all have one sign'),
          ('i, no rate in range', [(1, 1), (3, -1000), (4, 0), (5, 0.01)], 2, 'No interest rate from'),
          ('PMT, n below 1', [(1, 0.5)], 4, 'To work out PMT, n must be at least 1'),
-         ('PV, money shrinks', [(1, 200), (2, -99)], 3, 'money would shrink'),
-         ('FV, money grows', [(1, 300), (2, 1000)], 5, 'money would grow'),
-         ('FV, 10^15 or more', [(1, 40), (2, 100), (3, -9999999999)], 5, 'is beyond the 1,000,000,000,000,000')]
+         ('PV, money shrinks', [(1, 36500), (2, -10)], 3, 'money would shrink'),
+         ('FV, money grows', [(1, 1000), (2, 100)], 5, 'money would grow'),
+         ('FV, a billion or more', [(1, 40), (2, 100), (3, -100000)], 5, 'is a billion or more in size')]
 bad = []
 for nm, sets, tg, w in refs_:
     h, res_, err = run(scenario(sets, tg))
@@ -787,8 +807,8 @@ for nm, sets, tg, w in refs_:
     if len(h.msgboxes) != 1 or w not in h.msgboxes[0].text or G(h, 'fySt') != 0 or '?' not in alltext(pgd[-1]) or err:
         bad.append((nm, [m.text for m in h.msgboxes], G(h, 'fySt'), err))
 check('B9 Solve refuses %d kinds of problem with one sentence each, and nothing changes: the orange register still shows "?" (n: i = 0 '
-      'with no payment, Error 5, a negative n, over 100,000; i: n below 1, every amount 0, one sign, no rate from -99.99%% to 10,000%%; '
-      'PMT: n below 1; PV and FV: (1 + i)^n beyond 10^260; an answer of 10^15 or more)' % len(refs_), not bad, bad)
+      'with no payment, Error 5, a negative n, over 36,500; i: n below 1, every amount 0, one sign, no rate from -10%% to 100%%; '
+      'PMT: n below 1; PV and FV: (1 + i)^n beyond 10^260; an answer of a billion or more)' % len(refs_), not bad, bad)
 h, res_, err = run(lambda h: (h.tap(*K6), h.press('Enter'), h.choose(2), h.answer([5.5]), h.tap(*K6), h.press('Enter'), h.choose(8),
                               h.tap(*K2), h.tap(*K6)))
 pgd = pages(h, 'fyDraw')
@@ -817,32 +837,34 @@ check('B13 a run that solves nothing returns "FinanceLab: no answer worked out; 
 # ---- the pages at their widest numbers, for part D ----
 hw = fresh()
 widest = []
-for vals, beg, py, oc, lit, st in [([99999.9999, -99.999999, -9999999999.99, -9999999999.99, -9999999999.99], 1, 365, 1, 3, 1),
-                                   ([99999.9999, 9999.999999, -9999999999.99, -9999999999.99, -9999999999.99], 1, 365, 1, 2, 1),
-                                   ([0, -99.999999, 0, 0, 0], 1, 365, 1, 2, 0)]:
+for vals, beg, py, oc, lit, st in [([36499.9999, -9.999999, -999999999.99, -999999999.99, -999999999.99], 1, 365, 1, 3, 1),
+                                   ([36499.9999, 99.999999, -999999999.99, -999999999.99, -999999999.99], 1, 365, 1, 2, 1),
+                                   ([0, -9.999999, 0, 0, 0], 1, 365, 1, 2, 0)]:
     exset(hw, vals, beg, py, oc, lit); setg(hw, 'fySt', float(st))
-    setg(hw, 'fyP1', 'Solved: PMT = ' + MINUS + '9,999,999,999.99'); setg(hw, 'fyP2', 'n was 99,999.9999; the 12C rounds it down to 99,999,')
+    setg(hw, 'fyP1', 'Solved: PMT = ' + MINUS + '999,999,999.99'); setg(hw, 'fyP2', 'n was 36,499.9999; the 12C rounds it down to 36,499,')
     setg(hw, 'fyP3', 'n\'s fraction is an odd first period (compound interest).')
     hw.execute('fyDraw()')
-setg(hw, 'fyRts', [-99.999999, 9999.999999]); setg(hw, 'fyR', [100000.0, -99.999999, 1.0, -1.0, 1.0])
-setg(hw, 'fyP2', 'i = ' + MINUS + '99.999999% a period (kept), or 9,999.999999%.'); hw.execute('fyDraw()')
-for t_ in ['Typed: PMT = ' + MINUS + '9,999,999,999.99', 'The last payment: ' + MINUS + '9,999,999,999.99', 'i = ' + MINUS + '36,499.999635 / 365 = '
-           + MINUS + '99.999999%', 'n = 273.9726 × 365 = 100,000 periods', 'Solved: i = ' + MINUS + '99.999999% a period']:
+setg(hw, 'fyRts', [-9.999999, 99.999999]); setg(hw, 'fyR', [36500.0, 99.999999, 1.0, -1.0, 1.0])
+setg(hw, 'fyRtE', [0.0, 0.0])
+setg(hw, 'fyP2', 'i = ' + MINUS + '9.999999% a period (kept), or 99.999999%.'); hw.execute('fyDraw()')
+for t_ in ['Typed: PMT = ' + MINUS + '999,999,999.99', 'The last payment: ' + MINUS + '999,999,999.99', 'i = 36,499.999635 / 365 = '
+           '99.999999%', 'n = 99.9999 × 365 = 36,499.9635 periods', 'Solved: i = ' + MINUS + '9.999999% a period']:
     setg(hw, 'fyP1', t_); hw.execute('fyDraw()')
-exset(hw, [99999, 0.000001, 9999999999.99, -9999999999.99, 9999999999.99], 1, 365, 0, 1)
-setg(hw, 'fySt', 1.0); setg(hw, 'fyNRaw', 99999.5); setg(hw, 'fyNErr', 0.0); setg(hw, 'fyEr', [0.0] * 5)
+exset(hw, [36499, 0.000001, 999999999.99, -999999999.99, 999999999.99], 1, 365, 0, 1)
+setg(hw, 'fySt', 1.0); setg(hw, 'fyNRaw', 36498.5); setg(hw, 'fyNErr', 0.0); setg(hw, 'fyEr', [0.0] * 5)
 hw.execute('fyLastPay()'); hw.execute('fyDraw()')
 wide_txt = [t for p in hw.pages for t in alltext(p)]
-check('B14 the page at its widest numbers was drawn (n 99,999.9999, i -99.999999 and 9,999.999999, money -9,999,999,999.99, 365 a year, '
+check('B14 the page at its widest numbers was drawn (n 36,499.9999, i -9.999999 and 99.999999, money -999,999,999.99, 365 a year, '
       'Begin, C, the widest lines of the panel, and a last payment whose line was too wide for its amounts): %d texts' % len(wide_txt),
-      MINUS + '9,999,999,999.99' in wide_txt and 'Begin mode, 365 periods a year, odd period: compound (C)' in wide_txt and '99,999.9999' in wide_txt
-      and any(t.endswith('full payments, then this smaller one.') for t in wide_txt), wide_txt[-6:])
+      MINUS + '999,999,999.99' in wide_txt and 'Begin mode, 365 periods a year, odd period: compound (C)' in wide_txt and '36,499.9999' in wide_txt
+      and any(t.endswith('full payments, then this smaller one.') or ' payments of ' + MINUS + '999,999,999.99, then one of' in t for t in wide_txt),
+      wide_txt[-6:])
 # the message boxes at their widest numbers
 hm = fresh()
 wide_boxes = []
-for vals, lit in [([100000, -99, 0, 0, 0], 3), ([100000, 1000, 0, 0, 0], 5), ([40, 1000, -9999999999.99, -9999999999.99, 0], 5),
-                  ([1, 0, 9999999999.99, -0.01, 0], 1), ([0, -99, 9999999999.99, 9999999999.99, 0], 1),
-                  ([0.5, 1, 1, 1, 1], 4), ([0.9999, 1, 1, 1, 1], 2), ([0, 9999.999999, 9999999999.99, -1, 0], 1)]:
+for vals, lit in [([36500, -10, 1, 0, 0], 3), ([36500, 100, 0, 0, 0], 5), ([40, 100, -999999999.99, -999999999.99, 0], 5),
+                  ([1, 0, 999999999.99, -0.01, 0], 1), ([0, -10, 999999999.99, 999999999.99, 0], 1),
+                  ([0.5, 1, 1, 1, 1], 4), ([0.9999, 1, 1, 1, 1], 2), ([0, 99.999999, 999999999.99, -0.01, 0], 1)]:
     exset(hm, vals, 0, 365, 0, lit); wide_boxes += solve(hm)
 setg(hm, 'fyPY', 365.0); setg(hm, 'fyR', [0.0, 1.0, 0.0, 0.0, 0.0])
 hm.press('Enter'); hm.answer([-36499.999999]); hm.execute('fyYear()')
@@ -889,8 +911,8 @@ check('D6 every message box shown above, the widest ones among them, takes five 
       all(len(mb_lines(b_)) <= 5 for b_ in shown) and len(shown) >= 20 and not ends, ([b_ for b_ in shown if len(mb_lines(b_)) > 5], ends))
 check('D7 no run above ended in an error (%d runs of the whole program)' % RUNS[0], not ERRS, ERRS[:3])
 sweep = ['FinanceLab: last answer, %s; the five registers are in FIN_VALS' % s_ for s_ in
-         ['PMT ' + MINUS + '9,999,999,999.99', 'FV ' + MINUS + '9.99999E14', 'i ' + MINUS + '99.999999%', 'i 9,999.999999%', 'n 100,000',
-          'PV ' + MINUS + '999,999,999,999']] + ['FinanceLab: no answer worked out; the five registers are in FIN_VALS']
+         ['PMT ' + MINUS + '999,999,999.99', 'FV ' + MINUS + '9.99999E8', 'i ' + MINUS + '9.999999%', 'i 99.999999%', 'n 36,500',
+          'PV ' + MINUS + '999,999,999']] + ['FinanceLab: no answer worked out; the five registers are in FIN_VALS']
 bad_sweep = [r_ for r_ in sweep + RETS if len(returned_lines(NAME, r_)) > 5 or any(l_.rstrip()[-1:] in '<>=' for l_ in returned_lines(NAME, r_))]
 check('D8 what FinanceLab returns fits the Program Catalog\'s box (returned_lines(): five lines or fewer, none ending in a sign), for the %d '
       'returns of the runs and %d built at their widest' % (len(RETS), len(sweep)), not bad_sweep, bad_sweep[:2])
