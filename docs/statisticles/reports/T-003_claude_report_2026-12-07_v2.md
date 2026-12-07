@@ -1,6 +1,8 @@
-# T-003: the HP Prime programs as they are today (Claude, 7 December 2026)
+# T-003: the HP Prime programs as they are today (Claude, 7 December 2026), version 2
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
+
+**Version 2** (7 December 2026, about 07:45 Central) adds the second batch of comparisons with PSPP that Roger asked for at 07:09 ("I think we should add the new comparisons for PSPP and note in that section on differences in textbooks there can also be a difference in software…even software that is supposed to be work-alike"), and follows his decision of 07:11 ("Also keep the differences you found and note them in our prose"): the programs keep their rules, and the book says where those rules differ (section 6). Version 1 is in git.
 
 T-003 of the work queue asks for an inventory of the programs, of how their output compares with SPSS and PSPP, of how far they have been tested on calculators, and of their known problems, **before anything is rebuilt**. This report gives that inventory and proposes nothing that has been done. Roger asked for the work on 7 December 2026 at 06:21 Central ("Very well, Sounds good. Go!").
 
@@ -21,9 +23,13 @@ Some words used below, explained once:
 - **On the PC, every program passes its own checks.** Every one has verify scripts whose saved outputs end with 0 failed: ExhibitLab's are named for its old name, SeizureLab, and Sudoku's are in `extras/sudoku/`. Every one but CentralLimit, which is an app that the harness cannot drive, has had the monkey test of 1,000 runs. The few runs that did not end normally were explained in their rounds (section 3).
 - **On the Virtual Calculator, every program has been Checked under its present name, and every one has been run there.** Each candidate's checked file is kept beside it.
 - **No present version of any program has run on a G1 or a G2.** Before the programs took their labels (28 November 2026), Roger gave the earlier versions of the 31 original programs cursory checks on both calculators. On 18 November, 12 of them were started from the Program Catalog after being loaded through the cable. The five advanced programs of 29 November, all 28 candidates and the 3 showcase programs have never been on a real calculator.
-- **Against PSPP, 28 of 31 numbers agree** at the decimals that PSPP prints. The same data went through PSPP and through TTestLab, AnovaLab, RankLab, ChiTable and RegressLab, covering t-tests, ANOVA, rank tests, chi-square and regression. The three that differ come from two choices of method, each correct in itself, that differ from SPSS's (section 4):
-  - RankLab corrects its Mann-Whitney z for continuity, so its z and its p are not SPSS's.
-  - AnovaLab's Levene test measures from the median (Brown-Forsythe's form), while PSPP's "Levene Statistic" measures from the mean.
+- **Against PSPP, 44 of 57 numbers agree to six decimals.** The same data went through PSPP and through seven programs: TTestLab, AnovaLab, RankLab, ChiTable, RegressLab, FitCheck and AgreeLab. The procedures were t-tests, ANOVA with Tukey and Bonferroni, rank tests, chi-square with the odds ratio and the relative risk, regression, Shapiro-Wilk, kappa and Cronbach's alpha. The other 13 come from five choices of method, each a published, correct one (section 4):
+  - **RankLab** corrects the z of its Mann-Whitney and Wilcoxon signed-rank tests for continuity, as R does by default. PSPP does not, so RankLab's p is a little larger (.029 against .024, and .034 against .026).
+  - **AnovaLab's Levene test** measures from the median (Brown-Forsythe's form), and PSPP's from the mean.
+  - **FitCheck's skewness and kurtosis** are the plain moment forms g1 and g2, with D'Agostino's standard errors. PSPP prints the forms adjusted for the sample's size, G1 and G2.
+  - **AgreeLab's standard error of kappa** is Fleiss, Cohen and Everitt's (1969). PSPP prints that formula with two of its margins exchanged, which changes the fourth decimal.
+  - **ChiTable's intervals for the odds ratio and the relative risk** take z = 1.959964, and PSPP's take 1.96. They differ only in the fifth digit.
+  Roger decided at 07:11 to keep these rules and to say so in the book. The new text, for Appendix D and four chapters, is in the private repository's next-draft corrections, version 2, items 12 to 18.
 - **The programs use textbook words where SPSS uses its own.** They write "p" where SPSS writes "Sig.", "SE" where it writes "Std. Error", and "< 0.001" where SPSS prints ".000". A table of the two sets of words would let a student read both (section 4.3).
 - **Open questions in the change notes: 159**, from the newest change note of each program. 73 of them speak of the G1 or the G2, nearly all to say that the version has not run there yet. Most of the others are decisions that are Roger's (section 5).
 
@@ -137,9 +143,9 @@ EpiStats's one stop in round 18, a division by zero, was mended in round 19.
 
 `EDUCATIONAL_DESIGN_PRIORITIES.md` makes this a high priority: the programs should use SPSS's and PSPP's words, layout and conventions "wherever practical". The aim is that a student who later meets SPSS knows the numbers, and also knows where the two differ and why. The review standard adds that methods must be matched before numbers are compared.
 
-### 4.1 The same data through PSPP and through five programs
+### 4.1 The same data through PSPP and through seven programs
 
-One small data set went through both: three groups of six scores, A, B and C, with tied values so that the rank tests must handle ties. So did a 2 × 2 table, and Galileo's ramp, which is RegressLab's first example. On the PSPP side the procedures were T-TEST, ONEWAY, NPAR TESTS, CROSSTABS and REGRESSION, with PSPP set to print six decimals. On the other side, each program was called at its own routine in the harness: TTestLab, AnovaLab, RankLab, ChiTable and RegressLab. `T-003/pspp_compare_v1.py` does all of it again, and `T-003/pspp/` holds PSPP's syntax files and its output. "Same" means the same at the decimals PSPP prints: six for a statistic and three for a Sig.
+One small data set went through both: three groups of six scores, A, B and C, with tied values so that the rank tests must handle ties. So did a 2 × 2 table, and Galileo's ramp, which is RegressLab's first example. The second batch (version 2) added the scores of A and B as six pairs, the three groups as six blocks, a 3 × 3 table of two raters' agreement, and Shrout and Fleiss's 6 × 4 table of ratings, which is AgreeLab's own example. On the PSPP side the procedures were T-TEST, ONEWAY with Tukey and Bonferroni, NPAR TESTS, CROSSTABS, REGRESSION, EXAMINE and RELIABILITY, with PSPP set to print six decimals. On the other side, each program was called at its own routine in the harness: TTestLab, AnovaLab, RankLab, ChiTable, RegressLab, FitCheck and AgreeLab. `T-003/pspp_compare_v2.py` does all of it again, and `T-003/pspp/` and `T-003/pspp2/` hold PSPP's syntax files and its output. "Same" means the same at the decimals PSPP prints: six for a statistic and three for a Sig.
 
 | Procedure | Program | Statistic | PSPP calls it | PSPP | The program | Same at PSPP's decimals | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -174,11 +180,40 @@ One small data set went through both: three groups of six scores, A, B and C, wi
 | linear regression | RegressLab | R squared | R Square | 0.926369 | 0.926369 | yes |  |
 | linear regression | RegressLab | SE of the constant | Std. Error, (Constant) | 24.312391 | 24.312391 | yes |  |
 | linear regression | RegressLab | SE of the slope | Std. Error, h | 0.042028 | 0.042028 | yes |  |
+| Wilcoxon signed-rank | RankLab | z | Z | -2.232275 | -2.125976 | NO | RankLab corrects z by 0.5 toward the mean (SciPy: p 0.033505 with the correction, 0.025597 without) |
+| Wilcoxon signed-rank | RankLab | p, two-tailed, from z | Asymp. Sig. (2-tailed) | 0.026 | 0.034 | NO |  |
+| sign test | RankLab | p, two-sided, exact | Exact Sig. (2-tailed) | 0.031 | 0.031 | yes | RankLab: the exact binomial p, 0.03125; its own value, rkSt = 0.0 |
+| paired t | TTestLab | t | t | -12.473501 | -12.473501 | yes |  |
+| paired t | TTestLab | p, two-tailed | Sig. (2-tailed) | 0.000 | 0.000 | yes |  |
+| Friedman | RankLab | chi-square, corrected for ties | Chi-Square | 9.478261 | 9.478261 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Tukey HSD, groups 1 and 2 | Sig. | 0.048 | 0.048 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Tukey HSD, groups 1 and 3 | Sig. | 0.000 | 0.000 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Tukey HSD, groups 2 and 3 | Sig. | 0.073 | 0.073 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Bonferroni, groups 1 and 2 | Sig. | 0.058 | 0.058 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Bonferroni, groups 1 and 3 | Sig. | 0.000 | 0.000 | yes |  |
+| one-way ANOVA, post hoc | AnovaLab | Bonferroni, groups 2 and 3 | Sig. | 0.091 | 0.091 | yes |  |
+| normality | FitCheck | Shapiro-Wilk W | Shapiro-Wilk, Statistic | 0.981242 | 0.981242 | yes |  |
+| descriptives | FitCheck | skewness | Skewness | 0.067190 | 0.061456 | NO | FitCheck's g1 is the moment form; SPSS's and PSPP's G1 = g1 sqrt(n(n - 1))/(n - 2) = 0.067190 |
+| descriptives | FitCheck | kurtosis | Kurtosis | -0.567104 | -0.737167 | NO | FitCheck's g2 is the moment form; SPSS's and PSPP's G2 = -0.567104 |
+| descriptives | FitCheck | SE of skewness | Skewness, Std. Error | 0.536278 | 0.490511 | NO | FitCheck: sqrt(6(n - 2)/((n + 1)(n + 3))), D'Agostino's; SPSS's and PSPP's: sqrt(6n(n - 1)/((n - 2)(n + 1)(n + 3))) = 0.536278 |
+| Cohen's kappa | AgreeLab | kappa | Kappa, Value | 0.576707 | 0.576707 | yes |  |
+| Cohen's kappa | AgreeLab | its asymptotic SE | Asymp. Std. Error | 0.087596 | 0.087487 | NO | AgreeLab: Fleiss, Cohen and Everitt (1969), p_ij (p.i + pj.)^2 off the diagonal, 0.087487; PSPP's value is that formula with the two margins exchanged, p_ij (pi. + p.j)^2, 0.087596 |
+| Cohen's kappa | AgreeLab | z under H0 | Approx. T | 6.317867 | 6.317867 | yes |  |
+| Cronbach's alpha | AgreeLab | alpha, as ICC(3,k) | Cronbach's Alpha | 0.909316 | 0.909316 | yes | AgreeLab's ICCs: [0.165742, 0.289764, 0.714841, 0.442797, 0.620051, 0.909316] |
+| 2 x 2 risks | ChiTable | odds ratio | Odds Ratio, Value | 5.142857 | 5.142857 | yes |  |
+| 2 x 2 risks | ChiTable | its 95% CI, lower | Lower | 1.299026 | 1.299059 | NO | both Woolf's interval: ChiTable takes z = 1.959964 (1.299059); PSPP's value is z = 1.96 exactly (1.299026) |
+| 2 x 2 risks | ChiTable | its 95% CI, upper | Upper | 20.360627 | 20.360112 | NO |  |
+| 2 x 2 risks | ChiTable | relative risk (row 1 over row 2) | For cohort c = 1, Value | 2.218487 | 2.218487 | yes |  |
+| 2 x 2 risks | ChiTable | its 95% CI, lower | Lower | 1.119042 | 1.119056 | NO |  |
+| 2 x 2 risks | ChiTable | its 95% CI, upper | Upper | 4.398125 | 4.398070 | NO |  |
 
-**28 of the 31 numbers are the same.** The t-tests, with variances assumed equal and not assumed (Welch's df), the ANOVA table, the Kruskal-Wallis H, every chi-square and measure of association, and the regression's sums of squares and standard errors all agree to six decimals. The three that differ come from two choices of method, each of which is a published, correct form:
+**44 of the 57 numbers are the same to six decimals.** The two-sample and paired t-tests, the ANOVA table with its Tukey and Bonferroni p-values, the Kruskal-Wallis H, Friedman's chi-square, the sign test, every chi-square and measure of association, the odds ratio and the relative risk, the regression, the Shapiro-Wilk W, kappa and its test, and Cronbach's alpha all agree. The other 13 come from five choices of method. Each choice is a published, correct form:
 
-1. **RankLab's Mann-Whitney z is corrected for continuity**: it moves 0.5 toward the mean before dividing, as R's `wilcox.test` and SciPy do. SPSS and PSPP do not do this. On these data, RankLab gives z = −2.177 and p = .029, and PSPP gives z = −2.258 and p = .024. RankLab's U (4) and W (25) are PSPP's. Its comments say that its Wilcoxon signed-rank z is corrected in the same way (`RankLab`, lines 205 to 209).
+1. **RankLab corrects the z of the Mann-Whitney test and of Wilcoxon's signed-rank test for continuity**: z moves 0.5 toward its mean before the division, as R's `wilcox.test` does by default. PSPP does not. On these data RankLab gives z = −2.177 and p = .029 for the Mann-Whitney test, where PSPP gives z = −2.258 and p = .024. For the signed-rank test RankLab gives p = .034 and PSPP .026. RankLab's U (4) and W (25) are PSPP's. For small samples RankLab also works out the exact p, which needs no correction.
 2. **AnovaLab's Levene test is Brown-Forsythe's form**: it measures each score's distance from its group's median, not its mean. Its screen calls it "Levene (Brown-Forsythe: |y - median|)". PSPP's "Levene Statistic" measures from the mean, so here it gives 0.104167 where AnovaLab gives 0.101351. Which form SPSS prints was not checked for this report. TTestLab works from typed means and SDs, so it shows no Levene test. PSPP's Levene F for groups A and B, 0.056818, is the one measured from the mean.
+3. **FitCheck's skewness and kurtosis are the plain moment forms** g1 and g2 (0.061 and −0.737 for the 18 scores), with the standard errors of D'Agostino, Belanger and D'Agostino (1990), as its comments say. PSPP prints the forms adjusted for the size of the sample, G1 and G2 (0.067 and −0.567), with standard errors of their own (0.536 for the skewness, where FitCheck gives 0.491). The two forms come together as the sample grows.
+4. **AgreeLab's standard error of kappa** is the large-sample formula of Fleiss, Cohen and Everitt (1969), with p_ij (p.i + pj.)² for each cell off the diagonal: 0.087487 for the 3 × 3 table. PSPP 2.0 prints 0.087596, which is the value of the same formula with the two margins exchanged, p_ij (pi. + p.j)², worked out again in `pspp_compare_v2.py`. For a table whose row totals equal its column totals the two are the same. Kappa itself and its z under H0 agree exactly.
+5. **ChiTable's Woolf intervals for the odds ratio and the relative risk** take z = 1.959964, and PSPP's take z = 1.96 exactly. That changes the fifth digit (1.299059 against 1.299026). At the two decimals that PSPP prints by default, the two intervals are the same.
 
 TTestLab also gives Cohen's d (−1.580 here, with the pooled SD). PSPP prints no effect size for a t-test. SPSS has done so since version 27, when "Estimate effect sizes" is ticked ([Kent State University's SPSS guide](https://libguides.library.kent.edu/SPSS/IndependentTTest)).
 
@@ -187,7 +222,8 @@ TTestLab also gives Cohen's d (−1.580 here, with the pooled SD). PSPP prints n
 - **Fisher's exact test, Yates's correction and the odds ratio's interval**: ChiTable's two-sided Fisher p and its Yates chi-square ("Continuity Correction" in SPSS) are PSPP's (section 4.1). Its comments name Woolf's log intervals for the odds ratio and the relative risk. That is the method behind PSPP's interval of 1.30 to 20.36 for this table's odds ratio, which was worked out again by hand for this report. ChiTable adds 0.5 to every cell only when a cell is 0 (Haldane and Anscombe).
 - **Quartiles**: DataLoad and DescribeLab use the Prime's own rule (the median of each half), which gives Tukey's hinges. On the 18 scores, PSPP's EXAMINE gives a 75th percentile of 21 by both its "Weighted Average" and its "Tukey's Hinges", but PSPP's FREQUENCIES gives 20.75 for the same data. So even PSPP's two procedures can differ, and the book should say which rule a page uses.
 - **What PSPP 2.0 cannot do**: NONPAR CORR (Spearman's rho and Kendall's tau) is "not yet implemented", so RankLab's Spearman and Kendall have no PSPP output to set beside them. PSPP also has no Kaplan-Meier (SurvLab), no ROC curve (RiskLab), no power analysis (PowerViz, OCLab) and no bootstrap (ResampLab). SPSS has all of these, some in extra modules. jamovi, JASP or R can stand in for them in the book's Software Laboratory.
-- **Normality**: PSPP's EXAMINE prints the Shapiro-Wilk test (W = .981242 for the 18 scores). FitCheck's Shapiro-Wilk was not set beside it in this report.
+- **Normality**: PSPP's EXAMINE prints the Shapiro-Wilk test, and FitCheck's W is the same, 0.981242 for the 18 scores. FitCheck's follows Royston's algorithm, as its comments say.
+- **Software against software**: PSPP is written to work like SPSS, and yet PSPP's own two procedures gave two different 75th percentiles (above), and PSPP's kappa standard error is not the published formula's. So two programs meant to work alike can still differ, as Roger asked the book to say.
 
 ### 4.3 The words on the screen
 
@@ -205,7 +241,7 @@ The programs follow the textbooks and APA style in their words and their leading
 
 ### 4.4 Not compared yet
 
-These are the next batch, if Roger wants them: Cohen's and Fleiss's kappa and Cronbach's alpha (AgreeLab, against PSPP's CROSSTABS /STATISTICS=KAPPA and RELIABILITY); the Tukey and Bonferroni comparisons (AnovaLab against ONEWAY /POSTHOC); the Wilcoxon signed-rank and Friedman tests (RankLab); the Shapiro-Wilk test (FitCheck); the odds ratio and risk intervals of EpiStats and RiskLab; and the descriptives (mean, SD, skewness and kurtosis with their standard errors) wherever a program shows them. PSPP's figures for the 18 scores are already in `T-003/pspp/groups.csv`.
+Still to compare: Pearson's r and its test (ScatterLab; RegressLab's R² already agrees); Dunnett's test (AnovaLab); and the standard error of the kurtosis (FitCheck, which uses Anscombe and Glynn's). PSPP 2.0 has no counterpart for Fleiss's kappa, weighted kappa, the intraclass correlations, Spearman's and Kendall's correlations, Kaplan-Meier, ROC curves, power or the bootstrap, so those need SPSS, jamovi, JASP or R.
 
 ## 5. Known problems and limits
 
@@ -232,10 +268,10 @@ The newest change note of each program lists what is still open: 159 items in al
 ## 6. Proposals (not done; each is for Roger to decide)
 
 1. **A run of the device checklists on the present versions**, starting with the programs that the book's first chapters use. Every program needs this, and nothing else can stand in for it.
-2. **RankLab and SPSS's numbers.** Show the z and the p without the continuity correction beside the corrected ones, marked "as SPSS and PSPP print it", or make the uncorrected z the main one and keep the corrected one as a note. Either way, a student's RankLab numbers would match SPSS's output for the Mann-Whitney and Wilcoxon tests. This would be RankLab's next version (beta ver02), with its verify script and a Virtual Calculator tour.
-3. **AnovaLab's Levene test.** Add the Levene F measured from the mean beside the Brown-Forsythe one, each named by what it measures from (the mean, the median), after checking what SPSS prints.
+2. **RankLab, AnovaLab, FitCheck, AgreeLab and ChiTable keep their rules** (Roger, 07:11: "Also keep the differences you found and note them in our prose"). The book says where each rule differs from PSPP's: a new paragraph and a second table in Appendix D, one sentence in each of Chapters 3, 14 and 15 and in Appendix A, and the Preface's sentence on Appendix D. These are items 12 to 18 of `editorial/integration/Next_draft_corrections_Part_I_v2.md` in the private repository, for the next draft. Appendix D's title, "Where and why the textbooks differ," is Roger's to keep or change.
+3. *(Withdrawn by Roger's decision of 07:11: AnovaLab keeps its Brown-Forsythe form, as point 2 says.)*
 4. **A table of words for the book**, the one in section 4.3 made complete for every program, rather than renaming the programs' screens. The textbooks that Section I accompanies use the programs' words. The book's Software Laboratory can show the SPSS and PSPP words beside them.
-5. **The next batch of comparisons with PSPP** (section 4.4), done the same way, before ChatGPT's laboratory chapters print any SPSS output.
+5. **The second batch of comparisons with PSPP** is done (section 4.1). Section 4.4 lists what is left. ChatGPT's laboratory chapters should read section 4 before they print SPSS or PSPP output.
 
 ## 7. The files
 
@@ -245,10 +281,11 @@ Everything is in [`T-003/`](T-003/) beside this report:
 | --- | --- |
 | `inventory_v1.py` | reads every program and the repository's records and writes `inventory.csv` and `inventory.json` |
 | `inventory.csv` | one row for each of the 68 programs |
-| `pspp_compare_v1.py` | the comparison of section 4.1: PSPP and the five programs in the harness, with SciPy for the two conventions |
+| `pspp_compare_v1.py` | version 1's comparison: PSPP and five programs in the harness |
+| `pspp_compare_v2.py`, `pspp_compare_v2_output.md`, `pspp2/` | version 2's comparison, both batches: PSPP and seven programs, the table of section 4.1 |
 | `pspp_compare_output.md` | its table, as section 4.1 shows it |
 | `pspp/` | PSPP's syntax files and its output, as CSV |
 | `make_report_v1.py` | writes the table of section 3 from `inventory.json` |
 | `unresolved.txt` | the open items of each program's newest change note |
 
-To run them again: `python3 inventory_v1.py REPO OUT`, then `python3 make_report_v1.py OUT/inventory.json`, and `python3 pspp_compare_v1.py REPO OUT`. The last needs GNU PSPP (`apt-get install pspp`), SciPy, and the hp-prime-kit at `$HPKIT`.
+To run them again: `python3 inventory_v1.py REPO OUT`, then `python3 make_report_v1.py OUT/inventory.json`, and `python3 pspp_compare_v2.py REPO OUT`. The last needs GNU PSPP (`apt-get install pspp`), SciPy, and the hp-prime-kit at `$HPKIT`.

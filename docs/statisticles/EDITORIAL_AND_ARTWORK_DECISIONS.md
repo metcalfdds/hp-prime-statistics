@@ -94,3 +94,16 @@ Roger's original wording (preserve verbatim as author source, including informal
 > Yes, something like “Don’t think we just sat down and wrote a 6,000 line program like EpiStats and it worked straightaway. Au contraire, mon frere.  We went through countless versions of all of these programs, and spent countless hours debugging them—thousands of random key presses (“monkey buttons”), thousands of errant screen taps, trying to enter really funky numbers that were too large tor to small to see what happened.  But that points out precisely one of the strengths of working with Claude and ChatGPT—our human would have gotten very bored very quickly with those tasks, but Claude and ChatGPT will happily hit those random buttons until the cows come home.”  ….and so on
 
 Preserve this distinctive author voice, the French expression (copyedit to *Au contraire, mon frère!*), “monkey buttons,” “our human,” and “until the cows come home.” This is an explicit author exception to general student-text restrictions on figurative language. Expand into the distinction between robustness and correctness, independent numerical checks, mistakes in assumptions, and the benefits and limits of AI-assisted programming. Verify EpiStats line count against the intended version and quantitative testing claims against actual records before publication; do not imply the assistants can run unattended without an appropriate test harness. Preserve exact author passage even if published wording needs factual qualification. ChatGPT expanded passage proposed in conversation, not yet approved final copy. Use existing artwork and genuine failure records, not invented episodes.
+
+## Software differs too, and the programs keep their rules — Roger, December 7, 2026 (recorded by Claude)
+
+Roger's exact words, 07:09 Central, after T-003's first comparison with PSPP: "I think we should add the new comparisons for PSPP and note in that section on differences in textbooks there can also be a difference in software…even software that is supposed to be work-alike"
+
+And at 07:11 Central: "Also keep the differences you found and note them in our prose"
+
+How this is carried out:
+- "That section on differences in textbooks" is Appendix D, "Where and why the textbooks differ." It gets a new paragraph saying that software can differ too, even programs that are meant to work alike, and a second table of the places where our *Statisticles* and PSPP compute a statistic by different rules. The draft text is items 12 to 18 of `editorial/integration/Next_draft_corrections_Part_I_v2.md` in the private repository, for the next draft. Those items also add one sentence each to Chapters 3, 14 and 15 and to Appendix A, and change the Preface's sentence on Appendix D.
+- The programs keep their rules: RankLab's continuity correction, AnovaLab's Brown-Forsythe form of Levene's test, FitCheck's moment forms of skewness and kurtosis, AgreeLab's standard error of kappa (Fleiss, Cohen and Everitt, 1969), and ChiTable's z of 1.959964. No program is changed to match PSPP.
+- The second batch of comparisons is in T-003's report, version 2 (`reports/T-003_claude_report_2026-12-07_v2.md`, section 4).
+- The text says "PSPP" wherever only PSPP was checked, and "SPSS" only where SPSS itself was seen.
+
