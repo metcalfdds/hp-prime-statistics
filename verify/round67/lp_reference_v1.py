@@ -10,7 +10,10 @@ signs S (1 for <=, 2 for >=, 0 off), with x >= 0 and y >= 0 always, as the page 
     linprog(mx, g, C, S)   a second way, which shares nothing with the corner method: SciPy's linprog (HiGHS), its status (a best
                            value, no region, or no end) and its best value
     model12(mx, g, C, S)   the program's own steps (fyOpCalc, fyOpIn, fyOpSort, fyOpUnb), each operation rounded to 12 significant
-                           digits, half to even, in the program's order (../round61/bond12_model_v1.py's op): what the Prime works out
+                           digits, half to even, in the program's order (../round61/bond12_model_v1.py's op): what the Prime works out,
+                           with beta ver09's mend after Codex's review of pull request #89 (a corner tested without dividing, bounds
+                           of 2E-11, and ok 3 where 12 digits cannot tell)
+    codex89()              the case of that review, and others like it at the ends of the numbers a page takes
     rand_problem(rng, kind) problems of four kinds: small whole numbers; numbers with four decimals up to 999,999; lines through one
                            point, parallel lines and goals parallel to an edge (ties); and limits nearly parallel
 
@@ -26,6 +29,7 @@ import fcst12_model_v2 as F12  # noqa: E402
 op = F12.op
 T10 = D('0.0000000001')
 T11 = D('0.00000000001')
+T2 = D('0.00000000002')
 
 
 def active(C, S):
@@ -83,45 +87,61 @@ def linprog(mx, g, C, S):
 
 # ---------------------------------------------------------------- the program's steps in 12 digits
 def model12(mx, g, C, S):
-    """fyOpCalc in 12 digits: dict(kx, ky, qx, qy, kp, qp, ok, b, t, ub, up, dn), b and t counted from 1 as in the program"""
+    """fyOpCalc in 12 digits (beta ver09 after Codex's review of pull request #89): dict(kx, ky, qx, qy, kp, qp, rl, ok, b, t,
+    ub, up, dn, am), b and t counted from 1 as in the program; ok 3 where 12 digits cannot tell"""
     def m(a, b): return op(a, b, '*')
     def ad(a, b): return op(a, b, '+')
     def sb(a, b): return op(a, b, '-')
     def dv(a, b): return op(a, b, '/')
     Cd = [D(str(v)) for v in C]
     ga, gb = D(str(g[0])), D(str(g[1]))
-    lim = [(Cd[3 * k], Cd[3 * k + 1], Cd[3 * k + 2], S[k]) for k in range(3) if S[k] != 0]
-    P_ = [D(1), D(0)] + [a for a, b, d, s in lim]
-    Q_ = [D(0), D(1)] + [b for a, b, d, s in lim]
-    R_ = [D(0), D(0)] + [d for a, b, d, s in lim]
+    lim = [(Cd[3 * k], Cd[3 * k + 1], Cd[3 * k + 2], S[k], k + 1) for k in range(3) if S[k] != 0]
+    P_ = [D(1), D(0)] + [a for a, b, d, s, kk in lim]
+    Q_ = [D(0), D(1)] + [b for a, b, d, s, kk in lim]
+    R_ = [D(0), D(0)] + [d for a, b, d, s, kk in lim]
+    L_ = [0, 0] + [kk for a, b, d, s, kk in lim]
 
-    def keeps(x, y, ex, ey):
-        if x < -ex or y < -ey: return False
-        for a, b, d, s in lim:
-            v = sb(ad(m(a, x), m(b, y)), d)
-            t = ad(ad(m(abs(a), ex), m(abs(b), ey)), m(T10, ad(ad(abs(m(a, x)), abs(m(b, y))), abs(d))))
-            if s == 1 and v > t: return False
-            if s == 2 and v < -t: return False
-        return True
-    kx, ky, qx, qy = [], [], [], []
+    def keeps(nx, ny, dd, axx, ayy, mm, k1, k2):
+        """fyOpIn: 0 out, 1 in as worked out, 2 in only within the rounding"""
+        r = 1
+        gg = D(1) if dd > 0 else D(-1)
+        if m(nx, gg) < -m(T2, axx) or m(ny, gg) < -m(T2, ayy): return 0
+        if m(nx, gg) < 0 or m(ny, gg) < 0: r = 2
+        for a, b, d, s, kk in lim:
+            if kk == k1 or kk == k2: continue
+            v = m(sb(ad(m(a, nx), m(b, ny)), m(d, dd)), gg)
+            t = m(T2, ad(ad(m(abs(a), axx), m(abs(b), ayy)), m(abs(d), mm)))
+            if s == 1:
+                if v > t: return 0
+                if v > 0: r = 2
+            else:
+                if v < -t: return 0
+                if v < 0: r = 2
+        return r
+    kx, ky, qx, qy, rl = [], [], [], [], []
     n = len(P_)
     for i in range(n - 1):
         for j in range(i + 1, n):
             dd = sb(m(P_[i], Q_[j]), m(P_[j], Q_[i]))
             mm = ad(abs(m(P_[i], Q_[j])), abs(m(P_[j], Q_[i])))
             if abs(dd) > m(T10, mm):
-                x = dv(sb(m(R_[i], Q_[j]), m(R_[j], Q_[i])), dd)
-                y = dv(sb(m(P_[i], R_[j]), m(P_[j], R_[i])), dd)
-                ex = dv(m(T10, ad(ad(abs(m(R_[i], Q_[j])), abs(m(R_[j], Q_[i]))), m(abs(x), mm))), abs(dd))
-                ey = dv(m(T10, ad(ad(abs(m(P_[i], R_[j])), abs(m(P_[j], R_[i]))), m(abs(y), mm))), abs(dd))
-                if keeps(x, y, ex, ey):
+                nx = sb(m(R_[i], Q_[j]), m(R_[j], Q_[i]))
+                ny = sb(m(P_[i], R_[j]), m(P_[j], R_[i]))
+                axx = ad(abs(m(R_[i], Q_[j])), abs(m(R_[j], Q_[i])))
+                ayy = ad(abs(m(P_[i], R_[j])), abs(m(P_[j], R_[i])))
+                f = keeps(nx, ny, dd, axx, ayy, mm, L_[i], L_[j])
+                if f > 0:
+                    x = dv(nx, dd); y = dv(ny, dd)
+                    ex = ad(dv(m(T2, ad(axx, m(abs(x), mm))), abs(dd)), m(T11, abs(x)))
+                    ey = ad(dv(m(T2, ad(ayy, m(abs(y), mm))), abs(dd)), m(T11, abs(y)))
                     if abs(x) <= ex: x = D(0)
                     if abs(y) <= ey: y = D(0)
                     new = True
                     for k in range(len(kx)):
                         if abs(sb(x, kx[k])) <= ad(ad(ex, qx[k]), m(T11, ad(abs(x), abs(kx[k])))):
-                            if abs(sb(y, ky[k])) <= ad(ad(ey, qy[k]), m(T11, ad(abs(y), abs(ky[k])))): new = False
-                    if new: kx.append(x); ky.append(y); qx.append(ex); qy.append(ey)
+                            if abs(sb(y, ky[k])) <= ad(ad(ey, qy[k]), m(T11, ad(abs(y), abs(ky[k])))):
+                                new = False; rl[k] = min(rl[k], f)
+                    if new: kx.append(x); ky.append(y); qx.append(ex); qy.append(ey); rl.append(f)
     # fyOpSort
     N = len(kx)
     if N >= 3:
@@ -145,37 +165,45 @@ def model12(mx, g, C, S):
             for t in range(i + 1, N):
                 if A[t] < A[j]: j = t
             if j != i:
-                for L in (A, kx, ky, qx, qy): L[i], L[j] = L[j], L[i]
+                for Lst in (A, kx, ky, qx, qy, rl): Lst[i], Lst[j] = Lst[j], Lst[i]
     kp, qp = [], []
     for k in range(N):
         kp.append(ad(m(ga, kx[k]), m(gb, ky[k])))
-        qp.append(ad(ad(m(abs(ga), qx[k]), m(abs(gb), qy[k])), m(T10, ad(abs(m(ga, kx[k])), abs(m(gb, ky[k]))))))
+        qp.append(ad(ad(m(abs(ga), qx[k]), m(abs(gb), qy[k])), m(T2, ad(abs(m(ga, kx[k])), abs(m(gb, ky[k]))))))
     # fyOpUnb
     U = [D(1), D(0)]; V = [D(0), D(1)]
-    for a, b, d, s in lim: U += [b, -b]; V += [-a, a]
-    ub = up = dn = 0
+    for a, b, d, s, kk in lim: U += [b, -b]; V += [-a, a]
+    ub = up = dn = am = 0
     for j in range(len(U)):
-        inn = not (U[j] < 0 or V[j] < 0)
-        for a, b, d, s in lim:
-            if not inn: break
-            sv = ad(m(a, U[j]), m(b, V[j])); tv = m(T10, ad(abs(m(a, U[j])), abs(m(b, V[j]))))
-            if s == 1 and sv > tv: inn = False
-            if s == 2 and sv < -tv: inn = False
-        if inn:
+        inn = 0 if (U[j] < 0 or V[j] < 0) else 1
+        for a, b, d, s, kk in lim:
+            if inn == 0: break
+            sv = ad(m(a, U[j]), m(b, V[j])); tv = m(T2, ad(abs(m(a, U[j])), abs(m(b, V[j]))))
+            if s == 2: sv = -sv
+            if sv > tv: inn = 0
+            if inn > 0 and sv > 0: inn = 2
+        if inn > 0:
             ub = 1
-            gv = ad(m(ga, U[j]), m(gb, V[j])); tv = m(T10, ad(abs(m(ga, U[j])), abs(m(gb, V[j]))))
-            if gv > tv: up = 1
-            if gv < -tv: dn = 1
-    out = dict(kx=kx, ky=ky, qx=qx, qy=qy, kp=kp, qp=qp, ub=ub, up=up, dn=dn, b=0, t=0)
+            gv = ad(m(ga, U[j]), m(gb, V[j])); tv = m(T2, ad(abs(m(ga, U[j])), abs(m(gb, V[j]))))
+            if inn == 1 and gv > tv: up = 1
+            if inn == 1 and gv < -tv: dn = 1
+            if mx == 0: gv = -gv
+            if gv != 0 and gv > -tv and (inn == 2 or gv <= tv): am = 1
+    out = dict(kx=kx, ky=ky, qx=qx, qy=qy, kp=kp, qp=qp, rl=rl, ub=ub, up=up, dn=dn, am=am, b=0, t=0)
     if N == 0: out['ok'] = 0; return out
     b = 0
     for k in range(1, N):
         if (mx == 1 and kp[k] > kp[b]) or (mx == 0 and kp[k] < kp[b]): b = k
     out['b'] = b + 1
+    out['ok'] = 3
+    if min(rl) == 2: return out
     if (mx == 1 and up) or (mx == 0 and dn): out['ok'] = 2; return out
-    out['ok'] = 1
+    if am: return out
     for k in range(N):
         if k != b and out['t'] == 0 and abs(sb(kp[k], kp[b])) <= ad(qp[k], qp[b]): out['t'] = k + 1
+    if rl[b] == 2: return out
+    if out['t'] and rl[out['t'] - 1] == 2: return out
+    out['ok'] = 1
     return out
 
 
@@ -236,11 +264,28 @@ def rand_problem(rng, kind):
     return mx, g, C, S
 
 
+def codex89():
+    """the case of Codex's review of pull request #89 and others at the ends of the numbers a page takes: (name, problem, the
+    exact status, the model's ok)"""
+    cases = [
+        ('Codex: x <= 999,998.9999, x >= 999,999, y <= 1', (1, [1, 1], [1, 0, 999998.9999, 1, 0, 999999, 0, 1, 1], [1, 2, 1])),
+        ('the same with y >= 0 only, MIN', (0, [1, 1], [1, 0, 999998.9999, 1, 0, 999999, 0, 1, 1], [1, 2, 0])),
+        ('a gap of a third of 0.0001: 3x <= 999,998, 3x >= 999,998.0001', (1, [1, 1], [3, 0, 999998, 3, 0, 999998.0001, 0, 1, 1], [1, 2, 1])),
+        ('the gap closed: 3x <= 999,998, 3x >= 999,998', (1, [1, 1], [3, 0, 999998, 3, 0, 999998, 0, 1, 1], [1, 2, 1])),
+        ('three lines through (2/3, 1/3), MAX x', (1, [1, 0], [1, 1, 1, 1, -2, 0, 3, 0, 2], [1, 1, 1])),
+        ('three lines through (2/3, 1/3), MAX x + y', (1, [1, 1], [1, 1, 1, 1, -2, 0, 3, 0, 2], [1, 1, 1])),
+    ]
+    out = []
+    for name, pr in cases:
+        out.append((name, pr, exact(*pr)['status'], model12(*pr)['ok']))
+    return out
+
+
 def sweep(N=1500, seed=67):
     rng = random.Random(seed)
     tot = {}
     for kind in range(4):
-        agree_lp = agree12 = text_bad = n_quest = same_k = same_t = lp_none = 0
+        agree_lp = agree12 = text_bad = n_quest = same_k = same_t = lp_none = undecided = 0
         stats = {}
         for _ in range(N):
             mx, g, C, S = rand_problem(rng, kind)
@@ -249,13 +294,14 @@ def sweep(N=1500, seed=67):
             if st.startswith('error'): lp_none += 1          # linprog gave no answer (status 4: numerical difficulties); counted apart
             elif st == ex['status'] and (val is None or abs(float(ex['best']) - val) <= 1e-6 * (1 + abs(val))): agree_lp += 1
             md = model12(mx, g, C, S)
-            okm = {1: 'best', 0: 'none', 2: 'unbounded'}[md['ok']] == ex['status']
+            if md['ok'] == 3: undecided += 1
+            okm = md['ok'] == 3 or {1: 'best', 0: 'none', 2: 'unbounded'}[md['ok']] == ex['status']
             if okm and md['ok'] == 1:
                 okm = within(md['kp'][md['b'] - 1], md['qp'][md['b'] - 1], ex['best'])
             agree12 += okm
             stats[ex['status']] = stats.get(ex['status'], 0) + 1
             # the same corners: as many, each within its bounds of an exact one
-            ck = len(md['kx']) == len(ex['corners']) and all(any(within(md['kx'][k], md['qx'][k], xe) and within(md['ky'][k], md['qy'][k], ye)
+            ck = md['ok'] == 3 or len(md['kx']) == len(ex['corners']) and all(any(within(md['kx'][k], md['qx'][k], xe) and within(md['ky'][k], md['qy'][k], ye)
                                                                    for xe, ye in ex['corners']) for k in range(len(md['kx'])))
             same_k += ck
             same_t += (md['ok'] != 1) or ((md['t'] > 0) == (len(ex['ties']) > 1))
@@ -270,10 +316,10 @@ def sweep(N=1500, seed=67):
                     if how[0] == '?': n_quest += 1; continue
                     if F12.shown(D(vm), how) != F12.shown(frac2dec(vx), how):
                         text_bad += 1
-        tot[kind] = (agree_lp, agree12, text_bad, n_quest, same_k, same_t, stats, lp_none)
-        print('kind %d: %d problems %s; exact = linprog %d (linprog gave no answer %d); 12-digit model = exact %d (the same corners %d, the '
-              'same tie %d); texts not the exact value\'s %d ("?" %d)' % (kind, N, sorted(stats.items()), agree_lp, lp_none, agree12, same_k,
-                                                                         same_t, text_bad, n_quest), flush=True)
+        tot[kind] = (agree_lp, agree12, text_bad, n_quest, same_k, same_t, stats, lp_none, undecided)
+        print('kind %d: %d problems %s; exact = linprog %d (linprog gave no answer %d); 12-digit model = exact %d (of them "12 digits '
+              'cannot decide" %d; the same corners %d, the same tie %d); texts not the exact value\'s %d ("?" %d)'
+              % (kind, N, sorted(stats.items()), agree_lp, lp_none, agree12, undecided, same_k, same_t, text_bad, n_quest), flush=True)
     return tot
 
 

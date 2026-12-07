@@ -13,7 +13,11 @@ used: the page, its examples and its help are written new.
     bound on its error; the best corner, a tie, no region, or a P that grows without end; a plot of the region, the limits'
     lines, the corners and a red line of equal P that a finger or Up and Down move; five examples and three help pages;
   - FinanceLab's item 7 opens four pages (the new one is its item 4), and Help's item 7 four helps;
-  - FIN_LP {x, y, P} in Home, the label (beta ver09), the header, the opening page and the line FinanceLab returns.
+  - FIN_LP {x, y, P} in Home, the label (beta ver09), the header, the opening page and the line FinanceLab returns;
+  - (after Codex's review of pull request #89) a corner tested without dividing, exact for numbers of few digits, bounds of
+    2E-11 of the rounding of 12 digits, and a fourth outcome, "12 digits cannot decide this problem", where a corner keeps a
+    limit only within that rounding: MAX P = x + y with x <= 999,998.9999, x >= 999,999 and y <= 1 had given the best mix
+    (999,998.9999, 1), which keeps no limit x >= 999,999.
 
     python3 verify/round67/make_financelab_ver09.py        (writes candidates/FinanceLab_beta_ver09.txt)
 """
@@ -58,7 +62,11 @@ R = [
      "//   point method, with every corner listed, ties, no region and a P\n"
      "//   with no end named, a plot whose red line of equal P a finger\n"
      "//   drags, five examples of our own (a crime lab's week of DNA and\n"
-     "//   toxicology cases) and three help pages; FIN_LP in Home.\n"
+     "//   toxicology cases) and three help pages; FIN_LP in Home.  After\n"
+     "//   Codex's review of pull request #89, a corner is tested without\n"
+     "//   dividing, which is exact for numbers of few digits, with bounds\n"
+     "//   of 2E-11, and where 12 digits cannot tell whether a corner keeps\n"
+     "//   a limit, the page says so and names no best mix.\n"
      "// ============================================================\n"),
     # ---- 7: FIN_LP
     ("EXPORT FIN_BKEV;\n", "EXPORT FIN_BKEV;\nEXPORT FIN_LP;\n"),
@@ -69,7 +77,8 @@ R = [
      "//      MAX (1) or MIN (0), the limits {c1, c2, d} of C1, C2 and C3\n"
      "//      in one list, each one's sign (1 <=, 2 >=, 0 off), the gray\n"
      "//      notes of the four rows, and whether there is a best corner\n"
-     "//      (1), no region (0) or no best P (2) ----\n"
+     "//      (1), no region (0), no best P (2), or 12 digits cannot tell\n"
+     "//      (3) ----\n"
      "LOCAL fyOpG, fyOpMx, fyOpC, fyOpS, fyOpNt, fyOpOK;\n"
      "// ---- the corners: x, y and P, and the bound on each one's error ----\n"
      "LOCAL fyOpKx, fyOpKy, fyOpKp, fyOpQx, fyOpQy, fyOpQp;\n"
@@ -78,8 +87,11 @@ R = [
      "//      on it, and the level of the plot's red line ----\n"
      "LOCAL fyOpB, fyOpT, fyOpUb, fyOpUp, fyOpDn, fyOpL;\n"
      "// ---- the red line: at the best P (1) or not, its step, and the\n"
-     "//      range of P over the plot's frame {from, to} ----\n"
-     "LOCAL fyOpLB, fyOpLs, fyOpLr;\n"),
+     "//      range of P over the plot's frame {from, to}; each corner\n"
+     "//      certain (1) or within the rounding of 12 digits (2), and\n"
+     "//      whether P might grow without end where 12 digits cannot tell\n"
+     "//      (after Codex's review of pull request #89) ----\n"
+     "LOCAL fyOpLB, fyOpLs, fyOpLr, fyOpRl, fyOpAm;\n"),
     # ---- 9: the block, and FinanceLab's item 7 with four pages
     ("// FinanceLab's item 7: the three pages of beta ver06.\n"
      "fyMore()\n"

@@ -31,7 +31,9 @@ R = [
      "     method on 2,400 random problems (corners, status, best, tie, FIN_LP, the order around the region); the five examples; the\n"
      "     soft keys, the rows, each refusal and Cancel; the menu, Examples and the three help pages; the plot's red line, by keys,\n"
      "     Best and a finger, and every sentence it can give; the plot's region, column by column, and its lines against exact\n"
-     "     arithmetic; the widest pages, for part D; the plot's refusal.\n"
+     "     arithmetic; the widest pages, for part D; the plot's refusal; and L15 to L17, Codex's review of pull request #89: a\n"
+     "     corner that keeps a limit only within the rounding (x <= 999,998.9999 with x >= 999,999), and a problem that 12 digits\n"
+     "     cannot decide.\n"
      "  R  the build: make_financelab_ver08.py's 15 replacements turn beta ver07 (bdc9092) into beta ver08 (29617c9) (R1), and\n"
      "     make_financelab_ver09.py's 20 turn beta ver08 into this file (R2).\n"
      "  Z  the checked file: candidates/FinanceLab_beta_ver09_checked.zip holds this source, Checked.\n", 1),

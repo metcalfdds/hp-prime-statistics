@@ -6,6 +6,7 @@ import lp_reference_v1 as LPR  # noqa: E402
 from fractions import Fraction as Fq  # noqa: E402
 LROW = [(150, 36 + 23 * k) for k in range(4)]          # the four rows' middles: 23 px apart from y = 26
 REGION = 0xBEE6C8
+UNDEC = []
 LE, GE = chr(8804), chr(8805)
 
 
@@ -18,7 +19,8 @@ def lp_set(h, mx, g, C, S):
 def lp_state(h):
     return dict(ok=int(G(h, 'fyOpOK')), b=int(G(h, 'fyOpB')), t=int(G(h, 'fyOpT')), kx=[float(v) for v in G(h, 'fyOpKx')],
                 ky=[float(v) for v in G(h, 'fyOpKy')], kp=[float(v) for v in G(h, 'fyOpKp')], qx=[float(v) for v in G(h, 'fyOpQx')],
-                qy=[float(v) for v in G(h, 'fyOpQy')], qp=[float(v) for v in G(h, 'fyOpQp')], ub=int(G(h, 'fyOpUb')))
+                qy=[float(v) for v in G(h, 'fyOpQy')], qp=[float(v) for v in G(h, 'fyOpQp')], ub=int(G(h, 'fyOpUb')),
+                rl=[int(v) for v in G(h, 'fyOpRl')])
 
 
 def fl(f): return float(f)
@@ -32,6 +34,9 @@ def lp_page(h):
 def lp_same(st, ex):
     """the harness's corners, best and tie against the exact method's: as many corners, each within its bounds of one exact
     corner; the status; the best P within its bound; a tie exactly when two exact corners share the best P"""
+    if st['ok'] == 3:
+        UNDEC.append(1)
+        return True
     stat = {1: 'best', 0: 'none', 2: 'unbounded'}[st['ok']]
     if stat != ex['status']: return False
     if len(st['kx']) != len(ex['corners']): return False
@@ -64,10 +69,10 @@ check('L1 round67/lp_reference_v1.py: on 2,000 problems of four kinds (small who
       'one point, parallel lines and goals along an edge; limits nearly parallel), the exact corner-point method and SciPy\'s linprog '
       'agree on every status (a best mix, no region, or no end) and best P where linprog gives one; the model of the 12 digits finds the same corners, status, '
       'best P within its bound and tie, and every x, y and P text it would show has the exact value\'s digits (%s; linprog gave no '
-      'answer, status 4, on %d, which are counted apart; %.0f s)' % ({k: v[6] for k, v in _sw.items()}, sum(v[7] for v in _sw.values()),
-                                                                    time.time() - _t),
+      'answer, status 4, on %d, which are counted apart; the model said "12 digits cannot decide" on %d; %.0f s)'
+      % ({k: v[6] for k, v in _sw.items()}, sum(v[7] for v in _sw.values()), sum(v[8] for v in _sw.values()), time.time() - _t),
       all(v[0] + v[7] == 500 and v[1] == 500 and v[4] == 500 and v[5] == 500 and v[2] == 0 for v in _sw.values())
-      and sum(v[7] for v in _sw.values()) <= 2
+      and sum(v[7] for v in _sw.values()) <= 2 and sum(v[8] for v in _sw.values()) <= 10
       and sum(v[6].get('best', 0) for v in _sw.values()) > 300 and sum(v[6].get('none', 0) for v in _sw.values()) > 100
       and sum(v[6].get('unbounded', 0) for v in _sw.values()) > 100, _sw)
 
@@ -95,10 +100,11 @@ for _i in range(2400):
             nshare = sum(on_common_line(p, q, pr[2], pr[3]) for p, q in pairs)
             if (not ex['ub'] and nshare != len(pairs)) or (ex['ub'] and nshare < len(pairs) - 1): _order_bad.append(pr)
 check('L2 in the harness, on 2,400 problems of the same four kinds (%s, %d with a tie), fyOpCalc finds every corner (each within its bounds '
-      'of an exact one, and no more), the status, the best P within its bound and the tie exactly as the exact method does; FIN_LP is '
-      '{x, y, P} of the best corner, or {}; and fyOpSort lists the corners around the region, each next to the one before it (%d, %d, %d '
-      'differ)' % (dict(_ns), _nt, len(_bad), len(_vals_bad), len(_order_bad)),
-      not _bad and not _vals_bad and not _order_bad and _nt >= 40 and min(_ns.values()) >= 300, (_bad[:2], _vals_bad[:2], _order_bad[:2]))
+      'of an exact one, and no more), the status, the best P within its bound and the tie exactly as the exact method does, but where it '
+      'says that 12 digits cannot decide (%d); FIN_LP is {x, y, P} of the best corner, or {}; and fyOpSort lists the corners around the '
+      'region, each next to the one before it (%d, %d, %d differ)' % (dict(_ns), _nt, len(UNDEC), len(_bad), len(_vals_bad), len(_order_bad)),
+      not _bad and not _vals_bad and not _order_bad and _nt >= 40 and min(_ns.values()) >= 300 and len(UNDEC) <= 10,
+      (_bad[:2], _vals_bad[:2], _order_bad[:2]))
 
 # ---------------------------------------------------------------- L3: the five examples, as the comments say
 EXL = {1: (1, [700, 600], [6, 4, 240, 2, 4, 160, 1, 0, 30], [1, 1, 1]), 2: (1, [600, 400], [6, 4, 240, 2, 4, 160, 1, 0, 30], [1, 1, 1]),
@@ -355,3 +361,42 @@ check('L14 a region that reaches past 100,000,000,000 (a corner at y = %.6g) is 
       'ranges are left alone' % (_big, [m.text for m in h_.msgboxes]), _big > 1e18 and rr_ == 0 and [m.text for m in h_.msgboxes] == ['The plot draws x and y below 100,000,000,000, and this '
       'region, or these limits, reach farther, so no plot was drawn.'] and [float(v) for v in G(h_, 'fyCvR')] == [0, 1, 0, 1],
       [m.text for m in h_.msgboxes])
+
+# ---------------------------------------------------------------- L15: Codex's review of pull request #89
+_c89 = LPR.codex89()
+_hc = fresh()
+_c89h = []
+for name, pr, exs, mok in _c89:
+    lp_set(_hc, *pr)
+    _c89h.append((name, exs, mok, int(G(_hc, 'fyOpOK'))))
+check('L15 Codex\'s case (MAX P = x + y with x ' + LE + ' 999,998.9999, x ' + GE + ' 999,999 and y ' + LE + ' 1) and others like it: a corner is '
+      'tested without dividing, so the harness and the model of the 12 digits both find no mix where the exact method finds none, and '
+      'the best mix where three lines meet at (2/3, 1/3) (%s)' % [(c[0][:30], c[1], c[2], c[3]) for c in _c89h],
+      [(c[2], c[3]) for c in _c89h] == [(0, 0), (0, 0), (0, 0), (1, 1), (1, 1), (1, 1)]
+      and [c[1] for c in _c89h] == ['none', 'none', 'none', 'best', 'best', 'best'], _c89h)
+h, res_, err = run_more(4, lambda h: (h.tap(*LROW[1]), h.answer([1, 0, 999998.9999]), h.tap(*LROW[2]), h.answer([1, 0, 999999]), h.tap(*K3),
+                                      h.tap(*LROW[3]), h.answer([0, 1, 1]), h.tap(*K6)))
+_pg = [t[0] for t in lp_page(h) if 118 <= t[2] < 200]
+check('L16 through the keys, Codex\'s case: C2 turned to ' + GE + ', and the page says "No mix meets every limit" (%s), where the first file '
+      'gave the best mix (999,998.9999, 1); FIN_LP is {} (the returned line keeps the last answer that was worked out, %s, from '
+      'before C2 was turned)' % (_pg[:1], (res_ or '')[25:45]),
+      _pg[0] == 'No mix meets every limit' and [float(v) for v in G(h, 'FIN_LP')] == [] and not err,
+      (_pg, G(h, 'FIN_LP'), res_, err))
+# a problem that 12 digits cannot decide: three long limits nearly through one point (found by a search in the model)
+PR3 = (1, [1, 1], [43068.6737, 505206.5774, 418698.0774, 247948.8486, -769131.7115, -334274.3907, 403935.1181, 82996.1634, 452528.6552], [1, 1, 2])
+_m3 = LPR.model12(*PR3)
+h3 = fresh(); lp_set(h3, *PR3)
+h3.execute('fyOpDraw()')
+_t3 = [t.text for t in pages(h3, 'fyOpDraw')[-1].texts if 118 <= t.y < 200]
+_rr3 = h3.execute('fyOpChSet()')
+h3.execute('fyOpChDraw()')
+_s3 = [t.text for t in pages(h3, 'fyOpChDraw')[-1].texts if t.y == 13.0]
+h3.execute('fyOpVals()')
+check('L17 a problem that 12 digits cannot decide (three long limits nearly through one point, which the exact method says leave no mix): '
+      'the model and the harness both give the fourth outcome; the page says "12 digits cannot decide this problem" in three lines and '
+      'lists no corners; the plot says so too; FIN_LP is {} (%s; %s)' % (_t3[:1], _s3),
+      _m3['ok'] == 3 and int(G(h3, 'fyOpOK')) == 3 and LPR.exact(*PR3)['status'] == 'none'
+      and _t3 == ['12 digits cannot decide this problem', 'A corner lies too near one of the limits, or the goal lies',
+                  'too near an edge that has no end, for 12 digits to tell, so', 'the page names no best mix rather than one that may be wrong.']
+      and _rr3 == 1 and len(_s3) == 1 and _s3[0].endswith(': 12 digits cannot decide the best mix')
+      and [float(v) for v in G(h3, 'FIN_LP')] == [], (_m3['ok'], G(h3, 'fyOpOK'), _t3, _s3))
