@@ -1,9 +1,9 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver05
+// FINANCELAB - beta ver06
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
-//   title for the book's section, 6 Dec 2026), on six pages.
+//   title for the book's section, 6 Dec 2026), on nine pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
 //   as HP's 12C financial calculator does, each in a register (a
 //   storage place) named after its key, and works out any one of
@@ -11,7 +11,12 @@
 //   flows and Amortization do what the BOND, CFLO and AMRT menus
 //   of HP's 17BII and 19BII calculators do, each with a plot, and
 //   Interest rates and Depreciation what their ICNV and DEPRC menus
-//   do, with plots of their own.
+//   do, with plots of their own.  Forecasting fits a line or a curve
+//   to pairs of numbers and forecasts from it, as their curve fit
+//   does; Order size works out the economic order quantity, as a
+//   Solver example of the 19BII does; and Break-even works out the
+//   units, a price, a cost or the profit, as the break-even keys of
+//   the HP 10bII+ do, each with plots.
 // ============================================================
 // Author: Roger D. Metcalf, 2026.
 // Written with AI assistance. The concept, direction, decisions and all
@@ -30,10 +35,10 @@
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e); see its change
 //   note for what has run on the HP Prime Virtual Calculator.  Not yet
-//   on a G1 or a G2.  verify_FinanceLab_beta_ver05.py checks every
+//   on a G1 or a G2.  verify_FinanceLab_beta_ver06.py checks every
 //   number against mpmath at 50 digits and against the worked examples
-//   of HP's 12c platinum user's guide, the HP 19BII owner's manual and
-//   the HP 10bII+ user's guide.
+//   of HP's 12c platinum user's guide, the HP 17BII and 19BII owner's
+//   manuals and the HP 10bII+ user's guide.
 //
 // Run FinanceLab() from the Program Catalog.  The list FIN_VALS holds
 //   {n, i, PV, PMT, FV, Begin (1) or End (0), periods a year}, and it
@@ -41,8 +46,10 @@
 //   accrued interest, coupons to come}, FIN_CFLO {NPV, NUS, NFV, TOTAL,
 //   then each IRR% found}, FIN_AMRT {first payment, last payment,
 //   interest, principal, balance} of the amortization bar chosen,
-//   FIN_ICNV {NOM%, EFF%, P (0 at every instant)} and FIN_DEPR {YR#,
-//   DB, SOYD, SL, then the RDV after that year by DB, SOYD and SL}.
+//   FIN_ICNV {NOM%, EFF%, P (0 at every instant)}, FIN_DEPR {YR#, DB,
+//   SOYD, SL, then the RDV after that year by DB, SOYD and SL},
+//   FIN_FCST {model, M, B, CORR, x, y}, FIN_EOQ {FIXCO, SALES, CARY%,
+//   PRICE, EOQ} and FIN_BKEV {UNITS, PRICE, COST, FIXED, PROFIT}.
 //
 // THE FIVE REGISTERS (as on the 12C)
 //   n    the number of periods (a fraction means an odd first period)
@@ -165,6 +172,27 @@
 //     a plot of the book value, or of each year's amount as bars.
 //   FinanceLab's menu lists the six pages; Help is now its item 7 and
 //   Quit item 8 (they were 5 and 6).
+//
+// beta ver06 (6 Dec 2026): round 64, the last three pages of Roger's
+//   13:58 request, each with plots:
+//   - Forecasting (the curve fit of the 17BII and 19BII, their FRCST
+//     menu): up to 50 pairs (x, y); the models LIN, LOG, EXP and PWR,
+//     with M, B and CORR; y forecast from x, or x from y; the best fit
+//     of the HP 10bII+ (the CORR farthest from 0); and a plot of the
+//     pairs and the curve, along which a finger moves x, as the
+//     19BII's PLOT key does.
+//   - Order size (the economic order quantity, a Solver example of the
+//     19BII, page 261): any one of FIXCO, SALES, CARY%, PRICE and EOQ
+//     worked out from the other four; a plot of the costs of ordering
+//     and of carrying the stock against the size of each order, and
+//     one of the stock over a year.
+//   - Break-even (the break-even keys of the HP 10bII+): any one of
+//     UNITS, PRICE, COST, FIXED and PROFIT worked out from the other
+//     four, and the break-even chart, with the loss and the profit.
+//   FinanceLab's menu keeps eight items, all in sight: item 7 opens the
+//   three new pages, Help is item 8 (it was 7), and Quit, which was
+//   item 8, has gone: Cancel or Esc on the menu ends the program, as
+//   the menu's title says.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -173,6 +201,9 @@ EXPORT FIN_CFLO;
 EXPORT FIN_AMRT;
 EXPORT FIN_ICNV;
 EXPORT FIN_DEPR;
+EXPORT FIN_FCST;
+EXPORT FIN_EOQ;
+EXPORT FIN_BKEV;
 
 // ---- the five registers {n, i, PV, PMT, FV}; the register that Solve
 //      works out (1 to 5); its state (0 not yet worked out, shown "?";
@@ -239,6 +270,27 @@ LOCAL fyIcP, fyIcCo, fyIcN, fyIcE, fyIcLit, fyIcEr;
 //      DB, SOYD and SL ----
 LOCAL fyDpB, fyDpS, fyDpL, fyDpF, fyDpY, fyDpBar;
 LOCAL fyDpRd, fyDpRs, fyDpRl;
+// ---- beta ver06, the forecasting page: the pairs' x and y, the model
+//      (1 LIN, 2 LOG, 3 EXP, 4 PWR), the pair chosen and the first row
+//      shown, and which value was typed (1 x, so that y is forecast;
+//      2 y, so that x is) ----
+LOCAL fyFcX, fyFcY, fyFcMd, fyFcSel, fyFcTop, fyFcLit;
+// ---- the x and the y of the forecast, whether the model fits and
+//      forecasts (1), fits only (2) or neither (0), why not, the fit
+//      (fyFcFit) and how far the value worked out may be off ----
+LOCAL fyFcXv, fyFcYv, fyFcOK, fyFcWhy, fyFcF, fyFcEv;
+// ---- the CORR of each model (2 none, 3 the model cannot be fitted),
+//      and whether the plot shows every model's curve (1), and the
+//      bound on each CORR ----
+LOCAL fyFcAll, fyFcAOn, fyFcAE;
+// ---- the order-size page: {FIXCO, SALES, CARY%, PRICE, EOQ}, how far
+//      each may be off (0 typed), the one worked out (1 to 5), and the
+//      order size tried on the plots ----
+LOCAL fyEqV, fyEqE, fyEqLit, fyEqQ;
+// ---- the break-even page: {UNITS, PRICE, COST, FIXED, PROFIT}, how
+//      far each may be off, the one worked out, whether it could be
+//      (1), could not (0) or is below 0 (2), and why ----
+LOCAL fyBeV, fyBeE, fyBeLit, fyBeOK, fyBeWhy;
 // ---- a plot: its frame and ranges {left, right, top, bottom, x from,
 //      x to, y from, y to}, a curve's ranges, and the curve kept ----
 LOCAL fyGeo, fyCvR, fyCvP;
@@ -1636,7 +1688,7 @@ END;
 fyGridP(grXa, grXb, grYa, grYb, grT, grB)
 BEGIN
   LOCAL grSx, grSy, grV, grW, grS, grP;
-  LOCAL grQ;
+  LOCAL grQ, grN;
   grSy := fyNice(grYb - grYa, 5);
   grW := 0;
   FOR grV FROM CEILING(grYa / grSy) TO FLOOR(grYb / grSy) DO
@@ -1650,7 +1702,18 @@ BEGIN
     grQ := MAX(grT, MIN(grB - 10, grP - 5));
     TEXTOUT_P(grS, G1, MAX(0, fyGeo(1) - 3 - fyTW(grS)), grQ, 1, fyGRAY, fyTW(grS) + 2);
   END;
-  grSx := fyNice(grXb - grXa, 6);
+  // ---- beta ver06: fewer ticks across while their widest label is
+  //      too wide for the room between two of them (the forecasting
+  //      plot's x can run from -999,999,999 to 999,999,999) ----
+  grN := 6;
+  REPEAT
+    grSx := fyNice(grXb - grXa, grN);
+    grW := 0;
+    FOR grV FROM CEILING(grXa / grSx) TO FLOOR(grXb / grSx) DO
+      grW := MAX(grW, fyTW(fyAxT(grV * grSx, grSx)));
+    END;
+    grN := grN - 1;
+  UNTIL grN < 1 OR grSx / (grXb - grXa) * (312 - fyGeo(1)) >= grW + 8;
   FOR grV FROM CEILING(grXa / grSx) TO FLOOR(grXb / grSx) DO
     grP := ROUND(fyGx(grV * grSx), 0);
     LINE_P(G1, grP, grT, grP, grB, fyGRID);
@@ -4578,14 +4641,1720 @@ BEGIN
 END;
 
 
+// ============================================================
+// BEYOND THE 12C (beta ver06): three more pages, the last of Roger's
+// 13:58 request: Forecasting (the curve fits of HP's 17BII and 19BII,
+// with the best fit of the HP 10bII+), Order size (the economic order
+// quantity, a Solver example of the 19BII) and Break-even (the
+// break-even keys of the 10bII+), each with plots (Roger, 6 Dec 2026,
+// 13:58: "Please add in things from the 17, 18, and 19 that you can
+// find, especially ones that could have very cool plots").
+// ============================================================
+
+// ------------------------------------------------------------
+// A NUMBER ON THE THREE NEW PAGES
+// ------------------------------------------------------------
+
+// A value with up to four decimals (at least two shown), each one
+// decided: the value is farther from the half-way point of its last
+// digit than v4E, the bound on how far it may be from the exact value,
+// and that digit is 30 times v4E or more (as fyDecE).  Below 1, four
+// significant digits; where no decimal is decided, a power of ten with
+// the significant digits that are (as fyMoney); and "?" when not even
+// the first digit is.  A typed value (bound 0) shows every decimal it
+// has, because the pages take at most four.
+fyV4(v4V, v4E)
+BEGIN
+  LOCAL v4K, v4A, v4U, v4D, v4L;
+  IF v4V == 0 THEN RETURN "0.00"; END;
+  v4A := ABS(v4V);
+  v4D := 4; v4L := 0;
+  IF v4A < 1 THEN v4D := 3 - fyPw(v4A); v4L := -fyPw(v4A); END;
+  IF v4A >= 0.00001 THEN
+    FOR v4K FROM v4D DOWNTO v4L DO
+      v4U := 10 ^ (-v4K);
+      IF v4E == 0 OR (v4E <= v4U / 30 AND fyHalf(v4V, v4U) > v4E) THEN
+        IF v4K >= 2 THEN RETURN fyCm(fyTrim(STRING(ROUND(v4V, v4K), 2, v4K), 2)); END;
+        RETURN fyF(v4V, v4K);
+      END;
+    END;
+  END;
+  v4K := 4;
+  IF v4E > 0 THEN
+    v4K := MIN(6, fyPw(v4A) - fyPw(30 * v4E));
+    v4U := 10 ^ (fyPw(v4A) - v4K + 1);
+    WHILE v4K >= 1 AND fyHalf(v4V, v4U) <= v4E DO
+      v4K := v4K - 1; v4U := v4U * 10;
+    END;
+  END;
+  IF v4K < 1 THEN RETURN "?"; END;
+  RETURN fySci(v4V, v4K);
+END;
+
+// A typed value on the three new pages: in its range (a sentence names
+// it) and with at most four decimals.  Returns 1, or 0 after a
+// sentence that says why not.
+fyChk4(c4V, c4N, c4A, c4B)
+BEGIN
+  IF c4V < c4A OR c4V > c4B THEN
+    fyMsg(c4N + " must be from " + fyNum(c4A) + " to " + fyNum(c4B) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ROUND(c4V, 4) <> c4V THEN
+    fyMsg(c4N + " can have at most four decimals, so nothing was changed.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// FORECASTING: THE ARITHMETIC (17BII owner's manual, Appendix B)
+// ------------------------------------------------------------
+
+// The four models of the 17BII and 19BII, by number: 1 LIN y = B + M x,
+// 2 LOG y = B + M ln x, 3 EXP y = B e^(M x), 4 PWR y = B x^M.  Each is
+// fitted as a straight line w = b + M u, with u = x (LIN, EXP) or ln x
+// (LOG, PWR) and w = y (LIN, LOG) or ln y (EXP, PWR); B is b, or e^b
+// for EXP and PWR.
+fyFcNm(nmM)
+BEGIN
+  LOCAL nmL;
+  nmL := {"LIN", "LOG", "EXP", "PWR"};
+  RETURN nmL(nmM);
+END;
+
+// The model's equation: whole (fqK = 1) or without "y = " (fqK = 0).
+fyFcEq(fqM, fqK)
+BEGIN
+  LOCAL fqL;
+  fqL := {"B + M x", "B + M ln x", "B e^(M x)", "B x^M"};
+  RETURN IFTE(fqK == 1, "y = ", "") + fqL(fqM);
+END;
+
+// Why the pairs cannot be fitted by model fmM, or "" when they can.
+fyFcNo(fmM)
+BEGIN
+  LOCAL noJ, noN, noS;
+  noN := SIZE(fyFcX);
+  IF noN < 2 THEN RETURN "A curve needs two pairs or more, and there is one."; END;
+  noS := 0;
+  FOR noJ FROM 2 TO noN DO
+    IF fyFcX(noJ) <> fyFcX(1) THEN noS := 1; END;
+  END;
+  IF noS == 0 THEN RETURN "Every x is the same, so no curve can be fitted."; END;
+  IF fmM == 2 OR fmM == 4 THEN
+    FOR noJ FROM 1 TO noN DO
+      IF fyFcX(noJ) <= 0 THEN RETURN fyFcNm(fmM) + " needs every x above 0, and pair " + fyF(noJ, 0) + "'s is not."; END;
+    END;
+  END;
+  IF fmM >= 3 THEN
+    FOR noJ FROM 1 TO noN DO
+      IF fyFcY(noJ) <= 0 THEN RETURN fyFcNm(fmM) + " needs every y above 0, and pair " + fyF(noJ, 0) + "'s is not."; END;
+    END;
+  END;
+  // ---- ln x can be the same in 12 digits for two x's that are not ----
+  IF fmM == 2 OR fmM == 4 THEN
+    noS := 0;
+    FOR noJ FROM 2 TO noN DO
+      IF LN(fyFcX(noJ)) <> LN(fyFcX(1)) THEN noS := 1; END;
+    END;
+    IF noS == 0 THEN RETURN "Every ln x is the same in 12 digits, so no curve fits."; END;
+  END;
+  RETURN "";
+END;
+
+// The same reason, short enough for an item of the model menu.
+fyFcShort(fsM)
+BEGIN
+  LOCAL fsS;
+  fsS := fyFcNo(fsM);
+  IF INSTRING(fsS, "x above") > 0 THEN RETURN "needs every x above 0"; END;
+  IF INSTRING(fsS, "y above") > 0 THEN RETURN "needs every y above 0"; END;
+  IF INSTRING(fsS, "ln x") > 0 THEN RETURN "every ln x is the same"; END;
+  IF DIM(fsS) == 0 THEN RETURN "x too close for 12 digits"; END;
+  RETURN "needs two different x";
+END;
+
+// The fit of model ftM to the pairs, by least squares on the straight
+// line w = b + M u.  Each u and w is first taken less the first pair's,
+// U1 and W1: values close together subtract exactly, so the means of
+// these differences and the deviations from them keep their digits even
+// when the pairs are crowded together far from 0 (sales of 39,363,395
+// give or take 0.3, say), where the mean of the values themselves would
+// be rounded by more than their spread.  Returns
+//   {M, b, B, CORR, the bound on M, U1, W1, the mean of u - U1, the mean
+//    of w - W1, the largest |u|, the largest |w|, the largest |u - U1|,
+//    the largest |w - W1|, the bound on b, the bound on B, 1 when b is
+//    too far from 0 for e^b, the bound on CORR, 1 when the u are too
+//    close together, 1 when u is a ln, 1 when w is a ln, the pairs}.
+// CORR is 2 when every w is the same (there is none).  A bound is how far
+// a value may be from the exact one: 1E-10, twenty times the rounding of
+// one step in 12 digits, times what the value is made from, and the
+// square root of the number of pairs for a sum.  A typed x or y is exact;
+// each ln (LOG, PWR and EXP) is rounded to 12 digits, and that counts for
+// little when the pairs are spread far apart and for much when they are
+// close together next to their size (x near 100,000,000 and only 0.001
+// apart, say), where few of M's digits are known (verify, part NF;
+// fcst12_model_v1.py).  When the ln x are spread over less than a
+// millionth of their largest size, their rounding would change the sums
+// by more than that bound assumes, so the fit is refused; and when the
+// ln y are, CORR's bound is 2, so CORR shows "?".
+fyFcFit(ftM)
+BEGIN
+  LOCAL ftN, ftJ, ftU, ftW, ftUb, ftWb;
+  LOCAL ftSu, ftSw, ftSuw, ftDu, ftDw, ftM1;
+  LOCAL ftB0, ftR, ftS, ftEM, ftEb, ftUa;
+  LOCAL ftWa, ftBB, ftEBB, ftOv, ftEr, ftDs;
+  LOCAL ftCl, ftTu, ftTw, ftU1, ftW1, ftUs;
+  LOCAL ftWs, ftRn;
+  ftN := SIZE(fyFcX);
+  ftU := fyFcX; ftW := fyFcY;
+  ftTu := 0; ftTw := 0;
+  IF ftM == 2 OR ftM == 4 THEN ftU := MAKELIST(LN(fyFcX(ftJ)), ftJ, 1, ftN); ftTu := 1; END;
+  IF ftM >= 3 THEN ftW := MAKELIST(LN(fyFcY(ftJ)), ftJ, 1, ftN); ftTw := 1; END;
+  ftU1 := ftU(1); ftW1 := ftW(1);
+  ftUb := 0; ftWb := 0; ftUa := 0; ftWa := 0; ftUs := 0; ftWs := 0;
+  FOR ftJ FROM 1 TO ftN DO
+    ftDu := ftU(ftJ) - ftU1;
+    ftDw := ftW(ftJ) - ftW1;
+    ftUb := ftUb + ftDu;
+    ftWb := ftWb + ftDw;
+    ftUa := MAX(ftUa, ABS(ftU(ftJ)));
+    ftWa := MAX(ftWa, ABS(ftW(ftJ)));
+    ftUs := MAX(ftUs, ABS(ftDu));
+    ftWs := MAX(ftWs, ABS(ftDw));
+  END;
+  ftUb := ftUb / ftN; ftWb := ftWb / ftN;
+  ftSu := 0; ftSw := 0; ftSuw := 0;
+  FOR ftJ FROM 1 TO ftN DO
+    ftDu := (ftU(ftJ) - ftU1) - ftUb;
+    ftDw := (ftW(ftJ) - ftW1) - ftWb;
+    ftSu := ftSu + ftDu * ftDu;
+    ftSw := ftSw + ftDw * ftDw;
+    ftSuw := ftSuw + ftDu * ftDw;
+  END;
+  ftM1 := ftSuw / ftSu;
+  ftB0 := (ftW1 + ftWb) - ftM1 * (ftU1 + ftUb);
+  ftS := (ftSw / ftSu) ^ 0.5;
+  ftDs := ftSu ^ 0.5;
+  ftRn := ftN ^ 0.5;
+  ftR := 2;
+  IF ftSw > 0 THEN ftR := MAX(-1, MIN(1, ftSuw / (ftSu * ftSw) ^ 0.5)); END;
+  ftEM := 0.0000000001 * ftRn * (ABS(ftM1) + ftS + (ftTu * ftUa * (ftS + 2 * ABS(ftM1)) + ftTw * ftWa) / ftDs);
+  ftEb := 0.0000000001 * ftRn * (ftWa + ABS(ftM1) * ftUa) + ftEM * ftUa;
+  ftEr := 2;
+  IF ftSw > 0 THEN
+    ftEr := 0.0000000001 * ftRn * (1 + ftTu * ftUa / ftDs + ftTw * ftWa / ftSw ^ 0.5);
+    IF ftTw == 1 AND ftWa > 1000000 * ftSw ^ 0.5 THEN ftEr := 2; END;
+  END;
+  ftCl := 0;
+  IF ftTu == 1 AND ftUa > 1000000 * ftDs THEN ftCl := 1; END;
+  ftBB := ftB0; ftEBB := ftEb; ftOv := 0;
+  IF ftM >= 3 THEN
+    IF ABS(ftB0) > 1100 THEN
+      ftBB := 0; ftOv := 1;
+    ELSE
+      ftBB := EXP(ftB0);
+      ftEBB := ftBB * (1.1 * ftEb + 0.0000000001);
+    END;
+  END;
+  RETURN {ftM1, ftB0, ftBB, ftR, ftEM, ftU1, ftW1, ftUb, ftWb, ftUa, ftWa, ftUs, ftWs, ftEb, ftEBB, ftOv, ftEr, ftCl, ftTu, ftTw, ftN};
+END;
+
+// The curve of model cvM with the fit cvF at x = cvX, for the plot:
+// {1, y}, {0} where the model has no value (x not above 0 for LOG and
+// PWR), or {2} where y is beyond the Prime's numbers.
+fyFcCv(cvM, cvF, cvX)
+BEGIN
+  LOCAL cvU, cvW;
+  IF (cvM == 2 OR cvM == 4) AND cvX <= 0 THEN RETURN {0}; END;
+  cvU := cvX;
+  IF cvM == 2 OR cvM == 4 THEN cvU := LN(cvX); END;
+  cvW := cvF(7) + (cvF(9) + cvF(1) * ((cvU - cvF(6)) - cvF(8)));
+  IF cvM <= 2 THEN RETURN {1, cvW}; END;
+  IF cvW > 1100 THEN RETURN {2}; END;
+  IF cvW < -1100 THEN RETURN {1, 0}; END;
+  RETURN {1, EXP(cvW)};
+END;
+
+// The forecast by model fcM with the fit fcF: y from x (fcD = 1) or x
+// from y (fcD = 2), for the value fcV, through the differences from the
+// first pair: w = W1 + (mean of w - W1) + M ((u - U1) - mean of u - U1),
+// and the other way, so that no large b is added to a large M u.
+// Returns {value, bound}, or {} with the reason in fyFcWhy.
+fyFcGo(fcM, fcF, fcD, fcV)
+BEGIN
+  LOCAL fcU, fcW, fcE, fcMm, fcR, fcD1;
+  LOCAL fcRn;
+  fcMm := fcF(1); fcRn := fcF(21) ^ 0.5;
+  IF fcD == 1 THEN
+    IF (fcM == 2 OR fcM == 4) AND fcV <= 0 THEN
+      fyFcWhy := fyFcNm(fcM) + " forecasts y only for an x above 0.";
+      RETURN {};
+    END;
+    fcU := fcV;
+    IF fcM == 2 OR fcM == 4 THEN fcU := LN(fcV); END;
+    fcD1 := (fcU - fcF(6)) - fcF(8);
+    fcW := fcF(7) + (fcF(9) + fcMm * fcD1);
+    fcE := 0.0000000001 * (fcRn * fcF(13) + ABS(fcW) + ABS(fcMm) * (ABS(fcU - fcF(6)) + fcRn * fcF(12) + fcF(19) * (ABS(fcU) + fcF(10)))) + fcF(5) * ABS(fcD1);
+    IF fcM <= 2 THEN RETURN {fcW, fcE}; END;
+    IF fcW > 1100 THEN
+      fyFcWhy := "That y is too large for the Prime's numbers.";
+      RETURN {};
+    END;
+    IF fcW < -1100 THEN RETURN {0, 0}; END;
+    fcR := EXP(fcW);
+    RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
+  END;
+  IF fcMm == 0 THEN
+    fyFcWhy := "M is 0: every x gives the same y, so no x is found.";
+    RETURN {};
+  END;
+  IF fcM >= 3 AND fcV <= 0 THEN
+    fyFcWhy := fyFcNm(fcM) + " forecasts x only for a y above 0.";
+    RETURN {};
+  END;
+  fcW := fcV;
+  IF fcM >= 3 THEN fcW := LN(fcV); END;
+  fcD1 := (fcW - fcF(7)) - fcF(9);
+  fcU := fcF(6) + (fcF(8) + fcD1 / fcMm);
+  fcE := 0.0000000001 * (ABS(fcU) + fcRn * fcF(12) + (ABS(fcW - fcF(7)) + fcRn * fcF(13) + fcF(20) * (ABS(fcW) + fcF(11))) / ABS(fcMm)) + ABS(fcD1) * fcF(5) / (fcMm * fcMm);
+  IF fcM == 1 OR fcM == 3 THEN RETURN {fcU, fcE}; END;
+  IF fcU > 1100 THEN
+    fyFcWhy := "That x is too large for the Prime's numbers.";
+    RETURN {};
+  END;
+  IF fcU < -1100 THEN RETURN {0, 0}; END;
+  fcR := EXP(fcU);
+  RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
+END;
+
+// Fits the pairs by every model (for the CORR of each: 3 where a model
+// cannot be fitted), then by the chosen one, and forecasts: y from the
+// typed x (fyFcLit = 1) or x from the typed y (2).  fyFcOK is 1 with a
+// forecast, 2 with a fit and no forecast, 0 with no fit; fyFcWhy says
+// why not.
+fyFcCalc()
+BEGIN
+  LOCAL fkJ, fkF, fkG, fkW;
+  fyFcAll := {}; fyFcAE := {};
+  FOR fkJ FROM 1 TO 4 DO
+    fkW := fyFcNo(fkJ);
+    IF DIM(fkW) == 0 THEN
+      fkF := fyFcFit(fkJ);
+      IF fkF(18) == 1 THEN fkW := "The x's are too close together for 12 digits."; END;
+    END;
+    IF DIM(fkW) == 0 THEN
+      fyFcAll := CONCAT(fyFcAll, {fkF(4)});
+      fyFcAE := CONCAT(fyFcAE, {fkF(17)});
+    ELSE
+      fyFcAll := CONCAT(fyFcAll, {3});
+      fyFcAE := CONCAT(fyFcAE, {0});
+    END;
+    IF fkJ == fyFcMd THEN
+      fyFcWhy := fkW;
+      IF DIM(fkW) == 0 THEN fyFcF := fkF; END;
+    END;
+  END;
+  fyFcOK := 0;
+  IF DIM(fyFcWhy) > 0 THEN RETURN 0; END;
+  fyFcOK := 2;
+  IF fyFcLit == 1 THEN
+    fkG := fyFcGo(fyFcMd, fyFcF, 1, fyFcXv);
+  ELSE
+    fkG := fyFcGo(fyFcMd, fyFcF, 2, fyFcYv);
+  END;
+  IF SIZE(fkG) == 0 THEN RETURN 0; END;
+  IF fyFcLit == 1 THEN fyFcYv := fkG(1); ELSE fyFcXv := fkG(1); END;
+  fyFcEv := fkG(2);
+  fyFcOK := 1;
+  fyLast := fyFcNm(fyFcMd) + IFTE(fyFcLit == 1, " y ", " x ") + fyV4(fkG(1), fkG(2));
+  RETURN 1;
+END;
+
+// A CORR as text, with the digits its bound rsE decides, or "none".
+fyFcRs(rsR, rsE)
+BEGIN
+  IF rsR > 1 THEN RETURN "none"; END;
+  RETURN fyV4(rsR, rsE);
+END;
+
+// FIN_FCST in Home: {model (1 LIN, 2 LOG, 3 EXP, 4 PWR), M, B, CORR (2
+// when there is none), x, y} of the forecast; without x and y when
+// there is no forecast, and {model} alone when the model cannot be
+// fitted.
+fyFcVals()
+BEGIN
+  FIN_FCST := {fyFcMd};
+  IF fyFcOK >= 1 THEN FIN_FCST := {fyFcMd, fyFcF(1), fyFcF(3), fyFcF(4)}; END;
+  IF fyFcOK == 1 THEN FIN_FCST := CONCAT(FIN_FCST, {fyFcXv, fyFcYv}); END;
+END;
+
+// Sets the pairs, the model, which value is typed (1 x, 2 y) and that
+// value, and works the forecast out.
+fyFcExSet(fxX, fxY, fxM, fxL, fxV)
+BEGIN
+  fyFcX := fxX; fyFcY := fxY; fyFcMd := fxM; fyFcLit := fxL;
+  fyFcXv := 0; fyFcYv := 0;
+  IF fxL == 1 THEN fyFcXv := fxV; ELSE fyFcYv := fxV; END;
+  fyFcSel := 1; fyFcTop := 1;
+  fyFcCalc();
+END;
+
+// ------------------------------------------------------------
+// FORECASTING: THE PAGE
+// ------------------------------------------------------------
+
+fyFcDraw()
+BEGIN
+  LOCAL fdR, fdJ, fdY, fdV, fdW, fdS;
+  LOCAL fdN, fdK;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 17BII and 19BII curve fit (FRCST menu)", G1, 1, 1, 1, fyBLUE, 319);
+  fdN := SIZE(fyFcX);
+  fdS := fyF(fdN, 0) + IFTE(fdN == 1, " pair", " pairs") + " (x, y); " + fyFcNm(fyFcMd) + ": " + fyFcEq(fyFcMd, 1);
+  IF fdN > 6 THEN fdS := fdS + "; rows " + fyF(fyFcTop, 0) + " to " + fyF(MIN(fdN, fyFcTop + 5), 0); END;
+  TEXTOUT_P(fdS, G1, 6, 13, 1, fyGRAY, 308);
+  // ---- six rows of pairs from fyFcTop: the chosen one is orange ----
+  IF fyFcSel < fyFcTop THEN fyFcTop := fyFcSel; END;
+  IF fyFcSel > fyFcTop + 5 THEN fyFcTop := fyFcSel - 5; END;
+  FOR fdR FROM 1 TO 6 DO
+    fdJ := fyFcTop + fdR - 1;
+    fdY := 26 + 19 * (fdR - 1);
+    IF fdJ <= fdN THEN
+      IF fdJ == fyFcSel THEN
+        RECT_P(G1, 3, fdY, 316, fdY + 18, fyORNG, fyLORG);
+      ELSE
+        LINE_P(G1, 3, fdY + 18, 316, fdY + 18, fyGRID);
+      END;
+      TEXTOUT_P(fyF(fdJ, 0), G1, 9, fdY + 3, 2, fyBLUE, 30);
+      TEXTOUT_P("x", G1, 30, fdY + 5, 1, fyGRAY, 8);
+      fdV := fyV4(fyFcX(fdJ), 0);
+      fdW := fyTWk(fdV, 2);
+      TEXTOUT_P(fdV, G1, 160 - fdW, fdY + 3, 2, fyBLK, fdW + 2);
+      TEXTOUT_P("y", G1, 178, fdY + 5, 1, fyGRAY, 8);
+      fdV := fyV4(fyFcY(fdJ), 0);
+      fdW := fyTWk(fdV, 2);
+      TEXTOUT_P(fdV, G1, 310 - fdW, fdY + 3, 2, fyBLK, fdW + 2);
+    END;
+  END;
+  // ---- the fit ----
+  IF fyFcOK >= 1 THEN
+    fdS := "M = " + fyV4(fyFcF(1), fyFcF(5)) + ", B = ";
+    IF fyFcF(16) == 1 THEN
+      fdS := fdS + "e^(" + fyV4(fyFcF(2), fyFcF(14)) + ")";
+    ELSE
+      fdS := fdS + fyV4(fyFcF(3), fyFcF(15));
+    END;
+    fdS := fdS + ", CORR = " + fyFcRs(fyFcF(4), fyFcF(17));
+  ELSE
+    fdS := "No " + fyFcNm(fyFcMd) + " fit: no M, B or CORR";
+  END;
+  TEXTOUT_P(fdS, G1, 6, 142, 1, fyMAG, 308);
+  // ---- the forecast's panel ----
+  RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
+  IF fyFcOK == 1 THEN
+    IF fyFcLit == 1 THEN
+      TEXTOUT_P("Forecast: y = " + fyV4(fyFcYv, fyFcEv), G1, 8, 157, 2, fyGRN, 304);
+      fdS := "for x = " + fyV4(fyFcXv, 0) + ", by " + fyFcNm(fyFcMd) + ": " + fyFcEq(fyFcMd, 1);
+    ELSE
+      TEXTOUT_P("Forecast: x = " + fyV4(fyFcXv, fyFcEv), G1, 8, 157, 2, fyGRN, 304);
+      fdS := "for y = " + fyV4(fyFcYv, 0) + ", by " + fyFcNm(fyFcMd) + ": " + fyFcEq(fyFcMd, 1);
+    END;
+  ELSE
+    TEXTOUT_P(IFTE(fyFcOK == 2, "No forecast", "No " + fyFcNm(fyFcMd) + " fit"), G1, 8, 157, 2, fyRED, 304);
+    fdS := fyFcWhy;
+  END;
+  TEXTOUT_P(fdS, G1, 8, 173, 1, fyBLK, 304);
+  fdS := "CORR:";
+  FOR fdK FROM 1 TO 4 DO
+    fdS := fdS + " " + fyFcNm(fdK) + " " + fyFcRs(fyFcAll(fdK), fyFcAE(fdK)) + IFTE(fdK < 4, ",", "");
+  END;
+  TEXTOUT_P(fdS, G1, 8, 186, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a row = choose, again = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Insert", "Delete", "x", "y", "Model", "Plot"});
+END;
+
+// Types the chosen pair.
+fyFcEdit()
+BEGIN
+  LOCAL feX, feY, feOK, feJ;
+  feJ := fyFcSel;
+  feX := fyFcX(feJ); feY := fyFcY(feJ);
+  feOK := INPUT({{feX,[0]}, {feY,[0]}}, "Pair " + fyF(feJ, 0) + ": x and y", {"x:", "y:"},
+    {fyMn + "999,999,999 to 999,999,999", fyMn + "999,999,999 to 999,999,999"});
+  fyAfter();
+  IF feOK == 0 THEN RETURN 0; END;
+  IF fyChk4(feX, "x", -999999999, 999999999) == 0 THEN RETURN 0; END;
+  IF fyChk4(feY, "y", -999999999, 999999999) == 0 THEN RETURN 0; END;
+  fyFcX(feJ) := feX; fyFcY(feJ) := feY;
+  fyFcCalc();
+  RETURN 1;
+END;
+
+// Puts a new pair after the chosen one; it becomes the chosen one.
+fyFcIns()
+BEGIN
+  LOCAL fiX, fiY, fiOK, fiJ, fiN;
+  fiN := SIZE(fyFcX);
+  IF fiN >= 50 THEN
+    fyMsg("There can be 50 pairs, and there are 50 already, so nothing was changed.");
+    RETURN 0;
+  END;
+  fiJ := fyFcSel;
+  fiX := 0; fiY := 0;
+  fiOK := INPUT({{fiX,[0]}, {fiY,[0]}}, "A new pair " + fyF(fiJ + 1, 0) + ": x and y", {"x:", "y:"},
+    {fyMn + "999,999,999 to 999,999,999", fyMn + "999,999,999 to 999,999,999"});
+  fyAfter();
+  IF fiOK == 0 THEN RETURN 0; END;
+  IF fyChk4(fiX, "x", -999999999, 999999999) == 0 THEN RETURN 0; END;
+  IF fyChk4(fiY, "y", -999999999, 999999999) == 0 THEN RETURN 0; END;
+  IF fiJ < fiN THEN
+    fyFcX := CONCAT(CONCAT(SUB(fyFcX, 1, fiJ), {fiX}), SUB(fyFcX, fiJ + 1, fiN));
+    fyFcY := CONCAT(CONCAT(SUB(fyFcY, 1, fiJ), {fiY}), SUB(fyFcY, fiJ + 1, fiN));
+  ELSE
+    fyFcX := CONCAT(fyFcX, {fiX});
+    fyFcY := CONCAT(fyFcY, {fiY});
+  END;
+  fyFcSel := fiJ + 1;
+  fyFcCalc();
+  RETURN 1;
+END;
+
+// Takes the chosen pair away; the last pair stays.
+fyFcDel()
+BEGIN
+  LOCAL fxJ, fxN;
+  fxN := SIZE(fyFcX);
+  IF fxN <= 1 THEN
+    fyMsg("The last pair stays, because the page always holds one; type new values for it instead, so nothing was changed.");
+    RETURN 0;
+  END;
+  fxJ := fyFcSel;
+  IF fxJ == 1 THEN
+    fyFcX := SUB(fyFcX, 2, fxN); fyFcY := SUB(fyFcY, 2, fxN);
+  ELSE
+    IF fxJ == fxN THEN
+      fyFcX := SUB(fyFcX, 1, fxN - 1); fyFcY := SUB(fyFcY, 1, fxN - 1);
+    ELSE
+      fyFcX := CONCAT(SUB(fyFcX, 1, fxJ - 1), SUB(fyFcX, fxJ + 1, fxN));
+      fyFcY := CONCAT(SUB(fyFcY, 1, fxJ - 1), SUB(fyFcY, fxJ + 1, fxN));
+    END;
+  END;
+  fyFcSel := MIN(fxJ, fxN - 1);
+  fyFcCalc();
+  RETURN 1;
+END;
+
+// Types the value to forecast from: x (tvK = 1), so that y is worked
+// out, or y (tvK = 2), so that x is.
+fyFcTyp(tvK)
+BEGIN
+  LOCAL tvV, tvOK, tvT, tvL;
+  tvT := {"x: forecast y for this x", "y: forecast x for this y"};
+  tvL := {"x", "y"};
+  tvV := fyFcXv;
+  IF tvK == 2 THEN tvV := fyFcYv; END;
+  tvOK := INPUT({{tvV,[0]}}, tvT(tvK), {tvL(tvK) + ":"}, {fyMn + "999,999,999 to 999,999,999"});
+  fyAfter();
+  IF tvOK == 0 THEN RETURN 0; END;
+  IF fyChk4(tvV, tvL(tvK), -999999999, 999999999) == 0 THEN RETURN 0; END;
+  IF tvK == 1 THEN fyFcXv := tvV; ELSE fyFcYv := tvV; END;
+  fyFcLit := tvK;
+  fyFcCalc();
+  RETURN 1;
+END;
+
+// The model whose CORR is farthest from 0, of those that the pairs
+// allow (the HP 10bII+'s best fit, page 125); the first of equals.
+fyFcBest()
+BEGIN
+  LOCAL bfJ, bfK, bfA;
+  bfK := 0; bfA := -1;
+  FOR bfJ FROM 1 TO 4 DO
+    IF fyFcAll(bfJ) <= 1 THEN
+      IF ABS(fyFcAll(bfJ)) > bfA THEN bfA := ABS(fyFcAll(bfJ)); bfK := bfJ; END;
+    END;
+  END;
+  IF bfK == 0 THEN
+    fyMsg("No model can be fitted to these pairs, so nothing was changed.");
+    RETURN 0;
+  END;
+  fyFcMd := bfK;
+  fyFcCalc();
+  RETURN 1;
+END;
+
+// The model menu: the four models, each with its CORR or why it cannot
+// be fitted, and the best fit.
+fyFcModel()
+BEGIN
+  LOCAL mdI, mdJ, mdL;
+  mdL := {};
+  FOR mdJ FROM 1 TO 4 DO
+    IF fyFcAll(mdJ) == 3 THEN
+      mdL := CONCAT(mdL, {fyFcNm(mdJ) + ": " + fyFcShort(mdJ)});
+    ELSE
+      mdL := CONCAT(mdL, {fyFcNm(mdJ) + ": " + fyFcEq(mdJ, 0) + ", CORR " + fyFcRs(fyFcAll(mdJ), fyFcAE(mdJ))});
+    END;
+  END;
+  mdL := CONCAT(mdL, {"Best fit: the largest |CORR|"});
+  mdI := 0;
+  CHOOSE(mdI, "Curve-fitting model", mdL);
+  fyAfter();
+  IF mdI >= 1 AND mdI <= 4 THEN fyFcMd := mdI; fyFcCalc(); END;
+  IF mdI == 5 THEN fyFcBest(); END;
+  RETURN 1;
+END;
+
+// Seven examples from the books, at the pages that print each answer:
+// the HP 17BII owner's manual (Edition 1, 1988; the 19BII's, page 170,
+// has the same pairs), the 12c platinum user's guide (the 12C fits the
+// hours worked, its y, against the sales, its x, and estimates x), and
+// the HP 10bII+ user's guide.
+fyFcEx()
+BEGIN
+  LOCAL feI;
+  feI := 0;
+  CHOOSE(feI, "Forecasting examples", {"17BII p. 126: ads, 7 minutes", "17BII p. 126: ads for 3,000", "12C p. 97: sales for 48 hours",
+    "10bII+ p. 117: 800 drinks, PWR", "10bII+ p. 117: 43 degrees, PWR", "10bII+ p. 118: five days, best",
+    "10bII+ p. 138: sales, year 6"});
+  fyAfter();
+  IF feI == 0 THEN RETURN 0; END;
+  IF feI == 1 THEN fyFcExSet({2, 1, 3, 5, 5, 4}, {1400, 920, 1100, 2265, 2890, 2200}, 1, 1, 7); END;
+  IF feI == 2 THEN fyFcExSet({2, 1, 3, 5, 5, 4}, {1400, 920, 1100, 2265, 2890, 2200}, 1, 2, 3000); END;
+  IF feI == 3 THEN fyFcExSet({17000, 25000, 26000, 20000, 21000, 28000, 15000}, {32, 40, 45, 40, 38, 50, 35}, 1, 2, 48); END;
+  IF feI == 4 THEN fyFcExSet({32, 35, 38}, {415, 515, 725}, 4, 2, 800); END;
+  IF feI == 5 THEN fyFcExSet({32, 35, 38}, {415, 515, 725}, 4, 1, 43); END;
+  IF feI == 6 THEN
+    fyFcExSet({32, 35, 38, 43, 37}, {415, 515, 725, 1023, 685}, 4, 1, 45);
+    fyFcBest();
+  END;
+  IF feI == 7 THEN fyFcExSet({1, 2, 3, 4, 5}, {10000, 11210, 13060, 16075, 20590}, 1, 1, 6); END;
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// FORECASTING: THE PLOT (the 19BII's PLOT key)
+// ------------------------------------------------------------
+
+// The plot's ranges: every pair, the forecast while it is below
+// 100,000,000,000 in size, and the chosen curve where it stays near
+// the pairs; each range is widened by a twentieth at each end.
+fyFcPlSet()
+BEGIN
+  LOCAL psA, psB, psC, psD, psJ, psV;
+  LOCAL psS, psL, psH, psX;
+  psA := fyFcX(1); psB := psA; psC := fyFcY(1); psD := psC;
+  FOR psJ FROM 2 TO SIZE(fyFcX) DO
+    psA := MIN(psA, fyFcX(psJ)); psB := MAX(psB, fyFcX(psJ));
+    psC := MIN(psC, fyFcY(psJ)); psD := MAX(psD, fyFcY(psJ));
+  END;
+  IF fyFcOK == 1 THEN
+    IF ABS(fyFcXv) < 100000000000 AND ABS(fyFcYv) < 100000000000 THEN
+      psA := MIN(psA, fyFcXv); psB := MAX(psB, fyFcXv);
+      psC := MIN(psC, fyFcYv); psD := MAX(psD, fyFcYv);
+    END;
+  END;
+  IF psB - psA < 0.0001 THEN psA := psA - 1; psB := psB + 1; END;
+  psS := psB - psA;
+  psA := psA - 0.05 * psS; psB := psB + 0.05 * psS;
+  IF psD - psC < 0.0001 THEN psC := psC - 1; psD := psD + 1; END;
+  psL := psC - (psD - psC); psH := psD + (psD - psC);
+  IF fyFcOK >= 1 THEN
+    FOR psJ FROM 0 TO 40 DO
+      psX := psA + (psB - psA) * psJ / 40;
+      psV := fyFcCv(fyFcMd, fyFcF, psX);
+      IF psV(1) == 1 THEN
+        IF psV(2) >= psL AND psV(2) <= psH THEN
+          psC := MIN(psC, psV(2)); psD := MAX(psD, psV(2));
+        END;
+      END;
+    END;
+  END;
+  psS := psD - psC;
+  psC := psC - 0.05 * psS; psD := psD + 0.05 * psS;
+  fyCvR := {psA, psB, psC, psD};
+END;
+
+// One model's curve across the plot, in colour pcC, pcT pixels thick.
+fyFcPlCv(pcM, pcF, pcC, pcT)
+BEGIN
+  LOCAL pcX, pcV, pcP, pcQ, pcA, pcB;
+  pcQ := -1000;
+  FOR pcX FROM fyGeo(1) TO 312 DO
+    pcV := fyFcCv(pcM, pcF, fyGv(pcX));
+    pcP := -1000;
+    IF pcV(1) == 1 THEN pcP := fyGy(pcV(2)); END;
+    IF pcV(1) == 2 THEN pcP := -500; END;
+    IF pcP > -1000 AND pcQ > -1000 THEN
+      IF NOT ((pcP < 32 AND pcQ < 32) OR (pcP > 176 AND pcQ > 176)) THEN
+        pcA := ROUND(MAX(32, MIN(176, pcQ)), 0);
+        pcB := ROUND(MAX(32, MIN(176, pcP)), 0);
+        LINE_P(G1, pcX - 1, pcA, pcX, pcB, pcC);
+        IF pcT == 2 THEN LINE_P(G1, pcX - 1, pcA + 1, pcX, pcB + 1, pcC); END;
+      END;
+    END;
+    pcQ := pcP;
+  END;
+END;
+
+fyFcPlDraw()
+BEGIN
+  LOCAL pdJ, pdC, pdF, pdS, pdX, pdY;
+  LOCAL pdK;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("y (up) against x (across): the pairs and the curve", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- the curves: every model (All), or the chosen one ----
+  pdC := {fyBLUE, fyGRN, fyORNG, fyMAG};
+  IF fyFcAOn == 1 THEN
+    FOR pdK FROM 1 TO 4 DO
+      IF pdK <> fyFcMd AND fyFcAll(pdK) <> 3 THEN
+        pdF := fyFcFit(pdK);
+        fyFcPlCv(pdK, pdF, pdC(pdK), 1);
+      END;
+    END;
+  END;
+  IF fyFcOK >= 1 THEN fyFcPlCv(fyFcMd, fyFcF, IFTE(fyFcAOn == 1, pdC(fyFcMd), fyMAG), 2); END;
+  // ---- the pairs ----
+  FOR pdJ FROM 1 TO SIZE(fyFcX) DO
+    fyDot(fyGx(fyFcX(pdJ)), fyGy(fyFcY(pdJ)), 3, fyBLK);
+  END;
+  // ---- the forecast: a red point, with dashed lines to the axes ----
+  pdS := "No forecast: " + fyFcWhy;
+  IF fyFcOK == 0 THEN pdS := "No " + fyFcNm(fyFcMd) + " fit: " + fyFcWhy; END;
+  IF fyFcOK == 1 THEN
+    pdX := fyGx(fyFcXv); pdY := fyGy(fyFcYv);
+    IF pdX >= fyGeo(1) AND pdX <= 312 AND pdY >= 32 AND pdY <= 176 THEN
+      fyDash(ROUND(pdX, 0), ROUND(pdY, 0), ROUND(pdX, 0), 176, fyRED);
+      fyDash(fyGeo(1), ROUND(pdY, 0), ROUND(pdX, 0), ROUND(pdY, 0), fyRED);
+      fyDot(pdX, pdY, 4, fyRED);
+    END;
+    IF fyFcLit == 1 THEN
+      pdS := fyFcNm(fyFcMd) + ": x = " + fyV4(fyFcXv, 0) + " gives y = " + fyV4(fyFcYv, fyFcEv) + " (red)";
+    ELSE
+      pdS := fyFcNm(fyFcMd) + ": y = " + fyV4(fyFcYv, 0) + " needs x = " + fyV4(fyFcXv, fyFcEv) + " (red)";
+    END;
+  END;
+  TEXTOUT_P(pdS, G1, 6, 13, 1, fyBLK, 308);
+  IF fyFcAOn == 1 THEN
+    pdS := "Blue LIN, green LOG, orange EXP, magenta PWR";
+  ELSE
+    pdS := "Magenta: the " + fyFcNm(fyFcMd) + " curve, CORR " + IFTE(fyFcOK >= 1, fyFcRs(fyFcAll(fyFcMd), fyFcAE(fyFcMd)), "none");
+  END;
+  TEXTOUT_P(pdS, G1, 6, 191, 1, IFTE(fyFcAOn == 1, fyBLK, fyMAG), 308);
+  TEXTOUT_P("Drag = move x, Left/Right = step x, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"LIN", "LOG", "EXP", "PWR", IFTE(fyFcAOn == 1, "One", "All"), "Back"});
+END;
+
+// x for the plot: a tenth of the grid's step, at most four decimals,
+// inside the plot's range.
+fyFcPlX(pxV)
+BEGIN
+  LOCAL pxS;
+  pxS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+  pxV := MAX(fyCvR(1), MIN(fyCvR(2), pxV));
+  RETURN ROUND(ROUND(pxV / pxS, 0) * pxS, 4);
+END;
+
+// A finger across the plot: x follows it until it lifts (a limit of
+// 20 seconds, because a MOUSE reading can stay "down" on some
+// hardware); y is forecast at each step, on the same ranges.
+fyFcPlDrag()
+BEGIN
+  LOCAL fgT, fgM, fgM1, fgX;
+  fgT := TICKS;
+  REPEAT
+    fgM := MOUSE;
+    fgM1 := fgM(1);
+    IF SIZE(fgM1) > 0 THEN
+      fgX := fyFcPlX(fyGv(fgM1(1)));
+      IF fgX <> fyFcXv OR fyFcLit <> 1 THEN
+        fyFcXv := fgX; fyFcLit := 1;
+        fyFcCalc();
+        fyFcPlDraw();
+      END;
+    END;
+  UNTIL SIZE(fgM1) == 0 OR TICKS - fgT > 20000;
+END;
+
+// The plot page: a drag or Left and Right move x (and forecast y);
+// LIN to PWR change the model, All shows every model's curve; Esc,
+// Enter or Back go back to the page.
+fyFcPlot()
+BEGIN
+  LOCAL ppGo, ppK, ppA, ppS;
+  fyFcPlSet();
+  ppGo := 1;
+  WHILE ppGo == 1 DO
+    fyFcPlDraw();
+    ppK := fyPlotWait();
+    IF ppK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        ppA := MIN(6, IP(fyTX / 53.4) + 1);
+        IF ppA <= 4 THEN fyFcMd := ppA; fyFcCalc(); fyFcPlSet(); END;
+        IF ppA == 5 THEN fyFcAOn := 1 - fyFcAOn; END;
+        IF ppA == 6 THEN ppGo := 0; END;
+      ELSE
+        fyFcPlDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF ppK == 4 OR ppK == 30 THEN ppGo := 0; END;
+      IF ppK == 7 OR ppK == 8 THEN
+        ppS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+        fyFcXv := fyFcPlX(fyFcXv + IFTE(ppK == 8, ppS, -ppS));
+        fyFcLit := 1;
+        fyFcCalc();
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Two help pages for the forecasting page; Esc goes back from either.
+fyFcHelp()
+BEGIN
+  LOCAL fhK;
+  fyPage("Forecasting help 1/2: Curve fits", fyBLUE, fyLBLU);
+  fyLn("Each pair is an x and a y measured together, such as the", 30, fyBLK);
+  fyLn("minutes of radio ads bought in a week (x) and that week's", 43, fyBLK);
+  fyLn("sales (y).  A curve fit finds the line or curve that comes", 56, fyBLK);
+  fyLn("closest to the pairs.  Then it forecasts: the y for an x", 69, fyBLK);
+  fyLn("that you type, or the x that would give a y.", 82, fyBLK);
+  fyLn("CORR, the correlation coefficient, is from " + fyMn + "1 to 1: near", 100, fyBLUE);
+  fyLn("1 or " + fyMn + "1 the pairs follow the curve closely, and near 0", 113, fyBLUE);
+  fyLn("they hardly follow it at all.", 126, fyBLUE);
+  fyLn("Tap a pair to choose it and again to type it; Insert and", 144, fyGRN);
+  fyLn("Delete add and take away pairs (from 2 to 50).  The keys", 157, fyGRN);
+  fyLn("x and y type the value that the forecast starts from.", 170, fyGRN);
+  fhK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF fhK == 4 THEN RETURN 0; END;
+  fyPage("Forecasting help 2/2: The four models", fyBLUE, fyWHT);
+  fyLn("LIN: y = B + M x, a straight line.", 30, fyBLUE);
+  fyLn("LOG: y = B + M ln x, rising fast, then slowly (x above 0).", 43, fyBLUE);
+  fyLn("EXP: y = B e^(M x), growing by the same per cent for each", 56, fyBLUE);
+  fyLn("step of x (y above 0).  PWR: y = B x^M (x and y above 0).", 69, fyBLUE);
+  fyLn("Each is fitted as a straight line through x or ln x and y", 87, fyBLK);
+  fyLn("or ln y, as the 17BII and 19BII fit it (Appendix B).", 100, fyBLK);
+  fyLn("Model's last item, the best fit, takes the model whose", 118, fyMAG);
+  fyLn("CORR is farthest from 0, as the HP 10bII+ does.  Plot draws", 131, fyMAG);
+  fyLn("the pairs and the curve, as the 19BII's PLOT key does: drag", 144, fyMAG);
+  fyLn("a finger across it to forecast y for another x.", 157, fyMAG);
+  fyLn("Checked against the examples of the 17BII and 19BII", 175, fyGRAY);
+  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 188, fyGRAY);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the forecasting page.
+fyFcMenu()
+BEGIN
+  LOCAL fmI;
+  fmI := 0;
+  CHOOSE(fmI, "Forecasting", {"Type the chosen pair", "Best fit: the largest |CORR|", "Examples", "Plot: the pairs and the curve",
+    "Help", "Clear all pairs"});
+  fyAfter();
+  IF fmI == 1 THEN fyFcEdit(); END;
+  IF fmI == 2 THEN fyFcBest(); END;
+  IF fmI == 3 THEN fyFcEx(); END;
+  IF fmI == 4 THEN fyFcPlot(); END;
+  IF fmI == 5 THEN fyFcHelp(); END;
+  IF fmI == 6 THEN fyFcExSet({0}, {0}, fyFcMd, fyFcLit, IFTE(fyFcLit == 1, fyFcXv, fyFcYv)); END;
+  RETURN 1;
+END;
+
+// The forecasting page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyFcst()
+BEGIN
+  LOCAL fsK, fsM, fsM1, fsGo, fsAct, fsX;
+  LOCAL fsY, fsJ;
+  fsGo := 1;
+  WHILE fsGo == 1 DO
+    REPEAT fsK := GETKEY; UNTIL fsK == -1;
+    fyDrain();
+    fyFcVals();
+    fyFcDraw();
+    REPEAT
+      fsK := GETKEY;
+      fsM := MOUSE;
+      fsM1 := fsM(1);
+    UNTIL fsK > -1 OR SIZE(fsM1) > 0;
+    // fsAct: 1 to 6 a soft key, 7 the menu, 8 type the chosen pair
+    fsAct := 0;
+    IF SIZE(fsM1) > 0 THEN
+      fsX := fsM1(1); fsY := fsM1(2);
+      fyDrain();
+      IF fsY >= 218 THEN
+        fsAct := MIN(6, IP(fsX / 53.4) + 1);
+      ELSE
+        IF fsY >= 26 AND fsY < 140 THEN
+          fsJ := fyFcTop + IP((fsY - 26) / 19);
+          IF fsJ <= SIZE(fyFcX) THEN
+            IF fsJ == fyFcSel THEN fsAct := 8; ELSE fyFcSel := fsJ; END;
+          END;
+        END;
+      END;
+    ELSE
+      IF fsK == 4 THEN fsGo := 0; END;
+      IF fsK == 30 THEN fsAct := 7; END;
+      IF fsK == 2 AND fyFcSel > 1 THEN fyFcSel := fyFcSel - 1; END;
+      IF fsK == 12 AND fyFcSel < SIZE(fyFcX) THEN fyFcSel := fyFcSel + 1; END;
+    END;
+    IF fsAct == 1 THEN fyFcIns(); END;
+    IF fsAct == 2 THEN fyFcDel(); END;
+    IF fsAct == 3 THEN fyFcTyp(1); END;
+    IF fsAct == 4 THEN fyFcTyp(2); END;
+    IF fsAct == 5 THEN fyFcModel(); END;
+    IF fsAct == 6 THEN fyFcPlot(); END;
+    IF fsAct == 7 THEN fyFcMenu(); END;
+    IF fsAct == 8 THEN fyFcEdit(); END;
+  END;
+  fyFcVals();
+END;
+
+// ------------------------------------------------------------
+// ORDER SIZE: THE ECONOMIC ORDER QUANTITY (19BII owner's manual,
+// page 261: EOQ = SQRT(2 x FIXCO x SALES / (CARY% / 100 x PRICE)))
+// ------------------------------------------------------------
+
+fyEqNm(enK)
+BEGIN
+  LOCAL enL;
+  enL := {"FIXCO", "SALES", "CARY%", "PRICE", "EOQ"};
+  RETURN enL(enK);
+END;
+
+// One of the five values as text: CARY% as a rate, the others with up
+// to four decimals.
+fyEqT(etK)
+BEGIN
+  IF etK == 3 THEN RETURN fyRateE(fyEqV(3), fyEqE(3)); END;
+  RETURN fyV4(fyEqV(etK), fyEqE(etK));
+END;
+
+// Works out the value of the orange row (fyEqLit) from the other four,
+// by the 19BII's equation turned around for it.  Every typed value is
+// above 0, so nothing divides by 0.  The bound is 1E-10 of the value,
+// many times what its few steps lose in 12 digits (verify, part NQ).
+fyEqCalc()
+BEGIN
+  LOCAL ecF, ecS, ecC, ecP, ecQ, ecV;
+  ecF := fyEqV(1); ecS := fyEqV(2); ecC := fyEqV(3) / 100; ecP := fyEqV(4); ecQ := fyEqV(5);
+  IF fyEqLit == 1 THEN ecV := ecQ * ecQ * ecC * ecP / (2 * ecS); END;
+  IF fyEqLit == 2 THEN ecV := ecQ * ecQ * ecC * ecP / (2 * ecF); END;
+  IF fyEqLit == 3 THEN ecV := 200 * ecF * ecS / (ecQ * ecQ * ecP); END;
+  IF fyEqLit == 4 THEN ecV := 2 * ecF * ecS / (ecQ * ecQ * ecC); END;
+  IF fyEqLit == 5 THEN ecV := (2 * ecF * ecS / (ecC * ecP)) ^ 0.5; END;
+  fyEqV(fyEqLit) := ecV;
+  fyEqE := {0, 0, 0, 0, 0};
+  fyEqE(fyEqLit) := 0.0000000001 * ecV;
+  fyEqQ := fyEqV(5);
+  fyLast := fyEqNm(fyEqLit) + " " + fyEqT(fyEqLit);
+  RETURN 1;
+END;
+
+// FIN_EOQ in Home: {FIXCO, SALES, CARY%, PRICE, EOQ}.
+fyEqVals()
+BEGIN
+  FIN_EOQ := fyEqV;
+END;
+
+// A year's cost of ordering and of carrying the stock, for orders of
+// ocQ units: {ordering, carrying, both}.  The stock is half an order on
+// the average.
+fyEqCost(ocQ)
+BEGIN
+  LOCAL ocA, ocB;
+  ocA := fyEqV(2) / ocQ * fyEqV(1);
+  ocB := ocQ / 2 * fyEqV(3) / 100 * fyEqV(4);
+  RETURN {ocA, ocB, ocA + ocB};
+END;
+
+fyEqDraw()
+BEGIN
+  LOCAL qdR, qdY, qdV, qdW, qdC, qdS;
+  LOCAL qdU, qdK, qdN;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 19BII Solver: economic order quantity", G1, 1, 1, 1, fyBLUE, 319);
+  TEXTOUT_P("EOQ = SQRT(2 × FIXCO × SALES / (CARY%/100 × PRICE))", G1, 6, 13, 1, fyGRAY, 308);
+  qdU := {"each order", "units a year", "% a year", "each unit", "units an order"};
+  // ---- the five rows: the orange one is worked out from the others ----
+  FOR qdR FROM 1 TO 5 DO
+    qdY := 26 + 23 * (qdR - 1);
+    IF qdR == fyEqLit THEN
+      RECT_P(G1, 3, qdY, 316, qdY + 20, fyORNG, fyLORG);
+    ELSE
+      LINE_P(G1, 3, qdY + 21, 316, qdY + 21, fyGRID);
+    END;
+    TEXTOUT_P(fyEqNm(qdR), G1, 9, qdY + 2, 3, fyBLUE, 80);
+    qdV := fyEqT(qdR);
+    qdC := IFTE(qdR == fyEqLit, fyGRN, fyBLK);
+    qdW := fyTWk(qdV, 3);
+    TEXTOUT_P(qdV, G1, 206 - qdW, qdY + 2, 3, qdC, qdW + 2);
+    TEXTOUT_P(qdU(qdR), G1, 214, qdY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- how often an order comes ----
+  qdN := fyEqV(2) / fyEqV(5);
+  qdS := fyV4(qdN, 0.0000000003 * qdN) + " orders a year, one every " + fyV4(365 / qdN, 0.0000000003 * 365 / qdN) + " days";
+  TEXTOUT_P(qdS, G1, 6, 142, 1, fyMAG, 308);
+  // ---- the answer's panel ----
+  qdK := fyEqCost(fyEqV(5));
+  RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
+  TEXTOUT_P("Solved: " + fyEqNm(fyEqLit) + " = " + fyEqT(fyEqLit), G1, 8, 157, 2, fyGRN, 304);
+  qdS := "A year: ordering " + fyV4(qdK(1), 0.0000000003 * qdK(1)) + " + carrying " + fyV4(qdK(2), 0.0000000003 * qdK(2)) + " = " + fyV4(qdK(3), 0.0000000003 * qdK(3));
+  IF fyTW(qdS) > 304 THEN qdS := "A year's cost of ordering and carrying: " + fyV4(qdK(3), 0.0000000003 * qdK(3)); END;
+  TEXTOUT_P(qdS, G1, 8, 173, 1, fyBLK, 304);
+  TEXTOUT_P("At the EOQ the two are equal, and their total is least.", G1, 8, 186, 1, fyBLK, 304);
+  TEXTOUT_P("Row = type it, key = work it out, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"FIXCO", "SALES", "CARY%", "PRICE", "EOQ", "Plot"});
+END;
+
+// Types a row; the orange row is worked out, so it is not typed.
+fyEqType(qtR)
+BEGIN
+  LOCAL qtV, qtOK, qtT, qtH, qtB;
+  IF qtR == fyEqLit THEN
+    fyMsg(fyEqNm(qtR) + " is worked out from the other four (the orange row), so it is not typed, and nothing was changed.  Tap another soft key first to work that one out instead.");
+    RETURN 0;
+  END;
+  qtT := {"FIXCO: the cost of each order", "SALES: units sold in a year", "CARY%: carrying cost, % a year",
+    "PRICE: the price of each unit", "EOQ: the units in each order"};
+  qtH := {"From 0.01 to 999,999,999", "From 0.01 to 999,999,999", "From 0.01 to 1,000 per cent a year",
+    "From 0.01 to 999,999,999", "From 0.01 to 999,999,999"};
+  qtB := {999999999, 999999999, 1000, 999999999, 999999999};
+  qtV := fyEqV(qtR);
+  qtOK := INPUT({{qtV,[0]}}, qtT(qtR), {fyEqNm(qtR) + ":"}, {qtH(qtR)});
+  fyAfter();
+  IF qtOK == 0 THEN RETURN 0; END;
+  IF fyChk4(qtV, fyEqNm(qtR), 0.01, qtB(qtR)) == 0 THEN RETURN 0; END;
+  fyEqV(qtR) := qtV;
+  fyEqCalc();
+  RETURN 1;
+END;
+
+// The 19BII's example (page 261): sales of 10,000 units a year, a
+// price of 4.73, carrying cost 20% and 35 an order; EOQ 860.21.
+fyEqEx()
+BEGIN
+  fyEqV := {35, 10000, 20, 4.73, 0};
+  fyEqLit := 5;
+  fyEqCalc();
+END;
+
+// The plots' values must stay below 100,000,000,000, so that the axes'
+// labels keep their commas and 12 digits; returns 1, or 0 after a
+// sentence.
+fyEqPlOK()
+BEGIN
+  LOCAL poK;
+  poK := fyEqCost(fyEqV(5));
+  IF 3 * fyEqV(5) >= 100000000000 OR 2 * poK(3) >= 100000000000 THEN
+    fyMsg("The plots draw values below 100,000,000,000, and these are larger, so no plot was drawn.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// The costs a year (up) against the units in each order (across), from
+// 0 to three times the EOQ: ordering (blue), which falls as orders grow,
+// carrying (orange), which rises, and both (magenta), whose lowest
+// point is the EOQ (green); the order size tried is red.
+fyEqPlDraw()
+BEGIN
+  LOCAL pqX, pqQ, pqV, pqP, pqA, pqB;
+  LOCAL pqT, pqK, pqS, pqE, pqM, pqU;
+  pqQ := fyEqV(5);
+  pqM := fyEqCost(pqQ);
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("A year's cost (up) against the units in each order (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- carrying: a straight line from 0 ----
+  LINE_P(G1, fyGeo(1), ROUND(fyGy(0), 0), 312, ROUND(fyGy(fyCvR(2) / 2 * fyEqV(3) / 100 * fyEqV(4)), 0), fyORNG);
+  // ---- ordering and both: curves, column by column ----
+  pqA := -1; pqB := -1;
+  FOR pqX FROM fyGeo(1) + 1 TO 312 DO
+    pqV := fyEqCost(fyGv(pqX));
+    pqP := ROUND(fyGy(pqV(1)), 0);
+    pqT := ROUND(fyGy(pqV(3)), 0);
+    IF pqA >= 0 AND pqP >= 32 THEN LINE_P(G1, pqX - 1, MAX(32, pqA), pqX, pqP, fyBLUE); END;
+    IF pqB >= 0 AND pqT >= 32 THEN
+      LINE_P(G1, pqX - 1, MAX(32, pqB), pqX, pqT, fyMAG);
+      LINE_P(G1, pqX - 1, MAX(32, pqB) + 1, pqX, pqT + 1, fyMAG);
+    END;
+    pqA := pqP; pqB := pqT;
+  END;
+  // ---- the order size tried, in red, then the EOQ, the lowest point
+  //      of both, in green, over it (the two are one point at first) ----
+  pqK := fyEqCost(fyEqQ);
+  pqX := ROUND(fyGx(fyEqQ), 0);
+  IF pqX >= fyGeo(1) AND pqX <= 312 THEN
+    fyDash(pqX, ROUND(MAX(32, fyGy(pqK(3))), 0), pqX, 176, fyRED);
+    IF fyGy(pqK(3)) >= 32 THEN fyDot(pqX, fyGy(pqK(3)), 3, fyRED); END;
+  END;
+  pqX := ROUND(fyGx(pqQ), 0);
+  fyDash(pqX, ROUND(fyGy(pqM(3)), 0), pqX, 176, fyGRN);
+  fyDot(pqX, fyGy(pqM(3)), 4, fyGRN);
+  pqU := 0.0000000003;
+  pqS := "EOQ " + fyV4(pqQ, fyEqE(5)) + " (green): " + fyV4(pqM(3), pqU * pqM(3)) + " a year, the least";
+  TEXTOUT_P(pqS, G1, 6, 13, 1, fyBLK, 308);
+  pqE := pqK(3) - pqM(3);
+  pqS := "Order " + fyV4(fyEqQ, IFTE(fyEqQ == pqQ, fyEqE(5), 0)) + ": " + fyV4(pqK(1), pqU * pqK(1)) + " + " + fyV4(pqK(2), pqU * pqK(2)) + " = " + fyV4(pqK(3), pqU * pqK(3));
+  IF ABS(pqE) > pqU * pqK(3) THEN pqS := pqS + ", " + fyV4(pqE, pqU * pqK(3) * 2) + " more"; END;
+  IF fyTW(pqS) > 308 THEN pqS := "Order " + fyV4(fyEqQ, IFTE(fyEqQ == pqQ, fyEqE(5), 0)) + ": " + fyV4(pqK(3), pqU * pqK(3)) + " a year"; END;
+  TEXTOUT_P(pqS, G1, 6, 191, 1, fyRED, 308);
+  TEXTOUT_P("Drag = try an order size, Left/Right = step, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "Stock", "Back"});
+END;
+
+// The order size tried: a tenth of the grid's step, at most four
+// decimals, from that tenth to the right end of the plot.
+fyEqPlQ(pzV)
+BEGIN
+  LOCAL pzS;
+  pzS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+  pzV := MAX(pzS, MIN(fyCvR(2), pzV));
+  RETURN MAX(0.0001, ROUND(ROUND(pzV / pzS, 0) * pzS, 4));
+END;
+
+// A finger across the cost plot: the order size tried follows it.
+fyEqPlDrag()
+BEGIN
+  LOCAL qgT, qgM, qgM1, qgQ;
+  qgT := TICKS;
+  REPEAT
+    qgM := MOUSE;
+    qgM1 := qgM(1);
+    IF SIZE(qgM1) > 0 THEN
+      qgQ := fyEqPlQ(fyGv(qgM1(1)));
+      IF qgQ <> fyEqQ THEN
+        fyEqQ := qgQ;
+        fyEqPlDraw();
+      END;
+    END;
+  UNTIL SIZE(qgM1) == 0 OR TICKS - qgT > 20000;
+END;
+
+// The units in stock (up) over one year in days (across), for orders of
+// the size tried: each order arrives as the last unit is sold, so the
+// stock falls from a whole order to 0 and jumps back (blue); the
+// average, half an order, is the green line.
+fyEqStDraw()
+BEGIN
+  LOCAL stQ, stN, stC, stT, stA, stB;
+  LOCAL stY, stS, stU;
+  stQ := fyEqQ;
+  stN := fyEqV(2) / stQ;
+  stC := 365 / stN;
+  stU := 0.0000000003;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Units in stock (up) over one year, in days (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(0, 365, 0, 1.15 * stQ, 32, 176);
+  stS := "Orders of " + fyV4(stQ, 0) + ": " + fyV4(stN, stU * stN) + " a year, one every " + fyV4(stC, stU * stC) + " days";
+  IF fyTW(stS) > 308 THEN stS := "Orders of " + fyV4(stQ, 0) + ": " + fyV4(stN, stU * stN) + " a year"; END;
+  TEXTOUT_P(stS, G1, 6, 13, 1, fyBLK, 308);
+  IF stN > 120 THEN
+    // ---- more than 120 orders a year: too many teeth to draw one by one ----
+    FOR stA FROM fyGeo(1) TO 312 DO LINE_P(G1, stA, ROUND(fyGy(0), 0), stA, ROUND(fyGy(stQ), 0), fyLBLU); END;
+    TEXTOUT_P("More than 120 orders a year: the blue band", G1, 6, 191, 1, fyBLUE, 308);
+  ELSE
+    stT := 0;
+    WHILE stT < 365 DO
+      stA := MIN(365, stT + stC);
+      stY := stQ - fyEqV(2) * (stA - stT) / 365;
+      LINE_P(G1, ROUND(fyGx(stT), 0), ROUND(fyGy(stQ), 0), ROUND(fyGx(stA), 0), ROUND(fyGy(stY), 0), fyBLUE);
+      LINE_P(G1, ROUND(fyGx(stT), 0), ROUND(fyGy(stQ), 0) + 1, ROUND(fyGx(stA), 0), ROUND(fyGy(stY), 0) + 1, fyBLUE);
+      IF stA < 365 THEN
+        stB := ROUND(fyGx(stA), 0);
+        LINE_P(G1, stB, ROUND(fyGy(stY), 0), stB, ROUND(fyGy(stQ), 0), fyBLUE);
+      END;
+      stT := stA;
+    END;
+    TEXTOUT_P("Green: the average stock, half an order: " + fyV4(stQ / 2, 0), G1, 6, 191, 1, fyGRN, 308);
+  END;
+  stB := ROUND(fyGy(stQ / 2), 0);
+  fyDash(fyGeo(1), stB, 312, stB, fyGRN);
+  TEXTOUT_P("Left/Right = smaller or larger orders, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "", "Back"});
+END;
+
+// The stock page: Left and Right change the order size tried by a
+// tenth of an EOQ; Esc, Enter or Back go back.
+fyEqStock()
+BEGIN
+  LOCAL skGo, skK, skS;
+  IF fyEqPlOK() == 0 THEN RETURN 0; END;
+  skGo := 1;
+  WHILE skGo == 1 DO
+    fyEqStDraw();
+    skK := fyWaitAny();
+    IF skK == -1 THEN
+      IF fyTY >= 218 AND MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN skGo := 0; END;
+    ELSE
+      IF skK == 4 OR skK == 30 THEN skGo := 0; END;
+      IF skK == 7 OR skK == 8 THEN
+        skS := fyNice(3 * fyEqV(5), 6) / 10;
+        fyEqQ := MAX(skS, MIN(3 * fyEqV(5), ROUND(ROUND((fyEqQ + IFTE(skK == 8, skS, -skS)) / skS, 0) * skS, 4)));
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// The cost plot: a drag or Left and Right try another order size;
+// Stock draws the stock over a year; Esc, Enter or Back go back.
+fyEqPlot()
+BEGIN
+  LOCAL eqGo, eqK, eqA, eqM, eqS;
+  IF fyEqPlOK() == 0 THEN RETURN 0; END;
+  eqM := fyEqCost(fyEqV(5));
+  fyCvR := {0, 3 * fyEqV(5), 0, 2 * eqM(3)};
+  eqGo := 1;
+  WHILE eqGo == 1 DO
+    fyEqPlDraw();
+    eqK := fyPlotWait();
+    IF eqK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        eqA := MIN(6, IP(fyTX / 53.4) + 1);
+        IF eqA == 5 THEN fyEqStock(); END;
+        IF eqA == 6 THEN eqGo := 0; END;
+      ELSE
+        fyEqPlDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF eqK == 4 OR eqK == 30 THEN eqGo := 0; END;
+      IF eqK == 7 OR eqK == 8 THEN
+        eqS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+        fyEqQ := fyEqPlQ(fyEqQ + IFTE(eqK == 8, eqS, -eqS));
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Two help pages for the order-size page; Esc goes back from either.
+fyEqHelp()
+BEGIN
+  LOCAL qhK;
+  fyPage("Order size help 1/2: The EOQ", fyBLUE, fyLBLU);
+  fyLn("The economic order quantity (EOQ) is the number of units", 30, fyBLK);
+  fyLn("to order each time that makes a year's cost of ordering", 43, fyBLK);
+  fyLn("and of keeping stock the least (19BII manual, page 261).", 56, fyBLK);
+  fyLn("Ordering: each order costs FIXCO to place and receive,", 74, fyBLUE);
+  fyLn("and SALES / EOQ orders come in a year.", 87, fyBLUE);
+  fyLn("Carrying: a unit kept in stock for a year costs CARY% of", 105, fyORNG);
+  fyLn("its PRICE (storage, insurance, interest and spoiling),", 118, fyORNG);
+  fyLn("and the stock is half an order on the average.", 131, fyORNG);
+  fyLn("Bigger orders mean fewer orders but more stock.  At the", 149, fyMAG);
+  fyLn("EOQ the two costs are equal, and their total is the least.", 162, fyMAG);
+  qhK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF qhK == 4 THEN RETURN 0; END;
+  fyPage("Order size help 2/2: The page and its plots", fyBLUE, fyWHT);
+  fyLn("Tap a row to type its value.  Tap a soft key to make that", 30, fyBLK);
+  fyLn("one the orange row, which is worked out from the other", 43, fyBLK);
+  fyLn("four, as the 19BII's Solver works out any one of the", 56, fyBLK);
+  fyLn("values of its equation.", 69, fyBLK);
+  fyLn("Plot draws the two costs and their total against the units", 87, fyMAG);
+  fyLn("in each order.  The total is flat near the EOQ, so an order", 100, fyMAG);
+  fyLn("a little bigger or smaller costs little more: drag a finger", 113, fyMAG);
+  fyLn("across to try another size.", 126, fyMAG);
+  fyLn("Stock draws the units in stock over a year: each order", 144, fyBLUE);
+  fyLn("comes as the last unit is sold, so the stock falls from a", 157, fyBLUE);
+  fyLn("whole order to 0, again and again.", 170, fyBLUE);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the order-size page.
+fyEqMenu()
+BEGIN
+  LOCAL qmI;
+  qmI := 0;
+  CHOOSE(qmI, "Order size (EOQ)", {"Example: the 19BII's, p. 261", "Plot: the costs a year", "Stock over a year (plot)", "Help"});
+  fyAfter();
+  IF qmI == 1 THEN fyEqEx(); END;
+  IF qmI == 2 THEN fyEqPlot(); END;
+  IF qmI == 3 THEN
+    fyEqStock();
+  END;
+  IF qmI == 4 THEN fyEqHelp(); END;
+  RETURN 1;
+END;
+
+// The order-size page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyEoq()
+BEGIN
+  LOCAL eoK, eoM, eoM1, eoGo, eoAct, eoX;
+  LOCAL eoY;
+  eoGo := 1;
+  WHILE eoGo == 1 DO
+    REPEAT eoK := GETKEY; UNTIL eoK == -1;
+    fyDrain();
+    fyEqVals();
+    fyEqDraw();
+    REPEAT
+      eoK := GETKEY;
+      eoM := MOUSE;
+      eoM1 := eoM(1);
+    UNTIL eoK > -1 OR SIZE(eoM1) > 0;
+    // eoAct: 1 to 5 a soft key (work that one out), 6 the plot, 7 the
+    // menu, 11 to 15 a row (type it)
+    eoAct := 0;
+    IF SIZE(eoM1) > 0 THEN
+      eoX := eoM1(1); eoY := eoM1(2);
+      fyDrain();
+      IF eoY >= 218 THEN
+        eoAct := MIN(6, IP(eoX / 53.4) + 1);
+      ELSE
+        IF eoY >= 26 AND eoY < 141 THEN eoAct := 11 + IP((eoY - 26) / 23); END;
+      END;
+    ELSE
+      IF eoK == 4 THEN eoGo := 0; END;
+      IF eoK == 30 THEN eoAct := 7; END;
+    END;
+    IF eoAct >= 1 AND eoAct <= 5 THEN fyEqLit := eoAct; fyEqCalc(); END;
+    IF eoAct == 6 THEN fyEqPlot(); END;
+    IF eoAct == 7 THEN fyEqMenu(); END;
+    IF eoAct >= 11 AND eoAct <= 15 THEN fyEqType(eoAct - 10); END;
+  END;
+  fyEqVals();
+END;
+
+// ------------------------------------------------------------
+// BREAK-EVEN (the HP 10bII+ user's guide, chapter 11, and its
+// equation, page 135: PROFIT = (SP - VC) x UNITS - FC)
+// ------------------------------------------------------------
+
+fyBeNm(bnK)
+BEGIN
+  LOCAL bnL;
+  bnL := {"UNITS", "PRICE", "COST", "FIXED", "PROFIT"};
+  RETURN bnL(bnK);
+END;
+
+// Works out the orange row (fyBeLit) from the other four:
+//   UNITS = (PROFIT + FIXED) / (PRICE - COST)
+//   PRICE = COST + (PROFIT + FIXED) / UNITS
+//   COST = PRICE - (PROFIT + FIXED) / UNITS
+//   FIXED = UNITS (PRICE - COST) - PROFIT
+//   PROFIT = UNITS (PRICE - COST) - FIXED.
+// fyBeOK is 1, 0 when no value can be worked out (fyBeWhy says why), or
+// 2 when the value is below 0, which no business can have.  The bound
+// is 1E-10 of the sizes it is made from (verify, part NB).
+fyBeCalc()
+BEGIN
+  LOCAL bcU, bcP, bcC, bcF, bcR, bcD;
+  LOCAL bcV, bcE;
+  bcU := fyBeV(1); bcP := fyBeV(2); bcC := fyBeV(3); bcF := fyBeV(4); bcR := fyBeV(5);
+  bcD := bcP - bcC;
+  fyBeOK := 1; fyBeWhy := "";
+  fyBeE := {0, 0, 0, 0, 0};
+  IF fyBeLit == 1 THEN
+    IF bcD == 0 THEN
+      fyBeOK := 0;
+      fyBeWhy := "PRICE equals COST, so a unit earns nothing toward FIXED.";
+      RETURN 0;
+    END;
+    bcV := (bcR + bcF) / bcD;
+    bcE := 0.0000000001 * ABS(bcV);
+  END;
+  IF fyBeLit == 2 OR fyBeLit == 3 THEN
+    IF bcU == 0 THEN
+      fyBeOK := 0;
+      fyBeWhy := "UNITS is 0, so no " + fyBeNm(fyBeLit) + " changes the profit.";
+      RETURN 0;
+    END;
+    bcV := (bcR + bcF) / bcU;
+    bcE := 0.0000000001 * (ABS(bcV) + ABS(bcC) + ABS(bcP));
+    IF fyBeLit == 2 THEN bcV := bcC + bcV; ELSE bcV := bcP - bcV; END;
+  END;
+  IF fyBeLit == 4 THEN
+    bcV := bcU * bcD - bcR;
+    bcE := 0.0000000001 * (ABS(bcU * bcD) + ABS(bcR));
+  END;
+  IF fyBeLit == 5 THEN
+    bcV := bcU * bcD - bcF;
+    bcE := 0.0000000001 * (ABS(bcU * bcD) + ABS(bcF));
+  END;
+  fyBeV(fyBeLit) := bcV; fyBeE(fyBeLit) := bcE;
+  IF bcV < 0 AND fyBeLit <= 4 THEN
+    fyBeOK := 2;
+    fyBeWhy := "Then " + fyBeNm(fyBeLit) + " is below 0, which cannot be: no business has it.";
+  END;
+  fyLast := fyBeNm(fyBeLit) + " " + fyV4(bcV, bcE);
+  RETURN 1;
+END;
+
+// FIN_BKEV in Home: {UNITS, PRICE, COST, FIXED, PROFIT}.
+fyBeVals()
+BEGIN
+  FIN_BKEV := fyBeV;
+END;
+
+fyBeDraw()
+BEGIN
+  LOCAL bdR, bdY, bdV, bdW, bdC, bdS;
+  LOCAL bdU, bdD, bdE;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 10bII+ break-even keys", G1, 1, 1, 1, fyBLUE, 319);
+  TEXTOUT_P("PROFIT = UNITS × (PRICE - COST) - FIXED", G1, 6, 13, 1, fyGRAY, 308);
+  bdU := {"sold", "of each unit", "to make each one", "to develop and sell", "after every cost"};
+  FOR bdR FROM 1 TO 5 DO
+    bdY := 26 + 23 * (bdR - 1);
+    IF bdR == fyBeLit THEN
+      RECT_P(G1, 3, bdY, 316, bdY + 20, fyORNG, fyLORG);
+    ELSE
+      LINE_P(G1, 3, bdY + 21, 316, bdY + 21, fyGRID);
+    END;
+    TEXTOUT_P(fyBeNm(bdR), G1, 9, bdY + 2, 3, fyBLUE, 80);
+    IF bdR == fyBeLit AND fyBeOK == 0 THEN
+      bdV := "?"; bdC := fyRED;
+    ELSE
+      bdV := fyV4(fyBeV(bdR), fyBeE(bdR));
+      bdC := fyBLK;
+      IF bdR == fyBeLit THEN bdC := IFTE(fyBeOK == 1, fyGRN, fyRED); END;
+    END;
+    bdW := fyTWk(bdV, 3);
+    TEXTOUT_P(bdV, G1, 206 - bdW, bdY + 2, 3, bdC, bdW + 2);
+    TEXTOUT_P(bdU(bdR), G1, 214, bdY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- the break-even point ----
+  bdD := fyBeV(2) - fyBeV(3);
+  IF bdD > 0 THEN
+    bdE := fyBeV(4) / bdD;
+    bdS := "Break-even: FIXED / (PRICE - COST) = " + fyV4(bdE, 0.0000000003 * bdE) + " units";
+  ELSE
+    bdS := "No break-even: PRICE is not above COST.";
+  END;
+  TEXTOUT_P(bdS, G1, 6, 142, 1, fyMAG, 308);
+  // ---- the answer's panel ----
+  RECT_P(G1, 3, 155, 316, 200, fyGRN, fyLGRN);
+  IF fyBeOK == 0 THEN
+    TEXTOUT_P("No " + fyBeNm(fyBeLit) + " can be worked out", G1, 8, 157, 2, fyRED, 304);
+    TEXTOUT_P(fyBeWhy, G1, 8, 173, 1, fyBLK, 304);
+  ELSE
+    TEXTOUT_P("Solved: " + fyBeNm(fyBeLit) + " = " + fyV4(fyBeV(fyBeLit), fyBeE(fyBeLit)), G1, 8, 157, 2, IFTE(fyBeOK == 1, fyGRN, fyRED), 304);
+    IF fyBeOK == 2 THEN
+      TEXTOUT_P(fyBeWhy, G1, 8, 173, 1, fyBLK, 304);
+    ELSE
+      TEXTOUT_P("Each unit earns (PRICE - COST) = " + fyV4(bdD, 0.0000000001 * (ABS(fyBeV(2)) + ABS(fyBeV(3)))) + " toward FIXED.", G1, 8, 173, 1, fyBLK, 304);
+    END;
+  END;
+  IF fyBeOK <> 0 THEN
+    bdS := "Revenue (UNITS × PRICE) is " + fyV4(fyBeV(1) * fyBeV(2), 0.0000000003 * ABS(fyBeV(1) * fyBeV(2))) + ".";
+    TEXTOUT_P(bdS, G1, 8, 186, 1, fyBLK, 304);
+  END;
+  TEXTOUT_P("Row = type it, key = work it out, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"UNITS", "PRICE", "COST", "FIXED", "PROFIT", "Chart"});
+END;
+
+// Types a row; the orange row is worked out, so it is not typed.
+fyBeType(btR)
+BEGIN
+  LOCAL btV, btOK, btT, btH, btA;
+  IF btR == fyBeLit THEN
+    fyMsg(fyBeNm(btR) + " is worked out from the other four (the orange row), so it is not typed, and nothing was changed.  Tap another soft key first to work that one out instead.");
+    RETURN 0;
+  END;
+  btT := {"UNITS: the units sold", "PRICE: the price of each unit", "COST: the cost of making one",
+    "FIXED: to develop and sell it", "PROFIT: after every cost"};
+  btH := {"From 0 to 999,999,999", "From 0 to 999,999,999", "From 0 to 999,999,999", "From 0 to 999,999,999",
+    "A loss is below 0; " + fyMn + "999,999,999 to 999,999,999"};
+  btA := {0, 0, 0, 0, -999999999};
+  btV := fyBeV(btR);
+  btOK := INPUT({{btV,[0]}}, btT(btR), {fyBeNm(btR) + ":"}, {btH(btR)});
+  fyAfter();
+  IF btOK == 0 THEN RETURN 0; END;
+  IF fyChk4(btV, fyBeNm(btR), btA(btR), 999999999) == 0 THEN RETURN 0; END;
+  fyBeV(btR) := btV;
+  fyBeCalc();
+  RETURN 1;
+END;
+
+// The 10bII+ guide's two examples: an item at 300 that costs 250 to
+// make, with a fixed cost of 150,000, and UNITS for a profit of 10,000
+// (page 110: 3,200); and 10,000 water filters at 45 that cost 23, with
+// the FIXED cost that breaks even (page 111: 220,000).
+fyBeEx()
+BEGIN
+  LOCAL bxI;
+  bxI := 0;
+  CHOOSE(bxI, "Break-even examples", {"10bII+ p. 110: an item at 300", "10bII+ p. 111: water filters"});
+  fyAfter();
+  IF bxI == 1 THEN fyBeV := {0, 300, 250, 150000, 10000}; fyBeLit := 1; fyBeCalc(); END;
+  IF bxI == 2 THEN fyBeV := {10000, 45, 23, 0, 0}; fyBeLit := 4; fyBeCalc(); END;
+  RETURN bxI;
+END;
+
+// The chart's ranges: units from 0 to twice the break-even point or a
+// quarter more than UNITS, whichever is more; money from 0 to the
+// larger of revenue and cost there.  Returns 1, or 0 after a sentence
+// when these pass 100,000,000,000.
+fyBeChSet()
+BEGIN
+  LOCAL bsD, bsX, bsY;
+  IF fyBeOK == 0 THEN
+    fyMsg("The chart needs every value, and " + fyBeNm(fyBeLit) + " could not be worked out, so no chart was drawn.");
+    RETURN 0;
+  END;
+  bsD := fyBeV(2) - fyBeV(3);
+  bsX := 1.25 * MAX(0, fyBeV(1));
+  IF bsD > 0 THEN bsX := MAX(bsX, 2 * fyBeV(4) / bsD); END;
+  IF bsX <= 0 THEN bsX := 100; END;
+  bsY := MAX(fyBeV(2) * bsX, fyBeV(4) + MAX(0, fyBeV(3)) * bsX);
+  IF bsY <= 0 THEN bsY := 100; END;
+  IF bsX >= 100000000000 OR bsY >= 100000000000 THEN
+    fyMsg("The chart draws values below 100,000,000,000, and these are larger, so no chart was drawn.");
+    RETURN 0;
+  END;
+  fyCvR := {0, bsX, 0, 1.05 * bsY};
+  RETURN 1;
+END;
+
+// A straight line of money, lnA + lnB x units, across the chart, two
+// pixels thick and kept inside its frame.
+fyBeLn(lnA, lnB, lnC)
+BEGIN
+  LOCAL lnX, lnP, lnQ;
+  lnQ := -1;
+  FOR lnX FROM fyGeo(1) TO 312 DO
+    lnP := ROUND(fyGy(lnA + lnB * fyGv(lnX)), 0);
+    IF lnQ >= 0 AND lnP >= 32 AND lnQ >= 32 AND lnP <= 176 AND lnQ <= 176 THEN
+      LINE_P(G1, lnX - 1, lnQ, lnX, lnP, lnC);
+      LINE_P(G1, lnX - 1, lnQ - 1, lnX, lnP - 1, lnC);
+    END;
+    lnQ := lnP;
+  END;
+END;
+
+// The break-even chart: revenue (blue) and cost (magenta) against the
+// units sold; between them the loss (light orange) and the profit (light
+// green); FIXED dashed gray; the break-even point green; UNITS red.
+fyBeChDraw()
+BEGIN
+  LOCAL chX, chU, chR, chC, chP, chQ;
+  LOCAL chD, chE, chS, chY;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Money (up) against the units sold (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- the loss and the profit, column by column ----
+  FOR chX FROM fyGeo(1) + 1 TO 311 DO
+    chU := fyGv(chX);
+    chR := fyBeV(2) * chU;
+    chC := fyBeV(4) + fyBeV(3) * chU;
+    chP := ROUND(MAX(33, MIN(175, fyGy(chR))), 0);
+    chQ := ROUND(MAX(33, MIN(175, fyGy(chC))), 0);
+    IF chP <> chQ THEN LINE_P(G1, chX, chP, chX, chQ, IFTE(chR > chC, fyLGRN, fyLORG)); END;
+  END;
+  // ---- FIXED, cost and revenue ----
+  chY := ROUND(fyGy(fyBeV(4)), 0);
+  IF chY >= 32 AND chY <= 176 THEN fyDash(fyGeo(1), chY, 312, chY, fyGRAY); END;
+  fyBeLn(fyBeV(4), fyBeV(3), fyMAG);
+  fyBeLn(0, fyBeV(2), fyBLUE);
+  // ---- the break-even point ----
+  chD := fyBeV(2) - fyBeV(3);
+  IF chD > 0 THEN
+    chE := fyBeV(4) / chD;
+    chX := ROUND(fyGx(chE), 0);
+    chY := ROUND(fyGy(fyBeV(2) * chE), 0);
+    fyDash(chX, chY, chX, 176, fyGRN);
+    fyDot(chX, chY, 4, fyGRN);
+    chS := "Break-even at " + fyV4(chE, 0.0000000003 * chE) + " units (green): revenue = cost";
+  ELSE
+    chS := "No break-even: each unit costs at least its price";
+  END;
+  TEXTOUT_P(chS, G1, 6, 13, 1, fyBLK, 308);
+  // ---- UNITS ----
+  chX := ROUND(fyGx(fyBeV(1)), 0);
+  IF chX >= fyGeo(1) AND chX <= 312 THEN
+    chR := fyBeV(2) * fyBeV(1);
+    chC := fyBeV(4) + fyBeV(3) * fyBeV(1);
+    LINE_P(G1, chX, ROUND(MAX(32, fyGy(MAX(chR, chC))), 0), chX, 176, fyRED);
+    IF fyGy(chR) >= 32 THEN fyDot(chX, fyGy(chR), 3, fyRED); END;
+    IF fyGy(chC) >= 32 THEN fyDot(chX, fyGy(chC), 3, fyRED); END;
+  END;
+  chP := fyBeV(1) * chD - fyBeV(4);
+  chS := fyV4(fyBeV(1), 0) + " units (red): " + IFTE(chP < 0, "a loss of " + fyV4(-chP, 0.0000000003 * ABS(chP)), "a profit of " + fyV4(chP, 0.0000000003 * ABS(chP)));
+  TEXTOUT_P(chS, G1, 6, 191, 1, fyRED, 308);
+  TEXTOUT_P("Drag = units sold, Left/Right = step, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "", "Back"});
+END;
+
+// UNITS on the chart: a tenth of the grid's step, at most four
+// decimals, inside the chart; PROFIT is then worked out.
+fyBeChU(cuV)
+BEGIN
+  LOCAL cuS;
+  cuS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+  cuV := MAX(0, MIN(fyCvR(2), cuV));
+  fyBeV(1) := ROUND(ROUND(cuV / cuS, 0) * cuS, 4);
+  fyBeLit := 5;
+  fyBeCalc();
+END;
+
+// A finger across the chart: UNITS follows it.
+fyBeChDrag()
+BEGIN
+  LOCAL bgT, bgM, bgM1, bgU;
+  bgT := TICKS;
+  REPEAT
+    bgM := MOUSE;
+    bgM1 := bgM(1);
+    IF SIZE(bgM1) > 0 THEN
+      bgU := fyBeV(1);
+      fyBeChU(fyGv(bgM1(1)));
+      IF fyBeV(1) <> bgU THEN fyBeChDraw(); END;
+    END;
+  UNTIL SIZE(bgM1) == 0 OR TICKS - bgT > 20000;
+END;
+
+// The chart's page: a drag or Left and Right change UNITS (and work out
+// the profit); Esc, Enter or Back go back.
+fyBeChart()
+BEGIN
+  LOCAL bkGo, bkK, bkS;
+  IF fyBeChSet() == 0 THEN RETURN 0; END;
+  bkGo := 1;
+  WHILE bkGo == 1 DO
+    fyBeChDraw();
+    bkK := fyPlotWait();
+    IF bkK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        IF MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN bkGo := 0; END;
+      ELSE
+        fyBeChDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF bkK == 4 OR bkK == 30 THEN bkGo := 0; END;
+      IF bkK == 7 OR bkK == 8 THEN
+        bkS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+        fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Two help pages for the break-even page; Esc goes back from either.
+fyBeHelp()
+BEGIN
+  LOCAL bhK;
+  fyPage("Break-even help 1/2: Profit and loss", fyBLUE, fyLBLU);
+  fyLn("A business breaks even when what it takes in from its", 30, fyBLK);
+  fyLn("sales, the revenue (UNITS × PRICE), equals what it spends:", 43, fyBLK);
+  fyLn("FIXED, the cost to develop and sell a product, and COST,", 56, fyBLK);
+  fyLn("the cost of making each unit.  So, as in the 10bII+ guide,", 69, fyBLK);
+  fyLn("PROFIT = UNITS × (PRICE - COST) - FIXED.", 82, fyBLUE);
+  fyLn("Each unit earns (PRICE - COST) toward FIXED, so the", 100, fyMAG);
+  fyLn("break-even point is FIXED / (PRICE - COST) units.  Below", 113, fyMAG);
+  fyLn("it the business loses money; above it, it makes a profit.", 126, fyMAG);
+  fyLn("A profit below 0 is a loss.", 144, fyGRN);
+  bhK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF bhK == 4 THEN RETURN 0; END;
+  fyPage("Break-even help 2/2: The page and its chart", fyBLUE, fyWHT);
+  fyLn("Tap a row to type its value.  Tap a soft key to make that", 30, fyBLK);
+  fyLn("one the orange row, which is worked out from the other", 43, fyBLK);
+  fyLn("four, as each break-even key of the 10bII+ does.", 56, fyBLK);
+  fyLn("Chart draws the revenue (blue) and the cost (magenta)", 74, fyMAG);
+  fyLn("against the units sold.  They cross at the break-even", 87, fyMAG);
+  fyLn("point (green), with the loss in orange to its left and the", 100, fyMAG);
+  fyLn("profit in green to its right; FIXED is the dashed line.", 113, fyMAG);
+  fyLn("Drag a finger across the chart to change UNITS: PROFIT is", 131, fyBLUE);
+  fyLn("then the orange row, worked out at each step.", 144, fyBLUE);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the break-even page.
+fyBeMenu()
+BEGIN
+  LOCAL bmI;
+  bmI := 0;
+  CHOOSE(bmI, "Break-even", {"Examples", "Chart: revenue and cost", "Help"});
+  fyAfter();
+  IF bmI == 1 THEN fyBeEx(); END;
+  IF bmI == 2 THEN fyBeChart(); END;
+  IF bmI == 3 THEN fyBeHelp(); END;
+  RETURN 1;
+END;
+
+// The break-even page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyBrkev()
+BEGIN
+  LOCAL beK, beM, beM1, beGo, beAct, beX;
+  LOCAL beY;
+  beGo := 1;
+  WHILE beGo == 1 DO
+    REPEAT beK := GETKEY; UNTIL beK == -1;
+    fyDrain();
+    fyBeVals();
+    fyBeDraw();
+    REPEAT
+      beK := GETKEY;
+      beM := MOUSE;
+      beM1 := beM(1);
+    UNTIL beK > -1 OR SIZE(beM1) > 0;
+    // beAct: 1 to 5 a soft key (work that one out), 6 the chart, 7 the
+    // menu, 11 to 15 a row (type it)
+    beAct := 0;
+    IF SIZE(beM1) > 0 THEN
+      beX := beM1(1); beY := beM1(2);
+      fyDrain();
+      IF beY >= 218 THEN
+        beAct := MIN(6, IP(beX / 53.4) + 1);
+      ELSE
+        IF beY >= 26 AND beY < 141 THEN beAct := 11 + IP((beY - 26) / 23); END;
+      END;
+    ELSE
+      IF beK == 4 THEN beGo := 0; END;
+      IF beK == 30 THEN beAct := 7; END;
+    END;
+    IF beAct >= 1 AND beAct <= 5 THEN fyBeLit := beAct; fyBeCalc(); END;
+    IF beAct == 6 THEN fyBeChart(); END;
+    IF beAct == 7 THEN fyBeMenu(); END;
+    IF beAct >= 11 AND beAct <= 15 THEN fyBeType(beAct - 10); END;
+  END;
+  fyBeVals();
+END;
+
+// FinanceLab's item 7: the three pages of beta ver06.
+fyMore()
+BEGIN
+  LOCAL moI;
+  moI := 0;
+  CHOOSE(moI, "Forecast, EOQ, break-even", {"Forecasting: curve fits", "Order size: EOQ", "Break-even: units and profit"});
+  fyAfter();
+  IF moI == 1 THEN fyFcst(); END;
+  IF moI == 2 THEN fyEoq(); END;
+  IF moI == 3 THEN fyBrkev(); END;
+  RETURN moI;
+END;
+
 // ------------------------------------------------------------
 // HELP FROM FINANCELAB'S MENU: one page's help or another's
 // ------------------------------------------------------------
 fyHelpAll()
 BEGIN
-  LOCAL haI;
+  LOCAL haI, hbI;
   haI := 0;
-  CHOOSE(haI, "Help", {"Classic 12C", "Bonds", "Cash flows", "Amortization", "Interest rates", "Depreciation"});
+  CHOOSE(haI, "Help", {"Classic 12C", "Bonds", "Cash flows", "Amortization", "Interest rates", "Depreciation",
+    "Forecast, EOQ, break-even"});
   fyAfter();
   IF haI == 1 THEN fyHelp(); END;
   IF haI == 2 THEN fyBdHelp(); END;
@@ -4593,6 +6362,14 @@ BEGIN
   IF haI == 4 THEN fyAmHelp(); END;
   IF haI == 5 THEN fyIcHelp(); END;
   IF haI == 6 THEN fyDpHelp(); END;
+  IF haI == 7 THEN
+    hbI := 0;
+    CHOOSE(hbI, "Help", {"Forecasting", "Order size (EOQ)", "Break-even"});
+    fyAfter();
+    IF hbI == 1 THEN fyFcHelp(); END;
+    IF hbI == 2 THEN fyEqHelp(); END;
+    IF hbI == 3 THEN fyBeHelp(); END;
+  END;
   RETURN haI;
 END;
 
@@ -4635,7 +6412,16 @@ BEGIN
   // ---- Depreciation: the 12C's machine (page 84), year 1 ----
   fyDpBar := 0;
   fyDpExSet(10000, 500, 5, 200, 1);
+  // ---- Forecasting: the 17BII's radio ads (page 126), y for 7 minutes ----
+  fyFcAOn := 0; fyFcF := {};
+  fyFcExSet({2, 1, 3, 5, 5, 4}, {1400, 920, 1100, 2265, 2890, 2200}, 1, 1, 7);
+  // ---- Order size: the 19BII's example (page 261), EOQ worked out ----
+  fyEqEx();
+  // ---- Break-even: the 10bII+'s item at 300 (page 110), UNITS worked out ----
+  fyBeV := {0, 300, 250, 150000, 10000}; fyBeLit := 1;
+  fyBeCalc();
   FIN_BOND := {}; FIN_CFLO := {}; FIN_AMRT := {}; FIN_ICNV := {}; FIN_DEPR := {};
+  FIN_FCST := {}; FIN_EOQ := {}; FIN_BKEV := {};
   fyLast := "";
   // ---- the start: the approved mockup's mortgage, PMT to work out ----
   fyExSet({360, 5.25 / 12, -250000, 0, 0}, 0, 12, 0, 4);
@@ -4651,26 +6437,28 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver05", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver06", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
-  TEXTOUT_P("Six pages, from HP's business calculators:", G1, 14, 54, 1, fyBLK, 292);
-  TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 70, 1, fyBLUE, 292);
-  TEXTOUT_P("Bonds: the price and the yield, with their curve", G1, 14, 83, 1, fyBLUE, 292);
-  TEXTOUT_P("Cash flows: NPV and every IRR%, with the NPV curve", G1, 14, 96, 1, fyBLUE, 292);
-  TEXTOUT_P("Amortization: where each payment of a loan goes", G1, 14, 109, 1, fyBLUE, 292);
-  TEXTOUT_P("Interest rates: nominal and effective, with two plots", G1, 14, 122, 1, fyBLUE, 292);
-  TEXTOUT_P("Depreciation: three methods, year by year", G1, 14, 135, 1, fyBLUE, 292);
-  TEXTOUT_P("On each page, Ent opens its menu, with examples from", G1, 14, 153, 1, fyGRN, 292);
-  TEXTOUT_P("HP's own books and help pages, and Esc goes back to", G1, 14, 166, 1, fyGRN, 292);
-  TEXTOUT_P("FinanceLab's list of the six pages.", G1, 14, 179, 1, fyGRN, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, fyFOOT, 292);
+  TEXTOUT_P("Nine pages, from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);
+  TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 66, 1, fyBLUE, 292);
+  TEXTOUT_P("Bonds: the price and the yield, with their curve", G1, 14, 79, 1, fyBLUE, 292);
+  TEXTOUT_P("Cash flows: NPV and every IRR%, with the NPV curve", G1, 14, 92, 1, fyBLUE, 292);
+  TEXTOUT_P("Amortization: where each payment of a loan goes", G1, 14, 105, 1, fyBLUE, 292);
+  TEXTOUT_P("Interest rates: nominal and effective, with two plots", G1, 14, 118, 1, fyBLUE, 292);
+  TEXTOUT_P("Depreciation: three methods, year by year", G1, 14, 131, 1, fyBLUE, 292);
+  TEXTOUT_P("Forecasting: a line or a curve through pairs of numbers", G1, 14, 144, 1, fyBLUE, 292);
+  TEXTOUT_P("Order size (EOQ) and break-even, each with its plot", G1, 14, 157, 1, fyBLUE, 292);
+  TEXTOUT_P("On each page, Ent opens its menu, with examples from", G1, 14, 173, 1, fyGRN, 292);
+  TEXTOUT_P("HP's own books and help pages, and Esc goes back to", G1, 14, 186, 1, fyGRN, 292);
+  TEXTOUT_P("FinanceLab's list; Esc there ends FinanceLab.", G1, 14, 199, 1, fyGRN, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, fyFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   fyWaitAny();
 END;
 
 
 // ------------------------------------------------------------
-// MAIN: FinanceLab's menu of six pages
+// MAIN: FinanceLab's menu of nine pages
 // ------------------------------------------------------------
 EXPORT FinanceLab()
 BEGIN
@@ -4681,8 +6469,9 @@ BEGIN
   mnGo := 1;
   WHILE mnGo == 1 DO
     mnI := 0;
-    CHOOSE(mnI, "FinanceLab", {"Classic 12C (money over time)", "Bonds: price and yield", "Cash flows: NPV and IRR%",
-      "Amortization of a loan", "Interest rates: NOM% and EFF%", "Depreciation: DB, SOYD, SL", "Help", "Quit"});
+    CHOOSE(mnI, "FinanceLab: Cancel or Esc quits", {"Classic 12C (money over time)", "Bonds: price and yield",
+      "Cash flows: NPV and IRR%", "Amortization of a loan", "Interest rates: NOM% and EFF%", "Depreciation: DB, SOYD, SL",
+      "Forecast, EOQ, break-even", "Help"});
     fyAfter();
     IF mnI == 1 THEN fyClassic(); END;
     IF mnI == 2 THEN fyBond(); END;
@@ -4690,15 +6479,17 @@ BEGIN
     IF mnI == 4 THEN fyAmrt(); END;
     IF mnI == 5 THEN fyIcnv(); END;
     IF mnI == 6 THEN fyDeprc(); END;
-    IF mnI == 7 THEN fyHelpAll(); END;
-    IF mnI == 0 OR mnI == 8 THEN mnGo := 0; END;
+    IF mnI == 7 THEN fyMore(); END;
+    IF mnI == 8 THEN fyHelpAll(); END;
+    IF mnI == 0 THEN mnGo := 0; END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
   // history and no Terminal screen opens.  Run from the Program Catalog,
   // the calculator shows it in a box of five lines, so it is short; the
-  // numbers are in FIN_VALS, FIN_BOND, FIN_CFLO, FIN_AMRT, FIN_ICNV and
-  // FIN_DEPR, which the line calls the FIN_ lists.
-  fyVals(); fyBdVals(); fyCfVals(); fyIcVals(); fyDpVals();
-  mnS := "FinanceLab: " + IFTE(DIM(fyLast) > 0, "last answer, " + fyLast, "no answer worked out") + "; see the six FIN_ lists in Home";
+  // numbers are in FIN_VALS, FIN_BOND, FIN_CFLO, FIN_AMRT, FIN_ICNV,
+  // FIN_DEPR, FIN_FCST, FIN_EOQ and FIN_BKEV, which the line calls the
+  // FIN_ lists.
+  fyVals(); fyBdVals(); fyCfVals(); fyIcVals(); fyDpVals(); fyFcVals(); fyEqVals(); fyBeVals();
+  mnS := "FinanceLab: " + IFTE(DIM(fyLast) > 0, "last answer, " + fyLast, "no answer worked out") + "; see the nine FIN_ lists in Home";
   RETURN mnS;
 END;
