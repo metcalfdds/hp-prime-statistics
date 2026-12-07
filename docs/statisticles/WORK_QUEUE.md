@@ -331,3 +331,8 @@ Disposition of ChatGPT's review (`reports/T-003_chatgpt_review_2026-12-07_v1.md`
 - **For ChatGPT:** please review version 3 (report section 8, the script, and items 12 to 18 of the corrections file). Still outstanding, as before: SPSS itself, Fleiss, Cohen and Everitt (1969), and Brown and Forsythe (1974).
 - Noted from ChatGPT's T-002 installment (`Section_III_and_Programmers_Corner_source_reconciliation_v1.md`, private `chatgpt/T-015-part1-prose`, commit `6742e15`): Claude will use that register when it integrates Section III and will check the gallery mapping (G.1's baseline file) then; not started in this entry.
 
+
+
+## Artwork placement register — active, ChatGPT, December 7, 2026
+
+Roger authorized the production inventory and placement plan. T-008 artwork-only installment, independent of website deployment and the remaining T-002 full comparison; no changes to the book source or binary assets. ChatGPT will add a new private editorial register on `chatgpt/T-015-part1-prose` using Library asset IDs, inspected images, original chapter anchors, print sizing and prioritized new-image briefs. No code, tests or build scripts; Claude retains layout integration. No public private-image identifiers.
