@@ -217,7 +217,9 @@
 //   money there over the units there.  Up and Down step the PRICE,
 //   Left and Right the units.  The chart's top line gives the PRICE,
 //   and a break-even point beyond the chart's right edge is named
-//   and not drawn.  PROFIT is worked out at each step.
+//   and not drawn.  PROFIT is worked out at each step, and each
+//   step is at least 0.0001, which four decimals keep (Codex's
+//   review of pull request #88).
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -6263,13 +6265,32 @@ BEGIN
   DRAWMENU({"Units", "Price", "", "", "", "Back"});
 END;
 
-// UNITS on the chart: a tenth of the grid's step, at most four
-// decimals, inside the chart; PROFIT is then worked out.
+// The steps of the chart (beta ver08): for the units, a tenth of a
+// tidy step of the chart's units; for the PRICE, a tenth of a tidy
+// step of the PRICE whose revenue reaches the chart's top right
+// corner.  Each is at least 0.0001, because a value keeps four
+// decimals: a smaller step would be rounded away, and Up and Down
+// would change nothing (Codex's review of pull request #88: with
+// UNITS = 10,000 and PRICE = 0.001 the step was 0.00002).  The keys
+// and the rounding both take their step from here.
+fyBeChSu()
+BEGIN
+  RETURN MAX(0.0001, fyNice(fyCvR(2) - fyCvR(1), 6) / 10);
+END;
+
+fyBeChSp()
+BEGIN
+  RETURN MAX(0.0001, fyNice(fyCvR(4) / fyCvR(2), 6) / 10);
+END;
+
+// UNITS on the chart: in the steps of fyBeChSu, at most four
+// decimals, inside the chart (or one step, where the chart is
+// narrower than that); PROFIT is then worked out.
 fyBeChU(cuV)
 BEGIN
   LOCAL cuS;
-  cuS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
-  cuV := MAX(0, MIN(fyCvR(2), cuV));
+  cuS := fyBeChSu();
+  cuV := MAX(0, MIN(MAX(fyCvR(2), cuS), cuV));
   fyBeV(1) := ROUND(ROUND(cuV / cuS, 0) * cuS, 4);
   fyBeLit := 5;
   fyBeCalc();
@@ -6277,15 +6298,14 @@ END;
 
 // PRICE on the chart (beta ver07): from 0 to twice the PRICE whose
 // revenue reaches the chart's top right corner, and to 999,999,999
-// at most, as the page takes it; in steps of a tenth of a tidy step
-// of that corner's PRICE, at most four decimals.  PROFIT is then
-// worked out.
+// at most, as the page takes it, and at least one step; in the steps
+// of fyBeChSp, at most four decimals.  PROFIT is then worked out.
 fyBeChPr(cpV)
 BEGIN
   LOCAL cpM, cpS;
   cpM := fyCvR(4) / fyCvR(2);
-  cpS := fyNice(cpM, 6) / 10;
-  cpV := MAX(0, MIN(MIN(2 * cpM, 999999999), cpV));
+  cpS := fyBeChSp();
+  cpV := MAX(0, MIN(MIN(MAX(2 * cpM, cpS), 999999999), cpV));
   fyBeV(2) := ROUND(ROUND(cpV / cpS, 0) * cpS, 4);
   fyBeLit := 5;
   fyBeCalc();
@@ -6348,11 +6368,11 @@ BEGIN
     ELSE
       IF bkK == 4 OR bkK == 30 THEN bkGo := 0; END;
       IF bkK == 7 OR bkK == 8 THEN
-        bkS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
+        bkS := fyBeChSu();
         fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));
       END;
       IF bkK == 2 OR bkK == 12 THEN
-        bkS := fyNice(fyCvR(4) / fyCvR(2), 6) / 10;
+        bkS := fyBeChSp();
         fyBeChPr(fyBeV(2) + IFTE(bkK == 2, bkS, -bkS));
       END;
     END;

@@ -11,16 +11,18 @@ This round is built on round 65 (beta ver07, the branch `claude/round65-financel
 | File | What it is |
 | --- | --- |
 | `../../candidates/FinanceLab_beta_ver08.txt` | the program, built from beta ver07 by `make_financelab_ver08.py` |
-| `make_financelab_ver08.py` | the build: 13 exact replacements, each matching once, applied to beta ver07 (from `candidates/` while it is there, else from git at bdc9092) |
-| `../../candidates/FinanceLab_beta_ver08_checked.zip` | the file that the Virtual Calculator wrote back after Check (07:41 Central), collected before anything ran |
-| `../verify_FinanceLab_beta_ver08.py`, `../verify_FinanceLab_beta_ver08_output.txt` | the verify script and its output: 164 checks, 0 failed |
+| `make_financelab_ver08.py` | the build: 15 exact replacements, each matching once, applied to beta ver07 (from `candidates/` while it is there, else from git at bdc9092) |
+| `../../candidates/FinanceLab_beta_ver08_checked.zip` | the file that the Virtual Calculator wrote back after Check (08:34 Central, after the mend of Codex's review), collected before anything ran |
+| `../verify_FinanceLab_beta_ver08.py`, `../verify_FinanceLab_beta_ver08_output.txt` | the verify script and its output: 165 checks, 0 failed |
 | `gate_FinanceLab_beta_ver08.txt` | the gate's record: PASS |
 | `monkey_FinanceLab_beta_ver08.txt` | the monkey test: 1,000 runs of 120 events, 1,000 OK |
 | `vc_record_FinanceLab_ver08.txt`, `vc_financelab_ver08/` | the Check and the tour on the Virtual Calculator (2.4.2, build 2026-09-09), with 11 captures |
+| `vc_financelab_ver08b/` | the second tour, of Codex's case, after the mend (`tour_codex.py` and 9 captures) |
 
 ## What was found
 
 - **The monkey test of the first file** (built on beta ver06) found a run that never ended (seed 1000918): FIXED had been worked out below 0, then PROFIT worked out from it, and the chart drew the break-even point's dashed line from millions of rows away. Beta ver06 does the same with that seed. Round 65 had found the same fault from Codex's review and draws the point only inside the chart. This round's sentence for that case is "No break-even: FIXED is below 0" (verify script, NE8).
+- **Codex's review of pull request #88** found that a step of the chart could be smaller than 0.0001, which the rounding of each value to four decimals undid. With UNITS 10,000, PRICE 0.001, COST 0 and FIXED 0, the step of the PRICE was 0.00002, so Up and Down changed nothing. Every step is now at least 0.0001, and the keys and the rounding take it from one routine for each, `fyBeChSp` for the PRICE and `fyBeChSu` for the units (verify script, NE9). On the Virtual Calculator, that case now steps 0.001, 0.0011, 0.0012, 0.0011, 0.001 and 0.0009, with profits of 10.00 to 12.00 and back to 9.00.
 - **On the Virtual Calculator**, every number of the tour's charts and pages was worked again by hand from its own PRICE, UNITS, COST and FIXED, and agreed.
 
 ## Not yet done

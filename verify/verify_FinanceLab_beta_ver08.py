@@ -8,9 +8,11 @@ Interest rates and Depreciation what their ICNV and DEPRC menus do.
 Beta ver08 (round 66; Roger, 7 Dec 2026, 06:12: "Yes add drag the price") lets a finger move the PRICE on the break-even chart:
 the soft keys Units and Price choose what a drag moves, Up and Down step the PRICE, the chart's top line gives it, and a break-even
 point off the chart is named and not drawn.  It is built from beta ver07 (round 65, bdc9092) by
-verify/round66/make_financelab_ver08.py: 13 replacements.  This script is beta ver07's, with its names changed, the build of
-round 66 read back (R1), the chart's new soft keys in D9, and NE5 to NE8 for the PRICE and for the case that the monkey test found
-(seed 1000918).
+verify/round66/make_financelab_ver08.py: 15 replacements.  This script is beta ver07's, with its names changed, the build of
+round 66 read back (R1), the chart's new soft keys in D9, NE5 to NE8 for the PRICE and for the case that the monkey test found
+(seed 1000918), and NE9 for the finding of Codex's review of pull request #88: a step of the chart smaller than 0.0001, which
+the rounding to four decimals undid, so that Up and Down changed nothing (UNITS 10,000, PRICE 0.001).  Every step is now at least
+0.0001, from fyBeChSp for the PRICE and fyBeChSu for the units, which the keys and the rounding both use.
 
 Beta ver07 (round 65) mends three faults that Codex's automatic review of pull request #87 found in beta ver06: a forecast below
 2E-478 given as 0 (and a B of EXP or PWR beyond the Prime's numbers put into FIN_FCST as 0), FIN_BKEV keeping an old value when
@@ -61,7 +63,7 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
   X  the three faults of Codex's review of pull request #87: each shown in beta ver06 (read from git) and mended in beta ver07,
      through the keys where a student meets it; forecasts near both ends of e^w in the model of the 12 digits; the break-even
      point inside the chart for random values; the new message boxes at their widest.
-  R  the build: make_financelab_ver08.py's 13 replacements, applied to beta ver07 (bdc9092), give this file.
+  R  the build: make_financelab_ver08.py's 15 replacements, applied to beta ver07 (bdc9092), give this file.
   Z  the checked file: candidates/FinanceLab_beta_ver08_checked.zip holds this source, Checked.
 
     python3 verify/verify_FinanceLab_beta_ver08.py            (twenty minutes or more)
@@ -721,7 +723,7 @@ import make_financelab_ver07 as MK7  # noqa: E402
 _v6 = MK7.ver06_text()                      # beta ver06 as merged (b9a46ff), for part X
 _built, _nrep = MK.build(_v7)
 check('R1 make_financelab_ver08.py\'s %d replacements, each matching once, turn beta ver07 (round 65, bdc9092) into this file, character '
-      'for character' % _nrep, _built == SRC and _nrep == 13,
+      'for character' % _nrep, _built == SRC and _nrep == 15,
       (len(_built), len(SRC)))
 
 # ---- the scaled sign of the rate search ----
@@ -2397,7 +2399,7 @@ ct = [alltext(p) for p in ch]
 geo = [float(v) for v in G(h, 'fyGeo')]
 cvr = [float(v) for v in G(h, 'fyCvR')]
 cpM = cvr[3] / cvr[1]
-cpS = h.execute('fyNice(%r, 6)' % cpM) / 10
+cpS = max(0.0001, h.execute('fyNice(%r, 6)' % cpM) / 10)         # fyBeChSp: at least 0.0001 (Codex, pull request #88)
 
 
 def want_price(x, y, p_old):
@@ -2406,7 +2408,7 @@ def want_price(x, y, p_old):
     u = geo[4] + (x - geo[0]) / (geo[1] - geo[0]) * (geo[5] - geo[4])
     if u < 0.05 * cvr[1]: return p_old
     q = geo[6] + (geo[3] - y) / (geo[3] - geo[2]) * (geo[7] - geo[6])
-    v = max(0, min(min(2 * cpM, 999999999), q / u))
+    v = max(0, min(min(max(2 * cpM, cpS), 999999999), q / u))
     return round(round(v / cpS) * cpS, 4)
 
 
@@ -2418,7 +2420,7 @@ exp = [300.0]
 for x, y in DRAGP[1:]:
     q_ = want_price(x, y, exp[-1])
     if q_ != exp[-1]: exp.append(q_)
-_up = round(min(2 * cpM, exp[-1] + cpS), 4)                       # Up stops at twice the corner's PRICE
+_up = round(round(min(max(2 * cpM, cpS), exp[-1] + cpS) / cpS) * cpS, 4)   # Up stops at twice the corner's PRICE
 exp += [_up, round(_up - cpS, 4), round(_up - 2 * cpS, 4)]
 exp2 = []
 for p_ in exp:
@@ -2474,6 +2476,40 @@ check('NE8 the monkey test\'s seed 1000918 left FIXED worked out at -35,999.40, 
       'break-even point is then below 0 units, and the chart says "No break-even: FIXED is below 0" and is drawn in %.1f s (beta ver06 never '
       'finished; beta ver07 drew no point and said "Break-even at -600.00 units (green): revenue = cost")' % _tn,
       _ok == 1 and 'No break-even: FIXED is below 0' in _txt and _tn < 10, (_txt[:4], _tn))
+
+# ---- Codex's review of pull request #88 (7 Dec 2026): a step of the chart below 0.0001, which the rounding to four decimals
+#      undid.  Each case starts the chart from the page's values, presses the keys, and reads each chart's PRICE, UNITS and profit
+#      ----
+def chart_run(V, keys):
+    hc = fresh()
+    setg(hc, 'fyBeV', [float(v) for v in V]); setg(hc, 'fyBeLit', 5.0)
+    hc.execute('fyBeCalc()')
+    for k_ in keys: hc.press(k_)
+    try: hc.execute('fyBeChart()'); e_ = None
+    except Exception as e: e_ = '%s: %s' % (type(e).__name__, str(e)[:200])
+    out = []
+    for p in pages(hc, 'fyBeChDraw'):
+        t = alltext(p)
+        m_ = re.search(r'([\d,.]+) units \(red\): a (profit|loss) of ([\d,.]+)', ' '.join(t))
+        out.append((t[0].split('PRICE of ')[-1], m_.group(1), ('-' if m_.group(2) == 'loss' else '') + m_.group(3)))
+    return out, hc.execute('fyBeChSp()'), hc.execute('fyBeChSu()'), e_
+c1, sp1, su1, e1 = chart_run([10000, 0.001, 0, 0, 0], ['Up', 'Up', 'Down', 'Down', 'Down'])
+c2, sp2, su2, e2 = chart_run([999999999, 0, 0, 1, 0], ['Up', 'Down'])
+c3, sp3, su3, e3 = chart_run([3200, 300, 250, 150000, 0], ['Up', 'Down', 'Right', 'Left'])
+src_steps = [ln.strip() for ln in SRC.split('\n') if re.match(r'\s*(bkS|cuS|cpS) :=', ln)]
+check('NE9 Codex\'s review of pull request #88: with UNITS 10,000, PRICE 0.001, COST 0 and FIXED 0 the step of the PRICE was 0.00002, '
+      'which four decimals rounded away; now it is %s, and Up, Up, Down, Down, Down give the PRICES %s with profits %s; with PRICE 0 on '
+      'a chart whose corner\'s PRICE is below 0.0001, Up and Down give %s; the example\'s steps are unchanged (%s, %s: %s); every step '
+      'of the chart\'s keys and rounding comes from fyBeChSp or fyBeChSu (%s)' % (sp1, [c[0] for c in c1], [c[2] for c in c1],
+      [c[0] for c in c2], sp3, su3, [c[:2] for c in c3], src_steps),
+      [c[0] for c in c1] == ['0.001', '0.0011', '0.0012', '0.0011', '0.001', '0.0009'] and [c[2] for c in c1] == ['10.00', '11.00', '12.00', '11.00', '10.00', '9.00']
+      and sp1 == 0.0001 and [c[0] for c in c2] == ['0.00', '0.0001', '0.00'] and [c[2] for c in c2] == ['-1.00', '99,999.00', '-1.00']
+      and sp3 == 10 and su3 == 100 and [c[:2] for c in c3] == [('300.00', '3,200.00'), ('310.00', '3,200.00'), ('300.00', '3,200.00'),
+                                                              ('300.00', '3,300.00'), ('300.00', '3,200.00')]
+      and sorted(src_steps) == sorted(['cuS := fyBeChSu();', 'cpS := fyBeChSp();', 'bkS := fyBeChSu();', 'bkS := fyBeChSp();',
+                                       'bkS := MIN(6, IP(fyTX / 53.4) + 1);'])
+      and 'RETURN MAX(0.0001, fyNice(fyCvR(2) - fyCvR(1), 6) / 10);' in SRC and 'RETURN MAX(0.0001, fyNice(fyCvR(4) / fyCvR(2), 6) / 10);' in SRC
+      and not (e1 or e2 or e3), (c1, c2, c3, src_steps, e1, e2, e3))
 
 # ---------------------------------------------------------------- the three pages at their widest, for part D
 hw6 = fresh()

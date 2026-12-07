@@ -10,7 +10,11 @@ Roger, 7 Dec 2026, 06:12: "Yes add drag the price".  On the break-even chart a f
   - Up and Down step the PRICE, Left and Right the units, whichever the soft keys chose;
   - the chart's top line gives the PRICE, and a break-even point that beta ver07 keeps off the chart (round 65 draws it only
     inside) is named as off the chart;
-  - the label (beta ver08), a "beta ver08" paragraph, the file-level variable fyBeDM, and help page 2 of the break-even page.
+  - the label (beta ver08), a "beta ver08" paragraph, the file-level variable fyBeDM, and help page 2 of the break-even page;
+  - (after Codex's review of pull request #88, 7 Dec 2026) every step of the chart, for the PRICE and for the units, is at
+    least 0.0001, the smallest step that four decimals keep, and is worked out by one routine for each, fyBeChSp and fyBeChSu,
+    which the keys and the rounding both use.  With UNITS = 10,000 and PRICE = 0.001 the step had been 0.00002, which the
+    rounding to four decimals undid, so Up and Down changed nothing.
 
     python3 verify/round66/make_financelab_ver08.py        (writes candidates/FinanceLab_beta_ver08.txt)
 """
@@ -40,7 +44,9 @@ R = [
      "//   money there over the units there.  Up and Down step the PRICE,\n"
      "//   Left and Right the units.  The chart's top line gives the PRICE,\n"
      "//   and a break-even point beyond the chart's right edge is named\n"
-     "//   and not drawn.  PROFIT is worked out at each step.\n"
+     "//   and not drawn.  PROFIT is worked out at each step, and each\n"
+     "//   step is at least 0.0001, which four decimals keep (Codex's\n"
+     "//   review of pull request #88).\n"
      "// ============================================================\n"),
     ('  TEXTOUT_P("beta ver07", G1, 244, 14, 1, fyGRAY, 64);\n', '  TEXTOUT_P("beta ver08", G1, 244, 14, 1, fyGRAY, 64);\n'),
     # ---- 5: the file-level variable fyBeDM
@@ -98,15 +104,14 @@ R = [
      "END;\n",
      "// PRICE on the chart (beta ver07): from 0 to twice the PRICE whose\n"
      "// revenue reaches the chart's top right corner, and to 999,999,999\n"
-     "// at most, as the page takes it; in steps of a tenth of a tidy step\n"
-     "// of that corner's PRICE, at most four decimals.  PROFIT is then\n"
-     "// worked out.\n"
+     "// at most, as the page takes it, and at least one step; in the steps\n"
+     "// of fyBeChSp, at most four decimals.  PROFIT is then worked out.\n"
      "fyBeChPr(cpV)\n"
      "BEGIN\n"
      "  LOCAL cpM, cpS;\n"
      "  cpM := fyCvR(4) / fyCvR(2);\n"
-     "  cpS := fyNice(cpM, 6) / 10;\n"
-     "  cpV := MAX(0, MIN(MIN(2 * cpM, 999999999), cpV));\n"
+     "  cpS := fyBeChSp();\n"
+     "  cpV := MAX(0, MIN(MIN(MAX(2 * cpM, cpS), 999999999), cpV));\n"
      "  fyBeV(2) := ROUND(ROUND(cpV / cpS, 0) * cpS, 4);\n"
      "  fyBeLit := 5;\n"
      "  fyBeCalc();\n"
@@ -154,12 +159,14 @@ R = [
      "        IF bkS == 6 THEN bkGo := 0; END;\n"
      "        IF bkS == 1 THEN fyBeDM := 0; END;\n"
      "        IF bkS == 2 THEN fyBeDM := 1; END;\n"),
-    ("        fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));\n"
+    ("        bkS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;\n"
+     "        fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));\n"
      "      END;\n",
+     "        bkS := fyBeChSu();\n"
      "        fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));\n"
      "      END;\n"
      "      IF bkK == 2 OR bkK == 12 THEN\n"
-     "        bkS := fyNice(fyCvR(4) / fyCvR(2), 6) / 10;\n"
+     "        bkS := fyBeChSp();\n"
      "        fyBeChPr(fyBeV(2) + IFTE(bkK == 2, bkS, -bkS));\n"
      "      END;\n"),
     # ---- 13: help page 2 of the break-even page
@@ -170,6 +177,34 @@ R = [
      '  fyLn("which changes the PRICE; Units goes back to moving UNITS.", 157, fyBLUE);\n'
      '  fyLn("Up and Down step the PRICE.  PROFIT is the orange row,", 170, fyBLUE);\n'
      '  fyLn("worked out at each step.", 183, fyBLUE);\n'),
+    # ---- 14: the steps of the chart, at least 0.0001 (Codex's review of pull request #88), and UNITS in them
+    ("// UNITS on the chart: a tenth of the grid's step, at most four\n"
+     "// decimals, inside the chart; PROFIT is then worked out.\n",
+     "// The steps of the chart (beta ver08): for the units, a tenth of a\n"
+     "// tidy step of the chart's units; for the PRICE, a tenth of a tidy\n"
+     "// step of the PRICE whose revenue reaches the chart's top right\n"
+     "// corner.  Each is at least 0.0001, because a value keeps four\n"
+     "// decimals: a smaller step would be rounded away, and Up and Down\n"
+     "// would change nothing (Codex's review of pull request #88: with\n"
+     "// UNITS = 10,000 and PRICE = 0.001 the step was 0.00002).  The keys\n"
+     "// and the rounding both take their step from here.\n"
+     "fyBeChSu()\n"
+     "BEGIN\n"
+     "  RETURN MAX(0.0001, fyNice(fyCvR(2) - fyCvR(1), 6) / 10);\n"
+     "END;\n"
+     "\n"
+     "fyBeChSp()\n"
+     "BEGIN\n"
+     "  RETURN MAX(0.0001, fyNice(fyCvR(4) / fyCvR(2), 6) / 10);\n"
+     "END;\n"
+     "\n"
+     "// UNITS on the chart: in the steps of fyBeChSu, at most four\n"
+     "// decimals, inside the chart (or one step, where the chart is\n"
+     "// narrower than that); PROFIT is then worked out.\n"),
+    ("  cuS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;\n"
+     "  cuV := MAX(0, MIN(fyCvR(2), cuV));\n",
+     "  cuS := fyBeChSu();\n"
+     "  cuV := MAX(0, MIN(MAX(fyCvR(2), cuS), cuV));\n"),
 ]
 
 
