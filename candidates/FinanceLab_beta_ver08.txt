@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver07
+// FINANCELAB - beta ver08
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
 //   title for the book's section, 6 Dec 2026), on nine pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
@@ -35,7 +35,7 @@
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e); see its change
 //   note for what has run on the HP Prime Virtual Calculator.  Not yet
-//   on a G1 or a G2.  verify_FinanceLab_beta_ver07.py checks every
+//   on a G1 or a G2.  verify_FinanceLab_beta_ver08.py checks every
 //   number against mpmath at 50 digits and against the worked examples
 //   of HP's 12c platinum user's guide, the HP 17BII and 19BII owner's
 //   manuals and the HP 10bII+ user's guide.
@@ -209,6 +209,15 @@
 //     far to the left of the chart, and its dashed line was about 18
 //     million dashes long.  The chart is now refused, as the page
 //     already says that no business has such a value.
+// beta ver08 (7 Dec 2026): round 66.  Roger, 7 Dec 2026, 06:12: "Yes
+//   add drag the price".  On the break-even chart the soft keys Units
+//   and Price choose what a finger moves: the units sold, as in beta
+//   ver07, or the PRICE.  With Price, the blue line of the revenue
+//   swings about 0 to pass under the finger, and the PRICE is the
+//   money there over the units there.  Up and Down step the PRICE,
+//   Left and Right the units.  The chart's top line gives the PRICE,
+//   and a break-even point beyond the chart's right edge is named
+//   and not drawn.  PROFIT is worked out at each step.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -305,8 +314,10 @@ LOCAL fyFcAll, fyFcAOn, fyFcAE;
 LOCAL fyEqV, fyEqE, fyEqLit, fyEqQ;
 // ---- the break-even page: {UNITS, PRICE, COST, FIXED, PROFIT}, how
 //      far each may be off, the one worked out, whether it could be
-//      (1), could not (0) or is below 0 (2), and why ----
-LOCAL fyBeV, fyBeE, fyBeLit, fyBeOK, fyBeWhy;
+//      (1), could not (0) or is below 0 (2), and why, and what a
+//      finger moves on the chart (0 the units sold, 1 the PRICE;
+//      beta ver07) ----
+LOCAL fyBeV, fyBeE, fyBeLit, fyBeOK, fyBeWhy, fyBeDM;
 // ---- a plot: its frame and ranges {left, right, top, bottom, x from,
 //      x to, y from, y to}, a curve's ranges, and the curve kept ----
 LOCAL fyGeo, fyCvR, fyCvP;
@@ -6193,7 +6204,7 @@ BEGIN
   LOCAL chX, chU, chR, chC, chP, chQ;
   LOCAL chD, chE, chS, chY;
   DIMGROB_P(G1, 320, 240, fyWHT);
-  TEXTOUT_P("Money (up) against the units sold (across)", G1, 1, 1, 1, fyBLUE, 319);
+  TEXTOUT_P("Money against units sold, at a PRICE of " + fyV4(fyBeV(2), 0), G1, 1, 1, 1, fyBLUE, 319);
   fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
   // ---- the loss and the profit, column by column ----
   FOR chX FROM fyGeo(1) + 1 TO 311 DO
@@ -6220,8 +6231,17 @@ BEGIN
     IF chX >= fyGeo(1) AND chX <= 312 AND chY >= 32 AND chY <= 176 THEN
       fyDash(chX, chY, chX, 176, fyGRN);
       fyDot(chX, chY, 4, fyGRN);
+      chS := "Break-even at " + fyV4(chE, 0.0000000003 * chE) + " units (green): revenue = cost";
+    ELSE
+      // a PRICE dragged near COST takes the point off the chart (beta
+      // ver08): it is named and not drawn.  A FIXED worked out below
+      // 0, and then PROFIT worked out from it, puts it below 0 units.
+      IF chE < 0 THEN
+        chS := "No break-even: FIXED is below 0";
+      ELSE
+        chS := "Break-even at " + fyV4(chE, 0.0000000003 * chE) + " units (off the chart)";
+      END;
     END;
-    chS := "Break-even at " + fyV4(chE, 0.0000000003 * chE) + " units (green): revenue = cost";
   ELSE
     chS := "No break-even: each unit costs at least its price";
   END;
@@ -6238,9 +6258,9 @@ BEGIN
   chP := fyBeV(1) * chD - fyBeV(4);
   chS := fyV4(fyBeV(1), 0) + " units (red): " + IFTE(chP < 0, "a loss of " + fyV4(-chP, 0.0000000003 * ABS(chP)), "a profit of " + fyV4(chP, 0.0000000003 * ABS(chP)));
   TEXTOUT_P(chS, G1, 6, 191, 1, fyRED, 308);
-  TEXTOUT_P("Drag = units sold, Left/Right = step, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  TEXTOUT_P("Drag = " + IFTE(fyBeDM == 1, "the price", "units sold") + ", Left/Right = units, Up/Down = price", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"", "", "", "", "", "Back"});
+  DRAWMENU({"Units", "Price", "", "", "", "Back"});
 END;
 
 // UNITS on the chart: a tenth of the grid's step, at most four
@@ -6255,23 +6275,56 @@ BEGIN
   fyBeCalc();
 END;
 
-// A finger across the chart: UNITS follows it.
+// PRICE on the chart (beta ver07): from 0 to twice the PRICE whose
+// revenue reaches the chart's top right corner, and to 999,999,999
+// at most, as the page takes it; in steps of a tenth of a tidy step
+// of that corner's PRICE, at most four decimals.  PROFIT is then
+// worked out.
+fyBeChPr(cpV)
+BEGIN
+  LOCAL cpM, cpS;
+  cpM := fyCvR(4) / fyCvR(2);
+  cpS := fyNice(cpM, 6) / 10;
+  cpV := MAX(0, MIN(MIN(2 * cpM, 999999999), cpV));
+  fyBeV(2) := ROUND(ROUND(cpV / cpS, 0) * cpS, 4);
+  fyBeLit := 5;
+  fyBeCalc();
+END;
+
+// A finger across the chart: UNITS follows it, or, after the soft
+// key Price, the PRICE: the blue line of the revenue swings about 0
+// to pass under the finger, so the PRICE is the money at the finger
+// over the units at the finger.  Near the left edge, where the units
+// are less than a twentieth of the chart, the finger moves nothing.
 fyBeChDrag()
 BEGIN
-  LOCAL bgT, bgM, bgM1, bgU;
+  LOCAL bgT, bgM, bgM1, bgU, bgP, bgQ;
   bgT := TICKS;
   REPEAT
     bgM := MOUSE;
     bgM1 := bgM(1);
     IF SIZE(bgM1) > 0 THEN
-      bgU := fyBeV(1);
-      fyBeChU(fyGv(bgM1(1)));
-      IF fyBeV(1) <> bgU THEN fyBeChDraw(); END;
+      IF fyBeDM == 1 THEN
+        bgU := fyGv(bgM1(1));
+        IF bgU >= 0.05 * fyCvR(2) THEN
+          bgP := fyBeV(2);
+          bgQ := fyGeo(7) + (fyGeo(4) - bgM1(2)) / (fyGeo(4) - fyGeo(3)) * (fyGeo(8) - fyGeo(7));
+          fyBeChPr(bgQ / bgU);
+          IF fyBeV(2) <> bgP THEN fyBeChDraw(); END;
+        END;
+      ELSE
+        bgU := fyBeV(1);
+        fyBeChU(fyGv(bgM1(1)));
+        IF fyBeV(1) <> bgU THEN fyBeChDraw(); END;
+      END;
     END;
   UNTIL SIZE(bgM1) == 0 OR TICKS - bgT > 20000;
 END;
 
-// The chart's page: a drag or Left and Right change UNITS (and work out
+// The chart's page: a drag changes UNITS, or the PRICE after the soft
+// key Price (Units goes back); Left and Right step UNITS, Up and Down
+// the PRICE (beta ver07); each works out the profit.  As before, a drag
+// or Left and Right change UNITS (and work out
 // the profit); Esc, Enter or Back go back.
 fyBeChart()
 BEGIN
@@ -6284,7 +6337,10 @@ BEGIN
     IF bkK == -1 THEN
       IF fyTY >= 218 THEN
         fyDrain();
-        IF MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN bkGo := 0; END;
+        bkS := MIN(6, IP(fyTX / 53.4) + 1);
+        IF bkS == 6 THEN bkGo := 0; END;
+        IF bkS == 1 THEN fyBeDM := 0; END;
+        IF bkS == 2 THEN fyBeDM := 1; END;
       ELSE
         fyBeChDrag();
         fyDrain();
@@ -6294,6 +6350,10 @@ BEGIN
       IF bkK == 7 OR bkK == 8 THEN
         bkS := fyNice(fyCvR(2) - fyCvR(1), 6) / 10;
         fyBeChU(fyBeV(1) + IFTE(bkK == 8, bkS, -bkS));
+      END;
+      IF bkK == 2 OR bkK == 12 THEN
+        bkS := fyNice(fyCvR(4) / fyCvR(2), 6) / 10;
+        fyBeChPr(fyBeV(2) + IFTE(bkK == 2, bkS, -bkS));
       END;
     END;
   END;
@@ -6324,8 +6384,11 @@ BEGIN
   fyLn("against the units sold.  They cross at the break-even", 87, fyMAG);
   fyLn("point (green), with the loss in orange to its left and the", 100, fyMAG);
   fyLn("profit in green to its right; FIXED is the dashed line.", 113, fyMAG);
-  fyLn("Drag a finger across the chart to change UNITS: PROFIT is", 131, fyBLUE);
-  fyLn("then the orange row, worked out at each step.", 144, fyBLUE);
+  fyLn("Drag a finger across the chart to change UNITS.  Tap Price,", 131, fyBLUE);
+  fyLn("and the blue line of the revenue follows a finger instead,", 144, fyBLUE);
+  fyLn("which changes the PRICE; Units goes back to moving UNITS.", 157, fyBLUE);
+  fyLn("Up and Down step the PRICE.  PROFIT is the orange row,", 170, fyBLUE);
+  fyLn("worked out at each step.", 183, fyBLUE);
   fyPgEnd("2/2, tap or key = back");
   RETURN 0;
 END;
@@ -6487,7 +6550,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver07", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver08", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
   TEXTOUT_P("Nine pages, from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);
   TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 66, 1, fyBLUE, 292);
