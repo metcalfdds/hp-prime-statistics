@@ -1,0 +1,998 @@
+// ============================================================
+// BEYOND THE 12C (beta ver05): two more pages, from the ICNV and
+// DEPRC menus of HP's 17BII and 19BII business calculators: Interest
+// rates and Depreciation, each with plots (Roger, 6 Dec 2026, 13:58:
+// "Please add in things from the 17, 18, and 19 that you can find,
+// especially ones that could have very cool plots").
+// ============================================================
+
+// ------------------------------------------------------------
+// INTEREST RATES: THE ARITHMETIC
+// ------------------------------------------------------------
+
+// The effective rate a year, in per cent (EFF%), of the nominal rate a
+// year efN % compounded efP times a year, or at every instant when efC
+// is 1 (17BII owner's manual, Appendix B):
+//   EFF% = 100 [(1 + NOM%/100/P)^P - 1]   or   100 [e^(NOM%/100) - 1].
+// The power is worked out as EXPM1(P LNP1(r/P)), which keeps the 12
+// digits where r/P is small (daily compounding: r/P near 0.0001), where
+// 1 + r/P would round most of r/P away.
+fyIcEff(efN, efP, efC)
+BEGIN
+  IF efC == 1 THEN RETURN 100 * EXPM1(efN / 100); END;
+  RETURN 100 * EXPM1(efP * LNP1(efN / 100 / efP));
+END;
+
+// The nominal rate a year, in per cent, that gives the effective rate
+// nmE %: NOM% = 100 P [(1 + EFF%/100)^(1/P) - 1], or 100 LN(1 +
+// EFF%/100) at every instant.
+fyIcNom(nmE, nmP, nmC)
+BEGIN
+  IF nmC == 1 THEN RETURN 100 * LNP1(nmE / 100); END;
+  RETURN 100 * nmP * EXPM1(LNP1(nmE / 100) / nmP);
+END;
+
+// Works out the row that was not typed: EFF% from NOM% (fyIcLit = 2), or
+// NOM% from EFF% (fyIcLit = 3).  The bound on how far the answer may be
+// from the exact one is 1E-9 of its size, or 1E-9 below 1; a model of
+// the Prime's 12 digits found it at most a fiftieth of that (verify,
+// part NI).
+fyIcCalc()
+BEGIN
+  IF fyIcLit == 2 THEN
+    fyIcE := fyIcEff(fyIcN, fyIcP, fyIcCo);
+    fyIcEr := 0.000000001 * MAX(1, fyIcE);
+    fyLast := "EFF% " + fyDecE(fyIcE, fyIcEr, 4);
+  ELSE
+    fyIcN := fyIcNom(fyIcE, fyIcP, fyIcCo);
+    fyIcEr := 0.000000001 * MAX(1, fyIcN);
+    fyLast := "NOM% " + fyDecE(fyIcN, fyIcEr, 4);
+  END;
+  RETURN 1;
+END;
+
+// FIN_ICNV in Home: {NOM%, EFF%, P (0 for continuous compounding)}.
+fyIcVals()
+BEGIN
+  FIN_ICNV := {fyIcN, fyIcE, IFTE(fyIcCo == 1, 0, fyIcP)};
+END;
+
+// How often, in words: "quarterly, 4 times a year".
+fyIcHow(hwP)
+BEGIN
+  IF hwP == 1 THEN RETURN "once a year"; END;
+  IF hwP == 2 THEN RETURN "twice a year"; END;
+  IF hwP == 4 THEN RETURN "quarterly, 4 times a year"; END;
+  IF hwP == 12 THEN RETURN "monthly, 12 times a year"; END;
+  IF hwP == 52 THEN RETURN "weekly, 52 times a year"; END;
+  IF hwP == 365 OR hwP == 360 THEN RETURN "daily, " + fyNum(hwP) + " times a year"; END;
+  RETURN fyNum(hwP) + " times a year";
+END;
+
+// ------------------------------------------------------------
+// INTEREST RATES: THE PAGE
+// ------------------------------------------------------------
+
+fyIcDraw()
+BEGIN
+  LOCAL idR, idY, idV, idC, idW, idS;
+  LOCAL idNm, idUn, idQ1, idQ2, idQ3, idT;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 17BII and 19BII ICNV menu", G1, 1, 1, 1, fyBLUE, 319);
+  idS := IFTE(fyIcCo == 1, "Compounded at every instant (the CONT menu)", "Compounded " + fyIcHow(fyIcP) + " (the PER menu)");
+  TEXTOUT_P(idS, G1, 6, 13, 1, IFTE(fyIcCo == 1, fyORNG, fyGRAY), 308);
+  idNm := {"P", "NOM%", "EFF%"};
+  idUn := {"times a year", "nominal, a year", "effective, a year"};
+  // ---- the three rows: the orange one is the one worked out ----
+  FOR idR FROM 1 TO 3 DO
+    idY := 26 + 23 * (idR - 1);
+    IF idR == 5 - fyIcLit THEN
+      RECT_P(G1, 3, idY, 316, idY + 20, fyORNG, fyLORG);
+    ELSE
+      LINE_P(G1, 3, idY + 21, 316, idY + 21, fyGRID);
+    END;
+    TEXTOUT_P(idNm(idR), G1, 9, idY + 2, 3, fyBLUE, 70);
+    idC := fyBLK;
+    IF idR == 1 THEN idV := IFTE(fyIcCo == 1, "continuous", fyNum(fyIcP)); END;
+    IF idR == 2 THEN idV := IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)); END;
+    IF idR == 3 THEN idV := IFTE(fyIcLit == 3, fyRate(fyIcE), fyDecE(fyIcE, fyIcEr, 4)); END;
+    IF idR == 5 - fyIcLit THEN idC := fyGRN; END;
+    idW := fyTWk(idV, 3);
+    TEXTOUT_P(idV, G1, 206 - idW, idY + 2, 3, idC, idW + 2);
+    TEXTOUT_P(idUn(idR), G1, 214, idY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- the arithmetic in plain sight ----
+  IF fyIcCo == 1 THEN
+    idS := "Every instant: 100 grows to 100 e^(NOM%/100) = " + fyDecE(100 + fyIcE, fyIcEr, 4);
+  ELSE
+    idS := "Each of " + fyNum(fyIcP) + " periods pays " + IFTE(fyIcLit == 2, fyRate(fyIcN / fyIcP), fyDecE(fyIcN / fyIcP, fyIcEr, 4)) + "%: 100 grows to " + fyDecE(100 + fyIcE, fyIcEr, 4);
+  END;
+  TEXTOUT_P(idS, G1, 6, 98, 1, fyMAG, 308);
+  idT := fyIcEff(fyIcN, 1, 1);
+  idS := "Once a year: " + IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)) + "%.  At every instant: " + fyDecE(idT, 0.000000001 * MAX(1, idT), 4) + "%.";
+  TEXTOUT_P(idS, G1, 6, 111, 1, fyBLUE, 308);
+  IF fyIcCo == 1 THEN
+    TEXTOUT_P("EFF% = 100 (e^(NOM%/100) - 1)", G1, 6, 124, 1, fyGRAY, 308);
+  ELSE
+    TEXTOUT_P("EFF% = 100 ((1 + NOM%/100/P)^P - 1)", G1, 6, 124, 1, fyGRAY, 308);
+  END;
+  // ---- the answer's panel ----
+  IF fyIcLit == 2 THEN
+    idQ1 := "Solved: EFF% = " + fyDecE(fyIcE, fyIcEr, 4) + "% a year";
+    idQ2 := "NOM% " + fyRate(fyIcN) + " compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + " earns";
+    idQ3 := "the same as " + fyDecE(fyIcE, fyIcEr, 4) + "% paid once, at the end of the year.";
+  ELSE
+    idQ1 := "Solved: NOM% = " + fyDecE(fyIcN, fyIcEr, 4) + "% a year";
+    idQ2 := "Compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + ", NOM% " + fyDecE(fyIcN, fyIcEr, 4) + " earns";
+    idQ3 := "the same as EFF% " + fyRate(fyIcE) + ", paid once, at the end of the year.";
+  END;
+  RECT_P(G1, 3, 158, 316, 199, fyGRN, fyLGRN);
+  TEXTOUT_P(idQ1, G1, 8, 160, 2, fyGRN, 304);
+  TEXTOUT_P(idQ2, G1, 8, 175, 1, fyBLK, 304);
+  TEXTOUT_P(idQ3, G1, 8, 187, 1, fyBLK, 304);
+  TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"P", "NOM%", "EFF%", "Cont", "Curve", "Grow"});
+END;
+
+// Types a row: P (1), NOM% (2) or EFF% (3).  Typing P compounds P times
+// a year again (not at every instant); typing a rate works out the other.
+fyIcType(itR)
+BEGIN
+  LOCAL itV, itOK, itT, itH, itL;
+  itT := {"P: compounding periods a year", "NOM%: nominal rate, % a year", "EFF%: effective rate, % a year"};
+  itH := {"A whole number, 1 to 10,000; 12 is monthly", "From 0 to 100; then EFF% is worked out", "From 0 to 100; then NOM% is worked out"};
+  itL := {"P:", "NOM%:", "EFF%:"};
+  itV := {fyIcP, fyIcN, fyIcE};
+  itV := itV(itR);
+  itOK := INPUT({{itV,[0]}}, itT(itR), {itL(itR)}, {itH(itR)});
+  fyAfter();
+  IF itOK == 0 THEN RETURN 0; END;
+  IF itR == 1 AND (itV < 1 OR itV > 10000 OR FP(itV) <> 0) THEN
+    fyMsg("P must be a whole number of times a year, from 1 to 10,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF itR == 2 AND (itV < 0 OR itV > 100) THEN
+    fyMsg("NOM% must be from 0 to 100 per cent a year, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF itR == 3 AND (itV < 0 OR itV > 100) THEN
+    fyMsg("EFF% must be from 0 to 100 per cent a year, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF itR == 1 THEN fyIcP := itV; fyIcCo := 0; END;
+  IF itR == 2 THEN fyIcN := itV; fyIcLit := 2; END;
+  IF itR == 3 THEN fyIcE := itV; fyIcLit := 3; END;
+  fyIcCalc();
+  RETURN 1;
+END;
+
+// Eight examples from the books: the HP 17BII owner's manual (Edition 1,
+// 1988), the HP 19BII owner's manual (Edition 2, 1991), the 12c platinum
+// user's guide and the HP 10bII+ user's guide, at the pages that print
+// each answer.  The 19BII's Canadian mortgage keeps EFF% from 12%
+// compounded twice a year, (1.06)^2 - 1 = 12.36% exactly, and asks for
+// the nominal rate compounded monthly; the 12C's keeps EFF% 5.35% and
+// asks for the rate compounded quarterly.
+fyIcEx()
+BEGIN
+  LOCAL ieI;
+  ieI := 0;
+  CHOOSE(ieI, "Interest rate examples", {"17BII p. 73: 18% monthly", "17BII p. 76: 6.7% quarterly", "17BII p. 76: 6.65% monthly",
+    "17BII p. 76: 6.65% continuous", "17BII p. 78: 5% daily (365)", "19BII p. 102: Canadian 12%", "12C p. 216: 5.35% EFF, P = 4",
+    "10bII+ p. 80: 6.63%, P = 360"});
+  fyAfter();
+  IF ieI == 0 THEN RETURN 0; END;
+  fyIcCo := 0; fyIcLit := 2;
+  IF ieI == 1 THEN fyIcP := 12; fyIcN := 18; END;
+  IF ieI == 2 THEN fyIcP := 4; fyIcN := 6.7; END;
+  IF ieI == 3 THEN fyIcP := 12; fyIcN := 6.65; END;
+  IF ieI == 4 THEN fyIcP := 12; fyIcN := 6.65; fyIcCo := 1; END;
+  IF ieI == 5 THEN fyIcP := 365; fyIcN := 5; END;
+  IF ieI == 6 THEN fyIcP := 12; fyIcE := 12.36; fyIcLit := 3; END;
+  IF ieI == 7 THEN fyIcP := 4; fyIcE := 5.35; fyIcLit := 3; END;
+  IF ieI == 8 THEN fyIcP := 360; fyIcN := 6.63; END;
+  fyIcCalc();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// INTEREST RATES: THE TWO PLOTS
+// ------------------------------------------------------------
+
+// The values of P that Left and Right step through on either plot.
+fyIcStep(spK)
+BEGIN
+  LOCAL spL, spI, spV;
+  spL := {1, 2, 4, 12, 52, 365, 1000, 10000};
+  spV := fyIcP;
+  IF spK == 8 THEN
+    FOR spI FROM 8 DOWNTO 1 DO
+      IF spL(spI) > fyIcP THEN spV := spL(spI); END;
+    END;
+  ELSE
+    FOR spI FROM 1 TO 8 DO
+      IF spL(spI) < fyIcP THEN spV := spL(spI); END;
+    END;
+  END;
+  fyIcP := spV; fyIcCo := 0; fyIcLit := 2;
+  fyIcCalc();
+END;
+
+// The curve: EFF% (up) against P (across, from 1 to 10,000 times a year,
+// on a scale of powers of ten: x = LOG(P) from 0 to 4), for the nominal
+// rate on the page.  The pixel row of EFF% at each pixel column is kept
+// in fyCvP, because a drag moves only the point.
+fyIcCvSet()
+BEGIN
+  LOCAL csA, csB, csS, csK, csN;
+  csA := fyIcN;
+  csB := fyIcEff(fyIcN, 1, 1);
+  IF csB - csA < 0.000001 THEN csB := csA + 1; END;
+  csS := fyNice(csB - csA, 5);
+  csA := FLOOR(csA / csS) * csS;
+  csB := CEILING(csB / csS) * csS;
+  IF csB <= csA THEN csB := csA + csS; END;
+  fyCvR := {0, 4, csA, csB};
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  fyGridP(0, 4, csA, csB, 32, 176);
+  csN := 311 - fyGeo(1);
+  fyCvP := MAKELIST(ROUND(fyGy(fyIcEff(fyIcN, 10 ^ fyGv(fyGeo(1) + csK), 0)), 0), csK, 1, csN);
+  RETURN 0;
+END;
+
+fyIcCvDraw()
+BEGIN
+  LOCAL cvX, cvP, cvQ, cvK, cvS, cvL;
+  LOCAL cvT, cvE;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("EFF% a year (up) and P, times a year (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- the labels across are P, not LOG(P): 1, 10, 100, 1,000, 10,000 ----
+  RECT_P(G1, 0, 178, 319, 190, fyWHT);
+  cvL := {"1", "10", "100", "1,000", "10,000"};
+  FOR cvK FROM 0 TO 4 DO
+    cvX := ROUND(fyGx(cvK), 0);
+    cvS := cvL(cvK + 1);
+    TEXTOUT_P(cvS, G1, MAX(0, MIN(318 - fyTW(cvS), cvX - IP(fyTW(cvS) / 2))), 179, 1, fyGRAY, fyTW(cvS) + 2);
+  END;
+  // ---- short ticks at 2, 4, 12, 52 and 365 ----
+  cvL := {2, 4, 12, 52, 365};
+  FOR cvK FROM 1 TO 5 DO
+    cvX := ROUND(fyGx(LOG(cvL(cvK))), 0);
+    LINE_P(G1, cvX, 172, cvX, 176, fyGRAY);
+  END;
+  // ---- the rate at every instant: the line the curve levels off at ----
+  cvE := fyIcEff(fyIcN, 1, 1);
+  cvK := ROUND(fyGy(cvE), 0);
+  fyDash(fyGeo(1), cvK, 312, cvK, fyGRN);
+  // ---- the curve ----
+  cvQ := -1;
+  FOR cvX FROM fyGeo(1) + 1 TO 311 DO
+    cvP := MAX(32, MIN(176, fyCvP(cvX - fyGeo(1))));
+    IF cvQ >= 0 THEN
+      LINE_P(G1, cvX - 1, cvQ, cvX, cvP, fyBLUE);
+      LINE_P(G1, cvX - 1, cvQ + 1, cvX, cvP + 1, fyBLUE);
+    END;
+    cvQ := cvP;
+  END;
+  // ---- the point ----
+  IF fyIcCo == 1 THEN
+    cvT := "At every instant: EFF% " + fyDecE(fyIcE, fyIcEr, 4) + " (the green line)";
+  ELSE
+    fyDot(fyGx(LOG(fyIcP)), fyGy(fyIcE), 4, fyRED);
+    cvT := "At P = " + fyNum(fyIcP) + ", EFF% is " + fyDecE(fyIcE, fyIcEr, 4) + " (NOM% " + fyRate(fyIcN) + ")";
+  END;
+  TEXTOUT_P(cvT, G1, 6, 13, 1, fyBLK, 308);
+  TEXTOUT_P("Green: compounded at every instant, " + fyDecE(cvE, 0.000000001 * MAX(1, cvE), 4) + "%", G1, 6, 191, 1, fyGRN, 308);
+  TEXTOUT_P("Drag = move P, Left/Right = next P, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "", "Back"});
+END;
+
+// A finger on the curve: P follows it, as a whole number, until it
+// lifts; EFF% is worked out at each step.  The wait has a limit of 20
+// seconds (TICKS), because a MOUSE reading can stay "down" on some
+// hardware.
+fyIcDrag()
+BEGIN
+  LOCAL dgT, dgM, dgM1, dgP;
+  dgT := TICKS;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    IF SIZE(dgM1) > 0 THEN
+      dgP := MAX(1, MIN(10000, ROUND(10 ^ MAX(0, MIN(4, fyGv(dgM1(1)))), 0)));
+      IF dgP <> fyIcP OR fyIcCo == 1 THEN
+        fyIcP := dgP; fyIcCo := 0;
+        fyIcCalc();
+        fyIcCvDraw();
+      END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// The curve's page: a drag or Left and Right move P; Esc, Enter or Back
+// go back to the rate page, which keeps P.  The nominal rate stays as
+// it is (NOM% becomes the typed row), and EFF% follows P.
+fyIcCurve()
+BEGIN
+  LOCAL cuGo, cuK;
+  IF fyIcLit == 3 THEN fyIcLit := 2; fyIcCalc(); END;
+  fyIcCvSet();
+  cuGo := 1;
+  WHILE cuGo == 1 DO
+    fyIcCvDraw();
+    cuK := fyPlotWait();
+    IF cuK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        IF MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN cuGo := 0; END;
+      ELSE
+        fyIcDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF cuK == 4 OR cuK == 30 THEN cuGo := 0; END;
+      IF cuK == 7 OR cuK == 8 THEN fyIcStep(cuK); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// The growth of 100 over one year (across, 0 to 1 year): a step each
+// time interest is paid, P times (blue; none at every instant), the
+// smooth curve of interest at every instant, 100 e^(r t) (magenta), and
+// the straight line of simple interest, 100 (1 + r t), which earns no
+// interest on interest (dashed gray).  The step at time t is 100 (1 +
+// r/P)^k for the k periods paid by then.
+fyIcGrDraw()
+BEGIN
+  LOCAL grR, grB, grS, grX, grT, grK;
+  LOCAL grY, grQ, grC, grV, grW, grU;
+  grR := fyIcN / 100;
+  grB := 100 * EXP(grR);
+  IF grB - 100 < 0.000001 THEN grB := 101; END;
+  grS := fyNice(grB - 100, 5);
+  grB := CEILING(grB / grS) * grS;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("100 over one year: what it is worth (up), and time (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(0, 1, 100, grB, 32, 176);
+  // ---- simple interest: a straight line ----
+  fyDash(fyGeo(1), ROUND(fyGy(100), 0), 312, ROUND(fyGy(100 + fyIcN), 0), fyGRAY);
+  // ---- at every instant: the smooth curve ----
+  grQ := -1;
+  FOR grX FROM fyGeo(1) TO 312 DO
+    grT := (grX - fyGeo(1)) / (312 - fyGeo(1));
+    grY := MAX(32, MIN(176, ROUND(fyGy(100 * EXP(grR * grT)), 0)));
+    IF grQ >= 0 THEN LINE_P(G1, grX - 1, grQ, grX, grY, fyMAG); END;
+    grQ := grY;
+  END;
+  // ---- P times a year: the steps ----
+  IF fyIcCo == 0 THEN
+    grQ := -1;
+    grW := LNP1(grR / fyIcP);
+    FOR grX FROM fyGeo(1) TO 312 DO
+      grT := (grX - fyGeo(1)) / (312 - fyGeo(1));
+      grK := FLOOR(grT * fyIcP + 0.000000001);
+      grY := MAX(32, MIN(176, ROUND(fyGy(100 * EXP(grK * grW)), 0)));
+      IF grQ >= 0 THEN
+        LINE_P(G1, grX - 1, grQ, grX, grQ, fyBLUE);
+        LINE_P(G1, grX, grQ, grX, grY, fyBLUE);
+        LINE_P(G1, grX - 1, grQ + 1, grX, grQ + 1, fyBLUE);
+      END;
+      grQ := grY;
+    END;
+    fyDot(312, fyGy(100 + fyIcE), 3, fyRED);
+    grU := "Blue: " + fyIcHow(fyIcP) + ", 100 grows to " + fyDecE(100 + fyIcE, fyIcEr, 4);
+  ELSE
+    fyDot(312, fyGy(100 + fyIcE), 3, fyRED);
+    grU := "At every instant, 100 grows to " + fyDecE(100 + fyIcE, fyIcEr, 4);
+  END;
+  TEXTOUT_P(grU, G1, 6, 13, 1, fyBLK, 308);
+  grV := 100 * EXPM1(grR);
+  grC := "Magenta: every instant, " + fyDecE(100 + grV, 0.000000001 * MAX(1, grV), 4) + ".  Gray: simple, " + fyRate(100 + fyIcN);
+  TEXTOUT_P(grC, G1, 6, 191, 1, fyMAG, 308);
+  TEXTOUT_P("Left/Right = fewer or more times a year, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "", "Back"});
+END;
+
+// The growth page: Left and Right step P; Esc, Enter or Back go back.
+fyIcGrow()
+BEGIN
+  LOCAL gwGo, gwK;
+  IF fyIcLit == 3 THEN fyIcLit := 2; fyIcCalc(); END;
+  gwGo := 1;
+  WHILE gwGo == 1 DO
+    fyIcGrDraw();
+    gwK := fyWaitAny();
+    IF gwK == -1 THEN
+      IF fyTY >= 218 AND MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN gwGo := 0; END;
+    ELSE
+      IF gwK == 4 OR gwK == 30 THEN gwGo := 0; END;
+      IF gwK == 7 OR gwK == 8 THEN fyIcStep(gwK); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Two help pages for the rate page; Esc goes back from either.
+fyIcHelp()
+BEGIN
+  LOCAL hiK;
+  fyPage("Interest rates help 1/2: Nominal, effective", fyBLUE, fyLBLU);
+  fyLn("A nominal rate is the rate a year that a bank states, such", 30, fyBLK);
+  fyLn("as 6.7% a year compounded quarterly: each quarter pays", 43, fyBLK);
+  fyLn("6.7/4 = 1.675%, and the next quarter pays interest on that", 56, fyBLK);
+  fyLn("interest too.", 69, fyBLK);
+  fyLn("The effective rate is the rate that, paid once at the end", 87, fyBLUE);
+  fyLn("of the year, gives the same money: 6.87% for that bank.", 100, fyBLUE);
+  fyLn("It compares banks that compound differently.", 113, fyBLUE);
+  fyLn("Type NOM% and EFF% is worked out; type EFF% and NOM%", 131, fyGRN);
+  fyLn("is worked out (the orange row).  P is how many times a", 144, fyGRN);
+  fyLn("year the interest is paid; Cont pays it at every instant.", 157, fyGRN);
+  fyLn("The menu keeps EFF% and works out NOM%, for a new P.", 175, fyMAG);
+  hiK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF hiK == 4 THEN RETURN 0; END;
+  fyPage("Interest rates help 2/2: The two plots", fyBLUE, fyWHT);
+  fyLn("Curve draws EFF% against P, from 1 to 10,000 times a", 30, fyBLUE);
+  fyLn("year, on a scale of powers of ten.  It rises quickly, then", 43, fyBLUE);
+  fyLn("levels off at the green line: the rate paid at every", 56, fyBLUE);
+  fyLn("instant, 100 (e^(NOM%/100) - 1).  Drag a finger along it.", 69, fyBLUE);
+  fyLn("Grow draws 100 over one year: a step each time interest", 87, fyMAG);
+  fyLn("is paid (blue), the smooth curve of interest at every", 100, fyMAG);
+  fyLn("instant (magenta), and the straight line of simple interest", 113, fyMAG);
+  fyLn("(gray), which never earns interest on interest.", 126, fyMAG);
+  fyLn("From the formulas of the 17BII manual (Appendix B),", 162, fyGRAY);
+  fyLn("checked against the examples of the 17BII and 19BII", 175, fyGRAY);
+  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 188, fyGRAY);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the rate page.
+fyIcMenu()
+BEGIN
+  LOCAL imI;
+  imI := 0;
+  CHOOSE(imI, "Interest rates", {IFTE(fyIcLit == 2, "Keep EFF%, work out NOM%", "Keep NOM%, work out EFF%"),
+    IFTE(fyIcCo == 1, "Compound P times a year (PER)", "Compound continuously (CONT)"), "Examples", "EFF% against P (the curve)",
+    "100 growing over a year", "Help"});
+  fyAfter();
+  IF imI == 1 THEN fyIcLit := 5 - fyIcLit; fyIcCalc(); END;
+  IF imI == 2 THEN fyIcCo := 1 - fyIcCo; fyIcCalc(); END;
+  IF imI == 3 THEN fyIcEx(); END;
+  IF imI == 4 THEN fyIcCurve(); END;
+  IF imI == 5 THEN fyIcGrow(); END;
+  IF imI == 6 THEN fyIcHelp(); END;
+  RETURN 1;
+END;
+
+// The rate page: returns when the student goes back to FinanceLab's
+// menu (Esc).
+fyIcnv()
+BEGIN
+  LOCAL icK, icM, icM1, icGo, icAct, icX;
+  LOCAL icY;
+  icGo := 1;
+  WHILE icGo == 1 DO
+    REPEAT icK := GETKEY; UNTIL icK == -1;
+    fyDrain();
+    fyIcVals();
+    fyIcDraw();
+    REPEAT
+      icK := GETKEY;
+      icM := MOUSE;
+      icM1 := icM(1);
+    UNTIL icK > -1 OR SIZE(icM1) > 0;
+    // icAct: 1 to 3 a row, 4 Cont, 5 the curve, 6 the growth, 7 the menu
+    icAct := 0;
+    IF SIZE(icM1) > 0 THEN
+      icX := icM1(1); icY := icM1(2);
+      fyDrain();
+      IF icY >= 218 THEN
+        icAct := MIN(6, IP(icX / 53.4) + 1);
+      ELSE
+        IF icY >= 26 AND icY < 95 THEN icAct := IP((icY - 26) / 23) + 1; END;
+      END;
+    ELSE
+      IF icK == 4 THEN icGo := 0; END;
+      IF icK == 30 THEN icAct := 7; END;
+    END;
+    IF icAct >= 1 AND icAct <= 3 THEN fyIcType(icAct); END;
+    IF icAct == 4 THEN fyIcCo := 1 - fyIcCo; fyIcCalc(); END;
+    IF icAct == 5 THEN fyIcCurve(); END;
+    IF icAct == 6 THEN fyIcGrow(); END;
+    IF icAct == 7 THEN fyIcMenu(); END;
+  END;
+  fyIcVals();
+END;
+
+// ------------------------------------------------------------
+// DEPRECIATION: THE ARITHMETIC
+// ------------------------------------------------------------
+
+// A number to six significant digits (0 stays 0), through a power of
+// ten, so that ROUND never takes a negative number of places (on the
+// Prime a negative number of places means significant digits); as
+// LRLab's lrR6.
+fyDpR6(r6V)
+BEGIN
+  LOCAL r6K;
+  IF r6V == 0 THEN RETURN 0; END;
+  r6K := fyPw(ABS(r6V)) - 5;
+  RETURN ROUND(r6V / 10 ^ r6K, 0) * 10 ^ r6K;
+END;
+
+// A product and its rounding error, {p, e} with a b = p + e: p has the
+// calculator's 12 digits, and e is found from products of six-digit
+// parts of a and b, each of which fits in 12 digits (Dekker's product,
+// as LRLab's lrZ2 finds it).
+fyDpTP(tpA, tpB)
+BEGIN
+  LOCAL tpP, tpAh, tpAl, tpBh, tpBl;
+  tpP := tpA * tpB;
+  tpAh := fyDpR6(tpA); tpAl := tpA - tpAh;
+  tpBh := fyDpR6(tpB); tpBl := tpB - tpBh;
+  RETURN {tpP, (((tpAh * tpBh - tpP) + tpAh * tpBl) + tpAl * tpBh) + tpAl * tpBl};
+END;
+
+// qcD qcA / qcB rounded to a whole number, a half up, exactly, for whole
+// numbers qcD (at most 99,999,999,999, a sum of money in cents) and 0 <=
+// qcA <= qcB <= 2,550: qcD is divided by qcB with its remainder, and
+// every product here fits in 12 digits.  Straight line and the sum of
+// the years' digits use it, because their remaining values are such
+// fractions of BASIS - SALV and often fall exactly on half a cent.
+fyDpQ(qcD, qcA, qcB)
+BEGIN
+  LOCAL qcH, qcR, qcU, qcV;
+  qcH := IP(qcD / qcB);
+  qcR := qcD - qcH * qcB;
+  IF qcR < 0 THEN qcH := qcH - 1; qcR := qcR + qcB; END;
+  IF qcR >= qcB THEN qcH := qcH + 1; qcR := qcR - qcB; END;
+  qcU := IP(qcR * qcA / qcB);
+  qcV := qcR * qcA - qcU * qcB;
+  IF qcV < 0 THEN qcU := qcU - 1; qcV := qcV + qcB; END;
+  IF qcV >= qcB THEN qcU := qcU + 1; qcV := qcV - qcB; END;
+  IF 2 * qcV >= qcB THEN qcU := qcU + 1; END;
+  RETURN qcH * qcA + qcU;
+END;
+
+// BASIS (dbBc cents) times (dbA / dbB)^j, rounded to a whole number of
+// cents, a half up, for j from 0 to dbN, as a list.  The ratio and its
+// powers are kept as two parts, {high, low}, to about 24 digits
+// (Dekker's product, fyDpTP), so that the cents are those of the exact
+// value even for a BASIS of hundreds of millions, where 12 digits keep
+// only a tenth of a cent and lose more with each power.  A value of
+// exactly half a cent is found apart, in whole numbers, because there
+// even 24 digits can land a hair below the half (Codex's review of
+// pull request #86: BASIS 999,951,950.00, LIFE 19, FACT% 3, whose RDV
+// after year 2 is 99,679,669,995.5 cents).  With the ratio in lowest
+// terms, u / v, the value BASIS u^j / v^j is a whole number of cents or
+// exactly half of one when v^j divides 2 BASIS; then 2 BASIS u^j / v^j,
+// at most 2 BASIS, is worked out in whole numbers that fit in 12 digits.
+fyDpDB(dbBc, dbA, dbB, dbN)
+BEGIN
+  LOCAL dbQh, dbQl, dbWh, dbWl, dbT, dbS;
+  LOCAL dbP, dbJ, dbL, dbK, dbFr, dbG;
+  LOCAL dbU, dbV, dbVj, dbX, dbY, dbI;
+  // the ratio in lowest terms, dbU / dbV (Euclid's way to the greatest
+  // common divisor); dbVj is v^j while it is at most 2 BASIS, else 0
+  dbVj := 0;
+  IF dbA > 0 THEN
+    dbU := dbA; dbV := dbB;
+    WHILE dbV > 0 DO dbG := dbU MOD dbV; dbU := dbV; dbV := dbG; END;
+    dbG := dbU;
+    dbU := dbA / dbG; dbV := dbB / dbG;
+    dbVj := 1;
+  END;
+  dbQh := dbA / dbB;
+  dbT := fyDpTP(dbQh, dbB);
+  dbQl := ((dbA - dbT(1)) - dbT(2)) / dbB;
+  dbWh := 1; dbWl := 0;
+  dbL := {dbBc};
+  FOR dbJ FROM 1 TO dbN DO
+    // the power times the ratio, as {high, low}
+    dbT := fyDpTP(dbWh, dbQh);
+    dbS := dbT(2) + dbWh * dbQl + dbWl * dbQh;
+    dbP := dbT(1) + dbS;
+    dbWl := dbS - (dbP - dbT(1));
+    dbWh := dbP;
+    // BASIS times the power, and its whole number of cents
+    dbT := fyDpTP(dbBc, dbWh);
+    dbS := dbT(2) + dbBc * dbWl;
+    dbK := FLOOR(dbT(1));
+    dbFr := (dbT(1) - dbK) + dbS;
+    dbX := dbK + FLOOR(dbFr + 0.5);
+    // a whole number of cents or exactly half of one: in whole numbers
+    IF dbVj > 0 THEN
+      dbVj := dbVj * dbV;
+      IF dbVj > 2 * dbBc THEN dbVj := 0; END;
+    END;
+    IF dbVj > 0 THEN
+      IF (2 * dbBc) MOD dbVj == 0 THEN
+        dbY := 2 * dbBc / dbVj;
+        FOR dbI FROM 1 TO dbJ DO dbY := dbY * dbU; END;
+        dbX := IP((dbY + 1) / 2);
+      END;
+    END;
+    dbL := CONCAT(dbL, {dbX});
+  END;
+  RETURN dbL;
+END;
+
+// The remaining depreciable value (RDV: what is still to be
+// depreciated, the book value less SALV) after each year j from 0 to
+// LIFE, in cents, for the three methods (17BII owner's manual, Appendix
+// B; 12c guide, Appendix E, page 255):
+//   SL    (BASIS - SALV) (LIFE - j) / LIFE
+//   SOYD  (BASIS - SALV) (LIFE - j)(LIFE - j + 1) / (LIFE (LIFE + 1))
+//   DB    BASIS (1 - FACT%/100/LIFE)^j - SALV, never below 0, and 0 after
+//         the last year, which takes what is left (17BII manual,
+//         Appendix B: "For the last year of depreciation, DB equals the
+//         remaining depreciable value for the prior year").
+// Each RDV is rounded to the cent, as the 17BII and 19BII round their
+// values inside (19BII owner's manual, page 141), and each year's
+// depreciation is the drop in RDV: the 17BII's camera then gives SOYD
+// 1,672.72 in year 3, as its manual prints (page 109), where (BASIS -
+// SALV) 8/55 is 1,672.727..., and the years add up to BASIS - SALV.
+fyDpCalc()
+BEGIN
+  LOCAL dcB, dcS, dcD, dcJ, dcL, dcQ;
+  dcB := ROUND(fyDpB * 100, 0); dcS := ROUND(fyDpS * 100, 0);
+  dcD := dcB - dcS; dcL := fyDpL;
+  fyDpRl := MAKELIST(fyDpQ(dcD, dcL - dcJ, dcL), dcJ, 0, dcL);
+  fyDpRs := MAKELIST(fyDpQ(dcD, (dcL - dcJ) * (dcL - dcJ + 1), dcL * (dcL + 1)), dcJ, 0, dcL);
+  dcQ := fyDpDB(dcB, 100 * dcL - fyDpF, 100 * dcL, dcL);
+  fyDpRd := MAKELIST(IFTE(dcJ == dcL, 0, MAX(0, dcQ(dcJ + 1) - dcS)), dcJ, 0, dcL);
+  fyLast := "DB " + fyF((fyDpRd(fyDpY) - fyDpRd(fyDpY + 1)) / 100, 2) + " in year " + fyNum(fyDpY);
+  RETURN 1;
+END;
+
+// The depreciation of year dyJ by method dyM (1 DB, 2 SOYD, 3 SL), and
+// the RDV after it, in money.
+fyDpYr(dyM, dyJ)
+BEGIN
+  LOCAL dyR;
+  IF dyM == 1 THEN dyR := fyDpRd; END;
+  IF dyM == 2 THEN dyR := fyDpRs; END;
+  IF dyM == 3 THEN dyR := fyDpRl; END;
+  RETURN {(dyR(dyJ) - dyR(dyJ + 1)) / 100, dyR(dyJ + 1) / 100};
+END;
+
+// FIN_DEPR in Home: {YR#, DB, SOYD, SL, then the RDV after that year by
+// DB, SOYD and SL}.
+fyDpVals()
+BEGIN
+  LOCAL dvA, dvB, dvC;
+  dvA := fyDpYr(1, fyDpY); dvB := fyDpYr(2, fyDpY); dvC := fyDpYr(3, fyDpY);
+  FIN_DEPR := {fyDpY, dvA(1), dvB(1), dvC(1), dvA(2), dvB(2), dvC(2)};
+END;
+
+// ------------------------------------------------------------
+// DEPRECIATION: THE PAGE
+// ------------------------------------------------------------
+
+fyDpDraw()
+BEGIN
+  LOCAL ddR, ddY, ddV, ddW, ddNm, ddUn;
+  LOCAL ddM, ddA, ddC, ddS, ddK;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Adapted from the HP 12C and the HP 17BII and 19BII DEPRC menu", G1, 1, 1, 1, fyBLUE, 319);
+  TEXTOUT_P("Three ways to spread a cost over the years of its life", G1, 6, 13, 1, fyGRAY, 308);
+  ddNm := {"BASIS", "SALV", "LIFE", "FACT%", "YR#"};
+  ddUn := {"the cost", "worth at the end", "years", "DB factor", "the year shown"};
+  FOR ddR FROM 1 TO 5 DO
+    ddY := 26 + 23 * (ddR - 1);
+    LINE_P(G1, 3, ddY + 21, 316, ddY + 21, fyGRID);
+    TEXTOUT_P(ddNm(ddR), G1, 9, ddY + 2, 3, fyBLUE, 70);
+    IF ddR == 1 THEN ddV := fyF(fyDpB, 2); END;
+    IF ddR == 2 THEN ddV := fyF(fyDpS, 2); END;
+    IF ddR == 3 THEN ddV := fyNum(fyDpL); END;
+    IF ddR == 4 THEN ddV := fyNum(fyDpF); END;
+    IF ddR == 5 THEN ddV := fyNum(fyDpY); END;
+    ddW := fyTWk(ddV, 3);
+    TEXTOUT_P(ddV, G1, 206 - ddW, ddY + 2, 3, fyBLK, ddW + 2);
+    TEXTOUT_P(ddUn(ddR), G1, 214, ddY + 5, 1, fyGRAY, 100);
+  END;
+  // ---- the year's table: each method's depreciation and the RDV after ----
+  RECT_P(G1, 3, 141, 316, 199, fyGRN, fyLGRN);
+  TEXTOUT_P("Year " + fyNum(fyDpY) + " of " + fyNum(fyDpL), G1, 8, 144, 1, fyBLK, 120);
+  TEXTOUT_P("this year", G1, 222 - fyTWk("this year", 1), 144, 1, fyGRAY, fyTWk("this year", 1) + 2);
+  TEXTOUT_P("left (RDV)", G1, 310 - fyTWk("left (RDV)", 1), 144, 1, fyGRAY, fyTWk("left (RDV)", 1) + 2);
+  ddM := {"DB, " + fyNum(fyDpF) + "%", "SOYD", "SL"};
+  ddC := {fyMAG, fyGRN, fyBLUE};
+  FOR ddK FROM 1 TO 3 DO
+    ddY := 144 + 13 * ddK;
+    ddA := fyDpYr(ddK, fyDpY);
+    TEXTOUT_P(ddM(ddK), G1, 8, ddY, 1, ddC(ddK), 100);
+    ddS := fyF(ddA(1), 2);
+    TEXTOUT_P(ddS, G1, 222 - fyTWk(ddS, 1), ddY, 1, ddC(ddK), fyTWk(ddS, 1) + 2);
+    ddS := fyF(ddA(2), 2);
+    TEXTOUT_P(ddS, G1, 310 - fyTWk(ddS, 1), ddY, 1, ddC(ddK), fyTWk(ddS, 1) + 2);
+  END;
+  TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"BASIS", "SALV", "LIFE", "FACT%", "YR#", "Plot"});
+END;
+
+// Types a row: BASIS (1), SALV (2), LIFE (3), FACT% (4) or YR# (5).
+fyDpType(dtR)
+BEGIN
+  LOCAL dtV, dtOK, dtT, dtH, dtL;
+  dtT := {"BASIS: what the asset cost", "SALV: worth at the end of LIFE", "LIFE: its useful life, in years",
+    "FACT%: declining-balance factor", "YR#: the year to show"};
+  dtH := {"0.01 to 999,999,999.99, to the cent", "0 to BASIS, to the cent", "A whole number of years, 1 to 50",
+    "A whole number, 1 to 200; 200 is double", "A whole number, 1 to LIFE"};
+  dtL := {"BASIS:", "SALV:", "LIFE:", "FACT%:", "YR#:"};
+  dtV := {fyDpB, fyDpS, fyDpL, fyDpF, fyDpY};
+  dtV := dtV(dtR);
+  dtOK := INPUT({{dtV,[0]}}, dtT(dtR), {dtL(dtR)}, {dtH(dtR)});
+  fyAfter();
+  IF dtOK == 0 THEN RETURN 0; END;
+  IF dtR <= 2 AND ABS(dtV * 100 - ROUND(dtV * 100, 0)) > 0.001 THEN
+    fyMsg(IFTE(dtR == 1, "BASIS", "SALV") + " is money, to the cent (at most two decimals), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 1 AND (dtV < 0.01 OR dtV > 999999999.99) THEN
+    fyMsg("BASIS must be from 0.01 to 999,999,999.99, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 1 AND dtV < fyDpS THEN
+    fyMsg("BASIS must be at least SALV (" + fyF(fyDpS, 2) + "), because an asset is not worth more at the end than it cost, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 2 AND (dtV < 0 OR dtV > fyDpB) THEN
+    fyMsg("SALV must be from 0 to BASIS (" + fyF(fyDpB, 2) + "), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 3 AND (dtV < 1 OR dtV > 50 OR FP(dtV) <> 0) THEN
+    fyMsg("LIFE must be a whole number of years, from 1 to 50, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 4 AND (dtV < 1 OR dtV > 200 OR FP(dtV) <> 0) THEN
+    fyMsg("FACT% must be a whole number from 1 to 200 (200 is double declining balance), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 5 AND (dtV < 1 OR dtV > fyDpL OR FP(dtV) <> 0) THEN
+    fyMsg("YR# must be a whole number from 1 to LIFE (" + fyNum(fyDpL) + "), so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dtR == 1 THEN fyDpB := ROUND(dtV, 2); END;
+  IF dtR == 2 THEN fyDpS := ROUND(dtV, 2); END;
+  IF dtR == 3 THEN fyDpL := dtV; fyDpY := MIN(fyDpY, fyDpL); END;
+  IF dtR == 4 THEN fyDpF := dtV; END;
+  IF dtR == 5 THEN fyDpY := dtV; END;
+  fyDpCalc();
+  RETURN 1;
+END;
+
+// One example: BASIS, SALV, LIFE, FACT% and the year.
+fyDpExSet(deB, deS, deL, deF, deY)
+BEGIN
+  fyDpB := deB; fyDpS := deS; fyDpL := deL; fyDpF := deF; fyDpY := deY;
+  fyDpCalc();
+END;
+
+// Five examples from the books, at the pages that print each answer.
+fyDpEx()
+BEGIN
+  LOCAL xeI;
+  xeI := 0;
+  CHOOSE(xeI, "Depreciation examples", {"12C p. 84: 200% DB, year 1", "19BII p. 142: SL, year 3", "17BII p. 109: SOYD, year 3",
+    "10bII+ p. 85: SOYD, year 3", "10bII+ p. 86: DB, no salvage"});
+  fyAfter();
+  IF xeI == 1 THEN fyDpExSet(10000, 500, 5, 200, 1); END;
+  IF xeI == 2 THEN fyDpExSet(10000, 500, 5, 200, 3); END;
+  IF xeI == 3 THEN fyDpExSet(12000, 500, 10, 200, 3); END;
+  IF xeI == 4 THEN fyDpExSet(4000, 1000, 4, 200, 3); END;
+  IF xeI == 5 THEN fyDpExSet(5000, 0, 7, 200, 3); END;
+  RETURN xeI;
+END;
+
+// ------------------------------------------------------------
+// DEPRECIATION: THE PLOT
+// ------------------------------------------------------------
+
+// The book value year by year (lines), or each year's depreciation
+// (bars), for the three methods: DB magenta, SOYD green, SL blue; the
+// year shown in red.  fyDpBar is 0 for the lines and 1 for the bars.
+fyDpPlDraw()
+BEGIN
+  LOCAL plJ, plK, plX, plY, plQ, plR;
+  LOCAL plC, plM, plA, plW, plH, plS;
+  LOCAL plB, plV, plT;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  plC := {fyMAG, fyGRN, fyBLUE};
+  IF fyDpBar == 0 THEN
+    TEXTOUT_P("Book value (up) at the end of each year (across)", G1, 1, 1, 1, fyBLUE, 319);
+    fyGridP(0, fyDpL, 0, CEILING(fyDpB / fyNice(fyDpB, 5)) * fyNice(fyDpB, 5), 32, 176);
+    // ---- SALV, dashed gray ----
+    plY := ROUND(fyGy(fyDpS), 0);
+    fyDash(fyGeo(1), plY, 312, plY, fyGRAY);
+    // ---- the year shown, in red ----
+    plX := ROUND(fyGx(fyDpY), 0);
+    fyDash(plX, 32, plX, 176, fyRED);
+    FOR plK FROM 3 DOWNTO 1 DO
+      IF plK == 1 THEN plR := fyDpRd; END;
+      IF plK == 2 THEN plR := fyDpRs; END;
+      IF plK == 3 THEN plR := fyDpRl; END;
+      plQ := -1;
+      FOR plJ FROM 0 TO fyDpL DO
+        plX := ROUND(fyGx(plJ), 0);
+        plY := ROUND(fyGy(fyDpS + plR(plJ + 1) / 100), 0);
+        IF plQ >= 0 THEN
+          LINE_P(G1, plA, plQ, plX, plY, plC(plK));
+          LINE_P(G1, plA, plQ + 1, plX, plY + 1, plC(plK));
+        END;
+        IF fyDpL <= 25 THEN fyDot(plX, plY, 2, plC(plK)); END;
+        plA := plX; plQ := plY;
+      END;
+    END;
+    plT := "Book value after year ";
+  ELSE
+    // ---- the bars: three for each year ----
+    plM := 0;
+    FOR plJ FROM 1 TO fyDpL DO
+      FOR plK FROM 1 TO 3 DO
+        plV := fyDpYr(plK, plJ);
+        plM := MAX(plM, plV(1));
+      END;
+    END;
+    IF plM <= 0 THEN plM := 1; END;
+    TEXTOUT_P("Each year's depreciation (up), year by year (across)", G1, 1, 1, 1, fyBLUE, 319);
+    // one step of the grid above the tallest bar, so that no bar meets the frame
+    fyGridP(0.5, fyDpL + 0.5, 0, (FLOOR(plM / fyNice(plM, 5)) + 1) * fyNice(plM, 5), 32, 176);
+    plW := MAX(1, IP((fyGx(1) - fyGx(0)) * 0.8 / 3));
+    plB := ROUND(fyGy(0), 0);
+    FOR plJ FROM 1 TO fyDpL DO
+      plX := ROUND(fyGx(plJ) - 1.5 * plW, 0);
+      FOR plK FROM 1 TO 3 DO
+        plV := fyDpYr(plK, plJ);
+        plH := ROUND(fyGy(plV(1)), 0);
+        IF plH < plB THEN RECT_P(G1, plX + (plK - 1) * plW, plH, plX + plK * plW - 1, plB - 1, plC(plK), plC(plK)); END;
+      END;
+      IF plJ == fyDpY THEN fyBox(plX - 2, 33, plX + 3 * plW + 1, plB, fyRED); END;
+    END;
+    plT := "Depreciation in year ";
+  END;
+  TEXTOUT_P(plT + fyNum(fyDpY) + " of " + fyNum(fyDpL) + ":", G1, 6, 13, 1, fyBLK, 160);
+  // ---- that year's three numbers, each in its method's colour ----
+  plX := 6;
+  FOR plK FROM 1 TO 3 DO
+    plV := fyDpYr(plK, fyDpY);
+    IF fyDpBar == 0 THEN plS := fyF(fyDpS + plV(2), 2); ELSE plS := fyF(plV(1), 2); END;
+    plS := IFTE(plK == 1, "DB ", IFTE(plK == 2, "SOYD ", "SL ")) + plS;
+    TEXTOUT_P(plS, G1, plX, 191, 1, plC(plK), fyTW(plS) + 2);
+    plX := plX + fyTW(plS) + 12;
+  END;
+  TEXTOUT_P("Tap a year or Left/Right = the year, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({IFTE(fyDpBar == 0, "Bars", "Lines"), "", "", "", "", "Back"});
+END;
+
+// The plot's page: a tap (or a finger moved across) chooses a year,
+// Left and Right step it, Lines and Bars switch the plot; Esc, Enter or
+// Back go back to the page, which keeps the year.
+fyDpPlot()
+BEGIN
+  LOCAL ppGo, ppK, ppS, ppT, ppM, ppM1;
+  LOCAL ppY;
+  ppGo := 1;
+  WHILE ppGo == 1 DO
+    fyDpPlDraw();
+    ppK := fyPlotWait();
+    IF ppK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        ppS := MIN(6, IP(fyTX / 53.4) + 1);
+        IF ppS == 6 THEN ppGo := 0; END;
+        IF ppS == 1 THEN fyDpBar := 1 - fyDpBar; END;
+      ELSE
+        // the year follows the finger until it lifts (20 seconds at most)
+        ppT := TICKS;
+        REPEAT
+          ppM := MOUSE;
+          ppM1 := ppM(1);
+          IF SIZE(ppM1) > 0 THEN
+            ppY := MAX(1, MIN(fyDpL, ROUND(fyGv(ppM1(1)), 0)));
+            IF ppY <> fyDpY THEN fyDpY := ppY; fyDpCalc(); fyDpPlDraw(); END;
+          END;
+        UNTIL SIZE(ppM1) == 0 OR TICKS - ppT > 20000;
+        fyDrain();
+      END;
+    ELSE
+      IF ppK == 4 OR ppK == 30 THEN ppGo := 0; END;
+      IF ppK == 7 AND fyDpY > 1 THEN fyDpY := fyDpY - 1; fyDpCalc(); END;
+      IF ppK == 8 AND fyDpY < fyDpL THEN fyDpY := fyDpY + 1; fyDpCalc(); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Two help pages for the depreciation page; Esc goes back from either.
+fyDpHelp()
+BEGIN
+  LOCAL hdK;
+  fyPage("Depreciation help 1/2: Three methods", fyBLUE, fyLBLU);
+  fyLn("Depreciation spreads what a machine, a vehicle or a", 30, fyBLK);
+  fyLn("building cost (BASIS) over its useful life (LIFE), down to", 43, fyBLK);
+  fyLn("what it will be worth at the end (SALV, the salvage value).", 56, fyBLK);
+  fyLn("SL, straight line: the same amount each year.", 74, fyBLUE);
+  fyLn("SOYD, the sum of the years' digits: for a life of 5 years,", 92, fyGRN);
+  fyLn("the years take 5, 4, 3, 2 and 1 fifteenths of BASIS - SALV,", 105, fyGRN);
+  fyLn("because 5 + 4 + 3 + 2 + 1 = 15.", 118, fyGRN);
+  fyLn("DB, declining balance: each year takes FACT%/LIFE of what", 136, fyMAG);
+  fyLn("is left of the cost (200% is double declining balance),", 149, fyMAG);
+  fyLn("never below SALV, and the last year takes what is left.", 162, fyMAG);
+  hdK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+  IF hdK == 4 THEN RETURN 0; END;
+  fyPage("Depreciation help 2/2: RDV and the plot", fyBLUE, fyWHT);
+  fyLn("RDV, the remaining depreciable value, is what is still to", 30, fyBLK);
+  fyLn("be depreciated: the book value less SALV.  Each RDV is", 43, fyBLK);
+  fyLn("rounded to the cent, as the 17BII and 19BII round it, and", 56, fyBLK);
+  fyLn("each year's amount is the drop in RDV, so the years add", 69, fyBLK);
+  fyLn("up to BASIS - SALV exactly.", 82, fyBLK);
+  fyLn("Plot draws the book value at the end of each year for", 100, fyBLUE);
+  fyLn("the three methods; Bars draws each year's amount.  Tap", 113, fyBLUE);
+  fyLn("a year, or use Left and Right.", 126, fyBLUE);
+  fyLn("From the formulas of the 17BII manual (Appendix B) and", 162, fyGRAY);
+  fyLn("the 12c guide (Appendix E), checked against the examples", 175, fyGRAY);
+  fyLn("of the 12c guide, the 17BII, 19BII and 10bII+ manuals.", 188, fyGRAY);
+  fyPgEnd("2/2, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the depreciation page.
+fyDpMenu()
+BEGIN
+  LOCAL dmI;
+  dmI := 0;
+  CHOOSE(dmI, "Depreciation", {"Examples", "Book value year by year (plot)", "Help"});
+  fyAfter();
+  IF dmI == 1 THEN fyDpEx(); END;
+  IF dmI == 2 THEN fyDpPlot(); END;
+  IF dmI == 3 THEN fyDpHelp(); END;
+  RETURN 1;
+END;
+
+// The depreciation page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyDeprc()
+BEGIN
+  LOCAL dpK, dpM, dpM1, dpGo, dpAct, dpX;
+  LOCAL dpY;
+  dpGo := 1;
+  WHILE dpGo == 1 DO
+    REPEAT dpK := GETKEY; UNTIL dpK == -1;
+    fyDrain();
+    fyDpVals();
+    fyDpDraw();
+    REPEAT
+      dpK := GETKEY;
+      dpM := MOUSE;
+      dpM1 := dpM(1);
+    UNTIL dpK > -1 OR SIZE(dpM1) > 0;
+    // dpAct: 1 to 5 a row (its soft key or the row), 6 the plot, 7 the menu
+    dpAct := 0;
+    IF SIZE(dpM1) > 0 THEN
+      dpX := dpM1(1); dpY := dpM1(2);
+      fyDrain();
+      IF dpY >= 218 THEN
+        dpAct := MIN(6, IP(dpX / 53.4) + 1);
+      ELSE
+        IF dpY >= 26 AND dpY < 141 THEN dpAct := IP((dpY - 26) / 23) + 1; END;
+      END;
+    ELSE
+      IF dpK == 4 THEN dpGo := 0; END;
+      IF dpK == 30 THEN dpAct := 7; END;
+    END;
+    IF dpAct >= 1 AND dpAct <= 5 THEN fyDpType(dpAct); END;
+    IF dpAct == 6 THEN fyDpPlot(); END;
+    IF dpAct == 7 THEN fyDpMenu(); END;
+  END;
+  fyDpVals();
+END;
+
+
