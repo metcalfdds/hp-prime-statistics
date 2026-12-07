@@ -102,8 +102,8 @@ Roger's exact words, 07:09 Central, after T-003's first comparison with PSPP: "I
 And at 07:11 Central: "Also keep the differences you found and note them in our prose"
 
 How this is carried out:
-- "That section on differences in textbooks" is Appendix D, "Where and why the textbooks differ." It gets a new paragraph saying that software can differ too, even programs that are meant to work alike, and a second table of the places where our *Statisticles* and PSPP compute a statistic by different rules. The draft text is items 12 to 18 of `editorial/integration/Next_draft_corrections_Part_I_v2.md` in the private repository, for the next draft. Those items also add one sentence each to Chapters 3, 14 and 15 and to Appendix A, and change the Preface's sentence on Appendix D.
+- "That section on differences in textbooks" is Appendix D, "Where and why the textbooks differ." It gets a new paragraph saying that software can differ too, even programs that are meant to work alike, and a second table of the places where our *Statisticles* and PSPP compute a statistic by different rules. The draft text is items 12 to 18 of `editorial/integration/Next_draft_corrections_Part_I_v3.md` in the private repository (version 3, commit `f3ba9fd`, has the wording that ChatGPT's review asked for), for the next draft. Those items also add one sentence each to Chapters 3, 14 and 15 and to Appendix A, and change the Preface's sentence on Appendix D.
 - The programs keep their rules: RankLab's continuity correction, AnovaLab's Brown-Forsythe form of Levene's test, FitCheck's moment forms of skewness and kurtosis, AgreeLab's standard error of kappa (Fleiss, Cohen and Everitt, 1969), and ChiTable's z of 1.959964. No program is changed to match PSPP.
-- The second batch of comparisons is in T-003's report, version 2 (`reports/T-003_claude_report_2026-12-07_v2.md`, section 4).
+- The second batch of comparisons is in T-003's report, version 3 (`reports/T-003_claude_report_2026-12-07_v3.md`, section 4), which answers ChatGPT's review of version 2.
 - The text says "PSPP" wherever only PSPP was checked, and "SPSS" only where SPSS itself was seen.
 
