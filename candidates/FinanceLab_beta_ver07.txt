@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver06
+// FINANCELAB - beta ver07
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
 //   title for the book's section, 6 Dec 2026), on nine pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
@@ -35,7 +35,7 @@
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e); see its change
 //   note for what has run on the HP Prime Virtual Calculator.  Not yet
-//   on a G1 or a G2.  verify_FinanceLab_beta_ver06.py checks every
+//   on a G1 or a G2.  verify_FinanceLab_beta_ver07.py checks every
 //   number against mpmath at 50 digits and against the worked examples
 //   of HP's 12c platinum user's guide, the HP 17BII and 19BII owner's
 //   manuals and the HP 10bII+ user's guide.
@@ -49,7 +49,8 @@
 //   FIN_ICNV {NOM%, EFF%, P (0 at every instant)}, FIN_DEPR {YR#, DB,
 //   SOYD, SL, then the RDV after that year by DB, SOYD and SL},
 //   FIN_FCST {model, M, B, CORR, x, y}, FIN_EOQ {FIXCO, SALES, CARY%,
-//   PRICE, EOQ} and FIN_BKEV {UNITS, PRICE, COST, FIXED, PROFIT}.
+//   PRICE, EOQ} and FIN_BKEV {UNITS, PRICE, COST, FIXED, PROFIT}, which
+//   is {} when the value asked for could not be worked out.
 //
 // THE FIVE REGISTERS (as on the 12C)
 //   n    the number of periods (a fraction means an odd first period)
@@ -193,6 +194,21 @@
 //   three new pages, Help is item 8 (it was 7), and Quit, which was
 //   item 8, has gone: Cancel or Esc on the menu ends the program, as
 //   the menu's title says.
+//
+// beta ver07 (6 Dec 2026): round 65, three faults that Codex's review
+//   of pull request #87 found in beta ver06, mended:
+//   - A forecast below 2E-478 was given as 0 (an EXP fit through
+//     (0, 1) and (1, 0.5) gave y = 0 at x = 1,600, where y is about
+//     2.2E-482).  It is now refused in a sentence, as a forecast above
+//     5E477 was already, and a B of EXP or PWR beyond those two
+//     numbers goes into FIN_FCST as the text the page shows, e^(b),
+//     where it went in as 0.
+//   - FIN_BKEV kept an old value when no value could be worked out,
+//     and its five numbers then did not fit together.  It is now {}.
+//   - With FIXED worked out below 0, Chart drew the break-even point
+//     far to the left of the chart, and its dashed line was about 18
+//     million dashes long.  The chart is now refused, as the page
+//     already says that no business has such a value.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -4863,7 +4879,8 @@ END;
 
 // The curve of model cvM with the fit cvF at x = cvX, for the plot:
 // {1, y}, {0} where the model has no value (x not above 0 for LOG and
-// PWR), or {2} where y is beyond the Prime's numbers.
+// PWR), or {2} where y is above 5E477.  A y below 2E-478 is drawn at 0,
+// which is the same pixel: a plot's y range is never less than 0.0001.
 fyFcCv(cvM, cvF, cvX)
 BEGIN
   LOCAL cvU, cvW;
@@ -4881,7 +4898,11 @@ END;
 // from y (fcD = 2), for the value fcV, through the differences from the
 // first pair: w = W1 + (mean of w - W1) + M ((u - U1) - mean of u - U1),
 // and the other way, so that no large b is added to a large M u.
-// Returns {value, bound}, or {} with the reason in fyFcWhy.
+// Returns {value, bound}, or {} with the reason in fyFcWhy.  A value
+// e^w is worked out for w from -1,100 to 1,100 (2E-478 to 5E477), and
+// refused in a sentence beyond, never given as 0 (beta ver07, after
+// Codex's review of pull request #87): the Prime holds 1E-499, but the
+// bound, a 1E-10 part of the value, would round to 0 below 1E-489.
 fyFcGo(fcM, fcF, fcD, fcV)
 BEGIN
   LOCAL fcU, fcW, fcE, fcMm, fcR, fcD1;
@@ -4899,10 +4920,13 @@ BEGIN
     fcE := 0.0000000001 * (fcRn * fcF(13) + ABS(fcW) + ABS(fcMm) * (ABS(fcU - fcF(6)) + fcRn * fcF(12) + fcF(19) * (ABS(fcU) + fcF(10)))) + fcF(5) * ABS(fcD1);
     IF fcM <= 2 THEN RETURN {fcW, fcE}; END;
     IF fcW > 1100 THEN
-      fyFcWhy := "That y is too large for the Prime's numbers.";
+      fyFcWhy := "That y is above 5E477, too large to show.";
       RETURN {};
     END;
-    IF fcW < -1100 THEN RETURN {0, 0}; END;
+    IF fcW < -1100 THEN
+      fyFcWhy := "That y is below 2E-478, too small to show.";
+      RETURN {};
+    END;
     fcR := EXP(fcW);
     RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
   END;
@@ -4921,10 +4945,13 @@ BEGIN
   fcE := 0.0000000001 * (ABS(fcU) + fcRn * fcF(12) + (ABS(fcW - fcF(7)) + fcRn * fcF(13) + fcF(20) * (ABS(fcW) + fcF(11))) / ABS(fcMm)) + ABS(fcD1) * fcF(5) / (fcMm * fcMm);
   IF fcM == 1 OR fcM == 3 THEN RETURN {fcU, fcE}; END;
   IF fcU > 1100 THEN
-    fyFcWhy := "That x is too large for the Prime's numbers.";
+    fyFcWhy := "That x is above 5E477, too large to show.";
     RETURN {};
   END;
-  IF fcU < -1100 THEN RETURN {0, 0}; END;
+  IF fcU < -1100 THEN
+    fyFcWhy := "That x is below 2E-478, too small to show.";
+    RETURN {};
+  END;
   fcR := EXP(fcU);
   RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
 END;
@@ -4982,11 +5009,18 @@ END;
 // FIN_FCST in Home: {model (1 LIN, 2 LOG, 3 EXP, 4 PWR), M, B, CORR (2
 // when there is none), x, y} of the forecast; without x and y when
 // there is no forecast, and {model} alone when the model cannot be
-// fitted.
+// fitted.  Where B of EXP or PWR is above 5E477 or below 2E-478, its
+// place holds the text the page shows, "e^(b)", and never a 0 (beta
+// ver07, after Codex's review of pull request #87).
 fyFcVals()
 BEGIN
+  LOCAL fvB;
   FIN_FCST := {fyFcMd};
-  IF fyFcOK >= 1 THEN FIN_FCST := {fyFcMd, fyFcF(1), fyFcF(3), fyFcF(4)}; END;
+  IF fyFcOK >= 1 THEN
+    fvB := fyFcF(3);
+    IF fyFcF(16) == 1 THEN fvB := "e^(" + fyV4(fyFcF(2), fyFcF(14)) + ")"; END;
+    FIN_FCST := {fyFcMd, fyFcF(1), fvB, fyFcF(4)};
+  END;
   IF fyFcOK == 1 THEN FIN_FCST := CONCAT(FIN_FCST, {fyFcXv, fyFcYv}); END;
 END;
 
@@ -5996,10 +6030,14 @@ BEGIN
   RETURN 1;
 END;
 
-// FIN_BKEV in Home: {UNITS, PRICE, COST, FIXED, PROFIT}.
+// FIN_BKEV in Home: {UNITS, PRICE, COST, FIXED, PROFIT}, and {} when
+// the orange row could not be worked out, because that row then still
+// holds the value worked out before, which does not fit the other four
+// (beta ver07, after Codex's review of pull request #87).
 fyBeVals()
 BEGIN
-  FIN_BKEV := fyBeV;
+  FIN_BKEV := {};
+  IF fyBeOK <> 0 THEN FIN_BKEV := fyBeV; END;
 END;
 
 fyBeDraw()
@@ -6101,12 +6139,20 @@ END;
 // The chart's ranges: units from 0 to twice the break-even point or a
 // quarter more than UNITS, whichever is more; money from 0 to the
 // larger of revenue and cost there.  Returns 1, or 0 after a sentence
-// when these pass 100,000,000,000.
+// when a value could not be worked out, when the value worked out is
+// below 0 (beta ver07, after Codex's review of pull request #87: a
+// FIXED below 0 put the break-even point far to the left of the chart,
+// and its dashed line was millions of dashes long), or when these
+// pass 100,000,000,000.
 fyBeChSet()
 BEGIN
   LOCAL bsD, bsX, bsY;
   IF fyBeOK == 0 THEN
     fyMsg("The chart needs every value, and " + fyBeNm(fyBeLit) + " could not be worked out, so no chart was drawn.");
+    RETURN 0;
+  END;
+  IF fyBeOK == 2 THEN
+    fyMsg("The chart needs values that a business can have, and " + fyBeNm(fyBeLit) + " came out below 0, so no chart was drawn.");
     RETURN 0;
   END;
   bsD := fyBeV(2) - fyBeV(3);
@@ -6169,8 +6215,12 @@ BEGIN
     chE := fyBeV(4) / chD;
     chX := ROUND(fyGx(chE), 0);
     chY := ROUND(fyGy(fyBeV(2) * chE), 0);
-    fyDash(chX, chY, chX, 176, fyGRN);
-    fyDot(chX, chY, 4, fyGRN);
+    // inside the chart, as fyBeChSet's ranges make it; never a dashed
+    // line from far outside it
+    IF chX >= fyGeo(1) AND chX <= 312 AND chY >= 32 AND chY <= 176 THEN
+      fyDash(chX, chY, chX, 176, fyGRN);
+      fyDot(chX, chY, 4, fyGRN);
+    END;
     chS := "Break-even at " + fyV4(chE, 0.0000000003 * chE) + " units (green): revenue = cost";
   ELSE
     chS := "No break-even: each unit costs at least its price";
@@ -6437,7 +6487,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver06", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver07", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
   TEXTOUT_P("Nine pages, from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);
   TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 66, 1, fyBLUE, 292);
