@@ -560,15 +560,33 @@ BEGIN
 END;
 
 // BASIS (dbBc cents) times (dbA / dbB)^j, rounded to a whole number of
-// cents, for j from 0 to dbN, as a list.  The ratio and its powers are
-// kept as two parts, {high, low}, to about 24 digits (Dekker's product,
-// fyDpTP), so that the cents are those of the exact value even for a
-// BASIS of hundreds of millions, where 12 digits keep only a tenth of a
-// cent and lose more with each power.
+// cents, a half up, for j from 0 to dbN, as a list.  The ratio and its
+// powers are kept as two parts, {high, low}, to about 24 digits
+// (Dekker's product, fyDpTP), so that the cents are those of the exact
+// value even for a BASIS of hundreds of millions, where 12 digits keep
+// only a tenth of a cent and lose more with each power.  A value of
+// exactly half a cent is found apart, in whole numbers, because there
+// even 24 digits can land a hair below the half (Codex's review of
+// pull request #86: BASIS 999,951,950.00, LIFE 19, FACT% 3, whose RDV
+// after year 2 is 99,679,669,995.5 cents).  With the ratio in lowest
+// terms, u / v, the value BASIS u^j / v^j is a whole number of cents or
+// exactly half of one when v^j divides 2 BASIS; then 2 BASIS u^j / v^j,
+// at most 2 BASIS, is worked out in whole numbers that fit in 12 digits.
 fyDpDB(dbBc, dbA, dbB, dbN)
 BEGIN
   LOCAL dbQh, dbQl, dbWh, dbWl, dbT, dbS;
-  LOCAL dbP, dbJ, dbL, dbK, dbFr;
+  LOCAL dbP, dbJ, dbL, dbK, dbFr, dbG;
+  LOCAL dbU, dbV, dbVj, dbX, dbY, dbI;
+  // the ratio in lowest terms, dbU / dbV (Euclid's way to the greatest
+  // common divisor); dbVj is v^j while it is at most 2 BASIS, else 0
+  dbVj := 0;
+  IF dbA > 0 THEN
+    dbU := dbA; dbV := dbB;
+    WHILE dbV > 0 DO dbG := dbU MOD dbV; dbU := dbV; dbV := dbG; END;
+    dbG := dbU;
+    dbU := dbA / dbG; dbV := dbB / dbG;
+    dbVj := 1;
+  END;
   dbQh := dbA / dbB;
   dbT := fyDpTP(dbQh, dbB);
   dbQl := ((dbA - dbT(1)) - dbT(2)) / dbB;
@@ -586,7 +604,20 @@ BEGIN
     dbS := dbT(2) + dbBc * dbWl;
     dbK := FLOOR(dbT(1));
     dbFr := (dbT(1) - dbK) + dbS;
-    dbL := CONCAT(dbL, {dbK + FLOOR(dbFr + 0.5)});
+    dbX := dbK + FLOOR(dbFr + 0.5);
+    // a whole number of cents or exactly half of one: in whole numbers
+    IF dbVj > 0 THEN
+      dbVj := dbVj * dbV;
+      IF dbVj > 2 * dbBc THEN dbVj := 0; END;
+    END;
+    IF dbVj > 0 THEN
+      IF (2 * dbBc) MOD dbVj == 0 THEN
+        dbY := 2 * dbBc / dbVj;
+        FOR dbI FROM 1 TO dbJ DO dbY := dbY * dbU; END;
+        dbX := IP((dbY + 1) / 2);
+      END;
+    END;
+    dbL := CONCAT(dbL, {dbX});
   END;
   RETURN dbL;
 END;

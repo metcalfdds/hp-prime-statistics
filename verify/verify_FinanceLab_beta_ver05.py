@@ -33,7 +33,8 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
   N5 the two new pages: every interest-rate conversion and every year of depreciation that the 12c guide, the 17BII and 19BII
      manuals and the 10bII+ guide print (round63/icnv_deprc_reference_v1.py); 3,000 random rates in a model of the 12 digits
      (round63/icnv_deprc12_model_v1.py) within the bound the program uses; 1,500 random assets whose every remaining value is the
-     exact cents, in the harness and in the 12 digits; each page through its keys, its menu, examples, plots and help.
+     exact cents, in the harness and in the 12 digits; each page through its keys, its menu, examples, plots and help.  ND2b and
+     ND2c test values that fall exactly on half a cent, in any year: ND2c is the example of Codex's review of pull request #86.
   R  the build: make_financelab_ver05.py's 18 replacements, applied to beta ver04 as merged (2395f6c), give this file.
   Z  the checked file: candidates/FinanceLab_beta_ver05_checked.zip holds this source, Checked.
 
@@ -1719,26 +1720,45 @@ for k in range(1500):
 check('ND2 1,500 random assets (BASIS up to 999,999,999.99, LIFE 1 to 50, FACT%% 1 to 200): every RDV of every year by DB, SOYD and SL is '
       'the exact one\'s cents (Python\'s fractions), in the harness (%d lists) and in a model of the 12 digits (1,000 assets): SL and SOYD by '
       'whole numbers divided with their remainder (fyDpQ), DB by a power kept to about 24 digits (fyDpDB); the power in plain 12 digits, '
-      'B (1 - f)^j, would be a cent or more off in %d of %d values (in the harness, which counts in binary, %d DB lists differ only at a '
-      'value exactly half a cent, where binary lands a hair below; the model of the decimal 12 digits rounds each of those up, as the '
-      'rule does)' % (n_l, plain_bad, plain_n, nties[0]),
-      not bad and not bad12 and plain_bad > 0, (bad[:3], bad12[:3]))
-# ---- values exactly half a cent, in the 12 digits ----
-bad, nt = [], 0
-for k in range(1500):
-    L = rng6.randint(1, 50); F_ = rng6.choice([200, 150, 125, 175, 100, rng6.randint(1, 199)])
+      'B (1 - f)^j, would be a cent or more off in %d of %d values; a value exactly half a cent is worked out in whole numbers, so the '
+      'harness, which counts in binary, rounds it up too (%d lists where it did not)' % (n_l, plain_bad, plain_n, nties[0]),
+      not bad and not bad12 and plain_bad > 0 and nties[0] == 0, (bad[:3], bad12[:3], nties[0]))
+# ---- values exactly half a cent, in any year, in the 12 digits and in the harness ----
+bad, nt, byj = [], 0, collections.Counter()
+for k in range(4000):
+    L = rng6.randint(2, 50); F_ = rng6.randint(1, 199)
     a_, b_ = 100 * L - F_, 100 * L
-    g_ = __import__('math').gcd(a_, b_); bb = b_ // g_
-    if bb % 2 == 1 or L < 2: continue
-    # a BASIS whose first year falls exactly on half a cent: Bc a / b = k + 1/2
-    Bc_ = rng6.randint(1, 10 ** 11 // bb) * bb // 2
-    if Bc_ * a_ * 2 % b_ != 0 or (Fr(Bc_ * a_, b_) % 1) != Fr(1, 2): continue
-    nt += 1
-    md = M5.rdv12('%d.%02d' % (Bc_ // 100, Bc_ % 100), 0, L, F_)['DB']
-    ex = RF5.rdv_cents('%d.%02d' % (Bc_ // 100, Bc_ % 100), 0, L, F_)['DB']
-    if md != ex: bad.append((Bc_, L, F_, md[:3], ex[:3]))
-check('ND2b %d assets whose first year of DB falls exactly on half a cent (BASIS (1 - FACT%%/100/LIFE) = k + 1/2 cents): the model of the '
-      'decimal 12 digits rounds each up, as the exact rule does, and every other year is the exact one\'s too' % nt, nt > 300 and not bad, bad[:3])
+    g_ = __import__('math').gcd(a_, b_); u_, v_ = a_ // g_, b_ // g_
+    if v_ % 2: continue
+    j_ = rng6.choice([1, rng6.randint(1, L - 1)])
+    vj_ = v_ ** j_
+    if vj_ // 2 > 10 ** 11: continue
+    Bc_ = (vj_ // 2) * (rng6.randrange(1, max(2, 10 ** 11 // (vj_ // 2))) | 1)
+    if Bc_ > 99999999999 or (Bc_ * Fr(u_, v_) ** j_) % 1 != Fr(1, 2): continue
+    nt += 1; byj[min(j_, 3)] += 1
+    Bs_ = '%d.%02d' % (Bc_ // 100, Bc_ % 100)
+    ex = RF5.rdv_cents(Bs_, 0, L, F_)['DB']
+    md = M5.rdv12(Bs_, 0, L, F_)['DB']
+    if nt <= 600:
+        hd.execute('fyDpExSet(%s, 0, %d, %d, 1)' % (Bs_, L, F_))
+        pr = [int(x) for x in G(hd, 'fyDpRd')]
+    else: pr = ex
+    # the harness, which counts in binary, is held to the year built on the half only: in other years it can round a value
+    # very near the half (not on it) the other way, which the 12 digits do not (332,167,741.50 over 49 years, year 36)
+    if md != ex or pr[j_] != ex[j_]: bad.append((Bs_, L, F_, j_, md[j_], pr[j_], ex[j_]))
+check('ND2b %d assets built so that DB falls exactly on half a cent in a year (%d in year 1, %d in year 2, %d in a later year; BASIS '
+      '(1 - FACT%%/100/LIFE)^j = k + 1/2 cents): the model of the decimal 12 digits rounds each up, as the exact rule does, and gives every '
+      'other year exactly too; for 600 of them the harness rounds the year built on the half up as well' % (nt, byj[1], byj[2], byj[3]), nt > 1000 and byj[3] > 100 and not bad, bad[:3])
+# ---- Codex's example (review of pull request #86): a half cent in year 2 ----
+cx = M5.rdv12('999951950.00', 0, 19, 3)['DB']
+h, res_, err = run_page(6, lambda h: (h.tap(*K1), h.answer([999951950]), h.tap(*K2), h.answer([0]), h.tap(*K3), h.answer([19]),
+                                      h.tap(*K4), h.answer([3]), h.tap(*K5), h.answer([2])))
+t_ = alltext(pages(h, 'fyDpDraw')[-1])
+check('ND2c Codex\'s example (review of pull request #86): BASIS 999,951,950.00, SALV 0, LIFE 19, FACT%% 3, whose RDV after year 2 is '
+      '99,679,669,995.5 cents exactly: the model of the 12 digits gives 996,796,699.96 (it gave .95 before a half cent was worked out in '
+      'whole numbers), and so does the page through its keys, with DB %s in year 2 and FIN_DEPR %s' % (two(Fr(cx[1] - cx[2], 100)), list(G(h, 'FIN_DEPR'))[:2]),
+      int(cx[2]) == 99679669996 and RF5.rdv_cents('999951950.00', 0, 19, 3)['DB'][2] == 99679669996 and '996,796,699.96' in t_
+      and abs(G(h, 'FIN_DEPR')[4] - 996796699.96) < 1e-6 and not err, (cx[:3], t_[-12:], err))
 bad = []
 for k in range(300):
     L = rng6.randint(1, 50); F_ = rng6.randint(1, 200); B = rng6.randint(1, 10 ** 8) / 100; S = round(rng6.uniform(0, B) * 100) / 100

@@ -98,13 +98,23 @@ def Q(d, a, b):
 
 
 def DB(Bc, a, b, n):
-    """fyDpDB: Bc (a/b)^j rounded to whole cents, j = 0 .. n"""
+    """fyDpDB: Bc (a/b)^j rounded to whole cents, a half up, j = 0 .. n; a value that is a whole number of cents or exactly
+    half of one (v^j divides 2 Bc, with a/b = u/v in lowest terms) is worked out in whole numbers"""
+    Bc = D(Bc)
+    vj = D(0)
+    if a > 0:
+        u, v = D(a), D(b)
+        while v > 0:
+            g = u % v; u = v; v = g
+        g = u
+        u = div(a, g); v = div(b, g)
+        vj = D(1)
     qh = div(a, b)
     p, e = TP(qh, b)
     ql = div(sub(sub(a, p), e), b)
     wh, wl = D(1), D(0)
-    out = [D(Bc)]
-    for _ in range(n):
+    out = [Bc]
+    for j in range(1, n + 1):
         p, e = TP(wh, qh)
         s = add(add(e, mul(wh, ql)), mul(wl, qh))
         pp = add(p, s)
@@ -114,7 +124,16 @@ def DB(Bc, a, b, n):
         s = add(e, mul(Bc, wl))
         k = FLOOR(p)
         fr = add(sub(p, k), s)
-        out.append(add(k, FLOOR(add(fr, D('0.5')))))
+        x = add(k, FLOOR(add(fr, D('0.5'))))
+        if vj > 0:
+            vj = mul(vj, v)
+            if vj > mul(2, Bc): vj = D(0)
+        if vj > 0:
+            if mul(2, Bc) % vj == 0:
+                y = div(mul(2, Bc), vj)
+                for _ in range(j): y = mul(y, u)
+                x = IP(div(add(y, 1), 2))
+        out.append(x)
     return out
 
 

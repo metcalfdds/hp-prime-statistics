@@ -45,7 +45,7 @@ def dig(s): return re.sub(r'[^0-9]', '', s)
 
 
 TEXT = {}
-BOX = {'r21_refused': (230, 100, 44, 93), 'r23_returned': (222, 115, 47, 84)}
+BOX = {'r21_refused': (230, 100, 44, 93), 'r23_returned': (222, 115, 47, 84), 's04_returned': (222, 115, 47, 84)}
 
 
 def text(name):
@@ -119,5 +119,12 @@ colours('r20_camera_plot', (40, 32, 312, 176), {'DB magenta': (MAG, 100), 'SOYD 
 has('r21_refused', [], ['YR# must be a whole number from 1 to LIFE (10), so nothing was changed.'])
 has('r22_help1', [], ['Depreciation help 1/2: Three methods', '5 + 4 + 3 + 2 + 1 = 15'])
 has('r23_returned', [], ['FinanceLab: last answer', 'see the six FIN_ lists in Home'])
+
+# ---- the second tour (tour_half_cents.py): values exactly half a cent, after Codex's review of pull request #86 ----
+cx = RF.rdv_cents('999951950.00', 0, 19, 3)
+has('s02_codex_half', [money(v) for k in ('DB', 'SOYD', 'SL') for v in RF.year(cx[k], 2)] + ['996,796,699.96'], ['Year 2 of 19', 'DB, 3%'])
+hc = RF.rdv_cents('8975.41', '5557.81', 19, 150)
+has('s03_year1_half', [money(v) for k in ('DB', 'SOYD', 'SL') for v in RF.year(hc[k], 1)] + ['2,709.02'], ['Year 1 of 19', 'DB, 150%'])
+has('s04_returned', [money(RF.year(hc['DB'], 1)[0])], ['FinanceLab: last answer, DB', 'in year 1'])
 
 print('%d readings, %d failed%s' % (N[0], len(FAILS), (': ' + ', '.join(FAILS)) if FAILS else ''))
