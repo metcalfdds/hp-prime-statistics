@@ -394,3 +394,7 @@ ChatGPT: five Programmer's Corner entries and expanded Gallery reading text save
 
 ## T-020 author-directed showcase placement correction — December 7, 2026
 Roger directed that the three extra demonstration programs for other fields belong in the Showcase. Full FieldLab, TrussLab and MandelLab prose moved to Section VI, Beyond Statistics; former V.5 is a relocation pointer excluded from reading order. Revised private V–VI ledger and START_HERE committed; Programmer's Corner has four entries and references the Gallery for programming examples. HP50g remains in V; NumWorks website only. Actual screenshots still to place in VI. No program, test, canonical or build changes.
+
+
+## T-020 NumWorks scope reaffirmed — December 7, 2026
+Roger reaffirmed NumWorks should be taken out of the book except for a passing mention. Private editorial manuscript V.4 now has a single prospective website-reference sentence; governing plan, reading ledger and START_HERE updated. Preserve all NumWorks program sources, instructions and resources for Statisticles.org. No deletion, deployment, release or code changes. HP50g stays in V; FieldLab, TrussLab and MandelLab stay in VI. Check older front/back matter at assembly.
