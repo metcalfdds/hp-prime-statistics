@@ -21,7 +21,8 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
       most five lines (tools/msgbox_fit_v1.py)
   T7  TippettLab: two lists of 500 values are taken, and a list of 501 or 1,000 is refused with the new sentence
   T8  an Esc pressed before the first run of each long job stops it after 20 runs (FishLab, which reads the keys
-      every 100 ponds, after 100), and its page says so ("(stopped)", or "Stopped at plot 20 of 200.")
+      every 100 ponds, after 100), and its page says so
+  T9  each candidates/<name>_checked.zip holds the file that the Virtual Calculator wrote back after Check ("(stopped)", or "Stopped at plot 20 of 200.")
       (DiceLab beta ver01 threw away an Esc read before die 21; with its box every 5 dice that would lose an Esc)
 """
 import os, sys, re, json, subprocess, importlib.util
@@ -321,6 +322,24 @@ for nm, path, init, run, draw, sets, done, want in [
     word = 'Stopped at plot 20 of 200.' if nm == 'CorrLab' else '(stopped)'
     check('T8 %s: Esc pressed before the first run stops %s after %d runs (%s = %s), and the page says "%s"'
           % (nm, run, want, done, n, word), n == want and word in tx, (n, tx[:300]))
+
+# ---------------------------------------------------------------- T9 the checked files
+print('--- T9: each checked zip holds its file as the Virtual Calculator wrote it back after Check')
+import zipfile  # noqa: E402
+sys.path.insert(0, os.environ['HPKIT'])
+from hpkit import program as kitprog  # noqa: E402
+for nm, (old, new, reps) in MK.BUILDS.items():
+    stem = new[:-4]
+    zp = os.path.join('candidates', stem + '_checked.zip')
+    ok = os.path.exists(zp)
+    if ok:
+        with zipfile.ZipFile(zp) as z:
+            data = z.read(stem + '.hpprgm')
+        text, _, start, end = kitprog.read(data)
+        src = open(os.path.join('candidates', new), encoding='utf-8').read()
+        ok = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(src).rstrip() and kitprog.has_compiled_block(data, start)
+    check('T9 %s holds the file that the Virtual Calculator wrote back after Check, collected before anything ran: its source is '
+          '%s character for character, and it has a compiled block' % (zp, new), ok)
 
 print()
 print('%d passed, %d failed' % (NPASS[0], len(FAIL)))

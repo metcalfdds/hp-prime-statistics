@@ -60,21 +60,21 @@ def game(name, tag, pre, field, over, top):
     V.must(to_catalog(), 'the Program Catalog for ' + name)
     V.must(V.run_program(name), 'the row of ' + name)
     time.sleep(4.0); shot(tag + '01_open')
-    V.key('Enter'); time.sleep(2.0); shot(tag + '02_game')
+    V.must(V.act(V.key, 'Enter'), name + ': the opening page took the key'); shot(tag + '02_game')
     for s in pre:
-        V.soft(s); time.sleep(2.0)
-    V.soft(4)                                                   # Many: runs at once with the number at the start
+        V.must(V.act(V.soft, s), name + ': soft key %d' % s)
+    V.must(V.act(V.soft, 4, wait=2.0), name + ': Many')        # Many: runs at once with the number at the start
     t = wait_strip('Again')
     shot(tag + '03_many')
     log('%s: Many at the start took %s s on the Virtual Calculator' % (name, '%.0f' % t if t is not None else 'over 600'))
-    V.soft(2); time.sleep(2.5); shot(tag + '04_set')            # Set
+    V.must(V.act(V.soft, 2), name + ': Set'); shot(tag + '04_set')   # Set
     for _ in range(field):
         V.key('Down', hold=0.25); time.sleep(0.6)
     shot(tag + '05_field')
     typ(over); V.key('Enter'); time.sleep(0.8); V.soft(6); time.sleep(2.5)
     shot(tag + '06_refused')
-    V.key('Enter'); time.sleep(2.0); shot(tag + '07_after')     # OK closes the box: the page as it was
-    V.soft(2); time.sleep(2.5)
+    V.must(V.act(V.key, 'Enter'), name + ': OK on the box'); shot(tag + '07_after')   # the page as it was
+    V.must(V.act(V.soft, 2), name + ': Set again')
     for _ in range(field):
         V.key('Down', hold=0.25); time.sleep(0.6)
     typ(top); V.key('Enter'); time.sleep(0.8); V.soft(6)
@@ -87,18 +87,22 @@ def game(name, tag, pre, field, over, top):
 def tippett():
     V.must(to_catalog(), 'the Program Catalog for TpSeed')
     V.must(V.run_program('TpSeed_beta1'), 'the row of TpSeed_beta1')
-    time.sleep(4.0); shot('t01_seed')
-    V.key('Enter'); time.sleep(2.0)
+    time.sleep(3.0)
+    if 'debug' in strip_text().lower():                         # Run was lost: the catalog's keys still show
+        V.act(V.soft, 6)
+    time.sleep(3.0); shot('t01_seed')                           # the box of what TpSeed returned
+    V.must('debug' not in strip_text().lower(), 'TpSeed ran')
+    V.must(V.act(V.key, 'Enter'), 'the box of TpSeed closed')
     V.must(to_catalog(), 'the Program Catalog for TippettLab')
     V.must(V.run_program('TippettLab_beta_ver03'), 'the row of TippettLab_beta_ver03')
     time.sleep(5.0); shot('t02_open')
-    V.key('Enter'); time.sleep(5.0); shot('t03_first')
-    V.soft(1); time.sleep(2.0); shot('t04_data')                # Data: the menu of LRs to test
+    V.must(V.act(V.key, 'Enter'), 'TippettLab: the opening page took the key'); shot('t03_first')
+    V.must(V.act(V.soft, 1), 'TippettLab: Data'); shot('t04_data')   # Data: the menu of LRs to test
     V.pick(8); time.sleep(2.0); V.pick(1); time.sleep(2.0)      # Your two lists; Likelihood ratios
     shot('t05_form')                                            # D: 1 and 2
     V.soft(6); time.sleep(3.0); shot('t06_refused')             # OK: D1 holds 501 LRs
-    V.key('Enter'); time.sleep(3.0); shot('t07_after')
-    V.soft(1); time.sleep(2.0); V.pick(8); time.sleep(2.0); V.pick(1); time.sleep(2.0)
+    V.must(V.act(V.key, 'Enter'), 'TippettLab: OK on the box'); shot('t07_after')
+    V.must(V.act(V.soft, 1), 'TippettLab: Data again'); V.pick(8); time.sleep(2.0); V.pick(1); time.sleep(2.0)
     typ('3'); V.key('Enter'); time.sleep(0.8); V.soft(6)
     t0 = time.time(); time.sleep(3.0); V.settle(120, quiet=2.0)
     shot('t08_taken')
