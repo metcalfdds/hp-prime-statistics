@@ -12,7 +12,7 @@ Roger ran FinanceLab beta ver09 on his G1 on the morning of 8 December 2026 and 
 | `make_financelab_ver10.py` | the build: 26 exact replacements and two moves of a block of code, each matching once, applied to beta ver09 (from `candidates/` while it is there, else from git at e340ccf) |
 | `../../candidates/FinanceLab_beta_ver10_checked.zip` | the file that the Virtual Calculator wrote back after Check (12:24 Central), collected before anything ran |
 | `make_verify_ver10.py`, `verify_p_part.py` | write `../verify_FinanceLab_beta_ver10.py` from beta ver09's script: the names, the keys of four tours, R3 and part P |
-| `../verify_FinanceLab_beta_ver10.py`, `../verify_FinanceLab_beta_ver10_output.txt` | the verify script and its output: VERIFY_RESULT |
+| `../verify_FinanceLab_beta_ver10.py`, `../verify_FinanceLab_beta_ver10_output.txt` | the verify script and its output: 189 checks, 0 failed |
 | `gate_FinanceLab_beta_ver10.txt` | the gate's record: PASS |
 | `monkey_FinanceLab_beta_ver10.txt` | the monkey test: MONKEY_RESULT |
 | `monkey_directed_ver10.txt` | 300 runs started on the flows' arrows and on the growth of 100, each reached from its first plot: 300 OK, each with its page on the screen |

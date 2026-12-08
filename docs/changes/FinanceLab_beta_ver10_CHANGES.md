@@ -22,7 +22,7 @@ Roger ran beta ver09 on his G1 on the morning of 8 December 2026 and wrote at 09
 
 ## Verification
 
-- **`verify/verify_FinanceLab_beta_ver10.py`**: VERIFY_RESULT. It is beta ver09's script, written by `verify/round70/make_verify_ver10.py`: the names changed, the keys of the cash-flow and interest-rate tours (NC12, NC13, NI6 and NI7: Plot, then Flows or Grow), the break-even menu's item and the soft keys' labels (D9), R3 (the build of this round read back), and a new part P, put in before part D so that part D's layout checks read its screens too:
+- **`verify/verify_FinanceLab_beta_ver10.py`**: 189 checks, 0 failed. It is beta ver09's script, written by `verify/round70/make_verify_ver10.py`: the names changed, the keys of the cash-flow and interest-rate tours (NC12, NC13, NI6 and NI7: Plot, then Flows or Grow), the break-even menu's item and the soft keys' labels (D9), R3 (the build of this round read back), and a new part P, put in before part D so that part D's layout checks read its screens too:
   - P1, the source: each of the eight pages with a plot has Plot as soft key 6 and nowhere else, soft key 6 opens the plot, the plot's soft key 6 is Back, no soft key reads Curve, Chart or NPV, and soft key 5 of Cash flows and of Interest rates does nothing;
   - P2, through the keys: on each of the eight pages, Plot opens the page's plot and Back goes back;
   - P3, Cash flows: soft key 5 opens nothing; Plot, Flows, Back (to the NPV plot, where Left still moves I%), Flows again, Esc, Back;
