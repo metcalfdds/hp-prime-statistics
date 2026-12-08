@@ -418,3 +418,7 @@ ChatGPT revised I.5–8 to v2 and checked exact saved content; I.1–8 now secon
 
 ## T-020 second-pass checkpoint 3 — December 7, 2026
 ChatGPT revised I.9–12 to v2 and verified exact saved text; I.1–12 now second-pass drafts. Private ledger ccb2d6aad24aba007e87a46e8e9a9f7adbdaae18, reading orders and source notes updated. Recovered Claude's private v3 next-draft corrections at recorded commit f3ba9fd. Clarified test/power assumptions and interpretations, added actual T-003 matched t-test and chi-square comparisons; preserved existing calculator directions and worked values. Targeted review, no new tests or code/build changes. Next I.13–15 plus Preface/Appendix A corrections.
+
+
+## T-020 second-pass checkpoint 4 — December 7, 2026
+ChatGPT completed targeted second-pass revisions for Section I, all 15 chapters. I.13–15 v2 saved and exact readback checked; source notes and reading orders updated. Review ledger commit 3f83b6d7bdeececb38101b2cd708e71be8527e88. Reconciled software comparison items 12–18 in recovered Claude correction document with prose, including Preface and Appendix A. Original cases, calculations and calculator instructions retained. Direct SPSS comparisons, primary-source verification, final technical review and build remain pending; no code changes. Next Section II Chapters 1–4.
