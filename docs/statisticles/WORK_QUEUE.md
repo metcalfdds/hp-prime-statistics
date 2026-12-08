@@ -430,3 +430,7 @@ ChatGPT completed all seventeen Section II targeted editorial revisions to v2; a
 
 ## T-020 second-pass checkpoint 5 — December 7, 2026
 All 17 Section II chapters revised to v2; original v1, case narratives, calculations, and source notes preserved. I–II total 32/57 instructional chapters second-pass drafts. Private unified reading order and review ledger updated; targeted editorial revision, not technical acceptance or primary-source audit. Next III all 16, then IV and common matter. No code/build changes.
+
+
+## T-020 second-pass checkpoints 6–7 — December 7, 2026
+All 16 research methods and nine business chapters revised to v2, fetched and recorded in updated ledgers and unified reading order. 57/57 instructional chapters now have targeted second-pass reading drafts. Private ledger af780ac8d2ffac2e284e916c5a045319b3edcfbf, unified order 690f5a6c0bfe007b2db9dcf7e185cd097852ba23. Original examples and directions preserved; no new tests, technical acceptance or code/build changes. Remaining V/VI/front/back review, source/reference and illustration reconciliation, glossary/index and canonical production. Author requests larger continuous work batches without routine approval checkpoints.
