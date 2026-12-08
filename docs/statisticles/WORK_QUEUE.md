@@ -446,3 +446,7 @@ ChatGPT completed targeted V/VI and common-matter review, retained original HP50
 
 ## T-020 checkpoint 11 — December 8, 2026
 Resolved parallel glossary/index drafts in unified reading order; current 321 glossary entries, 597 index entries, 312 working bibliography records (stable R001–R312). Main reading lists contain 81 unique paths; no duplicate print glossary/index. Manual/textbook additions sourced from recorded FinanceLab source and Draft4 plan, original title pages and primary sources pending. Targeted 17-file common/V–VI reference scan corrected two old Appendix F pointers. T-019 queue corroborates round 63 and 65 failure examples. Private unified order 4dccca1c88c2aed3e8199d9912cf56b6c3a437e2. Next full chapter/figure audit, versioned program catalog, primary sources and canonical handoff. No code/test/build changes.
+
+
+## T-020 checkpoint 12 — December 8, 2026
+Original figure audit and source recovery: all 175 image occurrences mapped in private manuscript/audit/original_figure_asset_crosswalk_2026-12-08.tsv commit 1879f5ff27315b9d72c3142577293d4dcdf1c01c; 99 Draft28 blobs retrieved, 65 generated Draft150 paths mapped through actual final figlab.json, 11 exact input matches. Private illustration/build handoff 46b961af9289fe532906b0f7cba01f3ec084ce8c sets III/IV new capture anchors, VI showcase and art requirements, assembly gates. Not fresh visual verification of every image, no new code/testing/build. Corrected legacy book-volume references. Next actual program/version catalog, source reconciliation, final artwork and canonical assembly.
