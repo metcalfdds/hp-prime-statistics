@@ -480,3 +480,7 @@ ChatGPT completed and verified seven private reading-draft revisions, current un
 
 ## T-020 — detailed beginner guides, December 8, 2026
 Roger requires very detailed directions for every Statisticle. ChatGPT owns prose, uses existing guide/source and preserves examples; Claude retains code, help, technical verification and canonical integration. Six FinanceLab chapter revisions and ConfoundLab chapter saved, with detailed source-based walkthroughs for break-even and ConfoundLab; current private reading manifest fe6a6a4, pinned v6. Three citation-audit corrections applied. Use T-021 catalog for coverage; full guide coverage not yet complete. Candidate release status and iOS validation remain separate. No code changes, no local Draft 120826 inspection or canonical build.
+
+
+## T-020 — detailed guides installment 2, December 8, 2026
+Four Section III chapters expanded for six candidate programs: MeasureLab, RTMLab, SeriesLab, HotSpotLab, NetworkLab and GraphLab. Actual ver01 sources consulted, full revised chapters fetched, private unified manifest aaf115d, pinned v7 e2212b2. Private coverage ledger lists source blobs and unfinished work; Claude technical review requested, no new hardware tests, screenshots, candidate releases or canonical integration. No public program files changed.
