@@ -390,3 +390,7 @@ ChatGPT: nine business reading chapters saved and retrieved on private editorial
 
 ## T-020 Sections V–VI first-stage assembly — December 7, 2026
 ChatGPT: five Programmer's Corner entries and expanded Gallery reading text saved and retrieved privately. Source reuse/reading order ledger commit 7298ede9d196b3aa79e3c260a24600146fb6f95d. Original Draft150 E–G history, HelloDice, figures, approved failure opening and three graphics showcase prose retained. Documented failure examples from T-003 and T-019; HP50g short entry from T-012, original local source/instructions still to recover. NumWorks website only. All six sections have provisional prose, with common front/back matter, complete source recovery, original gallery composite mapping, actual screenshots, art, technical review and canonical build outstanding. No code, test or production manuscript changes. Next T-020: front matter and appendices A–D, unified reading manifest and reconciliation.
+
+
+## T-020 author-directed showcase placement correction — December 7, 2026
+Roger directed that the three extra demonstration programs for other fields belong in the Showcase. Full FieldLab, TrussLab and MandelLab prose moved to Section VI, Beyond Statistics; former V.5 is a relocation pointer excluded from reading order. Revised private V–VI ledger and START_HERE committed; Programmer's Corner has four entries and references the Gallery for programming examples. HP50g remains in V; NumWorks website only. Actual screenshots still to place in VI. No program, test, canonical or build changes.
