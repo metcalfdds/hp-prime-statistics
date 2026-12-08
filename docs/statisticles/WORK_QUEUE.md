@@ -484,3 +484,7 @@ Roger requires very detailed directions for every Statisticle. ChatGPT owns pros
 
 ## T-020 — detailed guides installment 2, December 8, 2026
 Four Section III chapters expanded for six candidate programs: MeasureLab, RTMLab, SeriesLab, HotSpotLab, NetworkLab and GraphLab. Actual ver01 sources consulted, full revised chapters fetched, private unified manifest aaf115d, pinned v7 e2212b2. Private coverage ledger lists source blobs and unfinished work; Claude technical review requested, no new hardware tests, screenshots, candidate releases or canonical integration. No public program files changed.
+
+
+## T-020 — detailed guides installment 3, December 8, 2026
+Four Section III chapters expanded for DesignChooser, RRLab, RateLab and CheckLab using actual ver01 sources, all fetched and verified. Eleven research-methods candidates now have detailed principal guides in private manuscript; existing-program coverage not complete. Unified manifest 4379fec, pinned v8 e109715. Claude technical review requested, especially RRLab forced-yes versus general response model and CheckLab rounding/tail limitations. No new program changes, hardware tests, screenshots or canonical integration.
