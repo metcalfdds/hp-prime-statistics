@@ -410,3 +410,7 @@ Roger directed inclusion of software differences as well as textbooks. ChatGPT e
 
 ## T-020 cross-book second-pass review — December 7, 2026
 ChatGPT revised I.2–4 to v2, verified saved text, updated both reading orders and source notes; I.1 already v2. Private review ledger commit e4e1c183464ded6d7677422f6b08cb3a6c049653. Reduced duplicated explanations, linked verified software comparisons, clarified assumptions and interpretations. Original workbook values and procedures retained. Targeted editorial review, no new tests, code or build changes. Exact latest corrections file at previously recorded private development path returned 404; reconcile with Claude. Next I.5–8.
+
+
+## T-020 second-pass checkpoint 2 — December 7, 2026
+ChatGPT revised I.5–8 to v2 and checked exact saved content; I.1–8 now second-pass drafts. Updated private reading orders, source notes, continuity and review ledger c4c16ce4b2af87c56f671d8b4b710ffb471296e2. Clarified binomial/Poisson and normal-model assumptions, sampling distributions, CI coverage, Rossi generalization and individual prediction. Existing calculator procedures and worked results retained; no new program tests or code/build changes. Targeted review only; exact next-draft corrections file remains to reconcile. Next I.9–12 then I.13–15.
