@@ -1,0 +1,883 @@
+// ------------------------------------------------------------
+// LINEAR PROGRAMMING: THE BEST MIX OF x AND y (beta ver09, round 67)
+// ------------------------------------------------------------
+// Roger, 7 Dec 2026, 14:14: "go for it all~" (the plan that he
+// approved: a linear-programming page for Beyond the Iconic 12C, with
+// our own example, a crime lab deciding how many DNA cases and how
+// many toxicology cases to take each week, with colored regions, the
+// corners listed, and a line of equal profit that a finger can drag).
+// The goal P = a x + b y is made as large (MAX) or as small (MIN) as
+// it can be, with x >= 0, y >= 0 and up to three limits, each
+// c1 x + c2 y <= d or >= d, or off.  The page works out every corner
+// of the region that keeps every limit, the green region, and P at
+// each corner: the corner-point method, written new for FinanceLab.
+//   fyOpG {a, b}; fyOpMx 1 for MAX, 0 for MIN; fyOpC {c1, c2, d} of
+//   C1, then C2, then C3; fyOpS for each limit: 1 for <=, 2 for >=,
+//   0 off; fyOpNt the gray note of each row (the goal, C1, C2, C3).
+//   The corners: fyOpKx, fyOpKy, fyOpKp (x, y and P), with the bound
+//   of each one's error in fyOpQx, fyOpQy, fyOpQp, and fyOpRl: 1 for a
+//   corner that keeps every limit as worked out, 2 for one that keeps
+//   them only within the rounding of 12 digits.
+
+// The text of a x + b y as a person writes it: a term with 0 before
+// it is left out, a 1 is not written, and a minus sign stands between
+// the two terms in place of "+ -": the hyphen, as the fleet writes a
+// minus between two terms (PRICE - COST), because the Prime draws the
+// minus of a negative number, CHAR(8722), small and raised (the Virtual
+// Calculator, round 67); a negative number keeps that minus.
+fyOpAxBy(aqA, aqB)
+BEGIN
+  LOCAL aqS;
+  aqS := "";
+  IF aqA <> 0 THEN aqS := IFTE(aqA == 1, "", IFTE(aqA == -1, fyMn, fyNum(aqA))) + "x"; END;
+  IF aqB <> 0 THEN
+    IF DIM(aqS) > 0 THEN
+      aqS := aqS + IFTE(aqB < 0, " - ", " + ") + IFTE(ABS(aqB) == 1, "", fyNum(ABS(aqB))) + "y";
+    ELSE
+      aqS := IFTE(aqB == 1, "", IFTE(aqB == -1, fyMn, fyNum(aqB))) + "y";
+    END;
+  END;
+  RETURN aqS;
+END;
+
+// The text of the goal row (rwK = 1) or of a limit (2 to 4, for C1 to
+// C3), with the sign of the limit, or <= for a limit that is off.
+fyOpRow(rwK)
+BEGIN
+  LOCAL rwJ;
+  IF rwK == 1 THEN RETURN "P = " + fyOpAxBy(fyOpG(1), fyOpG(2)); END;
+  rwJ := 3 * (rwK - 1);
+  RETURN fyOpAxBy(fyOpC(rwJ - 2), fyOpC(rwJ - 1)) + IFTE(fyOpS(rwK - 1) == 2, " ≥ ", " ≤ ") + fyNum(fyOpC(rwJ));
+END;
+
+// The color of a limit's row and of its line on the plot.
+fyOpCol(clK)
+BEGIN
+  RETURN IFTE(clK == 1, fyBLUE, IFTE(clK == 2, fyMAG, fyORNG));
+END;
+
+// A corner's x or y: as fyV4 writes it, with no more digits than are
+// known, but a whole number without its ".00", so that a mix of 20 DNA
+// cases reads 20.
+fyOpN(onV, onE)
+BEGIN
+  LOCAL onS;
+  onS := fyV4(onV, onE);
+  IF DIM(onS) > 3 THEN
+    IF RIGHT(onS, 3) == ".00" THEN onS := LEFT(onS, DIM(onS) - 3); END;
+  END;
+  RETURN onS;
+END;
+
+// A corner and its P: "P(20, 30) = 32,000.00".
+fyOpCn(cnK)
+BEGIN
+  RETURN "P(" + fyOpN(fyOpKx(cnK), fyOpQx(cnK)) + ", " + fyOpN(fyOpKy(cnK), fyOpQy(cnK)) + ") = " + fyV4(fyOpKp(cnK), fyOpQp(cnK));
+END;
+
+// Whether the point where two lines meet keeps x >= 0, y >= 0 and every
+// limit in use: 0 when it does not; 1 when it does, as worked out; 2
+// when it does only within the rounding of 12 digits (it lies on a
+// limit's line, or too near the line to tell).  The test is made
+// without dividing (after Codex's review of pull request #89): the
+// point is (inX / inD, inY / inD), so a limit c1 x + c2 y <= d is kept
+// when c1 inX + c2 inY - d inD has the sign of -inD, or is 0.  With
+// numbers of few digits every product here is exact in 12 digits, and
+// a point on a third line gives exactly 0.  The bound on the rounding
+// is 2E-11 of the sizes of the products (inAx, inAy and inM are the
+// sizes of inX, inY and inD); the limits that make the two lines,
+// inK1 and inK2 (0 for x = 0 or y = 0), are not tested.
+fyOpIn(inX, inY, inD, inAx, inAy, inM, inK1, inK2)
+BEGIN
+  LOCAL ixK, ixS, ixT, ixA, ixB, ixD;
+  LOCAL ixR, ixG;
+  ixR := 1;
+  ixG := IFTE(inD > 0, 1, -1);
+  // x >= 0 and y >= 0: inX and inY have the sign of inD, or are 0
+  IF inX * ixG < -0.00000000002 * inAx OR inY * ixG < -0.00000000002 * inAy THEN RETURN 0; END;
+  IF inX * ixG < 0 OR inY * ixG < 0 THEN ixR := 2; END;
+  FOR ixK FROM 1 TO 3 DO
+    IF fyOpS(ixK) <> 0 AND ixK <> inK1 AND ixK <> inK2 THEN
+      ixA := fyOpC(3 * ixK - 2); ixB := fyOpC(3 * ixK - 1); ixD := fyOpC(3 * ixK);
+      ixS := (ixA * inX + ixB * inY - ixD * inD) * ixG;
+      ixT := 0.00000000002 * (ABS(ixA) * inAx + ABS(ixB) * inAy + ABS(ixD) * inM);
+      IF fyOpS(ixK) == 1 THEN
+        IF ixS > ixT THEN RETURN 0; END;
+        IF ixS > 0 THEN ixR := 2; END;
+      ELSE
+        IF ixS < -ixT THEN RETURN 0; END;
+        IF ixS < 0 THEN ixR := 2; END;
+      END;
+    END;
+  END;
+  RETURN ixR;
+END;
+
+// Puts the corners in their order around the green region, from the
+// one at its lower left and against the clock, so that the list reads
+// as a walk around the region.  Each corner is sorted by its direction
+// from the corners' center, measured without trigonometry: a "diamond
+// angle" from 0 to 4 in place of 0 to 360 degrees, which keeps the
+// order of the angles.
+fyOpSort()
+BEGIN
+  LOCAL osN, osCx, osCy, osA, osI, osJ;
+  LOCAL osDx, osDy, osK, osT, osV;
+  osN := SIZE(fyOpKx);
+  IF osN < 3 THEN RETURN 0; END;
+  osCx := 0; osCy := 0;
+  FOR osI FROM 1 TO osN DO osCx := osCx + fyOpKx(osI); osCy := osCy + fyOpKy(osI); END;
+  osCx := osCx / osN; osCy := osCy / osN;
+  osA := {};
+  FOR osI FROM 1 TO osN DO
+    osDx := fyOpKx(osI) - osCx; osDy := fyOpKy(osI) - osCy;
+    osK := 0;
+    IF osDx <> 0 OR osDy <> 0 THEN
+      IF osDy >= 0 THEN
+        IF osDx >= 0 THEN osK := osDy / (osDx + osDy); ELSE osK := 1 - osDx / (osDy - osDx); END;
+      ELSE
+        IF osDx < 0 THEN osK := 2 - osDy / (-osDx - osDy); ELSE osK := 3 + osDx / (osDx - osDy); END;
+      END;
+    END;
+    // from the lower left (2.5, the direction of 225 degrees) round
+    osK := osK - 2.5;
+    IF osK < 0 THEN osK := osK + 4; END;
+    osA := CONCAT(osA, {osK});
+  END;
+  FOR osI FROM 1 TO osN - 1 DO
+    osJ := osI;
+    FOR osT FROM osI + 1 TO osN DO
+      IF osA(osT) < osA(osJ) THEN osJ := osT; END;
+    END;
+    IF osJ <> osI THEN
+      osV := osA(osI); osA(osI) := osA(osJ); osA(osJ) := osV;
+      osV := fyOpKx(osI); fyOpKx(osI) := fyOpKx(osJ); fyOpKx(osJ) := osV;
+      osV := fyOpKy(osI); fyOpKy(osI) := fyOpKy(osJ); fyOpKy(osJ) := osV;
+      osV := fyOpQx(osI); fyOpQx(osI) := fyOpQx(osJ); fyOpQx(osJ) := osV;
+      osV := fyOpQy(osI); fyOpQy(osI) := fyOpQy(osJ); fyOpQy(osJ) := osV;
+      osV := fyOpRl(osI); fyOpRl(osI) := fyOpRl(osJ); fyOpRl(osJ) := osV;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Does the green region go on without end (fyOpUb), and does P grow
+// (fyOpUp) or fall (fyOpDn) without end along it?  A direction (u, v)
+// in which the region goes on forever keeps u >= 0, v >= 0, and
+// c1 u + c2 v <= 0 for each limit c1 x + c2 y <= d (>= 0 for >= d).
+// The edges of all such directions lie along (1, 0), along (0, 1) or
+// along a limit's own line, (c2, -c1) or (-c2, c1), so those are the
+// ones tried; P grows along (u, v) when a u + b v is above 0.  fyOpUp
+// and fyOpDn count only what is certain in 12 digits; fyOpAm is 1 when
+// P might grow without end (for MAX; fall, for MIN) but 12 digits
+// cannot tell, because a direction keeps a limit only within its
+// rounding, or a u + b v is too near 0 (after Codex's review of pull
+// request #89).
+fyOpUnb()
+BEGIN
+  LOCAL ouU, ouV, ouK, ouJ, ouS, ouT;
+  LOCAL ouIn, ouG, ouA, ouB;
+  fyOpUb := 0; fyOpUp := 0; fyOpDn := 0; fyOpAm := 0;
+  ouU := {1, 0}; ouV := {0, 1};
+  FOR ouK FROM 1 TO 3 DO
+    IF fyOpS(ouK) <> 0 THEN
+      ouU := CONCAT(ouU, {fyOpC(3 * ouK - 1), -fyOpC(3 * ouK - 1)});
+      ouV := CONCAT(ouV, {-fyOpC(3 * ouK - 2), fyOpC(3 * ouK - 2)});
+    END;
+  END;
+  FOR ouJ FROM 1 TO SIZE(ouU) DO
+    // ouIn: 1 in, as worked out; 2 in only within the rounding; 0 out
+    ouIn := 1;
+    IF ouU(ouJ) < 0 OR ouV(ouJ) < 0 THEN ouIn := 0; END;
+    FOR ouK FROM 1 TO 3 DO
+      IF fyOpS(ouK) <> 0 AND ouIn > 0 THEN
+        ouA := fyOpC(3 * ouK - 2); ouB := fyOpC(3 * ouK - 1);
+        ouS := ouA * ouU(ouJ) + ouB * ouV(ouJ);
+        ouT := 0.00000000002 * (ABS(ouA * ouU(ouJ)) + ABS(ouB * ouV(ouJ)));
+        IF fyOpS(ouK) == 2 THEN ouS := -ouS; END;
+        IF ouS > ouT THEN ouIn := 0; END;
+        IF ouIn > 0 AND ouS > 0 THEN ouIn := 2; END;
+      END;
+    END;
+    IF ouIn > 0 THEN
+      fyOpUb := 1;
+      ouG := fyOpG(1) * ouU(ouJ) + fyOpG(2) * ouV(ouJ);
+      ouT := 0.00000000002 * (ABS(fyOpG(1) * ouU(ouJ)) + ABS(fyOpG(2) * ouV(ouJ)));
+      IF ouIn == 1 AND ouG > ouT THEN fyOpUp := 1; END;
+      IF ouIn == 1 AND ouG < -ouT THEN fyOpDn := 1; END;
+      // the goal's own sense: P made larger (MAX) or smaller (MIN)
+      IF fyOpMx == 0 THEN ouG := -ouG; END;
+      IF ouG <> 0 AND ouG > -ouT AND (ouIn == 2 OR ouG <= ouT) THEN fyOpAm := 1; END;
+    END;
+  END;
+END;
+
+// Works out the corners of the green region and the best of them.  The
+// lines are x = 0, y = 0 and each limit in use, each as p x + q y = r;
+// two of them that are not parallel meet at one point (Cramer's rule),
+// and a point that keeps x >= 0, y >= 0 and every limit is a corner
+// (fyOpIn).  Each x, y and P has a bound on its error from the
+// rounding of 12 digits: 2E-11 of the sizes it is made from, over the
+// determinant, which is small when the two lines are nearly parallel,
+// and 1E-11 of the value; two lines whose determinant is below 1E-10
+// of its two products are taken as parallel.  fyOpRl is 1 for a corner
+// that keeps every limit as worked out, 2 for one that keeps them only
+// within the rounding.  fyOpOK is 1 (fyOpB is the best corner, and
+// fyOpT a corner tied with it, or 0), 0 (no point keeps every limit), 2
+// (P grows without end on the region, for MAX, or falls without end,
+// for MIN), or 3 when 12 digits cannot tell (after Codex's review of
+// pull request #89): every corner, or the best one, keeps a limit only
+// within the rounding, or P might grow without end.
+fyOpCalc()
+BEGIN
+  LOCAL ocP, ocQ, ocR, ocN, ocI, ocJ;
+  LOCAL ocD, ocM, ocX, ocY, ocEx, ocEy;
+  LOCAL ocK, ocNw, ocV, ocE, ocL, ocF;
+  LOCAL ocNx, ocNy, ocAx, ocAy;
+  ocP := {1, 0}; ocQ := {0, 1}; ocR := {0, 0}; ocL := {0, 0};
+  FOR ocK FROM 1 TO 3 DO
+    IF fyOpS(ocK) <> 0 THEN
+      ocP := CONCAT(ocP, {fyOpC(3 * ocK - 2)});
+      ocQ := CONCAT(ocQ, {fyOpC(3 * ocK - 1)});
+      ocR := CONCAT(ocR, {fyOpC(3 * ocK)});
+      ocL := CONCAT(ocL, {ocK});
+    END;
+  END;
+  ocN := SIZE(ocP);
+  fyOpKx := {}; fyOpKy := {}; fyOpQx := {}; fyOpQy := {}; fyOpRl := {};
+  FOR ocI FROM 1 TO ocN - 1 DO
+    FOR ocJ FROM ocI + 1 TO ocN DO
+      ocD := ocP(ocI) * ocQ(ocJ) - ocP(ocJ) * ocQ(ocI);
+      ocM := ABS(ocP(ocI) * ocQ(ocJ)) + ABS(ocP(ocJ) * ocQ(ocI));
+      IF ABS(ocD) > 0.0000000001 * ocM THEN
+        ocNx := ocR(ocI) * ocQ(ocJ) - ocR(ocJ) * ocQ(ocI);
+        ocNy := ocP(ocI) * ocR(ocJ) - ocP(ocJ) * ocR(ocI);
+        ocAx := ABS(ocR(ocI) * ocQ(ocJ)) + ABS(ocR(ocJ) * ocQ(ocI));
+        ocAy := ABS(ocP(ocI) * ocR(ocJ)) + ABS(ocP(ocJ) * ocR(ocI));
+        ocF := fyOpIn(ocNx, ocNy, ocD, ocAx, ocAy, ocM, ocL(ocI), ocL(ocJ));
+        IF ocF > 0 THEN
+          ocX := ocNx / ocD; ocY := ocNy / ocD;
+          ocEx := 0.00000000002 * (ocAx + ABS(ocX) * ocM) / ABS(ocD) + 0.00000000001 * ABS(ocX);
+          ocEy := 0.00000000002 * (ocAy + ABS(ocY) * ocM) / ABS(ocD) + 0.00000000001 * ABS(ocY);
+          IF ABS(ocX) <= ocEx THEN ocX := 0; END;
+          IF ABS(ocY) <= ocEy THEN ocY := 0; END;
+          // a corner where three lines meet is found twice: keep one,
+          // and keep it as certain when either finding was
+          ocNw := 1;
+          IF SIZE(fyOpKx) > 0 THEN
+            FOR ocK FROM 1 TO SIZE(fyOpKx) DO
+              IF ABS(ocX - fyOpKx(ocK)) <= ocEx + fyOpQx(ocK) + 0.00000000001 * (ABS(ocX) + ABS(fyOpKx(ocK))) THEN
+                IF ABS(ocY - fyOpKy(ocK)) <= ocEy + fyOpQy(ocK) + 0.00000000001 * (ABS(ocY) + ABS(fyOpKy(ocK))) THEN
+                  ocNw := 0;
+                  fyOpRl(ocK) := MIN(fyOpRl(ocK), ocF);
+                END;
+              END;
+            END;
+          END;
+          IF ocNw == 1 THEN
+            fyOpKx := CONCAT(fyOpKx, {ocX}); fyOpKy := CONCAT(fyOpKy, {ocY});
+            fyOpQx := CONCAT(fyOpQx, {ocEx}); fyOpQy := CONCAT(fyOpQy, {ocEy});
+            fyOpRl := CONCAT(fyOpRl, {ocF});
+          END;
+        END;
+      END;
+    END;
+  END;
+  fyOpSort();
+  fyOpKp := {}; fyOpQp := {};
+  IF SIZE(fyOpKx) > 0 THEN
+    FOR ocK FROM 1 TO SIZE(fyOpKx) DO
+      ocV := fyOpG(1) * fyOpKx(ocK) + fyOpG(2) * fyOpKy(ocK);
+      ocE := ABS(fyOpG(1)) * fyOpQx(ocK) + ABS(fyOpG(2)) * fyOpQy(ocK) + 0.00000000002 * (ABS(fyOpG(1) * fyOpKx(ocK)) + ABS(fyOpG(2) * fyOpKy(ocK)));
+      fyOpKp := CONCAT(fyOpKp, {ocV}); fyOpQp := CONCAT(fyOpQp, {ocE});
+    END;
+  END;
+  fyOpUnb();
+  fyOpB := 0; fyOpT := 0;
+  IF SIZE(fyOpKx) == 0 THEN
+    fyOpOK := 0;
+    RETURN 0;
+  END;
+  fyOpB := 1;
+  IF SIZE(fyOpKp) > 1 THEN
+    FOR ocK FROM 2 TO SIZE(fyOpKp) DO
+      IF fyOpMx == 1 AND fyOpKp(ocK) > fyOpKp(fyOpB) THEN fyOpB := ocK; END;
+      IF fyOpMx == 0 AND fyOpKp(ocK) < fyOpKp(fyOpB) THEN fyOpB := ocK; END;
+    END;
+  END;
+  // no corner is certain: 12 digits cannot tell whether any mix keeps
+  // every limit
+  fyOpOK := 3;
+  IF MIN(fyOpRl) == 2 THEN RETURN 0; END;
+  IF (fyOpMx == 1 AND fyOpUp == 1) OR (fyOpMx == 0 AND fyOpDn == 1) THEN
+    fyOpOK := 2;
+    RETURN 0;
+  END;
+  IF fyOpAm == 1 THEN RETURN 0; END;
+  FOR ocK FROM 1 TO SIZE(fyOpKp) DO
+    IF ocK <> fyOpB AND fyOpT == 0 THEN
+      IF ABS(fyOpKp(ocK) - fyOpKp(fyOpB)) <= fyOpQp(ocK) + fyOpQp(fyOpB) THEN fyOpT := ocK; END;
+    END;
+  END;
+  IF fyOpRl(fyOpB) == 2 THEN RETURN 0; END;
+  IF fyOpT > 0 THEN
+    IF fyOpRl(fyOpT) == 2 THEN RETURN 0; END;
+  END;
+  fyOpOK := 1;
+  fyLast := IFTE(fyOpMx == 1, "largest P ", "smallest P ") + fyV4(fyOpKp(fyOpB), fyOpQp(fyOpB));
+  RETURN 1;
+END;
+
+// FIN_LP in Home: {x, y, P} of the best corner, and {} when there is
+// none (no point keeps every limit, or P has no best value).
+fyOpVals()
+BEGIN
+  FIN_LP := {};
+  IF fyOpOK == 1 THEN FIN_LP := {fyOpKx(fyOpB), fyOpKy(fyOpB), fyOpKp(fyOpB)}; END;
+END;
+
+// Writes ftS at (ftX, ftY + a little) in the largest font, from ftF
+// down to 1, that fits in ftW pixels, set down by the font's height so
+// that the three fonts sit on the middle of a row 20 pixels high.
+// Returns the font it took.
+fyOpFit(ftS, ftX, ftY, ftW, ftC, ftF)
+BEGIN
+  LOCAL ftK;
+  ftK := ftF;
+  WHILE ftK > 1 AND fyTWk(ftS, ftK) > ftW DO ftK := ftK - 1; END;
+  TEXTOUT_P(ftS, G1, ftX, ftY + IFTE(ftK == 3, 2, IFTE(ftK == 2, 3, 5)), ftK, ftC, ftW + 2);
+  RETURN ftK;
+END;
+
+// The page: the goal and the three limits in four rows, then the
+// answer's panel with the best corner and every corner's P.
+fyOpDraw()
+BEGIN
+  LOCAL odR, odY, odS, odC, odW, odK;
+  LOCAL odX, odT, odL, odF;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("Linear programming: the best mix, by its corners", G1, 1, 1, 1, fyBLUE, 319);
+  TEXTOUT_P("x ≥ 0 and y ≥ 0 always; a gray row is off", G1, 6, 13, 1, fyGRAY, 308);
+  odL := {IFTE(fyOpMx == 1, "MAX", "MIN"), "C1", "C2", "C3"};
+  FOR odR FROM 1 TO 4 DO
+    odY := 26 + 23 * (odR - 1);
+    LINE_P(G1, 3, odY + 21, 316, odY + 21, fyGRID);
+    odC := fyBLK;
+    IF odR == 1 THEN
+      TEXTOUT_P(odL(1), G1, 9, odY + 2, 3, fyRED, 48);
+    ELSE
+      IF fyOpS(odR - 1) == 0 THEN
+        odC := fyGRAY;
+        TEXTOUT_P(odL(odR), G1, 9, odY + 2, 3, fyGRAY, 48);
+      ELSE
+        TEXTOUT_P(odL(odR), G1, 9, odY + 2, 3, fyOpCol(odR - 1), 48);
+      END;
+    END;
+    odS := fyOpRow(odR);
+    odF := fyOpFit(odS, 58, odY, 254, odC, 3);
+    // the row's note, in gray at the right, when there is room for it,
+    // with the row's text taken at least as wide as 5.5, 6.5 or 7.5
+    // pixels a character (fonts 1, 2 and 3), the averages by which
+    // tools/text_overlap_v1.py judges an overlap
+    odW := MAX(fyTWk(odS, odF), DIM(odS) * (4.5 + odF));
+    odT := fyOpNt(odR);
+    IF DIM(odT) > 0 THEN
+      IF 58 + odW + 10 + fyTWk(odT, 1) <= 312 THEN
+        TEXTOUT_P(odT, G1, 312 - fyTWk(odT, 1), odY + 5, 1, fyGRAY, fyTWk(odT, 1) + 2);
+      END;
+    END;
+  END;
+  // ---- the answer's panel ----
+  RECT_P(G1, 3, 119, 316, 201, fyGRN, fyLGRN);
+  IF fyOpOK == 0 THEN
+    fyOpFit("No mix meets every limit", 8, 118, 304, fyRED, 2);
+    TEXTOUT_P("No point keeps every limit, with x ≥ 0 and y ≥ 0,", G1, 8, 137, 1, fyBLK, 306);
+    TEXTOUT_P("so there is no green region, and so no best mix.", G1, 8, 150, 1, fyBLK, 306);
+  END;
+  IF fyOpOK == 3 THEN
+    fyOpFit("12 digits cannot decide this problem", 8, 118, 304, fyRED, 2);
+    TEXTOUT_P("A corner lies too near one of the limits, or the goal lies", G1, 8, 137, 1, fyBLK, 306);
+    TEXTOUT_P("too near an edge that has no end, for 12 digits to tell, so", G1, 8, 150, 1, fyBLK, 306);
+    TEXTOUT_P("the page names no best mix rather than one that may be wrong.", G1, 8, 163, 1, fyBLK, 306);
+  END;
+  IF fyOpOK == 1 OR fyOpOK == 2 THEN
+    IF fyOpOK == 2 THEN
+      odS := "P has no " + IFTE(fyOpMx == 1, "largest", "smallest") + " value: the region goes on forever";
+      fyOpFit(odS, 8, 118, 304, fyRED, 2);
+    ELSE
+      IF fyOpT > 0 THEN
+        odS := "Best: P = " + fyV4(fyOpKp(fyOpB), fyOpQp(fyOpB)) + ", a tie of the two green corners";
+      ELSE
+        odS := "Best: x = " + fyOpN(fyOpKx(fyOpB), fyOpQx(fyOpB)) + ", y = " + fyOpN(fyOpKy(fyOpB), fyOpQy(fyOpB)) + ", P = " + fyV4(fyOpKp(fyOpB), fyOpQp(fyOpB));
+      END;
+      fyOpFit(odS, 8, 118, 304, fyGRN, 2);
+    END;
+    // ---- every corner, packed into the lines below; the best ones green ----
+    odX := 8; odY := 137;
+    FOR odK FROM 1 TO SIZE(fyOpKx) DO
+      odS := fyOpCn(odK) + IFTE(odK < SIZE(fyOpKx), ";", "");
+      odW := fyTWk(odS, 1);
+      IF odX > 8 AND odX + odW > 312 THEN odX := 8; odY := odY + 13; END;
+      odC := fyBLK;
+      IF fyOpOK == 1 AND (odK == fyOpB OR odK == fyOpT) THEN odC := fyGRN; END;
+      TEXTOUT_P(odS, G1, odX, odY, 1, odC, odW + 2);
+      odX := odX + odW + 8;
+    END;
+  END;
+  TEXTOUT_P("Row = type it, key = change it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({IFTE(fyOpMx == 1, "To Min", "To Max"), "C1 ≤≥", "C2 ≤≥", "C3 ≤≥", "", "Plot"});
+END;
+
+// Types a row: the goal takes its two numbers, a limit its two numbers
+// and its limit d.  Each from -999,999 to 999,999 with at most four
+// decimals, and not 0 before both x and y; a refused number changes
+// nothing.  A limit that was off is turned on, as <=, and a limit's
+// gray note is cleared, because it may no longer fit what was typed
+// (the goal's note says what x and y are, which typing does not change).
+fyOpType(otR)
+BEGIN
+  LOCAL otA, otB, otD, otOK, otN, otJ;
+  LOCAL otH;
+  otH := "; " + fyMn + "999,999 to 999,999";
+  IF otR == 1 THEN
+    otA := fyOpG(1); otB := fyOpG(2);
+    otOK := INPUT({{otA,[0]}, {otB,[0]}}, "The goal: P = a x + b y", {"a:", "b:"},
+      {"The number before x" + otH, "The number before y" + otH});
+    fyAfter();
+    IF otOK == 0 THEN RETURN 0; END;
+    IF fyChk4(otA, "The goal's number before x", -999999, 999999) == 0 THEN RETURN 0; END;
+    IF fyChk4(otB, "The goal's number before y", -999999, 999999) == 0 THEN RETURN 0; END;
+    IF otA == 0 AND otB == 0 THEN
+      fyMsg("The goal needs a number other than 0 before x or before y, because P would be 0 for every mix, so nothing was changed.");
+      RETURN 0;
+    END;
+    fyOpG := {otA, otB};
+  ELSE
+    otJ := 3 * (otR - 1);
+    otN := "C" + STRING(otR - 1, 2, 0);
+    otA := fyOpC(otJ - 2); otB := fyOpC(otJ - 1); otD := fyOpC(otJ);
+    otOK := INPUT({{otA,[0]}, {otB,[0]}, {otD,[0]}}, otN + ": c1 x + c2 y, limit d", {"c1:", "c2:", "d:"},
+      {"The number before x" + otH, "The number before y" + otH, "The limit, after ≤ or ≥" + otH});
+    fyAfter();
+    IF otOK == 0 THEN RETURN 0; END;
+    IF fyChk4(otA, otN + "'s number before x", -999999, 999999) == 0 THEN RETURN 0; END;
+    IF fyChk4(otB, otN + "'s number before y", -999999, 999999) == 0 THEN RETURN 0; END;
+    IF fyChk4(otD, otN + "'s limit d", -999999, 999999) == 0 THEN RETURN 0; END;
+    IF otA == 0 AND otB == 0 THEN
+      fyMsg(otN + " needs a number other than 0 before x or before y, because it would then be no line at all, so nothing was changed.");
+      RETURN 0;
+    END;
+    fyOpC(otJ - 2) := otA; fyOpC(otJ - 1) := otB; fyOpC(otJ) := otD;
+    IF fyOpS(otR - 1) == 0 THEN fyOpS(otR - 1) := 1; END;
+  END;
+  IF otR > 1 THEN fyOpNt(otR) := ""; END;
+  fyOpCalc();
+  RETURN 1;
+END;
+
+// Puts in an example, with its notes, and works it out.
+fyOpExSet(exM, exG, exC, exS, exN)
+BEGIN
+  fyOpMx := exM; fyOpG := exG; fyOpC := exC; fyOpS := exS; fyOpNt := exN;
+  fyOpCalc();
+END;
+
+// Five examples of our own (none from a book): a private crime lab's
+// week of DNA cases (x) and toxicology cases (y), with the analysts'
+// 240 hours (6 for a DNA case, 4 for a toxicology case), the
+// instruments' 160 hours (2 and 4) and 30 DNA test kits, for a profit
+// of 700 and 600 a case (best: 20 and 30, P = 32,000); the same lab
+// at 600 and 400 a case, a tie of (30, 15) and (20, 30) at 24,000;
+// the cheapest training, packages A (x) and B (y) at 300 and 250 that
+// give 2 and 1 hours of testimony practice (60 needed) and 2 and 4
+// hours of safety training (120 needed) (best: 20 and 20, 11,000); a
+// plan that cannot be met, at most 10 cases and at least 20; and a
+// goal with no largest P, with only a smallest number of cases, and
+// C3 off, which puts a top on y when it is turned on.
+fyOpEx()
+BEGIN
+  LOCAL oxI, oxN;
+  oxI := 0;
+  CHOOSE(oxI, "Linear programming examples", {"A crime lab's weekly mix", "The lab's tie: two best mixes", "The cheapest training",
+    "A plan that cannot be met", "A goal with no largest P"});
+  fyAfter();
+  oxN := {"x DNA, y toxicology cases", "analyst hours", "instrument hours", "DNA test kits"};
+  IF oxI == 1 THEN fyOpExSet(1, {700, 600}, {6, 4, 240, 2, 4, 160, 1, 0, 30}, {1, 1, 1}, oxN); END;
+  IF oxI == 2 THEN fyOpExSet(1, {600, 400}, {6, 4, 240, 2, 4, 160, 1, 0, 30}, {1, 1, 1}, oxN); END;
+  IF oxI == 3 THEN
+    fyOpExSet(0, {300, 250}, {2, 1, 60, 2, 4, 120, 1, 1, 100}, {2, 2, 0}, {"x package A, y B", "testimony hours", "safety hours", "packages"});
+  END;
+  IF oxI == 4 THEN fyOpExSet(1, {5, 4}, {1, 1, 10, 1, 1, 20, 1, 0, 8}, {1, 2, 0}, {"x DNA, y toxicology cases", "cases it can take", "cases promised", ""}); END;
+  IF oxI == 5 THEN fyOpExSet(1, {2, 3}, {1, 1, 10, 1, -1, 4, 0, 1, 20}, {2, 1, 0}, {"x DNA, y toxicology cases", "the fewest cases", "DNA at most 4 more", "a top; turn it on"}); END;
+  RETURN oxI;
+END;
+
+// Where the line p x + q y = r crosses the plot's frame: {x1, y1, x2,
+// y2} in pixels, the two points of it on the frame that are farthest
+// apart, or {} when the line misses the frame.
+fyOpClip(cpP, cpQ, cpR)
+BEGIN
+  LOCAL cpX, cpY, cpE, cpF, cpA, cpK;
+  LOCAL cpI, cpJ, cpD, cpB, cpZ;
+  cpX := {}; cpY := {};
+  cpE := 0.000000001 * (fyGeo(6) - fyGeo(5)); cpF := 0.000000001 * (fyGeo(8) - fyGeo(7));
+  IF cpQ <> 0 THEN
+    FOR cpK FROM 5 TO 6 DO
+      cpA := (cpR - cpP * fyGeo(cpK)) / cpQ;
+      IF cpA >= fyGeo(7) - cpF AND cpA <= fyGeo(8) + cpF THEN cpX := CONCAT(cpX, {fyGeo(cpK)}); cpY := CONCAT(cpY, {cpA}); END;
+    END;
+  END;
+  IF cpP <> 0 THEN
+    FOR cpK FROM 7 TO 8 DO
+      cpA := (cpR - cpQ * fyGeo(cpK)) / cpP;
+      IF cpA >= fyGeo(5) - cpE AND cpA <= fyGeo(6) + cpE THEN cpX := CONCAT(cpX, {cpA}); cpY := CONCAT(cpY, {fyGeo(cpK)}); END;
+    END;
+  END;
+  IF SIZE(cpX) < 2 THEN RETURN {}; END;
+  cpB := -1; cpI := 1; cpJ := 2;
+  FOR cpK FROM 1 TO SIZE(cpX) - 1 DO
+    FOR cpZ FROM cpK + 1 TO SIZE(cpX) DO
+      cpD := ABS(fyGx(cpX(cpK)) - fyGx(cpX(cpZ))) + ABS(fyGy(cpY(cpK)) - fyGy(cpY(cpZ)));
+      IF cpD > cpB THEN cpB := cpD; cpI := cpK; cpJ := cpZ; END;
+    END;
+  END;
+  RETURN {MAX(fyGeo(1), MIN(312, ROUND(fyGx(cpX(cpI)), 0))), MAX(32, MIN(176, ROUND(fyGy(cpY(cpI)), 0))),
+    MAX(fyGeo(1), MIN(312, ROUND(fyGx(cpX(cpJ)), 0))), MAX(32, MIN(176, ROUND(fyGy(cpY(cpJ)), 0)))};
+END;
+
+// A limit's line, two pixels thick, from fyOpClip's two points.
+fyOpLn(lnL, lnC)
+BEGIN
+  IF SIZE(lnL) == 4 THEN
+    LINE_P(G1, lnL(1), lnL(2), lnL(3), lnL(4), lnC);
+    IF ABS(lnL(3) - lnL(1)) >= ABS(lnL(4) - lnL(2)) THEN
+      LINE_P(G1, lnL(1), MAX(32, lnL(2) - 1), lnL(3), MAX(32, lnL(4) - 1), lnC);
+    ELSE
+      LINE_P(G1, MIN(312, lnL(1) + 1), lnL(2), MIN(312, lnL(3) + 1), lnL(4), lnC);
+    END;
+  END;
+END;
+
+// The level of the red line, P = lvV: inside the range of P over the
+// plot's frame, in the steps of fyOpLs with at most four decimals, and
+// at the best P exactly when it is within half a step of it, so that a
+// finger or a key can stop the line at the best corner (fyOpLB = 1).
+fyOpLv(lvV)
+BEGIN
+  lvV := MAX(fyOpLr(1), MIN(fyOpLr(2), lvV));
+  fyOpL := ROUND(ROUND(lvV / fyOpLs, 0) * fyOpLs, 4);
+  // a step that rounds past an end of the range comes back inside it
+  IF fyOpL > fyOpLr(2) THEN fyOpL := ROUND(fyOpL - fyOpLs, 4); END;
+  IF fyOpL < fyOpLr(1) THEN fyOpL := ROUND(fyOpL + fyOpLs, 4); END;
+  fyOpLB := 0;
+  IF fyOpOK == 1 THEN
+    IF ABS(lvV - fyOpKp(fyOpB)) < fyOpLs / 2 THEN fyOpL := fyOpKp(fyOpB); fyOpLB := 1; END;
+  END;
+END;
+
+// The plot's ranges: x and y from 0 to a quarter more than the largest
+// corner (a half more when the region goes on forever), or, with no
+// corner, than the largest point where a limit meets an axis; never
+// below a thousandth of the other range or 0.0001, so that the grid's
+// labels keep five decimals at most.  Then the range of P over the
+// frame, the step of the red line (a tenth of a tidy step of that
+// range, and 0.0001 at least, which four decimals keep), and the red
+// line halfway between the best P and the worst P of the frame, or in
+// the middle when there is no best P.  Returns 1, or 0 after a
+// sentence when x or y would reach 100,000,000,000.
+fyOpChSet()
+BEGIN
+  LOCAL csX, csY, csF, csK, csA, csB;
+  LOCAL csV, csLo, csHi;
+  csX := 0; csY := 0; csF := 1.25;
+  IF SIZE(fyOpKx) > 0 THEN
+    csX := MAX(fyOpKx); csY := MAX(fyOpKy);
+    IF fyOpUb == 1 THEN csF := 1.5; END;
+  ELSE
+    FOR csK FROM 1 TO 3 DO
+      IF fyOpS(csK) <> 0 THEN
+        csA := fyOpC(3 * csK - 2); csB := fyOpC(3 * csK - 1); csV := fyOpC(3 * csK);
+        IF csA <> 0 THEN
+          IF csV / csA > 0 THEN csX := MAX(csX, csV / csA); END;
+        END;
+        IF csB <> 0 THEN
+          IF csV / csB > 0 THEN csY := MAX(csY, csV / csB); END;
+        END;
+      END;
+    END;
+  END;
+  IF csX <= 0 THEN csX := MAX(csY, 1); END;
+  IF csY <= 0 THEN csY := MAX(csX, 1); END;
+  csX := MAX(csX, MAX(0.001 * csY, 0.0001));
+  csY := MAX(csY, MAX(0.001 * csX, 0.0001));
+  csX := csF * csX; csY := csF * csY;
+  IF csX >= 100000000000 OR csY >= 100000000000 THEN
+    fyMsg("The plot draws x and y below 100,000,000,000, and this region, or these limits, reach farther, so no plot was drawn.");
+    RETURN 0;
+  END;
+  fyCvR := {0, csX, 0, csY};
+  csLo := MIN(MIN(0, fyOpG(1) * csX), MIN(fyOpG(2) * csY, fyOpG(1) * csX + fyOpG(2) * csY));
+  csHi := MAX(MAX(0, fyOpG(1) * csX), MAX(fyOpG(2) * csY, fyOpG(1) * csX + fyOpG(2) * csY));
+  fyOpLr := {csLo, csHi};
+  fyOpLs := MAX(0.0001, fyNice(csHi - csLo, 6) / 10);
+  IF fyOpOK == 1 THEN
+    csV := fyOpKp(fyOpB);
+    fyOpLv(csV + (IFTE(fyOpMx == 1, csLo, csHi) - csV) / 2);
+  ELSE
+    fyOpLv((csLo + csHi) / 2);
+  END;
+  RETURN 1;
+END;
+
+// What the red line meets, in one sentence for the plot's second line.
+fyOpSt()
+BEGIN
+  LOCAL stV, stLo, stHi, stT;
+  IF fyOpOK == 0 THEN RETURN "No green region: no mix meets every limit"; END;
+  stV := "P = " + fyV4(fyOpL, IFTE(fyOpLB == 1, fyOpQp(fyOpB), 0));
+  IF fyOpOK == 3 THEN RETURN stV + ": 12 digits cannot decide the best mix"; END;
+  IF fyOpLB == 1 THEN RETURN stV + " touches the region " + IFTE(fyOpT > 0, "along its best edge", "at its best corner"); END;
+  stLo := MIN(fyOpKp); stHi := MAX(fyOpKp);
+  stT := 0.0000000001 * (ABS(fyOpL) + ABS(stLo) + ABS(stHi));
+  IF (fyOpDn == 1 OR fyOpL >= stLo - stT) AND (fyOpUp == 1 OR fyOpL <= stHi + stT) THEN
+    RETURN stV + " crosses the green region: P can be " + IFTE(fyOpMx == 1, "larger", "smaller");
+  END;
+  IF (fyOpMx == 1) == (fyOpL > stHi) THEN RETURN stV + " is past the best: no allowed mix gives it"; END;
+  RETURN stV + ": the red line misses the green region";
+END;
+
+// The plot: the green region (every mix that keeps every limit), each
+// limit's line in its row's color, the corners (black dots, the best
+// green), and the red dashed line of equal P, which a finger moves.
+fyOpChDraw()
+BEGIN
+  LOCAL cdX, cdV, cdLo, cdHi, cdK, cdA;
+  LOCAL cdB, cdD, cdW, cdL, cdN, cdG;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P(IFTE(fyOpMx == 1, "MAX ", "MIN ") + "P = " + fyOpAxBy(fyOpG(1), fyOpG(2)) + ", the red dashes", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- the green region, column by column: y from cdLo to cdHi ----
+  cdG := #BEE6C8h;
+  FOR cdX FROM fyGeo(1) + 1 TO 311 DO
+    cdV := fyGv(cdX);
+    cdLo := fyGeo(7); cdHi := fyGeo(8);
+    FOR cdK FROM 1 TO 3 DO
+      IF fyOpS(cdK) <> 0 THEN
+        cdA := fyOpC(3 * cdK - 2); cdB := fyOpC(3 * cdK - 1); cdD := fyOpC(3 * cdK);
+        IF cdB == 0 THEN
+          IF fyOpS(cdK) == 1 AND cdA * cdV > cdD THEN cdHi := cdLo - 1; END;
+          IF fyOpS(cdK) == 2 AND cdA * cdV < cdD THEN cdHi := cdLo - 1; END;
+        ELSE
+          cdW := (cdD - cdA * cdV) / cdB;
+          // y <= cdW for <= with c2 above 0, or >= with c2 below 0
+          IF (fyOpS(cdK) == 1) == (cdB > 0) THEN cdHi := MIN(cdHi, cdW); ELSE cdLo := MAX(cdLo, cdW); END;
+        END;
+      END;
+    END;
+    IF cdLo <= cdHi THEN
+      LINE_P(G1, cdX, ROUND(MIN(175, fyGy(cdLo)), 0), cdX, ROUND(MAX(33, fyGy(cdHi)), 0), cdG);
+    END;
+  END;
+  TEXTOUT_P("y", G1, fyGeo(1) + 4, 34, 1, fyGRAY, 10);
+  TEXTOUT_P("x", G1, 303, 163, 1, fyGRAY, 10);
+  // ---- each limit's line ----
+  FOR cdK FROM 1 TO 3 DO
+    IF fyOpS(cdK) <> 0 THEN fyOpLn(fyOpClip(fyOpC(3 * cdK - 2), fyOpC(3 * cdK - 1), fyOpC(3 * cdK)), fyOpCol(cdK)); END;
+  END;
+  // ---- the red dashed line of equal P ----
+  cdL := fyOpClip(fyOpG(1), fyOpG(2), fyOpL);
+  IF SIZE(cdL) == 4 THEN
+    fyDash(cdL(1), cdL(2), cdL(3), cdL(4), fyRED);
+    IF ABS(cdL(3) - cdL(1)) >= ABS(cdL(4) - cdL(2)) THEN
+      fyDash(cdL(1), MAX(32, cdL(2) - 1), cdL(3), MAX(32, cdL(4) - 1), fyRED);
+    ELSE
+      fyDash(MIN(312, cdL(1) + 1), cdL(2), MIN(312, cdL(3) + 1), cdL(4), fyRED);
+    END;
+  END;
+  // ---- the corners ----
+  IF SIZE(fyOpKx) > 0 THEN
+    FOR cdK FROM 1 TO SIZE(fyOpKx) DO
+      IF fyOpOK == 1 AND (cdK == fyOpB OR cdK == fyOpT) THEN
+        fyDot(fyGx(fyOpKx(cdK)), fyGy(fyOpKy(cdK)), 5, fyGRN);
+      ELSE
+        fyDot(fyGx(fyOpKx(cdK)), fyGy(fyOpKy(cdK)), 3, fyBLK);
+      END;
+    END;
+  END;
+  TEXTOUT_P(fyOpSt(), G1, 6, 13, 1, fyBLK, 308);
+  // ---- the legend: each limit in use in its color ----
+  cdN := {"C1", "C2", "C3"};
+  cdX := 6;
+  FOR cdK FROM 1 TO 3 DO
+    IF fyOpS(cdK) <> 0 THEN
+      TEXTOUT_P(cdN(cdK), G1, cdX, 191, 1, fyOpCol(cdK), 16);
+      cdX := cdX + fyTWk(cdN(cdK), 1) + 4;
+    END;
+  END;
+  TEXTOUT_P("lines; green = allowed mixes; dots = corners", G1, cdX, 191, 1, fyBLK, 312 - cdX);
+  TEXTOUT_P("Drag = move the red line, Up/Down = step, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", IFTE(fyOpOK == 1, "Best", ""), "Back"});
+END;
+
+// A finger on the plot: the red line passes through it, so P is a x +
+// b y at the finger, in fyOpLv's steps.
+fyOpChDrag()
+BEGIN
+  LOCAL dgT, dgM, dgM1, dgX, dgY, dgL;
+  dgT := TICKS;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    IF SIZE(dgM1) > 0 THEN
+      dgX := fyGv(dgM1(1));
+      dgY := fyGeo(7) + (fyGeo(4) - dgM1(2)) / (fyGeo(4) - fyGeo(3)) * (fyGeo(8) - fyGeo(7));
+      dgL := fyOpL;
+      fyOpLv(fyOpG(1) * dgX + fyOpG(2) * dgY);
+      IF fyOpL <> dgL THEN fyOpChDraw(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// The plot's page: a finger or Up and Down move the red line; Best (a
+// soft key, when there is a best P) puts it there; Esc, Enter or Back
+// go back.
+fyOpChart()
+BEGIN
+  LOCAL ctGo, ctK, ctS;
+  IF fyOpChSet() == 0 THEN RETURN 0; END;
+  ctGo := 1;
+  WHILE ctGo == 1 DO
+    fyOpChDraw();
+    ctK := fyPlotWait();
+    IF ctK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        ctS := MIN(6, IP(fyTX / 53.4) + 1);
+        IF ctS == 6 THEN ctGo := 0; END;
+        IF ctS == 5 AND fyOpOK == 1 THEN fyOpL := fyOpKp(fyOpB); fyOpLB := 1; END;
+      ELSE
+        fyOpChDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF ctK == 4 OR ctK == 30 THEN ctGo := 0; END;
+      IF ctK == 2 THEN fyOpLv(fyOpL + fyOpLs); END;
+      IF ctK == 12 THEN fyOpLv(fyOpL - fyOpLs); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// Three help pages; Esc goes back from any of them.
+fyOpHelp()
+BEGIN
+  LOCAL ohK;
+  fyPage("Linear programming help 1/3: The best mix", fyBLUE, fyLBLU);
+  fyLn("Linear programming finds the best mix of two things, x", 30, fyBLK);
+  fyLn("and y, when each of them uses up some of what is limited.", 43, fyBLK);
+  fyLn("A private crime lab, for one, takes x DNA cases and y", 56, fyBLK);
+  fyLn("toxicology cases a week.  Each DNA case earns a profit of", 69, fyBLK);
+  fyLn("700 and each toxicology case 600, and each one uses some", 82, fyBLK);
+  fyLn("of the analysts' 240 hours and the instruments' 160 hours.", 95, fyBLK);
+  fyLn("The goal is P = a x + b y: a profit to make as large as it", 113, fyBLUE);
+  fyLn("can be (MAX), or a cost to make as small as it can be (MIN).", 126, fyBLUE);
+  fyLn("Each limit, C1, C2 and C3, says that a x + b y is at most", 144, fyMAG);
+  fyLn("(≤) or at least (≥) a number.  And x ≥ 0 and y ≥ 0 always,", 157, fyMAG);
+  fyLn("because no lab takes fewer than 0 cases of either kind.", 170, fyMAG);
+  fyLn("The mixes that keep every limit make the green region.", 188, fyGRN);
+  ohK := fyPgEnd("1/3, tap or key = next page, Esc = back");
+  IF ohK == 4 THEN RETURN 0; END;
+  fyPage("Linear programming help 2/3: Corner points", fyBLUE, fyWHT);
+  fyLn("When there is a best mix, one is at a corner of the green", 30, fyBLK);
+  fyLn("region, where two of its edges meet.  So the page works", 43, fyBLK);
+  fyLn("out P at every corner and takes the largest P (MAX) or the", 56, fyBLK);
+  fyLn("smallest (MIN).  On Plot, P is the same all along the red", 69, fyBLK);
+  fyLn("line; drag it across the region, and the last point of the", 82, fyBLK);
+  fyLn("region that it touches, on the side where P is best, is the", 95, fyBLK);
+  fyLn("best corner.", 108, fyBLK);
+  fyLn("Three other things can happen.  Two corners can tie, and", 126, fyMAG);
+  fyLn("then every mix on the edge between them is best too.  No", 139, fyMAG);
+  fyLn("mix may keep every limit, and then there is no green region", 152, fyMAG);
+  fyLn("and no best mix.  Or the region may go on forever, and P", 165, fyMAG);
+  fyLn("may then grow (or fall) without end, with no best value.", 178, fyMAG);
+  ohK := fyPgEnd("2/3, tap or key = next page, Esc = back");
+  IF ohK == 4 THEN RETURN 0; END;
+  fyPage("Linear programming help 3/3: The page and its plot", fyBLUE, fyWHT);
+  fyLn("Tap a row to type it: the goal takes its numbers before x", 30, fyBLK);
+  fyLn("and y, and a limit takes those and the number after ≤ or ≥.", 43, fyBLK);
+  fyLn("Tap a limit's soft key to turn ≤ into ≥, then into off (a", 56, fyBLK);
+  fyLn("gray row, left out), then back into ≤.  A row that is off is", 69, fyBLK);
+  fyLn("turned back on, as ≤, when it is typed.  The first soft key,", 82, fyBLK);
+  fyLn("To Min or To Max, changes the goal from MAX to MIN or back.", 95, fyBLK);
+  fyLn("Plot draws each limit as a line in its row's color, the", 113, fyBLUE);
+  fyLn("green region, the corners (black) and the best (green).", 126, fyBLUE);
+  fyLn("Drag a finger, or press Up and Down, to move the red line", 139, fyBLUE);
+  fyLn("of equal P across the region; Best puts it at the best P.", 152, fyBLUE);
+  fyLn("When a corner lies too near a limit for 12 digits to tell", 170, fyMAG);
+  fyLn("whether it keeps that limit, the page says so, and it", 183, fyMAG);
+  fyLn("names no best mix rather than one that may be wrong.", 196, fyMAG);
+  fyPgEnd("3/3, tap or key = back");
+  RETURN 0;
+END;
+
+// The menu that Enter opens on the linear-programming page.
+fyOpMenu()
+BEGIN
+  LOCAL omI;
+  omI := 0;
+  CHOOSE(omI, "Linear programming", {"Examples", "Plot: the region and P", "Help"});
+  fyAfter();
+  IF omI == 1 THEN fyOpEx(); END;
+  IF omI == 2 THEN fyOpChart(); END;
+  IF omI == 3 THEN fyOpHelp(); END;
+  RETURN 1;
+END;
+
+// The linear-programming page: returns when the student goes back to
+// FinanceLab's menu (Esc).
+fyOpPage()
+BEGIN
+  LOCAL oaK, oaM, oaM1, oaGo, oaAct, oaX;
+  LOCAL oaY, oaS;
+  oaGo := 1;
+  WHILE oaGo == 1 DO
+    REPEAT oaK := GETKEY; UNTIL oaK == -1;
+    fyDrain();
+    fyOpVals();
+    fyOpDraw();
+    REPEAT
+      oaK := GETKEY;
+      oaM := MOUSE;
+      oaM1 := oaM(1);
+    UNTIL oaK > -1 OR SIZE(oaM1) > 0;
+    // oaAct: 1 To Min or To Max, 2 to 4 a limit's sign, 6 the plot, 7 the menu,
+    // 11 to 14 a row (type it)
+    oaAct := 0;
+    IF SIZE(oaM1) > 0 THEN
+      oaX := oaM1(1); oaY := oaM1(2);
+      fyDrain();
+      IF oaY >= 218 THEN
+        oaAct := MIN(6, IP(oaX / 53.4) + 1);
+      ELSE
+        IF oaY >= 26 AND oaY < 118 THEN oaAct := 11 + IP((oaY - 26) / 23); END;
+      END;
+    ELSE
+      IF oaK == 4 THEN oaGo := 0; END;
+      IF oaK == 30 THEN oaAct := 7; END;
+    END;
+    IF oaAct == 1 THEN fyOpMx := 1 - fyOpMx; fyOpCalc(); END;
+    IF oaAct >= 2 AND oaAct <= 4 THEN
+      // <= becomes >=, >= becomes off, and off becomes <= again
+      oaS := fyOpS(oaAct - 1);
+      fyOpS(oaAct - 1) := IFTE(oaS == 1, 2, IFTE(oaS == 2, 0, 1));
+      fyOpCalc();
+    END;
+    IF oaAct == 6 THEN fyOpChart(); END;
+    IF oaAct == 7 THEN fyOpMenu(); END;
+    IF oaAct >= 11 AND oaAct <= 14 THEN fyOpType(oaAct - 10); END;
+  END;
+  fyOpVals();
+END;
+
