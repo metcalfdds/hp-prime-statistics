@@ -414,3 +414,7 @@ ChatGPT revised I.2–4 to v2, verified saved text, updated both reading orders 
 
 ## T-020 second-pass checkpoint 2 — December 7, 2026
 ChatGPT revised I.5–8 to v2 and checked exact saved content; I.1–8 now second-pass drafts. Updated private reading orders, source notes, continuity and review ledger c4c16ce4b2af87c56f671d8b4b710ffb471296e2. Clarified binomial/Poisson and normal-model assumptions, sampling distributions, CI coverage, Rossi generalization and individual prediction. Existing calculator procedures and worked results retained; no new program tests or code/build changes. Targeted review only; exact next-draft corrections file remains to reconcile. Next I.9–12 then I.13–15.
+
+
+## T-020 second-pass checkpoint 3 — December 7, 2026
+ChatGPT revised I.9–12 to v2 and verified exact saved text; I.1–12 now second-pass drafts. Private ledger ccb2d6aad24aba007e87a46e8e9a9f7adbdaae18, reading orders and source notes updated. Recovered Claude's private v3 next-draft corrections at recorded commit f3ba9fd. Clarified test/power assumptions and interpretations, added actual T-003 matched t-test and chi-square comparisons; preserved existing calculator directions and worked values. Targeted review, no new tests or code/build changes. Next I.13–15 plus Preface/Appendix A corrections.
