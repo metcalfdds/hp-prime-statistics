@@ -422,3 +422,7 @@ ChatGPT revised I.9–12 to v2 and verified exact saved text; I.1–12 now secon
 
 ## T-020 second-pass checkpoint 4 — December 7, 2026
 ChatGPT completed targeted second-pass revisions for Section I, all 15 chapters. I.13–15 v2 saved and exact readback checked; source notes and reading orders updated. Review ledger commit 3f83b6d7bdeececb38101b2cd708e71be8527e88. Reconciled software comparison items 12–18 in recovered Claude correction document with prose, including Preface and Appendix A. Original cases, calculations and calculator instructions retained. Direct SPSS comparisons, primary-source verification, final technical review and build remain pending; no code changes. Next Section II Chapters 1–4.
+
+
+## T-020 second-pass checkpoint 5 — December 7, 2026
+ChatGPT completed all seventeen Section II targeted editorial revisions to v2; all 32 Section I–II chapters now second-pass drafts. Source notes, reading orders, continuity and review ledger updated (private ledger commit 7295bd5fa1047df190d8aba355fd6d83e1379100). Explicit assumptions and evidence interpretations, preserved existing cases and workbook results, no technical changes. Primary sources, genuine figures, formal technical verification and canonical build remain pending. Roger directed continuation in larger batches. Next Section III research methods, then IV and remaining matter.
