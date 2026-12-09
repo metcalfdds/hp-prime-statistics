@@ -508,3 +508,7 @@ Seven released-program operating references in four Section II chapters: BayesTr
 
 ## T-020 — detailed guides installment 8, December 8, 2026
 Eight source-based references added across I.1, I.2, I.5, I.6: SampleLab, DataLoad, DescribeLab, StatDist, GaltonBoard, FitCheck, NormExplorer and Norm3. All four files verified; private manifest 68cf174, pinned v13 8f04307. Technical review requested for data-loading choices, navigation, exact labels, GaltonBoard reset and FitCheck count-mode assumptions. No program changes, hardware tests, screenshots or canonical integration.
+
+
+## T-020 — detailed guides installment 9, December 8, 2026
+Eight source-based references added in I.7–10: CentralLimit app, SampDist, CICatcher, ResampLab, TTestLabG, TDist3D, PowerViz and OCLab. All four chapter files verified; private manifest 46f98ea, pinned v14 68b6459. Technical review requested for app navigation, controls, test tails and power. No program changes, hardware tests, screenshots or canonical integration.
