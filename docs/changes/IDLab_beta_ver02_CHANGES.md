@@ -1,5 +1,7 @@
 # IDLab_beta_ver02: changes (1 December 2026)
 
+**8 December 2026, night (round 72): taken into `programs/`.** The program is the same file, byte for byte, now `programs/IDLab_beta_ver02.txt`, and the zip with its checked file is now `verify/round72/checked/IDLab_beta_ver02_checked.zip`. It is in starter pack v35 and in the Prime Loader v3a, where a real HP Prime gets it in Sample 9, Section II (forensic statistics), because Roger asked for all 28 on 8 December 2026 ("OH I think I want them all to go in"); the book is still a draft, and nothing has gone to students. **It has not run on a G1 or a G2 yet**, so the device checklist below is still to be worked through on a calculator. Where the notes below name `candidates/`, that is where the files stood until round 72 ([verify/round72/README.md](../../verify/round72/README.md)).
+
 Round 44 of 1 December 2026, found while the text of the second volume's chapters was written. LRLab, GlassLab and TippettLab draw the prosecution's side (Hp; the same source) in blue and the defense's side (Hd; a different source) in magenta. IDLab's stature page drew "if him" (the identification, which is Hp) in magenta and "if someone else" (Hd) in blue, the other way round, so that a student who read the second volume's Chapter 2 (LRLab) and then its Chapter 5 (IDLab) would meet the two colors swapped.
 
 ## What changed

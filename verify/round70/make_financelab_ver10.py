@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""make_financelab_ver10.py -- builds candidates/FinanceLab_beta_ver10.txt from candidates/FinanceLab_beta_ver09.txt (round 67,
+"""make_financelab_ver10.py -- builds programs/FinanceLab_beta_ver10.txt from candidates/FinanceLab_beta_ver09.txt (round 67,
 e340ccf) by exact replacements, each of which must match exactly once (round 70, 8 Dec 2026).
 
 Roger, 8 Dec 2026, 09:52, after he had run beta ver09 on his G1: "Ok I tried FinanceLab on our G1 and it runs acceptably fast
@@ -15,7 +15,7 @@ plot already opened its second plot, Stock; Esc or Back on the second plot goes 
 that each second plot is defined before the first plot that now calls it (MOVES, below).  The help pages that named the
 old keys, and the break-even menu's "Chart: revenue and cost", say Plot.  Nothing that a page works out changed.
 
-    python3 verify/round70/make_financelab_ver10.py        (writes candidates/FinanceLab_beta_ver10.txt)
+    python3 verify/round70/make_financelab_ver10.py        (writes programs/FinanceLab_beta_ver10.txt)
 """
 import os
 import sys
@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(ROOT, 'candidates', 'FinanceLab_beta_ver09.txt')
-OUT = os.path.join(ROOT, 'candidates', 'FinanceLab_beta_ver10.txt')
+OUT = os.path.join(ROOT, 'programs', 'FinanceLab_beta_ver10.txt')
 
 R = [
     # ---- 1-4: the label, the firmware paragraph and the verify script's name, the paragraph, the opening page

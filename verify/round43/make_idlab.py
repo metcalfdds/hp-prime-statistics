@@ -21,7 +21,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 os.chdir(ROOT)
 TPL = 'verify/round43/IDLab_template.txt'
 OUT = 'candidates/IDLab_beta_ver01.txt'
-META = 'candidates/MetaLab_beta_ver01.txt'
+META = 'programs/MetaLab_beta_ver01.txt'
 HELPERS = ['mqCm', 'mqF', 'mqK', 'mqTW', 'mqDrain', 'mqAfter', 'mqWaitAny', 'mqMsg', 'mqPage', 'mqLn',
            'mqCell', 'mqPgEnd', 'mqDisc', 'mqDec', 'mqS', 'mqE', 'mqNum']
 

@@ -24,7 +24,7 @@ import meta_ref as REF  # noqa: E402
 import make_mlseed  # noqa: E402
 import vcdrive as V  # noqa: E402
 D = sys.argv[sys.argv.index('--dir') + 1] if '--dir' in sys.argv else os.path.join(HERE, 'vc')
-SRC = io.open(sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else os.path.join(ROOT, 'candidates', 'MetaLab_beta_ver01.txt'),
+SRC = io.open(sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else os.path.join(ROOT, 'programs', 'MetaLab_beta_ver01.txt'),
               encoding='utf-8').read()
 DATA = json.load(io.open(os.path.join(HERE, 'data_r42.json'), encoding='utf-8'))
 MINUS, TAU2, I2S = chr(8722), chr(964) + chr(178), 'I' + chr(178)

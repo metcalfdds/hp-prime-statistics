@@ -218,8 +218,8 @@ defined = set(n for n in heads if n.startswith('dz'))
 check('S9 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
       called >= defined and all(code.index(n + '(') == code.index('\n' + n + '(') + 1 for n in defined),
       (defined - called, [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]))
-tk = io.open(os.path.join('candidates', 'TankLab_beta_ver01.txt'), encoding='utf-8').read()
-bj = io.open(os.path.join('candidates', 'BenfordLab_beta_ver01.txt'), encoding='utf-8').read()
+tk = io.open(os.path.join('programs', 'TankLab_beta_ver01.txt'), encoding='utf-8').read()
+bj = io.open(os.path.join('programs', 'BenfordLab_beta_ver01.txt'), encoding='utf-8').read()
 
 
 def body(src, nm):

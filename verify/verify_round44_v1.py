@@ -43,6 +43,12 @@ import make_round44 as B  # noqa: E402
 os.chdir(ROOT)
 
 NAMES = [n for n in B.PROGRAMS if not ONLY or n == ONLY]
+# round 72: a program whose round-44 version is no longer the newest (TippettLab beta ver02, which round 68 replaced
+# with beta ver03, checked by verify_round68_caps_v1.py) is left out, because its file is in git only
+GONE = [n for n in NAMES if not os.path.exists(os.path.join('programs', B.PROGRAMS[n][1] + '.txt'))]
+NAMES = [n for n in NAMES if n not in GONE]
+for n in GONE:
+    print('NOTE %s: %s.txt is no longer in programs/ (a later version replaced it), so it is not checked here' % (n, B.PROGRAMS[n][1]))
 CITERS = [n for n in NAMES if n != 'IDLab']
 GW = json.load(open(os.path.join(HERE, 'round11', 'glyph_widths_vc.json')))
 FAILS, COUNT = [], [0]
@@ -61,7 +67,7 @@ def px(text, font=1):
 
 
 OLD = {n: B.old_source(B.PROGRAMS[n][0]) for n in NAMES}
-NEW = {n: io.open(os.path.join('candidates', B.PROGRAMS[n][1] + '.txt'), encoding='utf-8', newline='').read() for n in NAMES}
+NEW = {n: io.open(os.path.join('programs', B.PROGRAMS[n][1] + '.txt'), encoding='utf-8', newline='').read() for n in NAMES}
 TMP = tempfile.mkdtemp(prefix='r44_')
 
 
@@ -122,7 +128,7 @@ for n in NAMES:
     f = B.PROGRAMS[n][1]
     g = io.open(os.path.join(HERE, 'round44', 'gate_%s.txt' % f), encoding='utf-8').read()
     check('RESULT: PASS' in g and '1. hp-prime-kit lint: 0 error(s)' in g, '%s: the gate says PASS, and the kit\'s lint 0 errors' % f)
-    cs = subprocess.run([sys.executable, os.path.join(TOOLS, 'case_scan_v3.py'), '--strict', os.path.join('candidates', f + '.txt')],
+    cs = subprocess.run([sys.executable, os.path.join(TOOLS, 'case_scan_v3.py'), '--strict', os.path.join('programs', f + '.txt')],
                         capture_output=True, text=True)
     check(cs.returncode == 0, '%s: tools/case_scan_v3.py --strict finds nothing' % f, cs.stdout[-300:])
 fl = subprocess.run([sys.executable, os.path.join(TOOLS, 'fleet_names_v2.py')] + sorted(
@@ -132,7 +138,7 @@ fl = subprocess.run([sys.executable, os.path.join(TOOLS, 'fleet_names_v2.py')] +
 check(' 0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fl.stdout, 'tools/fleet_names_v2.py over programs/ and '
       'candidates/: %s' % fl.stdout.strip().split('\n')[-1])
 st = subprocess.run([sys.executable, os.path.join(TOOLS, 'screen_text_v1.py')]
-                    + [os.path.join('candidates', B.PROGRAMS[n][1] + '.txt') for n in NAMES], capture_output=True, text=True)
+                    + [os.path.join('programs', B.PROGRAMS[n][1] + '.txt') for n in NAMES], capture_output=True, text=True)
 check('places against the rules: 0 in 0 programs' in st.stdout, 'tools/screen_text_v1.py: %s' % st.stdout.strip().split('\n')[-1])
 left = [(n, i + 1) for n in CITERS for i, l in enumerate(NEW[n].split('\n'))
         if re.search(r'(Handbook|Weir|Sjerps|Aitken and Taroni|Tackett|Mortera).{0,60}2020|2020.{0,40}Chapter', l)
@@ -161,7 +167,7 @@ def help_texts(path, n):
 
 for n in CITERS:
     o, e1 = help_texts(tmpfile('old_' + n, OLD[n]), n)
-    w, e2 = help_texts(os.path.join('candidates', B.PROGRAMS[n][1] + '.txt'), n)
+    w, e2 = help_texts(os.path.join('programs', B.PROGRAMS[n][1] + '.txt'), n)
     so = set(t for t, x, y, f in o); sw = set(t for t, x, y, f in w)
     gone = sorted(so - sw); came = sorted(sw - so)
     want = sorted(set(back(n, t) for t in came))
@@ -212,7 +218,7 @@ def run(path, seed, n, seconds=60):
 
 
 for n in NAMES:
-    p1 = tmpfile('old_' + n, OLD[n]); p2 = os.path.join('candidates', B.PROGRAMS[n][1] + '.txt')
+    p1 = tmpfile('old_' + n, OLD[n]); p2 = os.path.join('programs', B.PROGRAMS[n][1] + '.txt')
     same, diff_runs, errs, helpseen = 0, [], 0, 0
     t0 = time.time()
     for s in range(4400, 4400 + SEEDS):

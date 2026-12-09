@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_metalab.py -- writes candidates/MetaLab_beta_ver01.txt from verify/round42/MetaLab_template.txt, putting in
+"""make_metalab.py -- writes programs/MetaLab_beta_ver01.txt from verify/round42/MetaLab_template.txt, putting in
 the two sets of studies from verify/round42/data_r42.json (written by data_r42.py from the R package metadat), so that
 no count is typed by hand (CLAUDE.md: "A table a program needs ... is written by its build script, never typed").
 
@@ -10,7 +10,7 @@ import io, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(REPO, 'candidates', 'MetaLab_beta_ver01.txt')
+OUT = os.path.join(REPO, 'programs', 'MetaLab_beta_ver01.txt')
 
 
 def plist(vals, per=8, indent='    '):
@@ -75,7 +75,7 @@ def main():
     src = build()
     if '--check' in sys.argv:
         same = os.path.exists(OUT) and io.open(OUT, encoding='utf-8').read() == src
-        print('candidates/MetaLab_beta_ver01.txt is %s what make_metalab.py writes' % ('exactly' if same else 'NOT'))
+        print('programs/MetaLab_beta_ver01.txt is %s what make_metalab.py writes' % ('exactly' if same else 'NOT'))
         return 0 if same else 1
     io.open(OUT, 'w', encoding='utf-8', newline='\n').write(src)
     print('wrote %s: %d lines, %d characters' % (os.path.relpath(OUT, REPO), src.count('\n') + 1, len(src)))

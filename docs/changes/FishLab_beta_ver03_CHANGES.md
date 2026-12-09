@@ -1,5 +1,7 @@
 # FishLab beta ver03 (7 December 2026)
 
+**8 December 2026, night (round 72): taken into `programs/`.** The program is the same file, byte for byte, now `programs/FishLab_beta_ver03.txt`, and the zip with its checked file is now `verify/round72/checked/FishLab_beta_ver03_checked.zip`. It is in starter pack v35 and in the Prime Loader v3a, where a real HP Prime gets it in Sample 1, Chapters 1–3, because Roger asked for all 28 on 8 December 2026 ("OH I think I want them all to go in"); the book is still a draft, and nothing has gone to students. It is one of the six that went onto Roger's G1 on 8 December 2026 (`How_to_run_these_six.txt`), where he has begun running them; its device checklist below is still to be worked through. Where the notes below name `candidates/`, that is where the files stood until round 72 ([verify/round72/README.md](../../verify/round72/README.md)).
+
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
 
 FishLab is still a candidate. This version replaces beta ver02 in `candidates/`.

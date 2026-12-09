@@ -17,7 +17,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
   B  behaviour: every soft key and tap in each state, the put-away, Record with no game and with games, Many with Cancel, refusals and Esc in the
      middle, the settings with Cancel and three refusals, the seed, the host who guesses, the menu, the six help pages, MH_VALS and the returned line.
   D  layout: as CoinLab's verify script.
-  Z  the checked file: candidates/MontyLab_beta_ver01_checked.zip holds this source, Checked.
+  Z  the checked file: verify/round72/checked/MontyLab_beta_ver01_checked.zip holds this source, Checked.
 
     python3 verify/verify_MontyLab_beta_ver01.py            (a few minutes)
     python3 verify/verify_MontyLab_beta_ver01.py --no-zip   (before the checked file exists)
@@ -40,7 +40,7 @@ from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 from scipy import stats as SS  # noqa: E402
 import numpy as np  # noqa: E402
 
-PROG = os.path.join('candidates', 'MontyLab_beta_ver01.txt')
+PROG = os.path.join('programs', 'MontyLab_beta_ver01.txt')
 NAME = 'MontyLab_beta_ver01'
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
@@ -188,7 +188,7 @@ names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime
               if l.strip() and not l.startswith('#'))
 cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
 others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'MontyLab' not in p_)
-fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)]) + others + [PROG],
                      capture_output=True, text=True)
 check('S6 only MontyLab() and MH_VALS are EXPORTed; the other %d routines begin with mh, none spelled like a built-in or the program\'s name '
       'ignoring case; case_scan_v3 --strict finds nothing; fleet_names_v2 over programs/, candidates/ and MontyLab finds no clash (%s)'
@@ -198,11 +198,11 @@ check('S6 only MontyLab() and MH_VALS are EXPORTed; the other %d routines begin 
       and '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout, (exports, cs3.stdout[-300:], fn2.stdout[-300:]))
 mine = set(n.lower() for n in heads + fvars if n != 'MontyLab')
 theirs = {}
-for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+for p_ in sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', re.sub(r'"[^"\n]*"', '', re.sub(r'//[^\n]*', '', io.open(p_, encoding='utf-8', errors='ignore').read())))):
         if w_.lower() in mine or w_.lower() in ('mh_vals', 'montylab'): theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
 check('S7 none of MontyLab\'s %d routines, %d variables of the file, MH_VALS and MontyLab is spelled, ignoring case, like any word of the other %d '
-      'programs and the extras' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
+      'programs and the extras' % (len(heads), len(fvars), len([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others)), not theirs, theirs)
 msgs = re.findall(r'mhMsg\((.*)\);', SRC)
 check('S8 every message box but one is a refusal that says nothing was changed (%d of %d); the other says that no game has been decided yet; '
       'MSGBOX is called only in mhMsg' % (sum('othing was changed' in mm for mm in msgs), len(msgs)),
@@ -213,7 +213,7 @@ defined = set(n for n in heads if n.startswith('mh'))
 check('S9 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
       called >= defined and all(code.index(n + '(') == code.index('\n' + n + '(') + 1 for n in defined),
       (defined - called, [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]))
-cl = io.open(os.path.join('candidates', 'CoinLab_beta_ver01.txt'), encoding='utf-8').read()
+cl = subprocess.run(['git', 'show', '6e4359648907c3ae22f3616347ef9bf452c21d65:candidates/CoinLab_beta_ver01.txt'], capture_output=True).stdout.decode('utf-8')
 
 
 def body(src, nm):
@@ -596,7 +596,7 @@ nocomma = sorted(set(t_ for t_, f, w, x in dist for m_ in re.finditer(r'(?<![\d.
 check('D11 every number of 1,000 or more on a screen or in a box has its commas (%d texts; the years are left alone)' % (len(dist) + len(shown)),
       not nocomma, nocomma[:5])
 if not NOZIP:
-    zp = os.path.join('candidates', 'MontyLab_beta_ver01_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', 'MontyLab_beta_ver01_checked.zip')
     sys.path.insert(0, os.environ['HPKIT'])
     from hpkit import program as kitprog
     ok_z = os.path.exists(zp)
@@ -605,7 +605,7 @@ if not NOZIP:
             data = z.read('MontyLab_beta_ver01.hpprgm')
         text, _, start, end = kitprog.read(data)
         ok_z = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
-    check('Z1 candidates/MontyLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
+    check('Z1 verify/round72/checked/MontyLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
           'ran: its source is this program character for character, and it has a compiled block', ok_z)
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)

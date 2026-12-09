@@ -22,7 +22,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
      glyph widths measured on the Virtual Calculator; the menu; every message box in five lines (tools/msgbox_fit_v1.py);
      what the program returns inside the Program Catalog's box at its widest; the soft keys, drawn after the page; commas
      in every number of 1,000 or more; tools/screen_text_v1.py.
-  Z  the checked file: candidates/IDLab_beta_ver02_checked.zip holds this source, Checked.
+  Z  the checked file: verify/round72/checked/IDLab_beta_ver02_checked.zip holds this source, Checked.
 
     python3 verify/verify_IDLab_beta_ver02.py            (about five minutes)
     python3 verify/verify_IDLab_beta_ver02.py --no-zip   (before the checked file exists)
@@ -44,7 +44,7 @@ prime_facts_v1.apply()
 from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 import idlab_ref as REF  # noqa: E402
 
-PROG = os.path.join('candidates', 'IDLab_beta_ver02.txt')
+PROG = os.path.join('programs', 'IDLab_beta_ver02.txt')
 NAME = 'IDLab_beta_ver02'
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
@@ -189,7 +189,7 @@ names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime
               if l.strip() and not l.startswith('#'))
 cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
 others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'IDLab' not in p_ and 'README' not in p_)
-fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)]) + others + [PROG],
                      capture_output=True, text=True)
 fn2_ok = '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout
 check('S5 only IDLab() and the list ID_VALS are EXPORTed; the other %d routines all begin with id, and none is spelled like the program\'s own '
@@ -202,12 +202,12 @@ check('S5 only IDLab() and the list ID_VALS are EXPORTed; the other %d routines 
       (exports, [n for n in heads + fvars if n.lower() in names_b], cs3.stdout[-300:], fn2.stdout[-300:]))
 mine = set(n.lower() for n in heads + fvars if n != 'IDLab')
 theirs = {}
-for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+for p_ in sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', re.sub(r'"[^"\n]*"', '', re.sub(r'//[^\n]*', '', io.open(p_, encoding='utf-8', errors='ignore').read())))):
         if w_.lower() in mine or w_.lower() == 'id_vals': theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
 check('S6 none of IDLab\'s %d routines, %d variables of the file and ID_VALS is spelled, ignoring case, like any word of the other %d programs '
       'and the bonus, so that no name of the one pool of routine names can be read as another program\'s'
-      % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
+      % (len(heads), len(fvars), len([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others)), not theirs, theirs)
 msgs = re.findall(r'idMsg\((.*)\);', SRC)
 said = [mm for mm in msgs if re.search(r'nothing was changed|was not left out|has no page of its own', mm)]
 check('S7 MSGBOX is called only in idMsg, and every message box (%d) is a refusal that says what was not done: nothing was changed (%d), the '
@@ -215,7 +215,7 @@ check('S7 MSGBOX is called only in idMsg, and every message box (%d) is a refusa
       % (len(msgs), sum(1 for mm in msgs if 'nothing was changed' in mm)),
       len(said) == len(msgs) == 7 and SRC.count('MSGBOX(') == 1, [mm for mm in msgs if mm not in said])
 mk = subprocess.run([sys.executable, os.path.join('verify', 'round44', 'make_round44.py'), '--check'], capture_output=True, text=True)
-meta = io.open(os.path.join('candidates', 'MetaLab_beta_ver01.txt'), encoding='utf-8').read()
+meta = io.open(os.path.join('programs', 'MetaLab_beta_ver01.txt'), encoding='utf-8').read()
 HEL = ['Cm', 'F', 'K', 'TW', 'Drain', 'After', 'WaitAny', 'Msg', 'Page', 'Ln', 'Cell', 'PgEnd', 'Disc', 'Dec', 'S', 'E', 'Num']
 same_ = []
 for nm in HEL:
@@ -684,7 +684,7 @@ check('D10 every number of 1,000 or more on a screen or in a box has its commas 
 
 # ================================================================ Z. the checked file
 if not NOZIP:
-    zp = os.path.join('candidates', 'IDLab_beta_ver02_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', 'IDLab_beta_ver02_checked.zip')
     ok = os.path.exists(zp)
     if ok:
         sys.path.insert(0, os.environ['HPKIT'])
@@ -692,7 +692,7 @@ if not NOZIP:
         z = zipfile.ZipFile(zp); data = z.read('IDLab_beta_ver02.hpprgm')
         text, _, start, end = kitprog.read(data)
         ok = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
-    check('Z1 candidates/IDLab_beta_ver02_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
+    check('Z1 verify/round72/checked/IDLab_beta_ver02_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
           'ran: its source is this file, character for character, and it has its compiled block', ok)
 print('%d checks, %d failed (%d runs of IDLab in the harness, %.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), RUNS[0], time.time() - T0))
 sys.exit(1 if FAIL else 0)

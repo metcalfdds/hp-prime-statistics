@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """monkey_labels_FDAES.py -- round 45: FDAES beta ver01's labels under random use, beside v3.9d's (round 43's script for
 IDLab beta ver01, run on two files).  tools/monkey_labels_v1.py does this for the programs of programs/; a candidate is
-not there, so this is the same job for candidates/FDAES_beta_ver01.txt and, with the same seeds, for FDAES v3.9d
+not there, so this is the same job for programs/FDAES_beta_ver01.txt and, with the same seeds, for FDAES v3.9d
 (extras/fdaes/): the monkey (tools/monkey_v1b.py: random keys, taps, drags, menu picks and typed values, 1E300 and
 1E-300 among them) with text_overlap_v1's recorder on, seeds 3000 and up, and then (1) the firm overlaps, straddles and
 overruns that text_overlap_v1 finds, and its tight rows (rows closer than the 2 px clearance, with no ink overlapping),
@@ -27,7 +27,7 @@ import label_fit_v1 as LF  # noqa: E402
 sys.argv = ['monkey_v1b.py']
 import monkey_v1b as M  # noqa: E402
 GW = json.load(open(os.path.join(ROOT, 'verify', 'round11', 'glyph_widths_vc.json')))
-FILES = [('FDAES_beta_ver01', os.path.join(ROOT, 'candidates', 'FDAES_beta_ver01.txt')),
+FILES = [('FDAES_beta_ver01', os.path.join(ROOT, 'programs', 'FDAES_beta_ver01.txt')),
          ('FDAES v3.9d', os.path.join(ROOT, 'extras', 'fdaes', 'FDAES_v3.9d.txt'))]
 
 

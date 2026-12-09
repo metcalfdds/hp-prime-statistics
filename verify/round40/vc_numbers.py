@@ -26,7 +26,7 @@ import benford_ref as REF  # noqa: E402
 import make_bjseed  # noqa: E402
 import vcdrive as V  # noqa: E402
 D = sys.argv[sys.argv.index('--dir') + 1] if '--dir' in sys.argv else os.path.join(HERE, 'vc')
-SRC = io.open(sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else os.path.join(ROOT, 'candidates', 'BenfordLab_beta_ver01.txt'),
+SRC = io.open(sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else os.path.join(ROOT, 'programs', 'BenfordLab_beta_ver01.txt'),
               encoding='utf-8').read()
 
 

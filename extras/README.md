@@ -1,6 +1,6 @@
 # Extras
 
-Programs and files that go with *Statisticles* but are not among the thirty-six *Statisticles* the book teaches with. They are here for readers who want to go further. Each one is a teaching and demonstration aid, like everything in this repository, and none is validated casework software.
+Programs and files that go with *Statisticles* but are not among the sixty-four *Statisticles* the book teaches with. They are here for readers who want to go further. Each one is a teaching and demonstration aid, like everything in this repository, and none is validated casework software.
 
 | Folder | What it is |
 |---|---|

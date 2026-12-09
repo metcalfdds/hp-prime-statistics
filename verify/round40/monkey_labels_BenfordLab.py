@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """monkey_labels_BenfordLab.py -- round 40: BenfordLab beta ver01's labels under random use (round 38's script for NetLab beta ver01,
 with the name changed; BenfordLab changes no Home variable but its own list BJ_VALS and the book's four Home settings, so nothing is named as meant to change; the monkey's random lists D1 and D2 are on).  tools/monkey_labels_v1.py does this for the
-programs of programs/; a candidate is not there, so this is the same job for candidates/BenfordLab_beta_ver01.txt: the
+programs of programs/; a candidate is not there, so this is the same job for programs/BenfordLab_beta_ver01.txt: the
 monkey (tools/monkey_v1b.py: random keys, taps, drags, menu picks and typed values, 1E300 and 1E-300 among them) with
 text_overlap_v1's recorder on, seeds 3000 and up, and then (1) the firm overlaps, straddles and overruns that
 text_overlap_v1 finds, (2) the numbers that label_fit_v1 finds cut short, and (3) every recorded text measured at the
@@ -24,7 +24,7 @@ import label_fit_v1 as LF  # noqa: E402
 sys.argv = ['monkey_v1b.py']
 import monkey_v1b as M  # noqa: E402
 GW = json.load(open(os.path.join(ROOT, 'verify', 'round11', 'glyph_widths_vc.json')))
-P = os.path.join(ROOT, 'candidates', 'BenfordLab_beta_ver01.txt')
+P = os.path.join(ROOT, 'programs', 'BenfordLab_beta_ver01.txt')
 
 
 def px(text, font):

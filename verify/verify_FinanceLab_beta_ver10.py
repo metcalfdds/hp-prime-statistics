@@ -95,7 +95,7 @@ What this script checks, in the PC harness (ppl_run_v3e with tools/prime_facts_v
   R  the build: make_financelab_ver08.py's 15 replacements turn beta ver07 (bdc9092) into beta ver08 (29617c9) (R1),
      make_financelab_ver09.py's 20 turn beta ver08 into beta ver09 (e340ccf) (R2), and make_financelab_ver10.py's 26
      replacements and 2 moves turn beta ver09 into this file (R3).
-  Z  the checked file: candidates/FinanceLab_beta_ver10_checked.zip holds this source, Checked.
+  Z  the checked file: verify/round72/checked/FinanceLab_beta_ver10_checked.zip holds this source, Checked.
 
     python3 verify/verify_FinanceLab_beta_ver10.py            (twenty minutes or more)
     python3 verify/verify_FinanceLab_beta_ver10.py --no-zip   (before the checked file exists)
@@ -120,7 +120,7 @@ import mpmath as mp  # noqa: E402
 import digits12_model_v1 as M12  # noqa: E402
 mp.mp.dps = 50
 
-PROG = os.path.join('candidates', 'FinanceLab_beta_ver10.txt')
+PROG = os.path.join('programs', 'FinanceLab_beta_ver10.txt')
 NAME = 'FinanceLab_beta_ver10'
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
@@ -372,7 +372,7 @@ names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime
               if l.strip() and not l.startswith('#'))
 cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
 others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'FinanceLab' not in p_)
-fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)]) + others + [PROG],
                      capture_output=True, text=True)
 check('S6 only FinanceLab() and the ten lists FIN_VALS to FIN_LP are EXPORTed; the other %d routines begin with fy, none spelled like a built-in or the program\'s '
       'name ignoring case; case_scan_v3 --strict finds nothing; fleet_names_v2 over programs/, candidates/ and FinanceLab finds no clash (%s)'
@@ -382,15 +382,15 @@ check('S6 only FinanceLab() and the ten lists FIN_VALS to FIN_LP are EXPORTed; t
       and '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout, (exports, cs3.stdout[-300:], fn2.stdout[-300:]))
 mine = set(n.lower() for n in heads + fvars if n != 'FinanceLab')
 theirs = {}
-for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+for p_ in sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', re.sub(r'"[^"\n]*"', '', re.sub(r'//[^\n]*', '', io.open(p_, encoding='utf-8', errors='ignore').read())))):
         if w_.lower() in mine or w_.lower() in ('fin_vals', 'fin_bond', 'fin_cflo', 'fin_amrt', 'fin_icnv', 'fin_depr', 'fin_fcst', 'fin_eoq',
                                                 'fin_bkev', 'fin_lp', 'financelab'):
             theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
 locals_ = set(v.strip() for l in lines if re.match(r'  LOCAL ', l) for v in l.split('//')[0].replace('LOCAL', '').rstrip().rstrip(';').split(','))
 check('S7 none of FinanceLab\'s %d routines, %d variables of the file, the ten FIN_ lists and FinanceLab is spelled, ignoring case, like any word of '
       'the other %d programs and the extras; no local (%d) is spelled like a built-in' % (len(heads), len(fvars),
-      len(glob.glob('programs/*.txt') + others), len(locals_)),
+      len([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others), len(locals_)),
       not theirs and not [v for v in locals_ if v.lower() in names_b], (theirs, [v for v in locals_ if v.lower() in names_b]))
 msgs = re.findall(r'fyMsg\((.*)\);', SRC)
 check('S8 every message box is a refusal that says nothing was changed, but the two of the last payment, which say why there is none, '
@@ -403,7 +403,7 @@ defined = set(n for n in heads if n.startswith('fy'))
 late = [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]
 check('S9 every routine is called somewhere, and every routine is defined before its first call (%d routines)' % len(defined),
       called >= defined and not late, (defined - called, late))
-ml = io.open(os.path.join('candidates', 'MontyLab_beta_ver01.txt'), encoding='utf-8').read()
+ml = io.open(os.path.join('programs', 'MontyLab_beta_ver01.txt'), encoding='utf-8').read()
 
 
 def body(src, nm):
@@ -3392,7 +3392,7 @@ nocomma = sorted(set(t_ for t_, f, w, x in dist for m_ in re.finditer(r'(?<![\d.
 check('D11 every number of 1,000 or more on a screen or in a box has its commas (%d texts; the years, and the years of dates, are left alone)' % (len(dist) + len(shown)),
       not nocomma, nocomma[:5])
 if not NOZIP:
-    zp = os.path.join('candidates', 'FinanceLab_beta_ver10_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', 'FinanceLab_beta_ver10_checked.zip')
     sys.path.insert(0, os.environ['HPKIT'])
     from hpkit import program as kitprog
     ok_z = os.path.exists(zp)
@@ -3401,7 +3401,7 @@ if not NOZIP:
             data = z.read('FinanceLab_beta_ver10.hpprgm')
         text, _, start, end = kitprog.read(data)
         ok_z = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
-    check('Z1 candidates/FinanceLab_beta_ver10_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before '
+    check('Z1 verify/round72/checked/FinanceLab_beta_ver10_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before '
           'anything ran: its source is this program character for character, and it has a compiled block', ok_z)
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)

@@ -1,5 +1,7 @@
 # TankLab beta ver01: a new candidate (3 December 2026)
 
+**8 December 2026, night (round 72): taken into `programs/`.** The program is the same file, byte for byte, now `programs/TankLab_beta_ver01.txt`, and the zip with its checked file is now `verify/round72/checked/TankLab_beta_ver01_checked.zip`. It is in starter pack v35 and in the Prime Loader v3a, where a real HP Prime gets it in Sample 1, Chapters 1–3, because Roger asked for all 28 on 8 December 2026 ("OH I think I want them all to go in"); the book is still a draft, and nothing has gone to students. **It has not run on a G1 or a G2 yet**, so the device checklist below is still to be worked through on a calculator. Where the notes below name `candidates/`, that is where the files stood until round 72 ([verify/round72/README.md](../../verify/round72/README.md)).
+
 *The first of six games that show principles of statistics. Roger, 3 December 2026, 07:40, after a list of six games: "Shoot--lets do them all-a bit of history of the serial number game would help--is that from WW II and estimating the number of tanks?"; and at 07:46, of the history's table: put the Allies' guess first, then the estimate from the serial numbers, then "German records said this many".*
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*

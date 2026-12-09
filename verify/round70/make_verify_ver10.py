@@ -36,10 +36,10 @@ R = [
      "  R  the build: make_financelab_ver08.py's 15 replacements turn beta ver07 (bdc9092) into beta ver08 (29617c9) (R1),\n"
      "     make_financelab_ver09.py's 20 turn beta ver08 into beta ver09 (e340ccf) (R2), and make_financelab_ver10.py's 26\n"
      "     replacements and 2 moves turn beta ver09 into this file (R3).\n"
-     "  Z  the checked file: candidates/FinanceLab_beta_ver10_checked.zip holds this source, Checked.\n", 1),
+     "  Z  the checked file: verify/round72/checked/FinanceLab_beta_ver10_checked.zip holds this source, Checked.\n", 1),
     ('    python3 verify/verify_FinanceLab_beta_ver09.py ', '    python3 verify/verify_FinanceLab_beta_ver10.py ', 2),
     ("PROG = os.path.join('candidates', 'FinanceLab_beta_ver09.txt')\nNAME = 'FinanceLab_beta_ver09'\n",
-     "PROG = os.path.join('candidates', 'FinanceLab_beta_ver10.txt')\nNAME = 'FinanceLab_beta_ver10'\n", 1),
+     "PROG = os.path.join('programs', 'FinanceLab_beta_ver10.txt')\nNAME = 'FinanceLab_beta_ver10'\n", 1),
     # ---- S1
     ("check('S1 the first line is the pragma; the header names FinanceLab beta ver09, its date, Roger\\'s words, the disclaimer and this script, '\n"
      "      'and keeps the paragraphs of beta ver01 to ver08; the welcome page says \"beta ver09\"",
@@ -103,9 +103,9 @@ R = [
     ("'FIXCO', 'SALES', 'CARY%', 'EOQ', 'Stock', 'UNITS', 'COST', 'FIXED', 'PROFIT', 'Chart',\n",
      "'FIXCO', 'SALES', 'CARY%', 'EOQ', 'Stock', 'UNITS', 'COST', 'FIXED', 'PROFIT',\n", 1),
     # ---- Z1
-    ("    zp = os.path.join('candidates', 'FinanceLab_beta_ver09_checked.zip')\n", "    zp = os.path.join('candidates', 'FinanceLab_beta_ver10_checked.zip')\n", 1),
+    ("    zp = os.path.join('candidates', 'FinanceLab_beta_ver09_checked.zip')\n", "    zp = os.path.join('verify', 'round72', 'checked', 'FinanceLab_beta_ver10_checked.zip')\n", 1),
     ("            data = z.read('FinanceLab_beta_ver09.hpprgm')\n", "            data = z.read('FinanceLab_beta_ver10.hpprgm')\n", 1),
-    ("    check('Z1 candidates/FinanceLab_beta_ver09_checked.zip holds", "    check('Z1 candidates/FinanceLab_beta_ver10_checked.zip holds", 1),
+    ("    check('Z1 candidates/FinanceLab_beta_ver09_checked.zip holds", "    check('Z1 verify/round72/checked/FinanceLab_beta_ver10_checked.zip holds", 1),
 ]
 INSERT_BEFORE = "print('=== D. layout over every screen above')\n"
 

@@ -357,7 +357,7 @@ defined = set(n for n in heads if n.startswith('fy'))
 late = [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]
 check('S9 every routine is called somewhere, and every routine is defined before its first call (%d routines)' % len(defined),
       called >= defined and not late, (defined - called, late))
-ml = io.open(os.path.join('candidates', 'MontyLab_beta_ver01.txt'), encoding='utf-8').read()
+ml = io.open(os.path.join('programs', 'MontyLab_beta_ver01.txt'), encoding='utf-8').read()
 
 
 def body(src, nm):

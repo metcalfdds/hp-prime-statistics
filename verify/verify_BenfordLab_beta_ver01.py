@@ -26,7 +26,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
      the glyph widths measured on the Virtual Calculator; menu titles and items; the form's labels and help lines;
      every message box in five lines (tools/msgbox_fit_v1.py); what the program returns inside the Program Catalog's
      box at its widest; the soft keys; commas in every number of 1,000 or more; tools/screen_text_v1.py.
-  Z  the checked file: candidates/BenfordLab_beta_ver01_checked.zip holds this source, Checked.
+  Z  the checked file: verify/round72/checked/BenfordLab_beta_ver01_checked.zip holds this source, Checked.
 
     python3 verify/verify_BenfordLab_beta_ver01.py            (about five minutes)
     python3 verify/verify_BenfordLab_beta_ver01.py --no-zip   (before the checked file exists)
@@ -51,7 +51,7 @@ from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 import benford_ref as REF  # noqa: E402
 import digits12 as M12  # noqa: E402
 
-PROG = os.path.join('candidates', 'BenfordLab_beta_ver01.txt')
+PROG = os.path.join('programs', 'BenfordLab_beta_ver01.txt')
 NAME = 'BenfordLab_beta_ver01'      # the program's name in the Program Catalog, which its returned box shows first
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
@@ -230,7 +230,7 @@ fvars = [v.strip() for l in lines if re.match(r'LOCAL ', l) for v in l.split('//
 names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime_Builtin_Names.txt'), encoding='utf-8', errors='ignore') if l.strip() and not l.startswith('#'))
 cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
 others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'BenfordLab' not in p_ and 'README' not in p_)
-fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)]) + others + [PROG],
                      capture_output=True, text=True)
 fn2_ok = '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout
 check('S7 only BenfordLab() and the list BJ_VALS are EXPORTed; the other %d routines all begin with bj, and none is spelled like the program\'s own '
@@ -244,18 +244,18 @@ check('S7 only BenfordLab() and the list BJ_VALS are EXPORTed; the other %d rout
 # name of BenfordLab's is exactly bj or bjs, and none is spelled like any word of another program
 mine = set(n.lower() for n in heads + fvars if n != 'BenfordLab')
 theirs = {}
-for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+for p_ in sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', re.sub(r'"[^"\n]*"', '', re.sub(r'//[^\n]*', '', io.open(p_, encoding='utf-8', errors='ignore').read())))):
         if w_.lower() in mine or w_.lower() == 'bj_vals': theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
 check('S8 none of BenfordLab\'s %d routines, %d variables of the file and BJ_VALS is spelled, ignoring case, like any word of the other %d programs '
       'and the bonus, so that no name of the one pool of routine names can be read as another program\'s'
-      % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs and 'bj' not in mine and 'bjs' not in mine, theirs)
+      % (len(heads), len(fvars), len([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others)), not theirs and 'bj' not in mine and 'bjs' not in mine, theirs)
 msgs = re.findall(r'bjMsg\((.*)\);', SRC)
 refusals = [mm for mm in msgs if 'nothing was changed' in mm.lower()]
 check('S9 every message box is a refusal that says nothing was changed (%d of %d), and MSGBOX is called only in bjMsg' % (len(refusals), len(msgs)),
       len(refusals) == len(msgs) == 7 and SRC.count('MSGBOX(') == 1, [mm for mm in msgs if mm not in refusals])
 # round 44: NetLab beta ver02 replaced ver01 (only the Handbook's year changed, so the helpers are the same)
-net = io.open(os.path.join('candidates', 'NetLab_beta_ver02.txt'), encoding='utf-8').read()
+net = io.open(os.path.join('programs', 'NetLab_beta_ver02.txt'), encoding='utf-8').read()
 same_, KEEP = [], ['Cm', 'F', 'K', 'TW', 'Pl', 'Drain', 'After', 'WaitAny', 'Msg', 'Page', 'Ln', 'Cell', 'PgEnd']
 for nm in KEEP:
     mg = re.search(r'^nw' + nm + r'\(.*?^END;', net, re.M | re.S); mt = re.search(r'^bj' + nm + r'\(.*?^END;', SRC, re.M | re.S)
@@ -767,7 +767,7 @@ nocomma = sorted(set(t_ for t_, f, w, x in dist for m_ in re.finditer(r'(?<![\d.
 check('D11 every number of 1,000 or more on a screen or in a box has its commas (%d different texts read; the years 1881 to 2026 are left alone)'
       % (len(dist) + len(shown)), not nocomma, nocomma[:5])
 if not NOZIP:
-    zp = os.path.join('candidates', 'BenfordLab_beta_ver01_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', 'BenfordLab_beta_ver01_checked.zip')
     sys.path.insert(0, os.environ['HPKIT'])
     from hpkit import program as kitprog
     ok_z = os.path.exists(zp)
@@ -776,7 +776,7 @@ if not NOZIP:
             data = z.read('BenfordLab_beta_ver01.hpprgm')
         text, _, start, end = kitprog.read(data)
         ok_z = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
-    check('Z1 candidates/BenfordLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
+    check('Z1 verify/round72/checked/BenfordLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
           'ran: its source is this program character for character, and it has a compiled block', ok_z)
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)

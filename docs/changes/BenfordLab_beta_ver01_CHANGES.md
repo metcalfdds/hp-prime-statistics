@@ -1,5 +1,7 @@
 # BenfordLab beta ver01: changes (30 November 2026)
 
+**8 December 2026, night (round 72): taken into `programs/`.** The program is the same file, byte for byte, now `programs/BenfordLab_beta_ver01.txt`, and the zip with its checked file is now `verify/round72/checked/BenfordLab_beta_ver01_checked.zip`. It is in starter pack v35 and in the Prime Loader v3a, where a real HP Prime gets it in Sample 9, Section II (forensic statistics), because Roger asked for all 28 on 8 December 2026 ("OH I think I want them all to go in"); the book is still a draft, and nothing has gone to students. **It has not run on a G1 or a G2 yet**, so the device checklist below is still to be worked through on a calculator. Where the notes below name `candidates/`, that is where the files stood until round 72 ([verify/round72/README.md](../../verify/round72/README.md)).
+
 *A new program, a candidate for the second volume of the Statisticles books, which is to be about forensic statistics. Roger, 30 November 2026, at 21:10: "Very good please now continue on", and at 21:19: "Keep going however you want to".*
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in November 2026.*

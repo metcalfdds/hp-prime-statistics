@@ -3,7 +3,7 @@
 """verify_FDAES_beta_ver01.py -- round 45 (1 Dec 2026): FDAES joins the Statisticles as a candidate.
 
 Roger, 1 Dec 2026, 21:41: "yes please add FDAES" (the plan for the second volume of the Statisticles books names FDAES for
-its Chapter 12).  candidates/FDAES_beta_ver01.txt is FDAES v3.9d (extras/fdaes/) with the fleet's rules that came after
+its Chapter 12).  programs/FDAES_beta_ver01.txt is FDAES v3.9d (extras/fdaes/) with the fleet's rules that came after
 v3.9d, made by verify/round45/make_fdaes.py with exact replacements.  FDAES's arithmetic, tables, pages and dialogs are
 v3.9d's, whose own checks (verify_FDAES_v3.9b.py, 3,212 checks, kept in extras/fdaes/ with its output; v3.9c and v3.9d
 changed glyphs, one menu item and the forms' fields, each recorded in their change notes) still hold, because no line of
@@ -24,7 +24,7 @@ its code changed but the ones that T1 lists.  This script checks what the round 
       every message box, every menu and form and the returned line must be the same in both, once the candidate's
       changed words are read back as v3.9d's.
   T5  THE MONKEY.  verify/monkey_FDAES_beta_ver01_output.txt: 1,000 runs with --lists, every run OK.
-  Z   THE CHECKED FILE.  candidates/FDAES_beta_ver01_checked.zip holds the candidate's source and a compiled block.
+  Z   THE CHECKED FILE.  verify/round72/checked/FDAES_beta_ver01_checked.zip holds the candidate's source and a compiled block.
 
     python3 verify/verify_FDAES_beta_ver01.py [--seeds N]        (N 60 by default)
 """
@@ -47,7 +47,7 @@ os.chdir(ROOT)
 GW = json.load(open(os.path.join(HERE, 'round11', 'glyph_widths_vc.json')))
 FAILS, COUNT = [], [0]
 OLDP = os.path.join('extras', 'fdaes', 'FDAES_v3.9d.txt')
-NEWP = os.path.join('candidates', 'FDAES_beta_ver01.txt')
+NEWP = os.path.join('programs', 'FDAES_beta_ver01.txt')
 OLD = io.open(OLDP, encoding='utf-8', newline='').read()
 NEW = io.open(NEWP, encoding='utf-8', newline='').read()
 
@@ -324,9 +324,9 @@ check(re.search(r'1000 runs', mo) is not None and re.search(r'OK\s+1000\b', mo) 
 
 # ===================================================================== Z
 print('\nZ   THE CHECKED FILE')
-zp = os.path.join('candidates', 'FDAES_beta_ver01_checked.zip')
+zp = os.path.join('verify', 'round72', 'checked', 'FDAES_beta_ver01_checked.zip')
 if not os.path.exists(zp):
-    check(False, 'candidates/FDAES_beta_ver01_checked.zip exists')
+    check(False, 'verify/round72/checked/FDAES_beta_ver01_checked.zip exists')
 else:
     from hpkit import program as kitprog  # noqa: E402
     z = zipfile.ZipFile(zp); data = z.read('FDAES_beta_ver01.hpprgm')

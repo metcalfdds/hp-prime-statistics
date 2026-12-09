@@ -149,7 +149,11 @@ if __name__ == '__main__':
         s = make(name, old_source(old))
         p = os.path.join(ROOT, 'candidates', new + '.txt')
         if check:
-            same = os.path.exists(p) and io.open(p, encoding='utf-8', newline='').read() == s
+            # round 72: the files are in programs/; one that a later version replaced is read from git (commit 6e43596)
+            q = os.path.join(ROOT, 'programs', new + '.txt')
+            now = io.open(q, encoding='utf-8', newline='').read() if os.path.exists(q) else subprocess.run(
+                ['git', 'show', '6e4359648907c3ae22f3616347ef9bf452c21d65:candidates/%s.txt' % new], cwd=ROOT, capture_output=True).stdout.decode('utf-8')
+            same = now == s
             bad += not same
             print('%-11s %s %s' % (name, new, 'SAME' if same else 'DIFFERS'))
         else:
