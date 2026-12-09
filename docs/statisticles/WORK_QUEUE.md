@@ -496,3 +496,7 @@ Four Section II operating references expanded for LRLab, ProfileLab, GlassLab an
 
 ## T-020 — detailed guides installment 5, December 8, 2026
 Six Section II chapters revised for IDLab, FDAES, MetaLab, NetLab, BenfordLab and LineupLab. All six fetched and verified; private reading manifest 7ff82e3, pinned v10 c6bb23b. Ten forensic candidates now have principal/optional guides, including three new optional lab placements for editorial review; all existing examples preserved. Claude technical review requested, including FDAES teaching-only boundaries, program mode labels and reference examples. No new code, hardware testing, release, screenshots or canonical assembly.
+
+
+## T-020 — detailed guides installment 6, December 8, 2026
+Four more Section II chapters revised for ProfileLab trio/search, DNAMixLR and ExhibitLab, using actual source, all fetched and verified. Private unified manifest 6c5df60, pinned v11 d64f734. Technical review requested, including database-search assumptions, contributor hypotheses and ExhibitLab null-tail interpretation. No code, hardware runs, screenshots, release or canonical integration.
