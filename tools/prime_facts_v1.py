@@ -152,9 +152,37 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'another case they are not): the harness refuses to load such a file (Virtual Calculator, TippettLab\'s '
          'first file, 30 Nov 2026)',
          'LNP1(x) = ln(1 + x) and EXPM1(x) = e^x - 1 keep their digits at a small x: modelled as math.log1p and '
-         'math.expm1 (hp-prime-kit on the Virtual Calculator 2.4; added 6 Dec 2026, round 56)']
+         'math.expm1 (hp-prime-kit on the Virtual Calculator 2.4; added 6 Dec 2026, round 56)',
+         'a picture in a program: a line ICON name <a PNG file in hexadecimal>; is read past, and its picture is kept in '
+         'Harness.icons[name] (width, height, and the share of its pixels whose alpha is 0, which are the pixels that the '
+         'Prime draws); BLIT_P(grob, x, y, "name") puts a Shape "ICON" on the page, and a name with no ICON line is an '
+         'error (Virtual Calculator, IconProbe beta 1, 9 Dec 2026, round 74; added in round 75)']
 LIST_MAX = 10000
 TITLE_MAX = 31
+
+
+def icon_info(hexdigits):
+    """what an ICON line holds: {'w', 'h', 'bytes', 'drawn'}.  'drawn' is the share of the picture's pixels whose alpha is 0:
+    the Prime draws a pixel only there (an ordinary PNG, with no alpha, has 0.0 and is not drawn at all).  Pillow reads the
+    picture; without Pillow 'drawn' is None."""
+    import binascii, struct
+    data = binascii.unhexlify(hexdigits)
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('an ICON line that does not hold a PNG file')
+    w, h = struct.unpack('>II', data[16:24])
+    drawn = None
+    try:
+        import io as _io
+        from PIL import Image
+        import warnings as _w
+        with _w.catch_warnings():
+            _w.simplefilter('ignore')
+            al = Image.open(_io.BytesIO(data)).convert('RGBA').getchannel('A')
+        hist = al.histogram()
+        drawn = hist[0] / float(w * h)
+    except ImportError:
+        pass
+    return {'w': w, 'h': h, 'bytes': len(data), 'drawn': drawn}
 
 
 def apply():
@@ -312,6 +340,44 @@ def apply():
                              % ', '.join(both))
         return old_load(self, text, filename)
     R.Harness.load_text = load_text
+    # fact 15: a picture in a program (ICON lines, and BLIT_P from a picture's name)
+    import re as _re
+    icon_re = _re.compile(r'^\s*ICON\s+([A-Za-z_][A-Za-z0-9_]*)\s+([0-9A-Fa-f]+)\s*;\s*$')
+    load13 = R.Harness.load_text
+
+    def load_icons(self, text, filename='<ppl>'):
+        if not hasattr(self, 'icons'):
+            self.icons = {}
+        out = []
+        for ln in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+            m = icon_re.match(ln) if ln.lstrip().startswith('ICON') else None
+            if m:
+                self.icons[m.group(1)] = icon_info(m.group(2))
+                out.append('')                       # the line numbers stay as they are
+            else:
+                out.append(ln)
+        return load13(self, '\n'.join(out), filename)
+    R.Harness.load_text = load_icons
+    blit0 = R.Harness._blit
+
+    def _blit(self, a):
+        names = [v for v in a if isinstance(v, str)]
+        if not names:
+            return blit0(self, a)
+        nm = names[0]
+        ic = getattr(self, 'icons', {}).get(nm)
+        if ic is None:
+            raise R.PPLError('BLIT_P from "%s": the program has no ICON line of that name (prime_facts_v1, fact 15)' % nm)
+        gs = [v for v in a if isinstance(v, R.Grob)]
+        trg = gs[0] if gs else self.grobs['G0']
+        nums = [v for v in a[:a.index(nm)] if isinstance(v, float)]
+        trg.items.append(R.Shape('ICON', [nm] + nums + [float(ic['w']), float(ic['h']), ic['drawn']], trg.name))
+        self.log.append(('BLIT_P', a))
+        self._draws += 1
+        if trg.name == 'G0':
+            self._g0_dirty = True
+        return 0.0
+    R.Harness._blit = _blit
     # fact 6, in part: Home's settings can be read (HAngle is the harness's own, from its angle argument)
     oinit = R.Harness.__init__
 
@@ -319,6 +385,18 @@ def apply():
         oinit(self, *a, **k)
         for n_, v_ in (('HSeparator', 0.0), ('HFormat', 0.0), ('HDigits', 4.0), ('Entry', 0.0)):
             self.globals_.setdefault(n_, v_)
+        # fact 15: GROBW_P and GROBH_P of a picture's name (IconProbe: 72 and 54)
+        for key_, dim_ in (('GROBW_P', 'w'), ('GROBH_P', 'h')):
+            old_ = self._table[key_]
+
+            def size(a, site, old_=old_, dim_=dim_):
+                if a and isinstance(a[0], str):
+                    ic = getattr(self, 'icons', {}).get(a[0])
+                    if ic is None:
+                        raise R.PPLError('%s("%s"): the program has no ICON line of that name (prime_facts_v1, fact 15)' % (key_, a[0]))
+                    return float(ic[dim_])
+                return old_(a, site)
+            self._table[key_] = size
     R.Harness.__init__ = __init__
     R.Harness._prime_facts_v1 = True
     return R
