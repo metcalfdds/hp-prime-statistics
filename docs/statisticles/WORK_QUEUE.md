@@ -488,3 +488,7 @@ Four Section III chapters expanded for six candidate programs: MeasureLab, RTMLa
 
 ## T-020 — detailed guides installment 3, December 8, 2026
 Four Section III chapters expanded for DesignChooser, RRLab, RateLab and CheckLab using actual ver01 sources, all fetched and verified. Eleven research-methods candidates now have detailed principal guides in private manuscript; existing-program coverage not complete. Unified manifest 4379fec, pinned v8 e109715. Claude technical review requested, especially RRLab forced-yes versus general response model and CheckLab rounding/tail limitations. No new program changes, hardware tests, screenshots or canonical integration.
+
+
+## T-020 — detailed guides installment 4, December 8, 2026
+Four Section II operating references expanded for LRLab, ProfileLab, GlassLab and TippettLab from actual current candidate source; existing detailed labs retained, all four revised chapters fetched and verified. Current private unified manifest 1856193, pinned v9 3654d79. Claude technical review requested, especially LRLab's second frequency pair reset, ProfileLab mode navigation, GlassLab import, and TippettLab adjustment/data limits. No program changes, hardware runs, screenshots or canonical integration.
