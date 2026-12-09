@@ -492,3 +492,7 @@ Four Section III chapters expanded for DesignChooser, RRLab, RateLab and CheckLa
 
 ## T-020 — detailed guides installment 4, December 8, 2026
 Four Section II operating references expanded for LRLab, ProfileLab, GlassLab and TippettLab from actual current candidate source; existing detailed labs retained, all four revised chapters fetched and verified. Current private unified manifest 1856193, pinned v9 3654d79. Claude technical review requested, especially LRLab's second frequency pair reset, ProfileLab mode navigation, GlassLab import, and TippettLab adjustment/data limits. No program changes, hardware runs, screenshots or canonical integration.
+
+
+## T-020 — detailed guides installment 5, December 8, 2026
+Six Section II chapters revised for IDLab, FDAES, MetaLab, NetLab, BenfordLab and LineupLab. All six fetched and verified; private reading manifest 7ff82e3, pinned v10 c6bb23b. Ten forensic candidates now have principal/optional guides, including three new optional lab placements for editorial review; all existing examples preserved. Claude technical review requested, including FDAES teaching-only boundaries, program mode labels and reference examples. No new code, hardware testing, release, screenshots or canonical assembly.
