@@ -67,7 +67,7 @@ HELP = [
                   "and then it crosses over to the other one. Those are the two wings."),
         ('zxBLUE', "Soft key Go lets the paths run, and any key or tap stops them. Soft key +10 moves them 10 units of time at "
                    "once. A tap on the picture starts them at the place that you touch."),
-        ('zxGRAY', "Edward Lorenz drew the three rules in 1963 from a model of air that is heated from below."),
+        ('zxGRAY', "Edward Lorenz took the three rules in 1963 from a model of air that is heated from below."),
     ]),
     ('The butterfly effect', 'zxWHT', [
         ('zxBLK', "Two paths start as twins, 0.001 apart: the blue one, and a magenta one that you cannot see at first, because "
@@ -91,7 +91,7 @@ HELP = [
                   "there. Twins that start together stay together, the gap shrinks, and a forecast holds for all time."),
         ('zxMAG', "With rho = 28 a forecast fails after a while, however good the start. That is chaos: the rules are exact, "
                   "and the far future is still unknown."),
-        ('zxGRN', "The calculator keeps 12 digits, and its own rounding is a small error too. After about 30 units of time, "
+        ('zxGRN', "The calculator keeps 12 digits, and its own rounding is a small error too. After about 20 units of time, "
                   "its path is not the path that more digits would give."),
     ]),
     ('How it is drawn', 'zxWHT', [
@@ -101,7 +101,7 @@ HELP = [
                   "for 1 path or for 20."),
         ('zxBLUE', "The lines are drawn with LINE_P in the graphic G2. A frame is G2 copied into G1, with the rings and the "
                    "text on top."),
-        ('zxGRN', "ZX_VALS in Home holds the paths, rho, the time, the start, and the gap."),
+        ('zxGRN', "ZX_VALS in Home holds the number of paths, rho, the time, the start, and the gap."),
         ('zxORNG', "Written new for the Prime. Nikos Koskinas's app Chaos Explorer draws this attractor and seven others in "
                    "3D; none of its code is here."),
     ]),
@@ -166,7 +166,7 @@ BAND = ["t = 60.0.  One path.  Menu has twins and a cloud of 20 paths.",
         "Magenta line: 10 times wider every 2.5 of time.  Esc = quit"]
 FIXED = len(BAND)
 for gp in GAPS:
-    BAND.append("t = 60.0.  The twins began 0.001 apart; now %s apart." % gp)
+    BAND.append("t = 60.0.  The twins began 0.0010 apart; now %s apart." % gp)
     BAND.append("t = 60.0.  20 paths began together; widest gap now %s." % gp)
 for t in BAND:
     w = px(t)
