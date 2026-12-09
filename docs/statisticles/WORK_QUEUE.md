@@ -516,3 +516,7 @@ Eight source-based references added in I.7–10: CentralLimit app, SampDist, CIC
 
 ## T-020 — detailed guides installment 10, December 8, 2026
 Eleven source-based principal guides added in I.11–15: TTestLab, ChiTable, EpiStats, TrendTest, ScatterLab, BiNorm3D, RegressLab, AnovaLab, StudRange, RankLab and TestChooser. All five revised files verified; private manifest ef628c0, pinned v15 fc7960a. All 36 published beta Statisticles have a principal guide, not complete mode coverage. Six game candidates, showcase and remaining FinanceLab modes outstanding. TestChooser placement I.15 for review. No code, hardware runs, screenshots, release or canonical integration.
+
+
+## T-020 — detailed guides installment 11, December 8, 2026
+Six game candidates added as optional guided labs: TankLab/FishLab I.1, CoinLab/MontyLab I.4, DiceLab I.12, CorrLab I.13. All four chapters fetched and verified; private manifest 7fa7648, pinned v16 aaf1ba4. All 36 released betas plus 28 candidates now have principal guides; full mode coverage, FinanceLab, showcase extras and technical review remain. Optional placements for review; no Loader changes, hardware runs, screenshots, release or canonical integration.
