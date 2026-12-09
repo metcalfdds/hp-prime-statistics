@@ -504,3 +504,7 @@ Four more Section II chapters revised for ProfileLab trio/search, DNAMixLR and E
 
 ## T-020 — detailed guides installment 7, December 8, 2026
 Seven released-program operating references in four Section II chapters: BayesTree, BayesLab, BurrLab, SurvLab, ErrorRate, AgreeLab and RiskLab. All revised chapters fetched and verified. Current private reading manifest f79babe, pinned v12 83b1f4a. Technical review requested; full mode audit and actual hardware testing remain outstanding. No program changes, screenshots, release or canonical integration.
+
+
+## T-020 — detailed guides installment 8, December 8, 2026
+Eight source-based references added across I.1, I.2, I.5, I.6: SampleLab, DataLoad, DescribeLab, StatDist, GaltonBoard, FitCheck, NormExplorer and Norm3. All four files verified; private manifest 68cf174, pinned v13 8f04307. Technical review requested for data-loading choices, navigation, exact labels, GaltonBoard reset and FitCheck count-mode assumptions. No program changes, hardware tests, screenshots or canonical integration.
