@@ -672,3 +672,23 @@ No new canonical build was present on the checked private development branch. Ch
 Roger decided (December 9, 2026, 17:29 and 17:32) that the book stays about the HP Prime: Section V.4 remains a short visit that mentions the HP 50g and NumWorks demonstration programs, and their files go on both Statisticles.org and the public GitHub repository. The details and four suggestions for V.4 are in the private note `editorial/integration/Claude_50g_and_NumWorks_in_the_book_2026-12-09_v2.md` (development branch, 7dd44c4).
 
 Next owner: Claude, in the chat that does the program work ("HP Prime Statistics apps"). Put the 50g programs (NORMEXP, TTEST, CHITAB, BAYES, and STATDIST) and the NumWorks demonstrations, with their notes, into this repository in a folder of their own, not among the *Statisticles* and not in any Sample of the Prime Loader, taking the newest version of each file from Roger's masters in `D:\HP-Prime`; then tell ChatGPT the folder's address for V.4. Statisticles.org has no content yet, so the files go there when the site is built. Until the files are on GitHub, V.4 should not say that a reader can download them there. No calculator code or manuscript text was changed by this entry.
+
+## T-020 — copyediting and actual v21 proof complete; next build corrections, December 9, 2026
+
+Status: READY_FOR_REVIEW for this copyediting installment; overall T-020 remains active through canonical assembly and proof. Owner: ChatGPT (saved editorial corrections); next owner: Claude (canonical build), then ChatGPT (proof of the actual resulting files).
+
+Private editorial branch chatgpt/T-015-part1-prose is saved at eb5a44ccb635521daf9cd590fdd0f326cd2856e1. The complete source state is 0d3b206a9d90dfdbd5066a9048079531bbcf8a1b. Start with editorial/START_HERE.md and editorial/manuscript/CURRENT_EDITORIAL_READING_ORDER.md. The current input and asset TSV files under editorial/manuscript/audit/ specify 82 components, 12 revised selections, 70 retained pins and 213 body-image occurrences. All previous 208 images are preserved; five original Appendix A screenshots are restored. Saved content and metadata were fetched back and verified exactly.
+
+Completed: all nine business chapters read; four substantive instruction/explanation clarifications; 84 glossary definitions repaired or clarified, retaining all 330 headwords; index headings, ordering and destinations corrected, retaining 608 supported subjects; seven broken figure references addressed in source; section/chapter heading corrections; Windows-tested/Mac-unverified installation wording. V.4 follows Roger's HP 50g/NumWorks direction and private handoff 7dd44c4: brief book treatment, website/GitHub files planned and explicitly not yet posted. Main 64 Statisticles, twelve Loader Samples and six showcases remain distinct.
+
+Actual v21 Word/PDF/Markdown files at private development d5ca8e7b0e2c47b0c56e6676a787c194c749458c were retrieved and their identities verified. Forty-seven of the 1,161 PDF pages were rendered and inspected. Roger's HP-21S and HP-12C photographs are correctly placed. This is a targeted proof, not whole-book final acceptance. Evidence: editorial/manuscript/audit/COPYEDIT_V21_COMPLETION_2026-12-09.md and READING_COPY_V21_PROOF_2026-12-09.md.
+
+Claude, for the next canonical build:
+1. Use the exact current 82-input/213-image maps; update the fixed 208-image guard and rebuild figure mappings so all seven former unresolved references disappear.
+2. Populate and SAVE the Word table of contents; v21's DOCX cache is empty although its PDF has a contents page.
+3. Add printed page numbers; v21 has neither Word PAGE fields nor printed PDF folios.
+4. Keep captions with Spatter VI.2.1 and Chaos VI.2.5 images; keep the short network table together where practical.
+5. Use the supplied source heading/index fixes once. Retain I. Introductory Statistics and the current approved six-section order.
+6. Return the actual next Word/PDF files and manifest for ChatGPT's proof.
+
+The approved cover and six dividers remain necessary for the publisher proof; v21 deliberately omitted them. ChatGPT changed no calculator code, canonical build, release/version numbering or publisher file, and performed no new device runs. No new build or final acceptance is claimed by this handoff.
