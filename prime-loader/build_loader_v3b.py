@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v3a.py -- assembles PrimeLoader_v3a.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3b.py -- assembles PrimeLoader_v3b.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the chapter list, and every program file from a starter pack, embedded so the
 page works offline.
 
-    python3 build_loader_v3a.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3b.py PACK.zip [OUT.html] [--kit PATH]
+v3b (9 Dec 2026, round 73): v3a with TTestLabG in Chapter 15 (CHAPTERS), so that Sample 5 carries it, because the
+book's Chapter I.15 has the student run Welch's t-test in TTestLabG (Roger: "I agree, please add it, good job";
+verify/round73/make_v3b.py).
 v3a (8 Dec 2026, round 72): built from starter pack v35, which holds the 28 candidates beside the 36 programs of
 before, so the Population is 64 (Roger, 8 Dec 2026: "OH I think I want them all to go in").  The six games join the
 Samples for the chapters where the book uses them (CHAPTERS), the programs of the book's Sections II, III and IV
@@ -236,7 +239,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3a.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3b.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -356,7 +359,7 @@ CHAPTERS = [
   (12, 'Chi-Square', ['ChiTable', 'FitCheck', 'EpiStats', 'TrendTest', 'DiceLab']),
   (13, 'Correlation and Regression', ['ScatterLab', 'BiNorm3D', 'RegressLab', 'RankLab', 'RiskLab', 'CorrLab']),
   (14, 'ANOVA', ['AnovaLab', 'StudRange', 'RankLab']),
-  (15, 'Nonparametric Tests', ['RankLab', 'ResampLab']),
+  (15, 'Nonparametric Tests', ['RankLab', 'ResampLab', 'TTestLabG']),     # v3b: TTestLabG, for Welch's t-test in I.15
 ]
 # v3a (round 72): the six games are named by the chapters of Section I that use them, as the book's index of the
 # Statisticles has them (8 Dec 2026): TankLab and FishLab in Chapter 1, CoinLab and MontyLab in Chapter 4, DiceLab in
@@ -567,11 +570,11 @@ catalog = {
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v3a',
+  'loader': 'v3b',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3a.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3b.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -610,7 +613,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3a.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3b.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
