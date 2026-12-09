@@ -500,3 +500,7 @@ Six Section II chapters revised for IDLab, FDAES, MetaLab, NetLab, BenfordLab an
 
 ## T-020 — detailed guides installment 6, December 8, 2026
 Four more Section II chapters revised for ProfileLab trio/search, DNAMixLR and ExhibitLab, using actual source, all fetched and verified. Private unified manifest 6c5df60, pinned v11 d64f734. Technical review requested, including database-search assumptions, contributor hypotheses and ExhibitLab null-tail interpretation. No code, hardware runs, screenshots, release or canonical integration.
+
+
+## T-020 — detailed guides installment 7, December 8, 2026
+Seven released-program operating references in four Section II chapters: BayesTree, BayesLab, BurrLab, SurvLab, ErrorRate, AgreeLab and RiskLab. All revised chapters fetched and verified. Current private reading manifest f79babe, pinned v12 83b1f4a. Technical review requested; full mode audit and actual hardware testing remain outstanding. No program changes, screenshots, release or canonical integration.
