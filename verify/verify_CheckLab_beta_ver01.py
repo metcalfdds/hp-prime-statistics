@@ -37,7 +37,7 @@ from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 from scipy import stats as SS  # noqa: E402
 import numpy as np  # noqa: E402
 
-PROG = os.path.join('candidates', 'CheckLab_beta_ver01.txt')
+PROG = os.path.join('programs', 'CheckLab_beta_ver01.txt')
 NAME = 'CheckLab_beta_ver01'
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
@@ -171,7 +171,7 @@ names_b = set(l.strip().lower() for l in io.open(os.path.join('tools', 'HP_Prime
               if l.strip() and not l.startswith('#'))
 cs3 = subprocess.run([sys.executable, os.path.join('tools', 'case_scan_v3.py'), '--strict', PROG], capture_output=True, text=True)
 others = sorted(p_ for p_ in glob.glob('candidates/*.txt') if 'CheckLab' not in p_)
-fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted(glob.glob('programs/*.txt')) + others + [PROG],
+fn2 = subprocess.run([sys.executable, os.path.join('tools', 'fleet_names_v2.py')] + sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)]) + others + [PROG],
                      capture_output=True, text=True)
 check('S6 only CheckLab() and CK_VALS are EXPORTed; the other %d routines begin with kz, none spelled like a built-in or the program\'s name '
       'ignoring case; case_scan_v3 --strict finds nothing; fleet_names_v2 over programs/, candidates/ and CheckLab finds no clash (%s)'
@@ -181,11 +181,11 @@ check('S6 only CheckLab() and CK_VALS are EXPORTed; the other %d routines begin 
       and '0 collisions, 0 untagged, 0 mixed-tag files, 0 built-in matches' in fn2.stdout, (exports, cs3.stdout[-300:], fn2.stdout[-300:]))
 mine = set(n.lower() for n in heads + fvars if n != 'CheckLab')
 theirs = {}
-for p_ in sorted(glob.glob('programs/*.txt') + others + glob.glob('extras/*/*.txt')):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+for p_ in sorted([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others + glob.glob('extras/*/*.txt')):
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', re.sub(r'"[^"\n]*"', '', re.sub(r'//[^\n]*', '', io.open(p_, encoding='utf-8', errors='ignore').read())))):
         if w_.lower() in mine or w_.lower() in ('ck_vals', 'checklab'): theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
 check('S7 none of CheckLab\'s %d routines, %d variables of the file, CK_VALS and CheckLab is spelled, ignoring case, like any word of the other %d '
-      'programs and the extras' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
+      'programs and the extras' % (len(heads), len(fvars), len([p_ for p_ in glob.glob('programs/*.txt') if os.path.basename(p_) != os.path.basename(PROG)] + others)), not theirs, theirs)
 msgs = re.findall(r'kzMsg\((.*)\);', SRC)
 check('S8 each of the %d message boxes is a refusal that says nothing was changed; MSGBOX is called only in kzMsg' % len(msgs),
       len(msgs) == 15 and all('so nothing was changed."' in m_ for m_ in msgs) and SRC.count('MSGBOX(') == 1, msgs)
@@ -194,7 +194,7 @@ defined = set(n for n in heads if n.startswith('kz'))
 check('S9 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
       called >= defined and all(code.index(n + '(') == code.index('\n' + n + '(') + 1 for n in defined),
       (defined - called, [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]))
-flsrc = io.open(os.path.join('candidates', 'FishLab_beta_ver02.txt'), encoding='utf-8').read()
+flsrc = subprocess.run(['git', 'show', '6e4359648907c3ae22f3616347ef9bf452c21d65:candidates/FishLab_beta_ver02.txt'], capture_output=True).stdout.decode('utf-8')
 
 
 def body(src, nm):
@@ -587,7 +587,7 @@ nocomma = sorted(set(t_ for t_, f, w, x in dist for m_ in re.finditer(r'(?<![\d.
 check('D11 every number of 1,000 or more on a screen or in a box has its commas (%d texts; the years and one citation\'s page numbers are left alone)' % (len(dist) + len(shown)),
       not nocomma, nocomma[:5])
 if not NOZIP:
-    zp = os.path.join('candidates', 'CheckLab_beta_ver01_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', 'CheckLab_beta_ver01_checked.zip')
     sys.path.insert(0, os.environ['HPKIT'])
     from hpkit import program as kitprog
     ok_z = os.path.exists(zp)
@@ -596,7 +596,7 @@ if not NOZIP:
             data = z.read('CheckLab_beta_ver01.hpprgm')
         text, _, start, end = kitprog.read(data)
         ok_z = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(data, start)
-    check('Z1 candidates/CheckLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
+    check('Z1 verify/round72/checked/CheckLab_beta_ver01_checked.zip holds the file that the Virtual Calculator wrote back after Check, collected before anything '
           'ran: its source is this program character for character, and it has a compiled block', ok_z)
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)

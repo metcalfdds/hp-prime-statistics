@@ -72,7 +72,7 @@ def G(h, name): return h.globals_[key(h, name)]
 
 
 def fresh(path, init, seed=1, cls=Harness, **kw):
-    h = cls(os.path.join('candidates', path), idle_key=4, home_minus=True, seed=seed, **kw)
+    h = cls(os.path.join('programs', path), idle_key=4, home_minus=True, seed=seed, **kw)
     h.max_screens = 100000
     if init: h.execute(init)
     return h
@@ -103,7 +103,7 @@ for nm, (old, new, reps) in MK.BUILDS.items():
     ok = bool(src) and all(c == n for c, (a, b, n) in zip(counts, reps))
     for a, b, n in reps:
         src = src.replace(a, b)
-    now = open(os.path.join('candidates', new), encoding='utf-8').read()
+    now = open(os.path.join('programs', new), encoding='utf-8').read()
     check('T1 %s: %s is %s with its %d replacements, each found as often as the build says, and nothing else'
           % (nm, new, old, len(reps)), ok and src == now, 'counts %s' % counts)
 
@@ -133,7 +133,7 @@ for nm, (path, init, form, nf, fi, glob, lo, hi, oldhi, usual, sentence, helplin
         check('T2 %s: %s is refused with "%s", and no number changes' % (nm, v, sentence),
               r == 0 and msgs == [sentence] and not ch, (r, msgs, ch))
     h = fresh(path, init)
-    src = open(os.path.join('candidates', path), encoding='utf-8').read()
+    src = open(os.path.join('programs', path), encoding='utf-8').read()
     check('T3 %s: at the start %s = %s, the usual number' % (nm, glob, usual), G(h, glob) == usual, G(h, glob))
     m = re.search(r'[Ff]rom (\d[\d,]*) to (\d[\d,]*); (\d[\d,]*) is usual', helpline)
     a, b, u = (int(x.replace(',', '')) for x in m.groups())
@@ -149,7 +149,7 @@ print('--- T4: the long jobs\' work at the usual number and at the largest (G1 a
 
 
 def cost(path, init, run, sets, seed=1, cls=Counted):
-    h = Counted(os.path.join('candidates', path), idle_key=None, home_minus=True, seed=seed)
+    h = Counted(os.path.join('programs', path), idle_key=None, home_minus=True, seed=seed)
     if init: h.execute(init)
     for k, v in sets.items():
         h.globals_[key(h, k)] = float(v)
@@ -235,7 +235,7 @@ def tp_cost(path, ns, nd, ms, md, sd):
     return a, b
 
 
-TPN = os.path.join('candidates', 'TippettLab_beta_ver03.txt')
+TPN = os.path.join('programs', 'TippettLab_beta_ver03.txt')
 a5, b5 = tp_cost(TPN, 500, 500, 3, -3, 2.3)        # an overconfident method: the fit takes the most steps
 a1, b1 = tp_cost(oldfile('TippettLab_beta_ver02.txt'), 1000, 1000, 3, -3, 2.3)
 check('T4 TippettLab, two lists of 500: a change of the LRs %.1f s on a G1 (note: about 8 s), the best shift and stretch '
@@ -251,7 +251,7 @@ for nm, old, new, init, run, sets in [
         ('CoinLab', 'CoinLab_beta_ver01.txt', 'CoinLab_beta_ver02.txt', 'xqInit()', 'xqManyRun()', {'xqMR': 30, 'xqSeed': 68}),
         ('FishLab', 'FishLab_beta_ver02.txt', 'FishLab_beta_ver03.txt', 'fjInit()', 'fjManyRun()', {'fjKP': 150, 'fjSeed': 68})]:
     res = []
-    for p in (oldfile(old), os.path.join('candidates', new)):
+    for p in (oldfile(old), os.path.join('programs', new)):
         h = Harness(p, idle_key=None, home_minus=True, seed=5)
         h.execute(init)
         for k, v in sets.items():
@@ -309,7 +309,7 @@ for nm, path, init, run, draw, sets, done, want in [
         ('DiceLab', 'DiceLab_beta_ver02.txt', 'dzInit()', 'dzManyRun()', 'dzManyDraw()', {'dzMR': 100}, 'dzMP', 20),
         ('CoinLab', 'CoinLab_beta_ver02.txt', 'xqInit()', 'xqManyRun()', 'xqManyDraw()', {'xqMR': 100}, 'xqMP', 20),
         ('FishLab', 'FishLab_beta_ver03.txt', 'fjInit()', 'fjManyRun()', 'fjManyDraw()', {'fjKP': 1000}, 'fjKD', 100)]:
-    h = Harness(os.path.join('candidates', path), idle_key=None, home_minus=True, seed=3)
+    h = Harness(os.path.join('programs', path), idle_key=None, home_minus=True, seed=3)
     h.max_screens = 100000
     h.execute(init)
     for k, v in sets.items():
@@ -330,13 +330,13 @@ sys.path.insert(0, os.environ['HPKIT'])
 from hpkit import program as kitprog  # noqa: E402
 for nm, (old, new, reps) in MK.BUILDS.items():
     stem = new[:-4]
-    zp = os.path.join('candidates', stem + '_checked.zip')
+    zp = os.path.join('verify', 'round72', 'checked', stem + '_checked.zip')
     ok = os.path.exists(zp)
     if ok:
         with zipfile.ZipFile(zp) as z:
             data = z.read(stem + '.hpprgm')
         text, _, start, end = kitprog.read(data)
-        src = open(os.path.join('candidates', new), encoding='utf-8').read()
+        src = open(os.path.join('programs', new), encoding='utf-8').read()
         ok = kitprog.normalize_source(text).rstrip() == kitprog.normalize_source(src).rstrip() and kitprog.has_compiled_block(data, start)
     check('T9 %s holds the file that the Virtual Calculator wrote back after Check, collected before anything ran: its source is '
           '%s character for character, and it has a compiled block' % (zp, new), ok)

@@ -60,7 +60,7 @@ PART = sys.argv[2] if len(sys.argv) > 2 else None
 CHOSEN = SETS[slice(*[int(x) if x else None for x in PART.split(':')])] if PART else SETS
 for name, base, lead, reach, extra in CHOSEN:
     out = os.path.join('verify', 'round42', 'directed', name + '.jsonl')
-    r = subprocess.run([sys.executable, 'tools/monkey_directed_v1.py', 'candidates/MetaLab_beta_ver01.txt', 'MetaLab()', str(base),
+    r = subprocess.run([sys.executable, 'tools/monkey_directed_v1.py', 'programs/MetaLab_beta_ver01.txt', 'MetaLab()', str(base),
                         '0', str(RUNS), out, '--lists', '--lead', repr(lead), '--reach', reach] + extra,
                        capture_output=True, text=True)
     tail = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]

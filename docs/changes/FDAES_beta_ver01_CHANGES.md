@@ -1,5 +1,7 @@
 # FDAES beta ver01: changes (1 December 2026)
 
+**8 December 2026, night (round 72): taken into `programs/`.** The program is the same file, byte for byte, now `programs/FDAES_beta_ver01.txt`, and the zip with its checked file is now `verify/round72/checked/FDAES_beta_ver01_checked.zip`. It is in starter pack v35 and in the Prime Loader v3a, where a real HP Prime gets it in Sample 10, Section II (FDAES by itself), because Roger asked for all 28 on 8 December 2026 ("OH I think I want them all to go in"); the book is still a draft, and nothing has gone to students. **It has not run on a G1 or a G2 yet**, so the device checklist below is still to be worked through on a calculator. Where the notes below name `candidates/`, that is where the files stood until round 72 ([verify/round72/README.md](../../verify/round72/README.md)).
+
 *FDAES joins the Statisticles as a candidate. Roger, 1 December 2026, at 21:41, of the plan for the second volume of the Statisticles books, whose Chapter 12 (estimating age and the time since death) names FDAES: "yes please add FDAES".*
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*

@@ -11,13 +11,13 @@ the number of times it says; nothing else changes.  The fleet's rules since v3.9
   - commas in big numbers (round 5): nine counts on the help pages (2,523 radiographs and so on; page numbers and
     years keep no comma, APA);
   - the AI-assistance credit in the house's form, and a history entry.
-    python3 verify/round45/make_fdaes.py            writes candidates/FDAES_beta_ver01.txt
+    python3 verify/round45/make_fdaes.py            writes programs/FDAES_beta_ver01.txt
     python3 verify/round45/make_fdaes.py --check    says whether the candidate is exactly what this writes
 """
 import io, os, re, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 SRC = os.path.join(ROOT, 'extras', 'fdaes', 'FDAES_v3.9d.txt')
-DST = os.path.join(ROOT, 'candidates', 'FDAES_beta_ver01.txt')
+DST = os.path.join(ROOT, 'programs', 'FDAES_beta_ver01.txt')
 LINE = 'HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book\'s four Home settings, left on'
 
 HIST = """// beta ver01 (1 Dec 2026): Round 45: FDAES JOINS THE STATISTICLES.  Roger, 1 Dec 2026, of the plan for the

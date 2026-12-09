@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""build_loader_v2z.py -- assembles PrimeLoader_v2z.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3a.py -- assembles PrimeLoader_v3a.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the chapter list, and every program file from a starter pack, embedded so the
 page works offline.
 
-    python3 build_loader_v2z.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3a.py PACK.zip [OUT.html] [--kit PATH]
+v3a (8 Dec 2026, round 72): built from starter pack v35, which holds the 28 candidates beside the 36 programs of
+before, so the Population is 64 (Roger, 8 Dec 2026: "OH I think I want them all to go in").  The six games join the
+Samples for the chapters where the book uses them (CHAPTERS), the programs of the book's Sections II, III and IV
+make Samples of their own after Advanced 3 (SECTIONS), and a program of more than 250,000 characters goes in a
+Sample by itself (ALONE_AT): EpiStats as before, and now FDAES and FinanceLab (verify/round72/make_v3a.py).
 v2z (1 Dec 2026, round 41): v2y's page, word for word, built from starter pack v34, whose FitCheck is beta ver03 (a
 lineup of plots on its normality pages).  Its older names are three, the plain name, _beta_ver01 and _beta_ver02, which
 _label() below gives (verify/round41/make_v2z.py).
@@ -231,7 +236,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v2z.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3a.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -274,6 +279,36 @@ PROGRAMS = {
   'TTestLabG':    ('TTestLabG.hpprgm', 'beta 1g', 't-tests and z-tests in five steps', 'TTESTLABG'),
   'TestChooser':  ('TestChooser.hpprgm', 'beta 2g', 'Which test? A flowchart you tap', 'TestChooser'),
   'TrendTest':    ('TrendTest.hpprgm', 'beta 3m', 'Chi-square for a trend', 'TrendTest'),
+  # v3a (round 72): the 28 that were candidates until round 72 (their versions, like every program's, come from
+  # programs/ below)
+  'BenfordLab':   ('BenfordLab.hpprgm', 'beta ver01', "Benford's law: do the first digits of the amounts look made up?", 'BenfordLab'),
+  'CheckLab':     ('CheckLab.hpprgm', 'beta ver01', 'Is a published number right? Work its p-value out again', 'CheckLab'),
+  'CoinLab':      ('CoinLab.hpprgm', 'beta ver01', 'A game: real or fake coin flips? The longest run tells', 'CoinLab'),
+  'ConfoundLab':  ('ConfoundLab.hpprgm', 'beta ver01', 'A third variable: more police, more crime?', 'ConfoundLab'),
+  'CorrLab':      ('CorrLab.hpprgm', 'beta ver01', 'A game: guess the correlation from a scatterplot', 'CorrLab'),
+  'DesignChooser':('DesignChooser.hpprgm', 'beta ver01', 'From a research question to a research design: tap your answers', 'DesignChooser'),
+  'DiceLab':      ('DiceLab.hpprgm', 'beta ver01', 'A game: is the die fair or loaded? Roll it and decide', 'DiceLab'),
+  'FDAES':        ('FDAES.hpprgm', 'beta ver01', 'Forensic dental age estimation (FDAES)', 'FDAES'),
+  'FinanceLab':   ('FinanceLab.hpprgm', 'beta ver01', 'Beyond the Iconic 12C: loans, bonds, cash flows, forecasts and more', 'FinanceLab'),
+  'FishLab':      ('FishLab.hpprgm', 'beta ver01', 'A game: catch, tag and catch again to count the fish in a pond', 'FishLab'),
+  'GlassLab':     ('GlassLab.hpprgm', 'beta ver01', 'Comparing glass: the match interval and the likelihood ratio', 'GlassLab'),
+  'GraphLab':     ('GraphLab.hpprgm', 'beta ver01', 'Honest graphs and misleading graphs', 'GraphLab'),
+  'HotSpotLab':   ('HotSpotLab.hpprgm', 'beta ver01', 'Crime hot spots, and what chance alone draws on a map', 'HotSpotLab'),
+  'IDLab':        ('IDLab.hpprgm', 'beta ver01', 'Positive identification, piece by piece, as likelihood ratios', 'IDLab'),
+  'LRLab':        ('LRLab.hpprgm', 'beta ver01', 'What a likelihood ratio is: two curves, one for each side', 'LRLab'),
+  'LineupLab':    ('LineupLab.hpprgm', 'beta ver01', 'Is a sure witness a right one? ROC curves for police lineups', 'LineupLab'),
+  'MeasureLab':   ('MeasureLab.hpprgm', 'beta ver01', 'Reliability and validity: shots at a target', 'MeasureLab'),
+  'MetaLab':      ('MetaLab.hpprgm', 'beta ver01', 'Meta-analysis: many studies combined, with forest and funnel plots', 'MetaLab'),
+  'MontyLab':     ('MontyLab.hpprgm', 'beta ver01', 'A game: the Monty Hall problem. Stay or switch?', 'MontyLab'),
+  'NetLab':       ('NetLab.hpprgm', 'beta ver01', 'Several pieces of evidence: small Bayesian networks you tap', 'NetLab'),
+  'NetworkLab':   ('NetworkLab.hpprgm', 'beta ver01', 'A network of people: who has the most ties?', 'NetworkLab'),
+  'ProfileLab':   ('ProfileLab.hpprgm', 'beta ver01', 'How rare is a DNA profile? Multiply across the loci', 'ProfileLab'),
+  'RRLab':        ('RRLab.hpprgm', 'beta ver01', 'Randomized response: asking about crimes without exposing anyone', 'RRLab'),
+  'RTMLab':       ('RTMLab.hpprgm', 'beta ver01', 'Regression to the mean: the highest counts drift back down', 'RTMLab'),
+  'RateLab':      ('RateLab.hpprgm', 'beta ver01', 'Counts or rates? Five cities of different sizes', 'RateLab'),
+  'SeriesLab':    ('SeriesLab.hpprgm', 'beta ver01', 'Before and after: the interrupted time series', 'SeriesLab'),
+  'TankLab':      ('TankLab.hpprgm', 'beta ver01', 'A game: estimate how many tanks were made from a few serial numbers', 'TankLab'),
+  'TippettLab':   ('TippettLab.hpprgm', 'beta ver01', "Can a method's likelihood ratios be trusted? The Tippett plot", 'TippettLab'),
 }
 
 # v1r: each program's version is read from the repository's programs/ folder, so the catalog cannot fall behind a
@@ -307,10 +342,10 @@ for _k in sorted(PROGRAMS):
 # written here by verify/round31/make_v2x.py.  When a chapter of the book gains or loses a Statisticle, this list
 # changes with it; the book's own verification compares the two at every draft.
 CHAPTERS = [
-  (1,  'Data, Sampling, and Study Design', ['SampleLab', 'DataLoad']),
+  (1,  'Data, Sampling, and Study Design', ['SampleLab', 'DataLoad', 'TankLab', 'FishLab']),
   (2,  'Graphs of Data', ['DataLoad', 'NormExplorer', 'DescribeLab', 'ScatterLab']),
   (3,  'Describing Data with Numbers', ['NormExplorer', 'FitCheck', 'DescribeLab']),
-  (4,  'Probability', ['BayesTree', 'BayesLab', 'GaltonBoard', 'CentralLimit']),
+  (4,  'Probability', ['BayesTree', 'BayesLab', 'GaltonBoard', 'CentralLimit', 'CoinLab', 'MontyLab']),
   (5,  'Binomial and Poisson', ['StatDist', 'GaltonBoard', 'FitCheck']),
   (6,  'The Normal Distribution', ['NormExplorer', 'Norm3', 'StatDist', 'FitCheck']),
   (7,  'Sampling Distributions and the Central Limit Theorem', ['CentralLimit', 'SampDist', 'GaltonBoard', 'SampleLab']),
@@ -318,16 +353,30 @@ CHAPTERS = [
   (9,  'Hypothesis Testing: One Sample', ['TTestLabG', 'TDist3D', 'PowerViz', 'FitCheck', 'AnovaLab', 'TTestLab']),
   (10, 'Power and Sample Size', ['PowerViz', 'OCLab']),
   (11, 't-Tests: Two Samples', ['TTestLabG', 'TTestLab', 'PowerViz', 'ResampLab', 'RankLab']),
-  (12, 'Chi-Square', ['ChiTable', 'FitCheck', 'EpiStats', 'TrendTest']),
-  (13, 'Correlation and Regression', ['ScatterLab', 'BiNorm3D', 'RegressLab', 'RankLab', 'RiskLab']),
+  (12, 'Chi-Square', ['ChiTable', 'FitCheck', 'EpiStats', 'TrendTest', 'DiceLab']),
+  (13, 'Correlation and Regression', ['ScatterLab', 'BiNorm3D', 'RegressLab', 'RankLab', 'RiskLab', 'CorrLab']),
   (14, 'ANOVA', ['AnovaLab', 'StudRange', 'RankLab']),
   (15, 'Nonparametric Tests', ['RankLab', 'ResampLab']),
 ]
+# v3a (round 72): the six games are named by the chapters of Section I that use them, as the book's index of the
+# Statisticles has them (8 Dec 2026): TankLab and FishLab in Chapter 1, CoinLab and MontyLab in Chapter 4, DiceLab in
+# Chapter 12 and CorrLab in Chapter 13.
 # The 14 advanced Statisticles, which the book's Appendix A describes one by one, in the appendix's order.  They are in
 # the advanced Samples and in no Sample for chapters, whatever chapter points to them.
 ADVANCED = ['AgreeLab', 'SurvLab', 'ExhibitLab', 'DNAMixLR', 'EpiStats', 'ErrorRate', 'RiskLab',
             'BurrLab', 'TrendTest', 'SampleLab', 'DescribeLab', 'BayesLab', 'OCLab', 'RegressLab']
 ALWAYS_OFFERED = 'TestChooser'      # the flowchart fits every chapter: offered beside them
+# v3a (round 72): the programs of the book's later sections, each section in the order of its chapters (the book's
+# index of the Statisticles, 8 Dec 2026): (the section's number, a few words for it, its programs).  Each section is
+# a Sample of its own, after Advanced 3, less any program that goes alone (ALONE_AT, below), which is a Sample of
+# its own beside it.
+SECTIONS = [
+  ('II',  'forensic statistics', ['NetLab', 'LRLab', 'BenfordLab', 'IDLab', 'ProfileLab', 'GlassLab', 'FDAES',
+                                  'LineupLab', 'MetaLab', 'TippettLab']),
+  ('III', 'research methods', ['DesignChooser', 'RRLab', 'MeasureLab', 'ConfoundLab', 'RTMLab', 'SeriesLab',
+                               'RateLab', 'HotSpotLab', 'NetworkLab', 'CheckLab', 'GraphLab']),
+  ('IV',  'business and finance', ['FinanceLab']),
+]
 
 DATA = {
   'rossi': ('Sample data (optional)/M1.hpmat', 'M1.hpmat',
@@ -354,6 +403,9 @@ for num, title, progs in CHAPTERS:
         assert p in PROGRAMS, (num, p)
 assert ALWAYS_OFFERED in PROGRAMS
 assert len(ADVANCED) == len(set(ADVANCED)) and all(p in PROGRAMS for p in ADVANCED) and ALWAYS_OFFERED not in ADVANCED
+_sectioned = [p for _, _, ps in SECTIONS for p in ps]                     # v3a
+assert len(_sectioned) == len(set(_sectioned)) and all(p in PROGRAMS for p in _sectioned), _sectioned
+assert not set(_sectioned) & (set(ADVANCED) | {ALWAYS_OFFERED} | set(p for _, _, ps in CHAPTERS for p in ps)), 'a program is in a section and elsewhere'
 
 # Groups for a real HP Prime (Roger, 18 Nov 2026, 16:16 and 16:18: "for a physical G1 or G2 choose 1) Ch 1-3, 2) Ch 4-6,
 # 3) Ch 7--9. 4) Ch 10-12, 5) Ch 13-15, 6) Advanced 1, 7) Advanced 2, 8) Advanced 3"), because neither calculator
@@ -366,6 +418,11 @@ assert len(ADVANCED) == len(set(ADVANCED)) and all(p in PROGRAMS for p in ADVANC
 # by this script.
 CHAPTER_GROUPS = [(1, 3), (4, 6), (7, 9), (10, 12), (13, 15)]
 ALONE = 'EpiStats'
+# v3a (round 72): a program of more than ALONE_AT characters goes in a Sample by itself.  Until v3a EpiStats, the
+# longest program, was the only one; FinanceLab (310,124) and FDAES (275,392) came with round 72.  The number is
+# chosen, not measured: EpiStats (293,172) is the only long program that a calculator has been seen to refuse with
+# programs behind it, and the next longest of the 36 of before, StatDist, is 229,362.
+ALONE_AT = 250000
 # v2x: the most characters that a Sample may send down the cable, a hard limit (Roger, 29 Nov 2026, 16:26: "Then lets
 # use a hard limit of 1.5 million for safety").  It is not a limit of the calculator: on 18 Nov 2026 his G1 held 15
 # programs (2,104,376 characters) and kept only the name of the 16th, and his G2 stopped at the 14th, at about 1.9
@@ -451,10 +508,11 @@ for a, b in CHAPTER_GROUPS:
     GROUPS.append({'id': 'c%d' % a, 'title': 'Chapters %d\u2013%d' % (a, b), 'file': 'Chapters_%d-%d' % (a, b),
                    'programs': sorted(progs, key=str.lower)})
 assert ALONE in ADVANCED and ALONE not in _in_chapters, ALONE
-assert all(_chars(ALONE) >= _chars(k) for k in PROGRAMS), 'the program that goes alone is the longest'
+assert all(_chars(ALONE) >= _chars(k) for k in PROGRAMS if k not in _sectioned), 'EpiStats is the longest of the Samples for chapters and the advanced ones'
+assert _chars(ALONE) > ALONE_AT and all(_chars(k) <= ALONE_AT for k in _in_chapters), 'no Sample for chapters holds a program that goes alone'
 # v2x: every program is named, by a chapter or as advanced (the flowchart goes with every chapter).  Until v2x a program
 # that no chapter named was taken for an advanced one, and so TTestLab and StudRange were in Advanced 3.
-_unnamed = sorted(set(PROGRAMS) - set(ADVANCED) - _in_chapters)
+_unnamed = sorted(set(PROGRAMS) - set(ADVANCED) - _in_chapters - set(_sectioned))
 if _unnamed or set(ADVANCED) & _in_chapters:
     sys.exit('STOP: named neither by a chapter of CHAPTERS nor in ADVANCED: %s; in both: %s' % (_unnamed, sorted(set(ADVANCED) & _in_chapters)))
 _adv = sorted((k for k in ADVANCED if k != ALONE), key=lambda k: (-_chars(k), k))
@@ -464,8 +522,19 @@ for k in _adv:                                   # largest first, each into the 
 for i, g in enumerate(_bins):
     GROUPS.append({'id': 'a%d' % (i + 1), 'title': 'Advanced %d' % (i + 1), 'file': 'Advanced_%d' % (i + 1),
                    'programs': sorted(g, key=str.lower)})
+for num, words, progs in SECTIONS:              # v3a: the sections, after Advanced 3
+    rest = [k for k in progs if _chars(k) <= ALONE_AT]
+    if rest:
+        GROUPS.append({'id': 's' + num.lower(), 'title': 'Section %s (%s)' % (num, words), 'file': 'Section_' + num,
+                       'programs': sorted(rest, key=str.lower)})
+    for k in progs:
+        if _chars(k) > ALONE_AT:
+            GROUPS.append({'id': 's' + num.lower() + ('_' + k.lower() if rest else ''),
+                           'title': 'Section %s (%s)' % (num, k + ' by itself' if rest else words),
+                           'file': 'Section_' + num + ('_' + k if rest else ''), 'programs': [k]})
 for g in GROUPS:
     g['chars'] = sum(_chars(k) for k in g['programs'])
+    assert len(g['programs']) == 1 or all(_chars(k) <= ALONE_AT for k in g['programs']), g['title']   # v3a
     if g['chars'] > LIMIT:                                     # both calculators gave out near 2,000,000 (18 Nov)
         sys.exit('STOP: %s would send %s characters, and the limit for a Sample is %s' % (g['title'], format(g['chars'], ','), format(LIMIT, ',')))
 assert sorted(set(k for g in GROUPS for k in g['programs'])) == sorted(PROGRAMS), 'every program is in a group'
@@ -488,6 +557,8 @@ catalog = {
   'all_checked': all(checked.values()),
   'chapters': [{'num': n, 'title': t, 'programs': p} for n, t, p in CHAPTERS],
   'advanced': ADVANCED,                          # v2x
+  'sections': [{'num': n, 'words': w, 'programs': p} for n, w, p in SECTIONS],      # v3a
+  'alone_at': ALONE_AT,                          # v3a
   'limit': LIMIT,                                # v2x
   'always': ALWAYS_OFFERED,
   'groups': GROUPS,
@@ -496,11 +567,11 @@ catalog = {
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v2z',
+  'loader': 'v3a',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v2z.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3a.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -539,7 +610,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v2z.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3a.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

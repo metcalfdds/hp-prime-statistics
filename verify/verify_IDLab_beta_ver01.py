@@ -206,7 +206,7 @@ check('S7 MSGBOX is called only in idMsg, and every message box (%d) is a refusa
       % (len(msgs), sum(1 for mm in msgs if 'nothing was changed' in mm)),
       len(said) == len(msgs) == 7 and SRC.count('MSGBOX(') == 1, [mm for mm in msgs if mm not in said])
 mk = subprocess.run([sys.executable, os.path.join('verify', 'round43', 'make_idlab.py'), '--check'], capture_output=True, text=True)
-meta = io.open(os.path.join('candidates', 'MetaLab_beta_ver01.txt'), encoding='utf-8').read()
+meta = io.open(os.path.join('programs', 'MetaLab_beta_ver01.txt'), encoding='utf-8').read()
 HEL = ['Cm', 'F', 'K', 'TW', 'Drain', 'After', 'WaitAny', 'Msg', 'Page', 'Ln', 'Cell', 'PgEnd', 'Disc', 'Dec', 'S', 'E', 'Num']
 same_ = []
 for nm in HEL:

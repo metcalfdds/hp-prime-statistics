@@ -224,7 +224,7 @@ defined = set(n for n in heads if n.startswith('vx'))
 check('S8 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
       called >= defined and all(code.index(n + '(') == code.index('\n' + n + '(') + 1 for n in defined),
       (defined - called, [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]))
-nksrc = io.open(os.path.join('candidates', 'NetworkLab_beta_ver01.txt'), encoding='utf-8').read()
+nksrc = io.open(os.path.join('programs', 'NetworkLab_beta_ver01.txt'), encoding='utf-8').read()
 
 
 def body(src, nm):

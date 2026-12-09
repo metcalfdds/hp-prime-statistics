@@ -4,7 +4,7 @@
 
 Programs that show off the HP Prime's graphics, for the programmers' section of the *Statisticles* book. Roger, 6 December 2026, 11:19: "I'm thinking in the Programmer's section add one example from physics, one from engineering, and one from mathematics that really show off the HP's graphics....". He chose the electric field for physics, the bridge truss for engineering, and the Mandelbrot set for mathematics.
 
-These programs are not *Statisticles*. Like Sudoku in `../sudoku/`, they are kept apart from the 36 programs in `programs/` and from the candidates in `candidates/`, and they are in no starter pack and in no Sample of the Prime Loader. Each one is checked by the same rules as a *Statisticle*: the gate, `case_scan_v3`, a verify script that drives every key, tap and refusal, the monkey test, and a Check and a tour on the Virtual Calculator, with its checked file beside it.
+These programs are not *Statisticles*. Like Sudoku in `../sudoku/`, they are kept apart from the 64 programs in `programs/` and from any candidates in `candidates/`, and they are in no starter pack and in no Sample of the Prime Loader. Each one is checked by the same rules as a *Statisticle*: the gate, `case_scan_v3`, a verify script that drives every key, tap and refusal, the monkey test, and a Check and a tour on the Virtual Calculator, with its checked file beside it.
 
 | Program | What it shows | Status |
 | --- | --- | --- |
