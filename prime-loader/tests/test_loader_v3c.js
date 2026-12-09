@@ -1,7 +1,11 @@
-// test_loader_v3b.js -- drives PrimeLoader_v3b.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v3c.js -- drives PrimeLoader_v3c.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3b.js PrimeLoader_v3b.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3c.js PrimeLoader_v3c.html PACK.zip
 //
+// v3c (9 Dec 2026, round 76): test_loader_v3b.js with the page's new name and the page's new sentences: to run a program the
+// reader moves the highlight with the up and down arrow keys and taps Run, and the line that began "Occasionally a program
+// will start on the Check screen" now gives the reason (a tap on a program's name opens its text).  Every other check is
+// v3b's.  verify/round76/make_round76.py made this file.
 // v3b (9 Dec 2026, round 73): test_loader_v3a.js with the page's new name, and TTestLabG's tag "Ch. 9, 11, 15",
 // because v3b puts TTestLabG in Chapter 15 too, so that Sample 5 carries it.  Every other check is v3a's.
 // verify/round73/make_v3b.py made this file.
@@ -247,7 +251,7 @@ function check(name, ok, detail) {
   check('v2u, the label: every program, the app and the bonus has a name for the calculator, <Name>_beta_verNN, which is its file\'s name in the pack; its older names begin with the plain name; and the page\'s own names are the book\'s',
         names.every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + (n === 'CentralLimit' ? '.hpappdir' : '.hpprgm') && CAT0.programs[n].older[0] === n &&
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) && CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3b',
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3c',
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   const steps = async p => p.$$eval('.step:not([hidden]) > h2', e => e.map(x => x.textContent.trim()));
   check('the page is two questions and one button: which calculator, which programs, Load',
@@ -310,8 +314,8 @@ function check(name, ok, detail) {
   const allChecked = await page.evaluate(() => CAT.all_checked);
   check('next steps: the Program Catalog, what the label at the end of each name is, and CentralLimit as an app, by the name that stands under its icon',
         nx.includes('Your programs are all listed there. ' + LABELNOTE) && /CentralLimit is an app/.test(nx) && nx.includes('move to ' + CN('CentralLimit') + ' without touching it (its name is on two lines under its icon)'), nx);
-  check(allChecked ? 'checked pack: tap and Run, Check only as a fallback' : 'unchecked pack: the Check step',
-        allChecked ? (/Tap the one you want, then tap Run at the bottom right, and that is all there is to it\./.test(nx) && /If one ever says Syntax Error/.test(nx) && !/The first time you run each one/.test(nx))
+  check(allChecked ? 'checked pack: highlight and Run, no tap on a name, Check only as a fallback' : 'unchecked pack: the Check step',
+        allChecked ? (/Move the highlight to the one you want with the up and down arrow keys, then tap Run at the bottom right, and that is all there is to it\. Do not tap the program's name, because a tap opens the program's text instead of running the program; if that happens, press Esc, then tap Run\./.test(nx) && /If one ever says Syntax Error/.test(nx) && !/The first time you run each one/.test(nx))
                    : /The first time you run each one/.test(nx), nx);
   check('the report: 66 files, the programs already there left but for the two older copies, which are named, in the backup and not deleted', /^66 files went onto the calculator, and each was read back and checked\./.test(rep) &&
         /The programs that were already on the calculator were left where they are, except the older copies of what was just loaded \((CentralLimit\.hpappdir, ChiTable\.hpprgm|ChiTable\.hpprgm, CentralLimit\.hpappdir)\), which were moved into the backup, because two copies of one program can get in each other's way on a calculator\./.test(rep) &&
@@ -557,7 +561,7 @@ function check(name, ok, detail) {
         !(await page.isVisible('#load')) && await page.isVisible('#download3') && await page.locator('#kitroute ol.steps > li').count() === 6, JSON.stringify(await steps(page)));
   check('... the summary names the group and its programs', (await page.textContent('#summary')) === 'Chapters 7–9: AnovaLab, CentralLimit, CICatcher, FitCheck, GaltonBoard, PowerViz, ResampLab, SampDist, TDist3D, TestChooser, TTestLab, TTestLabG.', await page.textContent('#summary'));
   check('... by the Kit the page takes nothing off a calculator, so it tells the student to make room by hand, and why', (await page.textContent('#effect')) ===
-        'All the Statisticles programs do not fit in a calculator\'s memory at one time, so before these go on, take off the Statisticles programs you are not using now: in the calculator\'s Program Catalog, tap a name, then More, then Delete. You can leave any programs of your own right where they are. If the catalog lists an older copy of a program you are loading (' + OLDERDEF + '), take the older copy off in the same way, ' + WHYOLD + '.', await page.textContent('#effect'));
+        'All the Statisticles programs do not fit in a calculator\'s memory at one time, so before these go on, take off the Statisticles programs you are not using now: in the calculator\'s Program Catalog, move the highlight to a name with the up and down arrow keys, then tap More, then Delete. You can leave any programs of your own right where they are. If the catalog lists an older copy of a program you are loading (' + OLDERDEF + '), take the older copy off in the same way, ' + WHYOLD + '.', await page.textContent('#effect'));
   check('... the steps: download, unpack, start the Kit and plug in, drag onto the calculator\'s name, close the Kit, run', /Extract All/.test(await page.textContent('#step3real')) &&
         /drop it on the calculator's name/.test(await page.textContent('#step3real')) && /not into the Content box/.test(await page.textContent('#step3real')) && /Close the Connectivity Kit/.test(await page.textContent('#step3real')));
   check('... the app\'s note shows for a group that has the app, and says it has not been tried on a real calculator; the last step says how to start an app', await page.isVisible('#realapp') && /has not been tried on a real calculator yet/.test(await page.textContent('#realapp')) && !(await page.isVisible('#realdata')) &&
@@ -586,7 +590,7 @@ function check(name, ok, detail) {
   check('a real HP Prime, a group with no app in it: its programs are named, and the app\'s notes go',
         (await page.textContent('#realprogs')) === ['ChiTable', 'DiceLab', 'FitCheck', 'PowerViz', 'RankLab', 'ResampLab', 'TestChooser', 'TTestLab', 'TTestLabG'].map(CN).join(', ') && !(await page.isVisible('#realapp')) && !(await page.isVisible('#realapp2')), await page.textContent('#realprogs'));
   check('v2u, the Kit\'s steps: the last one says what the label at the end of each name is, and the paragraph under the steps says how to take an older copy of a program off by hand, and why',
-        (await page.textContent('#kitroute ol.steps > li:last-child')).includes('Your programs are listed: ' + (await page.textContent('#realprogs')) + '. ' + LABELNOTE + ' Tap one, then tap Run.') &&
+        (await page.textContent('#kitroute ol.steps > li:last-child')).includes('Your programs are listed: ' + (await page.textContent('#realprogs')) + '. ' + LABELNOTE + ' Move the highlight to one with the up and down arrow keys, then tap Run. Do not tap the program\'s name, because a tap opens the program\'s text instead of running the program; if that happens, press Esc, then tap Run.') &&
         (await page.textContent('#kitroute')).includes('If the catalog lists an older copy of a program you just loaded (' + OLDERDEF + '), take the older copy off in the same way, ' + WHYOLD + '.'),
         await page.textContent('#kitroute ol.steps > li:last-child'));
   [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download3')]);
@@ -639,8 +643,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v3b\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3b\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v3c\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3c\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -771,7 +775,7 @@ function check(name, ok, detail) {
         (await u.p.textContent('#kitsum')) === '2) The official HP way: the Connectivity Kit' &&
         await u.p.evaluate(() => { const a = document.getElementById('twoways'), b = document.getElementById('way1'), c = document.getElementById('kitsum'); return a.getBoundingClientRect().top < b.getBoundingClientRect().top && b.getBoundingClientRect().top < c.getBoundingClientRect().top; }));
   check('two ways: right under 1) a line says what was tried and what it showed (a G2 in Chrome, a G1 in Edge, 18 November 2026; every download verified; a program or two then had to be checked before it would start, and the page says how), and nothing the page shows still says it is being tested',
-        await u.p.isVisible('#cabletested') && (await u.p.textContent('#cabletested')) === 'Tried on the author\'s HP Prime G2 (in Chrome) and G1 (in Edge) on 18 November 2026: every download verified. Occasionally a program starts on the Check screen the first time; when your programs are on, the page says what to do.' &&
+        await u.p.isVisible('#cabletested') && (await u.p.textContent('#cabletested')) === 'Tried on the author\'s HP Prime G2 (in Chrome) and G1 (in Edge) on 18 November 2026: every download verified. When your programs are on, the page says how to run one.' &&
         !/being tested|this is that test|test address/i.test(await u.p.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[^>]*>[^]*?<\/\1>/g, m => m.replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')))));
   check('two ways: nowhere in what the page shows or can come to show (its comments aside, which keep the history) is either still called "the other way", "the first way" or "the second way"', !/other way|first way|second way/i.test(await u.p.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[^>]*>[^]*?<\/\1>/g, m => m.replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')))) &&
         /The first way: straight down the USB cable/.test(await u.p.evaluate(() => document.documentElement.outerHTML)));   // the second half shows the first is not empty: the words are still in the page's history comment, and only there
@@ -811,15 +815,15 @@ function check(name, ok, detail) {
   check('... sent the way both calculators kept: "FD 01 00 00 00 01 03" once in the old framing, then every program not compressed in the newer framing, 1,024-byte reports, none sent twice',
         got.fds.length === 1 && got.fds[0].kind === 'long' && got.fds[0].framing === 'old' && got.arrived.length === ch12.length && got.arrived.every(a => a.layout === 'v1' && a.framing === 'new' && a.kept) &&
         got.last === 1024 && got.outOfTurn === 0 && got.nacks === 0 && !got.err && got.opens === 1 && got.closes === 1, JSON.stringify([got.fds, got.arrived.length, got.last, got.outOfTurn, got.err, got.opens, got.closes]));
-  check('... the page says what to do next (unplug the cable first, because a calculator on its cable runs slowly: Roger\'s G1, 18 Nov; Shift, Program; tap, Run; Check if Run opens the program\'s text, as it did on his G2) and what happened (verified, character for character; the other Statisticles programs taken off to make room, the student\'s own left)',
+  check('... the page says what to do next (unplug the cable first, because a calculator on its cable runs slowly: Roger\'s G1, 18 Nov; Shift, Program; highlight, Run; no tap on a name, because a tap opens the program\'s text) and what happened (verified, character for character; the other Statisticles programs taken off to make room, the student\'s own left)',
         st.next.length === 5 && st.next[0] === 'Unplug the cable from the calculator, because a calculator runs slowly while it is plugged into a computer.' &&
         /Shift, then Program/.test(st.next[1]) && st.next[1].includes('Yours are: ' + ch12.map(CN).join(', ') + '. ' + LABELNOTE) && /tap Run/.test(st.next[2]) &&
-        st.next[3] === 'Look in the catalog for an older copy of a program that was just sent (' + OLDERDEF + '). The page asked the calculator to take the older copies off, and if one is still listed, take it off yourself (tap its name, tap More, then Delete), ' + WHYOLD + '.' && /^Occasionally a program will start on the Check screen, showing its text, instead of running\. Tap Check; when that is finished \(it says "No errors in the program"\), tap OK, press Esc, and tap Run: it will run normally from then on\. Right now we're not sure why it does that, but we're working on it\.$/.test(st.next[4]) &&
+        st.next[3] === 'Look in the catalog for an older copy of a program that was just sent (' + OLDERDEF + '). The page asked the calculator to take the older copies off, and if one is still listed, take it off yourself (move the highlight to its name with the up and down arrow keys, tap More, then Delete), ' + WHYOLD + '.' && st.next[4] === 'Do not tap a program\'s name to choose it, because a tap opens the program\'s text, with Check at the bottom right, instead of running the program. If that happens, press Esc, and then tap Run: the program is highlighted now, and it runs. That tap is why a program sometimes seemed to start on the Check screen. If Run ever does nothing, move the highlight to the program, tap Edit, tap Check (it says "No errors in the program"), tap OK, press Esc, and tap Run; once is enough.' &&
         st.report[0].includes(' programs went down the cable: ' + ch12.map(CN).join(', ') + '. ') && /Each download was then verified: the copy on the calculator is the same, character for character\./.test(st.report[0]) && /^To make room, the Statisticles programs that are not in your choice were taken off first \(those that were there\), and programs of your own were left where they are\. To load another Sample, choose that Sample in step 2 and click Send again\.$/.test(st.report[1]) &&
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v3b, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v3c, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
@@ -865,7 +869,7 @@ function check(name, ok, detail) {
         Object.keys(CATALOG.programs).filter(n => !CATALOG.sections.some(c => c.programs.includes(n))).every(n => packSource('EpiStats').length >= (CATALOG.programs[n].src ? packSource(n).length : 0)) &&
         CATALOG.alone_at === 250000 && JSON.stringify(Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src && packSource(n).length > CATALOG.alone_at).sort()) === JSON.stringify(['EpiStats', 'FDAES', 'FinanceLab']) &&
         CATALOG.groups.every(g => g.programs.length === 1 || g.programs.every(n => !CATALOG.programs[n].src || packSource(n).length <= CATALOG.alone_at)) &&
-        st.status === '1 program on the calculator, each download verified.' && st.next.length === 6 && /^Unplug the cable/.test(st.next[0]) && st.next[3] === 'EpiStats shows a list of two names when you run it, and the one to choose is the first, EpiStats.' && /^Look in the catalog for an older copy of a program that was just sent/.test(st.next[4]) && /^Occasionally a program will start on the Check screen/.test(st.next[5]) &&
+        st.status === '1 program on the calculator, each download verified.' && st.next.length === 6 && /^Unplug the cable/.test(st.next[0]) && st.next[3] === 'EpiStats shows a list of two names when you run it, and the one to choose is the first, EpiStats.' && /^Look in the catalog for an older copy of a program that was just sent/.test(st.next[4]) && /^Do not tap a program's name to choose it, because a tap opens the program's text/.test(st.next[5]) &&
         /^EXPORT EpiStats\(\)/m.test(packSource('EpiStats')) && (packSource('EpiStats').match(/^EXPORT [A-Za-z0-9_]+\s*\(/mg) || []).length === 2,
         JSON.stringify([ch5, st.status, st.next, (packSource('EpiStats').match(/^EXPORT [A-Za-z0-9_]+\s*\(/mg) || [])]));
   check('cable: no errors in the page', u.errs.length === 0, u.errs);
@@ -1010,7 +1014,7 @@ function check(name, ok, detail) {
   check('slip: a calculator still on its cable that takes nothing more, as a nearly full G2 did: "The calculator stopped responding", not "went off the cable"; the first program is marked done; what to do: unplug, off and on, send again, and make room if it happens again',
         st.fail && st.failh === 'The calculator stopped responding' && /^It took nothing from the page for a minute, which a nearly full calculator does\. The program marked ✓ is on the calculator, whole\. /.test(st.failp) &&
         st.list[0] === 'ok:' + CN(ch12[0]) && st.list[1] === 'bad:' + CN(ch12[1]) && /Unplug the cable\. If the calculator does not respond to its keys, switch it off and on again\./.test(st.todo[0]) &&
-        /^Plug it in again, and click Send to the calculator again\.$/.test(st.todo[1]) && /^If it happens again, make room: in the calculator's Program Catalog, take off programs you are not using \(tap a name, tap More, then Delete\)\.$/.test(st.todo[2]) && /THE CALCULATOR STOPPED RESPONDING: the calculator did not take a report within/.test(st.log) &&
+        /^Plug it in again, and click Send to the calculator again\.$/.test(st.todo[1]) && /^If it happens again, make room: in the calculator's Program Catalog, take off programs you are not using \(move the highlight to a name with the up and down arrow keys, tap More, then Delete\)\.$/.test(st.todo[2]) && /THE CALCULATOR STOPPED RESPONDING: the calculator did not take a report within/.test(st.log) &&
         !/WENT OFF THE CABLE/.test(st.log) && !st.sendOff && st.stopHidden, JSON.stringify([st.failh, st.failp, st.todo, st.list]));
   // Stop, clicked while the first program is being checked: the load ends after that program, not in it
   u = await usbPage({ lagMs: 900 });
@@ -1086,7 +1090,7 @@ function check(name, ok, detail) {
     check('a calculator with no room left (here for the third program, ' + ch12[2] + '): "The calculator is full", the two before it marked done, it marked bad, and what to do: delete its empty entry, make room, send again',
           st.fail && got.h === 'The calculator is full' && st.list.filter(x => /^ok:/.test(x)).length === 2 && st.list.indexOf('bad:' + CN(ch12[2])) === 2 &&
           new RegExp('It took ' + CN(ch12[2]) + ' in and kept only its name').test(got.p) && /The 2 programs marked ✓ are on the calculator, whole\./.test(got.p) &&
-          new RegExp('Tap ' + CN(ch12[2]) + ' \\(it shows 0 KB\\), tap More, then Delete\\.').test(got.d) && /Make room: take off programs you are not using now, the same way \(tap the name, tap More, then Delete\)\./.test(got.d) &&
+          new RegExp('Move the highlight to ' + CN(ch12[2]) + ' with the up and down arrow keys \\(it shows 0 KB\\), tap More, then Delete\\.').test(got.d) && /Make room: take off programs you are not using now, the same way \(move the highlight to the name, tap More, then Delete\)\./.test(got.d) &&
           /Then click Send to the calculator again\./.test(got.d) && new RegExp('NOT KEPT: the calculator took all of ' + CN(ch12[2])).test(st.log), JSON.stringify([got, st.list])); }
 
   // the plain address, as every student opens it (v2f: the cable for every student)

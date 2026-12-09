@@ -1,4 +1,4 @@
-// page_check_v9.js -- DataLoader_v9.html in Chromium (Playwright).  Run: node tests/page_check_v9.js   (28 Nov 2026)
+// page_check_v10.js -- DataLoader_v10.html in Chromium (Playwright).  Run: node tests/page_check_v10.js   (28 Nov 2026)
 // v9 (round 23): v8's checks, and three more: step 4 on the page, and two lines of the note that goes into the zip, name
 // DataLoad as the Program Catalog lists it from this round, DataLoad_beta_verNN; that name is the one programs/ gives;
 // and the current Prime Loader carries DataLoad under the same name.
@@ -29,7 +29,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v9.html'));
+  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v10.html'));
   await p.waitForTimeout(500);
   const settle = () => p.waitForTimeout(450);
   const warn = async () => (await p.isVisible('#warnings')) ? await p.$$eval('#warnings li', l => l.map(x => x.textContent)) : [];
@@ -169,7 +169,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
     const progs = fs.readdirSync(path.join(__dirname, '..', '..', 'programs')).filter(x => /^DataLoad_beta_ver\d\d\.txt$/.test(x));
     const calc = progs.length === 1 ? progs[0].replace(/\.txt$/, '') : '(programs/ holds ' + progs.length + ' files for DataLoad)';
     check('v9 step 4 sends the student to tap DataLoad under the name that the Program Catalog shows, ' + calc + ', and says what the end of the name is',
-          howto.includes('press Shift, then Program, tap ' + calc + ' (which is DataLoad: the end of its name is its version label), tap Run, and choose Columns or Scores by group.') && progs.length === 1, howto);
+          howto.includes('press Shift, then Program, move the highlight to ' + calc + ' with the up and down arrow keys (it is DataLoad: the end of its name is its version label), tap Run, and choose Columns or Scores by group.') && progs.length === 1, howto);
     check('v9 ... and the note in the zip names it the same way, in its step 4 and in its line for a G1 or G2',
           rm.includes('then run DataLoad from the Program Catalog, which lists it with\r\n   its version label, as ' + calc + '.\r\n') &&
           rm.includes('then run DataLoad\r\n(' + calc + ' in the Program Catalog).\r\n') && !/__[A-Z_]+__/.test(rm) && !/__DATALOAD/.test(howto), rm);
@@ -182,7 +182,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   // ---- v6: accessibility (WCAG 2.1 AA) ----
   {
     const narrow = await b.newContext({ viewport: { width: 320, height: 800 } }); const q = await narrow.newPage();
-    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v9.html'));
+    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v10.html'));
     const wide = () => q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('in a window 320 px wide the opened page does not scroll sideways', (await wide()) <= 0, await wide());
     await q.click('#example'); await q.waitForTimeout(300);

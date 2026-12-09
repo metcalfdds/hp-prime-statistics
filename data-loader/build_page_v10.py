@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""build_page_v9.py -- assembles DataLoader_v9.html from page_template_v9.html, dl_core_v2.js and the Rossi example.
+"""build_page_v10.py -- assembles DataLoader_v10.html from page_template_v10.html, dl_core_v2.js and the Rossi example.
 
+v10 (9 Dec 2026, round 76): the template's v10, whose step 4 says to move the highlight to DataLoad with the arrow keys and
+tap Run, because a tap on a program's name opens the program's text (verify/round76/make_round76.py).
 v9 (28 Nov 2026, round 23): the template's v9.  From this round the Program Catalog lists DataLoad under its labeled name,
 DataLoad_beta_ver01 (Roger: "show the _beta label in the catalog so they know what they've got"), so step 4 on the page and
 two lines of the note that goes into the zip give the name as the catalog shows it.  This script reads the label from
@@ -39,7 +41,7 @@ v2 (31 Oct 2026): the template's v2.  The example is read from examples/rossi.cs
 import glob, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRIMELOADER_URL = 'https://metcalfdds.github.io/hp-prime-statistics/prime-loader/'   # its index.html sends the browser on
-t = open(os.path.join(HERE, 'page_template_v9.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'page_template_v10.html'), encoding='utf-8').read()
 # v9: DataLoad's name on the calculator, from the name of its file in programs/
 _m = [re.match(r'^(DataLoad_beta_ver\d\d)\.txt$', os.path.basename(p)) for p in glob.glob(os.path.join(HERE, '..', 'programs', 'DataLoad_*.txt'))]
 _m = [x for x in _m if x]
@@ -49,12 +51,12 @@ core = open(os.path.join(HERE, 'dl_core_v2.js'), encoding='utf-8').read()
 ex = open(os.path.join(HERE, 'examples', 'rossi.csv'), encoding='utf-8').read()
 assert t.count('/*CORE*/') == 1 and t.count('/*EXAMPLE*/') == 1 and t.count('__PRIMELOADER_URL__') == 2 and t.count('__DATALOAD_CALC__') == 3
 t = t.replace('/*CORE*/', core).replace('/*EXAMPLE*/', json.dumps(ex)).replace('__PRIMELOADER_URL__', PRIMELOADER_URL).replace('__DATALOAD_CALC__', DATALOAD_CALC)
-open(os.path.join(HERE, 'DataLoader_v9.html'), 'w', encoding='utf-8').write(t)
-print('DataLoader_v9.html', len(t), 'bytes; DataLoad is named', DATALOAD_CALC)
+open(os.path.join(HERE, 'DataLoader_v10.html'), 'w', encoding='utf-8').write(t)
+print('DataLoader_v10.html', len(t), 'bytes; DataLoad is named', DATALOAD_CALC)
 # index.html beside the page sends a browser on to the current version, as prime-loader/index.html does, so the
 # address .../data-loader/ never changes and the front page need not be edited when the version does.
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
-page = 'DataLoader_v9.html'
+page = 'DataLoader_v10.html'
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -63,7 +65,7 @@ open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(
     '<link rel="canonical" href="' + SITE + 'data-loader/' + page + '">\n'
     '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
     '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-    '</head>\n<body>\n<!-- Written by build_page_v9.py: sends the browser on to the current Data Loader, so the '
+    '</head>\n<body>\n<!-- Written by build_page_v10.py: sends the browser on to the current Data Loader, so the '
     'address .../data-loader/ never changes. -->\n'
     '<p>Opening the HP Prime Data Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
     '</body>\n</html>\n')
