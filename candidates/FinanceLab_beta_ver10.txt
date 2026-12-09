@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver09
+// FINANCELAB - beta ver10
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
 //   title for the book's section, 6 Dec 2026), on ten pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
@@ -37,8 +37,10 @@
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e); see its change
-//   note for what has run on the HP Prime Virtual Calculator.  Not yet
-//   on a G1 or a G2.  verify_FinanceLab_beta_ver09.py checks every
+//   note for what has run on the HP Prime Virtual Calculator.  Beta
+//   ver09 ran on Roger's G1 on 8 Dec 2026, fast enough; this version
+//   has not run on a G1 or a G2.  verify_FinanceLab_beta_ver10.py
+//   checks every
 //   number against mpmath at 50 digits and against the worked examples
 //   of HP's 12c platinum user's guide, the HP 17BII and 19BII owner's
 //   manuals and the HP 10bII+ user's guide.
@@ -237,6 +239,16 @@
 //   dividing, which is exact for numbers of few digits, with bounds
 //   of 2E-11, and where 12 digits cannot tell whether a corner keeps
 //   a limit, the page says so and names no best mix.
+// beta ver10 (8 Dec 2026): round 70.  Roger, 8 Dec 2026, 09:52, after
+//   running beta ver09 on his G1: "for all the plots use soft key
+//   'Plot' for consistency...some use 'Curve'".  Every plot now opens
+//   from soft key 6, Plot: Bonds' Curve and Break-even's Chart became
+//   Plot, and so did NPV and Flows on Cash flows and Curve and Grow on
+//   Interest rates.  A page with two plots opens the second from soft
+//   key 5 of the first, as Stock does on the order-size plot: Flows
+//   on the NPV plot, and Grow on the EFF% plot.  Esc or Back on the
+//   second plot goes back to the first.  The help pages and the
+//   break-even menu say Plot.  Nothing that a page works out changed.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -2103,7 +2115,7 @@ BEGIN
   TEXTOUT_P(bdQ3, G1, 8, 187, 1, fyBLK, 304);
   TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"SETT", "MAT", "CPN%", "YLD%", "PRICE", "Curve"});
+  DRAWMENU({"SETT", "MAT", "CPN%", "YLD%", "PRICE", "Plot"});
 END;
 
 // A date {year, month, day} as the 12C writes it: M.DDYYYY (4.282004 is
@@ -2419,7 +2431,7 @@ BEGIN
   fyLn("yield equal to the coupon rate gives a price of 100.  A", 56, fyBLK);
   fyLn("lower yield gives a price above 100 (a premium), and a", 69, fyBLK);
   fyLn("higher yield a price below 100 (a discount).", 82, fyBLK);
-  fyLn("Curve draws the price at every yield.  Drag a finger", 100, fyBLUE);
+  fyLn("Plot draws the price at every yield.  Drag a finger", 100, fyBLUE);
   fyLn("across it to move the yield; the magenta line touches the", 113, fyBLUE);
   fyLn("curve and shows how fast the price changes there.", 126, fyBLUE);
   fyLn("The curve bends upward (its convexity), so a fall in the", 144, fyMAG);
@@ -2858,7 +2870,7 @@ BEGIN
   TEXTOUT_P(cdQ, G1, 8, 186, 1, fyBLK, 304);
   TEXTOUT_P("Tap a row = choose, again = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"Insert", "Delete", "I%", "IRR%", "NPV", "Flows"});
+  DRAWMENU({"Insert", "Delete", "I%", "IRR%", "", "Plot"});
 END;
 
 // Checks an amount and its times before they go into the list: returns
@@ -3009,136 +3021,6 @@ BEGIN
 END;
 
 // ------------------------------------------------------------
-// CASH FLOWS: THE NPV CURVE
-// ------------------------------------------------------------
-
-// The curve's ranges, and the NPV at every second pixel column, kept
-// in fyCvP: a drag moves only the point.  Near the rates, the rates run
-// from the lowest of 0, I% and the IRR% rates to twice the highest; the
-// wide range is the search's, -10% to 100% a period.  The NPV is shown
-// from -S to S at most, S being the flows' sizes added up, because at
-// negative rates far-off flows grow without end.
-fyCfCvSet()
-BEGIN
-  LOCAL cvA, cvB, cvS, cvK, cvV, cvL;
-  LOCAL cvH, cvM;
-  IF fyCfWide == 1 THEN
-    cvA := -10; cvB := 100;
-  ELSE
-    cvA := MIN(0, fyCfI); cvB := MAX(5, 2 * fyCfI);
-    IF SIZE(fyCfR) > 0 THEN cvA := MIN(cvA, fyCfR(1)); cvB := MAX(cvB, 1.5 * fyCfR(SIZE(fyCfR))); END;
-    cvA := MAX(-10, cvA); cvB := MIN(100, cvB);
-    cvS := fyNice(cvB - cvA, 6);
-    cvA := MAX(-10, FLOOR(cvA / cvS) * cvS); cvB := MIN(100, CEILING(cvB / cvS) * cvS);
-  END;
-  cvM := ABS(fyCfA(1));
-  FOR cvK FROM 2 TO SIZE(fyCfA) DO cvM := cvM + ABS(fyCfA(cvK)) * fyCfT(cvK); END;
-  IF cvM == 0 THEN cvM := 1; END;
-  // the NPV at 141 rates, for the range up and down
-  cvL := MAKELIST(MAX(-cvM, MIN(cvM, fyCfNpv(LNP1((cvA + (cvB - cvA) * (cvK - 1) / 140) / 100)))), cvK, 1, 141);
-  cvV := MIN(0, MIN(cvL)); cvH := MAX(0, MAX(cvL));
-  IF cvH <= cvV THEN cvH := cvV + 1; END;
-  cvS := fyNice(cvH - cvV, 5);
-  fyCvR := {cvA, cvB, FLOOR(cvV / cvS) * cvS, CEILING(cvH / cvS) * cvS};
-  DIMGROB_P(G1, 320, 240, fyWHT);
-  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
-  fyCvP := MAKELIST(fyCfNpv(LNP1(fyGv(fyGeo(1) + 2 * cvK - 1) / 100)), cvK, 1, IP((310 - fyGeo(1)) / 2) + 1);
-  RETURN 0;
-END;
-
-fyCfCvDraw()
-BEGIN
-  LOCAL ccX, ccP, ccQ, ccZ, ccK, ccS;
-  LOCAL ccV, ccE;
-  DIMGROB_P(G1, 320, 240, fyWHT);
-  TEXTOUT_P("NPV (up) at each rate I% a period (across)", G1, 1, 1, 1, fyBLUE, 319);
-  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
-  ccZ := ROUND(fyGy(0), 0);
-  // ---- the curve, shaded green where the NPV is above 0 and orange
-  //      where it is below ----
-  ccQ := -1;
-  FOR ccX FROM fyGeo(1) + 1 TO 311 STEP 2 DO
-    ccV := fyCvP(IP((ccX - fyGeo(1) - 1) / 2) + 1);
-    ccP := ROUND(fyGy(MAX(fyCvR(3), MIN(fyCvR(4), ccV))), 0);
-    IF ccP < ccZ THEN LINE_P(G1, ccX, ccP, ccX, ccZ - 1, fyLGRN); LINE_P(G1, ccX + 1, ccP, ccX + 1, ccZ - 1, fyLGRN); END;
-    IF ccP > ccZ THEN LINE_P(G1, ccX, ccZ + 1, ccX, ccP, fyLORG); LINE_P(G1, ccX + 1, ccZ + 1, ccX + 1, ccP, fyLORG); END;
-    IF ccQ >= 0 THEN
-      LINE_P(G1, ccX - 2, ccQ, ccX, ccP, fyBLUE);
-      LINE_P(G1, ccX - 2, ccQ + 1, ccX, ccP + 1, fyBLUE);
-    END;
-    ccQ := ccP;
-  END;
-  LINE_P(G1, fyGeo(1), ccZ, 312, ccZ, fyBLK);
-  // ---- the IRR% rates: green dots where the curve crosses 0 ----
-  IF fyCfOK == 1 THEN
-    FOR ccK FROM 1 TO SIZE(fyCfR) DO
-      IF fyCfR(ccK) >= fyCvR(1) AND fyCfR(ccK) <= fyCvR(2) THEN fyDot(fyGx(fyCfR(ccK)), ccZ, 4, fyGRN); END;
-    END;
-    IF SIZE(fyCfR) == 0 THEN ccS := fyCfWhy; ELSE ccS := "Green: IRR% = " + fyCfRts() + " a period"; END;
-    TEXTOUT_P(ccS, G1, 6, 191, 1, fyGRN, 308);
-  END;
-  // ---- I%: the red dot, and the NPV there ----
-  ccX := LNP1(fyCfI / 100);
-  ccV := fyCfNpv(ccX); ccE := fyCfErr(ccX);
-  IF fyCfI >= fyCvR(1) AND fyCfI <= fyCvR(2) AND ccV >= fyCvR(3) AND ccV <= fyCvR(4) THEN
-    fyDash(ROUND(fyGx(fyCfI), 0), ccZ, ROUND(fyGx(fyCfI), 0), ROUND(fyGy(ccV), 0), fyMAG);
-    fyDot(fyGx(fyCfI), fyGy(ccV), 4, fyRED);
-  END;
-  TEXTOUT_P("At I% = " + fyRate(fyCfI) + " a period, NPV = " + fyMoney(ccV, ccE), G1, 6, 13, 1, fyBLK, 308);
-  TEXTOUT_P("Drag = move I%, Left/Right = 0.1%, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
-  BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({IFTE(fyCfWide == 1, "Near", "Wide"), "", "", "", "", "Back"});
-END;
-
-// A finger on the plot: I% follows it, to a hundredth of a per cent,
-// until it lifts (20 seconds at most, as in fyBdDrag).
-fyCfDrag()
-BEGIN
-  LOCAL cgT, cgM, cgM1, cgI;
-  cgT := TICKS;
-  REPEAT
-    cgM := MOUSE;
-    cgM1 := cgM(1);
-    IF SIZE(cgM1) > 0 THEN
-      cgI := MAX(fyCvR(1), MIN(fyCvR(2), ROUND(fyGv(cgM1(1)), 2)));
-      IF cgI <> fyCfI THEN fyCfI := cgI; fyCfCvDraw(); END;
-    END;
-  UNTIL SIZE(cgM1) == 0 OR TICKS - cgT > 20000;
-END;
-
-// The NPV curve's page (the 19BII manual draws it on pages 125 and 126).
-fyCfCurve()
-BEGIN
-  LOCAL ncGo, ncK;
-  IF fyCfOK == 0 THEN fyCfIrr(); END;
-  fyCfCvSet();
-  ncGo := 1;
-  WHILE ncGo == 1 DO
-    fyCfCvDraw();
-    ncK := fyPlotWait();
-    IF ncK == -1 THEN
-      IF fyTY >= 218 THEN
-        fyDrain();
-        ncK := MIN(6, IP(fyTX / 53.4) + 1);
-        IF ncK == 6 THEN ncGo := 0; END;
-        IF ncK == 1 THEN fyCfWide := 1 - fyCfWide; fyCfCvSet(); END;
-      ELSE
-        fyCfDrag();
-        fyDrain();
-      END;
-    ELSE
-      IF ncK == 4 OR ncK == 30 THEN ncGo := 0; END;
-      IF ncK == 7 OR ncK == 8 THEN
-        fyCfI := MAX(-10, MIN(100, ROUND(fyCfI + IFTE(ncK == 7, -0.1, 0.1), 2)));
-        IF fyCfI < fyCvR(1) OR fyCfI > fyCvR(2) THEN fyCfCvSet(); END;
-      END;
-    END;
-  END;
-  fyLast := "NPV " + fyMoney(fyCfNpv(LNP1(fyCfI / 100)), fyCfErr(LNP1(fyCfI / 100)));
-  RETURN 1;
-END;
-
-// ------------------------------------------------------------
 // CASH FLOWS: THE DIAGRAM
 // ------------------------------------------------------------
 
@@ -3250,6 +3132,139 @@ BEGIN
   RETURN 1;
 END;
 
+// ------------------------------------------------------------
+// CASH FLOWS: THE NPV CURVE
+// ------------------------------------------------------------
+
+// The curve's ranges, and the NPV at every second pixel column, kept
+// in fyCvP: a drag moves only the point.  Near the rates, the rates run
+// from the lowest of 0, I% and the IRR% rates to twice the highest; the
+// wide range is the search's, -10% to 100% a period.  The NPV is shown
+// from -S to S at most, S being the flows' sizes added up, because at
+// negative rates far-off flows grow without end.
+fyCfCvSet()
+BEGIN
+  LOCAL cvA, cvB, cvS, cvK, cvV, cvL;
+  LOCAL cvH, cvM;
+  IF fyCfWide == 1 THEN
+    cvA := -10; cvB := 100;
+  ELSE
+    cvA := MIN(0, fyCfI); cvB := MAX(5, 2 * fyCfI);
+    IF SIZE(fyCfR) > 0 THEN cvA := MIN(cvA, fyCfR(1)); cvB := MAX(cvB, 1.5 * fyCfR(SIZE(fyCfR))); END;
+    cvA := MAX(-10, cvA); cvB := MIN(100, cvB);
+    cvS := fyNice(cvB - cvA, 6);
+    cvA := MAX(-10, FLOOR(cvA / cvS) * cvS); cvB := MIN(100, CEILING(cvB / cvS) * cvS);
+  END;
+  cvM := ABS(fyCfA(1));
+  FOR cvK FROM 2 TO SIZE(fyCfA) DO cvM := cvM + ABS(fyCfA(cvK)) * fyCfT(cvK); END;
+  IF cvM == 0 THEN cvM := 1; END;
+  // the NPV at 141 rates, for the range up and down
+  cvL := MAKELIST(MAX(-cvM, MIN(cvM, fyCfNpv(LNP1((cvA + (cvB - cvA) * (cvK - 1) / 140) / 100)))), cvK, 1, 141);
+  cvV := MIN(0, MIN(cvL)); cvH := MAX(0, MAX(cvL));
+  IF cvH <= cvV THEN cvH := cvV + 1; END;
+  cvS := fyNice(cvH - cvV, 5);
+  fyCvR := {cvA, cvB, FLOOR(cvV / cvS) * cvS, CEILING(cvH / cvS) * cvS};
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  fyCvP := MAKELIST(fyCfNpv(LNP1(fyGv(fyGeo(1) + 2 * cvK - 1) / 100)), cvK, 1, IP((310 - fyGeo(1)) / 2) + 1);
+  RETURN 0;
+END;
+
+fyCfCvDraw()
+BEGIN
+  LOCAL ccX, ccP, ccQ, ccZ, ccK, ccS;
+  LOCAL ccV, ccE;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("NPV (up) at each rate I% a period (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  ccZ := ROUND(fyGy(0), 0);
+  // ---- the curve, shaded green where the NPV is above 0 and orange
+  //      where it is below ----
+  ccQ := -1;
+  FOR ccX FROM fyGeo(1) + 1 TO 311 STEP 2 DO
+    ccV := fyCvP(IP((ccX - fyGeo(1) - 1) / 2) + 1);
+    ccP := ROUND(fyGy(MAX(fyCvR(3), MIN(fyCvR(4), ccV))), 0);
+    IF ccP < ccZ THEN LINE_P(G1, ccX, ccP, ccX, ccZ - 1, fyLGRN); LINE_P(G1, ccX + 1, ccP, ccX + 1, ccZ - 1, fyLGRN); END;
+    IF ccP > ccZ THEN LINE_P(G1, ccX, ccZ + 1, ccX, ccP, fyLORG); LINE_P(G1, ccX + 1, ccZ + 1, ccX + 1, ccP, fyLORG); END;
+    IF ccQ >= 0 THEN
+      LINE_P(G1, ccX - 2, ccQ, ccX, ccP, fyBLUE);
+      LINE_P(G1, ccX - 2, ccQ + 1, ccX, ccP + 1, fyBLUE);
+    END;
+    ccQ := ccP;
+  END;
+  LINE_P(G1, fyGeo(1), ccZ, 312, ccZ, fyBLK);
+  // ---- the IRR% rates: green dots where the curve crosses 0 ----
+  IF fyCfOK == 1 THEN
+    FOR ccK FROM 1 TO SIZE(fyCfR) DO
+      IF fyCfR(ccK) >= fyCvR(1) AND fyCfR(ccK) <= fyCvR(2) THEN fyDot(fyGx(fyCfR(ccK)), ccZ, 4, fyGRN); END;
+    END;
+    IF SIZE(fyCfR) == 0 THEN ccS := fyCfWhy; ELSE ccS := "Green: IRR% = " + fyCfRts() + " a period"; END;
+    TEXTOUT_P(ccS, G1, 6, 191, 1, fyGRN, 308);
+  END;
+  // ---- I%: the red dot, and the NPV there ----
+  ccX := LNP1(fyCfI / 100);
+  ccV := fyCfNpv(ccX); ccE := fyCfErr(ccX);
+  IF fyCfI >= fyCvR(1) AND fyCfI <= fyCvR(2) AND ccV >= fyCvR(3) AND ccV <= fyCvR(4) THEN
+    fyDash(ROUND(fyGx(fyCfI), 0), ccZ, ROUND(fyGx(fyCfI), 0), ROUND(fyGy(ccV), 0), fyMAG);
+    fyDot(fyGx(fyCfI), fyGy(ccV), 4, fyRED);
+  END;
+  TEXTOUT_P("At I% = " + fyRate(fyCfI) + " a period, NPV = " + fyMoney(ccV, ccE), G1, 6, 13, 1, fyBLK, 308);
+  TEXTOUT_P("Drag = move I%, Left/Right = 0.1%, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({IFTE(fyCfWide == 1, "Near", "Wide"), "", "", "", "Flows", "Back"});
+END;
+
+// A finger on the plot: I% follows it, to a hundredth of a per cent,
+// until it lifts (20 seconds at most, as in fyBdDrag).
+fyCfDrag()
+BEGIN
+  LOCAL cgT, cgM, cgM1, cgI;
+  cgT := TICKS;
+  REPEAT
+    cgM := MOUSE;
+    cgM1 := cgM(1);
+    IF SIZE(cgM1) > 0 THEN
+      cgI := MAX(fyCvR(1), MIN(fyCvR(2), ROUND(fyGv(cgM1(1)), 2)));
+      IF cgI <> fyCfI THEN fyCfI := cgI; fyCfCvDraw(); END;
+    END;
+  UNTIL SIZE(cgM1) == 0 OR TICKS - cgT > 20000;
+END;
+
+// The NPV curve's page (the 19BII manual draws it on pages 125 and 126):
+// soft key 6 of the cash-flow page, Plot.  Its soft key 5, Flows,
+// opens the diagram of the flows (beta ver10), which goes back here.
+fyCfCurve()
+BEGIN
+  LOCAL ncGo, ncK;
+  IF fyCfOK == 0 THEN fyCfIrr(); END;
+  fyCfCvSet();
+  ncGo := 1;
+  WHILE ncGo == 1 DO
+    fyCfCvDraw();
+    ncK := fyPlotWait();
+    IF ncK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        ncK := MIN(6, IP(fyTX / 53.4) + 1);
+        IF ncK == 6 THEN ncGo := 0; END;
+        IF ncK == 1 THEN fyCfWide := 1 - fyCfWide; fyCfCvSet(); END;
+        IF ncK == 5 THEN fyCfDiag(); END;
+      ELSE
+        fyCfDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF ncK == 4 OR ncK == 30 THEN ncGo := 0; END;
+      IF ncK == 7 OR ncK == 8 THEN
+        fyCfI := MAX(-10, MIN(100, ROUND(fyCfI + IFTE(ncK == 7, -0.1, 0.1), 2)));
+        IF fyCfI < fyCvR(1) OR fyCfI > fyCvR(2) THEN fyCfCvSet(); END;
+      END;
+    END;
+  END;
+  fyLast := "NPV " + fyMoney(fyCfNpv(LNP1(fyCfI / 100)), fyCfErr(LNP1(fyCfI / 100)));
+  RETURN 1;
+END;
+
 // Three help pages for the cash-flow page.
 fyCfHelp()
 BEGIN
@@ -3264,8 +3279,8 @@ BEGIN
   fyLn("which covers periods 1 to 3.", 113, fyBLUE);
   fyLn("Tap a row to choose it, and tap it again to type it.", 131, fyGRN);
   fyLn("Insert puts a new flow after the chosen one, and Delete", 144, fyGRN);
-  fyLn("takes the chosen one away.  Flows draws them as arrows:", 157, fyGRN);
-  fyLn("up for money in, down for money out.", 170, fyGRN);
+  fyLn("takes the chosen one away.  On the plot, Flows draws the", 157, fyGRN);
+  fyLn("flows as arrows: up for money in, down for money out.", 170, fyGRN);
   hcK := fyPgEnd("1/3, tap or key = next page, Esc = back");
   IF hcK == 4 THEN RETURN 0; END;
   fyPage("Cash flows help 2/3: NPV, NUS, NFV", fyBLUE, fyWHT);
@@ -3284,7 +3299,7 @@ BEGIN
   IF hcK == 4 THEN RETURN 0; END;
   fyPage("Cash flows help 3/3: IRR%; credits", fyBLUE, fyWHT);
   fyLn("IRR%, the internal rate of return, is the rate a period", 30, fyBLK);
-  fyLn("at which the NPV is 0.  NPV draws the NPV at every rate,", 43, fyBLK);
+  fyLn("at which the NPV is 0.  Plot draws the NPV at every rate,", 43, fyBLK);
   fyLn("as the 19BII does (manual, pages 125 and 126): the curve", 56, fyBLK);
   fyLn("crosses 0 at each IRR% (green dots).  Drag a finger", 69, fyBLK);
   fyLn("across it to move I% (the red dot).", 82, fyBLK);
@@ -3333,7 +3348,8 @@ BEGIN
       clM := MOUSE;
       clM1 := clM(1);
     UNTIL clK > -1 OR SIZE(clM1) > 0;
-    // clAct: 1 to 6 a soft key, 7 the menu, 8 type the chosen flow
+    // clAct: 1 to 6 a soft key (6 is Plot; 5 has none since beta
+    // ver10), 7 the menu, 8 type the chosen flow
     clAct := 0;
     IF SIZE(clM1) > 0 THEN
       clX := clM1(1); clY := clM1(2);
@@ -3358,8 +3374,7 @@ BEGIN
     IF clAct == 2 THEN fyCfDel(); END;
     IF clAct == 3 THEN fyCfRate(); END;
     IF clAct == 4 THEN fyCfIrr(); END;
-    IF clAct == 5 THEN fyCfCurve(); END;
-    IF clAct == 6 THEN fyCfDiag(); END;
+    IF clAct == 6 THEN fyCfCurve(); END;
     IF clAct == 7 THEN fyCfMenu(); END;
     IF clAct == 8 THEN fyCfEdit(); END;
   END;
@@ -3843,7 +3858,7 @@ BEGIN
   TEXTOUT_P(idQ3, G1, 8, 187, 1, fyBLK, 304);
   TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"P", "NOM%", "EFF%", "Cont", "Curve", "Grow"});
+  DRAWMENU({"P", "NOM%", "EFF%", "Cont", "", "Plot"});
 END;
 
 // Types a row: P (1), NOM% (2) or EFF% (3).  Typing P compounds P times
@@ -3930,127 +3945,6 @@ BEGIN
   fyIcCalc();
 END;
 
-// The curve: EFF% (up) against P (across, from 1 to 10,000 times a year,
-// on a scale of powers of ten: x = LOG(P) from 0 to 4), for the nominal
-// rate on the page.  The pixel row of EFF% at each pixel column is kept
-// in fyCvP, because a drag moves only the point.
-fyIcCvSet()
-BEGIN
-  LOCAL csA, csB, csS, csK, csN;
-  csA := fyIcN;
-  csB := fyIcEff(fyIcN, 1, 1);
-  IF csB - csA < 0.000001 THEN csB := csA + 1; END;
-  csS := fyNice(csB - csA, 5);
-  csA := FLOOR(csA / csS) * csS;
-  csB := CEILING(csB / csS) * csS;
-  IF csB <= csA THEN csB := csA + csS; END;
-  fyCvR := {0, 4, csA, csB};
-  DIMGROB_P(G1, 320, 240, fyWHT);
-  fyGridP(0, 4, csA, csB, 32, 176);
-  csN := 311 - fyGeo(1);
-  fyCvP := MAKELIST(ROUND(fyGy(fyIcEff(fyIcN, 10 ^ fyGv(fyGeo(1) + csK), 0)), 0), csK, 1, csN);
-  RETURN 0;
-END;
-
-fyIcCvDraw()
-BEGIN
-  LOCAL cvX, cvP, cvQ, cvK, cvS, cvL;
-  LOCAL cvT, cvE;
-  DIMGROB_P(G1, 320, 240, fyWHT);
-  TEXTOUT_P("EFF% a year (up) and P, times a year (across)", G1, 1, 1, 1, fyBLUE, 319);
-  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
-  // ---- the labels across are P, not LOG(P): 1, 10, 100, 1,000, 10,000 ----
-  RECT_P(G1, 0, 178, 319, 190, fyWHT);
-  cvL := {"1", "10", "100", "1,000", "10,000"};
-  FOR cvK FROM 0 TO 4 DO
-    cvX := ROUND(fyGx(cvK), 0);
-    cvS := cvL(cvK + 1);
-    TEXTOUT_P(cvS, G1, MAX(0, MIN(318 - fyTW(cvS), cvX - IP(fyTW(cvS) / 2))), 179, 1, fyGRAY, fyTW(cvS) + 2);
-  END;
-  // ---- short ticks at 2, 4, 12, 52 and 365 ----
-  cvL := {2, 4, 12, 52, 365};
-  FOR cvK FROM 1 TO 5 DO
-    cvX := ROUND(fyGx(LOG(cvL(cvK))), 0);
-    LINE_P(G1, cvX, 172, cvX, 176, fyGRAY);
-  END;
-  // ---- the rate at every instant: the line the curve levels off at ----
-  cvE := fyIcEff(fyIcN, 1, 1);
-  cvK := ROUND(fyGy(cvE), 0);
-  fyDash(fyGeo(1), cvK, 312, cvK, fyGRN);
-  // ---- the curve ----
-  cvQ := -1;
-  FOR cvX FROM fyGeo(1) + 1 TO 311 DO
-    cvP := MAX(32, MIN(176, fyCvP(cvX - fyGeo(1))));
-    IF cvQ >= 0 THEN
-      LINE_P(G1, cvX - 1, cvQ, cvX, cvP, fyBLUE);
-      LINE_P(G1, cvX - 1, cvQ + 1, cvX, cvP + 1, fyBLUE);
-    END;
-    cvQ := cvP;
-  END;
-  // ---- the point ----
-  IF fyIcCo == 1 THEN
-    cvT := "At every instant: EFF% " + fyDecE(fyIcE, fyIcEr, 4) + " (the green line)";
-  ELSE
-    fyDot(fyGx(LOG(fyIcP)), fyGy(fyIcE), 4, fyRED);
-    cvT := "At P = " + fyNum(fyIcP) + ", EFF% is " + fyDecE(fyIcE, fyIcEr, 4) + " (NOM% " + fyRate(fyIcN) + ")";
-  END;
-  TEXTOUT_P(cvT, G1, 6, 13, 1, fyBLK, 308);
-  TEXTOUT_P("Green: compounded at every instant, " + fyDecE(cvE, 0.000000001 * MAX(1, cvE), 4) + "%", G1, 6, 191, 1, fyGRN, 308);
-  TEXTOUT_P("Drag = move P, Left/Right = next P, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
-  BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"", "", "", "", "", "Back"});
-END;
-
-// A finger on the curve: P follows it, as a whole number, until it
-// lifts; EFF% is worked out at each step.  The wait has a limit of 20
-// seconds (TICKS), because a MOUSE reading can stay "down" on some
-// hardware.
-fyIcDrag()
-BEGIN
-  LOCAL dgT, dgM, dgM1, dgP;
-  dgT := TICKS;
-  REPEAT
-    dgM := MOUSE;
-    dgM1 := dgM(1);
-    IF SIZE(dgM1) > 0 THEN
-      dgP := MAX(1, MIN(10000, ROUND(10 ^ MAX(0, MIN(4, fyGv(dgM1(1)))), 0)));
-      IF dgP <> fyIcP OR fyIcCo == 1 THEN
-        fyIcP := dgP; fyIcCo := 0;
-        fyIcCalc();
-        fyIcCvDraw();
-      END;
-    END;
-  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
-END;
-
-// The curve's page: a drag or Left and Right move P; Esc, Enter or Back
-// go back to the rate page, which keeps P.  The nominal rate stays as
-// it is (NOM% becomes the typed row), and EFF% follows P.
-fyIcCurve()
-BEGIN
-  LOCAL cuGo, cuK;
-  IF fyIcLit == 3 THEN fyIcLit := 2; fyIcCalc(); END;
-  fyIcCvSet();
-  cuGo := 1;
-  WHILE cuGo == 1 DO
-    fyIcCvDraw();
-    cuK := fyPlotWait();
-    IF cuK == -1 THEN
-      IF fyTY >= 218 THEN
-        fyDrain();
-        IF MIN(6, IP(fyTX / 53.4) + 1) == 6 THEN cuGo := 0; END;
-      ELSE
-        fyIcDrag();
-        fyDrain();
-      END;
-    ELSE
-      IF cuK == 4 OR cuK == 30 THEN cuGo := 0; END;
-      IF cuK == 7 OR cuK == 8 THEN fyIcStep(cuK); END;
-    END;
-  END;
-  RETURN 1;
-END;
-
 // The growth of 100 over one year (across, 0 to 1 year): a step each
 // time interest is paid, P times (blue; none at every instant), the
 // smooth curve of interest at every instant, 100 e^(r t) (magenta), and
@@ -4128,6 +4022,132 @@ BEGIN
   RETURN 1;
 END;
 
+// The curve: EFF% (up) against P (across, from 1 to 10,000 times a year,
+// on a scale of powers of ten: x = LOG(P) from 0 to 4), for the nominal
+// rate on the page.  The pixel row of EFF% at each pixel column is kept
+// in fyCvP, because a drag moves only the point.
+fyIcCvSet()
+BEGIN
+  LOCAL csA, csB, csS, csK, csN;
+  csA := fyIcN;
+  csB := fyIcEff(fyIcN, 1, 1);
+  IF csB - csA < 0.000001 THEN csB := csA + 1; END;
+  csS := fyNice(csB - csA, 5);
+  csA := FLOOR(csA / csS) * csS;
+  csB := CEILING(csB / csS) * csS;
+  IF csB <= csA THEN csB := csA + csS; END;
+  fyCvR := {0, 4, csA, csB};
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  fyGridP(0, 4, csA, csB, 32, 176);
+  csN := 311 - fyGeo(1);
+  fyCvP := MAKELIST(ROUND(fyGy(fyIcEff(fyIcN, 10 ^ fyGv(fyGeo(1) + csK), 0)), 0), csK, 1, csN);
+  RETURN 0;
+END;
+
+fyIcCvDraw()
+BEGIN
+  LOCAL cvX, cvP, cvQ, cvK, cvS, cvL;
+  LOCAL cvT, cvE;
+  DIMGROB_P(G1, 320, 240, fyWHT);
+  TEXTOUT_P("EFF% a year (up) and P, times a year (across)", G1, 1, 1, 1, fyBLUE, 319);
+  fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
+  // ---- the labels across are P, not LOG(P): 1, 10, 100, 1,000, 10,000 ----
+  RECT_P(G1, 0, 178, 319, 190, fyWHT);
+  cvL := {"1", "10", "100", "1,000", "10,000"};
+  FOR cvK FROM 0 TO 4 DO
+    cvX := ROUND(fyGx(cvK), 0);
+    cvS := cvL(cvK + 1);
+    TEXTOUT_P(cvS, G1, MAX(0, MIN(318 - fyTW(cvS), cvX - IP(fyTW(cvS) / 2))), 179, 1, fyGRAY, fyTW(cvS) + 2);
+  END;
+  // ---- short ticks at 2, 4, 12, 52 and 365 ----
+  cvL := {2, 4, 12, 52, 365};
+  FOR cvK FROM 1 TO 5 DO
+    cvX := ROUND(fyGx(LOG(cvL(cvK))), 0);
+    LINE_P(G1, cvX, 172, cvX, 176, fyGRAY);
+  END;
+  // ---- the rate at every instant: the line the curve levels off at ----
+  cvE := fyIcEff(fyIcN, 1, 1);
+  cvK := ROUND(fyGy(cvE), 0);
+  fyDash(fyGeo(1), cvK, 312, cvK, fyGRN);
+  // ---- the curve ----
+  cvQ := -1;
+  FOR cvX FROM fyGeo(1) + 1 TO 311 DO
+    cvP := MAX(32, MIN(176, fyCvP(cvX - fyGeo(1))));
+    IF cvQ >= 0 THEN
+      LINE_P(G1, cvX - 1, cvQ, cvX, cvP, fyBLUE);
+      LINE_P(G1, cvX - 1, cvQ + 1, cvX, cvP + 1, fyBLUE);
+    END;
+    cvQ := cvP;
+  END;
+  // ---- the point ----
+  IF fyIcCo == 1 THEN
+    cvT := "At every instant: EFF% " + fyDecE(fyIcE, fyIcEr, 4) + " (the green line)";
+  ELSE
+    fyDot(fyGx(LOG(fyIcP)), fyGy(fyIcE), 4, fyRED);
+    cvT := "At P = " + fyNum(fyIcP) + ", EFF% is " + fyDecE(fyIcE, fyIcEr, 4) + " (NOM% " + fyRate(fyIcN) + ")";
+  END;
+  TEXTOUT_P(cvT, G1, 6, 13, 1, fyBLK, 308);
+  TEXTOUT_P("Green: compounded at every instant, " + fyDecE(cvE, 0.000000001 * MAX(1, cvE), 4) + "%", G1, 6, 191, 1, fyGRN, 308);
+  TEXTOUT_P("Drag = move P, Left/Right = next P, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "Grow", "Back"});
+END;
+
+// A finger on the curve: P follows it, as a whole number, until it
+// lifts; EFF% is worked out at each step.  The wait has a limit of 20
+// seconds (TICKS), because a MOUSE reading can stay "down" on some
+// hardware.
+fyIcDrag()
+BEGIN
+  LOCAL dgT, dgM, dgM1, dgP;
+  dgT := TICKS;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    IF SIZE(dgM1) > 0 THEN
+      dgP := MAX(1, MIN(10000, ROUND(10 ^ MAX(0, MIN(4, fyGv(dgM1(1)))), 0)));
+      IF dgP <> fyIcP OR fyIcCo == 1 THEN
+        fyIcP := dgP; fyIcCo := 0;
+        fyIcCalc();
+        fyIcCvDraw();
+      END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// The curve's page, soft key 6 of the rate page, Plot: a drag or Left
+// and Right move P; Esc, Enter or Back go back to the rate page, which
+// keeps P.  The nominal rate stays as it is (NOM% becomes the typed
+// row), and EFF% follows P.  Soft key 5, Grow, opens the growth of 100
+// over a year (beta ver10), which goes back here; the curve is set
+// again then, because the growth's grid takes the place of its own.
+fyIcCurve()
+BEGIN
+  LOCAL cuGo, cuK, cuA;
+  IF fyIcLit == 3 THEN fyIcLit := 2; fyIcCalc(); END;
+  fyIcCvSet();
+  cuGo := 1;
+  WHILE cuGo == 1 DO
+    fyIcCvDraw();
+    cuK := fyPlotWait();
+    IF cuK == -1 THEN
+      IF fyTY >= 218 THEN
+        fyDrain();
+        cuA := MIN(6, IP(fyTX / 53.4) + 1);
+        IF cuA == 5 THEN fyIcGrow(); fyIcCvSet(); END;
+        IF cuA == 6 THEN cuGo := 0; END;
+      ELSE
+        fyIcDrag();
+        fyDrain();
+      END;
+    ELSE
+      IF cuK == 4 OR cuK == 30 THEN cuGo := 0; END;
+      IF cuK == 7 OR cuK == 8 THEN fyIcStep(cuK); END;
+    END;
+  END;
+  RETURN 1;
+END;
+
 // Two help pages for the rate page; Esc goes back from either.
 fyIcHelp()
 BEGIN
@@ -4147,14 +4167,14 @@ BEGIN
   hiK := fyPgEnd("1/2, tap or key = next page, Esc = back");
   IF hiK == 4 THEN RETURN 0; END;
   fyPage("Interest rates help 2/2: The two plots", fyBLUE, fyWHT);
-  fyLn("Curve draws EFF% against P, from 1 to 10,000 times a", 30, fyBLUE);
+  fyLn("Plot draws EFF% against P, from 1 to 10,000 times a", 30, fyBLUE);
   fyLn("year, on a scale of powers of ten.  It rises quickly, then", 43, fyBLUE);
   fyLn("levels off at the green line: the rate paid at every", 56, fyBLUE);
   fyLn("instant, 100 (e^(NOM%/100) - 1).  Drag a finger along it.", 69, fyBLUE);
-  fyLn("Grow draws 100 over one year: a step each time interest", 87, fyMAG);
-  fyLn("is paid (blue), the smooth curve of interest at every", 100, fyMAG);
-  fyLn("instant (magenta), and the straight line of simple interest", 113, fyMAG);
-  fyLn("(gray), which never earns interest on interest.", 126, fyMAG);
+  fyLn("On the plot, Grow draws 100 over one year: a step each", 87, fyMAG);
+  fyLn("time interest is paid (blue), the smooth curve of interest", 100, fyMAG);
+  fyLn("at every instant (magenta), and the straight line of simple", 113, fyMAG);
+  fyLn("interest (gray), which never earns interest on interest.", 126, fyMAG);
   fyLn("From the formulas of the 17BII manual (Appendix B),", 162, fyGRAY);
   fyLn("checked against the examples of the 17BII and 19BII", 175, fyGRAY);
   fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 188, fyGRAY);
@@ -4197,7 +4217,8 @@ BEGIN
       icM := MOUSE;
       icM1 := icM(1);
     UNTIL icK > -1 OR SIZE(icM1) > 0;
-    // icAct: 1 to 3 a row, 4 Cont, 5 the curve, 6 the growth, 7 the menu
+    // icAct: 1 to 3 a row, 4 Cont, 6 the plot (soft key 5 has none since
+    // beta ver10), 7 the menu
     icAct := 0;
     IF SIZE(icM1) > 0 THEN
       icX := icM1(1); icY := icM1(2);
@@ -4213,8 +4234,7 @@ BEGIN
     END;
     IF icAct >= 1 AND icAct <= 3 THEN fyIcType(icAct); END;
     IF icAct == 4 THEN fyIcCo := 1 - fyIcCo; fyIcCalc(); END;
-    IF icAct == 5 THEN fyIcCurve(); END;
-    IF icAct == 6 THEN fyIcGrow(); END;
+    IF icAct == 6 THEN fyIcCurve(); END;
     IF icAct == 7 THEN fyIcMenu(); END;
   END;
   fyIcVals();
@@ -6145,7 +6165,7 @@ BEGIN
   END;
   TEXTOUT_P("Row = type it, key = work it out, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"UNITS", "PRICE", "COST", "FIXED", "PROFIT", "Chart"});
+  DRAWMENU({"UNITS", "PRICE", "COST", "FIXED", "PROFIT", "Plot"});
 END;
 
 // Types a row; the orange row is worked out, so it is not typed.
@@ -6437,7 +6457,7 @@ BEGIN
   fyLn("Tap a row to type its value.  Tap a soft key to make that", 30, fyBLK);
   fyLn("one the orange row, which is worked out from the other", 43, fyBLK);
   fyLn("four, as each break-even key of the 10bII+ does.", 56, fyBLK);
-  fyLn("Chart draws the revenue (blue) and the cost (magenta)", 74, fyMAG);
+  fyLn("Plot draws the revenue (blue) and the cost (magenta)", 74, fyMAG);
   fyLn("against the units sold.  They cross at the break-even", 87, fyMAG);
   fyLn("point (green), with the loss in orange to its left and the", 100, fyMAG);
   fyLn("profit in green to its right; FIXED is the dashed line.", 113, fyMAG);
@@ -6455,7 +6475,7 @@ fyBeMenu()
 BEGIN
   LOCAL bmI;
   bmI := 0;
-  CHOOSE(bmI, "Break-even", {"Examples", "Chart: revenue and cost", "Help"});
+  CHOOSE(bmI, "Break-even", {"Examples", "Plot: revenue and cost", "Help"});
   fyAfter();
   IF bmI == 1 THEN fyBeEx(); END;
   IF bmI == 2 THEN fyBeChart(); END;
@@ -6480,7 +6500,7 @@ BEGIN
       beM := MOUSE;
       beM1 := beM(1);
     UNTIL beK > -1 OR SIZE(beM1) > 0;
-    // beAct: 1 to 5 a soft key (work that one out), 6 the chart, 7 the
+    // beAct: 1 to 5 a soft key (work that one out), 6 the plot, 7 the
     // menu, 11 to 15 a row (type it)
     beAct := 0;
     IF SIZE(beM1) > 0 THEN
@@ -7498,7 +7518,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver09", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver10", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
   TEXTOUT_P("Ten pages, most of them from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);
   TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 66, 1, fyBLUE, 292);
