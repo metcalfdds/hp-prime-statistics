@@ -1,7 +1,10 @@
-// test_loader_v3a.js -- drives PrimeLoader_v3a.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v3b.js -- drives PrimeLoader_v3b.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3a.js PrimeLoader_v3a.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3b.js PrimeLoader_v3b.html PACK.zip
 //
+// v3b (9 Dec 2026, round 73): test_loader_v3a.js with the page's new name, and TTestLabG's tag "Ch. 9, 11, 15",
+// because v3b puts TTestLabG in Chapter 15 too, so that Sample 5 carries it.  Every other check is v3a's.
+// verify/round73/make_v3b.py made this file.
 // v3a (8 Dec 2026, round 72): test_loader_v2z.js with the page's new name and starter pack v35, which holds 64
 // programs, 63 of which travel by cable, in 12 Samples: the six games in the Samples for their chapters, Samples 9 to
 // 12 for the book's Sections II, III and IV, and a program of more than 250,000 characters in a Sample by itself
@@ -244,7 +247,7 @@ function check(name, ok, detail) {
   check('v2u, the label: every program, the app and the bonus has a name for the calculator, <Name>_beta_verNN, which is its file\'s name in the pack; its older names begin with the plain name; and the page\'s own names are the book\'s',
         names.every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + (n === 'CentralLimit' ? '.hpappdir' : '.hpprgm') && CAT0.programs[n].older[0] === n &&
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) && CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3a',
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3b',
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   const steps = async p => p.$$eval('.step:not([hidden]) > h2', e => e.map(x => x.textContent.trim()));
   check('the page is two questions and one button: which calculator, which programs, Load',
@@ -540,7 +543,7 @@ function check(name, ok, detail) {
         names.every(n => n === 'TestChooser' || ADV.includes(n) || CHS.some(c => c.programs.includes(n)) || SEC.some(c => c.programs.includes(n))),
         JSON.stringify(GROUPS.map(g => g.programs)));
   const tagOf = n => page.$eval('label.prog:has(#p_' + n + ')', l => (l.querySelector('.ch') || { textContent: '' }).textContent);
-  const TAGS = { FitCheck: 'Ch. 3, 5, 6, 9, 12', TTestLab: 'Ch. 9, 11', TTestLabG: 'Ch. 9, 11', DataLoad: 'Ch. 1, 2', StudRange: 'Ch. 14', RankLab: 'Ch. 11, 13, 14, 15', CentralLimit: 'Ch. 4, 7',
+  const TAGS = { FitCheck: 'Ch. 3, 5, 6, 9, 12', TTestLab: 'Ch. 9, 11', TTestLabG: 'Ch. 9, 11, 15', DataLoad: 'Ch. 1, 2', StudRange: 'Ch. 14', RankLab: 'Ch. 11, 13, 14, 15', CentralLimit: 'Ch. 4, 7',
                  SampleLab: 'Ch. 1, 7', EpiStats: 'Ch. 8, 12', AgreeLab: '', BurrLab: '', TestChooser: 'any chapter',
                  TankLab: 'Ch. 1', MontyLab: 'Ch. 4', DiceLab: 'Ch. 12', CorrLab: 'Ch. 13', LRLab: 'Section II', FDAES: 'Section II', CheckLab: 'Section III', FinanceLab: 'Section IV' };
   const tagsNow = {}; for (const n of Object.keys(TAGS)) tagsNow[n] = await tagOf(n);
@@ -636,8 +639,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v3a\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3a\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v3b\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3b\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -816,7 +819,7 @@ function check(name, ok, detail) {
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v3a, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v3b, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
