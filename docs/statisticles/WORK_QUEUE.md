@@ -520,3 +520,7 @@ Eleven source-based principal guides added in I.11–15: TTestLab, ChiTable, Epi
 
 ## T-020 — detailed guides installment 11, December 8, 2026
 Six game candidates added as optional guided labs: TankLab/FishLab I.1, CoinLab/MontyLab I.4, DiceLab I.12, CorrLab I.13. All four chapters fetched and verified; private manifest 7fa7648, pinned v16 aaf1ba4. All 36 released betas plus 28 candidates now have principal guides; full mode coverage, FinanceLab, showcase extras and technical review remain. Optional placements for review; no Loader changes, hardware runs, screenshots, release or canonical integration.
+
+
+## T-020 — detailed guides installment 12, December 8, 2026
+All ten FinanceLab modes have principal references in IV.1–9 from ver10 review-branch source; optional LP exercise in IV.9. FieldLab, TrussLab and MandelLab walkthroughs in VI.2. Ten revised components verified at snapshot 8df3f84; private manifest e73cf4e, pinned v17 fbbcee1. 64 Statisticles plus three separate showcase extras covered at principal-guide level. Claude review requested for precise controls and version status; no program code, Loader, release, device runs, screenshots or canonical assembly changes. Next full mode-level, citation and figure reconciliation.
