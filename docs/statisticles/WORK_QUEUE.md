@@ -524,3 +524,7 @@ Six game candidates added as optional guided labs: TankLab/FishLab I.1, CoinLab/
 
 ## T-020 — detailed guides installment 12, December 8, 2026
 All ten FinanceLab modes have principal references in IV.1–9 from ver10 review-branch source; optional LP exercise in IV.9. FieldLab, TrussLab and MandelLab walkthroughs in VI.2. Ten revised components verified at snapshot 8df3f84; private manifest e73cf4e, pinned v17 fbbcee1. 64 Statisticles plus three separate showcase extras covered at principal-guide level. Claude review requested for precise controls and version status; no program code, Loader, release, device runs, screenshots or canonical assembly changes. Next full mode-level, citation and figure reconciliation.
+
+
+## T-020 — QA installments 1–2, December 8, 2026
+Seven distinct private manuscript components revised and verified, student index reconciled to T-021 (64 entries, no catalog-version mismatches), advanced mode guides added for FitCheck, BayesLab, EpiStats and AgreeLab; launch and installation instructions corrected. Private manifest e1d8e70, pin v19 b02552f (81 unique paths, all linked). New 67-program QA matrix 594da2a, all rows open for technical review. Loader Samples remain Draft 142 memberships; Claude to reconcile final chapter/program mapping before publication. No release, code, Loader, hardware/iOS runs, new screenshots or canonical/local assembly edits.
