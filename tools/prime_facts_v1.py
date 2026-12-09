@@ -121,6 +121,15 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      (6 Dec 2026): LNP1(0.5) = 0.405465108108, EXPM1(0.5) = 0.6487212707, LNP1(1E-10) = 9.9999999995E-11,
      EXPM1(1E-10) = 1.00000000005E-10, LNP1(-0.999) = -6.90775527898, EXPM1(-30) = -1 (verify/round56/vc_record_FinanceLab.txt).
      MODELLED: LNP1 and EXPM1 are Python's math.log1p and math.expm1 (an argument of -1 or less for LNP1 raises).
+ 16. ARITHMETIC ON LISTS IS ELEMENT BY ELEMENT.  diagnostics/ListMath_beta1.txt on the Virtual Calculator 2.4.2, build
+     2026-09-09 (9 Dec 2026, 14:54; verify/round78/vc_listmath.png), with A = {1,2,3} and B = {10,20,30}, in a compiled
+     program: A+B = {11,22,33}; A-B = {-9,-18,-27}; 2*A = {2,4,6}; A*2.5 = {2.5,5,7.5}; A*B = {10,40,90}; B/4 =
+     {2.5,5,7.5}; B/A = {10,10,10}; 28-A = {27,26,25}; A+0.5 = {1.5,2.5,3.5}; -A = {-1,-2,-3}; A*(28-B)-A = {17,14,-9};
+     A+0.005*(10*(B-A)) = {1.45,2.9,4.35}; (A*A+B*B)^0.5 = {10.0498756211, 20.0997512422, ...}; A+{1,2} and A*{1,2}
+     are errors.  The kit's interpreter joined two lists at "+" and refused the rest.
+     MODELLED: +, -, *, / and ^ between two flat lists of numbers of the same length, or between such a list and a
+     number, element by element; two lists of different lengths raise.  A minus sign before a list is still refused by
+     the harness (write (0 - A), or put the sign on a number).
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -156,7 +165,11 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'a picture in a program: a line ICON name <a PNG file in hexadecimal>; is read past, and its picture is kept in '
          'Harness.icons[name] (width, height, and the share of its pixels whose alpha is 0, which are the pixels that the '
          'Prime draws); BLIT_P(grob, x, y, "name") puts a Shape "ICON" on the page, and a name with no ICON line is an '
-         'error (Virtual Calculator, IconProbe beta 1, 9 Dec 2026, round 74; added in round 75)']
+         'error (Virtual Calculator, IconProbe beta 1, 9 Dec 2026, round 74; added in round 75)',
+         'arithmetic on lists is element by element: a list and a list of the same length, or a list and a number, with '
+         '+, -, *, / and ^ ({1,2,3}*{10,20,30} = {10,40,90}; 28-{1,2,3} = {27,26,25}; {1,2,3}+{10,20,30} = {11,22,33}, not '
+         'the six elements that the kit joined); two lists of different lengths are an error; a minus sign before a list '
+         'works on the calculator and is not modelled (Virtual Calculator, ListMath beta 1, 9 Dec 2026, round 78)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -358,6 +371,24 @@ def apply():
                 out.append(ln)
         return load13(self, '\n'.join(out), filename)
     R.Harness.load_text = load_icons
+    # fact 16: arithmetic on lists is element by element
+    arith0 = R.Harness._arith
+
+    def _arith(self, op, a, b):
+        la, lb = isinstance(a, list), isinstance(b, list)
+        if (la or lb) and op in ('+', '-', '*', '/', '^') and not isinstance(a, str) and not isinstance(b, str):
+            flat = lambda v: all(isinstance(x, float) for x in v)
+            if (la and not flat(a)) or (lb and not flat(b)) or (not la and not isinstance(a, float)) or (not lb and not isinstance(b, float)):
+                raise R.Unsupported('%s on a list that holds anything but numbers is not covered (prime_facts_v1, fact 16)' % op)
+            if la and lb:
+                if len(a) != len(b):
+                    raise R.PPLError('Invalid dimension: %s between a list of %d and a list of %d (prime_facts_v1, fact 16)' % (op, len(a), len(b)))
+                return [arith0(self, op, x, y) for x, y in zip(a, b)]
+            if la:
+                return [arith0(self, op, x, b) for x in a]
+            return [arith0(self, op, a, y) for y in b]
+        return arith0(self, op, a, b)
+    R.Harness._arith = _arith
     blit0 = R.Harness._blit
 
     def _blit(self, a):
