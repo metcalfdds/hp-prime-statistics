@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FINANCELAB - beta ver10
+// FINANCELAB - beta ver11
 // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
 //   title for the book's section, 6 Dec 2026), on ten pages.
 //   Classic 12C keeps the five numbers of a loan or a savings plan
@@ -39,7 +39,7 @@
 //   version has run in the PC harness (ppl_run_v3e); see its change
 //   note for what has run on the HP Prime Virtual Calculator.  Beta
 //   ver09 ran on Roger's G1 on 8 Dec 2026, fast enough; this version
-//   has not run on a G1 or a G2.  verify_FinanceLab_beta_ver10.py
+//   has not run on a G1 or a G2.  verify_FinanceLab_beta_ver11.py
 //   checks every
 //   number against mpmath at 50 digits and against the worked examples
 //   of HP's 12c platinum user's guide, the HP 17BII and 19BII owner's
@@ -249,6 +249,18 @@
 //   on the NPV plot, and Grow on the EFF% plot.  Esc or Back on the
 //   second plot goes back to the first.  The help pages and the
 //   break-even menu say Plot.  Nothing that a page works out changed.
+// beta ver11 (9 Dec 2026): round 79.  Two places of the help that said
+//   more than is true, from ChatGPT's review of the book's business
+//   section.  A BASIS below SALV is refused because this model of
+//   depreciation does not describe an asset whose value increases,
+//   and not because no asset is worth more at the end than it cost;
+//   Depreciation help 1/2 says so.  Forecasting help 2/2 says that LOG
+//   and EXP fall when M is below 0 and are level when M is 0, and that
+//   EXP multiplies y by e^M for each step of 1 in x; its credit line
+//   moved to page 1.  The local variables of 16 routines have new
+//   names, so that none is spelled like a routine or a variable of
+//   another program's file (IDLab's idNm was one of 22).  Nothing that
+//   a page works out changed.
 // ============================================================
 
 EXPORT FIN_VALS;
@@ -493,21 +505,21 @@ BEGIN
 END;
 
 // Takes the zeros off the end of a number's decimals, keeping at least
-// trK decimals; with none left, the point goes too.  The text always
+// tjK decimals; with none left, the point goes too.  The text always
 // holds a point here (STRING's mode 2 with decimals, below 1E12).
-fyTrim(trS, trK)
+fyTrim(tjS, tjK)
 BEGIN
-  LOCAL trP, trD;
-  IF DIM(trS) == 0 THEN RETURN trS; END;
-  trP := INSTRING(trS, ".");
-  IF trP == 0 THEN RETURN trS; END;
-  trD := DIM(trS) - trP;
-  WHILE trD > trK AND RIGHT(trS, 1) == "0" DO
-    trS := LEFT(trS, DIM(trS) - 1);
-    trD := trD - 1;
+  LOCAL tjP, tjD;
+  IF DIM(tjS) == 0 THEN RETURN tjS; END;
+  tjP := INSTRING(tjS, ".");
+  IF tjP == 0 THEN RETURN tjS; END;
+  tjD := DIM(tjS) - tjP;
+  WHILE tjD > tjK AND RIGHT(tjS, 1) == "0" DO
+    tjS := LEFT(tjS, DIM(tjS) - 1);
+    tjD := tjD - 1;
   END;
-  IF trD == 0 THEN trS := LEFT(trS, DIM(trS) - 1); END;
-  RETURN trS;
+  IF tjD == 0 THEN tjS := LEFT(tjS, DIM(tjS) - 1); END;
+  RETURN tjS;
 END;
 
 // A number with scK significant digits (2 to 6) and a power of ten:
@@ -1397,40 +1409,40 @@ END;
 // registers changes.
 fyLastPay()
 BEGIN
-  LOCAL lpN, lpIp, lpC, lpR, lpLr, lpV;
-  LOCAL lpA, lpT1, lpT2, lpB, lpL, lpE;
+  LOCAL lyN, lyIp, lyC, lyR, lyLr, lyV;
+  LOCAL lyA, lyT1, lyT2, lyB, lyL, lyE;
   IF fyLit <> 1 OR fySt <> 1 OR fyNRaw < 0 THEN
     fyMsg("First tap n and Solve: the last payment comes from the n that the 12C rounds to a whole number.");
     RETURN 0;
   END;
-  lpN := fyR(1);
-  IF ABS(fyNRaw - lpN) < 0.00005 THEN
-    fyMsg("n came out whole, " + fyNum(lpN) + ", so every payment is a full one and there is no smaller last payment.");
+  lyN := fyR(1);
+  IF ABS(fyNRaw - lyN) < 0.00005 THEN
+    fyMsg("n came out whole, " + fyNum(lyN) + ", so every payment is a full one and there is no smaller last payment.");
     RETURN 0;
   END;
-  lpIp := fyR(2) / 100;
-  lpC := 1 + lpIp * fyBeg;
+  lyIp := fyR(2) / 100;
+  lyC := 1 + lyIp * fyBeg;
   // the balance after the (n - 1) full payments, from the n before it was
-  // rounded: what the payments of the last lpR periods (from 0 to 1.005
+  // rounded: what the payments of the last lyR periods (from 0 to 1.005
   // of a period) and FV are worth then.  Worked so, it is a sum of two
   // small numbers, not a small difference of two large ones.
-  lpR := fyNRaw - (lpN - 1);
-  lpLr := LNP1(lpIp);
-  lpV := EXP(-lpR * lpLr);
-  lpA := lpR;
-  IF lpIp <> 0 THEN lpA := -EXPM1(-lpR * lpLr) / lpIp; END;
-  lpT1 := lpC * fyR(4) * lpA; lpT2 := fyR(5) * lpV;
-  lpB := -(lpT1 + lpT2);
+  lyR := fyNRaw - (lyN - 1);
+  lyLr := LNP1(lyIp);
+  lyV := EXP(-lyR * lyLr);
+  lyA := lyR;
+  IF lyIp <> 0 THEN lyA := -EXPM1(-lyR * lyLr) / lyIp; END;
+  lyT1 := lyC * fyR(4) * lyA; lyT2 := fyR(5) * lyV;
+  lyB := -(lyT1 + lyT2);
   // the last period: the balance grows by (1 + i), and the last payment
   // with FV pays it off; in Begin mode the payment is a period earlier
-  lpL := -(lpB * (1 + lpIp) + fyR(5)) / lpC;
-  // how far lpL may be off: its own steps, and the error of n before it
+  lyL := -(lyB * (1 + lyIp) + fyR(5)) / lyC;
+  // how far lyL may be off: its own steps, and the error of n before it
   // was rounded (fyNErr) times how fast the balance changes with n
-  lpE := 0.0000000001 * ((ABS(lpT1) + ABS(lpT2)) * (1 + ABS(lpIp)) + ABS(fyR(5))) / lpC;
-  lpE := lpE + 2 * fyNErr * (lpC * ABS(fyR(4)) + ABS(fyR(5) * lpLr)) * (1 + ABS(lpIp)) / lpC;
-  fyP1 := "The last payment: " + fyMoney(lpL, lpE);
-  fyP2 := fyNum(lpN - 1) + " payments of " + fyMoney(fyR(4), fyEr(4)) + ", then one of " + fyMoney(lpL, lpE) + ".";
-  IF fyTW(fyP2) > 300 THEN fyP2 := fyNum(lpN - 1) + " full payments, then this smaller one."; END;
+  lyE := 0.0000000001 * ((ABS(lyT1) + ABS(lyT2)) * (1 + ABS(lyIp)) + ABS(fyR(5))) / lyC;
+  lyE := lyE + 2 * fyNErr * (lyC * ABS(fyR(4)) + ABS(fyR(5) * lyLr)) * (1 + ABS(lyIp)) / lyC;
+  fyP1 := "The last payment: " + fyMoney(lyL, lyE);
+  fyP2 := fyNum(lyN - 1) + " payments of " + fyMoney(fyR(4), fyEr(4)) + ", then one of " + fyMoney(lyL, lyE) + ".";
+  IF fyTW(fyP2) > 300 THEN fyP2 := fyNum(lyN - 1) + " full payments, then this smaller one."; END;
   fyP3 := "The 12C guide works it out so on page 51.";
   RETURN 1;
 END;
@@ -1984,11 +1996,11 @@ BEGIN
   RETURN 0.00000000001 * (fyBdN * ABS(LNP1(beY / (100 * fyBdPer))) + 10) * (fyBdRV + fyBdN * fyBdC / fyBdPer + 1);
 END;
 
-// The slope of the price at the yield slY: how much it falls for each 1%
+// The slope of the price at the yield bzY: how much it falls for each 1%
 // of yield, measured across a step of 0.001% either side.
-fyBdSlope(slY)
+fyBdSlope(bzY)
 BEGIN
-  RETURN (fyBdPr(slY - 0.001) - fyBdPr(slY + 0.001)) / 0.002;
+  RETURN (fyBdPr(bzY - 0.001) - fyBdPr(bzY + 0.001)) / 0.002;
 END;
 
 // The yield (% a year) that gives the price fyBdP, by halving between 0%
@@ -2269,21 +2281,21 @@ END;
 // column, kept in fyCvP, because a drag moves only the point.
 fyBdCvSet()
 BEGIN
-  LOCAL csX, csS, csA, csB, csK, csN;
-  csX := MIN(50, MAX(10, 2 * fyBdY, 2 * fyBdC));
-  csS := fyNice(csX, 5);
-  csX := MIN(50, CEILING(csX / csS) * csS);
-  csA := MIN(fyBdPr(csX), fyBdRV);
-  csB := MAX(fyBdPr(0), fyBdRV);
-  csS := fyNice(csB - csA, 5);
-  csA := FLOOR(csA / csS) * csS;
-  csB := CEILING(csB / csS) * csS;
-  IF csB <= csA THEN csB := csA + csS; END;
-  fyCvR := {0, csX, csA, csB};
+  LOCAL bvX, bvS, bvA, bvB, bvK, bvN;
+  bvX := MIN(50, MAX(10, 2 * fyBdY, 2 * fyBdC));
+  bvS := fyNice(bvX, 5);
+  bvX := MIN(50, CEILING(bvX / bvS) * bvS);
+  bvA := MIN(fyBdPr(bvX), fyBdRV);
+  bvB := MAX(fyBdPr(0), fyBdRV);
+  bvS := fyNice(bvB - bvA, 5);
+  bvA := FLOOR(bvA / bvS) * bvS;
+  bvB := CEILING(bvB / bvS) * bvS;
+  IF bvB <= bvA THEN bvB := bvA + bvS; END;
+  fyCvR := {0, bvX, bvA, bvB};
   DIMGROB_P(G1, 320, 240, fyWHT);
   fyGridP(fyCvR(1), fyCvR(2), fyCvR(3), fyCvR(4), 32, 176);
-  csN := 311 - fyGeo(1);
-  fyCvP := MAKELIST(ROUND(fyGy(fyBdPr(fyGv(fyGeo(1) + csK))), 0), csK, 1, csN);
+  bvN := 311 - fyGeo(1);
+  fyCvP := MAKELIST(ROUND(fyGy(fyBdPr(fyGv(fyGeo(1) + bvK))), 0), bvK, 1, bvN);
   RETURN 0;
 END;
 
@@ -3335,48 +3347,48 @@ END;
 // FinanceLab's menu (Esc).
 fyCflo()
 BEGIN
-  LOCAL clK, clM, clM1, clGo, clAct, clX;
-  LOCAL clY, clJ;
-  clGo := 1;
-  WHILE clGo == 1 DO
-    REPEAT clK := GETKEY; UNTIL clK == -1;
+  LOCAL cwK, cwM, cwM1, cwGo, cwAct, cwX;
+  LOCAL cwY, cwJ;
+  cwGo := 1;
+  WHILE cwGo == 1 DO
+    REPEAT cwK := GETKEY; UNTIL cwK == -1;
     fyDrain();
     fyCfVals();
     fyCfDraw();
     REPEAT
-      clK := GETKEY;
-      clM := MOUSE;
-      clM1 := clM(1);
-    UNTIL clK > -1 OR SIZE(clM1) > 0;
-    // clAct: 1 to 6 a soft key (6 is Plot; 5 has none since beta
+      cwK := GETKEY;
+      cwM := MOUSE;
+      cwM1 := cwM(1);
+    UNTIL cwK > -1 OR SIZE(cwM1) > 0;
+    // cwAct: 1 to 6 a soft key (6 is Plot; 5 has none since beta
     // ver10), 7 the menu, 8 type the chosen flow
-    clAct := 0;
-    IF SIZE(clM1) > 0 THEN
-      clX := clM1(1); clY := clM1(2);
+    cwAct := 0;
+    IF SIZE(cwM1) > 0 THEN
+      cwX := cwM1(1); cwY := cwM1(2);
       fyDrain();
-      IF clY >= 218 THEN
-        clAct := MIN(6, IP(clX / 53.4) + 1);
+      IF cwY >= 218 THEN
+        cwAct := MIN(6, IP(cwX / 53.4) + 1);
       ELSE
-        IF clY >= 26 AND clY < 140 THEN
-          clJ := fyCfTop + IP((clY - 26) / 19);
-          IF clJ <= SIZE(fyCfA) THEN
-            IF clJ == fyCfSel THEN clAct := 8; ELSE fyCfSel := clJ; END;
+        IF cwY >= 26 AND cwY < 140 THEN
+          cwJ := fyCfTop + IP((cwY - 26) / 19);
+          IF cwJ <= SIZE(fyCfA) THEN
+            IF cwJ == fyCfSel THEN cwAct := 8; ELSE fyCfSel := cwJ; END;
           END;
         END;
       END;
     ELSE
-      IF clK == 4 THEN clGo := 0; END;
-      IF clK == 30 THEN clAct := 7; END;
-      IF clK == 2 AND fyCfSel > 1 THEN fyCfSel := fyCfSel - 1; END;
-      IF clK == 12 AND fyCfSel < SIZE(fyCfA) THEN fyCfSel := fyCfSel + 1; END;
+      IF cwK == 4 THEN cwGo := 0; END;
+      IF cwK == 30 THEN cwAct := 7; END;
+      IF cwK == 2 AND fyCfSel > 1 THEN fyCfSel := fyCfSel - 1; END;
+      IF cwK == 12 AND fyCfSel < SIZE(fyCfA) THEN fyCfSel := fyCfSel + 1; END;
     END;
-    IF clAct == 1 THEN fyCfIns(); END;
-    IF clAct == 2 THEN fyCfDel(); END;
-    IF clAct == 3 THEN fyCfRate(); END;
-    IF clAct == 4 THEN fyCfIrr(); END;
-    IF clAct == 6 THEN fyCfCurve(); END;
-    IF clAct == 7 THEN fyCfMenu(); END;
-    IF clAct == 8 THEN fyCfEdit(); END;
+    IF cwAct == 1 THEN fyCfIns(); END;
+    IF cwAct == 2 THEN fyCfDel(); END;
+    IF cwAct == 3 THEN fyCfRate(); END;
+    IF cwAct == 4 THEN fyCfIrr(); END;
+    IF cwAct == 6 THEN fyCfCurve(); END;
+    IF cwAct == 7 THEN fyCfMenu(); END;
+    IF cwAct == 8 THEN fyCfEdit(); END;
   END;
   fyCfVals();
 END;
@@ -3801,42 +3813,42 @@ END;
 
 fyIcDraw()
 BEGIN
-  LOCAL idR, idY, idV, idC, idW, idS;
-  LOCAL idNm, idUn, idQ1, idQ2, idQ3, idT;
+  LOCAL iwR, iwY, iwV, iwC, iwW, iwS;
+  LOCAL iwNm, iwUn, iwQ1, iwQ2, iwQ3, iwT;
   DIMGROB_P(G1, 320, 240, fyWHT);
   TEXTOUT_P("Adapted from the HP 17BII and 19BII ICNV menu", G1, 1, 1, 1, fyBLUE, 319);
-  idS := IFTE(fyIcCo == 1, "Compounded at every instant (the CONT menu)", "Compounded " + fyIcHow(fyIcP) + " (the PER menu)");
-  TEXTOUT_P(idS, G1, 6, 13, 1, IFTE(fyIcCo == 1, fyORNG, fyGRAY), 308);
-  idNm := {"P", "NOM%", "EFF%"};
-  idUn := {"times a year", "nominal, a year", "effective, a year"};
+  iwS := IFTE(fyIcCo == 1, "Compounded at every instant (the CONT menu)", "Compounded " + fyIcHow(fyIcP) + " (the PER menu)");
+  TEXTOUT_P(iwS, G1, 6, 13, 1, IFTE(fyIcCo == 1, fyORNG, fyGRAY), 308);
+  iwNm := {"P", "NOM%", "EFF%"};
+  iwUn := {"times a year", "nominal, a year", "effective, a year"};
   // ---- the three rows: the orange one is the one worked out ----
-  FOR idR FROM 1 TO 3 DO
-    idY := 26 + 23 * (idR - 1);
-    IF idR == 5 - fyIcLit THEN
-      RECT_P(G1, 3, idY, 316, idY + 20, fyORNG, fyLORG);
+  FOR iwR FROM 1 TO 3 DO
+    iwY := 26 + 23 * (iwR - 1);
+    IF iwR == 5 - fyIcLit THEN
+      RECT_P(G1, 3, iwY, 316, iwY + 20, fyORNG, fyLORG);
     ELSE
-      LINE_P(G1, 3, idY + 21, 316, idY + 21, fyGRID);
+      LINE_P(G1, 3, iwY + 21, 316, iwY + 21, fyGRID);
     END;
-    TEXTOUT_P(idNm(idR), G1, 9, idY + 2, 3, fyBLUE, 70);
-    idC := fyBLK;
-    IF idR == 1 THEN idV := IFTE(fyIcCo == 1, "continuous", fyNum(fyIcP)); END;
-    IF idR == 2 THEN idV := IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)); END;
-    IF idR == 3 THEN idV := IFTE(fyIcLit == 3, fyRate(fyIcE), fyDecE(fyIcE, fyIcEr, 4)); END;
-    IF idR == 5 - fyIcLit THEN idC := fyGRN; END;
-    idW := fyTWk(idV, 3);
-    TEXTOUT_P(idV, G1, 206 - idW, idY + 2, 3, idC, idW + 2);
-    TEXTOUT_P(idUn(idR), G1, 214, idY + 5, 1, fyGRAY, 100);
+    TEXTOUT_P(iwNm(iwR), G1, 9, iwY + 2, 3, fyBLUE, 70);
+    iwC := fyBLK;
+    IF iwR == 1 THEN iwV := IFTE(fyIcCo == 1, "continuous", fyNum(fyIcP)); END;
+    IF iwR == 2 THEN iwV := IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)); END;
+    IF iwR == 3 THEN iwV := IFTE(fyIcLit == 3, fyRate(fyIcE), fyDecE(fyIcE, fyIcEr, 4)); END;
+    IF iwR == 5 - fyIcLit THEN iwC := fyGRN; END;
+    iwW := fyTWk(iwV, 3);
+    TEXTOUT_P(iwV, G1, 206 - iwW, iwY + 2, 3, iwC, iwW + 2);
+    TEXTOUT_P(iwUn(iwR), G1, 214, iwY + 5, 1, fyGRAY, 100);
   END;
   // ---- the arithmetic in plain sight ----
   IF fyIcCo == 1 THEN
-    idS := "Every instant: 100 grows to 100 e^(NOM%/100) = " + fyDecE(100 + fyIcE, fyIcEr, 4);
+    iwS := "Every instant: 100 grows to 100 e^(NOM%/100) = " + fyDecE(100 + fyIcE, fyIcEr, 4);
   ELSE
-    idS := "Each of " + fyNum(fyIcP) + " periods pays " + IFTE(fyIcLit == 2, fyRate(fyIcN / fyIcP), fyDecE(fyIcN / fyIcP, fyIcEr, 4)) + "%: 100 grows to " + fyDecE(100 + fyIcE, fyIcEr, 4);
+    iwS := "Each of " + fyNum(fyIcP) + " periods pays " + IFTE(fyIcLit == 2, fyRate(fyIcN / fyIcP), fyDecE(fyIcN / fyIcP, fyIcEr, 4)) + "%: 100 grows to " + fyDecE(100 + fyIcE, fyIcEr, 4);
   END;
-  TEXTOUT_P(idS, G1, 6, 98, 1, fyMAG, 308);
-  idT := fyIcEff(fyIcN, 1, 1);
-  idS := "Once a year: " + IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)) + "%.  At every instant: " + fyDecE(idT, 0.000000001 * MAX(1, idT), 4) + "%.";
-  TEXTOUT_P(idS, G1, 6, 111, 1, fyBLUE, 308);
+  TEXTOUT_P(iwS, G1, 6, 98, 1, fyMAG, 308);
+  iwT := fyIcEff(fyIcN, 1, 1);
+  iwS := "Once a year: " + IFTE(fyIcLit == 2, fyRate(fyIcN), fyDecE(fyIcN, fyIcEr, 4)) + "%.  At every instant: " + fyDecE(iwT, 0.000000001 * MAX(1, iwT), 4) + "%.";
+  TEXTOUT_P(iwS, G1, 6, 111, 1, fyBLUE, 308);
   IF fyIcCo == 1 THEN
     TEXTOUT_P("EFF% = 100 (e^(NOM%/100) - 1)", G1, 6, 124, 1, fyGRAY, 308);
   ELSE
@@ -3844,18 +3856,18 @@ BEGIN
   END;
   // ---- the answer's panel ----
   IF fyIcLit == 2 THEN
-    idQ1 := "Solved: EFF% = " + fyDecE(fyIcE, fyIcEr, 4) + "% a year";
-    idQ2 := "NOM% " + fyRate(fyIcN) + " compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + " earns";
-    idQ3 := "the same as " + fyDecE(fyIcE, fyIcEr, 4) + "% paid once, at the end of the year.";
+    iwQ1 := "Solved: EFF% = " + fyDecE(fyIcE, fyIcEr, 4) + "% a year";
+    iwQ2 := "NOM% " + fyRate(fyIcN) + " compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + " earns";
+    iwQ3 := "the same as " + fyDecE(fyIcE, fyIcEr, 4) + "% paid once, at the end of the year.";
   ELSE
-    idQ1 := "Solved: NOM% = " + fyDecE(fyIcN, fyIcEr, 4) + "% a year";
-    idQ2 := "Compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + ", NOM% " + fyDecE(fyIcN, fyIcEr, 4) + " earns";
-    idQ3 := "the same as EFF% " + fyRate(fyIcE) + ", paid once, at the end of the year.";
+    iwQ1 := "Solved: NOM% = " + fyDecE(fyIcN, fyIcEr, 4) + "% a year";
+    iwQ2 := "Compounded " + IFTE(fyIcCo == 1, "at every instant", fyNum(fyIcP) + " times a year") + ", NOM% " + fyDecE(fyIcN, fyIcEr, 4) + " earns";
+    iwQ3 := "the same as EFF% " + fyRate(fyIcE) + ", paid once, at the end of the year.";
   END;
   RECT_P(G1, 3, 158, 316, 199, fyGRN, fyLGRN);
-  TEXTOUT_P(idQ1, G1, 8, 160, 2, fyGRN, 304);
-  TEXTOUT_P(idQ2, G1, 8, 175, 1, fyBLK, 304);
-  TEXTOUT_P(idQ3, G1, 8, 187, 1, fyBLK, 304);
+  TEXTOUT_P(iwQ1, G1, 8, 160, 2, fyGRN, 304);
+  TEXTOUT_P(iwQ2, G1, 8, 175, 1, fyBLK, 304);
+  TEXTOUT_P(iwQ3, G1, 8, 187, 1, fyBLK, 304);
   TEXTOUT_P("Tap a row or key = type it, Ent = menu, Esc = back", G1, 6, 204, 1, fyFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"P", "NOM%", "EFF%", "Cont", "", "Plot"});
@@ -4028,19 +4040,19 @@ END;
 // in fyCvP, because a drag moves only the point.
 fyIcCvSet()
 BEGIN
-  LOCAL csA, csB, csS, csK, csN;
-  csA := fyIcN;
-  csB := fyIcEff(fyIcN, 1, 1);
-  IF csB - csA < 0.000001 THEN csB := csA + 1; END;
-  csS := fyNice(csB - csA, 5);
-  csA := FLOOR(csA / csS) * csS;
-  csB := CEILING(csB / csS) * csS;
-  IF csB <= csA THEN csB := csA + csS; END;
-  fyCvR := {0, 4, csA, csB};
+  LOCAL ivA, ivB, ivS, ivK, ivN;
+  ivA := fyIcN;
+  ivB := fyIcEff(fyIcN, 1, 1);
+  IF ivB - ivA < 0.000001 THEN ivB := ivA + 1; END;
+  ivS := fyNice(ivB - ivA, 5);
+  ivA := FLOOR(ivA / ivS) * ivS;
+  ivB := CEILING(ivB / ivS) * ivS;
+  IF ivB <= ivA THEN ivB := ivA + ivS; END;
+  fyCvR := {0, 4, ivA, ivB};
   DIMGROB_P(G1, 320, 240, fyWHT);
-  fyGridP(0, 4, csA, csB, 32, 176);
-  csN := 311 - fyGeo(1);
-  fyCvP := MAKELIST(ROUND(fyGy(fyIcEff(fyIcN, 10 ^ fyGv(fyGeo(1) + csK), 0)), 0), csK, 1, csN);
+  fyGridP(0, 4, ivA, ivB, 32, 176);
+  ivN := 311 - fyGeo(1);
+  fyCvP := MAKELIST(ROUND(fyGy(fyIcEff(fyIcN, 10 ^ fyGv(fyGeo(1) + ivK), 0)), 0), ivK, 1, ivN);
   RETURN 0;
 END;
 
@@ -4260,13 +4272,13 @@ END;
 // calculator's 12 digits, and e is found from products of six-digit
 // parts of a and b, each of which fits in 12 digits (Dekker's product,
 // as LRLab's lrZ2 finds it).
-fyDpTP(tpA, tpB)
+fyDpTP(dqA, dqB)
 BEGIN
-  LOCAL tpP, tpAh, tpAl, tpBh, tpBl;
-  tpP := tpA * tpB;
-  tpAh := fyDpR6(tpA); tpAl := tpA - tpAh;
-  tpBh := fyDpR6(tpB); tpBl := tpB - tpBh;
-  RETURN {tpP, (((tpAh * tpBh - tpP) + tpAh * tpBl) + tpAl * tpBh) + tpAl * tpBl};
+  LOCAL dqP, dqAh, dqAl, dqBh, dqBl;
+  dqP := dqA * dqB;
+  dqAh := fyDpR6(dqA); dqAl := dqA - dqAh;
+  dqBh := fyDpR6(dqB); dqBl := dqB - dqBh;
+  RETURN {dqP, (((dqAh * dqBh - dqP) + dqAh * dqBl) + dqAl * dqBh) + dqAl * dqBl};
 END;
 
 // qcD qcA / qcB rounded to a whole number, a half up, exactly, for whole
@@ -4471,7 +4483,7 @@ BEGIN
     RETURN 0;
   END;
   IF dtR == 1 AND dtV < fyDpS THEN
-    fyMsg("BASIS must be at least SALV (" + fyF(fyDpS, 2) + "), because an asset is not worth more at the end than it cost, so nothing was changed.");
+    fyMsg("BASIS must be at least SALV (" + fyF(fyDpS, 2) + ") in this depreciation model, so nothing was changed.");
     RETURN 0;
   END;
   IF dtR == 2 AND (dtV < 0 OR dtV > fyDpB) THEN
@@ -4650,13 +4662,15 @@ BEGIN
   fyLn("Depreciation spreads what a machine, a vehicle or a", 30, fyBLK);
   fyLn("building cost (BASIS) over its useful life (LIFE), down to", 43, fyBLK);
   fyLn("what it will be worth at the end (SALV, the salvage value).", 56, fyBLK);
-  fyLn("SL, straight line: the same amount each year.", 74, fyBLUE);
-  fyLn("SOYD, the sum of the years' digits: for a life of 5 years,", 92, fyGRN);
-  fyLn("the years take 5, 4, 3, 2 and 1 fifteenths of BASIS - SALV,", 105, fyGRN);
-  fyLn("because 5 + 4 + 3 + 2 + 1 = 15.", 118, fyGRN);
-  fyLn("DB, declining balance: each year takes FACT%/LIFE of what", 136, fyMAG);
-  fyLn("is left of the cost (200% is double declining balance),", 149, fyMAG);
-  fyLn("never below SALV, and the last year takes what is left.", 162, fyMAG);
+  fyLn("In this model SALV must be from 0 to BASIS, because the model", 69, fyBLK);
+  fyLn("does not describe an asset whose value increases.", 82, fyBLK);
+  fyLn("SL, straight line: the same amount each year.", 100, fyBLUE);
+  fyLn("SOYD, the sum of the years' digits: for a life of 5 years,", 118, fyGRN);
+  fyLn("the years take 5, 4, 3, 2 and 1 fifteenths of BASIS - SALV,", 131, fyGRN);
+  fyLn("because 5 + 4 + 3 + 2 + 1 = 15.", 144, fyGRN);
+  fyLn("DB, declining balance: each year takes FACT%/LIFE of what", 162, fyMAG);
+  fyLn("is left of the cost (200% is double declining balance),", 175, fyMAG);
+  fyLn("never below SALV, and the last year takes what is left.", 188, fyMAG);
   hdK := fyPgEnd("1/2, tap or key = next page, Esc = back");
   IF hdK == 4 THEN RETURN 0; END;
   fyPage("Depreciation help 2/2: RDV and the plot", fyBLUE, fyWHT);
@@ -4964,8 +4978,8 @@ BEGIN
   RETURN {1, EXP(cvW)};
 END;
 
-// The forecast by model fcM with the fit fcF: y from x (fcD = 1) or x
-// from y (fcD = 2), for the value fcV, through the differences from the
+// The forecast by model fzM with the fit fzF: y from x (fzD = 1) or x
+// from y (fzD = 2), for the value fzV, through the differences from the
 // first pair: w = W1 + (mean of w - W1) + M ((u - U1) - mean of u - U1),
 // and the other way, so that no large b is added to a large M u.
 // Returns {value, bound}, or {} with the reason in fyFcWhy.  A value
@@ -4973,57 +4987,57 @@ END;
 // refused in a sentence beyond, never given as 0 (beta ver07, after
 // Codex's review of pull request #87): the Prime holds 1E-499, but the
 // bound, a 1E-10 part of the value, would round to 0 below 1E-489.
-fyFcGo(fcM, fcF, fcD, fcV)
+fyFcGo(fzM, fzF, fzD, fzV)
 BEGIN
-  LOCAL fcU, fcW, fcE, fcMm, fcR, fcD1;
-  LOCAL fcRn;
-  fcMm := fcF(1); fcRn := fcF(21) ^ 0.5;
-  IF fcD == 1 THEN
-    IF (fcM == 2 OR fcM == 4) AND fcV <= 0 THEN
-      fyFcWhy := fyFcNm(fcM) + " forecasts y only for an x above 0.";
+  LOCAL fzU, fzW, fzE, fzMm, fzR, fzD1;
+  LOCAL fzRn;
+  fzMm := fzF(1); fzRn := fzF(21) ^ 0.5;
+  IF fzD == 1 THEN
+    IF (fzM == 2 OR fzM == 4) AND fzV <= 0 THEN
+      fyFcWhy := fyFcNm(fzM) + " forecasts y only for an x above 0.";
       RETURN {};
     END;
-    fcU := fcV;
-    IF fcM == 2 OR fcM == 4 THEN fcU := LN(fcV); END;
-    fcD1 := (fcU - fcF(6)) - fcF(8);
-    fcW := fcF(7) + (fcF(9) + fcMm * fcD1);
-    fcE := 0.0000000001 * (fcRn * fcF(13) + ABS(fcW) + ABS(fcMm) * (ABS(fcU - fcF(6)) + fcRn * fcF(12) + fcF(19) * (ABS(fcU) + fcF(10)))) + fcF(5) * ABS(fcD1);
-    IF fcM <= 2 THEN RETURN {fcW, fcE}; END;
-    IF fcW > 1100 THEN
+    fzU := fzV;
+    IF fzM == 2 OR fzM == 4 THEN fzU := LN(fzV); END;
+    fzD1 := (fzU - fzF(6)) - fzF(8);
+    fzW := fzF(7) + (fzF(9) + fzMm * fzD1);
+    fzE := 0.0000000001 * (fzRn * fzF(13) + ABS(fzW) + ABS(fzMm) * (ABS(fzU - fzF(6)) + fzRn * fzF(12) + fzF(19) * (ABS(fzU) + fzF(10)))) + fzF(5) * ABS(fzD1);
+    IF fzM <= 2 THEN RETURN {fzW, fzE}; END;
+    IF fzW > 1100 THEN
       fyFcWhy := "That y is above 5E477, too large to show.";
       RETURN {};
     END;
-    IF fcW < -1100 THEN
+    IF fzW < -1100 THEN
       fyFcWhy := "That y is below 2E-478, too small to show.";
       RETURN {};
     END;
-    fcR := EXP(fcW);
-    RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
+    fzR := EXP(fzW);
+    RETURN {fzR, fzR * (1.1 * fzE + 0.0000000001)};
   END;
-  IF fcMm == 0 THEN
+  IF fzMm == 0 THEN
     fyFcWhy := "M is 0: every x gives the same y, so no x is found.";
     RETURN {};
   END;
-  IF fcM >= 3 AND fcV <= 0 THEN
-    fyFcWhy := fyFcNm(fcM) + " forecasts x only for a y above 0.";
+  IF fzM >= 3 AND fzV <= 0 THEN
+    fyFcWhy := fyFcNm(fzM) + " forecasts x only for a y above 0.";
     RETURN {};
   END;
-  fcW := fcV;
-  IF fcM >= 3 THEN fcW := LN(fcV); END;
-  fcD1 := (fcW - fcF(7)) - fcF(9);
-  fcU := fcF(6) + (fcF(8) + fcD1 / fcMm);
-  fcE := 0.0000000001 * (ABS(fcU) + fcRn * fcF(12) + (ABS(fcW - fcF(7)) + fcRn * fcF(13) + fcF(20) * (ABS(fcW) + fcF(11))) / ABS(fcMm)) + ABS(fcD1) * fcF(5) / (fcMm * fcMm);
-  IF fcM == 1 OR fcM == 3 THEN RETURN {fcU, fcE}; END;
-  IF fcU > 1100 THEN
+  fzW := fzV;
+  IF fzM >= 3 THEN fzW := LN(fzV); END;
+  fzD1 := (fzW - fzF(7)) - fzF(9);
+  fzU := fzF(6) + (fzF(8) + fzD1 / fzMm);
+  fzE := 0.0000000001 * (ABS(fzU) + fzRn * fzF(12) + (ABS(fzW - fzF(7)) + fzRn * fzF(13) + fzF(20) * (ABS(fzW) + fzF(11))) / ABS(fzMm)) + ABS(fzD1) * fzF(5) / (fzMm * fzMm);
+  IF fzM == 1 OR fzM == 3 THEN RETURN {fzU, fzE}; END;
+  IF fzU > 1100 THEN
     fyFcWhy := "That x is above 5E477, too large to show.";
     RETURN {};
   END;
-  IF fcU < -1100 THEN
+  IF fzU < -1100 THEN
     fyFcWhy := "That x is below 2E-478, too small to show.";
     RETURN {};
   END;
-  fcR := EXP(fcU);
-  RETURN {fcR, fcR * (1.1 * fcE + 0.0000000001)};
+  fzR := EXP(fzU);
+  RETURN {fzR, fzR * (1.1 * fzE + 0.0000000001)};
 END;
 
 // Fits the pairs by every model (for the CORR of each: 3 where a model
@@ -5348,38 +5362,38 @@ END;
 // the pairs; each range is widened by a twentieth at each end.
 fyFcPlSet()
 BEGIN
-  LOCAL psA, psB, psC, psD, psJ, psV;
-  LOCAL psS, psL, psH, psX;
-  psA := fyFcX(1); psB := psA; psC := fyFcY(1); psD := psC;
-  FOR psJ FROM 2 TO SIZE(fyFcX) DO
-    psA := MIN(psA, fyFcX(psJ)); psB := MAX(psB, fyFcX(psJ));
-    psC := MIN(psC, fyFcY(psJ)); psD := MAX(psD, fyFcY(psJ));
+  LOCAL fpA, fpB, fpC, fpD, fpJ, fpV;
+  LOCAL fpS, fpL, fpH, fpX;
+  fpA := fyFcX(1); fpB := fpA; fpC := fyFcY(1); fpD := fpC;
+  FOR fpJ FROM 2 TO SIZE(fyFcX) DO
+    fpA := MIN(fpA, fyFcX(fpJ)); fpB := MAX(fpB, fyFcX(fpJ));
+    fpC := MIN(fpC, fyFcY(fpJ)); fpD := MAX(fpD, fyFcY(fpJ));
   END;
   IF fyFcOK == 1 THEN
     IF ABS(fyFcXv) < 100000000000 AND ABS(fyFcYv) < 100000000000 THEN
-      psA := MIN(psA, fyFcXv); psB := MAX(psB, fyFcXv);
-      psC := MIN(psC, fyFcYv); psD := MAX(psD, fyFcYv);
+      fpA := MIN(fpA, fyFcXv); fpB := MAX(fpB, fyFcXv);
+      fpC := MIN(fpC, fyFcYv); fpD := MAX(fpD, fyFcYv);
     END;
   END;
-  IF psB - psA < 0.0001 THEN psA := psA - 1; psB := psB + 1; END;
-  psS := psB - psA;
-  psA := psA - 0.05 * psS; psB := psB + 0.05 * psS;
-  IF psD - psC < 0.0001 THEN psC := psC - 1; psD := psD + 1; END;
-  psL := psC - (psD - psC); psH := psD + (psD - psC);
+  IF fpB - fpA < 0.0001 THEN fpA := fpA - 1; fpB := fpB + 1; END;
+  fpS := fpB - fpA;
+  fpA := fpA - 0.05 * fpS; fpB := fpB + 0.05 * fpS;
+  IF fpD - fpC < 0.0001 THEN fpC := fpC - 1; fpD := fpD + 1; END;
+  fpL := fpC - (fpD - fpC); fpH := fpD + (fpD - fpC);
   IF fyFcOK >= 1 THEN
-    FOR psJ FROM 0 TO 40 DO
-      psX := psA + (psB - psA) * psJ / 40;
-      psV := fyFcCv(fyFcMd, fyFcF, psX);
-      IF psV(1) == 1 THEN
-        IF psV(2) >= psL AND psV(2) <= psH THEN
-          psC := MIN(psC, psV(2)); psD := MAX(psD, psV(2));
+    FOR fpJ FROM 0 TO 40 DO
+      fpX := fpA + (fpB - fpA) * fpJ / 40;
+      fpV := fyFcCv(fyFcMd, fyFcF, fpX);
+      IF fpV(1) == 1 THEN
+        IF fpV(2) >= fpL AND fpV(2) <= fpH THEN
+          fpC := MIN(fpC, fpV(2)); fpD := MAX(fpD, fpV(2));
         END;
       END;
     END;
   END;
-  psS := psD - psC;
-  psC := psC - 0.05 * psS; psD := psD + 0.05 * psS;
-  fyCvR := {psA, psB, psC, psD};
+  fpS := fpD - fpC;
+  fpC := fpC - 0.05 * fpS; fpD := fpD + 0.05 * fpS;
+  fyCvR := {fpA, fpB, fpC, fpD};
 END;
 
 // One model's curve across the plot, in colour pcC, pcT pixels thick.
@@ -5536,21 +5550,24 @@ BEGIN
   fyLn("Tap a pair to choose it and again to type it; Insert and", 144, fyGRN);
   fyLn("Delete add and take away pairs (from 2 to 50).  The keys", 157, fyGRN);
   fyLn("x and y type the value that the forecast starts from.", 170, fyGRN);
+  fyLn("Checked against the examples of the 17BII and 19BII", 188, fyGRAY);
+  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 201, fyGRAY);
   fhK := fyPgEnd("1/2, tap or key = next page, Esc = back");
   IF fhK == 4 THEN RETURN 0; END;
   fyPage("Forecasting help 2/2: The four models", fyBLUE, fyWHT);
   fyLn("LIN: y = B + M x, a straight line.", 30, fyBLUE);
-  fyLn("LOG: y = B + M ln x, rising fast, then slowly (x above 0).", 43, fyBLUE);
-  fyLn("EXP: y = B e^(M x), growing by the same per cent for each", 56, fyBLUE);
-  fyLn("step of x (y above 0).  PWR: y = B x^M (x and y above 0).", 69, fyBLUE);
-  fyLn("Each is fitted as a straight line through x or ln x and y", 87, fyBLK);
-  fyLn("or ln y, as the 17BII and 19BII fit it (Appendix B).", 100, fyBLK);
-  fyLn("Model's last item, the best fit, takes the model whose", 118, fyMAG);
-  fyLn("CORR is farthest from 0, as the HP 10bII+ does.  Plot draws", 131, fyMAG);
-  fyLn("the pairs and the curve, as the 19BII's PLOT key does: drag", 144, fyMAG);
-  fyLn("a finger across it to forecast y for another x.", 157, fyMAG);
-  fyLn("Checked against the examples of the 17BII and 19BII", 175, fyGRAY);
-  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 188, fyGRAY);
+  fyLn("LOG: y = B + M ln x (x above 0).  As x grows, y rises if M is", 43, fyBLUE);
+  fyLn("above 0 and falls if M is below 0, more and more slowly.", 56, fyBLUE);
+  fyLn("EXP: y = B e^(M x) (y above 0).  Each step of 1 in x multiplies y", 69, fyBLUE);
+  fyLn("by e^M, so y grows if M is above 0 and shrinks if M is below 0.", 82, fyBLUE);
+  fyLn("If M is 0, LOG and EXP give a level line, where y stays the same.", 95, fyBLUE);
+  fyLn("PWR: y = B x^M (x and y above 0).", 108, fyBLUE);
+  fyLn("Each is fitted as a straight line through x or ln x and y", 126, fyBLK);
+  fyLn("or ln y, as the 17BII and 19BII fit it (Appendix B).", 139, fyBLK);
+  fyLn("Model's last item, the best fit, takes the model whose", 157, fyMAG);
+  fyLn("CORR is farthest from 0, as the HP 10bII+ does.  Plot draws", 170, fyMAG);
+  fyLn("the pairs and the curve, as the 19BII's PLOT key does: drag", 183, fyMAG);
+  fyLn("a finger across it to forecast y for another x.", 196, fyMAG);
   fyPgEnd("2/2, tap or key = back");
   RETURN 0;
 END;
@@ -5576,48 +5593,48 @@ END;
 // FinanceLab's menu (Esc).
 fyFcst()
 BEGIN
-  LOCAL fsK, fsM, fsM1, fsGo, fsAct, fsX;
-  LOCAL fsY, fsJ;
-  fsGo := 1;
-  WHILE fsGo == 1 DO
-    REPEAT fsK := GETKEY; UNTIL fsK == -1;
+  LOCAL fwK, fwM, fwM1, fwGo, fwAct, fwX;
+  LOCAL fwY, fwJ;
+  fwGo := 1;
+  WHILE fwGo == 1 DO
+    REPEAT fwK := GETKEY; UNTIL fwK == -1;
     fyDrain();
     fyFcVals();
     fyFcDraw();
     REPEAT
-      fsK := GETKEY;
-      fsM := MOUSE;
-      fsM1 := fsM(1);
-    UNTIL fsK > -1 OR SIZE(fsM1) > 0;
-    // fsAct: 1 to 6 a soft key, 7 the menu, 8 type the chosen pair
-    fsAct := 0;
-    IF SIZE(fsM1) > 0 THEN
-      fsX := fsM1(1); fsY := fsM1(2);
+      fwK := GETKEY;
+      fwM := MOUSE;
+      fwM1 := fwM(1);
+    UNTIL fwK > -1 OR SIZE(fwM1) > 0;
+    // fwAct: 1 to 6 a soft key, 7 the menu, 8 type the chosen pair
+    fwAct := 0;
+    IF SIZE(fwM1) > 0 THEN
+      fwX := fwM1(1); fwY := fwM1(2);
       fyDrain();
-      IF fsY >= 218 THEN
-        fsAct := MIN(6, IP(fsX / 53.4) + 1);
+      IF fwY >= 218 THEN
+        fwAct := MIN(6, IP(fwX / 53.4) + 1);
       ELSE
-        IF fsY >= 26 AND fsY < 140 THEN
-          fsJ := fyFcTop + IP((fsY - 26) / 19);
-          IF fsJ <= SIZE(fyFcX) THEN
-            IF fsJ == fyFcSel THEN fsAct := 8; ELSE fyFcSel := fsJ; END;
+        IF fwY >= 26 AND fwY < 140 THEN
+          fwJ := fyFcTop + IP((fwY - 26) / 19);
+          IF fwJ <= SIZE(fyFcX) THEN
+            IF fwJ == fyFcSel THEN fwAct := 8; ELSE fyFcSel := fwJ; END;
           END;
         END;
       END;
     ELSE
-      IF fsK == 4 THEN fsGo := 0; END;
-      IF fsK == 30 THEN fsAct := 7; END;
-      IF fsK == 2 AND fyFcSel > 1 THEN fyFcSel := fyFcSel - 1; END;
-      IF fsK == 12 AND fyFcSel < SIZE(fyFcX) THEN fyFcSel := fyFcSel + 1; END;
+      IF fwK == 4 THEN fwGo := 0; END;
+      IF fwK == 30 THEN fwAct := 7; END;
+      IF fwK == 2 AND fyFcSel > 1 THEN fyFcSel := fyFcSel - 1; END;
+      IF fwK == 12 AND fyFcSel < SIZE(fyFcX) THEN fyFcSel := fyFcSel + 1; END;
     END;
-    IF fsAct == 1 THEN fyFcIns(); END;
-    IF fsAct == 2 THEN fyFcDel(); END;
-    IF fsAct == 3 THEN fyFcTyp(1); END;
-    IF fsAct == 4 THEN fyFcTyp(2); END;
-    IF fsAct == 5 THEN fyFcModel(); END;
-    IF fsAct == 6 THEN fyFcPlot(); END;
-    IF fsAct == 7 THEN fyFcMenu(); END;
-    IF fsAct == 8 THEN fyFcEdit(); END;
+    IF fwAct == 1 THEN fyFcIns(); END;
+    IF fwAct == 2 THEN fyFcDel(); END;
+    IF fwAct == 3 THEN fyFcTyp(1); END;
+    IF fwAct == 4 THEN fyFcTyp(2); END;
+    IF fwAct == 5 THEN fyFcModel(); END;
+    IF fwAct == 6 THEN fyFcPlot(); END;
+    IF fwAct == 7 THEN fyFcMenu(); END;
+    IF fwAct == 8 THEN fyFcEdit(); END;
   END;
   fyFcVals();
 END;
@@ -6040,11 +6057,11 @@ END;
 // equation, page 135: PROFIT = (SP - VC) x UNITS - FC)
 // ------------------------------------------------------------
 
-fyBeNm(bnK)
+fyBeNm(bmK)
 BEGIN
-  LOCAL bnL;
-  bnL := {"UNITS", "PRICE", "COST", "FIXED", "PROFIT"};
-  RETURN bnL(bnK);
+  LOCAL bmL;
+  bmL := {"UNITS", "PRICE", "COST", "FIXED", "PROFIT"};
+  RETURN bmL(bmK);
 END;
 
 // Works out the orange row (fyBeLit) from the other four:
@@ -6239,19 +6256,19 @@ BEGIN
   RETURN 1;
 END;
 
-// A straight line of money, lnA + lnB x units, across the chart, two
+// A straight line of money, blA + blB x units, across the chart, two
 // pixels thick and kept inside its frame.
-fyBeLn(lnA, lnB, lnC)
+fyBeLn(blA, blB, blC)
 BEGIN
-  LOCAL lnX, lnP, lnQ;
-  lnQ := -1;
-  FOR lnX FROM fyGeo(1) TO 312 DO
-    lnP := ROUND(fyGy(lnA + lnB * fyGv(lnX)), 0);
-    IF lnQ >= 0 AND lnP >= 32 AND lnQ >= 32 AND lnP <= 176 AND lnQ <= 176 THEN
-      LINE_P(G1, lnX - 1, lnQ, lnX, lnP, lnC);
-      LINE_P(G1, lnX - 1, lnQ - 1, lnX, lnP - 1, lnC);
+  LOCAL blX, blP, blQ;
+  blQ := -1;
+  FOR blX FROM fyGeo(1) TO 312 DO
+    blP := ROUND(fyGy(blA + blB * fyGv(blX)), 0);
+    IF blQ >= 0 AND blP >= 32 AND blQ >= 32 AND blP <= 176 AND blQ <= 176 THEN
+      LINE_P(G1, blX - 1, blQ, blX, blP, blC);
+      LINE_P(G1, blX - 1, blQ - 1, blX, blP - 1, blC);
     END;
-    lnQ := lnP;
+    blQ := blP;
   END;
 END;
 
@@ -6755,54 +6772,54 @@ END;
 // within the rounding, or P might grow without end.
 fyOpCalc()
 BEGIN
-  LOCAL ocP, ocQ, ocR, ocN, ocI, ocJ;
-  LOCAL ocD, ocM, ocX, ocY, ocEx, ocEy;
-  LOCAL ocK, ocNw, ocV, ocE, ocL, ocF;
-  LOCAL ocNx, ocNy, ocAx, ocAy;
-  ocP := {1, 0}; ocQ := {0, 1}; ocR := {0, 0}; ocL := {0, 0};
-  FOR ocK FROM 1 TO 3 DO
-    IF fyOpS(ocK) <> 0 THEN
-      ocP := CONCAT(ocP, {fyOpC(3 * ocK - 2)});
-      ocQ := CONCAT(ocQ, {fyOpC(3 * ocK - 1)});
-      ocR := CONCAT(ocR, {fyOpC(3 * ocK)});
-      ocL := CONCAT(ocL, {ocK});
+  LOCAL oqP, oqQ, oqR, oqN, oqI, oqJ;
+  LOCAL oqD, oqM, oqX, oqY, oqEx, oqEy;
+  LOCAL oqK, oqNw, oqV, oqE, oqL, oqF;
+  LOCAL oqNx, oqNy, oqAx, oqAy;
+  oqP := {1, 0}; oqQ := {0, 1}; oqR := {0, 0}; oqL := {0, 0};
+  FOR oqK FROM 1 TO 3 DO
+    IF fyOpS(oqK) <> 0 THEN
+      oqP := CONCAT(oqP, {fyOpC(3 * oqK - 2)});
+      oqQ := CONCAT(oqQ, {fyOpC(3 * oqK - 1)});
+      oqR := CONCAT(oqR, {fyOpC(3 * oqK)});
+      oqL := CONCAT(oqL, {oqK});
     END;
   END;
-  ocN := SIZE(ocP);
+  oqN := SIZE(oqP);
   fyOpKx := {}; fyOpKy := {}; fyOpQx := {}; fyOpQy := {}; fyOpRl := {};
-  FOR ocI FROM 1 TO ocN - 1 DO
-    FOR ocJ FROM ocI + 1 TO ocN DO
-      ocD := ocP(ocI) * ocQ(ocJ) - ocP(ocJ) * ocQ(ocI);
-      ocM := ABS(ocP(ocI) * ocQ(ocJ)) + ABS(ocP(ocJ) * ocQ(ocI));
-      IF ABS(ocD) > 0.0000000001 * ocM THEN
-        ocNx := ocR(ocI) * ocQ(ocJ) - ocR(ocJ) * ocQ(ocI);
-        ocNy := ocP(ocI) * ocR(ocJ) - ocP(ocJ) * ocR(ocI);
-        ocAx := ABS(ocR(ocI) * ocQ(ocJ)) + ABS(ocR(ocJ) * ocQ(ocI));
-        ocAy := ABS(ocP(ocI) * ocR(ocJ)) + ABS(ocP(ocJ) * ocR(ocI));
-        ocF := fyOpIn(ocNx, ocNy, ocD, ocAx, ocAy, ocM, ocL(ocI), ocL(ocJ));
-        IF ocF > 0 THEN
-          ocX := ocNx / ocD; ocY := ocNy / ocD;
-          ocEx := 0.00000000002 * (ocAx + ABS(ocX) * ocM) / ABS(ocD) + 0.00000000001 * ABS(ocX);
-          ocEy := 0.00000000002 * (ocAy + ABS(ocY) * ocM) / ABS(ocD) + 0.00000000001 * ABS(ocY);
-          IF ABS(ocX) <= ocEx THEN ocX := 0; END;
-          IF ABS(ocY) <= ocEy THEN ocY := 0; END;
+  FOR oqI FROM 1 TO oqN - 1 DO
+    FOR oqJ FROM oqI + 1 TO oqN DO
+      oqD := oqP(oqI) * oqQ(oqJ) - oqP(oqJ) * oqQ(oqI);
+      oqM := ABS(oqP(oqI) * oqQ(oqJ)) + ABS(oqP(oqJ) * oqQ(oqI));
+      IF ABS(oqD) > 0.0000000001 * oqM THEN
+        oqNx := oqR(oqI) * oqQ(oqJ) - oqR(oqJ) * oqQ(oqI);
+        oqNy := oqP(oqI) * oqR(oqJ) - oqP(oqJ) * oqR(oqI);
+        oqAx := ABS(oqR(oqI) * oqQ(oqJ)) + ABS(oqR(oqJ) * oqQ(oqI));
+        oqAy := ABS(oqP(oqI) * oqR(oqJ)) + ABS(oqP(oqJ) * oqR(oqI));
+        oqF := fyOpIn(oqNx, oqNy, oqD, oqAx, oqAy, oqM, oqL(oqI), oqL(oqJ));
+        IF oqF > 0 THEN
+          oqX := oqNx / oqD; oqY := oqNy / oqD;
+          oqEx := 0.00000000002 * (oqAx + ABS(oqX) * oqM) / ABS(oqD) + 0.00000000001 * ABS(oqX);
+          oqEy := 0.00000000002 * (oqAy + ABS(oqY) * oqM) / ABS(oqD) + 0.00000000001 * ABS(oqY);
+          IF ABS(oqX) <= oqEx THEN oqX := 0; END;
+          IF ABS(oqY) <= oqEy THEN oqY := 0; END;
           // a corner where three lines meet is found twice: keep one,
           // and keep it as certain when either finding was
-          ocNw := 1;
+          oqNw := 1;
           IF SIZE(fyOpKx) > 0 THEN
-            FOR ocK FROM 1 TO SIZE(fyOpKx) DO
-              IF ABS(ocX - fyOpKx(ocK)) <= ocEx + fyOpQx(ocK) + 0.00000000001 * (ABS(ocX) + ABS(fyOpKx(ocK))) THEN
-                IF ABS(ocY - fyOpKy(ocK)) <= ocEy + fyOpQy(ocK) + 0.00000000001 * (ABS(ocY) + ABS(fyOpKy(ocK))) THEN
-                  ocNw := 0;
-                  fyOpRl(ocK) := MIN(fyOpRl(ocK), ocF);
+            FOR oqK FROM 1 TO SIZE(fyOpKx) DO
+              IF ABS(oqX - fyOpKx(oqK)) <= oqEx + fyOpQx(oqK) + 0.00000000001 * (ABS(oqX) + ABS(fyOpKx(oqK))) THEN
+                IF ABS(oqY - fyOpKy(oqK)) <= oqEy + fyOpQy(oqK) + 0.00000000001 * (ABS(oqY) + ABS(fyOpKy(oqK))) THEN
+                  oqNw := 0;
+                  fyOpRl(oqK) := MIN(fyOpRl(oqK), oqF);
                 END;
               END;
             END;
           END;
-          IF ocNw == 1 THEN
-            fyOpKx := CONCAT(fyOpKx, {ocX}); fyOpKy := CONCAT(fyOpKy, {ocY});
-            fyOpQx := CONCAT(fyOpQx, {ocEx}); fyOpQy := CONCAT(fyOpQy, {ocEy});
-            fyOpRl := CONCAT(fyOpRl, {ocF});
+          IF oqNw == 1 THEN
+            fyOpKx := CONCAT(fyOpKx, {oqX}); fyOpKy := CONCAT(fyOpKy, {oqY});
+            fyOpQx := CONCAT(fyOpQx, {oqEx}); fyOpQy := CONCAT(fyOpQy, {oqEy});
+            fyOpRl := CONCAT(fyOpRl, {oqF});
           END;
         END;
       END;
@@ -6811,10 +6828,10 @@ BEGIN
   fyOpSort();
   fyOpKp := {}; fyOpQp := {};
   IF SIZE(fyOpKx) > 0 THEN
-    FOR ocK FROM 1 TO SIZE(fyOpKx) DO
-      ocV := fyOpG(1) * fyOpKx(ocK) + fyOpG(2) * fyOpKy(ocK);
-      ocE := ABS(fyOpG(1)) * fyOpQx(ocK) + ABS(fyOpG(2)) * fyOpQy(ocK) + 0.00000000002 * (ABS(fyOpG(1) * fyOpKx(ocK)) + ABS(fyOpG(2) * fyOpKy(ocK)));
-      fyOpKp := CONCAT(fyOpKp, {ocV}); fyOpQp := CONCAT(fyOpQp, {ocE});
+    FOR oqK FROM 1 TO SIZE(fyOpKx) DO
+      oqV := fyOpG(1) * fyOpKx(oqK) + fyOpG(2) * fyOpKy(oqK);
+      oqE := ABS(fyOpG(1)) * fyOpQx(oqK) + ABS(fyOpG(2)) * fyOpQy(oqK) + 0.00000000002 * (ABS(fyOpG(1) * fyOpKx(oqK)) + ABS(fyOpG(2) * fyOpKy(oqK)));
+      fyOpKp := CONCAT(fyOpKp, {oqV}); fyOpQp := CONCAT(fyOpQp, {oqE});
     END;
   END;
   fyOpUnb();
@@ -6825,9 +6842,9 @@ BEGIN
   END;
   fyOpB := 1;
   IF SIZE(fyOpKp) > 1 THEN
-    FOR ocK FROM 2 TO SIZE(fyOpKp) DO
-      IF fyOpMx == 1 AND fyOpKp(ocK) > fyOpKp(fyOpB) THEN fyOpB := ocK; END;
-      IF fyOpMx == 0 AND fyOpKp(ocK) < fyOpKp(fyOpB) THEN fyOpB := ocK; END;
+    FOR oqK FROM 2 TO SIZE(fyOpKp) DO
+      IF fyOpMx == 1 AND fyOpKp(oqK) > fyOpKp(fyOpB) THEN fyOpB := oqK; END;
+      IF fyOpMx == 0 AND fyOpKp(oqK) < fyOpKp(fyOpB) THEN fyOpB := oqK; END;
     END;
   END;
   // no corner is certain: 12 digits cannot tell whether any mix keeps
@@ -6839,9 +6856,9 @@ BEGIN
     RETURN 0;
   END;
   IF fyOpAm == 1 THEN RETURN 0; END;
-  FOR ocK FROM 1 TO SIZE(fyOpKp) DO
-    IF ocK <> fyOpB AND fyOpT == 0 THEN
-      IF ABS(fyOpKp(ocK) - fyOpKp(fyOpB)) <= fyOpQp(ocK) + fyOpQp(fyOpB) THEN fyOpT := ocK; END;
+  FOR oqK FROM 1 TO SIZE(fyOpKp) DO
+    IF oqK <> fyOpB AND fyOpT == 0 THEN
+      IF ABS(fyOpKp(oqK) - fyOpKp(fyOpB)) <= fyOpQp(oqK) + fyOpQp(fyOpB) THEN fyOpT := oqK; END;
     END;
   END;
   IF fyOpRl(fyOpB) == 2 THEN RETURN 0; END;
@@ -7113,44 +7130,44 @@ END;
 // sentence when x or y would reach 100,000,000,000.
 fyOpChSet()
 BEGIN
-  LOCAL csX, csY, csF, csK, csA, csB;
-  LOCAL csV, csLo, csHi;
-  csX := 0; csY := 0; csF := 1.25;
+  LOCAL ovX, ovY, ovF, ovK, ovA, ovB;
+  LOCAL ovV, ovLo, ovHi;
+  ovX := 0; ovY := 0; ovF := 1.25;
   IF SIZE(fyOpKx) > 0 THEN
-    csX := MAX(fyOpKx); csY := MAX(fyOpKy);
-    IF fyOpUb == 1 THEN csF := 1.5; END;
+    ovX := MAX(fyOpKx); ovY := MAX(fyOpKy);
+    IF fyOpUb == 1 THEN ovF := 1.5; END;
   ELSE
-    FOR csK FROM 1 TO 3 DO
-      IF fyOpS(csK) <> 0 THEN
-        csA := fyOpC(3 * csK - 2); csB := fyOpC(3 * csK - 1); csV := fyOpC(3 * csK);
-        IF csA <> 0 THEN
-          IF csV / csA > 0 THEN csX := MAX(csX, csV / csA); END;
+    FOR ovK FROM 1 TO 3 DO
+      IF fyOpS(ovK) <> 0 THEN
+        ovA := fyOpC(3 * ovK - 2); ovB := fyOpC(3 * ovK - 1); ovV := fyOpC(3 * ovK);
+        IF ovA <> 0 THEN
+          IF ovV / ovA > 0 THEN ovX := MAX(ovX, ovV / ovA); END;
         END;
-        IF csB <> 0 THEN
-          IF csV / csB > 0 THEN csY := MAX(csY, csV / csB); END;
+        IF ovB <> 0 THEN
+          IF ovV / ovB > 0 THEN ovY := MAX(ovY, ovV / ovB); END;
         END;
       END;
     END;
   END;
-  IF csX <= 0 THEN csX := MAX(csY, 1); END;
-  IF csY <= 0 THEN csY := MAX(csX, 1); END;
-  csX := MAX(csX, MAX(0.001 * csY, 0.0001));
-  csY := MAX(csY, MAX(0.001 * csX, 0.0001));
-  csX := csF * csX; csY := csF * csY;
-  IF csX >= 100000000000 OR csY >= 100000000000 THEN
+  IF ovX <= 0 THEN ovX := MAX(ovY, 1); END;
+  IF ovY <= 0 THEN ovY := MAX(ovX, 1); END;
+  ovX := MAX(ovX, MAX(0.001 * ovY, 0.0001));
+  ovY := MAX(ovY, MAX(0.001 * ovX, 0.0001));
+  ovX := ovF * ovX; ovY := ovF * ovY;
+  IF ovX >= 100000000000 OR ovY >= 100000000000 THEN
     fyMsg("The plot draws x and y below 100,000,000,000, and this region, or these limits, reach farther, so no plot was drawn.");
     RETURN 0;
   END;
-  fyCvR := {0, csX, 0, csY};
-  csLo := MIN(MIN(0, fyOpG(1) * csX), MIN(fyOpG(2) * csY, fyOpG(1) * csX + fyOpG(2) * csY));
-  csHi := MAX(MAX(0, fyOpG(1) * csX), MAX(fyOpG(2) * csY, fyOpG(1) * csX + fyOpG(2) * csY));
-  fyOpLr := {csLo, csHi};
-  fyOpLs := MAX(0.0001, fyNice(csHi - csLo, 6) / 10);
+  fyCvR := {0, ovX, 0, ovY};
+  ovLo := MIN(MIN(0, fyOpG(1) * ovX), MIN(fyOpG(2) * ovY, fyOpG(1) * ovX + fyOpG(2) * ovY));
+  ovHi := MAX(MAX(0, fyOpG(1) * ovX), MAX(fyOpG(2) * ovY, fyOpG(1) * ovX + fyOpG(2) * ovY));
+  fyOpLr := {ovLo, ovHi};
+  fyOpLs := MAX(0.0001, fyNice(ovHi - ovLo, 6) / 10);
   IF fyOpOK == 1 THEN
-    csV := fyOpKp(fyOpB);
-    fyOpLv(csV + (IFTE(fyOpMx == 1, csLo, csHi) - csV) / 2);
+    ovV := fyOpKp(fyOpB);
+    fyOpLv(ovV + (IFTE(fyOpMx == 1, ovLo, ovHi) - ovV) / 2);
   ELSE
-    fyOpLv((csLo + csHi) / 2);
+    fyOpLv((ovLo + ovHi) / 2);
   END;
   RETURN 1;
 END;
@@ -7158,18 +7175,18 @@ END;
 // What the red line meets, in one sentence for the plot's second line.
 fyOpSt()
 BEGIN
-  LOCAL stV, stLo, stHi, stT;
+  LOCAL oxV, oxLo, oxHi, oxT;
   IF fyOpOK == 0 THEN RETURN "No green region: no mix meets every limit"; END;
-  stV := "P = " + fyV4(fyOpL, IFTE(fyOpLB == 1, fyOpQp(fyOpB), 0));
-  IF fyOpOK == 3 THEN RETURN stV + ": 12 digits cannot decide the best mix"; END;
-  IF fyOpLB == 1 THEN RETURN stV + " touches the region " + IFTE(fyOpT > 0, "along its best edge", "at its best corner"); END;
-  stLo := MIN(fyOpKp); stHi := MAX(fyOpKp);
-  stT := 0.0000000001 * (ABS(fyOpL) + ABS(stLo) + ABS(stHi));
-  IF (fyOpDn == 1 OR fyOpL >= stLo - stT) AND (fyOpUp == 1 OR fyOpL <= stHi + stT) THEN
-    RETURN stV + " crosses the green region: P can be " + IFTE(fyOpMx == 1, "larger", "smaller");
+  oxV := "P = " + fyV4(fyOpL, IFTE(fyOpLB == 1, fyOpQp(fyOpB), 0));
+  IF fyOpOK == 3 THEN RETURN oxV + ": 12 digits cannot decide the best mix"; END;
+  IF fyOpLB == 1 THEN RETURN oxV + " touches the region " + IFTE(fyOpT > 0, "along its best edge", "at its best corner"); END;
+  oxLo := MIN(fyOpKp); oxHi := MAX(fyOpKp);
+  oxT := 0.0000000001 * (ABS(fyOpL) + ABS(oxLo) + ABS(oxHi));
+  IF (fyOpDn == 1 OR fyOpL >= oxLo - oxT) AND (fyOpUp == 1 OR fyOpL <= oxHi + oxT) THEN
+    RETURN oxV + " crosses the green region: P can be " + IFTE(fyOpMx == 1, "larger", "smaller");
   END;
-  IF (fyOpMx == 1) == (fyOpL > stHi) THEN RETURN stV + " is past the best: no allowed mix gives it"; END;
-  RETURN stV + ": the red line misses the green region";
+  IF (fyOpMx == 1) == (fyOpL > oxHi) THEN RETURN oxV + " is past the best: no allowed mix gives it"; END;
+  RETURN oxV + ": the red line misses the green region";
 END;
 
 // The plot: the green region (every mix that keeps every limit), each
@@ -7518,7 +7535,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fyWHT);
   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
-  TEXTOUT_P("beta ver10", G1, 244, 14, 1, fyGRAY, 64);
+  TEXTOUT_P("beta ver11", G1, 244, 14, 1, fyGRAY, 64);
   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
   TEXTOUT_P("Ten pages, most of them from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);
   TEXTOUT_P("Classic 12C: the five numbers of a loan or savings", G1, 14, 66, 1, fyBLUE, 292);

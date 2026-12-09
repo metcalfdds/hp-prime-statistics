@@ -1,7 +1,10 @@
-// test_loader_v3c.js -- drives PrimeLoader_v3c.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v3d.js -- drives PrimeLoader_v3d.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3c.js PrimeLoader_v3c.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3d.js PrimeLoader_v3d.html PACK.zip
 //
+// v3d (9 Dec 2026, round 79): test_loader_v3c.js with the page's new name and the counts that FinanceLab beta ver11 changes:
+// the 63 programs that travel by cable are 6,476,427 characters, 205,692 reports of a G1 and 12,698 of a G2, under 159
+// names.  Every other check is v3c's.  verify/round79/make_v3d.py made this file.
 // v3c (9 Dec 2026, round 76): test_loader_v3b.js with the page's new name and the page's new sentences: to run a program the
 // reader moves the highlight with the up and down arrow keys and taps Run, and the line that began "Occasionally a program
 // will start on the Check screen" now gives the reason (a tap on a program's name opens its text).  Every other check is
@@ -251,7 +254,7 @@ function check(name, ok, detail) {
   check('v2u, the label: every program, the app and the bonus has a name for the calculator, <Name>_beta_verNN, which is its file\'s name in the pack; its older names begin with the plain name; and the page\'s own names are the book\'s',
         names.every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + (n === 'CentralLimit' ? '.hpappdir' : '.hpprgm') && CAT0.programs[n].older[0] === n &&
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) && CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3c',
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3d',
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   const steps = async p => p.$$eval('.step:not([hidden]) > h2', e => e.map(x => x.textContent.trim()));
   check('the page is two questions and one button: which calculator, which programs, Load',
@@ -643,8 +646,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v3c\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3c\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v3d\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3d\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -823,7 +826,7 @@ function check(name, ok, detail) {
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v3c, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v3d, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
@@ -934,8 +937,8 @@ function check(name, ok, detail) {
         got.outOfTurn === 0 && got.waits.every(w => w < 250) && !got.err, JSON.stringify([st.status, st.failh, sentBig, bigWant, got.outOfTurn, Math.max(0, ...got.waits), got.err]));
   const namesCable = Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src).sort((a, b) => a.localeCompare(b));
   const charsCable = namesCable.reduce((s, n) => s + packSource(n).length, 0);
-  check('... counted, because the page\'s notes say it: the 63 programs that travel by cable are 6,475,260 characters, which would be 205,655 reports of a G1 and 12,696 of a G2, and they can stand on a calculator under 158 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
-        charsCable === 6475260 && reportsOf(namesCable, 55, 63) === 205655 && reportsOf(namesCable, 1015, 1023) === 12696 && ROOM === 158 && namesCable.length === 63 && namesCable.every(n => !/\r/.test(packSource(n))) &&
+  check('... counted, because the page\'s notes say it: the 63 programs that travel by cable are 6,476,427 characters, which would be 205,692 reports of a G1 and 12,698 of a G2, and they can stand on a calculator under 159 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
+        charsCable === 6476427 && reportsOf(namesCable, 55, 63) === 205692 && reportsOf(namesCable, 1015, 1023) === 12698 && ROOM === 159 && namesCable.length === 63 && namesCable.every(n => !/\r/.test(packSource(n))) &&
         CATALOG.groups.every(g => g.chars === g.programs.reduce((s, n) => s + (CATALOG.programs[n].src ? packSource(n).length : 0), 0) && g.chars <= CATALOG.limit) && CATALOG.limit === 1500000, [charsCable, reportsOf(namesCable, 55, 63), reportsOf(namesCable, 1015, 1023), CATALOG.groups.map(g => g.chars)].join(' '));
   check('... CentralLimit is said not to have been sent this way, and the Kit\'s steps are opened for it', st.report.some(l => /^Not sent this way: CentralLimit \(an app or data\)\. For it, use the official HP way \(2, just below\)\.$/.test(l)) && st.kitOpen && /Device: HP Prime G1 \(USB 03F0:1541\)/.test(st.log) &&
         /reports of 64 bytes in and 64 out/.test(st.log), JSON.stringify(st.report));
