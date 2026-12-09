@@ -215,10 +215,12 @@ check('S6 only FieldLab() and FD_VALS are EXPORTed; the other %d routines begin 
 mine = set(n.lower() for n in heads + fvars if n != 'FieldLab')
 theirs = {}
 for p_ in sorted(glob.glob('programs/*.txt') + others + [f for f in glob.glob('extras/*/*.txt') if 'FieldLab' not in f]):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+    # the other program's code, without its comments: a credit that names this program is no clash (round 77)
+    oc_ = '\n'.join(l_.split('//')[0] for l_ in io.open(p_, encoding='utf-8', errors='ignore').read().split('\n'))
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', oc_)):
         if w_.lower() in mine or w_.lower() in ('fd_vals', 'fieldlab'): theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
-check('S7 none of FieldLab\'s %d routines, %d variables of the file, FD_VALS and FieldLab is spelled, ignoring case, like any word of the '
-      'other %d programs and the extras' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
+check('S7 none of FieldLab\'s %d routines, %d variables of the file, FD_VALS and FieldLab is spelled, ignoring case, like any word of the code of the '
+      'other %d programs and the extras (their comments left out)' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
 called = set(re.findall(r'\b(vx[A-Za-z0-9]*)\(', code))
 defined = set(n for n in heads if n.startswith('vx'))
 check('S8 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),

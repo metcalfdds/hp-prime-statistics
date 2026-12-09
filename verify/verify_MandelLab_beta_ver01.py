@@ -250,10 +250,12 @@ check('S6 only MandelLab() and the seven MB_ variables are EXPORTed; the other %
 mine = set(n.lower() for n in heads + fvars + EXP)
 theirs = {}
 for p_ in sorted(glob.glob('programs/*.txt') + others + [f for f in glob.glob('extras/*/*.txt') if 'MandelLab' not in f]):
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+    # the other program's code, without its comments: a credit that names this program is no clash (round 77)
+    oc_ = '\n'.join(l_.split('//')[0] for l_ in io.open(p_, encoding='utf-8', errors='ignore').read().split('\n'))
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', oc_)):
         if w_.lower() in mine: theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
-check('S7 none of MandelLab\'s %d routines, %d variables of the file and 8 EXPORTed names is spelled, ignoring case, like any word of the '
-      'other %d programs and the extras' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
+check('S7 none of MandelLab\'s %d routines, %d variables of the file and 8 EXPORTed names is spelled, ignoring case, like any word of the code of the '
+      'other %d programs and the extras (their comments left out)' % (len(heads), len(fvars), len(glob.glob('programs/*.txt') + others)), not theirs, theirs)
 called = set(re.findall(r'\b(zk[A-Za-z0-9]*)\(', code))
 defined = set(n for n in heads if n.startswith('zk'))
 check('S8 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
