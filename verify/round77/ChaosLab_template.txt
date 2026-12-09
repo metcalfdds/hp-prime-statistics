@@ -80,8 +80,9 @@
 //   is G2 copied into G1, with the corners (FILLPOLY_P discs of 12
 //   corners), the band of text and the footer drawn on top, and G1
 //   copied to the screen in one step, so the picture follows a
-//   finger without flicker.  While points are added, each one is
-//   also marked on the screen itself, so the pattern is seen growing.
+//   finger without flicker.  While points are added, the page is
+//   drawn again after every 100 points, so the pattern is seen
+//   growing, and on the page of the shares the bars are seen settling.
 //   A corner is drawn with RANDINT when the chances are equal, and
 //   with RANDOM and the summed chances when they are not.  The
 //   angles are measured in the unit that the calculator is set to
@@ -369,35 +370,16 @@ BEGIN
   RETURN mvC;
 END;
 
-// Marks the point in the picture of the points (G2), and on the
-// screen too when dtS is 1: gray for the first 10 points, then the
-// color of the corner that came up, or blue.
-kgDot(dtC, dtS)
+// Marks the point in the picture of the points (G2): gray for the
+// first 10 points, then the color of the corner that came up, or
+// blue.
+kgDot(dtC)
 BEGIN
-  LOCAL dtK, dtX, dtY;
+  LOCAL dtK;
   dtK := kgBLUE;
   IF kgByC == 1 THEN dtK := kgCol(dtC); END;
   IF kgN <= 10 THEN dtK := kgWarm; END;
-  dtX := ROUND(kgPX, 0); dtY := ROUND(kgPY, 0);
-  PIXON_P(G2, dtX, dtY, dtK);
-  IF dtS == 1 THEN PIXON_P(G0, dtX, dtY, dtK); END;
-END;
-
-// adM more points, marked on the screen as they come when adS is 1.
-// The picture holds 20,000 points at most.
-kgAdd(adM, adS)
-BEGIN
-  LOCAL adK, adC;
-  IF kgN + adM > 20000 THEN
-    kgNote := "The picture holds 20,000 points at most, so none were added.";
-    RETURN 0;
-  END;
-  kgShow := 0;
-  FOR adK FROM 1 TO adM DO
-    adC := kgMove();
-    kgDot(adC, adS);
-  END;
-  RETURN 1;
+  PIXON_P(G2, ROUND(kgPX, 0), ROUND(kgPY, 0), dtK);
 END;
 
 // Soft key Step: one move, shown on the page of the game with the
@@ -411,7 +393,7 @@ BEGIN
   END;
   kgView := 1;
   stC := kgMove();
-  kgDot(stC, 0);
+  kgDot(stC);
   kgShow := 1;
   RETURN 1;
 END;
@@ -599,6 +581,82 @@ BEGIN
   IF kgView == 2 THEN kgShares(); ELSE kgGame(); END;
 END;
 
+// adM more points.  When adS is 1 the page is drawn again after
+// every 100 points, so the pattern is seen growing.  The picture
+// holds 20,000 points at most.
+// The first 10 points after a start go one by one through kgMove and
+// kgDot, which mark them gray.  After that the two plain cases have
+// a short loop of their own, because a G1 takes about 0.17 ms for
+// each statement and 1,000 points are 1,000 turns of the loop: a
+// figure whose corners have equal chances, and the fern.  The loops
+// do what kgMove and kgDot do, in the same order, and leave out
+// what only soft key Step shows.  The rule with no corner twice and
+// a loaded corner keep to kgMove and kgDot.
+kgAdd(adM, adS)
+BEGIN
+  LOCAL adK, adC, adL, adQ, adJ, adU;
+  LOCAL adX;
+  IF kgN + adM > 20000 THEN
+    kgNote := "The picture holds 20,000 points at most, so none were added.";
+    RETURN 0;
+  END;
+  kgShow := 0;
+  adQ := adM;
+  WHILE adQ > 0 AND kgN < 10 DO
+    adC := kgMove();
+    kgDot(adC);
+    adQ := adQ - 1;
+  END;
+  // the colors of the points: one for each corner, or all blue
+  adL := kgCol;
+  IF kgByC == 0 THEN adL := MAKELIST(kgBLUE, adK, 1, 8); END;
+  WHILE adQ > 0 DO
+    adJ := MIN(100, adQ);
+    IF kgFern == 1 THEN
+      FOR adK FROM 1 TO adJ DO
+        adU := RANDOM;
+        adX := kgFX;
+        IF adU < kgCu(2) THEN
+          IF adU < kgCu(1) THEN
+            adC := 1; kgFX := 0; kgFY := 0.16 * kgFY;
+          ELSE
+            adC := 2; kgFX := 0.85 * adX + 0.04 * kgFY; kgFY := -0.04 * adX + 0.85 * kgFY + 1.6;
+          END;
+        ELSE
+          IF adU < kgCu(3) THEN
+            adC := 3; kgFX := 0.2 * adX - 0.26 * kgFY; kgFY := 0.23 * adX + 0.22 * kgFY + 1.6;
+          ELSE
+            adC := 4; kgFX := -0.15 * adX + 0.28 * kgFY; kgFY := 0.26 * adX + 0.24 * kgFY + 0.44;
+          END;
+        END;
+        kgCnt(adC) := kgCnt(adC) + 1;
+        PIXON_P(G2, ROUND(14 + 29.2 * kgFY, 0), ROUND(112 - 29.2 * (kgFX - 0.237), 0), adL(adC));
+      END;
+      kgFPix();
+      kgLast := adC; kgN := kgN + adJ;
+    ELSE
+      IF kgLoad == 0 AND kgNoRp == 0 THEN
+        FOR adK FROM 1 TO adJ DO
+          adC := RANDINT(1, kgNC);
+          kgPX := kgPX + kgRat * (kgCX(adC) - kgPX);
+          kgPY := kgPY + kgRat * (kgCY(adC) - kgPY);
+          kgCnt(adC) := kgCnt(adC) + 1;
+          PIXON_P(G2, ROUND(kgPX, 0), ROUND(kgPY, 0), adL(adC));
+        END;
+        kgLast := adC; kgN := kgN + adJ;
+      ELSE
+        FOR adK FROM 1 TO adJ DO
+          adC := kgMove();
+          kgDot(adC);
+        END;
+      END;
+    END;
+    adQ := adQ - adJ;
+    IF adS == 1 AND adQ > 0 THEN kgDraw(); END;
+  END;
+  RETURN 1;
+END;
+
 
 // ------------------------------------------------------------
 // THE FINGER, THE RULES AND THE MENU
@@ -608,7 +666,7 @@ END;
 // middle or nearer), the corner follows the finger: at each new
 // place the points are cleared and 150 new ones are marked, so the
 // pattern is seen moving.  When the finger lifts, 850 more points
-// are marked.  A corner stays 8 pixels from the sides of the screen,
+// are marked, 100 at a time.  A corner stays 8 pixels from the sides of the screen,
 // below the band and above the footer.
 kgPress(prX, prY)
 BEGIN
@@ -645,7 +703,7 @@ BEGIN
     prM1 := prM(1);
     IF SIZE(prM1) > 0 THEN prNX := prM1(1); prNY := prM1(2); END;
   UNTIL SIZE(prM1) == 0 OR TICKS - prT > 60000;
-  IF prMv == 1 THEN kgAdd(850, 0); END;
+  IF prMv == 1 THEN kgAdd(850, 1); END;
   RETURN prMv;
 END;
 
@@ -802,11 +860,11 @@ BEGIN
       // the keys
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
-      IF mnK == 50 THEN kgAdd(100, 2 - kgView); END;       // + = 100 more points
+      IF mnK == 50 THEN kgAdd(100, 1); END;                // + = 100 more points
       IF mnK == 45 THEN kgClear(); END;                    // - = clear the points
     END;
     IF mnAct == 1 THEN kgStep1(); END;
-    IF mnAct == 2 THEN kgAdd(1000, 2 - kgView); END;
+    IF mnAct == 2 THEN kgAdd(1000, 1); END;
     IF mnAct == 3 THEN kgRuleMenu(); END;
     IF mnAct == 4 THEN kgView := 3 - kgView; kgShow := 0; END;
     IF mnAct == 5 THEN kgHelp(); END;
