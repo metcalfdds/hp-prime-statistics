@@ -1,0 +1,572 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// LORENZLAB - beta ver01
+// A showcase of the HP Prime's graphics for the programmers' section
+//   of the Statisticles book: the Lorenz attractor, and the butterfly
+//   effect.  A point moves by three short rules with no chance in
+//   them, and draws two wings.  A twin starts 0.001 away and soon
+//   flies to the other wing, so a tiny error at the start becomes a
+//   wrong forecast.  A second page plots the gap between the twins
+//   against time, and a cloud of 20 paths that start together shows
+//   why a forecast is given as a chance.  A finger on the picture
+//   starts the paths at a new place.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Fable 5.2 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_LorenzLab_beta_ver01.py checks every step against Python.
+//
+// Run LorenzLab() from the Program Catalog.  The list ZX_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {how many paths (1, 2 or 20), rho (28 or 14), the time t, the
+//   start's x, y and z, the gap at the start (0 for one path), the
+//   gap now (0 for one path)}.
+//
+// THE THREE RULES
+//   A point has three numbers, x, y and z, and each one changes at a
+//   rate that the three numbers themselves set:
+//       x changes at the rate  10 (y - x)
+//       y changes at the rate  x (rho - z) - y
+//       z changes at the rate  x y - (8/3) z
+//   Edward Lorenz drew these rules in 1963 from a model of air that
+//   is heated from below; rho says how strong the heating is.  With
+//   rho = 28 the point never settles and never repeats: it circles
+//   one of two points, (8.485, 8.485, 27) and (-8.485, -8.485, 27),
+//   and crosses from one to the other at times that look random.
+//   With rho = 14 the point winds in to one of the two points
+//   (5.888, 5.888, 13) and (-5.888, -5.888, 13) and stays.
+//   The picture shows x across and z up: 7 pixels for 1 of x, with
+//   x = 0 at pixel 160, and 3.6 pixels for 1 of z, with z = 0 at
+//   pixel 200 down.
+//
+// THE STEPS
+//   Time goes on in steps of 0.01, by the classical Runge-Kutta rule
+//   of four stages (RK4): the rates are worked out at the start of
+//   the step, twice at its middle and once at its end, and the point
+//   moves by their weighted mean, (k1 + 2 k2 + 2 k3 + k4) / 6, times
+//   0.01.  All the paths move at once: x, y and z are lists with one
+//   number for each path, and the Prime does arithmetic on lists
+//   element by element (ListMath beta 1 on the Virtual Calculator,
+//   9 Dec 2026), so one step is 24 statements for 1 path or for 20.
+//   A run ends at t = 60, which is 6,000 steps.
+//
+// THE GAP
+//   For twins, the gap is the distance between the two points,
+//   ((x1 - x2)^2 + (y1 - y2)^2 + (z1 - z2)^2)^.5.  For the cloud it
+//   is the widest such distance between path 1 and any other path.
+//   It is kept every 0.1 of time, for the plot of the second page.
+//   With rho = 28 the gap grows about 10 times in every 2.5 units of
+//   time, on average, until it is as wide as the wings (the magenta
+//   line of the plot); verify_LorenzLab_beta_ver01.py measures the
+//   rate over many pairs of twins.
+//   THE CALCULATOR'S OWN ROUNDING IS A BUTTERFLY TOO.  The Prime
+//   keeps 12 digits, and after about 30 units of time its path is
+//   not the path that more digits would give.  Both are true paths
+//   of the wings, and neither is "the" path.
+//
+// HOW IT IS DRAWN (for programmers)
+//   The paths are drawn with LINE_P in the graphic G2, which holds
+//   nothing else but two gray crosses at the points that the paths
+//   circle.  A frame is G2 copied into G1, with a red ring at each
+//   path's point, the band of text and the footer drawn on top, and
+//   G1 copied to the screen in one step.  While the paths run, the
+//   program looks for a key or a finger once in each frame, 10 steps,
+//   and any key or tap stops the run.  The cloud's 20 points are
+//   small squares drawn in each frame, and only path 1 leaves a line,
+//   in a soft gray.
+//
+// THE SOURCES (help pages 1 and 2)
+//   Lorenz, E. N. (1963), Deterministic nonperiodic flow, Journal of
+//   the Atmospheric Sciences 20, 130-141: the three rules, with 10,
+//   28 and 8/3.  Not read: the rules and the numbers are as every
+//   textbook gives them.
+//   Lorenz, E. N. (1993), The Essence of Chaos, University of
+//   Washington Press: his own account of the day in 1961 when he
+//   typed 0.506 for 0.506127 into his weather program and the
+//   forecast changed.  Not read: the account is as it is widely told
+//   from the book.
+//
+// CREDITS: written new.  One program in D:\HP-Prime draws the Lorenz
+//   attractor on the Prime: Chaos Explorer v.0.1 (Nikos Koskinas,
+//   February 2026), an app that draws eight attractors in 3D and
+//   turns them.  Its page of notes was read to see what it draws,
+//   and none of its code is here.  The helpers for numbers, waits and
+//   pages are FieldLab's, with this program's prefix.
+//
+// beta ver01 (9 Dec 2026): first version.  Roger, 9 Dec 2026, 11:00:
+//   "Sure add them in--we want to show off the HP and your amazing
+//   work", of three more showcase programs: bloodstains (SpatterLab),
+//   the chaos game (ChaosLab), and this one.
+// ============================================================
+
+EXPORT ZX_VALS;
+
+// ---- the paths: one number of each list for each path; how many
+//      paths (1, 2 or 20); rho; the time; the steps done ----
+LOCAL zxX, zxY, zxZ, zxNP, zxR, zxT;
+LOCAL zxNS;
+// ---- the paths' pixels now, across and down, and at the step
+//      before; the colors of the paths' lines; how many paths
+//      leave a line ----
+LOCAL zxPX, zxPY, zxQX, zxQY, zxCol, zxNL;
+// ---- the start: its x, y and z, and the gap at the start ----
+LOCAL zxSX, zxSY, zxSZ, zxG0;
+// ---- the gap, kept every 0.1 of time (601 numbers at most), and
+//      how many are kept ----
+LOCAL zxGp, zxNG;
+// ---- the page (1 the wings, 2 the gap), and 1 while the paths run ----
+LOCAL zxView, zxRun;
+// ---- the angle unit (1 for radians); a circle of 12 corners ----
+LOCAL zxUn, zxCO, zxSI;
+// ---- the house colors, a soft gray for the crosses and for the
+//      cloud's line, and the note of one frame ----
+LOCAL zxBLUE, zxMAG, zxRED, zxGRN, zxORNG, zxGRAY;
+LOCAL zxFOOT, zxGRID, zxWHT, zxBLK, zxLORG, zxLBLU;
+LOCAL zxSoft, zxNote;
+// ---- the place of the last tap ----
+LOCAL zxTX, zxTY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+@@NUMBERS@@
+
+// A gap as text: 4 decimals below 0.01, 3 below 1, and 1 from there;
+// "below 0.0001" for a gap that would be written as 0.0000.
+zxGs(gsV)
+BEGIN
+  IF gsV < 0.00005 THEN RETURN "below 0.0001"; END;
+  IF gsV < 0.01 THEN RETURN zxF(gsV, 4); END;
+  IF gsV < 1 THEN RETURN zxF(gsV, 3); END;
+  RETURN zxF(gsV, 1);
+END;
+
+// The gap now: the widest distance between path 1 and any other
+// path; 0 for one path.
+zxGap()
+BEGIN
+  LOCAL gpA, gpB, gpC;
+  IF zxNP == 1 THEN RETURN 0; END;
+  gpA := zxX - zxX(1); gpB := zxY - zxY(1); gpC := zxZ - zxZ(1);
+  RETURN MAX((gpA * gpA + gpB * gpB + gpC * gpC) ^ 0.5);
+END;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: waits and pages
+// ------------------------------------------------------------
+
+@@WAITS@@
+
+@@PAGES@@
+
+
+// ------------------------------------------------------------
+// THE PATHS
+// ------------------------------------------------------------
+
+// The paths at their start, t = 0: path 1 at the start itself; the
+// twin 0.001 away in x; each other path of the cloud within 0.001
+// of the start in x, in y and in z, drawn at random.  The picture
+// of the lines (G2) is cleared, but for a gray cross at each of the
+// two points that the paths circle.
+zxStart()
+BEGIN
+  LOCAL srK, srC, srX, srY;
+  zxX := MAKELIST(zxSX, srK, 1, zxNP);
+  zxY := MAKELIST(zxSY, srK, 1, zxNP);
+  zxZ := MAKELIST(zxSZ, srK, 1, zxNP);
+  zxG0 := 0;
+  IF zxNP == 2 THEN zxX(2) := zxSX + 0.001; END;
+  IF zxNP == 20 THEN
+    FOR srK FROM 2 TO 20 DO
+      zxX(srK) := zxSX + 0.002 * RANDOM - 0.001;
+      zxY(srK) := zxSY + 0.002 * RANDOM - 0.001;
+      zxZ(srK) := zxSZ + 0.002 * RANDOM - 0.001;
+    END;
+  END;
+  zxT := 0; zxNS := 0; zxRun := 0;
+  zxPX := 160 + 7 * zxX; zxPY := 200 - 3.6 * zxZ;
+  zxQX := zxPX; zxQY := zxPY;
+  zxNL := zxNP;
+  zxCol := {zxBLUE, zxMAG};
+  IF zxNP == 20 THEN zxNL := 1; zxCol := {zxSoft, zxSoft}; END;
+  zxGp := MAKELIST(0, srK, 1, 601);
+  zxG0 := zxGap();
+  zxGp(1) := zxG0; zxNG := 1;
+  DIMGROB_P(G2, 320, 240, zxWHT);
+  // the two points that the paths circle: x = y = +/- (8/3 (rho - 1))^.5, z = rho - 1
+  srC := (8 / 3 * (zxR - 1)) ^ 0.5;
+  srY := ROUND(200 - 3.6 * (zxR - 1), 0);
+  srX := ROUND(160 + 7 * srC, 0);
+  LINE_P(G2, srX - 3, srY, srX + 3, srY, zxSoft); LINE_P(G2, srX, srY - 3, srX, srY + 3, zxSoft);
+  srX := ROUND(160 - 7 * srC, 0);
+  LINE_P(G2, srX - 3, srY, srX + 3, srY, zxSoft); LINE_P(G2, srX, srY - 3, srX, srY + 3, zxSoft);
+END;
+
+// Ten steps of 0.01 for every path at once, by the classical
+// Runge-Kutta rule of four stages, with each path's line drawn in
+// G2 step by step; then the gap is kept.  x, y and z are lists, and
+// each statement works on all the paths.
+zxStep10()
+BEGIN
+  LOCAL stK, stJ, stA, stB, stC, stD;
+  LOCAL stE, stF, stG, stH, stI, stL;
+  LOCAL stM, stN, stU, stV, stW;
+  FOR stK FROM 1 TO 10 DO
+    // the rates at the start of the step
+    stA := 10 * (zxY - zxX); stB := zxX * (zxR - zxZ) - zxY; stC := zxX * zxY - 8 / 3 * zxZ;
+    // at the middle, from the rates at the start
+    stU := zxX + 0.005 * stA; stV := zxY + 0.005 * stB; stW := zxZ + 0.005 * stC;
+    stD := 10 * (stV - stU); stE := stU * (zxR - stW) - stV; stF := stU * stV - 8 / 3 * stW;
+    // at the middle again, from the rates just found
+    stU := zxX + 0.005 * stD; stV := zxY + 0.005 * stE; stW := zxZ + 0.005 * stF;
+    stG := 10 * (stV - stU); stH := stU * (zxR - stW) - stV; stI := stU * stV - 8 / 3 * stW;
+    // at the end
+    stU := zxX + 0.01 * stG; stV := zxY + 0.01 * stH; stW := zxZ + 0.01 * stI;
+    stL := 10 * (stV - stU); stM := stU * (zxR - stW) - stV; stN := stU * stV - 8 / 3 * stW;
+    // the step: the weighted mean of the four rates, times 0.01
+    zxX := zxX + (stA + 2 * (stD + stG) + stL) / 600;
+    zxY := zxY + (stB + 2 * (stE + stH) + stM) / 600;
+    zxZ := zxZ + (stC + 2 * (stF + stI) + stN) / 600;
+    // the lines
+    zxQX := zxPX; zxQY := zxPY;
+    zxPX := 160 + 7 * zxX; zxPY := 200 - 3.6 * zxZ;
+    FOR stJ FROM zxNL DOWNTO 1 DO
+      LINE_P(G2, zxQX(stJ), zxQY(stJ), zxPX(stJ), zxPY(stJ), zxCol(stJ));
+    END;
+  END;
+  zxNS := zxNS + 10;
+  zxT := zxNS / 100;
+  zxNG := zxNG + 1;
+  zxGp(zxNG) := zxGap();
+END;
+
+// The numbers for Home.
+zxVals()
+BEGIN
+  ZX_VALS := {zxNP, zxR, zxT, zxSX, zxSY, zxSZ, zxG0, zxGap()};
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGES
+// ------------------------------------------------------------
+
+// A ring of 12 corners round (rnX, rnY) in G1.
+zxRing(rnX, rnY, rnR, rnC)
+BEGIN
+  LOCAL rnK, rnJ;
+  FOR rnK FROM 1 TO 12 DO
+    rnJ := IFTE(rnK == 12, 1, rnK + 1);
+    LINE_P(G1, rnX + rnR * zxCO(rnK), rnY - rnR * zxSI(rnK), rnX + rnR * zxCO(rnJ), rnY - rnR * zxSI(rnJ), rnC);
+  END;
+END;
+
+// The band at the top of a page, in G1.
+zxBand(bdS, bdC)
+BEGIN
+  RECT_P(G1, 0, 0, 319, 15, zxWHT, zxWHT);
+  LINE_P(G1, 0, 15, 319, 15, zxGRID);
+  TEXTOUT_P(bdS, G1, 4, 2, 1, bdC, 312);
+END;
+
+// The text of the band: the note of one frame (orange), or the time
+// and the gap.
+zxBandText()
+BEGIN
+  LOCAL btT;
+  IF DIM(zxNote) > 0 THEN zxBand(zxNote, zxORNG); RETURN 0; END;
+  btT := "t = " + zxF(zxT, 1) + ".  ";
+  IF zxNP == 1 THEN
+    zxBand(btT + "One path.  Menu has twins and a cloud of 20 paths.", zxGRAY);
+    RETURN 0;
+  END;
+  IF zxNP == 2 THEN
+    zxBand(btT + "The twins began 0.001 apart; now " + zxGs(zxGap()) + " apart.", zxMAG);
+  ELSE
+    zxBand(btT + "20 paths began together; widest gap now " + zxGs(zxGap()) + ".", zxMAG);
+  END;
+  RETURN 0;
+END;
+
+// The soft keys.
+zxKeys()
+BEGIN
+  DRAWMENU({IFTE(zxRun == 1, "Stop", "Go"), "+10", "New", IFTE(zxView == 2, "Wings", "Gap"), "Help", "Menu"});
+END;
+
+// The page of the wings: the lines, and each path's point now.  For
+// one path and for twins, a red ring round each point; for the
+// cloud, a blue square of 3 pixels at each of the 20 points.
+zxWings()
+BEGIN
+  LOCAL wgK;
+  DIMGROB_P(G1, 320, 240, zxWHT);
+  BLIT_P(G1, 0, 0, G2);
+  IF zxNP == 20 THEN
+    FOR wgK FROM 1 TO 20 DO
+      RECT_P(G1, zxPX(wgK) - 1, zxPY(wgK) - 1, zxPX(wgK) + 1, zxPY(wgK) + 1, zxBLUE, zxBLUE);
+    END;
+  ELSE
+    FOR wgK FROM 1 TO zxNP DO
+      zxRing(zxPX(wgK), zxPY(wgK), 4, zxRED);
+    END;
+  END;
+  IF zxRun == 1 THEN
+    TEXTOUT_P("The paths are running: any key or tap stops them", G1, 4, 205, 1, zxFOOT, 312);
+  ELSE
+    TEXTOUT_P("Tap the picture = start there, Ent = menu, Esc = quit", G1, 4, 205, 1, zxFOOT, 312);
+  END;
+  RECT_P(G1, 0, 218, 319, 239, zxWHT, zxWHT);
+  zxBandText();
+  BLIT_P(G0, 0, 0, G1);
+  zxKeys();
+END;
+
+// The page of the gap: the gap against time, with time across from 0
+// to 60 (4.5 pixels for 1 of time) and the gap up the page on a scale
+// of powers of 10, from 0.0001 to 100 (25 pixels for each power).
+// The magenta line starts at the first gap and climbs 10 times in
+// every 2.5 units of time, up to a gap of 20; it is drawn for
+// rho = 28, over the blue line of the gap.
+zxGapPage()
+BEGIN
+  LOCAL gpK, gpY, gpL, gpX, gpQ, gpP;
+  DIMGROB_P(G1, 320, 240, zxWHT);
+  FOR gpK FROM 0 TO 6 DO
+    gpY := 190 - 25 * gpK;
+    LINE_P(G1, 40, gpY, 310, gpY, zxGRID);
+  END;
+  TEXTOUT_P("100", G1, 4, 34, 1, zxGRAY, 35);
+  TEXTOUT_P("1", G1, 4, 84, 1, zxGRAY, 35);
+  TEXTOUT_P("0.01", G1, 4, 134, 1, zxGRAY, 35);
+  TEXTOUT_P("0.0001", G1, 4, 184, 1, zxGRAY, 35);
+  FOR gpK FROM 0 TO 6 DO
+    gpX := 40 + 45 * gpK;
+    LINE_P(G1, gpX, 190, gpX, 193, zxBLK);
+    TEXTOUT_P(zxF(10 * gpK, 0), G1, gpX - 5, 194, 1, zxGRAY, 14);
+  END;
+  LINE_P(G1, 40, 190, 310, 190, zxBLK);
+  IF zxNP > 1 THEN
+    gpP := 190 - 25 * (LOG(MAX(zxGp(1), 0.0001)) + 4);
+    FOR gpK FROM 2 TO zxNG DO
+      gpY := 190 - 25 * (LOG(MAX(zxGp(gpK), 0.0001)) + 4);
+      LINE_P(G1, 40 + 0.45 * (gpK - 2), gpP, 40 + 0.45 * (gpK - 1), gpY, zxBLUE);
+      gpP := gpY;
+    END;
+    IF zxR == 28 THEN
+      // 10 times in every 2.5 units of time: 0.4 of a power of 10 for 1 of time
+      gpL := LOG(zxG0);
+      gpQ := (LOG(20) - gpL) / 0.4;
+      LINE_P(G1, 40, 190 - 25 * (gpL + 4), 40 + 4.5 * gpQ, 190 - 25 * (LOG(20) + 4), zxMAG);
+    END;
+    TEXTOUT_P("Up one line = 10 times wider.  Across: time.", G1, 48, 20, 1, zxGRAY, 262);
+  ELSE
+    TEXTOUT_P("One path has no gap.  Menu has twins and a cloud.", G1, 48, 20, 1, zxGRAY, 262);
+  END;
+  IF zxRun == 1 THEN
+    TEXTOUT_P("The paths are running: any key or tap stops them", G1, 4, 205, 1, zxFOOT, 312);
+  ELSE
+    TEXTOUT_P("Magenta line: 10 times wider every 2.5 of time.  Esc = quit", G1, 4, 205, 1, zxFOOT, 312);
+  END;
+  RECT_P(G1, 0, 218, 319, 239, zxWHT, zxWHT);
+  zxBandText();
+  BLIT_P(G0, 0, 0, G1);
+  zxKeys();
+END;
+
+// The page for the view as it stands.
+zxDraw()
+BEGIN
+  IF zxView == 2 THEN zxGapPage(); ELSE zxWings(); END;
+END;
+
+
+// ------------------------------------------------------------
+// THE KEYS, THE FINGER AND THE MENU
+// ------------------------------------------------------------
+
+// Soft key +10: 10 units of time at once, 1,000 steps, with the page
+// drawn again after each unit.  A run ends at t = 60.
+zxJump()
+BEGIN
+  LOCAL jmK, jmJ;
+  IF zxT > 50 THEN
+    zxNote := "A run ends at t = 60, so +10 was not done.  New starts another.";
+    RETURN 0;
+  END;
+  FOR jmK FROM 1 TO 10 DO
+    FOR jmJ FROM 1 TO 10 DO zxStep10(); END;
+    IF jmK < 10 THEN zxDraw(); END;
+  END;
+  RETURN 1;
+END;
+
+// A tap on the picture of the wings: the paths start again at the
+// place touched, with y = x.  x goes from -20 to 20 and z from 1 to
+// 50; a tap outside is brought to the edge.
+zxPress(prX, prY)
+BEGIN
+  zxDrain();
+  IF zxView == 2 THEN RETURN 0; END;
+  zxSX := ROUND(MIN(20, MAX(-20, (prX - 160) / 7)), 1);
+  zxSZ := ROUND(MIN(50, MAX(1, (200 - prY) / 3.6)), 1);
+  zxSY := zxSX;
+  zxStart();
+  RETURN 1;
+END;
+
+// Soft key New: a start drawn at random, x and y from -15 to 15 and
+// z from 10 to 40, each to 1 decimal.
+zxNew()
+BEGIN
+  zxSX := RANDINT(-150, 150) / 10;
+  zxSY := RANDINT(-150, 150) / 10;
+  zxSZ := RANDINT(100, 400) / 10;
+  zxStart();
+END;
+
+@@HELP@@
+
+// Soft key Menu (and the Enter key).  Returns 0 for Quit.
+zxMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "LorenzLab", {"One path", "Twins, 0.001 apart", "A cloud of 20 paths",
+    IFTE(zxR == 28, "rho = 14: the paths settle", "rho = 28: chaos"), "Help", "Quit"});
+  zxAfter();
+  IF muI == 1 THEN zxNP := 1; zxStart(); END;
+  IF muI == 2 THEN zxNP := 2; zxStart(); END;
+  IF muI == 3 THEN zxNP := 20; zxStart(); END;
+  IF muI == 4 THEN
+    zxR := 42 - zxR;
+    zxStart();
+  END;
+  IF muI == 5 THEN zxHelp(); END;
+  IF muI == 6 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+zxInit()
+BEGIN
+  LOCAL inK;
+  // ---- house colors ----
+  zxBLUE := #003CC8h; zxMAG := #C800C8h; zxRED := #FF0000h;
+  zxGRN := #008C3Ch; zxORNG := #FF4500h; zxGRAY := #5A5A5Ah;
+  zxFOOT := #1E90FFh; zxGRID := #E1E4EBh; zxWHT := #FFFFFFh;
+  zxBLK := #000000h; zxLBLU := #DCE6FFh; zxLORG := #FFF0DCh;
+  // ---- a soft gray: the crosses, and the one line of the cloud ----
+  zxSoft := #969696h;
+  // ---- the angle unit: 1 when the calculator works in radians ----
+  zxUn := ASIN(1) / 1.5707963267949;
+  zxCO := MAKELIST(COS(0.523598775598 * inK * zxUn), inK, 1, 12);
+  zxSI := MAKELIST(SIN(0.523598775598 * inK * zxUn), inK, 1, 12);
+  zxR := 28; zxNP := 2; zxView := 1; zxRun := 0;
+  zxSX := 5; zxSY := 5; zxSZ := 20;
+  zxNote := ""; zxTX := -1; zxTY := -1;
+  zxStart();
+  ZX_VALS := {};
+END;
+
+@@WELCOME@@
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT LorenzLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
+  LOCAL mnX, mnY;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  zxInit();
+  zxWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    zxVals();
+    zxDraw();
+    zxNote := "";                        // a note lasts one frame
+    IF zxRun == 1 THEN
+      // the paths are running: ten steps, then one look for a key or
+      // a finger, and any key or tap stops the run
+      IF zxT > 59.95 THEN
+        zxRun := 0;
+        zxNote := "The run has ended at t = 60.  Soft key New starts another.";
+      ELSE
+        zxStep10();
+        mnK := GETKEY;
+        mnM := MOUSE;
+        mnM1 := mnM(1);
+        IF mnK > -1 OR SIZE(mnM1) > 0 THEN
+          zxRun := 0;
+          zxDrain();
+          REPEAT mnK := GETKEY; UNTIL mnK == -1;
+        END;
+      END;
+    ELSE
+      // wait for a key or a finger
+      REPEAT mnK := GETKEY; UNTIL mnK == -1;
+      zxDrain();
+      REPEAT
+        mnK := GETKEY;
+        mnM := MOUSE;
+        mnM1 := mnM(1);
+      UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+      // mnAct: 1 to 6 the soft keys
+      mnAct := 0;
+      IF SIZE(mnM1) > 0 THEN
+        mnX := mnM1(1); mnY := mnM1(2);
+        IF mnY >= 218 THEN
+          // the soft-key strip: six 53-px slots, left to right
+          zxDrain();
+          mnAct := MIN(6, IP(mnX / 53.4) + 1);
+        ELSE
+          IF mnY >= 16 THEN zxPress(mnX, mnY); ELSE zxDrain(); END;
+        END;
+      ELSE
+        // the keys
+        IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+        IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      END;
+      IF mnAct == 1 THEN
+        IF zxT > 59.95 THEN
+          zxNote := "The run has ended at t = 60.  Soft key New starts another.";
+        ELSE
+          zxRun := 1;
+        END;
+      END;
+      IF mnAct == 2 THEN zxJump(); END;
+      IF mnAct == 3 THEN zxNew(); END;
+      IF mnAct == 4 THEN zxView := 3 - zxView; END;
+      IF mnAct == 5 THEN zxHelp(); END;
+      IF mnAct == 6 THEN mnGo := zxMenu(); END;
+    END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in ZX_VALS.
+  zxVals();
+  mnS := "LorenzLab: " + IFTE(zxNP == 1, "one path", IFTE(zxNP == 2, "twins", "a cloud of 20")) + ", t = " + zxF(zxT, 1) +
+    IFTE(zxNP == 1, "", ", gap " + zxGs(zxGap())) + "; see ZX_VALS";
+  RETURN mnS;
+END;
