@@ -566,3 +566,33 @@ This targeted Section I installment is READY_FOR_REVIEW for the existing technic
 Roger instructed ChatGPT to keep working after the introductory pass. Owner: ChatGPT, existing exclusive editorial reading-file scope on private branch chatgpt/T-015-part1-prose, editorial/manuscript/part2/. All seventeen current Section II chapters are included in this targeted prose, clarity and interpretation pass. Source versions/blobs: II.1 v5 22f5321bd0561b775a455bf7b198734b073c2464; II.2 v3 080e7aadcf5e937f81edff2b473c21db87d7835f; II.3 v3 7f8e933ebcd2764b7a1cfabed26d412fc0c63d61; II.4 v3 9d750617077d6a5a10fdfb632c8b3ec684ce07e3; II.5 v3 d27c6a1e94a961befb98957e319def14694fa31f; II.6 v3 8a1c98ecc833ab02a918aa5227115813d40de9cb; II.7 v3 8adbe721ffe0300a92705e6ff8b753fdd5c11fc3; II.8 v3 0e90936b3bcfe3b3a20a8776bc102080a28afc89; II.9 v3 ca64ba1858b09c05690ffbc253fc4abc230a3d1d; II.10 v3 d293b19520f1e1a038cff730625278e4b61c8aa4; II.11 v4 cf4659bb09b39952d5c35cf2b88740e0c16fd402; II.12 v4 04e53b6f772b86bd15ea76ce6d91dc3d6740e0bb; II.13 v3 07a382f60d23fda4cce379e08b886b74d545b3d1; II.14 v4 08904c8856dbfc3003a9b9b5cc754934a74fb956; II.15 v3 f65feb9ac1b6f31d780eb76318590ecf55c1ae52; II.16 v3 aa1e291853e095744969fc5959b5e50220b98791; II.17 v3 a4a0e5e95d0d2969adca95b881a22c325470ff87.
 
 Read each full current chapter and its provenance/review notes before proposing changes. Preserve existing examples, historical material, figures, numerical results and source-based operating instructions; document independently confirmed numerical corrections explicitly. Improve novice explanations, notation, assumptions, result interpretation and contextual p-values only where relevant; likelihood-ratio and Bayesian examples do not acquire invented tests. Internal reviewers stage non-overlapping proposals locally and do not write GitHub. Lead ChatGPT reviews each change and writes complete next-version reading files, with source checks and exact readback. No calculator code, canonical source/build, active whole-book manifest/pin or publisher DOCX changes. Preserve the other sections' concurrent work. Acceptance for this installment is targeted editorial review and a concrete technical-review handoff, not full chapter publication acceptance. T-020 ACTIVE.
+
+## T-020 — Section II final voice and interpretation installment delivered, December 9, 2026
+
+Owner: ChatGPT, existing private editorial scope on chatgpt/T-015-part1-prose. All seventeen complete Section II next-version files are saved and exact readback verified. This installment is READY_FOR_REVIEW for the existing technical-review and coordinated-assembly process; broader T-020 remains ACTIVE. Private manuscript prose is not reproduced in this queue.
+
+| Chapter | Complete revised filename | Saving commit |
+|---|---|---|
+| II.1 | ch01_integrated_reading_draft_v6.md | 6a9eb1feed0bd48df10f1b2c19e3ba3a5f040044 |
+| II.2 | ch02_integrated_reading_draft_v4.md | 257b45fff6a6e19ee8b936d27f3aa0bbf6c16e96 |
+| II.3 | ch03_integrated_reading_draft_v4.md | c0a03b8645c1230b7b1c7508ea4859caa2858b41 |
+| II.4 | ch04_integrated_reading_draft_v4.md | 5a324fe3b35331d97ff240ae87b0adaf4ca5c78b |
+| II.5 | ch05_integrated_reading_draft_v4.md | 2262993b3a982ec21073a177bf4a7a2b837f7599 |
+| II.6 | ch06_integrated_reading_draft_v4.md | dd2b645bcbf442874aaad8a020cdf6c664d4221b |
+| II.7 | ch07_integrated_reading_draft_v4.md | d7e38a8dc08390fc80daea49b05a7dbaadabb3f5 |
+| II.8 | ch08_integrated_reading_draft_v4.md | 67d29f2618889b221efaedb4490b65db35a0177b |
+| II.9 | ch09_integrated_reading_draft_v4.md | daf0a96dafe8d5c357009f3c8ded0fc5ac431b06 |
+| II.10 | ch10_integrated_reading_draft_v4.md | ec3e3a46b6db7806e6bca3309a08a3af37d2694b |
+| II.11 | ch11_integrated_reading_draft_v5.md | ca7268e1b4d7ba553aab795408b3d729163f8cf4 |
+| II.12 | ch12_integrated_reading_draft_v5.md | 1a2434b3fad0f8b52c47a7025618ab2c9cacf3c3 |
+| II.13 | ch13_integrated_reading_draft_v4.md | 9dc4f0a56d9f378e2f9bf95692cfe4fdfb2743cd |
+| II.14 | ch14_integrated_reading_draft_v5.md | 4615dfde789ef0115fb0ba7d22b0249044fe44a4 |
+| II.15 | ch15_integrated_reading_draft_v4.md | 899d70e41c35d3d8d180dfa0ed66a0de5d86cd45 |
+| II.16 | ch16_integrated_reading_draft_v4.md | 703046b5694756f1abdbc076c1011269a667801d |
+| II.17 | ch17_integrated_reading_draft_v4.md | eb2a3512bc436e227e8219ff1b6b08094760b302 |
+
+The private audit SECTION_II_FINAL_VOICE_REVIEW_2026-12-09.md is saved at commit 26e3d49da3e96982524c9413237a394a88561815, blob 0d00332d504247f146ef947f04a547c6dc0bc9db; SECTION_II_FINAL_VOICE_RECEIPTS_2026-12-09.json at commit 18507ccc2131a812701a621678f111f733ca6eb2, blob 13874a4fc9cc8fc87e1156d3e6177eb6c1bbbf3a. Both are under editorial/manuscript/audit/ in metcalfdds/statisticles-manuscript. They contain the full current selection, source/output IDs, 564 targeted replacements, review evidence, explicit caption exceptions and concrete source/device/technical gates.
+
+All 102 figure asset occurrences and 636 table rows remain. Seven captions were corrected without altering image assets; two operating-guide contradictions were repaired using existing checked documentation. Independent follow-up reviews of the sampling and age/calibration chapters were incorporated. No new calculator execution, code change, active pin change, canonical build or publisher-document edit occurred.
+
+The designated integrator should use these full Section II files with the current Section I selection, latest complete Section III case sequence, approved front matter, references and appendices, after checking for intervening work. The whole-book entry point remains at blob e97383210ba9bccee2c51044e21cd2f9f3a08ab4 and points to pinned reading inputs v20. The next coordinated assembly must reconcile the pending editorial selections. Claude retains code, technical/device validation and canonical integration/build ownership. Next prose priority is current Section IV, then V/VI, with a fresh scope check. This delivery is targeted editorial completion, not full technical or publication acceptance.
