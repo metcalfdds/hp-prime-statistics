@@ -20,6 +20,7 @@ A program of the main set changed, so the starter pack (v37) and the Prime Loade
 | `../../starter-pack/HP_Prime_Statistics_Starter_Pack_v37.zip`, `pack_v37_output.txt`, `pack_v37_sha256.txt` | starter pack v37, built with `--checked` ("checked files: 64 of 64"); v36 left `starter-pack/` |
 | `pack_compare.py`, `pack_compare_output.txt` | v37 beside v36: every file but FinanceLab's and the instructions is v36's, byte for byte |
 | `make_v3d.py`, `build_loader_v3d_output.txt`, `../../prime-loader/tests/test_loader_v3d_output.txt` | the Prime Loader v3d, v3c's page built from pack v37, and its test |
+| `pages_a11y_output.txt` | `tools/pages_a11y_v1.js` on the Prime Loader v3d and the Data Loader: 32 PASS, 0 FAIL |
 | `current_check_output.txt` | `tools/current_check_v1.py`: one labeled file for each program, the pack, the Loader and the Data Loader agree |
 | `make_docs_r79.py` | writes FinanceLab beta ver11, pack v37 and the Loader v3d into the READMEs, the test status and CLAUDE.md |
 

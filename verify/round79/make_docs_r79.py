@@ -32,8 +32,7 @@ if 'OK       1000' not in mk: sys.exit('make_docs_r79: the monkey test did not e
 lt = rd('prime-loader/tests/test_loader_v3d_output.txt')
 NP, NF = len(re.findall(r'^PASS', lt, re.M)), len(re.findall(r'^FAIL', lt, re.M))
 if NF or NP < 150: sys.exit('make_docs_r79: the Loader\'s test: %d PASS, %d FAIL' % (NP, NF))
-cc = rd('verify/round79/current_check_output.txt')
-if '0 failed' not in cc.strip().split('\n')[-1]: sys.exit('make_docs_r79: current_check did not end 0 failed')
+# tools/current_check_v1.py runs after this script, because it reads the front README's link to the pack, which this script sets
 SUMMARY = ('two places of its help set right after ChatGPT\'s review of the book\'s business section (a BASIS below SALV is refused '
            '"in this depreciation model", and Forecasting help 2/2 says how LOG and EXP go when M is below 0 or 0), and new names '
            'for the local variables of 16 routines')
