@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""make_starter_pack_v8.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+"""make_starter_pack_v9.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+
+v9 (9 Dec 2026, round 76): HOW TO RUN A PROGRAM.  The instructions said "In the Program Catalog, tap the program, then tap
+Run", and a tap on a program's name opens the program's text (the editor, with Check at the bottom right) instead of
+running it (Roger's iPad and the Virtual Calculator, 9 Dec 2026).  They now say to move the highlight with the up and down
+arrow keys and tap Run, and what to do after a tap on the name.  Nothing else is different
+(verify/round76/make_round76.py made this file from v8).
 
 v8 (29 Nov 2026, round 30): THE COUNT.  The instructions told the student that the bonus is "not one of the 31
 Statisticles", a number typed into v7, and round 30 took five programs into programs/ (OCLab, BayesLab, RegressLab,
@@ -367,7 +373,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'https://github.com/metcalfdds/hp-prime-statistics', '']
     else:
         L += ['# Starter pack for the Virtual Calculator', '',
-              '*%s, %s. Built by `tools/make_starter_pack_v8.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
+              '*%s, %s. Built by `tools/make_starter_pack_v9.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
               % (ver, today), '',
               'All %d programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: '
               'no Connectivity Kit, no copying and pasting. Download **[%s](%s/%s)** (one file).'
@@ -393,11 +399,13 @@ def instructions(ver, today, table, zname, plain, sample=None):
           ' label out of every name.', '']
     if all(t.get('checked') for t in table + bon):
         L += [hd('Run a program'),
-              '- In the Program Catalog, tap the program, then tap Run. Or type its name in Home (the list below;'
+              '- In the Program Catalog, move the highlight to the program with the up and down arrow keys, then tap'
+              ' Run. Do not tap the program\'s name, because a tap opens the program\'s text instead of running the'
+              ' program; if that happens, press Esc, then tap Run. Or type its name in Home (the list below;'
               ' the name to type has no label) and press Enter. Nothing to check or compile first: every file in'
               ' this pack was checked on the Virtual Calculator before it was packed.',
               '- If a program ever says Syntax Error, or Run does nothing (a different version of the Virtual'
-              ' Calculator may want to compile it again): tap it, tap Edit, tap Check, tap OK, press Esc, then tap'
+              ' Calculator may want to compile it again): move the highlight to it, tap Edit, tap Check, tap OK, press Esc, then tap'
               ' Run. Once is enough.']
     else:
         L += [hd('The first time you run each program'),
@@ -446,7 +454,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'made LF, trailing blank lines dropped): the file in `programs/` (or, for the bonus, `extras/sudoku/`) it was built from. Every file in the '
               'zip was read back and matched its source before the zip was written.*', '',
               '## Building it again', '',
-              '`python3 tools/make_starter_pack_v8.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
+              '`python3 tools/make_starter_pack_v9.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
               'number, after a program changes. The tool names each file,' % next_ver(ver) + ' checks the names, builds with hp-prime-kit (MIT, '
               '[JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix '
               'from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With '
