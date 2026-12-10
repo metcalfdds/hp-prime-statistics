@@ -95,4 +95,4 @@ The gate (`tools/ppl_gate_v1e.py`) finds the kit only as a zip, `Community_Libra
 
 ## Files from the author's computer
 
-His working folder is `D:\HP-Prime` on Rogers-HP. The cheap route for a batch of files is one zip in Dropbox, fetched with the Dropbox connector's download link and `curl` (the link is single-use; one GET, no HEAD). The environment's network policy must allow `*.dropboxusercontent.com`, which the author sets under the environment's Network access. Extract into a fresh folder in the scratchpad, never into the repository.
+His working folder is `D:\HP-Prime` on Rogers-HP. The quickest route for a batch of files is one zip in Dropbox, fetched with the Dropbox connector's download link and `curl` (the link is single-use; one GET, no HEAD). The environment's network policy must allow `*.dropboxusercontent.com`, which the author sets under the environment's Network access. Extract into a fresh folder in the scratchpad, never into the repository.
