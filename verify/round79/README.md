@@ -14,7 +14,7 @@ A program of the main set changed, so the starter pack (v37) and the Prime Loade
 | `make_financelab_ver11.py` | builds beta ver11 from beta ver10 by 8 exact replacements and new prefixes for the locals of 16 routines (127 names) |
 | `gate_FinanceLab_beta_ver11.txt` | the gate: PASS, with the same counts of notes and warnings as beta ver10's |
 | `make_verify_ver11.py`, `verify_w_part.py`, `../verify_FinanceLab_beta_ver11.py`, `../verify_FinanceLab_beta_ver11_output.txt` | the verify script, written from beta ver10's with a part W, and its output |
-| `monkey_FinanceLab_beta_ver11.txt` | the monkey test: 1,000 runs of 120 random events, 1,000 OK |
+| `monkey_FinanceLab_beta_ver11.txt`, `monkey_ver11_a.jsonl`, `monkey_ver11_b.jsonl`, `monkey_merge.py` | the monkey test: 1,000 runs of 120 random events, 1,000 OK, run in two halves by `tools/monkey_chunks_v1.py`, which writes each run as it ends, because the container was restarted twice while `monkey_v1b.py` ran in one piece; the seeds are `monkey_v1b.py`'s own |
 | `vc_record_r79.txt`, `vc_check_ver11.png`, `vc_tour.py`, `vc_financelab_ver11/` | the Check and the tour on the Virtual Calculator: the record, the tour's script, 20 captures and the tour's log |
 | `checked/FinanceLab_beta_ver11_checked.zip`, `make_checked_zip.py`, `make_checked_zip_output.txt` | the file that the Virtual Calculator wrote back after Check, collected before anything ran; it is also the checked file of starter pack v37 |
 | `../../starter-pack/HP_Prime_Statistics_Starter_Pack_v37.zip`, `pack_v37_output.txt`, `pack_v37_sha256.txt` | starter pack v37, built with `--checked` ("checked files: 64 of 64"); v36 left `starter-pack/` |
