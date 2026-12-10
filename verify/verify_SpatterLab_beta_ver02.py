@@ -282,10 +282,12 @@ mine = set(n.lower() for n in heads + fvars if n != 'SpatterLab')
 theirs = {}
 others = [f for f in fleet if 'SpatterLab' not in f]
 for p_ in others:
-    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', io.open(p_, encoding='utf-8', errors='ignore').read())):
+    # the other program's code, without its comments: a credit that names this program is no clash (round 77)
+    oc_ = '\n'.join(l_.split('//')[0] for l_ in io.open(p_, encoding='utf-8', errors='ignore').read().split('\n'))
+    for w_ in set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', oc_)):
         if w_.lower() in mine or w_.lower() in ('sx_vals', 'spatterlab'): theirs.setdefault(w_.lower(), []).append(os.path.basename(p_))
-check('S7 none of SpatterLab\'s %d routines, %d variables of the file, SX_VALS and SpatterLab is spelled, ignoring case, like any word of the '
-      'other %d programs' % (len(heads), len(fvars), len(others)), not theirs and len(others) >= 68, theirs)
+check('S7 none of SpatterLab\'s %d routines, %d variables of the file, SX_VALS and SpatterLab is spelled, ignoring case, like any word of the code of the '
+      'other %d programs (their comments left out)' % (len(heads), len(fvars), len(others)), not theirs and len(others) >= 68, theirs)
 called = set(re.findall(r'\b(sx[A-Za-z0-9]*)\(', code))
 defined = set(n for n in heads if n.startswith('sx'))
 check('S8 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),

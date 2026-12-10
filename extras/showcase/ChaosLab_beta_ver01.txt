@@ -1,0 +1,1076 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// CHAOSLAB - beta ver01
+// A showcase of the HP Prime's graphics for the programmers' section
+//   of the Statisticles book: the chaos game.  A point jumps part of
+//   the way toward a corner that is drawn at random, again and again,
+//   and every place where it lands is marked.  Chance alone chooses
+//   each corner, and still a pattern appears: a triangle full of
+//   triangles, a carpet full of holes, a fern.  A finger drags a
+//   corner, and the pattern follows it.  A second page shows how the
+//   share of the moves that went toward each corner comes close to
+//   that corner's chance as the points pile up.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Fable 5.2 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) and on the
+//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
+//   verify_ChaosLab_beta_ver01.py checks every move against Python.
+//
+// Run ChaosLab() from the Program Catalog.  The list KG_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the rule's number (1 to 8), how many corners (4 moves for the
+//   fern), the fraction of the way that the point jumps (0 for the
+//   fern), how many points, the list of how many moves went toward
+//   each corner, the corners' pixels across, the corners' pixels
+//   down}.
+//
+// THE GAME
+//   A figure has n corners.  The point starts anywhere.  One move:
+//   a corner is drawn at random, and the point jumps the fraction r
+//   of the way from where it is toward that corner,
+//       new place = old place + r (corner - old place),
+//   and the new place is marked.  The eight rules:
+//     1  Triangle, r = 1/2: the Sierpinski triangle.
+//     2  Square, r = 1/2: no pattern at all.  The points fill the
+//        square evenly.
+//     3  Square, r = 1/2, and the corner that came up last may not
+//        come up again at once: a pattern appears.
+//     4  Pentagon, r = 0.618 (1 / the golden ratio): five small
+//        pentagons that just touch, each one made the same way.
+//     5  Hexagon, r = 2/3: six small hexagons that just touch.
+//     6  Carpet: the 4 corners of a square and the 4 middles of its
+//        sides, r = 2/3: the Sierpinski carpet.
+//     7  Fern: four moves, each a rule that turns, shrinks and shifts
+//        the point (below), with the chances 0.01, 0.85, 0.07, 0.07.
+//     8  Your own: 3 to 8 corners of a regular figure, and r from
+//        0.3 to 0.8.
+//   Every corner has the same chance, 1 / n, unless the menu loads
+//   corner A: then A's chance is 1/2 and the other corners share the
+//   other half.  The pattern keeps its shape, and the part of it
+//   near A gets more of the points.
+//   The fern's four moves, for a point (x, y):
+//     1  (0, 0.16 y)                                  chance 0.01
+//     2  (0.85 x + 0.04 y, -0.04 x + 0.85 y + 1.6)    chance 0.85
+//     3  (0.2 x - 0.26 y, 0.23 x + 0.22 y + 1.6)      chance 0.07
+//     4  (-0.15 x + 0.28 y, 0.26 x + 0.24 y + 0.44)   chance 0.07
+//   The fern is drawn lying on its side, with its root at the left:
+//   x runs from -2.182 to 2.656 and y from 0 to 9.998, and the pixel
+//   is (14 + 29.2 y, 112 - 29.2 (x - 0.237)).
+//   The first 10 points after a start are gray, because the point
+//   starts anywhere and needs a few moves to reach the pattern.
+//
+// HOW IT IS DRAWN (for programmers)
+//   The points are marked with PIXON_P in the graphic G2, which
+//   holds nothing else but the gray outline of the figure.  A frame
+//   is G2 copied into G1, with the corners (FILLPOLY_P discs of 12
+//   corners), the band of text and the footer drawn on top, and G1
+//   copied to the screen in one step, so the picture follows a
+//   finger without flicker.  While points are added, the page is
+//   drawn again after every 100 points, so the pattern is seen
+//   growing, and on the page of the shares the bars are seen settling.
+//   A corner is drawn with RANDINT when the chances are equal, and
+//   with RANDOM and the summed chances when they are not.  The
+//   angles are measured in the unit that the calculator is set to
+//   (ASIN(1) / 1.5707963267949 is 1 for radians), so the program
+//   draws the same in degrees.
+//
+// THE SOURCES (help pages 2 and 4)
+//   Barnsley, M. F. (1988), Fractals Everywhere, Academic Press,
+//   Boston: the book that made the chaos game known, with the fern
+//   and its four moves.  Not read: the year is the one in the
+//   catalogue of the Texas A&M University Libraries, and the fern's
+//   numbers are as they are widely given from it.
+//   Sierpinski, W. (1915), Sur une courbe dont tout point est un
+//   point de ramification, Comptes rendus de l'Academie des sciences
+//   160, 302-305: the triangle.  Not read.
+//   That the square with r = 1/2 fills evenly, and that the square
+//   with no corner twice, and the carpet with 8 points and r = 2/3,
+//   give patterns: Weisstein, E. W., "Chaos Game", MathWorld, and
+//   the page "Chaos game" of Wikipedia, both read on 9 Dec 2026.
+//   verify_ChaosLab_beta_ver01.py checks each of them by counting.
+//
+// CREDITS: written new.  Two programs in D:\HP-Prime play the chaos
+//   game on the Prime: the Sierpinski triangle in HP's workshop
+//   handout "Programming in HP PPL" (10,000 points, colored from red
+//   to blue), and Wes Loewer's IFS ver 0.2 (iterated function
+//   systems, the fern among them).  Both were looked at to see what
+//   each one draws, and none of their code is here.  The helpers for
+//   numbers, waits and pages are FieldLab's, with this program's
+//   prefix.
+//
+// beta ver01 (9 Dec 2026): first version.  Roger, 9 Dec 2026, 11:00:
+//   "Sure add them in--we want to show off the HP and your amazing
+//   work", of three more showcase programs: bloodstains (SpatterLab),
+//   this chaos game, and the Lorenz attractor.
+// ============================================================
+
+EXPORT KG_VALS;
+
+// ---- the rule: its number (1 to 8); how many corners (4 moves for
+//      the fern); the fraction of the way that the point jumps; 1
+//      when the corner that came up last may not come up again at
+//      once; 1 for the fern ----
+LOCAL kgRule, kgNC, kgRat, kgNoRp, kgFern;
+// ---- the corners' pixels; each corner's chance, and the chances
+//      summed up to that corner; each corner's color ----
+LOCAL kgCX, kgCY, kgPr, kgCu, kgCol;
+// ---- the point's pixel, not rounded; the fern's own x and y; the
+//      corner that came up last (0 at a start); the point's pixel
+//      before its last move, and the corner that had come up before
+//      that move (0 for the first move) ----
+LOCAL kgPX, kgPY, kgFX, kgFY, kgLast;
+LOCAL kgOX, kgOY, kgPv;
+// ---- how many points; how many moves went toward each corner ----
+LOCAL kgN, kgCnt;
+// ---- the settings: 1 when corner A is loaded; 1 when each corner
+//      has its own color; the view (1 the game, 2 the shares); 1
+//      when the last move is shown (after soft key Step) ----
+LOCAL kgLoad, kgByC, kgView, kgShow;
+// ---- the corners and the fraction of the rule "Your own" ----
+LOCAL kgOwnN, kgOwnR;
+// ---- the angle unit (1 for radians); a circle of 12 corners ----
+LOCAL kgUn, kgCO, kgSI;
+// ---- the house colors, the gray of the first 10 points, and the
+//      note of one frame ----
+LOCAL kgBLUE, kgMAG, kgRED, kgGRN, kgORNG, kgGRAY;
+LOCAL kgFOOT, kgGRID, kgWHT, kgBLK, kgLORG, kgLBLU;
+LOCAL kgWarm, kgNote;
+// ---- the place of the last tap ----
+LOCAL kgTX, kgTY;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- kgCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+kgCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number of this
+// program is below 1E12.
+kgF(fmV, fmD)
+BEGIN
+  RETURN kgCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The rule's short name, for the band and for the line that the
+// program returns.
+kgNm()
+BEGIN
+  LOCAL nmL;
+  nmL := {"Triangle", "Square", "Square, no corner twice", "Pentagon", "Hexagon", "Carpet", "Fern", "Your own rule"};
+  RETURN nmL(kgRule);
+END;
+
+// How far the point jumps, in words: "halfway to", "2/3 of the way
+// to", or the fraction as it was typed, "0.618 of the way to".
+kgWay()
+BEGIN
+  IF kgRat == 0.5 THEN RETURN "halfway to"; END;
+  IF kgRule == 5 OR kgRule == 6 THEN RETURN "2/3 of the way to"; END;
+  RETURN kgF(kgRat, 3) + " of the way to";
+END;
+
+// A corner's letter, A to H; for the fern, a move's number, 1 to 4.
+kgLt(ltK)
+BEGIN
+  IF kgFern == 1 THEN RETURN kgF(ltK, 0); END;
+  RETURN CHAR(64 + ltK);
+END;
+
+// The chance that the corner of the last move had, as text.  With
+// no corner twice, the corner before it was out, so each of the
+// other corners had the chance 1 / (n - 1).  With corner A loaded,
+// A had 1/2 and each other corner 1 / (2 (n - 1)).
+kgChT()
+BEGIN
+  IF kgFern == 1 THEN RETURN kgF(kgPr(kgLast), 2); END;
+  IF kgNoRp == 1 AND kgPv > 0 THEN RETURN "1/" + kgF(kgNC - 1, 0); END;
+  IF kgLoad == 1 THEN RETURN IFTE(kgLast == 1, "1/2", "1/" + kgF(2 * (kgNC - 1), 0)); END;
+  RETURN "1/" + kgF(kgNC, 0);
+END;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: waits and pages
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+kgDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every CHOOSE: empty the key buffer and wait for the finger to
+// lift.
+kgAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  kgDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in kgTX, kgTY).
+kgWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  kgDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  kgTX := -1; kgTY := -1;
+  IF SIZE(wm1) > 0 THEN kgTX := wm1(1); kgTY := wm1(2); wk := -1; END;
+  kgDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A page with a frame and a title.
+kgPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, kgWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+kgLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+kgPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, kgFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN kgWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE FIGURE AND THE CHANCES
+// ------------------------------------------------------------
+
+// The corners of a regular figure of pyN corners round the pixel
+// (pyX, pyY), pyR pixels from it, the first corner at the top and
+// the others clockwise.
+kgPoly(pyN, pyX, pyY, pyR)
+BEGIN
+  LOCAL pyK, pyA;
+  FOR pyK FROM 1 TO pyN DO
+    pyA := (6.28318530718 * (pyK - 1) / pyN - 1.5707963268) * kgUn;
+    kgCX(pyK) := ROUND(pyX + pyR * COS(pyA), 0);
+    kgCY(pyK) := ROUND(pyY + pyR * SIN(pyA), 0);
+  END;
+END;
+
+// The chances of the corners, and the chances summed up to each
+// corner.  Equal chances are 1 / n.  With corner A loaded, A's
+// chance is 1/2 and the other corners share the other half.  The
+// fern's four moves have their own chances.
+kgChances()
+BEGIN
+  LOCAL chK, chS;
+  FOR chK FROM 1 TO 8 DO
+    kgPr(chK) := 0;
+    IF chK <= kgNC THEN
+      IF kgLoad == 1 THEN
+        kgPr(chK) := IFTE(chK == 1, 0.5, 0.5 / (kgNC - 1));
+      ELSE
+        kgPr(chK) := 1 / kgNC;
+      END;
+    END;
+  END;
+  IF kgFern == 1 THEN
+    kgPr(1) := 0.01; kgPr(2) := 0.85; kgPr(3) := 0.07; kgPr(4) := 0.07;
+  END;
+  chS := 0;
+  FOR chK FROM 1 TO 8 DO
+    chS := chS + kgPr(chK);
+    kgCu(chK) := chS;
+  END;
+END;
+
+// The fern's point (kgFX, kgFY) as a pixel: the fern lies on its
+// side, with its root at the left.
+kgFPix()
+BEGIN
+  kgPX := 14 + 29.2 * kgFY;
+  kgPY := 112 - 29.2 * (kgFX - 0.237);
+END;
+
+// A fresh start: no points, the picture of the points (G2) empty
+// but for the gray outline of the figure, and the point at a place
+// drawn at random.
+kgClear()
+BEGIN
+  LOCAL clK, clJ;
+  DIMGROB_P(G2, 320, 240, kgWHT);
+  IF kgFern == 1 THEN
+    kgFX := 4 * RANDOM - 2;
+    kgFY := 10 * RANDOM;
+    kgFPix();
+  ELSE
+    FOR clK FROM 1 TO kgNC DO
+      clJ := IFTE(clK == kgNC, 1, clK + 1);
+      LINE_P(G2, kgCX(clK), kgCY(clK), kgCX(clJ), kgCY(clJ), kgGRID);
+    END;
+    kgPX := RANDINT(60, 260);
+    kgPY := RANDINT(40, 190);
+  END;
+  kgOX := kgPX; kgOY := kgPY;
+  kgN := 0; kgLast := 0; kgPv := 0; kgShow := 0;
+  kgCnt := MAKELIST(0, clK, 1, 8);
+END;
+
+// Sets rule srR with its corners in their own places, keeps the
+// settings that the rule allows, and starts afresh.
+kgSetRule(srR)
+BEGIN
+  kgRule := srR;
+  kgFern := 0; kgNoRp := 0; kgRat := 0.5; kgNC := 4;
+  IF srR == 1 THEN kgNC := 3; kgPoly(3, 160, 138, 112); END;
+  IF srR == 2 OR srR == 3 THEN
+    kgCX := {76, 244, 244, 76, 0, 0, 0, 0};
+    kgCY := {28, 28, 196, 196, 0, 0, 0, 0};
+  END;
+  IF srR == 3 THEN kgNoRp := 1; END;
+  IF srR == 4 THEN kgNC := 5; kgRat := 0.618; kgPoly(5, 160, 114, 86); END;
+  IF srR == 5 THEN kgNC := 6; kgRat := 2 / 3; kgPoly(6, 160, 110, 86); END;
+  IF srR == 6 THEN
+    kgNC := 8; kgRat := 2 / 3;
+    kgCX := {76, 160, 244, 244, 244, 160, 76, 76};
+    kgCY := {28, 28, 28, 112, 196, 196, 196, 112};
+  END;
+  IF srR == 7 THEN kgFern := 1; kgRat := 0; END;
+  IF srR == 8 THEN kgNC := kgOwnN; kgRat := kgOwnR; kgPoly(kgOwnN, 160, 110, 86); END;
+  // the rule with no corner twice and the fern keep their own chances
+  IF kgNoRp == 1 OR kgFern == 1 THEN kgLoad := 0; END;
+  IF kgFern == 1 THEN
+    kgCol := {kgORNG, kgGRN, kgBLUE, kgMAG, kgBLK, kgBLK, kgBLK, kgBLK};
+  ELSE
+    kgCol := {kgBLUE, kgMAG, kgGRN, kgORNG, #008CA0h, #6E00C8h, #8C5A00h, kgGRAY};
+  END;
+  kgChances();
+  kgClear();
+END;
+
+
+// ------------------------------------------------------------
+// THE MOVES
+// ------------------------------------------------------------
+
+// One move of the game: draws a corner at random, moves the point,
+// and counts the move.  Returns the corner.  The point's place
+// before the move stays in kgOX, kgOY.
+kgMove()
+BEGIN
+  LOCAL mvC, mvU, mvX;
+  IF kgNoRp == 1 AND kgLast > 0 THEN
+    // any corner but the last one, each with the same chance
+    mvC := RANDINT(1, kgNC - 1);
+    IF mvC >= kgLast THEN mvC := mvC + 1; END;
+  ELSE
+    IF kgLoad == 0 AND kgFern == 0 THEN
+      mvC := RANDINT(1, kgNC);
+    ELSE
+      // the first corner whose summed chance is above the number drawn
+      mvU := RANDOM;
+      mvC := 1;
+      WHILE mvC < kgNC AND mvU >= kgCu(mvC) DO mvC := mvC + 1; END;
+    END;
+  END;
+  kgOX := kgPX; kgOY := kgPY; kgPv := kgLast;
+  IF kgFern == 1 THEN
+    mvX := kgFX;
+    IF mvC == 1 THEN
+      kgFX := 0;
+      kgFY := 0.16 * kgFY;
+    END;
+    IF mvC == 2 THEN
+      kgFX := 0.85 * mvX + 0.04 * kgFY;
+      kgFY := -0.04 * mvX + 0.85 * kgFY + 1.6;
+    END;
+    IF mvC == 3 THEN
+      kgFX := 0.2 * mvX - 0.26 * kgFY;
+      kgFY := 0.23 * mvX + 0.22 * kgFY + 1.6;
+    END;
+    IF mvC == 4 THEN
+      kgFX := -0.15 * mvX + 0.28 * kgFY;
+      kgFY := 0.26 * mvX + 0.24 * kgFY + 0.44;
+    END;
+    kgFPix();
+  ELSE
+    kgPX := kgPX + kgRat * (kgCX(mvC) - kgPX);
+    kgPY := kgPY + kgRat * (kgCY(mvC) - kgPY);
+  END;
+  kgLast := mvC;
+  kgN := kgN + 1;
+  kgCnt(mvC) := kgCnt(mvC) + 1;
+  RETURN mvC;
+END;
+
+// Marks the point in the picture of the points (G2): gray for the
+// first 10 points, then the color of the corner that came up, or
+// blue.
+kgDot(dtC)
+BEGIN
+  LOCAL dtK;
+  dtK := kgBLUE;
+  IF kgByC == 1 THEN dtK := kgCol(dtC); END;
+  IF kgN <= 10 THEN dtK := kgWarm; END;
+  PIXON_P(G2, ROUND(kgPX, 0), ROUND(kgPY, 0), dtK);
+END;
+
+// Soft key Step: one move, shown on the page of the game with the
+// line along which the point jumped.
+kgStep1()
+BEGIN
+  LOCAL stC;
+  IF kgN + 1 > 20000 THEN
+    kgNote := "The picture holds 20,000 points at most, so none were added.";
+    RETURN 0;
+  END;
+  kgView := 1;
+  stC := kgMove();
+  kgDot(stC);
+  kgShow := 1;
+  RETURN 1;
+END;
+
+// The numbers for Home.
+kgVals()
+BEGIN
+  LOCAL vlK;
+  KG_VALS := {kgRule, kgNC, kgRat, kgN, MAKELIST(kgCnt(vlK), vlK, 1, kgNC),
+    MAKELIST(IFTE(kgFern == 1, 0, kgCX(vlK)), vlK, 1, kgNC), MAKELIST(IFTE(kgFern == 1, 0, kgCY(vlK)), vlK, 1, kgNC)};
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGES
+// ------------------------------------------------------------
+
+// A disc of 12 corners round (dsX, dsY) in G1.
+kgDisc(dsX, dsY, dsR, dsC)
+BEGIN
+  LOCAL dsK, dsP;
+  dsP := MAKELIST({dsX + dsR * kgCO(dsK), dsY - dsR * kgSI(dsK)}, dsK, 1, 12);
+  FILLPOLY_P(G1, dsP, dsC);
+END;
+
+// A ring of 12 corners round (rnX, rnY) in G1.
+kgRing(rnX, rnY, rnR, rnC)
+BEGIN
+  LOCAL rnK, rnJ;
+  FOR rnK FROM 1 TO 12 DO
+    rnJ := IFTE(rnK == 12, 1, rnK + 1);
+    LINE_P(G1, rnX + rnR * kgCO(rnK), rnY - rnR * kgSI(rnK), rnX + rnR * kgCO(rnJ), rnY - rnR * kgSI(rnJ), rnC);
+  END;
+END;
+
+// The line under the picture of the game, in G1: after soft key
+// Step, what the point did in the last move; otherwise the keys.
+kgBase()
+BEGIN
+  IF kgShow == 1 THEN
+    IF kgFern == 1 THEN
+      TEXTOUT_P("The point jumped from the black dot to the red ring.", G1, 4, 205, 1, kgMAG, 312);
+    ELSE
+      TEXTOUT_P("The point jumped " + kgWay() + " " + kgLt(kgLast) + ", to the red ring.", G1, 4, 205, 1, kgMAG, 312);
+    END;
+    RETURN 0;
+  END;
+  IF kgFern == 1 THEN
+    TEXTOUT_P("+ = 100 points, - = clear, Ent = menu, Esc = quit", G1, 4, 205, 1, kgFOOT, 312);
+  ELSE
+    TEXTOUT_P("+ = 100 points, - = clear, drag a corner, Ent = menu, Esc = quit", G1, 4, 205, 1, kgFOOT, 312);
+  END;
+  RETURN 0;
+END;
+
+// The band at the top of a page, in G1.
+kgBand(bdS, bdC)
+BEGIN
+  RECT_P(G1, 0, 0, 319, 15, kgWHT, kgWHT);
+  LINE_P(G1, 0, 15, 319, 15, kgGRID);
+  TEXTOUT_P(bdS, G1, 4, 2, 1, bdC, 312);
+END;
+
+// The text of the band for the page as it stands: the note of one
+// frame (orange), the corner of the last move and the chance that
+// it had (magenta), or the rule and the count of the points (gray).
+kgBandText()
+BEGIN
+  LOCAL btP;
+  IF DIM(kgNote) > 0 THEN kgBand(kgNote, kgORNG); RETURN 0; END;
+  btP := kgF(kgN, 0) + IFTE(kgN == 1, " point", " points");
+  IF kgView == 2 THEN
+    IF kgN == 0 THEN
+      kgBand("No points yet.  Each black line marks a chance.", kgGRAY);
+    ELSE
+      kgBand(btP + ".  Bars are shares, and black lines are chances.", kgMAG);
+    END;
+    RETURN 0;
+  END;
+  IF kgShow == 1 THEN
+    IF kgFern == 1 THEN
+      kgBand("Move " + kgF(kgN, 0) + ": rule " + kgLt(kgLast) + " of the fern came up.  Its chance was " + kgChT() + ".", kgMAG);
+    ELSE
+      kgBand("Move " + kgF(kgN, 0) + ": corner " + kgLt(kgLast) + " came up.  Its chance was " + kgChT() + ".", kgMAG);
+    END;
+    RETURN 0;
+  END;
+  IF kgN == 0 THEN
+    kgBand(kgNm() + ".  Soft key Step makes one move.", kgGRAY);
+    RETURN 0;
+  END;
+  IF kgFern == 1 THEN
+    kgBand("Fern: " + btP + ".  Each color is one of its four moves.", kgGRAY);
+    RETURN 0;
+  END;
+  IF kgLoad == 1 THEN
+    kgBand(kgNm() + ": " + btP + ".  Corner A's chance is 1/2.", kgGRAY);
+  ELSE
+    kgBand(kgNm() + ": " + btP + ".  A finger drags a corner.", kgGRAY);
+  END;
+  RETURN 0;
+END;
+
+// The soft keys.
+kgKeys()
+BEGIN
+  DRAWMENU({"Step", "+1,000", "Rule", IFTE(kgView == 2, "Game", "Shares"), "Help", "Menu"});
+END;
+
+// The page of the game: the points, the corners (a disc in each
+// corner's color, with its letter), and, after soft key Step, the
+// last move: a gray line from where the point was (a black dot)
+// toward the corner that came up, and a red ring where the point is
+// now.
+kgGame()
+BEGIN
+  LOCAL gmK;
+  DIMGROB_P(G1, 320, 240, kgWHT);
+  BLIT_P(G1, 0, 0, G2);
+  IF kgFern == 0 THEN
+    IF kgShow == 1 THEN LINE_P(G1, kgOX, kgOY, kgCX(kgLast), kgCY(kgLast), kgGRAY); END;
+    FOR gmK FROM 1 TO kgNC DO
+      kgDisc(kgCX(gmK), kgCY(gmK), 7, kgCol(gmK));
+      TEXTOUT_P(kgLt(gmK), G1, kgCX(gmK) - 3, kgCY(gmK) - 6, 1, kgWHT, 10);
+    END;
+  END;
+  IF kgShow == 1 THEN
+    kgDisc(kgOX, kgOY, 2, kgBLK);
+    kgRing(kgPX, kgPY, 4, kgRED);
+    kgRing(kgPX, kgPY, 5, kgRED);
+  END;
+  kgBase();
+  RECT_P(G1, 0, 218, 319, 239, kgWHT, kgWHT);
+  kgBandText();
+  BLIT_P(G0, 0, 0, G1);
+  kgKeys();
+END;
+
+// The page of the shares: for each corner a bar as tall as the share
+// of the moves that went toward it, in the corner's color, with the
+// share above it, and a black line at the corner's chance.  The
+// scale runs from 0 to the next whole 20% above the largest share or
+// chance, with a gray line every 10% (every 20% above 40%).
+kgShares()
+BEGIN
+  LOCAL shK, shM, shT, shS, shW, shX;
+  LOCAL shY, shV;
+  DIMGROB_P(G1, 320, 240, kgWHT);
+  shM := 0;
+  FOR shK FROM 1 TO kgNC DO
+    shM := MAX(shM, kgPr(shK));
+    IF kgN > 0 THEN shM := MAX(shM, kgCnt(shK) / kgN); END;
+  END;
+  shT := MIN(1, 0.2 * CEILING(1.05 * shM / 0.2));
+  shS := IFTE(shT <= 0.4, 0.1, 0.2);
+  FOR shK FROM 0 TO ROUND(shT / shS, 0) DO
+    shY := 190 - ROUND(150 * shK * shS / shT, 0);
+    LINE_P(G1, 40, shY, 310, shY, kgGRID);
+    TEXTOUT_P(kgF(100 * shK * shS, 0) + "%", G1, 6, shY - 6, 1, kgGRAY, 32);
+  END;
+  shW := 270 / kgNC;
+  FOR shK FROM 1 TO kgNC DO
+    shX := 40 + (shK - 1) * shW;
+    IF kgN > 0 THEN
+      shV := kgCnt(shK) / kgN;
+      shY := 190 - ROUND(150 * shV / shT, 0);
+      IF shY < 190 THEN RECT_P(G1, ROUND(shX + 0.2 * shW, 0), shY, ROUND(shX + 0.8 * shW, 0), 190, kgCol(shK), kgCol(shK)); END;
+      TEXTOUT_P(kgF(100 * shV, 1) + "%", G1, ROUND(shX + 0.5 * shW, 0) - 17, shY - 13, 1, kgBLK, 36);
+    END;
+    shY := 190 - ROUND(150 * kgPr(shK) / shT, 0);
+    RECT_P(G1, ROUND(shX + 0.1 * shW, 0), shY, ROUND(shX + 0.9 * shW, 0), shY + 1, kgBLK, kgBLK);
+    TEXTOUT_P(kgLt(shK), G1, ROUND(shX + 0.5 * shW, 0) - 3, 193, 1, kgBLK, 10);
+  END;
+  LINE_P(G1, 40, 190, 310, 190, kgBLK);
+  TEXTOUT_P("+ = 100 points, - = clear, Ent = menu, Esc = quit", G1, 4, 205, 1, kgFOOT, 312);
+  RECT_P(G1, 0, 218, 319, 239, kgWHT, kgWHT);
+  kgBandText();
+  BLIT_P(G0, 0, 0, G1);
+  kgKeys();
+END;
+
+// The page for the view as it stands.
+kgDraw()
+BEGIN
+  IF kgView == 2 THEN kgShares(); ELSE kgGame(); END;
+END;
+
+// adM more points.  When adS is 1 the page is drawn again after
+// every 100 points, so the pattern is seen growing.  The picture
+// holds 20,000 points at most.
+// The first 10 points after a start go one by one through kgMove and
+// kgDot, which mark them gray.  After that the two plain cases have
+// a short loop of their own, because a G1 takes about 0.17 ms for
+// each statement and 1,000 points are 1,000 turns of the loop: a
+// figure whose corners have equal chances, and the fern.  The loops
+// do what kgMove and kgDot do, in the same order, and leave out
+// what only soft key Step shows.  The rule with no corner twice and
+// a loaded corner keep to kgMove and kgDot.
+kgAdd(adM, adS)
+BEGIN
+  LOCAL adK, adC, adL, adQ, adJ, adU;
+  LOCAL adX;
+  IF kgN + adM > 20000 THEN
+    kgNote := "The picture holds 20,000 points at most, so none were added.";
+    RETURN 0;
+  END;
+  kgShow := 0;
+  adQ := adM;
+  WHILE adQ > 0 AND kgN < 10 DO
+    adC := kgMove();
+    kgDot(adC);
+    adQ := adQ - 1;
+  END;
+  // the colors of the points: one for each corner, or all blue
+  adL := kgCol;
+  IF kgByC == 0 THEN adL := MAKELIST(kgBLUE, adK, 1, 8); END;
+  WHILE adQ > 0 DO
+    adJ := MIN(100, adQ);
+    IF kgFern == 1 THEN
+      FOR adK FROM 1 TO adJ DO
+        adU := RANDOM;
+        adX := kgFX;
+        IF adU < kgCu(2) THEN
+          IF adU < kgCu(1) THEN
+            adC := 1; kgFX := 0; kgFY := 0.16 * kgFY;
+          ELSE
+            adC := 2; kgFX := 0.85 * adX + 0.04 * kgFY; kgFY := -0.04 * adX + 0.85 * kgFY + 1.6;
+          END;
+        ELSE
+          IF adU < kgCu(3) THEN
+            adC := 3; kgFX := 0.2 * adX - 0.26 * kgFY; kgFY := 0.23 * adX + 0.22 * kgFY + 1.6;
+          ELSE
+            adC := 4; kgFX := -0.15 * adX + 0.28 * kgFY; kgFY := 0.26 * adX + 0.24 * kgFY + 0.44;
+          END;
+        END;
+        kgCnt(adC) := kgCnt(adC) + 1;
+        PIXON_P(G2, ROUND(14 + 29.2 * kgFY, 0), ROUND(112 - 29.2 * (kgFX - 0.237), 0), adL(adC));
+      END;
+      kgFPix();
+      kgLast := adC; kgN := kgN + adJ;
+    ELSE
+      IF kgLoad == 0 AND kgNoRp == 0 THEN
+        FOR adK FROM 1 TO adJ DO
+          adC := RANDINT(1, kgNC);
+          kgPX := kgPX + kgRat * (kgCX(adC) - kgPX);
+          kgPY := kgPY + kgRat * (kgCY(adC) - kgPY);
+          kgCnt(adC) := kgCnt(adC) + 1;
+          PIXON_P(G2, ROUND(kgPX, 0), ROUND(kgPY, 0), adL(adC));
+        END;
+        kgLast := adC; kgN := kgN + adJ;
+      ELSE
+        FOR adK FROM 1 TO adJ DO
+          adC := kgMove();
+          kgDot(adC);
+        END;
+      END;
+    END;
+    adQ := adQ - adJ;
+    IF adS == 1 AND adQ > 0 THEN kgDraw(); END;
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE FINGER, THE RULES AND THE MENU
+// ------------------------------------------------------------
+
+// A finger on the page of the game.  On a corner (16 pixels from its
+// middle or nearer), the corner follows the finger: at each new
+// place the points are cleared and 150 new ones are marked, so the
+// pattern is seen moving.  When the finger lifts, 850 more points
+// are marked, 100 at a time.  A corner stays 8 pixels from the sides of the screen,
+// below the band and above the footer.
+kgPress(prX, prY)
+BEGIN
+  LOCAL prM, prM1, prT, prI, prK, prD;
+  LOCAL prNX, prNY, prB, prMv;
+  IF kgView == 2 THEN kgDrain(); RETURN 0; END;
+  IF kgFern == 1 THEN
+    kgDrain();
+    kgNote := "The fern has no corners to drag.  Soft key Rule has the other rules.";
+    RETURN 0;
+  END;
+  prI := 0; prB := 257;
+  FOR prK FROM 1 TO kgNC DO
+    prD := (kgCX(prK) - prX) ^ 2 + (kgCY(prK) - prY) ^ 2;
+    IF prD < prB THEN prB := prD; prI := prK; END;
+  END;
+  IF prI == 0 THEN
+    kgDrain();
+    kgNote := "Put a finger on a corner, a disc with a letter, to drag it.";
+    RETURN 0;
+  END;
+  prT := TICKS; prNX := prX; prNY := prY; prMv := 0;
+  REPEAT
+    prNX := ROUND(MIN(311, MAX(8, prNX)), 0);
+    prNY := ROUND(MIN(196, MAX(24, prNY)), 0);
+    IF prNX <> kgCX(prI) OR prNY <> kgCY(prI) THEN
+      kgCX(prI) := prNX; kgCY(prI) := prNY;
+      kgClear();
+      kgAdd(150, 0);
+      kgGame();
+      prMv := 1;
+    END;
+    prM := MOUSE;
+    prM1 := prM(1);
+    IF SIZE(prM1) > 0 THEN prNX := prM1(1); prNY := prM1(2); END;
+  UNTIL SIZE(prM1) == 0 OR TICKS - prT > 60000;
+  IF prMv == 1 THEN kgAdd(850, 1); END;
+  RETURN prMv;
+END;
+
+// The rule "Your own": how many corners, a whole number from 3 to 8,
+// and the fraction of the way, from 0.3 to 0.8 with 3 decimals at
+// most.  Cancel changes nothing, and a number outside its range is
+// refused with a note that says the range.  Returns 1 when both
+// numbers were taken.
+kgOwn()
+BEGIN
+  LOCAL owN, owR, owOK;
+  owN := kgOwnN; owR := kgOwnR;
+  owOK := INPUT({{owN,[0]}, {owR,[0]}}, "Your own rule", {"Corners:", "Fraction:"},
+    {"A whole number from 3 to 8", "From 0.3 to 0.8; 0.5 is halfway"});
+  kgAfter();
+  IF owOK == 0 THEN RETURN 0; END;
+  IF owN < 3 OR owN > 8 OR FP(owN) <> 0 THEN
+    kgNote := "The rule was not changed: corners are a whole number from 3 to 8.";
+    RETURN 0;
+  END;
+  IF owR < 0.3 OR owR > 0.8 THEN
+    kgNote := "The rule was not changed: the fraction goes from 0.3 to 0.8.";
+    RETURN 0;
+  END;
+  IF ROUND(owR, 3) <> owR THEN
+    kgNote := "The rule was not changed: type the fraction with 3 decimals at most.";
+    RETURN 0;
+  END;
+  kgOwnN := owN; kgOwnR := owR;
+  RETURN 1;
+END;
+
+// Soft key Rule: the menu of the eight rules.  Esc changes nothing.
+kgRuleMenu()
+BEGIN
+  LOCAL rlI;
+  rlI := 0;
+  CHOOSE(rlI, "The rule of the game", {"Triangle, halfway", "Square, halfway", "Square, no corner twice", "Pentagon, 0.618 of the way",
+    "Hexagon, 2/3 of the way", "Carpet: 8 points, 2/3", "Fern: 4 moves", "Your own corners and fraction"});
+  kgAfter();
+  IF rlI == 0 THEN RETURN 0; END;
+  IF rlI == 8 THEN
+    IF kgOwn() == 0 THEN RETURN 0; END;
+  END;
+  kgSetRule(rlI);
+  kgView := 1;
+  RETURN 1;
+END;
+
+// Menu, item 2: loads corner A, or makes the chances equal again.
+// The rule with no corner twice and the fern keep their own chances.
+kgSetLoad()
+BEGIN
+  IF kgFern == 1 THEN
+    kgNote := "The fern's four moves keep their own chances, so nothing changed.";
+    RETURN 0;
+  END;
+  IF kgNoRp == 1 THEN
+    kgNote := "With no corner twice the chances stay equal, so nothing changed.";
+    RETURN 0;
+  END;
+  kgLoad := 1 - kgLoad;
+  kgChances();
+  kgClear();
+  RETURN 1;
+END;
+
+// The five pages of help.  Esc on a page goes back to the picture.
+kgHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  kgPage("ChaosLab help 1/5: What you see", kgBLUE, kgLBLU);
+  kgLn("A figure has corners, and one point jumps about inside it. One", 30, kgBLK);
+  kgLn("move of the game: a corner is drawn at random, as with a die,", 43, kgBLK);
+  kgLn("and the point jumps part of the way toward that corner. Every", 56, kgBLK);
+  kgLn("place where the point lands is marked.", 69, kgBLK);
+  kgLn("Soft key Step makes one move and shows it: the black dot is", 87, kgMAG);
+  kgLn("where the point was, the gray line leads toward the corner that", 100, kgMAG);
+  kgLn("came up, and the red ring is where the point is now.", 113, kgMAG);
+  kgLn("Soft key +1,000 makes 1,000 moves, and the + key makes 100.", 131, kgBLUE);
+  kgLn("Chance alone chooses every corner, and still a pattern appears.", 144, kgBLUE);
+  kgLn("The first 10 points are gray, because the point starts anywhere", 162, kgGRAY);
+  kgLn("and needs a few moves to reach the pattern.", 175, kgGRAY);
+  hpK := kgPgEnd("1/5, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  kgPage("ChaosLab help 2/5: Why a pattern appears", kgBLUE, kgWHT);
+  kgLn("Take the triangle. A jump halfway toward corner A lands in the", 30, kgBLK);
+  kgLn("half-size triangle at corner A, wherever in the big triangle the", 43, kgBLK);
+  kgLn("point was. So every point lies in one of three half-size triangles,", 56, kgBLK);
+  kgLn("and the middle of the figure stays empty.", 69, kgBLK);
+  kgLn("The same is true inside each small triangle, and inside the", 87, kgMAG);
+  kgLn("smaller ones within it, without end. Each color shows the", 100, kgMAG);
+  kgLn("points that went toward one corner, and each colored part is a", 113, kgMAG);
+  kgLn("small copy of the whole picture.", 126, kgMAG);
+  kgLn("Waclaw Sierpinski described this triangle in 1915. Michael", 144, kgGRN);
+  kgLn("Barnsley named the game the chaos game, and his book", 157, kgGRN);
+  kgLn("Fractals Everywhere (1988) made it widely known.", 170, kgGRN);
+  hpK := kgPgEnd("2/5, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  kgPage("ChaosLab help 3/5: Chance and the long run", kgBLUE, kgWHT);
+  kgLn("Each corner of the triangle has the chance 1/3. After a few", 30, kgBLK);
+  kgLn("moves the shares of the three corners are uneven, and after", 43, kgBLK);
+  kgLn("thousands of moves each share is close to 1/3. Soft key Shares", 56, kgBLK);
+  kgLn("shows the shares as bars, with a black line at each chance.", 69, kgBLK);
+  kgLn("Menu, Chances: load corner A gives corner A the chance 1/2.", 87, kgMAG);
+  kgLn("The pattern keeps its shape, and the part near A gets more of", 100, kgMAG);
+  kgLn("the points. Chance decides how often a place is visited, and the", 113, kgMAG);
+  kgLn("rule decides which places can be visited.", 126, kgMAG);
+  kgLn("Rule, Square, halfway shows no pattern at all: the points fill the", 144, kgBLUE);
+  kgLn("square evenly. When the corner that came up last may not", 157, kgBLUE);
+  kgLn("come up again at once, a pattern appears.", 170, kgBLUE);
+  hpK := kgPgEnd("3/5, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  kgPage("ChaosLab help 4/5: The fern", kgBLUE, kgWHT);
+  kgLn("The fern has no corners. It has four moves, and each move", 30, kgBLK);
+  kgLn("turns the point, shrinks its distance, and shifts it. One move", 43, kgBLK);
+  kgLn("makes the stem, one makes the next smaller copy of the whole", 56, kgBLK);
+  kgLn("fern, and two make the two lowest leaflets.", 69, kgBLK);
+  kgLn("The chances are 0.01, 0.85, 0.07 and 0.07. The move with the", 87, kgGRN);
+  kgLn("chance 0.85 covers most of the fern, so it gets most of the", 100, kgGRN);
+  kgLn("points. With equal chances, a quarter of the points would land", 113, kgGRN);
+  kgLn("on the stem, and the rest of the fern would be thin.", 126, kgGRN);
+  kgLn("The numbers are Michael Barnsley's. The fern is drawn lying on", 144, kgMAG);
+  kgLn("its side, with its root at the left.", 157, kgMAG);
+  hpK := kgPgEnd("4/5, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  kgPage("ChaosLab help 5/5: How it is drawn", kgBLUE, kgWHT);
+  kgLn("The points are marked with PIXON_P in the graphic G2. A frame", 30, kgBLK);
+  kgLn("is G2 copied into G1, with the corners and the text drawn on", 43, kgBLK);
+  kgLn("top, and G1 copied to the screen in one step.", 56, kgBLK);
+  kgLn("A corner is drawn with RANDINT when the chances are equal,", 74, kgMAG);
+  kgLn("and with RANDOM and the summed chances when they are not.", 87, kgMAG);
+  kgLn("A finger drags a corner: at each new place the points are cleared", 105, kgBLUE);
+  kgLn("and 150 new ones are marked, so the pattern follows the finger.", 118, kgBLUE);
+  kgLn("KG_VALS in Home holds the rule, the corners, the number of", 136, kgGRN);
+  kgLn("points, and how many moves went toward each corner.", 149, kgGRN);
+  kgLn("Written new for the Prime. HP's handout Programming in HP", 167, kgORNG);
+  kgLn("PPL has a chaos game for the triangle, and Wes Loewer's IFS", 180, kgORNG);
+  kgLn("draws the fern; none of their code is here.", 193, kgORNG);
+  hpK := kgPgEnd("5/5, tap or key = back");
+  RETURN 0;
+END;
+
+// Soft key Menu (and the Enter key).  Returns 0 for Quit.
+kgMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "ChaosLab", {"Clear the points", IFTE(kgLoad == 1, "Chances: make them equal", "Chances: load corner A"),
+    IFTE(kgByC == 1, "Colors: all points blue", "Colors: one for each corner"), "Corners: put them back", "Help", "Quit"});
+  kgAfter();
+  IF muI == 1 THEN kgClear(); END;
+  IF muI == 2 THEN kgSetLoad(); END;
+  IF muI == 3 THEN
+    kgByC := 1 - kgByC;
+    kgClear();
+  END;
+  IF muI == 4 THEN kgSetRule(kgRule); END;
+  IF muI == 5 THEN kgHelp(); END;
+  IF muI == 6 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+kgInit()
+BEGIN
+  LOCAL inK;
+  // ---- house colors ----
+  kgBLUE := #003CC8h; kgMAG := #C800C8h; kgRED := #FF0000h;
+  kgGRN := #008C3Ch; kgORNG := #FF4500h; kgGRAY := #5A5A5Ah;
+  kgFOOT := #1E90FFh; kgGRID := #E1E4EBh; kgWHT := #FFFFFFh;
+  kgBLK := #000000h; kgLBLU := #DCE6FFh; kgLORG := #FFF0DCh;
+  // ---- the first 10 points after a start: a light gray ----
+  kgWarm := #B4B4B4h;
+  // ---- the angle unit: 1 when the calculator works in radians ----
+  kgUn := ASIN(1) / 1.5707963267949;
+  kgCO := MAKELIST(COS(0.523598775598 * inK * kgUn), inK, 1, 12);
+  kgSI := MAKELIST(SIN(0.523598775598 * inK * kgUn), inK, 1, 12);
+  kgCX := MAKELIST(0, inK, 1, 8); kgCY := MAKELIST(0, inK, 1, 8);
+  kgPr := MAKELIST(0, inK, 1, 8); kgCu := MAKELIST(0, inK, 1, 8);
+  kgCol := MAKELIST(0, inK, 1, 8); kgCnt := MAKELIST(0, inK, 1, 8);
+  kgLoad := 0; kgByC := 1; kgView := 1; kgShow := 0;
+  kgOwnN := 7; kgOwnR := 0.7;
+  kgPX := 160; kgPY := 112; kgFX := 0; kgFY := 0;
+  kgOX := 160; kgOY := 112; kgN := 0; kgLast := 0; kgPv := 0;
+  kgNote := ""; kgTX := -1; kgTY := -1;
+  kgSetRule(1);
+  KG_VALS := {};
+END;
+
+// The opening page.
+kgWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, kgWHT);
+  RECT_P(G1, 4, 4, 315, 235, kgORNG, kgLORG);
+  TEXTOUT_P("ChaosLab", G1, 14, 10, 3, kgBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, kgGRAY, 64);
+  TEXTOUT_P("A point jumps toward a corner that chance picks, again and", G1, 14, 38, 1, kgBLK, 292);
+  TEXTOUT_P("again, and every place where it lands is marked.", G1, 14, 51, 1, kgBLK, 292);
+  TEXTOUT_P("Chance alone chooses each corner, and still a pattern appears.", G1, 14, 71, 1, kgBLK, 292);
+  TEXTOUT_P("Touch a corner and drag it, and the pattern follows your finger.", G1, 14, 84, 1, kgBLK, 292);
+  TEXTOUT_P("A showcase of the Prime's graphics, for programmers: Help", G1, 14, 104, 1, kgGRN, 292);
+  TEXTOUT_P("page 5 tells how the picture is drawn.", G1, 14, 117, 1, kgGRN, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic or legal use.", G1, 14, 137, 1, kgORNG, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, kgFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  kgWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT ChaosLab()
+BEGIN
+  LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
+  LOCAL mnX, mnY;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  kgInit();
+  kgWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    kgVals();
+    kgDraw();
+    kgNote := "";                        // a note lasts one frame
+    // wait for a key or a finger
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    kgDrain();
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        // the soft-key strip: six 53-px slots, left to right
+        kgDrain();
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF mnY >= 16 THEN kgPress(mnX, mnY); ELSE kgDrain(); END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 50 THEN kgAdd(100, 1); END;                // + = 100 more points
+      IF mnK == 45 THEN kgClear(); END;                    // - = clear the points
+    END;
+    IF mnAct == 1 THEN kgStep1(); END;
+    IF mnAct == 2 THEN kgAdd(1000, 1); END;
+    IF mnAct == 3 THEN kgRuleMenu(); END;
+    IF mnAct == 4 THEN kgView := 3 - kgView; kgShow := 0; END;
+    IF mnAct == 5 THEN kgHelp(); END;
+    IF mnAct == 6 THEN mnGo := kgMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in KG_VALS.
+  kgVals();
+  mnS := "ChaosLab: " + kgNm() + ", " + kgF(kgN, 0) + IFTE(kgN == 1, " point", " points") + "; see KG_VALS";
+  RETURN mnS;
+END;
