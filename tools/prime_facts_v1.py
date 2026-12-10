@@ -131,6 +131,21 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      number, element by element; two lists of different lengths raise.  A minus sign before a list is still refused by
      the harness (write (0 - A), or put the sign on a number).
 
+ 17. DIM OF A LIST IS NOT ITS LENGTH, AND MOD IS WRITTEN BETWEEN ITS NUMBERS.  On the Virtual Calculator 2.4.2, build
+     2026-09-09, in small programs of our own (9 Dec 2026, the review of a printed manual of the Prime,
+     claude/HP_Prime_Complete_UG_Montgomery_review_2026-12-09_v1.md in the claude.ai Project): DIM({5,12,8,3,17}) gave
+     {1,1,1,1,1}, where SIZE gives 5 (DIM of a string is its length, as the fleet uses it); MOD(17,5) is "Syntax Error"
+     at Check and an error when run, where 17 MOD 5 gives 2; L1(0) is the last element of a list, as the harness has
+     it; and 1/3 + 1/4 inside a program is 0.583333333333, a decimal, as the harness has it.
+     MODELLED: DIM of a flat list of numbers gives a list of 1s of the same length; DIM of anything else is the
+     kit's; MOD( ... ) as a function raises "Syntax Error".
+ 18. "!=" IS A FACTORIAL AND A TEST, NOT "NOT EQUAL".  Same calculator and day: 3 != 4 gave 0 and 3 != 6 gave 1, because
+     the Prime reads "3 !" as 3 factorial and then "= 4" as a test, and a program with != passes Check.  The harness
+     reads != as "not equal" (Lessons Learned s14).  MODELLED: a file whose PPL code (outside strings, comments and
+     #PYTHON blocks) holds != is refused at load as not covered, so that a verify script or the monkey sees it; write
+     <> for "not equal".  (FOR i FROM 10 TO 1 STEP -1 makes no passes on the calculator, and none in the harness
+     either, so nothing is patched for it: count down with DOWNTO.)
+
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
 """
@@ -169,7 +184,11 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'arithmetic on lists is element by element: a list and a list of the same length, or a list and a number, with '
          '+, -, *, / and ^ ({1,2,3}*{10,20,30} = {10,40,90}; 28-{1,2,3} = {27,26,25}; {1,2,3}+{10,20,30} = {11,22,33}, not '
          'the six elements that the kit joined); two lists of different lengths are an error; a minus sign before a list '
-         'works on the calculator and is not modelled (Virtual Calculator, ListMath beta 1, 9 Dec 2026, round 78)']
+         'works on the calculator and is not modelled (Virtual Calculator, ListMath beta 1, 9 Dec 2026, round 78)',
+         'DIM of a flat list of numbers is a list of 1s, not the length (SIZE is); MOD(a, b) is "Syntax Error", '
+         'a MOD b is right (Virtual Calculator, 9 Dec 2026, a manual\'s programs tried)',
+         '!= is a factorial and a test on the Prime (3 != 4 is 0): a file with != in its PPL code is refused as '
+         'not covered (Virtual Calculator, 9 Dec 2026)']
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -429,6 +448,41 @@ def apply():
                 return old_(a, site)
             self._table[key_] = size
     R.Harness.__init__ = __init__
+    # fact 17: DIM of a list, and MOD as a function
+    init17 = R.Harness.__init__
+
+    def __init__17(self, *a, **k):
+        init17(self, *a, **k)
+        import hpkit.interp as KI
+        def dim(args, site):
+            if len(args) == 1 and isinstance(args[0], list) and all(isinstance(x, float) for x in args[0]):
+                return [1.0] * len(args[0])
+            return KI._b_dim(self, args)
+        def mod(args, site):
+            raise R.PPLError('Syntax Error: MOD is written between its two numbers (a MOD b), not as MOD(a, b) '
+                             '(prime_facts_v1, fact 17)')
+        self._table['DIM'] = dim
+        self._table['MOD'] = mod
+    R.Harness.__init__ = __init__17
+    # fact 18: != is a factorial and a test on the Prime
+    load17 = R.Harness.load_text
+
+    def load_ne(self, text, filename='<ppl>'):
+        inpy = False
+        for no, ln in enumerate(text.replace('\r\n', '\n').replace('\r', '\n').split('\n'), 1):
+            st = ln.strip()
+            if st.upper().startswith('#PYTHON'):
+                inpy = True; continue
+            if inpy:
+                if st.upper().startswith('#END'):
+                    inpy = False
+                continue
+            code_ = _re.sub(r'"[^"]*"', '""', ln).split('//')[0]
+            if '!=' in code_:
+                raise R.Unsupported('%s line %d: != is a factorial and a test on the Prime, not "not equal"; write <> '
+                                    '(prime_facts_v1, fact 18)' % (filename, no))
+        return load17(self, text, filename)
+    R.Harness.load_text = load_ne
     R.Harness._prime_facts_v1 = True
     return R
 
