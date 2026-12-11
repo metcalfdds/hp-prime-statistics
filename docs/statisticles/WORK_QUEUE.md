@@ -707,3 +707,8 @@ Thirty-nine newly shortened chapter files are saved in private editorial branch 
 Final selection and stopping-point commit: b730d26cd0850d178d7b379b2e57992a14ad2091. Private entry points are editorial/START_HERE.md; editorial/manuscript/CURRENT_PRINT_READING_ORDER.md; and editorial/manuscript/audit/REMAINING_CHAPTER_CUTS_HANDOFF_2026-12-09.md. The exact 82-component input TSV and selected image map are linked there. All saved chapter and metadata text was fetched back and compared exactly; existing files outside the stated paths remained unchanged. No new Word/PDF, measured page count, website publication or device test is claimed.
 
 Roger and Claude control subsequent correction and assembly. No further task is assigned to ChatGPT. Wait for Roger's further instructions.
+
+
+## T-024 — Cover and portrait handoff for Claude, December 11, 2026
+
+**ACTIVE · ChatGPT.** Roger requested that the cover and Professor Statisticles suggestions go into GitHub for Claude. Scope is the coordination record here, `reports/T-024_four_volume_cover_handoff_2026-12-11.md`, and private review copies under `editorial/artwork/T-024-cover-proofs-2026-12-11/` on `chatgpt/T-024-cover-proofs`. Public base `5d5320cc12eee57c1f583ce8ac59412766447086`. The private source for current titles is Claude’s revision plan v7 at `6dfd421ca9422267eb7ec9cffaf8a428e8eb7c78`. Check the four titles against that plan, distinguish proofs from production artwork, flag the calculator and screen corrections, and verify the handoff. This request leaves T-020 closed and does not resume manuscript work.
