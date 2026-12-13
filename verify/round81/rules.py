@@ -248,3 +248,140 @@ EXTRAFIT['ErrorRate'] = [
     ('not in the database, each profile is a random match with', 1, 296),
     ('P(at least one random match) = 1-(1-RMP)^N.', 1, 296),
     ('Expected random matches: N ' + TM + ' RMP.  When that is 1, P is 63.2', 1, 296)]
+
+# ------------------------------------------------------------------------------------------------------- FitCheck
+SELFWRAP = {}
+META['FitCheck'] = ('FITCHECK', 'ver03', 'ver04', 'first', None,
+    'A goodness-of-fit test\'s expected "shares" are "proportions": the menus read "My counts D1, proportions D2" and '
+    '"D1 counts, D2 proportions", the fit\'s title "My counts (D1), proportions (D2)", and the two message boxes, the '
+    'note and the help say "proportion"; equal shares are "equally likely" ("My counts D1, equally likely"), the words '
+    'that the source line already had ("every cell equally likely").  "Chance" is "probability" (the Castaneda page: '
+    '"It put the probability of so large a gap at"; the outlier help: "THE P is the probability"), and "chance selection '
+    'alone" is "random selection alone", the opinion\'s own words two lines above.',
+    ('1 Dec 2026', D2))
+REFLOW['FitCheck'] = True
+EXTRA['FitCheck'] = [
+    ('"FitCheck - beta ver03"', '"FitCheck - beta ver04"', 1),
+    ('goodness-of-fit test with shares 182 : 184?', 'goodness-of-fit test with proportions 182 : 184?', 1),
+    ('It put the chance of so large a gap at ', 'It put the probability of so large a gap at ', 1),
+    ('from chance selection alone.', 'from random selection alone.', 1),
+    ('"D2 must hold one expected share for each count in D1 (D1 has "', '"D2 must hold one expected proportion for each count in D1 (D1 has "', 1),
+    ('"Every share in D2 must be above 0 (a cell with share 0 would be impossible)."',
+     '"Every proportion in D2 must be above 0 (a cell with proportion 0 would be impossible)."', 1),
+    ('"My counts (D1), shares (D2)", "your counts, list D1; expected shares, list D2"',
+     '"My counts (D1), proportions (D2)", "your counts, list D1; expected proportions, list D2"', 1),
+    ('"The shares in D2 added up to "', '"The proportions in D2 added up to "', 1),
+    ('"My counts (D1), equal shares"', '"My counts (D1), equally likely"', 1),
+    ('"The share under "', '"The proportion under "', 1),
+    ('"Counts with equal shares: D1 = the observed count of each category."',
+     '"Counts, each category equally likely: D1 = the observed count of each category."', 1),
+    ('"Counts with your shares: D1 = the counts, D2 = each category\'s expected share, in the same order',
+     '"Counts with your proportions: D1 = the counts, D2 = each category\'s expected proportion, in the same order', 1),
+    ('as a share of the spread.', 'as a proportion of the spread.', 1),
+    ('"THE P is the chance, in a normal sample', '"THE P is the probability, in a normal sample', 1),
+    ('"My counts D1, equal shares", "My counts D1, shares in D2"', '"My counts D1, equally likely", "My counts D1, proportions D2"', 2),
+    ('"D1 counts, equal shares"', '"D1 counts, equally likely"', 1),
+    ('"D1 counts, D2 shares"', '"D1 counts, D2 proportions"', 1)]
+EXTRAFIT['FitCheck'] = [('My counts (D1), proportions (D2): cells', 2, 312), ('My counts (D1), proportions (D2): test', 2, 312),
+                        ('My counts (D1), equally likely: cells', 2, 312)]
+BOX['FitCheck'] = ['D2 must hold one expected proportion for each count in D1 (D1 has 5,000, D2 has 5,000).',
+                   'Every proportion in D2 must be above 0 (a cell with proportion 0 would be impossible).']
+CHARS['FitCheck'] = [('My counts D1, equally likely', 30), ('My counts D1, proportions D2', 30), ('D1 counts, equally likely', 30),
+                     ('D1 counts, D2 proportions', 30), ('The proportion under ' + H0 + ': 0 < p₀ < 1', 47), ('FitCheck - beta ver04', 38)]
+# pieces of the paragraphs that FitCheck breaks into lines of 46 characters itself (fc_TL): verify/round81/reflow_check.py
+# builds the pages of the old file and of the new one and compares their lines and their number of pages
+SELFWRAP['FitCheck'] = ['goodness-of-fit test with proportions 182 : 184?', 'It put the probability of so large a gap at ',
+                        'The proportions in D2 added up to ', 'your counts, list D1; expected proportions, list D2',
+                        'Counts, each category equally likely: D1 = the observed count of each category.',
+                        "Counts with your proportions: D1 = the counts, D2 = each category's expected proportion, in the same order",
+                        'as a proportion of the spread.', 'THE P is the probability, in a normal sample', 'from random selection alone.']
+
+# --------------------------------------------------------------------------------------------------------- NetLab
+META['NetLab'] = ('NETLAB', 'ver02', 'ver03', 'last', 'nw',
+    'Every page, form, message box and help page says "probability" where it said "chance": the page and the menu\'s '
+    'item are "The tables of probabilities", help page 6 is "The probability before", and the column of the page '
+    'Every is headed "prob." (the line above it says "Each row\'s probability"), because the whole word would have '
+    'met the name of the last box.  Where a line grew, its last words moved to the next line; in three paragraphs '
+    'that were already full the words were turned so that the paragraph keeps its number of lines (a box with an arrow '
+    'into it "has such a set for each state of the box that the arrow comes from"; the witness\'s own probabilities "are '
+    'the same in every city").')
+WRAP['NetLab'] = 72
+OVERRIDE['NetLab'] = {
+    "of what is known; each state's chance is its rows' sum over it:": "of what is known; a state's probability is its rows' sum over it:",
+    'Each box holds a table of chances.  A box with no arrow into it': 'Each box holds a table of probabilities.  A box with no arrow',
+    'has a chance for each of its states.  A box with an arrow into it': 'into it has one probability for each of its states.  A box with an',
+    'has a chance for each of its states for each state of the box that': 'arrow into it has such a set for each state of the box that the',
+    'Odds compare the chances of two states: 75% and 25% are odds': 'Odds compare the probabilities of two states: 75% and 25% are',
+    'of 3 to 1.  The likelihood ratio (LR) of a piece of evidence is its': 'odds of 3 to 1.  The likelihood ratio (LR) of a piece of evidence',
+    'chance if the cab was blue divided by its chance if the cab was': 'is its probability if the cab was blue divided by its probability if',
+    'white; for the witness who says blue, the LR is 0.7 / 0.2 = 3.5': 'the cab was white; for the witness who says blue, the LR is',
+    '(Handbook, p. 171).': '0.7 / 0.2 = 3.5 (Handbook, p. 171).',
+    'chances, which stay the same from one city to another, while the': 'probabilities, which are the same in every city, while the',
+    'chance after the evidence depends on the chance before the': 'probability after the evidence depends on the probability before',
+    'evidence as well (Handbook, p. 171).  Set the fleet WHITE to 0.5': 'the evidence as well (Handbook, p. 171).  Set the fleet WHITE to',
+    'with Tables: each color then has a chance of 0.5, as in the': '0.5 with Tables: each color then has a probability of 0.5, as in',
+    "Handbook's Table 8.3, and the witness's blue gives 77.8% (the": "the Handbook's Table 8.3, and the witness's blue gives 77.8%",
+    "Handbook's 0.78) instead of 68.2%.": "(the Handbook's 0.78) instead of 68.2%."}
+EXTRA['NetLab'] = [
+    ('because its chance is 0, so nothing was changed."', 'because its probability is 0, so nothing was changed."', 1),
+    ('"The chance that the fleet is WHITE, 0 to 1"', '"Probability that the fleet is WHITE, 0 to 1"', 1),
+    ('"The chance that it is the suspect, 0 to 1"', '"Probability that it is the suspect, 0 to 1"', 1),
+    ('"A chance must be from 0 to 1, so nothing was changed."', '"A probability must be from 0 to 1, so nothing was changed."', 1),
+    ('"A chance above 0 must be at least 1E"', '"A probability above 0 must be at least 1E"', 1),
+    ('"40, because a product of four smaller chances could be too small', '"40, because a product of four smaller probabilities could be too small', 1),
+    ('because its chance would be 0, so nothing was changed."', 'because its probability would be 0, so nothing was changed."', 1),
+    ('nwPage("The tables of chances"', 'nwPage("The tables of probabilities"', 1),
+    ('nwCell("chance", 250, 60, nwBLUE);', 'nwCell("prob.", 250, 60, nwBLUE);', 1),
+    (' marked in add up to " + nwSix(nwPe, 5) + ", the chance"', ' marked in add up to " + nwSix(nwPe, 5) + ", the probability"', 1),
+    ('"the arrow comes from, which is what " + nwQt', '"arrow comes from, which is what " + nwQt', 1),
+    ('"NetLab help 6/10: The chance before"', '"NetLab help 6/10: The probability before"', 1),
+    ('"Step by step", "The tables of chances"', '"Step by step", "The tables of probabilities"', 1),
+    ('nwNote := "Nothing is known now, so every box shows its chances"', 'nwNote := "Nothing is known now, so every box shows its probabilities"', 2)]
+EXTRAFIT['NetLab'] = [
+    ('The tables of probabilities', 2, 296), ('prob.', 1, 38),
+    ('The 16 rows marked in add up to 0.12345, the probability', 1, 296),
+    ('arrow comes from, which is what "given" means on the', 1, 296),
+    ('NetLab help 6/10: The probability before', 2, 296),
+    ('Nothing is known now, so every box shows its probabilities', 1, 308)]
+BOX['NetLab'] = [
+    'With these tables, that cannot happen together with what is already known, because its probability is 0, so nothing was changed.',
+    'A probability must be from 0 to 1, so nothing was changed.',
+    'A probability above 0 must be at least 1E' + MN + '40, because a product of four smaller probabilities could be too small for the calculator, so nothing was changed.',
+    'With these numbers, what is known now could not happen, because its probability would be 0, so nothing was changed.']
+CHARS['NetLab'] = [('Probability that the fleet is WHITE, 0 to 1', 47), ('Probability that it is the suspect, 0 to 1', 47),
+                   ('The tables of probabilities', 30)]
+LINES['NetLab'] = [('arrow comes from, which is what "given" means on the', 'the arrow comes from, which is what "given" means on the')]
+
+# ----------------------------------------------------------------------------------------------------- ProfileLab
+TH = 'θ'
+META['ProfileLab'] = ('PROFILELAB', 'ver02', 'ver03', 'last', 'pf',
+    'Every page and help page says "probability" where it said "chance" (the probability that he is the father, the '
+    'probability before and the probability after, the probability of at least one match).  The third soft key, which '
+    'opens the page "The probability that he is the father", is "Father" where it was "Chance", because "Probability" '
+    'is too wide for a soft key; the hint and the help follow ("Father key: other probabilities before").  The left '
+    'axis of the database page is headed "prob.", in the 40 pixels that the place has.  ("People who share ancestors" '
+    'has the verb and stays.)')
+WRAP['ProfileLab'] = 72
+PROTECT['ProfileLab'] = ['share ancestors']
+KEEP['ProfileLab'] = ['share ancestors']
+RULES['ProfileLab'] = [(r'The Chance key shows them\.', 'The Father key shows them.')]
+EXTRA['ProfileLab'] = [
+    ('"Chance key: other chances before."', '"Father key: other probabilities before."', 1),
+    ('DRAWMENU({"Trio", "Group", "Chance", "Profile", "Search", "Menu"});', 'DRAWMENU({"Trio", "Group", "Father", "Profile", "Search", "Menu"});', 1),
+    ('pfPage("The chance that he is the father"', 'pfPage("The probability that he is the father"', 1),
+    ('TEXTOUT_P("chance", G1, 2, 16, 1, pfGRAY, 40);', 'TEXTOUT_P("prob.", G1, 2, 16, 1, pfGRAY, 40);', 1),
+    ('"1E10 people give a chance of"', '"1E10 people give a probability of"', 1),
+    ('"With a chance before of 1/2, the chance after is "', '"At a probability before of 1/2, the probability after is "', 1),
+    ('"the profile\'s chance with ' + TH + '"', '"the profile\'s probability with ' + TH + '"', 1),
+    ('"The chance of none, (1 "', '"The probability of none, (1 "', 1),
+    ('"The chance of at least one: "', '"The probability of at least one: "', 1),
+    ('"p is the profile\'s chance with ' + TH + ' again."', '"p is the profile\'s probability with ' + TH + ' again."', 1)]
+EXTRAFIT['ProfileLab'] = [
+    ('Father key: other probabilities before.', 1, 196), ('The probability that he is the father', 2, 296), ('prob.', 1, 40),
+    ('1E10 people give a probability of', 1, 160),
+    ('At a probability before of 1/2, the probability after is 1.23E' + MN + '301.', 1, 296),
+    ('p = 1 in 9,999,999,999 (the profile\'s probability with ' + TH + ')', 1, 296),
+    ('The probability of none, (1 ' + MN + ' p)^N: > 0.9999', 1, 296), ('The probability of at least one: > 0.9999', 1, 296),
+    ('p is the profile\'s probability with ' + TH + ' again.', 1, 196)]
+# a soft key's label has about 53 pixels: "Father" is 41 in font 3 where "Chance" was 46 ("Chances", 52, was cut)
+CHARS['ProfileLab'] = [('Father', 6)]

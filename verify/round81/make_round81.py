@@ -237,7 +237,8 @@ CHARS = {'SampleLab': [('The probability of a success: from 0 to 1', 47)],
 #                 box, as tools/msgbox_fit_v1.py's returned_lines() sets it, and no line that ends in a sign
 #   REFLOW name: True for a program that breaks its paragraphs into lines itself (FitCheck's fc_TL, ResampLab's
 #                 rs_Para), whose pages the check compares word for word and not line for line
-KEEP, LINES, WRAP, RETURNED, REFLOW = {}, {}, {}, {}, {}
+#   SELFWRAP name: [pieces of the paragraphs that such a program breaks into lines itself]
+KEEP, LINES, WRAP, RETURNED, REFLOW, SELFWRAP = {}, {}, {}, {}, {}, {}
 import importlib
 BATCHES = [m for m in ('batch_a', 'batch_b', 'batch_c', 'batch_d', 'batch_e') if os.path.exists(os.path.join(HERE, m + '.py'))]
 for _m in BATCHES:
@@ -245,7 +246,7 @@ for _m in BATCHES:
     for _n in _b.PROGRAMS:
         assert _n not in PROGRAMS, _n
     PROGRAMS.update(_b.PROGRAMS)
-    for _d, _e in ((CHARS, 'CHARS'), (KEEP, 'KEEP'), (LINES, 'LINES'), (WRAP, 'WRAP'), (RETURNED, 'RETURNED'), (REFLOW, 'REFLOW')):
+    for _d, _e in ((CHARS, 'CHARS'), (KEEP, 'KEEP'), (LINES, 'LINES'), (WRAP, 'WRAP'), (RETURNED, 'RETURNED'), (REFLOW, 'REFLOW'), (SELFWRAP, 'SELFWRAP')):
         _d.update(getattr(_b, _e, {}))
 
 def entry_for(name):

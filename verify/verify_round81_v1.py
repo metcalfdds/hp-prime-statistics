@@ -25,8 +25,13 @@ and the others in batch_a.py and so on, which the build reads.
       drawn, every message box, every menu and form, the returned line and every Home variable at the end must be the
       same in both, once the new file's words are read back as the old ones.  The changed texts that the runs drew
       are counted, and the ones that no run drew are listed (they are read in the generic walk's record, or on the
-      Virtual Calculator).  A paragraph that a program breaks into lines itself is compared line by line (the build's
-      LINES table pairs the new lines with the old ones).  A program with more than one entry point is run from each.
+      Virtual Calculator).  The new file's texts are read back; the old file's are compared as they are.  Every row
+      of soft keys is compared too.  A changed text that the program sets against its right edge, or centers, may
+      start at another x when it ends, or has its middle, where the old text did (NetLab's column heading).  For a
+      program that breaks its paragraphs into lines itself (the build's REFLOW), a run that differs only in where
+      the lines break counts as the same when its words, with the spaces taken out, are the same in the same order;
+      verify/round81/reflow_check.py counts those programs' lines and pages.  A program with more than one entry
+      point is run from each.
 
     python3 verify/verify_round81_v1.py [--seeds N] [--only NAME[,NAME...]]       (N 40 by default)
 """
@@ -76,41 +81,55 @@ def tmpfile(tag, text):
     return p
 
 
+def inside(a):
+    """the pieces of a replacement that stand inside quotation marks, in their order.  A replacement may begin in the
+    code (TEXTOUT_P("...), at a quotation mark, or in the middle of a text; with no quotation mark it is a piece of a
+    text."""
+    tk = a.split('"')
+    if len(tk) == 1:
+        return [a]
+    if a.startswith('"') or len(tk) % 2 == 1:           # begins at a mark, or in the code (an even number of marks)
+        return tk[1::2]
+    return tk[0::2]                                     # begins inside a text
+
+
 def pieces(a, b):
-    """the pairs (new text, old text) of one replacement: the texts inside quotation marks, paired in their order, or
-    the whole replacement when it holds no whole text"""
-    qa = re.findall(r'"([^"]*)"', a); qb = re.findall(r'"([^"]*)"', b)
-    if a.count('"') % 2 == 0 and qa and len(qa) == len(qb):
-        return [(y, x) for x, y in zip(qa, qb) if x != y]
-    # a replacement inside a text that holds a variable (" + agTm + "): its fragments of text, paired in their order
-    fa = re.split(r'" \+ \w+ \+ "', a.strip('"')); fb = re.split(r'" \+ \w+ \+ "', b.strip('"'))
-    if len(fa) == len(fb):
-        return [(y, x) for x, y in zip(fa, fb) if x != y]
+    """the pairs (new text, old text) of one replacement"""
+    pa, pb = inside(a), inside(b)
+    if len(pa) == len(pb):
+        return [(y, x) for x, y in zip(pa, pb) if x != y]
     return [(b.strip('"'), a.strip('"'))]
 
 
-PAIRS, EXACT, FRAG, SHORT = {}, {}, {}, {}
+PAIRS, EXACT, FRAG, SHORT, MENU = {}, {}, {}, {}, {}
 for n in NAMES:
-    ps = []
+    ps = []; MENU[n] = []
     for a, b, k in B.PROGRAMS[n][3]:
         if a.startswith('// '):
+            continue
+        if a.startswith('DRAWMENU('):
+            MENU[n] += pieces(a, b)          # a soft key's label is not a drawn text: it is compared in the keys' own record
             continue
         ps += pieces(a, b)
     ps += B.LINES.get(n, [])
     PAIRS[n] = sorted(set(ps), key=lambda p: -len(p[0]))
-    EXACT[n] = {}
+    EXACT[n] = {}; FRAG[n] = []; SHORT[n] = []
     for nw, od in PAIRS[n]:
         EXACT[n][nw] = od
         EXACT[n][nw.lstrip('*')] = od.lstrip('*')                  # RankLab's "*" marks a coloured line and is not drawn
-    FRAG[n] = [(nw, od) for nw, od in PAIRS[n] if len(nw) >= 12]
-    SHORT[n] = [(nw, od) for nw, od in PAIRS[n] if 0 < len(nw) < 12]
+        whole = ('"%s"' % od) in OLD[n]
+        glued = bool(re.search(r'(\+|:=)\s*"%s"|"%s"\s*\+' % (re.escape(od), re.escape(od)), OLD[n]))        # also a text kept in a variable
+        if (glued or not whole) and len(nw) >= 12:
+            FRAG[n].append((nw, od))                               # a piece of a text that the program puts together
+        SHORT[n].append((nw, od))                                  # read back where it stands whole between marks (a menu, a form)
 
 
 def back(n, x):
     """a text of the NEW file read back as the old file's: a text that is one of the new texts whole becomes its old
-    text; otherwise each new piece of 12 characters or more that it holds becomes its old piece (a text built with a
-    variable), the longest first; a shorter piece is read back only where it stands whole between quotation marks (a
-    soft key's label in a menu's record).  The old file's texts are compared as they are."""
+    text; otherwise each new piece of 12 characters or more that the program glues to something else (a "+" stands
+    beside it in the source, or the replacement was a piece of a longer text) becomes its old piece, the longest
+    first (a text given to a variable counts as glued); and any new text is read back where it stands whole between quotation marks (an item of a menu or a line
+    of a form, in their records).  The old file's texts are compared as they are."""
     if not isinstance(x, str):
         return x
     if x in EXACT[n]:
@@ -120,7 +139,8 @@ def back(n, x):
     for nw, od in FRAG[n]:
         x = x.replace(nw, od)
     for nw, od in SHORT[n]:
-        x = x.replace(repr(nw), repr(od)).replace('"%s"' % nw, '"%s"' % od)
+        if nw:
+            x = x.replace(repr(nw), repr(od)).replace('"%s"' % nw, '"%s"' % od)
     return x
 
 
@@ -151,12 +171,12 @@ HUNKS = {}
 for n in NAMES:
     old, new, where, reps, what, fit, box = B.PROGRAMS[n]
     check(B.make(n, OLD[n]) == NEW[n], '%s: programs/%s.txt is make_round81.make() of %s on main (%s)' % (n, new, old, B.BASE))
-    s = NEW[n]; ok = True
-    for a, b, k in reps:
+    ent = B.entry_for(n)                 # the entry comes out first: it quotes some of the new texts
+    s = NEW[n]; ok = s.count(ent) == 1; s = s.replace(ent, '')
+    for a, b, k in reversed(reps):
         ok = ok and s.count(b) == k
         s = s.replace(b, a)
-    ent = B.entry_for(n)
-    check(ok and s.count(ent) == 1 and s.replace(ent, '') == OLD[n],
+    check(ok and s == OLD[n],
           '%s: read back (%d replacements, the header\'s entry of %d lines taken out), the new file is the old file' % (n, len(reps), ent.count('\n')))
     l1 = OLD[n].split('\n'); l2 = NEW[n].split('\n')
     sm = difflib.SequenceMatcher(None, l1, l2, autojunk=False)
@@ -234,9 +254,10 @@ for n in NAMES:
         check(max(ls) <= 5, '%s: %d changed message boxes, of %s lines' % (n, len(box), sorted(set(ls))), [t[:50] for t, k in zip(box, ls) if k > 5])
     # every changed text that is drawn whole is in FIT or BOX, or is shorter than the text that it replaced
     quoted = [nw for nw, od in PAIRS[n] if width(nw) > width(od)]
-    known = ' '.join(t for t, f, room in fit) + ' ' + ' '.join(box) + ' ' + ' '.join(t for t, most in B.CHARS.get(n, []))
+    known = ' '.join(t for t, f, room in fit) + ' ' + ' '.join(box) + ' ' + ' '.join(t for t, most in B.CHARS.get(n, [])) + ' ' + ' '.join(B.RETURNED.get(n, []))
     # (RankLab marks a coloured help line with a "*" that is not drawn)
-    measured = lambda q: q.strip().lstrip('*').strip() in known or all(l in known for l in r81lib.para(q))      # noqa: E731
+    measured = lambda q: (q.strip().lstrip('*').strip() in known or all(l in known for l in r81lib.para(q))      # noqa: E731
+                          or any(q.strip() in w or w in q for w in B.SELFWRAP.get(n, [])))
     unmeasured = [q for q in quoted if not measured(q) and not re.fullmatch(r'beta ver\d\d.*', q)]
     check(not unmeasured, '%s: every text that grew (%d of them) is part of a measured line or box' % (n, len(quoted)), unmeasured[:4])
 
@@ -257,7 +278,35 @@ def record(h, n, new):
     texts = [(bk(t.text), t.x, t.y) for t in h.texts]
     boxes = [bk(m.text) for m in h.msgboxes]
     dialogs = [bk(repr(d)) for d in h.dialogs]
-    return texts, boxes, dialogs
+    keys = []                                              # every row of soft keys that DRAWMENU drew
+    for e in h.log:
+        if isinstance(e, tuple) and e and e[0] == 'DRAWMENU':
+            r = repr(e[1])
+            if new:
+                for nw, od in MENU[n]:
+                    r = r.replace(repr(nw), repr(od))
+            keys.append(r)
+    # where each text ends and where its middle is, for a text that the program sets against its right edge or centers
+    ends = [(t.x + width(t.text, int(t.font) if t.font in (1, 2, 3) else 1), t.x + width(t.text, int(t.font) if t.font in (1, 2, 3) else 1) / 2.0) for t in h.texts]
+    return texts, boxes, dialogs, keys, ends
+
+
+def same_record(a, b):
+    """the old run's record and the new run's, read back: the same, where a changed text that is set against its right
+    edge or centered may start at another x as long as it ends, or has its middle, at the same place"""
+    if a[1:4] != b[1:4] or len(a[0]) != len(b[0]):
+        if '--debug' in args:
+            for nm, k in (('boxes', 1), ('dialogs', 2), ('keys', 3)):
+                d = [(x, y) for x, y in zip(a[k], b[k]) if x != y][:1]
+                if d or len(a[k]) != len(b[k]):
+                    print('          %s differ (%d/%d): %s' % (nm, len(a[k]), len(b[k]), str(d)[:300]))
+        return False
+    for (ta, xa, ya), (tb, xb, yb), ea, eb in zip(a[0], b[0], a[4], b[4]):
+        if ta != tb or ya != yb or (xa != xb and abs(ea[0] - eb[0]) > 0.6 and abs(ea[1] - eb[1]) > 0.8):
+            if '--debug' in args:
+                print('          texts differ: old %r %s | new %r %s' % ((ta, xa, ya), ea, (tb, xb, yb), eb))
+            return False
+    return True
 
 
 def run(path, seed, n, call, new, seconds=60):
@@ -298,13 +347,14 @@ for n in NAMES:
             continue
         if a[3] or b[3]:
             errs += 1
-        if a != b and B.REFLOW.get(n) and la == lb:
+        eq = a[0] == b[0] and a[2:] == b[2:] and same_record(a[1], b[1])
+        if not eq and B.REFLOW.get(n) and la == lb:
             reflowed += 1               # the same words in the same order, on lines that the program broke elsewhere
-        elif a != b:
+        elif not eq:
             diff_runs.append(s)
             if '--debug' in args:                       # the first places where the two runs part
                 print('        seed %d: result %s, home %s, error %s/%s' % (s, a[0] == b[0], a[2] == b[2], a[3], b[3]))
-                for nm, xa, xb in (('text', a[1][0], b[1][0]), ('box', a[1][1], b[1][1]), ('dialog', a[1][2], b[1][2])):
+                for nm, xa, xb in (('text', a[1][0], b[1][0]), ('box', a[1][1], b[1][1]), ('dialog', a[1][2], b[1][2]), ('keys', a[1][3], b[1][3])):
                     k = next((i for i in range(min(len(xa), len(xb))) if xa[i] != xb[i]), None)
                     if k is not None or len(xa) != len(xb):
                         print('          %s %s of %d/%d: old %r | new %r' % (nm, k, len(xa), len(xb), xa[k] if k is not None else None, xb[k] if k is not None else None))

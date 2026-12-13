@@ -184,7 +184,7 @@ def write(letter, names):
         out.append('  ], %r),' % (list(RU.BOX.get(n, [])),))
         out.append('')
     out.append('}')
-    for nm in ('CHARS', 'KEEP', 'LINES', 'WRAP', 'RETURNED', 'REFLOW'):
+    for nm in ('CHARS', 'KEEP', 'LINES', 'WRAP', 'RETURNED', 'REFLOW', 'SELFWRAP'):
         d = {k: v for k, v in getattr(RU, nm, {}).items() if k in names}
         out.append('%s = %s' % (nm, pprint.pformat(d, width=118)))
     io.open(os.path.join(HERE, 'batch_%s.py' % letter), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
