@@ -1,0 +1,80 @@
+# ================================================================ L. the percent above a bar (beta ver03)
+print('=== L. the percent above a bar')
+import difflib, tempfile  # noqa: E402
+sys.path.insert(0, os.path.join('verify', 'round83'))
+import make_round83 as M83  # noqa: E402
+OLD_SRC = M83.old_source()
+back = SRC.replace(M83.ENTRY, '', 1)
+for a_, b_, n_ in reversed(M83.REPS): back = back.replace(b_, a_)
+l1, l2 = OLD_SRC.split('\n'), SRC.split('\n')
+hunks = [(l1[i1:i2], l2[j1:j2]) for t_, i1, i2, j1, j2 in difflib.SequenceMatcher(None, l1, l2, autojunk=False).get_opcodes() if t_ != 'equal']
+code_h = [h_ for h_ in hunks if any(not x.lstrip().startswith('//') for x in h_[0] + h_[1])]
+check('L1 read back (the header\'s entry taken out, each of the %d replacements undone), beta ver03 is beta ver02 as round 82\'s commit has it, '
+      'character for character; outside the comments, %d places differ: the opening page\'s "beta ver03", the second LOCAL line of kgShares, '
+      'which now names shP and shL, and the statement that draws a bar\'s percent, with three statements before it'
+      % (len(M83.REPS), len(code_h)),
+      SRC.count(M83.ENTRY) == 1 and back == OLD_SRC and len(code_h) == 3
+      and sorted(len([x for x in h_[1] if not x.lstrip().startswith('//')]) for h_ in code_h) == [1, 1, 4], [h_[1][:2] for h_ in code_h])
+INK = 8        # a text of font 1 drawn at y has its ink in the 8 rows y to y + 7: on the Virtual Calculator's capture of round 82
+               # (verify/round82/vc/chaos_bars.png) "32.6%", drawn at y = 55, fills rows 55 to 62, and the black line rows 65 and 66
+OLD_PATH = os.path.join(tempfile.mkdtemp(prefix='r83_'), 'ChaosLab_beta_ver02.txt')
+io.open(OLD_PATH, 'w', encoding='utf-8', newline='').write(OLD_SRC)
+SWEEP = ((1, 0, 'the triangle'), (1, 1, 'the triangle with corner A loaded'), (2, 0, 'the square'), (6, 0, 'the carpet\'s 8 corners'), (7, 0, 'the fern\'s 4 moves'))
+
+
+def sweep(path):
+    """the page of bars for every proportion of the first bar from 0 to 1 in steps of 1/600, the rest split among the other bars, on
+    each of the five rules of SWEEP: a list of (rule, load, the first bar's count, the bar, the percent's y, the black line's y, the
+    top of the bar), read from what the page drew"""
+    out = []
+    for rule, load, nm_ in SWEEP:
+        h = Harness(path, idle_key=4, home_minus=True, seed=1); h.max_screens = 100000
+        h.execute('kgInit()'); setg(h, 'kgLoad', float(load)); h.execute('kgSetRule(%d)' % rule)
+        nc = int(G(h, 'kgNC')); w_ = 270.0 / nc
+        for a_ in range(0, 601):
+            rest = 600 - a_; cnt = [a_] + [rest // (nc - 1)] * (nc - 1); cnt[-1] += rest - sum(cnt[1:])
+            setg(h, 'kgCnt', [float(v) for v in cnt] + [0.0] * (8 - nc)); setg(h, 'kgN', 600.0); setg(h, 'kgView', 2.0); h.screens[:] = []
+            h.execute('kgShares()')
+            s_ = [x for x in h.screens if x.func == 'kgShares' and x.reason == 'blit'][-1]
+            labs = sorted((t.x, t.y) for t in s_.texts if t.text.endswith('%') and t.x > 36)
+            marks = sorted((float(x.args[0]), float(x.args[1])) for x in col(s_, BLK) if x.cmd == 'RECT_P' and float(x.args[3]) == float(x.args[1]) + 1)
+            tops = {}
+            for x in s_.shapes:                    # a bar: a filled rectangle that stands on the axis at y = 190
+                if x.cmd == 'RECT_P' and len(x.args) >= 6 and float(x.args[3]) == 190 and float(x.args[1]) < 190 and float(x.args[0]) >= 40:
+                    tops[float(x.args[0])] = float(x.args[1])
+            if len(labs) != nc or len(marks) != nc: return None
+            for k in range(nc):
+                out.append((rule, load, a_, k, labs[k][1], marks[k][1], tops.get(float(rnd(40 + k * w_ + 0.2 * w_)), 190.0)))
+    return out
+
+
+def clear_rows(y, m_):
+    """the rows between a percent's ink (y to y + INK - 1) and its black line (m_ and m_ + 1); -1 when they meet"""
+    if y + INK - 1 < m_: return m_ - (y + INK - 1) - 1
+    if y > m_ + 1: return y - (m_ + 1) - 1
+    return -1
+
+
+new_sw, old_sw = sweep(PROG), sweep(OLD_PATH)
+ok_sw = new_sw is not None and old_sw is not None and len(new_sw) == len(old_sw)
+least = min(clear_rows(y, m_) for r, l, a_, k, y, m_, top in new_sw) if ok_sw else None
+check('L2 the page of bars for every proportion of the first bar from 0 to 100%% in 600 steps, on %s (%s bars in all): the ink of every '
+      'percent keeps at least 2 rows clear of the black line of its corner\'s probability (the least is %s rows), and ends above the top of its '
+      'own bar' % (', '.join(nm_ for r, l, nm_ in SWEEP), '{:,}'.format(len(new_sw) if ok_sw else 0), least),
+      ok_sw and least >= 2 and all(y + INK - 1 < top for r, l, a_, k, y, m_, top in new_sw),
+      [x for x in (new_sw or []) if clear_rows(x[4], x[5]) < 2 or x[4] + INK - 1 >= x[6]][:3])
+lifted = [x for x in (new_sw or []) if 3 <= x[6] - x[5] <= 16]
+kept = [x for x in (new_sw or []) if not 3 <= x[6] - x[5] <= 16]
+check('L3 where a bar ends 3 to 16 pixels under its black line (%s of the bars of the sweep) its percent is drawn 11 pixels above the line, so '
+      'that its ink ends 3 rows above the line; everywhere else (%s bars) the percent is drawn 13 pixels above the top of its bar, where beta '
+      'ver02 drew it; and but for those lifted percents the two versions put every percent, line and bar at the same place'
+      % ('{:,}'.format(len(lifted)), '{:,}'.format(len(kept))),
+      ok_sw and len(lifted) > 100 and all(y == m_ - 11 for r, l, a_, k, y, m_, top in lifted) and all(y == top - 13 for r, l, a_, k, y, m_, top in kept)
+      and all(o[:4] == n_[:4] and o[5:] == n_[5:] and o[4] == o[6] - 13 and (o[4] == n_[4] or 3 <= n_[6] - n_[5] <= 16) for o, n_ in zip(old_sw, new_sw)),
+      [x for x in lifted if x[4] != x[5] - 11][:2] + [x for x in kept if x[4] != x[6] - 13][:2])
+met = [x for x in (old_sw or []) if clear_rows(x[4], x[5]) < 0]
+check('L4 the fault that this version mends, shown in beta ver02 by the same sweep: in %s of its bars the black line runs through the percent, and '
+      'in each of them the bar ends 6 to 14 pixels under the line (the Virtual Calculator showed one in round 82, "31.5%%" under the line at 33.3%%)'
+      % '{:,}'.format(len(met)),
+      ok_sw and len(met) > 100 and all(6 <= x[6] - x[5] <= 14 for x in met) and set(x[6] - x[5] for x in met) == set(float(v) for v in range(6, 15)), met[:2])
+

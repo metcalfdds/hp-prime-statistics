@@ -15,7 +15,7 @@ Run `TDist3D()` from the Program Catalog. Install the `.txt` through the Connect
 **The slice (Slice).** One row, ν = ν₀, drawn in red on the surface with its numbers in the corner:
 - **peak:** f(0; ν₀), the height at t = 0 — 0.318 at ν = 1, 0.368 at ν = 3, 0.399 for the normal curve.
 - **t crit:** the t with 2.5 % beyond it, the number that replaces 1.960 in a 95 % confidence interval or a two-sided test at α = 0.05 — 12.706 at ν = 1, 3.182 at ν = 3, 2.042 at ν = 30.
-- **beyond ±2:** P(|t| > 2), the chance of a value past 2 in either direction — 0.295 at ν = 1, 0.139 at ν = 3, 0.046 for the normal curve.
+- **beyond ±2:** P(|t| > 2), the probability of a value past 2 in either direction — 0.295 at ν = 1, 0.139 at ν = 3, 0.046 for the normal curve.
 
 Red posts stand at ±t crit when they fall inside t = ±6 (at ν = 1 they do not: 12.7 is off the floor). A red square marks the peak. When ν₀ is set above 10 the slice is past the back edge of the surface; the corner says so and points to the Curves view.
 
@@ -59,7 +59,7 @@ While a finger turns the surface it is drawn on a 13 × 6 grid (137 line segment
 
 - **Why t is wider than z.** When σ is unknown, s takes its place in t = (x̄ − μ)/(s/√n), and s is a different number in every sample. So t varies more than z does, and the extra variation goes into the tails. Help page 1 says this in four lines.
 - **What ν buys.** Step the slice from 0.5 up the ladder and watch the corner: t crit falls from 164 (ν = 0.5) through 12.7 (ν = 1), 4.30 (2), 2.57 (5), 2.23 (10), 2.04 (30), and 1.98 (100) toward 1.96. By ν = 30 the price of estimating σ is small; that is where the old "use z above 30" rule came from.
-- **The chance beyond ±2.** For z it is 4.6 %. With one degree of freedom it is 29.5 %: nearly a third of the time. A value past 2 is nothing special in a sample of two.
+- **The probability beyond ±2.** For z it is 4.6 %. With one degree of freedom it is 29.5 %: nearly a third of the time. A value past 2 is nothing special in a sample of two.
 - **The family at a glance.** Switch to Curves. The lowest, widest curve is ν = 0.5; the curves rise and tighten with ν, and the black dots (the normal curve) sit just above the red ν = 10 curve. In the tails the order reverses: the heaviest tail belongs to the smallest ν.
 - **A value typed, not stepped.** Menu > Set ν exactly takes the degrees of freedom of a real problem (a two-sample t-test's (n₁ + n₂ − 2), or Welch's fractional ν) and shows that row's critical value at once.
 

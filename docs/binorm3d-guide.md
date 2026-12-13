@@ -71,7 +71,7 @@ While a finger turns the surface, it is drawn on an 11 × 11 grid. It is redrawn
 
 - f(x, y) = exp(−Q/2) / (2π√(1 − ρ²)), where Q = (x² − 2ρxy + y²) / (1 − ρ²).
 - Y | X = x₀ ~ N(ρx₀, √(1 − ρ²)).
-- The share inside Q = k² is 1 − e^(−k²/2), because Q is chi-square with 2 df: 39.3 % for k = 1 and 86.5 % for k = 2.
+- The proportion inside Q = k² is 1 − e^(−k²/2), because Q is chi-square with 2 df: 39.3 % for k = 1 and 86.5 % for k = 2.
 - Each ellipse is drawn from x = k(a cos t + b sin t)/√2, y = k(a cos t − b sin t)/√2, with a = √(1+ρ) and b = √(1−ρ).
 - **Projection (orthographic):** screen x = 160 + s(x cosθ − y sinθ), screen y = cy − s((x sinθ + y cosθ) sinφ + k z cosφ), with s = 22 and k = 24.
 - **Why 84 px.** The ρ = 0 peak is 84 px tall. That is the largest height that keeps the ρ = 0.9 peak (2.29 times taller) on screen at every tilt.

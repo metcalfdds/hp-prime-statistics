@@ -261,7 +261,8 @@ defined = set(n for n in heads if n.startswith('zk'))
 check('S8 every routine is called somewhere and every routine called is defined before its first call (%d routines)' % len(defined),
       called >= defined and all(code.index(n + '(') == code.index('\n' + n + '(') + 1 for n in defined),
       (defined - called, [n for n in defined if code.index(n + '(') != code.index('\n' + n + '(') + 1]))
-nksrc = io.open(os.path.join('programs', 'NetworkLab_beta_ver01.txt'), encoding='utf-8').read()
+# NetworkLab under whatever label it has now (round 81 made it beta ver02, with new words and the same code)
+nksrc = io.open(sorted(glob.glob(os.path.join('programs', 'NetworkLab_beta_ver*.txt')))[-1], encoding='utf-8').read()
 
 
 def body(src, nm):

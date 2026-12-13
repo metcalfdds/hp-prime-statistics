@@ -92,7 +92,7 @@ The long-run count ("all 237") follows exactly too, for *every* interval of the 
 
 All numbers are checked in `verify_CICatcher_beta2.py`.
 
-1. **95 % of WHAT?** The method's long-run catch rate. Say "we are 95 % confident", meaning the method catches the truth 95 % of the time, not "a 95 % chance μ is in this interval".
+1. **95 % of WHAT?** The method's long-run catch rate. Say "we are 95 % confident", meaning the method catches the truth 95 % of the time, not "a 95 % probability that μ is in this interval".
 2. **Level, width, z and t.** A higher level uses a bigger critical value, so every line grows.
    - z lines all have the same length (true σ); t lines vary with each sample's s, and t* is larger than z* to pay for it: t(9) = 2.262 against 1.960.
    - Using z with s at n = 10 would catch only **91.8 %**.
@@ -106,8 +106,8 @@ All numbers are checked in `verify_CICatcher_beta2.py`.
    - The page's last line says what the exact ends run on: "bisection on BINOMIAL_CDF (checked)".
 5. **A criminal-justice example.** A city asks 100 residents whether they are afraid to walk alone at night; 38 say yes.
    - The 95 % Wald interval is 0.38 ± 1.96 √(0.38 × 0.62/100) = 0.38 ± 0.095, **28.5 % to 47.5 %** (Wilson: 29.1 % to 47.8 %; exact: 28.5 % to 48.3 %).
-   - Right: "We are 95 % confident the true share is between 28.5 % and 47.5 %."
-   - Wrong: "There is a 95 % chance the true share is in this interval."
+   - Right: "We are 95 % confident the true proportion is between 28.5 % and 47.5 %."
+   - Wrong: "There is a 95 % probability that the true proportion is in this interval."
    - Try it: Wilson, p = 0.38, n = 100, then +50.
 6. **Keys and touch.**
 
