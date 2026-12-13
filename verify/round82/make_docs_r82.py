@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import make_round82 as B  # noqa: E402
 os.chdir(ROOT)
 DRY = '--dry' in sys.argv
+R82_COMMIT = '3caa252'      # round 82, part 1: the two programs as this round made them
 WROTE = []
 
 
@@ -110,7 +111,14 @@ SEE = {
 
 def note(name):
     old, new, where, reps, what, fit, box = B.PROGRAMS[name]
-    a = B.old_source(old).split('\n'); b = rd('%s/%s.txt' % (B.SHOW, new)).split('\n')
+    a = B.old_source(old).split('\n')
+    pn = '%s/%s.txt' % (B.SHOW, new)
+    if os.path.exists(pn):
+        b = rd(pn).split('\n')
+    else:                                # a later version took the file's place the same day (round 83: ChaosLab beta ver03): read it from round 82's commit
+        import subprocess
+        b = subprocess.run(['git', 'show', '%s:%s' % (R82_COMMIT, pn)], capture_output=True).stdout.decode('utf-8').split('\n')
+        assert len(b) > 100, pn
     items = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         if tag == 'equal': continue
@@ -143,7 +151,10 @@ def note(name):
              '`verify/round82/make_verify_ver02.py`, which changed the names and the words that the script expects on the screen, so it checks on beta ver02 what round '
              '%s checked on beta ver01: the source, the arithmetic against a replica in Python, whole runs with every key, tap, menu item and refusal, the work of the '
              'longest jobs, and the layout.' % (new, OWN[name], '77' if name == 'ChaosLab' else '78'))
-    L.append('- The monkey test (`verify/round82/monkey_%s.txt`): %s runs of random keys, %s OK.' % (new, '{:,}'.format(MONKEY[name]), '{:,}'.format(MONKEY[name])))
+    L.append('- The monkey test (`verify/round82/monkey_%s.txt`): %s runs of random keys, %s OK.%s' % (new, '{:,}'.format(MONKEY[name]), '{:,}'.format(MONKEY[name]),
+             ' That run allowed 60 seconds for one run of the keys. A first run, with the usual 20 seconds and with other jobs on the same two processors, ended 991 OK '
+             'and 9 that did not end in time (`monkey_LorenzLab_beta_ver02_first_run.txt`); one of the nine, run again alone with its seed, ended OK in 17 seconds. '
+             'LorenzLab\'s longest runs take 16 to 18 seconds on this computer when nothing else runs, so 20 seconds leave them no room.' if name == 'LorenzLab' else ''))
     L.append('- `tools/ppl_gate_v1e.py` (`verify/round82/gate_%s.txt`): PASS, the kit\'s lint 0 errors.' % new)
     L.append('- HP Prime Virtual Calculator 2.4.2 (build 2026-09-09), in the cloud workspace, 13 December 2026: Program Catalog, Edit, Check at %s under the name %s: '
              '"No errors in the program". That Checked file was collected before anything ran (`extras/showcase/%s_checked.zip`). %s' % (CHECK[name], new, new, LOOK[name]))
@@ -246,7 +257,7 @@ Only text inside quotation marks changed, and each header's title line, its two 
 | `gate_ChaosLab_beta_ver02.txt`, `gate_LorenzLab_beta_ver02.txt` | the gate: PASS, the kit's lint 0 errors |
 | `make_verify_round82.py`, `../verify_round82_v1.py`, `../verify_round82_v1_output.txt`, `verify_record.json` | round 81's check written again for the two programs, and its output: %d checks, 0 failed |
 | `make_verify_ver02.py`, `make_verify_ver02_output.txt`, `../verify_ChaosLab_beta_ver02.py`, `../verify_LorenzLab_beta_ver02.py` and their outputs | each program's own verify script, written from beta ver01's by changing the names and the words that it expects on the screen: %d and %d checks, 0 failed |
-| `monkey_ChaosLab_beta_ver02.txt`, `monkey_LorenzLab_beta_ver02.txt` | the monkey test: %s runs each, all OK |
+| `monkey_ChaosLab_beta_ver02.txt`, `monkey_LorenzLab_beta_ver02.txt`, `monkey_LorenzLab_beta_ver02_first_run.txt` | the monkey test: %s runs each, all OK. LorenzLab's run allowed 60 seconds for one run of the keys: its first run, with the usual 20 seconds while other jobs shared the two processors, ended 991 OK and 9 not in time, and one of the nine, run again alone, ended OK in 17 seconds |
 | `check_log.txt`, `make_checked_zip.py`, `make_checked_zip_output.txt` | the Check of each on the Virtual Calculator, and the zips of the Checked files, which are beside the programs |
 | `vc_tour.py`, `vc_tour_output.txt`, `vc/`, `vc_record_r82.txt` | the tour of the changed places on the Virtual Calculator: %d captures, and what each showed |
 | `make_docs_r82.py` | this README, the record, the two change notes and the edits of four documents |

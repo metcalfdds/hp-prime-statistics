@@ -187,6 +187,11 @@ if __name__ == '__main__':
         s = make(name, old_source(old))
         p = os.path.join(ROOT, SHOW, new + '.txt')
         if check:
+            later = [x for x in os.listdir(os.path.join(ROOT, SHOW)) if x.startswith(name + '_beta_ver') and x.endswith('.txt') and x[:-4] > new]
+            if not os.path.exists(p) and later:
+                # a later version took this file's place (round 83: ChaosLab beta ver03); git keeps the file, and the other program is still compared
+                print('%-10s %s is no longer in %s/ (%s replaced it): not compared' % (name, new, SHOW, later[-1][:-4]))
+                continue
             same = os.path.exists(p) and io.open(p, encoding='utf-8', newline='').read() == s
             bad += not same
             print('%-10s %s %s' % (name, new, 'SAME' if same else 'DIFFERS'))
