@@ -23,8 +23,8 @@ Each program is built from its file on main (BASE) by exact replacements (each o
 times as the table says, or the build stops), written as programs/<Name>_beta_verNN.txt with the next number, and its
 old file is removed (git keeps it).
 
-    python3 verify/round81/make_round81.py            (build)
-    python3 verify/round81/make_round81.py --check    (build in memory and compare with programs/)
+    python3 verify/round81/make_round81.py [NAME...]            (build all, or the programs named)
+    python3 verify/round81/make_round81.py --check [NAME...]    (build in memory and compare with programs/)
 """
 import io, os, subprocess, sys, textwrap
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,10 +44,10 @@ WHY = ('Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 1
        'programs: "I don\'t like the use of the word "share" instead of "proportion"", "I don\'t like the reference to '
        '"chances" instead of probability", "change the wording in the programs".  ')
 
-def entry(label, what):
+def entry(label, what, wrap=108):
     """a "What changed" entry of the header, in lines of the header's width"""
     lines = textwrap.wrap('beta %s (%s): %s%s  No number, no formula and no key changed; only words on the screen did.'
-                          % (label, DAY, WHY, what), 108)
+                          % (label, DAY, WHY, what), wrap)
     return ''.join('// ' + l + '\n' if i == 0 else '//   ' + l + '\n' for i, l in enumerate(lines))
 
 T = '×'; SQ = '²'; H0 = 'H₀'
@@ -226,6 +226,32 @@ PROGRAMS = {
 CHARS = {'SampleLab': [('The probability of a success: from 0 to 1', 47)],
          'AgreeLab': [('Null curve: kappa if only coincidence', 38)]}
 
+# The programs after the first five are in tables of their own, one file for each group that was built and checked
+# together (batch_a.py and so on), in the same shape.  Besides PROGRAMS and CHARS a table may hold
+#   KEEP   name: [texts that stay as they are: the verb "to share" (two groups share one curve), and the name of the
+#                 magazine Chance in a reference]
+#   LINES  name: [(a line as the new file draws it, the same line as the old file drew it)], for a paragraph that the
+#                 program breaks into lines itself, so that the same keys can be compared line by line
+#   WRAP   name: the width of the header's lines (108 unless the table names another)
+#   RETURNED name: [the line that the program returns, at its widest]: at most five lines in the Program Catalog's
+#                 box, as tools/msgbox_fit_v1.py's returned_lines() sets it, and no line that ends in a sign
+#   REFLOW name: True for a program that breaks its paragraphs into lines itself (FitCheck's fc_TL, ResampLab's
+#                 rs_Para), whose pages the check compares word for word and not line for line
+KEEP, LINES, WRAP, RETURNED, REFLOW = {}, {}, {}, {}, {}
+import importlib
+BATCHES = [m for m in ('batch_a', 'batch_b', 'batch_c', 'batch_d', 'batch_e') if os.path.exists(os.path.join(HERE, m + '.py'))]
+for _m in BATCHES:
+    _b = importlib.import_module(_m)
+    for _n in _b.PROGRAMS:
+        assert _n not in PROGRAMS, _n
+    PROGRAMS.update(_b.PROGRAMS)
+    for _d, _e in ((CHARS, 'CHARS'), (KEEP, 'KEEP'), (LINES, 'LINES'), (WRAP, 'WRAP'), (RETURNED, 'RETURNED'), (REFLOW, 'REFLOW')):
+        _d.update(getattr(_b, _e, {}))
+
+def entry_for(name):
+    old, new, where, reps, what, fit, box = PROGRAMS[name]
+    return entry(new.split('_beta_')[1], what, WRAP.get(name, 108))
+
 def make(name, s):
     old, new, where, reps, what, fit, box = PROGRAMS[name]
     for a, b, n in reps:
@@ -244,8 +270,12 @@ def make(name, s):
         n = len(msgbox_fit_v1.box_lines(text))
         if n > 5:
             raise SystemExit('BUILD STOPPED: %s: a message box of %d lines: %r' % (name, n, text[:60]))
+    for text in RETURNED.get(name, []):
+        ls = msgbox_fit_v1.returned_lines(new, text)
+        if len(ls) > 5 or any(l.rstrip()[-1:] in '<>=' for l in ls):
+            raise SystemExit('BUILD STOPPED: %s: the returned line takes %d lines in the box: %r' % (name, len(ls), ls))
     head = s.index('\nEXPORT ')
-    ent = entry(new.split('_beta_')[1].replace('ver', 'ver'), what)
+    ent = entry_for(name)
     if where == 'first':
         i = s.index('\n// beta ver', 0, head) + 1
         return s[:i] + ent + s[i:]
@@ -255,8 +285,11 @@ def make(name, s):
 
 if __name__ == '__main__':
     check = '--check' in sys.argv
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
     bad = 0
     for name, (old, new, where, reps, what, fit, box) in PROGRAMS.items():
+        if only and name not in only:
+            continue
         s = make(name, old_source(old))
         p = os.path.join(ROOT, 'programs', new + '.txt')
         if check:
