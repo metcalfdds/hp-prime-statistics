@@ -239,6 +239,7 @@ CHARS = {'SampleLab': [('The probability of a success: from 0 to 1', 47)],
 #                 rs_Para), whose pages the check compares word for word and not line for line
 #   SELFWRAP name: [pieces of the paragraphs that such a program breaks into lines itself]
 KEEP, LINES, WRAP, RETURNED, REFLOW, SELFWRAP = {}, {}, {}, {}, {}, {}
+HELP_ROOM = 316      # pixels, at the glyph widths of font 3: the help line of an INPUT form (see make(), below)
 import importlib
 BATCHES = [m for m in ('batch_a', 'batch_b', 'batch_c', 'batch_d', 'batch_e') if os.path.exists(os.path.join(HERE, m + '.py'))]
 for _m in BATCHES:
@@ -267,6 +268,11 @@ def make(name, s):
     for text, most in CHARS.get(name, []):
         if len(text) > most:
             raise SystemExit('BUILD STOPPED: %s: %d characters where %d show: %r' % (name, len(text), most, text))
+        # 13 Dec 2026, on the Virtual Calculator: the help line at the foot of an INPUT form is set at the glyph widths
+        # of font 3 from x = 1 (CentralLimit's "Probability of success per try, between 0 and 1", 300 pixels by those
+        # widths, ran from column 1 to column 296 of the 320), so a text of this table is also held to 316 pixels there
+        if width(text, 3) > HELP_ROOM:
+            raise SystemExit('BUILD STOPPED: %s: %d pixels at font 3 where a form\'s help line has %d: %r' % (name, width(text, 3), HELP_ROOM, text))
     for text in box:
         n = len(msgbox_fit_v1.box_lines(text))
         if n > 5:

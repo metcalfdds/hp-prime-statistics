@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """vc_explore.py NAME STEP... -- run a program on the cloud Virtual Calculator and print what each step shows (OCR).
-Steps: E = Enter, X = Esc, sN = soft key N, pN = pick menu item N, tX,Y = a tap, cNAME = capture to vc/NAME.png, w = wait 3 s.
+Steps: E = Enter, X = Esc, D U L R = the arrow keys, sN = soft key N, pN = pick menu item N, tX,Y = a tap, cNAME = capture to vc/NAME.png, w = wait 3 s.
 With NAME "-" the program is not started (the steps go to whatever is on the screen)."""
 import os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -16,6 +16,7 @@ for s in steps:
     if s == 'E': V.key('Enter')
     elif s == 'X': V.key('Esc')
     elif s == 'w': time.sleep(3)
+    elif s in ('D', 'U', 'L', 'R'): V.key({'D': 'Down', 'U': 'Up', 'L': 'Left', 'R': 'Right'}[s])
     elif s[0] == 's': V.soft(int(s[1:]))
     elif s[0] == 'p': V.pick(int(s[1:]))
     elif s[0] == 't': x, y = s[1:].split(','); V.tap(int(x), int(y))

@@ -59,8 +59,15 @@ PROGRAMS = {
   'DNAMixLR': ('DNAMixLR_beta_ver02', 'DNAMixLR_beta_ver03', 'first', [
     title('DNAMIXLR', 'ver02', 'ver03'),
     q("P(E|H): the chance that the x unknowns' 2x alleles (two each,", "P(E|H): the probability that the x unknowns' 2x alleles (two each,"),
+    # found while the round's forms were looked at on the Virtual Calculator: two help lines of DNAMixLR's forms, 58
+    # characters each, are 387 and 359 pixels at font 3, the font of a form's help line, on a screen of 320
+    q('How many DIFFERENT alleles the mixed profile shows: 2 to 8', 'DIFFERENT alleles in the mixed profile: 2 to 8'),
+    q('0 = product rule; 0.01 typical; 0.03 conservative (NRC II)', '0 = product rule; 0.01 usual; 0.03 conservative'),
   ], 'Help page 1 says "P(E|H): the probability that" where it said "the chance that".  ("People in the same '
-     'subpopulation share ancestry", on help page 2, has the verb and stays.)',
+     'subpopulation share ancestry", on help page 2, has the verb and stays.)  Two help lines of the forms are shorter, '
+     'because each was wider than the screen: "DIFFERENT alleles in the mixed profile: 2 to 8" (it began "How many" and '
+     'said "the mixed profile shows"), and "0 = product rule; 0.01 usual; 0.03 conservative" (it said "typical" and '
+     'ended "(NRC II)"; help page 2 names the NRC II report and has the same words, "0.01 is usual, 0.03 conservative").',
   [("P(E|H): the probability that the x unknowns' 2x alleles (two each,", 1, 308)], []),
 
   'DescribeLab': ('DescribeLab_beta_ver01', 'DescribeLab_beta_ver02', 'last', [
@@ -178,6 +185,7 @@ PROGRAMS = {
 # an INPUT form's title of 29 characters is shorter than the titles of 31 to 34 that the main set already has
 # (StatDist, EpiStats, DNAMixLR)
 CHARS = {'CentralLimit': [('Probability of success per try, between 0 and 1', 47)],
+         'DNAMixLR': [('DIFFERENT alleles in the mixed profile: 2 to 8', 49), ('0 = product rule; 0.01 usual; 0.03 conservative', 49)],
          'GaltonBoard': [('Right-bounce probability p', 30), ('Probability of a right bounce', 34)]}
 
 # texts that stay: the verb "to share", and the name of the magazine Chance
