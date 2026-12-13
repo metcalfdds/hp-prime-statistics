@@ -123,7 +123,7 @@ Centring before squaring keeps every digit when the numbers are large (crime cou
 ## Help pages
 
 1. **What r measures** — direction and strength of a straight-line pattern; no units; one far-out point can change it.
-2. **r²: the share explained** — SST, SSE, r² = 1 − SSE/SST, and how Guess shows it.
+2. **r²: the proportion explained** — SST, SSE, r² = 1 − SSE/SST, and how Guess shows it.
 3. **Residuals and least squares** — residual = y − ŷ; the line minimises SSE and passes through (x̄, ȳ); Menu > Least squares as calculus for the derivation.
 4. **Leverage** — h, the 4/n rule of thumb, what to try with the far-out point.
 5. **Correlation is not causation** — ice-cream sales and assaults both rise in summer because both follow the temperature (a lurking variable); county poverty and property crime also travel with density, policing, reporting and age mix; county figures describe counties, not people (the ecological fallacy); the example data are synthetic.

@@ -33,15 +33,15 @@ This is the number PCAST asked forensic disciplines to report from black-box stu
 
 | What | Meaning |
 |---|---|
-| **Blue curve** | the chance of a record this good (k or fewer errors in n tests) at each true error rate; for 0 errors it is (1 − p)^n |
+| **Blue curve** | the probability of a record this good (k or fewer errors in n tests) at each true error rate; for 0 errors it is (1 − p)^n |
 | **Orange dashes** | α = 0.05, one-sided |
 | **Red marker** | where the curve crosses α: the **upper bound**, with its value |
 | **Green / red bands** | rates the record allows / rates it rules out at 95 % |
 | **Green dots** | the rule-of-three line, 3/n (for 1 or more errors, its version: 4.74/n, 6.30/n …) |
-| **Magenta marker** | the true rate under your finger, and the chance of the record at that rate |
+| **Magenta marker** | the true rate under your finger, and the probability of the record at that rate |
 | Right edge | the **n slider**, 5 to 1000 on a log scale, magenta knob |
 | Header | the record ("0 errors in 30 tests, one-sided α = 0.05") and, in red, the bound |
-| Panel | "An examiner whose true rate is 5.0 % has 0 errors in 30 tests 21.5 % of the time." This line turns red once that chance is below α, so that rate is ruled out. Below it: "3/n = 10.0 %, n × bound = 2.85 → 3.00" |
+| Panel | "An examiner whose true rate is 5.0 % has 0 errors in 30 tests 21.5 % of the time." This line turns red once that probability is below α, so that rate is ruled out. Below it: "3/n = 10.0 %, n × bound = 2.85 → 3.00" |
 
 The window is fitted to n (0 to 20 % for n = 30). It stays frozen while you drag n, so the curve visibly steepens and the red marker slides toward the axis; it refits when you lift your finger.
 
@@ -104,13 +104,13 @@ A different question: given the record, what should we believe about this examin
 
 The fractions come from the CAS. The Jeffreys bound is the **Jeffreys interval**, one of PCAST's four acceptable methods (App. A, p. 153). For 0 errors in 100 tests, PCAST gives Clopper–Pearson 3.0 %, Wilson 2.6 %, Agresti–Coull 3.2 % and Jeffreys 1.9 %.
 
-Drag along the plot to move the true rate. The **pink area** under the posterior is the chance the true rate exceeds it: "P(true rate > 5.0 %) = 20.4 %" with the uniform prior. Lines mark the credible bound (magenta), Clopper–Pearson (red dots), the mean (green dots) and the rate (orange).
+Drag along the plot to move the true rate. The **pink area** under the posterior is the probability that the true rate exceeds it: "P(true rate > 5.0 %) = 20.4 %" with the uniform prior. Lines mark the credible bound (magenta), Clopper–Pearson (red dots), the mean (green dots) and the rate (orange).
 
 ## Sim (MicroPython)
 
 **10,000 examiners**, every one with the SAME true rate (the one under your finger), each take n tests.
 - The bars count their errors. Green bars are records at least as good as this one; magenta squares are what the binomial predicts.
-- At 5 %, about **2,150 of 10,000** finish 30 tests without a single error, beside the exact chance (1 − p)^30 = 21.5 %. A clean record from a small n is weak evidence of a low rate.
+- At 5 %, about **2,150 of 10,000** finish 30 tests without a single error, beside the exact probability (1 − p)^30 = 21.5 %. A clean record from a small n is weak evidence of a low rate.
 - **Again** reruns; **Rate−** and **Rate+** (or ⇆) move the rate and rerun.
 
 The badge says which engine did the work:
@@ -121,9 +121,9 @@ Each simulated programme jumps from one error to the next. The run of clean test
 
 ## Database trawl
 
-A crime-scene profile with random match probability **RMP** is searched against a database of **N** profiles. If the source is not in the database, each profile still matches by chance with probability RMP, so
+A crime-scene profile with random match probability **RMP** is searched against a database of **N** profiles. If the source is not in the database, each profile is still a random match with probability RMP, so
 
-  **P(at least one chance match) = 1 − (1 − RMP)^N**, and the expected number of chance matches is **N × RMP**.
+  **P(at least one random match) = 1 − (1 − RMP)^N**, and the expected number of random matches is **N × RMP**.
 
 When N × RMP = 1, P is 63.2 %, not 100 %.
 
@@ -174,10 +174,10 @@ After you quit:
 |---|---|
 | `ER_UPPER` | the upper bound |
 | `ER_N`, `ER_K`, `ER_ALPHA` | the record |
-| `ER_RATE`, `ER_PASS` | the last true rate, and the chance of the record at that rate |
+| `ER_RATE`, `ER_PASS` | the last true rate, and the probability of the record at that rate |
 | `ER_RULE` | the rule line (3/n) |
 | `ER_BMEAN`, `ER_BUPPER` | the posterior mean and credible bound |
-| `ER_SIM` | the simulated share of records at least this good |
+| `ER_SIM` | the simulated proportion of records at least this good |
 | `ER_TRAWL` | the last trawl probability |
 | `ER_PY…` | the MicroPython bridge. `ER_PYZ` shows how far the script got: 1 read its inputs, 2 simulated, 3 wrote back |
 
@@ -188,7 +188,7 @@ After you quit:
 3. **Set k = 1 or 2:** one error makes the bound much larger than one more test would shrink it. Compare 0 of 30 (9.5 %), 1 of 30 (14.9 %) and 2 of 30 (19.5 %).
 4. **Sim** at the bound itself (9.5 %): about 5 % of examiners still finish 30 tests clean. That is what "95 % one-sided" means.
 5. **Bayes** with a sceptical prior Beta(1, 19), and again with the uniform prior. How much does the prior matter at n = 30? At n = 300?
-6. **Trawl:** at 1 in a million, a database of a million profiles is expected to give one chance match. How should a cold hit be presented?
+6. **Trawl:** at 1 in a million, a database of a million profiles is expected to give one random match. How should a cold hit be presented?
 
 ## Credit
 

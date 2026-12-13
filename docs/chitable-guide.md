@@ -96,7 +96,7 @@ The calculator numbers the items itself: 1–9, then A–E for items 10–14.
 | Edit the counts | Reopens the grid for the current table (your own or an example) |
 | Results | Seven pages (six for a 2 × 3 or 3 × 2); see below |
 | Plot: observed vs expected | Observed bars (solid) beside expected bars (pale), one pair per cell, coloured by column. **Drag a solid bar** to change its count; see below |
-| Plot: mosaic | Bar width = the row's share of N; tile height = row %. Tiles are coloured by adjusted residual: blue = more than expected, red = fewer, darker beyond \|4\|. The grey "all" bar on the right is what every bar would look like under independence. **Morph** plays that change |
+| Plot: mosaic | Bar width = the row's proportion of N; tile height = row %. Tiles are coloured by adjusted residual: blue = more than expected, red = fewer, darker beyond \|4\|. The grey "all" bar on the right is what every bar would look like under independence. **Morph** plays that change |
 | Plot: χ² curve and p | The χ² curve for df, with the p-value shaded beyond X² and the critical value as a dotted red line. **Drag the red line** to set α |
 | Plot: adjusted residuals | One bar per cell: blue up (more than expected), red down (fewer), solid beyond the dotted ±2 lines. Tap a bar for its O, E and residual |
 | Plot: Fisher exact (2 × 2) | Every 2 × 2 table with these margins, one bar each. Tap a bar to see that table. **Beta 3:** the two-sided p as an exact fraction |
@@ -215,7 +215,7 @@ There is no "More" key. The fleet's convention pages the soft keys only when a s
 - **A tap** without dragging selects the cell, as before.
 
 **Mosaic plot: Morph** (or the + key).
-- Ten frames carry every tile from its row % to the column shares of the grey "all" bar, while the blue and red residual colours fade to grey.
+- Ten frames carry every tile from its row % to the column proportions of the grey "all" bar, while the blue and red residual colours fade to grey.
 - The counts in the tiles turn into the expected counts. This is H₀, independence, made visible.
 - Any key or tap stops it at once. At the end the picture stays until a key or tap.
 
@@ -246,7 +246,7 @@ There is no "More" key. The fleet's convention pages the soft keys only when a s
 - Fisher's exact p is two-sided in the R / scipy sense: every table no more probable than the observed one. It is skipped, with a note, when there are more than 3,000 possible tables with these margins.
 - Cohen's benchmarks for V are 0.10 small, 0.30 medium and 0.50 large. These are the df* = 1 benchmarks. They apply to all three shapes because min(rows, columns) = 2, so V = phi = Cohen's w here.
 - The expected-count rule on screen: when every E ≥ 5 the page says "fine". Otherwise it says the approximation is shaky, and (beta 3m) gives the exact p for a 2 × 3 or 3 × 2 table, points a 2 × 2 table to Fisher's test on page 6, and says to merge cells when there are more than 10,000 tables to count.
-- **The exact test for a 2 × 3 or 3 × 2 table** (beta 3m, `csFishRC`). Fisher's rule with more columns (Freeman and Halton 1951): keep every row and column total, list every table with those totals, and add up the chances of the tables no more probable than the observed one. A 3 × 2 table is turned on its side first (the p does not change). One table's chance is C(c1, a) C(c2, b) C(c3, c) / C(N, r1), kept in logarithms built one from the next, so nothing overflows; ties within 1E−7 count, as in R. The p is the one R's `fisher.test` gives (checked on 651 tables, largest difference 1.5E−12). With more than 10,000 tables it is not counted: merge sparse categories that belong together, or use software such as R.
+- **The exact test for a 2 × 3 or 3 × 2 table** (beta 3m, `csFishRC`). Fisher's rule with more columns (Freeman and Halton 1951): keep every row and column total, list every table with those totals, and add up the probabilities of the tables no more probable than the observed one. A 3 × 2 table is turned on its side first (the p does not change). One table's probability is C(c1, a) C(c2, b) C(c3, c) / C(N, r1), kept in logarithms built one from the next, so nothing overflows; ties within 1E−7 count, as in R. The p is the one R's `fisher.test` gives (checked on 651 tables, largest difference 1.5E−12). With more than 10,000 tables it is not counted: merge sparse categories that belong together, or use software such as R.
 
 ## The arithmetic
 

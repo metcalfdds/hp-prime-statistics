@@ -101,6 +101,20 @@ def pieces(a, b):
     return [(b.strip('"'), a.strip('"'))]
 
 
+def glued_arg(od, src):
+    """the text is handed to a routine of the file that glues that parameter to something else: RiskLab's
+    rl_FairTop("...") draws "Fairness: " + ftT, so the drawn title holds the text as a piece"""
+    for m in re.finditer(r'\b([A-Za-z_]\w*)\(([^()"\n]*)"%s"' % re.escape(od), src):
+        name, k = m.group(1), m.group(2).count(',')
+        d = re.search(r'^%s\(([^)\n]*)\)[ \t]*\r?\nBEGIN\b(.*?)\nEND;' % re.escape(name), src, re.M | re.S)
+        if not d:
+            continue
+        params = [q.strip() for q in d.group(1).split(',')]
+        if k < len(params) and params[k] and re.search(r'\+\s*%s\b|\b%s\s*\+' % (params[k], params[k]), d.group(2)):
+            return True
+    return False
+
+
 PAIRS, EXACT, FRAG, SHORT, MENU = {}, {}, {}, {}, {}
 for n in NAMES:
     ps = []; MENU[n] = []
@@ -119,6 +133,7 @@ for n in NAMES:
         EXACT[n][nw.lstrip('*')] = od.lstrip('*')                  # RankLab's "*" marks a coloured line and is not drawn
         whole = ('"%s"' % od) in OLD[n]
         glued = bool(re.search(r'(\+|:=)\s*"%s"|"%s"\s*\+' % (re.escape(od), re.escape(od)), OLD[n]))        # also a text kept in a variable
+        glued = glued or glued_arg(od, OLD[n])                     # or handed to a routine that glues it (RiskLab's rl_FairTop)
         if (glued or not whole) and len(nw) >= 12:
             FRAG[n].append((nw, od))                               # a piece of a text that the program puts together
         SHORT[n].append((nw, od))                                  # read back where it stands whole between marks (a menu, a form)

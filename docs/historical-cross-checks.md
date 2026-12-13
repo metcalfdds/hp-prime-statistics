@@ -69,7 +69,7 @@ Read it as a screening test:
 - E₂ is having the condition, with prevalence 0.05.
 - A is a positive result.
 - Sensitivity and specificity are both 0.995.
-- HP's answer is the chance that a positive is a **false** positive: 1 − PPV.
+- HP's answer is the probability that a positive is a **false** positive: 1 − PPV.
 
 In BayesTree: Enter values → prior 0.05, sens 0.995, spec 0.995, N 100000.
 

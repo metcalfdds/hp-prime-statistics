@@ -439,6 +439,7 @@ Each program's change note, `docs/changes/<file>_CHANGES.md`, lists every change
 | `make_v3e.py`, `build_loader_v3e_output.txt`, `../../prime-loader/tests/test_loader_v3e_output.txt` | the Prime Loader v3e, v3d's page built from pack v38, and its test: %d PASS, 0 FAIL |
 | `make_usbtest_r81.py`, `../../prime-loader/usb/tests/test_usb_core_v3d_output.txt` | the cable's own test, which sends EpiStats by name and counts every program of `programs/`, with EpiStats's new name and the new counts: %s |
 | `pages_a11y_output.txt`, `current_check_output.txt` | `tools/pages_a11y_v1.js` (%s) and `tools/current_check_v1.py` (0 failed) |
+| `mend_showcase.py` | the verify scripts of three showcase programs (FieldLab, TrussLab, MandelLab) read NetworkLab's routines from `programs/NetworkLab_beta_ver01.txt` and stopped when NetworkLab became beta ver02; each now reads NetworkLab's file under whatever label it has, and all three pass again |
 | `make_notes_r81.py`, `make_docs_r81.py`, `make_ll_v7zzzp.py`, `facts.json` | the scripts that wrote the 48 change notes, the documents and Lessons Learned v7zzzp, and the facts of the Virtual Calculator that they quote |
 
 ## What was checked, and what was found
@@ -449,7 +450,7 @@ Each program's change note, `docs/changes/<file>_CHANGES.md`, lists every change
 - **The same keys give the same pages (T4).** %s runs of random keys, the same on the old file and on the new one: %s were the same in both, once the new words are read back as the old ones%s.
 - **The lines that a program breaks itself.** FitCheck and ResampLab set a paragraph into lines when they draw it. `reflow_check.py` built those pages from both files: the same number of lines and pages in each.
 - **The Virtual Calculator.** Each of the 48 was Checked: "No errors in the program". %s
-- **What the checks of the checking found.** The first runs of T4 failed for reasons of the script, not of a program: a new line that is the beginning of its old line was read back twice; a heading that is set against its right edge moved its left edge when its word changed; and a soft key's new name was applied to a label of a diagram with the same word. The script now reads the new run back one way only, compares a right-aligned text by its right edge, and keeps the soft keys in a record of their own. Lessons Learned v7zzzp has the rules (152 to 157).
+- **What the checks of the checking found.** The first runs of T4 failed for reasons of the script, not of a program: a new line that is the beginning of its old line was read back twice; a heading that is set against its right edge moved its left edge when its word changed; and a soft key's new name was applied to a label of a diagram with the same word. The script now reads the new run back one way only, compares a right-aligned text by its right edge, and keeps the soft keys in a record of their own. The first run over all 48 programs then failed for RiskLab at 8 of its 40 sets of keys, again for a reason of the script: RiskLab hands a changed text to a routine that glues it to "Fairness: " for a title, and the script did not read such a piece back. It does now (`glued_arg`), for that one text of the 48 programs, and the run was made again from the start. Lessons Learned v7zzzp has the rules (152 to 157).
 
 ## Not yet done
 
