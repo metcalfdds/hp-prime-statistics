@@ -26,12 +26,33 @@ The whole fleet and the starter pack's own CentralLimit_beta_ver02 app were on t
 
 One more thing was seen in the Application Library: its second soft key read **Reset** with the current app highlighted (the saved app CentralLimit_beta_ver02) and with one of HP's own apps highlighted, and **Delete** with a saved app highlighted while another app was current.
 
+## The name box: digits that came out as letters (15:02)
+
+Roger: "Do you have an issue of sometimes when you "Enter new app name" that numbers don't enter correctly?  like for version 02 it would enter "Z" instead...a RESET clears it, but I don;t know why that happens".
+
+On the cloud Virtual Calculator, on the line of the Save box (Statistics 1Var highlighted, Save, then keys; nothing was saved, and each line was cancelled):
+
+| Keys | The line showed |
+|---|---|
+| Alpha, Alpha (uppercase lock), 7, 2 | QZ |
+| then Alpha once, 2 | QZ2 |
+| then the PC keyboard's 2 | QZ22 |
+| Alpha, Alpha, Shift, Alpha (lowercase lock), 7, 2 | qz |
+| then Alpha once, 2 | qz2 |
+| then Alpha once, 2 | qz2Z (with no lock, one Alpha makes the next key a letter) |
+| then 2 | qz2Z2 |
+| from the PC keyboard: ver02 | ver02 |
+| from the PC keyboard, capitals and _ typed with Shift: CentralLimit_beta_ver02 | CentralLimit_beta_ver02 |
+| from the PC keyboard with Caps Lock on: ab02 | ab02 |
+
+So a 2 that comes out as Z is alpha lock, one press of Alpha ends it, and a reset ends it too. The PC keyboard did not turn the lock on today, although on 17 October 2026 it did (`docs/dev/emulator-round1-2026-10-17.md`). The captures are `captures/name_box_*.png`.
+
 ## What was not tried
 
 - What the Application Library's Reset does to a saved app's program.
 - Which reset removed Roger's app. The README now puts the one reset that the steps need (after an ordinary program called CentralLimit is deleted) before the app is made.
 - Delete was read on the soft key and not tapped.
-- A G1 or a G2. Everything here is the Virtual Calculator.
+- A G1 or a G2. Everything here is the Virtual Calculator, the keys of the name box included.
 - Whether the app, once Checked in the copy of Statistics 1Var, opens on its welcome page: that was seen on 28 November 2026 (Lessons Learned, "A name with a label") and was not looked at again today.
 
 ## What changed
