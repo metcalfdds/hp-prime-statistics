@@ -58,7 +58,7 @@ Together, these 64 programs currently run to more than **154,000 lines**: 105,00
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzzq.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzzr.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -114,13 +114,14 @@ Every program is a plain `.txt` file, on purpose.
 
 > ⚠️ **CentralLimit: read this before installing it.**
 > CentralLimit is an **app** (a copy of Statistics 1Var with its own program), not an ordinary program. Install it this way, in this order:
-> 1. **Delete any ordinary program called CentralLimit** from the calculator (Program Catalog → highlight it → Delete). It may be there from an earlier version, or from pasting it as a plain program by mistake.
-> 2. **Make the app:** Apps → highlight Statistics 1Var *without opening it* → **Save** → name it `CentralLimit` → OK.
-> 3. **Paste the program into the app:** in the Connectivity Kit, Application Library → double-click CentralLimit → **Program** tab → select all → paste `CentralLimit_beta3e.txt` → save. On the calculator, Check it (it is the first entry in the Program Catalog while the app is active).
-> 4. **Reset the calculator** (a soft reset: on the Virtual Calculator, its **Calculator menu → Reset**; on a G1 or G2, press the reset button in the small hole on the back with a straightened paper clip). Closing and reopening the Virtual Calculator is not enough. Without the reset, the deleted program's routines can stay in memory and the app keeps opening on its spreadsheet.
-> 5. **Start it:** Apps → highlight CentralLimit *without touching it* → tap **Start**. You should see a welcome page and then its menu. Touching the icon only reopens the spreadsheet; press **View** from there to reach the CentralLimit menu.
+> 1. **If an ordinary program called CentralLimit is on the calculator, delete it, and then reset the calculator, before you make the app.** (Program Catalog → move the highlight to it with the up and down arrow keys → **More** → **Delete**. Then a soft reset: on the Virtual Calculator, its **Calculator menu → Reset**; on a G1 or G2, the reset button in the small hole on the back, with a straightened paper clip.) The plain program may be there from an earlier version, or from pasting the text as a plain program by mistake, and until the reset its routines stay in memory and the app keeps opening on its spreadsheet. **Make this reset before the app is made and not after it:** Roger reported on 14 December 2026 that a reset removed the app. A calculator that never held the plain program needs no reset at all.
+> 2. **Make the app from Statistics 1Var, and from no other app:** Apps → move the highlight to **Statistics 1Var** with the arrow keys, *without opening it* → **Save**. The box that opens has two lines, and the second must read **Base App: Statistics 1Var**; if it names another app, tap Cancel and move the highlight again. Type the name `CentralLimit_beta_ver02` → **OK** twice. The copy has Statistics 1Var's icon, a bar chart.
+> 3. **Paste the program into the app:** in the Connectivity Kit, Application Library → double-click CentralLimit_beta_ver02 → **Program** tab → select all → paste the whole of `programs/CentralLimit_beta_ver02.txt` → save.
+> 4. **Check it on the calculator:** Apps → move the highlight to CentralLimit_beta_ver02 → **Start** (until its program has been Checked, the app opens on Statistics 1Var's own Numeric view). Press **Shift**, then **Program**: the first row of the Program Catalog reads `CentralLimit_beta_ver02 (App)`. Tap that row, which opens the program's text, and tap **Check**. It should say "No errors in the program"; tap OK and press Esc.
+>    **"Syntax Error" at line 1963, `Hwidth := cltMW;`, means that the copy was saved from another app.** A copy of Solve gave exactly that on the Virtual Calculator, and so did a copy of Statistics 2Var (14 December 2026; a copy of Solve also opens on a Symbolic view). Delete the copy (Apps → start any other app → move the highlight to the copy → **Delete**) and begin again at step 2.
+> 5. **Start it:** Apps → move the highlight to CentralLimit_beta_ver02 with the arrow keys → tap **Start**. You should see a welcome page and then its menu. If you see the spreadsheet instead, press the **View** key, which opens CentralLimit's own menu.
 >
-> *Found the hard way on 27 October 2026, on the Virtual Calculator and then a G1.*
+> *Found the hard way on 27 October 2026, on the Virtual Calculator and then a G1, and on 14 December 2026, when a copy saved from Solve would not pass Check ([the record](verify/round84/README.md)).*
 
 **CentralLimit is an app, not a plain program.** The installation steps are in its header. On the Virtual Calculator the Connectivity Kit route worked too, once the app's copy of Statistics 1Var exists (step 1 in the header): Application Library → double-click CentralLimit → Program tab → paste → save. Starting the app shows the stock Numeric view; the calculator's **View** key opens the app's own menu.
 
@@ -430,7 +431,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzzq.md**](docs/lessons-learned_v7zzzq.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzzr.md**](docs/lessons-learned_v7zzzr.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
