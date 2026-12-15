@@ -52,7 +52,10 @@ Nothing else changed: no statement, number, variable, key or menu item, and no o
 
 - No menu item moved, and no figure of the book shows the three details pages, so no step or figure changes. The book's entry for TestChooser already sends the reader to TTestLabG and ChiTable.
 
+## Names of programs of other volumes
+
+Four programs of Volume I name programs of the later volumes on their screens (`verify/round87/xvol_scan.py`, whose output is beside it): TestChooser (EpiStats, after ChiTable on test 10, and TrendTest, as above), AnovaLab (a credit on two pages: its Tukey's *q* is worked out by StudRange's engine), BayesTree (its page of results says "For p-values / CIs on real data: EpiStats 2×2.") and DataLoad (its help 4/4 lists the programs that read each list, among them TTestLab, AgreeLab, BurrLab, ExhibitLab, RiskLab and SurvLab, because DataLoad serves all four volumes). This round changed only TestChooser's three lines, which had a program of Volume I to name (TTestLabG; ChiTable), and Roger decided that the rest stay as they are, because a program may send the student to another volume or to the book's website, and that DataLoad's help gets nothing new (Roger, 15 December 2026, 02:48: "1) let the programs point to other volumes and website; 2) dont add to DadaLoad help page").
+
 ## Not resolved
 
 - Nothing of this version has run on a G1 or a G2 yet.
-- Four programs of Volume I name programs of the later volumes on their screens (`verify/round87/xvol_scan.py`, whose output is beside it): TestChooser (EpiStats, after ChiTable on test 10, and TrendTest, as above), AnovaLab (a credit on two pages: its Tukey's *q* is worked out by StudRange's engine), BayesTree (its page of results says "For p-values / CIs on real data: EpiStats 2×2.") and DataLoad (its help 4/4 lists the programs that read each list, among them TTestLab, AgreeLab, BurrLab, ExhibitLab, RiskLab and SurvLab, because DataLoad serves all four volumes). Whether those should change is Roger's decision; this round changed only TestChooser's three lines, which had a program of Volume I to name (TTestLabG; ChiTable).
