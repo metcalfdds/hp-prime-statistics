@@ -1,0 +1,27 @@
+# *Statisticles Lite* for the HP 50g
+
+*15 December 2026. Roger D. Metcalf, DDS, JD, DFSc. Written with AI assistance: the questions, the direction and the decisions are the author's; the code, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
+
+Five little programs in User RPL, written for the HP 50g, which also run on the HP 49g+ and the 48gII, and (all but STATDIST, which may not have room) on the HP 48G series. Each one takes an idea from a *Statisticle* for the HP Prime and draws it on the 50g's smaller screen.
+
+**Download all five at once:** [Statisticles_Lite_HP50g.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/other-calculators/hp50g/Statisticles_Lite_HP50g.zip), which holds the five program files and a short note on putting them on the calculator.
+
+| Program | What it does | File to copy to the SD card | Source |
+|---|---|---|---|
+| NORMEXP | Shades an area under a normal (bell-shaped) curve and gives it as a probability, a percent and z | [programs/NORMEXP](programs/NORMEXP) | [NormExp_beta3a.txt](source/NormExp_beta3a.txt) |
+| TTEST | The t-test from a sample's mean, SD and size (one sample, pooled, or Welch's), with the t-curve and the decision in plain words | [programs/TTEST](programs/TTEST) | [TTEST_beta2a.txt](source/TTEST_beta2a.txt) |
+| CHITAB | The chi-square test for a table with 2 rows and 2 columns, with the expected counts and a bar for each row | [programs/CHITAB](programs/CHITAB) | [CHITAB_beta2a.txt](source/CHITAB_beta2a.txt) |
+| BAYES | A tree of 10,000 people for a test result: how likely a positive result is to be right | [programs/BAYES](programs/BAYES) | [BAYES_beta2a.txt](source/BAYES_beta2a.txt) |
+| STATDIST | Probabilities, percentiles, the mean and the SD for 27 distributions, with a small picture of the curve | [programs/STATDIST](programs/STATDIST) | [STATDIST_beta1a.txt](source/STATDIST_beta1a.txt) |
+
+## Putting them on the calculator
+
+The easiest way is an ordinary SD card of 2 GB or less, and no cable, Connectivity Kit or driver is needed: copy the files onto the card at its top level, keeping their names exactly as they are (NORMEXP, with no extension), and then copy each one from the card into HOME with the 50g's File Manager. **[loading-with-an-sd-card.md](loading-with-an-sd-card.md)** gives every step with a picture of each screen. To run a program, press VAR and then its soft key (in Algebraic mode, press ENTER after the soft key).
+
+The files in `source/` are the same programs as text, with comments, for reading or for sending with HP's Connectivity Kit; their first line, `%%HP: T(3)A(R)F(.);`, tells the Kit how to read them.
+
+## What has been tested
+
+Every calculator step of the SD-card guide was done on an emulated HP 50g (Emu48+ 1.68 with HP's ROM 2.10), and the pictures are from that emulator. Roger then did the same steps on his own HP 50g on 3 December 2026, with NORMEXP, TTEST, CHITAB and BAYES on one card, and all four programs ran. STATDIST has run only on the emulator so far. The change notes for BAYES and TTEST beta 2a are in `source/` (each program now turns the 50g's clock off while it draws and puts it back afterwards, because the clock was printed over the pictures).
+
+**DISCLAIMER: these programs are teaching and demonstration aids. They are not validated for forensic, clinical or legal use; do not rely on their results for legal purposes.**

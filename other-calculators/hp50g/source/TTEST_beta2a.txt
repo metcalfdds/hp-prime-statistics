@@ -1,0 +1,539 @@
+%%HP: T(3)A(R)F(.);
+@ TTEST  beta 2a (3 December 2026)
+@ t test explorer for the HP 48G, 48GX, 48G+, 49g+, 50g and 48gII.
+@ You type in the summary numbers of one sample (mean, standard
+@ deviation and size) or of two samples. The program works out the
+@ t statistic, the degrees of freedom and the p-value, draws the
+@ t curve with the p-value area shaded, and then states the
+@ decision in plain words.
+@ Three tests: one sample; two samples with equal standard
+@ deviations (the "pooled" test); and two samples whose standard
+@ deviations may differ (Welch's test).
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ source-checking were done with Claude Opus 5.5 (Anthropic),
+@ December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for TTEST, or type TTEST
+@ and press ENTER. To finish, press EXIT (the F6 key) on any picture
+@ or page, or choose Exit from the menu. Either way the program
+@ then puts every setting it changed back the way it found it.
+@ Every number below is written with a decimal point ("2." not "2"),
+@ so that a 49g+ or 50g in exact mode still treats it as an ordinary
+@ decimal number.
+@
+@ WORDS USED HERE
+@ SD = standard deviation, how spread out the values in a sample are.
+@ df = degrees of freedom, a number worked out from the sample sizes
+@      that sets the exact shape of the t curve.
+@ H0 = the null hypothesis (no difference); H1 = the alternative
+@      hypothesis (the difference the study is looking for).
+@ alpha = the significance level, usually 0.05: H0 is rejected when
+@      the p-value is less than alpha.
+
+\<<
+  RCLF                         @ remember all the calculator's settings (flags)
+  1. 1. .05
+  52.3 4.1 12. 50. 25.1 3.2 10. 22.4 3.8 12.
+  0. 0. 0. 0. 64. 0. 0. 0. 0. 0. 0. 1. ""
+  \-> oldf tt hy al m1 s1 n1 mu m2 s2 n2 m2b s2b n2b
+      t df p se H fmt trim wrap show keys tail st res
+  @ oldf = saved settings
+  @ tt = which test (1 one sample, 2 two samples pooled, 3 Welch)
+  @ hy = which H1 (1 not equal, 2 less than, 3 more than)
+  @ al = alpha
+  @ m1 s1 n1 = mean, SD and size of sample 1 (the one-sample test)
+  @ mu = the population mean under H0 (the one-sample test)
+  @ m2 s2 n2 = sample 1 of the two-sample tests
+  @ m2b s2b n2b = sample 2 of the two-sample tests
+  @ t df p se = t statistic, degrees of freedom, p-value, standard error
+  @ H = screen height in pixels   fmt trim wrap show keys tail = helpers
+  @ st = what to do next (1 test, 2 H1, 3 numbers, 4 picture,
+  @      5 decision page, 0 stop)   res = result line left at the end
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      DEPTH \-> dp
+      \<< IFERR -105. SF THEN DEPTH dp - DROPN END \>>
+      -3. SF                   @ always give numbers, not formulas
+      -51. CF                  @ use a period as the decimal point
+      -40. CF                  @ hide the clock while the program runs: a
+                               @ ticking clock draws over the pictures.
+                               @ STOF at the end puts it back if it was on.
+      RAD                      @ angles in radians (used by tail)
+      LCD\-> SIZE SWAP DROP B\->R 'H' STO
+                               @ screen height: 64 on a 48, 80 on a 50g
+
+      @ ---- helper fmt:  ( x d -> "text" ) ---------------------------
+      @ x with exactly d decimals, a leading 0, and commas in big numbers
+      \<< \-> x d
+        \<< d FIX x d RND \->STR
+          DUP "." POS \-> s q
+          \<< IF q 0. == THEN s SIZE 1. + 'q' STO END
+            s 1. q 1. - SUB          @ the whole-number part
+            s q s SIZE SUB           @ the decimal point and decimals
+            ""                        @ the minus sign, if any
+            \-> w f neg
+            \<< IF d 0. == THEN "" 'f' STO END   @ no lone "." at the end
+                IF w SIZE 0. > THEN
+                  IF w 1. 1. SUB "-" == THEN
+                    "-" 'neg' STO w 2. w SIZE SUB 'w' STO
+                  END
+                END
+                IF w SIZE 0. == THEN "0" 'w' STO END
+                ""                    @ commas are added from the right
+                WHILE w SIZE 3. > REPEAT
+                  "," w w SIZE 2. - w SIZE SUB + SWAP +
+                  w 1. w SIZE 3. - SUB 'w' STO
+                END
+                w SWAP + neg SWAP + f +
+            \>>
+          \>>
+        \>>
+      \>> 'fmt' STO
+
+      @ ---- helper trim:  ( x -> "text" ) ----------------------------
+      @ x with up to 4 decimals and no zeros left over at the end
+      \<< 4. fmt EVAL
+        IF DUP "." POS 0. > THEN
+          WHILE DUP DUP SIZE DUP SUB "0" == REPEAT
+            1. OVER SIZE 1. - SUB
+          END
+          IF DUP DUP SIZE DUP SUB "." == THEN
+            1. OVER SIZE 1. - SUB
+          END
+        END
+      \>> 'trim' STO
+
+      @ ---- helper wrap:  ( "text" w -> { lines } ) -------------------
+      @ Breaks a long text into lines of at most w characters, at the
+      @ spaces between words. The word "~" starts a new line.
+      \<< \-> s w
+        \<< s " " + "" 0. \-> r cur n
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> q
+              \<< r 1. q 1. - SUB
+                r q 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    wd "~" == THEN cur n 1. + 'n' STO "" 'cur' STO END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    @ the word does not fit: the line is finished
+                    cur n 1. + 'n' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            @ the last line, unless it is empty
+            IF cur SIZE 0. > THEN cur n 1. + ELSE n END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+      @ ---- helper tail:  ( x v -> P(T > x) ) --------------------------
+      @ The chance that a t variable with v degrees of freedom is more
+      @ than x. When v is a whole number, the built-in UTPT gives it.
+      @ UTPT rounds v to a whole number, so Welch's test (where v has
+      @ decimals) needs another way: the area is worked out with
+      @ Simpson's rule, after the change of variable t = SQRT(v) TAN(h),
+      @ which turns the t curve into COS(h)^(v-1), a smooth hump with
+      @ no long tail. Checked against SciPy for v from 2 to 100:
+      @ wrong by less than 0.00002. For v of 100 or more, rounding v
+      @ to a whole number changes the answer by less than 0.00001.
+      \<< \-> x v
+        \<< IF v FP 0. == v 100. \>= OR THEN
+            v 0. RND x UTPT
+          ELSE
+            x ABS v \v/ / ATAN
+            v 1. - 2. / ! v 2. - 2. / ! / 1.7724538509 /
+            \-> th c
+            \<<
+              @ near the middle, the area from 0 to x is found and
+              @ taken from 0.5; out in the tail, the tail area is
+              @ found directly, which keeps small p-values accurate
+              IF x ABS 3. \<= THEN 0. th ELSE th 1.5707963268 END
+              \-> lo hi
+              \<< hi lo - 30. / \-> h
+                \<< lo COS 0. MAX v 1. - ^
+                  hi COS 0. MAX v 1. - ^ +
+                  1. 29. FOR i
+                    lo i h * + COS 0. MAX v 1. - ^
+                    i 2. MOD 2. * 2. + * +
+                  NEXT
+                  h * 3. / c *
+                \>>
+              \>>
+              IF x ABS 3. \<= THEN .5 SWAP - END
+              IF x 0. < THEN 1. SWAP - END
+            \>>
+          END
+        \>>
+      \>> 'tail' STO
+
+      @ ---- helper keys:  ( "label" lh -> e ) ---------------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ given label over the F1 key (none if the label is "") and EXIT
+      @ over the F6 key. Then shows the picture and waits for a key.
+      @ Returns 1 when F6 (EXIT) was pressed, and 0 for any other key.
+      @ (WAIT gives a key's row and column: F6 is row 1, column 6, 16.1.)
+      \<< \-> s lh
+        \<<
+          @ lab: ( "text" k -> ) draws one label in slot k (1 to 6):
+          @ a box 21 dots wide, with the text turned white on black
+          \<< \-> t k
+            \<< t 1. \->GROB \-> g
+              \<< # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG
+                PICT SWAP k 1. - 22. * R\->B H lh - R\->B 2. \->LIST SWAP REPL
+              \>>
+            \>>
+          \>>
+          \-> lab
+          \<< IF s SIZE 0. > THEN s 1. lab EVAL END
+            "EXIT" 6. lab EVAL
+            # 0d # 0d 2. \->LIST PVIEW
+            IF 0. WAIT IP 16. == THEN 1. ELSE 0. END
+          \>>
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper show:  ( { lines } lh "label" -> e ) ------------------
+      @ Shows lines of text, lh dots apart, a screen at a time, with the
+      @ soft keys on the bottom row (see keys). When the lines do not
+      @ all fit, each screen but the last has MORE over F1; the last
+      @ screen has the given label. Returns 1 if EXIT was pressed.
+      \<< \-> L lh fl
+        \<< H lh / IP 1. - 1. 0.
+          \-> m i e
+          \<< WHILE i L SIZE \<= e NOT AND REPEAT
+              # 131d H R\->B BLANK PICT STO
+              IF L SIZE i - 1. + m \<= THEN
+                L i L SIZE SUB  L SIZE 1. + 'i' STO  fl
+              ELSE
+                L i i m + 1. - SUB  i m + 'i' STO  "MORE"
+              END
+              \-> pg lb
+              \<< 1. pg SIZE FOR j
+                  PICT # 0d j 1. - lh * R\->B 2. \->LIST
+                  pg j GET 1. \->GROB REPL
+                NEXT
+                lb lh keys EVAL 'e' STO
+              \>>
+            END
+            e
+          \>>
+        \>>
+      \>> 'show' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: which test?
+          st 1. == THEN
+            "Which t test?"
+            { { "One sample" 1. }
+              { "Two, SDs equal" 2. }
+              { "Two, SDs differ" 3. } }
+            tt CHOOSE
+            IF THEN 'tt' STO 2. 'st' STO ELSE 0. 'st' STO END
+          END
+
+          @ step 2: which alternative hypothesis H1?
+          st 2. == THEN
+            IF tt 1. == THEN "H1: the mean is ..." ELSE "H1: mean 1 is ..." END
+            IF tt 1. == THEN
+              { { "Not equal to mu" 1. }
+                { "Less than mu" 2. }
+                { "More than mu" 3. } }
+            ELSE
+              { { "Not equal to m2" 1. }
+                { "Less than m2" 2. }
+                { "More than m2" 3. } }
+            END
+            hy CHOOSE
+            IF THEN 'hy' STO 3. 'st' STO ELSE 1. 'st' STO END
+          END
+
+          @ step 3: the numbers
+          st 3. == THEN
+            IF tt 1. == THEN
+              "One-sample t test"
+              { { "Mean:" "Mean of the sample" 0. }
+                { "SD:" "SD of the sample, more than 0" 0. }
+                { "n:" "Sample size, 2 or more" 0. }
+                { "mu:" "Population mean if H0 is true" 0. }
+                { "alpha:" "Significance level, often 0.05" 0. } }
+              @ two columns: an input form shows at most 4 rows
+              2. { }
+              m1 s1 n1 mu al 5. \->LIST
+            ELSE
+              IF tt 2. == THEN "Two samples, SDs equal"
+              ELSE "Two samples, SDs differ" END
+              @ two columns: sample 1 on the left, sample 2 on the right
+              { { "m1:" "Mean of sample 1" 0. }
+                { "m2:" "Mean of sample 2" 0. }
+                { "s1:" "SD of sample 1, more than 0" 0. }
+                { "s2:" "SD of sample 2, more than 0" 0. }
+                { "n1:" "Size of sample 1" 0. }
+                { "n2:" "Size of sample 2" 0. }
+                { "alpha:" "Significance level, often 0.05" 0. } }
+              2. { }
+              m2 m2b s2 s2b n2 n2b al 7. \->LIST
+            END
+            INFORM
+            IF THEN
+              IF DUP NOVAL POS 0. > THEN
+                DROP "Please put a number in every box." MSGBOX
+              ELSE
+                OBJ\-> DROP
+                IF tt 1. == THEN
+                  \->NUM 'al' STO \->NUM 'mu' STO \->NUM 'n1' STO
+                  \->NUM 's1' STO \->NUM 'm1' STO
+                ELSE
+                  \->NUM 'al' STO \->NUM 'n2b' STO \->NUM 'n2' STO
+                  \->NUM 's2b' STO \->NUM 's2' STO
+                  \->NUM 'm2b' STO \->NUM 'm2' STO
+                END
+                @ check the numbers before using them
+                CASE
+                  al 0. \<= al 1. \>= OR THEN
+                    "alpha must be between 0 and 1, such as 0.05." MSGBOX END
+                  tt 1. == s1 0. \<= AND THEN
+                    "The SD must be more than 0." MSGBOX END
+                  tt 1. == n1 FP 0. \=/ n1 2. < OR AND THEN
+                    "n must be a whole number, 2 or more." MSGBOX END
+                  tt 1. \=/ s2 0. \<= s2b 0. \<= OR AND THEN
+                    "Both SDs must be more than 0." MSGBOX END
+                  tt 1. \=/ n2 FP 0. \=/ n2b FP 0. \=/ OR AND THEN
+                    "n1 and n2 must be whole numbers." MSGBOX END
+                  tt 2. == n2 2. < n2b 2. < OR AND THEN
+                    "n1 and n2 must be 2 or more." MSGBOX END
+                  tt 3. == n2 3. < n2b 3. < OR AND THEN
+                    "For this test n1 and n2 must be 3 or more." MSGBOX END
+                  @ all good: work out t, df and the p-value
+                  CASE
+                    tt 1. == THEN
+                      s1 n1 \v/ / 'se' STO
+                      m1 mu - se / 't' STO
+                      n1 1. - 'df' STO
+                    END
+                    tt 2. == THEN
+                      @ the pooled SD combines the two sample SDs
+                      n2 1. - s2 SQ * n2b 1. - s2b SQ * +
+                      n2 n2b + 2. - / \v/
+                      n2 INV n2b INV + \v/ * 'se' STO
+                      m2 m2b - se / 't' STO
+                      n2 n2b + 2. - 'df' STO
+                    END
+                    @ Welch's test: each sample keeps its own SD, and df
+                    @ comes from the Welch-Satterthwaite formula
+                    s2 SQ n2 / s2b SQ n2b / \-> v1 v2
+                    \<< v1 v2 + \v/ 'se' STO
+                      m2 m2b - se / 't' STO
+                      v1 v2 + SQ
+                      v1 SQ n2 1. - / v2 SQ n2b 1. - / + / 'df' STO
+                    \>>
+                  END
+                  CASE
+                    hy 1. == THEN t ABS df tail EVAL 2. * 1. MIN END
+                    hy 2. == THEN t NEG df tail EVAL END
+                    t df tail EVAL
+                  END 'p' STO
+                  4. 'st' STO
+                END
+              END
+            ELSE 2. 'st' STO END
+          END
+
+          @ step 4: draw the t curve and shade the p-value area
+          st 4. == THEN
+            GROB 1 64 10001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000
+            # 131d H R\->B BLANK PICT STO       @ a blank picture
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            0. 0. 0. 0. 0.
+            \-> gd lh py ay hm hl sh
+            @ gd = a dotted line (a picture 1 dot wide)
+            @ lh = text line height   py = top of the curve area
+            @ ay = row of the axis   hm = tallest curve height
+            @ hl = list of the curve's rows   sh = helper
+            \<<
+              lh 3. * 1. + 'py' STO
+              @ the bottom row is kept for the soft keys
+              H 2. lh * - 3. - 'ay' STO
+              ay py - 1. - 32. MIN 'hm' STO
+
+              @ Column c (0 to 130) stands for t = (c - 65) / 16.25,
+              @ so the picture runs from t = -4 to t = 4.
+              @ The t curve's height, compared with its top, is
+              @ (1 + t^2/df)^(-(df+1)/2). The curve is the same on both
+              @ sides of the middle, so the height is needed only for
+              @ k = 1, 3, 5, ..., 65 columns from the middle (column 65).
+              @ The list below holds t^2 for those columns, from k = 65
+              @ down to k = 1. All 33 heights are worked out at once,
+              @ because working on a whole list is much faster than a
+              @ loop. (ADD adds a number to every item of a list;
+              @ + would put the number on the end of the list.)
+              { 
+                16. 15.03053254 14.09136095 13.18248521 12.30390533 11.4556213
+                10.63763314 9.849940828 9.092544379 8.365443787 7.668639053 7.002130178
+                6.36591716 5.76 5.184378698 4.639053254 4.124023669 3.639289941
+                3.184852071 2.760710059 2.366863905 2.003313609 1.670059172 1.367100592
+                1.09443787 .8520710059 .64 .4582248521 .3067455621 .1855621302
+                .09467455621 .03408284024 .003786982249 }
+              df / 1. ADD df 1. + -2. / ^
+              hm * .5 ADD IP ay 1. - SWAP - 'hl' STO
+              @ hl now holds the screen row of the curve, k = 65 to 1
+
+              @ helper sh: ( u w -> ) shades every second column from
+              @ column u to column w, with a line from the axis up to
+              @ one row below the curve
+              \<< \-> u w
+                \<< u 2. / CEIL 2. * 0. MAX w 130. MIN \-> u0 w0
+                  \<< IF u0 w0 \<= THEN
+                      u0 w0 FOR c
+                        hl 65. c 65. - ABS - 2. / 1. + GET 1. +
+                        IF DUP ay 1. - \<= THEN
+                          c R\->B SWAP R\->B 2. \->LIST
+                          c R\->B ay 1. - R\->B 2. \->LIST LINE
+                        ELSE DROP END
+                      2. STEP
+                    END
+                  \>>
+                \>>
+              \>> 'sh' STO
+
+              @ the column of t; the column of -t is 130 minus it
+              65. t 16.25 * + \-> ct
+              \<<
+                @ shade the p-value area
+                CASE
+                  hy 1. == THEN
+                    0. 130. ct - ct MIN sh EVAL
+                    130. ct - ct MAX 130. sh EVAL
+                  END
+                  hy 2. == THEN 0. ct sh EVAL END
+                  ct 130. sh EVAL
+                END
+
+                @ The curve, drawn as short lines between every second
+                @ column, outward from the middle: first the left half
+                @ (columns 64 down to 0), then the right half (66 to
+                @ 130). OBJ\-> puts the 33 rows on the stack with k = 1
+                @ on top; each pass of a loop takes the next row.
+                hl OBJ\-> DROP DUP # 66d SWAP R\->B 2. \->LIST
+                64. 0. FOR c
+                  SWAP c R\->B SWAP R\->B 2. \->LIST DUP ROT LINE
+                -2. STEP DROP
+                hl OBJ\-> DROP # 66d SWAP R\->B 2. \->LIST
+                68. 130. FOR c
+                  SWAP c R\->B SWAP R\->B 2. \->LIST DUP ROT LINE
+                2. STEP DROP
+
+                @ the axis and the tick marks at t = -4, -3, ..., 4
+                # 0d ay R\->B 2. \->LIST # 130d ay R\->B 2. \->LIST LINE
+                -4. 4. FOR k
+                  65. k 16.25 * + .5 + IP R\->B \-> cx
+                  \<< cx ay 1. + R\->B 2. \->LIST
+                    cx ay 2. + R\->B 2. \->LIST LINE \>>
+                NEXT
+
+                @ dotted lines at t (and at -t for a two-sided test)
+                ct 1. \->LIST
+                IF hy 1. == THEN 130. ct - + END
+                1. OVER SIZE FOR i
+                  DUP i GET .5 + IP \-> cc
+                  \<< IF cc 0. \>= cc 130. \<= AND THEN
+                        PICT cc R\->B py R\->B 2. \->LIST
+                        gd # 0d # 0d 2. \->LIST
+                        # 0d ay py - 1. - R\->B 2. \->LIST SUB
+                        GOR
+                      END
+                  \>>
+                NEXT DROP
+              \>>
+
+              @ numbers under the axis: t = -3 to 3
+              -3. 3. FOR k
+                { "-3" "-2" "-1" "0" "1" "2" "3" } k 4. + GET 1. \->GROB
+                DUP SIZE DROP B\->R
+                65. k 16.25 * + SWAP 2. / - .5 + IP
+                0. MAX 131. 3. PICK SIZE DROP B\->R - MIN
+                R\->B ay 3. + R\->B 2. \->LIST
+                PICT SWAP ROT REPL
+              NEXT
+
+              @ two lines of text at the top (three when t is off the picture)
+              "t = " t 3. RND trim EVAL + ",  df = " +
+              df 2. RND trim EVAL +
+              @ a p-value that would round to 0 is shown as
+              @ "< 0.0001", because it is never exactly 0
+              IF p .00005 < THEN "p < 0.0001" ELSE "p = " p 4. fmt EVAL + END
+              DUP2 ", " SWAP + + 'res' STO
+              IF hy 1. == THEN "  (two-sided)" ELSE "  (one-sided)" END +
+              @ when t is beyond -4 or 4, its line is off the picture
+              IF t ABS 4. > THEN "t is beyond the picture's edge" 3.
+              ELSE 2. END \->LIST
+              1. OVER SIZE FOR i
+                PICT # 0d i 1. - lh * R\->B 2. \->LIST
+                3. PICK i GET 1. \->GROB REPL
+              NEXT DROP
+              @ show the picture with the soft keys NEXT and EXIT
+              IF "NEXT" lh keys EVAL THEN 0. ELSE 5. END 'st' STO
+            \>>
+          END
+
+          @ step 5: the decision, in plain words
+          st 5. == THEN
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            131. "XXXXXXXXXX" 1. \->GROB SIZE DROP B\->R 10. / / IP
+            CASE
+              hy 1. == THEN "is not equal to" END
+              hy 2. == THEN "is less than" END
+              "is more than"
+            END
+            \-> lh w rel
+            \<<
+              IF tt 1. == THEN
+                "H0: the population mean is " mu trim EVAL + ". ~ " +
+                "H1: the population mean " + rel + " " + mu trim EVAL + ". ~ " +
+              ELSE
+                "H0: the two population means are equal. ~ "
+                "H1: population mean 1 " + rel + " population mean 2. ~ " +
+              END
+              res + ", alpha = " + al trim EVAL + ". ~ " +
+              IF p al < THEN
+                "p is less than alpha, so REJECT H0 because a result like this would be rare if H0 were true, and ACCEPT H1."
+              ELSE
+                "p is not less than alpha, so DO NOT REJECT H0 because there is not enough evidence against it; do not accept H1."
+              END +
+              w wrap EVAL lh "MENU" show EVAL
+            \>>
+            IF THEN 0. 'st' STO ELSE
+            "What next?"
+            { { "New numbers" 3. }
+              { "Change H1" 2. }
+              { "Another test" 1. }
+              { "Exit" 0. } }
+            1. CHOOSE
+            IF THEN 'st' STO ELSE 0. 'st' STO END
+            END
+          END
+
+        END
+      END
+      oldf STOF                @ put every setting back
+      IF res SIZE 0. > THEN res END   @ leave the last result on the stack
+    THEN
+      oldf STOF ERRN DOERR     @ on an error: settings back, then report it
+    END
+  \>>
+\>>
