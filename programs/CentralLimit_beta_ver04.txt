@@ -1,6 +1,6 @@
 
 // ============================================================
-// CENTRALLIMIT - beta ver03
+// CENTRALLIMIT - beta ver04
 // Central Limit Theorem explorer -- an HP Prime APP built on
 // the Statistics 1Var app
 // ============================================================
@@ -37,6 +37,21 @@
 //   a G1 or G2.  The call form (routine cltCas below) is the one
 //   CASProbe beta 1b found on the emulator.
 //
+// beta ver04 (14 Dec 2026): Round 86: LIMITS ON WHAT A STUDENT TYPES, AND ROOM FOR LONG NUMBERS.  The PC harness's
+//   random use found that beta ver03, like beta ver02, stops when a very small or very large number is typed into a
+//   population's form: an exponential mean of 1E-300 asked STRING for 300 decimals ("Invalid input"; the Prime takes
+//   at most 12), and a mean of 1E300 has a square beyond the calculator's range.  The app had never had the limits
+//   that every other program got on 5 Nov 2026 (round 10; Roger: "cap everything at reasonable values"), because the
+//   harness could not run an app then.  Now each form's help line gives its range, and a number outside it is refused
+//   with a sentence that gives the range again, and the population does not change: a center (Lowest, Highest, mu,
+//   Hump 1, Hump 2) from -10,000 to 10,000; sigma and the exponential mean from 0.01 to 1,000; Highest at least 0.01
+//   larger than Lowest; p from 0.001 to 0.999 (cltChoosePop).  The student's own data in D1 are refused, with a
+//   sentence that says what to do, when the app cannot draw them: a number outside -100,000 to 100,000, or numbers
+//   whose SD is above 0 and under 0.001 (cltDataMsg, called by cltChoosePop and cltRecover).  And three places now
+//   make room for a long number, such as -10,000.002, at the ends of those ranges: the dashboard leaves out an axis
+//   label that would touch the one before it (cltDash); the box that a held bar opens is as wide as its first line
+//   needs, and stays on the screen (cltTipDraw); and the square-root law page widens its left margin when a label of
+//   the y-axis needs it (cltLaw).  With ordinary numbers every screen is as it was.
 // beta ver03 (14 Dec 2026): Round 85: NO PRAGMA LINE, AND A WAY BACK FROM THE MENU'S TWO PLOTS.  Roger, 14 Dec
 //   2026, after he put the app on a calculator by hand: "that first line pragma needs to go!!!!!", and "CentralLimit
 //   is an app, and it kept going to Symb view when started, I took out that first line and now it starts on the right
@@ -294,10 +309,17 @@
 //   so a phantom touch cannot freeze the app.  No other change.
 // ============================================================
 //
-// THIS IS AN APP, NOT AN ORDINARY PROGRAM.  To install it:
+// THIS IS AN APP, NOT AN ORDINARY PROGRAM.  The simplest way to put
+//   it on a calculator: on the Virtual Calculator, the Prime Loader
+//   page's one button; on a G1 or a G2, drag the folder
+//   CentralLimit_beta_ver04.hpappdir (in the app's zip, or in the
+//   starter pack) onto the calculator's name in the Connectivity Kit.
+//   The calculator then has the app in its Application Library, with
+//   no copy to make, nothing to paste and nothing to Check.
+// To install it by hand instead:
 //   1. Press Apps.  Highlight Statistics 1Var (do not open it),
 //      tap Save, check that the box says "Base App: Statistics 1Var",
-//      name the copy  CentralLimit_beta_ver03 , and tap OK twice.
+//      name the copy  CentralLimit_beta_ver04 , and tap OK twice.
 //      (In a copy of another app, Check fails: in a copy of Solve or
 //      of Statistics 2Var it stops at "Hwidth := cltMW;".)
 //   2. Open CentralLimit's own program.  On the calculator it is
@@ -1082,6 +1104,45 @@ BEGIN
   cltPopStats();
 END;
 
+// beta ver04: the student's own data in D1, before the app takes them
+// as its population.  Returns "" when the app can draw them, or the
+// sentence that says why it cannot and what to do.  Two rules:
+//   - every number from -100,000 to 100,000.  The app's own
+//     populations stay well inside that (a normal population with
+//     mu = 10,000 and sigma = 1,000 reaches about 15,000), and beyond
+//     it the square-root law page's table has no room for sigma; it
+//     is also checked first, so no larger number is ever squared;
+//   - every number the same (which the app shows), or an SD of at
+//     least 0.001.  Below that the axis labels and the readouts would
+//     need more decimals than they show.  "The same" is read from the
+//     smallest and the largest number, not from the SD: the SD of
+//     numbers near 1E-300 comes out as 0, because their squares are
+//     below the smallest number that the calculator holds.
+// sigma is worked out as cltPopStats does, from the deviations.
+cltDataMsg()
+BEGIN
+  LOCAL dmN, dmJ, dmS, dmQ, dmM;
+  LOCAL dmLo, dmHi;
+  dmN := SIZE(D1);
+  dmS := 0;
+  dmLo := D1(1); dmHi := D1(1);
+  FOR dmJ FROM 1 TO dmN DO
+    IF ABS(D1(dmJ)) > 100000 THEN
+      RETURN "D1 holds a number outside the range -100,000 to 100,000, which the app cannot draw. Divide every number in D1 by 1,000 (a larger unit), and try again.";
+    END;
+    dmS := dmS + D1(dmJ);
+    dmLo := MIN(dmLo, D1(dmJ)); dmHi := MAX(dmHi, D1(dmJ));
+  END;
+  dmM := dmS/dmN;
+  dmQ := 0;
+  FOR dmJ FROM 1 TO dmN DO dmQ := dmQ + (D1(dmJ) - dmM)^2; END;
+  dmQ := (dmQ/dmN)^0.5;
+  IF dmHi > dmLo AND dmQ < 0.001 THEN
+    RETURN "The numbers in D1 are too close together for the app to draw: their SD is under 0.001. Multiply every number in D1 by 1,000 (a smaller unit), and try again.";
+  END;
+  RETURN "";
+END;
+
 // Make sure there is a population, and that it is the one in D1.
 // Returns 1 when there is one to sample from, 0 when there is none.
 // If the program's settings were reset (the app was reopened, or
@@ -1095,7 +1156,7 @@ END;
 // never per frame) and compared with the size it was built with.
 cltRecover()
 BEGIN
-  LOCAL rcN;
+  LOCAL rcN, rcM;
   // how many values D1 holds now (0 if it does not exist yet)
   IFERR rcN := SIZE(D1); THEN rcN := 0; END;
   // the population this program built is still there, row for row
@@ -1109,6 +1170,11 @@ BEGIN
   // "No population yet. Press Enter or tap Menu."  Every caller checks
   // for this 0 before it samples.
   IF rcN < 2 THEN cltPop := 0; RETURN 0; END;
+  // beta ver04: numbers the app cannot draw are not adopted; the box
+  // says why, and there is no population until D1 changes or a new
+  // population is chosen (every action asks again)
+  rcM := cltDataMsg();
+  IF DIM(rcM) > 0 THEN MSGBOX(rcM); cltPop := 0; RETURN 0; END;
   // otherwise adopt whatever is in D1 now as the population
   cltPop := 6;
   cltPopStats();                        // sets cltNpop := SIZE(D1), mu, sigma, bars
@@ -1360,7 +1426,7 @@ cltTipDraw()
 BEGIN
   LOCAL tdLo, tdW, tdC, tdTot, tdDec, tdX;
   LOCAL tdY, tdS1, tdS2, tdS3, tdX0, tdX1;
-  LOCAL tdH, tdCol, tdTop, tdHt, tdBox;
+  LOCAL tdH, tdCol, tdTop, tdHt, tdBox, tdBw;
   tdHt := cB1 - cT1 - 13;
   IF cltTip == 1 THEN
     IF cltTipB < 1 OR cltTipB > cltPNb THEN RETURN 0; END;
@@ -1401,13 +1467,16 @@ BEGIN
   // so a share of 1 in 2000 reads 0.1%, never 5.0E-2% (emulator finding)
   tdS2 := "count = " + cltCm(STRING(tdC, 2, 0));
   tdS3 := "proportion = " + cltCm(cltF(100*tdC/tdTot, 1)) + "% of " + cltCm(STRING(tdTot, 2, 0));
-  // the box goes beside the bar, on the side with more room
+  // the box goes beside the bar, on the side with more room.  beta ver04:
+  // it is 150 px wide, or wider when its first line needs it (6 px a
+  // character is at least the width of each), and it stays on the screen
+  tdBw := MAX(150, 8 + 6*SIZE(tdS1));
   tdX := cltTipX + 12;
-  IF cltTipX > 160 THEN tdX := cltTipX - 162; END;
-  tdX := MAX(4, MIN(166, tdX));
+  IF cltTipX > 160 THEN tdX := cltTipX - 12 - tdBw; END;
+  tdX := MAX(4, MIN(316 - tdBw, tdX));
   tdBox := cT1 + 13;
   IF cltTip == 2 THEN tdBox := cT2 + 13; END;
-  RECT_P(G1, tdX, tdBox, tdX + 150, tdBox + 40, #FF4500h, #FFF0DCh);
+  RECT_P(G1, tdX, tdBox, tdX + tdBw, tdBox + 40, #FF4500h, #FFF0DCh);
   TEXTOUT_P(cltCm(tdS1), G1, tdX + 4, tdBox + 2, 1, tdCol);
   TEXTOUT_P(cltCm(tdS2), G1, tdX + 4, tdBox + 14, 1, #000000h);
   TEXTOUT_P(cltCm(tdS3), G1, tdX + 4, tdBox + 26, 1, #000000h);
@@ -1650,12 +1719,19 @@ BEGIN
   dsDec := MAX(0, -FLOOR(LOG(dsStp)));
   dsV := CEILING(cltPLo/dsStp)*dsStp;
   dsI := 0;
+  dsXs := -10;                                    // beta ver04: where the last label drawn ends
   WHILE dsV <= dsHi + dsStp/1000 AND dsI < 20 DO
     dsX0 := cltPx(dsV);
     LINE_P(G1, dsX0, cB1+2, dsX0, cB1+4, #5A5A5Ah);
     LINE_P(G1, dsX0, cB2+2, dsX0, cB2+4, #5A5A5Ah);
     dsStr := cltCm(cltF(dsV, dsDec));           // beta 3b: rounded first (cltF)
-    TEXTOUT_P(cltCm(dsStr), G1, MAX(0, MIN(319 - 6*SIZE(dsStr), dsX0 - 3*SIZE(dsStr))), cB2+4, 1, #5A5A5Ah);
+    dsX1 := MAX(0, MIN(319 - 6*SIZE(dsStr), dsX0 - 3*SIZE(dsStr)));
+    // beta ver04: a long label (-10,000.002) that would touch the one
+    // before it is left out; 6 px a character is at least its width
+    IF dsX1 >= dsXs + 4 THEN
+      TEXTOUT_P(cltCm(dsStr), G1, dsX1, cB2+4, 1, #5A5A5Ah);
+      dsXs := dsX1 + 6*SIZE(dsStr);
+    END;
     dsV := dsV + dsStp;
     dsI := dsI + 1;
   END;
@@ -1848,6 +1924,7 @@ END;
 cltChoosePop()
 BEGIN
   LOCAL cpT, cpA, cpB, cpN, cpOk, cpD;
+  LOCAL cpM;
   cpT := 0;                       // house rule: index to 0, then test the index
   CHOOSE(cpT, "Population shape", {"Uniform (flat)", "Normal (bell)",
     "Exponential (skewed right)", "Geometric (counts, skewed)",
@@ -1859,6 +1936,16 @@ BEGIN
     IFERR cpD := SIZE(D1); THEN cpD := 0; END;
     IF cpD < 2 THEN
       MSGBOX("Put at least two numbers in column D1 first (Num view).");
+      RETURN 0;
+    END;
+    // beta ver04: numbers the app cannot draw (cltDataMsg).  D1 is then
+    // no longer the population the app built, so there is none, and the
+    // sample means of the old one go with it, as in cltRecover.
+    cpM := cltDataMsg();
+    IF DIM(cpM) > 0 THEN
+      MSGBOX(cpM);
+      IF cltPop > 0 THEN cltMade := 0; D2 := {}; END;
+      cltPop := 0;
       RETURN 0;
     END;
     cltPop := 6;
@@ -1875,40 +1962,54 @@ BEGIN
     cpA := 0; cpB := 10;
     IF INPUT({{cpA,[0]}, {cpB,[0]}, {cpN,[0]}}, "Uniform population",
       {"Lowest:", "Highest:", "Size N:"},
-      {"Smallest possible value", "Largest possible value", "How many members, 20 to 3,000"}) == 1 THEN
-      IF cpB > cpA THEN cpOk := 1; ELSE MSGBOX("Highest must be larger than lowest."); END;
+      {"Smallest possible value, -10,000 to 10,000", "Largest possible value, -10,000 to 10,000", "How many members, 20 to 3,000"}) == 1 THEN
+      // beta ver04: the fleet's limits (round 10), one sentence for the first rule broken
+      CASE
+        IF cpA < -10000 OR cpA > 10000 THEN MSGBOX("Lowest must be from -10,000 to 10,000, so the population did not change."); END;
+        IF cpB < -10000 OR cpB > 10000 THEN MSGBOX("Highest must be from -10,000 to 10,000, so the population did not change."); END;
+        IF cpB - cpA < 0.01 THEN MSGBOX("Highest must be at least 0.01 larger than lowest, so the population did not change."); END;
+        DEFAULT cpOk := 1;
+      END;
     END;
   END;
   IF cpT == 2 THEN
     cpA := 50; cpB := 10;
     IF INPUT({{cpA,[0]}, {cpB,[0]}, {cpN,[0]}}, "Normal population",
       {"Mean μ:", "SD σ:", "Size N:"},
-      {"Center of the bell", "Spread; must be positive", "How many members, 20 to 3,000"}) == 1 THEN
-      IF cpB > 0 THEN cpOk := 1; ELSE MSGBOX("σ must be positive."); END;
+      {"Center of the bell, -10,000 to 10,000", "Spread, from 0.01 to 1,000", "How many members, 20 to 3,000"}) == 1 THEN
+      CASE
+        IF cpA < -10000 OR cpA > 10000 THEN MSGBOX("μ must be from -10,000 to 10,000, so the population did not change."); END;
+        IF cpB < 0.01 OR cpB > 1000 THEN MSGBOX("σ must be from 0.01 to 1,000, so the population did not change."); END;
+        DEFAULT cpOk := 1;
+      END;
     END;
   END;
   IF cpT == 3 THEN
     cpA := 5; cpB := 0;
     IF INPUT({{cpA,[0]}, {cpN,[0]}}, "Exponential population",
       {"Mean:", "Size N:"},
-      {"Average value; must be positive", "How many members, 20 to 3,000"}) == 1 THEN
-      IF cpA > 0 THEN cpOk := 1; ELSE MSGBOX("The mean must be positive."); END;
+      {"Average value, from 0.01 to 1,000", "How many members, 20 to 3,000"}) == 1 THEN
+      IF cpA >= 0.01 AND cpA <= 1000 THEN cpOk := 1; ELSE MSGBOX("The mean must be from 0.01 to 1,000, so the population did not change."); END;
     END;
   END;
   IF cpT == 4 THEN
     cpA := 0.3; cpB := 0;
     IF INPUT({{cpA,[0]}, {cpN,[0]}}, "Geometric population",
       {"p:", "Size N:"},
-      {"Probability of success per try, between 0 and 1", "How many members, 20 to 3,000"}) == 1 THEN
-      IF cpA > 0 AND cpA < 1 THEN cpOk := 1; ELSE MSGBOX("p must be between 0 and 1."); END;
+      {"Probability of success per try, 0.001 to 0.999", "How many members, 20 to 3,000"}) == 1 THEN
+      IF cpA >= 0.001 AND cpA <= 0.999 THEN cpOk := 1; ELSE MSGBOX("p must be from 0.001 to 0.999, so the population did not change."); END;
     END;
   END;
   IF cpT == 5 THEN
     cpA := 2; cpB := 8;
     IF INPUT({{cpA,[0]}, {cpB,[0]}, {cpN,[0]}}, "Bimodal population",
       {"Hump 1 at:", "Hump 2 at:", "Size N:"},
-      {"Center of the left hump (each hump has SD 1)", "Center of the right hump", "How many members, 20 to 3,000"}) == 1 THEN
-      cpOk := 1;
+      {"Center of hump 1 (SD 1), -10,000 to 10,000", "Center of hump 2 (SD 1), -10,000 to 10,000", "How many members, 20 to 3,000"}) == 1 THEN
+      CASE
+        IF cpA < -10000 OR cpA > 10000 THEN MSGBOX("Hump 1 must be from -10,000 to 10,000, so the population did not change."); END;
+        IF cpB < -10000 OR cpB > 10000 THEN MSGBOX("Hump 2 must be from -10,000 to 10,000, so the population did not change."); END;
+        DEFAULT cpOk := 1;
+      END;
     END;
   END;
   IF cpOk == 0 THEN RETURN 0; END;
@@ -2110,6 +2211,11 @@ BEGIN
   // ---- grid and y ticks ----
   lwStp := cltNice(lwYm/5, 1);
   lwDec := MAX(0, -FLOOR(LOG(lwStp)));
+  // beta ver04: the labels are right-aligned at lwL - 3; when the widest
+  // of them (the top one) needs more than the 31 px left of the box, the
+  // box starts further right, so no label reaches the y-axis
+  lwStr := cltCm(STRING(FLOOR(lwYm/lwStp + 0.001)*lwStp, 2, lwDec));
+  lwL := MAX(34, 6*SIZE(lwStr) + 4);
   lwV := 0;
   lwI := 0;
   WHILE lwV <= lwYm + lwStp/1000 AND lwI < 12 DO

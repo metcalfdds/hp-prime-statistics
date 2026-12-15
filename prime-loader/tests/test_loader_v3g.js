@@ -1,7 +1,10 @@
-// test_loader_v3f.js -- drives PrimeLoader_v3f.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v3g.js -- drives PrimeLoader_v3g.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3f.js PrimeLoader_v3f.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3g.js PrimeLoader_v3g.html PACK.zip
 //
+// v3g (14 Dec 2026, round 86): test_loader_v3f.js with the page's new name, and CentralLimit's newest older name,
+// beta ver03, in the example of an older copy that Firefox's steps give.  The cable's counts do not change, because
+// CentralLimit, the app, does not travel by the cable.  verify/round86/make_v3g.py made this file.
 // v3f (14 Dec 2026, round 85): test_loader_v3e.js with the page's new name, and CentralLimit's newest older name,
 // beta ver02, in the example of an older copy that Firefox's steps give.  The cable's counts do not change, because
 // CentralLimit, the app, does not travel by the cable.  verify/round85/make_v3f.py made this file.
@@ -263,7 +266,7 @@ function check(name, ok, detail) {
   check('v2u, the label: every program, the app and the bonus has a name for the calculator, <Name>_beta_verNN, which is its file\'s name in the pack; its older names begin with the plain name; and the page\'s own names are the book\'s',
         names.every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + (n === 'CentralLimit' ? '.hpappdir' : '.hpprgm') && CAT0.programs[n].older[0] === n &&
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) && CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3f',
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3g',
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   const steps = async p => p.$$eval('.step:not([hidden]) > h2', e => e.map(x => x.textContent.trim()));
   check('the page is two questions and one button: which calculator, which programs, Load',
@@ -655,8 +658,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v3f\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3f\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v3g\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3g\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -677,7 +680,7 @@ function check(name, ok, detail) {
         (await p2.textContent('#manualprogs')) === names.filter(n => CAT0.programs[n].home).map(CN).join(', ') && (await p2.textContent('#step3manual ol.steps > li:last-child')).includes(LABELNOTE) &&
         (await p2.textContent('#manualolder')) === 'If you loaded these programs before, the Prime folder may still hold an older copy of one of them, which is ' + OLDERDEF + ': ' + LAST('AnovaLab') + '.hpprgm beside the new ' + F('AnovaLab') +
         ', for example, or the folder ' + LAST('CentralLimit') + '.hpappdir beside the new ' + F('CentralLimit') + '. Delete each older copy from the Prime folder (click the older copy once, and then press the Delete key), ' + WHYOLD + '.' && await p2.isVisible('#manualolder') &&
-        LAST('AnovaLab') === 'AnovaLab_beta_ver01' && LAST('CentralLimit') === 'CentralLimit_beta_ver02',
+        LAST('AnovaLab') === 'AnovaLab_beta_ver01' && LAST('CentralLimit') === 'CentralLimit_beta_ver03',
         await p2.textContent('#manualolder'));
   check('Firefox: nothing to choose for the Virtual Calculator: no chapter and no group', await p2.isChecked('#w_all') && !(await p2.isVisible('#chapter')) && !(await p2.isVisible('#group')));
   const [fdl] = await Promise.all([p2.waitForEvent('download'), p2.click('#download2')]);
@@ -836,7 +839,7 @@ function check(name, ok, detail) {
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v3f, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v3g, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
