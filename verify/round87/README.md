@@ -36,10 +36,10 @@ Starter pack v41 carries TestChooser beta ver02 and is otherwise v40, byte for b
 | `checked/TestChooser_beta_ver02_checked.zip`, `make_checked_zip.py`, `make_checked_zip_output.txt` | the program as the Virtual Calculator wrote it back after one Check, collected before anything was run |
 | `vc/` | the captures of the Check and of the tour on the Virtual Calculator, and `vc_record.txt`, which says what each one shows |
 | `pack_v41_pass1_output.txt`, `pack_v41_pass2_output.txt`, `pack_compare.py`, `pack_compare_output.txt` | starter pack v41, in two passes (in the second, all 64 programs and the bonus are "checked"), and v41 beside v40: TestChooser's file and the instructions changed, and the other 67 files are v40's, byte for byte |
-| `make_v3h.py`, `build_loader_v3h_output.txt`, `../../prime-loader/tests/test_loader_v3h_output.txt`, `test_loader_v3h_first_run_output.txt` | the Prime Loader v3h, its build, its page's source and its test made from v3g's by exact replacements, the build's account of the nine Samples, the test's output, and the output of its first run (below) |
+| `make_v3h.py`, `build_loader_v3h_output.txt`, `../../prime-loader/tests/test_loader_v3h_output.txt`, `test_loader_v3h_first_run_output.txt` | the Prime Loader v3h, its build, its page's source and its test made from v3g's by exact replacements, the build's account of the nine Samples, the test's output (191 PASS, 0 FAIL), and the output of its first run (below) |
 | `make_usbtest_r87.py`, `usbtest_before_output.txt`, `../../prime-loader/usb/tests/test_usb_core_v3d_output.txt` | the cable's own test, its counts set again: run first with round 81's counts (91 PASS, 4 FAIL, each FAIL with the number that the test counted), then with the new counts |
 | `xvol_scan.py`, `xvol_scan_output.txt` | the programs of the later volumes that a program of Volume I names on its screens |
-| `current_check_output.txt`, `pages_a11y_output.txt` | the pack, the pages and the programs agree; the two pages against WCAG 2.1 AA |
+| `current_check_output.txt`, `pages_a11y_output.txt`, `data_loader_page_check_output.txt` | the pack, the pages and the programs agree (0 failed); the two pages against WCAG 2.1 AA (32 PASS, 0 FAIL); and the Data Loader's own page check, which reads the current Prime Loader, now v3h, for the button and the step that the Data Loader names (50 PASS, 0 FAIL) |
 | `make_docs_r87.py` | the documents: Lessons Learned v7zzzu, the READMEs, CLAUDE.md, the dated record of tests |
 
 ## What was found while making it
