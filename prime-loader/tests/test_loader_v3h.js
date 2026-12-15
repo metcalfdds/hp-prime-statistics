@@ -1,7 +1,17 @@
-// test_loader_v3g.js -- drives PrimeLoader_v3g.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v3h.js -- drives PrimeLoader_v3h.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3g.js PrimeLoader_v3g.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v3h.js PrimeLoader_v3h.html PACK.zip
 //
+// v3h (14 Dec 2026, round 87): test_loader_v3g.js with the page's new name, the Samples of the book's four volumes in
+// place of the old draft's chapters (nine Samples: Volume I in three, each with TestChooser; Volume II; Volume III,
+// FDAES by itself, FinanceLab by itself; Volume IV, EpiStats by itself), the volume in the tag beside a program, the
+// zips named HP_Prime_Sample_N.zip, and the cable's counts with TestChooser beta ver02: 6,514,888 characters, 206,910
+// reports of a G1 and 12,772 of a G2, under 207 names.  Sample 1 is 13 programs, and the page names the programs of a
+// choice in its next steps only up to 8 and in what happened only up to 12, so the check of Sample 1's send reads the
+// sentences that the page writes for 13, and the two programs ticked further on keep the named forms tested.  The
+// largest Sample, Volume III's, holds no app, so the page's sentence about the app is read after Sample 2, in the loop
+// that sends every Sample, and the largest Sample's report is asked to say nothing of an app.  Every other check is
+// v3g's.  verify/round87/make_v3h.py made this file.
 // v3g (14 Dec 2026, round 86): test_loader_v3f.js with the page's new name, and CentralLimit's newest older name,
 // beta ver03, in the example of an older copy that Firefox's steps give.  The cable's counts do not change, because
 // CentralLimit, the app, does not travel by the cable.  verify/round86/make_v3g.py made this file.
@@ -266,7 +276,7 @@ function check(name, ok, detail) {
   check('v2u, the label: every program, the app and the bonus has a name for the calculator, <Name>_beta_verNN, which is its file\'s name in the pack; its older names begin with the plain name; and the page\'s own names are the book\'s',
         names.every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + (n === 'CentralLimit' ? '.hpappdir' : '.hpprgm') && CAT0.programs[n].older[0] === n &&
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) && CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3g',
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v3h',
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   const steps = async p => p.$$eval('.step:not([hidden]) > h2', e => e.map(x => x.textContent.trim()));
   check('the page is two questions and one button: which calculator, which programs, Load',
@@ -392,9 +402,9 @@ function check(name, ok, detail) {
   await strip([F('ChiTable'), F('Norm3')]);
   await page.locator('#more > summary').click();
   await page.check('#w_pick');
-  check('"Only the programs I tick": the list of 64 shows, each with what it does and its chapters; nothing ticked, so Load is off',
-        await page.isVisible('#proglist') && await page.locator('#proglist .prog .what').count() === 64 && /Ch\. 9, 11/.test(await page.textContent('label.prog:has(#p_TTestLabG)')) &&
-        /any chapter/.test(await page.textContent('label.prog:has(#p_TestChooser)')) && await page.isDisabled('#load') && /Nothing ticked yet/.test(await page.textContent('#summary')));
+  check('"Only the programs I tick": the list of 64 shows, each with what it does and its volume; nothing ticked, so Load is off',
+        await page.isVisible('#proglist') && await page.locator('#proglist .prog .what').count() === 64 && (await page.textContent('label.prog:has(#p_TTestLabG) .ch')) === 'Volume I' &&
+        (await page.textContent('label.prog:has(#p_TestChooser) .ch')) === 'Volume I, every Sample' && await page.isDisabled('#load') && /Nothing ticked yet/.test(await page.textContent('#summary')));
   await page.check('#p_Norm3'); await page.check('#p_ChiTable');
   check('two ticks: the summary names them', (await page.textContent('#summary')) === '2 programs ticked: ChiTable, Norm3.', await page.textContent('#summary'));
   const nb = folders(t).length;
@@ -543,38 +553,42 @@ function check(name, ok, detail) {
   await page.check('#t_real');
   const GROUPS = await page.evaluate(() => CAT.groups), PROGS = await page.evaluate(() => CAT.programs);
   const filesOf = g => g.programs.map(n => PROGS[n].file).sort();
-  check('a real HP Prime: step 2 offers twelve groups and neither "All the programs" nor "One chapter" (neither calculator held all 30 on 18 Nov): Chapters 1–3, 4–6, 7–9, 10–12, 13–15, Advanced 1 (EpiStats alone), 2, 3, and (v3a) Section II, FDAES by itself, Section III and Section IV (FinanceLab); every program is in a group',
+  const T9 = ['Volume I (data, probability, and distributions)', 'Volume I (sampling, estimates, and tests for means)', 'Volume I (counts, relationships, and groups)',
+              'Volume II (research methods)', 'Volume III (applied statistics)', 'Volume III (FDAES by itself)', 'Volume III (FinanceLab by itself)',
+              'Volume IV (advanced statistics)', 'Volume IV (EpiStats by itself)'];
+  check('a real HP Prime: step 2 offers nine Samples and neither "All the programs" nor "One chapter" (neither calculator held all 30 on 18 Nov): (v3h) Volume I in three, in the order of a typical course, each with TestChooser; Volume II; Volume III, FDAES by itself and FinanceLab by itself; Volume IV and EpiStats by itself; every program is in a Sample',
         !(await page.isVisible('#w_all')) && !(await page.isVisible('#w_chapter')) && await page.isChecked('#w_group') && await page.isVisible('#group') &&
-        JSON.stringify(GROUPS.map(g => g.title)) === JSON.stringify(['Chapters 1–3', 'Chapters 4–6', 'Chapters 7–9', 'Chapters 10–12', 'Chapters 13–15', 'Advanced 1', 'Advanced 2', 'Advanced 3', 'Section II (forensic statistics)', 'Section II (FDAES by itself)', 'Section III (research methods)', 'Section IV (business and finance)']) &&
+        JSON.stringify(GROUPS.map(g => g.title)) === JSON.stringify(T9) && JSON.stringify(GROUPS.map(g => g.id)) === JSON.stringify(T9.map((t, i) => 'g' + (i + 1))) &&
         JSON.stringify(await page.$$eval('#group option', o => o.map(x => x.value))) === JSON.stringify([''].concat(GROUPS.map(g => g.id))) &&
-        names.every(n => GROUPS.some(g => g.programs.includes(n))) && GROUPS.every(g => g.programs.length >= (['a1', 'sii_fdaes', 'siv'].includes(g.id) ? 1 : 3) && g.programs.every(n => names.includes(n))) && GROUPS[5].programs.join() === 'EpiStats' && GROUPS[9].programs.join() === 'FDAES' && GROUPS[11].programs.join() === 'FinanceLab' &&
-        GROUPS.slice(0, 5).every(g => g.programs.includes('TestChooser')) && GROUPS.slice(5).every((g, i) => GROUPS.slice(5).every((h, j) => i === j || !g.programs.some(n => h.programs.includes(n)))),
+        names.every(n => GROUPS.some(g => g.programs.includes(n))) && GROUPS.every(g => g.programs.length >= (['g6', 'g7', 'g9'].includes(g.id) ? 1 : 3) && g.programs.every(n => names.includes(n))) &&
+        GROUPS[5].programs.join() === 'FDAES' && GROUPS[6].programs.join() === 'FinanceLab' && GROUPS[8].programs.join() === 'EpiStats' &&
+        GROUPS.slice(0, 3).every(g => g.programs.includes('TestChooser')) && GROUPS.every((g, i) => GROUPS.every((h, j) => i === j || !g.programs.some(n => n !== 'TestChooser' && h.programs.includes(n)))),
         JSON.stringify(GROUPS.map(g => [g.title, g.programs.length])));
-  // v2x (round 31): the chapter lists are the book's, and a Sample for chapters is made from them
-  const CHS = await page.evaluate(() => CAT.chapters), ADV = await page.evaluate(() => CAT.advanced), SEC = await page.evaluate(() => CAT.sections);
-  const wantOf = g => { const [a, b] = g.title.replace('Chapters ', '').split('–').map(Number); const w = new Set(['TestChooser']);
-    CHS.filter(c => c.num >= a && c.num <= b).forEach(c => c.programs.filter(n => !ADV.includes(n)).forEach(n => w.add(n))); return [...w].sort(); };
-  check('v2x: a Sample for chapters holds every Statisticle that the catalog names for one of its chapters, less the 14 advanced ones, and the flowchart, and nothing else; the 14 advanced Statisticles are in Samples 6 to 8 and in no other; (v3a) the 22 of the book\'s Sections II, III and IV are in Samples 9 to 12 and in no other; every Statisticle is named by a chapter, or is advanced, or is in a section, or is the flowchart; and every one of the 15 chapters names a Statisticle',
-        ADV.length === 14 && CHS.length === 15 && CHS.every(c => c.programs.length >= 2 && c.programs.every(n => names.includes(n))) &&
-        GROUPS.slice(0, 5).every(g => JSON.stringify(g.programs.slice().sort()) === JSON.stringify(wantOf(g))) &&
-        JSON.stringify(GROUPS.slice(5, 8).flatMap(g => g.programs).sort()) === JSON.stringify(ADV.slice().sort()) &&
-        SEC.length === 3 && JSON.stringify(GROUPS.slice(8).flatMap(g => g.programs).sort()) === JSON.stringify(SEC.flatMap(c => c.programs).sort()) && SEC.flatMap(c => c.programs).length === 22 &&
-        names.every(n => n === 'TestChooser' || ADV.includes(n) || CHS.some(c => c.programs.includes(n)) || SEC.some(c => c.programs.includes(n))),
+  // v3h (round 87): the volumes are the catalog's, and each Sample is made from them
+  const VOL = await page.evaluate(() => CAT.volumes), CHS = await page.evaluate(() => CAT.chapters);
+  const volOf = n => VOL.find(v => v.programs.includes(n)).num;
+  check('v3h: the catalog has the book\'s four volumes, which hold every program once (27, 12, 17 and 8) and no chapter; Samples 1 to 3 hold Volume I between them, each program once and TestChooser in each; every later Sample holds programs of one volume, the one its title names, and together they hold the later volumes; no Sample of more than one program holds a program of more than 250,000 characters',
+        VOL.length === 4 && JSON.stringify(VOL.map(v => [v.num, v.programs.length])) === JSON.stringify([['I', 27], ['II', 12], ['III', 17], ['IV', 8]]) && CHS.length === 0 &&
+        JSON.stringify(VOL.flatMap(v => v.programs).sort()) === JSON.stringify(names.slice().sort()) &&
+        JSON.stringify(GROUPS.slice(0, 3).flatMap(g => g.programs.filter(n => n !== 'TestChooser')).concat(['TestChooser']).sort()) === JSON.stringify(VOL[0].programs.slice().sort()) &&
+        GROUPS.slice(3).every(g => g.programs.every(n => volOf(n) === g.title.match(/^Volume ([IV]+) /)[1])) &&
+        JSON.stringify(GROUPS.slice(3).flatMap(g => g.programs).sort()) === JSON.stringify(VOL.slice(1).flatMap(v => v.programs).sort()),
         JSON.stringify(GROUPS.map(g => g.programs)));
   const tagOf = n => page.$eval('label.prog:has(#p_' + n + ')', l => (l.querySelector('.ch') || { textContent: '' }).textContent);
-  const TAGS = { FitCheck: 'Ch. 3, 5, 6, 9, 12', TTestLab: 'Ch. 9, 11', TTestLabG: 'Ch. 9, 11, 15', DataLoad: 'Ch. 1, 2', StudRange: 'Ch. 14', RankLab: 'Ch. 11, 13, 14, 15', CentralLimit: 'Ch. 4, 7',
-                 SampleLab: 'Ch. 1, 7', EpiStats: 'Ch. 8, 12', AgreeLab: '', BurrLab: '', TestChooser: 'any chapter',
-                 TankLab: 'Ch. 1', MontyLab: 'Ch. 4', DiceLab: 'Ch. 12', CorrLab: 'Ch. 13', LRLab: 'Section II', FDAES: 'Section II', CheckLab: 'Section III', FinanceLab: 'Section IV' };
+  const TAGS = { FitCheck: 'Volume I', TTestLab: 'Volume III', TTestLabG: 'Volume I', DataLoad: 'Volume I', StudRange: 'Volume IV', RankLab: 'Volume I', CentralLimit: 'Volume I',
+                 SampleLab: 'Volume I', EpiStats: 'Volume IV', AgreeLab: 'Volume II', BurrLab: 'Volume IV', TestChooser: 'Volume I, every Sample', ConfoundLab: 'Volume II', BiNorm3D: 'Volume IV',
+                 TankLab: 'Volume I', MontyLab: 'Volume I', DiceLab: 'Volume I', CorrLab: 'Volume I', LRLab: 'Volume III', FDAES: 'Volume III', CheckLab: 'Volume II', FinanceLab: 'Volume III' };
   const tagsNow = {}; for (const n of Object.keys(TAGS)) tagsNow[n] = await tagOf(n);
-  check('v2x: the tag beside a program in the list to tick names the chapters that the book\'s table names for it (FitCheck: Ch. 3, 5, 6, 9, 12; TTestLab: Ch. 9, 11; DataLoad: Ch. 1, 2; StudRange: Ch. 14), an advanced program that chapters point to has its chapters too (SampleLab: Ch. 1, 7), and one that no chapter names has no tag (AgreeLab); (v3a) a game has the chapter that uses it (DiceLab: Ch. 12), and a program of a later section has the section (LRLab: Section II; FinanceLab: Section IV)',
-        JSON.stringify(tagsNow) === JSON.stringify(TAGS) && names.every(n => n === 'TestChooser' || CHS.some(c => c.programs.includes(n)) || ADV.includes(n) || SEC.some(c => c.programs.includes(n))), JSON.stringify(tagsNow));
+  const tagsAll = {}; for (const n of names) tagsAll[n] = await tagOf(n);
+  check('v3h: the tag beside a program in the list to tick names its volume (TTestLab: Volume III; ConfoundLab: Volume II; BiNorm3D: Volume IV; TTestLabG: Volume I), and TestChooser\'s says that it goes with every Sample of Volume I; every program has its volume\'s tag',
+        JSON.stringify(tagsNow) === JSON.stringify(TAGS) && names.every(n => tagsAll[n] === (n === 'TestChooser' ? 'Volume I, every Sample' : 'Volume ' + volOf(n))), JSON.stringify(tagsNow));
   check('... with no group chosen yet the page asks for one, and there is nothing to download', (await page.textContent('#summary')) === 'Choose a Sample in the list above.' && await page.isDisabled('#download3') && (await page.textContent('#effect')) === '',
         await page.textContent('#summary'));
-  await page.selectOption('#group', 'c7');
+  await page.selectOption('#group', 'g2');
   check('a real HP Prime: step 3 is the Connectivity Kit\'s steps, and there is no Load button to click',
         JSON.stringify(await steps(page)) === JSON.stringify(['1Which calculator?', '2Which programs?', '3Put them on your HP Prime with HP\'s Connectivity Kit', 'Something not working?']) &&
         !(await page.isVisible('#load')) && await page.isVisible('#download3') && await page.locator('#kitroute ol.steps > li').count() === 6, JSON.stringify(await steps(page)));
-  check('... the summary names the group and its programs', (await page.textContent('#summary')) === 'Chapters 7–9: AnovaLab, CentralLimit, CICatcher, FitCheck, GaltonBoard, PowerViz, ResampLab, SampDist, TDist3D, TestChooser, TTestLab, TTestLabG.', await page.textContent('#summary'));
+  check('... the summary names the group and its programs', (await page.textContent('#summary')) === 'Volume I (sampling, estimates, and tests for means): CentralLimit, CICatcher, PowerViz, ResampLab, SampDist, TDist3D, TestChooser, TTestLabG.', await page.textContent('#summary'));
   check('... by the Kit the page takes nothing off a calculator, so it tells the student to make room by hand, and why', (await page.textContent('#effect')) ===
         'All the Statisticles programs do not fit in a calculator\'s memory at one time, so before these go on, take off the Statisticles programs you are not using now: in the calculator\'s Program Catalog, move the highlight to a name with the up and down arrow keys, then tap More, then Delete. You can leave any programs of your own right where they are. If the catalog lists an older copy of a program you are loading (' + OLDERDEF + '), take the older copy off in the same way, ' + WHYOLD + '.', await page.textContent('#effect'));
   check('... the steps: download, unpack, start the Kit and plug in, drag onto the calculator\'s name, close the Kit, run', /Extract All/.test(await page.textContent('#step3real')) &&
@@ -589,35 +603,35 @@ function check(name, ok, detail) {
   check('in a browser without WebHID the cable does not show for a real HP Prime: the Kit\'s steps are the page\'s main line, open, with no fold to click, under the Kit\'s own title',
         !(await page.isVisible('#cable')) && !(await page.isVisible('#kitsum')) && await page.evaluate(() => document.getElementById('kitfold').open) && (await page.textContent('#s3rtitle')) === 'Put them on your HP Prime with HP\'s Connectivity Kit');
   let [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download3')]);
-  check('Chapters 7–9 download as HP_Prime_Chapters_7-9.zip, the name the step shows', dl.suggestedFilename() === 'HP_Prime_Chapters_7-9.zip' && (await page.textContent('#zipname3')) === 'HP_Prime_Chapters_7-9.zip', dl.suggestedFilename());
+  check('Sample 2 downloads as HP_Prime_Sample_2.zip, the name the step shows', dl.suggestedFilename() === 'HP_Prime_Sample_2.zip' && (await page.textContent('#zipname3')) === 'HP_Prime_Sample_2.zip', dl.suggestedFilename());
   const zp = path.join(tmp, 'dl.zip'); await dl.saveAs(zp);
   const out = path.join(tmp, 'dl'); execFileSync('unzip', ['-q', zp, '-d', out]);
-  const g7 = GROUPS.find(g => g.id === 'c7');
+  const g7 = GROUPS.find(g => g.id === 'g2');
   let g7Same = true;
   for (const n of filesOf(g7)) {
     if (n.endsWith('.hpappdir')) { for (const f of fs.readdirSync(path.join(tmp, 'Copy these into Prime', n))) g7Same = g7Same && fs.readFileSync(path.join(out, n, f)).equals(packFile(n + '/' + f)); }
     else g7Same = g7Same && fs.readFileSync(path.join(out, n)).equals(packFile(n));
   }
-  check('its zip: the group\'s eleven programs and the app, byte for byte, and nothing else', g7Same && g7.programs.length === 12 && JSON.stringify(fs.readdirSync(out).sort()) === JSON.stringify(filesOf(g7)), fs.readdirSync(out));
-  check('the status says what to do next', /Downloaded HP_Prime_Chapters_7-9\.zip \(14 files\)\. Now go on to the next step/.test(await page.textContent('#dlstatus3')), await page.textContent('#dlstatus3'));
-  await page.selectOption('#group', 'c10');
-  const g10 = GROUPS.find(g => g.id === 'c10');
+  check('its zip: the Sample\'s seven programs and the app, byte for byte, and nothing else', g7Same && g7.programs.length === 8 && JSON.stringify(fs.readdirSync(out).sort()) === JSON.stringify(filesOf(g7)), fs.readdirSync(out));
+  check('the status says what to do next', /Downloaded HP_Prime_Sample_2\.zip \(10 files\)\. Now go on to the next step/.test(await page.textContent('#dlstatus3')), await page.textContent('#dlstatus3'));
+  await page.selectOption('#group', 'g3');
+  const g10 = GROUPS.find(g => g.id === 'g3');
   check('a real HP Prime, a group with no app in it: its programs are named, and the app\'s notes go',
-        (await page.textContent('#realprogs')) === ['ChiTable', 'DiceLab', 'FitCheck', 'PowerViz', 'RankLab', 'ResampLab', 'TestChooser', 'TTestLab', 'TTestLabG'].map(CN).join(', ') && !(await page.isVisible('#realapp')) && !(await page.isVisible('#realapp2')), await page.textContent('#realprogs'));
+        (await page.textContent('#realprogs')) === ['AnovaLab', 'ChiTable', 'CorrLab', 'DiceLab', 'FitCheck', 'RankLab', 'ScatterLab', 'TestChooser'].map(CN).join(', ') && !(await page.isVisible('#realapp')) && !(await page.isVisible('#realapp2')), await page.textContent('#realprogs'));
   check('v2u, the Kit\'s steps: the last one says what the label at the end of each name is, and the paragraph under the steps says how to take an older copy of a program off by hand, and why',
         (await page.textContent('#kitroute ol.steps > li:last-child')).includes('Your programs are listed: ' + (await page.textContent('#realprogs')) + '. ' + LABELNOTE + ' Move the highlight to one with the up and down arrow keys, then tap Run. Do not tap the program\'s name, because a tap opens the program\'s text instead of running the program; if that happens, press Esc, then tap Run.') &&
         (await page.textContent('#kitroute')).includes('If the catalog lists an older copy of a program you just loaded (' + OLDERDEF + '), take the older copy off in the same way, ' + WHYOLD + '.'),
         await page.textContent('#kitroute ol.steps > li:last-child'));
   [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download3')]);
-  const zc = path.join(tmp, 'c10.zip'); await dl.saveAs(zc);
-  const oc = path.join(tmp, 'c10'); execFileSync('unzip', ['-q', zc, '-d', oc]);
-  check('Chapters 10–12 download as HP_Prime_Chapters_10-12.zip, holding its nine programs byte for byte (v3a: DiceLab is the ninth)', dl.suggestedFilename() === 'HP_Prime_Chapters_10-12.zip' && g10.programs.length === 9 && g10.programs.includes('DiceLab') &&
+  const zc = path.join(tmp, 'g3.zip'); await dl.saveAs(zc);
+  const oc = path.join(tmp, 'g3'); execFileSync('unzip', ['-q', zc, '-d', oc]);
+  check('Sample 3 downloads as HP_Prime_Sample_3.zip, holding its eight programs byte for byte (DiceLab among them)', dl.suggestedFilename() === 'HP_Prime_Sample_3.zip' && g10.programs.length === 8 && g10.programs.includes('DiceLab') &&
         JSON.stringify(fs.readdirSync(oc).sort()) === JSON.stringify(filesOf(g10)) && filesOf(g10).every(n => fs.readFileSync(path.join(oc, n)).equals(packFile(n))), fs.readdirSync(oc));
-  await page.selectOption('#group', 'c4');
+  await page.selectOption('#group', 'g3');
   await page.locator('#more > summary').click();
   await page.check('#rossi');
   check('... with data: the data note shows, names the file, and says it has not been tried on a real calculator; DataLoad joins a group that has not got it', await page.isVisible('#realdata') && (await page.textContent('#realdatanames')) === 'M1.hpmat' && /not yet tried on a real calculator/.test(await page.textContent('#realdata')) &&
-        !GROUPS.find(g => g.id === 'c4').programs.includes('DataLoad') && (await page.textContent('#realprogs')).split(', ').includes(CN('DataLoad')) && (await page.textContent('#realdata')).includes('then run ' + CN('DataLoad') + ' to put its columns into the lists.') && /DataLoad is added because the data need it\./.test(await page.textContent('#summary')));
+        !GROUPS.find(g => g.id === 'g3').programs.includes('DataLoad') && (await page.textContent('#realprogs')).split(', ').includes(CN('DataLoad')) && (await page.textContent('#realdata')).includes('then run ' + CN('DataLoad') + ' to put its columns into the lists.') && /DataLoad is added because the data need it\./.test(await page.textContent('#summary')));
   await page.check('#t_vc');
   check('back to the Virtual Calculator: Load returns, the Kit steps and the groups go, and all the programs are chosen again, with the data', await page.isVisible('#load') && !(await page.isVisible('#step3real')) && await page.isChecked('#w_all') &&
         !(await page.isVisible('#group')) && (await page.textContent('#summary')) === 'The Population: all 64 Statisticles, and the data M1.', await page.textContent('#summary'));
@@ -658,8 +672,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v3g\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3g\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v3h\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v3h\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -811,17 +825,17 @@ function check(name, ok, detail) {
   check('... one click opens them: the download button and the six steps', await u.p.isVisible('#download3') && await u.p.isVisible('#kitroute ol.steps'));
   await u.p.click('#kitsum');
   check('cable: with no group chosen yet, the page asks for one and Send is off', (await u.p.textContent('#summary')) === 'Choose a Sample in the list above.' && await u.p.isDisabled('#usbsend') && (await u.p.textContent('#usbstatus')) === '', await u.p.textContent('#usbstatus'));
-  await u.p.selectOption('#group', 'c7');
-  check('cable: a group with the app in it (Chapters 7–9): CentralLimit is named as not travelling this way before anything is sent; the Kit\'s steps stay folded until they are wanted',
-        /^Ready to send 11 programs\. CentralLimit \(an app or data\) does not travel the Statisticles way: it goes by the official HP way, 2\) below\.$/.test(await u.p.textContent('#usbstatus')) && !(await u.p.evaluate(() => document.getElementById('kitfold').open)),
+  await u.p.selectOption('#group', 'g2');
+  check('cable: a group with the app in it (Sample 2): CentralLimit is named as not travelling this way before anything is sent; the Kit\'s steps stay folded until they are wanted',
+        /^Ready to send 7 programs\. CentralLimit \(an app or data\) does not travel the Statisticles way: it goes by the official HP way, 2\) below\.$/.test(await u.p.textContent('#usbstatus')) && !(await u.p.evaluate(() => document.getElementById('kitfold').open)),
         await u.p.textContent('#usbstatus'));
-  await u.p.selectOption('#group', 'c1');
-  const ch12 = CATALOG.groups.find(g => g.id === 'c1').programs.slice().sort((a, b) => a.localeCompare(b));
-  check('cable: Chapters 1–3 (' + ch12.join(', ') + ') has no app in it: nothing to say before sending', (await u.p.textContent('#usbstatus')) === '' && ch12.every(n => CATALOG.programs[n].src), await u.p.textContent('#usbstatus'));
+  await u.p.selectOption('#group', 'g1');
+  const ch12 = CATALOG.groups.find(g => g.id === 'g1').programs.slice().sort((a, b) => a.localeCompare(b));
+  check('cable: Sample 1 (' + ch12.join(', ') + ') has no app in it: nothing to say before sending', (await u.p.textContent('#usbstatus')) === '' && ch12.every(n => CATALOG.programs[n].src), await u.p.textContent('#usbstatus'));
   await u.p.click('#usbsend');
   await usbEnd(u.p);
   let st = await state(u.p), got = await prime(u.p);
-  check('cable, Chapters 1–3 to a G2: "Done. Your Statisticles programs are on the calculator.", the bar full, each program ticked, Send ready again and Stop gone',
+  check('cable, Sample 1 to a G2: "Done. Your Statisticles programs are on the calculator.", the bar full, each program ticked, Send ready again and Stop gone',
         st.done && !st.fail && st.cls === 'status ok' && st.status === ch12.length + ' programs on the calculator, each download verified.' && st.bar === '100' &&
         (await u.p.textContent('#usbdone h3')) === 'Done. Your Statisticles programs are on the calculator.' && (await u.p.textContent('#usbdone h3 i')) === 'Statisticles' &&
         st.list.join() === ch12.map(n => 'ok:' + CN(n)).join() && !st.sendOff && st.stopHidden && st.unload, JSON.stringify([st.status, st.list, st.bar, st.sendOff]));
@@ -831,16 +845,16 @@ function check(name, ok, detail) {
   check('... sent the way both calculators kept: "FD 01 00 00 00 01 03" once in the old framing, then every program not compressed in the newer framing, 1,024-byte reports, none sent twice',
         got.fds.length === 1 && got.fds[0].kind === 'long' && got.fds[0].framing === 'old' && got.arrived.length === ch12.length && got.arrived.every(a => a.layout === 'v1' && a.framing === 'new' && a.kept) &&
         got.last === 1024 && got.outOfTurn === 0 && got.nacks === 0 && !got.err && got.opens === 1 && got.closes === 1, JSON.stringify([got.fds, got.arrived.length, got.last, got.outOfTurn, got.err, got.opens, got.closes]));
-  check('... the page says what to do next (unplug the cable first, because a calculator on its cable runs slowly: Roger\'s G1, 18 Nov; Shift, Program; highlight, Run; no tap on a name, because a tap opens the program\'s text) and what happened (verified, character for character; the other Statisticles programs taken off to make room, the student\'s own left)',
+  check('... the page says what to do next (unplug the cable first, because a calculator on its cable runs slowly: Roger\'s G1, 18 Nov; Shift, Program; highlight, Run; no tap on a name, because a tap opens the program\'s text) and what happened (verified, character for character; the other Statisticles programs taken off to make room, the student\'s own left); (v3h) Sample 1 is ' + ch12.length + ' programs, and the page names the programs there only for a choice of 8 or fewer in the next steps and 12 or fewer in what happened, as it always has, so for 13 it says that they are all listed in the catalog and gives their number',
         st.next.length === 5 && st.next[0] === 'Unplug the cable from the calculator, because a calculator runs slowly while it is plugged into a computer.' &&
-        /Shift, then Program/.test(st.next[1]) && st.next[1].includes('Yours are: ' + ch12.map(CN).join(', ') + '. ' + LABELNOTE) && /tap Run/.test(st.next[2]) &&
+        /Shift, then Program/.test(st.next[1]) && st.next[1].includes((ch12.length <= 8 ? 'Yours are: ' + ch12.map(CN).join(', ') + '.' : 'Your programs are all listed there.') + ' ' + LABELNOTE) && /tap Run/.test(st.next[2]) &&
         st.next[3] === 'Look in the catalog for an older copy of a program that was just sent (' + OLDERDEF + '). The page asked the calculator to take the older copies off, and if one is still listed, take it off yourself (move the highlight to its name with the up and down arrow keys, tap More, then Delete), ' + WHYOLD + '.' && st.next[4] === 'Do not tap a program\'s name to choose it, because a tap opens the program\'s text, with Check at the bottom right, instead of running the program. If that happens, press Esc, and then tap Run: the program is highlighted now, and it runs. That tap is why a program sometimes seemed to start on the Check screen. If Run ever does nothing, move the highlight to the program, tap Edit, tap Check (it says "No errors in the program"), tap OK, press Esc, and tap Run; once is enough.' &&
-        st.report[0].includes(' programs went down the cable: ' + ch12.map(CN).join(', ') + '. ') && /Each download was then verified: the copy on the calculator is the same, character for character\./.test(st.report[0]) && /^To make room, the Statisticles programs that are not in your choice were taken off first \(those that were there\), and programs of your own were left where they are\. To load another Sample, choose that Sample in step 2 and click Send again\.$/.test(st.report[1]) &&
+        st.report[0].startsWith(ch12.length + ' programs went down the cable' + (ch12.length <= 12 ? ': ' + ch12.map(CN).join(', ') : '') + '. ') && /Each download was then verified: the copy on the calculator is the same, character for character\./.test(st.report[0]) && /^To make room, the Statisticles programs that are not in your choice were taken off first \(those that were there\), and programs of your own were left where they are\. To load another Sample, choose that Sample in step 2 and click Send again\.$/.test(st.report[1]) &&
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v3g, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
-        new RegExp('\\nChosen: Chapters 1–3; ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
+        /^HP Prime Loader, v3h, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        new RegExp('\\nChosen: Volume I \\(data, probability, and distributions\\); ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
         Math.max(...(st.log.match(/begins ((?:[0-9A-F]{2} ?)+)/g) || []).map(x => x.trim().split(' ').length - 1)) === 12, st.log.slice(0, 900));
@@ -849,7 +863,7 @@ function check(name, ok, detail) {
     const line = st.log.split('\n').find(l => /Making room: /.test(l)) || '', room = line.replace(/^.*\): /, '').replace(/\.$/, '').split(', ');
     const cable = Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src), others = cable.filter(n => !ch12.includes(n));
     const OLD = n => CATALOG.programs[n].older;      // v2v: a program's older names, one or more
-    check('v2u, the cable, what is taken off before Chapters 1–3 goes on (' + room.length + ' names): each other program of the book under its name of today and each of its older names ' +
+    check('v2u, the cable, what is taken off before Sample 1 goes on (' + room.length + ' names): each other program of the book under its name of today and each of its older names ' +
           '(v2v: PowerViz under PowerViz_beta_ver02, PowerViz and PowerViz_beta_ver01), the older copies of each program being sent, never the name being sent, never the app, the bonus or anything else',
           new RegExp('Making room: taking off the book\'s programs that are not in this choice, if they are there \\(' + (ROOM - ch12.length) + '\\): ').test(st.log) && room.length === ROOM - ch12.length && cable.length === 63 &&
           others.every(n => room.includes(CN(n)) && OLD(n).every(o => room.includes(o))) && ch12.every(n => OLD(n).every(o => room.includes(o)) && !room.includes(CN(n))) &&
@@ -864,8 +878,8 @@ function check(name, ok, detail) {
   // a second group on the same page, without unplugging: the calculator speaks 03 already, and the first group makes way
   // (v2u: and two older copies, one of the program about to be sent and one of a program of another Sample)
   await u.p.evaluate(() => { window.__prime.programs.MyOwn = 'EXPORT MyOwn()\nBEGIN\nEND;'; window.__prime.programs.EpiStats = 'OLD EPISTATS'; window.__prime.programs.Norm3 = 'OLD NORM3'; });
-  await u.p.selectOption('#group', 'a1');
-  const ch5 = CATALOG.groups.find(g => g.id === 'a1').programs.slice().sort((a, b) => a.localeCompare(b));
+  await u.p.selectOption('#group', 'g9');
+  const ch5 = CATALOG.groups.find(g => g.id === 'g9').programs.slice().sort((a, b) => a.localeCompare(b));
   const after = await state(u.p);
   check('cable: choosing another group afterwards takes away what the page said of the finished load ("Done", the ticks, the bar), which was about other programs; the details stay',
         !after.done && !after.fail && after.list.length === 0 && after.barHidden && after.status === '' && /RESULT: all/.test(after.log), JSON.stringify([after.done, after.list, after.status]));
@@ -875,14 +889,14 @@ function check(name, ok, detail) {
   await u.p.click('#usbsend');
   await usbEnd(u.p);
   st = await state(u.p); got = await prime(u.p);
-  check('cable: a second group without unplugging (Advanced 1: ' + ch5.join(', ') + '): the browser\'s small window is not shown again, the calculator is not told "FD" again, the list starts afresh; the first group\'s programs are taken off to make room, and a program of the student\'s own stays',
+  check('cable: a second group without unplugging (Sample 9: ' + ch5.join(', ') + '): the browser\'s small window is not shown again, the calculator is not told "FD" again, the list starts afresh; the first group\'s programs are taken off to make room, and a program of the student\'s own stays',
         st.done && st.list.join() === ch5.map(n => 'ok:' + CN(n)).join() && got.fds.length === 1 && ch5.every(n => got.programs[CN(n)] === packSource(n)) && ch12.every(n => !(CN(n) in got.programs) && !(n in got.programs)) && !('EpiStats' in got.programs) && !('Norm3' in got.programs) &&
         got.programs.MyOwn === 'EXPORT MyOwn()\nBEGIN\nEND;' && Object.keys(got.programs).length === ch5.length + 1 && got.opens === 2 && got.closes === 2 && got.asked === 1 &&
         !/Told that this page speaks/.test(st.log) && /version 03\. Its reports/.test(st.log) && new RegExp('Making room: taking off the book\'s programs that are not in this choice, if they are there \\(' + (ROOM - ch5.length) + '\\): ').test(st.log) &&
         /  Done: \d+ deletes sent\./.test(st.log), JSON.stringify([st.list, got.fds.length, Object.keys(got.programs), st.report]));
-  check('cable: Advanced 1 is EpiStats by itself, the longest program of the Samples for chapters and the advanced ones (sent to the author\'s G1 with two programs behind it, it would not run and the calculator reset; sent alone it ran: Roger, 18 Nov); (v3a) every program of more than 250,000 characters is in a Sample by itself (EpiStats, FDAES and FinanceLab) and every Sample of more than one program holds none; the other thirteen advanced programs are six in Advanced 2 and seven in Advanced 3 (v2x: the 14 of the book\'s Appendix A), and the page explains the list of two names EpiStats shows when it is run',
-        ch5.join() === 'EpiStats' && CATALOG.groups.filter(g => g.programs.includes('EpiStats')).length === 1 && CATALOG.groups.find(g => g.id === 'a2').programs.length === 6 && CATALOG.groups.find(g => g.id === 'a3').programs.length === 7 &&
-        Object.keys(CATALOG.programs).filter(n => !CATALOG.sections.some(c => c.programs.includes(n))).every(n => packSource('EpiStats').length >= (CATALOG.programs[n].src ? packSource(n).length : 0)) &&
+  check('cable: Sample 9 is EpiStats by itself (sent to the author\'s G1 with two programs behind it, it would not run and the calculator reset; sent alone it ran: Roger, 18 Nov); (v3a) every program of more than 250,000 characters is in a Sample by itself (EpiStats, FDAES and FinanceLab) and every Sample of more than one program holds none; (v3h) the rest of Volume II, III and IV is one Sample each, of 12, 15 and 7 programs; and the page explains the list of two names EpiStats shows when it is run',
+        ch5.join() === 'EpiStats' && CATALOG.groups.filter(g => g.programs.includes('EpiStats')).length === 1 &&
+        JSON.stringify(['g4', 'g5', 'g8'].map(i => CATALOG.groups.find(g => g.id === i).programs.length)) === JSON.stringify([12, 15, 7]) &&
         CATALOG.alone_at === 250000 && JSON.stringify(Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src && packSource(n).length > CATALOG.alone_at).sort()) === JSON.stringify(['EpiStats', 'FDAES', 'FinanceLab']) &&
         CATALOG.groups.every(g => g.programs.length === 1 || g.programs.every(n => !CATALOG.programs[n].src || packSource(n).length <= CATALOG.alone_at)) &&
         st.status === '1 program on the calculator, each download verified.' && st.next.length === 6 && /^Unplug the cable/.test(st.next[0]) && st.next[3] === 'EpiStats shows a list of two names when you run it, and the one to choose is the first, EpiStats.' && /^Look in the catalog for an older copy of a program that was just sent/.test(st.next[4]) && /^Do not tap a program's name to choose it, because a tap opens the program's text/.test(st.next[5]) &&
@@ -893,7 +907,7 @@ function check(name, ok, detail) {
   // the page as a student has it, with the rest after each program (the other cable tests here ask for no rest)
   u = await usbPage({ rest: true });
   await u.p.check('#t_real');
-  await u.p.selectOption('#group', 'c1');
+  await u.p.selectOption('#group', 'g1');
   await u.p.evaluate(() => { window.__says = []; const say = window.usbSay; window.usbSay = function (t, k) { window.__says.push(t); return say(t, k); }; });
   let tRest = Date.now();
   await u.p.click('#usbsend');
@@ -918,7 +932,7 @@ function check(name, ok, detail) {
   u = await usbPage({});
   await u.p.check('#t_real');
   await u.p.evaluate(() => { window.__prime.programs.MyOwn = 'EXPORT MyOwn()\nBEGIN\nEND;'; });
-  let groupsOk = true; const groupNotes = [];
+  let groupsOk = true; const groupNotes = []; let appSeen = null;      // v3h: what the page said after the Sample with the app in it
   for (const g of CATALOG.groups) {
     await u.p.selectOption('#group', g.id);
     await u.p.click('#usbsend');
@@ -927,9 +941,12 @@ function check(name, ok, detail) {
     const ok = s.done && !s.fail && s.list.join() === want.map(n => 'ok:' + CN(n)).join() && want.every(n => m.programs[CN(n)] === packSource(n)) &&
                JSON.stringify(Object.keys(m.programs).sort()) === JSON.stringify(want.map(CN).concat(['MyOwn']).sort()) && m.outOfTurn === 0 && !m.err;
     groupsOk = groupsOk && ok; groupNotes.push(g.title + ': ' + (ok ? 'ok' : s.status + '|' + s.failh + '|' + Object.keys(m.programs).length));
+    if (g.programs.includes('CentralLimit')) appSeen = { title: g.title, report: s.report, kitOpen: s.kitOpen };
   }
-  check('cable, the twelve groups one after another onto one G2: after each, the calculator holds that group\'s programs, each the pack\'s source character for character, with the student\'s own program, and none of the book\'s others',
-        groupsOk && CATALOG.groups.length === 12, groupNotes.join('; '));
+  check('cable, the nine groups one after another onto one G2: after each, the calculator holds that group\'s programs, each the pack\'s source character for character, with the student\'s own program, and none of the book\'s others',
+        groupsOk && CATALOG.groups.length === 9, groupNotes.join('; '));
+  check('... (v3h) after the Sample with the app in it (' + (appSeen ? appSeen.title : 'none') + '), CentralLimit is said not to have been sent this way, and the Kit\'s steps are opened for it',
+        !!appSeen && appSeen.report.some(l => /^Not sent this way: CentralLimit \(an app or data\)\. For it, use the official HP way \(2, just below\)\.$/.test(l)) && appSeen.kitOpen, JSON.stringify(appSeen));
   check('cable: no errors in the page', u.errs.length === 0, u.errs);
 
   // the largest group, onto a G1: 64-byte reports
@@ -946,33 +963,33 @@ function check(name, ok, detail) {
   const sentBig = got.arrived.reduce((s, a) => s + a.reports, 0), bigWant = reportsOf(bigNames, 55, 63);
   check('cable, the largest group (' + big.title + ', ' + bigNames.length + ' programs by cable) to a G1 (' + (tAll / 1000).toFixed(0) + ' s against the mock): each arrives the pack\'s source character for character, in ' + sentBig.toLocaleString('en-US') +
         ' reports of 64 bytes, none sent twice; the mock, which stands at 240 reports\' worth of an answer, never stood long',
-        st.done && big.id === 'c7' && bigNames.length === 11 && st.list.join() === bigNames.map(n => 'ok:' + CN(n)).join() && bigNames.every(n => got.programs[CN(n)] === packSource(n)) && sentBig === bigWant && sentBig > 30000 && got.last === 64 &&
+        st.done && big.id === 'g5' && bigNames.length === 15 && st.list.join() === bigNames.map(n => 'ok:' + CN(n)).join() && bigNames.every(n => got.programs[CN(n)] === packSource(n)) && sentBig === bigWant && sentBig > 30000 && got.last === 64 &&
         got.outOfTurn === 0 && got.waits.every(w => w < 250) && !got.err, JSON.stringify([st.status, st.failh, sentBig, bigWant, got.outOfTurn, Math.max(0, ...got.waits), got.err]));
   const namesCable = Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src).sort((a, b) => a.localeCompare(b));
   const charsCable = namesCable.reduce((s, n) => s + packSource(n).length, 0);
-  check('... counted, because the page\'s notes say it: the 63 programs that travel by cable are 6,513,278 characters, which would be 206,859 reports of a G1 and 12,769 of a G2, and they can stand on a calculator under 206 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
-        charsCable === 6513278 && reportsOf(namesCable, 55, 63) === 206859 && reportsOf(namesCable, 1015, 1023) === 12769 && ROOM === 206 && namesCable.length === 63 && namesCable.every(n => !/\r/.test(packSource(n))) &&
+  check('... counted, because the page\'s notes say it: the 63 programs that travel by cable are 6,514,888 characters, which would be 206,910 reports of a G1 and 12,772 of a G2, and they can stand on a calculator under 207 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
+        charsCable === 6514888 && reportsOf(namesCable, 55, 63) === 206910 && reportsOf(namesCable, 1015, 1023) === 12772 && ROOM === 207 && namesCable.length === 63 && namesCable.every(n => !/\r/.test(packSource(n))) &&
         CATALOG.groups.every(g => g.chars === g.programs.reduce((s, n) => s + (CATALOG.programs[n].src ? packSource(n).length : 0), 0) && g.chars <= CATALOG.limit) && CATALOG.limit === 1500000, [charsCable, reportsOf(namesCable, 55, 63), reportsOf(namesCable, 1015, 1023), CATALOG.groups.map(g => g.chars)].join(' '));
-  check('... CentralLimit is said not to have been sent this way, and the Kit\'s steps are opened for it', st.report.some(l => /^Not sent this way: CentralLimit \(an app or data\)\. For it, use the official HP way \(2, just below\)\.$/.test(l)) && st.kitOpen && /Device: HP Prime G1 \(USB 03F0:1541\)/.test(st.log) &&
+  check('... (v3h) the largest Sample holds no app, so the page says nothing of one and leaves the Kit\'s steps folded; the details name the G1 and its reports of 64 bytes', !st.report.some(l => /^Not sent this way/.test(l)) && !st.kitOpen && /Device: HP Prime G1 \(USB 03F0:1541\)/.test(st.log) &&
         /reports of 64 bytes in and 64 out/.test(st.log), JSON.stringify(st.report));
   check('... and the details stay readable: the page shows at most 1,500 lines of them', st.log.split('\n').length <= 1510, st.log.split('\n').length);
   check('cable: no errors in the page', u.errs.length === 0, u.errs);
 
   // ---- the slips ----
   u = await usbPage({ none: true });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p);
   check('slip: the browser\'s window closed with no calculator picked (or its list empty): "No calculator was chosen", what to look at (switched on, the cable, a cable that only charges), and Send ready again',
         st.fail && !st.done && st.failh === 'No calculator was chosen' && /so nothing was sent to the calculator\.$/.test(st.failp) && /switched on/.test(st.todo[0]) && /only charge/.test(st.todo[1]) && /then click Connect/.test(st.todo[2]) && !st.sendOff && st.barHidden && st.list.length === 0,
         JSON.stringify([st.failh, st.todo]));
   u = await usbPage({ busy: true });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p);
   check('slip: the Connectivity Kit left open, so the calculator cannot be opened: the page says to close the Kit and click again', st.fail && /could not open it/.test(st.failh) && /Close HP's Connectivity Kit/.test(st.todo[0]) && !st.sendOff, JSON.stringify([st.failh, st.todo]));
   u = await usbPage({ deadAfter: 0 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   let tS = Date.now();
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p); got = await prime(u.p);
@@ -980,14 +997,14 @@ function check(name, ok, detail) {
         st.fail && st.failh === 'The calculator did not answer' && st.failp === 'The page asked the calculator who it is and waited, and no answer came back, so nothing was sent to it.' && /Home/.test(st.todo[0]) && /Pull its cable out/.test(st.todo[1]) && st.kitOpen && got.reportsIn === 1 && got.arrived.length === 0 &&
         Date.now() - tS < 6000 && !st.sendOff && /NO ANSWER: no answer within 3\.0 s\./.test(st.log), JSON.stringify([st.failh, st.todo, got.reportsIn, Date.now() - tS]));
   u = await usbPage({ fdOld: null });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p); got = await prime(u.p);
   check('slip, not the student\'s: a calculator that still says version 01 after the "FD" (other software than the two it was proved on): nothing is sent, nothing about the calculator is changed, and the page points to the Kit and asks for the details',
         st.fail && /answers differently from the two this way was proved on/.test(st.failh) && /nothing was sent to it/.test(st.failp) && /Connectivity Kit/.test(st.todo[0]) && /Save the details/.test(st.todo[1]) && st.kitOpen &&
         got.arrived.length === 0 && !got.v2open && st.list.every(l => /^wait:/.test(l)), JSON.stringify([st.failh, got.arrived.length, got.v2open, st.list]));
   u = await usbPage({ drop: [CN(ch12[1])] });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p); got = await prime(u.p);
   check('a program the calculator acknowledges and does not keep (' + ch12[1] + '): the load stops there; the one before it is ticked, this one crossed, the ones after never sent; the page does not say Done; ' +
@@ -996,7 +1013,7 @@ function check(name, ok, detail) {
         st.list[0] === 'ok:' + CN(ch12[0]) && st.list[1] === 'bad:' + CN(ch12[1]) && st.list.slice(2).every(l => /^wait:/.test(l)) && got.arrived.length === 2 && /tap More, then Delete/.test(st.todo[0]) &&
         new RegExp('^Then use the official HP way \\(2, just below\\), for ' + CN(ch12[1]) + ' and the programs after it\\.$').test(st.todo[1]) && st.kitOpen && !st.sendOff, JSON.stringify([st.failh, st.failp, st.list, st.todo]));
   u = await usbPage({ cutAt: 5000 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p);
   check('a program damaged on the way: "What is on the calculator is not what was sent", nothing ticked, and the details say where the two part', st.fail && /What is on the calculator is not what was sent\./.test(st.failp) && st.list[0] === 'bad:' + CN(ch12[0]) &&
@@ -1006,7 +1023,7 @@ function check(name, ok, detail) {
   // program's, the request for it back and the acknowledgement of the answer, and thirty of the second)
   const first12 = 1 + Math.ceil((10 + 2 * CN(ch12[0]).length + 2 * packSource(ch12[0]).length - 1015) / 1023);
   u = await usbPage({ dieAt: 6 + (ROOM - ch12.length) + first12 + 2 + 30, hang: true, tellAfter: 300 });      // who-are-you and the rest (6), the deletes, the first program, its request (2), and 30 reports of the second
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   tS = Date.now();
   await u.p.click('#usbsend'); await usbEnd(u.p, (ROOM - ch12.length) * 300 + 30000);
   st = await state(u.p); got = await prime(u.p);
@@ -1017,13 +1034,13 @@ function check(name, ok, detail) {
         /THE CALCULATOR WENT OFF THE CABLE/.test(st.log), JSON.stringify([st.failh, st.failp, st.list, Date.now() - tS]));
   check('... no errors in the page', u.errs.length === 0, u.errs);
   u = await usbPage({ dieAt: 60 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p, (ROOM - ch12.length) * 300 + 30000);
   st = await state(u.p);
   check('slip: the cable pulled out and the browser says so at once: the same words', st.fail && st.failh === 'The calculator went off the cable' && !st.sendOff && u.errs.length === 0, JSON.stringify([st.failh, u.errs]));
   // a calculator still on its cable that takes nothing more (the author's G2 on 18 Nov at 16:11, at its 14th program)
   u = await usbPage({ stallAt: 6 + (ROOM - ch12.length) + first12 + 2 + 30 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.evaluate(() => { const open = PrimeUSB.open; PrimeUSB.open = async d => { const p = await open(d); p.limit = 1500; return p; }; });      // a minute, on the page; 1.5 s here
   await u.p.click('#usbsend'); await usbEnd(u.p, (ROOM - ch12.length) * 300 + 30000);
   st = await state(u.p);
@@ -1034,7 +1051,7 @@ function check(name, ok, detail) {
         !/WENT OFF THE CABLE/.test(st.log) && !st.sendOff && st.stopHidden, JSON.stringify([st.failh, st.failp, st.todo, st.list]));
   // Stop, clicked while the first program is being checked: the load ends after that program, not in it
   u = await usbPage({ lagMs: 900 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend');
   await u.p.waitForFunction(() => /^Verifying the download of /.test(document.getElementById('usbstatus').textContent), null, { timeout: (ROOM - ch12.length) * 300 + 60000 });
   const mid = await state(u.p);
@@ -1054,7 +1071,7 @@ function check(name, ok, detail) {
         JSON.stringify([stopping, st.failh, st.list, got.arrived.length, got.asked]));
   // the calculator's clock speaks while the first program is on its way (the G2 on 17 Nov)
   u = await usbPage({ tickOnReport: 1 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend'); await usbEnd(u.p);
   st = await state(u.p); got = await prime(u.p);
   check('the calculator\'s clock says "send again" just as each program\'s second report goes: every program still arrives the same, at the cost of one report sent twice each; the details show the "SEND AGAIN" lines',
@@ -1078,7 +1095,8 @@ function check(name, ok, detail) {
           !('Norm3' in got.programs) && got.programs.BayesTree === 'OLD BAYESTREE' && got.programs.MyOwn === 'EXPORT MyOwn()\nBEGIN\nEND;' && Object.keys(got.programs).length === 4 &&
           line.endsWith('if they are there (3): ' + ['ChiTable', 'Norm3'].reduce((a, n) => a.concat(CATALOG.programs[n].older), []).join(', ') + '.') && /\(3\): ChiTable, ChiTable_beta_ver01, Norm3\.$/.test(line) && st.report[1] === 'The programs that were already on the calculator were left where they are. One with the same name as a program sent was replaced by it.' &&
           st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' &&
-          st.next[1].includes('Yours are: ' + CN('ChiTable') + ', ' + CN('Norm3') + '. ' + LABELNOTE), JSON.stringify([st.list, Object.keys(got.programs), line, st.report, st.next[1]]));
+          st.next[1].includes('Yours are: ' + CN('ChiTable') + ', ' + CN('Norm3') + '. ' + LABELNOTE) && st.report[0].startsWith('2 programs went down the cable: ' + CN('ChiTable') + ', ' + CN('Norm3') + '. '),
+          JSON.stringify([st.list, Object.keys(got.programs), line, st.report, st.next[1]]));
     check('... no errors in the page', u.errs.length === 0, u.errs);
   }
   // nothing chosen yet
@@ -1099,7 +1117,7 @@ function check(name, ok, detail) {
   check('cable: at a phone\'s width nothing runs off the side', await u.p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   // a calculator that fills up, as the author's G1 did on 18 Nov at 15:41 (all 30 sent; full after 15; the 16th kept empty)
   u = await usbPage({ product: 0x1541, room: 250000 });
-  await u.p.check('#t_real'); await u.p.selectOption('#group', 'c1');
+  await u.p.check('#t_real'); await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend');
   await usbEnd(u.p, 300000);
   { const st = await state(u.p), got = await u.p.evaluate(() => ({ h: document.getElementById('usbfailh').textContent, p: document.getElementById('usbfailp').textContent, d: document.getElementById('usbfaildo').textContent, kit: document.getElementById('kitfold').open }));
@@ -1116,7 +1134,7 @@ function check(name, ok, detail) {
   check('the plain address in Chrome or Edge, for a real HP Prime: the two ways, under their title, with the cable\'s button and the Kit folded below as 2)', await u.p.isVisible('#cable') && await u.p.evaluate(() => PrimeUSB.supported() && usbOn && !usbAsked) &&
         await u.p.isVisible('#usbsend') && await u.p.isVisible('#kitsum') && await u.p.isVisible('#twoways') && !(await u.p.isVisible('#nocable')) && !(await u.p.evaluate(() => document.getElementById('kitfold').open)) &&
         (await u.p.textContent('#s3rtitle')) === 'Two ways to load Statisticles onto a physical Prime G1 or G2 calculator');
-  await u.p.selectOption('#group', 'c1');
+  await u.p.selectOption('#group', 'g1');
   await u.p.click('#usbsend');
   await usbEnd(u.p);
   { const st = await state(u.p);
@@ -1197,30 +1215,30 @@ function check(name, ok, detail) {
           same(bt[C + B.file], bonusFile), brep);
     check('bonus: no errors on its page', berrs.length === 0, berrs);
     await bp.close();
-    // the cable: Chapters 1-3 and Sudoku, then Chapters 4-6 without it
+    // the cable: Sample 1 and Sudoku, then Sample 2 without it
     const ub = await usbPage({});
     await ub.p.check('#t_real');
-    await ub.p.selectOption('#group', 'c1');
+    await ub.p.selectOption('#group', 'g1');
     await ub.p.click('#more > summary');
     await ub.p.check('#b_Sudoku');
     await ub.p.evaluate(() => { window.__prime.programs.Sudoku = 'OLD SUDOKU'; });      // v2u: an older copy of the bonus, which goes when the bonus is sent
-    const c1 = CATALOG.groups.find(g => g.id === 'c1').programs.slice().sort((a, b) => a.localeCompare(b));
-    check('bonus, cable: the summary names Chapters 1–3 and the bonus', (await ub.p.textContent('#summary')) === 'Chapters 1–3: ' + c1.join(', ') + ', and Sudoku, the bonus.', await ub.p.textContent('#summary'));
+    const c1 = CATALOG.groups.find(g => g.id === 'g1').programs.slice().sort((a, b) => a.localeCompare(b));
+    check('bonus, cable: the summary names Sample 1 and the bonus', (await ub.p.textContent('#summary')) === 'Volume I (data, probability, and distributions): ' + c1.join(', ') + ', and Sudoku, the bonus.', await ub.p.textContent('#summary'));
     await ub.p.click('#usbsend');
     await usbEnd(ub.p);
     let bst = await state(ub.p), bgot = await prime(ub.p);
     check('bonus, cable: every program and Sudoku on the calculator, each download verified; Sudoku\'s source is the pack\'s, character for character, and extras/sudoku/\'s but for the blank space at its end',
           bst.done && !bst.fail && bst.status === (c1.length + 1) + ' programs on the calculator, each download verified.' && bgot.programs[B.calc] === bsrc && canon(bgot.programs[B.calc]) === exSrc && !('Sudoku' in bgot.programs) &&
           c1.every(n => bgot.programs[CN(n)] === packSource(n)) && Object.keys(bgot.programs).length === c1.length + 1, JSON.stringify([bst.status, Object.keys(bgot.programs)]));
-    check('bonus, cable: the log\'s "Chosen:" line names the bonus', new RegExp('\\nChosen: Chapters 1–3, and the bonus Sudoku; ' + (c1.length + 1) + ' programs, ').test(bst.log), bst.log.split('\n').find(l => /^Chosen/.test(l)));
+    check('bonus, cable: the log\'s "Chosen:" line names the bonus', new RegExp('\\nChosen: Volume I \\(data, probability, and distributions\\), and the bonus Sudoku; ' + (c1.length + 1) + ' programs, ').test(bst.log), bst.log.split('\n').find(l => /^Chosen/.test(l)));
     await ub.p.check('#b_Sudoku', { force: true });
     await ub.p.uncheck('#b_Sudoku');
     await ub.p.evaluate(() => { window.__prime.programs.Sudoku = 'OLD SUDOKU'; });      // v2u: and one that stays, because the bonus is not sent this time
-    await ub.p.selectOption('#group', 'c4');
+    await ub.p.selectOption('#group', 'g2');
     await ub.p.click('#usbsend');
     await usbEnd(ub.p);
     bst = await state(ub.p); bgot = await prime(ub.p);
-    const c4 = CATALOG.groups.find(g => g.id === 'c4').programs;
+    const c4 = CATALOG.groups.find(g => g.id === 'g2').programs;
     check('bonus, cable: a later Sample without it leaves Sudoku on the calculator, under its labeled name and under an older name too (the page never takes the bonus off unless it is sending the bonus), while the Statisticles not in that Sample are taken off',
           bst.done && bgot.programs[B.calc] === bsrc && bgot.programs.Sudoku === 'OLD SUDOKU' && c4.filter(n => CATALOG.programs[n].src).every(n => bgot.programs[CN(n)] === packSource(n)) && c4.includes('CentralLimit') &&
           Object.keys(bgot.programs).filter(n => n !== B.calc && n !== 'Sudoku').every(n => c4.map(CN).includes(n)), JSON.stringify(Object.keys(bgot.programs)));
