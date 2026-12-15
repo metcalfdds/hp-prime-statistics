@@ -1,0 +1,1303 @@
+%%HP: T(3)A(R)F(.);
+@ STATDIST  beta 1a (3 December 2026)
+@ Probabilities for 27 distributions, for the HP 50g, 49g+ and 48gII
+@ (and the HP 48GX, if it has room in memory). The HP Prime program
+@ StatDist v2.7n, made simpler for these calculators.
+@ For each distribution the program gives:
+@   P(X <= x), P(X > x), or the probability between two values;
+@   or the other way round, the x that has a chosen probability
+@   below it (a percentile, also called a quantile);
+@   the mean and the standard deviation (SD);
+@   and a small picture of the curve (or of the bars, for a count)
+@   with the area shaded.
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ source-checking were done with Claude Opus 5.5 (Anthropic),
+@ December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for STATDIST (STATD on a
+@ 50g), or type STATDIST and press ENTER. To finish, press EXIT (the
+@ F6 key) on the picture or a text page, or choose Exit from a menu.
+@ The program puts every setting it changed back the way it found it.
+@ Every number below is written with a decimal point ("2." not "2"),
+@ so that a 49g+ or 50g in exact mode still treats it as an ordinary
+@ decimal number.
+@
+@ SPEED: most answers take one to three seconds on a 50g. Five
+@ families are worked out step by step (a "series"), which is slower:
+@ Gamma (when 2 times k is not a whole number), Beta, and Student t,
+@ chi-square and F when the degrees of freedom are not whole numbers.
+@ The built-in commands UTPT, UTPC and UTPF round the degrees of
+@ freedom to a whole number (seen on the 50g emulator), so they cannot
+@ be used then. The program says so before it asks for the numbers.
+@
+@ WORDS USED HERE
+@ distribution = a rule that says how likely each value of X is.
+@ continuous = X can be any number in a range (a time, a length).
+@ discrete = X is a count: 0, 1, 2, ... (shown as bars).
+@ density = the height of a continuous curve; areas under it are
+@   probabilities.
+@ df = degrees of freedom, the number that sets the shape of the
+@   t, chi-square and F curves.
+@ P(X <= x) = the chance that X is x or less. Probabilities are
+@   shown to 4 decimals; "< 0.0001" means smaller than that, not 0.
+
+\<<
+  RCLF                         @ remember all the calculator's settings (flags)
+  1. 1. 0. 1. 0. 0. -1. 1. .95 0. 64.
+  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+  1. ""
+  \-> oldf id tl p1 p2 p3 x a b q pr H
+      fmt trim wrap show keys nf lng gP bcf bI tail cdf pdf CL PL mom quan sup fam
+      st res
+  @ oldf = saved settings   id = which distribution (1 to 27)
+  @ tl = what to find: 1 P(X <= x), 2 P(X > x), 3 between a and b,
+  @      4 the x for a probability q
+  @ p1 p2 p3 = the distribution's parameters (the numbers that set it)
+  @ x = the value asked about; a, b = the two ends for "between"
+  @ q = the probability for a percentile   pr = the answer
+  @ H = screen height in pixels (64 on a 48, 80 on a 50g)
+  @ fmt ... fam = helpers, the family programs (CL = CDFs, PL =
+  @      densities) and the table of distributions (see below)
+  @ st = what to do next (1 family, 2 question, 3 numbers, 4 picture,
+  @      5 text page, 0 stop)   res = result line left at the end
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      DEPTH \-> dp
+      \<< IFERR -105. SF THEN DEPTH dp - DROPN END \>>
+      -3. SF                   @ always give numbers, not formulas
+      -51. CF                  @ use a period as the decimal point
+      -40. CF                  @ hide the clock while the program runs: a
+                               @ ticking clock draws over the pictures.
+                               @ STOF at the end puts it back if it was on.
+      RAD                      @ angles in radians (Cauchy, t)
+      LCD\-> SIZE SWAP DROP B\->R 'H' STO
+
+      @ ---- helper fmt:  ( x d -> "text" ) ---------------------------
+      @ x with exactly d decimals, a leading 0, and commas in big numbers
+      \<< \-> x d
+        \<< d FIX x d RND \->STR
+          DUP "." POS \-> s q
+          \<< IF q 0. == THEN s SIZE 1. + 'q' STO END
+            s 1. q 1. - SUB          @ the whole-number part
+            s q s SIZE SUB           @ the decimal point and decimals
+            ""                        @ the minus sign, if any
+            \-> w f neg
+            \<< IF d 0. == THEN "" 'f' STO END   @ no lone "." at the end
+                IF w SIZE 0. > THEN
+                  IF w 1. 1. SUB "-" == THEN
+                    "-" 'neg' STO w 2. w SIZE SUB 'w' STO
+                  END
+                END
+                IF w SIZE 0. == THEN "0" 'w' STO END
+                ""                    @ commas are added from the right
+                WHILE w SIZE 3. > REPEAT
+                  "," w w SIZE 2. - w SIZE SUB + SWAP +
+                  w 1. w SIZE 3. - SUB 'w' STO
+                END
+                w SWAP + neg SWAP + f +
+            \>>
+          \>>
+        \>>
+      \>> 'fmt' STO
+
+      @ ---- helper trim:  ( x -> "text" ) ----------------------------
+      @ x with up to 4 decimals and no zeros left over at the end
+      \<< 4. fmt EVAL
+        IF DUP "." POS 0. > THEN
+          WHILE DUP DUP SIZE DUP SUB "0" == REPEAT
+            1. OVER SIZE 1. - SUB
+          END
+          IF DUP DUP SIZE DUP SUB "." == THEN
+            1. OVER SIZE 1. - SUB
+          END
+        END
+      \>> 'trim' STO
+
+      @ ---- helper wrap:  ( "text" w -> { lines } ) -------------------
+      @ Breaks a long text into lines of at most w characters, at the
+      @ spaces between words. The word "~" starts a new line.
+      \<< \-> s w
+        \<< s " " + "" 0. \-> r cur n
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> q
+              \<< r 1. q 1. - SUB
+                r q 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    wd "~" == THEN cur n 1. + 'n' STO "" 'cur' STO END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    @ the word does not fit: the line is finished
+                    cur n 1. + 'n' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            @ the last line, unless it is empty
+            IF cur SIZE 0. > THEN cur n 1. + ELSE n END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+      @ ---- helper keys:  ( "label" lh -> e ) ---------------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ given label over the F1 key (none if the label is "") and EXIT
+      @ over the F6 key. Then shows the picture and waits for a key.
+      @ Returns 1 when F6 (EXIT) was pressed, and 0 for any other key.
+      @ (WAIT gives a key's row and column: F6 is row 1, column 6, 16.1.)
+      \<< \-> s lh
+        \<<
+          @ lab: ( "text" k -> ) draws one label in slot k (1 to 6):
+          @ a box 21 dots wide, with the text turned white on black
+          \<< \-> t k
+            \<< t 1. \->GROB \-> g
+              \<< # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG
+                PICT SWAP k 1. - 22. * R\->B H lh - R\->B 2. \->LIST SWAP REPL
+              \>>
+            \>>
+          \>>
+          \-> lab
+          \<< IF s SIZE 0. > THEN s 1. lab EVAL END
+            "EXIT" 6. lab EVAL
+            # 0d # 0d 2. \->LIST PVIEW
+            IF 0. WAIT IP 16. == THEN 1. ELSE 0. END
+          \>>
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper show:  ( { lines } lh "label" -> e ) ------------------
+      @ Shows lines of text, lh dots apart, a screen at a time, with the
+      @ soft keys on the bottom row (see keys). When the lines do not
+      @ all fit, each screen but the last has MORE over F1; the last
+      @ screen has the given label. Returns 1 if EXIT was pressed.
+      \<< \-> L lh fl
+        \<< H lh / IP 1. - 1. 0.
+          \-> m i e
+          \<< WHILE i L SIZE \<= e NOT AND REPEAT
+              # 131d H R\->B BLANK PICT STO
+              IF L SIZE i - 1. + m \<= THEN
+                L i L SIZE SUB  L SIZE 1. + 'i' STO  fl
+              ELSE
+                L i i m + 1. - SUB  i m + 'i' STO  "MORE"
+              END
+              \-> pg lb
+              \<< 1. pg SIZE FOR j
+                  PICT # 0d j 1. - lh * R\->B 2. \->LIST
+                  pg j GET 1. \->GROB REPL
+                NEXT
+                lb lh keys EVAL 'e' STO
+              \>>
+            END
+            e
+          \>>
+        \>>
+      \>> 'show' STO
+
+
+      @ ---- helper nf:  ( v -> "text" ) ---------------------------------
+      @ A number for a label: fewer decimals for bigger numbers.
+      \<< DUP ABS
+        CASE
+          DUP 1000. \>= THEN DROP 0. END
+          DUP 100. \>= THEN DROP 1. END
+          DUP 10. \>= THEN DROP 2. END
+          1. \>= THEN 3. END
+          4.
+        END
+        RND trim EVAL
+      \>> 'nf' STO
+
+      @ ---- helper lng:  ( x -> ln Gamma(x) ) ---------------------------
+      @ The natural log of the gamma function, by Lanczos's formula
+      @ (Numerical Recipes 6.1), as in the Prime's StatDist. Logs keep
+      @ big values such as Gamma(500) from overflowing.
+      \<< \-> z
+        \<< z 5.5 + DUP LN z .5 + * - NEG
+          1.00000000019
+          76.1800917295 z 1. + / +
+          -86.5053203294 z 2. + / +
+          24.0140982408 z 3. + / +
+          -1.23173957245 z 4. + / +
+          .00120865097387 z 5. + / +
+          -.00000539523938495 z 6. + / +
+          2.50662827463 * z / LN +
+        \>>
+      \>> 'lng' STO
+
+      @ ---- helper gP:  ( k u -> P(k, u) ) -------------------------------
+      @ The lower incomplete gamma function, as a probability: the
+      @ Gamma(k, scale 1) distribution's P(X <= u). A series when u is
+      @ below k + 1, otherwise a continued fraction (Numerical Recipes
+      @ 6.2), as in the Prime's StatDist. This is one of the slower parts.
+      \<< \-> A X
+        \<< IF X 0. \<= THEN 0. ELSE
+            A lng EVAL \-> G
+            \<< IF X A 1. + < THEN
+                A A INV DUP \-> ap s d
+                \<< 1. 500. FOR i
+                    ap 1. + 'ap' STO
+                    d X * ap / 'd' STO
+                    s d + 's' STO
+                    IF d ABS s ABS 1.E-12 * < THEN 500. 'i' STO END
+                  NEXT
+                  s X NEG A X LN * + G - EXP * 1. MIN
+                \>>
+              ELSE
+                X 1. + A - 1.E300 OVER INV DUP \-> bb cc dd hh
+                \<< 1. 500. FOR i
+                    i NEG i A - * \-> an
+                    \<< bb 2. + 'bb' STO
+                      an dd * bb + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END INV 'dd' STO
+                      bb an cc / + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END 'cc' STO
+                      dd cc * \-> del
+                      \<< hh del * 'hh' STO
+                        IF del 1. - ABS 1.E-11 < THEN 500. 'i' STO END
+                      \>>
+                    \>>
+                  NEXT
+                  1. X NEG A X LN * + G - EXP hh * - 0. MAX
+                \>>
+              END
+            \>>
+          END
+        \>>
+      \>> 'gP' STO
+
+      @ ---- helper bcf:  ( a b x -> fraction ) ---------------------------
+      @ The continued fraction inside the incomplete beta function
+      @ (Numerical Recipes 6.4), worked out by the modified Lentz method.
+      \<< \-> A B X
+        \<< A B + A 1. + A 1. - \-> qab qap qam
+          \<< 1. 1. qab X * qap / - DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END INV DUP \-> c d h
+            \<< 1. 300. FOR m
+                m 2. * \-> m2
+                \<< m B m - * X * qam m2 + A m2 + * / \-> aa
+                  \<< 1. aa d * + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END INV 'd' STO
+                    1. aa c / + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END 'c' STO
+                    h d * c * 'h' STO
+                  \>>
+                  A m + qab m + * X * NEG A m2 + qap m2 + * / \-> aa
+                  \<< 1. aa d * + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END INV 'd' STO
+                    1. aa c / + DUP ABS 1.E-300 < IF THEN DROP 1.E-300 END 'c' STO
+                    d c * \-> del
+                    \<< h del * 'h' STO
+                      IF del 1. - ABS 1.E-11 < THEN 300. 'm' STO END
+                    \>>
+                  \>>
+                \>>
+              NEXT
+              h
+            \>>
+          \>>
+        \>>
+      \>> 'bcf' STO
+
+      @ ---- helper bI:  ( a b x -> I ) -----------------------------------
+      @ The incomplete beta function, as a probability: the Beta(a, b)
+      @ distribution's P(X <= x). Also used for F and for big counts.
+      \<< \-> A B X
+        \<< CASE
+            X 0. \<= THEN 0. END
+            X 1. \>= THEN 1. END
+            A B + lng EVAL A lng EVAL - B lng EVAL -
+            A X LN * + B 1. X - LN * + EXP \-> fr
+            \<< IF X A 1. + A B + 2. + / < THEN
+                fr A B X bcf EVAL * A /
+              ELSE
+                1. fr B A 1. X - bcf EVAL * B / -
+              END
+            \>>
+          END
+        \>>
+      \>> 'bI' STO
+
+      @ ---- helper tail:  ( x v -> P(T > x) ) ----------------------------
+      @ Student t's upper tail with v degrees of freedom: the built-in
+      @ UTPT for a whole v, otherwise Simpson's rule after the change of
+      @ variable t = SQRT(v) TAN(h) (as in TTEST; checked against SciPy
+      @ for v from 2 to 100). Above v = 100, rounding v changes the
+      @ answer by less than 0.00001.
+      \<< \-> x v
+        \<< IF v FP 0. == v 100. \>= OR v 2. < OR THEN
+            v 0. RND 1. MAX x UTPT
+          ELSE
+            x ABS v \v/ / ATAN
+            v 1. - 2. / ! v 2. - 2. / ! / 1.7724538509 /
+            \-> th c
+            \<<
+              IF x ABS 3. \<= THEN 0. th ELSE th 1.5707963268 END
+              \-> lo hi
+              \<< hi lo - 30. / \-> h
+                \<< lo COS 0. MAX v 1. - ^
+                  hi COS 0. MAX v 1. - ^ +
+                  1. 29. FOR i
+                    lo i h * + COS 0. MAX v 1. - ^
+                    i 2. MOD 2. * 2. + * +
+                  NEXT
+                  h * 3. / c *
+                \>>
+              \>>
+              IF x ABS 3. \<= THEN .5 SWAP - END
+              IF x 0. < THEN 1. SWAP - END
+            \>>
+          END
+        \>>
+      \>> 'tail' STO
+
+      @ ---- the CDFs: P(X <= x), one small program for each family ------
+      @ in the order of the menu. When a family is chosen, its program is
+      @ copied into the variable cdf, so that each use runs only that
+      @ family's few lines (a CASE with 27 parts was too slow: about 70
+      @ thousandths of a second for each use on a 50g).
+      @ For a count (discrete), x is first rounded down to a whole number.
+      {
+        @ 1 Normal(mean, SD): UTPN gives the upper tail; the lower
+        @ tail at x is the upper tail at the mirror point 2 mean - x
+        \<< \-> x
+          \<< p1 p2 SQ p1 2. * x - UTPN
+          \>>
+        \>>
+        @ 2 Uniform(min, max)
+        \<< \-> x
+          \<< x p1 - p2 p1 - / 0. MAX 1. MIN
+          \>>
+        \>>
+        @ 3 Exponential(rate): 1 - e^(-rate x); EXPM(y) is e^y - 1
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE p1 x * NEG EXPM NEG END
+          \>>
+        \>>
+        @ 4 Weibull(shape k, scale): 1 - e^(-(x/scale)^k)
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE x p2 / p1 ^ NEG EXPM NEG END
+          \>>
+        \>>
+        @ 5 Lognormal: ln X is Normal(mean ln, SD ln)
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE 0. 1. x LN p1 - p2 / NEG UTPN END
+          \>>
+        \>>
+        @ 6 Laplace(center, scale)
+        \<< \-> x
+          \<< IF x p1 < THEN x p1 - p2 / EXP 2. /
+              ELSE 1. x p1 - p2 / NEG EXP 2. / - END
+          \>>
+        \>>
+        @ 7 Student t(df)
+        \<< \-> x
+          \<< 1. x p1 tail EVAL -
+          \>>
+        \>>
+        @ 8 Chi-square(df): UTPC for a whole df, else the series
+        \<< \-> x
+          \<< CASE
+                x 0. \<= THEN 0. END
+                p1 FP 0. == THEN 1. p1 x UTPC - END
+                p1 2. / x 2. / gP EVAL
+              END
+          \>>
+        \>>
+        @ 9 F(df1, df2): UTPF for whole df, else the incomplete beta
+        \<< \-> x
+          \<< CASE
+                x 0. \<= THEN 0. END
+                p1 FP p2 FP + 0. == THEN 1. p1 p2 x UTPF - END
+                p1 2. / p2 2. / p1 x * DUP p2 + / bI EVAL
+              END
+          \>>
+        \>>
+        @ 10 Burr XII(C, K, S): 1 - (1 + (x/S)^C)^(-K)
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE 1. 1. x p3 / p1 ^ + p2 NEG ^ - END
+          \>>
+        \>>
+        @ 11 Gumbel(center, scale): e^(-e^(-z))
+        \<< \-> x
+          \<< x p1 - p2 / IF DUP -600. < THEN DROP 0. ELSE NEG EXP NEG EXP END
+          \>>
+        \>>
+        @ 12 Pareto(x min, alpha): 1 - (x min / x)^alpha
+        \<< \-> x
+          \<< IF x p1 \<= THEN 0. ELSE 1. p1 x / p2 ^ - END
+          \>>
+        \>>
+        @ 13 Rayleigh(sigma): 1 - e^(-x^2/(2 sigma^2))
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE x SQ 2. p1 SQ * / NEG EXPM NEG END
+          \>>
+        \>>
+        @ 14 Logistic(center, scale): 1/(1 + e^(-z))
+        \<< \-> x
+          \<< x p1 - p2 / 600. MIN -600. MAX NEG EXP 1. + INV
+          \>>
+        \>>
+        @ 15 Binomial(n, p): add up P(X = j) for j = 0 to k, each from
+        @ the one before; for very big n the incomplete beta instead
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< CASE
+                  k 0. < THEN 0. END
+                  k p1 \>= THEN 1. END
+                  @ big n (or a tiny first term): the incomplete beta,
+                  @ P(X <= k) = I(1 - p; n - k, k + 1)
+                  p1 1. p2 - LN * -690. < k 1000. > OR THEN
+                    p1 k - k 1. + 1. p2 - bI EVAL
+                  END
+                  1. p2 - p1 ^ DUP
+                  @ (a FOR loop always runs at least once, so k = 0 is kept out)
+                  IF k 0. > THEN
+                    0. k 1. - FOR j
+                      SWAP p1 j - * j 1. + / p2 * 1. p2 - / DUP ROT +
+                    NEXT
+                  END
+                  SWAP DROP 1. MIN
+                END
+              \>>
+          \>>
+        \>>
+        @ 16 Poisson(rate): P(X <= k) is a chi-square upper tail
+        @ with the whole df 2k + 2, at 2 times the rate
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< IF k 0. < THEN 0. ELSE k 2. * 2. + p1 2. * UTPC END \>>
+          \>>
+        \>>
+        @ 17 Geometric(p): the trial of the first success
+        \<< \-> x
+          \<< x FLOOR IF DUP 1. < THEN DROP 0. ELSE 1. p1 - SWAP ^ 1. SWAP - END
+          \>>
+        \>>
+        @ 18 Triangular(min, mode, max)
+        \<< \-> x
+          \<< CASE
+                x p1 \<= THEN 0. END
+                x p3 \>= THEN 1. END
+                x p2 \<= THEN x p1 - SQ p3 p1 - p2 p1 - * / END
+                1. p3 x - SQ p3 p1 - p3 p2 - * / -
+              END
+          \>>
+        \>>
+        @ 19 Cauchy(center, scale): 1/2 + arctan(z)/pi
+        \<< \-> x
+          \<< x p1 - p2 / ATAN 3.14159265359 / .5 +
+          \>>
+        \>>
+        @ 20 Frechet(alpha, scale s, min m): e^(-z^(-alpha))
+        \<< \-> x
+          \<< IF x p3 \<= THEN 0. ELSE x p3 - p2 / p1 NEG ^ 1.E300 MIN NEG EXP END
+          \>>
+        \>>
+        @ 21 Gompertz(eta, b): 1 - e^(-eta (e^(b x) - 1))
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE p2 x * 700. MIN EXPM p1 * NEG EXPM NEG END
+          \>>
+        \>>
+        @ 22 Maxwell(a): from the normal curve, z = x/a
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE
+                x p1 / \-> z
+                \<< 1. 0. 1. z UTPN 2. * - .797884560803 z * z SQ -2. / EXP * - \>>
+              END
+          \>>
+        \>>
+        @ 23 Erlang(k, rate): a chi-square with the whole df 2k
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE 1. p1 2. * p2 x * 2. * UTPC - END
+          \>>
+        \>>
+        @ 24 Gamma(k, scale): a chi-square when 2k is whole, else the series
+        \<< \-> x
+          \<< CASE
+                x 0. \<= THEN 0. END
+                p1 2. * FP 0. == THEN 1. p1 2. * x p2 / 2. * UTPC - END
+                p1 x p2 / gP EVAL
+              END
+          \>>
+        \>>
+        @ 25 Beta(alpha, beta): the incomplete beta (slower)
+        \<< \-> x
+          \<< p1 p2 x bI EVAL
+          \>>
+        \>>
+        @ 26 Negative binomial(r, p): k = failures before the r-th success
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< CASE
+                  k 0. < THEN 0. END
+                  p1 p2 LN * -690. < k 1000. > OR THEN p1 k 1. + p2 bI EVAL END
+                  p2 p1 ^ DUP
+                  IF k 0. > THEN
+                    0. k 1. - FOR j
+                      SWAP j p1 + * j 1. + / 1. p2 - * DUP ROT +
+                    NEXT
+                  END
+                  SWAP DROP 1. MIN
+                END
+              \>>
+          \>>
+        \>>
+        \<< \-> x
+          \<< @ 27 Hypergeometric(N, K, n): add up the probabilities
+            x FLOOR \-> k
+            \<< 0.
+              p3 p1 p2 - - 0. MAX k p3 p2 MIN MIN \-> j1 j2
+              \<< IF j1 j2 \<= THEN
+                  j1 j2 FOR j
+                    p2 j COMB p1 p2 - p3 j - COMB * p1 p3 COMB / +
+                  NEXT
+                END
+              \>>
+              1. MIN
+            \>>
+          \>>
+        \>>
+      } 'CL' STO
+
+      @ ---- the densities (or P(X = k) for a count), one for each family --
+      @ used only to draw the picture; copied into pdf like the CDFs.
+      @ The picture is scaled so that its highest point is the top of
+      @ the picture, so a number that multiplies the whole curve makes no
+      @ difference. For t, chi-square, F, Erlang, Gamma and Beta that
+      @ number (made of gamma functions) is left out, which saves time.
+      {
+        \<< \-> x
+          \<< x p1 - p2 / SQ -2. / EXP p2 / .398942280401 *
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x p1 < x p2 > OR THEN 0. ELSE p2 p1 - INV END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. < THEN 0. ELSE p1 x * NEG EXP p1 * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE p1 p2 / x p2 / p1 1. - ^ * x p2 / p1 ^ NEG EXP * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE x LN p1 - p2 / SQ -2. / EXP .398942280401 * x p2 * / END
+          \>>
+        \>>
+        \<< \-> x
+          \<< x p1 - ABS p2 / NEG EXP 2. p2 * /
+          \>>
+        \>>
+        \<< \-> x
+          \<< 1. x SQ p1 / + p1 1. + -2. / ^
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE
+                p1 2. / 1. - x LN * x 2. / - EXP
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE
+                p1 2. / 1. - x LN *
+                p1 p2 + 2. / p1 x * p2 + LN * - EXP
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE
+                x p3 / p1 ^ \-> u \<< p1 p2 * x / u * 1. u + p2 1. + ^ / \>>
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< x p1 - p2 / IF DUP -600. < THEN DROP 0. ELSE DUP NEG EXP + NEG EXP p2 / END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x p1 < THEN 0. ELSE p2 x / p1 x / p2 ^ * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. < THEN 0. ELSE x p1 SQ / x SQ 2. p1 SQ * / NEG EXP * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< x p1 - p2 / ABS 600. MIN NEG EXP DUP 1. + SQ / p2 /
+          \>>
+        \>>
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< IF k 0. < k p1 > OR THEN 0. ELSE
+                  p1 1. + lng EVAL k 1. + lng EVAL - p1 k - 1. + lng EVAL -
+                  k p2 LN * + p1 k - 1. p2 - LN * + EXP
+                END \>>
+          \>>
+        \>>
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< IF k 0. < THEN 0. ELSE
+                  p1 NEG k p1 LN * + k 1. + lng EVAL - EXP
+                END \>>
+          \>>
+        \>>
+        \<< \-> x
+          \<< x FLOOR IF DUP 1. < THEN DROP 0. ELSE 1. p1 - SWAP 1. - ^ p1 * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< CASE
+                x p1 \<= x p3 \>= OR THEN 0. END
+                x p2 < THEN x p1 - 2. * p3 p1 - p2 p1 - * / END
+                p3 x - 2. * p3 p1 - p3 p2 - * /
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< x p1 - p2 / SQ 1. + p2 * 3.14159265359 * INV
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x p3 \<= THEN 0. ELSE
+                x p3 - p2 / \-> z
+                \<< z p1 NEG ^ 1.E300 MIN \-> u \<< p1 p2 / u * u NEG EXP * z / \>> \>>
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. < p2 x * 700. > OR THEN 0. ELSE p1 p2 x * + p1 p2 x * EXP * - EXP p1 * p2 * END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE x p1 / \-> z \<< .797884560803 z SQ * z SQ -2. / EXP * p1 / \>> END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE p1 1. - x LN * p2 x * - EXP END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= THEN 0. ELSE p1 1. - x LN * x p2 / - EXP END
+          \>>
+        \>>
+        \<< \-> x
+          \<< IF x 0. \<= x 1. \>= OR THEN 0. ELSE
+                p1 1. - x LN * p2 1. - 1. x - LN * + EXP
+              END
+          \>>
+        \>>
+        \<< \-> x
+          \<< x FLOOR \-> k
+              \<< IF k 0. < THEN 0. ELSE
+                  k p1 + lng EVAL k 1. + lng EVAL - p1 lng EVAL -
+                  p1 p2 LN * + k 1. p2 - LN * + EXP
+                END \>>
+          \>>
+        \>>
+        \<< \-> x
+          \<< x FLOOR \-> k
+            \<< IF k 0. < k p3 > OR k p2 > OR p3 k - p1 p2 - > OR THEN 0. ELSE
+                p2 k COMB p1 p2 - p3 k - COMB * p1 p3 COMB /
+              END \>>
+          \>>
+        \>>
+      } 'PL' STO
+
+      @ ---- helper mom:  ( -> mean variance ) ----------------------------
+      @ Either one is the text "none" when it does not exist: a Cauchy
+      @ has no mean at all, and a Pareto with alpha <= 1 has none either.
+      \<< CASE
+          id 1. == THEN p1 p2 SQ END
+          id 2. == THEN p1 p2 + 2. / p2 p1 - SQ 12. / END
+          id 3. == THEN p1 INV p1 SQ INV END
+          id 4. == THEN
+            p2 p1 INV 1. + lng EVAL EXP *
+            p2 SQ p1 INV 2. * 1. + lng EVAL EXP * OVER SQ - 0. MAX
+          END
+          id 5. == THEN p1 p2 SQ 2. / + EXP  p2 SQ EXPM p1 2. * p2 SQ + EXP * END
+          id 6. == THEN p1 p2 SQ 2. * END
+          id 7. == THEN
+            IF p1 1. > THEN 0. ELSE "none" END
+            IF p1 2. > THEN p1 p1 2. - / ELSE "none" END
+          END
+          id 8. == THEN p1 p1 2. * END
+          id 9. == THEN
+            IF p2 2. > THEN p2 p2 2. - / ELSE "none" END
+            IF p2 4. > THEN p2 SQ 2. * p1 p2 + 2. - * p1 p2 2. - SQ * p2 4. - * / ELSE "none" END
+          END
+          id 10. == THEN
+            IF p1 p2 * 1. > THEN
+              p1 INV 1. + lng EVAL p2 p1 INV - lng EVAL + p2 lng EVAL - EXP p3 *
+            ELSE "none" END
+            IF p1 p2 * 2. > THEN
+              p1 INV 2. * 1. + lng EVAL p2 p1 INV 2. * - lng EVAL + p2 lng EVAL - EXP p3 SQ *
+              OVER SQ - 0. MAX
+            ELSE "none" END
+          END
+          id 11. == THEN p2 .577215664902 * p1 + p2 SQ 1.64493406685 * END
+          id 12. == THEN
+            IF p2 1. > THEN p1 p2 * p2 1. - / ELSE "none" END
+            IF p2 2. > THEN p1 SQ p2 * p2 1. - SQ p2 2. - * / ELSE "none" END
+          END
+          id 13. == THEN p1 1.25331413732 * p1 SQ .429203673205 * END
+          id 14. == THEN p1 p2 SQ 3.28986813370 * END
+          id 15. == THEN p1 p2 * p1 p2 * 1. p2 - * END
+          id 16. == THEN p1 p1 END
+          id 17. == THEN p1 INV 1. p1 - p1 SQ / END
+          id 18. == THEN
+            p1 p2 + p3 + 3. /
+            p1 SQ p2 SQ + p3 SQ + p1 p2 * - p1 p3 * - p2 p3 * - 18. /
+          END
+          id 19. == THEN "none" "none" END
+          id 20. == THEN
+            IF p1 1. > THEN 1. p1 INV - lng EVAL EXP p2 * p3 + ELSE "none" END
+            IF p1 2. > THEN
+              1. p1 INV 2. * - lng EVAL EXP 1. p1 INV - lng EVAL 2. * EXP - p2 SQ * 0. MAX
+            ELSE "none" END
+          END
+          id 21. == THEN
+            @ Gompertz: no simple formula; Simpson's rule with 60 steps on
+            @ the chance of lasting past x (checked against 400 steps:
+            @ the same to 6 digits)
+            1. 30. p1 / + LN p2 / 60. / 0. 0. \-> h s1 s2
+            \<< 0. 60. FOR i
+                i h * \-> xi
+                \<< p2 xi * EXPM p1 * NEG EXP
+                  CASE i 0. == i 60. == OR THEN 1. END
+                    i 2. MOD 1. == THEN 4. END 2. END *
+                  DUP s1 + 's1' STO xi 2. * * s2 + 's2' STO
+                \>>
+              NEXT
+              s1 h * 3. / s2 h * 3. / OVER SQ - 0. MAX
+            \>>
+          END
+          id 22. == THEN p1 1.59576912161 * p1 SQ .453520910530 * END
+          id 23. == THEN p1 p2 / p1 p2 SQ / END
+          id 24. == THEN p1 p2 * p1 p2 SQ * END
+          id 25. == THEN p1 p1 p2 + / p1 p2 * p1 p2 + SQ p1 p2 + 1. + * / END
+          id 26. == THEN p1 1. p2 - * p2 / p1 1. p2 - * p2 SQ / END
+          p3 p2 * p1 /
+          IF p1 1. > THEN p3 p2 p1 / * 1. p2 p1 / - * p1 p3 - * p1 1. - / ELSE 0. END
+        END
+      \>> 'mom' STO
+
+      @ ---- helper sup:  ( -> lowest highest ) ---------------------------
+      @ The range of values X can take; 1.E99 stands for "no limit".
+      \<< CASE
+          id 2. == THEN p1 p2 END
+          id 12. == THEN p1 1.E99 END
+          id 15. == THEN 0. p1 END
+          id 17. == THEN 1. 1.E99 END
+          id 18. == THEN p1 p3 END
+          id 20. == THEN p3 1.E99 END
+          id 25. == THEN 0. 1. END
+          id 27. == THEN p3 p1 p2 - - 0. MAX p3 p2 MIN END
+          { 3. 4. 5. 8. 9. 10. 13. 16. 21. 22. 23. 24. 26. } id POS THEN 0. 1.E99 END
+          -1.E99 1.E99
+        END
+      \>> 'sup' STO
+
+      @ ---- helper quan:  ( q -> x ) -------------------------------------
+      @ The x with P(X <= x) = q (for a count: the smallest k with
+      @ P(X <= k) >= q). A formula where there is one; otherwise halving
+      @ an interval 40 times (bisection), which calls cdf 40 times.
+      \<< \-> q
+        \<< CASE
+            id 2. == THEN p2 p1 - q * p1 + END
+            id 3. == THEN q NEG LNP1 NEG p1 / END
+            id 4. == THEN q NEG LNP1 NEG p1 INV ^ p2 * END
+            id 6. == THEN IF q .5 < THEN q 2. * LN p2 * p1 + ELSE 1. q - 2. * LN p2 * p1 SWAP - END END
+            id 10. == THEN 1. q - p2 INV NEG ^ 1. - p1 INV ^ p3 * END
+            id 11. == THEN q LN NEG LN p2 * p1 SWAP - END
+            id 12. == THEN 1. q - p2 INV NEG ^ p1 * END
+            id 13. == THEN q NEG LNP1 -2. * \v/ p1 * END
+            id 14. == THEN q 1. q - / LN p2 * p1 + END
+            id 17. == THEN q NEG LNP1 1. p1 - LN / .000000001 - CEIL 1. MAX END
+            id 18. == THEN
+              IF q p2 p1 - p3 p1 - / < THEN q p3 p1 - * p2 p1 - * \v/ p1 +
+              ELSE p3 1. q - p3 p1 - * p3 p2 - * \v/ - END
+            END
+            id 19. == THEN q .5 - 3.14159265359 * TAN p2 * p1 + END
+            id 20. == THEN q LN NEG p1 INV NEG ^ p2 * p3 + END
+            id 21. == THEN q NEG LNP1 NEG p1 / LNP1 p2 / END
+            @ every other distribution: bisection between lo and hi,
+            @ first widened until the answer is inside
+            sup EVAL mom EVAL \-> s1 s2 m v
+            \<<
+              IF m TYPE 2. == v TYPE 2. == OR THEN 0. 1. ELSE m v \v/ END
+              \-> c w
+              \<< c w 5. * - s1 MAX  c w 5. * + s2 MIN
+                IF DUP2 \>= THEN DROP DUP 1. + END
+                \-> lo hi
+                \<<
+                  WHILE hi cdf EVAL q < hi s2 < AND REPEAT
+                    hi DUP lo - 2. * + s2 MIN 'hi' STO
+                  END
+                  WHILE lo cdf EVAL q > lo s1 > AND REPEAT
+                    lo DUP hi SWAP - 2. * + s1 MAX 'lo' STO
+                  END
+                  IF { 15. 16. 17. 26. 27. } id POS THEN
+                    @ a count: halve a range of whole numbers
+                    lo FLOOR 'lo' STO hi CEIL 'hi' STO
+                    WHILE hi lo > REPEAT
+                      lo hi + 2. / IP \-> mm
+                      \<< IF mm cdf EVAL q \>= THEN mm 'hi' STO ELSE mm 1. + 'lo' STO END \>>
+                    END
+                    lo
+                  ELSE
+                    1. 40. FOR i
+                      lo hi + 2. / \-> mm
+                      \<< IF mm cdf EVAL q < THEN mm 'lo' STO ELSE mm 'hi' STO END \>>
+                    NEXT
+                    lo hi + 2. /
+                  END
+                \>>
+              \>>
+            \>>
+          END
+        \>>
+      \>> 'quan' STO
+
+      @ ---- the table of distributions ------------------------------------
+      @ One entry for each: { name  count?  { labels }  { help lines }
+      @ { starting parameters }  starting x  starting a  starting b
+      @ "a typical use" }. count? is 1 for a count (bars), 0 otherwise.
+      {
+        { "Normal" 0. { "mean:" "SD:" } { "Mean (mu)" "Standard deviation, more than 0" } { 0. 1. } 1.96 -1. 1. "test scores, measurement errors" }
+        { "Uniform" 0. { "min:" "max:" } { "Smallest value" "Largest value, more than min" } { 0. 1. } .5 .25 .75 "time of a crime within a shift" }
+        { "Exponential" 0. { "rate:" } { "Events per unit of time, more than 0" } { 1. } 1. 0. 1. "time to the next incident" }
+        { "Weibull" 0. { "shape k:" "scale:" } { "Shape k, more than 0" "Scale, more than 0" } { 2. 1. } 1. 0. 1. "time to re-offence" }
+        { "Lognormal" 0. { "mean ln:" "SD ln:" } { "Mean of ln X" "SD of ln X, more than 0" } { 0. 1. } 1. .5 2. "sentence lengths" }
+        { "Laplace" 0. { "center:" "scale:" } { "Center (the peak)" "Scale b, more than 0" } { 0. 1. } 0. -1. 1. "errors of age estimates" }
+        { "Student t" 0. { "df:" } { "df > 0; whole numbers are faster" } { 10. } 2. -2. 2. "means of small samples" }
+        { "Chi-square" 0. { "df:" } { "df > 0; whole numbers are faster" } { 10. } 18.31 5. 20. "goodness of fit, tables" }
+        { "F" 0. { "df1:" "df2:" } { "df1 > 0; whole numbers are faster" "df2 > 0; whole numbers are faster" } { 10. 15. } 2.5 .5 2. "ANOVA: a ratio of variances" }
+        { "Burr XII" 0. { "C:" "K:" "S:" } { "Shape C, more than 0" "Shape K, more than 0" "Scale S, more than 0" } { 2. 2. 1. } 1. .5 2. "time to re-arrest" }
+        { "Gumbel (max)" 0. { "center:" "scale:" } { "Center (the peak)" "Scale, more than 0" } { 0. 1. } 0. -1. 2. "the worst day of the year" }
+        { "Pareto" 0. { "x min:" "alpha:" } { "Smallest value, more than 0" "Shape alpha, more than 0" } { 1. 3. } 2. 1. 2. "few offenders, most of the crime" }
+        { "Rayleigh" 0. { "sigma:" } { "Scale sigma, more than 0" } { 1.5 } 2. 0. 2. "distance of a shot from the aim" }
+        { "Logistic" 0. { "center:" "scale:" } { "Center (the peak)" "Scale s, more than 0" } { 0. 1. } 0. -1. 1. "risk-assessment scores" }
+        { "Binomial" 1. { "n:" "p:" } { "Number of trials, 1 to 100,000" "Chance of success, 0 to 1" } { 20. .5 } 10. 7. 12. "convictions in n cases" }
+        { "Poisson" 1. { "rate:" } { "Mean count lambda, more than 0" } { 5. } 3. 2. 8. "calls in one shift" }
+        { "Geometric" 1. { "p:" } { "Chance of success, 0 to 1" } { .3 } 3. 1. 8. "searches to the first hit" }
+        { "Triangular" 0. { "min:" "mode:" "max:" } { "Smallest value" "Likeliest value" "Largest value" } { 2. 5. 12. } 5. 2. 5. "a guess: min, likeliest, max" }
+        { "Cauchy" 0. { "center:" "scale:" } { "Center (the peak)" "Scale, more than 0" } { 0. 1. } 1. -1. 1. "a ratio of errors (no mean!)" }
+        { "Frechet" 0. { "alpha:" "scale:" "min m:" } { "Shape alpha, more than 0" "Scale s, more than 0" "Lowest value m" } { 3. 1. 0. } 1. 0. 2. "the largest losses (extremes)" }
+        { "Gompertz" 0. { "eta:" "b:" } { "Shape eta, more than 0" "Rate b, more than 0" } { .01 .085 } 50. 40. 60. "years lived past age 20" }
+        { "Maxwell" 0. { "a:" } { "Scale a, more than 0" } { 1. } 1.5 0. 2. "3-D miss distance" }
+        { "Erlang" 0. { "k:" "rate:" } { "Number of events k, whole, 1 or more" "Events per unit of time, more than 0" } { 3. 1. } 2. 0. 3. "time to the k-th call" }
+        { "Gamma" 0. { "shape k:" "scale:" } { "Shape k > 0; slower unless 2k is whole" "Scale theta, more than 0" } { 2.5 2. } 4. 0. 5. "case processing time" }
+        { "Beta" 0. { "alpha:" "beta:" } { "alpha > 0 (Beta is slower)" "beta > 0 (Beta is slower)" } { 2. 5. } .3 .1 .4 "clearance rates (between 0 and 1)" }
+        { "Neg. binomial" 1. { "r:" "p:" } { "Successes wanted r, whole, 1 or more" "Chance of success, 0 to 1" } { 3. .4 } 4. 0. 4. "stops before the r-th arrest" }
+        { "Hypergeometric" 1. { "N:" "K:" "n:" } { "Population size N, 1 to 1,000" "Successes in the population K" "Number drawn n" } { 50. 40. 6. } 5. 2. 4. "sampling seized packets" }
+      } 'fam' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: which distribution?
+          st 1. == THEN
+            "Which distribution?"
+            1. 27. FOR i fam i GET 1. GET i 2. \->LIST NEXT 27. \->LIST
+            id CHOOSE
+            IF THEN
+              DUP 'id' STO
+              @ this family's own CDF and density programs
+              CL id GET 'cdf' STO  PL id GET 'pdf' STO
+              fam SWAP GET \-> e
+              \<< e 5. GET OBJ\-> \-> n
+                \<< CASE n 1. == THEN 0. 0. END n 2. == THEN 0. END END \>>
+                'p3' STO 'p2' STO 'p1' STO
+                e 6. GET 'x' STO e 7. GET 'a' STO e 8. GET 'b' STO
+              \>>
+              @ the two families that are always worked out step by step
+              IF id 24. == THEN
+                "Gamma is worked out step by step (a series) unless 2 times k is a whole number, so it can take several seconds longer." MSGBOX
+              END
+              IF id 25. == THEN
+                "Beta is worked out step by step (a series), so each answer takes several seconds longer than for the other families." MSGBOX
+              END
+              2. 'st' STO
+            ELSE 0. 'st' STO END
+          END
+
+          @ step 2: what to find?
+          st 2. == THEN
+            fam id GET 2. GET \-> dsc
+            \<< "What to find?"
+              IF dsc THEN
+                { { "P(X <= k)" 1. } { "P(X > k)" 2. } { "P(a <= X <= b)" 3. } { "k from a P" 4. } }
+              ELSE
+                { { "P(X <= x)" 1. } { "P(X > x)" 2. } { "P(a < X < b)" 3. } { "x from a P" 4. } }
+              END
+              tl CHOOSE
+            \>>
+            IF THEN 'tl' STO 3. 'st' STO ELSE 1. 'st' STO END
+          END
+
+          @ step 3: the numbers
+          st 3. == THEN
+            fam id GET \-> e
+            \<< e 1. GET
+              @ the fields: the parameters, then x, or a and b, or P
+              e 3. GET SIZE \-> np
+              \<< 1. np FOR i
+                  e 3. GET i GET e 4. GET i GET 0. 3. \->LIST
+                NEXT
+                CASE
+                  tl 3. == THEN
+                    { "lower a:" "The lower end" 0. } { "upper b:" "The upper end" 0. } np 2. +
+                  END
+                  tl 4. == THEN { "P:" "Probability below x, 0 to 1" 0. } np 1. + END
+                  IF e 2. GET THEN { "k:" "A whole number" 0. } ELSE { "x:" "The value of X" 0. } END
+                  np 1. +
+                END
+                \->LIST
+                @ two columns: an input form shows at most 4 rows
+                2. { }
+                p1 p2 p3 3. \->LIST 1. np SUB
+                CASE
+                  tl 3. == THEN a b 2. \->LIST + END
+                  tl 4. == THEN q 1. \->LIST + END
+                  x 1. \->LIST +
+                END
+              \>>
+            \>>
+            INFORM
+            IF THEN
+              IF DUP NOVAL POS 0. > THEN
+                DROP "Please put a number in every box." MSGBOX
+              ELSE
+                fam id GET 3. GET SIZE \-> np
+                \<< OBJ\-> DROP
+                  CASE
+                    tl 3. == THEN \->NUM 'b' STO \->NUM 'a' STO END
+                    tl 4. == THEN \->NUM 'q' STO END
+                    \->NUM 'x' STO
+                  END
+                  IF np 3. == THEN \->NUM 'p3' STO END
+                  IF np 2. \>= THEN \->NUM 'p2' STO END
+                  \->NUM 'p1' STO
+                \>>
+                @ check the numbers; "" means they are fine
+                CASE
+                  id 1. == THEN IF p2 0. \<= THEN "The SD must be more than 0." ELSE "" END END
+                  id 2. == THEN IF p2 p1 \<= THEN "max must be more than min." ELSE "" END END
+                  { 3. 13. 16. 22. } id POS THEN IF p1 0. \<= THEN "The number must be more than 0." ELSE "" END END
+                  { 4. 6. 11. 14. 19. 24. 25. } id POS THEN
+                    IF p1 0. \<= id 4. == id 24. == OR id 25. == OR AND p2 0. \<= OR
+                      id 24. == p1 5000. > AND OR
+                    THEN "Each number that says 'more than 0' must be more than 0." ELSE "" END
+                  END
+                  id 5. == THEN IF p2 0. \<= THEN "SD ln must be more than 0." ELSE "" END END
+                  { 7. 8. } id POS THEN
+                    IF p1 0. \<= p1 5000. > OR THEN "df must be more than 0 and at most 5,000." ELSE "" END
+                  END
+                  id 9. == THEN IF p1 0. \<= p2 0. \<= OR THEN "df1 and df2 must be more than 0." ELSE "" END END
+                  id 10. == THEN IF p1 0. \<= p2 0. \<= OR p3 0. \<= OR THEN "C, K and S must be more than 0." ELSE "" END END
+                  id 12. == THEN IF p1 0. \<= p2 0. \<= OR THEN "x min and alpha must be more than 0." ELSE "" END END
+                  id 15. == THEN
+                    IF p1 FP 0. \=/ p1 1. < OR p1 100000. > OR p2 0. \<= OR p2 1. \>= OR
+                    THEN "n must be a whole number from 1 to 100,000, and p between 0 and 1." ELSE "" END
+                  END
+                  { 17. 26. } id POS THEN
+                    IF p2 0. \<= p2 1. \>= OR id 26. == AND p1 0. \<= p1 1. \>= OR id 17. == AND OR
+                    id 26. == p1 FP 0. \=/ p1 1. < OR AND OR
+                    THEN "p must be between 0 and 1 (and r a whole number, 1 or more)." ELSE "" END
+                  END
+                  id 18. == THEN IF p1 p3 \>= p2 p1 < OR p2 p3 > OR THEN "Need min <= mode <= max, with min < max." ELSE "" END END
+                  id 20. == THEN IF p1 0. \<= p2 0. \<= OR THEN "alpha and scale must be more than 0." ELSE "" END END
+                  id 21. == THEN IF p1 0. \<= p2 0. \<= OR THEN "eta and b must be more than 0." ELSE "" END END
+                  id 23. == THEN IF p1 FP 0. \=/ p1 1. < OR p2 0. \<= OR THEN "k must be a whole number, 1 or more, and the rate more than 0." ELSE "" END END
+                  id 27. == THEN
+                    IF p1 FP p2 FP + p3 FP + 0. \=/ p1 1. < OR p1 1000. > OR
+                      p2 0. < OR p2 p1 > OR p3 1. < OR p3 p1 > OR
+                    THEN "Need whole numbers: N from 1 to 1,000, K from 0 to N, n from 1 to N." ELSE "" END
+                  END
+                  ""
+                END
+                @ the question's own numbers
+                IF DUP SIZE 0. == THEN
+                  DROP
+                  CASE
+                    tl 4. == THEN IF q 0. \<= q 1. \>= OR THEN "P must be between 0 and 1." ELSE "" END END
+                    tl 3. == THEN IF b a \<= THEN "The upper end b must be more than a." ELSE "" END END
+                    ""
+                  END
+                END
+                IF DUP SIZE 0. > THEN MSGBOX ELSE
+                  DROP
+                  @ all good: work out the answer
+                  CLLCD "Working it out..." 1. DISP
+                  CASE
+                    tl 1. == THEN x cdf EVAL END
+                    tl 2. == THEN 1. x cdf EVAL - END
+                    tl 3. == THEN
+                      IF fam id GET 2. GET THEN b cdf EVAL a 1. - cdf EVAL -
+                      ELSE b cdf EVAL a cdf EVAL - END
+                    END
+                    q quan EVAL
+                  END
+                  'pr' STO
+                  4. 'st' STO
+                END
+              END
+            ELSE 2. 'st' STO END
+          END
+
+          @ step 4: the picture
+          st 4. == THEN
+            CLLCD "Drawing the picture..." 1. DISP
+            GROB 1 64 10001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000
+            fam id GET 2. GET
+            # 131d H R\->B BLANK PICT STO
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            0. 0. 0. 0. 0. 0.
+            \-> gd dsc lh py ay hm lo hi pt
+            @ gd = a dotted line   dsc = 1 for a count (bars)
+            @ lh = text line height   py = top of the picture area
+            @ ay = row of the axis   hm = tallest height in dots
+            @ lo, hi = the values at the left and right edges
+            @ pt = the value that is marked (x, or the percentile)
+            \<<
+              lh 2. * 2. + 'py' STO
+              @ the bottom row is kept for the soft keys
+              H 2. lh * - 3. - 'ay' STO
+              ay py - 1. - 'hm' STO
+              IF tl 4. == THEN pr ELSE x END 'pt' STO
+
+              @ the window: the mean plus or minus 4 SD, kept inside the
+              @ values X can take; without a mean or SD, from the 2nd to
+              @ the 98th percentile
+              sup EVAL mom EVAL \-> s1 s2 m v
+              \<<
+                IF m TYPE 2. == v TYPE 2. == OR THEN
+                  .02 quan EVAL .98 quan EVAL
+                ELSE
+                  m v \v/ 4. * - m v \v/ 4. * +
+                END
+                s2 MIN 'hi' STO s1 MAX 'lo' STO
+              \>>
+              @ widen it a little to show the marked value(s)
+              IF tl 3. == THEN a b ELSE pt pt END \-> u w
+              \<< hi lo - \-> wd
+                \<< IF u lo < u lo wd - \>= AND THEN u wd 20. / - 'lo' STO END
+                  IF w hi > w hi wd + \<= AND THEN w wd 20. / + 'hi' STO END
+                \>>
+              \>>
+              IF dsc THEN
+                lo FLOOR 'lo' STO hi CEIL 'hi' STO
+                @ at most 130 bars
+                IF hi lo - 129. > THEN
+                  IF tl 3. == THEN a b + 2. / ELSE pt END
+                  65. - FLOOR lo MAX 'lo' STO lo 129. + 'hi' STO
+                END
+              END
+              IF hi lo \<= THEN lo 1. + 'hi' STO END
+
+              @ which part to shade: test ( v -> 1 or 0 )
+              \<< \-> v
+                \<< CASE
+                    tl 1. == THEN v x \<= END
+                    tl 2. == THEN v x > END
+                    tl 3. == THEN IF dsc THEN v a \>= v b \<= AND ELSE v a > v b < AND END END
+                    v pr \<=
+                  END
+                \>>
+              \>>
+              \-> shd
+              \<<
+                IF dsc THEN
+                  @ bars: one for each whole number from lo to hi
+                  hi lo - 1. + \-> nk
+                  \<< 131. nk / IP 1. MAX \-> bw
+                    \<< 131. nk bw * - 2. / IP \-> off
+                      \<< lo hi FOR k k pdf EVAL NEXT nk \->LIST
+                        DUP \<< MAX \>> STREAM 1.E-99 MAX / hm * .5 ADD IP
+                        \-> hs
+                        \<< 1. nk FOR i
+                            hs i GET \-> h
+                            \<< i 1. - bw * off + \-> cx
+                              \<< IF h 0. > THEN
+                                  IF lo i + 1. - shd EVAL THEN
+                                    @ a shaded bar: a black block
+                                    PICT cx R\->B ay h - R\->B 2. \->LIST
+                                    bw 1. - 1. MAX R\->B h R\->B BLANK NEG REPL
+                                  ELSE
+                                    IF bw 3. \>= THEN
+                                      cx R\->B ay h - R\->B 2. \->LIST
+                                      cx bw + 2. - R\->B ay 1. - R\->B 2. \->LIST BOX
+                                    ELSE
+                                      cx R\->B ay h - R\->B 2. \->LIST PIXON
+                                    END
+                                  END
+                                END
+                              \>>
+                            \>>
+                          NEXT
+                        \>>
+                      \>>
+                    \>>
+                  \>>
+                ELSE
+                  @ a curve: the density at 33 points, from lo to hi in
+                  @ 32 equal steps (each point is a call of pdf, the slow
+                  @ part; the shading in between is filled in by straight
+                  @ lines from point to point)
+                  hi lo - 32. / 130. hi lo - / \-> dx kc
+                  \<< 0. 32. FOR j lo j dx * + pdf EVAL NEXT 33. \->LIST
+                    DUP \<< MAX \>> STREAM 1.E-99 MAX / hm * ay 1. - SWAP -
+                    @ rows now holds the screen row of each of the 33 points
+                    \-> rows
+                    \<<
+                      @ shading: a line from the axis up to the curve at
+                      @ each of the 33 points inside the shaded part (one
+                      @ line every 4 columns; each line takes about 1/30 of
+                      @ a second on a 50g, so more lines would be slow).
+                      @ The shaded part runs from column u to column w.
+                      CASE
+                        tl 1. == THEN 0. x lo - kc * END
+                        tl 2. == THEN x lo - kc * 130. END
+                        tl 3. == THEN a lo - kc * b lo - kc * END
+                        0. pr lo - kc *
+                      END
+                      \-> u w
+                      \<< u 4.0625 / CEIL 0. MAX w 4.0625 / FLOOR 32. MIN \-> j0 j1
+                        \<< IF j0 j1 \<= THEN
+                            j0 j1 FOR j
+                              rows j 1. + GET .5 + IP 1. +
+                              IF DUP ay 1. - \<= THEN
+                                j 4.0625 * .5 + IP R\->B DUP ROT R\->B 2. \->LIST
+                                SWAP ay 1. - R\->B 2. \->LIST LINE
+                              ELSE DROP END
+                            NEXT
+                          END
+                        \>>
+                      \>>
+                      @ the curve itself: 32 straight lines from point to point
+                      rows OBJ\-> DROP
+                      # 130d SWAP .5 + IP R\->B 2. \->LIST
+                      31. 0. FOR j
+                        SWAP j 130. * 32. / .5 + IP R\->B SWAP .5 + IP R\->B 2. \->LIST
+                        DUP ROT LINE
+                      -1. STEP DROP
+                    \>>
+                    @ dotted lines at the marked value(s)
+                    IF tl 3. == THEN a b 2. \->LIST ELSE pt 1. \->LIST END
+                    1. OVER SIZE FOR i
+                      DUP i GET lo - kc * .5 + IP \-> cc
+                      \<< IF cc 0. \>= cc 130. \<= AND THEN
+                            PICT cc R\->B py R\->B 2. \->LIST
+                            gd # 0d # 0d 2. \->LIST
+                            # 0d ay py - 1. - R\->B 2. \->LIST SUB GOR
+                          END
+                      \>>
+                    NEXT DROP
+                  \>>
+                END
+              \>>
+
+              @ the axis, and the values at its two ends
+              # 0d ay R\->B 2. \->LIST # 130d ay R\->B 2. \->LIST LINE
+              PICT # 0d ay 2. + R\->B 2. \->LIST lo nf EVAL 1. \->GROB REPL
+              hi nf EVAL 1. \->GROB
+              PICT OVER SIZE DROP B\->R 131. SWAP - R\->B ay 2. + R\->B 2. \->LIST
+              ROT REPL
+
+              @ two lines of text at the top
+              IF dsc THEN "k" ELSE "x" END \-> vn
+              \<<
+                CASE
+                  tl 1. == THEN "P(X <= " x nf EVAL + ")" + END
+                  tl 2. == THEN "P(X > " x nf EVAL + ")" + END
+                  tl 3. == THEN
+                    "P(" a nf EVAL + IF dsc THEN " <= X <= " ELSE " < X < " END + b nf EVAL + ")" +
+                  END
+                  vn " = " + pr nf EVAL +
+                END
+                IF tl 4. == THEN
+                  " has P(X <= " + vn + ") " + IF dsc THEN ">= " ELSE "= " END + q nf EVAL +
+                ELSE
+                  CASE
+                    pr .99995 \>= THEN " > 0.9999" END
+                    pr .00005 < THEN " < 0.0001" END
+                    " = " pr 4. fmt EVAL +
+                  END +
+                END
+                DUP 'res' STO
+                mom EVAL \-> m v
+                \<< IF m TYPE 2. == THEN "mean: none" ELSE "mean = " m nf EVAL + END
+                  IF v TYPE 2. == THEN ", SD: none" ELSE ", SD = " v \v/ nf EVAL + END +
+                \>>
+                2. \->LIST
+                1. 2. FOR i
+                  PICT # 0d i 1. - lh * R\->B 2. \->LIST
+                  3. PICK i GET 1. \->GROB REPL
+                NEXT DROP
+              \>>
+              @ show the picture with the soft keys NEXT and EXIT
+              IF "NEXT" lh keys EVAL THEN 0. ELSE 5. END 'st' STO
+            \>>
+          END
+
+          @ step 5: the numbers in words
+          st 5. == THEN
+            fam id GET
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            131. "XXXXXXXXXX" 1. \->GROB SIZE DROP B\->R 10. / / IP
+            \-> e lh w
+            \<<
+              e 1. GET " distribution: " +
+              @ the parameters, as "mean = 0, SD = 1"
+              1. e 3. GET SIZE FOR i
+                IF i 1. > THEN ", " + END
+                e 3. GET i GET DUP SIZE 1. - 1. SWAP SUB + " = " +
+                p1 p2 p3 3. \->LIST i GET nf EVAL +
+              NEXT
+              ". Used for: " + e 9. GET + ". ~ " +
+              res + ". ~ " +
+              CASE
+                tl 1. == THEN "So P(X > " x nf EVAL + ") = " + 1. pr - 4. fmt EVAL + ". ~ " + + END
+                tl 2. == THEN "So P(X <= " x nf EVAL + ") = " + 1. pr - 4. fmt EVAL + ". ~ " + + END
+                tl 4. == THEN
+                  IF e 2. GET THEN
+                    "This is the smallest whole number k with P(X <= k) at least " q nf EVAL + "; P(X <= " + pr nf EVAL + ") = " + pr cdf EVAL 4. fmt EVAL + ". ~ " + +
+                  ELSE
+                    "So " q 100. * nf EVAL + "% of the values are below " + pr nf EVAL + ". ~ " + +
+                  END
+                END
+              END
+              mom EVAL \-> m v
+              \<< IF m TYPE 2. == THEN "This distribution has no mean" ELSE "Mean = " m nf EVAL + END +
+                IF v TYPE 2. == THEN ", and no SD." ELSE ", SD = " v \v/ nf EVAL + ", variance = " + v nf EVAL + "." + END +
+              \>>
+              w wrap EVAL lh "MENU" show EVAL
+            \>>
+            IF THEN 0. 'st' STO ELSE
+            "What next?"
+            { { "New numbers" 3. }
+              { "Another question" 2. }
+              { "Another family" 1. }
+              { "Exit" 0. } }
+            1. CHOOSE
+            IF THEN 'st' STO ELSE 0. 'st' STO END
+            END
+          END
+
+        END
+      END
+      oldf STOF                @ put every setting back
+      IF res SIZE 0. > THEN res END   @ leave the last result on the stack
+    THEN
+      oldf STOF ERRN DOERR     @ on an error: settings back, then report it
+    END
+  \>>
+\>>

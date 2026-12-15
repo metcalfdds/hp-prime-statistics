@@ -1,0 +1,58 @@
+# Round 88 (15 December 2026): CentralLimit beta ver05, an ordinary program, starter pack v42 and the Prime Loader v3i
+
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
+
+On the morning of 15 December 2026 Roger put the CentralLimit app on his calculators, and at 09:18 he wrote:
+
+> "I have the Central Limit app running on Virtual Calculator and it seems to run ok.  But when I open the connectivity kit and just drag a copy of the app over to the G1 or G2, the app starts on the Symb page again,....then if I go back on Connectivity Kit, if I delete Central Limit and then go to the Program tab and paste the program in again, then it seems to work ok....anyway, we need a simple way to load this app because students just won't do this--"
+
+Asked how to go on, he chose "Make it an ordinary program". This round does that.
+
+**Why the app started on its Symbolic view.** An app that arrives as files, dragged by the Connectivity Kit or copied into the Virtual Calculator's folder as a folder, brings its program as text that has not been compiled yet. The app's `START` routine is in that program, so it does not run, and the calculator opens the app on a view of its own: the Symbolic view on Roger's G1 and G2, and the Numeric view on the Virtual Calculator (round 85). Pasting the program in again compiles it, which is why that worked. An ordinary program is compiled the first time it runs, and the book's other 63 programs load by the cable and by the Kit with no extra step.
+
+So:
+
+- **CentralLimit beta ver05** is an ordinary program, built from beta ver04 by `make_centrallimit_ver05.py`. It starts from the Program Catalog like the other programs; it keeps its population and its sample means in lists of its own (`cltD1` and `cltD2`), which it leaves in `CLT_POP` and `CLT_MEANS` when it ends, and never writes the lists D1 and D2, which may hold a student's own data; "My own data, already in D1" reads D1 and copies it; and the dashboard menu's items 6 and 7, "Plot population" and "Plot sample means", draw the two histograms on the whole screen itself, on the dashboard's one x-axis, with the Pop, Means and Back buttons of beta ver03, where the app showed the Statistics 1Var app's own histogram (a program cannot set that app's plot settings). The dashboard, the square-root law page and the two CAS pages are beta ver04's, page for page. `docs/changes/CentralLimit_beta_ver05_CHANGES.md` has the changes line by line, the verification and the device checklist.
+- **Starter pack v42** carries CentralLimit_beta_ver05.hpprgm in the place of the app's three files; `docs/changes/StarterPack_v42_NOTES.md` has the notes.
+- **The Prime Loader v3i** sends CentralLimit down the cable like the other programs, so all 64 travel by cable now; the page's sentences on starting an app with the Apps key and on dragging the app's folder in the Kit are gone, and the sentence under the two ways ends "Data files go only by 2)." CentralLimit's older copies are the app's folders, which the Virtual Calculator's route moves into the backup; the cable sends no delete for them, because what a calculator does with a program's delete for the name of an app has not been tried, so for a real HP Prime the page says how to take the old app off by hand. Sample 2 (Volume I: sampling, estimates, and tests for means) is now 8 programs, all by cable, 890,577 characters; the other Samples are v3h's.
+
+## The files
+
+| File | What it is |
+|---|---|
+| `make_centrallimit_ver05.py` | builds CentralLimit beta ver05 from beta ver04 by 52 exact, counted replacements, and then checks that no `START`, `Plot`, `RESET`, View entry, `STARTVIEW` or plot setting of the Statistics 1Var app is left in the code, that D2 is never named, and that D1 is only read |
+| `../verify_CentralLimit_beta_ver05.py`, `../verify_CentralLimit_beta_ver05_output.txt` | the program's verify script and its output: 30 PASS, 0 FAIL |
+| `clt_sweep88.py`, `clt_sweep88_output.txt`, `clt_sweep88_output.json` | the sweep, made from round 86's: 51 populations at the ends of the ranges, typed and in D1, each with the two full-screen plots, every screen read with the glyph widths measured on the Virtual Calculator, beta ver05 beside beta ver04 |
+| `mk/` | the records of the monkey (300 random runs from `CentralLimit()`, and 200 with odd lists in D1 and D2) and of the directed runs that start on each of the two plots |
+| `gate_CentralLimit_beta_ver05.txt` | the gate: PASS |
+| `checked/CentralLimit_beta_ver05_checked.zip`, `make_checked_zip.py`, `make_checked_zip_output.txt` | the program as the Virtual Calculator wrote it back after one Check, collected before anything was run |
+| `vc_tour.py`, `vc/` | the tour on the Virtual Calculator, and its captures, with `vc_record.txt`, which says what each one shows; part E is the old app taken off when it is not the current app, and part F (`vc/f/`) the captures for the book's Draft 201 v7, with the steps that put CentralLimit's sample means into the Statistics 1Var app's own histogram |
+| `pack_v42_pass1_output.txt`, `pack_v42_pass2_output.txt`, `pack_compare.py`, `pack_compare_output.txt` | starter pack v42, in two passes (in the second, all 64 programs and the bonus are "checked"), and v42 beside v41: the app's three files left, the program came, the instructions changed, and the other 65 files are v41's, byte for byte |
+| `make_v3i.py`, `build_loader_v3i_output.txt`, `../../prime-loader/tests/test_loader_v3i_output.txt`, `test_loader_v3i_first_run_output.txt` | the Prime Loader v3i, its build, its page's source and its test made from v3h's by exact replacements, the build's account of the nine Samples, the test's output (192 PASS, 0 FAIL), and the output of its first full run (below) |
+| `make_usbtest_r88.py`, `usbtest_before_output.txt`, `../../prime-loader/usb/tests/test_usb_core_v3d_output.txt` | the cable's own test, its counts set again: run first with round 87's counts (92 PASS, 3 FAIL, each FAIL with the number that the test counted), then with the new counts (95 PASS, 0 FAIL) |
+| `current_check_output.txt`, `pages_a11y_output.txt`, `data_loader_page_check_output.txt` | the pack, the pages and the programs agree (0 failed); the two pages against WCAG 2.1 AA (32 PASS, 0 FAIL); and the Data Loader's own page check, which reads the current Prime Loader, now v3i, for the button and the step that the Data Loader names (50 PASS, 0 FAIL) |
+| `make_docs_r88.py` | the documents: Lessons Learned v7zzzv, the READMEs, CLAUDE.md, and the dated record of tests |
+
+## What was found while making it
+
+- **Two ways that the calculator takes an app off.** The first build's header, and the first build of the Loader's note, said to take the old app off with "the Del key, choose Delete, and tap OK", the steps tried on the Virtual Calculator with the old app as the current app (the one last opened): there the Del key opens a menu named after the app, "1 Reset" and "2 Delete". Tried again with the old app put back and another app current, the Del key asked "Are you sure you want to delete this app?" at once, with no menu, and the app's second soft key read Delete where the current app's reads Reset (`vc/vc_record.txt`, part E). So the steps now say to choose Delete only if a menu of Reset and Delete opens, in the program's header, on the Loader's page, in the change note and in the README. The header's change is five comment lines; the file was Checked again and its checked file collected again, and the pack and the Loader were made again from it.
+- **The old app and the new program side by side.** With the app CentralLimit_beta_ver04 still on the calculator, the program showed its own opening page, the app, started afterwards, showed its own, in beta ver04's words, and the program, run again, showed its own: each ran its own routines (`vc/vc_record.txt`, part C). An old app does no harm, then, but the steps still take it off, so that a student sees one CentralLimit.
+- **Which D1.** With the old app (a copy of Statistics 1Var) as the current app, the program's D1 held the 500 numbers that round 86's tour had left in that app (part B). So beta ver05 reads D1 only for "My own data, already in D1", and copies it.
+- **A word that the book no longer uses.** The first wording of the population plot's bottom line, "Pop and Means share one x-axis", used "share", which round 81 took off every screen; the verify script's check T6 found it, and the line became "Pop and Means use the same x-axis: compare widths."
+- **The cable's counts.** The cable's own test counts the program of every file of `programs/`, and it counted CentralLimit's program when it was an app too; beta ver05 is 8,271 characters longer than beta ver04, so the fleet is 6,657,004 characters, 211,423 reports of a G1 and 13,050 of a G2, the same numbers that the Prime Loader's test counts from the pack, now that all 64 programs travel by the cable.
+- **A count that the Loader's test kept from v3h.** With the Population and the bonus on the Virtual Calculator, v3h wrote 67 files (63 programs, the app's three files and Sudoku), and v3i writes 65 (64 programs and Sudoku). The first full run of v3i's test ended 191 PASS, 1 FAIL, at the check that still asked for 67, while the page said "65 files went onto the calculator", which is right (`test_loader_v3i_first_run_output.txt`); `make_v3i.py` now makes that check ask for 65, and the page, its build and its source came out of the script again byte for byte the same.
+- **A line that the gate's rough measure called too wide.** `ppl_check_v5` gives one more W3 than beta ver04, for the opening page's new line "plots and Help; Esc to leave the program." (line 2805), which its rough reckoning puts at 311 pixels; the glyph widths measured on the Virtual Calculator make it 216, and the Virtual Calculator showed it whole.
+
+## For the book
+
+The book's Draft 201 v7, of the same day, makes these changes, with three pictures from part F of `vc/vc_record.txt` (the two full-screen plots, the Statistics 1Var app's histogram of the sample means, and the Program Catalog with CentralLimit as a program):
+
+- CentralLimit's entry: it runs from the Program Catalog, as every other program does, and not from the Apps key; the example starts it there, and the shape menu comes after the opening page; its menu items 6 and 7 are "Plot population" and "Plot sample means", without "(built-in)", and they draw CentralLimit's own histograms; and its note "The Prime can also do this" no longer says that it is built on the Statistics 1Var app.
+- "To get started" and Appendix A: the sentences that say that CentralLimit is an app, that it is found with the Apps key, that it shows its label on two lines in the Application Library, that it comes as a `.hpappdir` folder, and that it cannot go by the cable, all go.
+
+## Not yet tried
+
+- Nothing of CentralLimit beta ver05 has run on a G1 or a G2, and it has not gone down the cable to either.
+- Which D1 a program reads when the current app is not a copy of Statistics 1Var.
+- What a calculator does with the cable's delete for a program named like an app, so the Loader sends none.
+- The starter pack's instructions call an older copy "a file", and the app's older copies are folders; the sentence names `CentralLimit.hpappdir` and "a lower number in its label", which is how `CentralLimit_beta_ver04.hpappdir` is known. Saying "a file or a folder" needs a new version of the pack's builder, and it is left for the next pack, because the old app does no harm and the Prime Loader takes it out.

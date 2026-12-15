@@ -163,7 +163,7 @@ Four projects, each under the MIT licence, worked out what travels on the cable 
 - **Whether a calculator that was left with an answer nobody took can be set right from the page.** On 18 November it took switching the G2 off and on.
 - **Whether the 0.4 s between a program's last acknowledgement and the request for it back can be shorter.** No shorter gap has been tried.
 - **Other firmware.** Both calculators are on build 15751. A calculator that still says version 01 after the `FD` is sent nothing, and the page points to the Kit.
-- **An app and a data file.** CentralLimit is three files in a folder, and a matrix is not a program; nobody reports sending either this way. They stay with the Kit.
+- **A data file.** A matrix is not a program, and nobody reports sending one this way, so it stays with the Kit. (CentralLimit, three files in a folder while it was an app, stayed with the Kit too; since its beta ver05, round 88, it is an ordinary program, which the cable carries.)
 - **A calculator left in the middle of a message** by a page that was closed while sending. The Loader stops only between two programs, and asks before the page is left while it is sending.
 - **The G2 when it sends more than 240 reports' worth.** None of the book's programs is that long compressed (EpiStats came back in 130 reports).
 - **The Connectivity Kit open at the same time.** The page says to close it.
@@ -192,7 +192,7 @@ The two test pages, their ladders, the first two versions of this code and their
 - **When the programs are on,** the first step is to unplug the cable; then the Program Catalog, Run, and what to do if Run opens the program's text (Check).
 - **A program that comes back empty** is "full": the calculator had no room and kept the name. **A report that stands for a minute** with no "disconnect" from the browser is "stopped responding".
 - Programs ticked one by one are added, and nothing is taken off for them.
-- CentralLimit and data files are named as not travelling this way, and the Kit's steps open for them.
+- Data files are named as not travelling this way, and the Kit's steps open for them (CentralLimit, the app, too, until the Loader's v3h).
 - **Stop** takes effect between two programs.
 - **What passed on the cable** is the log: the page's version, the browser, the calculator's model and report size, the choice, what each step did, and a line for each report that starts a message, acknowledges or controls, with the first twelve bytes of a message at most; the reports that carry a message on are counted. After forty ordinary lines in one step the rest are counted and left out; a "send again" is always written; and when a load fails, the last thirty lines that were left out are written after the failure. **Save the details** writes it to a file. It does not hold the calculator's serial number: the code never reads it, and it lies in the last sixteen of the 108 bytes of the answer to "who are you", of which the log shows six.
 

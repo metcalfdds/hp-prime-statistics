@@ -1,0 +1,412 @@
+%%HP: T(3)A(R)F(.);
+@ CHITAB  beta 2a (3 December 2026)
+@ Chi-square test for a 2 x 2 table, for the HP 48G, 48GX, 48G+,
+@ 49g+, 50g and 48gII.
+@ You type in the four counts of a table with 2 rows and 2 columns
+@ (for example: rows = two groups of people, columns = whether a
+@ feature was present or absent). The program shows:
+@   1. the table, with the count each cell would have if rows and
+@      columns had nothing to do with each other (the "expected"
+@      count), and the chi-square statistic and p-value;
+@   2. a bar for each row showing what share of that row falls in
+@      column 1, so the two rows can be compared by eye;
+@   3. the decision, in plain words.
+@ The statistic is Pearson's chi-square without the Yates
+@ continuity correction, with 1 degree of freedom (the same main
+@ statistic as the HP Prime program ChiTable).
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ source-checking were done with Claude Opus 5.5 (Anthropic),
+@ December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for CHITAB, or type CHITAB
+@ and press ENTER. To finish, press EXIT (the F6 key) on any picture
+@ or page, or choose Exit from the menu. Either way the program
+@ then puts every setting it changed back the way it found it.
+@ Every number below is written with a decimal point ("2." not "2"),
+@ so that a 49g+ or 50g in exact mode still treats it as an ordinary
+@ decimal number.
+@
+@ WORDS USED HERE
+@ H0 = the null hypothesis: rows and columns are not associated
+@      (the share in column 1 is the same for both rows).
+@ H1 = the alternative hypothesis: rows and columns are associated.
+@ alpha = the significance level, usually 0.05: H0 is rejected when
+@      the p-value is less than alpha.
+
+\<<
+  RCLF                         @ remember all the calculator's settings (flags)
+  30. 10. 15. 25. .05
+  0. 0. 0. 64. 0. 0. 0. 0. 0. 1. ""
+  \-> oldf a b c d al x2 p lo H fmt trim wrap show keys st res
+  @ oldf = saved settings   a b c d = the four counts:
+  @        row 1: a b      row 2: c d
+  @ al = alpha   x2 = chi-square   p = p-value
+  @ lo = 1 when some expected count is below 5
+  @ H = screen height in pixels   fmt trim wrap show keys = helpers
+  @ st = what to do next (1 numbers, 2 table, 3 bars, 4 decision,
+  @      0 stop)   res = result line left on the stack at the end
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      DEPTH \-> dp
+      \<< IFERR -105. SF THEN DEPTH dp - DROPN END \>>
+      -3. SF                   @ always give numbers, not formulas
+      -51. CF                  @ use a period as the decimal point
+      -40. CF                  @ hide the clock while the program runs: a
+                               @ ticking clock draws over the pictures.
+                               @ STOF at the end puts it back if it was on.
+      LCD\-> SIZE SWAP DROP B\->R 'H' STO
+                               @ screen height: 64 on a 48, 80 on a 50g
+
+      @ ---- helper fmt:  ( x d -> "text" ) ---------------------------
+      @ x with exactly d decimals, a leading 0, and commas in big numbers
+      \<< \-> x d
+        \<< d FIX x d RND \->STR
+          DUP "." POS \-> s q
+          \<< IF q 0. == THEN s SIZE 1. + 'q' STO END
+            s 1. q 1. - SUB          @ the whole-number part
+            s q s SIZE SUB           @ the decimal point and decimals
+            ""                        @ the minus sign, if any
+            \-> w f neg
+            \<< IF d 0. == THEN "" 'f' STO END   @ no lone "." at the end
+                IF w SIZE 0. > THEN
+                  IF w 1. 1. SUB "-" == THEN
+                    "-" 'neg' STO w 2. w SIZE SUB 'w' STO
+                  END
+                END
+                IF w SIZE 0. == THEN "0" 'w' STO END
+                ""                    @ commas are added from the right
+                WHILE w SIZE 3. > REPEAT
+                  "," w w SIZE 2. - w SIZE SUB + SWAP +
+                  w 1. w SIZE 3. - SUB 'w' STO
+                END
+                w SWAP + neg SWAP + f +
+            \>>
+          \>>
+        \>>
+      \>> 'fmt' STO
+
+      @ ---- helper trim:  ( x -> "text" ) ----------------------------
+      @ x with up to 4 decimals and no zeros left over at the end
+      \<< 4. fmt EVAL
+        IF DUP "." POS 0. > THEN
+          WHILE DUP DUP SIZE DUP SUB "0" == REPEAT
+            1. OVER SIZE 1. - SUB
+          END
+          IF DUP DUP SIZE DUP SUB "." == THEN
+            1. OVER SIZE 1. - SUB
+          END
+        END
+      \>> 'trim' STO
+
+      @ ---- helper wrap:  ( "text" w -> { lines } ) -------------------
+      @ Breaks a long text into lines of at most w characters, at the
+      @ spaces between words. The word "~" starts a new line.
+      \<< \-> s w
+        \<< s " " + "" 0. \-> r cur n
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> q
+              \<< r 1. q 1. - SUB
+                r q 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    wd "~" == THEN cur n 1. + 'n' STO "" 'cur' STO END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    @ the word does not fit: the line is finished
+                    cur n 1. + 'n' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            @ the last line, unless it is empty
+            IF cur SIZE 0. > THEN cur n 1. + ELSE n END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+
+      @ ---- helper keys:  ( "label" lh -> e ) ---------------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ given label over the F1 key (none if the label is "") and EXIT
+      @ over the F6 key. Then shows the picture and waits for a key.
+      @ Returns 1 when F6 (EXIT) was pressed, and 0 for any other key.
+      @ (WAIT gives a key's row and column: F6 is row 1, column 6, 16.1.)
+      \<< \-> s lh
+        \<<
+          @ lab: ( "text" k -> ) draws one label in slot k (1 to 6):
+          @ a box 21 dots wide, with the text turned white on black
+          \<< \-> t k
+            \<< t 1. \->GROB \-> g
+              \<< # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG
+                PICT SWAP k 1. - 22. * R\->B H lh - R\->B 2. \->LIST SWAP REPL
+              \>>
+            \>>
+          \>>
+          \-> lab
+          \<< IF s SIZE 0. > THEN s 1. lab EVAL END
+            "EXIT" 6. lab EVAL
+            # 0d # 0d 2. \->LIST PVIEW
+            IF 0. WAIT IP 16. == THEN 1. ELSE 0. END
+          \>>
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper show:  ( { lines } lh "label" -> e ) ------------------
+      @ Shows lines of text, lh dots apart, a screen at a time, with the
+      @ soft keys on the bottom row (see keys). When the lines do not
+      @ all fit, each screen but the last has MORE over F1; the last
+      @ screen has the given label. Returns 1 if EXIT was pressed.
+      \<< \-> L lh fl
+        \<< H lh / IP 1. - 1. 0.
+          \-> m i e
+          \<< WHILE i L SIZE \<= e NOT AND REPEAT
+              # 131d H R\->B BLANK PICT STO
+              IF L SIZE i - 1. + m \<= THEN
+                L i L SIZE SUB  L SIZE 1. + 'i' STO  fl
+              ELSE
+                L i i m + 1. - SUB  i m + 'i' STO  "MORE"
+              END
+              \-> pg lb
+              \<< 1. pg SIZE FOR j
+                  PICT # 0d j 1. - lh * R\->B 2. \->LIST
+                  pg j GET 1. \->GROB REPL
+                NEXT
+                lb lh keys EVAL 'e' STO
+              \>>
+            END
+            e
+          \>>
+        \>>
+      \>> 'show' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: the four counts and alpha
+          st 1. == THEN
+            "2 x 2 table: the counts"
+            { { "a:" "Count in row 1, column 1" 0. }
+              { "b:" "Count in row 1, column 2" 0. }
+              { "c:" "Count in row 2, column 1" 0. }
+              { "d:" "Count in row 2, column 2" 0. }
+              { "alpha:" "Significance level, often 0.05" 0. } }
+            @ two columns: an input form shows at most 4 rows
+            2. { }
+            a b c d al 5. \->LIST
+            INFORM
+            IF THEN
+              IF DUP NOVAL POS 0. > THEN
+                DROP "Please put a number in every box." MSGBOX
+              ELSE
+                OBJ\-> DROP
+                \->NUM 'al' STO \->NUM 'd' STO \->NUM 'c' STO
+                \->NUM 'b' STO \->NUM 'a' STO
+                CASE
+                  al 0. \<= al 1. \>= OR THEN
+                    "alpha must be between 0 and 1, such as 0.05." MSGBOX END
+                  a FP b FP c FP d FP + + + 0. \=/
+                  a b c d MIN MIN MIN 0. < OR THEN
+                    "The counts must be whole numbers, 0 or more." MSGBOX END
+                  a b + c d + a c + b d + MIN MIN MIN 0. == THEN
+                    "A row or a column adds up to 0, so the test cannot be done." MSGBOX END
+                  @ all good: the chi-square statistic and its p-value
+                  a b c d + + + \-> n
+                  \<<
+                    @ expected count = row total x column total / n
+                    a b + a c + * n /  a b + b d + * n /
+                    c d + a c + * n /  c d + b d + * n /
+                    \-> ea eb ec ed
+                    \<<
+                      a ea - SQ ea /  b eb - SQ eb / +
+                      c ec - SQ ec / + d ed - SQ ed / + 'x2' STO
+                      IF ea eb ec ed MIN MIN MIN 5. < THEN 1. ELSE 0. END 'lo' STO
+                    \>>
+                  \>>
+                  @ UTPC gives the upper tail of the chi-square curve
+                  1. x2 UTPC 'p' STO
+                  2. 'st' STO
+                END
+              END
+            ELSE 0. 'st' STO END
+          END
+
+          @ step 2: the table of observed and expected counts
+          st 2. == THEN
+            # 131d H R\->B BLANK PICT STO
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            0.
+            \-> lh tx
+            \<<
+              @ helper tx: ( "text" x y -> ) puts text in PICT with its
+              @ middle at column x and its top at row y
+              \<< \-> s x y
+                \<< s 1. \->GROB DUP SIZE DROP B\->R 2. / x SWAP - .5 + IP
+                  0. MAX R\->B y R\->B 2. \->LIST PICT SWAP ROT REPL
+                \>>
+              \>> 'tx' STO
+
+              @ the title, if there is room for it (not on a 48)
+              IF H 80. \>= THEN "Observed counts (expected)" 65. 0. tx EVAL END
+              @ the grid: a header row, two rows of two lines each, and
+              @ a row of totals. Column edges at 25, 65 and 105.
+              IF H 80. \>= THEN lh 1. + ELSE 0. END \-> y0
+              \<<
+                @ lines across, under each row of the table
+                y0 lh + 1. + y0 3. lh * + 2. + y0 5. lh * + 3. +
+                3. \->LIST
+                1. 3. FOR i
+                  DUP i GET R\->B \-> yy
+                  \<< # 0d yy 2. \->LIST # 130d yy 2. \->LIST LINE \>>
+                NEXT DROP
+                @ lines down, between the columns
+                { 25. 65. 105. } 1. 3. FOR i
+                  DUP i GET R\->B \-> xx
+                  \<< xx y0 R\->B 2. \->LIST
+                    xx y0 6. lh * + 3. + R\->B 2. \->LIST LINE \>>
+                NEXT DROP
+
+                @ the headings
+                "Col 1" 45. y0 tx EVAL   "Col 2" 85. y0 tx EVAL
+                "Total" 118. y0 tx EVAL
+                "Row 1" 12. y0 lh + 2. + tx EVAL
+                "Row 2" 12. y0 3. lh * + 3. + tx EVAL
+                "Total" 12. y0 5. lh * + 4. + tx EVAL
+
+                @ the cells: observed count, and under it the expected
+                @ count in brackets, with 1 decimal
+                a b c d + + + \-> n
+                \<<
+                  { 45. 85. } \-> cx
+                  \<<
+                    1. 2. FOR r
+                      1. 2. FOR k
+                        a b c d 4. \->LIST r 1. - 2. * k + GET
+                        IF r 1. == THEN a b + ELSE c d + END
+                        IF k 1. == THEN a c + ELSE b d + END * n /
+                        \-> o e
+                        \<< y0 r 1. - 2. * 1. + lh * + r + 1. + \-> yy
+                          \<< o 0. fmt EVAL cx k GET yy tx EVAL
+                            "(" e 1. fmt EVAL + ")" + cx k GET yy lh + tx EVAL
+                          \>>
+                        \>>
+                      NEXT
+                    NEXT
+                  \>>
+                  @ the totals
+                  a b + 0. fmt EVAL 118. y0 lh + 2. + tx EVAL
+                  c d + 0. fmt EVAL 118. y0 3. lh * + 3. + tx EVAL
+                  a c + 0. fmt EVAL 45. y0 5. lh * + 4. + tx EVAL
+                  b d + 0. fmt EVAL 85. y0 5. lh * + 4. + tx EVAL
+                  n 0. fmt EVAL 118. y0 5. lh * + 4. + tx EVAL
+                \>>
+
+                @ the result line and the key line, at the bottom
+                "chi-square = " x2 3. RND trim EVAL + ", " +
+                IF p .00005 < THEN "p < 0.0001" ELSE "p = " p 4. fmt EVAL + END
+                + DUP 'res' STO
+                PICT # 0d y0 6. lh * + 5. + R\->B 2. \->LIST ROT 1. \->GROB REPL
+              \>>
+              @ show the table with the soft keys NEXT and EXIT
+              IF "NEXT" lh keys EVAL THEN 0. ELSE 3. END 'st' STO
+            \>>
+          END
+
+          @ step 3: one bar per row, showing the share in column 1
+          st 3. == THEN
+            # 131d H R\->B BLANK PICT STO
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            GROB 1 64 10001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000
+            a a b + /  c c d + /  a c + a b c d + + + /
+            \-> lh gd s1 s2 s0
+            @ s1, s2 = share of row 1 and of row 2 in column 1
+            @ s0 = share of both rows together in column 1
+            \<<
+              @ text line at the top
+              PICT # 0d # 0d 2. \->LIST
+              "Share of each row in column 1" 1. \->GROB REPL
+              @ each bar runs from column 20 (0%) to column 125 (100%)
+              @ and is 8 rows high; the part in column 1 is filled black
+              1. 2. FOR r
+                @ top row of the bar: under the title for row 1, and
+                @ under row 1's bar and its text for row 2
+                IF r 1. == THEN lh 3. + ELSE 2. lh * 16. + END \-> yb
+                \<<
+                  # 20d yb R\->B 2. \->LIST # 125d yb 8. + R\->B 2. \->LIST BOX
+                  IF r 1. == THEN s1 ELSE s2 END 105. * .5 + IP \-> wf
+                  \<< IF wf 0. > THEN
+                      @ a blank picture wf dots wide, turned black by NEG
+                      PICT # 20d yb R\->B 2. \->LIST
+                      wf R\->B # 8d BLANK NEG REPL
+                    END
+                  \>>
+                  PICT # 0d yb 1. + R\->B 2. \->LIST
+                  "Row" r 0. fmt EVAL + 1. \->GROB REPL
+                  @ the share as a percent, under the bar
+                  "Row " r 0. fmt EVAL + ": " +
+                  IF r 1. == THEN s1 ELSE s2 END 100. * 1. fmt EVAL + "% in column 1" +
+                  PICT # 20d yb 10. + R\->B 2. \->LIST ROT 1. \->GROB REPL
+                \>>
+              NEXT
+              @ a dotted line at the share of both rows together
+              20. s0 105. * + .5 + IP R\->B \-> xd
+              \<< PICT xd lh 1. + R\->B 2. \->LIST
+                gd # 0d # 0d 2. \->LIST
+                # 0d lh 25. + R\->B 2. \->LIST SUB GOR
+              \>>
+              "Dotted line: both rows together"
+              PICT # 0d H 2. lh * - R\->B 2. \->LIST ROT 1. \->GROB REPL
+              @ show the bars with the soft keys NEXT and EXIT
+              IF "NEXT" lh keys EVAL THEN 0. ELSE 4. END 'st' STO
+            \>>
+          END
+
+          @ step 4: the decision, in plain words
+          st 4. == THEN
+            "X" 1. \->GROB SIZE SWAP DROP B\->R 1. +
+            131. "XXXXXXXXXX" 1. \->GROB SIZE DROP B\->R 10. / / IP
+            \-> lh w
+            \<<
+              "H0: rows and columns are not associated. ~ "
+              "H1: they are associated. ~ " +
+              res + ", df = 1, alpha = " + al trim EVAL + ". ~ " +
+              IF p al < THEN
+                "p is less than alpha, so REJECT H0 because a table like this would be rare if there were no association, and ACCEPT H1."
+              ELSE
+                "p is not less than alpha, so DO NOT REJECT H0 because there is not enough evidence of an association; do not accept H1."
+              END +
+              IF lo THEN
+                " ~ Warning: an expected count is below 5, so this p-value may not be accurate."
+                +
+              END
+              w wrap EVAL lh "MENU" show EVAL
+            \>>
+            IF THEN 0. 'st' STO ELSE
+            "What next?"
+            { { "New counts" 1. }
+              { "See the table" 2. }
+              { "Exit" 0. } }
+            1. CHOOSE
+            IF THEN 'st' STO ELSE 0. 'st' STO END
+            END
+          END
+
+        END
+      END
+      oldf STOF                @ put every setting back
+      IF res SIZE 0. > THEN res END   @ leave the last result on the stack
+    THEN
+      oldf STOF ERRN DOERR     @ on an error: settings back, then report it
+    END
+  \>>
+\>>
