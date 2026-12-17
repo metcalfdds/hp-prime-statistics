@@ -16,6 +16,7 @@ Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in 
 
 - **In the PC harness** (`tools/ppl_run_v3e.py`): `verify_Sudoku_beta2a.py`, 161 checks, 161 passed (`verify_Sudoku_beta2a_output.txt`; run again on 28 November 2026 on the labeled file, `python3 verify_Sudoku_beta2a.py Sudoku_beta_ver01.txt`: 161 checks, 161 passed); 1,000 runs of random keys, taps and drags, all OK, then 300 runs started on the My games page with 13 games on it, all OK (`monkey_Sudoku_beta2a_output.txt`; the test-only copy that starts there is `test/Sudoku_beta2a_mygamestest.txt`, which is never sent to a calculator); the gate (`gate_output.txt`).
 - **On the Virtual Calculator**, 26 November 2026: Check, a new Easy puzzle, Hint, a game finished and kept in My games, the My games plot, and the copy into *Statistics 2Var* (`vc_2026-11-26/README.md`, with the captures).
+- **On the Virtual Calculator**, 17 December 2026: six puzzles finished with Hint (two Easy, two Medium, one Hard, one Expert), each kept in My games, and My games with the line and r (`vc_2026-12-17/README.md`, with the captures and the script); its picture is Figure D.3 of the book's Volume I.
 - **Not yet on a G1 or a G2.** The device checklist that is still open is in `Sudoku_beta2a_CHANGES.md` and in `vc_2026-11-26/README.md`.
 
 ## The files
@@ -30,6 +31,7 @@ Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in 
 | `build/` | How the program is made: `make_beta2a_template.py` makes the template from beta 2's by exact replacements, `Sudoku_beta2a_build.py` writes every table into it (the 27 rows, columns and boxes, each square's 20 neighbors, the 24 puzzles and their answers, the pencil-mark strokes and the help pages) and makes the program, and `su_gen.py` (with `su_engine.py`, a line-for-line copy of the program's solver) made the 24 puzzles of `base_puzzles.json` |
 | `test/` | The test-only copy described above |
 | `vc_2026-11-26/` | The run on the Virtual Calculator |
+| `vc_2026-12-17/` | Six games on the Virtual Calculator, for My games |
 
 ## Credits
 
