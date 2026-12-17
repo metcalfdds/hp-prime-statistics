@@ -2,7 +2,7 @@
 
 | File | What it is |
 | --- | --- |
-| `lessons-learned_v7zzzv.md` | The main reference: PPL, CAS and MicroPython behaviour found on hardware, and the house rules that came out of it. Start here. |
+| `lessons-learned_v7zzzw.md` | The main reference: PPL, CAS and MicroPython behaviour found on hardware, and the house rules that came out of it. Start here. |
 | `book/` | **From the book.** Draft 105's Appendix F, "For HP programmers", as Draft 105 printed it, with its references: in Draft 106 (26 Nov 2026, the refocus) it left the book for this repository and the book's future website. |
 | `test-status.md` | The dated record of what has been tested, on what, and what each round found (moved from the top of the README, 27 Oct 2026). |
 | `two-shortcuts.md` | Loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file: how each works, what we found, and who found what (1 Nov 2026). HP's manuals describe neither. |
@@ -10,7 +10,7 @@
 | `micropython-on-the-prime.md` | Field notes on the Python side: what the interpreter is, how the bridge fails, and when it is worth using. |
 | `implementation-notes.md` | Why the code looks the way it does. Annotated excerpts, for people who write PPL. |
 | `historical-cross-checks.md` | Worked examples from HP's own 1970s statistics programs, used as a second check on NormExplorer and BayesTree, plus reference cases for testing your own programs. |
-| `ppl-rules-for-any-assistant.md` | The Lessons Learned condensed to about 4,000 words of flat rules for an AI assistant with a small context window (a local model in LM Studio, say), with a 2 × 2 table analyzer that passes the gate as the example to imitate. Version 2 (14 November 2026) follows Lessons Learned v7zs. |
+| `ppl-rules-for-any-assistant.md` | The Lessons Learned condensed to about 6,200 words of flat rules and testing steps for an AI assistant with a small context window (a local model in LM Studio, say), with a 2 × 2 table analyzer that passes the gate, the case scan, the harness and the monkey test as the example to imitate. Version 5 (16 December 2026) follows Lessons Learned v7zzzw, whose section 17 gives the testing steps in full. |
 | `burrlab-guide.md` | Why the Burr XII, and how BurrLab's maximum-likelihood fit works, written for students (BurrLab beta 1i). The program is now beta 1l: big numbers carry commas (1j); x0 stops at the plot's edge and S at 1,000, every plot has a y axis with its numbers and name, and every menu item fits its box (1l). |
 | `normexplorer-guide.md` | User's guide to NormExplorer (beta 42c), written for students. The program is now beta 42f: numbers it cannot draw are refused with a sentence, the Diagnostics page takes a tap, and density labels too wide for the margin are written as 6ᴇ-5 (42e); big numbers carry commas (42f); alpha is from 0.001 to 0.2 and two menu items are shorter (42g). |
 | `chitable-guide.md` | User's guide to ChiTable (beta 3f), the two-way-table chi-square program, including Newcombe's interval for the risk difference. The program is now beta 3h: big numbers carry commas (3g); alpha is from 0.001 to 0.2, typed or dragged (3h). |

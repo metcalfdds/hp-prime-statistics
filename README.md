@@ -58,7 +58,7 @@ Together, these 64 programs currently run to more than **154,000 lines**: 105,00
 
 And around the programs:
 
-- **[The notes](docs/lessons-learned_v7zzzv.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](docs/lessons-learned_v7zzzw.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](docs/two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
@@ -422,7 +422,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzzv.md**](docs/lessons-learned_v7zzzv.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzzw.md**](docs/lessons-learned_v7zzzw.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;
@@ -432,7 +432,7 @@ Short programs for finding out what your own calculator does.
 - testing on the HP Prime Virtual Calculator;
 - a list of disproved theories, recorded as disproved.
 
-The lessons learned document can be uploaded to your favorite AI to assist with coding. **For an AI assistant with a smaller context window** (a local model in LM Studio, say), [docs/ppl-rules-for-any-assistant.md](docs/ppl-rules-for-any-assistant.md) condenses it to about 4,000 words of flat rules and a short program that passes the gate: put the whole file in the assistant's system prompt, then ask for one small program at a time.
+The lessons learned document can be uploaded to your favorite AI to assist with coding. **For an AI assistant with a smaller context window** (a local model in LM Studio, say), [docs/ppl-rules-for-any-assistant.md](docs/ppl-rules-for-any-assistant.md) condenses it to about 6,200 words of flat rules, the steps by which we test a program, and a short program that passes those steps (version 5, 16 December 2026): put the whole file in the assistant's system prompt, then ask for one small program at a time. Section 17 of the lessons learned gives the testing steps in full, with the command for each, and is written to be handed to another AI. Neither file has yet been tried with an assistant other than Claude.
 
 A few things from it that are hard to find elsewhere:
 

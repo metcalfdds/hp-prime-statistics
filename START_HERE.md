@@ -8,7 +8,7 @@ Everything here is free for educational and personal use ([LICENSE](LICENSE.txt)
 
 ## If you have five minutes: read the notes
 
-[**docs/lessons-learned_v7zzzv.md**](docs/lessons-learned_v7zzzv.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
+[**docs/lessons-learned_v7zzzw.md**](docs/lessons-learned_v7zzzw.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
 
 Three findings that save the most time:
 
@@ -16,7 +16,7 @@ Three findings that save the most time:
 - **A Python exception does not raise a PPL error.** `IFERR` around `PYTHON(...)` catches nothing, and the program carries on with stale values.
 - **Every program's routines share one name pool.** Two programs that both define a helper with the same name can run each other's code. `tools/fleet_names_v2.py` checks for this.
 
-The notes are written so they can also be given to an AI coding assistant as background before it writes PPL for you. They were written with and for Claude Code and read best there; they are meant to help any assistant, but have not been tried with another. `CLAUDE.md` at the top of the repository is the working brief a Claude Code session reads on its own. For a model with a small context window, [docs/ppl-rules-for-any-assistant.md](docs/ppl-rules-for-any-assistant.md) is the same knowledge as about 4,000 words of flat rules, ending in a small program that passes the gate (version 2, 14 November 2026, from Lessons Learned v7zs).
+The notes are written so they can also be given to an AI coding assistant as background before it writes PPL for you. They were written with and for Claude Code and read best there; they are meant to help any assistant, but have not been tried with another. `CLAUDE.md` at the top of the repository is the working brief a Claude Code session reads on its own. For a model with a small context window, [docs/ppl-rules-for-any-assistant.md](docs/ppl-rules-for-any-assistant.md) is the same knowledge as about 6,200 words of flat rules and the steps by which we test a program, ending in a small program that passes those steps (version 5, 16 December 2026, from Lessons Learned v7zzzw). Section 17 of the notes gives the testing steps in full, written to be handed to another AI.
 
 ## If you have a calculator: try these first
 
