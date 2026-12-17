@@ -40,3 +40,20 @@ H.burr12_cdf(2, c=1.5, k=0.7, scale=1.2)
 | `burr12_pdf`, `burr12_cdf`, `burr12_ppf` | Burr type XII | BurrLab |
 
 `python3 test_hpstats.py` runs every function against SciPy, statsmodels or a brute-force enumeration (the mixture probability is checked against every possible allele sequence). The conventions the calculator programs chose are kept and named in the docstrings: Mantel's N − 1 variance for the trend test, no continuity correction in McNemar when b = c, Haldane's 0.5 at a zero cell.
+
+## disprolab.py: DisproLab in Python
+
+`disprolab.py` (round 91, 17 Dec 2026) is the twin of the HP Prime candidate DisproLab and the reference that its verify script checks it against. It works out disproportionality for two groups (the DI, rates, the rate ratio and rate difference with CIs, the PAF, the chi-square of proportionality, and the Lorenz curve and Gini), OJJDP's Relative Rate Index stage by stage, and rates adjusted for age (direct, the SIR, and Mantel-Haenszel). Unlike `hpstats.py`, it needs only Python 3.8 or later, with no NumPy or SciPy, so a student can run it as it is.
+
+```
+python3 disprolab.py          # menus and prompts; Enter keeps a default
+```
+
+```python
+import disprolab as D
+D.two_groups(10000, 500, 90000, 500)["RR"]     # 9.0, CI 7.951 to 10.19
+D.stages(*D.EXAMPLE_STAGES)[0]["RRI"]          # 9.0 at arrests
+D.adjusted(D.EXAMPLE_STRATA)["MH"]             # 1.381
+```
+
+`python3 test_disprolab.py` checks it against SciPy, statsmodels, exact fractions and simulation, and needs those packages (30 checks; [the output](test_disprolab_output.txt)). Its twin in base R is [`r/disprolab.R`](../r/README.md), which `verify/round91/check_python_r_v1.py` compares with this file at 1,000 random settings.

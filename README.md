@@ -66,6 +66,7 @@ And around the programs:
 - **[How fast is the Prime?](#how-fast-is-the-prime-what-we-measured)**: what we timed on a G1 and a G2, and why a slow Prime may only need a reset.
 - **[A touch template](templates/TouchKit_template_v3.txt)** to start a program of your own.
 - **[The same arithmetic in Python](python/hpstats.py)**, tested against SciPy.
+- **[One program in three languages](r/README.md)**: the candidate DisproLab for the Prime, in Python ([`python/disprolab.py`](python/disprolab.py)) and in R ([`r/disprolab.R`](r/disprolab.R)), written with an AI assistant and checked against one another.
 
 ### Real data, from courtrooms and published studies
 
@@ -109,6 +110,8 @@ Every program is a plain `.txt` file, on purpose.
 **Install only one version of each program.** Every program on a Prime shares one pool of routine names, so two versions of the same program on one calculator can run each other's code. Delete the old one first.
 
 **The same arithmetic in Python.** [`python/hpstats.py`](python/hpstats.py) holds the fleet's formulas (intervals, 2 × 2 tables, the trend test, the DNA mixture probability with θ, the studentized range, Burr XII, chi-square tails as positive sums) as plain, tested functions, for checking a program, for teaching, or for citing. Its README has the list; `python3 test_hpstats.py` checks every one against SciPy, statsmodels or brute force.
+
+**One program in three languages.** DisproLab, a candidate written on 17 December 2026 for measuring whether a group is counted out of proportion to its people (the disproportionality index, rate ratios, OJJDP's Relative Rate Index stage by stage, and rates adjusted for age), has twins in Python, [`python/disprolab.py`](python/disprolab.py), and in base R, [`r/disprolab.R`](r/disprolab.R), which an AI assistant wrote from the program's header in minutes, to show how easily the methods of a *Statisticle* travel. The Python version is checked against SciPy and statsmodels, the calculator program against the Python version in the PC harness, and the R version against the Python version at 1,000 random settings ([round 91](verify/round91/README.md)). DisproLab has not yet been run on the Virtual Calculator or on a calculator, so it is not yet in the starter pack or on the Prime Loader page.
 
 **Upgrading from an earlier version?** ConTable2 and FEP are now part of EpiStats, and StudRangePy is now part of StudRange. Delete those three from the calculator.
 

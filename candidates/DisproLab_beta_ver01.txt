@@ -1,0 +1,1451 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// DISPROLAB - beta ver01
+// A demonstration for Statistics for Criminal Justice and research
+//   methods: how to measure disproportionality.  Group A is 10% of
+//   the people and has 50% of the counts (arrests, offenses, or any
+//   other events); Group B is 90% of the people and has the other
+//   50%.  Four pages for two groups (a table of rates and ratios, a
+//   test of proportionality, bars, and the Lorenz curve), OJJDP's
+//   Relative Rate Index stage by stage, and rates adjusted for age.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e) only; not yet
+//   on the HP Prime Virtual Calculator, a G1 or a G2.
+//   verify_DisproLab_beta_ver01.py checks every number against
+//   disprolab.py, which is checked against SciPy and statsmodels.
+//
+// Run DisproLab() from the Program Catalog.  The list DP_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {Group A's disproportionality index, A's rate, B's rate, the rate
+//   ratio, its lower and upper limits, the rate difference, the
+//   chi-square of proportionality, its p-value, the PAF (the excess
+//   counts over all counts), the Gini, and the Mantel-Haenszel rate
+//   ratio of the age groups}.
+//
+// TWO GROUPS (pages Table, Test, Bars and Lorenz)
+//   NA, NB the populations (1 to 1,000,000,000); a, b the counts (1 to
+//   the group's population); u the rate base (100, 1,000, 10,000 or
+//   100,000 people; 1,000 at first); z = -NORMALD_ICDF(0, 1, alpha/2).
+//     proportions of the people  pA = NA / (NA + NB), pB = 1 - pA
+//     proportions of the counts  cA = a / (a + b),  cB = 1 - cA
+//     disproportionality index   DI = cA / pA (and cB / pB)
+//     rates                      rA = a / NA x u,  rB = b / NB x u
+//     rate ratio                 RR = rA / rB, CI RR exp(-+ z s),
+//                                s = (1/a + 1/b)^0.5 (Poisson counts)
+//     rate difference            RD = rA - rB, CI RD -+ z s,
+//                                s = (a / NA^2 + b / NB^2)^0.5 x u
+//     excess and PAF             a - NA b / NB; over a + b it is the
+//                                PAF, the same as Levin's formula
+//                                pA (RR - 1) / (1 + pA (RR - 1))
+//     chi-square, 1 df           expected (a + b) pA and (a + b) pB;
+//                                p = 2 NORMALD_CDF(0, 1, -(chi2^0.5)),
+//                                never 1 - CDF; critical value z^2
+//     z for one proportion       (cA - pA) / (pA pB / (a + b))^0.5,
+//                                whose square is the chi-square
+//     Lorenz and Gini            the groups in the order of their rates,
+//                                lowest first; for two groups the Gini
+//                                is |cA - pA|
+//
+// STAGE BY STAGE (pages Table and Plot): OJJDP's Relative Rate Index.
+//   Counts for each group: people, arrests, referrals, detentions,
+//   petitions, adjudications and placements.  Each stage's rate uses
+//   the stage that feeds it, as OJJDP's R/ED Databook does: arrests per
+//   1,000 people; referrals per 100 arrests; detentions and petitions
+//   per 100 referrals; adjudications per 100 petitions; placements per
+//   100 adjudications.  RRI = rate of A / rate of B, with a CI from
+//   s = (1/a - 1/nA + 1/b - 1/nB)^0.5 (the counts as proportions of
+//   their base; Katz's log method).  A stage whose base is 0 has no
+//   rate; a stage where B's rate is 0 has no RRI; a stage where A's
+//   count is 0 has an RRI of 0 and no CI.  The plot is a forest plot on
+//   a log scale with base 2.
+//
+// ADJUSTED FOR AGE (pages Table and Plot): three age groups, each with
+//   people and counts for both groups (people 1 to 1,000,000,000,
+//   counts 0 to the people; each group's counts above 0 in all).
+//     direct: the standard population is both groups together, age
+//       group by age group
+//     indirect: E = the sum of NAi bi / NBi, SIR = a / E; its CI from
+//       exact Poisson limits for a of 1,000 or fewer,
+//       CHISQUARE_ICDF(2a, alpha/2) / 2 and CHISQUARE_ICDF(2a + 2,
+//       1 - alpha/2) / 2, and from Byar's approximation above 1,000
+//       (an error below 0.01% there)
+//     Mantel-Haenszel rate ratio R / S, R = the sum of ai NBi / Ti,
+//       S = the sum of bi NAi / Ti, Ti = NAi + NBi, with Greenland and
+//       Robins's variance of its log, the sum of NAi NBi (ai + bi) / Ti^2
+//       over R S
+//
+// THE EXAMPLES (Menu, Load an example).  Every number is made up.
+//   10% of people, 50% of counts  A 10,000 people, 500; B 90,000, 500
+//   Counts in proportion          A 10,000, 100; B 90,000, 900
+//   A county, per 100,000         A 150,000, 900; B 850,000, 2,100;
+//                                 the rate base set to 100,000
+//   Stages: people 10,000 and 90,000; arrests 500 and 500; referrals
+//     400 and 350; detentions 120 and 70; petitions 280 and 210;
+//     adjudications 180 and 140; placements 40 and 20.
+//   Ages: younger 4,000 people and 160 counts in A, 18,000 and 540 in
+//     B; middle 4,000 and 60, 36,000 and 360; older 2,000 and 6,
+//     36,000 and 72.  Group A is younger, so its crude rate ratio,
+//     2.09, falls to about 1.4 when the ages are taken into account.
+//
+// THE SOURCES (help page 6)
+//   Office of Juvenile Justice and Delinquency Prevention (2009),
+//   Disproportionate Minority Contact Technical Assistance Manual, 4th
+//   ed., and OJJDP's R/ED Databook ("Data Needed to Measure
+//   Disparity"), for the stages and the bases of their rates.
+//   Levin, M. L. (1953), The occurrence of lung cancer in man, Acta
+//   Unio Internationalis Contra Cancrum 9(3), 531-541 (the PAF).
+//   Greenland, S., and Robins, J. M. (1985), Estimation of a common
+//   effect parameter from sparse follow-up data, Biometrics 41(1),
+//   55-68 (the Mantel-Haenszel rate ratio's variance).
+//   Breslow, N. E., and Day, N. E. (1987), Statistical Methods in
+//   Cancer Research, Volume II, IARC Scientific Publications No. 82
+//   (indirect standardization and Byar's approximation).
+//
+// CREDITS: written new, from Roger's question of 17 Dec 2026: "Is there
+//   some sort of weighted statistical analysis in Crim Justice for
+//   problems like: Group A is 10% of the population but accounts for
+//   50% of the crime" and "Can we make it an interactive Stata or
+//   Python program or, hey, one of our Statisticles?"
+//
+// beta ver01 (17 Dec 2026): first version, a candidate.
+// ============================================================
+
+EXPORT DP_VALS;
+
+// ---- the two groups: people and counts; the rate base and alpha ----
+LOCAL dqNA, dqA, dqNB, dqB, dqUnit, dqAlpha;
+// ---- the two groups' results ----
+LOCAL dqPA, dqPB, dqCA, dqCB, dqDIA, dqDIB;
+LOCAL dqRA, dqRB, dqRR, dqRRL, dqRRH, dqRD;
+LOCAL dqRDL, dqRDH, dqXA, dqXS, dqPAF, dqEA;
+LOCAL dqEB, dqX2, dqPV, dqZ, dqGini, dqZ1;
+// ---- stages: {people, arrests, referrals, detentions, petitions,
+//      adjudications, placements} for A and B; each stage's results,
+//      -1 where a number is not defined ----
+LOCAL dqSA, dqSB, dqStRA, dqStRB, dqStRI, dqStLo;
+LOCAL dqStHi;
+// ---- the three age groups: people and counts of A and of B ----
+LOCAL dqAgNA, dqAgA, dqAgNB, dqAgB;
+// ---- the age groups' results ----
+LOCAL dqAgRA, dqAgRB, dqAgRR, dqCrA, dqCrB, dqDsA;
+LOCAL dqDsB, dqExp, dqSIR, dqSIL, dqSIH, dqMH;
+LOCAL dqMHL, dqMHH, dqAgO;
+// ---- the page in sight (1 to 8), the house colours, the minus sign
+//      that STRING writes, the last tap, and a note that lasts one
+//      frame ----
+LOCAL dqPg, dqBLUE, dqMAG, dqRED, dqGRN, dqORNG;
+LOCAL dqGRAY, dqFOOT, dqGRID, dqWHT, dqBLK, dqLBLU;
+LOCAL dqLORG, dqMn, dqTX, dqTY, dqNote, dqLk;
+// ---- symbols for the screen ----
+LOCAL dqH0, dqH1, dqAl, dqChi, dqTm, dqRt2;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- dqCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+dqCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).  Every number that comes
+// here is below 1E12 (the largest is a population, 1,000,000,000).
+dqF(fmV, fmD)
+BEGIN
+  RETURN dqCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1).  LOG can land a hair on the wrong side of
+// a whole number, so the k it gives is checked against kV itself.
+dqPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// A number with sgN significant digits, with its commas: 9 -> "9.000",
+// 10.1877 -> "10.19", 1777.78 -> "1,778" for sgN = 4.  From 1E9 up,
+// and below 0.0001, in the Prime's scientific form.  A number that
+// rounds up to the next power of ten keeps sgN digits (9.9996 -> 10.00).
+dqSig(sgV, sgN)
+BEGIN
+  LOCAL sgA, sgK, sgD, sgR;
+  IF sgV == 0 THEN RETURN "0"; END;
+  sgA := ABS(sgV);
+  IF sgA >= 1E9 OR sgA < 0.0001 THEN RETURN STRING(sgV, 3, sgN - 1); END;
+  sgK := dqPw(sgA);
+  sgD := MAX(0, sgN - 1 - sgK);
+  sgR := ROUND(sgV, sgD);
+  IF sgD > 0 AND ABS(sgR) >= 10 ^ (sgK + 1) THEN sgD := sgD - 1; END;
+  RETURN dqCm(STRING(ROUND(sgV, sgD), 2, sgD));
+END;
+
+// A proportion as a percent with one decimal: 0.1 -> "10.0%".
+dqPct(pcV)
+BEGIN
+  RETURN dqF(100 * pcV, 1) + "%";
+END;
+
+// A p-value as text: "p < 0.0001", "p > 0.9999", or four decimals.
+dqPStr(psP)
+BEGIN
+  IF psP < 0.0001 THEN RETURN "p < 0.0001"; END;
+  IF psP > 0.9999 AND psP < 1 THEN RETURN "p > 0.9999"; END;
+  RETURN "p = " + STRING(ROUND(psP, 4), 2, 4);
+END;
+
+// A number with at most trD decimals, its trailing zeros dropped:
+// 0.05 -> "0.05", 95 -> "95", 99.9 -> "99.9".
+dqTrim(trV, trD)
+BEGIN
+  LOCAL trS;
+  trS := STRING(ROUND(trV, trD), 2, trD);
+  IF trD > 0 THEN
+    WHILE RIGHT(trS, 1) == "0" DO trS := LEFT(trS, DIM(trS) - 1); END;
+    IF RIGHT(trS, 1) == "." THEN trS := LEFT(trS, DIM(trS) - 1); END;
+  END;
+  RETURN trS;
+END;
+
+// The confidence level, 100 (1 - alpha), as text: "95", "99.9".
+dqLvl()
+BEGIN
+  RETURN dqTrim(100 * (1 - dqAlpha), 2);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+dqTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == dqMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+dqDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift (a form's OK sits where soft key 6 is).
+dqAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  dqDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in dqTX, dqTY).
+dqWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  dqDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  dqTX := -1; dqTY := -1;
+  IF SIZE(wm1) > 0 THEN dqTX := wm1(1); dqTY := wm1(2); wk := -1; END;
+  dqDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+dqMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  dqAfter();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+dqPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, dqWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+dqLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One cell of a table, ending at x = rtX.
+dqRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := dqTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// A text centered on x = ctX.
+dqCt(ctS, ctX, ctY, ctC)
+BEGIN
+  LOCAL ctW;
+  ctW := dqTW(ctS);
+  TEXTOUT_P(ctS, G1, ctX - ROUND(ctW / 2, 0), ctY, 1, ctC, ctW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+dqPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, dqFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN dqWaitAny();
+END;
+
+// A page's title and its second line (the note, in green, when there
+// is one).
+dqHead(hdT, hdS)
+BEGIN
+  DIMGROB_P(G1, 320, 240, dqWHT);
+  TEXTOUT_P(hdT, G1, 6, 2, 2, dqBLUE, 308);
+  IF DIM(dqNote) > 0 THEN
+    TEXTOUT_P(dqNote, G1, 6, 19, 1, dqGRN, 308);
+  ELSE
+    TEXTOUT_P(hdS, G1, 6, 19, 1, dqGRAY, 308);
+  END;
+END;
+
+// The soft keys of the page in sight, after the page is on the screen.
+dqKeys()
+BEGIN
+  IF dqPg <= 4 THEN
+    DRAWMENU({"Data", "Table", "Test", "Bars", "Lorenz", "Menu"});
+  ELSE
+    DRAWMENU({"Data", "Table", "Plot", "", "Help", "Menu"});
+  END;
+END;
+
+// ------------------------------------------------------------
+// THE ARITHMETIC
+// ------------------------------------------------------------
+
+// Two groups: every number of the pages Table, Test, Bars and Lorenz.
+dqCalc2()
+BEGIN
+  LOCAL c2N, c2M, c2S;
+  c2N := dqNA + dqNB; c2M := dqA + dqB;
+  dqZ := 0 - NORMALD_ICDF(0, 1, dqAlpha / 2);
+  dqPA := dqNA / c2N; dqPB := dqNB / c2N;
+  dqCA := dqA / c2M; dqCB := dqB / c2M;
+  dqDIA := dqCA / dqPA; dqDIB := dqCB / dqPB;
+  dqRA := dqA / dqNA * dqUnit; dqRB := dqB / dqNB * dqUnit;
+  dqRR := dqRA / dqRB;
+  c2S := (1 / dqA + 1 / dqB) ^ 0.5;
+  dqRRL := dqRR * EXP(0 - dqZ * c2S); dqRRH := dqRR * EXP(dqZ * c2S);
+  dqRD := dqRA - dqRB;
+  c2S := (dqA / (dqNA * dqNA) + dqB / (dqNB * dqNB)) ^ 0.5 * dqUnit;
+  dqRDL := dqRD - dqZ * c2S; dqRDH := dqRD + dqZ * c2S;
+  // Group A's count at Group B's rate, the excess, and the PAF
+  dqXA := dqNA * dqB / dqNB;
+  dqXS := dqA - dqXA;
+  dqPAF := dqXS / c2M;
+  // the chi-square of proportionality, 1 df, and its upper tail as a
+  // lower normal tail
+  dqEA := c2M * dqPA; dqEB := c2M * dqPB;
+  dqX2 := (dqA - dqEA) ^ 2 / dqEA + (dqB - dqEB) ^ 2 / dqEB;
+  dqPV := 2 * NORMALD_CDF(0, 1, 0 - dqX2 ^ 0.5);
+  dqZ1 := (dqCA - dqPA) / (dqPA * dqPB / c2M) ^ 0.5;
+  dqGini := ABS(dqCA - dqPA);
+END;
+
+// Stage by stage: each stage's rates, RRI and CI (-1 where not defined).
+dqCalcSt()
+BEGIN
+  LOCAL scK, scBa, scMu, scNA, scNB, scV;
+  LOCAL scSe, scA, scB, scL;
+  dqZ := 0 - NORMALD_ICDF(0, 1, dqAlpha / 2);
+  // the place of each stage's base in {people, arrests, referrals,
+  // detentions, petitions, adjudications, placements}
+  scL := {1, 2, 3, 3, 5, 6};
+  dqStRA := MAKELIST(-1, scK, 1, 6); dqStRB := MAKELIST(-1, scK, 1, 6);
+  dqStRI := MAKELIST(-1, scK, 1, 6); dqStLo := MAKELIST(-1, scK, 1, 6);
+  dqStHi := MAKELIST(-1, scK, 1, 6);
+  FOR scK FROM 1 TO 6 DO
+    scBa := scL(scK);
+    scNA := dqSA(scBa); scNB := dqSB(scBa);
+    scA := dqSA(scK + 1); scB := dqSB(scK + 1);
+    scMu := 100;
+    IF scK == 1 THEN scMu := 1000; END;
+    IF scNA > 0 THEN dqStRA(scK) := scA / scNA * scMu; END;
+    IF scNB > 0 THEN dqStRB(scK) := scB / scNB * scMu; END;
+    IF scNA > 0 THEN
+      IF scNB > 0 THEN
+        IF scB > 0 THEN
+          dqStRI(scK) := dqStRA(scK) / dqStRB(scK);
+          IF scA > 0 THEN
+            scV := 1 / scA - 1 / scNA + 1 / scB - 1 / scNB;
+            scSe := MAX(0, scV) ^ 0.5;
+            dqStLo(scK) := dqStRI(scK) * EXP(0 - dqZ * scSe);
+            dqStHi(scK) := dqStRI(scK) * EXP(dqZ * scSe);
+          END;
+        END;
+      END;
+    END;
+  END;
+END;
+
+// The limits of a (1 - alpha) interval for the mean of a Poisson count
+// poO (at least 1): exact from the chi-square quantiles up to 1,000,
+// Byar's approximation above (Breslow and Day 1987).
+dqPois(poO)
+BEGIN
+  LOCAL poL, poH, poQ;
+  IF poO <= 1000 THEN
+    poL := CHISQUARE_ICDF(2 * poO, dqAlpha / 2) / 2;
+    poH := CHISQUARE_ICDF(2 * poO + 2, 1 - dqAlpha / 2) / 2;
+  ELSE
+    poQ := dqZ / 3;
+    poL := poO * (1 - 1 / (9 * poO) - poQ / poO ^ 0.5) ^ 3;
+    poH := (poO + 1) * (1 - 1 / (9 * (poO + 1)) + poQ / (poO + 1) ^ 0.5) ^ 3;
+  END;
+  RETURN {poL, poH};
+END;
+
+// Adjusted for age: rates by age, crude, direct, indirect (SIR) and
+// the Mantel-Haenszel rate ratio.
+dqCalcAg()
+BEGIN
+  LOCAL caK, caW, caSW, caNA, caNB, caLm;
+  LOCAL caR, caSm, caV, caE, caTB, caDA;
+  LOCAL caDB, caSd;
+  dqZ := 0 - NORMALD_ICDF(0, 1, dqAlpha / 2);
+  dqAgRA := MAKELIST(-1, caK, 1, 3); dqAgRB := MAKELIST(-1, caK, 1, 3);
+  dqAgRR := MAKELIST(-1, caK, 1, 3);
+  caSW := 0; caDA := 0; caDB := 0; caE := 0; caR := 0; caSm := 0;
+  caV := 0; caNA := 0; caNB := 0; dqAgO := 0; caTB := 0;
+  FOR caK FROM 1 TO 3 DO
+    dqAgRA(caK) := dqAgA(caK) / dqAgNA(caK) * dqUnit;
+    dqAgRB(caK) := dqAgB(caK) / dqAgNB(caK) * dqUnit;
+    IF dqAgB(caK) > 0 THEN dqAgRR(caK) := dqAgRA(caK) / dqAgRB(caK); END;
+    caW := dqAgNA(caK) + dqAgNB(caK);
+    caSW := caSW + caW;
+    caDA := caDA + caW * dqAgA(caK) / dqAgNA(caK);
+    caDB := caDB + caW * dqAgB(caK) / dqAgNB(caK);
+    caE := caE + dqAgNA(caK) * dqAgB(caK) / dqAgNB(caK);
+    caR := caR + dqAgA(caK) * dqAgNB(caK) / caW;
+    caSm := caSm + dqAgB(caK) * dqAgNA(caK) / caW;
+    caV := caV + dqAgNA(caK) * dqAgNB(caK) * (dqAgA(caK) + dqAgB(caK)) / (caW * caW);
+    caNA := caNA + dqAgNA(caK); caNB := caNB + dqAgNB(caK);
+    dqAgO := dqAgO + dqAgA(caK); caTB := caTB + dqAgB(caK);
+  END;
+  dqCrA := dqAgO / caNA * dqUnit; dqCrB := caTB / caNB * dqUnit;
+  dqDsA := caDA / caSW * dqUnit; dqDsB := caDB / caSW * dqUnit;
+  dqExp := caE; dqSIR := dqAgO / caE;
+  caLm := dqPois(dqAgO);
+  dqSIL := caLm(1) / caE; dqSIH := caLm(2) / caE;
+  dqMH := caR / caSm;
+  caSd := (caV / (caR * caSm)) ^ 0.5;
+  dqMHL := dqMH * EXP(0 - dqZ * caSd); dqMHH := dqMH * EXP(dqZ * caSd);
+END;
+
+dqCalcAll()
+BEGIN
+  dqCalc2();
+  dqCalcSt();
+  dqCalcAg();
+END;
+
+// ------------------------------------------------------------
+// TWO GROUPS: THE FOUR PAGES
+// ------------------------------------------------------------
+
+// The table of rates and ratios.
+dqTbl()
+BEGIN
+  LOCAL tbY;
+  dqHead("DisproLab: two groups", "Rates per " + dqF(dqUnit, 0) + " people;  " + dqAl + " = " + dqTrim(dqAlpha, 4));
+  dqRt("Group A", 216, 33, dqORNG); dqRt("Group B", 310, 33, dqBLUE);
+  tbY := 47;
+  TEXTOUT_P("People", G1, 8, tbY, 1, dqBLK, 130);
+  dqRt(dqF(dqNA, 0), 216, tbY, dqBLK); dqRt(dqF(dqNB, 0), 310, tbY, dqBLK);
+  tbY := tbY + 13;
+  TEXTOUT_P("Proportion of people", G1, 8, tbY, 1, dqBLK, 130);
+  dqRt(dqSig(dqPA, 3), 216, tbY, dqBLK); dqRt(dqSig(dqPB, 3), 310, tbY, dqBLK);
+  tbY := tbY + 13;
+  TEXTOUT_P("Count", G1, 8, tbY, 1, dqBLK, 130);
+  dqRt(dqF(dqA, 0), 216, tbY, dqBLK); dqRt(dqF(dqB, 0), 310, tbY, dqBLK);
+  tbY := tbY + 13;
+  TEXTOUT_P("Proportion of counts", G1, 8, tbY, 1, dqBLK, 130);
+  dqRt(dqSig(dqCA, 3), 216, tbY, dqBLK); dqRt(dqSig(dqCB, 3), 310, tbY, dqBLK);
+  tbY := tbY + 13;
+  TEXTOUT_P("Rate per " + dqF(dqUnit, 0), G1, 8, tbY, 1, dqMAG, 130);
+  dqRt(dqSig(dqRA, 4), 216, tbY, dqMAG); dqRt(dqSig(dqRB, 4), 310, tbY, dqMAG);
+  tbY := tbY + 13;
+  TEXTOUT_P("DI (counts / people)", G1, 8, tbY, 1, dqMAG, 130);
+  dqRt(dqSig(dqDIA, 4), 216, tbY, dqMAG); dqRt(dqSig(dqDIB, 4), 310, tbY, dqMAG);
+  LINE_P(G1, 6, 126, 313, 126, dqGRID);
+  TEXTOUT_P("Rate ratio A / B = " + dqSig(dqRR, 4), G1, 8, 131, 1, dqBLUE, 304);
+  TEXTOUT_P("   " + dqLvl() + "% CI " + dqSig(dqRRL, 4) + " to " + dqSig(dqRRH, 4), G1, 8, 144, 1, dqBLUE, 304);
+  TEXTOUT_P("Rate difference A " + dqMn + " B = " + dqSig(dqRD, 4) + " per " + dqF(dqUnit, 0), G1, 8, 157, 1, dqBLK, 304);
+  TEXTOUT_P("   " + dqLvl() + "% CI " + dqSig(dqRDL, 4) + " to " + dqSig(dqRDH, 4), G1, 8, 170, 1, dqBLK, 304);
+  TEXTOUT_P("Group A at Group B's rate: " + dqSig(dqXA, 4) + " counts, not " + dqF(dqA, 0), G1, 8, 183, 1, dqGRN, 304);
+  IF dqXS >= 0 THEN
+    TEXTOUT_P("Excess: " + dqSig(dqXS, 4) + " of " + dqF(dqA + dqB, 0) + " counts, " + dqPct(dqPAF) + " (the PAF)", G1, 8, 196, 1, dqGRN, 304);
+  ELSE
+    TEXTOUT_P("Shortfall: " + dqSig(0 - dqXS, 4) + " counts, " + dqPct(0 - dqPAF) + " of all counts", G1, 8, 196, 1, dqGRN, 304);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// The test of proportionality: chi-square with 1 df.
+dqTest()
+BEGIN
+  LOCAL ttY, ttC;
+  dqHead("DisproLab: in proportion?", "Expected counts if each group's counts matched its people");
+  TEXTOUT_P(dqH0 + ": each group's proportion of the counts equals", G1, 8, 33, 1, dqBLK, 304);
+  TEXTOUT_P("its proportion of the people (DI = 1).", G1, 8, 46, 1, dqBLK, 304);
+  TEXTOUT_P(dqH1 + ": the proportions differ.", G1, 8, 59, 1, dqBLK, 304);
+  dqRt("Observed", 150, 76, dqGRAY); dqRt("Expected", 225, 76, dqGRAY);
+  dqRt("(O" + dqMn + "E)" + CHAR(178) + "/E", 306, 76, dqGRAY);
+  ttY := 89;
+  TEXTOUT_P("Group A", G1, 8, ttY, 1, dqORNG, 80);
+  dqRt(dqF(dqA, 0), 150, ttY, dqBLK); dqRt(dqSig(dqEA, 4), 225, ttY, dqBLK);
+  dqRt(dqSig((dqA - dqEA) ^ 2 / dqEA, 4), 306, ttY, dqBLK);
+  ttY := 102;
+  TEXTOUT_P("Group B", G1, 8, ttY, 1, dqBLUE, 80);
+  dqRt(dqF(dqB, 0), 150, ttY, dqBLK); dqRt(dqSig(dqEB, 4), 225, ttY, dqBLK);
+  dqRt(dqSig((dqB - dqEB) ^ 2 / dqEB, 4), 306, ttY, dqBLK);
+  ttY := 115;
+  TEXTOUT_P("Total", G1, 8, ttY, 1, dqBLK, 80);
+  dqRt(dqF(dqA + dqB, 0), 150, ttY, dqBLK); dqRt(dqF(dqA + dqB, 0), 225, ttY, dqBLK);
+  dqRt(dqSig(dqX2, 4), 306, ttY, dqBLUE);
+  LINE_P(G1, 6, 129, 313, 129, dqGRID);
+  TEXTOUT_P(dqChi + " = " + dqSig(dqX2, 4) + " with 1 df,  " + dqPStr(dqPV), G1, 8, 134, 1, dqBLUE, 304);
+  TEXTOUT_P(dqAl + " = " + dqTrim(dqAlpha, 4) + ",  critical value " + dqSig(dqZ ^ 2, 4), G1, 8, 147, 1, dqBLK, 304);
+  TEXTOUT_P("The same test as z for one proportion: z = " + dqSig(dqZ1, 4) + ",", G1, 8, 160, 1, dqGRAY, 304);
+  TEXTOUT_P("and z" + CHAR(178) + " = " + dqChi + ".", G1, 8, 173, 1, dqGRAY, 304);
+  IF dqPV < dqAlpha THEN
+    ttC := dqRED;
+    TEXTOUT_P("REJECT " + dqH0 + " because the counts are not in proportion", G1, 8, 188, 1, ttC, 304);
+    TEXTOUT_P("to the people, and ACCEPT " + dqH1 + ".", G1, 8, 201, 1, ttC, 304);
+  ELSE
+    ttC := dqGRN;
+    TEXTOUT_P("DO NOT REJECT " + dqH0 + " because there is not enough evidence", G1, 8, 188, 1, ttC, 304);
+    TEXTOUT_P("that the counts are out of proportion; do not accept " + dqH1 + ".", G1, 8, 201, 1, ttC, 304);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// Bars: each group's proportion of the people and of the counts.
+dqBars()
+BEGIN
+  LOCAL brK, brY, brX, brV, brT, brC;
+  LOCAL brH;
+  dqHead("DisproLab: proportions", "");
+  // ---- the legend, on the second line ----
+  RECT_P(G1, 6, 22, 14, 30, dqBLUE, dqBLUE);
+  brX := TEXTOUT_P("proportion of the people", G1, 18, 21, 1, dqBLUE, 140);
+  RECT_P(G1, brX + 10, 22, brX + 18, 30, dqORNG, dqORNG);
+  TEXTOUT_P("proportion of the counts", G1, brX + 22, 21, 1, dqORNG, 140);
+  // ---- the grid: 0% at y = 182 and 100% at y = 52 ----
+  FOR brK FROM 0 TO 4 DO
+    brY := 182 - ROUND(32.5 * brK, 0);
+    LINE_P(G1, 40, brY, 310, brY, dqGRID);
+    dqRt(STRING(25 * brK, 2, 0) + "%", 36, brY - 5, dqGRAY);
+  END;
+  LINE_P(G1, 40, 182, 310, 182, dqBLK);
+  // ---- four bars: A people, A counts, B people, B counts ----
+  FOR brK FROM 1 TO 4 DO
+    CASE
+      IF brK == 1 THEN brV := dqPA; brX := 66; brC := dqBLUE; END;
+      IF brK == 2 THEN brV := dqCA; brX := 100; brC := dqORNG; END;
+      IF brK == 3 THEN brV := dqPB; brX := 196; brC := dqBLUE; END;
+      DEFAULT brV := dqCB; brX := 230; brC := dqORNG;
+    END;
+    brH := MAX(1, ROUND(130 * brV, 0));
+    RECT_P(G1, brX, 182 - brH, brX + 30, 181, brC, brC);
+    brT := dqPct(brV);
+    dqCt(brT, brX + 15, 182 - brH - 12, brC);
+  END;
+  dqCt("Group A", 98, 186, dqBLK);
+  dqCt("Group B", 228, 186, dqBLK);
+  dqCt("DI = " + dqSig(dqDIA, 4), 98, 199, dqMAG);
+  dqCt("DI = " + dqSig(dqDIB, 4), 228, 199, dqMAG);
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// The Lorenz curve: the groups in the order of their rates, lowest
+// first; the plot is 140 x 140 pixels from (30, 190) to (170, 50).
+dqLor()
+BEGIN
+  LOCAL lrX, lrY, lrK, lrLo, lrHi, lrPx;
+  LOCAL lrPy, lrQx, lrQy;
+  dqHead("DisproLab: the Lorenz curve", "");
+  IF dqRA >= dqRB THEN
+    lrLo := "Group B"; lrHi := "Group A";
+    lrPx := dqPB; lrPy := dqCB; lrQx := dqPA; lrQy := dqCA;
+  ELSE
+    lrLo := "Group A"; lrHi := "Group B";
+    lrPx := dqPA; lrPy := dqCA; lrQx := dqPB; lrQy := dqCB;
+  END;
+  lrX := 30 + ROUND(140 * lrPx, 0);
+  lrY := 190 - ROUND(140 * lrPy, 0);
+  // ---- the bow between the line of equality and the curve ----
+  FILLPOLY_P(G1, {{30, 190}, {170, 50}, {lrX, lrY}}, dqLORG);
+  // ---- the frame and the ticks ----
+  LINE_P(G1, 30, 50, 30, 190, dqGRAY); LINE_P(G1, 30, 190, 170, 190, dqGRAY);
+  LINE_P(G1, 170, 50, 170, 190, dqGRID); LINE_P(G1, 30, 50, 170, 50, dqGRID);
+  dqRt("1", 27, 45, dqGRAY); dqRt("0.5", 27, 115, dqGRAY); dqRt("0", 27, 185, dqGRAY);
+  dqCt("0", 30, 193, dqGRAY); dqCt("0.5", 100, 193, dqGRAY); dqCt("1", 170, 193, dqGRAY);
+  TEXTOUT_P("counts, added up", G1, 8, 32, 1, dqORNG, 150);
+  dqCt("people, lowest rate first", 100, 205, dqBLUE);
+  // ---- the line of equality, dashed ----
+  FOR lrK FROM 0 TO 136 STEP 8 DO
+    LINE_P(G1, 30 + lrK, 190 - lrK, 34 + lrK, 186 - lrK, dqGRAY);
+  END;
+  // ---- the curve, two pixels wide, and its corner ----
+  LINE_P(G1, 30, 190, lrX, lrY, dqRED); LINE_P(G1, lrX, lrY, 170, 50, dqRED);
+  LINE_P(G1, 30, 189, lrX, lrY - 1, dqRED); LINE_P(G1, lrX, lrY - 1, 170, 49, dqRED);
+  RECT_P(G1, lrX - 2, lrY - 2, lrX + 2, lrY + 2, dqRED, dqRED);
+  // ---- the numbers, on the right ----
+  TEXTOUT_P("Gini = " + dqF(dqGini, 3), G1, 184, 32, 2, dqBLUE, 130);
+  TEXTOUT_P("Lowest rate first:", G1, 184, 54, 1, dqGRAY, 130);
+  TEXTOUT_P(lrLo + ":", G1, 184, 67, 1, dqBLK, 130);
+  TEXTOUT_P("  " + dqPct(lrPx) + " of the people,", G1, 184, 80, 1, dqBLK, 130);
+  TEXTOUT_P("  " + dqPct(lrPy) + " of the counts", G1, 184, 93, 1, dqBLK, 130);
+  TEXTOUT_P(lrHi + ":", G1, 184, 108, 1, dqBLK, 130);
+  TEXTOUT_P("  " + dqPct(lrQx) + " of the people,", G1, 184, 121, 1, dqBLK, 130);
+  TEXTOUT_P("  " + dqPct(lrQy) + " of the counts", G1, 184, 134, 1, dqBLK, 130);
+  TEXTOUT_P("The Gini is twice the", G1, 184, 152, 1, dqORNG, 130);
+  TEXTOUT_P("area of the bow.  For two", G1, 184, 165, 1, dqORNG, 130);
+  TEXTOUT_P("groups it is " + dqF(lrQy, 3), G1, 184, 178, 1, dqORNG, 130);
+  TEXTOUT_P(dqMn + " " + dqF(lrQx, 3) + " = " + dqF(dqGini, 3) + ".", G1, 184, 191, 1, dqORNG, 130);
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// ------------------------------------------------------------
+// STAGE BY STAGE: THE TWO PAGES
+// ------------------------------------------------------------
+
+// The name of stage snK (1 arrests to 6 placements), and of the count
+// of stage snK when snK is 0 (people).
+dqStNm(snK)
+BEGIN
+  CASE
+    IF snK == 0 THEN RETURN "People"; END;
+    IF snK == 1 THEN RETURN "Arrests"; END;
+    IF snK == 2 THEN RETURN "Referrals"; END;
+    IF snK == 3 THEN RETURN "Detentions"; END;
+    IF snK == 4 THEN RETURN "Petitions"; END;
+    IF snK == 5 THEN RETURN "Adjudications"; END;
+  END;
+  RETURN "Placements";
+END;
+
+// The count of stage lsK in a sentence: 0 people, 1 arrests, ...
+dqStLow(lsK)
+BEGIN
+  CASE
+    IF lsK == 0 THEN RETURN "people"; END;
+    IF lsK == 1 THEN RETURN "arrests"; END;
+    IF lsK == 2 THEN RETURN "referrals"; END;
+    IF lsK == 3 THEN RETURN "detentions"; END;
+    IF lsK == 4 THEN RETURN "petitions"; END;
+    IF lsK == 5 THEN RETURN "adjudications"; END;
+  END;
+  RETURN "placements";
+END;
+
+// A stage's rate, RRI or limit (or an age group's ratio) in at most
+// 7 characters: 3 significant digits, or 2 in the Prime's scientific
+// form from 1E6 up and below 0.001; "--" where it is not defined (-1).
+dqSt(stV)
+BEGIN
+  IF stV < 0 THEN RETURN "--"; END;
+  IF stV == 0 THEN RETURN "0"; END;
+  IF stV >= 1E6 OR stV < 0.001 THEN RETURN STRING(stV, 3, 1); END;
+  RETURN dqSig(stV, 3);
+END;
+
+// The table of rates and RRIs.
+dqStTbl()
+BEGIN
+  LOCAL sbK, sbY, sbC, sbF;
+  dqHead("DisproLab: stage by stage (RRI)", "OJJDP's Relative Rate Index, two groups, six stages");
+  TEXTOUT_P("Stage", G1, 6, 34, 1, dqGRAY, 60);
+  dqRt("Rate A", 112, 34, dqORNG); dqRt("Rate B", 156, 34, dqBLUE);
+  dqRt("RRI", 200, 34, dqBLK);
+  TEXTOUT_P(dqLvl() + "% CI", G1, 208, 34, 1, dqGRAY, 108);
+  sbF := 0;
+  FOR sbK FROM 1 TO 6 DO
+    sbY := 34 + 14 * sbK;
+    sbC := dqBLK;
+    IF dqStLo(sbK) > 1 OR (dqStHi(sbK) >= 0 AND dqStHi(sbK) < 1) THEN sbC := dqRED; END;
+    TEXTOUT_P(dqStNm(sbK), G1, 6, sbY, 1, sbC, 68);
+    dqRt(dqSt(dqStRA(sbK)), 112, sbY, dqORNG);
+    dqRt(dqSt(dqStRB(sbK)), 156, sbY, dqBLUE);
+    dqRt(dqSt(dqStRI(sbK)), 200, sbY, sbC);
+    IF dqStLo(sbK) >= 0 THEN
+      TEXTOUT_P(dqSt(dqStLo(sbK)) + " to " + dqSt(dqStHi(sbK)), G1, 208, sbY, 1, sbC, 108);
+    ELSE
+      TEXTOUT_P("--", G1, 208, sbY, 1, dqGRAY, 108);
+    END;
+    IF sbF == 0 AND dqStRI(sbK) > 0 THEN sbF := sbK; END;
+  END;
+  LINE_P(G1, 6, 132, 313, 132, dqGRID);
+  TEXTOUT_P("Red: the CI does not include 1.", G1, 8, 137, 1, dqRED, 304);
+  TEXTOUT_P("RRI = rate of A / rate of B at one stage; 1 = equal rates.", G1, 8, 150, 1, dqBLK, 304);
+  IF sbF > 0 THEN
+    TEXTOUT_P(dqStNm(sbF) + ": " + dqSig(dqStRA(sbF), 4) + " / " + dqSig(dqStRB(sbF), 4) + " = " + dqSig(dqStRI(sbF), 4), G1, 8, 163, 1, dqGRN, 304);
+  ELSE
+    TEXTOUT_P("No stage has an RRI above 0 with these counts.", G1, 8, 163, 1, dqGRN, 304);
+  END;
+  TEXTOUT_P("Arrests are per 1,000 people.  Each later stage is per", G1, 8, 180, 1, dqGRAY, 304);
+  TEXTOUT_P("100 of the stage that feeds it: referrals per 100", G1, 8, 193, 1, dqGRAY, 304);
+  TEXTOUT_P("arrests, adjudications per 100 petitions, and so on.", G1, 8, 206, 1, dqGRAY, 304);
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// The pixel across of the value lxV on the plot's log scale, from
+// 2^lxA at x = 84 to 2^lxB at x = 306, kept on the plot.
+dqLx(lxV, lxA, lxB)
+BEGIN
+  LOCAL lxT;
+  lxT := (LN(lxV) / LN(2) - lxA) / (lxB - lxA);
+  RETURN 84 + ROUND(222 * MAX(0, MIN(1, lxT)), 0);
+END;
+
+// A tick's label: 2^tkK as "4", "1", "1/4".
+dqTk(tkK)
+BEGIN
+  IF tkK >= 0 THEN RETURN dqF(2 ^ tkK, 0); END;
+  RETURN "1/" + dqF(2 ^ (0 - tkK), 0);
+END;
+
+// The forest plot: each stage's RRI and its CI on a log scale.
+dqStPlot()
+BEGIN
+  LOCAL spK, spLo, spHi, spY, spX, spXa;
+  LOCAL spXb, spK1, spK2, spC, spV, spEv;
+  LOCAL spS, spW;
+  dqHead("DisproLab: RRI by stage", "Each dot is a stage's RRI, each line its " + dqLvl() + "% CI.");
+  // ---- the range: whole powers of 2 around every RRI and CI, and 1 ----
+  spLo := 1; spHi := 1;
+  FOR spK FROM 1 TO 6 DO
+    IF dqStRI(spK) > 0 THEN
+      spLo := MIN(spLo, dqStRI(spK)); spHi := MAX(spHi, dqStRI(spK));
+      IF dqStLo(spK) > 0 THEN
+        spLo := MIN(spLo, dqStLo(spK)); spHi := MAX(spHi, dqStHi(spK));
+      END;
+    END;
+  END;
+  spK1 := MAX(-10, FLOOR(LN(spLo) / LN(2) + 0.000000001));
+  spK2 := MIN(10, CEILING(LN(spHi) / LN(2) - 0.000000001));
+  IF spK1 > -1 THEN spK1 := -1; END;
+  IF spK2 < 1 THEN spK2 := 1; END;
+  // ---- the grid, the ticks, and the dashed line at 1 ----
+  spEv := 1;
+  IF spK2 - spK1 > 8 THEN spEv := 2; END;
+  FOR spK FROM spK1 TO spK2 DO
+    spX := dqLx(2 ^ spK, spK1, spK2);
+    IF spK <> 0 THEN LINE_P(G1, spX, 38, spX, 180, dqGRID); END;
+    IF (spK - spK1) MOD spEv == 0 OR spK == 0 THEN
+      dqCt(dqTk(spK), spX, 186, dqGRAY);
+    END;
+  END;
+  spX := dqLx(1, spK1, spK2);
+  FOR spY FROM 38 TO 176 STEP 6 DO
+    LINE_P(G1, spX, spY, spX, spY + 3, dqGRAY);
+  END;
+  LINE_P(G1, 84, 181, 306, 181, dqBLK);
+  dqCt("RRI (log scale)", 195, 199, dqGRAY);
+  // ---- one row a stage ----
+  FOR spK FROM 1 TO 6 DO
+    spY := 26 + 24 * spK;
+    TEXTOUT_P(dqStNm(spK), G1, 4, spY - 5, 1, dqBLK, 78);
+    spV := dqStRI(spK);
+    IF spV <= 0 THEN
+      IF spV == 0 THEN
+        TEXTOUT_P("RRI = 0 (no count in A)", G1, 90, spY - 5, 1, dqGRAY, 216);
+      ELSE
+        TEXTOUT_P("not defined", G1, 90, spY - 5, 1, dqGRAY, 216);
+      END;
+    ELSE
+      spC := dqGRAY;
+      IF dqStLo(spK) >= 0 THEN
+        spC := dqBLUE;
+        IF dqStLo(spK) > 1 OR dqStHi(spK) < 1 THEN spC := dqRED; END;
+        spXa := dqLx(dqStLo(spK), spK1, spK2); spXb := dqLx(dqStHi(spK), spK1, spK2);
+        LINE_P(G1, spXa, spY, spXb, spY, spC);
+        LINE_P(G1, spXa, spY - 3, spXa, spY + 3, spC);
+        LINE_P(G1, spXb, spY - 3, spXb, spY + 3, spC);
+      END;
+      spX := dqLx(spV, spK1, spK2);
+      RECT_P(G1, spX - 2, spY - 2, spX + 2, spY + 2, spC, spC);
+      spS := dqSt(spV); spW := dqTW(spS);
+      dqCt(spS, ROUND(MAX(86 + spW / 2, MIN(314 - spW / 2, spX)), 0), spY - 15, spC);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// ------------------------------------------------------------
+// ADJUSTED FOR AGE: THE TWO PAGES
+// ------------------------------------------------------------
+
+// The name of age group agK.
+dqAgNm(agK)
+BEGIN
+  IF agK == 1 THEN RETURN "Younger ages"; END;
+  IF agK == 2 THEN RETURN "Middle ages"; END;
+  RETURN "Older ages";
+END;
+
+// The age group agK in a sentence: "younger", "middle", "older".
+dqAgLow(alK)
+BEGIN
+  IF alK == 1 THEN RETURN "younger"; END;
+  IF alK == 2 THEN RETURN "middle"; END;
+  RETURN "older";
+END;
+
+// The table: rates by age, crude, direct, SIR, Mantel-Haenszel.
+dqAgTbl()
+BEGIN
+  LOCAL atK, atY;
+  dqHead("DisproLab: adjusted for age", "Rates per " + dqF(dqUnit, 0) + " people, in three age groups");
+  dqRt("Rate A", 196, 33, dqORNG); dqRt("Rate B", 256, 33, dqBLUE); dqRt("Ratio", 310, 33, dqBLK);
+  FOR atK FROM 1 TO 3 DO
+    atY := 33 + 13 * atK;
+    TEXTOUT_P(dqAgNm(atK), G1, 8, atY, 1, dqBLK, 120);
+    dqRt(dqSig(dqAgRA(atK), 4), 196, atY, dqORNG);
+    dqRt(dqSig(dqAgRB(atK), 4), 256, atY, dqBLUE);
+    dqRt(dqSt(dqAgRR(atK)), 310, atY, dqBLK);
+  END;
+  TEXTOUT_P("Crude (all ages)", G1, 8, 85, 1, dqMAG, 120);
+  dqRt(dqSig(dqCrA, 4), 196, 85, dqMAG); dqRt(dqSig(dqCrB, 4), 256, 85, dqMAG);
+  dqRt(dqSt(dqCrA / dqCrB), 310, 85, dqMAG);
+  TEXTOUT_P("Direct (standardized)", G1, 8, 98, 1, dqGRN, 120);
+  dqRt(dqSig(dqDsA, 4), 196, 98, dqGRN); dqRt(dqSig(dqDsB, 4), 256, 98, dqGRN);
+  dqRt(dqSt(dqDsA / dqDsB), 310, 98, dqGRN);
+  LINE_P(G1, 6, 113, 313, 113, dqGRID);
+  TEXTOUT_P("Direct: both groups together are the standard.", G1, 8, 118, 1, dqGRAY, 304);
+  TEXTOUT_P("Indirect: at B's rates, Group A expects " + dqSig(dqExp, 4) + " counts.", G1, 8, 131, 1, dqBLK, 304);
+  TEXTOUT_P("SIR = " + dqF(dqAgO, 0) + " / " + dqSig(dqExp, 4) + " = " + dqSig(dqSIR, 4), G1, 8, 144, 1, dqBLUE, 304);
+  TEXTOUT_P("   " + dqLvl() + "% CI " + dqSig(dqSIL, 4) + " to " + dqSig(dqSIH, 4), G1, 8, 157, 1, dqBLUE, 304);
+  TEXTOUT_P("Mantel-Haenszel rate ratio = " + dqSig(dqMH, 4), G1, 8, 170, 1, dqBLUE, 304);
+  TEXTOUT_P("   " + dqLvl() + "% CI " + dqSig(dqMHL, 4) + " to " + dqSig(dqMHH, 4), G1, 8, 183, 1, dqBLUE, 304);
+  TEXTOUT_P("Crude ratio " + dqSig(dqCrA / dqCrB, 3) + ";  Mantel-Haenszel " + dqSig(dqMH, 3) + ".", G1, 8, 199, 1, dqGRN, 304);
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// The plot: rates by age group, and how each group's people are spread
+// over the age groups.
+dqAgPlot()
+BEGIN
+  LOCAL apK, apX, apH, apMx, apVa, apVb;
+  LOCAL apNA, apNB, apR, apT;
+  dqHead("DisproLab: rates and ages", "");
+  apT := TEXTOUT_P("Rates per " + dqF(dqUnit, 0) + ":", G1, 6, 21, 1, dqBLK, 120);
+  apT := TEXTOUT_P("Group A", G1, apT + 6, 21, 1, dqORNG, 60);
+  TEXTOUT_P("Group B", G1, apT + 6, 21, 1, dqBLUE, 60);
+  apMx := MAX(dqCrA, dqCrB);
+  FOR apK FROM 1 TO 3 DO
+    apMx := MAX(apMx, MAX(dqAgRA(apK), dqAgRB(apK)));
+  END;
+  apNA := 0; apNB := 0;
+  FOR apK FROM 1 TO 3 DO
+    apNA := apNA + dqAgNA(apK); apNB := apNB + dqAgNB(apK);
+  END;
+  LINE_P(G1, 20, 112, 314, 112, dqBLK);
+  FOR apK FROM 1 TO 4 DO
+    apX := 58 + 70 * (apK - 1);
+    IF apK == 4 THEN apX := 278; END;
+    IF apK <= 3 THEN
+      apVa := dqAgRA(apK); apVb := dqAgRB(apK); apR := dqSt(dqAgRR(apK));
+    ELSE
+      apVa := dqCrA; apVb := dqCrB; apR := dqSt(dqCrA / dqCrB);
+    END;
+    apH := ROUND(64 * apVa / apMx, 0);
+    IF apVa > 0 THEN RECT_P(G1, apX - 15, 111 - MAX(1, apH), apX - 1, 111, dqORNG, dqORNG); END;
+    apH := ROUND(64 * apVb / apMx, 0);
+    IF apVb > 0 THEN RECT_P(G1, apX + 1, 111 - MAX(1, apH), apX + 15, 111, dqBLUE, dqBLUE); END;
+    dqCt(apR, apX, 34, dqMAG);
+    IF apK <= 3 THEN
+      dqCt(MID(dqAgNm(apK), 1, INSTRING(dqAgNm(apK), " ") - 1), apX, 115, dqBLK);
+    ELSE
+      dqCt("All ages", apX, 115, dqBLK);
+    END;
+  END;
+  TEXTOUT_P("A / B:", G1, 4, 34, 1, dqMAG, 34);
+  // ---- each group's people, by age group, in percent ----
+  TEXTOUT_P("Each group's people by age group (%)", G1, 6, 129, 1, dqBLK, 304);
+  LINE_P(G1, 38, 148, 240, 148, dqGRID);
+  LINE_P(G1, 38, 176, 240, 176, dqGRID);
+  LINE_P(G1, 38, 203, 240, 203, dqBLK);
+  dqRt("100%", 36, 143, dqGRAY); dqRt("50%", 36, 171, dqGRAY);
+  FOR apK FROM 1 TO 3 DO
+    apX := 58 + 70 * (apK - 1);
+    apH := ROUND(55 * dqAgNA(apK) / apNA, 0);
+    RECT_P(G1, apX - 15, 202 - MAX(1, apH), apX - 1, 202, dqORNG, dqORNG);
+    apH := ROUND(55 * dqAgNB(apK) / apNB, 0);
+    RECT_P(G1, apX + 1, 202 - MAX(1, apH), apX + 15, 202, dqBLUE, dqBLUE);
+  END;
+  TEXTOUT_P("Different ages", G1, 248, 150, 1, dqGRN, 70);
+  TEXTOUT_P("can make", G1, 248, 163, 1, dqGRN, 70);
+  TEXTOUT_P("different", G1, 248, 176, 1, dqGRN, 70);
+  TEXTOUT_P("crude rates.", G1, 248, 189, 1, dqGRN, 70);
+  BLIT_P(G0, 0, 0, G1);
+  dqKeys();
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Six help pages, from page hpS on; Esc goes back from any of them.
+dqHelp(hpS)
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  IF hpS <= 1 THEN
+    dqPage("DisproLab help 1/6: Two groups", dqBLUE, dqLBLU);
+    dqLn("Group A has NA people and a counts (arrests, offenses, or", 30, dqBLK);
+    dqLn("other events); Group B has NB people and b counts.", 43, dqBLK);
+    dqLn("Proportion of the people:  pA = NA / (NA + NB)", 59, dqBLUE);
+    dqLn("Proportion of the counts:  cA = a / (a + b)", 72, dqBLUE);
+    dqLn("Disproportionality index:  DI = cA / pA  (1 = in proportion)", 85, dqBLUE);
+    dqLn("Rate:  rA = a / NA " + dqTm + " 1,000 (or the base in Settings)", 98, dqBLUE);
+    dqLn("Rate ratio:  RR = rA / rB, with its CI on the log scale:", 114, dqMAG);
+    dqLn("SE of ln RR = " + dqRt2 + "(1/a + 1/b), the counts as Poisson counts.", 127, dqMAG);
+    dqLn("Rate difference:  rA " + dqMn + " rB, SE = " + dqRt2 + "(a/NA" + CHAR(178) + " + b/NB" + CHAR(178) + ") " + dqTm + " 1,000.", 140, dqMAG);
+    dqLn("Excess:  a " + dqMn + " NA " + dqTm + " b / NB, Group A's count less its count at", 156, dqGRN);
+    dqLn("Group B's rate.  Over all the counts it is the PAF, the", 169, dqGRN);
+    dqLn("same number as Levin's pA(RR " + dqMn + " 1) / (1 + pA(RR " + dqMn + " 1)).", 182, dqGRN);
+    hpK := dqPgEnd("1/6, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 2 ----
+  IF hpS <= 2 THEN
+    dqPage("DisproLab help 2/6: In proportion? The test", dqBLUE, dqWHT);
+    dqLn(dqH0 + ": each group's proportion of the counts equals its", 30, dqBLK);
+    dqLn("proportion of the people.  Then Group A expects (a + b) " + dqTm + " pA", 43, dqBLK);
+    dqLn("of the counts, and Group B expects the rest.", 56, dqBLK);
+    dqLn(dqChi + " = the sum of (observed " + dqMn + " expected)" + CHAR(178) + " / expected, 1 df.", 72, dqBLUE);
+    dqLn("It is the same test as z for one proportion,", 88, dqMAG);
+    dqLn("z = (cA " + dqMn + " pA) / " + dqRt2 + "(pA pB / (a + b)), and z" + CHAR(178) + " = " + dqChi + ".", 101, dqMAG);
+    dqLn("A small p-value says that the counts are out of", 117, dqGRN);
+    dqLn("proportion to the people.  The people are the benchmark", 130, dqGRN);
+    dqLn("here; another benchmark (people of an age, people who", 143, dqGRN);
+    dqLn("drive, people reported by victims) can give another answer.", 156, dqGRN);
+    dqLn("The test says that the proportions differ, not why.", 172, dqORNG);
+    hpK := dqPgEnd("2/6, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 3 ----
+  IF hpS <= 3 THEN
+    dqPage("DisproLab help 3/6: The Lorenz curve and the Gini", dqBLUE, dqWHT);
+    dqLn("Put the groups in the order of their rates, lowest first.", 30, dqBLK);
+    dqLn("Across: the proportion of the people, added up.", 43, dqBLK);
+    dqLn("Up: the proportion of the counts, added up.", 56, dqBLK);
+    dqLn("If every group had the same rate, the curve would be the", 72, dqBLUE);
+    dqLn("dashed diagonal, the line of equality.  The bow below it", 85, dqBLUE);
+    dqLn("shows how much the counts are concentrated.", 98, dqBLUE);
+    dqLn("Gini = twice the area of the bow: 0 when every rate is", 114, dqMAG);
+    dqLn("the same, near 1 when a few people have nearly all of the", 127, dqMAG);
+    dqLn("counts.  For two groups the Gini is cA " + dqMn + " pA of the group", 140, dqMAG);
+    dqLn("with the higher rate.", 153, dqMAG);
+    dqLn("With many groups (places, people, years) the same curve", 169, dqGRN);
+    dqLn("shows, for example, the few places with most of the crimes.", 182, dqGRN);
+    hpK := dqPgEnd("3/6, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 4 ----
+  IF hpS <= 4 THEN
+    dqPage("DisproLab help 4/6: Stage by stage, the RRI", dqBLUE, dqWHT);
+    dqLn("OJJDP's Relative Rate Index (RRI) compares two groups at", 30, dqBLK);
+    dqLn("each stage of the juvenile justice system.  Each rate uses", 43, dqBLK);
+    dqLn("the stage that feeds it:", 56, dqBLK);
+    dqLn("  arrests per 1,000 people;  referrals per 100 arrests;", 69, dqBLUE);
+    dqLn("  detentions and petitions per 100 referrals;", 82, dqBLUE);
+    dqLn("  adjudications per 100 petitions;", 95, dqBLUE);
+    dqLn("  placements per 100 adjudications.", 108, dqBLUE);
+    dqLn("RRI = rate of A / rate of B; 1 means equal rates.", 124, dqMAG);
+    dqLn("CI: SE of ln RRI = " + dqRt2 + "(1/a " + dqMn + " 1/nA + 1/b " + dqMn + " 1/nB), the counts", 137, dqMAG);
+    dqLn("as proportions of their bases (nA and nB).", 150, dqMAG);
+    dqLn("The plot's scale is a log scale, so 2 and 1/2 are the", 166, dqGRN);
+    dqLn("same distance from 1.  Red: the CI does not include 1.", 179, dqGRN);
+    hpK := dqPgEnd("4/6, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 5 ----
+  IF hpS <= 5 THEN
+    dqPage("DisproLab help 5/6: Adjusted for age", dqBLUE, dqWHT);
+    dqLn("Rates differ by age, so two groups of different ages can", 30, dqBLK);
+    dqLn("differ in their crude rates for that reason alone.", 43, dqBLK);
+    dqLn("Direct: apply each group's rates by age to one standard", 59, dqBLUE);
+    dqLn("population (here both groups together) and compare.", 72, dqBLUE);
+    dqLn("Indirect: Group A's expected count at Group B's rates by", 88, dqMAG);
+    dqLn("age; SIR = observed / expected.  Its CI is exact (Poisson)", 101, dqMAG);
+    dqLn("for 1,000 counts or fewer, Byar's approximation above.", 114, dqMAG);
+    dqLn("Mantel-Haenszel: a weighted average of the age groups'", 130, dqGRN);
+    dqLn("rate ratios, with Greenland and Robins's CI.", 143, dqGRN);
+    dqLn("Plot: the rates by age, and how each group's people are", 159, dqBLK);
+    dqLn("spread over the three age groups.", 172, dqBLK);
+    hpK := dqPgEnd("5/6, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 6 ----
+  dqPage("DisproLab help 6/6: Settings, Home, and sources", dqBLUE, dqWHT);
+  dqLn("Menu, Settings: rates per 100, 1,000, 10,000 or 100,000", 30, dqBLK);
+  dqLn("people, and alpha (0.001 to 0.2); each CI is (1 " + dqMn + " alpha).", 43, dqBLK);
+  dqLn("When the program ends, DP_VALS in Home holds: A's DI, the", 59, dqGRN);
+  dqLn("two rates, RR and its CI, RD, " + dqChi + ", its p-value, the PAF, the", 72, dqGRN);
+  dqLn("Gini, and the Mantel-Haenszel rate ratio.", 85, dqGRN);
+  dqLn("OJJDP (2009). Disproportionate Minority Contact Technical", 101, dqGRAY);
+  dqLn("Assistance Manual (4th ed.).  Levin, M. L. (1953). Acta", 114, dqGRAY);
+  dqLn("Unio Int. Contra Cancrum, 9, 531-541.  Greenland, S., &", 127, dqGRAY);
+  dqLn("Robins, J. M. (1985). Biometrics, 41, 55-68.  Breslow, N. E.,", 140, dqGRAY);
+  dqLn("& Day, N. E. (1987). Statistical Methods in Cancer", 153, dqGRAY);
+  dqLn("Research, Vol. II. IARC.", 166, dqGRAY);
+  dqLn("Every number here is made up.", 182, dqORNG);
+  dqLn("A teaching aid; not validated for forensic or legal use.", 195, dqORNG);
+  hpK := dqPgEnd("6/6, tap or key = back");
+  RETURN 0;
+END;
+
+// ------------------------------------------------------------
+// THE FORMS
+// ------------------------------------------------------------
+
+// A whole number from lo to hi?
+dqOK(okV, okLo, okHi)
+BEGIN
+  IF okV < okLo OR okV > okHi THEN RETURN 0; END;
+  IF FP(okV) <> 0 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// Two groups: four numbers.  Cancel changes nothing.
+dqForm2()
+BEGIN
+  LOCAL f2NA, f2A, f2NB, f2B, f2OK;
+  f2NA := dqNA; f2A := dqA; f2NB := dqNB; f2B := dqB;
+  f2OK := INPUT({{f2NA,[0]}, {f2A,[0]}, {f2NB,[0]}, {f2B,[0]}}, "Two groups: the data",
+                {"People A:", "Count A:", "People B:", "Count B:"},
+                {"Group A's population: 1 to 1,000,000,000", "Group A's count: 1 to its population",
+                 "Group B's population: 1 to 1,000,000,000", "Group B's count: 1 to its population"});
+  dqAfter();
+  IF f2OK == 0 THEN RETURN 0; END;
+  IF dqOK(f2NA, 1, 1000000000) == 0 OR dqOK(f2NB, 1, 1000000000) == 0 THEN
+    dqMsg("Each population must be a whole number from 1 to 1,000,000,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dqOK(f2A, 1, f2NA) == 0 THEN
+    dqMsg("Group A's count must be a whole number from 1 to Group A's population, " + dqF(f2NA, 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF dqOK(f2B, 1, f2NB) == 0 THEN
+    dqMsg("Group B's count must be a whole number from 1 to Group B's population, " + dqF(f2NB, 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  dqNA := f2NA; dqA := f2A; dqNB := f2NB; dqB := f2B;
+  dqNote := "New numbers for the two groups.";
+  dqPg := 1;
+  RETURN 1;
+END;
+
+// Stage by stage: seven numbers for each group.  Cancel changes nothing.
+dqFormSt()
+BEGIN
+  LOCAL fsA1, fsA2, fsA3, fsA4, fsA5, fsA6;
+  LOCAL fsA7, fsB1, fsB2, fsB3, fsB4, fsB5;
+  LOCAL fsB6, fsB7, fsOK, fsLA, fsLB, fsK;
+  LOCAL fsL, fsG, fsV, fsBa;
+  fsA1 := dqSA(1); fsA2 := dqSA(2); fsA3 := dqSA(3); fsA4 := dqSA(4);
+  fsA5 := dqSA(5); fsA6 := dqSA(6); fsA7 := dqSA(7);
+  fsB1 := dqSB(1); fsB2 := dqSB(2); fsB3 := dqSB(3); fsB4 := dqSB(4);
+  fsB5 := dqSB(5); fsB6 := dqSB(6); fsB7 := dqSB(7);
+  fsOK := INPUT({{fsA1,[0]}, {fsB1,[0]}, {fsA2,[0]}, {fsB2,[0]}, {fsA3,[0]}, {fsB3,[0]}, {fsA4,[0]},
+                 {fsB4,[0]}, {fsA5,[0]}, {fsB5,[0]}, {fsA6,[0]}, {fsB6,[0]}, {fsA7,[0]}, {fsB7,[0]}},
+                "Stage by stage: the data",
+                {"People A:", "People B:", "Arrests A:", "Arrests B:", "Referrals A:", "Referrals B:",
+                 "Detentions A:", "Detentions B:", "Petitions A:", "Petitions B:", "Adjudicated A:",
+                 "Adjudicated B:", "Placements A:", "Placements B:"},
+                {"Group A's population: 1 to 1,000,000,000", "Group B's population: 1 to 1,000,000,000",
+                 "Arrests of A: 0 to A's people", "Arrests of B: 0 to B's people",
+                 "Referrals of A: 0 to A's arrests", "Referrals of B: 0 to B's arrests",
+                 "Detentions of A: 0 to A's referrals", "Detentions of B: 0 to B's referrals",
+                 "Petitions of A: 0 to A's referrals", "Petitions of B: 0 to B's referrals",
+                 "Adjudications of A: 0 to A's petitions", "Adjudications of B: 0 to B's petitions",
+                 "Placements of A: 0 to A's adjudications", "Placements of B: 0 to B's adjudications"});
+  dqAfter();
+  IF fsOK == 0 THEN RETURN 0; END;
+  fsLA := {fsA1, fsA2, fsA3, fsA4, fsA5, fsA6, fsA7};
+  fsLB := {fsB1, fsB2, fsB3, fsB4, fsB5, fsB6, fsB7};
+  IF dqOK(fsA1, 1, 1000000000) == 0 OR dqOK(fsB1, 1, 1000000000) == 0 THEN
+    dqMsg("Each group's people must be a whole number from 1 to 1,000,000,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  fsL := {1, 2, 3, 3, 5, 6};
+  FOR fsK FROM 1 TO 6 DO
+    fsBa := fsL(fsK);
+    FOR fsG FROM 1 TO 2 DO
+      IF fsG == 1 THEN fsV := fsLA; ELSE fsV := fsLB; END;
+      IF dqOK(fsV(fsK + 1), 0, fsV(fsBa)) == 0 THEN
+        dqMsg("Group " + MID("AB", fsG, 1) + "'s " + dqStLow(fsK) + " must be a whole number from 0 to its " + dqStLow(fsBa - 1) + ", " + dqF(fsV(fsBa), 0) + ", so nothing was changed.");
+        RETURN 0;
+      END;
+    END;
+  END;
+  dqSA := fsLA; dqSB := fsLB;
+  dqNote := "New numbers for the stages.";
+  dqPg := 5;
+  RETURN 1;
+END;
+
+// Adjusted for age: one form for each age group.  Cancel at any of
+// them changes nothing.
+dqFormAg()
+BEGIN
+  LOCAL faK, faNA, faA, faNB, faB, faOK;
+  LOCAL faLNA, faLA, faLNB, faLB, faT;
+  faLNA := dqAgNA; faLA := dqAgA; faLNB := dqAgNB; faLB := dqAgB;
+  FOR faK FROM 1 TO 3 DO
+    faNA := faLNA(faK); faA := faLA(faK); faNB := faLNB(faK); faB := faLB(faK);
+    faOK := INPUT({{faNA,[0]}, {faA,[0]}, {faNB,[0]}, {faB,[0]}}, dqAgNm(faK) + " (" + STRING(faK, 2, 0) + " of 3)",
+                  {"People A:", "Count A:", "People B:", "Count B:"},
+                  {"A's people at these ages: 1 to 1,000,000,000", "A's count at these ages: 0 to its people",
+                   "B's people at these ages: 1 to 1,000,000,000", "B's count at these ages: 0 to its people"});
+    dqAfter();
+    IF faOK == 0 THEN RETURN 0; END;
+    IF dqOK(faNA, 1, 1000000000) == 0 OR dqOK(faNB, 1, 1000000000) == 0 THEN
+      dqMsg("Each group's people in the " + dqAgLow(faK) + " age group must be a whole number from 1 to 1,000,000,000, so nothing was changed.");
+      RETURN 0;
+    END;
+    IF dqOK(faA, 0, faNA) == 0 OR dqOK(faB, 0, faNB) == 0 THEN
+      dqMsg("Each count in the " + dqAgLow(faK) + " age group must be a whole number from 0 to its group's people there, so nothing was changed.");
+      RETURN 0;
+    END;
+    faLNA(faK) := faNA; faLA(faK) := faA; faLNB(faK) := faNB; faLB(faK) := faB;
+  END;
+  faT := faLA(1) + faLA(2) + faLA(3);
+  IF faT == 0 OR faLB(1) + faLB(2) + faLB(3) == 0 THEN
+    dqMsg("Each group needs a count above 0 in at least one age group, so nothing was changed.");
+    RETURN 0;
+  END;
+  dqAgNA := faLNA; dqAgA := faLA; dqAgNB := faLNB; dqAgB := faLB;
+  dqNote := "New numbers for the age groups.";
+  dqPg := 7;
+  RETURN 1;
+END;
+
+// The rate base and alpha.  Cancel changes nothing.
+dqSet()
+BEGIN
+  LOCAL seU, seA, seOK;
+  seU := dqUnit; seA := dqAlpha;
+  seOK := INPUT({{seU,[0]}, {seA,[0]}}, "Settings", {"Rates per:", "Alpha:"},
+                {"100, 1,000, 10,000 or 100,000 people", "From 0.001 to 0.2; 0.05 is usual"});
+  dqAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seU <> 100 AND seU <> 1000 AND seU <> 10000 AND seU <> 100000 THEN
+    dqMsg("Rates must be per 100, 1,000, 10,000 or 100,000 people, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seA < 0.001 OR seA > 0.2 THEN
+    dqMsg("Alpha must be from 0.001 to 0.2, so nothing was changed.");
+    RETURN 0;
+  END;
+  dqUnit := seU; dqAlpha := seA;
+  dqNote := "Rates per " + dqF(dqUnit, 0) + " people;  " + dqAl + " = " + dqTrim(dqAlpha, 4) + ".";
+  RETURN 1;
+END;
+
+// The stages and the age groups of the examples.
+dqExSt()
+BEGIN
+  dqSA := {10000, 500, 400, 120, 280, 180, 40};
+  dqSB := {90000, 500, 350, 70, 210, 140, 20};
+END;
+
+dqExAg()
+BEGIN
+  dqAgNA := {4000, 4000, 2000}; dqAgA := {160, 60, 6};
+  dqAgNB := {18000, 36000, 36000}; dqAgB := {540, 360, 72};
+END;
+
+// Menu, Load an example.  Cancel changes nothing.
+dqEx()
+BEGIN
+  LOCAL exI;
+  exI := 0;
+  CHOOSE(exI, "Load an example", {"10% of people, 50% of counts", "Counts in proportion", "A county, per 100,000", "Stages: the example", "Ages: the example"});
+  dqAfter();
+  IF exI == 1 THEN dqNA := 10000; dqA := 500; dqNB := 90000; dqB := 500; dqPg := 1; END;
+  IF exI == 2 THEN dqNA := 10000; dqA := 100; dqNB := 90000; dqB := 900; dqPg := 1; END;
+  IF exI == 3 THEN dqNA := 150000; dqA := 900; dqNB := 850000; dqB := 2100; dqUnit := 100000; dqPg := 1; END;
+  IF exI == 4 THEN dqExSt(); dqPg := 5; END;
+  IF exI == 5 THEN dqExAg(); dqPg := 7; END;
+  IF exI == 1 OR exI == 2 THEN dqNote := "The example is loaded."; END;
+  IF exI == 3 THEN dqNote := "The example is loaded, with rates per 100,000 people."; END;
+  IF exI >= 4 THEN dqNote := "The example is loaded."; END;
+END;
+
+// The menu; returns 0 for Quit.
+dqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "DisproLab", {"Two groups: rates and ratios", "Stage by stage (RRI)", "Adjusted for age", "Load an example", "Settings", "Help", "Quit"});
+  dqAfter();
+  IF muI == 1 THEN dqPg := 1; END;
+  IF muI == 2 THEN dqPg := 5; END;
+  IF muI == 3 THEN dqPg := 7; END;
+  IF muI == 4 THEN dqEx(); END;
+  IF muI == 5 THEN
+    dqSet();
+    IF dqPg <= 4 THEN dqPg := 1; END;
+    IF dqPg == 6 THEN dqPg := 5; END;
+    IF dqPg == 8 THEN dqPg := 7; END;
+  END;
+  IF muI == 6 THEN dqHelp(1); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// THE START
+// ------------------------------------------------------------
+
+dqInit()
+BEGIN
+  // ---- house colours ----
+  dqBLUE := #003CC8h; dqMAG := #C800C8h; dqRED := #FF0000h;
+  dqGRN := #008C3Ch; dqORNG := #FF4500h; dqGRAY := #5A5A5Ah;
+  dqFOOT := #1E90FFh; dqGRID := #E1E4EBh; dqWHT := #FFFFFFh;
+  dqBLK := #000000h; dqLBLU := #DCE6FFh; dqLORG := #FFE4CCh;
+  // ---- the minus sign that STRING writes, and the symbols ----
+  dqMn := CHAR(8722); dqTm := CHAR(215); dqRt2 := CHAR(8730);
+  dqH0 := "H" + CHAR(8320); dqH1 := "H" + CHAR(8321);
+  dqAl := CHAR(945); dqChi := CHAR(967) + CHAR(178);
+  dqLk := 26121701;
+  dqTX := -1; dqTY := -1;
+  dqNote := "";
+  dqPg := 1; dqUnit := 1000; dqAlpha := 0.05;
+  dqNA := 10000; dqA := 500; dqNB := 90000; dqB := 500;
+  dqExSt();
+  dqExAg();
+  DP_VALS := {};
+END;
+
+// DP_VALS: the last numbers, kept in Home.
+dqVals()
+BEGIN
+  DP_VALS := {dqDIA, dqRA, dqRB, dqRR, dqRRL, dqRRH, dqRD, dqX2, dqPV, dqPAF, dqGini, dqMH};
+END;
+
+// The page in sight.
+dqShow()
+BEGIN
+  CASE
+    IF dqPg == 1 THEN dqTbl(); END;
+    IF dqPg == 2 THEN dqTest(); END;
+    IF dqPg == 3 THEN dqBars(); END;
+    IF dqPg == 4 THEN dqLor(); END;
+    IF dqPg == 5 THEN dqStTbl(); END;
+    IF dqPg == 6 THEN dqStPlot(); END;
+    IF dqPg == 7 THEN dqAgTbl(); END;
+    DEFAULT dqAgPlot();
+  END;
+END;
+
+// The opening page.
+dqWelcome()
+BEGIN
+  LOCAL wlK;
+  wlK := 26121701;
+  DIMGROB_P(G1, 320, 240, dqWHT);
+  RECT_P(G1, 4, 4, 315, 235, dqORNG, dqLORG);
+  TEXTOUT_P("DisproLab", G1, 14, 10, 3, dqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, dqGRAY, 64);
+  TEXTOUT_P("Group A is 10% of the people, but it has 50% of the", G1, 14, 36, 1, dqBLK, 292);
+  TEXTOUT_P("counts.  Group B is 90% of the people, and it has the", G1, 14, 49, 1, dqBLK, 292);
+  TEXTOUT_P("other 50%.  How do we measure that?", G1, 14, 62, 1, dqBLK, 292);
+  TEXTOUT_P("Two groups: a table of rates and ratios, a test of", G1, 14, 82, 1, dqGRN, 292);
+  TEXTOUT_P("proportionality, bars, and the Lorenz curve.", G1, 14, 95, 1, dqGRN, 292);
+  TEXTOUT_P("Stage by stage: OJJDP's Relative Rate Index.", G1, 14, 115, 1, dqMAG, 292);
+  TEXTOUT_P("Adjusted for age: direct, indirect, Mantel-Haenszel.", G1, 14, 135, 1, dqBLUE, 292);
+  TEXTOUT_P("Every number here is made up.  Change any of them", G1, 14, 155, 1, dqBLK, 292);
+  TEXTOUT_P("with Data, or load an example from the Menu.", G1, 14, 168, 1, dqBLK, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, dqFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  dqWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT DisproLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnT;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  dqInit();
+  dqWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    dqDrain();
+    dqCalcAll();
+    dqVals();
+    dqShow();
+    dqNote := "";                      // a note lasts one frame
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys
+    mnAct := 0;
+    // mnT: the first page of the topic in sight (1, 5 or 7)
+    mnT := 1;
+    IF dqPg >= 5 THEN mnT := 5; END;
+    IF dqPg >= 7 THEN mnT := 7; END;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      dqDrain();
+      // the soft-key strip: six 53-px slots, left to right
+      IF mnY >= 218 THEN mnAct := MIN(6, IP(mnX / 53.4) + 1); END;
+    ELSE
+      // the keys remain as shortcuts
+      IF mnK == 4 THEN                                     // Esc = back to the table, or quit
+        IF dqPg == mnT THEN mnGo := 0; ELSE dqPg := mnT; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 THEN                                     // Left = the page before
+        IF mnT == 1 THEN dqPg := 1 + ((dqPg + 2) MOD 4); ELSE dqPg := mnT + 1 - (dqPg - mnT); END;
+      END;
+      IF mnK == 8 THEN                                     // Right = the next page
+        IF mnT == 1 THEN dqPg := 1 + (dqPg MOD 4); ELSE dqPg := mnT + 1 - (dqPg - mnT); END;
+      END;
+    END;
+    IF mnAct == 1 THEN
+      IF mnT == 1 THEN dqForm2(); END;
+      IF mnT == 5 THEN dqFormSt(); END;
+      IF mnT == 7 THEN dqFormAg(); END;
+    END;
+    IF mnT == 1 AND mnAct >= 2 AND mnAct <= 5 THEN dqPg := mnAct - 1; END;
+    IF mnT >= 5 AND mnAct == 2 THEN dqPg := mnT; END;
+    IF mnT >= 5 AND mnAct == 3 THEN dqPg := mnT + 1; END;
+    IF mnT == 5 AND mnAct == 5 THEN dqHelp(4); END;
+    IF mnT == 7 AND mnAct == 5 THEN dqHelp(5); END;
+    IF mnAct == 6 THEN mnGo := dqMenu(); END;
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, so the summary is
+  // short; the rest is in DP_VALS.
+  dqCalcAll();
+  dqVals();
+  mnS := "DisproLab: rate ratio " + dqSig(dqRR, 4) + ", " + dqLvl() + "% CI " + dqSig(dqRRL, 4) + " to " + dqSig(dqRRH, 4) + "; see DP_VALS";
+  RETURN mnS;
+END;
