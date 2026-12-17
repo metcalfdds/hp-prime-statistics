@@ -1,0 +1,919 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BLACKJACK - beta ver01
+// Just for fun, and a lesson in expected value: play blackjack
+//   against the dealer, see how often you played by the book, and
+//   see why the house comes out ahead in the long run.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty.  A game for a statistics class: no money is involved,
+//   and it does not teach anyone to gamble.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version has run in the PC harness (ppl_run_v3e); see its change
+//   note for what has run on the Virtual Calculator and on a G1 or G2.
+//
+// Run Blackjack() from the Program Catalog.  It is a bonus, just for
+//   fun, and not one of the Statisticles.
+//
+// THE RULES OF THIS TABLE
+//   An endless shoe: every card is as likely as in a full deck, every
+//   time (1 to 9 with a probability of 1/13 each, a ten, jack, queen
+//   or king 4/13 in all), so no card can be counted.  The dealer
+//   checks for blackjack under an ace or a ten, and stands on every
+//   17, soft or hard.  Blackjack pays 3 to 2.  The player may double
+//   on the first two cards (one more card, the bet doubled).  No
+//   splitting, no surrender and no insurance, to keep the game short.
+//
+// THE NUMBERS, worked out exactly in fractions by
+//   extras/games/build/blackjack_model.py and written into this file
+//   by extras/games/build/make_blackjack.py, never typed:
+%%NUMBERS%%
+//   Basic strategy is the best play for these rules, decision by
+//   decision; the Hint key reads it from the tables below.  Many
+//   players draws each hand's net from a strategy's exact
+//   distribution, which gives the same results as dealing the cards,
+//   much faster, and puts the normal curve's probability of coming out
+//   ahead (the central limit theorem) beside the players who were.
+//
+// THE HISTORY (help pages 7 to 9): Roger Baldwin, Wilbert Cantey, Herbert
+//   Maisel and James McDermott, four soldiers at the Aberdeen Proving
+//   Ground, published "The Optimum Strategy in Blackjack" in the
+//   Journal of the American Statistical Association, volume 51, in
+//   September 1956, worked out on desk calculators; Edward Thorp read
+//   it, played in Las Vegas in 1958, and went on to his book Beat the
+//   Dealer.
+//
+// CREDITS: written new, from the rules of the game, which are
+//   centuries old and belong to everyone; no other program's code.
+//
+// beta ver01 (17 Dec 2026): first version.  Roger, 17 Dec 2026, 07:21:
+//   "The games blackjack and roulette have been around forever, so if
+//   we do those we don't have to credit anyone"; 07:22: "keep the
+//   statistics maybe in a histogram or something the students can tie
+//   into class"; 07:26: "in all three put in a note explaining 'Here's
+//   the reason the Casino always comes out ahead in the long run'";
+//   07:41 and 07:47: the casino with only a coin, help page 3; 07:54:
+//   "when you started studying statistics did you think you would be
+//   learning about Gosset tying to brew better ale or bettors trying to
+//   figure out how to beat 'house odds?'", help page 8; 08:11, help
+//   page 9, Gosset and the brewery, in Roger's words.
+// ============================================================
+
+// ---- the table: chips, the bet chosen, the bet of this hand, the
+//      state (0 between hands, 1 your turn), your cards and the
+//      dealer's (ranks 1 to 13) ----
+LOCAL bqChips, bqBetA, bqBetH, bqSt, bqYou, bqDlr;
+// ---- the suits of the cards, whether the hole card is hidden, the
+//      result's text and colour, a note that lasts one frame ----
+LOCAL bqYouS, bqDlrS, bqHole, bqRes, bqResC, bqNote;
+// ---- the record: hands, chips bet, the counts of the six nets,
+//      decisions by the book and in all, the seed ----
+LOCAL bqHands, bqBetT, bqOut, bqBook, bqDec, bqSeed;
+// ---- many players: whether RANDSEED worked, players, hands each,
+//      the strategy, the nets (in half chips), players done ----
+LOCAL bqSdOK, bqMP, bqMH, bqMS, bqMD, bqMK;
+// ---- the colours ----
+LOCAL bqRED, bqBLK, bqGRN, bqBLUE, bqMAG, bqORNG;
+LOCAL bqGRAY, bqFOOT, bqGRID, bqWHT, bqFELT, bqLBLU;
+// ---- the minus sign, basic strategy's tables, the three
+//      strategies' distributions, expected values and SDs ----
+LOCAL bqMn, bqHard, bqSoft, bqHardL, bqSoftL, bqDist;
+LOCAL bqEV, bqSD, bqBJs, bqNames;
+
+%%HELPERS%%
+
+
+// ------------------------------------------------------------
+// THE CARDS
+// ------------------------------------------------------------
+
+// A hand's total and whether it is soft (an ace counted as 11):
+// {total, soft}.
+bqTot(toL)
+BEGIN
+  LOCAL toI, toT, toA, toV;
+  toT := 0; toA := 0;
+  FOR toI FROM 1 TO SIZE(toL) DO
+    toV := MIN(toL(toI), 10);
+    toT := toT + toV;
+    IF toV == 1 THEN toA := 1; END;
+  END;
+  IF toA == 1 AND toT + 10 <= 21 THEN RETURN {toT + 10, 1}; END;
+  RETURN {toT, 0};
+END;
+
+// A card's name: A, 2 to 10, J, Q, K.
+bqRk(rkR)
+BEGIN
+  IF rkR == 1 THEN RETURN "A"; END;
+  IF rkR == 11 THEN RETURN "J"; END;
+  IF rkR == 12 THEN RETURN "Q"; END;
+  IF rkR == 13 THEN RETURN "K"; END;
+  RETURN STRING(rkR, 2, 0);
+END;
+
+// A small filled disc, an octagon.
+bqDot(dtX, dtY, dtR, dtC)
+BEGIN
+  LOCAL dtH;
+  dtH := dtR * 0.7;
+  FILLPOLY_P(G1, {{dtX - dtR, dtY}, {dtX - dtH, dtY - dtH}, {dtX, dtY - dtR}, {dtX + dtH, dtY - dtH},
+    {dtX + dtR, dtY}, {dtX + dtH, dtY + dtH}, {dtX, dtY + dtR}, {dtX - dtH, dtY + dtH}}, dtC);
+END;
+
+// A suit's pip at (x, y): 1 spades, 2 hearts, 3 diamonds, 4 clubs.
+bqPip(piX, piY, piS)
+BEGIN
+  IF piS == 2 THEN
+    bqDot(piX - 3, piY - 2, 3, bqRED); bqDot(piX + 3, piY - 2, 3, bqRED);
+    FILLPOLY_P(G1, {{piX - 6, piY - 1}, {piX + 6, piY - 1}, {piX, piY + 6}}, bqRED);
+  END;
+  IF piS == 3 THEN
+    FILLPOLY_P(G1, {{piX, piY - 7}, {piX + 5, piY}, {piX, piY + 7}, {piX - 5, piY}}, bqRED);
+  END;
+  IF piS == 1 THEN
+    bqDot(piX - 3, piY + 1, 3, bqBLK); bqDot(piX + 3, piY + 1, 3, bqBLK);
+    FILLPOLY_P(G1, {{piX - 6, piY}, {piX + 6, piY}, {piX, piY - 7}}, bqBLK);
+    RECT_P(G1, piX - 1, piY + 2, piX + 1, piY + 6, bqBLK, bqBLK);
+  END;
+  IF piS == 4 THEN
+    bqDot(piX, piY - 3, 3, bqBLK); bqDot(piX - 3, piY + 1, 3, bqBLK); bqDot(piX + 3, piY + 1, 3, bqBLK);
+    RECT_P(G1, piX - 1, piY + 2, piX + 1, piY + 6, bqBLK, bqBLK);
+  END;
+END;
+
+// A card, 34 by 48 pixels, at (x, y): face up, or its back.
+bqCard(cdX, cdY, cdR, cdS, cdUp)
+BEGIN
+  LOCAL cdC, cdT;
+  IF cdUp == 0 THEN
+    RECT_P(G1, cdX, cdY, cdX + 33, cdY + 47, bqWHT, #2850B4h);
+    RECT_P(G1, cdX + 3, cdY + 3, cdX + 30, cdY + 44, #A0B4E6h, #2850B4h);
+    RETURN 0;
+  END;
+  RECT_P(G1, cdX, cdY, cdX + 33, cdY + 47, bqGRAY, bqWHT);
+  cdC := bqBLK;
+  IF cdS == 2 OR cdS == 3 THEN cdC := bqRED; END;
+  cdT := bqRk(cdR);
+  TEXTOUT_P(cdT, G1, cdX + 3, cdY + 2, 2, cdC, 28);
+  bqPip(cdX + 17, cdY + 30, cdS);
+END;
+
+// A hand of cards from x = 10, spread to fit 300 pixels.
+bqHandDraw(hdL, hdS, hdY, hdHide)
+BEGIN
+  LOCAL hdI, hdN, hdStp;
+  hdN := SIZE(hdL);
+  hdStp := 40;
+  IF hdN > 1 THEN hdStp := MIN(40, IP(266 / (hdN - 1))); END;
+  FOR hdI FROM 1 TO hdN DO
+    bqCard(10 + hdStp * (hdI - 1), hdY, hdL(hdI), hdS(hdI), IFTE(hdHide == 1 AND hdI == 2, 0, 1));
+  END;
+END;
+
+// A new card for a hand: a rank and a suit, from the endless shoe.
+bqNewCard()
+BEGIN
+  RETURN {RANDINT(1, 13), RANDINT(1, 4)};
+END;
+
+
+// ------------------------------------------------------------
+// BASIC STRATEGY
+// ------------------------------------------------------------
+
+// The best action for these rules: 1 hit, 2 stand, 3 double.  The
+// tables give it for every total and every dealer's card; where
+// doubling is not allowed (after the first two cards, or without the
+// chips), the tables "L" give the best of hit and stand.
+bqBasic(bsCan)
+BEGIN
+  LOCAL bsT, bsU, bsC, bsS;
+  bsT := bqTot(bqYou);
+  IF bsT(1) >= 21 THEN RETURN 2; END;
+  bsU := MIN(bqDlr(1), 10) - 1;
+  IF bsU == 0 THEN bsU := 10; END;
+  IF bsT(2) == 1 THEN
+    bsS := IFTE(bsCan == 1, bqSoft(bsT(1) - 12), bqSoftL(bsT(1) - 12));
+  ELSE
+    IF bsT(1) < 5 THEN RETURN 1; END;
+    bsS := IFTE(bsCan == 1, bqHard(bsT(1) - 4), bqHardL(bsT(1) - 4));
+  END;
+  bsC := MID(bsS, bsU, 1);
+  IF bsC == "H" THEN RETURN 1; END;
+  IF bsC == "S" THEN RETURN 2; END;
+  RETURN 3;
+END;
+
+// 1 if this hand may double now: two cards, and the chips for it.
+bqCanDbl()
+BEGIN
+  IF SIZE(bqYou) == 2 AND bqChips >= 2 * bqBetA THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// A decision is counted, and whether it was the book's.
+bqTally(tlA)
+BEGIN
+  bqDec := bqDec + 1;
+  IF bqBasic(bqCanDbl()) == tlA THEN bqBook := bqBook + 1; END;
+END;
+
+
+// ------------------------------------------------------------
+// THE TABLE
+// ------------------------------------------------------------
+
+// A total as words: "15", "soft 17", "bust (24)", "blackjack".
+bqTotS(tsL)
+BEGIN
+  LOCAL tsT;
+  tsT := bqTot(tsL);
+  IF tsT(1) > 21 THEN RETURN "bust (" + STRING(tsT(1), 2, 0) + ")"; END;
+  IF tsT(1) == 21 AND SIZE(tsL) == 2 THEN RETURN "blackjack"; END;
+  IF tsT(2) == 1 THEN RETURN "soft " + STRING(tsT(1), 2, 0); END;
+  RETURN STRING(tsT(1), 2, 0);
+END;
+
+// Chips as text: a half chip shows its decimal.
+bqCh(chV)
+BEGIN
+  IF FP(chV) == 0 THEN RETURN bqF(chV, 0); END;
+  RETURN bqF(chV, 1);
+END;
+
+// Chips with their sign, a half chip with its decimal.
+bqSgC(scV)
+BEGIN
+  IF FP(scV) == 0 THEN RETURN bqSg(scV, 0); END;
+  RETURN bqSg(scV, 1);
+END;
+
+// The table, into G1, and onto the screen.
+bqTable()
+BEGIN
+  LOCAL tbS, tbE;
+  DIMGROB_P(G1, 320, 240, bqWHT);
+  TEXTOUT_P("Blackjack", G1, 6, 2, 2, bqBLUE, 110);
+  tbS := "Chips " + bqCh(bqChips) + "   Bet " + bqF(bqBetA, 0);
+  TEXTOUT_P(tbS, G1, 314 - bqTW(tbS), 5, 1, bqORNG, bqTW(tbS) + 4);
+  RECT_P(G1, 0, 20, 319, 184, bqFELT, bqFELT);
+  // ---- the dealer ----
+  IF SIZE(bqDlr) > 0 THEN
+    tbS := "Dealer: " + bqTotS(bqDlr);
+    IF bqHole == 1 THEN tbS := "Dealer shows " + bqRk(bqDlr(1)); END;
+    TEXTOUT_P(tbS, G1, 10, 23, 1, bqWHT, 300);
+    bqHandDraw(bqDlr, bqDlrS, 36, bqHole);
+    TEXTOUT_P("You: " + bqTotS(bqYou), G1, 10, 88, 1, bqWHT, 300);
+    bqHandDraw(bqYou, bqYouS, 101, 0);
+  ELSE
+    TEXTOUT_P("Tap Deal for your first hand.", G1, 10, 80, 2, bqWHT, 300);
+  END;
+  IF DIM(bqRes) > 0 AND bqSt == 0 THEN TEXTOUT_P(bqRes, G1, 10, 155, 2, bqResC, 300); END;
+  IF bqSt == 1 THEN TEXTOUT_P("Your turn: Hit, Stand or Double.", G1, 10, 155, 2, #FFF07Ch, 300); END;
+  // ---- the numbers ----
+  TEXTOUT_P("Hands " + bqF(bqHands, 0) + "   Chips bet " + bqF(bqBetT, 0) + "   Your net " + bqSgC(bqChips - 100), G1, 6, 189, 1, bqBLK, 308);
+  IF DIM(bqNote) > 0 THEN
+    TEXTOUT_P(bqNote, G1, 6, 203, 1, bqORNG, 308);
+  ELSE
+    tbE := bqEV(1) * bqBetT;
+    TEXTOUT_P("Basic strategy expects " + bqSg(tbE, 2) + " chips on those bets.", G1, 6, 203, 1, bqMAG, 308);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF bqSt == 1 THEN
+    DRAWMENU({"Hit", "Stand", "Double", "Hint", "", "Menu"});
+  ELSE
+    DRAWMENU({"Deal", "Bet", "Hands", "Many", "Help", "Menu"});
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// A HAND
+// ------------------------------------------------------------
+
+// The hand is over: k is the net in bets as 1 to 6 (-2, -1, 0, +1,
+// +1.5, +2); the chips change, and the record counts it.
+bqSettle(seK, seS)
+BEGIN
+  LOCAL seV, seL;
+  seL := bqDist(2);
+  seV := seL(seK);
+  bqChips := bqChips + seV * bqBetA;
+  bqOut(seK) := bqOut(seK) + 1;
+  bqHands := bqHands + 1;
+  bqBetT := bqBetT + bqBetA;
+  bqSt := 0; bqHole := 0;
+  bqRes := seS;
+  IF seV > 0 THEN
+    bqRes := seS + " You win " + bqCh(seV * bqBetA) + ".";
+    bqResC := #FFF07Ch;
+  END;
+  IF seV < 0 THEN
+    bqRes := seS + " You lose " + bqCh(-seV * bqBetA) + ".";
+    bqResC := #FFC8C8h;
+  END;
+  IF seV == 0 THEN bqRes := seS + " A push."; bqResC := bqWHT; END;
+END;
+
+// The dealer turns the hole card and draws to 17, a card at a time on
+// the screen; then the hand is settled.  dlM is 1, or 2 for a double.
+bqDealer(dlM)
+BEGIN
+  LOCAL dlC, dlP, dlD, dlK;
+  bqHole := 0;
+  dlP := bqTot(bqYou);
+  bqTable();
+  WAIT(0.4);
+  dlD := bqTot(bqDlr);
+  WHILE dlD(1) < 17 DO
+    dlC := bqNewCard();
+    bqDlr := CONCAT(bqDlr, {dlC(1)}); bqDlrS := CONCAT(bqDlrS, {dlC(2)});
+    bqTable();
+    WAIT(0.4);
+    dlD := bqTot(bqDlr);
+  END;
+  IF dlD(1) > 21 THEN
+    bqSettle(IFTE(dlM == 2, 6, 4), "The dealer busts.");
+    RETURN 0;
+  END;
+  IF dlP(1) > dlD(1) THEN bqSettle(IFTE(dlM == 2, 6, 4), "Your " + STRING(dlP(1), 2, 0) + " beats " + STRING(dlD(1), 2, 0) + "."); RETURN 0; END;
+  IF dlP(1) < dlD(1) THEN bqSettle(IFTE(dlM == 2, 1, 2), "The dealer's " + STRING(dlD(1), 2, 0) + " beats " + STRING(dlP(1), 2, 0) + "."); RETURN 0; END;
+  bqSettle(3, "Both " + STRING(dlP(1), 2, 0) + ".");
+END;
+
+// A new hand: two cards each, and a check for blackjack.
+bqDeal()
+BEGIN
+  LOCAL dpA, dpB, dpC, dpD, dpPB, dpDB;
+  LOCAL dpT, dpU;
+  IF bqChips < 1 THEN bqNote := "No chips left: Menu, then Start a new game."; RETURN 0; END;
+  IF bqBetA > bqChips THEN bqNote := "The bet is more than your chips: tap Bet."; RETURN 0; END;
+  IF bqHands >= 99999 THEN bqNote := "99,999 hands: Menu, then Start a new game."; RETURN 0; END;
+  IF bqChips >= 1000000 THEN bqNote := "You broke the bank, 1,000,000 chips: a new game?"; RETURN 0; END;
+  dpA := bqNewCard(); dpB := bqNewCard(); dpC := bqNewCard(); dpD := bqNewCard();
+  bqYou := {dpA(1), dpC(1)}; bqYouS := {dpA(2), dpC(2)};
+  bqDlr := {dpB(1), dpD(1)}; bqDlrS := {dpB(2), dpD(2)};
+  bqHole := 1; bqSt := 1; bqRes := "";
+  dpT := bqTot(bqYou); dpU := bqTot(bqDlr);
+  dpPB := IFTE(dpT(1) == 21, 1, 0);
+  dpDB := IFTE(dpU(1) == 21, 1, 0);
+  IF dpPB == 1 THEN bqBJs := bqBJs + 1; END;
+  IF dpDB == 1 THEN
+    bqHole := 0;
+    IF dpPB == 1 THEN bqSettle(3, "Two blackjacks."); ELSE bqSettle(2, "The dealer has blackjack."); END;
+    RETURN 1;
+  END;
+  IF dpPB == 1 THEN bqHole := 0; bqSettle(5, "Blackjack, paid 3 to 2!"); RETURN 1; END;
+  IF MIN(bqDlr(1), 10) == 1 OR MIN(bqDlr(1), 10) == 10 THEN bqNote := "The dealer checked for blackjack: none."; END;
+  RETURN 1;
+END;
+
+bqHit()
+BEGIN
+  LOCAL htC, htT;
+  bqTally(1);
+  htC := bqNewCard();
+  bqYou := CONCAT(bqYou, {htC(1)}); bqYouS := CONCAT(bqYouS, {htC(2)});
+  htT := bqTot(bqYou);
+  IF htT(1) > 21 THEN bqHole := 0; bqSettle(2, "You bust."); RETURN 0; END;
+  IF htT(1) == 21 THEN bqNote := "21: you stand."; bqDealer(1); END;
+END;
+
+bqStand()
+BEGIN
+  bqTally(2);
+  bqDealer(1);
+END;
+
+bqDouble()
+BEGIN
+  LOCAL dbC, dbT;
+  IF SIZE(bqYou) <> 2 THEN bqNote := "You can double only on your first two cards."; RETURN 0; END;
+  IF bqChips < 2 * bqBetA THEN bqNote := "Doubling needs " + bqF(2 * bqBetA, 0) + " chips: hit or stand."; RETURN 0; END;
+  bqTally(3);
+  dbC := bqNewCard();
+  bqYou := CONCAT(bqYou, {dbC(1)}); bqYouS := CONCAT(bqYouS, {dbC(2)});
+  dbT := bqTot(bqYou);
+  IF dbT(1) > 21 THEN bqHole := 0; bqSettle(1, "You doubled and bust."); RETURN 0; END;
+  bqDealer(2);
+END;
+
+bqHint()
+BEGIN
+  LOCAL hnA;
+  hnA := bqBasic(bqCanDbl());
+  IF hnA == 1 THEN bqNote := "Basic strategy says: hit."; END;
+  IF hnA == 2 THEN bqNote := "Basic strategy says: stand."; END;
+  IF hnA == 3 THEN bqNote := "Basic strategy says: double."; END;
+END;
+
+// The bet, from a form: a whole number of chips from 1 to 100.
+bqChooseBet()
+BEGIN
+  LOCAL cbS, cbOK;
+  cbS := bqBetA;
+  cbOK := INPUT({{cbS,[0]}}, "Bet", {"Chips:"}, {"A whole number from 1 to 100"});
+  bqAfter();
+  IF cbOK == 0 THEN RETURN 0; END;
+  IF cbS < 1 OR cbS > 100 OR FP(cbS) <> 0 THEN
+    bqMsg("The bet must be a whole number of chips from 1 to 100, so it was not changed.");
+    RETURN 0;
+  END;
+  bqBetA := cbS;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+bqHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  bqPage("Blackjack help 1/9: The game", bqBLUE, bqLBLU);
+  bqLn("Get closer to 21 than the dealer without going over.  Cards", 30, bqBLK);
+  bqLn("2 to 10 count their number, J, Q and K count 10, and an ace", 43, bqBLK);
+  bqLn("counts 1 or 11 (a soft hand counts its ace as 11).", 56, bqBLK);
+  bqLn("Tap Deal.  You see one of the dealer's cards.  Hit takes a", 74, bqBLUE);
+  bqLn("card, Stand stops, and Double doubles the bet for one more", 87, bqBLUE);
+  bqLn("card, on your first two cards only.  Over 21 is a bust.", 100, bqBLUE);
+  bqLn("The dealer draws to 17 and stands on every 17.  A win pays", 118, bqGRN);
+  bqLn("1 to 1, and blackjack (an ace and a ten-card) pays 3 to 2.", 131, bqGRN);
+  bqLn("This table has an endless shoe (every card is as likely as", 149, bqBLK);
+  bqLn("in a full deck, every time), and no splitting, surrender", 162, bqBLK);
+  bqLn("or insurance.  Hint shows what basic strategy would do.", 175, bqBLK);
+  hpK := bqPgEnd("1/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  bqPage("2/9: Why the casino comes out ahead", bqMAG, bqWHT);
+  bqLn("Here is the reason the casino always comes out ahead in the", 30, bqBLK);
+  bqLn("long run: you play first.  If you bust, you lose at once,", 43, bqBLK);
+  bqLn("even if the dealer would have busted too.", 56, bqBLK);
+%%WHY%%
+  hpK := bqPgEnd("2/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3: Roger's coin-toss casino ----
+  bqPage("3/9: A casino with only a coin", bqMAG, #FFF0DCh);
+  bqLn("Say you bet $1 on heads and your friend bets $1 on tails.", 30, bqBLK);
+  bqLn("A casino can take its cut in many ways.  Here are three:", 43, bqBLK);
+  bqLn("The rake: heads comes up, so you keep your $1, but you get", 61, bqBLUE);
+  bqLn("only 90 cents of hers, and 10 cents goes to the house.", 74, bqBLUE);
+  bqLn("The ante: each of you puts down 10 cents just to make the", 92, bqGRN);
+  bqLn("bet, and the house keeps both, whoever wins.", 105, bqGRN);
+  bqLn("The vig: you win her $1, but you pay the house 10% of your", 123, bqORNG);
+  bqLn("winnings, 10 cents.  A sportsbook makes the loser pay: you", 136, bqORNG);
+  bqLn("each lay $1.10 to win $1, and the house keeps 10 cents.", 149, bqORNG);
+  bqLn("The house risks nothing and pays off no bet: it collects a", 167, bqMAG);
+  bqLn("service fee on other people's money.  For each $1 toss, you", 180, bqMAG);
+  bqLn("lose 5, 10 or 5 cents on average.  At blackjack the house", 193, bqMAG);
+  bqLn("pays the bets, and its fee is that you must play first.", 206, bqMAG);
+  hpK := bqPgEnd("3/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  bqPage("4/9: The long run", bqMAG, bqWHT);
+%%LONGRUN%%
+  hpK := bqPgEnd("4/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  bqPage("5/9: Basic strategy and your hands", bqBLUE, bqWHT);
+%%BASIC%%
+  hpK := bqPgEnd("5/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  bqPage("6/9: Many players and the normal curve", bqBLUE, bqWHT);
+  bqLn("Many players lets hundreds of players play many hands each,", 30, bqBLK);
+  bqLn("with 1 chip a hand and the strategy you choose in Set, and", 43, bqBLK);
+  bqLn("draws a histogram of their nets: green bars for players", 56, bqBLK);
+  bqLn("ahead, red for players behind.  Black is break-even, the", 69, bqBLK);
+  bqLn("dashed line the expected net, blue the players' average.", 82, bqBLK);
+  bqLn("A player's net is the sum of many hands' nets, so by the", 100, bqMAG);
+  bqLn("central limit theorem the histogram looks like a normal", 113, bqMAG);
+  bqLn("curve, centered at n times the expected value of a hand,", 126, bqMAG);
+  bqLn("with an SD of " + CHAR(8730) + "n times a hand's SD.  The normal curve then", 139, bqMAG);
+  bqLn("gives the probability of coming out ahead, shown beside the", 152, bqMAG);
+  bqLn("players who did.  The 95% confidence interval (CI) for the", 165, bqMAG);
+  bqLn("average holds the expected net in about 95 runs in 100.", 178, bqMAG);
+  hpK := bqPgEnd("6/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  bqPage("7/9: A little history", bqORNG, #FFF0DCh);
+  bqLn("In September 1956 four soldiers at the Aberdeen Proving", 30, bqBLK);
+  bqLn("Ground, Roger Baldwin, Wilbert Cantey, Herbert Maisel and", 43, bqBLK);
+  bqLn("James McDermott, published The Optimum Strategy in", 56, bqBLK);
+  bqLn("Blackjack in the Journal of the American Statistical", 69, bqBLK);
+  bqLn("Association, worked out on desk calculators: the first", 82, bqBLK);
+  bqLn("basic strategy.  Edward Thorp read it, played in Las Vegas", 95, bqBLK);
+  bqLn("in 1958, and went on to his book Beat the Dealer.", 108, bqBLK);
+  bqLn("This game's endless shoe has no memory, so counting the", 126, bqBLUE);
+  bqLn("cards cannot help here: every hand is a new one.", 139, bqBLUE);
+  bqLn("This game was written new from the rules of blackjack, which", 157, bqGRAY);
+  bqLn("belong to everyone.  It is a bonus for a statistics class,", 170, bqGRAY);
+  bqLn("just for fun: no money, and no advice to gamble.", 183, bqGRAY);
+  hpK := bqPgEnd("7/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+%%ORIGINS%%%%GOSSET%%  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// YOUR HANDS: a histogram of your nets beside basic strategy's
+// ------------------------------------------------------------
+
+bqRecDraw()
+BEGIN
+  LOCAL rdI, rdX, rdH, rdTop, rdY, rdS;
+  LOCAL rdM, rdNms, rdP, rdB, rdStp, rdNt;
+  LOCAL rdV;
+  rdP := bqDist(1); rdV := bqDist(2);
+  DIMGROB_P(G1, 320, 240, bqWHT);
+  TEXTOUT_P("Your hands: " + bqPl(bqHands, "hand"), G1, 6, 2, 2, bqBLUE, 308);
+  TEXTOUT_P("Blue: your proportion of each net.  Black: basic strategy's.", G1, 6, 20, 1, bqGRAY, 308);
+  rdNms := {"Lose 2", "Lose 1", "Push", "Win 1", "BJ 1.5", "Win 2"};
+  // ---- the top of the chart, in percent ----
+  rdTop := 100 * MAX(bqDist(1));
+  IF bqHands > 0 THEN rdTop := MAX(rdTop, 100 * MAX(bqOut) / bqHands); END;
+  rdStp := bqNice(rdTop);
+  rdNt := CEILING(rdTop / rdStp);
+  rdTop := rdNt * rdStp;
+  FOR rdI FROM 0 TO rdNt DO
+    rdY := 140 - IP(100 * rdI * rdStp / rdTop + 0.5);
+    LINE_P(G1, 40, rdY, 310, rdY, bqGRID);
+    rdS := bqF(rdI * rdStp, 0) + "%";
+    TEXTOUT_P(rdS, G1, 37 - bqTW(rdS), rdY - 5, 1, bqGRAY, 36);
+  END;
+  FOR rdI FROM 1 TO 6 DO
+    rdX := 44 + 45 * (rdI - 1);
+    IF bqHands > 0 THEN
+      rdH := IP(100 * (100 * bqOut(rdI) / bqHands) / rdTop + 0.5);
+      IF rdH > 0 THEN RECT_P(G1, rdX + 6, 140 - rdH, rdX + 34, 140, bqBLUE, bqBLUE); END;
+    END;
+    rdY := 140 - IP(100 * (100 * rdP(rdI)) / rdTop + 0.5);
+    RECT_P(G1, rdX + 2, rdY - 1, rdX + 38, rdY + 1, bqBLK, bqBLK);
+    rdS := rdNms(rdI);
+    TEXTOUT_P(rdS, G1, rdX + 20 - IP(bqTW(rdS) / 2), 143, 1, bqBLK, 44);
+  END;
+  LINE_P(G1, 40, 140, 310, 140, bqBLK);
+  IF bqHands == 0 THEN
+    TEXTOUT_P("No hands yet: play a few, then come back.", G1, 6, 160, 1, bqBLK, 308);
+  ELSE
+    rdM := 0;
+    FOR rdI FROM 1 TO 6 DO rdM := rdM + rdV(rdI) * bqOut(rdI); END;
+    rdM := rdM / bqHands;
+    TEXTOUT_P("Your average net a hand: " + bqSg(rdM, 3) + " bets; basic strategy: " + bqSg(bqEV(1), 4) + ".", G1, 6, 160, 1, bqBLK, 308);
+    rdB := 0;
+    IF bqDec > 0 THEN rdB := bqBook; END;
+    TEXTOUT_P("You played by the book " + bqF(rdB, 0) + " of " + bqPl(bqDec, "decision") + " (" + bqPc(rdB, bqDec) + ").", G1, 6, 173, 1, bqBLUE, 308);
+    TEXTOUT_P("Blackjacks: " + bqF(bqBJs, 0) + " of " + bqPl(bqHands, "hand") + " (" + bqPc(bqBJs, bqHands) + "); probability 4.73%.", G1, 6, 186, 1, bqGRN, 308);
+  END;
+  TEXTOUT_P("With few hands the blue bars wander far from the black.", G1, 6, 203, 1, bqGRAY, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "Help", "Back"});
+END;
+
+bqRecord()
+BEGIN
+  LOCAL rcGo, rcA;
+  rcGo := 1;
+  WHILE rcGo == 1 DO
+    bqRecDraw();
+    rcA := bqAct();
+    IF rcA == 5 THEN bqHelp(); END;
+    IF rcA == 6 OR rcA == 7 THEN rcGo := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MANY PLAYERS: a histogram of how each one came out
+// ------------------------------------------------------------
+
+// The players play: each hand's net is drawn from the strategy's exact
+// distribution.  The nets are kept in half chips, so they are whole
+// numbers.  Esc stops early, after 20 players or more.
+bqManyRun()
+BEGIN
+  LOCAL mrI, mrJ, mrK, mrU, mrN, mrEsc;
+  LOCAL mrC, mrV;
+  mrC := bqDist(bqMS + 3);
+  mrV := bqDist(3);
+  bqMD := bqZeros(bqMP);
+  bqMK := 0; mrEsc := 0;
+  RECT_P(G0, 0, 0, 319, 239, bqWHT, bqWHT);
+  FOR mrI FROM 1 TO bqMP DO
+    IF mrI MOD 20 == 1 THEN
+      bqBusy("Player " + bqF(mrI, 0) + " of " + bqF(bqMP, 0) + " is playing.  Esc stops.");
+      mrK := GETKEY;
+      IF mrK == 4 THEN mrEsc := 1; END;
+    END;
+    IF mrEsc == 1 AND mrI > 20 THEN BREAK; END;
+    mrN := 0;
+    FOR mrJ FROM 1 TO bqMH DO
+      mrU := RANDOM;
+      mrK := 1;
+      WHILE mrU > mrC(mrK) DO mrK := mrK + 1; END;
+      mrN := mrN + mrV(mrK);
+    END;
+    bqMD(mrI) := mrN;
+    bqMK := mrI;
+  END;
+  IF bqMK < bqMP THEN bqMD := SUB(bqMD, 1, bqMK); END;
+  bqAfter();
+END;
+
+bqManyDraw()
+BEGIN
+  LOCAL mdI, mdK, mdLo, mdHi, mdJ, mdNb;
+  LOCAL mdV, mdBin, mdTop, mdStp, mdNt, mdX;
+  LOCAL mdX2, mdY, mdS, mdC, mdM, mdSd;
+  LOCAL mdE, mdA, mdP, mdHw, mdVlo, mdVhi;
+  LOCAL mdZ;
+  DIMGROB_P(G1, 320, 240, bqWHT);
+  TEXTOUT_P("Many players: " + bqPl(bqMK, "player"), G1, 6, 2, 2, bqBLUE, 308);
+  TEXTOUT_P("Each played " + bqPl(bqMH, "hand") + " of 1 chip: " + bqNames(bqMS) + ".", G1, 6, 20, 1, bqGRAY, 308);
+  // ---- the nets, in half chips, in bins of mdJ half chips ----
+  mdLo := MIN(bqMD); mdHi := MAX(bqMD);
+  mdJ := CEILING((mdHi - mdLo + 1) / 40);
+  mdNb := CEILING((mdHi - mdLo + 1) / mdJ);
+  mdBin := bqZeros(mdNb);
+  FOR mdI FROM 1 TO bqMK DO
+    mdK := IP((bqMD(mdI) - mdLo) / mdJ) + 1;
+    mdBin(mdK) := mdBin(mdK) + 1;
+  END;
+  // ---- the average, its SD from a second pass, the 95% CI, in chips ----
+  mdM := 0;
+  FOR mdI FROM 1 TO bqMK DO mdM := mdM + bqMD(mdI) / 2; END;
+  mdM := mdM / bqMK;
+  mdSd := 0;
+  FOR mdI FROM 1 TO bqMK DO mdSd := mdSd + (bqMD(mdI) / 2 - mdM) ^ 2; END;
+  mdSd := (MAX(0, mdSd) / (bqMK - 1)) ^ 0.5;
+  mdHw := 1.959964 * mdSd / bqMK ^ 0.5;
+  mdE := bqMH * bqEV(bqMS);
+  // ---- the scale, in chips ----
+  mdVlo := mdLo / 2 - 0.25;
+  mdVhi := (mdLo + mdNb * mdJ - 1) / 2 + 0.25;
+  mdVlo := MIN(mdVlo, MIN(0, mdE) - 1);
+  mdVhi := MAX(mdVhi, MAX(0, mdE) + 1);
+  mdTop := MAX(MAX(mdBin), 4);
+  mdStp := bqNice(mdTop);
+  mdNt := CEILING(mdTop / mdStp);
+  mdTop := mdNt * mdStp;
+  FOR mdI FROM 0 TO mdNt DO
+    mdY := 140 - IP(100 * mdI * mdStp / mdTop + 0.5);
+    LINE_P(G1, 34, mdY, 310, mdY, bqGRID);
+    mdS := bqF(mdI * mdStp, 0);
+    TEXTOUT_P(mdS, G1, 31 - bqTW(mdS), mdY - 5, 1, bqGRAY, 30);
+  END;
+  FOR mdI FROM 1 TO mdNb DO
+    IF mdBin(mdI) > 0 THEN
+      mdK := mdLo + (mdI - 1) * mdJ;
+      mdV := mdK / 2;
+      mdX := 34 + IP(276 * (mdV - 0.25 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+      mdX2 := 34 + IP(276 * ((mdK + mdJ - 1) / 2 + 0.25 - mdVlo) / (mdVhi - mdVlo) + 0.5) - 1;
+      IF mdX2 < mdX THEN mdX2 := mdX; END;
+      mdC := bqGRAY;
+      IF mdV > 0 THEN mdC := bqGRN; END;
+      IF (mdK + mdJ - 1) / 2 < 0 THEN mdC := bqRED; END;
+      mdY := 140 - IP(100 * mdBin(mdI) / mdTop + 0.5);
+      RECT_P(G1, mdX, mdY, mdX2, 140, mdC, mdC);
+    END;
+  END;
+  LINE_P(G1, 34, 140, 310, 140, bqBLK);
+  mdX := 34 + IP(276 * (0 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, bqBLK);
+  TEXTOUT_P("0", G1, mdX - 2, 143, 1, bqBLK, 8);
+  mdX := 34 + IP(276 * (mdE - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  FOR mdY FROM 38 TO 136 STEP 6 DO LINE_P(G1, mdX, mdY, mdX, mdY + 3, bqMAG); END;
+  mdX := 34 + IP(276 * (mdM - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, bqBLUE);
+  mdS := bqSg(mdVlo, 0);
+  TEXTOUT_P(mdS, G1, 34, 154, 1, bqGRAY, 60);
+  mdS := bqSg(mdVhi, 0) + " chips";
+  TEXTOUT_P(mdS, G1, 310 - bqTW(mdS), 154, 1, bqGRAY, 100);
+  TEXTOUT_P("Average net " + bqSg(mdM, 2) + "; 95% CI " + bqSg(mdM - mdHw, 2) + " to " + bqSg(mdM + mdHw, 2), G1, 6, 167, 1, bqBLUE, 308);
+  mdS := "; the CI holds it.";
+  IF mdE < mdM - mdHw OR mdE > mdM + mdHw THEN mdS := "; the CI misses it."; END;
+  TEXTOUT_P("Expected net " + bqSg(mdE, 2) + " (dashed)" + mdS, G1, 6, 180, 1, bqMAG, 308);
+  // ---- ahead: a net of half a chip or more; the normal curve's
+  //      probability, with half of a half chip for continuity ----
+  mdA := 0;
+  FOR mdI FROM 1 TO bqMK DO
+    IF bqMD(mdI) > 0 THEN mdA := mdA + 1; END;
+  END;
+  mdZ := (mdE - 0.25) / (bqSD(bqMS) * bqMH ^ 0.5);
+  mdP := NORMALD_CDF(0, 1, mdZ);
+  TEXTOUT_P("Ahead: " + bqF(mdA, 0) + " of " + bqF(bqMK, 0) + " (" + bqPc(mdA, bqMK) + "); the normal curve: " + bqPr(mdP), G1, 6, 193, 1, bqGRN, 308);
+  TEXTOUT_P("Try the three strategies in Set, and more hands.", G1, 6, 206, 1, bqGRAY, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
+END;
+
+// The strategy from a menu, then the players and the hands.  Nothing
+// changes unless every value is allowed.
+bqManySet()
+BEGIN
+  LOCAL msI, msP, msH, msOK;
+  msI := 0;
+  CHOOSE(msI, "Each player's strategy", {"Basic strategy (the book)", "Copy the dealer", "Never bust"});
+  bqAfter();
+  IF msI == 0 THEN RETURN 0; END;
+  msP := bqMP; msH := bqMH;
+  msOK := INPUT({{msP,[0]},{msH,[0]}}, "Many players", {"Players:", "Hands:"},
+    {"From 20 to 500; 200 is usual", "Each player's, from 10 to 200; 50 is usual"});
+  bqAfter();
+  IF msOK == 0 THEN RETURN 0; END;
+  IF msP < 20 OR msP > 500 OR FP(msP) <> 0 THEN
+    bqMsg("The players must be a whole number from 20 to 500, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msH < 10 OR msH > 200 OR FP(msH) <> 0 THEN
+    bqMsg("Each player's hands must be a whole number from 10 to 200, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msP * msH > 20000 THEN
+    bqMsg("The players times their hands must be 20,000 or fewer, to keep the wait short, so nothing was changed.");
+    RETURN 0;
+  END;
+  bqMS := msI; bqMP := msP; bqMH := msH;
+  RETURN 1;
+END;
+
+bqMany()
+BEGIN
+  LOCAL mnGo, mnA;
+  bqManyRun();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    bqManyDraw();
+    mnA := bqAct();
+    IF mnA == 1 OR mnA == 8 THEN bqManyRun(); END;
+    IF mnA == 2 THEN
+      IF bqManySet() == 1 THEN bqManyRun(); END;
+    END;
+    IF mnA == 5 THEN bqHelp(); END;
+    IF mnA == 6 OR mnA == 7 THEN mnGo := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE "WHY", THE SETTINGS, THE MENU AND THE START
+// ------------------------------------------------------------
+
+bqWhy()
+BEGIN
+  LOCAL wyK;
+  bqPage("Why the casino comes out ahead", bqMAG, bqWHT);
+  bqLn("You have bet " + bqPl(bqBetT, "chip") + " in " + bqPl(bqHands, "hand") + ".", 30, bqBLK);
+  bqLn("Your net: " + bqSgC(bqChips - 100) + " chips.", 43, bqBLK);
+  bqLn("Basic strategy expects " + bqSg(bqEV(1) * bqBetT, 2) + " chips on those bets.", 56, bqMAG);
+  bqLn("You play first, and a bust loses at once, even when the", 74, bqBLK);
+  bqLn("dealer would have busted too.  The 3-to-2 blackjack and", 87, bqBLK);
+  bqLn("doubling give some of it back; with the best play the house", 100, bqBLK);
+  bqLn("still keeps " + bqF(-100 * bqEV(1), 2) + "% of every chip bet, on average.", 113, bqBLK);
+  bqLn("Over a few hands, luck is bigger than the edge.  Over many", 131, bqBLUE);
+  bqLn("hands the edge wins, because it grows like the number of", 144, bqBLUE);
+  bqLn("hands, n, and the luck only like " + CHAR(8730) + "n.  The casino plays", 157, bqBLUE);
+  bqLn("millions of hands, so for the casino the result is almost", 170, bqBLUE);
+  bqLn("certain.", 183, bqBLUE);
+  wyK := bqPgEnd("Help pages 2 to 4 say more; tap or key = back");
+END;
+
+// A new game: 100 chips, a bet of 1, no hands.
+bqGame()
+BEGIN
+  bqChips := 100; bqBetA := 1; bqBetH := 1; bqSt := 0;
+  bqYou := {}; bqDlr := {}; bqYouS := {}; bqDlrS := {}; bqHole := 0;
+  bqRes := ""; bqResC := bqWHT;
+  bqHands := 0; bqBetT := 0; bqOut := bqZeros(6); bqBook := 0; bqDec := 0; bqBJs := 0;
+  bqSdOK := 1;
+  IF bqSeed > 0 THEN
+    IFERR RANDSEED(bqSeed); THEN bqSdOK := 0; END;
+  END;
+END;
+
+bqSet()
+BEGIN
+  LOCAL seS, seOK;
+  seS := bqSeed;
+  seOK := INPUT({{seS,[0]}}, "Settings (a new game)", {"Seed:"}, {"From 0 to 9,999; 0 gives new cards every time"});
+  bqAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    bqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  bqSeed := seS;
+  bqGame();
+  bqNote := "A new game with the new seed.";
+  IF bqSdOK == 0 THEN bqNote := "The seed could not be set, so the cards are new."; END;
+  RETURN 1;
+END;
+
+bqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "Blackjack", {"Your hands (a histogram)", "Many players at once", "Why the casino comes out ahead",
+    "Settings: the seed", "Start a new game", "Help", "Quit"});
+  bqAfter();
+  IF muI == 1 THEN bqRecord(); END;
+  IF muI == 2 THEN bqMany(); END;
+  IF muI == 3 THEN bqWhy(); END;
+  IF muI == 4 THEN bqSet(); END;
+  IF muI == 5 THEN
+    IF bqSt == 1 THEN bqNote := "Finish this hand first: Hit, Stand or Double."; RETURN 1; END;
+    bqGame(); bqNote := "A new game: 100 chips again.";
+  END;
+  IF muI == 6 THEN bqHelp(); END;
+  IF muI == 7 THEN
+    IF bqSt == 1 THEN bqNote := "Finish this hand first, or press Esc twice."; RETURN 1; END;
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+bqInit()
+BEGIN
+  bqRED := #D21E1Eh; bqBLK := #000000h; bqGRN := #008C3Ch;
+  bqBLUE := #003CC8h; bqMAG := #C800C8h; bqORNG := #FF4500h;
+  bqGRAY := #5A5A5Ah; bqFOOT := #1E90FFh; bqGRID := #E1E4EBh;
+  bqWHT := #FFFFFFh; bqFELT := #0A6E32h; bqLBLU := #DCE6FFh;
+  bqMn := CHAR(8722);
+  bqNote := "";
+%%TABLES%%
+  bqNames := {"basic strategy", "copy the dealer", "never bust"};
+  bqSeed := 0;
+  bqMP := 200; bqMH := 50; bqMS := 1; bqMK := 0; bqMD := {0};
+  bqGame();
+END;
+
+bqWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, bqWHT);
+  RECT_P(G1, 4, 4, 315, 235, bqFELT, #E6F5EBh);
+  TEXTOUT_P("Blackjack", G1, 14, 10, 3, bqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, bqGRAY, 64);
+  TEXTOUT_P("Just for fun: a bonus, not one of the Statisticles.", G1, 14, 36, 1, bqBLK, 292);
+  TEXTOUT_P("You have 100 chips.  Get closer to 21 than the dealer", G1, 14, 56, 1, bqBLK, 292);
+  TEXTOUT_P("without going over; blackjack pays 3 to 2.", G1, 14, 69, 1, bqBLK, 292);
+  TEXTOUT_P("Hint shows what basic strategy, the best play, would do,", G1, 14, 89, 1, bqMAG, 292);
+  TEXTOUT_P("and the table shows the net it expects: why does the", G1, 14, 102, 1, bqMAG, 292);
+  TEXTOUT_P("casino come out ahead?", G1, 14, 115, 1, bqMAG, 292);
+  TEXTOUT_P("Hands: a histogram of your nets beside the exact ones.", G1, 14, 135, 1, bqBLUE, 292);
+  TEXTOUT_P("Many players: a histogram of how hundreds of players end.", G1, 14, 148, 1, bqBLUE, 292);
+  TEXTOUT_P("No money, and no advice to gamble: just statistics.", G1, 14, 168, 1, bqGRAY, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, bqFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  bqWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the game
+// ------------------------------------------------------------
+EXPORT Blackjack()
+BEGIN
+  LOCAL mnGo, mnA, mnS, mnE;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  bqInit();
+  bqWelcome();
+  mnGo := 1; mnE := 0;
+  WHILE mnGo == 1 DO
+    bqTable();
+    bqNote := "";                      // a note lasts one frame
+    mnA := bqAct();
+    IF bqSt == 1 THEN
+      IF mnA == 1 THEN bqHit(); END;
+      IF mnA == 2 THEN bqStand(); END;
+      IF mnA == 3 THEN bqDouble(); END;
+      IF mnA == 4 THEN bqHint(); END;
+      IF mnA == 7 AND mnE == 1 THEN mnGo := 0; END;
+      IF mnA == 7 AND mnE == 0 THEN bqNote := "Esc again to leave; this hand will not count."; END;
+    ELSE
+      IF mnA == 1 OR mnA == 8 THEN bqDeal(); END;
+      IF mnA == 2 THEN bqChooseBet(); END;
+      IF mnA == 3 THEN bqRecord(); END;
+      IF mnA == 4 THEN bqMany(); END;
+      IF mnA == 5 THEN bqHelp(); END;
+      IF mnA == 7 THEN mnGo := 0; END;
+    END;
+    IF mnA == 6 THEN mnGo := bqMenu(); END;
+    mnE := IFTE(mnA == 7 AND bqSt == 1, 1, 0);   // a second Esc in a hand leaves
+  END;
+  bqMD := {0};
+  mnS := "Blackjack: " + bqPl(bqHands, "hand") + "; chips " + bqCh(bqChips) + "; net " + bqCh(bqChips - 100) + "; basic strategy expects " + bqF(bqEV(1) * bqBetT, 2);
+  RETURN mnS;
+END;
