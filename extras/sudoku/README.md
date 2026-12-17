@@ -32,6 +32,7 @@ Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in 
 | `test/` | The test-only copy described above |
 | `vc_2026-11-26/` | The run on the Virtual Calculator |
 | `vc_2026-12-17/` | Six games on the Virtual Calculator, for My games |
+| `website/` | The three pictures of the Sudoku page on Statisticles.com, as 640 by 480 WebP files made exactly from the captures |
 
 ## Credits
 
