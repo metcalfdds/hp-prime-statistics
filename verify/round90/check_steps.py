@@ -161,11 +161,16 @@ def commas(s):
 
 
 def prime_fixed(x, d):
-    # STRING(x, 2, d) on the Prime: at most 12 significant digits, so fewer decimals as the whole part grows
-    # (scientific from 1E12 and below 10^-d are not reached by the states checked here)
-    assert 10 ** -d <= abs(x) < 1e12 or x == 0
+    """STRING(x, 2, d) as the Prime writes it (Lessons Learned section 3; section 4 of the short rules): d decimals, but
+    at most 12 significant digits, so fewer decimals as the whole part grows; and scientific, with d decimals, the
+    Prime's small capital E and its own minus sign, from 1E12 and for a value below 10^-d."""
+    MINUS, E = '\u2212', '\u1d07'
+    if x != 0 and (abs(x) >= 1e12 or abs(x) < 10 ** -d):
+        m, e = ('%.*e' % (d, x)).split('e')
+        e = int(e)
+        return m.replace('-', MINUS) + E + (MINUS if e < 0 else '') + str(abs(e))
     whole = len('%d' % abs(int(x))) if abs(x) >= 1 else 0
-    return '%.*f' % (max(0, min(d, 12 - whole)), x)
+    return ('%.*f' % (max(0, min(d, 12 - whole)), x)).replace('-', MINUS)
 
 
 def pstr(p):
@@ -178,7 +183,7 @@ h.choose(0)
 r = h.execute('TestChooser()')
 check('H2', r == 'TestChooser: no test looked at', 'script form: h.choose(0) then h.execute: returned %r' % r)
 
-# TBL2X2 in seven states
+# TBL2X2 in eight states: four tables worked out, three refusals and a Cancel
 widest = []
 for label, cells in [('default table', (10, 20, 30, 15)), ('a cell of 0', (0, 12, 7, 9)),
                      ('largest counts', (100000, 0, 0, 100000)), ('large and unequal', (99999, 1, 3, 87654))]:
@@ -186,15 +191,27 @@ for label, cells in [('default table', (10, 20, 30, 15)), ('a cell of 0', (0, 12
     shown = texts(h)
     x2, yt, orr, lo, hi, hh = py_tbl(*map(float, cells))
     p1 = 2 * stats.norm.cdf(-(x2 ** 0.5))
+    py = 2 * stats.norm.cdf(-(yt ** 0.5))
     want = ['a = %s   b = %s' % (commas('%d' % cells[0]), commas('%d' % cells[1])),
             'c = %s   d = %s' % (commas('%d' % cells[2]), commas('%d' % cells[3])),
             '\u03c7\u00b2 = %s (1 df),  %s' % (commas(prime_fixed(x2, 3)), pstr(p1)),
-            'Odds ratio = %s' % commas(prime_fixed(orr, 3))]
+            'Yates \u03c7\u00b2 = %s,  %s' % (commas(prime_fixed(yt, 3)), pstr(py)),
+            'Odds ratio = %s' % commas(prime_fixed(orr, 3)),
+            '95% CI from ' + commas(prime_fixed(lo, 3)),
+            '          to ' + commas(prime_fixed(hi, 3))]
+    note = '(0.5 added to every cell, because a cell was 0)'
     missing = [w for w in want if w not in shown]
+    note_ok = (note in shown) == (hh > 0)
     ret_want = 'Chi-square = %s, %s' % (commas(prime_fixed(x2, 3)), pstr(p1))
-    check('H3 ' + label, not missing and r == ret_want,
-          'cells %s: every number on the screen is Python\'s (chi-square %.3f, %s, OR %.3f), returned %r%s'
-          % (cells, x2, pstr(p1), orr, r, ('; MISSING ' + repr(missing)) if missing else ''))
+    # a check that can fail (Lessons Learned rule 48): one digit changed in a copy of this screen must be reported
+    tampered = [re.sub(r'\d', lambda mo: str((int(mo.group(0)) + 1) % 10), t, count=1) if t.startswith('95% CI from') else t
+                for t in shown]
+    can_fail = any(w not in tampered for w in want)
+    check('H3 ' + label, not missing and note_ok and can_fail and r == ret_want,
+          'cells %s: every number on the screen is Python\'s (chi-square %s, Yates %s, OR %s, CI %s to %s, the note '
+          'on a cell of 0 %s), a digit changed in a copy is reported, returned %r%s'
+          % (cells, prime_fixed(x2, 3), prime_fixed(yt, 3), prime_fixed(orr, 3), prime_fixed(lo, 3), prime_fixed(hi, 3),
+             'shown' if hh > 0 else 'absent', r, ('; MISSING ' + repr(missing)) if missing else ''))
     widest += [t for t in shown]
 for label, cells, sentence in [('a count over 100,000', (100001, 1, 1, 1), 'must be from 0 to 100,000'),
                                ('a count of 2.5', (2.5, 1, 1, 1), 'must be a whole number'),
