@@ -1,0 +1,102 @@
+#pragma mode( separator(.,;) integer(h32) )
+// TwinPrimeLab - count consecutive prime pairs with gap 2.
+// TPPairs: list of twin pairs; TPGaps: list of all consecutive prime gaps.
+// TPData: matrix (x, cumulative twin pairs, cumulative prime count).
+EXPORT TPPairs;
+EXPORT TPGaps;
+EXPORT TPData;
+
+nttwTPHead(nttwv1txt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(nttwv1txt,7,3,2,RGB(255,255,255));
+END;
+
+nttwTPHold()
+BEGIN
+  LOCAL nttwv2waitkey;
+  TEXTOUT_P("Press a key to return",7,222,1,RGB(23,59,85));
+  REPEAT nttwv2waitkey:=GETKEY; UNTIL nttwv2waitkey==-1;
+  nttwv2waitkey:=WAIT(-1);
+END;
+
+nttwTPValid(nttwv3n,nttwv3lo,nttwv3hi)
+BEGIN
+  LOCAL nttwv3valid;
+  nttwv3valid:=0;
+  IFERR
+    nttwv3valid:=(nttwv3n>=nttwv3lo) AND (nttwv3n<=nttwv3hi) AND (nttwv3n==IP(nttwv3n));
+  THEN
+    nttwv3valid:=0;
+  END;
+  RETURN nttwv3valid;
+END;
+
+nttwTPSieve(nttwv4limit)
+BEGIN
+  LOCAL nttwv4mask,nttwv4i,nttwv4j;
+  nttwv4mask:=MAKELIST(1,nttwv4i,1,nttwv4limit,1);
+  nttwv4mask(1):=0;
+  nttwv4i:=2;
+  WHILE nttwv4i*nttwv4i<=nttwv4limit DO
+    IF nttwv4mask(nttwv4i)==1 THEN
+      nttwv4j:=nttwv4i*nttwv4i;
+      WHILE nttwv4j<=nttwv4limit DO
+        nttwv4mask(nttwv4j):=0;
+        nttwv4j:=nttwv4j+nttwv4i;
+      END;
+    END;
+    nttwv4i:=nttwv4i+1;
+  END;
+  RETURN nttwv4mask;
+END;
+
+EXPORT TwinPrimeLab_ChatGPT()
+BEGIN
+  LOCAL nttwv5limit,nttwv5mask,nttwv5i,nttwv5prev,nttwv5g,nttwv5pc;
+  LOCAL nttwv5tc,nttwv5pairs,nttwv5gaps,nttwv5j,nttwv5mat,nttwv5k;
+  LOCAL nttwv5nextx,nttwv5top,nttwv5maxgap,nttwv5maxa,nttwv5xp,nttwv5yp;
+  LOCAL nttwv5xn,nttwv5yn;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  nttwv5limit:=10000;
+  IF INPUT({{nttwv5limit,[0]}},"TwinPrimeLab",{"Upper bound:"},{"3 to 50000"},{10000})==0 THEN RETURN 0; END;
+  IF nttwTPValid(nttwv5limit,3,50000)==0 THEN
+    MSGBOX("Use a whole number from 3 to 50000."); RETURN 0; END;
+  nttwTPHead("Sieve and prime gaps");
+  TEXTOUT_P("Please wait; ON aborts.",7,42,1); WAIT(0.05);
+  nttwv5mask:=nttwTPSieve(nttwv5limit); nttwv5prev:=0; nttwv5pc:=0; nttwv5tc:=0; nttwv5maxgap:=0; nttwv5maxa:=0;
+  nttwv5pairs:={}; nttwv5gaps:={}; nttwv5mat:=MAKEMAT(0,101,3); nttwv5k:=1; nttwv5nextx:=1;
+  FOR nttwv5i FROM 1 TO nttwv5limit DO
+    IF nttwv5mask(nttwv5i)==1 THEN
+      nttwv5pc:=nttwv5pc+1;
+      IF nttwv5prev>0 THEN
+        nttwv5g:=nttwv5i-nttwv5prev; nttwv5gaps:=CONCAT(nttwv5gaps,{nttwv5g});
+        IF nttwv5g==2 THEN nttwv5pairs:=CONCAT(nttwv5pairs,{{nttwv5prev,nttwv5i}}); nttwv5tc:=nttwv5tc+1; END;
+        IF nttwv5g>nttwv5maxgap THEN nttwv5maxgap:=nttwv5g; nttwv5maxa:=nttwv5prev; END;
+      END;
+      nttwv5prev:=nttwv5i;
+    END;
+    WHILE (nttwv5k<=101) AND (nttwv5i>=nttwv5nextx) DO
+      nttwv5mat(nttwv5k,1):=nttwv5nextx; nttwv5mat(nttwv5k,2):=nttwv5tc; nttwv5mat(nttwv5k,3):=nttwv5pc;
+      nttwv5k:=nttwv5k+1; nttwv5nextx:=1+FLOOR((nttwv5limit-1)*(nttwv5k-1)/100);
+    END;
+  END;
+  TPPairs:=nttwv5pairs; TPGaps:=nttwv5gaps; TPData:=nttwv5mat;
+  nttwTPHead("Twin primes");
+  TEXTOUT_P("Primes <= "+STRING(nttwv5limit)+": "+STRING(nttwv5pc),7,31,1);
+  TEXTOUT_P("Twin pairs: "+STRING(nttwv5tc),7,47,1);
+  TEXTOUT_P("Largest gap: "+STRING(nttwv5maxgap)+" after "+STRING(nttwv5maxa),7,63,1);
+  LINE_P(43,83,43,186,RGB(102,102,102)); LINE_P(43,186,309,186,RGB(102,102,102));
+  TEXTOUT_P(STRING(nttwv5tc),2,80,1); TEXTOUT_P("0",29,180,1);
+  nttwv5top:=MAX(nttwv5tc,1); nttwv5xp:=43; nttwv5yp:=186;
+  FOR nttwv5j FROM 1 TO 101 DO
+    nttwv5xn:=43+ROUND(266*(nttwv5mat(nttwv5j,1)-1)/(nttwv5limit-1),0);
+    nttwv5yn:=186-ROUND(103*nttwv5mat(nttwv5j,2)/nttwv5top,0);
+    LINE_P(nttwv5xp,nttwv5yp,nttwv5xn,nttwv5yn,RGB(0,126,135)); nttwv5xp:=nttwv5xn; nttwv5yp:=nttwv5yn;
+  END;
+  TEXTOUT_P("1",43,190,1); TEXTOUT_P(STRING(nttwv5limit),257,190,1);
+  TEXTOUT_P("Twin pairs, both primes <= x",72,205,1);
+  nttwTPHold();
+  RETURN {nttwv5pc,nttwv5tc,nttwv5maxgap,nttwv5maxa};
+END;
