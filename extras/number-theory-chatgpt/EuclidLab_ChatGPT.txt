@@ -1,0 +1,121 @@
+#pragma mode( separator(.,;) integer(h32) )
+// EuclidLab - greatest common divisors, Bezout coefficients,
+// modular inverses and square-and-multiply modular powers.
+// EUSteps rows: {dividend, divisor, quotient, remainder}.
+// EUPower: {base, exponent, modulus, answer, multiplications}.
+EXPORT EUSteps;
+EXPORT EUPower;
+
+nteuEUHead(nteuv1txt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(nteuv1txt,G1,7,3,2,RGB(255,255,255));
+END;
+
+nteuEUHold()
+BEGIN
+  LOCAL nteuv2waitkey;
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT nteuv2waitkey:=GETKEY; UNTIL nteuv2waitkey==-1;
+  nteuv2waitkey:=WAIT(-1);
+  REPEAT nteuv2waitkey:=GETKEY; UNTIL nteuv2waitkey==-1;
+END;
+
+nteuEUValid(nteuv3n,nteuv3lo,nteuv3hi)
+BEGIN
+  LOCAL nteuv3ok;
+  nteuv3ok:=0;
+  IFERR
+    nteuv3ok:=(nteuv3n>=nteuv3lo) AND (nteuv3n<=nteuv3hi) AND (nteuv3n==IP(nteuv3n));
+  THEN nteuv3ok:=0; END;
+  RETURN nteuv3ok;
+END;
+
+nteuEUGCD()
+BEGIN
+  LOCAL nteuv4a,nteuv4b,nteuv4oldr,nteuv4r,nteuv4olds,nteuv4s;
+  LOCAL nteuv4oldt,nteuv4t,nteuv4q,nteuv4tmp,nteuv4rows,nteuv4rr;
+  LOCAL nteuv4i;
+  nteuv4a:=240; nteuv4b:=46;
+  IF INPUT({{nteuv4a,[0]},{nteuv4b,[0]}},"Extended Euclid",{"a:","b:"},
+    {"1 to 1000000","1 to 1000000"},{240,46})==0 THEN RETURN 0; END;
+  IF (nteuEUValid(nteuv4a,1,1000000)==0) OR (nteuEUValid(nteuv4b,1,1000000)==0) THEN
+    MSGBOX("Enter positive integers up to 1000000."); RETURN 0; END;
+  nteuv4oldr:=nteuv4a; nteuv4r:=nteuv4b; nteuv4olds:=1; nteuv4s:=0; nteuv4oldt:=0; nteuv4t:=1; nteuv4rows:={};
+  WHILE nteuv4r>0 DO
+    nteuv4q:=FLOOR(nteuv4oldr/nteuv4r); nteuv4tmp:=nteuv4oldr-nteuv4q*nteuv4r;
+    nteuv4rows:=CONCAT(nteuv4rows,{{nteuv4oldr,nteuv4r,nteuv4q,nteuv4tmp}});
+    nteuv4oldr:=nteuv4r; nteuv4r:=nteuv4tmp;
+    nteuv4tmp:=nteuv4olds-nteuv4q*nteuv4s; nteuv4olds:=nteuv4s; nteuv4s:=nteuv4tmp;
+    nteuv4tmp:=nteuv4oldt-nteuv4q*nteuv4t; nteuv4oldt:=nteuv4t; nteuv4t:=nteuv4tmp;
+  END;
+  EUSteps:=nteuv4rows;
+  nteuEUHead("Extended Euclidean algorithm");
+  TEXTOUT_P("gcd("+STRING(nteuv4a,2,0)+", "+STRING(nteuv4b,2,0)+") = "+STRING(nteuv4oldr,2,0),G1,7,32,1,RGB(23,59,85));
+  TEXTOUT_P("Bezout: a*s + b*t = gcd",G1,7,50,1,RGB(23,59,85));
+  TEXTOUT_P("s="+STRING(nteuv4olds,2,0)+"   t="+STRING(nteuv4oldt,2,0),G1,7,68,1,RGB(23,59,85));
+  IF nteuv4oldr==1 THEN
+    nteuv4tmp:=nteuv4olds-nteuv4b*FLOOR(nteuv4olds/nteuv4b);
+    TEXTOUT_P("Inverse of a mod b: "+STRING(nteuv4tmp,2,0),G1,7,86,1,RGB(23,59,85));
+  ELSE
+    TEXTOUT_P("No modular inverse (gcd > 1)",G1,7,86,1,RGB(23,59,85));
+  END;
+  TEXTOUT_P("Dividend    Divisor    q    Rem",G1,7,111,1,RGB(23,59,85));
+  FOR nteuv4i FROM 1 TO MIN(SIZE(nteuv4rows),5) DO
+    nteuv4rr:=nteuv4rows(nteuv4i);
+    TEXTOUT_P(STRING(nteuv4rr(1),2,0),G1,7,129+15*(nteuv4i-1),1,RGB(23,59,85));
+    TEXTOUT_P(STRING(nteuv4rr(2),2,0),G1,92,129+15*(nteuv4i-1),1,RGB(23,59,85));
+    TEXTOUT_P(STRING(nteuv4rr(3),2,0),G1,186,129+15*(nteuv4i-1),1,RGB(23,59,85));
+    TEXTOUT_P(STRING(nteuv4rr(4),2,0),G1,244,129+15*(nteuv4i-1),1,RGB(23,59,85));
+  END;
+  TEXTOUT_P("All steps in EUSteps",G1,7,208,1,RGB(23,59,85));
+  nteuEUHold();
+  RETURN {nteuv4oldr,nteuv4olds,nteuv4oldt};
+END;
+
+nteuEUModPow()
+BEGIN
+  LOCAL nteuv5base,nteuv5ex,nteuv5md,nteuv5acc,nteuv5cur,nteuv5ee;
+  LOCAL nteuv5nn;
+  nteuv5base:=7; nteuv5ex:=560; nteuv5md:=561;
+  IF INPUT({{nteuv5base,[0]},{nteuv5ex,[0]},{nteuv5md,[0]}},"Modular exponent",
+    {"Base:","Exponent:","Modulus:"},
+    {"0 to 1000000","0 to 1000000000","2 to 1000000"},
+    {7,560,561})==0 THEN RETURN 0; END;
+  IF (nteuEUValid(nteuv5base,0,1000000)==0) OR (nteuEUValid(nteuv5ex,0,1000000000)==0)
+    OR (nteuEUValid(nteuv5md,2,1000000)==0) THEN MSGBOX("Values outside allowed range."); RETURN 0; END;
+  nteuv5acc:=1; nteuv5cur:=(nteuv5base MOD nteuv5md); nteuv5ee:=nteuv5ex; nteuv5nn:=0;
+  WHILE nteuv5ee>0 DO
+    IF (nteuv5ee MOD 2)==1 THEN nteuv5acc:=(nteuv5acc*nteuv5cur MOD nteuv5md); nteuv5nn:=nteuv5nn+1; END;
+    nteuv5ee:=IP(nteuv5ee/2);
+    IF nteuv5ee>0 THEN nteuv5cur:=(nteuv5cur*nteuv5cur MOD nteuv5md); nteuv5nn:=nteuv5nn+1; END;
+  END;
+  EUPower:={nteuv5base,nteuv5ex,nteuv5md,nteuv5acc,nteuv5nn};
+  nteuEUHead("Square-and-multiply");
+  TEXTOUT_P("Base: "+STRING(nteuv5base,2,0),G1,7,35,1,RGB(23,59,85));
+  TEXTOUT_P("Exponent: "+STRING(nteuv5ex,2,0),G1,7,53,1,RGB(23,59,85));
+  TEXTOUT_P("Modulus: "+STRING(nteuv5md,2,0),G1,7,71,1,RGB(23,59,85));
+  TEXTOUT_P("Remainder: "+STRING(nteuv5acc,2,0),G1,7,103,2,RGB(0,126,135));
+  TEXTOUT_P("Modular multiplications: "+STRING(nteuv5nn,2,0),G1,7,137,1,RGB(23,59,85));
+  TEXTOUT_P("A direct method takes up to the exponent.",G1,7,169,1,RGB(23,59,85));
+  TEXTOUT_P("Fermat tests can be fooled by composites.",G1,7,188,1,RGB(23,59,85));
+  nteuEUHold(); RETURN nteuv5acc;
+END;
+
+EXPORT EuclidLab_ChatGPT()
+BEGIN
+  LOCAL nteuv6menu;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  REPEAT
+    nteuv6menu:=0;
+    CHOOSE(nteuv6menu,"EuclidLab","Extended GCD + inverse","Modular exponentiation","Exit");
+    IF nteuv6menu==0 THEN RETURN 0; END;
+    CASE
+      IF nteuv6menu==1 THEN nteuEUGCD(); END;
+      IF nteuv6menu==2 THEN nteuEUModPow(); END;
+    END;
+  UNTIL nteuv6menu==3;
+  RETURN 0;
+END;

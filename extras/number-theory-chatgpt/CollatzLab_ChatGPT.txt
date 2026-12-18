@@ -1,0 +1,762 @@
+#pragma mode( separator(.,;) integer(h32) )
+// CollatzLab 2.0 - Single trajectories, batch exploration,
+// and exploratory Burr XII maximum-likelihood fitting.
+// HP Prime PPL source. Install as program CollatzLab_ChatGPT.
+//
+// CL2Data columns:
+// start, steps, peak, peak_step, final, status, peak/start
+// Status: 1=reached 1, 2=step limit, 3=precision limit.
+// CL2Trace: last single trajectory (including start).
+// CL2Fit: {kind,n,c,k,scale,loglik,flag}
+// Kind 1=raw peak; kind 2=positive relative excess.
+// Flag 0=search settled; 1=boundary or iteration limit.
+// CL2Rows=number of rows in the most recent completed batch.
+
+EXPORT CL2Data;
+EXPORT CL2Trace;
+EXPORT CL2Fit;
+EXPORT CL2Rows:=0;
+
+// ---------- Display and validation helpers ----------
+
+ntclCL2Head(ntclv1hdr)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(ntclv1hdr,G1,7,3,2,RGB(255,255,255));
+END;
+
+ntclCL2Hold()
+BEGIN
+  LOCAL ntclv2waitkey;
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntclv2waitkey:=GETKEY; UNTIL ntclv2waitkey==-1;
+  ntclv2waitkey:=WAIT(-1);
+  REPEAT ntclv2waitkey:=GETKEY; UNTIL ntclv2waitkey==-1;
+END;
+
+ntclCL2Fmt(ntclv3v)
+BEGIN
+  LOCAL ntclv3ex;
+  IF ntclv3v==0 THEN RETURN "0"; END;
+  IF (ABS(ntclv3v)>=10000000) OR (ABS(ntclv3v)<0.001) THEN
+    ntclv3ex:=FLOOR(LOG(ABS(ntclv3v)));
+    RETURN STRING(ROUND(ntclv3v/10^ntclv3ex,3),2,3)+"E"+STRING(ntclv3ex,2,0);
+  END;
+  RETURN STRING(ROUND(ntclv3v,4),2,4);
+END;
+
+ntclCL2Valid(ntclv4v)
+BEGIN
+  LOCAL ntclv4ok;
+  ntclv4ok:=0;
+  IFERR
+    ntclv4ok:=(ntclv4v>=1) AND (ntclv4v<=1000000000) AND (ntclv4v==IP(ntclv4v));
+  THEN
+    ntclv4ok:=0;
+  END;
+  RETURN ntclv4ok;
+END;
+
+// ---------- Collatz engine ----------
+
+// Return {steps,peak,peakstep,final,status}.
+// Record the trajectory only when keeptrace=1.
+ntclCL2Run(ntclv5seed,ntclv5keeptrace)
+BEGIN
+  LOCAL ntclv5v,ntclv5steps,ntclv5peak,ntclv5pkstep,ntclv5code,ntclv5seq;
+  ntclv5v:=ntclv5seed;
+  ntclv5steps:=0;
+  ntclv5peak:=ntclv5v;
+  ntclv5pkstep:=0;
+  ntclv5code:=0;
+  ntclv5seq:={ntclv5seed};
+
+  WHILE (ntclv5v>1) AND (ntclv5steps<2000) AND (ntclv5code==0) DO
+    IF (ntclv5v MOD 2)==0 THEN
+      ntclv5v:=ntclv5v/2;
+    ELSE
+      // Avoid a potentially rounded 13-digit integer.
+      IF ntclv5v>333333333332 THEN
+        ntclv5code:=3;
+      ELSE
+        ntclv5v:=3*ntclv5v+1;
+      END;
+    END;
+    IF ntclv5code==0 THEN
+      ntclv5steps:=ntclv5steps+1;
+      IF ntclv5v>ntclv5peak THEN
+        ntclv5peak:=ntclv5v;
+        ntclv5pkstep:=ntclv5steps;
+      END;
+      IF ntclv5keeptrace==1 THEN
+        ntclv5seq:=CONCAT(ntclv5seq,{ntclv5v});
+      END;
+    END;
+  END;
+
+  IF ntclv5v==1 THEN
+    ntclv5code:=1;
+  ELSE
+    IF ntclv5code==0 THEN ntclv5code:=2; END;
+  END;
+  IF ntclv5keeptrace==1 THEN CL2Trace:=ntclv5seq; END;
+  RETURN {ntclv5steps,ntclv5peak,ntclv5pkstep,ntclv5v,ntclv5code};
+END;
+
+ntclCL2Single()
+BEGIN
+  LOCAL ntclv6seed,ntclv6res,ntclv6mode,ntclv6i,ntclv6den,ntclv6top;
+  LOCAL ntclv6xp,ntclv6yp,ntclv6xn,ntclv6yn,ntclv6v;
+  ntclv6seed:=27;
+  ntclv6mode:=1;
+  IF INPUT({{ntclv6seed,[0]}},"Single trajectory",{"Start n:"},{"Positive whole number up to 1 billion"},{27})==0 THEN
+    RETURN 0;
+  END;
+  IF ntclCL2Valid(ntclv6seed)==0 THEN
+    MSGBOX("Enter a whole number from 1 to 1000000000.");
+    RETURN 0;
+  END;
+  ntclv6mode:=0;
+  CHOOSE(ntclv6mode,"Vertical scale","Linear","Log10");
+  IF ntclv6mode==0 THEN
+    RETURN 0;
+  END;
+  ntclv6res:=ntclCL2Run(ntclv6seed,1);
+  ntclCL2Head("CollatzLab: trajectory");
+  TEXTOUT_P("Start: "+STRING(ntclv6seed,2,0),G1,7,29,1,RGB(23,59,85));
+  TEXTOUT_P("Steps: "+STRING(ntclv6res(1),2,0),G1,7,44,1,RGB(23,59,85));
+  TEXTOUT_P("Peak: "+STRING(ntclv6res(2),2,0),G1,7,59,1,RGB(23,59,85));
+  TEXTOUT_P("At step: "+STRING(ntclv6res(3),2,0),G1,177,44,1,RGB(23,59,85));
+  IF ntclv6res(5)==1 THEN
+    TEXTOUT_P("Reached 1",G1,177,59,1,RGB(0,126,135));
+  ELSE
+    IF ntclv6res(5)==2 THEN
+      TEXTOUT_P("Step limit",G1,177,59,1,RGB(181,77,36));
+    ELSE
+      TEXTOUT_P("Precision limit",G1,177,59,1,RGB(181,77,36));
+    END;
+  END;
+  ntclv6top:=ntclv6res(2);
+  IF ntclv6mode==2 THEN ntclv6top:=LOG(ntclv6top); END;
+  ntclv6top:=MAX(ntclv6top,0.000001);
+  ntclv6den:=MAX(ntclv6res(1),1);
+  LINE_P(G1,41,82,41,190,RGB(102,102,102));
+  LINE_P(G1,41,190,309,190,RGB(102,102,102));
+  LINE_P(G1,41,82,309,82,RGB(221,221,221));
+  IF ntclv6mode==1 THEN
+    TEXTOUT_P("Peak",G1,4,77,1,RGB(23,59,85));
+  ELSE
+    TEXTOUT_P("Log10",G1,4,77,1,RGB(23,59,85));
+  END;
+  TEXTOUT_P("0",G1,26,182,1,RGB(23,59,85));
+  ntclv6xp:=41;
+  ntclv6v:=CL2Trace(1);
+  IF ntclv6mode==2 THEN ntclv6v:=LOG(ntclv6v); END;
+  ntclv6yp:=190-ROUND(108*ntclv6v/ntclv6top,0);
+  IF ntclv6res(1)==0 THEN PIXON_P(G1,ntclv6xp,ntclv6yp,RGB(0,126,135)); END;
+  IF ntclv6res(1)>0 THEN
+    FOR ntclv6i FROM 2 TO ntclv6res(1)+1 DO
+      ntclv6xn:=41+ROUND(268*(ntclv6i-1)/ntclv6den,0);
+      ntclv6v:=CL2Trace(ntclv6i);
+      IF ntclv6mode==2 THEN ntclv6v:=LOG(ntclv6v); END;
+      ntclv6yn:=190-ROUND(108*ntclv6v/ntclv6top,0);
+      LINE_P(G1,ntclv6xp,ntclv6yp,ntclv6xn,ntclv6yn,RGB(0,126,135));
+      ntclv6xp:=ntclv6xn;
+      ntclv6yp:=ntclv6yn;
+    END;
+  END;
+  TEXTOUT_P("0",G1,41,192,1,RGB(23,59,85));
+  TEXTOUT_P("Iteration",G1,133,192,1,RGB(23,59,85));
+  TEXTOUT_P(STRING(ntclv6res(1),2,0),G1,272,192,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+// ---------- Batch engine and data access ----------
+
+ntclCL2Batch()
+BEGIN
+  LOCAL ntclv7low,ntclv7high,ntclv7nn,ntclv7rr,ntclv7i,ntclv7s;
+  LOCAL ntclv7res,ntclv7mat,ntclv7completed;
+  ntclv7low:=1;
+  ntclv7high:=1000;
+  IF INPUT({{ntclv7low,[0]},{ntclv7high,[0]}},"New batch",
+    {"First seed:","Last seed:"},
+    {"Positive whole number","Up to 5000 consecutive seeds"},
+    {1,1000})==0 THEN RETURN 0; END;
+  IF (ntclCL2Valid(ntclv7low)==0) OR (ntclCL2Valid(ntclv7high)==0) THEN
+    MSGBOX("Both seeds must be whole numbers from 1 to 1 billion.");
+    RETURN 0;
+  END;
+  ntclv7nn:=ntclv7high-ntclv7low+1;
+  IF (ntclv7nn<2) OR (ntclv7nn>5000) THEN
+    MSGBOX("Choose an increasing range of 2 to 5000 seeds.");
+    RETURN 0;
+  END;
+  ntclv7mat:=MAKEMAT(0,ntclv7nn,7);
+  ntclv7completed:=0;
+  ntclCL2Head("Computing batch");
+  TEXTOUT_P("Please wait. ON aborts the program.",G1,7,42,1,RGB(23,59,85));
+  TEXTOUT_P("Range: "+STRING(ntclv7low,2,0)+" to "+STRING(ntclv7high,2,0),G1,7,60,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1); WAIT(0.05);
+  FOR ntclv7i FROM 1 TO ntclv7nn DO
+    ntclv7s:=ntclv7low+ntclv7i-1;
+    ntclv7res:=ntclCL2Run(ntclv7s,0);
+    ntclv7mat(ntclv7i,1):=ntclv7s;
+    ntclv7mat(ntclv7i,2):=ntclv7res(1);
+    ntclv7mat(ntclv7i,3):=ntclv7res(2);
+    ntclv7mat(ntclv7i,4):=ntclv7res(3);
+    ntclv7mat(ntclv7i,5):=ntclv7res(4);
+    ntclv7mat(ntclv7i,6):=ntclv7res(5);
+    ntclv7mat(ntclv7i,7):=ntclv7res(2)/ntclv7s;
+    IF ntclv7res(5)==1 THEN ntclv7completed:=ntclv7completed+1; END;
+    IF (ntclv7i MOD 100)==0 THEN
+      RECT_P(G1,10,89,309,108,RGB(255,255,255),RGB(255,255,255));
+      TEXTOUT_P(STRING(ntclv7i,2,0)+" / "+STRING(ntclv7nn,2,0),G1,10,90,1,RGB(23,59,85));
+      RECT_P(G1,10,112,309,124,RGB(216,225,231),RGB(216,225,231));
+      ntclv7rr:=10+ROUND(299*ntclv7i/ntclv7nn,0);
+      RECT_P(G1,10,112,ntclv7rr,124,RGB(0,126,135),RGB(0,126,135));
+      BLIT_P(G0,0,0,G1); WAIT(0.001);
+    END;
+  END;
+  // Preserve the previous completed batch until this one finishes.
+  CL2Data:=ntclv7mat;
+  CL2Rows:=ntclv7nn;
+  CL2Fit:={};
+  ntclCL2Head("Batch complete");
+  TEXTOUT_P("Seeds: "+STRING(ntclv7low,2,0)+" to "+STRING(ntclv7high,2,0),G1,7,32,1,RGB(23,59,85));
+  TEXTOUT_P("Tested: "+STRING(ntclv7nn,2,0),G1,7,55,1,RGB(23,59,85));
+  TEXTOUT_P("Reached 1: "+STRING(ntclv7completed,2,0),G1,7,73,1,RGB(0,126,135));
+  TEXTOUT_P("Unresolved: "+STRING(ntclv7nn-ntclv7completed,2,0),G1,7,91,1,RGB(181,77,36));
+  TEXTOUT_P("Incomplete paths are excluded from analyses.",G1,7,126,1,RGB(23,59,85));
+  TEXTOUT_P("All rows are retained in CL2Data.",G1,7,143,1,RGB(23,59,85));
+  TEXTOUT_P("Limits are not counterexamples.",G1,7,164,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+// 1=steps, 2=peak, 3=peak/start, 4=positive (peak/start-1).
+ntclCL2Value(ntclv8rownum,ntclv8kind)
+BEGIN
+  IF ntclv8kind==1 THEN RETURN CL2Data(ntclv8rownum,2); END;
+  IF ntclv8kind==2 THEN RETURN CL2Data(ntclv8rownum,3); END;
+  IF ntclv8kind==3 THEN RETURN CL2Data(ntclv8rownum,7); END;
+  RETURN CL2Data(ntclv8rownum,7)-1;
+END;
+
+ntclCL2Use(ntclv9rownum,ntclv9kind)
+BEGIN
+  IF CL2Data(ntclv9rownum,6)<1 THEN RETURN 0; END;
+  IF CL2Data(ntclv9rownum,6)>1 THEN RETURN 0; END;
+  IF ntclv9kind==4 THEN
+    IF CL2Data(ntclv9rownum,7)<=1 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+ntclCL2Values(ntclv10kind)
+BEGIN
+  LOCAL ntclv10i,ntclv10j,ntclv10nn,ntclv10vals;
+  ntclv10nn:=0;
+  FOR ntclv10i FROM 1 TO CL2Rows DO
+    IF ntclCL2Use(ntclv10i,ntclv10kind) THEN ntclv10nn:=ntclv10nn+1; END;
+  END;
+  IF ntclv10nn==0 THEN RETURN {}; END;
+  ntclv10vals:=MAKELIST(0,ntclv10j,1,ntclv10nn,1);
+  ntclv10j:=0;
+  FOR ntclv10i FROM 1 TO CL2Rows DO
+    IF ntclCL2Use(ntclv10i,ntclv10kind) THEN
+      ntclv10j:=ntclv10j+1;
+      ntclv10vals(ntclv10j):=ntclCL2Value(ntclv10i,ntclv10kind);
+    END;
+  END;
+  RETURN ntclv10vals;
+END;
+
+ntclCL2Name(ntclv11kind)
+BEGIN
+  IF ntclv11kind==1 THEN RETURN "Iterations"; END;
+  IF ntclv11kind==2 THEN RETURN "Peak value"; END;
+  IF ntclv11kind==3 THEN RETURN "Peak / start"; END;
+  RETURN "Positive relative excess";
+END;
+
+ntclCL2Pick()
+BEGIN
+  LOCAL ntclv12kind;
+  ntclv12kind:=1;
+  ntclv12kind:=0;
+  CHOOSE(ntclv12kind,"Select statistic","Iterations",
+    "Peak value","Peak / start");
+  IF ntclv12kind==0 THEN RETURN 0; END;
+  RETURN ntclv12kind;
+END;
+
+// ---------- Descriptive statistics ----------
+
+// Type-7 empirical sample quantile, as in R's default.
+ntclCL2Quant(ntclv13vals,ntclv13p)
+BEGIN
+  LOCAL ntclv13pos,ntclv13j,ntclv13f,ntclv13nn;
+  ntclv13nn:=SIZE(ntclv13vals);
+  ntclv13pos:=1+(ntclv13nn-1)*ntclv13p;
+  ntclv13j:=FLOOR(ntclv13pos);
+  ntclv13f:=ntclv13pos-ntclv13j;
+  IF ntclv13j>=ntclv13nn THEN RETURN ntclv13vals(ntclv13nn); END;
+  RETURN ntclv13vals(ntclv13j)+ntclv13f*(ntclv13vals(ntclv13j+1)-ntclv13vals(ntclv13j));
+END;
+
+ntclCL2Describe()
+BEGIN
+  LOCAL ntclv14kind,ntclv14vals,ntclv14nn,ntclv14i,ntclv14mu,ntclv14m2;
+  LOCAL ntclv14delta,ntclv14sd;
+  ntclv14kind:=ntclCL2Pick();
+  IF ntclv14kind==0 THEN RETURN 0; END;
+  ntclv14vals:=ntclCL2Values(ntclv14kind);
+  ntclv14nn:=SIZE(ntclv14vals);
+  IF ntclv14nn==0 THEN MSGBOX("No completed paths."); RETURN 0; END;
+  ntclv14mu:=0;
+  ntclv14m2:=0;
+  FOR ntclv14i FROM 1 TO ntclv14nn DO
+    ntclv14delta:=ntclv14vals(ntclv14i)-ntclv14mu;
+    ntclv14mu:=ntclv14mu+ntclv14delta/ntclv14i;
+    ntclv14m2:=ntclv14m2+ntclv14delta*(ntclv14vals(ntclv14i)-ntclv14mu);
+  END;
+  ntclv14sd:="N/A";
+  IF ntclv14nn>1 THEN ntclv14sd:=ntclCL2Fmt(MAX(0,ntclv14m2/(ntclv14nn-1))^0.5); END;
+  ntclv14vals:=SORT(ntclv14vals);
+  ntclCL2Head(ntclCL2Name(ntclv14kind));
+  TEXTOUT_P("Complete n: "+STRING(ntclv14nn,2,0),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Excluded: "+STRING(CL2Rows-ntclv14nn,2,0),G1,175,31,1,RGB(23,59,85));
+  TEXTOUT_P("Minimum",G1,7,57,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv14vals(1)),G1,170,57,1,RGB(23,59,85));
+  TEXTOUT_P("Q1",G1,7,76,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclCL2Quant(ntclv14vals,0.25)),G1,170,76,1,RGB(23,59,85));
+  TEXTOUT_P("Median",G1,7,95,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclCL2Quant(ntclv14vals,0.5)),G1,170,95,1,RGB(23,59,85));
+  TEXTOUT_P("Q3",G1,7,114,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclCL2Quant(ntclv14vals,0.75)),G1,170,114,1,RGB(23,59,85));
+  TEXTOUT_P("Maximum",G1,7,133,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv14vals(ntclv14nn)),G1,170,133,1,RGB(23,59,85));
+  TEXTOUT_P("Mean",G1,7,152,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv14mu),G1,170,152,1,RGB(23,59,85));
+  TEXTOUT_P("Sample SD",G1,7,171,1,RGB(23,59,85));
+  TEXTOUT_P(ntclv14sd,G1,170,171,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+// ---------- Histogram and scatterplot ----------
+
+ntclCL2AxisName(ntclv15kind,ntclv15mode)
+BEGIN
+  IF ntclv15mode==1 THEN RETURN ntclCL2Name(ntclv15kind); END;
+  IF ntclv15kind==1 THEN RETURN "log10(1 + iterations)"; END;
+  IF ntclv15kind==2 THEN RETURN "log10(peak)"; END;
+  RETURN "log10(peak/start)";
+END;
+
+ntclCL2Transform(ntclv16v,ntclv16kind,ntclv16mode)
+BEGIN
+  IF ntclv16mode==1 THEN RETURN ntclv16v; END;
+  IF ntclv16kind==1 THEN RETURN LOG(1+ntclv16v); END;
+  RETURN LOG(ntclv16v);
+END;
+
+ntclCL2Hist()
+BEGIN
+  LOCAL ntclv17kind,ntclv17mode,ntclv17vals,ntclv17nn,ntclv17i,ntclv17lo;
+  LOCAL ntclv17hi,ntclv17bins,ntclv17counts,ntclv17j,ntclv17idx,ntclv17bar;
+  LOCAL ntclv17ymax,ntclv17x1,ntclv17x2,ntclv17y1;
+  ntclv17kind:=ntclCL2Pick();
+  IF ntclv17kind==0 THEN RETURN 0; END;
+  ntclv17mode:=1;
+  ntclv17mode:=0;
+  CHOOSE(ntclv17mode,"Horizontal scale","Linear","Log10");
+  IF ntclv17mode==0 THEN
+    RETURN 0;
+  END;
+  ntclv17vals:=ntclCL2Values(ntclv17kind);
+  ntclv17nn:=SIZE(ntclv17vals);
+  IF ntclv17nn==0 THEN MSGBOX("No completed paths."); RETURN 0; END;
+  FOR ntclv17i FROM 1 TO ntclv17nn DO
+    ntclv17vals(ntclv17i):=ntclCL2Transform(ntclv17vals(ntclv17i),ntclv17kind,ntclv17mode);
+  END;
+  ntclv17lo:=MIN(ntclv17vals);
+  ntclv17hi:=MAX(ntclv17vals);
+  IF ntclv17hi==ntclv17lo THEN
+    ntclv17lo:=ntclv17lo-0.5;
+    ntclv17hi:=ntclv17hi+0.5;
+  END;
+  ntclv17bins:=15;
+  ntclv17counts:=MAKELIST(0,ntclv17j,1,ntclv17bins,1);
+  FOR ntclv17i FROM 1 TO ntclv17nn DO
+    ntclv17idx:=1+FLOOR(ntclv17bins*(ntclv17vals(ntclv17i)-ntclv17lo)/(ntclv17hi-ntclv17lo));
+    ntclv17idx:=MAX(1,MIN(ntclv17bins,ntclv17idx));
+    ntclv17counts(ntclv17idx):=ntclv17counts(ntclv17idx)+1;
+  END;
+  ntclv17ymax:=MAX(ntclv17counts);
+  ntclCL2Head("Histogram");
+  TEXTOUT_P(ntclCL2AxisName(ntclv17kind,ntclv17mode),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("n="+STRING(ntclv17nn,2,0)+"   Bins: 15",G1,7,47,1,RGB(23,59,85));
+  LINE_P(G1,43,64,43,182,RGB(102,102,102));
+  LINE_P(G1,43,182,309,182,RGB(102,102,102));
+  TEXTOUT_P(STRING(ntclv17ymax,2,0),G1,2,61,1,RGB(23,59,85));
+  TEXTOUT_P("0",G1,29,177,1,RGB(23,59,85));
+  FOR ntclv17i FROM 1 TO ntclv17bins DO
+    ntclv17bar:=ntclv17counts(ntclv17i);
+    IF ntclv17bar>0 THEN
+      ntclv17x1:=44+FLOOR(265*(ntclv17i-1)/ntclv17bins);
+      ntclv17x2:=43+FLOOR(265*ntclv17i/ntclv17bins);
+      ntclv17y1:=182-MAX(1,ROUND(118*ntclv17bar/ntclv17ymax,0));
+      RECT_P(G1,ntclv17x1,ntclv17y1,ntclv17x2,181,RGB(255,255,255),RGB(0,126,135));
+    END;
+  END;
+  TEXTOUT_P(ntclCL2Fmt(ntclv17lo),G1,43,185,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv17hi),G1,239,185,1,RGB(23,59,85));
+  TEXTOUT_P("Count per equal-width bin",G1,7,204,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+ntclCL2Scatter()
+BEGIN
+  LOCAL ntclv18kind,ntclv18mode,ntclv18vals,ntclv18nn,ntclv18lo,ntclv18hi;
+  LOCAL ntclv18xlo,ntclv18xhi,ntclv18i,ntclv18xp,ntclv18yp,ntclv18v;
+  ntclv18kind:=ntclCL2Pick();
+  IF ntclv18kind==0 THEN RETURN 0; END;
+  ntclv18mode:=1;
+  ntclv18mode:=0;
+  CHOOSE(ntclv18mode,"Vertical scale","Linear","Log10");
+  IF ntclv18mode==0 THEN
+    RETURN 0;
+  END;
+  ntclv18vals:=ntclCL2Values(ntclv18kind);
+  ntclv18nn:=SIZE(ntclv18vals);
+  IF ntclv18nn==0 THEN MSGBOX("No completed paths."); RETURN 0; END;
+  FOR ntclv18i FROM 1 TO ntclv18nn DO
+    ntclv18vals(ntclv18i):=ntclCL2Transform(ntclv18vals(ntclv18i),ntclv18kind,ntclv18mode);
+  END;
+  ntclv18lo:=MIN(ntclv18vals);
+  ntclv18hi:=MAX(ntclv18vals);
+  IF ntclv18lo==ntclv18hi THEN ntclv18lo:=ntclv18lo-0.5; ntclv18hi:=ntclv18hi+0.5; END;
+  ntclv18xlo:=CL2Data(1,1);
+  ntclv18xhi:=CL2Data(CL2Rows,1);
+  ntclCL2Head("Scatterplot");
+  TEXTOUT_P(ntclCL2AxisName(ntclv18kind,ntclv18mode),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Completed n="+STRING(ntclv18nn,2,0),G1,7,47,1,RGB(23,59,85));
+  LINE_P(G1,58,64,58,182,RGB(102,102,102));
+  LINE_P(G1,58,182,309,182,RGB(102,102,102));
+  TEXTOUT_P(ntclCL2Fmt(ntclv18hi),G1,2,61,1,RGB(23,59,85),55);
+  TEXTOUT_P(ntclCL2Fmt(ntclv18lo),G1,2,177,1,RGB(23,59,85),55);
+  FOR ntclv18i FROM 1 TO CL2Rows DO
+    IF ntclCL2Use(ntclv18i,ntclv18kind) THEN
+      ntclv18v:=ntclCL2Transform(ntclCL2Value(ntclv18i,ntclv18kind),ntclv18kind,ntclv18mode);
+      ntclv18xp:=58+ROUND(251*(CL2Data(ntclv18i,1)-ntclv18xlo)/MAX(1,ntclv18xhi-ntclv18xlo),0);
+      IF ntclv18xhi==ntclv18xlo THEN ntclv18xp:=184; END;
+      ntclv18yp:=182-ROUND(118*(ntclv18v-ntclv18lo)/(ntclv18hi-ntclv18lo),0);
+      PIXON_P(G1,ntclv18xp,ntclv18yp,RGB(0,126,135));
+    END;
+  END;
+  TEXTOUT_P(STRING(ntclv18xlo,2,0),G1,58,185,1,RGB(23,59,85));
+  TEXTOUT_P(STRING(ntclv18xhi,2,0),G1,241,185,1,RGB(23,59,85));
+  TEXTOUT_P("Starting integer",G1,109,203,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+// ---------- Exploratory Burr XII fitting ----------
+//
+// F(x)=1-(1+(x/scale)^c)^(-k), x>0.
+// For fixed c and log(scale), k has a closed-form MLE.
+// Optimize the profiled log-likelihood over log(c),log(scale).
+// All logs in the likelihood are natural logarithms.
+
+ntclCL2Soft(ntclv19z)
+BEGIN
+  LOCAL ntclv19w;
+  IF ABS(ntclv19z)>25 THEN
+    ntclv19w:=EXP(-ABS(ntclv19z));
+  ELSE
+    ntclv19w:=LN(1+EXP(-ABS(ntclv19z)));
+  END;
+  RETURN MAX(ntclv19z,0)+ntclv19w;
+END;
+
+// Return per-observation log-likelihood and profiled k.
+// Large search bounds are deliberate numerical safeguards.
+ntclCL2Profile(ntclv20logs,ntclv20meanlog,ntclv20p,ntclv20b)
+BEGIN
+  LOCAL ntclv20c,ntclv20nn,ntclv20i,ntclv20z,ntclv20w,ntclv20plus;
+  LOCAL ntclv20minus,ntclv20k;
+  ntclv20c:=EXP(ntclv20p);
+  ntclv20nn:=SIZE(ntclv20logs);
+  ntclv20plus:=0;
+  ntclv20minus:=0;
+  FOR ntclv20i FROM 1 TO ntclv20nn DO
+    ntclv20z:=ntclv20c*(ntclv20logs(ntclv20i)-ntclv20b);
+    IF ABS(ntclv20z)>25 THEN
+      ntclv20w:=EXP(-ABS(ntclv20z));
+    ELSE
+      ntclv20w:=LN(1+EXP(-ABS(ntclv20z)));
+    END;
+    ntclv20plus:=ntclv20plus+MAX(ntclv20z,0)+ntclv20w;
+    ntclv20minus:=ntclv20minus+MAX(-ntclv20z,0)+ntclv20w;
+  END;
+  IF ntclv20plus<=0 THEN RETURN {-1E99,0}; END;
+  ntclv20k:=ntclv20nn/ntclv20plus;
+  IF (ntclv20k<0.00001) OR (ntclv20k>10000000) THEN
+    RETURN {-1E99,0};
+  END;
+  RETURN {ntclv20p+LN(ntclv20k)-ntclv20meanlog-1-ntclv20minus/ntclv20nn,ntclv20k};
+END;
+
+// Coarse grid followed by bounded eight-direction pattern search.
+ntclCL2Estimate(ntclv21vals)
+BEGIN
+  LOCAL ntclv21logs,ntclv21nn,ntclv21i,ntclv21j,ntclv21meanlog,ntclv21pmin;
+  LOCAL ntclv21pmax,ntclv21bmin,ntclv21bmax,ntclv21pp,ntclv21bb,ntclv21res;
+  LOCAL ntclv21best,ntclv21bp,ntclv21bscale,ntclv21bk,ntclv21dp,ntclv21db;
+  LOCAL ntclv21pass,ntclv21np,ntclv21nb,ntclv21trial,ntclv21tpp,ntclv21tbb;
+  LOCAL ntclv21tk,ntclv21dx,ntclv21dy,ntclv21flag;
+
+  ntclv21nn:=SIZE(ntclv21vals);
+  IF ntclv21nn<20 THEN RETURN {}; END;
+  IF MIN(ntclv21vals)==MAX(ntclv21vals) THEN RETURN {}; END;
+  ntclv21logs:=ntclv21vals;
+  ntclv21meanlog:=0;
+  FOR ntclv21i FROM 1 TO ntclv21nn DO
+    ntclv21logs(ntclv21i):=LN(ntclv21vals(ntclv21i));
+    ntclv21meanlog:=ntclv21meanlog+ntclv21logs(ntclv21i)/ntclv21nn;
+  END;
+  ntclv21pmin:=LN(0.03);
+  ntclv21pmax:=LN(100);
+  ntclv21bmin:=MIN(ntclv21logs)-6;
+  ntclv21bmax:=MAX(ntclv21logs)+6;
+  ntclv21best:=-1E99;
+  ntclv21bp:=0; ntclv21bscale:=ntclv21meanlog; ntclv21bk:=0;
+  // Nine candidate initial positions.
+  FOR ntclv21i FROM -1 TO 1 DO
+    ntclv21pp:=ntclv21i*LN(4);
+    FOR ntclv21j FROM -1 TO 1 DO
+      ntclv21bb:=ntclv21meanlog+1.5*ntclv21j;
+      ntclv21res:=ntclCL2Profile(ntclv21logs,ntclv21meanlog,ntclv21pp,ntclv21bb);
+      IF ntclv21res(1)>ntclv21best THEN
+        ntclv21best:=ntclv21res(1); ntclv21bp:=ntclv21pp; ntclv21bscale:=ntclv21bb; ntclv21bk:=ntclv21res(2);
+      END;
+    END;
+  END;
+  IF ntclv21bk==0 THEN RETURN {}; END;
+
+  ntclv21dp:=0.6;
+  ntclv21db:=0.8;
+  ntclv21pass:=0;
+  WHILE (MAX(ntclv21dp,ntclv21db)>0.001) AND (ntclv21pass<80) DO
+    ntclv21pass:=ntclv21pass+1;
+    ntclv21trial:=ntclv21best; ntclv21tpp:=ntclv21bp; ntclv21tbb:=ntclv21bscale; ntclv21tk:=ntclv21bk;
+    FOR ntclv21dx FROM -1 TO 1 DO
+      FOR ntclv21dy FROM -1 TO 1 DO
+        IF ntclv21dx*ntclv21dx+ntclv21dy*ntclv21dy>0 THEN
+          ntclv21np:=MAX(ntclv21pmin,MIN(ntclv21pmax,ntclv21bp+ntclv21dx*ntclv21dp));
+          ntclv21nb:=MAX(ntclv21bmin,MIN(ntclv21bmax,ntclv21bscale+ntclv21dy*ntclv21db));
+          ntclv21res:=ntclCL2Profile(ntclv21logs,ntclv21meanlog,ntclv21np,ntclv21nb);
+          IF ntclv21res(1)>ntclv21trial THEN
+            ntclv21trial:=ntclv21res(1); ntclv21tpp:=ntclv21np; ntclv21tbb:=ntclv21nb; ntclv21tk:=ntclv21res(2);
+          END;
+        END;
+      END;
+    END;
+    IF ntclv21trial>ntclv21best+0.000000001 THEN
+      ntclv21best:=ntclv21trial; ntclv21bp:=ntclv21tpp; ntclv21bscale:=ntclv21tbb; ntclv21bk:=ntclv21tk;
+    ELSE
+      ntclv21dp:=ntclv21dp/2; ntclv21db:=ntclv21db/2;
+    END;
+    IF (ntclv21pass MOD 10)==0 THEN
+      RECT_P(G1,7,89,311,111,RGB(255,255,255),RGB(255,255,255));
+      TEXTOUT_P("Search pass "+STRING(ntclv21pass,2,0)+" / 80",G1,7,90,1,RGB(23,59,85));
+      BLIT_P(G0,0,0,G1); WAIT(0.001);
+    END;
+  END;
+  ntclv21flag:=0;
+  IF (ntclv21pass>=80) OR (ntclv21bp-ntclv21pmin<0.01) OR (ntclv21pmax-ntclv21bp<0.01)
+    OR (ntclv21bscale-ntclv21bmin<0.01) OR (ntclv21bmax-ntclv21bscale<0.01)
+    OR (ntclv21bk<0.000011) OR (ntclv21bk>9000000) THEN ntclv21flag:=1; END;
+  RETURN {EXP(ntclv21bp),ntclv21bk,EXP(ntclv21bscale),ntclv21nn*ntclv21best,ntclv21flag};
+END;
+
+ntclCL2Survival(ntclv22vals,ntclv22c,ntclv22k,ntclv22sc)
+BEGIN
+  LOCAL ntclv22nn,ntclv22i,ntclv22j,ntclv22lo,ntclv22hi,ntclv22bot;
+  LOCAL ntclv22xp,ntclv22yp,ntclv22ylog,ntclv22px,ntclv22py,ntclv22oldlog;
+  LOCAL ntclv22z;
+  ntclv22vals:=SORT(ntclv22vals);
+  ntclv22nn:=SIZE(ntclv22vals);
+  ntclv22lo:=LOG(ntclv22vals(1));
+  ntclv22hi:=LOG(ntclv22vals(ntclv22nn));
+  ntclv22bot:=-LOG(ntclv22nn);
+  ntclCL2Head("Burr XII survival");
+  TEXTOUT_P("Blue: observed   Orange: fitted",G1,7,30,1,RGB(23,59,85));
+  TEXTOUT_P("log10 survival vs log10 value",G1,7,47,1,RGB(23,59,85));
+  LINE_P(G1,49,64,49,184,RGB(102,102,102));
+  LINE_P(G1,49,184,309,184,RGB(102,102,102));
+  TEXTOUT_P("0",G1,34,61,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv22bot),G1,2,177,1,RGB(23,59,85),45);
+
+  // At a tie, retain the first rank: empirical P(X>=x).
+  ntclv22i:=1;
+  WHILE ntclv22i<=ntclv22nn DO
+    ntclv22xp:=49+ROUND(260*(LOG(ntclv22vals(ntclv22i))-ntclv22lo)/(ntclv22hi-ntclv22lo),0);
+    ntclv22ylog:=LOG((ntclv22nn-ntclv22i+1)/ntclv22nn);
+    ntclv22yp:=64+ROUND(120*ntclv22ylog/ntclv22bot,0);
+    PIXON_P(G1,ntclv22xp,ntclv22yp,RGB(0,126,135));
+    ntclv22j:=ntclv22i+1;
+    WHILE ntclv22j<=ntclv22nn DO
+      IF ntclv22vals(ntclv22j)==ntclv22vals(ntclv22i) THEN
+        ntclv22j:=ntclv22j+1;
+      ELSE
+        BREAK;
+      END;
+    END;
+    ntclv22i:=ntclv22j;
+  END;
+
+  // Smooth model curve; do not extend it along the lower border.
+  ntclv22oldlog:=0;
+  ntclv22px:=49; ntclv22py:=64;
+  FOR ntclv22i FROM 0 TO 260 DO
+    ntclv22z:=ntclv22c*((ntclv22lo+(ntclv22hi-ntclv22lo)*ntclv22i/260)*LN(10)-LN(ntclv22sc));
+    ntclv22ylog:=-ntclv22k*ntclCL2Soft(ntclv22z)/LN(10);
+    ntclv22xp:=49+ntclv22i;
+    ntclv22yp:=64+ROUND(120*MIN(1,ntclv22ylog/ntclv22bot),0);
+    IF ntclv22i>0 THEN
+      IF (ntclv22oldlog>=ntclv22bot) OR (ntclv22ylog>=ntclv22bot) THEN
+        LINE_P(G1,ntclv22px,ntclv22py,ntclv22xp,ntclv22yp,RGB(212,119,38));
+      END;
+    END;
+    ntclv22px:=ntclv22xp; ntclv22py:=ntclv22yp; ntclv22oldlog:=ntclv22ylog;
+  END;
+  TEXTOUT_P(ntclCL2Fmt(ntclv22lo),G1,49,187,1,RGB(23,59,85));
+  TEXTOUT_P(ntclCL2Fmt(ntclv22hi),G1,239,187,1,RGB(23,59,85));
+  TEXTOUT_P("log10(value)",G1,120,204,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+ntclCL2Burr()
+BEGIN
+  LOCAL ntclv23model,ntclv23kind,ntclv23vals,ntclv23nn,ntclv23fit;
+  LOCAL ntclv23waitkey;
+  ntclv23model:=1;
+  ntclv23model:=0;
+  CHOOSE(ntclv23model,"Burr XII: fit variable",
+    "Raw peak value","Positive peak/start - 1");
+  IF ntclv23model==0 THEN
+    RETURN 0;
+  END;
+  ntclv23kind:=2;
+  IF ntclv23model==2 THEN ntclv23kind:=4; END;
+  ntclv23vals:=ntclCL2Values(ntclv23kind);
+  ntclv23nn:=SIZE(ntclv23vals);
+  IF ntclv23nn<20 THEN
+    MSGBOX("Need at least 20 eligible completed paths.");
+    RETURN 0;
+  END;
+  IF MIN(ntclv23vals)==MAX(ntclv23vals) THEN
+    MSGBOX("Constant data cannot be fit meaningfully.");
+    RETURN 0;
+  END;
+  CL2Fit:={};
+  ntclCL2Head("Fitting Burr XII");
+  TEXTOUT_P("n="+STRING(ntclv23nn,2,0)+"   Please wait.",G1,7,36,1,RGB(23,59,85));
+  TEXTOUT_P("This may take time on the Prime.",G1,7,54,1,RGB(23,59,85));
+  TEXTOUT_P("ON aborts the entire program.",G1,7,72,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1); WAIT(0.05);
+  ntclv23fit:=ntclCL2Estimate(ntclv23vals);
+  IF SIZE(ntclv23fit)==0 THEN
+    CL2Fit:={};
+    MSGBOX("Fit unsuccessful within search bounds.");
+    RETURN 0;
+  END;
+  CL2Fit:={ntclv23model,ntclv23nn,ntclv23fit(1),ntclv23fit(2),ntclv23fit(3),ntclv23fit(4),ntclv23fit(5)};
+  ntclCL2Head("Burr XII fit");
+  TEXTOUT_P(ntclCL2Name(ntclv23kind),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Eligible n: "+STRING(ntclv23nn,2,0),G1,7,48,1,RGB(23,59,85));
+  TEXTOUT_P("Not fitted: "+STRING(CL2Rows-ntclv23nn,2,0),G1,173,48,1,RGB(23,59,85));
+  TEXTOUT_P("Shape c = "+ntclCL2Fmt(ntclv23fit(1)),G1,7,69,1,RGB(23,59,85));
+  TEXTOUT_P("Shape k = "+ntclCL2Fmt(ntclv23fit(2)),G1,7,88,1,RGB(23,59,85));
+  TEXTOUT_P("Scale = "+ntclCL2Fmt(ntclv23fit(3)),G1,7,107,1,RGB(23,59,85));
+  TEXTOUT_P("Log likelihood = "+ntclCL2Fmt(ntclv23fit(4)),G1,7,126,1,RGB(23,59,85));
+  IF ntclv23fit(5)==1 THEN
+    TEXTOUT_P("Warning: search or boundary limit.",G1,7,148,1,RGB(181,77,36));
+  ELSE
+    TEXTOUT_P("Search settled; global optimum not proven.",G1,7,148,1,RGB(0,126,135));
+  END;
+  TEXTOUT_P("Descriptive continuous fit, not an IID model.",G1,7,171,1,RGB(23,59,85));
+  IF ntclv23model==2 THEN
+    TEXTOUT_P("Zero excess excluded (conditional fit).",G1,7,188,1,RGB(23,59,85));
+  END;
+  TEXTOUT_P("Press a key for survival plot",G1,7,221,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntclv23waitkey:=GETKEY; UNTIL ntclv23waitkey==-1;
+  ntclv23waitkey:=WAIT(-1);
+  REPEAT ntclv23waitkey:=GETKEY; UNTIL ntclv23waitkey==-1;
+  ntclCL2Survival(ntclv23vals,ntclv23fit(1),ntclv23fit(2),ntclv23fit(3));
+  RETURN 1;
+END;
+
+ntclCL2Info()
+BEGIN
+  ntclCL2Head("CollatzLab: saved data");
+  TEXTOUT_P("CL2Data: most recent batch matrix",G1,7,33,1,RGB(23,59,85));
+  TEXTOUT_P("1 Start   2 Steps   3 Peak",G1,7,52,1,RGB(23,59,85));
+  TEXTOUT_P("4 Peak step   5 Final value",G1,7,69,1,RGB(23,59,85));
+  TEXTOUT_P("6 Status   7 Peak/start",G1,7,86,1,RGB(23,59,85));
+  TEXTOUT_P("Status: 1=complete, 2=steps,",G1,7,106,1,RGB(23,59,85));
+  TEXTOUT_P("3=precision limit",G1,7,122,1,RGB(23,59,85));
+  TEXTOUT_P("CL2Trace: last single trajectory",G1,7,143,1,RGB(23,59,85));
+  TEXTOUT_P("CL2Fit: kind,n,c,k,scale,LL,flag",G1,7,160,1,RGB(23,59,85));
+  TEXTOUT_P("Type these names in Home to retrieve.",G1,7,184,1,RGB(23,59,85));
+  TEXTOUT_P("No built-in list/matrix is overwritten.",G1,7,201,1,RGB(23,59,85));
+  ntclCL2Hold();
+  RETURN 1;
+END;
+
+// ---------- Main menu ----------
+
+EXPORT CollatzLab_ChatGPT()
+BEGIN
+  LOCAL ntclv25menu;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntclv25menu:=1;
+  REPEAT
+    ntclv25menu:=0;
+    CHOOSE(ntclv25menu,"CollatzLab 2.0",
+      "Single trajectory","New batch (up to 5000)",
+      "Descriptive statistics","Histogram","Scatterplot",
+      "Burr XII fit + survival plot","Saved data / columns",
+      "Exit");
+    IF ntclv25menu==0 THEN
+      RETURN 0;
+    END;
+    CASE
+      IF ntclv25menu==1 THEN ntclCL2Single(); END;
+      IF ntclv25menu==2 THEN ntclCL2Batch(); END;
+      IF ntclv25menu==7 THEN ntclCL2Info(); END;
+      IF (ntclv25menu>=3) AND (ntclv25menu<=6) THEN
+        IF CL2Rows<1 THEN
+          MSGBOX("Run a batch first.");
+        ELSE
+          CASE
+            IF ntclv25menu==3 THEN ntclCL2Describe(); END;
+            IF ntclv25menu==4 THEN ntclCL2Hist(); END;
+            IF ntclv25menu==5 THEN ntclCL2Scatter(); END;
+            IF ntclv25menu==6 THEN ntclCL2Burr(); END;
+          END;
+        END;
+      END;
+    END;
+  UNTIL ntclv25menu==8;
+  RETURN 0;
+END;

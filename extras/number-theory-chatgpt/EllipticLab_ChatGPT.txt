@@ -1,0 +1,85 @@
+#pragma mode( separator(.,;) integer(h32) )
+// EllipticLab: y^2=x^3+a*x+b (mod prime p), nonsingular curves.
+// ELPoints: finite-field affine points; ELStats: {p,a,b,#E,trace}.
+// Include the single point at infinity in #E; this is not a BSD solver.
+EXPORT ELPoints;
+EXPORT ELStats;
+
+ntelELPrime(ntelv1p)
+BEGIN
+  LOCAL ntelv1j;
+  IF ntelv1p<2 THEN RETURN 0; END;
+  ntelv1j:=2;
+  WHILE ntelv1j*ntelv1j<=ntelv1p DO
+    IF (ntelv1p MOD ntelv1j)==0 THEN RETURN 0; END;
+    ntelv1j:=ntelv1j+1;
+  END;
+  RETURN 1;
+END;
+
+ntelELValid(ntelv2n,ntelv2lo,ntelv2hi)
+BEGIN
+  LOCAL ntelv2ok;
+  ntelv2ok:=0;
+  IFERR
+    ntelv2ok:=(ntelv2n>=ntelv2lo) AND (ntelv2n<=ntelv2hi) AND (ntelv2n==IP(ntelv2n));
+  THEN ntelv2ok:=0; END;
+  RETURN ntelv2ok;
+END;
+
+ntelELMod(ntelv3n,ntelv3p)
+BEGIN
+  RETURN ntelv3n-ntelv3p*FLOOR(ntelv3n/ntelv3p);
+END;
+
+EXPORT EllipticLab_ChatGPT()
+BEGIN
+  LOCAL ntelv4p,ntelv4a,ntelv4b,ntelv4xx,ntelv4yy,ntelv4rhs;
+  LOCAL ntelv4pts,ntelv4nn,ntelv4tr,ntelv4xp,ntelv4yp,ntelv4j;
+  LOCAL ntelv4pt,ntelv4lower,ntelv4upper;
+  LOCAL ntelv4waitkey;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntelv4p:=97; ntelv4a:=2; ntelv4b:=3;
+  IF INPUT({{ntelv4p,[0]},{ntelv4a,[0]},{ntelv4b,[0]}},"Elliptic curve over Fp",
+    {"Prime p:","a:","b:"},{"Prime 5 to 199","Integer -100 to 100","Integer -100 to 100"},
+    {97,2,3})==0 THEN RETURN 0; END;
+  IF (ntelELValid(ntelv4p,5,199)==0) OR (ntelELValid(ntelv4a,-100,100)==0) OR
+    (ntelELValid(ntelv4b,-100,100)==0) THEN MSGBOX("Invalid values."); RETURN 0; END;
+  IF ntelELPrime(ntelv4p)==0 THEN MSGBOX("p must be prime."); RETURN 0; END;
+  IF ntelELMod(4*ntelv4a^3+27*ntelv4b^2,ntelv4p)==0 THEN
+    MSGBOX("Singular curve. Choose different a or b."); RETURN 0; END;
+  ntelv4pts:={};
+  // Enumerate all finite-field affine solutions.
+  FOR ntelv4xx FROM 0 TO ntelv4p-1 DO
+    ntelv4rhs:=ntelELMod(ntelv4xx^3+ntelv4a*ntelv4xx+ntelv4b,ntelv4p);
+    FOR ntelv4yy FROM 0 TO ntelv4p-1 DO
+      IF ntelELMod(ntelv4yy^2,ntelv4p)==ntelv4rhs THEN ntelv4pts:=CONCAT(ntelv4pts,{{ntelv4xx,ntelv4yy}}); END;
+    END;
+  END;
+  ntelv4nn:=SIZE(ntelv4pts)+1; ntelv4tr:=ntelv4p+1-ntelv4nn;
+  ntelv4lower:=CEILING(ntelv4p+1-2*ntelv4p^0.5); ntelv4upper:=FLOOR(ntelv4p+1+2*ntelv4p^0.5);
+  ELPoints:=ntelv4pts; ELStats:={ntelv4p,ntelv4a,ntelv4b,ntelv4nn,ntelv4tr};
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P("Elliptic curve: finite field",G1,7,3,2,RGB(255,255,255));
+  TEXTOUT_P("p="+STRING(ntelv4p,2,0)+"  a="+STRING(ntelv4a,2,0)+"  b="+STRING(ntelv4b,2,0),G1,7,30,1,RGB(23,59,85));
+  TEXTOUT_P("#E="+STRING(ntelv4nn,2,0)+" including infinity",G1,7,47,1,RGB(23,59,85));
+  TEXTOUT_P("Hasse bound: "+STRING(ntelv4lower,2,0)+" to "+STRING(ntelv4upper,2,0),G1,7,64,1,RGB(23,59,85));
+  LINE_P(G1,44,81,44,188,RGB(102,102,102)); LINE_P(G1,44,188,309,188,RGB(102,102,102));
+  IF SIZE(ntelv4pts)>0 THEN
+    FOR ntelv4j FROM 1 TO SIZE(ntelv4pts) DO
+      ntelv4pt:=ntelv4pts(ntelv4j);
+      ntelv4xp:=44+ROUND(265*ntelv4pt(1)/(ntelv4p-1),0);
+      ntelv4yp:=188-ROUND(107*ntelv4pt(2)/(ntelv4p-1),0);
+      PIXON_P(G1,ntelv4xp,ntelv4yp,RGB(0,126,135));
+    END;
+  END;
+  TEXTOUT_P("0",G1,32,182,1,RGB(23,59,85)); TEXTOUT_P(STRING(ntelv4p-1,2,0),G1,2,78,1,RGB(23,59,85));
+  TEXTOUT_P(STRING(ntelv4p-1,2,0),G1,270,191,1,RGB(23,59,85));
+  TEXTOUT_P("Finite points; infinity not drawn",G1,7,205,1,RGB(23,59,85));
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntelv4waitkey:=GETKEY; UNTIL ntelv4waitkey==-1;
+  ntelv4waitkey:=WAIT(-1);
+  REPEAT ntelv4waitkey:=GETKEY; UNTIL ntelv4waitkey==-1; RETURN ELStats;
+END;
