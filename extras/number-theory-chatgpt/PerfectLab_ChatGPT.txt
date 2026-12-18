@@ -1,0 +1,152 @@
+#pragma mode( separator(.,;) integer(h32) )
+// PerfectLab - proper divisor sums and perfect numbers.
+// PFData matrix (n, proper divisor sum, difference).
+// PFList: even perfect numbers generated for Mersenne exponents <=19.
+EXPORT PFData;
+EXPORT PFList;
+
+ntpfPFHead(ntpfv1txt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(ntpfv1txt,7,3,2,RGB(255,255,255));
+END;
+
+ntpfPFHold()
+BEGIN
+  LOCAL ntpfv2waitkey;
+  TEXTOUT_P("Press a key to return",7,222,1,RGB(23,59,85));
+  REPEAT ntpfv2waitkey:=GETKEY; UNTIL ntpfv2waitkey==-1;
+  ntpfv2waitkey:=WAIT(-1);
+END;
+
+ntpfPFValid(ntpfv3n,ntpfv3lo,ntpfv3hi)
+BEGIN
+  LOCAL ntpfv3valid;
+  ntpfv3valid:=0;
+  IFERR
+    ntpfv3valid:=(ntpfv3n>=ntpfv3lo) AND (ntpfv3n<=ntpfv3hi) AND (ntpfv3n==IP(ntpfv3n));
+  THEN
+    ntpfv3valid:=0;
+  END;
+  RETURN ntpfv3valid;
+END;
+
+
+ntpfPFSigma(ntpfv4n)
+BEGIN
+  LOCAL ntpfv4v,ntpfv4p,ntpfv4pow,ntpfv4term,ntpfv4prod;
+  ntpfv4v:=ntpfv4n; ntpfv4p:=2; ntpfv4prod:=1;
+  WHILE ntpfv4p*ntpfv4p<=ntpfv4v DO
+    ntpfv4pow:=1; ntpfv4term:=1;
+    WHILE (ntpfv4v MOD ntpfv4p)==0 DO
+      ntpfv4v:=ntpfv4v/ntpfv4p; ntpfv4pow:=ntpfv4pow*ntpfv4p; ntpfv4term:=ntpfv4term+ntpfv4pow;
+    END;
+    ntpfv4prod:=ntpfv4prod*ntpfv4term;
+    IF ntpfv4p==2 THEN ntpfv4p:=3; ELSE ntpfv4p:=ntpfv4p+2; END;
+  END;
+  IF ntpfv4v>1 THEN ntpfv4prod:=ntpfv4prod*(1+ntpfv4v); END;
+  RETURN ntpfv4prod;
+END;
+
+ntpfPFIsPrime(ntpfv5n)
+BEGIN
+  LOCAL ntpfv5p;
+  IF ntpfv5n<2 THEN RETURN 0; END;
+  IF ntpfv5n==2 THEN RETURN 1; END;
+  IF (ntpfv5n MOD 2)==0 THEN RETURN 0; END;
+  ntpfv5p:=3;
+  WHILE ntpfv5p*ntpfv5p<=ntpfv5n DO
+    IF (ntpfv5n MOD ntpfv5p)==0 THEN RETURN 0; END;
+    ntpfv5p:=ntpfv5p+2;
+  END;
+  RETURN 1;
+END;
+
+ntpfPFSingle()
+BEGIN
+  LOCAL ntpfv6n,ntpfv6proper,ntpfv6txt;
+  ntpfv6n:=28;
+  IF INPUT({{ntpfv6n,[0]}},"Classify integer",{"n:"},{"1 to 1 billion"},{28})==0 THEN RETURN 0; END;
+  IF ntpfPFValid(ntpfv6n,1,1000000000)==0 THEN MSGBOX("Whole number 1 to 1 billion."); RETURN 0; END;
+  ntpfv6proper:=ntpfPFSigma(ntpfv6n)-ntpfv6n;
+  ntpfv6txt:="Deficient";
+  IF ntpfv6proper==ntpfv6n THEN ntpfv6txt:="Perfect"; END;
+  IF ntpfv6proper>ntpfv6n THEN ntpfv6txt:="Abundant"; END;
+  ntpfPFHead("Divisor sum");
+  TEXTOUT_P("n: "+STRING(ntpfv6n),7,35,1);
+  TEXTOUT_P("Sum of proper divisors:",7,55,1);
+  TEXTOUT_P(STRING(ntpfv6proper),7,73,2,RGB(0,126,135));
+  TEXTOUT_P("Classification: "+ntpfv6txt,7,109,1);
+  TEXTOUT_P("Ratio to n: "+STRING(ROUND(ntpfv6proper/ntpfv6n,6)),7,130,1);
+  TEXTOUT_P("Perfect means the ratio exactly equals 1.",7,169,1);
+  ntpfPFHold(); RETURN {ntpfv6n,ntpfv6proper};
+END;
+
+ntpfPFOddScan()
+BEGIN
+  LOCAL ntpfv7lo,ntpfv7hi,ntpfv7nn,ntpfv7mat,ntpfv7i,ntpfv7n;
+  LOCAL ntpfv7s,ntpfv7found,ntpfv7closest,ntpfv7dist,ntpfv7delta;
+  ntpfv7lo:=1; ntpfv7hi:=999;
+  IF INPUT({{ntpfv7lo,[0]},{ntpfv7hi,[0]}},"Search odd integers",{"First odd:","Last odd:"},
+    {"1 to 1000000","2 to 5000 odd integers"},{1,999})==0 THEN RETURN 0; END;
+  IF (ntpfPFValid(ntpfv7lo,1,1000000)==0) OR (ntpfPFValid(ntpfv7hi,1,1000000)==0) THEN
+    MSGBOX("Bounds must be integers 1 to 1000000."); RETURN 0; END;
+  IF ((ntpfv7lo MOD 2)==0) OR ((ntpfv7hi MOD 2)==0) OR (ntpfv7hi<=ntpfv7lo)
+    OR (ntpfv7hi-ntpfv7lo>9998) THEN MSGBOX("Use 2 to 5000 ascending odd integers."); RETURN 0; END;
+  ntpfv7nn:=(ntpfv7hi-ntpfv7lo)/2+1; ntpfv7mat:=MAKEMAT(0,ntpfv7nn,3);
+  ntpfv7found:=0; ntpfv7dist:=1E20; ntpfv7closest:=ntpfv7lo;
+  ntpfPFHead("Checking odd integers");
+  TEXTOUT_P("Please wait; ON aborts.",7,42,1); WAIT(0.05);
+  FOR ntpfv7i FROM 1 TO ntpfv7nn DO
+    ntpfv7n:=ntpfv7lo+2*(ntpfv7i-1); ntpfv7s:=ntpfPFSigma(ntpfv7n)-ntpfv7n; ntpfv7delta:=ntpfv7s-ntpfv7n;
+    ntpfv7mat(ntpfv7i,1):=ntpfv7n; ntpfv7mat(ntpfv7i,2):=ntpfv7s; ntpfv7mat(ntpfv7i,3):=ntpfv7delta;
+    IF ntpfv7delta==0 THEN ntpfv7found:=ntpfv7found+1; END;
+    IF ABS(ntpfv7delta)<ntpfv7dist THEN ntpfv7dist:=ABS(ntpfv7delta); ntpfv7closest:=ntpfv7n; END;
+  END;
+  PFData:=ntpfv7mat;
+  ntpfPFHead("Odd perfect number search");
+  TEXTOUT_P("Range: "+STRING(ntpfv7lo)+" to "+STRING(ntpfv7hi),7,35,1);
+  TEXTOUT_P("Odd integers tested: "+STRING(ntpfv7nn),7,60,1);
+  TEXTOUT_P("Perfect numbers found: "+STRING(ntpfv7found),7,79,1);
+  TEXTOUT_P("Smallest absolute deficit/excess: "+STRING(ntpfv7dist),7,104,1);
+  TEXTOUT_P("At n="+STRING(ntpfv7closest),7,122,1);
+  TEXTOUT_P("Finite search cannot rule out all odd n.",7,168,1);
+  TEXTOUT_P("PFData: n, divisor sum, difference",7,190,1);
+  ntpfPFHold(); RETURN ntpfv7found;
+END;
+
+ntpfPFEven()
+BEGIN
+  LOCAL ntpfv8p,ntpfv8m,ntpfv8v,ntpfv8vals,ntpfv8row;
+  ntpfv8vals:={}; ntpfv8row:=42;
+  ntpfPFHead("Even perfect numbers");
+  TEXTOUT_P("p       2^(p-1)*(2^p-1)",7,29,1);
+  FOR ntpfv8p FROM 2 TO 19 DO
+    ntpfv8m:=2^ntpfv8p-1;
+    IF ntpfPFIsPrime(ntpfv8m) THEN
+      ntpfv8v:=2^(ntpfv8p-1)*ntpfv8m; ntpfv8vals:=CONCAT(ntpfv8vals,{{ntpfv8p,ntpfv8v}});
+      TEXTOUT_P(STRING(ntpfv8p)+"       "+STRING(ntpfv8v),7,ntpfv8row,1);
+      ntpfv8row:=ntpfv8row+21;
+    END;
+  END;
+  PFList:=ntpfv8vals;
+  TEXTOUT_P("p<=19 keeps results within 12 digits.",7,200,1);
+  ntpfPFHold(); RETURN ntpfv8vals;
+END;
+
+EXPORT PerfectLab_ChatGPT()
+BEGIN
+  LOCAL ntpfv9menu;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  REPEAT
+    IF CHOOSE(ntpfv9menu,"PerfectLab","Classify one integer","Search odd integers",
+      "Even perfect numbers (p<=19)","Exit")==0 THEN RETURN 0; END;
+    CASE
+      IF ntpfv9menu==1 THEN ntpfPFSingle(); END;
+      IF ntpfv9menu==2 THEN ntpfPFOddScan(); END;
+      IF ntpfv9menu==3 THEN ntpfPFEven(); END;
+    END;
+  UNTIL ntpfv9menu==4;
+  RETURN 0;
+END;
