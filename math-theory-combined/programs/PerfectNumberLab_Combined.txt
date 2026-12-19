@@ -1,0 +1,1148 @@
+#pragma mode( separator(.,;) integer(h32) )
+// PerfectNumberLab_Combined | Statisticles, Volume IV | review build 1
+// Roger D. Metcalf's Claude and ChatGPT labs, combined by ChatGPT.
+// Copyright (c) 2026 Roger Metcalf. Educational and personal use. See LICENSE.txt.
+// Desktop tests only. HP Virtual Calculator and physical Prime checks pending.
+// From math-theory-claude at 3adfda7 and PR #104 at 00ae650.
+// Select PerfectNumberLab_Combined in the Program Catalog and press Run.
+// Self-contained. Home results and helpers use the jpn_ prefix.
+
+// Combines Roger D. Metcalf and Claude's PerfectNumberLab with PerfectLab_ChatGPT Rev 2.
+// The integer gap alone decides classification, even when a rounded ratio looks perfect.
+// A perfect number has s(n)/n = 1 and sigma(n)/n = 2.
+// Touch the controls along the bottom. Esc returns to the previous screen.
+// Menu
+//   1. One Number: the divisors of n, their sum, and whether n is
+//      perfect, abundant, or deficient, with a bar for n and a bar for
+//      the sum of its proper divisors.
+//   2. Classify 1 to N: how many numbers up to N are deficient, perfect,
+//      and abundant, a histogram of the abundancy sigma(n)/n, and the
+//      running share of abundant numbers as N grows.
+//   3. Euclid and Mersenne: 2^p - 1 for each prime p up to 31, whether it
+//      is prime, and the perfect number it gives; then the patterns that
+//      every even perfect number follows.
+//   4. Amicable Pairs: pairs such as 220 and 284, where each number's
+//      proper divisors add up to the other.
+//   5. Aliquot Chains: start at n and keep replacing a number by the sum
+//      of its proper divisors. Where does it end?
+//   6. Odd Number Search: investigate two measures of closeness and inspect each winner.
+//   7. About Perfect Numbers: what they are, what Euclid and Euler
+//      proved, and the open question of odd perfect numbers.
+//
+// Words used on the screens:
+//   sigma(n)  the sum of ALL divisors of n, n included (sigma(6) = 12)
+//   s(n)      the sum of the PROPER divisors, every divisor except n
+//             itself, so s(n) = sigma(n) - n (s(6) = 1 + 2 + 3 = 6)
+//   perfect   s(n) = n      abundant   s(n) > n      deficient   s(n) < n
+//
+// Input limits (demo values for students):
+//   One Number: n from 1 to 1,000,000,000.
+//   Odd search: 2 to 5,000 consecutive odd numbers from 1 to 999,999.
+//   Classify and Amicable Pairs: N from 10 to 10,000 (Prime lists hold
+//   at most 10,000 items).
+//   Aliquot Chains: a start from 2 to 1,000,000; a chain stops when a
+//   term passes 1,000,000,000 or after 80 steps.
+//
+// Results left for later use from Home:
+//   jpn_PN_N        the last n used on the One Number screen
+//   jpn_PN_Sigma    sigma(jpn_PN_N), the sum of all its divisors
+//   jpn_PN_Divs     the divisors of jpn_PN_N, as a list in order
+//   jpn_PN_Max      the last N used on Classify or Amicable Pairs
+//   jpn_PN_S        s(k) for k = 1 to jpn_PN_Max, as a list
+//   jpn_PN_Counts   {deficient, perfect, abundant} counts up to jpn_PN_Max
+//   jpn_PN_Perfect  the perfect numbers up to jpn_PN_Max
+//   jpn_PN_Amicable the smaller number of each amicable pair found
+//   jpn_PN_Chain    the last aliquot chain, as a list
+//   jpn_PN_Gap      exact signed gap for jpn_PN_N
+//   jpn_PFData      odd scan matrix with columns n, s(n), s(n) - n
+//   jpn_PN_Near     two n values for minimum absolute and relative gaps, respectively
+//   jpn_PFList      {p, perfect number} rows from Euclid and Mersenne for p <= 19
+
+EXPORT jpn_PN_N:=28;
+EXPORT jpn_PN_Sigma:=56;
+EXPORT jpn_PN_Divs:={1,2,4,7,14,28};
+EXPORT jpn_PN_Max:=0;
+EXPORT jpn_PN_S:={};
+EXPORT jpn_PN_Counts:={0,0,0};
+EXPORT jpn_PN_Perfect:={};
+EXPORT jpn_PN_Amicable:={};
+EXPORT jpn_PN_Chain:={};
+EXPORT jpn_PN_Gap:=0;
+EXPORT jpn_PFData;
+EXPORT jpn_PN_Near:={};
+EXPORT jpn_PFList:={};
+
+jpn_PNValid(nVal, lowerN, upperN)
+BEGIN
+  LOCAL okVal;
+  okVal:=0;
+  IFERR
+    okVal:=(nVal>=lowerN) AND (nVal<=upperN) AND (nVal==IP(nVal));
+  THEN
+    okVal:=0;
+  END;
+  RETURN okVal;
+END;
+
+// ---------------------------------------------------------------
+// jpn_PNFmt: a whole number as text with comma separators (8128 -> "8,128").
+// Built digit by digit so the calculator's display mode cannot change it.
+jpn_PNFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// jpn_PNFmtD: a number as text with nDec decimal places
+// (1.64449, 3 -> "1.644"; 0.2488, 4 -> "0.2488").
+jpn_PNFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, whole, frac, fracStr, kk, sgn;
+  sgn:="";
+  IF numVal<0 THEN sgn:="-"; END;
+  scl:=ROUND(ABS(numVal)*10^nDec,0);
+  whole:=IP(scl/10^nDec);
+  frac:=scl-whole*10^nDec;
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(frac MOD 10))+fracStr;
+    frac:=IP(frac/10);
+  END;
+  RETURN sgn+jpn_PNFmt(whole)+"."+fracStr;
+END;
+
+// jpn_PNSteps: "1 step" or "k steps".
+jpn_PNSteps(kVal)
+BEGIN
+  IF kVal==1 THEN RETURN "1 step"; END;
+  RETURN jpn_PNFmt(kVal)+" steps";
+END;
+
+// jpn_PNTitle: clears the screen and draws the title bar.
+jpn_PNTitle(titleTxt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,G1,4,2,2,RGB(255,255,255));
+END;
+
+// jpn_PNBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+jpn_PNBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(G1,0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(G1,xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),G1,xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+  BLIT_P(G0,0,0,G1);
+END;
+
+// jpn_PNWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+jpn_PNWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  // Discard any key left by the dialog after the finger lifts.
+  REPEAT kc:=GETKEY; UNTIL kc==-1;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// jpn_PNAskN: asks for N for Classify and Amicable Pairs; 0 if cancelled.
+jpn_PNAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT({{tmpN,[0]}},titleTxt,{"N = "},{"A whole number from 10 to 10,000"},{10000});
+  IF okIn==0 THEN RETURN 0; END;
+  IF jpn_PNValid(tmpN,10,10000)==0 THEN
+    MSGBOX("Please enter a whole number from 10 to 10,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// ---------------------------------------------------------------
+// jpn_PNSigma: sigma(n), the sum of all divisors of n, from the prime
+// factors of n. If n = p^a q^b ..., then
+// sigma(n) = (1 + p + ... + p^a)(1 + q + ... + q^b) ...
+jpn_PNSigma(nVal)
+BEGIN
+  LOCAL tot, rest, pp, pw, sm;
+  tot:=1;
+  rest:=nVal;
+  pp:=2;
+  WHILE pp*pp<=rest DO
+    IF (rest MOD pp)==0 THEN
+      pw:=1; sm:=1;
+      WHILE (rest MOD pp)==0 DO
+        rest:=rest/pp;
+        pw:=pw*pp;
+        sm:=sm+pw;
+      END;
+      tot:=tot*sm;
+    END;
+    IF pp==2 THEN pp:=3; ELSE pp:=pp+2; END;
+  END;
+  IF rest>1 THEN tot:=tot*(rest+1); END;
+  RETURN tot;
+END;
+
+// jpn_PNFactorTxt: the prime factorization as text (28 -> "2^2 x 7").
+jpn_PNFactorTxt(nVal)
+BEGIN
+  LOCAL rest, pp, ex, outStr;
+  IF nVal<2 THEN RETURN jpn_PNFmt(nVal); END;
+  rest:=nVal;
+  pp:=2;
+  outStr:="";
+  WHILE pp*pp<=rest DO
+    IF (rest MOD pp)==0 THEN
+      ex:=0;
+      WHILE (rest MOD pp)==0 DO
+        rest:=rest/pp;
+        ex:=ex+1;
+      END;
+      IF outStr<>"" THEN outStr:=outStr+" x "; END;
+      outStr:=outStr+jpn_PNFmt(pp);
+      IF ex>1 THEN outStr:=outStr+"^"+jpn_PNFmt(ex); END;
+    END;
+    IF pp==2 THEN pp:=3; ELSE pp:=pp+2; END;
+  END;
+  IF rest>1 THEN
+    IF outStr<>"" THEN outStr:=outStr+" x "; END;
+    outStr:=outStr+jpn_PNFmt(rest);
+  END;
+  RETURN outStr;
+END;
+
+// jpn_PNDivs: every divisor of n, in order. Divisors come in pairs d and
+// n/d, so it only needs to test d up to the square root of n.
+jpn_PNDivs(nVal)
+BEGIN
+  LOCAL lowL, highL, dd;
+  lowL:={};
+  highL:={};
+  dd:=1;
+  WHILE dd*dd<=nVal DO
+    IF (nVal MOD dd)==0 THEN
+      lowL(SIZE(lowL)+1):=dd;
+      IF dd*dd<>nVal THEN highL(SIZE(highL)+1):=nVal/dd; END;
+    END;
+    dd:=dd+1;
+  END;
+  dd:=SIZE(highL);
+  WHILE dd>0 DO
+    lowL(SIZE(lowL)+1):=highL(dd);
+    dd:=dd-1;
+  END;
+  RETURN lowL;
+END;
+
+// jpn_PNSieve: s(k) for every k from 1 to nMax at once. Each d adds itself
+// to every multiple of d above d, like a sieve. Fills jpn_PN_S and jpn_PN_Max.
+jpn_PNSieve(nMax)
+BEGIN
+  LOCAL sL, dd, mm, kk;
+  LOCAL nAb, nPerf, perfL, prL, bb, sb;
+  jpn_PNTitle("PerfectNumberLab_Combined");
+  TEXTOUT_P("Working: adding up divisors for 1 to "+jpn_PNFmt(nMax)+"...",G1,8,110,1,RGB(0,0,0));
+  BLIT_P(G0,0,0,G1);
+  sL:=MAKELIST(0,kk,1,nMax,1);
+  FOR dd FROM 1 TO IP(nMax/2) DO
+    mm:=dd+dd;
+    WHILE mm<=nMax DO
+      sL(mm):=sL(mm)+dd;
+      mm:=mm+dd;
+    END;
+  END;
+  // Build the same complete set of exports whichever screen changes N.
+  nAb:=0; perfL:={}; prL:={};
+  FOR kk FROM 1 TO nMax DO
+    bb:=sL(kk);
+    IF bb==kk THEN perfL(SIZE(perfL)+1):=kk; END;
+    IF bb>kk THEN
+      nAb:=nAb+1;
+      IF bb<=nMax THEN sb:=sL(bb); ELSE sb:=jpn_PNSigma(bb)-bb; END;
+      IF sb==kk THEN prL(SIZE(prL)+1):=kk; END;
+    END;
+  END;
+  nPerf:=SIZE(perfL);
+  jpn_PN_S:=sL;
+  jpn_PN_Counts:={nMax-nAb-nPerf,nPerf,nAb};
+  jpn_PN_Amicable:=prL;
+  jpn_PN_Perfect:=perfL;
+  jpn_PN_Max:=nMax;
+END;
+
+// jpn_PNEnsure: runs the sieve only when N has changed.
+jpn_PNEnsure(nMax)
+BEGIN
+  IF nMax<>jpn_PN_Max OR SIZE(jpn_PN_S)<>nMax THEN jpn_PNSieve(nMax); END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: One Number.
+jpn_PNInspect(startN)
+BEGIN
+  LOCAL nVal, act, okIn, tmpN, divL, nd;
+  LOCAL sigV, sV;
+  LOCAL ratV, kindC, kindT;
+  LOCAL maxV, wN, wS, pgNo, pgMax, slot;
+  LOCAL kk;
+  LOCAL colX, rowY, sumT;
+  LOCAL perfL, nxt, lastN, factTxt;
+  perfL:={6,28,496,8128,33550336};
+  nVal:=startN; lastN:=0;
+  IF jpn_PNValid(nVal,1,1000000000)==0 THEN nVal:=28; END;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    IF nVal<>lastN THEN
+      jpn_PNTitle("One Number: n = "+jpn_PNFmt(nVal));
+      TEXTOUT_P("Working: finding the divisors...",G1,8,110,1,RGB(0,0,0));
+      BLIT_P(G0,0,0,G1);
+      divL:=jpn_PNDivs(nVal);
+      nd:=SIZE(divL);
+      sigV:=jpn_PNSigma(nVal);
+      sV:=sigV-nVal;
+      ratV:=sigV/nVal;
+      jpn_PN_N:=nVal; jpn_PN_Sigma:=sigV; jpn_PN_Divs:=divL;
+      jpn_PN_Gap:=sV-nVal;
+      kindT:="PERFECT"; kindC:=RGB(0,130,60);
+      IF sV>nVal THEN kindT:="ABUNDANT"; kindC:=RGB(190,0,0); END;
+      IF sV<nVal THEN kindT:="DEFICIENT"; kindC:=RGB(0,70,200); END;
+      factTxt:="Factors of n = "+jpn_PNFactorTxt(nVal);
+      IF nVal==1 THEN factTxt:="1 has no prime factors or proper divisors."; END;
+      IF nd==2 THEN factTxt:=jpn_PNFmt(nVal)+" is prime."; END;
+      lastN:=nVal;
+    END;
+    jpn_PNTitle("One Number: n = "+jpn_PNFmt(nVal));
+    TEXTOUT_P(factTxt,G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P(jpn_PNFmt(nd)+" divisors. All sum to sigma(n) = "+jpn_PNFmt(sigV),G1,4,33,1,RGB(0,0,0));
+    TEXTOUT_P(kindT,G1,4,46,2,kindC);
+    TEXTOUT_P("Exact gap s(n) - n = "+jpn_PNFmt(jpn_PN_Gap),G1,92,48,1,kindC);
+    TEXTOUT_P("Rounded: s(n)/n = "+jpn_PNFmtD(sV/nVal,6)+"   sigma(n)/n = "+jpn_PNFmtD(ratV,6),G1,4,63,1,RGB(0,0,0));
+    // two bars: n (gray) and s(n) (the color of its kind)
+    maxV:=MAX(nVal,MAX(sV,1));
+    wN:=MAX(1,IP(180*nVal/maxV));
+    wS:=IP(180*sV/maxV);
+    TEXTOUT_P("n",G1,4,77,1,RGB(60,60,60));
+    RECT_P(G1,40,77,40+wN,87,RGB(120,120,120),RGB(170,170,170));
+    colX:=44+wN;
+    TEXTOUT_P(jpn_PNFmt(nVal),G1,colX,77,1,RGB(60,60,60));
+    TEXTOUT_P("s(n)",G1,4,91,1,kindC);
+    IF wS>0 THEN RECT_P(G1,40,91,40+wS,101,kindC,kindC); END;
+    colX:=44+wS;
+    TEXTOUT_P(jpn_PNFmt(sV),G1,colX,91,1,kindC);
+    // the proper divisors: as a sum when short, otherwise 24 to a page
+    RECT_P(G1,2,106,317,215,RGB(200,200,200),RGB(248,248,248));
+    sumT:="";
+    IF nd>1 AND nd<=12 THEN
+      FOR kk FROM 1 TO nd-1 DO
+        IF kk>1 THEN sumT:=sumT+" + "; END;
+        sumT:=sumT+jpn_PNFmt(divL(kk));
+      END;
+      sumT:=sumT+" = "+jpn_PNFmt(sV);
+    END;
+    pgMax:=MAX(1,IP((nd-2)/24)+1);
+    IF pgNo>pgMax THEN pgNo:=1; END;
+    IF sumT<>"" AND DIM(sumT)<=52 THEN
+      TEXTOUT_P("The proper divisors and their sum, s(n):",G1,8,110,1,RGB(90,90,90));
+      TEXTOUT_P(sumT,G1,8,128,1,kindC);
+      pgMax:=1;
+    ELSE
+      IF nd<2 THEN
+        TEXTOUT_P("No proper divisors.",G1,8,110,1,RGB(90,90,90));
+      ELSE
+        TEXTOUT_P("The "+jpn_PNFmt(nd-1)+" proper divisors (page "+jpn_PNFmt(pgNo)+" of "+jpn_PNFmt(pgMax)+"):",G1,8,110,1,RGB(90,90,90));
+        FOR slot FROM 1 TO 24 DO
+          kk:=(pgNo-1)*24+slot;
+          IF kk<=nd-1 THEN
+            colX:=8+((slot-1) MOD 4)*77;
+            rowY:=124+IP((slot-1)/4)*14;
+            TEXTOUT_P(jpn_PNFmt(divL(kk)),G1,colX,rowY,1,RGB(0,0,0));
+          END;
+        END;
+      END;
+    END;
+    jpn_PNBar({"New","n-1","n+1","More","Perfect","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      tmpN:=nVal;
+      okIn:=INPUT({{tmpN,[0]}},"One Number",{"n = "},{"Whole number from 1 to 1,000,000,000"},{28});
+      IF okIn==1 THEN
+        IF jpn_PNValid(tmpN,1,1000000000)==0 THEN
+          MSGBOX("Please enter a whole number from 1 to 1,000,000,000.");
+        ELSE
+          nVal:=tmpN; pgNo:=1;
+        END;
+      END;
+    END;
+    IF (act==2 OR act==107 OR act==145) AND nVal>1 THEN nVal:=nVal-1; pgNo:=1; END;
+    IF (act==3 OR act==108 OR act==150) AND nVal<1000000000 THEN nVal:=nVal+1; pgNo:=1; END;
+    IF act==102 THEN nVal:=MIN(1000000000,nVal+10); pgNo:=1; END;
+    IF act==112 THEN nVal:=MAX(1,nVal-10); pgNo:=1; END;
+    IF act==4 THEN
+      pgNo:=pgNo+1;
+      IF pgNo>pgMax THEN pgNo:=1; END;
+    END;
+    IF act==5 THEN
+      // jump to the next perfect number
+      nxt:=0;
+      FOR kk FROM 1 TO 5 DO
+        IF nxt==0 AND perfL(kk)>nVal THEN nxt:=perfL(kk); END;
+      END;
+      IF nxt==0 THEN
+        MSGBOX("The next perfect number is 8,589,869,056, above this screen's limit.");
+      ELSE
+        nVal:=nxt; pgNo:=1;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+jpn_PNOneScreen()
+BEGIN
+  RETURN jpn_PNInspect(jpn_PN_N);
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Classify 1 to N.  Three views:
+//   Bars   how many numbers are deficient, perfect, and abundant
+//   Hist   histogram of the abundancy sigma(n)/n in bins 0.1 wide
+//   Trend  the share of abundant numbers among 1 to x, as x grows
+jpn_PNClassScreen()
+BEGIN
+  LOCAL nMax, lastN, viewNo, act, newN, sL;
+  LOCAL kk, properV;
+  LOCAL nDef, nPerf, nAb;
+  LOCAL perfL, nOdd, firstOdd, ratL, hstL, bn;
+  LOCAL sumR, sumSq;
+  LOCAL meanR, sdR;
+  LOCAL srtL, medR, trL, nPts, ptr, cumAb;
+  LOCAL topC, barW;
+  LOCAL xa, ya, xb, yb;
+  LOCAL cntL, nameL, colL, perfT, ht, shareT;
+  nMax:=jpn_PN_Max;
+  IF nMax<10 THEN nMax:=10000; END;
+  lastN:=0;
+  viewNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    jpn_PNEnsure(nMax);
+    IF lastN<>nMax THEN
+      // count the kinds, and gather the statistics of sigma(n)/n
+      jpn_PNTitle("PerfectNumberLab_Combined");
+      TEXTOUT_P("Working: sorting "+jpn_PNFmt(nMax)+" numbers...",G1,8,110,1,RGB(0,0,0));
+      BLIT_P(G0,0,0,G1);
+      sL:=jpn_PN_S;
+      nDef:=jpn_PN_Counts(1); nPerf:=jpn_PN_Counts(2); nAb:=jpn_PN_Counts(3); nOdd:=0; firstOdd:=0;
+      perfL:=jpn_PN_Perfect;
+      ratL:=MAKELIST(0,kk,1,nMax,1);
+      hstL:=MAKELIST(0,kk,1,21,1);
+      nPts:=MIN(77,nMax);
+      trL:=MAKELIST(0,kk,1,nPts,1);
+      sumR:=0; sumSq:=0; cumAb:=0; ptr:=1;
+      FOR kk FROM 1 TO nMax DO
+        properV:=sL(kk);
+        IF properV>kk THEN
+          cumAb:=cumAb+1;
+          IF (kk MOD 2)==1 THEN
+            nOdd:=nOdd+1;
+            IF firstOdd==0 THEN firstOdd:=kk; END;
+          END;
+        END;
+        ratL(kk):=(properV+kk)/kk;
+        sumR:=sumR+ratL(kk);
+        sumSq:=sumSq+ratL(kk)^2;
+        // bins: 1.0 to 1.1, 1.1 to 1.2, ..., 2.9 to 3.0, and 3.0 or more
+        bn:=MIN(21,IP(10*properV/kk)+1);
+        hstL(bn):=hstL(bn)+1;
+        // running share of abundant numbers at up to 77 points, including both endpoints
+        WHILE ptr<=nPts AND 1+ROUND((nMax-1)*(ptr-1)/(nPts-1),0)<=kk DO
+          trL(ptr):=cumAb/kk;
+          ptr:=ptr+1;
+        END;
+      END;
+      meanR:=sumR/nMax;
+      sdR:=SQRT((sumSq-nMax*meanR*meanR)/(nMax-1));
+      srtL:=SORT(ratL);
+      IF (nMax MOD 2)==1 THEN
+        medR:=srtL((nMax+1)/2);
+      ELSE
+        medR:=(srtL(nMax/2)+srtL(nMax/2+1))/2;
+      END;
+      lastN:=nMax;
+    END;
+
+    shareT:=jpn_PNFmtD(100*nAb/nMax,1)+"% abundant";
+    IF viewNo==1 THEN
+      jpn_PNTitle("Classify 1 to "+jpn_PNFmt(nMax));
+      TEXTOUT_P(jpn_PNFmt(nDef)+" deficient, "+jpn_PNFmt(nPerf)+" perfect, "+jpn_PNFmt(nAb)+" abundant.",G1,4,20,1,RGB(0,0,0));
+      perfT:="";
+      FOR kk FROM 1 TO SIZE(perfL) DO
+        IF kk>1 THEN perfT:=perfT+", "; END;
+        perfT:=perfT+jpn_PNFmt(perfL(kk));
+      END;
+      TEXTOUT_P("Perfect: "+perfT+".  First abundant: 12.",G1,4,32,1,RGB(0,0,0));
+      RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      cntL:={nDef,nPerf,nAb};
+      nameL:={"Deficient","Perfect","Abundant"};
+      colL:={RGB(0,70,200),RGB(0,130,60),RGB(190,0,0)};
+      FOR kk FROM 1 TO 3 DO
+        xa:=30+(kk-1)*95;
+        ht:=IP(110*cntL(kk)/nMax);
+        IF cntL(kk)>0 THEN ht:=MAX(ht,1); END;
+        IF ht>0 THEN RECT_P(G1,xa,170-ht,xa+60,170,colL(kk),colL(kk)); END;
+        TEXTOUT_P(jpn_PNFmt(cntL(kk)),G1,xa,156-ht,1,colL(kk));
+        TEXTOUT_P(nameL(kk),G1,xa,174,1,RGB(0,0,0));
+        TEXTOUT_P(jpn_PNFmtD(100*cntL(kk)/nMax,2)+"%",G1,xa,186,1,RGB(90,90,90));
+      END;
+      IF nOdd>0 THEN
+        TEXTOUT_P("Odd abundant: "+jpn_PNFmt(nOdd)+" (the first is "+jpn_PNFmt(firstOdd)+").",G1,4,204,1,RGB(60,60,60));
+      ELSE
+        TEXTOUT_P("No odd abundant numbers yet (the first is 945).",G1,4,204,1,RGB(60,60,60));
+      END;
+    END;
+    IF viewNo==2 THEN
+      jpn_PNTitle("Classify 1 to "+jpn_PNFmt(nMax)+": sigma(n)/n");
+      TEXTOUT_P("Mean "+jpn_PNFmtD(meanR,3)+"  Median "+jpn_PNFmtD(medR,3)+"  SD "+jpn_PNFmtD(sdR,3),G1,4,20,1,RGB(0,0,0));
+      TEXTOUT_P("The mean heads for pi^2/6 = 1.645 as N grows.",G1,4,32,1,RGB(90,90,90));
+      RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      topC:=MAX(1,MAX(hstL));
+      barW:=14;
+      FOR kk FROM 1 TO 21 DO
+        xa:=12+(kk-1)*barW;
+        ya:=IP(180-hstL(kk)/topC*120);
+        IF hstL(kk)>0 THEN
+          IF kk<=10 THEN
+            RECT_P(G1,xa,ya,xa+barW-2,180,RGB(0,50,150),RGB(90,140,220));
+          ELSE
+            RECT_P(G1,xa,ya,xa+barW-2,180,RGB(150,0,0),RGB(220,60,60));
+          END;
+        END;
+      END;
+      // a gray line at the mean
+      xa:=IP(12+(meanR-1)*10*barW);
+      LINE_P(G1,xa,52,xa,180,RGB(110,110,110));
+      TEXTOUT_P("mean",G1,xa+3,52,1,RGB(90,90,90));
+      TEXTOUT_P("1.0",G1,8,184,1,RGB(60,60,60));
+      TEXTOUT_P("1.5",G1,8+5*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("2.0",G1,8+10*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("2.5",G1,8+15*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("3+",G1,10+20*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: below 2 (deficient).  Red: 2 or more.",G1,4,204,1,RGB(60,60,60));
+    END;
+    IF viewNo==3 THEN
+      jpn_PNTitle("Proportion of Abundant Numbers");
+      TEXTOUT_P("Up to "+jpn_PNFmt(nMax)+": "+shareT+".",G1,4,20,1,RGB(0,0,0));
+      TEXTOUT_P("Gray line: long-run proportion, about 0.2476.",G1,4,32,1,RGB(90,90,90));
+      RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      // up = share from 0 to 0.4
+      ya:=IP(196-0.2476/0.4*148);
+      LINE_P(G1,6,ya,314,ya,RGB(150,150,150));
+      TEXTOUT_P("0.2476",G1,8,ya-12,1,RGB(90,90,90));
+      TEXTOUT_P("0.4",G1,8,47,1,RGB(90,90,90));
+      FOR kk FROM 2 TO nPts DO
+        xa:=IP(6+(kk-2)/(nPts-1)*308);
+        xb:=IP(6+(kk-1)/(nPts-1)*308);
+        ya:=IP(196-MIN(0.4,trL(kk-1))/0.4*148);
+        yb:=IP(196-MIN(0.4,trL(kk))/0.4*148);
+        LINE_P(G1,xa,ya,xb,yb,RGB(190,0,0));
+      END;
+      TEXTOUT_P("Across: x from 1 to "+jpn_PNFmt(nMax)+".  Up: proportion abundant.",G1,4,204,1,RGB(60,60,60));
+    END;
+    jpn_PNBar({"Bars","Hist","Trend","New","","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act>=1 AND act<=3 THEN viewNo:=act; END;
+    IF act==107 OR act==145 THEN viewNo:=viewNo-1; IF viewNo<1 THEN viewNo:=3; END; END;
+    IF act==108 OR act==150 THEN viewNo:=viewNo+1; IF viewNo>3 THEN viewNo:=1; END; END;
+    IF act==4 THEN
+      newN:=jpn_PNAskN("Classify 1 to N",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: Euclid and Mersenne.
+// Euclid: if 2^p - 1 is prime, then 2^(p-1) x (2^p - 1) is perfect.
+// Every prime factor of 2^p - 1 (p an odd prime) has the form 2kp + 1,
+// so the test below only tries divisors 2p + 1, 4p + 1, 6p + 1, ...
+jpn_PNMersScreen()
+BEGIN
+  LOCAL pL, nRows, mL, fL, kk, pp;
+  LOCAL mv, qq;
+  LOCAL found, act, viewNo, rowY;
+  LOCAL perfV, nDig, txC, patL, oneP, evenL;
+  pL:={2,3,5,7,11,13,17,19,23,29,31};
+  nRows:=SIZE(pL);
+  jpn_PNTitle("PerfectNumberLab_Combined");
+  TEXTOUT_P("Working: testing 2^p - 1 for p up to 31...",G1,8,110,1,RGB(0,0,0));
+  BLIT_P(G0,0,0,G1);
+  mL:=MAKELIST(0,kk,1,nRows,1);
+  fL:=MAKELIST(0,kk,1,nRows,1);
+  evenL:={};
+  FOR kk FROM 1 TO nRows DO
+    pp:=pL(kk);
+    mv:=2^pp-1;
+    mL(kk):=mv;
+    found:=0;
+    IF pp>2 THEN
+      qq:=2*pp+1;
+      WHILE found==0 AND qq*qq<=mv DO
+        IF (mv MOD qq)==0 THEN found:=qq; END;
+        qq:=qq+2*pp;
+      END;
+    END;
+    fL(kk):=found;
+    IF found==0 AND pp<=19 THEN
+      evenL(SIZE(evenL)+1):={pp,2^(pp-1)*mv};
+    END;
+  END;
+  jpn_PFList:=evenL;
+  patL:={
+   {"6 = 2 x 3",
+    "Binary: 110",
+    "6 = 1 + 2 + 3"},
+   {"28 = 4 x 7",
+    "Binary: 11100",
+    "28 = 1 + 2 + ... + 7 = 1^3 + 3^3"},
+   {"496 = 16 x 31",
+    "Binary: 111110000",
+    "496 = 1 + ... + 31 = 1^3 + 3^3 + 5^3 + 7^3"},
+   {"8,128 = 64 x 127",
+    "Binary: 1111111000000",
+    "8,128 = 1 + ... + 127 = 1^3 + 3^3 + ... + 15^3"}
+  };
+  viewNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    IF viewNo==1 THEN
+      jpn_PNTitle("Euclid and Mersenne");
+      TEXTOUT_P("Euclid: if 2^p - 1 is prime, 2^(p-1) x (2^p - 1)",G1,4,20,1,RGB(0,0,0));
+      TEXTOUT_P("is perfect. Euler: every even perfect number is so.",G1,4,32,1,RGB(0,0,0));
+      RECT_P(G1,2,45,317,200,RGB(200,200,200),RGB(248,248,248));
+      TEXTOUT_P("p",G1,8,48,1,RGB(90,90,90));
+      TEXTOUT_P("2^p - 1",G1,30,48,1,RGB(90,90,90));
+      TEXTOUT_P("Prime?",G1,112,48,1,RGB(90,90,90));
+      TEXTOUT_P("Perfect number",G1,160,48,1,RGB(90,90,90));
+      FOR kk FROM 1 TO nRows DO
+        rowY:=61+(kk-1)*12;
+        pp:=pL(kk);
+        IF fL(kk)==0 THEN txC:=RGB(0,0,0); ELSE txC:=RGB(190,0,0); END;
+        TEXTOUT_P(jpn_PNFmt(pp),G1,8,rowY,1,txC);
+        TEXTOUT_P(jpn_PNFmt(mL(kk)),G1,30,rowY,1,txC);
+        IF fL(kk)==0 THEN
+          TEXTOUT_P("Yes",G1,112,rowY,1,RGB(0,130,60));
+          perfV:=2^(pp-1)*mL(kk);
+          IF perfV<1000000000000 THEN
+            TEXTOUT_P(jpn_PNFmt(perfV),G1,160,rowY,1,RGB(0,130,60));
+          ELSE
+            // too many digits to show exactly with 12 significant digits
+            nDig:=IP((2*pp-1)*LOG(2))+1;
+            TEXTOUT_P("about "+jpn_PNFmtD(perfV/10^(nDig-1),3)+" x 10^"+jpn_PNFmt(nDig-1),G1,160,rowY,1,RGB(0,130,60));
+          END;
+        ELSE
+          TEXTOUT_P("No: "+jpn_PNFmt(fL(kk))+" x "+jpn_PNFmt(mL(kk)/fL(kk)),G1,112,rowY,1,txC);
+        END;
+      END;
+      TEXTOUT_P("Red is composite. Exact exports stop at p = 19.",G1,4,204,1,RGB(60,60,60));
+    ELSE
+      jpn_PNTitle("Patterns in Even Perfect Numbers");
+      FOR kk FROM 1 TO 4 DO
+        rowY:=21+(kk-1)*40;
+        oneP:=patL(kk);
+        TEXTOUT_P(oneP(1),G1,6,rowY,1,RGB(26,61,110));
+        TEXTOUT_P(oneP(2),G1,6,rowY+12,1,RGB(0,0,0));
+        TEXTOUT_P(oneP(3),G1,6,rowY+24,1,RGB(0,0,0));
+      END;
+      TEXTOUT_P("In binary: p ones, then p - 1 zeros.",G1,6,182,1,RGB(90,90,90));
+      TEXTOUT_P("Each is the sum 1 + 2 + ... + (2^p - 1).",G1,6,196,1,RGB(90,90,90));
+    END;
+    jpn_PNBar({"Table","Patterns","","","","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 OR act==107 THEN viewNo:=1; END;
+    IF act==2 OR act==108 THEN viewNo:=2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Amicable Pairs.  a and b are amicable when s(a) = b and
+// s(b) = a, with a different from b.  Lists every pair whose smaller
+// number is at most N.
+jpn_PNAmiScreen()
+BEGIN
+  LOCAL nMax, lastN, act, newN, sL, aa;
+  LOCAL bb;
+  LOCAL prL, kk, rowY;
+  nMax:=jpn_PN_Max;
+  IF nMax<10 THEN nMax:=10000; END;
+  lastN:=0;
+  act:=0;
+  WHILE act<>6 DO
+    jpn_PNEnsure(nMax);
+    IF lastN<>nMax THEN
+      sL:=jpn_PN_S;
+      prL:=jpn_PN_Amicable;
+      lastN:=nMax;
+    END;
+    jpn_PNTitle("Amicable Pairs up to "+jpn_PNFmt(nMax));
+    TEXTOUT_P("s(a) = b and s(b) = a: each one's proper divisors",G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P("add up to the other.  Pairs found: "+jpn_PNFmt(SIZE(prL)),G1,4,32,1,RGB(0,0,0));
+    RECT_P(G1,2,45,317,176,RGB(200,200,200),RGB(248,248,248));
+    IF SIZE(prL)==0 THEN
+      TEXTOUT_P("None up to "+jpn_PNFmt(nMax)+". The first pair is 220 and 284.",G1,8,52,1,RGB(90,90,90));
+    END;
+    FOR kk FROM 1 TO MIN(5,SIZE(prL)) DO
+      rowY:=50+(kk-1)*27;
+      aa:=prL(kk);
+      bb:=sL(aa);
+      TEXTOUT_P(jpn_PNFmt(aa)+" and "+jpn_PNFmt(bb),G1,8,rowY,2,RGB(190,0,0));
+      TEXTOUT_P("s("+jpn_PNFmt(aa)+")="+jpn_PNFmt(bb)+"  s("+jpn_PNFmt(bb)+")="+jpn_PNFmt(aa),G1,128,rowY+3,1,RGB(0,0,0));
+    END;
+    TEXTOUT_P("N limits the smaller member of each pair.",G1,4,179,1,RGB(60,60,60));
+    TEXTOUT_P("Fermat found 17,296 and 18,416 in 1636.",G1,4,192,1,RGB(60,60,60));
+    TEXTOUT_P("Try 220 in Aliquot Chains to see a cycle.",G1,4,205,1,RGB(60,60,60));
+    jpn_PNBar({"New","","","","","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=jpn_PNAskN("Amicable Pairs up to N",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Locate a term by numeric equality. A partial digit match is never a cycle.
+jpn_PNFind(valsL, targetN)
+BEGIN
+  LOCAL kk;
+  FOR kk FROM 1 TO SIZE(valsL) DO
+    IF valsL(kk)==targetN THEN RETURN kk; END;
+  END;
+  RETURN 0;
+END;
+
+// jpn_PNChainRun: the aliquot chain n, s(n), s(s(n)), ...  Stops at 1, when
+// a number comes back (a cycle), past 1,000,000,000, or after 80 steps.
+// Returns {outcome, cycle length}: outcome 1 = reached 1, 2 = cycle,
+// 3 = passed the limit, 4 = 80 steps.
+jpn_PNChainRun(startN)
+BEGIN
+  LOCAL chL, xv, outC, cycL, hit;
+  chL:={startN};
+  xv:=startN;
+  outC:=0; cycL:=0;
+  WHILE outC==0 DO
+    IF xv==1 THEN
+      outC:=1;
+    ELSE
+      xv:=jpn_PNSigma(xv)-xv;
+      hit:=jpn_PNFind(chL,xv);
+      chL(SIZE(chL)+1):=xv;
+      IF hit>0 THEN
+        outC:=2; cycL:=SIZE(chL)-hit;
+      ELSE
+        IF xv==1 THEN outC:=1; END;
+        IF xv>1000000000 THEN outC:=3; END;
+        IF outC==0 AND SIZE(chL)>80 THEN outC:=4; END;
+      END;
+    END;
+  END;
+  jpn_PN_Chain:=chL;
+  RETURN {outC,cycL};
+END;
+
+// Screen 5: Aliquot Chains.  Plot view (log scale) or List view.
+jpn_PNChainScreen()
+BEGIN
+  LOCAL startN, act, okIn, tmpN, resL, outC;
+  LOCAL cycL, chL;
+  LOCAL nT, nStep, viewNo;
+  LOCAL outT, out2, kk, xa, ya, xb;
+  LOCAL yb, topV;
+  LOCAL pgNo, pgMax, slot, colX, rowY;
+  LOCAL lehL, lastStart, txC;
+  lehL:={276,552,564,660,966};
+  startN:=12496;
+  lastStart:=0;
+  viewNo:=1;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    IF lastStart<>startN THEN
+      jpn_PNTitle("Aliquot Chain from "+jpn_PNFmt(startN));
+      TEXTOUT_P("Working: following the chain...",G1,8,110,1,RGB(0,0,0));
+      BLIT_P(G0,0,0,G1);
+      resL:=jpn_PNChainRun(startN);
+      outC:=resL(1); cycL:=resL(2);
+      chL:=jpn_PN_Chain;
+      nT:=SIZE(chL);
+      nStep:=nT-1;
+      lastStart:=startN;
+      pgNo:=1;
+      out2:="";
+      IF outC==1 THEN
+        IF nT>=2 THEN
+          outT:="Reaches 1 after "+jpn_PNSteps(nStep)+".";
+          out2:="The number before 1 is prime, since s(prime) = 1.";
+        ELSE
+          outT:="1 has s(1) = 0.";
+        END;
+      END;
+      IF outC==2 THEN
+        IF cycL==1 THEN
+          IF nStep==1 THEN
+            outT:=jpn_PNFmt(startN)+" is perfect: s(n) = n.";
+          ELSE
+            outT:="Reaches the perfect number "+jpn_PNFmt(chL(nT))+" in "+jpn_PNSteps(nStep-1)+".";
+          END;
+        END;
+        IF cycL==2 THEN
+          outT:="Joins the amicable pair "+jpn_PNFmt(chL(nT))+" and "+jpn_PNFmt(chL(nT-1))+".";
+        END;
+        IF cycL>2 THEN
+          outT:="Joins a sociable cycle of "+jpn_PNFmt(cycL)+" numbers.";
+        END;
+        out2:="Then it repeats forever.";
+      END;
+      IF outC==3 THEN
+        outT:="Passed 1,000,000,000 at step "+jpn_PNFmt(nStep)+". Stopped.";
+        IF jpn_PNFind(lehL,startN)>0 THEN
+          out2:="Nobody knows whether this chain ever ends.";
+        ELSE
+          out2:="It may still come back down later.";
+        END;
+      END;
+      IF outC==4 THEN
+        outT:="Still going after 80 steps. Stopped.";
+        out2:="The chain may still end later.";
+      END;
+    END;
+
+    pgMax:=MAX(1,IP((nT-1)/36)+1);
+    IF pgNo>pgMax THEN pgNo:=pgMax; END;
+    jpn_PNTitle("Aliquot Chain from "+jpn_PNFmt(startN));
+    TEXTOUT_P(outT,G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P(out2,G1,4,32,1,RGB(90,90,90));
+    RECT_P(G1,2,45,317,206,RGB(200,200,200),RGB(248,248,248));
+    IF viewNo==1 THEN
+      // log scale: up from 10^0 to the top power of 10 the chain reaches
+      topV:=MAX(1,CEILING(LOG(MAX(chL))));
+      FOR kk FROM 0 TO topV DO
+        ya:=IP(196-kk/topV*140);
+        LINE_P(G1,30,ya,314,ya,RGB(225,225,225));
+        TEXTOUT_P("10^"+jpn_PNFmt(kk),G1,4,ya-5,1,RGB(120,120,120));
+      END;
+      FOR kk FROM 1 TO nT DO
+        xb:=IP(34+(kk-1)/MAX(1,nT-1)*276);
+        yb:=IP(196-LOG(MAX(1,chL(kk)))/topV*140);
+        IF kk>1 THEN LINE_P(G1,xa,ya,xb,yb,RGB(0,70,200)); END;
+        RECT_P(G1,xb-1,yb-1,xb+1,yb+1,RGB(0,70,200),RGB(0,70,200));
+        xa:=xb; ya:=yb;
+      END;
+      RECT_P(G1,xa-2,ya-2,xa+2,ya+2,RGB(190,0,0),RGB(190,0,0));
+      TEXTOUT_P("Across: step 0 to "+jpn_PNFmt(nStep)+".  Up: size, log scale.",G1,4,208,1,RGB(60,60,60));
+    ELSE
+      // 36 terms to a page: 3 columns of 12
+      FOR slot FROM 1 TO 36 DO
+        kk:=(pgNo-1)*36+slot;
+        IF kk<=nT THEN
+          colX:=6+IP((slot-1)/12)*104;
+          rowY:=48+((slot-1) MOD 12)*13;
+          IF kk==nT THEN txC:=RGB(190,0,0); ELSE txC:=RGB(0,0,0); END;
+          TEXTOUT_P(jpn_PNFmt(kk-1)+": "+jpn_PNFmt(chL(kk)),G1,colX,rowY,1,txC);
+        END;
+      END;
+      TEXTOUT_P("Step: number.  Page "+jpn_PNFmt(pgNo)+" of "+jpn_PNFmt(pgMax)+".",G1,4,208,1,RGB(60,60,60));
+    END;
+    jpn_PNBar({"New","Plot","List","Back","Next","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      tmpN:=startN;
+      okIn:=INPUT({{tmpN,[0]}},"Aliquot Chain",{"Start = "},{"A whole number from 2 to 1,000,000"},{12496});
+      IF okIn==1 THEN
+        IF jpn_PNValid(tmpN,2,1000000)==0 THEN
+          MSGBOX("Please enter a whole number from 2 to 1,000,000.");
+        ELSE
+          startN:=tmpN;
+        END;
+      END;
+    END;
+    IF act==2 THEN viewNo:=1; END;
+    IF act==3 THEN viewNo:=2; END;
+    IF (act==4 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; viewNo:=2; END;
+    IF (act==5 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; viewNo:=2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 6. Scan consecutive odd numbers. Keep exact signed differences
+// for export. Minimize their magnitudes and relative magnitudes separately.
+// Ties go to the first n in the scan. Inspect either n without losing the scan.
+jpn_PFOddScan()
+BEGIN
+  LOCAL loN, hiN, nRows, matV, idxV, nVal;
+  LOCAL properV;
+  LOCAL found, closestN, distV, deltaV, gapV, bestGap;
+  LOCAL bestN;
+  LOCAL act, okIn, leftV, rightV;
+  loN:=1; hiN:=999; act:=3; found:=0;
+  WHILE act<>6 DO
+    IF act==3 THEN
+      okIn:=INPUT({{loN,[0]},{hiN,[0]}},"Odd Number Search",{"First odd","Last odd"},
+        {"Odd n from 1 to 999,999","2 to 5,000 consecutive odd numbers"},{1,999});
+      IF okIn==0 THEN RETURN found; END;
+      IF jpn_PNValid(loN,1,999999)==0 OR jpn_PNValid(hiN,1,999999)==0 THEN
+        MSGBOX("Use whole numbers from 1 to 999,999."); RETURN 0;
+      END;
+      IF (loN MOD 2)==0 OR (hiN MOD 2)==0 OR hiN<=loN OR hiN-loN>9998 THEN
+        MSGBOX("Use two increasing odd bounds for 2 to 5,000 odd numbers."); RETURN 0;
+      END;
+      nRows:=(hiN-loN)/2+1;
+      matV:=MAKEMAT(0,nRows,3);
+      found:=0; bestN:=loN; closestN:=loN; bestGap:=0; distV:=0;
+      jpn_PNTitle("Odd Number Search");
+      TEXTOUT_P("Checking "+jpn_PNFmt(nRows)+" odd numbers...",G1,8,100,2,RGB(26,61,110));
+      BLIT_P(G0,0,0,G1);
+      FOR idxV FROM 1 TO nRows DO
+        nVal:=loN+2*(idxV-1);
+        IF nVal<=jpn_PN_Max AND SIZE(jpn_PN_S)==jpn_PN_Max THEN
+          properV:=jpn_PN_S(nVal);
+        ELSE
+          properV:=jpn_PNSigma(nVal)-nVal;
+        END;
+        deltaV:=properV-nVal; gapV:=ABS(deltaV);
+        matV(idxV,1):=nVal; matV(idxV,2):=properV; matV(idxV,3):=deltaV;
+        IF deltaV==0 THEN found:=found+1; END;
+        IF idxV==1 OR gapV<distV THEN distV:=gapV; closestN:=nVal; END;
+        // Test gapV/nVal < bestGap/bestN with the common product removed.
+        // A winning positive left side is below rightV, which has <=12 digits.
+        leftV:=(gapV-bestGap)*bestN;
+        rightV:=bestGap*(nVal-bestN);
+        IF idxV==1 OR leftV<rightV THEN bestGap:=gapV; bestN:=nVal; END;
+      END;
+      jpn_PFData:=matV;
+      jpn_PN_Near:={closestN,bestN};
+    END;
+    jpn_PNTitle("Odd Number Search");
+    TEXTOUT_P(jpn_PNFmt(loN)+" to "+jpn_PNFmt(hiN)+"   Tested "+jpn_PNFmt(nRows)+"   Perfect "+jpn_PNFmt(found),G1,6,23,1,RGB(0,0,0));
+    RECT_P(G1,4,42,315,97,RGB(200,212,228),RGB(244,248,252));
+    TEXTOUT_P("Smallest absolute gap",G1,9,46,2,RGB(26,61,110));
+    TEXTOUT_P("n = "+jpn_PNFmt(closestN)+"    |s(n) - n| = "+jpn_PNFmt(distV),G1,9,64,1,RGB(0,0,0));
+    TEXTOUT_P("Relative gap = "+jpn_PNFmtD(distV/closestN,8),G1,9,80,1,RGB(60,60,60));
+    RECT_P(G1,4,101,315,156,RGB(190,220,209),RGB(240,250,245));
+    TEXTOUT_P("Smallest relative gap",G1,9,105,2,RGB(0,115,80));
+    TEXTOUT_P("n = "+jpn_PNFmt(bestN)+"    |s(n) - n| = "+jpn_PNFmt(bestGap),G1,9,123,1,RGB(0,0,0));
+    TEXTOUT_P("|s(n) - n| / n = "+jpn_PNFmtD(bestGap/bestN,8),G1,9,139,1,RGB(60,60,60));
+    TEXTOUT_P("First n wins ties. Use Abs gap or Rel gap below.",G1,6,163,1,RGB(0,0,0));
+    TEXTOUT_P("jpn_PFData columns are n, s(n), s(n) - n.",G1,6,181,1,RGB(60,60,60));
+    TEXTOUT_P("A finite search cannot rule out all odd n.",G1,6,198,1,RGB(60,60,60));
+    jpn_PNBar({"Abs gap","Rel gap","New","","","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 OR act==107 THEN jpn_PNInspect(closestN); END;
+    IF act==2 OR act==108 THEN jpn_PNInspect(bestN); END;
+  END;
+  RETURN found;
+END;
+
+// ---------------------------------------------------------------
+// Screen 7: About Perfect Numbers.  Seven pages of plain explanation.
+jpn_PNAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, oneP;
+  lineH:=15;
+  pagesL:={
+   {"Perfect, Abundant, Deficient",
+    "Add up the proper divisors of n (every",
+    "divisor except n itself). Call it s(n).",
+    "If s(n) = n, n is perfect: 6 = 1 + 2 + 3",
+    "and 28 = 1 + 2 + 4 + 7 + 14.",
+    "If s(n) > n, n is abundant. 12 is the",
+    "first: 1 + 2 + 3 + 4 + 6 = 16.",
+    "If s(n) < n, n is deficient. Every prime",
+    "is deficient, since s(p) = 1.",
+    "sigma(n) = s(n) + n adds ALL divisors,",
+    "so n is perfect when sigma(n) = 2n."},
+   {"Euclid and Euler",
+    "Euclid (Elements IX.36, about 300 BC):",
+    "if 2^p - 1 is prime, then",
+    "2^(p-1) x (2^p - 1) is perfect.",
+    "p = 2, 3, 5, 7 give 6, 28, 496, 8128.",
+    "A prime of the form 2^p - 1 is called a",
+    "Mersenne prime. Euler proved that every",
+    "EVEN perfect number has Euclid's form.",
+    "Try p = 11. Although 11 is prime,",
+    "2^11 - 1 = 2,047 = 23 x 89. A prime",
+    "exponent alone is insufficient."},
+   {"Two Open Questions",
+    "Are there infinitely many perfect",
+    "numbers? The even case is equivalent",
+    "to asking whether there are infinitely",
+    "many Mersenne primes.",
+    "Is there an ODD perfect number?",
+    "No example is known. A finite search",
+    "cannot settle this question by itself.",
+    "The odd scan compares near misses.",
+    "Odd ABUNDANT numbers do exist, but they",
+    "are rare. The first one is 945."},
+   {"Hunting an Odd One",
+    "An odd perfect number would have to be",
+    "bigger than 10^1500 and have at least",
+    "101 prime factors, counting repeats",
+    "(Ochem & Rao, 2012), with at least 10",
+    "different ones (Nielsen, 2015). Euler",
+    "showed it would be p^k times a square.",
+    "Descartes' near miss: 198,585,576,189 =",
+    "3^2 7^2 11^2 13^2 x 22,021 would be",
+    "perfect if 22,021 were prime. It is",
+    "not: 22,021 = 19^2 x 61."},
+   {"A Statistics Connection",
+    "Classify 1 to 10,000: 7,508 deficient,",
+    "4 perfect, 2,488 abundant (24.9%).",
+    "The proportion of abundant numbers settles",
+    "near 0.2476 as N grows (Deleglise, 1998).",
+    "Odd abundant numbers are rare: 23 up to",
+    "10,000, and the first is 945.",
+    "The abundancy sigma(n)/n has mean 1.644,",
+    "median 1.527, SD 0.545: skewed right.",
+    "The mean heads for pi^2/6 = 1.6449."},
+   {"Things to Try",
+    "One Number: try 12, 945, 8128, and 5040.",
+    "Is every multiple of 6 past 6 abundant?",
+    "(Try 12, 18, 24, 30.) Why?",
+    "Classify: compare N = 100 and 10,000.",
+    "Where do the primes sit in the histogram?",
+    "Aliquot Chains: try 12496 (a cycle of",
+    "5) and 6678 (exactly 80 steps to 1).",
+    "Euclid and Mersenne: why must p be prime",
+    "for 2^p - 1 to be prime?",
+    "Odd scan: compare the two winners."},
+   {"Two ratios, two types of gap",
+    "s(n) omits n. sigma(n) includes n.",
+    "sigma(n)/n = 1 + s(n)/n, so a perfect",
+    "number has ratios 2 and 1 respectively.",
+    "Always decide with s(n) - n. Its sign",
+    "distinguishes excess from shortage.",
+    "For n = 2,097,152, s(n)/n rounds to",
+    "1.000000, but the exact gap is -1.",
+    "An absolute gap is |s(n) - n|. Divide",
+    "by n for the relative gap. A smaller",
+    "relative gap can have a larger raw gap."}
+  };
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    jpn_PNTitle("About Perfect Numbers ("+jpn_PNFmt(pgNo)+" of 7)");
+    TEXTOUT_P(oneP(1),G1,6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),G1,6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    jpn_PNBar({"Back","Next","","","","Exit"});
+    act:=jpn_PNWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<7 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+jpn_MainMenu()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"Perfect Numbers","One Number","Classify 1 to N","Euclid and Mersenne","Amicable Pairs","Aliquot Chains","Odd Number Search","About Perfect Numbers","Exit");
+    IF pickNo==1 THEN jpn_PNOneScreen(); END;
+    IF pickNo==2 THEN jpn_PNClassScreen(); END;
+    IF pickNo==3 THEN jpn_PNMersScreen(); END;
+    IF pickNo==4 THEN jpn_PNAmiScreen(); END;
+    IF pickNo==5 THEN jpn_PNChainScreen(); END;
+    IF pickNo==6 THEN jpn_PFOddScan(); END;
+    IF pickNo==7 THEN jpn_PNAbout(); END;
+    IF pickNo==8 THEN pickNo:=0; END;
+  END;
+  RETURN jpn_PN_Sigma;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+jpn_Preferences()
+BEGIN
+  LOCAL jpnzySep, jpnzyFmt, jpnzyEntry;
+  IFERR jpnzySep:=HSeparator; THEN jpnzySep:=0; END;
+  IFERR jpnzyFmt:=HFormat; THEN jpnzyFmt:=0; END;
+  IFERR jpnzyEntry:=Entry; THEN jpnzyEntry:=0; END;
+  RETURN {jpnzySep,jpnzyFmt,HAngle,jpnzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT PerfectNumberLab_Combined()
+BEGIN
+  LOCAL jpnzzOld:=jpn_Preferences();
+  LOCAL jpnzzOut, jpnzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  jpnzzError:=0;
+  IFERR
+    jpnzzOut:=jpn_MainMenu();
+  THEN
+    jpnzzError:=1;
+  END;
+  HSeparator:=jpnzzOld(1); HFormat:=jpnzzOld(2);
+  HAngle:=jpnzzOld(3); Entry:=jpnzzOld(4);
+  IF jpnzzError==1 THEN
+    MSGBOX("PerfectNumberLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN jpnzzOut;
+END;

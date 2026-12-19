@@ -1,0 +1,817 @@
+#pragma mode( separator(.,;) integer(h32) )
+// GoldbachLab_Combined | Statisticles, Volume IV | review build 1
+// Roger D. Metcalf's Claude and ChatGPT labs, combined by ChatGPT.
+// Copyright (c) 2026 Roger Metcalf. Educational and personal use. See LICENSE.txt.
+// Desktop tests only. HP Virtual Calculator and physical Prime checks pending.
+// From math-theory-claude at 3adfda7 and PR #104 at 00ae650.
+// Select GoldbachLab_Combined in the Program Catalog and press Run.
+// Self-contained. Home results and helpers use the jgl_ prefix.
+
+// One Even Number draws all unordered pairs p <= q with p + q = n.
+// Try Each Prime explains those pairs one candidate at a time.
+// The Goldbach Comet compares counts with the Hardy-Littlewood estimate.
+// About gives a history, a demonstration and suggestions for students.
+//
+// One and Try accept even n from 4 to 50,000 inclusive.
+// The Comet allows all evens from 4 through 5,000 or a shorter window
+// of at most 500 consecutive evens ending as high as 50,000.
+//
+// Home results from One and Try
+//   jgl_GL_N, jgl_GL_Count, jgl_GL_Pairs (matrix columns p and q)
+// Home results from the Comet
+//   jgl_GL_Data (matrix columns n and pair count), jgl_GL_Counts (counts only)
+EXPORT jgl_GL_N:=100;
+EXPORT jgl_GL_Count:=6;
+EXPORT jgl_GL_Pairs:=[[3,97],[11,89],[17,83],[29,71],[41,59],[47,53]];
+EXPORT jgl_GL_Counts:={};
+EXPORT jgl_GL_Data:={};
+
+// ---------------------------------------------------------------
+// jgl_GLFmt: a whole number as text with comma separators (1890 -> "1,890").
+// Built digit by digit so the calculator's display mode cannot change it.
+jgl_GLFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// jgl_GLFmt1: a positive number as text with one decimal place (30.47 -> "30.5").
+jgl_GLFmt1(numVal)
+BEGIN
+  LOCAL tenths;
+  tenths:=ROUND(numVal*10,0);
+  RETURN jgl_GLFmt(IP(tenths/10))+"."+CHAR(48+(tenths MOD 10));
+END;
+
+// jgl_GLFmt2: a positive number as text with two decimal places (0.917 -> "0.92").
+jgl_GLFmt2(numVal)
+BEGIN
+  LOCAL hund;
+  hund:=ROUND(numVal*100,0);
+  RETURN jgl_GLFmt(IP(hund/100))+"."+CHAR(48+IP((hund MOD 100)/10))+CHAR(48+(hund MOD 10));
+END;
+
+// ---------------------------------------------------------------
+// Sieve 5,000 odd candidates per block. At the maximum there
+// are 5,133 primes in the ordered list shared across the screens.
+jgl_GLSieve(maxN)
+BEGIN
+  LOCAL prL, lowV, highV, lenV, maskL, ii;
+  LOCAL dd, mm;
+  prL:={2};
+  lowV:=3;
+  WHILE lowV<=maxN DO
+    lenV:=MIN(5000,1+IP((maxN-lowV)/2));
+    highV:=lowV+2*(lenV-1);
+    maskL:=MAKELIST(1,ii,1,lenV,1);
+    dd:=3;
+    WHILE dd*dd<=highV DO
+      mm:=MAX(dd*dd,dd*(1+IP((lowV-1)/dd)));
+      IF (mm MOD 2)==0 THEN mm:=mm+dd; END;
+      WHILE mm<=highV DO
+        maskL(1+(mm-lowV)/2):=0;
+        mm:=mm+2*dd;
+      END;
+      dd:=dd+2;
+    END;
+    FOR ii FROM 1 TO lenV DO
+      IF maskL(ii)==1 THEN
+        prL(SIZE(prL)+1):=lowV+2*(ii-1);
+      END;
+    END;
+    lowV:=highV+2;
+  END;
+  RETURN prL;
+END;
+
+// Binary search for the number of primes <= boundN.
+jgl_GLUpper(boundN, prL)
+BEGIN
+  LOCAL loIx, hiIx, midIx;
+  loIx:=1; hiIx:=SIZE(prL)+1;
+  WHILE loIx<hiIx DO
+    midIx:=IP((loIx+hiIx)/2);
+    IF prL(midIx)<=boundN THEN loIx:=midIx+1; ELSE hiIx:=midIx; END;
+  END;
+  RETURN loIx-1;
+END;
+
+// jgl_GLSmallF: the smallest prime factor of mm (mm itself if mm is prime).
+jgl_GLSmallF(mm)
+BEGIN
+  LOCAL dd;
+  IF (mm MOD 2)==0 THEN RETURN 2; END;
+  dd:=3;
+  WHILE dd*dd<=mm AND (mm MOD dd)<>0 DO dd:=dd+2; END;
+  IF dd*dd>mm THEN RETURN mm; END;
+  RETURN dd;
+END;
+
+// Both single-number screens use this sweep. Move in from the
+// ends of the ordered prime list, advancing both ends on a match.
+// The two indices can meet, so equal summands count exactly once.
+// Return just p for plotting. Save both p and q for later analysis.
+jgl_GLPairs(evenN, prL)
+BEGIN
+  LOCAL pList, loIx, hiIx, pSum, pMat, kk;
+  loIx:=1; hiIx:=jgl_GLUpper(evenN-2,prL);
+  pList:={};
+  WHILE loIx<=hiIx DO
+    pSum:=prL(loIx)+prL(hiIx);
+    IF pSum==evenN THEN pList(SIZE(pList)+1):=prL(loIx); END;
+    IF pSum<=evenN THEN loIx:=loIx+1; END;
+    IF pSum>=evenN THEN hiIx:=hiIx-1; END;
+  END;
+  pMat:={};
+  IF SIZE(pList)>0 THEN
+    pMat:=MAKEMAT(0,SIZE(pList),2);
+    FOR kk FROM 1 TO SIZE(pList) DO
+      pMat(kk,1):=pList(kk);
+      pMat(kk,2):=evenN-pList(kk);
+    END;
+  END;
+  jgl_GL_N:=evenN; jgl_GL_Count:=SIZE(pList); jgl_GL_Pairs:=pMat;
+  RETURN pList;
+END;
+
+// jgl_GLFactor: the Hardy-Littlewood correction for evenN, the product of
+// (p - 1)/(p - 2) over the odd primes p that divide evenN.
+// It is 1 for a power of 2, 2 for 6, 4/3 for 10, and 2 * 4/3 = 2.67 for 30.
+jgl_GLFactor(evenN)
+BEGIN
+  LOCAL mm, pp, prd;
+  mm:=evenN;
+  prd:=1;
+  WHILE (mm MOD 2)==0 DO mm:=mm/2; END;
+  pp:=3;
+  WHILE pp*pp<=mm DO
+    IF (mm MOD pp)==0 THEN
+      prd:=prd*(pp-1)/(pp-2);
+      WHILE (mm MOD pp)==0 DO mm:=mm/pp; END;
+    END;
+    pp:=pp+2;
+  END;
+  IF mm>2 THEN prd:=prd*(mm-1)/(mm-2); END;
+  RETURN prd;
+END;
+
+// jgl_GLInt: the integral from 2 to n - 2 of 1 / (ln x * ln(n - x)).
+// The curve is symmetric about n/2, so this takes twice the integral
+// from 2 to n/2, with u = ln x and Simpson's rule on 40 strips.
+jgl_GLInt(evenN)
+BEGIN
+  LOCAL uA, uB, hh, tot, kk, uu;
+  LOCAL wt;
+  uA:=LN(2);
+  uB:=LN(evenN/2);
+  IF uB<=uA THEN RETURN 0; END;
+  hh:=(uB-uA)/40;
+  tot:=0;
+  FOR kk FROM 0 TO 40 DO
+    uu:=uA+kk*hh;
+    IF kk==0 OR kk==40 THEN
+      wt:=1;
+    ELSE
+      IF (kk MOD 2)==1 THEN wt:=4; ELSE wt:=2; END;
+    END;
+    tot:=tot+wt*EXP(uu)/(uu*LN(evenN-EXP(uu)));
+  END;
+  RETURN 2*hh/3*tot;
+END;
+
+// jgl_GLEst: the Hardy-Littlewood estimate of the number of pairs p <= q:
+// C2 * jgl_GLFactor(n) * jgl_GLInt(n), where C2 = 0.6601618... is the
+// twin prime constant.  Returns 0 for n = 4, where it is not used.
+jgl_GLEst(evenN)
+BEGIN
+  IF evenN<6 THEN RETURN 0; END;
+  RETURN 0.660161815847*jgl_GLFactor(evenN)*jgl_GLInt(evenN);
+END;
+
+// ---------------------------------------------------------------
+// jgl_GLTitle: clears the screen and draws the title bar.
+jgl_GLTitle(titleTxt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,G1,4,2,2,RGB(255,255,255));
+END;
+
+// jgl_GLBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+jgl_GLBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(G1,0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(G1,xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),G1,xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+  BLIT_P(G0,0,0,G1);
+END;
+
+// jgl_GLWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+jgl_GLWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  // Discard any key left by the dialog after the finger lifts.
+  REPEAT kc:=GETKEY; UNTIL kc==-1;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// jgl_GLAskN: asks for an even number; returns 0 if cancelled or invalid.
+jgl_GLAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT({{tmpN,[0]}},titleTxt,{"n = "},{"Even number from 4 to 50,000"},{oldN});
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<4 OR tmpN>50000 OR (tmpN MOD 2)==1 THEN
+    MSGBOX("Please enter an even number from 4 to 50,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// ---------------------------------------------------------------
+// jgl_GLList: shows the pairs of evenN as a numbered list, 32 per page.
+jgl_GLList(pList, evenN)
+BEGIN
+  LOCAL pgNo, pgMax, act, kk, slot, colX;
+  LOCAL rowY;
+  pgNo:=1;
+  pgMax:=IP((SIZE(pList)-1)/32)+1;
+  act:=0;
+  WHILE act<>6 DO
+    jgl_GLTitle("Pairs for "+jgl_GLFmt(evenN)+"  (page "+jgl_GLFmt(pgNo)+" of "+jgl_GLFmt(pgMax)+")");
+    FOR slot FROM 1 TO 32 DO
+      kk:=(pgNo-1)*32+slot;
+      IF kk<=SIZE(pList) THEN
+        colX:=6+IP((slot-1)/16)*158;
+        rowY:=22+((slot-1) MOD 16)*12;
+        TEXTOUT_P(jgl_GLFmt(kk)+".  "+jgl_GLFmt(pList(kk))+" + "+jgl_GLFmt(evenN-pList(kk)),G1,colX,rowY,1,RGB(0,60,190));
+      END;
+    END;
+    jgl_GLBar({"Prev","Next","","","","Back"});
+    act:=jgl_GLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+  END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: One Even Number.  Two number lines run from 0 to n:
+// the top one for the smaller prime p, the bottom one for the larger
+// prime q = n - p.  Each Goldbach pair is a line joining p to q.
+// The first pair (the smallest p) is red; the others are blue.
+jgl_GLOne(prL)
+BEGIN
+  LOCAL evenN, pList, nPairs, estV, act, newN;
+  LOCAL kk, xa, xb, segC, xMid, lastN;
+  evenN:=jgl_GL_N;
+  IF evenN<4 OR evenN>50000 OR evenN<>IP(evenN) OR (evenN MOD 2)<>0 THEN evenN:=100; END;
+  act:=0; lastN:=0;
+  WHILE act<>6 DO
+    IF evenN<>lastN THEN
+      pList:=jgl_GLPairs(evenN,prL);
+      nPairs:=SIZE(pList);
+      estV:=jgl_GLEst(evenN);
+      lastN:=evenN;
+    END;
+    jgl_GLTitle("Goldbach   One Even Number");
+    TEXTOUT_P("n = "+jgl_GLFmt(evenN)+"     Prime pairs p + q (p <= q): "+jgl_GLFmt(nPairs),G1,4,20,1,RGB(0,0,0));
+    IF evenN>=6 THEN
+      TEXTOUT_P("Hardy-Littlewood estimate "+jgl_GLFmt1(estV)+"   Ratio "+jgl_GLFmt2(nPairs/estV),G1,4,32,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("4 = 2 + 2 only. The estimate starts at n = 6.",G1,4,32,1,RGB(0,0,0));
+    END;
+    // plot frame: number lines at y 64 (p) and y 180 (q), x from 10 to 310
+    RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    // Red last, even when two pairs round to the same pixels.
+    FOR kk FROM nPairs DOWNTO 1 DO
+      xa:=IP(10+pList(kk)/evenN*300);
+      xb:=IP(10+(evenN-pList(kk))/evenN*300);
+      IF kk==1 THEN segC:=RGB(200,0,0); ELSE segC:=RGB(0,70,200); END;
+      LINE_P(G1,xa,64,xb,180,segC);
+    END;
+    LINE_P(G1,10,64,310,64,RGB(60,60,60));
+    LINE_P(G1,10,180,310,180,RGB(60,60,60));
+    xMid:=160;
+    LINE_P(G1,xMid,60,xMid,68,RGB(60,60,60));
+    LINE_P(G1,xMid,176,xMid,184,RGB(60,60,60));
+    TEXTOUT_P("p (smaller prime)",G1,10,48,1,RGB(90,90,90));
+    TEXTOUT_P("n/2",G1,xMid-8,48,1,RGB(90,90,90));
+    TEXTOUT_P("q = n - p (larger prime)",G1,10,186,1,RGB(90,90,90));
+    TEXTOUT_P("0",G1,10,68,1,RGB(90,90,90));
+    TEXTOUT_P(jgl_GLFmt(evenN),G1,280,186,1,RGB(90,90,90));
+    IF nPairs>0 THEN
+      TEXTOUT_P("First "+jgl_GLFmt(pList(1))+" + "+jgl_GLFmt(evenN-pList(1)),G1,190,48,1,RGB(200,0,0));
+    END;
+    TEXTOUT_P("Lines join p and q. Red marks the smallest p.",G1,4,204,1,RGB(60,60,60));
+    jgl_GLBar({"New","n-2","n+2","Pairs","","Exit"});
+
+    act:=jgl_GLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=jgl_GLAskN("One Even Number",evenN);
+      IF newN>0 THEN evenN:=newN; END;
+    END;
+    IF act==2 OR act==145 OR act==107 THEN evenN:=MAX(4,evenN-2); END;
+    IF act==3 OR act==150 OR act==108 THEN evenN:=MIN(50000,evenN+2); END;
+    IF act==112 THEN evenN:=MAX(4,evenN-20); END;
+    IF act==102 THEN evenN:=MIN(50000,evenN+20); END;
+    IF act==4 THEN jgl_GLList(pList,evenN); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Try Each Prime.  Tries p = 2, 3, 5, 7, ... up to n/2 and
+// asks whether q = n - p is prime.  The strip underneath marks each
+// prime tried: tall green marks are pairs, short gray marks are not.
+jgl_GLSearch(prL)
+BEGIN
+  LOCAL evenN, pList, np, idx, pp, qq;
+  LOCAL act, autoOn, kc, mseL, foundN, markL;
+  LOCAL kk, xa, isPair, dd, eqC, firstP;
+  LOCAL triedN, touchL;
+  evenN:=jgl_GLAskN("Try Each Prime",jgl_GL_N);
+  IF evenN==0 THEN RETURN 0; END;
+  np:=jgl_GLUpper(evenN/2,prL);
+  pList:=jgl_GLPairs(evenN,prL);
+  idx:=1; foundN:=0; firstP:=0; triedN:=0;
+  markL:=MAKELIST(0,kk,1,301,1);
+  autoOn:=0; act:=0;
+  WHILE act<>6 DO
+    // Replay the ordered pairs. A green mark survives later misses
+    // at the same x coordinate. Finish advances all remaining trials.
+    WHILE triedN<MIN(idx,np) DO
+      triedN:=triedN+1;
+      pp:=prL(triedN); qq:=evenN-pp;
+      isPair:=0;
+      IF foundN<SIZE(pList) THEN
+        IF pList(foundN+1)==pp THEN
+          isPair:=1; foundN:=foundN+1;
+          IF firstP==0 THEN firstP:=pp; END;
+        END;
+      END;
+      xa:=1+IP(600*pp/evenN);
+      markL(xa):=MAX(markL(xa),1+isPair);
+    END;
+    jgl_GLTitle("Goldbach   Try Each Prime");
+    TEXTOUT_P("n = "+jgl_GLFmt(evenN)+"   Tried "+jgl_GLFmt(triedN)+" of "+jgl_GLFmt(np)+"   Pairs "+jgl_GLFmt(foundN),G1,4,20,1,RGB(0,0,0));
+    IF idx<=np THEN
+      IF isPair==1 THEN eqC:=RGB(0,130,60); ELSE eqC:=RGB(90,90,90); END;
+      TEXTOUT_P(jgl_GLFmt(evenN)+" - "+jgl_GLFmt(pp)+" = "+jgl_GLFmt(qq),G1,8,36,3,eqC);
+      TEXTOUT_P("Is "+jgl_GLFmt(qq)+" prime?",G1,8,66,2,RGB(0,0,0));
+      IF isPair==1 THEN
+        TEXTOUT_P("Yes. Pair found! "+jgl_GLFmt(pp)+" + "+jgl_GLFmt(qq)+".",G1,8,84,2,RGB(0,130,60));
+      ELSE
+        IF (qq MOD 2)==0 THEN
+          TEXTOUT_P("No. "+jgl_GLFmt(qq)+" is even and bigger than 2.",G1,8,84,2,RGB(160,0,0));
+        ELSE
+          dd:=jgl_GLSmallF(qq);
+          TEXTOUT_P("No. "+jgl_GLFmt(qq)+" = "+jgl_GLFmt(dd)+" "+CHAR(215)+" "+jgl_GLFmt(qq/dd)+".",G1,8,84,2,RGB(160,0,0));
+        END;
+      END;
+    ELSE
+      TEXTOUT_P("Tried all primes through n/2.",G1,8,40,2,RGB(0,0,0));
+      TEXTOUT_P("Pairs for "+jgl_GLFmt(evenN)+" = "+jgl_GLFmt(foundN),G1,8,60,2,RGB(0,0,0));
+      IF firstP>0 THEN
+        TEXTOUT_P("The first was "+jgl_GLFmt(firstP)+" + "+jgl_GLFmt(evenN-firstP)+".",G1,8,80,2,RGB(0,0,0));
+      END;
+      TEXTOUT_P("Primes past n/2 would only repeat the pairs.",G1,8,100,1,RGB(60,60,60));
+    END;
+    // the strip of primes tried: frame from y 120 to y 212
+    RECT_P(G1,4,120,316,212,RGB(160,160,160),RGB(248,248,248));
+    TEXTOUT_P("Primes through n/2. Tall green marks show pairs.",G1,8,124,1,RGB(90,90,90));
+    LINE_P(G1,10,200,310,200,RGB(60,60,60));
+    FOR kk FROM 1 TO 301 DO
+      IF markL(kk)==2 THEN
+        LINE_P(G1,kk+9,199,kk+9,142,RGB(0,150,70));
+      ELSE
+        IF markL(kk)==1 THEN LINE_P(G1,kk+9,199,kk+9,190,RGB(150,150,150)); END;
+      END;
+    END;
+    IF idx<=np THEN
+      xa:=IP(10+pp/(evenN/2)*300);
+      RECT_P(G1,xa-2,202,xa+2,208,RGB(200,0,0),RGB(200,0,0));
+    END;
+    IF idx>np THEN
+      jgl_GLBar({"Again","","","","","Exit"});
+    ELSE
+      IF autoOn==1 THEN
+        jgl_GLBar({"","Stop","","","","Exit"});
+      ELSE
+        jgl_GLBar({"Next","Run","Finish","","","Exit"});
+      END;
+    END;
+
+    IF autoOn==1 AND idx<=np THEN
+      WAIT(0.15);
+      kc:=GETKEY;
+      mseL:=MOUSE;
+      IF kc<>-1 OR SIZE(mseL(1))>0 THEN
+        autoOn:=0;
+        act:=0;
+        IF kc==4 THEN act:=6; END;
+        touchL:=mseL(1);
+        IF SIZE(touchL)>=2 THEN
+          IF touchL(1)>=265 AND touchL(2)>=219 THEN act:=6; END;
+        END;
+      ELSE
+        act:=1;
+      END;
+    ELSE
+      autoOn:=0;
+      act:=jgl_GLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==3 AND idx<=np THEN
+        idx:=np+1; act:=0;
+      ELSE
+        IF act==2 AND idx<=np THEN
+          autoOn:=1; act:=1;
+          REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0;
+        END;
+        IF act==108 OR act==130 THEN act:=1; END;
+      END;
+    END;
+    IF act==1 THEN
+      IF idx>np THEN
+        idx:=1; foundN:=0; triedN:=0; firstP:=0;
+        markL:=MAKELIST(0,kk,1,301,1);
+      ELSE
+        idx:=idx+1;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: The Goldbach Comet.  Counts the pairs for every even
+// number in a range and plots them.  Comet view: red dots are
+// multiples of 3; the gray curves are the Hardy-Littlewood estimate
+// with correction factor 1 (lower) and 2 (upper).  Ratio view:
+// each count divided by its own estimate.
+jgl_GLWindow(oldLo,oldHi)
+BEGIN
+  LOCAL lowN, highN, okIn;
+  lowN:=oldLo; highN:=oldHi;
+  okIn:=INPUT({{lowN,[0]},{highN,[0]}},"The Goldbach Comet",{"From: ","To: "},{"First even number, at least 4","Max 50,000. Above 5,000 use up to 500 evens."},{oldLo,oldHi});
+  IF okIn==0 THEN RETURN {}; END;
+  IF lowN<>IP(lowN) OR highN<>IP(highN) OR (lowN MOD 2)==1 OR (highN MOD 2)==1 OR lowN<4 OR highN>50000 OR highN<lowN THEN
+    MSGBOX("Use even numbers from 4 to 50,000 with From no larger than To.");
+    RETURN {};
+  END;
+  IF highN>5000 AND highN-lowN>998 THEN
+    MSGBOX("Above 5,000 use at most 500 consecutive evens. Try 49,002 through 50,000.");
+    RETURN {};
+  END;
+  RETURN {lowN,highN};
+END;
+
+// The lower and upper q limits move left as p grows. Count only
+// q >= p and lowN <= p+q <= highN. Handle 2+2 separately.
+jgl_GLBatch(lowN,highN,prL)
+BEGIN
+  LOCAL cntN, cntL, ii, jj, kk, pp;
+  LOCAL loIx, hiIx, lastP, tabM;
+  cntN:=(highN-lowN)/2+1;
+  cntL:=MAKELIST(0,kk,1,cntN,1);
+  IF lowN==4 THEN cntL(1):=1; END;
+  lastP:=jgl_GLUpper(highN/2,prL);
+  hiIx:=jgl_GLUpper(highN,prL);
+  loIx:=hiIx+1;
+  FOR ii FROM 2 TO lastP DO
+    pp:=prL(ii);
+    WHILE loIx>ii AND pp+prL(loIx-1)>=lowN DO loIx:=loIx-1; END;
+    WHILE hiIx>=ii AND pp+prL(hiIx)>highN DO hiIx:=hiIx-1; END;
+    FOR jj FROM MAX(ii,loIx) TO hiIx DO
+      kk:=(pp+prL(jj)-lowN)/2+1;
+      cntL(kk):=cntL(kk)+1;
+    END;
+    IF (ii MOD 100)==0 THEN
+      RECT_P(G1,8,154,8+IP(300*ii/lastP),159,RGB(26,61,110),RGB(26,61,110));
+    END;
+  END;
+  tabM:=MAKEMAT(0,cntN,2);
+  FOR kk FROM 1 TO cntN DO
+    tabM(kk,1):=lowN+2*(kk-1);
+    tabM(kk,2):=cntL(kk);
+  END;
+  jgl_GL_Data:=tabM; jgl_GL_Counts:=cntL;
+  RETURN cntL;
+END;
+
+// New returns the next window to the outer loop. Cancel keeps the chart.
+jgl_GLCometView(lowN,highN,prL)
+BEGIN
+  LOCAL cntN, cntL, kk, nextW, ratioMax;
+  LOCAL x0, spanN, sx0, sx1, jxL, jyL;
+  LOCAL tt, ti, jVal, ratL, nn, maxC;
+  LOCAL maxAt, minC, minAt, sumR, nR, rLo;
+  LOCAL rHi, halfN, act, useRat, xa, ya;
+  LOCAL xb, yb, dotC, spanX, curvF;
+  cntN:=(highN-lowN)/2+1;
+
+  jgl_GLTitle("The Goldbach Comet");
+  TEXTOUT_P("Counting prime pairs for",G1,8,100,2,RGB(0,0,0));
+  TEXTOUT_P(jgl_GLFmt(cntN)+" even numbers...",G1,8,118,2,RGB(0,0,0));
+  BLIT_P(G0,0,0,G1);
+  cntL:=jgl_GLBatch(lowN,highN,prL);
+  ratioMax:=1.6;
+
+  // The integral in the estimate changes smoothly with n, so it is
+  // worked out at 41 points (spaced evenly in ln n) and read between
+  // them by straight-line interpolation.
+  TEXTOUT_P("Working out the estimate...",G1,8,136,2,RGB(0,0,0));
+  BLIT_P(G0,0,0,G1);
+  x0:=MAX(lowN,6);
+  spanN:=MAX(highN-x0,1);
+  sx0:=LN(x0); sx1:=LN(x0+spanN);
+  jxL:=MAKELIST(0,kk,1,41,1);
+  jyL:=MAKELIST(0,kk,1,41,1);
+  FOR kk FROM 1 TO 41 DO
+    jxL(kk):=EXP(sx0+(sx1-sx0)*(kk-1)/40);
+    jyL(kk):=jgl_GLInt(jxL(kk));
+  END;
+  ratL:=MAKELIST(-1,kk,1,cntN,1);
+  maxC:=0; maxAt:=lowN; minC:=1000000; minAt:=lowN;
+  sumR:=0; nR:=0; rLo:=1000; rHi:=0;
+  halfN:=(lowN+highN)/2;
+  FOR kk FROM 1 TO cntN DO
+    nn:=lowN+2*(kk-1);
+    IF cntL(kk)>maxC THEN maxC:=cntL(kk); maxAt:=nn; END;
+    IF cntL(kk)<=minC THEN minC:=cntL(kk); minAt:=nn; END;
+    IF nn>=6 THEN
+      tt:=(LN(nn)-sx0)/(sx1-sx0)*40;
+      ti:=MAX(0,MIN(IP(tt),39));
+      jVal:=jyL(ti+1)+(jyL(ti+2)-jyL(ti+1))*(tt-ti);
+      ratL(kk):=cntL(kk)/(0.660161815847*jgl_GLFactor(nn)*jVal);
+      ratioMax:=MAX(ratioMax,ratL(kk));
+      IF nn>=halfN THEN
+        sumR:=sumR+ratL(kk); nR:=nR+1;
+        rLo:=MIN(rLo,ratL(kk)); rHi:=MAX(rHi,ratL(kk));
+      END;
+    END;
+  END;
+  ratioMax:=CEILING(10*ratioMax)/10;
+  spanX:=MAX(highN-lowN,1);
+
+  useRat:=0;
+  act:=0;
+  WHILE act<>6 DO
+    jgl_GLTitle("The Goldbach Comet");
+    IF cntN==1 THEN
+      TEXTOUT_P("n = "+jgl_GLFmt(lowN)+"    Pairs found "+jgl_GLFmt(cntL(1)),G1,4,20,1,RGB(0,0,0));
+    ELSE
+      IF minC>=1 THEN
+        TEXTOUT_P(jgl_GLFmt(lowN)+" to "+jgl_GLFmt(highN)+": "+jgl_GLFmt(cntN)+" evens, each with a pair",G1,4,20,1,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P(jgl_GLFmt(lowN)+" to "+jgl_GLFmt(highN)+": "+jgl_GLFmt(cntN)+" even numbers",G1,4,20,1,RGB(0,0,0));
+      END;
+    END;
+    RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF useRat==0 THEN
+      TEXTOUT_P("Most "+jgl_GLFmt(maxC)+" at "+jgl_GLFmt(maxAt)+"    Fewest "+jgl_GLFmt(minC)+", last at "+jgl_GLFmt(minAt),G1,4,32,1,RGB(0,0,0));
+      IF highN>x0 THEN
+        // gray curves: the estimate with correction factor 1 and 2
+        FOR curvF FROM 1 TO 2 DO
+          FOR kk FROM 1 TO 40 DO
+            xa:=IP(8+(jxL(kk)-lowN)/spanX*302);
+            xb:=IP(8+(jxL(kk+1)-lowN)/spanX*302);
+            ya:=IP(MAX(46,196-0.660161815847*curvF*jyL(kk)/MAX(maxC,1)*146));
+            yb:=IP(MAX(46,196-0.660161815847*curvF*jyL(kk+1)/MAX(maxC,1)*146));
+            LINE_P(G1,xa,ya,xb,yb,RGB(140,140,140));
+          END;
+        END;
+      END;
+      // dots: across = n, up = number of pairs
+      FOR kk FROM 1 TO cntN DO
+        nn:=lowN+2*(kk-1);
+        xa:=IP(8+(nn-lowN)/spanX*302);
+        ya:=IP(196-cntL(kk)/MAX(maxC,1)*146);
+        IF (nn MOD 3)==0 THEN dotC:=RGB(200,0,0); ELSE dotC:=RGB(0,70,200); END;
+        RECT_P(G1,xa-1,ya-1,xa+1,ya+1,dotC,dotC);
+      END;
+      TEXTOUT_P(jgl_GLFmt(maxC)+" pairs",G1,8,46,1,RGB(90,90,90));
+      TEXTOUT_P("Red marks multiples of 3. Gray shows estimates.",G1,4,204,1,RGB(60,60,60));
+    ELSE
+      IF nR>0 THEN
+        TEXTOUT_P("Upper half: mean ratio "+jgl_GLFmt2(sumR/nR)+" ("+jgl_GLFmt2(rLo)+" to "+jgl_GLFmt2(rHi)+")",G1,4,32,1,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P("The ratio starts at n = 6.",G1,4,32,1,RGB(0,0,0));
+      END;
+      // the line where the count equals the estimate (ratio 1)
+      ya:=IP(196-146/ratioMax);
+      LINE_P(G1,6,ya,314,ya,RGB(140,140,140));
+      TEXTOUT_P("1.0",G1,290,ya-12,1,RGB(90,90,90));
+      FOR kk FROM 1 TO cntN DO
+        IF ratL(kk)>=0 THEN
+          nn:=lowN+2*(kk-1);
+          xa:=IP(8+(nn-lowN)/spanX*302);
+          ya:=IP(196-ratL(kk)/ratioMax*146);
+          IF (nn MOD 3)==0 THEN dotC:=RGB(200,0,0); ELSE dotC:=RGB(0,70,200); END;
+          RECT_P(G1,xa-1,ya-1,xa+1,ya+1,dotC,dotC);
+        END;
+      END;
+      TEXTOUT_P(jgl_GLFmt1(ratioMax),G1,8,46,1,RGB(90,90,90));
+      TEXTOUT_P("Ratio = pairs / Hardy-Littlewood estimate.",G1,4,204,1,RGB(60,60,60));
+    END;
+    jgl_GLBar({"Comet","Ratio","New","","","Exit"});
+    act:=jgl_GLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN useRat:=0; END;
+    IF act==2 THEN useRat:=1; END;
+    IF act==3 THEN
+      nextW:=jgl_GLWindow(lowN,highN);
+      IF SIZE(nextW)==2 THEN RETURN nextW; END;
+    END;
+  END;
+  RETURN {};
+END;
+
+jgl_GLComet(prL)
+BEGIN
+  LOCAL boundsL;
+  boundsL:=jgl_GLWindow(4,2000);
+  WHILE SIZE(boundsL)==2 DO
+    boundsL:=jgl_GLCometView(boundsL(1),boundsL(2),prL);
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: About the Conjecture.  Five pages of plain explanation.
+jgl_GLAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, oneP;
+  pagesL:={
+   {"What Is the Goldbach Conjecture?",
+    "Every even number greater than 2 can be",
+    "written as the sum of two prime numbers.",
+    "A prime is a whole number greater than 1",
+    "whose only divisors are 1 and itself.",
+    "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, ...",
+    "Try 4 = 2 + 2 and 10 = 3 + 7 = 5 + 5.",
+    "100 = 3 + 97 = 11 + 89 = 17 + 83",
+    "    = 29 + 71 = 41 + 59 = 47 + 53",
+    "Each way is called a Goldbach pair (or",
+    "partition). 100 has 6 pairs. 1,000 has 28.",
+    "3 + 97 and 97 + 3 count as one pair."},
+   {"Where It Came From",
+    "In a 1742 letter to Leonhard Euler,",
+    "Christian Goldbach guessed that every",
+    "whole number above 2 is a sum of three",
+    "primes (he counted 1 as a prime).",
+    "Euler replied that this would follow from",
+    "a simpler claim. Every even n > 2 is a",
+    "sum of two primes. He called it certain",
+    "but could not prove it.",
+    "Chen (1973) proved every large enough",
+    "even number is a prime plus a number with",
+    "at most two prime factors."},
+   {"Why Is Checking Not Enough?",
+    "Each even number from 4 through",
+    "4 "+CHAR(215)+" 10^18 has a verified Goldbach",
+    "pair (Oliveira e Silva et al., 2014).",
+    "But there are infinitely many even",
+    "numbers, so checking is not a proof.",
+    "The 'odd' version, that every odd number",
+    "above 5 is a sum of three primes, was",
+    "proven by Harald Helfgott in 2013.",
+    "The two-prime question asks whether",
+    "even one pair is guaranteed for each",
+    "even number greater than 2."},
+   {"The Comet and Statistics",
+    "Plot the number of pairs for each even",
+    "number and the dots spread like a comet.",
+    "The counts grow roughly like n / (ln n)^2,",
+    "but in bands. Multiples of 3 (red) sit in",
+    "a higher band on average.",
+    "Hardy and Littlewood (1923) predicted the",
+    "bands. Their estimate multiplies by",
+    "(p - 1)/(p - 2) for each odd prime p that",
+    "divides n, so 3 doubles it.",
+    "The Ratio view divides each count by its",
+    "estimate. Most large n give ratios near 1."},
+   {"Things to Try",
+    "Compare 126 and 128 in One Even Number.",
+    "128 = 2^7 has only 3 pairs, while",
+    "126 = 2 "+CHAR(215)+" 3^2 "+CHAR(215)+" 7 has 10. Why?",
+    "Try 210 = 2 "+CHAR(215)+" 3 "+CHAR(215)+" 5 "+CHAR(215)+" 7. It has 19 pairs.",
+    "Use 100 in Try Each Prime. Which",
+    "primes fail and why?",
+    "Run the Comet from 4 to 2,000. Only",
+    "4, 6, 8, and 12 have a single pair. The",
+    "most is 91 pairs, at n = 1,890.",
+    "Switch to Ratio to see the estimate work.",
+    "jgl_GL_Data stores n and its count."}};
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    jgl_GLTitle("About the Conjecture ("+jgl_GLFmt(pgNo)+" of 5)");
+    TEXTOUT_P(oneP(1),G1,6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),G1,6,40+(kk-2)*16,1,RGB(0,0,0));
+    END;
+    jgl_GLBar({"Back","Next","","","","Exit"});
+    act:=jgl_GLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<5 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+jgl_MainMenu()
+BEGIN
+  LOCAL pickNo, prL;
+  prL:={};
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"Sums of Two Primes","One Even Number","Try Each Prime","The Goldbach Comet","About the Conjecture","Exit");
+    IF pickNo>=1 AND pickNo<=3 AND SIZE(prL)==0 THEN
+      jgl_GLTitle("Goldbach");
+      TEXTOUT_P("Building the prime list through 50,000...",G1,8,100,2,RGB(0,0,0));
+      BLIT_P(G0,0,0,G1);
+      prL:=jgl_GLSieve(50000);
+    END;
+    IF pickNo==1 THEN jgl_GLOne(prL); END;
+    IF pickNo==2 THEN jgl_GLSearch(prL); END;
+    IF pickNo==3 THEN jgl_GLComet(prL); END;
+    IF pickNo==4 THEN jgl_GLAbout(); END;
+    IF pickNo==5 THEN pickNo:=0; END;
+  END;
+  RETURN jgl_GL_N;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+jgl_Preferences()
+BEGIN
+  LOCAL jglzySep, jglzyFmt, jglzyEntry;
+  IFERR jglzySep:=HSeparator; THEN jglzySep:=0; END;
+  IFERR jglzyFmt:=HFormat; THEN jglzyFmt:=0; END;
+  IFERR jglzyEntry:=Entry; THEN jglzyEntry:=0; END;
+  RETURN {jglzySep,jglzyFmt,HAngle,jglzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT GoldbachLab_Combined()
+BEGIN
+  LOCAL jglzzOld:=jgl_Preferences();
+  LOCAL jglzzOut, jglzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  jglzzError:=0;
+  IFERR
+    jglzzOut:=jgl_MainMenu();
+  THEN
+    jglzzError:=1;
+  END;
+  HSeparator:=jglzzOld(1); HFormat:=jglzzOld(2);
+  HAngle:=jglzzOld(3); Entry:=jglzzOld(4);
+  IF jglzzError==1 THEN
+    MSGBOX("GoldbachLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN jglzzOut;
+END;
