@@ -1,4 +1,5 @@
 #pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select EuclidLab_ChatGPT in the Program Catalog and press Run.
 // EuclidLab - greatest common divisors, Bezout coefficients,
 // modular inverses and square-and-multiply modular powers.
 // EUSteps rows: {dividend, divisor, quotient, remainder}.
@@ -37,7 +38,7 @@ nteuEUGCD()
 BEGIN
   LOCAL nteuv4a,nteuv4b,nteuv4oldr,nteuv4r,nteuv4olds,nteuv4s;
   LOCAL nteuv4oldt,nteuv4t,nteuv4q,nteuv4tmp,nteuv4rows,nteuv4rr;
-  LOCAL nteuv4i;
+  LOCAL nteuv4i,nteuv4first,nteuv4last,nteuv4count,nteuv4row,nteuv4key;
   nteuv4a:=240; nteuv4b:=46;
   IF INPUT({{nteuv4a,[0]},{nteuv4b,[0]}},"Extended Euclid",{"a:","b:"},
     {"1 to 1000000","1 to 1000000"},{240,46})==0 THEN RETURN 0; END;
@@ -52,26 +53,48 @@ BEGIN
     nteuv4tmp:=nteuv4oldt-nteuv4q*nteuv4t; nteuv4oldt:=nteuv4t; nteuv4t:=nteuv4tmp;
   END;
   EUSteps:=nteuv4rows;
-  nteuEUHead("Extended Euclidean algorithm");
-  TEXTOUT_P("gcd("+STRING(nteuv4a,2,0)+", "+STRING(nteuv4b,2,0)+") = "+STRING(nteuv4oldr,2,0),G1,7,32,1,RGB(23,59,85));
-  TEXTOUT_P("Bezout: a*s + b*t = gcd",G1,7,50,1,RGB(23,59,85));
-  TEXTOUT_P("s="+STRING(nteuv4olds,2,0)+"   t="+STRING(nteuv4oldt,2,0),G1,7,68,1,RGB(23,59,85));
-  IF nteuv4oldr==1 THEN
-    nteuv4tmp:=nteuv4olds-nteuv4b*FLOOR(nteuv4olds/nteuv4b);
-    TEXTOUT_P("Inverse of a mod b: "+STRING(nteuv4tmp,2,0),G1,7,86,1,RGB(23,59,85));
-  ELSE
-    TEXTOUT_P("No modular inverse (gcd > 1)",G1,7,86,1,RGB(23,59,85));
-  END;
-  TEXTOUT_P("Dividend    Divisor    q    Rem",G1,7,111,1,RGB(23,59,85));
-  FOR nteuv4i FROM 1 TO MIN(SIZE(nteuv4rows),5) DO
-    nteuv4rr:=nteuv4rows(nteuv4i);
-    TEXTOUT_P(STRING(nteuv4rr(1),2,0),G1,7,129+15*(nteuv4i-1),1,RGB(23,59,85));
-    TEXTOUT_P(STRING(nteuv4rr(2),2,0),G1,92,129+15*(nteuv4i-1),1,RGB(23,59,85));
-    TEXTOUT_P(STRING(nteuv4rr(3),2,0),G1,186,129+15*(nteuv4i-1),1,RGB(23,59,85));
-    TEXTOUT_P(STRING(nteuv4rr(4),2,0),G1,244,129+15*(nteuv4i-1),1,RGB(23,59,85));
-  END;
-  TEXTOUT_P("All steps in EUSteps",G1,7,208,1,RGB(23,59,85));
-  nteuEUHold();
+  // Keep the original input order, including a zero first quotient if a < b.
+  nteuv4count:=SIZE(nteuv4rows); nteuv4first:=1;
+  REPEAT
+    nteuv4last:=MIN(nteuv4first+5,nteuv4count);
+    nteuEUHead("Extended Euclidean algorithm");
+    TEXTOUT_P("gcd("+STRING(nteuv4a,2,0)+", "+STRING(nteuv4b,2,0)+") = "+STRING(nteuv4oldr,2,0),G1,7,30,1,RGB(23,59,85));
+    TEXTOUT_P("Bezout: a*s + b*t = gcd",G1,7,45,1,RGB(23,59,85));
+    TEXTOUT_P("s="+STRING(nteuv4olds,2,0)+"   t="+STRING(nteuv4oldt,2,0),G1,7,60,1,RGB(23,59,85));
+    IF nteuv4b==1 THEN
+      TEXTOUT_P("Modulo 1, every remainder is 0.",G1,7,75,1,RGB(23,59,85));
+    ELSE
+      IF nteuv4oldr==1 THEN
+        nteuv4tmp:=nteuv4olds-nteuv4b*FLOOR(nteuv4olds/nteuv4b);
+        TEXTOUT_P("Inverse of a mod b: "+STRING(nteuv4tmp,2,0),G1,7,75,1,RGB(23,59,85));
+      ELSE
+        TEXTOUT_P("No modular inverse (gcd > 1)",G1,7,75,1,RGB(23,59,85));
+      END;
+    END;
+    TEXTOUT_P("Dividend",G1,7,95,1,RGB(0,126,135));
+    TEXTOUT_P("Divisor",G1,92,95,1,RGB(0,126,135));
+    TEXTOUT_P("Quotient",G1,170,95,1,RGB(0,126,135));
+    TEXTOUT_P("Remainder",G1,244,95,1,RGB(0,126,135));
+    FOR nteuv4i FROM nteuv4first TO nteuv4last DO
+      nteuv4rr:=nteuv4rows(nteuv4i);
+      nteuv4row:=111+15*(nteuv4i-nteuv4first);
+      TEXTOUT_P(STRING(nteuv4rr(1),2,0),G1,7,nteuv4row,1,RGB(23,59,85));
+      TEXTOUT_P(STRING(nteuv4rr(2),2,0),G1,92,nteuv4row,1,RGB(23,59,85));
+      TEXTOUT_P(STRING(nteuv4rr(3),2,0),G1,170,nteuv4row,1,RGB(23,59,85));
+      TEXTOUT_P(STRING(nteuv4rr(4),2,0),G1,244,nteuv4row,1,RGB(23,59,85));
+    END;
+    TEXTOUT_P("EUSteps: rows "+STRING(nteuv4first,2,0)+"-"+STRING(nteuv4last,2,0)+" of "+STRING(nteuv4count,2,0),G1,7,204,1,RGB(23,59,85));
+    IF nteuv4count<=6 THEN
+      nteuEUHold(); nteuv4key:=4;
+    ELSE
+      TEXTOUT_P("Left/Right: pages    Esc: return",G1,7,222,1,RGB(23,59,85));
+      BLIT_P(G0,0,0,G1);
+      REPEAT nteuv4key:=GETKEY; UNTIL nteuv4key==-1;
+      REPEAT nteuv4key:=GETKEY; UNTIL nteuv4key>=0;
+      IF nteuv4key==7 THEN nteuv4first:=MAX(1,nteuv4first-6); END;
+      IF nteuv4key==8 AND nteuv4last<nteuv4count THEN nteuv4first:=nteuv4first+6; END;
+    END;
+  UNTIL nteuv4key==4;
   RETURN {nteuv4oldr,nteuv4olds,nteuv4oldt};
 END;
 
@@ -104,10 +127,9 @@ BEGIN
   nteuEUHold(); RETURN nteuv5acc;
 END;
 
-EXPORT EuclidLab_ChatGPT()
+nteuSession()
 BEGIN
   LOCAL nteuv6menu;
-  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
   REPEAT
     nteuv6menu:=0;
     CHOOSE(nteuv6menu,"EuclidLab","Extended GCD + inverse","Modular exponentiation","Exit");
@@ -118,4 +140,36 @@ BEGIN
     END;
   UNTIL nteuv6menu==3;
   RETURN 0;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+nteuPreferences()
+BEGIN
+  LOCAL nteuzySep, nteuzyFmt, nteuzyEntry;
+  IFERR nteuzySep:=HSeparator; THEN nteuzySep:=0; END;
+  IFERR nteuzyFmt:=HFormat; THEN nteuzyFmt:=0; END;
+  IFERR nteuzyEntry:=Entry; THEN nteuzyEntry:=0; END;
+  RETURN {nteuzySep,nteuzyFmt,HAngle,nteuzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT EuclidLab_ChatGPT()
+BEGIN
+  LOCAL nteuzzOld:=nteuPreferences();
+  LOCAL nteuzzOut, nteuzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  nteuzzError:=0;
+  IFERR
+    nteuzzOut:=nteuSession();
+  THEN
+    nteuzzError:=1;
+  END;
+  HSeparator:=nteuzzOld(1); HFormat:=nteuzzOld(2);
+  HAngle:=nteuzzOld(3); Entry:=nteuzzOld(4);
+  IF nteuzzError==1 THEN
+    MSGBOX("EuclidLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN nteuzzOut;
 END;

@@ -1,4 +1,5 @@
 #pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select EllipticLab_ChatGPT in the Program Catalog and press Run.
 // EllipticLab: y^2=x^3+a*x+b (mod prime p), nonsingular curves.
 // ELPoints: finite-field affine points; ELStats: {p,a,b,#E,trace}.
 // Include the single point at infinity in #E; this is not a BSD solver.
@@ -32,19 +33,18 @@ BEGIN
   RETURN ntelv3n-ntelv3p*FLOOR(ntelv3n/ntelv3p);
 END;
 
-EXPORT EllipticLab_ChatGPT()
+ntelSession()
 BEGIN
   LOCAL ntelv4p,ntelv4a,ntelv4b,ntelv4xx,ntelv4yy,ntelv4rhs;
   LOCAL ntelv4pts,ntelv4nn,ntelv4tr,ntelv4xp,ntelv4yp,ntelv4j;
   LOCAL ntelv4pt,ntelv4lower,ntelv4upper;
   LOCAL ntelv4waitkey;
-  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
   ntelv4p:=97; ntelv4a:=2; ntelv4b:=3;
   IF INPUT({{ntelv4p,[0]},{ntelv4a,[0]},{ntelv4b,[0]}},"Elliptic curve over Fp",
     {"Prime p:","a:","b:"},{"Prime 5 to 199","Integer -100 to 100","Integer -100 to 100"},
     {97,2,3})==0 THEN RETURN 0; END;
   IF (ntelELValid(ntelv4p,5,199)==0) OR (ntelELValid(ntelv4a,-100,100)==0) OR
-    (ntelELValid(ntelv4b,-100,100)==0) THEN MSGBOX("Invalid values."); RETURN 0; END;
+    (ntelELValid(ntelv4b,-100,100)==0) THEN MSGBOX("Use whole numbers. Choose p from 5 to 199 and a and b from -100 to 100."); RETURN 0; END;
   IF ntelELPrime(ntelv4p)==0 THEN MSGBOX("p must be prime."); RETURN 0; END;
   IF ntelELMod(4*ntelv4a^3+27*ntelv4b^2,ntelv4p)==0 THEN
     MSGBOX("Singular curve. Choose different a or b."); RETURN 0; END;
@@ -82,4 +82,36 @@ BEGIN
   REPEAT ntelv4waitkey:=GETKEY; UNTIL ntelv4waitkey==-1;
   ntelv4waitkey:=WAIT(-1);
   REPEAT ntelv4waitkey:=GETKEY; UNTIL ntelv4waitkey==-1; RETURN ELStats;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntelPreferences()
+BEGIN
+  LOCAL ntelzySep, ntelzyFmt, ntelzyEntry;
+  IFERR ntelzySep:=HSeparator; THEN ntelzySep:=0; END;
+  IFERR ntelzyFmt:=HFormat; THEN ntelzyFmt:=0; END;
+  IFERR ntelzyEntry:=Entry; THEN ntelzyEntry:=0; END;
+  RETURN {ntelzySep,ntelzyFmt,HAngle,ntelzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT EllipticLab_ChatGPT()
+BEGIN
+  LOCAL ntelzzOld:=ntelPreferences();
+  LOCAL ntelzzOut, ntelzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntelzzError:=0;
+  IFERR
+    ntelzzOut:=ntelSession();
+  THEN
+    ntelzzError:=1;
+  END;
+  HSeparator:=ntelzzOld(1); HFormat:=ntelzzOld(2);
+  HAngle:=ntelzzOld(3); Entry:=ntelzzOld(4);
+  IF ntelzzError==1 THEN
+    MSGBOX("EllipticLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntelzzOut;
 END;
