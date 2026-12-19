@@ -1,0 +1,762 @@
+#pragma mode( separator(.,;) integer(h32) )
+// TwinPrimeLab_Combined | Statisticles, Volume IV | review build 1
+// Roger D. Metcalf's Claude and ChatGPT labs, combined by ChatGPT.
+// Copyright (c) 2026 Roger Metcalf. Educational and personal use. See LICENSE.txt.
+// Desktop tests only. HP Virtual Calculator and physical Prime checks pending.
+// From math-theory-claude at 3adfda7 and PR #104 at 00ae650.
+// Select TwinPrimeLab_Combined in the Program Catalog and press Run.
+// Self-contained. Home results and helpers use the jtp_ prefix.
+
+// List or compare both primes of each twin pair through N (3 to 100,000).
+// Tap New to change N on screens 1-3. The grid has its own start.
+// The sieve visits up to 5,000 odd numbers per block. At N = 100,000,
+// there are 9,592 primes, 9,591 consecutive gaps and 1,224 twin pairs.
+// jtp_TP_Gaps includes the gap 2 to 3. jtp_TP_Hist(k) counts gaps of 2*k
+// between consecutive ODD primes. Its denominator is jtp_TP_Primes - 2.
+// jtp_TP_Data rows are {x, pairs ending by x, primes through x}.
+// jtp_TP_MaxAt is the left prime of the first largest gap in jtp_TP_Gaps.
+// The default bound is 10,000. No results are claimed before a sieve run.
+
+EXPORT jtp_TP_N:=10000;
+EXPORT jtp_TP_Count:=0;
+EXPORT jtp_TP_Pairs:={};
+EXPORT jtp_TP_Primes:=0;
+EXPORT jtp_TP_Gaps:={};
+EXPORT jtp_TP_Hist:={};
+EXPORT jtp_TP_MaxGap:=0;
+EXPORT jtp_TP_MaxAt:=0;
+EXPORT jtp_TP_Data;
+
+// ---------------------------------------------------------------
+// jtp_TPFmt: a whole number as text with comma separators (1224 -> "1,224").
+// Built digit by digit so the calculator's display mode cannot change it.
+jtp_TPFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// jtp_TPPlain: a whole number as text with no commas (99901 -> "99901"),
+// for the narrow cells of the Number Grid.
+jtp_TPPlain(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// jtp_TPFmtD: a positive number as text with nDec decimal places
+// (1248.73, 1 -> "1,248.7"; 0.98023, 3 -> "0.980").
+jtp_TPFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, whole, frac, fracStr, kk;
+  scl:=ROUND(ABS(numVal)*10^nDec,0);
+  whole:=IP(scl/10^nDec);
+  frac:=scl-whole*10^nDec;
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(frac MOD 10))+fracStr;
+    frac:=IP(frac/10);
+  END;
+  RETURN jtp_TPFmt(whole)+"."+fracStr;
+END;
+
+// jtp_TPTitle: clears the screen and draws the title bar.
+jtp_TPTitle(titleTxt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,G1,4,2,2,RGB(255,255,255));
+END;
+
+// jtp_TPBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+jtp_TPBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(G1,0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(G1,xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),G1,xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// jtp_TPWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+jtp_TPWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  BLIT_P(G0,0,0,G1);
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  // Discard any key left by the dialog after the finger lifts.
+  REPEAT kc:=GETKEY; UNTIL kc==-1;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// jtp_TPAskN: asks for N; returns 0 if cancelled or invalid.
+jtp_TPAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT({{tmpN,[0]}},titleTxt,{"N = "},{"Whole number from 3 to 100,000"},{10000});
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<3 OR tmpN>100000 THEN
+    MSGBOX("Please enter a whole number from 3 to 100,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// jtp_TPIsPrime: 1 if nVal is prime, 0 if not (trial division by odd numbers).
+jtp_TPIsPrime(nVal)
+BEGIN
+  LOCAL dv;
+  IF nVal<2 THEN RETURN 0; END;
+  IF nVal<4 THEN RETURN 1; END;
+  IF (nVal MOD 2)==0 THEN RETURN 0; END;
+  dv:=3;
+  WHILE dv*dv<=nVal DO
+    IF (nVal MOD dv)==0 THEN RETURN 0; END;
+    dv:=dv+2;
+  END;
+  RETURN 1;
+END;
+
+// jtp_TPHL: the Hardy-Littlewood prediction for the number of twin pairs up
+// to x: 2 * C2 * (integral from 2 to x of dt / (ln t)^2), C2 = 0.6601618158.
+// Simpson's rule with 40 steps after the change of variable t = e^u.
+jtp_TPHL(xVal)
+BEGIN
+  LOCAL ua, ub, hh, tot, kk, uu;
+  LOCAL wt;
+  IF xVal<=2 THEN RETURN 0; END;
+  ua:=LN(2);
+  ub:=LN(xVal);
+  hh:=(ub-ua)/40;
+  tot:=0;
+  FOR kk FROM 0 TO 40 DO
+    uu:=ua+kk*hh;
+    IF kk==0 OR kk==40 THEN
+      wt:=1;
+    ELSE
+      IF (kk MOD 2)==1 THEN wt:=4; ELSE wt:=2; END;
+    END;
+    tot:=tot+wt*EXP(uu)/(uu*uu);
+  END;
+  RETURN 2*0.6601618158*tot*hh/3;
+END;
+
+// ---------------------------------------------------------------
+// jtp_TPSieve: finds every prime up to nMax with a sieve of Eratosthenes,
+// working on odd numbers in blocks of 10,000 numbers (5,000 odd numbers),
+// carrying the last prime across segment boundaries. Fill the cumulative
+// rows as each new prime arrives, before counting the prime itself.
+jtp_TPSieve(nMax)
+BEGIN
+  LOCAL baseL, pp, segLen, lowV, highV, flagL;
+  LOCAL kk;
+  LOCAL mm, idx, vv, primeN, prevP, gapV;
+  LOCAL pairL;
+  LOCAL gapL, bigG, bigAt;
+  LOCAL rawL, dataM, nRows, rowNo, nextX, nOdd;
+  jtp_TPTitle("Twin primes and gaps");
+  TEXTOUT_P("Working: sieving the numbers up to "+jtp_TPFmt(nMax)+"...",G1,8,110,1,RGB(0,0,0));
+  BLIT_P(G0,0,0,G1);
+  // odd primes up to the square root of nMax, by trial division
+  baseL:={};
+  FOR pp FROM 3 TO IP(SQRT(nMax)) STEP 2 DO
+    IF jtp_TPIsPrime(pp)==1 THEN baseL(SIZE(baseL)+1):=pp; END;
+  END;
+  segLen:=5000;
+  primeN:=1;      // the prime 2
+  prevP:=2;
+  pairL:={};
+  gapL:=MAKELIST(0,kk,1,60,1);
+  rawL:={};
+  nRows:=MIN(101,nMax);
+  dataM:=MAKEMAT(0,nRows,3);
+  dataM(1,1):=1;
+  rowNo:=2;
+  nextX:=1+IP((nMax-1)/(nRows-1));
+  bigG:=0; bigAt:=2;
+  lowV:=3;
+  WHILE lowV<=nMax DO
+    nOdd:=MIN(segLen,1+IP((nMax-lowV)/2));
+    highV:=lowV+2*(nOdd-1);
+    flagL:=MAKELIST(1,kk,1,nOdd,1);
+    // cross out the odd multiples of each base prime in this block
+    FOR kk FROM 1 TO SIZE(baseL) DO
+      pp:=baseL(kk);
+      mm:=(1+IP((lowV-1)/pp))*pp;
+      IF mm<pp*pp THEN mm:=pp*pp; END;
+      IF (mm MOD 2)==0 THEN mm:=mm+pp; END;
+      WHILE mm<=highV DO
+        flagL((mm-lowV)/2+1):=0;
+        mm:=mm+2*pp;
+      END;
+    END;
+    // read off the primes in this block, in order
+    FOR idx FROM 1 TO nOdd DO
+      IF flagL(idx)==1 THEN
+        vv:=lowV+2*(idx-1);
+        // nextX never exceeds N here. An exact hit includes this prime.
+        WHILE nextX<vv DO
+          dataM(rowNo,1):=nextX;
+          dataM(rowNo,2):=SIZE(pairL);
+          dataM(rowNo,3):=primeN;
+          rowNo:=rowNo+1;
+          nextX:=1+IP((nMax-1)*(rowNo-1)/(nRows-1));
+        END;
+        gapV:=vv-prevP;
+        rawL(primeN):=gapV;
+        IF gapV>bigG THEN bigG:=gapV; bigAt:=prevP; END;
+        primeN:=primeN+1;
+        IF prevP>2 THEN
+          gapL(gapV/2):=gapL(gapV/2)+1;
+          IF gapV==2 THEN pairL(SIZE(pairL)+1):={prevP,vv}; END;
+        END;
+        prevP:=vv;
+      END;
+    END;
+    lowV:=highV+2;
+  END;
+  // Include N and any sampled composites after the last prime.
+  WHILE rowNo<=nRows DO
+    dataM(rowNo,1):=1+IP((nMax-1)*(rowNo-1)/(nRows-1));
+    dataM(rowNo,2):=SIZE(pairL);
+    dataM(rowNo,3):=primeN;
+    rowNo:=rowNo+1;
+  END;
+  jtp_TP_Data:=dataM;
+  jtp_TP_Gaps:=rawL;
+  jtp_TP_Hist:={};
+  IF bigG>=2 THEN jtp_TP_Hist:=SUB(gapL,1,bigG/2); END;
+  jtp_TP_N:=nMax;
+  jtp_TP_Pairs:=pairL;
+  jtp_TP_Count:=SIZE(pairL);
+  jtp_TP_Primes:=primeN;
+  jtp_TP_MaxGap:=bigG;
+  jtp_TP_MaxAt:=bigAt;
+END;
+
+// Reuse a result while visiting pages and views for the same bound.
+jtp_TPEnsure(nMax)
+BEGIN
+  IF nMax<>jtp_TP_N OR SIZE(jtp_TP_Gaps)==0 THEN jtp_TPSieve(nMax); END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: Twin Primes up to N.  Every twin pair, 33 to a page.
+jtp_TPListScreen()
+BEGIN
+  LOCAL nMax, pgNo, pgMax, act, slot, kk;
+  LOCAL colX, rowY;
+  LOCAL newN, pairTxt, onePair;
+  nMax:=jtp_TP_N;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    jtp_TPEnsure(nMax);
+    pgMax:=MAX(1,IP((jtp_TP_Count-1)/33)+1);
+    IF pgNo>pgMax THEN pgNo:=pgMax; END;
+    jtp_TPTitle("Twin Primes up to "+jtp_TPFmt(nMax));
+    TEXTOUT_P("Primes: "+jtp_TPFmt(jtp_TP_Primes)+"    Twin pairs: "+jtp_TPFmt(jtp_TP_Count),G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Page "+jtp_TPFmt(pgNo)+" of "+jtp_TPFmt(pgMax)+".  Each pair is p and p + 2.",G1,4,32,1,RGB(90,90,90));
+    RECT_P(G1,2,44,317,215,RGB(200,200,200),RGB(248,248,248));
+    FOR slot FROM 1 TO 33 DO
+      kk:=(pgNo-1)*33+slot;
+      IF kk<=jtp_TP_Count THEN
+        colX:=8+IP((slot-1)/11)*104;
+        rowY:=48+((slot-1) MOD 11)*15;
+        onePair:=jtp_TP_Pairs(kk);
+        pairTxt:=jtp_TPFmt(onePair(1))+", "+jtp_TPFmt(onePair(2));
+        TEXTOUT_P(pairTxt,G1,colX,rowY,1,RGB(190,0,0));
+      END;
+    END;
+    jtp_TPBar({"New","Back","Next","First","Last","Exit"});
+    act:=jtp_TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=jtp_TPAskN("Twin Primes up to N",nMax);
+      IF newN>0 THEN nMax:=newN; pgNo:=1; END;
+    END;
+    IF (act==2 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==3 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+    IF act==4 THEN pgNo:=1; END;
+    IF act==5 THEN pgNo:=pgMax; END;
+  END;
+  RETURN 0;
+END;
+
+// The prediction compares pairs by their upper endpoint. A lower
+// limit above 2 keeps the ratio defined, even on the shortest run.
+// Anchor the final x explicitly to keep the last twin on a log scale.
+jtp_TPChartX(nMax, useLog, jj, nPts)
+BEGIN
+  IF jj==nPts THEN RETURN nMax; END;
+  IF jj==1 THEN RETURN 2.5; END;
+  IF useLog==1 THEN
+    RETURN EXP(LN(2.5)+(LN(nMax)-LN(2.5))*(jj-1)/(nPts-1));
+  END;
+  RETURN 2.5+(nMax-2.5)*(jj-1)/(nPts-1);
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Count vs Prediction.  Blue: the actual number of twin pairs
+// up to x.  Red: the Hardy-Littlewood prediction.  Ratio view: actual
+// divided by predicted, with a gray line at 1.
+jtp_TPCountScreen()
+BEGIN
+  LOCAL nMax, useLog, useRatio, act, newN, nPts;
+  LOCAL cntL;
+  LOCAL hlL;
+  LOCAL jj, ptr, xv, topV, xa, ya;
+  LOCAL xb, yb;
+  LOCAL hlN, nextPair, scTxt;
+  nMax:=jtp_TP_N;
+  useLog:=0; useRatio:=0;
+  nPts:=77;
+  act:=0;
+  WHILE act<>6 DO
+    jtp_TPEnsure(nMax);
+    jtp_TPTitle("Twin primes | Count vs prediction");
+    TEXTOUT_P("Working: computing the prediction...",G1,8,110,1,RGB(0,0,0));
+    BLIT_P(G0,0,0,G1);
+    cntL:=MAKELIST(0,jj,1,nPts,1);
+    hlL:=MAKELIST(0,jj,1,nPts,1);
+    ptr:=0;
+    FOR jj FROM 1 TO nPts DO
+      xv:=jtp_TPChartX(nMax,useLog,jj,nPts);
+      WHILE ptr<jtp_TP_Count DO
+        nextPair:=jtp_TP_Pairs(ptr+1);
+        IF nextPair(2)>xv THEN BREAK; END;
+        ptr:=ptr+1;
+      END;
+      cntL(jj):=ptr;
+      hlL(jj):=jtp_TPHL(xv);
+    END;
+    hlN:=hlL(nPts);
+
+    jtp_TPTitle("Twin primes | Count vs prediction");
+    TEXTOUT_P("N = "+jtp_TPFmt(nMax)+"   Pairs: "+jtp_TPFmt(jtp_TP_Count)+"   Predicted: "+jtp_TPFmtD(hlN,1),G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Actual / predicted = "+jtp_TPFmtD(jtp_TP_Count/hlN,3),G1,4,32,1,RGB(0,0,0));
+    RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF useRatio==0 THEN
+      topV:=MAX(cntL(nPts),hlN);
+      FOR jj FROM 2 TO nPts DO
+        xa:=IP(6+(jj-2)/(nPts-1)*308);
+        xb:=IP(6+(jj-1)/(nPts-1)*308);
+        ya:=IP(198-hlL(jj-1)/topV*148);
+        yb:=IP(198-hlL(jj)/topV*148);
+        LINE_P(G1,xa,ya,xb,yb,RGB(200,0,0));
+        ya:=IP(198-cntL(jj-1)/topV*148);
+        yb:=IP(198-cntL(jj)/topV*148);
+        LINE_P(G1,xa,ya,xb,ya,RGB(0,70,200));
+        LINE_P(G1,xb,ya,xb,yb,RGB(0,70,200));
+      END;
+      TEXTOUT_P(jtp_TPFmtD(topV,1)+" pairs",G1,8,47,1,RGB(90,90,90));
+      TEXTOUT_P("Blue counts, red estimate",G1,120,186,1,RGB(60,60,60));
+    ELSE
+      // ratio from 0 to 1.5; gray line at 1
+      ya:=IP(198-1/1.5*148);
+      LINE_P(G1,6,ya,314,ya,RGB(150,150,150));
+      TEXTOUT_P("1.0",G1,8,ya-12,1,RGB(90,90,90));
+      FOR jj FROM 2 TO nPts DO
+        xa:=IP(6+(jj-2)/(nPts-1)*308);
+        xb:=IP(6+(jj-1)/(nPts-1)*308);
+        ya:=IP(198-MIN(1.5,cntL(jj-1)/MAX(hlL(jj-1),0.001))/1.5*148);
+        yb:=IP(198-MIN(1.5,cntL(jj)/MAX(hlL(jj),0.001))/1.5*148);
+        LINE_P(G1,xa,ya,xb,yb,RGB(0,70,200));
+      END;
+      TEXTOUT_P("Actual count / predicted count",G1,120,186,1,RGB(60,60,60));
+    END;
+    IF useLog==1 THEN scTxt:="log scale"; ELSE scTxt:="linear scale"; END;
+    TEXTOUT_P("Across: x from 2.5 to "+jtp_TPFmt(nMax)+", "+scTxt,G1,4,204,1,RGB(60,60,60));
+    IF useLog==1 THEN
+      IF useRatio==1 THEN
+        jtp_TPBar({"New","Linear","Count","","","Exit"});
+      ELSE
+        jtp_TPBar({"New","Linear","Ratio","","","Exit"});
+      END;
+    ELSE
+      IF useRatio==1 THEN
+        jtp_TPBar({"New","Log","Count","","","Exit"});
+      ELSE
+        jtp_TPBar({"New","Log","Ratio","","","Exit"});
+      END;
+    END;
+    act:=jtp_TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=jtp_TPAskN("Count vs Prediction",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+    IF act==2 THEN useLog:=1-useLog; END;
+    IF act==3 THEN useRatio:=1-useRatio; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: Gaps Between Primes.  The gap is the distance from one odd
+// prime to the next.  A gap of 2 is a twin pair (red bar).
+jtp_TPGapScreen()
+BEGIN
+  LOCAL nMax, act, newN, useTable, nB, kk;
+  LOCAL totG, sumG;
+  LOCAL sumSq, meanG;
+  LOCAL sdG, medG, cumG, half1, half2, modeK;
+  LOCAL bigC, barW;
+  LOCAL xa, ya;
+  LOCAL colX, rowY, sdTxt;
+  nMax:=jtp_TP_N;
+  useTable:=0;
+  act:=0;
+  WHILE act<>6 DO
+    jtp_TPEnsure(nMax);
+    nB:=SIZE(jtp_TP_Hist);
+    IF nB==0 THEN
+      jtp_TPTitle("Gaps between consecutive odd primes");
+      TEXTOUT_P("No odd-prime gaps through "+jtp_TPFmt(nMax)+".",G1,8,42,1,RGB(26,61,110));
+      TEXTOUT_P("The only gap, 2 to 3, begins with an even prime.",G1,8,64,1,RGB(0,0,0));
+      TEXTOUT_P("Tap New and choose N of 5 or more.",G1,8,86,1,RGB(0,0,0));
+    ELSE
+      totG:=0; sumG:=0; sumSq:=0; bigC:=1; modeK:=1;
+      FOR kk FROM 1 TO nB DO
+        totG:=totG+jtp_TP_Hist(kk);
+        sumG:=sumG+jtp_TP_Hist(kk)*2*kk;
+        IF jtp_TP_Hist(kk)>bigC THEN bigC:=jtp_TP_Hist(kk); modeK:=kk; END;
+      END;
+      meanG:=sumG/MAX(totG,1);
+      // Odd-prime gap percentages use totG. Sample SD uses totG - 1.
+      FOR kk FROM 1 TO nB DO
+        sumSq:=sumSq+jtp_TP_Hist(kk)*(2*kk-meanG)^2;
+      END;
+      sdTxt:="n/a";
+      IF totG>1 THEN
+        sdG:=SQRT(sumSq/(totG-1));
+        sdTxt:=jtp_TPFmtD(sdG,1);
+      END;
+      // median: the middle gap (or the average of the two middle gaps)
+      half1:=0; half2:=0; cumG:=0;
+      FOR kk FROM 1 TO nB DO
+        IF half1==0 AND cumG+jtp_TP_Hist(kk)>=IP((totG+1)/2) THEN half1:=2*kk; END;
+        IF half2==0 AND cumG+jtp_TP_Hist(kk)>=IP(totG/2)+1 THEN half2:=2*kk; END;
+        cumG:=cumG+jtp_TP_Hist(kk);
+      END;
+      medG:=(half1+half2)/2;
+
+      jtp_TPTitle("Gaps between consecutive odd primes");
+      TEXTOUT_P("n="+jtp_TPFmt(totG)+"  Mean "+jtp_TPFmtD(meanG,1)+"  Median "+jtp_TPFmtD(medG,1)+"  Sample SD "+sdTxt,G1,4,20,1,RGB(0,0,0));
+      TEXTOUT_P("N = "+jtp_TPFmt(nMax)+"  Largest "+jtp_TPFmt(jtp_TP_MaxGap)+" after "+jtp_TPFmt(jtp_TP_MaxAt)+"  ln N = "+jtp_TPFmtD(LN(nMax),1),G1,4,32,1,RGB(0,0,0));
+      RECT_P(G1,4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      IF useTable==0 THEN
+        // histogram: across = gap size 2, 4, 6, ...; up = how many gaps
+        barW:=MAX(2,IP(304/nB));
+        FOR kk FROM 1 TO nB DO
+          xa:=8+(kk-1)*barW;
+          ya:=IP(184-jtp_TP_Hist(kk)/bigC*120);
+          IF jtp_TP_Hist(kk)>0 THEN
+            IF kk==1 THEN
+              RECT_P(G1,xa,ya,xa+barW-2,184,RGB(150,0,0),RGB(220,60,60));
+            ELSE
+              RECT_P(G1,xa,ya,xa+barW-2,184,RGB(0,50,150),RGB(90,140,220));
+            END;
+          END;
+          IF kk==1 OR ((2*kk) MOD 10)==0 THEN
+            TEXTOUT_P(jtp_TPFmt(2*kk),G1,xa,187,1,RGB(60,60,60));
+          END;
+        END;
+        TEXTOUT_P("Pairs in red: "+jtp_TPFmt(jtp_TP_Hist(1))+"   Mode "+jtp_TPFmt(2*modeK)+" ("+jtp_TPFmt(bigC)+")",G1,8,47,1,RGB(90,90,90));
+        TEXTOUT_P("Across: gap size.  Up: how many gaps.",G1,4,204,1,RGB(60,60,60));
+      ELSE
+        // table: gap size, count, percent; 3 columns of 12 rows
+        FOR kk FROM 1 TO MIN(nB,36) DO
+          colX:=8+IP((kk-1)/12)*104;
+          rowY:=48+((kk-1) MOD 12)*12;
+          IF kk==1 THEN
+            TEXTOUT_P(jtp_TPFmt(2*kk)+": "+jtp_TPFmt(jtp_TP_Hist(kk))+" ("+jtp_TPFmtD(100*jtp_TP_Hist(kk)/totG,1)+"%)",G1,colX,rowY,1,RGB(190,0,0));
+          ELSE
+            TEXTOUT_P(jtp_TPFmt(2*kk)+": "+jtp_TPFmt(jtp_TP_Hist(kk))+" ("+jtp_TPFmtD(100*jtp_TP_Hist(kk)/totG,1)+"%)",G1,colX,rowY,1,RGB(0,0,0));
+          END;
+        END;
+        TEXTOUT_P("Gap, count and % of odd-prime gaps (n)",G1,4,204,1,RGB(60,60,60));
+      END;
+    END;
+    jtp_TPBar({"Hist","Table","New","","","Exit"});
+    act:=jtp_TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN useTable:=0; END;
+    IF act==2 THEN useTable:=1; END;
+    IF act==3 THEN
+      newN:=jtp_TPAskN("Gaps Between Primes",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Number Grid.  A block of 100 numbers in rows of 10.
+// Zero padding prevents a prime outside the grid from turning a
+// cell red or changing the count. The grid never changes jtp_TP_N.
+jtp_TPGrid()
+BEGIN
+  LOCAL gridS, act, newS, okIn, flagL, kk;
+  LOCAL vv, colX;
+  LOCAL rowY;
+  LOCAL nPr, nTw, isTw, txC, expTw;
+  gridS:=1;
+  act:=0;
+  WHILE act<>6 DO
+    jtp_TPTitle("Twin primes | Number grid");
+    TEXTOUT_P("Testing 100 numbers...",G1,8,110,1,RGB(0,0,0));
+    BLIT_P(G0,0,0,G1);
+    flagL:=MAKELIST(0,kk,1,104,1);
+    FOR kk FROM 3 TO 102 DO
+      flagL(kk):=jtp_TPIsPrime(gridS-3+kk);
+    END;
+    nPr:=0; nTw:=0;
+    FOR kk FROM 3 TO 102 DO
+      IF flagL(kk)==1 THEN nPr:=nPr+1; END;
+      IF kk<=100 THEN
+        IF flagL(kk)==1 AND flagL(kk+2)==1 THEN nTw:=nTw+1; END;
+      END;
+    END;
+    // Upper endpoints in [start+2, start+99] cover all internal pairs.
+    expTw:=jtp_TPHL(gridS+99)-jtp_TPHL(gridS+1);
+    jtp_TPTitle("Twin primes | Number grid");
+    TEXTOUT_P(jtp_TPFmt(gridS)+" to "+jtp_TPFmt(gridS+99)+"   Primes: "+jtp_TPFmt(nPr)+"   Pairs: "+jtp_TPFmt(nTw),G1,4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Hardy-Littlewood estimate: "+jtp_TPFmtD(expTw,1),G1,4,32,1,RGB(90,90,90));
+    FOR kk FROM 3 TO 102 DO
+      vv:=gridS-3+kk;
+      colX:=5+((kk-3) MOD 10)*31;
+      rowY:=45+IP((kk-3)/10)*16;
+      isTw:=0;
+      IF flagL(kk)==1 AND (flagL(kk-2)==1 OR flagL(kk+2)==1) THEN isTw:=1; END;
+      IF isTw==1 THEN
+        RECT_P(G1,colX,rowY,colX+30,rowY+15,RGB(220,220,220),RGB(255,215,215));
+        txC:=RGB(190,0,0);
+      ELSE
+        RECT_P(G1,colX,rowY,colX+30,rowY+15,RGB(220,220,220),RGB(255,255,255));
+        IF flagL(kk)==1 THEN txC:=RGB(0,60,190); ELSE txC:=RGB(160,160,160); END;
+      END;
+      // 100,000 (the last cell of the last block) is too wide for a cell.
+      IF vv>=100000 THEN
+        TEXTOUT_P("100k",G1,colX+2,rowY+2,1,txC);
+      ELSE
+        TEXTOUT_P(jtp_TPPlain(vv),G1,colX+2,rowY+2,1,txC);
+      END;
+    END;
+    TEXTOUT_P("Red: pair inside grid. Blue: other prime.",G1,4,206,1,RGB(60,60,60));
+    jtp_TPBar({"New","-100","+100","-1,000","+1,000","Exit"});
+    act:=jtp_TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newS:=gridS;
+      okIn:=INPUT({{newS,[0]}},"Number Grid",{"Start = "},{"First number, 1 to 99,901"},{1});
+      IF okIn==1 THEN
+        IF newS<>IP(newS) OR newS<1 OR newS>99901 THEN
+          MSGBOX("Please enter a whole number from 1 to 99,901.");
+        ELSE
+          gridS:=newS;
+        END;
+      END;
+    END;
+    IF act==2 OR act==107 OR act==145 THEN gridS:=MAX(1,gridS-100); END;
+    IF act==3 OR act==108 OR act==150 THEN gridS:=MIN(99901,gridS+100); END;
+    IF act==4 OR act==112 THEN gridS:=MAX(1,gridS-1000); END;
+    IF act==5 OR act==102 THEN gridS:=MIN(99901,gridS+1000); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 5: Guided notes and Home exports.
+jtp_TPAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, oneP;
+  lineH:=15;
+  pagesL:={
+   {"What Are Twin Primes?",
+    "A prime has exactly two divisors: 1 and",
+    "itself. 2, 3, 5, 7, 11, and 13 are primes.",
+    "Twin primes are two primes that differ",
+    "by 2, such as 3 and 5, 11 and 13, or 41",
+    "and 43.",
+    "After 3 and 5, every pair sits on either",
+    "side of a multiple of 6: 17 and 19 sit",
+    "around 18, and 29 and 31 sit around 30.",
+    "There are 8 pairs up to 100, 35 up to",
+    "1,000, and 1,224 up to 100,000."},
+   {"The Conjecture",
+    "Euclid proved about 300 BC that the",
+    "primes never run out. The twin prime",
+    "conjecture says the twin pairs never run",
+    "out either. In 1849 Alphonse de Polignac",
+    "went further: every even gap (2, 4, 6,",
+    "...) should occur infinitely often.",
+    "Nobody has proved either statement.",
+    "Searches up to a fixed bound can show",
+    "examples and patterns. They cannot",
+    "establish that pairs continue forever."},
+   {"How Many to Expect",
+    "In 1923 Hardy and Littlewood predicted",
+    "how many pairs lie below any number x:",
+    "about 2 C2 times the integral from 2 to x",
+    "of dt / (ln t)^2, where C2 = 0.66016 is",
+    "the twin prime constant.",
+    "Up to 100,000: 1,224 pairs, 1,248.7",
+    "predicted (ratio 0.980).",
+    "This is a long-run estimate. The model",
+    "does not guarantee a pair in a block.",
+    "Both primes must be at most x here."},
+   {"Getting Closer",
+    "Brun (1919) proved the sum 1/3 + 1/5 +",
+    "1/5 + 1/7 + 1/11 + 1/13 + ... over twin",
+    "primes is finite (about 1.902), so twin",
+    "primes are much rarer than primes.",
+    "Zhang (2013) proved some gap below",
+    "70,000,000 happens infinitely often.",
+    "Maynard cut it to 600, and the Polymath",
+    "project (2014) to 246. Getting it to 2",
+    "would prove the conjecture. The gap",
+    "they bounded need not equal 2."},
+   {"A Statistics Connection",
+    "Use Gaps Between Primes with N = 100,000.",
+    "The 9,590 gaps have mean 10.4, median 8,",
+    "and SD 8.0. The histogram is skewed to",
+    "the right: a few long gaps (the longest",
+    "is 72, after 31,397) pull the mean above",
+    "the median. The mean gap is close to",
+    "ln N = 11.5, as the prime number theorem",
+    "suggests for large N. Sample SD divides",
+    "the sum of squared deviations by n - 1.",
+    "Percentages divide by n odd-prime gaps."},
+   {"Saved data in Home",
+    "jtp_TP_N is the upper bound.",
+    "jtp_TP_Primes and jtp_TP_Count give",
+    "the prime count and twin-pair count.",
+    "jtp_TP_Pairs stores each pair {p,p+2}.",
+    "jtp_TP_Gaps includes the gap 2 to 3.",
+    "jtp_TP_Hist(k) counts gaps of size 2k",
+    "between consecutive odd primes.",
+    "jtp_TP_MaxGap starts at jtp_TP_MaxAt.",
+    "jtp_TP_Data columns show x, pairs and",
+    "primes through x. The last row uses N."},
+   {"Things to Try",
+    "Number Grid: start at 1 and step with",
+    "+100. Count the twin pairs per block.",
+    "Why are 3, 5, 7 the only three primes",
+    "in a row of the form p, p + 2, p + 4?",
+    "(Hint: one of the three is a multiple",
+    "of 3.)",
+    "Gaps: compare N = 1,000 and 100,000.",
+    "Which gap is most common? (It is 6.)",
+    "Count vs Prediction: switch to Log.",
+    "Watch how the ratio varies."}};
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    jtp_TPTitle("About the Conjecture ("+jtp_TPFmt(pgNo)+" of 7)");
+    TEXTOUT_P(oneP(1),G1,6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),G1,6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    jtp_TPBar({"Back","Next","","","","Exit"});
+    act:=jtp_TPWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<7 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+jtp_MainMenu()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"TwinPrimeLab: Twin Primes","Twin Primes up to N","Count vs Prediction","Gaps Between Odd Primes","Number Grid","About and saved data","Exit");
+    IF pickNo==1 THEN jtp_TPListScreen(); END;
+    IF pickNo==2 THEN jtp_TPCountScreen(); END;
+    IF pickNo==3 THEN jtp_TPGapScreen(); END;
+    IF pickNo==4 THEN jtp_TPGrid(); END;
+    IF pickNo==5 THEN jtp_TPAbout(); END;
+    IF pickNo==6 THEN pickNo:=0; END;
+  END;
+  RETURN jtp_TP_Count;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+jtp_Preferences()
+BEGIN
+  LOCAL jtpzySep, jtpzyFmt, jtpzyEntry;
+  IFERR jtpzySep:=HSeparator; THEN jtpzySep:=0; END;
+  IFERR jtpzyFmt:=HFormat; THEN jtpzyFmt:=0; END;
+  IFERR jtpzyEntry:=Entry; THEN jtpzyEntry:=0; END;
+  RETURN {jtpzySep,jtpzyFmt,HAngle,jtpzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT TwinPrimeLab_Combined()
+BEGIN
+  LOCAL jtpzzOld:=jtp_Preferences();
+  LOCAL jtpzzOut, jtpzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  jtpzzError:=0;
+  IFERR
+    jtpzzOut:=jtp_MainMenu();
+  THEN
+    jtpzzError:=1;
+  END;
+  HSeparator:=jtpzzOld(1); HFormat:=jtpzzOld(2);
+  HAngle:=jtpzzOld(3); Entry:=jtpzzOld(4);
+  IF jtpzzError==1 THEN
+    MSGBOX("TwinPrimeLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN jtpzzOut;
+END;
