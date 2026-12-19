@@ -1,4 +1,5 @@
 #pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select PerfectLab_ChatGPT in the Program Catalog and press Run.
 // PerfectLab - proper divisor sums and perfect numbers.
 // PFData matrix (n, proper divisor sum, difference).
 // PFList: even perfect numbers generated for Mersenne exponents <=19.
@@ -77,11 +78,12 @@ BEGIN
   IF ntpfv6proper>ntpfv6n THEN ntpfv6txt:="Abundant"; END;
   ntpfPFHead("Divisor sum");
   TEXTOUT_P("n: "+STRING(ntpfv6n,2,0),G1,7,35,1,RGB(23,59,85));
-  TEXTOUT_P("Sum of proper divisors:",G1,7,55,1,RGB(23,59,85));
+  TEXTOUT_P("Sum of proper divisors, s(n)",G1,7,55,1,RGB(23,59,85));
   TEXTOUT_P(STRING(ntpfv6proper,2,0),G1,7,73,2,RGB(0,126,135));
   TEXTOUT_P("Classification: "+ntpfv6txt,G1,7,109,1,RGB(23,59,85));
-  TEXTOUT_P("Ratio to n: "+STRING(ROUND(ntpfv6proper/ntpfv6n,6),2,6),G1,7,130,1,RGB(23,59,85));
-  TEXTOUT_P("Perfect means the ratio exactly equals 1.",G1,7,169,1,RGB(23,59,85));
+  TEXTOUT_P("Exact gap  s(n) - n = "+STRING(ntpfv6proper-ntpfv6n,2,0),G1,7,130,1,RGB(23,59,85));
+  TEXTOUT_P("s(n)/n (rounded) = "+STRING(ROUND(ntpfv6proper/ntpfv6n,6),2,6),G1,7,151,1,RGB(23,59,85));
+  TEXTOUT_P("A perfect number has an exact gap of 0.",G1,7,178,1,RGB(23,59,85));
   ntpfPFHold(); RETURN {ntpfv6n,ntpfv6proper};
 END;
 
@@ -89,6 +91,7 @@ ntpfPFOddScan()
 BEGIN
   LOCAL ntpfv7lo,ntpfv7hi,ntpfv7nn,ntpfv7mat,ntpfv7i,ntpfv7n;
   LOCAL ntpfv7s,ntpfv7found,ntpfv7closest,ntpfv7dist,ntpfv7delta;
+  LOCAL ntpfv7rel,ntpfv7best,ntpfv7at;
   ntpfv7lo:=1; ntpfv7hi:=999;
   IF INPUT({{ntpfv7lo,[0]},{ntpfv7hi,[0]}},"Search odd integers",{"First odd:","Last odd:"},
     {"1 to 1000000","2 to 5000 odd integers"},{1,999})==0 THEN RETURN 0; END;
@@ -98,6 +101,7 @@ BEGIN
     OR (ntpfv7hi-ntpfv7lo>9998) THEN MSGBOX("Use 2 to 5000 ascending odd integers."); RETURN 0; END;
   ntpfv7nn:=(ntpfv7hi-ntpfv7lo)/2+1; ntpfv7mat:=MAKEMAT(0,ntpfv7nn,3);
   ntpfv7found:=0; ntpfv7dist:=1E20; ntpfv7closest:=ntpfv7lo;
+  ntpfv7best:=1E20; ntpfv7at:=ntpfv7lo;
   ntpfPFHead("Checking odd integers");
   TEXTOUT_P("Please wait; ON aborts.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
   FOR ntpfv7i FROM 1 TO ntpfv7nn DO
@@ -105,16 +109,21 @@ BEGIN
     ntpfv7mat(ntpfv7i,1):=ntpfv7n; ntpfv7mat(ntpfv7i,2):=ntpfv7s; ntpfv7mat(ntpfv7i,3):=ntpfv7delta;
     IF ntpfv7delta==0 THEN ntpfv7found:=ntpfv7found+1; END;
     IF ABS(ntpfv7delta)<ntpfv7dist THEN ntpfv7dist:=ABS(ntpfv7delta); ntpfv7closest:=ntpfv7n; END;
+    // Relative gaps let students compare numbers of different sizes.
+    ntpfv7rel:=ABS(ntpfv7delta)/ntpfv7n;
+    IF ntpfv7rel<ntpfv7best THEN ntpfv7best:=ntpfv7rel; ntpfv7at:=ntpfv7n; END;
   END;
   PFData:=ntpfv7mat;
   ntpfPFHead("Odd perfect number search");
   TEXTOUT_P("Range: "+STRING(ntpfv7lo,2,0)+" to "+STRING(ntpfv7hi,2,0),G1,7,35,1,RGB(23,59,85));
   TEXTOUT_P("Odd integers tested: "+STRING(ntpfv7nn,2,0),G1,7,60,1,RGB(23,59,85));
   TEXTOUT_P("Perfect numbers found: "+STRING(ntpfv7found,2,0),G1,7,79,1,RGB(23,59,85));
-  TEXTOUT_P("Smallest absolute deficit/excess: "+STRING(ntpfv7dist,2,0),G1,7,104,1,RGB(23,59,85));
-  TEXTOUT_P("At n="+STRING(ntpfv7closest,2,0),G1,7,122,1,RGB(23,59,85));
-  TEXTOUT_P("Finite search cannot rule out all odd n.",G1,7,168,1,RGB(23,59,85));
-  TEXTOUT_P("PFData: n, divisor sum, difference",G1,7,190,1,RGB(23,59,85));
+  TEXTOUT_P("Absolute gap = |s(n) - n|",G1,7,101,1,RGB(23,59,85));
+  TEXTOUT_P("Smallest: "+STRING(ntpfv7dist,2,0)+" at n = "+STRING(ntpfv7closest,2,0),G1,7,116,1,RGB(23,59,85));
+  TEXTOUT_P("Smallest gap/n at n = "+STRING(ntpfv7at,2,0),G1,7,135,1,RGB(23,59,85));
+  TEXTOUT_P("Gap/n (rounded) = "+STRING(ntpfv7best,2,6),G1,7,150,1,RGB(23,59,85));
+  TEXTOUT_P("Finite search cannot rule out all odd n.",G1,7,175,1,RGB(23,59,85));
+  TEXTOUT_P("PFData: n, s(n), s(n) - n",G1,7,194,1,RGB(23,59,85));
   ntpfPFHold(); RETURN ntpfv7found;
 END;
 
@@ -137,10 +146,9 @@ BEGIN
   ntpfPFHold(); RETURN ntpfv8vals;
 END;
 
-EXPORT PerfectLab_ChatGPT()
+ntpfSession()
 BEGIN
   LOCAL ntpfv9menu;
-  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
   REPEAT
     ntpfv9menu:=0;
     CHOOSE(ntpfv9menu,"PerfectLab","Classify one integer","Search odd integers",
@@ -153,4 +161,36 @@ BEGIN
     END;
   UNTIL ntpfv9menu==4;
   RETURN 0;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntpfPreferences()
+BEGIN
+  LOCAL ntpfzySep, ntpfzyFmt, ntpfzyEntry;
+  IFERR ntpfzySep:=HSeparator; THEN ntpfzySep:=0; END;
+  IFERR ntpfzyFmt:=HFormat; THEN ntpfzyFmt:=0; END;
+  IFERR ntpfzyEntry:=Entry; THEN ntpfzyEntry:=0; END;
+  RETURN {ntpfzySep,ntpfzyFmt,HAngle,ntpfzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT PerfectLab_ChatGPT()
+BEGIN
+  LOCAL ntpfzzOld:=ntpfPreferences();
+  LOCAL ntpfzzOut, ntpfzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntpfzzError:=0;
+  IFERR
+    ntpfzzOut:=ntpfSession();
+  THEN
+    ntpfzzError:=1;
+  END;
+  HSeparator:=ntpfzzOld(1); HFormat:=ntpfzzOld(2);
+  HAngle:=ntpfzzOld(3); Entry:=ntpfzzOld(4);
+  IF ntpfzzError==1 THEN
+    MSGBOX("PerfectLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntpfzzOut;
 END;

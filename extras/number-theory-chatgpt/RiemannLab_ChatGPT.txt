@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
-// RiemannLab_ChatGPT 1.0 - numerical zeta exploration
-// Install as RiemannLab_ChatGPT; run RiemannLab_ChatGPT().
+// Revision 2 for review. Select RiemannLab_ChatGPT in the Program Catalog and press Run.
+// RiemannLab_ChatGPT 1.1 - numerical zeta exploration
 // Uses the Euler-accelerated alternating eta series, NOT
 // the original zeta Dirichlet series in the critical strip.
 // Domain: 0.1<=sigma<=0.9 or 1.1<=sigma<=3; 0<=t<=50.
@@ -10,8 +10,6 @@
 //                  |zeta(.7+it)|} matrix.
 // RLMinima = list of {t, modulus} near-zero candidates.
 
-LOCAL RLWeights;
-LOCAL RLLogs;
 EXPORT RLData;
 EXPORT RLCompareData;
 EXPORT RLMinima;
@@ -52,23 +50,24 @@ BEGIN
     ntrzv3logs(ntrzv3j):=LN(ntrzv3j);
     IF (ntrzv3j MOD 2)==0 THEN ntrzv3weights(ntrzv3j):=-ntrzv3weights(ntrzv3j); END;
   END;
-  RLWeights:=ntrzv3weights;
-  RLLogs:=ntrzv3logs;
+  RETURN {ntrzv3weights,ntrzv3logs};
 END;
 
 // Evaluate zeta(sigma+i*t) using real arithmetic.
 // Return real, imaginary, magnitude. Use only stated domain.
-ntrzRLZ(ntrzv4sigma,ntrzv4tt)
+ntrzRLZ(ntrzv4sigma,ntrzv4tt,ntrzv4cache)
 BEGIN
   LOCAL ntrzv4m,ntrzv4ar,ntrzv4ai,ntrzv4amp,ntrzv4phase,ntrzv4dr;
   LOCAL ntrzv4di,ntrzv4den,ntrzv4zr,ntrzv4zi,ntrzv4factor;
+  LOCAL ntrzv4weights,ntrzv4logs;
+  ntrzv4weights:=ntrzv4cache(1); ntrzv4logs:=ntrzv4cache(2);
   // ASIN(1) is 90 degrees or pi/2 radians, so the
   // conversion also works without changing Home settings.
   ntrzv4factor:=ASIN(1)/1.5707963267949;
   ntrzv4ar:=0; ntrzv4ai:=0;
-  FOR ntrzv4m FROM 1 TO SIZE(RLWeights) DO
-    ntrzv4amp:=RLWeights(ntrzv4m)*EXP(-ntrzv4sigma*RLLogs(ntrzv4m));
-    ntrzv4phase:=ntrzv4tt*RLLogs(ntrzv4m)*ntrzv4factor;
+  FOR ntrzv4m FROM 1 TO SIZE(ntrzv4weights) DO
+    ntrzv4amp:=ntrzv4weights(ntrzv4m)*EXP(-ntrzv4sigma*ntrzv4logs(ntrzv4m));
+    ntrzv4phase:=ntrzv4tt*ntrzv4logs(ntrzv4m)*ntrzv4factor;
     ntrzv4ar:=ntrzv4ar+ntrzv4amp*COS(ntrzv4phase);
     ntrzv4ai:=ntrzv4ai-ntrzv4amp*SIN(ntrzv4phase);
   END;
@@ -96,7 +95,17 @@ BEGIN
   RETURN ntrzv5ok;
 END;
 
-ntrzRLEvaluate()
+// Keep simple coordinates short and retain the digits of a near-zero input.
+// At t = 14.134725, displaying 14.13 would suggest a different result.
+ntrzRLCoord(ntrzv12val)
+BEGIN
+  IF ntrzv12val==IP(ntrzv12val) THEN RETURN STRING(ntrzv12val,2,0); END;
+  IF ntrzv12val==ROUND(ntrzv12val,2) THEN RETURN STRING(ntrzv12val,2,2); END;
+  IF ntrzv12val==ROUND(ntrzv12val,6) THEN RETURN STRING(ntrzv12val,2,6); END;
+  RETURN STRING(ntrzv12val,3,11);
+END;
+
+ntrzRLEvaluate(ntrzv6cache)
 BEGIN
   LOCAL ntrzv6sigma,ntrzv6tt,ntrzv6z;
   ntrzv6sigma:=0.5; ntrzv6tt:=14.134725;
@@ -108,10 +117,10 @@ BEGIN
     MSGBOX("Outside supported domain. Avoid sigma near 1.");
     RETURN 0;
   END;
-  ntrzv6z:=ntrzRLZ(ntrzv6sigma,ntrzv6tt);
+  ntrzv6z:=ntrzRLZ(ntrzv6sigma,ntrzv6tt,ntrzv6cache);
   ntrzRLHead("Zeta approximation");
-  TEXTOUT_P("Real part of s: "+STRING(ntrzv6sigma,2,2),G1,7,32,1,RGB(23,59,85));
-  TEXTOUT_P("Imaginary part of s: "+STRING(ntrzv6tt,2,2),G1,7,51,1,RGB(23,59,85));
+  TEXTOUT_P("Real part (sigma): "+ntrzRLCoord(ntrzv6sigma),G1,7,32,1,RGB(23,59,85));
+  TEXTOUT_P("Imaginary part (t): "+ntrzRLCoord(ntrzv6tt),G1,7,51,1,RGB(23,59,85));
   TEXTOUT_P("Re(zeta): "+STRING(ntrzv6z(1),3,5),G1,7,82,1,RGB(23,59,85));
   TEXTOUT_P("Im(zeta): "+STRING(ntrzv6z(2),3,5),G1,7,103,1,RGB(23,59,85));
   TEXTOUT_P("|zeta|: "+STRING(ntrzv6z(3),3,5),G1,7,124,1,RGB(0,126,135));
@@ -121,14 +130,14 @@ BEGIN
   RETURN ntrzv6z;
 END;
 
-ntrzRLSinglePlot()
+ntrzRLSinglePlot(ntrzv7cache)
 BEGIN
   LOCAL ntrzv7sigma,ntrzv7lo,ntrzv7hi,ntrzv7i,ntrzv7tt,ntrzv7z;
   LOCAL ntrzv7mat,ntrzv7top,ntrzv7xp,ntrzv7yp,ntrzv7xn,ntrzv7yn;
   ntrzv7sigma:=0.5; ntrzv7lo:=10; ntrzv7hi:=30;
   IF INPUT({{ntrzv7sigma,[0]},{ntrzv7lo,[0]},{ntrzv7hi,[0]}},"Plot magnitude",
     {"Real part sigma:","Start t:","End t:"},
-    {"Supported sigma","0 to 50","Greater than start; max 50"},
+    {"0.1 to 0.9 or 1.1 to 3","0 to 50","Above start, up to 50"},
     {0.5,10,30})==0 THEN RETURN 0; END;
   IF (ntrzRLValid(ntrzv7sigma,ntrzv7lo)==0) OR (ntrzRLValid(ntrzv7sigma,ntrzv7hi)==0)
     OR (ntrzv7hi<=ntrzv7lo) THEN MSGBOX("Invalid range."); RETURN 0; END;
@@ -139,7 +148,7 @@ BEGIN
   BLIT_P(G0,0,0,G1); WAIT(0.05);
   FOR ntrzv7i FROM 1 TO 201 DO
     ntrzv7tt:=ntrzv7lo+(ntrzv7hi-ntrzv7lo)*(ntrzv7i-1)/200;
-    ntrzv7z:=ntrzRLZ(ntrzv7sigma,ntrzv7tt);
+    ntrzv7z:=ntrzRLZ(ntrzv7sigma,ntrzv7tt,ntrzv7cache);
     ntrzv7mat(ntrzv7i,1):=ntrzv7tt; ntrzv7mat(ntrzv7i,2):=ntrzv7z(1);
     ntrzv7mat(ntrzv7i,3):=ntrzv7z(2); ntrzv7mat(ntrzv7i,4):=ntrzv7z(3);
     ntrzv7top:=MAX(ntrzv7top,ntrzv7z(3));
@@ -147,10 +156,10 @@ BEGIN
   RLData:=ntrzv7mat;
   ntrzv7top:=MAX(ntrzv7top,0.00000001);
   ntrzRLHead("Magnitude of zeta");
-  TEXTOUT_P("sigma="+STRING(ntrzv7sigma,2,2)+"  |zeta(sigma+i*t)|",G1,7,30,1,RGB(23,59,85));
+  TEXTOUT_P("sigma="+ntrzRLCoord(ntrzv7sigma)+"  |zeta(sigma+i*t)|",G1,7,28,1,RGB(23,59,85));
   LINE_P(G1,45,57,45,187,RGB(102,102,102));
   LINE_P(G1,45,187,309,187,RGB(102,102,102));
-  TEXTOUT_P(STRING(ROUND(ntrzv7top,3),2,3),G1,3,54,1,RGB(23,59,85),41);
+  TEXTOUT_P("Top of scale: "+STRING(ntrzv7top,3,5),G1,45,42,1,RGB(23,59,85));
   TEXTOUT_P("0",G1,30,181,1,RGB(23,59,85));
   ntrzv7xp:=45; ntrzv7yp:=187-ROUND(130*ntrzv7mat(1,4)/ntrzv7top,0);
   FOR ntrzv7i FROM 2 TO 201 DO
@@ -159,14 +168,14 @@ BEGIN
     LINE_P(G1,ntrzv7xp,ntrzv7yp,ntrzv7xn,ntrzv7yn,RGB(0,126,135));
     ntrzv7xp:=ntrzv7xn; ntrzv7yp:=ntrzv7yn;
   END;
-  TEXTOUT_P(STRING(ntrzv7lo,2,2),G1,45,191,1,RGB(23,59,85));
-  TEXTOUT_P(STRING(ntrzv7hi,2,2),G1,270,191,1,RGB(23,59,85));
+  TEXTOUT_P("From "+ntrzRLCoord(ntrzv7lo),G1,7,191,1,RGB(23,59,85));
+  TEXTOUT_P("To "+ntrzRLCoord(ntrzv7hi),G1,170,191,1,RGB(23,59,85));
   TEXTOUT_P("Imaginary part t",G1,110,205,1,RGB(23,59,85));
   ntrzRLHold();
   RETURN 1;
 END;
 
-ntrzRLCompare()
+ntrzRLCompare(ntrzv8cache)
 BEGIN
   LOCAL ntrzv8lo,ntrzv8hi,ntrzv8i,ntrzv8j,ntrzv8tt,ntrzv8z;
   LOCAL ntrzv8mat,ntrzv8ss,ntrzv8colors,ntrzv8top,ntrzv8xp,ntrzv8yp;
@@ -187,7 +196,7 @@ BEGIN
     ntrzv8tt:=ntrzv8lo+(ntrzv8hi-ntrzv8lo)*(ntrzv8i-1)/200;
     ntrzv8mat(ntrzv8i,1):=ntrzv8tt;
     FOR ntrzv8j FROM 1 TO 3 DO
-      ntrzv8z:=ntrzRLZ(ntrzv8ss(ntrzv8j),ntrzv8tt);
+      ntrzv8z:=ntrzRLZ(ntrzv8ss(ntrzv8j),ntrzv8tt,ntrzv8cache);
       ntrzv8mat(ntrzv8i,ntrzv8j+1):=ntrzv8z(3);
       ntrzv8top:=MAX(ntrzv8top,ntrzv8z(3));
     END;
@@ -195,12 +204,12 @@ BEGIN
   RLCompareData:=ntrzv8mat;
   ntrzv8top:=MAX(ntrzv8top,0.00000001);
   ntrzRLHead("Magnitude: three lines");
-  TEXTOUT_P("0.3",G1,7,30,1,ntrzv8colors(1));
-  TEXTOUT_P("0.5 (critical)",G1,76,30,1,ntrzv8colors(2));
-  TEXTOUT_P("0.7",G1,210,30,1,ntrzv8colors(3));
+  TEXTOUT_P("0.3",G1,7,28,1,ntrzv8colors(1));
+  TEXTOUT_P("0.5 (critical)",G1,76,28,1,ntrzv8colors(2));
+  TEXTOUT_P("0.7",G1,210,28,1,ntrzv8colors(3));
   LINE_P(G1,45,57,45,187,RGB(102,102,102));
   LINE_P(G1,45,187,309,187,RGB(102,102,102));
-  TEXTOUT_P(STRING(ROUND(ntrzv8top,3),2,3),G1,3,54,1,RGB(23,59,85),41);
+  TEXTOUT_P("Top of scale: "+STRING(ntrzv8top,3,5),G1,45,42,1,RGB(23,59,85));
   TEXTOUT_P("0",G1,30,181,1,RGB(23,59,85));
   FOR ntrzv8j FROM 1 TO 3 DO
     ntrzv8xp:=45; ntrzv8yp:=187-ROUND(130*ntrzv8mat(1,ntrzv8j+1)/ntrzv8top,0);
@@ -211,8 +220,8 @@ BEGIN
       ntrzv8xp:=ntrzv8xn; ntrzv8yp:=ntrzv8yn;
     END;
   END;
-  TEXTOUT_P(STRING(ntrzv8lo,2,2),G1,45,191,1,RGB(23,59,85));
-  TEXTOUT_P(STRING(ntrzv8hi,2,2),G1,270,191,1,RGB(23,59,85));
+  TEXTOUT_P("From "+ntrzRLCoord(ntrzv8lo),G1,7,191,1,RGB(23,59,85));
+  TEXTOUT_P("To "+ntrzRLCoord(ntrzv8hi),G1,170,191,1,RGB(23,59,85));
   TEXTOUT_P("Imaginary part t",G1,110,205,1,RGB(23,59,85));
   ntrzRLHold();
   RETURN 1;
@@ -220,23 +229,23 @@ END;
 
 // Ternary refinement of a sampled local minimum.
 // This finds numerical near-zero candidates, not rigorous roots.
-ntrzRLRefine(ntrzv9lo,ntrzv9hi)
+ntrzRLRefine(ntrzv9lo,ntrzv9hi,ntrzv9cache)
 BEGIN
   LOCAL ntrzv9i,ntrzv9m1,ntrzv9m2,ntrzv9z1,ntrzv9z2,ntrzv9tt;
   LOCAL ntrzv9z;
   FOR ntrzv9i FROM 1 TO 40 DO
     ntrzv9m1:=ntrzv9lo+(ntrzv9hi-ntrzv9lo)/3;
     ntrzv9m2:=ntrzv9hi-(ntrzv9hi-ntrzv9lo)/3;
-    ntrzv9z1:=ntrzRLZ(0.5,ntrzv9m1);
-    ntrzv9z2:=ntrzRLZ(0.5,ntrzv9m2);
+    ntrzv9z1:=ntrzRLZ(0.5,ntrzv9m1,ntrzv9cache);
+    ntrzv9z2:=ntrzRLZ(0.5,ntrzv9m2,ntrzv9cache);
     IF ntrzv9z1(3)<ntrzv9z2(3) THEN ntrzv9hi:=ntrzv9m2; ELSE ntrzv9lo:=ntrzv9m1; END;
   END;
   ntrzv9tt:=(ntrzv9lo+ntrzv9hi)/2;
-  ntrzv9z:=ntrzRLZ(0.5,ntrzv9tt);
+  ntrzv9z:=ntrzRLZ(0.5,ntrzv9tt,ntrzv9cache);
   RETURN {ntrzv9tt,ntrzv9z(3)};
 END;
 
-ntrzRLCritical()
+ntrzRLCritical(ntrzv10cache)
 BEGIN
   LOCAL ntrzv10i,ntrzv10j,ntrzv10tt,ntrzv10z,ntrzv10vals,ntrzv10res;
   LOCAL ntrzv10cand,ntrzv10nn;
@@ -247,13 +256,13 @@ BEGIN
   BLIT_P(G0,0,0,G1); WAIT(0.05);
   FOR ntrzv10i FROM 1 TO 251 DO
     ntrzv10tt:=(ntrzv10i-1)/5;
-    ntrzv10z:=ntrzRLZ(0.5,ntrzv10tt);
+    ntrzv10z:=ntrzRLZ(0.5,ntrzv10tt,ntrzv10cache);
     ntrzv10vals(ntrzv10i):=ntrzv10z(3);
   END;
   ntrzv10cand:={};
   FOR ntrzv10i FROM 2 TO 250 DO
     IF (ntrzv10vals(ntrzv10i)<=ntrzv10vals(ntrzv10i-1)) AND (ntrzv10vals(ntrzv10i)<=ntrzv10vals(ntrzv10i+1)) THEN
-      ntrzv10res:=ntrzRLRefine((ntrzv10i-2)/5,ntrzv10i/5);
+      ntrzv10res:=ntrzRLRefine((ntrzv10i-2)/5,ntrzv10i/5,ntrzv10cache);
       IF ntrzv10res(2)<0.00002 THEN ntrzv10cand:=CONCAT(ntrzv10cand,{ntrzv10res}); END;
     END;
   END;
@@ -274,11 +283,10 @@ BEGIN
   RETURN ntrzv10cand;
 END;
 
-EXPORT RiemannLab_ChatGPT()
+ntrzSession()
 BEGIN
-  LOCAL ntrzv11menu;
-  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
-  ntrzRLInit();
+  LOCAL ntrzv11menu,ntrzv11cache;
+  ntrzv11cache:=ntrzRLInit();
   ntrzv11menu:=1;
   REPEAT
     ntrzv11menu:=0;
@@ -290,11 +298,43 @@ BEGIN
       RETURN 0;
     END;
     CASE
-      IF ntrzv11menu==1 THEN ntrzRLEvaluate(); END;
-      IF ntrzv11menu==2 THEN ntrzRLSinglePlot(); END;
-      IF ntrzv11menu==3 THEN ntrzRLCompare(); END;
-      IF ntrzv11menu==4 THEN ntrzRLCritical(); END;
+      IF ntrzv11menu==1 THEN ntrzRLEvaluate(ntrzv11cache); END;
+      IF ntrzv11menu==2 THEN ntrzRLSinglePlot(ntrzv11cache); END;
+      IF ntrzv11menu==3 THEN ntrzRLCompare(ntrzv11cache); END;
+      IF ntrzv11menu==4 THEN ntrzRLCritical(ntrzv11cache); END;
     END;
   UNTIL ntrzv11menu==5;
   RETURN 0;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntrzPreferences()
+BEGIN
+  LOCAL ntrzzySep, ntrzzyFmt, ntrzzyEntry;
+  IFERR ntrzzySep:=HSeparator; THEN ntrzzySep:=0; END;
+  IFERR ntrzzyFmt:=HFormat; THEN ntrzzyFmt:=0; END;
+  IFERR ntrzzyEntry:=Entry; THEN ntrzzyEntry:=0; END;
+  RETURN {ntrzzySep,ntrzzyFmt,HAngle,ntrzzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT RiemannLab_ChatGPT()
+BEGIN
+  LOCAL ntrzzzOld:=ntrzPreferences();
+  LOCAL ntrzzzOut, ntrzzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntrzzzError:=0;
+  IFERR
+    ntrzzzOut:=ntrzSession();
+  THEN
+    ntrzzzError:=1;
+  END;
+  HSeparator:=ntrzzzOld(1); HFormat:=ntrzzzOld(2);
+  HAngle:=ntrzzzOld(3); Entry:=ntrzzzOld(4);
+  IF ntrzzzError==1 THEN
+    MSGBOX("RiemannLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntrzzzOut;
 END;

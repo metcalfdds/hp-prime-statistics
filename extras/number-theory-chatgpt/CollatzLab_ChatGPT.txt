@@ -1,5 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
-// CollatzLab 2.0 - Single trajectories, batch exploration,
+// Revision 2 for review. Select CollatzLab_ChatGPT in the Program Catalog and press Run.
+// CollatzLab 2.1 - Single trajectories, batch exploration,
 // and exploratory Burr XII maximum-likelihood fitting.
 // HP Prime PPL source. Install as program CollatzLab_ChatGPT.
 //
@@ -409,9 +410,18 @@ BEGIN
     ntclv17bar:=ntclv17counts(ntclv17i);
     IF ntclv17bar>0 THEN
       ntclv17x1:=44+FLOOR(265*(ntclv17i-1)/ntclv17bins);
-      ntclv17x2:=43+FLOOR(265*ntclv17i/ntclv17bins);
+      // Leave one blank column between bins, never a white bar outline.
+      ntclv17x2:=42+FLOOR(265*ntclv17i/ntclv17bins);
       ntclv17y1:=182-MAX(1,ROUND(118*ntclv17bar/ntclv17ymax,0));
-      RECT_P(G1,ntclv17x1,ntclv17y1,ntclv17x2,181,RGB(255,255,255),RGB(0,126,135));
+      IF ntclv17y1==181 THEN
+        LINE_P(G1,ntclv17x1,181,ntclv17x2,181,RGB(0,126,135));
+      ELSE
+        RECT_P(G1,ntclv17x1,ntclv17y1,ntclv17x2,181,RGB(0,126,135),RGB(0,126,135));
+      END;
+      // Tiny bars can look identical after rounding. Give their exact counts.
+      IF (ntclv17y1>=180) AND (ntclv17bar<100) THEN
+        TEXTOUT_P(STRING(ntclv17bar,2,0),G1,ntclv17x1+2,166,1,RGB(23,59,85));
+      END;
     END;
   END;
   TEXTOUT_P(ntclCL2Fmt(ntclv17lo),G1,43,185,1,RGB(23,59,85));
@@ -580,9 +590,10 @@ BEGIN
     END;
   END;
   ntclv21flag:=0;
-  IF (ntclv21pass>=80) OR (ntclv21bp-ntclv21pmin<0.01) OR (ntclv21pmax-ntclv21bp<0.01)
-    OR (ntclv21bscale-ntclv21bmin<0.01) OR (ntclv21bmax-ntclv21bscale<0.01)
-    OR (ntclv21bk<0.000011) OR (ntclv21bk>9000000) THEN ntclv21flag:=1; END;
+  IF ntclv21pass>=80 THEN ntclv21flag:=1; END;
+  IF (ntclv21bp-ntclv21pmin<0.01) OR (ntclv21pmax-ntclv21bp<0.01) THEN ntclv21flag:=1; END;
+  IF (ntclv21bscale-ntclv21bmin<0.01) OR (ntclv21bmax-ntclv21bscale<0.01) THEN ntclv21flag:=1; END;
+  IF (ntclv21bk<0.000011) OR (ntclv21bk>9000000) THEN ntclv21flag:=1; END;
   RETURN {EXP(ntclv21bp),ntclv21bk,EXP(ntclv21bscale),ntclv21nn*ntclv21best,ntclv21flag};
 END;
 
@@ -597,13 +608,29 @@ BEGIN
   ntclv22hi:=LOG(ntclv22vals(ntclv22nn));
   ntclv22bot:=-LOG(ntclv22nn);
   ntclCL2Head("Burr XII survival");
-  TEXTOUT_P("Blue: observed   Orange: fitted",G1,7,30,1,RGB(23,59,85));
+  TEXTOUT_P("Teal: observed   Orange: fitted",G1,7,30,1,RGB(23,59,85));
   TEXTOUT_P("log10 survival vs log10 value",G1,7,47,1,RGB(23,59,85));
   LINE_P(G1,49,64,49,184,RGB(102,102,102));
   LINE_P(G1,49,184,309,184,RGB(102,102,102));
   TEXTOUT_P("0",G1,34,61,1,RGB(23,59,85));
   TEXTOUT_P(ntclCL2Fmt(ntclv22bot),G1,2,177,1,RGB(23,59,85),45);
 
+  // Smooth model curve; do not extend it along the lower border.
+  ntclv22oldlog:=0;
+  ntclv22px:=49; ntclv22py:=64;
+  FOR ntclv22i FROM 0 TO 260 DO
+    ntclv22z:=ntclv22c*((ntclv22lo+(ntclv22hi-ntclv22lo)*ntclv22i/260)*LN(10)-LN(ntclv22sc));
+    ntclv22ylog:=-ntclv22k*ntclCL2Soft(ntclv22z)/LN(10);
+    ntclv22xp:=49+ntclv22i;
+    ntclv22yp:=64+ROUND(120*MIN(1,ntclv22ylog/ntclv22bot),0);
+    IF ntclv22i>0 THEN
+      IF (ntclv22oldlog>=ntclv22bot) OR (ntclv22ylog>=ntclv22bot) THEN
+        LINE_P(G1,ntclv22px,ntclv22py,ntclv22xp,ntclv22yp,RGB(212,119,38));
+      END;
+    END;
+    ntclv22px:=ntclv22xp; ntclv22py:=ntclv22yp; ntclv22oldlog:=ntclv22ylog;
+  END;
+  // Draw observations last so the fitted curve cannot hide them.
   // At a tie, retain the first rank: empirical P(X>=x).
   ntclv22i:=1;
   WHILE ntclv22i<=ntclv22nn DO
@@ -620,22 +647,6 @@ BEGIN
       END;
     END;
     ntclv22i:=ntclv22j;
-  END;
-
-  // Smooth model curve; do not extend it along the lower border.
-  ntclv22oldlog:=0;
-  ntclv22px:=49; ntclv22py:=64;
-  FOR ntclv22i FROM 0 TO 260 DO
-    ntclv22z:=ntclv22c*((ntclv22lo+(ntclv22hi-ntclv22lo)*ntclv22i/260)*LN(10)-LN(ntclv22sc));
-    ntclv22ylog:=-ntclv22k*ntclCL2Soft(ntclv22z)/LN(10);
-    ntclv22xp:=49+ntclv22i;
-    ntclv22yp:=64+ROUND(120*MIN(1,ntclv22ylog/ntclv22bot),0);
-    IF ntclv22i>0 THEN
-      IF (ntclv22oldlog>=ntclv22bot) OR (ntclv22ylog>=ntclv22bot) THEN
-        LINE_P(G1,ntclv22px,ntclv22py,ntclv22xp,ntclv22yp,RGB(212,119,38));
-      END;
-    END;
-    ntclv22px:=ntclv22xp; ntclv22py:=ntclv22yp; ntclv22oldlog:=ntclv22ylog;
   END;
   TEXTOUT_P(ntclCL2Fmt(ntclv22lo),G1,49,187,1,RGB(23,59,85));
   TEXTOUT_P(ntclCL2Fmt(ntclv22hi),G1,239,187,1,RGB(23,59,85));
@@ -725,14 +736,13 @@ END;
 
 // ---------- Main menu ----------
 
-EXPORT CollatzLab_ChatGPT()
+ntclSession()
 BEGIN
   LOCAL ntclv25menu;
-  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
   ntclv25menu:=1;
   REPEAT
     ntclv25menu:=0;
-    CHOOSE(ntclv25menu,"CollatzLab 2.0",
+    CHOOSE(ntclv25menu,"CollatzLab 2.1",
       "Single trajectory","New batch (up to 5000)",
       "Descriptive statistics","Histogram","Scatterplot",
       "Burr XII fit + survival plot","Saved data / columns",
@@ -759,4 +769,36 @@ BEGIN
     END;
   UNTIL ntclv25menu==8;
   RETURN 0;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntclPreferences()
+BEGIN
+  LOCAL ntclzySep, ntclzyFmt, ntclzyEntry;
+  IFERR ntclzySep:=HSeparator; THEN ntclzySep:=0; END;
+  IFERR ntclzyFmt:=HFormat; THEN ntclzyFmt:=0; END;
+  IFERR ntclzyEntry:=Entry; THEN ntclzyEntry:=0; END;
+  RETURN {ntclzySep,ntclzyFmt,HAngle,ntclzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT CollatzLab_ChatGPT()
+BEGIN
+  LOCAL ntclzzOld:=ntclPreferences();
+  LOCAL ntclzzOut, ntclzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntclzzError:=0;
+  IFERR
+    ntclzzOut:=ntclSession();
+  THEN
+    ntclzzError:=1;
+  END;
+  HSeparator:=ntclzzOld(1); HFormat:=ntclzzOld(2);
+  HAngle:=ntclzzOld(3); Entry:=ntclzzOld(4);
+  IF ntclzzError==1 THEN
+    MSGBOX("CollatzLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntclzzOut;
 END;
