@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogicLab_Claude</title>
+<meta name="claude:search" content="LogicLab_Claude is an interactive logic lab: type a statement and get its truth table with a column for every step, tautology or contradiction, and the chance it is true by coin flips. It also checks whether two statements are equivalent, whether an argument is valid with its counterexample rows, shades set expressions on Venn diagrams, and tests categorical syllogisms with Venn diagrams. Bold blue header, symbol keypad, tables and circle diagrams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--t:light-dark(#1f5fbf,#74aeff);--f:light-dark(#c62828,#ff6b6b);--accent:light-dark(#e8532b,#ff7a50);
+--card:light-dark(#ffffff,#121b25);--yel:light-dark(#fff1a8,#4a4210);--red:light-dark(#ffc9c9,#5a1c1c);--shade:light-dark(#9cc3f2,#2f5f99);--gray:light-dark(#b9bec5,#4a525c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.nav a{color:#fff;background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}
+.nav a:focus-visible{outline:3px solid #ffd166}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:18px;align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+.sec .ctl{background:var(--panel)}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+input[type=text]{font-size:18px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.keys button{min-height:44px;padding:4px;font-size:18px;background:rgba(255,255,255,.16);color:#fff}
+.sec .keys button{background:var(--band);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.sec .chips button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.err{color:#ffd166;font-weight:600;min-height:1.3em;font-size:14px}
+.sec .err{color:var(--f)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.sec .stat{background:var(--panel)}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:16px;font-weight:600;line-height:1.35}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#ffd166}
+.sec{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.note{font-size:15px;color:var(--muted)}
+.tblbox{max-height:520px;overflow:auto;border-radius:10px}
+table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card);vertical-align:bottom;white-space:normal;max-width:16ch}
+td.T{color:var(--t);font-weight:600}td.F{color:var(--f)}
+td.n{color:var(--muted);font-size:13px}
+td.fin,th.fin{background:light-dark(#eef4fc,#162536)}
+th.sep,td.sep{border-left:2px solid var(--line)}
+tr.y td{background:var(--yel)}tr.r td{background:var(--red)}
+tr.pick td{outline:2px solid var(--accent);outline-offset:-2px}
+.verdict{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0 6px}
+.ok{color:light-dark(#18794e,#4cd59a)}.bad{color:var(--f)}
+.steps{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.steps li{background:var(--panel);border-radius:8px;padding:6px 10px;overflow-wrap:anywhere}
+.steps b{display:inline-block;min-width:1.6em}
+canvas{display:block;width:100%;touch-action:none}
+.venn{height:clamp(260px,46vh,420px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.prem{display:grid;gap:8px}
+.prem .row input{flex:1 1 220px}
+.grid256{display:grid;grid-template-columns:auto repeat(16,minmax(0,1fr));gap:3px;font-size:12px;align-items:center}
+.grid256 button{min-height:22px;padding:0;font-size:10px;border-radius:4px;background:var(--gray);color:transparent;border:0}
+.grid256 button.v{background:light-dark(#18794e,#2fb47c)}.grid256 button.i{background:light-dark(#8fd1a9,#1f6b48)}
+.grid256 button:focus-visible{outline:2px solid var(--accent)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:6px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+code{overflow-wrap:anywhere;font-size:15px}
+.mono{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top" id="table">
+ <div class="wrap">
+  <h1>LogicLab_Claude</h1>
+  <p class="lead">Truth tables, equivalence, valid arguments and Venn diagrams. Type a statement with the keys or your keyboard; every operator gets its own column so you can fill the table in step by step.</p>
+  <nav class="nav" aria-label="Sections"><a href="#table">Truth table</a><a href="#equiv">Equivalent?</a><a href="#argument">Valid argument?</a><a href="#venn">Venn: sets</a><a href="#syllogism">Venn: syllogisms</a><a href="#about">About</a></nav>
+  <div class="lab">
+   <div class="card">
+    <div class="row" style="justify-content:space-between">
+     <h3 id="ttTitle" style="margin:0">Truth table</h3>
+     <div class="row">
+      <label class="row" style="font-weight:600;gap:6px"><input type="checkbox" id="ttParts" checked> Show every step</label>
+     </div>
+    </div>
+    <div class="tblbox" id="ttBox" style="margin-top:8px"></div>
+   </div>
+   <div class="side ctl" style="display:grid;gap:12px">
+    <label for="ttIn">Statement (letters P to U)</label>
+    <input type="text" id="ttIn" value="(P → Q) ∧ (Q → R) → (P → R)" autocomplete="off" spellcheck="false">
+    <div class="keys" id="ttKeys"></div>
+    <div class="err" id="ttErr"></div>
+    <div class="chips" id="ttChips"></div>
+    <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="symOn" checked> Show logic symbols (off: keyboard symbols ~ &amp; | -&gt;)</label></div>
+    <div class="stats">
+     <div class="stat"><div class="k">This statement is</div><div class="v" id="ttKind">–</div></div>
+     <div class="stat"><div class="k">True rows</div><div class="v" id="ttTrue">–</div></div>
+     <div class="stat big"><div class="k">Chance it is true when each letter is a fair coin flip</div><div class="v" id="ttProb">–</div><div class="bar"><i id="ttBar" style="width:0"></i></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec">
+ <div class="wrap two">
+  <div>
+   <h2>Work out one row</h2>
+   <p class="note">Pick a row and follow each operator in the order it is worked out, inside out.</p>
+   <div class="row"><label for="rowPick">Row</label><select id="rowPick" style="width:auto;min-width:220px"></select></div>
+   <ol class="steps" id="rowSteps"></ol>
+  </div>
+  <div>
+   <h2>The same statement, rewritten</h2>
+   <p class="note">Every statement equals an OR of its true rows (disjunctive normal form) and an AND that rules out each false row (conjunctive normal form).</p>
+   <div class="panel"><h3>OR of the true rows</h3><p id="dnf" class="mono"></p><h3>AND ruling out the false rows</h3><p id="cnf" class="mono" style="margin:0"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="equiv">
+ <div class="wrap">
+  <h2>Equivalent?</h2>
+  <p class="note">Two statements are equivalent when they agree in every row. Red rows are where they differ.</p>
+  <div class="lab">
+   <div class="card" style="padding:0"><div class="tblbox" id="eqBox"></div></div>
+   <div class="ctl">
+    <label for="eqA">Statement A</label><input type="text" id="eqA" value="¬(P ∧ Q)" autocomplete="off" spellcheck="false">
+    <label for="eqB">Statement B</label><input type="text" id="eqB" value="¬P ∨ ¬Q" autocomplete="off" spellcheck="false">
+    <div class="err" id="eqErr"></div>
+    <div class="chips" id="eqChips"></div>
+    <div class="verdict" id="eqVerdict"></div>
+    <p id="eqText" style="margin:0"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="argument">
+ <div class="wrap">
+  <h2>Valid argument?</h2>
+  <p class="note">Valid means no row makes every premise true and the conclusion false. Yellow rows have every premise true; a red row is a counterexample.</p>
+  <div class="lab">
+   <div class="card" style="padding:0"><div class="tblbox" id="arBox"></div></div>
+   <div class="ctl">
+    <div class="prem" id="arPrem"></div>
+    <div class="row"><button class="alt" id="arAdd" type="button">Add premise</button><button class="alt" id="arDel" type="button">Remove last</button></div>
+    <label for="arC">Conclusion</label><input type="text" id="arC" value="Q" autocomplete="off" spellcheck="false">
+    <div class="err" id="arErr"></div>
+    <div class="verdict" id="arVerdict"></div>
+    <p id="arText" style="margin:0"></p>
+    <h3 style="margin-top:6px">Standard forms</h3>
+    <div class="chips" id="arChips"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="venn">
+ <div class="wrap">
+  <h2>Venn: sets</h2>
+  <p class="note">A point is in a set or not, just as a statement is true or false, so each region of the diagram is one row of a truth table. Region 1 is inside every circle.</p>
+  <div class="lab">
+   <div class="card"><canvas id="vsC" class="venn" aria-label="Venn diagram with the regions of the set expression shaded"></canvas><div class="readout" id="vsRead">Point at a region to see which sets it is in.</div></div>
+   <div class="ctl">
+    <label for="vsIn">Set expression in A, B and C</label>
+    <input type="text" id="vsIn" value="(A ∪ B) − C" autocomplete="off" spellcheck="false">
+    <div class="keys" id="vsKeys"></div>
+    <div class="err" id="vsErr"></div>
+    <div class="chips" id="vsChips"></div>
+    <div class="tblbox" id="vsBox" style="background:var(--card);color:var(--ink);max-height:300px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="syllogism">
+ <div class="wrap">
+  <h2>Venn: syllogisms</h2>
+  <p class="note">Three circles: S (the subject of the conclusion), P (its predicate) and M (the middle term). Gray regions are empty; X marks a region with members; x? means one of those regions has members. Valid means every way of filling the regions that fits both premises also fits the conclusion.</p>
+  <div class="lab">
+   <div class="card"><canvas id="syC" class="venn" aria-label="Three-circle Venn diagram of the syllogism"></canvas><div class="readout" id="syRead"></div></div>
+   <div class="ctl">
+    <label for="syPre">Named form</label><select id="syPre"></select>
+    <label for="sy1">Premise 1 (M and P)</label><select id="sy1"></select>
+    <label for="sy2">Premise 2 (S and M)</label><select id="sy2"></select>
+    <label for="sy3">Conclusion (S and P)</label><select id="sy3"></select>
+    <label class="row" style="gap:6px"><input type="checkbox" id="syImp"> Existential import (S, P and M each have members)</label>
+    <div class="verdict" id="syVerdict"></div>
+    <p id="syText" style="margin:0"></p>
+   </div>
+  </div>
+  <h3 style="margin-top:22px">All 256 standard forms</h3>
+  <p class="note">One square per mood and figure. Dark green: valid. Light green: valid only with existential import. Gray: not valid. Tap one to load it.</p>
+  <div class="key"><span><i style="background:light-dark(#18794e,#2fb47c)"></i>15 valid</span><span><i style="background:light-dark(#8fd1a9,#1f6b48)"></i>9 need import</span><span><i style="background:var(--gray)"></i>232 not valid</span></div>
+  <div class="grid256" id="sy256"></div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the logic</h2>
+  <div class="about">
+   <div class="panel"><h3>Symbols and order</h3><p>¬ not (~), ∧ and (&amp;), ∨ or (|), ⊕ exclusive or (xor), → if-then (-&gt;), ↔ if and only if (&lt;-&gt;), 0 false, 1 true. Words work too: NOT, AND, OR, XOR, IMP, IFF.</p><p style="margin:0">¬ is done first, then ∧, then ∨ and ⊕, then →, then ↔. P → Q → R means P → (Q → R). Rows follow the textbook order: row 1 makes every letter true, and the first letter changes slowest.</p></div>
+   <div class="panel"><h3>Tautology, equivalence, entailment</h3><p>A tautology is true in every row, a contradiction in none; anything else is contingent. A and B are equivalent exactly when A ↔ B is a tautology, and A entails B exactly when A → B is. The if-then column surprises people: P → Q is false only when P is true and Q is false.</p></div>
+   <div class="panel"><h3>Valid is about form</h3><p style="margin:0">A valid form can still reach a false conclusion from a false premise; valid with true premises is called sound. Affirming the consequent (P → Q, Q, so P) and denying the antecedent (P → Q, ¬P, so ¬Q) both fail in the row where P is false and Q is true.</p></div>
+   <div class="panel"><h3>Sets are statements too</h3><p style="margin:0">A ∩ B works like P ∧ Q, A ∪ B like P ∨ Q, the complement A′ like ¬P, and A − B like P ∧ ¬Q. A syllogism says some regions are empty (All, No) or have members (Some), so checking it means checking all 2<sup>8</sup> = 256 ways of filling the eight regions.</p></div>
+   <div class="panel"><h3>A research methods link</h3><p style="margin:0">“If the theory is true, the prediction holds; it holds; so the theory is true” affirms the consequent: fitting data support a theory but never prove it. A failed prediction refutes it by modus tollens (Popper's falsification). A significance test is a probabilistic modus tollens: if H<sub>0</sub>, data like these are unlikely; they happened; so doubt H<sub>0</sub>. Unlikely is not impossible (Cohen, 1994).</p></div>
+   <div class="panel"><h3>On the HP Prime</h3><p style="margin:0">The companion program LogicLab_Claude has the same seven parts: Truth Table (with a Parts view and a Facts view), Equivalent?, Valid Argument?, Argument Forms, Venn: Sets, Venn: Syllogisms and About Logic, for up to 5 letters. Its keypad uses the keyboard symbols ~ &amp; | xor -&gt; &lt;-&gt;.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---------- engine: the same piece codes and steps as the HP Prime program ----------
+// 1-6 letters (P..U, or A..C for sets), 10 false/empty, 11 true/everything,
+// 20 not, 21 and, 22 or, 23 xor, 24 if-then, 25 iff, 26 difference, 30 (, 31 )
+const isBin=c=>c>=21&&c<=26, isAtom=c=>(c>=1&&c<=6)||c===10||c===11;
+const prec=c=>c===20?5:(c===21||c===26)?4:(c===22||c===23)?3:c===24?2:1;
+function state(t){let exp=1,depth=0,prev=0;
+ for(let k=0;k<t.length;k++){const c=t[k];
+  if(exp){if(isAtom(c))exp=0;else if(c===30)depth++;else if(c!==20)return{ok:0,exp,depth,msg:(c===31&&prev===30)?'Empty ( ) in the statement':'Something is missing before “'+show1(c)+'”'};}
+  else{if(isBin(c))exp=1;else if(c===31){if(!depth)return{ok:0,exp,depth,msg:'Too many closing parentheses'};depth--;}else return{ok:0,exp,depth,msg:'An operator is missing before “'+show1(c)+'”'};}
+  prev=c;}
+ return{ok:1,exp,depth,msg:''};}
+function check(t){if(!t.length)return'Type a statement';const s=state(t);if(!s.ok)return s.msg;if(s.exp)return'The statement ends too soon';if(s.depth)return'A closing parenthesis is missing';return'';}
+function rpn(t){const out=[],op=[];
+ for(const c of t){
+  if(isAtom(c))out.push(c);
+  if(c===20||c===30)op.push(c);
+  if(c===31){while(op[op.length-1]!==30)out.push(op.pop());op.pop();}
+  if(isBin(c)){while(op.length){const p=op[op.length-1];if(p!==30&&(prec(p)>prec(c)||(prec(p)===prec(c)&&c!==24)))out.push(op.pop());else break;}op.push(c);}
+ }
+ while(op.length)out.push(op.pop());return out;}
+function opf(c,a,b){return c===21?a&b:c===22?a|b:c===23?a^b:c===24?((1-a)|b):c===25?(a===b?1:0):a&(1-b);}
+function evalRow(r,v){const s=[],parts=[];
+ for(const c of r){
+  if(c>=1&&c<=6)s.push(v[c]);else if(c===10)s.push(0);else if(c===11)s.push(1);
+  else if(c===20){s[s.length-1]=1-s[s.length-1];parts.push(s[s.length-1]);}
+  else{const b=s.pop(),a=s.pop(),x=opf(c,a,b);s.push(x);parts.push(x);}
+ }
+ return[s[0],...parts];}
+function varsOf(list){const f=new Set();for(const t of list)for(const c of t)if(c>=1&&c<=6)f.add(c);return[...f].sort((a,b)=>a-b);}
+function rowVals(vars,row){const v=[0,0,0,0,0,0,0],n=vars.length,r=row-1;vars.forEach((c,j)=>{v[c]=1-(Math.floor(r/2**(n-1-j))%2);});return v;}
+function column(t,vars){const r=rpn(t);const out=[];for(let k=1;k<=2**vars.length;k++)out.push(evalRow(r,rowVals(vars,k))[0]);return out;}
+// display
+let SYM=true;
+const LET='PQRSTU',SETL='ABC';
+function name(c,sm){if(c>=1&&c<=6)return sm?SETL[c-1]:LET[c-1];if(c===10)return sm?(SYM?'∅':'{}'):(SYM?'⊥':'0');if(c===11)return sm?'U':(SYM?'⊤':'1');return '';}
+function opName(c,sm){const a=SYM?(sm?['′','∩','∪','⊕','→','↔','−']:['¬','∧','∨','⊕','→','↔','−']):(sm?["'",'n','u','xor','->','<->','-']:['~','&','|','xor','->','<->','-']);return a[c-20];}
+function show1(c){if(c===30)return'(';if(c===31)return')';if(isAtom(c))return name(c,0);return opName(c,0);}
+// prints every operator's sub-statement from the postfix list
+function partStrings(r,sm){const s=[],kind=[],parts=[];
+ for(const c of r){
+  if(isAtom(c)){s.push(name(c,sm));kind.push(0);continue;}
+  if(c===20){const a=s.pop(),k=kind.pop();const x=sm?(k===2?'('+a+')'+opName(20,1):a+opName(20,1)):opName(20,0)+(k===2?'('+a+')':a);s.push(x);kind.push(1);parts.push(x);continue;}
+  let b=s.pop(),kb=kind.pop(),a=s.pop(),ka=kind.pop();if(ka===2)a='('+a+')';if(kb===2)b='('+b+')';const x=a+' '+opName(c,sm)+' '+b;s.push(x);kind.push(2);parts.push(x);
+ }
+ return{parts,whole:s[0]};}
+function pretty(t,sm){return partStrings(rpn(t),sm).whole;}
+// parser: keyboard symbols, words and logic symbols
+function parse(txt,sm){const out=[];const ch=[...txt];let i=0;
+ const err=k=>({err:'Could not read “'+ch[k]+'” (character '+(k+1)+')'});
+ while(i<ch.length){let c=ch[i],cd=0;const nx=ch[i+1]||'',nx2=ch[i+2]||'';
+  if(/\s/.test(c)){i++;continue;}
+  if(/[A-Za-z]/.test(c)){let w='';while(i<ch.length&&/[A-Za-z]/.test(ch[i])){w+=ch[i].toUpperCase();i++;}i--;
+   const m={NOT:20,AND:21,OR:22,XOR:23,IMP:24,IMPLIES:24,IFF:25};if(m[w])cd=m[w];
+   if(sm){const m2={A:1,B:2,C:3,N:21,CAP:21,CUP:22,DIFF:26,U:22};if(m2[w])cd=m2[w];if(w==='U'&&state(out).exp===1)cd=11;}
+   else if(w.length===1&&LET.includes(w))cd=LET.indexOf(w)+1;
+   if(!cd)return{err:'Could not read “'+w+'”'+(sm?' (use A, B, C)':' (use the letters P to U)')};}
+  else if(c==='0'||c==='∅'||c==='⊥')cd=10;else if(c==='1'||c==='⊤')cd=11;
+  else if(c==='('||c==='[')cd=30;else if(c===')'||c===']')cd=31;
+  else if(c==='{'&&nx==='}'){cd=10;i++;}
+  else if('~!¬'.includes(c))cd=20;
+  else if('&*^∧∩·'.includes(c))cd=21;
+  else if('|+∨∪'.includes(c))cd=22;
+  else if('⊕△⊻'.includes(c))cd=23;
+  else if('→⇒⊃'.includes(c))cd=24;
+  else if('↔⇔≡'.includes(c))cd=25;
+  else if(c==='∖'||c==='−')cd=sm?26:20;
+  else if(c==='-'){if(nx==='>'){cd=24;i++;}else cd=sm?26:20;}
+  else if(c==='='&&nx==='>'){cd=24;i++;}
+  else if(c==='='&&nx==='='){cd=25;i++;}
+  else if(c==='<'&&(nx==='-'||nx==='=')&&nx2==='>'){cd=25;i+=2;}
+  else if(c==="'"||c==='′'||c==='ᶜ'){ // postfix complement
+   if(!out.length)return err(i);let at=out.length-1;
+   if(out[at]===31){let d=0,k=at;do{if(out[k]===31)d++;if(out[k]===30)d--;k--;}while(d&&k>=0);if(d)return err(i);at=k+1;}
+   else if(!isAtom(out[at]))return err(i);
+   out.splice(at,0,20);i++;continue;}
+  if(!cd)return err(i);
+  out.push(cd);i++;}
+ if(out.length>80)return{err:'Too long: 80 pieces at most'};
+ return{tok:out};}
+function read(txt,sm,maxV){const p=parse(txt,sm);if(p.err)return p;const e=check(p.tok);if(e)return{err:e};if(varsOf([p.tok]).length>maxV)return{err:'Use at most '+maxV+' letters'};return p;}
+const TF=(v,sm)=>sm?(v?'1':'0'):(v?'T':'F');
+const cell=(v,cls,sm)=>'<td class="'+(v?'T':'F')+(cls?' '+cls:'')+'">'+TF(v,sm)+'</td>';
+// ---------- truth table ----------
+const LOGIC_KEYS=[['P','P'],['Q','Q'],['R','R'],['S','S'],['T','T'],['(','('],['¬','¬'],['∧','∧'],['∨','∨'],['⊕','⊕'],['→','→'],['↔','↔'],[')',')'],['⊥','⊥'],['⊤','⊤'],['U','U'],['⌫','del'],['Clear','clr']];
+function keypad(box,input,keys,run){box.innerHTML=keys.map(([l,v])=>'<button type="button" data-v="'+esc(v)+'" aria-label="'+esc(v==='del'?'Delete':v==='clr'?'Clear':l)+'">'+esc(l)+'</button>').join('');
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  if(v==='del')input.value=input.value.replace(/\s*\S\s*$/,'');else if(v==='clr')input.value='';
+  else{const sp=/^[∧∨⊕→↔∩∪−]$/.test(v);input.value=(input.value+(sp?' '+v+' ':v)).replace(/\s+/g,' ').replace(/^ /,'');}
+  input.focus();run();});}
+const TT_PRE=[['If-then','P → Q'],['Excluded middle','P ∨ ¬P'],['Contradiction','P ∧ ¬P'],['Chain rule','(P → Q) ∧ (Q → R) → (P → R)'],['Exclusive or','(P ∨ Q) ∧ ¬(P ∧ Q)'],['Majority vote','(P ∧ Q) ∨ (P ∧ R) ∨ (Q ∧ R)'],['Five letters','(P → Q) ∧ (R ∨ S) ↔ ¬T']];
+let TT=null;
+function runTT(){const r=read($('ttIn').value,0,6);$('ttErr').textContent=r.err||'';if(r.err)return;
+ const t=r.tok,rp=rpn(t),vars=varsOf([t]),n=vars.length,N=2**n;const ps=partStrings(rp,0);
+ const rows=[];for(let k=1;k<=N;k++)rows.push(evalRow(rp,rowVals(vars,k)));
+ const nT=rows.filter(x=>x[0]).length;TT={t,rp,vars,rows,ps,nT,N};
+ const kind=nT===N?'Tautology':nT===0?'Contradiction':'Contingent';
+ $('ttKind').textContent=kind;$('ttTrue').textContent=nT+' of '+N;
+ $('ttProb').textContent=nT+'/'+N+' = '+(nT/N).toFixed(4);$('ttBar').style.width=(100*nT/N)+'%';
+ $('ttTitle').textContent='Truth table: '+ps.whole;
+ const showP=$('ttParts').checked&&ps.parts.length>1;const cols=showP?ps.parts:[ps.whole];
+ let h='<table><thead><tr><th>#</th>'+vars.map(c=>'<th>'+name(c,0)+'</th>').join('')+cols.map((s,j)=>'<th class="'+(j===0?'sep ':'')+(j===cols.length-1?'fin':'')+'">'+(showP?(j+1)+'. ':'')+esc(s)+'</th>').join('')+'</tr></thead><tbody>';
+ rows.forEach((x,k)=>{const v=rowVals(vars,k+1);h+='<tr><td class="n">'+(k+1)+'</td>'+vars.map(c=>cell(v[c])).join('');
+  if(showP)h+=x.slice(1).map((y,j)=>cell(y,(j===0?'sep':'')+(j===x.length-2?' fin':''))).join('');else h+=cell(x[0],'sep fin');h+='</tr>';});
+ $('ttBox').innerHTML=h+'</tbody></table>';
+ // row picker
+ const sel=$('rowPick'),old=sel.value;sel.innerHTML=rows.map((x,k)=>{const v=rowVals(vars,k+1);return'<option value="'+(k+1)+'">Row '+(k+1)+': '+vars.map(c=>name(c,0)+' = '+TF(v[c])).join(', ')+'</option>';}).join('');
+ if(old&&+old<=N)sel.value=old;stepRow();
+ // normal forms
+ const lit=(c,val)=>val?name(c,0):opName(20,0)+name(c,0);
+ const trueR=[],falseR=[];rows.forEach((x,k)=>(x[0]?trueR:falseR).push(k+1));
+ const term=(k,pos)=>{const v=rowVals(vars,k);const ls=vars.map(c=>pos?lit(c,v[c]):lit(c,1-v[c]));return ls.length>1?'('+ls.join(pos?' '+opName(21,0)+' ':' '+opName(22,0)+' ')+')':ls[0];};
+ const lim=(arr,f,j)=>arr.length>16?arr.slice(0,16).map(f).join(j)+' … ('+arr.length+' in all)':arr.map(f).join(j);
+ $('dnf').textContent=trueR.length?(n?lim(trueR,k=>term(k,1),' '+opName(22,0)+' '):name(11,0)):'No true rows: the statement equals '+name(10,0)+'.';
+ $('cnf').textContent=falseR.length?(n?lim(falseR,k=>term(k,0),' '+opName(21,0)+' '):name(10,0)):'No false rows: the statement equals '+name(11,0)+'.';
+}
+function stepRow(){if(!TT)return;const k=+$('rowPick').value||1;const x=TT.rows[k-1];
+ const v=rowVals(TT.vars,k);let h='<li>'+TT.vars.map(c=>name(c,0)+' = '+TF(v[c])).join(', ')+'</li>';
+ if(TT.ps.parts.length)h+=TT.ps.parts.map((s,j)=>'<li><b>'+(j+1)+'.</b> '+esc(s)+' = <strong class="'+(x[j+1]?'ok':'bad')+'">'+(x[j+1]?'T':'F')+'</strong></li>').join('');
+ else h+='<li>No operators: the value is '+TF(x[0])+'.</li>';
+ $('rowSteps').innerHTML=h;
+ [...$('ttBox').querySelectorAll('tbody tr')].forEach((tr,i)=>tr.classList.toggle('pick',i===k-1));}
+// ---------- equivalence ----------
+const EQ_PRE=[['De Morgan (and)','¬(P ∧ Q)','¬P ∨ ¬Q'],['De Morgan (or)','¬(P ∨ Q)','¬P ∧ ¬Q'],['Contrapositive','P → Q','¬Q → ¬P'],['Converse','P → Q','Q → P'],['If-then as or','P → Q','¬P ∨ Q'],['Exportation','(P ∧ Q) → R','P → (Q → R)'],['Distribution','P ∧ (Q ∨ R)','(P ∧ Q) ∨ (P ∧ R)'],['Iff as two if-thens','P ↔ Q','(P → Q) ∧ (Q → P)']];
+function runEq(){const a=read($('eqA').value,0,6),b=read($('eqB').value,0,6);$('eqErr').textContent=a.err?'A: '+a.err:b.err?'B: '+b.err:'';if(a.err||b.err)return;
+ const vars=varsOf([a.tok,b.tok]),N=2**vars.length,ca=column(a.tok,vars),cb=column(b.tok,vars);
+ const diff=[];let ab=1,ba=1;for(let k=0;k<N;k++){if(ca[k]!==cb[k])diff.push(k+1);if(ca[k]&&!cb[k])ab=0;if(cb[k]&&!ca[k])ba=0;}
+ let h='<table><thead><tr><th>#</th>'+vars.map(c=>'<th>'+name(c,0)+'</th>').join('')+'<th class="sep">A: '+esc(pretty(a.tok,0))+'</th><th>B: '+esc(pretty(b.tok,0))+'</th></tr></thead><tbody>';
+ for(let k=0;k<N;k++){const v=rowVals(vars,k+1);h+='<tr class="'+(ca[k]!==cb[k]?'r':'')+'"><td class="n">'+(k+1)+'</td>'+vars.map(c=>cell(v[c])).join('')+cell(ca[k],'sep')+cell(cb[k])+'</tr>';}
+ $('eqBox').innerHTML=h+'</tbody></table>';
+ $('eqVerdict').innerHTML=diff.length?'<span class="bad">Not equivalent</span>':'<span class="ok">Equivalent</span>';
+ $('eqText').textContent=(diff.length?'They differ in '+diff.length+' of '+N+' rows ('+diff.join(', ')+'). ':'Same value in all '+N+' rows, so A '+opName(25,0)+' B is a tautology. ')+
+  (diff.length?(ab&&!ba?'A entails B, but not the reverse: A is stronger.':ba&&!ab?'B entails A, but not the reverse: B is stronger.':'Neither entails the other.'):'');}
+// ---------- argument ----------
+const AR_PRE=[['Modus ponens',['P → Q','P'],'Q'],['Modus tollens',['P → Q','¬Q'],'¬P'],['Hypothetical syllogism',['P → Q','Q → R'],'P → R'],['Disjunctive syllogism',['P ∨ Q','¬P'],'Q'],['Constructive dilemma',['P → Q','R → S','P ∨ R'],'Q ∨ S'],['Affirming the consequent (fallacy)',['P → Q','Q'],'P'],['Denying the antecedent (fallacy)',['P → Q','¬P'],'¬Q'],['Affirming a disjunct (fallacy)',['P ∨ Q','P'],'¬Q'],['Inconsistent premises',['P','¬P'],'Q']];
+let PREM=['P → Q','P'];
+function drawPrem(){$('arPrem').innerHTML=PREM.map((s,i)=>'<label for="arP'+i+'">Premise '+(i+1)+'</label><div class="row"><input type="text" id="arP'+i+'" value="'+esc(s)+'" autocomplete="off" spellcheck="false"></div>').join('');}
+function runAr(){PREM=PREM.map((s,i)=>$('arP'+i)?$('arP'+i).value:s);
+ const ps=PREM.map(s=>read(s,0,6)),c=read($('arC').value,0,6);const bad=ps.findIndex(p=>p.err);
+ $('arErr').textContent=bad>=0?'Premise '+(bad+1)+': '+ps[bad].err:c.err?'Conclusion: '+c.err:'';if(bad>=0||c.err)return;
+ const all=[...ps.map(p=>p.tok),c.tok],vars=varsOf(all),N=2**vars.length,cols=all.map(t=>column(t,vars)),np=ps.length;
+ const ctr=[];let nAll=0;
+ let h='<table><thead><tr><th>#</th>'+vars.map(x=>'<th>'+name(x,0)+'</th>').join('')+ps.map((p,i)=>'<th class="'+(i?'':'sep')+'">'+(i+1)+'. '+esc(pretty(p.tok,0))+'</th>').join('')+'<th class="fin">So: '+esc(pretty(c.tok,0))+'</th></tr></thead><tbody>';
+ for(let k=0;k<N;k++){const allT=cols.slice(0,np).every(cl=>cl[k]);const isC=allT&&!cols[np][k];if(allT)nAll++;if(isC)ctr.push(k+1);
+  const v=rowVals(vars,k+1);h+='<tr class="'+(isC?'r':allT?'y':'')+'"><td class="n">'+(k+1)+'</td>'+vars.map(x=>cell(v[x])).join('')+cols.slice(0,np).map((cl,i)=>cell(cl[k],i?'':'sep')).join('')+cell(cols[np][k],'fin')+'</tr>';}
+ $('arBox').innerHTML=h+'</tbody></table>';
+ $('arVerdict').innerHTML=ctr.length?'<span class="bad">Not valid</span>':'<span class="ok">Valid</span>';
+ if(ctr.length){const v=rowVals(vars,ctr[0]);$('arText').textContent='Counterexample row'+(ctr.length>1?'s ':' ')+ctr.join(', ')+'. In row '+ctr[0]+' ('+vars.map(x=>name(x,0)+' = '+TF(v[x])).join(', ')+') every premise is true but the conclusion is false.';}
+ else $('arText').textContent=nAll?(nAll===1?'In the one row where every premise is true, the conclusion is true too.':'In all '+nAll+' rows where every premise is true, the conclusion is true too.'):'The premises can never all be true, so the argument is valid only because they contradict each other.';}
+// ---------- Venn drawing (pixel shading, like the Prime) ----------
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function colorOf(v){const c=document.createElement('canvas').getContext('2d');c.fillStyle=v;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data];}
+function geom(W,H,nC){const s=Math.min(W/1.25,H)/2.1;const cx=W/2,cy=H/2;
+ if(nC===3){const r=s*0.62;return{r,c:[[cx-r*0.58,cy-r*0.45],[cx+r*0.58,cy-r*0.45],[cx,cy+r*0.55]]};}
+ const r=s*0.8;return{r,c:[[cx-r*0.55,cy],[cx+r*0.55,cy]]};}
+function regionAt(g,x,y){let row=1;const n=g.c.length;g.c.forEach(([a,b],j)=>{if((x-a)**2+(y-b)**2>=g.r**2)row+=2**(n-1-j);});return row;}
+function drawVenn(cv,nC,flags,names,fillVar,marks){const dpr=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);const g=geom(W,H,nC);
+ const img=x.createImageData(cv.width,cv.height),bg=colorOf(css('--card')),fill=colorOf(css(fillVar));
+ const sc=1/dpr;const gp={r:g.r/sc,c:g.c.map(([a,b])=>[a/sc,b/sc])};
+ for(let py=0;py<cv.height;py++)for(let px=0;px<cv.width;px++){const i=(py*cv.width+px)*4;const f=flags[regionAt(gp,px+0.5,py+0.5)-1];const col=f?fill:bg;img.data[i]=col[0];img.data[i+1]=col[1];img.data[i+2]=col[2];img.data[i+3]=255;}
+ x.putImageData(img,0,0);x.setTransform(dpr,0,0,dpr,0,0);
+ x.strokeStyle=css('--ink');x.lineWidth=1.5;x.strokeRect(4,4,W-8,H-8);
+ x.strokeStyle=css('--t');x.lineWidth=2.5;g.c.forEach(([a,b])=>{x.beginPath();x.arc(a,b,g.r,0,Math.PI*2);x.stroke();});
+ x.fillStyle=css('--t');x.font='800 '+Math.round(Math.max(16,g.r*0.22))+'px Libre Franklin, sans-serif';x.textAlign='center';x.textBaseline='middle';
+ g.c.forEach(([a,b],j)=>{const dx=a-W/2,dy=b-H/2,L=Math.hypot(dx,dy)||1;const lx=a+dx/L*g.r*1.12,ly=b+(nC===2?-g.r*0.95:dy/L*g.r*1.12);x.fillText(names[j],nC===2?a+(dx>0?g.r*0.75:-g.r*0.75):lx,ly);});
+ // region number at a representative point of each region
+ const cen=centers(g,W,H);x.font='600 13px Libre Franklin, sans-serif';x.fillStyle=css('--muted');
+ cen.forEach((p,k)=>{if(p)x.fillText(String(k+1),p[0],p[1]);});
+ if(marks){x.font='800 20px Libre Franklin, sans-serif';marks.forEach(m=>{const p=cen[m.reg-1];if(!p)return;x.fillStyle=m.sure?css('--ink'):css('--accent');x.fillText(m.sure?'X':'x?',p[0],p[1]+18);});}
+ return g;}
+function centers(g,W,H){const n=g.c.length,acc=[];for(let y=8;y<H-8;y+=4)for(let x2=8;x2<W-8;x2+=4){const r=regionAt(g,x2,y);(acc[r-1]=acc[r-1]||[0,0,0]);acc[r-1][0]+=x2;acc[r-1][1]+=y;acc[r-1][2]++;}
+ return acc.map((a,k)=>{if(!a)return null;if(k===2**n-1)return[24,H-22];return[a[0]/a[2],a[1]/a[2]];});}
+function regName(n,row,names,sm){const v=rowVals(n===3?[1,2,3]:[1,2],row);return names.slice(0,n).map((s,j)=>v[j+1]?s:(SYM?s+'′':'~'+s)).join(SYM?' ∩ ':' n ');}
+// ---------- Venn: sets ----------
+const SET_KEYS=[['A','A'],['B','B'],['C','C'],['(','('],[')',')'],['′','′'],['∩','∩'],['∪','∪'],['−','−'],['⊕','⊕'],['∅','∅'],['U','U'],['⌫','del'],['Clear','clr']];
+const VS_PRE=[['A ∩ B','A ∩ B'],['A ∪ B','A ∪ B'],['A − B','A − B'],['A ⊕ B','A ⊕ B'],['(A ∪ B)′','(A ∪ B)′'],['A ∩ B ∩ C','A ∩ B ∩ C'],['(A ∪ B) − C','(A ∪ B) − C'],['Exactly one','(A ⊕ B ⊕ C) − (A ∩ B ∩ C)'],['De Morgan','(A ∩ B)′']];
+let VS=null;
+function runVs(){const r=read($('vsIn').value,1,3);$('vsErr').textContent=r.err||'';if(r.err)return;
+ const used=varsOf([r.tok]);const nC=used.includes(3)?3:2,vars=nC===3?[1,2,3]:[1,2];const col=column(r.tok,vars);VS={nC,col};
+ const names=['A','B','C'];VS.g=drawVenn($('vsC'),nC,col,names,'--shade');
+ let h='<table><thead><tr><th>Region</th>'+vars.map(c=>'<th>'+names[c-1]+'</th>').join('')+'<th class="sep fin">'+esc(pretty(r.tok,1))+'</th><th>Which sets</th></tr></thead><tbody>';
+ col.forEach((f,k)=>{const v=rowVals(vars,k+1);h+='<tr class="'+(f?'y':'')+'"><td class="n">'+(k+1)+'</td>'+vars.map(c=>cell(v[c],'',1)).join('')+cell(f,'sep fin',1)+'<td style="text-align:left">'+esc(regName(nC,k+1,names))+'</td></tr>';});
+ $('vsBox').innerHTML=h+'</tbody></table>';
+ const sh=col.map((f,k)=>f?k+1:0).filter(Boolean);
+ $('vsRead').textContent=sh.length?'Shaded: region'+(sh.length>1?'s ':' ')+sh.join(', ')+' ('+sh.length+' of '+col.length+').':'Nothing shaded: the expression is the empty set.';}
+// ---------- syllogisms ----------
+// statement [form, subject, predicate]; form 1 All, 2 No, 3 Some, 4 Some-not; terms 1 S, 2 P, 3 M
+const TERM=['S','P','M'];
+const sText=s=>['All ','No ','Some ','Some '][s[0]-1]+TERM[s[1]-1]+(s[0]===4?' are not ':' are ')+TERM[s[2]-1];
+function syRegs(s){const want=(s[0]===2||s[0]===3)?1:0,out=[];for(let k=1;k<=8;k++){const v=rowVals([1,2,3],k);if(v[s[1]]===1&&v[s[2]]===want)out.push(k);}return out;}
+function syHolds(s,pat){const any=syRegs(s).some(r=>(pat>>(r-1))&1);return s[0]<=2?!any:any;}
+function syCheck(st,imp){let nC=0,best=-1,bn=99;
+ for(let pat=0;pat<256;pat++){let ok=syHolds(st[0],pat)&&syHolds(st[1],pat);
+  if(ok&&imp)for(let t=1;t<=3;t++){let has=false;for(let k=1;k<=8;k++)if(rowVals([1,2,3],k)[t]&&((pat>>(k-1))&1))has=true;if(!has)ok=false;}
+  if(ok){nC++;if(!syHolds(st[2],pat)){let b=0;for(let k=0;k<8;k++)b+=(pat>>k)&1;if(b<bn){bn=b;best=pat;}}}}
+ return{valid:best<0,pat:best,n:nC};}
+const FIG={1:[[3,2],[1,3]],2:[[2,3],[1,3]],3:[[3,2],[3,1]],4:[[2,3],[3,1]]};
+const formOf=(mood,f)=>{const m=[...mood].map(ch=>'AEIO'.indexOf(ch)+1);return[[m[0],...FIG[f][0]],[m[1],...FIG[f][1]],[m[2],1,2]];};
+const NAMED=[['Barbara','AAA',1],['Celarent','EAE',1],['Darii','AII',1],['Ferio','EIO',1],['Barbari','AAI',1],['Celaront','EAO',1],['Cesare','EAE',2],['Camestres','AEE',2],['Festino','EIO',2],['Baroco','AOO',2],['Cesaro','EAO',2],['Camestros','AEO',2],['Darapti','AAI',3],['Disamis','IAI',3],['Datisi','AII',3],['Felapton','EAO',3],['Bocardo','OAO',3],['Ferison','EIO',3],['Bramantip','AAI',4],['Camenes','AEE',4],['Dimaris','IAI',4],['Fesapo','EAO',4],['Fresison','EIO',4],['Camenop','AEO',4],
+ ['Undistributed middle (fallacy)','AAA',2],['Illicit major (fallacy)','AEE',1],['Illicit minor (fallacy)','AAA',3],['Exclusive premises (fallacy)','EEE',1]];
+function opts(tx,ty){return[[1,tx,ty],[1,ty,tx],[2,tx,ty],[2,ty,tx],[3,tx,ty],[3,ty,tx],[4,tx,ty],[4,ty,tx]];}
+const O1=opts(3,2),O2=opts(1,3),O3=opts(1,2);
+function fillSel(id,o){$(id).innerHTML=o.map((s,i)=>'<option value="'+i+'">'+esc(sText(s))+'</option>').join('');}
+const same=(a,b)=>a[0]===b[0]&&((a[1]===b[1]&&a[2]===b[2])||((a[0]===2||a[0]===3)&&a[1]===b[2]&&a[2]===b[1]));
+function setForm(st){const pick=(o,s)=>{let i=o.findIndex(x=>x[0]===s[0]&&x[1]===s[1]&&x[2]===s[2]);return i<0?0:i;};$('sy1').value=pick(O1,st[0]);$('sy2').value=pick(O2,st[1]);$('sy3').value=pick(O3,st[2]);}
+function runSy(){const st=[O1[+$('sy1').value],O2[+$('sy2').value],O3[+$('sy3').value]],imp=$('syImp').checked;const res=syCheck(st,imp);
+ const empty=[0,0,0,0,0,0,0,0];st.slice(0,2).forEach(s=>{if(s[0]<=2)syRegs(s).forEach(r=>empty[r-1]=1);});
+ const marks=[];st.slice(0,2).forEach(s=>{if(s[0]>=3){const c=syRegs(s).filter(r=>!empty[r-1]);c.forEach(r=>marks.push({reg:r,sure:c.length===1}));}});
+ drawVenn($('syC'),3,empty,TERM,'--gray',marks);
+ const m=NAMED.find(([nm,md,f])=>{const g=formOf(md,f);return g.every((s,i)=>same(s,st[i]));});
+ $('syPre').value=m?m[0]:'';
+ $('syVerdict').innerHTML=res.valid?'<span class="ok">Valid</span>':'<span class="bad">Not valid</span>';
+ const ctr=[];if(!res.valid)for(let k=1;k<=8;k++)if((res.pat>>(k-1))&1)ctr.push(k);
+ const desc=k=>'region '+k+' ('+regName(3,k,TERM)+')';
+ let t=st.map((s,i)=>(i<2?(i+1)+'. ':'So ')+sText(s)+': '+(s[0]<=2?(i<2?'regions '+syRegs(s).join(' and ')+' are empty':'needs regions '+syRegs(s).join(' and ')+' empty'):(i<2?'region '+syRegs(s).join(' or ')+' has members':'needs region '+syRegs(s).join(' or ')+' to have members'))+'.').join(' ');
+ t+=res.valid?(res.n?' All '+res.n+' ways of filling the regions that fit the premises fit the conclusion.':' The premises cannot both be true.'):' Counterexample: '+(ctr.length?'members only in '+ctr.map(desc).join(', '):'every region empty')+'. Both premises are true and the conclusion is false.';
+ if(!res.valid&&!imp&&syCheck(st,1).valid)t+=' Turn on existential import and it becomes valid.';
+ $('syText').textContent=t;
+ $('syRead').textContent=(m?m[0]+'. ':'')+(imp?'Import on: S, P and M are assumed to have members.':'Import off (the modern reading): All and No do not say anything exists.');}
+function grid256(){let h='<span></span>';for(let j=0;j<16;j++)h+='<span style="text-align:center">'+'AEIO'[j>>2]+'AEIO'[j&3]+'</span>';
+ for(const third of 'AEIO')for(let f=1;f<=4;f++){h+='<span>'+(f===1?third+' ':'')+'F'+f+'</span>';
+  for(let j=0;j<16;j++){const md='AEIO'[j>>2]+'AEIO'[j&3]+third,st=formOf(md,f),v=syCheck(st,0).valid,vi=syCheck(st,1).valid;
+   h+='<button type="button" class="'+(v?'v':vi?'i':'')+'" data-m="'+md+'" data-f="'+f+'" title="'+md+'-'+f+(v?': valid':vi?': valid with import':': not valid')+'" aria-label="'+md+' figure '+f+'">'+md+'</button>';}}
+ $('sy256').innerHTML=h;}
+// ---------- wiring ----------
+function runAll(){runTT();runEq();runAr();runVs();runSy();}
+keypad($('ttKeys'),$('ttIn'),LOGIC_KEYS,runTT);keypad($('vsKeys'),$('vsIn'),SET_KEYS,runVs);
+$('ttChips').innerHTML=TT_PRE.map(([n,s])=>'<button type="button" data-s="'+esc(s)+'">'+esc(n)+'</button>').join('');
+$('ttChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('ttIn').value=b.dataset.s;runTT();}});
+$('eqChips').innerHTML=EQ_PRE.map(([n],i)=>'<button type="button" data-i="'+i+'">'+esc(n)+'</button>').join('');
+$('eqChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const p=EQ_PRE[+b.dataset.i];$('eqA').value=p[1];$('eqB').value=p[2];runEq();}});
+$('arChips').innerHTML=AR_PRE.map(([n],i)=>'<button type="button" data-i="'+i+'">'+esc(n)+'</button>').join('');
+$('arChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const p=AR_PRE[+b.dataset.i];PREM=[...p[1]];drawPrem();$('arC').value=p[2];runAr();}});
+$('vsChips').innerHTML=VS_PRE.map(([n,s])=>'<button type="button" data-s="'+esc(s)+'">'+esc(n)+'</button>').join('');
+$('vsChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('vsIn').value=b.dataset.s;runVs();}});
+$('arAdd').addEventListener('click',()=>{runAr();if(PREM.length<6){PREM.push('');drawPrem();$('arP'+(PREM.length-1)).focus();}});
+$('arDel').addEventListener('click',()=>{runAr();if(PREM.length>1){PREM.pop();drawPrem();runAr();}});
+$('arPrem').addEventListener('input',runAr);
+['ttIn'].forEach(i=>$(i).addEventListener('input',runTT));$('ttParts').addEventListener('change',runTT);
+['eqA','eqB'].forEach(i=>$(i).addEventListener('input',runEq));$('arC').addEventListener('input',runAr);
+$('vsIn').addEventListener('input',runVs);$('rowPick').addEventListener('change',stepRow);
+$('symOn').addEventListener('change',()=>{SYM=$('symOn').checked;runAll();});
+$('syPre').innerHTML='<option value="">Choose a named form…</option>'+NAMED.map(([n,m,f])=>'<option value="'+esc(n)+'">'+esc(n)+' ('+m+'-'+f+')</option>').join('');
+fillSel('sy1',O1);fillSel('sy2',O2);fillSel('sy3',O3);
+$('syPre').addEventListener('change',()=>{const m=NAMED.find(x=>x[0]===$('syPre').value);if(m){setForm(formOf(m[1],m[2]));runSy();}});
+['sy1','sy2','sy3','syImp'].forEach(i=>$(i).addEventListener('change',runSy));
+$('sy256').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setForm(formOf(b.dataset.m,+b.dataset.f));runSy();$('syllogism').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}});
+$('vsC').addEventListener('pointermove',e=>{if(!VS||!VS.g)return;const rc=$('vsC').getBoundingClientRect();const k=regionAt(VS.g,e.clientX-rc.left,e.clientY-rc.top);$('vsRead').textContent='Region '+k+': '+regName(VS.nC,k,['A','B','C'])+' — '+(VS.col[k-1]?'shaded (in the set)':'not shaded');});
+setForm(formOf('AAA',1));drawPrem();grid256();
+const ro=new ResizeObserver(()=>{runVs();runSy();});ro.observe($('vsC'));ro.observe($('syC'));
+runAll();
+window.LL={parse,check,rpn,evalRow,varsOf,rowVals,column,partStrings,syCheck,formOf,read};
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
