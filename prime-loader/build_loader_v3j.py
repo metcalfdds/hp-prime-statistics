@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
-"""build_loader_v3i.py -- assembles PrimeLoader_v3i.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3j.py -- assembles PrimeLoader_v3j.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3i.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3j.py PACK.zip [OUT.html] [--kit PATH]
+v3j (18 Dec 2026): THE MATH LABS.  The page also carries the eleven Math Labs of math-theory-claude/ (ten unsolved
+problems of number theory and computing, and the Collatz problem), which are not Statisticles and not in the starter
+pack.  Their files are in math-theory-claude/MathLabs_hpprgm.zip (the repository keeps no loose .hpprgm, by its
+.gitignore, as the starter pack keeps its files in a zip), <Name>.hpprgm, each written by hp-prime-kit from <Name>.txt, Checked on
+the Virtual Calculator (18 Dec 2026: "No errors in the program" for all eleven) and copied back, so each carries the
+calculator's compiled block.  The build stops unless each file's source is its .txt character for character and the
+block is there.  The page offers them as one box under "More choices" (LABS below; the catalog's labs and
+labs_checked), all eleven together, like the bonus: never in the Population, a Sample or the ticked list, and never
+taken off a calculator.  ?labs=1 opens the page with that box ticked and no Statisticles chosen (the Math Labs page
+links there).  Built from starter pack v42 as v3i was.
 v3i (15 Dec 2026, round 88): for starter pack v42, in which CentralLimit is an ordinary program, beta ver05, and no
 longer an app: its file is CentralLimit_beta_ver05.hpprgm, and it travels by the cable like the others.  Every program
 gains two lists in the catalog: olderfiles, the file or folder names of its older copies (CentralLimit's, up to beta
@@ -258,7 +268,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3i.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3j.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -430,6 +440,28 @@ for _k, _v in list(BONUS.items()):               # v2u: the bonus carries its la
     BONUS_VER[_k] = _label(_k, _v[4])
     BONUS[_k] = ('Bonus (optional)/' + CALC[_k] + '.hpprgm', CALC[_k] + '.hpprgm') + _v[2:]
 
+# v3j: the Math Labs, from math-theory-claude/ (not the pack): the book's names are their names on the calculator,
+# with no version label, so they have no older names.
+LABS_DIR = 'math-theory-claude'
+LABS = {
+  'BenfordLab_Claude':       "Benford's law: how often each leading digit appears",
+  'CollatzLab_Claude':       'The Collatz (3n + 1) problem',
+  'EuclidLab_Claude':        "Euclid's algorithm: steps, Fibonacci worst cases, coprime pairs",
+  'GoldbachLab_Claude':      "Goldbach's conjecture: even numbers as sums of two primes",
+  'PerfectNumberLab_Claude': 'Perfect, abundant and deficient numbers; aliquot chains',
+  'PiDigitsLab_Claude':      'Are the digits of pi random?',
+  'PrimeRaceLab_Claude':     'Prime races: 4k + 1 against 4k + 3, and last digits',
+  'PrimeSpiralLab_Claude':   'The Ulam spiral and prime-rich quadratics',
+  'PvsNPLab_Claude':         'P vs NP: checking an answer against searching for one',
+  'RiemannLab_Claude':       'The Riemann hypothesis: zeta zeros and counting primes',
+  'TwinPrimeLab_Claude':     'The twin prime conjecture',
+}
+_labdir = os.path.join(os.path.dirname(HERE), LABS_DIR)
+_have = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(_labdir, '*Lab_Claude.txt')))
+assert _have == sorted(LABS), 'LABS names every program of %s, and no other: %s' % (LABS_DIR, _have)
+for _k in LABS:
+    assert _k not in PROGRAMS and _k not in BONUS, _k
+
 _vol = [p for _, _, ps in VOLUMES for p in ps]                            # v3h
 assert len(_vol) == len(set(_vol)) and sorted(_vol) == sorted(PROGRAMS), 'every program is in exactly one volume'
 _s1 = [p for _, ps in VOLUME_I_SAMPLES for p in ps]
@@ -473,6 +505,13 @@ for key, v in BONUS.items():                     # v2p: the bonus, from its own 
         sys.exit('STOP: the pack has no %s' % v[0])
     assert v[1] not in packed, v[1]
     packed[v[1]] = zin.read(v[0])
+
+_labzip = zipfile.ZipFile(os.path.join(_labdir, 'MathLabs_hpprgm.zip'))      # v3j: the Math Labs
+if sorted(_labzip.namelist()) != sorted(k + '.hpprgm' for k in LABS):
+    sys.exit('STOP: %s/MathLabs_hpprgm.zip must hold exactly the files of LABS' % LABS_DIR)
+for k in LABS:
+    assert k + '.hpprgm' not in packed, k
+    packed[k + '.hpprgm'] = _labzip.read(k + '.hpprgm')
 
 def checked_file(data):
     _, _, start, _ = kitprog.read(data)
@@ -518,6 +557,22 @@ for k, v in BONUS.items():
     bonus_src[k] = [start, end]
     bonus_len[k] = len(text)
     bonus_checked[k] = bool(checked_file(packed[v[1]]))
+
+# v3j: each Math Lab's source must be its .txt in math-theory-claude/, and it must carry the calculator's compiled block.
+labs_src, labs_len, labs_checked = {}, {}, {}
+for k in LABS:
+    data = packed[k + '.hpprgm']
+    text, _, start, end = kitprog.read(data)
+    want = kitprog.normalize_source(open(os.path.join(_labdir, k + '.txt'), encoding='utf-8').read()).rstrip()
+    if kitprog.normalize_source(text).rstrip() != want:
+        sys.exit('STOP: the source inside %s.hpprgm (MathLabs_hpprgm.zip) is not %s.txt' % (k, k))
+    if data[start:end].decode('utf-16-le').rstrip('\0') != text:
+        sys.exit('STOP: the offsets of %s.hpprgm do not give its source' % k)
+    labs_checked[k] = bool(checked_file(data))
+    if not labs_checked[k]:
+        sys.exit('STOP: %s.hpprgm carries no compiled block: Check it on the Virtual Calculator, copy it back and zip it again' % k)
+    labs_src[k] = [start, end]
+    labs_len[k] = len(text)
 
 # v3h: the groups (VOLUMES and VOLUME_I_SAMPLES, above), sized by the characters each program sends down the cable.
 def _chars(k):
@@ -568,12 +623,16 @@ catalog = {
   'bonus': {k: {'file': v[1], 'version': BONUS_VER[k], 'what': v[2], 'home': v[3], 'files': [v[1]], 'calc': CALC[k], 'older': OLDER[k],
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
+  'labs': {k: {'file': k + '.hpprgm', 'version': '1.0', 'what': LABS[k], 'home': k, 'files': [k + '.hpprgm'], 'calc': k,
+               'older': [], 'olderfiles': [], 'oldercable': [], 'bytes': len(packed[k + '.hpprgm']), 'src': labs_src[k]}
+           for k in sorted(LABS)},                                                   # v3j
+  'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v3i',
+  'loader': 'v3j',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3i.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3j.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -612,7 +671,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3i.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3j.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
@@ -623,6 +682,7 @@ for _i, g in enumerate(GROUPS):                  # v2x: the Samples, for the rou
 print('the limit for a Sample: %s characters; the largest Sample: %s' % (format(LIMIT, ','), format(max(g['chars'] for g in GROUPS), ',')))
 print('bonus: ' + ', '.join('%s %s (%s, %d characters by the cable)' % (k, BONUS_VER[k], 'checked' if bonus_checked[k] else
       'NOT checked', bonus_len[k]) for k in BONUS))
+print('Math Labs: %d, all checked, %s characters by the cable' % (len(LABS), format(sum(labs_len.values()), ',')))
 print(f'checked files: {sum(checked.values())} of {len(checked)}' + ('' if all(checked.values()) else
       '  (unchecked: ' + ', '.join(k for k, c in checked.items() if not c) + ')'))
 print(f'{os.path.basename(OUT)}: {len(t.encode("utf-8")):,} bytes; {len(packed)} files embedded '
