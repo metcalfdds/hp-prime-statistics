@@ -1,0 +1,559 @@
+// CollatzLab_Claude -- explore the Collatz (3n + 1) conjecture
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CollatzLab_Claude without parentheses (CollatzLab_Claude()
+// gives a Syntax Error on the Home screen) or from the Program Catalog.
+// The main menu offers four screens:
+//   1. One Number: the whole path from a starting number down to 1,
+//      plotted, with its number of steps, its peak, and the full list.
+//   2. Step by Step: the rule applied one step at a time.
+//   3. A Range of Numbers: the steps for up to 300 starting numbers,
+//      as a dot plot or a histogram, with mean, median, and SD.
+//   4. About the Conjecture: what it says and why it is unproven.
+//
+// Input limits (demo values for students):
+//   starting numbers 1 to 1,000,000; a range holds at most 300 numbers,
+//   and its largest number is at most 100,000.
+//   Under 1,000,000 the highest value any path reaches is
+//   56,991,483,520 (start 704,511), inside the Prime's 12 exact digits.
+//
+// Results left for later use from Home:
+//   CL_N      the last starting number on the One Number screen
+//   CL_Steps  its number of steps to reach 1
+//   CL_Peak   the highest value on its path
+//   CL_Path   the whole path as a list
+//   CL_Times  the step counts from the last A Range of Numbers run
+
+EXPORT CL_N:=27;
+EXPORT CL_Steps:=111;
+EXPORT CL_Peak:=9232;
+EXPORT CL_Path:={27};
+EXPORT CL_Times:={};
+
+// ---------------------------------------------------------------
+// CLFmt: a whole number as text with comma separators (9232 -> "9,232").
+// Built digit by digit so the calculator's display mode cannot change it.
+CLFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// CLFmt1: a positive number as text with one decimal place (47.22 -> "47.2").
+CLFmt1(numVal)
+BEGIN
+  LOCAL tenths;
+  tenths:=ROUND(numVal*10,0);
+  RETURN CLFmt(IP(tenths/10))+"."+CHAR(48+(tenths MOD 10));
+END;
+
+// CLPath: the whole Collatz path from startN down to 1, as a list.
+// Even number: divide by 2.  Odd number: multiply by 3 and add 1.
+CLPath(startN)
+BEGIN
+  LOCAL curV, pathL, idx;
+  curV:=startN;
+  pathL:={startN};
+  idx:=1;
+  WHILE curV<>1 DO
+    IF (curV MOD 2)==0 THEN
+      curV:=curV/2;
+    ELSE
+      curV:=3*curV+1;
+    END;
+    idx:=idx+1;
+    pathL(idx):=curV;
+  END;
+  RETURN pathL;
+END;
+
+// CLTitle: clears the screen and draws the title bar.
+CLTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// CLBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+CLBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft, padX, barTag;
+  barTag:=0.1020261218;
+  padX:=4+IP(barTag);
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+padX,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// CLWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+CLWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// CLAskN: asks for a starting number; returns 0 if cancelled or invalid.
+CLAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT(tmpN,titleTxt,"n = ","A whole number from 1 to 1,000,000",27);
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<1 OR tmpN>1000000 THEN
+    MSGBOX("Please enter a whole number from 1 to 1,000,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// ---------------------------------------------------------------
+// CLList: shows a path as a numbered list, 32 values per page.
+// Odd values are red (3n + 1 comes next); even values are blue (n / 2).
+CLList(pathL)
+BEGIN
+  LOCAL pgNo, pgMax, act, kk, slot, colX;
+  LOCAL rowY, valC;
+  pgNo:=1;
+  pgMax:=IP((SIZE(pathL)-1)/32)+1;
+  act:=0;
+  WHILE act<>6 DO
+    CLTitle("Path of "+CLFmt(pathL(1))+"  (page "+CLFmt(pgNo)+" of "+CLFmt(pgMax)+")");
+    FOR slot FROM 1 TO 32 DO
+      kk:=(pgNo-1)*32+slot;
+      IF kk<=SIZE(pathL) THEN
+        colX:=6+IP((slot-1)/16)*158;
+        rowY:=22+((slot-1) MOD 16)*12;
+        IF (pathL(kk) MOD 2)==1 THEN valC:=RGB(190,0,0); ELSE valC:=RGB(0,60,190); END;
+        TEXTOUT_P("Step "+CLFmt(kk-1)+": "+CLFmt(pathL(kk)),colX,rowY,1,valC);
+      END;
+    END;
+    CLBar({"Prev","Next","","","","Back"});
+    act:=CLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+  END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: One Number.  The path is plotted from left (step 0) to
+// right (the last step).  Red segments are 3n + 1 steps (going up);
+// blue segments are n / 2 steps (going down).  The gray line marks
+// the starting value; the red square marks the peak.
+CLTraj()
+BEGIN
+  LOCAL startN, pathL, nSteps, pkVal, pkAt, oddN;
+  LOCAL useLog, act, newN, kk, xa, ya;
+  LOCAL xb, yb, segC, lnPk, yStart, lnTxt;
+  startN:=CL_N;
+  useLog:=0;
+  act:=0;
+  WHILE act<>6 DO
+    pathL:=CLPath(startN);
+    nSteps:=SIZE(pathL)-1;
+    pkVal:=startN; pkAt:=0; oddN:=0;
+    FOR kk FROM 1 TO SIZE(pathL) DO
+      IF pathL(kk)>pkVal THEN pkVal:=pathL(kk); pkAt:=kk-1; END;
+      IF kk<SIZE(pathL) AND (pathL(kk) MOD 2)==1 THEN oddN:=oddN+1; END;
+    END;
+    CL_N:=startN; CL_Steps:=nSteps; CL_Peak:=pkVal; CL_Path:=pathL;
+
+    CLTitle("CollatzLab_Claude: One Number");
+    TEXTOUT_P("Start "+CLFmt(startN)+"     Steps to reach 1: "+CLFmt(nSteps),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Peak "+CLFmt(pkVal)+" at step "+CLFmt(pkAt)+"     Odd steps: "+CLFmt(oddN),4,32,1,RGB(0,0,0));
+    // plot frame: x from 6 to 314, y from 46 (top) to 198 (bottom)
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF nSteps==0 THEN
+      TEXTOUT_P("1 is already at 1, so it takes 0 steps.",20,110,2,RGB(0,0,0));
+    ELSE
+      IF useLog==1 THEN lnPk:=LOG(pkVal); ELSE lnPk:=pkVal-1; END;
+      // gray line at the starting value
+      IF useLog==1 THEN
+        yStart:=198-LOG(startN)/lnPk*140;
+      ELSE
+        yStart:=198-(startN-1)/lnPk*140;
+      END;
+      LINE_P(6,IP(yStart),314,IP(yStart),RGB(150,150,150));
+      FOR kk FROM 1 TO nSteps DO
+        xa:=6+(kk-1)/nSteps*308;
+        xb:=6+kk/nSteps*308;
+        IF useLog==1 THEN
+          ya:=198-LOG(pathL(kk))/lnPk*140;
+          yb:=198-LOG(pathL(kk+1))/lnPk*140;
+        ELSE
+          ya:=198-(pathL(kk)-1)/lnPk*140;
+          yb:=198-(pathL(kk+1)-1)/lnPk*140;
+        END;
+        IF (pathL(kk) MOD 2)==1 THEN segC:=RGB(200,0,0); ELSE segC:=RGB(0,70,200); END;
+        LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),segC);
+      END;
+      // red square at the peak
+      xa:=IP(6+pkAt/nSteps*308);
+      RECT_P(xa-2,44,xa+2,50,RGB(200,0,0),RGB(200,0,0));
+      TEXTOUT_P(CLFmt(pkVal),8,47,1,RGB(90,90,90));
+    END;
+    IF useLog==1 THEN lnTxt:="log scale"; ELSE lnTxt:="linear scale"; END;
+    TEXTOUT_P("Red: 3n+1 (odd)  Blue: n/2 (even)  "+lnTxt,4,204,1,RGB(60,60,60));
+    IF useLog==1 THEN
+      CLBar({"New","n-1","n+1","Linear","List","Exit"});
+    ELSE
+      CLBar({"New","n-1","n+1","Log","List","Exit"});
+    END;
+
+    act:=CLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=CLAskN("One Number",startN);
+      IF newN>0 THEN startN:=newN; END;
+    END;
+    IF act==2 OR act==145 OR act==107 THEN startN:=MAX(1,startN-1); END;
+    IF act==3 OR act==150 OR act==108 THEN startN:=MIN(1000000,startN+1); END;
+    IF act==112 THEN startN:=MAX(1,startN-10); END;
+    IF act==102 THEN startN:=MIN(1000000,startN+10); END;
+    IF act==4 THEN useLog:=1-useLog; END;
+    IF act==5 THEN CLList(pathL); END;
+  END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Step by Step.  Shows the rule applied one step at a time,
+// with the path so far drawn underneath.
+CLStepper()
+BEGIN
+  LOCAL startN, curV, nxtV, stepNo, pathL, act;
+  LOCAL autoOn, pkVal, kc, mseL, kk, xa;
+  LOCAL ya, xb, yb, wideN, valC, segC;
+  startN:=CLAskN("Step by Step",CL_N);
+  IF startN==0 THEN RETURN 0; END;
+  curV:=startN; stepNo:=0; pathL:={startN}; pkVal:=startN;
+  autoOn:=0; act:=0;
+  WHILE act<>6 DO
+    IF (curV MOD 2)==1 THEN nxtV:=3*curV+1; ELSE nxtV:=curV/2; END;
+    CLTitle("CollatzLab_Claude: Step by Step");
+    TEXTOUT_P("Start "+CLFmt(startN)+"     Step "+CLFmt(stepNo)+"     Peak so far "+CLFmt(pkVal),4,20,1,RGB(0,0,0));
+    IF (curV MOD 2)==1 THEN valC:=RGB(190,0,0); ELSE valC:=RGB(0,60,190); END;
+    TEXTOUT_P(CLFmt(curV),8,36,7,valC);
+    IF curV==1 THEN
+      TEXTOUT_P("Reached 1 after "+CLFmt(stepNo)+" steps.",8,70,2,RGB(0,0,0));
+      TEXTOUT_P("The highest value was "+CLFmt(pkVal)+".",8,86,2,RGB(0,0,0));
+      TEXTOUT_P("From 1 the rule only cycles 1, 4, 2, 1.",8,102,2,RGB(0,0,0));
+    ELSE
+      IF (curV MOD 2)==1 THEN
+        TEXTOUT_P(CLFmt(curV)+" is odd, so multiply by 3 and add 1:",8,70,1,RGB(0,0,0));
+        TEXTOUT_P("3 "+CHAR(215)+" "+CLFmt(curV)+" + 1",8,86,2,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P(CLFmt(curV)+" is even, so divide by 2:",8,70,1,RGB(0,0,0));
+        TEXTOUT_P(CLFmt(curV)+" "+CHAR(247)+" 2",8,86,2,RGB(0,0,0));
+      END;
+      TEXTOUT_P("= "+CLFmt(nxtV)+"   (the next number)",8,102,2,RGB(0,0,0));
+    END;
+    // the path so far: frame from y 122 (top) to y 210 (bottom)
+    RECT_P(4,120,316,212,RGB(160,160,160),RGB(248,248,248));
+    wideN:=MAX(stepNo,20);
+    IF stepNo>0 THEN
+      FOR kk FROM 1 TO stepNo DO
+        xa:=6+(kk-1)/wideN*308;
+        xb:=6+kk/wideN*308;
+        ya:=210-(pathL(kk)-1)/MAX(pkVal-1,1)*86;
+        yb:=210-(pathL(kk+1)-1)/MAX(pkVal-1,1)*86;
+        IF (pathL(kk) MOD 2)==1 THEN segC:=RGB(200,0,0); ELSE segC:=RGB(0,70,200); END;
+        LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),segC);
+      END;
+    END;
+    IF curV==1 THEN
+      CLBar({"Again","","","","","Exit"});
+    ELSE
+      IF autoOn==1 THEN
+        CLBar({"","Stop","","","","Exit"});
+      ELSE
+        CLBar({"Next","Run","","","","Exit"});
+      END;
+    END;
+
+    IF autoOn==1 AND curV<>1 THEN
+      WAIT(0.15);
+      kc:=GETKEY;
+      mseL:=MOUSE;
+      IF kc<>-1 OR SIZE(mseL(1))>0 THEN
+        autoOn:=0;
+        act:=0;
+        IF kc==4 THEN act:=6; END;
+      ELSE
+        act:=1;
+      END;
+    ELSE
+      autoOn:=0;
+      act:=CLWait();
+      IF act==104 THEN act:=6; END;
+      IF act<>6 AND act<>2 THEN act:=1; END;
+      IF act==2 AND curV<>1 THEN autoOn:=1; act:=1; REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0; END;
+    END;
+
+    IF act==1 THEN
+      IF curV==1 THEN
+        // Again: start over from the same number
+        curV:=startN; stepNo:=0; pathL:={startN}; pkVal:=startN;
+      ELSE
+        curV:=nxtV;
+        stepNo:=stepNo+1;
+        pathL(stepNo+1):=curV;
+        IF curV>pkVal THEN pkVal:=curV; END;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: A Range of Numbers.  Counts the steps to reach 1 for every
+// starting number in a range, then shows them as dots or a histogram.
+CLRange()
+BEGIN
+  LOCAL lowN, highN, okIn, cntN, timesL, kk;
+  LOCAL curV, nStep, sumS, sumSq, meanS, sdS;
+  LOCAL medS, sortL, maxS, maxAt, minS, act;
+  LOCAL nBins, binW, binCnt, bigCnt, xa, ya;
+  LOCAL barW, useHist, tailTxt;
+  lowN:=1; highN:=300;
+  okIn:=INPUT({lowN,highN},"A Range of Numbers",{"From: ","To: "},{"Smallest starting number, 1 to 100,000","Largest; at most 300 numbers in all"},{1,300});
+  IF okIn==0 THEN RETURN 0; END;
+  IF lowN<>IP(lowN) OR highN<>IP(highN) OR lowN<1 OR highN>100000 OR highN<lowN OR highN-lowN+1>300 THEN
+    MSGBOX("Use whole numbers from 1 to 100,000, at most 300 numbers in all, with From no larger than To.");
+    RETURN 0;
+  END;
+  cntN:=highN-lowN+1;
+
+  CLTitle("CollatzLab_Claude: A Range of Numbers");
+  TEXTOUT_P("Working: following "+CLFmt(cntN)+" paths down to 1...",8,110,2,RGB(0,0,0));
+  timesL:=MAKELIST(0,kk,1,cntN,1);
+  sumS:=0; sumSq:=0; maxS:=-1; maxAt:=lowN; minS:=1000000;
+  FOR kk FROM 1 TO cntN DO
+    curV:=lowN+kk-1;
+    nStep:=0;
+    WHILE curV<>1 DO
+      IF (curV MOD 2)==0 THEN curV:=curV/2; ELSE curV:=3*curV+1; END;
+      nStep:=nStep+1;
+    END;
+    timesL(kk):=nStep;
+    sumS:=sumS+nStep;
+    sumSq:=sumSq+nStep*nStep;
+    IF nStep>maxS THEN maxS:=nStep; maxAt:=lowN+kk-1; END;
+    IF nStep<minS THEN minS:=nStep; END;
+  END;
+  CL_Times:=timesL;
+  meanS:=sumS/cntN;
+  IF cntN>1 THEN sdS:=SQRT((sumSq-cntN*meanS*meanS)/(cntN-1)); ELSE sdS:=0; END;
+  sortL:=SORT(timesL);
+  IF (cntN MOD 2)==1 THEN
+    medS:=sortL((cntN+1)/2);
+  ELSE
+    medS:=(sortL(cntN/2)+sortL(cntN/2+1))/2;
+  END;
+  IF meanS>medS THEN
+    tailTxt:="Mean > median: skewed right.";
+  ELSE
+    tailTxt:="Mean <= median here.";
+  END;
+  // histogram bins: at most 20 bars
+  binW:=MAX(1,IP((maxS-minS+20)/20));
+  nBins:=IP((maxS-minS)/binW)+1;
+  binCnt:=MAKELIST(0,kk,1,nBins,1);
+  FOR kk FROM 1 TO cntN DO
+    xa:=IP((timesL(kk)-minS)/binW)+1;
+    binCnt(xa):=binCnt(xa)+1;
+  END;
+  bigCnt:=1;
+  FOR kk FROM 1 TO nBins DO
+    IF binCnt(kk)>bigCnt THEN bigCnt:=binCnt(kk); END;
+  END;
+
+  useHist:=0;
+  act:=0;
+  WHILE act<>6 DO
+    CLTitle("CollatzLab_Claude: A Range of Numbers");
+    TEXTOUT_P("n = "+CLFmt(lowN)+" to "+CLFmt(highN)+"  Mean "+CLFmt1(meanS)+"  Median "+CLFmt1(medS)+"  SD "+CLFmt1(sdS),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Most steps: "+CLFmt(maxS)+" at n = "+CLFmt(maxAt)+"   Fewest: "+CLFmt(minS),4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF useHist==0 THEN
+      // dots: across = starting number, up = steps to reach 1
+      FOR kk FROM 1 TO cntN DO
+        xa:=IP(8+(kk-1)/MAX(cntN-1,1)*302);
+        ya:=IP(196-timesL(kk)/MAX(maxS,1)*146);
+        IF lowN+kk-1==maxAt THEN
+          RECT_P(xa-2,ya-2,xa+2,ya+2,RGB(200,0,0),RGB(200,0,0));
+        ELSE
+          RECT_P(xa-1,ya-1,xa+1,ya+1,RGB(0,70,200),RGB(0,70,200));
+        END;
+      END;
+      TEXTOUT_P(CLFmt(maxS)+" steps",8,46,1,RGB(90,90,90));
+      TEXTOUT_P("Across: starting number "+CLFmt(lowN)+" to "+CLFmt(highN)+".  Up: steps.",4,204,1,RGB(60,60,60));
+    ELSE
+      // histogram: across = steps to reach 1, up = how many numbers
+      barW:=IP(304/nBins);
+      FOR kk FROM 1 TO nBins DO
+        xa:=8+(kk-1)*barW;
+        ya:=IP(196-binCnt(kk)/bigCnt*140);
+        IF binCnt(kk)>0 THEN
+          RECT_P(xa,ya,xa+barW-2,196,RGB(0,50,150),RGB(90,140,220));
+        END;
+      END;
+      TEXTOUT_P("Tallest bar: "+CLFmt(bigCnt)+" numbers.  "+tailTxt,8,46,1,RGB(90,90,90));
+      TEXTOUT_P("Across: steps, "+CLFmt(minS)+" to "+CLFmt(maxS)+" ("+CLFmt(binW)+" per bar).  Up: count.",4,204,1,RGB(60,60,60));
+    END;
+    CLBar({"Dots","Hist","New","","","Exit"});
+    act:=CLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN useHist:=0; END;
+    IF act==2 THEN useHist:=1; END;
+    IF act==3 THEN
+      CLRange();
+      act:=6;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: About the Conjecture.  Five pages of plain explanation.
+CLAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, abTag;
+  LOCAL oneP;
+  abTag:=0.1020261218;
+  lineH:=16+IP(abTag);
+  pagesL:={
+   {"What Is the Collatz Rule?",
+    "Pick any whole number greater than 0.",
+    "If the number is even, divide it by 2.",
+    "If the number is odd, multiply it by 3",
+    "and then add 1.",
+    "Apply the same rule to each new number.",
+    "",
+    "Example, starting at 6:",
+    "6, 3, 10, 5, 16, 8, 4, 2, 1",
+    "Starting at 6 takes 8 steps to reach 1.",
+    "Once a path reaches 1, the rule only",
+    "cycles 1, 4, 2, 1, so the path stops at 1."},
+   {"The Conjecture",
+    "The Collatz conjecture says that every",
+    "starting number eventually reaches 1.",
+    "A conjecture is a statement that people",
+    "believe is true but nobody has proven.",
+    "The problem is credited to Lothar Collatz,",
+    "a German mathematician who worked on",
+    "problems like it in the 1930s. It is also",
+    "called the 3n + 1 problem.",
+    "Computers have checked every starting",
+    "number up to 2^71 (about 2.36 "+CHAR(215)+" 10^21),",
+    "and every one reached 1 (Barina, 2025)."},
+   {"Why Is It Still Unproven?",
+    "Checking numbers is not a proof. There are",
+    "infinitely many whole numbers, and a single",
+    "exception would make the conjecture false.",
+    "The paths rise and fall without a pattern:",
+    "27 climbs to 9,232 and needs 111 steps,",
+    "while 28 reaches 1 in only 18 steps.",
+    "In 2019 Terence Tao proved that almost all",
+    "starting numbers fall to small values, but",
+    "'almost all' is still not 'all' (Tao, 2022).",
+    "Paul Erd"+CHAR(337)+"s said of it, 'Mathematics is not",
+    "yet ready for such problems' (Lagarias, 1985)."},
+   {"A Statistics Connection",
+    "Use A Range of Numbers on 1 to 300 and",
+    "look at the histogram of steps to reach 1.",
+    "More than half reach 1 in under 35 steps,",
+    "while a second group needs about 90 to 125.",
+    "The histogram is skewed to the right, and",
+    "that pulls the mean (47.2 steps) above the",
+    "median (29 steps). The SD is 39.0 steps,",
+    "and the longest path in that range is 127",
+    "steps, from n = 231. With skewed data the",
+    "median describes a typical value better",
+    "than the mean does."},
+   {"Things to Try",
+    "One Number: start at 27, then tap n+1 to",
+    "see 28. Why are the two paths so different?",
+    "Switch to Log to see small values clearly.",
+    "Try 97, 871, 77,031, and 837,799. Each one",
+    "needs more steps than any smaller start.",
+    "837,799 needs 524 steps, the most of any",
+    "start below 1,000,000.",
+    "Start 704,511 climbs to 56,991,483,520,",
+    "the highest peak of any start below",
+    "1,000,000.",
+    "References are in the CollatzLab_Claude notes."}
+  };
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    CLTitle("About the Conjecture ("+CLFmt(pgNo)+" of 5)");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    CLBar({"Back","Next","","","","Exit"});
+    act:=CLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<5 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CollatzLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CollatzLab: the 3n + 1 Problem","One Number: Path and Peak","Step by Step","A Range of Numbers","About the Conjecture","Exit");
+    IF pickNo==1 THEN CLTraj(); END;
+    IF pickNo==2 THEN CLStepper(); END;
+    IF pickNo==3 THEN CLRange(); END;
+    IF pickNo==4 THEN CLAbout(); END;
+    IF pickNo==5 THEN pickNo:=0; END;
+  END;
+  RETURN CL_N;
+END;

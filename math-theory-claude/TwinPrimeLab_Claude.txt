@@ -1,0 +1,672 @@
+// TwinPrimeLab_Claude -- explore the twin prime conjecture
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing TwinPrimeLab_Claude without parentheses (TwinPrimeLab_Claude()
+// gives a Syntax Error on the Home screen) or from the Program Catalog.
+// The main menu offers five screens:
+//   1. Twin Primes up to N: every twin prime pair up to N, as a paged list,
+//      with the number of primes and of twin pairs.
+//   2. Count vs Prediction: the count of twin pairs up to x plotted against
+//      the Hardy-Littlewood prediction, or the ratio of the two.
+//   3. Gaps Between Primes: a histogram and a table of the gaps between
+//      consecutive odd primes up to N, with mean, median, and SD.
+//   4. Number Grid: 100 numbers at a time, primes in blue, twin primes in red.
+//   5. About the Conjecture: what it says, what has been proven, and why
+//      it is still open.
+//
+// Input limits (demo values for students):
+//   N from 10 to 100,000. A grid block starts anywhere from 1 to 99,901.
+//   Lists on the Prime hold at most 10,000 items, so the sieve works in
+//   blocks of 10,000 numbers. Up to 100,000 there are 9,592 primes and
+//   1,224 twin pairs.
+//
+// Results left for later use from Home:
+//   TP_N       the last N used
+//   TP_Count   the number of twin prime pairs up to TP_N
+//   TP_Pairs   the smaller prime of each pair, as a list (3, 5, 11, 17, ...)
+//   TP_Primes  the number of primes up to TP_N
+//   TP_Gaps    gap counts: TP_Gaps(k) is how many gaps of size 2k there are
+//              between consecutive odd primes up to TP_N
+//   TP_MaxGap  the largest gap, and TP_MaxAt the prime it starts from
+
+EXPORT TP_N:=10000;
+EXPORT TP_Count:=205;
+EXPORT TP_Pairs:={};
+EXPORT TP_Primes:=1229;
+EXPORT TP_Gaps:={};
+EXPORT TP_MaxGap:=36;
+EXPORT TP_MaxAt:=9551;
+
+// ---------------------------------------------------------------
+// TPFmt: a whole number as text with comma separators (1224 -> "1,224").
+// Built digit by digit so the calculator's display mode cannot change it.
+TPFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// TPPlain: a whole number as text with no commas (99901 -> "99901"),
+// for the narrow cells of the Number Grid.
+TPPlain(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// TPFmtD: a positive number as text with nDec decimal places
+// (1248.73, 1 -> "1,248.7"; 0.98023, 3 -> "0.980").
+TPFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, whole, frac, fracStr, kk;
+  scl:=ROUND(ABS(numVal)*10^nDec,0);
+  whole:=IP(scl/10^nDec);
+  frac:=scl-whole*10^nDec;
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(frac MOD 10))+fracStr;
+    frac:=IP(frac/10);
+  END;
+  RETURN TPFmt(whole)+"."+fracStr;
+END;
+
+// TPTitle: clears the screen and draws the title bar.
+TPTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// TPBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+TPBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// TPWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+TPWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// TPAskN: asks for N; returns 0 if cancelled or invalid.
+TPAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT(tmpN,titleTxt,"N = ","A whole number from 10 to 100,000",10000);
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<10 OR tmpN>100000 THEN
+    MSGBOX("Please enter a whole number from 10 to 100,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// TPIsPrime: 1 if nVal is prime, 0 if not (trial division by odd numbers).
+TPIsPrime(nVal)
+BEGIN
+  LOCAL dv;
+  IF nVal<2 THEN RETURN 0; END;
+  IF nVal<4 THEN RETURN 1; END;
+  IF (nVal MOD 2)==0 THEN RETURN 0; END;
+  dv:=3;
+  WHILE dv*dv<=nVal DO
+    IF (nVal MOD dv)==0 THEN RETURN 0; END;
+    dv:=dv+2;
+  END;
+  RETURN 1;
+END;
+
+// TPHL: the Hardy-Littlewood prediction for the number of twin pairs up
+// to x: 2 * C2 * (integral from 2 to x of dt / (ln t)^2), C2 = 0.6601618158.
+// Simpson's rule with 40 steps after the change of variable t = e^u.
+TPHL(xVal)
+BEGIN
+  LOCAL ua, ub, hh, tot, kk, uu, wt;
+  IF xVal<=2 THEN RETURN 0; END;
+  ua:=LN(2);
+  ub:=LN(xVal);
+  hh:=(ub-ua)/40;
+  tot:=0;
+  FOR kk FROM 0 TO 40 DO
+    uu:=ua+kk*hh;
+    IF kk==0 OR kk==40 THEN
+      wt:=1;
+    ELSE
+      IF (kk MOD 2)==1 THEN wt:=4; ELSE wt:=2; END;
+    END;
+    tot:=tot+wt*EXP(uu)/(uu*uu);
+  END;
+  RETURN 2*0.6601618158*tot*hh/3;
+END;
+
+// ---------------------------------------------------------------
+// TPSieve: finds every prime up to nMax with a sieve of Eratosthenes,
+// working on odd numbers in blocks of 10,000 numbers (5,000 odd numbers),
+// and fills TP_N, TP_Count, TP_Pairs, TP_Primes, TP_Gaps, TP_MaxGap, TP_MaxAt.
+TPSieve(nMax)
+BEGIN
+  LOCAL baseL, pp, segLen, lowV, highV, flagL, kk;
+  LOCAL mm, idx, vv, primeN, prevP, gapV, pairL;
+  LOCAL gapL, bigG, bigAt;
+  TPTitle("TwinPrimeLab_Claude");
+  TEXTOUT_P("Working: sieving the numbers up to "+TPFmt(nMax)+"...",8,110,1,RGB(0,0,0));
+  // odd primes up to the square root of nMax, by trial division
+  baseL:={};
+  FOR pp FROM 3 TO IP(SQRT(nMax)) STEP 2 DO
+    IF TPIsPrime(pp)==1 THEN baseL(SIZE(baseL)+1):=pp; END;
+  END;
+  segLen:=5000;
+  primeN:=1;      // the prime 2
+  prevP:=2;
+  pairL:={};
+  gapL:=MAKELIST(0,kk,1,60,1);
+  bigG:=0; bigAt:=3;
+  lowV:=3;
+  WHILE lowV<=nMax DO
+    highV:=MIN(lowV+2*(segLen-1),nMax);
+    flagL:=MAKELIST(1,kk,1,segLen,1);
+    // cross out the odd multiples of each base prime in this block
+    FOR kk FROM 1 TO SIZE(baseL) DO
+      pp:=baseL(kk);
+      mm:=CEILING(lowV/pp)*pp;
+      IF mm<pp*pp THEN mm:=pp*pp; END;
+      IF (mm MOD 2)==0 THEN mm:=mm+pp; END;
+      WHILE mm<=highV DO
+        flagL((mm-lowV)/2+1):=0;
+        mm:=mm+2*pp;
+      END;
+    END;
+    // read off the primes in this block, in order
+    FOR idx FROM 1 TO (highV-lowV)/2+1 DO
+      IF flagL(idx)==1 THEN
+        vv:=lowV+2*(idx-1);
+        primeN:=primeN+1;
+        IF prevP>2 THEN
+          gapV:=vv-prevP;
+          gapL(gapV/2):=gapL(gapV/2)+1;
+          IF gapV==2 THEN pairL(SIZE(pairL)+1):=prevP; END;
+          IF gapV>bigG THEN bigG:=gapV; bigAt:=prevP; END;
+        END;
+        prevP:=vv;
+      END;
+    END;
+    lowV:=highV+2;
+  END;
+  // keep only the gap sizes that occur (up to the largest gap)
+  TP_Gaps:=SUB(gapL,1,MAX(1,bigG/2));
+  TP_N:=nMax;
+  TP_Pairs:=pairL;
+  TP_Count:=SIZE(pairL);
+  TP_Primes:=primeN;
+  TP_MaxGap:=bigG;
+  TP_MaxAt:=bigAt;
+END;
+
+// TPEnsure: runs the sieve only when N has changed.
+TPEnsure(nMax)
+BEGIN
+  IF nMax<>TP_N OR SIZE(TP_Gaps)==0 THEN TPSieve(nMax); END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: Twin Primes up to N.  Every twin pair, 33 to a page.
+TPListScreen()
+BEGIN
+  LOCAL nMax, pgNo, pgMax, act, slot, kk, colX, rowY;
+  LOCAL newN, pairTxt;
+  nMax:=TP_N;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    TPEnsure(nMax);
+    pgMax:=MAX(1,IP((TP_Count-1)/33)+1);
+    IF pgNo>pgMax THEN pgNo:=pgMax; END;
+    TPTitle("Twin Primes up to "+TPFmt(nMax));
+    TEXTOUT_P(TPFmt(TP_Primes)+" primes and "+TPFmt(TP_Count)+" twin pairs up to "+TPFmt(nMax)+".",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Page "+TPFmt(pgNo)+" of "+TPFmt(pgMax)+".  Each pair is p and p + 2.",4,32,1,RGB(90,90,90));
+    RECT_P(2,44,317,215,RGB(200,200,200),RGB(248,248,248));
+    FOR slot FROM 1 TO 33 DO
+      kk:=(pgNo-1)*33+slot;
+      IF kk<=TP_Count THEN
+        colX:=8+IP((slot-1)/11)*104;
+        rowY:=48+((slot-1) MOD 11)*15;
+        pairTxt:=TPFmt(TP_Pairs(kk))+", "+TPFmt(TP_Pairs(kk)+2);
+        TEXTOUT_P(pairTxt,colX,rowY,1,RGB(190,0,0));
+      END;
+    END;
+    TPBar({"New","Back","Next","First","Last","Exit"});
+    act:=TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=TPAskN("Twin Primes up to N",nMax);
+      IF newN>0 THEN nMax:=newN; pgNo:=1; END;
+    END;
+    IF (act==2 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==3 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+    IF act==4 THEN pgNo:=1; END;
+    IF act==5 THEN pgNo:=pgMax; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Count vs Prediction.  Blue: the actual number of twin pairs
+// up to x.  Red: the Hardy-Littlewood prediction.  Ratio view: actual
+// divided by predicted, with a gray line at 1.
+TPCountScreen()
+BEGIN
+  LOCAL nMax, useLog, useRatio, act, newN, nPts, xL, cntL;
+  LOCAL hlL;
+  LOCAL jj, ptr, xv, topV, xa, ya, xb, yb;
+  LOCAL hlN, lgTop, scTxt;
+  nMax:=TP_N;
+  useLog:=0; useRatio:=0;
+  nPts:=77;
+  act:=0;
+  WHILE act<>6 DO
+    TPEnsure(nMax);
+    TPTitle("TwinPrimeLab_Claude: Count vs Prediction");
+    TEXTOUT_P("Working: computing the prediction...",8,110,1,RGB(0,0,0));
+    // sample points along the x axis, from 10 up to N
+    lgTop:=LOG(nMax);
+    xL:=MAKELIST(0,jj,1,nPts,1);
+    cntL:=MAKELIST(0,jj,1,nPts,1);
+    hlL:=MAKELIST(0,jj,1,nPts,1);
+    ptr:=0;
+    FOR jj FROM 1 TO nPts DO
+      IF useLog==1 THEN
+        xv:=10^(1+(lgTop-1)*(jj-1)/(nPts-1));
+      ELSE
+        xv:=10+(nMax-10)*(jj-1)/(nPts-1);
+      END;
+      xL(jj):=xv;
+      // count pairs with p + 2 <= x; the pairs are in order, so walk ahead
+      WHILE ptr<TP_Count AND TP_Pairs(MIN(ptr+1,TP_Count))+2<=xv DO
+        ptr:=ptr+1;
+      END;
+      cntL(jj):=ptr;
+      hlL(jj):=TPHL(xv);
+    END;
+    hlN:=hlL(nPts);
+
+    TPTitle("TwinPrimeLab_Claude: Count vs Prediction");
+    TEXTOUT_P("Up to "+TPFmt(nMax)+": "+TPFmt(TP_Count)+" pairs.  Predicted "+TPFmtD(hlN,1)+".",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Actual / predicted = "+TPFmtD(TP_Count/hlN,3),4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF useRatio==0 THEN
+      topV:=MAX(cntL(nPts),hlN);
+      FOR jj FROM 2 TO nPts DO
+        xa:=IP(6+(jj-2)/(nPts-1)*308);
+        xb:=IP(6+(jj-1)/(nPts-1)*308);
+        ya:=IP(198-hlL(jj-1)/topV*148);
+        yb:=IP(198-hlL(jj)/topV*148);
+        LINE_P(xa,ya,xb,yb,RGB(200,0,0));
+        ya:=IP(198-cntL(jj-1)/topV*148);
+        yb:=IP(198-cntL(jj)/topV*148);
+        LINE_P(xa,ya,xb,ya,RGB(0,70,200));
+        LINE_P(xb,ya,xb,yb,RGB(0,70,200));
+      END;
+      TEXTOUT_P(TPFmt(topV)+" pairs",8,47,1,RGB(90,90,90));
+      TEXTOUT_P("Blue: actual count   Red: predicted",120,186,1,RGB(60,60,60));
+    ELSE
+      // ratio from 0 to 1.5; gray line at 1
+      ya:=IP(198-1/1.5*148);
+      LINE_P(6,ya,314,ya,RGB(150,150,150));
+      TEXTOUT_P("1.0",8,ya-12,1,RGB(90,90,90));
+      FOR jj FROM 2 TO nPts DO
+        xa:=IP(6+(jj-2)/(nPts-1)*308);
+        xb:=IP(6+(jj-1)/(nPts-1)*308);
+        ya:=IP(198-MIN(1.5,cntL(jj-1)/MAX(hlL(jj-1),0.001))/1.5*148);
+        yb:=IP(198-MIN(1.5,cntL(jj)/MAX(hlL(jj),0.001))/1.5*148);
+        LINE_P(xa,ya,xb,yb,RGB(0,70,200));
+      END;
+      TEXTOUT_P("Actual count / predicted count",120,186,1,RGB(60,60,60));
+    END;
+    IF useLog==1 THEN scTxt:="log scale"; ELSE scTxt:="linear scale"; END;
+    TEXTOUT_P("Across: x from 10 to "+TPFmt(nMax)+", "+scTxt,4,204,1,RGB(60,60,60));
+    IF useLog==1 THEN
+      IF useRatio==1 THEN
+        TPBar({"New","Linear","Count","","","Exit"});
+      ELSE
+        TPBar({"New","Linear","Ratio","","","Exit"});
+      END;
+    ELSE
+      IF useRatio==1 THEN
+        TPBar({"New","Log","Count","","","Exit"});
+      ELSE
+        TPBar({"New","Log","Ratio","","","Exit"});
+      END;
+    END;
+    act:=TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=TPAskN("Count vs Prediction",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+    IF act==2 THEN useLog:=1-useLog; END;
+    IF act==3 THEN useRatio:=1-useRatio; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: Gaps Between Primes.  The gap is the distance from one odd
+// prime to the next.  A gap of 2 is a twin pair (red bar).
+TPGapScreen()
+BEGIN
+  LOCAL nMax, act, newN, useTable, nB, kk, totG, sumG;
+  LOCAL sumSq, meanG;
+  LOCAL sdG, medG, cumG, half1, half2, modeK, bigC, barW;
+  LOCAL xa, ya;
+  LOCAL colX, rowY, pctTxt;
+  nMax:=TP_N;
+  useTable:=0;
+  act:=0;
+  WHILE act<>6 DO
+    TPEnsure(nMax);
+    nB:=SIZE(TP_Gaps);
+    totG:=0; sumG:=0; sumSq:=0; bigC:=1; modeK:=1;
+    FOR kk FROM 1 TO nB DO
+      totG:=totG+TP_Gaps(kk);
+      sumG:=sumG+TP_Gaps(kk)*2*kk;
+      sumSq:=sumSq+TP_Gaps(kk)*4*kk*kk;
+      IF TP_Gaps(kk)>bigC THEN bigC:=TP_Gaps(kk); modeK:=kk; END;
+    END;
+    meanG:=sumG/MAX(totG,1);
+    IF totG>1 THEN sdG:=SQRT((sumSq-totG*meanG*meanG)/(totG-1)); ELSE sdG:=0; END;
+    // median: the middle gap (or the average of the two middle gaps)
+    half1:=0; half2:=0; cumG:=0;
+    FOR kk FROM 1 TO nB DO
+      IF half1==0 AND cumG+TP_Gaps(kk)>=IP((totG+1)/2) THEN half1:=2*kk; END;
+      IF half2==0 AND cumG+TP_Gaps(kk)>=IP(totG/2)+1 THEN half2:=2*kk; END;
+      cumG:=cumG+TP_Gaps(kk);
+    END;
+    medG:=(half1+half2)/2;
+
+    TPTitle("TwinPrimeLab_Claude: Gaps Between Primes");
+    TEXTOUT_P(TPFmt(totG)+" gaps.  Mean "+TPFmtD(meanG,1)+"  Median "+TPFmtD(medG,1)+"  SD "+TPFmtD(sdG,1),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("N = "+TPFmt(nMax)+"  Largest "+TPFmt(TP_MaxGap)+" after "+TPFmt(TP_MaxAt)+"  ln N = "+TPFmtD(LN(nMax),1),4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF useTable==0 THEN
+      // histogram: across = gap size 2, 4, 6, ...; up = how many gaps
+      barW:=MAX(2,IP(304/nB));
+      FOR kk FROM 1 TO nB DO
+        xa:=8+(kk-1)*barW;
+        ya:=IP(184-TP_Gaps(kk)/bigC*120);
+        IF TP_Gaps(kk)>0 THEN
+          IF kk==1 THEN
+            RECT_P(xa,ya,xa+barW-2,184,RGB(150,0,0),RGB(220,60,60));
+          ELSE
+            RECT_P(xa,ya,xa+barW-2,184,RGB(0,50,150),RGB(90,140,220));
+          END;
+        END;
+        IF kk==1 OR ((2*kk) MOD 10)==0 THEN
+          TEXTOUT_P(TPFmt(2*kk),xa,187,1,RGB(60,60,60));
+        END;
+      END;
+      TEXTOUT_P("Red: gap 2, "+TPFmt(TP_Gaps(1))+" twin pairs.  Most common gap: "+TPFmt(2*modeK)+" ("+TPFmt(bigC)+")",8,47,1,RGB(90,90,90));
+      TEXTOUT_P("Across: gap size.  Up: how many gaps.",4,204,1,RGB(60,60,60));
+    ELSE
+      // table: gap size, count, percent; 3 columns of 12 rows
+      FOR kk FROM 1 TO MIN(nB,36) DO
+        colX:=8+IP((kk-1)/12)*104;
+        rowY:=48+((kk-1) MOD 12)*12;
+        pctTxt:=TPFmtD(100*TP_Gaps(kk)/MAX(totG,1),1);
+        IF kk==1 THEN
+          TEXTOUT_P(TPFmt(2*kk)+": "+TPFmt(TP_Gaps(kk))+" ("+pctTxt+"%)",colX,rowY,1,RGB(190,0,0));
+        ELSE
+          TEXTOUT_P(TPFmt(2*kk)+": "+TPFmt(TP_Gaps(kk))+" ("+pctTxt+"%)",colX,rowY,1,RGB(0,0,0));
+        END;
+      END;
+      IF nB>36 THEN TEXTOUT_P("Gaps above 72 are in TP_Gaps.",8,190,1,RGB(90,90,90)); END;
+      TEXTOUT_P("Gap size: how many gaps (percent of all gaps)",4,204,1,RGB(60,60,60));
+    END;
+    TPBar({"Hist","Table","New","","","Exit"});
+    act:=TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN useTable:=0; END;
+    IF act==2 THEN useTable:=1; END;
+    IF act==3 THEN
+      newN:=TPAskN("Gaps Between Primes",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Number Grid.  A block of 100 numbers in rows of 10.
+// Blue: a prime.  Red on pink: a twin prime (p - 2 or p + 2 is also prime).
+TPGrid()
+BEGIN
+  LOCAL gridS, act, newS, okIn, flagL, kk, vv, colX;
+  LOCAL rowY;
+  LOCAL nPr, nTw, isTw, txC, midV, expTw;
+  gridS:=1;
+  act:=0;
+  WHILE act<>6 DO
+    TPTitle("TwinPrimeLab_Claude: Number Grid");
+    TEXTOUT_P("Working: testing 104 numbers...",8,110,1,RGB(0,0,0));
+    // flagL(k) is 1 when gridS - 3 + k is prime (2 extra on each side)
+    flagL:=MAKELIST(0,kk,1,104,1);
+    FOR kk FROM 1 TO 104 DO
+      flagL(kk):=TPIsPrime(gridS-3+kk);
+    END;
+    nPr:=0; nTw:=0;
+    FOR kk FROM 3 TO 102 DO
+      IF flagL(kk)==1 THEN nPr:=nPr+1; END;
+      IF kk<=100 THEN
+        IF flagL(kk)==1 AND flagL(kk+2)==1 THEN nTw:=nTw+1; END;
+      END;
+    END;
+    midV:=MAX(gridS+50,3);
+    expTw:=2*0.6601618158*100/(LN(midV)^2);
+
+    TPTitle("TwinPrimeLab_Claude: Number Grid");
+    TEXTOUT_P(TPFmt(gridS)+" to "+TPFmt(gridS+99)+":  "+TPFmt(nPr)+" primes,  "+TPFmt(nTw)+" twin pairs",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Hardy-Littlewood expects about "+TPFmtD(expTw,1)+" pairs here.",4,32,1,RGB(90,90,90));
+    FOR kk FROM 3 TO 102 DO
+      vv:=gridS-3+kk;
+      colX:=5+((kk-3) MOD 10)*31;
+      rowY:=45+IP((kk-3)/10)*16;
+      isTw:=0;
+      IF flagL(kk)==1 AND (flagL(kk-2)==1 OR flagL(kk+2)==1) THEN isTw:=1; END;
+      IF isTw==1 THEN
+        RECT_P(colX,rowY,colX+30,rowY+15,RGB(220,220,220),RGB(255,215,215));
+        txC:=RGB(190,0,0);
+      ELSE
+        RECT_P(colX,rowY,colX+30,rowY+15,RGB(220,220,220),RGB(255,255,255));
+        IF flagL(kk)==1 THEN txC:=RGB(0,60,190); ELSE txC:=RGB(160,160,160); END;
+      END;
+      // 100,000 (the last cell of the last block) is too wide for a cell.
+      IF vv>=100000 THEN
+        TEXTOUT_P("100k",colX+2,rowY+2,1,txC);
+      ELSE
+        TEXTOUT_P(TPPlain(vv),colX+2,rowY+2,1,txC);
+      END;
+    END;
+    TEXTOUT_P("Blue: prime.  Red: twin prime.  Gray: not prime.",4,206,1,RGB(60,60,60));
+    TPBar({"New","-100","+100","-1000","+1000","Exit"});
+    act:=TPWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newS:=gridS;
+      okIn:=INPUT(newS,"Number Grid","Start = ","First number of the block, 1 to 99,901",1);
+      IF okIn==1 THEN
+        IF newS<>IP(newS) OR newS<1 OR newS>99901 THEN
+          MSGBOX("Please enter a whole number from 1 to 99,901.");
+        ELSE
+          gridS:=10*IP((newS-1)/10)+1;
+        END;
+      END;
+    END;
+    IF act==2 OR act==107 OR act==145 THEN gridS:=MAX(1,gridS-100); END;
+    IF act==3 OR act==108 OR act==150 THEN gridS:=MIN(99901,gridS+100); END;
+    IF act==4 OR act==112 THEN gridS:=MAX(1,gridS-1000); END;
+    IF act==5 OR act==102 THEN gridS:=MIN(99901,gridS+1000); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 5: About the Conjecture.  Six pages of plain explanation.
+TPAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, oneP;
+  lineH:=15;
+  pagesL:={
+   {"What Are Twin Primes?",
+    "A prime has exactly two divisors: 1 and",
+    "itself. 2, 3, 5, 7, 11, and 13 are primes.",
+    "Twin primes are two primes that differ",
+    "by 2, such as 3 and 5, 11 and 13, or 41",
+    "and 43.",
+    "After 3 and 5, every pair sits on either",
+    "side of a multiple of 6: 17 and 19 sit",
+    "around 18, and 29 and 31 sit around 30.",
+    "There are 8 pairs up to 100, 35 up to",
+    "1,000, and 1,224 up to 100,000."},
+   {"The Conjecture",
+    "Euclid proved about 300 BC that the",
+    "primes never run out. The twin prime",
+    "conjecture says the twin pairs never run",
+    "out either. In 1849 Alphonse de Polignac",
+    "went further: every even gap (2, 4, 6,",
+    "...) should occur infinitely often.",
+    "Nobody has proved either statement.",
+    "The largest known pair, found in 2016,",
+    "is 2,996,863,034,895 x 2^1,290,000 - 1",
+    "and + 1. Each has 388,342 digits."},
+   {"How Many to Expect",
+    "In 1923 Hardy and Littlewood predicted",
+    "how many pairs lie below any number x:",
+    "about 2 C2 times the integral from 2 to x",
+    "of dt / (ln t)^2, where C2 = 0.66016 is",
+    "the twin prime constant.",
+    "Up to 100,000: 1,224 pairs, 1,248.7",
+    "predicted (ratio 0.980).",
+    "Up to 10,000,000: 58,980 pairs, 58,754",
+    "predicted (ratio 1.004).",
+    "The prediction is also unproven."},
+   {"Getting Closer",
+    "Brun (1919) proved the sum 1/3 + 1/5 +",
+    "1/5 + 1/7 + 1/11 + 1/13 + ... over twin",
+    "primes is finite (about 1.902), so twin",
+    "primes are much rarer than primes.",
+    "Zhang (2013) proved some gap below",
+    "70,000,000 happens infinitely often.",
+    "Maynard cut it to 600, and the Polymath",
+    "project (2014) to 246. Getting it to 2",
+    "would prove the conjecture. If another",
+    "unproven conjecture holds, it is 6."},
+   {"A Statistics Connection",
+    "Use Gaps Between Primes with N = 100,000.",
+    "The 9,590 gaps have mean 10.4, median 8,",
+    "and SD 8.0. The histogram is skewed to",
+    "the right: a few long gaps (the longest",
+    "is 72, after 31,397) pull the mean above",
+    "the median. The mean gap is close to",
+    "ln N = 11.5, as the prime number theorem",
+    "predicts. Use Count vs Prediction to see",
+    "the ratio of actual to predicted twin",
+    "pairs settle near 1 as N grows."},
+   {"Things to Try",
+    "Number Grid: start at 1 and step with",
+    "+100. Count the twin pairs per block.",
+    "Why are 3, 5, 7 the only three primes",
+    "in a row of the form p, p + 2, p + 4?",
+    "(Hint: one of the three is a multiple",
+    "of 3.)",
+    "Gaps: compare N = 1,000 and 100,000.",
+    "Which gap is most common? (It is 6.)",
+    "Count vs Prediction: switch to Log.",
+    "References are in the TwinPrimeLab notes."}
+  };
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    TPTitle("About the Conjecture ("+TPFmt(pgNo)+" of 6)");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    TPBar({"Back","Next","","","","Exit"});
+    act:=TPWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<6 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT TwinPrimeLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"TwinPrimeLab: Twin Primes","Twin Primes up to N","Count vs Prediction","Gaps Between Primes","Number Grid","About the Conjecture","Exit");
+    IF pickNo==1 THEN TPListScreen(); END;
+    IF pickNo==2 THEN TPCountScreen(); END;
+    IF pickNo==3 THEN TPGapScreen(); END;
+    IF pickNo==4 THEN TPGrid(); END;
+    IF pickNo==5 THEN TPAbout(); END;
+    IF pickNo==6 THEN pickNo:=0; END;
+  END;
+  RETURN TP_Count;
+END;

@@ -1,0 +1,807 @@
+// PvsNPLab_Claude -- explore the P versus NP problem with a Subset Sum puzzle
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing PvsNPLab_Claude without parentheses (PvsNPLab_Claude()
+// gives a Syntax Error on the Home screen) or from the Program Catalog.
+// The puzzle: given a list of whole numbers (the items) and a target,
+// is there a group of items that adds up to exactly the target?
+// Checking a proposed group is fast; finding one by trying every group
+// takes twice as long each time one item is added.
+// The main menu offers four screens:
+//   1. The Puzzle: Check vs Search. Type a group and check it, or let the
+//      calculator search every group in order and count what it tried.
+//      Touch keys: New, Check, Search, All, Target, Exit.
+//   2. Watch the Search: the search one group at a time, with the
+//      group number written in binary.
+//   3. How Fast It Grows: n steps to check versus 2^n groups to search,
+//      as a log-scale chart and a table, plus timed searches on this
+//      calculator with a fitted doubling factor.
+//   4. About P vs NP: what P, NP and NP-complete mean, and why it is unproven.
+//
+// Input limits (demo values for students):
+//   3 to 15 items, each a whole number from 1 to 999; target 1 to 15,000.
+//   15 items make 2^15 = 32,768 groups, the most a search tries here.
+//   Time It searches 4, 6, 8, 10, 12 and 14 items (2^14 = 16,384 groups).
+//
+// Groups are numbered 0 to 2^n - 1.  Write the group number in binary:
+// a 1 in the last place means item 1 is in the group, a 1 in the place
+// before it means item 2 is in, and so on.  Group 0 is the empty group.
+// A search counts every group it tries, the empty group included, so a
+// search that finds nothing has tried exactly 2^n groups.
+//
+// Results left for later use from Home:
+//   PN_Items   the items of the current puzzle
+//   PN_Target  its target
+//   PN_Found   the item numbers of the last group found (empty if none)
+//   PN_Checks  how many groups the last search tried
+//   PN_Times   the times in milliseconds from the last Time It run
+
+EXPORT PN_Items:={12,7,31,18,25,9,40,14,22,5};
+EXPORT PN_Target:=100;
+EXPORT PN_Found:={};
+EXPORT PN_Checks:=0;
+EXPORT PN_Times:={};
+
+// ---------------------------------------------------------------
+// PNFmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+PNFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// PNFmt2: a positive number as text with two decimal places (0.4123 -> "0.41").
+PNFmt2(numVal)
+BEGIN
+  LOCAL hund;
+  hund:=ROUND(numVal*100,0);
+  RETURN PNFmt(IP(hund/100))+"."+CHAR(48+IP((hund MOD 100)/10))+CHAR(48+(hund MOD 10));
+END;
+
+// PNBin: group number grpNo written in binary with nDig digits.
+PNBin(grpNo, nDig)
+BEGIN
+  LOCAL wk, outStr, kk;
+  wk:=grpNo;
+  outStr:="";
+  FOR kk FROM 1 TO nDig DO
+    outStr:=CHAR(48+(wk MOD 2))+outStr;
+    wk:=IP(wk/2);
+  END;
+  RETURN outStr;
+END;
+
+// PNNames: a list of item numbers as text ({1,3,4} -> "1, 3, 4").
+PNNames(numL)
+BEGIN
+  LOCAL kk, outStr;
+  IF SIZE(numL)==0 THEN RETURN "none"; END;
+  outStr:=PNFmt(numL(1));
+  FOR kk FROM 2 TO SIZE(numL) DO
+    outStr:=outStr+", "+PNFmt(numL(kk));
+  END;
+  RETURN outStr;
+END;
+
+// PNSearch: tries the groups 0, 1, 2, ... in order and stops at the
+// first group that adds up to the target.  The in-or-out marks work
+// like a binary counter: adding 1 turns the trailing 1s into 0s and the
+// next 0 into a 1, so the running sum changes by only a few items.
+// stopFirst = 1 stops at the first answer; 0 tries every group.
+// Returns {groups tried, answers found, first group number found or -1}.
+PNSearch(itemsL, targetV, stopFirst)
+BEGIN
+  LOCAL nIt, inL, runSum, grpNo, lastG, tried, nAns;
+  LOCAL firstG, jj, done;
+  nIt:=SIZE(itemsL);
+  inL:=MAKELIST(0,jj,1,nIt+1,1);
+  runSum:=0;
+  lastG:=2^nIt-1;
+  tried:=0; nAns:=0; firstG:=-1; done:=0;
+  grpNo:=0;
+  WHILE done==0 DO
+    tried:=tried+1;
+    IF runSum==targetV THEN
+      nAns:=nAns+1;
+      IF firstG<0 THEN firstG:=grpNo; END;
+      IF stopFirst==1 THEN done:=1; END;
+    END;
+    IF done==0 THEN
+      IF grpNo==lastG THEN
+        done:=1;
+      ELSE
+        // add 1 to the binary counter
+        jj:=1;
+        WHILE inL(jj)==1 DO
+          inL(jj):=0;
+          runSum:=runSum-itemsL(jj);
+          jj:=jj+1;
+        END;
+        inL(jj):=1;
+        runSum:=runSum+itemsL(jj);
+        grpNo:=grpNo+1;
+      END;
+    END;
+  END;
+  RETURN {tried,nAns,firstG};
+END;
+
+// PNGroup: the item numbers that are in group grpNo.
+PNGroup(grpNo, nIt)
+BEGIN
+  LOCAL wk, kk, outL, cnt;
+  wk:=grpNo;
+  outL:={};
+  cnt:=0;
+  FOR kk FROM 1 TO nIt DO
+    IF (wk MOD 2)==1 THEN cnt:=cnt+1; outL(cnt):=kk; END;
+    wk:=IP(wk/2);
+  END;
+  RETURN outL;
+END;
+
+// PNRandom: a new puzzle with nIt random items from 1 to 99.  The target
+// is the sum of a random group of about half the items, so it has an answer.
+PNRandom(nIt)
+BEGIN
+  LOCAL itemsL, kk, tgt, cnt;
+  itemsL:=MAKELIST(0,kk,1,nIt,1);
+  tgt:=0; cnt:=0;
+  FOR kk FROM 1 TO nIt DO
+    itemsL(kk):=RANDINT(1,99);
+    IF RANDINT(0,1)==1 THEN tgt:=tgt+itemsL(kk); cnt:=cnt+1; END;
+  END;
+  IF cnt==0 THEN tgt:=itemsL(1); END;
+  PN_Items:=itemsL;
+  PN_Target:=tgt;
+  RETURN 0;
+END;
+
+// PNTitle: clears the screen and draws the title bar.
+PNTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// PNBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+PNBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// PNWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Left 107, Right 108).
+PNWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// PNBoxes: draws the items as a row of numbered boxes at height topY.
+// inL marks the items to highlight (1 = in the group); boxC is their color.
+PNBoxes(itemsL, inL, topY, boxC)
+BEGIN
+  LOCAL nIt, kk, boxW, xa, fillC;
+  nIt:=SIZE(itemsL);
+  boxW:=MIN(40,IP(312/nIt));
+  FOR kk FROM 1 TO nIt DO
+    xa:=4+(kk-1)*boxW;
+    IF inL(kk)==1 THEN fillC:=boxC; ELSE fillC:=RGB(242,242,242); END;
+    TEXTOUT_P(PNFmt(kk),xa+2,topY,1,RGB(120,120,120));
+    RECT_P(xa,topY+11,xa+boxW-2,topY+29,RGB(120,120,120),fillC);
+    TEXTOUT_P(PNFmt(itemsL(kk)),xa+2,topY+15,1,RGB(0,0,0));
+  END;
+END;
+
+// PNMarks: a list of 0s and 1s, 1 for each item number in numL.
+PNMarks(numL, nIt)
+BEGIN
+  LOCAL outL, kk;
+  outL:=MAKELIST(0,kk,1,nIt,1);
+  FOR kk FROM 1 TO SIZE(numL) DO outL(numL(kk)):=1; END;
+  RETURN outL;
+END;
+
+// PNNew: asks how to make a new puzzle.  Returns 1 if the puzzle changed.
+PNNew()
+BEGIN
+  LOCAL pick, nIt, okIn, ownL, kk, bad, tgt;
+  pick:=0;
+  CHOOSE(pick,"New Puzzle","Random items","Type my own items","The 10-item example");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==1 THEN
+    nIt:=SIZE(PN_Items);
+    okIn:=INPUT(nIt,"Random Items","n = ","How many items, 3 to 15",10);
+    IF okIn==0 THEN RETURN 0; END;
+    IF nIt<>IP(nIt) OR nIt<3 OR nIt>15 THEN
+      MSGBOX("Please enter a whole number of items from 3 to 15.");
+      RETURN 0;
+    END;
+    PNRandom(nIt);
+  END;
+  IF pick==2 THEN
+    ownL:=PN_Items;
+    okIn:=INPUT(ownL,"Your Own Items","Items: ","A list such as {3,34,4,12,5,2}");
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(ownL)<>6 THEN
+      bad:=1;
+    ELSE
+      IF SIZE(ownL)<3 OR SIZE(ownL)>15 THEN bad:=1; END;
+      FOR kk FROM 1 TO SIZE(ownL) DO
+        IF bad==0 THEN
+          IF ownL(kk)<>IP(ownL(kk)) OR ownL(kk)<1 OR ownL(kk)>999 THEN bad:=1; END;
+        END;
+      END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Use a list of 3 to 15 whole numbers, each from 1 to 999, in braces.");
+      RETURN 0;
+    END;
+    tgt:=PN_Target;
+    okIn:=INPUT(tgt,"Your Own Items","Target: ","A whole number from 1 to 15,000",9);
+    IF okIn==0 THEN RETURN 0; END;
+    IF tgt<>IP(tgt) OR tgt<1 OR tgt>15000 THEN
+      MSGBOX("Please enter a target from 1 to 15,000.");
+      RETURN 0;
+    END;
+    PN_Items:=ownL;
+    PN_Target:=tgt;
+  END;
+  IF pick==3 THEN
+    PN_Items:={12,7,31,18,25,9,40,14,22,5};
+    PN_Target:=100;
+  END;
+  PN_Found:={};
+  PN_Checks:=0;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: The Puzzle.  Check a group you choose, or search them all.
+PNPuzzle()
+BEGIN
+  LOCAL act, nIt, itemsL, tgt, nGroups, markL, markC;
+  LOCAL line1, line2, line3, line4, line5, line6;
+  LOCAL pickL, okIn, kk, bad, sumV, res, t0, msV;
+  LOCAL grpL, tgtNew;
+  act:=0;
+  markL:={};
+  markC:=RGB(255,214,102);
+  line1:="Tap Check to test a group you choose,";
+  line2:="or Search to let the calculator try them.";
+  line3:=""; line4:=""; line5:=""; line6:="";
+  WHILE act<>6 DO
+    itemsL:=PN_Items; tgt:=PN_Target; nIt:=SIZE(itemsL);
+    nGroups:=2^nIt;
+    IF SIZE(markL)<>nIt THEN markL:=MAKELIST(0,kk,1,nIt,1); END;
+    PNTitle("PvsNPLab_Claude: The Puzzle");
+    TEXTOUT_P(PNFmt(nIt)+" items, target "+PNFmt(tgt)+".  "+PNFmt(nGroups)+" possible groups.",4,20,1,RGB(0,0,0));
+    PNBoxes(itemsL,markL,34,markC);
+    RECT_P(4,70,316,214,RGB(160,160,160),RGB(248,248,248));
+    TEXTOUT_P("Which items add up to exactly "+PNFmt(tgt)+"?",10,74,2,RGB(74,29,79));
+    TEXTOUT_P(line1,10,96,1,RGB(0,0,0));
+    TEXTOUT_P(line2,10,110,1,RGB(0,0,0));
+    TEXTOUT_P(line3,10,130,1,RGB(0,0,0));
+    TEXTOUT_P(line4,10,144,1,RGB(0,0,0));
+    TEXTOUT_P(line5,10,164,1,RGB(0,0,0));
+    TEXTOUT_P(line6,10,178,1,RGB(0,0,0));
+    PNBar({"New","Check","Search","All","Target","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+
+    IF act==1 THEN
+      IF PNNew()==1 THEN
+        markL:={};
+        line1:="New puzzle.  Tap Check to test a group,";
+        line2:="or Search to let the calculator try them.";
+        line3:=""; line4:=""; line5:=""; line6:="";
+      END;
+    END;
+
+    IF act==5 THEN
+      tgtNew:=tgt;
+      okIn:=INPUT(tgtNew,"New Target","Target: ","A whole number from 1 to 15,000",tgt);
+      IF okIn==1 THEN
+        IF tgtNew<>IP(tgtNew) OR tgtNew<1 OR tgtNew>15000 THEN
+          MSGBOX("Please enter a target from 1 to 15,000.");
+        ELSE
+          PN_Target:=tgtNew;
+          PN_Found:={};
+          markL:={};
+          line1:="New target "+PNFmt(tgtNew)+".  Tap Check to test a group,";
+          line2:="or Search to let the calculator try them.";
+          line3:=""; line4:=""; line5:=""; line6:="";
+        END;
+      END;
+    END;
+
+    IF act==2 THEN
+      // Check: the student proposes a group; checking it is one pass.
+      pickL:={1,2};
+      okIn:=INPUT(pickL,"Check a Group","Items: ","Item numbers in braces, such as {1,3,4}");
+      IF okIn==1 THEN
+        bad:=0;
+        IF TYPE(pickL)<>6 THEN
+          bad:=1;
+        ELSE
+          IF SIZE(pickL)<1 THEN bad:=1; END;
+          FOR kk FROM 1 TO SIZE(pickL) DO
+            IF bad==0 THEN
+              IF pickL(kk)<>IP(pickL(kk)) OR pickL(kk)<1 OR pickL(kk)>nIt THEN bad:=1; END;
+            END;
+          END;
+          IF bad==0 THEN
+            pickL:=SORT(pickL);
+            FOR kk FROM 2 TO SIZE(pickL) DO
+              IF pickL(kk)==pickL(kk-1) THEN bad:=1; END;
+            END;
+          END;
+        END;
+        IF bad==1 THEN
+          MSGBOX("Use item numbers from 1 to "+PNFmt(nIt)+", each once, in braces.");
+        ELSE
+          sumV:=0;
+          FOR kk FROM 1 TO SIZE(pickL) DO sumV:=sumV+itemsL(pickL(kk)); END;
+          markL:=PNMarks(pickL,nIt);
+          line1:="You chose items "+PNNames(pickL)+".";
+          IF sumV==tgt THEN
+            line2:="They add to "+PNFmt(sumV)+": that IS an answer.";
+            markC:=RGB(140,220,140);
+          ELSE
+            line2:="They add to "+PNFmt(sumV)+", not "+PNFmt(tgt)+": not an answer.";
+            markC:=RGB(255,170,160);
+          END;
+          line3:="Checking took "+PNFmt(SIZE(pickL))+" numbers to add and 1 comparison.";
+          line4:="A check never needs more than "+PNFmt(nIt)+" additions.";
+          line5:=""; line6:="";
+        END;
+      END;
+    END;
+
+    IF act==3 OR act==4 THEN
+      // Search: try group 0, 1, 2, ... (All tries every group).
+      PNTitle("PvsNPLab_Claude: The Puzzle");
+      TEXTOUT_P("Searching up to "+PNFmt(nGroups)+" groups...",8,110,2,RGB(0,0,0));
+      t0:=TICKS;
+      IF act==3 THEN res:=PNSearch(itemsL,tgt,1); ELSE res:=PNSearch(itemsL,tgt,0); END;
+      msV:=TICKS-t0;
+      PN_Checks:=res(1);
+      IF res(3)>=0 THEN
+        grpL:=PNGroup(res(3),nIt);
+        PN_Found:=grpL;
+        markL:=PNMarks(grpL,nIt);
+        markC:=RGB(140,220,140);
+      ELSE
+        PN_Found:={};
+        markL:=MAKELIST(0,kk,1,nIt,1);
+      END;
+      IF act==3 THEN
+        line1:="Search: tried "+PNFmt(res(1))+" of "+PNFmt(nGroups)+" groups.";
+      ELSE
+        line1:="All: tried every one of the "+PNFmt(nGroups)+" groups.";
+      END;
+      IF res(3)>=0 THEN
+        line2:="First answer: group "+PNFmt(res(3))+", items "+PNNames(grpL)+".";
+      ELSE
+        line2:="No group adds up to "+PNFmt(tgt)+".  The answer is No.";
+      END;
+      IF act==4 THEN
+        line3:="Groups that add up to the target: "+PNFmt(res(2))+".";
+      ELSE
+        line3:="Tap All to try every group and count the answers.";
+      END;
+      line4:="Time on this calculator: "+PNFmt2(msV/1000)+" s.";
+      line5:="Checking the answer took at most "+PNFmt(nIt)+" additions;";
+      line6:="searching may need all "+PNFmt(nGroups)+" groups.";
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Watch the Search.  One group at a time, in order 0, 1, 2, ...
+PNWatch()
+BEGIN
+  LOCAL itemsL, tgt, nIt, grpNo, lastG, inL, runSum, act;
+  LOCAL autoOn, kc, mseL, found, kk, jj, sumTxt, cnt;
+  LOCAL boxC, msgTxt, msgC, atEnd;
+  itemsL:=PN_Items; tgt:=PN_Target; nIt:=SIZE(itemsL);
+  lastG:=2^nIt-1;
+  grpNo:=0; runSum:=0; found:=0;
+  inL:=MAKELIST(0,kk,1,nIt+1,1);
+  autoOn:=0; act:=0;
+  WHILE act<>6 DO
+    PNTitle("PvsNPLab_Claude: Watch the Search");
+    TEXTOUT_P("Target "+PNFmt(tgt)+"     Group "+PNFmt(grpNo)+"     Tried "+PNFmt(grpNo+1)+" of "+PNFmt(lastG+1),4,20,1,RGB(0,0,0));
+    IF runSum==tgt THEN boxC:=RGB(140,220,140); ELSE boxC:=RGB(255,214,102); END;
+    PNBoxes(itemsL,inL,34,boxC);
+    TEXTOUT_P("Group "+PNFmt(grpNo)+" in binary:",8,74,1,RGB(60,60,60));
+    TEXTOUT_P(PNBin(grpNo,nIt),8,88,2,RGB(74,29,79));
+    TEXTOUT_P("Read binary right to left: the last digit is item 1.",8,108,1,RGB(90,90,90));
+    // the sum written out
+    sumTxt:=""; cnt:=0;
+    FOR kk FROM 1 TO nIt DO
+      IF inL(kk)==1 THEN
+        IF cnt>0 THEN sumTxt:=sumTxt+" + "; END;
+        sumTxt:=sumTxt+PNFmt(itemsL(kk));
+        cnt:=cnt+1;
+      END;
+    END;
+    IF cnt==0 THEN sumTxt:="(empty group)"; END;
+    IF DIM(sumTxt)>48 THEN sumTxt:=LEFT(sumTxt,45)+"..."; END;
+    TEXTOUT_P(sumTxt,8,128,1,RGB(0,0,0));
+    TEXTOUT_P("= "+PNFmt(runSum),8,142,2,RGB(0,0,0));
+    IF runSum==tgt THEN
+      msgTxt:="Match!  Found after "+PNFmt(grpNo+1)+" tries."; msgC:=RGB(0,130,0);
+    ELSE
+      IF runSum<tgt THEN msgTxt:="Too small: keep looking."; ELSE msgTxt:="Too big: keep looking."; END;
+      msgC:=RGB(190,0,0);
+      IF grpNo==lastG THEN msgTxt:="Tried all "+PNFmt(lastG+1)+" groups.  No answer."; END;
+    END;
+    TEXTOUT_P(msgTxt,8,166,2,msgC);
+    TEXTOUT_P("Each extra item doubles the number of groups.",8,192,1,RGB(90,90,90));
+    atEnd:=0;
+    IF grpNo==lastG THEN atEnd:=1; END;
+    IF found==1 OR atEnd==1 THEN
+      IF found==1 AND atEnd==0 THEN
+        PNBar({"Again","Go on","","","","Exit"});
+      ELSE
+        PNBar({"Again","","","","","Exit"});
+      END;
+    ELSE
+      IF autoOn==1 THEN
+        PNBar({"","Stop","","","","Exit"});
+      ELSE
+        PNBar({"Next","Run","","","","Exit"});
+      END;
+    END;
+
+    IF autoOn==1 AND found==0 AND atEnd==0 THEN
+      WAIT(0.1);
+      kc:=GETKEY;
+      mseL:=MOUSE;
+      IF kc<>-1 OR SIZE(mseL(1))>0 THEN
+        autoOn:=0;
+        act:=0;
+        IF kc==4 THEN act:=6; END;
+      ELSE
+        act:=1;
+      END;
+    ELSE
+      autoOn:=0;
+      act:=PNWait();
+      IF act==104 THEN act:=6; END;
+      IF act<>6 THEN
+        IF found==1 OR atEnd==1 THEN
+          IF act==2 AND found==1 AND atEnd==0 THEN
+            // Go on: keep searching past this answer
+            found:=0;
+            act:=1;
+          ELSE
+            IF act==1 THEN
+              // Again: start over from group 0
+              grpNo:=0; runSum:=0; found:=0;
+              inL:=MAKELIST(0,kk,1,nIt+1,1);
+            END;
+            act:=0;
+          END;
+        ELSE
+          IF act==2 THEN autoOn:=1; REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0; END;
+          act:=1;
+        END;
+      END;
+    END;
+
+    IF act==1 THEN
+      // add 1 to the binary counter
+      jj:=1;
+      WHILE inL(jj)==1 DO
+        inL(jj):=0;
+        runSum:=runSum-itemsL(jj);
+        jj:=jj+1;
+      END;
+      inL(jj):=1;
+      runSum:=runSum+itemsL(jj);
+      grpNo:=grpNo+1;
+      IF runSum==tgt THEN found:=1; autoOn:=0; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: How Fast It Grows.  Chart, table, and timed searches.
+PNGrow()
+BEGIN
+  LOCAL act, view, kk, xa, ya, xb, yb, nV;
+  LOCAL tabL, timeN, timeMs, itemsL, t0, res, sx, sy;
+  LOCAL sxx, sxy, mFit, nFit, slopeV, factorV, bigMs, yMax;
+  LOCAL ly;
+  LOCAL oneR;
+  tabL:={
+   {"10","1,024","1 microsecond"},
+   {"20","1,048,576","1 millisecond"},
+   {"30","1.07 billion","1.1 seconds"},
+   {"40","1.10 "+CHAR(215)+" 10^12","18 minutes"},
+   {"50","1.13 "+CHAR(215)+" 10^15","13 days"},
+   {"60","1.15 "+CHAR(215)+" 10^18","37 years"},
+   {"70","1.18 "+CHAR(215)+" 10^21","37,000 years"},
+   {"80","1.21 "+CHAR(215)+" 10^24","38 million years"},
+   {"100","1.27 "+CHAR(215)+" 10^30","40 trillion years"}
+  };
+  timeN:={4,6,8,10,12,14};
+  timeMs:={};
+  view:=1;
+  act:=0;
+  WHILE act<>6 DO
+    PNTitle("PvsNPLab_Claude: How Fast It Grows");
+    IF view==1 THEN
+      // chart: across n = 0 to 40 items; up = log10 of steps, 0 to 13
+      TEXTOUT_P("Steps for n items, on a log scale.",4,20,1,RGB(0,0,0));
+      RECT_P(30,34,316,200,RGB(160,160,160),RGB(248,248,248));
+      FOR kk FROM 0 TO 12 STEP 3 DO
+        ya:=IP(198-kk/13*160);
+        LINE_P(31,ya,315,ya,RGB(225,225,225));
+        TEXTOUT_P("10^"+PNFmt(kk),2,ya-5,1,RGB(90,90,90));
+      END;
+      FOR kk FROM 0 TO 40 STEP 10 DO
+        xa:=IP(32+kk/40*282);
+        TEXTOUT_P(PNFmt(kk),xa-4,202,1,RGB(90,90,90));
+      END;
+      // search: 2^n groups, a straight line on a log scale
+      LINE_P(32,198,314,IP(198-40*LOG(2)/13*160),RGB(200,0,0));
+      // check: at most n additions
+      FOR kk FROM 1 TO 39 DO
+        xa:=IP(32+kk/40*282); xb:=IP(32+(kk+1)/40*282);
+        ya:=IP(198-LOG(kk)/13*160); yb:=IP(198-LOG(kk+1)/13*160);
+        LINE_P(xa,ya,xb,yb,RGB(0,70,200));
+        LINE_P(xa,ya-1,xb,yb-1,RGB(0,70,200));
+      END;
+      TEXTOUT_P("Search: 2^n groups",150,60,1,RGB(200,0,0));
+      TEXTOUT_P("Check: at most n additions",150,160,1,RGB(0,70,200));
+      TEXTOUT_P("Across: n items",230,20,1,RGB(90,90,90));
+    END;
+    IF view==2 THEN
+      TEXTOUT_P("Search time at 1 billion groups per second",4,20,1,RGB(0,0,0));
+      TEXTOUT_P("n",8,36,1,RGB(74,29,79));
+      TEXTOUT_P("Groups to search (2^n)",40,36,1,RGB(74,29,79));
+      TEXTOUT_P("Time to try them all",190,36,1,RGB(74,29,79));
+      FOR kk FROM 1 TO SIZE(tabL) DO
+        ya:=36+kk*16;
+        oneR:=tabL(kk);
+        TEXTOUT_P(oneR(1),8,ya,1,RGB(0,0,0));
+        TEXTOUT_P(oneR(2),40,ya,1,RGB(200,0,0));
+        TEXTOUT_P(oneR(3),190,ya,1,RGB(0,0,0));
+      END;
+      TEXTOUT_P("Checking a group of 100 items: 100 additions.",4,200,1,RGB(0,70,200));
+    END;
+    IF view==3 THEN
+      TEXTOUT_P("Full searches timed on this calculator.",4,20,1,RGB(0,0,0));
+      IF SIZE(timeMs)==0 THEN
+        TEXTOUT_P("Tap Run to time searches of 4 to 14 items.",8,80,1,RGB(0,0,0));
+        TEXTOUT_P("Each tries every group (the target is",8,96,1,RGB(0,0,0));
+        TEXTOUT_P("impossible), so n items means 2^n groups.",8,112,1,RGB(0,0,0));
+        TEXTOUT_P("14 items can take several seconds.",8,128,1,RGB(0,0,0));
+      ELSE
+        bigMs:=1;
+        FOR kk FROM 1 TO SIZE(timeMs) DO
+          IF timeMs(kk)>bigMs THEN bigMs:=timeMs(kk); END;
+        END;
+        yMax:=LOG(MAX(bigMs,10));
+        RECT_P(150,34,316,140,RGB(160,160,160),RGB(248,248,248));
+        TEXTOUT_P("n",8,36,1,RGB(74,29,79));
+        TEXTOUT_P("Groups",30,36,1,RGB(74,29,79));
+        TEXTOUT_P("Time",96,36,1,RGB(74,29,79));
+        FOR kk FROM 1 TO SIZE(timeN) DO
+          ya:=36+kk*16;
+          TEXTOUT_P(PNFmt(timeN(kk)),8,ya,1,RGB(0,0,0));
+          TEXTOUT_P(PNFmt(2^timeN(kk)),30,ya,1,RGB(200,0,0));
+          TEXTOUT_P(PNFmt2(timeMs(kk)/1000)+" s",96,ya,1,RGB(0,0,0));
+          // dot: across n = 4 to 14, up = log10 of ms
+          xa:=IP(158+(timeN(kk)-4)/10*150);
+          ly:=LOG(MAX(timeMs(kk),1));
+          ya:=IP(136-ly/yMax*98);
+          RECT_P(xa-2,ya-2,xa+2,ya+2,RGB(200,0,0),RGB(200,0,0));
+        END;
+        // least-squares line of log10(ms) on n, using n = 8 to 14
+        sx:=0; sy:=0; sxx:=0; sxy:=0; nFit:=0;
+        FOR kk FROM 3 TO SIZE(timeN) DO
+          ly:=LOG(MAX(timeMs(kk),1));
+          sx:=sx+timeN(kk); sy:=sy+ly;
+          sxx:=sxx+timeN(kk)^2; sxy:=sxy+timeN(kk)*ly;
+          nFit:=nFit+1;
+        END;
+        slopeV:=(nFit*sxy-sx*sy)/(nFit*sxx-sx^2);
+        mFit:=(sy-slopeV*sx)/nFit;
+        factorV:=10^slopeV;
+        xa:=158; ya:=IP(136-(mFit+slopeV*4)/yMax*98);
+        xb:=308; yb:=IP(136-(mFit+slopeV*14)/yMax*98);
+        LINE_P(xa,MAX(36,MIN(138,ya)),xb,MAX(36,MIN(138,yb)),RGB(0,70,200));
+        TEXTOUT_P("log scale",156,36,1,RGB(90,90,90));
+        TEXTOUT_P("Fitted line (n = 8 to 14): each extra item",4,150,1,RGB(0,70,200));
+        TEXTOUT_P("multiplies the time by "+PNFmt2(factorV)+".",4,164,1,RGB(0,70,200));
+        TEXTOUT_P("Doubling would be 2.00.",4,178,1,RGB(0,70,200));
+      END;
+    END;
+    PNBar({"Chart","Table","Time It","Run","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN view:=1; END;
+    IF act==2 THEN view:=2; END;
+    IF act==3 THEN view:=3; END;
+    IF act==4 THEN
+      view:=3;
+      timeMs:={};
+      FOR kk FROM 1 TO SIZE(timeN) DO
+        PNTitle("PvsNPLab_Claude: How Fast It Grows");
+        TEXTOUT_P("Timing "+PNFmt(timeN(kk))+" items: "+PNFmt(2^timeN(kk))+" groups...",8,110,2,RGB(0,0,0));
+        itemsL:=MAKELIST(0,nV,1,timeN(kk),1);
+        FOR nV FROM 1 TO timeN(kk) DO itemsL(nV):=RANDINT(1,99); END;
+        t0:=TICKS;
+        res:=PNSearch(itemsL,-1,1);
+        timeMs(kk):=TICKS-t0;
+      END;
+      PN_Times:=timeMs;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: About P vs NP.  Six pages of plain explanation.
+PNAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, oneP, nPg;
+  pagesL:={
+   {"The Subset Sum Puzzle",
+    "You get a list of whole numbers (the items)",
+    "and a target. Is there a group of items that",
+    "adds up to exactly the target?",
+    "",
+    "Example: items 3, 34, 4, 12, 5, 2 and",
+    "target 9. Yes: 4 + 5 = 9, and 3 + 4 + 2 = 9.",
+    "",
+    "Checking a proposed group is easy: add it up.",
+    "Finding a group can be hard. With n items",
+    "there are 2^n groups, and each extra item",
+    "doubles that number."},
+   {"What P and NP Mean",
+    "P is the set of yes-or-no problems a computer",
+    "can SOLVE quickly. Quickly means the steps",
+    "grow like a power of the input size, such as",
+    "n^2 or n^3, not like 2^n.",
+    "NP is the set of yes-or-no problems whose yes",
+    "answers can be CHECKED quickly, given a",
+    "proposed answer (a certificate).",
+    "Subset Sum is in NP: checking a group takes",
+    "at most n additions. Every problem in P is",
+    "also in NP. The question is whether every",
+    "problem in NP is also in P."},
+   {"NP-Complete Problems",
+    "Some NP problems are the hardest of all:",
+    "a fast method for any one of them would give",
+    "a fast method for every NP problem. These",
+    "are called NP-complete.",
+    "Stephen Cook (1971) and Leonid Levin (1973)",
+    "showed such problems exist. Richard Karp",
+    "(1972) listed 21 of them, including a form of",
+    "Subset Sum. The traveling salesperson problem,",
+    "scheduling, and Sudoku on big boards are",
+    "NP-complete too.",
+    "So Subset Sum stands in for thousands of them."},
+   {"Why Is It Still Unproven?",
+    "To show P = NP, someone must find a fast",
+    "method for an NP-complete problem. Nobody has.",
+    "To show P "+CHAR(8800)+" NP, someone must prove that NO",
+    "fast method can exist, not even one nobody",
+    "has thought of yet. Nobody has done that.",
+    "Known proof methods have been shown too weak",
+    "for the job (Fortnow, 2009).",
+    "In a 2018 poll, 88% of researchers who chose",
+    "said they believe P "+CHAR(8800)+" NP (Gasarch, 2019).",
+    "The Clay Mathematics Institute has offered",
+    "$1,000,000 for a proof either way since 2000."},
+   {"A Statistics Connection",
+    "Use How Fast It Grows, then Time It and Run.",
+    "Search time grows like 2^n, so log10(time)",
+    "grows in a straight line with slope",
+    "log10(2) = 0.301 per item. Taking logs turns",
+    "exponential growth into a straight line, so",
+    "least squares can fit it.",
+    "The program fits log10(time) on n for 8 to",
+    "14 items and reports 10^slope, the factor",
+    "each extra item multiplies the time by.",
+    "Expect a value near 2. Small searches are",
+    "left out because timer overhead blurs them."},
+   {"Things to Try",
+    "The Puzzle: check items {1,3,4,5,8} in the",
+    "10-item example (target 100). Then tap Search:",
+    "it finds that group after 158 of 1,024 tries.",
+    "Tap All: 12 different groups work.",
+    "Tap Target and enter 3: no group works, and",
+    "the search must try all 1,024 groups.",
+    "Clever methods help (a table method is fast",
+    "when the numbers are small), but every known",
+    "exact method still slows down exponentially",
+    "in the worst case.",
+    "References are in the PvsNPLab_Claude notes."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    PNTitle("About P vs NP ("+PNFmt(pgNo)+" of "+PNFmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    PNBar({"Back","Next","","","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT PvsNPLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"PvsNPLab: Check vs Search","The Puzzle: Check vs Search","Watch the Search","How Fast It Grows","About P vs NP","Exit");
+    IF pickNo==1 THEN PNPuzzle(); END;
+    IF pickNo==2 THEN PNWatch(); END;
+    IF pickNo==3 THEN PNGrow(); END;
+    IF pickNo==4 THEN PNAbout(); END;
+    IF pickNo==5 THEN pickNo:=0; END;
+  END;
+  RETURN PN_Checks;
+END;

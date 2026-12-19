@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrimeRaceLab_Claude</title>
+<meta name="claude:search" content="PrimeRaceLab_Claude is an interactive lab on prime number races and Chebyshev's bias: primes of the form 4k + 1 against 4k + 3, and primes ending in 1, 3, 7, and 9. You plot who is ahead as x grows, zoom in on the first lead change at 26,861, run a chi-square test of the last digits against equal shares, and study a table of the last digits of neighboring primes. Bold blue header, race charts, a heat-shaded table, and plain explanations of Rubinstein-Sarnak and Lemke Oliver-Soundararajan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--d1:light-dark(#1f5fbf,#74aeff);--d3:light-dark(#c62828,#ff6b6b);--d7:light-dark(#d9730d,#ffb057);--d9:light-dark(#1b8a4a,#5fd38f);
+--rep:light-dark(#ffe1e1,#4a1c22);--accent:light-dark(#e8532b,#ff7a50);--cmp:light-dark(#8a8f98,#9aa3ad);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.rule b{color:#ffb4a8}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chartcard{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+canvas{display:block;width:100%;touch-action:none}
+#raceC{height:clamp(240px,42vh,420px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button[aria-pressed=true]{background:rgba(255,255,255,.22)}
+.sec button[aria-pressed=true]{background:var(--panel)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:30px}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.sec{border-top:1px solid var(--line)}
+.sec button.alt{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig .k{font-size:13px;color:var(--muted)}.fig .v{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.fig.hot .v{color:var(--d3)}
+.note{font-size:15px;color:var(--muted)}
+.bars{display:grid;gap:10px;margin-top:12px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bar .tr{position:relative;height:26px;background:var(--card);border-radius:6px;border:1px solid var(--line)}
+.bar .fl{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.bar .ex{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar b{font-size:18px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--muted);font-weight:600}
+.heat td{text-align:center;font-weight:600;border:2px solid var(--bg);border-radius:6px}
+.heat td.rp{outline:2px solid var(--d3);outline-offset:-3px}
+.heat th{text-align:center}
+.heat td:first-child,.heat th:first-child{text-align:left;font-weight:800}
+.verdict{font-weight:700;margin-top:10px}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.about .panel p{font-size:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--d1)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>PrimeRaceLab_Claude: Prime Races</h1>
+  <p class="lead">Sort the primes into teams and count each team as x grows. In the long run every team gets an equal share, yet one team stays in front almost all the time. That lopsided race is called Chebyshev's bias.</p>
+  <div class="rule"><span>Mod 4: <b>4k + 1</b> against <b>4k + 3</b></span><span>Mod 10: last digit <b>1, 3, 7, 9</b></span><span>The 1s first lead at 26,861</span></div>
+
+  <div class="lab">
+   <div class="chartcard">
+    <canvas id="raceC" aria-label="The prime race: which class of primes is ahead as x grows"></canvas>
+    <div class="readout" id="raceR">Move across the chart to read the counts at each x.</div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="nMax">Run the race up to N</label>
+     <input type="text" id="nMax" inputmode="numeric" value="100000" autocomplete="off">
+     <div class="row">
+      <button id="m4B" class="alt" aria-pressed="true">Mod 4</button>
+      <button id="m10B" class="alt" aria-pressed="false">Mod 10</button>
+      <button id="logB" class="alt" aria-pressed="false">Log scale</button>
+     </div>
+     <div class="err" id="raceE"></div>
+     <div class="chips" id="presets"></div>
+     <div class="chips" id="zooms"></div>
+    </div>
+    <div class="stats" id="raceS"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="test">
+ <div class="wrap two">
+  <div>
+   <h2>Last-Digit Test</h2>
+   <p class="note">A chi-square goodness-of-fit test of the counts against equal shares, using the same N as the race at the top. The black tick on each bar is the expected count.</p>
+   <div class="row" style="margin-top:8px">
+    <button id="t10B" class="alt" aria-pressed="true">Mod 10 (df = 3)</button>
+    <button id="t4B" class="alt" aria-pressed="false">Mod 4 (df = 1)</button>
+   </div>
+   <div class="bars" id="tBars"></div>
+   <div class="verdict" id="tV"></div>
+  </div>
+  <div class="panel">
+   <div class="scroll"><table id="tTab"></table></div>
+   <div class="figs" id="tF"></div>
+   <p class="note">The counts sit very close to equal, so the test finds nothing. But the race chart shows 3 or 7 in front almost all the time. The test measures how far the counts are from equal at one moment; it cannot see a small lead that is held for a long time.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="pairs">
+ <div class="wrap two">
+  <div>
+   <h2>Neighbor Pairs</h2>
+   <p class="note">Each row is the last digit of a prime p; each column is the last digit of the next prime after p. If last digits were dealt at random, every cell would hold 25% of its row. Repeats, outlined in red, are far rarer. Lemke Oliver and Soundararajan described this bias in 2016.</p>
+   <div class="row" style="margin-top:8px">
+    <button id="pPB" class="alt" aria-pressed="true">Row percent</button>
+    <button id="pCB" class="alt" aria-pressed="false">Counts</button>
+   </div>
+   <div class="figs" id="pF"></div>
+  </div>
+  <div class="panel">
+   <div class="scroll"><table class="heat" id="pTab"></table></div>
+   <p class="note" id="pN" style="margin-top:10px"></p>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the Races</h2>
+  <div class="about">
+   <div class="panel"><h3>What a prime race is</h3><p>Every prime after 2 is odd, so it is 4k + 1 (5, 13, 17) or 4k + 3 (3, 7, 11). Every prime after 5 ends in 1, 3, 7, or 9. The prime number theorem for arithmetic progressions says each class gets an equal share in the long run. A race asks which class is ahead at each x along the way.</p></div>
+   <div class="panel"><h3>Chebyshev's bias</h3><p>In 1853 Pafnuty Chebyshev noted in a letter that the 4k + 3 primes seem to stay ahead. Up to 100,000 they are ahead for 99.93% of x. Among last digits, 3 and 7 are in front nearly all the time, and 1 and 9 almost never. The losing classes are the ones that perfect squares land in.</p></div>
+   <div class="panel"><h3>When the 1s lead</h3><p>The 4k + 1 primes first lead at x = 26,861, found by John Leech in 1957, and only for 26,861 and 26,862. The next lead starts at 616,841. Littlewood proved in 1914 that the lead changes hands infinitely often, so no class stays ahead forever.</p></div>
+   <div class="panel"><h3>How often the 3s are ahead</h3><p>Rubinstein and Sarnak (1994) measured the race on a log scale, where each stretch from x to 10x counts the same. If the generalized Riemann hypothesis holds, together with a condition on the zeros called LI, the 4k + 3 primes are ahead 99.59% of the time.</p></div>
+   <div class="panel"><h3>Why the bias</h3><p>Count primes and squares of primes together and the classes come out about even. Every odd prime square (9, 25, 49, 121, ...) is 4k + 1, and every prime square after 25 ends in 1 or 9. The squares fill up those classes, so the primes alone fall a little short there.</p></div>
+   <div class="panel"><h3>A statistics connection</h3><p>Up to 100,000 the last-digit test gives chi-square = 0.154 with df = 3 and p = 0.985: the counts fit equal shares well. Yet 3 or 7 is out in front for almost 93% of x. A goodness-of-fit test looks at the size of the gaps between counts, not at who stays ahead, so a persistent small lead slips past it.</p></div>
+  </div>
+  <h3 style="margin-top:26px">References</h3>
+  <ul class="refs">
+   <li>Granville, A., &amp; Martin, G. (2006). Prime number races. <i>The American Mathematical Monthly, 113</i>(1), 1&ndash;33. <a href="https://arxiv.org/abs/math/0408319">https://arxiv.org/abs/math/0408319</a></li>
+   <li>Leech, J. (1957). Note on the distribution of prime numbers. <i>Journal of the London Mathematical Society, s1-32</i>(1), 56&ndash;58. <a href="https://doi.org/10.1112/jlms/s1-32.1.56">https://doi.org/10.1112/jlms/s1-32.1.56</a></li>
+   <li>Lemke Oliver, R. J., &amp; Soundararajan, K. (2016). Unexpected biases in the distribution of consecutive primes. <i>Proceedings of the National Academy of Sciences, 113</i>(31), E4446&ndash;E4454. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4978288">https://pmc.ncbi.nlm.nih.gov/articles/PMC4978288</a></li>
+   <li>Littlewood, J. E. (1914). Sur la distribution des nombres premiers. <i>Comptes Rendus de l'Acad&eacute;mie des Sciences, 158</i>, 1869&ndash;1872.</li>
+   <li>Rubinstein, M., &amp; Sarnak, P. (1994). Chebyshev's bias. <i>Experimental Mathematics, 3</i>(3), 173&ndash;197. <a href="https://doi.org/10.1080/10586458.1994.10504289">https://doi.org/10.1080/10586458.1994.10504289</a></li>
+  </ul>
+ </div>
+</section>
+
+<footer class="foot band">
+ <div class="wrap">PrimeRaceLab_Claude, version 1.0, December 18, 2026. Roger D. Metcalf and Claude. Part of the unsolved-problem Labs for Volume 4 of The Statisticles Collection. Every count on this page is computed in your browser with a sieve of Eratosthenes.</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NMAX=10000000;
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+const fD=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v===0?'0':(v<0.1?fD(v,3):fD(v,2));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DIG=[1,3,7,9];
+function parseN(s,lo,hi){
+  const t=String(s).replace(/[,\s_]/g,'');
+  if(!/^\d+$/.test(t))return null;
+  const v=Number(t);return v>=lo&&v<=hi?v:null;
+}
+
+// chi-square upper tail P(X > x) with k degrees of freedom (regularized gamma)
+function lgamma(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61503916999185,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);z-=1;let a=c[0];const t=z+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(z+i);return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(a);}
+function chiSF(x,k){
+  const a=k/2,z=x/2;if(x<=0)return 1;
+  const pre=Math.exp(-z+a*Math.log(z)-lgamma(a));
+  if(z<a+1){let term=1/a,sum=term;for(let n=1;n<500;n++){term*=z/(a+n);sum+=term;if(term<sum*1e-15)break;}return Math.max(0,1-pre*sum);}
+  let b=z+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}
+  return pre*h;
+}
+const pTxt=p=>p<0.001?'p < 0.001':'p = '+fD(p,3);
+
+// sieve: every prime up to n, as an Int32Array
+let SV=null;
+function sieve(n){
+  const half=(n>>1)+1,comp=new Uint8Array(half);
+  for(let i=3;i*i<=n;i+=2)if(!comp[i>>1])for(let j=i*i;j<=n;j+=2*i)comp[j>>1]=1;
+  const out=[2];for(let i=3;i<=n;i+=2)if(!comp[i>>1])out.push(i);
+  return Int32Array.from(out);
+}
+function primesTo(n){if(!SV||SV.n<n)SV={n:Math.max(n,1000000),p:sieve(Math.max(n,1000000))};let lo=0,hi=SV.p.length;while(lo<hi){const m=(lo+hi)>>1;if(SV.p[m]<=n)lo=m+1;else hi=m;}return SV.p.subarray(0,lo);}
+
+// one pass: counts, pairs, lead shares, lead changes
+function stats(N){
+  const P=primesTo(N),ix={1:0,3:1,7:2,9:3};
+  let m1=0,m3=0,last=-1,first1=0,prev=0;const c=[0,0,0,0],pr=new Array(16).fill(0),l4=[0,0,0],l10=[0,0,0,0,0],chg=[];
+  for(let k=0;k<P.length;k++){
+    const p=P[k],r=p%4;if(r===1)m1++;else if(r===3)m3++;
+    const d=ix[p%10];if(d!==undefined){c[d]++;if(last>=0)pr[4*last+d]++;last=d;}
+    const w=(k<P.length-1?P[k+1]:N+1)-p,dd=m3-m1;
+    if(dd>0){l4[0]+=w;if(prev<0)chg.push([p,'3s']);prev=1;}
+    else if(dd<0){l4[1]+=w;if(!first1)first1=p;if(prev>=0)chg.push([p,'1s']);prev=-1;}
+    else l4[2]+=w;
+    let b=0;for(let j=1;j<4;j++)if(c[j]>c[b])b=j;let nb=0;for(let j=0;j<4;j++)if(c[j]===c[b])nb++;
+    if(nb===1)l10[b]+=w;else l10[4]+=w;
+  }
+  const t=N-1;
+  return {N,P,m:[m1,m3],c,pr,l4:l4.map(v=>100*v/t),l10:l10.map(v=>100*v/t),first1,chg};
+}
+
+let S=null,mode=4,useLog=false,zoom=null,hov=-1,cols=null;
+const presets=[1000,10000,100000,1000000,10000000];
+$('presets').innerHTML=presets.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+const zoomList=[[null,'Whole race'],[[26800,26950],'Zoom: 26,800 to 26,950'],[[616500,618000],'Zoom: 616,500 to 618,000']];
+$('zooms').innerHTML=zoomList.map((z,i)=>'<button data-z="'+i+'">'+z[1]+'</button>').join('');
+
+function setupCanvas(cv){
+  const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);return [g,r.width,r.height];
+}
+
+function updN(){
+  const v=parseN($('nMax').value,100,NMAX);
+  if(v===null){$('raceE').textContent='Please enter a whole number from 100 to 10,000,000.';return;}
+  $('raceE').textContent='';
+  if(zoom&&v<zoom[1]){zoom=null;}
+  S=stats(v);hov=-1;drawRace();statsRace();updTest();updPairs();
+}
+
+function statsRace(){
+  let h='';
+  if(mode===4){
+    h+='<div class="stat big"><div class="k">The 4k + 3 primes are ahead for</div><div class="v">'+pct(S.l4[0])+'% of x</div></div>';
+    h+='<div class="stat"><div class="k">4k + 1 primes</div><div class="v">'+fmtN(S.m[0])+'</div></div>';
+    h+='<div class="stat"><div class="k">4k + 3 primes</div><div class="v">'+fmtN(S.m[1])+'</div></div>';
+    h+='<div class="stat"><div class="k">The 1s ahead</div><div class="v">'+pct(S.l4[1])+'%</div></div>';
+    h+='<div class="stat"><div class="k">Tied</div><div class="v">'+pct(S.l4[2])+'%</div></div>';
+    h+='<div class="stat big"><div class="k">The 1s first take the lead at</div><div class="v">'+(S.first1?fmtN(S.first1):'never, up to N')+'</div></div>';
+    h+='<div class="stat big"><div class="k">Times the lead changes hands</div><div class="v">'+fmtN(S.chg.length)+'</div></div>';
+  }else{
+    h+='<div class="stat big"><div class="k">3 or 7 is alone in front for</div><div class="v">'+pct(S.l10[1]+S.l10[2])+'% of x</div></div>';
+    DIG.forEach((d,i)=>{h+='<div class="stat"><div class="k">Ending in '+d+': '+fmtN(S.c[i])+'</div><div class="v">'+pct(S.l10[i])+'%</div></div>';});
+    h+='<div class="stat big"><div class="k">Tied for first</div><div class="v">'+pct(S.l10[4])+'% of x</div></div>';
+  }
+  $('raceS').innerHTML=h;
+}
+
+function drawRace(){
+  const cv=$('raceC'),[g,w,h]=setupCanvas(cv),ink=css('--ink'),mut=css('--muted'),line=css('--line');
+  g.clearRect(0,0,w,h);g.font='13px "Libre Franklin",system-ui,sans-serif';
+  const L=48,R=w-10,T=26,B=h-28,nc=Math.max(10,Math.floor(R-L));
+  const xLo=zoom?zoom[0]:2,xHi=zoom?zoom[1]:S.N,lg=useLog&&!zoom;
+  const xe=c=>lg?xLo*Math.pow(xHi/xLo,c/nc):xLo+(xHi-xLo)*c/nc;
+  const P=S.P;let k=0;
+  cols={nc,xe,L,R,xLo,xHi,lg,v:[]};
+  if(mode===4){
+    let d=0,m1=0,m3=0;
+    while(k<P.length&&P[k]<=xLo){const r=P[k]%4;if(r===1){d--;m1++;}else if(r===3){d++;m3++;}k++;}
+    for(let c=1;c<=nc;c++){const e=xe(c);let mn=d,mx=d;
+      while(k<P.length&&P[k]<=e){const r=P[k]%4;if(r===1){d--;m1++;}else if(r===3){d++;m3++;}if(d<mn)mn=d;if(d>mx)mx=d;k++;}
+      cols.v.push([mn,mx,d,m1,m3]);}
+    let top=1;for(const v of cols.v)top=Math.max(top,Math.abs(v[0]),Math.abs(v[1]));
+    const mid=(T+B)/2,sc=(B-T)/2/top,Y=v=>mid-v*sc;
+    g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.moveTo(L,mid);g.lineTo(R,mid);g.stroke();
+    const c3=css('--d3'),c1=css('--d1');
+    cols.v.forEach((v,i)=>{const x=L+i+0.5;
+      if(v[1]>0){g.strokeStyle=c3;g.beginPath();g.moveTo(x,Y(Math.max(v[0],0)));g.lineTo(x,Y(v[1]));g.stroke();}
+      if(v[0]<0){g.strokeStyle=c1;g.lineWidth=zoom?3:1;g.beginPath();g.moveTo(x,Y(Math.min(v[1],0)));g.lineTo(x,Y(v[0]));g.stroke();g.lineWidth=1;}
+    });
+    g.fillStyle=mut;g.fillText('+'+fmtN(top),4,T+10);g.fillText('0',4,mid+4);g.fillText('\u2212'+fmtN(top),4,B);
+    g.fillStyle=c3;g.fillText('Above the line: 4k + 3 ahead',L+6,T-8);
+    g.fillStyle=c1;const t2='Below: 4k + 1 ahead';g.fillText(t2,R-g.measureText(t2).width,T-8);
+  }else{
+    const cnt=[0,0,0,0];
+    while(k<P.length&&P[k]<=xLo){const j=DIG.indexOf(P[k]%10);if(j>=0)cnt[j]++;k++;}
+    for(let c=1;c<=nc;c++){const e=xe(c);
+      while(k<P.length&&P[k]<=e){const j=DIG.indexOf(P[k]%10);if(j>=0)cnt[j]++;k++;}
+      const a=(cnt[0]+cnt[1]+cnt[2]+cnt[3])/4;cols.v.push([cnt[0]-a,cnt[1]-a,cnt[2]-a,cnt[3]-a,cnt.slice()]);}
+    let top=1;for(const v of cols.v)for(let j=0;j<4;j++)top=Math.max(top,Math.abs(v[j]));
+    const mid=(T+B)/2,sc=(B-T)/2/top,Y=v=>mid-v*sc;
+    g.strokeStyle=line;g.beginPath();g.moveTo(L,mid);g.lineTo(R,mid);g.stroke();
+    ['--d1','--d3','--d7','--d9'].forEach((cn,j)=>{g.strokeStyle=css(cn);g.lineWidth=1.6;g.beginPath();
+      cols.v.forEach((v,i)=>{const x=L+i+0.5;if(i)g.lineTo(x,Y(v[j]));else g.moveTo(x,Y(v[j]));});g.stroke();
+      g.fillStyle=css(cn);g.fillText('Ends in '+DIG[j],L+6+j*78,T-8);});
+    g.lineWidth=1;g.fillStyle=mut;g.fillText('+'+fD(top,1),4,T+10);g.fillText('0',4,mid+4);g.fillText('\u2212'+fD(top,1),4,B);
+  }
+  g.fillStyle=mut;
+  const lo='x = '+fmtN(xLo),hi=fmtN(xHi)+(lg?' (log scale)':'');
+  g.fillText(lo,L,h-8);g.fillText(hi,R-g.measureText(hi).width,h-8);
+  if(hov>=0&&hov<nc){g.strokeStyle=ink;g.globalAlpha=.5;g.beginPath();g.moveTo(L+hov+0.5,T);g.lineTo(L+hov+0.5,B);g.stroke();g.globalAlpha=1;}
+}
+
+function hoverRace(e){
+  if(!cols)return;const r=$('raceC').getBoundingClientRect();
+  const i=Math.max(0,Math.min(cols.nc-1,Math.floor(e.clientX-r.left-cols.L)));hov=i;
+  const x=Math.floor(cols.xe(i+1)),v=cols.v[i];
+  if(mode===4){
+    const st=v[2]>0?'the 4k + 3 primes lead by '+fmtN(v[2]):(v[2]<0?'the 4k + 1 primes lead by '+fmtN(-v[2]):'tied');
+    $('raceR').textContent='Up to x = '+fmtN(x)+': '+fmtN(v[3])+' of the form 4k + 1, '+fmtN(v[4])+' of 4k + 3; '+st+'.';
+  }else{
+    const c=v[4];$('raceR').textContent='Up to x = '+fmtN(x)+': ending in 1: '+fmtN(c[0])+', 3: '+fmtN(c[1])+', 7: '+fmtN(c[2])+', 9: '+fmtN(c[3])+'.';
+  }
+  drawRace();
+}
+
+function updTest(){
+  const m4=$('t4B').getAttribute('aria-pressed')==='true';
+  const obs=m4?S.m:S.c,lab=m4?['4k + 1','4k + 3']:['Ends in 1','Ends in 3','Ends in 7','Ends in 9'],col=m4?['--d1','--d3']:['--d1','--d3','--d7','--d9'];
+  const n=obs.reduce((a,b)=>a+b,0),E=n/obs.length;let X=0;const cont=obs.map(o=>{const t=(o-E)**2/E;X+=t;return t;});
+  const df=obs.length-1,p=chiSF(X,df);
+  const lo=Math.min(E,...obs)*0.97,hi=Math.max(E,...obs)*1.01,W=v=>100*(v-lo)/(hi-lo);
+  $('tBars').innerHTML=obs.map((o,i)=>'<div class="bar"><span>'+lab[i]+'</span><div class="tr"><div class="fl" style="width:'+W(o).toFixed(2)+'%;background:'+css(col[i])+'"></div><div class="ex" style="left:'+W(E).toFixed(2)+'%"></div></div><b>'+fmtN(o)+'</b></div>').join('')+'<p class="note">Bars start at '+fmtN(lo)+', not at 0, so the small differences show.</p>';
+  $('tTab').innerHTML='<tr><th>Class</th><th>Observed</th><th>Expected</th><th>(O &minus; E)&sup2; / E</th></tr>'+obs.map((o,i)=>'<tr><td>'+lab[i]+'</td><td>'+fmtN(o)+'</td><td>'+fD(E,1)+'</td><td>'+fD(cont[i],3)+'</td></tr>').join('');
+  $('tF').innerHTML='<div class="fig"><div class="k">Chi-square</div><div class="v">'+fD(X,3)+'</div></div><div class="fig"><div class="k">df</div><div class="v">'+df+'</div></div><div class="fig"><div class="k">p-value</div><div class="v">'+(p<0.001?'< 0.001':fD(p,3))+'</div></div><div class="fig"><div class="k">'+(m4?'Odd primes':'Primes ending in 1, 3, 7, 9')+'</div><div class="v">'+fmtN(n)+'</div></div>';
+  $('tV').textContent='Up to '+fmtN(S.N)+': chi-square = '+fD(X,3)+', df = '+df+', '+pTxt(p)+'. '+(p>=0.05?'No evidence against equal shares.':'Evidence against equal shares at the 0.05 level.');
+}
+
+function updPairs(){
+  const usePct=$('pPB').getAttribute('aria-pressed')==='true',pr=S.pr;
+  const tot=pr.reduce((a,b)=>a+b,0),E=tot/16;let X=0;for(const o of pr)X+=(o-E)**2/E;
+  const rep=pr[0]+pr[5]+pr[10]+pr[15],p=chiSF(X,15);
+  const base=css('--d1');
+  let h='<tr><th>p ends in</th>'+DIG.map(d=>'<th>next ends in '+d+'</th>').join('')+'</tr>';
+  for(let r=0;r<4;r++){
+    const rs=pr[4*r]+pr[4*r+1]+pr[4*r+2]+pr[4*r+3];
+    h+='<tr><td>'+DIG[r]+'</td>';
+    for(let c=0;c<4;c++){const o=pr[4*r+c],sh=rs?o/rs:0,a=Math.min(0.85,Math.max(0.05,(sh-0.08)/0.35));
+      h+='<td class="'+(r===c?'rp':'')+'" style="background:color-mix(in srgb,'+base+' '+(a*100).toFixed(0)+'%,transparent)">'+(usePct?fD(100*sh,1)+'%':fmtN(o))+'</td>';}
+    h+='</tr>';
+  }
+  $('pTab').innerHTML=h;
+  $('pF').innerHTML='<div class="fig hot"><div class="k">Repeats (outlined)</div><div class="v">'+fD(100*rep/Math.max(tot,1),1)+'%</div></div><div class="fig"><div class="k">Equal shares would give</div><div class="v">25%</div></div><div class="fig"><div class="k">Neighbor pairs</div><div class="v">'+fmtN(tot)+'</div></div><div class="fig"><div class="k">Chi-square, df = 15</div><div class="v">'+fD(X,1)+'</div></div>';
+  $('pN').textContent='Up to '+fmtN(S.N)+': chi-square = '+fD(X,1)+', df = 15, '+pTxt(p)+' against equal shares of 1/16 per cell. Darker cells are more common. Try N = 1,000 and N = 10,000,000: the repeats stay rare, but less so as N grows.';
+}
+
+function press(a,b){$(a).setAttribute('aria-pressed','true');$(b).setAttribute('aria-pressed','false');}
+$('nMax').addEventListener('change',updN);
+$('nMax').addEventListener('keydown',e=>{if(e.key==='Enter')updN();});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('nMax').value=fmtN(+b.dataset.n);updN();});
+$('zooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const z=zoomList[+b.dataset.z][0];
+  if(z&&S.N<z[1]){$('nMax').value=fmtN(Math.max(z[1],S.N));zoom=z;updN();}else{zoom=z;hov=-1;drawRace();}
+  if(z&&mode!==4){mode=4;press('m4B','m10B');drawRace();statsRace();}});
+$('m4B').addEventListener('click',()=>{mode=4;press('m4B','m10B');hov=-1;drawRace();statsRace();});
+$('m10B').addEventListener('click',()=>{mode=10;zoom=null;press('m10B','m4B');hov=-1;drawRace();statsRace();});
+$('logB').addEventListener('click',()=>{useLog=!useLog;$('logB').setAttribute('aria-pressed',String(useLog));hov=-1;drawRace();});
+$('t10B').addEventListener('click',()=>{press('t10B','t4B');updTest();});
+$('t4B').addEventListener('click',()=>{press('t4B','t10B');updTest();});
+$('pPB').addEventListener('click',()=>{press('pPB','pCB');updPairs();});
+$('pCB').addEventListener('click',()=>{press('pCB','pPB');updPairs();});
+$('raceC').addEventListener('pointermove',hoverRace);
+$('raceC').addEventListener('pointerdown',e=>{$('raceC').setPointerCapture(e.pointerId);hoverRace(e);});
+
+const redraw=()=>{if(S){drawRace();updTest();updPairs();}};
+const ro=new ResizeObserver(()=>{if(S)drawRace();});ro.observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+updN();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

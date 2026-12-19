@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinPrimeLab_Claude</title>
+<meta name="claude:search" content="TwinPrimeLab_Claude is an interactive lab for the twin prime conjecture, the unsolved question of whether there are infinitely many pairs of primes that differ by 2, such as 11 and 13. You count twin primes up to any limit and plot the count against the Hardy-Littlewood prediction, scan a grid of numbers with twin primes in red, and study the histogram of gaps between primes with mean, median, and standard deviation. Bold blue header, line charts, and a plain explanation of the bounded gaps results of Zhang, Maynard, and the Polymath project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--twin:light-dark(#c62828,#ff6b6b);--twinbg:light-dark(#ffe1e1,#4a1c22);--prime:light-dark(#1f5fbf,#74aeff);--accent:light-dark(#e8532b,#ff7a50);--cmp:light-dark(#8a8f98,#9aa3ad);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.rule b{color:#ffb4a8}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chartcard{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+canvas{display:block;width:100%;touch-action:none}
+#cntC{height:clamp(240px,42vh,420px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button[aria-pressed=true]{background:rgba(255,255,255,.22)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:30px}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.sec{border-top:1px solid var(--line)}
+.sec .err{color:var(--accent)}
+.sec input[type=text]{background:var(--card)}
+.sec button.alt{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:12px}
+.grid div{text-align:center;font-size:clamp(11px,1.6vw,15px);padding:6px 0;border-radius:6px;background:var(--card);color:var(--cmp);border:1px solid var(--line);font-variant-numeric:tabular-nums;overflow:hidden}
+.grid div.p{color:var(--prime);font-weight:800}
+.grid div.t{color:var(--twin);background:var(--twinbg);font-weight:800;border-color:var(--twin)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.key b.p{color:var(--prime)}.key b.t{color:var(--twin)}
+.pairs{display:flex;flex-wrap:wrap;gap:4px;max-height:260px;overflow:auto;margin-top:10px}
+.pairs span{font-size:13px;padding:2px 7px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--twin);font-variant-numeric:tabular-nums}
+#gapC{height:300px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig .k{font-size:13px;color:var(--muted)}.fig .v{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.fig.hot .v{color:var(--twin)}
+.note{font-size:15px;color:var(--muted)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.about .panel p{font-size:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--prime)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>TwinPrimeLab_Claude: Twin Primes</h1>
+  <p class="lead">Twin primes are two primes that differ by 2. They keep turning up however far anyone looks, but nobody has proven that they never run out.</p>
+  <div class="rule"><span>A twin pair: <b>p</b> and <b>p + 2</b> are both prime</span><span>3 and 5, 11 and 13, 41 and 43</span><span>8 pairs up to 100</span></div>
+
+  <div class="lab">
+   <div class="chartcard">
+    <canvas id="cntC" aria-label="Count of twin prime pairs compared with the Hardy-Littlewood prediction"></canvas>
+    <div class="readout" id="cntR">Move across the chart to read the count and the prediction at each x.</div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="nMax">Count twin primes up to N</label>
+     <input type="text" id="nMax" inputmode="numeric" value="100000" autocomplete="off">
+     <div class="row">
+      <button id="logB" class="alt" aria-pressed="false">Log scale</button>
+      <button id="ratB" class="alt" aria-pressed="false">Show ratio</button>
+     </div>
+     <div class="err" id="cntE"></div>
+     <div class="chips" id="presets"></div>
+    </div>
+    <div class="stats" id="cntS"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="grid">
+ <div class="wrap two">
+  <div>
+   <h2>Number Grid</h2>
+   <p class="note">One hundred numbers at a time, in rows of ten. Twin primes are red, other primes are blue, and numbers that are not prime are gray. After 3 and 5, every twin pair sits on either side of a multiple of 6. The grid can start anywhere up to 1 trillion.</p>
+   <div class="panel">
+    <div class="row">
+     <div style="flex:1 1 160px"><label for="gridS">Start at</label><input type="text" id="gridS" inputmode="numeric" value="1" autocomplete="off"></div>
+     <button id="gPrev" class="alt" style="align-self:flex-end">&minus; 100</button>
+     <button id="gNext" class="alt" style="align-self:flex-end">+ 100</button>
+     <button id="gJump" style="align-self:flex-end">Next twin pair</button>
+    </div>
+    <div class="err" id="gridE"></div>
+    <div class="note" id="gridN"></div>
+    <div class="grid" id="gridG"></div>
+    <div class="key"><span><b class="t">Red</b>: twin prime</span><span><b class="p">Blue</b>: prime</span><span>Gray: not prime</span></div>
+   </div>
+  </div>
+  <div>
+   <h3>The Twin Pairs up to N</h3>
+   <p class="note" id="pairN"></p>
+   <div class="pairs" id="pairL"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="gaps">
+ <div class="wrap">
+  <h2>Gaps Between Primes</h2>
+  <p class="note">The gap is the distance from one odd prime to the next. A gap of 2 is a twin pair. This uses the same N as the chart at the top.</p>
+  <div class="figs" id="gapF"></div>
+  <canvas id="gapC" aria-label="Histogram of the gaps between consecutive odd primes"></canvas>
+  <div class="readout" id="gapR">Move across the bars to read how many gaps of each size there are.</div>
+  <p class="note" id="gapN"></p>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the Conjecture</h2>
+  <div class="about">
+   <div class="panel"><h3>What It Says</h3><p>A prime has exactly two divisors, 1 and itself. Euclid proved about 300 BC that the primes never run out. The twin prime conjecture says that the twin pairs never run out either. In 1849 Alphonse de Polignac went further and conjectured that every even gap (2, 4, 6, and so on) occurs infinitely often. Neither statement has been proven.</p></div>
+   <div class="panel"><h3>How Far It Has Been Checked</h3><p>Twin pairs keep appearing as far as anyone has searched. The largest known pair, found in 2016, is 2,996,863,034,895 &times; 2<sup>1,290,000</sup> &minus; 1 and + 1; each number has 388,342 digits (Caldwell, n.d.). Finding big pairs is still not a proof, because the pairs could in principle stop somewhere beyond.</p></div>
+   <div class="panel"><h3>How Many to Expect</h3><p>Hardy and Littlewood (1923) predicted that the number of twin pairs up to x is about 2C<sub>2</sub> times the integral from 2 to x of dt / (ln t)<sup>2</sup>, where C<sub>2</sub> = 0.6601618&hellip; is the twin prime constant. Up to 100,000 there are 1,224 pairs against 1,248.7 predicted; up to 10,000,000 there are 58,980 against 58,753.8. The prediction is also unproven.</p></div>
+   <div class="panel"><h3>Getting Closer</h3><p>Brun (1919) proved that the sum 1/3 + 1/5 + 1/5 + 1/7 + 1/11 + 1/13 + &hellip; over twin pairs is finite (about 1.902), so twin primes are far rarer than primes. Zhang (2014) proved that some gap below 70,000,000 occurs infinitely often. Maynard (2015) brought the bound to 600, and the Polymath project (2014) to 246. Bringing it to 2 would prove the conjecture; if another unproven conjecture (the generalized Elliott&ndash;Halberstam conjecture) holds, the bound is 6.</p></div>
+   <div class="panel"><h3>A Statistics Connection</h3><p>Up to 100,000 the 9,590 gaps between odd primes have a mean of 10.4, a median of 8, and a standard deviation of 8.0. The histogram is skewed to the right: a few long gaps (the longest is 72, after 31,397) pull the mean above the median. The mean gap is close to ln N = 11.5, as the prime number theorem predicts. The ratio of actual to predicted twin pairs is 0.957 at 10,000, 0.980 at 100,000, and 1.004 at 10,000,000.</p></div>
+   <div class="panel"><h3>Things to Try</h3><p>Turn on <b>Show ratio</b> and raise N from 1,000 to 10,000,000 to watch the ratio settle near 1. In the grid, start at 1 and press <b>+ 100</b>: the twin pairs thin out, roughly as the prediction says. Why are 3, 5, and 7 the only three primes of the form p, p + 2, p + 4? (One of any three such numbers is a multiple of 3.) In the gaps, compare N = 1,000 with N = 1,000,000: the most common gap is 6, not 2. The calculator version goes up to 100,000; this page goes to 10,000,000.</p></div>
+   <div class="panel" style="grid-column:1/-1"><h3>References</h3><ol class="refs">
+    <li>Brun, V. (1919). La s&eacute;rie 1/5 + 1/7 + 1/11 + 1/13 + 1/17 + 1/19 + 1/29 + 1/31 + 1/41 + 1/43 + 1/59 + 1/61 + &hellip;, o&ugrave; les d&eacute;nominateurs sont &laquo;&nbsp;nombres premiers jumeaux&nbsp;&raquo; est convergente ou finie. <i>Bulletin des Sciences Math&eacute;matiques, 43</i>, 100&ndash;104, 124&ndash;128.</li>
+    <li>Caldwell, C. K. (n.d.). <i>The top twenty: Twin primes</i>. The Prime Pages. <a href="https://t5k.org/top20/page.php?id=1">https://t5k.org/top20/page.php?id=1</a></li>
+    <li>de Polignac, A. (1849). Recherches nouvelles sur les nombres premiers. <i>Comptes Rendus de l&rsquo;Acad&eacute;mie des Sciences, 29</i>, 397&ndash;401.</li>
+    <li>Hardy, G. H., &amp; Littlewood, J. E. (1923). Some problems of &lsquo;Partitio numerorum&rsquo;; III: On the expression of a number as a sum of primes. <i>Acta Mathematica, 44</i>, 1&ndash;70. <a href="https://doi.org/10.1007/BF02403921">https://doi.org/10.1007/BF02403921</a></li>
+    <li>Maynard, J. (2015). Small gaps between primes. <i>Annals of Mathematics, 181</i>(1), 383&ndash;413. <a href="https://doi.org/10.4007/annals.2015.181.1.7">https://doi.org/10.4007/annals.2015.181.1.7</a></li>
+    <li>Polymath, D. H. J. (2014). Variants of the Selberg sieve, and bounded intervals containing many primes. <i>Research in the Mathematical Sciences, 1</i>, Article 12. <a href="https://doi.org/10.1186/s40687-014-0012-7">https://doi.org/10.1186/s40687-014-0012-7</a></li>
+    <li>Zhang, Y. (2014). Bounded gaps between primes. <i>Annals of Mathematics, 179</i>(3), 1121&ndash;1174. <a href="https://doi.org/10.4007/annals.2014.179.3.7">https://doi.org/10.4007/annals.2014.179.3.7</a></li>
+   </ol></div>
+  </div>
+ </div>
+</section>
+
+<footer class="foot band"><div class="wrap">TwinPrimeLab_Claude, version 1.0 (December 18, 2026), from <i>The Statisticles Collection</i>. A matching TwinPrimeLab_Claude program runs on the HP Prime.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color;};
+const fmtN=v=>Number(v).toLocaleString('en-US');
+const fD=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const C2=0.6601618158468696,LIMIT=10000000,GRIDMAX=1e12;
+
+function parseN(s,lo,hi){
+  const t=String(s).replace(/[,\s_]/g,'');
+  if(!/^\d+$/.test(t)) return {err:'Please type a whole number, such as 100000.'};
+  const v=Number(t);
+  if(v<lo||v>hi) return {err:'Please use a whole number from '+fmtN(lo)+' to '+fmtN(hi)+'.'};
+  return {v};
+}
+function isPrime(n){
+  if(n<2)return false;if(n<4)return true;if(n%2===0||n%3===0)return n===2||n===3;
+  for(let d=5;d*d<=n;d+=6){if(n%d===0||n%(d+2)===0)return false;}
+  return true;
+}
+// Hardy-Littlewood: 2*C2*integral from 2 to x of dt/(ln t)^2, Simpson's rule in u = ln t
+function HL(x){
+  if(x<=2)return 0;
+  const a=Math.log(2),b=Math.log(x),n=200,h=(b-a)/n,f=u=>Math.exp(u)/(u*u);
+  let s=f(a)+f(b);for(let k=1;k<n;k++)s+=(k%2?4:2)*f(a+k*h);
+  return 2*C2*s*h/3;
+}
+function setupCanvas(cv){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  return {g,w:r.width,h:r.height};
+}
+
+/* ---------- Sieve up to LIMIT, once ---------- */
+const S=new Uint8Array(LIMIT+1);S[0]=S[1]=1; // 1 = not prime
+for(let i=2;i*i<=LIMIT;i++)if(!S[i])for(let j=i*i;j<=LIMIT;j+=i)S[j]=1;
+const pairsAll=[];for(let p=3;p+2<=LIMIT;p+=2)if(!S[p]&&!S[p+2])pairsAll.push(p);
+const P2=Int32Array.from(pairsAll);
+function pi2(x){let lo=0,hi=P2.length;while(lo<hi){const m=(lo+hi)>>1;if(P2[m]+2<=x)lo=m+1;else hi=m;}return lo;}
+
+/* ---------- Count vs prediction ---------- */
+let N=100000,useLog=false,useRatio=false,CS=null,hov=-1;
+const presets=[100,1000,10000,100000,1000000,10000000];
+$('presets').innerHTML=presets.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('nMax').value=b.dataset.n;updN();});
+
+function updN(){
+  const a=parseN($('nMax').value,10,LIMIT);
+  if(a.err){$('cntE').textContent=a.err;return;}
+  $('cntE').textContent='';N=a.v;
+  let primes=0;for(let i=2;i<=N;i++)if(!S[i])primes++;
+  const c=pi2(N),h=HL(N),last=c?P2[c-1]:0;
+  $('cntS').innerHTML=[
+   ['big','Twin pairs up to '+fmtN(N),fmtN(c)],
+   ['','Predicted',fD(h,1)],
+   ['','Actual / predicted',fD(c/h,3)],
+   ['','Primes up to N',fmtN(primes)],
+   ['','Share of primes in a pair',fD(100*2*c/Math.max(primes,1),1)+'%'],
+   ['big','Largest pair up to N',c?fmtN(last)+' and '+fmtN(last+2):'none']
+  ].map(x=>'<div class="stat '+x[0]+'"><div class="k">'+x[1]+'</div><div class="v">'+x[2]+'</div></div>').join('');
+  buildCount();updPairs(c);updGaps();
+}
+function buildCount(){
+  const M=300,xs=[],cs=[],hs=[];
+  for(let j=0;j<M;j++){
+    const x=useLog?Math.pow(10,1+(Math.log10(N)-1)*j/(M-1)):10+(N-10)*j/(M-1);
+    xs.push(x);cs.push(pi2(x));hs.push(HL(x));
+  }
+  CS={xs,cs,hs};hov=-1;drawCount();
+  $('logB').textContent=useLog?'Linear scale':'Log scale';$('logB').setAttribute('aria-pressed',useLog);
+  $('ratB').textContent=useRatio?'Show counts':'Show ratio';$('ratB').setAttribute('aria-pressed',useRatio);
+}
+function drawCount(){
+  if(!CS)return;
+  const cv=$('cntC'),{g,w,h}=setupCanvas(cv),{xs,cs,hs}=CS,M=xs.length;
+  const L=8,R=w-8,T=22,B=h-22;g.clearRect(0,0,w,h);
+  const X=j=>L+j/(M-1)*(R-L);
+  const top=useRatio?1.5:Math.max(cs[M-1],hs[M-1],1);
+  const Y=v=>B-Math.min(v,top)/top*(B-T);
+  g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(L,B+.5);g.lineTo(R,B+.5);g.stroke();
+  g.font='13px "Libre Franklin",sans-serif';g.fillStyle=css('--muted');
+  g.fillText('x = 10',L,h-5);const e='x = '+fmtN(N)+(useLog?'  (log scale)':'');g.fillText(e,R-g.measureText(e).width,h-5);
+  const tw=css('--twin'),pr=css('--prime');
+  if(useRatio){
+    g.setLineDash([4,4]);g.strokeStyle=css('--cmp');g.beginPath();g.moveTo(L,Y(1));g.lineTo(R,Y(1));g.stroke();g.setLineDash([]);
+    g.fillText('ratio 1 (count = prediction)',L,Y(1)-6);
+    g.strokeStyle=pr;g.lineWidth=2.4;g.beginPath();
+    for(let j=0;j<M;j++){const r=hs[j]>0?cs[j]/hs[j]:0;j?g.lineTo(X(j),Y(r)):g.moveTo(X(j),Y(r));}g.stroke();
+    g.fillStyle=css('--muted');g.fillText('actual count / predicted count, from 0 to 1.5',L,14);
+  }else{
+    g.strokeStyle=tw;g.lineWidth=2.4;g.beginPath();for(let j=0;j<M;j++)j?g.lineTo(X(j),Y(hs[j])):g.moveTo(X(j),Y(hs[j]));g.stroke();
+    g.strokeStyle=pr;g.lineWidth=2.4;g.beginPath();
+    for(let j=0;j<M;j++){if(j){g.lineTo(X(j),Y(cs[j-1]));g.lineTo(X(j),Y(cs[j]));}else g.moveTo(X(j),Y(cs[j]));}g.stroke();
+    g.fillStyle=css('--muted');g.fillText(fmtN(Math.round(top))+' pairs',L,14);
+    const lx=R-230,ly=B-12;g.fillStyle=pr;g.fillRect(lx,ly-8,14,4);g.fillStyle=css('--ink');g.fillText('actual count',lx+20,ly-2);
+    g.fillStyle=tw;g.fillRect(lx+110,ly-8,14,4);g.fillStyle=css('--ink');g.fillText('predicted',lx+130,ly-2);
+  }
+  if(hov>=0){g.strokeStyle=css('--ink');g.lineWidth=1;g.beginPath();g.moveTo(X(hov),T);g.lineTo(X(hov),B);g.stroke();}
+  cv._X={L,R,M};
+}
+function hoverCount(e){
+  if(!CS||!$('cntC')._X)return;
+  const r=$('cntC').getBoundingClientRect(),{L,R,M}=$('cntC')._X;
+  const j=Math.max(0,Math.min(M-1,Math.round((e.clientX-r.left-L)/(R-L)*(M-1))));
+  hov=j;const x=Math.floor(CS.xs[j]);
+  $('cntR').textContent='Up to '+fmtN(x)+': '+fmtN(pi2(x))+' twin pairs, '+fD(HL(x),1)+' predicted, ratio '+fD(HL(x)>0?pi2(x)/HL(x):0,3)+'.';
+  drawCount();
+}
+$('cntC').addEventListener('pointermove',hoverCount);
+$('cntC').addEventListener('pointerdown',e=>{$('cntC').setPointerCapture(e.pointerId);hoverCount(e);});
+$('nMax').addEventListener('change',updN);
+$('nMax').addEventListener('keydown',e=>{if(e.key==='Enter')updN();});
+$('logB').addEventListener('click',()=>{useLog=!useLog;buildCount();});
+$('ratB').addEventListener('click',()=>{useRatio=!useRatio;buildCount();});
+
+/* ---------- Pair list ---------- */
+function updPairs(c){
+  const show=c<=2000?Array.from(P2.subarray(0,c)):Array.from(P2.subarray(c-500,c));
+  $('pairN').textContent=c<=2000?'All '+fmtN(c)+' twin pairs up to '+fmtN(N)+'.':'There are '+fmtN(c)+' twin pairs up to '+fmtN(N)+'. Here are the largest 500.';
+  $('pairL').innerHTML=show.map(p=>'<span>'+fmtN(p)+', '+fmtN(p+2)+'</span>').join('');
+}
+
+/* ---------- Number grid ---------- */
+let gS=1;
+function drawGrid(){
+  const fl=[];for(let k=-2;k<102;k++)fl.push(isPrime(gS+k));
+  let np=0,nt=0,html='';
+  for(let k=0;k<100;k++){
+    const v=gS+k,p=fl[k+2],t=p&&(fl[k]||fl[k+4]);
+    if(p)np++;if(p&&fl[k+4]&&k<=97)nt++;
+    html+='<div class="'+(t?'t':p?'p':'')+'" title="'+fmtN(v)+'">'+fmtN(v)+'</div>';
+  }
+  $('gridG').innerHTML=html;
+  const mid=Math.max(gS+50,3),ex=2*C2*100/Math.log(mid)**2;
+  $('gridN').textContent=fmtN(gS)+' to '+fmtN(gS+99)+': '+fmtN(np)+' primes and '+fmtN(nt)+' twin pair'+(nt===1?'':'s')+'. Hardy and Littlewood expect about '+fD(ex,1)+' pairs in a block of 100 here.';
+  $('gridS').value=String(gS);
+}
+function setGrid(v){gS=Math.max(1,Math.min(GRIDMAX-99,10*Math.floor((v-1)/10)+1));$('gridE').textContent='';drawGrid();}
+$('gridS').addEventListener('change',()=>{const a=parseN($('gridS').value,1,GRIDMAX-99);if(a.err){$('gridE').textContent=a.err;return;}setGrid(a.v);});
+$('gridS').addEventListener('keydown',e=>{if(e.key==='Enter')$('gridS').dispatchEvent(new Event('change'));});
+$('gPrev').addEventListener('click',()=>setGrid(gS-100));
+$('gNext').addEventListener('click',()=>setGrid(gS+100));
+$('gJump').addEventListener('click',()=>{
+  let p=gS+100;if(p%2===0)p++;
+  const stop=p+5000000;
+  while(p<stop&&!(isPrime(p)&&isPrime(p+2)))p+=2;
+  if(p>=stop){$('gridE').textContent='No pair found in the next 5,000,000 numbers.';return;}
+  if(p+2>GRIDMAX){$('gridE').textContent='The grid stops at 1,000,000,000,000.';return;}
+  setGrid(p);
+});
+
+/* ---------- Gaps ---------- */
+let GP=null,gHov=-1;
+function updGaps(){
+  const cnt=[];let prev=0,tot=0,sum=0,sq=0,big=0,bigAt=0;
+  for(let p=3;p<=N;p+=2){if(S[p])continue;if(prev){const d=p-prev,k=d/2;cnt[k]=(cnt[k]||0)+1;tot++;sum+=d;sq+=d*d;if(d>big){big=d;bigAt=prev;}}prev=p;}
+  const nb=Math.max(1,big/2),c=[];for(let k=1;k<=nb;k++)c.push(cnt[k]||0);
+  const mean=sum/Math.max(tot,1),sd=tot>1?Math.sqrt((sq-tot*mean*mean)/(tot-1)):0;
+  const pos=q=>{let cum=0;for(let k=0;k<nb;k++){cum+=c[k];if(cum>=q)return 2*(k+1);}return 0;};
+  const med=tot?(pos(Math.floor((tot+1)/2))+pos(Math.floor(tot/2)+1))/2:0;
+  let mk=0;for(let k=1;k<nb;k++)if(c[k]>c[mk])mk=k;
+  GP={c,tot,mean,sd,med,big,bigAt,mk};gHov=-1;
+  $('gapF').innerHTML=[['Gaps up to '+fmtN(N),fmtN(tot)],['Mean gap',fD(mean,1)],['Median gap',fD(med,1)],['Standard deviation',fD(sd,1)],['Gaps of 2 (twin pairs)',fmtN(c[0]),1],['Most common gap',fmtN(2*(mk+1))+' ('+fmtN(c[mk])+')'],['Largest gap',fmtN(big)+' after '+fmtN(bigAt)],['ln N',fD(Math.log(N),1)]]
+   .map(x=>'<div class="fig'+(x[2]?' hot':'')+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>').join('');
+  $('gapN').textContent=tot<2?'':(mean>med?'The mean gap ('+fD(mean,1)+') is above the median ('+fD(med,1)+'): the gaps are skewed to the right, with a long tail of rare, long gaps. ':'')+'The mean gap is close to ln N ('+fD(Math.log(N),1)+'), as the prime number theorem predicts.';
+  drawGaps();
+}
+function drawGaps(){
+  if(!GP)return;
+  const cv=$('gapC'),{g,w,h}=setupCanvas(cv),{c}=GP,nb=c.length;
+  g.clearRect(0,0,w,h);
+  const L=8,R=w-8,T=20,B=h-22,W=(R-L)/nb,big=Math.max(...c,1);
+  g.font='13px "Libre Franklin",sans-serif';g.fillStyle=css('--muted');
+  g.fillText('tallest bar: '+fmtN(big)+' gaps',L,13);
+  const step=W<14?(W<6?20:10):(W<30?4:2);
+  for(let k=0;k<nb;k++){const gp=2*(k+1);if(gp===2||gp%step===0){const t=String(gp);g.fillText(t,L+k*W+W/2-g.measureText(t).width/2,h-5);}}
+  const tw=css('--twin'),pr=css('--prime');
+  for(let k=0;k<nb;k++){const bh=c[k]/big*(B-T);g.fillStyle=k===0?tw:pr;g.fillRect(L+k*W+(W>3?1:0),B-bh,Math.max(1,W-(W>3?2:0)),bh);}
+  if(gHov>=0){g.strokeStyle=css('--ink');g.lineWidth=1.5;g.strokeRect(L+gHov*W+.5,T,Math.max(1,W-1),B-T);}
+  cv._X={L,R,nb};
+}
+function hoverGap(e){
+  if(!GP||!$('gapC')._X)return;const r=$('gapC').getBoundingClientRect(),{L,R,nb}=$('gapC')._X;
+  const k=Math.max(0,Math.min(nb-1,Math.floor((e.clientX-r.left-L)/(R-L)*nb)));
+  gHov=k;$('gapR').textContent='Gap '+fmtN(2*(k+1))+': '+fmtN(GP.c[k])+' times ('+fD(100*GP.c[k]/Math.max(GP.tot,1),1)+'% of all gaps).';drawGaps();
+}
+$('gapC').addEventListener('pointermove',hoverGap);
+$('gapC').addEventListener('pointerdown',e=>{$('gapC').setPointerCapture(e.pointerId);hoverGap(e);});
+
+const redraw=()=>{drawCount();drawGaps();};
+const ro=new ResizeObserver(redraw);ro.observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+updN();drawGrid();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

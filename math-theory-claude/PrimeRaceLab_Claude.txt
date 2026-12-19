@@ -1,0 +1,814 @@
+// PrimeRaceLab_Claude -- prime number races and Chebyshev's bias
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing PrimeRaceLab_Claude without parentheses (PrimeRaceLab_Claude()
+// gives a Syntax Error on the Home screen) or from the Program Catalog.
+// The main menu offers five screens:
+//   1. The Race Mod 4: primes of the form 4k + 1 against 4k + 3. Plots the
+//      lead (count of 4k + 3 minus count of 4k + 1) as x grows, with the
+//      share of x where each side is ahead. Zoom shows 26,800 to 26,950,
+//      where the 4k + 1 primes lead for the first time.
+//   2. The Race Mod 10: primes ending in 1, 3, 7, and 9. Plots each count
+//      minus one quarter of the total, with the share of x each digit leads.
+//   3. Last-Digit Test: a chi-square goodness-of-fit test of the counts
+//      against equal shares (mod 10 with df = 3, or mod 4 with df = 1).
+//   4. Neighbor Pairs: a 4 x 4 table of the last digit of each prime against
+//      the last digit of the next prime, with a chi-square test against
+//      equal shares (df = 15). Repeats are rarer than 1 in 4.
+//   5. About the Races: what the races are, what is proven, and what is not.
+//
+// Input limits (demo values for students):
+//   N from 100 to 100,000. There are 9,592 primes up to 100,000, and lists
+//   on the Prime hold at most 10,000 items. The sieve works in blocks of
+//   10,000 numbers and runs again only when N changes.
+//
+// Results left for later use from Home:
+//   PR_N       the last N used
+//   PR_Primes  every prime up to PR_N, as a list (2, 3, 5, 7, 11, ...)
+//   PR_NumP    the number of primes up to PR_N
+//   PR_Mod4    {count of 4k + 1 primes, count of 4k + 3 primes}
+//   PR_Mod10   {count ending in 1, in 3, in 7, in 9}
+//   PR_Pairs   16 counts of neighbor pairs, row by row: 1->1, 1->3, 1->7,
+//              1->9, 3->1, ..., 9->9 (last digit of p -> of the next prime)
+//   PR_Lead4   percent of x from 2 to PR_N where {3s lead, 1s lead, tie}
+//   PR_Lead10  percent of x where {1, 3, 7, 9 leads alone, tie for first}
+//   PR_First1  the first x where the 4k + 1 primes lead (0 if none up to N)
+
+EXPORT PR_N:=0;
+EXPORT PR_Primes:={};
+EXPORT PR_NumP:=0;
+EXPORT PR_Mod4:={0,0};
+EXPORT PR_Mod10:={0,0,0,0};
+EXPORT PR_Pairs:={};
+EXPORT PR_Lead4:={0,0,0};
+EXPORT PR_Lead10:={0,0,0,0,0};
+EXPORT PR_First1:=0;
+
+// ---------------------------------------------------------------
+// PRFmt: a whole number as text with comma separators (4808 -> "4,808").
+// Built digit by digit so the calculator's display mode cannot change it.
+PRFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF ROUND(numVal,0)<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// PRFmtD: a number as text with nDec decimal places
+// (0.15412, 3 -> "0.154"; 1120.78, 1 -> "1,120.8").
+PRFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, whole, frac, fracStr, kk, sgn;
+  sgn:="";
+  scl:=ROUND(ABS(numVal)*10^nDec,0);
+  IF numVal<0 AND scl>0 THEN sgn:="-"; END;
+  whole:=IP(scl/10^nDec);
+  frac:=scl-whole*10^nDec;
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(frac MOD 10))+fracStr;
+    frac:=IP(frac/10);
+  END;
+  RETURN sgn+PRFmt(whole)+"."+fracStr;
+END;
+
+// PRPct: a percent as text. Small values get 3 decimals so that a
+// tiny lead (such as 0.002%) does not show as 0.
+PRPct(pctVal)
+BEGIN
+  IF pctVal==0 THEN RETURN "0"; END;
+  IF pctVal<0.1 THEN RETURN PRFmtD(pctVal,3); END;
+  RETURN PRFmtD(pctVal,2);
+END;
+
+// PRPval: a p-value as text ("< 0.001" when it is very small).
+PRPval(pVal)
+BEGIN
+  IF pVal<0.001 THEN RETURN "< 0.001"; END;
+  RETURN "= "+PRFmtD(pVal,3);
+END;
+
+// PRTitle: clears the screen and draws the title bar.
+PRTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// PRBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+PRBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// PRWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112).
+PRWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// PRAskN: asks for N; returns 0 if cancelled or invalid.
+PRAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT(tmpN,titleTxt,"N = ","A whole number from 100 to 100,000",100000);
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<100 OR tmpN>100000 THEN
+    MSGBOX("Please enter a whole number from 100 to 100,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// PRIsPrime: 1 if nVal is prime, 0 if not (trial division by odd numbers).
+PRIsPrime(nVal)
+BEGIN
+  LOCAL dv;
+  IF nVal<2 THEN RETURN 0; END;
+  IF nVal<4 THEN RETURN 1; END;
+  IF (nVal MOD 2)==0 THEN RETURN 0; END;
+  dv:=3;
+  WHILE dv*dv<=nVal DO
+    IF (nVal MOD dv)==0 THEN RETURN 0; END;
+    dv:=dv+2;
+  END;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// PRStats: one pass through PR_Primes to fill PR_Mod4, PR_Mod10,
+// PR_Pairs, PR_Lead4, PR_Lead10, and PR_First1.
+// Between one prime and the next the counts do not change, so each prime
+// stands for the whole stretch of x up to the next prime (its "weight").
+PRStats()
+BEGIN
+  LOCAL digIx, m1, m3, c10, pairL, l4, l10, first1;
+  LOCAL lastIx;
+  LOCAL kk, pp, ix, ww, dd, best, nBest, bestIx;
+  LOCAL jj, totX;
+  // position of a last digit in the list {1, 3, 7, 9}; 0 for 2 and 5
+  digIx:={1,0,2,0,0,0,3,0,4};
+  m1:=0; m3:=0;
+  c10:={0,0,0,0};
+  pairL:=MAKELIST(0,kk,1,16,1);
+  l4:={0,0,0};
+  l10:={0,0,0,0,0};
+  first1:=0;
+  lastIx:=0;
+  FOR kk FROM 1 TO PR_NumP DO
+    pp:=PR_Primes(kk);
+    IF (pp MOD 4)==1 THEN m1:=m1+1; END;
+    IF (pp MOD 4)==3 THEN m3:=m3+1; END;
+    ix:=digIx(pp MOD 10);
+    IF ix>0 THEN
+      c10(ix):=c10(ix)+1;
+      IF lastIx>0 THEN
+        pairL(4*(lastIx-1)+ix):=pairL(4*(lastIx-1)+ix)+1;
+      END;
+      lastIx:=ix;
+    END;
+    // weight: how many whole numbers x share these counts
+    IF kk<PR_NumP THEN
+      ww:=PR_Primes(kk+1)-pp;
+    ELSE
+      ww:=PR_N+1-pp;
+    END;
+    // mod 4: who is ahead?
+    dd:=m3-m1;
+    IF dd>0 THEN l4(1):=l4(1)+ww; END;
+    IF dd<0 THEN
+      l4(2):=l4(2)+ww;
+      IF first1==0 THEN first1:=pp; END;
+    END;
+    IF dd==0 THEN l4(3):=l4(3)+ww; END;
+    // mod 10: is one digit alone in first place?
+    best:=c10(1); bestIx:=1;
+    FOR jj FROM 2 TO 4 DO
+      IF c10(jj)>best THEN best:=c10(jj); bestIx:=jj; END;
+    END;
+    nBest:=0;
+    FOR jj FROM 1 TO 4 DO
+      IF c10(jj)==best THEN nBest:=nBest+1; END;
+    END;
+    IF nBest==1 THEN
+      l10(bestIx):=l10(bestIx)+ww;
+    ELSE
+      l10(5):=l10(5)+ww;
+    END;
+  END;
+  // x runs over the whole numbers 2, 3, ..., PR_N
+  totX:=PR_N-1;
+  PR_Mod4:={m1,m3};
+  PR_Mod10:=c10;
+  PR_Pairs:=pairL;
+  PR_Lead4:=l4*100/totX;
+  PR_Lead10:=l10*100/totX;
+  PR_First1:=first1;
+END;
+
+// PRSieve: finds every prime up to nMax with a sieve of Eratosthenes,
+// working on odd numbers in blocks of 10,000 numbers (5,000 odd numbers),
+// then fills PR_N, PR_Primes, PR_NumP and calls PRStats.
+PRSieve(nMax)
+BEGIN
+  LOCAL baseL, pp, segLen, lowV, highV, flagL, kk, mm;
+  LOCAL idx, primeL, nP;
+  PRTitle("PrimeRaceLab_Claude");
+  TEXTOUT_P("Working: sieving the numbers up to "+PRFmt(nMax)+"...",8,110,1,RGB(0,0,0));
+  // odd primes up to the square root of nMax, by trial division
+  baseL:={};
+  FOR pp FROM 3 TO IP(SQRT(nMax)) STEP 2 DO
+    IF PRIsPrime(pp)==1 THEN baseL(SIZE(baseL)+1):=pp; END;
+  END;
+  // room for 9,600 primes (there are 9,592 up to 100,000)
+  primeL:=MAKELIST(0,kk,1,9600,1);
+  primeL(1):=2;
+  nP:=1;
+  segLen:=5000;
+  lowV:=3;
+  WHILE lowV<=nMax DO
+    highV:=MIN(lowV+2*(segLen-1),nMax);
+    flagL:=MAKELIST(1,kk,1,segLen,1);
+    // cross out the odd multiples of each base prime in this block
+    FOR kk FROM 1 TO SIZE(baseL) DO
+      pp:=baseL(kk);
+      mm:=CEILING(lowV/pp)*pp;
+      IF mm<pp*pp THEN mm:=pp*pp; END;
+      IF (mm MOD 2)==0 THEN mm:=mm+pp; END;
+      WHILE mm<=highV DO
+        flagL((mm-lowV)/2+1):=0;
+        mm:=mm+2*pp;
+      END;
+    END;
+    // read off the primes in this block, in order
+    FOR idx FROM 1 TO IP((highV-lowV)/2)+1 DO
+      IF flagL(idx)==1 THEN
+        nP:=nP+1;
+        primeL(nP):=lowV+2*(idx-1);
+      END;
+    END;
+    lowV:=lowV+2*segLen;
+  END;
+  PR_Primes:=SUB(primeL,1,nP);
+  PR_NumP:=nP;
+  PR_N:=nMax;
+  TEXTOUT_P("Working: counting the races...",8,125,1,RGB(0,0,0));
+  PRStats();
+END;
+
+// PREnsure: runs the sieve only when N has changed.
+PREnsure(nMax)
+BEGIN
+  IF nMax<>PR_N OR PR_NumP==0 THEN PRSieve(nMax); END;
+END;
+
+// PRColEnd: the right edge (largest x) of plot column cc out of nCol,
+// for x from xLo to xHi on a linear or a log scale.
+PRColEnd(cc, nCol, xLo, xHi, useLog)
+BEGIN
+  IF useLog==1 THEN RETURN xLo*(xHi/xLo)^(cc/nCol); END;
+  RETURN xLo+(xHi-xLo)*cc/nCol;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: The Race Mod 4.  The lead is (number of 4k + 3 primes up to x)
+// minus (number of 4k + 1 primes up to x).  Red above the gray zero line:
+// the 3s are ahead.  Blue below it: the 1s are ahead.  Each screen column
+// shows the lowest and highest lead in its stretch of x, so even a lead
+// that lasts for two numbers shows up.
+PRRace4()
+BEGIN
+  LOCAL nMax, useLog, zoomOn, act, newN, nCol, mnL, mxL;
+  LOCAL xLo, xHi;
+  LOCAL cc, xe, ptr, dd, mnV, mxV, pp, topV;
+  LOCAL yZero, yA, yB, xp, scTxt, firstTxt;
+  nMax:=MAX(PR_N,100);
+  IF PR_N==0 THEN nMax:=100000; END;
+  useLog:=0; zoomOn:=0;
+  nCol:=300;
+  act:=0;
+  WHILE act<>6 DO
+    IF zoomOn==1 THEN nMax:=MAX(nMax,27000); END;
+    PREnsure(nMax);
+    IF zoomOn==1 THEN
+      xLo:=26800; xHi:=26950;
+    ELSE
+      xLo:=2; xHi:=PR_N;
+    END;
+    mnL:=MAKELIST(0,cc,1,nCol,1);
+    mxL:=MAKELIST(0,cc,1,nCol,1);
+    ptr:=1; dd:=0;
+    // run the race up to the left edge of the plot
+    WHILE ptr<=PR_NumP AND PR_Primes(MIN(ptr,PR_NumP))<=xLo DO
+      pp:=PR_Primes(ptr);
+      IF (pp MOD 4)==1 THEN dd:=dd-1; END;
+      IF (pp MOD 4)==3 THEN dd:=dd+1; END;
+      ptr:=ptr+1;
+    END;
+    // then one screen column at a time
+    FOR cc FROM 1 TO nCol DO
+      xe:=PRColEnd(cc,nCol,xLo,xHi,useLog*(1-zoomOn));
+      mnV:=dd; mxV:=dd;
+      WHILE ptr<=PR_NumP AND PR_Primes(MIN(ptr,PR_NumP))<=xe DO
+        pp:=PR_Primes(ptr);
+        IF (pp MOD 4)==1 THEN dd:=dd-1; END;
+        IF (pp MOD 4)==3 THEN dd:=dd+1; END;
+        mnV:=MIN(mnV,dd); mxV:=MAX(mxV,dd);
+        ptr:=ptr+1;
+      END;
+      mnL(cc):=mnV; mxL(cc):=mxV;
+    END;
+    topV:=1;
+    FOR cc FROM 1 TO nCol DO
+      topV:=MAX(topV,MAX(ABS(mnL(cc)),ABS(mxL(cc))));
+    END;
+
+    PRTitle("PrimeRaceLab_Claude: The Race Mod 4");
+    TEXTOUT_P("4k+1: "+PRFmt(PR_Mod4(1))+"   4k+3: "+PRFmt(PR_Mod4(2))+"   up to "+PRFmt(PR_N),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Ahead: 3s "+PRPct(PR_Lead4(1))+"% of x, 1s "+PRPct(PR_Lead4(2))+"%, tied "+PRPct(PR_Lead4(3))+"%",4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    yZero:=122;
+    LINE_P(6,yZero,314,yZero,RGB(150,150,150));
+    FOR cc FROM 1 TO nCol DO
+      xp:=9+cc;
+      IF mxL(cc)>0 THEN
+        yA:=IP(yZero-MAX(mnL(cc),0)/topV*74);
+        yB:=IP(yZero-mxL(cc)/topV*74);
+        LINE_P(xp,yA,xp,yB,RGB(200,0,0));
+      END;
+      IF mnL(cc)<0 THEN
+        yA:=IP(yZero-MIN(mxL(cc),0)/topV*74);
+        yB:=IP(yZero-mnL(cc)/topV*74);
+        // at least 6 pixels deep (and 3 wide in the full view), so a short lead by the 1s shows
+        yB:=MAX(yB,yZero+6);
+        IF zoomOn==1 THEN LINE_P(xp,yA,xp,yB,RGB(0,70,200)); ELSE RECT_P(xp-1,yA,xp+1,yB,RGB(0,70,200),RGB(0,70,200)); END;
+      END;
+    END;
+    TEXTOUT_P("+"+PRFmt(topV),8,47,1,RGB(90,90,90));
+    TEXTOUT_P("-"+PRFmt(topV),8,186,1,RGB(90,90,90));
+    TEXTOUT_P("Red: 3s ahead   Blue: 1s ahead",150,186,1,RGB(60,60,60));
+    IF PR_First1>0 THEN
+      firstTxt:="1s first lead at "+PRFmt(PR_First1);
+    ELSE
+      firstTxt:="1s never lead up to N";
+    END;
+    IF zoomOn==1 THEN
+      scTxt:="x from 26,800 to 26,950.  ";
+    ELSE
+      IF useLog==1 THEN
+        scTxt:="x to "+PRFmt(PR_N)+", log.  ";
+      ELSE
+        scTxt:="x to "+PRFmt(PR_N)+", linear.  ";
+      END;
+    END;
+    TEXTOUT_P(scTxt+firstTxt,4,204,1,RGB(60,60,60));
+    IF zoomOn==1 THEN
+      PRBar({"New","","Full","","","Exit"});
+    ELSE
+      IF useLog==1 THEN
+        PRBar({"New","Linear","Zoom","","","Exit"});
+      ELSE
+        PRBar({"New","Log","Zoom","","","Exit"});
+      END;
+    END;
+    act:=PRWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=PRAskN("The Race Mod 4",nMax);
+      IF newN>0 THEN nMax:=newN; zoomOn:=0; END;
+    END;
+    IF act==2 AND zoomOn==0 THEN useLog:=1-useLog; END;
+    IF act==3 THEN zoomOn:=1-zoomOn; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: The Race Mod 10.  Four lines, one per last digit: the count
+// of primes ending in that digit up to x, minus one quarter of all four
+// counts.  A line above zero is ahead of its fair share.
+PRRace10()
+BEGIN
+  LOCAL nMax, useLog, act, newN, nCol, v1, v3, v7;
+  LOCAL v9, xLo, xHi;
+  LOCAL cc, xe, ptr, cL, pp, dg, avg, topV;
+  LOCAL yZero, colL, kk, devL, scTxt;
+  LOCAL xa, xb, yA, yB, digTxt;
+  nMax:=MAX(PR_N,100);
+  IF PR_N==0 THEN nMax:=100000; END;
+  useLog:=0;
+  nCol:=150;
+  colL:={RGB(0,70,200),RGB(200,0,0),RGB(230,120,0),RGB(0,140,60)};
+  digTxt:={"1","3","7","9"};
+  act:=0;
+  WHILE act<>6 DO
+    PREnsure(nMax);
+    xLo:=2; xHi:=PR_N;
+    v1:=MAKELIST(0,cc,1,nCol,1);
+    v3:=MAKELIST(0,cc,1,nCol,1);
+    v7:=MAKELIST(0,cc,1,nCol,1);
+    v9:=MAKELIST(0,cc,1,nCol,1);
+    cL:={0,0,0,0};
+    ptr:=1;
+    FOR cc FROM 1 TO nCol DO
+      xe:=PRColEnd(cc,nCol,xLo,xHi,useLog);
+      WHILE ptr<=PR_NumP AND PR_Primes(MIN(ptr,PR_NumP))<=xe DO
+        pp:=PR_Primes(ptr);
+        dg:=pp MOD 10;
+        IF dg==1 THEN cL(1):=cL(1)+1; END;
+        IF dg==3 THEN cL(2):=cL(2)+1; END;
+        IF dg==7 THEN cL(3):=cL(3)+1; END;
+        IF dg==9 THEN cL(4):=cL(4)+1; END;
+        ptr:=ptr+1;
+      END;
+      avg:=(cL(1)+cL(2)+cL(3)+cL(4))/4;
+      v1(cc):=cL(1)-avg;
+      v3(cc):=cL(2)-avg;
+      v7(cc):=cL(3)-avg;
+      v9(cc):=cL(4)-avg;
+    END;
+    topV:=1;
+    FOR cc FROM 1 TO nCol DO
+      topV:=MAX(topV,MAX(MAX(ABS(v1(cc)),ABS(v3(cc))),MAX(ABS(v7(cc)),ABS(v9(cc)))));
+    END;
+
+    PRTitle("PrimeRaceLab_Claude: The Race Mod 10");
+    TEXTOUT_P("Ending in 1: "+PRFmt(PR_Mod10(1))+"  3: "+PRFmt(PR_Mod10(2))+"  7: "+PRFmt(PR_Mod10(3))+"  9: "+PRFmt(PR_Mod10(4)),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("% of x in front: 1 "+PRPct(PR_Lead10(1))+"  3 "+PRPct(PR_Lead10(2))+"  7 "+PRPct(PR_Lead10(3))+"  9 "+PRPct(PR_Lead10(4)),4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    yZero:=122;
+    LINE_P(6,yZero,314,yZero,RGB(150,150,150));
+    FOR kk FROM 1 TO 4 DO
+      IF kk==1 THEN devL:=v1; END;
+      IF kk==2 THEN devL:=v3; END;
+      IF kk==3 THEN devL:=v7; END;
+      IF kk==4 THEN devL:=v9; END;
+      FOR cc FROM 2 TO nCol DO
+        xa:=8+2*(cc-1);
+        xb:=8+2*cc;
+        yA:=IP(yZero-devL(cc-1)/topV*72);
+        yB:=IP(yZero-devL(cc)/topV*72);
+        LINE_P(xa,yA,xb,yB,colL(kk));
+      END;
+      TEXTOUT_P(digTxt(kk),250+12*kk,47,1,colL(kk));
+    END;
+    TEXTOUT_P("+"+PRFmtD(topV,1),8,47,1,RGB(90,90,90));
+    TEXTOUT_P("-"+PRFmtD(topV,1),8,186,1,RGB(90,90,90));
+    TEXTOUT_P("Count minus 1/4 of the total",120,186,1,RGB(60,60,60));
+    IF useLog==1 THEN scTxt:="log"; ELSE scTxt:="linear"; END;
+    TEXTOUT_P("Tied for first: "+PRPct(PR_Lead10(5))+"% of x.  x to "+PRFmt(PR_N)+", "+scTxt,4,204,1,RGB(60,60,60));
+    IF useLog==1 THEN
+      PRBar({"New","Linear","","","","Exit"});
+    ELSE
+      PRBar({"New","Log","","","","Exit"});
+    END;
+    act:=PRWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=PRAskN("The Race Mod 10",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+    IF act==2 THEN useLog:=1-useLog; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: Last-Digit Test.  Chi-square goodness of fit against equal
+// shares: X2 = sum of (observed - expected)^2 / expected,
+// p = 1 - CHISQUARE_CDF(df, X2).
+PRTest()
+BEGIN
+  LOCAL nMax, useMod4, act, newN, obsL, labL, nK, totO;
+  LOCAL expV, chiV, dfV;
+  LOCAL pVal, kk, slotW, barW, xa, yTop, topV, yExp;
+  LOCAL contrib, rowY;
+  nMax:=MAX(PR_N,100);
+  IF PR_N==0 THEN nMax:=100000; END;
+  useMod4:=0;
+  act:=0;
+  WHILE act<>6 DO
+    PREnsure(nMax);
+    IF useMod4==1 THEN
+      obsL:=PR_Mod4; labL:={"4k+1","4k+3"};
+    ELSE
+      obsL:=PR_Mod10; labL:={"1","3","7","9"};
+    END;
+    nK:=SIZE(obsL);
+    totO:=0;
+    FOR kk FROM 1 TO nK DO totO:=totO+obsL(kk); END;
+    expV:=totO/nK;
+    chiV:=0;
+    FOR kk FROM 1 TO nK DO chiV:=chiV+(obsL(kk)-expV)^2/expV; END;
+    dfV:=nK-1;
+    pVal:=1-CHISQUARE_CDF(dfV,chiV);
+
+    IF useMod4==1 THEN
+      PRTitle("PrimeRaceLab_Claude: Test Mod 4");
+      TEXTOUT_P("Odd primes up to "+PRFmt(PR_N)+": "+PRFmt(totO),4,20,1,RGB(0,0,0));
+    ELSE
+      PRTitle("PrimeRaceLab_Claude: Last-Digit Test");
+      TEXTOUT_P("Primes up to "+PRFmt(PR_N)+" ending in 1, 3, 7, 9: "+PRFmt(totO),4,20,1,RGB(0,0,0));
+    END;
+    TEXTOUT_P("Chi-square = "+PRFmtD(chiV,3)+", df = "+PRFmt(dfV)+", p "+PRPval(pVal),4,32,1,RGB(0,0,150));
+    // bars: observed counts, gray line at the expected count
+    RECT_P(4,44,316,118,RGB(160,160,160),RGB(248,248,248));
+    topV:=expV;
+    FOR kk FROM 1 TO nK DO topV:=MAX(topV,obsL(kk)); END;
+    topV:=topV*1.1;
+    slotW:=IP(300/nK);
+    barW:=IP(slotW*0.5);
+    FOR kk FROM 1 TO nK DO
+      xa:=10+(kk-1)*slotW+IP((slotW-barW)/2);
+      yTop:=IP(116-obsL(kk)/topV*66);
+      RECT_P(xa,yTop,xa+barW,116,RGB(0,50,150),RGB(90,140,220));
+      TEXTOUT_P(labL(kk),xa+2,105,1,RGB(255,255,255));
+    END;
+    yExp:=IP(116-expV/topV*66);
+    LINE_P(6,yExp,314,yExp,RGB(200,0,0));
+    TEXTOUT_P("Red line: expected "+PRFmtD(expV,1),8,47,1,RGB(200,0,0));
+    // table
+    TEXTOUT_P("Class",8,122,1,RGB(90,90,90));
+    TEXTOUT_P("Observed",70,122,1,RGB(90,90,90));
+    TEXTOUT_P("Expected",150,122,1,RGB(90,90,90));
+    TEXTOUT_P("(O-E)^2/E",235,122,1,RGB(90,90,90));
+    FOR kk FROM 1 TO nK DO
+      rowY:=122+12*kk;
+      contrib:=(obsL(kk)-expV)^2/expV;
+      TEXTOUT_P(labL(kk),8,rowY,1,RGB(0,0,0));
+      TEXTOUT_P(PRFmt(obsL(kk)),70,rowY,1,RGB(0,0,0));
+      TEXTOUT_P(PRFmtD(expV,1),150,rowY,1,RGB(0,0,0));
+      TEXTOUT_P(PRFmtD(contrib,3),235,rowY,1,RGB(0,0,0));
+    END;
+    IF pVal>=0.05 THEN
+      TEXTOUT_P("p >= 0.05: no evidence against equal shares.",4,190,1,RGB(0,110,0));
+    ELSE
+      TEXTOUT_P("p < 0.05: evidence against equal shares.",4,190,1,RGB(190,0,0));
+    END;
+    TEXTOUT_P("Even so, one class is nearly always ahead.",4,204,1,RGB(60,60,60));
+    IF useMod4==1 THEN
+      PRBar({"Mod 10","New","","","","Exit"});
+    ELSE
+      PRBar({"Mod 4","New","","","","Exit"});
+    END;
+    act:=PRWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN useMod4:=1-useMod4; END;
+    IF act==2 THEN
+      newN:=PRAskN("Last-Digit Test",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Neighbor Pairs.  Rows: last digit of a prime p.  Columns: last
+// digit of the next prime after p.  The diagonal (pink) is a repeat.
+// Chi-square test against equal shares (1/16 each), df = 15.
+PRPairs()
+BEGIN
+  LOCAL nMax, usePct, act, newN, digTxt, totP, expV, chiV;
+  LOCAL pVal, kk, rr, cc;
+  LOCAL rowSum, repN, cellV, xa, ya, txC, txt;
+  nMax:=MAX(PR_N,100);
+  IF PR_N==0 THEN nMax:=100000; END;
+  usePct:=0;
+  digTxt:={"1","3","7","9"};
+  act:=0;
+  WHILE act<>6 DO
+    PREnsure(nMax);
+    totP:=0; repN:=0;
+    FOR kk FROM 1 TO 16 DO totP:=totP+PR_Pairs(kk); END;
+    FOR kk FROM 1 TO 4 DO repN:=repN+PR_Pairs(5*kk-4); END;
+    expV:=totP/16;
+    chiV:=0;
+    FOR kk FROM 1 TO 16 DO chiV:=chiV+(PR_Pairs(kk)-expV)^2/expV; END;
+    pVal:=1-CHISQUARE_CDF(15,chiV);
+
+    PRTitle("PrimeRaceLab_Claude: Neighbor Pairs");
+    TEXTOUT_P(PRFmt(totP)+" neighbor pairs up to "+PRFmt(PR_N)+".",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Repeats: "+PRFmtD(100*repN/MAX(totP,1),1)+"% of pairs. Equal shares give 25%.",4,32,1,RGB(0,0,0));
+    TEXTOUT_P("Next prime ends in:",120,48,1,RGB(90,90,90));
+    TEXTOUT_P("p ends in",8,64,1,RGB(90,90,90));
+    FOR cc FROM 1 TO 4 DO
+      TEXTOUT_P(digTxt(cc),94+(cc-1)*56,64,1,RGB(26,61,110));
+    END;
+    FOR rr FROM 1 TO 4 DO
+      ya:=78+(rr-1)*22;
+      TEXTOUT_P(digTxt(rr),30,ya+5,2,RGB(26,61,110));
+      rowSum:=0;
+      FOR cc FROM 1 TO 4 DO rowSum:=rowSum+PR_Pairs(4*(rr-1)+cc); END;
+      FOR cc FROM 1 TO 4 DO
+        xa:=70+(cc-1)*56;
+        cellV:=PR_Pairs(4*(rr-1)+cc);
+        IF rr==cc THEN
+          RECT_P(xa,ya,xa+54,ya+20,RGB(200,200,200),RGB(255,215,215));
+          txC:=RGB(190,0,0);
+        ELSE
+          RECT_P(xa,ya,xa+54,ya+20,RGB(200,200,200),RGB(255,255,255));
+          txC:=RGB(0,0,0);
+        END;
+        IF usePct==1 THEN
+          txt:=PRFmtD(100*cellV/MAX(rowSum,1),1)+"%";
+        ELSE
+          txt:=PRFmt(cellV);
+        END;
+        TEXTOUT_P(txt,xa+4,ya+5,1,txC);
+      END;
+    END;
+    IF usePct==1 THEN
+      TEXTOUT_P("Percent of each row.  Equal shares: 25% per cell.",4,170,1,RGB(60,60,60));
+    ELSE
+      TEXTOUT_P("Counts.  Equal shares: "+PRFmtD(expV,1)+" per cell.",4,170,1,RGB(60,60,60));
+    END;
+    TEXTOUT_P("Chi-square = "+PRFmtD(chiV,1)+", df = 15, p "+PRPval(pVal),4,186,1,RGB(0,0,150));
+    TEXTOUT_P("Pink: a repeat, such as 1 then 1.",4,202,1,RGB(190,0,0));
+    IF usePct==1 THEN
+      PRBar({"Counts","New","","","","Exit"});
+    ELSE
+      PRBar({"Percent","New","","","","Exit"});
+    END;
+    act:=PRWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN usePct:=1-usePct; END;
+    IF act==2 THEN
+      newN:=PRAskN("Neighbor Pairs",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 5: About the Races.  Eight pages of plain explanation.
+PRAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, oneP, nPg;
+  lineH:=15;
+  pagesL:={
+   {"What Is a Prime Race?",
+    "Every prime after 2 is odd, so it is one",
+    "more or one less than a multiple of 4:",
+    "5, 13, 17 are 4k + 1, and 3, 7, 11 are",
+    "4k + 3. Every prime after 5 ends in 1,",
+    "3, 7, or 9. In the long run each class",
+    "gets an equal share of the primes.",
+    "A prime race counts the primes in each",
+    "class up to x and asks which is ahead.",
+    "Up to 100,000 there are 4,783 primes",
+    "of the form 4k + 1 and 4,808 of 4k + 3."},
+   {"Chebyshev's Bias",
+    "In 1853 Pafnuty Chebyshev noted in a",
+    "letter that the 4k + 3 primes seem to",
+    "stay ahead of the 4k + 1 primes. The",
+    "Race Mod 4 shows it: up to 100,000 the",
+    "3s are ahead for 99.93% of the numbers.",
+    "Among last digits, 3 and 7 are in front",
+    "almost all the time, and 1 and 9 almost",
+    "never. The classes that fall behind",
+    "(1 mod 4; 1 and 9 mod 10) are the ones",
+    "that perfect squares land in."},
+   {"When Do the 1s Lead?",
+    "The 4k + 1 primes first take the lead",
+    "at x = 26,861 (found by Leech in 1957),",
+    "and only for two numbers: 26,861 and",
+    "26,862. The next lead starts at",
+    "616,841.",
+    "Littlewood proved in 1914 that the lead",
+    "changes hands infinitely often, so the",
+    "3s cannot stay ahead forever. Even so,",
+    "the changes are rare and far apart."},
+   {"How Often Are the 3s Ahead?",
+    "Rubinstein and Sarnak (1994) measured",
+    "the race on a log scale, where each",
+    "stretch from x to 10x counts the same.",
+    "If two unproven hypotheses about the",
+    "zeros of L-functions hold (the general",
+    "Riemann hypothesis and a condition",
+    "called LI), the 3s are ahead 99.59% of",
+    "the time. So the bias is real, but no",
+    "class wins forever."},
+   {"Why the Bias?",
+    "Count the primes and the squares of",
+    "primes together, and the classes come",
+    "out about even. Every odd prime square",
+    "(9, 25, 49, 121, ...) is 1 more than a",
+    "multiple of 4. The squares fill up the",
+    "4k + 1 side, so the primes alone must",
+    "fall a little short there.",
+    "Mod 10 the same thing happens: prime",
+    "squares after 25 end in 1 or 9, so the",
+    "primes ending in 1 and 9 fall behind."},
+   {"Neighbors Avoid Repeats",
+    "Lemke Oliver and Soundararajan (2016)",
+    "found a second surprise. A prime ending",
+    "in 1 is followed by another ending in 1",
+    "less often than 1 time in 4. Up to",
+    "100,000 only 13.9% of neighbor pairs",
+    "repeat a last digit, not 25%. The bias",
+    "fades as the primes grow, but slowly:",
+    "up to 10,000,000 repeats are 16.3%.",
+    "Neighbor Pairs shows the whole table."},
+   {"A Statistics Connection",
+    "Last-Digit Test runs a chi-square test",
+    "of the four counts against equal shares.",
+    "Up to 100,000: chi-square = 0.154,",
+    "df = 3, p = 0.985. The counts fit equal",
+    "shares well, yet 3 or 7 is out in front",
+    "for almost 93% of x. The test asks how",
+    "far the counts are from equal, not who",
+    "stays ahead. A small lead held for a",
+    "long time is a different pattern, and",
+    "this test cannot see it."},
+   {"Things to Try",
+    "Race Mod 4: press Zoom to see x from",
+    "26,800 to 26,950, where the 1s pull",
+    "ahead for a moment.",
+    "Neighbor Pairs: compare N = 1,000 and",
+    "N = 100,000. Do repeats get more or",
+    "less rare as N grows?",
+    "Last-Digit Test: try Mod 4. Is the",
+    "p-value large or small? Why does the",
+    "race still look so lopsided?",
+    "References are in the PrimeRaceLab notes."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    PRTitle("About the Races ("+PRFmt(pgNo)+" of "+PRFmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    PRBar({"Back","Next","","","","Exit"});
+    act:=PRWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT PrimeRaceLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"PrimeRaceLab: Prime Races","The Race Mod 4","The Race Mod 10","Last-Digit Test","Neighbor Pairs","About the Races","Exit");
+    IF pickNo==1 THEN PRRace4(); END;
+    IF pickNo==2 THEN PRRace10(); END;
+    IF pickNo==3 THEN PRTest(); END;
+    IF pickNo==4 THEN PRPairs(); END;
+    IF pickNo==5 THEN PRAbout(); END;
+    IF pickNo==6 THEN pickNo:=0; END;
+  END;
+  RETURN PR_Mod4;
+END;

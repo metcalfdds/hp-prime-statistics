@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CollatzLab_Claude</title>
+<meta name="claude:search" content="CollatzLab_Claude is an interactive lab for the Collatz conjecture, also called the 3n + 1 problem or hailstone numbers. You type a starting number and watch its path fall to 1, step through the rule one number at a time, and plot the steps for a whole range of starting numbers as a dot plot and a histogram with mean, median, and standard deviation. Bold blue header, red and blue line charts, and a plain explanation of why the conjecture is still unproven.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--up:light-dark(#c62828,#ff6b6b);--down:light-dark(#1f5fbf,#74aeff);--accent:light-dark(#e8532b,#ff7a50);--cmp:light-dark(#8a8f98,#9aa3ad);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.rule b.u{color:#ffb4a8}.rule b.d{color:#b9d6ff}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chartcard{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+canvas{display:block;width:100%;touch-action:none}
+#trajC{height:clamp(240px,42vh,420px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:30px}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.sec{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.now{font-size:clamp(40px,7vw,72px);font-weight:800;line-height:1;overflow-wrap:anywhere;margin:6px 0 10px}
+.now.odd{color:var(--up)}.now.even{color:var(--down)}
+.why{font-size:18px;margin-bottom:12px}
+.trail{display:flex;flex-wrap:wrap;gap:4px;max-height:170px;overflow:auto;margin-top:10px}
+.trail span{font-size:13px;padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.trail span.o{color:var(--up)}.trail span.e{color:var(--down)}
+#stepC{height:180px;margin-top:10px}
+#scatC{height:280px}#histC{height:240px}
+.sec .err{color:var(--accent)}
+.sec input[type=text]{background:var(--card)}
+.sec button.alt{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig .k{font-size:13px;color:var(--muted)}.fig .v{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.fig.hot .v{color:var(--accent)}
+.note{font-size:15px;color:var(--muted)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.about .panel p{font-size:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--down)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+.foot a{color:#b9d6ff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>CollatzLab_Claude: the 3n + 1 Problem</h1>
+  <p class="lead">Pick any whole number. Apply one rule over and over, and every number anyone has ever tried ends at 1. Nobody has proven that every number must.</p>
+  <div class="rule"><span>If the number is even: <b class="d">divide by 2</b></span><span>If the number is odd: <b class="u">multiply by 3 and add 1</b></span><span>Stop at 1</span></div>
+
+  <div class="lab">
+   <div class="chartcard">
+    <canvas id="trajC" aria-label="Path of the starting number down to 1"></canvas>
+    <div class="readout" id="trajR">Drag or move across the chart to read each step.</div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="startN">Starting number</label>
+     <input type="text" id="startN" inputmode="numeric" value="27" autocomplete="off">
+     <div class="row">
+      <button id="minus" class="alt" aria-label="Starting number minus 1">n &minus; 1</button>
+      <button id="plus" class="alt" aria-label="Starting number plus 1">n + 1</button>
+      <button id="logB" class="alt">Log scale</button>
+     </div>
+     <label for="cmpN">Compare with (optional)</label>
+     <input type="text" id="cmpN" inputmode="numeric" value="" placeholder="for example 28" autocomplete="off">
+     <div class="err" id="trajE"></div>
+     <div class="chips" id="presets"></div>
+    </div>
+    <div class="stats" id="trajS"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="step">
+ <div class="wrap two">
+  <div>
+   <h2>Step by Step</h2>
+   <p class="note">Watch the rule work one number at a time. Red numbers are odd, so the next step goes up; blue numbers are even, so the next step goes down.</p>
+   <div class="panel">
+    <div class="row">
+     <div style="flex:1 1 160px"><label for="stepN">Start at</label><input type="text" id="stepN" inputmode="numeric" value="27" autocomplete="off"></div>
+     <button id="stepReset" class="alt" style="align-self:flex-end">Start over</button>
+    </div>
+    <div class="err" id="stepE"></div>
+    <div class="note" id="stepCount"></div>
+    <div class="now" id="stepNow"></div>
+    <div class="why" id="stepWhy"></div>
+    <div class="row">
+     <button id="stepNext">Next step</button>
+     <button id="stepPlay" class="alt">Play</button>
+    </div>
+   </div>
+  </div>
+  <div>
+   <h3>The Path So Far</h3>
+   <canvas id="stepC" aria-label="Path so far"></canvas>
+   <div class="trail" id="stepTrail"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="range">
+ <div class="wrap">
+  <h2>A Range of Numbers</h2>
+  <p class="note">Count the steps to reach 1 for every starting number in a range. The dot plot shows each number; the histogram shows how the step counts are distributed. You can use up to 20,000 numbers, and none above 10,000,000.</p>
+  <div class="row" style="max-width:620px">
+   <div style="flex:1 1 140px"><label for="lowN">From</label><input type="text" id="lowN" inputmode="numeric" value="1" autocomplete="off"></div>
+   <div style="flex:1 1 140px"><label for="highN">To</label><input type="text" id="highN" inputmode="numeric" value="300" autocomplete="off"></div>
+   <button id="runR" style="align-self:flex-end">Run</button>
+   <button id="bigR" class="alt" style="align-self:flex-end">Try 1 to 10,000</button>
+  </div>
+  <div class="err" id="rangeE"></div>
+  <div class="figs" id="rangeF"></div>
+  <div class="two">
+   <div><h3>Steps for Each Starting Number</h3><canvas id="scatC" aria-label="Dot plot of steps against starting number"></canvas><div class="readout" id="scatR">Move across the dots to read a starting number.</div></div>
+   <div><h3>How the Step Counts Are Distributed</h3><canvas id="histC" aria-label="Histogram of steps"></canvas><p class="note" id="histN"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the Conjecture</h2>
+  <div class="about">
+   <div class="panel"><h3>What It Says</h3><p>The Collatz conjecture says that every starting number eventually reaches 1. A conjecture is a statement that mathematicians believe is true but nobody has proven. The problem is credited to Lothar Collatz, a German mathematician who worked on problems like it in the 1930s, and it is also called the 3n + 1 problem. Once a path reaches 1, the rule only cycles 1, 4, 2, 1, so the path stops at 1.</p></div>
+   <div class="panel"><h3>How Far It Has Been Checked</h3><p>Computers have checked every starting number up to 2<sup>71</sup>, which is about 2.36 &times; 10<sup>21</sup>, and every one of them reached 1 (Barina, 2025). Checking numbers is still not a proof, because there are infinitely many whole numbers and a single exception would make the conjecture false.</p></div>
+   <div class="panel"><h3>Why It Is Still Unproven</h3><p>The paths rise and fall with no simple pattern: 27 climbs to 9,232 and needs 111 steps, while 28 reaches 1 in only 18 steps. In 2019 Terence Tao proved that almost all starting numbers eventually fall to small values, but &ldquo;almost all&rdquo; is still not &ldquo;all&rdquo; (Tao, 2022). Paul Erd&odblac;s said of the problem, &ldquo;Mathematics is not yet ready for such problems&rdquo; (Lagarias, 1985).</p></div>
+   <div class="panel"><h3>A Statistics Connection</h3><p>Run the range 1 to 300. More than half of those numbers reach 1 in under 35 steps, while a second group needs about 90 to 125 steps. The histogram is skewed to the right, and that pulls the mean (47.2 steps) above the median (29 steps). With skewed data like these, the median describes a typical value better than the mean does.</p></div>
+   <div class="panel"><h3>Things to Try</h3><p>Start at 27, then press <b><i>n + 1</i></b> to see 28 and ask why the two paths are so different. Try 97, 871, 77,031, and 837,799: each one needs more steps than any smaller start, and 837,799 needs 524 steps, the most of any start below 1,000,000. Start 704,511 climbs to 56,991,483,520, the highest peak of any start below 1,000,000. The calculator version cannot go past 1,000,000, but this page accepts starting numbers up to 60 digits long.</p></div>
+   <div class="panel"><h3>References</h3><ol class="refs">
+    <li>Barina, D. (2025). Improved verification limit for the convergence of the Collatz conjecture. <i>The Journal of Supercomputing, 81</i>, Article 810. <a href="https://link.springer.com/article/10.1007/s11227-025-07337-0">Springer link</a></li>
+    <li>Lagarias, J. C. (1985). The 3x + 1 problem and its generalizations. <i>The American Mathematical Monthly, 92</i>, 3&ndash;23. <a href="https://maa.org/node/113776">MAA page</a></li>
+    <li>Tao, T. (2022). Almost all orbits of the Collatz map attain almost bounded values. <i>Forum of Mathematics, Pi, 10</i>, e12. <a href="https://arxiv.org/abs/1909.03562v5">arXiv copy</a></li>
+   </ol></div>
+  </div>
+ </div>
+</section>
+
+<footer class="foot band"><div class="wrap">CollatzLab_Claude, version 1.0 (December 18, 2026), from <i>The Statisticles Collection</i>. A matching CollatzLab_Claude program runs on the HP Prime.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color;};
+const fmt=v=>BigInt(v).toLocaleString('en-US');
+const fmtN=v=>Number(v).toLocaleString('en-US');
+const f1=v=>v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const MAXDIG=60;
+
+function parseN(s,maxVal){
+  const t=String(s).replace(/[,\s_]/g,'');
+  if(!/^\d+$/.test(t)) return {err:'Please type a whole number, such as 27.'};
+  if(t.length>MAXDIG) return {err:'Please keep it to '+MAXDIG+' digits or fewer.'};
+  const v=BigInt(t);
+  if(v<1n) return {err:'Please start at 1 or higher.'};
+  if(maxVal!==undefined && v>BigInt(maxVal)) return {err:'Please use a number no larger than '+fmtN(maxVal)+'.'};
+  return {v};
+}
+function path(n){
+  const out=[n];let c=n;
+  while(c!==1n){c=(c%2n===0n)?c/2n:3n*c+1n;out.push(c);}
+  return out;
+}
+function lg(b){const s=b.toString();return s.length-1+Math.log10(Number(s.slice(0,15))/Math.pow(10,Math.min(14,s.length-1)));}
+
+function setupCanvas(cv){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  return {g,w:r.width,h:r.height};
+}
+
+/* ---------- One number ---------- */
+let useLog=false,curA=null,curB=null,trajHover=-1;
+const presets=[27,28,97,871,77031,837799,704511];
+$('presets').innerHTML=presets.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('startN').value=b.dataset.n;updTraj();});
+
+function info(p){
+  let pk=p[0],at=0,odd=0,below=-1;
+  for(let i=0;i<p.length;i++){if(p[i]>pk){pk=p[i];at=i;}if(i<p.length-1&&p[i]%2n===1n)odd++;if(below<0&&p[i]<p[0])below=i;}
+  return {steps:p.length-1,pk,at,odd,below};
+}
+function updTraj(){
+  const a=parseN($('startN').value);
+  if(a.err){$('trajE').textContent=a.err;return;}
+  let b=null;
+  if($('cmpN').value.trim()!==''){const r=parseN($('cmpN').value);if(r.err){$('trajE').textContent='Compare with: '+r.err;return;}b=r.v;}
+  $('trajE').textContent='';
+  curA=path(a.v);curB=b?path(b):null;trajHover=-1;
+  const I=info(curA);
+  const s=[
+   ['big','Steps to reach 1',fmtN(I.steps)],
+   ['','Highest value',fmt(I.pk)],
+   ['','Reached at step',fmtN(I.at)],
+   ['','Odd steps (3n + 1)',fmtN(I.odd)],
+   ['','Even steps (n / 2)',fmtN(I.steps-I.odd)],
+   ['big','Steps until it first drops below its start',I.below<0?'never (it starts at 1)':fmtN(I.below)]
+  ];
+  if(curB){const J=info(curB);s.push(['big','Compare: '+fmt(curB[0])+' takes',fmtN(J.steps)+' steps, peak '+fmt(J.pk)]);}
+  $('trajS').innerHTML=s.map(x=>'<div class="stat '+x[0]+'"><div class="k">'+x[1]+'</div><div class="v">'+x[2]+'</div></div>').join('');
+  $('logB').textContent=useLog?'Linear scale':'Log scale';
+  drawTraj();
+}
+function yOf(v,top){return useLog?lg(v)/Math.max(lg(top),1e-9):Number(v-1n)/Math.max(Number(top-1n),1);}
+function drawTraj(){
+  if(!curA)return;
+  const cv=$('trajC'),{g,w,h}=setupCanvas(cv);
+  const L=8,R=w-8,T=22,B=h-22;
+  g.clearRect(0,0,w,h);
+  const paths=[curA].concat(curB?[curB]:[]);
+  let top=1n,len=1;for(const p of paths){for(const v of p)if(v>top)top=v;len=Math.max(len,p.length-1);}
+  if(top<2n)top=2n;
+  const X=i=>L+(i/len)*(R-L),Y=v=>B-yOf(v,top)*(B-T);
+  g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(L,B+0.5);g.lineTo(R,B+0.5);g.stroke();
+  g.fillStyle=css('--muted');g.font='13px "Libre Franklin",sans-serif';
+  g.fillText('highest: '+fmt(top)+(useLog?'  (log scale)':''),L,14);
+  const st='step '+fmtN(len);g.fillText(st,R-g.measureText(st).width,h-6);g.fillText('step 0',L,h-6);
+  // start level
+  g.setLineDash([4,4]);g.strokeStyle=css('--cmp');g.beginPath();g.moveTo(L,Y(curA[0]));g.lineTo(R,Y(curA[0]));g.stroke();g.setLineDash([]);
+  if(curB){g.strokeStyle=css('--cmp');g.lineWidth=2;g.beginPath();curB.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();}
+  const up=css('--up'),dn=css('--down');g.lineWidth=2.4;
+  for(let i=0;i<curA.length-1;i++){g.strokeStyle=curA[i]%2n===1n?up:dn;g.beginPath();g.moveTo(X(i),Y(curA[i]));g.lineTo(X(i+1),Y(curA[i+1]));g.stroke();}
+  const I=info(curA);g.fillStyle=css('--accent');g.beginPath();g.arc(X(I.at),Y(I.pk),5,0,7);g.fill();
+  if(curA.length===1){g.fillStyle=css('--ink');g.font='16px "Libre Franklin",sans-serif';g.fillText('1 is already at 1, so it takes 0 steps.',L+10,(T+B)/2);}
+  if(trajHover>=0&&trajHover<curA.length){g.strokeStyle=css('--ink');g.lineWidth=1;g.beginPath();g.moveTo(X(trajHover),T);g.lineTo(X(trajHover),B);g.stroke();
+    g.fillStyle=css('--ink');g.beginPath();g.arc(X(trajHover),Y(curA[trajHover]),4,0,7);g.fill();}
+  cv._X={L,R,len};
+}
+function hoverTraj(e){
+  if(!curA||!$('trajC')._X)return;
+  const r=$('trajC').getBoundingClientRect(),{L,R,len}=$('trajC')._X;
+  const i=Math.max(0,Math.min(len,Math.round((e.clientX-r.left-L)/(R-L)*len)));
+  if(i>=curA.length){return;}
+  trajHover=i;const v=curA[i];
+  let t='Step '+fmtN(i)+': '+fmt(v);
+  if(v===1n)t+=' (the end of the path)';else if(v%2n===1n)t+=' is odd, so the next number is 3 × '+fmt(v)+' + 1 = '+fmt(3n*v+1n);else t+=' is even, so the next number is '+fmt(v)+' ÷ 2 = '+fmt(v/2n);
+  if(curB&&i<curB.length)t+='   |   compare: '+fmt(curB[i]);
+  $('trajR').textContent=t;drawTraj();
+}
+$('trajC').addEventListener('pointermove',hoverTraj);
+$('trajC').addEventListener('pointerdown',e=>{$('trajC').setPointerCapture(e.pointerId);hoverTraj(e);});
+$('startN').addEventListener('input',updTraj);$('cmpN').addEventListener('input',updTraj);
+$('logB').addEventListener('click',()=>{useLog=!useLog;updTraj();});
+function bump(d){const a=parseN($('startN').value);if(a.err)return;let v=a.v+BigInt(d);if(v<1n)v=1n;$('startN').value=v.toString();updTraj();}
+$('minus').addEventListener('click',()=>bump(-1));$('plus').addEventListener('click',()=>bump(1));
+
+/* ---------- Step by step ---------- */
+let sp=null,timer=null;
+function stepStart(){
+  stopPlay();
+  const a=parseN($('stepN').value);
+  if(a.err){$('stepE').textContent=a.err;return;}
+  $('stepE').textContent='';sp=[a.v];drawStep();
+}
+function drawStep(){
+  const c=sp[sp.length-1],n=sp.length-1,pk=sp.reduce((m,v)=>v>m?v:m,sp[0]);
+  $('stepCount').textContent='Step '+fmtN(n)+'   ·   highest so far '+fmt(pk);
+  const nowEl=$('stepNow');nowEl.textContent=fmt(c);nowEl.className='now '+(c%2n===1n?'odd':'even');
+  if(c===1n){$('stepWhy').textContent='Reached 1 after '+fmtN(n)+' steps. From 1 the rule only cycles 1, 4, 2, 1, so the path stops here.';$('stepNext').disabled=true;}
+  else{$('stepNext').disabled=false;$('stepWhy').textContent=c%2n===1n?fmt(c)+' is odd, so multiply by 3 and add 1: 3 × '+fmt(c)+' + 1 = '+fmt(3n*c+1n):fmt(c)+' is even, so divide by 2: '+fmt(c)+' ÷ 2 = '+fmt(c/2n);}
+  const tr=$('stepTrail');tr.innerHTML=sp.map(v=>'<span class="'+(v%2n===1n?'o':'e')+'">'+fmt(v)+'</span>').join('');tr.scrollTop=tr.scrollHeight;
+  const {g,w,h}=setupCanvas($('stepC'));g.clearRect(0,0,w,h);
+  const L=6,R=w-6,T=8,B=h-8,len=Math.max(n,20);
+  const X=i=>L+i/len*(R-L),Y=v=>B-(pk>1n?Number(v-1n)/Number(pk-1n):0)*(B-T);
+  g.fillStyle=css('--panel');g.fillRect(0,0,w,h);
+  g.lineWidth=2.4;const up=css('--up'),dn=css('--down');
+  for(let i=0;i<n;i++){g.strokeStyle=sp[i]%2n===1n?up:dn;g.beginPath();g.moveTo(X(i),Y(sp[i]));g.lineTo(X(i+1),Y(sp[i+1]));g.stroke();}
+  g.fillStyle=css('--accent');g.beginPath();g.arc(X(n),Y(c),4.5,0,7);g.fill();
+}
+function stepNext(){const c=sp[sp.length-1];if(c===1n){stopPlay();return;}sp.push(c%2n===0n?c/2n:3n*c+1n);drawStep();if(sp[sp.length-1]===1n)stopPlay();}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;}$('stepPlay').textContent='Play';}
+$('stepNext').addEventListener('click',()=>{stopPlay();stepNext();});
+$('stepPlay').addEventListener('click',()=>{if(timer){stopPlay();return;}if(sp[sp.length-1]===1n)stepStart();$('stepPlay').textContent='Pause';timer=setInterval(stepNext,matchMedia('(prefers-reduced-motion:reduce)').matches?400:180);});
+$('stepReset').addEventListener('click',stepStart);
+$('stepN').addEventListener('change',stepStart);
+
+/* ---------- Range ---------- */
+let R=null,scatHover=-1;
+function steps(n){let c=n,k=0;while(c!==1){c=(c%2===0)?c/2:3*c+1;k++;}return k;}
+function peakOf(n){let c=n,m=n;while(c!==1){c=(c%2===0)?c/2:3*c+1;if(c>m)m=c;}return m;}
+function runRange(){
+  const a=parseN($('lowN').value,10000000),b=parseN($('highN').value,10000000);
+  if(a.err||b.err){$('rangeE').textContent=a.err||b.err;return;}
+  const lo=Number(a.v),hi=Number(b.v);
+  if(hi<lo){$('rangeE').textContent='Please make From no larger than To.';return;}
+  if(hi-lo+1>20000){$('rangeE').textContent='Please use 20,000 numbers or fewer.';return;}
+  $('rangeE').textContent='';
+  const t=[];let mx=-1,mxAt=lo,mn=1e9,sum=0,sq=0,pk=0,pkAt=lo;
+  for(let n=lo;n<=hi;n++){const s=steps(n);t.push(s);sum+=s;sq+=s*s;if(s>mx){mx=s;mxAt=n;}if(s<mn)mn=s;const p=peakOf(n);if(p>pk){pk=p;pkAt=n;}}
+  const N=t.length,mean=sum/N,sd=N>1?Math.sqrt((sq-N*mean*mean)/(N-1)):0;
+  const so=t.slice().sort((x,y)=>x-y),med=N%2?so[(N-1)/2]:(so[N/2-1]+so[N/2])/2;
+  R={lo,hi,t,mx,mxAt,mn,mean,sd,med,pk,pkAt};scatHover=-1;
+  const F=[['Starting numbers',fmtN(N)],['Mean steps',f1(mean)],['Median steps',f1(med)],['Standard deviation',f1(sd)],['Most steps',fmtN(mx)+' (n = '+fmtN(mxAt)+')',1],['Fewest steps',fmtN(mn)],['Highest peak',fmtN(pk)+' (n = '+fmtN(pkAt)+')']];
+  $('rangeF').innerHTML=F.map(x=>'<div class="fig'+(x[2]?' hot':'')+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>').join('');
+  $('histN').textContent=mean>med?'The mean ('+f1(mean)+') is above the median ('+f1(med)+'): the step counts are skewed to the right, with a long tail of numbers that take many more steps.':'Here the mean ('+f1(mean)+') is not above the median ('+f1(med)+').';
+  drawRange();
+}
+function drawRange(){
+  if(!R)return;
+  {const cv=$('scatC'),{g,w,h}=setupCanvas(cv);g.clearRect(0,0,w,h);
+   const L=8,Rr=w-8,T=20,B=h-20,N=R.t.length;
+   const X=i=>L+(N>1?i/(N-1):0.5)*(Rr-L),Y=s=>B-s/Math.max(R.mx,1)*(B-T);
+   g.fillStyle=css('--muted');g.font='13px "Libre Franklin",sans-serif';
+   g.fillText(fmtN(R.mx)+' steps',L,13);g.fillText('n = '+fmtN(R.lo),L,h-5);const e='n = '+fmtN(R.hi);g.fillText(e,Rr-g.measureText(e).width,h-5);
+   const dot=N>3000?1.2:N>600?1.8:2.6;g.fillStyle=css('--down');
+   for(let i=0;i<N;i++){g.beginPath();g.arc(X(i),Y(R.t[i]),dot,0,7);g.fill();}
+   g.fillStyle=css('--up');const mi=R.mxAt-R.lo;g.beginPath();g.arc(X(mi),Y(R.mx),5,0,7);g.fill();
+   if(scatHover>=0){g.strokeStyle=css('--ink');g.lineWidth=1;g.beginPath();g.arc(X(scatHover),Y(R.t[scatHover]),6,0,7);g.stroke();}
+   cv._X={L,Rr,N};}
+  {const cv=$('histC'),{g,w,h}=setupCanvas(cv);g.clearRect(0,0,w,h);
+   const span=R.mx-R.mn+1,bw=Math.max(1,Math.ceil(span/30)),nb=Math.floor((R.mx-R.mn)/bw)+1,c=new Array(nb).fill(0);
+   for(const s of R.t)c[Math.floor((s-R.mn)/bw)]++;
+   const big=Math.max(...c),L=8,Rr=w-8,T=20,B=h-22,W=(Rr-L)/nb;
+   g.fillStyle=css('--muted');g.font='13px "Libre Franklin",sans-serif';
+   g.fillText('tallest bar: '+fmtN(big)+' numbers  ·  '+fmtN(bw)+' step'+(bw>1?'s':'')+' per bar',L,13);
+   g.fillText(fmtN(R.mn)+' steps',L,h-5);const e=fmtN(R.mx)+' steps';g.fillText(e,Rr-g.measureText(e).width,h-5);
+   g.fillStyle=css('--down');for(let i=0;i<nb;i++){const bh=c[i]/big*(B-T);g.fillRect(L+i*W+1,B-bh,Math.max(1,W-2),bh);}
+   const xm=v=>L+(v-R.mn)/bw*W;
+   g.strokeStyle=css('--accent');g.lineWidth=2;g.beginPath();g.moveTo(xm(R.mean),T);g.lineTo(xm(R.mean),B);g.stroke();
+   g.setLineDash([5,4]);g.strokeStyle=css('--ink');g.beginPath();g.moveTo(xm(R.med),T);g.lineTo(xm(R.med),B);g.stroke();g.setLineDash([]);
+   g.fillStyle=css('--accent');g.fillText('mean',Math.min(xm(R.mean)+4,Rr-40),T+14);g.fillStyle=css('--ink');g.fillText('median',Math.max(xm(R.med)-48,L),T+30);}
+}
+function hoverScat(e){
+  if(!R||!$('scatC')._X)return;const r=$('scatC').getBoundingClientRect(),{L,Rr,N}=$('scatC')._X;
+  const i=Math.max(0,Math.min(N-1,Math.round((e.clientX-r.left-L)/(Rr-L)*(N-1))));
+  scatHover=i;$('scatR').textContent='n = '+fmtN(R.lo+i)+' takes '+fmtN(R.t[i])+' steps to reach 1.';drawRange();
+}
+$('scatC').addEventListener('pointermove',hoverScat);
+$('scatC').addEventListener('pointerdown',e=>{$('scatC').setPointerCapture(e.pointerId);hoverScat(e);});
+$('runR').addEventListener('click',runRange);
+$('bigR').addEventListener('click',()=>{$('lowN').value='1';$('highN').value='10000';runRange();});
+for(const id of ['lowN','highN'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runRange();});
+
+const ro=new ResizeObserver(()=>{drawTraj();if(sp)drawStep();drawRange();});
+ro.observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawTraj();if(sp)drawStep();drawRange();});
+const mo=new MutationObserver(()=>{drawTraj();if(sp)drawStep();drawRange();});
+mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+updTraj();stepStart();runRange();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

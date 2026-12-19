@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldbachLab_Claude</title>
+<meta name="claude:search" content="GoldbachLab_Claude is an interactive lab for the Goldbach conjecture, the unsolved claim that every even number above 2 is a sum of two primes. You type an even number and see all its prime pairs drawn as a rainbow of arcs, try each prime one at a time, and plot the Goldbach comet of pair counts against the Hardy-Littlewood estimate. Bold blue header, red and blue charts, and a plain explanation of why the conjecture is still unproven.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--up:light-dark(#c62828,#ff6b6b);--down:light-dark(#1f5fbf,#74aeff);--yes:light-dark(#1b7f45,#5fd394);--accent:light-dark(#e8532b,#ff7a50);--cmp:light-dark(#8a8f98,#9aa3ad);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.rule b.u{color:#ffb4a8}.rule b.d{color:#b9d6ff}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chartcard{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+canvas{display:block;width:100%;touch-action:none}
+#arcC{height:clamp(240px,42vh,420px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button.on{background:var(--down);color:#fff;border-color:var(--down)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:30px}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.trail{display:flex;flex-wrap:wrap;gap:4px;max-height:150px;overflow:auto;margin-top:10px}
+.trail span{font-size:13px;padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.trail span.f{border-color:var(--accent);color:var(--accent);font-weight:600}
+.sec{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.now{font-size:clamp(32px,5.6vw,56px);font-weight:800;line-height:1.05;overflow-wrap:anywhere;margin:6px 0 10px}
+.now.yes{color:var(--yes)}.now.no{color:var(--cmp)}
+.why{font-size:18px;margin-bottom:12px}
+.why b.yes{color:var(--yes)}.why b.no{color:var(--up)}
+#stripC{height:170px;margin-top:10px}
+#cometC,#ratioC{height:300px}
+.sec .err{color:var(--accent)}
+.sec input[type=text]{background:var(--card)}
+.sec button.alt{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig .k{font-size:13px;color:var(--muted)}.fig .v{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.fig.hot .v{color:var(--accent)}
+.note{font-size:15px;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.about .panel p{font-size:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--down)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+.foot a{color:#b9d6ff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>GoldbachLab_Claude: Sums of Two Primes</h1>
+  <p class="lead">Every even number anyone has ever checked, all the way to 4 quintillion, can be split into two primes. Nobody has proven that every even number can.</p>
+  <div class="rule"><span>Pick an <b class="d">even number</b> greater than 2</span><span>Find primes p and q with <b class="u">p + q = n</b></span><span>Count the ways</span></div>
+
+  <div class="lab">
+   <div class="chartcard">
+    <canvas id="arcC" aria-label="Arcs joining each prime p to its partner q = n minus p"></canvas>
+    <div class="readout" id="arcR">Move across the arcs to read each pair.</div>
+    <div class="trail" id="pairTrail"></div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="evenN">Even number</label>
+     <input type="text" id="evenN" inputmode="numeric" value="100" autocomplete="off">
+     <div class="row">
+      <button id="minus" class="alt" aria-label="Even number minus 2">n &minus; 2</button>
+      <button id="plus" class="alt" aria-label="Even number plus 2">n + 2</button>
+     </div>
+     <div class="err" id="oneE"></div>
+     <div class="chips" id="presets"></div>
+    </div>
+    <div class="stats" id="oneS"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="try">
+ <div class="wrap two">
+  <div>
+   <h2>Try Each Prime</h2>
+   <p class="note">Take each prime p from 2 up to n/2 and ask whether n &minus; p is also prime. When it is, you have found a Goldbach pair. Primes past n/2 would only give the same pairs in reverse.</p>
+   <div class="panel">
+    <div class="row">
+     <div style="flex:1 1 160px"><label for="tryN">Even number</label><input type="text" id="tryN" inputmode="numeric" value="100" autocomplete="off"></div>
+     <button id="tryReset" class="alt" style="align-self:flex-end">Start over</button>
+    </div>
+    <div class="err" id="tryE"></div>
+    <div class="note" id="tryCount"></div>
+    <div class="now" id="tryNow"></div>
+    <div class="why" id="tryWhy"></div>
+    <div class="row">
+     <button id="tryNext">Next prime</button>
+     <button id="tryPlay" class="alt">Play</button>
+    </div>
+   </div>
+  </div>
+  <div>
+   <h3>The Primes Tried So Far</h3>
+   <p class="note">Each mark is a prime p, placed from 2 to n/2. Tall green marks found a pair; short gray marks did not.</p>
+   <canvas id="stripC" aria-label="Marks for the primes tried so far"></canvas>
+   <div class="trail" id="tryTrail"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="comet">
+ <div class="wrap">
+  <h2>The Goldbach Comet</h2>
+  <p class="note">Count the pairs for every even number in a range. The dots spread out like a comet with bright bands. You can use even numbers up to 100,000.</p>
+  <div class="row" style="max-width:640px">
+   <div style="flex:1 1 140px"><label for="lowN">From</label><input type="text" id="lowN" inputmode="numeric" value="4" autocomplete="off"></div>
+   <div style="flex:1 1 140px"><label for="highN">To</label><input type="text" id="highN" inputmode="numeric" value="2000" autocomplete="off"></div>
+   <button id="runC" style="align-self:flex-end">Run</button>
+   <button id="bigC" class="alt" style="align-self:flex-end">Try 4 to 100,000</button>
+  </div>
+  <div class="err" id="cometE"></div>
+  <div class="figs" id="cometS"></div>
+  <div class="row" style="margin-bottom:8px">
+   <span class="note"><span class="key"><i style="background:var(--up)"></i>multiple of 3</span><span class="key"><i style="background:var(--down)"></i>not a multiple of 3</span><span class="key"><i style="background:var(--cmp);border-radius:2px;height:3px;width:18px"></i>estimate with factor 1 and 2</span></span>
+  </div>
+  <div class="two">
+   <div><h3>Pairs for Each Even Number</h3><canvas id="cometC" aria-label="Goldbach comet: number of pairs against n"></canvas><div class="readout" id="cometR">Move across the dots to read an even number.</div></div>
+   <div><h3>Actual Pairs Divided by the Estimate</h3><canvas id="ratioC" aria-label="Ratio of actual pairs to the Hardy-Littlewood estimate"></canvas><div class="readout" id="ratioR">A ratio of 1 means the estimate was exactly right.</div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the Conjecture</h2>
+  <div class="about">
+   <div class="panel"><h3>What It Says</h3><p>Every even number greater than 2 is the sum of two primes. A prime is a whole number greater than 1 whose only divisors are 1 and itself. 10 = 3 + 7 = 5 + 5, so 10 has two Goldbach pairs; 100 has 6 and 1,000 has 28.</p></div>
+   <div class="panel"><h3>Where It Came From</h3><p>In a 1742 letter to Leonhard Euler, Christian Goldbach guessed that every whole number above 2 is a sum of three primes (he counted 1 as a prime). Euler replied that this would follow from a simpler claim: every even number is a sum of two primes. He called it certain but could not prove it.</p></div>
+   <div class="panel"><h3>Why It Is Still Unproven</h3><p>Computers have checked every even number up to 4 &times; 10<sup>18</sup> (Oliveira e Silva et al., 2014), but there are infinitely many even numbers. Chen (1973) proved that every large enough even number is a prime plus a number with at most two prime factors, and Helfgott (2013) proved the three-prime version for odd numbers. The two-prime version remains open.</p></div>
+   <div class="panel"><h3>A Statistics Connection</h3><p>Hardy and Littlewood (1923) gave a formula for how many pairs to expect. It multiplies by (p &minus; 1)/(p &minus; 2) for each odd prime p that divides n, which doubles the estimate for multiples of 3. That is why the comet has bands. In the ratio chart the scatter narrows as n grows, and most ratios settle a little below 1.</p></div>
+  </div>
+  <h3 style="margin-top:22px">The Estimate Used Here</h3>
+  <p class="note">Pairs p &le; q &asymp; C<sub>2</sub> &times; &prod;(p &minus; 1)/(p &minus; 2) &times; &int; from 2 to n &minus; 2 of dx / (ln x &middot; ln(n &minus; x)), where C<sub>2</sub> = 0.6601618&hellip; is the twin prime constant and the product runs over the odd primes that divide n.</p>
+  <h3 style="margin-top:18px">References</h3>
+  <ol class="refs">
+   <li>Chen, J. R. (1973). On the representation of a larger even integer as the sum of a prime and the product of at most two primes. <i>Scientia Sinica, 16</i>, 157&ndash;176.</li>
+   <li>Hardy, G. H., &amp; Littlewood, J. E. (1923). Some problems of &lsquo;Partitio numerorum&rsquo;; III: On the expression of a number as a sum of primes. <i>Acta Mathematica, 44</i>, 1&ndash;70.</li>
+   <li>Helfgott, H. A. (2013). <i>The ternary Goldbach conjecture is true</i> (arXiv:1312.7748). <a href="https://arxiv.org/abs/1312.7748">https://arxiv.org/abs/1312.7748</a></li>
+   <li>Oliveira e Silva, T., Herzog, S., &amp; Pardi, S. (2014). Empirical verification of the even Goldbach conjecture and computation of prime gaps up to 4 &middot; 10<sup>18</sup>. <i>Mathematics of Computation, 83</i>(288), 2033&ndash;2060. <a href="https://doi.org/10.1090/S0025-5718-2013-02787-1">https://doi.org/10.1090/S0025-5718-2013-02787-1</a></li>
+  </ol>
+ </div>
+</section>
+
+<footer class="foot band" style="padding-block:20px">
+ <div class="wrap">GoldbachLab_Claude, version 1.0, December 18, 2026. Roger D. Metcalf and Claude. A companion HP Prime program has the same four parts.</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fmt1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888';
+const C2=0.6601618158468696;
+const MAXONE=2000000,MAXCOMET=100000;
+
+// ---- primes: a sieve that grows when a bigger number is asked for
+let sieveTop=0,isP=new Uint8Array(0);
+function ensure(N){
+ if(N<=sieveTop)return;
+ const top=Math.max(N,2*sieveTop,20000);
+ isP=new Uint8Array(top+1).fill(1);isP[0]=0;isP[1]=0;
+ for(let i=2;i*i<=top;i++)if(isP[i])for(let j=i*i;j<=top;j+=i)isP[j]=0;
+ sieveTop=top;
+}
+function pairsOf(n){ensure(n);const out=[];for(let p=2;p<=n/2;p++)if(isP[p]&&isP[n-p])out.push(p);return out}
+function smallF(m){if(m%2===0)return 2;for(let d=3;d*d<=m;d+=2)if(m%d===0)return d;return m}
+function fac(n){let m=n,pr=1;while(m%2===0)m/=2;for(let p=3;p*p<=m;p+=2)if(m%p===0){pr*=(p-1)/(p-2);while(m%p===0)m/=p}if(m>2)pr*=(m-1)/(m-2);return pr}
+// integral from 2 to n-2 of dx/(ln x ln(n-x)): twice the integral to n/2, u = ln x, Simpson, 40 strips
+function gint(n){const a=Math.log(2),b=Math.log(n/2);if(b<=a)return 0;const h=(b-a)/40;let t=0;
+ for(let k=0;k<=40;k++){const u=a+k*h,w=(k===0||k===40)?1:(k%2?4:2),x=Math.exp(u);t+=w*x/(u*Math.log(n-x))}return 2*h/3*t}
+const est=n=>n<6?0:C2*fac(n)*gint(n);
+function factorText(n){let m=n,parts=[];for(let p=2;p*p<=m;p++){let e=0;while(m%p===0){m/=p;e++}if(e)parts.push(e>1?p+'<sup>'+e+'</sup>':''+p)}if(m>1)parts.push(''+m);return parts.join(' &times; ')}
+
+// ---- canvas helper: size to the element, return context and size
+function prep(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height]}
+function readEven(id,errId,lo,hi){const raw=$(id).value.replace(/[,\s]/g,'');const n=Number(raw);
+ if(!/^\d+$/.test(raw)||n<lo||n>hi||n%2){$(errId).textContent='Please enter an even number from '+fmt(lo)+' to '+fmt(hi)+'.';return 0}
+ $(errId).textContent='';return n}
+
+// ================= One even number =================
+let one={n:100,pairs:[]};
+const presets=[4,28,100,126,128,210,1000,9240,30030];
+$('presets').innerHTML=presets.map(p=>'<button data-n="'+p+'">'+fmt(p)+'</button>').join('');
+function runOne(){
+ const n=readEven('evenN','oneE',4,MAXONE);if(!n)return;
+ one.n=n;one.pairs=pairsOf(n);
+ const e=est(n),k=one.pairs.length,p0=one.pairs[0];
+ $('oneS').innerHTML=[
+  ['big','Goldbach pairs (p &le; q)',fmt(k)],
+  ['','Hardy-Littlewood estimate',n>=6?fmt1(e):'starts at 6'],
+  ['','Actual / estimate',n>=6?fmt2(k/e):'&ndash;'],
+  ['','First pair',fmt(p0)+' + '+fmt(n-p0)],
+  ['','n factors as',factorText(n)]
+ ].map(s=>'<div class="stat '+s[0]+'"><div class="k">'+s[1]+'</div><div class="v">'+s[2]+'</div></div>').join('');
+ const show=one.pairs.slice(0,300);
+ $('pairTrail').innerHTML=show.map((p,i)=>'<span'+(i?'':' class="f"')+'>'+fmt(p)+' + '+fmt(n-p)+'</span>').join('')+(k>300?'<span>and '+fmt(k-300)+' more</span>':'');
+ $('arcR').textContent='Move across the arcs to read each pair.';
+ drawArcs(-1);
+}
+function arcGeom(){const c=$('arcC'),r=c.getBoundingClientRect();return{W:r.width,H:r.height,L:14,R:r.width-14,base:r.height-30}}
+function drawArcs(hi){
+ const [x,W,H]=prep($('arcC')),g=arcGeom(),n=one.n,sx=v=>g.L+v/n*(g.R-g.L);
+ const blue=css('--down'),red=css('--up'),acc=css('--accent'),ink=css('--ink'),mut=css('--muted');
+ const ry=(g.base-16)/((g.R-g.L)/2),cx=sx(n/2);
+ x.lineWidth=one.pairs.length>400?0.6:1.4;
+ one.pairs.forEach((p,i)=>{const rx=(sx(n-p)-sx(p))/2;
+  x.strokeStyle=i===0?acc:blue;x.globalAlpha=i===0?1:(one.pairs.length>400?0.35:0.7);
+  x.beginPath();x.ellipse(cx,g.base,Math.max(rx,0.5),Math.max(rx*ry,0.5),0,Math.PI,2*Math.PI);x.stroke()});
+ x.globalAlpha=1;
+ if(hi>=0){const p=one.pairs[hi],rx=(sx(n-p)-sx(p))/2;x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.ellipse(cx,g.base,Math.max(rx,0.5),Math.max(rx*ry,0.5),0,Math.PI,2*Math.PI);x.stroke()}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(g.L,g.base);x.lineTo(g.R,g.base);x.stroke();
+ one.pairs.forEach(p=>{x.fillStyle=blue;x.fillRect(sx(p)-1,g.base+2,2,6);x.fillStyle=red;x.fillRect(sx(n-p)-1,g.base+2,2,6)});
+ x.fillStyle=mut;x.font='13px "Libre Franklin",system-ui';x.textBaseline='top';
+ x.textAlign='left';x.fillText('0',g.L,g.base+11);x.textAlign='center';x.fillText('n/2 = '+fmt(n/2),cx,g.base+11);x.textAlign='right';x.fillText(fmt(n),g.R,g.base+11);
+ x.textAlign='left';x.fillText('blue ticks: p     red ticks: q = n \u2212 p',g.L,4);
+}
+function arcHover(ev){
+ if(!one.pairs.length)return;const g=arcGeom(),r=$('arcC').getBoundingClientRect(),n=one.n;
+ let v=(ev.clientX-r.left-g.L)/(g.R-g.L)*n;if(v>n/2)v=n-v;
+ let best=0,bd=Infinity;one.pairs.forEach((p,i)=>{const d=Math.abs(p-v);if(d<bd){bd=d;best=i}});
+ const p=one.pairs[best];$('arcR').textContent='Pair '+fmt(best+1)+' of '+fmt(one.pairs.length)+': '+fmt(p)+' + '+fmt(n-p)+' = '+fmt(n);drawArcs(best);
+}
+$('arcC').addEventListener('pointermove',arcHover);$('arcC').addEventListener('pointerdown',arcHover);
+$('arcC').addEventListener('pointerleave',()=>drawArcs(-1));
+$('evenN').addEventListener('input',runOne);
+$('minus').onclick=()=>{$('evenN').value=Math.max(4,one.n-2);runOne()};
+$('plus').onclick=()=>{$('evenN').value=Math.min(MAXONE,one.n+2);runOne()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){$('evenN').value=b.dataset.n;runOne()}};
+
+// ================= Try each prime =================
+let tr={n:100,primes:[],idx:0,hits:[],timer:0};
+function tryStart(){
+ stopPlay();const n=readEven('tryN','tryE',4,MAXONE);if(!n)return;ensure(n);
+ tr.n=n;tr.primes=[];for(let p=2;p<=n/2;p++)if(isP[p])tr.primes.push(p);tr.idx=0;tr.hits=[];showTry();
+}
+function showTry(){
+ const n=tr.n,np=tr.primes.length;
+ if(tr.idx<np&&tr.hits.length<=tr.idx){const p=tr.primes[tr.idx];tr.hits.push(isP[n-p]?1:0)}
+ const found=tr.hits.reduce((a,b)=>a+b,0);
+ $('tryCount').textContent='Primes tried: '+fmt(Math.min(tr.idx+1,np))+' of '+fmt(np)+'. Pairs found: '+fmt(found)+'.';
+ if(tr.idx<np){
+  const p=tr.primes[tr.idx],q=n-p,ok=isP[q];
+  $('tryNow').className='now '+(ok?'yes':'no');$('tryNow').innerHTML=fmt(n)+' &minus; '+fmt(p)+' = '+fmt(q);
+  if(ok)$('tryWhy').innerHTML='Is '+fmt(q)+' prime? <b class="yes">Yes.</b> So '+fmt(p)+' + '+fmt(q)+' is a Goldbach pair.';
+  else if(q%2===0)$('tryWhy').innerHTML='Is '+fmt(q)+' prime? <b class="no">No.</b> It is even and bigger than 2.';
+  else{const d=smallF(q);$('tryWhy').innerHTML='Is '+fmt(q)+' prime? <b class="no">No.</b> '+fmt(q)+' = '+fmt(d)+' &times; '+fmt(q/d)+'.'}
+  $('tryNext').textContent='Next prime';$('tryNext').disabled=false;
+ }else{
+  const first=tr.primes.find((p,i)=>tr.hits[i]);
+  $('tryNow').className='now yes';$('tryNow').textContent=fmt(found)+(found===1?' pair':' pairs');
+  $('tryWhy').innerHTML='Done: every prime up to n/2 was tried.'+(first?' The first pair was '+fmt(first)+' + '+fmt(n-first)+'.':'');
+  $('tryNext').textContent='Start over';stopPlay();
+ }
+ const hp=tr.primes.filter((p,i)=>tr.hits[i]);
+ $('tryTrail').innerHTML=hp.slice(0,300).map(p=>'<span>'+fmt(p)+' + '+fmt(n-p)+'</span>').join('')+(hp.length>300?'<span>and '+fmt(hp.length-300)+' more</span>':'');
+ drawStrip();
+}
+function drawStrip(){
+ const [x,W,H]=prep($('stripC')),n=tr.n,L=12,R=W-12,base=H-26,sx=p=>L+p/(n/2)*(R-L);
+ const ink=css('--ink'),yes=css('--yes'),cmp=css('--cmp'),acc=css('--accent'),mut=css('--muted');
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(L,base);x.lineTo(R,base);x.stroke();
+ tr.hits.forEach((h,i)=>{const xx=sx(tr.primes[i]);x.strokeStyle=h?yes:cmp;x.lineWidth=h?2:1;x.beginPath();x.moveTo(xx,base);x.lineTo(xx,h?16:base-12);x.stroke()});
+ if(tr.idx<tr.primes.length){const xx=sx(tr.primes[tr.idx]);x.fillStyle=acc;x.beginPath();x.moveTo(xx,base+3);x.lineTo(xx-6,base+13);x.lineTo(xx+6,base+13);x.fill()}
+ x.fillStyle=mut;x.font='13px "Libre Franklin",system-ui';x.textBaseline='top';x.textAlign='left';x.fillText('2',L,base+12);x.textAlign='right';x.fillText('n/2 = '+fmt(n/2),R,base+12);
+}
+function tryStep(){if(tr.idx>=tr.primes.length){tryStart();return}tr.idx++;showTry()}
+function stopPlay(){clearInterval(tr.timer);tr.timer=0;$('tryPlay').textContent='Play'}
+$('tryNext').onclick=()=>{stopPlay();tryStep()};
+$('tryPlay').onclick=()=>{if(tr.timer){stopPlay();return}if(tr.idx>=tr.primes.length)tryStart();$('tryPlay').textContent='Pause';tr.timer=setInterval(tryStep,tr.primes.length>200?40:220)};
+$('tryReset').onclick=tryStart;$('tryN').addEventListener('change',tryStart);
+
+// ================= The comet =================
+let cm={lo:4,hi:2000,ns:[],cnt:[],rat:[]};
+function runComet(){
+ const lo=readEven('lowN','cometE',4,MAXCOMET),hi=lo&&readEven('highN','cometE',4,MAXCOMET);if(!lo||!hi)return;
+ if(hi<lo){$('cometE').textContent='From must be no larger than To.';return}
+ ensure(hi);const primes=[];for(let p=3;p<=hi/2;p+=2)if(isP[p])primes.push(p);
+ const ns=[],cnt=[],rat=[];
+ for(let n=lo;n<=hi;n+=2){let c=n===4?1:0;for(let i=0;i<primes.length&&primes[i]<=n/2;i++)if(isP[n-primes[i]])c++;ns.push(n);cnt.push(c);rat.push(n>=6?c/est(n):null)}
+ cm={lo,hi,ns,cnt,rat};
+ let mx=0,mxAt=lo,mn=Infinity,mnAt=lo;cnt.forEach((c,i)=>{if(c>mx){mx=c;mxAt=ns[i]}if(c<=mn){mn=c;mnAt=ns[i]}});
+ const half=(lo+hi)/2,up=rat.filter((r,i)=>r!==null&&ns[i]>=half),mean=up.length?up.reduce((a,b)=>a+b,0)/up.length:null;
+ $('cometS').innerHTML=[
+  ['','Even numbers',fmt(ns.length)],
+  ['hot','Every one has a pair?',mn>=1?'Yes':'No'],
+  ['','Most pairs',fmt(mx)+' at '+fmt(mxAt)],
+  ['','Fewest pairs',fmt(mn)+', last at '+fmt(mnAt)],
+  ['','Mean ratio, upper half',mean===null?'&ndash;':fmt2(mean)]
+ ].map(s=>'<div class="fig '+s[0]+'"><div class="k">'+s[1]+'</div><div class="v">'+s[2]+'</div></div>').join('');
+ drawComet(-1);drawRatio(-1);
+}
+const PAD={l:44,r:12,t:12,b:30};
+function axes(x,W,H,ymax,ylab,ticks){
+ const mut=css('--muted'),line=css('--line');x.font='12px "Libre Franklin",system-ui';x.fillStyle=mut;x.strokeStyle=line;x.lineWidth=1;
+ ticks.forEach(t=>{const y=H-PAD.b-t/ymax*(H-PAD.t-PAD.b);x.beginPath();x.moveTo(PAD.l,y);x.lineTo(W-PAD.r,y);x.stroke();x.textAlign='right';x.textBaseline='middle';x.fillText(ylab(t),PAD.l-6,y)});
+ x.textBaseline='top';x.textAlign='left';x.fillText(fmt(cm.lo),PAD.l,H-PAD.b+8);x.textAlign='right';x.fillText(fmt(cm.hi)+' (n)',W-PAD.r,H-PAD.b+8);
+}
+function niceTicks(m){const s=Math.pow(10,Math.floor(Math.log10(m||1)));const st=[1,2,5,10].map(k=>k*s).find(v=>m/v<=5)||s;const t=[];for(let v=0;v<=m;v+=st)t.push(v);return t}
+const xOf=(n,W)=>PAD.l+(n-cm.lo)/Math.max(cm.hi-cm.lo,1)*(W-PAD.l-PAD.r);
+function dots(x,W,H,vals,ymax,hi){
+ const red=css('--up'),blue=css('--down'),acc=css('--accent'),r=cm.ns.length>5000?1:cm.ns.length>800?1.4:2.2;
+ vals.forEach((v,i)=>{if(v===null)return;const n=cm.ns[i],y=H-PAD.b-Math.min(v,ymax)/ymax*(H-PAD.t-PAD.b);x.fillStyle=n%3===0?red:blue;x.fillRect(xOf(n,W)-r,y-r,2*r,2*r)});
+ if(hi>=0&&vals[hi]!==null){const y=H-PAD.b-Math.min(vals[hi],ymax)/ymax*(H-PAD.t-PAD.b);x.strokeStyle=acc;x.lineWidth=2;x.beginPath();x.arc(xOf(cm.ns[hi],W),y,6,0,7);x.stroke()}
+}
+function drawComet(hi){
+ if(!cm.ns.length)return;const [x,W,H]=prep($('cometC')),ymax=Math.max(...cm.cnt)*1.05||1;
+ axes(x,W,H,ymax,fmt,niceTicks(ymax));
+ const cmp=css('--cmp'),x0=Math.max(cm.lo,6);x.strokeStyle=cmp;x.lineWidth=1.6;x.setLineDash([5,4]);
+ [1,2].forEach(f=>{x.beginPath();for(let k=0;k<=80;k++){const n=x0+(cm.hi-x0)*k/80,y=H-PAD.b-Math.min(C2*f*gint(n),ymax)/ymax*(H-PAD.t-PAD.b);k?x.lineTo(xOf(n,W),y):x.moveTo(xOf(n,W),y)}x.stroke()});
+ x.setLineDash([]);dots(x,W,H,cm.cnt,ymax,hi);
+}
+function drawRatio(hi){
+ if(!cm.ns.length)return;const [x,W,H]=prep($('ratioC')),ymax=1.6;
+ axes(x,W,H,ymax,t=>t.toFixed(1),[0,0.4,0.8,1.2,1.6]);
+ const y1=H-PAD.b-1/ymax*(H-PAD.t-PAD.b);x.strokeStyle=css('--ink');x.lineWidth=1.2;x.beginPath();x.moveTo(PAD.l,y1);x.lineTo(W-PAD.r,y1);x.stroke();
+ dots(x,W,H,cm.rat,ymax,hi);
+}
+function nearest(ev,c){const r=c.getBoundingClientRect(),W=r.width,v=cm.lo+(ev.clientX-r.left-PAD.l)/(W-PAD.l-PAD.r)*(cm.hi-cm.lo);return Math.max(0,Math.min(cm.ns.length-1,Math.round((v-cm.lo)/2)))}
+function cometHover(ev){if(!cm.ns.length)return;const i=nearest(ev,$('cometC')),n=cm.ns[i],e=est(n);
+ $('cometR').textContent='n = '+fmt(n)+': '+fmt(cm.cnt[i])+(cm.cnt[i]===1?' pair':' pairs')+(n>=6?'; estimate '+fmt1(e):'')+(n%3===0?' (a multiple of 3)':'');drawComet(i)}
+function ratioHover(ev){if(!cm.ns.length)return;const i=nearest(ev,$('ratioC')),n=cm.ns[i];
+ $('ratioR').textContent=cm.rat[i]===null?'n = 4: the estimate starts at 6.':'n = '+fmt(n)+': '+fmt(cm.cnt[i])+' pairs / '+fmt1(est(n))+' estimated = '+fmt2(cm.rat[i]);drawRatio(i)}
+$('cometC').addEventListener('pointermove',cometHover);$('cometC').addEventListener('pointerdown',cometHover);$('cometC').addEventListener('pointerleave',()=>drawComet(-1));
+$('ratioC').addEventListener('pointermove',ratioHover);$('ratioC').addEventListener('pointerdown',ratioHover);$('ratioC').addEventListener('pointerleave',()=>drawRatio(-1));
+$('runC').onclick=runComet;
+$('bigC').onclick=()=>{$('lowN').value='4';$('highN').value='100000';$('cometE').textContent='Working...';setTimeout(runComet,30)};
+for(const id of['lowN','highN'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')runComet()});
+
+const ro=new ResizeObserver(()=>{drawArcs(-1);drawStrip();drawComet(-1);drawRatio(-1)});
+ro.observe(document.body);
+runOne();tryStart();runComet();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
