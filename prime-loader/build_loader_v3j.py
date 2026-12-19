@@ -4,14 +4,14 @@
 embedded so the page works offline.
 
     python3 build_loader_v3j.py PACK.zip [OUT.html] [--kit PATH]
-v3j (18 Dec 2026): THE MATH LABS.  The page also carries the eleven Math Labs of math-theory-claude/ (ten unsolved
-problems of number theory and computing, and the Collatz problem), which are not Statisticles and not in the starter
+v3j (18 Dec 2026): THE MATH LABS.  The page also carries the twelve Math Labs of math-theory-claude/ (ten unsolved
+problems of number theory and computing, the Collatz problem, and LogicLab, added 19 Dec 2026), which are not Statisticles and not in the starter
 pack.  Their files are in math-theory-claude/MathLabs_hpprgm.zip (the repository keeps no loose .hpprgm, by its
 .gitignore, as the starter pack keeps its files in a zip), <Name>.hpprgm, each written by hp-prime-kit from <Name>.txt, Checked on
-the Virtual Calculator (18 Dec 2026: "No errors in the program" for all eleven) and copied back, so each carries the
+the Virtual Calculator (18 and 19 Dec 2026: "No errors in the program" for all twelve) and copied back, so each carries the
 calculator's compiled block.  The build stops unless each file's source is its .txt character for character and the
 block is there.  The page offers them as one box under "More choices" (LABS below; the catalog's labs and
-labs_checked), all eleven together, like the bonus: never in the Population, a Sample or the ticked list, and never
+labs_checked), all twelve together, like the bonus: never in the Population, a Sample or the ticked list, and never
 taken off a calculator.  ?labs=1 opens the page with that box ticked and no Statisticles chosen (the Math Labs page
 links there).  Built from starter pack v42 as v3i was.
 v3i (15 Dec 2026, round 88): for starter pack v42, in which CentralLimit is an ordinary program, beta ver05, and no
@@ -443,11 +443,13 @@ for _k, _v in list(BONUS.items()):               # v2u: the bonus carries its la
 # v3j: the Math Labs, from math-theory-claude/ (not the pack): the book's names are their names on the calculator,
 # with no version label, so they have no older names.
 LABS_DIR = 'math-theory-claude'
+LAB_VERSION = {'LogicLab_Claude': '1.01'}      # the others are 1.0
 LABS = {
   'BenfordLab_Claude':       "Benford's law: how often each leading digit appears",
   'CollatzLab_Claude':       'The Collatz (3n + 1) problem',
   'EuclidLab_Claude':        "Euclid's algorithm: steps, Fibonacci worst cases, coprime pairs",
   'GoldbachLab_Claude':      "Goldbach's conjecture: even numbers as sums of two primes",
+'LogicLab_Claude':         'Logic: truth tables, equivalence, valid arguments, Venn diagrams of sets and syllogisms',
   'PerfectNumberLab_Claude': 'Perfect, abundant and deficient numbers; aliquot chains',
   'PiDigitsLab_Claude':      'Are the digits of pi random?',
   'PrimeRaceLab_Claude':     'Prime races: 4k + 1 against 4k + 3, and last digits',
@@ -623,7 +625,7 @@ catalog = {
   'bonus': {k: {'file': v[1], 'version': BONUS_VER[k], 'what': v[2], 'home': v[3], 'files': [v[1]], 'calc': CALC[k], 'older': OLDER[k],
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
-  'labs': {k: {'file': k + '.hpprgm', 'version': '1.0', 'what': LABS[k], 'home': k, 'files': [k + '.hpprgm'], 'calc': k,
+  'labs': {k: {'file': k + '.hpprgm', 'version': LAB_VERSION.get(k, '1.0'), 'what': LABS[k], 'home': k, 'files': [k + '.hpprgm'], 'calc': k,
                'older': [], 'olderfiles': [], 'oldercable': [], 'bytes': len(packed[k + '.hpprgm']), 'src': labs_src[k]}
            for k in sorted(LABS)},                                                   # v3j
   'labs_checked': labs_checked,

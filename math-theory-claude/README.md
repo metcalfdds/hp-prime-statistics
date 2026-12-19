@@ -13,7 +13,7 @@ already Checked on the Virtual Calculator, so it runs with no Check. The
 [Math Labs page](https://metcalfdds.github.io/hp-prime-statistics/math-labs/) on
 the site runs every web version, and the
 [HP Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/?labs=1)
-puts all eleven on a calculator ("More choices", "Add the 11 Math Labs").
+puts all twelve on a calculator ("More choices", "Add the 12 Math Labs").
 
 | Lab | Topic |
 |---|---|

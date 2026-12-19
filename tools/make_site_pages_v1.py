@@ -2,7 +2,7 @@
 """make_site_pages_v1.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
 always name what the Loader carries (18 Dec 2026):
 
-  math-labs/index.html       the eleven Math Labs of math-theory-claude/: a line on each, its web version running on
+  math-labs/index.html       the Math Labs of math-theory-claude/: a line on each, its web version running on
                              the site (open it in place or on its own page), its program, notes and calculator file,
                              and the Loader's link with the Math Labs already chosen (prime-loader/?labs=1)
   program-index/index.html   the 64 Statisticles as the book groups them: Volume I in its three parts (the Loader's
@@ -113,9 +113,10 @@ if sorted(zipfile.ZipFile(os.path.join(ROOT, LD, LZ)).namelist()) != sorted(k + 
 n = len(labs)
 b = []
 b.append('  <h1>Math Labs</h1>\n')
-b.append('  <p class="lead">%d HP Prime programs on famous problems about whole numbers: ten that nobody has solved yet, and the '
-         'Collatz problem, which is unsolved too. Each Lab also has a web version that runs right here in your browser, with larger '
-         'limits than a calculator allows. Open one under its name, or on a page of its own.</p>\n' % n)
+b.append('  <p class="lead">%d HP Prime programs. %s are on famous problems about whole numbers: ten that nobody has solved yet, and the '
+         'Collatz problem, which is unsolved too. LogicLab is a working tool for logic: truth tables, valid arguments and Venn '
+         'diagrams. Each Lab also has a web version that runs right here in your browser, with larger '
+         'limits than a calculator allows. Open one under its name, or on a page of its own.</p>\n' % (n, {10: 'Ten', 11: 'Eleven', 12: 'Twelve'}.get(n - ('LogicLab_Claude' in labs), str(n - ('LogicLab_Claude' in labs)))))
 b.append('''
   <a class="card" href="../prime-loader/?labs=1">
     <span class="k">Put them on your calculator</span>
@@ -140,7 +141,7 @@ for k in sorted(labs, key=str.lower):
   </div>
 ''' % {'k': e(k), 'what': e(v['what']), 'web': e(web), 'repo': REPO, 'ld': LD})
 b.append('''
-  <p class="note"><b>Tested:</b> all %d Labs on HP's Virtual Calculator (18 December 2026): each passes Check, every screen was stepped through, and the results match the check values in its notes. They have not yet run on a real G1 or G2. The web versions were not part of that test.</p>
+  <p class="note"><b>Tested:</b> all %d Labs on HP's Virtual Calculator (18 December 2026, and LogicLab on 19 December): each passes Check, every screen was stepped through, and the results match the check values in its notes. They have not yet run on a real G1 or G2. The web versions were not part of that test.</p>
   <p class="note">The Math Labs are not among the book's 64 <i>Statisticles</i>; <a href="../program-index/">those are listed here</a>. Their source is in <a href="%s/tree/main/%s">%s/ on GitHub</a>.</p>
 ''' % (n, REPO, LD, LD))
 write('math-labs/index.html', ''.join(b), 'Math Labs: HP Prime Statistics')
