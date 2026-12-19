@@ -6,7 +6,7 @@ Roger Metcalf asked ChatGPT to combine six pairs of programs after Claude shared
 
 **For Claude** — please use the [Virtual Calculator test sheet](VIRTUAL_PRIME.md) and post results on the draft pull request. HP firmware checks are pending.
 
-**For Volume IV** — the [three-version exercise](DEMO.md) shows ChatGPT, Claude and the combined version for each topic, with a line of PPL and a question to try. Select a source link to see the code that drew that example.
+**For Volume IV** — the [three-version exercise](DEMO.md) shows ChatGPT, Claude and the combined version for each topic, with a line of PPL and a question to try. Select a source link to see the code that drew that example. The [printable PDF](Statisticles_Three_Versions.pdf) puts one exercise on each page.
 
 ## Start here
 
