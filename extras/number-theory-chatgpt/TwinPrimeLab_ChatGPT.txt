@@ -1,0 +1,159 @@
+#pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select TwinPrimeLab_ChatGPT in the Program Catalog and press Run.
+// TwinPrimeLab - count consecutive prime pairs with gap 2.
+// TPPairs: list of twin pairs; TPGaps: list of all consecutive prime gaps.
+// TPData: matrix (x, cumulative twin pairs, cumulative prime count).
+// Up to 101 distinct x values from 1 to the bound. TPGaps includes 2 to 3.
+EXPORT TPPairs;
+EXPORT TPGaps;
+EXPORT TPData;
+
+nttwTPHead(nttwv1txt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(nttwv1txt,G1,7,3,2,RGB(255,255,255));
+END;
+
+nttwTPHold()
+BEGIN
+  LOCAL nttwv2waitkey;
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT nttwv2waitkey:=GETKEY; UNTIL nttwv2waitkey==-1;
+  nttwv2waitkey:=WAIT(-1);
+  REPEAT nttwv2waitkey:=GETKEY; UNTIL nttwv2waitkey==-1;
+END;
+
+nttwTPValid(nttwv3n,nttwv3lo,nttwv3hi)
+BEGIN
+  LOCAL nttwv3valid;
+  nttwv3valid:=0;
+  IFERR
+    nttwv3valid:=(nttwv3n>=nttwv3lo) AND (nttwv3n<=nttwv3hi) AND (nttwv3n==IP(nttwv3n));
+  THEN
+    nttwv3valid:=0;
+  END;
+  RETURN nttwv3valid;
+END;
+
+// Return the ordered primes through the bound (at most 5,133).
+// Each block represents at most 5,000 consecutive odd candidates.
+// For each odd divisor d, start at the first odd multiple >= max(low,d*d).
+nttwTPSieve(nttwv4limit)
+BEGIN
+  LOCAL nttwv4primes,nttwv4low,nttwv4high,nttwv4len,nttwv4mask,nttwv4i;
+  LOCAL nttwv4d,nttwv4m;
+  nttwv4primes:={2};
+  nttwv4low:=3;
+  WHILE nttwv4low<=nttwv4limit DO
+    nttwv4len:=MIN(5000,1+IP((nttwv4limit-nttwv4low)/2));
+    nttwv4high:=nttwv4low+2*(nttwv4len-1);
+    nttwv4mask:=MAKELIST(1,nttwv4i,1,nttwv4len,1);
+    nttwv4d:=3;
+    WHILE nttwv4d*nttwv4d<=nttwv4high DO
+      nttwv4m:=MAX(nttwv4d*nttwv4d,nttwv4d*(1+IP((nttwv4low-1)/nttwv4d)));
+      IF (nttwv4m MOD 2)==0 THEN nttwv4m:=nttwv4m+nttwv4d; END;
+      WHILE nttwv4m<=nttwv4high DO
+        nttwv4mask(1+(nttwv4m-nttwv4low)/2):=0;
+        nttwv4m:=nttwv4m+2*nttwv4d;
+      END;
+      nttwv4d:=nttwv4d+2;
+    END;
+    FOR nttwv4i FROM 1 TO nttwv4len DO
+      IF nttwv4mask(nttwv4i)==1 THEN
+        nttwv4primes(SIZE(nttwv4primes)+1):=nttwv4low+2*(nttwv4i-1);
+      END;
+    END;
+    nttwv4low:=nttwv4high+2;
+  END;
+  RETURN nttwv4primes;
+END;
+
+nttwSession()
+BEGIN
+  LOCAL nttwv5limit,nttwv5primes,nttwv5rows,nttwv5prev,nttwv5g,nttwv5pc;
+  LOCAL nttwv5tc,nttwv5pairs,nttwv5gaps,nttwv5j,nttwv5mat,nttwv5count;
+  LOCAL nttwv5nextx,nttwv5top,nttwv5maxgap,nttwv5maxa,nttwv5xp,nttwv5yp;
+  LOCAL nttwv5xn,nttwv5yn;
+  nttwv5limit:=10000;
+  IF INPUT({{nttwv5limit,[0]}},"TwinPrimeLab",{"Upper bound:"},{"3 to 50000"},{10000})==0 THEN RETURN 0; END;
+  IF nttwTPValid(nttwv5limit,3,50000)==0 THEN
+    MSGBOX("Use a whole number from 3 to 50000."); RETURN 0; END;
+  nttwTPHead("Sieve and prime gaps");
+  TEXTOUT_P("Please wait; ON aborts.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
+  nttwv5primes:=nttwTPSieve(nttwv5limit);
+  nttwv5count:=SIZE(nttwv5primes);
+  nttwv5pc:=0; nttwv5tc:=0; nttwv5maxgap:=0; nttwv5maxa:=0;
+  nttwv5pairs:={}; nttwv5gaps:={};
+  nttwv5rows:=MIN(101,nttwv5limit);
+  nttwv5mat:=MAKEMAT(0,nttwv5rows,3);
+  FOR nttwv5j FROM 1 TO nttwv5rows DO
+    nttwv5nextx:=1+IP((nttwv5limit-1)*(nttwv5j-1)/(nttwv5rows-1));
+    WHILE (nttwv5pc<nttwv5count) AND (nttwv5primes(MIN(nttwv5pc+1,nttwv5count))<=nttwv5nextx) DO
+      nttwv5pc:=nttwv5pc+1;
+      IF nttwv5pc>1 THEN
+        nttwv5prev:=nttwv5primes(nttwv5pc-1);
+        nttwv5g:=nttwv5primes(nttwv5pc)-nttwv5prev;
+        nttwv5gaps(nttwv5pc-1):=nttwv5g;
+        IF nttwv5g==2 THEN
+          nttwv5pairs:=CONCAT(nttwv5pairs,{{nttwv5prev,nttwv5primes(nttwv5pc)}});
+          nttwv5tc:=nttwv5tc+1;
+        END;
+        IF nttwv5g>nttwv5maxgap THEN nttwv5maxgap:=nttwv5g; nttwv5maxa:=nttwv5prev; END;
+      END;
+    END;
+    nttwv5mat(nttwv5j,1):=nttwv5nextx;
+    nttwv5mat(nttwv5j,2):=nttwv5tc;
+    nttwv5mat(nttwv5j,3):=nttwv5pc;
+  END;
+  TPPairs:=nttwv5pairs; TPGaps:=nttwv5gaps; TPData:=nttwv5mat;
+  nttwTPHead("Twin primes");
+  TEXTOUT_P("Primes <= "+STRING(nttwv5limit,2,0)+": "+STRING(nttwv5pc,2,0),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Twin pairs: "+STRING(nttwv5tc,2,0),G1,7,47,1,RGB(23,59,85));
+  TEXTOUT_P("Largest gap: "+STRING(nttwv5maxgap,2,0)+" after "+STRING(nttwv5maxa,2,0),G1,7,63,1,RGB(23,59,85));
+  LINE_P(G1,43,83,43,186,RGB(102,102,102)); LINE_P(G1,43,186,309,186,RGB(102,102,102));
+  TEXTOUT_P(STRING(nttwv5tc,2,0),G1,2,80,1,RGB(23,59,85)); TEXTOUT_P("0",G1,29,180,1,RGB(23,59,85));
+  nttwv5top:=MAX(nttwv5tc,1); nttwv5xp:=43; nttwv5yp:=186;
+  FOR nttwv5j FROM 1 TO nttwv5rows DO
+    nttwv5xn:=43+ROUND(266*(nttwv5mat(nttwv5j,1)-1)/(nttwv5limit-1),0);
+    nttwv5yn:=186-ROUND(103*nttwv5mat(nttwv5j,2)/nttwv5top,0);
+    LINE_P(G1,nttwv5xp,nttwv5yp,nttwv5xn,nttwv5yn,RGB(0,126,135)); nttwv5xp:=nttwv5xn; nttwv5yp:=nttwv5yn;
+  END;
+  TEXTOUT_P("1",G1,43,190,1,RGB(23,59,85)); TEXTOUT_P(STRING(nttwv5limit,2,0),G1,257,190,1,RGB(23,59,85));
+  TEXTOUT_P("Twin pairs, both primes <= x",G1,72,205,1,RGB(23,59,85));
+  nttwTPHold();
+  RETURN {nttwv5pc,nttwv5tc,nttwv5maxgap,nttwv5maxa};
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+nttwPreferences()
+BEGIN
+  LOCAL nttwzySep, nttwzyFmt, nttwzyEntry;
+  IFERR nttwzySep:=HSeparator; THEN nttwzySep:=0; END;
+  IFERR nttwzyFmt:=HFormat; THEN nttwzyFmt:=0; END;
+  IFERR nttwzyEntry:=Entry; THEN nttwzyEntry:=0; END;
+  RETURN {nttwzySep,nttwzyFmt,HAngle,nttwzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT TwinPrimeLab_ChatGPT()
+BEGIN
+  LOCAL nttwzzOld:=nttwPreferences();
+  LOCAL nttwzzOut, nttwzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  nttwzzError:=0;
+  IFERR
+    nttwzzOut:=nttwSession();
+  THEN
+    nttwzzError:=1;
+  END;
+  HSeparator:=nttwzzOld(1); HFormat:=nttwzzOld(2);
+  HAngle:=nttwzzOld(3); Entry:=nttwzzOld(4);
+  IF nttwzzError==1 THEN
+    MSGBOX("TwinPrimeLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN nttwzzOut;
+END;

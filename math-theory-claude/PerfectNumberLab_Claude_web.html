@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PerfectNumberLab_Claude</title>
+<meta name="claude:search" content="PerfectNumberLab_Claude is an interactive lab on perfect, abundant, and deficient numbers and the unsolved question of whether an odd perfect number exists. You enter a number to see its divisors and their sum, classify every number up to a million with a histogram and a running share of abundant numbers, test Mersenne numbers with the Lucas-Lehmer test, list amicable pairs, and follow aliquot chains on a log-scale plot. Bold blue header, colored bars, and plain explanations of Euclid, Euler, and the known limits on odd perfect numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--def:light-dark(#1f5fbf,#74aeff);--perf:light-dark(#11804a,#5ad69a);--ab:light-dark(#c62828,#ff6b6b);--accent:light-dark(#e8532b,#ff7a50);--cmp:light-dark(#8a8f98,#9aa3ad);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:16px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.sec .chips button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.sec{border-top:1px solid var(--line)}
+.sec .err{color:var(--accent)}
+.sec input[type=text]{background:var(--card)}
+.sec button.alt{color:var(--ink)}
+.kind{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1}
+.kind.def{color:var(--def)}.kind.perf{color:var(--perf)}.kind.ab{color:var(--ab)}
+.fact{font-size:17px;margin:4px 0 12px;overflow-wrap:anywhere}
+.bars{display:grid;gap:8px;margin:10px 0 14px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.bar .t{height:28px;border-radius:6px;display:flex;align-items:center;padding:0 8px;color:#fff;font-weight:700;white-space:nowrap;overflow:visible}
+.bar .t.n{background:var(--cmp)}
+.bar .t.def{background:var(--def)}.bar .t.perf{background:var(--perf)}.bar .t.ab{background:var(--ab)}
+.divs{display:flex;flex-wrap:wrap;gap:4px;max-height:200px;overflow:auto}
+.divs span{font-size:13px;padding:2px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.divs span.self{opacity:.55;text-decoration:line-through}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+canvas{display:block;width:100%;touch-action:none}
+#histC,#trendC{height:280px}
+#chainC{height:300px}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fig{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig .k{font-size:13px;color:var(--muted)}.fig .v{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.fig.def .v{color:var(--def)}.fig.perf .v{color:var(--perf)}.fig.ab .v{color:var(--ab)}
+.kbar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.kbar .tr{background:var(--panel);border-radius:6px;height:22px;overflow:hidden}
+.kbar .fl{height:100%}
+.kbar .num{text-align:end;font-variant-numeric:tabular-nums}
+.note{font-size:15px;color:var(--muted)}
+.mers{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.mers span{font-size:13px;padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mers span.ok{border-color:var(--perf);color:var(--perf);font-weight:700}
+.big{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:140px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.no{color:var(--ab)}td.yes{color:var(--perf);font-weight:700}
+.scroll{overflow-x:auto}
+.pairs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:260px;overflow:auto}
+.pairs span{font-size:14px;padding:3px 9px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--ab);font-variant-numeric:tabular-nums}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--def)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+@media(max-width:600px){table{font-size:13px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>PerfectNumberLab_Claude: Perfect Numbers</h1>
+  <p class="lead">Add up the divisors of a number, leaving out the number itself. If the sum equals the number, it is perfect. Only 52 perfect numbers are known, every one of them even, and nobody knows whether an odd one exists.</p>
+  <div class="rule"><span>6 = 1 + 2 + 3</span><span>28 = 1 + 2 + 4 + 7 + 14</span><span>12: 1 + 2 + 3 + 4 + 6 = 16, abundant</span></div>
+
+  <div class="lab">
+   <div class="card" aria-live="polite">
+    <div class="kind" id="oneK"></div>
+    <div class="fact" id="oneF"></div>
+    <div class="bars" id="oneB"></div>
+    <h3 id="oneDH">Divisors</h3>
+    <div class="divs" id="oneD"></div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="oneN">Type a number n</label>
+     <input type="text" id="oneN" inputmode="numeric" value="28" autocomplete="off">
+     <div class="row">
+      <button id="oneM" class="alt">n &minus; 1</button>
+      <button id="oneP" class="alt">n + 1</button>
+      <button id="oneX">Next perfect</button>
+     </div>
+     <div class="err" id="oneE"></div>
+     <div class="chips" id="onePre"></div>
+    </div>
+    <div class="ctl" style="font-size:15px">
+     <div><b>s(n)</b>: the sum of the proper divisors, every divisor except n.</div>
+     <div><b>&sigma;(n)</b>: the sum of all divisors, so &sigma;(n) = s(n) + n.</div>
+     <div>Perfect: s(n) = n. Abundant: s(n) &gt; n. Deficient: s(n) &lt; n.</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="classify">
+ <div class="wrap">
+  <h2>Classify 1 to N</h2>
+  <p class="note">Every number up to N is sorted into deficient, perfect, or abundant. About a quarter of all numbers are abundant, and nearly all of the rest are deficient.</p>
+  <div class="row" style="max-width:640px">
+   <div style="flex:1 1 200px"><label for="clsN">N (10 to 1,000,000)</label><input type="text" id="clsN" inputmode="numeric" value="10000" autocomplete="off"></div>
+   <div class="chips" id="clsPre" style="align-self:flex-end"></div>
+  </div>
+  <div class="err" id="clsE"></div>
+  <div id="clsBars" style="max-width:760px;margin-top:8px"></div>
+  <div class="figs" id="clsF"></div>
+  <div class="two">
+   <div>
+    <h3>Abundancy &sigma;(n)/n</h3>
+    <p class="note">Bins 0.1 wide. Blue bins are below 2 (deficient); red bins are 2 or more. Perfect numbers sit exactly at 2. The gray line is the mean.</p>
+    <canvas id="histC" aria-label="Histogram of sigma(n)/n"></canvas>
+    <div class="readout" id="histR">Move across the bars to read each bin.</div>
+   </div>
+   <div>
+    <h3>Share of 1 to x that is abundant</h3>
+    <p class="note">The red line is the share of abundant numbers among 1 to x. The gray line is the long-run share, about 0.2476.</p>
+    <canvas id="trendC" aria-label="Running share of abundant numbers"></canvas>
+    <div class="row" style="margin-top:8px"><button id="trLog" class="alt" aria-pressed="false">Log scale</button></div>
+    <div class="readout" id="trendR">Move across the chart to read the share at each x.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="mersenne">
+ <div class="wrap">
+  <h2>Euclid and Mersenne</h2>
+  <p class="note">Euclid proved that when 2<sup>p</sup> &minus; 1 is prime, 2<sup>p&minus;1</sup> &times; (2<sup>p</sup> &minus; 1) is perfect. Euler proved that every even perfect number has this form. So each Mersenne prime gives exactly one even perfect number.</p>
+  <div class="two">
+   <div class="panel">
+    <h3>Test 2<sup>p</sup> &minus; 1 with the Lucas&ndash;Lehmer test</h3>
+    <p class="note">Start with 4 and repeat x &rarr; x<sup>2</sup> &minus; 2, keeping the remainder after dividing by 2<sup>p</sup> &minus; 1. After p &minus; 2 steps, 2<sup>p</sup> &minus; 1 is prime exactly when the result is 0. Works for prime p from 3 to 5,000.</p>
+    <div class="row">
+     <div style="flex:1 1 140px"><label for="llP">p</label><input type="text" id="llP" inputmode="numeric" value="127" autocomplete="off"></div>
+     <button id="llGo" style="align-self:flex-end">Test</button>
+    </div>
+    <div class="err" id="llE"></div>
+    <div id="llOut"></div>
+   </div>
+   <div class="panel">
+    <h3>The first eight perfect numbers</h3>
+    <div class="scroll"><table id="perfT"></table></div>
+    <p class="note" style="margin-top:8px">In binary each is p ones followed by p &minus; 1 zeros: 28 is 11100 and 496 is 111110000. Each is also 1 + 2 + &hellip; + (2<sup>p</sup> &minus; 1).</p>
+   </div>
+  </div>
+  <h3 style="margin-top:18px">All 52 known Mersenne prime exponents p</h3>
+  <p class="note">The last, 136,279,841, was found by GIMPS in October 2024. Its perfect number has 82,048,640 digits. Exponents in green are ones this page can check with its own Lucas&ndash;Lehmer test.</p>
+  <div class="mers" id="mersL"></div>
+ </div>
+</section>
+
+<section class="band sec" id="amicable">
+ <div class="wrap two">
+  <div>
+   <h2>Amicable Pairs</h2>
+   <p class="note">Two different numbers are amicable when each one's proper divisors add up to the other: s(220) = 284 and s(284) = 220. This list uses the same N as Classify, and shows every pair whose smaller number is at most N.</p>
+   <p id="amiN"></p>
+   <div class="pairs" id="amiL"></div>
+  </div>
+  <div class="panel">
+   <h3>A little history</h3>
+   <p>The Pythagoreans knew 220 and 284. Fermat found 17,296 and 18,416 in 1636, and Descartes found 9,363,584 and 9,437,056 in 1638. Euler added dozens more. In 1866 Nicol&ograve; Paganini, aged 16, found 1,184 and 1,210, a small pair that everyone before him had missed (Dickson, 1919).</p>
+   <p>Nobody knows whether there are infinitely many amicable pairs, or whether any pair has one even and one odd number.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="chains">
+ <div class="wrap">
+  <h2>Aliquot Chains</h2>
+  <p class="note">Start at n and keep replacing the number by s(number). A chain can fall to 1, land on a perfect number, fall into an amicable pair or a longer cycle, or keep growing. Catalan and Dickson conjectured that every chain ends or cycles. Nobody knows whether the chain from 276 ever does.</p>
+  <div class="row" style="max-width:760px">
+   <div style="flex:1 1 200px"><label for="chN">Start (2 to 1,000,000,000)</label><input type="text" id="chN" inputmode="numeric" value="138" autocomplete="off"></div>
+   <div class="chips" id="chPre" style="align-self:flex-end"></div>
+  </div>
+  <div class="err" id="chE"></div>
+  <p id="chOut" style="font-size:18px;font-weight:600"></p>
+  <canvas id="chainC" aria-label="Aliquot chain on a log scale"></canvas>
+  <div class="readout" id="chR">Move across the chart to read each step.</div>
+  <details style="margin-top:8px"><summary>Every term of the chain</summary><div class="big" id="chList"></div></details>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About Perfect Numbers</h2>
+  <div class="about">
+   <div class="panel"><h3>Perfect, Abundant, Deficient</h3><p>Add the proper divisors of n (every divisor except n) to get s(n). If s(n) = n, n is perfect: 6 = 1 + 2 + 3. If s(n) &gt; n, n is abundant; 12 is the first, since 1 + 2 + 3 + 4 + 6 = 16. If s(n) &lt; n, n is deficient; every prime p is deficient, since s(p) = 1. Every multiple of a perfect or abundant number (other than the number itself) is abundant, so every multiple of 6 past 6 is abundant.</p></div>
+   <div class="panel"><h3>Euclid and Euler</h3><p>Euclid (<i>Elements</i> IX.36, about 300 BC) proved that if 2<sup>p</sup> &minus; 1 is prime, then 2<sup>p&minus;1</sup>(2<sup>p</sup> &minus; 1) is perfect. Euler proved the converse for even numbers: every even perfect number has Euclid's form. For 2<sup>p</sup> &minus; 1 to be prime, p must be prime, but that is not enough: 2<sup>11</sup> &minus; 1 = 2,047 = 23 &times; 89. As of December 2026, 52 Mersenne primes, and so 52 even perfect numbers, are known (GIMPS, n.d.).</p></div>
+   <div class="panel"><h3>The Odd Perfect Number Question</h3><p>No odd perfect number has ever been found, and nobody has proven that none exists. It is often called the oldest unsolved problem in mathematics. Any odd perfect number would have to be greater than 10<sup>1500</sup> and have at least 101 prime factors counted with repetition (Ochem &amp; Rao, 2012), at least 10 of them different (Nielsen, 2015). Euler showed it would have the form p<sup>k</sup>m<sup>2</sup>, with p and k both leaving remainder 1 when divided by 4.</p></div>
+   <div class="panel"><h3>Descartes' Near Miss</h3><p>In 1638 Descartes noticed that 198,585,576,189 = 3<sup>2</sup> &times; 7<sup>2</sup> &times; 11<sup>2</sup> &times; 13<sup>2</sup> &times; 22,021 would be an odd perfect number if 22,021 were prime: the divisor-sum formula for primes gives exactly twice the number. But 22,021 = 19<sup>2</sup> &times; 61, so it is not. Numbers like this are called spoof perfect numbers.</p></div>
+   <div class="panel"><h3>A Statistics Connection</h3><p>Among 1 to 10,000 there are 7,508 deficient, 4 perfect, and 2,488 abundant numbers (24.88%). As N grows the share of abundant numbers settles near 0.2476; Del&eacute;glise (1998) proved it lies between 0.2474 and 0.2480. The abundancy &sigma;(n)/n up to 10,000 has mean 1.644, median 1.527, and SD 0.545, so it is skewed right. The mean heads for &pi;<sup>2</sup>/6 = 1.6449 as N grows.</p></div>
+   <div class="panel"><h3>Things to Try</h3><p>Try 945, the first odd abundant number, and 5040, which is very abundant. In Classify, raise N from 100 to 1,000,000 and watch the share of abundant numbers settle; where do the primes sit in the histogram? Test p = 11, 23, and 29 with Lucas&ndash;Lehmer. Follow the chains from 12496 (a cycle of 5), 14316 (a cycle of 28), 138 (it climbs to about 180 billion and then falls to 1), and 276 (still unsolved). The calculator version has the same screens with smaller limits.</p></div>
+   <div class="panel" style="grid-column:1/-1"><h3>References</h3><ol class="refs">
+    <li>Del&eacute;glise, M. (1998). Bounds for the density of abundant integers. <i>Experimental Mathematics, 7</i>(2), 137&ndash;143.</li>
+    <li>Dickson, L. E. (1919). <i>History of the theory of numbers: Vol. 1. Divisibility and primality</i>. Carnegie Institution of Washington.</li>
+    <li>Great Internet Mersenne Prime Search. (n.d.). <i>GIMPS</i>. Retrieved December 18, 2026, from <a href="https://www.mersenne.org">https://www.mersenne.org</a></li>
+    <li>Guy, R. K. (2004). <i>Unsolved problems in number theory</i> (3rd ed.). Springer.</li>
+    <li>Heath, T. L. (Trans.). (1956). <i>The thirteen books of Euclid's Elements</i> (2nd ed., Vol. 2). Dover.</li>
+    <li>Nielsen, P. P. (2015). Odd perfect numbers, Diophantine equations, and upper bounds. <i>Mathematics of Computation, 84</i>(295), 2549&ndash;2567. <a href="https://doi.org/10.1090/S0025-5718-2015-02941-X">https://doi.org/10.1090/S0025-5718-2015-02941-X</a></li>
+    <li>Ochem, P., &amp; Rao, M. (2012). Odd perfect numbers are greater than 10<sup>1500</sup>. <i>Mathematics of Computation, 81</i>(279), 1869&ndash;1877. <a href="https://doi.org/10.1090/S0025-5718-2012-02563-4">https://doi.org/10.1090/S0025-5718-2012-02563-4</a></li>
+   </ol></div>
+  </div>
+ </div>
+</section>
+
+<footer class="foot band"><div class="wrap">PerfectNumberLab_Claude, version 1.0 (December 18, 2026), from <i>The Statisticles Collection</i>. A matching PerfectNumberLab_Claude program runs on the HP Prime.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color;};
+const fmtN=v=>Number(v).toLocaleString('en-US');
+const fD=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const big=b=>b.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const ONEMAX=1e12,CLSMAX=1000000,CHMAX=1e9,CHCAP=1e13,CHSTEPS=200;
+const PERF=[6,28,496,8128,33550336,8589869056,137438691328];
+const MEXP=[2,3,5,7,13,17,19,31,61,89,107,127,521,607,1279,2203,2281,3217,4253,4423,9689,9941,11213,19937,21701,23209,44497,86243,110503,132049,216091,756839,859433,1257787,1398269,2976221,3021377,6972593,13466917,20996011,24036583,25964951,30402457,32582657,37156667,42643801,43112609,57885161,74207281,77232917,82589933,136279841];
+
+function parseN(s,lo,hi){
+  const t=String(s).replace(/[,\s_]/g,'');
+  if(!/^\d+$/.test(t)) return {err:'Please type a whole number, such as 28.'};
+  const v=Number(t);
+  if(v<lo||v>hi) return {err:'Please use a whole number from '+fmtN(lo)+' to '+fmtN(hi)+'.'};
+  return {v};
+}
+function setupCanvas(cv){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  return {g,w:r.width,h:r.height};
+}
+// prime factors as [[p,e],...]
+function factor(n){
+  const f=[];let r=n;
+  for(let p=2;p*p<=r;p+=(p===2?1:2)){
+    if(r%p===0){let e=0;while(r%p===0){r/=p;e++;}f.push([p,e]);}
+  }
+  if(r>1)f.push([r,1]);
+  return f;
+}
+function sigma(n){
+  if(n===1)return 1;
+  let t=1;for(const [p,e] of factor(n)){let s=1,pw=1;for(let i=0;i<e;i++){pw*=p;s+=pw;}t*=s;}
+  return t;
+}
+function divisors(n){
+  let ds=[1];
+  for(const [p,e] of factor(n)){const nx=[];for(const d of ds){let pw=1;for(let i=0;i<=e;i++){nx.push(d*pw);pw*=p;}}ds=nx;}
+  return ds.sort((a,b)=>a-b);
+}
+const kindOf=(s,n)=>s===n?'perf':(s>n?'ab':'def');
+const kindName={def:'Deficient',perf:'Perfect',ab:'Abundant'};
+
+/* ---------- One number ---------- */
+let oneVal=28;
+const onePre=[6,12,28,945,496,5040,8128,220,33550336];
+$('onePre').innerHTML=onePre.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+$('onePre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setOne(+b.dataset.n);});
+function setOne(v){oneVal=v;$('oneN').value=fmtN(v);drawOne();}
+function drawOne(){
+  const n=oneVal,sg=sigma(n),s=sg-n,k=kindOf(s,n),ds=divisors(n);
+  $('oneK').className='kind '+k;$('oneK').textContent=fmtN(n)+' is '+kindName[k].toLowerCase();
+  const fac=factor(n).map(([p,e])=>fmtN(p)+(e>1?'<sup>'+e+'</sup>':'')).join(' &times; ');
+  let why;
+  if(n===1)why='1 has no proper divisors, so s(1) = 0.';
+  else if(k==='perf')why='Its proper divisors add up to exactly '+fmtN(n)+'.';
+  else why='Its proper divisors add up to '+fmtN(s)+', which is '+fmtN(Math.abs(s-n))+(k==='ab'?' more':' less')+' than n.';
+  $('oneF').innerHTML=(n>1?(ds.length===2?fmtN(n)+' is prime. ':fmtN(n)+' = '+fac+'. '):'')+why+' &sigma;(n) = '+fmtN(sg)+', so &sigma;(n)/n = '+fD(sg/n,4)+'.';
+  const mx=Math.max(n,s,1),w=v=>Math.max(v>0?2:0,100*v/mx);
+  $('oneB').innerHTML='<div class="bar"><span>n</span><div class="t n" style="width:'+w(n)+'%">'+fmtN(n)+'</div></div>'+
+   '<div class="bar"><span>s(n)</span><div class="t '+k+'" style="width:'+w(s)+'%">'+fmtN(s)+'</div></div>';
+  $('oneDH').textContent='All '+fmtN(ds.length)+' divisors (n itself crossed out)';
+  $('oneD').innerHTML=ds.map(d=>'<span'+(d===n?' class="self"':'')+'>'+fmtN(d)+'</span>').join('');
+}
+function updOne(){
+  const a=parseN($('oneN').value,1,ONEMAX);
+  if(a.err){$('oneE').textContent=a.err;return;}
+  $('oneE').textContent='';oneVal=a.v;drawOne();
+}
+$('oneN').addEventListener('change',updOne);
+$('oneN').addEventListener('keydown',e=>{if(e.key==='Enter')updOne();});
+$('oneM').addEventListener('click',()=>{if(oneVal>1)setOne(oneVal-1);});
+$('oneP').addEventListener('click',()=>{if(oneVal<ONEMAX)setOne(oneVal+1);});
+$('oneX').addEventListener('click',()=>{
+  const nx=PERF.find(p=>p>oneVal);
+  if(nx)setOne(nx);else $('oneE').textContent='The next perfect number, 2,305,843,008,139,952,128, is past this page\'s limit.';
+});
+
+/* ---------- Classify ---------- */
+// s(k) for k up to CLSMAX, by the divisor sieve (once)
+const SS=new Float64Array(CLSMAX+1);
+for(let d=1;d<=CLSMAX/2;d++)for(let m=2*d;m<=CLSMAX;m+=d)SS[m]+=d;
+let clsN=10000,trLog=false,HB=null,TR=null,hovH=-1,hovT=-1;
+const clsPre=[100,1000,10000,100000,1000000];
+$('clsPre').innerHTML=clsPre.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+$('clsPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('clsN').value=fmtN(+b.dataset.n);updCls();});
+function sAt(m){return m<=CLSMAX?SS[m]:sigma(m)-m;}
+function updCls(){
+  const a=parseN($('clsN').value,10,CLSMAX);
+  if(a.err){$('clsE').textContent=a.err;return;}
+  $('clsE').textContent='';clsN=a.v;const N=clsN;
+  let nd=0,np=0,na=0,no=0,fo=0,sum=0,sq=0;const perf=[],rat=new Float64Array(N),bins=new Array(21).fill(0);
+  const M=400,tx=[],ty=[];let cum=0,ptr=0;
+  const pts=[];for(let j=0;j<M;j++){pts.push(Math.max(1,Math.round(trLog?Math.pow(N,(j+1)/M):N*(j+1)/M)));}
+  for(let k=1;k<=N;k++){
+    const s=SS[k];
+    if(s<k)nd++;else if(s===k){np++;perf.push(k);}else{na++;cum++;if(k%2){no++;if(!fo)fo=k;}}
+    const r=(s+k)/k;rat[k-1]=r;sum+=r;sq+=r*r;
+    bins[Math.min(20,Math.floor((r-1)*10+1e-9))]++;
+    while(ptr<M&&pts[ptr]<=k){tx.push(k);ty.push(cum/k);ptr++;}
+  }
+  const mean=sum/N,sd=Math.sqrt((sq-N*mean*mean)/(N-1));
+  const sr=Float64Array.from(rat).sort(),med=N%2?sr[(N-1)/2]:(sr[N/2-1]+sr[N/2])/2;
+  const rows=[['def',nd],['perf',np],['ab',na]];
+  $('clsBars').innerHTML=rows.map(([k,c])=>'<div class="kbar"><span>'+kindName[k]+'</span><div class="tr"><div class="fl" style="width:'+Math.max(c?0.6:0,100*c/N)+'%;background:var(--'+k+')"></div></div><span class="num">'+fD(100*c/N,2)+'%</span></div>').join('');
+  $('clsF').innerHTML=[
+   ['def','Deficient',fmtN(nd)],['perf','Perfect',fmtN(np)+(perf.length?' ('+perf.map(fmtN).join(', ')+')':'')],['ab','Abundant',fmtN(na)],
+   ['','Odd abundant',fmtN(no)+(fo?' (first '+fmtN(fo)+')':'')],
+   ['','Mean of \u03c3(n)/n',fD(mean,4)],['','Median',fD(med,4)],['','SD',fD(sd,4)],['','\u03c0\u00b2/6',fD(Math.PI*Math.PI/6,4)]
+  ].map(x=>'<div class="fig '+x[0]+'"><div class="k">'+x[1]+'</div><div class="v">'+x[2]+'</div></div>').join('');
+  HB={bins,mean,N};TR={tx,ty,N};hovH=hovT=-1;drawHist();drawTrend();updAmi();
+}
+function drawHist(){
+  if(!HB)return;const cv=$('histC'),{g,w,h}=setupCanvas(cv),{bins,mean}=HB;
+  g.clearRect(0,0,w,h);const L=8,R=w-8,T=12,B=h-24,bw=(R-L)/21,top=Math.max(...bins,1);
+  const cDef=css('--def'),cAb=css('--ab'),cM=css('--muted'),cC=css('--cmp');
+  bins.forEach((c,i)=>{const bh=(B-T)*c/top;g.fillStyle=i<10?cDef:cAb;g.globalAlpha=hovH===-1||hovH===i?1:0.45;g.fillRect(L+i*bw+1,B-bh,bw-2,bh);});
+  g.globalAlpha=1;
+  const xm=L+(mean-1)*10*bw;g.strokeStyle=cC;g.lineWidth=2;g.beginPath();g.moveTo(xm,T);g.lineTo(xm,B);g.stroke();
+  g.fillStyle=cM;g.font='13px "Libre Franklin",sans-serif';g.textAlign='center';
+  [['1.0',0],['1.5',5],['2.0',10],['2.5',15],['3+',20]].forEach(([t,i])=>g.fillText(t,L+i*bw+(i===20?bw/2:0),h-6));
+}
+function drawTrend(){
+  if(!TR)return;const cv=$('trendC'),{g,w,h}=setupCanvas(cv),{tx,ty,N}=TR;
+  g.clearRect(0,0,w,h);const L=8,R=w-8,T=12,B=h-24,top=0.4;
+  const X=x=>trLog?L+(Math.log10(x)/Math.log10(N))*(R-L):L+(x-1)/(N-1)*(R-L),Y=v=>B-(B-T)*Math.min(v,top)/top;
+  g.strokeStyle=css('--cmp');g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(L,Y(0.2476));g.lineTo(R,Y(0.2476));g.stroke();g.setLineDash([]);
+  g.strokeStyle=css('--ab');g.lineWidth=2;g.beginPath();tx.forEach((x,i)=>{i?g.lineTo(X(x),Y(ty[i])):g.moveTo(X(x),Y(ty[i]));});g.stroke();
+  g.fillStyle=css('--muted');g.font='13px "Libre Franklin",sans-serif';g.textAlign='start';g.fillText('0.2476',L+2,Y(0.2476)-5);g.fillText('0.4',L+2,T+10);
+  g.textAlign='center';g.fillText((trLog?'log scale, ':'')+'x from 1 to '+fmtN(N),(L+R)/2,h-6);
+  if(hovT>=0){g.fillStyle=css('--ink');g.beginPath();g.arc(X(tx[hovT]),Y(ty[hovT]),4,0,7);g.fill();}
+}
+$('histC').addEventListener('pointermove',e=>{if(!HB)return;const r=e.target.getBoundingClientRect(),bw=(r.width-16)/21,i=Math.floor((e.clientX-r.left-8)/bw);
+  if(i<0||i>20)return;hovH=i;drawHist();const lo=(1+i/10).toFixed(1),c=HB.bins[i];
+  $('histR').textContent=(i===20?'3.0 or more':lo+' to '+(1+(i+1)/10).toFixed(1))+': '+fmtN(c)+' numbers ('+fD(100*c/HB.N,1)+'%)';});
+$('trendC').addEventListener('pointermove',e=>{if(!TR)return;const r=e.target.getBoundingClientRect(),f=(e.clientX-r.left-8)/(r.width-16);
+  let i=Math.round(f*(TR.tx.length-1));i=Math.max(0,Math.min(TR.tx.length-1,i));hovT=i;drawTrend();
+  $('trendR').textContent='Up to '+fmtN(TR.tx[i])+': '+fD(100*TR.ty[i],2)+'% abundant';});
+$('trLog').addEventListener('click',()=>{trLog=!trLog;$('trLog').setAttribute('aria-pressed',trLog);$('trLog').textContent=trLog?'Linear scale':'Log scale';updCls();});
+$('clsN').addEventListener('change',updCls);
+$('clsN').addEventListener('keydown',e=>{if(e.key==='Enter')updCls();});
+
+/* ---------- Amicable ---------- */
+function updAmi(){
+  const N=clsN,pr=[];
+  for(let a=2;a<=N;a++){const b=SS[a];if(b>a&&sAt(b)===a)pr.push([a,b]);}
+  $('amiN').innerHTML='<b>'+fmtN(pr.length)+'</b> pair'+(pr.length===1?'':'s')+' with the smaller number at most '+fmtN(N)+'.'+(pr.length?'':' The first pair is 220 and 284.');
+  $('amiL').innerHTML=pr.map(([a,b])=>'<span>'+fmtN(a)+' &amp; '+fmtN(b)+'</span>').join('');
+}
+
+/* ---------- Mersenne ---------- */
+function isPrimeSmall(n){if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true;}
+function LL(p){ // Lucas-Lehmer for odd prime p
+  const M=(1n<<BigInt(p))-1n;let s=4n;
+  for(let i=0;i<p-2;i++){s=(s*s-2n)%M;}
+  return s===0n;
+}
+function digitsOf(p){return Math.floor((2*p-1)*Math.log10(2))+1;}
+function runLL(){
+  const a=parseN($('llP').value,2,5000);
+  if(a.err){$('llE').textContent=a.err;return;}
+  const p=a.v;
+  if(!isPrimeSmall(p)){$('llE').textContent='';$('llOut').innerHTML='<p>'+fmtN(p)+' is not prime, so 2<sup>'+fmtN(p)+'</sup> &minus; 1 cannot be prime: if p = ab, then 2<sup>a</sup> &minus; 1 divides 2<sup>p</sup> &minus; 1.</p>';return;}
+  $('llE').textContent='';
+  const prime=p===2?true:LL(p),M=(1n<<BigInt(p))-1n,mD=M.toString().length;
+  let h='<p style="font-size:18px;font-weight:700;color:var(--'+(prime?'perf':'ab')+')">2<sup>'+fmtN(p)+'</sup> &minus; 1 is '+(prime?'prime.':'not prime.')+'</p>';
+  h+='<p>2<sup>'+fmtN(p)+'</sup> &minus; 1 has '+fmtN(mD)+' digits.</p>';
+  if(prime){
+    const P=(1n<<BigInt(p-1))*M,ps=P.toString();
+    h+='<p>Its perfect number 2<sup>'+fmtN(p-1)+'</sup>(2<sup>'+fmtN(p)+'</sup> &minus; 1) has '+fmtN(ps.length)+' digits:</p><div class="big">'+(ps.length<=400?big(P):ps.slice(0,60)+'&hellip;'+ps.slice(-60))+'</div>';
+  }else{
+    let f=0n;for(let k=1n;k<200000n;k++){const q=2n*k*BigInt(p)+1n;if(q*q>M)break;if(M%q===0n){f=q;break;}}
+    if(f)h+='<p>One factor: '+big(f)+' (every factor has the form 2kp + 1).</p>';
+  }
+  $('llOut').innerHTML=h;
+}
+$('llGo').addEventListener('click',runLL);
+$('llP').addEventListener('keydown',e=>{if(e.key==='Enter')runLL();});
+$('perfT').innerHTML='<tr><th>p</th><th>2<sup>p</sup> &minus; 1</th><th>Perfect number</th></tr>'+
+  MEXP.slice(0,8).map(p=>{const M=(1n<<BigInt(p))-1n,P=(1n<<BigInt(p-1))*M;return '<tr><td>'+p+'</td><td>'+big(M)+'</td><td style="overflow-wrap:anywhere">'+big(P)+'</td></tr>';}).join('');
+$('mersL').innerHTML=MEXP.map((p,i)=>'<span'+(p<=5000?' class="ok"':'')+' title="Perfect number with '+fmtN(digitsOf(p))+' digits">'+(i+1)+'. '+fmtN(p)+'</span>').join('');
+
+/* ---------- Aliquot chains ---------- */
+let CH=null,hovC=-1;
+const chPre=[12,95,220,1000,12496,14316,138,276,840];
+$('chPre').innerHTML=chPre.map(p=>'<button data-n="'+p+'">'+fmtN(p)+'</button>').join('');
+$('chPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('chN').value=fmtN(+b.dataset.n);updChain();});
+const LEHMER=[276,552,564,660,966];
+const steps=k=>fmtN(k)+(k===1?' step':' steps');
+function updChain(){
+  const a=parseN($('chN').value,2,CHMAX);
+  if(a.err){$('chE').textContent=a.err;return;}
+  $('chE').textContent='';const n0=a.v,L=[n0],seen=new Map([[n0,0]]);let x=n0,out='';
+  while(true){
+    if(x===1){out=L.length>1?'Reaches 1 after '+steps(L.length-1)+'. The number before 1 is prime, since s(prime) = 1.':'';break;}
+    x=sigma(x)-x;L.push(x);
+    if(seen.has(x)){const c=L.length-1-seen.get(x);
+      if(c===1)out=(L.length===2?fmtN(n0)+' is perfect: s(n) = n.':'Reaches the perfect number '+fmtN(x)+' after '+steps(L.length-2)+'.');
+      else if(c===2)out='Falls into the amicable pair '+fmtN(x)+' and '+fmtN(L[L.length-2])+'.';
+      else out='Falls into a sociable cycle of '+fmtN(c)+' numbers.';
+      out+=' After that it repeats forever.';break;}
+    seen.set(x,L.length-1);
+    if(x>CHCAP){out='Passed 10 trillion at step '+fmtN(L.length-1)+', so the page stopped. '+(LEHMER.includes(n0)?'Nobody knows whether this chain ever ends.':'It may still come back down.');break;}
+    if(L.length-1>=CHSTEPS){out='Still going after '+fmtN(CHSTEPS)+' steps, so the page stopped.';break;}
+  }
+  const mx=Math.max(...L);
+  $('chOut').textContent='From '+fmtN(n0)+': '+out+' Largest term: '+fmtN(mx)+'.';
+  $('chList').textContent=L.map((v,i)=>i+': '+fmtN(v)).join('   ');
+  CH=L;hovC=-1;drawChain();
+}
+function drawChain(){
+  if(!CH)return;const cv=$('chainC'),{g,w,h}=setupCanvas(cv),n=CH.length;
+  g.clearRect(0,0,w,h);const L=44,R=w-10,T=12,B=h-26,top=Math.max(1,Math.ceil(Math.log10(Math.max(...CH))));
+  const X=i=>L+(n>1?i/(n-1):0.5)*(R-L),Y=v=>B-(B-T)*Math.log10(Math.max(1,v))/top;
+  g.font='13px "Libre Franklin",sans-serif';g.textAlign='end';
+  const st=Math.ceil(top/8);
+  for(let k=0;k<=top;k+=st){g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(L,Y(10**k));g.lineTo(R,Y(10**k));g.stroke();g.fillStyle=css('--muted');g.fillText('10^'+k,L-6,Y(10**k)+4);}
+  g.strokeStyle=css('--def');g.lineWidth=2;g.beginPath();CH.forEach((v,i)=>{i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v));});g.stroke();
+  g.fillStyle=css('--def');if(n<=120)CH.forEach((v,i)=>{g.beginPath();g.arc(X(i),Y(v),2.5,0,7);g.fill();});
+  g.fillStyle=css('--ab');g.beginPath();g.arc(X(n-1),Y(CH[n-1]),5,0,7);g.fill();
+  g.fillStyle=css('--muted');g.textAlign='center';g.fillText('step 0 to '+fmtN(n-1)+', log scale up',(L+R)/2,h-6);
+  if(hovC>=0){g.fillStyle=css('--ink');g.beginPath();g.arc(X(hovC),Y(CH[hovC]),5,0,7);g.fill();}
+}
+$('chainC').addEventListener('pointermove',e=>{if(!CH)return;const r=e.target.getBoundingClientRect(),f=(e.clientX-r.left-44)/(r.width-54);
+  const i=Math.max(0,Math.min(CH.length-1,Math.round(f*(CH.length-1))));hovC=i;drawChain();$('chR').textContent='Step '+fmtN(i)+': '+fmtN(CH[i]);});
+$('chN').addEventListener('change',updChain);
+$('chN').addEventListener('keydown',e=>{if(e.key==='Enter')updChain();});
+
+drawOne();updCls();runLL();updChain();
+const ro=new ResizeObserver(()=>{drawHist();drawTrend();drawChain();});
+ro.observe($('histC'));ro.observe($('trendC'));ro.observe($('chainC'));
+}
+</script>
+</body>
+</html>

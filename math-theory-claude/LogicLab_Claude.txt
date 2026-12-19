@@ -1,0 +1,1839 @@
+// LogicLab_Claude -- truth tables, equivalence, valid arguments and Venn diagrams
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.01, 19 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing LogicLab_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog.
+// The main menu offers seven screens:
+//   1. Truth Table: build a statement and see its truth table, whether it
+//      is a tautology, a contradiction or contingent, and the chance it is
+//      true when every letter is a fair coin flip. Three views:
+//        Table   the full table, 16 rows a page
+//        Parts   one column for every operator, so the table can be
+//                filled in step by step, the way it is done by hand
+//        Facts   the true and false rows, and the statement rewritten
+//                as an OR of its true rows
+//   2. Equivalent?: two statements side by side; rows where they differ
+//      are red. Also says whether either one entails the other.
+//   3. Valid Argument?: 1 to 4 premises and a conclusion. Rows where
+//      every premise is true are yellow; a counterexample row (premises
+//      true, conclusion false) is red.
+//   4. Argument Forms: modus ponens, modus tollens and the other standard
+//      forms, the common fallacies, and De Morgan's laws, ready to check.
+//   5. Venn: Sets: a set expression in A, B and C (union, intersection,
+//      complement, difference) shaded on a 2- or 3-circle Venn diagram.
+//      Region numbers are the truth-table rows.
+//   6. Venn: Syllogisms: All / No / Some premises about S, P and M,
+//      drawn the classic way (gray = empty, X = has members) and checked
+//      for validity, with or without existential import.
+//   7. About Logic: plain explanation, eight pages.
+//
+// Building a statement: tap the keys on the screen (letters, ~, &, |,
+// xor, ->, <->, parentheses, 0 and 1). Del removes the last piece; Enter
+// or Done finishes. Type opens a text box instead: words work there, for
+// example  NOT P AND Q IMP R   or   (P OR Q) IFF R.
+//
+// Symbols used (plain keyboard characters):
+//   ~ not    & and    | or    xor exclusive or    -> if-then
+//   <-> if and only if    0 false    1 true
+//   Sets: n intersection (both), u union (either), - difference,
+//   ~ complement, xor symmetric difference, {} empty set, U everything.
+// Order of operations: ~ first, then & (and n, -), then | and xor (u),
+// then ->, then <->. P -> Q -> R means P -> (Q -> R).
+// Use parentheses whenever in doubt.
+//
+// Rows are listed the textbook way: row 1 has every letter true, and the
+// first letter changes slowest (P: T T T T F F F F with three letters).
+//
+// Limits: at most 5 letters (P to T, so 32 rows), 3 sets (A, B, C),
+// 40 pieces per statement, 4 premises.
+//
+// Results left for later use from Home:
+//   LL_Kind      "Tautology", "Contradiction" or "Contingent" (last table)
+//   LL_TrueRows  how many rows were true in the last table
+//   LL_Column    the last table's final column, 1 = true, 0 = false
+//   LL_Valid     1 if the last argument or syllogism checked was valid,
+//                0 if not
+
+EXPORT LL_Kind:="";
+EXPORT LL_TrueRows:=0;
+EXPORT LL_Column:={};
+EXPORT LL_Valid:=0;
+
+// Forward declarations, so each subroutine can call the others
+// whatever order they appear in below.
+LLFmt(numVal);
+LLFmtD(numVal, nDec);
+LLNums(numL);
+LLCut(txtS, maxCh);
+LLSplit(txtS, maxCh);
+LLTxt(pc, setMode);
+LLIsBin(pc);
+LLPrec(pc);
+LLShow(tokL, setMode);
+LLLines(tokL, setMode, maxCh);
+LLState(tokL);
+LLCheck(tokL);
+LLRPN(tokL);
+LLDrop(inL);
+LLOp(cd, aV, bV);
+LLEval(rpnL, valL);
+LLParts(rpnL);
+LLVars(stmtL);
+LLRowVals(varL, rowNo);
+LLColumn(tokL, varL);
+LLParse(txtS, setMode);
+LLTitle(titleTxt);
+LLBar(keyNames);
+LLWait();
+LLTFs(valV);
+LLTF(valV, xPos, yPos, setMode);
+LLDrawTable(varL, headL, colV, markL, pgNo, setMode);
+LLText(lineL, xPos, yPos, colr);
+LLPages(nV);
+LLEdit(titleTxt, promptTxt, startT, setMode);
+LLStmtTxt(tokL, setMode, maxCh, maxL);
+LLTable();
+LLShowEq(tokA, tokB, titleTxt);
+LLEquiv();
+LLShowArg(premL, conT, titleTxt);
+LLArg();
+LLForms();
+LLVennDraw(nC, flagL, nameL, shadeC);
+LLRegName(nC, rowNo, nameL);
+LLVennSets();
+LLSText(stmt);
+LLSyRegs(stmt);
+LLSyHolds(stmt, patNo);
+LLSyCheck(stL, importOn);
+LLSyChoose(titleTxt, tX, tY);
+LLSyll();
+LLAbout();
+
+// Piece codes used throughout:
+//   1-5  the letters P, Q, R, S, T (or the sets A, B, C)
+//   10   0 (false, the empty set)     11  1 (true, everything)
+//   20   ~ not       21  & and        22  | or        23  xor
+//   24   -> if-then  25  <-> iff      26  - difference (P & ~Q)
+//   30   (           31  )
+
+// ---------------------------------------------------------------
+// LLFmt: a whole number as text, built digit by digit so the
+// calculator's display mode cannot change it.
+LLFmt(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// LLFmtD: a number with a fixed number of decimal places.
+LLFmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+LLFmt(wholeP)+fracS; END;
+  RETURN LLFmt(wholeP)+fracS;
+END;
+
+// LLNums: a list of whole numbers as "1, 3, 4", or "none".
+LLNums(numL)
+BEGIN
+  LOCAL outStr, kk;
+  IF SIZE(numL)==0 THEN RETURN "none"; END;
+  outStr:=LLFmt(numL(1));
+  FOR kk FROM 2 TO SIZE(numL) DO
+    outStr:=outStr+", "+LLFmt(numL(kk));
+  END;
+  RETURN outStr;
+END;
+
+// LLCut: shortens text to at most maxCh characters, ending in "..".
+// Works on the character codes, so it needs no string slicing.
+LLCut(txtS, maxCh)
+BEGIN
+  LOCAL codeL, outStr, kk;
+  IF DIM(txtS)<=maxCh THEN RETURN txtS; END;
+  codeL:=ASC(txtS);
+  outStr:="";
+  FOR kk FROM 1 TO maxCh-2 DO
+    outStr:=outStr+CHAR(codeL(kk));
+  END;
+  RETURN outStr+"..";
+END;
+
+// LLSplit: breaks text into lines of at most maxCh characters, at spaces
+// where it can. Returns a list of strings.
+LLSplit(txtS, maxCh)
+BEGIN
+  LOCAL codeL, lineL, curS, wordS, kk, ch;
+  codeL:=ASC(txtS+" ");
+  lineL:={}; curS:=""; wordS:="";
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch==32 THEN
+      IF DIM(curS)==0 THEN
+        curS:=wordS;
+      ELSE
+        IF DIM(curS)+1+DIM(wordS)<=maxCh THEN
+          curS:=curS+" "+wordS;
+        ELSE
+          lineL(SIZE(lineL)+1):=curS;
+          curS:=wordS;
+        END;
+      END;
+      wordS:="";
+    ELSE
+      wordS:=wordS+CHAR(ch);
+    END;
+  END;
+  IF DIM(curS)>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// ---------------------------------------------------------------
+// The statement engine.
+
+// LLTxt: the text for one piece. setMode 1 uses set names.
+LLTxt(pc, setMode)
+BEGIN
+  LOCAL logicL, setL;
+  IF pc>=1 AND pc<=5 THEN
+    IF setMode==1 THEN RETURN CHAR(64+pc); END;
+    RETURN CHAR(79+pc);
+  END;
+  IF pc==10 THEN
+    IF setMode==1 THEN RETURN "{}"; END;
+    RETURN "0";
+  END;
+  IF pc==11 THEN
+    IF setMode==1 THEN RETURN "U"; END;
+    RETURN "1";
+  END;
+  IF pc==30 THEN RETURN "("; END;
+  IF pc==31 THEN RETURN ")"; END;
+  logicL:={"~","&","|","xor","->","<->","-"};
+  setL:={"~","n","u","xor","->","<->","-"};
+  IF setMode==1 THEN RETURN setL(pc-19); END;
+  RETURN logicL(pc-19);
+END;
+
+// LLIsBin: 1 for a two-sided operator (&, |, xor, ->, <->, -).
+LLIsBin(pc)
+BEGIN
+  IF pc>=21 AND pc<=26 THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// LLPrec: how tightly an operator binds (bigger binds tighter).
+LLPrec(pc)
+BEGIN
+  IF pc==20 THEN RETURN 5; END;
+  IF pc==21 OR pc==26 THEN RETURN 4; END;
+  IF pc==22 OR pc==23 THEN RETURN 3; END;
+  IF pc==24 THEN RETURN 2; END;
+  RETURN 1;
+END;
+
+// LLShow: a statement as one line of text.
+LLShow(tokL, setMode)
+BEGIN
+  LOCAL outStr, kk, cd;
+  outStr:="";
+  FOR kk FROM 1 TO SIZE(tokL) DO
+    cd:=tokL(kk);
+    IF LLIsBin(cd)==1 THEN
+      outStr:=outStr+" "+LLTxt(cd,setMode)+" ";
+    ELSE
+      outStr:=outStr+LLTxt(cd,setMode);
+    END;
+  END;
+  RETURN outStr;
+END;
+
+// LLLines: a statement broken into lines of at most maxCh characters.
+LLLines(tokL, setMode, maxCh)
+BEGIN
+  RETURN LLSplit(LLShow(tokL,setMode),maxCh);
+END;
+
+// LLState: reads a statement from left to right and reports
+// {ok, expectOperand, depth, message}. ok is 1 while the pieces so far
+// can still be the start of a correct statement.
+LLState(tokL)
+BEGIN
+  LOCAL expOp, depth, kk, cd, prevC;
+  expOp:=1; depth:=0; prevC:=0;
+  FOR kk FROM 1 TO SIZE(tokL) DO
+    cd:=tokL(kk);
+    IF expOp==1 THEN
+      IF (cd>=1 AND cd<=5) OR cd==10 OR cd==11 THEN
+        expOp:=0;
+      ELSE
+        IF cd==30 THEN
+          depth:=depth+1;
+        ELSE
+          IF cd<>20 THEN
+            IF cd==31 AND prevC==30 THEN RETURN {0,expOp,depth,"Empty ( ) at piece "+LLFmt(kk)}; END;
+            RETURN {0,expOp,depth,"Piece "+LLFmt(kk)+" needs a letter, 0, 1, ~ or ( before it"};
+          END;
+        END;
+      END;
+    ELSE
+      IF LLIsBin(cd)==1 THEN
+        expOp:=1;
+      ELSE
+        IF cd==31 THEN
+          IF depth==0 THEN RETURN {0,expOp,depth,"Too many ) at piece "+LLFmt(kk)}; END;
+          depth:=depth-1;
+        ELSE
+          RETURN {0,expOp,depth,"Piece "+LLFmt(kk)+" needs an operator before it"};
+        END;
+      END;
+    END;
+    prevC:=cd;
+  END;
+  RETURN {1,expOp,depth,""};
+END;
+
+// LLCheck: "" for a complete, correct statement, otherwise what is wrong.
+LLCheck(tokL)
+BEGIN
+  LOCAL st;
+  IF SIZE(tokL)==0 THEN RETURN "The statement is empty"; END;
+  st:=LLState(tokL);
+  IF st(1)==0 THEN RETURN st(4); END;
+  IF st(2)==1 THEN RETURN "The statement ends too soon"; END;
+  IF st(3)>0 THEN RETURN "Missing ) at the end"; END;
+  RETURN "";
+END;
+
+// LLRPN: puts a checked statement in postfix order (operators after
+// their operands), so it can be worked out with a stack.
+// This is Dijkstra's shunting-yard method.
+LLRPN(tokL)
+BEGIN
+  LOCAL outL, opL, kk, cd, topC, goOn;
+  outL:={}; opL:={};
+  FOR kk FROM 1 TO SIZE(tokL) DO
+    cd:=tokL(kk);
+    IF (cd>=1 AND cd<=5) OR cd==10 OR cd==11 THEN
+      outL(SIZE(outL)+1):=cd;
+    END;
+    IF cd==20 OR cd==30 THEN
+      opL(SIZE(opL)+1):=cd;
+    END;
+    IF cd==31 THEN
+      WHILE opL(SIZE(opL))<>30 DO
+        outL(SIZE(outL)+1):=opL(SIZE(opL));
+        opL:=LLDrop(opL);
+      END;
+      opL:=LLDrop(opL);
+    END;
+    IF LLIsBin(cd)==1 THEN
+      goOn:=1;
+      WHILE goOn==1 AND SIZE(opL)>0 DO
+        topC:=opL(SIZE(opL));
+        goOn:=0;
+        IF topC<>30 THEN
+          IF LLPrec(topC)>LLPrec(cd) OR (LLPrec(topC)==LLPrec(cd) AND cd<>24) THEN
+            outL(SIZE(outL)+1):=topC;
+            opL:=LLDrop(opL);
+            goOn:=1;
+          END;
+        END;
+      END;
+      opL(SIZE(opL)+1):=cd;
+    END;
+  END;
+  WHILE SIZE(opL)>0 DO
+    outL(SIZE(outL)+1):=opL(SIZE(opL));
+    opL:=LLDrop(opL);
+  END;
+  RETURN outL;
+END;
+
+// LLDrop: a list without its last item.
+LLDrop(inL)
+BEGIN
+  LOCAL outL, kk;
+  outL:={};
+  FOR kk FROM 1 TO SIZE(inL)-1 DO
+    outL(kk):=inL(kk);
+  END;
+  RETURN outL;
+END;
+
+// LLOp: one operator applied to truth values a and b (1 or 0).
+LLOp(cd, aV, bV)
+BEGIN
+  IF cd==21 THEN RETURN aV*bV; END;
+  IF cd==22 THEN RETURN MAX(aV,bV); END;
+  IF cd==23 THEN
+    IF aV<>bV THEN RETURN 1; END;
+    RETURN 0;
+  END;
+  IF cd==24 THEN RETURN MAX(1-aV,bV); END;
+  IF cd==25 THEN
+    IF aV==bV THEN RETURN 1; END;
+    RETURN 0;
+  END;
+  RETURN aV*(1-bV);
+END;
+
+// LLEval: works out a postfix statement for one row.
+// valL holds the truth values of P, Q, R, S, T (1 or 0).
+// Returns {final value, value after operator 1, operator 2, ...}.
+LLEval(rpnL, valL)
+BEGIN
+  LOCAL stkL, partL, kk, cd, aV, bV, rV;
+  stkL:={}; partL:={};
+  FOR kk FROM 1 TO SIZE(rpnL) DO
+    cd:=rpnL(kk);
+    IF cd>=1 AND cd<=5 THEN stkL(SIZE(stkL)+1):=valL(cd); END;
+    IF cd==10 THEN stkL(SIZE(stkL)+1):=0; END;
+    IF cd==11 THEN stkL(SIZE(stkL)+1):=1; END;
+    IF cd==20 THEN
+      rV:=1-stkL(SIZE(stkL));
+      stkL(SIZE(stkL)):=rV;
+      partL(SIZE(partL)+1):=rV;
+    END;
+    IF LLIsBin(cd)==1 THEN
+      bV:=stkL(SIZE(stkL));
+      stkL:=LLDrop(stkL);
+      aV:=stkL(SIZE(stkL));
+      rV:=LLOp(cd,aV,bV);
+      stkL(SIZE(stkL)):=rV;
+      partL(SIZE(partL)+1):=rV;
+    END;
+  END;
+  RETURN CONCAT({stkL(1)},partL);
+END;
+
+// LLParts: the piece list of every operator's sub-statement, in the
+// order they are worked out. The last one is the whole statement.
+LLParts(rpnL)
+BEGIN
+  LOCAL stkL, kindL, partL, kk, cd, aT, bT, newT;
+  stkL:={}; kindL:={}; partL:={};
+  FOR kk FROM 1 TO SIZE(rpnL) DO
+    cd:=rpnL(kk);
+    IF (cd>=1 AND cd<=5) OR cd==10 OR cd==11 THEN
+      stkL(SIZE(stkL)+1):={cd};
+      kindL(SIZE(kindL)+1):=0;
+    END;
+    IF cd==20 THEN
+      aT:=stkL(SIZE(stkL));
+      IF kindL(SIZE(kindL))==2 THEN
+        newT:=CONCAT({20,30},CONCAT(aT,{31}));
+      ELSE
+        newT:=CONCAT({20},aT);
+      END;
+      stkL(SIZE(stkL)):=newT;
+      kindL(SIZE(kindL)):=1;
+      partL(SIZE(partL)+1):=newT;
+    END;
+    IF LLIsBin(cd)==1 THEN
+      bT:=stkL(SIZE(stkL));
+      IF kindL(SIZE(kindL))==2 THEN bT:=CONCAT({30},CONCAT(bT,{31})); END;
+      stkL:=LLDrop(stkL);
+      kindL:=LLDrop(kindL);
+      aT:=stkL(SIZE(stkL));
+      IF kindL(SIZE(kindL))==2 THEN aT:=CONCAT({30},CONCAT(aT,{31})); END;
+      newT:=CONCAT(aT,CONCAT({cd},bT));
+      stkL(SIZE(stkL)):=newT;
+      kindL(SIZE(kindL)):=2;
+      partL(SIZE(partL)+1):=newT;
+    END;
+  END;
+  RETURN partL;
+END;
+
+// LLVars: the letters used in a list of statements, in order.
+LLVars(stmtL)
+BEGIN
+  LOCAL flagL, outL, kk, jj, oneT, cd;
+  flagL:={0,0,0,0,0};
+  FOR kk FROM 1 TO SIZE(stmtL) DO
+    oneT:=stmtL(kk);
+    FOR jj FROM 1 TO SIZE(oneT) DO
+      cd:=oneT(jj);
+      IF cd>=1 AND cd<=5 THEN flagL(cd):=1; END;
+    END;
+  END;
+  outL:={};
+  FOR kk FROM 1 TO 5 DO
+    IF flagL(kk)==1 THEN outL(SIZE(outL)+1):=kk; END;
+  END;
+  RETURN outL;
+END;
+
+// LLRowVals: the truth values of P to T in a given row (rows count
+// from 1). Row 1 has every letter true; the first letter changes slowest.
+LLRowVals(varL, rowNo)
+BEGIN
+  LOCAL valL, nV, rr, jj;
+  valL:={0,0,0,0,0};
+  nV:=SIZE(varL);
+  rr:=rowNo-1;
+  FOR jj FROM 1 TO nV DO
+    valL(varL(jj)):=1-(IP(rr/2^(nV-jj)) MOD 2);
+  END;
+  RETURN valL;
+END;
+
+// LLColumn: the final value of a statement in every row.
+LLColumn(tokL, varL)
+BEGIN
+  LOCAL rpnL, outL, nR, kk, ev;
+  rpnL:=LLRPN(tokL);
+  nR:=2^SIZE(varL);
+  outL:={};
+  FOR kk FROM 1 TO nR DO
+    ev:=LLEval(rpnL,LLRowVals(varL,kk));
+    outL(kk):=ev(1);
+  END;
+  RETURN outL;
+END;
+
+// LLParse: reads typed text into pieces. Returns the piece list, or
+// {-1, k} when character k cannot be read.
+// Words: NOT AND OR XOR IMP IMPLIES IFF; sets also N CAP U CUP DIFF.
+// Symbols: ~ ! & * ^ | + -> => <-> <=> == ( ) [ ] 0 1, and for sets
+// {} and a postfix ' (A' is the complement of A).
+LLParse(txtS, setMode)
+BEGIN
+  LOCAL codeL, outL, nC, ii, ch, wordS, cd, nxt;
+  LOCAL kk, depth, insAt, newL, stL;
+  codeL:=ASC(txtS);
+  nC:=SIZE(codeL);
+  outL:={};
+  ii:=1;
+  WHILE ii<=nC DO
+    ch:=codeL(ii);
+    IF ch>=97 AND ch<=122 THEN ch:=ch-32; END;
+    nxt:=0;
+    IF ii<nC THEN nxt:=codeL(ii+1); END;
+    cd:=0;
+    IF ch==32 THEN cd:=-5; END;
+    IF ch>=65 AND ch<=90 THEN
+      wordS:="";
+      WHILE ii<=nC AND ((codeL(ii)>=65 AND codeL(ii)<=90) OR (codeL(ii)>=97 AND codeL(ii)<=122)) DO
+        ch:=codeL(ii);
+        IF ch>=97 THEN ch:=ch-32; END;
+        wordS:=wordS+CHAR(ch);
+        ii:=ii+1;
+      END;
+      ii:=ii-1;
+      IF wordS=="NOT" THEN cd:=20; END;
+      IF wordS=="AND" THEN cd:=21; END;
+      IF wordS=="OR" THEN cd:=22; END;
+      IF wordS=="XOR" THEN cd:=23; END;
+      IF wordS=="IMP" OR wordS=="IMPLIES" THEN cd:=24; END;
+      IF wordS=="IFF" THEN cd:=25; END;
+      IF setMode==1 THEN
+        IF wordS=="A" THEN cd:=1; END;
+        IF wordS=="B" THEN cd:=2; END;
+        IF wordS=="C" THEN cd:=3; END;
+        IF wordS=="N" OR wordS=="CAP" THEN cd:=21; END;
+        IF wordS=="U" OR wordS=="CUP" THEN cd:=22; END;
+        IF wordS=="DIFF" THEN cd:=26; END;
+        // U is everything where a set belongs, union where an operator does
+        IF wordS=="U" THEN
+          stL:=LLState(outL);
+          IF stL(2)==1 THEN cd:=11; END;
+        END;
+      ELSE
+        // a single letter P to T (ch holds it, in capitals)
+        IF DIM(wordS)==1 AND ch>=80 AND ch<=84 THEN cd:=ch-79; END;
+      END;
+    END;
+    IF ch==48 THEN cd:=10; END;
+    IF ch==49 THEN cd:=11; END;
+    IF ch==40 OR ch==91 THEN cd:=30; END;
+    IF ch==41 OR ch==93 THEN cd:=31; END;
+    IF ch==126 OR ch==33 THEN cd:=20; END;
+    IF ch==38 OR ch==42 OR ch==94 THEN cd:=21; END;
+    IF ch==124 OR ch==43 THEN cd:=22; END;
+    IF ch==45 THEN
+      IF nxt==62 THEN
+        cd:=24; ii:=ii+1;
+      ELSE
+        IF setMode==1 THEN cd:=26; ELSE cd:=20; END;
+      END;
+    END;
+    IF ch==123 AND nxt==125 THEN cd:=10; ii:=ii+1; END;
+    IF ch==61 AND nxt==62 THEN cd:=24; ii:=ii+1; END;
+    IF ch==61 AND nxt==61 THEN cd:=25; ii:=ii+1; END;
+    IF ch==60 AND ii+2<=nC THEN
+      IF (nxt==45 OR nxt==61) AND codeL(ii+2)==62 THEN cd:=25; ii:=ii+2; END;
+    END;
+    IF ch==39 THEN
+      // postfix complement: put ~ in front of the operand just read
+      IF SIZE(outL)==0 THEN RETURN {-1,ii}; END;
+      insAt:=SIZE(outL);
+      IF outL(insAt)==31 THEN
+        depth:=0;
+        kk:=insAt;
+        REPEAT
+          IF outL(kk)==31 THEN depth:=depth+1; END;
+          IF outL(kk)==30 THEN depth:=depth-1; END;
+          kk:=kk-1;
+        UNTIL depth==0 OR kk<1;
+        IF depth<>0 THEN RETURN {-1,ii}; END;
+        insAt:=kk+1;
+      ELSE
+        cd:=outL(insAt);
+        IF NOT((cd>=1 AND cd<=5) OR cd==10 OR cd==11) THEN RETURN {-1,ii}; END;
+      END;
+      newL:={};
+      FOR kk FROM 1 TO SIZE(outL) DO
+        IF kk==insAt THEN newL(SIZE(newL)+1):=20; END;
+        newL(SIZE(newL)+1):=outL(kk);
+      END;
+      outL:=newL;
+      cd:=-5;
+    END;
+    IF cd==0 THEN RETURN {-1,ii}; END;
+    IF cd>0 THEN outL(SIZE(outL)+1):=cd; END;
+    ii:=ii+1;
+  END;
+  RETURN outL;
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers.
+
+// LLTitle: clears the screen and draws the title bar.
+LLTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// LLBar: draws six touch keys along the bottom of the screen.
+LLBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// LLWait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 201 to 218 for the 18 tiles of the statement keypad, 199 for a tap
+// anywhere else, or 100 + key number for a key (Esc 104, Enter 130,
+// Backspace 119, Up 102, Left 107, Right 108, Down 112).
+LLWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got, rowN, colN;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      got:=199;
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+      IF tapY>=100 AND tapY<=215 THEN
+        colN:=MIN(6,IP(tapX/53)+1);
+        rowN:=MIN(3,IP((tapY-100)/39)+1);
+        got:=200+(rowN-1)*6+colN;
+      END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// LLTFs: "T" for 1, "F" for 0.
+LLTFs(valV)
+BEGIN
+  IF valV==1 THEN RETURN "T"; END;
+  RETURN "F";
+END;
+
+// LLTF: "T" or "F" (or "1" or "0" for sets) in blue or red.
+LLTF(valV, xPos, yPos, setMode)
+BEGIN
+  IF setMode==1 THEN
+    IF valV==1 THEN TEXTOUT_P("1",xPos,yPos,1,RGB(0,80,190)); ELSE TEXTOUT_P("0",xPos,yPos,1,RGB(150,150,150)); END;
+  ELSE
+    IF valV==1 THEN TEXTOUT_P("T",xPos,yPos,1,RGB(0,80,190)); ELSE TEXTOUT_P("F",xPos,yPos,1,RGB(200,30,30)); END;
+  END;
+END;
+
+// LLDrawTable: draws one page (16 rows) of a truth table.
+// varL: the letters; headL: names of the extra columns; colV: for each
+// row, the list of extra-column values; markL: for each row 0 (plain),
+// 1 (yellow) or 2 (red). Returns the x position where the table ends.
+LLDrawTable(varL, headL, colV, markL, pgNo, setMode)
+BEGIN
+  LOCAL nV, nR, firstR, lastR, kk, jj, yPos, xEnd;
+  LOCAL rowV, xCol, mk;
+  nV:=SIZE(varL);
+  nR:=2^nV;
+  xEnd:=24+14*nV+4+18*SIZE(headL);
+  firstR:=(pgNo-1)*16+1;
+  lastR:=MIN(nR,pgNo*16);
+  TEXTOUT_P("#",6,30,1,RGB(110,110,110));
+  FOR jj FROM 1 TO nV DO
+    TEXTOUT_P(LLTxt(varL(jj),setMode),26+(jj-1)*14,30,1,RGB(0,0,0));
+  END;
+  FOR jj FROM 1 TO SIZE(headL) DO
+    TEXTOUT_P(headL(jj),30+14*nV+(jj-1)*18,30,1,RGB(26,61,110));
+  END;
+  LINE_P(2,41,xEnd,41,RGB(120,120,120));
+  LINE_P(24+14*nV,29,24+14*nV,218,RGB(160,160,160));
+  FOR kk FROM firstR TO lastR DO
+    yPos:=43+(kk-firstR)*11;
+    mk:=markL(kk);
+    IF mk==1 THEN RECT_P(2,yPos-1,xEnd,yPos+9,RGB(255,240,160),RGB(255,240,160)); END;
+    IF mk==2 THEN RECT_P(2,yPos-1,xEnd,yPos+9,RGB(255,190,190),RGB(255,190,190)); END;
+    TEXTOUT_P(LLFmt(kk),4,yPos,1,RGB(110,110,110));
+    rowV:=LLRowVals(varL,kk);
+    FOR jj FROM 1 TO nV DO
+      LLTF(rowV(varL(jj)),27+(jj-1)*14,yPos,setMode);
+    END;
+    rowV:=colV(kk);
+    FOR jj FROM 1 TO SIZE(headL) DO
+      xCol:=31+14*nV+(jj-1)*18;
+      LLTF(rowV(jj),xCol,yPos,setMode);
+    END;
+  END;
+  RETURN xEnd;
+END;
+
+// LLText: writes a list of lines from (xPos, yPos), 11 pixels apart.
+// Returns the y position below the last line.
+LLText(lineL, xPos, yPos, colr)
+BEGIN
+  LOCAL kk;
+  FOR kk FROM 1 TO SIZE(lineL) DO
+    TEXTOUT_P(lineL(kk),xPos,yPos+(kk-1)*11,1,colr);
+  END;
+  RETURN yPos+SIZE(lineL)*11;
+END;
+
+// LLPages: how many 16-row pages a table with nV letters needs.
+LLPages(nV)
+BEGIN
+  RETURN MAX(1,IP((2^nV+15)/16));
+END;
+
+// ---------------------------------------------------------------
+// LLEdit: the statement keypad. Returns the pieces, or {} if cancelled.
+LLEdit(titleTxt, promptTxt, startT, setMode)
+BEGIN
+  LOCAL tokL, tileC, tileT, act, msgS, msgC, st, kk;
+  LOCAL lineL, yPos, tryL, okIn, txtS, nShow, cd;
+  LOCAL xT, yT, helpS;
+  IF setMode==1 THEN
+    tileC:={1,2,3,30,31,0, 20,21,22,26,23,0, 10,11,-1,-2,0,0};
+    tileT:={"A","B","C","(",")","", "~ not","n both","u either","- minus","xor","", "{} none","U all","Del","Clear","",""};
+    helpS:="A n B: in both. A u B: in either. A - B: in A, not B. ~A: not in A. A xor B: in exactly one.";
+  ELSE
+    tileC:={1,2,3,4,5,30, 20,21,22,23,24,25, 31,10,11,-1,-2,0};
+    tileT:={"P","Q","R","S","T","(", "~ not","& and","| or","xor","->","<->", ")","0 F","1 T","Del","Clear",""};
+    helpS:="~ not, & and, | or, xor one or the other, -> if-then, <-> if and only if. ~ binds tightest, then &, then | and xor, then ->, then <->.";
+  END;
+  tokL:=startT;
+  msgS:=""; msgC:=RGB(0,0,0);
+  act:=0;
+  WHILE 1 DO
+    LLTitle(titleTxt);
+    TEXTOUT_P(promptTxt,4,20,1,RGB(90,90,90));
+    RECT_P(2,32,317,84,RGB(120,120,120),RGB(250,250,250));
+    lineL:=LLLines(tokL,setMode,36);
+    nShow:=SIZE(lineL);
+    yPos:=35;
+    FOR kk FROM MAX(1,nShow-2) TO nShow DO
+      TEXTOUT_P(lineL(kk),8,yPos,2,RGB(0,0,0));
+      yPos:=yPos+16;
+    END;
+    IF nShow==0 THEN TEXTOUT_P("_",8,35,2,RGB(150,150,150)); END;
+    IF msgS=="" THEN
+      IF SIZE(tokL)==0 THEN
+        msgS:="Tap the keys to build a statement."; msgC:=RGB(90,90,90);
+      ELSE
+        st:=LLState(tokL);
+        IF st(2)==0 AND st(3)==0 THEN
+          msgS:="Complete. Tap Done, or keep going."; msgC:=RGB(0,120,0);
+        ELSE
+          IF st(2)==1 THEN
+            IF setMode==1 THEN msgS:="Next: a set, {}, U, ~ or ("; ELSE msgS:="Next: a letter, 0, 1, ~ or ("; END;
+          ELSE
+            msgS:="Next: an operator";
+          END;
+          IF st(3)>0 THEN msgS:=msgS+"  (open: "+LLFmt(st(3))+")"; END;
+          msgC:=RGB(90,90,90);
+        END;
+      END;
+    END;
+    TEXTOUT_P(msgS,4,87,1,msgC);
+    FOR kk FROM 1 TO 18 DO
+      xT:=((kk-1) MOD 6)*53;
+      yT:=100+IP((kk-1)/6)*39;
+      IF tileT(kk)<>"" THEN
+        IF tileC(kk)<0 THEN
+          RECT_P(xT+1,yT,xT+51,yT+35,RGB(60,60,60),RGB(225,225,225));
+        ELSE
+          RECT_P(xT+1,yT,xT+51,yT+35,RGB(26,61,110),RGB(220,232,248));
+        END;
+        IF DIM(tileT(kk))<=3 THEN
+          TEXTOUT_P(tileT(kk),xT+20-3*(DIM(tileT(kk))-1),yT+10,2,RGB(0,0,0));
+        ELSE
+          TEXTOUT_P(tileT(kk),xT+4,yT+12,1,RGB(0,0,0));
+        END;
+      END;
+    END;
+    LLBar({"Done","Type","Help","","","Cancel"});
+    act:=LLWait();
+    msgS:="";
+    IF act==104 OR act==6 THEN RETURN {}; END;
+    IF act==119 THEN act:=200+POS(tileC,-1); END;
+    IF act==130 THEN act:=1; END;
+    IF act==1 THEN
+      msgS:=LLCheck(tokL);
+      IF msgS=="" THEN RETURN tokL; END;
+      msgC:=RGB(200,0,0);
+    END;
+    IF act==3 THEN MSGBOX(helpS); END;
+    IF act==2 THEN
+      txtS:=LLShow(tokL,setMode);
+      IF setMode==1 THEN
+        okIn:=INPUT({{txtS,[2]}},"Type a Set Expression",{"Text: "},{"Example: (A u B) - C   or   A' n B"});
+      ELSE
+        okIn:=INPUT({{txtS,[2]}},"Type a Statement",{"Text: "},{"Example: NOT P AND Q IMP R"});
+      END;
+      IF okIn==1 THEN
+        tryL:=LLParse(txtS,setMode);
+        IF SIZE(tryL)>0 AND tryL(1)==-1 THEN
+          msgS:="Could not read the text at character "+LLFmt(tryL(2));
+          msgC:=RGB(200,0,0);
+        ELSE
+          IF SIZE(tryL)>40 THEN
+            msgS:="Too long: 40 pieces at most"; msgC:=RGB(200,0,0);
+          ELSE
+            tokL:=tryL;
+            st:=LLState(tokL);
+            IF st(1)==0 THEN msgS:=st(4); msgC:=RGB(200,0,0); END;
+          END;
+        END;
+      END;
+    END;
+    IF act>=201 AND act<=218 THEN
+      cd:=tileC(act-200);
+      IF cd==-1 AND SIZE(tokL)>0 THEN tokL:=LLDrop(tokL); END;
+      IF cd==-2 THEN tokL:={}; END;
+      IF cd>0 THEN
+        IF SIZE(tokL)>=40 THEN
+          msgS:="Too long: 40 pieces at most"; msgC:=RGB(200,0,0);
+        ELSE
+          tryL:=CONCAT(tokL,{cd});
+          st:=LLState(tryL);
+          IF st(1)==1 THEN
+            tokL:=tryL;
+          ELSE
+            st:=LLState(tokL);
+            IF st(1)==0 THEN
+              msgS:="Fix the statement first (Del or Clear)";
+            ELSE
+              IF st(2)==1 THEN
+                msgS:="That cannot go here: "+LLTxt(cd,setMode)+" needs a letter first";
+              ELSE
+                msgS:="That cannot go here: an operator comes next";
+              END;
+              IF cd==31 AND st(2)==0 THEN msgS:="No ( is open"; END;
+            END;
+            msgC:=RGB(200,0,0);
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN {};
+END;
+
+// LLStmtTxt: a statement for a narrow panel: up to maxL lines.
+LLStmtTxt(tokL, setMode, maxCh, maxL)
+BEGIN
+  LOCAL lineL, outL, kk;
+  lineL:=LLLines(tokL,setMode,maxCh);
+  IF SIZE(lineL)<=maxL THEN RETURN lineL; END;
+  outL:={};
+  FOR kk FROM 1 TO maxL-1 DO outL(kk):=lineL(kk); END;
+  outL(maxL):=LLCut(lineL(maxL)+" ...",maxCh);
+  RETURN outL;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: Truth Table.
+LLTable()
+BEGIN
+  LOCAL tokL, rpnL, varL, nV, nR, evL, partT, nP;
+  LOCAL finL, colV, markL, nT, kindS, kindC, viewNo, act;
+  LOCAL pgNo, nPg, grpNo, nGrp, kk, jj, xEnd, yPos;
+  LOCAL ev, rowV, headL, oneL, trueL, falseL, dnfT;
+  LOCAL lineL, firstP, lastP, numS;
+  tokL:={1,24,2};
+  WHILE 1 DO
+    tokL:=LLEdit("Truth Table","Build a statement (up to 5 letters, P to T)",tokL,0);
+    IF SIZE(tokL)==0 THEN RETURN 0; END;
+    rpnL:=LLRPN(tokL);
+    partT:=LLParts(rpnL);
+    nP:=SIZE(partT);
+    varL:=LLVars({tokL});
+    nV:=SIZE(varL);
+    nR:=2^nV;
+    evL:={}; finL:={}; trueL:={}; falseL:={};
+    FOR kk FROM 1 TO nR DO
+      ev:=LLEval(rpnL,LLRowVals(varL,kk));
+      evL(kk):=ev;
+      finL(kk):=ev(1);
+      IF ev(1)==1 THEN trueL(SIZE(trueL)+1):=kk; ELSE falseL(SIZE(falseL)+1):=kk; END;
+    END;
+    nT:=SIZE(trueL);
+    IF nT==nR THEN kindS:="Tautology"; kindC:=RGB(0,120,0); END;
+    IF nT==0 THEN kindS:="Contradiction"; kindC:=RGB(200,0,0); END;
+    IF nT>0 AND nT<nR THEN kindS:="Contingent"; kindC:=RGB(26,61,110); END;
+    LL_Kind:=kindS; LL_TrueRows:=nT; LL_Column:=finL;
+    // the statement as an OR of its true rows (when short)
+    dnfT:={};
+    IF nT>=1 AND nT<=4 AND nV>=1 THEN
+      FOR kk FROM 1 TO nT DO
+        rowV:=LLRowVals(varL,trueL(kk));
+        IF kk>1 THEN dnfT:=CONCAT(dnfT,{22}); END;
+        IF nV>1 THEN dnfT:=CONCAT(dnfT,{30}); END;
+        FOR jj FROM 1 TO nV DO
+          IF jj>1 THEN dnfT:=CONCAT(dnfT,{21}); END;
+          IF rowV(varL(jj))==0 THEN dnfT:=CONCAT(dnfT,{20}); END;
+          dnfT:=CONCAT(dnfT,{varL(jj)});
+        END;
+        IF nV>1 THEN dnfT:=CONCAT(dnfT,{31}); END;
+      END;
+    END;
+    nPg:=LLPages(nV);
+    nGrp:=MAX(1,IP((nP+3)/4));
+    pgNo:=1; grpNo:=1; viewNo:=1; act:=0;
+    WHILE act<>5 AND act<>6 DO
+      LLTitle("Truth Table");
+      TEXTOUT_P(LLCut(LLShow(tokL,0),54),4,19,1,RGB(0,0,0));
+      IF viewNo==1 THEN
+        markL:={}; colV:={};
+        FOR kk FROM 1 TO nR DO markL(kk):=0; colV(kk):={finL(kk)}; END;
+        xEnd:=LLDrawTable(varL,{"S"},colV,markL,pgNo,0);
+        xEnd:=MAX(xEnd+12,140);
+        TEXTOUT_P("S = the statement",xEnd,32,1,RGB(90,90,90));
+        TEXTOUT_P(kindS,xEnd,50,2,kindC);
+        TEXTOUT_P("True in "+LLFmt(nT)+" of "+LLFmt(nR)+" rows",xEnd,72,1,RGB(0,0,0));
+        TEXTOUT_P("Chance it is true when",xEnd,92,1,RGB(90,90,90));
+        TEXTOUT_P("each letter is a fair coin:",xEnd,103,1,RGB(90,90,90));
+        TEXTOUT_P(LLFmt(nT)+"/"+LLFmt(nR)+" = "+LLFmtD(nT/nR,4),xEnd,116,2,RGB(26,61,110));
+        IF nPg>1 THEN TEXTOUT_P("Rows page "+LLFmt(pgNo)+" of "+LLFmt(nPg),xEnd,142,1,RGB(90,90,90)); END;
+        TEXTOUT_P("Parts: a column for",xEnd,166,1,RGB(90,90,90));
+        TEXTOUT_P("every operator.",xEnd,177,1,RGB(90,90,90));
+      END;
+      IF viewNo==2 THEN
+        IF nP==0 THEN
+          TEXTOUT_P("No operators here: the statement is a",6,40,1,RGB(0,0,0));
+          TEXTOUT_P("single letter or 0 or 1, so there are no",6,52,1,RGB(0,0,0));
+          TEXTOUT_P("parts to work out.",6,64,1,RGB(0,0,0));
+        ELSE
+          firstP:=(grpNo-1)*4+1;
+          lastP:=MIN(nP,grpNo*4);
+          headL:={}; colV:={}; markL:={};
+          FOR jj FROM firstP TO lastP DO headL(SIZE(headL)+1):=LLFmt(jj); END;
+          FOR kk FROM 1 TO nR DO
+            ev:=evL(kk);
+            oneL:={};
+            FOR jj FROM firstP TO lastP DO oneL(SIZE(oneL)+1):=ev(jj+1); END;
+            colV(kk):=oneL;
+            markL(kk):=0;
+          END;
+          xEnd:=LLDrawTable(varL,headL,colV,markL,pgNo,0);
+          xEnd:=xEnd+8;
+          yPos:=30;
+          FOR jj FROM firstP TO lastP DO
+            numS:=LLFmt(jj);
+            IF jj==nP THEN numS:=numS+" (all)"; END;
+            TEXTOUT_P(numS+":",xEnd,yPos,1,RGB(26,61,110));
+            yPos:=LLText(LLStmtTxt(partT(jj),0,23,3),xEnd,yPos+11,RGB(0,0,0))+5;
+          END;
+          TEXTOUT_P("Parts "+LLFmt(firstP)+"-"+LLFmt(lastP)+" of "+LLFmt(nP),xEnd,186,1,RGB(90,90,90));
+          IF nGrp>1 THEN TEXTOUT_P("Tap Parts for more",xEnd,197,1,RGB(90,90,90)); END;
+        END;
+      END;
+      IF viewNo==3 THEN
+        TEXTOUT_P("Letters: "+LLFmt(nV)+"   Rows: "+LLFmt(nR)+"   Operators: "+LLFmt(nP),6,32,1,RGB(0,0,0));
+        TEXTOUT_P(kindS,6,46,2,kindC);
+        IF nT==nR THEN TEXTOUT_P("true in every row",110,49,1,RGB(90,90,90)); END;
+        IF nT==0 THEN TEXTOUT_P("false in every row",110,49,1,RGB(90,90,90)); END;
+        IF nT>0 AND nT<nR THEN TEXTOUT_P("true in some rows, false in others",110,49,1,RGB(90,90,90)); END;
+        yPos:=LLText(LLSplit("True rows: "+LLNums(trueL),54),6,66,RGB(0,80,190));
+        yPos:=LLText(LLSplit("False rows: "+LLNums(falseL),54),6,yPos+2,RGB(200,30,30));
+        TEXTOUT_P("Fair-coin chance true: "+LLFmt(nT)+"/"+LLFmt(nR)+" = "+LLFmtD(nT/nR,4),6,yPos+4,1,RGB(0,0,0));
+        yPos:=yPos+22;
+        IF SIZE(dnfT)>0 THEN
+          TEXTOUT_P("The same statement as an OR of its true rows:",6,yPos,1,RGB(90,90,90));
+          lineL:=LLStmtTxt(dnfT,0,54,4);
+          yPos:=LLText(lineL,6,yPos+12,RGB(26,61,110));
+        ELSE
+          IF nT>4 THEN
+            TEXTOUT_P("Written as an OR of its true rows it would need",6,yPos,1,RGB(90,90,90));
+            TEXTOUT_P(LLFmt(nT)+" pieces joined by |, too long to show here.",6,yPos+11,1,RGB(90,90,90));
+          END;
+          IF nT==0 THEN TEXTOUT_P("No true rows, so it is the same as 0.",6,yPos,1,RGB(90,90,90)); END;
+        END;
+      END;
+      LLBar({"Table","Parts","Facts","Page","Edit","Exit"});
+      act:=LLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==1 THEN viewNo:=1; END;
+      IF act==2 THEN
+        IF viewNo==2 THEN
+          grpNo:=grpNo+1;
+          IF grpNo>nGrp THEN grpNo:=1; END;
+        END;
+        viewNo:=2;
+      END;
+      IF act==3 THEN viewNo:=3; END;
+      IF act==4 OR act==112 THEN
+        pgNo:=pgNo+1;
+        IF pgNo>nPg THEN pgNo:=1; END;
+      END;
+      IF act==102 AND pgNo>1 THEN pgNo:=pgNo-1; END;
+      IF act==108 AND viewNo==2 AND grpNo<nGrp THEN grpNo:=grpNo+1; END;
+      IF act==107 AND viewNo==2 AND grpNo>1 THEN grpNo:=grpNo-1; END;
+    END;
+    IF act==6 THEN RETURN nT; END;
+  END;
+  RETURN nT;
+END;
+
+// ---------------------------------------------------------------
+// LLShowEq: compares two statements row by row. setMode 0.
+// Returns 6 when done. Edit lets the user change both statements.
+LLShowEq(tokA, tokB, titleTxt)
+BEGIN
+  LOCAL varL, nV, nR, colA, colB, diffL, aEntB, bEntA;
+  LOCAL colV, markL, viewNo, act, pgNo, nPg, kk, xEnd;
+  LOCAL yPos, verdS, verdC, newT;
+  WHILE 1 DO
+    varL:=LLVars({tokA,tokB});
+    nV:=SIZE(varL);
+    nR:=2^nV;
+    colA:=LLColumn(tokA,varL);
+    colB:=LLColumn(tokB,varL);
+    diffL:={}; aEntB:=1; bEntA:=1; colV:={}; markL:={};
+    FOR kk FROM 1 TO nR DO
+      colV(kk):={colA(kk),colB(kk)};
+      markL(kk):=0;
+      IF colA(kk)<>colB(kk) THEN diffL(SIZE(diffL)+1):=kk; markL(kk):=2; END;
+      IF colA(kk)==1 AND colB(kk)==0 THEN aEntB:=0; END;
+      IF colB(kk)==1 AND colA(kk)==0 THEN bEntA:=0; END;
+    END;
+    IF SIZE(diffL)==0 THEN
+      verdS:="Equivalent"; verdC:=RGB(0,120,0); LL_Valid:=1;
+    ELSE
+      verdS:="Not equivalent"; verdC:=RGB(200,0,0); LL_Valid:=0;
+    END;
+    nPg:=LLPages(nV);
+    pgNo:=1; viewNo:=1; act:=0;
+    WHILE act<>5 AND act<>6 DO
+      LLTitle(titleTxt);
+      IF viewNo==1 THEN
+        TEXTOUT_P(LLCut("A: "+LLShow(tokA,0)+"     B: "+LLShow(tokB,0),54),4,19,1,RGB(0,0,0));
+        xEnd:=LLDrawTable(varL,{"A","B"},colV,markL,pgNo,0);
+        xEnd:=MAX(xEnd+12,140);
+        TEXTOUT_P(verdS,xEnd,32,2,verdC);
+        IF SIZE(diffL)==0 THEN
+          TEXTOUT_P("Same value in every row,",xEnd,54,1,RGB(0,0,0));
+          TEXTOUT_P("so A <-> B is a tautology.",xEnd,65,1,RGB(0,0,0));
+        ELSE
+          yPos:=LLText(LLSplit("Red rows differ: "+LLNums(diffL),28),xEnd,54,RGB(0,0,0));
+        END;
+        yPos:=100;
+        IF aEntB==1 THEN TEXTOUT_P("A entails B: yes",xEnd,yPos,1,RGB(0,120,0)); ELSE TEXTOUT_P("A entails B: no",xEnd,yPos,1,RGB(200,0,0)); END;
+        IF bEntA==1 THEN TEXTOUT_P("B entails A: yes",xEnd,yPos+12,1,RGB(0,120,0)); ELSE TEXTOUT_P("B entails A: no",xEnd,yPos+12,1,RGB(200,0,0)); END;
+        TEXTOUT_P("(entails: whenever the",xEnd,yPos+30,1,RGB(90,90,90));
+        TEXTOUT_P("first is true, so is",xEnd,yPos+41,1,RGB(90,90,90));
+        TEXTOUT_P("the second)",xEnd,yPos+52,1,RGB(90,90,90));
+        IF nPg>1 THEN TEXTOUT_P("Rows page "+LLFmt(pgNo)+" of "+LLFmt(nPg),xEnd,yPos+76,1,RGB(90,90,90)); END;
+      ELSE
+        TEXTOUT_P("A:",6,24,2,RGB(26,61,110));
+        yPos:=LLText(LLStmtTxt(tokA,0,50,3),26,27,RGB(0,0,0));
+        TEXTOUT_P("B:",6,yPos+4,2,RGB(26,61,110));
+        yPos:=LLText(LLStmtTxt(tokB,0,50,3),26,yPos+7,RGB(0,0,0));
+        TEXTOUT_P(verdS,6,yPos+8,2,verdC);
+        yPos:=yPos+30;
+        IF SIZE(diffL)==0 THEN
+          yPos:=LLText({"A and B have the same truth value in all "+LLFmt(nR)+" rows.","Either one can replace the other anywhere."},6,yPos,RGB(0,0,0));
+        ELSE
+          yPos:=LLText(LLSplit("They differ in "+LLFmt(SIZE(diffL))+" of "+LLFmt(nR)+" rows: "+LLNums(diffL)+".",54),6,yPos,RGB(0,0,0));
+          kk:=diffL(1);
+          yPos:=LLText({"For example row "+LLFmt(kk)+": A is "+LLTFs(colA(kk))+", B is "+LLTFs(colB(kk))+"."},6,yPos,RGB(0,0,0));
+        END;
+        yPos:=yPos+6;
+        IF aEntB==1 AND bEntA==0 THEN yPos:=LLText({"A is stronger: A entails B, but not the reverse."},6,yPos,RGB(0,0,0)); END;
+        IF bEntA==1 AND aEntB==0 THEN yPos:=LLText({"B is stronger: B entails A, but not the reverse."},6,yPos,RGB(0,0,0)); END;
+        IF aEntB==0 AND bEntA==0 THEN yPos:=LLText({"Neither entails the other."},6,yPos,RGB(0,0,0)); END;
+      END;
+      LLBar({"Table","Facts","Page","","Edit","Exit"});
+      act:=LLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==1 THEN viewNo:=1; END;
+      IF act==2 THEN viewNo:=2; END;
+      IF act==3 OR act==112 THEN
+        pgNo:=pgNo+1;
+        IF pgNo>nPg THEN pgNo:=1; END;
+      END;
+      IF act==102 AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    END;
+    IF act==6 THEN RETURN 6; END;
+    newT:=LLEdit(titleTxt,"Statement A",tokA,0);
+    IF SIZE(newT)==0 THEN RETURN 6; END;
+    tokA:=newT;
+    newT:=LLEdit(titleTxt,"Statement B",tokB,0);
+    IF SIZE(newT)==0 THEN RETURN 6; END;
+    tokB:=newT;
+  END;
+  RETURN 6;
+END;
+
+// Screen 2: Equivalent?
+LLEquiv()
+BEGIN
+  LOCAL tokA, tokB;
+  tokA:=LLEdit("Equivalent?","Statement A",{20,30,1,21,2,31},0);
+  IF SIZE(tokA)==0 THEN RETURN 0; END;
+  tokB:=LLEdit("Equivalent?","Statement B",{20,1,22,20,2},0);
+  IF SIZE(tokB)==0 THEN RETURN 0; END;
+  LLShowEq(tokA,tokB,"Equivalent?");
+  RETURN LL_Valid;
+END;
+
+// ---------------------------------------------------------------
+// LLShowArg: checks an argument. premL is a list of premises (each a
+// piece list), conT the conclusion. Edit lets the user change them.
+LLShowArg(premL, conT, titleTxt)
+BEGIN
+  LOCAL nPr, allL, varL, nV, nR, colL, colV, markL;
+  LOCAL ctrL, nAll, viewNo, act, pgNo, nPg, kk;
+  LOCAL jj, oneL, okRow, xEnd, yPos, headL, verdS, verdC;
+  LOCAL rowV, asgS, newT, oneC;
+  WHILE 1 DO
+    nPr:=SIZE(premL);
+    allL:={};
+    FOR jj FROM 1 TO nPr DO allL(jj):=premL(jj); END;
+    allL(nPr+1):=conT;
+    varL:=LLVars(allL);
+    nV:=SIZE(varL);
+    nR:=2^nV;
+    colL:={};
+    FOR jj FROM 1 TO nPr+1 DO colL(jj):=LLColumn(allL(jj),varL); END;
+    colV:={}; markL:={}; ctrL:={}; nAll:=0;
+    FOR kk FROM 1 TO nR DO
+      oneL:={}; okRow:=1;
+      FOR jj FROM 1 TO nPr+1 DO
+        oneC:=colL(jj);
+        oneL(jj):=oneC(kk);
+        IF jj<=nPr AND oneC(kk)==0 THEN okRow:=0; END;
+      END;
+      colV(kk):=oneL;
+      markL(kk):=0;
+      IF okRow==1 THEN
+        nAll:=nAll+1;
+        markL(kk):=1;
+        IF oneL(nPr+1)==0 THEN markL(kk):=2; ctrL(SIZE(ctrL)+1):=kk; END;
+      END;
+    END;
+    IF SIZE(ctrL)==0 THEN
+      verdS:="Valid"; verdC:=RGB(0,120,0); LL_Valid:=1;
+    ELSE
+      verdS:="Not valid"; verdC:=RGB(200,0,0); LL_Valid:=0;
+    END;
+    headL:={};
+    FOR jj FROM 1 TO nPr DO headL(jj):=LLFmt(jj); END;
+    headL(nPr+1):="C";
+    nPg:=LLPages(nV);
+    pgNo:=1; viewNo:=1; act:=0;
+    WHILE act<>5 AND act<>6 DO
+      LLTitle(titleTxt);
+      IF viewNo==1 THEN
+        TEXTOUT_P("Columns 1-"+LLFmt(nPr)+": premises.  C: conclusion.",4,19,1,RGB(90,90,90));
+        xEnd:=LLDrawTable(varL,headL,colV,markL,pgNo,0);
+        xEnd:=MAX(xEnd+10,140);
+        TEXTOUT_P(verdS,xEnd,32,2,verdC);
+        IF SIZE(ctrL)>0 THEN
+          yPos:=LLText(LLSplit("Counterexample rows: "+LLNums(ctrL),21),xEnd,54,RGB(200,0,0));
+        ELSE
+          yPos:=LLText({"No counterexample:","no row has every","premise true and","the conclusion false."},xEnd,54,RGB(0,0,0));
+        END;
+        yPos:=LLText(LLSplit("Premises all true in "+LLFmt(nAll)+" of "+LLFmt(nR)+" rows.",21),xEnd,yPos+6,RGB(0,0,0));
+        yPos:=LLText({"Yellow: premises","all true.","Red: and the","conclusion false."},xEnd,yPos+6,RGB(90,90,90));
+        IF nPg>1 THEN TEXTOUT_P("Page "+LLFmt(pgNo)+" of "+LLFmt(nPg),xEnd,yPos+6,1,RGB(90,90,90)); END;
+      ELSE
+        yPos:=22;
+        FOR jj FROM 1 TO nPr DO
+          TEXTOUT_P(LLFmt(jj)+".",6,yPos,1,RGB(26,61,110));
+          yPos:=LLText(LLStmtTxt(premL(jj),0,50,2),22,yPos,RGB(0,0,0));
+        END;
+        LINE_P(20,yPos+1,200,yPos+1,RGB(0,0,0));
+        TEXTOUT_P("So",6,yPos+3,1,RGB(26,61,110));
+        yPos:=LLText(LLStmtTxt(conT,0,50,2),22,yPos+3,RGB(0,0,0));
+        TEXTOUT_P(verdS,6,yPos+4,2,verdC);
+        yPos:=yPos+24;
+        IF SIZE(ctrL)>0 THEN
+          kk:=ctrL(1);
+          rowV:=LLRowVals(varL,kk);
+          asgS:="";
+          FOR jj FROM 1 TO nV DO
+            IF jj>1 THEN asgS:=asgS+", "; END;
+            asgS:=asgS+LLTxt(varL(jj),0)+" = "+LLTFs(rowV(varL(jj)));
+          END;
+          yPos:=LLText({"Counterexample, row "+LLFmt(kk)+": "+asgS+".","Every premise is true there, but the","conclusion is false, so the form is not valid."},6,yPos,RGB(0,0,0));
+        ELSE
+          IF nAll==0 THEN
+            yPos:=LLText({"The premises can never all be true at once,","so no counterexample can exist. The argument","is valid, but only because the premises","contradict each other."},6,yPos,RGB(0,0,0));
+          ELSE
+            IF nAll==1 THEN
+              yPos:=LLText({"In the one row where every premise is true,","the conclusion is true too. True premises","guarantee a true conclusion."},6,yPos,RGB(0,0,0));
+            ELSE
+              yPos:=LLText({"In all "+LLFmt(nAll)+" rows where every premise is true,","the conclusion is true too. True premises","guarantee a true conclusion."},6,yPos,RGB(0,0,0));
+            END;
+          END;
+        END;
+      END;
+      LLBar({"Table","Facts","Page","","Edit","Exit"});
+      act:=LLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==1 THEN viewNo:=1; END;
+      IF act==2 THEN viewNo:=2; END;
+      IF act==3 OR act==112 THEN
+        pgNo:=pgNo+1;
+        IF pgNo>nPg THEN pgNo:=1; END;
+      END;
+      IF act==102 AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    END;
+    IF act==6 THEN RETURN LL_Valid; END;
+    FOR jj FROM 1 TO nPr DO
+      newT:=LLEdit(titleTxt,"Premise "+LLFmt(jj)+" of "+LLFmt(nPr),premL(jj),0);
+      IF SIZE(newT)==0 THEN RETURN LL_Valid; END;
+      premL(jj):=newT;
+    END;
+    newT:=LLEdit(titleTxt,"Conclusion",conT,0);
+    IF SIZE(newT)==0 THEN RETURN LL_Valid; END;
+    conT:=newT;
+  END;
+  RETURN LL_Valid;
+END;
+
+// Screen 3: Valid Argument?
+LLArg()
+BEGIN
+  LOCAL nPr, premL, conT, jj, newT, startL;
+  nPr:=0;
+  CHOOSE(nPr,"How many premises?","1 premise","2 premises","3 premises","4 premises");
+  IF nPr==0 THEN RETURN 0; END;
+  // starting suggestions: modus ponens, then blanks
+  startL:={{1,24,2},{1},{},{}};
+  premL:={};
+  FOR jj FROM 1 TO nPr DO
+    newT:=LLEdit("Valid Argument?","Premise "+LLFmt(jj)+" of "+LLFmt(nPr),startL(jj),0);
+    IF SIZE(newT)==0 THEN RETURN 0; END;
+    premL(jj):=newT;
+  END;
+  conT:=LLEdit("Valid Argument?","Conclusion",{2},0);
+  IF SIZE(conT)==0 THEN RETURN 0; END;
+  RETURN LLShowArg(premL,conT,"Valid Argument?");
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Argument Forms. Valid forms, fallacies and equivalences.
+LLForms()
+BEGIN
+  LOCAL pickNo, premL, conT, tokA, tokB, nameS;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"Argument Forms","Modus Ponens","Modus Tollens","Hypothetical Syllogism","Disjunctive Syllogism","Constructive Dilemma","Affirm Consequent (bad)","Deny Antecedent (bad)","Affirm Disjunct (bad)","De Morgan: ~(P & Q)","De Morgan: ~(P | Q)","Contrapositive","Converse (not same)","If-Then as Or","Exportation");
+    premL:={}; conT:={}; tokA:={}; tokB:={};
+    IF pickNo==1 THEN premL:={{1,24,2},{1}}; conT:={2}; nameS:="Modus Ponens"; END;
+    IF pickNo==2 THEN premL:={{1,24,2},{20,2}}; conT:={20,1}; nameS:="Modus Tollens"; END;
+    IF pickNo==3 THEN premL:={{1,24,2},{2,24,3}}; conT:={1,24,3}; nameS:="Hypothetical Syllogism"; END;
+    IF pickNo==4 THEN premL:={{1,22,2},{20,1}}; conT:={2}; nameS:="Disjunctive Syllogism"; END;
+    IF pickNo==5 THEN premL:={{1,24,2},{3,24,4},{1,22,3}}; conT:={2,22,4}; nameS:="Constructive Dilemma"; END;
+    IF pickNo==6 THEN premL:={{1,24,2},{2}}; conT:={1}; nameS:="Affirming the Consequent"; END;
+    IF pickNo==7 THEN premL:={{1,24,2},{20,1}}; conT:={20,2}; nameS:="Denying the Antecedent"; END;
+    IF pickNo==8 THEN premL:={{1,22,2},{1}}; conT:={20,2}; nameS:="Affirming a Disjunct"; END;
+    IF pickNo==9 THEN tokA:={20,30,1,21,2,31}; tokB:={20,1,22,20,2}; nameS:="De Morgan's Law"; END;
+    IF pickNo==10 THEN tokA:={20,30,1,22,2,31}; tokB:={20,1,21,20,2}; nameS:="De Morgan's Law"; END;
+    IF pickNo==11 THEN tokA:={1,24,2}; tokB:={20,2,24,20,1}; nameS:="Contrapositive"; END;
+    IF pickNo==12 THEN tokA:={1,24,2}; tokB:={2,24,1}; nameS:="Converse"; END;
+    IF pickNo==13 THEN tokA:={1,24,2}; tokB:={20,1,22,2}; nameS:="If-Then as Or"; END;
+    IF pickNo==14 THEN tokA:={30,1,21,2,31,24,3}; tokB:={1,24,30,2,24,3,31}; nameS:="Exportation"; END;
+    IF SIZE(premL)>0 THEN LLShowArg(premL,conT,nameS); END;
+    IF SIZE(tokA)>0 THEN LLShowEq(tokA,tokB,nameS); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Venn diagrams.
+
+// LLVennDraw: draws a 2- or 3-circle Venn diagram in the box x 6-194,
+// y 28-214 and shades every region whose flag is 1. flagL is indexed by
+// truth-table row: region 1 is inside every circle; the last region is
+// outside them all. Shading is drawn one pixel row at a time: on each
+// row the circle edges cut the line into pieces, and each piece lies in
+// one region.
+LLVennDraw(nC, flagL, nameL, shadeC)
+BEGIN
+  LOCAL cxL, cyL, radC, yy, bL, jj, dy, dx;
+  LOCAL kk, x1, x2, mx, rowNo, labX, labY;
+  LOCAL px, pyT, pyB, qx, qyT, qyB;
+  IF nC==3 THEN
+    cxL:={72,128,100}; cyL:={96,96,145}; radC:=48;
+    labX:={100,100,74,56,126,144,100,14}; labY:={112,82,127,87,127,87,163,198};
+  ELSE
+    cxL:={72,128}; cyL:={121,121}; radC:=58;
+    labX:={100,53,147,14}; labY:={121,121,121,198};
+  END;
+  RECT_P(6,28,194,214,RGB(0,0,0),RGB(255,255,255));
+  FOR yy FROM 29 TO 213 DO
+    bL:={7,193};
+    FOR jj FROM 1 TO nC DO
+      dy:=yy-cyL(jj);
+      IF ABS(dy)<radC THEN
+        dx:=SQRT(radC^2-dy^2);
+        bL(SIZE(bL)+1):=MAX(7,cxL(jj)-dx);
+        bL(SIZE(bL)+1):=MIN(193,cxL(jj)+dx);
+      END;
+    END;
+    bL:=SORT(bL);
+    FOR kk FROM 1 TO SIZE(bL)-1 DO
+      x1:=bL(kk); x2:=bL(kk+1);
+      IF x2-x1>=0.5 THEN
+        mx:=(x1+x2)/2;
+        rowNo:=1;
+        FOR jj FROM 1 TO nC DO
+          IF (mx-cxL(jj))^2+(yy-cyL(jj))^2>=radC^2 THEN rowNo:=rowNo+2^(nC-jj); END;
+        END;
+        IF flagL(rowNo)==1 THEN LINE_P(ROUND(x1,0),yy,ROUND(x2,0),yy,shadeC); END;
+      END;
+    END;
+  END;
+  // circle outlines, drawn without trig so the angle setting cannot matter
+  FOR jj FROM 1 TO nC DO
+    px:=cxL(jj)-radC; pyT:=cyL(jj); pyB:=cyL(jj);
+    FOR kk FROM -radC+2 TO radC STEP 2 DO
+      qx:=cxL(jj)+kk;
+      dy:=SQRT(MAX(0,radC^2-kk^2));
+      qyT:=cyL(jj)-dy; qyB:=cyL(jj)+dy;
+      LINE_P(ROUND(px,0),ROUND(pyT,0),ROUND(qx,0),ROUND(qyT,0),RGB(26,61,110));
+      LINE_P(ROUND(px,0),ROUND(pyB,0),ROUND(qx,0),ROUND(qyB,0),RGB(26,61,110));
+      px:=qx; pyT:=qyT; pyB:=qyB;
+    END;
+  END;
+  // set names and region numbers
+  IF nC==3 THEN
+    TEXTOUT_P(nameL(1),18,36,2,RGB(26,61,110));
+    TEXTOUT_P(nameL(2),174,36,2,RGB(26,61,110));
+    TEXTOUT_P(nameL(3),156,186,2,RGB(26,61,110));
+  ELSE
+    TEXTOUT_P(nameL(1),18,50,2,RGB(26,61,110));
+    TEXTOUT_P(nameL(2),172,50,2,RGB(26,61,110));
+  END;
+  FOR kk FROM 1 TO 2^nC DO
+    TEXTOUT_P(LLFmt(kk),labX(kk)-3,labY(kk)-5,1,RGB(110,110,110));
+  END;
+  RETURN 0;
+END;
+
+// LLRegName: a region described by its sets, e.g. "A n ~B n C".
+LLRegName(nC, rowNo, nameL)
+BEGIN
+  LOCAL valL, outS, jj, varL;
+  varL:={1,2,3};
+  IF nC==2 THEN varL:={1,2}; END;
+  valL:=LLRowVals(varL,rowNo);
+  outS:="";
+  FOR jj FROM 1 TO nC DO
+    IF jj>1 THEN outS:=outS+" n "; END;
+    IF valL(jj)==0 THEN outS:=outS+"~"; END;
+    outS:=outS+nameL(jj);
+  END;
+  RETURN outS;
+END;
+
+// Screen 5: Venn: Sets.
+LLVennSets()
+BEGIN
+  LOCAL tokL, varL, nC, fullL, finL, shL, colV, markL;
+  LOCAL viewNo, act, kk, yPos, kindS, nameL, colr;
+  tokL:={1,21,2};
+  nameL:={"A","B","C"};
+  WHILE 1 DO
+    tokL:=LLEdit("Venn: Sets","Build a set expression in A, B and C",tokL,1);
+    IF SIZE(tokL)==0 THEN RETURN 0; END;
+    varL:=LLVars({tokL});
+    nC:=2;
+    IF POS(varL,3)>0 THEN nC:=3; END;
+    fullL:={1,2};
+    IF nC==3 THEN fullL:={1,2,3}; END;
+    finL:=LLColumn(tokL,fullL);
+    shL:={}; colV:={}; markL:={};
+    FOR kk FROM 1 TO 2^nC DO
+      colV(kk):={finL(kk)};
+      markL(kk):=finL(kk);
+      IF finL(kk)==1 THEN shL(SIZE(shL)+1):=kk; END;
+    END;
+    kindS:="";
+    IF SIZE(shL)==0 THEN kindS:="The empty set"; END;
+    IF SIZE(shL)==2^nC THEN kindS:="Everything (U)"; END;
+    LL_Column:=finL;
+    viewNo:=1; act:=0;
+    WHILE act<>5 AND act<>6 DO
+      LLTitle("Venn: Sets");
+      TEXTOUT_P(LLCut(LLShow(tokL,1),54),4,19,1,RGB(0,0,0));
+      IF viewNo==1 THEN
+        LLVennDraw(nC,finL,nameL,RGB(150,190,240));
+        TEXTOUT_P("Shaded regions:",202,32,1,RGB(90,90,90));
+        yPos:=LLText(LLSplit(LLNums(shL),20),202,44,RGB(0,80,190));
+        TEXTOUT_P(LLFmt(SIZE(shL))+" of "+LLFmt(2^nC)+" regions",202,yPos+4,1,RGB(0,0,0));
+        yPos:=yPos+18;
+        IF kindS<>"" THEN TEXTOUT_P(kindS,202,yPos,1,RGB(200,0,0)); yPos:=yPos+14; END;
+        yPos:=LLText({"Each region is one","row of the truth","table. Tap Table","to see them."},202,yPos+6,RGB(90,90,90));
+        yPos:=LLText({"n both  u either","- minus  ~ not"},202,yPos+8,RGB(26,61,110));
+      ELSE
+        LLDrawTable(fullL,{"in"},colV,markL,1,1);
+        TEXTOUT_P("Region: which sets",110,30,1,RGB(90,90,90));
+        FOR kk FROM 1 TO 2^nC DO
+          colr:=RGB(130,130,130);
+          IF finL(kk)==1 THEN colr:=RGB(0,80,190); END;
+          TEXTOUT_P(LLFmt(kk)+":  "+LLRegName(nC,kk,nameL),110,43+(kk-1)*11,1,colr);
+        END;
+        yPos:=LLText({"1 = inside the set, 0 = outside.","Yellow rows (in = 1) are the","shaded regions. Region 1 is","inside every circle."},110,140,RGB(90,90,90));
+      END;
+      LLBar({"Venn","Table","","","Edit","Exit"});
+      act:=LLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==1 THEN viewNo:=1; END;
+      IF act==2 THEN viewNo:=2; END;
+    END;
+    IF act==6 THEN RETURN SIZE(shL); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Categorical syllogisms. A statement is {form, subject, predicate}:
+// form 1 All X are Y, 2 No X are Y, 3 Some X are Y, 4 Some X are not Y;
+// terms 1 = S (minor term), 2 = P (major term), 3 = M (middle term).
+// The three circles are S, P, M, so region numbers are truth-table rows
+// for S, P, M (region 1 is in all three).
+
+// LLSText: a statement in words.
+LLSText(stmt)
+BEGIN
+  LOCAL termL, xS, yS;
+  termL:={"S","P","M"};
+  xS:=termL(stmt(2)); yS:=termL(stmt(3));
+  IF stmt(1)==1 THEN RETURN "All "+xS+" are "+yS; END;
+  IF stmt(1)==2 THEN RETURN "No "+xS+" are "+yS; END;
+  IF stmt(1)==3 THEN RETURN "Some "+xS+" are "+yS; END;
+  RETURN "Some "+xS+" are not "+yS;
+END;
+
+// LLSyRegs: the regions a statement talks about: X and not Y for
+// All and Some-not, X and Y for No and Some.
+LLSyRegs(stmt)
+BEGIN
+  LOCAL outL, kk, valL, wantY;
+  wantY:=0;
+  IF stmt(1)==2 OR stmt(1)==3 THEN wantY:=1; END;
+  outL:={};
+  FOR kk FROM 1 TO 8 DO
+    valL:=LLRowVals({1,2,3},kk);
+    IF valL(stmt(2))==1 AND valL(stmt(3))==wantY THEN outL(SIZE(outL)+1):=kk; END;
+  END;
+  RETURN outL;
+END;
+
+// LLSyHolds: 1 if a statement is true when the nonempty regions are
+// given by the bits of patNo (bit k-1 set = region k has members).
+LLSyHolds(stmt, patNo)
+BEGIN
+  LOCAL regL, kk, anyM;
+  regL:=LLSyRegs(stmt);
+  anyM:=0;
+  FOR kk FROM 1 TO SIZE(regL) DO
+    IF (IP(patNo/2^(regL(kk)-1)) MOD 2)==1 THEN anyM:=1; END;
+  END;
+  IF stmt(1)<=2 THEN RETURN 1-anyM; END;
+  RETURN anyM;
+END;
+
+// LLSyCheck: tries all 256 ways of making each of the 8 regions empty or
+// not. The form is valid when no way makes both premises true and the
+// conclusion false. With importOn = 1, S, P and M must each have members.
+// Returns {valid, counterexample pattern (fewest nonempty regions),
+// number of patterns where both premises are true}.
+LLSyCheck(stL, importOn)
+BEGIN
+  LOCAL patNo, okP, tt, kk, hasT, nCons, bestP, bestN;
+  LOCAL nBits, valL;
+  nCons:=0; bestP:=-1; bestN:=99;
+  FOR patNo FROM 0 TO 255 DO
+    okP:=LLSyHolds(stL(1),patNo)*LLSyHolds(stL(2),patNo);
+    IF okP==1 AND importOn==1 THEN
+      FOR tt FROM 1 TO 3 DO
+        hasT:=0;
+        FOR kk FROM 1 TO 8 DO
+          valL:=LLRowVals({1,2,3},kk);
+          IF valL(tt)==1 AND (IP(patNo/2^(kk-1)) MOD 2)==1 THEN hasT:=1; END;
+        END;
+        IF hasT==0 THEN okP:=0; END;
+      END;
+    END;
+    IF okP==1 THEN
+      nCons:=nCons+1;
+      IF LLSyHolds(stL(3),patNo)==0 THEN
+        nBits:=0;
+        FOR kk FROM 1 TO 8 DO nBits:=nBits+(IP(patNo/2^(kk-1)) MOD 2); END;
+        IF nBits<bestN THEN bestN:=nBits; bestP:=patNo; END;
+      END;
+    END;
+  END;
+  IF bestP<0 THEN RETURN {1,-1,nCons}; END;
+  RETURN {0,bestP,nCons};
+END;
+
+// LLSyChoose: picks one statement about the terms tX and tY.
+LLSyChoose(titleTxt, tX, tY)
+BEGIN
+  LOCAL optL, pickNo;
+  optL:={{1,tX,tY},{1,tY,tX},{2,tX,tY},{2,tY,tX},{3,tX,tY},{3,tY,tX},{4,tX,tY},{4,tY,tX}};
+  pickNo:=0;
+  CHOOSE(pickNo,titleTxt,LLSText(optL(1)),LLSText(optL(2)),LLSText(optL(3)),LLSText(optL(4)),LLSText(optL(5)),LLSText(optL(6)),LLSText(optL(7)),LLSText(optL(8)));
+  IF pickNo==0 THEN RETURN {}; END;
+  RETURN optL(pickNo);
+END;
+
+// Screen 6: Venn: Syllogisms.
+LLSyll()
+BEGIN
+  LOCAL pickNo, stL, importOn, resL, emptyL, viewNo, act, kk;
+  LOCAL jj, regL, candL, yPos, verdS, verdC, nameL;
+  LOCAL labX, labY, ctrL, oneS, regS;
+  LOCAL stA, stB, stC, oneSt;
+  labX:={100,100,74,56,126,144,100,14}; labY:={112,82,127,87,127,87,163,198};
+  nameL:={"S","P","M"};
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"Venn: Syllogisms","Barbara (AAA-1)","Celarent (EAE-1)","Darii (AII-1)","Ferio (EIO-1)","Undistributed Middle","Illicit Major","Two Negatives","Darapti (AAI-3)","Build Your Own");
+    IF pickNo==0 THEN RETURN 0; END;
+    IF pickNo==1 THEN stL:={{1,3,2},{1,1,3},{1,1,2}}; END;
+    IF pickNo==2 THEN stL:={{2,3,2},{1,1,3},{2,1,2}}; END;
+    IF pickNo==3 THEN stL:={{1,3,2},{3,1,3},{3,1,2}}; END;
+    IF pickNo==4 THEN stL:={{2,3,2},{3,1,3},{4,1,2}}; END;
+    IF pickNo==5 THEN stL:={{1,2,3},{1,1,3},{1,1,2}}; END;
+    IF pickNo==6 THEN stL:={{1,3,2},{2,1,3},{2,1,2}}; END;
+    IF pickNo==7 THEN stL:={{2,3,2},{2,1,3},{2,1,2}}; END;
+    IF pickNo==8 THEN stL:={{1,3,2},{1,3,1},{3,1,2}}; END;
+    IF pickNo==9 THEN
+      stA:=LLSyChoose("Premise 1 (M and P)",3,2);
+      IF SIZE(stA)==0 THEN RETURN 0; END;
+      stB:=LLSyChoose("Premise 2 (S and M)",1,3);
+      IF SIZE(stB)==0 THEN RETURN 0; END;
+      stC:=LLSyChoose("Conclusion (S and P)",1,2);
+      IF SIZE(stC)==0 THEN RETURN 0; END;
+      stL:={stA,stB,stC};
+    END;
+    importOn:=0;
+    act:=0; viewNo:=1;
+    WHILE act<>5 AND act<>6 DO
+      resL:=LLSyCheck(stL,importOn);
+      LL_Valid:=resL(1);
+      IF resL(1)==1 THEN verdS:="Valid"; verdC:=RGB(0,120,0); ELSE verdS:="Not valid"; verdC:=RGB(200,0,0); END;
+      // regions a universal premise (All, No) says are empty
+      emptyL:={0,0,0,0,0,0,0,0};
+      FOR jj FROM 1 TO 2 DO
+        oneSt:=stL(jj);
+        IF oneSt(1)<=2 THEN
+          regL:=LLSyRegs(stL(jj));
+          FOR kk FROM 1 TO SIZE(regL) DO emptyL(regL(kk)):=1; END;
+        END;
+      END;
+      ctrL:={};
+      IF resL(1)==0 THEN
+        FOR kk FROM 1 TO 8 DO
+          IF (IP(resL(2)/2^(kk-1)) MOD 2)==1 THEN ctrL(SIZE(ctrL)+1):=kk; END;
+        END;
+      END;
+      LLTitle("Venn: Syllogisms");
+      IF viewNo==1 THEN
+        TEXTOUT_P("Gray: empty.  X: has members.  x?: one of these.",4,19,1,RGB(90,90,90));
+        LLVennDraw(3,emptyL,nameL,RGB(170,170,170));
+        // an X for each Some premise
+        FOR jj FROM 1 TO 2 DO
+          oneSt:=stL(jj);
+          IF oneSt(1)>=3 THEN
+            regL:=LLSyRegs(stL(jj));
+            candL:={};
+            FOR kk FROM 1 TO SIZE(regL) DO
+              IF emptyL(regL(kk))==0 THEN candL(SIZE(candL)+1):=regL(kk); END;
+            END;
+            FOR kk FROM 1 TO SIZE(candL) DO
+              IF SIZE(candL)==1 THEN
+                TEXTOUT_P("X",labX(candL(kk))-4,labY(candL(kk))+5,2,RGB(0,0,0));
+              ELSE
+                TEXTOUT_P("x?",labX(candL(kk))-6,labY(candL(kk))+5,1,RGB(220,110,0));
+              END;
+            END;
+          END;
+        END;
+        TEXTOUT_P("1. "+LLSText(stL(1)),200,32,1,RGB(0,0,0));
+        TEXTOUT_P("2. "+LLSText(stL(2)),200,44,1,RGB(0,0,0));
+        LINE_P(200,56,315,56,RGB(0,0,0));
+        TEXTOUT_P("So "+LLSText(stL(3)),200,59,1,RGB(0,0,0));
+        TEXTOUT_P(verdS,200,76,2,verdC);
+        yPos:=98;
+        IF resL(1)==0 THEN
+          IF SIZE(ctrL)==0 THEN
+            yPos:=LLText({"Counterexample:","every region empty."},200,yPos,RGB(200,0,0));
+          ELSE
+            yPos:=LLText(LLSplit("Counterexample: members only in region"+IFTE(SIZE(ctrL)>1,"s "," ")+LLNums(ctrL),20),200,yPos,RGB(200,0,0));
+          END;
+        ELSE
+          IF resL(3)==0 THEN
+            yPos:=LLText({"The premises cannot","both be true."},200,yPos,RGB(0,0,0));
+          ELSE
+            yPos:=LLText({"Every diagram that","fits the premises","fits the conclusion."},200,yPos,RGB(0,0,0));
+          END;
+        END;
+        IF importOn==1 THEN
+          yPos:=LLText({"Import on: S, P and","M each have members."},200,yPos+8,RGB(26,61,110));
+        ELSE
+          yPos:=LLText({"Import off (modern):","classes may be empty."},200,yPos+8,RGB(90,90,90));
+        END;
+      ELSE
+        TEXTOUT_P("Regions are truth-table rows for S, P and M:",4,20,1,RGB(90,90,90));
+        FOR kk FROM 1 TO 8 DO
+          TEXTOUT_P(LLFmt(kk)+": "+LLRegName(3,kk,nameL),6+IP((kk-1)/4)*150,32+((kk-1) MOD 4)*11,1,RGB(0,0,0));
+        END;
+        yPos:=80;
+        FOR jj FROM 1 TO 3 DO
+          regL:=LLSyRegs(stL(jj));
+          IF jj<3 THEN oneS:=LLFmt(jj)+". "; ELSE oneS:="So "; END;
+          oneS:=oneS+LLSText(stL(jj))+": ";
+          IF jj==3 THEN oneS:=oneS+"needs "; END;
+          oneSt:=stL(jj);
+          IF oneSt(1)<=2 THEN
+            regS:="regions "+LLNums(regL)+" empty";
+            IF jj<3 THEN regS:="regions "+LLNums(regL)+" are empty"; END;
+          ELSE
+            regS:="region "+LLFmt(regL(1))+" or "+LLFmt(regL(2))+" has members";
+            IF jj==3 THEN regS:="region "+LLFmt(regL(1))+" or "+LLFmt(regL(2))+" to have members"; END;
+          END;
+          yPos:=LLText(LLSplit(oneS+regS+".",54),6,yPos,RGB(0,0,0))+3;
+        END;
+        TEXTOUT_P(verdS,6,yPos+2,2,verdC);
+        yPos:=yPos+22;
+        IF resL(1)==0 THEN
+          IF SIZE(ctrL)==0 THEN
+            regS:="every region empty";
+          ELSE
+            regS:="members only in region"+IFTE(SIZE(ctrL)>1,"s "," ")+LLNums(ctrL);
+          END;
+          yPos:=LLText(LLSplit("A diagram with "+regS+" makes both premises true and the conclusion false.",54),6,yPos,RGB(200,0,0));
+        ELSE
+          yPos:=LLText(LLSplit("All "+LLFmt(resL(3))+" ways of filling the regions that fit the premises also fit the conclusion.",54),6,yPos,RGB(0,0,0));
+        END;
+        IF importOn==1 THEN
+          yPos:=LLText({"Existential import is on: S, P and M are","assumed to have members (the classic reading)."},6,yPos+4,RGB(26,61,110));
+        ELSE
+          yPos:=LLText({"Import is off (the modern reading): All and No","say nothing about whether anything exists."},6,yPos+4,RGB(90,90,90));
+        END;
+      END;
+      LLBar({"Venn","Facts","Import","","New","Exit"});
+      act:=LLWait();
+      IF act==104 THEN act:=6; END;
+      IF act==1 THEN viewNo:=1; END;
+      IF act==2 THEN viewNo:=2; END;
+      IF act==3 THEN importOn:=1-importOn; END;
+    END;
+    IF act==6 THEN pickNo:=0; ELSE pickNo:=1; END;
+  END;
+  RETURN LL_Valid;
+END;
+
+// ---------------------------------------------------------------
+// Screen 7: About Logic.  Eight pages of plain explanation.
+LLAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, oneP, nPg;
+  pagesL:={
+   {"Statements and Symbols",
+    "A statement is true (T) or false (F). Letters",
+    "P, Q, R, S, T stand for simple statements.",
+    "~P     not P: true when P is false",
+    "P & Q  P and Q: true only when both are true",
+    "P | Q  P or Q: true when at least one is true",
+    "P xor Q  exactly one of P, Q is true",
+    "P -> Q  if P then Q: false only when P is T",
+    "        and Q is F",
+    "P <-> Q  P if and only if Q: same value",
+    "~ is done first, then &, then | and xor, then ->."},
+   {"Truth Tables",
+    "With n letters there are 2^n rows: 2, 4, 8, 16,",
+    "32. Row 1 makes every letter true; the first",
+    "letter changes slowest, the last fastest.",
+    "Work from the inside out: each operator gets",
+    "its own column (the Parts view), and the last",
+    "column is the whole statement.",
+    "The if-then column surprises people: P -> Q is",
+    "true whenever P is false. A promise is not",
+    "broken unless P happens and Q does not.",
+    "The Parts view numbers the columns in order."},
+   {"Tautology or Not",
+    "Tautology: true in every row (P | ~P).",
+    "Contradiction: false in every row (P & ~P).",
+    "Contingent: true in some rows, false in others.",
+    "Two statements are equivalent when they agree",
+    "in every row, which happens exactly when",
+    "A <-> B is a tautology. De Morgan's laws:",
+    "~(P & Q) is the same as ~P | ~Q, and",
+    "~(P | Q) is the same as ~P & ~Q.",
+    "A entails B when B is true in every row where",
+    "A is true (A -> B is a tautology)."},
+   {"Valid Arguments",
+    "An argument is valid when the conclusion must",
+    "be true whenever all the premises are true.",
+    "The table test: look only at rows where every",
+    "premise is true (yellow). If the conclusion is",
+    "false in any of them (red), that row is a",
+    "counterexample and the argument is not valid.",
+    "Validity is about form, not facts: a valid",
+    "argument with a false premise can still reach",
+    "a false conclusion. Valid plus true premises",
+    "is called sound."},
+   {"Forms and Fallacies",
+    "Valid: modus ponens (P -> Q, P, so Q); modus",
+    "tollens (P -> Q, ~Q, so ~P); hypothetical",
+    "syllogism (P -> Q, Q -> R, so P -> R);",
+    "disjunctive syllogism (P | Q, ~P, so Q).",
+    "Not valid: affirming the consequent",
+    "(P -> Q, Q, so P) and denying the antecedent",
+    "(P -> Q, ~P, so ~Q). Each has a counterexample",
+    "row: P false, Q true.",
+    "P -> Q equals its contrapositive ~Q -> ~P but",
+    "not its converse Q -> P."},
+   {"Venn Diagrams",
+    "Each circle is a set; a point is in the set or",
+    "not, just as a statement is true or false. So",
+    "A n B (both) works like P & Q, A u B (either)",
+    "like P | Q, ~A (complement) like ~P, and",
+    "A - B (in A, not B) like P & ~Q.",
+    "Each region is one truth-table row: region 1 is",
+    "inside every circle. Syllogisms use 3 circles",
+    "(S, P, M): gray means empty, X means members.",
+    "Valid means every way of filling the regions",
+    "that fits the premises fits the conclusion."},
+   {"A Research Methods Link",
+    "If the theory is true, the prediction holds.",
+    "The prediction holds. So the theory is true?",
+    "That is affirming the consequent: data that fit",
+    "a prediction support a theory but never prove it.",
+    "If the prediction fails, modus tollens says the",
+    "theory (or an assumption) is false: Popper's",
+    "falsification. A significance test is a looser,",
+    "probabilistic modus tollens: if H0, data like",
+    "these are unlikely; they happened; doubt H0.",
+    "Unlikely is not impossible (Cohen, 1994)."},
+   {"Things to Try",
+    "Truth Table: P | ~P is a tautology; P -> Q is",
+    "true in 3 of 4 rows, a fair-coin chance of 0.75.",
+    "Check (P -> Q) & (Q -> R) -> (P -> R).",
+    "Equivalent?: try P -> Q against ~P | Q.",
+    "Argument Forms: compare modus tollens with",
+    "denying the antecedent and find the red row.",
+    "Venn: Sets: shade (A u B) - C, then ~(A n B).",
+    "Venn: Syllogisms: Darapti is valid only with",
+    "Import on. References: LogicLab_Claude notes.",
+    "Typed text: NOT P AND Q IMP R works too."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    LLTitle("About Logic ("+LLFmt(pgNo)+" of "+LLFmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*17,1,RGB(0,0,0));
+    END;
+    LLBar({"Back","Next","","","","Exit"});
+    act:=LLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT LogicLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"LogicLab_Claude","Truth Table","Equivalent?","Valid Argument?","Argument Forms","Venn: Sets","Venn: Syllogisms","About Logic","Exit");
+    IF pickNo==1 THEN LLTable(); END;
+    IF pickNo==2 THEN LLEquiv(); END;
+    IF pickNo==3 THEN LLArg(); END;
+    IF pickNo==4 THEN LLForms(); END;
+    IF pickNo==5 THEN LLVennSets(); END;
+    IF pickNo==6 THEN LLSyll(); END;
+    IF pickNo==7 THEN LLAbout(); END;
+    IF pickNo==8 THEN pickNo:=0; END;
+  END;
+  RETURN LL_Kind;
+END;

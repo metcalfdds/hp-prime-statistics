@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiDigitsLab_Claude</title>
+<meta name="claude:search" content="PiDigitsLab_Claude is an interactive lab that asks whether the digits of pi are random. You test up to 100,000 digits of pi, e, the square root of 2, the fraction 22/7 or a random number generator with frequency, pairs, poker, runs and gap tests, watch the digits steer a colorful random walk, and search pi for your birthday. Bold blue header, blue bars against red expected points, and a plain explanation of normal numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a3adb8);
+--band:light-dark(#1a3d6e,#10284a);--bandink:#ffffff;--panel:light-dark(#f2f5f9,#17212c);--line:light-dark(#d5dbe3,#2a3644);
+--obs:light-dark(#1f5fbf,#74aeff);--exp:light-dark(#c62828,#ff6b6b);--accent:light-dark(#e8532b,#ff7a50);
+--card:light-dark(#ffffff,#121b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.rule{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.rule span{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600}
+.rule b{color:#ffd166}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:18px;align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chartcard{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+canvas{display:block;width:100%}
+#walkC{height:clamp(280px,48vh,470px)}
+.readout{min-height:1.6em;font-size:15px;color:var(--muted);margin-top:6px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.side{display:grid;gap:12px}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:17px;line-height:1.35;font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.err{color:#ffd166;font-weight:600;min-height:1.2em;font-size:14px}
+.hide{display:none}
+.sec{border-top:1px solid var(--line)}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.note{font-size:15px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.bad{color:var(--exp);font-weight:800}
+.scroll{overflow-x:auto}
+.score td:nth-child(2){text-align:left;color:var(--muted);font-size:14px}
+.verdict{font-weight:800}
+.verdict.no{color:var(--exp)}.verdict.ok{color:var(--obs)}
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:20px}
+.tests .panel canvas{height:210px}
+.tline{font-size:15px;margin-top:8px}
+.tline b{font-size:17px}
+.grid10{display:grid;grid-template-columns:22px repeat(10,minmax(0,1fr));gap:2px;font-size:12px;text-align:center}
+.grid10 div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:3px}
+.grid10 .h{color:var(--muted);font-weight:600;aspect-ratio:auto}
+.cmp td,.cmp th{text-align:center}.cmp td:first-child,.cmp th:first-child{text-align:left}
+.found{font-size:clamp(22px,3vw,30px);font-weight:800;margin:6px 0}
+.ctx{font-size:clamp(18px,2.6vw,26px);letter-spacing:.06em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--muted)}
+.ctx mark{background:var(--accent);color:#fff;border-radius:4px;padding:0 2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.refs{font-size:15px;padding-left:20px}.refs li{margin-bottom:6px}
+a{color:var(--obs)}
+.foot{background:var(--band);color:#fff;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.score td:nth-child(2),.score th:nth-child(2){display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="wrap">
+  <h1>PiDigitsLab_Claude: Are the Digits of Pi Random?</h1>
+  <p class="lead">Pi never ends and never repeats, and its digits look like a fair spinner with ten slots. Let each digit steer a walker, then put the digits through five tests of randomness, side by side with e, the square root of 2, the fraction 22/7 and two random number generators.</p>
+  <div class="rule"><span>Each digit should be <b>10%</b> of the digits</span><span>Each pair 00 to 99 should be <b>1%</b></span><span>Proven for pi? <b>Not yet</b></span></div>
+
+  <div class="lab">
+   <div class="chartcard">
+    <div class="key"><span><i style="background:#2a6fdb"></i>Early steps</span><span><i style="background:#f08a24"></i>Later steps</span><span>Digit <i>d</i> moves one step at <i>d</i> &times; 36&deg;</span></div>
+    <canvas id="walkC" aria-label="Random walk drawn by the digits"></canvas>
+    <div class="readout" id="walkR">Computing the digits of pi...</div>
+   </div>
+   <div class="side">
+    <div class="ctl">
+     <label for="src">Digits to test</label>
+     <select id="src">
+      <option value="pi">pi = 3.14159...</option>
+      <option value="e">e = 2.71828...</option>
+      <option value="r2">&radic;2 = 1.41421...</option>
+      <option value="f227">22/7 = 3.142857... (a fraction)</option>
+      <option value="rnd">A good random generator</option>
+      <option value="poor">A poor generator (repeats every 100)</option>
+     </select>
+     <div><label for="nDig">How many decimals (100 to 100,000)</label><input type="text" id="nDig" inputmode="numeric" value="10000" autocomplete="off"></div>
+     <div class="row"><button id="run">Test the digits</button><button class="alt hide" id="again">New sample</button></div>
+     <div class="err" id="err"></div>
+     <div class="chips" id="presets"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="tests">
+ <div class="wrap">
+  <h2 id="scoreH">Five Tests of Randomness</h2>
+  <p class="note">Each test looks for a different kind of pattern. A p-value below 0.05 rejects &ldquo;these digits act random&rdquo; at the 5% level, but truly random digits are rejected that way by chance 1 time in 20.</p>
+  <div class="scroll"><table class="score" id="score"></table></div>
+
+  <div class="tests">
+   <div class="panel">
+    <h3>Frequency</h3>
+    <p class="note">Does each digit 0 to 9 make up 10% of the digits? Chi-square, df = 9.</p>
+    <canvas id="freqC" aria-label="Digit counts against the expected 10%"></canvas>
+    <div class="tline" id="freqT"></div>
+   </div>
+   <div class="panel">
+    <h3>Pairs</h3>
+    <p class="note">Split the digits into pairs (14)(15)(92)... Is each of the 100 pairs 1%? Chi-square, df = 99. Red cells came up more than expected, blue less.</p>
+    <div class="grid10" id="pairG"></div>
+    <div class="tline" id="pairT"></div>
+   </div>
+   <div class="panel">
+    <h3>Poker</h3>
+    <p class="note">Deal hands of five digits. Hands with all different digits should be 30.24%, one pair 50.4%, two pairs or three of a kind 18%, more 1.36%. Chi-square, df = 3.</p>
+    <canvas id="pokC" aria-label="Poker hands against expected shares"></canvas>
+    <div class="tline" id="pokT"></div>
+   </div>
+   <div class="panel">
+    <h3>Runs</h3>
+    <p class="note">Call 5 to 9 high and 0 to 4 low. Step up for high, down for low. Too few runs means clumping; too many means too much switching. Wald&ndash;Wolfowitz z test. The gray curves are &plusmn;2&radic;<i>k</i>.</p>
+    <canvas id="runC" aria-label="Up and down walk of high and low digits"></canvas>
+    <div class="tline" id="runT"></div>
+   </div>
+   <div class="panel">
+    <h3>Gaps</h3>
+    <div class="row" style="margin-bottom:6px"><label for="gapD">Gaps between copies of the digit</label><select id="gapD" style="width:auto">
+     <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option></select></div>
+    <p class="note">In 7 3 1 7 the gap is 2. For random digits a gap of <i>g</i> has chance 0.9<sup><i>g</i></sup> &times; 0.1. Chi-square, df = 4.</p>
+    <canvas id="gapC" aria-label="Gap lengths against expected shares"></canvas>
+    <div class="tline" id="gapT"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="compare">
+ <div class="wrap">
+  <h2>Compare All Six</h2>
+  <p class="note" id="cmpNote">The same five tests on every source, with the same number of decimals. Red marks p &lt; 0.05.</p>
+  <div class="row" style="margin:10px 0"><button id="cmpGo">Compare all six</button></div>
+  <div class="scroll"><table class="cmp" id="cmpT"></table></div>
+  <p class="note" style="margin-top:10px">22/7 repeats 142857 forever, so it fails everything. The poor generator uses every digit exactly equally often, which looks perfect on the frequency test, yet it fails the pairs and poker tests badly: every one of its hands has exactly three different digits.</p>
+ </div>
+</section>
+
+<section class="band sec" id="find">
+ <div class="wrap two">
+  <div>
+   <h2>Find Your Birthday in Pi</h2>
+   <p class="note">Searches the first 100,000 decimals of pi. Position 1 is the 1 right after &ldquo;3.&rdquo;</p>
+   <div class="row" style="margin-top:10px">
+    <div style="flex:1 1 150px"><label for="bdFmt">Search for</label><select id="bdFmt">
+     <option value="mmdd">Month and day (MMDD)</option><option value="mmddyy">Month, day, year (MMDDYY)</option><option value="ddmm">Day and month (DDMM)</option><option value="any">Any digits</option></select></div>
+   </div>
+   <div class="row" style="margin-top:10px" id="dateRow">
+    <div style="flex:1 1 80px"><label for="bdM">Month</label><input type="text" id="bdM" inputmode="numeric" value="7" autocomplete="off"></div>
+    <div style="flex:1 1 80px"><label for="bdD">Day</label><input type="text" id="bdD" inputmode="numeric" value="4" autocomplete="off"></div>
+    <div style="flex:1 1 80px" id="yrBox"><label for="bdY">Year</label><input type="text" id="bdY" inputmode="numeric" value="1976" autocomplete="off"></div>
+   </div>
+   <div class="hide" id="anyRow" style="margin-top:10px"><label for="bdAny">Digits (up to 10; leading zeros count)</label><input type="text" id="bdAny" inputmode="numeric" value="999999" autocomplete="off"></div>
+   <div class="row" style="margin-top:12px"><button id="bdGo">Search pi</button><button class="alt" id="feyn">The Feynman point</button></div>
+   <div class="err" id="bdErr" style="color:var(--accent)"></div>
+  </div>
+  <div class="panel" id="bdOut"><p class="note">Pick a date or type any digits, then search.</p></div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About Normal Numbers</h2>
+  <div class="about" style="margin-top:14px">
+   <div class="panel"><h3>What &ldquo;random digits&rdquo; means</h3><p>A number is <b>normal</b> in base 10 when every digit appears 1/10 of the time in the long run, every pair 1/100 of the time, every block of three 1/1,000 of the time, and so on for blocks of every length. Then any string you choose, a phone number or a birthday, turns up somewhere, again and again. A fraction like 22/7 is never normal, because its digits repeat.</p></div>
+   <div class="panel"><h3>Is pi normal?</h3><p>Nobody knows. Pi, e and &radic;2 pass the statistical tests run on them, on billions of digits and more, and by 2025 computers had found more than 300 trillion digits of pi. Yet no one has proved pi is normal. No one has even proved that the digit 7 appears infinitely often in pi.</p></div>
+   <div class="panel"><h3>What is known</h3><p>In 1909 &Eacute;mile Borel proved that almost every number is normal: pick a number at random and it is normal with probability 1. Naming one is the hard part. In 1933 David Champernowne proved 0.123456789101112... (the whole numbers in a row) normal, a number built for the job. In 2001 David Bailey and Richard Crandall tied the base-2 normality of pi to a conjecture about a simple chaotic sequence.</p></div>
+   <div class="panel"><h3>What a test can and cannot show</h3><p>A test can find evidence against randomness; it can never prove randomness. Passing five tests means only that these five patterns are absent from these digits. With many tests on many sources, a few p-values under 0.05 are expected: the runs test on pi's first 500 decimals gives p = 0.018, but with 1,000 decimals p = 0.23.</p></div>
+   <div class="panel"><h3>The Feynman point</h3><p>Starting at decimal place 762, pi has six 9s in a row: ...134999999837... The physicist Richard Feynman is said to have joked that he would like to recite pi to that point and finish with &ldquo;nine nine nine nine nine nine, and so on,&rdquo; as if pi were rational. If the digits are random, the chance that 999999 shows up this early is only about 0.08%. Surprising, but one surprise among countless possible ones is not a pattern.</p></div>
+   <div class="panel"><h3>Things to try</h3><p>Test 1,000 decimals of pi: the counts are 93, 116, 103, 102, 93, 97, 94, 95, 101, 106, chi-square 4.74, p = 0.86. Compare pi with 22/7, the fraction once used for pi. Draw the walk for the poor generator: it comes back exactly to the start every 100 steps. Try the runs test on pi with 500 and then 1,000 decimals.</p></div>
+  </div>
+  <h3 style="margin-top:26px">References</h3>
+  <ul class="refs">
+   <li>Bailey, D. H., &amp; Crandall, R. E. (2001). On the random character of fundamental constant expansions. <i>Experimental Mathematics, 10</i>(2), 175&ndash;190.</li>
+   <li>Borel, &Eacute;. (1909). Les probabilit&eacute;s d&eacute;nombrables et leurs applications arithm&eacute;tiques. <i>Rendiconti del Circolo Matematico di Palermo, 27</i>, 247&ndash;271.</li>
+   <li>Champernowne, D. G. (1933). The construction of decimals normal in the scale of ten. <i>Journal of the London Mathematical Society, 8</i>(4), 254&ndash;260.</li>
+   <li>Knuth, D. E. (1997). <i>The art of computer programming, Vol. 2: Seminumerical algorithms</i> (3rd ed.). Addison-Wesley. (Chapter 3: the frequency, serial, gap, poker and runs tests.)</li>
+   <li>Wagon, S. (1985). Is pi normal? <i>The Mathematical Intelligencer, 7</i>(3), 65&ndash;67.</li>
+  </ul>
+ </div>
+</section>
+
+<footer class="foot band">
+ <div class="wrap">PiDigitsLab_Claude, version 1.0, 18 December 2026. Roger D. Metcalf and Claude. Part of The Statisticles Collection, Volume 4. Digits are computed in your browser (pi by the Chudnovsky series, e by its factorial series, &radic;2 by Newton's method) and were checked against an independent computation to 100,000 places.</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAXN=100000;
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fd=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fp=p=>p<0.0001?'p < 0.0001':p>0.9999?'p > 0.9999':'p = '+p.toFixed(4);
+const cssv=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+const NAMES={pi:'pi',e:'e',r2:'\u221A2',f227:'22/7',rnd:'Good generator',poor:'Poor generator'};
+
+// ---------- digits ----------
+function isqrt(n){
+  if(n<4503599627370496n){let x=BigInt(Math.floor(Math.sqrt(Number(n))));while(x*x>n)x--;while((x+1n)*(x+1n)<=n)x++;return x;}
+  const k=BigInt(n.toString(2).length)/4n;
+  let x=isqrt(n>>(2n*k))<<k; x=(x+n/x)>>1n; x=(x+n/x)>>1n;
+  while(x*x>n)x--; while((x+1n)*(x+1n)<=n)x++; return x;
+}
+function piDigits(n){
+  const C=10939058860032000n; // 640320^3 / 24
+  const bs=(a,b)=>{
+    if(b-a===1n){ if(a===0n) return [1n,1n,13591409n];
+      const P=(6n*a-5n)*(2n*a-1n)*(6n*a-1n), Q=a*a*a*C; let T=P*(13591409n+545140134n*a); if(a&1n)T=-T; return [P,Q,T]; }
+    const m=(a+b)/2n,[P1,Q1,T1]=bs(a,m),[P2,Q2,T2]=bs(m,b); return [P1*P2,Q1*Q2,Q2*T1+P1*T2];
+  };
+  const g=BigInt(n+20),[,Q,T]=bs(0n,BigInt(Math.ceil(n/14.18)+2));
+  return ((426880n*isqrt(10005n*10n**(2n*g))*Q)/T).toString().slice(1,n+1);
+}
+function eDigits(n){
+  const bs=(a,b)=>{ if(b-a===1n) return [1n,b]; const m=(a+b)/2n,[p1,q1]=bs(a,m),[p2,q2]=bs(m,b); return [p1*q2+p2,q1*q2]; };
+  let k=1,lf=0; while(lf<n+20){k++;lf+=Math.log10(k);}
+  const [P,Q]=bs(0n,BigInt(k)); return ((10n**BigInt(n+20)*(P+Q))/Q).toString().slice(1,n+1);
+}
+const r2Digits=n=>isqrt(2n*10n**(2n*BigInt(n+20))).toString().slice(1,n+1);
+const cache={};
+function digitsOf(src,n){
+  if(src==='pi'||src==='e'||src==='r2'){
+    if(!cache[src]) cache[src]=(src==='pi'?piDigits:src==='e'?eDigits:r2Digits)(MAXN);
+    return Uint8Array.from(cache[src].slice(0,n),c=>c.charCodeAt(0)-48);
+  }
+  const d=new Uint8Array(n);
+  if(src==='f227'){let r=1;for(let i=0;i<n;i++){r*=10;d[i]=Math.floor(r/7);r%=7;}}
+  if(src==='poor'){let x=1;for(let i=0;i<n;i++){x=(21*x+1)%100;d[i]=Math.floor(x/10);}}
+  if(src==='rnd'){let a=seed>>>0;for(let i=0;i<n;i++){ // Mulberry32
+    a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);d[i]=Math.floor((((t^(t>>>14))>>>0)/4294967296)*10);}}
+  return d;
+}
+let seed=(Date.now()%2147483647)>>>0;
+
+// ---------- statistics ----------
+function lgamma(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const v of c)s+=v/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function gammaQ(a,x){ // upper regularized gamma
+  if(x<=0) return 1;
+  if(x<a+1){let ap=a,sum=1/a,del=sum;for(let i=0;i<1000;i++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-15)break;}
+    return Math.max(0,1-sum*Math.exp(-x+a*Math.log(x)-lgamma(a)));}
+  let b=x+1-a,c=1e300,d=1/b,h=d;
+  for(let i=1;i<1000;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}
+  return Math.exp(-x+a*Math.log(x)-lgamma(a))*h;
+}
+const chiP=(c,df)=>gammaQ(df/2,c/2);
+const normP2=z=>gammaQ(0.5,z*z/2); // two-sided p
+function chi(obs,probs){
+  const n=obs.reduce((a,b)=>a+b,0); if(!n) return null;
+  let c=0,minE=Infinity; obs.forEach((o,i)=>{const e=n*probs[i];c+=(o-e)**2/e;minE=Math.min(minE,e);});
+  const df=obs.length-1; return {n,c,df,p:chiP(c,df),minE,obs,probs};
+}
+const POKER=[0.3024,0.504,0.18,0.0136];
+const GAPP=[1-0.9**2,0.9**2-0.9**5,0.9**5-0.9**10,0.9**10-0.9**20,0.9**20];
+const tFreq=d=>{const o=Array(10).fill(0);for(const v of d)o[v]++;return chi(o,Array(10).fill(0.1));};
+const tPairs=d=>{const o=Array(100).fill(0);for(let i=0;i+1<d.length;i+=2)o[d[i]*10+d[i+1]]++;return chi(o,Array(100).fill(0.01));};
+const tPoker=d=>{const o=[0,0,0,0];for(let i=0;i+5<=d.length;i+=5){const k=new Set(d.subarray(i,i+5)).size;o[Math.min(3,5-k)]++;}return chi(o,POKER);};
+function tGap(d,g){const o=[0,0,0,0,0];let last=-1;for(let i=0;i<d.length;i++)if(d[i]===g){if(last>=0){const x=i-last-1;o[x<=1?0:x<=4?1:x<=9?2:x<=19?3:4]++;}last=i;}return chi(o,GAPP);}
+function tRuns(d){
+  const n=d.length;let n1=0,R=1;for(let i=0;i<n;i++){const h=d[i]>=5;if(h)n1++;if(i&&h!==(d[i-1]>=5))R++;}
+  const n2=n-n1;if(!n1||!n2)return {n1,n2,R,p:null};
+  const mu=2*n1*n2/n+1,sd=Math.sqrt(2*n1*n2*(2*n1*n2-n)/(n*n*(n-1))),z=(R-mu)/sd;return {n1,n2,R,mu,sd,z,p:normP2(z)};
+}
+
+// ---------- drawing ----------
+function setup(cv){const r=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=Math.round(w*r);cv.height=Math.round(h*r);const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);return [x,w,h];}
+const COS=[...Array(10)].map((_,k)=>Math.cos(k*Math.PI/5)),SIN=[...Array(10)].map((_,k)=>Math.sin(k*Math.PI/5));
+function mix(t){const a=[42,111,219],b=[240,138,36];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';}
+function drawWalk(){
+  const d=cur.d,[x,w,h]=setup($('walkC'));let px=0,py=0,x0=0,x1=0,y0=0,y1=0;
+  for(const v of d){px+=COS[v];py+=SIN[v];if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;}
+  const pad=14,sc=Math.min((w-2*pad)/Math.max(1,x1-x0),(h-2*pad)/Math.max(1,y1-y0));
+  const ox=pad+((w-2*pad)-(x1-x0)*sc)/2-x0*sc,oy=pad+((h-2*pad)-(y1-y0)*sc)/2+y1*sc;
+  const bands=120,per=Math.max(1,Math.ceil(d.length/bands));x.lineWidth=d.length>20000?0.7:d.length>3000?1:1.6;x.lineJoin='round';
+  let cx=ox,cy=oy;
+  for(let s=0;s<d.length;s+=per){x.beginPath();x.moveTo(cx,cy);for(let i=s;i<Math.min(d.length,s+per);i++){cx+=COS[d[i]]*sc;cy-=SIN[d[i]]*sc;x.lineTo(cx,cy);}x.strokeStyle=mix(s/d.length);x.stroke();}
+  const dot=(X,Y,c)=>{x.beginPath();x.arc(X,Y,5,0,7);x.fillStyle=c;x.fill();x.lineWidth=2;x.strokeStyle=cssv('--card');x.stroke();};
+  dot(ox,oy,'#1a9e4a');dot(cx,cy,'#d62828');
+  cur.dist=Math.hypot(px,py);
+  $('walkR').textContent=fmt(d.length)+' steps of '+NAMES[cur.src]+'. Green is the start, red the end, '+fd(cur.dist,1)+' steps away. For random digits the typical distance is about \u221An = '+fd(Math.sqrt(d.length),1)+'.';
+}
+function bars(id,obs,probs,labels){
+  const [x,w,h]=setup($(id)),n=obs.reduce((a,b)=>a+b,0),k=obs.length;
+  const top=Math.max(...obs.map(o=>o/n),...probs)*1.15,L=38,B=h-22,T=8,ink=cssv('--ink'),mut=cssv('--muted'),ln=cssv('--line');
+  const step=top>0.4?0.1:top>0.2?0.05:0.02;x.font='12px "Libre Franklin",sans-serif';
+  for(let g=step;g<top;g+=step){const y=B-(g/top)*(B-T);x.strokeStyle=ln;x.beginPath();x.moveTo(L,y);x.lineTo(w-4,y);x.stroke();x.fillStyle=mut;x.textAlign='right';x.fillText(Math.round(g*100)+'%',L-4,y+4);}
+  const sw=(w-L-4)/k;x.textAlign='center';
+  obs.forEach((o,i)=>{const y=B-(o/n/top)*(B-T);x.fillStyle=cssv('--obs');x.fillRect(L+i*sw+sw*0.18,y,sw*0.64,B-y);x.fillStyle=ink;x.fillText(labels[i],L+i*sw+sw/2,h-6);});
+  x.strokeStyle=cssv('--exp');x.fillStyle=cssv('--exp');x.lineWidth=2;x.beginPath();
+  probs.forEach((p,i)=>{const X=L+i*sw+sw/2,Y=B-(p/top)*(B-T);i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();
+  probs.forEach((p,i)=>{const X=L+i*sw+sw/2,Y=B-(p/top)*(B-T);x.beginPath();x.arc(X,Y,3.5,0,7);x.fill();});
+  x.strokeStyle=mut;x.lineWidth=1;x.beginPath();x.moveTo(L,B);x.lineTo(w-4,B);x.stroke();
+}
+function drawRuns(){
+  const d=cur.d,n=d.length,[x,w,h]=setup($('runC'));let s=0,mx=2*Math.sqrt(n);const W=new Int32Array(n);
+  for(let i=0;i<n;i++){s+=d[i]>=5?1:-1;W[i]=s;mx=Math.max(mx,Math.abs(s));}
+  const mid=h/2,ys=(h/2-10)/mx,xs=(w-8)/n;x.strokeStyle=cssv('--line');x.beginPath();x.moveTo(4,mid);x.lineTo(w-4,mid);x.stroke();
+  x.strokeStyle=cssv('--muted');x.setLineDash([4,4]);
+  for(const sg of[1,-1]){x.beginPath();for(let j=0;j<=80;j++){const k=j/80*n;const X=4+k*xs,Y=mid-sg*2*Math.sqrt(k)*ys;j?x.lineTo(X,Y):x.moveTo(X,Y);}x.stroke();}
+  x.setLineDash([]);x.strokeStyle=cssv('--obs');x.lineWidth=1.4;x.beginPath();x.moveTo(4,mid);
+  const st=Math.max(1,Math.floor(n/1500));for(let i=0;i<n;i+=st)x.lineTo(4+(i+1)*xs,mid-W[i]*ys);x.lineTo(4+n*xs,mid-W[n-1]*ys);x.stroke();
+}
+function pairGrid(r){
+  let h='<div class="h"></div>'+[...Array(10).keys()].map(k=>'<div class="h">'+k+'</div>').join('');
+  const e=r.n*0.01;
+  for(let a=0;a<10;a++){h+='<div class="h">'+a+'</div>';for(let b=0;b<10;b++){const o=r.obs[a*10+b],z=(o-e)/Math.sqrt(e),al=Math.min(1,Math.abs(z)/3)*0.85;
+    const col=z>=0?'rgba(214,40,40,'+al.toFixed(2)+')':'rgba(31,95,191,'+al.toFixed(2)+')';
+    h+='<div style="background:'+col+'" title="Pair '+a+b+': '+o+' (expected '+fd(e,1)+')">'+(r.n<=2500?o:'')+'</div>';}}
+  $('pairG').innerHTML=h;
+}
+const verdict=p=>p==null?'<span class="verdict">no test</span>':p<0.05?'<span class="verdict no">reject</span>':p>0.999?'<span class="verdict no">pass, but too even</span>':'<span class="verdict ok">pass</span>';
+const caution=(r,need)=>r.minE<5?' <span style="color:var(--exp)">Caution: the smallest expected count is '+fd(r.minE,1)+'; use '+need+'.</span>':'';
+const tl=r=>'Chi-square <b>'+fd(r.c,2)+'</b>, df '+r.df+', <b>'+fp(r.p)+'</b>. '+verdict(r.p);
+
+// ---------- the lab ----------
+let cur={src:'pi',d:null};
+function readN(){const v=$('nDig').value.replace(/[,\s]/g,'');if(!/^\d+$/.test(v))return null;const n=+v;return n>=100&&n<=MAXN?n:null;}
+function run(){
+  const n=readN();if(n==null){$('err').textContent='Use a whole number of decimals from 100 to 100,000.';return;}
+  $('err').textContent='';const src=$('src').value;
+  const needs=(src==='pi'||src==='e'||src==='r2')&&!cache[src];
+  if(needs){$('walkR').textContent='Computing 100,000 digits of '+NAMES[src]+'...';}
+  setTimeout(()=>{cur={src,d:digitsOf(src,n)};$('again').classList.toggle('hide',src!=='rnd');render();},needs?30:0);
+}
+function render(){
+  const d=cur.d,n=d.length;drawWalk();
+  const f=tFreq(d),pa=tPairs(d),po=tPoker(d),ru=tRuns(d),gd=+$('gapD').value,ga=tGap(d,gd);
+  cur.res={f,pa,po,ru,ga,gd};
+  const first=Array.from(d.subarray(0,40)).join('').replace(/(\d{10})/g,'$1 ');
+  const lead={pi:'3.',e:'2.',r2:'1.',f227:'3.',rnd:'0.',poor:'0.'}[cur.src];
+  const ps=[f.p,pa.p,po.p,ru.p,ga?ga.p:null].filter(p=>p!=null),pass=ps.filter(p=>p>=0.05).length;
+  $('stats').innerHTML='<div class="stat big"><div class="k">The first 40 decimals</div><div class="v">'+lead+' '+first+'...</div></div>'+
+   '<div class="stat"><div class="k">Tests passed at 0.05</div><div class="v">'+pass+' of '+ps.length+'</div></div>'+
+   '<div class="stat"><div class="k">Most common digit</div><div class="v">'+f.obs.indexOf(Math.max(...f.obs))+' ('+fd(100*Math.max(...f.obs)/n,1)+'%)</div></div>';
+  $('scoreH').textContent='Five Tests on '+fmt(n)+' Decimals of '+NAMES[cur.src];
+  const row=(name,what,stat,df,p)=>'<tr><td><b>'+name+'</b></td><td>'+what+'</td><td>'+stat+'</td><td>'+df+'</td><td'+(p!=null&&p<0.05?' class="bad"':'')+'>'+(p==null?'none':fp(p).replace('p = ','').replace('p ',''))+'</td><td>'+verdict(p)+'</td></tr>';
+  $('score').innerHTML='<thead><tr><th>Test</th><th style="text-align:left">Looks for</th><th>Statistic</th><th>df</th><th>p</th><th>Verdict</th></tr></thead><tbody>'+
+   row('Frequency','some digits more common than others','&chi;&sup2; = '+fd(f.c,2),9,f.p)+
+   row('Pairs','some digit pairs more common','&chi;&sup2; = '+fd(pa.c,2),99,pa.p)+
+   row('Poker','too many or too few repeats in hands of five','&chi;&sup2; = '+fd(po.c,2),3,po.p)+
+   row('Runs','highs and lows clumped or alternating',ru.p==null?'none':'z = '+fd(ru.z,3),'',ru.p)+
+   row('Gaps ('+gd+')','copies of one digit too close or too far',ga?'&chi;&sup2; = '+fd(ga.c,2):'none',4,ga?ga.p:null)+'</tbody>';
+  bars('freqC',f.obs,f.probs,[...'0123456789']);
+  $('freqT').innerHTML=tl(f)+caution(f,'at least 50 decimals')+(f.p>0.999?' <span style="color:var(--exp)">The counts are far more even than chance gives. Real randomness is a little lumpy, so too perfect is a warning sign too.</span>':'')+'<br><span class="note">Counts: '+f.obs.join(', ')+' (expected '+fd(n/10,1)+' each).</span>';
+  pairGrid(pa);$('pairT').innerHTML=tl(pa)+caution(pa,'at least 1,000 decimals')+'<br><span class="note">'+fmt(pa.n)+' pairs, expected '+fd(pa.n/100,1)+' each.'+(pa.n<=2500?' Numbers are counts.':' Tap or hover a cell for its count.')+'</span>';
+  bars('pokC',po.obs,POKER,['All diff.','One pair','2 pr / 3 kind','More']);
+  $('pokT').innerHTML=tl(po)+caution(po,'at least 1,840 decimals')+'<br><span class="note">'+fmt(po.n)+' hands: '+po.obs.join(', ')+'.</span>';
+  drawRuns();
+  $('runT').innerHTML=ru.p==null?'All digits are on one side, so there are no runs to test.':
+   'Runs R = <b>'+fmt(ru.R)+'</b>, expected '+fd(ru.mu,1)+', SD '+fd(ru.sd,2)+', z = <b>'+fd(ru.z,3)+'</b>, two-sided <b>'+fp(ru.p)+'</b>. '+verdict(ru.p)+
+   '<br><span class="note">'+fmt(ru.n1)+' high and '+fmt(ru.n2)+' low digits. '+(ru.p<0.05?(ru.z<0?'Too few runs: highs and lows clump.':'Too many runs: highs and lows switch too often.'):'')+'</span>';
+  drawGap();
+}
+function drawGap(){
+  const gd=+$('gapD').value,ga=tGap(cur.d,gd);
+  if(!ga){setup($('gapC'));$('gapT').textContent='The digit '+gd+' appears fewer than twice, so there are no gaps to test.';return;}
+  bars('gapC',ga.obs,GAPP,['0-1','2-4','5-9','10-19','20+']);
+  $('gapT').innerHTML=tl(ga)+caution(ga,'more decimals')+'<br><span class="note">'+fmt(ga.n)+' gaps between '+gd+'s: '+ga.obs.join(', ')+'.</span>';
+}
+$('gapD').addEventListener('change',()=>{if(cur.d)render();});
+$('run').addEventListener('click',run);
+$('again').addEventListener('click',()=>{seed=(seed*16807+12345)%2147483647;run();});
+$('nDig').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+$('src').addEventListener('change',run);
+const presets=[['pi, 1,000','pi',1000],['pi, 100,000','pi',100000],['e, 10,000','e',10000],['22/7, 1,000','f227',1000],['Poor generator, 1,000','poor',1000],['Good generator, 10,000','rnd',10000]];
+$('presets').innerHTML=presets.map((p,i)=>'<button data-i="'+i+'">'+p[0]+'</button>').join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=presets[+b.dataset.i];$('src').value=p[1];$('nDig').value=p[2];run();});
+
+// ---------- compare ----------
+$('cmpGo').addEventListener('click',()=>{
+  const n=readN()||10000;$('cmpT').innerHTML='<tr><td>Working...</td></tr>';
+  setTimeout(()=>{
+    const cell=p=>p==null?'<td>none</td>':'<td'+(p<0.05?' class="bad"':'')+'>'+(p<0.001?'&lt; 0.001':p.toFixed(3))+'</td>';
+    let h='<thead><tr><th>Digits</th><th>Frequency</th><th>Pairs</th><th>Poker</th><th>Runs</th><th>Gaps (7)</th></tr></thead><tbody>',rej=0,tot=0;
+    for(const s of['pi','e','r2','f227','rnd','poor']){const d=digitsOf(s,n),g=tGap(d,7),ps=[tFreq(d).p,tPairs(d).p,tPoker(d).p,tRuns(d).p,g?g.p:null];
+      if(s!=='f227'&&s!=='poor')ps.forEach(p=>{if(p!=null){tot++;if(p<0.05)rej++;}});
+      h+='<tr><td><b>'+NAMES[s]+'</b></td>'+ps.map(cell).join('')+'</tr>';}
+    $('cmpT').innerHTML=h+'</tbody>';
+    $('cmpNote').innerHTML='The same five tests on every source, with '+fmt(n)+' decimals each. Red marks p &lt; 0.05. The four that should look random were rejected in <b>'+rej+' of '+tot+'</b> tests; about '+fd(tot*0.05,1)+' rejections are expected by chance alone.';
+  },30);
+});
+
+// ---------- find it in pi ----------
+function syncFmt(){const f=$('bdFmt').value;$('dateRow').classList.toggle('hide',f==='any');$('anyRow').classList.toggle('hide',f!=='any');$('yrBox').classList.toggle('hide',f!=='mmddyy');}
+$('bdFmt').addEventListener('change',syncFmt);
+const p2=v=>String(v).padStart(2,'0');
+function search(){
+  const f=$('bdFmt').value;let pat;$('bdErr').textContent='';
+  if(f==='any'){pat=$('bdAny').value.replace(/\s/g,'');if(!/^\d{1,10}$/.test(pat)){$('bdErr').textContent='Type 1 to 10 digits.';return;}}
+  else{const m=+$('bdM').value,dd=+$('bdD').value,y=$('bdY').value.trim(),dim=[31,29,31,30,31,30,31,31,30,31,30,31];
+    if(!(m>=1&&m<=12&&Number.isInteger(m))){$('bdErr').textContent='Use a month from 1 to 12.';return;}
+    if(!(dd>=1&&dd<=dim[m-1]&&Number.isInteger(dd))){$('bdErr').textContent='That month has days 1 to '+dim[m-1]+'.';return;}
+    if(f==='mmddyy'&&!/^\d{2}(\d{2})?$/.test(y)){$('bdErr').textContent='Type the year as 2 or 4 digits.';return;}
+    pat=f==='mmdd'?p2(m)+p2(dd):f==='ddmm'?p2(dd)+p2(m):p2(m)+p2(dd)+y.slice(-2);}
+  const go=()=>{
+    const pi=cache.pi,at=pi.indexOf(pat);let cnt=0,i=at;while(i>=0){cnt++;i=pi.indexOf(pat,i+1);}
+    const L=pat.length,expect=(MAXN-L+1)/10**L;
+    let h='<p class="note">Looking for <b>'+pat+'</b> in the first 100,000 decimals of pi.</p>';
+    if(at>=0){const a=Math.max(0,at-18),b=Math.min(MAXN,at+L+18);
+      h+='<div class="found">Found at decimal place '+fmt(at+1)+'</div><div class="ctx">'+(a?'...':'3.')+pi.slice(a,at)+'<mark>'+pi.slice(at,at+L)+'</mark>'+pi.slice(at+L,b)+'...</div>'+
+       '<p style="margin-top:10px">It appears <b>'+fmt(cnt)+'</b> time'+(cnt===1?'':'s')+' in the first 100,000 decimals.</p>';}
+    else h+='<div class="found">Not in the first 100,000 decimals</div><p>A string of '+L+' digits first turns up, on average, somewhere near place '+fmt(10**L)+'.</p>';
+    h+='<p class="note">If pi&rsquo;s digits act random, a given string of '+L+' digit'+(L>1?'s':'')+' turns up about once per '+fmt(10**L)+' places, so about '+(expect>=10?fmt(expect):fd(expect,L>4?3:2))+' copies are expected in 100,000 decimals.</p>';
+    $('bdOut').innerHTML=h;
+  };
+  if(!cache.pi){$('bdOut').innerHTML='<p class="note">Computing 100,000 digits of pi...</p>';setTimeout(()=>{digitsOf('pi',10);go();},30);}else go();
+}
+$('bdGo').addEventListener('click',search);
+$('feyn').addEventListener('click',()=>{$('bdFmt').value='any';$('bdAny').value='999999';syncFmt();search();});
+
+// ---------- start ----------
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(cur.d)render();},120);});ro.observe($('walkC'));
+syncFmt();
+setTimeout(run,30);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

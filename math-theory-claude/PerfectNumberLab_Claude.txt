@@ -1,0 +1,967 @@
+// PerfectNumberLab_Claude -- perfect, abundant, and deficient numbers
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing PerfectNumberLab_Claude without parentheses (PerfectNumberLab_Claude()
+// gives a Syntax Error on the Home screen) or from the
+// Program Catalog. The main menu offers six screens:
+//   1. One Number: the divisors of n, their sum, and whether n is
+//      perfect, abundant, or deficient, with a bar for n and a bar for
+//      the sum of its proper divisors.
+//   2. Classify 1 to N: how many numbers up to N are deficient, perfect,
+//      and abundant, a histogram of the abundancy sigma(n)/n, and the
+//      running share of abundant numbers as N grows.
+//   3. Euclid and Mersenne: 2^p - 1 for each prime p up to 31, whether it
+//      is prime, and the perfect number it gives; then the patterns that
+//      every even perfect number follows.
+//   4. Amicable Pairs: pairs such as 220 and 284, where each number's
+//      proper divisors add up to the other.
+//   5. Aliquot Chains: start at n and keep replacing a number by the sum
+//      of its proper divisors. Where does it end?
+//   6. About Perfect Numbers: what they are, what Euclid and Euler
+//      proved, and the open question of odd perfect numbers.
+//
+// Words used on the screens:
+//   sigma(n)  the sum of ALL divisors of n, n included (sigma(6) = 12)
+//   s(n)      the sum of the PROPER divisors, every divisor except n
+//             itself, so s(n) = sigma(n) - n (s(6) = 1 + 2 + 3 = 6)
+//   perfect   s(n) = n      abundant   s(n) > n      deficient   s(n) < n
+//
+// Input limits (demo values for students):
+//   One Number: n from 1 to 100,000,000.
+//   Classify and Amicable Pairs: N from 10 to 10,000 (Prime lists hold
+//   at most 10,000 items).
+//   Aliquot Chains: a start from 2 to 1,000,000; a chain stops when a
+//   term passes 1,000,000,000 or after 80 steps.
+//
+// Results left for later use from Home:
+//   PN_N        the last n used on the One Number screen
+//   PN_Sigma    sigma(PN_N), the sum of all its divisors
+//   PN_Divs     the divisors of PN_N, as a list in order
+//   PN_Max      the last N used on Classify or Amicable Pairs
+//   PN_S        s(k) for k = 1 to PN_Max, as a list
+//   PN_Counts   {deficient, perfect, abundant} counts up to PN_Max
+//   PN_Perfect  the perfect numbers up to PN_Max
+//   PN_Amicable the smaller number of each amicable pair found
+//   PN_Chain    the last aliquot chain, as a list
+
+EXPORT PN_N:=28;
+EXPORT PN_Sigma:=56;
+EXPORT PN_Divs:={1,2,4,7,14,28};
+EXPORT PN_Max:=0;
+EXPORT PN_S:={};
+EXPORT PN_Counts:={0,0,0};
+EXPORT PN_Perfect:={};
+EXPORT PN_Amicable:={};
+EXPORT PN_Chain:={};
+
+// ---------------------------------------------------------------
+// PNFmt: a whole number as text with comma separators (8128 -> "8,128").
+// Built digit by digit so the calculator's display mode cannot change it.
+PNFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// PNFmtD: a number as text with nDec decimal places
+// (1.64449, 3 -> "1.644"; 0.2488, 4 -> "0.2488").
+PNFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, whole, frac, fracStr, kk, sgn;
+  sgn:="";
+  IF numVal<0 THEN sgn:="-"; END;
+  scl:=ROUND(ABS(numVal)*10^nDec,0);
+  whole:=IP(scl/10^nDec);
+  frac:=scl-whole*10^nDec;
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(frac MOD 10))+fracStr;
+    frac:=IP(frac/10);
+  END;
+  RETURN sgn+PNFmt(whole)+"."+fracStr;
+END;
+
+// PNSteps: "1 step" or "k steps".
+PNSteps(kVal)
+BEGIN
+  IF kVal==1 THEN RETURN "1 step"; END;
+  RETURN PNFmt(kVal)+" steps";
+END;
+
+// PNTitle: clears the screen and draws the title bar.
+PNTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// PNBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+PNBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// PNWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+PNWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// PNAskN: asks for N for Classify and Amicable Pairs; 0 if cancelled.
+PNAskN(titleTxt, oldN)
+BEGIN
+  LOCAL tmpN, okIn;
+  tmpN:=oldN;
+  okIn:=INPUT(tmpN,titleTxt,"N = ","A whole number from 10 to 10,000",10000);
+  IF okIn==0 THEN RETURN 0; END;
+  IF tmpN<>IP(tmpN) OR tmpN<10 OR tmpN>10000 THEN
+    MSGBOX("Please enter a whole number from 10 to 10,000.");
+    RETURN 0;
+  END;
+  RETURN tmpN;
+END;
+
+// ---------------------------------------------------------------
+// PNSigma: sigma(n), the sum of all divisors of n, from the prime
+// factors of n. If n = p^a q^b ..., then
+// sigma(n) = (1 + p + ... + p^a)(1 + q + ... + q^b) ...
+PNSigma(nVal)
+BEGIN
+  LOCAL tot, rest, pp, pw, sm;
+  tot:=1;
+  rest:=nVal;
+  pp:=2;
+  WHILE pp*pp<=rest DO
+    IF (rest MOD pp)==0 THEN
+      pw:=1; sm:=1;
+      WHILE (rest MOD pp)==0 DO
+        rest:=rest/pp;
+        pw:=pw*pp;
+        sm:=sm+pw;
+      END;
+      tot:=tot*sm;
+    END;
+    IF pp==2 THEN pp:=3; ELSE pp:=pp+2; END;
+  END;
+  IF rest>1 THEN tot:=tot*(rest+1); END;
+  RETURN tot;
+END;
+
+// PNFactorTxt: the prime factorization as text (28 -> "2^2 x 7").
+PNFactorTxt(nVal)
+BEGIN
+  LOCAL rest, pp, ex, outStr;
+  IF nVal<2 THEN RETURN PNFmt(nVal); END;
+  rest:=nVal;
+  pp:=2;
+  outStr:="";
+  WHILE pp*pp<=rest DO
+    IF (rest MOD pp)==0 THEN
+      ex:=0;
+      WHILE (rest MOD pp)==0 DO
+        rest:=rest/pp;
+        ex:=ex+1;
+      END;
+      IF outStr<>"" THEN outStr:=outStr+" x "; END;
+      outStr:=outStr+PNFmt(pp);
+      IF ex>1 THEN outStr:=outStr+"^"+PNFmt(ex); END;
+    END;
+    IF pp==2 THEN pp:=3; ELSE pp:=pp+2; END;
+  END;
+  IF rest>1 THEN
+    IF outStr<>"" THEN outStr:=outStr+" x "; END;
+    outStr:=outStr+PNFmt(rest);
+  END;
+  RETURN outStr;
+END;
+
+// PNDivs: every divisor of n, in order. Divisors come in pairs d and
+// n/d, so it only needs to test d up to the square root of n.
+PNDivs(nVal)
+BEGIN
+  LOCAL lowL, highL, dd;
+  lowL:={};
+  highL:={};
+  dd:=1;
+  WHILE dd*dd<=nVal DO
+    IF (nVal MOD dd)==0 THEN
+      lowL(SIZE(lowL)+1):=dd;
+      IF dd*dd<>nVal THEN highL(SIZE(highL)+1):=nVal/dd; END;
+    END;
+    dd:=dd+1;
+  END;
+  IF SIZE(highL)>0 THEN RETURN CONCAT(lowL,REVERSE(highL)); END;
+  RETURN lowL;
+END;
+
+// PNSieve: s(k) for every k from 1 to nMax at once. Each d adds itself
+// to every multiple of d above d, like a sieve. Fills PN_S and PN_Max.
+PNSieve(nMax)
+BEGIN
+  LOCAL sL, dd, mm, kk;
+  PNTitle("PerfectNumberLab_Claude");
+  TEXTOUT_P("Working: adding up divisors for 1 to "+PNFmt(nMax)+"...",8,110,1,RGB(0,0,0));
+  sL:=MAKELIST(0,kk,1,nMax,1);
+  FOR dd FROM 1 TO IP(nMax/2) DO
+    mm:=dd+dd;
+    WHILE mm<=nMax DO
+      sL(mm):=sL(mm)+dd;
+      mm:=mm+dd;
+    END;
+  END;
+  PN_S:=sL;
+  PN_Max:=nMax;
+END;
+
+// PNEnsure: runs the sieve only when N has changed.
+PNEnsure(nMax)
+BEGIN
+  IF nMax<>PN_Max OR SIZE(PN_S)<>nMax THEN PNSieve(nMax); END;
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: One Number.
+PNOneScreen()
+BEGIN
+  LOCAL nVal, act, okIn, tmpN, divL, nd, sigV, sV;
+  LOCAL ratV, kindC, kindT;
+  LOCAL expT, maxV, wN, wS, pgNo, pgMax, slot, kk;
+  LOCAL colX, rowY, sumT;
+  LOCAL perfL, nxt;
+  perfL:={6,28,496,8128,33550336};
+  nVal:=PN_N;
+  IF nVal<1 OR nVal>100000000 THEN nVal:=28; END;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    PNTitle("One Number: n = "+PNFmt(nVal));
+    TEXTOUT_P("Working: finding the divisors...",8,110,1,RGB(0,0,0));
+    divL:=PNDivs(nVal);
+    nd:=SIZE(divL);
+    sigV:=PNSigma(nVal);
+    sV:=sigV-nVal;
+    ratV:=sigV/nVal;
+    PN_N:=nVal; PN_Sigma:=sigV; PN_Divs:=divL;
+    IF sV==nVal THEN
+      kindT:="PERFECT"; kindC:=RGB(0,130,60);
+      expT:="s(n) = "+PNFmt(sV)+", exactly n.";
+    ELSE
+      IF sV>nVal THEN
+        kindT:="ABUNDANT"; kindC:=RGB(190,0,0);
+        expT:="s(n) = "+PNFmt(sV)+", which is "+PNFmt(sV-nVal)+" more than n.";
+      ELSE
+        kindT:="DEFICIENT"; kindC:=RGB(0,70,200);
+        expT:="s(n) = "+PNFmt(sV)+", which is "+PNFmt(nVal-sV)+" less than n.";
+      END;
+    END;
+    IF nVal==1 THEN expT:="1 has no proper divisors, so s(1) = 0."; END;
+
+    PNTitle("One Number: n = "+PNFmt(nVal));
+    IF nd==2 THEN
+      TEXTOUT_P(PNFmt(nVal)+" is prime.",4,20,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P(PNFmt(nVal)+" = "+PNFactorTxt(nVal),4,20,1,RGB(0,0,0));
+    END;
+    TEXTOUT_P(PNFmt(nd)+" divisors, sum sigma(n) = "+PNFmt(sigV)+" ("+PNFmtD(ratV,3)+" n)",4,32,1,RGB(0,0,0));
+    TEXTOUT_P(kindT,4,45,2,kindC);
+    TEXTOUT_P(expT,4,62,1,RGB(0,0,0));
+    // two bars: n (gray) and s(n) (the color of its kind)
+    maxV:=MAX(nVal,MAX(sV,1));
+    wN:=MAX(1,IP(200*nVal/maxV));
+    wS:=IP(200*sV/maxV);
+    TEXTOUT_P("n",4,77,1,RGB(60,60,60));
+    RECT_P(40,77,40+wN,87,RGB(120,120,120),RGB(170,170,170));
+    TEXTOUT_P(PNFmt(nVal),44+wN,77,1,RGB(60,60,60));
+    TEXTOUT_P("s(n)",4,91,1,kindC);
+    IF wS>0 THEN RECT_P(40,91,40+wS,101,kindC,kindC); END;
+    TEXTOUT_P(PNFmt(sV),44+wS,91,1,kindC);
+    // the proper divisors: as a sum when short, otherwise 35 to a page
+    RECT_P(2,106,317,215,RGB(200,200,200),RGB(248,248,248));
+    sumT:="";
+    IF nd>1 AND nd<=12 THEN
+      FOR kk FROM 1 TO nd-1 DO
+        IF kk>1 THEN sumT:=sumT+" + "; END;
+        sumT:=sumT+PNFmt(divL(kk));
+      END;
+      sumT:=sumT+" = "+PNFmt(sV);
+    END;
+    pgMax:=MAX(1,IP((nd-2)/35)+1);
+    IF pgNo>pgMax THEN pgNo:=1; END;
+    IF sumT<>"" AND DIM(sumT)<=52 THEN
+      TEXTOUT_P("The proper divisors and their sum, s(n):",8,110,1,RGB(90,90,90));
+      TEXTOUT_P(sumT,8,128,1,kindC);
+      pgMax:=1;
+    ELSE
+      IF nd<2 THEN
+        TEXTOUT_P("No proper divisors.",8,110,1,RGB(90,90,90));
+      ELSE
+        TEXTOUT_P("The "+PNFmt(nd-1)+" proper divisors (page "+PNFmt(pgNo)+" of "+PNFmt(pgMax)+"):",8,110,1,RGB(90,90,90));
+        FOR slot FROM 1 TO 35 DO
+          kk:=(pgNo-1)*35+slot;
+          IF kk<=nd-1 THEN
+            colX:=8+((slot-1) MOD 5)*62;
+            rowY:=124+IP((slot-1)/5)*13;
+            TEXTOUT_P(PNFmt(divL(kk)),colX,rowY,1,RGB(0,0,0));
+          END;
+        END;
+      END;
+    END;
+    PNBar({"New","n-1","n+1","More","Perfect","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      tmpN:=nVal;
+      okIn:=INPUT(tmpN,"One Number","n = ","A whole number from 1 to 100,000,000",28);
+      IF okIn==1 THEN
+        IF tmpN<>IP(tmpN) OR tmpN<1 OR tmpN>100000000 THEN
+          MSGBOX("Please enter a whole number from 1 to 100,000,000.");
+        ELSE
+          nVal:=tmpN; pgNo:=1;
+        END;
+      END;
+    END;
+    IF (act==2 OR act==107 OR act==145) AND nVal>1 THEN nVal:=nVal-1; pgNo:=1; END;
+    IF (act==3 OR act==108 OR act==150) AND nVal<100000000 THEN nVal:=nVal+1; pgNo:=1; END;
+    IF act==102 THEN nVal:=MIN(100000000,nVal+10); pgNo:=1; END;
+    IF act==112 THEN nVal:=MAX(1,nVal-10); pgNo:=1; END;
+    IF act==4 THEN
+      pgNo:=pgNo+1;
+      IF pgNo>pgMax THEN pgNo:=1; END;
+    END;
+    IF act==5 THEN
+      // jump to the next perfect number
+      nxt:=0;
+      FOR kk FROM 1 TO 5 DO
+        IF nxt==0 AND perfL(kk)>nVal THEN nxt:=perfL(kk); END;
+      END;
+      IF nxt==0 THEN
+        MSGBOX("The next perfect number, 8,589,869,056, is past this screen's limit of 100,000,000.");
+      ELSE
+        nVal:=nxt; pgNo:=1;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Classify 1 to N.  Three views:
+//   Bars   how many numbers are deficient, perfect, and abundant
+//   Hist   histogram of the abundancy sigma(n)/n in bins 0.1 wide
+//   Trend  the share of abundant numbers among 1 to x, as x grows
+PNClassScreen()
+BEGIN
+  LOCAL nMax, lastN, viewNo, act, newN, sL, kk, sv;
+  LOCAL nDef, nPerf, nAb;
+  LOCAL perfL, nOdd, firstOdd, ratL, hstL, bn, sumR, sumSq;
+  LOCAL meanR, sdR;
+  LOCAL srtL, medR, trL, nPts, ptr, cumAb, topC, barW;
+  LOCAL xa, ya, xb, yb;
+  LOCAL cntL, nameL, colL, perfT, ht, shareT;
+  nMax:=PN_Max;
+  IF nMax<10 THEN nMax:=10000; END;
+  lastN:=0;
+  viewNo:=1;
+  nPts:=77;
+  act:=0;
+  WHILE act<>6 DO
+    PNEnsure(nMax);
+    IF lastN<>nMax THEN
+      // count the kinds, and gather the statistics of sigma(n)/n
+      PNTitle("PerfectNumberLab_Claude");
+      TEXTOUT_P("Working: sorting "+PNFmt(nMax)+" numbers...",8,110,1,RGB(0,0,0));
+      sL:=PN_S;
+      nDef:=0; nPerf:=0; nAb:=0; nOdd:=0; firstOdd:=0;
+      perfL:={};
+      ratL:=MAKELIST(0,kk,1,nMax,1);
+      hstL:=MAKELIST(0,kk,1,21,1);
+      trL:=MAKELIST(0,kk,1,nPts,1);
+      sumR:=0; sumSq:=0; cumAb:=0; ptr:=1;
+      FOR kk FROM 1 TO nMax DO
+        sv:=sL(kk);
+        IF sv<kk THEN nDef:=nDef+1; END;
+        IF sv==kk THEN nPerf:=nPerf+1; perfL(SIZE(perfL)+1):=kk; END;
+        IF sv>kk THEN
+          nAb:=nAb+1;
+          cumAb:=cumAb+1;
+          IF (kk MOD 2)==1 THEN
+            nOdd:=nOdd+1;
+            IF firstOdd==0 THEN firstOdd:=kk; END;
+          END;
+        END;
+        ratL(kk):=(sv+kk)/kk;
+        sumR:=sumR+ratL(kk);
+        sumSq:=sumSq+ratL(kk)^2;
+        // bins: 1.0 to 1.1, 1.1 to 1.2, ..., 2.9 to 3.0, and 3.0 or more
+        bn:=MIN(21,IP((ratL(kk)-1)*10+0.000000001)+1);
+        hstL(bn):=hstL(bn)+1;
+        // running share of abundant numbers at 77 points along the way
+        WHILE ptr<=nPts AND MAX(1,ROUND(nMax*ptr/MAX(1,nPts),0))<=kk DO
+          trL(ptr):=cumAb/kk;
+          ptr:=ptr+1;
+        END;
+      END;
+      meanR:=sumR/nMax;
+      sdR:=SQRT((sumSq-nMax*meanR*meanR)/(nMax-1));
+      srtL:=SORT(ratL);
+      IF (nMax MOD 2)==1 THEN
+        medR:=srtL((nMax+1)/2);
+      ELSE
+        medR:=(srtL(nMax/2)+srtL(nMax/2+1))/2;
+      END;
+      PN_Counts:={nDef,nPerf,nAb};
+      PN_Perfect:=perfL;
+      lastN:=nMax;
+    END;
+
+    shareT:=PNFmtD(100*nAb/nMax,1)+"% abundant";
+    IF viewNo==1 THEN
+      PNTitle("Classify 1 to "+PNFmt(nMax));
+      TEXTOUT_P(PNFmt(nDef)+" deficient, "+PNFmt(nPerf)+" perfect, "+PNFmt(nAb)+" abundant.",4,20,1,RGB(0,0,0));
+      perfT:="";
+      FOR kk FROM 1 TO SIZE(perfL) DO
+        IF kk>1 THEN perfT:=perfT+", "; END;
+        perfT:=perfT+PNFmt(perfL(kk));
+      END;
+      TEXTOUT_P("Perfect: "+perfT+".  First abundant: 12.",4,32,1,RGB(0,0,0));
+      RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      cntL:={nDef,nPerf,nAb};
+      nameL:={"Deficient","Perfect","Abundant"};
+      colL:={RGB(0,70,200),RGB(0,130,60),RGB(190,0,0)};
+      FOR kk FROM 1 TO 3 DO
+        xa:=30+(kk-1)*95;
+        ht:=IP(110*cntL(kk)/nMax);
+        IF cntL(kk)>0 THEN ht:=MAX(ht,1); END;
+        IF ht>0 THEN RECT_P(xa,170-ht,xa+60,170,colL(kk),colL(kk)); END;
+        TEXTOUT_P(PNFmt(cntL(kk)),xa,156-ht,1,colL(kk));
+        TEXTOUT_P(nameL(kk),xa,174,1,RGB(0,0,0));
+        TEXTOUT_P(PNFmtD(100*cntL(kk)/nMax,2)+"%",xa,186,1,RGB(90,90,90));
+      END;
+      IF nOdd>0 THEN
+        TEXTOUT_P("Odd abundant: "+PNFmt(nOdd)+" (the first is "+PNFmt(firstOdd)+").",4,204,1,RGB(60,60,60));
+      ELSE
+        TEXTOUT_P("No odd abundant numbers yet (the first is 945).",4,204,1,RGB(60,60,60));
+      END;
+    END;
+    IF viewNo==2 THEN
+      PNTitle("Classify 1 to "+PNFmt(nMax)+": sigma(n)/n");
+      TEXTOUT_P("Mean "+PNFmtD(meanR,3)+"  Median "+PNFmtD(medR,3)+"  SD "+PNFmtD(sdR,3),4,20,1,RGB(0,0,0));
+      TEXTOUT_P("The mean heads for pi^2/6 = 1.645 as N grows.",4,32,1,RGB(90,90,90));
+      RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      topC:=MAX(1,MAX(hstL));
+      barW:=14;
+      FOR kk FROM 1 TO 21 DO
+        xa:=12+(kk-1)*barW;
+        ya:=IP(180-hstL(kk)/topC*120);
+        IF hstL(kk)>0 THEN
+          IF kk<=10 THEN
+            RECT_P(xa,ya,xa+barW-2,180,RGB(0,50,150),RGB(90,140,220));
+          ELSE
+            RECT_P(xa,ya,xa+barW-2,180,RGB(150,0,0),RGB(220,60,60));
+          END;
+        END;
+      END;
+      // a gray line at the mean
+      xa:=IP(12+(meanR-1)*10*barW);
+      LINE_P(xa,52,xa,180,RGB(110,110,110));
+      TEXTOUT_P("mean",xa+3,52,1,RGB(90,90,90));
+      TEXTOUT_P("1.0",8,184,1,RGB(60,60,60));
+      TEXTOUT_P("1.5",8+5*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("2.0",8+10*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("2.5",8+15*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("3+",10+20*barW,184,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: below 2 (deficient).  Red: 2 or more.",4,204,1,RGB(60,60,60));
+    END;
+    IF viewNo==3 THEN
+      PNTitle("Classify: Share That Is Abundant");
+      TEXTOUT_P("Up to "+PNFmt(nMax)+": "+shareT+".",4,20,1,RGB(0,0,0));
+      TEXTOUT_P("Gray line: the long-run share, about 0.2476.",4,32,1,RGB(90,90,90));
+      RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+      // up = share from 0 to 0.4
+      ya:=IP(196-0.2476/0.4*148);
+      LINE_P(6,ya,314,ya,RGB(150,150,150));
+      TEXTOUT_P("0.2476",8,ya-12,1,RGB(90,90,90));
+      TEXTOUT_P("0.4",8,47,1,RGB(90,90,90));
+      FOR kk FROM 2 TO nPts DO
+        xa:=IP(6+(kk-2)/(nPts-1)*308);
+        xb:=IP(6+(kk-1)/(nPts-1)*308);
+        ya:=IP(196-MIN(0.4,trL(kk-1))/0.4*148);
+        yb:=IP(196-MIN(0.4,trL(kk))/0.4*148);
+        LINE_P(xa,ya,xb,yb,RGB(190,0,0));
+      END;
+      TEXTOUT_P("Across: x from 1 to "+PNFmt(nMax)+".  Up: share abundant.",4,204,1,RGB(60,60,60));
+    END;
+    PNBar({"Bars","Hist","Trend","New","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act>=1 AND act<=3 THEN viewNo:=act; END;
+    IF act==107 OR act==145 THEN viewNo:=viewNo-1; IF viewNo<1 THEN viewNo:=3; END; END;
+    IF act==108 OR act==150 THEN viewNo:=viewNo+1; IF viewNo>3 THEN viewNo:=1; END; END;
+    IF act==4 THEN
+      newN:=PNAskN("Classify 1 to N",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 3: Euclid and Mersenne.
+// Euclid: if 2^p - 1 is prime, then 2^(p-1) x (2^p - 1) is perfect.
+// Every prime factor of 2^p - 1 (p an odd prime) has the form 2kp + 1,
+// so the test below only tries divisors 2p + 1, 4p + 1, 6p + 1, ...
+PNMersScreen()
+BEGIN
+  LOCAL pL, nRows, mL, fL, kk, pp, mv, qq;
+  LOCAL found, act, viewNo, rowY;
+  LOCAL perfV, nDig, txC, patL, oneP;
+  pL:={2,3,5,7,11,13,17,19,23,29,31};
+  nRows:=SIZE(pL);
+  PNTitle("PerfectNumberLab_Claude");
+  TEXTOUT_P("Working: testing 2^p - 1 for p up to 31...",8,110,1,RGB(0,0,0));
+  mL:=MAKELIST(0,kk,1,nRows,1);
+  fL:=MAKELIST(0,kk,1,nRows,1);
+  FOR kk FROM 1 TO nRows DO
+    pp:=pL(kk);
+    mv:=2^pp-1;
+    mL(kk):=mv;
+    found:=0;
+    IF pp>2 THEN
+      qq:=2*pp+1;
+      WHILE found==0 AND qq*qq<=mv DO
+        IF (mv MOD qq)==0 THEN found:=qq; END;
+        qq:=qq+2*pp;
+      END;
+    END;
+    fL(kk):=found;
+  END;
+  patL:={
+   {"6 = 2 x 3",
+    "Binary: 110",
+    "6 = 1 + 2 + 3"},
+   {"28 = 4 x 7",
+    "Binary: 11100",
+    "28 = 1 + 2 + ... + 7 = 1^3 + 3^3"},
+   {"496 = 16 x 31",
+    "Binary: 111110000",
+    "496 = 1 + ... + 31 = 1^3 + 3^3 + 5^3 + 7^3"},
+   {"8,128 = 64 x 127",
+    "Binary: 1111111000000",
+    "8,128 = 1 + ... + 127 = 1^3 + 3^3 + ... + 15^3"}
+  };
+  viewNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    IF viewNo==1 THEN
+      PNTitle("Euclid and Mersenne");
+      TEXTOUT_P("Euclid: if 2^p - 1 is prime, 2^(p-1) x (2^p - 1)",4,20,1,RGB(0,0,0));
+      TEXTOUT_P("is perfect. Euler: every even perfect number is so.",4,32,1,RGB(0,0,0));
+      RECT_P(2,45,317,200,RGB(200,200,200),RGB(248,248,248));
+      TEXTOUT_P("p",8,48,1,RGB(90,90,90));
+      TEXTOUT_P("2^p - 1",30,48,1,RGB(90,90,90));
+      TEXTOUT_P("Prime?",112,48,1,RGB(90,90,90));
+      TEXTOUT_P("Perfect number",160,48,1,RGB(90,90,90));
+      FOR kk FROM 1 TO nRows DO
+        rowY:=61+(kk-1)*12;
+        pp:=pL(kk);
+        IF fL(kk)==0 THEN txC:=RGB(0,0,0); ELSE txC:=RGB(190,0,0); END;
+        TEXTOUT_P(PNFmt(pp),8,rowY,1,txC);
+        TEXTOUT_P(PNFmt(mL(kk)),30,rowY,1,txC);
+        IF fL(kk)==0 THEN
+          TEXTOUT_P("Yes",112,rowY,1,RGB(0,130,60));
+          perfV:=2^(pp-1)*mL(kk);
+          IF perfV<1000000000000 THEN
+            TEXTOUT_P(PNFmt(perfV),160,rowY,1,RGB(0,130,60));
+          ELSE
+            // too many digits to show exactly with 12 significant digits
+            nDig:=IP((2*pp-1)*LOG(2))+1;
+            TEXTOUT_P("about "+PNFmtD(perfV/10^(nDig-1),3)+" x 10^"+PNFmt(nDig-1),160,rowY,1,RGB(0,130,60));
+          END;
+        ELSE
+          TEXTOUT_P("No: "+PNFmt(fL(kk))+" x "+PNFmt(mL(kk)/fL(kk)),112,rowY,1,txC);
+        END;
+      END;
+      TEXTOUT_P("Red: 2^p - 1 is not prime, so no perfect number.",4,204,1,RGB(60,60,60));
+    ELSE
+      PNTitle("Patterns in Even Perfect Numbers");
+      FOR kk FROM 1 TO 4 DO
+        rowY:=21+(kk-1)*40;
+        oneP:=patL(kk);
+        TEXTOUT_P(oneP(1),6,rowY,1,RGB(26,61,110));
+        TEXTOUT_P(oneP(2),6,rowY+12,1,RGB(0,0,0));
+        TEXTOUT_P(oneP(3),6,rowY+24,1,RGB(0,0,0));
+      END;
+      TEXTOUT_P("In binary: p ones, then p - 1 zeros.",6,182,1,RGB(90,90,90));
+      TEXTOUT_P("Each is the sum 1 + 2 + ... + (2^p - 1).",6,196,1,RGB(90,90,90));
+    END;
+    PNBar({"Table","Patterns","","","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 OR act==107 THEN viewNo:=1; END;
+    IF act==2 OR act==108 THEN viewNo:=2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: Amicable Pairs.  a and b are amicable when s(a) = b and
+// s(b) = a, with a different from b.  Lists every pair whose smaller
+// number is at most N.
+PNAmiScreen()
+BEGIN
+  LOCAL nMax, lastN, act, newN, sL, aa, bb, sb;
+  LOCAL prL, kk, rowY;
+  nMax:=PN_Max;
+  IF nMax<10 THEN nMax:=10000; END;
+  lastN:=0;
+  act:=0;
+  WHILE act<>6 DO
+    PNEnsure(nMax);
+    IF lastN<>nMax THEN
+      PNTitle("PerfectNumberLab_Claude");
+      TEXTOUT_P("Working: looking for amicable pairs...",8,110,1,RGB(0,0,0));
+      sL:=PN_S;
+      prL:={};
+      FOR aa FROM 2 TO nMax DO
+        bb:=sL(aa);
+        IF bb>aa THEN
+          IF bb<=nMax THEN sb:=sL(bb); ELSE sb:=PNSigma(bb)-bb; END;
+          IF sb==aa THEN prL(SIZE(prL)+1):=aa; END;
+        END;
+      END;
+      PN_Amicable:=prL;
+      lastN:=nMax;
+    END;
+    PNTitle("Amicable Pairs up to "+PNFmt(nMax));
+    TEXTOUT_P("s(a) = b and s(b) = a: each one's proper divisors",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("add up to the other.  Pairs found: "+PNFmt(SIZE(prL)),4,32,1,RGB(0,0,0));
+    RECT_P(2,45,317,176,RGB(200,200,200),RGB(248,248,248));
+    IF SIZE(prL)==0 THEN
+      TEXTOUT_P("None up to "+PNFmt(nMax)+". The first pair is 220 and 284.",8,52,1,RGB(90,90,90));
+    END;
+    FOR kk FROM 1 TO MIN(5,SIZE(prL)) DO
+      rowY:=50+(kk-1)*27;
+      aa:=prL(kk);
+      bb:=sL(aa);
+      TEXTOUT_P(PNFmt(aa)+" and "+PNFmt(bb),8,rowY,2,RGB(190,0,0));
+      TEXTOUT_P("s("+PNFmt(aa)+") = "+PNFmt(bb)+"   s("+PNFmt(bb)+") = "+PNFmt(aa),150,rowY+3,1,RGB(0,0,0));
+    END;
+    TEXTOUT_P("220 and 284 go back to the Pythagoreans.",4,179,1,RGB(60,60,60));
+    TEXTOUT_P("Fermat found 17,296 and 18,416 in 1636.",4,192,1,RGB(60,60,60));
+    TEXTOUT_P("Paganini, aged 16, found 1,184 and 1,210 in 1866.",4,205,1,RGB(60,60,60));
+    PNBar({"New","","","","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      newN:=PNAskN("Amicable Pairs up to N",nMax);
+      IF newN>0 THEN nMax:=newN; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// PNChainRun: the aliquot chain n, s(n), s(s(n)), ...  Stops at 1, when
+// a number comes back (a cycle), past 1,000,000,000, or after 80 steps.
+// Returns {outcome, cycle length}: outcome 1 = reached 1, 2 = cycle,
+// 3 = passed the limit, 4 = 80 steps.
+PNChainRun(startN)
+BEGIN
+  LOCAL chL, xv, outC, cycL, hit;
+  chL:={startN};
+  xv:=startN;
+  outC:=0; cycL:=0;
+  WHILE outC==0 DO
+    IF xv==1 THEN
+      outC:=1;
+    ELSE
+      xv:=PNSigma(xv)-xv;
+      hit:=POS(chL,xv);
+      chL(SIZE(chL)+1):=xv;
+      IF hit>0 THEN
+        outC:=2; cycL:=SIZE(chL)-hit;
+      ELSE
+        IF xv>1000000000 THEN outC:=3; END;
+        IF outC==0 AND SIZE(chL)>80 THEN outC:=4; END;
+      END;
+    END;
+  END;
+  PN_Chain:=chL;
+  RETURN {outC,cycL};
+END;
+
+// Screen 5: Aliquot Chains.  Plot view (log scale) or List view.
+PNChainScreen()
+BEGIN
+  LOCAL startN, act, okIn, tmpN, resL, outC, cycL, chL;
+  LOCAL nT, nStep, viewNo;
+  LOCAL outT, out2, kk, xa, ya, xb, yb, topV;
+  LOCAL pgNo, pgMax, slot, colX, rowY;
+  LOCAL lehL, lastStart, txC;
+  lehL:={276,552,564,660,966};
+  startN:=12496;
+  lastStart:=0;
+  viewNo:=1;
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    IF lastStart<>startN THEN
+      PNTitle("Aliquot Chain from "+PNFmt(startN));
+      TEXTOUT_P("Working: following the chain...",8,110,1,RGB(0,0,0));
+      resL:=PNChainRun(startN);
+      outC:=resL(1); cycL:=resL(2);
+      chL:=PN_Chain;
+      nT:=SIZE(chL);
+      nStep:=nT-1;
+      lastStart:=startN;
+      pgNo:=1;
+      out2:="";
+      IF outC==1 THEN
+        IF nT>=2 THEN
+          outT:="Reaches 1 after "+PNSteps(nStep)+".";
+          out2:="The number before 1 is prime, since s(prime) = 1.";
+        ELSE
+          outT:="1 has s(1) = 0.";
+        END;
+      END;
+      IF outC==2 THEN
+        IF cycL==1 THEN
+          IF nStep==1 THEN
+            outT:=PNFmt(startN)+" is perfect: s(n) = n.";
+          ELSE
+            outT:="Reaches the perfect number "+PNFmt(chL(nT))+" in "+PNSteps(nStep-1)+".";
+          END;
+        END;
+        IF cycL==2 THEN
+          outT:="Joins the amicable pair "+PNFmt(chL(nT))+" and "+PNFmt(chL(nT-1))+".";
+        END;
+        IF cycL>2 THEN
+          outT:="Joins a sociable cycle of "+PNFmt(cycL)+" numbers.";
+        END;
+        out2:="Then it repeats forever.";
+      END;
+      IF outC==3 THEN
+        outT:="Passed 1,000,000,000 at step "+PNFmt(nStep)+". Stopped.";
+        IF POS(lehL,startN)>0 THEN
+          out2:="Nobody knows whether this chain ever ends.";
+        ELSE
+          out2:="It may still come back down later.";
+        END;
+      END;
+      IF outC==4 THEN
+        outT:="Still going after 80 steps. Stopped.";
+        out2:="The chain may still end later.";
+      END;
+    END;
+
+    pgMax:=MAX(1,IP((nT-1)/36)+1);
+    IF pgNo>pgMax THEN pgNo:=pgMax; END;
+    PNTitle("Aliquot Chain from "+PNFmt(startN));
+    TEXTOUT_P(outT,4,20,1,RGB(0,0,0));
+    TEXTOUT_P(out2,4,32,1,RGB(90,90,90));
+    RECT_P(2,45,317,206,RGB(200,200,200),RGB(248,248,248));
+    IF viewNo==1 THEN
+      // log scale: up from 10^0 to the top power of 10 the chain reaches
+      topV:=MAX(1,CEILING(LOG(MAX(chL))));
+      FOR kk FROM 0 TO topV DO
+        ya:=IP(196-kk/topV*140);
+        LINE_P(30,ya,314,ya,RGB(225,225,225));
+        TEXTOUT_P("10^"+PNFmt(kk),4,ya-5,1,RGB(120,120,120));
+      END;
+      FOR kk FROM 1 TO nT DO
+        xb:=IP(34+(kk-1)/MAX(1,nT-1)*276);
+        yb:=IP(196-LOG(MAX(1,chL(kk)))/topV*140);
+        IF kk>1 THEN LINE_P(xa,ya,xb,yb,RGB(0,70,200)); END;
+        RECT_P(xb-1,yb-1,xb+1,yb+1,RGB(0,70,200),RGB(0,70,200));
+        xa:=xb; ya:=yb;
+      END;
+      RECT_P(xa-2,ya-2,xa+2,ya+2,RGB(190,0,0),RGB(190,0,0));
+      TEXTOUT_P("Across: step 0 to "+PNFmt(nStep)+".  Up: size, log scale.",4,208,1,RGB(60,60,60));
+    ELSE
+      // 36 terms to a page: 3 columns of 12
+      FOR slot FROM 1 TO 36 DO
+        kk:=(pgNo-1)*36+slot;
+        IF kk<=nT THEN
+          colX:=6+IP((slot-1)/12)*104;
+          rowY:=48+((slot-1) MOD 12)*13;
+          IF kk==nT THEN txC:=RGB(190,0,0); ELSE txC:=RGB(0,0,0); END;
+          TEXTOUT_P(PNFmt(kk-1)+": "+PNFmt(chL(kk)),colX,rowY,1,txC);
+        END;
+      END;
+      TEXTOUT_P("Step: number.  Page "+PNFmt(pgNo)+" of "+PNFmt(pgMax)+".",4,208,1,RGB(60,60,60));
+    END;
+    PNBar({"New","Plot","List","Back","Next","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      tmpN:=startN;
+      okIn:=INPUT(tmpN,"Aliquot Chain","Start = ","A whole number from 2 to 1,000,000",12496);
+      IF okIn==1 THEN
+        IF tmpN<>IP(tmpN) OR tmpN<2 OR tmpN>1000000 THEN
+          MSGBOX("Please enter a whole number from 2 to 1,000,000.");
+        ELSE
+          startN:=tmpN;
+        END;
+      END;
+    END;
+    IF act==2 THEN viewNo:=1; END;
+    IF act==3 THEN viewNo:=2; END;
+    IF (act==4 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; viewNo:=2; END;
+    IF (act==5 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; viewNo:=2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 6: About Perfect Numbers.  Six pages of plain explanation.
+PNAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, lineH, oneP;
+  lineH:=15;
+  pagesL:={
+   {"Perfect, Abundant, Deficient",
+    "Add up the proper divisors of n (every",
+    "divisor except n itself). Call it s(n).",
+    "If s(n) = n, n is perfect: 6 = 1 + 2 + 3",
+    "and 28 = 1 + 2 + 4 + 7 + 14.",
+    "If s(n) > n, n is abundant. 12 is the",
+    "first: 1 + 2 + 3 + 4 + 6 = 16.",
+    "If s(n) < n, n is deficient. Every prime",
+    "is deficient, since s(p) = 1.",
+    "sigma(n) = s(n) + n adds ALL divisors,",
+    "so n is perfect when sigma(n) = 2n."},
+   {"Euclid and Euler",
+    "Euclid (Elements IX.36, about 300 BC):",
+    "if 2^p - 1 is prime, then",
+    "2^(p-1) x (2^p - 1) is perfect.",
+    "p = 2, 3, 5, 7 give 6, 28, 496, 8128.",
+    "A prime of the form 2^p - 1 is called a",
+    "Mersenne prime. Euler proved that every",
+    "EVEN perfect number has Euclid's form.",
+    "52 Mersenne primes are known, so 52",
+    "perfect numbers. The largest, found in",
+    "2024, has 82,048,640 digits."},
+   {"Two Open Questions",
+    "Are there infinitely many perfect",
+    "numbers? Nobody knows, because nobody",
+    "knows whether Mersenne primes run out.",
+    "Is there an ODD perfect number? None",
+    "has ever been found, and none has been",
+    "ruled out. Descartes wrote about it in",
+    "1638. It is often called the oldest",
+    "unsolved problem in mathematics.",
+    "Odd ABUNDANT numbers do exist, but they",
+    "are rare. The first one is 945."},
+   {"Hunting an Odd One",
+    "An odd perfect number would have to be",
+    "bigger than 10^1500 and have at least",
+    "101 prime factors, counting repeats",
+    "(Ochem & Rao, 2012), with at least 10",
+    "different ones (Nielsen, 2015). Euler",
+    "showed it would be p^k times a square.",
+    "Descartes' near miss: 198,585,576,189 =",
+    "3^2 7^2 11^2 13^2 x 22,021 would be",
+    "perfect if 22,021 were prime. It is",
+    "not: 22,021 = 19^2 x 61."},
+   {"A Statistics Connection",
+    "Classify 1 to 10,000: 7,508 deficient,",
+    "4 perfect, 2,488 abundant (24.9%).",
+    "The share of abundant numbers settles",
+    "near 0.2476 as N grows (Deleglise, 1998).",
+    "Odd abundant numbers are rare: 23 up to",
+    "10,000, and the first is 945.",
+    "The abundancy sigma(n)/n has mean 1.644,",
+    "median 1.527, SD 0.545: skewed right.",
+    "The mean heads for pi^2/6 = 1.6449."},
+   {"Things to Try",
+    "One Number: try 12, 945, 8128, and 5040.",
+    "Is every multiple of 6 past 6 abundant?",
+    "(Try 12, 18, 24, 30.) Why?",
+    "Classify: compare N = 100 and 10,000.",
+    "Where do the primes sit in the histogram?",
+    "Aliquot Chains: start at 12496 (a cycle",
+    "of 5) and at 276 (still unsolved).",
+    "Euclid and Mersenne: why must p be prime",
+    "for 2^p - 1 to be prime?",
+    "References are in the notes file."}
+  };
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    PNTitle("About Perfect Numbers ("+PNFmt(pgNo)+" of 6)");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
+    END;
+    PNBar({"Back","Next","","","","Exit"});
+    act:=PNWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<6 THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT PerfectNumberLab_Claude()
+BEGIN
+  LOCAL pickNo;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"Perfect Numbers","One Number","Classify 1 to N","Euclid and Mersenne","Amicable Pairs","Aliquot Chains","About Perfect Numbers","Exit");
+    IF pickNo==1 THEN PNOneScreen(); END;
+    IF pickNo==2 THEN PNClassScreen(); END;
+    IF pickNo==3 THEN PNMersScreen(); END;
+    IF pickNo==4 THEN PNAmiScreen(); END;
+    IF pickNo==5 THEN PNChainScreen(); END;
+    IF pickNo==6 THEN PNAbout(); END;
+    IF pickNo==7 THEN pickNo:=0; END;
+  END;
+  RETURN PN_Sigma;
+END;

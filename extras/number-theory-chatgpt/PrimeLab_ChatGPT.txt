@@ -1,0 +1,151 @@
+#pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select PrimeLab_ChatGPT in the Program Catalog and press Run.
+// PrimeLab - Sieve of Eratosthenes and the Prime Number Theorem.
+// PLData matrix: x, pi(x), x/ln(x) at up to 201 distinct values from 2 to the bound.
+// PLPrimes: all primes up to the chosen bound.
+EXPORT PLData;
+EXPORT PLPrimes;
+
+ntprPLHead(ntprv1txt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(ntprv1txt,G1,7,3,2,RGB(255,255,255));
+END;
+
+ntprPLHold()
+BEGIN
+  LOCAL ntprv2waitkey;
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntprv2waitkey:=GETKEY; UNTIL ntprv2waitkey==-1;
+  ntprv2waitkey:=WAIT(-1);
+  REPEAT ntprv2waitkey:=GETKEY; UNTIL ntprv2waitkey==-1;
+END;
+
+ntprPLValid(ntprv3n,ntprv3lo,ntprv3hi)
+BEGIN
+  LOCAL ntprv3valid;
+  ntprv3valid:=0;
+  IFERR
+    ntprv3valid:=(ntprv3n>=ntprv3lo) AND (ntprv3n<=ntprv3hi) AND (ntprv3n==IP(ntprv3n));
+  THEN
+    ntprv3valid:=0;
+  END;
+  RETURN ntprv3valid;
+END;
+
+// Return the ordered primes through the bound (at most 5,133).
+// Each block represents at most 5,000 consecutive odd candidates.
+// For each odd divisor d, start at the first odd multiple >= max(low,d*d).
+ntprPLSieve(ntprv4limit)
+BEGIN
+  LOCAL ntprv4primes,ntprv4low,ntprv4high,ntprv4len,ntprv4mask,ntprv4i;
+  LOCAL ntprv4d,ntprv4m;
+  ntprv4primes:={2};
+  ntprv4low:=3;
+  WHILE ntprv4low<=ntprv4limit DO
+    ntprv4len:=MIN(5000,1+IP((ntprv4limit-ntprv4low)/2));
+    ntprv4high:=ntprv4low+2*(ntprv4len-1);
+    ntprv4mask:=MAKELIST(1,ntprv4i,1,ntprv4len,1);
+    ntprv4d:=3;
+    WHILE ntprv4d*ntprv4d<=ntprv4high DO
+      ntprv4m:=MAX(ntprv4d*ntprv4d,ntprv4d*(1+IP((ntprv4low-1)/ntprv4d)));
+      IF (ntprv4m MOD 2)==0 THEN ntprv4m:=ntprv4m+ntprv4d; END;
+      WHILE ntprv4m<=ntprv4high DO
+        ntprv4mask(1+(ntprv4m-ntprv4low)/2):=0;
+        ntprv4m:=ntprv4m+2*ntprv4d;
+      END;
+      ntprv4d:=ntprv4d+2;
+    END;
+    FOR ntprv4i FROM 1 TO ntprv4len DO
+      IF ntprv4mask(ntprv4i)==1 THEN
+        ntprv4primes(SIZE(ntprv4primes)+1):=ntprv4low+2*(ntprv4i-1);
+      END;
+    END;
+    ntprv4low:=ntprv4high+2;
+  END;
+  RETURN ntprv4primes;
+END;
+
+ntprSession()
+BEGIN
+  LOCAL ntprv5limit,ntprv5rows,ntprv5mat,ntprv5primes,ntprv5pc,ntprv5i;
+  LOCAL ntprv5j,ntprv5nextx,ntprv5estimate,ntprv5top,ntprv5xp,ntprv5yp;
+  LOCAL ntprv5xn,ntprv5yn,ntprv5c,ntprv5ratio,ntprv5count;
+  ntprv5limit:=10000;
+  IF INPUT({{ntprv5limit,[0]}},"PrimeLab",{"Upper bound:"},{"10 to 50000"},{10000})==0 THEN RETURN 0; END;
+  IF ntprPLValid(ntprv5limit,10,50000)==0 THEN MSGBOX("Use an integer 10 to 50000."); RETURN 0; END;
+  ntprPLHead("Sieve of Eratosthenes");
+  TEXTOUT_P("Building prime counts; please wait.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
+  ntprv5primes:=ntprPLSieve(ntprv5limit);
+  ntprv5count:=SIZE(ntprv5primes);
+  ntprv5rows:=MIN(201,ntprv5limit-1);
+  ntprv5mat:=MAKEMAT(0,ntprv5rows,3);
+  ntprv5pc:=0;
+  FOR ntprv5j FROM 1 TO ntprv5rows DO
+    ntprv5nextx:=2+IP((ntprv5limit-2)*(ntprv5j-1)/(ntprv5rows-1));
+    WHILE (ntprv5pc<ntprv5count) AND (ntprv5primes(MIN(ntprv5pc+1,ntprv5count))<=ntprv5nextx) DO
+      ntprv5pc:=ntprv5pc+1;
+    END;
+    ntprv5mat(ntprv5j,1):=ntprv5nextx;
+    ntprv5mat(ntprv5j,2):=ntprv5pc;
+    ntprv5mat(ntprv5j,3):=ntprv5nextx/LN(ntprv5nextx);
+  END;
+  PLData:=ntprv5mat; PLPrimes:=ntprv5primes; ntprv5estimate:=ntprv5limit/LN(ntprv5limit); ntprv5ratio:=ntprv5pc/ntprv5estimate;
+  ntprPLHead("Prime counting vs x/ln(x)");
+  TEXTOUT_P("pi("+STRING(ntprv5limit,2,0)+") = "+STRING(ntprv5pc,2,0),G1,7,30,1,RGB(0,126,135));
+  TEXTOUT_P("x/ln(x) = "+STRING(ROUND(ntprv5estimate,2),2,2),G1,7,46,1,RGB(181,77,36));
+  TEXTOUT_P("Ratio: "+STRING(ROUND(ntprv5ratio,4),2,4),G1,7,62,1,RGB(23,59,85));
+  ntprv5top:=MAX(ntprv5pc,ntprv5estimate);
+  LINE_P(G1,43,82,43,187,RGB(102,102,102)); LINE_P(G1,43,187,309,187,RGB(102,102,102));
+  TEXTOUT_P(STRING(ROUND(ntprv5top,0),2,0),G1,2,79,1,RGB(23,59,85),40); TEXTOUT_P("0",G1,28,181,1,RGB(23,59,85));
+  FOR ntprv5c FROM 2 TO 3 DO
+    ntprv5xp:=43; ntprv5yp:=187-ROUND(105*ntprv5mat(1,ntprv5c)/ntprv5top,0);
+    FOR ntprv5i FROM 2 TO ntprv5rows DO
+      ntprv5xn:=43+ROUND(266*(ntprv5mat(ntprv5i,1)-2)/(ntprv5limit-2),0);
+      ntprv5yn:=187-ROUND(105*ntprv5mat(ntprv5i,ntprv5c)/ntprv5top,0);
+      IF ntprv5c==2 THEN
+        LINE_P(G1,ntprv5xp,ntprv5yp,ntprv5xn,ntprv5yn,RGB(0,126,135));
+      ELSE
+        LINE_P(G1,ntprv5xp,ntprv5yp,ntprv5xn,ntprv5yn,RGB(181,77,36));
+      END;
+      ntprv5xp:=ntprv5xn; ntprv5yp:=ntprv5yn;
+    END;
+  END;
+  TEXTOUT_P("2",G1,43,190,1,RGB(23,59,85)); TEXTOUT_P(STRING(ntprv5limit,2,0),G1,260,190,1,RGB(23,59,85));
+  TEXTOUT_P("Exact (blue); asymptotic (orange)",G1,50,205,1,RGB(23,59,85));
+  ntprPLHold(); RETURN {ntprv5pc,ntprv5estimate,ntprv5ratio};
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntprPreferences()
+BEGIN
+  LOCAL ntprzySep, ntprzyFmt, ntprzyEntry;
+  IFERR ntprzySep:=HSeparator; THEN ntprzySep:=0; END;
+  IFERR ntprzyFmt:=HFormat; THEN ntprzyFmt:=0; END;
+  IFERR ntprzyEntry:=Entry; THEN ntprzyEntry:=0; END;
+  RETURN {ntprzySep,ntprzyFmt,HAngle,ntprzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT PrimeLab_ChatGPT()
+BEGIN
+  LOCAL ntprzzOld:=ntprPreferences();
+  LOCAL ntprzzOut, ntprzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntprzzError:=0;
+  IFERR
+    ntprzzOut:=ntprSession();
+  THEN
+    ntprzzError:=1;
+  END;
+  HSeparator:=ntprzzOld(1); HFormat:=ntprzzOld(2);
+  HAngle:=ntprzzOld(3); Entry:=ntprzzOld(4);
+  IF ntprzzError==1 THEN
+    MSGBOX("PrimeLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntprzzOut;
+END;

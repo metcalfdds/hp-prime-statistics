@@ -1,0 +1,986 @@
+// RiemannLab_Claude -- explore the Riemann hypothesis
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.  The program switches the Home angle
+// setting to radians while it runs and puts it back on Exit.
+// Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing RiemannLab_Claude without parentheses (RiemannLab_Claude()
+// gives a Syntax Error on the Home screen) or from the Program Catalog.
+// The main menu offers four screens:
+//   1. Zeta on the Line: zeta(1/2 + i t) drawn three ways (Hardy's Z(t),
+//      its size |zeta|, and the spiral in the complex plane), with the
+//      zeros marked.
+//   2. Find the Zeros: every zero up to a height T, beside the known
+//      values of the first 50, counted against Riemann's estimate, with a
+//      histogram of the gaps between them.
+//   3. Counting Primes: the prime-counting staircase pi(x) against li(x),
+//      Riemann's R(x), and R(x) corrected by the first K zeros; and a table
+//      of pi(x), li(x), and R(x) up to 10^12.
+//   4. About the Hypothesis: what it says and why it is unproven.
+//
+// What the calculator version covers (it has 12-digit arithmetic):
+//   zeta on the critical line for t from 10 to 1,000, found with the
+//   Riemann-Siegel formula, Z(t) correct to about 0.00002 and zeros
+//   correct to about 0.000003 (5 decimal places); every zero up to
+//   height T = 300 (138 zeros); prime counts up to x = 1,000 drawn,
+//   with up to 50 zeros in Riemann's formula.  The web version of
+//   RiemannLab_Claude goes from t = 0 and much higher.
+//
+// Results left for later use from Home:
+//   RL_T      the last height T used on Find the Zeros
+//   RL_Zeros  the zeros found by the last search, as a list
+//   RL_Gaps   their gaps, each divided by the average gap at its height
+//   RL_X      the last x used on Counting Primes
+//   RL_K      the last number of zeros used on Counting Primes
+// Two data tables are also kept:
+//   RL_Coef   the Riemann-Siegel correction coefficients C0 to C4
+//             (Taylor coefficients in (p - 1/2)^2; C1 and C3 are then
+//             multiplied by p - 1/2)
+//   RL_Known  the heights of the first 50 zeros, to 12 digits
+//             (Odlyzko's tables; LMFDB)
+
+EXPORT RL_T:=100;
+EXPORT RL_Zeros:={};
+EXPORT RL_Gaps:={};
+EXPORT RL_X:=100;
+EXPORT RL_K:=10;
+
+EXPORT RL_Coef:={
+  {0.382683432365,1.74896187231,2.11802520769,-0.870721667051,-3.47331122435,-1.6626947309,1.21673128892,1.3014304161,0.0305110218274,-0.375580305155,-0.108578441656,0.0518329029995,0.0299994806199,-0.00227593967061,-0.00438264741658,-0.000406423018373,0.000400609778542},
+  {-0.0536502052568,0.110278187411,1.23172001543,1.26349648628,-1.69510899756,-2.99987119677,-0.108199449599,1.94076629462,0.78384235615,-0.50548296679,-0.384507234961,0.0374726464653,0.0909202661097,0.0104492375501,-0.0125829796516,-0.00339950372115,0.00104109505377,0.000501094905112},
+  {0.00518854283029,0.00123786335523,-0.181375057252,0.142914927485,1.33033917667,0.35224723534,-2.42100159589,-1.67607870225,1.36894167233,1.55390194302,-0.172216427347,-0.635906805505,-0.0991164987304,0.140334800674,0.0478235201983,-0.0173560406415,-0.010225012534,0.000927414915979,0.00135721943724},
+  {-0.00267943218144,0.029953721091,-0.0425701725418,-0.289979657798,0.488883199924,1.2308558764,-0.829756070853,-2.24976353667,0.0784513996101,1.74674928009,0.459680809797,-0.661935347104,-0.315904410362,0.128447925452,0.100733827166,-0.00953018384883,-0.0192644216875,-0.00124646371588,0.00242439696411},
+  {0.000464833893618,-0.00402264294614,0.0038471770518,0.0658117513581,-0.196041243437,-0.208540536864,0.950775418514,0.534153531291,-1.67634944118,-1.07674715788,1.23533930166,1.02578253401,-0.40124095794,-0.503666399511,0.035734877955,0.144317630868,0.0150915274179,-0.0260988747792,-0.00612662837952,0.00307750312987}};
+
+EXPORT RL_Known:={
+  14.1347251417, 21.0220396388, 25.0108575801, 30.4248761259, 32.9350615877,
+  37.5861781588, 40.9187190121, 43.3270732809, 48.0051508812, 49.7738324777,
+  52.9703214777, 56.4462476971, 59.3470440026, 60.8317785246, 65.1125440481,
+  67.0798105295, 69.5464017112, 72.0671576745, 75.7046906991, 77.1448400689,
+  79.3373750202, 82.9103808541, 84.7354929805, 87.4252746131, 88.8091112076,
+  92.4918992706, 94.6513440405, 95.8706342282, 98.8311942182, 101.317851006,
+  103.72553804, 105.446623052, 107.168611184, 111.029535543, 111.874659177,
+  114.320220915, 116.226680321, 118.790782866, 121.370125002, 122.946829294,
+  124.256818554, 127.51668388, 129.5787042, 131.087688531, 133.497737203,
+  134.756509753, 138.116042055, 139.736208952, 141.123707404, 143.111845808};
+
+// ---------------------------------------------------------------
+// RLFmt: a whole number as text with comma separators (9592 -> "9,592").
+// Built digit by digit so the calculator's display mode cannot change it.
+RLFmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// RLFmtD: a number as text with a fixed number of decimal places
+// (RLFmtD(14.1347251,5) -> "14.13473"; RLFmtD(-0.25,2) -> "-0.25").
+RLFmtD(numVal, nDec)
+BEGIN
+  LOCAL scl, scaled, wholeP, fracP, fracStr, kk, outStr;
+  IF nDec<1 THEN RETURN RLFmt(numVal); END;
+  scl:=10^nDec;
+  scaled:=ROUND(ABS(numVal)*scl,0);
+  wholeP:=IP(scaled/scl);
+  fracP:=ROUND(scaled-wholeP*scl,0);
+  fracStr:="";
+  FOR kk FROM 1 TO nDec DO
+    fracStr:=CHAR(48+(fracP MOD 10))+fracStr;
+    fracP:=IP(fracP/10);
+  END;
+  outStr:=RLFmt(wholeP)+"."+fracStr;
+  IF numVal<0 AND scaled>0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// RLTitle: clears the screen and draws the title bar.
+RLTitle(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// RLBar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+RLBar(keyNames)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// RLWait: waits for a tap or a key press.
+// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
+// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
+// minus 145, plus 150).
+RLWait()
+BEGIN
+  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  got:=0;
+  // first wait until any finger still on the screen is lifted
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF SIZE(tapPt)>0 THEN
+      tapX:=tapPt(1);
+      tapY:=tapPt(2);
+      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    END;
+  END;
+  RETURN got;
+END;
+
+// RLWorking: a "please wait" screen while a long calculation runs.
+RLWorking(titleTxt, msgTxt)
+BEGIN
+  RLTitle(titleTxt);
+  TEXTOUT_P(msgTxt,8,100,2,RGB(0,0,0));
+  TEXTOUT_P("(This can take a little while on the calculator.)",8,124,1,RGB(90,90,90));
+END;
+
+// ---------------------------------------------------------------
+// The mathematics.  Every angle is in radians: the main program
+// switches the Home angle setting to radians and restores it on Exit.
+//
+// RLTheta: the Riemann-Siegel theta function, theta(t), from its
+// standard series (accurate to about 0.000000001 for t >= 10).
+RLTheta(tVal)
+BEGIN
+  // 6.28318530718 is 2*pi; 0.392699081699 is pi/8
+  RETURN tVal/2*LN(tVal/6.28318530718)-tVal/2-0.392699081699+1/(48*tVal)+7/(5760*tVal^3);
+END;
+
+// RLZ: Hardy's Z function, Z(t), by the Riemann-Siegel formula.
+// Z(t) is a real number with the same size as zeta(1/2 + i t):
+// |Z(t)| = |zeta(1/2 + i t)|, and Z(t) changes sign at every zero
+// on the critical line.  The main sum has only about SQRT(t/(2 pi))
+// terms; the correction uses the five Riemann-Siegel terms C0 to C4
+// (the lists in RL_Coef).  For t from 10 to 1,000 the error is below
+// 0.00002, and the zeros it finds are within about 0.000003.
+RLZ(tVal)
+BEGIN
+  LOCAL aVal, nTerms, pFrac, thVal, sumV, kk, uVal, vVal;
+  LOCAL wVal, wPow, remV, cVal, cList, jj, sgn;
+  aVal:=SQRT(tVal/6.28318530718);
+  nTerms:=IP(aVal);
+  pFrac:=aVal-nTerms;
+  thVal:=RLTheta(tVal);
+  sumV:=0;
+  FOR kk FROM 1 TO nTerms DO
+    sumV:=sumV+COS(thVal-tVal*LN(kk))/SQRT(kk);
+  END;
+  // the correction term
+  uVal:=pFrac-0.5;
+  vVal:=uVal*uVal;
+  wVal:=1/aVal;
+  wPow:=1;
+  remV:=0;
+  FOR kk FROM 1 TO 5 DO
+    cList:=RL_Coef(kk);
+    cVal:=0;
+    FOR jj FROM SIZE(cList) DOWNTO 1 DO
+      cVal:=cVal*vVal+cList(jj);
+    END;
+    IF (kk MOD 2)==0 THEN cVal:=cVal*uVal; END;
+    remV:=remV+cVal*wPow;
+    wPow:=wPow*wVal;
+  END;
+  IF (nTerms MOD 2)==1 THEN sgn:=1; ELSE sgn:=-1; END;
+  RETURN 2*sumV+sgn*remV/SQRT(aVal);
+END;
+
+// RLRoot: refines a zero of Z between tA and tB (where Z changes sign)
+// by the Illinois version of the false-position method.
+RLRoot(tA, tB, zA, zB)
+BEGIN
+  LOCAL tC, zC, itNo;
+  tC:=tA;
+  FOR itNo FROM 1 TO 40 DO
+    tC:=tB-zB*(tB-tA)/(zB-zA);
+    zC:=RLZ(tC);
+    IF zC==0 OR ABS(tB-tA)<0.000000001 THEN RETURN tC; END;
+    IF zC*zB<0 THEN
+      tA:=tB; zA:=zB;
+    ELSE
+      zA:=zA/2;
+    END;
+    tB:=tC; zB:=zC;
+  END;
+  RETURN tC;
+END;
+
+// RLScan: every zero of Z(t) from tLow to tHigh, as a list.
+// It steps along the line looking for sign changes.  The step is
+// one twelfth of the average gap between zeros at that height,
+// 2 pi / LN(t / (2 pi)), and never more than 0.5.  Below t = 1,000
+// the closest two zeros are 0.31 apart (near t = 750.6), so the
+// steps are small enough not to miss any.
+RLScan(tLow, tHigh)
+BEGIN
+  LOCAL zeroL, tA, zA, tB, zB, hStep;
+  zeroL:={};
+  tA:=tLow;
+  zA:=RLZ(tA);
+  WHILE tA<tHigh DO
+    hStep:=MIN(0.5,6.28318530718/LN(tA/6.28318530718)/12);
+    tB:=MIN(tA+hStep,tHigh);
+    zB:=RLZ(tB);
+    IF zA==0 THEN zeroL(SIZE(zeroL)+1):=tA; END;
+    IF zA*zB<0 THEN zeroL(SIZE(zeroL)+1):=RLRoot(tA,tB,zA,zB); END;
+    tA:=tB; zA:=zB;
+  END;
+  RETURN zeroL;
+END;
+
+// RLNT: the Riemann-von Mangoldt estimate of how many zeros have
+// height from 0 to T: theta(T)/pi + 1 (about T/(2 pi) LN(T/(2 pi e)) + 7/8).
+RLNT(tVal)
+BEGIN
+  RETURN RLTheta(tVal)/3.14159265359+1;
+END;
+
+// RLLi: the logarithmic integral li(x), by Ramanujan's series.
+RLLi(xVal)
+BEGIN
+  LOCAL lnX, sumV, termV, innerV, nn, addV;
+  lnX:=LN(xVal);
+  sumV:=0; termV:=1; innerV:=0;
+  FOR nn FROM 1 TO 250 DO
+    // termV is lnX^n / (n! 2^(n-1))
+    IF nn==1 THEN termV:=lnX; ELSE termV:=termV*lnX/nn/2; END;
+    IF (nn MOD 2)==1 THEN innerV:=innerV+1/nn; END;
+    addV:=termV*innerV;
+    IF (nn MOD 2)==0 THEN addV:=-addV; END;
+    sumV:=sumV+addV;
+    IF nn>2*lnX+4 AND ABS(addV)<ABS(sumV)*0.0000000000001 THEN BREAK; END;
+  END;
+  // 0.577215664902 is Euler's constant
+  RETURN 0.577215664902+LN(lnX)+SQRT(xVal)*sumV;
+END;
+
+// RLZetaList: zeta(2), zeta(3), ..., zeta(maxS) for whole numbers,
+// by a short Euler-Maclaurin sum (accurate to about 0.0000000001).
+RLZetaList(maxS)
+BEGIN
+  LOCAL outL, ss, nn, sumV;
+  outL:=MAKELIST(0,nn,1,maxS,1);
+  FOR ss FROM 2 TO maxS DO
+    sumV:=0;
+    FOR nn FROM 1 TO 9 DO sumV:=sumV+nn^(-ss); END;
+    sumV:=sumV+10^(1-ss)/(ss-1)+10^(-ss)/2+ss*10^(-ss-1)/12-ss*(ss+1)*(ss+2)*10^(-ss-3)/720;
+    outL(ss):=sumV;
+  END;
+  RETURN outL;
+END;
+
+// RLR: Riemann's prime-counting function R(x), by Gram's series
+// R(x) = 1 + sum over k of (LN x)^k / (k * k! * zeta(k+1)).
+// zetaL is the list from RLZetaList.
+RLR(xVal, zetaL)
+BEGIN
+  LOCAL lnX, sumV, termV, kk, addV;
+  lnX:=LN(xVal);
+  sumV:=1; termV:=1;
+  FOR kk FROM 1 TO SIZE(zetaL)-1 DO
+    termV:=termV*lnX/kk;
+    addV:=termV/(kk*zetaL(kk+1));
+    sumV:=sumV+addV;
+    IF kk>lnX AND addV<sumV*0.0000000000001 THEN BREAK; END;
+  END;
+  RETURN sumV;
+END;
+
+// RLZeroTerm: what one pair of zeros, 1/2 + i g and 1/2 - i g,
+// subtracts from Riemann's formula for pi(x): 2 Re li(x^(1/2 + i g)).
+// li of a complex number is found from the asymptotic series
+// e^z / z * (1 + 1/z + 2!/z^2 + ...), with z = (1/2 + i g) LN x,
+// stopped at its smallest term.  Complex numbers are kept as pairs
+// of real numbers so the steps are easy to follow.
+RLZeroTerm(xVal, gVal)
+BEGIN
+  LOCAL lnX, zRe, zIm, zSq, invRe, invIm, sRe, sIm;
+  LOCAL tRe, tIm, newRe, newIm, prevM, newM, kk, rootX;
+  LOCAL eRe, eIm, aRe, aIm;
+  lnX:=LN(xVal);
+  zRe:=lnX/2; zIm:=gVal*lnX;
+  zSq:=zRe*zRe+zIm*zIm;
+  invRe:=zRe/zSq; invIm:=-zIm/zSq;
+  sRe:=1; sIm:=0; tRe:=1; tIm:=0; prevM:=1;
+  FOR kk FROM 1 TO 14 DO
+    newRe:=(tRe*invRe-tIm*invIm)*kk;
+    newIm:=(tRe*invIm+tIm*invRe)*kk;
+    newM:=SQRT(newRe*newRe+newIm*newIm);
+    IF newM>prevM OR newM<0.000000001 THEN BREAK; END;
+    tRe:=newRe; tIm:=newIm;
+    sRe:=sRe+tRe; sIm:=sIm+tIm;
+    prevM:=newM;
+  END;
+  // e^z = SQRT(x) * (COS(g LN x) + i SIN(g LN x))
+  rootX:=SQRT(xVal);
+  eRe:=rootX*COS(zIm); eIm:=rootX*SIN(zIm);
+  // e^z / z
+  aRe:=eRe*invRe-eIm*invIm;
+  aIm:=eRe*invIm+eIm*invRe;
+  RETURN 2*(aRe*sRe-aIm*sIm);
+END;
+
+// RLPiZeros: Riemann's formula for pi(x) using the first kZeros zeros:
+// R(x) - (the zero terms) - 1/LN(x) + ATAN(pi/LN(x))/pi.
+RLPiZeros(xVal, kZeros, zetaL)
+BEGIN
+  LOCAL estV, kk, lnX;
+  lnX:=LN(xVal);
+  estV:=RLR(xVal,zetaL)-1/lnX+ATAN(3.14159265359/lnX)/3.14159265359;
+  FOR kk FROM 1 TO kZeros DO
+    estV:=estV-RLZeroTerm(xVal,RL_Known(kk));
+  END;
+  RETURN estV;
+END;
+
+// RLListZeros: shows a list of zeros, 15 per page.  When a zero is
+// one of the first 50, its known value and the difference are shown too.
+// numbered = 1 if the list starts at the first zero (so k is known).
+RLListZeros(zeroL, titleTxt, numbered)
+BEGIN
+  LOCAL pgNo, pgMax, act, slot, kk, rowY, gS;
+  gS:=CHAR(947);
+  pgNo:=1;
+  pgMax:=MAX(1,IP((SIZE(zeroL)-1)/15)+1);
+  act:=0;
+  WHILE act<>6 DO
+    RLTitle(titleTxt+"  (page "+RLFmt(pgNo)+" of "+RLFmt(pgMax)+")");
+    IF SIZE(zeroL)==0 THEN
+      TEXTOUT_P("No zeros in this range.",8,60,2,RGB(0,0,0));
+    ELSE
+      IF numbered==1 THEN
+        TEXTOUT_P("k",6,21,1,RGB(26,61,110));
+        TEXTOUT_P("found here",40,21,1,RGB(26,61,110));
+        TEXTOUT_P("known value",132,21,1,RGB(26,61,110));
+        TEXTOUT_P("difference",232,21,1,RGB(26,61,110));
+      ELSE
+        TEXTOUT_P("Zeros found here (height t of 1/2 + i t)",6,21,1,RGB(26,61,110));
+      END;
+      FOR slot FROM 1 TO 15 DO
+        kk:=(pgNo-1)*15+slot;
+        IF kk<=SIZE(zeroL) THEN
+          rowY:=34+(slot-1)*12;
+          IF numbered==1 THEN
+            TEXTOUT_P(RLFmt(kk),6,rowY,1,RGB(0,0,0));
+            TEXTOUT_P(RLFmtD(zeroL(kk),5),40,rowY,1,RGB(0,0,0));
+            IF kk<=SIZE(RL_Known) THEN
+              TEXTOUT_P(RLFmtD(RL_Known(kk),6),132,rowY,1,RGB(0,60,190));
+              TEXTOUT_P(RLFmtD(zeroL(kk)-RL_Known(kk),6),232,rowY,1,RGB(120,120,120));
+            END;
+          ELSE
+            TEXTOUT_P(gS+" = "+RLFmtD(zeroL(kk),5),6+IP((slot-1)/15)*150,rowY,1,RGB(0,0,0));
+          END;
+        END;
+      END;
+    END;
+    RLBar({"Prev","Next","","","","Back"});
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+  END;
+END;
+
+// RLAskWindow: asks for a stretch of the critical line, t1 to t2.
+// Returns {t1, t2}, or {} if cancelled or invalid.
+RLAskWindow(oldA, oldB)
+BEGIN
+  LOCAL tA, tB, okIn;
+  tA:=oldA; tB:=oldB;
+  okIn:=INPUT({tA,tB},"Zeta on the Line",{"From t = ","To t = "},{"Start, at least 10","End, at most 1,000; at most 200 wide"},{10,50});
+  IF okIn==0 THEN RETURN {}; END;
+  IF tA<10 OR tB>1000 OR tB<=tA+1 OR tB-tA>200 THEN
+    MSGBOX("Use t from 10 to 1,000, with To at least 1 more than From and at most 200 more.");
+    RETURN {};
+  END;
+  RETURN {tA,tB};
+END;
+
+// ---------------------------------------------------------------
+// Screen 1: Zeta on the Line.  Three views of zeta(1/2 + i t):
+//   Z(t):    Hardy's Z function, which crosses 0 at every zero;
+//   |zeta|:  the size of zeta, which touches 0 at every zero;
+//   Spiral:  the value of zeta as a point in the complex plane,
+//            which passes through the origin at every zero.
+RLLine()
+BEGIN
+  LOCAL tA, tB, viewNo, act, newW, nPts, tL, zL;
+  LOCAL thL, kk;
+  LOCAL zeroL, bigV, xa, ya, xb, yb, sclV, viewTxt;
+  LOCAL needCalc, zS, gS, firstTxt, halfW;
+  zS:=CHAR(950); gS:=CHAR(947);
+  tA:=10; tB:=50;
+  viewNo:=1;
+  needCalc:=1;
+  nPts:=155;
+  act:=0;
+  WHILE act<>6 DO
+    IF needCalc==1 THEN
+      RLWorking("RiemannLab_Claude: Zeta on the Line","Working: following "+zS+" from t = "+RLFmt(tA)+" to "+RLFmt(tB)+"...");
+      tL:=MAKELIST(0,kk,1,nPts,1);
+      zL:=MAKELIST(0,kk,1,nPts,1);
+      thL:=MAKELIST(0,kk,1,nPts,1);
+      bigV:=1;
+      FOR kk FROM 1 TO nPts DO
+        tL(kk):=tA+(kk-1)/(nPts-1)*(tB-tA);
+        zL(kk):=RLZ(tL(kk));
+        thL(kk):=RLTheta(tL(kk));
+        IF ABS(zL(kk))>bigV THEN bigV:=ABS(zL(kk)); END;
+      END;
+      zeroL:=RLScan(tA,tB);
+      RL_Zeros:=zeroL;
+      needCalc:=0;
+    END;
+
+    RLTitle("RiemannLab_Claude: Zeta on the Line");
+    IF SIZE(zeroL)>0 THEN
+      firstTxt:="  First at t = "+RLFmtD(zeroL(1),4);
+    ELSE
+      firstTxt:="";
+    END;
+    TEXTOUT_P("s = 1/2 + i t,  t from "+RLFmtD(tA,1)+" to "+RLFmtD(tB,1),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Zeros here: "+RLFmt(SIZE(zeroL))+firstTxt,4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    IF viewNo==1 OR viewNo==2 THEN
+      // across: t; up: Z(t) (view 1) or |zeta| (view 2)
+      IF viewNo==1 THEN
+        LINE_P(6,122,314,122,RGB(150,150,150));
+      ELSE
+        LINE_P(6,197,314,197,RGB(150,150,150));
+      END;
+      FOR kk FROM 1 TO nPts-1 DO
+        xa:=6+(kk-1)/(nPts-1)*308;
+        xb:=6+kk/(nPts-1)*308;
+        IF viewNo==1 THEN
+          ya:=122-zL(kk)/bigV*74;
+          yb:=122-zL(kk+1)/bigV*74;
+        ELSE
+          ya:=197-ABS(zL(kk))/bigV*148;
+          yb:=197-ABS(zL(kk+1))/bigV*148;
+        END;
+        LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(0,70,200));
+      END;
+      // red marks at the zeros
+      FOR kk FROM 1 TO SIZE(zeroL) DO
+        xa:=IP(6+(zeroL(kk)-tA)/(tB-tA)*308);
+        IF viewNo==1 THEN ya:=122; ELSE ya:=197; END;
+        RECT_P(xa-2,ya-2,xa+2,ya+2,RGB(200,0,0),RGB(200,0,0));
+      END;
+      IF viewNo==1 THEN
+        viewTxt:="Z(t): crosses 0 at each zero (red).";
+      ELSE
+        viewTxt:="|"+zS+"(1/2 + i t)|: touches 0 at each zero.";
+      END;
+      TEXTOUT_P(RLFmtD(bigV,2),8,47,1,RGB(90,90,90));
+    ELSE
+      // the spiral: zeta(1/2 + i t) = Z(t) * (COS(theta) - i SIN(theta))
+      sclV:=74/bigV;
+      LINE_P(82,122,238,122,RGB(150,150,150));
+      LINE_P(160,46,160,198,RGB(150,150,150));
+      FOR kk FROM 1 TO nPts-1 DO
+        xa:=160+zL(kk)*COS(thL(kk))*sclV;
+        ya:=122+zL(kk)*SIN(thL(kk))*sclV;
+        xb:=160+zL(kk+1)*COS(thL(kk+1))*sclV;
+        yb:=122+zL(kk+1)*SIN(thL(kk+1))*sclV;
+        LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(0,70,200));
+      END;
+      RECT_P(158,120,162,124,RGB(200,0,0),RGB(200,0,0));
+      TEXTOUT_P("Re",300,124,1,RGB(90,90,90));
+      TEXTOUT_P("Im",164,47,1,RGB(90,90,90));
+      viewTxt:="Spiral: "+zS+" passes through 0 (red) at each zero.";
+    END;
+    TEXTOUT_P(viewTxt,4,204,1,RGB(60,60,60));
+    RLBar({"New","<<",">>","View","Zeros","Exit"});
+
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+    halfW:=(tB-tA)/2;
+    IF act==1 THEN
+      newW:=RLAskWindow(tA,tB);
+      IF SIZE(newW)==2 THEN tA:=newW(1); tB:=newW(2); needCalc:=1; END;
+    END;
+    IF (act==2 OR act==107) AND tA>10 THEN
+      tA:=MAX(10,tA-halfW); tB:=tA+2*halfW; needCalc:=1;
+    END;
+    IF (act==3 OR act==108) AND tB<1000 THEN
+      tB:=MIN(1000,tB+halfW); tA:=tB-2*halfW; needCalc:=1;
+    END;
+    IF act==4 THEN viewNo:=(viewNo MOD 3)+1; END;
+    IF act==5 THEN
+      IF tA==10 THEN
+        RLListZeros(zeroL,"Zeros from t = 10 to "+RLFmt(tB),1);
+      ELSE
+        RLListZeros(zeroL,"Zeros from t = "+RLFmt(tA)+" to "+RLFmt(tB),0);
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// RLCountPlot: the number of zeros up to height t (a staircase)
+// against the smooth estimate theta(t)/pi + 1.
+RLCountPlot(zeroL, tTop)
+BEGIN
+  LOCAL act, kk, xa, ya, xb, yb, nMax, tt;
+  nMax:=MAX(SIZE(zeroL),RLNT(tTop))+1;
+  act:=0;
+  WHILE act<>6 DO
+    RLTitle("Counting the Zeros up to Height t");
+    TEXTOUT_P("Found: "+RLFmt(SIZE(zeroL))+" zeros up to t = "+RLFmt(tTop),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Smooth estimate theta(t)/pi + 1 = "+RLFmtD(RLNT(tTop),2),4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    // smooth estimate in red
+    FOR kk FROM 0 TO 76 DO
+      tt:=10+kk/77*(tTop-10);
+      xa:=6+kk/77*308;
+      xb:=6+(kk+1)/77*308;
+      ya:=198-MAX(0,RLNT(tt))/nMax*150;
+      yb:=198-MAX(0,RLNT(10+(kk+1)/77*(tTop-10)))/nMax*150;
+      LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(200,0,0));
+    END;
+    // staircase of zeros found, in blue
+    xa:=6; ya:=198;
+    FOR kk FROM 1 TO SIZE(zeroL) DO
+      xb:=IP(6+(zeroL(kk)-10)/(tTop-10)*308);
+      LINE_P(IP(xa),IP(ya),xb,IP(ya),RGB(0,70,200));
+      yb:=198-kk/nMax*150;
+      LINE_P(xb,IP(ya),xb,IP(yb),RGB(0,70,200));
+      xa:=xb; ya:=yb;
+    END;
+    LINE_P(IP(xa),IP(ya),314,IP(ya),RGB(0,70,200));
+    TEXTOUT_P(RLFmt(nMax),8,47,1,RGB(90,90,90));
+    TEXTOUT_P("Across: t from 10 to "+RLFmt(tTop)+". Blue: zeros found. Red: estimate.",4,204,1,RGB(60,60,60));
+    RLBar({"","","","","","Back"});
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+  END;
+END;
+
+// RLGapPlot: a histogram of the gaps between neighboring zeros,
+// each divided by the average gap at that height, so the gaps
+// average about 1.  The red curve is the Wigner surmise
+// (32/pi^2) s^2 EXP(-4 s^2/pi), the pattern of gaps between eigenvalues
+// of large random matrices (the GUE).  The gray curve is EXP(-s), the
+// pattern if the zeros were scattered at random (a Poisson process).
+RLGapPlot(gapL)
+BEGIN
+  LOCAL act, nG, kk, binC, sumG, sumSq, meanG, sdG;
+  LOCAL smallN;
+  LOCAL xa, ya, xb, yb, ss, ss2, dens, binN;
+  nG:=SIZE(gapL);
+  IF nG<2 THEN
+    MSGBOX("Find at least 3 zeros first (use a larger T).");
+    RETURN 0;
+  END;
+  binN:=12;
+  binC:=MAKELIST(0,kk,1,binN,1);
+  sumG:=0; sumSq:=0; smallN:=0;
+  FOR kk FROM 1 TO nG DO
+    sumG:=sumG+gapL(kk);
+    sumSq:=sumSq+gapL(kk)^2;
+    IF gapL(kk)<0.25 THEN smallN:=smallN+1; END;
+    xa:=MIN(binN,IP(gapL(kk)/0.25)+1);
+    binC(xa):=binC(xa)+1;
+  END;
+  meanG:=sumG/nG;
+  sdG:=SQRT((sumSq-nG*meanG^2)/(nG-1));
+  act:=0;
+  WHILE act<>6 DO
+    RLTitle("Gaps Between Neighboring Zeros");
+    TEXTOUT_P(RLFmt(nG)+" gaps.  Mean "+RLFmtD(meanG,3)+"  SD "+RLFmtD(sdG,3)+"  Under 0.25: "+RLFmt(smallN),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Red: random-matrix gaps (SD 0.42). Gray: random dots (SD 1).",4,32,1,RGB(0,0,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    // bars: density = count / (n * bin width); 1.2 at the top
+    FOR kk FROM 1 TO binN DO
+      dens:=binC(kk)/(nG*0.25);
+      xa:=8+(kk-1)*25;
+      ya:=IP(196-MIN(dens,1.2)/1.2*148);
+      IF binC(kk)>0 THEN
+        RECT_P(xa,ya,xa+23,196,RGB(0,50,150),RGB(90,140,220));
+      END;
+    END;
+    // curves, with s from 0 to 3 across the 300 pixels of bars
+    FOR kk FROM 0 TO 59 DO
+      ss:=kk/20; ss2:=(kk+1)/20;
+      xa:=8+ss*100; xb:=8+ss2*100;
+      ya:=196-MIN(1.2,EXP(-ss))/1.2*148;
+      yb:=196-MIN(1.2,EXP(-ss2))/1.2*148;
+      LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(130,130,130));
+      ya:=196-3.24227787655*ss^2*EXP(-1.27323954474*ss^2)/1.2*148;
+      yb:=196-3.24227787655*ss2^2*EXP(-1.27323954474*ss2^2)/1.2*148;
+      LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(200,0,0));
+    END;
+    TEXTOUT_P("Across: gap / average gap, 0 to 3 (0.25 per bar). Up: density.",4,204,1,RGB(60,60,60));
+    RLBar({"","","","","","Back"});
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 2: Find the Zeros.  Finds every zero from t = 10 to T,
+// compares the first 50 with their known values, counts them against
+// the Riemann-von Mangoldt estimate, and studies the gaps.
+RLFind()
+BEGIN
+  LOCAL tTop, okIn, zeroL, gapL, kk, act, nZ, estN;
+  LOCAL gS, midT;
+  gS:=CHAR(947);
+  tTop:=RL_T;
+  okIn:=INPUT(tTop,"Find the Zeros","T = ","Find every zero up to height T (15 to 300)",100);
+  IF okIn==0 THEN RETURN 0; END;
+  IF tTop<15 OR tTop>300 THEN
+    MSGBOX("Please use a height T from 15 to 300.");
+    RETURN 0;
+  END;
+  RL_T:=tTop;
+  RLWorking("RiemannLab_Claude: Find the Zeros","Working: searching t = 10 to "+RLFmt(tTop)+"...");
+  zeroL:=RLScan(10,tTop);
+  nZ:=SIZE(zeroL);
+  RL_Zeros:=zeroL;
+  // normalized gaps: each gap times LN(t/(2 pi))/(2 pi) at its middle
+  gapL:={};
+  FOR kk FROM 1 TO nZ-1 DO
+    midT:=(zeroL(kk)+zeroL(kk+1))/2;
+    gapL(kk):=(zeroL(kk+1)-zeroL(kk))*LN(midT/6.28318530718)/6.28318530718;
+  END;
+  RL_Gaps:=gapL;
+  estN:=RLNT(tTop);
+  act:=0;
+  WHILE act<>6 DO
+    RLTitle("RiemannLab_Claude: Find the Zeros");
+    TEXTOUT_P("Zeros found, t from 10 to "+RLFmt(tTop)+": "+RLFmt(nZ),6,24,2,RGB(0,0,0));
+    TEXTOUT_P("Smooth estimate of the count: "+RLFmtD(estN,2),6,46,1,RGB(0,0,0));
+    IF ABS(nZ-estN)<1.5 THEN
+      TEXTOUT_P("The count agrees with the estimate, so none were missed.",6,60,1,RGB(0,110,0));
+    ELSE
+      TEXTOUT_P("The count is off from the estimate by "+RLFmtD(nZ-estN,2)+".",6,60,1,RGB(190,0,0));
+    END;
+    IF nZ>0 THEN
+      TEXTOUT_P("First zero:  "+gS+"1 = "+RLFmtD(zeroL(1),5)+"   (known 14.134725)",6,80,1,RGB(0,0,0));
+      TEXTOUT_P("Last zero:   "+gS+RLFmt(nZ)+" = "+RLFmtD(zeroL(nZ),5),6,94,1,RGB(0,0,0));
+    END;
+    TEXTOUT_P("Every zero found has real part exactly 1/2:",6,118,1,RGB(26,61,110));
+    TEXTOUT_P("each one is a sign change of Z(t) on the line.",6,132,1,RGB(26,61,110));
+    TEXTOUT_P("List: each zero beside its known value.",6,156,1,RGB(60,60,60));
+    TEXTOUT_P("Count: zeros found against the estimate.",6,170,1,RGB(60,60,60));
+    TEXTOUT_P("Gaps: how far apart neighboring zeros are.",6,184,1,RGB(60,60,60));
+    RLBar({"List","Count","Gaps","New","","Exit"});
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN RLListZeros(zeroL,"Zeros up to "+RLFmt(tTop),1); END;
+    IF act==2 THEN RLCountPlot(zeroL,tTop); END;
+    IF act==3 THEN RLGapPlot(gapL); END;
+    IF act==4 THEN
+      RLFind();
+      act:=6;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// RLTable: pi(x) against li(x) and R(x) for x = 10 to 10^12.
+// The pi(x) values are the known counts; li(x) and R(x) are worked
+// out here up to 10^10. For 10^11 and 10^12 the series lose about
+// 1 to cancellation in 12-digit arithmetic, so those two rows use
+// the published differences (li - pi and R - pi).
+RLTable(zetaL)
+BEGIN
+  LOCAL piL, kk, act, xVal, rowY, liV, rV, pS;
+  LOCAL liK, rK;
+  pS:=CHAR(960);
+  piL:={4,25,168,1229,9592,78498,664579,5761455,50847534,455052511,4118054813,37607912018};
+  liK:={11587.62,38262.80};
+  rK:={-2318.37,-1475.77};
+  RLWorking("RiemannLab_Claude: Counting Primes","Working: li(x) and R(x) up to 10^12...");
+  act:=0;
+  RLTitle("Counting Primes: Exact and Estimated");
+  TEXTOUT_P("x",8,21,1,RGB(26,61,110));
+  TEXTOUT_P(pS+"(x), known",48,21,1,RGB(26,61,110));
+  TEXTOUT_P("li(x) - "+pS+"(x)",150,21,1,RGB(26,61,110));
+  TEXTOUT_P("R(x) - "+pS+"(x)",240,21,1,RGB(26,61,110));
+  FOR kk FROM 1 TO 12 DO
+    xVal:=10^kk;
+    IF kk<=10 THEN
+      liV:=RLLi(xVal)-piL(kk);
+      rV:=RLR(xVal,zetaL)-piL(kk);
+    ELSE
+      liV:=liK(kk-10);
+      rV:=rK(kk-10);
+    END;
+    rowY:=34+(kk-1)*13;
+    TEXTOUT_P("10^"+RLFmt(kk),8,rowY,1,RGB(0,0,0));
+    TEXTOUT_P(RLFmt(piL(kk)),48,rowY,1,RGB(0,0,0));
+    TEXTOUT_P(RLFmtD(liV,1),150,rowY,1,RGB(190,0,0));
+    TEXTOUT_P(RLFmtD(rV,1),240,rowY,1,RGB(0,110,0));
+  END;
+  TEXTOUT_P("li(x) is too high in every row; R(x) is much closer.",4,192,1,RGB(60,60,60));
+  TEXTOUT_P("If the RH is true, |li(x)-"+pS+"(x)| < SQRT(x) LN(x)/(8"+pS+") for x>=2,657.",4,204,1,RGB(60,60,60));
+  RLBar({"","","","","","Back"});
+  WHILE act<>6 DO
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+  END;
+END;
+
+// Screen 3: Counting Primes.  The staircase pi(x) (how many primes
+// are at most x) beside three smooth estimates:
+//   li(x), the logarithmic integral (gray);
+//   R(x), Riemann's improvement (green);
+//   R(x) minus the terms from the first K pairs of zeros (orange),
+//   which bends toward the staircase as K grows.
+RLPrimes()
+BEGIN
+  LOCAL xTop, kZ, kOpts, kIdx, zetaL, act, okIn, sieveL;
+  LOCAL kk, jj;
+  LOCAL piTop, nPts, xL, liL, rL, eL, yMax, xa;
+  LOCAL ya, xb, yb, cnt, needCalc;
+  LOCAL xx, pS;
+  pS:=CHAR(960);
+  zetaL:=RLZetaList(120);
+  kOpts:={0,5,10,20,30,50};
+  xTop:=RL_X;
+  kZ:=RL_K;
+  kIdx:=1;
+  FOR kk FROM 1 TO 6 DO
+    IF kOpts(kk)==kZ THEN kIdx:=kk; END;
+  END;
+  kZ:=kOpts(kIdx);
+  nPts:=104;
+  needCalc:=2;
+  act:=0;
+  WHILE act<>6 DO
+    IF needCalc>0 THEN
+      RLWorking("RiemannLab_Claude: Counting Primes","Working: x up to "+RLFmt(xTop)+" with "+RLFmt(kZ)+" zeros...");
+      IF needCalc==2 THEN
+        // the primes up to xTop, by the sieve of Eratosthenes
+        sieveL:=MAKELIST(1,kk,1,xTop,1);
+        sieveL(1):=0;
+        FOR kk FROM 2 TO IP(SQRT(xTop)) DO
+          IF sieveL(kk)==1 THEN
+            FOR jj FROM kk*kk TO xTop STEP kk DO sieveL(jj):=0; END;
+          END;
+        END;
+        xL:=MAKELIST(2+(kk-1)/(nPts-1)*(xTop-2),kk,1,nPts,1);
+        liL:=MAKELIST(0,kk,1,nPts,1);
+        rL:=MAKELIST(0,kk,1,nPts,1);
+        FOR kk FROM 1 TO nPts DO
+          liL(kk):=RLLi(xL(kk));
+          rL(kk):=RLR(xL(kk),zetaL);
+        END;
+      END;
+      eL:=MAKELIST(0,kk,1,nPts,1);
+      FOR kk FROM 1 TO nPts DO
+        eL(kk):=RLPiZeros(xL(kk),kZ,zetaL);
+      END;
+      piTop:=0;
+      FOR kk FROM 1 TO xTop DO piTop:=piTop+sieveL(kk); END;
+      yMax:=MAX(liL(nPts),piTop)*1.08;
+      RL_X:=xTop; RL_K:=kZ;
+      needCalc:=0;
+    END;
+
+    RLTitle("RiemannLab_Claude: Counting Primes");
+    TEXTOUT_P("x = "+RLFmt(xTop)+":  "+pS+"(x) = "+RLFmt(piTop)+"   li(x) = "+RLFmtD(liL(nPts),1)+"   R(x) = "+RLFmtD(rL(nPts),1),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("With the first "+RLFmt(kZ)+" zeros: "+RLFmtD(eL(nPts),2),4,32,1,RGB(200,90,0));
+    RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
+    // li (gray) and R (green)
+    FOR kk FROM 1 TO nPts-1 DO
+      xa:=6+(kk-1)/(nPts-1)*308; xb:=6+kk/(nPts-1)*308;
+      ya:=198-liL(kk)/yMax*150; yb:=198-liL(kk+1)/yMax*150;
+      LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(140,140,140));
+      ya:=198-rL(kk)/yMax*150; yb:=198-rL(kk+1)/yMax*150;
+      LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(0,150,60));
+    END;
+    // the staircase pi(x), in blue
+    cnt:=0; xa:=6; ya:=198;
+    FOR xx FROM 2 TO xTop DO
+      IF sieveL(xx)==1 THEN
+        cnt:=cnt+1;
+        xb:=IP(6+(xx-2)/(xTop-2)*308);
+        LINE_P(IP(xa),IP(ya),xb,IP(ya),RGB(0,70,200));
+        yb:=198-cnt/yMax*150;
+        LINE_P(xb,IP(ya),xb,IP(yb),RGB(0,70,200));
+        xa:=xb; ya:=yb;
+      END;
+    END;
+    LINE_P(IP(xa),IP(ya),314,IP(ya),RGB(0,70,200));
+    // the estimate with zeros, in orange
+    IF kZ>0 THEN
+      FOR kk FROM 1 TO nPts-1 DO
+        xa:=6+(kk-1)/(nPts-1)*308; xb:=6+kk/(nPts-1)*308;
+        ya:=198-eL(kk)/yMax*150; yb:=198-eL(kk+1)/yMax*150;
+        LINE_P(IP(xa),IP(ya),IP(xb),IP(yb),RGB(230,110,0));
+      END;
+    END;
+    TEXTOUT_P("Blue "+pS+"(x)  Gray li(x)  Green R(x)  Orange: "+RLFmt(kZ)+" zeros",4,204,1,RGB(60,60,60));
+    RLBar({"New x","K-","K+","Table","","Exit"});
+
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      okIn:=INPUT(xTop,"Counting Primes","x up to ","A whole number from 30 to 1,000",100);
+      IF okIn==1 THEN
+        IF xTop<>IP(xTop) OR xTop<30 OR xTop>1000 THEN
+          MSGBOX("Please use a whole number from 30 to 1,000.");
+          xTop:=RL_X;
+        ELSE
+          needCalc:=2;
+        END;
+      END;
+    END;
+    IF (act==2 OR act==145 OR act==107) AND kIdx>1 THEN kIdx:=kIdx-1; kZ:=kOpts(kIdx); needCalc:=1; END;
+    IF (act==3 OR act==150 OR act==108) AND kIdx<6 THEN kIdx:=kIdx+1; kZ:=kOpts(kIdx); needCalc:=1; END;
+    IF act==4 THEN RLTable(zetaL); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen 4: About the Hypothesis.  Six pages of plain explanation.
+RLAbout()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, oneP, zS, pS, nP;
+  zS:=CHAR(950); pS:=CHAR(960);
+  pagesL:={
+   {"What Is the Zeta Function?",
+    "For a number s greater than 1, "+zS+"(s) is the sum",
+    "1 + 1/2^s + 1/3^s + 1/4^s + ...",
+    "For example, "+zS+"(2) = "+pS+"^2/6 = 1.6449... (Euler).",
+    "Euler also showed that "+zS+"(s) equals a product",
+    "over the primes 2, 3, 5, 7, 11, ...:",
+    "1/(1 - 2^-s) times 1/(1 - 3^-s) times ...",
+    "So "+zS+" carries information about the primes.",
+    "In 1859 Bernhard Riemann extended "+zS+"(s) to",
+    "complex numbers s = a + i t (every s but 1)",
+    "and showed how its zeros control the primes."},
+   {"Where Are the Zeros?",
+    zS+"(s) = 0 at s = -2, -4, -6, ...  These are",
+    "the 'trivial' zeros.",
+    "Every other zero lies in the critical strip,",
+    "where the real part a is between 0 and 1.",
+    "The first ones are 1/2 + i t with t = 14.1347,",
+    "21.0220, 25.0109, 30.4249, 32.9351, ...",
+    "They come in pairs: 1/2 + i t and 1/2 - i t.",
+    "The Riemann hypothesis (RH): every zero in",
+    "the strip has real part exactly 1/2, so it",
+    "lies on the critical line a = 1/2."},
+   {"Why Is It Still Unproven?",
+    "Computers have checked every zero up to",
+    "height 3 "+CHAR(215)+" 10^12, more than 12 trillion zeros,",
+    "and all of them are on the line (Platt and",
+    "Trudgian, 2021). But there are infinitely",
+    "many zeros, and one zero off the line would",
+    "make the hypothesis false.",
+    "Hardy proved in 1914 that infinitely many",
+    "zeros are on the line, and Conrey (1989)",
+    "proved that more than 40% of them are.",
+    "The RH is one of the seven Millennium Prize",
+    "Problems, with a $1 million prize (Clay, 2000)."},
+   {"Zeros and Primes",
+    pS+"(x) counts the primes up to x: "+pS+"(1,000) = 168.",
+    "Gauss guessed that "+pS+"(x) is close to li(x),",
+    "the logarithmic integral. Riemann found an",
+    "exact formula: "+pS+"(x) equals his smooth R(x)",
+    "minus a wave for each pair of zeros (plus",
+    "small terms). With more zeros, the waves",
+    "rebuild the staircase of primes.",
+    "If the RH is true, the error is as small as",
+    "it can be: |"+pS+"(x) - li(x)| < SQRT(x) LN(x)/(8"+pS+")",
+    "for every x from 2,657 on (Schoenfeld, 1976).",
+    "So the RH is a statement about prime errors."},
+   {"A Statistics Connection",
+    "Use Find the Zeros with T = 300 and tap Gaps.",
+    "Each gap is divided by the average gap at its",
+    "height, so the gaps average 1. If the zeros",
+    "were scattered at random (Poisson), small gaps",
+    "would be common and the SD would be 1.",
+    "Instead there are no gaps under 0.25, and the",
+    "SD is 0.36: the zeros repel each other, like",
+    "the eigenvalues of large random matrices",
+    "(red curve; Montgomery, 1973; Odlyzko, 1987).",
+    "Far up the line the SD moves toward 0.42.",
+    "Energy levels of heavy nuclei look the same."},
+   {"Things to Try",
+    "Zeta on the Line: tap View to see Z(t), |"+zS+"|,",
+    "and the spiral, which passes through 0 once",
+    "for each zero. Tap >> to move up the line.",
+    "Find the Zeros: T = 100 finds 29 zeros, and",
+    "the count matches Riemann's estimate (29.0).",
+    "Counting Primes: with x = 100, tap K+ and",
+    "watch the orange curve climb the steps.",
+    "Tap Table: li(x) is above "+pS+"(x) in every row,",
+    "yet Littlewood (1914) proved that li(x) - "+pS+"(x)",
+    "changes sign infinitely often; no one has",
+    "seen it happen. References are in the notes."}
+  };
+  nP:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    RLTitle("About the Hypothesis ("+RLFmt(pgNo)+" of "+RLFmt(nP)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*16,1,RGB(0,0,0));
+    END;
+    RLBar({"Back","Next","","","","Exit"});
+    act:=RLWait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nP THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT RiemannLab_Claude()
+BEGIN
+  LOCAL pickNo, oldAng;
+  // radians for COS, SIN, and ATAN; the old setting comes back on Exit
+  oldAng:=HAngle;
+  HAngle:=0;
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"The Riemann Hypothesis","Zeta on the Line","Find the Zeros","Counting Primes","About the Hypothesis","Exit");
+    IF pickNo==1 THEN RLLine(); END;
+    IF pickNo==2 THEN RLFind(); END;
+    IF pickNo==3 THEN RLPrimes(); END;
+    IF pickNo==4 THEN RLAbout(); END;
+    IF pickNo==5 THEN pickNo:=0; END;
+  END;
+  HAngle:=oldAng;
+  RETURN RL_T;
+END;

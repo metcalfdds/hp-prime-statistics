@@ -1,0 +1,199 @@
+#pragma mode( separator(.,;) integer(h32) )
+// Revision 2 for review. Select GoldbachLab_ChatGPT in the Program Catalog and press Run.
+// GoldbachLab - list and count unordered p+q=n
+// GBPairs: list of pairs; GBData: matrix (even n, pair count).
+EXPORT GBPairs;
+EXPORT GBData;
+
+ntgbGBHead(ntgbv1txt)
+BEGIN
+  DIMGROB_P(G1,320,240,RGB(255,255,255));
+  RECT_P(G1,0,0,319,25,RGB(23,59,85),RGB(23,59,85));
+  TEXTOUT_P(ntgbv1txt,G1,7,3,2,RGB(255,255,255));
+END;
+
+ntgbGBHold()
+BEGIN
+  LOCAL ntgbv2waitkey;
+  TEXTOUT_P("Press a key to return",G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntgbv2waitkey:=GETKEY; UNTIL ntgbv2waitkey==-1;
+  ntgbv2waitkey:=WAIT(-1);
+  REPEAT ntgbv2waitkey:=GETKEY; UNTIL ntgbv2waitkey==-1;
+END;
+
+ntgbGBValid(ntgbv3n,ntgbv3lo,ntgbv3hi)
+BEGIN
+  LOCAL ntgbv3valid;
+  ntgbv3valid:=0;
+  IFERR
+    ntgbv3valid:=(ntgbv3n>=ntgbv3lo) AND (ntgbv3n<=ntgbv3hi) AND (ntgbv3n==IP(ntgbv3n));
+  THEN
+    ntgbv3valid:=0;
+  END;
+  RETURN ntgbv3valid;
+END;
+
+// Return the ordered primes through the bound (at most 5,133).
+// Each block represents at most 5,000 consecutive odd candidates.
+// For each odd divisor d, start at the first odd multiple >= max(low,d*d).
+ntgbGBSieve(ntgbv4limit)
+BEGIN
+  LOCAL ntgbv4primes,ntgbv4low,ntgbv4high,ntgbv4len,ntgbv4mask,ntgbv4i;
+  LOCAL ntgbv4d,ntgbv4m;
+  ntgbv4primes:={2};
+  ntgbv4low:=3;
+  WHILE ntgbv4low<=ntgbv4limit DO
+    ntgbv4len:=MIN(5000,1+IP((ntgbv4limit-ntgbv4low)/2));
+    ntgbv4high:=ntgbv4low+2*(ntgbv4len-1);
+    ntgbv4mask:=MAKELIST(1,ntgbv4i,1,ntgbv4len,1);
+    ntgbv4d:=3;
+    WHILE ntgbv4d*ntgbv4d<=ntgbv4high DO
+      ntgbv4m:=MAX(ntgbv4d*ntgbv4d,ntgbv4d*(1+IP((ntgbv4low-1)/ntgbv4d)));
+      IF (ntgbv4m MOD 2)==0 THEN ntgbv4m:=ntgbv4m+ntgbv4d; END;
+      WHILE ntgbv4m<=ntgbv4high DO
+        ntgbv4mask(1+(ntgbv4m-ntgbv4low)/2):=0;
+        ntgbv4m:=ntgbv4m+2*ntgbv4d;
+      END;
+      ntgbv4d:=ntgbv4d+2;
+    END;
+    FOR ntgbv4i FROM 1 TO ntgbv4len DO
+      IF ntgbv4mask(ntgbv4i)==1 THEN
+        ntgbv4primes(SIZE(ntgbv4primes)+1):=ntgbv4low+2*(ntgbv4i-1);
+      END;
+    END;
+    ntgbv4low:=ntgbv4high+2;
+  END;
+  RETURN ntgbv4primes;
+END;
+
+// Move inward from both ends of the ordered prime list.
+// Keeping left <= right includes equal summands and counts each pair once.
+ntgbGBCount(ntgbv5n,ntgbv5primes,ntgbv5savepairs)
+BEGIN
+  LOCAL ntgbv5left,ntgbv5right,ntgbv5sum,ntgbv5nn,ntgbv5pairs;
+  ntgbv5left:=1; ntgbv5right:=SIZE(ntgbv5primes);
+  ntgbv5pairs:={}; ntgbv5nn:=0;
+  WHILE ntgbv5left<=ntgbv5right DO
+    ntgbv5sum:=ntgbv5primes(ntgbv5left)+ntgbv5primes(ntgbv5right);
+    IF ntgbv5sum==ntgbv5n THEN
+      ntgbv5nn:=ntgbv5nn+1;
+      IF ntgbv5savepairs==1 THEN
+        ntgbv5pairs:=CONCAT(ntgbv5pairs,{{ntgbv5primes(ntgbv5left),ntgbv5primes(ntgbv5right)}});
+      END;
+    END;
+    IF ntgbv5sum<=ntgbv5n THEN ntgbv5left:=ntgbv5left+1; END;
+    IF ntgbv5sum>=ntgbv5n THEN ntgbv5right:=ntgbv5right-1; END;
+  END;
+  IF ntgbv5savepairs==1 THEN GBPairs:=ntgbv5pairs; END;
+  RETURN ntgbv5nn;
+END;
+
+ntgbGBSingle()
+BEGIN
+  LOCAL ntgbv6n,ntgbv6primes,ntgbv6nn,ntgbv6pp,ntgbv6i;
+  ntgbv6n:=100;
+  IF INPUT({{ntgbv6n,[0]}},"One even integer",{"Even n:"},{"4 to 50000"},{100})==0 THEN RETURN 0; END;
+  IF ntgbGBValid(ntgbv6n,4,50000)==0 THEN
+    MSGBOX("Use a whole number from 4 to 50000."); RETURN 0;
+  END;
+  IF (ntgbv6n MOD 2)>0 THEN MSGBOX("n must be even."); RETURN 0; END;
+  ntgbv6primes:=ntgbGBSieve(ntgbv6n); ntgbv6nn:=ntgbGBCount(ntgbv6n,ntgbv6primes,1);
+  ntgbGBHead("Goldbach partitions");
+  TEXTOUT_P("n = "+STRING(ntgbv6n,2,0),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Unordered prime pairs: "+STRING(ntgbv6nn,2,0),G1,7,48,1,RGB(23,59,85));
+  IF ntgbv6nn>0 THEN
+    FOR ntgbv6i FROM 1 TO MIN(8,ntgbv6nn) DO
+      ntgbv6pp:=GBPairs(ntgbv6i);
+      TEXTOUT_P(STRING(ntgbv6pp(1),2,0)+" + "+STRING(ntgbv6pp(2),2,0),G1,7,68+16*(ntgbv6i-1),1,RGB(23,59,85));
+    END;
+  END;
+  IF ntgbv6nn>8 THEN TEXTOUT_P("All pairs saved in GBPairs",G1,7,204,1,RGB(23,59,85)); END;
+  ntgbGBHold();
+  RETURN ntgbv6nn;
+END;
+
+ntgbGBBatch()
+BEGIN
+  LOCAL ntgbv7lo,ntgbv7hi,ntgbv7nn,ntgbv7i,ntgbv7n,ntgbv7c;
+  LOCAL ntgbv7primes,ntgbv7mat,ntgbv7top,ntgbv7minc,ntgbv7maxn,ntgbv7zeros;
+  LOCAL ntgbv7xp,ntgbv7yp;
+  ntgbv7lo:=4; ntgbv7hi:=200;
+  IF INPUT({{ntgbv7lo,[0]},{ntgbv7hi,[0]}},"Batch of even integers",{"First even:","Last even:"},
+    {"4 to 50000","At most 500 even integers"},{4,200})==0 THEN RETURN 0; END;
+  IF (ntgbGBValid(ntgbv7lo,4,50000)==0) OR (ntgbGBValid(ntgbv7hi,4,50000)==0) THEN
+    MSGBOX("Enter whole numbers 4 to 50000."); RETURN 0; END;
+  IF ((ntgbv7lo MOD 2)>0) OR ((ntgbv7hi MOD 2)>0) OR (ntgbv7hi<=ntgbv7lo) OR (ntgbv7hi-ntgbv7lo>998) THEN MSGBOX("Use 2 to 500 ascending even integers."); RETURN 0; END;
+  ntgbv7nn:=(ntgbv7hi-ntgbv7lo)/2+1; ntgbv7mat:=MAKEMAT(0,ntgbv7nn,2); ntgbv7primes:=ntgbGBSieve(ntgbv7hi);
+  ntgbv7top:=0; ntgbv7minc:=ntgbv7hi; ntgbv7zeros:=0; ntgbv7maxn:=ntgbv7lo;
+  ntgbGBHead("Counting prime pairs");
+  TEXTOUT_P("Please wait; ON aborts.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
+  FOR ntgbv7i FROM 1 TO ntgbv7nn DO
+    ntgbv7n:=ntgbv7lo+2*(ntgbv7i-1); ntgbv7c:=ntgbGBCount(ntgbv7n,ntgbv7primes,0);
+    ntgbv7mat(ntgbv7i,1):=ntgbv7n; ntgbv7mat(ntgbv7i,2):=ntgbv7c;
+    IF ntgbv7c>ntgbv7top THEN ntgbv7top:=ntgbv7c; ntgbv7maxn:=ntgbv7n; END;
+    ntgbv7minc:=MIN(ntgbv7minc,ntgbv7c);
+    IF ntgbv7c==0 THEN ntgbv7zeros:=ntgbv7zeros+1; END;
+  END;
+  GBData:=ntgbv7mat;
+  ntgbGBHead("Goldbach batch");
+  TEXTOUT_P("Tested: "+STRING(ntgbv7nn,2,0)+"  No pairs: "+STRING(ntgbv7zeros,2,0),G1,7,31,1,RGB(23,59,85));
+  TEXTOUT_P("Min: "+STRING(ntgbv7minc,2,0)+" Max: "+STRING(ntgbv7top,2,0)+" at "+STRING(ntgbv7maxn,2,0),G1,7,47,1,RGB(23,59,85));
+  LINE_P(G1,42,69,42,187,RGB(102,102,102)); LINE_P(G1,42,187,309,187,RGB(102,102,102));
+  TEXTOUT_P(STRING(ntgbv7top,2,0),G1,2,65,1,RGB(23,59,85)); TEXTOUT_P("0",G1,28,181,1,RGB(23,59,85));
+  FOR ntgbv7i FROM 1 TO ntgbv7nn DO
+    ntgbv7xp:=42+ROUND(267*(ntgbv7i-1)/(ntgbv7nn-1),0);
+    ntgbv7yp:=187-ROUND(118*ntgbv7mat(ntgbv7i,2)/MAX(1,ntgbv7top),0);
+    PIXON_P(G1,ntgbv7xp,ntgbv7yp,RGB(0,126,135));
+  END;
+  TEXTOUT_P(STRING(ntgbv7lo,2,0),G1,42,191,1,RGB(23,59,85)); TEXTOUT_P(STRING(ntgbv7hi,2,0),G1,266,191,1,RGB(23,59,85));
+  TEXTOUT_P("Even integer n (GBData)",G1,86,205,1,RGB(23,59,85));
+  ntgbGBHold(); RETURN 1;
+END;
+
+ntgbSession()
+BEGIN
+  LOCAL ntgbv8menu;
+  REPEAT
+    ntgbv8menu:=0;
+    CHOOSE(ntgbv8menu,"GoldbachLab","One even integer","Batch + scatterplot","Exit");
+    IF ntgbv8menu==0 THEN RETURN 0; END;
+    CASE
+      IF ntgbv8menu==1 THEN ntgbGBSingle(); END;
+      IF ntgbv8menu==2 THEN ntgbGBBatch(); END;
+    END;
+  UNTIL ntgbv8menu==3;
+  RETURN 0;
+END;
+
+// Use standard defaults when a host does not expose a Home preference.
+// The desktop harness supplies HAngle but may omit the other three.
+ntgbPreferences()
+BEGIN
+  LOCAL ntgbzySep, ntgbzyFmt, ntgbzyEntry;
+  IFERR ntgbzySep:=HSeparator; THEN ntgbzySep:=0; END;
+  IFERR ntgbzyFmt:=HFormat; THEN ntgbzyFmt:=0; END;
+  IFERR ntgbzyEntry:=Entry; THEN ntgbzyEntry:=0; END;
+  RETURN {ntgbzySep,ntgbzyFmt,HAngle,ntgbzyEntry};
+END;
+
+// Keep Home preferences across normal returns, Cancel and trapped errors.
+EXPORT GoldbachLab_ChatGPT()
+BEGIN
+  LOCAL ntgbzzOld:=ntgbPreferences();
+  LOCAL ntgbzzOut, ntgbzzError;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  ntgbzzError:=0;
+  IFERR
+    ntgbzzOut:=ntgbSession();
+  THEN
+    ntgbzzError:=1;
+  END;
+  HSeparator:=ntgbzzOld(1); HFormat:=ntgbzzOld(2);
+  HAngle:=ntgbzzOld(3); Entry:=ntgbzzOld(4);
+  IF ntgbzzError==1 THEN
+    MSGBOX("GoldbachLab stopped on a calculation or display error. Check the inputs and try a smaller example.");
+    RETURN 0;
+  END;
+  RETURN ntgbzzOut;
+END;
