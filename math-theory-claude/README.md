@@ -1,7 +1,8 @@
 # Math Theory Labs (Claude)
 
-Eleven HP Prime labs on famous problems in number theory and computing: ten
-unsolved problems and the Collatz conjecture. Each lab has three files:
+Twelve HP Prime labs: eleven on famous problems in number theory and computing
+(ten unsolved problems and the Collatz conjecture) and LogicLab, a working tool
+for truth tables, arguments and Venn diagrams. Each lab has three files:
 
 - `<Name>Lab_Claude.txt`: the HP Prime program (PPL), to paste into a new program
 - `<Name>Lab_Claude_notes.txt`: what each screen does, check values, test notes and references
@@ -13,6 +14,7 @@ unsolved problems and the Collatz conjecture. Each lab has three files:
 | CollatzLab_Claude | The Collatz (3n + 1) problem |
 | EuclidLab_Claude | Euclid's algorithm: steps, Fibonacci worst cases, coprime pairs |
 | GoldbachLab_Claude | Goldbach's conjecture: even numbers as sums of two primes |
+| LogicLab_Claude | Logic: truth tables, equivalence, valid arguments, Venn diagrams of sets and syllogisms |
 | PerfectNumberLab_Claude | Perfect, abundant and deficient numbers; aliquot chains |
 | PiDigitsLab_Claude | Are the digits of pi random? |
 | PrimeRaceLab_Claude | Prime races: 4k + 1 against 4k + 3, and last digits |
@@ -41,3 +43,8 @@ each compiles, every screen was stepped through, and the results match the
 check values in its notes. None has yet run on a real G1 or G2, and the web
 pages were not part of that test. Each notes file says what was fixed and what
 is still untested.
+
+LogicLab_Claude (version 1.01) was tested the same way on 19 December 2026:
+all seven screens, the typed-text entry and the keypad. Testing fixed a tap
+that could close the program when it led straight to a menu; its notes list
+the details.
