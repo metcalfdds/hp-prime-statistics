@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+/* PrimeLoader v3j (18 Dec 2026).  v3i's page with the Math Labs: under "More choices", one box that adds the twelve
+   Math Labs of math-theory-claude/ (ten unsolved problems of number theory and computing, the Collatz problem and LogicLab) to
+   whatever else is chosen.  Like the bonus they are not Statisticles: never in the Population, a Sample or the ticked
+   list, and never taken off a calculator; they go by the cable as programs, and onto the Virtual Calculator as files,
+   checked.  ?labs=1 (the Math Labs page's link) opens the page with the box ticked and no Statisticles chosen.  The
+   version-label sentence is left out when only Math Labs are chosen, because their names carry no label. */
 /* PrimeLoader v3i (15 Dec 2026, round 88).  Built from starter pack v42, in which CentralLimit is an ordinary program
    (beta ver05), not an app: it travels by the cable like the other programs, and the page's sentences on starting an
    app and dragging its folder are gone.  Its older copies are the app's folders, which the Virtual Calculator's load
@@ -364,7 +370,7 @@ ol.steps li > p { margin: 2px 0 0; }
     <p class="summary" id="summary" role="status"></p>
     <p class="effect why" id="effect"></p>
     <details id="more">
-      <summary>More choices: single programs, data, and the bonus</summary>
+      <summary>More choices: single programs, data, the Math Labs, and the bonus</summary>
       <div>
         <div class="choice small"><label><input type="radio" name="what" id="w_pick" value="pick">
           <span class="ctitle">Only the programs I tick</span>
@@ -381,6 +387,7 @@ ol.steps li > p { margin: 2px 0 0; }
           </div>
           <p class="why" style="margin-top:6px">Use this only if your instructor gave you a data file, or you made one with the <a href="__DATALOADER_URL__">Data Loader</a>. Its name must be M0.hpmat to M9.hpmat.</p>
         </div>
+        <div id="labsbox"></div>
         <div id="bonuslist"></div>
       </div>
     </details>
@@ -632,6 +639,12 @@ const BONUS = CAT.bonus || {};
 const PROGS = Object.assign({}, CAT.programs, BONUS);                      // every program the page can send
 const CHECKED = Object.assign({}, CAT.checked, CAT.bonus_checked || {});
 function bonusChosen() { return Object.keys(BONUS).filter(k => $('b_' + k) && $('b_' + k).checked); }
+// v3j: the Math Labs (math-theory-claude/): not Statisticles, so not in NAMES; all of them go when their one box is
+// ticked, and the page never takes them off a calculator.  ?labs=1 opens the page with the box ticked.
+const LABS = CAT.labs || {};
+Object.assign(PROGS, LABS); Object.assign(CHECKED, CAT.labs_checked || {});
+function labsChosen() { return $('mathlabs') && $('mathlabs').checked ? Object.keys(LABS).sort((a, b) => a.localeCompare(b)) : []; }
+const fromMathLabs = /[?&]labs=1(&|$)/.test(location.search);
 // v2u (28 Nov 2026, round 23): THE LABEL.  On the calculator a program's name ends in its version label
 // (AnovaLab_beta_ver01): that is the name of its file in the pack, the name the cable sends and the name the Program
 // Catalog shows.  The page's own lists keep the book's names (AnovaLab), which are the keys of CAT.programs.
@@ -678,7 +691,7 @@ function chosen() {
 function selection() {                   // what goes on the calculator: the choice, and DataLoad when data go
   const s = new Set(chosen());
   if (dataNeedsProg()) s.add(DATAPROG);
-  return NAMES.filter(p => s.has(p)).concat(bonusChosen());
+  return NAMES.filter(p => s.has(p)).concat(bonusChosen(), labsChosen());
 }
 // "One chapter" on the Virtual Calculator leaves it with that chapter's programs: the book's others are moved off.
 function movesBookOff() { return state.target === 'vc' && canWrite && state.what === 'chapter' && !!chapter(); }
@@ -742,7 +755,7 @@ function takeOff() {
 }
 
 function zipName() {
-  if (chosen().length === 0) return 'HP_Prime_data.zip';
+  if (chosen().length === 0) return labsChosen().length ? 'HP_Prime_Math_Labs.zip' : 'HP_Prime_data.zip';      // v3j
   if (state.what === 'all') return 'HP_Prime_all_programs.zip';
   if (state.what === 'chapter') return 'HP_Prime_Chapter_' + chapter().num + '.zip';
   if (state.what === 'group') return 'HP_Prime_' + group().file + '.zip';
@@ -765,8 +778,9 @@ function refresh() {
   if (state.what === 'chapter') { state.what = realNow ? 'group' : 'all'; $(realNow ? 'w_group' : 'w_all').checked = true; }
   const sel = selection(), base = chosen(), data = dataChosen(), auto = dataNeedsProg(), c = chapter(), real = state.target === 'real';
   const bon = bonusChosen();               // v2p
+  const labs = labsChosen();               // v3j
   // step 2's own parts
-  $('proglist').hidden = state.what !== 'pick' || (fromDataLoader && state.picked.size === 0 && !listAsked);
+  $('proglist').hidden = state.what !== 'pick' || ((fromDataLoader || fromMathLabs) && state.picked.size === 0 && !listAsked);
   if (state.what === 'pick' || data.length) $('more').open = true;
   for (const name of NAMES) {             // the boxes show what will go: DataLoad is ticked and held while data are chosen
     const cb = $('p_' + name), held = auto && name === DATAPROG && state.what === 'pick';
@@ -780,10 +794,11 @@ function refresh() {
   else if (state.what === 'chapter') h = c ? 'Chapter ' + c.num + ', ' + esc(c.title) + ': <b>' + esc(base.join(', ')) + '</b>' : '';
   else if (state.what === 'group') h = group() ? esc(group().title) + ': <b>' + esc(base.join(', ')) + '</b>' : '';
   else h = base.length ? plural(base.length, 'program') + ' ticked' + (base.length <= 8 ? ': <b>' + esc(base.join(', ')) + '</b>' : '') : '';
-  if (!h && !data.length && !bon.length) h = state.what === 'chapter' ? 'Choose your chapter in the list above.' : state.what === 'group' ? 'Choose a Sample in the list above.' : (fromDataLoader && $('proglist').hidden) ? 'No data file added yet.' : 'Nothing ticked yet: tick the programs you want below.';
+  if (!h && !data.length && !bon.length && !labs.length) h = state.what === 'chapter' ? 'Choose your chapter in the list above.' : state.what === 'group' ? 'Choose a Sample in the list above.' : (fromDataLoader && $('proglist').hidden) ? 'No data file added yet.' : 'Nothing ticked yet: tick the programs you want below.';
   else {
-    if (!h) h = bon.length && !data.length ? '' : 'No program chosen';
+    if (!h) h = (bon.length || labs.length) && !data.length ? '' : 'No program chosen';
     if (data.length) h += ', and the data <b>' + dnames + '</b>';
+    if (labs.length) h += (h ? ', and <b>the ' : '<b>The ') + labs.length + ' Math Labs</b>';      // v3j
     if (bon.length) h += (h ? ', and ' : '') + '<b>' + esc(bon.join(', ')) + '</b>, the bonus';
     h += '.';
     if (state.what === 'chapter' && c && CAT.always && !c.programs.includes(CAT.always)) h += ' ' + esc(CAT.always) + ', the which-test flowchart, goes with every chapter.';
@@ -939,7 +954,7 @@ function showDone(sel, data, b, written, off) {
   if (progs.length) {
     const ready = progs.every(p => CHECKED[p]);
     li('Press <kbd>Shift</kbd>, then <kbd>Program</kbd> (the <kbd>1</kbd> key). This opens the <b>Program Catalog</b>, the calculator\'s list of programs. ' +
-       (progs.length <= 8 ? 'Yours are: <b>' + esc(progs.map(calcName).join(', ')) + '</b>.' : 'Your programs are all listed there.') + ' ' + LABELNOTE +
+       (progs.length <= 8 ? 'Yours are: <b>' + esc(progs.map(calcName).join(', ')) + '</b>.' : 'Your programs are all listed there.') + (progs.some(p => !LABS[p]) ? ' ' + LABELNOTE : '') +
        (ready ? ' Move the highlight to the one you want with the up and down arrow keys, then tap <b>Run</b> at the bottom right, and that is all there is to it. Do not tap the program\'s name, because a tap opens the program\'s text instead of running the program; if that happens, press <kbd>Esc</kbd>, then tap <b>Run</b>.' : ''));
     if (ready)
       li('<span class="note" style="color:inherit">If one ever says Syntax Error, or <b>Run</b> does nothing: move the highlight to it, tap <b>Edit</b>, tap <b>Check</b>, tap <b>OK</b>, press <kbd>Esc</kbd>, then tap <b>Run</b>. Once is enough.</span>');
@@ -1067,7 +1082,7 @@ async function usbSend() {
     usbLog.push('Browser: ' + navigator.userAgent);
     usbLog.push('Device: ' + (PrimeUSB.MODELS[d.productId] || 'not a model this page knows') + ' (USB ' + ('000' + d.vendorId.toString(16)).slice(-4).toUpperCase() + ':' + ('000' + d.productId.toString(16)).slice(-4).toUpperCase() +
                 '), "' + (d.productName || '') + '"; reports of ' + port.inSize + ' bytes in and ' + port.outSize + ' out, by ' + port.sizeFrom + '.');
-    usbLog.push('Chosen: ' + (state.what === 'all' ? 'all the programs' : state.what === 'chapter' ? 'Chapter ' + chapter().num : state.what === 'group' ? group().title : 'programs ticked one by one') + (bonusChosen().length ? ', and the bonus ' + bonusChosen().join(', ') : '') + '; ' + plural(programs.length, 'program') + ', ' + PrimeUSB.num(total) + ' characters: ' + programs.map(p => p.name).join(', ') + '.' + (rest.length ? ' Not sent this way: ' + rest.join(', ') + '.' : ''));
+    usbLog.push('Chosen: ' + (state.what === 'all' ? 'all the programs' : state.what === 'chapter' ? 'Chapter ' + chapter().num : state.what === 'group' ? group().title : 'programs ticked one by one') + (bonusChosen().length ? ', and the bonus ' + bonusChosen().join(', ') : '') + (labsChosen().length ? ', and the Math Labs' : '') + '; ' + plural(programs.length, 'program') + ', ' + PrimeUSB.num(total) + ' characters: ' + programs.map(p => p.name).join(', ') + '.' + (rest.length ? ' Not sent this way: ' + rest.join(', ') + '.' : ''));
     usbLog.push('');
     $('usblog').textContent = usbLog.join('\n') + '\n';
     const link = new PrimeUSB.Link(port);
@@ -1213,6 +1228,19 @@ for (const k of Object.keys(BONUS)) {          // v2p: one box for each bonus pr
   p.innerHTML = esc(k) + ' is a bonus, and not one of the <i>Statisticles</i>, so it goes onto the calculator only when this box is ticked, together with whatever else you choose, and this page never takes it off a calculator.';
   row.appendChild(p); $('bonuslist').appendChild(row);
 }
+if (Object.keys(LABS).length) {             // v3j: one box for the Math Labs, above the bonus in "More choices"
+  const n = Object.keys(LABS).length;
+  const row = document.createElement('div'); row.className = 'datarow'; row.style.marginTop = '12px';
+  const l = document.createElement('label'), cb = document.createElement('input'), sp = document.createElement('span');
+  cb.type = 'checkbox'; cb.id = 'mathlabs'; cb.addEventListener('change', refresh);
+  sp.innerHTML = 'Add the <b>' + n + ' Math Labs</b>: famous problems about whole numbers (primes, the Collatz problem, the digits of pi, P vs NP and more) and LogicLab (truth tables, arguments and Venn diagrams), one program each.';
+  l.appendChild(cb); l.appendChild(document.createTextNode(' ')); l.appendChild(sp); row.appendChild(l);
+  const p = document.createElement('p'); p.className = 'why'; p.style.marginTop = '4px';
+  p.innerHTML = 'The Math Labs are not <i>Statisticles</i>, so they go onto the calculator only when this box is ticked, all ' + n + ' together, with whatever else you choose, and this page never takes them off a calculator. ' +
+    'On a real HP Prime, send them by themselves, because a Sample with the Math Labs beside it may be more than a calculator holds: choose <b>Only the programs I tick</b> above and tick nothing in its list. ' +
+    'To start one, type its name on the Home screen without parentheses, such as <code>EuclidLab_Claude</code>, or run it from the Program Catalog. <a href="../math-labs/">What each Math Lab does</a>.';
+  row.appendChild(p); $('labsbox').appendChild(row);
+}
 $('rossiwhat').textContent = CAT.data.rossi.what;
 $('packline').textContent = 'Program files from ' + CAT.pack + ' (' + CAT.pack_sha256 + ').';
 $('brname').textContent = browserName === 'this browser' ? 'a browser that cannot write to folders' : browserName;
@@ -1227,6 +1255,7 @@ if (usbAsked) $('t_real').checked = true;
 // A browser can keep a form's last state when a page is reloaded; the page starts from what the circles show.
 state.target = $('t_real').checked ? 'real' : 'vc';
 state.what = $('w_chapter').checked ? 'chapter' : $('w_pick').checked ? 'pick' : 'all';
+if (fromMathLabs && $('mathlabs')) { state.what = 'pick'; $('w_pick').checked = true; $('more').open = true; $('mathlabs').checked = true; }      // v3j
 if (fromDataLoader) { state.what = 'pick'; $('w_pick').checked = true; $('more').open = true; $('fromdl').hidden = false; document.querySelector('label[for="ownfile"]').classList.add('hot'); }
 idbGet('hpprime').then(h => { if (h) { $('repick').hidden = false; $('firsttime').hidden = true; } });
 refresh();

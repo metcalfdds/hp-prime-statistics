@@ -8,6 +8,13 @@ for truth tables, arguments and Venn diagrams. Each lab has three files:
 - `<Name>Lab_Claude_notes.txt`: what each screen does, check values, test notes and references
 - `<Name>Lab_Claude_web.html`: a web page on the same ideas, with larger limits
 
+`MathLabs_hpprgm.zip` holds each lab as a calculator file, `<Name>Lab_Claude.hpprgm`,
+already Checked on the Virtual Calculator, so it runs with no Check. The
+[Math Labs page](https://metcalfdds.github.io/hp-prime-statistics/math-labs/) on
+the site runs every web version, and the
+[HP Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/?labs=1)
+puts all twelve on a calculator ("More choices", "Add the 12 Math Labs").
+
 | Lab | Topic |
 |---|---|
 | BenfordLab_Claude | Benford's law: how often each leading digit appears |
@@ -25,7 +32,8 @@ for truth tables, arguments and Venn diagrams. Each lab has three files:
 
 ## Loading a lab
 
-In the HP Connectivity Kit (or on the Virtual Calculator), make a new program
+The easy way is the Loader (above). By hand: copy a file from `MathLabs_hpprgm.zip` into
+the calculator, or in the HP Connectivity Kit (or on the Virtual Calculator), make a new program
 with the lab's name, for example `EuclidLab_Claude`, paste the whole `.txt`
 file over the editor's contents, and press Check.
 
