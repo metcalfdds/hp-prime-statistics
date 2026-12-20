@@ -18,7 +18,7 @@ No other line changed. The older entries of the version notes keep the names the
 
 ## For the book
 
-The program's name changes everywhere the book or the website names it: ExhibitLab becomes DrugSampLab, and the name to type becomes `DrugSampLab()`. No menu item, soft key or page moved, and no number changed. A figure that shows the title page, the menu or a help page needs a new capture (`verify/round95/vc/` has the title page, the menu and help page 1). DataLoad's help page 3 still lists "FitCheck, ExhibitLab" among the programs that read its lists. Changing it needs DataLoad beta ver02 and a new Data Loader page, so it is left for a later round.
+The program's name changes everywhere the book or the website names it: ExhibitLab becomes DrugSampLab, and the name to type becomes `DrugSampLab()`. No menu item, soft key or page moved, and no number changed. A figure that shows the title page, the menu or a help page needs a new capture (`verify/round95/vc/` has the title page, the menu and help page 1). DataLoad's help page 4 listed "FitCheck, ExhibitLab" among the programs that read its lists; round 96 changed it (DataLoad beta ver02, `DataLoad_beta_ver02_CHANGES.md`).
 
 ## Checks
 
@@ -46,4 +46,4 @@ ExhibitLab has not been recorded on a G1 or a G2, so neither has DrugSampLab. To
 ## Unresolved
 
 - Not yet on a G1 or a G2.
-- DataLoad's help page 3 still names ExhibitLab (see For the book).
+- DataLoad's help page 4 named ExhibitLab (see For the book); round 96 changed it.

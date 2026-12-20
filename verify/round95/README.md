@@ -40,6 +40,6 @@ Python's output on Windows needs `-X utf8`, because the pages show p with a subs
 
 ## Left for later
 
-- **DataLoad's help page 3** still lists "FitCheck, ExhibitLab" among the programs that read its lists. Changing it needs DataLoad beta ver02, a new Data Loader page (its steps name DataLoad as the Program Catalog shows it) and a new capture of the book's figure of that page.
+- **DataLoad's help page 4** (written "page 3" here at first; beta 1i made help four pages) lists "FitCheck, ExhibitLab" among the programs that read its lists. Changing it needs DataLoad beta ver02, a new Data Loader page (its steps name DataLoad as the Program Catalog shows it) and a new capture of the book's figure of that page. Round 96 did the first two (`../round96/README.md`).
 - The book's manuscript, its Appendix F draft (`docs/book/Appendix_F_For_HP_programmers_Draft105.md`) and the website name ExhibitLab. They belong to the book's and the website's writers, and the BUS entry of this round says where.
 - The screens still use the word "seizure" where it means the drugs a laboratory receives (the set-up form's title, "Seizure and claim", and help page 2), as the forensic guidelines do. Only the program's name changed.
