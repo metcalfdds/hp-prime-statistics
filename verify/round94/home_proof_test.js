@@ -70,7 +70,7 @@ const check = (name, ok, detail) => { ok ? pass++ : fail++; console.log((ok ? 'P
   const lower = heads.filter(h => h.split(/[\s]+/).some(w => /^[a-z]/.test(w.replace(/^[^A-Za-z0-9]+/, '')) && !/^(iOS)$/.test(w)));
   check('T9  house style: every word of the title, the ' + heads.length + ' headings, menu items, labels and captions begins with a capital letter', lower.length === 0, lower);
   const sums = await page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('summary')).map(e => e.innerText.replace(/\s+/g, ' ').trim()))));
-  console.log('     the fold-out labels (summary), as they read: ' + JSON.stringify(sums) + ' -- one is in the house style and one is not');
+  console.log('     the fold-out labels (summary), as they read: ' + JSON.stringify(sums));
   const nav390 = await (async () => { const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await p.goto('file://' + PROOF); await p.waitForTimeout(300);
     return await p.$$eval('nav a', a => a.map(e => [e.innerText.trim(), e.getBoundingClientRect().width > 0])); })();
   console.log('     the menu at 390 px (item, shown): ' + JSON.stringify(nav390));
