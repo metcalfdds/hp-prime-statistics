@@ -9,7 +9,7 @@ the same work a second way, so the two answers can be compared.
 | Part | Program | Version | What it is |
 |---|---|---|---|
 | 1 | CipherLab1_Claude | 1.01 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.02 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator |
+| 2 | CipherLab2_Claude | 1.03 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
 | 3 | CipherLab3_Claude | 1.01 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
 | 4 | CipherLab4_Claude | 1.01 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
 | 5 | CipherLab5_Claude | 1.0 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |

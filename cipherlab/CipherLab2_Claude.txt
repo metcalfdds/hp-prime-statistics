@@ -3,7 +3,7 @@
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side. The CAS, called through EXPR, keeps the large whole numbers
 // exact, and a short MicroPython program gives a second opinion.
-// Version 1.02, 20 Dec 2026, Roger D. Metcalf and Claude
+// Version 1.03, 20 Dec 2026, Roger D. Metcalf and Claude
 //
 // Run it from Home by typing CipherLab2_Claude (no parentheses) and
 // pressing Enter, or pick it from the Program Catalog. There, Run
@@ -46,6 +46,9 @@
 // Limits: a message of up to 450 characters (codes 32 to 126). Small
 // lock: two different primes from 11 to 997. Keys of 64, 128, 256,
 // 512, 1,024 or 2,048 bits; the public number e is always 65,537.
+// On a G1 the largest key is 1,024 bits: the program asks the
+// calculator which it is with VERSION(2), which gives A, B or C on a
+// G1, D on a G2 and "Emu" on the Virtual Calculator.
 // The Runs chart holds up to 400 keys.
 //
 // Results left for later use from Home:
@@ -248,6 +251,8 @@ C2SmallPow(whichV, rowsL, topLn, baseV, expV, nV);
 C2SmallWhy(nV, phiV, dV, ordV);
 C2SmallScr();
 C2NewKey(bitsV, modeV);
+C2HwG1(hwS);
+C2OnG1();
 C2DrawPQ(topLn);
 C2DrawNE(topLn);
 C2DrawD(topLn);
@@ -1559,11 +1564,36 @@ BEGIN
   RETURN MAX(1,CEILING(DIM(C2_D)/50)-8);
 END;
 
+// C2HwG1: 1 if the hardware text that VERSION(2) gives names a G1, else
+// 0. A G1 says A, B or C; a G2 says D; the Virtual Calculator says
+// "Emu". An answer that is not text counts as a G1.
+C2HwG1(hwS)
+BEGIN
+  LOCAL lastS;
+  IF TYPE(hwS)<>2 THEN RETURN 1; END;
+  IF DIM(hwS)<1 OR DIM(hwS)>5 THEN RETURN 0; END;
+  lastS:=MID(hwS,DIM(hwS),1);
+  IF lastS=="A" OR lastS=="B" OR lastS=="C" OR lastS=="a" OR lastS=="b" OR lastS=="c" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C2OnG1: 1 on a G1, where a 2,048-bit key would take too long. Firmware
+// without VERSION(2) counts as a G1, the safe side. EXPR keeps Check
+// from failing on such firmware.
+C2OnG1()
+BEGIN
+  LOCAL hwS;
+  IFERR hwS:=EXPR("VERSION(2)"); THEN RETURN 1; END;
+  RETURN C2HwG1(hwS);
+END;
+
 C2KeyScr()
 BEGIN
   LOCAL act, viewNo, topLn, pick, sizeL, maxTop;
+  LOCAL g1V;
   act:=0; viewNo:=1; topLn:=1; maxTop:=1;
   sizeL:={64,128,256,512,1024,2048};
+  g1V:=C2OnG1();
   WHILE act<>6 DO
     C2Title("CipherLab 2: Make a Key");
     IF viewNo==1 THEN maxTop:=C2DrawPQ(topLn); END;
@@ -1574,7 +1604,12 @@ BEGIN
     IF act==104 THEN act:=6; END;
     IF act==1 THEN
       pick:=0;
-      CHOOSE(pick,"How Large a Key?","64 bits (n has 20 digits)","128 bits (39 digits)","256 bits (77 or 78 digits)","512 bits (154 or 155 digits)","1,024 bits (309 digits)","2,048 bits (617 digits)","The check key (256 bits)");
+      IF g1V THEN
+        CHOOSE(pick,"How Large? (G1: Up to 1,024)","64 bits (n has 20 digits)","128 bits (39 digits)","256 bits (77 or 78 digits)","512 bits (154 or 155 digits)","1,024 bits (309 digits)","The check key (256 bits)");
+        IF pick==6 THEN pick:=7; END;
+      ELSE
+        CHOOSE(pick,"How Large a Key?","64 bits (n has 20 digits)","128 bits (39 digits)","256 bits (77 or 78 digits)","512 bits (154 or 155 digits)","1,024 bits (309 digits)","2,048 bits (617 digits)","The check key (256 bits)");
+      END;
       IF pick>=1 AND pick<=6 THEN
         C2NewKey(sizeL(pick),0);
         topLn:=1;
@@ -2088,9 +2123,8 @@ BEGIN
     "d = 6,597.",
     "Small Lock: lock a multiple of p. Read what Why",
     "says. How does that m give the key away?",
-    "Make a Key: go from 512 to 2,048 bits. Which",
-    "grows faster, the time to find p or the time",
-    "for d?",
+    "Make a Key: go from 512 to 1,024 bits (2,048 on",
+    "a G2). Which grows faster, the time for p or d?",
     "Lock and Unlock: make a 64-bit key, type",
     "ABCDEFGABCDEFG, and find two equal locked blocks.",
     "Count the Letters: how many of 100 keys go over?"},
