@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CipherLab1_Claude</title>
+<meta name="claude:search" content="CipherLab 1: Old Codes is an interactive lab on three classical ciphers and how statistics breaks them. A Caesar shift code is broken with the chi-square goodness-of-fit test on letter counts; a Vigenere keyword code is broken with the index of coincidence; a working three-rotor Enigma machine shows the path of the current through its rotors; Turing's bans and decibans weigh the evidence one letter at a time as a log likelihood ratio; and a homophonic code deals out 100 number codes in proportion to English so the counts come out flat. Companion to the HP Prime program CipherLab1_Claude.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12101a);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a9a3b8);
+--band:light-dark(#4a1d4f,#2c1230);--bandink:#ffffff;--panel:light-dark(#f5f2f7,#1d1826);--line:light-dark(#d9d3df,#3a3147);
+--card:light-dark(#ffffff,#17131f);--accent:light-dark(#8a2d86,#b860b4);
+--msg:light-dark(#7a1a72,#d58ad0);--gray:light-dark(#b9bec5,#565060);--lock:light-dark(#a01818,#ff8a8a);
+--okc:light-dark(#18794e,#4cd59a);--warn:light-dark(#b25a00,#ffb454);--bad:light-dark(#c62828,#ff6b6b);
+--inc:light-dark(#c62828,#ff6b6b);--outc:light-dark(#1f5fbf,#74aeff);--wire:light-dark(#d5d0da,#3d3549);--lamp:#ffd666}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.nav a{color:#fff;background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}
+.nav a:focus-visible{outline:3px solid #ffd166}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+.sec .card{border:1px solid var(--line)}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+.sec .ctl{background:var(--panel)}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{min-height:112px;resize:vertical;line-height:1.35}
+select{width:auto}
+input[type=range]{flex:1 1 140px;min-height:44px;accent-color:#ffd166}
+.sec input[type=range],.card input[type=range]{accent-color:var(--accent)}
+output{font-weight:800;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.board:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.sec .chips button{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.err{color:#ffd166;font-weight:600;min-height:1.3em;font-size:14px}
+.sec .err{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.sec .stat{background:var(--bg)}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:15px;font-weight:600;line-height:1.35}
+.sec{border-top:1px solid var(--line)}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.note{font-size:15px;color:var(--muted);max-width:80ch}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.out{overflow-wrap:anywhere;white-space:pre-wrap;max-height:9.6em;overflow:auto}
+.box{background:var(--panel);border-radius:10px;padding:10px 12px;margin:8px 0 0;font-size:15px;line-height:1.4}
+.locked{color:var(--lock)}.top .ctl .locked{color:#ffc9c9}
+.good{color:var(--okc)}.doubt{color:var(--warn)}.wrong{color:var(--bad)}
+.verdict{font-size:20px;font-weight:800;line-height:1.2;margin:10px 0 4px}
+.sub{font-size:15px;margin:0 0 6px}
+canvas{display:block;width:100%;touch-action:manipulation}
+.chart{height:clamp(220px,36vh,290px)}
+.chart.small{height:clamp(170px,26vh,210px)}
+.chart.tall{height:clamp(260px,44vh,340px)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:6px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.strip{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:1px;font-size:12px;text-align:center;line-height:1.5}
+.strip span{background:rgba(255,255,255,.14);border-radius:3px}
+.strip span.c{background:rgba(255,214,102,.3);font-weight:600}
+.tblbox{overflow:auto;border-radius:10px}
+table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600;text-align:left}
+td.let{font-weight:800;color:var(--msg);font-size:18px}
+.cols{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:15px;line-height:1.45}
+.cols b{font-weight:600;font-size:13px;opacity:.85}
+.cols span{white-space:pre;overflow:hidden}
+.rotors{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.rotor{display:grid;justify-items:center;gap:4px}
+.rotor .nm{font-size:13px;color:var(--muted);font-weight:600}
+.rotor .win{width:64px;height:64px;border-radius:10px;border:3px solid var(--line);display:grid;place-items:center;font-size:34px;font-weight:800;background:var(--panel)}
+.rotor button{min-width:64px;padding:2px;background:var(--panel);color:var(--ink);border-color:var(--line)}
+.board{display:grid;gap:6px;border-radius:12px;padding:4px}
+.board .r{display:flex;gap:6px;justify-content:center}
+.board button{flex:1 1 0;max-width:46px;min-height:44px;padding:0;font-size:17px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.board button.down{background:light-dark(#d9d4ee,#3b3470)}
+.board button.lit{background:var(--lamp);color:#000;border-color:#b8860b}
+.tape{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:12px;font-size:16px;align-items:baseline}
+.tape b{font-size:13px;color:var(--muted);font-weight:600}
+.tape span{white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:.06em}
+.readout{min-height:1.6em;font-size:15px;margin:8px 0 0}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.about p:last-child{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top" id="shift">
+ <div class="wrap">
+  <h1>CipherLab 1: Old Codes</h1>
+  <p class="lead">Lock a message four old ways, then break in by counting letters, the way codebreakers did. Statistics is the tool that does it. This page teaches how codes fail: none of these codes keeps a real secret (<a href="#warning" style="color:#ffd166">a fair warning</a>).</p>
+  <nav class="nav" aria-label="Sections"><a href="#shift">Shift code</a><a href="#keyword">Keyword code</a><a href="#enigma">Enigma</a><a href="#bans">Weigh the evidence</a><a href="#homo">Homophonic code</a><a href="#about">About</a></nav>
+  <div class="lab">
+   <div class="card">
+    <h3>Slide: move the counts until they match English</h3>
+    <canvas id="slideCv" class="chart" role="img" aria-label="Bar chart of the message's letter counts beside English letter frequencies"></canvas>
+    <div class="key"><span><i style="background:var(--gray)"></i>English</span><span><i style="background:var(--msg)"></i>this message, moved back</span><span>Top letters: plain. Bottom letters: the code letters.</span></div>
+    <div class="row"><label for="tryS">Moved back</label><input type="range" id="tryS" min="0" max="25" value="0"><output id="tryOut" for="tryS">0</output></div>
+    <p class="verdict" id="slideVerdict" aria-live="polite"></p>
+    <h3 style="margin-top:14px">Break: chi-square for all 26 shifts at once</h3>
+    <canvas id="breakCv" class="chart small" role="img" aria-label="Bar chart of chi-square for each of the 26 shifts, on a log scale"></canvas>
+    <div class="key"><span>Log scale. Dashes: 37.7, the 5% line for 25 degrees of freedom. Click a bar to slide there.</span></div>
+    <p class="verdict" id="breakVerdict" aria-live="polite"></p>
+    <p class="sub" id="breakNext"></p>
+    <div class="box mono out" id="breakText"></div>
+   </div>
+   <div class="ctl">
+    <label for="msg">The message (up to 450 characters)</label>
+    <textarea id="msg" spellcheck="false" autocomplete="off"></textarea>
+    <div class="chips" id="msgChips"></div>
+    <div class="err" id="msgErr" aria-live="polite"></div>
+    <div class="row"><label for="lockS">Lock with shift</label><input type="range" id="lockS" min="0" max="25" value="3"><output id="lockOut" for="lockS">3</output></div>
+    <div class="strip mono" id="strip" aria-hidden="true"></div>
+    <div class="stat big"><div class="k">Locked text</div><div class="v mono out locked" id="shiftLocked"></div></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Letters</div><div class="v" id="nLet">–</div></div>
+     <div class="stat"><div class="k">Index of coincidence</div><div class="v" id="shiftIC">–</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="keyword">
+ <div class="wrap">
+  <h2>Keyword code</h2>
+  <p class="note">The letters of a keyword are the shifts, used in turn, so one plain letter gets several code letters and the counts flatten out. It was called unbreakable for 300 years. Two steps break it: find how long the keyword is, then break each column as a shift code.</p>
+  <div class="lab">
+   <div class="card">
+    <h3>Step 1: how long is the keyword?</h3>
+    <canvas id="lenCv" class="chart small" role="img" aria-label="Bar chart of the index of coincidence for keyword lengths 1 to 12"></canvas>
+    <div class="key"><span>Try a length L: deal the letters into L columns. Bar: how often two letters from the same column match. Click a bar to try that length.</span></div>
+    <div class="row"><label for="pickLen">Try length</label><input type="range" id="pickLen" min="1" max="12" value="5"><output id="pickOut" for="pickLen">5</output><button type="button" class="alt" id="autoLen">Pick it for me</button></div>
+    <h3 style="margin-top:14px">Step 2: break each column</h3>
+    <div class="tblbox"><table id="colTbl"></table></div>
+    <p class="verdict" id="keyVerdict" aria-live="polite"></p>
+    <div class="box mono out" id="keyBack"></div>
+   </div>
+   <div class="ctl">
+    <label for="keyIn">Keyword (1 to 12 letters)</label>
+    <input type="text" id="keyIn" value="CRIME" maxlength="30" autocomplete="off" spellcheck="false">
+    <div class="chips" id="keyChips"></div>
+    <div class="err" id="keyErr" aria-live="polite"></div>
+    <div class="stat big"><div class="k">Key letter, plain letter, locked letter</div><div class="v cols mono" id="keyCols"></div></div>
+    <div class="stat big"><div class="k">Locked text</div><div class="v mono out locked" id="keyLocked"></div></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Index of coincidence</div><div class="v" id="keyIC">–</div></div>
+     <div class="stat"><div class="k">English / random</div><div class="v">0.066 / 0.038</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="enigma">
+ <div class="wrap">
+  <h2>Enigma</h2>
+  <p class="note">Each key press turns a rotor, then sends current through three wired rotors, off a reflector and back, to light a lamp. Every letter meets a new alphabet, so the counts come out flat. Click a letter, or click the board once and type.</p>
+  <div class="lab">
+   <div class="card">
+    <div class="rotors" id="rotors"></div>
+    <div class="board" id="board" tabindex="0" role="group" aria-label="Enigma keys and lamps. Type a letter."></div>
+    <div class="tape mono"><b>typed</b><span id="tapeIn"></span><b>lit</b><span id="tapeOut" class="locked"></span></div>
+    <p class="readout" id="enMsg" aria-live="polite"></p>
+    <div class="row" style="margin-top:8px"><button type="button" id="enUnlock">Unlock</button><button type="button" class="alt" id="enReset">Reset</button></div>
+    <h3 style="margin-top:16px">The path of the current</h3>
+    <canvas id="wireCv" class="chart tall" role="img" aria-label="Wiring diagram: the path of the current through the plugs, three rotors and the reflector"></canvas>
+    <div class="key"><span><i style="background:var(--inc)"></i>the current goes in</span><span><i style="background:var(--outc)"></i>it comes back and lights a lamp</span></div>
+   </div>
+   <div class="ctl">
+    <div class="row"><label for="rot1">Rotors, left to right</label></div>
+    <div class="row"><select id="rot1" aria-label="Left rotor"></select><select id="rot2" aria-label="Middle rotor"></select><select id="rot3" aria-label="Right rotor"></select></div>
+    <label for="enStart">Start letters</label>
+    <input type="text" id="enStart" value="AAA" maxlength="3" autocomplete="off" spellcheck="false">
+    <label for="enPlugs">Plug pairs (such as AB CD EF; empty for none)</label>
+    <input type="text" id="enPlugs" value="" maxlength="60" autocomplete="off" spellcheck="false">
+    <div class="err" id="enErr" aria-live="polite"></div>
+    <h3>The whole message</h3>
+    <div class="row"><button type="button" class="alt" id="enShow">Show it unlocked</button></div>
+    <div class="stat big"><div class="k" id="enWholeK">The message through the machine</div><div class="v mono out locked" id="enWhole"></div></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Index of coincidence</div><div class="v" id="enIC">–</div></div>
+     <div class="stat"><div class="k">Letters left as themselves</div><div class="v" id="enSame">–</div></div>
+     <div class="stat big"><div class="k">Lowest chi-square of the 26 shifts (English: 37.7 or less)</div><div class="v" id="enChi" style="font-size:22px;font-weight:800">–</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="bans">
+ <div class="wrap">
+  <h2>Weigh the evidence</h2>
+  <p class="note">A locked message arrives and the shift is not known. Read it one letter at a time. Each letter moves every one of the 26 shifts: up if that shift makes it a common English letter, down if it makes it a rare one. The scale is Turing's: 10 decibans is a likelihood ratio of 10 to 1, and the green line at 20 decibans is 100 to 1. The message is the one above, locked with the shift you chose; the first 60 letters are read.</p>
+  <div class="lab">
+   <div class="card">
+    <canvas id="banCv" class="chart tall" role="img" aria-label="Line chart: the running weight of evidence in decibans for each of the 26 shifts"></canvas>
+    <div class="row" style="margin-top:8px"><button type="button" id="banStep">Read one letter</button><button type="button" class="alt" id="banRun">Run</button><button type="button" class="alt" id="banReset">Reset</button></div>
+    <p class="readout" id="banRead" aria-live="polite"></p>
+   </div>
+   <div class="ctl">
+    <div class="stats">
+     <div class="stat"><div class="k">Letters read</div><div class="v" id="banN">0</div></div>
+     <div class="stat"><div class="k">Leading shift</div><div class="v" id="banLead">–</div></div>
+     <div class="stat big"><div class="k">Its weight of evidence</div><div class="v" id="banDb" style="font-size:22px;font-weight:800">–</div></div>
+     <div class="stat big"><div class="k">Likelihood ratio, this shift over random letters</div><div class="v" id="banLR" style="font-size:22px;font-weight:800">–</div></div>
+     <div class="stat big"><div class="k">Share of belief, the 26 shifts equal at the start</div><div class="v" id="banShare" style="font-size:22px;font-weight:800">–</div></div>
+    </div>
+    <h3>What a letter is worth</h3>
+    <canvas id="worthCv" class="chart small" role="img" aria-label="Bar chart: decibans each plain letter adds"></canvas>
+    <p class="note" style="margin:0">Decibans a plain letter adds: 10 × log<sub>10</sub>(26 × its share of English). Common letters (E, T, A) add a little each time; rare ones (Z, Q, X, J) count heavily against a shift that needs them. English averages +1.6 decibans a letter under the right shift.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="homo">
+ <div class="wrap">
+  <h2>Homophonic code</h2>
+  <p class="note">Counting letters works because E stands out. So give E many codes and Z just one. Here the 100 codes 00 to 99 are dealt out to the letters in proportion to English: E gets 12, T 9, A 8, and Z, Q, J and X 1 each. Each letter is locked as one of its own codes, picked at random, so each code turns up about 1 time in 100 and the counts come out nearly flat. Capitals and small letters lock the same. The message is the one at the top of the page; the key starts at 1401, the year of the oldest known key of this kind.</p>
+  <div class="lab">
+   <div class="card">
+    <h3>The same message counted two ways, on one scale</h3>
+    <canvas id="homoCv" class="chart tall" role="img" aria-label="Two bar charts on one scale: the shift code's 26 letter counts, with tall spikes, above the homophonic code's 100 code counts, nearly flat"></canvas>
+    <div class="key"><span><i style="background:var(--accent)"></i>Shift code (shift 3): 26 letters</span><span><i style="background:var(--lock)"></i>Homophonic code: 100 codes</span></div>
+    <div class="stats" style="margin-top:8px">
+     <div class="stat"><div class="k">Shift code: tallest bar</div><div class="v" id="hShTop">–</div></div>
+     <div class="stat"><div class="k">Homophonic: tallest bar</div><div class="v" id="hHoTop">–</div></div>
+     <div class="stat"><div class="k">Shift code: index of coincidence</div><div class="v" id="hShIC">–</div></div>
+     <div class="stat"><div class="k">Homophonic: index of coincidence</div><div class="v" id="hHoIC">–</div></div>
+    </div>
+    <p class="note" style="margin:8px 0 0">English letters give an index of coincidence near 0.066. One hundred codes used evenly would give 0.010; long English text locked this way gives about 0.0104. A short message leaves many codes unused, so its number swings more.</p>
+    <h3 style="margin-top:16px">The table: each letter's codes</h3>
+    <div class="tblbox" style="max-height:340px"><table id="homoTbl"></table></div>
+   </div>
+   <div class="ctl">
+    <label for="homoKey">Key, a whole number from 1 to 9999</label>
+    <div class="row"><button type="button" class="alt" id="homoDn" aria-label="Key down by 1">−</button><input type="text" id="homoKey" value="1401" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" style="width:7em;flex:0 0 auto"><button type="button" class="alt" id="homoUp" aria-label="Key up by 1">+</button></div>
+    <div class="err" id="homoErr" aria-live="polite"></div>
+    <div class="stat big"><div class="k">Locked: two digits a letter; / marks a break between words</div><div class="v mono out locked" id="homoLocked"></div></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Letters</div><div class="v" id="homoN">–</div></div>
+     <div class="stat"><div class="k">Codes used, of 100</div><div class="v" id="homoUsed">–</div></div>
+    </div>
+    <label for="homoIn">Unlock: codes to read back (a dot or / between words)</label>
+    <textarea id="homoIn" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row"><button type="button" class="alt" id="homoReset">Back to the locked message</button></div>
+    <div class="stat big"><div class="k">Read back with the table</div><div class="v mono out" id="homoBack"></div></div>
+    <p class="verdict" id="homoVerdict" aria-live="polite"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About old codes</h2>
+  <div class="about">
+   <div class="panel" id="warning"><h3>A fair warning</h3><p>These codes are old and public: the shift code is 2,000 years old, the homophonic code goes back to 1401, the keyword code to 1553, and Enigma to 1918. All were broken long ago, in the open, and textbooks have taught how for decades. This page does not guess passwords or get into any computer, phone or account. Lock only your own messages, to learn. For a real secret, use tested, up-to-date software.</p></div>
+   <div class="panel"><h3>The shift code</h3><p>Julius Caesar wrote private letters with each letter moved three places along the alphabet: A became D, B became E (Suetonius, about AD 121). Only 25 shifts change anything, so a patient reader can try them all. The calculator does better: it counts the letters and asks which shift makes the counts look most like English.</p></div>
+   <div class="panel"><h3>Counting letters</h3><p>In English, E is about 12.7% of all letters, T 9.1% and A 8.2%; Z is under 0.1%. A shift code keeps those shares and only renames the letters, so the tall bars give it away. Al-Kindi of Baghdad described the method about AD 850. The fit is measured with chi-square, the goodness-of-fit test: add up (count − expected)² / expected over the 26 letters. The smallest total wins.</p></div>
+   <div class="panel"><h3>A caution about chi-square</h3><p>With 26 letters the test has 25 degrees of freedom, and its 5% line is 37.65. The test asks for an expected count of 5 or more in every cell, and Z is so rare that this takes about 6,800 letters. So read the number as a score for comparing shifts, not as a p-value. Short messages can fool it: type FUZZY JAZZ QUIZ. The page calls the lowest bar a clear winner only when the next bar is at least three times as high.</p></div>
+   <div class="panel"><h3>The keyword code</h3><p>Giovan Battista Bellaso (1553) used a keyword: its letters are the shifts, taken in turn. It is known as the Vigenère cipher. Friedrich Kasiski (1863) published a way in. William Friedman (1922) gave the measure used here, the index of coincidence: the chance that two letters picked from a text match. English gives 0.066; random letters give 0.038.</p></div>
+   <div class="panel"><h3>Enigma</h3><p>Arthur Scherbius patented Enigma in 1918. Three rotors chosen from five, with ten plug pairs, give about 1.6 × 10<sup>20</sup> settings. But no letter can ever light itself, which tells a codebreaker where a guessed word cannot sit. Marian Rejewski broke Enigma in 1932; Turing and Welchman built on his work. This machine has rotors I to V, reflector B and ring settings fixed at A.</p></div>
+   <div class="panel"><h3>Turing's bans</h3><p>At Bletchley Park, Alan Turing weighed evidence on a log scale. A clue that is 10 times as likely under one idea as under another is worth 1 ban, or 10 decibans. Clues multiply the odds, so their bans simply add (Good, 1979). Forensic science uses the same scale: a likelihood ratio of 1,000 is 3 bans, and a DNA mixture program that reports log<sub>10</sub> LR is reporting bans.</p></div>
+   <div class="panel"><h3>The homophonic code</h3><p>Counting letters works because E stands out, so give E many codes and Z just one. Deal out the 100 codes in proportion to English and each code turns up about 1 time in 100: the counts come out nearly flat. The oldest known key of this kind was made for Mantua in 1401. Such codes still fall: pairs of codes keep the pattern of English (TH, HE, IN), and a long message gives them away. The Zodiac killer's 340-character code, a homophonic code with a twist, was read in December 2020 by David Oranchak, Sam Blake and Jarl Van Eycke (2024).</p></div>
+   <div class="panel"><h3>Things to try</h3><p>Slide until the purple bars match the gray ones. Type a message with no letter E in it: does Break still work? Lock with the keyword A, then AB, then STATISTICS, and watch the length chart. On Enigma, press one letter ten times, then press Unlock. How many letters does it take to reach 20 decibans for each of the three messages? Lock the paragraph with the homophonic code and compare the two charts; then type MARY SMITH, then mary smith.</p></div>
+   <div class="panel"><h3>On the HP Prime</h3><p>The companion program CipherLab1_Claude has the same parts: Shift Code (Lock, Slide, Break), Keyword Code (Lock, Length, Break), Enigma (the machine, its wiring, and the whole message), Weigh the Evidence, Homophonic Code (Pools, Lock, Unlock, Counts), and About Old Codes. Both use the same letter table (Lewand, 2000) and give the same numbers.</p></div>
+   <div class="panel"><h3>Where this goes next</h3><p>The shift and keyword codes fail because the locked text keeps the pattern of the language. Enigma hid that pattern and still fell, to its own design and to the habits of its operators. All three also need the sender and the reader to share a secret setting first. Part 2 builds a lock that needs no shared secret, from two large prime numbers.</p></div>
+   <div class="panel"><h3>For further information</h3><ul style="margin:0;padding-left:1.1em">
+    <li>Kahn, D. (1996). <i>The codebreakers: The comprehensive history of secret communication from ancient times to the internet</i> (rev. ed.). Scribner.</li>
+    <li>Singh, S. (1999). <i>The code book: The science of secrecy from ancient Egypt to quantum cryptography</i>. Doubleday.</li>
+    <li>Bauer, C. P. (2021). <i>Secret history: The story of cryptology</i> (2nd ed.). CRC Press.</li>
+    <li>Hodges, A. (1983). <i>Alan Turing: The enigma</i>. Simon &amp; Schuster.</li>
+    <li>Sinkov, A. (2009). <i>Elementary cryptanalysis: A mathematical approach</i> (2nd ed., rev. by T. Feil). Mathematical Association of America.</li>
+    <li>Lewand, R. E. (2000). <i>Cryptological mathematics</i>. Mathematical Association of America.</li>
+    <li>Stinson, D. R., &amp; Paterson, M. B. (2018). <i>Cryptography: Theory and practice</i> (4th ed.). CRC Press.</li>
+    <li>Oranchak, D., Blake, S., &amp; Van Eycke, J. (2024). <i>The solution of the Zodiac killer's 340-character cipher</i>. arXiv:2403.17350.</li>
+   </ul><p style="margin-top:8px">Full details are in the CipherLab1_Claude notes.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(v,d=1)=>(v<0?'−':'+')+fmt(Math.abs(v),d);
+const L=k=>String.fromCharCode(65+k);
+
+// ---------- engine: the same working-out as the HP Prime program ----------
+// English letters per 100,000, A to Z (Lewand, 2000)
+const ENG=[8167,1492,2782,4253,12702,2228,2015,6094,6966,153,772,4025,2406,6749,7507,1929,95,5987,6327,9056,2758,978,2360,150,1974,74];
+const TOT=ENG.reduce((a,b)=>a+b,0);
+const P=ENG.map(f=>f/TOT);
+const W=P.map(p=>Math.log10(26*p));          // bans a plain letter adds
+const SAMPLES=[
+ "MEET AT NOON BY THE OLD COURTHOUSE STEPS",
+ "THE JURY HEARD THAT THE BITE MARK COULD NOT BE TIED TO ONE PERSON. A MATCH THAT SOUNDS CERTAIN IS NOT THE SAME AS A MATCH THAT HAS BEEN MEASURED.",
+ "THE EXAMINER COMPARED THE DENTAL RECORDS WITH THE REMAINS FOUND NEAR THE RIVER. THE NUMBER OF MATCHING FEATURES WAS TOO GREAT TO BE THE RESULT OF CHANCE ALONE, SO THE REPORT STATED HOW STRONGLY THE EVIDENCE SUPPORTED THE IDENTIFICATION. A CAREFUL WITNESS DOES NOT SAY THAT A MATCH IS CERTAIN. THE WITNESS SAYS HOW MUCH MORE LIKELY THE EVIDENCE IS IF THE RECORDS BELONG TO THE SAME PERSON THAN IF THEY DO NOT."];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+// capitals; anything that is not a plain keyboard character becomes a space
+function clean(t){let o='';for(let i=0;i<t.length&&o.length<450;i++){let c=t.charCodeAt(i);if(c>=97&&c<=122)c-=32;o+=(c<32||c>126)?' ':String.fromCharCode(c);}return o;}
+const letters=t=>{const o=[];for(let i=0;i<t.length;i++){const k=t.charCodeAt(i)-65;if(k>=0&&k<26)o.push(k);}return o;};
+const counts=t=>{const c=new Array(26).fill(0);for(const k of letters(t))c[k]++;return c;};
+const shiftText=(t,k)=>t.replace(/[A-Z]/g,ch=>L((ch.charCodeAt(0)-65+k+260)%26));
+function keyText(t,key,dir){let j=0;return t.replace(/[A-Z]/g,ch=>L((ch.charCodeAt(0)-65+dir*key[j++%key.length]+260)%26));}
+function chiAll(cnt){const n=sum(cnt),out=new Array(26).fill(0);if(n===0)return out;
+ for(let s=0;s<26;s++){let t=0;for(let j=0;j<26;j++){const e=n*P[j],o=cnt[(j+s)%26];t+=(o-e)*(o-e)/e;}out[s]=t;}return out;}
+const best=chi=>{let b=0;for(let s=1;s<26;s++)if(chi[s]<chi[b])b=s;return b;};
+const second=(chi,b)=>{let r=-1;for(let s=0;s<26;s++)if(s!==b&&(r<0||chi[s]<chi[r]))r=s;return r;};
+const ic=cnt=>{const n=sum(cnt);return n<2?0:sum(cnt.map(c=>c*(c-1)))/(n*(n-1));};
+function icByLength(lt,maxLen=12){const out=[];for(let len=1;len<=maxLen;len++){const cols=Array.from({length:len},()=>new Array(26).fill(0));lt.forEach((v,i)=>cols[i%len][v]++);out.push(sum(cols.map(ic))/len);}return out;}
+// the shortest length whose bar is within 0.006 of the tallest
+function pickLength(ics){const top=Math.max(...ics);for(let len=1;len<=ics.length;len++)if(ics[len-1]>=top-0.006)return len;return 1;}
+function findKey(lt,len){const key=[],chis=[];for(let c=0;c<len;c++){const cnt=new Array(26).fill(0);for(let i=c;i<lt.length;i+=len)cnt[lt[i]]++;const ch=chiAll(cnt),b=best(ch);key.push(b);chis.push(ch[b]);}return {key,chis};}
+// Enigma: rotors I to V and reflector B of the German service machine, rings at A
+const ROT=[['EKMFLGDQVZNTOWYHXUSPAIBRCJ','Q'],['AJDKSIRUXBLHWTMCQGZNPYFVOE','E'],['BDFHJLCPRTXVZNYEIWGAKMUSQO','V'],['ESOVPZJAYQUIRHXLNFTGKDCMWB','J'],['VZBRGITYUPSDNHLXAWMJQOFECK','Z']];
+const REFL=letters('YRUHQSLDPXNGOKMIEBFZCWVJAT');
+const RNAME=['I','II','III','IV','V'];
+class Enigma{
+ constructor(order,start,plug){this.set(order,start,plug);}
+ set(order,start,plug){this.order=order.slice();this.fwd=order.map(r=>letters(ROT[r-1][0]));
+  this.bck=this.fwd.map(f=>{const b=new Array(26);f.forEach((v,i)=>{b[v]=i;});return b;});
+  this.notch=order.map(r=>ROT[r-1][1].charCodeAt(0)-65);this.start=start.slice();this.pos=start.slice();this.plug=plug.slice();}
+ reset(){this.pos=this.start.slice();}
+ step(){let [l,m,r]=this.pos;if(m===this.notch[1]){l=(l+1)%26;m=(m+1)%26;}else if(r===this.notch[2]){m=(m+1)%26;}r=(r+1)%26;this.pos=[l,m,r];}
+ // the ten stops of the current: key, plug, right, middle, left, reflector, left, middle, right, lamp
+ key(c){this.step();const path=[c];c=this.plug[c];path.push(c);
+  for(const i of [2,1,0]){const p=this.pos[i];c=(this.fwd[i][(c+p)%26]-p+26)%26;path.push(c);}
+  c=REFL[c];path.push(c);
+  for(const i of [0,1,2]){const p=this.pos[i];c=(this.bck[i][(c+p)%26]-p+26)%26;path.push(c);}
+  c=this.plug[c];path.push(c);return path;}
+ run(text){let o='';for(const ch of text){const k=ch.charCodeAt(0)-65;o+=(k>=0&&k<26&&ch.length===1)?L(this.key(k)[9]):ch;}return o;}
+}
+// plug pairs such as "AB CD": each letter's partner, or null if a letter is used twice
+function plugSet(txt){const lt=letters(txt.toUpperCase()),out=[...Array(26).keys()];if(lt.length%2||lt.length>26)return null;
+ for(let i=0;i<lt.length;i+=2){const a=lt[i],b=lt[i+1];if(a===b||out[a]!==a||out[b]!==b)return null;out[a]=b;out[b]=a;}return out;}
+// bans: for each shift, the running total after each letter read
+function banRows(lt,n){const tot=new Array(26).fill(0),rows=[];for(let i=0;i<n;i++){for(let s=0;s<26;s++)tot[s]+=W[(lt[i]-s+26)%26];rows.push(tot.slice());}return rows;}
+const leadOf=tot=>{let b=0;for(let s=1;s<26;s++)if(tot[s]>tot[b])b=s;return b;};
+const lrText=b=>b>=6?'over a million to 1':b>=0?fmt(Math.round(10**b))+' to 1':b>-6?'1 to '+fmt(Math.round(10**(-b))):'under 1 to a million';
+// the homophonic code. How many of the 100 codes each letter gets: in proportion
+// to English, at least one each; the codes left over go to the largest
+// remainders (a tie goes to the earlier letter). Whole numbers only.
+function homoPools(){const fl=ENG.map(f=>Math.floor(100*f/TOT)),rem=ENG.map((f,i)=>100*f-fl[i]*TOT),n=fl.map(q=>Math.max(1,q));
+ const extra=100-sum(n),order=[...Array(26).keys()].filter(j=>fl[j]>=1).sort((a,b)=>rem[b]-rem[a]||a-b);
+ for(let i=0;i<extra&&i<order.length;i++)n[order[i]]++;return n;}
+const HN=homoPools();
+const lcg=x=>(75*x+74)%65537;          // the small random-number rule
+// the table for one key: shuffle 00-99 with the rule started from the key, deal them out A to Z
+function homoTable(key){const deck=[...Array(100).keys()];let x=key;
+ for(let i=100;i>1;i--){x=lcg(x);const j=x%i;const t=deck[i-1];deck[i-1]=deck[j];deck[j]=t;}
+ const pools=[],tab=new Array(100).fill(0);let pos=0;
+ for(let k=0;k<26;k++){const pl=deck.slice(pos,pos+HN[k]).sort((a,b)=>a-b);pl.forEach(c=>{tab[c]=k;});pools.push(pl);pos+=HN[k];}
+ return {pools,tab,x};}
+const two=c=>(c<10?'0':'')+c;
+// each letter becomes one of its codes, picked by the same rule going on; a run of non-letters becomes one /
+function homoLock(t,key){const T=homoTable(key);let x=T.x,gap=false;const toks=[];
+ for(let i=0;i<t.length;i++){let c=t.charCodeAt(i);if(c>=97&&c<=122)c-=32;
+  if(c>=65&&c<=90){if(gap&&toks.length)toks.push('/');gap=false;x=lcg(x);const pl=T.pools[c-65];toks.push(two(pl[x%pl.length]));}else gap=true;}
+ return toks.join(' ');}
+// split at spaces: the code for one or two digits, -1 for / or a dot, -2 for anything else
+const homoTokens=s=>s.split(' ').filter(t=>t!=='').map(t=>(t==='/'||t==='.')?-1:(/^[0-9]{1,2}$/.test(t)?+t:-2));
+function homoUnlock(s,key){const T=homoTable(key);return homoTokens(s).map(t=>t===-1?' ':t===-2?'?':L(T.tab[t])).join('');}
+// the letters in capitals with one space between words: what unlocking gives back
+function homoNorm(t){let o='',gap=false;for(let i=0;i<t.length;i++){let c=t.charCodeAt(i);if(c>=97&&c<=122)c-=32;
+ if(c>=65&&c<=90){if(gap&&o.length)o+=' ';gap=false;o+=String.fromCharCode(c);}else gap=true;}return o;}
+function homoCounts(s){const cnt=new Array(100).fill(0);homoTokens(s).forEach(t=>{if(t>=0)cnt[t]++;});return cnt;}
+
+// ---------- state ----------
+const S={msg:SAMPLES[1],lockS:3,tryS:0,key:[2,17,8,12,4],pickLen:5,autoLen:true,banN:0};
+const en=new Enigma([1,2,3],[0,0,0],[...Array(26).keys()]);
+let tapeIn=[],tapeOut=[],lastPath=null,lastKey=-1,lastLamp=-1,showPlain=false,banTimer=0;
+const H={key:1401,own:false,input:''};
+
+// ---------- drawing helpers ----------
+const probe=document.createElement('span');probe.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.appendChild(probe);
+const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+function prep(cv){const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.font='12px "Libre Franklin",system-ui,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=1;return {g,w,h};}
+function dash(g,x1,x2,y,c){g.save();g.strokeStyle=c;g.setLineDash([6,4]);g.beginPath();g.moveTo(x1,y+.5);g.lineTo(x2,y+.5);g.stroke();g.restore();}
+
+// ---------- shift code ----------
+function shiftCalc(){S.locked=shiftText(S.msg,S.lockS);S.cnt=counts(S.locked);S.n=sum(S.cnt);S.chi=chiAll(S.cnt);S.best=best(S.chi);S.next=second(S.chi,S.best);S.clear=S.chi[S.next]>=3*S.chi[S.best];}
+function drawSlide(){const {g,w,h}=prep($('slideCv'));const base=h-34,top=8,gw=(w-8)/26,tr=S.tryS;let mx=0;
+ for(let j=0;j<26;j++)mx=Math.max(mx,P[j],S.n?S.cnt[(j+tr)%26]/S.n:0);
+ const cE=col('--gray'),cM=col('--msg'),cI=col('--ink');
+ for(let j=0;j<26;j++){const x=4+j*gw,bw=Math.max(2,gw*0.38),hE=P[j]/mx*(base-top),hM=(S.n?S.cnt[(j+tr)%26]/S.n:0)/mx*(base-top);
+  g.fillStyle=cE;g.fillRect(x+gw*0.1,base-hE,bw,hE);g.fillStyle=cM;g.fillRect(x+gw*0.1+bw+1,base-hM,bw,hM);
+  g.fillStyle=cI;g.fillText(L(j),x+gw/2,base+14);g.fillStyle=cM;g.fillText(L((j+tr)%26),x+gw/2,base+29);}
+ g.strokeStyle=col('--line');g.beginPath();g.moveTo(4,base+.5);g.lineTo(w-4,base+.5);g.stroke();}
+function breakGeom(w,h){return {base:h-22,top:8,gw:(w-8)/26,hi:Math.max(2,...S.chi.map(v=>Math.ceil(Math.log10(Math.max(v,1)))))};}
+function drawBreak(){const {g,w,h}=prep($('breakCv'));const q=breakGeom(w,h);const y=v=>q.base-Math.log10(Math.max(v,1))/q.hi*(q.base-q.top);
+ const cG=col('--gray'),cB=S.clear?col('--okc'):col('--warn'),cT=col('--muted');
+ for(let s=0;s<26;s++){const x=4+s*q.gw;g.fillStyle=s===S.best?cB:cG;const yy=y(S.chi[s]);g.fillRect(x+q.gw*0.12,yy,q.gw*0.76,q.base-yy);
+  if(s===S.tryS){g.strokeStyle=col('--ink');g.strokeRect(x+q.gw*0.12-1.5,yy-1.5,q.gw*0.76+3,q.base-yy+2);}
+  g.fillStyle=cT;if(q.gw>=15||s%2===0)g.fillText(String(s),x+q.gw/2,q.base+14);}
+ dash(g,4,w-4,Math.round(y(37.65)),col('--okc'));
+ g.strokeStyle=col('--line');g.beginPath();g.moveTo(4,q.base+.5);g.lineTo(w-4,q.base+.5);g.stroke();}
+function showShift(){shiftCalc();
+ $('lockOut').value=S.lockS;$('tryOut').value=S.tryS;
+ $('strip').innerHTML=[...Array(26).keys()].map(j=>`<span>${L(j)}</span>`).join('')+[...Array(26).keys()].map(j=>`<span class="c">${L((j+S.lockS)%26)}</span>`).join('');
+ $('shiftLocked').textContent=S.locked;$('nLet').textContent=fmt(S.n);$('shiftIC').textContent=fmt(ic(S.cnt),3);
+ const c=S.chi[S.tryS],sv=$('slideVerdict');
+ sv.textContent=`Moved back ${S.tryS}: chi-square = ${fmt(c,1)}. `+(c<=37.65?'At or under 37.7, the 5% line for 25 df: it fits English.':'Over 37.7, the 5% line for 25 df: not English yet.');
+ sv.className='verdict '+(c<=37.65?'good':'wrong');
+ const bv=$('breakVerdict');bv.textContent=`Lowest bar: shift ${S.best}, chi-square ${fmt(S.chi[S.best],1)}`;bv.className='verdict '+(S.clear?'good':'doubt');
+ $('breakNext').textContent=`Next lowest: shift ${S.next} at ${fmt(S.chi[S.next],1)}. `+(S.clear?'A clear winner.':'Too close: read it and judge.');
+ $('breakNext').className='sub '+(S.clear?'':'wrong');
+ const bt=$('breakText');bt.textContent=shiftText(S.locked,-S.best);bt.className='box mono out '+(S.clear?'good':'doubt');
+ drawSlide();drawBreak();}
+
+// ---------- keyword code ----------
+function keyCalc(){S.klocked=keyText(S.msg,S.key,1);S.klet=letters(S.klocked);S.ics=icByLength(S.klet,12);S.auto=pickLength(S.ics);if(S.autoLen)S.pickLen=S.auto;
+ const r=findKey(S.klet,S.pickLen);S.found=r.key;S.colChi=r.chis;S.kback=keyText(S.klocked,S.found,-1);S.kok=S.kback===S.msg;}
+function drawLen(){const {g,w,h}=prep($('lenCv'));const base=h-22,top=10,right=92,gw=(w-8-right)/12,lo=0.02,hi=0.09;
+ const y=v=>base-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(base-top);
+ for(let len=1;len<=12;len++){const x=4+(len-1)*gw,yy=y(S.ics[len-1]);g.fillStyle=len===S.pickLen?col('--msg'):col('--gray');g.fillRect(x+gw*0.15,yy,gw*0.7,base-yy);
+  g.fillStyle=col('--muted');g.fillText(String(len),x+gw/2,base+14);}
+ dash(g,4,w-right+4,Math.round(y(0.0655)),col('--okc'));dash(g,4,w-right+4,Math.round(y(0.0385)),col('--muted'));
+ g.textAlign='left';g.fillStyle=col('--okc');g.fillText('English 0.066',w-right+8,y(0.0655)+4);g.fillStyle=col('--muted');g.fillText('random 0.038',w-right+8,y(0.0385)+4);
+ g.strokeStyle=col('--line');g.beginPath();g.moveTo(4,base+.5);g.lineTo(w-right+4,base+.5);g.stroke();}
+function showKey(){keyCalc();
+ $('pickLen').value=S.pickLen;$('pickOut').value=S.pickLen;
+ const lt=letters(S.msg).slice(0,24),kl=S.key.length;
+ $('keyCols').innerHTML=`<b>key</b><span>${lt.map((v,i)=>L(S.key[i%kl])).join(' ')}</span><b>plain</b><span>${lt.map(v=>L(v)).join(' ')}</span><b>locked</b><span class="locked">${lt.map((v,i)=>L((v+S.key[i%kl])%26)).join(' ')}</span>`;
+ $('keyLocked').textContent=S.klocked;$('keyIC').textContent=fmt(ic(counts(S.klocked)),3);
+ const n=S.pickLen,cells=f=>[...Array(n).keys()].map(f).join('');
+ $('colTbl').innerHTML=`<tr><th>column</th>${cells(i=>`<td>${i+1}</td>`)}</tr><tr><th>shift</th>${cells(i=>`<td>${S.found[i]}</td>`)}</tr><tr><th>letter</th>${cells(i=>`<td class="let">${L(S.found[i])}</td>`)}</tr><tr><th>chi-square</th>${cells(i=>`<td>${fmt(S.colChi[i],0)}</td>`)}</tr>`;
+ const kv=$('keyVerdict');kv.textContent=`Length ${n} (bar ${fmt(S.ics[n-1],3)}). Keyword found: ${S.found.map(L).join('')}. `+(S.kok?'It unlocks the message.':'Wrong: it stays locked.');kv.className='verdict '+(S.kok?'good':'wrong');
+ const kb=$('keyBack');kb.textContent=S.kback;kb.className='box mono out '+(S.kok?'good':'doubt');
+ drawLen();}
+
+// ---------- Enigma ----------
+const ROWS=['QWERTZUIO','ASDFGHJK','PYXCVBNML'];
+function buildEnigma(){
+ $('board').innerHTML=ROWS.map(r=>`<div class="r">${[...r].map(ch=>`<button type="button" data-k="${ch.charCodeAt(0)-65}" tabindex="-1">${ch}</button>`).join('')}</div>`).join('');
+ ['rot1','rot2','rot3'].forEach((id,i)=>{$(id).innerHTML=RNAME.map((nm,j)=>`<option value="${j+1}"${j===i?' selected':''}>${nm}</option>`).join('');});
+ $('rotors').innerHTML=[0,1,2].map(i=>`<div class="rotor"><span class="nm" id="rn${i}"></span><button type="button" data-turn="1" data-r="${i}" aria-label="Turn rotor ${i+1} forward">▲</button><div class="win mono" id="rw${i}">A</div><button type="button" data-turn="25" data-r="${i}" aria-label="Turn rotor ${i+1} back">▼</button></div>`).join('');}
+function clearTape(){tapeIn=[];tapeOut=[];lastPath=null;lastKey=-1;lastLamp=-1;}
+function groups(a){let o='';a.slice(-40).forEach((v,i)=>{o+=L(v)+((i%5===4)?' ':'');});return o;}
+function wholeCalc(){const m=new Enigma(en.order,en.start,en.plug);const locked=m.run(S.msg);m.reset();const back=m.run(locked);const cnt=counts(locked),chi=chiAll(cnt),b=best(chi);let same=0;
+ for(let i=0;i<S.msg.length;i++){const c=S.msg.charCodeAt(i);if(c>=65&&c<=90&&S.msg[i]===locked[i])same++;}
+ return {locked,back,ic:ic(cnt),chi:chi[b],shift:b,same,n:sum(cnt)};}
+function drawWire(){const {g,w,h}=prep($('wireCv'));const padL=44,x=c=>padL+(c+0.5)*(w-padL-6)/26;
+ const letY=h-8,plugB=h-26,plugT=h-48,gap=8,bandH=(plugT-34-3*gap)/3,refY=16;
+ const bT=[26,26+bandH+gap,26+2*(bandH+gap)],bB=bT.map(t=>t+bandH);
+ const cW=col('--wire'),cL=col('--line'),cM=col('--muted'),cI=col('--ink');
+ g.textAlign='left';g.fillStyle=cM;g.fillText('reflector B',2,refY+4);g.fillText('plugs',2,(plugT+plugB)/2+4);
+ for(let i=0;i<3;i++){g.strokeStyle=cL;g.strokeRect(padL-2+.5,bT[i]+.5,w-padL-4,bandH);g.fillStyle=cM;g.fillText(RNAME[en.order[i]-1],2,bT[i]+14);
+  g.fillStyle=col('--msg');g.font='800 18px "Libre Franklin",system-ui,sans-serif';g.fillText(L(en.pos[i]),6,bT[i]+bandH/2+14);g.font='12px "Libre Franklin",system-ui,sans-serif';
+  g.strokeStyle=cW;g.beginPath();const p=en.pos[i];for(let c=0;c<26;c++){const o=(en.fwd[i][(c+p)%26]-p+26)%26;g.moveTo(x(c),bB[i]);g.lineTo(x(o),bT[i]);}g.stroke();}
+ g.strokeStyle=cW;g.beginPath();for(let c=0;c<26;c++){g.moveTo(x(c),plugB);g.lineTo(x(en.plug[c]),plugT);}g.stroke();
+ g.textAlign='center';for(let c=0;c<26;c++){if(c===lastKey||c===lastLamp){g.fillStyle=c===lastLamp?col('--lamp'):'rgba(198,40,40,.18)';g.fillRect(x(c)-7,letY-12,14,16);g.fillStyle=c===lastLamp?'#000':col('--inc');}else g.fillStyle=cM;g.fillText(L(c),x(c),letY);}
+ if(!lastPath)return;const q=lastPath;g.lineWidth=2;g.lineJoin='round';
+ g.strokeStyle=col('--inc');g.beginPath();g.moveTo(x(q[0]),letY-13);g.lineTo(x(q[0]),plugB);g.lineTo(x(q[1]),plugT);
+ g.lineTo(x(q[1]),bB[2]);g.lineTo(x(q[2]),bT[2]);g.lineTo(x(q[2]),bB[1]);g.lineTo(x(q[3]),bT[1]);g.lineTo(x(q[3]),bB[0]);g.lineTo(x(q[4]),bT[0]);g.lineTo(x(q[4]),refY);g.stroke();
+ g.strokeStyle=col('--msg');g.beginPath();g.moveTo(x(q[4]),refY);g.lineTo(x(q[5]),refY);g.stroke();
+ g.strokeStyle=col('--outc');g.beginPath();g.moveTo(x(q[5]),refY);g.lineTo(x(q[5]),bT[0]);g.lineTo(x(q[6]),bB[0]);g.lineTo(x(q[6]),bT[1]);g.lineTo(x(q[7]),bB[1]);g.lineTo(x(q[7]),bT[2]);g.lineTo(x(q[8]),bB[2]);
+ g.lineTo(x(q[8]),plugT);g.lineTo(x(q[9]),plugB);g.lineTo(x(q[9]),letY-13);g.stroke();g.lineWidth=1;}
+function showEnigma(msgText){
+ for(let i=0;i<3;i++){$('rw'+i).textContent=L(en.pos[i]);$('rn'+i).textContent=RNAME[en.order[i]-1];}
+ $('board').querySelectorAll('button').forEach(b=>{const k=+b.dataset.k;b.classList.toggle('lit',k===lastLamp);b.classList.toggle('down',k===lastKey&&k!==lastLamp);});
+ $('tapeIn').textContent=groups(tapeIn);$('tapeOut').textContent=groups(tapeOut);
+ let self=0;tapeIn.forEach((v,i)=>{if(v===tapeOut[i])self++;});
+ $('enMsg').textContent=(msgText||(tapeIn.length?`${L(lastKey)} lit ${L(lastLamp)}. The rotors now show ${en.pos.map(L).join(' ')}.`:'Click a letter, or click the board and type.'))+(tapeIn.length?` No letter can light itself: ${self} of ${tapeIn.length} did.`:'');
+ const wh=wholeCalc();$('enWhole').textContent=showPlain?wh.back:wh.locked;$('enWhole').className='v mono out '+(showPlain?'good':'locked');
+ $('enWholeK').textContent=showPlain?'The locked text sent through again from the same start':'The message through the machine';$('enShow').textContent=showPlain?'Show it locked':'Show it unlocked';
+ $('enIC').textContent=fmt(wh.ic,3);$('enSame').textContent=`${wh.same} of ${fmt(wh.n)}`;$('enChi').textContent=fmt(wh.chi,1);
+ drawWire();}
+function press(k){lastPath=en.key(k);tapeIn.push(k);tapeOut.push(lastPath[9]);lastKey=k;lastLamp=lastPath[9];showEnigma();}
+function applyEnigma(){const order=['rot1','rot2','rot3'].map(id=>+$(id).value),st=letters($('enStart').value.toUpperCase()),pl=plugSet($('enPlugs').value);let err='';
+ if(new Set(order).size<3)err='Use three different rotors.';else if(st.length!==3)err='Use exactly three start letters, one for each rotor.';else if(!pl)err='Each plug joins two different letters, and a letter can be in one pair only.';
+ $('enErr').textContent=err;if(err)return;en.set(order,st,pl);clearTape();showEnigma();}
+
+// ---------- weigh the evidence ----------
+function banCalc(){S.blet=letters(shiftText(S.msg,S.lockS)).slice(0,60);S.brows=banRows(S.blet,S.blet.length);let peak=0;S.brows.forEach(r=>r.forEach(v=>{peak=Math.max(peak,v);}));
+ S.btop=10*peak>160?220:10*peak>100?160:100;S.bpass=0;for(let i=0;i<S.brows.length&&!S.bpass;i++)if(Math.max(...S.brows[i])>=2)S.bpass=i+1;if(S.banN>S.blet.length)S.banN=S.blet.length;}
+function drawBans(){const {g,w,h}=prep($('banCv'));const padL=40,x0=padL,x1=w-6,yT=10,yB=h-10,top=S.btop,nShow=Math.max(20,S.blet.length);
+ const X=i=>x0+i*(x1-x0)/nShow,Y=d=>yB-(Math.min(top,Math.max(-60,d))+60)/(top+60)*(yB-yT);
+ g.strokeStyle=col('--line');g.strokeRect(x0+.5,yT+.5,x1-x0,yB-yT);g.beginPath();g.moveTo(x0,Math.round(Y(0))+.5);g.lineTo(x1,Math.round(Y(0))+.5);g.stroke();
+ dash(g,x0,x1,Math.round(Y(20)),col('--okc'));
+ g.textAlign='right';g.fillStyle=col('--muted');g.fillText('+'+top,padL-5,yT+10);g.fillText('0',padL-5,Y(0)+4);g.fillText('−60',padL-5,yB);g.fillStyle=col('--okc');g.fillText('+20',padL-5,Y(20)+4);
+ g.textAlign='left';g.fillStyle=col('--muted');g.fillText('decibans',x0+6,yT+14);
+ const n=S.banN;if(!n)return;g.save();g.beginPath();g.rect(x0,yT,x1-x0,yB-yT);g.clip();
+ g.strokeStyle=col('--gray');for(let s=0;s<26;s++){g.beginPath();g.moveTo(X(0),Y(0));for(let i=0;i<n;i++)g.lineTo(X(i+1),Y(10*S.brows[i][s]));g.stroke();}
+ const ld=leadOf(S.brows[n-1]);g.strokeStyle=col('--bad');g.lineWidth=2.5;g.beginPath();g.moveTo(X(0),Y(0));for(let i=0;i<n;i++)g.lineTo(X(i+1),Y(10*S.brows[i][ld]));g.stroke();g.restore();}
+function drawWorth(){const {g,w,h}=prep($('worthCv'));const gw=(w-8)/26,top=16,bot=h-22,sc=(bot-top)/22.6,zero=top+5.3*sc;
+ for(let j=0;j<26;j++){const d=10*W[j],x=4+j*gw;g.fillStyle=d>=0?col('--okc'):col('--bad');if(d>=0)g.fillRect(x+gw*0.15,zero-d*sc,gw*0.7,d*sc);else g.fillRect(x+gw*0.15,zero,gw*0.7,-d*sc);
+  g.fillStyle=col('--ink');g.fillText(L(j),x+gw/2,h-6);}
+ g.strokeStyle=col('--muted');g.beginPath();g.moveTo(4,Math.round(zero)+.5);g.lineTo(w-4,Math.round(zero)+.5);g.stroke();
+ g.fillStyle=col('--muted');g.textAlign='left';g.fillText('E +5.2',4+5*gw+2,top+4);g.textAlign='right';g.fillText('Z −17.2',w-6-gw,bot-2);}
+function showBans(){banCalc();const n=S.banN,all=S.blet.length;$('banN').textContent=`${n} of ${all}`;
+ $('banStep').disabled=n>=all;
+ if(!n){$('banLead').textContent='–';$('banDb').textContent='–';$('banLR').textContent='–';$('banShare').textContent='–';
+  $('banRead').textContent='Nothing read yet: all 26 shifts stand at 0 decibans.';drawBans();return;}
+ const tot=S.brows[n-1],ld=leadOf(tot);let nx=-1;for(let s=0;s<26;s++)if(s!==ld&&(nx<0||tot[s]>tot[nx]))nx=s;
+ const share=100/sum(tot.map(v=>10**(v-tot[ld])));
+ $('banLead').textContent=ld;$('banDb').textContent=`${sgn(10*tot[ld],1)} decibans (${fmt(tot[ld],2)} bans)`;$('banLR').textContent=lrText(tot[ld]);
+ $('banShare').textContent=share>99.9?'over 99.9%':fmt(share,1)+'%';
+ const passed=S.bpass&&S.bpass<=n;
+ $('banRead').textContent=`Last letter read: ${L(S.blet[n-1])}. `+(passed?`Reached 20 decibans (100 to 1) at letter ${S.bpass}. `:'')+`Next: shift ${nx} at ${sgn(10*tot[nx],1)}.`;
+ drawBans();}
+
+// ---------- homophonic code ----------
+function homoCalc(){H.T=homoTable(H.key);H.locked=homoLock(S.msg,H.key);H.cnt=homoCounts(H.locked);H.sh=counts(shiftText(S.msg,3));
+ H.n=sum(H.sh);H.used=H.cnt.filter(v=>v>0).length;if(!H.own)H.input=H.locked;}
+function drawHomo(){const {g,w,h}=prep($('homoCv'));const mx=Math.max(1,...H.sh,...H.cnt);
+ const cA=col('--accent'),cB=col('--lock'),cI=col('--muted'),cL=col('--line');
+ const mid=Math.round(h*0.5),top1=18,base1=mid-22,top2=mid+18,base2=h-20,sc=Math.min(base1-top1,base2-top2)/mx;
+ g.textAlign='left';g.fillStyle=cA;g.fillText('Shift code: 26 letters',4,12);g.fillStyle=cB;g.fillText('Homophonic code: 100 codes, 00 to 99',4,mid+12);g.textAlign='center';
+ const gw=(w-8)/26;
+ for(let j=0;j<26;j++){const x=4+j*gw,hh=H.sh[j]*sc;g.fillStyle=cA;g.fillRect(x+gw*0.15,base1-hh,gw*0.7,hh);g.fillStyle=cI;g.fillText(L(j),x+gw/2,base1+14);}
+ const gw2=(w-8)/100;
+ for(let j=0;j<100;j++){const x=4+j*gw2,hh=H.cnt[j]*sc;g.fillStyle=cB;g.fillRect(x+gw2*0.1,base2-hh,Math.max(1,gw2*0.8),hh);}
+ g.fillStyle=cI;g.textAlign='left';g.fillText('00',4,base2+14);g.textAlign='right';g.fillText('99',w-4,base2+14);g.textAlign='center';[25,50,75].forEach(j=>g.fillText(two(j),4+(j+0.5)*gw2,base2+14));
+ g.strokeStyle=cL;g.beginPath();g.moveTo(4,base1+.5);g.lineTo(w-4,base1+.5);g.moveTo(4,base2+.5);g.lineTo(w-4,base2+.5);g.stroke();}
+function showHomo(){homoCalc();
+ let ta=0;for(let j=1;j<26;j++)if(H.sh[j]>H.sh[ta])ta=j;let tb=0;for(let j=1;j<100;j++)if(H.cnt[j]>H.cnt[tb])tb=j;
+ $('hShTop').textContent=`${L(ta)}, ${H.sh[ta]} of ${H.n}`;$('hHoTop').textContent=`code ${two(tb)}, ${H.cnt[tb]}`;
+ $('hShIC').textContent=fmt(ic(H.sh),4);$('hHoIC').textContent=fmt(ic(H.cnt),4);
+ $('homoLocked').textContent=H.locked;$('homoN').textContent=fmt(H.n);$('homoUsed').textContent=H.used;
+ if($('homoIn').value!==H.input)$('homoIn').value=H.input;
+ const back=homoUnlock(H.input,H.key);$('homoBack').textContent=back;
+ const v=$('homoVerdict');
+ if(H.own){v.className='verdict';v.textContent=back.length?`Your codes, read with key ${H.key}.`:'Type codes to read back.';}
+ else if(back===homoNorm(S.msg)){v.className='verdict good';v.textContent='Same as the message, letter for letter.';}
+ else{v.className='verdict wrong';v.textContent='Not the same as the message.';}
+ $('homoTbl').innerHTML='<tr><th>Letter</th><th>English</th><th>Codes</th></tr>'+H.T.pools.map((pl,k)=>`<tr><td class="let">${L(k)}</td><td>${fmt(100*P[k],1)}%</td><td class="mono" style="text-align:left;white-space:normal">${pl.map(two).join(' ')}</td></tr>`).join('');
+ drawHomo();}
+function setHomoKey(v){const k=Number(v);if(!/^[0-9]{1,4}$/.test(String(v).trim())||k<1||k>9999){$('homoErr').textContent='The key is a whole number from 1 to 9999.';return;}
+ $('homoErr').textContent='';H.key=k;$('homoKey').value=k;showHomo();}
+
+// ---------- wiring it up ----------
+function showAll(){showShift();showKey();showEnigma();showBans();H.own=false;showHomo();}
+function setMsg(raw,fromBox){const t=clean(raw);if(!letters(t).length){$('msgErr').textContent='The message needs at least one letter.';return;}
+ $('msgErr').textContent='';S.msg=t;if(!fromBox)$('msg').value=t;S.autoLen=true;S.banN=0;stopRun();showPlain=false;showAll();}
+function stopRun(){if(banTimer){clearInterval(banTimer);banTimer=0;$('banRun').textContent='Run';}}
+function setKey(raw){const k=letters(clean(raw));if(k.length<1||k.length>12){$('keyErr').textContent='The keyword needs 1 to 12 letters.';return;}
+ $('keyErr').textContent='';S.key=k;S.autoLen=true;showKey();}
+buildEnigma();
+$('msgChips').innerHTML=['A short note','Two sentences','A paragraph'].map((t,i)=>`<button type="button" data-i="${i}">${t}</button>`).join('');
+$('msgChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMsg(SAMPLES[+b.dataset.i]);});
+$('msg').addEventListener('input',e=>setMsg(e.target.value,true));
+$('msg').addEventListener('change',()=>{$('msg').value=S.msg;});
+$('lockS').addEventListener('input',e=>{S.lockS=+e.target.value;S.banN=0;stopRun();showShift();showBans();});
+$('tryS').addEventListener('input',e=>{S.tryS=+e.target.value;showShift();});
+$('breakCv').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect(),q=breakGeom(r.width,r.height),s=Math.floor((e.clientX-r.left-4)/q.gw);if(s>=0&&s<26){S.tryS=s;$('tryS').value=s;showShift();}});
+$('keyChips').innerHTML=['CRIME','TOOTH','EVIDENCE','STATISTICS','AB','A'].map(t=>`<button type="button">${t}</button>`).join('');
+$('keyChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('keyIn').value=b.textContent;setKey(b.textContent);}});
+$('keyIn').addEventListener('input',e=>setKey(e.target.value));
+$('pickLen').addEventListener('input',e=>{S.pickLen=+e.target.value;S.autoLen=false;showKey();});
+$('autoLen').addEventListener('click',()=>{S.autoLen=true;showKey();});
+$('lenCv').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect(),gw=(r.width-8-92)/12,len=Math.floor((e.clientX-r.left-4)/gw)+1;if(len>=1&&len<=12){S.pickLen=len;S.autoLen=false;showKey();}});
+$('board').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(+b.dataset.k);});
+$('board').addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.length===1?e.key.toUpperCase().charCodeAt(0)-65:-1;if(k>=0&&k<26){e.preventDefault();press(k);}});
+$('rotors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const st=en.pos.slice();st[+b.dataset.r]=(st[+b.dataset.r]+ +b.dataset.turn)%26;en.set(en.order,st,en.plug);$('enStart').value=st.map(L).join('');clearTape();showEnigma('Turning a rotor by hand starts a new message from there.');});
+['rot1','rot2','rot3'].forEach(id=>$(id).addEventListener('change',applyEnigma));
+$('enStart').addEventListener('input',applyEnigma);$('enPlugs').addEventListener('input',applyEnigma);
+$('enReset').addEventListener('click',()=>{en.reset();clearTape();showEnigma();});
+$('enUnlock').addEventListener('click',()=>{if(!tapeOut.length){showEnigma('Type some letters first.');return;}const back=tapeOut.slice();en.reset();clearTape();back.forEach(k=>{lastPath=en.key(k);tapeIn.push(k);tapeOut.push(lastPath[9]);lastKey=k;lastLamp=lastPath[9];});showEnigma('The lit letters went back in from the same start.');});
+$('enShow').addEventListener('click',()=>{showPlain=!showPlain;showEnigma();});
+$('banStep').addEventListener('click',()=>{stopRun();if(S.banN<S.blet.length){S.banN++;showBans();}});
+$('banReset').addEventListener('click',()=>{stopRun();S.banN=0;showBans();});
+$('banRun').addEventListener('click',()=>{if(banTimer){stopRun();return;}if(S.banN>=S.blet.length)S.banN=0;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){S.banN=S.blet.length;showBans();return;}
+ $('banRun').textContent='Stop';banTimer=setInterval(()=>{if(S.banN>=S.blet.length){stopRun();return;}S.banN++;showBans();},170);});
+$('homoKey').addEventListener('input',e=>setHomoKey(e.target.value));
+$('homoKey').addEventListener('change',()=>{$('homoKey').value=H.key;$('homoErr').textContent='';});
+$('homoDn').addEventListener('click',()=>setHomoKey(H.key>1?H.key-1:9999));
+$('homoUp').addEventListener('click',()=>setHomoKey(H.key<9999?H.key+1:1));
+$('homoIn').addEventListener('input',e=>{H.input=e.target.value.replace(/\s/g,' ');H.own=H.input!==H.locked;showHomo();});
+$('homoReset').addEventListener('click',()=>{H.own=false;showHomo();});
+$('msg').value=S.msg;
+showAll();drawWorth();
+const redraw=()=>{drawSlide();drawBreak();drawLen();drawWire();drawBans();drawWorth();drawHomo();};
+const ro=new ResizeObserver(redraw);['slideCv','lenCv','wireCv','banCv','worthCv','homoCv'].forEach(id=>ro.observe($(id)));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+
+// ---------- a hook for checking this page against the PC model ----------
+window.CipherLab1={clean,letters,counts,shiftText,keyText,chiAll,best,second,ic,icByLength,pickLength,findKey,Enigma,plugSet,banRows,leadOf,lrText,SAMPLES,P,W,homoPools,homoTable,homoLock,homoUnlock,homoNorm,homoCounts};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2635 @@
+// CipherLab1_Claude -- old codes, and how counting letters breaks them
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side only: no CAS calls.
+// Version 1.01, 20 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CipherLab1_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog.
+//
+// Part 1 of CipherLab. Three codes people once trusted, and what
+// counting letters does to each. The main menu offers:
+//   1. Choose the message: three are built in, or type your own.
+//   2. Shift Code: every letter moves the same number of places along
+//      the alphabet. Three views:
+//        Lock    the plain words and the locked text
+//        Slide   the letter counts beside English; slide them with the
+//                arrow keys until the two shapes match, and watch
+//                chi-square fall
+//        Break   chi-square for all 26 shifts at once; the lowest bar is
+//                the calculator's answer, and it says when that bar is
+//                too close to the next one to trust
+//   3. Keyword Code: the letters of a keyword are the shifts, used in
+//      turn, so the letter counts flatten out. Three views:
+//        Lock    key letter, plain letter and code letter in columns
+//        Length  the index of coincidence for keyword lengths 1 to 12
+//        Break   chi-square on each column finds the keyword
+//   4. Enigma: three turning rotors and a reflector. Tap a letter, or
+//      press the key that carries it, and a lamp lights. Wiring shows
+//      the path of the current through the rotors. Message sends the
+//      whole message through: the letter counts give nothing away.
+//   5. Weigh the Evidence: Turing's bans. A locked message is read one
+//      letter at a time. For each of the 26 shifts the program adds
+//      the log of how much more likely that letter is under the shift
+//      than by chance.
+//   6. Homophonic Code: the 100 codes 00 to 99 are dealt out to the
+//      letters in proportion to English (E gets 12, Z gets 1), and each
+//      letter is locked as one of its own codes, picked at random.
+//        Pools   the table: each letter and its codes; Left, Right
+//                change the key
+//        Lock    the plain words and the codes
+//        Unlock  the codes read back with the table, or codes you type
+//                (a dot or a / between words)
+//        Counts  the shift code's letter counts beside the homophonic
+//                code's 100 counts, on one scale: a spike against a
+//                nearly flat row
+//   7. About Old Codes: plain explanation, twelve pages, with a fair
+//      warning and books for further reading.
+//
+// This Lab teaches how codes are broken. None of its codes keeps a
+// real secret: the calculator breaks the first two by counting letters.
+//
+// Limits: a message of up to 450 characters. Only the letters A to Z
+// are changed; spaces, digits and punctuation pass through as they
+// are. Keyword: 1 to 12 letters. Enigma: rotors I to V, reflector B,
+// ring settings fixed at A, up to 13 plug pairs. Weigh the Evidence
+// reads the first 60 letters. Homophonic Code: keys 1 to 9999; capitals
+// and small letters lock the same, and codes read back as capitals.
+//
+// Results left for later use from Home:
+//   C1_Text    the message in plain words
+//   C1_Locked  the message as last locked
+//   C1_Counts  the 26 letter counts of C1_Locked, A to Z
+//   C1_Chi     chi-square for each shift, 0 to 25, from the last Break
+//   C1_Shift   the shift the last Break picked
+//   C1_Key     the keyword the last keyword Break picked
+//   C1_IC      the index of coincidence of C1_Locked
+//   C1_Bans    the bans of evidence for the leading shift where the
+//              last weighing stopped
+//   C1_Homo    the message as last locked with the homophonic code
+//   C1_HCounts how often each code 00 to 99 appears in C1_Homo
+
+EXPORT C1_Text:="";
+EXPORT C1_Locked:="";
+EXPORT C1_Counts:={};
+EXPORT C1_Chi:={};
+EXPORT C1_Shift:=0;
+EXPORT C1_Key:="";
+EXPORT C1_IC:=0;
+EXPORT C1_Bans:=0;
+EXPORT C1_Homo:="";
+EXPORT C1_HCounts:={};
+
+// Kept while the program runs (not seen from Home).
+LOCAL c1EngP, c1BanL, c1WidL, c1W2L, c1W3L, c1W5L;
+LOCAL c1LockS, c1KeyL, c1TapX, c1TapY, c1KbL, c1PassAt;
+LOCAL c1BanTop;
+LOCAL c1RotL, c1StartL, c1PosL, c1PlugL, c1PlugS;
+LOCAL c1FwdL, c1BckL, c1NotchL, c1ReflL;
+LOCAL c1HKey, c1HNum, c1HPool, c1HTab, c1HX0;
+
+C1Fmt(numVal);
+C1FmtD(numVal, nDec);
+C1Sgn(numVal, nDec);
+C1Sample(sNo);
+C1Clean(txtS);
+C1Total(numL);
+C1ShiftL(codeL, kV);
+C1KeyCode(codeL, keyL, dirV);
+C1CountL(codeL);
+C1ChiAt(cntL, nLet, tryS);
+C1ChiL(cntL);
+C1Best(chiL);
+C1Next(chiL, bestS);
+C1ICof(cntL);
+C1OnlyLet(codeL);
+C1IcByLen(letL, maxLen);
+C1PickLen(icL);
+C1FindKey(letL, lenV);
+C1KeyName(keyL);
+C1EnSetup();
+C1EnStep();
+C1EnPath(inC);
+C1EnText(codeL);
+C1PlugSet(txtS);
+C1RotName();
+C1PosName(posL);
+C1PlugName();
+C1PlugShort(maxP);
+C1KeyLetter(kc);
+C1Lead(totL);
+C1OddsTxt(bansV);
+C1HPools();
+C1HTable(keyV);
+C1HTwo(cV);
+C1HInt(numVal);
+C1HLock(codeL);
+C1HCodes(txtS);
+C1HUnlock(txtS);
+C1HNorm(codeL);
+C1HCount(txtS);
+C1HIC(cntL);
+C1Title(titleTxt);
+C1Bar(keyNames, hiNo);
+C1Wait();
+C1Pause(msV);
+C1TextW(txtS);
+C1Mid(txtS, cx, yTop, colr);
+C1Let(chCode, cx, yTop, fontNo, colr);
+C1Lines(codeL, maxPx);
+C1Box(lineL, topLn, yTop, nRows, colr);
+C1Strip(yTop, kV);
+C1PickText();
+C1Init();
+C1Splash();
+C1DrawLock(linesA, linesB, topLn);
+C1DrawSlide(cntL, nLet, tryS);
+C1BreakBar(ss, chiV, hiV, colr);
+C1BreakFrame(hiV);
+C1ShiftScr();
+C1DrawKLock(plainL, lockL, linesB, topLn);
+C1DrawKLen(icL, pickLen);
+C1DrawKBreak(foundL, chiCL, pickLen, linesU, topLn, okV);
+C1KeyScr();
+C1EnTape(inL, outL, yTop);
+C1EnMachine(inL, outL, selR, lampC, keyC, msgS);
+C1EnWiring(pathL, inL, outL);
+C1BoardHit(viewNo);
+C1EnSet();
+C1EnTextPage();
+C1EnigmaScr();
+C1BanSeg(xa, dbA, xb, dbB, colr, thickV);
+C1BanDraw(letL, nRead, nShow);
+C1BanRead(letL, nRead, nAll, totL);
+C1BanTable();
+C1BansScr();
+C1HDrawLock(linesA, linesB, topLn, nLet, usedN);
+C1HDrawPools(topP);
+C1HDrawUnlock(linesC, linesR, topLn, ownV, sameV);
+C1HDrawCounts(shCnt, hCnt);
+C1HomoScr();
+C1About();
+
+// ---------------------------------------------------------------
+// C1Fmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+C1Fmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// C1FmtD: a number with a fixed number of decimal places.
+C1FmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+C1Fmt(wholeP)+fracS; END;
+  RETURN C1Fmt(wholeP)+fracS;
+END;
+
+// C1Sgn: like C1FmtD, with a plus sign on numbers above zero.
+C1Sgn(numVal, nDec)
+BEGIN
+  IF numVal>0 THEN RETURN "+"+C1FmtD(numVal,nDec); END;
+  RETURN C1FmtD(numVal,nDec);
+END;
+
+// C1Sample: the three built-in messages.
+C1Sample(sNo)
+BEGIN
+  IF sNo==1 THEN RETURN "MEET AT NOON BY THE OLD COURTHOUSE STEPS"; END;
+  IF sNo==2 THEN
+    RETURN "THE JURY HEARD THAT THE BITE MARK COULD NOT BE TIED TO ONE PERSON. "+"A MATCH THAT SOUNDS CERTAIN IS NOT THE SAME AS A MATCH THAT HAS BEEN MEASURED.";
+  END;
+  RETURN "THE EXAMINER COMPARED THE DENTAL RECORDS WITH THE REMAINS FOUND NEAR THE RIVER. "+"THE NUMBER OF MATCHING FEATURES WAS TOO GREAT TO BE THE RESULT OF CHANCE ALONE, "+"SO THE REPORT STATED HOW STRONGLY THE EVIDENCE SUPPORTED THE IDENTIFICATION. "+"A CAREFUL WITNESS DOES NOT SAY THAT A MATCH IS CERTAIN. THE WITNESS SAYS HOW MUCH "+"MORE LIKELY THE EVIDENCE IS IF THE RECORDS BELONG TO THE SAME PERSON THAN IF THEY DO NOT.";
+END;
+
+// C1Clean: capital letters only, plain keyboard characters, at most
+// 450 characters.
+C1Clean(txtS)
+BEGIN
+  LOCAL codeL, outL, kk, ch, nOut;
+  IF DIM(txtS)==0 THEN RETURN ""; END;
+  codeL:=ASC(txtS);
+  outL:={}; nOut:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=97 AND ch<=122 THEN ch:=ch-32; END;
+    IF ch<32 OR ch>126 THEN ch:=32; END;
+    IF nOut<450 THEN nOut:=nOut+1; outL(nOut):=ch; END;
+  END;
+  RETURN CHAR(outL);
+END;
+
+// C1Total: the sum of a list of numbers.
+C1Total(numL)
+BEGIN
+  LOCAL kk, tot;
+  tot:=0;
+  FOR kk FROM 1 TO SIZE(numL) DO tot:=tot+numL(kk); END;
+  RETURN tot;
+END;
+
+// ---------------------------------------------------------------
+// The codes. A message is handled as a list of character codes
+// (A is 65, Z is 90). Only the letters are changed.
+
+// C1ShiftL: the shift code. kV places along the alphabet; a negative
+// kV moves back.
+C1ShiftL(codeL, kV)
+BEGIN
+  LOCAL outL, kk, ch;
+  outL:=codeL;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=65 AND ch<=90 THEN outL(kk):=65+((ch-65+kV+260) MOD 26); END;
+  END;
+  RETURN outL;
+END;
+
+// C1KeyCode: the keyword code. keyL holds the keyword as shifts (A is
+// 0). dirV 1 locks, -1 unlocks. Only letters use up a key letter.
+C1KeyCode(codeL, keyL, dirV)
+BEGIN
+  LOCAL outL, kk, ch, jj, nKey;
+  outL:=codeL;
+  jj:=0;
+  nKey:=SIZE(keyL);
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=65 AND ch<=90 THEN
+      outL(kk):=65+((ch-65+dirV*keyL((jj MOD nKey)+1)+26) MOD 26);
+      jj:=jj+1;
+    END;
+  END;
+  RETURN outL;
+END;
+
+// C1CountL: how many A, B, ..., Z a message holds.
+C1CountL(codeL)
+BEGIN
+  LOCAL cntL, kk, ch;
+  cntL:=MAKELIST(0,kk,1,26,1);
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=65 AND ch<=90 THEN cntL(ch-64):=cntL(ch-64)+1; END;
+  END;
+  RETURN cntL;
+END;
+
+// C1ChiAt: chi-square of the letter counts against English, if the
+// message was locked with shift tryS. The count of the code letter
+// that stands for plain letter jj is compared with what English expects.
+C1ChiAt(cntL, nLet, tryS)
+BEGIN
+  LOCAL jj, tot, expV, obsV;
+  tot:=0;
+  FOR jj FROM 1 TO 26 DO
+    obsV:=cntL(((jj-1+tryS) MOD 26)+1);
+    expV:=nLet*c1EngP(jj);
+    tot:=tot+(obsV-expV)^2/expV;
+  END;
+  RETURN tot;
+END;
+
+// C1ChiL: chi-square for every shift, 0 to 25.
+C1ChiL(cntL)
+BEGIN
+  LOCAL chiL, ss, nLet;
+  nLet:=C1Total(cntL);
+  chiL:=MAKELIST(0,ss,1,26,1);
+  IF nLet==0 THEN RETURN chiL; END;
+  FOR ss FROM 0 TO 25 DO
+    chiL(ss+1):=C1ChiAt(cntL,nLet,ss);
+  END;
+  RETURN chiL;
+END;
+
+// C1Best: the shift (0 to 25) with the smallest chi-square.
+C1Best(chiL)
+BEGIN
+  LOCAL ss, bestS;
+  bestS:=0;
+  FOR ss FROM 1 TO 25 DO
+    IF chiL(ss+1)<chiL(bestS+1) THEN bestS:=ss; END;
+  END;
+  RETURN bestS;
+END;
+
+// C1Next: the shift with the second smallest chi-square.
+C1Next(chiL, bestS)
+BEGIN
+  LOCAL ss, nextS;
+  nextS:=-1;
+  FOR ss FROM 0 TO 25 DO
+    IF ss<>bestS THEN
+      IF nextS<0 THEN
+        nextS:=ss;
+      ELSE
+        IF chiL(ss+1)<chiL(nextS+1) THEN nextS:=ss; END;
+      END;
+    END;
+  END;
+  RETURN nextS;
+END;
+
+// C1ICof: the index of coincidence, the chance that two letters drawn
+// from the text (without putting the first back) are the same letter.
+C1ICof(cntL)
+BEGIN
+  LOCAL nLet, jj, tot;
+  nLet:=C1Total(cntL);
+  IF nLet<2 THEN RETURN 0; END;
+  tot:=0;
+  FOR jj FROM 1 TO 26 DO tot:=tot+cntL(jj)*(cntL(jj)-1); END;
+  RETURN tot/(nLet*(nLet-1));
+END;
+
+// C1OnlyLet: the letters of a message as numbers, A = 0 to Z = 25.
+C1OnlyLet(codeL)
+BEGIN
+  LOCAL letL, kk, ch, nL;
+  letL:={}; nL:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=65 AND ch<=90 THEN nL:=nL+1; letL(nL):=ch-65; END;
+  END;
+  RETURN letL;
+END;
+
+// C1IcByLen: for each keyword length 1 to maxLen, deal the letters
+// into that many columns and average the columns' indexes of coincidence.
+C1IcByLen(letL, maxLen)
+BEGIN
+  LOCAL icL, lenV, cc, kk, cntL, nLet;
+  LOCAL sumIc, nCol;
+  LOCAL tot, jj;
+  nLet:=SIZE(letL);
+  icL:=MAKELIST(0,kk,1,maxLen,1);
+  FOR lenV FROM 1 TO maxLen DO
+    sumIc:=0;
+    FOR cc FROM 1 TO lenV DO
+      cntL:=MAKELIST(0,kk,1,26,1);
+      nCol:=0;
+      FOR kk FROM cc TO nLet STEP lenV DO
+        cntL(letL(kk)+1):=cntL(letL(kk)+1)+1;
+        nCol:=nCol+1;
+      END;
+      IF nCol>1 THEN
+        tot:=0;
+        FOR jj FROM 1 TO 26 DO tot:=tot+cntL(jj)*(cntL(jj)-1); END;
+        sumIc:=sumIc+tot/(nCol*(nCol-1));
+      END;
+    END;
+    icL(lenV):=sumIc/lenV;
+  END;
+  RETURN icL;
+END;
+
+// C1PickLen: the shortest length whose bar is within 0.006 of the tallest.
+C1PickLen(icL)
+BEGIN
+  LOCAL kk, topV;
+  topV:=0;
+  FOR kk FROM 1 TO SIZE(icL) DO topV:=MAX(topV,icL(kk)); END;
+  FOR kk FROM 1 TO SIZE(icL) DO
+    IF icL(kk)>=topV-0.006 THEN RETURN kk; END;
+  END;
+  RETURN 1;
+END;
+
+// C1FindKey: each column of a keyword code is a shift code, so the
+// chi-square attack is run on each column.
+// Returns {the shifts found, the chi-square of each}.
+C1FindKey(letL, lenV)
+BEGIN
+  LOCAL keyL, chiCL, cc, kk, cntL, chiL;
+  LOCAL bestS;
+  keyL:=MAKELIST(0,kk,1,lenV,1);
+  chiCL:=MAKELIST(0,kk,1,lenV,1);
+  FOR cc FROM 1 TO lenV DO
+    cntL:=MAKELIST(0,kk,1,26,1);
+    FOR kk FROM cc TO SIZE(letL) STEP lenV DO
+      cntL(letL(kk)+1):=cntL(letL(kk)+1)+1;
+    END;
+    chiL:=C1ChiL(cntL);
+    bestS:=C1Best(chiL);
+    keyL(cc):=bestS;
+    chiCL(cc):=chiL(bestS+1);
+  END;
+  RETURN {keyL,chiCL};
+END;
+
+// C1KeyName: a list of shifts as a word ({2,17,8,12,4} -> "CRIME").
+C1KeyName(keyL)
+BEGIN
+  LOCAL outL, kk;
+  IF SIZE(keyL)==0 THEN RETURN ""; END;
+  outL:=keyL;
+  FOR kk FROM 1 TO SIZE(keyL) DO outL(kk):=65+keyL(kk); END;
+  RETURN CHAR(outL);
+END;
+
+// ---------------------------------------------------------------
+// Enigma. Rotor wirings and turnover letters are those of the German
+// service machine (rotors I to V, reflector B). c1FwdL and c1BckL hold
+// the three rotors in use, left to right, 26 numbers each.
+
+C1EnSetup()
+BEGIN
+  LOCAL wireL, notL, rr, kk, cdL;
+  wireL:={"EKMFLGDQVZNTOWYHXUSPAIBRCJ","AJDKSIRUXBLHWTMCQGZNPYFVOE","BDFHJLCPRTXVZNYEIWGAKMUSQO","ESOVPZJAYQUIRHXLNFTGKDCMWB","VZBRGITYUPSDNHLXAWMJQOFECK"};
+  // a rotor carries the next one along as it leaves Q, E, V, J or Z
+  notL:={16,4,21,9,25};
+  c1FwdL:=MAKELIST(0,kk,1,78,1);
+  c1BckL:=MAKELIST(0,kk,1,78,1);
+  c1NotchL:={0,0,0};
+  FOR rr FROM 1 TO 3 DO
+    cdL:=ASC(wireL(c1RotL(rr)));
+    FOR kk FROM 1 TO 26 DO
+      c1FwdL((rr-1)*26+kk):=cdL(kk)-65;
+      c1BckL((rr-1)*26+cdL(kk)-64):=kk-1;
+    END;
+    c1NotchL(rr):=notL(c1RotL(rr));
+  END;
+  cdL:=ASC("YRUHQSLDPXNGOKMIEBFZCWVJAT");
+  c1ReflL:=MAKELIST(0,kk,1,26,1);
+  FOR kk FROM 1 TO 26 DO c1ReflL(kk):=cdL(kk)-65; END;
+END;
+
+// C1EnStep: turns the rotors, as a key press does before the current
+// flows. The right rotor always turns. The middle rotor turns when the
+// right one leaves its turnover letter, and also when it sits on its
+// own turnover letter (the "double step"); then the left rotor turns too.
+C1EnStep()
+BEGIN
+  LOCAL lP, mP, rP;
+  lP:=c1PosL(1); mP:=c1PosL(2); rP:=c1PosL(3);
+  IF mP==c1NotchL(2) THEN
+    lP:=(lP+1) MOD 26;
+    mP:=(mP+1) MOD 26;
+  ELSE
+    IF rP==c1NotchL(3) THEN mP:=(mP+1) MOD 26; END;
+  END;
+  rP:=(rP+1) MOD 26;
+  c1PosL:={lP,mP,rP};
+END;
+
+// C1EnPath: the ten stops of one letter (0 to 25) on its way through:
+// key, plug, right rotor, middle, left, reflector, left, middle, right,
+// plug (the lamp). The rotors must already have turned.
+C1EnPath(inC)
+BEGIN
+  LOCAL pathL, cc, rr, pp, kk;
+  cc:=inC;
+  pathL:=MAKELIST(0,kk,1,10,1);
+  pathL(1):=cc;
+  cc:=c1PlugL(cc+1);
+  pathL(2):=cc;
+  FOR kk FROM 1 TO 3 DO
+    rr:=4-kk;
+    pp:=c1PosL(rr);
+    cc:=(c1FwdL((rr-1)*26+((cc+pp) MOD 26)+1)-pp+26) MOD 26;
+    pathL(2+kk):=cc;
+  END;
+  cc:=c1ReflL(cc+1);
+  pathL(6):=cc;
+  FOR rr FROM 1 TO 3 DO
+    pp:=c1PosL(rr);
+    cc:=(c1BckL((rr-1)*26+((cc+pp) MOD 26)+1)-pp+26) MOD 26;
+    pathL(6+rr):=cc;
+  END;
+  cc:=c1PlugL(cc+1);
+  pathL(10):=cc;
+  RETURN pathL;
+END;
+
+// C1EnText: sends a whole message through, from where the rotors stand.
+C1EnText(codeL)
+BEGIN
+  LOCAL outL, kk, ch, pL;
+  outL:=codeL;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=65 AND ch<=90 THEN
+      C1EnStep();
+      pL:=C1EnPath(ch-65);
+      outL(kk):=65+pL(10);
+    END;
+  END;
+  RETURN outL;
+END;
+
+// C1PlugSet: reads plug pairs such as "AB CD". Returns 26 numbers
+// (each letter's partner, or itself), or {} if a letter is used twice.
+C1PlugSet(txtS)
+BEGIN
+  LOCAL cdL, letL, kk, ch, outL, aa;
+  LOCAL bb, nL;
+  outL:=MAKELIST(kk-1,kk,1,26,1);
+  letL:={}; nL:=0;
+  IF DIM(txtS)>0 THEN
+    cdL:=ASC(txtS);
+    FOR kk FROM 1 TO SIZE(cdL) DO
+      ch:=cdL(kk);
+      IF ch>=97 AND ch<=122 THEN ch:=ch-32; END;
+      IF ch>=65 AND ch<=90 THEN nL:=nL+1; letL(nL):=ch-65; END;
+    END;
+  END;
+  IF (nL MOD 2)==1 OR nL>26 THEN RETURN {}; END;
+  FOR kk FROM 1 TO nL/2 DO
+    aa:=letL(2*kk-1); bb:=letL(2*kk);
+    IF aa==bb OR outL(aa+1)<>aa OR outL(bb+1)<>bb THEN RETURN {}; END;
+    outL(aa+1):=bb;
+    outL(bb+1):=aa;
+  END;
+  RETURN outL;
+END;
+
+// C1RotName: the rotors in use, such as "I II III".
+C1RotName()
+BEGIN
+  LOCAL nameL;
+  nameL:={"I","II","III","IV","V"};
+  RETURN nameL(c1RotL(1))+" "+nameL(c1RotL(2))+" "+nameL(c1RotL(3));
+END;
+
+// C1PosName: three rotor positions as letters, such as "A A B".
+C1PosName(posL)
+BEGIN
+  RETURN CHAR(65+posL(1))+" "+CHAR(65+posL(2))+" "+CHAR(65+posL(3));
+END;
+
+// C1PlugName: the plug pairs as text, or "none".
+C1PlugName()
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 0 TO 25 DO
+    IF c1PlugL(kk+1)>kk THEN
+      IF DIM(outS)>0 THEN outS:=outS+" "; END;
+      outS:=outS+CHAR(65+kk)+CHAR(65+c1PlugL(kk+1));
+    END;
+  END;
+  IF DIM(outS)==0 THEN RETURN "none"; END;
+  RETURN outS;
+END;
+
+// C1PlugShort: the plug pairs for a tight space: at most maxP pairs,
+// then how many more there are, such as "AB CD EF +7".
+C1PlugShort(maxP)
+BEGIN
+  LOCAL outS, kk, nP;
+  outS:=""; nP:=0;
+  FOR kk FROM 0 TO 25 DO
+    IF c1PlugL(kk+1)>kk THEN
+      nP:=nP+1;
+      IF nP<=maxP THEN
+        IF DIM(outS)>0 THEN outS:=outS+" "; END;
+        outS:=outS+CHAR(65+kk)+CHAR(65+c1PlugL(kk+1));
+      END;
+    END;
+  END;
+  IF nP==0 THEN RETURN "none"; END;
+  IF nP>maxP THEN outS:=outS+" +"+C1Fmt(nP-maxP); END;
+  RETURN outS;
+END;
+
+// C1KeyLetter: the letter (0 to 25) printed on a calculator key, or -1.
+// A to E are keys 14 to 18, F to O 20 to 29, P to T 31 to 35,
+// U to X 37 to 40, Y is 42 and Z is 43.
+C1KeyLetter(kc)
+BEGIN
+  IF kc>=14 AND kc<=18 THEN RETURN kc-14; END;
+  IF kc>=20 AND kc<=29 THEN RETURN kc-15; END;
+  IF kc>=31 AND kc<=35 THEN RETURN kc-16; END;
+  IF kc>=37 AND kc<=40 THEN RETURN kc-17; END;
+  IF kc==42 THEN RETURN 24; END;
+  IF kc==43 THEN RETURN 25; END;
+  RETURN -1;
+END;
+
+// C1Lead: the shift (0 to 25) with the largest total.
+C1Lead(totL)
+BEGIN
+  LOCAL ss, leadS;
+  leadS:=0;
+  FOR ss FROM 1 TO 25 DO
+    IF totL(ss+1)>totL(leadS+1) THEN leadS:=ss; END;
+  END;
+  RETURN leadS;
+END;
+
+// C1OddsTxt: bans as a likelihood ratio in words: 2 bans is "100 to 1",
+// and -1.5 bans is "1 to 32".
+C1OddsTxt(bansV)
+BEGIN
+  IF bansV>=6 THEN RETURN "over a million to 1"; END;
+  IF bansV>=0 THEN RETURN C1Fmt(ROUND(10^bansV,0))+" to 1"; END;
+  IF bansV>-6 THEN RETURN "1 to "+C1Fmt(ROUND(10^(-bansV),0)); END;
+  RETURN "under 1 to a million";
+END;
+
+// ---------------------------------------------------------------
+// The homophonic code. The 100 codes 00 to 99 are dealt out to the
+// letters in proportion to English: E gets 12, Z gets 1. Each letter is
+// then locked as one of its own codes, picked at random, so each code
+// turns up about 1 time in 100 and the counts come out nearly flat.
+
+// C1HPools: how many codes each letter gets. Every letter gets at least
+// one; the codes left over go to the letters with the largest
+// remainders (a tie goes to the earlier letter). Whole numbers only, so
+// the PC model and the web page deal out the same pools.
+C1HPools()
+BEGIN
+  LOCAL engL, totV, flL, remL, nL, kk;
+  LOCAL extra, best;
+  engL:={8167,1492,2782,4253,12702,2228,2015,6094,6966,153,772,4025,2406,6749,7507,1929,95,5987,6327,9056,2758,978,2360,150,1974,74};
+  totV:=C1Total(engL);
+  flL:=MAKELIST(0,kk,1,26,1);
+  remL:=flL;
+  nL:=flL;
+  FOR kk FROM 1 TO 26 DO
+    flL(kk):=IP(100*engL(kk)/totV);
+    remL(kk):=100*engL(kk)-flL(kk)*totV;
+    nL(kk):=MAX(1,flL(kk));
+  END;
+  extra:=100-C1Total(nL);
+  WHILE extra>0 DO
+    best:=0;
+    FOR kk FROM 1 TO 26 DO
+      IF flL(kk)>=1 AND remL(kk)>=0 THEN
+        IF best==0 THEN
+          best:=kk;
+        ELSE
+          IF remL(kk)>remL(best) THEN best:=kk; END;
+        END;
+      END;
+    END;
+    IF best==0 THEN
+      extra:=0;
+    ELSE
+      nL(best):=nL(best)+1;
+      remL(best):=-1;
+      extra:=extra-1;
+    END;
+  END;
+  RETURN nL;
+END;
+
+// C1HTable: the table for one key. The codes 00 to 99 are shuffled by a
+// small random-number rule started from the key (x becomes 75x + 74,
+// mod 65537), then dealt out in turn: A gets the first 8, B the next 1,
+// and so on. Leaves each letter's codes in c1HPool, the letter of each
+// code in c1HTab, and the rule's last number in c1HX0, where locking
+// goes on from.
+C1HTable(keyV)
+BEGIN
+  LOCAL deckL, xV, ii, jj, tV, posV;
+  LOCAL kk, oneL, mm;
+  deckL:=MAKELIST(kk-1,kk,1,100,1);
+  xV:=keyV;
+  FOR ii FROM 100 DOWNTO 2 DO
+    xV:=(75*xV+74) MOD 65537;
+    jj:=(xV MOD ii)+1;
+    tV:=deckL(ii);
+    deckL(ii):=deckL(jj);
+    deckL(jj):=tV;
+  END;
+  c1HPool:={};
+  c1HTab:=MAKELIST(0,kk,1,100,1);
+  posV:=0;
+  FOR kk FROM 1 TO 26 DO
+    oneL:={};
+    FOR mm FROM 1 TO c1HNum(kk) DO oneL(mm):=deckL(posV+mm); END;
+    oneL:=SORT(oneL);
+    c1HPool(kk):=oneL;
+    FOR mm FROM 1 TO SIZE(oneL) DO c1HTab(oneL(mm)+1):=kk; END;
+    posV:=posV+c1HNum(kk);
+  END;
+  c1HX0:=xV;
+  c1HKey:=keyV;
+  RETURN 0;
+END;
+
+// C1HTwo: a code as two digits.
+C1HTwo(cV)
+BEGIN
+  IF cV<10 THEN RETURN "0"+C1Fmt(cV); END;
+  RETURN C1Fmt(cV);
+END;
+
+// C1HInt: a whole number with no commas, for keys.
+C1HInt(numVal)
+BEGIN
+  LOCAL wk, outS;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outS:="";
+  WHILE wk>0 DO
+    outS:=CHAR(48+(wk MOD 10))+outS;
+    wk:=IP(wk/10);
+  END;
+  RETURN outS;
+END;
+
+// C1HLock: locks a message (a list of character codes) with the table
+// C1HTable made. Each letter, capital or small, becomes one of its
+// codes, picked by the same rule going on; a run of anything else
+// between two letters becomes one /. Returns the codes as text.
+C1HLock(codeL)
+BEGIN
+  LOCAL outS, xV, kk, ch, gapV, poolL, nTok;
+  outS:=""; xV:=c1HX0; gapV:=0; nTok:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=97 AND ch<=122 THEN ch:=ch-32; END;
+    IF ch>=65 AND ch<=90 THEN
+      IF gapV==1 AND nTok>0 THEN outS:=outS+" /"; END;
+      gapV:=0;
+      xV:=(75*xV+74) MOD 65537;
+      poolL:=c1HPool(ch-64);
+      IF nTok>0 THEN outS:=outS+" "; END;
+      outS:=outS+C1HTwo(poolL((xV MOD SIZE(poolL))+1));
+      nTok:=nTok+1;
+    ELSE
+      gapV:=1;
+    END;
+  END;
+  RETURN outS;
+END;
+
+// C1HCodes: reads a text of codes, split at spaces. Gives a list: the
+// code (0 to 99) for a group of one or two digits, -1 for a / or a dot
+// (a word break; the dot is easier to type on the calculator), and -2
+// for anything else.
+C1HCodes(txtS)
+BEGIN
+  LOCAL cdL, kk, ch, tokL, nT, outL;
+  LOCAL okV, vV, nn;
+  outL:={};
+  IF DIM(txtS)==0 THEN RETURN outL; END;
+  cdL:=ASC(txtS+" ");
+  tokL:={}; nT:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch==32 THEN
+      IF nT>0 THEN
+        IF nT==1 AND (tokL(1)==47 OR tokL(1)==46) THEN
+          outL(SIZE(outL)+1):=-1;
+        ELSE
+          okV:=1; vV:=0;
+          IF nT>2 THEN okV:=0; END;
+          FOR nn FROM 1 TO nT DO
+            IF tokL(nn)<48 OR tokL(nn)>57 THEN okV:=0; ELSE vV:=vV*10+tokL(nn)-48; END;
+          END;
+          IF okV==1 THEN outL(SIZE(outL)+1):=vV; ELSE outL(SIZE(outL)+1):=-2; END;
+        END;
+        nT:=0;
+      END;
+    ELSE
+      nT:=nT+1;
+      tokL(nT):=ch;
+    END;
+  END;
+  RETURN outL;
+END;
+
+// C1HUnlock: reads codes back to letters with the table. A / or a dot
+// becomes a space; anything that is not a code from 00 to 99 becomes ?.
+C1HUnlock(txtS)
+BEGIN
+  LOCAL tkL, outL, kk, tV;
+  tkL:=C1HCodes(txtS);
+  IF SIZE(tkL)==0 THEN RETURN ""; END;
+  outL:=MAKELIST(32,kk,1,SIZE(tkL),1);
+  FOR kk FROM 1 TO SIZE(tkL) DO
+    tV:=tkL(kk);
+    IF tV==-2 THEN outL(kk):=63; END;
+    IF tV>=0 THEN outL(kk):=64+c1HTab(tV+1); END;
+  END;
+  RETURN CHAR(outL);
+END;
+
+// C1HNorm: the letters of a message, in capitals, with one space
+// between words: what unlocking should give back.
+C1HNorm(codeL)
+BEGIN
+  LOCAL outL, kk, ch, gapV;
+  outL:={}; gapV:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch>=97 AND ch<=122 THEN ch:=ch-32; END;
+    IF ch>=65 AND ch<=90 THEN
+      IF gapV==1 AND SIZE(outL)>0 THEN outL(SIZE(outL)+1):=32; END;
+      gapV:=0;
+      outL(SIZE(outL)+1):=ch;
+    ELSE
+      gapV:=1;
+    END;
+  END;
+  IF SIZE(outL)==0 THEN RETURN ""; END;
+  RETURN CHAR(outL);
+END;
+
+// C1HCount: how often each code 00 to 99 appears in a text of codes.
+C1HCount(txtS)
+BEGIN
+  LOCAL tkL, cntL, kk;
+  tkL:=C1HCodes(txtS);
+  cntL:=MAKELIST(0,kk,1,100,1);
+  FOR kk FROM 1 TO SIZE(tkL) DO
+    IF tkL(kk)>=0 THEN cntL(tkL(kk)+1):=cntL(tkL(kk)+1)+1; END;
+  END;
+  RETURN cntL;
+END;
+
+// C1HIC: the index of coincidence of any list of counts: the chance
+// that two symbols picked from the text are the same.
+C1HIC(cntL)
+BEGIN
+  LOCAL nAll, kk, tot;
+  nAll:=C1Total(cntL);
+  IF nAll<2 THEN RETURN 0; END;
+  tot:=0;
+  FOR kk FROM 1 TO SIZE(cntL) DO tot:=tot+cntL(kk)*(cntL(kk)-1); END;
+  RETURN tot/(nAll*(nAll-1));
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers.
+
+// C1Title: clears the screen and draws the title bar.
+C1Title(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// C1Bar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+// Key number hiNo is drawn as the one now chosen (0 for none).
+C1Bar(keyNames, hiNo)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      IF kk==hiNo THEN
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
+      ELSE
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      END;
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// C1Wait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 199 for a tap anywhere else (its place is left in c1TapX and c1TapY),
+// or 100 + key number for a key (Esc 104, Enter 130, Backspace 119,
+// Up 102, Left 107, Right 108, Down 112).
+C1Wait()
+BEGIN
+  LOCAL kc, mseL, tapPt, got;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      c1TapX:=tapPt(1);
+      c1TapY:=tapPt(2);
+      got:=199;
+      IF c1TapY>=219 THEN got:=MIN(6,IP(c1TapX/53)+1); END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// C1Pause: waits msV milliseconds. Returns 1 at once if a key is
+// pressed or the screen is touched, so a moving picture can be skipped.
+C1Pause(msV)
+BEGIN
+  LOCAL t0, kc, mseL, hit;
+  t0:=TICKS;
+  hit:=0;
+  WHILE hit==0 AND TICKS-t0<msV DO
+    kc:=GETKEY;
+    IF kc>=0 THEN hit:=1; END;
+    mseL:=MOUSE;
+    IF SIZE(mseL(1))>0 THEN hit:=1; END;
+  END;
+  RETURN hit;
+END;
+
+// C1TextW: how many screen points wide a text is in the small size.
+C1TextW(txtS)
+BEGIN
+  LOCAL cdL, kk, wd, ch;
+  IF DIM(txtS)==0 THEN RETURN 0; END;
+  cdL:=ASC(txtS);
+  wd:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=32 AND ch<=126 THEN wd:=wd+c1WidL(ch-31); ELSE wd:=wd+7; END;
+  END;
+  RETURN wd;
+END;
+
+// C1Mid: small text centered on the point cx.
+C1Mid(txtS, cx, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,cx-IP(C1TextW(txtS)/2),yTop,1,colr);
+END;
+
+// C1Let: one character centered on cx. Capital letters are centered
+// exactly in text sizes 1, 2, 3 and 5.
+C1Let(chCode, cx, yTop, fontNo, colr)
+BEGIN
+  LOCAL wd;
+  wd:=6;
+  IF chCode>=32 AND chCode<=126 AND fontNo==1 THEN wd:=c1WidL(chCode-31); END;
+  IF chCode>=65 AND chCode<=90 THEN
+    IF fontNo==2 THEN wd:=c1W2L(chCode-64); END;
+    IF fontNo==3 THEN wd:=c1W3L(chCode-64); END;
+    IF fontNo==5 THEN wd:=c1W5L(chCode-64); END;
+  END;
+  TEXTOUT_P(CHAR(chCode),cx-IP(wd/2),yTop,fontNo,colr);
+END;
+
+// C1Lines: breaks a message into lines no wider than maxPx screen
+// points, at spaces where it can. Returns a list of strings.
+C1Lines(codeL, maxPx)
+BEGIN
+  LOCAL lineL, curS, curW, wordS, wordW, kk;
+  LOCAL ch, cw, nCh;
+  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
+  nCh:=SIZE(codeL);
+  FOR kk FROM 1 TO nCh+1 DO
+    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
+    IF ch==32 THEN
+      IF wordW>0 THEN
+        IF curW==0 THEN
+          curS:=wordS; curW:=wordW;
+        ELSE
+          IF curW+3+wordW<=maxPx THEN
+            curS:=curS+" "+wordS; curW:=curW+3+wordW;
+          ELSE
+            lineL(SIZE(lineL)+1):=curS;
+            curS:=wordS; curW:=wordW;
+          END;
+        END;
+        wordS:=""; wordW:=0;
+      END;
+    ELSE
+      cw:=7;
+      IF ch>=32 AND ch<=126 THEN cw:=c1WidL(ch-31); END;
+      IF wordW+cw>maxPx THEN
+        // a word too long for one line is cut here
+        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
+        lineL(SIZE(lineL)+1):=wordS;
+        wordS:=""; wordW:=0;
+      END;
+      wordS:=wordS+CHAR(ch);
+      wordW:=wordW+cw;
+    END;
+  END;
+  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// C1Box: a framed box showing nRows lines of text, from line topLn on.
+C1Box(lineL, topLn, yTop, nRows, colr)
+BEGIN
+  LOCAL kk, lnNo;
+  RECT_P(4,yTop,315,yTop+nRows*12+3,RGB(160,160,160),RGB(250,250,250));
+  FOR kk FROM 1 TO nRows DO
+    lnNo:=topLn+kk-1;
+    IF lnNo<=SIZE(lineL) THEN
+      TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
+    END;
+  END;
+  IF topLn+nRows-1<SIZE(lineL) THEN
+    // more below
+    LINE_P(304,yTop+nRows*12-3,312,yTop+nRows*12-3,RGB(120,120,120));
+    LINE_P(305,yTop+nRows*12-2,311,yTop+nRows*12-2,RGB(120,120,120));
+    LINE_P(306,yTop+nRows*12-1,310,yTop+nRows*12-1,RGB(120,120,120));
+    LINE_P(307,yTop+nRows*12,309,yTop+nRows*12,RGB(120,120,120));
+    LINE_P(308,yTop+nRows*12+1,308,yTop+nRows*12+1,RGB(120,120,120));
+  END;
+END;
+
+// C1Strip: the code alphabet. Top row the plain letters, bottom row
+// what each becomes with shift kV.
+C1Strip(yTop, kV)
+BEGIN
+  LOCAL jj, xa;
+  FOR jj FROM 0 TO 25 DO
+    xa:=4+jj*12;
+    RECT_P(xa,yTop,xa+11,yTop+12,RGB(200,200,200),RGB(246,246,246));
+    C1Let(65+jj,xa+6,yTop+1,1,RGB(0,0,0));
+    RECT_P(xa,yTop+13,xa+11,yTop+25,RGB(200,200,200),RGB(238,226,241));
+    C1Let(65+((jj+kV+26) MOD 26),xa+6,yTop+14,1,RGB(120,0,110));
+  END;
+END;
+
+// C1PickText: chooses the message. Returns 1 if it changed.
+C1PickText()
+BEGIN
+  LOCAL pick, txtS, okIn, cntL;
+  pick:=0;
+  CHOOSE(pick,"Choose the Message","A short note (33 letters)","Two sentences (114 letters)","A paragraph (331 letters)","Type my own");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick<=3 THEN
+    C1_Text:=C1Sample(pick);
+    RETURN 1;
+  END;
+  txtS:="";
+  okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 450 characters"});
+  IF okIn==0 THEN RETURN 0; END;
+  txtS:=C1Clean(txtS);
+  cntL:=C1CountL(ASC(txtS+" "));
+  IF C1Total(cntL)==0 THEN
+    MSGBOX("The message needs at least one letter.");
+    RETURN 0;
+  END;
+  C1_Text:=txtS;
+  RETURN 1;
+END;
+
+// C1Init: the tables the program works from.
+C1Init()
+BEGIN
+  LOCAL engL, totV, kk, wd;
+  // Letters per 100,000 in English text, A to Z (Lewand, 2000).
+  engL:={8167,1492,2782,4253,12702,2228,2015,6094,6966,153,772,4025,2406,6749,7507,1929,95,5987,6327,9056,2758,978,2360,150,1974,74};
+  totV:=C1Total(engL);
+  c1EngP:=MAKELIST(0,kk,1,26,1);
+  c1BanL:=MAKELIST(0,kk,1,26,1);
+  FOR kk FROM 1 TO 26 DO
+    c1EngP(kk):=engL(kk)/totV;
+    // what a plain letter is worth, in bans: log10(26 x its share)
+    c1BanL(kk):=LOG(26*engL(kk)/totV);
+  END;
+  // Measure the letters: white on white, so nothing shows.
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  c1WidL:=MAKELIST(6,kk,1,95,1);
+  FOR kk FROM 1 TO 95 DO
+    wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
+    IF wd>=1 AND wd<=20 THEN c1WidL(kk):=wd; END;
+  END;
+  c1W2L:=MAKELIST(8,kk,1,26,1);
+  c1W3L:=MAKELIST(9,kk,1,26,1);
+  c1W5L:=MAKELIST(12,kk,1,26,1);
+  FOR kk FROM 1 TO 26 DO
+    wd:=TEXTOUT_P(CHAR(64+kk),0,100,2,RGB(255,255,255));
+    IF wd>=1 AND wd<=30 THEN c1W2L(kk):=wd; END;
+    wd:=TEXTOUT_P(CHAR(64+kk),0,100,3,RGB(255,255,255));
+    IF wd>=1 AND wd<=30 THEN c1W3L(kk):=wd; END;
+    wd:=TEXTOUT_P(CHAR(64+kk),0,100,5,RGB(255,255,255));
+    IF wd>=1 AND wd<=40 THEN c1W5L(kk):=wd; END;
+  END;
+  c1LockS:=3;
+  c1KeyL:={2,17,8,12,4};
+  c1TapX:=0; c1TapY:=0; c1PassAt:=0; c1BanTop:=100;
+  // the keys of an Enigma, in the order they sit on the machine
+  c1KbL:=ASC("QWERTZUIOASDFGHJKPYXCVBNML");
+  c1RotL:={1,2,3};
+  c1StartL:={0,0,0};
+  c1PosL:={0,0,0};
+  c1PlugS:="";
+  c1PlugL:=MAKELIST(kk-1,kk,1,26,1);
+  C1EnSetup();
+  // the homophonic code: key 1401, the year of the oldest known key of
+  // this kind
+  c1HKey:=1401;
+  c1HNum:=C1HPools();
+  c1HPool:={}; c1HTab:={}; c1HX0:=0;
+  IF TYPE(C1_Text)<>2 THEN C1_Text:=""; END;
+  IF DIM(C1_Text)==0 THEN C1_Text:=C1Sample(2); END;
+END;
+
+// C1Splash: the opening screen, which also shows the message in use.
+C1Splash()
+BEGIN
+  LOCAL linesL, cdL, act;
+  cdL:=ASC(C1_Text);
+  linesL:=C1Lines(cdL,300);
+  C1Title("CipherLab 1: Old Codes");
+  TEXTOUT_P("Codes that counting breaks",4,22,3,RGB(74,29,79));
+  TEXTOUT_P("Lock a message four old ways. Then let the calculator",4,42,1,RGB(0,0,0));
+  TEXTOUT_P("break in by counting letters, as codebreakers did.",4,54,1,RGB(0,0,0));
+  TEXTOUT_P("The message now ("+C1Fmt(C1Total(C1CountL(cdL)))+" letters)",4,72,1,RGB(74,29,79));
+  C1Box(linesL,1,83,4,RGB(0,0,0));
+  TEXTOUT_P("The same message, each letter moved 3 places",4,140,1,RGB(74,29,79));
+  C1Box(C1Lines(C1ShiftL(cdL,3),300),1,151,2,RGB(150,0,0));
+  TEXTOUT_P("This Lab teaches. Its codes keep no real secret.",4,186,1,RGB(190,0,0));
+  TEXTOUT_P("Part 1 of CipherLab. Press Enter or tap OK to go on.",4,203,1,RGB(90,90,90));
+  // The menu that comes next covers this screen, so wait here first.
+  C1Bar({"","","","","","OK"},0);
+  act:=C1Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the shift code.
+
+// C1DrawLock: the plain words and the locked text.
+C1DrawLock(linesA, linesB, topLn)
+BEGIN
+  TEXTOUT_P("Shift "+C1Fmt(c1LockS)+". Top row: the plain letter. Bottom row: its code letter.",4,20,1,RGB(0,0,0));
+  C1Strip(32,c1LockS);
+  TEXTOUT_P("Plain words",4,63,1,RGB(74,29,79));
+  C1Box(linesA,topLn,74,4,RGB(0,0,0));
+  TEXTOUT_P("Locked with shift "+C1Fmt(c1LockS),4,128,1,RGB(74,29,79));
+  C1Box(linesB,topLn,139,4,RGB(150,0,0));
+  TEXTOUT_P("Left, Right: change the shift.  Up, Down: move the text.",4,195,1,RGB(90,90,90));
+  TEXTOUT_P("Slide and Break attack it by counting letters.",4,206,1,RGB(90,90,90));
+END;
+
+// C1DrawSlide: the letter counts of the locked text beside English.
+// The purple bars are moved back tryS places; when tryS is the shift
+// used, the two shapes match.
+C1DrawSlide(cntL, nLet, tryS)
+BEGIN
+  LOCAL jj, xa, yMax, expV, obsV, hA;
+  LOCAL hB, chiV;
+  yMax:=1;
+  FOR jj FROM 1 TO 26 DO
+    yMax:=MAX(yMax,cntL(jj));
+    yMax:=MAX(yMax,nLet*c1EngP(jj));
+  END;
+  RECT_P(4,22,10,28,RGB(150,150,150),RGB(190,190,190));
+  TEXTOUT_P("English",13,20,1,RGB(90,90,90));
+  RECT_P(64,22,70,28,RGB(120,0,110),RGB(150,60,150));
+  TEXTOUT_P("this message, moved back "+C1Fmt(tryS)+" places",73,20,1,RGB(120,0,110));
+  LINE_P(4,132,316,132,RGB(120,120,120));
+  FOR jj FROM 1 TO 26 DO
+    xa:=4+(jj-1)*12;
+    expV:=nLet*c1EngP(jj);
+    obsV:=cntL(((jj-1+tryS) MOD 26)+1);
+    hA:=IP(expV/yMax*96+0.5);
+    hB:=IP(obsV/yMax*96+0.5);
+    IF hA>0 THEN RECT_P(xa+1,132-hA,xa+5,132,RGB(150,150,150),RGB(190,190,190)); END;
+    IF hB>0 THEN RECT_P(xa+6,132-hB,xa+10,132,RGB(120,0,110),RGB(150,60,150)); END;
+    C1Let(64+jj,xa+6,134,1,RGB(90,90,90));
+    C1Let(65+((jj-1+tryS) MOD 26),xa+6,145,1,RGB(120,0,110));
+  END;
+  chiV:=C1ChiAt(cntL,nLet,tryS);
+  TEXTOUT_P("Moved back "+C1Fmt(tryS)+":  chi-square = "+C1FmtD(chiV,1),4,159,2,RGB(0,0,0));
+  IF chiV<=37.65 THEN
+    TEXTOUT_P("At or under 37.7, the 5% line for 25 df: it fits English.",4,177,1,RGB(0,120,0));
+  ELSE
+    TEXTOUT_P("Over 37.7, the 5% line for 25 df: not English yet.",4,177,1,RGB(190,0,0));
+  END;
+  TEXTOUT_P("Slide with Left and Right, or tap either side of the chart.",4,190,1,RGB(90,90,90));
+  TEXTOUT_P("Gray letters: plain. Purple letters: the code letters.",4,203,1,RGB(90,90,90));
+END;
+
+// C1BreakBar: one bar of the chart of 26 chi-squares (log scale).
+C1BreakBar(ss, chiV, hiV, colr)
+BEGIN
+  LOCAL xa, hh;
+  xa:=4+ss*12;
+  hh:=IP(LOG(MAX(chiV,1))/hiV*84+0.5);
+  hh:=MAX(1,MIN(84,hh));
+  RECT_P(xa+1,118-hh,xa+9,118,colr,colr);
+END;
+
+// C1BreakFrame: the axis, the shift numbers and the 5% line.
+C1BreakFrame(hiV)
+BEGIN
+  LOCAL ss, yc, xa;
+  LINE_P(4,118,316,118,RGB(120,120,120));
+  FOR ss FROM 0 TO 25 DO
+    xa:=4+ss*12+5;
+    IF (ss MOD 2)==0 THEN
+      C1Mid(C1Fmt(ss),xa,120,RGB(90,90,90));
+    ELSE
+      C1Mid(C1Fmt(ss),xa,130,RGB(90,90,90));
+    END;
+  END;
+  yc:=118-IP(LOG(37.65)/hiV*84+0.5);
+  FOR ss FROM 0 TO 38 DO
+    LINE_P(4+ss*8,yc,8+ss*8,yc,RGB(0,150,0));
+  END;
+END;
+
+C1ShiftScr()
+BEGIN
+  LOCAL act, viewNo, plainL, lockL, cntL, chiL;
+  LOCAL tryS, bestS;
+  LOCAL nextS, nLet, linesA, linesB, linesU, topLn;
+  LOCAL needDo, kk;
+  LOCAL okIn, shiftV, runSweep, maxTop, hiV, headL;
+  LOCAL skipA, ss;
+  LOCAL bad, rowsV;
+  act:=0; viewNo:=1; tryS:=0; topLn:=1; needDo:=1; runSweep:=0;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      plainL:=ASC(C1_Text);
+      lockL:=C1ShiftL(plainL,c1LockS);
+      C1_Locked:=CHAR(lockL);
+      cntL:=C1CountL(lockL);
+      C1_Counts:=cntL;
+      nLet:=C1Total(cntL);
+      C1_IC:=C1ICof(cntL);
+      chiL:=C1ChiL(cntL);
+      bestS:=C1Best(chiL);
+      nextS:=C1Next(chiL,bestS);
+      linesA:=C1Lines(plainL,300);
+      linesB:=C1Lines(lockL,300);
+      linesU:=C1Lines(C1ShiftL(lockL,-bestS),300);
+      headL:={};
+      FOR kk FROM 1 TO MIN(70,SIZE(lockL)) DO headL(kk):=lockL(kk); END;
+      hiV:=2;
+      FOR kk FROM 1 TO 26 DO hiV:=MAX(hiV,CEILING(LOG(MAX(chiL(kk),1)))); END;
+      topLn:=1;
+      needDo:=0;
+    END;
+    C1Title("CipherLab 1: Shift Code");
+    IF viewNo==1 THEN
+      rowsV:=4;
+      C1DrawLock(linesA,linesB,topLn);
+    END;
+    IF viewNo==2 THEN
+      rowsV:=99;
+      C1DrawSlide(cntL,nLet,tryS);
+    END;
+    IF viewNo==3 THEN
+      rowsV:=3;
+      TEXTOUT_P("Chi-square for each shift, log scale. Dashes: 37.7, the 5% line.",4,20,1,RGB(0,0,0));
+      C1BreakFrame(hiV);
+      IF runSweep==1 THEN
+        C1Bar({"Text","Shift","Lock","Slide","Break","Exit"},5);
+        skipA:=0;
+        FOR ss FROM 0 TO 25 DO
+          C1BreakBar(ss,chiL(ss+1),hiV,RGB(150,150,150));
+          IF skipA==0 THEN
+            RECT_P(0,141,319,216,RGB(255,255,255),RGB(255,255,255));
+            TEXTOUT_P("Trying shift "+C1Fmt(ss)+":  chi-square "+C1FmtD(chiL(ss+1),1),4,143,2,RGB(0,0,0));
+            TEXTOUT_P(CHAR(C1ShiftL(headL,-ss)),4,162,1,RGB(90,90,90),308);
+            skipA:=C1Pause(130);
+          END;
+        END;
+        runSweep:=0;
+        RECT_P(0,141,319,216,RGB(255,255,255),RGB(255,255,255));
+      ELSE
+        FOR ss FROM 0 TO 25 DO
+          C1BreakBar(ss,chiL(ss+1),hiV,RGB(150,150,150));
+        END;
+      END;
+      // The lowest bar is only a guess until it stands well clear of
+      // the next one. Three times is the rule used here: in 3,200 trials
+      // on English text of 5 to 60 letters, every lowest bar that passed
+      // it was the right shift (the notes give the counts).
+      IF chiL(nextS+1)>=3*chiL(bestS+1) THEN
+        C1BreakBar(bestS,chiL(bestS+1),hiV,RGB(0,160,0));
+        TEXTOUT_P("Lowest bar: shift "+C1Fmt(bestS)+", chi-square "+C1FmtD(chiL(bestS+1),1),4,143,2,RGB(0,110,0));
+        TEXTOUT_P("Next lowest: shift "+C1Fmt(nextS)+" at "+C1FmtD(chiL(nextS+1),1)+". A clear winner.",4,160,1,RGB(90,90,90));
+        C1Box(linesU,topLn,172,3,RGB(0,90,0));
+      ELSE
+        C1BreakBar(bestS,chiL(bestS+1),hiV,RGB(225,130,0));
+        TEXTOUT_P("Lowest bar: shift "+C1Fmt(bestS)+", chi-square "+C1FmtD(chiL(bestS+1),1),4,143,2,RGB(170,90,0));
+        TEXTOUT_P("Next lowest: shift "+C1Fmt(nextS)+" at "+C1FmtD(chiL(nextS+1),1)+". Too close: read it and judge.",4,160,1,RGB(190,0,0));
+        C1Box(linesU,topLn,172,3,RGB(110,70,0));
+      END;
+      C1_Chi:=chiL;
+      C1_Shift:=bestS;
+    END;
+    C1Bar({"Text","Shift","Lock","Slide","Break","Exit"},viewNo+2);
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C1PickText()==1 THEN
+        needDo:=1;
+        IF viewNo==3 THEN runSweep:=1; END;
+      END;
+    END;
+    IF act==2 THEN
+      shiftV:=c1LockS;
+      okIn:=INPUT(shiftV,"Shift Code","Shift = ","A whole number from 0 to 25",3);
+      IF okIn==1 THEN
+        bad:=0;
+        IF TYPE(shiftV)<>0 THEN
+          bad:=1;
+        ELSE
+          IF shiftV<>IP(shiftV) OR shiftV<0 OR shiftV>25 THEN bad:=1; END;
+        END;
+        IF bad==1 THEN
+          MSGBOX("Please enter a whole number from 0 to 25.");
+        ELSE
+          c1LockS:=shiftV;
+          needDo:=1;
+          IF viewNo==3 THEN runSweep:=1; END;
+        END;
+      END;
+    END;
+    IF act==3 THEN viewNo:=1; topLn:=1; END;
+    IF act==4 THEN viewNo:=2; END;
+    IF act==5 THEN viewNo:=3; runSweep:=1; topLn:=1; END;
+    IF viewNo==1 THEN
+      IF act==107 THEN c1LockS:=(c1LockS+25) MOD 26; needDo:=1; END;
+      IF act==108 THEN c1LockS:=(c1LockS+1) MOD 26; needDo:=1; END;
+    END;
+    IF viewNo==2 THEN
+      IF act==107 THEN tryS:=(tryS+25) MOD 26; END;
+      IF act==108 THEN tryS:=(tryS+1) MOD 26; END;
+      IF act==199 THEN
+        IF c1TapY>30 AND c1TapY<158 THEN
+          IF c1TapX<160 THEN tryS:=(tryS+25) MOD 26; ELSE tryS:=(tryS+1) MOD 26; END;
+        END;
+      END;
+    END;
+    maxTop:=MAX(1,SIZE(linesA)-rowsV+1);
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the keyword code.
+
+// C1DrawKLock: key letter, plain letter and code letter in columns,
+// then the whole locked text.
+C1DrawKLock(plainL, lockL, linesB, topLn)
+BEGIN
+  LOCAL kk, jj, xa, ch, nKey, tint;
+  nKey:=SIZE(c1KeyL);
+  TEXTOUT_P("Keyword "+C1KeyName(c1KeyL)+": its letters are the shifts, used in turn.",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("key",4,36,1,RGB(120,0,110));
+  TEXTOUT_P("plain",4,51,1,RGB(0,0,0));
+  TEXTOUT_P("locked",4,66,1,RGB(150,0,0));
+  jj:=0;
+  kk:=1;
+  WHILE jj<22 AND kk<=SIZE(plainL) DO
+    ch:=plainL(kk);
+    IF ch>=65 AND ch<=90 THEN
+      xa:=46+jj*12;
+      IF (IP(jj/nKey) MOD 2)==0 THEN tint:=RGB(238,226,241); ELSE tint:=RGB(246,246,246); END;
+      RECT_P(xa,33,xa+11,80,tint,tint);
+      C1Let(65+c1KeyL((jj MOD nKey)+1),xa+6,34,2,RGB(120,0,110));
+      C1Let(ch,xa+6,49,2,RGB(0,0,0));
+      C1Let(lockL(kk),xa+6,64,2,RGB(150,0,0));
+      jj:=jj+1;
+    END;
+    kk:=kk+1;
+  END;
+  TEXTOUT_P("Locked text",4,84,1,RGB(74,29,79));
+  C1Box(linesB,topLn,95,6,RGB(150,0,0));
+  TEXTOUT_P("One plain letter now gets several code letters: the counts flatten.",4,175,1,RGB(90,90,90));
+  TEXTOUT_P("Index of coincidence "+C1FmtD(C1_IC,3)+"  (English 0.066, random letters 0.038)",4,188,1,RGB(0,0,0));
+  TEXTOUT_P("Length finds how long the keyword is. Break finds the keyword.",4,201,1,RGB(90,90,90));
+END;
+
+// C1DrawKLen: the index of coincidence for keyword lengths 1 to 12.
+C1DrawKLen(icL, pickLen)
+BEGIN
+  LOCAL kk, xa, hh, yE, yR, colr;
+  TEXTOUT_P("Try a keyword length L: deal the letters into L columns.",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("Bar: how often two letters from the same column match.",4,31,1,RGB(0,0,0));
+  // the scale runs from 0.02 at the bottom (y 150) to 0.09 at the top (y 46)
+  yE:=150-IP((0.0655-0.02)/0.07*104+0.5);
+  yR:=150-IP((0.0385-0.02)/0.07*104+0.5);
+  LINE_P(6,150,246,150,RGB(120,120,120));
+  FOR kk FROM 1 TO SIZE(icL) DO
+    xa:=8+(kk-1)*20;
+    hh:=IP((icL(kk)-0.02)/0.07*104+0.5);
+    hh:=MAX(1,MIN(104,hh));
+    IF kk==pickLen THEN colr:=RGB(120,0,110); ELSE colr:=RGB(170,170,170); END;
+    RECT_P(xa,150-hh,xa+13,150,colr,colr);
+    C1Mid(C1Fmt(kk),xa+7,152,RGB(0,0,0));
+  END;
+  FOR kk FROM 0 TO 38 DO
+    LINE_P(6+kk*8,yE,10+kk*8,yE,RGB(0,150,0));
+    LINE_P(6+kk*8,yR,10+kk*8,yR,RGB(120,120,120));
+  END;
+  TEXTOUT_P("English",250,yE-12,1,RGB(0,130,0));
+  TEXTOUT_P("0.066",250,yE+2,1,RGB(0,130,0));
+  TEXTOUT_P("random",250,yR-12,1,RGB(100,100,100));
+  TEXTOUT_P("0.038",250,yR+2,1,RGB(100,100,100));
+  TEXTOUT_P("Keyword length: "+C1Fmt(pickLen)+"   (bar "+C1FmtD(icL(pickLen),3)+")",4,165,2,RGB(120,0,110));
+  TEXTOUT_P("With the right L each column is a plain shift code, so its",4,183,1,RGB(90,90,90));
+  TEXTOUT_P("letters match as often as English. Up, Down: another length.",4,195,1,RGB(90,90,90));
+END;
+
+// C1DrawKBreak: the shift found for each column, and the text it gives.
+C1DrawKBreak(foundL, chiCL, pickLen, linesU, topLn, okV)
+BEGIN
+  LOCAL kk, xa, xEnd, foundS;
+  TEXTOUT_P("Each of the "+C1Fmt(pickLen)+" columns is a shift code. Chi-square finds each shift.",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("column",4,34,1,RGB(90,90,90));
+  TEXTOUT_P("shift",4,46,1,RGB(90,90,90));
+  TEXTOUT_P("letter",4,60,1,RGB(120,0,110));
+  TEXTOUT_P("chi-sq",4,76,1,RGB(90,90,90));
+  FOR kk FROM 1 TO pickLen DO
+    xa:=50+(kk-1)*22;
+    C1Mid(C1Fmt(kk),xa+10,34,RGB(90,90,90));
+    C1Mid(C1Fmt(foundL(kk)),xa+10,46,RGB(0,0,0));
+    C1Let(65+foundL(kk),xa+10,58,2,RGB(120,0,110));
+    C1Mid(C1Fmt(MIN(999,chiCL(kk))),xa+10,76,RGB(90,90,90));
+  END;
+  foundS:=C1KeyName(foundL);
+  xEnd:=TEXTOUT_P("Keyword found: "+foundS,4,90,2,RGB(120,0,110));
+  // okV is 1 when the keyword found turns the locked text back into
+  // the message. (A shorter keyword can do it: AB unlocks ABAB.)
+  IF okV==1 THEN
+    IF xEnd<=203 THEN
+      TEXTOUT_P("It unlocks the message.",xEnd+8,93,1,RGB(0,130,0));
+    ELSE
+      TEXTOUT_P("It unlocks it.",xEnd+8,93,1,RGB(0,130,0));
+    END;
+    C1Box(linesU,topLn,108,7,RGB(0,90,0));
+  ELSE
+    IF xEnd<=203 THEN
+      TEXTOUT_P("Wrong: it stays locked.",xEnd+8,93,1,RGB(190,0,0));
+    ELSE
+      TEXTOUT_P("Wrong.",xEnd+8,93,1,RGB(190,0,0));
+    END;
+    C1Box(linesU,topLn,108,7,RGB(110,70,0));
+  END;
+  TEXTOUT_P("Up, Down: move the text. Length: try another length.",4,201,1,RGB(90,90,90));
+END;
+
+C1KeyScr()
+BEGIN
+  LOCAL act, viewNo, plainL, lockL, letL, cntL;
+  LOCAL icL, pickLen;
+  LOCAL resL, foundL, chiCL, linesB, linesU, topLn;
+  LOCAL needDo, needLen;
+  LOCAL needBrk, kk, txtS, okIn, newL, maxTop;
+  LOCAL rowsV, backL, okV;
+  act:=0; viewNo:=1; topLn:=1; needDo:=1; needLen:=1; needBrk:=1;
+  pickLen:=1; okV:=0;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      plainL:=ASC(C1_Text);
+      lockL:=C1KeyCode(plainL,c1KeyL,1);
+      C1_Locked:=CHAR(lockL);
+      cntL:=C1CountL(lockL);
+      C1_Counts:=cntL;
+      C1_IC:=C1ICof(cntL);
+      letL:=C1OnlyLet(lockL);
+      linesB:=C1Lines(lockL,300);
+      topLn:=1;
+      needDo:=0; needLen:=1; needBrk:=1;
+    END;
+    IF viewNo>=2 AND needLen==1 THEN
+      icL:=C1IcByLen(letL,12);
+      pickLen:=C1PickLen(icL);
+      needLen:=0; needBrk:=1;
+    END;
+    IF viewNo==3 AND needBrk==1 THEN
+      resL:=C1FindKey(letL,pickLen);
+      foundL:=resL(1);
+      chiCL:=resL(2);
+      backL:=C1KeyCode(lockL,foundL,-1);
+      linesU:=C1Lines(backL,300);
+      okV:=0;
+      IF CHAR(backL)==C1_Text THEN okV:=1; END;
+      C1_Key:=C1KeyName(foundL);
+      needBrk:=0;
+    END;
+    C1Title("CipherLab 1: Keyword Code");
+    IF viewNo==1 THEN
+      rowsV:=6;
+      C1DrawKLock(plainL,lockL,linesB,topLn);
+    END;
+    IF viewNo==2 THEN
+      rowsV:=99;
+      C1DrawKLen(icL,pickLen);
+    END;
+    IF viewNo==3 THEN
+      rowsV:=7;
+      C1DrawKBreak(foundL,chiCL,pickLen,linesU,topLn,okV);
+    END;
+    C1Bar({"Text","Key","Lock","Length","Break","Exit"},viewNo+2);
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C1PickText()==1 THEN needDo:=1; END;
+    END;
+    IF act==2 THEN
+      txtS:=C1KeyName(c1KeyL);
+      okIn:=INPUT({{txtS,[2]}},"Keyword",{"Keyword: "},{"1 to 12 letters, such as CRIME"});
+      IF okIn==1 THEN
+        newL:=C1OnlyLet(ASC(C1Clean(txtS)+" "));
+        IF SIZE(newL)<1 OR SIZE(newL)>12 THEN
+          MSGBOX("The keyword needs 1 to 12 letters.");
+        ELSE
+          c1KeyL:=newL;
+          needDo:=1;
+        END;
+      END;
+    END;
+    IF act==3 THEN viewNo:=1; topLn:=1; END;
+    IF act==4 THEN viewNo:=2; END;
+    IF act==5 THEN viewNo:=3; topLn:=1; END;
+    IF viewNo==2 THEN
+      IF act==102 AND pickLen<12 THEN pickLen:=pickLen+1; needBrk:=1; END;
+      IF act==112 AND pickLen>1 THEN pickLen:=pickLen-1; needBrk:=1; END;
+    ELSE
+      maxTop:=MAX(1,SIZE(linesB)-rowsV+1);
+      IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+      IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: Enigma.
+
+// C1EnTape: the last letters typed and the lamps they lit, in groups
+// of five as code clerks wrote them.
+C1EnTape(inL, outL, yTop)
+BEGIN
+  LOCAL nT, firstNo, kk, slot, xa;
+  TEXTOUT_P("typed",4,yTop,1,RGB(90,90,90));
+  TEXTOUT_P("lit",4,yTop+12,1,RGB(150,0,0));
+  nT:=SIZE(inL);
+  IF nT==0 THEN RETURN 0; END;
+  firstNo:=MAX(1,5*IP((nT-1)/5)-19);
+  FOR kk FROM firstNo TO nT DO
+    slot:=kk-firstNo;
+    xa:=44+slot*9+IP(slot/5)*6;
+    C1Let(65+inL(kk),xa+4,yTop,1,RGB(0,0,0));
+    C1Let(65+outL(kk),xa+4,yTop+12,1,RGB(150,0,0));
+  END;
+  RETURN nT;
+END;
+
+// C1EnMachine: the rotor windows, the lamp board and the tape.
+// keyC is the key just pressed and lampC the lamp it lit (-1 for none).
+C1EnMachine(inL, outL, selR, lampC, keyC, msgS)
+BEGIN
+  LOCAL rr, cx, pp, kk, xa, ya;
+  LOCAL ch, fillC;
+  LOCAL edgeC, nameL, nT, selfN;
+  nameL:={"I","II","III","IV","V"};
+  TEXTOUT_P("Reflector B",4,34,1,RGB(90,90,90));
+  TEXTOUT_P("Plugs:",4,47,1,RGB(90,90,90));
+  TEXTOUT_P(C1PlugShort(3),4,59,1,RGB(0,0,0),82);
+  TEXTOUT_P("Start: "+C1PosName(c1StartL),238,34,1,RGB(90,90,90));
+  nT:=SIZE(inL);
+  TEXTOUT_P("Typed: "+C1Fmt(nT),238,47,1,RGB(90,90,90));
+  FOR rr FROM 1 TO 3 DO
+    cx:=112+(rr-1)*48;
+    pp:=c1PosL(rr);
+    C1Mid(nameL(c1RotL(rr)),cx,19,RGB(90,90,90));
+    IF rr==selR THEN edgeC:=RGB(120,0,110); ELSE edgeC:=RGB(130,130,130); END;
+    RECT_P(cx-20,30,cx+20,72,edgeC,RGB(250,248,240));
+    IF rr==selR THEN RECT_P(cx-19,31,cx+19,71,edgeC,RGB(250,248,240)); END;
+    C1Let(65+((pp+25) MOD 26),cx,32,1,RGB(175,175,175));
+    C1Let(65+pp,cx,42,5,RGB(0,0,0));
+    C1Let(65+((pp+1) MOD 26),cx,60,1,RGB(175,175,175));
+  END;
+  FOR kk FROM 1 TO 26 DO
+    ch:=c1KbL(kk);
+    IF kk<=9 THEN
+      xa:=16+(kk-1)*32; ya:=76;
+    ELSE
+      IF kk<=17 THEN
+        xa:=32+(kk-10)*32; ya:=101;
+      ELSE
+        xa:=16+(kk-18)*32; ya:=126;
+      END;
+    END;
+    fillC:=RGB(236,236,236); edgeC:=RGB(130,130,130);
+    IF ch-65==keyC THEN fillC:=RGB(205,205,225); edgeC:=RGB(60,60,120); END;
+    IF ch-65==lampC THEN fillC:=RGB(255,222,60); edgeC:=RGB(170,120,0); END;
+    RECT_P(xa+2,ya,xa+29,ya+21,edgeC,fillC);
+    C1Let(ch,xa+16,ya+4,2,RGB(0,0,0));
+  END;
+  C1EnTape(inL,outL,152);
+  selfN:=0;
+  FOR kk FROM 1 TO nT DO
+    IF inL(kk)==outL(kk) THEN selfN:=selfN+1; END;
+  END;
+  IF DIM(msgS)>0 THEN
+    TEXTOUT_P(msgS,4,180,1,RGB(0,110,0));
+  ELSE
+    IF nT==0 THEN
+      TEXTOUT_P("Tap a letter, or press the key that carries it.",4,180,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P(CHAR(65+keyC)+" lit "+CHAR(65+lampC)+". The rotors now show "+C1PosName(c1PosL)+".",4,180,1,RGB(0,0,0));
+    END;
+  END;
+  TEXTOUT_P("No letter can light itself: "+C1Fmt(selfN)+" of "+C1Fmt(nT)+" did.",4,192,1,RGB(90,90,90));
+  TEXTOUT_P("Left, Right pick a rotor. Up, Down turn it (a new message).",4,204,1,RGB(90,90,90));
+END;
+
+// C1EnWiring: the path of the current for the last key pressed. The
+// rotors are the three bands; the reflector is the link at the top.
+// Red goes in, blue comes back to a lamp.
+C1EnWiring(pathL, inL, outL)
+BEGIN
+  LOCAL rr, cc, pp, tt, yT, yB;
+  LOCAL kk, nameL;
+  LOCAL bandT, upC, dnC, xa, xb, hasP;
+  nameL:={"I","II","III","IV","V"};
+  bandT:={38,74,110};
+  upC:=RGB(220,0,0); dnC:=RGB(0,70,220);
+  hasP:=SIZE(pathL);
+  TEXTOUT_P("refl B",2,22,1,RGB(90,90,90));
+  FOR rr FROM 1 TO 3 DO
+    yT:=bandT(rr); yB:=yT+32;
+    pp:=c1PosL(rr);
+    RECT_P(34,yT,318,yB,RGB(200,200,200),RGB(252,252,252));
+    FOR cc FROM 0 TO 25 DO
+      tt:=(c1FwdL((rr-1)*26+((cc+pp) MOD 26)+1)-pp+26) MOD 26;
+      LINE_P(40+cc*11,yB,40+tt*11,yT,RGB(212,212,212));
+    END;
+    TEXTOUT_P(nameL(c1RotL(rr)),2,yT+1,1,RGB(90,90,90));
+    C1Let(65+pp,16,yT+13,3,RGB(120,0,110));
+  END;
+  // the plug board, between the keys and the right rotor
+  TEXTOUT_P("plugs",2,147,1,RGB(90,90,90));
+  FOR cc FROM 0 TO 25 DO
+    LINE_P(40+cc*11,158,40+c1PlugL(cc+1)*11,146,RGB(212,212,212));
+    C1Let(65+cc,40+cc*11,160,1,RGB(120,120,120));
+  END;
+  IF hasP==10 THEN
+    // in: key, plug, right, middle, left
+    xa:=40+pathL(1)*11; xb:=40+pathL(2)*11;
+    LINE_P(xa,158,xb,146,upC); LINE_P(xa+1,158,xb+1,146,upC);
+    LINE_P(xb,146,xb,142,upC); LINE_P(xb+1,146,xb+1,142,upC);
+    FOR kk FROM 1 TO 3 DO
+      rr:=4-kk;
+      yT:=bandT(rr); yB:=yT+32;
+      xa:=40+pathL(1+kk)*11; xb:=40+pathL(2+kk)*11;
+      LINE_P(xa,yB,xb,yT,upC); LINE_P(xa+1,yB,xb+1,yT,upC);
+      LINE_P(xb,yT,xb,yT-4,upC); LINE_P(xb+1,yT,xb+1,yT-4,upC);
+    END;
+    // the reflector
+    xa:=40+pathL(5)*11; xb:=40+pathL(6)*11;
+    LINE_P(xa,34,xa,30,upC); LINE_P(xa+1,34,xa+1,30,upC);
+    LINE_P(xa,30,xb,30,RGB(150,0,150)); LINE_P(xa,31,xb,31,RGB(150,0,150));
+    LINE_P(xb,30,xb,38,dnC); LINE_P(xb-1,30,xb-1,38,dnC);
+    // back: left, middle, right, plug, lamp
+    FOR rr FROM 1 TO 3 DO
+      yT:=bandT(rr); yB:=yT+32;
+      xa:=40+pathL(5+rr)*11; xb:=40+pathL(6+rr)*11;
+      LINE_P(xa,yT,xb,yB,dnC); LINE_P(xa-1,yT,xb-1,yB,dnC);
+      LINE_P(xb,yB,xb,yB+4,dnC); LINE_P(xb-1,yB,xb-1,yB+4,dnC);
+    END;
+    xa:=40+pathL(9)*11; xb:=40+pathL(10)*11;
+    LINE_P(xa,146,xb,158,dnC); LINE_P(xa-1,146,xb-1,158,dnC);
+    // the key and the lamp
+    xa:=40+pathL(1)*11;
+    RECT_P(xa-5,159,xa+5,171,upC,RGB(255,225,225));
+    C1Let(65+pathL(1),xa,160,1,upC);
+    xb:=40+pathL(10)*11;
+    RECT_P(xb-5,159,xb+5,171,RGB(170,120,0),RGB(255,222,60));
+    C1Let(65+pathL(10),xb,160,1,RGB(0,0,0));
+  END;
+  C1EnTape(inL,outL,176);
+  TEXTOUT_P("Red: the current goes in. Blue: it comes back and lights a lamp.",4,203,1,RGB(90,90,90));
+END;
+
+// C1BoardHit: the letter (0 to 25) under the last tap, or -1.
+// Rotor windows answer with -11, -12, -13 for a tap on the top half of
+// the left, middle or right window, and -21, -22, -23 for the bottom half.
+C1BoardHit(viewNo)
+BEGIN
+  LOCAL rowN, colN, cc, rr;
+  IF viewNo==2 THEN
+    IF c1TapY>=146 AND c1TapY<174 THEN
+      cc:=IP((c1TapX-35)/11);
+      IF c1TapX>=35 AND cc<=25 THEN RETURN cc; END;
+    END;
+    RETURN -1;
+  END;
+  IF c1TapY>=30 AND c1TapY<73 THEN
+    FOR rr FROM 1 TO 3 DO
+      IF ABS(c1TapX-(112+(rr-1)*48))<=22 THEN
+        IF c1TapY<51 THEN RETURN -10-rr; ELSE RETURN -20-rr; END;
+      END;
+    END;
+    RETURN -1;
+  END;
+  IF c1TapY<76 OR c1TapY>=151 THEN RETURN -1; END;
+  rowN:=IP((c1TapY-76)/25)+1;
+  IF rowN==2 THEN
+    IF c1TapX<32 OR c1TapX>=288 THEN RETURN -1; END;
+    colN:=IP((c1TapX-32)/32)+1;
+    RETURN c1KbL(9+colN)-65;
+  END;
+  IF c1TapX<16 OR c1TapX>=304 THEN RETURN -1; END;
+  colN:=IP((c1TapX-16)/32)+1;
+  IF rowN==1 THEN RETURN c1KbL(colN)-65; END;
+  RETURN c1KbL(17+colN)-65;
+END;
+
+// C1EnSet: changes the rotors, the start letters or the plugs.
+// Returns 1 if anything changed.
+C1EnSet()
+BEGIN
+  LOCAL pick, ordV, okIn, txtS, dL, bad;
+  LOCAL newL, kk;
+  pick:=0;
+  CHOOSE(pick,"Enigma Setting","Rotor order (now "+C1RotName()+")","Start letters (now "+C1PosName(c1StartL)+")","Plug pairs (now "+C1PlugShort(3)+")","Reset to I II III, A A A");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==1 THEN
+    ordV:=c1RotL(1)*100+c1RotL(2)*10+c1RotL(3);
+    okIn:=INPUT(ordV,"Rotor Order","Rotors = ","Three different digits from 1 to 5, such as 312",123);
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(ordV)<>0 THEN
+      bad:=1;
+    ELSE
+      IF ordV<>IP(ordV) OR ordV<123 OR ordV>543 THEN
+        bad:=1;
+      ELSE
+        dL:={IP(ordV/100),IP(ordV/10) MOD 10,ordV MOD 10};
+        FOR kk FROM 1 TO 3 DO
+          IF dL(kk)<1 OR dL(kk)>5 THEN bad:=1; END;
+        END;
+        IF dL(1)==dL(2) OR dL(1)==dL(3) OR dL(2)==dL(3) THEN bad:=1; END;
+      END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Use three different digits from 1 to 5, such as 123 or 351.");
+      RETURN 0;
+    END;
+    c1RotL:=dL;
+  END;
+  IF pick==2 THEN
+    txtS:=CHAR(65+c1StartL(1))+CHAR(65+c1StartL(2))+CHAR(65+c1StartL(3));
+    okIn:=INPUT({{txtS,[2]}},"Start Letters",{"Letters: "},{"Three letters, such as AAA or KEY"});
+    IF okIn==0 THEN RETURN 0; END;
+    newL:=C1OnlyLet(ASC(C1Clean(txtS)+" "));
+    IF SIZE(newL)<>3 THEN
+      MSGBOX("Use exactly three letters, one for each rotor.");
+      RETURN 0;
+    END;
+    c1StartL:=newL;
+  END;
+  IF pick==3 THEN
+    txtS:=c1PlugS;
+    okIn:=INPUT({{txtS,[2]}},"Plug Pairs",{"Pairs: "},{"Such as AB CD EF. Leave it empty for none."});
+    IF okIn==0 THEN RETURN 0; END;
+    newL:=C1PlugSet(txtS);
+    IF SIZE(newL)==0 THEN
+      MSGBOX("Each plug joins two different letters, and a letter can be in one pair only.");
+      RETURN 0;
+    END;
+    c1PlugL:=newL;
+    c1PlugS:=C1PlugName();
+    IF c1PlugS=="none" THEN c1PlugS:=""; END;
+  END;
+  IF pick==4 THEN
+    c1RotL:={1,2,3};
+    c1StartL:={0,0,0};
+    c1PlugL:=MAKELIST(kk-1,kk,1,26,1);
+    c1PlugS:="";
+  END;
+  C1EnSetup();
+  c1PosL:=c1StartL;
+  RETURN 1;
+END;
+
+// C1EnTextPage: the whole message through the machine, and what
+// counting letters makes of the result.
+C1EnTextPage()
+BEGIN
+  LOCAL act, plainL, lockL, backL, cntL, chiL;
+  LOCAL bestS, nLet;
+  LOCAL sameN, kk, linesL, linesP, showBack, topLn;
+  LOCAL icV, maxTop;
+  LOCAL jj, xa, yMax, hA, hB, needDo;
+  act:=0; needDo:=1; showBack:=0; topLn:=1;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      plainL:=ASC(C1_Text);
+      c1PosL:=c1StartL;
+      lockL:=C1EnText(plainL);
+      c1PosL:=c1StartL;
+      backL:=C1EnText(lockL);
+      c1PosL:=c1StartL;
+      C1_Locked:=CHAR(lockL);
+      cntL:=C1CountL(lockL);
+      C1_Counts:=cntL;
+      nLet:=C1Total(cntL);
+      icV:=C1ICof(cntL);
+      C1_IC:=icV;
+      chiL:=C1ChiL(cntL);
+      bestS:=C1Best(chiL);
+      sameN:=0;
+      FOR kk FROM 1 TO SIZE(plainL) DO
+        IF plainL(kk)>=65 AND plainL(kk)<=90 AND plainL(kk)==lockL(kk) THEN sameN:=sameN+1; END;
+      END;
+      linesL:=C1Lines(lockL,300);
+      linesP:=C1Lines(backL,300);
+      yMax:=1;
+      FOR jj FROM 1 TO 26 DO
+        yMax:=MAX(yMax,cntL(jj));
+        yMax:=MAX(yMax,nLet*c1EngP(jj));
+      END;
+      topLn:=1;
+      needDo:=0;
+    END;
+    C1Title("CipherLab 1: Enigma, Whole Message");
+    TEXTOUT_P("Rotors "+C1RotName()+", start "+C1PosName(c1StartL)+", plugs "+C1PlugShort(6),4,20,1,RGB(0,0,0),312);
+    IF showBack==0 THEN
+      TEXTOUT_P("Locked text",4,32,1,RGB(74,29,79));
+      C1Box(linesL,topLn,43,4,RGB(150,0,0));
+    ELSE
+      TEXTOUT_P("The locked text sent through again from the same start",4,32,1,RGB(74,29,79));
+      C1Box(linesP,topLn,43,4,RGB(0,90,0));
+    END;
+    TEXTOUT_P(C1Fmt(nLet)+" letters. Letters left as themselves: "+C1Fmt(sameN)+".",4,98,1,RGB(0,0,0));
+    TEXTOUT_P("Index of coincidence "+C1FmtD(icV,3)+"  (English 0.066, random 0.038)",4,110,1,RGB(0,0,0));
+    TEXTOUT_P("Lowest chi-square of the 26 shifts: "+C1FmtD(chiL(bestS+1),1)+"  (English: 37.7 or less)",4,122,1,RGB(0,0,0));
+    LINE_P(4,196,316,196,RGB(120,120,120));
+    FOR jj FROM 1 TO 26 DO
+      xa:=4+(jj-1)*12;
+      hA:=IP(nLet*c1EngP(jj)/yMax*56+0.5);
+      hB:=IP(cntL(jj)/yMax*56+0.5);
+      IF hA>0 THEN RECT_P(xa+1,196-hA,xa+5,196,RGB(150,150,150),RGB(190,190,190)); END;
+      IF hB>0 THEN RECT_P(xa+6,196-hB,xa+10,196,RGB(120,0,110),RGB(150,60,150)); END;
+      C1Let(64+jj,xa+6,198,1,RGB(90,90,90));
+    END;
+    TEXTOUT_P("Gray: English. Purple: this locked text.",118,137,1,RGB(90,90,90));
+    IF showBack==0 THEN
+      C1Bar({"Text","Unlock","","","","Back"},0);
+    ELSE
+      C1Bar({"Text","Locked","","","","Back"},0);
+    END;
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C1PickText()==1 THEN needDo:=1; showBack:=0; END;
+    END;
+    IF act==2 THEN showBack:=1-showBack; topLn:=1; END;
+    maxTop:=MAX(1,SIZE(linesL)-3);
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+C1EnigmaScr()
+BEGIN
+  LOCAL act, viewNo, inL, outL, selR, pathL;
+  LOCAL lampC, keyC;
+  LOCAL letV, kk, nT, msgS, tmpL, turnV;
+  LOCAL didSet;
+  act:=0; viewNo:=1; inL:={}; outL:={}; selR:=3; pathL:={};
+  lampC:=-1; keyC:=-1; msgS:="";
+  c1PosL:=c1StartL;
+  WHILE act<>6 DO
+    IF viewNo==1 THEN
+      C1Title("CipherLab 1: Enigma");
+      C1EnMachine(inL,outL,selR,lampC,keyC,msgS);
+      C1Bar({"Message","Set","Wiring","Unlock","Reset","Exit"},0);
+    ELSE
+      C1Title("CipherLab 1: Enigma Wiring");
+      C1EnWiring(pathL,inL,outL);
+      C1Bar({"Message","Set","Machine","Unlock","Reset","Exit"},0);
+    END;
+    act:=C1Wait();
+    msgS:="";
+    letV:=-1; turnV:=0;
+    IF act>=100 AND act<199 THEN letV:=C1KeyLetter(act-100); END;
+    IF act==199 THEN letV:=C1BoardHit(viewNo); END;
+    IF act==104 THEN act:=6; END;
+    // a tap on a rotor window picks that rotor and turns it
+    IF letV<=-11 THEN
+      IF letV<=-21 THEN
+        selR:=-20-letV; turnV:=25;
+      ELSE
+        selR:=-10-letV; turnV:=1;
+      END;
+      letV:=-1;
+    END;
+    IF letV>=0 THEN
+      C1EnStep();
+      pathL:=C1EnPath(letV);
+      nT:=SIZE(inL)+1;
+      inL(nT):=letV;
+      outL(nT):=pathL(10);
+      keyC:=letV;
+      lampC:=pathL(10);
+    END;
+    IF viewNo==1 THEN
+      IF act==107 AND selR>1 THEN selR:=selR-1; END;
+      IF act==108 AND selR<3 THEN selR:=selR+1; END;
+      IF act==102 THEN turnV:=1; END;
+      IF act==112 THEN turnV:=25; END;
+    END;
+    IF turnV>0 THEN
+      // turning a rotor by hand starts a new message from there
+      c1StartL:=c1PosL;
+      c1StartL(selR):=(c1PosL(selR)+turnV) MOD 26;
+      c1PosL:=c1StartL;
+      inL:={}; outL:={}; pathL:={}; lampC:=-1; keyC:=-1;
+    END;
+    IF act==1 THEN
+      C1EnTextPage();
+      inL:={}; outL:={}; pathL:={}; lampC:=-1; keyC:=-1;
+      c1PosL:=c1StartL;
+    END;
+    IF act==2 THEN
+      didSet:=C1EnSet();
+      IF didSet==1 THEN
+        inL:={}; outL:={}; pathL:={}; lampC:=-1; keyC:=-1;
+      END;
+    END;
+    IF act==3 THEN viewNo:=3-viewNo; END;
+    IF act==4 THEN
+      IF SIZE(outL)>0 THEN
+        tmpL:=outL;
+        c1PosL:=c1StartL;
+        inL:={}; outL:={};
+        FOR kk FROM 1 TO SIZE(tmpL) DO
+          C1EnStep();
+          pathL:=C1EnPath(tmpL(kk));
+          inL(kk):=tmpL(kk);
+          outL(kk):=pathL(10);
+        END;
+        keyC:=inL(SIZE(inL));
+        lampC:=outL(SIZE(outL));
+        msgS:="The lit letters went back in from the same start.";
+      ELSE
+        msgS:="Type some letters first.";
+      END;
+    END;
+    IF act==5 THEN
+      c1PosL:=c1StartL;
+      inL:={}; outL:={}; pathL:={}; lampC:=-1; keyC:=-1;
+    END;
+  END;
+  c1PosL:=c1StartL;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: weigh the evidence.
+
+// C1BanSeg: one piece of a path on the chart, cut off at the chart's
+// edges (-60 decibans at the bottom, c1BanTop at the top). thickV 1
+// draws it two points thick.
+C1BanSeg(xa, dbA, xb, dbB, colr, thickV)
+BEGIN
+  LOCAL x1, y1, x2, y2, tt, pa;
+  LOCAL pb, qa;
+  LOCAL qb, topV, spanV;
+  topV:=c1BanTop;
+  spanV:=topV+60;
+  IF (dbA<-60 AND dbB<-60) OR (dbA>topV AND dbB>topV) THEN RETURN 0; END;
+  x1:=xa; y1:=dbA; x2:=xb; y2:=dbB;
+  IF y1<-60 THEN tt:=(-60-y1)/(y2-y1); x1:=x1+tt*(x2-x1); y1:=-60; END;
+  IF y1>topV THEN tt:=(topV-y1)/(y2-y1); x1:=x1+tt*(x2-x1); y1:=topV; END;
+  IF y2<-60 THEN tt:=(-60-y1)/(y2-y1); x2:=x1+tt*(x2-x1); y2:=-60; END;
+  IF y2>topV THEN tt:=(topV-y1)/(y2-y1); x2:=x1+tt*(x2-x1); y2:=topV; END;
+  pa:=IP(x1+0.5); qa:=IP(146-(y1+60)/spanV*122+0.5);
+  pb:=IP(x2+0.5); qb:=IP(146-(y2+60)/spanV*122+0.5);
+  LINE_P(pa,qa,pb,qb,colr);
+  IF thickV==1 THEN LINE_P(pa,qa+1,pb,qb+1,colr); END;
+  RETURN 1;
+END;
+
+// C1BanDraw: the chart. One path for each of the 26 shifts, across the
+// first nRead letters; the leader's path is drawn again in red.
+// Returns the 26 totals, in bans. Leaves in c1PassAt the letter at
+// which the leader first reached 2 bans (0 if it has not).
+C1BanDraw(letL, nRead, nShow)
+BEGIN
+  LOCAL totL, oldL, nn, ss, cc, xa;
+  LOCAL xb, kk;
+  LOCAL leadS, bestV, pxPer, newV;
+  LOCAL yZero, yLine;
+  // the zero line and the 20-deciban line move with the top of the chart
+  yZero:=IP(146-60/(c1BanTop+60)*122+0.5);
+  yLine:=IP(146-80/(c1BanTop+60)*122+0.5);
+  RECT_P(30,24,312,146,RGB(160,160,160),RGB(252,252,252));
+  LINE_P(31,yZero,311,yZero,RGB(130,130,130));
+  FOR kk FROM 0 TO 34 DO
+    LINE_P(32+kk*8,yLine,36+kk*8,yLine,RGB(0,150,0));
+  END;
+  TEXTOUT_P("+"+C1Fmt(c1BanTop),4,20,1,RGB(90,90,90));
+  TEXTOUT_P("+20",10,yLine-5,1,RGB(0,130,0));
+  TEXTOUT_P("0",22,yZero-5,1,RGB(90,90,90));
+  TEXTOUT_P("-60",10,137,1,RGB(90,90,90));
+  TEXTOUT_P("decibans",34,26,1,RGB(130,130,130));
+  pxPer:=282/nShow;
+  totL:=MAKELIST(0,kk,1,26,1);
+  c1PassAt:=0;
+  FOR nn FROM 1 TO nRead DO
+    oldL:=totL;
+    cc:=letL(nn);
+    xa:=30+(nn-1)*pxPer;
+    xb:=30+nn*pxPer;
+    bestV:=-1000;
+    FOR ss FROM 0 TO 25 DO
+      newV:=oldL(ss+1)+c1BanL(((cc-ss+26) MOD 26)+1);
+      totL(ss+1):=newV;
+      C1BanSeg(xa,10*oldL(ss+1),xb,10*newV,RGB(175,175,175),0);
+      IF newV>bestV THEN bestV:=newV; END;
+    END;
+    IF c1PassAt==0 AND bestV>=2 THEN c1PassAt:=nn; END;
+  END;
+  IF nRead>0 THEN
+    leadS:=C1Lead(totL);
+    bestV:=0;
+    FOR nn FROM 1 TO nRead DO
+      cc:=letL(nn);
+      xa:=30+(nn-1)*pxPer;
+      xb:=30+nn*pxPer;
+      newV:=bestV+c1BanL(((cc-leadS+26) MOD 26)+1);
+      C1BanSeg(xa,10*bestV,xb,10*newV,RGB(210,0,0),1);
+      bestV:=newV;
+    END;
+  END;
+  RETURN totL;
+END;
+
+// C1BanRead: what the chart says, in words.
+C1BanRead(letL, nRead, nAll, totL)
+BEGIN
+  LOCAL leadS, nextS, kk, tLead, tNext, sumV;
+  LOCAL shareV, shareS;
+  IF nRead==0 THEN
+    TEXTOUT_P("A locked message; the shift is not known. Nothing read yet.",4,150,1,RGB(0,0,0));
+    TEXTOUT_P("All 26 shifts stand at 0 decibans.",4,163,1,RGB(0,0,0));
+    TEXTOUT_P("Each letter read moves every shift: up if that shift makes it",4,176,1,RGB(90,90,90));
+    TEXTOUT_P("a common English letter, down if it makes it a rare one.",4,189,1,RGB(90,90,90));
+    TEXTOUT_P("Step reads one letter. Run reads them all.",4,202,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  leadS:=C1Lead(totL);
+  tLead:=totL(leadS+1);
+  nextS:=-1; tNext:=-1000;
+  FOR kk FROM 0 TO 25 DO
+    IF kk<>leadS AND totL(kk+1)>tNext THEN tNext:=totL(kk+1); nextS:=kk; END;
+  END;
+  sumV:=0;
+  FOR kk FROM 1 TO 26 DO sumV:=sumV+10^(totL(kk)-tLead); END;
+  // With the 26 shifts equally likely at the start, a shift's share of
+  // belief now is its likelihood over the sum of all 26 likelihoods.
+  shareV:=100/sumV;
+  IF shareV>99.9 THEN shareS:="over 99.9%"; ELSE shareS:=C1FmtD(shareV,1)+"%"; END;
+  C1_Bans:=tLead;
+  TEXTOUT_P("Read "+C1Fmt(nRead)+" of "+C1Fmt(nAll)+" letters. Last one: "+CHAR(65+letL(nRead)),4,150,1,RGB(0,0,0));
+  TEXTOUT_P("Shift "+C1Fmt(leadS)+" leads: "+C1Sgn(10*tLead,1)+" decibans ("+C1FmtD(tLead,2)+" bans)",4,163,1,RGB(200,0,0));
+  TEXTOUT_P("Likelihood ratio, this shift over random letters: "+C1OddsTxt(tLead),4,176,1,RGB(0,0,0));
+  TEXTOUT_P("Share of belief, the 26 shifts equal at the start: "+shareS,4,189,1,RGB(0,0,0));
+  IF c1PassAt>0 THEN
+    TEXTOUT_P("Reached 20 decibans (100 to 1) at letter "+C1Fmt(c1PassAt)+". Next: shift "+C1Fmt(nextS)+", "+C1Sgn(10*tNext,1),4,202,1,RGB(0,120,0));
+  ELSE
+    TEXTOUT_P("Next: shift "+C1Fmt(nextS)+" at "+C1Sgn(10*tNext,1)+". Green line: 20 decibans, 100 to 1.",4,202,1,RGB(90,90,90));
+  END;
+  RETURN 1;
+END;
+
+// C1BanTable: what each plain letter is worth, in decibans.
+C1BanTable()
+BEGIN
+  LOCAL act, jj, xa, dbV, hh, avgV;
+  act:=0;
+  WHILE act<>6 DO
+    C1Title("CipherLab 1: What a Letter Is Worth");
+    TEXTOUT_P("Decibans a plain letter adds: 10 x log10(26 x its share of English)",4,20,1,RGB(0,0,0));
+    LINE_P(4,60,316,60,RGB(120,120,120));
+    avgV:=0;
+    FOR jj FROM 1 TO 26 DO
+      xa:=4+(jj-1)*12;
+      dbV:=10*c1BanL(jj);
+      avgV:=avgV+c1EngP(jj)*dbV;
+      hh:=IP(ABS(dbV)*4+0.5);
+      IF dbV>=0 THEN
+        RECT_P(xa+1,60-hh,xa+9,60,RGB(0,150,0),RGB(0,150,0));
+      ELSE
+        RECT_P(xa+1,60,xa+9,60+hh,RGB(200,0,0),RGB(200,0,0));
+      END;
+      C1Let(64+jj,xa+5,134,1,RGB(0,0,0));
+      IF (jj MOD 2)==1 THEN
+        C1Mid(C1Sgn(ROUND(dbV,0),0),xa+5,146,RGB(90,90,90));
+      ELSE
+        C1Mid(C1Sgn(ROUND(dbV,0),0),xa+5,157,RGB(90,90,90));
+      END;
+    END;
+    TEXTOUT_P("Common letters (E, T, A) add a little each time they turn up.",4,172,1,RGB(0,120,0));
+    TEXTOUT_P("Rare ones (Z, Q, X, J) count heavily against a shift that needs them.",4,185,1,RGB(190,0,0));
+    TEXTOUT_P("English averages "+C1Sgn(avgV,1)+" decibans a letter under the right shift.",4,198,1,RGB(0,0,0));
+    C1Bar({"","","","","","Back"},0);
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+  END;
+  RETURN 0;
+END;
+
+C1BansScr()
+BEGIN
+  LOCAL act, letL, nAll, nShow, nRead, totL;
+  LOCAL kk, ch;
+  LOCAL needDo, hit, lockL, oldL, ss, peakV;
+  act:=0; needDo:=1; nRead:=0;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      lockL:=C1ShiftL(ASC(C1_Text),c1LockS);
+      C1_Locked:=CHAR(lockL);
+      C1_Counts:=C1CountL(lockL);
+      letL:={}; nAll:=0;
+      FOR kk FROM 1 TO SIZE(lockL) DO
+        ch:=lockL(kk);
+        IF ch>=65 AND ch<=90 AND nAll<60 THEN nAll:=nAll+1; letL(nAll):=ch-65; END;
+      END;
+      nShow:=MAX(20,nAll);
+      // Look ahead for the highest total any shift reaches, and set the
+      // top of the chart so that the leader's path stays on it.
+      totL:=MAKELIST(0,kk,1,26,1);
+      peakV:=0;
+      FOR kk FROM 1 TO nAll DO
+        oldL:=totL;
+        FOR ss FROM 0 TO 25 DO
+          totL(ss+1):=oldL(ss+1)+c1BanL(((letL(kk)-ss+26) MOD 26)+1);
+          peakV:=MAX(peakV,totL(ss+1));
+        END;
+      END;
+      c1BanTop:=100;
+      IF 10*peakV>100 THEN c1BanTop:=160; END;
+      IF 10*peakV>160 THEN c1BanTop:=220; END;
+      nRead:=0;
+      needDo:=0;
+    END;
+    C1Title("CipherLab 1: Weigh the Evidence");
+    totL:=C1BanDraw(letL,nRead,nShow);
+    C1BanRead(letL,nRead,nAll,totL);
+    C1Bar({"Text","Step","Run","Table","Reset","Exit"},0);
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C1PickText()==1 THEN needDo:=1; END;
+    END;
+    IF act==2 OR act==108 OR act==130 THEN
+      IF nRead<nAll THEN nRead:=nRead+1; END;
+    END;
+    IF act==107 AND nRead>0 THEN nRead:=nRead-1; END;
+    IF act==3 THEN
+      hit:=0;
+      WHILE nRead<nAll AND hit==0 DO
+        nRead:=nRead+1;
+        C1Title("CipherLab 1: Weigh the Evidence");
+        totL:=C1BanDraw(letL,nRead,nShow);
+        C1BanRead(letL,nRead,nAll,totL);
+        C1Bar({"Text","Step","Run","Table","Reset","Exit"},3);
+        hit:=C1Pause(170);
+      END;
+    END;
+    IF act==4 THEN C1BanTable(); END;
+    IF act==5 THEN nRead:=0; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the homophonic code.
+
+// C1HDrawLock: the plain words and the codes.
+C1HDrawLock(linesA, linesB, topLn, nLet, usedN)
+BEGIN
+  LOCAL topA;
+  TEXTOUT_P("Key "+C1HInt(c1HKey)+". Each letter becomes one of its own codes,",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("picked at random. A / marks a break between words.",4,31,1,RGB(0,0,0));
+  TEXTOUT_P("Plain words",4,45,1,RGB(74,29,79));
+  topA:=1+IP((topLn-1)*SIZE(linesA)/MAX(1,SIZE(linesB)));
+  topA:=MAX(1,MIN(topA,SIZE(linesA)-2));
+  C1Box(linesA,topA,56,3,RGB(0,0,0));
+  TEXTOUT_P("Locked: "+C1Fmt(nLet)+" letters, "+C1Fmt(usedN)+" of the 100 codes used",4,100,1,RGB(74,29,79));
+  C1Box(linesB,topLn,111,6,RGB(150,0,0));
+  TEXTOUT_P("Up, Down: move the text. Left, Right: change the key.",4,193,1,RGB(90,90,90));
+  TEXTOUT_P("Counts sets these codes beside the shift code.",4,205,1,RGB(90,90,90));
+END;
+
+// C1HDrawPools: the table. Each letter, its share of English, and the
+// codes it was dealt.
+C1HDrawPools(topP)
+BEGIN
+  LOCAL rr, ltr, yy, poolL, codesS, mm;
+  TEXTOUT_P("Key "+C1HInt(c1HKey)+": the codes 00 to 99, dealt out in proportion",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("to English. Letter, its share of English, its codes:",4,31,1,RGB(0,0,0));
+  FOR rr FROM 0 TO 11 DO
+    ltr:=topP+rr;
+    IF ltr<=26 THEN
+      yy:=45+rr*12;
+      TEXTOUT_P(CHAR(64+ltr),8,yy,1,RGB(74,29,79));
+      TEXTOUT_P(C1FmtD(100*c1EngP(ltr),1)+"%",22,yy,1,RGB(90,90,90));
+      poolL:=c1HPool(ltr);
+      codesS:="";
+      FOR mm FROM 1 TO SIZE(poolL) DO codesS:=codesS+C1HTwo(poolL(mm))+" "; END;
+      TEXTOUT_P(codesS,64,yy,1,RGB(150,0,0));
+    END;
+  END;
+  IF topP+11<26 THEN
+    // more below
+    LINE_P(304,184,312,184,RGB(120,120,120));
+    LINE_P(305,185,311,185,RGB(120,120,120));
+    LINE_P(306,186,310,186,RGB(120,120,120));
+    LINE_P(307,187,309,187,RGB(120,120,120));
+  END;
+  TEXTOUT_P("Up, Down: more letters. Left, Right: change the key.",4,193,1,RGB(90,90,90));
+  TEXTOUT_P("Enter: type a key, a whole number from 1 to 9999.",4,205,1,RGB(90,90,90));
+END;
+
+// C1HDrawUnlock: codes and what they read back as.
+C1HDrawUnlock(linesC, linesR, topLn, ownV, sameV)
+BEGIN
+  LOCAL topR;
+  TEXTOUT_P("Each code is looked up in the table for key "+C1HInt(c1HKey)+".",4,20,1,RGB(0,0,0));
+  IF ownV==1 THEN
+    TEXTOUT_P("The codes you typed",4,34,1,RGB(74,29,79));
+  ELSE
+    TEXTOUT_P("The locked message",4,34,1,RGB(74,29,79));
+  END;
+  C1Box(linesC,topLn,45,4,RGB(150,0,0));
+  TEXTOUT_P("Read back",4,101,1,RGB(74,29,79));
+  topR:=1+IP((topLn-1)*SIZE(linesR)/MAX(1,SIZE(linesC)));
+  topR:=MAX(1,MIN(topR,SIZE(linesR)-3));
+  C1Box(linesR,topR,112,4,RGB(0,90,0));
+  IF ownV==1 THEN
+    TEXTOUT_P("Your codes, read with key "+C1HInt(c1HKey)+".",4,170,2,RGB(0,0,0));
+  ELSE
+    IF sameV==1 THEN
+      TEXTOUT_P("Same as the message, letter for letter.",4,170,2,RGB(0,120,0));
+    ELSE
+      TEXTOUT_P("Not the same as the message.",4,170,2,RGB(190,0,0));
+    END;
+  END;
+  TEXTOUT_P("Enter: type codes, 2 digits each; . or / ends a word.",4,193,1,RGB(90,90,90));
+  TEXTOUT_P("Unlock again: back to the locked message.",4,205,1,RGB(90,90,90));
+END;
+
+// C1HDrawCounts: the shift code's 26 letter counts above the homophonic
+// code's 100 counts, on one scale.
+C1HDrawCounts(shCnt, hCnt)
+BEGIN
+  LOCAL yMax, jj, xa, hh, nLet, topA;
+  LOCAL topB, icA, icB;
+  nLet:=C1Total(shCnt);
+  yMax:=1;
+  FOR jj FROM 1 TO 26 DO yMax:=MAX(yMax,shCnt(jj)); END;
+  FOR jj FROM 1 TO 100 DO yMax:=MAX(yMax,hCnt(jj)); END;
+  TEXTOUT_P("The same message counted two ways, on one scale.",4,20,1,RGB(0,0,0));
+  TEXTOUT_P("Shift code (shift 3): one code letter for each letter",4,31,1,RGB(120,0,110));
+  LINE_P(4,96,316,96,RGB(120,120,120));
+  topA:=1;
+  FOR jj FROM 1 TO 26 DO
+    xa:=4+(jj-1)*12;
+    hh:=IP(shCnt(jj)/yMax*52+0.5);
+    IF hh>0 THEN RECT_P(xa+2,96-hh,xa+9,96,RGB(120,0,110),RGB(150,60,150)); END;
+    C1Let(64+jj,xa+6,98,1,RGB(90,90,90));
+    IF shCnt(jj)>shCnt(topA) THEN topA:=jj; END;
+  END;
+  icA:=C1HIC(shCnt);
+  TEXTOUT_P("Tallest: "+CHAR(64+topA)+", "+C1Fmt(shCnt(topA))+" of "+C1Fmt(nLet)+".  Index of coincidence "+C1FmtD(icA,4),4,111,1,RGB(0,0,0));
+  TEXTOUT_P("Homophonic code (key "+C1HInt(c1HKey)+"): 100 codes, 00 to 99",4,125,1,RGB(150,0,0));
+  LINE_P(9,190,310,190,RGB(120,120,120));
+  topB:=1;
+  FOR jj FROM 1 TO 100 DO
+    xa:=10+(jj-1)*3;
+    hh:=IP(hCnt(jj)/yMax*52+0.5);
+    IF hh>0 THEN RECT_P(xa,190-hh,xa+1,190,RGB(150,0,0),RGB(150,0,0)); END;
+    IF hCnt(jj)>hCnt(topB) THEN topB:=jj; END;
+  END;
+  TEXTOUT_P("00",6,192,1,RGB(90,90,90));
+  TEXTOUT_P("50",155,192,1,RGB(90,90,90));
+  TEXTOUT_P("99",302,192,1,RGB(90,90,90));
+  icB:=C1HIC(hCnt);
+  TEXTOUT_P("Tallest: code "+C1HTwo(topB-1)+", "+C1Fmt(hCnt(topB))+".  Index of coincidence "+C1FmtD(icB,4),4,205,1,RGB(0,0,0));
+END;
+
+C1HomoScr()
+BEGIN
+  LOCAL act, viewNo, plainL, lockS, linesA, linesB, topLn, needDo;
+  LOCAL nLet, usedN, shCnt, hCnt, topP, unS, ownV, linesC;
+  LOCAL linesR, sameV, kk, okIn, keyV, bad, txtS, maxTop;
+  LOCAL hiL, needUn, backS;
+  act:=0; viewNo:=1; topLn:=1; topP:=1; needDo:=1; needUn:=1; ownV:=0; maxTop:=1;
+  hiL:={3,2,4,5};
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      plainL:=ASC(C1_Text);
+      C1HTable(c1HKey);
+      lockS:=C1HLock(plainL);
+      C1_Homo:=lockS;
+      hCnt:=C1HCount(lockS);
+      C1_HCounts:=hCnt;
+      shCnt:=C1CountL(C1ShiftL(plainL,3));
+      nLet:=C1Total(shCnt);
+      usedN:=0;
+      FOR kk FROM 1 TO 100 DO
+        IF hCnt(kk)>0 THEN usedN:=usedN+1; END;
+      END;
+      linesA:=C1Lines(plainL,300);
+      linesB:=C1Lines(ASC(lockS+" "),300);
+      IF ownV==0 THEN unS:=lockS; END;
+      needDo:=0;
+      needUn:=1;
+    END;
+    IF needUn==1 THEN
+      linesC:=C1Lines(ASC(unS+" "),300);
+      backS:=C1HUnlock(unS);
+      linesR:=C1Lines(ASC(backS+" "),300);
+      sameV:=0;
+      IF backS==C1HNorm(plainL) THEN sameV:=1; END;
+      needUn:=0;
+    END;
+    C1Title("CipherLab 1: Homophonic Code");
+    IF viewNo==1 THEN
+      maxTop:=MAX(1,SIZE(linesB)-5);
+      C1HDrawLock(linesA,linesB,topLn,nLet,usedN);
+    END;
+    IF viewNo==2 THEN C1HDrawPools(topP); END;
+    IF viewNo==3 THEN
+      maxTop:=MAX(1,SIZE(linesC)-3);
+      C1HDrawUnlock(linesC,linesR,topLn,ownV,sameV);
+    END;
+    IF viewNo==4 THEN C1HDrawCounts(shCnt,hCnt); END;
+    C1Bar({"Text","Pools","Lock","Unlock","Counts","Exit"},hiL(viewNo));
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C1PickText()==1 THEN needDo:=1; ownV:=0; topLn:=1; END;
+    END;
+    IF act==2 THEN viewNo:=2; topP:=1; END;
+    IF act==3 THEN viewNo:=1; topLn:=1; END;
+    IF act==4 THEN
+      viewNo:=3; topLn:=1;
+      IF ownV==1 THEN ownV:=0; unS:=lockS; needUn:=1; END;
+    END;
+    IF act==5 THEN viewNo:=4; END;
+    IF viewNo==1 OR viewNo==2 THEN
+      IF act==107 THEN
+        c1HKey:=c1HKey-1;
+        IF c1HKey<1 THEN c1HKey:=9999; END;
+        needDo:=1;
+      END;
+      IF act==108 THEN
+        c1HKey:=c1HKey+1;
+        IF c1HKey>9999 THEN c1HKey:=1; END;
+        needDo:=1;
+      END;
+    END;
+    IF viewNo==2 AND act==130 THEN
+      keyV:=c1HKey;
+      okIn:=INPUT(keyV,"Homophonic Code","Key = ","A whole number from 1 to 9999",1401);
+      IF okIn==1 THEN
+        bad:=0;
+        IF TYPE(keyV)<>0 THEN
+          bad:=1;
+        ELSE
+          IF keyV<>IP(keyV) OR keyV<1 OR keyV>9999 THEN bad:=1; END;
+        END;
+        IF bad==1 THEN
+          MSGBOX("Please enter a whole number from 1 to 9999.");
+        ELSE
+          c1HKey:=keyV;
+          needDo:=1;
+        END;
+      END;
+    END;
+    IF viewNo==3 AND act==130 THEN
+      txtS:="";
+      okIn:=INPUT({{txtS,[2]}},"Unlock Codes",{"Codes: "},{"2 digits a letter; a dot or / between words"});
+      IF okIn==1 AND DIM(txtS)>0 THEN unS:=txtS; ownV:=1; needUn:=1; topLn:=1; END;
+    END;
+    IF viewNo==2 THEN
+      IF act==102 AND topP>1 THEN topP:=topP-1; END;
+      IF act==112 AND topP<15 THEN topP:=topP+1; END;
+    END;
+    IF viewNo==1 OR viewNo==3 THEN
+      IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+      IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: About Old Codes. Twelve pages of plain explanation.
+C1About()
+BEGIN
+  LOCAL pagesL, pgNo, act, kk, oneP, nPg;
+  pagesL:={
+   {"What This Lab Is",
+    "CipherLab is five Labs about secret writing.",
+    "This is Part 1: codes people trusted for",
+    "2,000 years, and how counting letters breaks",
+    "them. Statistics is the tool that does it.",
+    "",
+    "Parts 2 to 4 build a modern lock out of prime",
+    "numbers, which counting cannot break. Part 5",
+    "sends a locked message as a QR code.",
+    "",
+    "This Lab teaches. None of its codes keeps a",
+    "real secret: see the next page."},
+   {"A Fair Warning",
+    "These codes are old and public: the shift",
+    "code is 2,000 years old, the homophonic code",
+    "goes back to 1401, the keyword code to 1553,",
+    "and Enigma to 1918. All were broken long ago,",
+    "in the open, and textbooks have taught how for",
+    "decades.",
+    "This Lab does not guess passwords or get into",
+    "any computer, phone or account. Lock only your",
+    "own messages, to learn. For a real secret, use",
+    "tested, up-to-date software."},
+   {"The Shift Code",
+    "Julius Caesar wrote private letters with each",
+    "letter moved three places along the alphabet:",
+    "A became D, B became E (Suetonius, about",
+    "AD 121). Only 25 shifts change anything, so a",
+    "patient reader can try them all.",
+    "",
+    "The calculator does better. It counts the",
+    "letters and asks which shift makes the counts",
+    "look most like English. That takes no",
+    "reading at all, only arithmetic."},
+   {"Counting Letters",
+    "In English, E is about 12.7% of all letters,",
+    "T 9.1% and A 8.2%; Z is under 0.1%. A shift",
+    "code keeps those shares and only renames the",
+    "letters, so the tall bars give it away.",
+    "Al-Kindi of Baghdad described the method",
+    "about AD 850 (Al-Kadi, 1992).",
+    "",
+    "The fit is measured with chi-square, the",
+    "goodness-of-fit test of Volume I: add up",
+    "(count - expected)^2 / expected over the 26",
+    "letters. The smallest total wins."},
+   {"A Caution about Chi-Square",
+    "With 26 letters the test has 25 degrees of",
+    "freedom, and its 5% line is 37.65.",
+    "",
+    "The test asks for an expected count of 5 or",
+    "more in every cell. Z is so rare that this",
+    "takes about 6,800 letters. So read the number",
+    "here as a score for comparing shifts, not as",
+    "a p-value.",
+    "",
+    "Short messages can fool it. Type FUZZY JAZZ",
+    "QUIZ as your own message and try Break."},
+   {"The Keyword Code",
+    "Giovan Battista Bellaso (1553) used a keyword:",
+    "its letters are the shifts, taken in turn.",
+    "It is known as the Vigenere cipher. For 300",
+    "years it was called unbreakable, because one",
+    "plain letter gets many code letters and the",
+    "counts flatten out.",
+    "Friedrich Kasiski (1863) published a way in.",
+    "William Friedman (1922) gave the measure used",
+    "here, the index of coincidence: the chance",
+    "that two letters picked from a text match.",
+    "English 0.066; random letters 0.038."},
+   {"Enigma",
+    "Arthur Scherbius patented Enigma in 1918.",
+    "A key press turns a rotor, then sends current",
+    "through three wired rotors, off a reflector",
+    "and back, to light a lamp. Every letter meets",
+    "a new alphabet, so the counts come out flat.",
+    "Three rotors chosen from five, with ten plug",
+    "pairs, give about 1.6 x 10^20 settings.",
+    "But no letter can ever light itself, which",
+    "tells a codebreaker where a guessed word",
+    "cannot sit. Marian Rejewski broke Enigma in",
+    "1932; Turing and Welchman built on his work."},
+   {"Turing's Bans",
+    "At Bletchley Park, Alan Turing weighed",
+    "evidence on a log scale. A clue that is 10",
+    "times as likely under one idea as under",
+    "another is worth 1 ban, or 10 decibans. Clues",
+    "multiply the odds, so their bans simply add",
+    "(Good, 1979).",
+    "Weigh the Evidence does this for a shift",
+    "code, one letter at a time. Forensic science",
+    "uses the same scale: a likelihood ratio of",
+    "1,000 is 3 bans. DNAMixLR reports log10 LR,",
+    "which is the weight of evidence in bans."},
+   {"The Homophonic Code",
+    "Counting letters works because E stands out.",
+    "So give E many codes and Z just one. Here the",
+    "100 codes are dealt out in proportion to",
+    "English, so each code turns up about 1 time",
+    "in 100 and the counts come out nearly flat.",
+    "The oldest known key of this kind was made",
+    "for Mantua in 1401. Such codes still fall:",
+    "pairs of codes keep the pattern of English.",
+    "The Zodiac killer's 340 code, one of this kind",
+    "with a twist, was read in 2020 by Oranchak,",
+    "Blake and Van Eycke."},
+   {"Things to Try",
+    "Shift Code, Slide: press Right until the",
+    "purple bars match the gray ones.",
+    "Shift Code: type a message of your own with",
+    "no letter E in it. Does Break still work?",
+    "Keyword Code: lock with the keyword A, then",
+    "AB, then STATISTICS, and watch Length.",
+    "Enigma: tap one letter ten times. Then tap",
+    "Unlock.",
+    "Weigh the Evidence: how many letters does it",
+    "take to reach 20 decibans? Try each of the",
+    "three messages."},
+   {"Where This Goes Next",
+    "The shift and keyword codes fail because the",
+    "locked text keeps the pattern of the",
+    "language. Enigma hid that pattern and still",
+    "fell, to its own design and to the habits of",
+    "its operators.",
+    "All three also need the sender and the reader",
+    "to share a secret setting first.",
+    "Part 2 builds a lock that needs no shared",
+    "secret, from two large prime numbers.",
+    "",
+    "References are in the CipherLab1_Claude notes."},
+   {"For Further Information",
+    "Kahn, The Codebreakers (rev. ed., 1996)",
+    "Singh, The Code Book (1999)",
+    "Bauer, Secret History (2nd ed., 2021)",
+    "Hodges, Alan Turing: The Enigma (1983)",
+    "Sinkov, Elementary Cryptanalysis (2nd ed.,",
+    "  2009)",
+    "Lewand, Cryptological Mathematics (2000)",
+    "Stinson and Paterson, Cryptography: Theory",
+    "  and Practice (4th ed., 2018)",
+    "Full details: the notes and the web page."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    C1Title("About Old Codes ("+C1Fmt(pgNo)+" of "+C1Fmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    C1Bar({"Back","Next","","","","Exit"},0);
+    act:=C1Wait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CipherLab1_Claude()
+BEGIN
+  LOCAL pickNo;
+  C1Init();
+  C1Splash();
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CipherLab 1: Old Codes","Choose the message","Shift code: lock it, break it","Keyword code: lock it, break it","Enigma machine","Weigh the evidence (bans)","Homophonic code: flat counts","About old codes","Exit");
+    IF pickNo==1 THEN
+      C1PickText();
+      C1Splash();
+    END;
+    IF pickNo==2 THEN C1ShiftScr(); END;
+    IF pickNo==3 THEN C1KeyScr(); END;
+    IF pickNo==4 THEN C1EnigmaScr(); END;
+    IF pickNo==5 THEN C1BansScr(); END;
+    IF pickNo==6 THEN C1HomoScr(); END;
+    IF pickNo==7 THEN C1About(); END;
+    IF pickNo==8 THEN pickNo:=0; END;
+  END;
+  RETURN C1_Shift;
+END;

@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CipherLab3_Claude</title>
+<meta name="claude:search" content="CipherLab 3: The Attack is an interactive lab on breaking RSA keys by factoring. A small key is pulled apart by hand, by trying every odd number and by Pollard's rho walk, with the picture of a tail and a loop that explains the walk. Three runners then race on keys of 32 to 256 bits; when one finds a prime, the private key follows and the locked message is read. Times and step counts are charted against key size on a log scale, a least-squares line is fitted with r squared and a 95% interval for its slope, and the line is stretched out to 2,048 bits beside the number field sieve record of 2020 (829 bits). Companion to the HP Prime program CipherLab3_Claude.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12101a);--ink:light-dark(#121417,#eef1f4);--muted:light-dark(#56606c,#a9a3b8);
+--band:light-dark(#4a1d4f,#2c1230);--bandink:#ffffff;--panel:light-dark(#f5f2f7,#1d1826);--line:light-dark(#d9d3df,#3a3147);
+--card:light-dark(#ffffff,#17131f);--accent:light-dark(#8a2d86,#b860b4);
+--msg:light-dark(#7a1a72,#d58ad0);--gray:light-dark(#b9bec5,#565060);--lock:light-dark(#a01818,#ff8a8a);
+--okc:light-dark(#18794e,#4cd59a);--warn:light-dark(#b25a00,#ffb454);--bad:light-dark(#c62828,#ff6b6b);
+--outc:light-dark(#1f5fbf,#74aeff);
+--r1:light-dark(#78006e,#e08ad8);--r2:light-dark(#005ac8,#74aeff);--r3:light-dark(#008200,#4cd59a);--r4:light-dark(#b25a00,#ffb454)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800;margin-bottom:6px;line-height:1.2}
+.card h3+*{margin-top:0}.card h3:not(:first-child){margin-top:18px}
+p{margin:0 0 10px}
+.lead{max-width:68ch;font-size:17px}
+.top{background:var(--band);color:var(--bandink)}
+.top .lead{opacity:.92}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.nav a{color:#fff;background:rgba(255,255,255,.14);border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none}
+.nav a:focus-visible{outline:3px solid #ffd166}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:14px}
+.sec .card{border:1px solid var(--line)}
+.ctl{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;display:grid;gap:10px}
+.sec .ctl{background:var(--panel)}
+label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2 label{display:block;margin-bottom:2px}
+input[type=text],textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{min-height:112px;resize:vertical;line-height:1.35}
+textarea.digits{min-height:86px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid transparent;background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:transparent;border-color:currentColor;color:inherit}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 10px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+.sec .chips button{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.chips button.on,.sec .chips button.on{background:#ffd166;color:#1b1320;border-color:#ffd166}
+.err{color:#ffd166;font-weight:600;min-height:1.3em;font-size:14px}
+.sec .err{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.sec .stat{background:var(--bg)}
+.stat .k{font-size:13px;opacity:.85}.stat .v{font-size:22px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.stat.big{grid-column:1/-1}.stat.big .v{font-size:15px;font-weight:600;line-height:1.35}
+.stat.big .v.num{font-size:22px;font-weight:800;line-height:1.2}
+.sec{border-top:1px solid var(--line)}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.note{font-size:15px;color:var(--muted);max-width:80ch}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.out{overflow-wrap:anywhere;white-space:pre-wrap;max-height:9.6em;overflow:auto}
+.box{background:var(--panel);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:15px;line-height:1.4}
+.cap{font-size:14px;color:var(--muted);margin:0;display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between}
+.cap b{color:var(--msg);font-weight:600}
+.locked{color:var(--lock)}
+.good{color:var(--okc)}.doubt{color:var(--warn)}.wrong{color:var(--bad)}.second{color:var(--outc)}.dim{color:var(--muted)}
+.verdict{font-size:20px;font-weight:800;line-height:1.2;margin:10px 0 4px}
+.verdict small{font-size:14px;font-weight:600;margin-left:10px}
+.sub{font-size:15px;margin:0 0 6px}
+canvas{display:block;width:100%;touch-action:manipulation}
+.chart{height:clamp(220px,36vh,290px)}
+.chart.small{height:clamp(170px,26vh,220px)}
+.chart.tall{height:clamp(270px,46vh,380px)}
+.key{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:6px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.key i.dash{height:0;border-radius:0;border-top:2px dashed var(--gray);vertical-align:4px;width:18px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 18px;font-size:15px;margin:0 0 10px}
+@media(max-width:520px){.facts{grid-template-columns:1fr}.facts span:nth-child(odd){color:var(--muted);font-size:13px;margin-top:4px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 22px}
+.tblbox{overflow:auto;border-radius:10px}
+.scroll{max-height:15.6em;border:1px solid var(--line);padding:0 8px}
+.scroll th{position:sticky;top:0;background:var(--card)}
+table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 10px 3px 0;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600}
+tr.hit td{color:var(--lock);font-weight:800}
+td.dim{color:var(--muted)}
+@media(max-width:480px){table{font-size:13px}th{font-size:12px}th,td{padding-right:6px}}
+table.fit th,table.fit td:first-child{white-space:normal}
+table.fit th{vertical-align:bottom}
+.lane{padding:8px 0 10px;border-bottom:1px solid var(--line)}
+.lane .lh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-weight:800}
+.lane .ls{font-size:15px;margin:2px 0 6px;overflow-wrap:anywhere;min-height:1.5em}
+.track{height:10px;border-radius:5px;background:var(--panel);position:relative;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px}
+.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),var(--gray) calc(12.5% - 1px) 12.5%)}
+details summary{cursor:pointer;font-weight:600;font-size:15px}
+details[open] summary{margin-bottom:8px}
+details .row{margin:6px 0}
+.readout{min-height:1.6em;font-size:15px;margin:8px 0 0}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.about p:last-child{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top" id="small">
+ <div class="wrap">
+  <h1>CipherLab 3: The Attack</h1>
+  <p class="lead">Play the eavesdropper. You have the public number n and the locked message, and you want the two secret primes. Try every odd number. Then take a walk that finds a prime with a gcd. Time both against keys of growing size, fit a line as in Volume I, and stretch it out to a real key. This page teaches: attack practice keys only (<a href="#warning" style="color:#ffd166">a fair warning</a>).</p>
+  <nav class="nav" aria-label="Sections"><a href="#small">Small key</a><a href="#race">The race</a><a href="#read">Read the message</a><a href="#size">Work against key size</a><a href="#stretch">Stretch the line</a><a href="#about">About</a></nav>
+  <div class="lab">
+   <div class="card">
+    <div class="two">
+     <div>
+      <h3>Try every odd number</h3>
+      <p class="sub" id="tryHead"></p>
+      <div class="tblbox scroll" tabindex="0" aria-label="The divisions tried, one row each"><table id="tryTbl"></table></div>
+      <p class="verdict locked" id="tryV" aria-live="polite"></p>
+      <p class="sub" id="trySub"></p>
+     </div>
+     <div>
+      <h3>A walk that finds a prime</h3>
+      <p class="sub" id="walkHead"></p>
+      <div class="tblbox scroll" tabindex="0" aria-label="The walk, one row for each turn"><table id="walkTbl"></table></div>
+      <p class="verdict locked" id="walkV"></p>
+      <p class="sub" id="walkSub"></p>
+     </div>
+    </div>
+    <h3>Why it works: the letter rho</h3>
+    <p class="sub">The same walk, but with remainders mod each hidden prime:</p>
+    <canvas id="rhoCv" class="chart small" role="img" aria-label="Two pictures of the walk, one for each prime: a straight tail that runs into a loop, with a red ring where the two walkers first stand together"></canvas>
+    <div class="key"><span><i style="background:var(--r1)"></i><span id="rhoA"></span></span><span><i style="background:var(--r2)"></i><span id="rhoB"></span></span><span>Grey: the tail. Red ring: where the walkers meet.</span></div>
+    <p class="sub" id="rhoText"></p>
+    <h3>With p and q, the lock opens</h3>
+    <div class="facts" id="smFacts"></div>
+    <p class="verdict good" id="smBack"></p>
+    <p class="sub">Nobody gave the eavesdropper d. Pulling n apart was enough. That is why the whole lock rests on one thing: for a large n, nobody can find p and q in any time worth waiting for. The race tries it on larger keys.</p>
+   </div>
+   <div class="ctl">
+    <div class="grid2">
+     <div><label for="smP">Prime p</label><input type="text" id="smP" inputmode="numeric" value="61" maxlength="3" autocomplete="off"></div>
+     <div><label for="smQ">Prime q</label><input type="text" id="smQ" inputmode="numeric" value="53" maxlength="3" autocomplete="off"></div>
+    </div>
+    <div class="chips" id="smChips"></div>
+    <div class="err" id="smErr" aria-live="polite"></div>
+    <div class="stats">
+     <div class="stat"><div class="k">n = p × q, public</div><div class="v" id="stN">–</div></div>
+     <div class="stat"><div class="k">The locked number c</div><div class="v" id="stC">–</div></div>
+     <div class="stat"><div class="k">Tries, dividing</div><div class="v" id="stTries">–</div></div>
+     <div class="stat"><div class="k">Turns, walking</div><div class="v" id="stTurns">–</div></div>
+     <div class="stat big"><div class="k">The rule</div><div class="v">Two different primes from 11 to 997. The lock number e is 17, or the next odd number that fits, and the number locked is 65. The eavesdropper sees n, e and c, and nothing else.</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band sec" id="race">
+ <div class="wrap">
+  <h2>The race</h2>
+  <p class="note">Three runners go after the same n, one after another, each with the same time limit. Two of them try every odd number: one with the browser's plain numbers, which are fast and exact only up to 2<sup>53</sup>, and one with long numbers (BigInt), which are exact at any length and slower. The third walks. On the HP Prime there is a fourth runner, the calculator's CAS, with a sieve of its own. A browser has none.</p>
+  <div class="lab">
+   <div class="card">
+    <h3>What the eavesdropper has</h3>
+    <p class="cap"><b id="nCap"></b><span class="good">public: anyone may see it</span></p>
+    <div class="box mono out locked" id="nBox"></div>
+    <p class="cap"><b id="cCap"></b><span>locked with n and e = 65,537</span></p>
+    <div class="box mono out" id="cBox"></div>
+    <p class="sub">Wanted: the two secret primes p and q, with p × q = n. With them the private number d follows (Part 2), and the message opens.</p>
+    <h3>Three runners, one key</h3>
+    <div id="lanes"></div>
+    <p class="sub" id="raceV" aria-live="polite" style="margin-top:10px"></p>
+    <div class="row" style="margin-top:8px"><button type="button" id="go">Go</button><button type="button" class="alt" id="raceStop" hidden>Stop this runner</button></div>
+   </div>
+   <div class="ctl">
+    <label>The key to attack</label>
+    <div class="chips" id="keyChips"></div>
+    <div class="err" id="keyErr" aria-live="polite"></div>
+    <details id="p2">
+     <summary>The key made in Part 2</summary>
+     <p class="sub">Part 2's page leaves its public number n and its locked blocks in this browser. Only what an eavesdropper would see is read.</p>
+     <div class="row"><button type="button" id="p2Use">Use the key Part 2 left here</button></div>
+     <label for="p2Paste">Or paste them: n first, then the locked blocks</label>
+     <textarea id="p2Paste" class="digits" spellcheck="false" autocomplete="off"></textarea>
+     <div class="row"><button type="button" class="alt" id="p2Go">Use the pasted key</button></div>
+     <div class="err" id="p2Err" aria-live="polite"></div>
+    </details>
+    <label>How long for one key?</label>
+    <div class="chips" id="limChips"></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Bits in n</div><div class="v" id="stBits">–</div></div>
+     <div class="stat"><div class="k">Digits in n</div><div class="v" id="stDig">–</div></div>
+     <div class="stat"><div class="k">Locked blocks</div><div class="v" id="stBlocks">–</div></div>
+     <div class="stat"><div class="k">A block holds</div><div class="v" id="stBlk">–</div></div>
+     <div class="stat big"><div class="k">Tries needed at most, and steps a walk needs</div><div class="v" id="stNeed">–</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="read">
+ <div class="wrap">
+  <h2>Read the message</h2>
+  <p class="note">Once a runner has p, everything else is Part 2 again: q is n divided by p, then d comes from Euclid's algorithm, and every block unlocks. Nobody gave the eavesdropper d.</p>
+  <div class="lab">
+   <div class="card">
+    <p class="verdict" id="readV" aria-live="polite" style="margin-top:0"></p>
+    <p class="sub" id="readSub"></p>
+    <div id="readBody" hidden>
+     <p class="cap"><b>p, the prime that was found</b></p>
+     <div class="box mono out locked" id="pBox"></div>
+     <p class="cap"><b>q = n ÷ p</b></p>
+     <div class="box mono out locked" id="qBox"></div>
+     <p class="cap"><b>d, by Euclid's algorithm on (p − 1) × (q − 1) and e = 65,537</b></p>
+     <div class="box mono out locked" id="dBox"></div>
+     <p class="cap"><b>Each locked block c, as c<sup>d</sup> mod n, read in base 256</b></p>
+     <div class="box mono out good" id="textBox"></div>
+     <p class="verdict" id="readEnd"></p>
+     <p class="sub" id="readTime"></p>
+    </div>
+   </div>
+   <div class="ctl">
+    <label for="msg">The message the key locks (up to 450 characters)</label>
+    <textarea id="msg" spellcheck="false" autocomplete="off"></textarea>
+    <div class="err" id="msgErr" aria-live="polite"></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Characters</div><div class="v" id="stChars">–</div></div>
+     <div class="stat"><div class="k">Blocks</div><div class="v" id="stNB">–</div></div>
+     <div class="stat"><div class="k">Finding p</div><div class="v" id="stFind">–</div></div>
+     <div class="stat"><div class="k">Everything after it</div><div class="v" id="stAfter">–</div></div>
+     <div class="stat big"><div class="k">Try this</div><div class="v">Anyone may lock a message: n and e are public. Break the key first, then type here. Each new message is read at once, because the key stays broken.</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="size">
+ <div class="wrap">
+  <h2>Work against key size</h2>
+  <p class="note">Each runner climbs through keys of 16 bits, 18 bits, 20 bits and up, until a key takes it longer than the limit. Every key it breaks is a point. The side scale is a log scale, so a runner whose work doubles with every two bits draws a straight line.</p>
+  <div class="lab">
+   <div class="card">
+    <div class="row" style="justify-content:space-between"><h3 id="sizeHead" style="margin:0;flex:1 1 260px"></h3><div class="chips" id="viewChips"></div></div>
+    <canvas id="sizeCv" class="chart tall" role="img" aria-label="Chart: the work to pull one key apart, on a log scale, against the size of the key in bits, with a fitted line for each runner"></canvas>
+    <div class="key" id="sizeKey"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="runAll">Run</button><button type="button" class="alt" id="runMore">More keys</button><button type="button" class="alt" id="sizeStop" hidden>Stop</button></div>
+    <p class="readout" id="sizeRead" aria-live="polite"></p>
+    <h3 id="fitHead">The fitted lines</h3>
+    <div class="tblbox"><table id="fitTbl" class="fit"></table></div>
+    <div id="fitText" style="margin-top:8px"></div>
+   </div>
+   <div class="ctl">
+    <label>How long for one key?</label>
+    <div class="chips" id="limChips2"></div>
+    <div class="stats">
+     <div class="stat"><div class="k">Keys: plain numbers trying</div><div class="v" id="stK1">–</div></div>
+     <div class="stat"><div class="k">Keys: long numbers trying</div><div class="v" id="stK2">–</div></div>
+     <div class="stat"><div class="k">Keys: long numbers walking</div><div class="v" id="stK3">–</div></div>
+     <div class="stat"><div class="k">Rounds on the chart</div><div class="v" id="stRounds">–</div></div>
+     <div class="stat big"><div class="k">Trying: the work doubles every</div><div class="v num" id="stDblT">–</div></div>
+     <div class="stat big"><div class="k">Walking: the work doubles every</div><div class="v num" id="stDblW">–</div></div>
+     <div class="stat big"><div class="k">The rule</div><div class="v">Run starts over with the check keys, the same every time. More keys adds a round of new random keys, up to six rounds. A run too quick for the clock is repeated until it adds up to 25 ms.</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="stretch">
+ <div class="wrap">
+  <h2>Stretch the line</h2>
+  <p class="note">Read the fitted lines far outside the keys that were measured: at 2,048 bits, the size in use today. Volume I warned about doing this. The chart shows what the warning is worth.</p>
+  <div class="lab">
+   <div class="card">
+    <h3>The fitted lines, stretched</h3>
+    <div class="tblbox"><table id="strTbl" class="fit"></table></div>
+    <p class="sub" id="strSub" style="margin-top:8px"></p>
+    <p class="sub" id="strPI"></p>
+    <h3>Years for one key. Each line up: 10<sup>15</sup> times longer.</h3>
+    <canvas id="stretchCv" class="chart tall" role="img" aria-label="Chart: years to pull one key apart, on a log scale from a millionth of a billionth of a year to ten to the 45 years, against key size up to 2,048 bits: two straight fitted lines, the curve of the best known method, the age of the universe, and the record of 2020"></canvas>
+    <div class="key" id="strKey"></div>
+    <p class="readout" id="strRead"></p>
+    <h3>What really happened</h3>
+    <p class="sub" id="recText"></p>
+   </div>
+   <div class="ctl">
+    <div class="row"><button type="button" id="strRun">Run the measurements</button></div>
+    <div class="stats">
+     <div class="stat big"><div class="k">The record: 829 bits, February 2020</div><div class="v num">about 2,700 years of computer time</div></div>
+     <div class="stat big"><div class="k">The walking line, read at 829 bits</div><div class="v num" id="stW829">–</div></div>
+     <div class="stat"><div class="k">Sieve rule, 1,024 bits</div><div class="v" id="stS1">–</div></div>
+     <div class="stat"><div class="k">Sieve rule, 2,048 bits</div><div class="v" id="stS2">–</div></div>
+     <div class="stat big"><div class="k">The rough rule behind the curve</div><div class="v">Work = exp(1.923 × (ln n)<sup>1/3</sup> × (ln ln n)<sup>2/3</sup>), laid through the record of 2020. It is a guide, not a forecast.</div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="about">
+ <div class="wrap">
+  <h2>About the attack</h2>
+  <div class="about">
+   <div class="panel" id="warning"><h3>A fair warning</h3><p>Factoring is centuries old, and the methods here are in the textbooks: trying divisors is the oldest, and Pollard's walk is from 1975. The keys this page breaks are tiny. A real key of 2,048 bits is far beyond any calculator or PC: that is the lesson of the fitted line. Attack only practice keys: the ones this page makes, or your own from Part 2. This page does not guess passwords or get into any computer, phone or account. For a real secret, use tested, up-to-date software.</p></div>
+   <div class="panel"><h3>What the eavesdropper has</h3><p>A public key is public. Anyone may read n and e, and anyone may copy the locked blocks as they go by. The one thing missing is d. Part 2 showed that d follows at once from the two primes p and q. So the attack is a single job: pull n apart into p × q. This Lab makes keys small enough to break, and measures how the work grows as they get larger.</p></div>
+   <div class="panel"><h3>Trying every odd number</h3><p>Divide n by 3, by 5, by 7, and so on. One of the two primes is below the square root of n, so the search must end there. In a key of b bits each prime has b/2 bits, and the tries come to about 2<sup>b/2 − 1</sup>. Two more bits in the key: twice the tries. The small key lists the tries one by one. The race sets plain numbers and long numbers to it side by side.</p></div>
+   <div class="panel"><h3>The walk (Pollard, 1975)</h3><p>Start at 2. Square, add 1, keep the remainder mod n. Again, and again. The numbers look random. Send two walkers down this one road, the fast one at twice the speed. Each turn, take the gcd of n with the difference of their places. Sooner or later the gcd is not 1. It is p. No guess was ever divided into n. The race runs Brent's 1980 form of the walk, and saves up 64 differences for each gcd.</p></div>
+   <div class="panel"><h3>Why the walk works</h3><p>Think of the walk's remainders mod p, which the attacker cannot see. There are only p of them, so the walk must run into itself: a tail, then a loop. Drawn out, it is the Greek letter rho, ρ. On the loop the fast walker gains one place a turn, so it lands on the slow one. Their places then differ by a multiple of p, and the gcd with n shows it. A walk among p places runs into itself after about the square root of p steps. That is the birthday surprise, which Part 4 takes up.</p></div>
+   <div class="panel"><h3>A faster runner, or a better method</h3><p>Plain numbers and long numbers try the same numbers. Plain numbers are quicker at each try, so their line on the chart sits lower. The slope is the same: two more bits still double the work. Walking is a better method. Its line has half the slope: it takes four more bits to double the work. A machine a million times faster buys 40 bits against trying. A better method changes the slope, and that is worth far more.</p></div>
+   <div class="panel"><h3>The fitted line</h3><p>The work grows by the same factor for each bit added. So the logarithm of the work grows by the same amount each time: a straight line. The page fits that line by least squares, as in Volume I. x is the key size in bits. y is log10 of the time. The slope tells how many bits multiply the time by ten. r² tells how well a line fits. Walking scatters, because its steps depend on luck. Its times also take a small step up near 64 bits: past that size a long number no longer fits in one of the computer's words, and each step costs about twice as much.</p></div>
+   <div class="panel"><h3>Stretching the line</h3><p>Carry the line out to 2,048 bits and it says walking would take far longer than the universe has existed. Volume I warned about this. A line fitted to keys under 100 bits is being read at 2,048. Two things can go wrong. The scatter: the prediction interval out there is many powers of ten wide. The model: the line holds only while the method stays the same. It did not stay the same.</p></div>
+   <div class="panel"><h3>What really happened</h3><p>1977: the inventors of RSA set a challenge key of 129 digits (426 bits). It fell in 1994 (Atkins et al., 1995). 1999: a key of 512 bits fell (Cavallar et al., 2000). 2009: 768 bits, after about 2,000 years of computer time (Kleinjung et al., 2010). 2020: 829 bits, after about 2,700 years (Boudot et al., 2020). None of these used trying or walking. They used sieves, whose work grows more slowly than any straight line on the chart.</p></div>
+   <div class="panel"><h3>Sieves</h3><p>A sieve does not hunt for p. It collects many small facts about n and joins them into two squares whose difference is a multiple of n. A gcd then splits n. The HP Prime's CAS turns to one for the larger keys (the quadratic sieve; Pomerance, 1981), and it is the calculator's fourth runner. On the Virtual Calculator it broke every key tried up to 102 bits, about half of those from 108 to 128 bits, and none past 132. The record method is a later sieve, the number field sieve.</p></div>
+   <div class="panel"><h3>Nobody has proved it is hard</h3><p>No one knows a fast way to pull a large n apart. No one has proved there is none. PvsNPLab met this kind of question. Checking an answer is easy: multiply p by q. Finding it seems hard. Whether it must be hard is not known. In 1994 Peter Shor showed that a large quantum computer would pull n apart quickly. No machine of that size exists yet. In 2024 new locks built to stand against one became standards.</p></div>
+   <div class="panel"><h3>Things to try</h3><p>Small key: set p = 101 and q = 113. Which prime does the walk find, and on which turn? The race: a new key of 48 bits. Who finishes? Then 96 bits with a limit of 10 seconds. Work against key size: press More keys twice. Whose points scatter, and whose do not? Why? In Part 2's page, make a 64-bit key and lock a message of your own. Then attack it here and read it.</p></div>
+   <div class="panel"><h3>What this Lab leaves out</h3><p>Attack practice keys only: the ones this page makes, or the ones you made in Part 2. The keys here are far too small to guard anything. A real attack uses a sieve, many machines and months of work, and still stops well short of the 2,048 bits in use today. The times on this page are this computer's own: another machine draws its lines higher or lower, with the same slopes.</p></div>
+   <div class="panel"><h3>On the HP Prime</h3><p>The companion program CipherLab3_Claude has the same parts: A Small Key (Try, Walk, Rho, Read), The Race, Read the Message, Work Against Key Size (Time, Tries, Fit), Stretch the Line (Table, Chart, Record) and About. Its four runners are PPL and Python trying every odd number, Python walking, and the CAS. The check keys are the same there and here, digit for digit. It takes the key and the locked message that Part 2 leaves in the calculator.</p></div>
+   <div class="panel"><h3>Where this goes next</h3><p>Part 4, seals. A fingerprint of a file changes completely when one letter changes. About half of its 256 bits flip, and many tries pile up into a bell curve. The birthday surprise that makes the walk work also sets how long a fingerprint must be. And the private key, used the other way round, signs a file so that anyone can check it.</p></div>
+   <div class="panel"><h3>For further information</h3><ul style="margin:0;padding-left:1.1em">
+    <li>Singh, S. (1999). <i>The code book: The science of secrecy from ancient Egypt to quantum cryptography</i>. Doubleday.</li>
+    <li>Rivest, R. L., Shamir, A., &amp; Adleman, L. (1978). A method for obtaining digital signatures and public-key cryptosystems. <i>Communications of the ACM, 21</i>(2), 120&ndash;126.</li>
+    <li>Hoffstein, J., Pipher, J., &amp; Silverman, J. H. (2014). <i>An introduction to mathematical cryptography</i> (2nd ed.). Springer.</li>
+    <li>Crandall, R., &amp; Pomerance, C. (2005). <i>Prime numbers: A computational perspective</i> (2nd ed.). Springer.</li>
+    <li>Katz, J., &amp; Lindell, Y. (2020). <i>Introduction to modern cryptography</i> (3rd ed.). CRC Press.</li>
+   </ul><p style="margin-top:8px">Full details are in the CipherLab3_Claude notes.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const big=v=>v.toLocaleString('en-US');           // a long whole number with commas
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const plural=(n,w)=>n===1?'1 '+w:fmt(n)+' '+w+'s';
+const msTxt=t=>t<1?'under 1 ms':t<1000?Math.round(t)+' ms':(t/1000).toFixed(1)+' s';
+const pause=(ms=0)=>new Promise(r=>setTimeout(r,ms));
+// a breath for the page in the middle of long work: it can draw and take a click, without the wait a timer adds
+const breathe=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r();};c.port2.postMessage(0);});
+
+// ---------- engine: the same working-out as the HP Prime program ----------
+const E=65537n,TWO53=2n**53n;
+const SAMPLE="MEET AT NOON BY THE OLD COURTHOUSE STEPS";
+// plain keyboard characters only, 450 at most
+function clean(t){let o='';for(let i=0;i<t.length&&o.length<450;i++){const c=t.charCodeAt(i);o+=(c<32||c>126)?' ':t[i];}return o;}
+
+// the small key: ordinary numbers are exact here, since n is under a million
+function smallFactor(n){for(let f=2;f*f<=n;f++)if(n%f===0)return f;return n;}
+const isSmallPrime=n=>n>=2&&smallFactor(n)===n;
+function gcd(a,b){while(b){const r=a%b;a=b;b=r;}return a;}
+function firstE(phi){let e=3;while(gcd(e,phi)!==1)e+=2;return e;}
+// Euclid's algorithm on phi and e: the d with e x d = 1 (mod phi), or 0 when they share a factor
+function privateD(phi,e){let r0=phi,r1=e,t0=0,t1=1;while(r1!==0){const q=Math.floor(r0/r1);[r0,r1]=[r1,r0-q*r1];[t0,t1]=[t1,t0-q*t1];}return r0!==1?0:((t0%phi)+phi)%phi;}
+function powSmall(b,e,n){let r=1;b%=n;while(e>0){if(e%2===1)r=r*b%n;b=b*b%n;e=Math.floor(e/2);}return r;}
+// the whole-number square root of an ordinary number
+function rootOf(n){let r=Math.floor(Math.sqrt(n));while(r*r>n)r--;while((r+1)*(r+1)<=n)r++;return r;}
+// the divisions tried on n, in order. Each row: [the number tried, the quotient, the remainder]
+function trialRows(n){const rows=[];for(let f=3;f*f<=n;f+=2){const r=n%f;rows.push([f,Math.floor(n/f),r]);if(r===0)break;}return rows;}
+// Pollard's walk. Both walkers start at 2; each turn the slow one takes one step (square, add c, remainder mod n)
+// and the fast one two. Each row: [turn, slow, fast, how far apart, the gcd of that and n]. Stops at the first gcd over 1
+function rhoRows(n,c){const rows=[];let x=2,y=2,t=0,g=1;while(g===1&&t<3000){t++;x=(x*x+c)%n;y=(y*y+c)%n;y=(y*y+c)%n;const d=Math.abs(x-y);g=gcd(d,n);rows.push([t,x,y,d,g]);}return rows;}
+// the walk with 1 added at each step; if that meets both primes on the same turn, with 2 added, and so on
+function rhoSmall(n){let c=0,rows,g;do{c++;rows=rhoRows(n,c);g=rows[rows.length-1][4];}while(!(g>1&&g<n)&&c<30);return {rows,g,c};}
+// the same walk with remainders mod the prime p: the places visited before it first comes back on itself, its tail, its loop
+function walkShape(p,c){const seen=new Map(),order=[];let x=2%p;while(!seen.has(x)){seen.set(x,order.length);order.push(x);x=(x*x+c)%p;}const tail=seen.get(x);return {order,tail,loop:order.length-tail};}
+// the turn on which the two walkers first stand on the same place
+const meetTurn=(tail,loop)=>tail===0?loop:loop*Math.ceil(tail/loop);
+
+// real keys: whole numbers of any length (BigInt)
+const SMALLP=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211].map(BigInt);
+function modpow(b,e,n){let r=1n;b%=n;while(e>0n){if(e&1n)r=r*b%n;b=b*b%n;e>>=1n;}return r;}
+// Miller-Rabin with the first twelve primes as bases
+function isPrime(n){if(n<2n)return false;for(const p of SMALLP)if(n%p===0n)return n===p;
+ let d=n-1n,s=0;while((d&1n)===0n){d>>=1n;s++;}
+ for(let i=0;i<12;i++){let x=modpow(SMALLP[i],d,n);if(x===1n||x===n-1n)continue;let comp=true;for(let j=0;j<s-1;j++){x=x*x%n;if(x===n-1n){comp=false;break;}}if(comp)return false;}
+ return true;}
+function nextPrime(n){n+=1n;if(n<=2n)return 2n;if((n&1n)===0n)n+=1n;while(!isPrime(n))n+=2n;return n;}
+function bgcd(a,b){while(b){const r=a%b;a=b;b=r;}return a;}
+function modinv(a,m){let r0=m,r1=a%m,t0=0n,t1=1n;while(r1!==0n){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[t0,t1]=[t1,t0-q*t1];}return ((t0%m)+m)%m;}
+function isqrt(n){if(n<2n)return n;let x=n,y=(x+1n)/2n;while(y<x){x=y;y=(x+n/x)/2n;}return x;}
+const bitsOf=n=>n.toString(2).length;
+// log10 of a long whole number
+function lgOf(n){const s=n.toString(),k=Math.min(15,s.length);return s.length-k+Math.log10(Number(s.slice(0,k)));}
+const isFactor=(f,n)=>f>1n&&f<n&&n%f===0n;
+
+// The keys. Each prime of hb bits is the next prime above a start of 3 x 2^(hb-2) plus a part below 2^(hb-2), as in Part 2.
+// The check keys take the part from the digits of pi and of e, so they are the same every time, here and on the HP Prime.
+const PI65=31415926535897932384626433832795028841971693993751058209749445923n,E65=27182818284590452353602874713526624977572470936999595749669676277n;
+function randomBig(bits){if(bits<=0)return 0n;const by=new Uint8Array(Math.ceil(bits/8));crypto.getRandomValues(by);let v=0n;for(const b of by)v=(v<<8n)|BigInt(b);return v&((1n<<BigInt(bits))-1n);}
+function startOf(hb,mode,which){const top=1n<<BigInt(hb-2);return 3n*top+(mode===1?BigInt(hb)*(which===1?PI65:E65)%top:randomBig(hb-2));}
+// two primes of bits/2 bits each and their product, or null when no good pair came: the primes must differ and n must have exactly `bits` bits
+function pairN(bits,mode){const hb=bits/2;for(let t=0;t<20;t++){const p=nextPrime(startOf(hb,mode,1)),q=nextPrime(startOf(hb,mode,2)),n=p*q;if(p!==q&&bitsOf(n)===bits)return {p,q,n};if(mode===1)break;}return null;}
+// a key that e = 65,537 can lock with
+function makeKey(bits,mode){for(let t=0;t<20;t++){const k=pairN(bits,mode);if(k&&bgcd(E,(k.p-1n)*(k.q-1n))===1n)return k;if(mode===1)break;}return null;}
+// the message cut into blocks that fit under n, each read as one number in base 256 and locked with n and e
+const blockOf=n=>Math.max(1,Math.floor((bitsOf(n)-1)/8));
+function lockBlocks(text,n){const blk=blockOf(n),out=[];for(let i=0;i<text.length;i+=blk){let m=0n;const end=Math.min(text.length,i+blk);for(let j=i;j<end;j++)m=m*256n+BigInt(text.charCodeAt(j));out.push(modpow(m,E,n));}return out;}
+// with one prime in hand: q, d and the message. A character no message holds is shown as a question mark
+function readBlocks(blocks,p,n){const q=n/p,f=(p-1n)*(q-1n);if(bgcd(E,f)!==1n)return null;const d=modinv(E,f);let text='',bad=0;
+ for(const c of blocks){let m=modpow(c,d,n),part='';while(m>0n){let ch=Number(m%256n);if(ch<32||ch>126){ch=63;bad++;}part=String.fromCharCode(ch)+part;m/=256n;}text+=part;}
+ return {p:p<q?p:q,q:p<q?q:p,d,text,bad};}
+
+// ---------- the runners ----------
+// The work itself, as four plain loops. A run timed straight through and a run timed in pieces both use these,
+// so both go at the same speed.
+// Plain numbers: g divides n exactly when n, less the whole quotient times g, leaves nothing. Past 2^31 this is
+// much quicker than the % sign, and it is exact while n is under 2^53.
+function tryNum(n,f,top){for(let g=f;g<=top;g+=2)if(n-Math.floor(n/g)*g===0)return g;return 0;}
+function tryBig(n,f,top){for(let g=f;g<=top;g+=2n)if(n%g===0n)return g;return 0n;}
+// k steps of the walk from y
+function stepBig(y,c,n,k){for(let i=0;i<k;i++)y=(y*y+c)%n;return y;}
+// k more steps from y, with each difference from x multiplied into q. Gives [y, q]
+function batchBig(x,y,q,c,n,k){for(let i=0;i<k;i++){y=(y*y+c)%n;q=q*(x>y?x-y:y-x)%n;}return [y,q];}
+// A browser keeps a short cut for long numbers that fit one machine word (63 bits), about four times quicker. It
+// drops the short cut for good the first time a loop meets a longer number, so a race on a large key would slow
+// every run after it, and one key would take a different time before and after. A number of 89 bits goes through
+// each loop when the page opens, and again before every warm-up, so that every key takes the same road.
+const LONGN=(1n<<89n)-1n;      // a prime, so no try divides it
+function oneRoad(){tryBig(LONGN,3n,16385n);const y=stepBig(2n,1n,LONGN,512);batchBig(2n,y,1n,1n,LONGN,512);bgcd(LONGN,y);}
+oneRoad();
+// Each runner gives [factor, tries or steps, flag, the number the walk added]. flag: 1 found, 3 nothing found.
+// trying 3, 5, 7, ... with plain numbers
+function trialNum(n){if(n%2===0)return [2,1,1,0];const root=rootOf(n),g=tryNum(n,3,root);return g?[g,(g-1)/2,1,0]:[n,Math.floor((root-1)/2),3,0];}
+// the same with long numbers
+function trialBig(n){if(n%2n===0n)return [2n,1,1,0];const root=isqrt(n),g=tryBig(n,3n,root);return g?[g,Number((g-1n)/2n),1,0]:[n,Number((root-1n)/2n),3,0];}
+// Brent's form of Pollard's walk y -> y*y + c (mod n) from 2, with 64 differences multiplied together for each gcd.
+// Returns [factor, steps]; the factor n means this c failed
+function rhoBrentRun(n,c){const cc=BigInt(c);let y=2n,r=1,q=1n,g=1n,steps=0,x=y,ys=y;
+ while(g===1n){x=y;y=stepBig(y,cc,n,r);steps+=r;let k=0;
+  while(k<r&&g===1n){ys=y;const lim=Math.min(64,r-k);[y,q]=batchBig(x,y,q,cc,n,lim);steps+=lim;g=bgcd(q,n);k+=64;}
+  r*=2;}
+ if(g===n){g=1n;while(g===1n){ys=(ys*ys+cc)%n;g=bgcd(x>ys?x-ys:ys-x,n);steps++;}}
+ return [g,steps];}
+// the walk with c = 1, then 2, 3, ... when a walk comes back empty
+function rhoBrent(n){if(n%2n===0n)return [2n,0,1,0];let total=0;for(let c=1;c<20;c++){const [g,steps]=rhoBrentRun(n,c);total+=steps;if(g!==n&&g!==1n)return [g,total,1,c];}return [n,total,3,20];}
+// The same three, cut into pieces so that a long run can stop now and then to look at the clock: each hands back
+// its count so far at every pause, and its answer at the end. Every timed run goes by this road, short or long,
+// so that the browser runs the same code at the same speed for a small key as for a large one.
+const PIECE1=1<<16,PIECE2=1<<13;
+function* trialNumGen(n){if(n%2===0)return [2,1,1,0];const root=rootOf(n);let f=3;
+ while(f<=root){let top=Math.min(root,f+2*PIECE1-2);if(top%2===0)top--;const g=tryNum(n,f,top);if(g)return [g,(g-1)/2,1,0];f=top+2;yield (f-3)/2;}
+ return [n,(f-3)/2,3,0];}
+function* trialBigGen(n){if(n%2n===0n)return [2n,1,1,0];const root=isqrt(n),span=BigInt(2*PIECE2-2);let f=3n;
+ while(f<=root){let top=f+span;if(top>root)top=root;if(top%2n===0n)top-=1n;const g=tryBig(n,f,top);if(g)return [g,Number((g-1n)/2n),1,0];f=top+2n;yield Number((f-3n)/2n);}
+ return [n,Number((f-3n)/2n),3,0];}
+function* rhoGen(n,c,base){const cc=BigInt(c);let y=2n,r=1,q=1n,g=1n,steps=0,x=y,ys=y,chk=0;
+ while(g===1n){x=y;for(let todo=r;todo>0;){const lim=Math.min(todo,1024);y=stepBig(y,cc,n,lim);todo-=lim;if(todo>0)yield base+steps+r-todo;}
+  steps+=r;let k=0;
+  while(k<r&&g===1n){ys=y;const lim=Math.min(64,r-k);[y,q]=batchBig(x,y,q,cc,n,lim);steps+=lim;g=bgcd(q,n);k+=64;if(++chk>=8){chk=0;yield base+steps;}}
+  r*=2;}
+ if(g===n){g=1n;while(g===1n){ys=(ys*ys+cc)%n;g=bgcd(x>ys?x-ys:ys-x,n);steps++;}}
+ return [g,steps];}
+function* rhoAllGen(n){if(n%2n===0n)return [2n,0,1,0];let total=0;for(let c=1;c<20;c++){const [g,steps]=yield* rhoGen(n,c,total);total+=steps;if(g!==n&&g!==1n)return [g,total,1,c];}return [n,total,3,20];}
+function runGen(gen){let s=gen.next();while(!s.done)s=gen.next();return s.value;}
+// one whole run of runner r on n, by the road a timed run takes. n is a plain number for runner 1, a long one for 2 and 3
+const whole=(r,n)=>runGen(r===1?trialNumGen(n):r===2?trialBigGen(n):rhoAllGen(n));
+// A little work before the clock starts, so that the browser has settled on how it will run this runner's code:
+// many short runs on a small key, then some longer ones.
+function warmUp(r,ms=100){if(r>1)oneRoad();for(const bits of [16,40]){const k=pairN(bits,1),n=r===1?Number(k.n):k.n,t0=performance.now();do{for(let i=0;i<50;i++)whole(r,n);}while(performance.now()-t0<ms);}}
+// One runner on one key, timed. Runner 1: plain numbers trying; 2: long numbers trying; 3: long numbers walking.
+// The run gives up after `give` milliseconds of work. A run too quick for the clock is run many times over.
+// Gives {flag, f, count, ms, reps, c}. flag: 1 found, 0 the time ran out, 2 stopped, 3 nothing found
+const REPCAP=1<<20;
+async function timed(r,n,give,ctl){const nn=r===1?Number(n):n,gen=r===1?trialNumGen(nn):r===2?trialBigGen(nn):rhoAllGen(nn);
+ let done=0,seg=performance.now(),spent=0,count=0,res;      // only the working time is added up, not the pauses
+ for(;;){const s=gen.next(),now=performance.now();spent=done+now-seg;
+  if(s.done){res=s.value;break;}
+  count=s.value;
+  if(spent>give)return {flag:0,f:0n,count,ms:spent,reps:1,c:0};
+  if(ctl&&ctl.stop)return {flag:2,f:0n,count,ms:spent,reps:1,c:0};
+  if(now-seg>30){done=spent;await breathe();seg=performance.now();}}
+ let ms=spent,reps=1;
+ if(res[2]===1&&ms<25){
+  do{reps*=4;const t0=performance.now();for(let i=0;i<reps;i++)whole(r,nn);ms=performance.now()-t0;}while(ms<25&&reps<REPCAP);}
+ return {flag:res[2],f:BigInt(res[0]),count:res[1],ms,reps,c:res[3]};}
+
+// ---------- the fitted line ----------
+// least squares: n, slope b, intercept a, r squared, s (the spread about the line), the standard error of the slope,
+// the mean of x, the sum of squares of x about its mean, the smallest x and the largest. Fewer than three points: only n
+function lsq(xs,ys){const n=xs.length;if(n<3)return {n};const lo=Math.min(...xs),hi=Math.max(...xs);if(hi===lo)return {n:2};
+ const mx=sum(xs)/n,my=sum(ys)/n;let sxx=0,syy=0,sxy=0;for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2;sxy+=(xs[i]-mx)*(ys[i]-my);}
+ const b=sxy/sxx,a=my-b*mx;let sse=0;for(let i=0;i<n;i++)sse+=(ys[i]-a-b*xs[i])**2;
+ const s=Math.sqrt(sse/(n-2));return {n,b,a,r2:syy>0?1-sse/syy:1,s,se:s/Math.sqrt(sxx),mx,sxx,lo,hi};}
+// Student's t, by way of the incomplete beta function
+function lgamma(x){const cf=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=cf[0];const t=x+7.5;for(let i=1;i<9;i++)a+=cf[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);}
+function betacf(a,b,x){const tiny=1e-300,qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<tiny)d=tiny;d=1/d;let h=d;
+ for(let m=1;m<400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;h*=d*c;
+  aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}
+ return h;}
+function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const front=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?front*betacf(a,b,x)/a:1-front*betacf(b,a,1-x)/b;}
+function tCdf(df,t){const tail=0.5*betai(df/2,0.5,df/(df+t*t));return t>=0?1-tail:tail;}
+// the value that Student's t with df degrees of freedom stays below with probability p
+function tCrit(df,p=0.975){let lo=0,hi=1000;for(let i=0;i<200;i++){const mid=(lo+hi)/2;if(tCdf(df,mid)<p)lo=mid;else hi=mid;}return (lo+hi)/2;}
+// half the width of a fitted line's 95% prediction interval at x0
+const halfWidth=(f,x0)=>f.n>=3?tCrit(f.n-2)*f.s*Math.sqrt(1+1/f.n+(x0-f.mx)**2/f.sxx):0;
+// log10 of the work of the number field sieve on a key of so many bits, by the usual rough rule:
+// exp((64/9)^(1/3) x (ln n)^(1/3) x (ln ln n)^(2/3))
+function nfsLog10(bits){const ln=bits*Math.LN2;return Math.cbrt(64/9)*Math.cbrt(ln)*Math.log(ln)**(2/3)/Math.LN10;}
+// log10 of the years of computer time that rule gives, laid through the record: 829 bits took about 2,700 years (2020)
+const nfsYears=bits=>Math.log10(2700)+nfsLog10(bits)-nfsLog10(829);
+
+// ---------- numbers in words ----------
+const rnd=x=>Math.floor(x+0.5);
+function fmtD(x,nd){const whole=rnd(Math.abs(x)*10**nd),head=Math.floor(whole/10**nd),frac=whole-head*10**nd;return (x<0&&whole>0?'-':'')+fmt(head)+(nd>0?'.'+String(frac).padStart(nd,'0'):'');}
+function msWords(ms){if(ms<0.001)return 'under 0.001 ms';if(ms<0.1)return fmtD(ms,3)+' ms';if(ms<10)return (ms===Math.floor(ms)?fmt(ms):fmtD(ms,2))+' ms';if(ms<1000)return fmt(rnd(ms))+' ms';if(ms<60000)return fmtD(ms/1000,1)+' s';return fmtD(ms/60000,1)+' min';}
+// a count known by its log10: three figures, or a power of ten
+function bigWords(lg){let ex=Math.floor(lg);if(lg<11.5){const s=ex>=3?10**(ex-2):1;return fmt(rnd(10**lg/s)*s);}let man=rnd(10**(lg-ex)*10)/10;if(man>=10){man=1;ex++;}return fmtD(man,1)+' x 10^'+fmt(ex);}
+const LGYEAR=7.49910;      // log10 of the seconds in a year of 365.25 days
+// a length of time, from the log10 of its seconds
+function spanWords(lg){if(lg<0)return msWords(10**(lg+3));if(lg<1.77815)return fmtD(10**lg,1)+' seconds';if(lg<3.55630)return fmtD(10**lg/60,1)+' minutes';if(lg<4.93651)return fmtD(10**lg/3600,1)+' hours';if(lg<LGYEAR)return fmtD(10**lg/86400,1)+' days';
+ const y=lg-LGYEAR;if(y<2)return fmtD(10**y,1)+' years';if(y<6){const s=10**(Math.floor(y)-1);return fmt(rnd(10**y/s)*s)+' years';}if(y<9)return fmtD(10**(y-6),1)+' million years';if(y<12)return fmtD(10**(y-9),1)+' billion years';return '10^'+fmt(rnd(y))+' years';}
+// the same words with powers of ten set as powers
+const pretty=t=>t.replace(/ x 10\^([\d,]+)/g,' × 10<sup>$1</sup>').replace(/10\^([\d,]+)/g,'10<sup>$1</sup>');
+
+// ---------- state ----------
+const RUN=[null,
+ {name:'Plain numbers try 3, 5, 7, …',short:'Plain numbers',leg:'plain numbers trying',v:'--r1'},
+ {name:'Long numbers try 3, 5, 7, …',short:'Long numbers',leg:'long numbers trying',v:'--r2'},
+ {name:"Long numbers walk (Pollard's rho)",short:'Long numbers',leg:'long numbers walking',v:'--r3'}];
+const S={sm:{p:61,q:53},key:null,blocks:[],msg:SAMPLE,limit:1000,race:[],now:0,found:null,read:null,pts:[],rounds:0,view:1,busy:false,ctl:{stop:false}};
+
+// ---------- drawing helpers ----------
+const probe=document.createElement('span');probe.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.appendChild(probe);
+const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+function prep(cv){const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.font=(w<420?'11px':'12px')+' "Libre Franklin",system-ui,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=1;return {g,w,h};}
+function dashH(g,x1,x2,y,c){g.save();g.strokeStyle=c;g.setLineDash([6,4]);g.beginPath();g.moveTo(x1,y+.5);g.lineTo(x2,y+.5);g.stroke();g.restore();}
+// a label; "10^15" is drawn as a power
+function label(g,t,x,y){const i=t.indexOf('^');if(i<0){g.fillText(t,x,y);return;}
+ const a=t.slice(0,i),b=t.slice(i+1),al=g.textAlign,f=g.font,fs=f.replace(/\d+px/,'9px');g.font=fs;const wb=g.measureText(b).width;g.font=f;const wa=g.measureText(a).width;
+ const x0=al==='right'?x-wa-wb:al==='center'?x-(wa+wb)/2:x;g.textAlign='left';g.fillText(a,x0,y);g.font=fs;g.fillText(b,x0+wa,y-5);g.font=f;g.textAlign=al;}
+
+// ---------- the small key ----------
+function showSmall(){const {p,q}=S.sm,n=p*q,f=(p-1)*(q-1),e=gcd(17,f)===1?17:firstE(f),d=privateD(f,e),m=65,c=powSmall(m,e,n),back=powSmall(c,d,n);
+ const tr=trialRows(n),last=tr[tr.length-1],root=rootOf(n),rho=rhoSmall(n),rows=rho.rows,g=rho.g,ok=g>1&&g<n;
+ $('tryHead').textContent=`n = ${fmt(n)}. Does 3 divide it? Does 5? Does 7? …`;
+ let h='<tr><th>try</th><th>n divided by</th><th>goes</th><th>and leaves</th></tr>';
+ tr.forEach(([ff,qq,rr],i)=>{h+=`<tr${rr===0?' class="hit"':''}><td class="dim">${fmt(i+1)}</td><td>${fmt(ff)}</td><td>${fmt(qq)} times</td><td>${rr===0?'nothing: it divides':fmt(rr)}</td></tr>`;});
+ $('tryTbl').innerHTML=h;
+ $('tryV').innerHTML=`n = ${fmt(last[0])} × ${fmt(last[1])}<small>found on try ${fmt(tr.length)}</small>`;
+ $('trySub').textContent=`One prime must be ${fmt(root)} or less, since ${fmt(root+1)} × ${fmt(root+1)} is over n. So ${fmt(Math.floor((root-1)/2))} tries are always enough.`;
+ $('walkHead').textContent=`Start at 2. A step: square, add ${fmt(rho.c)}, keep the remainder mod n. Each turn the slow walker takes 1 step, the fast walker 2.`;
+ h='<tr><th>turn</th><th>slow</th><th>fast</th><th>apart</th><th>gcd of that and n</th></tr>';
+ for(const [t,x,y,dd,gg] of rows)h+=`<tr${gg>1?' class="hit"':''}><td class="dim">${fmt(t)}</td><td>${fmt(x)}</td><td>${fmt(y)}</td><td>${fmt(dd)}</td><td>${gg>1?(gg<n?fmt(gg)+': a factor':fmt(gg)+': n itself'):'1'}</td></tr>`;
+ $('walkTbl').innerHTML=h;
+ S.sm.shape=null;
+ if(ok){const other=n/g,a=walkShape(g,rho.c),b=walkShape(other,rho.c),mA=meetTurn(a.tail,a.loop),mB=meetTurn(b.tail,b.loop);S.sm.shape={a,b};
+  $('walkV').innerHTML=`n = ${fmt(g)} × ${fmt(other)}<small>found on turn ${fmt(rows.length)}</small>`;
+  $('walkSub').textContent="No guess was divided into n. A gcd is Euclid's algorithm, quick at any size. The picture below shows why the gcd comes up."+(rho.c===2?' (With 1 added, the walk met both primes on the same turn.)':rho.c>2?' (With less added, the walk met both primes on the same turn.)':'');
+  const list=s=>{const o=s.order,k=o.slice(0,14).map(v=>fmt(v)).join(', ');return (o.length>14?`${k}, … (${fmt(o.length)} places in all)`:k)+`, and then back to ${fmt(o[s.tail])}`;};
+  $('rhoA').textContent=`mod ${fmt(g)}: tail ${fmt(a.tail)}, loop ${fmt(a.loop)}`;$('rhoB').textContent=`mod ${fmt(other)}: tail ${fmt(b.tail)}, loop ${fmt(b.loop)}`;
+  $('rhoText').textContent=`Mod ${fmt(g)} the walk goes ${list(a)}. There are only ${fmt(g)} places to stand on, so the walk must run into itself: a tail, then a loop. On the loop the fast walker gains a place each turn until it lands on the slow one. `+
+   (mA===mB?`Here both meet on turn ${fmt(mA)}: the gcd is n, and the walk is no use.`:`Mod ${fmt(g)} they meet on turn ${fmt(mA)}; mod ${fmt(other)} not until turn ${fmt(mB)}. On turn ${fmt(mA)} their places differ by a multiple of ${fmt(g)}, and the gcd shows it.`);}
+ else{$('walkV').textContent='This walk found nothing.';$('walkSub').textContent='';$('rhoA').textContent=$('rhoB').textContent='';$('rhoText').textContent='This walk found nothing to draw.';}
+ const lo=Math.min(g,n/g),hi=Math.max(g,n/g);
+ $('smFacts').innerHTML=`<span>What the eavesdropper had</span><span>n = ${fmt(n)}, e = ${fmt(e)}, and the locked number c = ${fmt(c)}</span>`+
+  (ok?`<span class="locked">Now also</span><span class="locked">n = ${fmt(lo)} × ${fmt(hi)}</span>`+
+  `<span>f = (p − 1) × (q − 1)</span><span>${fmt(lo-1)} × ${fmt(hi-1)} = ${fmt(f)}</span>`+
+  `<span>Euclid's algorithm on f and e</span><span>d = ${fmt(d)} (Part 2)</span>`+
+  `<span>Unlock</span><span>m = c<sup>d</sup> mod n = ${fmt(c)}<sup>${fmt(d)}</sup> mod ${fmt(n)}</span>`:'');
+ $('smBack').innerHTML=`m = ${fmt(back)}<small>${back===m?'the number that was locked':'not the number that was locked'}</small>`;
+ $('smBack').className='verdict '+(back===m?'good':'wrong');
+ $('stN').textContent=fmt(n);$('stC').textContent=fmt(c);$('stTries').textContent=fmt(tr.length);$('stTurns').textContent=ok?fmt(rows.length):'–';
+ drawRho();}
+function drawRho(){const {g,w,h}=prep($('rhoCv')),sh=S.sm.shape;if(!sh)return;
+ const cG=col('--gray'),cM=col('--muted'),cBad=col('--bad');
+ [[sh.a,'--r1'],[sh.b,'--r2']].forEach(([s,v],i)=>{const hw=w/2,x0=i*hw,R=Math.min(h*0.36,hw*0.28,12+2.2*s.loop),cx=x0+hw*0.62,cy=h*0.44,ex=cx-R,sx=x0+hw*0.08,sy=h-14,n=s.order.length,pts=[];
+  g.strokeStyle=cG;g.beginPath();g.arc(cx,cy,R,0,2*Math.PI);g.stroke();if(s.tail>0){g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,cy);g.stroke();}
+  for(let k=0;k<n;k++){if(k<s.tail)pts.push([sx+(ex-sx)*k/s.tail,sy+(cy-sy)*k/s.tail]);else{const a=Math.PI*(1-2*(k-s.tail)/s.loop);pts.push([cx+R*Math.cos(a),cy-R*Math.sin(a)]);}}
+  const r=n>60?1.8:n>30?2.4:3.2,cR=col(v);pts.forEach(([x,y],k)=>{g.fillStyle=k<s.tail?cM:cR;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();});
+  const meet=meetTurn(s.tail,s.loop),mi=s.tail+((meet-s.tail)%s.loop);g.strokeStyle=cBad;g.lineWidth=2;g.beginPath();g.arc(pts[mi][0],pts[mi][1],r+4,0,2*Math.PI);g.stroke();g.lineWidth=1;
+  g.fillStyle=cM;g.textAlign='right';g.fillText('2',pts[0][0]-7,pts[0][1]+4);g.textAlign='center';});}
+function smallErr(t){$('smErr').textContent=t;}
+function readSmall(){const val=id=>{const t=$(id).value.trim();return /^\d+$/.test(t)?parseInt(t,10):NaN;},p=val('smP'),q=val('smQ');
+ if(!(p>=11&&p<=997&&q>=11&&q<=997))return smallErr('Please enter two whole numbers from 11 to 997.');
+ if(!isSmallPrime(p))return smallErr(`${fmt(p)} is not a prime: ${fmt(smallFactor(p))} divides it.`);
+ if(!isSmallPrime(q))return smallErr(`${fmt(q)} is not a prime: ${fmt(smallFactor(q))} divides it.`);
+ if(p===q)return smallErr('The two primes must be different.');
+ smallErr('');S.sm={p,q};showSmall();}
+function setSmall(p,q){$('smP').value=p;$('smQ').value=q;smallErr('');S.sm={p,q};showSmall();}
+function randomSmall(){const pr=[];for(let v=11;v<=997;v++)if(isSmallPrime(v))pr.push(v);const pick=()=>pr[Math.floor(Math.random()*pr.length)];const p=pick();let q=p;while(q===p)q=pick();setSmall(p,q);}
+
+// ---------- the race ----------
+const keyName=()=>S.key.mode===1?'The check key':S.key.mode===2?'The key from Part 2':'A new key';
+function forget(){S.race=[{st:-1},{st:-1},{st:-1}];S.found=null;S.read=null;S.now=0;}
+function useKey(n,mode,asked,blocks){S.key={n,mode,asked,bits:bitsOf(n),dig:n.toString().length,lg:lgOf(n),blk:blockOf(n)};
+ S.blocks=blocks||lockBlocks(S.msg,n);S.p2=!!blocks;$('msg').value=blocks?'':S.msg;$('msg').placeholder=blocks?'These blocks came from Part 2. Type here to lock a message of your own with the same public key.':'';
+ forget();showRace();showRead();}
+function laneText(r){const o=S.race[r-1],k=S.key;
+ if(o.st===-1)return 'not run yet';
+ if(o.st===0)return r===3?`gave up after ${fmt(o.count)} steps. About ${pretty(bigWords(k.lg/4+0.2))} are needed.`:`gave up after ${fmt(o.count)} tries of up to ${pretty(bigWords(k.lg/2-0.30103))}.`;
+ if(o.st===1)return r===3?`p = ${big(o.f)} &nbsp; after ${fmt(o.count)} steps`:`p = ${big(o.f)} &nbsp; on try ${fmt(o.count)}`;
+ if(o.st===2)return `stopped after ${fmt(o.count)} ${r===3?'steps':'tries'}.`;
+ if(o.st===3)return 'found no factor.';
+ return 'sits out: n is over 2<sup>53</sup> (about 9 × 10<sup>15</sup>), the largest whole number that plain numbers keep exactly.';}
+function showRace(){const k=S.key;
+ $('nCap').textContent=`${keyName()}: ${fmt(k.bits)} bits. Its public number n, ${plural(k.dig,'digit')}`;$('nBox').textContent=k.n.toString();
+ $('cCap').textContent=`The locked message: ${plural(S.blocks.length,'block')}. The first one`;$('cBox').textContent=S.blocks[0].toString();
+ for(const r of [1,2,3]){const o=S.race[r-1],bar=$('laneB'+r);let t='',per=0;
+  if(S.now===r)$('laneS'+r).textContent='running…';else{$('laneS'+r).innerHTML=laneText(r);if(o.st===1){per=o.ms/o.reps;t=msWords(per);}if(o.st===0){per=o.ms;t='over '+msWords(S.limit);}}
+  $('laneT'+r).textContent=t;
+  if(t){bar.style.width=Math.max(1.5,(Math.min(5,Math.log10(Math.max(per,0.001)))+3)/8*100)+'%';bar.style.background=o.st===1?`var(${RUN[r].v})`:'var(--bad)';bar.style.opacity=o.st===1?'1':'.45';}else bar.style.width='0';}
+ const v=$('raceV');v.className='sub';
+ if(S.now>0)v.textContent=`Limit: ${msWords(S.limit)} for each runner. Stop ends the runner at work, and the next one starts.`;
+ else if(S.found){v.textContent=`Winner: ${RUN[S.found.by].name}. The message is read below.`;v.className='verdict good';}
+ else if(S.race[2].st===-1)v.textContent=`Go starts the race. Limit: ${msWords(S.limit)} for each runner. The bars are on a log scale: each notch is 10 times longer, from 0.001 ms to 100 s.`;
+ else if(S.race.some(o=>o.st===2)){v.textContent='No runner found p. One of them was stopped early.';v.className='verdict wrong';}
+ else{v.textContent=`No runner found p in ${msWords(S.limit)}. The key held.`;v.className='verdict wrong';}
+ $('stBits').textContent=fmt(k.bits);$('stDig').textContent=fmt(k.dig);$('stBlocks').textContent=fmt(S.blocks.length);$('stBlk').textContent=plural(k.blk,'character');
+ $('stNeed').innerHTML=`${pretty(bigWords(k.lg/2-0.30103))} tries; about ${pretty(bigWords(k.lg/4+0.2))} steps`;
+ for(const b of $('keyChips').children)b.classList.toggle('on',k.mode===1?b.dataset.b==='check':k.mode===0&&+b.dataset.b===k.asked);
+ for(const id of ['limChips','limChips2'])for(const b of $(id).children)b.classList.toggle('on',+b.dataset.ms===S.limit);}
+function setBusy(b){S.busy=b;for(const id of ['go','runAll','runMore','strRun','p2Use','p2Go'])$(id).disabled=b;for(const id of ['keyChips','limChips','limChips2'])for(const x of $(id).children)x.disabled=b;$('msg').disabled=b;}
+async function race(){if(S.busy)return;setBusy(true);forget();const ctl=S.ctl={stop:false},k=S.key;showRead();
+ for(const r of [1,2,3]){if(r===1&&k.n>=TWO53){S.race[0]={st:4};continue;}
+  S.now=r;ctl.stop=false;showRace();$('raceStop').hidden=false;await pause(40);warmUp(r,60);
+  const res=await timed(r,k.n,S.limit,ctl);
+  S.race[r-1]={st:res.flag===1&&!isFactor(res.f,k.n)?3:res.flag,f:res.f,count:res.count,ms:res.ms,reps:res.reps};}
+ S.now=0;$('raceStop').hidden=true;let best=-1;
+ // the quickest runner that found a true factor keeps the prize
+ S.race.forEach((o,i)=>{if(o.st===1){const per=o.ms/o.reps;if(best<0||per<best){best=per;S.found={p:o.f,by:i+1,ms:per};}}});
+ if(S.found)readNow();setBusy(false);showRace();showRead();}
+async function newKey(bits,mode){if(S.busy)return;setBusy(true);$('keyErr').textContent=`Making a key of ${fmt(bits)} bits…`;await pause(30);
+ const k=makeKey(bits,mode);setBusy(false);
+ if(!k){$('keyErr').textContent='No key was made. The key from before is still in use.';return;}
+ $('keyErr').textContent='';$('p2Err').textContent='';useKey(k.n,mode,bits,null);}
+// the key Part 2 left: only what an eavesdropper would see, n and the locked blocks
+function takeP2(nT,bT){if(S.busy)return;
+ if(!/^\d{7,700}$/.test(nT))return void($('p2Err').textContent='The public number n needs 7 to 700 digits, and nothing else.');
+ if(!bT.length||!bT.every(b=>/^\d{1,700}$/.test(b)))return void($('p2Err').textContent='There is a key but no locked message. In Part 2, lock a message, and come back.');
+ const n=BigInt(nT),bl=bT.map(BigInt);
+ if(bl.some(b=>b>=n))return void($('p2Err').textContent='A locked block is not below n, so these blocks do not belong to this key.');
+ $('p2Err').textContent='';$('keyErr').textContent='';useKey(n,2,0,bl);$('race').scrollIntoView({behavior:'smooth'});}
+function storedP2(){let o=null;try{o=JSON.parse(localStorage.getItem('CipherLab2.key')||'null');}catch(err){o=null;}
+ if(!o||typeof o.n!=='string')return void($('p2Err').textContent='Part 2 has left no key in this browser. Open the Part 2 page here, make a key, and come back. Or paste a key below.');
+ takeP2(o.n,Array.isArray(o.blocks)?o.blocks.map(String):[]);}
+function pastedP2(){const parts=$('p2Paste').value.replace(/(\d),(?=\d)/g,'$1').match(/\d+/g)||[];
+ if(parts.length<2)return void($('p2Err').textContent='Paste n first, and then at least one locked block.');
+ takeP2(parts[0],parts.slice(1));}
+
+// ---------- read the message ----------
+function readNow(){const t0=performance.now(),r=readBlocks(S.blocks,S.found.p,S.key.n);S.read=r?Object.assign(r,{ms:performance.now()-t0}):{fail:true};}
+function showRead(){const k=S.key,nB=S.blocks.length,v=$('readV'),sub=$('readSub'),what=`${keyName()}, ${fmt(k.bits)} bits, ${plural(nB,'locked block')}.`;
+ $('stChars').textContent=S.p2?'–':fmt(S.msg.length);$('stNB').textContent=fmt(nB);$('stFind').textContent=S.found?msWords(S.found.ms):'–';$('stAfter').textContent=S.read&&!S.read.fail?msTxt(S.read.ms):'–';
+ if(!S.found){$('readBody').hidden=true;
+  if(S.busy||S.race[2].st===-1||S.race.some(o=>o.st===2)){v.textContent='The key has not been pulled apart';v.className='verdict';
+   sub.textContent=`${what} The blocks cannot be read without d, and d cannot be had without p and q. In the race above, Go sets the three runners on it. If none of them finds p, the message stays shut. That is what a large key buys.`;}
+  else{v.textContent='The key held';v.className='verdict wrong';
+   sub.textContent=`${what} The runners tried, and none of them found p. Without p and q there is no d, so the message stays shut. That is what a large key buys. Go runs them again, and a longer limit gives them more time.`;}
+  return;}
+ const r=S.read;$('readBody').hidden=false;v.textContent='The key is pulled apart';v.className='verdict good';
+ sub.innerHTML=`<span style="color:var(${RUN[S.found.by].v});font-weight:600">${RUN[S.found.by].name} found p in ${msWords(S.found.ms)}.</span>`;
+ if(r.fail){$('pBox').textContent=big(S.found.p);$('qBox').textContent=big(k.n/S.found.p);$('dBox').textContent='–';$('textBox').textContent='';
+  $('readEnd').textContent='With this p the message did not open.';$('readEnd').className='verdict wrong';$('readTime').textContent='';return;}
+ $('pBox').textContent=big(S.found.p);$('qBox').textContent=big(k.n/S.found.p);$('dBox').textContent=r.d.toString();$('textBox').textContent=r.text;
+ $('readEnd').textContent=r.bad?'Not a message: these blocks were locked with another key.':`${plural(nB,'block')} opened. Nobody gave the eavesdropper d.`;$('readEnd').className='verdict '+(r.bad?'wrong':'good');
+ $('readTime').textContent=`Finding p: ${msWords(S.found.ms)}. Everything after it: ${msTxt(r.ms)}.`;}
+function setMsg(raw){const t=clean(raw);if(!t.length){$('msgErr').textContent='The message needs at least one character.';return;}
+ $('msgErr').textContent='';S.msg=t;S.p2=false;S.blocks=lockBlocks(t,S.key.n);if(S.found)readNow();showRace();showRead();}
+
+// ---------- work against key size ----------
+const countOf=r=>S.pts.filter(p=>p.r===r).length;
+// whose points stand for "trying" on the chart of tries: the long numbers' when they have three or more, else the plain numbers'
+const tryRunner=()=>countOf(2)>=3?2:1;
+// the least-squares line through one runner's points: x the key size in bits, y log10 of its milliseconds (kind 1) or of its tries or steps (kind 2)
+function fitOf(r,kind){const xs=[],ys=[];for(const p of S.pts)if(p.r===r){const v=kind===1?p.ms:p.count;if(v>0){xs.push(p.bits);ys.push(Math.log10(v));}}return lsq(xs,ys);}
+// the side scale covers nine powers of ten: 0.0001 ms to 100 s, or 10 to 10^10 tries
+function drawSize(){const {g,w,h}=prep($('sizeCv')),kind=S.view,L=w<420?(kind===1?62:40):66,R=10,T=8,B=24,W=w-L-R,H=h-T-B,lo=kind===1?-4:1;
+ const X=b=>L+(b-16)/96*W,Y=v=>T+H-(v-lo)/9*H,cT=col('--muted'),cL=col('--line'),tr=tryRunner();
+ const labs=kind===1?['0.0001 ms','0.001 ms','0.01 ms','0.1 ms','1 ms','10 ms','0.1 s','1 s','10 s','100 s']:['10','100','1,000','10^4','10^5','10^6','10^7','10^8','10^9','10^10'];
+ g.strokeStyle=cL;g.fillStyle=cT;g.textAlign='right';
+ for(let k=0;k<=9;k++){const y=Math.round(Y(lo+k))+.5;g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();label(g,labs[k],L-6,y+4);}
+ g.strokeStyle=cT;g.beginPath();g.moveTo(L+.5,T);g.lineTo(L+.5,T+H+.5);g.lineTo(w-R,T+H+.5);g.stroke();g.textAlign='center';
+ for(let b=16;b<=112;b+=16){const x=Math.round(X(b))+.5;g.beginPath();g.moveTo(x,T+H);g.lineTo(x,T+H+4);g.stroke();if(b<96||(b===96&&W>330))g.fillText(String(b),x,h-6);}
+ g.textAlign='right';g.fillText('112 bits',w-R,h-6);
+ g.save();g.beginPath();g.rect(L-3,T-3,W+R+3,H+6);g.clip();      // nothing is drawn off the chart
+ for(const p of S.pts){if(kind===2&&p.r<=2&&p.r!==tr)continue;const v=kind===1?p.ms:p.count;if(!(v>0))continue;g.fillStyle=col(RUN[p.r].v);g.fillRect(X(p.bits)-2.5,Y(Math.log10(v))-2.5,5,5);}
+ for(const r of [1,2,3]){if(kind===2&&r<=2&&r!==tr)continue;const f=fitOf(r,kind);if(f.n>=3){g.strokeStyle=col(RUN[r].v);g.lineWidth=1.5;g.beginPath();g.moveTo(X(f.lo),Y(f.a+f.b*f.lo));g.lineTo(X(f.hi),Y(f.a+f.b*f.hi));g.stroke();g.lineWidth=1;}}
+ g.restore();}
+function fitRow(name,v,f){const h=`<tr><td style="color:var(${v});font-weight:800">${name}</td><td>${fmt(f.n)}</td>`;
+ if(f.n<3||!(f.b>0))return h+'<td colspan="3" class="dim">too few keys for a line</td></tr>';
+ return h+`<td>${fmtD(1/f.b,1)} bits</td><td>${fmtD(0.30103/f.b,2)} bits</td><td>${fmtD(f.r2,3)}</td></tr>`;}
+const dbl=f=>f.n>=3&&f.b>0?fmtD(0.30103/f.b,2)+' bits':'–';
+function showFit(){const kind=S.view,tr=tryRunner(),f1=fitOf(1,kind),f2=fitOf(2,kind),f3=fitOf(3,kind),word=kind===1?'log10(ms)':'log10(steps)',fT=tr===1?f1:f2;
+ $('fitHead').textContent=kind===1?'The fitted lines: time':'The fitted lines: tries and steps';
+ let h='<tr><th>runner</th><th>keys</th><th>×10 every</th><th>×2 every</th><th>r²</th></tr>';
+ if(kind===1)h+=fitRow('Plain numbers try','--r1',f1)+fitRow('Long numbers try','--r2',f2)+fitRow('Long numbers walk','--r3',f3);
+ else h+=fitRow('trying 3, 5, 7, …',RUN[tr].v,fT)+fitRow('walking (rho)','--r3',f3);
+ $('fitTbl').innerHTML=h;
+ let t='<p class="sub dim">Least squares on log10, as in Volume I. x is the key size in bits.</p>';
+ if(f3.n>=3){const tc=tCrit(f3.n-2),lo=f3.b-tc*f3.se,hi=f3.b+tc*f3.se;
+  t+=`<p class="sub" style="color:var(--r3);font-weight:600">Walking: ${word} = ${fmtD(f3.b,4)} × bits ${f3.a<0?'−':'+'} ${fmtD(Math.abs(f3.a),2)}, &nbsp; s = ${fmtD(f3.s,2)}</p>`;
+  t+=lo>0?`<p class="sub">95% interval for its slope: ${fmtD(lo,4)} to ${fmtD(hi,4)}, so its work doubles every ${fmtD(0.30103/hi,1)} to ${fmtD(0.30103/lo,1)} bits.</p>`:`<p class="sub">95% interval for its slope: ${fmtD(lo,4)} to ${fmtD(hi,4)}.</p>`;}
+ else t+='<p class="sub dim">Walking has too few keys for a line yet. Press Run.</p>';
+ if(kind===1){
+  if(f1.n>=3&&f2.n>=3){const rat=(f2.a+f2.b*32)-(f1.a+f1.b*32),fa=rat>=0?f1:f2;
+   t+=`<p class="sub">Plain numbers and long numbers try the same numbers. At 32 bits ${rat>=0?'plain':'long'} numbers are ${fmtD(10**Math.abs(rat),1)} times as fast: a lower line with the same slope. That speed is worth ${fmtD(Math.abs(rat)/fa.b,1)} more bits of key, and no more.</p>`;}
+  if(f3.n>=3&&(f1.n>=3||f2.n>=3))t+='<p class="sub" style="color:var(--msg);font-weight:600">Walking is a better method: about half the slope.</p>';}
+ else t+='<p class="sub">Trying takes (p − 1) / 2 tries for the smaller prime p. No luck is in it: the points lie close to a line of slope 0.1505. Walking depends on where the walk runs into itself, so its points scatter about a slope near 0.0753: half as steep. Counts do not depend on the machine. Times do: press Time.</p>';
+ $('fitText').innerHTML=t;
+ $('stDblT').textContent=dbl(fT);$('stDblW').textContent=dbl(f3);}
+function showSize(){const kind=S.view,tr=tryRunner();
+ $('sizeHead').textContent=kind===1?'Time to pull one key apart. Each line up: 10 times longer.':'Tries or steps for one key. Each line up: 10 times more.';
+ $('sizeKey').innerHTML=kind===1?[1,2,3].map(r=>`<span><i style="background:var(${RUN[r].v})"></i>${RUN[r].leg}</span>`).join(''):`<span><i style="background:var(${RUN[tr].v})"></i>trying 3, 5, 7, …</span><span><i style="background:var(--r3)"></i>walking (rho)</span>`;
+ for(const b of $('viewChips').children)b.classList.toggle('on',+b.dataset.v===kind);
+ $('stK1').textContent=fmt(countOf(1));$('stK2').textContent=fmt(countOf(2));$('stK3').textContent=fmt(countOf(3));$('stRounds').textContent=fmt(S.rounds);
+ if(!S.busy)$('sizeRead').textContent=S.pts.length?`Keys: plain numbers ${fmt(countOf(1))}, long numbers ${fmt(countOf(2))} and ${fmt(countOf(3))}. Limit ${msWords(S.limit)}.`:'No keys yet. Run sends each runner up from 16 bits.';
+ showFit();drawSize();}
+// Every runner climbs through keys of 16, 18, 20, ... bits. A runner stops after a key that took it longer than the limit,
+// and a run past four times the limit is given up. mode 1 starts over with the check keys; mode 0 adds a round of new keys
+async function series(mode){if(S.busy)return;
+ if(mode===0&&S.pts.length&&S.rounds>=6){$('sizeRead').textContent='Six rounds of keys are on the chart, and that is as many as it holds. Run starts over.';return;}
+ if(mode===1||!S.pts.length){mode=1;S.pts=[];S.rounds=0;}
+ setBusy(true);const ctl=S.ctl={stop:false};$('sizeStop').hidden=false;$('sizeRead').textContent='Making the keys…';showSize();showStretch();await pause(30);
+ const keys=[];for(let b=16;b<=112;b+=2){const k=pairN(b,mode);if(k)keys.push({bits:b,n:k.n});}
+ S.rounds++;let stopped=false;
+ for(const r of [1,2,3]){if(stopped)break;
+  $('sizeRead').textContent=`${RUN[r].name}: warming up…`;await pause(20);warmUp(r);
+  for(const k of keys){if(r===1&&k.n>=TWO53)break;
+   $('sizeRead').textContent=`${RUN[r].name}: ${k.bits} bits. Stop ends the run.`;await breathe();
+   const res=await timed(r,k.n,4*S.limit,ctl);
+   if(res.flag===1&&isFactor(res.f,k.n)){S.pts.push({r,bits:k.bits,count:res.count,ms:res.ms/res.reps});showSize();if(res.reps===1&&res.ms>S.limit)break;}
+   else{if(res.flag===2)stopped=true;break;}}}
+ setBusy(false);$('sizeStop').hidden=true;showSize();showStretch();}
+
+// ---------- stretch the line ----------
+function drawStretch(){const {g,w,h}=prep($('stretchCv')),L=w<420?52:62,R=12,T=8,B=24,W=w-L-R,H=h-T-B;
+ const X=b=>L+b/2048*W,Y=v=>T+H-(Math.max(-15,Math.min(45,v))+15)/60*H,cT=col('--muted'),cL=col('--line'),cBad=col('--bad'),tr=tryRunner(),fT=fitOf(tr,1),fW=fitOf(3,1);
+ g.strokeStyle=cL;g.fillStyle=cT;g.textAlign='right';
+ ['10^−15','1 year','10^15','10^30','10^45'].forEach((t,k)=>{const y=Math.round(Y(k*15-15))+.5;g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();label(g,t,L-6,y+4);});
+ g.strokeStyle=cT;g.beginPath();g.moveTo(L+.5,T);g.lineTo(L+.5,T+H+.5);g.lineTo(w-R,T+H+.5);g.stroke();g.textAlign='center';
+ for(let k=0;k<=4;k++){const x=Math.round(X(k*512))+.5;g.beginPath();g.moveTo(x,T+H);g.lineTo(x,T+H+4);g.stroke();if(k===1||k===2||(k===3&&W>330))g.fillText(fmt(k*512),x,h-6);}
+ g.textAlign='right';g.fillText('2,048 bits',w-R,h-6);
+ // the age of the universe: 1.4 x 10^10 years
+ dashH(g,L,w-R,Math.round(Y(10.14)),col('--gray'));
+ // the fitted lines: log10 of years = the line's log10 of ms, less 10.4991
+ const out={};for(const [f,r] of [[fT,tr],[fW,3]]){out[r]=0;if(f.n<3||!(f.b>0))continue;const a=f.a-10.4991,xa=Math.max(0,(-15-a)/f.b),xb=Math.min(2048,(45-a)/f.b);if(xb<=xa)continue;
+  g.strokeStyle=col(RUN[r].v);g.lineWidth=2;g.beginPath();g.moveTo(X(xa),Y(a+f.b*xa));g.lineTo(X(xb),Y(a+f.b*xb));g.stroke();g.lineWidth=1;out[r]=xb;}
+ // the best method known: the number field sieve, through the record
+ g.strokeStyle=col('--r4');g.lineWidth=2;g.beginPath();for(let b=128;b<=2048;b+=16){const x=X(b),y=Y(nfsYears(b));if(b===128)g.moveTo(x,y);else g.lineTo(x,y);}g.stroke();g.lineWidth=1;
+ // the record: 829 bits, 2,700 years
+ const rx=X(829),ry=Y(3.43);g.fillStyle=cBad;g.fillRect(rx-3,ry-3,6,6);g.textAlign='left';g.fillText('broken in 2020',rx+8,ry+13);
+ // all that was measured
+ if(fT.n>=3||fW.n>=3){let xHi=16,yHi=-15;for(const p of S.pts)if(p.r===3||p.r===tr){xHi=Math.max(xHi,p.bits);yHi=Math.max(yHi,Math.log10(p.ms)-10.4991);}
+  const x1=Math.round(X(16))+.5,y1=Math.round(Y(yHi))+.5;g.strokeStyle=cBad;g.strokeRect(x1,y1,Math.max(3,Math.round(X(xHi)-X(16))),T+H-y1);g.fillStyle=cBad;g.fillText('all that was measured',X(xHi)+7,T+H-5);}
+ g.textAlign='center';
+ let note='Run measures the runners and fits their lines.';
+ if(out[3]>0){note='The curve is the method that broke the record of 2020.';
+  if(out[3]<2048){note=`Walking's line passes 10^45 years at ${fmt(rnd(out[3]))} bits.`;if(out[tr]>0&&out[tr]<2048)note=`The straight lines pass 10^45 years at ${fmt(rnd(out[tr]))} and ${fmt(rnd(out[3]))} bits.`;}}
+ $('strRead').innerHTML=pretty(note);}
+function showStretch(){const tr=tryRunner(),fT=fitOf(tr,1),fW=fitOf(3,1),none='<span class="dim">no line yet</span>';
+ let h=`<tr><th>key size</th><th style="color:var(${RUN[tr].v})">${RUN[tr].short} trying 3, 5, 7, …</th><th style="color:var(--r3)">Long numbers walking</th></tr>`;
+ for(const b of [64,128,256,512,1024,2048])h+=`<tr><td>${fmt(b)} bits</td><td>${fT.n>=3?pretty(spanWords(fT.a+fT.b*b-3)):none}</td><td>${fW.n>=3?pretty(spanWords(fW.a+fW.b*b-3)):none}</td></tr>`;
+ $('strTbl').innerHTML=h;
+ $('strSub').innerHTML='On this computer, if each line held all the way out. <b style="color:var(--msg)">The universe is about 14 billion years old.</b>';
+ if(fW.n>=3){const lg=fW.a+fW.b*2048-3,half=halfWidth(fW,2048),at=pretty(spanWords(fW.a+fW.b*829-3));
+  $('strPI').innerHTML=`95% prediction interval for walking at 2,048 bits: <b class="locked">${pretty(spanWords(lg-half))} to ${pretty(spanWords(lg+half))}</b>. The scatter alone leaves that much doubt. A worse doubt: a line holds only while the method stays the same. See what really happened, below.`;
+  $('stW829').innerHTML=at;}
+ else{$('strPI').textContent='Run makes the measurements the lines are fitted to.';$('stW829').textContent='no line yet';}
+ $('strKey').innerHTML=`<span><i style="background:var(${RUN[tr].v})"></i>trying</span><span><i style="background:var(--r3)"></i>walking</span><span><i style="background:var(--r4)"></i>the best known method</span><span><i class="dash"></i>the age of the universe</span><span><i style="background:var(--bad)"></i>the record, and all that was measured</span>`;
+ $('recText').innerHTML='The largest key of this kind pulled apart in public had 829 bits (250 digits). It fell in February 2020, after about 2,700 years of computer time shared among many machines (Boudot et al., 2020). '+
+  (fW.n>=3?`<b class="locked">The line fitted to walking says 829 bits needs ${pretty(spanWords(fW.a+fW.b*829-3))}.</b>`:'(Run fits a line to walking, to set beside this.)')+
+  ` The line is right about walking. But nobody walked. A far better method was used, the number field sieve (1990s). Its work grows more slowly than any straight line on the chart. By the usual rough rule for that method, laid through 2020, 1,024 bits needs about ${pretty(spanWords(nfsYears(1024)+LGYEAR))} of computer time, and 2,048 bits about ${pretty(spanWords(nfsYears(2048)+LGYEAR))}. That is why 2,048 bits is the usual size today. <b class="locked">Nobody has proved that no faster method exists (PvsNPLab).</b>`;
+ $('stS1').innerHTML=pretty(spanWords(nfsYears(1024)+LGYEAR));$('stS2').innerHTML=pretty(spanWords(nfsYears(2048)+LGYEAR));
+ drawStretch();}
+
+// ---------- wiring it up ----------
+$('smChips').innerHTML='<button type="button" data-k="a">61 × 53</button><button type="button" data-k="b">101 × 113</button><button type="button" data-k="c">991 × 997</button><button type="button" data-k="r">Random</button>';
+$('smChips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset.k;if(k==='a')setSmall(61,53);else if(k==='b')setSmall(101,113);else if(k==='c')setSmall(991,997);else randomSmall();});
+['smP','smQ'].forEach(id=>$(id).addEventListener('input',readSmall));
+$('lanes').innerHTML=[1,2,3].map(r=>`<div class="lane"><div class="lh"><span style="color:var(${RUN[r].v})">${RUN[r].name}</span><span class="mono" id="laneT${r}" style="color:var(${RUN[r].v})"></span></div><div class="ls" id="laneS${r}"></div><div class="track"><i id="laneB${r}"></i></div></div>`).join('');
+$('keyChips').innerHTML='<button type="button" data-b="check">The check key (64 bits)</button>'+[32,48,80,96,128,256].map(b=>`<button type="button" data-b="${b}">New, ${b} bits</button>`).join('');
+$('keyChips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.b==='check')newKey(64,1);else newKey(+b.dataset.b,0);});
+for(const id of ['limChips','limChips2']){$(id).innerHTML=[[1000,'1 second'],[3000,'3 seconds'],[10000,'10 seconds'],[30000,'30 seconds']].map(([ms,t])=>`<button type="button" data-ms="${ms}">${t}</button>`).join('');
+ $(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||S.busy)return;S.limit=+b.dataset.ms;showRace();showSize();});}
+$('viewChips').innerHTML='<button type="button" data-v="1">Time</button><button type="button" data-v="2">Tries</button>';
+$('viewChips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.view=+b.dataset.v;showSize();});
+$('go').addEventListener('click',race);
+$('raceStop').addEventListener('click',()=>{S.ctl.stop=true;});
+$('sizeStop').addEventListener('click',()=>{S.ctl.stop=true;});
+$('runAll').addEventListener('click',()=>series(1));
+$('runMore').addEventListener('click',()=>series(0));
+$('strRun').addEventListener('click',()=>{$('size').scrollIntoView({behavior:'smooth'});series(1);});
+$('p2Use').addEventListener('click',storedP2);
+$('p2Go').addEventListener('click',pastedP2);
+$('msg').addEventListener('input',ev=>setMsg(ev.target.value));
+$('msg').value=S.msg;
+{const k=makeKey(64,1);useKey(k.n,1,64,null);}
+showSmall();showSize();showStretch();
+const redraw=()=>{drawRho();drawSize();drawStretch();};
+const ro=new ResizeObserver(redraw);['rhoCv','sizeCv','stretchCv'].forEach(id=>ro.observe($(id)));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+
+// ---------- a hook for checking this page against the PC model ----------
+window.CipherLab3={clean,smallFactor,isSmallPrime,gcd,firstE,privateD,powSmall,rootOf,trialRows,rhoRows,rhoSmall,walkShape,meetTurn,modpow,isPrime,nextPrime,isqrt,bitsOf,lgOf,isFactor,
+ startOf,pairN,makeKey,blockOf,lockBlocks,readBlocks,trialNum,trialBig,rhoBrentRun,rhoBrent,trialNumGen,trialBigGen,rhoAllGen,runGen,whole,warmUp,timed,lsq,fitOf,tCdf,tCrit,halfWidth,nfsLog10,nfsYears,
+ fmtD,msWords,bigWords,spanWords,pretty,E,SAMPLE,LGYEAR,state:S};
+}
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | Folder | What is in it |
 |---|---|
 | [math-theory-claude/](math-theory-claude/) | Claude's 12 Math Labs (programs, notes, web versions), tested on the Virtual Calculator |
-| [cipherlab/](cipherlab/) | The CipherLab finale's web page: a phone that reads the QR code drawn by the CipherLab5_Claude program opens it here, and the page unlocks the message and checks its signature |
+| [cipherlab/](cipherlab/) | Claude's CipherLab, five Volume IV labs about secret writing (programs, notes, web versions), tested on the Virtual Calculator; its index.html is the finale's web page, which a phone opens from the QR code drawn by CipherLab5_Claude, and which unlocks the message and checks its signature |
 | [math-theory-combined/](math-theory-combined/) | Six labs that combine ChatGPT's and Claude's versions, and the three-version exercise |
 | [extras/](extras/) | ChatGPT's number-theory labs, Sudoku (the bonus game), FDAES, Maple, showcase pieces |
 | [other-calculators/](other-calculators/) | Ports to the HP 50g and NumWorks |

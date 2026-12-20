@@ -1,0 +1,3788 @@
+#pragma mode( separator(.,;) integer(h32) )
+// CipherLab4_Claude -- seals: the fingerprint of a message
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side. PPL works the fingerprint (SHA-256) out step by step, a
+// MicroPython program does it again and runs the long experiments,
+// and the CAS (called through EXPR) keeps the signature's numbers.
+// Version 1.01, 20 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CipherLab4_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog. There, Run
+// lists the program's functions: choose CipherLab4_Claude, the first
+// one. The other, C4PYGOT, only carries Python's answers back.
+//
+// Part 4 of CipherLab. Parts 2 and 3 built a lock and attacked it.
+// This part takes the fingerprint of a message: 256 bits that change
+// completely when one letter changes. The main menu offers:
+//   1. Choose the message: four are built in, or type your own.
+//   2. The fingerprint: its 64 hex digits and its 256 bits drawn as
+//      a seal. Block shows what goes into the mixing, and Check has
+//      PPL, Python and Python's built-in each work it out.
+//   3. Change one letter: the two seals side by side and the bits
+//      that flipped. Rounds shows the change spreading through the
+//      64 rounds of mixing.
+//   4. A thousand changes: the number of bits flipped by each of
+//      1,000 one-letter changes, as a bar chart under the bell curve
+//      of 256 fair coins. Tests gives a z test and a chi-square test,
+//      and Bits looks at each of the 256 bits by itself.
+//   5. The birthday surprise: the chance that two people in a room
+//      share a birthday, with rooms filled at random.
+//   6. Two notes, one fingerprint: keeping only the first 8 to 36
+//      bits, three searches look for notes whose fingerprints agree.
+//      One matches a given note; two look for any two alike, with a
+//      table and by the walk of Part 3. The counts go on a chart
+//      with a log scale and a least-squares line is fitted to each.
+//   7. Seal and check a file: seal it, change it, check it.
+//   8. Sign it: the private key of Part 2, used the other way round.
+//   9. About seals: plain explanation, nineteen pages, with a fair
+//      warning and books for further reading.
+//
+// This Lab teaches. For real evidence or real signatures, use the
+// tools made and tested for that work.
+//
+// It sets four Home settings as the Statisticles programs do, and
+// leaves them set: Digit Grouping 123,456.789, Number Format Standard,
+// Angle Measure Radians, Entry Textbook.
+//
+// Limits: a message of up to 450 characters (codes 32 to 126). Up to
+// 5,000 one-letter changes on the chart, or 94 for each character of
+// the message if that is fewer. Short fingerprints of 8 to 36 bits;
+// the table holds 20,000 notes. A search's time limit for one size is
+// 1, 5 or 20 seconds, and the chart holds six rounds of notes. The
+// signing key has 320 or 512 bits, or is a key of 512 bits or more
+// made in Part 2.
+//
+// Results left for later use from Home:
+//   C4_Text    the message
+//   C4_Print   its fingerprint, as 64 hex digits in a text
+//   C4_Flips   the bits flipped by each one-letter change so far
+//   C4_BitC    how often each of the 256 bits flipped
+//   C4_Stat    {changes, mean, SD, least, most, z, its P, the count
+//              from 112 to 144, chi-square, its P}
+//   C4_X1, C4_Y1   matching a given note: bits kept, and log10 of
+//                  the fingerprints taken
+//   C4_X2, C4_Y2   the same for any two alike, with a table
+//   C4_X3, C4_Y3   the same for any two alike, by the walk
+//   C4_Pair    the two notes last shown as a pair: {bits, the number
+//              in the first note, the number in the second, the
+//              note's serial number}
+//   C4_Seal    the seal last made, as 64 hex digits in a text
+//   C4_N, C4_D the signing key: its public number and its private
+//              number, as digits in a text
+//   C4_Sig     the signature last made, as digits in a text
+//   C4_Hand    the message last checked against a signature
+//   C4_Job     the job last handed to Python
+
+EXPORT C4_Text:="";
+EXPORT C4_Print:="";
+EXPORT C4_Flips:={};
+EXPORT C4_BitC:={};
+EXPORT C4_Stat:={};
+EXPORT C4_X1:={};
+EXPORT C4_Y1:={};
+EXPORT C4_X2:={};
+EXPORT C4_Y2:={};
+EXPORT C4_X3:={};
+EXPORT C4_Y3:={};
+EXPORT C4_Pair:={};
+EXPORT C4_Seal:="";
+EXPORT C4_N:="";
+EXPORT C4_D:="";
+EXPORT C4_Sig:="";
+EXPORT C4_Hand:="";
+EXPORT C4_Job:="";
+
+// Kept while the program runs (not seen from Home).
+LOCAL c4WidL, c4TapX, c4TapY, c4CasOK, c4PyOK, c4ShaOK;
+LOCAL c4KL, c4HL, c4PopL, c4PmfL, c4TopL;
+LOCAL c4TraceBlk, c4TraceL, c4TraceW;
+LOCAL c4MsgL, c4PrintL, c4Trial, c4CusPos, c4CusCode;
+LOCAL c4HistL, c4BitL, c4FlipN, c4ObsL, c4ExpL;
+LOCAL c4ChgWay, c4ChgMs, c4GotL;
+LOCAL c4RoomK, c4RoomNL, c4RoomHL;
+LOCAL c4PtL, c4Rounds, c4Limit, c4Live, c4Full;
+LOCAL c4FileS, c4SealS, c4Checked, c4TamL;
+LOCAL c4KeyMode, c4KeyBits, c4HandS, c4SigFor, c4SignMs;
+LOCAL c4ChkL, c4NoPy, c4RndFin;
+
+// ---------------------------------------------------------------
+// The MicroPython program. PYTHON(c4Py) starts it. It reads its job
+// from the Home variable C4_Job, as character codes, and hands each
+// answer back through C4PYGOT below.
+#PYTHON c4Py
+from hpprime import eval as ppl, keyboard
+
+def text_of(name):
+    # a PPL text variable, read as character codes (the safe way across)
+    r = ppl('ASC(' + name + ')')
+    if len(r) == 1 and type(r[0]) == list:
+        r = r[0]
+    s = ''
+    for v in r:
+        s = s + chr(int(v))
+    return s
+
+def ticks():
+    return int(float(ppl('TICKS')))
+
+def pressed():
+    # is a key down now, or was one pressed a moment ago?
+    try:
+        if keyboard() != 0:
+            return True
+        return ppl('GETKEY') >= 0
+    except Exception:
+        return False
+
+def wait_up():
+    # wait for every key to be let go (the Enter that started this, say)
+    t0 = ticks()
+    try:
+        while keyboard() != 0 and ticks() - t0 < 1500:
+            pass
+        k = 0
+        while ppl('GETKEY') >= 0 and k < 50:
+            k += 1
+    except Exception:
+        pass
+
+def late(give, t0):
+    # 0 to go on; 2 a key is down; 3 the time is up
+    if ticks() - t0 > give:
+        return 3
+    if pressed():
+        return 2
+    return 0
+
+def send(kind, nums):
+    ppl('C4PYGOT(' + str(kind) + ',{' + ','.join([str(v) for v in nums]) + '})')
+
+KS = (0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+      0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+      0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+      0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+      0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+      0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+      0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+      0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+      0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2)
+
+ABC = (0xba7816bf, 0x8f01cfea, 0x414140de, 0x5dae2223,
+       0xb00361a3, 0x96177a9c, 0xb410ff61, 0xf20015ad)
+
+def sha_hand(msg):
+    # SHA-256 written out: the fingerprint of a run of bytes, as eight
+    # words of 32 bits
+    M = 0xffffffff
+    h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+    data = list(msg)
+    bl = len(data) * 8
+    data.append(0x80)
+    while len(data) % 64 != 56:
+        data.append(0)
+    i = 7
+    while i >= 0:
+        data.append((bl >> (8 * i)) & 255)
+        i -= 1
+    off = 0
+    while off < len(data):
+        w = [0] * 64
+        for i in range(16):
+            j = off + 4 * i
+            w[i] = (data[j] << 24) | (data[j + 1] << 16) | (data[j + 2] << 8) | data[j + 3]
+        for i in range(16, 64):
+            x = w[i - 15]
+            y = w[i - 2]
+            s0 = (((x >> 7) | (x << 25)) ^ ((x >> 18) | (x << 14)) ^ (x >> 3)) & M
+            s1 = (((y >> 17) | (y << 15)) ^ ((y >> 19) | (y << 13)) ^ (y >> 10)) & M
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & M
+        a = h[0]
+        b = h[1]
+        c = h[2]
+        d = h[3]
+        e = h[4]
+        f = h[5]
+        g = h[6]
+        hh = h[7]
+        for i in range(64):
+            S1 = (((e >> 6) | (e << 26)) ^ ((e >> 11) | (e << 21)) ^ ((e >> 25) | (e << 7))) & M
+            ch = (e & f) ^ ((e ^ M) & g)
+            t1 = (hh + S1 + ch + KS[i] + w[i]) & M
+            S0 = (((a >> 2) | (a << 30)) ^ ((a >> 13) | (a << 19)) ^ ((a >> 22) | (a << 10))) & M
+            mj = (a & b) ^ (a & c) ^ (b & c)
+            t2 = (S0 + mj) & M
+            hh = g
+            g = f
+            f = e
+            e = (d + t1) & M
+            d = c
+            c = b
+            b = a
+            a = (t1 + t2) & M
+        h = [(h[0] + a) & M, (h[1] + b) & M, (h[2] + c) & M, (h[3] + d) & M,
+             (h[4] + e) & M, (h[5] + f) & M, (h[6] + g) & M, (h[7] + hh) & M]
+        off += 64
+    return h
+
+try:
+    import uhashlib
+    BUILT = uhashlib.sha256
+except Exception:
+    BUILT = None
+
+def words_from(d):
+    # 32 bytes as eight words
+    out = []
+    for i in range(0, 32, 4):
+        out.append((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3])
+    return out
+
+def digest(msg):
+    # the fingerprint as 32 bytes, the quickest way there is
+    if BUILT:
+        return BUILT(msg).digest()
+    w = sha_hand(msg)
+    out = bytearray(32)
+    for i in range(8):
+        v = w[i]
+        out[4 * i] = v >> 24
+        out[4 * i + 1] = (v >> 16) & 255
+        out[4 * i + 2] = (v >> 8) & 255
+        out[4 * i + 3] = v & 255
+    return out
+
+def job_runners(reps):
+    # the message's fingerprint by the rounds written out above, and by
+    # the built-in; each timed over enough runs for the clock to see
+    msg = text_of('C4_Text').encode()
+    while True:
+        t0 = ticks()
+        for _ in range(reps):
+            w = sha_hand(msg)
+        ms = ticks() - t0
+        if ms >= 25 or reps >= 4000:
+            break
+        reps = reps * 4
+    send(1, w + [ms, reps])
+    ok1 = 0
+    if tuple(sha_hand(b'abc')) == ABC:
+        ok1 = 1
+    ok2 = -1
+    if BUILT:
+        n2 = 200
+        while True:
+            t0 = ticks()
+            for _ in range(n2):
+                d = BUILT(msg).digest()
+            ms = ticks() - t0
+            if ms >= 25 or n2 >= 200000:
+                break
+            n2 = n2 * 4
+        send(2, words_from(d) + [ms, n2])
+        ok2 = 0
+        if tuple(words_from(BUILT(b'abc').digest())) == ABC:
+            ok2 = 1
+    send(10, [ok1, ok2])
+
+def pop_table():
+    # how many 1 bits each byte value holds
+    t = bytearray(256)
+    for i in range(1, 256):
+        t[i] = (i & 1) + t[i >> 1]
+    return t
+
+def job_changes(first, last):
+    # Change number t alters letter ((t-1) mod n) + 1 of the message: it
+    # moves 1 + (t-1) div n places on among the 95 keyboard characters.
+    # For each change: how many of the 256 bits of the fingerprint flip.
+    msg = text_of('C4_Text').encode()
+    n = len(msg)
+    pop = pop_table()
+    wait_up()
+    t0 = ticks()
+    base = digest(msg)
+    work = bytearray(msg)
+    bits = [0] * 256
+    out = []
+    start = first
+    done = 0
+    for t in range(first, last + 1):
+        pos = (t - 1) % n
+        step = 1 + (t - 1) // n
+        old = work[pos]
+        work[pos] = 32 + (old - 32 + step) % 95
+        d = digest(work)
+        work[pos] = old
+        c = 0
+        for j in range(32):
+            x = d[j] ^ base[j]
+            if x:
+                c += pop[x]
+                k = j * 8
+                m = 128
+                while x:
+                    if x & m:
+                        bits[k] += 1
+                        x ^= m
+                    k += 1
+                    m >>= 1
+        out.append(c)
+        done += 1
+        if len(out) == 200:
+            send(3, [start] + out)
+            start = t + 1
+            out = []
+            if pressed():
+                break
+    if out:
+        send(3, [start] + out)
+    send(4, bits[:128])
+    send(5, bits[128:])
+    b = 0
+    if BUILT:
+        b = 1
+    send(6, [ticks() - t0, b, done])
+
+def short(d, b):
+    # the first b bits of a fingerprint (b up to 40), as a number
+    v = (d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]
+    if b <= 32:
+        return v >> (32 - b)
+    return (v << (b - 32)) | (d[4] >> (40 - b))
+
+def run_given(fam, b, give, t0):
+    # notes 2, 3, 4, ... until one matches note 1's short fingerprint.
+    # Returns (tries, 1, the note that matched, flag).
+    head = 'NOTE ' + str(fam) + ': PAY THE BEARER '
+    target = short(digest((head + '1 DOLLARS').encode()), b)
+    k = 1
+    while True:
+        k += 1
+        if short(digest((head + str(k) + ' DOLLARS').encode()), b) == target:
+            return k - 1, 1, k, 1
+        if k & 2047 == 0:
+            w = late(give, t0)
+            if w:
+                return k - 1, 0, 0, w % 3
+
+SLOTS = 32768
+FULL = 20000
+
+def run_table(fam, b, give, t0):
+    # notes 1, 2, 3, ... until one has a short fingerprint seen before.
+    # The table keeps, for each note so far, its number (2 bytes) and its
+    # short fingerprint (4 bytes). Returns (tries, the earlier note, the
+    # later note, flag); flag 4 when the table is full.
+    head = 'NOTE ' + str(fam) + ': PAY THE BEARER '
+    try:
+        tab = bytearray(6 * SLOTS)
+    except MemoryError:
+        return 0, 0, 0, 4
+    k = 0
+    while k < FULL:
+        k += 1
+        v = short(digest((head + str(k) + ' DOLLARS').encode()), b)
+        i = v & (SLOTS - 1)
+        while True:
+            j = i * 6
+            kk = (tab[j] << 8) | tab[j + 1]
+            if kk == 0:
+                tab[j] = k >> 8
+                tab[j + 1] = k & 255
+                tab[j + 2] = v >> 24
+                tab[j + 3] = (v >> 16) & 255
+                tab[j + 4] = (v >> 8) & 255
+                tab[j + 5] = v & 255
+                break
+            if ((tab[j + 2] << 24) | (tab[j + 3] << 16) | (tab[j + 4] << 8) | tab[j + 5]) == v:
+                return k, kk, k, 1
+            i = (i + 1) & (SLOTS - 1)
+        if k & 1023 == 0:
+            w = late(give, t0)
+            if w:
+                return k, 0, 0, w % 3
+    return FULL, 0, 0, 4
+
+def run_walk(fam, b, give, t0):
+    # The walk of Part 3, with no table. Each amount's short fingerprint
+    # is the next amount. A slow walker and a fast one, at twice the
+    # speed, set out from 2^b; once they meet, a second pass finds the
+    # two amounts whose notes share a short fingerprint.
+    # Returns (fingerprints taken, amount 1, amount 2, flag).
+    head = 'NOTE ' + str(fam) + ': PAY THE BEARER '
+    x0 = 1 << b
+    slow = short(digest((head + str(x0) + ' DOLLARS').encode()), b)
+    fast = short(digest((head + str(slow) + ' DOLLARS').encode()), b)
+    ev = 3
+    n = 0
+    while slow != fast:
+        slow = short(digest((head + str(slow) + ' DOLLARS').encode()), b)
+        fast = short(digest((head + str(fast) + ' DOLLARS').encode()), b)
+        fast = short(digest((head + str(fast) + ' DOLLARS').encode()), b)
+        ev += 3
+        n += 1
+        if n & 1023 == 0:
+            w = late(give, t0)
+            if w:
+                return ev, 0, 0, w % 3
+    slow = x0
+    while True:
+        s2 = short(digest((head + str(slow) + ' DOLLARS').encode()), b)
+        f2 = short(digest((head + str(fast) + ' DOLLARS').encode()), b)
+        ev += 2
+        if s2 == f2:
+            return ev, slow, fast, 1
+        slow = s2
+        fast = f2
+        n += 1
+        if n & 1023 == 0:
+            w = late(give, t0)
+            if w:
+                return ev, 0, 0, w % 3
+
+def job_series(method, give, stop, rnd, sizes):
+    # one method climbs through the sizes. The list ends after a size
+    # that was given up, or one that took longer than "stop".
+    wait_up()
+    for b in sizes:
+        fam = method * 10000 + b * 100 + rnd
+        t0 = ticks()
+        if method == 1:
+            res = run_given(fam, b, give, t0)
+        elif method == 2:
+            res = run_table(fam, b, give, t0)
+        else:
+            res = run_walk(fam, b, give, t0)
+        ms = ticks() - t0
+        send(7, [method, b, res[0], res[1], res[2], ms, res[3]])
+        if res[3] != 1:
+            break
+        if ms > stop:
+            break
+
+def job_sign():
+    # anyone may check a signature: s to the power e, mod n, must give
+    # back the fingerprint of the message in hand (C4_Hand)
+    msg = text_of('C4_Hand').encode()
+    n = int(text_of('C4_N'))
+    s = int(text_of('C4_Sig'))
+    t0 = ticks()
+    d = digest(msg)
+    h = 0
+    for v in d:
+        h = (h << 8) | v
+    ok = 0
+    if pow(s, 65537, n) == h:
+        ok = 1
+    send(8, [ok, ticks() - t0])
+
+def main():
+    job = text_of('C4_Job').split(' ')
+    kind = int(job[0])
+    if kind == 1:
+        job_runners(int(job[1]))
+    elif kind == 3:
+        job_changes(int(job[1]), int(job[2]))
+    elif kind == 7:
+        sizes = []
+        for s in job[5:]:
+            if s != '':
+                sizes.append(int(s))
+        job_series(int(job[1]), int(job[2]), int(job[3]), int(job[4]), sizes)
+    elif kind == 8:
+        job_sign()
+
+main()
+#END
+
+C4Fmt(numVal);
+C4FmtD(numVal, nDec);
+C4Dig(numVal);
+C4YesNo(flagV);
+C4FmtS(digS);
+C4MsF(msV);
+C4Big(lgV);
+C4Span(lgSec);
+C4Join(numL);
+C4NumList(txtS);
+C4Num(txtS);
+C4Codes(txtS);
+C4Plural(cntV, nounV);
+C4AllDigits(txtS);
+C4Cas(cmdS);
+C4Do(cmdS);
+C4Clean(txtS);
+C4Pct(partV, wholeV);
+C4PText(pV);
+C4Sample(sNo);
+C4HexW(wV);
+C4Hex(wordL);
+C4UnHex(hexS);
+C4Padded(byteL);
+C4Sha(byteL);
+C4Pop(wV);
+C4Ones(wordL);
+C4Differ(aL, bL);
+C4ChangeOf(cdL, tV);
+C4MaxChg();
+C4ClearFlips();
+C4AddFlips(flipL);
+C4Stats();
+C4BitStats();
+C4ChangesP(firstV, lastV);
+C4RunPy(jobS);
+C4ChangesRun(wantV);
+C4Fam(mm, bb, rr);
+C4NoteS(famV, kV);
+C4Short(wL, bV);
+C4ShortOf(famV, kV, bV);
+C4GivenP(famV, bV, giveMs);
+C4TableP(famV, bV, giveMs);
+C4WalkP(famV, bV, giveMs);
+C4MethodName(mm);
+C4MethodCap(mm);
+C4MethodCol(mm);
+C4Count(mm);
+C4FitOf(mm);
+C4Export();
+C4Rate();
+C4RandDigits(nDig);
+C4StartTxt(hb, modeV, whichV);
+C4MakeKey(bitsV, modeV);
+C4UsePart2();
+C4KeyName();
+C4Sign();
+C4Verify();
+C4Title(titleTxt);
+C4Bar(keyNames, hiNo);
+C4Wait();
+C4TextW(txtS);
+C4Mid(txtS, cx, yTop, colr);
+C4Right(txtS, xr, yTop, colr);
+C4Outline(xa, ya, xb, yb, colr);
+C4Lines(codeL, maxPx);
+C4Box(lineL, topLn, yTop, nRows, colr);
+C4More(xa, yTop);
+C4Rows(digS, perRow);
+C4NumBox(digS, yTop, maxRows, topLn, colr);
+C4Busy(txtS);
+C4Note(txtS);
+C4SealPic(wordL, xa, ya, cellV, colr);
+C4DiffPic(aL, bL, xa, ya, cellV, firstV);
+C4HexOut(wordL, xa, ya, perRow, colr);
+C4HexBox(wordL, ya, colr);
+C4CharName(codeV);
+C4Same(aL, bL);
+C4SetText(txtS);
+C4PickText();
+C4Init();
+C4Splash();
+C4PrintDraw(topLn);
+C4BlockDraw(blkNo);
+C4Each(msV);
+C4Times(ratV);
+C4CheckRun();
+C4CheckRow(nameS, colr, msV, sameV, yy);
+C4AbcWord(flagV);
+C4CheckDraw();
+C4PrintScr();
+C4NowChange();
+C4PickChange();
+C4ChgText(chgL, yTop);
+C4ChgSeals(chgL, newWL);
+C4RoundDiffs(chgL);
+C4RoundsDraw(chgL);
+C4ChangeScr();
+C4HistDraw();
+C4TestsDraw();
+C4BitsDraw();
+C4WhoMade();
+C4ThousandScr();
+C4RoomP(nP);
+C4RoomFill(nRooms);
+C4RoomDraw();
+C4RoomScr();
+C4XofB(bitsV);
+C4YofV(lgV);
+C4PlotPt(mm, bitsV, triesV);
+C4Frame();
+C4DrawPts(withFit);
+C4ChartNote();
+C4SeriesRun(modeV);
+C4FitRow(mm, fitL, yy);
+C4FitDraw();
+C4Lead(aL, bL);
+C4BestNo();
+C4PairDraw(ptNo);
+C4ReachDraw();
+C4NotesScr();
+C4Tamper();
+C4SealScr();
+C4PickKey();
+C4SignScr();
+C4About();
+
+// C4PYGOT: the Python program hands each answer back through here,
+// as a kind number and a list of whole numbers. Kind 7 is one size of
+// short fingerprint done: {method, bits, fingerprints taken, the two
+// notes, milliseconds, flag}; it goes on the chart at once.
+EXPORT C4PYGOT(kindV, numL)
+BEGIN
+  c4GotL(SIZE(c4GotL)+1):={kindV,numL};
+  IF kindV==7 AND c4Live==1 AND SIZE(numL)>=7 THEN
+    IF numL(7)==1 THEN
+      c4PtL(SIZE(c4PtL)+1):={numL(1),numL(2),numL(3),numL(6),numL(4),numL(5),c4Rounds};
+      C4PlotPt(numL(1),numL(2),numL(3));
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C4Fmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+C4Fmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// C4FmtD: a number with a fixed number of decimal places.
+C4FmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+C4Fmt(wholeP)+fracS; END;
+  RETURN C4Fmt(wholeP)+fracS;
+END;
+
+// C4Dig: a whole number as plain digits, for a command sent to the CAS.
+C4Dig(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// C4YesNo: 1 is "yes", anything else "NO".
+C4YesNo(flagV)
+BEGIN
+  IF flagV==1 THEN RETURN "yes"; END;
+  RETURN "NO";
+END;
+
+// C4FmtS: a whole number given as digits in a text, with commas put
+// in. For numbers too long for Home to hold.
+C4FmtS(digS)
+BEGIN
+  LOCAL outS, nn, firstV, kk;
+  nn:=DIM(digS);
+  IF nn<=3 THEN RETURN digS; END;
+  firstV:=nn MOD 3;
+  IF firstV==0 THEN firstV:=3; END;
+  outS:=LEFT(digS,firstV);
+  kk:=firstV+1;
+  WHILE kk<=nn DO
+    outS:=outS+","+MID(digS,kk,3);
+    kk:=kk+3;
+  END;
+  RETURN outS;
+END;
+
+// C4MsF: a time in milliseconds, in words. It may be far under 1 ms.
+C4MsF(msV)
+BEGIN
+  IF msV<0.001 THEN RETURN "under 0.001 ms"; END;
+  IF msV<0.1 THEN RETURN C4FmtD(msV,3)+" ms"; END;
+  IF msV<10 THEN
+    IF msV==IP(msV) THEN RETURN C4Fmt(msV)+" ms"; END;
+    RETURN C4FmtD(msV,2)+" ms";
+  END;
+  IF msV<1000 THEN RETURN C4Fmt(msV)+" ms"; END;
+  IF msV<60000 THEN RETURN C4FmtD(msV/1000,1)+" s"; END;
+  RETURN C4FmtD(msV/60000,1)+" min";
+END;
+
+// C4Big: a count known by its logarithm (base 10), in words. Under a
+// trillion it is written out, rounded to three figures.
+C4Big(lgV)
+BEGIN
+  LOCAL expV, manV, sV;
+  expV:=IP(lgV);
+  IF lgV<11.5 THEN
+    sV:=1;
+    IF expV>=3 THEN sV:=10^(expV-2); END;
+    RETURN C4Fmt(ROUND(10^lgV/sV,0)*sV);
+  END;
+  manV:=ROUND(10^(lgV-expV),1);
+  IF manV>=10 THEN manV:=1; expV:=expV+1; END;
+  RETURN C4FmtD(manV,1)+" x 10^"+C4Fmt(expV);
+END;
+
+// C4Span: a length of time in words, from the logarithm (base 10) of
+// its seconds. Past a trillion years only the power of ten is given.
+C4Span(lgSec)
+BEGIN
+  LOCAL lgY, expV, sV;
+  IF lgSec<0 THEN RETURN C4MsF(10^(lgSec+3)); END;
+  IF lgSec<1.77815 THEN RETURN C4FmtD(10^lgSec,1)+" seconds"; END;
+  IF lgSec<3.55630 THEN RETURN C4FmtD(10^lgSec/60,1)+" minutes"; END;
+  IF lgSec<4.93651 THEN RETURN C4FmtD(10^lgSec/3600,1)+" hours"; END;
+  IF lgSec<7.49910 THEN RETURN C4FmtD(10^lgSec/86400,1)+" days"; END;
+  lgY:=lgSec-7.49910;
+  IF lgY<2 THEN RETURN C4FmtD(10^lgY,1)+" years"; END;
+  IF lgY<6 THEN
+    expV:=IP(lgY);
+    sV:=10^(expV-1);
+    RETURN C4Fmt(ROUND(10^lgY/sV,0)*sV)+" years";
+  END;
+  IF lgY<9 THEN RETURN C4FmtD(10^(lgY-6),1)+" million years"; END;
+  IF lgY<12 THEN RETURN C4FmtD(10^(lgY-9),1)+" billion years"; END;
+  RETURN "10^"+C4Fmt(ROUND(lgY,0))+" years";
+END;
+
+// C4Join: a list of whole numbers as text with commas between them.
+C4Join(numL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(numL) DO
+    IF kk>1 THEN outS:=outS+","; END;
+    outS:=outS+C4Dig(numL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C4NumList: the whole numbers in a text such as "[84,72,69]", as a
+// list. Read character by character, so no setting can change it.
+C4NumList(txtS)
+BEGIN
+  LOCAL cdL, outL, kk, ch, curV, hasV;
+  LOCAL nOut;
+  outL:={}; nOut:=0; curV:=0; hasV:=0;
+  cdL:=C4Codes(txtS);
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=48 AND ch<=57 THEN
+      curV:=curV*10+(ch-48);
+      hasV:=1;
+    ELSE
+      IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+      curV:=0; hasV:=0;
+    END;
+  END;
+  IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+  RETURN outL;
+END;
+
+// C4Num: the first whole number in a text (0 when there is none).
+C4Num(txtS)
+BEGIN
+  LOCAL numL;
+  numL:=C4NumList(txtS);
+  IF SIZE(numL)==0 THEN RETURN 0; END;
+  RETURN numL(1);
+END;
+
+// C4Codes: the character codes of a text, always as a list.
+C4Codes(txtS)
+BEGIN
+  LOCAL cdL;
+  IF DIM(txtS)==0 THEN RETURN {}; END;
+  cdL:=ASC(txtS);
+  IF TYPE(cdL)<>6 THEN cdL:={cdL}; END;
+  RETURN cdL;
+END;
+
+// C4Plural: a count and its noun, as in 1 key or 22 keys.
+C4Plural(cntV, nounV)
+BEGIN
+  IF cntV==1 THEN RETURN "1"+nounV; END;
+  RETURN C4Fmt(cntV)+nounV+"s";
+END;
+
+// C4AllDigits: 1 when txtS is a text made of digits and nothing else.
+C4AllDigits(txtS)
+BEGIN
+  LOCAL cdL, kk;
+  IF TYPE(txtS)<>2 THEN RETURN 0; END;
+  cdL:=C4Codes(txtS);
+  IF SIZE(cdL)==0 THEN RETURN 0; END;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    IF cdL(kk)<48 OR cdL(kk)>57 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C4Cas: the CAS works out cmdS and hands back its answer as text, so
+// that a whole number of any size arrives with every digit.
+C4Cas(cmdS)
+BEGIN
+  LOCAL ansS;
+  ansS:="";
+  IFERR
+    ansS:=STRING(EXPR("CAS("+CHAR(34)+"string("+cmdS+")"+CHAR(34)+")"));
+  THEN
+    ansS:="ERR";
+  END;
+  // STRING of a text adds one pair of quotes: drop it
+  IF DIM(ansS)>=2 THEN
+    IF LEFT(ansS,1)==CHAR(34) THEN ansS:=MID(ansS,2,DIM(ansS)-2); END;
+  END;
+  RETURN ansS;
+END;
+
+// C4Do: the CAS carries out cmdS (a name:=value). The value stays in
+// the CAS; the answer here is 1 when it was done.
+C4Do(cmdS)
+BEGIN
+  IF C4Cas("("+cmdS+")*0")=="0" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C4Clean: plain keyboard characters only (codes 32 to 126), at most
+// 450 of them. Small letters stay small: a fingerprint takes any
+// character, and a and A give different ones.
+C4Clean(txtS)
+BEGIN
+  LOCAL codeL, outL, kk, ch, nOut;
+  IF TYPE(txtS)<>2 THEN RETURN ""; END;
+  codeL:=C4Codes(txtS);
+  IF SIZE(codeL)==0 THEN RETURN ""; END;
+  outL:={}; nOut:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch<32 OR ch>126 THEN ch:=32; END;
+    IF nOut<450 THEN nOut:=nOut+1; outL(nOut):=ch; END;
+  END;
+  RETURN CHAR(outL);
+END;
+
+// C4Pct: a share as a percentage with one decimal place.
+C4Pct(partV, wholeV)
+BEGIN
+  IF wholeV<=0 THEN RETURN "0.0%"; END;
+  RETURN C4FmtD(100*partV/wholeV,1)+"%";
+END;
+
+// C4PText: a P-value in words.
+C4PText(pV)
+BEGIN
+  IF pV<0.001 THEN RETURN "under 0.001"; END;
+  RETURN C4FmtD(pV,3);
+END;
+
+// C4Sample: the four built-in messages. The second is the example
+// that NIST publishes for the standard, with its fingerprint.
+C4Sample(sNo)
+BEGIN
+  IF sNo==1 THEN RETURN "MEET AT NOON BY THE OLD COURTHOUSE STEPS"; END;
+  IF sNo==2 THEN RETURN "abc"; END;
+  IF sNo==3 THEN
+    RETURN "THE JURY HEARD THAT THE BITE MARK COULD NOT BE TIED TO ONE PERSON. "+"A MATCH THAT SOUNDS CERTAIN IS NOT THE SAME AS A MATCH THAT HAS BEEN MEASURED.";
+  END;
+  RETURN "THE EXAMINER COMPARED THE DENTAL RECORDS WITH THE REMAINS FOUND NEAR THE RIVER. "+"THE NUMBER OF MATCHING FEATURES WAS TOO GREAT TO BE THE RESULT OF CHANCE ALONE, "+"SO THE REPORT STATED HOW STRONGLY THE EVIDENCE SUPPORTED THE IDENTIFICATION. "+"A CAREFUL WITNESS DOES NOT SAY THAT A MATCH IS CERTAIN. THE WITNESS SAYS HOW MUCH "+"MORE LIKELY THE EVIDENCE IS IF THE RECORDS BELONG TO THE SAME PERSON THAN IF THEY DO NOT.";
+END;
+
+// ---------------------------------------------------------------
+// The fingerprint: SHA-256, worked out in PPL. Every number here is a
+// word of 32 bits, under 4,294,967,296, so Home keeps it exact.
+
+// C4HexW: a word of 32 bits as 8 hex digits.
+C4HexW(wV)
+BEGIN
+  LOCAL outS, jj, dg;
+  outS:="";
+  FOR jj FROM 7 DOWNTO 0 DO
+    dg:=IP(wV/16^jj) MOD 16;
+    outS:=outS+MID("0123456789abcdef",dg+1,1);
+  END;
+  RETURN outS;
+END;
+
+// C4Hex: eight words as 64 hex digits.
+C4Hex(wordL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(wordL) DO
+    outS:=outS+C4HexW(wordL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C4UnHex: 64 hex digits back into eight words. An empty list when
+// the text is not 64 hex digits.
+C4UnHex(hexS)
+BEGIN
+  LOCAL cdL, outL, kk, jj, wV, ch;
+  LOCAL dg;
+  IF TYPE(hexS)<>2 THEN RETURN {}; END;
+  IF DIM(hexS)<>64 THEN RETURN {}; END;
+  cdL:=ASC(hexS);
+  outL:={};
+  FOR kk FROM 1 TO 8 DO
+    wV:=0;
+    FOR jj FROM 1 TO 8 DO
+      ch:=cdL((kk-1)*8+jj);
+      dg:=-1;
+      IF ch>=48 AND ch<=57 THEN dg:=ch-48; END;
+      IF ch>=97 AND ch<=102 THEN dg:=ch-87; END;
+      IF dg<0 THEN RETURN {}; END;
+      wV:=wV*16+dg;
+    END;
+    outL(kk):=wV;
+  END;
+  RETURN outL;
+END;
+
+// C4Padded: the message's bytes made up to whole blocks of 64: a byte
+// 128 (80 in hex), then zeros, then the length in bits in 8 bytes.
+C4Padded(byteL)
+BEGIN
+  LOCAL nB, nPad, kk, dataL, nBits;
+  nB:=SIZE(byteL);
+  nPad:=(119-(nB MOD 64)) MOD 64;
+  dataL:=CONCAT(byteL,{128});
+  IF nPad>0 THEN dataL:=CONCAT(dataL,MAKELIST(0,kk,1,nPad,1)); END;
+  nBits:=nB*8;
+  RETURN CONCAT(dataL,{0,0,0,0,IP(nBits/16777216) MOD 256,IP(nBits/65536) MOD 256,IP(nBits/256) MOD 256,nBits MOD 256});
+END;
+
+// C4Sha: the fingerprint of a list of byte values, as eight words.
+// A word turned n places to the right is IP(w/2^n) + (w MOD 2^n) x
+// 2^(32-n). When c4TraceBlk names a block, the eight working words
+// before its first round and after each of its 64 rounds are kept in
+// c4TraceL, and its 16 message words in c4TraceW.
+C4Sha(byteL)
+BEGIN
+  LOCAL dataL, kk, off, wL, ii, jj;
+  LOCAL xV, yV, s0V, s1V, t1V, t2V;
+  LOCAL hL, keepV;
+  LOCAL aV, bV, cV, dV, eV, fV;
+  LOCAL gV, hV;
+  dataL:=C4Padded(byteL);
+  hL:=c4HL;
+  wL:=MAKELIST(0,kk,1,64,1);
+  FOR off FROM 0 TO SIZE(dataL)-64 STEP 64 DO
+    FOR ii FROM 1 TO 16 DO
+      jj:=off+4*ii-3;
+      wL(ii):=((dataL(jj)*256+dataL(jj+1))*256+dataL(jj+2))*256+dataL(jj+3);
+    END;
+    FOR ii FROM 17 TO 64 DO
+      xV:=wL(ii-15);
+      yV:=wL(ii-2);
+      s0V:=BITXOR(BITXOR(IP(xV/128)+(xV MOD 128)*33554432,IP(xV/262144)+(xV MOD 262144)*16384),IP(xV/8));
+      s1V:=BITXOR(BITXOR(IP(yV/131072)+(yV MOD 131072)*32768,IP(yV/524288)+(yV MOD 524288)*8192),IP(yV/1024));
+      wL(ii):=(wL(ii-16)+s0V+wL(ii-7)+s1V) MOD 4294967296;
+    END;
+    aV:=hL(1); bV:=hL(2); cV:=hL(3); dV:=hL(4);
+    eV:=hL(5); fV:=hL(6); gV:=hL(7); hV:=hL(8);
+    keepV:=0;
+    IF c4TraceBlk==off/64+1 THEN
+      keepV:=1;
+      c4TraceL:={{aV,bV,cV,dV,eV,fV,gV,hV}};
+      c4TraceW:=MAKELIST(wL(kk),kk,1,16,1);
+    END;
+    FOR ii FROM 1 TO 64 DO
+      s1V:=BITXOR(BITXOR(IP(eV/64)+(eV MOD 64)*67108864,IP(eV/2048)+(eV MOD 2048)*2097152),IP(eV/33554432)+(eV MOD 33554432)*128);
+      t1V:=(hV+s1V+BITXOR(BITAND(eV,fV),BITAND(4294967295-eV,gV))+c4KL(ii)+wL(ii)) MOD 4294967296;
+      s0V:=BITXOR(BITXOR(IP(aV/4)+(aV MOD 4)*1073741824,IP(aV/8192)+(aV MOD 8192)*524288),IP(aV/4194304)+(aV MOD 4194304)*1024);
+      t2V:=(s0V+BITXOR(BITXOR(BITAND(aV,bV),BITAND(aV,cV)),BITAND(bV,cV))) MOD 4294967296;
+      hV:=gV; gV:=fV; fV:=eV;
+      eV:=(dV+t1V) MOD 4294967296;
+      dV:=cV; cV:=bV; bV:=aV;
+      aV:=(t1V+t2V) MOD 4294967296;
+      IF keepV==1 THEN c4TraceL(ii+1):={aV,bV,cV,dV,eV,fV,gV,hV}; END;
+    END;
+    hL:={(hL(1)+aV) MOD 4294967296,(hL(2)+bV) MOD 4294967296,(hL(3)+cV) MOD 4294967296,(hL(4)+dV) MOD 4294967296,(hL(5)+eV) MOD 4294967296,(hL(6)+fV) MOD 4294967296,(hL(7)+gV) MOD 4294967296,(hL(8)+hV) MOD 4294967296};
+  END;
+  RETURN hL;
+END;
+
+// C4Pop: how many of a word's 32 bits are 1.
+C4Pop(wV)
+BEGIN
+  RETURN c4PopL(1+(wV MOD 256))+c4PopL(1+(IP(wV/256) MOD 256))+c4PopL(1+(IP(wV/65536) MOD 256))+c4PopL(1+IP(wV/16777216));
+END;
+
+// C4Ones: how many of a fingerprint's 256 bits are 1.
+C4Ones(wordL)
+BEGIN
+  LOCAL kk, cnt;
+  cnt:=0;
+  FOR kk FROM 1 TO 8 DO cnt:=cnt+C4Pop(wordL(kk)); END;
+  RETURN cnt;
+END;
+
+// C4Differ: how many of the 256 bits of two fingerprints differ.
+C4Differ(aL, bL)
+BEGIN
+  LOCAL kk, cnt;
+  cnt:=0;
+  FOR kk FROM 1 TO 8 DO cnt:=cnt+C4Pop(BITXOR(aL(kk),bL(kk))); END;
+  RETURN cnt;
+END;
+
+// ---------------------------------------------------------------
+// One letter changed.
+
+// C4ChangeOf: change number tV of a message. The changes run through
+// every letter in turn, then through every letter again with the next
+// replacement, and none repeats before 94 x (the length) are used.
+// Returns {which letter, its code, the code it becomes}.
+C4ChangeOf(cdL, tV)
+BEGIN
+  LOCAL nCh, posV, stepV, oldV;
+  nCh:=SIZE(cdL);
+  posV:=((tV-1) MOD nCh)+1;
+  stepV:=1+IP((tV-1)/nCh);
+  oldV:=cdL(posV);
+  RETURN {posV,oldV,32+((oldV-32+stepV) MOD 95)};
+END;
+
+// C4MaxChg: how many changes the chart may hold for this message.
+C4MaxChg()
+BEGIN
+  RETURN MIN(94*SIZE(c4MsgL),5000);
+END;
+
+// C4ClearFlips: forgets the changes made so far.
+C4ClearFlips()
+BEGIN
+  LOCAL kk;
+  c4HistL:=MAKELIST(0,kk,1,257,1);
+  c4BitL:=MAKELIST(0,kk,1,256,1);
+  c4FlipN:=0; c4ChgWay:=0; c4ChgMs:=0;
+  c4ObsL:={0,0,0,0,0,0,0,0,0};
+  c4ExpL:={0,0,0,0,0,0,0,0,0};
+  C4_Flips:={}; C4_BitC:={}; C4_Stat:={};
+  RETURN 1;
+END;
+
+// C4AddFlips: takes in the flips of more changes.
+C4AddFlips(flipL)
+BEGIN
+  LOCAL kk, fv;
+  FOR kk FROM 1 TO SIZE(flipL) DO
+    fv:=flipL(kk);
+    c4HistL(fv+1):=c4HistL(fv+1)+1;
+  END;
+  IF SIZE(flipL)>0 THEN C4_Flips:=CONCAT(C4_Flips,flipL); END;
+  c4FlipN:=c4FlipN+SIZE(flipL);
+  RETURN c4FlipN;
+END;
+
+// C4Stats: the changes so far, summed up. Returns {changes, mean, SD,
+// least, most, z for a mean of 128, its two-sided P, the count from
+// 112 to 144, chi-square on nine classes, its P}. The classes are: up
+// to 113 flips, 114-117, 118-121, 122-125, 126-130, 131-134, 135-138,
+// 139-142, 143 and up. What 256 fair coins would give in each comes
+// from BINOMIAL_CDF. The counts seen and expected stay in c4ObsL and
+// c4ExpL.
+C4Stats()
+BEGIN
+  LOCAL kk, cnt, sumV, ssV, nn, meanV;
+  LOCAL sdV, loV, hiV, zV, pV, inV;
+  LOCAL cls, chiV, pcV, exV, loB;
+  nn:=c4FlipN;
+  IF nn<2 THEN RETURN {nn,0,0,0,0,0,1,0,0,1}; END;
+  sumV:=0; ssV:=0; loV:=999; hiV:=-1; inV:=0;
+  c4ObsL:={0,0,0,0,0,0,0,0,0};
+  FOR kk FROM 0 TO 256 DO
+    cnt:=c4HistL(kk+1);
+    IF cnt>0 THEN
+      sumV:=sumV+cnt*kk;
+      ssV:=ssV+cnt*kk*kk;
+      loV:=MIN(loV,kk);
+      hiV:=MAX(hiV,kk);
+      IF kk>=112 AND kk<=144 THEN inV:=inV+cnt; END;
+      cls:=1;
+      WHILE kk>c4TopL(cls) DO cls:=cls+1; END;
+      c4ObsL(cls):=c4ObsL(cls)+cnt;
+    END;
+  END;
+  meanV:=sumV/nn;
+  sdV:=(MAX(0,ssV-nn*meanV*meanV)/(nn-1))^0.5;
+  zV:=(meanV-128)/(8/nn^0.5);
+  pV:=2*(1-NORMALD_CDF(0,1,ABS(zV)));
+  chiV:=0; loB:=0;
+  FOR kk FROM 1 TO 9 DO
+    exV:=nn*BINOMIAL_CDF(256,0.5,loB,c4TopL(kk));
+    c4ExpL(kk):=exV;
+    chiV:=chiV+(c4ObsL(kk)-exV)^2/exV;
+    loB:=c4TopL(kk)+1;
+  END;
+  pcV:=1-CHISQUARE_CDF(8,chiV);
+  RETURN {nn,meanV,sdV,loV,hiV,zV,pV,inV,chiV,pcV};
+END;
+
+// C4BitStats: each of the 256 bits by itself. A bit's count is outside
+// its 95% band when it is more than 1.96 x sqrt(n)/2 from n/2. Returns
+// {how many are outside, how many chance alone would put there, the
+// least count, the most, half the band's width}.
+C4BitStats()
+BEGIN
+  LOCAL kk, nn, halfV, outV, loV, hiV;
+  LOCAL cc, kLo, expV;
+  nn:=c4FlipN;
+  IF nn<1 THEN RETURN {0,0,0,0,0}; END;
+  halfV:=1.96*nn^0.5/2;
+  outV:=0; loV:=nn; hiV:=0;
+  FOR kk FROM 1 TO 256 DO
+    cc:=c4BitL(kk);
+    IF ABS(cc-nn/2)>halfV THEN outV:=outV+1; END;
+    loV:=MIN(loV,cc);
+    hiV:=MAX(hiV,cc);
+  END;
+  kLo:=CEILING(nn/2-halfV)-1;
+  expV:=0;
+  IF kLo>=0 THEN expV:=512*BINOMIAL_CDF(nn,0.5,kLo); END;
+  RETURN {outV,expV,loV,hiV,halfV};
+END;
+
+// C4ChangesP: PPL makes changes firstV to lastV itself. Returns the
+// flips of each, and adds to the count of each bit. A key stops it.
+C4ChangesP(firstV, lastV)
+BEGIN
+  LOCAL tt, chgL, newL, wL, flipL, kk;
+  LOCAL xV, cnt, nOut, idx;
+  flipL:={}; nOut:=0;
+  c4TraceBlk:=0;
+  FOR tt FROM firstV TO lastV DO
+    chgL:=C4ChangeOf(c4MsgL,tt);
+    newL:=c4MsgL;
+    newL(chgL(1)):=chgL(3);
+    wL:=C4Sha(newL);
+    cnt:=0;
+    FOR kk FROM 1 TO 8 DO
+      xV:=BITXOR(wL(kk),c4PrintL(kk));
+      IF xV>0 THEN
+        cnt:=cnt+C4Pop(xV);
+        idx:=kk*32;
+        WHILE xV>0 DO
+          IF (xV MOD 2)==1 THEN c4BitL(idx):=c4BitL(idx)+1; END;
+          xV:=IP(xV/2);
+          idx:=idx-1;
+        END;
+      END;
+    END;
+    nOut:=nOut+1;
+    flipL(nOut):=cnt;
+    IF GETKEY>=0 THEN BREAK; END;
+  END;
+  RETURN flipL;
+END;
+
+// C4RunPy: hands Python a job and waits for it. Returns how many
+// answers came back. c4PyOK is 1 when Python answered, 0 when not.
+// (c4NoPy is 1 only in a test of how the Lab does without Python.)
+C4RunPy(jobS)
+BEGIN
+  LOCAL gk;
+  c4GotL:={};
+  IF c4NoPy==1 THEN
+    c4PyOK:=0;
+    RETURN 0;
+  END;
+  C4_Job:=jobS;
+  IFERR
+    PYTHON(c4Py);
+  THEN
+    gk:=0;
+  END;
+  // a key that stopped Python is still waiting to be read: drop it
+  REPEAT
+    gk:=GETKEY;
+  UNTIL gk==-1;
+  c4PyOK:=0;
+  IF SIZE(c4GotL)>0 THEN c4PyOK:=1; END;
+  RETURN SIZE(c4GotL);
+END;
+
+// C4ChangesRun: up to wantV more changes. Python makes them when it
+// answers (1,000 take it a moment); if not, PPL makes 100.
+// c4ChgWay says who did: 1 PPL, 2 Python's written-out rounds,
+// 3 Python's built-in.
+C4ChangesRun(wantV)
+BEGIN
+  LOCAL firstV, lastV, kk, jj, oneG, numL;
+  LOCAL flipL, pieceL, t0, usedV;
+  firstV:=c4FlipN+1;
+  lastV:=MIN(C4MaxChg(),c4FlipN+wantV);
+  IF lastV<firstV THEN RETURN 0; END;
+  t0:=TICKS;
+  usedV:=0;
+  IF c4PyOK<>0 THEN
+    C4RunPy("3 "+C4Dig(firstV)+" "+C4Dig(lastV));
+    IF c4PyOK==1 THEN
+      flipL:={};
+      FOR kk FROM 1 TO SIZE(c4GotL) DO
+        oneG:=c4GotL(kk);
+        numL:=oneG(2);
+        IF oneG(1)==3 THEN
+          pieceL:=MAKELIST(numL(jj),jj,2,SIZE(numL),1);
+          flipL:=CONCAT(flipL,pieceL);
+        END;
+        IF oneG(1)==4 THEN
+          FOR jj FROM 1 TO 128 DO c4BitL(jj):=c4BitL(jj)+numL(jj); END;
+        END;
+        IF oneG(1)==5 THEN
+          FOR jj FROM 1 TO 128 DO c4BitL(128+jj):=c4BitL(128+jj)+numL(jj); END;
+        END;
+        IF oneG(1)==6 THEN c4ChgWay:=2+numL(2); END;
+      END;
+      C4AddFlips(flipL);
+      usedV:=1;
+    END;
+  END;
+  IF usedV==0 THEN
+    lastV:=MIN(lastV,firstV+99);
+    flipL:=C4ChangesP(firstV,lastV);
+    C4AddFlips(flipL);
+    c4ChgWay:=1;
+  END;
+  c4ChgMs:=TICKS-t0;
+  C4_BitC:=c4BitL;
+  C4_Stat:=C4Stats();
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Short fingerprints: the first b bits only.
+
+// C4Fam: the serial number that sets one run's notes apart from
+// every other run's: the method, the bits kept and the round.
+C4Fam(mm, bb, rr)
+BEGIN
+  RETURN mm*10000+bb*100+rr;
+END;
+
+// C4NoteS: note number kV of a serial number, in words.
+C4NoteS(famV, kV)
+BEGIN
+  RETURN "NOTE "+C4Dig(famV)+": PAY THE BEARER "+C4Dig(kV)+" DOLLARS";
+END;
+
+// C4Short: the first bV bits of a fingerprint, as a number (bV up to
+// 36, so that Home keeps it exact).
+C4Short(wL, bV)
+BEGIN
+  IF bV<=32 THEN RETURN IP(wL(1)/2^(32-bV)); END;
+  RETURN wL(1)*2^(bV-32)+IP(wL(2)/2^(64-bV));
+END;
+
+// C4ShortOf: the short fingerprint of one note.
+C4ShortOf(famV, kV, bV)
+BEGIN
+  RETURN C4Short(C4Sha(ASC(C4NoteS(famV,kV))),bV);
+END;
+
+// C4GivenP: PPL tries notes 2, 3, 4, ... until one matches note 1's
+// short fingerprint. Returns {tries, 1, the note that matched, flag}.
+// flag: 1 found, 0 the time ran out, 2 a key was pressed.
+C4GivenP(famV, bV, giveMs)
+BEGIN
+  LOCAL targetV, kk, t0;
+  t0:=TICKS;
+  targetV:=C4ShortOf(famV,1,bV);
+  kk:=1;
+  WHILE 1 DO
+    kk:=kk+1;
+    IF C4ShortOf(famV,kk,bV)==targetV THEN RETURN {kk-1,1,kk,1}; END;
+    IF TICKS-t0>giveMs THEN RETURN {kk-1,0,0,0}; END;
+    IF GETKEY>=0 THEN RETURN {kk-1,0,0,2}; END;
+  END;
+  RETURN {0,0,0,0};
+END;
+
+// C4TableP: PPL takes notes 1, 2, 3, ... and keeps each short
+// fingerprint in a list, until one is already there. Returns {tries,
+// the earlier note, the later note, flag}; flag 4 when the list is
+// full (2,000 notes).
+C4TableP(famV, bV, giveMs)
+BEGIN
+  LOCAL seenL, kk, vv, jj, t0;
+  t0:=TICKS;
+  seenL:={}; kk:=0;
+  WHILE kk<2000 DO
+    kk:=kk+1;
+    vv:=C4ShortOf(famV,kk,bV);
+    jj:=0;
+    IF kk>1 THEN jj:=POS(seenL,vv); END;
+    IF jj>0 THEN RETURN {kk,jj,kk,1}; END;
+    seenL(kk):=vv;
+    IF TICKS-t0>giveMs THEN RETURN {kk,0,0,0}; END;
+    IF GETKEY>=0 THEN RETURN {kk,0,0,2}; END;
+  END;
+  RETURN {2000,0,0,4};
+END;
+
+// C4WalkP: the walk of Part 3 in PPL, with no table. Each amount's
+// short fingerprint is the next amount. A slow walker and a fast one,
+// at twice the speed, set out from 2^b. Once they meet, a second
+// pass finds the two amounts whose notes share a short fingerprint.
+// Returns {fingerprints taken, amount 1, amount 2, flag}.
+C4WalkP(famV, bV, giveMs)
+BEGIN
+  LOCAL x0, slowV, fastV, evV, s2V, f2V;
+  LOCAL t0;
+  t0:=TICKS;
+  x0:=2^bV;
+  slowV:=C4ShortOf(famV,x0,bV);
+  fastV:=C4ShortOf(famV,slowV,bV);
+  evV:=3;
+  WHILE slowV<>fastV DO
+    slowV:=C4ShortOf(famV,slowV,bV);
+    fastV:=C4ShortOf(famV,C4ShortOf(famV,fastV,bV),bV);
+    evV:=evV+3;
+    IF TICKS-t0>giveMs THEN RETURN {evV,0,0,0}; END;
+    IF GETKEY>=0 THEN RETURN {evV,0,0,2}; END;
+  END;
+  slowV:=x0;
+  WHILE 1 DO
+    s2V:=C4ShortOf(famV,slowV,bV);
+    f2V:=C4ShortOf(famV,fastV,bV);
+    evV:=evV+2;
+    IF s2V==f2V THEN RETURN {evV,slowV,fastV,1}; END;
+    slowV:=s2V; fastV:=f2V;
+    IF TICKS-t0>giveMs THEN RETURN {evV,0,0,0}; END;
+    IF GETKEY>=0 THEN RETURN {evV,0,0,2}; END;
+  END;
+  RETURN {0,0,0,0};
+END;
+
+// C4MethodName: the three searches, by number.
+C4MethodName(mm)
+BEGIN
+  IF mm==1 THEN RETURN "matching a given note"; END;
+  IF mm==2 THEN RETURN "any two alike, with a table"; END;
+  RETURN "any two alike, by the walk";
+END;
+
+// C4MethodCap: the same names, to start a line with.
+C4MethodCap(mm)
+BEGIN
+  IF mm==1 THEN RETURN "Matching a given note"; END;
+  IF mm==2 THEN RETURN "Any two alike, with a table"; END;
+  RETURN "Any two alike, by the walk";
+END;
+
+// C4MethodCol: each search's colour on the chart.
+C4MethodCol(mm)
+BEGIN
+  IF mm==1 THEN RETURN RGB(120,0,110); END;
+  IF mm==2 THEN RETURN RGB(0,90,200); END;
+  RETURN RGB(0,130,0);
+END;
+
+// C4Count: how many sizes search mm has on the chart.
+C4Count(mm)
+BEGIN
+  LOCAL kk, cntV, oneP;
+  cntV:=0;
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    IF oneP(1)==mm THEN cntV:=cntV+1; END;
+  END;
+  RETURN cntV;
+END;
+
+// C4FitOf: the least-squares line through search mm's points, x the
+// bits kept and y log10 of the fingerprints taken. Returns {number of
+// points, slope, intercept, r squared, s (the spread about the line),
+// the standard error of the slope, the fewest bits, the most bits}.
+// With fewer than three points, or all at one size, only the first
+// is filled in.
+C4FitOf(mm)
+BEGIN
+  LOCAL kk, oneP, nn, sxV, syV, yv;
+  LOCAL mxV, myV, cxxV, cyyV, cxyV, xLo;
+  LOCAL xHi, slV, icV, sseV, r2V, sV;
+  nn:=0; sxV:=0; syV:=0; xLo:=9999; xHi:=0;
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    IF oneP(1)==mm THEN
+      nn:=nn+1;
+      sxV:=sxV+oneP(2);
+      syV:=syV+LOG(oneP(3));
+      xLo:=MIN(xLo,oneP(2));
+      xHi:=MAX(xHi,oneP(2));
+    END;
+  END;
+  IF nn<3 OR xHi==xLo THEN RETURN {MIN(nn,2),0,0,0,0,0,0,0}; END;
+  mxV:=sxV/nn; myV:=syV/nn;
+  cxxV:=0; cyyV:=0; cxyV:=0;
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    IF oneP(1)==mm THEN
+      yv:=LOG(oneP(3));
+      cxxV:=cxxV+(oneP(2)-mxV)^2;
+      cyyV:=cyyV+(yv-myV)^2;
+      cxyV:=cxyV+(oneP(2)-mxV)*(yv-myV);
+    END;
+  END;
+  slV:=cxyV/cxxV;
+  icV:=myV-slV*mxV;
+  sseV:=MAX(0,cyyV-slV*cxyV);
+  r2V:=1;
+  IF cyyV>0 THEN r2V:=1-sseV/cyyV; END;
+  sV:=(sseV/(nn-2))^0.5;
+  RETURN {nn,slV,icV,r2V,sV,sV/cxxV^0.5,xLo,xHi};
+END;
+
+// C4Export: the points on the chart, copied to the Home lists.
+C4Export()
+BEGIN
+  LOCAL mm, kk, oneP, xL, yL, nn;
+  FOR mm FROM 1 TO 3 DO
+    xL:={}; yL:={}; nn:=0;
+    FOR kk FROM 1 TO SIZE(c4PtL) DO
+      oneP:=c4PtL(kk);
+      IF oneP(1)==mm THEN
+        nn:=nn+1;
+        xL(nn):=oneP(2);
+        yL(nn):=LOG(oneP(3));
+      END;
+    END;
+    IF mm==1 THEN C4_X1:=xL; C4_Y1:=yL; END;
+    IF mm==2 THEN C4_X2:=xL; C4_Y2:=yL; END;
+    IF mm==3 THEN C4_X3:=xL; C4_Y3:=yL; END;
+  END;
+  RETURN 1;
+END;
+
+// C4Rate: how many fingerprints a second the searches took, from the
+// points on the chart that ran long enough to time (0 when none did).
+C4Rate()
+BEGIN
+  LOCAL kk, oneP, trV, msV;
+  trV:=0; msV:=0;
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    IF oneP(1)<>2 AND oneP(4)>=20 THEN
+      trV:=trV+oneP(3);
+      msV:=msV+oneP(4);
+    END;
+  END;
+  IF msV<=0 THEN RETURN 0; END;
+  RETURN 1000*trV/msV;
+END;
+
+// ---------------------------------------------------------------
+// The signing key. The CAS keeps p, q, n and d in its variables c4zp,
+// c4zq, c4zn and c4zd.
+
+// C4RandDigits: nDig random digits as text, from Home's RANDINT.
+C4RandDigits(nDig)
+BEGIN
+  LOCAL outS, partS;
+  outS:=C4Dig(RANDINT(1,9));
+  WHILE DIM(outS)<nDig DO
+    partS:=C4Dig(1000000+RANDINT(0,999999));
+    outS:=outS+MID(partS,2,6);
+  END;
+  RETURN outS;
+END;
+
+// C4StartTxt: where the search for a prime of hb bits starts, as a
+// command for the CAS. modeV 1 takes the part from the digits of pi
+// (whichV 1) or of e (whichV 2), so the check key is the same every
+// time. modeV 0 takes it at random.
+C4StartTxt(hb, modeV, whichV)
+BEGIN
+  LOCAL partS;
+  IF modeV==1 THEN
+    partS:="31415926535897932384626433832795028841971693993751058209749445923";
+    IF whichV==2 THEN partS:="27182818284590452353602874713526624977572470936999595749669676277"; END;
+    partS:=C4Dig(hb)+"*"+partS;
+  ELSE
+    // 25 digits more than needed, so every remainder is equally likely
+    partS:=C4RandDigits(IP((hb-2)*0.30103)+26);
+  END;
+  RETURN "3*2^"+C4Dig(hb-2)+"+irem("+partS+",2^"+C4Dig(hb-2)+")";
+END;
+
+// C4MakeKey: two primes, n and the private number d, for a key of
+// bitsV bits. Returns 1 when the key was made.
+C4MakeKey(bitsV, modeV)
+BEGIN
+  LOCAL hb, tries, okV;
+  hb:=bitsV/2;
+  tries:=0; okV:=0;
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    C4Do("c4zp:=nextprime("+C4StartTxt(hb,modeV,1)+")");
+    C4Do("c4zq:=nextprime("+C4StartTxt(hb,modeV,2)+")");
+    C4Do("c4zn:=c4zp*c4zq");
+    C4Do("c4zf:=(c4zp-1)*(c4zq-1)");
+    IF C4Cas("gcd(65537,c4zf)")=="1" AND C4Cas("c4zp-c4zq")<>"0" THEN
+      C4Do("c4zd:=irem(irem(iegcd(65537,c4zf)*[1,0,0],c4zf)+c4zf,c4zf)");
+      IF C4Cas("irem(65537*c4zd,c4zf)")=="1" THEN okV:=1; END;
+    END;
+    IF modeV==1 AND okV==0 THEN tries:=20; END;
+  END;
+  IF okV==0 THEN
+    // put the key from before back in the CAS
+    IF c4KeyBits>0 AND C4AllDigits(C4_N)==1 AND C4AllDigits(C4_D)==1 THEN
+      C4Do("c4zn:="+C4_N);
+      C4Do("c4zd:="+C4_D);
+    END;
+    RETURN 0;
+  END;
+  C4_N:=C4Cas("c4zn");
+  C4_D:=C4Cas("c4zd");
+  c4KeyMode:=modeV;
+  c4KeyBits:=C4Num(C4Cas("size(convert(c4zn,base,2))"));
+  C4_Sig:=""; c4SigFor:="";
+  RETURN 1;
+END;
+
+// C4UsePart2: takes the key that Part 2 left: C2_N and C2_D. It must
+// be longer than a fingerprint, and its two numbers must undo each
+// other. Returns 1 when the key was taken.
+C4UsePart2()
+BEGIN
+  LOCAL nS, dS, bitsV;
+  nS:=""; dS:="";
+  IFERR nS:=EXPR("C2_N"); THEN nS:=""; END;
+  IFERR dS:=EXPR("C2_D"); THEN dS:=""; END;
+  IF C4AllDigits(nS)==0 OR C4AllDigits(dS)==0 THEN
+    MSGBOX("Part 2 has left no key. Run CipherLab2_Claude, make a key of 512 bits or more there, and come back.");
+    RETURN 0;
+  END;
+  bitsV:=C4Num(C4Cas("size(convert("+nS+",base,2))"));
+  IF bitsV<258 THEN
+    MSGBOX("The key from Part 2 has "+C4Fmt(bitsV)+" bits. A signing key must be longer than the 256-bit fingerprint it signs. Make one of 512 bits or more in Part 2.");
+    RETURN 0;
+  END;
+  IF C4Cas("powmod(powmod(2,65537,"+nS+"),"+dS+","+nS+")")<>"2" THEN
+    MSGBOX("The two numbers Part 2 left do not undo each other. Make a new key in Part 2.");
+    RETURN 0;
+  END;
+  C4Do("c4zn:="+nS);
+  C4Do("c4zd:="+dS);
+  C4_N:=nS; C4_D:=dS;
+  c4KeyMode:=2;
+  c4KeyBits:=bitsV;
+  C4_Sig:=""; c4SigFor:="";
+  RETURN 1;
+END;
+
+// C4KeyName: what the key in use is, in words.
+C4KeyName()
+BEGIN
+  IF c4KeyMode==1 THEN RETURN "The check key"; END;
+  IF c4KeyMode==2 THEN RETURN "The key from Part 2"; END;
+  RETURN "A new key";
+END;
+
+// C4Sign: signs the message in hand. The fingerprint, read as one
+// whole number, is raised to the private power d, mod n.
+C4Sign()
+BEGIN
+  LOCAL t0, wL;
+  c4TraceBlk:=0;
+  wL:=C4Sha(C4Codes(c4HandS));
+  t0:=TICKS;
+  C4Do("c4zh:=horner(["+C4Join(wL)+"],4294967296)");
+  C4Do("c4zs:=powmod(c4zh,c4zd,c4zn)");
+  c4SignMs:=TICKS-t0;
+  C4_Sig:=C4Cas("c4zs");
+  c4SigFor:=c4HandS;
+  RETURN 1;
+END;
+
+// C4Verify: what anyone can do with n and e = 65,537: raise the
+// signature to the power e, mod n, and compare the result with the
+// fingerprint of the message in hand. Returns {1 when they agree,
+// milliseconds}.
+C4Verify()
+BEGIN
+  LOCAL t0, wL, okV;
+  IF C4AllDigits(C4_Sig)==0 THEN RETURN {0,0}; END;
+  c4TraceBlk:=0;
+  wL:=C4Sha(C4Codes(c4HandS));
+  t0:=TICKS;
+  C4Do("c4zv:=powmod("+C4_Sig+",65537,c4zn)");
+  okV:=0;
+  IF C4Cas("c4zv-horner(["+C4Join(wL)+"],4294967296)")=="0" THEN okV:=1; END;
+  RETURN {okV,TICKS-t0};
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers.
+
+// C4Title: clears the screen and draws the title bar.
+C4Title(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// C4Bar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+// Key number hiNo is drawn as the one now chosen (0 for none).
+C4Bar(keyNames, hiNo)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      IF kk==hiNo THEN
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
+      ELSE
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      END;
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// C4Wait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 199 for a tap anywhere else (its place is left in c4TapX and c4TapY),
+// or 100 + key number for a key (Esc 104, Enter 130, Up 102, Left 107,
+// Right 108, Down 112).
+C4Wait()
+BEGIN
+  LOCAL kc, mseL, tapPt, got;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      c4TapX:=tapPt(1);
+      c4TapY:=tapPt(2);
+      got:=199;
+      IF c4TapY>=219 THEN got:=MIN(6,IP(c4TapX/53)+1); END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// C4TextW: how many screen points wide a text is in the small size.
+C4TextW(txtS)
+BEGIN
+  LOCAL cdL, kk, wd, ch;
+  cdL:=C4Codes(txtS);
+  wd:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=32 AND ch<=126 THEN wd:=wd+c4WidL(ch-31); ELSE wd:=wd+7; END;
+  END;
+  RETURN wd;
+END;
+
+// C4Mid: small text centered on the point cx.
+C4Mid(txtS, cx, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,cx-IP(C4TextW(txtS)/2),yTop,1,colr);
+END;
+
+// C4Right: small text ending at the point xr.
+C4Right(txtS, xr, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,xr-C4TextW(txtS),yTop,1,colr);
+END;
+
+// C4Outline: the four sides of a box, with nothing filled in.
+C4Outline(xa, ya, xb, yb, colr)
+BEGIN
+  LINE_P(xa,ya,xb,ya,colr);
+  LINE_P(xb,ya,xb,yb,colr);
+  LINE_P(xb,yb,xa,yb,colr);
+  LINE_P(xa,yb,xa,ya,colr);
+END;
+
+// C4Lines: breaks a message into lines no wider than maxPx screen
+// points, at spaces where it can. Returns a list of strings.
+C4Lines(codeL, maxPx)
+BEGIN
+  LOCAL lineL, curS, curW, wordS, wordW, kk;
+  LOCAL ch, cw, nCh;
+  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
+  nCh:=SIZE(codeL);
+  FOR kk FROM 1 TO nCh+1 DO
+    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
+    IF ch==32 THEN
+      IF wordW>0 THEN
+        IF curW==0 THEN
+          curS:=wordS; curW:=wordW;
+        ELSE
+          IF curW+3+wordW<=maxPx THEN
+            curS:=curS+" "+wordS; curW:=curW+3+wordW;
+          ELSE
+            lineL(SIZE(lineL)+1):=curS;
+            curS:=wordS; curW:=wordW;
+          END;
+        END;
+        wordS:=""; wordW:=0;
+      END;
+    ELSE
+      cw:=7;
+      IF ch>=32 AND ch<=126 THEN cw:=c4WidL(ch-31); END;
+      IF wordW+cw>maxPx THEN
+        // a word too long for one line is cut here
+        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
+        lineL(SIZE(lineL)+1):=wordS;
+        wordS:=""; wordW:=0;
+      END;
+      wordS:=wordS+CHAR(ch);
+      wordW:=wordW+cw;
+    END;
+  END;
+  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// C4Box: a framed box showing nRows lines of text, from line topLn on.
+C4Box(lineL, topLn, yTop, nRows, colr)
+BEGIN
+  LOCAL kk, lnNo;
+  RECT_P(4,yTop,315,yTop+nRows*12+3,RGB(160,160,160),RGB(250,250,250));
+  FOR kk FROM 1 TO nRows DO
+    lnNo:=topLn+kk-1;
+    IF lnNo<=SIZE(lineL) THEN
+      TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
+    END;
+  END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C4More(304,yTop+nRows*12-3); END;
+END;
+
+// C4More: a small arrow that says there is more below.
+C4More(xa, yTop)
+BEGIN
+  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
+  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
+  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+END;
+
+// C4Rows: a long number (digits in a text) cut into rows of perRow.
+C4Rows(digS, perRow)
+BEGIN
+  LOCAL outL, nn, kk, nR;
+  outL:={};
+  nn:=DIM(digS);
+  nR:=CEILING(nn/perRow);
+  FOR kk FROM 1 TO nR DO
+    outL(kk):=MID(digS,(kk-1)*perRow+1,MIN(perRow,nn-(kk-1)*perRow));
+  END;
+  RETURN outL;
+END;
+
+// C4NumBox: a box holding a long number, 50 digits to a row and at
+// most maxRows rows, from row topLn on. Returns the place just below it.
+C4NumBox(digS, yTop, maxRows, topLn, colr)
+BEGIN
+  LOCAL rowsL, nR;
+  rowsL:=C4Rows(digS,50);
+  nR:=MAX(1,MIN(maxRows,SIZE(rowsL)));
+  C4Box(rowsL,MIN(topLn,MAX(1,SIZE(rowsL)-nR+1)),yTop,nR,colr);
+  RETURN yTop+nR*12+6;
+END;
+
+// C4Busy: a clear screen with one line, shown while a long job runs.
+C4Busy(txtS)
+BEGIN
+  RECT_P(0,18,319,218,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,100,2,RGB(74,29,79));
+END;
+
+// C4Note: one line of small print just above the touch keys.
+C4Note(txtS)
+BEGIN
+  RECT_P(0,201,319,217,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,203,1,RGB(90,90,90));
+END;
+
+// C4SealPic: a fingerprint's 256 bits as a seal: 16 rows of 16
+// squares, the first bit at the top left, a filled square for a 1.
+C4SealPic(wordL, xa, ya, cellV, colr)
+BEGIN
+  LOCAL kk, jj, wV, idx, cx, cy;
+  RECT_P(xa-2,ya-2,xa+16*cellV,ya+16*cellV,RGB(120,120,120),RGB(255,255,255));
+  FOR kk FROM 1 TO 8 DO
+    wV:=wordL(kk);
+    FOR jj FROM 31 DOWNTO 0 DO
+      IF (wV MOD 2)==1 THEN
+        idx:=(kk-1)*32+jj;
+        cx:=xa+(idx MOD 16)*cellV;
+        cy:=ya+IP(idx/16)*cellV;
+        RECT_P(cx,cy,cx+cellV-2,cy+cellV-2,colr,colr);
+      END;
+      wV:=IP(wV/2);
+    END;
+  END;
+END;
+
+// C4DiffPic: where two fingerprints differ: a red square for each bit
+// that differs, a pale one for each that agrees. The first firstV
+// bits, known to agree, are drawn green.
+C4DiffPic(aL, bL, xa, ya, cellV, firstV)
+BEGIN
+  LOCAL kk, jj, wV, idx, cx, cy;
+  LOCAL colr;
+  RECT_P(xa-2,ya-2,xa+16*cellV,ya+16*cellV,RGB(120,120,120),RGB(255,255,255));
+  FOR kk FROM 1 TO 8 DO
+    wV:=BITXOR(aL(kk),bL(kk));
+    FOR jj FROM 31 DOWNTO 0 DO
+      idx:=(kk-1)*32+jj;
+      colr:=RGB(232,232,232);
+      IF idx<firstV THEN colr:=RGB(0,150,60); END;
+      IF (wV MOD 2)==1 THEN colr:=RGB(210,0,0); END;
+      cx:=xa+(idx MOD 16)*cellV;
+      cy:=ya+IP(idx/16)*cellV;
+      RECT_P(cx,cy,cx+cellV-2,cy+cellV-2,colr,colr);
+      wV:=IP(wV/2);
+    END;
+  END;
+END;
+
+// C4HexOut: a fingerprint's 64 hex digits, perRow words to a row.
+C4HexOut(wordL, xa, ya, perRow, colr)
+BEGIN
+  LOCAL kk;
+  FOR kk FROM 1 TO SIZE(wordL) DO
+    TEXTOUT_P(C4HexW(wordL(kk)),xa+((kk-1) MOD perRow)*62,ya+IP((kk-1)/perRow)*12,1,colr);
+  END;
+END;
+
+// C4HexBox: the same inside a frame. Returns the place just below.
+C4HexBox(wordL, ya, colr)
+BEGIN
+  RECT_P(4,ya,315,ya+27,RGB(160,160,160),RGB(250,250,250));
+  C4HexOut(wordL,38,ya+2,4,colr);
+  RETURN ya+33;
+END;
+
+// C4CharName: one character in words, for a line of text.
+C4CharName(codeV)
+BEGIN
+  IF codeV==32 THEN RETURN "a space"; END;
+  RETURN CHAR(codeV);
+END;
+
+// ---------------------------------------------------------------
+// The message, the start-up and the opening screen.
+
+// C4Same: 1 when two lists of whole numbers are the same.
+C4Same(aL, bL)
+BEGIN
+  LOCAL kk;
+  IF SIZE(aL)<>SIZE(bL) THEN RETURN 0; END;
+  FOR kk FROM 1 TO SIZE(aL) DO
+    IF aL(kk)<>bL(kk) THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C4SetText: takes a new message: its codes and its fingerprint, and
+// a fresh start for everything worked out from the old one.
+C4SetText(txtS)
+BEGIN
+  C4_Text:=txtS;
+  c4MsgL:=C4Codes(txtS);
+  c4TraceBlk:=0;
+  c4PrintL:=C4Sha(c4MsgL);
+  C4_Print:=C4Hex(c4PrintL);
+  c4Trial:=1; c4CusPos:=0; c4CusCode:=0;
+  C4ClearFlips();
+  c4ChkL:={};
+  c4FileS:=txtS; c4SealS:=""; c4Checked:=0; c4TamL:={};
+  C4_Seal:="";
+  c4HandS:=txtS; c4SigFor:="";
+  C4_Hand:=txtS; C4_Sig:="";
+  RETURN 1;
+END;
+
+// C4PickText: chooses the message. Returns 1 if it changed.
+C4PickText()
+BEGIN
+  LOCAL pick, txtS, okIn;
+  pick:=0;
+  CHOOSE(pick,"Choose the Message","A short note: 40 characters","NIST's own example: abc","Two sentences: 145 characters","A paragraph: 408 characters","Type my own");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick<=4 THEN
+    C4SetText(C4Sample(pick));
+    RETURN 1;
+  END;
+  txtS:="";
+  okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 450 characters"});
+  IF okIn==0 THEN RETURN 0; END;
+  txtS:=C4Clean(txtS);
+  IF DIM(txtS)==0 THEN
+    MSGBOX("The message needs at least one character.");
+    RETURN 0;
+  END;
+  C4SetText(txtS);
+  RETURN 1;
+END;
+
+// C4Init: the settings and tables the program works from, and its
+// test of itself. Returns 1 when the fingerprint of abc came out as
+// NIST publishes it.
+C4Init()
+BEGIN
+  LOCAL kk, wd;
+  // the four Home settings every Statisticle sets, and leaves set
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  // Measure the letters: white on white, so nothing shows.
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  c4WidL:=MAKELIST(6,kk,1,95,1);
+  FOR kk FROM 1 TO 95 DO
+    wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
+    IF wd>=1 AND wd<=20 THEN c4WidL(kk):=wd; END;
+  END;
+  c4TapX:=0; c4TapY:=0;
+  // The 64 round constants: the first 32 bits after the point of the
+  // cube roots of the first 64 primes (2, 3, 5, ..., 311).
+  c4KL:={1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298};
+  // The eight starting words: the same from the square roots of the
+  // first 8 primes.
+  c4HL:={1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225};
+  // how many 1 bits each byte value holds
+  c4PopL:=MAKELIST(0,kk,1,256,1);
+  FOR kk FROM 1 TO 255 DO
+    c4PopL(kk+1):=(kk MOD 2)+c4PopL(IP(kk/2)+1);
+  END;
+  // the top of each of the nine classes of the chi-square test
+  c4TopL:={113,117,121,125,130,134,138,142,256};
+  // the chance that exactly k of 256 fair coins come up heads
+  c4PmfL:=MAKELIST(BINOMIAL(256,0.5,kk),kk,0,256,1);
+  c4TraceBlk:=0; c4TraceL:={}; c4TraceW:={};
+  c4ShaOK:=0;
+  IF C4Hex(C4Sha({97,98,99}))=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" THEN c4ShaOK:=1; END;
+  c4PyOK:=-1; c4GotL:={};
+  c4RoomK:=23; c4RoomNL:={0,0}; c4RoomHL:={};
+  c4PtL:={}; c4Rounds:=0; c4Limit:=1000; c4Live:=0; c4Full:=0;
+  c4KeyMode:=0; c4KeyBits:=0; c4SignMs:=0;
+  IF TYPE(C4_Text)<>2 THEN C4_Text:=""; END;
+  C4_Text:=C4Clean(C4_Text);
+  IF DIM(C4_Text)==0 THEN C4_Text:=C4Sample(1); END;
+  C4SetText(C4_Text);
+  C4Export();
+  C4_Pair:={};
+  // Is the CAS there, and does it keep every digit? (Signing needs it.)
+  c4CasOK:=0;
+  IF C4Cas("2^64+1")=="18446744073709551617" THEN c4CasOK:=1; END;
+  RETURN c4ShaOK;
+END;
+
+// C4Splash: the opening screen: a message, its fingerprint, its seal.
+C4Splash()
+BEGIN
+  LOCAL act;
+  C4Title("CipherLab 4: Seals");
+  TEXTOUT_P("The fingerprint of a message",4,22,3,RGB(74,29,79));
+  TEXTOUT_P("Any message, long or short, is mixed down to 256 bits.",4,42,1,RGB(0,0,0));
+  TEXTOUT_P("Change one letter, and about half of those bits flip.",4,54,1,RGB(0,0,0));
+  TEXTOUT_P("The message: "+C4Plural(SIZE(c4MsgL)," character"),4,70,1,RGB(74,29,79));
+  C4Box(C4Lines(c4MsgL,300),1,81,2,RGB(0,0,0));
+  TEXTOUT_P("Its fingerprint (SHA-256), as a seal and as 64 hex digits:",4,112,1,RGB(74,29,79));
+  C4SealPic(c4PrintL,8,126,4,RGB(74,29,79));
+  C4HexOut(c4PrintL,84,128,2,RGB(150,0,0));
+  TEXTOUT_P(C4Fmt(C4Ones(c4PrintL))+" of its 256",216,128,1,RGB(0,0,0));
+  TEXTOUT_P("bits are 1.",216,140,1,RGB(0,0,0));
+  TEXTOUT_P("This Lab teaches. It is not for real evidence.",84,178,1,RGB(190,0,0));
+  TEXTOUT_P("Part 4 of CipherLab. Press Enter or tap OK to go on.",4,203,1,RGB(90,90,90));
+  // The menu that comes next covers this screen, so wait here first.
+  C4Bar({"","","","","","OK"},0);
+  act:=C4Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the fingerprint.
+
+// C4PrintDraw: the message, its fingerprint and its seal. Returns
+// how many lines the message takes.
+C4PrintDraw(topLn)
+BEGIN
+  LOCAL lineL;
+  lineL:=C4Lines(c4MsgL,300);
+  TEXTOUT_P("The message: "+C4Plural(SIZE(c4MsgL)," character"),4,20,1,RGB(74,29,79));
+  C4Box(lineL,topLn,31,3,RGB(0,0,0));
+  TEXTOUT_P("Its fingerprint (SHA-256): 64 hex digits, 4 bits each",4,74,1,RGB(74,29,79));
+  C4HexBox(c4PrintL,85,RGB(150,0,0));
+  C4SealPic(c4PrintL,8,120,5,RGB(74,29,79));
+  TEXTOUT_P("The same 256 bits as a seal:",100,120,1,RGB(0,0,0));
+  TEXTOUT_P("16 rows of 16, a dark square for a 1.",100,132,1,RGB(0,0,0));
+  TEXTOUT_P(C4Fmt(C4Ones(c4PrintL))+" of the 256 bits are 1.",100,148,1,RGB(190,0,0));
+  TEXTOUT_P("Every message gets 256 bits: one",100,164,1,RGB(0,0,0));
+  TEXTOUT_P("letter, or a whole hard drive.",100,176,1,RGB(0,0,0));
+  RETURN SIZE(lineL);
+END;
+
+// C4BlockDraw: one block of 64 bytes as it goes into the mixing, and
+// the recipe. Returns how many blocks the message makes.
+C4BlockDraw(blkNo)
+BEGIN
+  LOCAL dataL, nBlk, kk, bv, idx, colr;
+  LOCAL nB, hexS;
+  nB:=SIZE(c4MsgL);
+  dataL:=C4Padded(c4MsgL);
+  nBlk:=SIZE(dataL)/64;
+  hexS:="0123456789abcdef";
+  TEXTOUT_P("What goes into the mixing: block "+C4Fmt(blkNo)+" of "+C4Fmt(nBlk)+", 64 bytes in hex",4,20,1,RGB(74,29,79));
+  FOR kk FROM 1 TO 64 DO
+    idx:=(blkNo-1)*64+kk;
+    bv:=dataL(idx);
+    colr:=RGB(0,0,0);
+    IF idx>nB THEN colr:=RGB(150,150,150); END;
+    IF idx==nB+1 THEN colr:=RGB(210,0,0); END;
+    IF idx>SIZE(dataL)-8 THEN colr:=RGB(0,90,200); END;
+    TEXTOUT_P(MID(hexS,IP(bv/16)+1,1)+MID(hexS,(bv MOD 16)+1,1),10+((kk-1) MOD 16)*19,33+IP((kk-1)/16)*12,1,colr);
+  END;
+  TEXTOUT_P("the message",10,84,1,RGB(0,0,0));
+  TEXTOUT_P("80: its end",86,84,1,RGB(210,0,0));
+  TEXTOUT_P("00: filler",158,84,1,RGB(150,150,150));
+  TEXTOUT_P("the length, in bits",222,84,1,RGB(0,90,200));
+  TEXTOUT_P("1. Pad the message to whole blocks of 64 bytes.",4,100,1,RGB(0,0,0));
+  TEXTOUT_P("2. Start with eight fixed words of 32 bits.",4,112,1,RGB(0,0,0));
+  TEXTOUT_P("3. Stretch the block's 16 words into 64 words.",4,124,1,RGB(0,0,0));
+  TEXTOUT_P("4. 64 rounds: each stirs one word into the eight, with",4,136,1,RGB(0,0,0));
+  TEXTOUT_P("    turns, shifts, ANDs, XORs and sums.",4,148,1,RGB(0,0,0));
+  TEXTOUT_P("5. Add the result to the eight words. Then the next block.",4,160,1,RGB(0,0,0));
+  TEXTOUT_P("The eight words left at the end are the fingerprint.",4,172,1,RGB(0,0,0));
+  TEXTOUT_P("This message: "+C4Plural(nBlk," block")+", "+C4Fmt(64*nBlk)+" rounds.",4,186,1,RGB(190,0,0));
+  RETURN nBlk;
+END;
+
+// C4Each: the time one fingerprint took, in words.
+C4Each(msV)
+BEGIN
+  IF msV<=0 THEN RETURN "too quick to time"; END;
+  IF msV<0.01 THEN RETURN C4FmtD(msV,5)+" ms"; END;
+  IF msV<1 THEN RETURN C4FmtD(msV,3)+" ms"; END;
+  RETURN C4MsF(msV);
+END;
+
+// C4Times: how many times as fast, in words.
+C4Times(ratV)
+BEGIN
+  IF ratV<10 THEN RETURN C4FmtD(ratV,1); END;
+  RETURN C4Big(LOG(ratV));
+END;
+
+// C4CheckRun: the message's fingerprint three ways, each timed, and
+// NIST's own example. The results stay in c4ChkL: {ms for one
+// by PPL, by Python's written-out rounds, by Python's built-in (-1
+// when there was no answer), 1 when Python's rounds agree with PPL,
+// 1 when the built-in agrees, the test of abc by Python's rounds,
+// the same by the built-in}.
+C4CheckRun()
+BEGIN
+  LOCAL reps, t0, msV, wL, kk, oneG;
+  LOCAL numL, doneV, hL, jj;
+  C4Busy("Working it out three ways...");
+  c4TraceBlk:=0;
+  reps:=1; doneV:=0; msV:=0;
+  WHILE doneV==0 DO
+    t0:=TICKS;
+    FOR kk FROM 1 TO reps DO wL:=C4Sha(c4MsgL); END;
+    msV:=TICKS-t0;
+    IF msV>=40 OR reps>=64 THEN doneV:=1; ELSE reps:=reps*4; END;
+  END;
+  c4ChkL:={msV/reps,-1,-1,0,0,-1,-1};
+  IF c4PyOK<>0 THEN
+    C4RunPy("1 2");
+    FOR kk FROM 1 TO SIZE(c4GotL) DO
+      oneG:=c4GotL(kk);
+      numL:=oneG(2);
+      IF (oneG(1)==1 OR oneG(1)==2) AND SIZE(numL)>=10 THEN
+        hL:=MAKELIST(numL(jj),jj,1,8,1);
+        c4ChkL(oneG(1)+1):=numL(9)/numL(10);
+        c4ChkL(oneG(1)+3):=C4Same(hL,c4PrintL);
+      END;
+      IF oneG(1)==10 AND SIZE(numL)>=2 THEN
+        c4ChkL(6):=numL(1);
+        c4ChkL(7):=numL(2);
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C4CheckRow: one line of the Check table.
+C4CheckRow(nameS, colr, msV, sameV, yy)
+BEGIN
+  TEXTOUT_P(nameS,4,yy,1,colr);
+  IF msV<0 THEN
+    TEXTOUT_P("no answer",188,yy,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  C4Right(C4Each(msV),238,yy,RGB(0,0,0));
+  IF sameV==1 THEN
+    TEXTOUT_P(C4HexW(c4PrintL(1))+"...",252,yy,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("DIFFERS",252,yy,1,RGB(190,0,0));
+  END;
+  RETURN 1;
+END;
+
+// C4AbcWord: one runner's result on NIST's example, in words.
+C4AbcWord(flagV)
+BEGIN
+  IF flagV==1 THEN RETURN "yes"; END;
+  IF flagV==0 THEN RETURN "NO"; END;
+  RETURN "no answer";
+END;
+
+// C4CheckDraw: the three runners side by side.
+C4CheckDraw()
+BEGIN
+  LOCAL allV, lineS;
+  TEXTOUT_P("Three ways to one fingerprint",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("worked out by",4,40,1,RGB(90,90,90));
+  C4Right("time for one",238,40,RGB(90,90,90));
+  TEXTOUT_P("it starts",252,40,1,RGB(90,90,90));
+  C4CheckRow("PPL: the rounds written out",RGB(120,0,110),c4ChkL(1),1,52);
+  C4CheckRow("Python: the same rounds",RGB(0,90,200),c4ChkL(2),c4ChkL(4),64);
+  C4CheckRow("Python's built-in SHA-256",RGB(0,130,0),c4ChkL(3),c4ChkL(5),76);
+  allV:=1;
+  IF c4ChkL(2)>=0 AND c4ChkL(4)<>1 THEN allV:=0; END;
+  IF c4ChkL(3)>=0 AND c4ChkL(5)<>1 THEN allV:=0; END;
+  IF c4ChkL(2)<0 THEN
+    TEXTOUT_P("Python did not answer: it needs firmware from 2021 or later.",4,92,1,RGB(90,90,90));
+  ELSE
+    IF allV==1 THEN
+      TEXTOUT_P("They agree in every one of the 256 bits:",4,92,1,RGB(0,110,0));
+    ELSE
+      TEXTOUT_P("They do NOT agree. Something is wrong here.",4,92,1,RGB(190,0,0));
+    END;
+  END;
+  C4HexBox(c4PrintL,103,RGB(150,0,0));
+  TEXTOUT_P("NIST's own example: the message abc must give",4,136,1,RGB(74,29,79));
+  C4HexOut(C4UnHex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),38,148,4,RGB(90,90,90));
+  TEXTOUT_P("PPL: "+C4AbcWord(c4ShaOK)+"     Python: "+C4AbcWord(c4ChkL(6))+"     built-in: "+C4AbcWord(c4ChkL(7)),4,174,1,RGB(0,0,0));
+  IF c4ChkL(1)>0 AND c4ChkL(2)>0 THEN
+    lineS:="Speed, with PPL as 1: Python "+C4Times(c4ChkL(1)/c4ChkL(2));
+    IF c4ChkL(3)>0 THEN lineS:=lineS+", built-in "+C4Times(c4ChkL(1)/c4ChkL(3)); END;
+    TEXTOUT_P(lineS+".",4,188,1,RGB(0,0,0));
+  END;
+  RETURN allV;
+END;
+
+C4PrintScr()
+BEGIN
+  LOCAL act, viewNo, topLn, nLn, blkNo, nBlk;
+  act:=0; viewNo:=1; topLn:=1; blkNo:=1; nLn:=1; nBlk:=1;
+  WHILE act<>6 DO
+    C4Title("CipherLab 4: The Fingerprint");
+    IF viewNo==1 THEN
+      nLn:=C4PrintDraw(topLn);
+      IF nLn>3 THEN
+        C4Note("Up and Down move the message. Block: what gets mixed.");
+      ELSE
+        C4Note("Block shows what goes into the mixing. Check tests it.");
+      END;
+    END;
+    IF viewNo==2 THEN
+      nBlk:=SIZE(C4Padded(c4MsgL))/64;
+      blkNo:=MAX(1,MIN(blkNo,nBlk));
+      C4BlockDraw(blkNo);
+      IF nBlk>1 THEN
+        C4Note("Left and Right change the block. The length is in the last.");
+      ELSE
+        C4Note("The rounds themselves: Change One Letter, then Rounds.");
+      END;
+    END;
+    IF viewNo==3 THEN
+      IF SIZE(c4ChkL)==0 THEN C4CheckRun(); END;
+      C4Title("CipherLab 4: The Fingerprint");
+      C4CheckDraw();
+      C4Note("One answer, three speeds. Check runs them again.");
+    END;
+    C4Bar({"Text","Print","Block","Check","","Exit"},viewNo+1);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C4PickText()==1 THEN topLn:=1; blkNo:=1; END;
+    END;
+    IF viewNo==1 THEN
+      IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+      IF act==112 AND topLn+3<=nLn THEN topLn:=topLn+1; END;
+    END;
+    IF viewNo==2 THEN
+      IF (act==107 OR act==102) AND blkNo>1 THEN blkNo:=blkNo-1; END;
+      IF (act==108 OR act==112) AND blkNo<nBlk THEN blkNo:=blkNo+1; END;
+    END;
+    IF act==4 AND viewNo==3 THEN c4ChkL:={}; END;
+    IF act>=2 AND act<=4 THEN viewNo:=act-1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: change one letter.
+
+// C4NowChange: the change now on the screen: {which letter, its
+// code, the code it becomes}.
+C4NowChange()
+BEGIN
+  IF c4CusPos>0 THEN RETURN {c4CusPos,c4MsgL(c4CusPos),c4CusCode}; END;
+  RETURN C4ChangeOf(c4MsgL,c4Trial);
+END;
+
+// C4PickChange: the Pick key: which letter changes, and to what.
+// Returns 1 when a change was chosen.
+C4PickChange()
+BEGIN
+  LOCAL posV, newS, okIn, cdL, nCh;
+  nCh:=SIZE(c4MsgL);
+  posV:=1; newS:="";
+  okIn:=INPUT({posV,{newS,[2]}},"Change One Letter",{"Letter: ","Becomes: "},{"Which letter: 1 to "+C4Fmt(nCh),"The one character to put there"});
+  IF okIn==0 THEN RETURN 0; END;
+  IF TYPE(posV)<>0 OR TYPE(newS)<>2 THEN
+    MSGBOX("Please enter a letter number and one character.");
+    RETURN 0;
+  END;
+  IF posV<>IP(posV) OR posV<1 OR posV>nCh THEN
+    MSGBOX("Please enter a whole number from 1 to "+C4Fmt(nCh)+" for the letter.");
+    RETURN 0;
+  END;
+  cdL:=C4Codes(newS);
+  IF SIZE(cdL)<>1 THEN
+    MSGBOX("Please type one character for the letter to become.");
+    RETURN 0;
+  END;
+  IF cdL(1)<32 OR cdL(1)>126 THEN
+    MSGBOX("Please use a plain keyboard character.");
+    RETURN 0;
+  END;
+  IF cdL(1)==c4MsgL(posV) THEN
+    MSGBOX("Letter "+C4Fmt(posV)+" is already "+C4CharName(cdL(1))+". Choose a different character.");
+    RETURN 0;
+  END;
+  c4CusPos:=posV; c4CusCode:=cdL(1);
+  RETURN 1;
+END;
+
+// C4ChgText: the message near the changed letter, before and after,
+// with that letter in red and underlined.
+C4ChgText(chgL, yTop)
+BEGIN
+  LOCAL nCh, fromV, toV, kk, leftS, rightS;
+  LOCAL xx, oneS, yy;
+  nCh:=SIZE(c4MsgL);
+  fromV:=MAX(1,MIN(chgL(1)-14,nCh-27));
+  toV:=MIN(nCh,fromV+27);
+  leftS:=""; rightS:="";
+  IF fromV>1 THEN leftS:="..."; END;
+  FOR kk FROM fromV TO chgL(1)-1 DO leftS:=leftS+CHAR(c4MsgL(kk)); END;
+  FOR kk FROM chgL(1)+1 TO toV DO rightS:=rightS+CHAR(c4MsgL(kk)); END;
+  IF toV<nCh THEN rightS:=rightS+"..."; END;
+  TEXTOUT_P("before:",4,yTop,1,RGB(90,90,90));
+  TEXTOUT_P("after:",4,yTop+12,1,RGB(90,90,90));
+  FOR kk FROM 0 TO 1 DO
+    yy:=yTop+12*kk;
+    oneS:=CHAR(chgL(2+kk));
+    xx:=46;
+    TEXTOUT_P(leftS,xx,yy,1,RGB(0,0,0));
+    xx:=xx+C4TextW(leftS);
+    TEXTOUT_P(oneS,xx,yy,1,RGB(210,0,0));
+    LINE_P(xx,yy+11,xx+C4TextW(oneS)-1,yy+11,RGB(210,0,0));
+    xx:=xx+C4TextW(oneS);
+    TEXTOUT_P(rightS,xx,yy,1,RGB(0,0,0));
+  END;
+END;
+
+// C4ChgSeals: the two seals side by side, and the bits that changed.
+C4ChgSeals(chgL, newWL)
+BEGIN
+  LOCAL flipV, kk;
+  C4ChgText(chgL,32);
+  TEXTOUT_P("before",8,58,1,RGB(90,90,90));
+  TEXTOUT_P("after",114,58,1,RGB(90,90,90));
+  TEXTOUT_P("the bits that changed",220,58,1,RGB(190,0,0));
+  C4SealPic(c4PrintL,8,71,5,RGB(74,29,79));
+  C4SealPic(newWL,114,71,5,RGB(74,29,79));
+  C4DiffPic(c4PrintL,newWL,220,71,5,0);
+  flipV:=C4Differ(c4PrintL,newWL);
+  TEXTOUT_P(C4Fmt(flipV)+" of the 256 bits changed: "+C4Pct(flipV,256),4,156,2,RGB(190,0,0));
+  TEXTOUT_P("before:",4,174,1,RGB(90,90,90));
+  TEXTOUT_P("after:",4,186,1,RGB(90,90,90));
+  FOR kk FROM 1 TO 4 DO
+    TEXTOUT_P(C4HexW(c4PrintL(kk)),46+(kk-1)*62,174,1,RGB(0,0,0));
+    TEXTOUT_P(C4HexW(newWL(kk)),46+(kk-1)*62,186,1,RGB(0,0,0));
+  END;
+  TEXTOUT_P("...",296,174,1,RGB(0,0,0));
+  TEXTOUT_P("...",296,186,1,RGB(0,0,0));
+  RETURN flipV;
+END;
+
+// C4RoundDiffs: how many of the 256 working bits differ between the
+// message and its changed copy, before the first round of the changed
+// block and after each of its 64 rounds: 65 counts. The two traces
+// stay in c4TraceL (the changed copy) and c4TraceW is not kept. The
+// number of bits that differ in the two finished fingerprints goes
+// in c4RndFin.
+C4RoundDiffs(chgL)
+BEGIN
+  LOCAL blkV, newL, trA, trB, rr, kk;
+  LOCAL cnt, stA, stB, cntL, hA, hB;
+  blkV:=IP((chgL(1)-1)/64)+1;
+  newL:=c4MsgL;
+  newL(chgL(1)):=chgL(3);
+  c4TraceBlk:=blkV;
+  hA:=C4Sha(c4MsgL);
+  trA:=c4TraceL;
+  hB:=C4Sha(newL);
+  trB:=c4TraceL;
+  c4TraceBlk:=0;
+  c4RndFin:=0;
+  FOR kk FROM 1 TO 8 DO c4RndFin:=c4RndFin+C4Pop(BITXOR(hA(kk),hB(kk))); END;
+  cntL:=MAKELIST(0,kk,1,65,1);
+  FOR rr FROM 1 TO 65 DO
+    stA:=trA(rr); stB:=trB(rr);
+    cnt:=0;
+    FOR kk FROM 1 TO 8 DO cnt:=cnt+C4Pop(BITXOR(stA(kk),stB(kk))); END;
+    cntL(rr):=cnt;
+  END;
+  // both traces, for the picture
+  c4TraceL:={trA,trB};
+  RETURN cntL;
+END;
+
+// C4RoundsDraw: the change spreading through the 64 rounds. Each row
+// is the 256 working bits after one more round, with a red mark for
+// each bit that differs from the unchanged message's.
+C4RoundsDraw(chgL)
+BEGIN
+  LOCAL wordV, cntL, trA, trB, rr, kk;
+  LOCAL xV, yy, xx, stA, stB, lineS;
+  LOCAL lastR, nBlk, blkV;
+  wordV:=IP(((chgL(1)-1) MOD 64)/4)+1;
+  blkV:=IP((chgL(1)-1)/64)+1;
+  nBlk:=IP((SIZE(c4MsgL)+8)/64)+1;
+  cntL:=C4RoundDiffs(chgL);
+  trA:=c4TraceL(1); trB:=c4TraceL(2);
+  c4TraceL:={};
+  RECT_P(29,33,286,165,RGB(200,200,200),RGB(248,248,248));
+  LINE_P(304,34,304,164,RGB(215,215,215));
+  FOR rr FROM 0 TO 4 DO
+    C4Right(C4Fmt(rr*16),26,29+32*rr,RGB(90,90,90));
+  END;
+  FOR rr FROM 0 TO 64 DO
+    stA:=trA(rr+1); stB:=trB(rr+1);
+    yy:=34+2*rr;
+    FOR kk FROM 1 TO 8 DO
+      xV:=BITXOR(stA(kk),stB(kk));
+      xx:=29+kk*32;
+      WHILE xV>0 DO
+        IF (xV MOD 2)==1 THEN LINE_P(xx,yy,xx,yy+1,RGB(210,0,0)); END;
+        xV:=IP(xV/2);
+        xx:=xx-1;
+      END;
+    END;
+    IF cntL(rr+1)>0 THEN RECT_P(290,yy,290+IP(cntL(rr+1)*28/256),yy+1,RGB(74,29,79),RGB(74,29,79)); END;
+  END;
+  lastR:=MIN(64,wordV+5);
+  lineS:="";
+  FOR rr FROM wordV TO lastR DO
+    IF rr>wordV THEN lineS:=lineS+", "; END;
+    lineS:=lineS+C4Fmt(cntL(rr+1));
+  END;
+  IF nBlk>1 THEN
+    TEXTOUT_P("The letter is in block "+C4Fmt(blkV)+", word "+C4Fmt(wordV)+": it enters in round "+C4Fmt(wordV)+".",4,167,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("The letter is in word "+C4Fmt(wordV)+", so it enters in round "+C4Fmt(wordV)+".",4,167,1,RGB(0,0,0));
+  END;
+  TEXTOUT_P("After rounds "+C4Fmt(wordV)+" to "+C4Fmt(lastR)+": "+lineS+" bits differ.",4,178,1,RGB(190,0,0));
+  // The fingerprint is not the working bits themselves: the words the
+  // block started with are added to them, and any later block mixes
+  // the result again. So its count is given beside the round's.
+  IF blkV<nBlk THEN
+    TEXTOUT_P("After round 64: "+C4Fmt(cntL(65))+". In the fingerprint, after the later blocks: "+C4Fmt(c4RndFin)+".",4,189,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("After round 64: "+C4Fmt(cntL(65))+". In the fingerprint, with the start added: "+C4Fmt(c4RndFin)+".",4,189,1,RGB(0,0,0));
+  END;
+  RETURN cntL(65);
+END;
+
+C4ChangeScr()
+BEGIN
+  LOCAL act, viewNo, chgL, newL, wL, maxT;
+  LOCAL headS;
+  act:=0; viewNo:=1;
+  WHILE act<>6 DO
+    maxT:=94*SIZE(c4MsgL);
+    chgL:=C4NowChange();
+    C4Title("CipherLab 4: Change One Letter");
+    IF c4CusPos>0 THEN
+      headS:="Your change: ";
+    ELSE
+      headS:="Change "+C4Fmt(c4Trial)+" of "+C4Fmt(maxT)+": ";
+    END;
+    TEXTOUT_P(headS+"letter "+C4Fmt(chgL(1))+", "+C4CharName(chgL(2))+" becomes "+C4CharName(chgL(3)),4,20,1,RGB(74,29,79));
+    IF viewNo==1 THEN
+      newL:=c4MsgL;
+      newL(chgL(1)):=chgL(3);
+      c4TraceBlk:=0;
+      wL:=C4Sha(newL);
+      C4ChgSeals(chgL,wL);
+      C4Note("Next and the arrow keys step on. Fair coins would flip 128.");
+    ELSE
+      C4RoundsDraw(chgL);
+      C4Note("Each row: the 256 working bits after a round. Red: differs.");
+    END;
+    C4Bar({"Text","Next","Pick","Seals","Rounds","Exit"},viewNo+3);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN C4PickText(); END;
+    IF act==2 OR act==108 OR act==130 THEN
+      IF c4CusPos>0 THEN
+        c4CusPos:=0;
+      ELSE
+        c4Trial:=c4Trial+1;
+        IF c4Trial>maxT THEN c4Trial:=1; END;
+      END;
+    END;
+    IF act==107 THEN
+      IF c4CusPos>0 THEN
+        c4CusPos:=0;
+      ELSE
+        c4Trial:=c4Trial-1;
+        IF c4Trial<1 THEN c4Trial:=maxT; END;
+      END;
+    END;
+    IF act==3 THEN C4PickChange(); END;
+    IF act==4 THEN viewNo:=1; END;
+    IF act==5 THEN viewNo:=2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: a thousand changes.
+
+// C4HistDraw: the changes so far as a bar chart, one bar for each
+// number of bits flipped from 96 to 160, under the curve that 256
+// fair coins would give. A count past either end goes in the end bar.
+C4HistDraw()
+BEGIN
+  LOCAL kk, cnt, topV, stepV, yy, xx;
+  LOCAL nn, exV, prevY, barL, stepL, nShow;
+  LOCAL stL;
+  nn:=c4FlipN;
+  nShow:=nn;
+  IF nShow==0 THEN nShow:=MIN(1000,C4MaxChg()); END;
+  barL:=MAKELIST(c4HistL(kk+1),kk,96,160,1);
+  FOR kk FROM 0 TO 95 DO barL(1):=barL(1)+c4HistL(kk+1); END;
+  FOR kk FROM 161 TO 256 DO barL(65):=barL(65)+c4HistL(kk+1); END;
+  topV:=nShow*0.0498;
+  FOR kk FROM 1 TO 65 DO topV:=MAX(topV,barL(kk)); END;
+  topV:=topV*1.08;
+  IF nn==0 THEN
+    TEXTOUT_P("What 256 fair coins would give in "+C4Fmt(nShow)+" changes",44,20,1,RGB(190,0,0));
+  ELSE
+    TEXTOUT_P("Bits flipped by each of "+C4Fmt(nn)+" one-letter changes",44,20,1,RGB(74,29,79));
+  END;
+  // the lines across: the smallest step that gives five lines or fewer
+  stepL:={1,2,5,10,20,25,50,100,200,250,500,1000};
+  stepV:=1000;
+  FOR kk FROM 12 DOWNTO 1 DO
+    IF topV/stepL(kk)<=5 THEN stepV:=stepL(kk); END;
+  END;
+  kk:=0;
+  WHILE kk*stepV<=topV DO
+    yy:=170-IP(kk*stepV*136/topV+0.5);
+    IF kk>0 THEN LINE_P(40,yy,300,yy,RGB(225,225,225)); END;
+    C4Right(C4Fmt(kk*stepV),36,yy-6,RGB(90,90,90));
+    kk:=kk+1;
+  END;
+  LINE_P(40,170,300,170,RGB(120,120,120));
+  LINE_P(40,34,40,170,RGB(120,120,120));
+  FOR kk FROM 0 TO 4 DO
+    xx:=41+kk*64;
+    LINE_P(xx,170,xx,173,RGB(120,120,120));
+    C4Mid(C4Fmt(96+kk*16),xx+1,174,RGB(90,90,90));
+  END;
+  FOR kk FROM 1 TO 65 DO
+    cnt:=barL(kk);
+    IF cnt>0 THEN
+      xx:=40+(kk-1)*4;
+      yy:=MIN(169,170-IP(cnt*136/topV+0.5));
+      RECT_P(xx,yy,xx+2,169,RGB(74,29,79),RGB(74,29,79));
+    END;
+  END;
+  prevY:=-1;
+  FOR kk FROM 96 TO 160 DO
+    exV:=nShow*c4PmfL(kk+1);
+    yy:=170-IP(exV*136/topV+0.5);
+    xx:=41+(kk-96)*4;
+    IF prevY>=0 THEN LINE_P(xx-4,prevY,xx,yy,RGB(210,0,0)); END;
+    prevY:=yy;
+  END;
+  IF nn>=2 THEN
+    stL:=C4Stats();
+    TEXTOUT_P("mean "+C4FmtD(stL(2),2)+"     SD "+C4FmtD(stL(3),2)+"     least "+C4Fmt(stL(4))+"     most "+C4Fmt(stL(5)),44,188,1,RGB(0,0,0));
+  END;
+  RETURN nn;
+END;
+
+// C4TestsDraw: a z test of the mean and a chi-square test of the
+// shape, against what 256 fair coins would give.
+C4TestsDraw()
+BEGIN
+  LOCAL stL, kk, yy, nameL, conV, okV;
+  TEXTOUT_P("Could these be 256 fair coins?",4,20,1,RGB(74,29,79));
+  IF c4FlipN<2 THEN
+    TEXTOUT_P("No changes yet. Press Run.",4,36,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  stL:=C4Stats();
+  TEXTOUT_P(C4Fmt(stL(1))+" changes: mean "+C4FmtD(stL(2),3)+", SD "+C4FmtD(stL(3),3)+". Coins: 128 and 8.",4,32,1,RGB(0,0,0));
+  TEXTOUT_P("z = "+C4FmtD(stL(6),2)+", P = "+C4PText(stL(7))+".    From 112 to 144: "+C4Pct(stL(8),stL(1))+" (96.1%)",4,44,1,RGB(0,0,0));
+  TEXTOUT_P("bits flipped",4,58,1,RGB(90,90,90));
+  C4Right("seen",150,58,RGB(90,90,90));
+  C4Right("coins give",224,58,RGB(90,90,90));
+  C4Right("its share",304,58,RGB(90,90,90));
+  nameL:={"up to 113","114 to 117","118 to 121","122 to 125","126 to 130","131 to 134","135 to 138","139 to 142","143 and up"};
+  FOR kk FROM 1 TO 9 DO
+    yy:=70+(kk-1)*12;
+    conV:=(c4ObsL(kk)-c4ExpL(kk))^2/c4ExpL(kk);
+    TEXTOUT_P(nameL(kk),4,yy,1,RGB(0,0,0));
+    C4Right(C4Fmt(c4ObsL(kk)),150,yy,RGB(0,0,0));
+    C4Right(C4FmtD(c4ExpL(kk),1),224,yy,RGB(0,0,0));
+    C4Right(C4FmtD(conV,2),304,yy,RGB(0,0,0));
+  END;
+  TEXTOUT_P("chi-square = "+C4FmtD(stL(9),2)+" on 8 degrees of freedom, P = "+C4PText(stL(10)),4,179,1,RGB(190,0,0));
+  okV:=1;
+  IF stL(7)<0.05 OR stL(10)<0.05 THEN okV:=0; END;
+  IF okV==1 THEN
+    TEXTOUT_P("Nothing here says these are not coins.",4,191,1,RGB(0,110,0));
+  ELSE
+    IF stL(7)<0.001 OR stL(10)<0.001 THEN
+      TEXTOUT_P("A very small P, rare by chance. More data will tell: press More.",4,191,1,RGB(190,0,0));
+    ELSE
+      TEXTOUT_P("A P under 0.05. One run in 20 does that by chance: see About.",4,191,1,RGB(190,0,0));
+    END;
+  END;
+  RETURN okV;
+END;
+
+// C4BitsDraw: each of the 256 bits by itself: how often it flipped.
+C4BitsDraw()
+BEGIN
+  LOCAL kk, cc, nn, halfV, colr, cx;
+  LOCAL cy, bsL;
+  nn:=c4FlipN;
+  TEXTOUT_P("Each bit of the fingerprint, on trial by itself",4,20,1,RGB(74,29,79));
+  IF nn<2 THEN
+    TEXTOUT_P("No changes yet. Press Run.",4,36,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  bsL:=C4BitStats();
+  halfV:=bsL(5);
+  RECT_P(6,34,152,180,RGB(120,120,120),RGB(255,255,255));
+  FOR kk FROM 1 TO 256 DO
+    cc:=c4BitL(kk);
+    colr:=RGB(226,226,226);
+    IF cc-nn/2>halfV THEN colr:=RGB(210,0,0); END;
+    IF nn/2-cc>halfV THEN colr:=RGB(0,90,200); END;
+    cx:=8+((kk-1) MOD 16)*9;
+    cy:=36+IP((kk-1)/16)*9;
+    RECT_P(cx,cy,cx+7,cy+7,colr,colr);
+  END;
+  TEXTOUT_P("Each square is one bit. How",160,36,1,RGB(0,0,0));
+  TEXTOUT_P("often did it flip in "+C4Fmt(nn),160,48,1,RGB(0,0,0));
+  TEXTOUT_P("changes? A fair coin: "+C4Fmt(nn/2)+",",160,60,1,RGB(0,0,0));
+  TEXTOUT_P("give or take "+C4Fmt(halfV)+" (95% band).",160,72,1,RGB(0,0,0));
+  TEXTOUT_P("Outside the band: "+C4Fmt(bsL(1))+" bits",160,90,1,RGB(190,0,0));
+  TEXTOUT_P("Chance alone puts",160,102,1,RGB(0,0,0));
+  TEXTOUT_P("about "+C4FmtD(bsL(2),1)+" of 256 outside.",160,114,1,RGB(0,0,0));
+  TEXTOUT_P("least "+C4Fmt(bsL(3))+", most "+C4Fmt(bsL(4)),160,132,1,RGB(0,0,0));
+  RECT_P(160,152,166,158,RGB(210,0,0),RGB(210,0,0));
+  TEXTOUT_P("flipped more often",171,149,1,RGB(0,0,0));
+  RECT_P(160,164,166,170,RGB(0,90,200),RGB(0,90,200));
+  TEXTOUT_P("flipped less often",171,161,1,RGB(0,0,0));
+  RETURN bsL(1);
+END;
+
+// C4WhoMade: who made the last changes, in words.
+C4WhoMade()
+BEGIN
+  IF c4ChgWay==3 THEN RETURN "Python's built-in"; END;
+  IF c4ChgWay==2 THEN RETURN "Python"; END;
+  RETURN "PPL";
+END;
+
+C4ThousandScr()
+BEGIN
+  LOCAL act, viewNo, maxV;
+  act:=0; viewNo:=1;
+  WHILE act<>6 DO
+    maxV:=C4MaxChg();
+    C4Title("CipherLab 4: A Thousand Changes");
+    IF viewNo==1 THEN
+      C4HistDraw();
+      IF c4FlipN==0 THEN
+        C4Note("No changes yet. Run makes "+C4Fmt(MIN(1000,maxV))+" of them, one letter each.");
+      ELSE
+        IF c4ChgWay==1 THEN
+          C4Note("Python did not answer: PPL makes 100 at a time. Red: coins.");
+        ELSE
+          C4Note("Red: 256 fair coins.  "+C4WhoMade()+" made the last lot in "+C4MsF(c4ChgMs)+".");
+        END;
+      END;
+    END;
+    IF viewNo==2 THEN
+      C4TestsDraw();
+      C4Note("z tests the mean. Chi-square tests the whole shape.");
+    END;
+    IF viewNo==3 THEN
+      C4BitsDraw();
+      C4Note("Look at 256 things, and some will look odd by chance alone.");
+    END;
+    C4Bar({"Run","More","Curve","Tests","Bits","Exit"},viewNo+2);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 OR act==2 THEN
+      IF act==1 THEN C4ClearFlips(); END;
+      IF c4FlipN>=maxV THEN
+        MSGBOX("All "+C4Fmt(maxV)+" changes this chart can hold for this message are on it. Run starts over.");
+      ELSE
+        C4Note("Changing one letter at a time...      Any key stops it.");
+        C4ChangesRun(1000);
+      END;
+    END;
+    IF act>=3 AND act<=5 THEN viewNo:=act-2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the birthday surprise.
+
+// C4RoomP: the chance that at least two of nP people share a
+// birthday, with 365 days all equally likely.
+C4RoomP(nP)
+BEGIN
+  LOCAL kk, noneV;
+  noneV:=1;
+  FOR kk FROM 1 TO nP-1 DO noneV:=noneV*(1-kk/365); END;
+  RETURN 1-noneV;
+END;
+
+// C4RoomFill: fills nRooms rooms of c4RoomK people with birthdays at
+// random, and counts the rooms where two people share one. The last
+// room's birthdays, in order, stay in c4RoomHL. A key stops it.
+C4RoomFill(nRooms)
+BEGIN
+  LOCAL rr, kk, bdL, hitV, nP;
+  nP:=c4RoomK;
+  bdL:={};
+  FOR rr FROM 1 TO nRooms DO
+    bdL:=SORT(MAKELIST(RANDINT(1,365),kk,1,nP,1));
+    hitV:=0;
+    FOR kk FROM 2 TO nP DO
+      IF bdL(kk)==bdL(kk-1) THEN hitV:=1; END;
+    END;
+    c4RoomNL(1):=c4RoomNL(1)+1;
+    c4RoomNL(2):=c4RoomNL(2)+hitV;
+    IF (rr MOD 50)==0 THEN
+      IF GETKEY>=0 THEN BREAK; END;
+    END;
+  END;
+  c4RoomHL:=bdL;
+  RETURN 1;
+END;
+
+// C4RoomDraw: the curve of the chance against the number of people,
+// the rooms filled so far, and the last room.
+C4RoomDraw()
+BEGIN
+  LOCAL kk, noneV, xx, yy, prevY, nR;
+  LOCAL hitV, shV, seV, loV, hiV, bd;
+  TEXTOUT_P("How many people before two share a birthday?",4,20,1,RGB(74,29,79));
+  FOR kk FROM 0 TO 4 DO
+    yy:=126-IP(kk*22.5+0.5);
+    LINE_P(40,yy,280,yy,RGB(225,225,225));
+    C4Right(C4Fmt(kk*25)+"%",36,yy-6,RGB(90,90,90));
+  END;
+  LINE_P(40,126,280,126,RGB(120,120,120));
+  LINE_P(40,36,40,126,RGB(120,120,120));
+  FOR kk FROM 1 TO 8 DO
+    xx:=40+kk*30;
+    LINE_P(xx,126,xx,129,RGB(120,120,120));
+    IF kk<8 THEN C4Mid(C4Fmt(kk*10),xx+1,130,RGB(90,90,90)); END;
+  END;
+  C4Right("people",300,130,RGB(90,90,90));
+  noneV:=1; prevY:=126;
+  FOR kk FROM 1 TO 80 DO
+    noneV:=noneV*(1-(kk-1)/365);
+    yy:=126-IP((1-noneV)*90+0.5);
+    LINE_P(40+(kk-1)*3,prevY,40+kk*3,yy,RGB(74,29,79));
+    prevY:=yy;
+  END;
+  // the room size now chosen, and what the rooms filled so far say
+  xx:=40+c4RoomK*3;
+  LINE_P(xx,36,xx,126,RGB(150,200,150));
+  nR:=c4RoomNL(1); hitV:=c4RoomNL(2);
+  shV:=0; loV:=0; hiV:=0;
+  IF nR>0 THEN
+    shV:=hitV/nR;
+    seV:=(shV*(1-shV)/nR)^0.5;
+    loV:=MAX(0,shV-1.96*seV);
+    hiV:=MIN(1,shV+1.96*seV);
+    IF hitV>=10 AND nR-hitV>=10 THEN
+      RECT_P(xx-1,126-IP(hiV*90+0.5),xx+1,126-IP(loV*90+0.5),RGB(210,0,0),RGB(210,0,0));
+    END;
+    yy:=126-IP(shV*90+0.5);
+    RECT_P(xx-3,yy-1,xx+3,yy+1,RGB(210,0,0),RGB(210,0,0));
+  END;
+  // the last room: a mark for each birthday along the year
+  TEXTOUT_P("The last room, 1 January to 31 December. Red: a shared day.",4,143,1,RGB(90,90,90));
+  RECT_P(6,155,314,164,RGB(200,200,200),RGB(250,250,250));
+  FOR kk FROM 1 TO SIZE(c4RoomHL) DO
+    bd:=c4RoomHL(kk);
+    xx:=8+IP((bd-1)*0.835+0.5);
+    LINE_P(xx,157,xx,162,RGB(74,29,79));
+  END;
+  FOR kk FROM 2 TO SIZE(c4RoomHL) DO
+    IF c4RoomHL(kk)==c4RoomHL(kk-1) THEN
+      xx:=8+IP((c4RoomHL(kk)-1)*0.835+0.5);
+      RECT_P(xx-1,155,xx+1,164,RGB(210,0,0),RGB(210,0,0));
+    END;
+  END;
+  TEXTOUT_P(C4Fmt(c4RoomK)+" people: the chance that two share a birthday is "+C4Pct(C4RoomP(c4RoomK),1)+".",4,166,1,RGB(0,0,0));
+  IF nR>0 THEN
+    TEXTOUT_P("Rooms filled: "+C4Fmt(nR)+".   Two shared in "+C4Fmt(hitV)+" of them: "+C4Pct(hitV,nR),4,177,1,RGB(190,0,0));
+    IF hitV>=10 AND nR-hitV>=10 THEN
+      TEXTOUT_P("95% interval for that share: about "+C4Pct(loV,1)+" to "+C4Pct(hiV,1),4,188,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("Too few rooms yet for a fair interval: fill more.",4,188,1,RGB(90,90,90));
+    END;
+  ELSE
+    TEXTOUT_P("No rooms filled yet. Room fills one; x 100 fills a hundred.",4,177,1,RGB(90,90,90));
+  END;
+  RETURN nR;
+END;
+
+C4RoomScr()
+BEGIN
+  LOCAL act, nP, okIn;
+  act:=0;
+  WHILE act<>6 DO
+    C4Title("CipherLab 4: The Birthday Surprise");
+    C4RoomDraw();
+    C4Note("365 days: 23 people. 2^b fingerprints: about 1.2 x 2^(b/2).");
+    C4Bar({"People","Room","x 100","x 1000","Clear","Exit"},0);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      nP:=c4RoomK;
+      okIn:=INPUT({nP},"How Many People?",{"People: "},{"A whole number from 2 to 80"});
+      IF okIn<>0 THEN
+        IF TYPE(nP)<>0 THEN
+          MSGBOX("Please enter a whole number from 2 to 80.");
+        ELSE
+          IF nP<>IP(nP) OR nP<2 OR nP>80 THEN
+            MSGBOX("Please enter a whole number from 2 to 80.");
+          ELSE
+            IF nP<>c4RoomK THEN
+              c4RoomK:=nP; c4RoomNL:={0,0}; c4RoomHL:={};
+            END;
+          END;
+        END;
+      END;
+    END;
+    IF act==2 THEN C4RoomFill(1); END;
+    IF act==3 THEN C4RoomFill(100); END;
+    IF act==4 THEN
+      C4Note("Filling 1,000 rooms...      Any key stops it.");
+      C4RoomFill(1000);
+    END;
+    IF act==5 THEN c4RoomNL:={0,0}; c4RoomHL:={}; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: two notes, one fingerprint.
+
+// C4XofB: where a size of short fingerprint sits across the chart
+// (8 to 36 bits).
+C4XofB(bitsV)
+BEGIN
+  RETURN 48+(bitsV-8)*9;
+END;
+
+// C4YofV: how high a count sits, by its log10 (0 to 8).
+C4YofV(lgV)
+BEGIN
+  RETURN MAX(29,MIN(176,174-IP(lgV*18+0.5)));
+END;
+
+// C4PlotPt: one finished search on the chart now showing. The three
+// searches sit a little apart across, so that none hides another.
+C4PlotPt(mm, bitsV, triesV)
+BEGIN
+  LOCAL xx, yy, colr;
+  IF triesV<1 THEN RETURN 0; END;
+  xx:=C4XofB(bitsV)+(mm-2)*2;
+  yy:=C4YofV(LOG(triesV));
+  colr:=C4MethodCol(mm);
+  RECT_P(xx-1,yy-1,xx+1,yy+1,colr,colr);
+  RETURN 1;
+END;
+
+// C4Frame: the empty chart: its lines, its labels and its legend.
+C4Frame()
+BEGIN
+  LOCAL kk, yy, xx, labL;
+  TEXTOUT_P("Fingerprints taken (up) against bits kept (across)",52,19,1,RGB(0,0,0));
+  labL:={"1","10","100","1,000","10^4","10^5","10^6","10^7","10^8"};
+  FOR kk FROM 0 TO 8 DO
+    yy:=174-kk*18;
+    LINE_P(48,yy,304,yy,RGB(225,225,225));
+    C4Right(labL(kk+1),45,yy-6,RGB(90,90,90));
+  END;
+  LINE_P(48,174,304,174,RGB(120,120,120));
+  LINE_P(48,30,48,174,RGB(120,120,120));
+  FOR kk FROM 0 TO 7 DO
+    xx:=C4XofB(8+kk*4);
+    LINE_P(xx,174,xx,177,RGB(120,120,120));
+    C4Mid(C4Fmt(8+kk*4),xx+1,178,RGB(90,90,90));
+  END;
+  RECT_P(4,193,8,197,C4MethodCol(1),C4MethodCol(1));
+  TEXTOUT_P("match a given note",11,190,1,C4MethodCol(1));
+  RECT_P(118,193,122,197,C4MethodCol(2),C4MethodCol(2));
+  TEXTOUT_P("two alike: table",125,190,1,C4MethodCol(2));
+  RECT_P(218,193,222,197,C4MethodCol(3),C4MethodCol(3));
+  TEXTOUT_P("two alike: walk",225,190,1,C4MethodCol(3));
+END;
+
+// C4DrawPts: what theory says (two pale lines: 2^b, and 1.25 x
+// 2^(b/2)), every finished search, and each search's fitted line.
+C4DrawPts(withFit)
+BEGIN
+  LOCAL kk, oneP, mm, fitL, xa, xb;
+  LINE_P(C4XofB(8),C4YofV(8*0.30103),C4XofB(26),C4YofV(26*0.30103),RGB(255,200,120));
+  LINE_P(C4XofB(8),C4YofV(0.0981+8*0.150515),C4XofB(36),C4YofV(0.0981+36*0.150515),RGB(255,200,120));
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    C4PlotPt(oneP(1),oneP(2),oneP(3));
+  END;
+  IF withFit==0 THEN RETURN 0; END;
+  FOR mm FROM 1 TO 3 DO
+    fitL:=C4FitOf(mm);
+    IF fitL(1)>=3 THEN
+      xa:=fitL(7); xb:=fitL(8);
+      LINE_P(C4XofB(xa)+(mm-2)*2,C4YofV(fitL(3)+fitL(2)*xa),C4XofB(xb)+(mm-2)*2,C4YofV(fitL(3)+fitL(2)*xb),C4MethodCol(mm));
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C4ChartNote: the line under the chart.
+C4ChartNote()
+BEGIN
+  IF SIZE(c4PtL)==0 THEN
+    C4Note("No searches yet. Run sends each one up from 8 bits.");
+    RETURN 0;
+  END;
+  IF c4PyOK==0 THEN
+    C4Note("Python did not answer, so PPL searched: same counts, slower.");
+    RETURN 0;
+  END;
+  C4Note("Sizes done: "+C4Fmt(C4Count(1))+", "+C4Fmt(C4Count(2))+" and "+C4Fmt(C4Count(3))+".  Orange: 2^b and 1.25 x 2^(b/2).");
+  RETURN 1;
+END;
+
+// C4SeriesRun: each search climbs through short fingerprints of 8,
+// 10, 12, ... bits. A search stops after a size that took it longer
+// than the limit, and a size past four times the limit is given up.
+// modeV 1 starts over with round 1 of the notes; modeV 0 adds the
+// next round. Returns 1 if a key press stopped it.
+C4SeriesRun(modeV)
+BEGIN
+  LOCAL mm, bb, listS, stopV, lastG, numL;
+  LOCAL resL, doneV, t0, msV, famV;
+  IF modeV==1 THEN c4PtL:={}; c4Rounds:=0; c4Full:=0; END;
+  c4Rounds:=c4Rounds+1;
+  C4Title("CipherLab 4: Two Notes, One Fingerprint");
+  C4Frame();
+  C4DrawPts(0);
+  C4Bar({"","","","","",""},0);
+  listS:="";
+  FOR bb FROM 8 TO 36 STEP 2 DO listS:=listS+" "+C4Dig(bb); END;
+  stopV:=0;
+  FOR mm FROM 1 TO 3 DO
+    IF stopV==0 THEN
+      C4Note("Searching: "+C4MethodName(mm)+"...   Any key stops.");
+      IF c4PyOK<>0 THEN
+        c4Live:=1;
+        C4RunPy("7 "+C4Dig(mm)+" "+C4Dig(4*c4Limit)+" "+C4Dig(c4Limit)+" "+C4Dig(c4Rounds)+listS);
+        c4Live:=0;
+        IF SIZE(c4GotL)>0 THEN
+          lastG:=c4GotL(SIZE(c4GotL));
+          numL:=lastG(2);
+          IF numL(7)==2 THEN stopV:=1; END;
+          IF numL(7)==4 THEN c4Full:=1; END;
+        END;
+      END;
+      IF c4PyOK==0 THEN
+        // PPL makes the same searches, more slowly
+        bb:=8; doneV:=0;
+        WHILE bb<=36 AND doneV==0 DO
+          famV:=C4Fam(mm,bb,c4Rounds);
+          t0:=TICKS;
+          IF mm==1 THEN resL:=C4GivenP(famV,bb,4*c4Limit); END;
+          IF mm==2 THEN resL:=C4TableP(famV,bb,4*c4Limit); END;
+          IF mm==3 THEN resL:=C4WalkP(famV,bb,4*c4Limit); END;
+          msV:=TICKS-t0;
+          IF resL(4)==1 THEN
+            c4PtL(SIZE(c4PtL)+1):={mm,bb,resL(1),msV,resL(2),resL(3),c4Rounds};
+            C4PlotPt(mm,bb,resL(1));
+            IF msV>c4Limit THEN doneV:=1; END;
+          ELSE
+            doneV:=1;
+            IF resL(4)==2 THEN stopV:=1; END;
+            IF resL(4)==4 THEN c4Full:=1; END;
+          END;
+          bb:=bb+2;
+        END;
+      END;
+    END;
+  END;
+  C4Export();
+  RETURN stopV;
+END;
+
+// C4FitRow: one search's line of the Fit table.
+C4FitRow(mm, fitL, yy)
+BEGIN
+  TEXTOUT_P(C4MethodName(mm),4,yy,1,C4MethodCol(mm));
+  C4Right(C4Fmt(C4Count(mm)),176,yy,RGB(0,0,0));
+  IF fitL(1)<3 OR fitL(2)<=0 THEN
+    TEXTOUT_P("too few for a line",190,yy,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  C4Right(C4FmtD(fitL(2),4),222,yy,RGB(0,0,0));
+  C4Right(C4FmtD(0.30103/fitL(2),2)+" bits",280,yy,RGB(0,0,0));
+  C4Right(C4FmtD(fitL(4),3),316,yy,RGB(0,0,0));
+  RETURN 1;
+END;
+
+// C4FitDraw: the fitted lines in numbers, beside what theory says.
+C4FitDraw()
+BEGIN
+  LOCAL f1L, f2L, f3L, tcV, loV, hiV;
+  f1L:=C4FitOf(1); f2L:=C4FitOf(2); f3L:=C4FitOf(3);
+  TEXTOUT_P("The fitted lines",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("search",4,40,1,RGB(90,90,90));
+  C4Right("sizes",176,40,RGB(90,90,90));
+  C4Right("slope",222,40,RGB(90,90,90));
+  C4Right("x2 every",280,40,RGB(90,90,90));
+  C4Right("r^2",316,40,RGB(90,90,90));
+  C4FitRow(1,f1L,52);
+  C4FitRow(2,f2L,64);
+  C4FitRow(3,f3L,76);
+  TEXTOUT_P("Least squares on log10(fingerprints), as in Volume I.",4,90,1,RGB(90,90,90));
+  TEXTOUT_P("In theory: 2^b to match a given note, slope 0.3010,",4,104,1,RGB(0,0,0));
+  TEXTOUT_P("and 1.25 x 2^(b/2) for any two alike, slope 0.1505.",4,116,1,RGB(0,0,0));
+  // two alike: the interval for the walk's slope. The table's line runs
+  // a little low, because a search that fills the table leaves no point
+  // on the chart, so its interval would miss more often than one time
+  // in 20 (dev\c4_studies.py, the study called sim).
+  IF f3L(1)>=4 THEN
+    tcV:=STUDENT_ICDF(f3L(1)-2,0.975);
+    loV:=f3L(2)-tcV*f3L(6);
+    hiV:=f3L(2)+tcV*f3L(6);
+    TEXTOUT_P("The walk: 95% interval for its slope "+C4FmtD(loV,4)+" to "+C4FmtD(hiV,4)+".",4,132,1,RGB(0,0,0));
+    IF loV<=0.150515 AND hiV>=0.150515 THEN
+      TEXTOUT_P("The theory's 0.1505 is inside it.",4,144,1,RGB(0,110,0));
+    ELSE
+      // a seventh round cannot be added
+      IF c4Rounds<6 THEN
+        TEXTOUT_P("Theory's 0.1505 is outside. One interval in 20 misses. Add a round.",4,144,1,RGB(190,0,0));
+      ELSE
+        TEXTOUT_P("Theory's 0.1505 is outside. One interval in 20 misses.",4,144,1,RGB(190,0,0));
+      END;
+    END;
+  ELSE
+    TEXTOUT_P("Too few sizes yet for an interval. Press Run.",4,132,1,RGB(90,90,90));
+  END;
+  TEXTOUT_P("One more bit of fingerprint doubles the work to match a",4,160,1,RGB(0,0,0));
+  TEXTOUT_P("given note, but multiplies the work for two alike by 1.41.",4,172,1,RGB(0,0,0));
+  IF c4Full==1 THEN
+    TEXTOUT_P("The table stopped at 20,000 notes: memory, not time.",4,188,1,C4MethodCol(2));
+  END;
+END;
+
+// C4Lead: how many bits two fingerprints share from the left, before
+// the first bit that differs.
+C4Lead(aL, bL)
+BEGIN
+  LOCAL kk, xV, leadV, topV;
+  leadV:=0;
+  FOR kk FROM 1 TO 8 DO
+    xV:=BITXOR(aL(kk),bL(kk));
+    IF xV==0 THEN
+      leadV:=leadV+32;
+    ELSE
+      topV:=2147483648;
+      WHILE xV<topV DO
+        leadV:=leadV+1;
+        topV:=topV/2;
+      END;
+      RETURN leadV;
+    END;
+  END;
+  RETURN leadV;
+END;
+
+// C4BestNo: which finished search has the pair most worth showing:
+// the most bits among the searches for two alike (the walk's, when
+// both got there); failing those, among the matches to a given note.
+// 0 when there is none.
+C4BestNo()
+BEGIN
+  LOCAL kk, oneP, bestV, bestK, scoreV;
+  bestV:=-99999; bestK:=0;
+  FOR kk FROM 1 TO SIZE(c4PtL) DO
+    oneP:=c4PtL(kk);
+    scoreV:=oneP(2)*10+oneP(1);
+    IF oneP(1)==1 THEN scoreV:=scoreV-1000; END;
+    IF scoreV>bestV THEN bestV:=scoreV; bestK:=kk; END;
+  END;
+  RETURN bestK;
+END;
+
+// C4PairDraw: two notes whose short fingerprints are the same.
+C4PairDraw(ptNo)
+BEGIN
+  LOCAL oneP, famV, bb, s1S, s2S, w1L;
+  LOCAL w2L, leadV, difV;
+  oneP:=c4PtL(ptNo);
+  bb:=oneP(2);
+  famV:=C4Fam(oneP(1),bb,oneP(7));
+  s1S:=C4NoteS(famV,oneP(5));
+  s2S:=C4NoteS(famV,oneP(6));
+  c4TraceBlk:=0;
+  w1L:=C4Sha(ASC(s1S));
+  w2L:=C4Sha(ASC(s2S));
+  C4_Pair:={bb,oneP(5),oneP(6),famV};
+  leadV:=C4Lead(w1L,w2L);
+  difV:=C4Differ(w1L,w2L);
+  TEXTOUT_P(C4MethodCap(oneP(1))+": "+C4Plural(oneP(3)," fingerprint"),4,20,1,C4MethodCol(oneP(1)));
+  TEXTOUT_P(s1S,4,33,1,RGB(0,0,0));
+  TEXTOUT_P(s2S,4,45,1,RGB(0,0,0));
+  TEXTOUT_P("the first note",8,60,1,RGB(90,90,90));
+  TEXTOUT_P("the second note",114,60,1,RGB(90,90,90));
+  TEXTOUT_P("green: they agree",220,60,1,RGB(0,110,0));
+  C4SealPic(w1L,8,73,5,RGB(74,29,79));
+  C4SealPic(w2L,114,73,5,RGB(74,29,79));
+  C4DiffPic(w1L,w2L,220,73,5,leadV);
+  IF leadV>=bb THEN
+    TEXTOUT_P("The first "+C4Fmt(leadV)+" bits agree.",4,157,2,RGB(0,110,0));
+    TEXTOUT_P("Of the other "+C4Fmt(256-leadV)+" bits, "+C4Fmt(difV)+" differ: about half, as for any",4,174,1,RGB(0,0,0));
+    TEXTOUT_P("two messages. Cut to "+C4Fmt(bb)+" bits, these two are the same.",4,186,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("These two do NOT agree in "+C4Fmt(bb)+" bits.",4,157,2,RGB(190,0,0));
+  END;
+  RETURN leadV;
+END;
+
+// C4ReachDraw: the two straight lines stretched to real sizes.
+C4ReachDraw()
+BEGIN
+  LOCAL kk, sizeL, bitsV, yy, rateV, lgR;
+  LOCAL nameL;
+  sizeL:={32,64,128,160,256};
+  nameL:={"","","MD5","SHA-1","SHA-256"};
+  rateV:=C4Rate();
+  TEXTOUT_P("How long must a fingerprint be?",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("bits",4,40,1,RGB(90,90,90));
+  TEXTOUT_P("to match a given one",84,40,1,C4MethodCol(1));
+  TEXTOUT_P("to find any two alike",206,40,1,C4MethodCol(3));
+  lgR:=0;
+  IF rateV>0 THEN lgR:=LOG(rateV); END;
+  FOR kk FROM 1 TO 5 DO
+    bitsV:=sizeL(kk);
+    yy:=52+(kk-1)*12;
+    TEXTOUT_P(C4Fmt(bitsV)+"  "+nameL(kk),4,yy,1,RGB(0,0,0));
+    IF rateV>0 THEN
+      TEXTOUT_P(C4Span(bitsV*0.30103-lgR),84,yy,1,RGB(0,0,0));
+      TEXTOUT_P(C4Span(0.0981+bitsV*0.150515-lgR),206,yy,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P(C4Big(bitsV*0.30103),84,yy,1,RGB(0,0,0));
+      TEXTOUT_P(C4Big(0.0981+bitsV*0.150515),206,yy,1,RGB(0,0,0));
+    END;
+  END;
+  IF rateV>0 THEN
+    TEXTOUT_P("At this calculator's "+C4Big(lgR)+" fingerprints a second.",4,114,1,RGB(90,90,90));
+  ELSE
+    TEXTOUT_P("Fingerprints needed. Run the searches to see them as time.",4,114,1,RGB(90,90,90));
+  END;
+  TEXTOUT_P("Two files alike were made for MD5 in 2004 and for SHA-1",4,130,1,RGB(0,0,0));
+  TEXTOUT_P("in 2017. Weak spots in their mixing let it be done with",4,142,1,RGB(0,0,0));
+  TEXTOUT_P("far less work than this table says. For SHA-1 it still",4,154,1,RGB(0,0,0));
+  TEXTOUT_P("took about 2^63 fingerprints.",4,166,1,RGB(0,0,0));
+  TEXTOUT_P("SHA-256: no weak spot is known, and no two messages alike.",4,182,1,RGB(74,29,79));
+  RETURN rateV;
+END;
+
+C4NotesScr()
+BEGIN
+  LOCAL act, viewNo, pick, goV, ptNo, limL;
+  LOCAL oneP;
+  act:=0; viewNo:=1; ptNo:=0;
+  limL:={1000,5000,20000};
+  WHILE act<>6 DO
+    C4Title("CipherLab 4: Two Notes, One Fingerprint");
+    IF viewNo==1 THEN
+      C4Frame();
+      C4DrawPts(1);
+      C4ChartNote();
+    END;
+    IF viewNo==2 THEN
+      C4FitDraw();
+      C4Note("Counts do not depend on the machine. Reach stretches them.");
+    END;
+    IF viewNo==3 THEN
+      IF SIZE(c4PtL)==0 THEN
+        TEXTOUT_P("No pair yet. Press Run.",4,36,1,RGB(90,90,90));
+        C4Note("Run looks for notes whose short fingerprints are the same.");
+      ELSE
+        IF ptNo<1 OR ptNo>SIZE(c4PtL) THEN ptNo:=C4BestNo(); END;
+        C4PairDraw(ptNo);
+        oneP:=c4PtL(ptNo);
+        C4Note("Pair "+C4Fmt(ptNo)+" of "+C4Fmt(SIZE(c4PtL))+": "+C4Fmt(oneP(2))+" bits, round "+C4Fmt(oneP(7))+". Left, Right: the others.");
+      END;
+    END;
+    IF viewNo==4 THEN
+      C4ReachDraw();
+      C4Note("Stretching a line this far is a rough guide, as in Part 3.");
+    END;
+    C4Bar({"Run","Chart","Fit","Pair","Reach","Exit"},viewNo+1);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      pick:=0;
+      CHOOSE(pick,"How Long For One Size?","1 second, and start over","5 seconds, and start over","20 seconds, and start over","Add a round of new notes");
+      goV:=0;
+      IF pick>=1 AND pick<=3 THEN
+        c4Limit:=limL(pick);
+        goV:=2;
+      END;
+      IF pick==4 THEN
+        goV:=1;
+        IF SIZE(c4PtL)==0 THEN goV:=2; END;
+        IF c4Rounds>=6 THEN
+          MSGBOX("Six rounds of notes are on the chart, and that is as many as it holds. Start over to clear it.");
+          goV:=0;
+        END;
+      END;
+      IF goV>0 THEN
+        viewNo:=1;
+        ptNo:=0;
+        C4SeriesRun(goV-1);
+      END;
+    END;
+    IF viewNo==3 AND SIZE(c4PtL)>0 THEN
+      IF act==107 THEN
+        ptNo:=ptNo-1;
+        IF ptNo<1 THEN ptNo:=SIZE(c4PtL); END;
+      END;
+      IF act==108 THEN
+        ptNo:=ptNo+1;
+        IF ptNo>SIZE(c4PtL) THEN ptNo:=1; END;
+      END;
+    END;
+    IF act>=2 AND act<=5 THEN viewNo:=act-1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: seal and check a file.
+
+// C4Tamper: someone changes one character of the file, and tries not
+// to be seen: a letter becomes the next letter, a digit the next
+// digit. What was done stays in c4TamL: {which character, its code,
+// the code it became}.
+C4Tamper()
+BEGIN
+  LOCAL cdL, nCh, posV, oldV, newV, tries;
+  LOCAL goodV;
+  cdL:=C4Codes(c4FileS);
+  nCh:=SIZE(cdL);
+  IF nCh<1 THEN RETURN 0; END;
+  tries:=0; goodV:=0;
+  REPEAT
+    posV:=RANDINT(1,nCh);
+    oldV:=cdL(posV);
+    tries:=tries+1;
+    goodV:=0;
+    IF oldV>=65 AND oldV<=90 THEN goodV:=1; END;
+    IF oldV>=97 AND oldV<=122 THEN goodV:=1; END;
+    IF oldV>=48 AND oldV<=57 THEN goodV:=1; END;
+  UNTIL goodV==1 OR tries>=40;
+  newV:=32+((oldV-32+1) MOD 95);
+  IF oldV>=65 AND oldV<=90 THEN newV:=65+((oldV-65+1) MOD 26); END;
+  IF oldV>=97 AND oldV<=122 THEN newV:=97+((oldV-97+1) MOD 26); END;
+  IF oldV>=48 AND oldV<=57 THEN newV:=48+((oldV-48+1) MOD 10); END;
+  cdL(posV):=newV;
+  c4FileS:=CHAR(cdL);
+  c4TamL:={posV,oldV,newV};
+  c4Checked:=0;
+  RETURN 1;
+END;
+
+C4SealScr()
+BEGIN
+  LOCAL act, topLn, lineL, nowL, sealL, difV;
+  LOCAL cdL, txtS, okIn, nLn;
+  act:=0; topLn:=1;
+  WHILE act<>6 DO
+    cdL:=C4Codes(c4FileS);
+    lineL:=C4Lines(cdL,300);
+    nLn:=SIZE(lineL);
+    topLn:=MAX(1,MIN(topLn,nLn-4));
+    sealL:=C4UnHex(C4_Seal);
+    difV:=-1;
+    C4Title("CipherLab 4: Seal and Check a File");
+    TEXTOUT_P("The file: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
+    C4Box(lineL,topLn,31,5,RGB(0,0,0));
+    IF SIZE(sealL)==8 THEN
+      TEXTOUT_P("The seal: its fingerprint when it was sealed",4,100,1,RGB(74,29,79));
+      C4HexBox(sealL,111,RGB(74,29,79));
+    ELSE
+      TEXTOUT_P("No seal yet. Seal takes the file's fingerprint and keeps it.",4,100,1,RGB(90,90,90));
+    END;
+    IF c4Checked==1 AND SIZE(sealL)==8 THEN
+      c4TraceBlk:=0;
+      nowL:=C4Sha(cdL);
+      difV:=C4Differ(sealL,nowL);
+      TEXTOUT_P("The file's fingerprint now",4,144,1,RGB(74,29,79));
+      IF difV==0 THEN
+        C4HexBox(nowL,155,RGB(0,110,0));
+        TEXTOUT_P("The seal matches: not one bit differs.",4,185,2,RGB(0,110,0));
+      ELSE
+        C4HexBox(nowL,155,RGB(190,0,0));
+        TEXTOUT_P("NO match: "+C4Fmt(difV)+" of the 256 bits differ.",4,185,2,RGB(190,0,0));
+      END;
+    END;
+    IF SIZE(sealL)<>8 THEN
+      C4Note("Seal first. Then Tamper changes one character somewhere.");
+    ELSE
+      IF difV<0 THEN
+        IF SIZE(c4TamL)==3 THEN
+          C4Note("One character was changed. Can you see where? Press Check.");
+        ELSE
+          C4Note("Sealed. Tamper changes one character; Edit, what you like.");
+        END;
+      END;
+      IF difV==0 THEN C4Note("Unchanged since it was sealed."); END;
+      IF difV>0 THEN
+        IF SIZE(c4TamL)==3 THEN
+          C4Note("Character "+C4Fmt(c4TamL(1))+" was changed: "+C4CharName(c4TamL(2))+" became "+C4CharName(c4TamL(3))+". Undo restores.");
+        ELSE
+          C4Note("This is not the file that was sealed. Undo restores it.");
+        END;
+      END;
+    END;
+    C4Bar({"Seal","Tamper","Undo","Check","Edit","Exit"},0);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      c4TraceBlk:=0;
+      C4_Seal:=C4Hex(C4Sha(cdL));
+      c4SealS:=c4FileS;
+      c4Checked:=0; c4TamL:={};
+    END;
+    IF act==2 THEN
+      IF SIZE(sealL)==8 THEN
+        C4Tamper();
+      ELSE
+        MSGBOX("Seal the file first: press Seal.");
+      END;
+    END;
+    IF act==3 THEN
+      IF SIZE(sealL)==8 THEN
+        c4FileS:=c4SealS;
+        c4Checked:=0; c4TamL:={};
+      END;
+    END;
+    IF act==4 THEN
+      IF SIZE(sealL)==8 THEN
+        c4Checked:=1;
+      ELSE
+        MSGBOX("There is no seal to check against. Press Seal first.");
+      END;
+    END;
+    IF act==5 THEN
+      txtS:=c4FileS;
+      okIn:=INPUT({{txtS,[2]}},"Edit the File",{"File: "},{"Change it as you like"});
+      IF okIn<>0 THEN
+        txtS:=C4Clean(txtS);
+        IF DIM(txtS)==0 THEN
+          MSGBOX("The file needs at least one character.");
+        ELSE
+          c4FileS:=txtS;
+          c4Checked:=0; c4TamL:={};
+        END;
+      END;
+    END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn+5<=nLn THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: sign it.
+
+// C4PickKey: chooses the signing key. Returns 1 if it changed.
+C4PickKey()
+BEGIN
+  LOCAL pick, okV;
+  pick:=0;
+  CHOOSE(pick,"The Signing Key","The check key (320 bits)","A new key of 320 bits","A new key of 512 bits","The key made in Part 2");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==4 THEN RETURN C4UsePart2(); END;
+  C4Busy("Making the signing key...");
+  okV:=0;
+  IF pick==1 THEN okV:=C4MakeKey(320,1); END;
+  IF pick==2 THEN okV:=C4MakeKey(320,0); END;
+  IF pick==3 THEN okV:=C4MakeKey(512,0); END;
+  IF okV==0 THEN
+    MSGBOX("No key was made. The key from before is still in use.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+C4SignScr()
+BEGIN
+  LOCAL act, cdL, hL, verL, stateV, baseS;
+  LOCAL chgL, tNo, baseL, pyS, keyS;
+  IF c4CasOK==0 THEN
+    MSGBOX("Signing needs the CAS for its large whole numbers, and the CAS did not answer.");
+    RETURN 0;
+  END;
+  IF c4KeyBits==0 THEN
+    C4Title("CipherLab 4: Sign It");
+    C4Busy("Making the signing key...");
+    IF C4MakeKey(320,1)==0 THEN
+      MSGBOX("No signing key could be made.");
+      RETURN 0;
+    END;
+  END;
+  act:=0; stateV:=0; tNo:=0; pyS:="";
+  WHILE act<>6 DO
+    cdL:=C4Codes(c4HandS);
+    c4TraceBlk:=0;
+    hL:=C4Sha(cdL);
+    baseS:=C4_Text;
+    IF c4SigFor<>"" THEN baseS:=c4SigFor; END;
+    C4Title("CipherLab 4: Sign It");
+    TEXTOUT_P("The message in hand: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
+    C4Box(C4Lines(cdL,300),1,31,2,RGB(0,0,0));
+    TEXTOUT_P("Its fingerprint: the number h that gets signed",4,62,1,RGB(74,29,79));
+    C4HexBox(hL,73,RGB(150,0,0));
+    IF C4AllDigits(C4_Sig)==1 THEN
+      TEXTOUT_P("The signature s = h^d mod n: "+C4Fmt(DIM(C4_Sig))+" digits",4,106,1,RGB(74,29,79));
+      C4NumBox(C4_Sig,117,2,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("Not signed yet. Sign raises h to the private power d.",4,106,1,RGB(90,90,90));
+    END;
+    IF stateV==1 THEN TEXTOUT_P("The signature holds.",4,150,2,RGB(0,110,0)); END;
+    IF stateV==2 THEN TEXTOUT_P("The signature does NOT hold.",4,150,2,RGB(190,0,0)); END;
+    IF pyS<>"" THEN TEXTOUT_P(pyS,190,153,1,RGB(0,90,200)); END;
+    TEXTOUT_P("Anyone can check it: s^65537 mod n must give h back.",4,170,1,RGB(0,0,0));
+    TEXTOUT_P("Only the holder of the private d could have made that s.",4,182,1,RGB(0,0,0));
+    keyS:=C4KeyName()+": "+C4Fmt(c4KeyBits)+" bits.";
+    IF C4AllDigits(C4_Sig)==1 THEN
+      IF c4SignMs<1 THEN
+        keyS:=keyS+"  Signing took under 1 ms.";
+      ELSE
+        keyS:=keyS+"  Signing took "+C4MsF(c4SignMs)+".";
+      END;
+    END;
+    C4Note(keyS);
+    IF c4HandS==baseS THEN
+      C4Bar({"Key","Sign","Tamper","Check","Python","Exit"},0);
+    ELSE
+      C4Bar({"Key","Sign","Undo","Check","Python","Exit"},0);
+    END;
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C4PickKey()==1 THEN stateV:=0; pyS:=""; END;
+    END;
+    IF act==2 THEN
+      C4Note("Signing...");
+      C4Sign();
+      stateV:=0; pyS:=""; tNo:=0;
+    END;
+    IF act==3 THEN
+      IF c4HandS==baseS THEN
+        baseL:=C4Codes(baseS);
+        tNo:=tNo+1;
+        IF tNo>94*SIZE(baseL) THEN tNo:=1; END;
+        chgL:=C4ChangeOf(baseL,tNo);
+        baseL(chgL(1)):=chgL(3);
+        c4HandS:=CHAR(baseL);
+      ELSE
+        c4HandS:=baseS;
+      END;
+      stateV:=0; pyS:="";
+    END;
+    IF act==4 OR act==5 THEN
+      IF C4AllDigits(C4_Sig)==0 THEN
+        MSGBOX("There is no signature to check yet. Press Sign first.");
+      ELSE
+        C4_Hand:=c4HandS;
+        IF act==4 THEN
+          verL:=C4Verify();
+          stateV:=2-verL(1);
+        ELSE
+          C4Note("Python checks it...");
+          C4RunPy("8");
+          pyS:="Python did not answer.";
+          IF c4PyOK==1 THEN
+            verL:=c4GotL(1);
+            verL:=verL(2);
+            pyS:="Python: it does NOT hold.";
+            IF verL(1)==1 THEN pyS:="Python: it holds."; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// About seals: pages of plain explanation.
+C4About()
+BEGIN
+  LOCAL pagesL, pgNo, nPg, act, oneP, kk;
+  pagesL:={
+   {"What a fingerprint is",
+    "A fingerprint (a hash) is a short number worked",
+    "out from a message of any length. This Lab uses",
+    "SHA-256: 256 bits, written as 64 hex digits.",
+    "The same message always gives the same",
+    "fingerprint. Change one letter and the",
+    "fingerprint changes completely.",
+    "The only known way back from a fingerprint to",
+    "its message is to try messages. Nobody has found",
+    "two messages with the same SHA-256 fingerprint.",
+    "This Lab teaches. For real evidence, use tools",
+    "made and tested for that work."},
+   {"A Fair Warning",
+    "The fingerprint here, SHA-256, is a public",
+    "standard, and the birthday problem behind the",
+    "searches is from 1939. The short fingerprints",
+    "that this Lab breaks are cut short on purpose.",
+    "MD5 (2004) and SHA-1 (2017) were broken in",
+    "public, and the papers are open to all.",
+    "This Lab does not crack passwords or get into",
+    "any computer, phone or account. Use it on",
+    "your own files and messages, to learn. For",
+    "real evidence or signatures, use tools made",
+    "and tested for that work."},
+   {"How the mixing goes",
+    "The message's bytes are padded: a byte 80, then",
+    "zeros, then the length. That makes whole blocks",
+    "of 64 bytes: 16 words of 32 bits each.",
+    "Eight words of 32 bits hold the work. For each",
+    "block, 64 rounds stir one word at a time into",
+    "the eight, with turns, shifts, ANDs, XORs and",
+    "sums that drop any carry past 32 bits.",
+    "The starting words and the 64 round constants",
+    "come from the square roots and cube roots of",
+    "the first primes: numbers nobody could have",
+    "picked to hide a trick in."},
+   {"Three ways, one answer",
+    "Check works the fingerprint out three times.",
+    "PPL does the rounds as the program lists them.",
+    "Python does the same rounds, many times faster.",
+    "Python's built-in SHA-256 is machine code,",
+    "faster again by a wide margin.",
+    "All three must agree to the last bit. Each is",
+    "also tried on the message abc, whose",
+    "fingerprint NIST publishes as an example for",
+    "the standard (FIPS 180-4).",
+    "A program that matches a published answer has",
+    "earned some trust for the rest."},
+   {"One letter changed",
+    "Change one letter and look at the two seals.",
+    "They share no pattern: each of the 256 bits",
+    "flips or stays, as a fair coin would decide.",
+    "Rounds shows why. The changed letter enters in",
+    "one round and touches a few bits. Every round",
+    "after that spreads the difference, and within",
+    "about six rounds half the working bits differ.",
+    "This is called the avalanche (Feistel, 1973).",
+    "A good fingerprint flips each bit with chance",
+    "one half, whatever is changed (Webster and",
+    "Tavares, 1986)."},
+   {"A thousand changes: the bell curve",
+    "If each bit flips like a fair coin, the number",
+    "that flip is binomial: 256 trials with p = 0.5.",
+    "Its mean is 128, and its SD is the square root",
+    "of 256 x 0.5 x 0.5, which is 8.",
+    "With 256 trials the binomial is very close to",
+    "a normal curve. About 96% of changes should",
+    "flip from 112 to 144 bits: within 2 SD.",
+    "The chart sets the counts under that curve.",
+    "It is the Central Limit Theorem of Volume I,",
+    "found inside a machine that was built for",
+    "another purpose."},
+   {"Testing the fit",
+    "Tests asks whether the counts could be coins.",
+    "The z test compares the mean with 128, using",
+    "the known SD of 8:",
+    "   z = (mean - 128) / (8 / sqrt(n)).",
+    "The chi-square test sets the counts in nine",
+    "classes beside what coins give, on 8 degrees",
+    "of freedom.",
+    "A small P-value would be evidence against",
+    "coins. But one test in 20 falls below 0.05 by",
+    "chance alone, so one small P proves nothing.",
+    "Press More, or try another message."},
+   {"256 bits, each on trial",
+    "Bits looks at every bit of the fingerprint by",
+    "itself. In n changes a fair bit flips n/2",
+    "times, give or take 1.96 x sqrt(n) / 2.",
+    "With 256 bits on trial at once, about 13 land",
+    "outside that band by chance alone.",
+    "That is the trap of many tests: look at enough",
+    "things, and some will look unusual.",
+    "The fair question is whether more are outside",
+    "than chance predicts.",
+    "Books on research methods call this the",
+    "problem of multiple comparisons."},
+   {"The birthday surprise",
+    "With 23 people in a room, the chance that two",
+    "share a birthday is just over one half.",
+    "The reason: 23 people make 253 pairs, and each",
+    "pair has 1 chance in 365.",
+    "With N possible days, an even chance takes",
+    "about 1.18 x sqrt(N) people.",
+    "A fingerprint of b bits has N = 2^b values. So",
+    "about 1.18 x 2^(b/2) messages give an even",
+    "chance of two with the same fingerprint: far",
+    "fewer than 2^b.",
+    "(von Mises, 1939, was the first to print it.)"},
+   {"Two notes, one fingerprint",
+    "Suppose a fingerprint kept only its first b",
+    "bits. Two attacks are tried on it here.",
+    "To match a GIVEN note takes about 2^b tries:",
+    "each try has 1 chance in 2^b.",
+    "To find ANY two notes alike takes only about",
+    "1.25 x 2^(b/2): the birthday surprise.",
+    "On a log scale both are straight lines, and",
+    "the second has half the slope of the first.",
+    "So b bits of fingerprint give b bits of safety",
+    "against the first attack, and only b/2 against",
+    "the second (Yuval, 1979)."},
+   {"The table and the walk",
+    "Two ways to find two alike. The table keeps",
+    "every fingerprint seen and looks each new one",
+    "up. It takes the fewest fingerprints, but this",
+    "calculator's memory holds only 20,000 notes.",
+    "The walk needs no table. Each fingerprint",
+    "names the next note, so sooner or later the",
+    "walk runs into itself. A slow walker and a",
+    "fast one find where, as in Part 3.",
+    "It takes about three and a half times the",
+    "fingerprints and almost no memory, which is",
+    "why real searches walk."},
+   {"The fitted lines",
+    "Fit puts a least-squares line through each",
+    "search's points, as in Volume I. The slope",
+    "says how fast the work grows: 0.3010 doubles",
+    "it with every bit, 0.1505 with every two bits.",
+    "The interval is the walk's. Nineteen times in",
+    "twenty, such an interval holds the true slope.",
+    "A search that fills the table, or runs past four",
+    "times the limit, leaves no point. So only the",
+    "luckier searches are on the chart at the largest",
+    "sizes, and the table's line runs a little low.",
+    "That is why the interval is not the table's."},
+   {"How long must a fingerprint be?",
+    "Reach stretches the two lines to real sizes.",
+    "MD5 has 128 bits. For two alike, 2^64 is within",
+    "reach of a large effort, and in 2004 a weak",
+    "spot in its mixing gave two files alike with",
+    "far less work (Wang and Yu, 2005).",
+    "SHA-1 has 160 bits. In 2017 two PDF files with",
+    "one SHA-1 fingerprint were shown, after about",
+    "2^63 fingerprints (Stevens et al., 2017).",
+    "SHA-256 leaves 128 bits of safety against two",
+    "alike. No weak spot in it is known."},
+   {"Sealing evidence",
+    "An examiner who seizes a drive takes its",
+    "fingerprint at once and writes it in the",
+    "record. That is the seal.",
+    "Years later anyone can take the fingerprint",
+    "again. If it matches, not one bit of the",
+    "drive has changed. If one letter differs, the",
+    "seal does not match.",
+    "A seal cannot say what changed, or where. It",
+    "says only that something did.",
+    "Seal and Check lets you seal a file, change",
+    "it, and check it."},
+   {"Signing",
+    "A seal proves a file is unchanged only if the",
+    "seal itself is safe. A signature sees to that.",
+    "The signer takes the fingerprint h and raises",
+    "it to the private power d: s = h^d mod n.",
+    "Anyone can undo that with the public key:",
+    "s^e mod n must give h back. Only the holder of",
+    "d could have made s (Diffie and Hellman, 1976;",
+    "Rivest, Shamir and Adleman, 1978).",
+    "The short fingerprint is signed, not the long",
+    "file, so signing takes a moment however long",
+    "the file is."},
+   {"What this Lab leaves out",
+    "Real tools take the fingerprint of a whole",
+    "drive in machine code, as fast as it reads.",
+    "Real signatures pad the fingerprint in a set",
+    "way before signing (RSA-PSS), and use keys of",
+    "2,048 bits or more. This Lab signs the bare",
+    "fingerprint, which is not safe.",
+    "Passwords need slow fingerprints with salt:",
+    "another subject.",
+    "A large quantum computer would break today's",
+    "signatures (Part 3). Fingerprints are expected",
+    "to hold up far better."},
+   {"Things to try",
+    "Change One Letter: press Next twenty times and",
+    "write down the flips. What is their mean?",
+    "A Thousand Changes with the two sentences: the",
+    "chi-square P is under 0.05. Is the fingerprint",
+    "broken? Press More three times and look again.",
+    "Put C4_Flips in the Statistics 1Var app and",
+    "draw its histogram and its box plot.",
+    "Two Notes: add rounds. Which search scatters",
+    "most? Put C4_X3 and C4_Y3 in Statistics 2Var:",
+    "does its line agree with Fit?",
+    "Sign a message. Tamper. Check."},
+   {"Where this goes next",
+    "Part 5, the finale of CipherLab. The",
+    "calculator draws a QR code, a phone reads it,",
+    "and the CipherLab web page opens the message.",
+    "",
+    "Each part stands alone:",
+    "1. Old codes, broken by counting letters.",
+    "2. A modern lock, built from two primes.",
+    "3. The attack on that lock.",
+    "4. Seals and signatures.",
+    "5. The finale: the message leaves the",
+    "   calculator."},
+   {"For Further Information",
+    "Singh, The Code Book (1999)",
+    "Menezes, van Oorschot and Vanstone, Handbook",
+    "  of Applied Cryptography (1996), free online",
+    "Ferguson, Schneier and Kohno, Cryptography",
+    "  Engineering (2010)",
+    "Stinson and Paterson, Cryptography: Theory",
+    "  and Practice (4th ed., 2018)",
+    "Katz and Lindell, Introduction to Modern",
+    "  Cryptography (3rd ed., 2020)",
+    "Full details: the notes and the web page."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    C4Title("About Seals ("+C4Fmt(pgNo)+" of "+C4Fmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    C4Bar({"Back","Next","","","","Exit"},0);
+    act:=C4Wait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CipherLab4_Claude()
+BEGIN
+  LOCAL pickNo, kk, nameL;
+  IF C4Init()==0 THEN
+    MSGBOX("CipherLab 4 tests itself as it starts, and the test failed: the fingerprint of abc came out wrong on this calculator.");
+    RETURN 0;
+  END;
+  C4Splash();
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CipherLab 4: Seals","Choose the message","The fingerprint","Change one letter","A thousand changes","The birthday surprise","Two notes, one fingerprint","Seal and check a file","Sign it","About seals","Exit");
+    IF pickNo==1 THEN
+      IF C4PickText()==1 THEN C4Splash(); END;
+    END;
+    IF pickNo==2 THEN C4PrintScr(); END;
+    IF pickNo==3 THEN C4ChangeScr(); END;
+    IF pickNo==4 THEN C4ThousandScr(); END;
+    IF pickNo==5 THEN C4RoomScr(); END;
+    IF pickNo==6 THEN C4NotesScr(); END;
+    IF pickNo==7 THEN C4SealScr(); END;
+    IF pickNo==8 THEN C4SignScr(); END;
+    IF pickNo==9 THEN C4About(); END;
+    IF pickNo==10 THEN pickNo:=0; END;
+  END;
+  // leave the CAS as it was found
+  nameL:={"c4zp","c4zq","c4zn","c4zf","c4zd","c4zh","c4zs","c4zv"};
+  FOR kk FROM 1 TO SIZE(nameL) DO
+    C4Cas("purge("+nameL(kk)+")");
+  END;
+  RETURN C4_Print;
+END;
