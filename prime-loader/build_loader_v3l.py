@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""build_loader_v3k.py -- assembles PrimeLoader_v3k.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3l.py -- assembles PrimeLoader_v3l.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3k.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3l.py PACK.zip [OUT.html] [--kit PATH]
+v3l (20 Dec 2026, round 95): v3k's page built from starter pack v44, in which ExhibitLab beta ver01 is DrugSampLab
+beta ver02; RENAMED puts ExhibitLab's and SeizureLab's names into DrugSampLab's older names (verify/round95/make_v3l.py).
 v3k (19 Dec 2026, round 93): v3j's page built from starter pack v43, in which ErrorRate is beta ver03; nothing
 else changed (verify/round93/make_v3k.py).
 v3j (18 Dec 2026): THE MATH LABS.  The page also carries the twelve Math Labs of math-theory-claude/ (ten unsolved
@@ -270,7 +272,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3k.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3l.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -304,7 +306,7 @@ PROGRAMS = {
   'SampDist':     ('SampDist.hpprgm', 'v2.3j', 'The sampling distribution of the mean', 'SampDist'),
   'SampleLab':    ('SampleLab.hpprgm', 'beta ver01', 'Random samples, random assignment, and data made up from a model', 'SampleLab'),
   'ScatterLab':   ('ScatterLab.hpprgm', 'beta 2j', 'Build a scatterplot on the touch screen, and fit the line', 'ScatterLab'),
-  'ExhibitLab':   ('ExhibitLab.hpprgm', 'beta 1g', 'How many units of a drug seizure to test?', 'ExhibitLab'),
+  'DrugSampLab':  ('DrugSampLab.hpprgm', 'beta ver02', 'How many units of a drug seizure to test?', 'DrugSampLab'),   # v3l: was ExhibitLab
   'StatDist':     ('StatDist.hpprgm', 'v2.7l', '27 distributions, each a plot you can touch', 'StatDist'),
   'StudRange':    ('StudRange.hpprgm', 'beta 15m', "Tukey's q, the studentized range", 'StudRange'),
   'SurvLab':      ('SurvLab.hpprgm', 'beta 1f', 'Time to an event: survival curves', 'SurvLab'),
@@ -369,6 +371,13 @@ for _k in sorted(PROGRAMS):
     assert PROGRAMS[_k][0] == _k + _ext and _ext in ('.hpprgm', '.hpappdir'), _k
     _ver = _label(_k, 'programs')
     PROGRAMS[_k] = (CALC[_k] + _ext, _ver) + PROGRAMS[_k][2:]
+# v3l (round 95): a program that had another name.  Its older copies on a calculator may carry the old name, plain or
+# labelled, and they hold its routines under the same names, so they go into its OLDER list too.  DrugSampLab beta
+# ver02 is ExhibitLab beta ver01 (Roger's name for it, 20 Dec 2026), which was SeizureLab until beta 1d (4 Nov 2026).
+# The old names go oldest first, as a program's own older names do, so that the last is the newest.
+RENAMED = {'DrugSampLab': ['SeizureLab', 'ExhibitLab', 'ExhibitLab_beta_ver01']}
+for _k in RENAMED:
+    OLDER[_k] = OLDER[_k] + RENAMED[_k]
 
 # v3i (round 88): a program that was an app until some version.  CentralLimit was an app, built on Statistics 1Var, under
 # its plain name and as beta ver01 to beta ver04, and is an ordinary program from beta ver05 (Roger, 15 Dec 2026: an app
@@ -405,7 +414,7 @@ VOLUMES = [
                          'TDist3D', 'TestChooser', 'TTestLabG']),
   ('II',  'research methods', ['AgreeLab', 'CheckLab', 'ConfoundLab', 'DesignChooser', 'GraphLab', 'HotSpotLab', 'MeasureLab',
                                'NetworkLab', 'RateLab', 'RRLab', 'RTMLab', 'SeriesLab']),
-  ('III', 'applied statistics', ['BenfordLab', 'DNAMixLR', 'ErrorRate', 'ExhibitLab', 'FDAES', 'FinanceLab', 'GlassLab',
+  ('III', 'applied statistics', ['BenfordLab', 'DNAMixLR', 'DrugSampLab', 'ErrorRate', 'FDAES', 'FinanceLab', 'GlassLab',
                                  'IDLab', 'LineupLab', 'LRLab', 'MetaLab', 'NetLab', 'ProfileLab', 'RiskLab', 'SurvLab',
                                  'TippettLab', 'TTestLab']),
   ('IV',  'advanced statistics', ['BayesLab', 'BiNorm3D', 'BurrLab', 'EpiStats', 'OCLab', 'RegressLab', 'StudRange',
@@ -632,11 +641,11 @@ catalog = {
            for k in sorted(LABS)},                                                   # v3j
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v3k',
+  'loader': 'v3l',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3k.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3l.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -675,7 +684,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3k.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3l.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

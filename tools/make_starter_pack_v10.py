@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""make_starter_pack_v9.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+"""make_starter_pack_v10.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+
+v10 (20 Dec 2026, round 95): A PROGRAM WITH A NEW NAME.  DrugSampLab beta ver02 is ExhibitLab beta ver01 under the name
+that Roger chose (it was SeizureLab until 4 Nov 2026).  Step 2 of the instructions says what an older copy is, "a file
+with no label in its name ... or with a lower number in its label", and ExhibitLab_beta_ver01.hpprgm is neither for
+DrugSampLab, though it holds every one of its routines under the same names.  So step 2 now also names the older
+copies of each program in RENAMED, the programs that had another name.  Nothing else is different
+(verify/round95/make_pack_tool_v10.py made this file from v9).
 
 v9 (9 Dec 2026, round 76): HOW TO RUN A PROGRAM.  The instructions said "In the Program Catalog, tap the program, then tap
 Run", and a tap on a program's name opens the program's text (the editor, with Check at the bottom right) instead of
@@ -200,6 +207,20 @@ def main_export(src, name):
     return ex[0] if ex else ''
 
 
+# v10: a program that had another name, and its older names, newest first, as files in a Prime folder
+RENAMED = {'DrugSampLab': ('ExhibitLab', ['ExhibitLab_beta_ver01.hpprgm', 'ExhibitLab.hpprgm', 'SeizureLab.hpprgm'])}
+
+
+def renamed_sentence(c):
+    """v10: step 2's sentence on the older copies of a program that had another name, or nothing"""
+    out = ''
+    for new in sorted(RENAMED):
+        was, files = RENAMED[new]
+        out += (' %s was called %s, so %s are older copies of it too.'
+                % (new, was, ', '.join(c(f) for f in files[:-1]) + ' and ' + c(files[-1])))
+    return out
+
+
 def main():
     opt = args()
     progs = sorted(glob.glob(os.path.join(opt['repo'], 'programs', '*.txt')))
@@ -373,7 +394,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'https://github.com/metcalfdds/hp-prime-statistics', '']
     else:
         L += ['# Starter pack for the Virtual Calculator', '',
-              '*%s, %s. Built by `tools/make_starter_pack_v9.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
+              '*%s, %s. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
               % (ver, today), '',
               'All %d programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: '
               'no Connectivity Kit, no copying and pasting. Download **[%s](%s/%s)** (one file).'
@@ -390,8 +411,9 @@ def instructions(ver, today, table, zname, plain, sample=None):
           '2. If the Prime folder already holds these programs from an older pack, move the older copies out of the'
           ' Prime folder first, because two copies of one program share the names of their routines, and the calculator'
           ' gives no warning when it holds both. An older copy is a file with no label in its name, such as %s,'
-          ' or with a lower number in its label, and the folder %s. (The Prime Loader page does this step for you,'
-          ' and keeps the older copies in a backup folder.)' % (c('TTestLabG.hpprgm'), c('CentralLimit.hpappdir')),
+          ' or with a lower number in its label, and the folder %s.%s (The Prime Loader page does this step for you,'
+          ' and keeps the older copies in a backup folder.)' % (c('TTestLabG.hpprgm'), c('CentralLimit.hpappdir'),
+                                                              renamed_sentence(c)),
           '3. Open the unzipped folder %s and copy everything in it into that Prime folder.' % c(ZIP_FOLDER)
           + ' The calculator must be closed while you copy: it reads its folder only when it starts.',
           '4. Start the Virtual Calculator. Shift, then Program (the Program Catalog) lists the programs. Each name'
@@ -454,7 +476,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'made LF, trailing blank lines dropped): the file in `programs/` (or, for the bonus, `extras/sudoku/`) it was built from. Every file in the '
               'zip was read back and matched its source before the zip was written.*', '',
               '## Building it again', '',
-              '`python3 tools/make_starter_pack_v9.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
+              '`python3 tools/make_starter_pack_v10.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
               'number, after a program changes. The tool names each file,' % next_ver(ver) + ' checks the names, builds with hp-prime-kit (MIT, '
               '[JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix '
               'from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With '
