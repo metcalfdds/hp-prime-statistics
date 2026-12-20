@@ -1,0 +1,2214 @@
+#pragma mode( separator(.,;) integer(h32) )
+// CipherLab2_Claude -- a modern lock: two keys made from two large primes
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side. The CAS, called through EXPR, keeps the large whole numbers
+// exact, and a short MicroPython program gives a second opinion.
+// Version 1.03, 20 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CipherLab2_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog. There, Run
+// lists the program's functions: choose CipherLab2_Claude, the first
+// one. The other, C2PYGOT, only carries Python's answers back.
+//
+// Part 2 of CipherLab. Part 1 broke the old codes by counting letters.
+// This part builds the lock that counting cannot break: RSA (Rivest,
+// Shamir and Adleman, 1978). The main menu offers:
+//   1. Choose the message: three are built in, or type your own.
+//   2. A small lock, worked by hand: two primes under 1,000, with every
+//      step shown. Four views:
+//        Key     n = p x q, and Euclid's algorithm finding d
+//        Lock    c = m^e mod n, by squaring and multiplying
+//        Unlock  m = c^d mod n, the same way
+//        Why     the powers of m go round a ring, and e x d stops one
+//                step past a whole number of laps
+//   3. Make a key: two random primes of 32 to 1,024 bits each. Three
+//      views show p and q, the public key (n and e), and the private
+//      key d.
+//   4. Lock and unlock the message: the message is cut into blocks, each
+//      block is read as one whole number, then locked and unlocked.
+//   5. Count the locked letters: the locked numbers are written in base
+//      26 and their letters counted, as Part 1 counted. Chi-square finds
+//      nothing, and Runs shows how a true "nothing" behaves over many
+//      keys.
+//   6. A second opinion: MicroPython locks the same block with its own
+//      arithmetic, and the two answers are compared digit for digit.
+//   7. About the modern lock: plain explanation, thirteen pages, with a
+//      fair warning and books for further reading.
+//
+// This Lab teaches how the lock works. Do not use it to keep a real
+// secret: its random numbers can be predicted, it locks equal blocks
+// to equal numbers, and it leaves out the padding real systems add.
+//
+// It sets four Home settings as the Statisticles programs do, and
+// leaves them set: Digit Grouping 123,456.789, Number Format Standard,
+// Angle Measure Radians, Entry Textbook.
+//
+// Limits: a message of up to 450 characters (codes 32 to 126). Small
+// lock: two different primes from 11 to 997. Keys of 64, 128, 256,
+// 512, 1,024 or 2,048 bits; the public number e is always 65,537.
+// On a G1 the largest key is 1,024 bits: the program asks the
+// calculator which it is with VERSION(2), which gives A, B or C on a
+// G1, D on a G2, "Emu" on the Virtual Calculator and "iPhone" in the
+// HP Prime Pro app (on an iPad too).
+// The Runs chart holds up to 400 keys.
+//
+// Results left for later use from Home:
+//   C2_Text    the message in plain words
+//   C2_P, C2_Q the two secret primes, each as digits in a text
+//   C2_N       the public number n = p x q, as digits in a text
+//   C2_D       the private number d, as digits in a text
+//   C2_E       the public number e (65,537)
+//   C2_Bits    the number of bits in n
+//   C2_Locked  the locked blocks, a list of texts of digits
+//   C2_Counts  the 26 letter counts of the locked blocks in base 26
+//   C2_Chi     chi-square of those counts against equal shares
+//   C2_Runs    the chi-squares of the keys on the Runs chart
+//   C2_Small   the small lock: {p, q, n, e, d, m, c}
+//   C2_PyM     the block handed to Python, as digits in a text
+//   C2_PyC     Python's locked answer, as digits in a text
+//   C2_PyOK    Python's four checks added up (15 when all four pass)
+
+EXPORT C2_Text:="";
+EXPORT C2_P:="";
+EXPORT C2_Q:="";
+EXPORT C2_N:="";
+EXPORT C2_D:="";
+EXPORT C2_E:=65537;
+EXPORT C2_Bits:=0;
+EXPORT C2_Locked:={};
+EXPORT C2_Counts:={};
+EXPORT C2_Chi:=0;
+EXPORT C2_Runs:={};
+EXPORT C2_Small:={};
+EXPORT C2_PyM:="";
+EXPORT C2_PyC:="";
+EXPORT C2_PyOK:=0;
+
+// Kept while the program runs (not seen from Home).
+LOCAL c2EngP, c2WidL, c2TapX, c2TapY, c2CasOK;
+LOCAL c2Sp, c2Sq, c2Se, c2Sm;
+LOCAL c2Mode, c2MsP, c2MsQ, c2MsD, c2GapP, c2GapQ;
+LOCAL c2NBits, c2NDig, c2Blk, c2T26, c2Keep, c2DChk;
+LOCAL c2PartL, c2MsgL, c2LockL, c2BackL, c2BackTL, c2BackOK;
+LOCAL c2MsgFor, c2MsLock, c2MsUnlock;
+LOCAL c2CntL, c2CntFor, c2RunL;
+LOCAL c2PyGot, c2PyMsA, c2PyMsB;
+
+// ---------------------------------------------------------------
+// The second opinion, in MicroPython. PYTHON(c2Py) runs it. It reads
+// the key and one block from the Home variables above, as character
+// codes, and hands its answers back through C2PYGOT below.
+#PYTHON c2Py
+from hpprime import eval as ppl
+
+def text_of(name):
+    # a PPL text variable, read as character codes (the safe way across)
+    r = ppl('ASC(' + name + ')')
+    if len(r) == 1 and type(r[0]) == list:
+        r = r[0]
+    s = ''
+    for v in r:
+        s = s + chr(int(v))
+    return s
+
+def ticks():
+    return int(float(ppl('TICKS')))
+
+SMALL = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61,
+         67, 71, 73, 79, 83, 89, 97)
+
+def modpow(b, e, m):
+    # b to the power e, modulo m, by squaring
+    r = 1
+    b = b % m
+    while e:
+        if e & 1:
+            r = r * b % m
+        e >>= 1
+        if e:
+            b = b * b % m
+    return r
+
+def is_prime(n):
+    # Miller-Rabin with the first twelve primes as bases
+    if n < 2:
+        return False
+    for p in SMALL:
+        if n % p == 0:
+            return n == p
+    d = n - 1
+    s = 0
+    while d & 1 == 0:
+        d >>= 1
+        s += 1
+    for a in SMALL[:12]:
+        x = modpow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        ok = False
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                ok = True
+                break
+        if not ok:
+            return False
+    return True
+
+def main():
+    n = int(text_of('C2_N'))
+    d = int(text_of('C2_D'))
+    p = int(text_of('C2_P'))
+    q = int(text_of('C2_Q'))
+    m = int(text_of('C2_PyM'))
+    e = 65537
+    t0 = ticks()
+    c = modpow(m, e, n)
+    t1 = ticks()
+    m2 = modpow(c, d, n)
+    t2 = ticks()
+    flag = 0
+    if p * q == n:
+        flag += 1
+    if is_prime(p) and is_prime(q):
+        flag += 2
+    if (e * d) % ((p - 1) * (q - 1)) == 1:
+        flag += 4
+    if m2 == m:
+        flag += 8
+    ppl('C2PYGOT("' + str(c) + '",' + str(flag) + ',' + str(t1 - t0) + ',' + str(t2 - t1) + ')')
+
+main()
+#END
+
+// C2PYGOT: the Python program hands its answers back through here.
+EXPORT C2PYGOT(cTxt, flagV, msA, msB)
+BEGIN
+  C2_PyC:=cTxt;
+  C2_PyOK:=flagV;
+  c2PyMsA:=msA;
+  c2PyMsB:=msB;
+  c2PyGot:=1;
+  RETURN 1;
+END;
+
+C2Fmt(numVal);
+C2FmtD(numVal, nDec);
+C2Dig(numVal);
+C2Ms(msV);
+C2Laps(numVal);
+C2YesNo(flagV);
+C2Join(numL);
+C2NumList(txtS);
+C2Num(txtS);
+C2Codes(txtS);
+C2Plural(cntV, nounV);
+C2AllBlocks(nB);
+C2Cas(cmdS);
+C2Do(cmdS);
+C2Sample(sNo);
+C2Clean(txtS);
+C2Total(numL);
+C2IsPrime(numV);
+C2Factor(numV);
+C2Gcd(aV, bV);
+C2FirstE(phiV);
+C2Euclid(phiV, eV);
+C2SmallD(eucL, phiV);
+C2PowSteps(baseV, expV, nV);
+C2RowVal(oneR);
+C2PowMod(baseV, expV, nV);
+C2Order(mV, pV, qV);
+C2RandPrime();
+C2RandDigits(nDig);
+C2StartTxt(hb, modeV, whichV);
+C2MakeKey(bitsV, modeV);
+C2MakeBlocks();
+C2AddCounts(cntL, listTxt, keepV);
+C2Count26(lockL, keepV);
+C2ChiFlat(cntL);
+C2ChiEngMin(cntL);
+C2ICof(cntL);
+C2ChiDen(xV);
+C2OneRun();
+C2Title(titleTxt);
+C2Bar(keyNames, hiNo);
+C2Wait();
+C2Pause(msV);
+C2TextW(txtS);
+C2Mid(txtS, cx, yTop, colr);
+C2Lines(codeL, maxPx);
+C2Box(lineL, topLn, yTop, nRows, colr);
+C2More(xa, yTop);
+C2Rows(digS, perRow);
+C2NumBox(digS, yTop, maxRows, topLn, colr);
+C2Busy(txtS);
+C2PickText();
+C2Init();
+C2Splash();
+C2SmallSet();
+C2SmallKey(eucL, dV, topLn);
+C2SmallPow(whichV, rowsL, topLn, baseV, expV, nV);
+C2SmallWhy(nV, phiV, dV, ordV);
+C2SmallScr();
+C2NewKey(bitsV, modeV);
+C2HwG1(hwS);
+C2OnG1();
+C2DrawPQ(topLn);
+C2DrawNE(topLn);
+C2DrawD(topLn);
+C2KeyScr();
+C2DrawNumber(blkNo, topLn);
+C2DrawLock(blkNo, topLn);
+C2DrawUnlock(blkNo, topLn);
+C2MsgScr();
+C2DrawCount();
+C2DrawRuns();
+C2CountScr();
+C2PyScr();
+C2About();
+
+// ---------------------------------------------------------------
+// C2Fmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+C2Fmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// C2FmtD: a number with a fixed number of decimal places.
+C2FmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+C2Fmt(wholeP)+fracS; END;
+  RETURN C2Fmt(wholeP)+fracS;
+END;
+
+// C2Dig: a whole number as plain digits, for a command sent to the CAS.
+C2Dig(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// C2Ms: a time in milliseconds, in words.
+C2Ms(msV)
+BEGIN
+  IF msV<1 THEN RETURN "under 1 ms"; END;
+  IF msV<1000 THEN RETURN C2Fmt(msV)+" ms"; END;
+  RETURN C2FmtD(msV/1000,1)+" s";
+END;
+
+// C2Laps: "1 lap" or "4 laps".
+C2Laps(numVal)
+BEGIN
+  IF numVal==1 THEN RETURN "1 lap"; END;
+  RETURN C2Fmt(numVal)+" laps";
+END;
+
+// C2YesNo: 1 is "yes", anything else "NO".
+C2YesNo(flagV)
+BEGIN
+  IF flagV==1 THEN RETURN "yes"; END;
+  RETURN "NO";
+END;
+
+// C2Join: a list of whole numbers as text with commas between them.
+C2Join(numL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(numL) DO
+    IF kk>1 THEN outS:=outS+","; END;
+    outS:=outS+C2Dig(numL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C2NumList: the whole numbers in a text such as "[84,72,69]", as a
+// list. Read character by character, so no setting can change it.
+C2NumList(txtS)
+BEGIN
+  LOCAL cdL, outL, kk, ch, curV, hasV;
+  LOCAL nOut;
+  outL:={}; nOut:=0; curV:=0; hasV:=0;
+  cdL:=C2Codes(txtS);
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=48 AND ch<=57 THEN
+      curV:=curV*10+(ch-48);
+      hasV:=1;
+    ELSE
+      IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+      curV:=0; hasV:=0;
+    END;
+  END;
+  IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+  RETURN outL;
+END;
+
+// C2Num: the first whole number in a text (0 when there is none).
+C2Num(txtS)
+BEGIN
+  LOCAL numL;
+  numL:=C2NumList(txtS);
+  IF SIZE(numL)==0 THEN RETURN 0; END;
+  RETURN numL(1);
+END;
+
+// C2Codes: the character codes of a text, always as a list.
+C2Codes(txtS)
+BEGIN
+  LOCAL cdL;
+  IF DIM(txtS)==0 THEN RETURN {}; END;
+  cdL:=ASC(txtS);
+  IF TYPE(cdL)<>6 THEN cdL:={cdL}; END;
+  RETURN cdL;
+END;
+
+// C2Plural: a count and its noun, as in 1 key or 22 keys.
+C2Plural(cntV, nounV)
+BEGIN
+  IF cntV==1 THEN RETURN "1"+nounV; END;
+  RETURN C2Fmt(cntV)+nounV+"s";
+END;
+
+// C2AllBlocks: the words in front of a time taken for every block.
+C2AllBlocks(nB)
+BEGIN
+  IF nB==1 THEN RETURN "this block: "; END;
+  RETURN "all "+C2Fmt(nB)+" blocks: ";
+END;
+
+// C2Cas: the CAS works out cmdS and hands back its answer as text, so
+// that a whole number of any size arrives with every digit.
+C2Cas(cmdS)
+BEGIN
+  LOCAL ansS;
+  ansS:="";
+  IFERR
+    ansS:=STRING(EXPR("CAS("+CHAR(34)+"string("+cmdS+")"+CHAR(34)+")"));
+  THEN
+    ansS:="ERR";
+  END;
+  // STRING of a text adds one pair of quotes: drop it
+  IF DIM(ansS)>=2 THEN
+    IF LEFT(ansS,1)==CHAR(34) THEN ansS:=MID(ansS,2,DIM(ansS)-2); END;
+  END;
+  RETURN ansS;
+END;
+
+// C2Do: the CAS carries out cmdS (a name:=value). The value stays in
+// the CAS; the answer here is 1 when it was done.
+C2Do(cmdS)
+BEGIN
+  IF C2Cas("("+cmdS+")*0")=="0" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C2Sample: the three built-in messages.
+C2Sample(sNo)
+BEGIN
+  IF sNo==1 THEN RETURN "MEET AT NOON BY THE OLD COURTHOUSE STEPS"; END;
+  IF sNo==2 THEN
+    RETURN "THE JURY HEARD THAT THE BITE MARK COULD NOT BE TIED TO ONE PERSON. "+"A MATCH THAT SOUNDS CERTAIN IS NOT THE SAME AS A MATCH THAT HAS BEEN MEASURED.";
+  END;
+  RETURN "THE EXAMINER COMPARED THE DENTAL RECORDS WITH THE REMAINS FOUND NEAR THE RIVER. "+"THE NUMBER OF MATCHING FEATURES WAS TOO GREAT TO BE THE RESULT OF CHANCE ALONE, "+"SO THE REPORT STATED HOW STRONGLY THE EVIDENCE SUPPORTED THE IDENTIFICATION. "+"A CAREFUL WITNESS DOES NOT SAY THAT A MATCH IS CERTAIN. THE WITNESS SAYS HOW MUCH "+"MORE LIKELY THE EVIDENCE IS IF THE RECORDS BELONG TO THE SAME PERSON THAN IF THEY DO NOT.";
+END;
+
+// C2Clean: plain keyboard characters only (codes 32 to 126), at most
+// 450 of them. Small letters stay small: this lock takes any character.
+C2Clean(txtS)
+BEGIN
+  LOCAL codeL, outL, kk, ch, nOut;
+  codeL:=C2Codes(txtS);
+  IF SIZE(codeL)==0 THEN RETURN ""; END;
+  outL:={}; nOut:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch<32 OR ch>126 THEN ch:=32; END;
+    IF nOut<450 THEN nOut:=nOut+1; outL(nOut):=ch; END;
+  END;
+  RETURN CHAR(outL);
+END;
+
+// C2Total: the sum of a list of numbers.
+C2Total(numL)
+BEGIN
+  LOCAL kk, tot;
+  tot:=0;
+  FOR kk FROM 1 TO SIZE(numL) DO tot:=tot+numL(kk); END;
+  RETURN tot;
+END;
+
+// ---------------------------------------------------------------
+// The small lock. Every number here is under 1,000,000, so a product
+// of two of them is under 10^12 and Home keeps it exact.
+
+// C2IsPrime: 1 when numV is prime.
+C2IsPrime(numV)
+BEGIN
+  IF numV<2 THEN RETURN 0; END;
+  IF C2Factor(numV)==numV THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C2Factor: the smallest factor of numV above 1.
+C2Factor(numV)
+BEGIN
+  LOCAL ffV;
+  IF numV<4 THEN RETURN numV; END;
+  IF (numV MOD 2)==0 THEN RETURN 2; END;
+  ffV:=3;
+  WHILE ffV*ffV<=numV DO
+    IF (numV MOD ffV)==0 THEN RETURN ffV; END;
+    ffV:=ffV+2;
+  END;
+  RETURN numV;
+END;
+
+// C2Gcd: the greatest common divisor, by Euclid's algorithm.
+C2Gcd(aV, bV)
+BEGIN
+  LOCAL taV, tbV, trV;
+  taV:=aV; tbV:=bV;
+  WHILE tbV<>0 DO
+    trV:=taV MOD tbV;
+    taV:=tbV;
+    tbV:=trV;
+  END;
+  RETURN taV;
+END;
+
+// C2FirstE: the smallest odd number from 3 up that shares no factor
+// with phiV.
+C2FirstE(phiV)
+BEGIN
+  LOCAL eeV;
+  eeV:=3;
+  WHILE C2Gcd(eeV,phiV)<>1 DO eeV:=eeV+2; END;
+  RETURN eeV;
+END;
+
+// C2Euclid: Euclid's algorithm on phiV and eV. Each row of the answer
+// is {a, q, b, r, t}:  a = q x b + r,  and  r = t x e (mod phi).
+C2Euclid(phiV, eV)
+BEGIN
+  LOCAL rowsL, taV, tbV, t0V, t1V, tqV;
+  LOCAL trV, t2V;
+  rowsL:={};
+  taV:=phiV; tbV:=eV; t0V:=0; t1V:=1;
+  WHILE tbV<>0 DO
+    tqV:=IP(taV/tbV);
+    trV:=taV-tqV*tbV;
+    t2V:=t0V-tqV*t1V;
+    rowsL(SIZE(rowsL)+1):={taV,tqV,tbV,trV,t2V};
+    taV:=tbV; tbV:=trV; t0V:=t1V; t1V:=t2V;
+  END;
+  RETURN rowsL;
+END;
+
+// C2SmallD: the private number d, read from the row of Euclid's table
+// whose remainder is 1 (0 when no row has it).
+C2SmallD(eucL, phiV)
+BEGIN
+  LOCAL kk, oneR;
+  FOR kk FROM 1 TO SIZE(eucL) DO
+    oneR:=eucL(kk);
+    IF oneR(4)==1 THEN RETURN ((oneR(5) MOD phiV)+phiV) MOD phiV; END;
+  END;
+  RETURN 0;
+END;
+
+// C2PowSteps: baseV^expV mod nV by squaring and multiplying, taking
+// the bits of expV from the left. Each row is {bit, the number so far
+// squared, that times baseV}; -1 marks a step that is not taken.
+C2PowSteps(baseV, expV, nV)
+BEGIN
+  LOCAL bitL, wk, rowsL, accV, kk, sqV;
+  bitL:={};
+  wk:=expV;
+  WHILE wk>0 DO
+    bitL:=CONCAT({wk MOD 2},bitL);
+    wk:=IP(wk/2);
+  END;
+  accV:=baseV MOD nV;
+  rowsL:={{1,-1,accV}};
+  FOR kk FROM 2 TO SIZE(bitL) DO
+    sqV:=(accV*accV) MOD nV;
+    IF bitL(kk)==1 THEN
+      accV:=(sqV*baseV) MOD nV;
+      rowsL(SIZE(rowsL)+1):={1,sqV,accV};
+    ELSE
+      accV:=sqV;
+      rowsL(SIZE(rowsL)+1):={0,sqV,-1};
+    END;
+  END;
+  RETURN rowsL;
+END;
+
+// C2RowVal: the number reached at the end of one row of C2PowSteps.
+C2RowVal(oneR)
+BEGIN
+  IF oneR(3)>=0 THEN RETURN oneR(3); END;
+  RETURN oneR(2);
+END;
+
+// C2PowMod: baseV^expV mod nV, the answer alone.
+C2PowMod(baseV, expV, nV)
+BEGIN
+  LOCAL resV, bbV, eeV;
+  resV:=1; bbV:=baseV MOD nV; eeV:=expV;
+  WHILE eeV>0 DO
+    IF (eeV MOD 2)==1 THEN resV:=(resV*bbV) MOD nV; END;
+    eeV:=IP(eeV/2);
+    IF eeV>0 THEN bbV:=(bbV*bbV) MOD nV; END;
+  END;
+  RETURN resV;
+END;
+
+// C2Order: the smallest t with m^t = 1 (mod p x q), which is the
+// length of the ring that the powers of m go round. 0 when m shares a
+// factor with n and so never comes to 1. The answer divides
+// lcm(p-1, q-1), so only the divisors of that are tried.
+C2Order(mV, pV, qV)
+BEGIN
+  LOCAL nV, lamV, bestV, ffV, ttV;
+  nV:=pV*qV;
+  IF C2Gcd(mV,nV)<>1 THEN RETURN 0; END;
+  lamV:=(pV-1)*(qV-1)/C2Gcd(pV-1,qV-1);
+  bestV:=lamV;
+  ffV:=1;
+  WHILE ffV*ffV<=lamV DO
+    IF (lamV MOD ffV)==0 THEN
+      ttV:=ffV;
+      IF ttV<bestV THEN
+        IF C2PowMod(mV,ttV,nV)==1 THEN bestV:=ttV; END;
+      END;
+      ttV:=lamV/ffV;
+      IF ttV<bestV THEN
+        IF C2PowMod(mV,ttV,nV)==1 THEN bestV:=ttV; END;
+      END;
+    END;
+    ffV:=ffV+1;
+  END;
+  RETURN bestV;
+END;
+
+// C2RandPrime: a random prime from 11 to 997.
+C2RandPrime()
+BEGIN
+  LOCAL candV;
+  REPEAT
+    candV:=RANDINT(11,997);
+  UNTIL C2IsPrime(candV)==1;
+  RETURN candV;
+END;
+
+// ---------------------------------------------------------------
+// The real key. Its numbers live in the CAS, in the variables c2zp,
+// c2zq, c2zn, c2zf (which is (p-1) x (q-1)) and c2zd.
+
+// C2RandDigits: nDig random digits as text, from Home's RANDINT.
+C2RandDigits(nDig)
+BEGIN
+  LOCAL outS, partS;
+  outS:=C2Dig(RANDINT(1,9));
+  WHILE DIM(outS)<nDig DO
+    partS:=C2Dig(1000000+RANDINT(0,999999));
+    outS:=outS+MID(partS,2,6);
+  END;
+  RETURN outS;
+END;
+
+// C2StartTxt: the number that the search for a prime starts from, as a
+// command for the CAS. A prime of hb bits starts at 3 x 2^(hb-2) plus a
+// random part below 2^(hb-2): its two top bits are set, so that p x q
+// has exactly 2 x hb bits. modeV 1 is the check key, the same every
+// time; modeV 2 uses fixed random parts (for testing).
+C2StartTxt(hb, modeV, whichV)
+BEGIN
+  LOCAL randS;
+  IF modeV==1 THEN
+    IF whichV==1 THEN RETURN "3*2^126"; END;
+    RETURN "7*2^125";
+  END;
+  IF modeV==2 THEN
+    randS:="12345";
+    IF whichV==2 THEN randS:="67890"; END;
+  ELSE
+    // 25 digits more than needed, so every remainder is equally likely
+    randS:="irem("+C2RandDigits(IP((hb-2)*0.30103)+26)+",2^"+C2Dig(hb-2)+")";
+  END;
+  RETURN "3*2^"+C2Dig(hb-2)+"+"+randS;
+END;
+
+// C2MakeKey: two primes, n, and the private number d. Returns 1 when
+// the key was made. If e = 65,537 shares a factor with (p-1) x (q-1),
+// or the two primes are the same, it looks again.
+C2MakeKey(bitsV, modeV)
+BEGIN
+  LOCAL hb, tries, okV, tA, msA, msB;
+  hb:=bitsV/2;
+  tries:=0; okV:=0;
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    C2Do("c2za:="+C2StartTxt(hb,modeV,1));
+    tA:=TICKS;
+    C2Do("c2zp:=nextprime(c2za)");
+    msA:=TICKS-tA;
+    C2Do("c2zb:="+C2StartTxt(hb,modeV,2));
+    tA:=TICKS;
+    C2Do("c2zq:=nextprime(c2zb)");
+    msB:=TICKS-tA;
+    tA:=TICKS;
+    C2Do("c2zn:=c2zp*c2zq");
+    C2Do("c2zf:=(c2zp-1)*(c2zq-1)");
+    IF C2Cas("gcd(65537,c2zf)")=="1" AND C2Cas("c2zp-c2zq")<>"0" THEN
+      C2Do("c2zd:=irem(irem(iegcd(65537,c2zf)*[1,0,0],c2zf)+c2zf,c2zf)");
+      c2MsD:=TICKS-tA;
+      c2DChk:=C2Cas("irem(65537*c2zd,c2zf)");
+      IF c2DChk=="1" THEN okV:=1; END;
+    END;
+    IF modeV<>0 AND okV==0 THEN tries:=20; END;
+  END;
+  IF okV==0 THEN RETURN 0; END;
+  c2Mode:=modeV;
+  c2MsP:=msA; c2MsQ:=msB;
+  C2_P:=C2Cas("c2zp");
+  C2_Q:=C2Cas("c2zq");
+  C2_N:=C2Cas("c2zn");
+  C2_D:=C2Cas("c2zd");
+  C2_E:=65537;
+  c2GapP:=C2Num(C2Cas("c2zp-c2za"));
+  c2GapQ:=C2Num(C2Cas("c2zq-c2zb"));
+  c2NBits:=C2Num(C2Cas("size(convert(c2zn,base,2))"));
+  c2NDig:=DIM(C2_N);
+  c2Blk:=IP((c2NBits-1)/8);
+  c2T26:=C2Num(C2Cas("size(convert(c2zn,base,26))"));
+  c2Keep:=c2T26-2;
+  C2_Bits:=c2NBits;
+  // the blocks locked with the key before this one go with it (Part 3
+  // reads C2_N and C2_Locked together, and they must match)
+  C2_Locked:={};
+  c2MsgFor:="";
+  c2CntFor:="";
+  RETURN 1;
+END;
+
+// C2MakeBlocks: cuts the message into blocks that fit under n, reads
+// each block as one whole number in base 256, locks it and unlocks it.
+// Nothing is done when the message and the key have not changed.
+C2MakeBlocks()
+BEGIN
+  LOCAL cdL, nCh, nB, bb, aaV, zzV;
+  LOCAL partL, tA, backL, jj, allS;
+  IF c2MsgFor==C2_N+"|"+C2_Text THEN RETURN 0; END;
+  cdL:=C2Codes(C2_Text);
+  nCh:=SIZE(cdL);
+  nB:=CEILING(nCh/c2Blk);
+  c2PartL:={}; c2MsgL:={}; c2LockL:={}; c2BackL:={}; c2BackTL:={};
+  c2MsLock:=0; c2MsUnlock:=0;
+  allS:="";
+  FOR bb FROM 1 TO nB DO
+    aaV:=(bb-1)*c2Blk+1;
+    zzV:=MIN(nCh,bb*c2Blk);
+    c2PartL(bb):=MID(C2_Text,aaV,zzV-aaV+1);
+    partL:=MAKELIST(cdL(jj),jj,aaV,zzV,1);
+    C2Do("c2zm:=horner(["+C2Join(partL)+"],256)");
+    c2MsgL(bb):=C2Cas("c2zm");
+    tA:=TICKS;
+    C2Do("c2zc:=powmod(c2zm,65537,c2zn)");
+    c2MsLock:=c2MsLock+(TICKS-tA);
+    c2LockL(bb):=C2Cas("c2zc");
+    tA:=TICKS;
+    C2Do("c2zu:=powmod(c2zc,c2zd,c2zn)");
+    c2MsUnlock:=c2MsUnlock+(TICKS-tA);
+    c2BackL(bb):=C2Cas("c2zu");
+    backL:=C2NumList(C2Cas("revlist(convert(c2zu,base,256))"));
+    IF SIZE(backL)>0 THEN
+      c2BackTL(bb):=CHAR(backL);
+    ELSE
+      c2BackTL(bb):="";
+    END;
+    allS:=allS+c2BackTL(bb);
+  END;
+  c2BackOK:=0;
+  IF allS==C2_Text THEN c2BackOK:=1; END;
+  C2_Locked:=c2LockL;
+  c2MsgFor:=C2_N+"|"+C2_Text;
+  c2CntFor:="";
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Counting the letters of the locked text.
+
+// C2AddCounts: adds the letters of one locked block to cntL. listTxt is
+// the block in base 26 as the CAS writes it, lowest place first. The
+// two highest places are dropped: a locked number is below n, so its
+// top places cannot take every value equally often.
+C2AddCounts(cntL, listTxt, keepV)
+BEGIN
+  LOCAL digL, jj, vv, outL;
+  outL:=cntL;
+  digL:=C2NumList(listTxt);
+  FOR jj FROM 1 TO keepV DO
+    IF jj<=SIZE(digL) THEN vv:=digL(jj); ELSE vv:=0; END;
+    outL(vv+1):=outL(vv+1)+1;
+  END;
+  RETURN outL;
+END;
+
+// C2Count26: the 26 letter counts of a list of locked blocks.
+C2Count26(lockL, keepV)
+BEGIN
+  LOCAL cntL, bb, jj;
+  cntL:=MAKELIST(0,jj,1,26,1);
+  FOR bb FROM 1 TO SIZE(lockL) DO
+    cntL:=C2AddCounts(cntL,C2Cas("convert("+lockL(bb)+",base,26)"),keepV);
+  END;
+  RETURN cntL;
+END;
+
+// C2ChiFlat: chi-square of the counts against equal shares (25 df).
+C2ChiFlat(cntL)
+BEGIN
+  LOCAL nLet, expV, tot, jj;
+  nLet:=C2Total(cntL);
+  IF nLet==0 THEN RETURN 0; END;
+  expV:=nLet/26;
+  tot:=0;
+  FOR jj FROM 1 TO 26 DO tot:=tot+(cntL(jj)-expV)^2/expV; END;
+  RETURN tot;
+END;
+
+// C2ChiEngMin: chi-square of the counts against English, for the best
+// of the 26 shifts (the number that broke the shift code in Part 1).
+C2ChiEngMin(cntL)
+BEGIN
+  LOCAL nLet, expV, tot, jj, ss, lowV;
+  nLet:=C2Total(cntL);
+  IF nLet==0 THEN RETURN 0; END;
+  lowV:=0;
+  FOR ss FROM 0 TO 25 DO
+    tot:=0;
+    FOR jj FROM 1 TO 26 DO
+      expV:=nLet*c2EngP(jj);
+      tot:=tot+(cntL(((jj-1+ss) MOD 26)+1)-expV)^2/expV;
+    END;
+    IF ss==0 OR tot<lowV THEN lowV:=tot; END;
+  END;
+  RETURN lowV;
+END;
+
+// C2ICof: the index of coincidence: the chance that two letters picked
+// from the text are the same letter.
+C2ICof(cntL)
+BEGIN
+  LOCAL nLet, tot, jj;
+  nLet:=C2Total(cntL);
+  IF nLet<2 THEN RETURN 0; END;
+  tot:=0;
+  FOR jj FROM 1 TO 26 DO tot:=tot+cntL(jj)*(cntL(jj)-1); END;
+  RETURN tot/(nLet*(nLet-1));
+END;
+
+// C2ChiDen: the height of the chi-square curve with 25 df at xV.
+// 27.3986872689 is 12.5 x ln 2 + ln Gamma(12.5).
+C2ChiDen(xV)
+BEGIN
+  IF xV<=0 THEN RETURN 0; END;
+  RETURN EXP(11.5*LN(xV)-xV/2-27.3986872689);
+END;
+
+// C2OneRun: one more key of the same size (in the CAS variables c2yp,
+// c2yq and c2yn), the message locked with it, the letters counted.
+// Returns the chi-square against equal shares, or -1 if no key came.
+C2OneRun()
+BEGIN
+  LOCAL hb, okV, tries, keepV, cntL, bb;
+  LOCAL jj;
+  hb:=c2NBits/2;
+  okV:=0; tries:=0;
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    C2Do("c2yp:=nextprime("+C2StartTxt(hb,0,1)+")");
+    C2Do("c2yq:=nextprime("+C2StartTxt(hb,0,2)+")");
+    IF C2Cas("c2yp-c2yq")<>"0" THEN
+      IF C2Cas("gcd(65537,(c2yp-1)*(c2yq-1))")=="1" THEN okV:=1; END;
+    END;
+  END;
+  IF okV==0 THEN RETURN -1; END;
+  C2Do("c2yn:=c2yp*c2yq");
+  keepV:=C2Num(C2Cas("size(convert(c2yn,base,26))"))-2;
+  cntL:=MAKELIST(0,jj,1,26,1);
+  FOR bb FROM 1 TO SIZE(c2MsgL) DO
+    cntL:=C2AddCounts(cntL,C2Cas("convert(powmod("+c2MsgL(bb)+",65537,c2yn),base,26)"),keepV);
+  END;
+  RETURN C2ChiFlat(cntL);
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers.
+
+// C2Title: clears the screen and draws the title bar.
+C2Title(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// C2Bar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+// Key number hiNo is drawn as the one now chosen (0 for none).
+C2Bar(keyNames, hiNo)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      IF kk==hiNo THEN
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
+      ELSE
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      END;
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// C2Wait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 199 for a tap anywhere else (its place is left in c2TapX and c2TapY),
+// or 100 + key number for a key (Esc 104, Enter 130, Up 102, Left 107,
+// Right 108, Down 112).
+C2Wait()
+BEGIN
+  LOCAL kc, mseL, tapPt, got;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      c2TapX:=tapPt(1);
+      c2TapY:=tapPt(2);
+      got:=199;
+      IF c2TapY>=219 THEN got:=MIN(6,IP(c2TapX/53)+1); END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// C2Pause: waits msV milliseconds. Returns 1 at once if a key is
+// pressed or the screen is touched, so a long job can be stopped.
+C2Pause(msV)
+BEGIN
+  LOCAL t0V, kc, mseL, hit;
+  t0V:=TICKS;
+  hit:=0;
+  REPEAT
+    kc:=GETKEY;
+    IF kc>=0 THEN hit:=1; END;
+    mseL:=MOUSE;
+    IF SIZE(mseL(1))>0 THEN hit:=1; END;
+  UNTIL hit==1 OR TICKS-t0V>=msV;
+  RETURN hit;
+END;
+
+// C2TextW: how many screen points wide a text is in the small size.
+C2TextW(txtS)
+BEGIN
+  LOCAL cdL, kk, wd, ch;
+  cdL:=C2Codes(txtS);
+  wd:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=32 AND ch<=126 THEN wd:=wd+c2WidL(ch-31); ELSE wd:=wd+7; END;
+  END;
+  RETURN wd;
+END;
+
+// C2Mid: small text centered on the point cx.
+C2Mid(txtS, cx, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,cx-IP(C2TextW(txtS)/2),yTop,1,colr);
+END;
+
+// C2Lines: breaks a message into lines no wider than maxPx screen
+// points, at spaces where it can. Returns a list of strings.
+C2Lines(codeL, maxPx)
+BEGIN
+  LOCAL lineL, curS, curW, wordS, wordW, kk;
+  LOCAL ch, cw, nCh;
+  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
+  nCh:=SIZE(codeL);
+  FOR kk FROM 1 TO nCh+1 DO
+    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
+    IF ch==32 THEN
+      IF wordW>0 THEN
+        IF curW==0 THEN
+          curS:=wordS; curW:=wordW;
+        ELSE
+          IF curW+3+wordW<=maxPx THEN
+            curS:=curS+" "+wordS; curW:=curW+3+wordW;
+          ELSE
+            lineL(SIZE(lineL)+1):=curS;
+            curS:=wordS; curW:=wordW;
+          END;
+        END;
+        wordS:=""; wordW:=0;
+      END;
+    ELSE
+      cw:=7;
+      IF ch>=32 AND ch<=126 THEN cw:=c2WidL(ch-31); END;
+      IF wordW+cw>maxPx THEN
+        // a word too long for one line is cut here
+        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
+        lineL(SIZE(lineL)+1):=wordS;
+        wordS:=""; wordW:=0;
+      END;
+      wordS:=wordS+CHAR(ch);
+      wordW:=wordW+cw;
+    END;
+  END;
+  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// C2Box: a framed box showing nRows lines of text, from line topLn on.
+C2Box(lineL, topLn, yTop, nRows, colr)
+BEGIN
+  LOCAL kk, lnNo;
+  RECT_P(4,yTop,315,yTop+nRows*12+3,RGB(160,160,160),RGB(250,250,250));
+  FOR kk FROM 1 TO nRows DO
+    lnNo:=topLn+kk-1;
+    IF lnNo<=SIZE(lineL) THEN
+      TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
+    END;
+  END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C2More(304,yTop+nRows*12-3); END;
+END;
+
+// C2More: a small arrow that says there is more below.
+C2More(xa, yTop)
+BEGIN
+  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
+  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
+  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+END;
+
+// C2Rows: a long number (digits in a text) cut into rows of perRow.
+C2Rows(digS, perRow)
+BEGIN
+  LOCAL outL, nn, kk, nR;
+  outL:={};
+  nn:=DIM(digS);
+  nR:=CEILING(nn/perRow);
+  FOR kk FROM 1 TO nR DO
+    outL(kk):=MID(digS,(kk-1)*perRow+1,MIN(perRow,nn-(kk-1)*perRow));
+  END;
+  RETURN outL;
+END;
+
+// C2NumBox: a box holding a long number, 50 digits to a row and at
+// most maxRows rows, from row topLn on. Returns the place just below it.
+C2NumBox(digS, yTop, maxRows, topLn, colr)
+BEGIN
+  LOCAL rowsL, nR;
+  rowsL:=C2Rows(digS,50);
+  nR:=MAX(1,MIN(maxRows,SIZE(rowsL)));
+  C2Box(rowsL,MIN(topLn,MAX(1,SIZE(rowsL)-nR+1)),yTop,nR,colr);
+  RETURN yTop+nR*12+6;
+END;
+
+// C2Busy: a clear screen with one line, shown while a long job runs.
+C2Busy(txtS)
+BEGIN
+  RECT_P(0,18,319,218,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,100,2,RGB(74,29,79));
+END;
+
+// C2PickText: chooses the message. Returns 1 if it changed.
+C2PickText()
+BEGIN
+  LOCAL pick, txtS, okIn;
+  pick:=0;
+  CHOOSE(pick,"Choose the Message","A short note: 40 characters","Two sentences: 145 characters","A paragraph: 408 characters","Type my own");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick<=3 THEN
+    C2_Text:=C2Sample(pick);
+    RETURN 1;
+  END;
+  txtS:="";
+  okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 450 characters"});
+  IF okIn==0 THEN RETURN 0; END;
+  txtS:=C2Clean(txtS);
+  IF DIM(txtS)==0 THEN
+    MSGBOX("The message needs at least one character.");
+    RETURN 0;
+  END;
+  C2_Text:=txtS;
+  RETURN 1;
+END;
+
+// C2Init: the settings and tables the program works from, and the
+// check key. Returns 1 when the CAS answered and the key was made.
+C2Init()
+BEGIN
+  LOCAL engL, totV, kk, wd;
+  // the four Home settings every Statisticle sets, and leaves set
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  // Letters per 100,000 in English text, A to Z (Lewand, 2000).
+  engL:={8167,1492,2782,4253,12702,2228,2015,6094,6966,153,772,4025,2406,6749,7507,1929,95,5987,6327,9056,2758,978,2360,150,1974,74};
+  totV:=C2Total(engL);
+  c2EngP:=MAKELIST(0,kk,1,26,1);
+  FOR kk FROM 1 TO 26 DO c2EngP(kk):=engL(kk)/totV; END;
+  // Measure the letters: white on white, so nothing shows.
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  c2WidL:=MAKELIST(6,kk,1,95,1);
+  FOR kk FROM 1 TO 95 DO
+    wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
+    IF wd>=1 AND wd<=20 THEN c2WidL(kk):=wd; END;
+  END;
+  c2TapX:=0; c2TapY:=0;
+  c2Sp:=61; c2Sq:=53; c2Se:=17; c2Sm:=65;
+  c2Mode:=1; c2MsP:=0; c2MsQ:=0; c2MsD:=0; c2GapP:=0; c2GapQ:=0;
+  c2NBits:=0; c2NDig:=0; c2Blk:=1; c2T26:=3; c2Keep:=1; c2DChk:="";
+  c2PartL:={}; c2MsgL:={}; c2LockL:={}; c2BackL:={}; c2BackTL:={};
+  c2BackOK:=0; c2MsgFor:=""; c2MsLock:=0; c2MsUnlock:=0;
+  c2CntL:=MAKELIST(0,kk,1,26,1);
+  c2CntFor:=""; c2RunL:={};
+  c2PyGot:=0; c2PyMsA:=0; c2PyMsB:=0;
+  IF TYPE(C2_Text)<>2 THEN C2_Text:=""; END;
+  IF DIM(C2_Text)==0 THEN C2_Text:=C2Sample(2); END;
+  // Is the CAS there, and does it keep every digit?
+  c2CasOK:=0;
+  IF C2Cas("2^64+1")=="18446744073709551617" THEN c2CasOK:=1; END;
+  IF c2CasOK==1 THEN
+    IF C2MakeKey(256,1)==0 THEN c2CasOK:=0; END;
+  END;
+  RETURN c2CasOK;
+END;
+
+// C2Splash: the opening screen, which also shows the message and the
+// key in use.
+C2Splash()
+BEGIN
+  LOCAL linesL, act;
+  linesL:=C2Lines(C2Codes(C2_Text),300);
+  C2Title("CipherLab 2: A Modern Lock");
+  TEXTOUT_P("A lock anyone can close",4,22,3,RGB(74,29,79));
+  TEXTOUT_P("Two keys made from two large primes. One locks, and may be",4,42,1,RGB(0,0,0));
+  TEXTOUT_P("told to everyone. The other unlocks, and is kept. (RSA, 1977)",4,54,1,RGB(0,0,0));
+  TEXTOUT_P("The message now ("+C2Fmt(DIM(C2_Text))+" characters)",4,72,1,RGB(74,29,79));
+  C2Box(linesL,1,83,4,RGB(0,0,0));
+  TEXTOUT_P("The key now: "+C2Fmt(c2NBits)+" bits. Its public number n, "+C2Fmt(c2NDig)+" digits:",4,140,1,RGB(74,29,79));
+  C2Box(C2Rows(C2_N,50),1,151,2,RGB(150,0,0));
+  TEXTOUT_P("This Lab teaches. Do not keep a real secret with it.",4,186,1,RGB(190,0,0));
+  TEXTOUT_P("Part 2 of CipherLab. Press Enter or tap OK to go on.",4,203,1,RGB(90,90,90));
+  // The menu that comes next covers this screen, so wait here first.
+  C2Bar({"","","","","","OK"},0);
+  act:=C2Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: a small lock, worked by hand.
+
+// C2SmallSet: the Set key. Returns 1 when the lock changed.
+C2SmallSet()
+BEGIN
+  LOCAL pick, pV, qV, eV, mV, okIn;
+  LOCAL nV, phiV, bad, gV;
+  pick:=0;
+  CHOOSE(pick,"The Small Lock","The usual example (61 x 53)","Choose the two primes","Choose e, the lock number","Choose m, the number to lock","A random small lock");
+  IF pick==0 THEN RETURN 0; END;
+  nV:=c2Sp*c2Sq;
+  phiV:=(c2Sp-1)*(c2Sq-1);
+  IF pick==1 THEN
+    c2Sp:=61; c2Sq:=53; c2Se:=17; c2Sm:=65;
+    RETURN 1;
+  END;
+  IF pick==2 THEN
+    pV:=c2Sp; qV:=c2Sq;
+    okIn:=INPUT({pV,qV},"Two Small Primes",{"p: ","q: "},{"A prime from 11 to 997","A different prime from 11 to 997"},{61,53});
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(pV)<>0 OR TYPE(qV)<>0 THEN
+      bad:=1;
+    ELSE
+      IF pV<>IP(pV) OR qV<>IP(qV) OR pV<11 OR pV>997 OR qV<11 OR qV>997 THEN bad:=1; END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Please enter two whole numbers from 11 to 997.");
+      RETURN 0;
+    END;
+    IF C2IsPrime(pV)==0 THEN
+      MSGBOX(C2Fmt(pV)+" is not a prime: "+C2Fmt(C2Factor(pV))+" divides it.");
+      RETURN 0;
+    END;
+    IF C2IsPrime(qV)==0 THEN
+      MSGBOX(C2Fmt(qV)+" is not a prime: "+C2Fmt(C2Factor(qV))+" divides it.");
+      RETURN 0;
+    END;
+    IF pV==qV THEN
+      MSGBOX("The two primes must be different.");
+      RETURN 0;
+    END;
+    c2Sp:=pV; c2Sq:=qV;
+    phiV:=(pV-1)*(qV-1);
+    IF c2Sm>=pV*qV THEN c2Sm:=65; END;
+    IF c2Se>=phiV OR C2Gcd(c2Se,phiV)<>1 THEN
+      c2Se:=C2FirstE(phiV);
+      MSGBOX("e is now "+C2Fmt(c2Se)+", the smallest odd number that shares no factor with (p-1) x (q-1).");
+    END;
+    RETURN 1;
+  END;
+  IF pick==3 THEN
+    eV:=c2Se;
+    okIn:=INPUT(eV,"The Lock Number e","e = ","From 3, sharing no factor with "+C2Fmt(phiV),17);
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(eV)<>0 THEN
+      bad:=1;
+    ELSE
+      IF eV<>IP(eV) OR eV<3 OR eV>=phiV THEN bad:=1; END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Please enter a whole number from 3 to "+C2Fmt(phiV-1)+".");
+      RETURN 0;
+    END;
+    gV:=C2Gcd(eV,phiV);
+    IF gV<>1 THEN
+      MSGBOX(C2Fmt(eV)+" and "+C2Fmt(phiV)+" share the factor "+C2Fmt(gV)+", so no d would undo it. Try "+C2Fmt(C2FirstE(phiV))+".");
+      RETURN 0;
+    END;
+    c2Se:=eV;
+    RETURN 1;
+  END;
+  IF pick==4 THEN
+    mV:=c2Sm;
+    okIn:=INPUT(mV,"The Number to Lock","m = ","A whole number from 2 to "+C2Fmt(nV-1),65);
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(mV)<>0 THEN
+      bad:=1;
+    ELSE
+      IF mV<>IP(mV) OR mV<2 OR mV>=nV THEN bad:=1; END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Please enter a whole number from 2 to "+C2Fmt(nV-1)+".");
+      RETURN 0;
+    END;
+    c2Sm:=mV;
+    RETURN 1;
+  END;
+  // a random small lock
+  pV:=C2RandPrime();
+  REPEAT
+    qV:=C2RandPrime();
+  UNTIL qV<>pV;
+  phiV:=(pV-1)*(qV-1);
+  REPEAT
+    eV:=2*RANDINT(1,49)+1;
+  UNTIL C2Gcd(eV,phiV)==1;
+  c2Sp:=pV; c2Sq:=qV; c2Se:=eV;
+  c2Sm:=RANDINT(2,pV*qV-1);
+  RETURN 1;
+END;
+
+// C2SmallKey: how the key is made, with Euclid's table.
+C2SmallKey(eucL, dV, topLn)
+BEGIN
+  LOCAL nV, phiV, kk, oneR, yy, tOne;
+  LOCAL rowNo, colr, edV;
+  nV:=c2Sp*c2Sq;
+  phiV:=(c2Sp-1)*(c2Sq-1);
+  TEXTOUT_P("Two secret primes:  p = "+C2Fmt(c2Sp)+"   q = "+C2Fmt(c2Sq),4,20,2,RGB(0,0,0));
+  TEXTOUT_P("n = p x q = "+C2Fmt(nV),4,38,1,RGB(0,0,0));
+  TEXTOUT_P("public: n is the lock",150,38,1,RGB(0,110,0));
+  TEXTOUT_P("f = "+C2Fmt(c2Sp-1)+" x "+C2Fmt(c2Sq-1)+" = "+C2Fmt(phiV),4,50,1,RGB(0,0,0));
+  TEXTOUT_P("secret: f = (p-1) x (q-1)",150,50,1,RGB(190,0,0));
+  TEXTOUT_P("e = "+C2Fmt(c2Se),4,62,1,RGB(0,0,0));
+  TEXTOUT_P("public: shares no factor with f",150,62,1,RGB(0,110,0));
+  TEXTOUT_P("Euclid's algorithm on f and e finds the private number d:",4,76,1,RGB(74,29,79));
+  TEXTOUT_P("a = q x b + r",8,88,1,RGB(90,90,90));
+  TEXTOUT_P("r = so many e's (mod f)",176,88,1,RGB(90,90,90));
+  tOne:=0;
+  FOR kk FROM 1 TO SIZE(eucL) DO
+    oneR:=eucL(kk);
+    IF oneR(4)==1 THEN tOne:=oneR(5); END;
+  END;
+  FOR kk FROM 1 TO 6 DO
+    rowNo:=topLn+kk-1;
+    IF rowNo<=SIZE(eucL) THEN
+      oneR:=eucL(rowNo);
+      yy:=100+(kk-1)*12;
+      colr:=RGB(0,0,0);
+      IF oneR(4)==1 THEN colr:=RGB(120,0,110); END;
+      TEXTOUT_P(C2Fmt(oneR(1))+" = "+C2Fmt(oneR(2))+" x "+C2Fmt(oneR(3))+" + "+C2Fmt(oneR(4)),8,yy,1,colr);
+      IF oneR(4)>0 THEN
+        TEXTOUT_P(C2Fmt(oneR(4))+" = "+C2Fmt(oneR(5))+" x e",176,yy,1,colr);
+      ELSE
+        TEXTOUT_P("no remainder: stop",176,yy,1,RGB(90,90,90));
+      END;
+    END;
+  END;
+  IF topLn+5<SIZE(eucL) THEN C2More(304,164); END;
+  IF tOne<0 THEN
+    TEXTOUT_P("d = "+C2Fmt(phiV)+" - "+C2Fmt(-tOne)+" = "+C2Fmt(dV),4,174,2,RGB(190,0,0));
+  ELSE
+    TEXTOUT_P("d = "+C2Fmt(dV),4,174,2,RGB(190,0,0));
+  END;
+  TEXTOUT_P("private",262,177,1,RGB(190,0,0));
+  edV:=c2Se*dV;
+  TEXTOUT_P("Check: e x d = "+C2Fmt(edV)+" = "+C2Fmt((edV-1)/phiV)+" x f + 1",4,192,1,RGB(0,0,0));
+  TEXTOUT_P("The row with r = 1 gives d.  Up, Down: move the table.",4,205,1,RGB(90,90,90));
+END;
+
+// C2SmallPow: a power worked out by squaring and multiplying.
+// whichV 1 is the Lock view, 2 the Unlock view.
+C2SmallPow(whichV, rowsL, topLn, baseV, expV, nV)
+BEGIN
+  LOCAL kk, oneR, yy, rowNo, bitS, nSq;
+  LOCAL nMul, prevV, ansV, lastR, nameS;
+  bitS:=""; nSq:=0; nMul:=0;
+  FOR kk FROM 1 TO SIZE(rowsL) DO
+    oneR:=rowsL(kk);
+    bitS:=bitS+CHAR(48+oneR(1));
+    IF kk>1 THEN
+      nSq:=nSq+1;
+      IF oneR(1)==1 THEN nMul:=nMul+1; END;
+    END;
+  END;
+  lastR:=rowsL(SIZE(rowsL));
+  ansV:=C2RowVal(lastR);
+  IF whichV==1 THEN
+    TEXTOUT_P("Lock:  c = m^e mod n",4,20,2,RGB(0,0,0));
+    TEXTOUT_P("c = "+C2Fmt(baseV)+"^"+C2Fmt(expV)+" mod "+C2Fmt(nV),4,38,1,RGB(0,0,0));
+    nameS:="m";
+    TEXTOUT_P("e in base 2 is "+bitS+". One row for each bit:",4,50,1,RGB(74,29,79));
+  ELSE
+    TEXTOUT_P("Unlock:  m = c^d mod n",4,20,2,RGB(0,0,0));
+    TEXTOUT_P("m = "+C2Fmt(baseV)+"^"+C2Fmt(expV)+" mod "+C2Fmt(nV),4,38,1,RGB(0,0,0));
+    nameS:="c";
+    TEXTOUT_P("d in base 2 is "+bitS+". One row for each bit:",4,50,1,RGB(74,29,79));
+  END;
+  TEXTOUT_P("bit",8,62,1,RGB(90,90,90));
+  TEXTOUT_P("square the number so far",34,62,1,RGB(90,90,90));
+  TEXTOUT_P("bit 1: then times "+nameS,176,62,1,RGB(90,90,90));
+  FOR kk FROM 1 TO 8 DO
+    rowNo:=topLn+kk-1;
+    IF rowNo<=SIZE(rowsL) THEN
+      oneR:=rowsL(rowNo);
+      yy:=74+(kk-1)*12;
+      TEXTOUT_P(CHAR(48+oneR(1)),12,yy,1,RGB(120,0,110));
+      IF rowNo==1 THEN
+        TEXTOUT_P("start with "+nameS+" = "+C2Fmt(oneR(3)),34,yy,1,RGB(0,0,0));
+      ELSE
+        prevV:=C2RowVal(rowsL(rowNo-1));
+        TEXTOUT_P(C2Fmt(prevV)+"^2 mod n = "+C2Fmt(oneR(2)),34,yy,1,RGB(0,0,0));
+        IF oneR(1)==1 THEN
+          TEXTOUT_P("x "+C2Fmt(baseV)+" mod n = "+C2Fmt(oneR(3)),176,yy,1,RGB(0,0,0));
+        END;
+      END;
+    END;
+  END;
+  IF topLn+7<SIZE(rowsL) THEN C2More(304,162); END;
+  IF whichV==1 THEN
+    TEXTOUT_P("c = "+C2Fmt(ansV),4,172,2,RGB(190,0,0));
+    TEXTOUT_P("the locked number",150,175,1,RGB(190,0,0));
+  ELSE
+    IF ansV==c2Sm THEN
+      TEXTOUT_P("m = "+C2Fmt(ansV),4,172,2,RGB(0,110,0));
+      TEXTOUT_P("the number that was locked",150,175,1,RGB(0,110,0));
+    ELSE
+      TEXTOUT_P("m = "+C2Fmt(ansV),4,172,2,RGB(190,0,0));
+      TEXTOUT_P("not the number that was locked",150,175,1,RGB(190,0,0));
+    END;
+  END;
+  TEXTOUT_P(C2Fmt(nSq)+" squarings and "+C2Fmt(nMul)+" multiplications do the work of "+C2Fmt(expV-1)+".",4,190,1,RGB(0,0,0));
+  TEXTOUT_P("Up, Down: move the table.",4,203,1,RGB(90,90,90));
+END;
+
+// C2SmallWhy: why the number comes back. The powers of m go round a
+// ring; the picture shows one lap of it, and then the next lap.
+C2SmallWhy(nV, phiV, dV, ordV)
+BEGIN
+  LOCAL gV, lenV, kk, accV, xx, yy;
+  LOCAL edV, dotV, lapNo;
+  TEXTOUT_P("Why does m come back?",4,20,2,RGB(0,0,0));
+  IF ordV==0 THEN
+    gV:=C2Gcd(c2Sm,nV);
+    TEXTOUT_P("This m shares the factor "+C2Fmt(gV)+" with n, so its powers never reach 1.",4,40,1,RGB(0,0,0));
+    TEXTOUT_P("The lock still gives m back (the notes say why). But look:",4,54,1,RGB(0,0,0));
+    TEXTOUT_P("gcd(m, n) = "+C2Fmt(gV)+", a secret prime.",4,72,2,RGB(190,0,0));
+    TEXTOUT_P("Anyone handed such an m can break the lock with Euclid's",4,94,1,RGB(0,0,0));
+    TEXTOUT_P("algorithm. Only "+C2Fmt(c2Sp+c2Sq-2)+" of the "+C2Fmt(nV-1)+" numbers below n do this.",4,106,1,RGB(0,0,0));
+    TEXTOUT_P("With a real key the chance of meeting one is far smaller",4,118,1,RGB(0,0,0));
+    TEXTOUT_P("than 1 in a googol, so nobody plans for it.",4,130,1,RGB(0,0,0));
+    TEXTOUT_P("Press Set and choose another m to see the ring of powers.",4,150,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  lenV:=MIN(ordV,1560);
+  dotV:=1;
+  IF lenV<=150 THEN dotV:=2; END;
+  TEXTOUT_P("The powers of m (mod n) jump about like random numbers,",4,38,1,RGB(0,0,0));
+  TEXTOUT_P("yet after exactly "+C2Fmt(ordV)+" steps they are at 1 and start again:",4,50,1,RGB(0,0,0));
+  accV:=1;
+  FOR lapNo FROM 1 TO 2 DO
+    yy:=64+(lapNo-1)*56;
+    RECT_P(4,yy,315,yy+41,RGB(200,200,200),RGB(250,250,250));
+    FOR kk FROM 1 TO lenV DO
+      accV:=(accV*c2Sm) MOD nV;
+      xx:=6+IP((kk-1)*306/lenV);
+      IF lapNo==1 THEN
+        RECT_P(xx,yy+39-IP(accV*36/nV)-dotV,xx+dotV,yy+39-IP(accV*36/nV),RGB(120,0,110),RGB(120,0,110));
+      ELSE
+        RECT_P(xx,yy+39-IP(accV*36/nV)-dotV,xx+dotV,yy+39-IP(accV*36/nV),RGB(0,90,170),RGB(0,90,170));
+      END;
+    END;
+    IF lapNo==1 THEN
+      IF lenV==ordV THEN
+        TEXTOUT_P("powers 1 to "+C2Fmt(lenV)+": one lap of the ring",4,yy+43,1,RGB(120,0,110));
+      ELSE
+        TEXTOUT_P("powers 1 to "+C2Fmt(lenV)+", the start of a lap of "+C2Fmt(ordV),4,yy+43,1,RGB(120,0,110));
+        // jump to the end of the lap: m^ordV is 1 again
+        accV:=C2PowMod(c2Sm,ordV,nV);
+      END;
+    ELSE
+      TEXTOUT_P("powers "+C2Fmt(ordV+1)+" to "+C2Fmt(ordV+lenV)+": the same picture again",4,yy+43,1,RGB(0,90,170));
+    END;
+  END;
+  edV:=c2Se*dV;
+  TEXTOUT_P("f = "+C2Fmt(phiV)+" is "+C2Laps(phiV/ordV)+" of "+C2Fmt(ordV)+", so m^f = 1 (Euler, 1763).",4,176,1,RGB(0,0,0));
+  TEXTOUT_P("e x d = "+C2Fmt(edV)+" = "+C2Laps((edV-1)/ordV)+" + 1 step.",4,188,1,RGB(0,0,0));
+  TEXTOUT_P("So (m^e)^d stops one step past 1, which is m itself.",4,200,1,RGB(74,29,79));
+  RETURN 1;
+END;
+
+C2SmallScr()
+BEGIN
+  LOCAL act, viewNo, topLn, needDo, nV, phiV;
+  LOCAL dV, cV, eucL, lockL, unlockL, ordV;
+  LOCAL maxTop;
+  act:=0; viewNo:=1; topLn:=1; needDo:=1;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      nV:=c2Sp*c2Sq;
+      phiV:=(c2Sp-1)*(c2Sq-1);
+      eucL:=C2Euclid(phiV,c2Se);
+      dV:=C2SmallD(eucL,phiV);
+      lockL:=C2PowSteps(c2Sm,c2Se,nV);
+      cV:=C2RowVal(lockL(SIZE(lockL)));
+      unlockL:=C2PowSteps(cV,dV,nV);
+      ordV:=C2Order(c2Sm,c2Sp,c2Sq);
+      C2_Small:={c2Sp,c2Sq,nV,c2Se,dV,c2Sm,cV};
+      topLn:=1;
+      needDo:=0;
+    END;
+    C2Title("CipherLab 2: A Small Lock");
+    maxTop:=1;
+    IF viewNo==1 THEN
+      maxTop:=MAX(1,SIZE(eucL)-5);
+      topLn:=MIN(topLn,maxTop);
+      C2SmallKey(eucL,dV,topLn);
+    END;
+    IF viewNo==2 THEN
+      maxTop:=MAX(1,SIZE(lockL)-7);
+      topLn:=MIN(topLn,maxTop);
+      C2SmallPow(1,lockL,topLn,c2Sm,c2Se,nV);
+    END;
+    IF viewNo==3 THEN
+      maxTop:=MAX(1,SIZE(unlockL)-7);
+      topLn:=MIN(topLn,maxTop);
+      C2SmallPow(2,unlockL,topLn,cV,dV,nV);
+    END;
+    IF viewNo==4 THEN C2SmallWhy(nV,phiV,dV,ordV); END;
+    C2Bar({"Set","Key","Lock","Unlock","Why","Exit"},viewNo+1);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C2SmallSet()==1 THEN needDo:=1; END;
+    END;
+    IF act>=2 AND act<=5 THEN viewNo:=act-1; topLn:=1; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: make a key.
+
+// C2NewKey: makes a key, with a line on the screen while it works.
+C2NewKey(bitsV, modeV)
+BEGIN
+  C2Busy("Looking for two primes of "+C2Fmt(bitsV/2)+" bits...");
+  IF C2MakeKey(bitsV,modeV)==0 THEN
+    MSGBOX("No key was made. The key from before is still in use.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// C2DrawPQ: the two secret primes. Returns how far the view can scroll.
+C2DrawPQ(topLn)
+BEGIN
+  LOCAL hb, yy, nLn, rP, rQ;
+  hb:=c2NBits/2;
+  TEXTOUT_P("Two secret primes of "+C2Fmt(hb)+" bits each",4,20,2,RGB(0,0,0));
+  yy:=38;
+  TEXTOUT_P("p  ("+C2Fmt(DIM(C2_P))+" digits)",4,yy,1,RGB(74,29,79));
+  TEXTOUT_P("= its start + "+C2Fmt(c2GapP)+", found in "+C2Ms(c2MsP),110,yy,1,RGB(90,90,90));
+  yy:=C2NumBox(C2_P,yy+11,5,topLn,RGB(0,0,0));
+  TEXTOUT_P("q  ("+C2Fmt(DIM(C2_Q))+" digits)",4,yy,1,RGB(74,29,79));
+  TEXTOUT_P("= its start + "+C2Fmt(c2GapQ)+", found in "+C2Ms(c2MsQ),110,yy,1,RGB(90,90,90));
+  yy:=C2NumBox(C2_Q,yy+11,5,topLn,RGB(0,0,0));
+  nLn:=IP((218-yy)/12);
+  IF nLn>=3 THEN
+    IF c2Mode==1 THEN
+      TEXTOUT_P("The check key starts at 3 x 2^126 and 7 x 2^125, every time.",4,yy,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("Each start is 3 x 2^"+C2Fmt(hb-2)+" plus a random part, so n has "+C2Fmt(c2NBits)+" bits.",4,yy,1,RGB(0,0,0));
+    END;
+    yy:=yy+12;
+  END;
+  IF nLn>=2 THEN
+    TEXTOUT_P("Near numbers this large, about 1 in "+C2Fmt(ROUND(hb*0.6931,0))+" is prime (1 in ln p).",4,yy,1,RGB(0,0,0));
+    yy:=yy+12;
+  END;
+  IF nLn>=1 THEN
+    TEXTOUT_P("Keep p and q secret: either one gives away d.",4,yy,1,RGB(190,0,0));
+  END;
+  rP:=CEILING(DIM(C2_P)/50);
+  rQ:=CEILING(DIM(C2_Q)/50);
+  RETURN MAX(1,MAX(rP,rQ)-4);
+END;
+
+// C2DrawNE: the public key.
+C2DrawNE(topLn)
+BEGIN
+  LOCAL yy;
+  TEXTOUT_P("The public key: n and e",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("n = p x q  ("+C2Fmt(c2NDig)+" digits, "+C2Fmt(c2NBits)+" bits)",4,38,1,RGB(74,29,79));
+  TEXTOUT_P("anyone may see it",222,38,1,RGB(0,110,0));
+  yy:=C2NumBox(C2_N,49,9,topLn,RGB(0,0,0));
+  TEXTOUT_P("e = 65,537 = 2^16 + 1, a prime. Locking is 16 squarings and",4,yy,1,RGB(0,0,0));
+  TEXTOUT_P("1 multiplication, whatever the size of n.",4,yy+12,1,RGB(0,0,0));
+  TEXTOUT_P("Blocks: "+C2Fmt(c2Blk)+" characters of a message fit under n.",4,yy+24,1,RGB(0,0,0));
+  IF yy+36<=206 THEN
+    TEXTOUT_P("To break the key, find p and q from n alone. Part 3 tries.",4,yy+36,1,RGB(74,29,79));
+  END;
+  RETURN MAX(1,CEILING(c2NDig/50)-8);
+END;
+
+// C2DrawD: the private key.
+C2DrawD(topLn)
+BEGIN
+  LOCAL yy;
+  TEXTOUT_P("The private key: d",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("d  ("+C2Fmt(DIM(C2_D))+" digits)",4,38,1,RGB(74,29,79));
+  TEXTOUT_P("n, f and d worked out in "+C2Ms(c2MsD),110,38,1,RGB(90,90,90));
+  yy:=C2NumBox(C2_D,49,9,topLn,RGB(150,0,0));
+  TEXTOUT_P("d is the one number with  e x d = 1  (mod (p-1) x (q-1)).",4,yy,1,RGB(0,0,0));
+  TEXTOUT_P("Euclid's algorithm finds it at once, for the owner of p and q.",4,yy+12,1,RGB(0,0,0));
+  TEXTOUT_P("Check, by the CAS:  e x d mod (p-1) x (q-1) = "+c2DChk,4,yy+24,1,RGB(0,110,0));
+  IF yy+36<=206 THEN
+    TEXTOUT_P("Without p and q, nobody knows a way to find d.",4,yy+36,1,RGB(74,29,79));
+  END;
+  RETURN MAX(1,CEILING(DIM(C2_D)/50)-8);
+END;
+
+// C2HwG1: 1 if the hardware text that VERSION(2) gives names a G1, else
+// 0. A G1 says A, B or C; a G2 says D; the Virtual Calculator says
+// "Emu"; the HP Prime Pro app says "iPhone", on an iPad too. Only a
+// single letter counts, alone or as the last word ("Rev B"), so a word
+// that merely ends in c is not a G1. An answer that is not text counts
+// as a G1.
+C2HwG1(hwS)
+BEGIN
+  LOCAL lastS, nV;
+  IF TYPE(hwS)<>2 THEN RETURN 1; END;
+  nV:=DIM(hwS);
+  IF nV<1 THEN RETURN 0; END;
+  IF nV>1 THEN
+    IF MID(hwS,nV-1,1)<>" " THEN RETURN 0; END;
+  END;
+  lastS:=MID(hwS,nV,1);
+  IF lastS=="A" OR lastS=="B" OR lastS=="C" OR lastS=="a" OR lastS=="b" OR lastS=="c" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C2OnG1: 1 on a G1, where a 2,048-bit key would take too long. Firmware
+// without VERSION(2) counts as a G1, the safe side. EXPR keeps Check
+// from failing on such firmware.
+C2OnG1()
+BEGIN
+  LOCAL hwS;
+  IFERR hwS:=EXPR("VERSION(2)"); THEN RETURN 1; END;
+  RETURN C2HwG1(hwS);
+END;
+
+C2KeyScr()
+BEGIN
+  LOCAL act, viewNo, topLn, pick, sizeL, maxTop;
+  LOCAL g1V;
+  act:=0; viewNo:=1; topLn:=1; maxTop:=1;
+  sizeL:={64,128,256,512,1024,2048};
+  g1V:=C2OnG1();
+  WHILE act<>6 DO
+    C2Title("CipherLab 2: Make a Key");
+    IF viewNo==1 THEN maxTop:=C2DrawPQ(topLn); END;
+    IF viewNo==2 THEN maxTop:=C2DrawNE(topLn); END;
+    IF viewNo==3 THEN maxTop:=C2DrawD(topLn); END;
+    C2Bar({"Size","New","p q","n e","d","Exit"},viewNo+2);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      pick:=0;
+      IF g1V THEN
+        CHOOSE(pick,"How Large? (G1: Up to 1,024)","64 bits (n has 20 digits)","128 bits (39 digits)","256 bits (77 or 78 digits)","512 bits (154 or 155 digits)","1,024 bits (309 digits)","The check key (256 bits)");
+        IF pick==6 THEN pick:=7; END;
+      ELSE
+        CHOOSE(pick,"How Large a Key?","64 bits (n has 20 digits)","128 bits (39 digits)","256 bits (77 or 78 digits)","512 bits (154 or 155 digits)","1,024 bits (309 digits)","2,048 bits (617 digits)","The check key (256 bits)");
+      END;
+      IF pick>=1 AND pick<=6 THEN
+        C2NewKey(sizeL(pick),0);
+        topLn:=1;
+      END;
+      IF pick==7 THEN
+        C2NewKey(256,1);
+        topLn:=1;
+      END;
+    END;
+    IF act==2 THEN
+      C2NewKey(c2NBits,0);
+      topLn:=1;
+    END;
+    IF act>=3 AND act<=5 THEN viewNo:=act-2; topLn:=1; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: lock and unlock the message.
+
+// C2DrawNumber: one block of the message, read as one whole number.
+C2DrawNumber(blkNo, topLn)
+BEGIN
+  LOCAL partS, cdL, codeS, nB, kk, nCh;
+  LOCAL linesL, formS;
+  nB:=SIZE(c2MsgL);
+  partS:=c2PartL(blkNo);
+  cdL:=C2Codes(partS);
+  nCh:=SIZE(cdL);
+  linesL:=C2Lines(cdL,300);
+  TEXTOUT_P("Block "+C2Fmt(blkNo)+" of "+C2Fmt(nB)+": text to one number",4,20,2,RGB(0,0,0));
+  TEXTOUT_P(C2Fmt(nCh)+" characters of the message (a block holds up to "+C2Fmt(c2Blk)+")",4,38,1,RGB(74,29,79));
+  C2Box(linesL,MIN(topLn,MAX(1,SIZE(linesL)-2)),49,3,RGB(0,0,0));
+  codeS:="";
+  FOR kk FROM 1 TO MIN(8,nCh) DO codeS:=codeS+" "+C2Fmt(cdL(kk)); END;
+  IF nCh>8 THEN codeS:=codeS+" ..."; END;
+  TEXTOUT_P("Its character codes:"+codeS,4,92,1,RGB(0,0,0));
+  TEXTOUT_P("Read the codes as the digits of one number in base 256:",4,104,1,RGB(0,0,0));
+  formS:="m = "+C2Fmt(cdL(1));
+  IF nCh==2 THEN formS:=formS+" x 256 + "+C2Fmt(cdL(2)); END;
+  IF nCh>=3 THEN
+    formS:=formS+" x 256^"+C2Fmt(nCh-1)+" + "+C2Fmt(cdL(2))+" x 256^"+C2Fmt(nCh-2)+" + ... + "+C2Fmt(cdL(nCh));
+  END;
+  TEXTOUT_P(formS,4,116,1,RGB(0,0,0));
+  TEXTOUT_P("m  ("+C2Fmt(DIM(c2MsgL(blkNo)))+" digits)",4,130,1,RGB(74,29,79));
+  C2NumBox(c2MsgL(blkNo),141,6,topLn,RGB(0,0,0));
+  RETURN MAX(1,MAX(CEILING(DIM(c2MsgL(blkNo))/50)-5,SIZE(linesL)-2));
+END;
+
+// C2DrawLock: one block locked with the public key.
+C2DrawLock(blkNo, topLn)
+BEGIN
+  LOCAL nB, yy;
+  nB:=SIZE(c2MsgL);
+  TEXTOUT_P("Block "+C2Fmt(blkNo)+" of "+C2Fmt(nB)+": lock it",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("c = m^65,537 mod n",4,38,1,RGB(0,0,0));
+  TEXTOUT_P("anyone can do this: n and e are public",120,38,1,RGB(0,110,0));
+  TEXTOUT_P("m  ("+C2Fmt(DIM(c2MsgL(blkNo)))+" digits)",4,52,1,RGB(74,29,79));
+  yy:=C2NumBox(c2MsgL(blkNo),63,3,topLn,RGB(0,0,0));
+  TEXTOUT_P("c, the locked block  ("+C2Fmt(DIM(c2LockL(blkNo)))+" digits)",4,yy,1,RGB(74,29,79));
+  TEXTOUT_P(C2AllBlocks(nB)+C2Ms(c2MsLock),190,yy,1,RGB(90,90,90));
+  yy:=C2NumBox(c2LockL(blkNo),yy+11,6,topLn,RGB(150,0,0));
+  IF yy<=194 THEN
+    TEXTOUT_P("Equal blocks lock to equal numbers. Real systems add random",4,yy,1,RGB(90,90,90));
+    TEXTOUT_P("padding to every block, so that never happens.",4,yy+12,1,RGB(90,90,90));
+  END;
+  RETURN MAX(1,CEILING(DIM(c2LockL(blkNo))/50)-5);
+END;
+
+// C2DrawUnlock: one locked block opened with the private key.
+C2DrawUnlock(blkNo, topLn)
+BEGIN
+  LOCAL nB, yy, linesL;
+  nB:=SIZE(c2MsgL);
+  linesL:=C2Lines(C2Codes(c2BackTL(blkNo)),300);
+  TEXTOUT_P("Block "+C2Fmt(blkNo)+" of "+C2Fmt(nB)+": unlock it",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("m = c^d mod n",4,38,1,RGB(0,0,0));
+  TEXTOUT_P("only the holder of d can do this",120,38,1,RGB(190,0,0));
+  TEXTOUT_P("c^d mod n  ("+C2Fmt(DIM(c2BackL(blkNo)))+" digits)",4,52,1,RGB(74,29,79));
+  TEXTOUT_P(C2AllBlocks(nB)+C2Ms(c2MsUnlock),190,52,1,RGB(90,90,90));
+  yy:=C2NumBox(c2BackL(blkNo),63,4,topLn,RGB(0,0,0));
+  TEXTOUT_P("Read in base 256, it is text again:",4,yy,1,RGB(74,29,79));
+  C2Box(linesL,MIN(topLn,MAX(1,SIZE(linesL)-2)),yy+11,3,RGB(0,90,0));
+  yy:=yy+11+42;
+  IF c2BackOK==1 THEN
+    IF nB==1 THEN
+      TEXTOUT_P("The block came back as the message, character for character.",4,yy,1,RGB(0,110,0));
+    ELSE
+      TEXTOUT_P("All "+C2Fmt(nB)+" blocks came back as the message, character for character.",4,yy,1,RGB(0,110,0));
+    END;
+  ELSE
+    TEXTOUT_P("The unlocked text is NOT the message that was locked.",4,yy,1,RGB(190,0,0));
+  END;
+  TEXTOUT_P("Unlocking is the slow half: d is as long as n, and e is short.",4,yy+12,1,RGB(90,90,90));
+  RETURN MAX(1,MAX(CEILING(DIM(c2BackL(blkNo))/50)-3,SIZE(linesL)-2));
+END;
+
+C2MsgScr()
+BEGIN
+  LOCAL act, viewNo, topLn, blkNo, nB, maxTop;
+  act:=0; viewNo:=1; topLn:=1; blkNo:=1; maxTop:=1;
+  WHILE act<>6 DO
+    C2Title("CipherLab 2: Lock and Unlock");
+    IF c2MsgFor<>C2_N+"|"+C2_Text THEN
+      C2Busy("Locking and unlocking the message...");
+      C2MakeBlocks();
+      blkNo:=1; topLn:=1;
+      C2Title("CipherLab 2: Lock and Unlock");
+    END;
+    nB:=SIZE(c2MsgL);
+    IF viewNo==1 THEN maxTop:=C2DrawNumber(blkNo,topLn); END;
+    IF viewNo==2 THEN maxTop:=C2DrawLock(blkNo,topLn); END;
+    IF viewNo==3 THEN maxTop:=C2DrawUnlock(blkNo,topLn); END;
+    C2Bar({"Text","Block","Number","Lock","Unlock","Exit"},viewNo+2);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN C2PickText(); END;
+    IF act==2 OR act==108 THEN
+      blkNo:=blkNo+1;
+      IF blkNo>nB THEN blkNo:=1; END;
+      topLn:=1;
+    END;
+    IF act==107 THEN
+      blkNo:=blkNo-1;
+      IF blkNo<1 THEN blkNo:=nB; END;
+      topLn:=1;
+    END;
+    IF act>=3 AND act<=5 THEN viewNo:=act-2; topLn:=1; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: count the letters of the locked text.
+
+// C2DrawCount: the letter counts of the locked blocks beside English.
+C2DrawCount()
+BEGIN
+  LOCAL jj, xa, yMax, expV, hA, hB;
+  LOCAL nLet, chiV, pV, flatY, kk;
+  nLet:=C2Total(c2CntL);
+  yMax:=1;
+  FOR jj FROM 1 TO 26 DO
+    yMax:=MAX(yMax,c2CntL(jj));
+    yMax:=MAX(yMax,nLet*c2EngP(jj));
+  END;
+  RECT_P(4,22,10,28,RGB(150,150,150),RGB(190,190,190));
+  TEXTOUT_P("English",13,20,1,RGB(90,90,90));
+  RECT_P(64,22,70,28,RGB(120,0,110),RGB(150,60,150));
+  TEXTOUT_P("the locked blocks in base 26 (A = 0 ... Z = 25)",73,20,1,RGB(120,0,110));
+  LINE_P(4,132,316,132,RGB(120,120,120));
+  FOR jj FROM 1 TO 26 DO
+    xa:=4+(jj-1)*12;
+    expV:=nLet*c2EngP(jj);
+    hA:=IP(expV/yMax*96+0.5);
+    hB:=IP(c2CntL(jj)/yMax*96+0.5);
+    IF hA>0 THEN RECT_P(xa+1,132-hA,xa+5,132,RGB(150,150,150),RGB(190,190,190)); END;
+    IF hB>0 THEN RECT_P(xa+6,132-hB,xa+10,132,RGB(120,0,110),RGB(150,60,150)); END;
+    C2Mid(CHAR(64+jj),xa+6,134,RGB(90,90,90));
+  END;
+  // dashes at the height of equal shares
+  flatY:=132-IP(nLet/26/yMax*96+0.5);
+  FOR kk FROM 0 TO 38 DO
+    LINE_P(4+kk*8,flatY,8+kk*8,flatY,RGB(0,150,0));
+  END;
+  chiV:=C2ChiFlat(c2CntL);
+  pV:=1-CHISQUARE_CDF(25,chiV);
+  TEXTOUT_P(C2Fmt(nLet)+" letters from "+C2Plural(SIZE(c2LockL)," locked block")+". Dashes: equal shares ("+C2FmtD(nLet/26,1)+").",4,147,1,RGB(0,0,0));
+  TEXTOUT_P("Chi-square, equal shares: "+C2FmtD(chiV,1)+"   p = "+C2FmtD(pV,3),4,159,2,RGB(0,0,0));
+  // the usual rule for this test: 5 or more expected in every cell,
+  // which here is 5 x 26 = 130 letters
+  IF nLet<130 THEN
+    TEXTOUT_P("Under 130 letters (5 for each of the 26): a weak test.",4,177,1,RGB(170,90,0));
+  ELSE
+    IF chiV<=37.65 THEN
+      TEXTOUT_P("At or under 37.7, the 5% line: like letters drawn from a hat.",4,177,1,RGB(0,120,0));
+    ELSE
+      TEXTOUT_P("Over 37.7. Pure chance does that 1 time in 20: try Runs.",4,177,1,RGB(190,0,0));
+    END;
+  END;
+  TEXTOUT_P("Against English, the best of 26 shifts: chi-square "+C2FmtD(C2ChiEngMin(c2CntL),1),4,190,1,RGB(0,0,0));
+  TEXTOUT_P("Index of coincidence "+C2FmtD(C2ICof(c2CntL),4)+"  (English 0.0655, chance 0.0385)",4,203,1,RGB(0,0,0));
+END;
+
+// C2DrawRuns: the chi-squares of many keys, piled up over the curve
+// that pure chance would give.
+C2DrawRuns()
+BEGIN
+  LOCAL nR, kk, pileL, binNo, maxC, uV;
+  LOCAL xx, overN, sumV, lowV, highV, vv;
+  LOCAL prevY, curY, yA, yB, colr, gapV;
+  nR:=SIZE(c2RunL);
+  // how tall the tallest pile will be, to set the scale
+  pileL:=MAKELIST(0,kk,1,35,1);
+  maxC:=1;
+  FOR kk FROM 1 TO nR DO
+    binNo:=MIN(34,IP(c2RunL(kk)/2))+1;
+    pileL(binNo):=pileL(binNo)+1;
+    maxC:=MAX(maxC,pileL(binNo));
+  END;
+  uV:=MIN(5,100/MAX(maxC,nR*2*0.0584));
+  gapV:=0;
+  IF uV>=3 THEN gapV:=1; END;
+  TEXTOUT_P("Chi-square of the locked letters, one mark for each key",4,20,1,RGB(0,0,0));
+  // the axis: 4.4 screen points for each unit of chi-square, 0 to 70
+  LINE_P(4,150,312,150,RGB(120,120,120));
+  FOR kk FROM 0 TO 7 DO
+    xx:=4+IP(kk*44);
+    LINE_P(xx,150,xx,153,RGB(120,120,120));
+    C2Mid(C2Fmt(kk*10),xx+1,154,RGB(90,90,90));
+  END;
+  // the curve that chance alone gives: chi-square with 25 df
+  prevY:=150;
+  FOR xx FROM 5 TO 312 DO
+    curY:=150-IP(nR*2*C2ChiDen((xx-4)/4.4)*uV+0.5);
+    LINE_P(xx-1,prevY,xx,curY,RGB(150,150,150));
+    prevY:=curY;
+  END;
+  // the 5% line
+  xx:=4+IP(37.65*4.4);
+  FOR kk FROM 0 TO 13 DO
+    LINE_P(xx,34+kk*8,xx,38+kk*8,RGB(0,150,0));
+  END;
+  TEXTOUT_P("37.7, the 5% line",xx+3,32,1,RGB(0,120,0));
+  // the marks
+  pileL:=MAKELIST(0,kk,1,35,1);
+  overN:=0; sumV:=0; lowV:=c2RunL(1); highV:=c2RunL(1);
+  FOR kk FROM 1 TO nR DO
+    vv:=c2RunL(kk);
+    sumV:=sumV+vv;
+    lowV:=MIN(lowV,vv);
+    highV:=MAX(highV,vv);
+    colr:=RGB(120,0,110);
+    IF vv>37.65 THEN overN:=overN+1; colr:=RGB(210,0,0); END;
+    binNo:=MIN(34,IP(vv/2))+1;
+    pileL(binNo):=pileL(binNo)+1;
+    yA:=150-IP(pileL(binNo)*uV);
+    yB:=150-IP((pileL(binNo)-1)*uV)-gapV;
+    xx:=4+IP((binNo-1)*8.8);
+    RECT_P(xx+1,MIN(yA+gapV,yB),xx+7,yB,colr,colr);
+  END;
+  TEXTOUT_P(C2Plural(nR," key")+" of "+C2Fmt(c2NBits)+" bits. Over the 5% line: "+C2Fmt(overN)+"  ("+C2FmtD(100*overN/nR,1)+"%)",4,166,1,RGB(0,0,0));
+  TEXTOUT_P("Lowest "+C2FmtD(lowV,1)+", highest "+C2FmtD(highV,1)+", average "+C2FmtD(sumV/nR,1)+". Chance alone: 25.",4,178,1,RGB(0,0,0));
+  TEXTOUT_P("Each mark is a new key locking the same message. The curve is",4,191,1,RGB(90,90,90));
+  TEXTOUT_P("what letters drawn from a hat give. +1 and +20 make more keys.",4,203,1,RGB(90,90,90));
+END;
+
+C2CountScr()
+BEGIN
+  LOCAL act, viewNo, kk, stopV, nAdd, chiV;
+  act:=0; viewNo:=1;
+  WHILE act<>6 DO
+    C2Title("CipherLab 2: Count the Letters");
+    IF c2MsgFor<>C2_N+"|"+C2_Text THEN
+      C2Busy("Locking the message...");
+      C2MakeBlocks();
+      C2Title("CipherLab 2: Count the Letters");
+    END;
+    IF c2CntFor<>c2MsgFor THEN
+      c2CntL:=C2Count26(c2LockL,c2Keep);
+      C2_Counts:=c2CntL;
+      C2_Chi:=C2ChiFlat(c2CntL);
+      c2RunL:={C2_Chi};
+      C2_Runs:=c2RunL;
+      c2CntFor:=c2MsgFor;
+    END;
+    IF viewNo==1 THEN C2DrawCount(); END;
+    IF viewNo==2 THEN C2DrawRuns(); END;
+    C2Bar({"Text","Chart","Runs","+1","+20","Exit"},viewNo+1);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN C2PickText(); END;
+    IF act==2 THEN viewNo:=1; END;
+    IF act==3 THEN viewNo:=2; END;
+    IF act==4 OR act==5 THEN
+      viewNo:=2;
+      nAdd:=1;
+      IF act==5 THEN nAdd:=20; END;
+      stopV:=0;
+      FOR kk FROM 1 TO nAdd DO
+        IF stopV==0 AND SIZE(c2RunL)<400 THEN
+          C2Bar({"","","","","",""},0);
+          TEXTOUT_P("Key "+C2Fmt(kk)+" of "+C2Fmt(nAdd)+": making, locking, counting. Any key stops.",4,224,1,RGB(255,255,255));
+          chiV:=C2OneRun();
+          IF chiV>=0 THEN c2RunL(SIZE(c2RunL)+1):=chiV; END;
+          C2Title("CipherLab 2: Count the Letters");
+          C2DrawRuns();
+          stopV:=C2Pause(1);
+        END;
+      END;
+      C2_Runs:=c2RunL;
+      IF SIZE(c2RunL)>=400 THEN MSGBOX("The chart is full at 400 keys. Choose the message again to start over."); END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: a second opinion from MicroPython.
+C2PyScr()
+BEGIN
+  LOCAL act, blkNo, nB, needRun, topLn, casC;
+  LOCAL yy, tA, msA, msB, maxTop, sameV;
+  act:=0; blkNo:=1; needRun:=1; topLn:=1; msA:=0; msB:=0;
+  WHILE act<>6 DO
+    C2Title("CipherLab 2: A Second Opinion");
+    IF c2MsgFor<>C2_N+"|"+C2_Text THEN
+      C2Busy("Locking the message...");
+      C2MakeBlocks();
+      blkNo:=1; needRun:=1;
+    END;
+    nB:=SIZE(c2MsgL);
+    IF needRun==1 THEN
+      C2Busy("Python is locking and unlocking block "+C2Fmt(blkNo)+"...");
+      // the CAS, timed on this one block
+      tA:=TICKS;
+      C2Do("c2zc:=powmod("+c2MsgL(blkNo)+",65537,c2zn)");
+      msA:=TICKS-tA;
+      tA:=TICKS;
+      C2Do("c2zu:=powmod(c2zc,c2zd,c2zn)");
+      msB:=TICKS-tA;
+      C2_PyM:=c2MsgL(blkNo);
+      C2_PyC:=""; C2_PyOK:=0; c2PyGot:=0;
+      IFERR
+        PYTHON(c2Py);
+      THEN
+        c2PyGot:=0;
+      END;
+      needRun:=0;
+      topLn:=1;
+      C2Title("CipherLab 2: A Second Opinion");
+    END;
+    casC:=c2LockL(blkNo);
+    maxTop:=MAX(1,CEILING(DIM(casC)/50)-3);
+    TEXTOUT_P("Block "+C2Fmt(blkNo)+" of "+C2Fmt(nB)+", locked two ways",4,20,2,RGB(0,0,0));
+    TEXTOUT_P("The CAS",4,38,1,RGB(74,29,79));
+    TEXTOUT_P("lock "+C2Ms(msA)+", unlock "+C2Ms(msB),110,38,1,RGB(90,90,90));
+    yy:=C2NumBox(casC,49,4,topLn,RGB(0,0,0));
+    IF c2PyGot==1 THEN
+      TEXTOUT_P("MicroPython",4,yy,1,RGB(74,29,79));
+      TEXTOUT_P("lock "+C2Ms(c2PyMsA)+", unlock "+C2Ms(c2PyMsB),110,yy,1,RGB(90,90,90));
+      yy:=C2NumBox(C2_PyC,yy+11,4,topLn,RGB(0,70,160));
+      sameV:=0;
+      IF C2_PyC==casC THEN sameV:=1; END;
+      IF sameV==1 THEN
+        TEXTOUT_P("The two answers agree in all "+C2Fmt(DIM(casC))+" digits.",4,yy,1,RGB(0,120,0));
+      ELSE
+        TEXTOUT_P("The two answers DIFFER.",4,yy,1,RGB(190,0,0));
+      END;
+      TEXTOUT_P("Python checked:  p x q = n "+C2YesNo(C2_PyOK MOD 2)+"   p and q are prime "+C2YesNo(IP(C2_PyOK/2) MOD 2),4,yy+12,1,RGB(0,0,0));
+      TEXTOUT_P("e x d = 1 mod (p-1) x (q-1) "+C2YesNo(IP(C2_PyOK/4) MOD 2)+"   unlocking gives m back "+C2YesNo(IP(C2_PyOK/8) MOD 2),4,yy+24,1,RGB(0,0,0));
+      IF yy+36<=206 THEN
+        TEXTOUT_P("Two programs written apart, and one answer.",4,yy+36,1,RGB(74,29,79));
+      END;
+    ELSE
+      TEXTOUT_P("Python did not answer.",4,yy+4,2,RGB(190,0,0));
+      TEXTOUT_P("It needs calculator firmware from 2021 or later. The CAS's",4,yy+26,1,RGB(0,0,0));
+      TEXTOUT_P("answer above still stands: Unlock checked that it comes back.",4,yy+38,1,RGB(0,0,0));
+    END;
+    C2Bar({"Again","Block","","","","Exit"},0);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN needRun:=1; END;
+    IF act==2 OR act==108 THEN
+      blkNo:=blkNo+1;
+      IF blkNo>nB THEN blkNo:=1; END;
+      needRun:=1;
+    END;
+    IF act==107 THEN
+      blkNo:=blkNo-1;
+      IF blkNo<1 THEN blkNo:=nB; END;
+      needRun:=1;
+    END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// About the modern lock: pages of plain explanation.
+C2About()
+BEGIN
+  LOCAL pagesL, pgNo, nPg, act, oneP, kk;
+  pagesL:={
+   {"Two keys, not one",
+    "The codes of Part 1 had one key. Whoever could",
+    "lock a message could also unlock it, so the key",
+    "had to reach the other person in secret. That",
+    "was always the weak point.",
+    "In 1976 Diffie and Hellman asked for a lock",
+    "with two keys: a public one that closes it, and",
+    "a private one that opens it. In 1977 Rivest,",
+    "Shamir and Adleman found one made from whole",
+    "numbers. It is called RSA, and locks of this",
+    "kind still guard web pages today."},
+   {"A Fair Warning",
+    "This lock (RSA) was published in 1978 and is",
+    "taught in every textbook on the subject. The",
+    "small keys here fall in seconds: Part 3 pulls",
+    "them apart on the calculator.",
+    "Even a 2,048-bit key made here must not keep",
+    "a real secret: see What this Lab leaves out.",
+    "This Lab does not guess passwords or get into",
+    "any computer, phone or account. Lock only your",
+    "own messages, to learn. For a real secret, use",
+    "tested, up-to-date software."},
+   {"Making the key",
+    "Pick two large primes, p and q. Multiply them:",
+    "n = p x q. Work out f = (p-1) x (q-1).",
+    "Pick e, a number that shares no factor with f.",
+    "Find d, the number with  e x d = 1 (mod f).",
+    "The public key is n and e: give it to everyone.",
+    "The private key is d. Keep it, and keep p, q",
+    "and f as secret as d.",
+    "To lock the number m:     c = m^e mod n",
+    "To unlock c:                   m = c^d mod n",
+    "Small Lock shows every step with numbers small",
+    "enough to check by hand."},
+   {"Euclid finds the private key",
+    "EuclidLab ran the oldest algorithm still in",
+    "use: divide, keep the remainder, repeat.",
+    "Run it on f and e. They share no factor, so",
+    "the remainders end at 1. Keep count of how many",
+    "e's each remainder is worth, and the row that",
+    "ends at 1 reads  d x e = 1 (mod f).",
+    "That d is the private key.",
+    "The steps grow only with the number of digits",
+    "(Lame, 1844), so even for an n of 617 digits",
+    "the calculator finds d in a blink."},
+   {"Why unlocking works",
+    "Take any m that shares no factor with n. Its",
+    "powers m, m^2, m^3, ... (mod n) must come to 1",
+    "and then repeat: they go round a ring. Euler",
+    "showed in 1763 that f steps always land on 1,",
+    "whatever m is.",
+    "Now e x d is one more than a multiple of f. So",
+    "raising m to the power e x d goes round the",
+    "ring a whole number of times, and one step",
+    "more. It stops on m.",
+    "Why, in Small Lock, draws the ring twice so",
+    "you can see the picture repeat."},
+   {"Why it is hard to undo",
+    "Locking is quick: multiply and take remainders.",
+    "Undoing it without d seems to need p and q, and",
+    "nobody has found a quick way to pull a large n",
+    "apart into its two primes.",
+    "The largest n of this kind pulled apart in",
+    "public had 250 digits (829 bits). In 2020 that",
+    "took about 2,700 years of computer time, shared",
+    "among many machines. Every digit added makes",
+    "the work harder still.",
+    "That gap is the whole lock. Nobody has proved",
+    "it must stay: see PvsNPLab. Part 3 measures it."},
+   {"What counting sees",
+    "Part 1 broke its codes with two numbers: the",
+    "chi-square of the letter counts, and the index",
+    "of coincidence. Count the Letters writes each",
+    "locked block in base 26, as the letters A to Z,",
+    "and works out both.",
+    "English gives an index near 0.066. Letters drawn",
+    "from a hat give 0.038, and a chi-square near",
+    "25, its degrees of freedom. The locked text",
+    "gives the hat's numbers.",
+    "Runs shows about 1 key in 20 over the 5% line.",
+    "That is what 5% means when nothing is there."},
+   {"Blocks, and their weakness",
+    "A message is cut into blocks that fit under n.",
+    "Each block's character codes are read as one",
+    "number in base 256.",
+    "This Lab locks each block as it stands, so the",
+    "same block always gives the same locked number.",
+    "A listener who sees a number twice knows the",
+    "same words were sent twice, and can test a",
+    "guess by locking it with the public key.",
+    "Real systems first mix fresh random bytes into",
+    "every block (a method called OAEP), so no two",
+    "lockings are ever alike."},
+   {"What this Lab leaves out",
+    "Do not keep a real secret with this Lab.",
+    "Its primes come from the calculator's random",
+    "number maker, which can be predicted. It adds",
+    "no padding. It takes no care to hide how long",
+    "its work takes, and timing alone has given",
+    "keys away (Kocher, 1996).",
+    "Real keys are 2,048 bits or more, made and used",
+    "by programs that have been tested for years.",
+    "A large enough quantum computer would pull n",
+    "apart quickly (Shor, 1994), so locks that do",
+    "not rest on factoring are now coming into use."},
+   {"Who found it",
+    "1976: Diffie and Hellman publish the idea of a",
+    "public key, with a first working way for two",
+    "people to agree on a secret.",
+    "1977: Rivest, Shamir and Adleman find the lock",
+    "in this Lab. That August, Martin Gardner's",
+    "column in Scientific American sets a 129-digit",
+    "n as a challenge. It was pulled apart in 1994.",
+    "1997: Britain reveals that Ellis, Cocks and",
+    "Williamson had found the same ideas in secret,",
+    "between 1970 and 1974, at its code-breaking",
+    "agency."},
+   {"Things to try",
+    "Small Lock: set p = 101, q = 113, e = 3,533 and",
+    "lock m = 9,726. You should get c = 5,761, and",
+    "d = 6,597.",
+    "Small Lock: lock a multiple of p. Read what Why",
+    "says. How does that m give the key away?",
+    "Make a Key: go from 512 to 1,024 bits (2,048 on",
+    "a G2). Which grows faster, the time for p or d?",
+    "Lock and Unlock: make a 64-bit key, type",
+    "ABCDEFGABCDEFG, and find two equal locked blocks.",
+    "Count the Letters: how many of 100 keys go over?"},
+   {"Where this goes next",
+    "Part 3, the attack: two ways of pulling n apart",
+    "race each other, in PPL and in Python. The time",
+    "is plotted against the size of the key, and a",
+    "fitted line from Volume I is stretched out to",
+    "a real key.",
+    "Part 4, seals: a fingerprint of a file that",
+    "changes completely when one letter changes, and",
+    "the private key used the other way round, to",
+    "sign.",
+    "Part 3 reads what you leave here: the key in",
+    "C2_N and the locked message in C2_Locked."},
+   {"For Further Information",
+    "Singh, The Code Book (1999)",
+    "Rivest, Shamir and Adleman, Communications",
+    "  of the ACM, 21(2), 120-126 (1978)",
+    "Hoffstein, Pipher and Silverman, An",
+    "  Introduction to Mathematical Cryptography",
+    "  (2nd ed., 2014)",
+    "Stinson and Paterson, Cryptography: Theory",
+    "  and Practice (4th ed., 2018)",
+    "Katz and Lindell, Introduction to Modern",
+    "  Cryptography (3rd ed., 2020)",
+    "Full details: the notes and the web page."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    C2Title("About the Modern Lock ("+C2Fmt(pgNo)+" of "+C2Fmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    C2Bar({"Back","Next","","","","Exit"},0);
+    act:=C2Wait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CipherLab2_Claude()
+BEGIN
+  LOCAL pickNo, kk, nameL;
+  IF C2Init()==0 THEN
+    MSGBOX("CipherLab 2 needs the CAS for its large whole numbers, and the CAS did not answer.");
+    RETURN 0;
+  END;
+  C2Splash();
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CipherLab 2: A Modern Lock","Choose the message","A small lock, worked by hand","Make a key","Lock and unlock the message","Count the locked letters","A second opinion: Python","About the modern lock","Exit");
+    IF pickNo==1 THEN
+      C2PickText();
+      C2Splash();
+    END;
+    IF pickNo==2 THEN C2SmallScr(); END;
+    IF pickNo==3 THEN C2KeyScr(); END;
+    IF pickNo==4 THEN C2MsgScr(); END;
+    IF pickNo==5 THEN C2CountScr(); END;
+    IF pickNo==6 THEN C2PyScr(); END;
+    IF pickNo==7 THEN C2About(); END;
+    IF pickNo==8 THEN pickNo:=0; END;
+  END;
+  // leave the CAS as it was found: the key stays in C2_N, C2_P, C2_Q, C2_D
+  nameL:={"c2za","c2zb","c2zp","c2zq","c2zn","c2zf","c2zd","c2zm","c2zc","c2zu","c2yp","c2yq","c2yn"};
+  FOR kk FROM 1 TO SIZE(nameL) DO
+    C2Cas("purge("+nameL(kk)+")");
+  END;
+  RETURN C2_Bits;
+END;

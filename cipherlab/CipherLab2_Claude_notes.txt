@@ -1,0 +1,537 @@
+CipherLab2_Claude notes (version 1.03, December 20, 2026)
+
+What it is
+CipherLab2_Claude is Part 2 of CipherLab, five Labs about secret writing.
+Part 1 broke the old codes by counting letters. Part 2 builds the lock that
+counting cannot break: the two-key lock of Rivest, Shamir and Adleman (RSA),
+made from two large prime numbers. A small lock, with primes under 1,000,
+shows every step with numbers that can be checked by hand: Euclid's
+algorithm finds the private key, and repeated squaring locks and unlocks a
+number. Then a real key of up to 2,048 bits (617 digits; 1,024 on a G1) is
+made on the calculator, and a message is locked and unlocked with it. The
+locked text is put to Part 1's two tests, the chi-square goodness-of-fit
+test and the index of coincidence, and they find nothing. A chart of many
+keys shows what "nothing" looks like: about 1 key in 20 still goes over the
+5% line. Last, a short MicroPython program inside the Lab locks the same
+block with its own arithmetic, and the two answers are compared digit for
+digit.
+
+The statistics are from Volume I (the chi-square test, and what a 5% level
+means). Euclid's algorithm is from EuclidLab in this volume. The large whole
+numbers are kept exact by the calculator's CAS, which the program calls from
+the Home side.
+
+This Lab teaches how the lock works. Do not keep a real secret with it (see
+"Limits worth knowing").
+
+Part 3 (CipherLab3_Claude, the attack on this lock) is a separate program.
+It can take the key and the locked message that this Lab leaves behind and
+try to read the message without the private key: see "Handing a key to
+Part 3". Part 4 (CipherLab4_Claude, seals) can sign a message with the key
+made here: it reads C2_N and C2_D, and asks for a key of 258 bits or more.
+Part 5 (CipherLab5_Claude, the finale) can sign with it the same way.
+
+A fair warning
+The lock here (RSA) was published in 1978 and is taught in every textbook
+on the subject. The small keys of this Lab fall in seconds: Part 3 pulls
+them apart on the calculator. Even a 2,048-bit key made here must not keep
+a real secret (see "Limits worth knowing"). The Lab does not guess
+passwords or get into any computer, phone or account. Lock only your own
+messages, to learn. For a real secret, use tested, up-to-date software.
+The calculator shows this warning as its second About page, and the web
+page as its first About panel.
+
+Version 1.03 asks the calculator which model it is. On a G1 the Size menu of
+Make a Key stops at 1,024 bits, because a G1 is the slowest of the three and
+a 2,048-bit key could keep it busy for a long time; a G2 and the Virtual
+Calculator offer all six sizes. The program asks with VERSION(2), which
+gives the letter of the hardware: A, B or C on a G1, D on a G2, "Emu" on the
+Virtual Calculator, and "iPhone" in the HP Prime Pro app, on an iPhone and
+on an iPad alike (Roger's own, 20 Dec 2026). Only a single letter A, B or C,
+alone or as the last word, counts as a G1, so "iPhone" and a word like "Mac"
+get all six sizes; a phone or tablet is far faster than a G1. On a G1 the
+menu's title says "How Large? (G1: Up to 1,024)", and its sixth line is the
+check key. If the calculator cannot answer (firmware without VERSION(2)),
+the program takes it for a G1, the safe side. Things to Try now says "go
+from 512 to 1,024 bits (2,048 on a G2)". Nothing else changed.
+
+Version 1.02 adds two About pages, A Fair Warning (page 2) and For Further
+Information (the last page), so there are thirteen. The web page and these
+notes have the same additions. Nothing else changed.
+
+Version 1.01 changes one thing in how the program works: making a new key
+now empties C2_Locked, so the locked blocks left there always belong to the
+key left in C2_N. The last About page also says what Part 3 reads. Nothing
+on the other screens changed.
+
+Files
+- CipherLab2_Claude.txt: the HP Prime program source (PPL, with a
+  MicroPython block inside it), plain text.
+- CipherLab2_Claude.hpprgm: the same program as a calculator file. It was
+  checked in the Virtual Calculator's program editor, so it runs at once.
+- CipherLab2_Claude_web.html: the source of the interactive web page.
+- screens: 22 pictures of this Lab's screens (part2_00 to part2_21), taken
+  from the Virtual Calculator. 18 and 19 are the two new About pages, and
+  17 was taken again for version 1.02. 20 is the Size menu with all six
+  sizes; 21 is the shorter menu a G1 shows, taken from the scratch copy
+  that answered as a G1 (version 1.03). Part 1's pictures are in the same
+  folder.
+- dev: the checks. c2_model.py is a second working-out of everything the
+  program computes, written on its own in Python on the PC. c2_py.py is the
+  MicroPython block as a file of its own; c2_embed_py.py puts it into the
+  program, and build_c2.ps1 builds the calculator file. c2_selftest_tail.txt
+  is added to the program for testing only: it runs the program's own
+  routines on fixed cases and writes the answers to a Note, which
+  c2_check_note.py compares with the model. c2_web_expect.py and
+  c2_web_check.html compare the web page with the model. c2_runs_trial.py
+  and c2_hat_baseline.py are the trials reported below; what they printed is
+  in dev\results. The .ps1 files load a program into the Virtual Calculator
+  and press its keys.
+
+How to run it
+Type CipherLab2_Claude on the Home screen (no parentheses) and press Enter.
+Or open the Program Catalog, highlight the program and tap Run. Run lists
+the program's two functions: choose CipherLab2_Claude, the first one. The
+other, C2PYGOT, only carries Python's answers back to the program.
+
+HP Prime screens (main menu)
+The program opens on a title screen that shows the message and the key in
+use; press Enter or tap OK. Each time the program starts, the key is the
+check key (see "Check values"), so the first screens always show the same
+digits. The message is the one last chosen.
+1. Choose the message. Three are built in: a short note (40 characters), two
+   sentences (145) and a paragraph (408). Or type your own, up to 450
+   characters. Capital and small letters, digits, spaces and punctuation
+   are all kept as typed.
+2. A small lock, worked by hand. Touch keys: Set, Key, Lock, Unlock, Why,
+   Exit.
+   Key shows n = p x q, f = (p - 1) x (q - 1) and e, then Euclid's algorithm
+   on f and e as a table. Each row reads a = q x b + r, and a second column
+   keeps count of how many e's (mod f) the remainder r is worth. The row
+   with r = 1 gives d. Up and Down move a long table.
+   Lock works out c = m^e mod n one bit of e at a time: square the number
+   so far, and at a 1 bit multiply by m as well. The screen says how many
+   squarings and multiplications did the work of e - 1 multiplications.
+   Unlock does the same with c and d, and m comes back.
+   Why draws the powers of m (mod n) as dots, in two bands. The top band is
+   one lap of the ring: the powers from 1 up to the first one that gives 1.
+   The bottom band is the next lap, and it is the same picture. Under the
+   bands: f is a whole number of laps, and e x d is a whole number of laps
+   and one step, so raising m to the power e x d stops on m.
+   If m shares a factor with n there is no ring to draw. The screen then
+   shows that m still comes back, and that gcd(m, n) is one of the secret
+   primes.
+   Set offers the usual example (61 x 53, e = 17, m = 65), your own two
+   primes, your own e, your own m, or a random small lock.
+3. Make a key. Touch keys: Size, New, p q, n e, d, Exit.
+   Size offers 64, 128, 256, 512, 1,024 or 2,048 bits, or the check key (on a
+   G1, up to 1,024 bits: see "Changes" above). New
+   makes another key of the same size. The three views show the two secret
+   primes (with how far above its start each was found, and the time
+   taken), the public key (n, and e = 65,537), and the private key d with a
+   check that e x d = 1 mod (p - 1) x (q - 1). Up and Down move through a
+   number too long for the screen.
+4. Lock and unlock the message. Touch keys: Text, Block, Number, Lock,
+   Unlock, Exit.
+   The message is cut into blocks. Block (or Left and Right) steps through
+   them. Number shows the block's characters, their codes, and the one
+   whole number m that the codes make in base 256. Lock shows
+   c = m^65,537 mod n. Unlock shows c^d mod n, the text it reads as, and
+   whether every block came back as the message, character for character.
+   Lock and Unlock give the time taken for all the blocks.
+5. Count the locked letters. Touch keys: Text, Chart, Runs, +1, +20, Exit.
+   Chart writes each locked block in base 26 (A = 0 to Z = 25) and draws the
+   letter counts as bars beside the bars English would give, with a dashed
+   line at equal shares. Below the chart: chi-square against equal shares
+   and its p-value (25 degrees of freedom); whether that is over 37.7, the
+   5% line; the lowest chi-square against English over the 26 shifts (the
+   number that broke the shift code in Part 1); and the index of
+   coincidence. With fewer than 130 letters the screen says "a weak test"
+   and gives no verdict.
+   Runs keeps the message and makes new keys of the same size: +1 adds one
+   key and +20 adds twenty. Each key's chi-square is one mark, piled up
+   under the curve that chance alone gives. Marks over the 5% line are red,
+   and the screen counts them. The chart holds 400 keys.
+6. A second opinion: Python. Touch keys: Again, Block, Exit.
+   One block is handed to the MicroPython program as digits. Python locks
+   and unlocks it with its own squaring loop, and makes four checks:
+   p x q = n; p and q are prime (the Miller-Rabin test, 12 bases);
+   e x d = 1 mod (p - 1) x (q - 1); and unlocking gives m back. The screen
+   shows the CAS's locked number above Python's, the time each took, and
+   whether the two agree in every digit. Block (or Left and Right) picks
+   another block. If the calculator has no Python (firmware from before
+   2021), the screen says so and the CAS's answer stands.
+7. About the modern lock. Thirteen pages: two keys, not one; a fair
+   warning; making the key; Euclid finds the private key; why unlocking
+   works; why it is hard to undo; what counting sees; blocks, and their
+   weakness; what this Lab leaves out; who found it; things to try; where
+   this goes next; books for further reading. Keys: Back, Next, Exit.
+
+How the numbers are worked out
+- The small lock: n = p x q and f = (p - 1) x (q - 1). Euclid's algorithm
+  starts with a = f and b = e. Each row divides a by b, giving a quotient q
+  and a remainder r; then b and r become the next a and b. The second
+  column starts with t = 0 for f and t = 1 for e, and each new t is the t
+  from two rows back minus q times the t from one row back. In the row
+  where r = 1, t x e = 1 (mod f); if t is negative, d = f + t. If the last
+  remainder before 0 is not 1, e shares that factor with f and no d exists.
+- Powers: the bits of the power are read from the left. Start with the
+  base. For each further bit, square (mod n); at a 1 bit, also multiply by
+  the base (mod n).
+- The ring: the length of a lap is the smallest t with m^t = 1 (mod n). It
+  divides lcm(p - 1, q - 1), so only the divisors of that are tried.
+- A key of b bits: each prime starts from 3 x 2^(b/2 - 2) plus a random
+  part below 2^(b/2 - 2). Both top bits of the start are set, so n = p x q
+  has exactly b bits. The prime is the next one above the start (the CAS
+  command nextprime). The random part is made from Home's RANDINT, with
+  about 25 more digits than are needed, so that every remainder is equally
+  likely. If the two primes come out equal, or 65,537 shares a factor with
+  f, the program tries again, up to 20 times. d comes from the CAS's
+  extended Euclid command (iegcd), and is checked: e x d mod f must be 1.
+- "About 1 in N is prime": N is ln 2 times the number of bits in a prime,
+  rounded (the prime number theorem: near x, about 1 number in ln x is
+  prime).
+- Blocks: when n has b bits, a block holds (b - 1) div 8 characters, so the
+  block's number is always below n. The character codes are the digits of
+  the number in base 256, first character highest (the CAS command horner).
+  c = m^65,537 mod n and c^d mod n use the CAS command powmod.
+- Letters: each locked number c is written in base 26, with A for 0 and Z
+  for 25. If n has T places in base 26, the lowest T - 2 places of each c
+  are counted, with zeros filled in at the top, so every block gives the
+  same number of letters. The top two places are left out because c is
+  below n: those places cannot take all 26 values equally often.
+- Chi-square against equal shares: expected = (letters) / 26 for every
+  letter; add up (observed - expected)^2 / expected over the 26 letters.
+  There are 25 degrees of freedom, the 5% line is 37.65, and the p-value is
+  the area of the chi-square curve above the value found.
+- Chi-square against English, and the index of coincidence: as in Part 1,
+  with the same letter table (Lewand, 2000). "English 0.0655" on the Chart
+  screen is the sum of the squared shares in that table; other tables give
+  0.065 to 0.067. Chance is 1/26 = 0.0385.
+- The curve on the Runs chart: (number of keys) x (bar width, 2) x (the
+  height of the chi-square curve with 25 degrees of freedom).
+
+Input limits on the Prime: a message of 1 to 450 characters with codes 32 to
+126 (any other character becomes a space). Small lock: two different primes
+from 11 to 997; e from 3 to f - 1, sharing no factor with f; m from 2 to
+n - 1. Keys of 64, 128, 256, 512, 1,024 or 2,048 bits; the public number e
+is always 65,537. The Runs chart holds up to 400 keys.
+
+Limits worth knowing
+- Not for real secrets. The primes come from the calculator's random number
+  maker, which can be predicted. No padding is added, so equal blocks lock
+  to equal numbers, and anyone can test a guess at a block by locking the
+  guess with the public key (real systems use OAEP: Bellare & Rogaway,
+  1995). No care is taken to hide how long the work takes (Kocher, 1996).
+  The private key is left in Home variables for anyone to read. And keys
+  of 64 to 512 bits can be pulled apart: Part 3 does it to the 64-bit ones
+  on the calculator itself.
+- The counting test needs enough letters. The usual rule asks for 5 or more
+  expected in every cell (Cochran, 1954), which is 130 letters here. With
+  fewer, the Chart screen says so. A 64-bit key gives only 12 letters a
+  block, a 2,048-bit key 434.
+- About 1 key in 20 goes over the 5% line by chance alone. That is the
+  point of the Runs chart, not a fault in the lock: see the trial below.
+- An m that shares a factor with n still comes back, but it gives the key
+  away. In the small lock that is 1 number in 29 for 61 x 53, and anywhere
+  from 1 in 7 (11 x 13) to 1 in 497 (991 x 997). For a 2,048-bit key the
+  chance is about 1 in 10^308.
+- A 256-bit n has 77 or 78 digits, and a 512-bit n has 154 or 155; the
+  other sizes always have 20, 39, 309 and 617 digits.
+- The message is remembered from one run to the next (in C2_Text). The key
+  is not: every start goes back to the check key. A new key, the check key
+  at the start included, empties C2_Locked. Opening "Lock and unlock the
+  message", "Count the locked letters" or the second opinion fills it again.
+- The program sets four Home settings as the Statisticles programs do, and
+  leaves them set: Digit Grouping 123,456.789, Number Format Standard, Angle
+  Measure Radians, Entry Textbook. On Exit it clears the CAS variables it
+  used (13 names beginning c2z and c2y).
+- Speed. On the Virtual Calculator a 2,048-bit key takes about a tenth of a
+  second. A real calculator is much slower, and how much slower has not
+  been measured. On a G1 the largest key offered is 1,024 bits.
+
+Results left in Home variables: C2_Text (the message), C2_P and C2_Q (the two
+secret primes, each as digits in a text), C2_N (the public number n, as
+digits in a text), C2_D (the private number d, as digits in a text), C2_E
+(65,537), C2_Bits (the number of bits in n), C2_Locked (the locked blocks, a
+list of texts of digits), C2_Counts (the 26 letter counts of the locked
+blocks in base 26), C2_Chi (chi-square of those counts against equal
+shares), C2_Runs (the chi-squares of the keys on the Runs chart), C2_Small
+(the small lock: p, q, n, e, d, m, c), C2_PyM (the block handed to Python),
+C2_PyC (Python's locked answer), C2_PyOK (Python's four checks added up: 15
+when all four pass). The program returns C2_Bits.
+
+Handing a key to Part 3
+Part 3 reads two of these and nothing else: C2_N, the public number, and
+C2_Locked, the locked blocks. It does not read p, q or d. To set it up:
+1. In this Lab choose a message, then "Make a key", Size, 64 bits.
+2. Open "Lock and unlock the message" once, so that the message is locked
+   with that key.
+3. Exit. Start CipherLab3_Claude, choose "Choose the key to attack", then
+   "The key made in Part 2".
+If step 2 is left out, Part 3 says that Part 2 has left a key but no locked
+message, and keeps the key it had. A 64-bit key is pulled apart there in a
+moment and the message is read. A 2,048-bit key holds.
+The two web pages do the same between themselves: see "Web page".
+
+Web page
+The same parts on one page, with the same arithmetic. Small lock: type p, q,
+e and m, or use the buttons 61 x 53, 101 x 113 and Random; the page shows
+Euclid's table, the Lock and Unlock tables, and the two bands of the ring.
+Make a key: the six sizes and the check key. Lock and unlock: a message box,
+the three built-in messages, and a block stepper. Count the letters: the bar
+chart, the same four numbers as the calculator, and the Runs chart with +1
+key, +20 keys and Start over. A second opinion: the page has no Python, so it
+locks block 1 with two routines of its own (one reads the bits of the power
+from the left, the other from the right) and compares them digit for digit;
+with the check key and a built-in message it also compares them with digits
+stored from the PC model. Try your own numbers works out any
+base^power mod modulus of up to 700 digits. The About section has the
+calculator's pages. The page follows the light or dark setting of the device.
+Two differences from the calculator: the page takes its random numbers from
+the browser's stronger source, and under the bar chart it says what English
+text of the same length would score against equal shares, on average. That
+is 26 x (1 - S) + (letters) x (26 x S - 1), where S = 0.0655.
+The page hands its key to Part 3's page, as the program hands its key to
+Part 3's program. Each time a message is locked, the page leaves n and the
+locked blocks in the browser (its local storage, under the name
+CipherLab2.key), where Part 3's page can pick them up. The button "Copy n
+and the locked blocks for Part 3", under the message box, copies the same
+numbers, to be pasted into Part 3's page; if the browser will not let a
+page copy, the numbers are shown in a box to copy by hand. Only what an
+eavesdropper would see is handed over: never p, q or d. The first way
+needs both pages to come from the same web site. When the pages are opened
+as files from a folder, some browsers keep each file's storage apart, and
+then the Copy button is the way.
+
+Check values (the calculator, the web page and the Python model agree on
+all of these)
+- Small lock, p = 61, q = 53, e = 17, m = 65: n = 3,233 and f = 3,120.
+  Euclid's rows: 3,120 = 183 x 17 + 9 (9 = -183 x e); 17 = 1 x 9 + 8
+  (8 = 184 x e); 9 = 1 x 8 + 1 (1 = -367 x e); 8 = 8 x 1 + 0. So
+  d = 3,120 - 367 = 2,753, and e x d = 46,801 = 15 x f + 1.
+  Lock: 65, 992, 1,232, 1,547, then 789 x 65 = 2,790 (mod n): c = 2,790,
+  by 4 squarings and 1 multiplication. Unlock takes 11 squarings and 4
+  multiplications and gives 65. A lap of the ring is 780 steps; f is 4
+  laps, and e x d is 60 laps and 1 step.
+- Small lock, p = 101, q = 113, e = 3,533, m = 9,726 (the example in
+  Stinson, 1995): n = 11,413, f = 11,200, d = 6,597, c = 5,761. A lap is 700
+  steps; f is 16 laps; e x d = 23,307,201 = 2,081 x f + 1.
+  With m = 202, a multiple of 101: c = 9,797, and 202 comes back. 212 of
+  the 11,412 numbers below n share a factor with n.
+- The check key. p = 3 x 2^126 + 181 and q = 7 x 2^125 + 27:
+  p = 255211775190703847597530955573826158773
+  q = 297747071055821155530452781502797185051
+  n = 75988558561988753246718458911951439589491365228079253187039328757692
+      588102423 (77 digits, 256 bits)
+  d = 26640113546855266408236619191616892381333427301051143060462747199195
+      453046273
+  A block holds 31 characters. n has 55 places in base 26, so 53 letters
+  are counted from each block. "About 1 in 89 is prime."
+- Short note with the check key: 2 blocks. Block 1 is
+  m = 136525313581685691332326981546011030156047150035119652427393493328991
+      635535
+  c = 52241074629320988926776919432935759804281374005404344291293281775225
+      406350454
+  106 letters; chi-square 23.51, p = 0.548; lowest against English 365.9;
+  index of coincidence 0.0379. (Under 130 letters: "a weak test".)
+- Two sentences with the check key: 5 blocks. Block 1 is THE JURY HEARD
+  THAT THE BITE MA (codes 84 72 69 32 74 85 82 89 ...), and
+  m = 148913942815245512017580407392486389484179179013734392432569926598462
+      033217
+  c = 21141643965155830398671025597704027915050645785548674373504143786795
+      190251873
+  265 letters (equal shares 10.2); chi-square 17.27, p = 0.872; lowest
+  against English 943.3; index of coincidence 0.0373.
+- Paragraph with the check key: 14 blocks. Block 1 is
+  m = 148913942813193345134022296176717173061263312280197574289424143467290
+      711105
+  c = 44300077240421260083584031206112738994187911430675928366166899350749
+      763127241
+  742 letters; chi-square 21.25, p = 0.679; lowest against English 3,078.3;
+  index of coincidence 0.0383.
+- The chi-square curve with 25 degrees of freedom: the area above 37.65 is
+  0.0500, and the area above 25 is 0.4624.
+- Equal blocks: with any 64-bit key (a block holds 7 characters), the
+  message ABCDEFGABCDEFG makes two blocks with the same number,
+  m = 18,368,730,161,825,351, so the two locked numbers are the same too.
+- In every case above, unlocking gives the message back, character for
+  character, and the second opinion agrees with the first in every digit.
+
+Does the count behave as chance? (c2_runs_trial.py, c2_hat_baseline.py)
+The Runs chart rests on a claim: that the letters of the locked blocks
+behave like letters drawn from a hat. The PC model made random keys at each
+size, locked the three built-in messages with each, and worked out the
+chi-square as the Runs chart does. If nothing is there to find, the
+chi-squares should average 25 with a variance of 50, and about 5% should be
+over 37.65.
+   bits  message        letters   keys    mean  variance  over 37.65
+     64  short note          72   3,000  24.93    51.5    171  (5.7%)
+     64  two sentences      252   3,000  24.95    50.9    153  (5.1%)
+     64  paragraph          708   3,000  25.07    51.6    161  (5.4%)
+    128  short note          78   2,000  25.36    51.8    112  (5.6%)
+    128  two sentences      260   2,000  24.62    48.9     88  (4.4%)
+    128  paragraph          728   2,000  24.93    48.9    107  (5.3%)
+    256  short note         106   1,500  24.93    46.8     65  (4.3%)
+    256  two sentences      265   1,500  24.76    51.6     86  (5.7%)
+    256  paragraph          742   1,500  24.92    48.7     78  (5.2%)
+    512  short note         107     600  25.17    50.0     33  (5.5%)
+    512  two sentences      321     600  24.91    48.3     28  (4.7%)
+    512  paragraph          749     600  24.85    52.6     30  (5.0%)
+  1,024  short note         216     300  25.70    60.8     23  (7.7%)
+  1,024  two sentences      432     300  25.07    45.5     10  (3.3%)
+  1,024  paragraph          864     300  25.04    58.3     20  (6.7%)
+  2,048  short note         434     100  25.76    47.8      6  (6.0%)
+  2,048  two sentences      434     100  24.27    47.9      7  (7.0%)
+  2,048  paragraph          868     100  26.54    75.7     14 (14.0%)
+No two locked blocks were equal in any of these.
+The last row looks wrong: 14 keys of 100 over the line, where 5 are
+expected. Luck alone gives 14 or more only about once in 2,000 such rows.
+So a second sample was drawn at the two largest sizes, with a new seed and
+more keys (each key locked all three messages):
+   bits  message        letters   keys    mean  variance  over 37.65
+  2,048  short note         434     600  25.42    53.7     39  (6.5%)
+  2,048  two sentences      434     600  25.15    54.8     34  (5.7%)
+  2,048  paragraph          868     600  25.05    50.0     31  (5.2%)
+  1,024  short note         216   1,200  24.98    47.7     55  (4.6%)
+  1,024  two sentences      432   1,200  25.17    53.4     66  (5.5%)
+  1,024  paragraph          864   1,200  25.19    49.1     55  (4.6%)
+The odd row did not repeat: 31 of 600 is 5.2%. With 18 rows in the first
+table, one row that far out was a surprise, and a second look was the right
+answer to it. It is the Runs chart's own lesson, met in the checking.
+For a baseline, c2_hat_baseline.py drew letters truly at random: 200,000
+sets of each number of letters in the tables. Those go over 37.65 for 4.7%
+to 5.2% of sets, depending on the number of letters (5.21% for 72 letters,
+4.69% for 107, 4.99% for 868). It is not exactly 5%, because counts are
+whole numbers and the chi-square curve is only a close fit to them. Their
+mean is 25.0 and their variance 49.3 to 50.2. The locked letters match that
+at every size.
+
+Tested on the HP Prime Virtual Calculator (20 Dec 2026, version 2.4.2)
+The program compiles ("No errors in the program") and was started from the
+Program Catalog. The test build's self-test ran the program's own routines
+on fixed cases, and all 168 comparisons with the Python model agree: six
+small locks (one with an m that shares a factor with n, one with
+e = 65,537); the check key with the three messages (the first and last
+locked block, the letter counts, chi-square, its p-value, the lowest
+chi-square against English, the index of coincidence); keys of all six
+sizes made from fixed starts (n, d, the blocks and the counts); random keys
+of all six sizes; ten keys on the Runs chart; and the height of the
+chi-square curve. At every size Python's locked number equalled the CAS's,
+digit for digit, with all four of Python's checks passing. The self-test
+takes about 0.6 second there. A fixed-start 2,048-bit key took 9 ms, a
+random one 118 ms; unlocking a 2,048-bit block took 8 ms in the CAS and 26 ms
+in Python.
+Every screen was then stepped through with key presses and taps, and the
+numbers on the screens match the model: the title screen and the menu; the
+small lock's four views for 61 x 53 and for 101 x 113, an m that shares a
+factor, a random lock, and each of the Set forms with its error messages;
+keys of 64, 512 and 2,048 bits and the check key (the three views, New, and
+moving through a long number); Lock and Unlock with one, two and five
+blocks and with a typed message; the Chart and Runs views up to 102 keys;
+the second opinion at 256 and 2,048 bits; the eleven About pages; and Exit.
+Fixed along the way: a verdict from the chi-square test on texts too short
+for it (now a caution under 130 letters); "all 1 blocks" and "1 keys"; a
+time that could run off the edge of the screen; a hint in About that did not
+always give two equal blocks; digit counts in the Size menu that were not
+always true; an index of coincidence for English (0.0667) that did not match
+Part 1 or the Lab's own letter table (0.0655); and a self-test case whose e
+shared a factor with f.
+The web page was checked in a browser: its own code agrees with the Python
+model on 1,067 comparisons (c2_web_check.html), and its read-outs for the
+check values above match the calculator's. It was viewed at desktop and
+phone widths, in light and dark.
+The hand-over to Part 3's page was added later the same day. The 1,067
+comparisons were run again and agree. A 64-bit key made on this page, with
+a typed message locked in 6 blocks, was picked up by Part 3's page from the
+browser's storage, pulled apart there in under a millisecond, and read.
+The Copy button was tried both ways: with the browser allowing the copy,
+and with it refusing, when the numbers appear in the box instead.
+Version 1.01 (20 Dec 2026). The new build compiles ("No errors in the
+program") and the self-test was run again: all 168 comparisons agree. The
+hand-over to Part 3 was then tried with the two finished programs, each
+started from the Program Catalog. With no locked message, Part 3 said so and
+kept its own key. With a 64-bit key (n = 13940249534955755861) and the
+two-sentence message locked in 21 blocks, Part 3 found
+p = 3,577,943,477 in 11 ms, worked out d = 1161811540337592065, and read all
+145 characters. With a 2,048-bit key none of its runners found p, and its
+Read screen said "The key held".
+The .hpprgm file was copied out of the Virtual Calculator straight after the
+check, before the program had been run, so it carries no values left over
+from a run.
+Version 1.02 (the two new About pages) was built and checked the same day:
+it compiles, its text read back from the calculator file is the same as the
+source, and all thirteen About pages were stepped through with no page
+missed or repeated. The web page's check still agrees on all 1,067
+comparisons.
+Version 1.03 (the G1 limit) was built and checked the same day. The
+self-test now also tries the hardware check on fixed answers (A, B, C, c
+and "Rev B" count as a G1; D, "Emu", "iPhone", "Mac", "ABC" and an empty
+answer do not; an answer that is not text does) and on the calculator
+itself, which says "Emu": all 169 comparisons agree. The Size menu was
+walked twice. On the Virtual Calculator it still offers all six sizes, and
+its sixth line made a 2,048-bit key and its seventh the check key. A
+scratch copy that answered as a G1 showed the shorter menu: its fifth line
+made a 1,024-bit key and its sixth the check key. That copy was only for
+the walk and is not released. The release build compiles, its text read
+back from the calculator file is the same as the source, and all thirteen
+About pages were stepped through with no page missed or repeated. The
+hardware letters of a real G1 and G2 come from reports on the HP Museum
+forum; Roger's iPhone and iPad answer "iPhone".
+Not yet run on a real G1 or G2, so speeds there are unknown (the Virtual
+Calculator is far faster than either), and Python has not been tried on real
+firmware. The web page has not been tried on a real phone.
+
+For further information
+These books tell the story of this Lab in full; the calculator's last About
+page lists them in short. Singh (1999), Rivest, Shamir and Adleman (1978)
+and Stinson and Paterson (2018) are in the References below.
+Hoffstein, J., Pipher, J., & Silverman, J. H. (2014). An introduction to
+  mathematical cryptography (2nd ed.). Springer.
+Katz, J., & Lindell, Y. (2020). Introduction to modern cryptography (3rd
+  ed.). CRC Press.
+
+References
+Atkins, D., Graff, M., Lenstra, A. K., & Leyland, P. C. (1995). The magic
+  words are squeamish ossifrage. In J. Pieprzyk & R. Safavi-Naini (Eds.),
+  Advances in cryptology: ASIACRYPT '94 (Lecture Notes in Computer Science,
+  Vol. 917, pp. 263-277). Springer.
+Bellare, M., & Rogaway, P. (1995). Optimal asymmetric encryption. In
+  A. De Santis (Ed.), Advances in cryptology: EUROCRYPT '94 (Lecture Notes
+  in Computer Science, Vol. 950, pp. 92-111). Springer.
+Boudot, F., Gaudry, P., Guillevic, A., Heninger, N., Thome, E., &
+  Zimmermann, P. (2020). Comparing the difficulty of factorization and
+  discrete logarithm: A 240-digit experiment. In D. Micciancio &
+  T. Ristenpart (Eds.), Advances in cryptology: CRYPTO 2020 (Lecture Notes
+  in Computer Science, Vol. 12171, pp. 62-91). Springer.
+  https://doi.org/10.1007/978-3-030-56880-1_3
+  (The same six people announced the 250-digit record on 28 February 2020:
+  about 2,700 core-years of computer time.)
+Cochran, W. G. (1954). Some methods for strengthening the common chi-square
+  tests. Biometrics, 10(4), 417-451.
+Diffie, W., & Hellman, M. E. (1976). New directions in cryptography. IEEE
+  Transactions on Information Theory, 22(6), 644-654.
+Euler, L. (1763). Theoremata arithmetica nova methodo demonstrata. Novi
+  Commentarii Academiae Scientiarum Petropolitanae, 8, 74-104.
+Gardner, M. (1977). Mathematical games: A new kind of cipher that would take
+  millions of years to break. Scientific American, 237(2), 120-124.
+Kocher, P. C. (1996). Timing attacks on implementations of Diffie-Hellman,
+  RSA, DSS, and other systems. In N. Koblitz (Ed.), Advances in cryptology:
+  CRYPTO '96 (Lecture Notes in Computer Science, Vol. 1109, pp. 104-113).
+  Springer.
+Lame, G. (1844). Note sur la limite du nombre des divisions dans la recherche
+  du plus grand commun diviseur entre deux nombres entiers. Comptes Rendus de
+  l'Academie des Sciences, 19, 867-870.
+Lewand, R. E. (2000). Cryptological mathematics. Mathematical Association
+  of America.
+Rabin, M. O. (1980). Probabilistic algorithm for testing primality. Journal
+  of Number Theory, 12(1), 128-138.
+Rivest, R. L., Shamir, A., & Adleman, L. (1978). A method for obtaining
+  digital signatures and public-key cryptosystems. Communications of the
+  ACM, 21(2), 120-126.
+Shor, P. W. (1994). Algorithms for quantum computation: Discrete logarithms
+  and factoring. In Proceedings of the 35th Annual Symposium on Foundations
+  of Computer Science (pp. 124-134). IEEE.
+Singh, S. (1999). The code book: The science of secrecy from ancient Egypt
+  to quantum cryptography. Doubleday.
+Stinson, D. R. (1995). Cryptography: Theory and practice. CRC Press.

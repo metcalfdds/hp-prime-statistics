@@ -1,0 +1,2969 @@
+#pragma mode( separator(.,;) integer(h32) )
+// CipherLab3_Claude -- the attack: pulling a public key apart
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side. PPL, the CAS (called through EXPR) and a MicroPython
+// program each try to find the two primes behind a public number n.
+// Version 1.01, 20 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CipherLab3_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog. There, Run
+// lists the program's functions: choose CipherLab3_Claude, the first
+// one. The other, C3PYGOT, only carries Python's answers back.
+//
+// Part 3 of CipherLab. Part 2 built a lock from two large primes.
+// This part plays the eavesdropper, who has the public number n and
+// the locked message, and wants the primes. The main menu offers:
+//   1. Choose the key to attack: the check key, a new key of 32 to
+//      256 bits, or the key left by Part 2.
+//   2. A small key, broken by hand: n under 1,000,000, with every
+//      step shown. Four views:
+//        Try    divide by 3, 5, 7, ... until one divides
+//        Walk   Pollard's rho: a walk that finds a factor with a gcd
+//        Rho    the picture that gives the method its name
+//        Read   with p and q in hand, the locked number opens
+//   3. The race: four runners on one key. PPL trying every odd
+//      number, Python doing the same, Python walking, and the CAS's
+//      own method.
+//   4. Read the message: once p is found, d follows and the locked
+//      message opens.
+//   5. Work against key size: every runner climbs through keys of
+//      16 bits and up until a key takes it too long. The times go
+//      on a chart with a log scale, and a least-squares line is
+//      fitted to each runner.
+//   6. Stretch the line: the fitted lines carried out to 2,048 bits,
+//      beside what happened to the largest key broken so far.
+//   7. About the attack: plain explanation, fourteen pages, with a fair
+//      warning and books for further reading.
+//
+// This Lab teaches. Attack practice keys only: the ones it makes, or
+// the ones you made in Part 2.
+//
+// It sets four Home settings as the Statisticles programs do, and
+// leaves them set: Digit Grouping 123,456.789, Number Format Standard,
+// Angle Measure Radians, Entry Textbook.
+//
+// Limits: keys of 16 to 256 bits made here; a key from Part 2 of any
+// size (the runners give up on the large ones, which is the point).
+// PPL keeps 12 digits exactly, so it runs only while n is under
+// 10^12: keys of up to 38 bits, and most of 40. The CAS is sent keys
+// of up to 256 bits. On the Virtual Calculator it broke every key
+// tried up to 102 bits, about half of those from 108 to 128 bits,
+// and none past 132.
+// Small key: two different primes from 11 to 997. A runner's time
+// limit is 1, 3, 10 or 30 seconds. The chart holds six rounds of keys.
+//
+// Results left for later use from Home:
+//   C3_N       the public number under attack, as digits in a text
+//   C3_Bits    the number of bits in it
+//   C3_P, C3_Q the two primes, once a runner has found them
+//   C3_D       the private number worked out from them
+//   C3_Text    the message read with it
+//   C3_Small   the small key: {p, q, n, e, d, m, c, the factor the
+//              walk found, its turn, the tries by dividing}
+//   C3_X1, C3_Y1   PPL trying: key sizes in bits, and log10 of the
+//                  milliseconds each key took
+//   C3_X2, C3_Y2   the same for Python trying
+//   C3_X3, C3_Y3   the same for Python walking
+//   C3_X4, C3_Y4   the same for the CAS
+//   C3_S1, C3_S2   the tries made, beside C3_X1 and C3_X2
+//   C3_S3      the steps the walk took, beside C3_X3
+//   C3_Fit     the walk's fitted line: {slope, intercept, r squared,
+//              spread about the line, number of keys}
+//   C3_Job     the list of keys last handed to Python
+
+EXPORT C3_N:="";
+EXPORT C3_Bits:=0;
+EXPORT C3_P:="";
+EXPORT C3_Q:="";
+EXPORT C3_D:="";
+EXPORT C3_Text:="";
+EXPORT C3_Small:={};
+EXPORT C3_X1:={};
+EXPORT C3_Y1:={};
+EXPORT C3_X2:={};
+EXPORT C3_Y2:={};
+EXPORT C3_X3:={};
+EXPORT C3_Y3:={};
+EXPORT C3_X4:={};
+EXPORT C3_Y4:={};
+EXPORT C3_S1:={};
+EXPORT C3_S2:={};
+EXPORT C3_S3:={};
+EXPORT C3_Fit:={};
+EXPORT C3_Job:="";
+
+// Kept while the program runs (not seen from Home).
+LOCAL c3WidL, c3TapX, c3TapY, c3CasOK, c3PyOK;
+LOCAL c3Sp, c3Sq, c3Se, c3Sm;
+LOCAL c3Mode, c3NBits, c3NDig, c3Blk, c3LgN, c3LockL;
+LOCAL c3FoundP, c3FoundBy, c3FoundMs, c3ReadOK, c3MsD;
+LOCAL c3RaceL, c3Limit;
+LOCAL c3PtL, c3GotL, c3JobBits, c3Live, c3LiveY, c3Rounds;
+
+// ---------------------------------------------------------------
+// The runners written in MicroPython. PYTHON(c3Py) starts them. They
+// read their job from the Home variable C3_Job, as character codes,
+// and hand each answer back through C3PYGOT below.
+#PYTHON c3Py
+from hpprime import eval as ppl, keyboard
+
+def text_of(name):
+    # a PPL text variable, read as character codes (the safe way across)
+    r = ppl('ASC(' + name + ')')
+    if len(r) == 1 and type(r[0]) == list:
+        r = r[0]
+    s = ''
+    for v in r:
+        s = s + chr(int(v))
+    return s
+
+def ticks():
+    return int(float(ppl('TICKS')))
+
+def pressed():
+    # is a key down now, or was one pressed a moment ago?
+    try:
+        if keyboard() != 0:
+            return True
+        return ppl('GETKEY') >= 0
+    except Exception:
+        return False
+
+def wait_up():
+    # wait for every key to be let go (the Enter that started this, say)
+    t0 = ticks()
+    try:
+        while keyboard() != 0 and ticks() - t0 < 1500:
+            pass
+        k = 0
+        while ppl('GETKEY') >= 0 and k < 50:
+            k += 1
+    except Exception:
+        pass
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+def isqrt(n):
+    # the whole-number square root, by Newton's method
+    if n < 2:
+        return n
+    x = n
+    y = (x + 1) // 2
+    while y < x:
+        x = y
+        y = (x + n // x) // 2
+    return x
+
+def late(give, t0):
+    # 0 to go on; 2 a key is down; 3 the time is up
+    if ticks() - t0 > give:
+        return 3
+    if pressed():
+        return 2
+    return 0
+
+def trial(n, give, t0):
+    # try 3, 5, 7, ...  Returns (factor, tries, flag, 0).
+    # flag: 1 found, 0 gave up, 2 stopped by a key, 3 n has no factor
+    if n % 2 == 0:
+        return 2, 1, 1, 0
+    root = isqrt(n)
+    f = 3
+    # tries between looks at the clock: fewer when n is very long
+    piece = 40000
+    if n >> 128:
+        piece = 4000
+    while f <= root:
+        top = f + piece
+        if top > root + 1:
+            top = root + 1
+        for g in range(f, top, 2):
+            if n % g == 0:
+                return g, (g - 1) // 2, 1, 0
+        f = f + 2 * ((top - f + 1) // 2)
+        w = late(give, t0)
+        if w:
+            return 0, (f - 3) // 2, w % 3, 0
+    return n, (f - 3) // 2, 3, 0
+
+def rho_run(n, c, give, t0):
+    # Brent's form of Pollard's walk y -> y*y + c (mod n) from 2.
+    # Returns (factor, steps, flag): factor n means this c failed.
+    y = 2
+    r = 1
+    q = 1
+    g = 1
+    steps = 0
+    x = y
+    ys = y
+    chk = 0
+    # steps between looks at the clock: fewer when n is very long
+    piece = 4096
+    every = 64
+    if n >> 128:
+        piece = 512
+        every = 8
+    if n >> 512:
+        piece = 64
+        every = 1
+    while g == 1:
+        x = y
+        todo = r
+        while todo > 0:
+            lim = todo
+            if lim > piece:
+                lim = piece
+            for _ in range(lim):
+                y = (y * y + c) % n
+            todo -= lim
+            if lim == piece:
+                w = late(give, t0)
+                if w:
+                    return 0, steps + r - todo, w % 3
+        steps += r
+        k = 0
+        while k < r and g == 1:
+            ys = y
+            lim = r - k
+            if lim > 64:
+                lim = 64
+            for _ in range(lim):
+                y = (y * y + c) % n
+                q = q * abs(x - y) % n
+            steps += lim
+            g = gcd(q, n)
+            k += 64
+            chk += 1
+            if chk >= every:
+                chk = 0
+                w = late(give, t0)
+                if w:
+                    return 0, steps, w % 3
+        r *= 2
+    if g == n:
+        g = 1
+        while g == 1:
+            ys = (ys * ys + c) % n
+            g = gcd(abs(x - ys), n)
+            steps += 1
+    return g, steps, 1
+
+def rho(n, give, t0):
+    # the walk with c = 1, then 2, 3, ... when a walk comes back empty.
+    # Returns (factor, steps, flag, c).
+    if n % 2 == 0:
+        return 2, 0, 1, 0
+    c = 1
+    total = 0
+    while c < 20:
+        g, steps, flag = rho_run(n, c, give, t0)
+        total += steps
+        if flag != 1:
+            return 0, total, flag, c
+        if g != n and g != 1:
+            return g, total, 1, c
+        c += 1
+    return n, total, 3, c
+
+def run(kind, n, give, t0):
+    if kind == 1:
+        return trial(n, give, t0)
+    return rho(n, give, t0)
+
+def timed(kind, n, give):
+    # one run, timed. A run too quick for the clock is run many times
+    # over. Returns (result, milliseconds in all, how many runs).
+    t0 = ticks()
+    res = run(kind, n, give, t0)
+    ms = ticks() - t0
+    reps = 1
+    if res[2] == 1 and ms < 25:
+        while True:
+            reps = reps * 4
+            t0 = ticks()
+            for _ in range(reps):
+                run(kind, n, give, t0)
+            ms = ticks() - t0
+            if ms >= 25 or reps >= 16384:
+                break
+    return res, ms, reps
+
+def main():
+    job = text_of('C3_Job').split(' ')
+    kind = int(job[0])
+    give = int(job[1])
+    stop = int(job[2])
+    wait_up()
+    i = 0
+    for s in job[3:]:
+        if s == '':
+            continue
+        i += 1
+        res, ms, reps = timed(kind, int(s), give)
+        ppl('C3PYGOT(' + str(kind) + ',' + str(i) + ',"' + str(res[0]) + '",' + str(res[1]) + ',' + str(ms) + ',' + str(reps) + ',' + str(res[2]) + ',' + str(res[3]) + ')')
+        if res[2] != 1:
+            break
+        if reps == 1 and ms > stop:
+            break
+
+main()
+#END
+
+C3Fmt(numVal);
+C3FmtD(numVal, nDec);
+C3Dig(numVal);
+C3Ms(msV);
+C3FmtS(digS);
+C3MsF(msV);
+C3Big(lgV);
+C3Span(lgSec);
+C3Nfs(bitsV);
+C3NfsYr(bitsV);
+C3Join(numL);
+C3NumList(txtS);
+C3Num(txtS);
+C3Codes(txtS);
+C3Plural(cntV, nounV);
+C3Pieces(txtS);
+C3AllDigits(txtS);
+C3Lg(digS);
+C3Cas(cmdS);
+C3Do(cmdS);
+C3Sample();
+C3IsPrime(numV);
+C3Factor(numV);
+C3Gcd(aV, bV);
+C3FirstE(phiV);
+C3Euclid(phiV, eV);
+C3SmallD(eucL, phiV);
+C3PowMod(baseV, expV, nV);
+C3RandPrime();
+C3TrialRows(nV);
+C3RhoRows(nV, cV);
+C3RhoSmall(nV);
+C3Shape(pV, cV);
+C3MeetTurn(tailV, loopV);
+C3RandDigits(nDig);
+C3StartTxt(hb, modeV, whichV);
+C3PairN(bitsV, modeV);
+C3Forget();
+C3SetKey(nS, modeV);
+C3LockText(txtS, nS, blkV);
+C3MakeKey(bitsV, modeV);
+C3UsePart2();
+C3TrialP(nV, giveMs, t0V);
+C3RunPPL(nS, giveMs);
+C3CasFactor(nS);
+C3RunCAS(nS);
+C3RunPy(kindV, giveMs, stopMs, nListS);
+C3GoodFactor(facS);
+C3RunnerName(rr);
+C3RunnerCol(rr);
+C3RaceRun();
+C3ReadMsg();
+C3Count(rr);
+C3TryRunner();
+C3PtY(oneP, yKind);
+C3FitOf(rr, yKind);
+C3Half(fitL, xAt);
+C3Export();
+C3Title(titleTxt);
+C3Bar(keyNames, hiNo);
+C3Wait();
+C3Pause(msV);
+C3TextW(txtS);
+C3Mid(txtS, cx, yTop, colr);
+C3Right(txtS, xr, yTop, colr);
+C3Outline(xa, ya, xb, yb, colr);
+C3Lines(codeL, maxPx);
+C3Box(lineL, topLn, yTop, nRows, colr);
+C3More(xa, yTop);
+C3Rows(digS, perRow);
+C3NumBox(digS, yTop, maxRows, topLn, colr);
+C3Busy(txtS);
+C3Note(txtS);
+C3KeyName();
+C3NewKey(bitsV, modeV);
+C3PickKey();
+C3PickLimit();
+C3Init();
+C3Splash();
+C3SmallSet();
+C3SmallTry(nV, rowsL, topLn);
+C3SmallWalk(nV, rowsL, gV, cV, topLn);
+C3RhoPic(pV, cV, xLeft, colr);
+C3SmallRho(nV, gV, cV);
+C3SmallRead(nV, gV);
+C3SmallScr();
+C3LaneText(rr);
+C3RaceDraw(nowV);
+C3RaceScr();
+C3ReadScr();
+C3XofB(bitsV);
+C3YofV(valV, yKind);
+C3PlotPt(rr, bitsV, stepsV, perV);
+C3Frame(yKind);
+C3DrawPts(yKind, withFit);
+C3ChartNote();
+C3SeriesRun(modeV);
+C3FitRow(nameS, colr, fitL, yy);
+C3FitDraw(yKind);
+C3SizeScr();
+C3StretchTable(fTL, fWL, tryR);
+C3SX(bitsV);
+C3SY(lgYr);
+C3StretchLine(fitL, colr);
+C3StretchChart(fTL, fWL, tryR);
+C3StretchRecord(fWL);
+C3StretchScr();
+C3About();
+
+// C3PYGOT: the Python program hands each answer back through here.
+// kindV 1 is trying, 2 is walking; idxV counts the keys of the job;
+// facS is the factor found (digits in a text); flagV is 1 when a
+// factor was found, 0 when the time ran out, 2 when a key was pressed.
+EXPORT C3PYGOT(kindV, idxV, facS, stepsV, msV, repsV, flagV, cV)
+BEGIN
+  LOCAL bitsV, perV;
+  c3GotL(SIZE(c3GotL)+1):={kindV,idxV,facS,stepsV,msV,repsV,flagV,cV};
+  IF c3Live==1 AND flagV==1 THEN
+    IF idxV>=1 AND idxV<=SIZE(c3JobBits) THEN
+      bitsV:=c3JobBits(idxV);
+      perV:=msV/repsV;
+      c3PtL(SIZE(c3PtL)+1):={kindV+1,bitsV,stepsV,perV};
+      C3PlotPt(kindV+1,bitsV,stepsV,perV);
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C3Fmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+C3Fmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// C3FmtD: a number with a fixed number of decimal places.
+C3FmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+C3Fmt(wholeP)+fracS; END;
+  RETURN C3Fmt(wholeP)+fracS;
+END;
+
+// C3Dig: a whole number as plain digits, for a command sent to the CAS.
+C3Dig(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// C3Ms: a time in milliseconds, in words.
+C3Ms(msV)
+BEGIN
+  IF msV<1 THEN RETURN "under 1 ms"; END;
+  IF msV<1000 THEN RETURN C3Fmt(msV)+" ms"; END;
+  RETURN C3FmtD(msV/1000,1)+" s";
+END;
+
+// C3FmtS: a whole number given as digits in a text, with commas put
+// in. For numbers too long for Home to hold.
+C3FmtS(digS)
+BEGIN
+  LOCAL outS, nn, firstV, kk;
+  nn:=DIM(digS);
+  IF nn<=3 THEN RETURN digS; END;
+  firstV:=nn MOD 3;
+  IF firstV==0 THEN firstV:=3; END;
+  outS:=LEFT(digS,firstV);
+  kk:=firstV+1;
+  WHILE kk<=nn DO
+    outS:=outS+","+MID(digS,kk,3);
+    kk:=kk+3;
+  END;
+  RETURN outS;
+END;
+
+// C3MsF: a time in milliseconds, in words. It may be far under 1 ms.
+C3MsF(msV)
+BEGIN
+  IF msV<0.001 THEN RETURN "under 0.001 ms"; END;
+  IF msV<0.1 THEN RETURN C3FmtD(msV,3)+" ms"; END;
+  IF msV<10 THEN
+    IF msV==IP(msV) THEN RETURN C3Fmt(msV)+" ms"; END;
+    RETURN C3FmtD(msV,2)+" ms";
+  END;
+  IF msV<1000 THEN RETURN C3Fmt(msV)+" ms"; END;
+  IF msV<60000 THEN RETURN C3FmtD(msV/1000,1)+" s"; END;
+  RETURN C3FmtD(msV/60000,1)+" min";
+END;
+
+// C3Big: a count known by its logarithm (base 10), in words. Under a
+// trillion it is written out, rounded to three figures.
+C3Big(lgV)
+BEGIN
+  LOCAL expV, manV, sV;
+  expV:=IP(lgV);
+  IF lgV<11.5 THEN
+    sV:=1;
+    IF expV>=3 THEN sV:=10^(expV-2); END;
+    RETURN C3Fmt(ROUND(10^lgV/sV,0)*sV);
+  END;
+  manV:=ROUND(10^(lgV-expV),1);
+  IF manV>=10 THEN manV:=1; expV:=expV+1; END;
+  RETURN C3FmtD(manV,1)+" x 10^"+C3Fmt(expV);
+END;
+
+// C3Span: a length of time in words, from the logarithm (base 10) of
+// its seconds. Past a trillion years only the power of ten is given.
+C3Span(lgSec)
+BEGIN
+  LOCAL lgY, expV, sV;
+  IF lgSec<0 THEN RETURN C3MsF(10^(lgSec+3)); END;
+  IF lgSec<1.77815 THEN RETURN C3FmtD(10^lgSec,1)+" seconds"; END;
+  IF lgSec<3.55630 THEN RETURN C3FmtD(10^lgSec/60,1)+" minutes"; END;
+  IF lgSec<4.93651 THEN RETURN C3FmtD(10^lgSec/3600,1)+" hours"; END;
+  IF lgSec<7.49910 THEN RETURN C3FmtD(10^lgSec/86400,1)+" days"; END;
+  lgY:=lgSec-7.49910;
+  IF lgY<2 THEN RETURN C3FmtD(10^lgY,1)+" years"; END;
+  IF lgY<6 THEN
+    expV:=IP(lgY);
+    sV:=10^(expV-1);
+    RETURN C3Fmt(ROUND(10^lgY/sV,0)*sV)+" years";
+  END;
+  IF lgY<9 THEN RETURN C3FmtD(10^(lgY-6),1)+" million years"; END;
+  IF lgY<12 THEN RETURN C3FmtD(10^(lgY-9),1)+" billion years"; END;
+  RETURN "10^"+C3Fmt(ROUND(lgY,0))+" years";
+END;
+
+// C3Nfs: log10 of the work of the number field sieve on a key of
+// bitsV bits, by the usual rough rule:
+//   exp( (64/9)^(1/3) x (ln n)^(1/3) x (ln ln n)^(2/3) )
+C3Nfs(bitsV)
+BEGIN
+  LOCAL lnN;
+  lnN:=bitsV*LN(2);
+  RETURN 1.92299942708*lnN^(1/3)*LN(lnN)^(2/3)/LN(10);
+END;
+
+// C3NfsYr: log10 of the years of computer time that rule gives, laid
+// through the record: 829 bits took about 2,700 years (2020).
+C3NfsYr(bitsV)
+BEGIN
+  RETURN LOG(2700)+C3Nfs(bitsV)-C3Nfs(829);
+END;
+
+// C3Join: a list of whole numbers as text with commas between them.
+C3Join(numL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(numL) DO
+    IF kk>1 THEN outS:=outS+","; END;
+    outS:=outS+C3Dig(numL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C3NumList: the whole numbers in a text such as "[84,72,69]", as a
+// list. Read character by character, so no setting can change it.
+C3NumList(txtS)
+BEGIN
+  LOCAL cdL, outL, kk, ch, curV, hasV;
+  LOCAL nOut;
+  outL:={}; nOut:=0; curV:=0; hasV:=0;
+  cdL:=C3Codes(txtS);
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=48 AND ch<=57 THEN
+      curV:=curV*10+(ch-48);
+      hasV:=1;
+    ELSE
+      IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+      curV:=0; hasV:=0;
+    END;
+  END;
+  IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+  RETURN outL;
+END;
+
+// C3Num: the first whole number in a text (0 when there is none).
+C3Num(txtS)
+BEGIN
+  LOCAL numL;
+  numL:=C3NumList(txtS);
+  IF SIZE(numL)==0 THEN RETURN 0; END;
+  RETURN numL(1);
+END;
+
+// C3Codes: the character codes of a text, always as a list.
+C3Codes(txtS)
+BEGIN
+  LOCAL cdL;
+  IF DIM(txtS)==0 THEN RETURN {}; END;
+  cdL:=ASC(txtS);
+  IF TYPE(cdL)<>6 THEN cdL:={cdL}; END;
+  RETURN cdL;
+END;
+
+// C3Plural: a count and its noun, as in 1 key or 22 keys.
+C3Plural(cntV, nounV)
+BEGIN
+  IF cntV==1 THEN RETURN "1"+nounV; END;
+  RETURN C3Fmt(cntV)+nounV+"s";
+END;
+
+// C3Pieces: the whole numbers in a text such as "[223,1,233,1]", each
+// as digits in a text (they may be too long for a Home number).
+C3Pieces(txtS)
+BEGIN
+  LOCAL cdL, outL, kk, ch, curS, nOut;
+  outL:={}; nOut:=0; curS:="";
+  cdL:=C3Codes(txtS);
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=48 AND ch<=57 THEN
+      curS:=curS+CHAR(ch);
+    ELSE
+      IF DIM(curS)>0 THEN nOut:=nOut+1; outL(nOut):=curS; END;
+      curS:="";
+    END;
+  END;
+  IF DIM(curS)>0 THEN nOut:=nOut+1; outL(nOut):=curS; END;
+  RETURN outL;
+END;
+
+// C3AllDigits: 1 when txtS is a text made of digits and nothing else.
+C3AllDigits(txtS)
+BEGIN
+  LOCAL cdL, kk;
+  IF TYPE(txtS)<>2 THEN RETURN 0; END;
+  cdL:=C3Codes(txtS);
+  IF SIZE(cdL)==0 THEN RETURN 0; END;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    IF cdL(kk)<48 OR cdL(kk)>57 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C3Lg: the logarithm (base 10) of a whole number given as digits.
+C3Lg(digS)
+BEGIN
+  LOCAL nn;
+  nn:=DIM(digS);
+  IF nn<=12 THEN RETURN LOG(C3Num(digS)); END;
+  RETURN LOG(C3Num(LEFT(digS,12)))+(nn-12);
+END;
+
+// C3Cas: the CAS works out cmdS and hands back its answer as text, so
+// that a whole number of any size arrives with every digit.
+C3Cas(cmdS)
+BEGIN
+  LOCAL ansS;
+  ansS:="";
+  IFERR
+    ansS:=STRING(EXPR("CAS("+CHAR(34)+"string("+cmdS+")"+CHAR(34)+")"));
+  THEN
+    ansS:="ERR";
+  END;
+  // STRING of a text adds one pair of quotes: drop it
+  IF DIM(ansS)>=2 THEN
+    IF LEFT(ansS,1)==CHAR(34) THEN ansS:=MID(ansS,2,DIM(ansS)-2); END;
+  END;
+  RETURN ansS;
+END;
+
+// C3Do: the CAS carries out cmdS (a name:=value). The value stays in
+// the CAS; the answer here is 1 when it was done.
+C3Do(cmdS)
+BEGIN
+  IF C3Cas("("+cmdS+")*0")=="0" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C3Sample: the message the Lab locks with each key it makes.
+C3Sample()
+BEGIN
+  RETURN "MEET AT NOON BY THE OLD COURTHOUSE STEPS";
+END;
+
+// ---------------------------------------------------------------
+// The small key. Every number here is under 1,000,000, so a product
+// of two of them is under 10^12 and Home keeps it exact.
+
+// C3IsPrime: 1 when numV is prime.
+C3IsPrime(numV)
+BEGIN
+  IF numV<2 THEN RETURN 0; END;
+  IF C3Factor(numV)==numV THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C3Factor: the smallest factor of numV above 1.
+C3Factor(numV)
+BEGIN
+  LOCAL ffV;
+  IF numV<4 THEN RETURN numV; END;
+  IF (numV MOD 2)==0 THEN RETURN 2; END;
+  ffV:=3;
+  WHILE ffV*ffV<=numV DO
+    IF (numV MOD ffV)==0 THEN RETURN ffV; END;
+    ffV:=ffV+2;
+  END;
+  RETURN numV;
+END;
+
+// C3Gcd: the greatest common divisor, by Euclid's algorithm.
+C3Gcd(aV, bV)
+BEGIN
+  LOCAL taV, tbV, trV;
+  taV:=aV; tbV:=bV;
+  WHILE tbV<>0 DO
+    trV:=taV MOD tbV;
+    taV:=tbV;
+    tbV:=trV;
+  END;
+  RETURN taV;
+END;
+
+// C3FirstE: the smallest odd number from 3 up that shares no factor
+// with phiV.
+C3FirstE(phiV)
+BEGIN
+  LOCAL eeV;
+  eeV:=3;
+  WHILE C3Gcd(eeV,phiV)<>1 DO eeV:=eeV+2; END;
+  RETURN eeV;
+END;
+
+// C3Euclid: Euclid's algorithm on phiV and eV. Each row of the answer
+// is {a, q, b, r, t}:  a = q x b + r,  and  r = t x e (mod phi).
+C3Euclid(phiV, eV)
+BEGIN
+  LOCAL rowsL, taV, tbV, t0V, t1V, tqV;
+  LOCAL trV, t2V;
+  rowsL:={};
+  taV:=phiV; tbV:=eV; t0V:=0; t1V:=1;
+  WHILE tbV<>0 DO
+    tqV:=IP(taV/tbV);
+    trV:=taV-tqV*tbV;
+    t2V:=t0V-tqV*t1V;
+    rowsL(SIZE(rowsL)+1):={taV,tqV,tbV,trV,t2V};
+    taV:=tbV; tbV:=trV; t0V:=t1V; t1V:=t2V;
+  END;
+  RETURN rowsL;
+END;
+
+// C3SmallD: the private number d, read from the row of Euclid's table
+// whose remainder is 1 (0 when no row has it).
+C3SmallD(eucL, phiV)
+BEGIN
+  LOCAL kk, oneR;
+  FOR kk FROM 1 TO SIZE(eucL) DO
+    oneR:=eucL(kk);
+    IF oneR(4)==1 THEN RETURN ((oneR(5) MOD phiV)+phiV) MOD phiV; END;
+  END;
+  RETURN 0;
+END;
+
+// C3PowMod: baseV^expV mod nV, the answer alone.
+C3PowMod(baseV, expV, nV)
+BEGIN
+  LOCAL resV, bbV, eeV;
+  resV:=1; bbV:=baseV MOD nV; eeV:=expV;
+  WHILE eeV>0 DO
+    IF (eeV MOD 2)==1 THEN resV:=(resV*bbV) MOD nV; END;
+    eeV:=IP(eeV/2);
+    IF eeV>0 THEN bbV:=(bbV*bbV) MOD nV; END;
+  END;
+  RETURN resV;
+END;
+
+// C3RandPrime: a random prime from 11 to 997.
+C3RandPrime()
+BEGIN
+  LOCAL candV;
+  REPEAT
+    candV:=RANDINT(11,997);
+  UNTIL C3IsPrime(candV)==1;
+  RETURN candV;
+END;
+
+// C3TrialRows: the divisions tried on nV, in order. Each row is
+// {the number tried, the quotient, the remainder}. The last row is
+// the one that divides.
+C3TrialRows(nV)
+BEGIN
+  LOCAL rowsL, ffV, remV, nR;
+  rowsL:={}; nR:=0;
+  ffV:=3;
+  WHILE ffV*ffV<=nV DO
+    remV:=nV MOD ffV;
+    nR:=nR+1;
+    rowsL(nR):={ffV,IP(nV/ffV),remV};
+    IF remV==0 THEN BREAK; END;
+    ffV:=ffV+2;
+  END;
+  RETURN rowsL;
+END;
+
+// C3RhoRows: Pollard's walk on nV. Both walkers start at 2. Each turn
+// the slow one takes one step (square, add cV, remainder mod nV) and
+// the fast one takes two. Each row is {turn, slow, fast, their
+// difference, the gcd of that with nV}. Stops at the first gcd over 1.
+C3RhoRows(nV, cV)
+BEGIN
+  LOCAL rowsL, slowV, fastV, turnV, gV, difV;
+  rowsL:={};
+  slowV:=2; fastV:=2; turnV:=0; gV:=1;
+  WHILE gV==1 AND turnV<3000 DO
+    turnV:=turnV+1;
+    slowV:=(slowV*slowV+cV) MOD nV;
+    fastV:=(fastV*fastV+cV) MOD nV;
+    fastV:=(fastV*fastV+cV) MOD nV;
+    difV:=ABS(slowV-fastV);
+    gV:=C3Gcd(difV,nV);
+    rowsL(turnV):={turnV,slowV,fastV,difV,gV};
+  END;
+  RETURN rowsL;
+END;
+
+// C3RhoSmall: the walk with 1 added at each step; if that walk meets
+// both primes on the same turn (the gcd is then n itself), with 2
+// added, and so on. Returns {the rows, the factor, the number added}.
+C3RhoSmall(nV)
+BEGIN
+  LOCAL rowsL, lastR, gV, cV;
+  cV:=0;
+  REPEAT
+    cV:=cV+1;
+    rowsL:=C3RhoRows(nV,cV);
+    lastR:=rowsL(SIZE(rowsL));
+    gV:=lastR(5);
+  UNTIL (gV>1 AND gV<nV) OR cV>=30;
+  RETURN {rowsL,gV,cV};
+END;
+
+// C3Shape: the same walk with remainders mod the prime pV. Returns
+// {the places visited before the walk first comes back on itself,
+// the length of the tail, the length of the loop}.
+C3Shape(pV, cV)
+BEGIN
+  LOCAL seenL, ordL, xx, nn, kk;
+  seenL:=MAKELIST(0,kk,1,pV,1);
+  ordL:={};
+  xx:=2 MOD pV;
+  nn:=0;
+  WHILE seenL(xx+1)==0 DO
+    nn:=nn+1;
+    seenL(xx+1):=nn;
+    ordL(nn):=xx;
+    xx:=(xx*xx+cV) MOD pV;
+  END;
+  RETURN {ordL,seenL(xx+1)-1,nn-seenL(xx+1)+1};
+END;
+
+// C3MeetTurn: the turn on which the two walkers first stand on the
+// same place, for a walk with the given tail and loop.
+C3MeetTurn(tailV, loopV)
+BEGIN
+  IF tailV==0 THEN RETURN loopV; END;
+  RETURN loopV*CEILING(tailV/loopV);
+END;
+
+// ---------------------------------------------------------------
+// The keys. Each prime of hb bits is the next prime above a start of
+// 3 x 2^(hb-2) plus a part below 2^(hb-2), as in Part 2.
+
+// C3RandDigits: nDig random digits as text, from Home's RANDINT.
+C3RandDigits(nDig)
+BEGIN
+  LOCAL outS, partS;
+  outS:=C3Dig(RANDINT(1,9));
+  WHILE DIM(outS)<nDig DO
+    partS:=C3Dig(1000000+RANDINT(0,999999));
+    outS:=outS+MID(partS,2,6);
+  END;
+  RETURN outS;
+END;
+
+// C3StartTxt: the start, as a command for the CAS. modeV 1 takes the
+// part from the digits of pi (whichV 1) or of e (whichV 2), so the
+// check keys are the same every time. modeV 0 takes it at random.
+C3StartTxt(hb, modeV, whichV)
+BEGIN
+  LOCAL partS;
+  IF modeV==1 THEN
+    partS:="31415926535897932384626433832795028841971693993751058209749445923";
+    IF whichV==2 THEN partS:="27182818284590452353602874713526624977572470936999595749669676277"; END;
+    partS:=C3Dig(hb)+"*"+partS;
+  ELSE
+    // 25 digits more than needed, so every remainder is equally likely
+    partS:=C3RandDigits(IP((hb-2)*0.30103)+26);
+  END;
+  RETURN "3*2^"+C3Dig(hb-2)+"+irem("+partS+",2^"+C3Dig(hb-2)+")";
+END;
+
+// C3PairN: two primes of bitsV/2 bits each and their product, in the
+// CAS variables c3ya, c3yb and c3yn. Returns n as digits in a text,
+// or "" when no good pair came. The primes must differ and n must
+// have exactly bitsV bits.
+C3PairN(bitsV, modeV)
+BEGIN
+  LOCAL hb, tries, okV;
+  hb:=bitsV/2;
+  tries:=0; okV:=0;
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    C3Do("c3ya:=nextprime("+C3StartTxt(hb,modeV,1)+")");
+    C3Do("c3yb:=nextprime("+C3StartTxt(hb,modeV,2)+")");
+    C3Do("c3yn:=c3ya*c3yb");
+    IF C3Cas("c3ya-c3yb")<>"0" THEN
+      IF C3Cas("size(convert(c3yn,base,2))")==C3Dig(bitsV) THEN okV:=1; END;
+    END;
+    IF modeV==1 AND okV==0 THEN tries:=20; END;
+  END;
+  IF okV==0 THEN RETURN ""; END;
+  RETURN C3Cas("c3yn");
+END;
+
+// C3Forget: nothing has been found yet for the key now in use.
+C3Forget()
+BEGIN
+  c3FoundP:=""; c3FoundBy:=0; c3FoundMs:=0; c3ReadOK:=0; c3MsD:=0;
+  C3_P:=""; C3_Q:=""; C3_D:=""; C3_Text:="";
+  c3RaceL:={{-1,"",0,0,1,0},{-1,"",0,0,1,0},{-1,"",0,0,1,0},{-1,"",0,0,1,0}};
+  RETURN 1;
+END;
+
+// C3SetKey: takes nS as the public number under attack.
+C3SetKey(nS, modeV)
+BEGIN
+  C3_N:=nS;
+  c3Mode:=modeV;
+  c3NBits:=C3Num(C3Cas("size(convert("+nS+",base,2))"));
+  c3NDig:=DIM(nS);
+  c3Blk:=MAX(1,IP((c3NBits-1)/8));
+  c3LgN:=C3Lg(nS);
+  C3_Bits:=c3NBits;
+  C3Forget();
+  RETURN 1;
+END;
+
+// C3LockText: the message cut into blocks of blkV characters, each
+// block read as one whole number in base 256 and locked with the
+// public key (n and e = 65,537). Returns the locked blocks.
+C3LockText(txtS, nS, blkV)
+BEGIN
+  LOCAL cdL, nCh, nB, bb, aaV, zzV;
+  LOCAL partL, jj, outL;
+  cdL:=C3Codes(txtS);
+  nCh:=SIZE(cdL);
+  nB:=CEILING(nCh/blkV);
+  outL:={};
+  FOR bb FROM 1 TO nB DO
+    aaV:=(bb-1)*blkV+1;
+    zzV:=MIN(nCh,bb*blkV);
+    partL:=MAKELIST(cdL(jj),jj,aaV,zzV,1);
+    outL(bb):=C3Cas("powmod(horner(["+C3Join(partL)+"],256),65537,"+nS+")");
+  END;
+  RETURN outL;
+END;
+
+// C3MakeKey: a key of bitsV bits, and the message locked with it.
+// The Lab then forgets the two primes: the attack must find them.
+// Returns 1 when the key was made.
+C3MakeKey(bitsV, modeV)
+BEGIN
+  LOCAL nS, tries, okV;
+  tries:=0; okV:=0; nS:="";
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    nS:=C3PairN(bitsV,modeV);
+    IF nS<>"" THEN
+      IF C3Cas("gcd(65537,(c3ya-1)*(c3yb-1))")=="1" THEN okV:=1; END;
+    END;
+    IF modeV==1 AND okV==0 THEN tries:=20; END;
+  END;
+  C3Do("c3ya:=0"); C3Do("c3yb:=0"); C3Do("c3yn:=0");
+  IF okV==0 THEN RETURN 0; END;
+  C3SetKey(nS,modeV);
+  c3LockL:=C3LockText(C3Sample(),nS,c3Blk);
+  RETURN 1;
+END;
+
+// C3UsePart2: takes the key that Part 2 left, and the blocks it
+// locked. Only what an eavesdropper would see is read: C2_N and
+// C2_Locked. Returns 1 when both were there.
+C3UsePart2()
+BEGIN
+  LOCAL nS, lockL, kk, okV;
+  nS:=""; lockL:={};
+  IFERR nS:=EXPR("C2_N"); THEN nS:=""; END;
+  IFERR lockL:=EXPR("C2_Locked"); THEN lockL:={}; END;
+  IF C3AllDigits(nS)==0 OR DIM(STRING(nS))<7 THEN
+    MSGBOX("Part 2 has left no key. Run CipherLab2_Claude, make a key there, open Lock and Unlock once, and come back.");
+    RETURN 0;
+  END;
+  IF TYPE(lockL)<>6 THEN lockL:={}; END;
+  okV:=1;
+  IF SIZE(lockL)==0 THEN okV:=0; END;
+  FOR kk FROM 1 TO SIZE(lockL) DO
+    IF C3AllDigits(lockL(kk))==0 THEN okV:=0; END;
+  END;
+  IF okV==0 THEN
+    MSGBOX("Part 2 has left a key but no locked message. In Part 2, open Lock and Unlock once, then come back.");
+    RETURN 0;
+  END;
+  C3SetKey(nS,2);
+  c3LockL:=lockL;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// The runners.
+
+// C3TrialP: PPL tries 3, 5, 7, ... on nV (under 10^12, so that Home
+// keeps it exact). Returns {factor, tries, flag}. flag: 1 found,
+// 0 the time ran out, 2 a key was pressed, 3 nothing divides.
+C3TrialP(nV, giveMs, t0V)
+BEGIN
+  LOCAL rootV, ffV, topV, gg, foundV;
+  IF (nV MOD 2)==0 THEN RETURN {2,1,1}; END;
+  rootV:=IP(nV^0.5);
+  WHILE rootV*rootV>nV DO rootV:=rootV-1; END;
+  WHILE (rootV+1)*(rootV+1)<=nV DO rootV:=rootV+1; END;
+  ffV:=3;
+  WHILE ffV<=rootV DO
+    // 2,000 tries, then a look at the clock and the keyboard
+    topV:=MIN(rootV,ffV+3998);
+    foundV:=0;
+    FOR gg FROM ffV TO topV STEP 2 DO
+      IF (nV MOD gg)==0 THEN foundV:=gg; BREAK; END;
+    END;
+    IF foundV>0 THEN RETURN {foundV,(foundV-1)/2,1}; END;
+    ffV:=ffV+2*(IP((topV-ffV)/2)+1);
+    IF TICKS-t0V>giveMs THEN RETURN {0,(ffV-3)/2,0}; END;
+    IF GETKEY>=0 THEN RETURN {0,(ffV-3)/2,2}; END;
+  END;
+  RETURN {nV,(ffV-3)/2,3};
+END;
+
+// C3RunPPL: PPL's run on one key, timed. A run too quick for the
+// clock is run many times over. Returns {factor as digits, tries,
+// milliseconds in all, how many runs, flag}.
+C3RunPPL(nS, giveMs)
+BEGIN
+  LOCAL nV, t0V, resL, msV, repsV, jj;
+  nV:=C3Num(nS);
+  t0V:=TICKS;
+  resL:=C3TrialP(nV,giveMs,t0V);
+  msV:=TICKS-t0V;
+  repsV:=1;
+  IF resL(3)==1 AND msV<25 THEN
+    REPEAT
+      repsV:=repsV*4;
+      t0V:=TICKS;
+      FOR jj FROM 1 TO repsV DO resL:=C3TrialP(nV,giveMs,t0V); END;
+      msV:=TICKS-t0V;
+    UNTIL msV>=25 OR repsV>=16384;
+  END;
+  RETURN {C3Dig(resL(1)),resL(2),msV,repsV,resL(3)};
+END;
+
+// C3CasFactor: what the CAS's ifactors makes of nS. Returns the
+// smaller prime as digits in a text, or "" when the CAS gave up.
+C3CasFactor(nS)
+BEGIN
+  LOCAL ansS, pcsL;
+  ansS:=C3Cas("ifactors("+nS+")");
+  IF DIM(ansS)<5 THEN RETURN ""; END;
+  IF LEFT(ansS,1)<>"[" THEN RETURN ""; END;
+  pcsL:=C3Pieces(ansS);
+  IF SIZE(pcsL)==4 THEN RETURN pcsL(1); END;
+  IF SIZE(pcsL)==2 THEN
+    IF pcsL(2)=="2" THEN RETURN pcsL(1); END;
+  END;
+  RETURN "";
+END;
+
+// C3RunCAS: the CAS's run on one key, timed the same way. Returns
+// {factor as digits, 0, milliseconds in all, how many runs, flag}.
+// flag: 1 found, 7 the CAS gave up.
+C3RunCAS(nS)
+BEGIN
+  LOCAL t0V, facS, msV, repsV, jj;
+  t0V:=TICKS;
+  facS:=C3CasFactor(nS);
+  msV:=TICKS-t0V;
+  repsV:=1;
+  IF facS=="" THEN RETURN {"0",0,msV,1,7}; END;
+  IF msV<25 THEN
+    REPEAT
+      repsV:=repsV*4;
+      t0V:=TICKS;
+      FOR jj FROM 1 TO repsV DO facS:=C3CasFactor(nS); END;
+      msV:=TICKS-t0V;
+    UNTIL msV>=25 OR repsV>=256;
+  END;
+  RETURN {facS,0,msV,repsV,1};
+END;
+
+// C3RunPy: Python works through a list of keys. kindV 1 tries 3, 5,
+// 7, ...; kindV 2 walks. nListS holds the keys, with a space before
+// each. A run gives up after giveMs; the list ends after a run that
+// took longer than stopMs. The answers arrive in c3GotL through
+// C3PYGOT. Returns how many came.
+C3RunPy(kindV, giveMs, stopMs, nListS)
+BEGIN
+  LOCAL gk;
+  c3GotL:={};
+  C3_Job:=C3Dig(kindV)+" "+C3Dig(giveMs)+" "+C3Dig(stopMs)+nListS;
+  IFERR
+    PYTHON(c3Py);
+  THEN
+    gk:=0;
+  END;
+  // a key that stopped Python is still waiting to be read: drop it
+  REPEAT
+    gk:=GETKEY;
+  UNTIL gk==-1;
+  c3PyOK:=0;
+  IF SIZE(c3GotL)>0 THEN c3PyOK:=1; END;
+  RETURN SIZE(c3GotL);
+END;
+
+// C3GoodFactor: 1 when facS truly divides n and is neither 1 nor n.
+C3GoodFactor(facS)
+BEGIN
+  IF C3AllDigits(facS)==0 THEN RETURN 0; END;
+  IF facS=="0" OR facS=="1" OR facS==C3_N THEN RETURN 0; END;
+  IF C3Cas("irem("+C3_N+","+facS+")")=="0" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C3RunnerName: the four runners, by number.
+C3RunnerName(rr)
+BEGIN
+  IF rr==1 THEN RETURN "PPL tries 3, 5, 7, ..."; END;
+  IF rr==2 THEN RETURN "Python tries 3, 5, 7, ..."; END;
+  IF rr==3 THEN RETURN "Python walks (Pollard's rho)"; END;
+  RETURN "The CAS, its own way (a sieve)";
+END;
+
+// C3RunnerCol: the colour of each runner on the charts.
+C3RunnerCol(rr)
+BEGIN
+  IF rr==1 THEN RETURN RGB(120,0,110); END;
+  IF rr==2 THEN RETURN RGB(0,90,200); END;
+  IF rr==3 THEN RETURN RGB(0,130,0); END;
+  RETURN RGB(215,110,0);
+END;
+
+// C3RaceRun: the four runners, one after another, on the key in use.
+// Each result is {state, factor, tries or steps, milliseconds in all,
+// how many runs, the number the walk added}. state: -1 not run yet,
+// 0 the time ran out, 1 found, 2 stopped by a key, 3 nothing found,
+// 4 too many digits for PPL, 5 Python did not answer, 6 too large to
+// send to the CAS, 7 the CAS gave up.
+C3RaceRun()
+BEGIN
+  LOCAL resL, gotV, oneR, kk, stopV, bestV;
+  LOCAL perV, facS;
+  C3Forget();
+  stopV:=0;
+  // 1: PPL
+  IF c3NDig>12 THEN
+    c3RaceL(1):={4,"",0,0,1,0};
+  ELSE
+    C3RaceDraw(1);
+    resL:=C3RunPPL(C3_N,c3Limit);
+    c3RaceL(1):={resL(5),resL(1),resL(2),resL(3),resL(4),0};
+    IF resL(5)==2 THEN stopV:=1; END;
+  END;
+  // 2 and 3: Python
+  // (a key stops the runner at work, and the next one starts)
+  FOR kk FROM 1 TO 2 DO
+    C3RaceDraw(kk+1);
+    gotV:=C3RunPy(kk,c3Limit,c3Limit," "+C3_N);
+    IF gotV==0 THEN
+      c3RaceL(kk+1):={5,"",0,0,1,0};
+    ELSE
+      oneR:=c3GotL(1);
+      c3RaceL(kk+1):={oneR(7),oneR(3),oneR(4),oneR(5),oneR(6),oneR(8)};
+      IF oneR(7)==2 THEN stopV:=1; END;
+    END;
+  END;
+  // 4: the CAS
+  IF c3NBits>256 THEN
+    c3RaceL(4):={6,"",0,0,1,0};
+  ELSE
+    C3RaceDraw(4);
+    resL:=C3RunCAS(C3_N);
+    c3RaceL(4):={resL(5),resL(1),0,resL(3),resL(4),0};
+  END;
+  // the quickest runner that found a true factor keeps the prize
+  bestV:=-1;
+  FOR kk FROM 1 TO 4 DO
+    oneR:=c3RaceL(kk);
+    IF oneR(1)==1 THEN
+      facS:=oneR(2);
+      IF C3GoodFactor(facS)==1 THEN
+        perV:=oneR(4)/oneR(5);
+        IF bestV<0 OR perV<bestV THEN
+          bestV:=perV;
+          c3FoundP:=facS; c3FoundBy:=kk; c3FoundMs:=perV;
+        END;
+      ELSE
+        c3RaceL(kk):={3,"",oneR(3),oneR(4),oneR(5),0};
+      END;
+    END;
+  END;
+  RETURN stopV;
+END;
+
+// C3ReadMsg: with p in hand: q = n / p, f = (p-1) x (q-1), d from
+// Euclid's algorithm, and every locked block opened. Returns 1 when
+// the message was read.
+C3ReadMsg()
+BEGIN
+  LOCAL tA, bb, backL, allS, jj, ch;
+  LOCAL badV;
+  IF c3FoundP=="" THEN RETURN 0; END;
+  tA:=TICKS;
+  C3Do("c3zp:="+c3FoundP);
+  C3Do("c3zq:=iquo("+C3_N+",c3zp)");
+  C3Do("c3zf:=(c3zp-1)*(c3zq-1)");
+  IF C3Cas("gcd(65537,c3zf)")<>"1" THEN RETURN 0; END;
+  C3Do("c3zd:=irem(irem(iegcd(65537,c3zf)*[1,0,0],c3zf)+c3zf,c3zf)");
+  C3_P:=C3Cas("min(c3zp,c3zq)");
+  C3_Q:=C3Cas("max(c3zp,c3zq)");
+  C3_D:=C3Cas("c3zd");
+  allS:=""; badV:=0;
+  FOR bb FROM 1 TO SIZE(c3LockL) DO
+    C3Do("c3zu:=powmod("+c3LockL(bb)+",c3zd,"+C3_N+")");
+    backL:=C3NumList(C3Cas("revlist(convert(c3zu,base,256))"));
+    FOR jj FROM 1 TO SIZE(backL) DO
+      ch:=backL(jj);
+      // a character that no message holds: shown as a question mark
+      IF ch<32 OR ch>126 THEN ch:=63; badV:=badV+1; END;
+      allS:=allS+CHAR(ch);
+    END;
+  END;
+  c3MsD:=TICKS-tA;
+  C3_Text:=allS;
+  // 2: the blocks opened, but not into a message. They were locked
+  // with some other key.
+  c3ReadOK:=1;
+  IF badV>0 THEN c3ReadOK:=2; END;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// The fitted line.
+
+// C3Count: how many keys runner rr has on the chart.
+C3Count(rr)
+BEGIN
+  LOCAL kk, cntV, oneP;
+  cntV:=0;
+  FOR kk FROM 1 TO SIZE(c3PtL) DO
+    oneP:=c3PtL(kk);
+    IF oneP(1)==rr THEN cntV:=cntV+1; END;
+  END;
+  RETURN cntV;
+END;
+
+// C3TryRunner: whose points stand for "trying" on the chart of
+// tries: Python's when it has three or more, else PPL's.
+C3TryRunner()
+BEGIN
+  IF C3Count(2)>=3 THEN RETURN 2; END;
+  RETURN 1;
+END;
+
+// C3PtY: the height of one point: log10 of its milliseconds (yKind
+// 1) or of its tries or steps (yKind 2). -99 when it has none.
+C3PtY(oneP, yKind)
+BEGIN
+  IF yKind==1 THEN
+    IF oneP(4)>0 THEN RETURN LOG(oneP(4)); END;
+    RETURN -99;
+  END;
+  IF oneP(3)>0 THEN RETURN LOG(oneP(3)); END;
+  RETURN -99;
+END;
+
+// C3FitOf: the least-squares line through runner rr's points, x the
+// key size in bits and y as C3PtY gives it. Returns {number of keys,
+// slope, intercept, r squared, s (the spread about the line), the
+// standard error of the slope, the mean of x, the sum of squares of
+// x about its mean, the smallest x, the largest x}. With fewer than
+// three keys only the first is filled in.
+C3FitOf(rr, yKind)
+BEGIN
+  LOCAL kk, oneP, nn, sxV, syV, yv;
+  LOCAL mxV, myV, cxxV, cyyV, cxyV, xLo;
+  LOCAL xHi, bV, aV, sseV, r2V, sV;
+  nn:=0; sxV:=0; syV:=0; xLo:=9999; xHi:=0;
+  FOR kk FROM 1 TO SIZE(c3PtL) DO
+    oneP:=c3PtL(kk);
+    IF oneP(1)==rr THEN
+      yv:=C3PtY(oneP,yKind);
+      IF yv>-99 THEN
+        nn:=nn+1;
+        sxV:=sxV+oneP(2);
+        syV:=syV+yv;
+        xLo:=MIN(xLo,oneP(2));
+        xHi:=MAX(xHi,oneP(2));
+      END;
+    END;
+  END;
+  IF nn<3 OR xHi==xLo THEN RETURN {MIN(nn,2),0,0,0,0,0,0,0,0,0}; END;
+  mxV:=sxV/nn; myV:=syV/nn;
+  cxxV:=0; cyyV:=0; cxyV:=0;
+  FOR kk FROM 1 TO SIZE(c3PtL) DO
+    oneP:=c3PtL(kk);
+    IF oneP(1)==rr THEN
+      yv:=C3PtY(oneP,yKind);
+      IF yv>-99 THEN
+        cxxV:=cxxV+(oneP(2)-mxV)^2;
+        cyyV:=cyyV+(yv-myV)^2;
+        cxyV:=cxyV+(oneP(2)-mxV)*(yv-myV);
+      END;
+    END;
+  END;
+  bV:=cxyV/cxxV;
+  aV:=myV-bV*mxV;
+  sseV:=MAX(0,cyyV-bV*cxyV);
+  r2V:=1;
+  IF cyyV>0 THEN r2V:=1-sseV/cyyV; END;
+  sV:=(sseV/(nn-2))^0.5;
+  RETURN {nn,bV,aV,r2V,sV,sV/cxxV^0.5,mxV,cxxV,xLo,xHi};
+END;
+
+// C3Half: half the width of the 95% prediction interval of a fitted
+// line at xAt, in the units of y.
+C3Half(fitL, xAt)
+BEGIN
+  LOCAL tcV;
+  IF fitL(1)<3 THEN RETURN 0; END;
+  tcV:=STUDENT_ICDF(fitL(1)-2,0.975);
+  RETURN tcV*fitL(5)*(1+1/fitL(1)+(xAt-fitL(7))^2/fitL(8))^0.5;
+END;
+
+// C3Export: the points on the chart, copied to the Home lists.
+C3Export()
+BEGIN
+  LOCAL rr, kk, oneP, xL, yL, sL;
+  LOCAL nn, fitL;
+  FOR rr FROM 1 TO 4 DO
+    xL:={}; yL:={}; sL:={}; nn:=0;
+    FOR kk FROM 1 TO SIZE(c3PtL) DO
+      oneP:=c3PtL(kk);
+      IF oneP(1)==rr THEN
+        nn:=nn+1;
+        xL(nn):=oneP(2);
+        yL(nn):=C3PtY(oneP,1);
+        sL(nn):=oneP(3);
+      END;
+    END;
+    IF rr==1 THEN C3_X1:=xL; C3_Y1:=yL; C3_S1:=sL; END;
+    IF rr==2 THEN C3_X2:=xL; C3_Y2:=yL; C3_S2:=sL; END;
+    IF rr==3 THEN C3_X3:=xL; C3_Y3:=yL; C3_S3:=sL; END;
+    IF rr==4 THEN C3_X4:=xL; C3_Y4:=yL; END;
+  END;
+  fitL:=C3FitOf(3,1);
+  C3_Fit:={fitL(2),fitL(3),fitL(4),fitL(5),fitL(1)};
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers.
+
+// C3Title: clears the screen and draws the title bar.
+C3Title(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// C3Bar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+// Key number hiNo is drawn as the one now chosen (0 for none).
+C3Bar(keyNames, hiNo)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      IF kk==hiNo THEN
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
+      ELSE
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      END;
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// C3Wait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 199 for a tap anywhere else (its place is left in c3TapX and c3TapY),
+// or 100 + key number for a key (Esc 104, Enter 130, Up 102, Left 107,
+// Right 108, Down 112).
+C3Wait()
+BEGIN
+  LOCAL kc, mseL, tapPt, got;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      c3TapX:=tapPt(1);
+      c3TapY:=tapPt(2);
+      got:=199;
+      IF c3TapY>=219 THEN got:=MIN(6,IP(c3TapX/53)+1); END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// C3Pause: waits msV milliseconds. Returns 1 at once if a key is
+// pressed or the screen is touched, so a long job can be stopped.
+C3Pause(msV)
+BEGIN
+  LOCAL t0V, kc, mseL, hit;
+  t0V:=TICKS;
+  hit:=0;
+  REPEAT
+    kc:=GETKEY;
+    IF kc>=0 THEN hit:=1; END;
+    mseL:=MOUSE;
+    IF SIZE(mseL(1))>0 THEN hit:=1; END;
+  UNTIL hit==1 OR TICKS-t0V>=msV;
+  RETURN hit;
+END;
+
+// C3TextW: how many screen points wide a text is in the small size.
+C3TextW(txtS)
+BEGIN
+  LOCAL cdL, kk, wd, ch;
+  cdL:=C3Codes(txtS);
+  wd:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=32 AND ch<=126 THEN wd:=wd+c3WidL(ch-31); ELSE wd:=wd+7; END;
+  END;
+  RETURN wd;
+END;
+
+// C3Mid: small text centered on the point cx.
+C3Mid(txtS, cx, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,cx-IP(C3TextW(txtS)/2),yTop,1,colr);
+END;
+
+// C3Right: small text ending at the point xr.
+C3Right(txtS, xr, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,xr-C3TextW(txtS),yTop,1,colr);
+END;
+
+// C3Outline: the four sides of a box, with nothing filled in.
+C3Outline(xa, ya, xb, yb, colr)
+BEGIN
+  LINE_P(xa,ya,xb,ya,colr);
+  LINE_P(xb,ya,xb,yb,colr);
+  LINE_P(xb,yb,xa,yb,colr);
+  LINE_P(xa,yb,xa,ya,colr);
+END;
+
+// C3Lines: breaks a message into lines no wider than maxPx screen
+// points, at spaces where it can. Returns a list of strings.
+C3Lines(codeL, maxPx)
+BEGIN
+  LOCAL lineL, curS, curW, wordS, wordW, kk;
+  LOCAL ch, cw, nCh;
+  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
+  nCh:=SIZE(codeL);
+  FOR kk FROM 1 TO nCh+1 DO
+    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
+    IF ch==32 THEN
+      IF wordW>0 THEN
+        IF curW==0 THEN
+          curS:=wordS; curW:=wordW;
+        ELSE
+          IF curW+3+wordW<=maxPx THEN
+            curS:=curS+" "+wordS; curW:=curW+3+wordW;
+          ELSE
+            lineL(SIZE(lineL)+1):=curS;
+            curS:=wordS; curW:=wordW;
+          END;
+        END;
+        wordS:=""; wordW:=0;
+      END;
+    ELSE
+      cw:=7;
+      IF ch>=32 AND ch<=126 THEN cw:=c3WidL(ch-31); END;
+      IF wordW+cw>maxPx THEN
+        // a word too long for one line is cut here
+        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
+        lineL(SIZE(lineL)+1):=wordS;
+        wordS:=""; wordW:=0;
+      END;
+      wordS:=wordS+CHAR(ch);
+      wordW:=wordW+cw;
+    END;
+  END;
+  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// C3Box: a framed box showing nRows lines of text, from line topLn on.
+C3Box(lineL, topLn, yTop, nRows, colr)
+BEGIN
+  LOCAL kk, lnNo;
+  RECT_P(4,yTop,315,yTop+nRows*12+3,RGB(160,160,160),RGB(250,250,250));
+  FOR kk FROM 1 TO nRows DO
+    lnNo:=topLn+kk-1;
+    IF lnNo<=SIZE(lineL) THEN
+      TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
+    END;
+  END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C3More(304,yTop+nRows*12-3); END;
+END;
+
+// C3More: a small arrow that says there is more below.
+C3More(xa, yTop)
+BEGIN
+  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
+  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
+  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+END;
+
+// C3Rows: a long number (digits in a text) cut into rows of perRow.
+C3Rows(digS, perRow)
+BEGIN
+  LOCAL outL, nn, kk, nR;
+  outL:={};
+  nn:=DIM(digS);
+  nR:=CEILING(nn/perRow);
+  FOR kk FROM 1 TO nR DO
+    outL(kk):=MID(digS,(kk-1)*perRow+1,MIN(perRow,nn-(kk-1)*perRow));
+  END;
+  RETURN outL;
+END;
+
+// C3NumBox: a box holding a long number, 50 digits to a row and at
+// most maxRows rows, from row topLn on. Returns the place just below it.
+C3NumBox(digS, yTop, maxRows, topLn, colr)
+BEGIN
+  LOCAL rowsL, nR;
+  rowsL:=C3Rows(digS,50);
+  nR:=MAX(1,MIN(maxRows,SIZE(rowsL)));
+  C3Box(rowsL,MIN(topLn,MAX(1,SIZE(rowsL)-nR+1)),yTop,nR,colr);
+  RETURN yTop+nR*12+6;
+END;
+
+// C3Busy: a clear screen with one line, shown while a long job runs.
+C3Busy(txtS)
+BEGIN
+  RECT_P(0,18,319,218,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,100,2,RGB(74,29,79));
+END;
+
+// C3Note: one line of small print just above the touch keys.
+C3Note(txtS)
+BEGIN
+  RECT_P(0,201,319,217,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,203,1,RGB(90,90,90));
+END;
+
+// C3KeyName: what the key in use is, in words.
+C3KeyName()
+BEGIN
+  IF c3Mode==1 THEN RETURN "The check key"; END;
+  IF c3Mode==2 THEN RETURN "The key from Part 2"; END;
+  RETURN "A new key";
+END;
+
+// C3NewKey: makes a key, with a line on the screen while it works.
+C3NewKey(bitsV, modeV)
+BEGIN
+  C3Busy("Making a key of "+C3Fmt(bitsV)+" bits...");
+  IF C3MakeKey(bitsV,modeV)==0 THEN
+    MSGBOX("No key was made. The key from before is still in use.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// C3PickKey: chooses the key to attack. Returns 1 if it changed.
+C3PickKey()
+BEGIN
+  LOCAL pick, sizeL;
+  sizeL:={32,48,80,96,128,256};
+  pick:=0;
+  CHOOSE(pick,"The Key to Attack","The check key (64 bits)","A new key of 32 bits","A new key of 48 bits","A new key of 80 bits","A new key of 96 bits","A new key of 128 bits","A new key of 256 bits","The key made in Part 2");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==1 THEN RETURN C3NewKey(64,1); END;
+  IF pick<=7 THEN RETURN C3NewKey(sizeL(pick-1),0); END;
+  RETURN C3UsePart2();
+END;
+
+// C3PickLimit: how long a runner may spend on one key. Returns 1 if
+// a choice was made.
+C3PickLimit()
+BEGIN
+  LOCAL pick, limL;
+  limL:={1000,3000,10000,30000};
+  pick:=0;
+  CHOOSE(pick,"How Long for One Key?","1 second","3 seconds","10 seconds","30 seconds");
+  IF pick==0 THEN RETURN 0; END;
+  c3Limit:=limL(pick);
+  RETURN 1;
+END;
+
+// C3Init: the settings and tables the program works from, and the
+// check key. Returns 1 when the CAS answered and the key was made.
+C3Init()
+BEGIN
+  LOCAL kk, wd;
+  // the four Home settings every Statisticle sets, and leaves set
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  // Measure the letters: white on white, so nothing shows.
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  c3WidL:=MAKELIST(6,kk,1,95,1);
+  FOR kk FROM 1 TO 95 DO
+    wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
+    IF wd>=1 AND wd<=20 THEN c3WidL(kk):=wd; END;
+  END;
+  c3TapX:=0; c3TapY:=0;
+  c3Sp:=61; c3Sq:=53; c3Se:=17; c3Sm:=65;
+  c3Mode:=1; c3NBits:=0; c3NDig:=0; c3Blk:=1; c3LgN:=0; c3LockL:={};
+  c3Limit:=1000; c3PyOK:=-1;
+  c3PtL:={}; c3GotL:={}; c3JobBits:={}; c3Live:=0; c3LiveY:=1; c3Rounds:=0;
+  C3Forget();
+  // Is the CAS there, and does it keep every digit?
+  c3CasOK:=0;
+  IF C3Cas("2^64+1")=="18446744073709551617" THEN c3CasOK:=1; END;
+  IF c3CasOK==1 THEN
+    IF C3MakeKey(64,1)==0 THEN c3CasOK:=0; END;
+  END;
+  RETURN c3CasOK;
+END;
+
+// C3Splash: the opening screen: what the eavesdropper has.
+C3Splash()
+BEGIN
+  LOCAL act;
+  C3Title("CipherLab 3: The Attack");
+  TEXTOUT_P("What the eavesdropper has",4,22,3,RGB(74,29,79));
+  TEXTOUT_P("The public key, n and e = 65,537, and the locked message.",4,42,1,RGB(0,0,0));
+  TEXTOUT_P("Wanted: the two secret primes p and q, with p x q = n.",4,54,1,RGB(0,0,0));
+  TEXTOUT_P(C3KeyName()+": "+C3Fmt(c3NBits)+" bits. Its public number n, "+C3Fmt(c3NDig)+" digits:",4,72,1,RGB(74,29,79));
+  C3Box(C3Rows(C3_N,50),1,83,2,RGB(150,0,0));
+  TEXTOUT_P("The locked message: "+C3Plural(SIZE(c3LockL)," block")+". The first one:",4,116,1,RGB(74,29,79));
+  C3Box(C3Rows(c3LockL(1),50),1,127,2,RGB(0,0,0));
+  TEXTOUT_P("With p and q, the private number d follows (Part 2), and",4,160,1,RGB(0,0,0));
+  TEXTOUT_P("the message opens.",4,172,1,RGB(0,0,0));
+  TEXTOUT_P("This Lab teaches. Attack practice keys only.",4,188,1,RGB(190,0,0));
+  TEXTOUT_P("Part 3 of CipherLab. Press Enter or tap OK to go on.",4,203,1,RGB(90,90,90));
+  // The menu that comes next covers this screen, so wait here first.
+  C3Bar({"","","","","","OK"},0);
+  act:=C3Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: a small key, broken by hand.
+
+// C3SmallSet: the Set key. Returns 1 when the key changed.
+C3SmallSet()
+BEGIN
+  LOCAL pick, pV, qV, okIn, bad, phiV;
+  pick:=0;
+  CHOOSE(pick,"The Small Key","The usual example (61 x 53)","Choose the two primes","A random small key");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==1 THEN
+    c3Sp:=61; c3Sq:=53; c3Se:=17; c3Sm:=65;
+    RETURN 1;
+  END;
+  IF pick==2 THEN
+    pV:=c3Sp; qV:=c3Sq;
+    okIn:=INPUT({pV,qV},"Two Small Primes",{"p: ","q: "},{"A prime from 11 to 997","A different prime from 11 to 997"},{61,53});
+    IF okIn==0 THEN RETURN 0; END;
+    bad:=0;
+    IF TYPE(pV)<>0 OR TYPE(qV)<>0 THEN
+      bad:=1;
+    ELSE
+      IF pV<>IP(pV) OR qV<>IP(qV) OR pV<11 OR pV>997 OR qV<11 OR qV>997 THEN bad:=1; END;
+    END;
+    IF bad==1 THEN
+      MSGBOX("Please enter two whole numbers from 11 to 997.");
+      RETURN 0;
+    END;
+    IF C3IsPrime(pV)==0 THEN
+      MSGBOX(C3Fmt(pV)+" is not a prime: "+C3Fmt(C3Factor(pV))+" divides it.");
+      RETURN 0;
+    END;
+    IF C3IsPrime(qV)==0 THEN
+      MSGBOX(C3Fmt(qV)+" is not a prime: "+C3Fmt(C3Factor(qV))+" divides it.");
+      RETURN 0;
+    END;
+    IF pV==qV THEN
+      MSGBOX("The two primes must be different.");
+      RETURN 0;
+    END;
+  ELSE
+    pV:=C3RandPrime();
+    REPEAT
+      qV:=C3RandPrime();
+    UNTIL qV<>pV;
+  END;
+  c3Sp:=pV; c3Sq:=qV; c3Sm:=65;
+  phiV:=(pV-1)*(qV-1);
+  c3Se:=17;
+  IF C3Gcd(17,phiV)<>1 THEN c3Se:=C3FirstE(phiV); END;
+  RETURN 1;
+END;
+
+// C3SmallTry: the divisions, one row for each number tried.
+C3SmallTry(nV, rowsL, topLn)
+BEGIN
+  LOCAL kk, rowNo, oneR, yy, colr, lastR;
+  LOCAL rootV, nR;
+  nR:=SIZE(rowsL);
+  lastR:=rowsL(nR);
+  rootV:=IP(nV^0.5);
+  WHILE rootV*rootV>nV DO rootV:=rootV-1; END;
+  WHILE (rootV+1)*(rootV+1)<=nV DO rootV:=rootV+1; END;
+  TEXTOUT_P("Try every odd number",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("n = "+C3Fmt(nV)+".  Does 3 divide it? Does 5? Does 7? ...",4,38,1,RGB(0,0,0));
+  TEXTOUT_P("try",8,52,1,RGB(90,90,90));
+  TEXTOUT_P("n divided by",44,52,1,RGB(90,90,90));
+  TEXTOUT_P("goes",120,52,1,RGB(90,90,90));
+  TEXTOUT_P("and leaves",204,52,1,RGB(90,90,90));
+  FOR kk FROM 1 TO 8 DO
+    rowNo:=topLn+kk-1;
+    IF rowNo<=nR THEN
+      oneR:=rowsL(rowNo);
+      yy:=64+(kk-1)*12;
+      colr:=RGB(0,0,0);
+      IF oneR(3)==0 THEN colr:=RGB(190,0,0); END;
+      TEXTOUT_P(C3Fmt(rowNo),8,yy,1,RGB(90,90,90));
+      TEXTOUT_P(C3Fmt(oneR(1)),44,yy,1,colr);
+      TEXTOUT_P(C3Fmt(oneR(2))+" times",120,yy,1,colr);
+      IF oneR(3)==0 THEN
+        TEXTOUT_P("nothing: it divides",204,yy,1,colr);
+      ELSE
+        TEXTOUT_P(C3Fmt(oneR(3)),204,yy,1,colr);
+      END;
+    END;
+  END;
+  IF topLn+7<nR THEN C3More(304,152); END;
+  TEXTOUT_P("n = "+C3Fmt(lastR(1))+" x "+C3Fmt(lastR(2)),4,162,2,RGB(190,0,0));
+  TEXTOUT_P("found on try "+C3Fmt(nR),170,165,1,RGB(190,0,0));
+  TEXTOUT_P("One prime must be "+C3Fmt(rootV)+" or less, since "+C3Fmt(rootV+1)+" x "+C3Fmt(rootV+1)+" is over n.",4,180,1,RGB(0,0,0));
+  TEXTOUT_P("So "+C3Fmt(IP((rootV-1)/2))+" tries are always enough.",4,192,1,RGB(0,0,0));
+  TEXTOUT_P("Up, Down: move the table.",4,205,1,RGB(90,90,90));
+END;
+
+// C3SmallWalk: Pollard's walk, one row for each turn.
+C3SmallWalk(nV, rowsL, gV, cV, topLn)
+BEGIN
+  LOCAL kk, rowNo, oneR, yy, colr, nR;
+  nR:=SIZE(rowsL);
+  TEXTOUT_P("A walk that finds a prime",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("Start at 2. A step: square, add "+C3Fmt(cV)+", keep the remainder mod n.",4,38,1,RGB(0,0,0));
+  TEXTOUT_P("Each turn the slow walker takes 1 step, the fast walker 2.",4,50,1,RGB(0,0,0));
+  TEXTOUT_P("turn",8,64,1,RGB(90,90,90));
+  TEXTOUT_P("slow",48,64,1,RGB(90,90,90));
+  TEXTOUT_P("fast",104,64,1,RGB(90,90,90));
+  TEXTOUT_P("apart",160,64,1,RGB(90,90,90));
+  TEXTOUT_P("gcd of that and n",216,64,1,RGB(90,90,90));
+  FOR kk FROM 1 TO 7 DO
+    rowNo:=topLn+kk-1;
+    IF rowNo<=nR THEN
+      oneR:=rowsL(rowNo);
+      yy:=76+(kk-1)*12;
+      colr:=RGB(0,0,0);
+      IF oneR(5)>1 THEN colr:=RGB(190,0,0); END;
+      TEXTOUT_P(C3Fmt(oneR(1)),8,yy,1,RGB(90,90,90));
+      TEXTOUT_P(C3Fmt(oneR(2)),48,yy,1,colr);
+      TEXTOUT_P(C3Fmt(oneR(3)),104,yy,1,colr);
+      TEXTOUT_P(C3Fmt(oneR(4)),160,yy,1,colr);
+      IF oneR(5)>1 THEN
+        TEXTOUT_P(C3Fmt(oneR(5))+": a factor",216,yy,1,colr);
+      ELSE
+        TEXTOUT_P("1",216,yy,1,colr);
+      END;
+    END;
+  END;
+  IF topLn+6<nR THEN C3More(304,152); END;
+  IF gV>1 AND gV<nV THEN
+    TEXTOUT_P("n = "+C3Fmt(gV)+" x "+C3Fmt(nV/gV),4,164,2,RGB(190,0,0));
+    TEXTOUT_P("found on turn "+C3Fmt(nR),170,167,1,RGB(190,0,0));
+    TEXTOUT_P("No guess was divided into n. A gcd is Euclid's algorithm,",4,182,1,RGB(0,0,0));
+    TEXTOUT_P("quick at any size. Rho shows why the gcd comes up.",4,194,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("This walk found nothing.",4,164,2,RGB(190,0,0));
+  END;
+  IF cV>1 THEN
+    IF cV==2 THEN
+      TEXTOUT_P("(With 1 added, the walk met both primes on the same turn.)",4,206,1,RGB(90,90,90));
+    ELSE
+      TEXTOUT_P("(With less added, the walk met both primes on the same turn.)",4,206,1,RGB(90,90,90));
+    END;
+  ELSE
+    TEXTOUT_P("Up, Down: move the table.",4,206,1,RGB(90,90,90));
+  END;
+END;
+
+// C3RhoPic: one picture of the walk with remainders mod pV: a tail
+// that runs into a loop. It is drawn in a space 150 points wide from
+// xLeft. Returns {tail, loop}.
+C3RhoPic(pV, cV, xLeft, colr)
+BEGIN
+  LOCAL shL, ordL, tailV, loopV, nn, kk;
+  LOCAL cxV, cyV, radV, exV, angV, pxL;
+  LOCAL pyL, meetV, mIdx, sxV, syV, prevX;
+  LOCAL prevY, curX, curY;
+  shL:=C3Shape(pV,cV);
+  ordL:=shL(1); tailV:=shL(2); loopV:=shL(3);
+  nn:=SIZE(ordL);
+  radV:=MIN(36,14+2*loopV);
+  cxV:=xLeft+106; cyV:=104;
+  exV:=cxV-radV;
+  sxV:=xLeft+14; syV:=140;
+  // the loop, drawn as a circle
+  prevX:=exV; prevY:=cyV;
+  FOR kk FROM 1 TO 40 DO
+    angV:=3.14159265359*(1-kk/20);
+    curX:=IP(cxV+radV*COS(angV)+0.5);
+    curY:=IP(cyV-radV*SIN(angV)+0.5);
+    LINE_P(prevX,prevY,curX,curY,RGB(170,170,170));
+    prevX:=curX; prevY:=curY;
+  END;
+  // the tail, a straight run into the loop
+  IF tailV>0 THEN LINE_P(sxV,syV,exV,cyV,RGB(170,170,170)); END;
+  // the places the walk visits, in order
+  pxL:=MAKELIST(0,kk,1,nn,1);
+  pyL:=MAKELIST(0,kk,1,nn,1);
+  FOR kk FROM 1 TO nn DO
+    IF kk<=tailV THEN
+      pxL(kk):=IP(sxV+(exV-sxV)*(kk-1)/tailV+0.5);
+      pyL(kk):=IP(syV+(cyV-syV)*(kk-1)/tailV+0.5);
+      RECT_P(pxL(kk)-1,pyL(kk)-1,pxL(kk)+1,pyL(kk)+1,RGB(110,110,110),RGB(110,110,110));
+    ELSE
+      angV:=3.14159265359*(1-2*(kk-tailV-1)/loopV);
+      pxL(kk):=IP(cxV+radV*COS(angV)+0.5);
+      pyL(kk):=IP(cyV-radV*SIN(angV)+0.5);
+      RECT_P(pxL(kk)-1,pyL(kk)-1,pxL(kk)+1,pyL(kk)+1,colr,colr);
+    END;
+  END;
+  // where the two walkers first stand together
+  meetV:=C3MeetTurn(tailV,loopV);
+  mIdx:=tailV+((meetV-tailV) MOD loopV)+1;
+  C3Outline(pxL(mIdx)-3,pyL(mIdx)-3,pxL(mIdx)+3,pyL(mIdx)+3,RGB(210,0,0));
+  TEXTOUT_P("2",pxL(1)-9,pyL(1)-9,1,RGB(90,90,90));
+  RETURN {tailV,loopV};
+END;
+
+// C3SmallRho: why the walk works: the walk seen mod each prime.
+C3SmallRho(nV, gV, cV)
+BEGIN
+  LOCAL aL, bL, otherV, mA, mB;
+  IF gV<=1 OR gV>=nV THEN
+    TEXTOUT_P("This walk found nothing to draw.",4,40,1,RGB(190,0,0));
+    RETURN 0;
+  END;
+  otherV:=nV/gV;
+  TEXTOUT_P("Why it works: the letter rho",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("The same walk, but with remainders mod each hidden prime:",4,38,1,RGB(0,0,0));
+  aL:=C3RhoPic(gV,cV,4,RGB(120,0,110));
+  bL:=C3RhoPic(otherV,cV,164,RGB(0,90,200));
+  mA:=C3MeetTurn(aL(1),aL(2));
+  mB:=C3MeetTurn(bL(1),bL(2));
+  TEXTOUT_P("mod "+C3Fmt(gV)+": tail "+C3Fmt(aL(1))+", loop "+C3Fmt(aL(2)),8,52,1,RGB(120,0,110));
+  TEXTOUT_P("mod "+C3Fmt(otherV)+": tail "+C3Fmt(bL(1))+", loop "+C3Fmt(bL(2)),168,52,1,RGB(0,90,200));
+  TEXTOUT_P("Only "+C3Fmt(gV)+" places to stand on, so the walk must run into itself:",4,156,1,RGB(0,0,0));
+  TEXTOUT_P("a tail, then a loop. On the loop the fast walker gains a place",4,168,1,RGB(0,0,0));
+  TEXTOUT_P("each turn until it lands on the slow one (red box).",4,180,1,RGB(0,0,0));
+  IF mA==mB THEN
+    TEXTOUT_P("Here both meet on turn "+C3Fmt(mA)+": the gcd is n, and the walk is no use.",4,192,1,RGB(190,0,0));
+  ELSE
+    TEXTOUT_P("Mod "+C3Fmt(gV)+" they meet on turn "+C3Fmt(mA)+"; mod "+C3Fmt(otherV)+" not until turn "+C3Fmt(mB)+".",4,192,1,RGB(190,0,0));
+  END;
+  TEXTOUT_P("Then their places differ by a multiple of "+C3Fmt(gV)+": the gcd shows it.",4,204,1,RGB(0,0,0));
+  RETURN 1;
+END;
+
+// C3SmallRead: with the primes in hand, the small lock opens.
+C3SmallRead(nV, gV)
+BEGIN
+  LOCAL pV, qV, phiV, dV, cV, backV;
+  IF gV<=1 OR gV>=nV THEN
+    TEXTOUT_P("No factor was found, so nothing opens.",4,40,1,RGB(190,0,0));
+    RETURN 0;
+  END;
+  pV:=MIN(gV,nV/gV);
+  qV:=MAX(gV,nV/gV);
+  phiV:=(pV-1)*(qV-1);
+  dV:=C3SmallD(C3Euclid(phiV,c3Se),phiV);
+  cV:=C3PowMod(c3Sm,c3Se,nV);
+  backV:=C3PowMod(cV,dV,nV);
+  TEXTOUT_P("With p and q, the lock opens",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("What the eavesdropper had: n = "+C3Fmt(nV)+", e = "+C3Fmt(c3Se)+", and the",4,40,1,RGB(0,0,0));
+  TEXTOUT_P("locked number c = "+C3Fmt(cV)+".",4,52,1,RGB(0,0,0));
+  TEXTOUT_P("Now also:  n = "+C3Fmt(pV)+" x "+C3Fmt(qV),4,70,1,RGB(190,0,0));
+  TEXTOUT_P("f = (p-1) x (q-1) = "+C3Fmt(pV-1)+" x "+C3Fmt(qV-1)+" = "+C3Fmt(phiV),4,86,1,RGB(0,0,0));
+  TEXTOUT_P("Euclid's algorithm on f and e gives d = "+C3Fmt(dV)+"  (Part 2).",4,98,1,RGB(0,0,0));
+  TEXTOUT_P("Unlock:  m = c^d mod n = "+C3Fmt(cV)+"^"+C3Fmt(dV)+" mod "+C3Fmt(nV),4,114,1,RGB(0,0,0));
+  TEXTOUT_P("m = "+C3Fmt(backV),4,130,2,RGB(0,110,0));
+  IF backV==c3Sm THEN
+    TEXTOUT_P("the number that was locked",120,133,1,RGB(0,110,0));
+  END;
+  TEXTOUT_P("Nobody gave the eavesdropper d. Pulling n apart was enough.",4,154,1,RGB(74,29,79));
+  TEXTOUT_P("That is why the whole lock rests on one thing: for a large n,",4,170,1,RGB(0,0,0));
+  TEXTOUT_P("nobody can find p and q in any time worth waiting for.",4,182,1,RGB(0,0,0));
+  TEXTOUT_P("The Race tries it on larger keys.",4,198,1,RGB(90,90,90));
+  RETURN dV;
+END;
+
+C3SmallScr()
+BEGIN
+  LOCAL act, viewNo, topLn, needDo, nV, tryL;
+  LOCAL rhoL, walkL, gV, cV, maxTop, dV;
+  LOCAL phiV;
+  act:=0; viewNo:=1; topLn:=1; needDo:=1;
+  WHILE act<>6 DO
+    IF needDo==1 THEN
+      nV:=c3Sp*c3Sq;
+      tryL:=C3TrialRows(nV);
+      rhoL:=C3RhoSmall(nV);
+      walkL:=rhoL(1); gV:=rhoL(2); cV:=rhoL(3);
+      phiV:=(c3Sp-1)*(c3Sq-1);
+      dV:=C3SmallD(C3Euclid(phiV,c3Se),phiV);
+      C3_Small:={c3Sp,c3Sq,nV,c3Se,dV,c3Sm,C3PowMod(c3Sm,c3Se,nV),gV,SIZE(walkL),SIZE(tryL)};
+      topLn:=1;
+      needDo:=0;
+    END;
+    C3Title("CipherLab 3: A Small Key");
+    maxTop:=1;
+    IF viewNo==1 THEN
+      maxTop:=MAX(1,SIZE(tryL)-7);
+      topLn:=MIN(topLn,maxTop);
+      C3SmallTry(nV,tryL,topLn);
+    END;
+    IF viewNo==2 THEN
+      maxTop:=MAX(1,SIZE(walkL)-6);
+      topLn:=MIN(topLn,maxTop);
+      C3SmallWalk(nV,walkL,gV,cV,topLn);
+    END;
+    IF viewNo==3 THEN C3SmallRho(nV,gV,cV); END;
+    IF viewNo==4 THEN C3SmallRead(nV,gV); END;
+    C3Bar({"Set","Try","Walk","Rho","Read","Exit"},viewNo+1);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C3SmallSet()==1 THEN needDo:=1; END;
+    END;
+    IF act>=2 AND act<=5 THEN viewNo:=act-1; topLn:=1; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: the race.
+
+// C3LaneText: what a runner has to show for itself.
+C3LaneText(rr)
+BEGIN
+  LOCAL oneR, stV, wordS;
+  oneR:=c3RaceL(rr);
+  stV:=oneR(1);
+  wordS:=" tries";
+  IF rr==3 THEN wordS:=" steps"; END;
+  IF stV==-1 THEN RETURN "not run yet"; END;
+  IF stV==0 THEN
+    IF rr==3 THEN
+      RETURN "gave up after "+C3Fmt(oneR(3))+" steps. About "+C3Big(c3LgN/4+0.2)+" are needed.";
+    END;
+    RETURN "gave up after "+C3Fmt(oneR(3))+" tries of up to "+C3Big(c3LgN/2-0.30103)+".";
+  END;
+  IF stV==1 THEN
+    IF rr==4 THEN RETURN "p = "+C3FmtS(oneR(2)); END;
+    IF rr==3 THEN RETURN "p = "+C3FmtS(oneR(2))+"   after "+C3Fmt(oneR(3))+" steps"; END;
+    RETURN "p = "+C3FmtS(oneR(2))+"   on try "+C3Fmt(oneR(3));
+  END;
+  IF stV==2 THEN RETURN "stopped by a key after "+C3Fmt(oneR(3))+wordS+"."; END;
+  IF stV==3 THEN RETURN "found no factor."; END;
+  IF stV==4 THEN RETURN "sits out: n has "+C3Fmt(c3NDig)+" digits, and PPL keeps only 12 exactly."; END;
+  IF stV==5 THEN RETURN "Python did not answer. It needs firmware from 2021 or later."; END;
+  IF stV==6 THEN RETURN "not sent in: it gives up on every key past about 130 bits."; END;
+  IF c3NBits>132 THEN RETURN "gave up at once, as it does on every key past about 130 bits."; END;
+  IF c3NBits>=104 THEN RETURN "gave up: its sieve fails on about half the keys this size."; END;
+  RETURN "gave up on this n.";
+END;
+
+// C3RaceDraw: the race screen. nowV is the runner now at work (0
+// when none is).
+C3RaceDraw(nowV)
+BEGIN
+  LOCAL rr, laneY, oneR, colr, perV, lgV;
+  LOCAL xEnd, kk, timeS;
+  C3Title("CipherLab 3: The Race");
+  TEXTOUT_P("Wanted: p and q, with p x q = n.  "+C3KeyName()+", "+C3Fmt(c3NBits)+" bits:",4,20,1,RGB(74,29,79));
+  C3Box(C3Rows(C3_N,50),1,31,2,RGB(150,0,0));
+  FOR rr FROM 1 TO 4 DO
+    laneY:=62+(rr-1)*36;
+    oneR:=c3RaceL(rr);
+    colr:=C3RunnerCol(rr);
+    TEXTOUT_P(C3RunnerName(rr),4,laneY,1,colr);
+    // the track, with a notch for every ten times longer
+    RECT_P(4,laneY+26,316,laneY+30,RGB(215,215,215),RGB(240,240,240));
+    FOR kk FROM 1 TO 7 DO
+      LINE_P(4+kk*39,laneY+25,4+kk*39,laneY+31,RGB(170,170,170));
+    END;
+    IF rr==nowV THEN
+      IF rr==4 THEN
+        TEXTOUT_P("running...",4,laneY+12,1,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P("running...   any key stops this runner",4,laneY+12,1,RGB(0,0,0));
+      END;
+    ELSE
+      TEXTOUT_P(C3LaneText(rr),4,laneY+12,1,RGB(0,0,0));
+      timeS:="";
+      perV:=0;
+      IF oneR(1)==1 THEN perV:=oneR(4)/oneR(5); timeS:=C3MsF(perV); END;
+      IF oneR(1)==0 THEN perV:=oneR(4); timeS:="over "+C3MsF(c3Limit); END;
+      IF timeS<>"" THEN
+        C3Right(timeS,316,laneY,colr);
+        lgV:=LOG(MAX(perV,0.001));
+        xEnd:=4+IP((MIN(5,lgV)+3)*39+0.5);
+        IF oneR(1)==1 THEN
+          RECT_P(4,laneY+26,MAX(6,xEnd),laneY+30,colr,colr);
+        ELSE
+          RECT_P(4,laneY+26,MAX(6,xEnd),laneY+30,RGB(190,0,0),RGB(255,200,200));
+        END;
+      END;
+    END;
+  END;
+  IF nowV>0 THEN
+    TEXTOUT_P("Limit: "+C3MsF(c3Limit)+" for each runner.",4,205,1,RGB(90,90,90));
+    C3Bar({"","","","","",""},0);
+  ELSE
+    IF c3FoundBy>0 THEN
+      TEXTOUT_P("Winner: "+C3RunnerName(c3FoundBy)+". Read opens the message.",4,205,1,RGB(0,110,0));
+    ELSE
+      oneR:=c3RaceL(4);
+      IF oneR(1)==-1 THEN
+        TEXTOUT_P("Go starts the race. Limit: "+C3MsF(c3Limit)+" for each runner. Bars: log scale.",4,205,1,RGB(90,90,90));
+      ELSE
+        kk:=0;
+        FOR rr FROM 1 TO 3 DO
+          oneR:=c3RaceL(rr);
+          IF oneR(1)==2 THEN kk:=1; END;
+        END;
+        IF kk==1 THEN
+          TEXTOUT_P("No runner found p. A key stopped one of them early.",4,205,1,RGB(190,0,0));
+        ELSE
+          TEXTOUT_P("No runner found p in "+C3MsF(c3Limit)+". The key held.",4,205,1,RGB(190,0,0));
+        END;
+      END;
+    END;
+  END;
+END;
+
+// C3RaceScr: returns 1 when Read was pressed, so that the menu can
+// open the Read screen next.
+C3RaceScr()
+BEGIN
+  LOCAL act;
+  act:=0;
+  WHILE act<>6 DO
+    C3RaceDraw(0);
+    C3Bar({"Key","Go","Limit","Read","","Exit"},0);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN C3PickKey(); END;
+    IF act==2 OR act==130 THEN C3RaceRun(); END;
+    IF act==3 THEN C3PickLimit(); END;
+    IF act==4 THEN RETURN 1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: read the message.
+C3ReadScr()
+BEGIN
+  LOCAL act, topLn, maxTop, linesL, yy, nB;
+  LOCAL oneR;
+  act:=0; topLn:=1; maxTop:=1;
+  WHILE act<>6 DO
+    C3Title("CipherLab 3: Read the Message");
+    nB:=SIZE(c3LockL);
+    IF c3FoundP=="" THEN
+      oneR:=c3RaceL(4);
+      IF oneR(1)==-1 THEN
+        TEXTOUT_P("The key has not been pulled apart",4,22,2,RGB(0,0,0));
+        TEXTOUT_P(C3KeyName()+", "+C3Fmt(c3NBits)+" bits, "+C3Plural(nB," locked block")+".",4,44,1,RGB(0,0,0));
+        TEXTOUT_P("The blocks cannot be read without d, and d cannot be had",4,60,1,RGB(0,0,0));
+        TEXTOUT_P("without p and q.",4,72,1,RGB(0,0,0));
+        TEXTOUT_P("Break sets the four runners on it.",4,92,1,RGB(74,29,79));
+        TEXTOUT_P("If none of them finds p, the message stays shut. That is",4,112,1,RGB(0,0,0));
+        TEXTOUT_P("what a large key buys.",4,124,1,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P("The key held",4,22,2,RGB(190,0,0));
+        TEXTOUT_P(C3KeyName()+", "+C3Fmt(c3NBits)+" bits, "+C3Plural(nB," locked block")+".",4,44,1,RGB(0,0,0));
+        TEXTOUT_P("The runners tried, and none of them found p. Without p and q",4,60,1,RGB(0,0,0));
+        TEXTOUT_P("there is no d, so the message stays shut.",4,72,1,RGB(0,0,0));
+        TEXTOUT_P("That is what a large key buys.",4,92,1,RGB(74,29,79));
+        TEXTOUT_P("Break runs them again. On the Race screen, Limit gives them longer.",4,112,1,RGB(0,0,0));
+      END;
+    ELSE
+      IF c3ReadOK==0 THEN
+        C3Busy("Working out d and opening the blocks...");
+        C3ReadMsg();
+        C3Title("CipherLab 3: Read the Message");
+      END;
+      TEXTOUT_P("The key is pulled apart",4,20,2,RGB(0,0,0));
+      TEXTOUT_P(C3RunnerName(c3FoundBy)+" found p in "+C3MsF(c3FoundMs)+".",4,38,1,C3RunnerCol(c3FoundBy));
+      TEXTOUT_P("p = "+C3FmtS(C3_P),4,50,1,RGB(190,0,0));
+      TEXTOUT_P("q = n / p = "+C3FmtS(C3_Q),4,62,1,RGB(190,0,0));
+      IF c3ReadOK>=1 THEN
+        TEXTOUT_P("d, by Euclid's algorithm on (p-1) x (q-1) and e = 65,537:",4,76,1,RGB(74,29,79));
+        yy:=C3NumBox(C3_D,87,2,1,RGB(150,0,0));
+        TEXTOUT_P("Each locked block c, as c^d mod n, read in base 256:",4,yy,1,RGB(74,29,79));
+        linesL:=C3Lines(C3Codes(C3_Text),300);
+        maxTop:=MAX(1,SIZE(linesL)-3);
+        topLn:=MIN(topLn,maxTop);
+        C3Box(linesL,topLn,yy+11,4,RGB(0,90,0));
+        yy:=yy+11+54;
+        IF c3ReadOK==1 THEN
+          TEXTOUT_P(C3Plural(nB," block")+" opened. Nobody gave the eavesdropper d.",4,yy,1,RGB(0,110,0));
+        ELSE
+          TEXTOUT_P("Not a message: these blocks were locked with another key.",4,yy,1,RGB(190,0,0));
+        END;
+        IF yy+12<=206 THEN
+          TEXTOUT_P("Finding p: "+C3MsF(c3FoundMs)+". Everything after it: "+C3Ms(c3MsD)+".",4,yy+12,1,RGB(90,90,90));
+        END;
+      ELSE
+        TEXTOUT_P("With this p the message did not open.",4,80,1,RGB(190,0,0));
+      END;
+    END;
+    C3Bar({"Key","Break","","","","Exit"},0);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C3PickKey()==1 THEN topLn:=1; END;
+    END;
+    IF act==2 THEN
+      C3RaceRun();
+      C3RaceDraw(0);
+      C3Bar({"","","","","","OK"},0);
+      C3Wait();
+      topLn:=1;
+    END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn<maxTop THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: work against key size.
+
+// C3XofB: where a key size sits across the chart (16 to 112 bits).
+C3XofB(bitsV)
+BEGIN
+  RETURN 48+IP((bitsV-16)*2.75+0.5);
+END;
+
+// C3YofV: how high a value sits. yKind 1: log10 of milliseconds,
+// from -3 to 5. yKind 2: log10 of tries or steps, from 1 to 9.
+C3YofV(valV, yKind)
+BEGIN
+  LOCAL yy;
+  IF yKind==1 THEN
+    yy:=174-IP((valV+3)*18+0.5);
+  ELSE
+    yy:=174-IP((valV-1)*18+0.5);
+  END;
+  RETURN MAX(29,MIN(176,yy));
+END;
+
+// C3PlotPt: one key on the chart now showing.
+C3PlotPt(rr, bitsV, stepsV, perV)
+BEGIN
+  LOCAL xx, yy, yv, colr;
+  IF bitsV>112 THEN RETURN 0; END;
+  yv:=C3PtY({rr,bitsV,stepsV,perV},c3LiveY);
+  IF yv<=-99 THEN RETURN 0; END;
+  xx:=C3XofB(bitsV);
+  yy:=C3YofV(yv,c3LiveY);
+  colr:=C3RunnerCol(rr);
+  RECT_P(xx-1,yy-1,xx+1,yy+1,colr,colr);
+  RETURN 1;
+END;
+
+// C3Frame: the empty chart: its lines, its labels and its legend.
+C3Frame(yKind)
+BEGIN
+  LOCAL kk, yy, xx, labL;
+  IF yKind==1 THEN
+    TEXTOUT_P("Time to pull one key apart. Each line up: 10 times longer.",52,19,1,RGB(0,0,0));
+    labL:={"0.001 ms","0.01 ms","0.1 ms","1 ms","10 ms","0.1 s","1 s","10 s","100 s"};
+  ELSE
+    TEXTOUT_P("Tries or steps for one key. Each line up: 10 times more.",52,19,1,RGB(0,0,0));
+    labL:={"10","100","1,000","10^4","10^5","10^6","10^7","10^8","10^9"};
+  END;
+  FOR kk FROM 0 TO 8 DO
+    yy:=174-kk*18;
+    LINE_P(48,yy,312,yy,RGB(225,225,225));
+    C3Right(labL(kk+1),45,yy-6,RGB(90,90,90));
+  END;
+  LINE_P(48,174,312,174,RGB(120,120,120));
+  LINE_P(48,30,48,174,RGB(120,120,120));
+  FOR kk FROM 0 TO 6 DO
+    xx:=C3XofB(16+kk*16);
+    LINE_P(xx,174,xx,177,RGB(120,120,120));
+    IF kk<6 THEN C3Mid(C3Fmt(16+kk*16),xx+1,178,RGB(90,90,90)); END;
+  END;
+  TEXTOUT_P("bits",296,178,1,RGB(90,90,90));
+  IF yKind==1 THEN
+    RECT_P(4,193,8,197,C3RunnerCol(1),C3RunnerCol(1));
+    TEXTOUT_P("PPL tries",11,190,1,C3RunnerCol(1));
+    RECT_P(70,193,74,197,C3RunnerCol(2),C3RunnerCol(2));
+    TEXTOUT_P("Python tries",77,190,1,C3RunnerCol(2));
+    RECT_P(152,193,156,197,C3RunnerCol(3),C3RunnerCol(3));
+    TEXTOUT_P("Python walks",159,190,1,C3RunnerCol(3));
+    RECT_P(236,193,240,197,C3RunnerCol(4),C3RunnerCol(4));
+    TEXTOUT_P("the CAS",243,190,1,C3RunnerCol(4));
+  ELSE
+    RECT_P(4,193,8,197,C3RunnerCol(2),C3RunnerCol(2));
+    TEXTOUT_P("trying 3, 5, 7, ...",11,190,1,C3RunnerCol(2));
+    RECT_P(152,193,156,197,C3RunnerCol(3),C3RunnerCol(3));
+    TEXTOUT_P("walking (rho)",159,190,1,C3RunnerCol(3));
+  END;
+END;
+
+// C3DrawPts: every key on the chart, and each runner's fitted line.
+C3DrawPts(yKind, withFit)
+BEGIN
+  LOCAL kk, oneP, rr, fitL, tryR, xa;
+  LOCAL xb, showV;
+  tryR:=C3TryRunner();
+  c3LiveY:=yKind;
+  FOR kk FROM 1 TO SIZE(c3PtL) DO
+    oneP:=c3PtL(kk);
+    showV:=1;
+    IF yKind==2 THEN
+      // tries: one runner stands for trying, and the CAS counts none
+      IF oneP(1)==4 THEN showV:=0; END;
+      IF oneP(1)<=2 AND oneP(1)<>tryR THEN showV:=0; END;
+    END;
+    IF showV==1 THEN C3PlotPt(oneP(1),oneP(2),oneP(3),oneP(4)); END;
+  END;
+  IF withFit==0 THEN RETURN 0; END;
+  FOR rr FROM 1 TO 3 DO
+    showV:=1;
+    IF yKind==2 AND rr<=2 AND rr<>tryR THEN showV:=0; END;
+    IF showV==1 THEN
+      fitL:=C3FitOf(rr,yKind);
+      IF fitL(1)>=3 THEN
+        xa:=fitL(9);
+        xb:=MIN(112,fitL(10));
+        LINE_P(C3XofB(xa),C3YofV(fitL(3)+fitL(2)*xa,yKind),C3XofB(xb),C3YofV(fitL(3)+fitL(2)*xb,yKind),C3RunnerCol(rr));
+      END;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C3ChartNote: the line under the chart.
+C3ChartNote()
+BEGIN
+  IF SIZE(c3PtL)==0 THEN
+    C3Note("No keys yet. Run sends each runner up from 16 bits.");
+    RETURN 0;
+  END;
+  IF c3PyOK==0 THEN
+    C3Note("Python did not answer: it needs firmware from 2021 or later.");
+    RETURN 0;
+  END;
+  C3Note("Keys: PPL "+C3Fmt(C3Count(1))+", Python "+C3Fmt(C3Count(2))+" and "+C3Fmt(C3Count(3))+", CAS "+C3Fmt(C3Count(4))+".  Limit "+C3MsF(c3Limit)+".");
+  RETURN 1;
+END;
+
+// C3SeriesRun: every runner climbs through keys of 16, 18, 20, ...
+// bits. A runner stops after a key that took it longer than the
+// limit, and a run past four times the limit is given up. modeV 1
+// starts over with the check keys; modeV 0 adds a round of new keys.
+// Returns 1 if a key press stopped it.
+C3SeriesRun(modeV)
+BEGIN
+  LOCAL bb, keyL, bitL, nS, kk, resL;
+  LOCAL perV, stopV, doneV, listS, lastR, nKeys;
+  IF modeV==1 THEN c3PtL:={}; c3Rounds:=0; END;
+  C3Title("CipherLab 3: Work Against Key Size");
+  C3Frame(c3LiveY);
+  C3DrawPts(c3LiveY,0);
+  C3Bar({"","","","","",""},0);
+  C3Note("Making the keys...");
+  keyL:={}; bitL:={}; listS:=""; nKeys:=0;
+  FOR bb FROM 16 TO 112 STEP 2 DO
+    nS:=C3PairN(bb,modeV);
+    IF nS<>"" THEN
+      nKeys:=nKeys+1;
+      keyL(nKeys):=nS;
+      bitL(nKeys):=bb;
+      listS:=listS+" "+nS;
+    END;
+  END;
+  C3Do("c3ya:=0"); C3Do("c3yb:=0"); C3Do("c3yn:=0");
+  c3Rounds:=c3Rounds+1;
+  stopV:=0;
+  // runner 1: PPL
+  C3Note("PPL tries 3, 5, 7, ...      Any key stops the run.");
+  kk:=1; doneV:=0;
+  WHILE kk<=nKeys AND doneV==0 DO
+    IF DIM(keyL(kk))>12 THEN
+      doneV:=1;
+    ELSE
+      resL:=C3RunPPL(keyL(kk),4*c3Limit);
+      IF resL(5)==1 THEN
+        perV:=resL(3)/resL(4);
+        c3PtL(SIZE(c3PtL)+1):={1,bitL(kk),resL(2),perV};
+        C3PlotPt(1,bitL(kk),resL(2),perV);
+        IF resL(4)==1 AND resL(3)>c3Limit THEN doneV:=1; END;
+      ELSE
+        doneV:=1;
+        IF resL(5)==2 THEN stopV:=1; END;
+      END;
+    END;
+    kk:=kk+1;
+  END;
+  // runners 2 and 3: Python
+  FOR kk FROM 1 TO 2 DO
+    IF stopV==0 AND c3PyOK<>0 THEN
+      IF kk==1 THEN
+        C3Note("Python tries 3, 5, 7, ...      Any key stops the run.");
+      ELSE
+        C3Note("Python walks (Pollard's rho)...      Any key stops the run.");
+      END;
+      c3JobBits:=bitL;
+      c3Live:=1;
+      C3RunPy(kk,4*c3Limit,c3Limit,listS);
+      c3Live:=0;
+      IF SIZE(c3GotL)>0 THEN
+        lastR:=c3GotL(SIZE(c3GotL));
+        IF lastR(7)==2 THEN stopV:=1; END;
+      END;
+    END;
+  END;
+  // runner 4: the CAS
+  IF stopV==0 THEN
+    C3Note("The CAS, its own way...      Any key stops the run.");
+    kk:=1; doneV:=0;
+    WHILE kk<=nKeys AND doneV==0 DO
+      resL:=C3RunCAS(keyL(kk));
+      IF resL(5)==1 THEN
+        perV:=resL(3)/resL(4);
+        c3PtL(SIZE(c3PtL)+1):={4,bitL(kk),0,perV};
+        C3PlotPt(4,bitL(kk),0,perV);
+        IF resL(4)==1 AND resL(3)>c3Limit THEN doneV:=1; END;
+      ELSE
+        // past 100 bits it gives up on some keys and not on others:
+        // go on to the next, unless giving up itself was slow
+        IF resL(3)>c3Limit THEN doneV:=1; END;
+      END;
+      IF GETKEY>=0 THEN doneV:=1; stopV:=1; END;
+      kk:=kk+1;
+    END;
+  END;
+  C3Export();
+  RETURN stopV;
+END;
+
+// C3FitRow: one runner's line of the Fit table.
+C3FitRow(nameS, colr, fitL, yy)
+BEGIN
+  TEXTOUT_P(nameS,4,yy,1,colr);
+  C3Right(C3Fmt(fitL(1)),140,yy,RGB(0,0,0));
+  IF fitL(1)<3 OR fitL(2)<=0 THEN
+    TEXTOUT_P("too few keys for a line",156,yy,1,RGB(90,90,90));
+    RETURN 0;
+  END;
+  C3Right(C3FmtD(1/fitL(2),1)+" bits",206,yy,RGB(0,0,0));
+  C3Right(C3FmtD(0.30103/fitL(2),2)+" bits",268,yy,RGB(0,0,0));
+  C3Right(C3FmtD(fitL(4),3),314,yy,RGB(0,0,0));
+  RETURN 1;
+END;
+
+// C3FitDraw: the fitted lines in numbers.
+C3FitDraw(yKind)
+BEGIN
+  LOCAL f1L, f2L, f3L, tryR, ratV, tcV;
+  LOCAL loV, hiV, wordS, signS;
+  tryR:=C3TryRunner();
+  f1L:=C3FitOf(1,yKind);
+  f2L:=C3FitOf(2,yKind);
+  f3L:=C3FitOf(3,yKind);
+  IF yKind==1 THEN
+    TEXTOUT_P("The fitted lines: time",4,20,2,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("The fitted lines: tries and steps",4,20,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P("runner",4,40,1,RGB(90,90,90));
+  C3Right("keys",140,40,RGB(90,90,90));
+  C3Right("x10 every",206,40,RGB(90,90,90));
+  C3Right("x2 every",268,40,RGB(90,90,90));
+  C3Right("r^2",314,40,RGB(90,90,90));
+  IF yKind==1 THEN
+    C3FitRow("PPL tries",C3RunnerCol(1),f1L,52);
+    C3FitRow("Python tries",C3RunnerCol(2),f2L,64);
+    C3FitRow("Python walks",C3RunnerCol(3),f3L,76);
+    wordS:="log10(ms)";
+  ELSE
+    IF tryR==1 THEN f2L:=f1L; END;
+    C3FitRow("trying 3, 5, 7, ...",C3RunnerCol(2),f2L,52);
+    C3FitRow("walking (rho)",C3RunnerCol(3),f3L,64);
+    wordS:="log10(steps)";
+  END;
+  TEXTOUT_P("Least squares on log10, as in Volume I. x is the key size.",4,90,1,RGB(90,90,90));
+  IF f3L(1)>=3 THEN
+    signS:=" + ";
+    IF f3L(3)<0 THEN signS:=" - "; END;
+    TEXTOUT_P("Walking:  "+wordS+" = "+C3FmtD(f3L(2),4)+" x bits"+signS+C3FmtD(ABS(f3L(3)),2)+"     s = "+C3FmtD(f3L(5),2),4,104,1,C3RunnerCol(3));
+    tcV:=STUDENT_ICDF(f3L(1)-2,0.975);
+    loV:=f3L(2)-tcV*f3L(6);
+    hiV:=f3L(2)+tcV*f3L(6);
+    IF loV>0 THEN
+      TEXTOUT_P("95% interval for its slope: "+C3FmtD(loV,4)+" to "+C3FmtD(hiV,4)+",",4,116,1,RGB(0,0,0));
+      TEXTOUT_P("so its work doubles every "+C3FmtD(0.30103/hiV,1)+" to "+C3FmtD(0.30103/loV,1)+" bits.",4,128,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("95% interval for its slope: "+C3FmtD(loV,4)+" to "+C3FmtD(hiV,4)+".",4,116,1,RGB(0,0,0));
+    END;
+  ELSE
+    TEXTOUT_P("Walking has too few keys for a line yet. Press Run.",4,104,1,RGB(90,90,90));
+  END;
+  IF yKind==1 THEN
+    IF f1L(1)>=3 AND f2L(1)>=3 THEN
+      ratV:=(f1L(3)+f1L(2)*32)-(f2L(3)+f2L(2)*32);
+      TEXTOUT_P("PPL and Python try the same numbers. At 32 bits Python is",4,144,1,RGB(0,0,0));
+      TEXTOUT_P(C3FmtD(10^ratV,1)+" times as fast: a lower line with the same slope.",4,156,1,RGB(0,0,0));
+      TEXTOUT_P("That speed is worth "+C3FmtD(ratV/f2L(2),1)+" more bits of key, and no more.",4,168,1,RGB(0,0,0));
+    END;
+    IF f3L(1)>=3 AND (f1L(1)>=3 OR f2L(1)>=3) THEN
+      TEXTOUT_P("Walking is a better method: about half the slope.",4,182,1,RGB(74,29,79));
+    END;
+    IF C3Count(4)>0 THEN
+      TEXTOUT_P("The CAS's points ("+C3Fmt(C3Count(4))+" keys) are not on a line at all: see About.",4,194,1,C3RunnerCol(4));
+    END;
+  ELSE
+    TEXTOUT_P("Trying takes (p - 1) / 2 tries for the smaller prime p. No",4,144,1,RGB(0,0,0));
+    TEXTOUT_P("luck is in it: the points lie close to a line of slope 0.1505.",4,156,1,RGB(0,0,0));
+    TEXTOUT_P("Walking depends on where the walk runs into itself, so its",4,170,1,RGB(0,0,0));
+    TEXTOUT_P("points scatter about a slope near 0.0753: half as steep.",4,182,1,RGB(0,0,0));
+    TEXTOUT_P("Counts do not depend on the machine. Times do: press Time.",4,196,1,RGB(90,90,90));
+  END;
+END;
+
+C3SizeScr()
+BEGIN
+  LOCAL act, viewNo, chartV, goV;
+  act:=0; viewNo:=1; chartV:=1;
+  WHILE act<>6 DO
+    C3Title("CipherLab 3: Work Against Key Size");
+    IF viewNo<=2 THEN
+      chartV:=viewNo;
+      C3Frame(viewNo);
+      C3DrawPts(viewNo,1);
+      C3ChartNote();
+    ELSE
+      C3FitDraw(chartV);
+    END;
+    C3Bar({"Run","More","Time","Tries","Fit","Exit"},viewNo+2);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 OR act==2 THEN
+      goV:=1;
+      IF act==1 OR SIZE(c3PtL)==0 THEN
+        // a fresh start with the check keys
+        goV:=C3PickLimit();
+        IF goV==1 THEN goV:=2; END;
+      ELSE
+        IF c3Rounds>=6 THEN
+          MSGBOX("Six rounds of keys are on the chart, and that is as many as it holds. Run starts over.");
+          goV:=0;
+        END;
+      END;
+      IF goV>0 THEN
+        viewNo:=chartV;
+        c3LiveY:=chartV;
+        C3SeriesRun(goV-1);
+      END;
+    END;
+    IF act>=3 AND act<=5 THEN viewNo:=act-2; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: stretch the line.
+
+// C3StretchTable: the fitted lines read off at real key sizes.
+C3StretchTable(fTL, fWL, tryR)
+BEGIN
+  LOCAL kk, sizeL, bitsV, yy, halfV, lgV;
+  sizeL:={64,128,256,512,1024,2048};
+  TEXTOUT_P("The fitted lines, stretched",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("key size",4,40,1,RGB(90,90,90));
+  IF tryR==2 THEN
+    TEXTOUT_P("Python trying 3, 5, 7, ...",76,40,1,C3RunnerCol(2));
+  ELSE
+    TEXTOUT_P("PPL trying 3, 5, 7, ...",76,40,1,C3RunnerCol(1));
+  END;
+  TEXTOUT_P("Python walking",212,40,1,C3RunnerCol(3));
+  FOR kk FROM 1 TO 6 DO
+    bitsV:=sizeL(kk);
+    yy:=52+(kk-1)*12;
+    TEXTOUT_P(C3Fmt(bitsV)+" bits",4,yy,1,RGB(0,0,0));
+    IF fTL(1)>=3 THEN
+      TEXTOUT_P(C3Span(fTL(3)+fTL(2)*bitsV-3),76,yy,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("no line yet",76,yy,1,RGB(90,90,90));
+    END;
+    IF fWL(1)>=3 THEN
+      TEXTOUT_P(C3Span(fWL(3)+fWL(2)*bitsV-3),212,yy,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P("no line yet",212,yy,1,RGB(90,90,90));
+    END;
+  END;
+  TEXTOUT_P("On this calculator, if each line held all the way out.",4,128,1,RGB(90,90,90));
+  TEXTOUT_P("The universe is about 14 billion years old.",4,140,1,RGB(74,29,79));
+  IF fWL(1)>=3 THEN
+    lgV:=fWL(3)+fWL(2)*2048-3;
+    halfV:=C3Half(fWL,2048);
+    TEXTOUT_P("95% prediction interval for walking at 2,048 bits:",4,156,1,RGB(0,0,0));
+    TEXTOUT_P(C3Span(lgV-halfV)+" to "+C3Span(lgV+halfV)+".",4,168,1,RGB(190,0,0));
+    TEXTOUT_P("The scatter alone leaves that much doubt. A worse doubt:",4,182,1,RGB(0,0,0));
+    TEXTOUT_P("a line holds only while the method stays the same. See Record.",4,194,1,RGB(0,0,0));
+  ELSE
+    TEXTOUT_P("Run makes the measurements the lines are fitted to.",4,156,1,RGB(0,0,0));
+  END;
+END;
+
+// C3SX, C3SY: the stretched chart: 0 to 2,048 bits across, and from
+// 10^-15 to 10^45 years up the side.
+C3SX(bitsV)
+BEGIN
+  RETURN 48+IP(bitsV*0.129+0.5);
+END;
+
+C3SY(lgYr)
+BEGIN
+  RETURN MAX(30,MIN(174,174-IP((lgYr+15)*2.4+0.5)));
+END;
+
+// C3StretchLine: one fitted line on the stretched chart. Returns the
+// key size at which it leaves the chart (0 when there is no line).
+C3StretchLine(fitL, colr)
+BEGIN
+  LOCAL lgA, xFrom, xTo;
+  IF fitL(1)<3 OR fitL(2)<=0 THEN RETURN 0; END;
+  // log10 of years = the line's log10 of ms, less 10.4991
+  lgA:=fitL(3)-10.4991;
+  xFrom:=MAX(0,(-15-lgA)/fitL(2));
+  xTo:=MIN(2048,(45-lgA)/fitL(2));
+  IF xTo<=xFrom THEN RETURN 0; END;
+  LINE_P(C3SX(xFrom),C3SY(lgA+fitL(2)*xFrom),C3SX(xTo),C3SY(lgA+fitL(2)*xTo),colr);
+  RETURN xTo;
+END;
+
+// C3StretchChart: the lines carried out to 2,048 bits.
+C3StretchChart(fTL, fWL, tryR)
+BEGIN
+  LOCAL kk, yy, xx, bb, prevX, prevY;
+  LOCAL curX, curY, labL, xHi, outT, outW;
+  LOCAL noteS;
+  TEXTOUT_P("Years for one key. Each line up: 10^15 times longer.",52,19,1,RGB(0,0,0));
+  labL:={"10^-15","1 year","10^15","10^30","10^45"};
+  FOR kk FROM 0 TO 4 DO
+    yy:=C3SY(kk*15-15);
+    LINE_P(48,yy,312,yy,RGB(225,225,225));
+    C3Right(labL(kk+1),45,yy-6,RGB(90,90,90));
+  END;
+  LINE_P(48,174,312,174,RGB(120,120,120));
+  LINE_P(48,30,48,174,RGB(120,120,120));
+  FOR kk FROM 0 TO 4 DO
+    xx:=C3SX(kk*512);
+    LINE_P(xx,174,xx,177,RGB(120,120,120));
+    IF kk>=1 AND kk<=3 THEN C3Mid(C3Fmt(kk*512),xx+1,178,RGB(90,90,90)); END;
+  END;
+  TEXTOUT_P("2,048 bits",266,178,1,RGB(90,90,90));
+  // the age of the universe: 1.4 x 10^10 years
+  yy:=C3SY(10.14);
+  FOR kk FROM 0 TO 32 DO
+    LINE_P(48+kk*8,yy,52+kk*8,yy,RGB(150,150,150));
+  END;
+  // the fitted lines
+  outT:=C3StretchLine(fTL,C3RunnerCol(tryR));
+  outW:=C3StretchLine(fWL,C3RunnerCol(3));
+  // the best method known: the number field sieve, through the record
+  prevX:=C3SX(128); prevY:=C3SY(C3NfsYr(128));
+  FOR bb FROM 160 TO 2048 STEP 32 DO
+    curX:=C3SX(bb); curY:=C3SY(C3NfsYr(bb));
+    LINE_P(prevX,prevY,curX,curY,RGB(215,110,0));
+    prevX:=curX; prevY:=curY;
+  END;
+  // the record: 829 bits, 2,700 years
+  xx:=C3SX(829); yy:=C3SY(3.43);
+  RECT_P(xx-2,yy-2,xx+2,yy+2,RGB(190,0,0),RGB(190,0,0));
+  TEXTOUT_P("broken in 2020",xx+6,yy+2,1,RGB(190,0,0));
+  // all that was measured
+  IF fWL(1)>=3 OR fTL(1)>=3 THEN
+    xHi:=16;
+    IF fWL(1)>=3 THEN xHi:=fWL(10); END;
+    IF fTL(1)>=3 THEN xHi:=MAX(xHi,fTL(10)); END;
+    C3Outline(C3SX(16),168,C3SX(xHi)+1,174,RGB(190,0,0));
+    TEXTOUT_P("all that was measured",C3SX(xHi)+6,162,1,RGB(190,0,0));
+  END;
+  // the legend
+  RECT_P(4,193,8,197,C3RunnerCol(tryR),C3RunnerCol(tryR));
+  TEXTOUT_P("trying",11,190,1,C3RunnerCol(tryR));
+  RECT_P(46,193,50,197,C3RunnerCol(3),C3RunnerCol(3));
+  TEXTOUT_P("walking",53,190,1,C3RunnerCol(3));
+  RECT_P(96,193,100,197,RGB(215,110,0),RGB(215,110,0));
+  TEXTOUT_P("best known method",103,190,1,RGB(215,110,0));
+  LINE_P(200,195,204,195,RGB(150,150,150));
+  LINE_P(208,195,212,195,RGB(150,150,150));
+  TEXTOUT_P("age of the universe",218,190,1,RGB(120,120,120));
+  noteS:="Run measures the runners and fits their lines.";
+  IF outW>0 THEN noteS:="The curve is the method that broke the record of 2020."; END;
+  IF outW>0 AND outW<2048 THEN
+    noteS:="Walking's line passes 10^45 years at "+C3Fmt(outW)+" bits.";
+    IF outT>0 AND outT<2048 THEN
+      noteS:="The straight lines pass 10^45 years at "+C3Fmt(outT)+" and "+C3Fmt(outW)+" bits.";
+    END;
+  END;
+  TEXTOUT_P(noteS,4,203,1,RGB(90,90,90));
+END;
+
+// C3StretchRecord: what happened to real keys.
+C3StretchRecord(fWL)
+BEGIN
+  TEXTOUT_P("What really happened",4,20,2,RGB(0,0,0));
+  TEXTOUT_P("The largest key of this kind pulled apart in public had 829",4,40,1,RGB(0,0,0));
+  TEXTOUT_P("bits (250 digits). It fell in February 2020, after about",4,52,1,RGB(0,0,0));
+  TEXTOUT_P("2,700 years of computer time shared among many machines.",4,64,1,RGB(0,0,0));
+  IF fWL(1)>=3 THEN
+    TEXTOUT_P("The line fitted to walking says 829 bits needs "+C3Span(fWL(3)+fWL(2)*829-3)+".",4,80,1,RGB(190,0,0));
+  ELSE
+    TEXTOUT_P("(Run fits a line to walking, to set beside this.)",4,80,1,RGB(90,90,90));
+  END;
+  TEXTOUT_P("The line is right about walking. But nobody walked. A far",4,96,1,RGB(0,0,0));
+  TEXTOUT_P("better method was used, the number field sieve (1990s). Its",4,108,1,RGB(0,0,0));
+  TEXTOUT_P("work grows more slowly than any straight line on the chart.",4,120,1,RGB(0,0,0));
+  TEXTOUT_P("By the usual rough rule for that method, laid through 2020:",4,136,1,RGB(74,29,79));
+  TEXTOUT_P("1,024 bits:  about "+C3Span(C3NfsYr(1024)+7.49910)+" of computer time",12,148,1,RGB(0,0,0));
+  TEXTOUT_P("2,048 bits:  about "+C3Span(C3NfsYr(2048)+7.49910)+" of computer time",12,160,1,RGB(0,0,0));
+  TEXTOUT_P("That is why 2,048 bits is the usual size today.",4,176,1,RGB(0,0,0));
+  TEXTOUT_P("Nobody has proved that no faster method exists (PvsNPLab).",4,192,1,RGB(190,0,0));
+END;
+
+C3StretchScr()
+BEGIN
+  LOCAL act, viewNo, fTL, fWL, tryR;
+  act:=0; viewNo:=1;
+  WHILE act<>6 DO
+    C3Title("CipherLab 3: Stretch the Line");
+    tryR:=C3TryRunner();
+    fTL:=C3FitOf(tryR,1);
+    fWL:=C3FitOf(3,1);
+    IF viewNo==1 THEN C3StretchTable(fTL,fWL,tryR); END;
+    IF viewNo==2 THEN C3StretchChart(fTL,fWL,tryR); END;
+    IF viewNo==3 THEN C3StretchRecord(fWL); END;
+    C3Bar({"Table","Chart","Record","Run","","Exit"},viewNo);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF act>=1 AND act<=3 THEN viewNo:=act; END;
+    IF act==4 THEN
+      IF C3PickLimit()==1 THEN
+        c3LiveY:=1;
+        C3SeriesRun(1);
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// About the attack: pages of plain explanation.
+C3About()
+BEGIN
+  LOCAL pagesL, pgNo, nPg, act, oneP, kk;
+  pagesL:={
+   {"What the eavesdropper has",
+    "A public key is public. Anyone may read n and",
+    "e, and anyone may copy the locked blocks as",
+    "they go by. The one thing missing is d.",
+    "Part 2 showed that d follows at once from the",
+    "two primes p and q. So the attack is a single",
+    "job: pull n apart into p x q.",
+    "This Lab makes keys small enough to break, and",
+    "measures how the work grows as they get",
+    "larger.",
+    "Attack practice keys only."},
+   {"A Fair Warning",
+    "Factoring is centuries old, and the methods",
+    "here are in the textbooks: trying divisors is",
+    "the oldest, and Pollard's walk is from 1975.",
+    "The keys this Lab breaks are tiny. A real key",
+    "of 2,048 bits is far beyond any calculator or",
+    "PC: that is the lesson of the fitted line.",
+    "Attack only practice keys: the ones this Lab",
+    "makes, or your own from Part 2. It does not",
+    "guess passwords or get into any computer,",
+    "phone or account. For a real secret, use",
+    "tested, up-to-date software."},
+   {"Trying every odd number",
+    "Divide n by 3, by 5, by 7, and so on. One of",
+    "the two primes is below the square root of n,",
+    "so the search must end there.",
+    "In a key of b bits each prime has b/2 bits, and",
+    "the tries come to about 2^(b/2 - 1).",
+    "Two more bits in the key: twice the tries.",
+    "Small Key lists the tries one by one. The Race",
+    "sets PPL and Python to it side by side."},
+   {"The walk (Pollard, 1975)",
+    "Start at 2. Square, add 1, keep the remainder",
+    "mod n. Again, and again. The numbers look",
+    "random.",
+    "Send two walkers down this one road, the fast",
+    "one at twice the speed. Each turn, take the gcd",
+    "of n with the difference of their places.",
+    "Sooner or later the gcd is not 1. It is p.",
+    "No guess was ever divided into n.",
+    "The Lab's Python runs Brent's 1980 form of the",
+    "walk, and saves up 64 differences for each gcd."},
+   {"Why the walk works",
+    "Think of the walk's remainders mod p, which the",
+    "attacker cannot see. There are only p of them,",
+    "so the walk must run into itself: a tail, then",
+    "a loop. Drawn out, it is the Greek letter rho.",
+    "On the loop the fast walker gains one place a",
+    "turn, so it lands on the slow one. Their places",
+    "then differ by a multiple of p, and the gcd",
+    "with n shows it.",
+    "A walk among p places runs into itself after",
+    "about the square root of p steps. That is the",
+    "birthday surprise, which Part 4 takes up."},
+   {"A faster runner, or a better method",
+    "PPL and Python can try the same numbers. Python",
+    "is quicker at each try, so its line on the",
+    "chart sits lower. The slope is the same: two",
+    "more bits still double the work.",
+    "Walking is a better method. Its line has half",
+    "the slope: it takes four more bits to double",
+    "the work.",
+    "A machine a million times faster buys 40 bits",
+    "against trying. A better method changes the",
+    "slope, and that is worth far more."},
+   {"The fitted line",
+    "The work grows by the same factor for each bit",
+    "added. So the logarithm of the work grows by",
+    "the same amount each time: a straight line.",
+    "The Lab fits that line by least squares, as in",
+    "Volume I. x is the key size in bits. y is log10",
+    "of the time.",
+    "The slope tells how many bits multiply the time",
+    "by ten. r^2 tells how well a line fits.",
+    "Walking scatters, because its steps depend on",
+    "luck. The data stay in C3_X3 and C3_Y3, ready",
+    "for the Statistics 2Var app."},
+   {"Stretching the line",
+    "Carry the line out to 2,048 bits and it says",
+    "walking would take far longer than the universe",
+    "has existed.",
+    "Volume I warned about this. A line fitted to",
+    "keys under 100 bits is being read at 2,048.",
+    "Two things can go wrong.",
+    "The scatter: the prediction interval out there",
+    "is many powers of ten wide.",
+    "The model: the line holds only while the method",
+    "stays the same. It did not stay the same."},
+   {"What really happened",
+    "1977: the inventors of RSA set a challenge key",
+    "of 129 digits (426 bits). It fell in 1994.",
+    "1999: a key of 512 bits fell.",
+    "2009: 768 bits, after about 2,000 years of",
+    "computer time.",
+    "2020: 829 bits, after about 2,700 years.",
+    "None of these used trying or walking. They used",
+    "sieves, whose work grows more slowly than any",
+    "straight line on the chart.",
+    "Stretch the Line draws that curve."},
+   {"The CAS's own way",
+    "The calculator's CAS has several methods in",
+    "store, and for the larger keys it turns to a",
+    "sieve (the quadratic sieve, Pomerance, 1981).",
+    "A sieve does not hunt for p. It collects many",
+    "small facts about n and joins them into two",
+    "squares whose difference is a multiple of n.",
+    "A gcd then splits n.",
+    "On the chart its points barely rise. But past",
+    "100 bits it begins to give up: on about half",
+    "the keys of 108 to 128 bits, and on every key",
+    "past about 130. The record method is a later sieve."},
+   {"Nobody has proved it is hard",
+    "No one knows a fast way to pull a large n",
+    "apart. No one has proved there is none.",
+    "PvsNPLab met this kind of question. Checking an",
+    "answer is easy: multiply p by q. Finding it",
+    "seems hard. Whether it must be hard is not",
+    "known.",
+    "In 1994 Peter Shor showed that a large quantum",
+    "computer would pull n apart quickly. No machine",
+    "of that size exists yet. In 2024 new locks",
+    "built to stand against one became standards."},
+   {"Things to try",
+    "Small Key: set p = 101 and q = 113. Which prime",
+    "does the walk find, and on which turn?",
+    "The Race: a new key of 48 bits. Who finishes?",
+    "Then 96 bits with a limit of 10 seconds. Then",
+    "128 bits, a few times: does the CAS always win?",
+    "Work Against Key Size: press More twice. Whose",
+    "points scatter, and whose do not? Why?",
+    "Put C3_X3 and C3_Y3 in the Statistics 2Var app",
+    "and fit a line. Does it agree with Fit?",
+    "In Part 2, make a 64-bit key and lock a message",
+    "of your own. Attack it here and read it."},
+   {"Where this goes next",
+    "Part 4, seals. A fingerprint of a file changes",
+    "completely when one letter changes. About half",
+    "of its 256 bits flip, and many tries pile up",
+    "into a bell curve.",
+    "The birthday surprise that makes the walk work",
+    "also sets how long a fingerprint must be.",
+    "And the private key, used the other way round,",
+    "signs a file so that anyone can check it."},
+   {"For Further Information",
+    "Singh, The Code Book (1999)",
+    "Rivest, Shamir and Adleman, Communications",
+    "  of the ACM, 21(2), 120-126 (1978)",
+    "Hoffstein, Pipher and Silverman, An",
+    "  Introduction to Mathematical Cryptography",
+    "  (2nd ed., 2014)",
+    "Crandall and Pomerance, Prime Numbers: A",
+    "  Computational Perspective (2nd ed., 2005)",
+    "Katz and Lindell, Introduction to Modern",
+    "  Cryptography (3rd ed., 2020)",
+    "Full details: the notes and the web page."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    C3Title("About the Attack ("+C3Fmt(pgNo)+" of "+C3Fmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    C3Bar({"Back","Next","","","","Exit"},0);
+    act:=C3Wait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CipherLab3_Claude()
+BEGIN
+  LOCAL pickNo, kk, nameL;
+  IF C3Init()==0 THEN
+    MSGBOX("CipherLab 3 needs the CAS for its large whole numbers, and the CAS did not answer.");
+    RETURN 0;
+  END;
+  C3Splash();
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CipherLab 3: The Attack","Choose the key to attack","A small key, by hand","The race: four runners","Read the message","Work against key size","Stretch the line","About the attack","Exit");
+    IF pickNo==1 THEN
+      IF C3PickKey()==1 THEN C3Splash(); END;
+    END;
+    IF pickNo==2 THEN C3SmallScr(); END;
+    IF pickNo==3 THEN
+      IF C3RaceScr()==1 THEN C3ReadScr(); END;
+    END;
+    IF pickNo==4 THEN C3ReadScr(); END;
+    IF pickNo==5 THEN C3SizeScr(); END;
+    IF pickNo==6 THEN C3StretchScr(); END;
+    IF pickNo==7 THEN C3About(); END;
+    IF pickNo==8 THEN pickNo:=0; END;
+  END;
+  // leave the CAS as it was found
+  nameL:={"c3ya","c3yb","c3yn","c3zp","c3zq","c3zf","c3zd","c3zu"};
+  FOR kk FROM 1 TO SIZE(nameL) DO
+    C3Cas("purge("+nameL(kk)+")");
+  END;
+  RETURN C3_Bits;
+END;

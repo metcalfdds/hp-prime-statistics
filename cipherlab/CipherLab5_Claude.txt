@@ -1,0 +1,4924 @@
+#pragma mode( separator(.,;) integer(h32) )
+// CipherLab5_Claude -- the finale: a message leaves the calculator
+// For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
+// Home side. PPL seals, signs and locks a message and builds a QR
+// code from it, a MicroPython program builds the same code by itself
+// and runs the long experiments, and the CAS (called through EXPR)
+// keeps the large whole numbers.
+// Version 1.0, 20 Dec 2026, Roger D. Metcalf and Claude
+//
+// Run it from Home by typing CipherLab5_Claude (no parentheses) and
+// pressing Enter, or pick it from the Program Catalog. There, Run
+// lists the program's functions: choose CipherLab5_Claude, the first
+// one. The other, C5PYGOT, only carries Python's answers back.
+//
+// The finale of CipherLab. Part 1 broke the old codes by counting
+// letters, Part 2 built a lock from two primes, Part 3 attacked it
+// and Part 4 sealed and signed. Here a message is fingerprinted,
+// signed, locked and drawn as a QR code. A phone that reads the code
+// opens the CipherLab web page, and the page unlocks the message and
+// checks the signature. The main menu offers:
+//   1. Choose the message: three are built in, or type your own.
+//   2. Seal, sign and lock: the fingerprint, the signature and the
+//      locked blocks, joined into one envelope of digits. Check opens
+//      the envelope again as a reader would; Tamper changes a digit.
+//   3. Into code words: what the code has to carry, the data words,
+//      and the check words that Reed and Solomon's method adds.
+//   4. Build the code: the squares. Parts colours what each square is
+//      for, Path follows the words into the code, and Masks shows the
+//      eight masks and their scores.
+//   5. Show it to a phone: the code alone, as large as the screen
+//      allows, with its white border.
+//   6. Damage and repair: turn squares over, scattered or in one
+//      patch, and watch the check words put the code right, or fail.
+//   7. How much damage: an experiment. Damaged codes at each of 21
+//      amounts of damage, charted against a model, with a chi-square
+//      test of the model; and patches, each grown until the code
+//      breaks.
+//   8. About the finale: plain explanation, nineteen pages, with a fair
+//      warning and books for further reading.
+//
+// This Lab teaches. The CipherLab key is printed in this listing, so
+// it keeps nothing secret. For real secrets, real signatures and real
+// evidence, use the tools made and tested for that work.
+//
+// It sets four Home settings as the Statisticles programs do, and
+// leaves them set: Digit Grouping 123,456.789, Number Format Standard,
+// Angle Measure Radians, Entry Textbook. It draws the code into the
+// picture variables G1 and G2.
+//
+// Limits: a message of up to 195 characters (codes 32 to 126). QR
+// codes of versions 1 to 20 (21 to 97 squares a side) at levels L, M,
+// Q and H. The signing key is the CipherLab key, a new key of 320 or
+// 512 bits, or a key of 258 bits or more made in Part 2. One round of
+// the experiment is 100 codes at each amount of damage and 40
+// patches; without Python it is 20 codes and 5 patches.
+//
+// Results left for later use from Home:
+//   C5_Text    the message
+//   C5_Link    the web address the code opens, up to its # sign
+//   C5_Digits  the envelope: the digits the code carries after the #
+//   C5_Hand    the envelope last checked (perhaps with a digit changed)
+//   C5_KN, C5_KD  the CipherLab key: its public number and its private
+//              number, as digits in a text
+//   C5_N, C5_D the signing key, the same way
+//   C5_Sig     the signature, as digits in a text
+//   C5_Code    {version, squares a side, level (0 L, 1 M, 2 Q, 3 H),
+//              mask, the mask's score}
+//   C5_Rows    the damaged code last read, each row packed 24 squares
+//              to a number
+//   C5_SX      the 21 amounts of scattered damage, in percent
+//   C5_SR, C5_SN  the codes read and the codes tried at each amount
+//   C5_Break   the size at which each patch broke the code, in percent
+//              of the squares that carry words
+//   C5_Stat    {codes tried at each amount, chi-square, its number of
+//              amounts, its P, half read at (percent, measured), the
+//              same by the model, patches, their median size
+//              (percent), the smallest, the largest}
+//   C5_Job     the job last handed to Python
+
+EXPORT C5_Text:="";
+EXPORT C5_Link:="";
+EXPORT C5_Digits:="";
+EXPORT C5_Hand:="";
+EXPORT C5_KN:="";
+EXPORT C5_KD:="";
+EXPORT C5_N:="";
+EXPORT C5_D:="";
+EXPORT C5_Sig:="";
+EXPORT C5_Code:={};
+EXPORT C5_Rows:={};
+EXPORT C5_SX:={};
+EXPORT C5_SR:={};
+EXPORT C5_SN:={};
+EXPORT C5_Break:={};
+EXPORT C5_Stat:={};
+EXPORT C5_Job:="";
+
+// Kept while the program runs (not seen from Home).
+LOCAL c5WidL, c5TapX, c5TapY, c5CasOK, c5PyOK, c5ShaOK;
+LOCAL c5KeyOK, c5KL, c5HL, c5GotL, c5NoPy, c5Live;
+LOCAL c5ExpL, c5LogL, c5EcwL, c5NblL, c5AlnL, c5LadL;
+LOCAL c5FmtWL, c5ColD, c5ColL, c5HueD, c5HueL;
+LOCAL c5KnDig, c5KBits, c5KBlk, c5KeyMode, c5KeyBits;
+LOCAL c5MsgL, c5PrintL, c5BlkL, c5SignMs, c5LockMs;
+LOCAL c5EnvFor, c5HandS, c5TamNo;
+LOCAL c5Lv, c5Ver, c5N, c5Mask, c5Pix, c5PixW;
+LOCAL c5DataL, c5AccV, c5AccN, c5Mark1, c5Mark2;
+LOCAL c5NB, c5EC, c5BlkD, c5BlkOff, c5NW;
+LOCAL c5NShort, c5ShortLen, c5WbL, c5WpL, c5WdL;
+LOCAL c5GenE, c5GenLg, c5BlkFL, c5StreamL;
+LOCAL c5FnL, c5BaseL, c5OrdL, c5SqFor, c5PlainL, c5ModL;
+LOCAL c5ScoreL, c5Agree, c5ByWhom, c5BuiltFor;
+LOCAL c5BuildMs, c5PplMs, c5PyMs, c5PyRowL;
+LOCAL c5H0, c5H1, c5H2, c5H3, c5H4, c5H5;
+LOCAL c5H6, c5PaintP, c5PaintW;
+LOCAL c5DamL, c5HitL, c5NHit, c5ReadL, c5FixL;
+LOCAL c5RxL, c5PrsL, c5PrsP;
+LOCAL c5SnR, c5SnN, c5BrkL, c5ExpFor, c5Rounds;
+LOCAL c5ExpWay, c5Prog0, c5ProgN;
+
+// ---------------------------------------------------------------
+// The MicroPython program. PYTHON(c5Py) starts it. It reads its job
+// from the Home variable C5_Job, as character codes, and hands each
+// answer back through C5PYGOT below.
+#PYTHON c5Py
+from hpprime import eval as ppl, keyboard
+import math
+try:
+    import urandom as rnd
+except Exception:
+    import random as rnd
+
+def text_of(name):
+    # a PPL text variable, read as character codes (the safe way across)
+    r = ppl('ASC(' + name + ')')
+    if len(r) == 1 and type(r[0]) == list:
+        r = r[0]
+    s = ''
+    for v in r:
+        s = s + chr(int(v))
+    return s
+
+def nums_of(name):
+    # a PPL list of whole numbers
+    r = ppl(name)
+    if len(r) == 1 and type(r[0]) == list:
+        r = r[0]
+    return [int(v) for v in r]
+
+def ticks():
+    return int(float(ppl('TICKS')))
+
+def pressed():
+    # is a key down now, or was one pressed a moment ago?
+    try:
+        if keyboard() != 0:
+            return True
+        return ppl('GETKEY') >= 0
+    except Exception:
+        return False
+
+def send(kind, nums):
+    ppl('C5PYGOT(' + str(kind) + ',{' + ','.join([str(v) for v in nums]) + '})')
+
+KS = (0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+      0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+      0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+      0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+      0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+      0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+      0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+      0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+      0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2)
+
+ABC = (0xba7816bf, 0x8f01cfea, 0x414140de, 0x5dae2223,
+       0xb00361a3, 0x96177a9c, 0xb410ff61, 0xf20015ad)
+
+def sha_hand(msg):
+    # SHA-256 written out: the fingerprint of a run of bytes, as eight
+    # words of 32 bits
+    M = 0xffffffff
+    h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+    data = list(msg)
+    bl = len(data) * 8
+    data.append(0x80)
+    while len(data) % 64 != 56:
+        data.append(0)
+    i = 7
+    while i >= 0:
+        data.append((bl >> (8 * i)) & 255)
+        i -= 1
+    off = 0
+    while off < len(data):
+        w = [0] * 64
+        for i in range(16):
+            j = off + 4 * i
+            w[i] = (data[j] << 24) | (data[j + 1] << 16) | (data[j + 2] << 8) | data[j + 3]
+        for i in range(16, 64):
+            x = w[i - 15]
+            y = w[i - 2]
+            s0 = (((x >> 7) | (x << 25)) ^ ((x >> 18) | (x << 14)) ^ (x >> 3)) & M
+            s1 = (((y >> 17) | (y << 15)) ^ ((y >> 19) | (y << 13)) ^ (y >> 10)) & M
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & M
+        a = h[0]
+        b = h[1]
+        c = h[2]
+        d = h[3]
+        e = h[4]
+        f = h[5]
+        g = h[6]
+        hh = h[7]
+        for i in range(64):
+            S1 = (((e >> 6) | (e << 26)) ^ ((e >> 11) | (e << 21)) ^ ((e >> 25) | (e << 7))) & M
+            ch = (e & f) ^ ((e ^ M) & g)
+            t1 = (hh + S1 + ch + KS[i] + w[i]) & M
+            S0 = (((a >> 2) | (a << 30)) ^ ((a >> 13) | (a << 19)) ^ ((a >> 22) | (a << 10))) & M
+            mj = (a & b) ^ (a & c) ^ (b & c)
+            t2 = (S0 + mj) & M
+            hh = g
+            g = f
+            f = e
+            e = (d + t1) & M
+            d = c
+            c = b
+            b = a
+            a = (t1 + t2) & M
+        h = [(h[0] + a) & M, (h[1] + b) & M, (h[2] + c) & M, (h[3] + d) & M,
+             (h[4] + e) & M, (h[5] + f) & M, (h[6] + g) & M, (h[7] + hh) & M]
+        off += 64
+    return h
+
+try:
+    import uhashlib
+    BUILT = uhashlib.sha256
+except Exception:
+    BUILT = None
+
+def words_from(d):
+    # 32 bytes as eight words
+    out = []
+    for i in range(0, 32, 4):
+        out.append((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3])
+    return out
+
+def digest(msg):
+    # the fingerprint as 32 bytes, the quickest way there is
+    if BUILT:
+        return BUILT(msg).digest()
+    w = sha_hand(msg)
+    out = bytearray(32)
+    for i in range(8):
+        v = w[i]
+        out[4 * i] = v >> 24
+        out[4 * i + 1] = (v >> 16) & 255
+        out[4 * i + 2] = (v >> 8) & 255
+        out[4 * i + 3] = v & 255
+    return out
+
+GEXP = [0] * 510
+GLOG = [0] * 256
+
+def gf_init():
+    x = 1
+    for i in range(255):
+        GEXP[i] = x
+        GEXP[i + 255] = x
+        GLOG[x] = i
+        x <<= 1
+        if x & 256:
+            x ^= 0x11d
+
+ECW = ((7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28),
+       (10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26),
+       (13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30),
+       (17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28))
+NBL = ((1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8),
+       (1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16),
+       (1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20),
+       (1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25))
+FMT = (1, 0, 3, 2)
+ALIGN = ((), (), (6, 18), (6, 22), (6, 26), (6, 30), (6, 34), (6, 22, 38),
+         (6, 24, 42), (6, 26, 46), (6, 28, 50), (6, 30, 54), (6, 32, 58),
+         (6, 34, 62), (6, 26, 46, 66), (6, 26, 48, 70), (6, 26, 50, 74),
+         (6, 30, 54, 78), (6, 30, 56, 82), (6, 30, 58, 86), (6, 34, 62, 90))
+LADDER = (10, 13, 18, 24, 32, 42, 56, 75, 100, 133, 178, 237, 316, 422, 562, 750,
+          1000, 1334, 1778, 2371, 3162)
+
+def raw_squares(v):
+    r = (16 * v + 128) * v + 64
+    if v >= 2:
+        na = v // 7 + 2
+        r -= (25 * na - 10) * na - 55
+        if v >= 7:
+            r -= 36
+    return r
+
+def plan(v, lv):
+    # (data words, check words) for each block
+    total = raw_squares(v) // 8
+    nb = NBL[lv][v - 1]
+    e = ECW[lv][v - 1]
+    short = total // nb
+    nshort = nb - total % nb
+    out = []
+    for b in range(nb):
+        d = short - e
+        if b >= nshort:
+            d += 1
+        out.append((d, e))
+    return out
+
+def word_blocks(pl):
+    # for each word, in the order the words are placed: its block and its
+    # place in that block
+    wb = []
+    wi = []
+    longest = 0
+    for d, e in pl:
+        if d > longest:
+            longest = d
+    for i in range(longest):
+        for b in range(len(pl)):
+            if i < pl[b][0]:
+                wb.append(b)
+                wi.append(i)
+    for i in range(pl[0][1]):
+        for b in range(len(pl)):
+            wb.append(b)
+            wi.append(pl[b][0] + i)
+    return wb, wi
+
+def fmt_places(n):
+    # the squares of the 15 format bits, bit 0 first; both copies
+    out = []
+    for i in range(6):
+        out.append(i * n + 8)
+    out.append(7 * n + 8)
+    out.append(8 * n + 8)
+    out.append(8 * n + 7)
+    for i in range(9, 15):
+        out.append(8 * n + 14 - i)
+    for i in range(8):
+        out.append(8 * n + n - 1 - i)
+    for i in range(8, 15):
+        out.append((n - 15 + i) * n + 8)
+    return out
+
+def ver_places(n):
+    out = []
+    for i in range(18):
+        out.append((i // 3) * n + n - 11 + i % 3)
+    for i in range(18):
+        out.append((n - 11 + i % 3) * n + i // 3)
+    return out
+
+def squares(v):
+    # -> the side, a 1 for every square that is not for code words, and
+    # the colours of those fixed squares
+    n = 17 + 4 * v
+    f = [0] * (n * n)
+    m = [0] * (n * n)
+    for i in range(n):
+        d = 1 - (i & 1)
+        f[6 * n + i] = 1
+        f[i * n + 6] = 1
+        m[6 * n + i] = d
+        m[i * n + 6] = d
+    for cr, cc in ((3, 3), (3, n - 4), (n - 4, 3)):
+        for r in range(cr - 4, cr + 5):
+            if 0 <= r < n:
+                for c in range(cc - 4, cc + 5):
+                    if 0 <= c < n:
+                        dist = max(abs(r - cr), abs(c - cc))
+                        f[r * n + c] = 1
+                        if dist == 2 or dist == 4:
+                            m[r * n + c] = 0
+                        else:
+                            m[r * n + c] = 1
+    al = ALIGN[v]
+    last = len(al) - 1
+    for i in range(len(al)):
+        for j in range(len(al)):
+            if (i == 0 and j == 0) or (i == 0 and j == last) or (i == last and j == 0):
+                continue
+            for r in range(al[i] - 2, al[i] + 3):
+                for c in range(al[j] - 2, al[j] + 3):
+                    f[r * n + c] = 1
+                    if max(abs(r - al[i]), abs(c - al[j])) == 1:
+                        m[r * n + c] = 0
+                    else:
+                        m[r * n + c] = 1
+    for p in fmt_places(n):
+        f[p] = 1
+        m[p] = 0
+    f[(n - 8) * n + 8] = 1
+    m[(n - 8) * n + 8] = 1
+    if v >= 7:
+        for p in ver_places(n):
+            f[p] = 1
+            m[p] = 0
+    return n, f, m
+
+def order_of(n, f):
+    # the squares for code words in the order they are filled: a zigzag
+    # two squares wide, from the bottom right corner
+    out = []
+    right = n - 1
+    up = True
+    while right >= 1:
+        if right == 6:
+            right = 5
+        for t in range(n):
+            if up:
+                r = n - 1 - t
+            else:
+                r = t
+            p = r * n + right
+            if f[p] == 0:
+                out.append(p)
+            if f[p - 1] == 0:
+                out.append(p - 1)
+        up = not up
+        right -= 2
+    return out
+
+def mask_at(k, r, c):
+    if k == 0:
+        return (r + c) % 2 == 0
+    if k == 1:
+        return r % 2 == 0
+    if k == 2:
+        return c % 3 == 0
+    if k == 3:
+        return (r + c) % 3 == 0
+    if k == 4:
+        return (r // 2 + c // 3) % 2 == 0
+    if k == 5:
+        return (r * c) % 2 + (r * c) % 3 == 0
+    if k == 6:
+        return ((r * c) % 2 + (r * c) % 3) % 2 == 0
+    return ((r + c) % 2 + (r * c) % 3) % 2 == 0
+
+def fmt_word(lv, k):
+    d = (FMT[lv] << 3) | k
+    r = d
+    for i in range(10):
+        r = (r << 1) ^ ((r >> 9) * 0x537)
+    return ((d << 10) | r) ^ 0x5412
+
+def ver_word(v):
+    r = v
+    for i in range(12):
+        r = (r << 1) ^ ((r >> 11) * 0x1f25)
+    return (v << 12) | r
+
+def seg_len(nlink, ndig, v):
+    # the bits the link and the digits take in version v
+    cb = 8
+    cn = 10
+    if v >= 10:
+        cb = 16
+        cn = 12
+    bits = 0
+    if nlink:
+        bits += 4 + cb + 8 * nlink
+    if ndig:
+        bits += 4 + cn + 10 * (ndig // 3) + (0, 4, 7)[ndig % 3]
+    return bits
+
+def data_cap(v, lv):
+    return raw_squares(v) // 8 - ECW[lv][v - 1] * NBL[lv][v - 1]
+
+def data_words(link, digits, v, lv):
+    bits = []
+    def put(val, cnt):
+        i = cnt - 1
+        while i >= 0:
+            bits.append((val >> i) & 1)
+            i -= 1
+    cb = 8
+    cn = 10
+    if v >= 10:
+        cb = 16
+        cn = 12
+    if link:
+        put(4, 4)
+        put(len(link), cb)
+        for ch in link:
+            put(ord(ch), 8)
+    if digits:
+        put(1, 4)
+        put(len(digits), cn)
+        i = 0
+        while i < len(digits):
+            part = digits[i:i + 3]
+            put(int(part), (0, 4, 7, 10)[len(part)])
+            i += 3
+    cap = 8 * data_cap(v, lv)
+    k = cap - len(bits)
+    if k > 4:
+        k = 4
+    put(0, k)
+    while len(bits) % 8:
+        bits.append(0)
+    words = []
+    i = 0
+    while i < len(bits):
+        b = 0
+        for j in range(8):
+            b = (b << 1) | bits[i + j]
+        words.append(b)
+        i += 8
+    pad = 0xec
+    while len(words) < cap // 8:
+        words.append(pad)
+        pad ^= 0xfd
+    return words
+
+def rs_gen(e):
+    g = [1]
+    for i in range(e):
+        ng = [0] * (len(g) + 1)
+        for j in range(len(g)):
+            ng[j] ^= g[j]
+            if g[j]:
+                ng[j + 1] ^= GEXP[GLOG[g[j]] + i]
+        g = ng
+    return g[1:]
+
+def rs_rem(data, g):
+    e = len(g)
+    lg = [GLOG[x] for x in g]
+    r = [0] * e
+    for d in data:
+        f = d ^ r[0]
+        r = r[1:]
+        r.append(0)
+        if f:
+            lf = GLOG[f]
+            for j in range(e):
+                r[j] ^= GEXP[lg[j] + lf]
+    return r
+
+def stream_of(v, lv, data):
+    # the blocks with their check words, then every word in the order it
+    # is placed
+    pl = plan(v, lv)
+    g = rs_gen(pl[0][1])
+    blocks = []
+    p = 0
+    for d, e in pl:
+        blk = data[p:p + d]
+        p += d
+        blocks.append(blk + rs_rem(blk, g))
+    wb, wi = word_blocks(pl)
+    out = []
+    for w in range(len(wb)):
+        out.append(blocks[wb[w]][wi[w]])
+    return out
+
+def finish(n, base, order, bits, lv, k, v):
+    m = base[:]
+    for i in range(len(order)):
+        p = order[i]
+        b = bits[i]
+        if mask_at(k, p // n, p % n):
+            b ^= 1
+        m[p] = b
+    fw = fmt_word(lv, k)
+    pl = fmt_places(n)
+    for i in range(30):
+        m[pl[i]] = (fw >> (i % 15)) & 1
+    if v >= 7:
+        vw = ver_word(v)
+        pl = ver_places(n)
+        for i in range(36):
+            m[pl[i]] = (vw >> (i % 18)) & 1
+    return m
+
+def line_score(line, n):
+    # one row or column: the score for long runs, and how many false
+    # corner squares (runs in the ratio 1:1:3:1:1 beside 4 white) it has
+    n1 = 0
+    n3 = 0
+    colour = 0
+    run = 0
+    h0 = h1 = h2 = h3 = h4 = h5 = h6 = 0
+    for v in line:
+        if v == colour:
+            run += 1
+            if run == 5:
+                n1 += 3
+            elif run > 5:
+                n1 += 1
+        else:
+            if h0 == 0:
+                run += n
+            h6 = h5
+            h5 = h4
+            h4 = h3
+            h3 = h2
+            h2 = h1
+            h1 = h0
+            h0 = run
+            if colour == 0 and h1 > 0 and h2 == h1 and h3 == 3 * h1 and h4 == h1 and h5 == h1:
+                if h0 >= 4 * h1 and h6 >= h1:
+                    n3 += 1
+                if h6 >= 4 * h1 and h0 >= h1:
+                    n3 += 1
+            colour = v
+            run = 1
+    if colour == 1:
+        if h0 == 0:
+            run += n
+        h6 = h5
+        h5 = h4
+        h4 = h3
+        h3 = h2
+        h2 = h1
+        h1 = h0
+        h0 = run
+        run = 0
+    run += n
+    if h0 == 0:
+        run += n
+    h6 = h5
+    h5 = h4
+    h4 = h3
+    h3 = h2
+    h2 = h1
+    h1 = h0
+    h0 = run
+    if h1 > 0 and h2 == h1 and h3 == 3 * h1 and h4 == h1 and h5 == h1:
+        if h0 >= 4 * h1 and h6 >= h1:
+            n3 += 1
+        if h6 >= 4 * h1 and h0 >= h1:
+            n3 += 1
+    return n1, n3
+
+def penalty(m, n):
+    # the four parts of a mask's score: runs, blocks, false corners, balance
+    n1 = 0
+    n2 = 0
+    n3 = 0
+    prev = None
+    for a in range(n):
+        row = m[a * n:(a + 1) * n]
+        s1, s3 = line_score(row, n)
+        n1 += s1
+        n3 += s3
+        s1, s3 = line_score([m[b * n + a] for b in range(n)], n)
+        n1 += s1
+        n3 += s3
+        if prev is not None:
+            for c in range(n - 1):
+                x = row[c]
+                if x == row[c + 1] and x == prev[c] and x == prev[c + 1]:
+                    n2 += 3
+        prev = row
+    dark = sum(m)
+    k = abs(dark * 20 - n * n * 10)
+    k = (k + n * n - 1) // (n * n) - 1
+    return [n1, n2, 40 * n3, 10 * k]
+
+def pack_rows(m, n):
+    # each row as whole numbers of up to 24 squares, first square highest
+    out = []
+    for r in range(n):
+        c = 0
+        while c < n:
+            ln = n - c
+            if ln > 24:
+                ln = 24
+            val = 0
+            for i in range(ln):
+                val = (val << 1) | m[r * n + c + i]
+            out.append(val)
+            c += 24
+    return out
+
+def unpack_rows(nums, n):
+    m = [0] * (n * n)
+    per = (n + 23) // 24
+    for r in range(n):
+        for j in range(per):
+            ln = n - 24 * j
+            if ln > 24:
+                ln = 24
+            val = nums[r * per + j]
+            for i in range(ln):
+                m[r * n + 24 * j + i] = (val >> (ln - 1 - i)) & 1
+    return m
+
+def build(link, digits, lv):
+    # -> version, side, the mask picked, the eight scores, the squares
+    v = 0
+    for t in range(1, 21):
+        if seg_len(len(link), len(digits), t) <= 8 * data_cap(t, lv):
+            v = t
+            break
+    if v == 0:
+        return 0, 0, 0, [], []
+    stream = stream_of(v, lv, data_words(link, digits, v, lv))
+    n, f, base = squares(v)
+    order = order_of(n, f)
+    bits = [0] * len(order)
+    for i in range(len(stream) * 8):
+        bits[i] = (stream[i >> 3] >> (7 - (i & 7))) & 1
+    scores = []
+    best = None
+    bestk = 0
+    bests = -1
+    for k in range(8):
+        m = finish(n, base, order, bits, lv, k, v)
+        sc = penalty(m, n)
+        tot = sc[0] + sc[1] + sc[2] + sc[3]
+        scores.extend(sc)
+        scores.append(tot)
+        if bests < 0 or tot < bests:
+            bests = tot
+            best = m
+            bestk = k
+    return v, n, bestk, scores, best
+
+def job_build(lv):
+    t0 = ticks()
+    link = text_of('C5_Link')
+    digits = text_of('C5_Digits')
+    v, n, k, scores, m = build(link, digits, lv)
+    if v == 0:
+        send(1, [0, 0, 0, ticks() - t0])
+        return
+    send(1, [v, n, k, ticks() - t0])
+    send(2, scores)
+    rows = pack_rows(m, n)
+    per = (n + 23) // 24
+    r = 0
+    while r < n:
+        cnt = 6
+        if r + cnt > n:
+            cnt = n - r
+        send(3, [r] + rows[r * per:(r + cnt) * per])
+        r += cnt
+
+def syndromes(blk, e):
+    syn = [0] * e
+    for j in range(e):
+        y = 0
+        if j == 0:
+            for b in blk:
+                y ^= b
+        else:
+            for b in blk:
+                if y:
+                    y = GEXP[GLOG[y] + j]
+                y ^= b
+        syn[j] = y
+    return syn
+
+def rs_fix(blk, e):
+    # puts a block right where it stands, by Berlekamp and Massey's
+    # method. -> how many words were wrong, or -1 when there are more
+    # than half as many as the block has check words
+    n = len(blk)
+    syn = syndromes(blk, e)
+    if max(syn) == 0:
+        return 0
+    C = [0] * (e + 1)
+    B = [0] * (e + 1)
+    C[0] = 1
+    B[0] = 1
+    L = 0
+    mm = 1
+    bb = 1
+    for i in range(e):
+        d = syn[i]
+        for j in range(1, L + 1):
+            if C[j] and syn[i - j]:
+                d ^= GEXP[GLOG[C[j]] + GLOG[syn[i - j]]]
+        if d == 0:
+            mm += 1
+        else:
+            lc = (GLOG[d] - GLOG[bb]) % 255
+            T = None
+            if 2 * L <= i:
+                T = C[:]
+            for j in range(e + 1 - mm):
+                if B[j]:
+                    C[j + mm] ^= GEXP[GLOG[B[j]] + lc]
+            if T is not None:
+                L = i + 1 - L
+                B = T
+                bb = d
+                mm = 1
+            else:
+                mm += 1
+    if L > e // 2:
+        return -1
+    om = [0] * L
+    for i in range(L):
+        acc = 0
+        for j in range(i + 1):
+            if C[j] and syn[i - j]:
+                acc ^= GEXP[GLOG[C[j]] + GLOG[syn[i - j]]]
+        om[i] = acc
+    fixes = []
+    for i in range(n):
+        dg = (n - 1 - i) % 255
+        xi = (255 - dg) % 255
+        acc = 0
+        for j in range(L + 1):
+            if C[j]:
+                acc ^= GEXP[(GLOG[C[j]] + xi * j) % 255]
+        if acc == 0:
+            den = 0
+            j = 1
+            while j <= L:
+                if C[j]:
+                    den ^= GEXP[(GLOG[C[j]] + xi * (j - 1)) % 255]
+                j += 2
+            num = 0
+            for j in range(L):
+                if om[j]:
+                    num ^= GEXP[(GLOG[om[j]] + xi * j) % 255]
+            if den == 0 or num == 0:
+                return -1
+            fixes.append((i, GEXP[(GLOG[num] - GLOG[den] + dg) % 255]))
+    if len(fixes) != L:
+        return -1
+    for i, mag in fixes:
+        blk[i] ^= mag
+    if max(syndromes(blk, e)) != 0:
+        for i, mag in fixes:
+            blk[i] ^= mag
+        return -1
+    return L
+
+def read_format(m, n):
+    # the nearest of the 32 format words, from the better of the two
+    # copies. -> level, mask, bits wrong (level -1 beyond 3 wrong bits)
+    pl = fmt_places(n)
+    best = 99
+    blv = -1
+    bk = 0
+    for copy in range(2):
+        got = 0
+        for i in range(15):
+            got |= m[pl[15 * copy + i]] << i
+        for lv in range(4):
+            for k in range(8):
+                x = got ^ fmt_word(lv, k)
+                dist = 0
+                while x:
+                    dist += x & 1
+                    x >>= 1
+                if dist < best:
+                    best = dist
+                    blv = lv
+                    bk = k
+    if best > 3:
+        return -1, 0, best
+    return blv, bk, best
+
+def parse(data, v):
+    # the data words back into the link and the digits (None when they
+    # make no sense)
+    nb = len(data) * 8
+    pos = [0]
+    def take(cnt):
+        if pos[0] + cnt > nb:
+            return -1
+        val = 0
+        for i in range(cnt):
+            p = pos[0]
+            val = (val << 1) | ((data[p >> 3] >> (7 - (p & 7))) & 1)
+            pos[0] = p + 1
+        return val
+    cb = 8
+    cn = 10
+    if v >= 10:
+        cb = 16
+        cn = 12
+    text = ''
+    while nb - pos[0] >= 4:
+        mode = take(4)
+        if mode == 0:
+            break
+        if mode == 4:
+            cnt = take(cb)
+            if cnt < 0:
+                return None
+            for i in range(cnt):
+                val = take(8)
+                if val < 0:
+                    return None
+                text = text + chr(val)
+        elif mode == 1:
+            cnt = take(cn)
+            if cnt < 0:
+                return None
+            while cnt > 0:
+                if cnt >= 3:
+                    val = take(10)
+                    if val < 0 or val > 999:
+                        return None
+                    text = text + ('00' + str(val))[-3:]
+                    cnt -= 3
+                elif cnt == 2:
+                    val = take(7)
+                    if val < 0 or val > 99:
+                        return None
+                    text = text + ('0' + str(val))[-2:]
+                    cnt = 0
+                else:
+                    val = take(4)
+                    if val < 0 or val > 9:
+                        return None
+                    text = text + str(val)
+                    cnt = 0
+        else:
+            return None
+    return text
+
+def read_code(m, n):
+    # reads a code from its squares alone. -> ok (1 read, 0 not), the
+    # text, level, mask, format bits wrong, and for each block the words
+    # that were wrong (-1: too many)
+    v = (n - 17) // 4
+    lv, k, dist = read_format(m, n)
+    if lv < 0:
+        return 0, None, -1, 0, dist, []
+    nn, f, base = squares(v)
+    order = order_of(n, f)
+    pl = plan(v, lv)
+    wb, wi = word_blocks(pl)
+    blocks = []
+    for d, e in pl:
+        blocks.append([0] * (d + e))
+    nw = len(wb)
+    for w in range(nw):
+        val = 0
+        for i in range(8):
+            p = order[8 * w + i]
+            b = m[p]
+            if mask_at(k, p // n, p % n):
+                b ^= 1
+            val = (val << 1) | b
+        blocks[wb[w]][wi[w]] = val
+    errs = []
+    good = 1
+    data = []
+    for b in range(len(pl)):
+        ne = rs_fix(blocks[b], pl[b][1])
+        errs.append(ne)
+        if ne < 0:
+            good = 0
+        else:
+            data.extend(blocks[b][:pl[b][0]])
+    if not good:
+        return 0, None, lv, k, dist, errs
+    text = parse(data, v)
+    if text is None:
+        return 0, None, lv, k, dist, errs
+    return 1, text, lv, k, dist, errs
+
+def job_read(n):
+    t0 = ticks()
+    m = unpack_rows(nums_of('C5_Rows'), n)
+    ok, text, lv, k, dist, errs = read_code(m, n)
+    if ok and text != text_of('C5_Link') + text_of('C5_Digits'):
+        ok = 2
+    send(8, [ok, lv, k, dist, ticks() - t0] + errs)
+
+def job_open():
+    # the reader's side: unlock each block with the CipherLab key's
+    # private number, take the fingerprint again, and check the signature
+    # with the signer's public number
+    t0 = ticks()
+    digs = text_of('C5_Hand')
+    kn = int(text_of('C5_KN'))
+    kd = int(text_of('C5_KD'))
+    nd0 = len(str(kn))
+    bad = [0, 0, 0, 0, 0, 0]
+    for ch in digs:
+        if ch < '0' or ch > '9':
+            send(9, bad)
+            return
+    if len(digs) < 3 or digs[0] != '1' or digs[1] not in '01' or digs[2] not in '123456789':
+        send(9, bad)
+        return
+    own = int(digs[1])
+    nb = int(digs[2])
+    p = 3
+    if len(digs) < p + nb * nd0:
+        send(9, bad)
+        return
+    text = ''
+    blk = (len(bin(kn)) - 3) // 8
+    for b in range(nb):
+        c = int(digs[p:p + nd0])
+        p += nd0
+        if c >= kn:
+            send(9, bad)
+            return
+        v = pow(c, kd, kn)
+        part = ''
+        while v > 0:
+            ch = v % 256
+            if ch < 32 or ch > 126:
+                send(9, bad)
+                return
+            part = chr(ch) + part
+            v //= 256
+        if len(part) < 1 or len(part) > blk or (b < nb - 1 and len(part) != blk):
+            send(9, bad)
+            return
+        text = text + part
+    n = kn
+    nd = nd0
+    if own:
+        if len(digs) < p + 3:
+            send(9, bad)
+            return
+        nd = int(digs[p:p + 3])
+        p += 3
+        if nd < 78 or len(digs) < p + nd or digs[p] == '0':
+            send(9, bad)
+            return
+        n = int(digs[p:p + nd])
+        p += nd
+        if len(bin(n)) - 2 < 258:
+            send(9, bad)
+            return
+    if len(digs) != p + nd:
+        send(9, bad)
+        return
+    sig = int(digs[p:p + nd])
+    if sig >= n:
+        send(9, bad)
+        return
+    d = digest(text.encode())
+    h = 0
+    for x in d:
+        h = (h << 8) | x
+    holds = 0
+    if pow(sig, 65537, n) == h:
+        holds = 1
+    same = 0
+    if text == text_of('C5_Text'):
+        same = 1
+    send(9, [1, same, holds, own, len(bin(n)) - 2, ticks() - t0])
+
+def job_trials(v, lv, per, patches, give):
+    # scattered damage: every square for code words is turned over with
+    # chance p, independently. The code is read when no block has more
+    # wrong words than half its check words. Then the patches: all the
+    # squares nearest to one chosen at random are turned over, nearest
+    # first, until a block has too many wrong words.
+    t0 = ticks()
+    pl = plan(v, lv)
+    nb = len(pl)
+    tcap = [e // 2 for d, e in pl]
+    wb, wi = word_blocks(pl)
+    nw = len(wb)
+    n, f, base = squares(v)
+    order = order_of(n, f)
+    nsq = len(order)
+    stamp = [0] * nw
+    tick = 0
+    cnt = [0] * nb
+    stop = 0
+    if per > 0:
+        for si in range(21):
+            lg = math.log(1.0 - LADDER[si] / 10000.0)
+            reads = 0
+            done = 0
+            for trial in range(per):
+                tick += 1
+                for b in range(nb):
+                    cnt[b] = 0
+                ok = 1
+                i = -1
+                while True:
+                    i += 1 + int(math.log(1.0 - rnd.random()) / lg)
+                    if i >= nsq:
+                        break
+                    w = i >> 3
+                    if w < nw and stamp[w] != tick:
+                        stamp[w] = tick
+                        b = wb[w]
+                        cnt[b] += 1
+                        if cnt[b] > tcap[b]:
+                            ok = 0
+                            break
+                reads += ok
+                done += 1
+            send(5, [si, reads, done])
+            if ticks() - t0 > give:
+                stop = 3
+            elif pressed():
+                stop = 2
+            if stop:
+                break
+    if patches > 0 and stop == 0:
+        rows = [p // n for p in order]
+        cols = [p % n for p in order]
+        out = []
+        for trial in range(patches):
+            centre = rnd.randrange(nsq)
+            cr = rows[centre]
+            cc = cols[centre]
+            keys = [((rows[i] - cr) * (rows[i] - cr) + (cols[i] - cc) * (cols[i] - cc)) * 16384 + i
+                    for i in range(nsq)]
+            keys.sort()
+            tick += 1
+            for b in range(nb):
+                cnt[b] = 0
+            broke = nsq + 1
+            for j in range(nsq):
+                w = (keys[j] & 16383) >> 3
+                if w < nw and stamp[w] != tick:
+                    stamp[w] = tick
+                    b = wb[w]
+                    cnt[b] += 1
+                    if cnt[b] > tcap[b]:
+                        broke = j + 1
+                        break
+            out.append(broke)
+            if len(out) == 25:
+                send(6, out)
+                out = []
+            if ticks() - t0 > give:
+                stop = 3
+            elif pressed():
+                stop = 2
+            if stop:
+                break
+        if out:
+            send(6, out)
+    send(7, [stop, ticks() - t0])
+
+def main():
+    gf_init()
+    job = text_of('C5_Job').split(' ')
+    kind = int(job[0])
+    if kind == 1:
+        job_build(int(job[1]))
+    elif kind == 2:
+        job_trials(int(job[1]), int(job[2]), int(job[3]), int(job[4]), int(job[5]))
+    elif kind == 3:
+        job_read(int(job[1]))
+    elif kind == 4:
+        job_open()
+
+main()
+#END
+
+C5Fmt(numVal);
+C5FmtD(numVal, nDec);
+C5Dig(numVal);
+C5FmtS(digS);
+C5MsF(msV);
+C5Join(numL);
+C5NumList(txtS);
+C5Num(txtS);
+C5Codes(txtS);
+C5Plural(cntV, nounV);
+C5AllDigits(txtS);
+C5Cas(cmdS);
+C5Do(cmdS);
+C5Pct(partV, wholeV);
+C5PText(pV);
+C5Same(aL, bL);
+C5Clean(txtS);
+C5Sample(sNo);
+C5ZFill(digS, nV);
+C5NoZero(digS);
+C5LvName(lvV);
+C5LvPct(lvV);
+C5HexW(wV);
+C5Hex(wordL);
+C5Padded(byteL);
+C5Sha(byteL);
+C5RandDigits(nDig);
+C5StartTxt(hb, modeV, whichV);
+C5UseLab();
+C5MakeKey(bitsV);
+C5UsePart2();
+C5KeyName();
+C5Envelope();
+C5Tampered(tamNo);
+C5Open(digS);
+C5RunPy(jobS);
+C5FieldInit();
+C5GMul(aV, bV);
+C5Tables();
+C5Ecw(vV, lvV);
+C5Nbl(vV, lvV);
+C5VerWord(vV);
+C5Raw(vV);
+C5Cap(vV, lvV);
+C5SegLen(nLink, nDig, vV);
+C5VerFor(lvV);
+C5Align(vV);
+C5Plan(vV, lvV);
+C5Put(vV, cntV);
+C5Used();
+C5DataWords();
+C5Class(wV);
+C5Gen(eV);
+C5Rem(dataL);
+C5Blocks();
+C5FmtPlaces(nn);
+C5VerPlaces(nn);
+C5Squares(vV);
+C5Order();
+C5PlainBits();
+C5MaskAt(kV, rr, cc);
+C5Finish(kV);
+C5Hist(runV);
+C5Pats();
+C5LineScore(firstV, stepV);
+C5Penalty();
+C5ScoreAll();
+C5PyRows();
+C5Pack(mL);
+C5Differ();
+C5Ones(xV);
+C5Build(lvV);
+C5MaskScore(kV);
+C5PixFor(nn);
+C5Ensure();
+C5Syn(blkL, eV);
+C5AllZero(numL);
+C5LogDiv(aV, bV);
+C5Fix(blkL, eV);
+C5ReadFmt(mL);
+C5Take(cntV);
+C5Parse(dataL, vV);
+C5ReadCode(mL);
+C5ClearDamage();
+C5Turn(iV);
+C5Damaged();
+C5Snow(cntV);
+C5PatchKeys(cV);
+C5Patch(cV, cntV);
+C5WrongNow();
+C5PRead(pV);
+C5PHalf();
+C5Wilson(kV, nV);
+C5FitTest();
+C5HalfSeen();
+C5Median(numL);
+C5ExpClear();
+C5SnowPpl(perV);
+C5BreakAt(cV);
+C5PatchPpl(cntV);
+C5ExpRun();
+C5ExpExport();
+C5Title(titleTxt);
+C5Bar(keyNames, hiNo);
+C5Wait();
+C5TextW(txtS);
+C5Mid(txtS, cx, yTop, colr);
+C5Right(txtS, xr, yTop, colr);
+C5Outline(xa, ya, xb, yb, colr);
+C5Lines(codeL, maxPx);
+C5Box(lineL, topLn, yTop, nRows, colr);
+C5More(xa, yTop);
+C5Rows(digS, perRow);
+C5NumBox(digS, yTop, maxRows, topLn, colr);
+C5Busy(txtS);
+C5Note(txtS);
+C5HexOut(wordL, xa, ya, perRow, colr);
+C5HexBox(wordL, ya, colr);
+C5Ms(msV);
+C5Para(txtS, xa, ya, wd, colr);
+C5Prog(fracV);
+C5Hex2(bV);
+C5Kind(wV);
+C5KindName(kV);
+C5DrawCode(mL, x0, y0, px);
+C5DrawColour(mL, x0, y0, px, modeV, curW);
+C5SmallPx();
+C5Swatch(colr, txtS, xa, ya);
+C5SetText(txtS);
+C5PickText();
+C5PickKey();
+C5PickLevel();
+C5NoFit();
+C5Init();
+C5Mini(xa, ya, pxV, colr);
+C5Splash();
+C5OpenWords(resL);
+C5DigitsScr();
+C5SealScr();
+C5WordsScr();
+C5WhoBuilt();
+C5BuildScr();
+C5PhoneScr();
+C5NearSq(xa, ya, x0, y0, px);
+C5BlockBars(wrL, xa, ya, wd, ht);
+C5DamageScr();
+C5Xof(pctV);
+C5Yof(fV);
+C5ChartDraw();
+C5StatScr();
+C5ExpScr();
+C5About();
+
+// C5PYGOT: the Python program hands each answer back through here,
+// as a kind number and a list of whole numbers. Kind 5 is one amount
+// of scattered damage done: {its number from 0, codes read, codes
+// tried}. Kind 6 is a batch of patches: the size at which each broke
+// the code. Both are added to the totals at once, so that a run
+// stopped with a key keeps what it has done.
+EXPORT C5PYGOT(kindV, numL)
+BEGIN
+  LOCAL kk, si;
+  c5GotL(SIZE(c5GotL)+1):={kindV,numL};
+  IF kindV==5 AND SIZE(numL)>=3 THEN
+    si:=numL(1)+1;
+    c5SnR(si):=c5SnR(si)+numL(2);
+    c5SnN(si):=c5SnN(si)+numL(3);
+    IF c5Live==1 THEN C5Prog(si/42); END;
+  END;
+  IF kindV==6 THEN
+    FOR kk FROM 1 TO SIZE(numL) DO
+      c5BrkL(SIZE(c5BrkL)+1):=numL(kk);
+    END;
+    IF c5Live==1 AND c5ProgN>0 THEN
+      C5Prog(0.5+0.5*MIN(1,(SIZE(c5BrkL)-c5Prog0)/c5ProgN));
+    END;
+  END;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Numbers and texts.
+
+// C5Fmt: a whole number as text with comma separators (1024 -> "1,024").
+// Built digit by digit so the calculator's display mode cannot change it.
+C5Fmt(numVal)
+BEGIN
+  LOCAL wk, outStr, dCount, dgt;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  dCount:=0;
+  WHILE wk>0 DO
+    IF dCount>0 AND (dCount MOD 3)==0 THEN outStr:=","+outStr; END;
+    dgt:=wk MOD 10;
+    outStr:=CHAR(48+dgt)+outStr;
+    wk:=IP(wk/10);
+    dCount:=dCount+1;
+  END;
+  IF numVal<0 THEN outStr:="-"+outStr; END;
+  RETURN outStr;
+END;
+
+// C5FmtD: a number with a fixed number of decimal places.
+C5FmtD(numVal, nDec)
+BEGIN
+  LOCAL scaleF, whole, wholeP, fracP, fracS, kk;
+  scaleF:=10^nDec;
+  whole:=ROUND(ABS(numVal)*scaleF,0);
+  wholeP:=IP(whole/scaleF);
+  fracP:=whole-wholeP*scaleF;
+  fracS:="";
+  FOR kk FROM 1 TO nDec DO
+    fracS:=CHAR(48+(fracP MOD 10))+fracS;
+    fracP:=IP(fracP/10);
+  END;
+  IF nDec>0 THEN fracS:="."+fracS; END;
+  IF numVal<0 AND whole>0 THEN RETURN "-"+C5Fmt(wholeP)+fracS; END;
+  RETURN C5Fmt(wholeP)+fracS;
+END;
+
+// C5Dig: a whole number as plain digits, for a command sent to the CAS.
+C5Dig(numVal)
+BEGIN
+  LOCAL wk, outStr;
+  wk:=ABS(ROUND(numVal,0));
+  IF wk==0 THEN RETURN "0"; END;
+  outStr:="";
+  WHILE wk>0 DO
+    outStr:=CHAR(48+(wk MOD 10))+outStr;
+    wk:=IP(wk/10);
+  END;
+  RETURN outStr;
+END;
+
+// C5FmtS: a whole number given as digits in a text, with commas put
+// in. For numbers too long for Home to hold.
+C5FmtS(digS)
+BEGIN
+  LOCAL outS, nn, firstV, kk;
+  nn:=DIM(digS);
+  IF nn<=3 THEN RETURN digS; END;
+  firstV:=nn MOD 3;
+  IF firstV==0 THEN firstV:=3; END;
+  outS:=LEFT(digS,firstV);
+  kk:=firstV+1;
+  WHILE kk<=nn DO
+    outS:=outS+","+MID(digS,kk,3);
+    kk:=kk+3;
+  END;
+  RETURN outS;
+END;
+
+// C5MsF: a time in milliseconds, in words. It may be far under 1 ms.
+C5MsF(msV)
+BEGIN
+  IF msV<0.001 THEN RETURN "under 0.001 ms"; END;
+  IF msV<0.1 THEN RETURN C5FmtD(msV,3)+" ms"; END;
+  IF msV<10 THEN
+    IF msV==IP(msV) THEN RETURN C5Fmt(msV)+" ms"; END;
+    RETURN C5FmtD(msV,2)+" ms";
+  END;
+  IF msV<1000 THEN RETURN C5Fmt(msV)+" ms"; END;
+  IF msV<60000 THEN RETURN C5FmtD(msV/1000,1)+" s"; END;
+  RETURN C5FmtD(msV/60000,1)+" min";
+END;
+
+// C5Join: a list of whole numbers as text with commas between them.
+C5Join(numL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(numL) DO
+    IF kk>1 THEN outS:=outS+","; END;
+    outS:=outS+C5Dig(numL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C5NumList: the whole numbers in a text such as "[84,72,69]", as a
+// list. Read character by character, so no setting can change it.
+C5NumList(txtS)
+BEGIN
+  LOCAL cdL, outL, kk, ch, curV, hasV;
+  LOCAL nOut;
+  outL:={}; nOut:=0; curV:=0; hasV:=0;
+  cdL:=C5Codes(txtS);
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=48 AND ch<=57 THEN
+      curV:=curV*10+(ch-48);
+      hasV:=1;
+    ELSE
+      IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+      curV:=0; hasV:=0;
+    END;
+  END;
+  IF hasV==1 THEN nOut:=nOut+1; outL(nOut):=curV; END;
+  RETURN outL;
+END;
+
+// C5Num: the first whole number in a text (0 when there is none).
+C5Num(txtS)
+BEGIN
+  LOCAL numL;
+  numL:=C5NumList(txtS);
+  IF SIZE(numL)==0 THEN RETURN 0; END;
+  RETURN numL(1);
+END;
+
+// C5Codes: the character codes of a text, always as a list.
+C5Codes(txtS)
+BEGIN
+  LOCAL cdL;
+  IF DIM(txtS)==0 THEN RETURN {}; END;
+  cdL:=ASC(txtS);
+  IF TYPE(cdL)<>6 THEN cdL:={cdL}; END;
+  RETURN cdL;
+END;
+
+// C5Plural: a count and its noun, as in 1 key or 22 keys.
+C5Plural(cntV, nounV)
+BEGIN
+  IF cntV==1 THEN RETURN "1"+nounV; END;
+  RETURN C5Fmt(cntV)+nounV+"s";
+END;
+
+// C5AllDigits: 1 when txtS is a text made of digits and nothing else.
+C5AllDigits(txtS)
+BEGIN
+  LOCAL cdL, kk;
+  IF TYPE(txtS)<>2 THEN RETURN 0; END;
+  cdL:=C5Codes(txtS);
+  IF SIZE(cdL)==0 THEN RETURN 0; END;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    IF cdL(kk)<48 OR cdL(kk)>57 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C5Cas: the CAS works out cmdS and hands back its answer as text, so
+// that a whole number of any size arrives with every digit.
+C5Cas(cmdS)
+BEGIN
+  LOCAL ansS;
+  ansS:="";
+  IFERR
+    ansS:=STRING(EXPR("CAS("+CHAR(34)+"string("+cmdS+")"+CHAR(34)+")"));
+  THEN
+    ansS:="ERR";
+  END;
+  // STRING of a text adds one pair of quotes: drop it
+  IF DIM(ansS)>=2 THEN
+    IF LEFT(ansS,1)==CHAR(34) THEN ansS:=MID(ansS,2,DIM(ansS)-2); END;
+  END;
+  RETURN ansS;
+END;
+
+// C5Do: the CAS carries out cmdS (a name:=value). The value stays in
+// the CAS; the answer here is 1 when it was done.
+C5Do(cmdS)
+BEGIN
+  IF C5Cas("("+cmdS+")*0")=="0" THEN RETURN 1; END;
+  RETURN 0;
+END;
+
+// C5Pct: a share as a percentage with one decimal place.
+C5Pct(partV, wholeV)
+BEGIN
+  IF wholeV<=0 THEN RETURN "0.0%"; END;
+  RETURN C5FmtD(100*partV/wholeV,1)+"%";
+END;
+
+// C5PText: a P-value in words.
+C5PText(pV)
+BEGIN
+  IF pV<0.001 THEN RETURN "under 0.001"; END;
+  RETURN C5FmtD(pV,3);
+END;
+
+// C5Same: 1 when two lists of whole numbers are the same.
+C5Same(aL, bL)
+BEGIN
+  LOCAL kk;
+  IF SIZE(aL)<>SIZE(bL) THEN RETURN 0; END;
+  FOR kk FROM 1 TO SIZE(aL) DO
+    IF aL(kk)<>bL(kk) THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C5Clean: plain keyboard characters only (codes 32 to 126), at most
+// 195 of them: five blocks for the lock. Small letters stay small.
+C5Clean(txtS)
+BEGIN
+  LOCAL codeL, outL, kk, ch, nOut;
+  IF TYPE(txtS)<>2 THEN RETURN ""; END;
+  codeL:=C5Codes(txtS);
+  IF SIZE(codeL)==0 THEN RETURN ""; END;
+  outL:={}; nOut:=0;
+  FOR kk FROM 1 TO SIZE(codeL) DO
+    ch:=codeL(kk);
+    IF ch<32 OR ch>126 THEN ch:=32; END;
+    IF nOut<195 THEN nOut:=nOut+1; outL(nOut):=ch; END;
+  END;
+  RETURN CHAR(outL);
+END;
+
+// C5Sample: the three built-in messages.
+C5Sample(sNo)
+BEGIN
+  IF sNo==1 THEN RETURN "MEET AT NOON BY THE OLD COURTHOUSE STEPS"; END;
+  IF sNo==2 THEN RETURN "NOON"; END;
+  RETURN "THE JURY HEARD THAT THE BITE MARK COULD NOT BE TIED TO ONE PERSON. "+"A MATCH THAT SOUNDS CERTAIN IS NOT THE SAME AS A MATCH THAT HAS BEEN MEASURED.";
+END;
+
+// C5ZFill: digits in a text, with zeros put in front to make nV of
+// them.
+C5ZFill(digS, nV)
+BEGIN
+  LOCAL outS;
+  outS:=digS;
+  WHILE DIM(outS)<nV DO
+    outS:="0"+outS;
+  END;
+  RETURN outS;
+END;
+
+// C5NoZero: the same digits without the zeros in front. A number
+// handed to the CAS must not start with 0: it may be read in base 8.
+C5NoZero(digS)
+BEGIN
+  LOCAL kk, nn;
+  nn:=DIM(digS);
+  kk:=1;
+  WHILE kk<nn AND MID(digS,kk,1)=="0" DO
+    kk:=kk+1;
+  END;
+  RETURN MID(digS,kk,nn-kk+1);
+END;
+
+// C5LvName: the four levels of check words, by letter.
+C5LvName(lvV)
+BEGIN
+  RETURN MID("LMQH",lvV+1,1);
+END;
+
+// C5LvPct: the share of a code's words that each level is rated to
+// put right, in percent.
+C5LvPct(lvV)
+BEGIN
+  LOCAL pL;
+  pL:={7,15,25,30};
+  RETURN pL(lvV+1);
+END;
+
+// ---------------------------------------------------------------
+// The fingerprint (SHA-256), as in Part 4.
+
+// C5HexW: a word of 32 bits as 8 hex digits.
+C5HexW(wV)
+BEGIN
+  LOCAL outS, jj, dg;
+  outS:="";
+  FOR jj FROM 7 DOWNTO 0 DO
+    dg:=IP(wV/16^jj) MOD 16;
+    outS:=outS+MID("0123456789abcdef",dg+1,1);
+  END;
+  RETURN outS;
+END;
+
+// C5Hex: eight words as 64 hex digits.
+C5Hex(wordL)
+BEGIN
+  LOCAL outS, kk;
+  outS:="";
+  FOR kk FROM 1 TO SIZE(wordL) DO
+    outS:=outS+C5HexW(wordL(kk));
+  END;
+  RETURN outS;
+END;
+
+// C5Padded: the message's bytes made up to whole blocks of 64: a byte
+// 128 (80 in hex), then zeros, then the length in bits in 8 bytes.
+C5Padded(byteL)
+BEGIN
+  LOCAL nB, nPad, kk, dataL, nBits;
+  nB:=SIZE(byteL);
+  nPad:=(119-(nB MOD 64)) MOD 64;
+  dataL:=CONCAT(byteL,{128});
+  IF nPad>0 THEN dataL:=CONCAT(dataL,MAKELIST(0,kk,1,nPad,1)); END;
+  nBits:=nB*8;
+  RETURN CONCAT(dataL,{0,0,0,0,IP(nBits/16777216) MOD 256,IP(nBits/65536) MOD 256,IP(nBits/256) MOD 256,nBits MOD 256});
+END;
+
+// C5Sha: the fingerprint of a list of byte values, as eight words.
+// A word turned n places to the right is IP(w/2^n) + (w MOD 2^n) x
+// 2^(32-n).
+C5Sha(byteL)
+BEGIN
+  LOCAL dataL, kk, off, wL, ii, jj;
+  LOCAL xV, yV, s0V, s1V, t1V, t2V;
+  LOCAL hL, aV, bV, cV, dV, eV;
+  LOCAL fV, gV, hV;
+  dataL:=C5Padded(byteL);
+  hL:=c5HL;
+  wL:=MAKELIST(0,kk,1,64,1);
+  FOR off FROM 0 TO SIZE(dataL)-64 STEP 64 DO
+    FOR ii FROM 1 TO 16 DO
+      jj:=off+4*ii-3;
+      wL(ii):=((dataL(jj)*256+dataL(jj+1))*256+dataL(jj+2))*256+dataL(jj+3);
+    END;
+    FOR ii FROM 17 TO 64 DO
+      xV:=wL(ii-15);
+      yV:=wL(ii-2);
+      s0V:=BITXOR(BITXOR(IP(xV/128)+(xV MOD 128)*33554432,IP(xV/262144)+(xV MOD 262144)*16384),IP(xV/8));
+      s1V:=BITXOR(BITXOR(IP(yV/131072)+(yV MOD 131072)*32768,IP(yV/524288)+(yV MOD 524288)*8192),IP(yV/1024));
+      wL(ii):=(wL(ii-16)+s0V+wL(ii-7)+s1V) MOD 4294967296;
+    END;
+    aV:=hL(1); bV:=hL(2); cV:=hL(3); dV:=hL(4);
+    eV:=hL(5); fV:=hL(6); gV:=hL(7); hV:=hL(8);
+    FOR ii FROM 1 TO 64 DO
+      s1V:=BITXOR(BITXOR(IP(eV/64)+(eV MOD 64)*67108864,IP(eV/2048)+(eV MOD 2048)*2097152),IP(eV/33554432)+(eV MOD 33554432)*128);
+      t1V:=(hV+s1V+BITXOR(BITAND(eV,fV),BITAND(4294967295-eV,gV))+c5KL(ii)+wL(ii)) MOD 4294967296;
+      s0V:=BITXOR(BITXOR(IP(aV/4)+(aV MOD 4)*1073741824,IP(aV/8192)+(aV MOD 8192)*524288),IP(aV/4194304)+(aV MOD 4194304)*1024);
+      t2V:=(s0V+BITXOR(BITXOR(BITAND(aV,bV),BITAND(aV,cV)),BITAND(bV,cV))) MOD 4294967296;
+      hV:=gV; gV:=fV; fV:=eV;
+      eV:=(dV+t1V) MOD 4294967296;
+      dV:=cV; cV:=bV; bV:=aV;
+      aV:=(t1V+t2V) MOD 4294967296;
+    END;
+    hL:={(hL(1)+aV) MOD 4294967296,(hL(2)+bV) MOD 4294967296,(hL(3)+cV) MOD 4294967296,(hL(4)+dV) MOD 4294967296,(hL(5)+eV) MOD 4294967296,(hL(6)+fV) MOD 4294967296,(hL(7)+gV) MOD 4294967296,(hL(8)+hV) MOD 4294967296};
+  END;
+  RETURN hL;
+END;
+
+// ---------------------------------------------------------------
+// The two keys. The CipherLab key locks the message: the CAS keeps
+// its n and d in c5zkn and c5zkd. The signing key signs it: its n and
+// d are in c5zn and c5zd. They are the same key unless the sender
+// chooses another to sign with.
+
+// C5RandDigits: nDig random digits as text, from Home's RANDINT.
+C5RandDigits(nDig)
+BEGIN
+  LOCAL outS, partS;
+  outS:=C5Dig(RANDINT(1,9));
+  WHILE DIM(outS)<nDig DO
+    partS:=C5Dig(1000000+RANDINT(0,999999));
+    outS:=outS+MID(partS,2,6);
+  END;
+  RETURN outS;
+END;
+
+// C5StartTxt: where the search for a prime of hb bits starts, as a
+// command for the CAS. modeV 1 takes the part from the digits of pi
+// (whichV 1) or of e (whichV 2), so the check key is the same every
+// time. modeV 0 takes it at random.
+C5StartTxt(hb, modeV, whichV)
+BEGIN
+  LOCAL partS;
+  IF modeV==1 THEN
+    partS:="31415926535897932384626433832795028841971693993751058209749445923";
+    IF whichV==2 THEN partS:="27182818284590452353602874713526624977572470936999595749669676277"; END;
+    partS:=C5Dig(hb)+"*"+partS;
+  ELSE
+    // 25 digits more than needed, so every remainder is equally likely
+    partS:=C5RandDigits(IP((hb-2)*0.30103)+26);
+  END;
+  RETURN "3*2^"+C5Dig(hb-2)+"+irem("+partS+",2^"+C5Dig(hb-2)+")";
+END;
+
+// C5UseLab: the sender signs with the CipherLab key itself.
+C5UseLab()
+BEGIN
+  C5Do("c5zn:=c5zkn");
+  C5Do("c5zd:=c5zkd");
+  C5_N:=C5_KN; C5_D:=C5_KD;
+  c5KeyMode:=0;
+  c5KeyBits:=c5KBits;
+  c5EnvFor:="";
+  RETURN 1;
+END;
+
+// C5MakeKey: a new signing key of bitsV bits: two primes found from a
+// random start, n and the private number d. Returns 1 when the key
+// was made; if not, the key from before stays in use.
+C5MakeKey(bitsV)
+BEGIN
+  LOCAL hb, tries, okV;
+  hb:=bitsV/2;
+  tries:=0; okV:=0;
+  WHILE okV==0 AND tries<20 DO
+    tries:=tries+1;
+    C5Do("c5zp:=nextprime("+C5StartTxt(hb,0,1)+")");
+    C5Do("c5zq:=nextprime("+C5StartTxt(hb,0,2)+")");
+    C5Do("c5zf:=(c5zp-1)*(c5zq-1)");
+    IF C5Cas("gcd(65537,c5zf)")=="1" AND C5Cas("c5zp-c5zq")<>"0" THEN
+      C5Do("c5zw:=irem(irem(iegcd(65537,c5zf)*[1,0,0],c5zf)+c5zf,c5zf)");
+      IF C5Cas("irem(65537*c5zw,c5zf)")=="1" THEN okV:=1; END;
+    END;
+  END;
+  IF okV==0 THEN RETURN 0; END;
+  C5Do("c5zn:=c5zp*c5zq");
+  C5Do("c5zd:=c5zw");
+  C5_N:=C5Cas("c5zn");
+  C5_D:=C5Cas("c5zd");
+  c5KeyMode:=1;
+  c5KeyBits:=C5Num(C5Cas("size(convert(c5zn,base,2))"));
+  c5EnvFor:="";
+  RETURN 1;
+END;
+
+// C5UsePart2: takes the key that Part 2 left: C2_N and C2_D. It must
+// be longer than a fingerprint, and its two numbers must undo each
+// other. Returns 1 when the key was taken.
+C5UsePart2()
+BEGIN
+  LOCAL nS, dS, bitsV;
+  nS:=""; dS:="";
+  IFERR nS:=EXPR("C2_N"); THEN nS:=""; END;
+  IFERR dS:=EXPR("C2_D"); THEN dS:=""; END;
+  IF C5AllDigits(nS)==0 OR C5AllDigits(dS)==0 THEN
+    MSGBOX("Part 2 has left no key. Run CipherLab2_Claude, make a key of 512 bits or more there, and come back.");
+    RETURN 0;
+  END;
+  bitsV:=C5Num(C5Cas("size(convert("+nS+",base,2))"));
+  IF bitsV<258 THEN
+    MSGBOX("The key from Part 2 has "+C5Fmt(bitsV)+" bits. A signing key must be longer than the 256-bit fingerprint it signs. Make one of 512 bits or more in Part 2.");
+    RETURN 0;
+  END;
+  IF C5Cas("powmod(powmod(2,65537,"+nS+"),"+dS+","+nS+")")<>"2" THEN
+    MSGBOX("The two numbers Part 2 left do not undo each other. Make a new key in Part 2.");
+    RETURN 0;
+  END;
+  C5Do("c5zn:="+nS);
+  C5Do("c5zd:="+dS);
+  C5_N:=nS; C5_D:=dS;
+  c5KeyMode:=2;
+  c5KeyBits:=bitsV;
+  c5EnvFor:="";
+  RETURN 1;
+END;
+
+// C5KeyName: what the signing key is, in words.
+C5KeyName()
+BEGIN
+  IF c5KeyMode==0 THEN RETURN "the CipherLab key"; END;
+  IF c5KeyMode==2 THEN RETURN "the key from Part 2"; END;
+  RETURN "a new key";
+END;
+
+// ---------------------------------------------------------------
+// The envelope: what the code carries after the link.
+//   1            the kind of envelope
+//   0 or 1       who signed: 0 the CipherLab key, 1 another key
+//   1 to 9       how many locked blocks
+//   the blocks   each a number below the CipherLab key's n, written
+//                with as many digits as that n has
+//   (another key only) the length of its n as 3 digits, then its n
+//   the signature, written with as many digits as the signer's n
+
+// C5Envelope: signs and locks the message, when the message or the
+// signing key has changed. The fingerprint, read as one whole number
+// h, is raised to the signer's private power d. The message is cut
+// into blocks of 39 characters; each, read as a number m in base 256,
+// is raised to the power 65,537 with the CipherLab key's n. Returns 1
+// when a new envelope was made.
+C5Envelope()
+BEGIN
+  LOCAL forS, nCh, nB, bb, aaV, zzV;
+  LOCAL partL, jj, t0, digS, ndV;
+  forS:=C5_N+"|"+C5_Text;
+  IF c5EnvFor==forS THEN RETURN 0; END;
+  t0:=TICKS;
+  C5Do("c5zh:=horner(["+C5Join(c5PrintL)+"],4294967296)");
+  C5Do("c5zs:=powmod(c5zh,c5zd,c5zn)");
+  c5SignMs:=TICKS-t0;
+  C5_Sig:=C5Cas("c5zs");
+  nCh:=SIZE(c5MsgL);
+  nB:=CEILING(nCh/c5KBlk);
+  c5BlkL:={};
+  t0:=TICKS;
+  FOR bb FROM 1 TO nB DO
+    aaV:=(bb-1)*c5KBlk+1;
+    zzV:=MIN(nCh,bb*c5KBlk);
+    partL:=MAKELIST(c5MsgL(jj),jj,aaV,zzV,1);
+    C5Do("c5zm:=horner(["+C5Join(partL)+"],256)");
+    C5Do("c5zc:=powmod(c5zm,65537,c5zkn)");
+    c5BlkL(bb):=C5Cas("c5zc");
+  END;
+  c5LockMs:=TICKS-t0;
+  digS:="10"+C5Dig(nB);
+  IF c5KeyMode<>0 THEN digS:="11"+C5Dig(nB); END;
+  FOR bb FROM 1 TO nB DO
+    digS:=digS+C5ZFill(c5BlkL(bb),c5KnDig);
+  END;
+  ndV:=c5KnDig;
+  IF c5KeyMode<>0 THEN
+    ndV:=DIM(C5_N);
+    digS:=digS+C5ZFill(C5Dig(ndV),3)+C5_N;
+  END;
+  digS:=digS+C5ZFill(C5_Sig,ndV);
+  C5_Digits:=digS;
+  c5HandS:=digS; C5_Hand:=digS; c5TamNo:=0;
+  c5EnvFor:=forS;
+  c5BuiltFor:="";
+  RETURN 1;
+END;
+
+// C5Tampered: the envelope with one digit changed on the way.
+// tamNo 1 changes a digit inside the first locked block, tamNo 2 the
+// last digit of the signature; 0 changes nothing.
+C5Tampered(tamNo)
+BEGIN
+  LOCAL posV, dgV, digS, nn;
+  digS:=C5_Digits;
+  IF tamNo==0 THEN RETURN digS; END;
+  nn:=DIM(digS);
+  posV:=nn;
+  IF tamNo==1 THEN posV:=41; END;
+  dgV:=(C5Num(MID(digS,posV,1))+1) MOD 10;
+  IF posV==nn THEN RETURN LEFT(digS,posV-1)+C5Dig(dgV); END;
+  RETURN LEFT(digS,posV-1)+C5Dig(dgV)+MID(digS,posV+1,nn-posV);
+END;
+
+// C5Open: the reader's side. Takes an envelope apart, unlocks each
+// block with the CipherLab key's private number, takes the
+// fingerprint of the text that comes out, and checks the signature
+// with the signer's public number: s^65537 mod n must give the
+// fingerprint back. Returns {1 when it opens (0: not a message), 1
+// when the text is the message in hand, 1 when the signature holds,
+// 1 when another key signed, the signer's bits, the text}.
+C5Open(digS)
+BEGIN
+  LOCAL outL, ownV, nB, pV, bb, nLen;
+  LOCAL cL, nS, ndV, sigS, txtS, cdL;
+  LOCAL kk, wL, bitsV, holdV, sameV;
+  outL:={0,0,0,0,0,""};
+  IF C5AllDigits(digS)==0 THEN RETURN outL; END;
+  nLen:=DIM(digS);
+  IF nLen<3 THEN RETURN outL; END;
+  IF MID(digS,1,1)<>"1" THEN RETURN outL; END;
+  ownV:=C5Num(MID(digS,2,1));
+  nB:=C5Num(MID(digS,3,1));
+  IF ownV>1 OR nB<1 THEN RETURN outL; END;
+  pV:=3;
+  IF nLen<pV+nB*c5KnDig THEN RETURN outL; END;
+  cL:={};
+  FOR bb FROM 1 TO nB DO
+    cL(bb):=C5NoZero(MID(digS,pV+1,c5KnDig));
+    pV:=pV+c5KnDig;
+  END;
+  nS:=C5_KN; ndV:=c5KnDig; bitsV:=c5KBits;
+  IF ownV==1 THEN
+    IF nLen<pV+3 THEN RETURN outL; END;
+    ndV:=C5Num(MID(digS,pV+1,3));
+    pV:=pV+3;
+    IF ndV<78 OR nLen<pV+ndV THEN RETURN outL; END;
+    IF MID(digS,pV+1,1)=="0" THEN RETURN outL; END;
+    nS:=MID(digS,pV+1,ndV);
+    pV:=pV+ndV;
+    bitsV:=C5Num(C5Cas("size(convert("+nS+",base,2))"));
+    IF bitsV<258 THEN RETURN outL; END;
+  END;
+  IF nLen<>pV+ndV THEN RETURN outL; END;
+  sigS:=C5NoZero(MID(digS,pV+1,ndV));
+  // every number must be below the n it goes with
+  IF C5Cas("sign("+nS+"-("+sigS+"))")<>"1" THEN RETURN outL; END;
+  FOR bb FROM 1 TO nB DO
+    IF C5Cas("sign(c5zkn-("+cL(bb)+"))")<>"1" THEN RETURN outL; END;
+  END;
+  // unlock: each block must come out as plain characters, and every
+  // block but the last must be full
+  txtS:="";
+  FOR bb FROM 1 TO nB DO
+    C5Do("c5zu:=powmod("+cL(bb)+",c5zkd,c5zkn)");
+    cdL:=C5NumList(C5Cas("revlist(convert(c5zu,base,256))"));
+    IF SIZE(cdL)<1 OR SIZE(cdL)>c5KBlk THEN RETURN outL; END;
+    IF bb<nB AND SIZE(cdL)<>c5KBlk THEN RETURN outL; END;
+    FOR kk FROM 1 TO SIZE(cdL) DO
+      IF cdL(kk)<32 OR cdL(kk)>126 THEN RETURN outL; END;
+    END;
+    txtS:=txtS+CHAR(cdL);
+  END;
+  wL:=C5Sha(C5Codes(txtS));
+  C5Do("c5zv:=powmod("+sigS+",65537,"+nS+")");
+  holdV:=0;
+  IF C5Cas("c5zv-horner(["+C5Join(wL)+"],4294967296)")=="0" THEN holdV:=1; END;
+  sameV:=0;
+  IF txtS==C5_Text THEN sameV:=1; END;
+  RETURN {1,sameV,holdV,ownV,bitsV,txtS};
+END;
+
+// C5RunPy: hands Python a job and waits for it. Returns how many
+// answers came back. c5PyOK is 1 when Python answered, 0 when not.
+// (c5NoPy is 1 only in a test of how the Lab does without Python.)
+C5RunPy(jobS)
+BEGIN
+  LOCAL gk;
+  c5GotL:={};
+  IF c5NoPy==1 THEN
+    c5PyOK:=0;
+    RETURN 0;
+  END;
+  C5_Job:=jobS;
+  IFERR
+    PYTHON(c5Py);
+  THEN
+    gk:=0;
+  END;
+  // a key that stopped Python is still waiting to be read: drop it
+  REPEAT
+    gk:=GETKEY;
+  UNTIL gk==-1;
+  c5PyOK:=0;
+  IF SIZE(c5GotL)>0 THEN c5PyOK:=1; END;
+  RETURN SIZE(c5GotL);
+END;
+
+// ---------------------------------------------------------------
+// The field of 256. Every byte but 0 is a power of 2. Two times a byte
+// is the byte moved one place left; a byte that grows past 255 has
+// 285 (100011101 in binary) taken away, and taking away is XOR, as
+// adding is. c5ExpL(i+1) is 2^i, kept twice over (i from 0 to 509) so
+// that two logs can be added without a remainder; c5LogL(x+1) is the
+// log of x.
+C5FieldInit()
+BEGIN
+  LOCAL ii, xV;
+  c5ExpL:=MAKELIST(0,ii,1,510,1);
+  c5LogL:=MAKELIST(0,ii,1,256,1);
+  xV:=1;
+  FOR ii FROM 0 TO 254 DO
+    c5ExpL(ii+1):=xV;
+    c5ExpL(ii+256):=xV;
+    c5LogL(xV+1):=ii;
+    xV:=xV*2;
+    IF xV>=256 THEN xV:=BITXOR(xV,285); END;
+  END;
+  RETURN 1;
+END;
+
+// C5GMul: two bytes multiplied in the field: add their logs.
+C5GMul(aV, bV)
+BEGIN
+  IF aV==0 OR bV==0 THEN RETURN 0; END;
+  RETURN c5ExpL(c5LogL(aV+1)+c5LogL(bV+1)+1);
+END;
+
+// C5Tables: the tables of ISO/IEC 18004 for versions 1 to 20. For
+// each level (L, M, Q, H) in turn: the check words in one block, and
+// the number of blocks. Then the 32 format words: the level and the
+// mask in 5 bits, 10 check bits from the polynomial 10100110111, and
+// the whole word XORed with 101010000010010.
+C5Tables()
+BEGIN
+  LOCAL lvV, kV, dV, rV, ii, fbL;
+  c5EcwL:={7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,
+   10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,
+   13,22,18,26,18,24,18,22,20,24,28,26,24,20,30,24,28,28,26,30,
+   17,28,22,16,22,28,26,26,24,28,24,28,22,24,24,30,28,28,26,28};
+  c5NblL:={1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,
+   1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,
+   1,1,2,2,4,4,6,6,8,8,8,10,12,16,12,17,16,18,21,20,
+   1,1,2,4,4,4,5,6,8,8,11,11,16,16,18,16,19,21,25,25};
+  // the two bits each level is written with: L 01, M 00, Q 11, H 10
+  fbL:={1,0,3,2};
+  c5FmtWL:={};
+  FOR lvV FROM 0 TO 3 DO
+    FOR kV FROM 0 TO 7 DO
+      dV:=fbL(lvV+1)*8+kV;
+      rV:=dV;
+      FOR ii FROM 1 TO 10 DO
+        rV:=rV*2;
+        IF rV>=1024 THEN rV:=BITXOR(rV,1335); END;
+      END;
+      c5FmtWL(lvV*8+kV+1):=BITXOR(dV*1024+rV,21522);
+    END;
+  END;
+  // the 21 amounts of damage, in hundredths of a percent: from 0.1%
+  // to 31.6%, each about a third larger than the one before
+  c5LadL:={10,13,18,24,32,42,56,75,100,133,178,237,316,422,562,750,1000,1334,1778,2371,3162};
+  RETURN 1;
+END;
+
+// C5Ecw, C5Nbl: one entry of each table.
+C5Ecw(vV, lvV)
+BEGIN
+  RETURN c5EcwL(lvV*20+vV);
+END;
+
+C5Nbl(vV, lvV)
+BEGIN
+  RETURN c5NblL(lvV*20+vV);
+END;
+
+// C5VerWord: the 18 bits that give the version (7 and up): the
+// version in 6 bits and 12 check bits from the polynomial
+// 1111100100101.
+C5VerWord(vV)
+BEGIN
+  LOCAL rV, ii;
+  rV:=vV;
+  FOR ii FROM 1 TO 12 DO
+    rV:=rV*2;
+    IF rV>=4096 THEN rV:=BITXOR(rV,7973); END;
+  END;
+  RETURN vV*4096+rV;
+END;
+
+// C5Raw: how many squares of a code of version vV carry words.
+C5Raw(vV)
+BEGIN
+  LOCAL rV, na;
+  rV:=(16*vV+128)*vV+64;
+  IF vV>=2 THEN
+    na:=IP(vV/7)+2;
+    rV:=rV-((25*na-10)*na-55);
+    IF vV>=7 THEN rV:=rV-36; END;
+  END;
+  RETURN rV;
+END;
+
+// C5Cap: the data words a code holds, after its check words.
+C5Cap(vV, lvV)
+BEGIN
+  RETURN IP(C5Raw(vV)/8)-C5Ecw(vV,lvV)*C5Nbl(vV,lvV);
+END;
+
+// C5SegLen: the bits the link (as bytes) and the digits (three to
+// every 10 bits) take in a code of version vV, with the 4 bits that
+// name each kind and the count that follows them.
+C5SegLen(nLink, nDig, vV)
+BEGIN
+  LOCAL cb, cn, nBits, rem3;
+  cb:=8; cn:=10;
+  IF vV>=10 THEN cb:=16; cn:=12; END;
+  nBits:=0;
+  IF nLink>0 THEN nBits:=nBits+4+cb+8*nLink; END;
+  IF nDig>0 THEN
+    rem3:=nDig MOD 3;
+    nBits:=nBits+4+cn+10*IP(nDig/3);
+    IF rem3==1 THEN nBits:=nBits+4; END;
+    IF rem3==2 THEN nBits:=nBits+7; END;
+  END;
+  RETURN nBits;
+END;
+
+// C5VerFor: the smallest version (1 to 20) that holds the link and
+// the envelope at level lvV; 0 when none does.
+C5VerFor(lvV)
+BEGIN
+  LOCAL vV, nL, nD;
+  nL:=DIM(C5_Link); nD:=DIM(C5_Digits);
+  FOR vV FROM 1 TO 20 DO
+    IF C5SegLen(nL,nD,vV)<=8*C5Cap(vV,lvV) THEN RETURN vV; END;
+  END;
+  RETURN 0;
+END;
+
+// C5Align: where the small square targets sit, along each side.
+C5Align(vV)
+BEGIN
+  LOCAL na, st, outL, ii, nn;
+  IF vV<2 THEN RETURN {}; END;
+  nn:=17+4*vV;
+  na:=IP(vV/7)+2;
+  st:=CEILING((4*vV+4)/(2*na-2))*2;
+  outL:=MAKELIST(0,ii,1,na,1);
+  outL(1):=6;
+  FOR ii FROM 2 TO na DO
+    outL(ii):=nn-7-(na-ii)*st;
+  END;
+  RETURN outL;
+END;
+
+// C5Plan: how the words of a code of version vV at level lvV are cut
+// into blocks. Blocks are all the same length but for one word: the
+// longer ones come last. Each block has c5EC check words.
+C5Plan(vV, lvV)
+BEGIN
+  LOCAL bb, totV;
+  c5Ver:=vV; c5Lv:=lvV;
+  c5NB:=C5Nbl(vV,lvV);
+  c5EC:=C5Ecw(vV,lvV);
+  totV:=IP(C5Raw(vV)/8);
+  c5NW:=totV;
+  c5ShortLen:=IP(totV/c5NB)-c5EC;
+  c5NShort:=c5NB-(totV MOD c5NB);
+  c5BlkD:={}; c5BlkOff:={};
+  FOR bb FROM 1 TO c5NB DO
+    c5BlkD(bb):=c5ShortLen;
+    IF bb>c5NShort THEN c5BlkD(bb):=c5ShortLen+1; END;
+    c5BlkOff(bb):=0;
+    IF bb>1 THEN c5BlkOff(bb):=c5BlkOff(bb-1)+c5BlkD(bb-1); END;
+  END;
+  RETURN c5NB;
+END;
+
+// ---------------------------------------------------------------
+// The data words: the link as bytes, the envelope as digits, a short
+// end mark, and filler.
+
+// C5Put: cntV bits of vV, highest first, onto the words being made.
+C5Put(vV, cntV)
+BEGIN
+  LOCAL ii;
+  FOR ii FROM cntV-1 DOWNTO 0 DO
+    c5AccV:=c5AccV*2+(IP(vV/2^ii) MOD 2);
+    c5AccN:=c5AccN+1;
+    IF c5AccN==8 THEN
+      c5DataL(SIZE(c5DataL)+1):=c5AccV;
+      c5AccV:=0; c5AccN:=0;
+    END;
+  END;
+END;
+
+// C5Used: the bits put so far.
+C5Used()
+BEGIN
+  RETURN 8*SIZE(c5DataL)+c5AccN;
+END;
+
+// C5DataWords: the data words of the code of version c5Ver at level
+// c5Lv. c5Mark1 is the bit where the link ends, c5Mark2 where the
+// digits end.
+C5DataWords()
+BEGIN
+  LOCAL cb, cn, cdL, ii, nD, partS;
+  LOCAL capV, kk, padV;
+  c5DataL:={}; c5AccV:=0; c5AccN:=0;
+  cb:=8; cn:=10;
+  IF c5Ver>=10 THEN cb:=16; cn:=12; END;
+  cdL:=C5Codes(C5_Link);
+  C5Put(4,4);
+  C5Put(SIZE(cdL),cb);
+  FOR ii FROM 1 TO SIZE(cdL) DO C5Put(cdL(ii),8); END;
+  c5Mark1:=C5Used();
+  nD:=DIM(C5_Digits);
+  C5Put(1,4);
+  C5Put(nD,cn);
+  ii:=1;
+  WHILE ii<=nD DO
+    partS:=MID(C5_Digits,ii,MIN(3,nD-ii+1));
+    IF DIM(partS)==3 THEN C5Put(C5Num(partS),10); END;
+    IF DIM(partS)==2 THEN C5Put(C5Num(partS),7); END;
+    IF DIM(partS)==1 THEN C5Put(C5Num(partS),4); END;
+    ii:=ii+3;
+  END;
+  c5Mark2:=C5Used();
+  capV:=8*C5Cap(c5Ver,c5Lv);
+  kk:=MIN(4,capV-C5Used());
+  IF kk>0 THEN C5Put(0,kk); END;
+  WHILE c5AccN>0 DO C5Put(0,1); END;
+  padV:=236;
+  WHILE SIZE(c5DataL)<capV/8 DO
+    c5DataL(SIZE(c5DataL)+1):=padV;
+    padV:=BITXOR(padV,253);
+  END;
+  RETURN SIZE(c5DataL);
+END;
+
+// C5Class: what data word number wV (from 1) carries: 1 the link,
+// 2 the digits, 3 the end mark and filler.
+C5Class(wV)
+BEGIN
+  IF 8*(wV-1)<c5Mark1 THEN RETURN 1; END;
+  IF 8*(wV-1)<c5Mark2 THEN RETURN 2; END;
+  RETURN 3;
+END;
+
+// ---------------------------------------------------------------
+// Check words (Reed and Solomon). A block's data words are read as a
+// polynomial, first word highest. The check words are the remainder
+// after dividing by the generator (x-1)(x-2)(x-2^2)...(x-2^(e-1)).
+
+// C5Gen: the generator for eV check words, kept as the logs of its
+// coefficients after the leading 1.
+C5Gen(eV)
+BEGIN
+  LOCAL gL, nL, ii, jj, nG;
+  IF c5GenE==eV THEN RETURN 1; END;
+  gL:={1};
+  FOR ii FROM 0 TO eV-1 DO
+    nG:=SIZE(gL);
+    nL:=MAKELIST(0,jj,1,nG+1,1);
+    FOR jj FROM 1 TO nG DO
+      nL(jj):=BITXOR(nL(jj),gL(jj));
+      IF gL(jj)<>0 THEN nL(jj+1):=BITXOR(nL(jj+1),c5ExpL(c5LogL(gL(jj)+1)+ii+1)); END;
+    END;
+    gL:=nL;
+  END;
+  c5GenLg:=MAKELIST(0,jj,1,eV,1);
+  FOR jj FROM 1 TO eV DO
+    // (no coefficient of these generators is 0)
+    c5GenLg(jj):=c5LogL(gL(jj+1)+1);
+  END;
+  c5GenE:=eV;
+  RETURN 1;
+END;
+
+// C5Rem: the check words of one block of data words: long division,
+// one word at a time.
+C5Rem(dataL)
+BEGIN
+  LOCAL rL, ii, jj, fV, lf, eV;
+  eV:=c5GenE;
+  rL:=MAKELIST(0,jj,1,eV,1);
+  FOR ii FROM 1 TO SIZE(dataL) DO
+    fV:=BITXOR(dataL(ii),rL(1));
+    IF fV==0 THEN
+      FOR jj FROM 1 TO eV-1 DO rL(jj):=rL(jj+1); END;
+      rL(eV):=0;
+    ELSE
+      lf:=c5LogL(fV+1)+1;
+      FOR jj FROM 1 TO eV-1 DO
+        rL(jj):=BITXOR(rL(jj+1),c5ExpL(c5GenLg(jj)+lf));
+      END;
+      rL(eV):=c5ExpL(c5GenLg(eV)+lf);
+    END;
+  END;
+  RETURN rL;
+END;
+
+// C5Blocks: each block with its check words, and then every word in
+// the order it is placed: the first data word of each block, then the
+// second of each, and so on, then the check words the same way.
+// c5WbL and c5WpL say which block each placed word is from, and its
+// place in that block.
+C5Blocks()
+BEGIN
+  LOCAL bb, ii, blkL, maxD, wN, partL;
+  C5Gen(c5EC);
+  c5BlkFL:={};
+  maxD:=0;
+  FOR bb FROM 1 TO c5NB DO
+    partL:=MAKELIST(c5DataL(c5BlkOff(bb)+ii),ii,1,c5BlkD(bb),1);
+    c5BlkFL(bb):=CONCAT(partL,C5Rem(partL));
+    maxD:=MAX(maxD,c5BlkD(bb));
+  END;
+  c5StreamL:={}; c5WbL:={}; c5WpL:={};
+  wN:=0;
+  FOR ii FROM 1 TO maxD DO
+    FOR bb FROM 1 TO c5NB DO
+      IF ii<=c5BlkD(bb) THEN
+        wN:=wN+1;
+        blkL:=c5BlkFL(bb);
+        c5StreamL(wN):=blkL(ii);
+        c5WbL(wN):=bb; c5WpL(wN):=ii;
+      END;
+    END;
+  END;
+  FOR ii FROM 1 TO c5EC DO
+    FOR bb FROM 1 TO c5NB DO
+      wN:=wN+1;
+      blkL:=c5BlkFL(bb);
+      c5StreamL(wN):=blkL(c5BlkD(bb)+ii);
+      c5WbL(wN):=bb; c5WpL(wN):=c5BlkD(bb)+ii;
+    END;
+  END;
+  RETURN wN;
+END;
+
+// ---------------------------------------------------------------
+// The squares. A code of version v has 17+4v squares a side. They are
+// kept in one list, row after row: the square in row r and column c
+// (both counted from 0) is number r*n+c+1.
+// c5FnL says what each square is for: 0 a word, 1 a corner target,
+// 2 the timing lines, 3 a small target, 4 the format, 5 the version,
+// 6 the one square that is always dark. c5BaseL holds the colours of
+// those fixed squares (1 dark, 0 light).
+
+// C5FmtPlaces: the squares of the 15 format bits, bit 0 first: the
+// copy beside the top left corner, then the copy split between the
+// other two corners.
+C5FmtPlaces(nn)
+BEGIN
+  LOCAL outL, ii;
+  outL:=MAKELIST(0,ii,1,30,1);
+  FOR ii FROM 0 TO 5 DO outL(ii+1):=ii*nn+9; END;
+  outL(7):=7*nn+9;
+  outL(8):=8*nn+9;
+  outL(9):=8*nn+8;
+  FOR ii FROM 9 TO 14 DO outL(ii+1):=8*nn+15-ii; END;
+  FOR ii FROM 0 TO 7 DO outL(16+ii):=9*nn-ii; END;
+  FOR ii FROM 8 TO 14 DO outL(16+ii):=(nn-15+ii)*nn+9; END;
+  RETURN outL;
+END;
+
+// C5VerPlaces: the squares of the 18 version bits, both copies.
+C5VerPlaces(nn)
+BEGIN
+  LOCAL outL, ii;
+  outL:=MAKELIST(0,ii,1,36,1);
+  FOR ii FROM 0 TO 17 DO
+    outL(ii+1):=IP(ii/3)*nn+nn-10+(ii MOD 3);
+    outL(ii+19):=(nn-11+(ii MOD 3))*nn+IP(ii/3)+1;
+  END;
+  RETURN outL;
+END;
+
+// C5Squares: the fixed parts of a code of version vV.
+C5Squares(vV)
+BEGIN
+  LOCAL nn, ii, rr, cc, fk, cr;
+  LOCAL cn, dist, pV, alL, na, aa;
+  LOCAL bb, skip, plL;
+  nn:=17+4*vV;
+  c5N:=nn;
+  c5FnL:=MAKELIST(0,ii,1,nn*nn,1);
+  c5BaseL:=c5FnL;
+  // the timing lines: dark and light by turns along row 6 and column 6
+  FOR ii FROM 0 TO nn-1 DO
+    c5FnL(6*nn+ii+1):=2; c5FnL(ii*nn+7):=2;
+    c5BaseL(6*nn+ii+1):=1-(ii MOD 2); c5BaseL(ii*nn+7):=1-(ii MOD 2);
+  END;
+  // the three corner targets, each with a light strip around it
+  FOR fk FROM 1 TO 3 DO
+    cr:=3; cn:=3;
+    IF fk==2 THEN cn:=nn-4; END;
+    IF fk==3 THEN cr:=nn-4; END;
+    FOR rr FROM cr-4 TO cr+4 DO
+      IF rr>=0 AND rr<nn THEN
+        FOR cc FROM cn-4 TO cn+4 DO
+          IF cc>=0 AND cc<nn THEN
+            dist:=MAX(ABS(rr-cr),ABS(cc-cn));
+            pV:=rr*nn+cc+1;
+            c5FnL(pV):=1;
+            c5BaseL(pV):=1;
+            IF dist==2 OR dist==4 THEN c5BaseL(pV):=0; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  // the small targets, but not where they would land on a corner
+  alL:=C5Align(vV);
+  na:=SIZE(alL);
+  FOR aa FROM 1 TO na DO
+    FOR bb FROM 1 TO na DO
+      skip:=0;
+      IF aa==1 AND bb==1 THEN skip:=1; END;
+      IF aa==1 AND bb==na THEN skip:=1; END;
+      IF aa==na AND bb==1 THEN skip:=1; END;
+      IF skip==0 THEN
+        FOR rr FROM alL(aa)-2 TO alL(aa)+2 DO
+          FOR cc FROM alL(bb)-2 TO alL(bb)+2 DO
+            pV:=rr*nn+cc+1;
+            c5FnL(pV):=3;
+            c5BaseL(pV):=1;
+            IF MAX(ABS(rr-alL(aa)),ABS(cc-alL(bb)))==1 THEN c5BaseL(pV):=0; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  plL:=C5FmtPlaces(nn);
+  FOR ii FROM 1 TO 30 DO
+    c5FnL(plL(ii)):=4; c5BaseL(plL(ii)):=0;
+  END;
+  pV:=(nn-8)*nn+9;
+  c5FnL(pV):=6; c5BaseL(pV):=1;
+  IF vV>=7 THEN
+    plL:=C5VerPlaces(nn);
+    FOR ii FROM 1 TO 36 DO
+      c5FnL(plL(ii)):=5; c5BaseL(plL(ii)):=0;
+    END;
+  END;
+  RETURN nn;
+END;
+
+// C5Order: the squares that carry words, in the order they are
+// filled: a path two squares wide that starts at the bottom right
+// corner and runs up, then down, then up, stepping over column 6.
+// c5SqFor gives each square its place on the path (0: not on it).
+C5Order()
+BEGIN
+  LOCAL nn, rt, upV, tt, rr, pV;
+  LOCAL nO;
+  nn:=c5N;
+  c5OrdL:={}; nO:=0;
+  c5SqFor:=MAKELIST(0,tt,1,nn*nn,1);
+  rt:=nn-1; upV:=1;
+  WHILE rt>=1 DO
+    IF rt==6 THEN rt:=5; END;
+    FOR tt FROM 0 TO nn-1 DO
+      rr:=tt;
+      IF upV==1 THEN rr:=nn-1-tt; END;
+      pV:=rr*nn+rt+1;
+      IF c5FnL(pV)==0 THEN nO:=nO+1; c5OrdL(nO):=pV; c5SqFor(pV):=nO; END;
+      IF c5FnL(pV-1)==0 THEN nO:=nO+1; c5OrdL(nO):=pV-1; c5SqFor(pV-1):=nO; END;
+    END;
+    upV:=1-upV;
+    rt:=rt-2;
+  END;
+  RETURN nO;
+END;
+
+// C5PlainBits: the bits of every placed word, highest bit first, in
+// path order. Squares left over after the last word stay 0.
+C5PlainBits()
+BEGIN
+  LOCAL ii, wV, bb;
+  c5PlainL:=MAKELIST(0,ii,1,SIZE(c5OrdL),1);
+  FOR ii FROM 1 TO SIZE(c5StreamL) DO
+    wV:=c5StreamL(ii);
+    FOR bb FROM 7 DOWNTO 0 DO
+      c5PlainL(8*ii-bb):=IP(wV/2^bb) MOD 2;
+    END;
+  END;
+  RETURN 1;
+END;
+
+// C5MaskAt: 1 when mask kV turns over the square in row rr, column
+// cc (both from 0).
+C5MaskAt(kV, rr, cc)
+BEGIN
+  IF kV==0 THEN RETURN ((rr+cc) MOD 2)==0; END;
+  IF kV==1 THEN RETURN (rr MOD 2)==0; END;
+  IF kV==2 THEN RETURN (cc MOD 3)==0; END;
+  IF kV==3 THEN RETURN ((rr+cc) MOD 3)==0; END;
+  IF kV==4 THEN RETURN ((IP(rr/2)+IP(cc/3)) MOD 2)==0; END;
+  IF kV==5 THEN RETURN (((rr*cc) MOD 2)+((rr*cc) MOD 3))==0; END;
+  IF kV==6 THEN RETURN ((((rr*cc) MOD 2)+((rr*cc) MOD 3)) MOD 2)==0; END;
+  RETURN ((((rr+cc) MOD 2)+((rr*cc) MOD 3)) MOD 2)==0;
+END;
+
+// C5Finish: the whole code under mask kV: the fixed parts, the words
+// with the mask laid over them, and the format and version bits.
+C5Finish(kV)
+BEGIN
+  LOCAL mL, ii, pV, bV, nn, fw;
+  LOCAL plL, vw;
+  nn:=c5N;
+  mL:=c5BaseL;
+  FOR ii FROM 1 TO SIZE(c5OrdL) DO
+    pV:=c5OrdL(ii)-1;
+    bV:=c5PlainL(ii);
+    IF C5MaskAt(kV,IP(pV/nn),pV MOD nn) THEN bV:=1-bV; END;
+    mL(pV+1):=bV;
+  END;
+  fw:=c5FmtWL(c5Lv*8+kV+1);
+  plL:=C5FmtPlaces(nn);
+  FOR ii FROM 0 TO 29 DO
+    mL(plL(ii+1)):=IP(fw/2^(ii MOD 15)) MOD 2;
+  END;
+  IF c5Ver>=7 THEN
+    vw:=C5VerWord(c5Ver);
+    plL:=C5VerPlaces(nn);
+    FOR ii FROM 0 TO 35 DO
+      mL(plL(ii+1)):=IP(vw/2^(ii MOD 18)) MOD 2;
+    END;
+  END;
+  RETURN mL;
+END;
+
+// ---------------------------------------------------------------
+// Scoring a mask, as the standard does: a mask is good when the code
+// has few long runs of one colour, few 2 x 2 blocks of one colour,
+// nothing that looks like a corner target (dark and light runs in the
+// ratio 1:1:3:1:1 with light beside them), and about as many dark
+// squares as light. The lowest score wins.
+
+// C5Hist: puts a run into the history of the last seven runs. The
+// first run of a line has the light border outside the code added.
+C5Hist(runV)
+BEGIN
+  IF c5H0==0 THEN runV:=runV+c5N; END;
+  c5H6:=c5H5; c5H5:=c5H4; c5H4:=c5H3;
+  c5H3:=c5H2; c5H2:=c5H1; c5H1:=c5H0;
+  c5H0:=runV;
+  RETURN 1;
+END;
+
+// C5Pats: how many false corner targets the last seven runs make.
+C5Pats()
+BEGIN
+  LOCAL hV, cnt;
+  hV:=c5H1; cnt:=0;
+  IF hV>0 AND c5H2==hV AND c5H3==3*hV AND c5H4==hV AND c5H5==hV THEN
+    IF c5H0>=4*hV AND c5H6>=hV THEN cnt:=cnt+1; END;
+    IF c5H6>=4*hV AND c5H0>=hV THEN cnt:=cnt+1; END;
+  END;
+  RETURN cnt;
+END;
+
+// C5LineScore: one row (stepV 1) or column (stepV n) of the code in
+// c5ModL, from square firstV: {the score for long runs, the number of
+// false corner targets}.
+C5LineScore(firstV, stepV)
+BEGIN
+  LOCAL n1, n3, colr, runV, ii, vV;
+  n1:=0; n3:=0; colr:=0; runV:=0;
+  c5H0:=0; c5H1:=0; c5H2:=0; c5H3:=0;
+  c5H4:=0; c5H5:=0; c5H6:=0;
+  FOR ii FROM 0 TO c5N-1 DO
+    vV:=c5ModL(firstV+ii*stepV);
+    IF vV==colr THEN
+      runV:=runV+1;
+      IF runV==5 THEN n1:=n1+3; END;
+      IF runV>5 THEN n1:=n1+1; END;
+    ELSE
+      C5Hist(runV);
+      IF colr==0 THEN n3:=n3+C5Pats(); END;
+      colr:=vV; runV:=1;
+    END;
+  END;
+  IF colr==1 THEN
+    C5Hist(runV);
+    runV:=0;
+  END;
+  C5Hist(runV+c5N);
+  n3:=n3+C5Pats();
+  RETURN {n1,n3};
+END;
+
+// C5Penalty: the four parts of the score of the code in c5ModL:
+// {long runs, 2 x 2 blocks, false corner targets, balance}.
+C5Penalty()
+BEGIN
+  LOCAL nn, n1, n2, n3, aa, bb;
+  LOCAL sL, pV, xV, dark, kk, tot;
+  nn:=c5N;
+  n1:=0; n2:=0; n3:=0;
+  FOR aa FROM 0 TO nn-1 DO
+    sL:=C5LineScore(aa*nn+1,1);
+    n1:=n1+sL(1); n3:=n3+sL(2);
+    sL:=C5LineScore(aa+1,nn);
+    n1:=n1+sL(1); n3:=n3+sL(2);
+  END;
+  dark:=0;
+  FOR aa FROM 0 TO nn-1 DO
+    FOR bb FROM 1 TO nn DO
+      pV:=aa*nn+bb;
+      xV:=c5ModL(pV);
+      dark:=dark+xV;
+      IF aa<nn-1 AND bb<nn THEN
+        IF xV==c5ModL(pV+1) AND xV==c5ModL(pV+nn) AND xV==c5ModL(pV+nn+1) THEN n2:=n2+3; END;
+      END;
+    END;
+  END;
+  tot:=nn*nn;
+  kk:=ABS(dark*20-tot*10);
+  kk:=IP((kk+tot-1)/tot)-1;
+  RETURN {n1,n2,40*n3,10*kk};
+END;
+
+// C5ScoreAll: PPL scores all eight masks. The 40 numbers go in
+// c5ScoreL (four parts and the total, for each mask); the answer is
+// the mask with the lowest total (the first of any tie).
+C5ScoreAll()
+BEGIN
+  LOCAL kk, sL, best, bestS, tot;
+  c5ScoreL:={};
+  best:=0; bestS:=-1;
+  FOR kk FROM 0 TO 7 DO
+    C5Note("PPL scores mask "+C5Dig(kk)+" of 0 to 7...");
+    c5ModL:=C5Finish(kk);
+    sL:=C5Penalty();
+    tot:=sL(1)+sL(2)+sL(3)+sL(4);
+    c5ScoreL:=CONCAT(c5ScoreL,CONCAT(sL,{tot}));
+    IF bestS<0 OR tot<bestS THEN bestS:=tot; best:=kk; END;
+  END;
+  RETURN best;
+END;
+
+// ---------------------------------------------------------------
+// Building the code. PPL makes the data words, the check words, the
+// fixed parts and the path. Python builds the whole code again by
+// itself, scores the eight masks and sends its squares back; PPL lays
+// the mask Python chose over its own words and compares the two codes
+// square by square. Without Python, PPL scores the masks itself.
+
+// C5PyRows: Python's squares, put together from its answers of kind
+// 3: {first row, then the rows packed 24 squares to a number}.
+C5PyRows()
+BEGIN
+  LOCAL per, kk, oneG, numL, r0, jj;
+  per:=IP((c5N+23)/24);
+  c5PyRowL:=MAKELIST(-1,jj,1,c5N*per,1);
+  FOR kk FROM 1 TO SIZE(c5GotL) DO
+    oneG:=c5GotL(kk);
+    IF oneG(1)==3 THEN
+      numL:=oneG(2);
+      r0:=numL(1);
+      FOR jj FROM 2 TO SIZE(numL) DO
+        IF r0*per+jj-1<=SIZE(c5PyRowL) THEN c5PyRowL(r0*per+jj-1):=numL(jj); END;
+      END;
+    END;
+  END;
+  RETURN per;
+END;
+
+// C5Pack: a code's squares, each row packed 24 squares to a number,
+// first square highest (as Python packs them).
+C5Pack(mL)
+BEGIN
+  LOCAL outL, rr, jj, lnV, vV, ii;
+  LOCAL nn;
+  LOCAL per;
+  nn:=c5N;
+  per:=IP((nn+23)/24);
+  outL:=MAKELIST(0,ii,1,nn*per,1);
+  FOR rr FROM 0 TO nn-1 DO
+    FOR jj FROM 0 TO per-1 DO
+      lnV:=MIN(24,nn-24*jj);
+      vV:=0;
+      FOR ii FROM 0 TO lnV-1 DO
+        vV:=vV*2+mL(rr*nn+24*jj+ii+1);
+      END;
+      outL(rr*per+jj+1):=vV;
+    END;
+  END;
+  RETURN outL;
+END;
+
+// C5Differ: how many squares of the code in c5ModL differ from
+// Python's (all of them when a row is missing).
+C5Differ()
+BEGIN
+  LOCAL myL, bad, ii;
+  myL:=C5Pack(c5ModL);
+  IF SIZE(myL)<>SIZE(c5PyRowL) THEN RETURN c5N*c5N; END;
+  bad:=0;
+  FOR ii FROM 1 TO SIZE(myL) DO
+    IF c5PyRowL(ii)<0 THEN RETURN c5N*c5N; END;
+    IF myL(ii)<>c5PyRowL(ii) THEN bad:=bad+C5Ones(BITXOR(myL(ii),c5PyRowL(ii))); END;
+  END;
+  RETURN bad;
+END;
+
+// C5Ones: how many 1 bits a whole number has.
+C5Ones(xV)
+BEGIN
+  LOCAL cnt;
+  cnt:=0;
+  WHILE xV>0 DO
+    cnt:=cnt+(xV MOD 2);
+    xV:=IP(xV/2);
+  END;
+  RETURN cnt;
+END;
+
+// C5Build: builds the code of the envelope at level lvV. Returns 1
+// when it was built, 0 when the envelope does not fit in version 20.
+C5Build(lvV)
+BEGIN
+  LOCAL vV, t0, oneG, numL, kk, okPy;
+  vV:=C5VerFor(lvV);
+  IF vV==0 THEN
+    c5Ver:=0; c5Lv:=lvV;
+    c5BuiltFor:=C5_Digits+"|"+C5Dig(lvV);
+    RETURN 0;
+  END;
+  t0:=TICKS;
+  C5Note("PPL makes the words and the check words...");
+  C5Plan(vV,lvV);
+  C5DataWords();
+  C5Blocks();
+  C5Note("PPL lays out the squares and the path...");
+  C5Squares(vV);
+  C5Order();
+  C5PlainBits();
+  c5PplMs:=TICKS-t0;
+  // Python builds it again, by itself
+  C5Note("Python builds the same code by itself...");
+  okPy:=0; c5PyMs:=0; c5Agree:=-1;
+  IF C5RunPy("1 "+C5Dig(lvV))>0 THEN
+    oneG:=c5GotL(1);
+    numL:=oneG(2);
+    IF oneG(1)==1 AND SIZE(numL)>=4 THEN
+      IF numL(1)==vV AND numL(2)==c5N THEN
+        okPy:=1;
+        c5Mask:=numL(3);
+        c5PyMs:=numL(4);
+      END;
+    END;
+  END;
+  IF okPy==1 THEN
+    c5ScoreL:={};
+    FOR kk FROM 1 TO SIZE(c5GotL) DO
+      oneG:=c5GotL(kk);
+      IF oneG(1)==2 THEN c5ScoreL:=oneG(2); END;
+    END;
+    t0:=TICKS;
+    c5ModL:=C5Finish(c5Mask);
+    c5PplMs:=c5PplMs+TICKS-t0;
+    C5PyRows();
+    c5Agree:=0;
+    IF C5Differ()==0 THEN c5Agree:=1; END;
+    c5ByWhom:=2;
+  ELSE
+    t0:=TICKS;
+    c5Mask:=C5ScoreAll();
+    c5ModL:=C5Finish(c5Mask);
+    c5PplMs:=c5PplMs+TICKS-t0;
+    c5ByWhom:=1;
+  END;
+  c5Pix:=C5PixFor(c5N);
+  C5_Code:={c5Ver,c5N,c5Lv,c5Mask,C5MaskScore(c5Mask)};
+  c5BuiltFor:=C5_Digits+"|"+C5Dig(lvV);
+  c5DamL:={}; c5HitL:={}; c5NHit:=0; c5ReadL:={}; c5FixL:={};
+  RETURN 1;
+END;
+
+// C5MaskScore: the total score of mask kV (-1 if none is known).
+C5MaskScore(kV)
+BEGIN
+  IF SIZE(c5ScoreL)<5*kV+5 THEN RETURN -1; END;
+  RETURN c5ScoreL(5*kV+5);
+END;
+
+// C5PixFor: screen points for one square of a code of nn squares a
+// side, so that it fits the screen's 240 rows with a light border of
+// four squares all round (at most 6, and 0 when it cannot fit).
+C5PixFor(nn)
+BEGIN
+  LOCAL px;
+  px:=IP(240/(nn+8));
+  IF px<2 THEN RETURN 0; END;
+  RETURN MIN(6,px);
+END;
+
+// C5Ensure: makes the envelope and builds its code when either is out
+// of date. Returns 1 when there is a code to show.
+C5Ensure()
+BEGIN
+  C5Envelope();
+  IF c5BuiltFor<>C5_Digits+"|"+C5Dig(c5Lv) THEN
+    C5Busy("Building the code...");
+    C5Build(c5Lv);
+  END;
+  IF c5Ver==0 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Reading a code back, from its squares alone, and putting it right.
+
+// C5Syn: the syndromes of a block: the block read as a polynomial
+// (first word highest) at 2^0, 2^1, ..., 2^(e-1). All are 0 when no
+// word is wrong.
+C5Syn(blkL, eV)
+BEGIN
+  LOCAL synL, jj, yV, ii, nB;
+  nB:=SIZE(blkL);
+  synL:=MAKELIST(0,jj,1,eV,1);
+  FOR jj FROM 0 TO eV-1 DO
+    yV:=0;
+    FOR ii FROM 1 TO nB DO
+      IF yV<>0 THEN yV:=c5ExpL(c5LogL(yV+1)+jj+1); END;
+      yV:=BITXOR(yV,blkL(ii));
+    END;
+    synL(jj+1):=yV;
+  END;
+  RETURN synL;
+END;
+
+// C5AllZero: 1 when every number in a list is 0.
+C5AllZero(numL)
+BEGIN
+  LOCAL kk;
+  FOR kk FROM 1 TO SIZE(numL) DO
+    IF numL(kk)<>0 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C5LogDiv: the log of aV/bV, from 0 to 254.
+C5LogDiv(aV, bV)
+BEGIN
+  LOCAL lgV;
+  lgV:=c5LogL(aV+1)-c5LogL(bV+1);
+  IF lgV<0 THEN lgV:=lgV+255; END;
+  RETURN lgV;
+END;
+
+// C5Fix: puts one block right, by Berlekamp and Massey's method. The
+// syndromes give the shortest rule (the locator) that explains them;
+// its roots, found by trying every place (Chien's search), say which
+// words are wrong, and Forney's formula says by how much. Returns
+// {how many words were wrong, the block put right}, or {-1, the block
+// as it came} when more words are wrong than half the check words.
+C5Fix(blkL, eV)
+BEGIN
+  LOCAL nB, synL, cL, bL, tL, lV;
+  LOCAL mm, bbV, ii, jj, dV, lc;
+  LOCAL hasT, omL, accV, fixL, dg, xiV;
+  LOCAL denV, numV, kk, mx;
+  nB:=SIZE(blkL);
+  synL:=C5Syn(blkL,eV);
+  IF C5AllZero(synL)==1 THEN RETURN {0,blkL}; END;
+  cL:=MAKELIST(0,jj,1,eV+1,1);
+  bL:=cL;
+  cL(1):=1; bL(1):=1;
+  lV:=0; mm:=1; bbV:=1;
+  FOR ii FROM 0 TO eV-1 DO
+    dV:=synL(ii+1);
+    FOR jj FROM 1 TO lV DO
+      IF cL(jj+1)<>0 AND synL(ii-jj+1)<>0 THEN
+        dV:=BITXOR(dV,c5ExpL(c5LogL(cL(jj+1)+1)+c5LogL(synL(ii-jj+1)+1)+1));
+      END;
+    END;
+    IF dV==0 THEN
+      mm:=mm+1;
+    ELSE
+      lc:=C5LogDiv(dV,bbV);
+      hasT:=0;
+      IF 2*lV<=ii THEN tL:=cL; hasT:=1; END;
+      FOR jj FROM 0 TO eV-mm DO
+        IF bL(jj+1)<>0 THEN
+          cL(jj+mm+1):=BITXOR(cL(jj+mm+1),c5ExpL(c5LogL(bL(jj+1)+1)+lc+1));
+        END;
+      END;
+      IF hasT==1 THEN
+        lV:=ii+1-lV; bL:=tL; bbV:=dV; mm:=1;
+      ELSE
+        mm:=mm+1;
+      END;
+    END;
+  END;
+  IF lV>IP(eV/2) THEN RETURN {-1,blkL}; END;
+  // the evaluator: the syndromes times the locator, cut short
+  omL:=MAKELIST(0,jj,1,lV,1);
+  FOR ii FROM 0 TO lV-1 DO
+    accV:=0;
+    FOR jj FROM 0 TO ii DO
+      IF cL(jj+1)<>0 AND synL(ii-jj+1)<>0 THEN
+        accV:=BITXOR(accV,c5ExpL(c5LogL(cL(jj+1)+1)+c5LogL(synL(ii-jj+1)+1)+1));
+      END;
+    END;
+    omL(ii+1):=accV;
+  END;
+  fixL:={};
+  FOR ii FROM 0 TO nB-1 DO
+    dg:=(nB-1-ii) MOD 255;
+    xiV:=(255-dg) MOD 255;
+    accV:=0;
+    FOR jj FROM 0 TO lV DO
+      IF cL(jj+1)<>0 THEN
+        accV:=BITXOR(accV,c5ExpL(((c5LogL(cL(jj+1)+1)+xiV*jj) MOD 255)+1));
+      END;
+    END;
+    IF accV==0 THEN
+      denV:=0;
+      FOR jj FROM 1 TO lV STEP 2 DO
+        IF cL(jj+1)<>0 THEN
+          denV:=BITXOR(denV,c5ExpL(((c5LogL(cL(jj+1)+1)+xiV*(jj-1)) MOD 255)+1));
+        END;
+      END;
+      numV:=0;
+      FOR jj FROM 0 TO lV-1 DO
+        IF omL(jj+1)<>0 THEN
+          numV:=BITXOR(numV,c5ExpL(((c5LogL(omL(jj+1)+1)+xiV*jj) MOD 255)+1));
+        END;
+      END;
+      IF denV==0 OR numV==0 THEN RETURN {-1,blkL}; END;
+      mx:=(C5LogDiv(numV,denV)+dg) MOD 255;
+      fixL:=CONCAT(fixL,{ii+1,c5ExpL(mx+1)});
+    END;
+  END;
+  IF SIZE(fixL)<>2*lV THEN RETURN {-1,blkL}; END;
+  tL:=blkL;
+  FOR kk FROM 1 TO lV DO
+    tL(fixL(2*kk-1)):=BITXOR(tL(fixL(2*kk-1)),fixL(2*kk));
+  END;
+  IF C5AllZero(C5Syn(tL,eV))==0 THEN RETURN {-1,blkL}; END;
+  RETURN {lV,tL};
+END;
+
+// C5ReadFmt: the level and the mask, from the nearest of the 32
+// format words to either copy. Any two format words differ in at
+// least 7 of their 15 bits, so up to 3 wrong bits are put right.
+// Returns {level (-1 when neither copy is near enough), mask, bits
+// wrong}.
+C5ReadFmt(mL)
+BEGIN
+  LOCAL plL, best, blv, bk, cp, ii;
+  LOCAL got, idx, dist;
+  plL:=C5FmtPlaces(c5N);
+  best:=99; blv:=-1; bk:=0;
+  FOR cp FROM 0 TO 1 DO
+    got:=0;
+    FOR ii FROM 0 TO 14 DO
+      got:=got+mL(plL(15*cp+ii+1))*2^ii;
+    END;
+    FOR idx FROM 1 TO 32 DO
+      dist:=C5Ones(BITXOR(got,c5FmtWL(idx)));
+      IF dist<best THEN
+        best:=dist; blv:=IP((idx-1)/8); bk:=(idx-1) MOD 8;
+      END;
+    END;
+  END;
+  IF best>3 THEN RETURN {-1,0,best}; END;
+  RETURN {blv,bk,best};
+END;
+
+// C5Take: the next cntV bits of the words being read (-1 past the
+// end).
+C5Take(cntV)
+BEGIN
+  LOCAL vV, ii, pV, wV;
+  IF c5PrsP+cntV>8*SIZE(c5PrsL) THEN RETURN -1; END;
+  vV:=0;
+  FOR ii FROM 1 TO cntV DO
+    pV:=c5PrsP;
+    wV:=c5PrsL(IP(pV/8)+1);
+    vV:=vV*2+(IP(wV/2^(7-(pV MOD 8))) MOD 2);
+    c5PrsP:=pV+1;
+  END;
+  RETURN vV;
+END;
+
+// C5Parse: the data words back into the text they carry: {1, the
+// text}, or {0, ""} when they make no sense.
+C5Parse(dataL, vV)
+BEGIN
+  LOCAL cb, cn, txtS, modeV, cntV, xV;
+  LOCAL nb, cdL, ii, doneV;
+  c5PrsL:=dataL; c5PrsP:=0;
+  nb:=8*SIZE(dataL);
+  cb:=8; cn:=10;
+  IF vV>=10 THEN cb:=16; cn:=12; END;
+  txtS:=""; doneV:=0;
+  WHILE doneV==0 AND nb-c5PrsP>=4 DO
+    modeV:=C5Take(4);
+    IF modeV==0 THEN
+      doneV:=1;
+    ELSE
+      IF modeV==4 THEN
+        cntV:=C5Take(cb);
+        IF cntV<0 THEN RETURN {0,""}; END;
+        cdL:={};
+        FOR ii FROM 1 TO cntV DO
+          xV:=C5Take(8);
+          IF xV<0 THEN RETURN {0,""}; END;
+          cdL(ii):=xV;
+        END;
+        IF cntV>0 THEN txtS:=txtS+CHAR(cdL); END;
+      ELSE
+        IF modeV<>1 THEN RETURN {0,""}; END;
+        cntV:=C5Take(cn);
+        IF cntV<0 THEN RETURN {0,""}; END;
+        WHILE cntV>0 DO
+          IF cntV>=3 THEN
+            xV:=C5Take(10);
+            IF xV<0 OR xV>999 THEN RETURN {0,""}; END;
+            txtS:=txtS+C5ZFill(C5Dig(xV),3);
+            cntV:=cntV-3;
+          ELSE
+            IF cntV==2 THEN
+              xV:=C5Take(7);
+              IF xV<0 OR xV>99 THEN RETURN {0,""}; END;
+              txtS:=txtS+C5ZFill(C5Dig(xV),2);
+            ELSE
+              xV:=C5Take(4);
+              IF xV<0 OR xV>9 THEN RETURN {0,""}; END;
+              txtS:=txtS+C5Dig(xV);
+            END;
+            cntV:=0;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN {1,txtS};
+END;
+
+// C5ReadCode: reads the code mL from its squares alone and puts it
+// right where it can. Returns {1 read (0 not read, 2 read but not the
+// text that was put in), level, mask, format bits wrong, then for each
+// block the words that were wrong (-1: too many)}. c5FixL keeps, for
+// every placed word, 1 when it was put right.
+C5ReadCode(mL)
+BEGIN
+  LOCAL fmL, lvV, kV, nn, blocksL, ww;
+  LOCAL vV, ii, pV, bV, errL, good;
+  LOCAL dataL, bb, fxL, blkL, oldL, prL;
+  nn:=c5N;
+  c5FixL:=MAKELIST(0,ii,1,c5NW,1);
+  fmL:=C5ReadFmt(mL);
+  lvV:=fmL(1); kV:=fmL(2);
+  IF lvV<0 THEN RETURN {0,-1,0,fmL(3)}; END;
+  // (the damage in this Lab never touches the format squares, so the
+  // level and mask read back are always those the code was built with)
+  IF lvV<>c5Lv THEN RETURN {0,lvV,kV,fmL(3)}; END;
+  blocksL:={};
+  FOR bb FROM 1 TO c5NB DO
+    blocksL(bb):=MAKELIST(0,ii,1,c5BlkD(bb)+c5EC,1);
+  END;
+  FOR ww FROM 1 TO c5NW DO
+    vV:=0;
+    FOR ii FROM 1 TO 8 DO
+      pV:=c5OrdL(8*(ww-1)+ii)-1;
+      bV:=mL(pV+1);
+      IF C5MaskAt(kV,IP(pV/nn),pV MOD nn) THEN bV:=1-bV; END;
+      vV:=vV*2+bV;
+    END;
+    blkL:=blocksL(c5WbL(ww));
+    blkL(c5WpL(ww)):=vV;
+    blocksL(c5WbL(ww)):=blkL;
+  END;
+  errL:={}; good:=1; dataL:={};
+  FOR bb FROM 1 TO c5NB DO
+    oldL:=blocksL(bb);
+    fxL:=C5Fix(oldL,c5EC);
+    errL(bb):=fxL(1);
+    IF fxL(1)<0 THEN
+      good:=0;
+    ELSE
+      blkL:=fxL(2);
+      dataL:=CONCAT(dataL,MAKELIST(blkL(ii),ii,1,c5BlkD(bb),1));
+      blocksL(bb):=blkL;
+      IF fxL(1)>0 THEN
+        FOR ww FROM 1 TO c5NW DO
+          IF c5WbL(ww)==bb THEN
+            IF blkL(c5WpL(ww))<>oldL(c5WpL(ww)) THEN c5FixL(ww):=1; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  IF good==0 THEN RETURN CONCAT({0,lvV,kV,fmL(3)},errL); END;
+  prL:=C5Parse(dataL,c5Ver);
+  IF prL(1)==0 THEN RETURN CONCAT({0,lvV,kV,fmL(3)},errL); END;
+  IF prL(2)<>C5_Link+C5_Digits THEN RETURN CONCAT({2,lvV,kV,fmL(3)},errL); END;
+  RETURN CONCAT({1,lvV,kV,fmL(3)},errL);
+END;
+
+// ---------------------------------------------------------------
+// Damage. It falls only on the squares that carry words; the corner
+// targets, the timing lines and the format stay as they were, so
+// that what is tested is the check words alone. c5HitL holds a 1 for
+// every square on the path that has been turned over.
+
+// C5ClearDamage: no square turned over.
+C5ClearDamage()
+BEGIN
+  LOCAL ii;
+  c5HitL:=MAKELIST(0,ii,1,SIZE(c5OrdL),1);
+  c5NHit:=0;
+  c5ReadL:={}; c5FixL:={};
+  RETURN 1;
+END;
+
+// C5Turn: turns over the square at place iV on the path (it turns
+// back if it was turned already).
+C5Turn(iV)
+BEGIN
+  c5HitL(iV):=1-c5HitL(iV);
+  c5NHit:=c5NHit+2*c5HitL(iV)-1;
+  RETURN 1;
+END;
+
+// C5Damaged: the code as a reader would see it, with the turned
+// squares turned.
+C5Damaged()
+BEGIN
+  LOCAL mL, ii, pV;
+  mL:=c5ModL;
+  FOR ii FROM 1 TO SIZE(c5HitL) DO
+    IF c5HitL(ii)==1 THEN
+      pV:=c5OrdL(ii);
+      mL(pV):=1-mL(pV);
+    END;
+  END;
+  RETURN mL;
+END;
+
+// C5Snow: turns over cntV more squares, picked at random from those
+// not turned yet.
+C5Snow(cntV)
+BEGIN
+  LOCAL nO, kk, iV, tries;
+  nO:=SIZE(c5OrdL);
+  kk:=0; tries:=0;
+  WHILE kk<cntV AND c5NHit<nO AND tries<20*nO DO
+    tries:=tries+1;
+    iV:=RANDINT(1,nO);
+    IF c5HitL(iV)==0 THEN C5Turn(iV); kk:=kk+1; END;
+  END;
+  RETURN kk;
+END;
+
+// C5PatchKeys: the squares on the path sorted by how near they are to
+// the one at place cV: distance squared times 16,384 plus the place
+// (from 0), so that ties go to the square filled first.
+C5PatchKeys(cV)
+BEGIN
+  LOCAL nn, nO, kL, ii, pV, cr;
+  LOCAL cc, rr, ccc;
+  nn:=c5N;
+  nO:=SIZE(c5OrdL);
+  pV:=c5OrdL(cV)-1;
+  cr:=IP(pV/nn); cc:=pV MOD nn;
+  kL:=MAKELIST(0,ii,1,nO,1);
+  FOR ii FROM 1 TO nO DO
+    pV:=c5OrdL(ii)-1;
+    rr:=IP(pV/nn); ccc:=pV MOD nn;
+    kL(ii):=((rr-cr)^2+(ccc-cc)^2)*16384+ii-1;
+  END;
+  RETURN SORT(kL);
+END;
+
+// C5Patch: turns over the cntV squares nearest the one at place cV
+// (those already turned stay turned).
+C5Patch(cV, cntV)
+BEGIN
+  LOCAL kL, ii, iV;
+  kL:=C5PatchKeys(cV);
+  FOR ii FROM 1 TO MIN(cntV,SIZE(kL)) DO
+    iV:=(kL(ii) MOD 16384)+1;
+    IF c5HitL(iV)==0 THEN C5Turn(iV); END;
+  END;
+  RETURN 1;
+END;
+
+// C5WrongNow: how many words in each block hold a turned square.
+C5WrongNow()
+BEGIN
+  LOCAL outL, ww, ii, hit, bb;
+  outL:=MAKELIST(0,bb,1,c5NB,1);
+  FOR ww FROM 1 TO c5NW DO
+    hit:=0;
+    FOR ii FROM 8*ww-7 TO 8*ww DO
+      IF c5HitL(ii)==1 THEN hit:=1; END;
+    END;
+    IF hit==1 THEN outL(c5WbL(ww)):=outL(c5WbL(ww))+1; END;
+  END;
+  RETURN outL;
+END;
+
+// ---------------------------------------------------------------
+// The model and the experiment.
+
+// C5PRead: the chance that a code is still read when each square
+// that carries words is turned over with chance pV, each by itself.
+// A word is wrong when any of its 8 squares is turned: chance
+// q = 1-(1-p)^8. A block of d+e words is put right when no more than
+// e/2 of them are wrong: a binomial chance. The code is read when
+// every block is put right.
+C5PRead(pV)
+BEGIN
+  LOCAL qV, outV, bb;
+  IF pV<=0 THEN RETURN 1; END;
+  qV:=1-(1-pV)^8;
+  outV:=1;
+  FOR bb FROM 1 TO c5NB DO
+    outV:=outV*BINOMIAL_CDF(c5BlkD(bb)+c5EC,qV,IP(c5EC/2));
+  END;
+  RETURN MIN(1,MAX(0,outV));
+END;
+
+// C5PHalf: the share of squares (0 to 1) at which the model says half
+// the codes are still read: found by halving the gap 40 times.
+C5PHalf()
+BEGIN
+  LOCAL loV, hiV, ii, midV;
+  loV:=0; hiV:=0.5;
+  FOR ii FROM 1 TO 40 DO
+    midV:=(loV+hiV)/2;
+    IF C5PRead(midV)>0.5 THEN loV:=midV; ELSE hiV:=midV; END;
+  END;
+  RETURN (loV+hiV)/2;
+END;
+
+// C5Wilson: a 95% interval for a share, from kV of nV: {low, high}.
+// (Wilson's interval: fair even near 0 and 1, where the simple one is
+// not.)
+C5Wilson(kV, nV)
+BEGIN
+  LOCAL zV, pV, cV, hV, dV;
+  IF nV<=0 THEN RETURN {0,1}; END;
+  zV:=1.959964;
+  pV:=kV/nV;
+  dV:=1+zV^2/nV;
+  cV:=(pV+zV^2/(2*nV))/dV;
+  hV:=zV*(pV*(1-pV)/nV+zV^2/(4*nV^2))^0.5/dV;
+  RETURN {MAX(0,cV-hV),MIN(1,cV+hV)};
+END;
+
+// C5FitTest: chi-square of the codes read against the model, over
+// the amounts of damage where the model expects at least 5 codes read
+// and 5 not read. Returns {chi-square, how many amounts, P}, or
+// {0,0,-1} when no amount qualifies.
+C5FitTest()
+BEGIN
+  LOCAL chi, dfV, si, prV, exV, trV;
+  chi:=0; dfV:=0;
+  FOR si FROM 1 TO 21 DO
+    trV:=c5SnN(si);
+    IF trV>0 THEN
+      prV:=C5PRead(c5LadL(si)/10000);
+      exV:=trV*prV;
+      IF exV>=5 AND trV-exV>=5 THEN
+        chi:=chi+(c5SnR(si)-exV)^2/exV+((trV-c5SnR(si))-(trV-exV))^2/(trV-exV);
+        dfV:=dfV+1;
+      END;
+    END;
+  END;
+  IF dfV==0 THEN RETURN {0,0,-1}; END;
+  RETURN {chi,dfV,1-CHISQUARE_CDF(dfV,chi)};
+END;
+
+// C5HalfSeen: the share of squares (in percent) at which half the
+// codes were read in the experiment, found on the log scale between
+// the two amounts where the share read crosses one half; -1 when it
+// does not cross.
+C5HalfSeen()
+BEGIN
+  LOCAL si, aV, bV, xa, xb;
+  FOR si FROM 1 TO 20 DO
+    IF c5SnN(si)>0 AND c5SnN(si+1)>0 THEN
+      aV:=c5SnR(si)/c5SnN(si);
+      bV:=c5SnR(si+1)/c5SnN(si+1);
+      IF aV>=0.5 AND bV<0.5 THEN
+        xa:=LOG(c5LadL(si)/100); xb:=LOG(c5LadL(si+1)/100);
+        RETURN 10^(xa+(xb-xa)*(aV-0.5)/(aV-bV));
+      END;
+    END;
+  END;
+  RETURN -1;
+END;
+
+// C5Median: the middle of a list of numbers.
+C5Median(numL)
+BEGIN
+  LOCAL sL, nn;
+  nn:=SIZE(numL);
+  IF nn==0 THEN RETURN 0; END;
+  sL:=SORT(numL);
+  IF (nn MOD 2)==1 THEN RETURN sL((nn+1)/2); END;
+  RETURN (sL(nn/2)+sL(nn/2+1))/2;
+END;
+
+// C5ExpClear: a fresh start for the experiment on the code in hand.
+C5ExpClear()
+BEGIN
+  LOCAL kk;
+  c5SnR:=MAKELIST(0,kk,1,21,1);
+  c5SnN:=c5SnR;
+  c5BrkL:={};
+  c5Rounds:=0;
+  c5ExpFor:=C5Dig(c5Ver)+"|"+C5Dig(c5Lv);
+  RETURN 1;
+END;
+
+// C5SnowPpl: PPL's own scattered damage: perV codes at each amount.
+// The squares turned are found by jumping from one to the next: the
+// gap is drawn from the geometric law, which is the same as giving
+// every square its own chance, and much faster. Returns 0 when a key
+// stopped it.
+C5SnowPpl(perV)
+BEGIN
+  LOCAL si, lg, tr, iV, ww, okV;
+  LOCAL stampL, cntL, tick, nO, tcap, bb;
+  nO:=SIZE(c5OrdL);
+  tcap:=IP(c5EC/2);
+  stampL:=MAKELIST(0,ww,1,c5NW,1);
+  tick:=0;
+  FOR si FROM 1 TO 21 DO
+    lg:=LN(1-c5LadL(si)/10000);
+    FOR tr FROM 1 TO perV DO
+      tick:=tick+1;
+      cntL:=MAKELIST(0,bb,1,c5NB,1);
+      okV:=1;
+      iV:=-1;
+      WHILE okV==1 AND iV<nO DO
+        iV:=iV+1+IP(LN(1-RANDOM)/lg);
+        IF iV<nO THEN
+          ww:=IP(iV/8)+1;
+          IF ww<=c5NW THEN
+            IF stampL(ww)<>tick THEN
+              stampL(ww):=tick;
+              bb:=c5WbL(ww);
+              cntL(bb):=cntL(bb)+1;
+              IF cntL(bb)>tcap THEN okV:=0; END;
+            END;
+          END;
+        END;
+      END;
+      c5SnR(si):=c5SnR(si)+okV;
+      c5SnN(si):=c5SnN(si)+1;
+    END;
+    C5Prog(si/42);
+    IF GETKEY>=0 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C5BreakAt: a patch grown square by square from the one at place cV,
+// nearest first: the number of squares at which some block first has
+// more wrong words than it can put right.
+C5BreakAt(cV)
+BEGIN
+  LOCAL kL, stampL, cntL, jj, ww, bb;
+  LOCAL tcap;
+  tcap:=IP(c5EC/2);
+  kL:=C5PatchKeys(cV);
+  stampL:=MAKELIST(0,ww,1,c5NW,1);
+  cntL:=MAKELIST(0,bb,1,c5NB,1);
+  FOR jj FROM 1 TO SIZE(kL) DO
+    ww:=IP((kL(jj) MOD 16384)/8)+1;
+    IF ww<=c5NW THEN
+      IF stampL(ww)==0 THEN
+        stampL(ww):=1;
+        bb:=c5WbL(ww);
+        cntL(bb):=cntL(bb)+1;
+        IF cntL(bb)>tcap THEN RETURN jj; END;
+      END;
+    END;
+  END;
+  RETURN SIZE(kL)+1;
+END;
+
+// C5PatchPpl: PPL's own patches: cntV of them, each from a centre
+// picked at random. Returns 0 when a key stopped it.
+C5PatchPpl(cntV)
+BEGIN
+  LOCAL tr, nO;
+  nO:=SIZE(c5OrdL);
+  FOR tr FROM 1 TO cntV DO
+    c5BrkL(SIZE(c5BrkL)+1):=C5BreakAt(RANDINT(1,nO));
+    C5Prog(0.5+0.5*tr/cntV);
+    IF GETKEY>=0 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// C5ExpRun: one round of the experiment. Python runs 100 codes at
+// each amount and 40 patches, its answers adding to the totals as
+// they come (C5PYGOT); without Python, PPL runs 20 codes and 5
+// patches. c5ExpWay says who ran it: 1 PPL, 2 Python. Returns 0 when
+// a key stopped it.
+C5ExpRun()
+BEGIN
+  LOCAL okV, oneG, kk, numL;
+  okV:=1;
+  c5Live:=1;
+  c5Prog0:=SIZE(c5BrkL); c5ProgN:=40;
+  C5Prog(0);
+  C5RunPy("2 "+C5Dig(c5Ver)+" "+C5Dig(c5Lv)+" 100 40 120000");
+  IF c5PyOK==1 THEN
+    c5ExpWay:=2;
+    FOR kk FROM 1 TO SIZE(c5GotL) DO
+      oneG:=c5GotL(kk);
+      IF oneG(1)==7 THEN
+        numL:=oneG(2);
+        IF numL(1)<>0 THEN okV:=0; END;
+      END;
+    END;
+  ELSE
+    c5ExpWay:=1;
+    c5ProgN:=5;
+    okV:=C5SnowPpl(20);
+    IF okV==1 THEN okV:=C5PatchPpl(5); END;
+  END;
+  c5Live:=0;
+  c5Rounds:=c5Rounds+1;
+  C5ExpExport();
+  RETURN okV;
+END;
+
+// C5ExpExport: the experiment's results, left in Home variables.
+C5ExpExport()
+BEGIN
+  LOCAL kk, nO, fitL, perV, brL;
+  nO:=SIZE(c5OrdL);
+  C5_SX:=MAKELIST(c5LadL(kk)/100,kk,1,21,1);
+  C5_SR:=c5SnR;
+  C5_SN:=c5SnN;
+  brL:={};
+  FOR kk FROM 1 TO SIZE(c5BrkL) DO brL(kk):=ROUND(100*c5BrkL(kk)/nO,3); END;
+  C5_Break:=brL;
+  fitL:=C5FitTest();
+  perV:=0;
+  IF c5Rounds>0 THEN perV:=c5SnN(1); END;
+  IF SIZE(brL)>0 THEN
+    C5_Stat:={perV,fitL(1),fitL(2),fitL(3),C5HalfSeen(),100*C5PHalf(),SIZE(brL),C5Median(brL),MIN(brL),MAX(brL)};
+  ELSE
+    C5_Stat:={perV,fitL(1),fitL(2),fitL(3),C5HalfSeen(),100*C5PHalf(),0,0,0,0};
+  END;
+  RETURN 1;
+END;
+
+// ---------------------------------------------------------------
+// Screen helpers, as in Parts 2 to 4.
+
+// C5Title: clears the screen and draws the title bar.
+C5Title(titleTxt)
+BEGIN
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(0,0,319,17,RGB(74,29,79),RGB(74,29,79));
+  TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
+END;
+
+// C5Bar: draws six touch keys along the bottom of the screen.
+// keyNames is a list of six strings; an empty string leaves a key blank.
+// Key number hiNo is drawn as the one now chosen (0 for none).
+C5Bar(keyNames, hiNo)
+BEGIN
+  LOCAL kk, xLeft;
+  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
+  FOR kk FROM 1 TO 6 DO
+    xLeft:=(kk-1)*53;
+    IF keyNames(kk)<>"" THEN
+      IF kk==hiNo THEN
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
+      ELSE
+        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
+      END;
+      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
+    END;
+  END;
+END;
+
+// C5Wait: waits for a tap or a key press, after any finger still on the
+// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
+// 199 for a tap anywhere else (its place is left in c5TapX and c5TapY),
+// or 100 + key number for a key (Esc 104, Enter 130, Up 102, Left 107,
+// Right 108, Down 112).
+C5Wait()
+BEGIN
+  LOCAL kc, mseL, tapPt, got;
+  got:=0;
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  WHILE got==0 DO
+    kc:=GETKEY;
+    IF kc>=0 THEN got:=100+kc; END;
+    mseL:=MOUSE;
+    tapPt:=mseL(1);
+    IF got==0 AND SIZE(tapPt)>0 THEN
+      c5TapX:=tapPt(1);
+      c5TapY:=tapPt(2);
+      got:=199;
+      IF c5TapY>=219 THEN got:=MIN(6,IP(c5TapX/53)+1); END;
+    END;
+  END;
+  // Wait for the finger to lift, so a lift cannot fall on the next screen
+  // (a CHOOSE box, say) and cancel it.
+  REPEAT
+    mseL:=MOUSE;
+  UNTIL SIZE(mseL(1))==0;
+  RETURN got;
+END;
+
+// C5TextW: how many screen points wide a text is in the small size.
+C5TextW(txtS)
+BEGIN
+  LOCAL cdL, kk, wd, ch;
+  cdL:=C5Codes(txtS);
+  wd:=0;
+  FOR kk FROM 1 TO SIZE(cdL) DO
+    ch:=cdL(kk);
+    IF ch>=32 AND ch<=126 THEN wd:=wd+c5WidL(ch-31); ELSE wd:=wd+7; END;
+  END;
+  RETURN wd;
+END;
+
+// C5Mid: small text centered on the point cx.
+C5Mid(txtS, cx, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,cx-IP(C5TextW(txtS)/2),yTop,1,colr);
+END;
+
+// C5Right: small text ending at the point xr.
+C5Right(txtS, xr, yTop, colr)
+BEGIN
+  TEXTOUT_P(txtS,xr-C5TextW(txtS),yTop,1,colr);
+END;
+
+// C5Outline: the four sides of a box, with nothing filled in.
+C5Outline(xa, ya, xb, yb, colr)
+BEGIN
+  LINE_P(xa,ya,xb,ya,colr);
+  LINE_P(xb,ya,xb,yb,colr);
+  LINE_P(xb,yb,xa,yb,colr);
+  LINE_P(xa,yb,xa,ya,colr);
+END;
+
+// C5Lines: breaks a message into lines no wider than maxPx screen
+// points, at spaces where it can. Returns a list of strings.
+C5Lines(codeL, maxPx)
+BEGIN
+  LOCAL lineL, curS, curW, wordS, wordW, kk;
+  LOCAL ch, cw, nCh;
+  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
+  nCh:=SIZE(codeL);
+  FOR kk FROM 1 TO nCh+1 DO
+    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
+    IF ch==32 THEN
+      IF wordW>0 THEN
+        IF curW==0 THEN
+          curS:=wordS; curW:=wordW;
+        ELSE
+          IF curW+3+wordW<=maxPx THEN
+            curS:=curS+" "+wordS; curW:=curW+3+wordW;
+          ELSE
+            lineL(SIZE(lineL)+1):=curS;
+            curS:=wordS; curW:=wordW;
+          END;
+        END;
+        wordS:=""; wordW:=0;
+      END;
+    ELSE
+      cw:=7;
+      IF ch>=32 AND ch<=126 THEN cw:=c5WidL(ch-31); END;
+      IF wordW+cw>maxPx THEN
+        // a word too long for one line is cut here
+        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
+        lineL(SIZE(lineL)+1):=wordS;
+        wordS:=""; wordW:=0;
+      END;
+      wordS:=wordS+CHAR(ch);
+      wordW:=wordW+cw;
+    END;
+  END;
+  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  RETURN lineL;
+END;
+
+// C5Box: a framed box showing nRows lines of text, from line topLn on.
+C5Box(lineL, topLn, yTop, nRows, colr)
+BEGIN
+  LOCAL kk, lnNo;
+  RECT_P(4,yTop,315,yTop+nRows*12+3,RGB(160,160,160),RGB(250,250,250));
+  FOR kk FROM 1 TO nRows DO
+    lnNo:=topLn+kk-1;
+    IF lnNo<=SIZE(lineL) THEN
+      TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
+    END;
+  END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C5More(304,yTop+nRows*12-3); END;
+END;
+
+// C5More: a small arrow that says there is more below.
+C5More(xa, yTop)
+BEGIN
+  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
+  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
+  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+END;
+
+// C5Rows: a long number (digits in a text) cut into rows of perRow.
+C5Rows(digS, perRow)
+BEGIN
+  LOCAL outL, nn, kk, nR;
+  outL:={};
+  nn:=DIM(digS);
+  nR:=CEILING(nn/perRow);
+  FOR kk FROM 1 TO nR DO
+    outL(kk):=MID(digS,(kk-1)*perRow+1,MIN(perRow,nn-(kk-1)*perRow));
+  END;
+  RETURN outL;
+END;
+
+// C5NumBox: a box holding a long number, 50 digits to a row and at
+// most maxRows rows, from row topLn on. Returns the place just below it.
+C5NumBox(digS, yTop, maxRows, topLn, colr)
+BEGIN
+  LOCAL rowsL, nR;
+  rowsL:=C5Rows(digS,50);
+  nR:=MAX(1,MIN(maxRows,SIZE(rowsL)));
+  C5Box(rowsL,MIN(topLn,MAX(1,SIZE(rowsL)-nR+1)),yTop,nR,colr);
+  RETURN yTop+nR*12+6;
+END;
+
+// C5Busy: a clear screen with one line, shown while a long job runs.
+C5Busy(txtS)
+BEGIN
+  RECT_P(0,18,319,218,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,100,2,RGB(74,29,79));
+END;
+
+// C5Note: one line of small print just above the touch keys.
+C5Note(txtS)
+BEGIN
+  RECT_P(0,201,319,217,RGB(255,255,255),RGB(255,255,255));
+  TEXTOUT_P(txtS,4,203,1,RGB(90,90,90));
+END;
+
+// C5HexOut: a fingerprint's 64 hex digits, perRow words to a row.
+C5HexOut(wordL, xa, ya, perRow, colr)
+BEGIN
+  LOCAL kk;
+  FOR kk FROM 1 TO SIZE(wordL) DO
+    TEXTOUT_P(C5HexW(wordL(kk)),xa+((kk-1) MOD perRow)*62,ya+IP((kk-1)/perRow)*12,1,colr);
+  END;
+END;
+
+// C5HexBox: the same inside a frame. Returns the place just below.
+C5HexBox(wordL, ya, colr)
+BEGIN
+  RECT_P(4,ya,315,ya+27,RGB(160,160,160),RGB(250,250,250));
+  C5HexOut(wordL,38,ya+2,4,colr);
+  RETURN ya+33;
+END;
+
+// C5Ms: a time from TICKS (whole milliseconds), in words.
+C5Ms(msV)
+BEGIN
+  IF msV<1 THEN RETURN "under 1 ms"; END;
+  RETURN C5MsF(msV);
+END;
+
+// C5Para: a paragraph of small text, broken into lines no wider than
+// wd screen points. Returns the place just below it.
+C5Para(txtS, xa, ya, wd, colr)
+BEGIN
+  LOCAL lnL, kk;
+  lnL:=C5Lines(C5Codes(txtS),wd);
+  FOR kk FROM 1 TO SIZE(lnL) DO
+    TEXTOUT_P(lnL(kk),xa,ya+(kk-1)*12,1,colr);
+  END;
+  RETURN ya+12*SIZE(lnL);
+END;
+
+// C5Prog: a bar on the note line that fills as a long job goes on.
+C5Prog(fracV)
+BEGIN
+  LOCAL fV;
+  fV:=MIN(1,MAX(0,fracV));
+  RECT_P(0,201,319,217,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(4,205,204,213,RGB(120,120,120),RGB(255,255,255));
+  IF fV>0 THEN RECT_P(5,206,5+IP(198*fV),212,RGB(0,90,200),RGB(0,90,200)); END;
+  TEXTOUT_P("Any key stops it.",212,204,1,RGB(90,90,90));
+  RETURN 1;
+END;
+
+// C5Hex2: a byte as two hex digits.
+C5Hex2(bV)
+BEGIN
+  RETURN MID("0123456789ABCDEF",IP(bV/16)+1,1)+MID("0123456789ABCDEF",(bV MOD 16)+1,1);
+END;
+
+// C5Kind: what placed word number wV (from 1) carries: 1 the link,
+// 2 the digits, 3 the end mark and filler, 4 check words (0 for the
+// few squares left over after the last word).
+C5Kind(wV)
+BEGIN
+  LOCAL bb, pl;
+  IF wV>c5NW THEN RETURN 0; END;
+  bb:=c5WbL(wV); pl:=c5WpL(wV);
+  IF pl>c5BlkD(bb) THEN RETURN 4; END;
+  RETURN C5Class(c5BlkOff(bb)+pl);
+END;
+
+// C5KindName: the same in words.
+C5KindName(kV)
+BEGIN
+  LOCAL nmL;
+  nmL:={"left over","the link","the digits","end and filler","check words"};
+  RETURN nmL(kV+1);
+END;
+
+// ---------------------------------------------------------------
+// Drawing the code. Each square is px screen points; the light border
+// of four squares all round is part of the picture.
+
+// C5DrawCode: the code mL in black and white, row by row, each run
+// of dark squares drawn as one bar.
+C5DrawCode(mL, x0, y0, px)
+BEGIN
+  LOCAL nn, rr, cc, st, vV, wd;
+  nn:=c5N;
+  wd:=(nn+8)*px;
+  RECT_P(x0,y0,x0+wd-1,y0+wd-1,RGB(255,255,255),RGB(255,255,255));
+  FOR rr FROM 0 TO nn-1 DO
+    st:=-1;
+    FOR cc FROM 0 TO nn DO
+      vV:=0;
+      IF cc<nn THEN vV:=mL(rr*nn+cc+1); END;
+      IF vV==1 AND st<0 THEN st:=cc; END;
+      IF vV==0 AND st>=0 THEN
+        RECT_P(x0+(st+4)*px,y0+(rr+4)*px,x0+(cc+4)*px-1,y0+(rr+5)*px-1,RGB(0,0,0),RGB(0,0,0));
+        st:=-1;
+      END;
+    END;
+  END;
+  RETURN wd;
+END;
+
+// C5DrawColour: the code mL square by square, in colour.
+//   modeV 1 (Parts): each fixed part in its own colour.
+//   modeV 2 (Path): each word by what it carries; word curW stands
+//                   out in yellow.
+//   modeV 3 (Damage): a turned square in red, or in green once a
+//                   reading has put its word right.
+C5DrawColour(mL, x0, y0, px, modeV, curW)
+BEGIN
+  LOCAL nn, pV, kV, vV, colr, iV;
+  LOCAL wV, xa, ya, wd, rr, cc;
+  nn:=c5N;
+  wd:=(nn+8)*px;
+  RECT_P(x0,y0,x0+wd-1,y0+wd-1,RGB(255,255,255),RGB(255,255,255));
+  FOR rr FROM 0 TO nn-1 DO
+    FOR cc FROM 0 TO nn-1 DO
+      pV:=rr*nn+cc+1;
+      kV:=c5FnL(pV);
+      vV:=mL(pV);
+      colr:=RGB(255,255,255);
+      IF vV==1 THEN colr:=RGB(0,0,0); END;
+      IF kV>0 THEN
+        IF modeV==1 THEN
+          colr:=c5ColL(kV);
+          IF vV==1 THEN colr:=c5ColD(kV); END;
+        END;
+        IF modeV==2 THEN
+          colr:=RGB(255,255,255);
+          IF vV==1 THEN colr:=RGB(150,150,150); END;
+        END;
+      ELSE
+        iV:=c5SqFor(pV);
+        wV:=IP((iV-1)/8)+1;
+        IF modeV==2 THEN
+          IF wV==curW THEN
+            colr:=RGB(255,240,150);
+            IF vV==1 THEN colr:=RGB(230,170,0); END;
+          ELSE
+            kV:=C5Kind(wV);
+            colr:=c5HueL(kV+1);
+            IF vV==1 THEN colr:=c5HueD(kV+1); END;
+          END;
+        END;
+        IF modeV==3 THEN
+          IF c5HitL(iV)==1 THEN
+            colr:=RGB(255,160,160);
+            IF vV==1 THEN colr:=RGB(200,0,0); END;
+            IF SIZE(c5FixL)>=wV AND wV<=c5NW THEN
+              IF c5FixL(wV)==1 THEN
+                colr:=RGB(150,230,170);
+                IF vV==1 THEN colr:=RGB(0,140,60); END;
+              END;
+            END;
+          END;
+        END;
+      END;
+      IF colr<>RGB(255,255,255) THEN
+        xa:=x0+(cc+4)*px; ya:=y0+(rr+4)*px;
+        RECT_P(xa,ya,xa+px-1,ya+px-1,colr,colr);
+      END;
+    END;
+  END;
+  RETURN wd;
+END;
+
+// C5SmallPx: points per square for a code beside a panel of text: as
+// large as fits 198 points of height.
+C5SmallPx()
+BEGIN
+  RETURN MAX(1,MIN(c5Pix,IP(198/(c5N+8))));
+END;
+
+// C5Swatch: a small square of colour with its name beside it.
+C5Swatch(colr, txtS, xa, ya)
+BEGIN
+  RECT_P(xa,ya+1,xa+8,ya+9,RGB(90,90,90),colr);
+  TEXTOUT_P(txtS,xa+13,ya,1,RGB(0,0,0));
+  RETURN ya+12;
+END;
+
+// ---------------------------------------------------------------
+// The message, the start-up and the opening screen.
+
+// C5SetText: takes a new message: its codes and its fingerprint, and
+// a fresh start for everything made from the old one.
+C5SetText(txtS)
+BEGIN
+  C5_Text:=txtS;
+  c5MsgL:=C5Codes(txtS);
+  c5PrintL:=C5Sha(c5MsgL);
+  c5EnvFor:=""; c5BuiltFor:="";
+  c5HitL:={}; c5ReadL:={}; c5FixL:={};
+  RETURN 1;
+END;
+
+// C5PickText: chooses the message. Returns 1 if it changed.
+C5PickText()
+BEGIN
+  LOCAL pick, txtS, okIn;
+  pick:=0;
+  CHOOSE(pick,"Choose the Message","A short note: 40 characters","One word: NOON","Two sentences: 145 characters","Type my own");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick<=3 THEN
+    C5SetText(C5Sample(pick));
+    RETURN 1;
+  END;
+  txtS:="";
+  okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 195 characters"});
+  IF okIn==0 THEN RETURN 0; END;
+  txtS:=C5Clean(txtS);
+  IF DIM(txtS)==0 THEN
+    MSGBOX("The message needs at least one character.");
+    RETURN 0;
+  END;
+  C5SetText(txtS);
+  RETURN 1;
+END;
+
+// C5PickKey: chooses the key the message is signed with. Returns 1
+// if it changed.
+C5PickKey()
+BEGIN
+  LOCAL pick, okV;
+  pick:=0;
+  CHOOSE(pick,"The Signing Key","The CipherLab key (320 bits)","A new key of 320 bits","A new key of 512 bits","The key made in Part 2");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick==1 THEN RETURN C5UseLab(); END;
+  IF pick==4 THEN RETURN C5UsePart2(); END;
+  C5Busy("Making the signing key...");
+  okV:=0;
+  IF pick==2 THEN okV:=C5MakeKey(320); END;
+  IF pick==3 THEN okV:=C5MakeKey(512); END;
+  IF okV==0 THEN
+    MSGBOX("No key was made. The key from before is still in use.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// C5PickLevel: chooses the level of check words. Returns 1 if it
+// changed.
+C5PickLevel()
+BEGIN
+  LOCAL pick;
+  pick:=c5Lv+1;
+  CHOOSE(pick,"Level of Check Words","L: rated to put right 7% of words","M: rated for 15%","Q: rated for 25%","H: rated for 30%");
+  IF pick==0 THEN RETURN 0; END;
+  IF pick-1==c5Lv THEN RETURN 0; END;
+  c5Lv:=pick-1;
+  RETURN 1;
+END;
+
+// C5NoFit: says that the envelope does not fit.
+C5NoFit()
+BEGIN
+  MSGBOX("The envelope ("+C5Fmt(DIM(C5_Digits))+" digits) does not fit in a code of version 20 at level "+C5LvName(c5Lv)+", the largest this Lab draws. Choose a lower level, a shorter message, or the CipherLab key.");
+  RETURN 0;
+END;
+
+// C5Init: the settings and tables the program works from, and its
+// tests of itself. Returns 1 when the fingerprint of abc came out as
+// NIST publishes it.
+C5Init()
+BEGIN
+  LOCAL kk, wd;
+  // the four Home settings every Statisticle sets, and leaves set
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
+  // Measure the letters: white on white, so nothing shows.
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  c5WidL:=MAKELIST(6,kk,1,95,1);
+  FOR kk FROM 1 TO 95 DO
+    wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
+    IF wd>=1 AND wd<=20 THEN c5WidL(kk):=wd; END;
+  END;
+  c5TapX:=0; c5TapY:=0;
+  // The 64 round constants of SHA-256: the first 32 bits after the
+  // point of the cube roots of the first 64 primes.
+  c5KL:={1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298};
+  // The eight starting words: the same from the square roots of the
+  // first 8 primes.
+  c5HL:={1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225};
+  c5ShaOK:=0;
+  IF C5Hex(C5Sha({97,98,99}))=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" THEN c5ShaOK:=1; END;
+  C5FieldInit();
+  C5Tables();
+  c5GenE:=0;
+  // colours of the fixed parts (dark, light): corner targets, timing,
+  // small targets, format, version, the square always dark
+  c5ColD:={RGB(74,29,79),RGB(0,90,200),RGB(220,120,0),RGB(0,130,60),RGB(0,140,150),RGB(200,0,0)};
+  c5ColL:={RGB(225,210,228),RGB(200,220,250),RGB(250,225,190),RGB(195,235,205),RGB(190,232,235),RGB(255,190,190)};
+  // colours of the words (dark, light): left over, link, digits,
+  // end and filler, check words
+  c5HueD:={RGB(110,110,110),RGB(0,90,200),RGB(190,0,0),RGB(110,110,110),RGB(0,130,60)};
+  c5HueL:={RGB(235,235,235),RGB(205,222,248),RGB(248,210,210),RGB(225,225,225),RGB(200,235,210)};
+  // The CipherLab key: the 320-bit check key of Parts 3 and 4. Its
+  // two primes start from the digits of pi and of e, so anyone can make
+  // it again; it is printed here, so it keeps nothing secret.
+  C5_Link:="https://metcalfdds.github.io/hp-prime-statistics/cipherlab/#";
+  C5_KN:="1499700519345529298008903123528315659797840944668560049623153050645351555611779924568448099921687";
+  C5_KD:="737344555508363901924758173952567056624594212720008057851679713109700360943272648013388326003169";
+  c5KnDig:=97; c5KBits:=320; c5KBlk:=39;
+  c5PyOK:=-1; c5GotL:={}; c5NoPy:=0; c5Live:=0;
+  c5Lv:=0; c5Ver:=0; c5N:=0; c5BuiltFor:=""; c5EnvFor:="";
+  c5ExpFor:=""; c5Rounds:=0; c5ExpWay:=0;
+  c5HitL:={}; c5ReadL:={}; c5FixL:={}; c5DamL:={};
+  c5SnR:={}; c5SnN:={}; c5BrkL:={};
+  c5TamNo:=0;
+  // Is the CAS there, and does it keep every digit? Does the key's
+  // private number undo its public one?
+  c5CasOK:=0; c5KeyOK:=0;
+  IF C5Cas("2^64+1")=="18446744073709551617" THEN c5CasOK:=1; END;
+  IF c5CasOK==1 THEN
+    C5Do("c5zkn:="+C5_KN);
+    C5Do("c5zkd:="+C5_KD);
+    IF C5Cas("powmod(powmod(2,65537,c5zkn),c5zkd,c5zkn)")=="2" THEN c5KeyOK:=1; END;
+    C5UseLab();
+  END;
+  IF TYPE(C5_Text)<>2 THEN C5_Text:=""; END;
+  C5_Text:=C5Clean(C5_Text);
+  IF DIM(C5_Text)==0 THEN C5_Text:=C5Sample(1); END;
+  C5SetText(C5_Text);
+  RETURN c5ShaOK;
+END;
+
+// C5Mini: a corner target, drawn small: 7 x 7 squares of pxV points.
+C5Mini(xa, ya, pxV, colr)
+BEGIN
+  RECT_P(xa,ya,xa+7*pxV-1,ya+7*pxV-1,colr,colr);
+  RECT_P(xa+pxV,ya+pxV,xa+6*pxV-1,ya+6*pxV-1,RGB(255,255,255),RGB(255,255,255));
+  RECT_P(xa+2*pxV,ya+2*pxV,xa+5*pxV-1,ya+5*pxV-1,colr,colr);
+  RETURN 1;
+END;
+
+// C5Splash: the opening screen.
+C5Splash()
+BEGIN
+  LOCAL act;
+  C5Title("CipherLab 5: The Finale");
+  TEXTOUT_P("A message leaves the calculator",4,22,3,RGB(74,29,79));
+  C5Para("The message is sealed with its fingerprint, signed, locked with the CipherLab key, and drawn as a QR code. A phone reads the code and opens the CipherLab web page, which unlocks the message and checks the signature.",4,44,250,RGB(0,0,0));
+  C5Mini(262,46,4,RGB(74,29,79));
+  C5Mini(294,46,3,RGB(74,29,79));
+  C5Mini(262,78,3,RGB(74,29,79));
+  TEXTOUT_P("The message: "+C5Plural(SIZE(c5MsgL)," character"),4,112,1,RGB(74,29,79));
+  C5Box(C5Lines(c5MsgL,300),1,123,2,RGB(0,0,0));
+  C5Para("Statistics broke the old codes in Part 1. Number theory builds the new ones, and the check words of a QR code too.",4,156,310,RGB(0,0,0));
+  TEXTOUT_P("This Lab teaches. Its key is printed in the program.",4,188,1,RGB(190,0,0));
+  C5Note("Part 5 of CipherLab. Press Enter or tap OK to go on.");
+  // The menu that comes next covers this screen, so wait here first.
+  C5Bar({"","","","","","OK"},0);
+  act:=C5Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: seal, sign and lock.
+
+// C5OpenWords: what a check of the envelope found, in words, with its
+// colour: {text, colour}.
+C5OpenWords(resL)
+BEGIN
+  IF resL(1)==0 THEN RETURN {"These digits do not open to a message.",RGB(190,0,0)}; END;
+  IF resL(3)==0 THEN RETURN {"It opens, but the signature does NOT hold.",RGB(190,0,0)}; END;
+  IF resL(2)==0 THEN RETURN {"It opens to another text, and its signature holds.",RGB(190,0,0)}; END;
+  RETURN {"It opens to the message, and the signature holds.",RGB(0,110,0)};
+END;
+
+// C5DigitsScr: the envelope written out, with what each part is.
+C5DigitsScr()
+BEGIN
+  LOCAL act, topLn, rowsL, partL, kk, nB;
+  LOCAL pV, ownV, ndV;
+  topLn:=1; act:=0;
+  rowsL:=C5Rows(c5HandS,50);
+  nB:=C5Num(MID(c5HandS,3,1));
+  ownV:=C5Num(MID(c5HandS,2,1));
+  partL:={"Digits 1 to 3: "+LEFT(c5HandS,3)+" (envelope 1; signer "+C5Dig(ownV)+"; "+C5Plural(nB," block")+")"};
+  pV:=3;
+  FOR kk FROM 1 TO nB DO
+    partL(SIZE(partL)+1):="Digits "+C5Dig(pV+1)+" to "+C5Dig(pV+c5KnDig)+": locked block "+C5Dig(kk);
+    pV:=pV+c5KnDig;
+  END;
+  ndV:=c5KnDig;
+  IF ownV==1 THEN
+    ndV:=C5Num(MID(c5HandS,pV+1,3));
+    partL(SIZE(partL)+1):="Digits "+C5Dig(pV+1)+" to "+C5Dig(pV+3+ndV)+": the signer's n";
+    pV:=pV+3+ndV;
+  END;
+  partL(SIZE(partL)+1):="Digits "+C5Dig(pV+1)+" to "+C5Dig(DIM(c5HandS))+": the signature";
+  WHILE act<>6 DO
+    C5Title("The Envelope: "+C5Fmt(DIM(c5HandS))+" digits");
+    FOR kk FROM 1 TO MIN(7,SIZE(partL)) DO
+      TEXTOUT_P(partL(kk),4,20+(kk-1)*11,1,RGB(74,29,79));
+    END;
+    C5Box(rowsL,topLn,102,8,RGB(0,0,0));
+    C5Note("Up and Down scroll. These digits ride in the code after the #.");
+    C5Bar({"","","","","","Back"},0);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn+7<SIZE(rowsL) THEN topLn:=topLn+1; END;
+  END;
+  RETURN 0;
+END;
+
+C5SealScr()
+BEGIN
+  LOCAL act, resL, stateS, stateC, pyS, gL;
+  LOCAL numL, wdL;
+  act:=0; stateS:=""; stateC:=0; pyS:="";
+  WHILE act<>6 DO
+    IF C5Envelope()==1 THEN stateS:=""; pyS:=""; END;
+    C5Title("CipherLab 5: Seal, Sign, Lock");
+    TEXTOUT_P("The message: "+C5Plural(SIZE(c5MsgL)," character"),4,20,1,RGB(74,29,79));
+    C5Box(C5Lines(c5MsgL,300),1,31,2,RGB(0,0,0));
+    TEXTOUT_P("Its fingerprint h (SHA-256):",4,62,1,RGB(74,29,79));
+    C5HexBox(c5PrintL,73,RGB(150,0,0));
+    TEXTOUT_P("Signed with "+C5KeyName()+": s = h^d mod n, "+C5Fmt(DIM(C5_Sig))+" digits",4,106,1,RGB(74,29,79));
+    C5NumBox(C5_Sig,117,1,1,RGB(0,0,0));
+    TEXTOUT_P("Locked with the CipherLab key: "+C5Plural(SIZE(c5BlkL)," block")+", c = m^65537 mod n",4,138,1,RGB(74,29,79));
+    C5NumBox(c5BlkL(1),149,1,1,RGB(0,0,0));
+    wdL:="The envelope: "+C5Fmt(DIM(c5HandS))+" digits.";
+    IF c5TamNo==1 THEN wdL:=wdL+" Digit 41 has been changed."; END;
+    IF c5TamNo==2 THEN wdL:=wdL+" Its last digit has been changed."; END;
+    TEXTOUT_P(wdL,4,170,1,RGB(0,0,0));
+    IF stateS<>"" THEN TEXTOUT_P(stateS,4,184,1,stateC); END;
+    IF pyS<>"" THEN C5Note(pyS); ELSE C5Note("Signing took "+C5Ms(c5SignMs)+"; locking took "+C5Ms(c5LockMs)+"."); END;
+    IF c5TamNo<2 THEN
+      C5Bar({"Key","Tamper","Check","Python","Digits","Exit"},0);
+    ELSE
+      C5Bar({"Key","Undo","Check","Python","Digits","Exit"},0);
+    END;
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C5PickKey()==1 THEN stateS:=""; pyS:=""; END;
+    END;
+    IF act==2 THEN
+      c5TamNo:=(c5TamNo+1) MOD 3;
+      c5HandS:=C5Tampered(c5TamNo);
+      C5_Hand:=c5HandS;
+      stateS:=""; pyS:="";
+    END;
+    IF act==3 THEN
+      C5Note("Opening the envelope, as a reader would...");
+      resL:=C5Open(c5HandS);
+      gL:=C5OpenWords(resL);
+      stateS:="Check: "+gL(1); stateC:=gL(2);
+    END;
+    IF act==4 THEN
+      C5Note("Python opens the envelope by itself...");
+      C5_Hand:=c5HandS;
+      C5RunPy("4");
+      pyS:="Python did not answer.";
+      IF c5PyOK==1 THEN
+        gL:=c5GotL(1);
+        numL:=gL(2);
+        gL:=C5OpenWords(numL);
+        pyS:="Python: "+gL(1);
+      END;
+    END;
+    IF act==5 THEN C5DigitsScr(); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: into code words.
+
+C5WordsScr()
+BEGIN
+  LOCAL act, modeV, topLn, blkNo, kk, ya;
+  LOCAL wordL, colL, perRow, nRows, xa, cb;
+  LOCAL blkL, iV, used, cn, blkS;
+  IF C5Ensure()==0 THEN RETURN C5NoFit(); END;
+  act:=0; modeV:=1; topLn:=1; blkNo:=1;
+  WHILE act<>6 DO
+    C5Title("CipherLab 5: Into Code Words");
+    cb:=8; cn:=10;
+    IF c5Ver>=10 THEN cb:=16; cn:=12; END;
+    used:=CEILING(c5Mark2/8);
+    TEXTOUT_P("The link: "+C5Fmt(DIM(C5_Link))+" characters as bytes: "+C5Fmt(4+cb+8*DIM(C5_Link))+" bits",4,20,1,c5HueD(2));
+    TEXTOUT_P("The envelope: "+C5Fmt(DIM(C5_Digits))+" digits, 10 bits for each 3: "+C5Fmt(c5Mark2-c5Mark1)+" bits",4,31,1,c5HueD(3));
+    TEXTOUT_P("Version "+C5Dig(c5Ver)+", level "+C5LvName(c5Lv)+": "+C5Fmt(SIZE(c5DataL))+" data words, "+C5Fmt(used)+" used",4,42,1,RGB(0,0,0));
+    blkS:=C5Dig(c5ShortLen);
+  IF c5NShort<c5NB THEN blkS:=blkS+" or "+C5Dig(c5ShortLen+1); END;
+  IF c5NB==1 THEN TEXTOUT_P("1 block of "+blkS+" data words, with "+C5Dig(c5EC)+" check words",4,53,1,RGB(0,0,0));
+  ELSE TEXTOUT_P(C5Dig(c5NB)+" blocks of "+blkS+" data words, each with "+C5Dig(c5EC)+" check words",4,53,1,RGB(0,0,0)); END;
+    IF modeV==1 THEN
+      wordL:=c5DataL;
+      TEXTOUT_P("The data words, in hex:",4,66,1,RGB(74,29,79));
+    ELSE
+      blkL:=c5BlkFL(blkNo);
+      wordL:=MAKELIST(blkL(c5BlkD(blkNo)+kk),kk,1,c5EC,1);
+      TEXTOUT_P("Block "+C5Dig(blkNo)+" of "+C5Dig(c5NB)+": its "+C5Dig(c5EC)+" check words, in hex:",4,66,1,RGB(74,29,79));
+    END;
+    perRow:=16;
+    nRows:=CEILING(SIZE(wordL)/perRow);
+    RECT_P(4,78,315,186,RGB(160,160,160),RGB(250,250,250));
+    FOR kk FROM 1 TO SIZE(wordL) DO
+      iV:=IP((kk-1)/perRow)+1;
+      IF iV>=topLn AND iV<topLn+9 THEN
+        xa:=9+((kk-1) MOD perRow)*19;
+        ya:=80+(iV-topLn)*12;
+        IF modeV==1 THEN
+          TEXTOUT_P(C5Hex2(wordL(kk)),xa,ya,1,c5HueD(C5Class(kk)+1));
+        ELSE
+          TEXTOUT_P(C5Hex2(wordL(kk)),xa,ya,1,c5HueD(5));
+        END;
+      END;
+    END;
+    IF topLn+8<nRows THEN C5More(304,183); END;
+    IF modeV==1 THEN
+      C5Note("Blue: the link. Red: the digits. Grey: end and filler. Up, Down.");
+    ELSE
+      C5Note("Check words: the remainder of a division. Left, Right: block.");
+    END;
+    C5Bar({"Level","Data","Check","","","Exit"},modeV+1);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      IF C5PickLevel()==1 THEN
+        IF C5Ensure()==0 THEN C5NoFit(); RETURN 0; END;
+        topLn:=1; blkNo:=1;
+      END;
+    END;
+    IF act==2 THEN modeV:=1; topLn:=1; END;
+    IF act==3 THEN modeV:=2; topLn:=1; END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
+    IF act==112 AND topLn+8<nRows THEN topLn:=topLn+1; END;
+    IF act==107 AND modeV==2 AND blkNo>1 THEN blkNo:=blkNo-1; END;
+    IF act==108 AND modeV==2 AND blkNo<c5NB THEN blkNo:=blkNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: build the code.
+
+// C5WhoBuilt: who built the code and whether the two builds agree.
+C5WhoBuilt()
+BEGIN
+  IF c5ByWhom==1 THEN RETURN "Python did not answer, so PPL scored the masks itself."; END;
+  IF c5Agree==1 THEN RETURN "PPL and Python built it apart, and agree in every square."; END;
+  RETURN "PPL and Python built it apart, and do NOT agree in "+C5Fmt(C5Differ())+" squares.";
+END;
+
+C5BuildScr()
+BEGIN
+  LOCAL act, viewV, px, xr, ya, curW;
+  LOCAL kV, mL, sL, t0, oldL, sameV;
+  LOCAL wdR, bb, pl, idx, chkS;
+  IF C5Ensure()==0 THEN RETURN C5NoFit(); END;
+  act:=0; viewV:=0; curW:=1; kV:=c5Mask; chkS:="";
+  WHILE act<>6 DO
+    C5Title("CipherLab 5: Build the Code");
+    px:=C5SmallPx();
+    mL:=c5ModL;
+    IF viewV==3 THEN
+      IF kV<>c5Mask THEN C5Note("Laying mask "+C5Dig(kV)+" over the words..."); mL:=C5Finish(kV); END;
+    END;
+    IF viewV==0 OR viewV==3 THEN C5DrawCode(mL,0,19,px); END;
+    IF viewV==1 THEN C5DrawColour(mL,0,19,px,1,0); END;
+    IF viewV==2 THEN C5DrawColour(mL,0,19,px,2,curW); END;
+    xr:=(c5N+8)*px+4;
+    wdR:=316-xr;
+    ya:=21;
+    IF viewV==0 THEN
+      TEXTOUT_P("Version "+C5Dig(c5Ver),xr,ya,2,RGB(74,29,79));
+      ya:=C5Para(C5Dig(c5N)+" squares a side. Level "+C5LvName(c5Lv)+". Mask "+C5Dig(c5Mask)+", score "+C5Fmt(C5MaskScore(c5Mask))+".",xr,ya+18,wdR,RGB(0,0,0));
+      ya:=C5Para(C5WhoBuilt(),xr,ya+6,wdR,RGB(0,90,200));
+      ya:=C5Para("PPL took "+C5Ms(c5PplMs)+".",xr,ya+6,wdR,RGB(90,90,90));
+      IF c5ByWhom==2 THEN ya:=C5Para("Python took "+C5Ms(c5PyMs)+".",xr,ya,wdR,RGB(90,90,90)); END;
+      IF chkS<>"" THEN ya:=C5Para(chkS,xr,ya+6,wdR,RGB(0,110,0)); END;
+    END;
+    IF viewV==1 THEN
+      TEXTOUT_P("The parts",xr,ya,2,RGB(74,29,79));
+      ya:=ya+18;
+      ya:=C5Swatch(c5ColD(1),"corner targets",xr,ya);
+      ya:=C5Swatch(c5ColD(2),"timing lines",xr,ya);
+      ya:=C5Swatch(c5ColD(3),"small targets",xr,ya);
+      ya:=C5Swatch(c5ColD(4),"format (twice)",xr,ya);
+      IF c5Ver>=7 THEN ya:=C5Swatch(c5ColD(5),"version (twice)",xr,ya); END;
+      ya:=C5Swatch(c5ColD(6),"always dark",xr,ya);
+      ya:=C5Swatch(RGB(0,0,0),"the words",xr,ya);
+      ya:=C5Para("A reader finds the code by its three corners and counts squares by the timing lines.",xr,ya+6,wdR,RGB(0,0,0));
+    END;
+    IF viewV==2 THEN
+      TEXTOUT_P("The path",xr,ya,2,RGB(74,29,79));
+      ya:=ya+18;
+      ya:=C5Swatch(c5HueD(2),"the link",xr,ya);
+      ya:=C5Swatch(c5HueD(3),"the digits",xr,ya);
+      ya:=C5Swatch(c5HueD(4),"end, filler",xr,ya);
+      ya:=C5Swatch(c5HueD(5),"check words",xr,ya);
+      bb:=c5WbL(curW); pl:=c5WpL(curW);
+      ya:=C5Para("Word "+C5Fmt(curW)+" of "+C5Fmt(c5NW)+": "+C5KindName(C5Kind(curW))+", block "+C5Dig(bb)+", place "+C5Dig(pl)+". Hex "+C5Hex2(c5StreamL(curW))+" = "+C5Dig(c5StreamL(curW))+".",xr,ya+6,wdR,RGB(0,0,0));
+      ya:=C5Para("Words go in two squares wide, up and down from the bottom right.",xr,ya+4,wdR,RGB(90,90,90));
+    END;
+    IF viewV==3 THEN
+      TEXTOUT_P("Mask "+C5Dig(kV),xr,ya,2,RGB(74,29,79));
+      IF kV==c5Mask THEN TEXTOUT_P("picked",xr+64,ya+4,1,RGB(0,110,0)); END;
+      ya:=ya+20;
+      IF SIZE(c5ScoreL)>=40 THEN
+        sL:=MAKELIST(c5ScoreL(5*kV+bb),bb,1,5,1);
+        TEXTOUT_P("long runs  "+C5Fmt(sL(1)),xr,ya,1,RGB(0,0,0));
+        TEXTOUT_P("2x2 blocks  "+C5Fmt(sL(2)),xr,ya+12,1,RGB(0,0,0));
+        TEXTOUT_P("false corners  "+C5Fmt(sL(3)),xr,ya+24,1,RGB(0,0,0));
+        TEXTOUT_P("balance  "+C5Fmt(sL(4)),xr,ya+36,1,RGB(0,0,0));
+        TEXTOUT_P("total  "+C5Fmt(sL(5)),xr,ya+50,1,RGB(150,0,0));
+        ya:=ya+66;
+      END;
+      ya:=C5Para("A mask turns over a fixed pattern of squares, so the code has no long runs or false corners. The lowest score wins.",xr,ya,wdR,RGB(90,90,90));
+    END;
+    IF viewV==2 THEN
+      C5Note("Left, Right: one word. Up, Down: ten words.");
+    ELSE
+      IF viewV==3 THEN C5Note("Left, Right: the eight masks."); ELSE C5Note("Version "+C5Dig(c5Ver)+"-"+C5LvName(c5Lv)+": "+C5Fmt(SIZE(c5OrdL))+" squares carry "+C5Fmt(c5NW)+" words."); END;
+    END;
+    C5Bar({"Parts","Path","Masks","Check","Level","Exit"},viewV);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act>=1 AND act<=3 THEN
+      IF viewV==act THEN viewV:=0; ELSE viewV:=act; END;
+      kV:=c5Mask;
+    END;
+    IF act==107 THEN
+      IF viewV==2 AND curW>1 THEN curW:=curW-1; END;
+      IF viewV==3 THEN kV:=(kV+7) MOD 8; END;
+    END;
+    IF act==108 THEN
+      IF viewV==2 AND curW<c5NW THEN curW:=curW+1; END;
+      IF viewV==3 THEN kV:=(kV+1) MOD 8; END;
+    END;
+    IF act==102 AND viewV==2 THEN curW:=MAX(1,curW-10); END;
+    IF act==112 AND viewV==2 THEN curW:=MIN(c5NW,curW+10); END;
+    IF act==4 THEN
+      // PPL scores the eight masks itself and compares with Python
+      oldL:=c5ScoreL;
+      C5Busy("PPL scores the eight masks...");
+      t0:=TICKS;
+      C5ScoreAll();
+      t0:=TICKS-t0;
+      sameV:=C5Same(oldL,c5ScoreL);
+      IF c5ByWhom==1 THEN
+        chkS:="PPL scored the 8 masks again in "+C5Ms(t0)+".";
+      ELSE
+        IF sameV==1 THEN
+          chkS:="Check: PPL scored the 8 masks in "+C5Ms(t0)+": the same 40 numbers as Python.";
+        ELSE
+          chkS:="Check: PPL's scores do NOT match Python's.";
+        END;
+      END;
+      c5ModL:=C5Finish(c5Mask);
+      viewV:=0;
+    END;
+    IF act==5 THEN
+      IF C5PickLevel()==1 THEN
+        IF C5Ensure()==0 THEN C5NoFit(); RETURN 0; END;
+        curW:=1; kV:=c5Mask; chkS:="";
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: show it to a phone. The code alone, as large as the screen
+// allows, with its light border; no bars, nothing beside it but a few
+// words.
+C5PhoneScr()
+BEGIN
+  LOCAL px, wd, y0, xr, act;
+  IF C5Ensure()==0 THEN RETURN C5NoFit(); END;
+  px:=c5Pix;
+  wd:=(c5N+8)*px;
+  y0:=IP((240-wd)/2);
+  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  C5DrawCode(c5ModL,0,y0,px);
+  xr:=wd+4;
+  IF 316-xr>=60 THEN
+    C5Para("Point a phone's camera here.",xr,40,316-xr,RGB(74,29,79));
+    C5Para("It opens the CipherLab page, which unlocks the message and checks the signature.",xr,80,316-xr,RGB(0,0,0));
+    C5Para("Look at the address before you open it.",xr,170,316-xr,RGB(190,0,0));
+    TEXTOUT_P("Any key: back",xr,222,1,RGB(120,120,120));
+  END;
+  act:=C5Wait();
+  RETURN act;
+END;
+
+// ---------------------------------------------------------------
+// Screen: damage and repair.
+
+// C5NearSq: the square on the path nearest the point tapped.
+C5NearSq(xa, ya, x0, y0, px)
+BEGIN
+  LOCAL rr, cc, best, bestD, ii, pV;
+  LOCAL dV;
+  rr:=IP((ya-y0)/px)-4; cc:=IP((xa-x0)/px)-4;
+  IF rr<0 OR cc<0 OR rr>=c5N OR cc>=c5N THEN RETURN 0; END;
+  best:=0; bestD:=-1;
+  FOR ii FROM 1 TO SIZE(c5OrdL) DO
+    pV:=c5OrdL(ii)-1;
+    dV:=(IP(pV/c5N)-rr)^2+((pV MOD c5N)-cc)^2;
+    IF bestD<0 OR dV<bestD THEN bestD:=dV; best:=ii; END;
+  END;
+  RETURN best;
+END;
+
+// C5BlockBars: a bar for each block: its wrong words against the most
+// it can put right (the line). Red past the line. When the bars are
+// wide enough, the count is written under each.
+C5BlockBars(wrL, xa, ya, wd, ht)
+BEGIN
+  LOCAL bw, bb, tcap, hV, colr, xb;
+  LOCAL yLine, cntS;
+  tcap:=IP(c5EC/2);
+  bw:=MAX(2,MIN(30,IP((wd-2)/c5NB)));
+  yLine:=ya+IP(ht/2);
+  RECT_P(xa,ya,xa+bw*c5NB+2,ya+ht,RGB(160,160,160),RGB(250,250,250));
+  FOR bb FROM 1 TO c5NB DO
+    hV:=MIN(ht-2,IP((ht/2)*wrL(bb)/tcap));
+    colr:=RGB(0,90,200);
+    IF wrL(bb)>tcap THEN colr:=RGB(200,0,0); END;
+    xb:=xa+2+(bb-1)*bw;
+    IF hV>0 THEN RECT_P(xb,ya+ht-1-hV,xb+bw-2,ya+ht-1,colr,colr); END;
+  END;
+  LINE_P(xa,yLine,xa+bw*c5NB+2,yLine,RGB(200,0,0));
+  IF bw<16 THEN RETURN ya+ht+4; END;
+  FOR bb FROM 1 TO c5NB DO
+    cntS:=C5Dig(wrL(bb));
+    xb:=xa+2+(bb-1)*bw+IP((bw-2-C5TextW(cntS))/2);
+    colr:=RGB(0,0,0);
+    IF wrL(bb)>tcap THEN colr:=RGB(200,0,0); END;
+    TEXTOUT_P(cntS,xb,ya+ht+2,1,colr);
+  END;
+  RETURN ya+ht+15;
+END;
+
+C5DamageScr()
+BEGIN
+  LOCAL act, px, xr, wdR, ya, wrL;
+  LOCAL nO, cntV, cV, rdL, okS, okC;
+  LOCAL pyS, kk, numL, gL, sameV, fixN;
+  LOCAL rr, cc, hitW;
+  IF C5Ensure()==0 THEN RETURN C5NoFit(); END;
+  IF SIZE(c5HitL)<>SIZE(c5OrdL) THEN C5ClearDamage(); END;
+  nO:=SIZE(c5OrdL);
+  act:=0; pyS:="";
+  WHILE act<>6 DO
+    C5Title("CipherLab 5: Damage and Repair");
+    px:=C5SmallPx();
+    C5DrawColour(C5Damaged(),0,19,px,3,0);
+    IF SIZE(c5DamL)==1 THEN
+      // the square tapped: the next patch falls there
+      cV:=c5OrdL(c5DamL(1))-1;
+      rr:=IP(cV/c5N); cc:=cV MOD c5N;
+      C5Outline((cc+4)*px-2,19+(rr+4)*px-2,(cc+5)*px+1,19+(rr+5)*px+1,RGB(0,90,200));
+    END;
+    xr:=(c5N+8)*px+4;
+    wdR:=316-xr;
+    wrL:=C5WrongNow();
+    TEXTOUT_P("Turned over:",xr,21,1,RGB(74,29,79));
+    TEXTOUT_P(C5Fmt(c5NHit)+" squares, "+C5Pct(c5NHit,nO),xr,33,1,RGB(0,0,0));
+    hitW:=0;
+    FOR kk FROM 1 TO SIZE(wrL) DO hitW:=hitW+wrL(kk); END;
+    TEXTOUT_P(C5Fmt(hitW)+" of "+C5Fmt(c5NW)+" words hit",xr,45,1,RGB(0,0,0));
+    ya:=C5Para("Wrong words in each block. The red line: "+C5Dig(IP(c5EC/2))+", the most a block can put right.",xr,58,wdR,RGB(90,90,90));
+    ya:=C5BlockBars(wrL,xr,ya+3,MIN(wdR,150),36);
+    IF SIZE(c5ReadL)>=4 THEN
+      fixN:=0;
+      FOR kk FROM 5 TO SIZE(c5ReadL) DO
+        IF c5ReadL(kk)>0 THEN fixN:=fixN+c5ReadL(kk); END;
+      END;
+      IF c5ReadL(1)==1 THEN
+        okS:="Read! "+C5Plural(fixN," word")+" put right."; okC:=RGB(0,110,0);
+      ELSE
+        okS:="NOT read: a block has more wrong words than it can put right."; okC:=RGB(190,0,0);
+        IF c5ReadL(1)==2 THEN okS:="Read, but to the wrong text."; END;
+      END;
+      ya:=C5Para(okS,xr,ya+2,wdR,okC);
+    END;
+    IF pyS<>"" THEN ya:=C5Para(pyS,xr,ya+4,wdR,RGB(0,90,200)); END;
+    IF SIZE(c5DamL)==1 THEN
+      C5Note("Patch now turns over 5% around the square marked in blue.");
+    ELSE
+      IF c5NHit==0 THEN
+        C5Note("Snow: 1% more, scattered. Patch: 5% in one place (tap to aim).");
+      ELSE
+        C5Note("Red: turned over. Green: put right by the check words.");
+      END;
+    END;
+    C5Bar({"Snow","Patch","Read","Undo","Python","Exit"},0);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==199 THEN
+      cV:=C5NearSq(c5TapX,c5TapY,0,19,px);
+      c5DamL:={};
+      IF cV>0 THEN c5DamL:={cV}; END;
+    END;
+    IF act==1 THEN
+      C5Snow(MAX(1,ROUND(nO/100,0)));
+      c5ReadL:={}; c5FixL:={}; pyS:="";
+    END;
+    IF act==2 THEN
+      cV:=RANDINT(1,nO);
+      IF SIZE(c5DamL)==1 THEN cV:=c5DamL(1); END;
+      C5Note("Turning over a patch...");
+      C5Patch(cV,MAX(1,ROUND(nO/20,0)));
+      c5DamL:={};
+      c5ReadL:={}; c5FixL:={}; pyS:="";
+    END;
+    IF act==3 THEN
+      C5Note("Reading the code, and putting it right...");
+      c5ReadL:=C5ReadCode(C5Damaged());
+    END;
+    IF act==4 THEN
+      C5ClearDamage(); c5DamL:={}; pyS:="";
+    END;
+    IF act==5 THEN
+      IF SIZE(c5ReadL)<4 THEN
+        C5Note("Reading the code, and putting it right...");
+        c5ReadL:=C5ReadCode(C5Damaged());
+      END;
+      C5Note("Python reads the same squares by itself...");
+      C5_Rows:=C5Pack(C5Damaged());
+      C5RunPy("3 "+C5Dig(c5N));
+      pyS:="Python did not answer.";
+      IF c5PyOK==1 THEN
+        gL:=c5GotL(1);
+        numL:=gL(2);
+        sameV:=0;
+        IF SIZE(numL)==SIZE(c5ReadL)+1 THEN
+          sameV:=1;
+          IF numL(1)<>c5ReadL(1) THEN sameV:=0; END;
+          FOR kk FROM 5 TO SIZE(c5ReadL) DO
+            IF numL(kk+1)<>c5ReadL(kk) THEN sameV:=0; END;
+          END;
+        END;
+        IF sameV==1 THEN
+          pyS:="Python read the squares by itself and agrees, block by block.";
+        ELSE
+          pyS:="Python's reading does NOT agree with PPL's.";
+        END;
+      END;
+    END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// Screen: how much damage? The chart: the share of codes still read
+// (up) against the share of squares turned over (across, on a log
+// scale from 0.1% to 31.6%).
+
+// C5Xof: the place across for a share in percent.
+C5Xof(pctV)
+BEGIN
+  RETURN 34+ROUND((LOG(pctV)+1)/2.5*278,0);
+END;
+
+// C5Yof: the place up for a share read, from 0 to 1.
+C5Yof(fV)
+BEGIN
+  RETURN 186-ROUND(fV*160,0);
+END;
+
+C5ChartDraw()
+BEGIN
+  LOCAL kk, xa, ya, xb, yb, wL;
+  LOCAL si;
+  LOCAL fV, nB, sL, xv, cntV, pctV;
+  RECT_P(0,18,319,200,RGB(255,255,255),RGB(255,255,255));
+  // the frame, the grid and the labels
+  RECT_P(34,26,312,186,RGB(160,160,160),RGB(255,255,255));
+  FOR kk FROM 1 TO 3 DO
+    ya:=C5Yof(kk/4);
+    LINE_P(35,ya,311,ya,RGB(230,230,230));
+  END;
+  C5Right("100%",31,22,RGB(90,90,90));
+  C5Right("50%",31,102,RGB(90,90,90));
+  C5Right("0%",31,177,RGB(90,90,90));
+  wL:={0.1,0.3,1,3,10,30};
+  sL:={"0.1%","0.3%","1%","3%","10%","30%"};
+  FOR kk FROM 1 TO 6 DO
+    xa:=C5Xof(wL(kk));
+    LINE_P(xa,27,xa,185,RGB(230,230,230));
+    C5Mid(sL(kk),xa,189,RGB(90,90,90));
+  END;
+  // the model: red
+  xa:=-1; ya:=0;
+  FOR kk FROM 0 TO 70 DO
+    pctV:=10^(-1+2.5*kk/70);
+    xb:=C5Xof(pctV);
+    yb:=C5Yof(C5PRead(pctV/100));
+    IF xa>=0 THEN LINE_P(xa,ya,xb,yb,RGB(200,0,0)); END;
+    xa:=xb; ya:=yb;
+  END;
+  // one patch: the share of patches still read at each size, blue
+  nB:=SIZE(c5BrkL);
+  IF nB>0 THEN
+    sL:=SORT(c5BrkL);
+    xa:=C5Xof(0.1); ya:=C5Yof(1);
+    FOR kk FROM 1 TO nB DO
+      pctV:=100*sL(kk)/SIZE(c5OrdL);
+      IF pctV>=0.1 AND pctV<=31.6 THEN
+        xb:=C5Xof(pctV);
+        LINE_P(xa,ya,xb,ya,RGB(0,90,200));
+        yb:=C5Yof((nB-kk)/nB);
+        LINE_P(xb,ya,xb,yb,RGB(0,90,200));
+        xa:=xb; ya:=yb;
+      END;
+      IF pctV<0.1 THEN ya:=C5Yof((nB-kk)/nB); END;
+    END;
+    IF xa<C5Xof(31.6) THEN LINE_P(xa,ya,C5Xof(31.6),ya,RGB(0,90,200)); END;
+  END;
+  // scattered damage: the share read at each amount, with its 95%
+  // interval
+  FOR si FROM 1 TO 21 DO
+    IF c5SnN(si)>0 THEN
+      xa:=C5Xof(c5LadL(si)/100);
+      fV:=c5SnR(si)/c5SnN(si);
+      wL:=C5Wilson(c5SnR(si),c5SnN(si));
+      LINE_P(xa,C5Yof(wL(1)),xa,C5Yof(wL(2)),RGB(90,90,90));
+      RECT_P(xa-2,C5Yof(fV)-2,xa+2,C5Yof(fV)+2,RGB(0,0,0),RGB(0,0,0));
+    END;
+  END;
+  // the key, low on the left, where every line is still near the top
+  RECT_P(40,132,46,138,RGB(0,0,0),RGB(0,0,0));
+  TEXTOUT_P("scattered (measured)",50,130,1,RGB(0,0,0));
+  LINE_P(40,147,46,147,RGB(200,0,0));
+  TEXTOUT_P("scattered (model)",50,142,1,RGB(200,0,0));
+  LINE_P(40,159,46,159,RGB(0,90,200));
+  TEXTOUT_P("one patch",50,154,1,RGB(0,90,200));
+  TEXTOUT_P("Across: squares turned over",40,168,1,RGB(90,90,90));
+  RETURN 1;
+END;
+
+// C5StatScr: what the experiment found, in words.
+C5StatScr()
+BEGIN
+  LOCAL act, ya, fitL, hsV, hmV, medV;
+  LOCAL brL, kk;
+  LOCAL tS, nO;
+  nO:=SIZE(c5OrdL);
+  fitL:=C5FitTest();
+  hsV:=C5HalfSeen();
+  hmV:=100*C5PHalf();
+  brL:={};
+  FOR kk FROM 1 TO SIZE(c5BrkL) DO brL(kk):=100*c5BrkL(kk)/nO; END;
+  C5Title("How Much Damage: the Numbers");
+  ya:=20;
+  TEXTOUT_P("Version "+C5Dig(c5Ver)+"-"+C5LvName(c5Lv)+": "+C5Fmt(nO)+" squares carry "+C5Fmt(c5NW)+" words.",4,ya,1,RGB(74,29,79));
+  ya:=ya+14;
+  tS:="Scattered: "+C5Fmt(c5SnN(1))+" codes at each of 21 amounts. ";
+  IF hsV>0 THEN tS:=tS+"Half were still read at "+C5FmtD(hsV,2)+"% of the squares; "; ELSE tS:=tS+"The share read has not crossed one half yet; "; END;
+  tS:=tS+"the model says "+C5FmtD(hmV,2)+"%.";
+  ya:=C5Para(tS,4,ya,310,RGB(0,0,0));
+  IF fitL(2)>0 THEN
+    ya:=C5Para("Chi-square test of the model: "+C5FmtD(fitL(1),2)+" over "+C5Plural(fitL(2)," amount")+" (those where it expects at least 5 read and 5 not), P = "+C5PText(fitL(3))+". A small P says the codes do not behave as the model says.",4,ya+4,310,RGB(0,0,0));
+  ELSE
+    ya:=C5Para("The chi-square test needs an amount where the model expects at least 5 codes read and 5 not read. Run more.",4,ya+4,310,RGB(90,90,90));
+  END;
+  IF SIZE(brL)>0 THEN
+    medV:=C5Median(brL);
+    ya:=C5Para("One patch: "+C5Plural(SIZE(brL)," patch")+" grown square by square until the code broke. The middle size: "+C5FmtD(medV,2)+"% of the squares (from "+C5FmtD(MIN(brL),2)+"% to "+C5FmtD(MAX(brL),2)+"%).",4,ya+4,310,RGB(0,90,200));
+    IF hsV>0 THEN
+      ya:=C5Para("Damage in one place is put right at about "+C5FmtD(medV/hsV,1)+" times the amount that stops half the codes when it is scattered. Scattered damage spoils more words for the same squares.",4,ya+4,310,RGB(0,0,0));
+    END;
+  END;
+  ya:=C5Para("Level "+C5LvName(c5Lv)+" is rated to put right "+C5Dig(C5LvPct(c5Lv))+"% of the words. For the lists: C5_SX, C5_SR, C5_SN, C5_Break.",4,ya+4,310,RGB(90,90,90));
+  C5Bar({"","","","","","Back"},0);
+  act:=C5Wait();
+  RETURN act;
+END;
+
+C5ExpScr()
+BEGIN
+  LOCAL act, okV, wayS;
+  IF C5Ensure()==0 THEN RETURN C5NoFit(); END;
+  IF c5ExpFor<>C5Dig(c5Ver)+"|"+C5Dig(c5Lv) OR SIZE(c5SnN)<>21 THEN C5ExpClear(); END;
+  act:=0;
+  WHILE act<>6 DO
+    C5Title("How Much Damage? "+C5Dig(c5Ver)+"-"+C5LvName(c5Lv));
+    C5ChartDraw();
+    IF c5Rounds==0 THEN
+      C5Note("Run damages codes at 21 amounts, then grows 40 patches.");
+    ELSE
+      wayS:=" PPL.";
+      IF c5ExpWay==2 THEN wayS:=" Python."; END;
+      C5Note(C5Plural(c5Rounds," round")+": "+C5Fmt(c5SnN(1))+" codes an amount, "+C5Plural(SIZE(c5BrkL)," patch")+"."+wayS);
+    END;
+    C5Bar({"Run","Numbers","Level","Clear","","Exit"},0);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF act==1 THEN
+      okV:=C5ExpRun();
+      IF okV==0 THEN MSGBOX("Stopped. What was done is kept."); END;
+    END;
+    IF act==2 THEN C5StatScr(); END;
+    IF act==3 THEN
+      IF C5PickLevel()==1 THEN
+        IF C5Ensure()==0 THEN C5NoFit(); RETURN 0; END;
+        C5ExpClear();
+      END;
+    END;
+    IF act==4 THEN C5ExpClear(); C5ExpExport(); END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// About the finale: pages of plain explanation.
+C5About()
+BEGIN
+  LOCAL pagesL, pgNo, nPg, act, oneP, kk;
+  pagesL:={
+   {"What this Lab does",
+    "A message is sealed, signed and locked, then",
+    "drawn as a QR code. A phone reads the code and",
+    "opens the CipherLab web page. The page unlocks",
+    "the message and checks the signature, with the",
+    "same numbers this calculator used.",
+    "Parts 1 to 4 each built one piece: old codes,",
+    "a lock from two primes, the attack on it, and",
+    "fingerprints. Here they work together.",
+    "This Lab teaches. Its key is printed in the",
+    "program, so it keeps nothing secret."},
+   {"A Fair Warning",
+    "Every piece here is public and decades old:",
+    "the lock (1978), check words that repair",
+    "damage (Reed and Solomon, 1960), and the QR",
+    "code (1994), now a published standard.",
+    "The key is printed in the program, so anyone",
+    "can open these messages: that is the point.",
+    "This Lab does not crack passwords or get into",
+    "any computer, phone or account. Send only",
+    "your own messages, to learn. For a real",
+    "secret, use tested, up-to-date software."},
+   {"Two keys, two jobs",
+    "The CipherLab key LOCKS the message. Anyone can",
+    "lock with its public n and 65,537; only the",
+    "private d unlocks. The web page knows d, as",
+    "this program does: that is how it can open",
+    "the message for you. In real use, d is the",
+    "receiver's alone.",
+    "The sender's key SIGNS the message. Choose the",
+    "CipherLab key, a new key, or the key made in",
+    "Part 2. A key of your own rides in the code,",
+    "so the page can check the signature."},
+   {"The envelope",
+    "The code carries a web address, then a # and",
+    "the envelope: one long run of digits.",
+    "1, then 0 or 1 for who signed, then how many",
+    "locked blocks. Each block is 97 digits: a",
+    "number below the CipherLab key's n.",
+    "A key of your own comes next: the length of",
+    "its n in 3 digits, then n itself.",
+    "Last comes the signature.",
+    "The part after # never leaves the phone: the",
+    "web page reads it, but no server is sent it."},
+   {"Why the address is bytes",
+    "A QR code can hold digits three to every 10",
+    "bits, capital letters two to every 11, or any",
+    "byte at 8 bits each.",
+    "The web address must keep its small letters:",
+    "the site's addresses are not the same in",
+    "capitals. So the address goes in as bytes,",
+    "and the envelope, all digits, goes in the",
+    "cheapest way there is. 294 digits take 980",
+    "bits; as bytes they would take 2,352."},
+   {"The squares of a QR code",
+    "Three corner targets let a reader find the",
+    "code and turn it the right way up. Timing",
+    "lines of dark and light by turns let it count",
+    "the squares. Small targets help on a curved",
+    "or tilted page. The format (the level and the",
+    "mask) is written twice; from version 7 on, so",
+    "is the version.",
+    "Every other square carries words of 8 bits,",
+    "laid in a path two squares wide that winds up",
+    "and down from the bottom right corner."},
+   {"Check words",
+    "Each block of data words gets check words: the",
+    "remainder when the block, read as a polynomial,",
+    "is divided by a fixed one. Irving Reed and",
+    "Gustave Solomon found the method in 1960.",
+    "A block with e check words can put right any",
+    "e/2 wrong words, wherever they are, and needs",
+    "no word marked as wrong.",
+    "Level L can put right about 7% of the words,",
+    "M 15%, Q 25% and H 30%. A stronger level",
+    "makes a bigger code for the same message."},
+   {"The field of 256",
+    "Check words need sums and products of bytes",
+    "that always give a byte back and can always be",
+    "undone. Ordinary arithmetic does not; this",
+    "does. Adding is XOR. Every byte but 0 is a",
+    "power of 2, where doubling is a shift left and",
+    "a byte past 255 has 285 taken away by XOR.",
+    "To multiply two bytes, add their powers.",
+    "It is not arithmetic mod 256. Like arithmetic",
+    "mod a prime, it has a fixed set of numbers and",
+    "every one but 0 can be divided by: a finite",
+    "field."},
+   {"How a block is put right",
+    "Read back, a block is a polynomial again. At",
+    "e set points (1, 2, 4, 8 and so on) it should",
+    "be 0. The values there (the syndromes) are",
+    "all 0 when no word is wrong.",
+    "From them, Berlekamp and Massey's method finds",
+    "the shortest rule that explains them. Trying",
+    "every place (Chien's search) finds which words",
+    "are wrong, and Forney's formula how much. If",
+    "the rule needs more than e/2 places, the block",
+    "says so instead of guessing."},
+   {"Masks",
+    "A code with long runs of one colour, or with a",
+    "shape like a corner target in its middle, is",
+    "hard to read. So a mask turns over a fixed",
+    "pattern of squares: one of eight, such as",
+    "every square where row plus column is even.",
+    "The calculator tries all eight and scores each",
+    "for runs, 2 x 2 blocks, false corners, and",
+    "balance of dark and light. The lowest score",
+    "wins. A reader learns which mask from the",
+    "format, and turns the same squares back."},
+   {"PPL and Python, apart",
+    "PPL builds the words, the check words and the",
+    "path. Python builds the whole code again by",
+    "itself and scores the masks. PPL lays Python's",
+    "mask over its own words and compares the two",
+    "codes square by square.",
+    "Check on the Build screen has PPL score the",
+    "eight masks too. Two programs that agree on",
+    "thousands of squares are hard to fool. On the",
+    "PC, the same code was compared with an outside",
+    "QR generator: 844 codes, no difference."},
+   {"Damage and repair",
+    "Snow turns over 1% more of the squares that",
+    "carry words, scattered at random. Patch turns",
+    "over 5% in one place: tap the code to aim it.",
+    "Read reads the code from its squares alone",
+    "and puts each block right if it can. Squares",
+    "put right turn green.",
+    "The corner targets, timing lines and format",
+    "are never touched here, so what is tested is",
+    "the check words alone. A real scratch can hit",
+    "those too."},
+   {"The model",
+    "Turn each square over with chance p, each by",
+    "itself. A word is wrong when any of its 8",
+    "squares is: chance q = 1 - (1 - p)^8.",
+    "A block of n words is put right when no more",
+    "than e/2 are wrong: a binomial chance. The",
+    "code is read when every block is put right:",
+    "multiply the blocks' chances.",
+    "A code is read exactly when no block has too",
+    "many wrong words: on the PC that held in every",
+    "one of 3,840 damaged codes."},
+   {"The experiment",
+    "Run damages codes at 21 amounts, from 0.1% to",
+    "31.6% of the squares. Black: the share read,",
+    "with a 95% interval. Red: the model. A chi-",
+    "square test asks whether the counts fit it.",
+    "Then 40 patches each grow from a random square",
+    "until the code breaks. Blue: the share of",
+    "patches not yet broken at each size.",
+    "Scattered damage spoils more words for the",
+    "same squares: a patch of a size that stops no",
+    "code can be several times what snow allows."},
+   {"What this Lab leaves out",
+    "It draws versions 1 to 20 only: an HP Prime",
+    "list holds 10,000 numbers, and version 20 has",
+    "9,409 squares. It uses bytes and digits but not",
+    "the kanji or capital-letter modes, and one",
+    "level of check words at a time.",
+    "Real codes are read from a camera picture:",
+    "light, blur, tilt and print. Here the reading",
+    "starts from clean squares.",
+    "The lock has no padding, which real RSA needs:",
+    "this is a lesson, not a safe."},
+   {"Safe habits",
+    "A QR code is only a link. A code on a poster,",
+    "a parking meter or an email can lead anywhere:",
+    "look at the address before you open it.",
+    "This Lab's address is metcalfdds.github.io,",
+    "and everything it carries is the envelope of",
+    "digits after the #.",
+    "For real secrets, real signatures and real",
+    "evidence, use the tools made and tested for",
+    "that work, not a teaching program."},
+   {"Things to try",
+    "Lock NOON, then the two sentences: how many",
+    "squares does each take? Change the level.",
+    "On Seal, press Tamper, then Check: which",
+    "change does the reader catch, and how?",
+    "Damage a code with Snow until it fails. Undo,",
+    "and use one Patch of the same size. Read.",
+    "Run the experiment at L and at H. Put C5_Break",
+    "in the Statistics 1Var app and draw its box",
+    "plot. Is the middle near the level's rating?"},
+   {"CipherLab, all five parts",
+    "1. Old codes, broken by counting letters.",
+    "2. A modern lock, built from two primes.",
+    "3. The attack on that lock.",
+    "4. Seals and signatures.",
+    "5. This finale: the message leaves the",
+    "   calculator.",
+    "Each part stands alone, with its own notes and",
+    "its own web page.",
+    "Roger D. Metcalf and Claude, December 2026."},
+   {"For Further Information",
+    "Kahn, The Codebreakers (rev. ed., 1996)",
+    "Singh, The Code Book (1999)",
+    "Rivest, Shamir and Adleman, Communications",
+    "  of the ACM, 21(2), 120-126 (1978)",
+    "Hill, A First Course in Coding Theory (1986)",
+    "Ferguson, Schneier and Kohno, Cryptography",
+    "  Engineering (2010)",
+    "Katz and Lindell, Introduction to Modern",
+    "  Cryptography (3rd ed., 2020)",
+    "Full details: the notes and the web page."}
+  };
+  nPg:=SIZE(pagesL);
+  pgNo:=1;
+  act:=0;
+  WHILE act<>6 DO
+    oneP:=pagesL(pgNo);
+    C5Title("About the Finale ("+C5Fmt(pgNo)+" of "+C5Fmt(nPg)+")");
+    TEXTOUT_P(oneP(1),6,21,2,RGB(74,29,79));
+    FOR kk FROM 2 TO SIZE(oneP) DO
+      TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
+    END;
+    C5Bar({"Back","Next","","","","Exit"},0);
+    act:=C5Wait();
+    IF act==104 THEN act:=6; END;
+    IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+    IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
+  END;
+  RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+EXPORT CipherLab5_Claude()
+BEGIN
+  LOCAL pickNo, kk, nameL;
+  IF C5Init()==0 THEN
+    MSGBOX("CipherLab 5 tests itself as it starts, and the test failed: the fingerprint of abc came out wrong on this calculator.");
+    RETURN 0;
+  END;
+  IF c5CasOK==0 OR c5KeyOK==0 THEN
+    MSGBOX("CipherLab 5 signs and locks with large whole numbers, which need the CAS, and the CAS did not answer as it should.");
+    RETURN 0;
+  END;
+  C5Splash();
+  pickNo:=1;
+  WHILE pickNo>0 DO
+    pickNo:=0;
+    CHOOSE(pickNo,"CipherLab 5: The Finale","Choose the message","Seal, sign and lock","Into code words","Build the code","Show it to a phone","Damage and repair","How much damage?","About the finale","Exit");
+    IF pickNo==1 THEN
+      IF C5PickText()==1 THEN C5Splash(); END;
+    END;
+    IF pickNo==2 THEN C5SealScr(); END;
+    IF pickNo==3 THEN C5WordsScr(); END;
+    IF pickNo==4 THEN C5BuildScr(); END;
+    IF pickNo==5 THEN C5PhoneScr(); END;
+    IF pickNo==6 THEN C5DamageScr(); END;
+    IF pickNo==7 THEN C5ExpScr(); END;
+    IF pickNo==8 THEN C5About(); END;
+    IF pickNo==9 THEN pickNo:=0; END;
+  END;
+  // leave the CAS as it was found
+  nameL:={"c5zp","c5zq","c5zf","c5zw","c5zn","c5zd","c5zh","c5zs","c5zm","c5zc","c5zu","c5zv","c5zkn","c5zkd"};
+  FOR kk FROM 1 TO SIZE(nameL) DO
+    C5Cas("purge("+nameL(kk)+")");
+  END;
+  RETURN C5_Code;
+END;
