@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""build_loader_v3j.py -- assembles PrimeLoader_v3j.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3k.py -- assembles PrimeLoader_v3k.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3j.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3k.py PACK.zip [OUT.html] [--kit PATH]
+v3k (19 Dec 2026, round 93): v3j's page built from starter pack v43, in which ErrorRate is beta ver03; nothing
+else changed (verify/round93/make_v3k.py).
 v3j (18 Dec 2026): THE MATH LABS.  The page also carries the twelve Math Labs of math-theory-claude/ (ten unsolved
 problems of number theory and computing, the Collatz problem, and LogicLab, added 19 Dec 2026), which are not Statisticles and not in the starter
 pack.  Their files are in math-theory-claude/MathLabs_hpprgm.zip (the repository keeps no loose .hpprgm, by its
@@ -268,7 +270,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3j.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3k.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -630,11 +632,11 @@ catalog = {
            for k in sorted(LABS)},                                                   # v3j
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
-  'loader': 'v3j',
+  'loader': 'v3k',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3j.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3k.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -673,7 +675,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3j.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3k.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
