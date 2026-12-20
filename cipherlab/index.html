@@ -596,8 +596,8 @@ function fromAddress(){const h=decodeURIComponent(location.hash.slice(1)).replac
 function rcvGo(){const t=$('rcvIn').value.replace(/[\s#]/g,'').replace(/^.*#/,'');if(!t){$('rcvErr').textContent='Paste the digits first.';return;}$('rcvErr').textContent='';showRcv(t.replace(/^https?:.*#/,''),'box');}
 
 // the envelope
-function useMsg(raw){const t=clean(raw);S.msg=t;$('msgErr').textContent=raw!==t?(raw.length>MAX_CHARS?'Cut to 195 characters.':'Characters off the keyboard became spaces.'):'';
- if(!t.length){$('msgErr').textContent='Type a message of one character or more.';return;}seal();}
+function useMsg(raw){const t=clean(raw);$('msgErr').textContent=raw!==t?(raw.length>MAX_CHARS?'Cut to 195 characters.':'Characters off the keyboard became spaces.'):'';
+ if(!t.length){$('msgErr').textContent='Type a message of one character or more. Until then the page keeps the last one.';return;}S.msg=t;seal();}
 function seal(){S.env=envelope(S.msg,S.key);S.hand=S.env.digits;S.tam=0;S.codes={};showSeal();rebuild();}
 function tampered(t){const d=S.env.digits;if(t===0)return d;const pos=t===1?40:d.length-1,nv=String((+d[pos]+1)%10);return d.slice(0,pos)+nv+d.slice(pos+1);}
 function showSeal(msg){const e=S.env,lab=!e.own;
@@ -702,11 +702,12 @@ function aimAt(ev){const c=S.code;if(!c||!S.dmGeo)return;const rc=$('dmCv').getB
 // the experiment
 function exState(){if(!S.ex)S.ex={snN:new Array(21).fill(0),snR:new Array(21).fill(0),brk:[]};return S.ex;}
 async function exRun(){const c=S.code;if(!c||S.busy)return;S.busy=true;S.stop=false;$('exRun').disabled=true;const X=exState(),per=S.exN,nP=Math.max(10,Math.round(per*0.4));
+ const gone=()=>S.code!==c||S.ex!==X;// a new message or key replaces the code and clears S.ex: this run's numbers then belong to nothing on the page
  const tcap=c.plan.map(([,e])=>e>>1),wb=Int16Array.from(c.wmap.map(([b])=>b)),cnt=new Int32Array(c.plan.length),seen=new Uint8Array(c.wmap.length);let t0=performance.now();
  try{for(let i=0;i<21&&!S.stop;i++){const p=LADDER[i]/10000;for(let k=0;k<per;k++){X.snR[i]+=snowSurvives(c,p,tcap,wb,cnt,seen);X.snN[i]++;
-   if(performance.now()-t0>30){t0=performance.now();$('exRead').textContent='Snow at '+fmt(LADDER[i]/100,2)+'%...';showExp();await breathe();if(S.stop)break;}}}
-  for(let k=0;k<nP&&!S.stop;k++){X.brk.push(patchBreak(c,Math.floor(Math.random()*c.order.length)));if(performance.now()-t0>30){t0=performance.now();$('exRead').textContent='Patches: '+fmt(k+1)+'...';showExp();await breathe();}}
-  $('exRead').textContent=S.stop?'Stopped.':'Done: '+fmt(per)+' more codes at each amount, '+fmt(nP)+' more patches.';}
+   if(performance.now()-t0>30){t0=performance.now();$('exRead').textContent='Snow at '+fmt(LADDER[i]/100,2)+'%...';showExp();await breathe();if(gone())S.stop=true;if(S.stop)break;}}}
+  for(let k=0;k<nP&&!S.stop;k++){X.brk.push(patchBreak(c,Math.floor(Math.random()*c.order.length)));if(performance.now()-t0>30){t0=performance.now();$('exRead').textContent='Patches: '+fmt(k+1)+'...';showExp();await breathe();if(gone())S.stop=true;}}
+  $('exRead').textContent=gone()?'Stopped: the message changed, so the code changed. Run again for the new code.':S.stop?'Stopped.':'Done: '+fmt(per)+' more codes at each amount, '+fmt(nP)+' more patches.';}
  finally{S.busy=false;$('exRun').disabled=false;showExp();}}
 const XLOG=pct=>(Math.log10(pct)+1)/2.5;
 function showExp(){const c=S.code,X=S.ex,{g,w,h}=prep($('exCv'));g.clearRect(0,0,w,h);
@@ -747,7 +748,7 @@ $('viewChips').addEventListener('click',ev=>{const b=ev.target.closest('button')
 const step=d=>{if(!S.code)return;const nW=S.code.stream.length;S.word=((S.word+d)%nW+nW)%nW;showBuild();};
 $('pwBack10').addEventListener('click',()=>step(-10));$('pwBack').addEventListener('click',()=>step(-1));$('pwNext').addEventListener('click',()=>step(1));$('pwNext10').addEventListener('click',()=>step(10));
 $('maskTbl').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-m]');if(!tr)return;S.maskSee=+tr.dataset.m;showBuild();});
-$('phOpen').addEventListener('click',()=>{if(!S.code)return;location.hash=S.env.digits;window.scrollTo({top:0,behavior:'smooth'});});
+$('phOpen').addEventListener('click',()=>{if(!S.code)return;const same=decodeURIComponent(location.hash.slice(1)).replace(/\s/g,'')===S.env.digits;location.hash=S.env.digits;window.scrollTo({top:0,behavior:'smooth'});if(same)fromAddress();});
 $('phCopy').addEventListener('click',async()=>{if(!S.code)return;try{await navigator.clipboard.writeText(LINK+S.env.digits);$('phRead').textContent='The address is copied.';}catch(err){$('phRead').textContent='This browser would not copy. Select the address above instead.';}});
 $('dmSnow').addEventListener('click',()=>dmAct('snow'));$('dmPatch').addEventListener('click',()=>dmAct('patch'));$('dmRead').addEventListener('click',()=>dmAct('read'));$('dmUndo').addEventListener('click',()=>dmAct('undo'));
 $('dmCv').addEventListener('click',aimAt);
