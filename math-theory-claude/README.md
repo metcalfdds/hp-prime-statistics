@@ -17,9 +17,9 @@ puts all twelve on a calculator ("More choices", "Add the 12 Math Labs").
 
 | Lab | Topic |
 |---|---|
-| BenfordLab_Claude | Benford's law: how often each leading digit appears |
 | CollatzLab_Claude | The Collatz (3n + 1) problem |
 | EuclidLab_Claude | Euclid's algorithm: steps, Fibonacci worst cases, coprime pairs |
+| FirstDigitLab_Claude | Benford's law: how often each leading digit appears |
 | GoldbachLab_Claude | Goldbach's conjecture: even numbers as sums of two primes |
 | LogicLab_Claude | Logic: truth tables, equivalence, valid arguments, Venn diagrams of sets and syllogisms |
 | PerfectNumberLab_Claude | Perfect, abundant and deficient numbers; aliquot chains |
@@ -56,3 +56,11 @@ LogicLab_Claude (version 1.01) was tested the same way on 19 December 2026:
 all seven screens, the typed-text entry and the keypad. Testing fixed a tap
 that could close the program when it led straight to a menu; its notes list
 the details.
+
+FirstDigitLab_Claude (version 1.01, 20 December 2026) is the lab that was
+called BenfordLab_Claude, renamed so that it is not mixed up with BenfordLab,
+the Statisticle of Volume III. Its Home variables are now FDG_N, FDG_Counts,
+FDG_Chi2, FDG_P and FDG_MAD (they were BL_...); nothing else changed. It was
+Checked again on the Virtual Calculator ("No errors in the program"). The
+Loader (v3o) moves an old BenfordLab_Claude into its backup, or takes it off a
+real calculator by the cable, when it puts the Math Labs on.
