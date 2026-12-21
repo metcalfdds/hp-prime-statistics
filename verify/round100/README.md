@@ -1,0 +1,55 @@
+# Round 100 (21 December 2026): the usability check of Volumes II, III and IV; EpiStats beta ver03, DNAMixLR beta ver04 and BurrLab beta ver03, starter pack v47, the Prime Loader v3q
+
+Round 99 checked Volume I's 27 programs for how a student uses them (Roger, 20 December 2026: "Please go ahead with usability check."). This round is the rest: Volumes II, III and IV, a program in two volumes looked at once, 74 programs in all. It looks, as round 99 did, at menus, prompts and soft keys, at where Esc and the arrow keys take a student, at whether the screens can be read, and at whether a student who is afraid of mathematics can tell what to do next; no number was recomputed. It found one kind of fault, in three programs: labels of their forms too long for the room a form gives them.
+
+## How the volumes were checked
+
+As in round 99: on the HP Prime Virtual Calculator 2.4.2 (build 2026-09-09), on Roger's Windows 11 PC, driven by key presses and screen pictures, each program alone in the calculator's folder (its file from starter pack v45 or v46, as checked there; the Math Labs and the other programs of Volume IV as their own folders have them), and the folder as Roger had it put back afterwards, its 27 programs compared by SHA-256.
+
+- **A first look at each program**: run it from the Program Catalog, take a picture, press Enter, then Esc until the catalog.
+- **Every item of every main menu**: run the program, choose the item, and take a picture of the screen it opens, of the screen after Enter, and of the screen after Esc; then Esc until the catalog. Volumes II, III and the first part of IV: 260 items; the rest of IV (the Math Labs, CipherLab and the games): 215 items; 475 in all.
+- **Reading the pictures**: Windows' own text recognition read every picture (enlarged three times), and a short script sorted the text: an error message, a program that had ended (its file name or its returned line in the catalog's box), an Enter that changed nothing. Each item it marked was then read in full. Items whose steps had gone wrong (a key pressed before the screen was ready) were done again with longer waits.
+
+## The fault: labels cut to "..."
+
+A form (the calculator's INPUT screen) shows about 100 pixels of a label and cuts the rest to "...". Measured on the Virtual Calculator, with the calculator's own glyph widths (`../round11/glyph_widths_vc.json`, `../round81/fit.py`): every label that was cut showed 100 to 102 pixels with its "...", and "T transparency:", 98 pixels, showed whole. So a label must be 98 pixels or less. On the screen, EpiStats' Incidence Rate Analysis read "Cases (expose...", "Cases (unexpo...", "Person-Time ..." and "Person-Time ...", so the two person-times looked alike, and DNAMixLR's form for a locus read "Alleles in the ...". By the same measure four more forms of EpiStats, three of DNAMixLR and two of BurrLab cut a label.
+
+`make_round100.py` builds the three new versions from the old ones by exact replacements: the labels, the version where a screen shows it, and a version note in each header. Each help line at the foot of a form, which says the rest, is as it was, but for BurrLab's seed form, whose label moved into it. No code changed, but BurrLab's label for How rare is this?, which was built from the data's unit and is now a fixed text (the unit was cut off for every data set).
+
+- **EpiStats beta ver03**: Risk Analysis's Values form, `Exp+/Case:`, `Exp+/No Case:`, `Exp-/Case:`, `Exp-/No Case:`; Incidence Rate Analysis, `Cases (exp):`, `Cases (unexp):`, `Time (exp):`, `Time (unexp):`; Sample Size, `Mean Diff (δ):` and, twice, `Margin (E):`.
+- **DNAMixLR beta ver04**: `Third person?` among the typed persons; `Victim?`, `Suspect?`, `Third person?`, `Unknowns:` under Hp and under Hd; `Alleles seen:` for a locus.
+- **BurrLab beta ver03**: `Seed:`, with the help line `0 = fresh numbers; 1 to 9,999 repeats a run`; `Observation x:`.
+
+`../verify_round100_v1.py` and its output beside it: 29 checks, 0 failed. It builds each file again and reads it back (T1), runs the gate, `case_scan_v3`, `fleet_names_v2` and `screen_text_v1` (T2), measures every label of the three programs' forms (T3: the least room left is 6 pixels, BurrLab's), and runs 400 seeds of random keys a program on the old file and the new (T4): every seed drew the same screens, forms and boxes, returned the same line and left the same Home variables. The seeds that stopped (23 of EpiStats, 2 of DNAMixLR, 115 of BurrLab, the same seeds in the old file and the new) all stopped at a `CAS(...)` call, which the PC harness cannot run on this computer (it needs Giac); the script names that reason for each. `gate_<Name>.txt`: PASS, the kit's lint 0 errors, each tally as the old file's, 0 name collisions in the fleet. `docs/changes/<Name>_CHANGES.md`. On the Virtual Calculator (`vc/vc_record.txt`) each gave "No errors in the program" at Check, the files it wrote back are `checked/<Name>_checked.zip`, and every changed form showed its labels whole.
+
+## Starter pack v47
+
+Two passes (`pack_v47_pass1_output.txt`, `pack_v47_pass2_output.txt`, 65 checked lines). Every file is v46's, byte for byte, but the three programs' files, which take the older files' places, and `READ_ME_FIRST.txt`, whose version line and the three programs' lines changed. In the first pass each of the three was byte for byte the file that went to the Virtual Calculator for Check. `docs/changes/StarterPack_v47_NOTES.md`. `tools/make_pack_index_v1.py` wrote `starter-pack/index.html` again. The pack builder is still v10.
+
+## The Prime Loader v3q, and its tests
+
+- `make_v3q.py` made `prime-loader/build_loader_v3q.py` and `loader_template_v3q.html` from v3p's: their names and the version note. `build_loader_v3q_output.txt`: Sample 5, which carries DNAMixLR, is 1,460,572 characters, still the largest, under the limit of 1,500,000; Sample 8, which carries BurrLab, 738,562; Sample 9, EpiStats, 294,686. The three programs' older names now include their older labels. `tools/make_site_pages_v1.py` wrote `program-index/` and `math-labs/` again. The v3p page, build and template are gone; its test stays.
+- **The Loader's test.** `make_test_v3q.py` makes `prime-loader/tests/test_loader_v3q.js` from v3p's: the page's version and the cable's counts (6,664,073 characters, 211,647 reports of a G1 and 13,065 of a G2, under 220 names). No check is dropped. `test_loader_v3q_output.txt`: 199 PASS, 0 FAIL.
+- **The cable's own test** (`prime-loader/usb/tests/test_usb_core_v3d.js`) counts the 64 programs and sends EpiStats by name, as round 81 found. `make_usbtest_r100.py` gives EpiStats its new name in the 17 places where the test sends it, asks for it or reads the mock's copy, and gives A18, C10, C14, E14, F1 and F2 the new counts. `usbtest_before_output.txt` is the run with only the name changed: 89 PASS and 6 FAIL (A18, C10, C14, E14, F1 and F2), whose printed numbers are the new counts (C14's and E14's follow from EpiStats' size by the framing's rule: 577 reports of a G2, 9,356 of a G1). `usbtest_after_output.txt`: 95 PASS, 0 FAIL. The reference was built with hp-prime-kit's GitHub copy (b455e82), as in rounds 95 and 99.
+- `pages_a11y_v1_output.txt`: `tools/pages_a11y_v1.js` on the Loader v3q and the Data Loader v11, 32 PASS, 0 FAIL.
+- `current_check_output.txt`: `tools/current_check_v3.py`, 0 failed.
+
+## Seen and not changed
+
+- **The calculator's own "Choose Prog Function" list.** Run from the Program Catalog, EpiStats (EpiStats, EpiStats2x2) and CipherLab Parts 2 to 5 (for example CipherLab2_Claude, C2PYGOT) open on the calculator's list of the programs their file exports, because each file exports more than one. Enter takes item 1, the right one, but a name like C2PYGOT means nothing to a student. CipherLab is frozen and merged: flagged for Roger.
+- **EpiStats' Incidence Rate Analysis** opens at zeros, and OK with a zero person-time says "Error: Cases >= 0, Person-time > 0" and goes back to the menu, dropping what was typed. The rule is clear; the word "Error:" and the lost values are not kind to a student. Minor.
+- **Esc from EpiStats' Sample Size forms** goes to the main menu, not to the Sample Size menu (as in beta ver02). Minor.
+- **StudRange's "Diagnostics (Python)"** is a teacher's check in the students' menu, and its returned line ("q crit not computed ... (engine: none)") is jargon. Minor.
+- **FDAES's help**: Esc turns to the next page, as in Volume I's DataLoad, GaltonBoard, ResampLab and ChiTable (round 99), so leaving help takes a press for each page left.
+- **Keys lost while a screen is drawn.** On the Virtual Calculator a key pressed while a page is still drawing can be lost. DrugSampLab's help turned its pages with Enter once each page was drawn (3 to 5 seconds), not before. The title pages of Roulette and BurrLab each once missed an Enter. An Esc pressed 0.8 seconds after an Enter that the page does not use left the page on screen in GoldbachLab's Comet, PerfectNumberLab's Euclid and Mersenne and PrimeSpiralLab's Real vs Random (Math Labs), and in CipherLab 4's Sign It and CipherLab 5's first About page. Run again, the first Esc on those three Math Lab pages came back to the menu in 9 of 10 tries, and the second always did; their code takes Esc as every other page does.
+- **ChatGPT's and the Combined Math Labs** (flagged, not ours to change): RiemannLab_ChatGPT and RiemannLab_Combined cut two labels on screen ("Real part sig...", "Imaginary par...", 102 and 107 pixels); GoldbachLab_Combined's Try Each Prime once kept its page after an Esc that followed an Enter, as above.
+- **Help lines.** The line at the foot of a form shows about 318 pixels. A test form on the Virtual Calculator showed help lines of 299 and 317 pixels whole and cut lines of 353 and 387 pixels at the screen's edge, with no "...". So OCLab's help lines (299 and 295 pixels) and StudRange's (317) show whole. (BurrLab's seed help line was 318 pixels before this round.)
+- **Menus longer than the screen**: PiDigitsLab (11 items), CipherLab 4 (10), RiemannLab_Combined (9) and CipherLab 5 (9). The calculator's menu box scrolls; normal.
+- **Programs with one form and no menu** (ChatGPT's EllipticLab, PrimeLab and TwinPrimeLab) end with their returned line after OK; HelloDice draws its dice and ends; TouchKit ends on Esc. Normal.
+
+## Left for later
+
+- On a G1 and a G2: the three new versions, and the key timing above (a real calculator draws at its own speed).
+- For the book: a figure that shows one of the changed forms, or the Program Catalog with one of these programs in it, needs a new capture (each change note says which).
+- If Roger wants them: Esc to leave help at once (FDAES, and Volume I's four), Esc from EpiStats' Sample Size forms to their own menu, kinder words in Incidence Rate Analysis, StudRange's Diagnostics off the students' menu, and a look at whether Run could go straight into EpiStats and CipherLab without the calculator's list (CipherLab's extra exports are there for its MicroPython block).
+- For ChatGPT: RiemannLab's two cut labels.

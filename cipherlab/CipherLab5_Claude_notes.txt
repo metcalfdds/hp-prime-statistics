@@ -159,20 +159,22 @@ signing key is the CipherLab key.
    code is drawn on the left. On the right: the version, the squares a side,
    the level, the mask picked and its score, and "PPL and Python built it
    apart, and agree in every square" (or, without Python, that PPL scored the
-   masks itself), with how long each took. Each builds the whole code by
-   itself, from the same envelope. Parts colours each square by what it is
-   for: the three corner targets, the small targets, the timing lines, the
-   two copies of the format bits, the version bits (version 7 and up), the
-   one square that is always dark, and the squares that carry words. Path
-   follows the words into the squares, two squares wide, up and down from the
-   bottom right; Left and Right step one word, Up and Down ten, and the
-   screen says what the word carries, its block and place, and its value
-   ("Hex 43 = 67"). Masks shows each of the eight masks with its four part
-   scores (long runs, 2x2 blocks, false corners, and the balance of dark and
-   light) and the total; Left and Right step through them, and the one picked
-   is marked. Check has PPL score the eight masks again and says whether its
-   40 numbers match the ones Python gave. Pressing a view's key again goes
-   back to the plain code.
+   masks itself), with how long each took. Both build from the same envelope:
+   PPL makes the words, the check words, the path and the squares, and Python
+   makes the whole code again and scores the eight masks; PPL then lays
+   Python's choice of mask over its own squares and compares. Parts colours
+   each square by what it is for: the three corner targets, the small
+   targets, the timing lines, the two copies of the format bits, the version
+   bits (version 7 and up), the one square that is always dark, and the
+   squares that carry words. Path follows the words into the squares, two
+   squares wide, up and down from the bottom right; Left and Right step one
+   word, Up and Down ten, and the screen says what the word carries, its
+   block and place, and its value ("Hex 43 = 67"). Masks shows each of the
+   eight masks with its four part scores (long runs, 2x2 blocks, false
+   corners, and the balance of dark and light) and the total; Left and Right
+   step through them, and the one picked is marked. Check has PPL score the
+   eight masks again and says whether its 40 numbers match the ones Python
+   gave. Pressing a view's key again goes back to the plain code.
 5. Show it to a phone. The code alone, as large as the screen allows, with
    its white border of four squares, and beside it: "Point a phone's camera
    here", what the page will do, and "Look at the address before you open
@@ -193,19 +195,20 @@ signing key is the CipherLab key.
    same squares by itself and compares. Undo clears the damage.
 7. How much damage? Touch keys: Run, Numbers, Level, Clear, Exit. Run is one
    round of the experiment: Python damages 100 codes at each of the 21
-   amounts and reads each one, then grows 40 patches from random places, each
-   one square at a time, until the code breaks. Without Python, PPL runs 20
-   codes at each amount and 5 patches. Rounds add up. The chart has a log
-   scale across (0.1% to 30% of the squares turned over) and the share read
-   up the side: black squares with grey 95% intervals for the share of codes
-   read, the model as a red curve, and in blue the share of patches not yet
-   broken at each size. Numbers gives the share at which half the codes were
-   still read, from the counts and from the model; the chi-square test of the
-   counts against the model, over the amounts where it expects at least 5
-   codes read and 5 not, with its P-value; and the patches' middle size,
-   smallest and largest, and how many times the scattered half-way amount
-   that middle is. Level chooses another level, which starts the counts
-   again; Clear clears them.
+   amounts and counts the wrong words in each block of each code (a code is
+   read when no block has more wrong words than it can put right), then grows
+   40 patches from random places, each one square at a time, until the code
+   breaks. Without Python, PPL runs 20 codes at each amount and 5 patches.
+   Rounds add up. The chart has a log scale across (0.1% to 30% of the
+   squares turned over) and the share read up the side: black squares with
+   grey 95% intervals for the share of codes read, the model as a red curve,
+   and in blue the share of patches not yet broken at each size. Numbers
+   gives the share at which half the codes were still read, from the counts
+   and from the model; the chi-square test of the counts against the model,
+   over the amounts where it expects at least 5 codes read and 5 not, with
+   its P-value; and the patches' middle size, smallest and largest, and how
+   many times the scattered half-way amount that middle is. Level chooses
+   another level, which starts the counts again; Clear clears them.
 8. About the finale: nineteen pages of plain explanation. What this Lab
    does; A fair warning; Two keys, two jobs; The envelope; Why the address
    is bytes; The squares of a QR code; Check words; The field of 256; How a
@@ -221,10 +224,10 @@ C5_Code ({version, squares a side, level 0 to 3, mask, score}), C5_Rows (the
 damaged code last read, each row packed 24 squares to a number), C5_SX, C5_SR
 and C5_SN (the experiment's 21 amounts in percent, codes read and codes
 tried), C5_Break (each patch's size at the break, in percent of the squares
-that carry words) and C5_Stat (the numbers of the Numbers screen). It draws
-the code into the picture variables G1 and G2. It sets four Home settings as
-the Statisticles programs do, and leaves them set: Digit Grouping
-123,456.789, Number Format Standard, Angle Measure Radians, Entry Textbook.
+that carry words) and C5_Stat (the numbers of the Numbers screen). It sets
+four Home settings as the Statisticles programs do, and leaves them set:
+Digit Grouping 123,456.789, Number Format Standard, Angle Measure Radians,
+Entry Textbook.
 
 How the numbers are worked out
 The envelope. It is one run of digits: 1 (the format), then 0 when the
@@ -340,6 +343,46 @@ of versions 1 to 20 (21 to 97 squares a side) at levels L, M, Q and H. An
 envelope that does not fit in version 20 at the chosen level is refused with
 a message that says so: the longest message signed with a 512-bit key does
 not fit at level H.
+
+PPL, the CAS and MicroPython in this part
+All three meet in the finale, and the same QR code is built twice, once by
+PPL and once by Python.
+- PPL runs the program and draws everything. It works out the fingerprint
+  (C5Sha), builds the code (the data words, the Reed-Solomon check words,
+  the fixed squares and the path), lays a mask over it, damages it, and
+  reads and repairs it (Berlekamp-Massey, Chien, Forney). It does all the
+  statistics: the binomial model, the chi-square fit, Wilson's interval and
+  the median.
+- The CAS keeps the keys' large numbers exact. It signs (horner, then powmod
+  with d), locks each block of the message, and on Check unlocks and
+  verifies.
+- MicroPython builds the whole code again by itself and scores all eight
+  masks; runs the long experiment (100 codes at each of 21 amounts, and 40
+  patches); reads a damaged code from its squares alone; and opens the
+  envelope with its own whole numbers (pow), with no CAS.
+How Build hands off (C5Build, program line 2707):
+1. PPL builds its words, check words, squares and path.
+2. PPL writes the job "1" and the level into C5_Job and runs PYTHON(c5Py)
+   inside IFERR.
+3. Python reads C5_Link and C5_Digits through hpprime's eval, builds the
+   whole code, scores the eight masks and picks the best. Through C5PYGOT it
+   sends back the version, the side, the mask and its time; then the 40
+   scores; then the squares, six rows at a time, 24 squares packed into each
+   number.
+4. PPL takes Python's mask only if Python's version and side match its own.
+   It lays that mask over its own words and compares the two codes square by
+   square, packing its own the same way and using BITXOR. The code that is
+   drawn, damaged and read is always PPL's.
+5. If Python gives no usable answer, PPL scores the eight masks itself.
+In the experiment Python calls back into PPL while it is still running:
+after each amount and each 25 patches, C5PYGOT adds to the totals and moves
+PPL's progress bar. So a run stopped by a key, or by its two-minute limit,
+keeps what it has done. Without Python, PPL runs 20 codes at each amount and
+5 patches.
+Where to look in the program: C5Cas (line 1503) and C5Do (line 1521) make
+the CAS calls; the MicroPython block is lines 125 to 1159; C5PYGOT is line
+1320; C5RunPy (line 1958) starts Python. The 14 CAS variables (c5z...) are
+purged at a normal exit.
 
 Limits worth knowing
 - This Lab teaches. The CipherLab key's private d is printed in the program
@@ -573,7 +616,8 @@ word put right; the half-read point and the chances at 0.5% and 2%; a 512-bit
 signer; the chi-square test on fixed counts; the medians; and a short
 experiment by Python and by PPL. The self-test takes about 11.5 seconds
 there. On the Build screen, the short note's code at L took PPL about 50 ms
-and Python about 12 ms, each building it whole and scoring the eight masks.
+(its words, check words, path and squares, with Python's mask) and Python
+about 12 ms (the whole code, with the eight masks scored).
 Every screen was then stepped through with key presses and taps, on the test
 build and on the release build, and the numbers on the screens match the
 model: the title screen and the menu; the message menu and the two sentences;

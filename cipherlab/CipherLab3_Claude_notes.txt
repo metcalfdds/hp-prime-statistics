@@ -138,10 +138,11 @@ the same digits.
    ten times longer), and what it found. A runner that finds a prime shows
    it, with the try or the step it came on. One that runs out of time says
    how far it got and how far it had to go: "gave up after 10,020,000
-   tries of up to 1,900,000,000." Any key stops the runner at work, and
-   the next one starts. Limit sets how long each runner may take: 1, 3, 10
-   or 30 seconds. The winner is the quickest runner that found a true
-   factor. Read then opens the message; Key chooses another key.
+   tries of up to 1,900,000,000." Any key stops a PPL or Python runner
+   at work, and the next one starts; the CAS runner, once it has begun,
+   runs until the CAS answers. Limit sets how long each runner may take:
+   1, 3, 10 or 30 seconds. The winner is the quickest runner that found a
+   true factor. Read then opens the message; Key chooses another key.
    A runner can also sit out. PPL keeps only 12 digits exactly, so it sits
    out when n has more. The CAS is not sent a key of more than 256 bits.
    On firmware from before 2021 the two Python runners say that Python did
@@ -289,6 +290,54 @@ to 997. Keys made here have 32, 48, 80, 96, 128 or 256 bits (and the
 64-bit check key); the series uses 16 to 112 bits. A key from Part 2 may
 have any size from 7 digits up. A runner's limit is 1, 3, 10 or 30 seconds.
 The chart holds six rounds of keys.
+
+PPL, the CAS and MicroPython in this part
+The race is the clearest place in CipherLab to watch the three side by side:
+PPL, MicroPython and the CAS each try to pull the same n apart.
+- PPL runs the program, the race and the charts, and does all the
+  statistics: the least-squares lines, r squared and the intervals
+  (STUDENT_ICDF). Its own runner tries 3, 5, 7, ... on a Home number, so it
+  sits out when n has more than 12 digits. The Small Key screen is all PPL:
+  its primes are under 1,000, so n is under 1,000,000.
+- MicroPython runs two runners: trying every odd number, and Pollard's walk
+  in Brent's form. Its whole numbers can be any length, so it takes keys
+  that PPL cannot hold.
+- The CAS makes the keys (nextprime), is the fourth runner (ifactors, with a
+  method of its own that the program cannot see), checks each factor a
+  runner reports in the race (irem), and reads the message (iegcd, powmod).
+How the race hands off (C3RaceRun, program line 1203):
+1. PPL's runner goes first, on a Home number, timed with TICKS. It looks at
+   the clock and the keys every 2,000 tries.
+2. PPL writes the job into the Home text C3_Job (the kind of runner, the
+   give-up time, the stop time and the key's digits) and runs PYTHON(c3Py)
+   inside IFERR.
+3. Python reads C3_Job as character codes through hpprime's eval and waits
+   for the Enter that started it to be let go. Then it runs, looking at the
+   clock (TICKS) and the keys (GETKEY and keyboard()) after every 20,000 odd
+   numbers it tries, or every 2,000 when n is 2^128 or more, so it stops at
+   the time limit or on a key.
+4. Python calls C3PYGOT with what it found. The factor goes across in
+   quotes, as digits, so a factor longer than 12 digits arrives whole.
+5. Back in PPL, any key left waiting is thrown away, so it is not read as
+   the next choice. Then the same again with the walk.
+6. The CAS runs ifactors(n), timed by PPL. No key is read while it works,
+   and its lane says only "running...".
+7. The CAS checks each runner's factor with irem, and the winner is the
+   quickest runner with a true factor.
+In Work Against Key Size the same hand-off runs over a whole round of keys,
+and Python calls back into PPL while it is still running: for each key it
+pulls apart, C3PYGOT plots the point on the chart at once, and Python goes
+on to the next key.
+The times are not taken the same way. Python times itself inside the block,
+so its time leaves out starting Python and reading the job; PPL's time for
+the CAS takes in the whole call around ifactors. On the Virtual Calculator
+PPL tried about 2.2 million odd numbers a second and Python 10 to 25 million
+(see the tests below).
+Where to look in the program: C3Cas (line 694) and C3Do (line 712) make the
+CAS calls; the MicroPython block is lines 107 to 313; C3PYGOT is line 428;
+C3RunPy (line 1151) starts Python; C3RaceRun (line 1203) and C3SeriesRun
+(line 2357) run the race and the rounds. The eight CAS variables (c3y... and
+c3z...) are purged when the main menu is left.
 
 Limits worth knowing
 - Attack practice keys only. The methods here are the two simplest there
