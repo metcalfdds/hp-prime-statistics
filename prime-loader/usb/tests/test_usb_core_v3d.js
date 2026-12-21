@@ -68,6 +68,8 @@
 // 20 Dec 2026 (round 96): DataLoad beta ver02, the test's program of middle size, is 585 characters longer: 49,521
 // characters, 99,090 bytes in 97 reports and a reply of 99,056 (D6, E2, E5); A18, F1 and F2 count 6,659,658 characters, 211,507 reports of a
 // G1 and 13,055 of a G2.  No check of the cable's own behaviour changed (verify/round96/make_usbtest_r96.py).
+// 20 Dec 2026 (round 99): Norm3, TTestLab and TTestLabG beta ver02; A18, F1 and F2 count 6,662,114 characters, 211,585 reports
+// of a G1 and 13,061 of a G2.  No check of the cable's own behaviour changed (verify/round99/make_usbtest_r99.py).
 //
 // NOTHING HERE TOUCHES A CALCULATOR.  A pass says this and no more:
 //   A  the messages are, byte for byte, the ones hp-prime-kit builds and hp-prime-web's tests expect, and the requests
@@ -171,8 +173,8 @@ const G1 = 0x1541;
   const biggest = rawAll.reduce((m, x) => x.chars > m.chars ? x : m), smallest = rawAll.reduce((m, x) => x.chars < m.chars ? x : m);
   console.log('     the ' + rawAll.length + ' programs: ' + num(chars) + ' characters; not compressed in the newer framing ' + num(g1Reports) + ' reports of a G1 and ' + num(g2Reports) + ' of a G2; the largest is ' +
               biggest.name + ' (' + num(biggest.chars) + ' characters, ' + num(reportsOf(biggest, 63)) + ' and ' + num(reportsOf(biggest, 1023)) + ' reports), the smallest ' + smallest.name + ' (' + num(smallest.chars) + ')');
-  check('A18 the book\'s ' + rawAll.length + ' programs are 6,659,658 characters: 211,507 reports of a G1 and 13,055 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver11, is 311,291 characters (9,884 and 609 reports)',
-        rawAll.length === 64 && chars === 6659658 && g1Reports === 211507 && g2Reports === 13055 && biggest.name === 'FinanceLab_beta_ver11' && biggest.chars === 311291 && reportsOf(biggest, 63) === 9884 && reportsOf(biggest, 1023) === 609,
+  check('A18 the book\'s ' + rawAll.length + ' programs are 6,662,114 characters: 211,585 reports of a G1 and 13,061 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver11, is 311,291 characters (9,884 and 609 reports)',
+        rawAll.length === 64 && chars === 6662114 && g1Reports === 211585 && g2Reports === 13061 && biggest.name === 'FinanceLab_beta_ver11' && biggest.chars === 311291 && reportsOf(biggest, 63) === 9884 && reportsOf(biggest, 1023) === 609,
         [rawAll.length, chars, g1Reports, g2Reports, biggest.name, biggest.chars].join(' '));
 
   // ---------------------------------------------------------------- B. the framing
@@ -612,7 +614,7 @@ const G1 = 0x1541;
     link.progress = () => { have++; };
     const t = Date.now(), res = await P.load(link, fleet, {}, { settle: 0, lull: 0 });
     mock.stop();
-    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 211507 : 13055;
+    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 211585 : 13061;
     check('F' + (product === G1 ? 1 : 2) + ' all ' + fleet.length + ' programs onto a pretend ' + (product === G1 ? 'G1' : 'G2') + ': each read back the same; ' + num(sent) + ' reports of programs, none sent twice, no word of the clock needed (' +
           ((Date.now() - t) / 1000).toFixed(1) + ' s against the mock, which takes a report at once)',
           res.ok && res.done.length === 64 && whole && sent === want && mock.outOfTurn === 0 && mock.nacks === 0 && mock.arrived.every(a => a.kept && a.layout === 'v1' && a.framing === 'new') &&

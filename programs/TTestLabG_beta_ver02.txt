@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TTESTLABG - beta ver01   (the general version of TTestLab)
+// TTESTLABG - beta ver02   (the general version of TTestLab)
 // ============================================================
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -17,6 +17,12 @@
 //   1 Nov 2026 its checked file ran there with no Check).  beta 1a
 //   has run in the PC harness only so far.
 //
+// beta ver02 (20 Dec 2026): Round 99: ESC GOES BACK ONE STEP.  Esc in the second menu, "Which test?", in the
+//   flowchart, in a data form or in the tails menus ended the program ("TTestLabG: cancelled"); a student who
+//   opened "Which test?" to look lost the program (the usability check on the Virtual Calculator, 20 Dec
+//   2026).  They are now asked inside the main menu's loop, so Esc in any of them comes back to the main menu;
+//   Esc there still ends the program.  Three places in TTESTLABG(); no other statement, number or word on the
+//   screen changed.  verify/verify_TTestLabG_beta_ver02.py is the check.
 // beta ver01 (28 Nov 2026): Round 23: THE LABEL, AND NOTHING ELSE.  Every one of the book's programs now
 //   carries the same kind of label, _beta_ver01, at the end of its file's name and of the name that the Program
 //   Catalog shows, so that anyone can see which version is on a calculator (Roger, 28 Nov 2026: "we need to now
@@ -2471,12 +2477,12 @@ END;
 // ---------------- main (zero-argument signature) ----------------
 EXPORT TTESTLABG()
 BEGIN
- LOCAL ms, mt, mx;
+ LOCAL ms, mt, mx, mgo;
  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
  tz_Init();
  // Help returns to this menu (it used to go on to example 1 unasked)
  REPEAT
-  ms := 0;
+  ms := 0; mt := 0; mgo := 0;
   CHOOSE(ms,"TTestLabG: tests in 5 steps",{"Choose the test","Example: Darwin's plants","Example: draft lottery","Example: age at arrest","Example: matched jails","Examples: one sample, z-tests","Help"});
   tz_Settle();
   IF ms == 7 THEN tz_Help(); END;
@@ -2488,15 +2494,20 @@ BEGIN
    CHOOSE(mx,"One sample and z-tests",{"Student's sleep (1 sample)","Grand juries (1 proportion)","Re-arrest (2 proportions)"});
    tz_Settle();
   END;
- UNTIL ms <> 7 AND (ms <> 6 OR mx > 0);
+  // beta ver02: the test, its numbers and its tails are asked inside
+  // this loop, so that Esc in any of them comes back to this menu (it
+  // ended the program); Esc in this menu still ends it
+  IF ms == 1 THEN
+   mt := tz_Pick();
+   IF mt > 0 THEN
+    tzTY := mt;
+    IF tz_AskData() > 0 THEN
+     IF tz_AskTails() > 0 THEN mgo := 1; END;
+    END;
+   END;
+  END;
+ UNTIL ms == 0 OR (ms >= 2 AND ms <= 5) OR (ms == 6 AND mx > 0) OR mgo == 1;
  IF ms == 0 THEN RETURN "TTestLabG: cancelled"; END;
- IF ms == 1 THEN
-  mt := tz_Pick();
-  IF mt == 0 THEN RETURN "TTestLabG: cancelled"; END;
-  tzTY := mt;
-  IF tz_AskData() == 0 THEN RETURN "TTestLabG: cancelled"; END;
-  IF tz_AskTails() == 0 THEN RETURN "TTestLabG: cancelled"; END;
- END;
  IF ms >= 2 AND ms <= 5 THEN tz_Example(ms-1); END;
  IF ms == 6 THEN tz_Example(mx+4); END;
  tz_Calc();
