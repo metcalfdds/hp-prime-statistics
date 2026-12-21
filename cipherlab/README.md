@@ -175,3 +175,11 @@ been Checked on the Virtual Calculator, and `CipherLab_hpprgm.zip` still holds
 the 20 December files until they are. The coded example message (the dental
 examiner's report) is unchanged, because its words are the plain text that
 the Labs lock and count.
+
+Later on 21 December 2026, the five web pages took the heading plan of the
+Math Labs (`math-theory-claude/README.md`): one H1, "CipherLabN_Claude:
+subtitle", then What it does (with the fair warning in a box at its top), When
+you would use it, What goes in, What comes out, What the results mean, Try
+this (each part an H3 with numbered steps), Background, On the HP Prime and
+References. Every part keeps its markup, ids and script. The programs did not
+change.

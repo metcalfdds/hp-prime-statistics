@@ -78,3 +78,19 @@ been Checked on the Virtual Calculator, and `MathLabs_hpprgm.zip` and the
 Loader still hold the earlier files until they are. The web pages of
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude got the same words; their
 programs had none on their screens.
+
+Later on 21 December 2026, the twelve web pages took one heading plan, the
+same on every page, so they can go into Pressbooks as they are (Roger: "use H1
+headings for chapter titles, all Statisticles have the same sections, very
+clear plain explicit instructions for uninterested students, consistent tone
+and style"). Each page has one H1, "Name: subtitle", then these H2 sections in
+this order: What it does, When you would use it, What goes in, What comes out,
+What the results mean, Try this, Background, On the HP Prime and References.
+Under Try this, each tool is an H3 with numbered steps, one action to a step;
+the old "About" panels are H3s under Background, and the old "Things to try"
+panel is the last H3 of Try this. No heading skips a level and none is an H4:
+a heading inside a tool is now a caption. Every tool keeps its markup, ids and
+script, so the pages work as before. The pages were rebuilt by
+`verify/round101/engine.py` from the settings in `verify/round101/cfg/`, which
+also checks the heading order and that no id was lost or doubled. The
+programs did not change.
