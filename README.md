@@ -15,7 +15,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | I. *Statisticles* | The introductory statistics course |
 | II. Research methods | Study design, and how studies go wrong |
 | III. Applied statistics | Forensic science, and business and finance (drawing on the author's MBA and Harvard Extension graduate certificate in Data Analytics) |
-| IV. Advanced | Number theory Math Labs, ports to the HP 50g and NumWorks, and programming the HP Prime |
+| IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks (others will be uploaded as we get to them), and programming the HP Prime |
 
 ## Three ways to put a program on a calculator
 
@@ -43,7 +43,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [cipherlab/](cipherlab/) | Claude's CipherLab, five Volume IV labs about secret writing (programs, notes, web versions), tested on the Virtual Calculator; its index.html is the finale's web page, which a phone opens from the QR code drawn by CipherLab5_Claude, and which unlocks the message and checks its signature |
 | [math-theory-combined/](math-theory-combined/) | Six labs that combine ChatGPT's and Claude's versions, and the three-version exercise |
 | [extras/](extras/) | ChatGPT's number-theory labs, Sudoku (the bonus game), FDAES, Maple, showcase pieces |
-| [other-calculators/](other-calculators/) | Ports to the HP 50g and NumWorks |
+| [other-calculators/](other-calculators/) | Some ports to the HP 50g and NumWorks; others will be uploaded as we get to them |
 
 **For developers: the workshop**
 
