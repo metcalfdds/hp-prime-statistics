@@ -217,6 +217,50 @@ from 11 to 997; e from 3 to f - 1, sharing no factor with f; m from 2 to
 n - 1. Keys of 64, 128, 256, 512, 1,024 or 2,048 bits; the public number e
 is always 65,537. The Runs chart holds up to 400 keys.
 
+PPL, the CAS and MicroPython in this part
+Three kinds of code share the work, each doing what it does best.
+- PPL runs the program: the menus, the screens and the touch keys; the small
+  lock (every number is under 1,000,000, so a product of two is under 10^12,
+  which a Home number keeps exact); the letter counts, both chi-square
+  tests, the index of coincidence and the Runs chart. It also makes the
+  random digits for a new key, with Home's RANDINT.
+- The CAS keeps the real key exact. It finds the primes (nextprime), works
+  out n, f and d (iegcd) and checks them, turns each block of characters
+  into one number (horner), locks and unlocks it (powmod), and writes each
+  locked number in base 26 so that PPL can count its letters.
+- MicroPython gives the second opinion on one block. It locks and unlocks
+  the block with a square-and-multiply loop of its own (not the CAS, and not
+  Python's pow), and checks four things: p x q = n; p and q are prime (it
+  divides by the 25 primes below 100, then runs Miller-Rabin with 12 of them
+  as bases); e x d = 1 (mod (p - 1)(q - 1)); and the block comes back.
+The second opinion, step by step (C2PyScr, program line 1925):
+1. If the message or the key has changed, PPL has the CAS make the blocks
+   again.
+2. PPL has the CAS lock and unlock the chosen block once more, and times
+   each half with TICKS.
+3. PPL puts the block's digits in C2_PyM, clears C2_PyC, C2_PyOK and its own
+   flag, and runs PYTHON(c2Py) inside IFERR. Nothing is passed in the call
+   itself.
+4. Python reads C2_N, C2_D, C2_P, C2_Q and C2_PyM through hpprime's eval, as
+   character codes (ASC), and turns each into a whole number of any length.
+   It reads the calculator's clock, TICKS, the same way to time itself.
+5. Python calls C2PYGOT with its locked number (in quotes, so it arrives as
+   digits), its four checks added up as bits (1, 2, 4 and 8; 15 when all
+   pass) and its two times. C2PYGOT stores them and sets the flag.
+6. Back in PPL, the screen shows the CAS's digits and Python's (in blue),
+   each with its times, says whether they agree in every digit, and shows
+   Python's four checks. If the flag was never set, it says that Python did
+   not answer, and the CAS's answer stands.
+The two times do not cover the same work. PPL's time for the CAS takes in
+the whole call: building the command, the CAS, and the answer coming back as
+text. Python's time covers only its own loop. In the Virtual Calculator
+tests below, unlocking a 2,048-bit block took 8 ms in the CAS and 26 ms in
+Python, and the two answers agreed at every size.
+Where to look in the program: C2Cas (line 415) makes every CAS call; C2Do
+(line 433) leaves a value in the CAS and brings back only "0"; the
+MicroPython block is lines 101 to 182; C2PYGOT is line 185. The CAS
+variables are named c2z... and c2y..., and Exit purges all 13.
+
 Limits worth knowing
 - Not for real secrets. The primes come from the calculator's random number
   maker, which can be predicted. No padding is added, so equal blocks lock

@@ -14,6 +14,113 @@ the same work a second way, so the two answers can be compared.
 | 4 | CipherLab4_Claude | 1.01 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
 | 5 | CipherLab5_Claude | 1.0 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
+## PPL, the CAS and MicroPython together
+
+The HP Prime has three ways to compute, and CipherLab uses all three. Each
+part is one PPL program. Parts 2 to 5 also call the calculator's CAS and
+carry a MicroPython program inside, and they hand work back and forth among
+the three while they run. Part 1 is PPL alone.
+
+Each of the three does something the others cannot:
+
+- **PPL** (the Home side) is the calculator's own programming language. It
+  draws the screens, reads keys and taps, runs the menus and forms, and has
+  the statistics built in (`CHISQUARE_CDF`, `BINOMIAL_CDF`,
+  `STUDENT_ICDF`). But a Home number keeps only 12 digits exactly.
+- **The CAS** keeps whole numbers exact at any length. A 2,048-bit key has
+  617 digits. The CAS finds its primes (`nextprime`) and its private
+  number (`iegcd`), and locks and unlocks with it (`powmod`).
+- **MicroPython** runs loops faster than PPL, has whole numbers of any
+  length of its own, and has built-in modules such as `uhashlib` (SHA-256
+  in machine code). On the Virtual Calculator, Part 3's PPL runner tried
+  about 2.2 million odd numbers a second, and its Python runner 10 to 25
+  million.
+
+And two programs written apart that agree are good evidence that both are
+right. Parts 2, 4 and 5 show a second working-out beside the first and say
+whether the two agree: digit for digit, bit for bit, or square for square.
+
+### Who does what
+
+| Part | PPL | The CAS | MicroPython |
+|---|---|---|---|
+| 1 | Everything: the four codes, the letter counts, chi-square, Turing's weights of evidence | Not used | Not used |
+| 2 | Screens, menus and touch keys; the small lock worked by hand (every product under 10^12, so Home keeps it exact); all the statistics; the random digits (`RANDINT`) | The real key (`nextprime`, `iegcd`, the checks); locking and unlocking (`horner`, `powmod`); each locked block in base 26, for counting | A second opinion: locks and unlocks one block with its own square-and-multiply, and checks the key four ways |
+| 3 | The race and the charts; the first runner (trying odd numbers, on keys of up to 12 digits); every fitted line and interval | Makes the keys; the fourth runner (`ifactors`); checks every factor reported in the race; reads the message | Two runners: trying odd numbers, and Pollard's walk in Brent's form |
+| 4 | SHA-256 written out in 32-bit words; all the statistics; the birthday rooms; stands in for Python when it gives no answer | Signing and checking a signature (`horner`, `powmod`) | SHA-256 twice more (written out, and the built-in `uhashlib`); a thousand one-letter changes; the three searches, with a table of 20,000 notes; its own check of a signature |
+| 5 | Builds, masks, damages, reads and repairs the QR code; SHA-256; all the statistics | Signs and locks the envelope, and opens it on Check | Builds the whole code again and scores the eight masks; the long damage experiment; reads a damaged code; opens the envelope with its own whole numbers |
+
+### How the three hand off
+
+The same few moves do all the work, in every part. Part 2's names are used
+here; Parts 3, 4 and 5 have the same routines, named C3, C4 and C5.
+
+1. **PPL to the CAS.** One routine, `C2Cas(cmdS)`, makes every CAS call. It
+   builds the text `CAS("string(...)")`, runs it with `EXPR`, and turns the
+   answer into text with `STRING`. Because `string()` makes the CAS answer
+   in text, a whole number of any size arrives with every digit; the pair
+   of quotes that `STRING` adds is dropped. `IFERR` turns a failure into
+   the text `"ERR"`.
+2. **Big numbers stay in the CAS.** `C2Do(cmdS)` sends an assignment
+   multiplied by 0, such as `(c2zn:=c2zp*c2zq)*0`, so the value stays in
+   a CAS variable and only `"0"` comes back. PPL asks for the digits only
+   when it needs them, and keeps them as text (`C2_N`, `C2_D`). The CAS
+   variables have a prefix of their own (`c2z...`) and are purged on Exit,
+   so the CAS is left as it was found.
+3. **Numbers going into the CAS** are written out digit by digit
+   (`C2Dig`), so that no display setting can change them. Part 5 also drops
+   leading zeros, since its comment warns that the CAS may read such a
+   number in base 8.
+4. **A check at start-up.** Each part asks the CAS for 2^64 + 1 and needs
+   all 20 digits back. Parts 2, 3 and 5 stop with a message if they do not
+   come back; Part 4 carries on but will not open Sign It.
+5. **PPL to Python.** PPL puts the job in an exported Home variable: the
+   block's digits in `C2_PyM` in Part 2, and a short job text in `C3_Job`,
+   `C4_Job` and `C5_Job`. Then it runs `PYTHON(c2Py)` inside `IFERR`.
+   Nothing is passed in the call itself.
+6. **Python reads from PPL.** The block begins
+   `from hpprime import eval as ppl`. Then `ppl('ASC(C2_N)')` gives the
+   text's character codes, which Python turns back into a string and then,
+   with `int()`, into a whole number of any length. The comment calls the
+   codes "the safe way across". Python reads the clock (`TICKS`) and the
+   keys (`GETKEY`) the same way, so its times are on PPL's clock.
+7. **Python answers.** Python calls an exported PPL function by name:
+   `ppl('C2PYGOT("' + str(c) + '",' + ...)`. The big number travels in
+   quotes, as digits. `C2PYGOT` stores the answers and sets a flag. Because
+   it is exported, the Program Catalog's Run lists two functions; choose
+   `CipherLab2_Claude`, the first one.
+8. **Python can call back while it runs.** In the long runs of Parts 3, 4
+   and 5, PPL acts on each answer while Python is still working: `C3PYGOT`
+   and `C4PYGOT` plot each point on the chart, and `C5PYGOT` moves the
+   progress bar, and then Python goes on.
+9. **When Python does not answer.** If `PYTHON()` fails, or the answer
+   function is never called, the screen says that Python did not answer.
+   In Part 2 the CAS's answer stands; in Parts 4 and 5 PPL does the work
+   itself, on a smaller scale. Python's optional modules are imported inside
+   `try`: without `uhashlib`, Python uses its own SHA-256, written out;
+   without `urandom`, the `random` module.
+10. **Keys.** In Parts 3, 4 and 5, Python looks at the keys (`keyboard()`
+    and `GETKEY`) so that a key press can stop a long run, and when
+    `PYTHON()` returns, PPL empties the key buffer, so the key that stopped
+    Python is not taken as the next choice. In Parts 3 and 4, Python first
+    waits for the Enter that started it to be let go.
+
+What none of them does: the CAS and Python do no statistics; Python draws
+nothing, prints nothing, never calls the CAS and sets no Home variable
+itself. Every answer goes back through its part's `PYGOT` function.
+
+### Where to look in the code
+
+| Part | CAS calls | MicroPython block | Answers come back | Python is started |
+|---|---|---|---|---|
+| 2 | `C2Cas` line 415, `C2Do` 433 | lines 101-182 | `C2PYGOT` line 185 | line 1950, in `C2PyScr` (A Second Opinion) |
+| 3 | `C3Cas` 694, `C3Do` 712 | lines 107-313 | `C3PYGOT` 428 | `C3RunPy` 1151 |
+| 4 | `C4Cas` 848, `C4Do` 866 | lines 112-499 | `C4PYGOT` 632 | `C4RunPy` 1209 |
+| 5 | `C5Cas` 1503, `C5Do` 1521 | lines 125-1159 | `C5PYGOT` 1320 | `C5RunPy` 1958 |
+
+Each part's notes file has a section, "PPL, the CAS and MicroPython in this
+part", that follows one screen's work through all three.
+
 ## Files
 
 - `CipherLabN_Claude.txt`: the HP Prime program, to paste into a new program

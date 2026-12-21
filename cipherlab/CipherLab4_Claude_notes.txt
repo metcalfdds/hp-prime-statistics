@@ -421,6 +421,47 @@ or 20 seconds, and the chart holds six rounds of notes. The chart of
 changes holds 5,000, or 94 for each character if that is fewer. The signing
 key has 320 or 512 bits, or comes from Part 2 with 258 bits or more.
 
+PPL, the CAS and MicroPython in this part
+Here the fingerprint is worked out three ways, and the Check view of The
+fingerprint puts the three side by side.
+- PPL works SHA-256 out itself (C4Sha) in 32-bit words, as "How the numbers
+  are worked out" describes. Its fingerprint is the one shown, sealed and
+  signed. PPL also does all the statistics: the z test, chi-square, the per-
+  bit band, the lines and the birthday chances.
+- MicroPython works the same rounds out in Python, and also asks the
+  calculator's built-in SHA-256 (uhashlib), which is machine code. It does
+  the long jobs: a thousand one-letter changes at a time, the three searches
+  with a table of 20,000 notes, and its own check of a signature.
+- The CAS is used only to sign and check: it makes the key (nextprime,
+  iegcd), turns the eight words of the fingerprint into one number (horner)
+  and raises it to d (powmod). Screens 1 to 7 make no CAS call.
+How the hand-off works (C4RunPy, program line 1209):
+1. PPL writes a job text into C4_Job: "1 2" (time the three ways), "3 first
+   last" (a lot of changes), "7 ..." (one search) or "8" (check the
+   signature). Then it runs PYTHON(c4Py) inside IFERR.
+2. Python reads C4_Job and the message (C4_Text) as character codes through
+   hpprime's eval. Only lists of whole numbers go back, each through a call
+   to C4PYGOT.
+3. For a lot of changes, Python sends its counts every 200 changes and looks
+   at the keys then; at the end it sends the 256 bit counts in two halves.
+4. For the searches, Python sends one answer for each size, and C4PYGOT
+   plots it on the chart at once, before Python goes on.
+5. When Python gives no answer, PPL does the same work at once, within the
+   same Run: the changes 100 at a time, and the searches with a table of
+   2,000 notes.
+6. On Sign it, Check (PPL and the CAS) and Python are two separate keys.
+   Python reads C4_Hand, C4_N and C4_Sig, takes its own fingerprint, and
+   tests pow(s, 65537, n) with its own whole numbers, with no CAS. The two
+   verdicts are shown side by side; the program does not compare them.
+Why Python's table is one block of bytes: a table kept the ordinary Python
+way ran out of memory at sizes that could not be foretold (16,273 entries at
+most; see the tests below). So the table is one bytearray of 32,768 slots,
+filled to at most 20,000 notes, made inside a try that catches MemoryError.
+Where to look in the program: C4Cas (line 848) and C4Do (line 866) make the
+CAS calls; C4Sha is line 986; the MicroPython block is lines 112 to 499;
+C4PYGOT is line 632. The eight CAS variables (c4z...) are purged when the
+main menu is left.
+
 Limits worth knowing
 - This Lab teaches. A real examiner seals a drive with tools made and
   tested for that work, and writes down what was done. A real signature
