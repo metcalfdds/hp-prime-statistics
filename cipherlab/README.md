@@ -8,11 +8,11 @@ the same work a second way, so the two answers can be compared.
 
 | Part | Program | Version | What it is |
 |---|---|---|---|
-| 1 | CipherLab1_Claude | 1.01 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.03 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
+| 1 | CipherLab1_Claude | 1.02 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
+| 2 | CipherLab2_Claude | 1.04 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
 | 3 | CipherLab3_Claude | 1.01 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
-| 4 | CipherLab4_Claude | 1.01 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
-| 5 | CipherLab5_Claude | 1.0 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
+| 4 | CipherLab4_Claude | 1.02 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
+| 5 | CipherLab5_Claude | 1.01 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
 ## PPL, the CAS and MicroPython together
 
@@ -164,3 +164,14 @@ on 3,000, Part 4 on 4,230 and Part 5 on 1,259, with none failing. None has yet
 run on a real G1 or G2, so speeds there are unknown, and no phone has yet read
 a code from a real calculator's screen. Each notes file says what was fixed
 and what is still untested.
+
+On 21 December 2026, Parts 1, 2, 4 and 5 took their next versions (1.02, 1.04,
+1.02 and 1.01): their screens, notes and web pages say "probability" and
+"proportion" where they said "chance" and "share", as the other Statisticles
+do (Roger, 21 December 2026). Only words in quotation marks and comments
+changed; every changed screen line was measured with the Virtual Calculator's
+glyph widths, and none is wider than the screen. These versions have not yet
+been Checked on the Virtual Calculator, and `CipherLab_hpprgm.zip` still holds
+the 20 December files until they are. The coded example message (the dental
+examiner's report) is unchanged, because its words are the plain text that
+the Labs lock and count.

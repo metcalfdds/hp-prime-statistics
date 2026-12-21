@@ -64,3 +64,17 @@ FDG_Chi2, FDG_P and FDG_MAD (they were BL_...); nothing else changed. It was
 Checked again on the Virtual Calculator ("No errors in the program"). The
 Loader (v3o) moves an old BenfordLab_Claude into its backup, or takes it off a
 real calculator by the cable, when it puts the Math Labs on.
+
+On 21 December 2026, six labs took their next versions: EuclidLab_Claude,
+PerfectNumberLab_Claude, PiDigitsLab_Claude and PrimeRaceLab_Claude 1.01, and
+FirstDigitLab_Claude and LogicLab_Claude 1.02. Their screens, notes and web
+pages say "probability" and "proportion" where they said "chance" and "share",
+as the other Statisticles do (Roger, 21 December 2026), and the chi-square
+tables of FirstDigitLab and PiDigitsLab head their last column "Contrib.", each
+row's contribution to chi-square. Only words in quotation marks and comments
+changed; every changed screen line was measured with the Virtual Calculator's
+glyph widths, and none is wider than the screen. These versions have not yet
+been Checked on the Virtual Calculator, and `MathLabs_hpprgm.zip` and the
+Loader still hold the earlier files until they are. The web pages of
+PrimeSpiralLab_Claude and TwinPrimeLab_Claude got the same words; their
+programs had none on their screens.

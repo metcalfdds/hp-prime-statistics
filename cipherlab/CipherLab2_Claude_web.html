@@ -245,11 +245,11 @@ td.dim{color:var(--muted)}
    <div class="card">
     <h3>The locked letters beside English</h3>
     <canvas id="countCv" class="chart" role="img" aria-label="Bar chart: counts of the 26 letters in the locked blocks beside the counts English would give"></canvas>
-    <div class="key"><span><i style="background:var(--gray)"></i>English</span><span><i style="background:var(--msg)"></i>the locked blocks in base 26 (A = 0 … Z = 25)</span><span>Dashes: equal shares.</span></div>
+    <div class="key"><span><i style="background:var(--gray)"></i>English</span><span><i style="background:var(--msg)"></i>the locked blocks in base 26 (A = 0 … Z = 25)</span><span>Dashes: equal counts.</span></div>
     <p class="verdict" id="cntVerdict" aria-live="polite"></p>
     <p class="sub" id="cntSub"></p>
     <h3>Runs: one mark for each new key</h3>
-    <canvas id="runsCv" class="chart" role="img" aria-label="Chart of the chi-square for many keys, piled up under the curve that chance alone gives"></canvas>
+    <canvas id="runsCv" class="chart" role="img" aria-label="Chart of the chi-square for many keys, piled up under the curve that random letters give"></canvas>
     <div class="key"><span>Each mark is a new key locking the same message. The curve is what letters drawn from a hat give. Red: over the 5% line.</span></div>
     <div class="row" style="margin-top:8px"><button type="button" id="run1">+1 key</button><button type="button" class="alt" id="run20">+20 keys</button><button type="button" class="alt" id="runStop" hidden>Stop</button><button type="button" class="alt" id="runReset">Start over</button></div>
     <p class="readout" id="runRead" aria-live="polite"></p>
@@ -257,14 +257,14 @@ td.dim{color:var(--muted)}
    <div class="ctl">
     <div class="stats">
      <div class="stat"><div class="k">Letters counted</div><div class="v" id="stLet">–</div></div>
-     <div class="stat"><div class="k">Each letter's equal share</div><div class="v" id="stShare">–</div></div>
-     <div class="stat"><div class="k">Chi-square, equal shares</div><div class="v" id="stChi">–</div></div>
+     <div class="stat"><div class="k">Each letter's equal count</div><div class="v" id="stShare">–</div></div>
+     <div class="stat"><div class="k">Chi-square, equal counts</div><div class="v" id="stChi">–</div></div>
      <div class="stat"><div class="k">p-value, 25 d.f.</div><div class="v" id="stPv">–</div></div>
      <div class="stat big"><div class="k">Against English, the best of 26 shifts: chi-square</div><div class="v" id="stEng" style="font-size:22px;font-weight:800">–</div></div>
-     <div class="stat big"><div class="k">Index of coincidence (English 0.0655, chance 0.0385)</div><div class="v" id="stIC" style="font-size:22px;font-weight:800">–</div></div>
+     <div class="stat big"><div class="k">Index of coincidence (English 0.0655, random 0.0385)</div><div class="v" id="stIC" style="font-size:22px;font-weight:800">–</div></div>
      <div class="stat"><div class="k">Keys on the Runs chart</div><div class="v" id="stRuns">–</div></div>
      <div class="stat"><div class="k">Over the 5% line</div><div class="v" id="stOver">–</div></div>
-     <div class="stat big"><div class="k">Lowest, highest, average (chance alone: 25)</div><div class="v" id="stRange" style="font-size:22px;font-weight:800">–</div></div>
+     <div class="stat big"><div class="k">Lowest, highest, average (random letters: 25)</div><div class="v" id="stRange" style="font-size:22px;font-weight:800">–</div></div>
     </div>
    </div>
   </div>
@@ -346,7 +346,7 @@ const pause=(ms=0)=>new Promise(r=>setTimeout(r,ms));
 const ENG=[8167,1492,2782,4253,12702,2228,2015,6094,6966,153,772,4025,2406,6749,7507,1929,95,5987,6327,9056,2758,978,2360,150,1974,74];
 const TOT=sum(ENG);
 const P=ENG.map(f=>f/TOT);
-const S2=sum(P.map(v=>v*v));     // the chance that two letters of English are the same letter
+const S2=sum(P.map(v=>v*v));     // the probability that two letters of English are the same letter
 const E=65537n;
 const SAMPLES=[
  "MEET AT NOON BY THE OLD COURTHOUSE STEPS",
@@ -409,7 +409,7 @@ function chiEnglish(cnt){const n=sum(cnt),out=[];for(let s=0;s<26;s++){let tot=0
 function ic(cnt){const n=sum(cnt);if(n<2)return 0;return sum(cnt.map(c=>c*(c-1)))/(n*(n-1));}
 // log of the gamma function, for a whole number or a whole number and a half
 function lgam(a){const whole=Math.abs(a-Math.round(a))<1e-9;let v=whole?0:0.5*Math.log(Math.PI),x=whole?1:0.5;while(x<a-1e-9){v+=Math.log(x);x+=1;}return v;}
-// the chance that chi-square with df degrees of freedom is above x
+// the probability that chi-square with df degrees of freedom is above x
 function chi2Upper(df,x){const a=df/2,xx=x/2;if(xx<=0)return 1;let term=1/a,tot=term,k=0;while(term>tot*1e-16&&k<10000){k++;term*=xx/(a+k);tot+=term;}
  return Math.max(0,1-tot*Math.exp(-xx+a*Math.log(xx)-lgam(a)));}
 // the height of the chi-square curve with df degrees of freedom
@@ -458,7 +458,7 @@ function showSmall(){const {p,q,e,m}=S.sm,n=p*q,f=(p-1)*(q-1),eu=euclidRows(f,e)
  const T=orderOf(m,p,q);S.sm.T=T;
  if(T===0){const g=gcd(m,n),cnt=n-1-f;$('ringBox').hidden=true;
   $('whyTop').textContent=`This m shares the factor ${fmt(g)} with n, so its powers never reach 1. The lock still gives m back. But look:`;
-  $('whyText').innerHTML=`<b class="locked">gcd(m, n) = ${fmt(g)}, a secret prime.</b> Anyone handed such an m can break the lock with Euclid's algorithm. Only ${fmt(cnt)} of the ${fmt(n-1)} numbers below n do this. With a real key the chance of meeting one is far smaller than 1 in a googol, so nobody plans for it. Choose another m to see the ring of powers.`;}
+  $('whyText').innerHTML=`<b class="locked">gcd(m, n) = ${fmt(g)}, a secret prime.</b> Anyone handed such an m can break the lock with Euclid's algorithm. Only ${fmt(cnt)} of the ${fmt(n-1)} numbers below n do this. With a real key the probability of meeting one is far smaller than 1 in a googol, so nobody plans for it. Choose another m to see the ring of powers.`;}
  else{const K=Math.min(T,1560);$('ringBox').hidden=false;
   $('whyTop').textContent=`The powers of m (mod n) jump about like random numbers, yet after exactly ${fmt(T)} steps they are at 1 and start again:`;
   $('ringA').textContent=K===T?`powers 1 to ${fmt(T)}: one lap of the ring`:`powers 1 to ${fmt(K)}, the start of a lap of ${fmt(T)}`;
@@ -555,8 +555,8 @@ function showCount(){const k=S.key,n=sum(S.cnt),chi=S.chi,pv=chi2Upper(25,chi),e
  const v=$('cntVerdict');
  if(n<130){v.textContent=`Under 130 letters (5 for each of the 26): a weak test.`;v.className='verdict doubt';}
  else if(chi<=37.65){v.textContent=`Chi-square ${fmt(chi,1)}: at or under 37.7, the 5% line. Like letters drawn from a hat.`;v.className='verdict good';}
- else{v.textContent=`Chi-square ${fmt(chi,1)}: over 37.7. Pure chance does that 1 time in 20: try Runs.`;v.className='verdict wrong';}
- $('cntSub').textContent=`${fmt(n)} letters from ${plural(S.cs.length,'locked block')}, ${fmt(k.keep)} from each. At the letter rates of English, text of this length would score about ${fmt(26*(1-S2)+n*(26*S2-1))} against equal shares, on average. The locked text scores ${fmt(chi,1)}.`;
+ else{v.textContent=`Chi-square ${fmt(chi,1)}: over 37.7. Random letters do that 1 time in 20: try Runs.`;v.className='verdict wrong';}
+ $('cntSub').textContent=`${fmt(n)} letters from ${plural(S.cs.length,'locked block')}, ${fmt(k.keep)} from each. At the letter rates of English, text of this length would score about ${fmt(26*(1-S2)+n*(26*S2-1))} against equal counts, on average. The locked text scores ${fmt(chi,1)}.`;
  drawCount();showRuns();}
 function showRuns(){const r=S.runs,nR=r.length,over=r.filter(v=>v>37.65).length;
  $('stRuns').textContent=fmt(nR);$('stOver').textContent=`${fmt(over)} (${fmt(100*over/nR,1)}%)`;
