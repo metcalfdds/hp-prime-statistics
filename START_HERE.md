@@ -22,7 +22,7 @@ The notes are written so they can also be given to an AI coding assistant as bac
 
 No calculator? The [starter pack](starter-pack/README.md) puts all 64 on HP's free Virtual Calculator for Windows in one copy, with no Connectivity Kit. Your own data goes in through the [Data Loader](data-loader/README.md) page and DataLoad, not by typing. Neither shortcut is in HP's manuals: [docs/two-shortcuts.md](docs/two-shortcuts.md) says how they work and who found them. Newest: the [Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/) page ([how it works](prime-loader/README.md)) puts one chapter's programs on the Virtual Calculator: one click in Edge or Chrome, a few in Firefox, and nothing to check afterwards.
 
-Install by pasting the `.txt` file into a new program in the HP Connectivity Kit ([full steps](README.md#installing)). Do not rename a `.txt` to `.hpprgm`. Each of these shows off the touch screen:
+Install by pasting the `.txt` file into a new program in the HP Connectivity Kit ([full steps](README.md#three-ways-to-put-a-program-on-a-calculator)). Do not rename a `.txt` to `.hpprgm`. Each of these shows off the touch screen:
 
 | Program | Try this |
 | --- | --- |
@@ -35,7 +35,7 @@ Install by pasting the `.txt` file into a new program in the HP Connectivity Kit
 | **AgreeLab** | Drag a count off the diagonal of the two neurologists' table and watch kappa fall. |
 | **RiskLab** | Drag the cut-off along the ROC curve and watch who gets flagged "high risk", group by group. |
 
-The full list of programs, with what each one does, is in the [README](README.md#the-programs).
+The full list of programs, with what each one does, is in the [program index](program-index/).
 
 ## What has been tested, and what has not
 
