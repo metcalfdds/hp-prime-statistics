@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v46, 2026-12-20. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v47, 2026-12-21. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v46.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v46.zip)** (one file).
+All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v47.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v47.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v46_NOTES.md](../docs/changes/StarterPack_v46_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v47_NOTES.md](../docs/changes/StarterPack_v47_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -45,7 +45,7 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | BayesTree | beta ver03 | `BayesTree_beta_ver03` | 3,495 | `BayesTree` |  | `007a6d1d3ffd` |
 | BenfordLab | beta ver02 | `BenfordLab_beta_ver02` | 1,251 | `BenfordLab` |  | `4fb7aa72b56b` |
 | BiNorm3D | beta ver03 | `BiNorm3D_beta_ver03` | 1,642 | `BiNorm3D` |  | `938b85832e0b` |
-| BurrLab | beta ver02 | `BurrLab_beta_ver02` | 4,753 | `BurrLab` | MicroPython | `726f2e7fd0f3` |
+| BurrLab | beta ver03 | `BurrLab_beta_ver03` | 4,760 | `BurrLab` | MicroPython | `1aa9b928d3b0` |
 | CICatcher | beta ver02 | `CICatcher_beta_ver02` | 2,512 | `CICatcher` |  | `68297afe62f9` |
 | CentralLimit | beta ver05 | `CentralLimit_beta_ver05` | 3,091 | `CentralLimit` |  | `6b6c51268a41` |
 | CheckLab | beta ver01 | `CheckLab_beta_ver01` | 1,005 | `CheckLab` |  | `9119df42a0ac` |
@@ -53,13 +53,13 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | CoinLab | beta ver03 | `CoinLab_beta_ver03` | 1,060 | `CoinLab` |  | `d80319375cf0` |
 | ConfoundLab | beta ver02 | `ConfoundLab_beta_ver02` | 1,035 | `ConfoundLab` |  | `eb5b86df568b` |
 | CorrLab | beta ver03 | `CorrLab_beta_ver03` | 1,196 | `CorrLab` |  | `ab8f3aab8e70` |
-| DNAMixLR | beta ver03 | `DNAMixLR_beta_ver03` | 3,507 | `DNAMixLR` |  | `8d8f811c4208` |
+| DNAMixLR | beta ver04 | `DNAMixLR_beta_ver04` | 3,514 | `DNAMixLR` |  | `0569d7a9cdab` |
 | DataLoad | beta ver02 | `DataLoad_beta_ver02` | 1,267 | `DATALOAD` |  | `3a1940a886e3` |
 | DescribeLab | beta ver02 | `DescribeLab_beta_ver02` | 2,464 | `DescribeLab` |  | `75228ac5a991` |
 | DesignChooser | beta ver02 | `DesignChooser_beta_ver02` | 924 | `DesignChooser` |  | `27a61a182212` |
 | DiceLab | beta ver03 | `DiceLab_beta_ver03` | 1,022 | `DiceLab` |  | `baac19375220` |
 | DrugSampLab | beta ver02 | `DrugSampLab_beta_ver02` | 2,928 | `DrugSampLab` |  | `cc11851eff91` |
-| EpiStats | beta ver02 | `EpiStats_beta_ver02` | 6,328 | `EpiStats` |  | `159443284736` |
+| EpiStats | beta ver03 | `EpiStats_beta_ver03` | 6,335 | `EpiStats` |  | `19e9f9fd8da4` |
 | ErrorRate | beta ver03 | `ErrorRate_beta_ver03` | 2,892 | `ErrorRate` | MicroPython | `4154ab040493` |
 | FDAES | beta ver01 | `FDAES_beta_ver01` | 5,651 | `FDAES` |  | `64ddf142db71` |
 | FinanceLab | beta ver11 | `FinanceLab_beta_ver11` | 7,594 | `FinanceLab` |  | `1df2c3437cbe` |
@@ -109,6 +109,6 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v47 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v48 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*
