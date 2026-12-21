@@ -139,11 +139,15 @@ def build(src, c):
     for m, t in zip(re.finditer(r'<h2\b([^>]*)>(.*?)</h2>', tools_html, re.S), c['tools']):
         out.append(tools_html[pos:m.start()])
         title = t.get('title') or m.group(2)
-        block = '<div class="toolhead"><h3%s>%s</h3>\n    %s\n   </div>' % (m.group(1), title, ol(t['steps']))
-        if t.get('lead'):
-            block = block.replace('<ol', '<p>%s</p>\n    <ol' % t['lead'], 1)
-        out.append(block)
         pos = m.end()
+        # the tool's own note, right under its old H2, goes above the steps
+        note = re.match(r'\s*(<p class="(?:note|muted|lead)[^"]*"(?![^>]*\bid=)[^>]*>.*?</p>)', tools_html[pos:], re.S)
+        lead = ''
+        if note and '<p' not in note.group(1)[2:]:
+            lead = note.group(1) + '\n    '
+            pos += note.end()
+        block = '<div class="toolhead"><h3%s>%s</h3>\n    %s%s\n   </div>' % (m.group(1), title, lead, ol(t['steps']))
+        out.append(block)
     out.append(tools_html[pos:])
     tools_html = ''.join(out)
 
