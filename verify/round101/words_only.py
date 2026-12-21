@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """words_only.py -- round 101 (21 Dec 2026): pull request #120 changed only words, in the ten programs it changed.
 
-For each of the ten programs, the file main has (git's origin/main) and the file here are compared three ways:
+For each of the ten programs, the file main had before pull request #120 (commit 266ae8e) and the file here are compared three ways:
   1. With every text in quotation marks emptied and every comment taken out (// in the program; # in a #PYTHON block),
      and blank lines dropped, the two files are the same line for line: no calculation, name or key changed.
   2. hp-prime-kit's lint (KIT/hpprime.py lint, HPKIT or --kit PATH) gives the same errors and the same warnings, kind
@@ -64,7 +64,7 @@ fails = 0
 WORDS = re.compile(r'\b(chance|chances|share|shares|shared)\b', re.I)
 for p in PROGS:
     name = p.split('/')[1]
-    old = subprocess.run(['git', 'show', 'origin/main:%s.txt' % p], cwd=ROOT, capture_output=True).stdout.decode('utf-8')
+    old = subprocess.run(['git', 'show', '266ae8e:%s.txt' % p], cwd=ROOT, capture_output=True).stdout.decode('utf-8')
     new = open(os.path.join(ROOT, p + '.txt'), encoding='utf-8').read()
     so, _ = strip(old)
     sn, texts = strip(new)

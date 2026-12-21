@@ -38,8 +38,8 @@ ZIPS = [
 
 
 def old_zip(path):
-    """The zip as main has it (git's origin/main, else the file here)."""
-    r = subprocess.run(['git', 'show', 'origin/main:' + path], cwd=ROOT, capture_output=True)
+    """The zip as main had it before this round (commit 266ae8e, else the file here)."""
+    r = subprocess.run(['git', 'show', '266ae8e:' + path], cwd=ROOT, capture_output=True)
     if r.returncode == 0 and r.stdout:
         return r.stdout
     return open(os.path.join(ROOT, path), 'rb').read()

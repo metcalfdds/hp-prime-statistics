@@ -10,7 +10,7 @@ Roger then asked, on the same branch: "1) run and step through the ten changed p
 
 ## Only words changed
 
-`words_only.py` and `words_only_output.txt` compare each of the ten programs with main's file:
+`words_only.py` and `words_only_output.txt` compare each of the ten programs with the file main had before pull request #120 (commit 266ae8e):
 
 - With every quoted text emptied and every comment taken out, the two files are the same, line for line. No calculation, name or key changed.
 - hp-prime-kit's lint finds the same errors and warnings, kind for kind, in main's file and the new one: 0 errors in the six Math Labs and CipherLab1, and in CipherLab2, 4 and 5 the one error ("unbalanced") that main's files have too.
