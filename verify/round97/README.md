@@ -20,6 +20,8 @@ Codex reviewed pull request #113 (round 95) and left one finding (P2, on `prime-
 
 The cloud session that made this round could not download a browser for Playwright, so `test_loader_v3n.js` and `tools/pages_a11y_v1.js` have not run on v3n. Both should end 0 FAIL before this is merged; the a11y run is not expected to change, because the new words are plain text inside paragraphs that were already there.
 
+**Run afterwards, on Windows (20 December 2026, after the merge, on main at a2e4583):** both ended 0 FAIL. `test_loader_v3n_output.txt` is the Loader's test: 194 PASS, 0 FAIL. `pages_a11y_v1_output.txt` is the accessibility check of the Prime Loader v3n and the Data Loader v11: 32 PASS, 0 FAIL. Node.js and Playwright were set up as for rounds 95 and 96.
+
 ## Left as it was
 
 The sentences above the steps (`#effect`) for the Kit and Firefox still describe an older copy by `OLDERDEF` alone; each sends the student to the steps below, which now name the old names.

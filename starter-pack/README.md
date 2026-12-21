@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v45, 2026-12-20. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v46, 2026-12-20. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v45.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v45.zip)** (one file).
+All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v46.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v46.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v45_NOTES.md](../docs/changes/StarterPack_v45_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v46_NOTES.md](../docs/changes/StarterPack_v46_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -77,7 +77,7 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | MontyLab | beta ver02 | `MontyLab_beta_ver02` | 1,058 | `MontyLab` |  | `219c123b7d87` |
 | NetLab | beta ver03 | `NetLab_beta_ver03` | 1,467 | `NetLab` |  | `a1b0e87b4994` |
 | NetworkLab | beta ver02 | `NetworkLab_beta_ver02` | 854 | `NetworkLab` |  | `68c19dd1f811` |
-| Norm3 | beta ver01 | `Norm3_beta_ver01` | 1,140 | `Norm3` |  | `f4397cf5504f` |
+| Norm3 | beta ver02 | `Norm3_beta_ver02` | 1,148 | `Norm3` |  | `752c69a64dda` |
 | NormExplorer | beta ver01 | `NormExplorer_beta_ver01` | 4,246 | `NormExp` | MicroPython | `a42de8c21b3e` |
 | OCLab | beta ver02 | `OCLab_beta_ver02` | 1,963 | `OCLab` |  | `3a5cd03bf878` |
 | PowerViz | beta ver02 | `PowerViz_beta_ver02` | 4,241 | `POWERVIZ` |  | `3678a9ac3c9a` |
@@ -97,8 +97,8 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | StudRange | beta ver02 | `StudRange_beta_ver02` | 2,781 | `StudRange` | MicroPython | `1666353611e3` |
 | SurvLab | beta ver02 | `SurvLab_beta_ver02` | 2,769 | `SurvLab` |  | `c2972f57f322` |
 | TDist3D | beta ver02 | `TDist3D_beta_ver02` | 1,193 | `TDist3D` |  | `7e24869328b8` |
-| TTestLabG | beta ver01 | `TTestLabG_beta_ver01` | 2,507 | `TTESTLABG` |  | `43dba7286421` |
-| TTestLab | beta ver01 | `TTestLab_beta_ver01` | 2,542 | `TTESTLAB` |  | `bc6b7a2fe955` |
+| TTestLabG | beta ver02 | `TTestLabG_beta_ver02` | 2,518 | `TTESTLABG` |  | `b8de9920d696` |
+| TTestLab | beta ver02 | `TTestLab_beta_ver02` | 2,554 | `TTESTLAB` |  | `1e332c802801` |
 | TankLab | beta ver02 | `TankLab_beta_ver02` | 1,171 | `TankLab` |  | `410575546c4c` |
 | TestChooser | beta ver02 | `TestChooser_beta_ver02` | 1,952 | `TestChooser` |  | `524c415a6d7c` |
 | TippettLab | beta ver04 | `TippettLab_beta_ver04` | 1,794 | `TippettLab` |  | `ba106a8b127b` |
@@ -109,6 +109,6 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v46 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v47 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*
