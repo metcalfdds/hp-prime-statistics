@@ -73,9 +73,12 @@ as the other Statisticles do (Roger, 21 December 2026), and the chi-square
 tables of FirstDigitLab and PiDigitsLab head their last column "Contrib.", each
 row's contribution to chi-square. Only words in quotation marks and comments
 changed; every changed screen line was measured with the Virtual Calculator's
-glyph widths, and none is wider than the screen. These versions have not yet
-been Checked on the Virtual Calculator, and `MathLabs_hpprgm.zip` and the
-Loader still hold the earlier files until they are. The web pages of
+glyph widths, and none is wider than the screen. The same day each was
+Checked on the Virtual Calculator ("No errors in the program") and run there
+through every screen whose words changed, with no line cut off
+(`verify/round101/`);
+`MathLabs_hpprgm.zip` holds the checked files, and the Prime Loader v3r
+carries them. The web pages of
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude got the same words; their
 programs had none on their screens.
 
@@ -91,6 +94,6 @@ the old "About" panels are H3s under Background, and the old "Things to try"
 panel is the last H3 of Try this. No heading skips a level and none is an H4:
 a heading inside a tool is now a caption. Every tool keeps its markup, ids and
 script, so the pages work as before. The pages were rebuilt by
-`verify/round101/engine.py` from the settings in `verify/round101/cfg/`, which
+`verify/round103/engine.py` from the settings in `verify/round103/cfg/`, which
 also checks the heading order and that no id was lost or doubled. The
 programs did not change.

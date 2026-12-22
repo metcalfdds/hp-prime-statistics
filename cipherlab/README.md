@@ -170,9 +170,12 @@ On 21 December 2026, Parts 1, 2, 4 and 5 took their next versions (1.02, 1.04,
 "proportion" where they said "chance" and "share", as the other Statisticles
 do (Roger, 21 December 2026). Only words in quotation marks and comments
 changed; every changed screen line was measured with the Virtual Calculator's
-glyph widths, and none is wider than the screen. These versions have not yet
-been Checked on the Virtual Calculator, and `CipherLab_hpprgm.zip` still holds
-the 20 December files until they are. The coded example message (the dental
+glyph widths, and none is wider than the screen. The same day each was
+Checked on the Virtual Calculator ("No errors in the program") and run there
+through every screen whose words changed, with no line cut off
+(`verify/round101/`), and
+`CipherLab_hpprgm.zip` holds the checked files (Part 3 is the 20 December
+file, unchanged). The coded example message (the dental
 examiner's report) is unchanged, because its words are the plain text that
 the Labs lock and count.
 

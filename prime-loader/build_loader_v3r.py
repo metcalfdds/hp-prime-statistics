@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v3q.py -- assembles PrimeLoader_v3q.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3r.py -- assembles PrimeLoader_v3r.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3q.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3r.py PACK.zip [OUT.html] [--kit PATH]
+v3r (21 Dec 2026, round 101): v3q's page with six Math Labs whose screens say "probability" and "proportion"
+where they said "chance" and "share": EuclidLab_Claude, PerfectNumberLab_Claude, PiDigitsLab_Claude and
+PrimeRaceLab_Claude 1.01, FirstDigitLab_Claude and LogicLab_Claude 1.02 (LAB_VERSION; verify/round101/make_v3r.py).
 v3q (21 Dec 2026, round 100): v3p's page built from starter pack v47, in which EpiStats is beta ver03, DNAMixLR
 beta ver04 and BurrLab beta ver03 (the labels of their forms, whole; verify/round100/make_v3q.py).
 v3p (20 Dec 2026, round 99): v3o's page built from starter pack v46, in which Norm3 and TTestLabG are beta ver02
@@ -284,7 +287,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3q.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3r.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -466,7 +469,9 @@ for _k, _v in list(BONUS.items()):               # v2u: the bonus carries its la
 # v3j: the Math Labs, from math-theory-claude/ (not the pack): the book's names are their names on the calculator,
 # with no version label, so they have no older names.
 LABS_DIR = 'math-theory-claude'
-LAB_VERSION = {'FirstDigitLab_Claude': '1.01', 'LogicLab_Claude': '1.01'}      # the others are 1.0
+LAB_VERSION = {'EuclidLab_Claude': '1.01', 'FirstDigitLab_Claude': '1.02', 'LogicLab_Claude': '1.02',
+               'PerfectNumberLab_Claude': '1.01', 'PiDigitsLab_Claude': '1.01', 'PrimeRaceLab_Claude': '1.01'}
+# the others are 1.0 (v3r: the six of round 101, whose screens say "probability" and "proportion")
 # v3o (round 98): a Math Lab that had another name, oldest first.  Its old copy on a calculator holds the same lab, so
 # the Virtual Calculator's load moves it into the backup and the cable takes it off, as for DrugSampLab's old names.
 LAB_RENAMED = {'FirstDigitLab_Claude': ['BenfordLab_Claude']}
@@ -659,11 +664,11 @@ catalog = {
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v3q',
+  'loader': 'v3r',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3q.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3r.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -702,7 +707,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3q.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3r.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
