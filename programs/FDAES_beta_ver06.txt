@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FDAES - beta ver05
+// FDAES - beta ver06
 // Forensic Dental Age Estimation System
 // HP Prime PPL  |  Single Program
 // ============================================================
@@ -51,7 +51,8 @@
 //   beta ver01 (round 45, 1 Dec 2026) was Checked and run on the HP
 //   Prime Virtual Calculator 2.4.2 (build 2026-09-09).
 //   beta ver04 (round 123) was Checked and run there on 22 Dec 2026;
-//   beta ver05 (round 124, 22 Dec 2026) has run on a PC runner only.
+//   beta ver05 (round 124) was Checked and run there on 22 Dec 2026;
+//   beta ver06 (round 125, 22 Dec 2026) has run on a PC runner only.
 //   No version from v3.3 on has run on a G1 or G2.
 //   Target: HP Prime G2 and G1 on the 2026-09-09 firmware (2.4.2).
 //   The test checklist is in FDAES_v3.9b_CHANGES.md, which adds
@@ -59,6 +60,12 @@
 //
 // Run FDAES() from the Program Catalog.
 //
+// beta ver06 (22 Dec 2026): Round 125: THE WARNING CAME LAST AND WAS CUT.  After Exit the calculator shows what the
+//   program returns in a box of five lines, and "THE METHODS DISAGREE" stood in the sixth.  The warning now comes
+//   first, and the line is short enough for the box: the age and its 95% interval.  Without the warning a high age
+//   could push the end of P(age >= 18) into a sixth line, so "95% interval" there is now "95%".  The Pooled Estimate
+//   page and the report have the SD and P(age >= 18), as before.  No number changed.
+//   With one tooth the tooth chart gives its one SE once, not twice.
 // beta ver05 (22 Dec 2026): Round 124: FOUR SMALL POINTS from the Virtual Calculator, where beta ver04 gave every
 //   listed result.  No mean, SD, weight, probability or cut-point changed.
 //   - A Johanson age of 17.96 was refused with "These scores give 18.0 yr ... no Johanson age below 18".  An age that
@@ -3180,8 +3187,8 @@ BEGIN
     IF DIM(odL) > 0 THEN TEXTOUT_P(odL, G1, 8, 149, 1, #003CC8h, 305); END;
     // line 3: Liversidge for the staged teeth below H (fdLvEst)
     IF odLr(1) > 0 THEN
-      odL := "Liversidge " + fdF2(odLr(2)) + " yr, SE " + fdF2(odLr(3)) + " indep, " +
-             fdF2(odLr(4)) + " together";
+      odL := "Liversidge " + fdF2(odLr(2)) + " yr, SE " + fdF2(odLr(3));
+      IF odLr(1) > 1 THEN odL := odL + " indep, " + fdF2(odLr(4)) + " together"; END;     // beta ver06: one tooth has one SE
     ELSE
       odL := "Liversidge: no tooth below H with a figure";
       IF odLr(9) == 0 THEN odL := "Liversidge: no tooth staged yet"; END;
@@ -4236,7 +4243,7 @@ fdBRTab();
 // v3.9: the opening page, once per run, before the main menu (Roger,
 // 19 Oct 2026, 12:48): what FDAES is and is not
 fdFtX := "any key or tap = main menu";
-fdPage("FDAES beta ver05", {
+fdPage("FDAES beta ver06", {
   "Forensic Dental Age Estimation",
   "System (Roger Metcalf, 2026)",
   "",
@@ -5637,7 +5644,7 @@ WHILE run DO
     // teeth"; the text and Fig. 3 say individuals).
     // v3.9 (Roger, 19 Oct 2026, 12:48): About opens with what FDAES is
     // and is not
-    fdPageN("ABOUT FDAES beta ver05", {
+    fdPageN("ABOUT FDAES beta ver06", {
       "TEACHING & DEMONSTRATION AID",
       "Not validated forensic or casework",
       "software. Do not rely on its",
@@ -5903,9 +5910,14 @@ IF postOk THEN
   // tag "(teaching aid; not for legal use)" on the line Home keeps,
   // Roger 19 Oct 2026 and the second review; every number rounded
   // before STRING (fdF1, fdF2, fdUpEnd), so none can turn scientific)
+  // beta ver06: the warning first, in the five lines that the
+  // calculator's box shows
+  IF fdCl == 1 THEN
+    RETURN "FDAES (teaching aid; not for legal use): THE METHODS DISAGREE; age " + fdF1(pmu) + " yr, 95% [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) + "]";
+  END;
   RETURN "FDAES (teaching aid; not for legal use): age " + fdF1(pmu) + " yr, SD " + fdF2(psd) +
-         " yr, 95% interval [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) +
-         ("], P(age " + CHAR(8805) + " 18)") + fdEq(fdPctN(p18)) + "%" + IFTE(fdCl == 1, "; THE METHODS DISAGREE", "");
+         " yr, 95% [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) +
+         ("], P(age " + CHAR(8805) + " 18)") + fdEq(fdPctN(p18)) + "%";
 END;
 IF n_est > 0 THEN
   RETURN "FDAES (teaching aid; not for legal use): " + STRING(n_est,1,0) + " estimate(s) stored, not combined";

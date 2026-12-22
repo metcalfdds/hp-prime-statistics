@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// GLASSLAB - beta ver05
+// GLASSLAB - beta ver06
 // Two ways to compare glass:
 //   the match interval of the ASTM standards (a yes or a no), and
 //   the likelihood ratio (how strongly the measurements support one
@@ -113,6 +113,13 @@
 //   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
 //   now (round 44, found while the second volume's text was written).
 //   Two help pages say 2021.  No other line changed but the version on the opening page.
+// beta ver06 (22 Dec 2026): Round 125: THE VALLEYS OF NARROW BUMPS.  Beta ver05 found every spike of the sum of bumps, but
+//   it joined their tops with a line.  At lambda = 0.01 the curve falls almost to 0 between two windows and rises again,
+//   dozens of times.  With narrow bumps each pixel column now shows how low and how high the curve goes inside it.  The
+//   heights are worked out at the edges of the column, at every window's value and where two neighboring bumps are equally high.  No LR
+//   or other number changed.
+//   Every number: concentrations below 0.01, and from 1E10 up, ran into the next column.  They have a power of ten and
+//   as many digits, up to five, as the column has room for.
 // beta ver05 (22 Dec 2026): Round 124: WHAT THE VIRTUAL CALCULATOR SHOWED in beta ver04.  Every number was right and is
 //   unchanged; one curve and some words were not.
 //   * THE SUM OF BUMPS WITH NARROW BUMPS.  It is drawn through 95 points at most.  From about lambda = 0.02 down the
@@ -215,6 +222,7 @@ LOCAL glX0, glX1, glTk, glStp, glYM, glBw;
 LOCAL glOK1, glOK2, glG2, glTX, glTY, glMn;
 LOCAL glFarS;                     // beta ver05: what is far from every window: "them", x_bar or y_bar
 LOCAL glCY, glHB, glLamI, glLams;
+LOCAL glCL, glBA;                 // beta ver06: the low end of the curve in each pixel column; the first value within reach
 //  the RI chart: plot box glBxL..glBxR by glBxT..glBxB, the slider of the
 //  bumps' width at the row glST (glSB its labels); the chart runs from
 //  glX0 to glX1 with a tick every glTk, and a drag moves y_bar in steps
@@ -493,10 +501,20 @@ END;
 
 // beta ver05: five digits for the columns of the pages of every number,
 // with a power of ten from 1,000,000 on (the columns ran together).
+// beta ver06: below 0.01 too, and never more than 8 characters, the
+// room of a column: a digit less where the power needs two or three.
 glSg5(s5V)
 BEGIN
-  IF ABS(s5V) >= 999999.5 THEN RETURN IFTE(s5V < 0, glMn, "") + glEV(ABS(s5V), 5); END;
-  RETURN glSig(s5V, 5);
+  LOCAL s5D, s5S;
+  s5S := glSig(s5V, 5);
+  IF s5V <> 0 AND (ABS(s5V) >= 999999.5 OR DIM(s5S) > 8) THEN
+    s5D := 6;
+    REPEAT
+      s5D := s5D - 1;
+      s5S := IFTE(s5V < 0, glMn, "") + glEV(ABS(s5V), s5D);
+    UNTIL DIM(s5S) <= 8 OR s5D <= 2;
+  END;
+  RETURN s5S;
 END;
 
 // A share as a percent with one decimal, "85.6%", for the page of
@@ -1246,6 +1264,34 @@ BEGIN
   RETURN IP(glBxL + MAX(0, MIN(1, (LOG(lxV) + 2) / 2.30102999566)) * (glBxR - glBxL) + 0.5);
 END;
 
+// beta ver06: the sum of the bumps of SD bmH at the value bmX.  A
+// bump is added up to 4 of its SDs away: beyond, it is less than a
+// thousandth of its height, and this sum is only drawn.  glBA is the first value within reach: set
+// it to 1, then ask for values of bmX in increasing order.
+glBmp(bmX, bmH)
+BEGIN
+  LOCAL bmS, bmJ, bmU, bmG;
+  bmG := 1;
+  WHILE bmG == 1 DO
+    bmG := 0;
+    IF glBA <= SIZE(glZ) THEN
+      IF glZ(glBA) < bmX - 4 * bmH THEN glBA := glBA + 1; bmG := 1; END;
+    END;
+  END;
+  bmS := 0; bmJ := glBA; bmG := 1;
+  WHILE bmG == 1 DO
+    bmG := 0;
+    IF bmJ <= SIZE(glZ) THEN
+      IF glZ(bmJ) <= bmX + 4 * bmH THEN
+        bmU := (bmX - glZ(bmJ)) / bmH;
+        bmS := bmS + glZc(bmJ) * EXP(-bmU * bmU / 2);
+        bmJ := bmJ + 1; bmG := 1;
+      END;
+    END;
+  END;
+  RETURN bmS;
+END;
+
 // ---- glBuildR: everything on the RI chart that does not move with
 // y_bar, drawn once into G2: the histogram of the windows, the sum of
 // bumps, the axis, and the slider's track ----
@@ -1253,7 +1299,7 @@ glBuildR()
 BEGIN
   LOCAL brI, brJ, brK, brN, brX, brY;
   LOCAL brH, brQ, brS, brU, brA, brM;
-  LOCAL brT, brW, brG, brC, brL, brD;
+  LOCAL brT, brW, brC, brL, brD;
   glBusy();
   DIMGROB_P(G2, 320, 240, glWHT);
   TEXTOUT_P("Hp: the glass found came from the broken window", G2, 6, 3, 1, glBLUE, 308);
@@ -1272,52 +1318,45 @@ BEGIN
   brH := glLam * glZs;
   brC := MIN(95, MAX(32, CEILING(3 * (glX1 - glX0) / brH)));
   brQ := glBw / (brH * 2.50662827463);
-  glCY := MAKELIST(0, brI, 1, brC, 1);
-  brA := 1;
-  FOR brI FROM 1 TO brC DO
-    brX := glX0 + (brI - 1) * (glX1 - glX0) / (brC - 1);
-    brG := 1;
-    WHILE brG == 1 DO
-      brG := 0;
-      IF brA <= SIZE(glZ) THEN
-        IF glZ(brA) < brX - 6 * brH THEN brA := brA + 1; brG := 1; END;
-      END;
+  brW := glBxR - glBxL;                // the chart is brW + 1 pixel columns wide
+  brA := 0;                            // 1 = narrow bumps, drawn column by column
+  IF (glX1 - glX0) / (brC - 1) > 0.4 * brH THEN brA := 1; END;
+  IF brA == 0 THEN
+    glCY := MAKELIST(0, brI, 1, brC, 1);
+    glBA := 1;
+    FOR brI FROM 1 TO brC DO
+      glCY(brI) := brQ * glBmp(glX0 + (brI - 1) * (glX1 - glX0) / (brC - 1), brH);
     END;
-    brS := 0; brJ := brA; brG := 1;
-    WHILE brG == 1 DO
-      brG := 0;
-      IF brJ <= SIZE(glZ) THEN
-        IF glZ(brJ) <= brX + 6 * brH THEN
-          brU := (brX - glZ(brJ)) / brH;
-          brS := brS + glZc(brJ) * EXP(-brU * brU / 2);
-          brJ := brJ + 1; brG := 1;
-        END;
-      END;
+  ELSE
+    // beta ver06: how low and how high the curve goes in each column.
+    // First at the edges, which two columns share, so that they touch
+    brC := brW + 1;
+    glCY := MAKELIST(0, brI, 1, brC, 1); glCL := glCY;
+    glBA := 1;
+    brT := brQ * glBmp(glX0, brH);
+    FOR brI FROM 1 TO brC DO
+      brS := brQ * glBmp(glX0 + MIN(brW, brI - 0.5) / brW * (glX1 - glX0), brH);
+      glCY(brI) := MAX(brT, brS); glCL(brI) := MIN(brT, brS);
+      brT := brS;
     END;
-    glCY(brI) := brQ * brS;
-  END;
-  // beta ver05: bumps narrower than the space between two points fell
-  // between them: the height above each value itself goes to the point
-  // nearest to it, when it is higher than what stands there
-  IF (glX1 - glX0) / (brC - 1) > 0.4 * brH THEN
-    brA := 1;
-    FOR brI FROM 1 TO SIZE(glZ) DO
-      brX := glZ(brI);
-      IF brX >= glX0 AND brX <= glX1 THEN
-        WHILE glZ(brA) < brX - 6 * brH DO brA := brA + 1; END;
-        brS := 0; brJ := brA; brG := 1;
-        WHILE brG == 1 DO
-          brU := (brX - glZ(brJ)) / brH;
-          brS := brS + glZc(brJ) * EXP(-brU * brU / 2);
-          brJ := brJ + 1;
-          IF brJ > SIZE(glZ) THEN
-            brG := 0;
-          ELSE
-            IF glZ(brJ) > brX + 6 * brH THEN brG := 0; END;
+    // then at every value (the spikes) and between it and the next one
+    // (the valleys), when a bump is not much wider than a column
+    IF (glX1 - glX0) / brW > 0.4 * brH THEN
+      glBA := 1;
+      FOR brI FROM 1 TO SIZE(glZ) DO
+        // a valley needs two values more than 2 SDs apart
+        brU := 0;
+        IF brI < SIZE(glZ) THEN brU := glZ(brI + 1) - glZ(brI); END;
+        FOR brJ FROM 0 TO IFTE(brU > 2 * brH, 1, 0) DO
+          brX := glZ(brI);
+          // where the two bumps are equally high, near the lower one
+          IF brJ == 1 THEN brX := brX + MAX(0, MIN(brU, brU / 2 + brH ^ 2 / brU * LN(glZc(brI) / glZc(brI + 1)))); END;
+          IF brX >= glX0 AND brX <= glX1 THEN
+            brS := brQ * glBmp(brX, brH);
+            brK := ROUND((brX - glX0) / (glX1 - glX0) * brW, 0) + 1;
+            glCY(brK) := MAX(glCY(brK), brS); glCL(brK) := MIN(glCL(brK), brS);
           END;
         END;
-        brK := ROUND((brX - glX0) / (glX1 - glX0) * (brC - 1), 0) + 1;
-        glCY(brK) := MAX(glCY(brK), brQ * brS);
       END;
     END;
   END;
@@ -1370,11 +1409,17 @@ BEGIN
     END;
   END;
   // ---- the sum of bumps, two pixels thick, in blue ----
-  FOR brI FROM 2 TO brC DO
-    brX := glBxL + IP((brI - 2) * (glBxR - glBxL) / (brC - 1) + 0.5);
-    brW := glBxL + IP((brI - 1) * (glBxR - glBxL) / (brC - 1) + 0.5);
-    LINE_P(G2, brX, glYP(glCY(brI - 1)), brW, glYP(glCY(brI)), glBLUE);
-    LINE_P(G2, brX, glYP(glCY(brI - 1)) - 1, brW, glYP(glCY(brI)) - 1, glBLUE);
+  IF brA == 1 THEN                     // beta ver06: from the lowest to the highest point of each column
+    FOR brI FROM 1 TO brC DO
+      LINE_P(G2, glBxL + brI - 1, glYP(glCL(brI)), glBxL + brI - 1, glYP(glCY(brI)) - 1, glBLUE);
+    END;
+  ELSE
+    FOR brI FROM 2 TO brC DO
+      brX := glBxL + IP((brI - 2) * (glBxR - glBxL) / (brC - 1) + 0.5);
+      brW := glBxL + IP((brI - 1) * (glBxR - glBxL) / (brC - 1) + 0.5);
+      LINE_P(G2, brX, glYP(glCY(brI - 1)), brW, glYP(glCY(brI)), glBLUE);
+      LINE_P(G2, brX, glYP(glCY(brI - 1)) - 1, brW, glYP(glCY(brI)) - 1, glBLUE);
+    END;
   END;
   TEXTOUT_P(IFTE(glBg == 1, "fragments", "windows") + " (bars) and the sum of bumps", G2, glBxL + 2, glBxT - 1, 1, glGRAY, 186);
   // ---- the slider's track, with 0.01, 0.1 and 1 marked ----
@@ -2463,7 +2508,7 @@ BEGIN
   glLn("too large to hold, or that does not exist.", 165, glGRAY);
   glLn("A teaching and demonstration aid, not validated for forensic,", 181, glRED);
   glLn("clinical or legal use.", 194, glRED);
-  glLn("GlassLab beta ver05, December 2026. Roger D. Metcalf.", 207, glGRAY);
+  glLn("GlassLab beta ver06, December 2026. Roger D. Metcalf.", 207, glGRAY);
   hpK := glPgEnd("9/10, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
   END;
@@ -2568,7 +2613,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, glWHT);
   RECT_P(G1, 4, 4, 315, 235, glORNG, glLORN);
   TEXTOUT_P("GlassLab", G1, 14, 10, 3, glBLUE, 292);
-  TEXTOUT_P("beta ver05", G1, 244, 14, 1, glGRAY, 64);
+  TEXTOUT_P("beta ver06", G1, 244, 14, 1, glGRAY, 64);
   TEXTOUT_P("How alike are two pieces of glass?", G1, 14, 36, 1, glBLK, 292);
   TEXTOUT_P("A window is broken, and glass is found on a suspect.", G1, 14, 56, 1, glBLK, 292);
   TEXTOUT_P("An examiner can answer in two ways: with a match", G1, 14, 69, 1, glBLK, 292);

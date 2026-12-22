@@ -8,7 +8,8 @@ import os, sys, re, math, random, itertools
 from decimal import Decimal as D, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test'))
 from oldnew import *
-FILE = 'programs/FDAES_beta_ver05.txt'; E, X = K(30), K(4); tried = [0]
+from kit_box import box
+FILE = 'programs/FDAES_beta_ver06.txt'; E, X = K(30), K(4); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 class Once(S):
     "one program, loaded once, run many times: each run starts as from the Program Catalog"
@@ -137,6 +138,8 @@ for j, sx in itertools.product(('Mandible', 'Maxilla'), (0, 1, 2)):
         if z.err or not good or ZN[g] not in l or 'Not an age estimate; not pooled.' not in l: bad.append((g, z.err, l))
     ok('%s, sex %s: grades D to H %s' % (j, ('unknown', 'male', 'female')[sx], bad[:1]), not bad, 5)
 z = run([P('M3 Thr'), P(1), P(1), P('M3 Thr'), P(0), P('M3 Thr'), P(1), P(0), P('M3 Thr'), P(3), E, E, P('M3 Thr'), P(4), GO] + QUIT); ok('absent, Cancel at both menus, the misprint, the help', z.err is None and len(z.msgs) == 1 and 'grades D to H' in z.msgs[0], 5)
+for n_ in (1, 2):
+    z = run(setup(1) + stage([5] * n_ + [0] * (7 - n_)) + [GO, P(0)] + QUIT); l = sorted({t for e, q in z.shots for t in q if re.match(r'Liversidge [\d.]+ yr, SE', t)}); ok('the tooth chart with %d tooth or teeth: %s' % (n_, l[-1:]), z.err is None and l and any('together' in t for t in l) == (n_ > 1) and any('together' not in t for t in l))      # beta ver06: one tooth has one SE
 print('\n6. The pool')
 jo = lambda m, k=2, add=(): [P('More'), P('Johanson'), E, F(*m), P(k), GO, P('Yes')] + list(add); JM = lambda m: 11.02 + sum(a * b for a, b in zip(m, WT)); other = [P('Add it')]
 lam = lambda h, add=(): [P('Lamendin'), E, F(*h), GO, P('Lamendin 1992')] + list(add); LM = lambda h: .18 * h[1] * 100 / h[0] + .42 * h[2] * 100 / h[0] + 25.53
@@ -153,7 +156,7 @@ for nm, ev, a in CASES:
             'weights': [q for q in l if re.match(r'  \S.*: .*%$', q)] == ['  %s: %s' % (q[2], '100.0%' if len(a) == 1 else p2(v / sum(w) * 100)) for q, v in zip(a, w)], 'why': 'Weights (no prior age is used):' in l and any('1.25' in q for q in l) and any('SD raised to best single SD (floor)' == q for q in l) == fl,
             'curve': 'POOLED  N(%s, %s)  %s' % (r(m, 2), r(s, 2), 'methods disagree' if cl else 'age in yr') in c and 'P(age ≥ 18.0)%s' % pct(sf(m, s)) in c, 'table': all('%d    %s    %s' % (q, p2(sf(m, s, q)), p2(100 - sf(m, s, q))) in t for q in (10, 12, 14, 16, 18, 21, 25)) and 'μ = %s  sd = %s' % (r(m, 2), r(s, 2)) in t,
             'forest': any('Pooled %s yr, SD %s yr' % (r(m, 2), r(s, 2)) in q for q in fo) and any('(floored)' in q for q in fo) == fl and (cl or any(r(s0, 2) in q or len(a) == 1 for q in fo)) and ('The methods disagree: some 95% bars do not overlap.' in fo) == cl and any('more method(s) stored, not drawn' in q for q in fo) == (len(a) > 8), 'report': 'Age: %s yr' % r(m, 1) in rp and 'P(age ≥ 18): %s' % p2(sf(m, s)) in rp and any('floored' in q for q in rp) == fl,
-            'home': 'age %s yr, SD %s yr, 95%% interval %s, P(age ≥ 18)%s' % (r(m, 1), r(s, 2), ci(m, s, 2), pct(sf(m, s))) in str(z.ret) and str(z.ret).endswith('; THE METHODS DISAGREE') == cl}
+            'home': str(z.ret).endswith('legal use): THE METHODS DISAGREE; age %s yr, 95%% %s' % (r(m, 1), ci(m, s, 2)) if cl else 'age %s yr, SD %s yr, 95%% %s, P(age ≥ 18)%s' % (r(m, 1), r(s, 2), ci(m, s, 2), pct(sf(m, s)))) and len(box('FDAES_beta_ver06', z.ret)) <= 5}      # the box after Exit shows five lines
     ok('%s: mean %s, SD %s%s,%s: pages, weights, table, forest plot, report, line in Home %s' % (nm, r(m, 2), r(s, 2), ' (floored)' if fl else '', pct(sf(m, s)), [q for q in good if not good[q]] or ''), z.err is None and all(good.values()), len(a) + 7)
     if z.err or not all(good.values()): print('      ', z.err, l, fo)
 z = run(comb + [P('More'), P('Threshold Table')] + QUIT); ok('an empty pool: ' + z.msgs[0].split('\n')[0], z.err is None and 'No estimates stored yet' in z.msgs[0] and 'No pooled estimate yet' in z.msgs[1], 2)

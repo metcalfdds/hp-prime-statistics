@@ -1,27 +1,27 @@
-# Every version that still needs the Virtual Calculator (22 December 2026, after the first batch)
+# Every version that still needs the Virtual Calculator (22 December 2026, after the second look)
 
-All 91 current versions pass the four-point standard in simulation. Rogers-HP is going through them on the Virtual Calculator in five batches. The first batch is back: four programs are done in their current version, and seven were mended and need another look. For each program below: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
+All 91 current versions pass the four-point standard in simulation. Rogers-HP is going through them on the Virtual Calculator in five batches. Seven programs are done in their current version. Four of the others were looked at twice and mended twice, and need one more look at what changed. For each program below: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
 
-**Do these first:** DNAMixLR beta ver08, GlassLab beta ver05 and FDAES beta ver05 (round 124). They are to stay out of class until this check is done.
+**Do these first:** GlassLab beta ver06 and FDAES beta ver06 (round 125). They are to stay out of class until this check is done.
 
-## `verify/round124/calculator_check.md` (7 programs)
+## `verify/round125/calculator_check.md` (4 programs)
 
-The four other programs in that file (FishLab, TDist3D, AnovaLab, StatDist) stand further down, where their older steps are.
+Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand further down, where their older steps are.
 
 | Program file | Version | The version before on the Virtual Calculator |
 |---|---|---|
-| `programs/DNAMixLR_beta_ver08.txt` | beta ver08 | beta ver07: 5 of 7 steps as listed, 22 Dec 2026 |
-| `programs/GlassLab_beta_ver05.txt` | beta ver05 | beta ver04: 8 of 10 steps as listed, 22 Dec 2026 |
-| `programs/FDAES_beta_ver05.txt` | beta ver05 | beta ver04: 5 of 5 steps as listed, 22 Dec 2026 |
-| `programs/RankLab_beta_ver06.txt` | beta ver06 | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
-| `programs/BayesTree_beta_ver07.txt` | beta ver07 | beta ver06: 6 of 6 steps as listed, 22 Dec 2026 |
-| `programs/DiceLab_beta_ver07.txt` | beta ver07 | beta ver06: 5 of 5 steps as listed, 22 Dec 2026 |
-| `programs/TestChooser_beta_ver06.txt` | beta ver06 | beta ver05: 2 of 3 steps as listed, and in the third the list was wrong, not the program, 22 Dec 2026 |
+| `programs/GlassLab_beta_ver06.txt` | beta ver06 | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 |
+| `programs/FDAES_beta_ver06.txt` | beta ver06 | beta ver05: 5 of 5 steps as listed, 22 Dec 2026 |
+| `programs/RankLab_beta_ver07.txt` | beta ver07 | beta ver06: 4 of 4 steps as listed, 22 Dec 2026 |
+| `programs/TestChooser_beta_ver07.txt` | beta ver07 | beta ver06: 1 of 3 steps as listed and two in part, 22 Dec 2026 |
 
-## Done in the current version (4 programs)
+## Done in the current version (7 programs)
 
 | Program file | On the Virtual Calculator |
 |---|---|
+| `programs/DNAMixLR_beta_ver08.txt` | beta ver08: 7 of 7 steps as listed, 22 Dec 2026 |
+| `programs/BayesTree_beta_ver07.txt` | beta ver07: 2 of 2 steps as listed, 22 Dec 2026 (beta ver06: 6 of 6) |
+| `programs/DiceLab_beta_ver07.txt` | beta ver07: 1 of 1 step as listed, 22 Dec 2026 (beta ver06: 5 of 5) |
 | `programs/CentralLimit_beta_ver08.txt` | beta ver08: right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) |
 | `programs/TTestLab_beta_ver05.txt` | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
 | `programs/ScatterLab_beta_ver05.txt` | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 |
@@ -33,9 +33,9 @@ The four other programs in that file (FishLab, TDist3D, AnovaLab, StatDist) stan
 |---|---|---|
 | `programs/AnovaLab_beta_ver05.txt` | beta ver05 (one more step in `../round124/`) | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
 | `programs/BenfordLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/BurrLab_beta_ver05.txt` | beta ver05 | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/BurrLab_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/DataLoad_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/EpiStats_beta_ver05.txt` | beta ver05 | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/EpiStats_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
 | `programs/FinanceLab_beta_ver13.txt` | beta ver13 | beta ver12: 5 of 6 steps as expected, 22 Dec 2026 |
 | `programs/FitCheck_beta_ver06.txt` | beta ver06 | beta ver05: 5 of 5 steps as expected, 22 Dec 2026 |
 | `math-theory-claude/GoldbachLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
@@ -45,7 +45,7 @@ The four other programs in that file (FishLab, TDist3D, AnovaLab, StatDist) stan
 | `math-theory-claude/PrimeRaceLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
 | `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
 | `programs/RegressLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/ResampLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/ResampLab_beta_ver05.txt` | beta ver05 (one more step in `../round125/`) | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `extras/games/Roulette_beta_ver03.txt` | beta ver03 | beta ver02: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/StatDist_beta_ver04.txt` | beta ver04 (one more step in `../round124/`) | beta ver02: 4 of 6 steps as expected, 22 Dec 2026 |
 | `programs/StudRange_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
@@ -98,7 +98,7 @@ The four other programs in that file (FishLab, TDist3D, AnovaLab, StatDist) stan
 | `programs/DescribeLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/GaltonBoard_beta_ver03.txt` | beta ver03 | none |
 | `programs/LRLab_beta_ver05.txt` | beta ver05 | none |
-| `programs/TrendTest_beta_ver03.txt` | beta ver03 | none |
+| `programs/TrendTest_beta_ver04.txt` | beta ver04 (one more step in `../round125/`) | none |
 
 ## `verify/round114/calculator_check.md` (4 programs)
 

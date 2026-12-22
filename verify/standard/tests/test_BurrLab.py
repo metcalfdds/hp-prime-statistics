@@ -165,7 +165,7 @@ for v, ok in ((0, 0), (-3, 0), (10000, 1), (10001, 0), (.0001, 1), (25, 1), (7.6
     N = 1 / x
     if n1 == 'more likely than not': bad += [n1] if x <= .5 else []
     else: bad += [n1] if abs(num(n1.split('in ')[1]) / N - 1) > .0501 else []
-    t.ok('1 How rare is this?, x = %s: %s' % (v, 'the old value stays' if not ok else 'percentile and 1 in N'), not bad and clean(r) and r.formsq[-1][2] == ['The value to judge: above 0, at most 10,000'], [bad, r.err, w[-160:]])
+    t.ok('1 How rare is this?, x = %s: %s' % (v, 'the old value stays' if not ok else 'percentile and 1 in N'), not bad and clean(r) and r.formsq[-1][2] == ['Above 0, at most 10,000'], [bad, r.err, w[-160:]])
 d = D['values near 1,000,000'][0]; r = M.run(MINE + [K(30), SOFT(6), SOFT(3), SOFT(3), F(10903808), SOFT(3), F(5e7), SOFT(3), F(2e9)], home={'D1': d})
 t.ok('1 How rare is this? with values in the millions: the form takes the value it opens with, and names its higher end', r.err is None and len(r.boxes) == 1 and re.search('at most 1,000,000,000', r.boxes[0]) and r.has('x = 50,000,000'), [r.err, r.boxes, words(r)[-200:]], n=3)
 bad = []; M.p.ns['f_BU_INIT'], ini = (lambda: (ini(), M.p.G.update(BUC=C, BUK=Kk, BUS=S))[0]), M.p.ns['f_BU_INIT']; SH = [(C, Kk, S) for C in (.2, 1, 1.05, 2, 50) for Kk in (.2, 1, 1.002, 1.9, 50) for S in (.01, 10, 1000)] + [(1.68, 1.7, .000169), (1.974, 1.0622, 1183921), (3, 1.0001, 1e9), (1.6, .62, 10), (.23, .73, 1.36), (12, .0226, 1.05)]

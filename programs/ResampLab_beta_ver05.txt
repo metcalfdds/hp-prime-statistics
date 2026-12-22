@@ -44,6 +44,10 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  None of beta
 //   1, 1a, 1b, 1c has been run on hardware or the emulator, only in the PC
 //   harness.
+// beta ver05 (22 Dec 2026): Round 125: A SHORTER LINE AFTER QUIT.  The calculator shows what the program returns in a box
+//   of five lines.  With an exact p, or a long statistic, the line took six or seven, and the end was cut: the exact p
+//   or the interval.  The line now has short names, the exact p in place of the plus-one p when both are there, and the
+//   interval without B.  Found by looking for FDAES's cut warning in every program.  No number changed.
 // beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Values that are
 //   all equal, such as 1/3 seven times, were tested with an SE of 0.000000000001 and could run without end, as
 //   could values too close together for 12 digits; both are refused with a sentence.  Numbers beyond
@@ -2890,16 +2894,24 @@ END;
 // The summary line handed to Home when the program ends.
 rs_Sum()
 BEGIN
-  LOCAL smS;
+  LOCAL smS, smD;
+  // beta ver05: five lines of the calculator's box at most
   IF rsMode <= 2 THEN
-    smS := rs_Title() + ": observed " + rs_Cm(rs_FmtS(rsObs, rsDec));
-    IF rsB > 0 THEN smS := smS + ", plus-one " + rs_Cm(rs_PEq((rs_Cnt() + 1) / (rsB + 1))) + " (B = " + rs_Int(rsB) + ")"; END;
-    IF rsXOK == 2 THEN smS := smS + ", exact " + rs_PFr(rs_XCnt(), rsXC); END;
+    smS := IFTE(rsMode == 1, "permutation, " + IFTE(rsSt == 4, "trimmed mean", rs_StName(rsSt)) + "s, A - B: ", "paired sign flips: observed ") + rs_Cm(rs_FmtS(rsObs, rsDec));
+    IF rsXOK == 2 THEN
+      smS := smS + ", exact " + rs_PFr(rs_XCnt(), rsXC);
+    ELSE
+      IF rsB > 0 THEN smS := smS + ", plus-one " + rs_Cm(rs_PEq((rs_Cnt() + 1) / (rsB + 1))) + " (B = " + rs_Int(rsB) + ")"; END;
+    END;
   ELSE
-    smS := rs_Title() + ": estimate " + rs_Cm(rs_Fmt(rsObs, rsDec));
+    smD := rsDec;
+    IF rsB >= 100 THEN rs_BtCI(); END;
+    // values of 100,000 or more: whole numbers have digits enough here
+    IF ABS(rsObs) >= 100000 THEN smD := 0; END;
+    smS := "bootstrap, " + IFTE(rsSt == 4, "trimmed mean", rs_StName(rsSt)) + IFTE(rsMode == 4, ", A - B", "") + ": " + rs_Cm(rs_Fmt(rsObs, smD));
     IF rsB >= 100 THEN
-      rs_BtCI();
-      smS := smS + ", " + rs_LevS() + "% percentile (" + rs_Cm(rs_Fmt(rsCI(1), rsDec)) + ", " + rs_Cm(rs_Fmt(rsCI(2), rsDec)) + "), B = " + rs_Int(rsB);
+      IF MAX(ABS(rsCI(1)), ABS(rsCI(2))) >= 100000 THEN smD := 0; END;
+      smS := smS + ", " + rs_LevS() + "% CI (" + rs_Cm(rs_Fmt(rsCI(1), smD)) + ", " + rs_Cm(rs_Fmt(rsCI(2), smD)) + ")";
     END;
   END;
   rsSum := smS;
@@ -3140,7 +3152,7 @@ BEGIN
   spY := rs_Para("See a permutation test and a bootstrap work: tap Once to deal the data again and watch where its statistic lands; x1000 builds the whole picture.  p and the intervals update as you go.", 28, #000000h);
   spY := rs_Para("Presets: mock jury sentences (Plaster 1989), Rossi's re-arrests, Darwin's maize (Fisher 1935), BJS months served, and a 5 v 5 exact demo.  Your own data: lists D1 and D2 (Statistics 1Var).", spY + 4, rsBLUE);
   spY := rs_Para("DISCLAIMER: a teaching and demonstration aid. Not validated for forensic, clinical or legal use; do not rely on its results for legal purposes.", spY + 4, rsRED);
-  rs_Ln("(C) 2026 Roger D. Metcalf; beta ver04 22 Dec 2026", 205, rsGRAY);
+  rs_Ln("(C) 2026 Roger D. Metcalf; beta ver05 22 Dec 2026", 205, rsGRAY);
   rs_PgEnd("Any key = menu");
 END;
 

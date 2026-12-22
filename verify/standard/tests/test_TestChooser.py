@@ -95,6 +95,9 @@ t.ok('2 quiz: after a right answer the reason stands until a key or a tap, and t
 M.p.ns['f_TCSHOW'] = sh; M.p.ns['f_TCQNEW'] = M.p.ns['f_TCQNEW_']
 t.ok('3 quiz case 7 gives the reason for its first answer, and no longer says that only the t-test counts', 'BAC is measured' in M.p.ns['f_TCQ'](7)[6], M.p.ns['f_TCQ'](7)[6])
 # wrong, then: the green cell opens the right test; Enter goes on; the score line
+for sl, nm, want in ((5, 'Back', 'menu'), (6, 'Quit', 'end'), (1, 'Guide', 'guide'), (2, 'Table', 'table'), (3, 'Quiz', 'details'), (4, 'the empty key', 'details')):
+    p = M.run([P(3), TAP(QX(4), QY(1)), TAP(53 * sl - 26, 230)], pre=first(3)); d_ = det(p.scr, 0, 3) or any(W[1][3] in x for x in p.scr[:1]); n_ = len(p.menusq or [])
+    t.ok('2 quiz: after a right answer the soft key %s %s (beta ver07; every tap opened the details)' % (nm, {'menu': 'goes to the menu', 'end': 'ends the program', 'guide': 'opens the Guide', 'table': 'opens the Table', 'details': 'opens the details'}[want]), clean(p) and d_ == (want == 'details') and (want != 'menu' or n_ == 2) and (want == 'menu' or n_ == 1), (p.scr[:3], n_, p.err))
 p = M.run([P(3), TAP(QX(4), QY(1)), ESC], pre=first(3)); t.ok('2 quiz: Back after a right answer goes to the menu, not to the details', clean(p) and p.G['TCQRIGHT'] == 1 and not det(p.scr, 0, 3), p.scr[:2])
 p = M.run([P(3), TAP(QX(5), QY(4))], pre=first(3)); t.ok('2 quiz: a wrong answer shows its reason and keeps the score at 0 of 1', p.has('PAIRED') and p.has('Score = 0 of 1, case 1 of 20'), p.scr[-3:])
 p = M.run([P(3), TAP(QX(5), QY(4)), TAP(QX(4), QY(1))], pre=first(3)); t.ok('1 quiz: a tap on the green cell opens the right test', det(p.scr, 0, 3), p.scr[:2])

@@ -65,6 +65,12 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1b
 //   has NOT been run on hardware or the emulator, only in the PC harness.
 //
+// beta ver07 (22 Dec 2026): Round 125: A SHORTER LINE AFTER QUIT.  The calculator shows what the program returns in a box
+//   of five lines.  The line of the rank correlation took six, so "(two-sided)" was cut.  It no longer says "rank
+//   correlation": rs and tau-b say it.  Found by looking for FDAES's cut warning in every program.  No number changed.
+//   - Three small points from the Virtual Calculator: the red line of a null distribution no longer runs through its
+//     own label; the title over the Friedman grid says "values" when the grid shows them; "purposes." on the opening
+//     page stands inside its box.
 // beta ver06 (22 Dec 2026): Round 124: FOUR POINTS OF DRAWING from the Virtual Calculator, where beta ver05 gave every
 //   listed result.  No statistic, p-value or key changed.
 //   - Friedman, 10 to 12 treatments: the mean ranks under the grid ran together.  Rank sums and mean ranks now stand
@@ -3808,9 +3814,9 @@ BEGIN
   IF grBl > rkFTop + grRows - 1 THEN rkFTop := grBl - grRows + 1; END;
   grTop := rkFTop;
   IF grB > grRows THEN
-    rk_Frame("Friedman: ranks within, blocks " + rk_Cm(STRING(grTop, 2, 0)) + "-" + rk_Cm(STRING(grTop + grRows - 1, 2, 0)) + "/" + rk_Cm(STRING(grB, 2, 0)));
+    rk_Frame("Friedman: " + IFTE(rkFVal == 1, "the values", "ranks within") + ", blocks " + rk_Cm(STRING(grTop, 2, 0)) + "-" + rk_Cm(STRING(grTop + grRows - 1, 2, 0)) + "/" + rk_Cm(STRING(grB, 2, 0)));
   ELSE
-    rk_Frame("Friedman: ranks within each block");
+    rk_Frame(IFTE(rkFVal == 1, "Friedman: the values", "Friedman: ranks within each block"));
   END;
   FOR grJ FROM 1 TO grK DO
     grX := 42 + (grJ - 1) * grCw;
@@ -4580,7 +4586,9 @@ BEGIN
     // there is room for the name there
     nlX1 := nlPx - 3 - 6 * DIM(nlS);
   ELSE
-    nlX1 := MAX(rkPL + 2, MIN(rkPR - 7 * DIM(nlS) - 2, nlPx + 3));
+    nlX1 := nlPx + 3;
+    // beta ver07: no room on the right: on the left of its line
+    IF nlX1 + rk_PxW(nlS) > rkPR - 2 THEN nlX1 := MAX(rkPL + 2, nlPx - 3 - rk_PxW(nlS)); END;
   END;
   // beta ver06: a white ground, so that it can be read on the bars
   RECT_P(G1, nlX1 - 1, rkPT + 1, nlX1 + rk_PxW(nlS), rkPT + 12, #FFFFFFh, #FFFFFFh);
@@ -5227,7 +5235,7 @@ rk_Welcome()
 BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 0, 0, 319, 24, rkORNG, rkORNG);
-  TEXTOUT_P("RankLab - rank tests, beta ver06", G1, 8, 4, 3, #FFFFFFh, 304);
+  TEXTOUT_P("RankLab - rank tests, beta ver07", G1, 8, 4, 3, #FFFFFFh, 304);
   TEXTOUT_P("Sign, Wilcoxon signed-rank, Mann-Whitney,", G1, 10, 32, 1, rkBLUE, 300);
   TEXTOUT_P("Kruskal-Wallis, Dunn, Friedman, Kendall's W,", G1, 10, 45, 1, rkBLUE, 300);
   // beta 1j: the third line names the two new tests
@@ -5235,11 +5243,11 @@ BEGIN
   TEXTOUT_P("Exact p-values where they can be counted,", G1, 10, 76, 1, #000000h, 300);
   TEXTOUT_P("the normal approximation beside them, and", G1, 10, 89, 1, #000000h, 300);
   TEXTOUT_P("a picture for every result: tap anything.", G1, 10, 102, 1, #000000h, 300);
-  RECT_P(G1, 6, 120, 313, 172, rkRED, rkLRED);
+  RECT_P(G1, 6, 119, 313, 176, rkRED, rkLRED);
   TEXTOUT_P("DISCLAIMER: a teaching and demonstration aid.", G1, 12, 124, 1, rkRED, 296);
   TEXTOUT_P("Not validated for forensic, clinical or legal", G1, 12, 137, 1, rkRED, 296);
   TEXTOUT_P("use; do not rely on its results for legal", G1, 12, 150, 1, rkRED, 296);
-  TEXTOUT_P("purposes.", G1, 12, 163, 1, rkRED, 296);
+  TEXTOUT_P("purposes.", G1, 12, 162, 1, rkRED, 296);
   TEXTOUT_P("(C) 2026 Roger D. Metcalf; free for educational", G1, 10, 180, 1, rkGRAY, 300);
   TEXTOUT_P("use.  Written with AI assistance (Claude).", G1, 10, 193, 1, rkGRAY, 300);
   TEXTOUT_P("Any key or tap = menu", G1, 10, 215, 1, rkFOOT, 300);
@@ -5256,7 +5264,7 @@ BEGIN
   suP := rk_PMain();
   suS := "RankLab: " + rk_TName() + ", n = " + rk_Cm(STRING(rkN, 2, 0)) + ", " + rk_SNm() + " = ";
   IF rkTest == 6 THEN
-    suS := "RankLab: rank correlation, n = " + rk_Cm(STRING(rkN, 2, 0)) + ", rs = " + rk_Cm(rk_Fx(rkRs, 4)) + ", tau-b = " + rk_Cm(rk_Fx(rkTau, 4));
+    suS := "RankLab: n = " + rk_Cm(STRING(rkN, 2, 0)) + ", rs = " + rk_Cm(rk_Fx(rkRs, 4)) + ", tau-b = " + rk_Cm(rk_Fx(rkTau, 4));
     IF rkCWh == 1 AND rkPe >= 0 THEN
       RETURN suS + ", Spearman " + rk_CKind(1) + rk_PT(suP) + " (" + rk_TailW() + ")";
     END;
