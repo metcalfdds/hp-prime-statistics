@@ -4,7 +4,9 @@ Roger asked for all 91 current versions to be checked on the Virtual Calculator 
 
 Each point has its own check in `../standard/tests/`, so it cannot come back unnoticed. One of them looks at every program: no form may have more than the seven boxes that the calculator shows on a page.
 
-**The seven new versions are not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `calculator_check.md` has the steps. FDAES, DNAMixLR and GlassLab stay out of class until that is done.
+Four more programs (FishLab, TDist3D, AnovaLab and StatDist) and one line in TestChooser have small mistakes in words that ChatGPT found in its review of the book.
+
+**The eleven new versions are not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `calculator_check.md` has the steps. FDAES, DNAMixLR and GlassLab stay out of class until that is done.
 
 | Program | What changed | How it is now |
 |---|---|---|
@@ -34,7 +36,11 @@ Each point has its own check in `../standard/tests/`, so it cannot come back unn
 | TestChooser | The reason stays | In the quiz the reason for a right answer stood for 0.6 seconds. It now stays until a key or a tap: "Right!  Any key or tap = its details, Back = menu". |
 | TestChooser | The orange frame | of the chosen path in the Guide no longer touches the first line of text. |
 | TestChooser | Signed ranks need symmetry | The pages of the paired and the one-sample t-test sent skewed data to the Wilcoxon signed-rank test. That test assumes symmetry, as its own page says. The two pages now say: "Signed ranks?  Check symmetry of the diffs." and "Signed ranks?  Check symmetry first." ChatGPT pointed this out in its review of the book. |
+| FishLab | No tag in the second net | does not mean a big pond. The page said "So the tagged fish are rare, and the pond must be big." But two nets of 10 in a pond of 100 come back without a tag with a probability of 0.33. It now says: "Small nets can miss the tagged fish, even in a small pond." |
+| TDist3D | A number of degrees of freedom above 1,000 | was refused with "past 1,000 it is the normal curve to three decimals". That is not so: at 1,001 the two-sided 5% cut-off is 1.962, and the normal one is 1.960. The message now says: "Enter ν from 0.5 to 1,000. Below 0.5 the curve is all tail. Past 1,000 it looks like the normal curve." |
+| AnovaLab | The source of the insect sprays | is Beall (1942), Biometrika volume 32, page 243. The program said volume 29, as the help page of R does. |
+| StatDist | The Poisson form | is titled "Poisson". It said "Poisson: calls per shift", which confused a student who counts something else. |
 
 `fix_*.py` build the new versions from the old ones with counted replacements; they use `pk.py`.
 
-`python3 verify/standard/run_all.py` on 22 December 2026, after all repairs: 120 tests, 9,809 checks passed, 0 failed. Random key presses, taps and entries, 4,812 on each of the seven programs, gave no error. `tools/current_check_v3.py` was not run, because the kit that it needs was not there.
+`python3 verify/standard/run_all.py` on 22 December 2026, after all repairs: 120 tests, 9,811 checks passed, 0 failed. Random key presses, taps and entries, more than 4,700 on each of the programs, gave no error. `tools/current_check_v3.py` was not run, because the kit that it needs was not there.

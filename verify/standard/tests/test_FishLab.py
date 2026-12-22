@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 from math import comb
 from kit_number import *
-L = Lab('programs/FishLab_beta_ver05.txt', 'FISHLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/FishLab_beta_ver06.txt', 'FISHLAB'); D = S; E_ = K(4); DR = {}
 for k in ('fjDraw', 'fjManyDraw', 'fjManyRun', 'fjNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 RUN = []; real = L.p.ns['f_FJCATCH']
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -38,7 +38,7 @@ for sd in range(1, 13):
     if not 100 <= N <= 500: q.append(N)
 C.ok('12 ponds: the fish, the points of the guess and of the rule, the record and FL_VALS', not q, q)
 r = run(SET(3, 10, 10, 4) + [D(1), D(1)]); R = int(r.G['FJR']); T = ' '.join(last(r)); C.ok('nets of 10 and 10: the tags are counted in words', ('None of the 10 fish in the second net has a tag.' in T) == (R == 0) and not bad(r), T[:200])
-z = next(s for s in range(1, 60) if int(run(SET(3, 10, 10, s) + [D(1), D(1)]).G['FJR']) == 0); r = run(SET(3, 10, 10, z) + [D(1), D(1)]); C.ok('no tag at all: "the pond must be big"', has(r, 'None of the 10 fish in the second net has a tag.', 'So the tagged fish are rare, and the pond must be big.') and not bad(r))
+z = next(s for s in range(1, 60) if int(run(SET(3, 10, 10, s) + [D(1), D(1)]).G['FJR']) == 0); r = run(SET(3, 10, 10, z) + [D(1), D(1)]); C.ok('no tag at all: small nets can miss them, and nothing says that the pond is big (beta ver06; found by ChatGPT)', has(r, 'None of the 10 fish in the second net has a tag.', 'Small nets can miss the tagged fish, even in a small pond.') and not has(r, 'must be big') and not bad(r))
 r = run(SET(2, 40, 40, 3) + [D(1), D(1), D(1), CANCEL]); C.ok('the guess, left with Esc: nothing is scored', not bad(r) and r.G['FJRD'] == 0 and r.G['FJST'] == 3)
 def refuse(v, w):
     r = run(SET(2, 40, 40, 3) + [D(1), D(1), D(1), F(v), F(400)]); C.ok('a guess of %s is refused in words, and the form comes back' % v, r.err is None and not r.left and len(r.msgs) == 1 and w in r.msgs[0] and r.G['FJG'] == 400, r.msgs)
@@ -79,5 +79,5 @@ r = run([D(4)] + W8 + [D(5), E_]); C.ok('Help on Many opens at page 4', not bad(
 r = run([D(5), K(8), K(8), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/6', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1234565'))
 r = run(SET(3, 25, 35, 1) + [D(5), E_]); C.ok('help page 1 gives the nets and the pond that are set', has(r, 'from 100 to 1,000 of them', 'Net 1 catches 25 fish.  Each one gets a tag, and all 25', 'Net 2 catches 35 fish again.'), pg(r, 'help 1/6'))
 r = run([D(5), K(8), K(8), K(8), K(8), K(8), E_]); C.ok('the words of the limits are on the screen', has(r, 'in ponds of up to 500 fish', 'Not validated for research or legal', 'nets of 10 and 10 never give a guess above 120.') and has(run([]), 'not validated for research or legal use'))
-r = run([D(6), P(7)], end=()); C.ok('Quit gives the words of the end', r.ended and r.ret == 'FishLab: 0 ponds; points: you 0, the rule 0; see FL_VALS', r.ret); C.ok('no word "chance" on the screen', not re.search(r'"[^"\n]*\bchances?\b', re.sub(r'(?m)//.*$', '', open(REPO + 'programs/FishLab_beta_ver05.txt', encoding='utf-8').read())))
+r = run([D(6), P(7)], end=()); C.ok('Quit gives the words of the end', r.ended and r.ret == 'FishLab: 0 ponds; points: you 0, the rule 0; see FL_VALS', r.ret); C.ok('no word "chance" on the screen', not re.search(r'"[^"\n]*\bchances?\b', re.sub(r'(?m)//.*$', '', open(REPO + 'programs/FishLab_beta_ver06.txt', encoding='utf-8').read())))
 layout(L); C.end()
