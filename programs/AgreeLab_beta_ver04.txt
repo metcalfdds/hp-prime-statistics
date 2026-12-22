@@ -14,7 +14,7 @@
 // hardware testing are Roger D. Metcalf's; the code, drafting and
 // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
 
-// AGREELAB - beta ver03  (13 Dec 2026)
+// AGREELAB - beta ver04  (22 Dec 2026)
 // Agreement and reliability between examiners or raters, for forensic
 //   science and research-methods classes: what each statistic MEANS, with
 //   pictures you can touch.  Launch AgreeLab() from the Program Catalog:
@@ -49,6 +49,15 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1b (and
 //   beta 1, 1a) have NOT been run on hardware or the emulator, only in the
 //   PC harness.
+// beta ver04 (22 Dec 2026): Round 114: THE FOUR-POINT STANDARD.  A note from another analysis (an ICC, a weight) no
+//   longer stays on the tiles' page, where the source of the data stands.  PABAK's box says what 1 and 0 mean; it
+//   said "from -1 to 1", which holds for 2 categories only.  The SE of a limit of agreement is credited to Bland and
+//   Altman (1999), whose formula it is.  A tile on the diagonal of the weights says "the same category"; one step is
+//   "1 category".  A count too wide for its tile is written in thousands (12k).  A p-value is the probability of a
+//   kappa "this big or bigger".  The pages of the tiles, of kappa and of the null curve say in a sentence what their
+//   numbers mean; help explains the prevalence and the bias index, SE and mean squares.  The opening page says what
+//   to do first.  "Working" shows while long lists are read or drawn.  The last soft key of the pages for many raters
+//   and for measured values is "Menu".  A form comes back after a refusal.  A key or a tap without a job draws nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -256,7 +265,7 @@ LOCAL agBD, agBM, agBDb, agBS, agBLo, agBHi;
 LOCAL agBT, agBSeb, agBSel, agB1, agB0, agBSe1;
 LOCAL agBTb, agBPb, agBWhy, agICf, agBSL, agDCa;
 LOCAL agBCa, agIDf, agINo, agTEd, agTShort, agTInf;
-LOCAL agTWhy, agTClp, agYPap;
+LOCAL agTWhy, agTClp, agYPap, agTAb;
 // ---- plot boxes ----
 LOCAL agPL, agPR, agPT, agPB;
 LOCAL agXlo, agXhi, agYlo, agYhi;
@@ -349,7 +358,7 @@ BEGIN
   agBOK := 0; agWOK := 0; agWt := 1; agSel := 1; agSelJ := 1; agFSel := 0;
   agBA := 1; agBB := 2; agBSel := 0; agICI := ""; agISel := 0; agFSub := 0;
   agDCa := 0; agBCa := 0; agTEd := 0; agTShort := ""; agTInf := 0;
-  agTWhy := ""; agTClp := 0; agYPap := 0;
+  agTWhy := ""; agTClp := 0; agYPap := 0; agTAb := 0;
   agIDf := {1, 1, 1, 1, 1, 1}; agINo := {"", "", "", "", "", ""};
   agWK := {0, 0}; agWSE := {0, 0}; agWSE0 := {0, 0}; agWZ := {0, 0};
   agWP := {1, 1}; agWPo := {0, 0}; agWPe := {0, 0};
@@ -1180,7 +1189,7 @@ BEGIN
   agBSeb := agBS/SQRT(bcN);
   agBSL := agBS*SQRT(1/bcN + 1.96^2/(2*(bcN - 1)));
   agB1 := 0; agB0 := agBDb; agBSe1 := -1; agBTb := 0; agBPb := 1;
-  IF bcSxx > 0 THEN
+  IF bcSxx > 0 AND MAX(agBM) - MIN(agBM) > 1E-10*MAX(ABS(MAX(agBM)), ABS(MIN(agBM))) THEN
     agB1 := bcSxy/bcSxx;
     agB0 := agBDb - agB1*bcMx;
     bcR := 0;
@@ -1254,10 +1263,10 @@ BEGIN
   agK := 2;
   IF lpW == 1 THEN
     agT := {80, 10, 5, 5};
-    ag_TSet("Paradox: lopsided (illustrative)", "illustrative numbers, not data", 1, 0, "illustrative numbers");
+    ag_TSet("Paradox: lopsided (made up)", "illustrative numbers, not data", 1, 0, "illustrative numbers");
   ELSE
     agT := {40, 10, 5, 45};
-    ag_TSet("Paradox: balanced (illustrative)", "illustrative numbers, not data", 1, 0, "illustrative numbers");
+    ag_TSet("Paradox: balanced (made up)", "illustrative numbers, not data", 1, 0, "illustrative numbers");
   END;
   agCN := {"Yes", "No"};
   agRA := "Rater A"; agRB := "Rater B";
@@ -1335,13 +1344,13 @@ BEGIN
   END;
   IF hpN == 2 THEN
     TEXTOUT_P("AgreeLab help 2/9: SE, CI and the test", G1, 10, 7, 2, agBLUE, 300);
-    ag_Tx("Two different SEs (Fleiss, Cohen & Everitt 1969, Psychol Bull", 10, 30, hpB);
-    ag_Tx("72:323-327):", 10, 43, hpB);
+    ag_Tx("SE = standard error: how much kappa varies between samples.", 10, 30, hpB);
+    ag_Tx("There are two (Fleiss, Cohen & Everitt 1969):", 10, 43, hpB);
     ag_Tx("- the large-sample SE gives the 95% CI, kappa " + agPM + " 1.96 SE (rough", 10, 56, agGRN);
     ag_Tx("  when N is small);", 10, 69, agGRN);
     ag_Tx("- SE" + agS0 + ", the SE if kappa were 0, gives the test: z = kappa/SE" + agS0 + ",", 10, 82, agBLUE);
     ag_Tx("  one-sided p.", 10, 95, agBLUE);
-    ag_Tx("p = P(a kappa this big | " + agH0 + ": kappa = 0).", 10, 111, hpB);
+    ag_Tx("p = P(a kappa this big or bigger | " + agH0 + ": kappa = 0).", 10, 111, hpB);
     ag_Tx("It is not the probability that " + agH0 + " is true.  'Better than coincidence'", 10, 124, hpB);
     ag_Tx("is easy to reach: raters who agree on only 1 item in 3 can reach it.", 10, 137, hpB);
     ag_Tx("The CI says how much agreement there is, and how precisely it", 10, 153, agRED);
@@ -1350,19 +1359,19 @@ BEGIN
   END;
   IF hpN == 3 THEN
     TEXTOUT_P("AgreeLab help 3/9: Kappa max and the paradox", G1, 10, 7, 2, agBLUE, 300);
-    ag_Tx("kappa max (Cohen 1960): with these row and", 10, 30, hpB);
-    ag_Tx("column totals, at most sum of min(row, col)", 10, 43, hpB);
-    ag_Tx("can agree.  Raters who use the categories at", 10, 56, hpB);
-    ag_Tx("different rates can never reach kappa = 1.", 10, 69, hpB);
-    ag_Tx("The paradox (Feinstein & Cicchetti 1990):", 10, 85, agRED);
-    ag_Tx("high po, low kappa, when one category is", 10, 98, agRED);
-    ag_Tx("very common: pe is then high too.  Load the", 10, 111, agRED);
-    ag_Tx("two paradox tables (illustrative numbers):", 10, 124, agRED);
-    ag_Tx("both have po = 0.85; kappa 0.32 and 0.70.", 10, 137, agRED);
-    ag_Tx("PABAK = (k po - 1)/(k - 1) (Byrt, Bishop &", 10, 153, agBLUE);
-    ag_Tx("Carlin 1993) removes prevalence and bias:", 10, 166, agBLUE);
-    ag_Tx("it is po rescaled.  Report po, the margins", 10, 179, agBLUE);
-    ag_Tx("and kappa together, not kappa alone.", 10, 192, agBLUE);
+    ag_Tx("kappa max (Cohen 1960): with these row and column totals, at", 10, 30, hpB);
+    ag_Tx("most sum of min(row, col) can agree.  Raters who use the", 10, 43, hpB);
+    ag_Tx("categories at different rates can never reach kappa = 1.", 10, 56, hpB);
+    ag_Tx("The paradox (Feinstein & Cicchetti 1990): high po, low kappa,", 10, 72, agRED);
+    ag_Tx("when one category is very common, because pe is then high", 10, 85, agRED);
+    ag_Tx("too.  Load the two paradox tables (made-up numbers): both", 10, 98, agRED);
+    ag_Tx("have po = 0.85, but kappa is 0.32 and 0.70.", 10, 111, agRED);
+    ag_Tx("PABAK = (k po - 1)/(k - 1) (Byrt, Bishop & Carlin 1993) is po", 10, 127, agBLUE);
+    ag_Tx("rescaled: 1 = perfect, 0 = guessing evenly among k categories.", 10, 140, agBLUE);
+    ag_Tx("Two categories: the prevalence index is how uneven yes and no", 10, 156, agMAG);
+    ag_Tx("are; the bias index is how much more often one rater says yes.", 10, 169, agMAG);
+    ag_Tx("When both are 0, PABAK and kappa are the same.", 10, 182, agMAG);
+    ag_Tx("Report po, the margins and kappa together, not kappa alone.", 10, 198, agGRAY);
   END;
   IF hpN == 4 THEN
     TEXTOUT_P("AgreeLab help 4/9: Weighted kappa", G1, 10, 7, 2, agBLUE, 300);
@@ -1419,7 +1428,7 @@ BEGIN
     ag_Tx("agreement = bias " + agPM + " 1.96 s: about 95% of differences fall there.", 10, 72, agGRN);
     ag_Tx("CI of the bias: bias " + agPM + " t s/" + agRt + "n.", 10, 88, agRED);
     ag_Tx("CI of a limit: " + agPM + " t s" + agRt + "(1/n + 1.96" + agSq + "/(2(n - 1))), APPROXIMATE", 10, 101, agRED);
-    ag_Tx("(Bland & Altman 1986 SE). In a review's simulation (40,000 runs)", 10, 114, agRED);
+    ag_Tx("(Bland & Altman 1999). In a review's simulation (40,000 runs)", 10, 114, agRED);
     ag_Tx("it covered about 92% at n = 3-5 and 94% at n = 17.", 10, 127, agRED);
     ag_Tx("Trend: regress d on the mean; a slope means the two methods", 10, 143, agMAG);
     ag_Tx("differ more for larger (or smaller) values.", 10, 156, agMAG);
@@ -1453,7 +1462,9 @@ BEGIN
     ag_Tx("verifier who knows the first conclusion is", 10, 140, agRED);
     ag_Tx("not an independent rater.", 10, 153, agRED);
     ag_Tx("A teaching aid only: not validated for", 10, 169, agGRAY);
-    ag_Tx("forensic, clinical or legal use.", 10, 182, agGRAY);
+    ag_Tx("forensic, clinical or legal use.  AgreeLab beta ver04, 2026.", 10, 182, agGRAY);
+    ag_Tx("Limits: 2 to 6 categories for two raters; 200 subjects for", 10, 195, agGRAY);
+    ag_Tx("Fleiss' kappa; 1,500 measured values.", 10, 207, agGRAY);
   END;
   TEXTOUT_P("Any key or tap = next, " + CHAR(8592) + " = back, Esc = leave", G1, 10, 220, 1, agFOOT, 300);
   BLIT_P(G0, 0, 0, G1);
@@ -1526,6 +1537,20 @@ BEGIN
   END;
 END;
 
+// beta ver04: a count as text for a tile ctW pixels wide: in full when it
+// fits (a digit is 6 pixels wide, a comma 3), else in thousands, 12k, and
+// from 99,500 in tenths of a million, .6M (agTAb = 1 says that one was
+// shortened; the line "tile A1,B1 =" always has the whole count).
+ag_TCt(ctN, ctW)
+BEGIN
+  LOCAL ctS;
+  ctS := ag_I(ctN);
+  IF 6*DIM(ctS) - 3*(ctN >= 1000) <= ctW THEN RETURN ctS; END;
+  agTAb := 1;
+  IF ctN < 99500 THEN RETURN ag_Fx(ctN/1000, 0) + "k"; END;
+  RETURN MID(ag_Fx(ctN/1000000, 1), 2) + "M";
+END;
+
 // The grid.  gdM = 1: counts, tiles shaded by count (diagonal green,
 // off-diagonal red), with row and column totals and the selected tile
 // outlined; gdM = 2: the agreement weights of agWt, shaded blue.
@@ -1534,7 +1559,7 @@ BEGIN
   LOCAL gdI, gdJ, gdX, gdY, gdN, gdMx;
   LOCAL gdF, gdC, gdS, gdTc, gdE;
   ag_TGeom();
-  gdMx := 1;
+  gdMx := 1; agTAb := 0;
   FOR gdI FROM 1 TO agK*agK DO gdMx := MAX(gdMx, agT(gdI)); END;
   ag_Tx("A|B", 1, 22, agGRAY);
   FOR gdJ FROM 1 TO agK DO
@@ -1553,7 +1578,7 @@ BEGIN
         ELSE
           gdC := ag_Mix(gdF, 220, 40, 40); gdE := agLGRY;
         END;
-        gdS := ag_I(gdN);
+        gdS := ag_TCt(gdN, agCZ - 3);
       ELSE
         gdF := ag_Wt(gdI, gdJ, agK, agWt);
         gdC := ag_Mix(0.85*gdF, 0, 60, 200); gdE := agLGRY;
@@ -1575,7 +1600,7 @@ BEGIN
       gdS := ag_I(agRw(gdI)*MAX(agTN, 0));
       IF agTN <= 0 THEN gdS := "0"; END;
       ag_Tx(gdS, agGX0 + agK*agCZ + 2, agGY0 + (gdI - 1)*agCZ + IP(agCZ/2) - 6, agGRAY);
-      gdS := ag_I(agCl(gdI)*MAX(agTN, 0));
+      gdS := ag_TCt(ROUND(agCl(gdI)*MAX(agTN, 0), 0), agCZ - 1);
       IF agTN <= 0 THEN gdS := "0"; END;
       TEXTOUT_P(gdS, G1, agGX0 + (gdI - 1)*agCZ + 1, agGY0 + agK*agCZ + 1, 1, agGRAY, agCZ);
     END;
@@ -1605,6 +1630,23 @@ BEGIN
   ag_Tx(tbNo, MIN(296, tbLb), tbY + 11, agGRN);
   ag_Tx("0", 2, tbY - 1, agGRAY);
   ag_Tx("1", 309, tbY - 1, agGRAY);
+END;
+
+// beta ver04: a proportion as a whole percent; "> 99%" and "< 1%"
+// where rounding would say all or none.
+ag_Pc(pcV)
+BEGIN
+  IF pcV < 1 AND pcV >= 0.995 THEN RETURN "> 99%"; END;
+  IF pcV > 0 AND pcV < 0.005 THEN RETURN "< 1%"; END;
+  RETURN ag_Fx(100*pcV, 0) + "%";
+END;
+
+// beta ver04: what a kappa says, in one line.
+ag_Say(syV)
+BEGIN
+  IF syV >= 1 THEN RETURN "They agreed on every item: kappa cannot be higher."; END;
+  IF syV <= 0 THEN RETURN "They agreed no more often than coincidence alone would give."; END;
+  RETURN "Of the agreement possible beyond coincidence they reached " + ag_Pc(syV) + ".";
 END;
 
 // Page 1: the tiles, the numbers beside them, the agreement bar.
@@ -1649,20 +1691,27 @@ BEGIN
   IF DIM(agInfo) > 0 THEN
     ag_Tx(agInfo, 4, 194, agBLUE);
   ELSE
-    IF agTEd == 1 THEN
-      ag_Tx(ag_TSrcL(), 4, 194, agRED);
+    // beta ver04: what the numbers say (the source is on the next page,
+    // and the title says "made up" or "edited")
+    IF agTOK >= 1 THEN
+      ag_Tx("They agreed on " + ag_Pc(agPo) + " of the items; coincidence would give " + ag_Pc(agPe) + ".", 4, 194, #000000h);
     ELSE
-      IF agTIll == 1 THEN ag_Tx("ILLUSTRATIVE NUMBERS, not data", 4, 194, agRED); ELSE ag_Tx(ag_TSrcL(), 4, 194, agGRAY); END;
+      ag_Tx(ag_TSrcL(), 4, 194, agGRAY);
     END;
   END;
-  ag_Foot("+/- = count, drag = move, Ent = menu, Esc = back");
+  IF agTAb == 1 THEN
+    ag_Foot("k = thousands, M = millions; tap a tile for its count");
+  ELSE
+    ag_Foot("+/- = count, drag = move, Ent = menu, Esc = back");
+  END;
 END;
 
 // Page 2: every number, with what it is.
 ag_TDrawKappa()
 BEGIN
   LOCAL dkC;
-  ag_Band("Kappa: " + agTTtl);
+  // beta ver04: a title too long with "Kappa: " in front goes without it
+  IF DIM(agTTtl) > 31 THEN ag_Band(agTTtl); ELSE ag_Band("Kappa: " + agTTtl); END;
   dkC := agGRAY;
   IF agTIll == 1 OR agTEd == 1 THEN dkC := agRED; END;
   ag_Tx(ag_TSrcL(), 4, 22, dkC);
@@ -1688,9 +1737,9 @@ BEGIN
           ag_Tx("95% CI " + ag_K3(agLo) + " to " + ag_K3(agHi) + " (SE " + ag_K3(agSE) + ")", 4, 94, #000000h);
         END;
         IF agTN < 30 THEN
-          ag_Tx("SE: Fleiss, Cohen & Everitt 1969; N < 30: rough", 4, 106, agRED);
+          ag_Tx("SE = standard error (Fleiss & others 1969); N < 30: rough", 4, 106, agRED);
         ELSE
-          ag_Tx("SE: Fleiss, Cohen & Everitt 1969, large-sample", 4, 106, #000000h);
+          ag_Tx("SE = standard error, large-sample (Fleiss & others 1969)", 4, 106, #000000h);
         END;
       END;
       IF agTInf == 1 THEN
@@ -1709,8 +1758,8 @@ BEGIN
         ag_Tx("PABAK = (k po - 1)/(k - 1) = " + ag_K3(agPab), 4, 154, agGRAY);
         ag_Tx("weighted kappa: linear " + ag_K3(agWK(1)) + ", quadratic " + ag_K3(agWK(2)), 4, 166, agGRAY);
       END;
-      ag_Tx("Landis & Koch 1977 (Biometrics 33:159-174):", 4, 178, agGRAY);
-      ag_Tx(CHAR(34) + ag_LK(agKa) + CHAR(34) + ": their convention, not a test", 4, 190, agGRAY);
+      ag_Tx("Landis & Koch 1977: " + CHAR(34) + ag_LK(agKa) + CHAR(34) + ", a convention, not a test", 4, 178, agGRAY);
+      ag_Tx(ag_Say(agKa), 4, 192, #000000h);
     END;
   END;
   ag_Foot("Ent = menu, Esc = back, " + agLR + " = pages");
@@ -1813,8 +1862,13 @@ BEGIN
     ag_Tx(agH0 + ": kappa = 0, SE" + agS0 + " = " + ag_K3(agSE0) + " (blue curve)", 4, 22, agBLUE);
     ag_Tx("kappa = " + ag_K3(agKa) + " (red): z = " + ag_Cm(ag_Fx(agZ, 2)) + ", " + ag_PE(agP), 4, 33, agRED);
     ag_NullPlot(agKa, agSE0, agLo, agHi, agKmx);
-    ag_Tx("shaded: P(kappa this big | " + agH0 + "), one-sided", 4, 176, agBLUE);
-    ag_Tx("green = 95% CI for kappa, gray = kappa max", 4, 188, agGRN);
+    ag_Tx("shaded: P(kappa this big or bigger | " + agH0 + "), one-sided", 4, 175, agBLUE);
+    ag_Tx("green = 95% CI for kappa, gray = kappa max", 4, 185, agGRN);
+    IF agP >= 0 AND agP < 0.05 THEN
+      ag_Tx("Coincidence alone would rarely give a kappa this big.", 4, 195, #000000h);
+    ELSE
+      ag_Tx("Coincidence alone could well give a kappa this big.", 4, 195, #000000h);
+    END;
   END;
   ag_Foot("tap = what is this, Ent = menu, Esc = back");
 END;
@@ -1944,14 +1998,16 @@ BEGIN
   ttI := (agSel - 1)*agK + agSelJ;
   ttV := agT(ttI);
   ttL := ag_TNm(agSel, agSelJ) + ":";
-  IF INPUT({{ttV,[0]}}, "Count in the selected tile", {ttL}, {"A whole number, 0 to 99,999"}) == 1 THEN
+  WHILE INPUT({{ttV,[0]}}, "Count in the selected tile", {ttL}, {"A whole number, 0 to 99,999"}) == 1 DO
+    ag_KDrain(); ag_Drain();
     IF ttV < 0 OR ttV > 99999 OR FP(ttV) <> 0 THEN
-      ag_Msg("A count must be a whole number from 0 to 99,999.");
+      ag_Msg("A count must be a whole number from 0 to 99,999, so nothing was changed.");
     ELSE
       IF ttV <> agT(ttI) THEN ag_TEdit(); END;
       agT(ttI) := ttV;
       ag_TCompute();
       agInfo := "tile " + ag_TNm(agSel, agSelJ) + " set to " + ag_I(ttV);
+      RETURN 1;
     END;
   END;
   ag_KDrain(); ag_Drain();
@@ -1989,7 +2045,7 @@ BEGIN
     // edge is a tap
     IF ttB > 0 AND ttB <> ttA AND ABS(agRelX - agTapX) + ABS(agRelY - agTapY) >= MAX(8, agCZ/2) THEN
       ag_TMove(ttA, ttB);
-      RETURN 0;
+      RETURN 1;
     END;
     ttI := IP((ttA - 1)/agK) + 1; ttJ := ttA - (ttI - 1)*agK;
     IF ttI == agSel AND ttJ == agSelJ THEN
@@ -1998,18 +2054,18 @@ BEGIN
       agSel := ttI; agSelJ := ttJ;
       agInfo := ag_TNm(ttI, ttJ) + ": A said " + agCN(ttI) + ", B said " + agCN(ttJ);
     END;
-    RETURN 0;
+    RETURN 1;
   END;
   // header numbers: the category's name
   IF agTapY >= 20 AND agTapY < agGY0 AND agTapX >= agGX0 AND agTapX < agGX0 + agK*agCZ THEN
     ttJ := IP((agTapX - agGX0)/agCZ) + 1;
     agInfo := "column " + ag_I(ttJ) + " = B said " + agCN(ttJ);
-    RETURN 0;
+    RETURN 1;
   END;
   IF agTapX < agGX0 AND agTapY >= agGY0 AND agTapY < agGY0 + agK*agCZ THEN
     ttI := IP((agTapY - agGY0)/agCZ) + 1;
     agInfo := "row " + ag_I(ttI) + " = A said " + agCN(ttI);
-    RETURN 0;
+    RETURN 1;
   END;
   IF agTapX >= 196 AND agTOK == 1 THEN
     ttS := "";
@@ -2018,13 +2074,14 @@ BEGIN
     IF agTapY >= 58 AND agTapY < 78 THEN ttS := "kappa = (po - pe)/(1 - pe): the proportion of the possible agreement beyond coincidence that was reached. 1 perfect, 0 coincidence alone."; END;
     IF agTapY >= 78 AND agTapY < 102 THEN ttS := "95% CI: kappa " + agPM + " 1.96 SE, SE from Fleiss, Cohen & Everitt (1969). A large-sample interval: rough for small N."; END;
     IF agTapY >= 102 AND agTapY < 114 THEN ttS := "kappa max: the largest kappa these row and column totals allow (Cohen 1960). Raters who use the categories at different rates cannot reach 1."; END;
-    IF agTapY >= 114 AND agTapY < 128 THEN ttS := "PABAK = (k po - 1)/(k - 1), Byrt, Bishop & Carlin (1993): po rescaled to run from -1 to 1, ignoring the margins."; END;
-    IF agTapY >= 128 AND agTapY < 154 THEN ttS := "z = kappa/SE" + agS0 + ", SE" + agS0 + " being the SE if kappa were 0. p = P(z this big | kappa = 0): better than coincidence is a low bar."; END;
-    IF DIM(ttS) > 0 THEN ag_Msg(ttS); END;
+    IF agTapY >= 114 AND agTapY < 128 THEN ttS := "PABAK = (k po - 1)/(k - 1), Byrt, Bishop & Carlin (1993): po rescaled. 1 = perfect; 0 = what guessing evenly among the " + ag_I(agK) + " categories would give."; END;
+    IF agTapY >= 128 AND agTapY < 154 THEN ttS := "z = kappa/SE" + agS0 + ", SE" + agS0 + " being the SE if kappa were 0. p = P(z this big or bigger | kappa = 0). To beat coincidence is easy: it takes little agreement."; END;
+    IF DIM(ttS) > 0 THEN ag_Msg(ttS); RETURN 1; END;
     RETURN 0;
   END;
   IF agTapY >= 170 AND agTapY < 192 AND agTOK >= 1 THEN
     ag_Msg("The bar runs from 0 to 1. Magenta: expected agreement pe. Green: agreement beyond it, up to po. kappa = green length / (1 - pe).");
+    RETURN 1;
   END;
   RETURN 0;
 END;
@@ -2037,8 +2094,14 @@ BEGIN
   IF twA > 0 THEN
     twI := IP((twA - 1)/agK) + 1; twJ := twA - (twI - 1)*agK;
     twW := ag_Wt(twI, twJ, agK, agWt);
-    agInfo := ag_TNm(twI, twJ) + ": weight " + ag_Cm(ag_Fx(twW, 3)) + ", " + ag_I(ABS(twI - twJ)) + " categories apart";
-    ag_Msg(agInfo + ". A disagreement this far apart earns " + ag_Cm(ag_Fx(100*twW, 0)) + "% of the credit of an exact match.");
+    // beta ver04: the diagonal is an agreement, and one step is "1 category"
+    IF twI == twJ THEN
+      ag_Msg(ag_TNm(twI, twJ) + ": weight 1. Both raters chose the same category: full credit.");
+    ELSE
+      twA := ABS(twI - twJ);
+      ag_Msg(ag_TNm(twI, twJ) + ": weight " + ag_Fx(twW, 3) + ", " + IFTE(twA == 1, "1 category", ag_I(twA) + " categories") + " apart. It earns " + ag_Fx(100*twW, 0) + "% of the credit of an exact match.");
+    END;
+    RETURN 1;
   END;
   RETURN 0;
 END;
@@ -2078,38 +2141,42 @@ END;
 // weights, 13 clear the table.
 ag_TView(tvS)
 BEGIN
-  LOCAL tvK, tvA, tvGo, tvSl, tvI;
+  LOCAL tvK, tvA, tvGo, tvSl, tvI, tvNew;
   IF agTHas == 0 THEN
     ag_Msg("No two-rater table yet: load a preset, use your data, or make a new table.");
     RETURN 0;
   END;
-  agScr := tvS; agSKP := 1; tvGo := 1;
+  agScr := tvS; agSKP := 1; tvGo := 1; tvNew := 1;
   ag_KDrain(); ag_Drain();
   WHILE tvGo == 1 DO
-    ag_TDraw();
-    IF agSKP == 1 THEN
-      ag_Show({"Tiles", "Kappa", "Null", "Wts", "Help", "More"});
-    ELSE
-      ag_Show({"ToDiag", "FromDg", "Type", "Menu", "Back", "More"});
+    IF tvNew == 1 THEN
+      ag_TDraw();
+      IF agSKP == 1 THEN
+        ag_Show({"Tiles", "Kappa", "Null", "Wts", "Help", "More"});
+      ELSE
+        ag_Show({"ToDiag", "FromDg", "Type", "Menu", "Back", "More"});
+      END;
     END;
+    // beta ver04: tvNew = 1 when the page has to be drawn again
     tvK := ag_Poll();
-    tvA := 0;
+    tvA := 0; tvNew := 0;
     IF tvK == -1 THEN
       IF agTapY >= 218 THEN
         tvSl := MIN(6, IP(agTapX/53.4) + 1);
         IF tvSl == 6 THEN
-          agSKP := 3 - agSKP;
+          agSKP := 3 - agSKP; tvNew := 1;
         ELSE
           IF agSKP == 1 THEN tvA := tvSl; ELSE tvA := tvSl + 6; END;
           // "Wts" on the weights page switches the weights
           IF tvA == 4 AND agScr == 4 THEN tvA := 12; END;
         END;
       ELSE
-        IF agScr == 1 THEN ag_TTap(); END;
+        IF agScr == 1 THEN tvNew := ag_TTap(); END;
         IF agScr == 3 AND agTOK == 1 THEN
+          tvNew := 1;
           ag_Msg("Blue: kappa's spread if the raters agreed only by coincidence. Red: the observed kappa; shaded: the one-sided p. Green: 95% CI; gray: kappa max.");
         END;
-        IF agScr == 4 THEN ag_TTapW(); END;
+        IF agScr == 4 THEN tvNew := ag_TTapW(); END;
       END;
     ELSE
       IF tvK == 4 THEN tvA := 11; END;
@@ -2121,24 +2188,29 @@ BEGIN
         IF tvK == 12 THEN agSel := MIN(agK, agSel + 1); agInfo := ""; END;
         IF tvK == 50 THEN ag_TAdd(1); END;
         IF tvK == 45 THEN ag_TAdd(-1); END;
+        IF POS({2, 7, 8, 12, 45, 50}, tvK) > 0 THEN tvNew := 1; END;
       ELSE
         IF agScr == 4 AND (tvK == 50 OR tvK == 45) THEN tvA := 12; END;
         IF tvK == 7 THEN tvA := agScr - 1; IF tvA < 1 THEN tvA := 4; END; END;
         IF tvK == 8 THEN tvA := agScr + 1; IF tvA > 4 THEN tvA := 1; END; END;
       END;
     END;
+    IF tvA > 0 THEN tvNew := 1; END;
     IF tvA == 10 THEN tvA := ag_TMenu(); END;
-    IF tvA >= 1 AND tvA <= 4 THEN agScr := tvA; END;
+    IF tvA >= 1 AND tvA <= 4 THEN
+      IF tvA <> agScr THEN agInfo := ""; END;
+      agScr := tvA;
+    END;
     IF tvA == 5 THEN
       tvI := 1;
-      IF agScr == 3 THEN tvI := 2; END;
+      IF agScr == 2 OR agScr == 3 THEN tvI := 2; END;
       IF agScr == 4 THEN tvI := 4; END;
       ag_Help(tvI);
     END;
     IF tvA == 7 THEN agScr := 1; ag_TDiag(1); END;
     IF tvA == 8 THEN agScr := 1; ag_TDiag(2); END;
     IF tvA == 9 THEN agScr := 1; ag_TType(); END;
-    IF tvA == 12 THEN agWt := 3 - agWt; agScr := 4; END;
+    IF tvA == 12 THEN agWt := 3 - agWt; agScr := 4; agInfo := ""; END;
     IF tvA == 13 THEN
       agT := MAKELIST(0, tvI, 1, agK*agK);
       ag_TCompute();
@@ -2337,24 +2409,28 @@ BEGIN
   RETURN 0;
 END;
 
-// The Fleiss pages.  Soft keys: Kappa, Categ, Subj, Help, Menu, Back.
+// The Fleiss pages.  Soft keys: Kappa, Categ, Subj, Help, Back, Menu.
 ag_FView(fvS)
 BEGIN
-  LOCAL fvK, fvA, fvGo, fvSl, fvJ;
+  LOCAL fvK, fvA, fvGo, fvSl, fvJ, fvNew;
   IF agFHas == 0 THEN ag_Msg("No many-rater data yet: load a preset or use your data."); RETURN 0; END;
-  agScr := fvS; fvGo := 1; agInfo := "";
+  agScr := fvS; fvGo := 1; fvNew := 1; agInfo := "";
   ag_KDrain(); ag_Drain();
   WHILE fvGo == 1 DO
-    ag_FDraw();
-    ag_Show({"Kappa", "Categ", "Subj", "Help", "Menu", "Back"});
+    IF fvNew == 1 THEN
+      ag_FDraw();
+      ag_Show({"Kappa", "Categ", "Subj", "Help", "Back", "Menu"});
+    END;
     fvK := ag_Poll();
-    fvA := 0;
+    fvA := 0; fvNew := 0;
     IF fvK == -1 THEN
       IF agTapY >= 218 THEN
         fvSl := MIN(6, IP(agTapX/53.4) + 1);
         fvA := fvSl;
+        IF fvSl >= 5 THEN fvA := 11 - fvSl; END;   // 5 = the menu, 6 = back
       ELSE
         IF agScr == 1 AND agFOK == 1 THEN
+          IF agTapY >= 44 AND agTapY < 140 OR agTapY >= 166 AND agTapY < 190 THEN fvNew := 1; END;
           IF agTapY >= 44 AND agTapY < 58 THEN ag_Msg("Subject agreement P: of the m(m-1)/2 pairs of raters who rated a subject, the proportion that agree; averaged over the subjects."); END;
           IF agTapY >= 58 AND agTapY < 70 THEN ag_Msg("Expected Pe: the agreement expected if every rating fell in category j at its overall rate p, independently: the sum of p" + agSq + "."); END;
           IF agTapY >= 70 AND agTapY < 102 THEN ag_Msg("Fleiss' kappa (1971) = (P - Pe)/(1 - Pe): agreement beyond coincidence, as a proportion of what is possible. The raters may differ from subject to subject."); END;
@@ -2362,9 +2438,11 @@ BEGIN
           IF agTapY >= 166 AND agTapY < 190 THEN ag_Msg("The bar runs from 0 to 1. Magenta: expected agreement Pe. Green: mean agreement P beyond it. kappa = green length / (1 - Pe)."); END;
         END;
         IF agScr == 2 AND agTapX >= agPL AND agTapX <= agPR AND agTapY >= agPT AND agTapY <= agPB + 12 THEN
+          fvNew := 1;
           agFSel := MAX(1, MIN(agFQ, IP((agTapX - agPL)/((agPR - agPL)/agFQ)) + 1));
         END;
         IF agScr == 3 AND agTapX >= agPL AND agTapX <= agPR AND agTapY >= 36 AND agTapY <= 172 THEN
+          fvNew := 1;
           agFSub := MAX(1, MIN(agFN, IP((agTapX - agPL)/((agPR - agPL)/agFN)) + 1));
         END;
       END;
@@ -2374,7 +2452,7 @@ BEGIN
       IF fvK == 7 THEN fvA := agScr - 1; IF fvA < 1 THEN fvA := 3; END; END;
       IF fvK == 8 THEN fvA := agScr + 1; IF fvA > 3 THEN fvA := 1; END; END;
       IF fvK == 50 OR fvK == 45 THEN
-        fvJ := 1;
+        fvJ := 1; fvNew := agScr > 1;
         IF fvK == 45 THEN fvJ := -1; END;
         IF agScr == 2 THEN
           agFSel := agFSel + fvJ;
@@ -2388,6 +2466,7 @@ BEGIN
         END;
       END;
     END;
+    IF fvA > 0 THEN fvNew := 1; END;
     IF fvA == 5 THEN fvA := ag_FMenu(); END;
     IF fvA >= 1 AND fvA <= 3 THEN agScr := fvA; END;
     IF fvA == 4 THEN ag_Help(5); END;
@@ -2463,7 +2542,7 @@ BEGIN
     ciV := ciV + ciS;
   END;
   ag_Tx("n = " + ag_I(agYN) + " targets, k = " + ag_I(agYK) + " raters; MS: targets " + ag_Gn(agMS(1)) + ",", 4, 166, #000000h);
-  ag_Tx("raters " + ag_Gn(agMS(2)) + ", error " + ag_Gn(agMS(3)) + " (two-way ANOVA)", 4, 178, #000000h);
+  ag_Tx("raters " + ag_Gn(agMS(2)) + ", error " + ag_Gn(agMS(3)) + " (MS = mean square, two-way ANOVA)", 4, 178, #000000h);
   IF DIM(agInfo) > 0 THEN
     ag_Tx(agInfo, 4, 192, agBLUE);
   ELSE
@@ -2480,7 +2559,7 @@ BEGIN
   iwS := "";
   IF iwR == 1 THEN iwS := "ICC(1,1): each target has its own random raters (one-way). Reliability of ONE rating."; END;
   IF iwR == 2 THEN iwS := "ICC(2,1): the same random raters rate every target. ABSOLUTE agreement of one rating: a rater's offset counts as error."; END;
-  IF iwR == 3 THEN iwS := "ICC(3,1): these raters only. CONSISTENCY of one rating: a rater who is always 2 points high is not penalised."; END;
+  IF iwR == 3 THEN iwS := "ICC(3,1): these raters only. CONSISTENCY of one rating: a rater who is always 2 points high is not penalized."; END;
   IF iwR == 4 THEN iwS := "ICC(1,k): as ICC(1,1), for the MEAN of k ratings."; END;
   IF iwR == 5 THEN iwS := "ICC(2,k): as ICC(2,1), for the MEAN of the k raters' ratings."; END;
   IF iwR == 6 THEN iwS := "ICC(3,k): as ICC(3,1), for the MEAN of k ratings (= Cronbach's alpha)."; END;
@@ -2539,7 +2618,8 @@ BEGIN
   IF agDCa == 1 THEN
     BLIT_P(G1, 0, 0, G2);
   ELSE
-  ag_Band("Ratings: " + agYTtl);
+  IF agYN*agYK > 300 THEN ag_Busy("Drawing the ratings"); END;
+  ag_Band("Data: " + agYTtl);
   // the legend: one colour per rater
   cdW := MAX(20, IP(276/agYK));
   FOR cdJ FROM 1 TO agYK DO
@@ -2603,6 +2683,7 @@ BEGIN
   IF agBCa == 1 THEN
     BLIT_P(G1, 0, 0, G3);
   ELSE
+  IF agBN > 150 THEN ag_Busy("Drawing the differences"); END;
   ag_Band("Bland-Altman: " + agYRN(agBA) + " - " + agYRN(agBB));
   ag_Tx("bias " + ag_Gn(agBDb) + ", 95% limits " + ag_Gn(agBLo) + " to " + ag_Gn(agBHi) + agYU, 4, 22, #000000h);
   // the CI bands first (light), then the lines, then the points
@@ -2664,7 +2745,7 @@ BEGIN
   ag_Tx("limits = bias " + agPM + " 1.96 s: " + ag_Gn(agBLo) + " to " + ag_Gn(agBHi) + agYU, 4, 66, agRED);
   // beta 1a (second review item 5): the limit CIs use Bland & Altman's
   // approximate SE and say so; Help page 7 gives their simulated coverage
-  ag_Tx("approx. SE of a limit (B & A 1986) = " + ag_Gn(agBSL), 4, 77, #000000h);
+  ag_Tx("approx. SE of a limit (B & A 1999) = " + ag_Gn(agBSL), 4, 77, #000000h);
   ag_Tx("approx. 95% CI, lower limit: " + ag_Gn(agBLo - agBT*agBSL) + " to " + ag_Gn(agBLo + agBT*agBSL), 4, 88, agRED);
   ag_Tx("approx. 95% CI, upper limit: " + ag_Gn(agBHi - agBT*agBSL) + " to " + ag_Gn(agBHi + agBT*agBSL), 4, 99, agRED);
   IF agBN < 30 THEN ag_Tx("approximate: too narrow for small n (Help 7)", 4, 110, agRED); END;
@@ -2750,7 +2831,7 @@ BEGIN
       agInfo := "#" + ag_I(ctI) + ": " + ag_Gn(agY((ctI - 1)*agYK + agBA)) + " and " + ag_Gn(agY((ctI - 1)*agYK + agBB)) + ", mean " + ag_Gn(agBM(ctI)) + ", d = " + ag_Gn(agBD(ctI));
     END;
   END;
-  RETURN 0;
+  RETURN ctBi > 0;       // beta ver04: 1 = a point was found
 END;
 
 ag_CMenu()
@@ -2774,48 +2855,52 @@ BEGIN
   RETURN 0;
 END;
 
-// The continuous pages.  Soft keys: ICC, Data, B-A, Stats, Help, Back.
+// The continuous pages.  Soft keys: ICC, Data, B-A, Stats, Help, Menu.
 // Actions: 1-4 the pages, 5 help (ICC), 6 back, 7 next pair, 8 help
 // (Bland-Altman), 9 the menu.
 ag_CView(cvS)
 BEGIN
-  LOCAL cvK, cvA, cvGo, cvSl, cvR;
+  LOCAL cvK, cvA, cvGo, cvSl, cvR, cvNew;
   IF agYHas == 0 THEN ag_Msg("No continuous ratings yet: load a preset or use your data."); RETURN 0; END;
-  agScr := cvS; cvGo := 1; agInfo := "";
+  agScr := cvS; cvGo := 1; cvNew := 1; agInfo := "";
   IF agIOK == -1 THEN ag_ICompute(); END;
   ag_KDrain(); ag_Drain();
   WHILE cvGo == 1 DO
-    ag_CDraw();
-    ag_Show({"ICC", "Data", "B-A", "Stats", "Help", "Back"});
+    IF cvNew == 1 THEN
+      ag_CDraw();
+      ag_Show({"ICC", "Data", "B-A", "Stats", "Help", "Menu"});
+    END;
     cvK := ag_Poll();
-    cvA := 0;
+    cvA := 0; cvNew := 0;
     IF cvK == -1 THEN
       IF agTapY >= 218 THEN
         cvSl := MIN(6, IP(agTapX/53.4) + 1);
         cvA := cvSl;
         IF cvSl == 5 AND agScr >= 3 THEN cvA := 8; END;
-        IF cvSl == 6 THEN cvA := 6; END;
+        IF cvSl == 6 THEN cvA := 9; END;
       ELSE
         IF agScr == 1 AND agIOK == 1 AND agTapY >= 36 AND agTapY < 150 THEN
           cvR := IP((agTapY - 36)/19) + 1;
-          IF cvR >= 1 AND cvR <= 6 THEN agISel := cvR; agInfo := ag_ICIs(cvR); ag_Msg(ag_IWhat(cvR)); ag_Msg(ag_ITest(cvR)); END;
+          IF cvR >= 1 AND cvR <= 6 THEN cvNew := 1; agISel := cvR; agInfo := ag_ICIs(cvR); ag_Msg(ag_IWhat(cvR)); ag_Msg(ag_ITest(cvR)); END;
         END;
-        IF agScr == 2 OR agScr == 3 THEN ag_CTapPt(); END;
+        IF agScr == 2 OR agScr == 3 THEN cvNew := ag_CTapPt(); END;
       END;
     ELSE
       IF cvK == 4 THEN cvA := 6; END;
       IF cvK == 30 THEN cvA := 9; END;
       IF cvK == 50 THEN cvA := 7; END;
-      IF cvK == 45 THEN ag_CPair(-1); END;
+      IF cvK == 45 THEN ag_CPair(-1); cvNew := 1; END;
       IF cvK == 7 THEN cvA := agScr - 1; IF cvA < 1 THEN cvA := 4; END; END;
       IF cvK == 8 THEN cvA := agScr + 1; IF cvA > 4 THEN cvA := 1; END; END;
       IF agScr == 1 AND (cvK == 2 OR cvK == 12) THEN
+        cvNew := 1;
         IF cvK == 12 THEN agISel := agISel + 1; ELSE agISel := agISel - 1; END;
         IF agISel > 6 THEN agISel := 1; END;
         IF agISel < 1 THEN agISel := 6; END;
         IF agIOK == 1 THEN agInfo := ag_ICIs(agISel); END;
       END;
     END;
+    IF cvA > 0 THEN cvNew := 1; END;
     IF cvA == 9 THEN cvA := ag_CMenu(); END;
     IF cvA >= 1 AND cvA <= 4 THEN
       IF cvA <> agScr THEN agInfo := ""; END;
@@ -2872,6 +2957,7 @@ END;
 ag_MyTwo()
 BEGIN
   LOCAL mtA, mtB, mtN, mtI, mtK, mtV;
+  ag_Busy("Reading your lists");
   mtA := ag_ReadD(1); mtB := ag_ReadD(2);
   mtN := SIZE(mtA);
   IF mtN < 1 OR SIZE(mtB) <> mtN THEN
@@ -2907,6 +2993,7 @@ ag_MyMany()
 BEGIN
   LOCAL mmI, mmJ, mmL, mmC, mmN, mmQ;
   LOCAL mmM, mmS, mmF, mmV;
+  ag_Busy("Reading your lists");
   mmC := {}; mmN := -1;
   FOR mmI FROM 1 TO 9 DO
     mmL := ag_ReadD(mmI);
@@ -2964,6 +3051,7 @@ ag_MyCont()
 BEGIN
   LOCAL mcI, mcJ, mcL, mcC, mcN, mcK;
   LOCAL mcY;
+  ag_Busy("Reading your lists");
   mcC := {}; mcN := -1;
   FOR mcI FROM 1 TO 9 DO
     mcL := ag_ReadD(mcI);
@@ -3013,12 +3101,17 @@ ag_NewTable()
 BEGIN
   LOCAL ntK, ntI;
   ntK := 3;
-  IF INPUT({{ntK,[0]}}, "New two-rater table", {"k categories:"}, {"2 to 6; then fill the tiles"}) <> 1 THEN
+  ntI := 0;
+  WHILE ntI == 0 DO
+    IF INPUT({{ntK,[0]}}, "New two-rater table", {"k categories:"}, {"2 to 6; then fill the tiles"}) <> 1 THEN
+      ag_KDrain(); ag_Drain();
+      RETURN 0;
+    END;
     ag_KDrain(); ag_Drain();
-    RETURN 0;
+    IF ntK >= 2 AND ntK <= 6 AND FP(ntK) == 0 THEN ntI := 1; ELSE
+      ag_Msg("k must be a whole number from 2 to 6, so no table was made.");
+    END;
   END;
-  ag_KDrain(); ag_Drain();
-  IF ntK < 2 OR ntK > 6 OR FP(ntK) <> 0 THEN ag_Msg("k must be a whole number from 2 to 6."); RETURN 0; END;
   agK := ntK;
   agT := MAKELIST(0, ntI, 1, ntK*ntK);
   agCN := {};
@@ -3057,14 +3150,14 @@ END;
 
 ag_Hello()
 BEGIN
-  ag_Band("AgreeLab - beta ver03");
-  ag_Tx("Do raters agree beyond coincidence? How well?", 10, 26, #000000h);
-  ag_Tx("Two raters: Cohen's kappa on touch tiles,", 10, 40, agBLUE);
-  ag_Tx("weighted kappa; many raters: Fleiss' kappa;", 10, 53, agBLUE);
-  ag_Tx("measurements: ICCs and Bland-Altman plots.", 10, 66, agBLUE);
-  ag_Tx("Presets: MS diagnoses (Landis & Koch),", 10, 82, agMAG);
-  ag_Tx("Fleiss's psychiatric data, peak flow meters,", 10, 95, agMAG);
-  ag_Tx("Shrout & Fleiss's judges; or D1-D9.", 10, 108, agMAG);
+  ag_Band("AgreeLab - beta ver04");
+  ag_Tx("When two people judge the same things, how well do they agree?", 10, 24, #000000h);
+  ag_Tx("Some agreement is coincidence, and kappa takes that part out:", 10, 37, #000000h);
+  ag_Tx("1 = they always agree, 0 = no more than coincidence gives.", 10, 50, #000000h);
+  ag_Tx("What to do: pick Two raters: categories.  Drag a count from a", 10, 66, agGRN);
+  ag_Tx("red tile to a green one, and watch kappa rise.", 10, 79, agGRN);
+  ag_Tx("The menu also has ordered categories, many raters, measured", 10, 95, agMAG);
+  ag_Tx("values (ICC, Bland-Altman), and your own lists D1 to D9.", 10, 108, agMAG);
   RECT_P(G1, 6, 122, 313, 174, agRED, agLRED);
   ag_Tx("DISCLAIMER: a teaching and demonstration aid.", 12, 125, agRED);
   ag_Tx("Not validated for forensic, clinical or legal", 12, 137, agRED);
@@ -3072,7 +3165,7 @@ BEGIN
   ag_Tx("purposes.", 12, 161, agRED);
   ag_Tx("(C) 2026 Roger D. Metcalf. Written with AI help.", 10, 180, agGRAY);
   ag_Tx("Free for educational and personal use.", 10, 192, agGRAY);
-  ag_Foot("Any key or tap = menu");
+  ag_Foot("Any key or tap = start");
   BLIT_P(G0, 0, 0, G1);
   ag_WaitAny();
 END;
@@ -3100,6 +3193,7 @@ BEGIN
       "Help",
       "Quit"});
     IF mnI == 0 OR mnI == 9 THEN mnRun := 0; END;
+    agInfo := "";        // beta ver04: a note belongs to the page that made it
     IF mnI == 1 THEN ag_TView(1); END;
     IF mnI == 2 THEN ag_TView(4); END;
     IF mnI == 3 THEN ag_FView(1); END;

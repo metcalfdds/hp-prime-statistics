@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// SAMPLELAB - beta ver02
+// SAMPLELAB - beta ver03
 // Random samples, random assignment and synthetic data: how
 //   chance picks a sample, why a sample picked by chance is
 //   fair, and data made up by chance from a model
@@ -89,6 +89,16 @@
 // beta ver01 (29 Nov 2026): first version.  Roger, 28 Nov 2026:
 //   "yes lets start working on these extra programs for our
 //   advanced section".
+// beta ver03 (22 Dec 2026): Round 114: THE FOUR-POINT STANDARD.  Lab 4 puts a red dash on every bar at the count that
+//   the model gives it, for every model; the curve of a continuous model is pale blue and only shows the shape (it was
+//   red and called "the count that the model gives each bar", which it is not when a bar is wide).  When 100
+//   samples are taken of up to 400 units, and in the town, the units are shuffled instead of drawn with repeats
+//   skipped: 100 samples of 100 of 100 took 5 minutes.
+//   Seed 0 after a seed starts the random numbers from the clock (they went on from the seed, the same on every
+//   calculator).  Order keeps the counts of the samples taken so far.  "New" and "Again" are "Draw", as in the other
+//   labs; the last key is "Menu".  A box says "Drawing ..." while many values are made.  Lab 4 says what x-bar, s, mu
+//   and sigma are.  Help opens at the page of the chart on the screen, and has a ninth page with the limits.  Forms
+//   come back with what was typed.  A key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -125,13 +135,14 @@ LOCAL smpGBand;
 
 // ---- lab 1: a simple random sample ----
 LOCAL smpN, smpNs, smpS, smpSo, smpDr, smpOrd;
-LOCAL smpHit, smpRuns, smpPk;
+LOCAL smpHit, smpRuns, smpPk, smpTly, smpQ4;
 //  smpN the population (units 1 to N), smpNs the sample's size;
 //  smpS the sample in the order drawn, smpSo the same sorted;
 //  smpDr how many draws it took; smpOrd 1 = show the order drawn,
 //  2 = sorted; smpHit how often each unit (N up to 400) or each
 //  twentieth of the population (N above 400) was chosen in
-//  smpRuns samples; smpPk the unit tapped (0 = none)
+//  smpRuns samples; smpPk the unit tapped (0 = none); smpTly 1 = the
+//  counts are on the page, 0 = one sample; smpQ4 lab 4's mean and SD
 
 // ---- lab 2: random assignment ----
 LOCAL smpAN, smpAK, smpAG, smpAR, smpRA, smpRP;
@@ -583,11 +594,31 @@ BEGIN
   RETURN {srS, srO, srD};
 END;
 
-// Lab 1's sample: n of N, kept for the page and in SMP_S.
-smpSRS(ssN, ssK)
+// beta ver03: the same, for the samples taken 100 at a time and for
+// the town.  Up to N = 400 the units are shuffled and the first n are
+// taken (the first n steps of smpShuf): every set of n is just as
+// likely, no draw is wasted, and there is no list to search (100
+// samples of 100 of 100 took 5 minutes).  The count of draws is then
+// 0: nothing was drawn twice.
+smpPickQ(sqN, sqK)
+BEGIN
+  LOCAL sqL, sqI, sqJ, sqT;
+  IF sqN > 400 THEN RETURN smpPick(sqN, sqK); END;
+  sqL := MAKELIST(sqI, sqI, 1, sqN);
+  FOR sqI FROM 1 TO sqK DO
+    sqJ := RANDINT(sqI, sqN);
+    sqT := sqL(sqI); sqL(sqI) := sqL(sqJ); sqL(sqJ) := sqT;
+  END;
+  sqL := SUB(sqL, 1, sqK);
+  RETURN {sqL, SORT(sqL), 0};
+END;
+
+// Lab 1's sample: n of N, kept for the page and in SMP_S; ssQ 1 = the
+// quick way.
+smpSRS(ssN, ssK, ssQ)
 BEGIN
   LOCAL ssR;
-  ssR := smpPick(ssN, ssK);
+  IF ssQ == 1 THEN ssR := smpPickQ(ssN, ssK); ELSE ssR := smpPick(ssN, ssK); END;
   smpS := ssR(1); smpSo := ssR(2); smpDr := ssR(3);
   SMP_S := smpS;
   RETURN smpDr;
@@ -596,8 +627,9 @@ END;
 // A new sample, and the tally of the 100 samples starts again.
 smpDraw1()
 BEGIN
-  smpSRS(smpN, smpNs);
-  smpHit := {}; smpRuns := 0; smpPk := 0;
+  IF smpNs >= 40 AND smpNs > smpN / 2 THEN smpWork("Drawing ..."); END;
+  smpSRS(smpN, smpNs, 0);
+  smpHit := {}; smpRuns := 0; smpPk := 0; smpTly := 0;
 END;
 
 // The number of different samples of n from N, C(N, n), as a
@@ -677,7 +709,7 @@ BEGIN
   smpGeom(smpN, 1);
   IF smpN <= 400 THEN
     // ---- every unit a cell; the sample red, or the tally's blues ----
-    IF smpRuns == 0 THEN
+    IF smpTly == 0 THEN
       FOR p1I FROM 1 TO smpN DO smpCellDraw(p1I, smpGRID, smpGRAY); END;
       FOR p1I FROM 1 TO SIZE(smpS) DO smpCellDraw(smpS(p1I), smpRED, smpWHT); END;
     ELSE
@@ -706,7 +738,7 @@ BEGIN
       p1Y := smpGy0 + (p1I - 1) * 6 + 3;
       LINE_P(G1, 6, p1Y, 156, p1Y, smpGRID);
     END;
-    IF smpRuns == 0 THEN
+    IF smpTly == 0 THEN
       FOR p1I FROM 1 TO SIZE(smpS) DO
         p1V := smpS(p1I);
         p1W := 20 * (p1V - 1) / smpN;
@@ -729,7 +761,7 @@ BEGIN
       p1P := 6 + IP(150 * p1E / p1Mx);
       FOR p1Y FROM smpGy0 TO smpGy0 + 118 STEP 4 DO PIXON_P(G1, p1P, p1Y, smpRED); PIXON_P(G1, p1P, p1Y + 1, smpRED); END;
     END;
-    IF smpRuns == 0 THEN
+    IF smpTly == 0 THEN
       TEXTOUT_P("1 to " + smpI(smpN) + ", row by row", G1, 6, 162, 1, smpGRAY, 150);
     ELSE
       // the bars' scale: none at the left, p1Mx at the right
@@ -739,7 +771,7 @@ BEGIN
     END;
   END;
   // ---- the right panel ----
-  IF smpRuns == 0 THEN
+  IF smpTly == 0 THEN
     IF smpOrd == 1 THEN
       TEXTOUT_P("In the order drawn:", G1, 162, 38, 1, smpGRAY, 152);
       p1S := smpNumLines(smpS, 150, 6);
@@ -763,7 +795,11 @@ BEGIN
       IF smpTW(p1V + " (" + smpI(p1C(2)) + " digits)") <= 152 THEN p1V := p1V + " (" + smpI(p1C(2)) + " digits)"; END;
     END;
     TEXTOUT_P(p1V, G1, 162, 164, 1, smpBLUE, 152);
-    smpUnder(smpPl(smpDr, "draw") + " of RANDINT(1, " + smpPlain(smpN) + "): " + smpPl(smpDr - smpNs, "repeat") + " skipped.",
+    p1S := smpPl(smpDr, "draw") + " of RANDINT(1, " + smpPlain(smpN) + "): " + smpPl(smpDr - smpNs, "repeat") + " skipped.";
+    IF smpRuns > 0 THEN
+      p1S := "The last of the " + smpI(smpRuns) + " samples counted so far.  " + smpTm + "100 goes on.";
+    END;
+    smpUnder(p1S,
              "Each unit's probability of being in it: " + smpI(smpNs) + "/" + smpI(smpN) + " = " + smpGs(smpNs / smpN) + ".");
   ELSE
     p1Mn := MIN(smpHit); p1Mx := MAX(smpHit);
@@ -792,7 +828,7 @@ BEGIN
     smpUnder("Every unit is equally likely to be drawn, so the counts differ only",
              "at random, and less and less, for their size, as samples add up.");
   END;
-  smpShow({"Draw", "Size", "Order", smpTm + "100", "Help", "Back"});
+  smpShow({"Draw", "Size", "Order", smpTm + "100", "Help", "Menu"});
 END;
 
 // The form for N and n.  Nothing changes unless both are allowed.
@@ -800,21 +836,15 @@ smpSize1()
 BEGIN
   LOCAL szN, szK, szOK;
   szN := smpN; szK := smpNs;
-  szOK := INPUT({{szN,[0]},{szK,[0]}}, "Population and sample", {"N:", "n:"},
-                {"A whole number from 2 to 1,000,000", "A whole number from 1 to 100, and at most N"});
-  smpAfter();
-  IF szOK <> 1 THEN RETURN 0; END;
-  IF szN < 2 OR szN > 1000000 OR FP(szN) <> 0 THEN
-    MSGBOX("The population N is a whole number from 2 to 1,000,000, so nothing was changed.");
-    smpAfter(); RETURN 0;
-  END;
-  IF szK < 1 OR szK > 100 OR FP(szK) <> 0 THEN
-    MSGBOX("The sample n is a whole number from 1 to 100, so nothing was changed.");
-    smpAfter(); RETURN 0;
-  END;
-  IF szK > szN THEN
-    MSGBOX("A sample cannot be larger than its population: n is at most N, so nothing was changed.");
-    smpAfter(); RETURN 0;
+  szOK := 0;
+  WHILE szOK == 0 DO
+    IF INPUT({{szN,[0]},{szK,[0]}}, "Population and sample", {"N:", "n:"},
+      {"A whole number from 2 to 1,000,000", "A whole number from 1 to 100, and at most N"}) <> 1 THEN smpAfter(); RETURN 0; END;
+    smpAfter();
+    szOK := 1;
+    IF szK > szN THEN szOK := 0; MSGBOX("A sample cannot be larger than its population: n is at most N, so nothing was changed."); smpAfter(); END;
+    IF szOK == 1 AND (szK < 1 OR szK > 100 OR FP(szK) <> 0) THEN szOK := 0; MSGBOX("The sample n is a whole number from 1 to 100, so nothing was changed."); smpAfter(); END;
+    IF szOK == 1 AND (szN < 2 OR szN > 1000000 OR FP(szN) <> 0) THEN szOK := 0; MSGBOX("The population N is a whole number from 2 to 1,000,000, so nothing was changed."); smpAfter(); END;
   END;
   smpN := szN; smpNs := szK;
   smpDraw1();
@@ -829,6 +859,7 @@ BEGIN
   LOCAL tlR, tlI, tlV, tlT, tlK;
   IF smpRuns >= 1000 THEN
     smpNote := "1,000 samples is the most; Draw starts again.";
+    smpTly := 1;
     RETURN 0;
   END;
   IF smpRuns == 0 THEN
@@ -836,7 +867,7 @@ BEGIN
   END;
   tlT := TICKS;
   FOR tlR FROM 1 TO 100 DO
-    smpSRS(smpN, smpNs);
+    smpSRS(smpN, smpNs, 1);
     FOR tlI FROM 1 TO smpNs DO
       tlV := smpS(tlI);
       IF smpN <= 400 THEN
@@ -852,7 +883,7 @@ BEGIN
     END;
   END;
   smpRuns := smpRuns + 100;
-  smpPk := 0;
+  smpPk := 0; smpTly := 1;
   RETURN 1;
 END;
 
@@ -871,7 +902,7 @@ BEGIN
     t1A := CEILING((t1R - 1) * smpN / 20) + 1;
     t1B := CEILING(t1R * smpN / 20);
     t1S := "Units " + smpI(t1A) + " to " + smpI(t1B) + ": ";
-    IF smpRuns > 0 THEN
+    IF smpTly == 1 THEN
       t1C := smpHit(t1R);
       smpNote := t1S + "chosen " + smpPl(t1C, "time") + " in " + smpI(smpRuns) + " samples.";
     ELSE
@@ -890,7 +921,7 @@ BEGIN
   t1U := smpUnitAt(t1X, t1Y);
   IF t1U == 0 THEN RETURN 0; END;
   smpPk := t1U;
-  IF smpRuns > 0 THEN
+  IF smpTly == 1 THEN
     t1C := smpHit(t1U);
     smpNote := "Unit " + smpI(t1U) + " was chosen " + smpPl(t1C, "time") + " in " + smpI(smpRuns) + " samples.";
     RETURN 1;
@@ -1138,7 +1169,7 @@ BEGIN
     IF p2E > 1 AND DIM(smpNote) == 0 THEN smpNote := "Each dot stands for " + smpI(p2E) + " re-runs."; END;
     smpUnder("The real study's difference is like those of the random re-runs,",
              "so its two groups were as alike as random assignment makes them.");
-    smpShow({"Again", "Own", smpTm + "100", "View", "Help", "Back"});
+    smpShow({"Draw", "Own", smpTm + "100", "View", "Help", "Menu"});
     RETURN 0;
   END;
   // ---- the subjects, each in its group's colour ----
@@ -1174,7 +1205,7 @@ BEGIN
     TEXTOUT_P("(1980), via Allison (1995)", G1, 162, 166, 1, smpGRAY, 152);
     smpUnder("A random draw, not a person, chose who got aid, so the groups",
              "were alike before the aid began, in age and in prior convictions.");
-    smpShow({"Again", "Own", smpTm + "100", "View", "Help", "Back"});
+    smpShow({"Draw", "Own", smpTm + "100", "View", "Help", "Menu"});
     RETURN 0;
   END;
   // ---- each group's subjects, as many lines as there is room for ----
@@ -1198,7 +1229,7 @@ BEGIN
   END;
   smpUnder("A random draw decides who gets which treatment, so the groups",
            "differ only at random, in age, in health and in all else.");
-  smpShow({"Again", "Size", "Rossi", "", "Help", "Back"});
+  smpShow({"Draw", "Size", "Rossi", "", "Help", "Menu"});
 END;
 
 // The form for the subjects and the groups.  Nothing changes unless
@@ -1207,21 +1238,15 @@ smpSize2()
 BEGIN
   LOCAL zaN, zaK, zaOK;
   zaN := smpOwN; zaK := smpOwK;
-  zaOK := INPUT({{zaN,[0]},{zaK,[0]}}, "Subjects and groups", {"Subjects:", "Groups:"},
-                {"A whole number from 2 to 200", "The treatments: a whole number from 2 to 4"});
-  smpAfter();
-  IF zaOK <> 1 THEN RETURN 0; END;
-  IF zaN < 2 OR zaN > 200 OR FP(zaN) <> 0 THEN
-    MSGBOX("The number of subjects is a whole number from 2 to 200, so nothing was changed.");
-    smpAfter(); RETURN 0;
-  END;
-  IF zaK < 2 OR zaK > 4 OR FP(zaK) <> 0 THEN
-    MSGBOX("The number of groups is a whole number from 2 to 4, so nothing was changed.");
-    smpAfter(); RETURN 0;
-  END;
-  IF zaK > zaN THEN
-    MSGBOX("Every group needs at least one subject, so there are at most as many groups as subjects: nothing was changed.");
-    smpAfter(); RETURN 0;
+  zaOK := 0;
+  WHILE zaOK == 0 DO
+    IF INPUT({{zaN,[0]},{zaK,[0]}}, "Subjects and groups", {"Subjects:", "Groups:"},
+      {"A whole number from 2 to 200", "The treatments: a whole number from 2 to 4"}) <> 1 THEN smpAfter(); RETURN 0; END;
+    smpAfter();
+    zaOK := 1;
+    IF zaN < 2 OR zaN > 200 OR FP(zaN) <> 0 THEN zaOK := 0; MSGBOX("The number of subjects is a whole number from 2 to 200, so nothing was changed."); smpAfter(); END;
+    IF zaOK == 1 AND (zaK < 2 OR zaK > 4 OR FP(zaK) <> 0) THEN zaOK := 0; MSGBOX("The number of groups is a whole number from 2 to 4, so nothing was changed."); smpAfter(); END;
+    IF zaOK == 1 AND zaK > zaN THEN zaOK := 0; MSGBOX("Every group needs at least one subject, so there are at most as many groups as subjects: nothing was changed."); smpAfter(); END;
   END;
   smpOwN := zaN; smpOwK := zaK;
   smpAR := 0; smpAN := zaN; smpAK := zaK;
@@ -1272,7 +1297,7 @@ BEGIN
   tpS := {};
   IF tpM == 1 THEN
     // simple random: n of the 400
-    tpL := smpPick(400, tpN);
+    tpL := smpPickQ(400, tpN);
     tpS := tpL(1);
   END;
   IF tpM == 2 THEN
@@ -1284,14 +1309,14 @@ BEGIN
   IF tpM == 3 THEN
     // stratified: n/4 at random from each part of 100 homes
     FOR tpH FROM 1 TO 4 DO
-      tpL := smpPick(100, tpN / 4);
+      tpL := smpPickQ(100, tpN / 4);
       tpL := tpL(1);
       FOR tpI FROM 1 TO SIZE(tpL) DO tpS := CONCAT(tpS, {tpL(tpI) + 100 * (tpH - 1)}); END;
     END;
   END;
   IF tpM == 4 THEN
     // cluster: n/20 whole streets at random
-    tpL := smpPick(20, tpN / 20);
+    tpL := smpPickQ(20, tpN / 20);
     tpL := tpL(1);
     FOR tpH FROM 1 TO SIZE(tpL) DO
       FOR tpI FROM 1 TO 20 DO tpS := CONCAT(tpS, {20 * (tpL(tpH) - 1) + tpI}); END;
@@ -1299,7 +1324,7 @@ BEGIN
   END;
   IF tpM == 5 THEN
     // convenience: Downtown only, homes 1 to 100, near the station
-    tpL := smpPick(100, tpN);
+    tpL := smpPickQ(100, tpN);
     tpS := tpL(1);
   END;
   IF tpM == 6 THEN
@@ -1450,7 +1475,7 @@ BEGIN
     END;
     smpUnder("Each row: the means of one way's samples.  The red line is the",
              "town's mean.  Off by: where they center (bias).  SD: their spread.");
-    smpShow({"Draw", "Method", smpTm + "100", "n", "Help", "Back"});
+    smpShow({"Draw", "Method", smpTm + "100", "n", "Help", "Menu"});
     RETURN 0;
   END;
   // ---- the town: every home a cell, coloured by its fear ----
@@ -1502,7 +1527,7 @@ BEGIN
   END;
   TEXTOUT_P("fear: darker = more afraid", G1, 162, 169, 1, smpGRAY, 152);
   smpUnder(smpHD(2 * smpHM - 1), smpHD(2 * smpHM));
-  smpShow({"Draw", "Method", smpTm + "100", "n", "Help", "Back"});
+  smpShow({"Draw", "Method", smpTm + "100", "n", "Help", "Menu"});
 END;
 
 // The mean and SD of a list: {mean, SD}, the SD from the deviations.
@@ -1731,6 +1756,7 @@ smpGen()
 BEGIN
   LOCAL gnI, gnU, gnV, gnS, gnF, gnA;
   LOCAL gnB, gnX, gnK;
+  IF smpDn >= 200 THEN smpWork("Drawing " + smpI(smpDn) + " values ..."); END;
   gnA := smpPA(smpDM); gnB := smpPB(smpDM);
   gnX := MAKELIST(0, gnK, 1, smpDn);
   IF smpDM == 1 THEN
@@ -1760,6 +1786,7 @@ BEGIN
   smpX := gnX;
   SMP_X := gnX;
   smpDPk := 0;
+  smpQ4 := smpMeanSd(smpX);
   smpHist();
 END;
 
@@ -1841,7 +1868,7 @@ BEGIN
     END;
   ELSE
     FOR hsI FROM 1 TO SIZE(smpCV) DO
-      hsK := IP((smpCV(hsI) - smpDLo) / smpDW + 0.000000001) + 1;
+      hsK := FLOOR((smpCV(hsI) - smpDLo) / smpDW + 0.000000001) + 1;
       IF hsK >= 1 AND hsK <= smpDB THEN
         IF hsI == 1 THEN hsV := smpCF(1); ELSE hsV := smpCF(hsI) - smpCF(hsI - 1); END;
         smpDE(hsK) := smpDE(hsK) + smpDn * hsV;
@@ -1929,25 +1956,26 @@ BEGIN
       RECT_P(G1, p4X + 1, p4Y, MAX(p4X + 1, p4D - 1), 165, smpBLUE, p4H);
     END;
   END;
-  // ---- the model: a curve, or a red dash on each bar ----
+  // ---- the model: a red dash on each bar at the count that it gives
+  //      the bar, and for a continuous model its curve, in pale blue, for the
+  //      shape (beta ver03: the curve was red, and stood for the count) ----
   IF smpDsc == 0 THEN
     p4Px := -1; p4Py := -1;
     FOR p4X FROM 35 TO 229 DO
       p4V := smpDLo + (p4X - 34) / 196 * (smpDHi - smpDLo);
       p4Y := 166 - IP(smpDn * smpDW * smpDen(p4V) / p4Mx * 126 + 0.5);
       p4Y := MAX(39, MIN(165, p4Y));
-      IF p4Px >= 0 THEN LINE_P(G1, p4Px, p4Py, p4X, p4Y, smpRED); END;
+      IF p4Px >= 0 THEN LINE_P(G1, p4Px, p4Py, p4X, p4Y, smpSHD); END;
       p4Px := p4X; p4Py := p4Y;
     END;
-  ELSE
-    FOR p4I FROM 1 TO smpDB DO
-      p4X := 34 + IP((p4I - 1) / smpDB * 196);
-      p4D := 34 + IP(p4I / smpDB * 196);
-      p4Y := 166 - IP(p4E(p4I) / p4Mx * 126 + 0.5);
-      IF p4E(p4I) > 0 THEN
-        LINE_P(G1, p4X + 1, p4Y, MAX(p4X + 1, p4D - 1), p4Y, smpRED);
-        LINE_P(G1, p4X + 1, p4Y + 1, MAX(p4X + 1, p4D - 1), p4Y + 1, smpRED);
-      END;
+  END;
+  FOR p4I FROM 1 TO smpDB DO
+    p4X := 34 + IP((p4I - 1) / smpDB * 196);
+    p4D := 34 + IP(p4I / smpDB * 196);
+    p4Y := 166 - IP(p4E(p4I) / p4Mx * 126 + 0.5);
+    IF p4E(p4I) > 0 THEN
+      LINE_P(G1, p4X + 1, p4Y, MAX(p4X + 1, p4D - 1), p4Y, smpRED);
+      LINE_P(G1, p4X + 1, p4Y + 1, MAX(p4X + 1, p4D - 1), p4Y + 1, smpRED);
     END;
   END;
   smpAxis(smpDLo, smpDHi, 34, 230, 166);
@@ -1964,7 +1992,7 @@ BEGIN
     IF p4Y >= 42 THEN TEXTOUT_P(p4T, G1, 30 - smpTW(p4T), p4Y - 5, 1, smpGRAY, 28); END;
   END;
   // ---- the sample's numbers beside the model's ----
-  p4Q := smpMeanSd(smpX);
+  p4Q := smpQ4;
   TEXTOUT_P("This sample", G1, 236, 38, 1, smpBLUE, 80);
   TEXTOUT_P("n = " + smpI(smpDn), G1, 236, 50, 1, smpBLK, 80);
   TEXTOUT_P(smpXB + " = " + smpG(p4Q(1)), G1, 236, 62, 1, smpBLK, 80);
@@ -1978,17 +2006,18 @@ BEGIN
   TEXTOUT_P("The model", G1, 236, 118, 1, smpRED, 80);
   TEXTOUT_P(smpFit(smpMu + " = ", smpDmu, 80), G1, 236, 130, 1, smpBLK, 80);
   TEXTOUT_P(smpFit(smpSg + " = ", smpDsg, 80), G1, 236, 142, 1, smpBLK, 80);
-  smpUnder("Bars: this sample.  Red: what the model gives on average.",
-           "New: other numbers, so " + smpXB + " and s move around " + smpMu + " and " + smpSg + ".");
-  smpShow({"New", "Model", "n", "Store", "Help", "Back"});
+  smpUnder("Bars: this sample.  Red dashes: what the model gives on average.",
+           smpXB + " and s: this sample's mean and SD.  " + smpMu + " and " + smpSg + ": the model's.");
+  smpShow({"Draw", "Model", "n", "Store", "Help", "Menu"});
 END;
 
 // A form for one model's numbers; nothing changes unless they are
 // allowed.  Returns 1 when the model changed.
 smpParams(paM)
 BEGIN
-  LOCAL paA, paB, paOK, paS;
-  paA := smpPA(paM); paB := smpPB(paM); paOK := 0;
+  LOCAL paA, paB, paOK, paS, paGo;
+  paA := smpPA(paM); paB := smpPB(paM); paOK := 0; paGo := 0;
+  WHILE paGo == 0 DO
   IF paM == 1 THEN
     paOK := INPUT({{paA,[0]},{paB,[0]}}, "Normal model", {smpMu + ":", smpSg + ":"},
                   {"The mean, from -10,000 to 10,000", "The SD: from 0.001 to 1,000"});
@@ -2032,9 +2061,9 @@ BEGIN
   IF paM == 5 THEN
     IF paA <= 0 OR paA > 1000 THEN paS := smpLam + " is above 0 and at most 1,000"; END;
   END;
-  IF paS <> "" THEN
-    MSGBOX(paS + ", so the model was not changed.");
-    smpAfter(); RETURN 0;
+  IF paS == "" THEN paGo := 1; ELSE
+    MSGBOX(paS + ", so the model was not changed."); smpAfter();
+  END;
   END;
   smpPA(paM) := paA; smpPB(paM) := paB;
   smpDM := paM;
@@ -2068,12 +2097,13 @@ smpN4()
 BEGIN
   LOCAL n4V, n4OK;
   n4V := smpDn;
-  n4OK := INPUT({{n4V,[0]}}, "How many values", {"n:"}, {"A whole number from 1 to 2,000"});
-  smpAfter();
-  IF n4OK <> 1 THEN RETURN 0; END;
-  IF n4V < 1 OR n4V > 2000 OR FP(n4V) <> 0 THEN
-    MSGBOX("n is a whole number from 1 to 2,000, so nothing was changed.");
-    smpAfter(); RETURN 0;
+  n4OK := 0;
+  WHILE n4OK == 0 DO
+    IF INPUT({{n4V,[0]}}, "How many values", {"n:"}, {"A whole number from 1 to 2,000"}) <> 1 THEN smpAfter(); RETURN 0; END;
+    smpAfter();
+    IF n4V >= 1 AND n4V <= 2000 AND FP(n4V) == 0 THEN n4OK := 1; ELSE
+      MSGBOX("n is a whole number from 1 to 2,000, so nothing was changed."); smpAfter();
+    END;
   END;
   smpDn := n4V;
   smpGen();
@@ -2157,12 +2187,12 @@ END;
 
 
 // ------------------------------------------------------------
-// HELP: eight pages; each lab's Help opens its own
+// HELP: nine pages; each lab's Help opens its own
 // ------------------------------------------------------------
-smpHelpPage(hkP)
+smpHelpPage(hkP, hkL)
 BEGIN
   LOCAL hkT;
-  hkT := "SampleLab help " + smpI(hkP) + "/8: ";
+  hkT := "SampleLab help " + smpI(hkP) + "/9: ";
   IF hkP == 1 THEN
     smpPage(hkT + "What SampleLab does", smpBLUE, smpLBLU);
     smpLn("A sample is a part of a population, and how the part is", 30, smpBLK);
@@ -2172,8 +2202,8 @@ BEGIN
     smpLn("2. Random assignment of subjects to treatment groups.", 87, smpBLUE);
     smpLn("3. Six ways to sample a town, side by side, 100 at a time.", 100, smpBLUE);
     smpLn("4. Synthetic data: random numbers made from a model.", 113, smpBLUE);
-    smpLn("In every lab, Enter or the first soft key draws again,", 131, smpGRN);
-    smpLn("Help opens that lab's pages, and Esc or Back goes back", 144, smpGRN);
+    smpLn("In every lab, Enter or the key Draw draws again, Help", 131, smpGRN);
+    smpLn("explains the page on the screen, and Esc or Menu goes back", 144, smpGRN);
     smpLn("to the menu.  The menu's Seed makes the random numbers", 157, smpGRN);
     smpLn("repeat, so that a class can see the same samples.", 170, smpGRN);
   END;
@@ -2189,7 +2219,8 @@ BEGIN
     smpLn(smpTm + "100 = 100 more samples, counted: a darker square was", 131, smpMAG);
     smpLn("chosen more often than the average.  The counts differ", 144, smpMAG);
     smpLn("only at random, and less and less for their size as the", 157, smpMAG);
-    smpLn("samples add up.  SMP_S in Home keeps the last sample.", 170, smpMAG);
+    smpLn("samples add up.  SMP_S in Home keeps the last sample, and", 170, smpMAG);
+    smpLn("Order shows it, with the counts kept.", 183, smpMAG);
   END;
   IF hkP == 3 THEN
     smpPage(hkT + "Random assignment", smpMAG, smpWHT);
@@ -2202,7 +2233,7 @@ BEGIN
     smpLn("Fisher-Yates shuffle) and deals the first ones to group", 113, smpBLUE);
     smpLn("A, the next to B, and so on, so that the groups' sizes", 126, smpBLUE);
     smpLn("differ by one at most.", 139, smpBLUE);
-    smpLn("Again = a new assignment.  Size = how many subjects and", 157, smpGRN);
+    smpLn("Draw = a new assignment.  Size = how many subjects and", 157, smpGRN);
     smpLn("groups.  Tap a square to read its subject.  SMP_G in", 170, smpGRN);
     smpLn("Home keeps each subject's group.", 183, smpGRN);
   END;
@@ -2240,8 +2271,8 @@ BEGIN
     smpPage(hkT + "Bias and spread", smpMAG, smpWHT);
     smpLn(smpTm + "100 draws 100 samples the chosen way, then shows every", 30, smpBLK);
     smpLn("way's means in a row of its own, the town's mean in red.", 43, smpBLK);
-    smpLn("Off by is how far the means center from the town's mean,", 56, smpBLK);
-    smpLn("which is the bias, and SD is how far they scatter.", 69, smpBLK);
+    smpLn("Off by is how far the means center from the town's mean:", 56, smpBLK);
+    smpLn("the bias.  SD, their standard deviation, is their scatter.", 69, smpBLK);
     smpLn("Convenience and self-selected samples center away from", 87, smpBLUE);
     smpLn("the town's mean however many are drawn, because more", 100, smpBLUE);
     smpLn("data do not cure bias.  Of the four ways that center on it,", 113, smpBLUE);
@@ -2257,20 +2288,22 @@ BEGIN
     smpLn("simulation makes them: Normal, Uniform, Exponential,", 43, smpBLK);
     smpLn("Binomial, Poisson, or your own table, with the values in", 56, smpBLK);
     smpLn("C1 and their weights in C2 (1 to 6, weights 1, is a die).", 69, smpBLK);
-    smpLn("The bars are the data.  The red curve, or the red dashes,", 87, smpBLUE);
-    smpLn("is the count that the model gives each bar on average.", 100, smpBLUE);
-    smpLn("New draws other numbers, so " + smpXB + " and s move around " + smpMu + " and " + smpSg + ".", 113, smpBLUE);
-    smpLn("Model = the model and its numbers.  n = how many values.", 131, smpMAG);
-    smpLn("Store = into one of D1 to D9, which the Statistics 1Var", 144, smpMAG);
-    smpLn("app and the other Statisticles read.  SMP_X in Home", 157, smpMAG);
-    smpLn("keeps the last data.  Tap a bar to read it.", 170, smpMAG);
+    smpLn("The bars are the data.  A red dash is the count that the", 87, smpBLUE);
+    smpLn("model gives the bar on average; compare the bars with the", 100, smpBLUE);
+    smpLn("dashes.  A pale blue curve only shows the model's shape.", 113, smpBLUE);
+    smpLn(smpXB + " and s are the data's mean and standard deviation (SD);", 131, smpGRN);
+    smpLn(smpMu + " and " + smpSg + " are the model's, and " + smpLam + " is a Poisson model's mean.", 144, smpGRN);
+    smpLn("Draw makes other numbers, so " + smpXB + " and s move around " + smpMu + " and " + smpSg + ".", 157, smpGRN);
+    smpLn("Model = the model and its numbers.  n = how many values.", 175, smpMAG);
+    smpLn("Store = into D1 to D9, for the Statistics 1Var app and the", 188, smpMAG);
+    smpLn("other Statisticles.  SMP_X keeps the data.  Tap a bar.", 201, smpMAG);
   END;
   IF hkP == 8 THEN
     smpPage(hkT + "Seeds, and how it is made", smpGRAY, smpWHT);
     smpLn("A seed (the menu's Seed) makes the random numbers repeat:", 30, smpBLK);
     smpLn("each lab starts from the seed when it opens, so a class", 43, smpBLK);
     smpLn("that types one seed and presses the same keys sees the", 56, smpBLK);
-    smpLn("same samples (RANDSEED, in the HP Prime User Guide).", 69, smpBLK);
+    smpLn("same samples (RANDSEED).  Seed 0 starts from the clock.", 69, smpBLK);
     smpLn("Normal values come from Marsaglia's polar method, with no", 87, smpBLUE);
     smpLn("sine or cosine.  Binomial, Poisson and table values come", 100, smpBLUE);
     smpLn("from a RANDOM number and the model's probabilities.", 113, smpBLUE);
@@ -2278,8 +2311,28 @@ BEGIN
     smpLn("HP 48G (2000) and HP's Technology Corner 10 (2013), which", 144, smpGRAY);
     smpLn("draws a simple random sample of 10 from 1,750 with RANDINT.", 157, smpGRAY);
     smpLn("SampleLab was written new for the HP Prime.", 170, smpGRAY);
+    smpLn("For 100 samples of up to 400 units each sample is the start", 188, smpMAG);
+    smpLn("of a shuffled list, which is just as fair, and faster.", 201, smpMAG);
   END;
-  RETURN smpPgEnd(smpI(hkP) + "/8, tap or key = next page, Esc = back");
+  IF hkP == 9 THEN
+    smpPage(hkT + "What it does not do", smpRED, smpWHT);
+    smpLn("The town of lab 3 is made up.  Its 400 numbers are the same", 30, smpBLK);
+    smpLn("each time, so its results show how the six ways work, not", 43, smpBLK);
+    smpLn("how afraid any real town is.", 56, smpBLK);
+    smpLn("The random numbers come from the calculator's RANDOM and", 74, smpBLUE);
+    smpLn("RANDINT, which are made by a rule and only look random.", 87, smpBLUE);
+    smpLn("For a real study, use the way your study plan names.", 100, smpBLUE);
+    smpLn("A random sample can still miss.  It is fair because no unit", 118, smpMAG);
+    smpLn("is favored, not because every sample looks like the whole.", 131, smpMAG);
+    smpLn("Limits: N 2 to 1,000,000; n 1 to 100; 2 to 200 subjects in", 149, smpGRAY);
+    smpLn("2 to 4 groups; 1 to 2,000 values; 1,000 samples counted.", 162, smpGRAY);
+    smpLn("A teaching aid, not validated for forensic, clinical or", 180, smpRED);
+    smpLn("legal use.  SampleLab beta ver03, December 2026.", 193, smpRED);
+    smpLn("Roger D. Metcalf.", 206, smpRED);
+  END;
+  // beta ver03: the last page asked for goes back, not on
+  IF hkL == 1 THEN RETURN smpPgEnd(smpI(hkP) + "/9, tap or key = back"); END;
+  RETURN smpPgEnd(smpI(hkP) + "/9, tap or key = next page, Esc = back");
 END;
 
 // Help pages a to b; Esc leaves at once.
@@ -2287,7 +2340,7 @@ smpHelp(hpA, hpB)
 BEGIN
   LOCAL hpP, hpK;
   FOR hpP FROM hpA TO hpB DO
-    hpK := smpHelpPage(hpP);
+    hpK := smpHelpPage(hpP, hpP == hpB);
     IF hpK == 4 THEN RETURN 0; END;
   END;
   RETURN 1;
@@ -2298,18 +2351,22 @@ smpSeedForm()
 BEGIN
   LOCAL sfV, sfOK;
   sfV := smpSeed;
-  sfOK := INPUT({{sfV,[0]}}, "Seed for the random numbers", {"Seed:"}, {"0 = new numbers each time, or 1 to 9,999"});
-  smpAfter();
-  IF sfOK <> 1 THEN RETURN 0; END;
-  IF sfV < 0 OR sfV > 9999 OR FP(sfV) <> 0 THEN
-    MSGBOX("A seed is 0, or a whole number from 1 to 9,999, so the seed was not changed.");
-    smpAfter(); RETURN 0;
+  sfOK := 0;
+  WHILE sfOK == 0 DO
+    IF INPUT({{sfV,[0]}}, "Seed for the random numbers", {"Seed:"}, {"0 = new numbers each time, or 1 to 9,999"}) <> 1 THEN smpAfter(); RETURN 0; END;
+    smpAfter();
+    IF sfV >= 0 AND sfV <= 9999 AND FP(sfV) == 0 THEN sfOK := 1; ELSE
+      MSGBOX("A seed is 0, or a whole number from 1 to 9,999, so the seed was not changed."); smpAfter();
+    END;
   END;
   smpSeed := sfV; smpSdOK := 1;
   IF sfV > 0 THEN
     MSGBOX("Seed " + smpI(sfV) + ": every lab now starts from the same random numbers when it opens, so the same keys give the same samples.");
   ELSE
-    MSGBOX("Seed 0: every sample is new, and no two calculators draw the same.");
+    // beta ver03: the clock starts the numbers, or they would go on
+    // from the last seed, the same on every calculator that used it
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN smpSdOK := 1; END;
+    MSGBOX("Seed 0: the clock starts the random numbers, so every sample is new.");
   END;
   smpAfter();
   RETURN 1;
@@ -2445,7 +2502,7 @@ BEGIN
   FOR inK FROM 1 TO 400 DO smpHMY(IP((inK - 1) / 100) + 1) := smpHMY(IP((inK - 1) / 100) + 1) + smpHV(inK) / 100; END;
   smpHHn := {"Downtown", "Riverside", "Westgate", "Hillcrest"};
   smpHMn := {"Simple random", "Systematic", "Stratified", "Cluster", "Convenience", "Self-selected"};
-  smpHD := {"Every set of n homes is just as likely: RANDINT picks", "home numbers, and a number drawn twice is skipped.",
+  smpHD := {"Every set of n homes is just as likely: the 400 homes", "are shuffled, and the first n of them are taken.",
             "A random start from 1 to k, then every kth home, with", "k = 400/n, so that every street is visited.",
             "The same number of homes at random from each of the", "four parts, which differ in their fear of crime.",
             "Whole streets at random, every home on each: quick to", "visit, but neighbors are alike, so the means scatter.",
@@ -2466,16 +2523,17 @@ BEGIN
   DIMGROB_P(G1, 320, 240, smpWHT);
   RECT_P(G1, 4, 4, 315, 235, smpORNG, smpLORN);
   TEXTOUT_P("SampleLab", G1, 14, 10, 3, smpBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, smpGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, smpGRAY, 64);
   TEXTOUT_P("Random samples, random assignment and synthetic data", G1, 14, 36, 1, smpBLK, 292);
   TEXTOUT_P("How a random draw picks a sample, why a random sample", G1, 14, 56, 1, smpBLK, 292);
   TEXTOUT_P("gives a fair picture, and why one that people pick may not.", G1, 14, 69, 1, smpBLK, 292);
-  TEXTOUT_P("Draw a simple random sample, assign subjects to", G1, 14, 89, 1, smpGRN, 292);
-  TEXTOUT_P("treatments as the Rossi experiment did, sample a town", G1, 14, 102, 1, smpGRN, 292);
-  TEXTOUT_P("in six ways, and make data from a model.", G1, 14, 115, 1, smpGRN, 292);
-  TEXTOUT_P("Every lab draws again with Enter, and Help opens its", G1, 14, 135, 1, smpMAG, 292);
-  TEXTOUT_P("own pages; Esc goes back to the menu.", G1, 14, 148, 1, smpMAG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, smpFOOT, 292);
+  TEXTOUT_P("What to do: start with A simple random sample.  Press Draw", G1, 14, 89, 1, smpGRN, 292);
+  TEXTOUT_P("a few times, then " + smpTm + "100, and see that no unit is favored.", G1, 14, 102, 1, smpGRN, 292);
+  TEXTOUT_P("Then assign subjects to treatments as the Rossi experiment", G1, 14, 122, 1, smpMAG, 292);
+  TEXTOUT_P("did, sample a town in six ways, and make data from a model.", G1, 14, 135, 1, smpMAG, 292);
+  TEXTOUT_P("Help explains the page on the screen; Esc goes back.", G1, 14, 155, 1, smpBLK, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 175, 1, smpRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 214, 2, smpFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   smpWaitAny();
 END;
@@ -2518,7 +2576,10 @@ BEGIN
   IF acL == 1 THEN
     IF acK == 1 THEN smpDraw1(); END;
     IF acK == 2 THEN smpSize1(); END;
-    IF acK == 3 THEN smpOrd := 3 - smpOrd; smpRuns := 0; smpHit := {}; END;
+    IF acK == 3 THEN
+      // beta ver03: from the counts to the last sample; the counts stay
+      IF smpTly == 1 THEN smpTly := 0; smpPk := 0; ELSE smpOrd := 3 - smpOrd; END;
+    END;
     IF acK == 4 THEN smpTally1(); END;
     IF acK == 5 THEN smpHelp(2, 2); END;
   END;
@@ -2537,14 +2598,14 @@ BEGIN
         smpNote := "Press " + smpTm + "100 first, to re-run the assignment.";
       END;
     END;
-    IF acK == 5 THEN smpHelp(3, 4); END;
+    IF acK == 5 THEN IF smpAR == 1 THEN smpHelp(4, 4); ELSE smpHelp(3, 3); END; END;
   END;
   IF acL == 3 THEN
     IF acK == 1 THEN smpTownDraw(); END;
     IF acK == 2 THEN smpMethod3(); END;
     IF acK == 3 THEN smpTownRuns(); END;
     IF acK == 4 THEN smpN3(); END;
-    IF acK == 5 THEN smpHelp(5, 6); END;
+    IF acK == 5 THEN IF smpHPk == -1 THEN smpHelp(6, 6); ELSE smpHelp(5, 5); END; END;
   END;
   IF acL == 4 THEN
     IF acK == 1 THEN smpGen(); END;
@@ -2558,10 +2619,11 @@ END;
 // A tap above the soft keys.
 smpTapLab(taL, taX, taY)
 BEGIN
-  IF taL == 1 THEN smpTap1(taX, taY); END;
-  IF taL == 2 THEN smpTap2(taX, taY); END;
-  IF taL == 3 THEN smpTap3(taX, taY); END;
-  IF taL == 4 THEN smpTap4(taX, taY); END;
+  // beta ver03: 1 = the tap changed something, so the page is drawn
+  IF taL == 1 THEN RETURN smpTap1(taX, taY); END;
+  IF taL == 2 THEN RETURN smpTap2(taX, taY); END;
+  IF taL == 3 THEN RETURN smpTap3(taX, taY); END;
+  RETURN smpTap4(taX, taY);
 END;
 
 // One lab, until Back or Esc.  The page is drawn, then the program
@@ -2570,15 +2632,16 @@ END;
 smpRun(rnL)
 BEGIN
   LOCAL rnK, rnM, rnM1, rnGo, rnAct, rnX;
-  LOCAL rnY;
+  LOCAL rnY, rnNew;
   smpEnter(rnL);
-  rnGo := 1;
+  rnGo := 1; rnNew := 1;
   WHILE rnGo == 1 DO
     // a key or a finger left over from a dialog must not count as a
     // new press: drain both before the next frame
     REPEAT rnK := GETKEY; UNTIL rnK == -1;
     smpDrain();
-    smpDrawLab(rnL);
+    IF rnNew == 1 THEN smpDrawLab(rnL); END;
+    rnNew := 0;
     smpNote := "";                     // a note lasts one frame
     REPEAT
       rnK := GETKEY;
@@ -2593,14 +2656,16 @@ BEGIN
         // the soft-key strip: six 53-px slots, left to right
         rnAct := MIN(6, IP(rnX / 53.4) + 1);
       ELSE
-        smpTapLab(rnL, rnX, rnY);
+        rnNew := smpTapLab(rnL, rnX, rnY);
       END;
     ELSE
       IF rnK == 4 THEN rnGo := 0; END;        // Esc   = back to the menu
       IF rnK == 30 THEN rnAct := 1; END;      // Enter = draw again
     END;
     IF rnAct == 6 THEN rnGo := 0; END;
-    IF rnAct >= 1 AND rnAct <= 5 THEN smpAct(rnL, rnAct); END;
+    IF rnAct >= 1 AND rnAct <= 5 THEN smpAct(rnL, rnAct); rnNew := 1; END;
+    // the key without a name in lab 2 has no job
+    IF rnL == 2 AND rnAct == 4 AND smpAR == 0 THEN rnNew := 0; END;
   END;
 END;
 
@@ -2622,7 +2687,7 @@ BEGIN
     IF mnI == 0 OR mnI == 7 THEN mnGo := 0; END;
     IF mnI >= 1 AND mnI <= 4 THEN smpRun(mnI); END;
     IF mnI == 5 THEN smpSeedForm(); END;
-    IF mnI == 6 THEN smpHelp(1, 8); END;
+    IF mnI == 6 THEN smpHelp(1, 9); END;
   END;
   // Hand a summary back as the program's value: Home shows it in
   // the history and no Terminal screen opens.

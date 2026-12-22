@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// LINEUPLAB - beta ver03
+// LINEUPLAB - beta ver04
 // Is a sure witness a right one?  ROC curves for police lineups,
 //   and how often a witness who chose the suspect was right, at
 //   each level of confidence, for two published lineup studies
@@ -111,6 +111,12 @@
 //   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
 //   now (round 44, found while the second volume's text was written).
 //   Two help pages say 2021.  No other line changed but the version on the opening page.
+// beta ver04 (22 Dec 2026): Round 114: THE FOUR-POINT STANDARD.  The page of every number no longer says which lineup
+//   helped the witnesses more; it says which did better in this study, and that a small difference can be the luck
+//   of the sample.  With a typed percent of guilty suspects the counts in the panel are named as the study's.  Up
+//   and Down keep to 1% to 99%, as the form does (Up could lower the percent, from 99 to 95).  With the student's own
+//   counts the menu and the panel say so.  The two charts each keep their picture, and a box says when one is drawn.
+//   A refused form comes back with what was typed.  Help opens at the page of the chart, and has a ninth page.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -129,6 +135,9 @@ EXPORT LU_VALS;
 // ---- the page, the study, a note that lasts one frame, the cache of
 //      the chart, and whether the areas are shaded ----
 LOCAL luPg, luSt, luNote, luNot2, luG2, luAr;
+LOCAL luG3;
+//  beta ver04: luG2 is 1 while G2 holds the ROC chart, luG3 while G3 holds
+//  the chart of the sure witnesses
 // ---- the levels of confidence (low to high) and how many, how many
 //      kinds of lineup, the source line, the level of the red rings
 //      on the ROC curve, and the group chosen on the second page ----
@@ -379,6 +388,13 @@ BEGIN
   RETURN wk;
 END;
 
+// beta ver04: a box on the screen while a chart is drawn.
+luBusy(buS)
+BEGIN
+  RECT_P(G0, 50, 96, 269, 128, luORNG, luLORN);
+  TEXTOUT_P(buS, G0, 62, 104, 2, luORNG, 200);
+END;
+
 // A message box, then the key buffer and the finger emptied.
 luMsg(msS)
 BEGIN
@@ -591,7 +607,7 @@ BEGIN
   luJ := 1;
   luGroups();
   luGi := SIZE(luGa);
-  luG2 := 0;
+  luG2 := 0; luG3 := 0;
 END;
 
 // ------------------------------------------------------------
@@ -672,13 +688,13 @@ BEGIN
 END;
 
 // A dotted line on the chart's picture, a dot every 3 pixels.
-luDots(dtA, dtB, dtC, dtD)
+luDots(dtG, dtA, dtB, dtC, dtD)
 BEGIN
   LOCAL dtI, dtN;
   dtN := MAX(ABS(dtC - dtA), ABS(dtD - dtB));
   IF dtN < 1 THEN RETURN 0; END;
   FOR dtI FROM 0 TO dtN STEP 3 DO
-    PIXON_P(G2, ROUND(dtA + dtI * (dtC - dtA) / dtN, 0), ROUND(dtB + dtI * (dtD - dtB) / dtN, 0), luGRAY);
+    PIXON_P(dtG, ROUND(dtA + dtI * (dtC - dtA) / dtN, 0), ROUND(dtB + dtI * (dtD - dtB) / dtN, 0), luGRAY);
   END;
   RETURN 0;
 END;
@@ -696,19 +712,19 @@ BEGIN
 END;
 
 // A tick label across, centered under its tick but kept off the panel.
-luXlab(xlS, xlX)
+luXlab(xlG, xlS, xlX)
 BEGIN
   LOCAL xlW;
   xlW := luTW(xlS);
-  TEXTOUT_P(xlS, G2, MAX(20, MIN(203 - xlW, xlX - IP(xlW / 2))), 157, 1, luGRAY, xlW + 2);
+  TEXTOUT_P(xlS, xlG, MAX(20, MIN(203 - xlW, xlX - IP(xlW / 2))), 157, 1, luGRAY, xlW + 2);
 END;
 
 // A tick label up, ending just left of the axis.
-luYlab(ylS, ylY)
+luYlab(ylG, ylS, ylY)
 BEGIN
   LOCAL ylW;
   ylW := luTW(ylS);
-  TEXTOUT_P(ylS, G2, 31 - ylW, ylY - 3, 1, luGRAY, ylW + 2);
+  TEXTOUT_P(ylS, ylG, 31 - ylW, ylY - 3, 1, luGRAY, ylW + 2);
 END;
 
 // One ROC curve, from (0, 0) through its points, 2 pixels wide.
@@ -758,14 +774,14 @@ BEGIN
   // ---- the dotted line of a witness who cannot tell the culprit from
   //      an innocent person: both rates the same ----
   b1X := MIN(luXm, luYm);
-  luDots(luPX(0), luPY(0), luPX(b1X), luPY(b1X));
+  luDots(G2, luPX(0), luPY(0), luPX(b1X), luPY(b1X));
   // ---- the axes and their ticks ----
   LINE_P(G2, 34, 150, 198, 150, luGRAY);
   LINE_P(G2, 34, 42, 34, 150, luGRAY);
   FOR b1I FROM 0 TO b1N DO
     b1X := luPX(b1I * luXs);
     LINE_P(G2, b1X, 150, b1X, 153, luGRAY);
-    luXlab(luT(ROUND(100 * b1I * luXs, 9)) + "%", b1X);
+    luXlab(G2, luT(ROUND(100 * b1I * luXs, 9)) + "%", b1X);
   END;
   // the corner's 0% is the one under the axis across, so the axis up
   // labels its ticks from the first step
@@ -773,7 +789,7 @@ BEGIN
   FOR b1I FROM 0 TO b1N DO
     b1Y := luPY(b1I * luYs);
     LINE_P(G2, 31, b1Y, 34, b1Y, luGRAY);
-    IF b1I > 0 THEN luYlab(luT(ROUND(100 * b1I * luYs, 9)) + "%", b1Y); END;
+    IF b1I > 0 THEN luYlab(G2, luT(ROUND(100 * b1I * luYs, 9)) + "%", b1Y); END;
   END;
   TEXTOUT_P("Across: innocent chosen (false IDs)", G2, 6, 170, 1, luGRAY, 196);
   // ---- the curves ----
@@ -794,7 +810,7 @@ END;
 luDraw1()
 BEGIN
   LOCAL d1I;
-  IF luG2 <> 1 THEN luBuild1(); luG2 := 1; END;
+  IF luG2 <> 1 THEN luBusy("Drawing the curves ..."); luBuild1(); luG2 := 1; END;
   BLIT_P(G1, 0, 0, G2);
   // ---- the red rings at the chosen level, then every point ----
   luDisc(luPX(luRa(luJ)), luPY(luHa(luJ)), 6, luRED);
@@ -836,8 +852,8 @@ BEGIN
     IF lnV >= 0 THEN
       lnX := luCX(luMid(lnG)); lnY := luCY(lnV);
       IF lnX0 >= 0 THEN
-        LINE_P(G2, lnX0, lnY0, lnX, lnY, lnC);
-        LINE_P(G2, lnX0, lnY0 - 1, lnX, lnY - 1, lnC);
+        LINE_P(G3, lnX0, lnY0, lnX, lnY, lnC);
+        LINE_P(G3, lnX0, lnY0 - 1, lnX, lnY - 1, lnC);
       END;
       lnX0 := lnX; lnY0 := lnY;
     END;
@@ -847,27 +863,27 @@ END;
 luBuild2()
 BEGIN
   LOCAL b2I, b2Y, b2X;
-  DIMGROB_P(G2, 320, 240, luWHT);
-  TEXTOUT_P("How often a witness who chose the suspect was right", G2, 6, 3, 1, luBLUE, 308);
-  TEXTOUT_P(luSrc, G2, 6, 15, 1, luGRAY, 308);
-  TEXTOUT_P("Up: the proportion who chose the culprit", G2, 6, 27, 1, luGRAY, 196);
-  FOR b2I FROM 1 TO 4 DO LINE_P(G2, 35, luCY(b2I / 4), 198, luCY(b2I / 4), luGRID); END;
-  FOR b2I FROM 1 TO 5 DO LINE_P(G2, luCX(20 * b2I), 42, luCX(20 * b2I), 149, luGRID); END;
+  DIMGROB_P(G3, 320, 240, luWHT);
+  TEXTOUT_P("How often a witness who chose the suspect was right", G3, 6, 3, 1, luBLUE, 308);
+  TEXTOUT_P(luSrc, G3, 6, 15, 1, luGRAY, 308);
+  TEXTOUT_P("Up: the proportion who chose the culprit", G3, 6, 27, 1, luGRAY, 196);
+  FOR b2I FROM 1 TO 4 DO LINE_P(G3, 35, luCY(b2I / 4), 198, luCY(b2I / 4), luGRID); END;
+  FOR b2I FROM 1 TO 5 DO LINE_P(G3, luCX(20 * b2I), 42, luCX(20 * b2I), 149, luGRID); END;
   // ---- the dotted line on which the share right equals the confidence ----
-  luDots(luCX(0), luCY(0), luCX(100), luCY(1));
-  LINE_P(G2, 34, 150, 198, 150, luGRAY);
-  LINE_P(G2, 34, 42, 34, 150, luGRAY);
+  luDots(G3, luCX(0), luCY(0), luCX(100), luCY(1));
+  LINE_P(G3, 34, 150, 198, 150, luGRAY);
+  LINE_P(G3, 34, 42, 34, 150, luGRAY);
   FOR b2I FROM 0 TO 5 DO
     b2X := luCX(20 * b2I);
-    LINE_P(G2, b2X, 150, b2X, 153, luGRAY);
-    luXlab(luT(20 * b2I), b2X);
+    LINE_P(G3, b2X, 150, b2X, 153, luGRAY);
+    luXlab(G3, luT(20 * b2I), b2X);
   END;
   FOR b2I FROM 0 TO 4 DO
     b2Y := luCY(b2I / 4);
-    LINE_P(G2, 31, b2Y, 34, b2Y, luGRAY);
-    luYlab(luT(25 * b2I) + "%", b2Y);
+    LINE_P(G3, 31, b2Y, 34, b2Y, luGRAY);
+    luYlab(G3, luT(25 * b2I) + "%", b2Y);
   END;
-  TEXTOUT_P("Across: the witness's confidence", G2, 6, 170, 1, luGRAY, 196);
+  TEXTOUT_P("Across: the witness's confidence", G3, 6, 170, 1, luGRAY, 196);
   luLine2(1, luBLUE);
   IF luNP == 2 THEN luLine2(2, luMAG); END;
 END;
@@ -875,19 +891,21 @@ END;
 // The panel of one kind of lineup in the chosen group, from y = pbY.
 luPanel2(pbY, pbW, pbN, pbCl, pbFl, pbM)
 BEGIN
-  LOCAL pbC;
+  LOCAL pbC, pbS;
+  // beta ver04: with a typed percent the counts are not those of the percent
+  pbS := ""; IF luBr >= 0 THEN pbS := "study: "; IF luSt == 3 THEN pbS := "yours: "; END; END;
   IF pbW == 1 THEN pbC := luBLUE; ELSE pbC := luMAG; END;
   TEXTOUT_P(pbN, G1, 206, pbY, 1, pbC, 110);
   TEXTOUT_P(luRgt(luSh(pbW, luGi)), G1, 206, pbY + 12, 1, pbC, 110);
-  TEXTOUT_P(luF(luGc(pbCl, 1, luGi, 1), 0) + " culprit", G1, 206, pbY + 24, 1, luGRAY, 110);
-  TEXTOUT_P(luIn(luGc(pbFl, 1, luGi, 1), pbM) + " innocent", G1, 206, pbY + 36, 1, luGRAY, 110);
+  TEXTOUT_P(pbS + luF(luGc(pbCl, 1, luGi, 1), 0) + " culprit", G1, 206, pbY + 24, 1, luGRAY, 110);
+  TEXTOUT_P(pbS + luIn(luGc(pbFl, 1, luGi, 1), pbM) + " innocent", G1, 206, pbY + 36, 1, luGRAY, 110);
 END;
 
 luDraw2()
 BEGIN
   LOCAL d2G, d2V, d2S;
-  IF luG2 <> 2 THEN luBuild2(); luG2 := 2; END;
-  BLIT_P(G1, 0, 0, G2);
+  IF luG3 <> 1 THEN luBuild2(); luG3 := 1; END;
+  BLIT_P(G1, 0, 0, G3);
   // ---- the red rings at the chosen group, then every point ----
   FOR d2G FROM 1 TO 2 DO
     IF d2G <= luNP THEN
@@ -905,7 +923,7 @@ BEGIN
   END;
   // ---- the panel ----
   TEXTOUT_P("Guilty suspects:", G1, 206, 28, 1, luORNG, 110);
-  IF luBr < 0 THEN d2S := "as in the study"; ELSE d2S := luT(ROUND(100 * luBr, 6)) + "% of them"; END;
+  IF luBr < 0 THEN d2S := IFTE(luSt == 3, "as in your counts", "as in the study"); ELSE d2S := luT(ROUND(100 * luBr, 6)) + "% of them"; END;
   TEXTOUT_P(d2S, G1, 206, 40, 1, luORNG, 110);
   TEXTOUT_P("Confidence", G1, 206, 56, 1, luRED, 110);
   TEXTOUT_P(luLvT(luGa(luGi), luGb(luGi)) + ":", G1, 206, 68, 1, luRED, 110);
@@ -915,7 +933,7 @@ BEGIN
     "Left and Right choose a group; Up and Down, the guilty suspects.");
   BLIT_P(G0, 0, 0, G1);
   IF luEach == 1 THEN d2S := "Groups"; ELSE d2S := "Each"; END;
-  DRAWMENU({"Data", "ROC", d2S, "Guilty", "Every", "Menu"});
+  DRAWMENU({"Data", "ROC", d2S, "Guilty", "Help", "Menu"});
 END;
 
 luDraw()
@@ -957,9 +975,15 @@ END;
 // 95%; the first step from "as in the study" starts at 50%.
 luStepB(sbD)
 BEGIN
+  LOCAL sbO;
   IF luBr < 0 THEN luBr := 0.5; END;
-  luBr := MAX(0.05, MIN(0.95, ROUND(luBr + 0.05 * sbD, 6)));
-  luG2 := 0;
+  // beta ver04: the limits of the form, 1% and 99%
+  sbO := luBr;
+  luBr := MAX(0.01, MIN(0.99, ROUND(luBr + 0.05 * sbD, 6)));
+  IF luBr == sbO THEN
+    luNote := "From 1% to 99%: " + luT(ROUND(100 * luBr, 6)) + "% is the end, so nothing changed."; luNot2 := "";
+  END;
+  luG3 := 0;
 END;
 
 
@@ -973,25 +997,29 @@ END;
 // ---- how often the suspects are guilty ----
 luGuilty()
 BEGIN
-  LOCAL gyI, gyV, gyOK;
+  LOCAL gyI, gyV, gyOK, gyS;
   gyI := 0;
-  CHOOSE(gyI, "How often are suspects guilty?", {"As in the study, about half", "Type a percent, from 1 to 99%"});
+  gyS := "As in the study, about half";
+  IF luSt == 3 THEN gyS := "As in your counts"; END;
+  CHOOSE(gyI, "How often are suspects guilty?", {gyS, "Type a percent, from 1 to 99%"});
   luAfter();
   IF gyI == 1 THEN
-    luBr := -1; luG2 := 0;
+    luBr := -1; luG3 := 0;
     luNote := "As in the study: each kind of lineup has its own proportion"; luNot2 := "of lineups that held the culprit.";
+    IF luSt == 3 THEN luNote := "As in your counts: each kind of lineup has its own proportion"; END;
   END;
   IF gyI == 2 THEN
     gyV := 50;
     IF luBr > 0 THEN gyV := ROUND(100 * luBr, 6); END;
-    gyOK := INPUT({{gyV,[0]}}, "Suspects who are guilty", {"Guilty (%):"}, {"A proportion of the suspects, from 1 to 99 (%)"});
-    luAfter();
-    IF gyOK <> 1 THEN RETURN 0; END;
-    IF gyV < 1 OR gyV > 99 THEN
-      luMsg("The proportion of guilty suspects must be from 1 to 99 (%), so nothing was changed.");
-      RETURN 0;
+    gyOK := 0;
+    WHILE gyOK == 0 DO
+      IF INPUT({{gyV,[0]}}, "Suspects who are guilty", {"Guilty (%):"}, {"A proportion of the suspects, from 1 to 99 (%)"}) <> 1 THEN luAfter(); RETURN 0; END;
+      luAfter();
+      IF gyV >= 1 AND gyV <= 99 THEN gyOK := 1; ELSE
+        luMsg("The proportion of guilty suspects must be from 1 to 99 (%), so nothing was changed.");
+      END;
     END;
-    luBr := gyV / 100; luG2 := 0;
+    luBr := gyV / 100; luG3 := 0;
   END;
   RETURN 0;
 END;
@@ -1102,52 +1130,60 @@ BEGIN
   LOCAL fkOK, fkC, fkF, fkK, fkI, fkJ;
   LOCAL fkP, fkA, fkM;
   fkI := fkV(1); fkJ := fkV(2); fkP := fkV(3); fkA := fkV(4); fkM := fkV(5);
-  fkOK := INPUT({{fkI,[0]},{fkJ,[0]},{fkP,[0]},{fkA,[0]},{fkM,[0]}}, fkT,
-    {"Culprit D:", "Other D:", "With culprit:", "Without:", "People:"},
-    {"Culprit chosen, at each level: D0 to D9", "No culprit: suspect or anyone chosen, D0-D9",
-     "How many lineups held the culprit", "How many lineups did not hold the culprit",
-     "Lineup size, or 1 if D counts a named suspect"});
-  luAfter();
-  IF fkOK <> 1 THEN RETURN {}; END;
-  IF luBadD(fkI) == 1 OR luBadD(fkJ) == 1 THEN
-    luMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
-    RETURN {};
-  END;
-  IF fkP < 1 OR fkP > 100000 OR FP(fkP) <> 0 OR fkA < 1 OR fkA > 100000 OR FP(fkA) <> 0 THEN
-    luMsg("The numbers of lineups must be whole numbers from 1 to 100,000, so nothing was changed.");
-    RETURN {};
-  END;
-  IF fkM < 1 OR fkM > 20 OR FP(fkM) <> 0 THEN
-    luMsg("The people in a lineup must be a whole number from 1 to 20, so nothing was changed.");
-    RETURN {};
-  END;
   fkK := SIZE(luLv);
-  fkC := luReadCnt(luReadD(fkI), fkK, fkP, "D" + luF(fkI, 0), "with");
-  IF SIZE(fkC) == 0 THEN RETURN {}; END;
-  fkF := luReadCnt(luReadD(fkJ), fkK, fkA, "D" + luF(fkJ, 0), "without");
-  IF SIZE(fkF) == 0 THEN RETURN {}; END;
+  fkOK := 0;
+  WHILE fkOK == 0 DO
+    IF INPUT({{fkI,[0]},{fkJ,[0]},{fkP,[0]},{fkA,[0]},{fkM,[0]}}, fkT,
+      {"Culprit D:", "Other D:", "With culprit:", "Without:", "People:"},
+      {"Culprit chosen, at each level: D0 to D9", "No culprit: suspect or anyone chosen, D0-D9",
+       "How many lineups held the culprit, to 100,000", "How many did not hold the culprit, to 100,000",
+       "Lineup size, 1 to 20 (1: D counts one suspect)"}) <> 1 THEN luAfter(); RETURN {}; END;
+    luAfter();
+    fkOK := 1;
+    IF luBadD(fkI) == 1 OR luBadD(fkJ) == 1 THEN
+      luMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
+      fkOK := 0;
+    END;
+    IF fkOK == 1 AND (fkP < 1 OR fkP > 100000 OR FP(fkP) <> 0 OR fkA < 1 OR fkA > 100000 OR FP(fkA) <> 0) THEN
+      luMsg("The numbers of lineups must be whole numbers from 1 to 100,000, so nothing was changed.");
+      fkOK := 0;
+    END;
+    IF fkOK == 1 AND (fkM < 1 OR fkM > 20 OR FP(fkM) <> 0) THEN
+      luMsg("The people in a lineup must be a whole number from 1 to 20, so nothing was changed.");
+      fkOK := 0;
+    END;
+    IF fkOK == 1 THEN
+      fkC := luReadCnt(luReadD(fkI), fkK, fkP, "D" + luF(fkI, 0), "with");
+      IF SIZE(fkC) == 0 THEN fkOK := 0; END;
+    END;
+    IF fkOK == 1 THEN
+      fkF := luReadCnt(luReadD(fkJ), fkK, fkA, "D" + luF(fkJ, 0), "without");
+      IF SIZE(fkF) == 0 THEN fkOK := 0; END;
+    END;
+  END;
   RETURN {fkC, fkF, fkP, fkA, fkM, fkI, fkJ};
 END;
 
 // ---- the student's own counts ----
 luFormOwn()
 BEGIN
-  LOCAL foK, foI, foOK, foL, foA, foB;
+  LOCAL foK, foI, foL, foA, foB;
   LOCAL foOld, foOldK;
   foK := 0;
   CHOOSE(foK, "How many kinds of lineup?", {"One kind", "Two kinds, to compare them"});
   luAfter();
   IF foK == 0 THEN RETURN 0; END;
   foI := luLi;
-  foOK := INPUT({{foI,[0]}}, "Your levels of confidence", {"Levels D:"}, {"Confidence levels, low to high: D0 to D9"});
-  luAfter();
-  IF foOK <> 1 THEN RETURN 0; END;
-  IF luBadD(foI) == 1 THEN
-    luMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
-    RETURN 0;
+  foL := {};
+  WHILE SIZE(foL) == 0 DO
+    IF INPUT({{foI,[0]}}, "Your levels of confidence", {"Levels D:"}, {"Confidence levels, low to high: D0 to D9"}) <> 1 THEN luAfter(); RETURN 0; END;
+    luAfter();
+    IF luBadD(foI) == 1 THEN
+      luMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
+    ELSE
+      foL := luReadLv(luReadD(foI), "D" + luF(foI, 0));
+    END;
   END;
-  foL := luReadLv(luReadD(foI), "D" + luF(foI, 0));
-  IF SIZE(foL) == 0 THEN RETURN 0; END;
   // the forms below check the counts against these levels; the levels
   // in use are put back if anything is refused
   foOld := luLv; foOldK := luNL;
@@ -1248,7 +1284,7 @@ luTable(tbT, tbC, tbF, tbH, tbR, tbM, tbCo)
 BEGIN
   LOCAL tbI, tbY, tbK;
   luPage(tbT, tbCo, luWHT);
-  luLn("Correct, False and Ratio count the level and those above it.", 30, luGRAY);
+  luLn("Correct, False: the two ID rates, at that confidence or more.", 30, luGRAY);
   tbY := 45;
   luCell("Level", 40, tbY, luBLK); luCell("Culprit", 90, tbY, luBLK); luCell("Innocent", 148, tbY, luBLK);
   luCell("Correct", 200, tbY, luBLK); luCell("False", 248, tbY, luBLK); luCell("Ratio", 300, tbY, luBLK);
@@ -1264,9 +1300,9 @@ BEGIN
     IF tbR(tbI) > 0 THEN luCell(luSig(tbH(tbI) / tbR(tbI), 3), 300, tbY, tbK); ELSE luCell("none", 300, tbY, tbK); END;
   END;
   IF tbM > 1 THEN
-    luLn("Innocent: the choices of anyone, divided by " + luF(tbM, 0) + ".", 205, luGRAY);
+    luLn("Innocent: anyone chosen, over " + luF(tbM, 0) + ".  Ratio: Correct over False.", 205, luGRAY);
   ELSE
-    luLn("Innocent: the choices of the innocent suspect.", 205, luGRAY);
+    luLn("Innocent: that suspect chosen.  Ratio: Correct over False.", 205, luGRAY);
   END;
 END;
 
@@ -1281,8 +1317,8 @@ BEGIN
   IF luNP == 2 THEN luSum(106, luNb, luCb, luFb, luPb, luAb, luMb, luMAG); END;
   IF luNP == 2 THEN
     luLn("The area under each curve, up to a false ID rate of " + luPct(luQ) + ":", 161, luBLK);
-    luLn(luNa + " " + luSig(luUa, 3) + " and " + luNb + " " + luSig(luUb, 3) + ".  The larger area", 174, luBLK);
-    luLn("belongs to the lineup that helped the witnesses more.", 187, luBLK);
+    luLn(luNa + " " + luSig(luUa, 3) + " and " + luNb + " " + luSig(luUb, 3) + ".", 174, luBLK);
+    luLn("The larger one did better here; a small gap can be luck.", 187, luBLK);
   ELSE
     luLn("The area under the curve, up to its last point, is " + luSig(luUa, 3) + ".", 161, luBLK);
   END;
@@ -1301,12 +1337,14 @@ BEGIN
   RETURN 0;
 END;
 
-// ---- the help, eight pages ----
-luHelp()
+// ---- the help, nine pages ----
+luHelp(hpS)
 BEGIN
+  // beta ver04: hpS is the page to open at
   LOCAL hpK;
   // ---- 1 ----
-  luPage("LineupLab help 1/8: A witness who was sure", luBLUE, luLBLU);
+  IF hpS <= 1 THEN
+  luPage("LineupLab help 1/9: A witness who was sure", luBLUE, luLBLU);
   luLn("After she was attacked in 1984, Jennifer Thompson chose", 30, luBLK);
   luLn("Ronald Cotton from a lineup, saying " + luQt + "I think this is the guy." + luQt, 43, luBLK);
   luLn("At a second lineup, in which Cotton was the only person who", 56, luBLK);
@@ -1318,10 +1356,12 @@ BEGIN
   luLn("states right after choosing someone should be used (p. 510).", 139, luBLUE);
   luLn("LineupLab shows, for two published studies of lineups, how", 157, luMAG);
   luLn("often the witnesses at each level of confidence were right.", 170, luMAG);
-  hpK := luPgEnd("1/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("1/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 2 ----
-  luPage("LineupLab help 2/8: A study of lineups", luBLUE, luWHT);
+  IF hpS <= 2 THEN
+  luPage("LineupLab help 2/9: A study of lineups", luBLUE, luWHT);
   luLn("In a study, each witness watches a video of a crime and later", 30, luBLK);
   luLn("sees a lineup: the suspect and fillers, people who are known", 43, luBLK);
   luLn("to be innocent.  In about half of the lineups the suspect is the", 56, luBLK);
@@ -1334,10 +1374,12 @@ BEGIN
   luLn("A false ID is a choice of the innocent suspect, and the false", 157, luMAG);
   luLn("ID rate is the proportion of the lineups without the culprit that", 170, luMAG);
   luLn("gave one.", 183, luMAG);
-  hpK := luPgEnd("2/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("2/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 3 ----
-  luPage("LineupLab help 3/8: The innocent suspect", luMAG, luWHT);
+  IF hpS <= 3 THEN
+  luPage("LineupLab help 3/9: The innocent suspect", luMAG, luWHT);
   luLn("In the US and UK study, no filler was named as the innocent", 30, luBLK);
   luLn("suspect.  So the choices of anyone in a lineup without the", 43, luBLK);
   luLn("culprit are divided by the number of people in a lineup, 6", 56, luBLK);
@@ -1351,10 +1393,12 @@ BEGIN
   luLn("That article gives rates with three decimals.  The counts here", 170, luGRAY);
   luLn("are the only whole numbers that give back all 40 of its rates", 183, luGRAY);
   luLn("and add up to its 556 witnesses.", 196, luGRAY);
-  hpK := luPgEnd("3/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("3/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 4 ----
-  luPage("LineupLab help 4/8: The ROC curve", luBLUE, luWHT);
+  IF hpS <= 4 THEN
+  luPage("LineupLab help 4/9: The ROC curve", luBLUE, luWHT);
   luLn("ROC stands for receiver operating characteristic, a curve", 30, luBLK);
   luLn("first drawn for radar in the 1950s (Handbook, p. 509).  Each", 43, luBLK);
   luLn("point counts the choices made with one level of confidence or", 56, luBLK);
@@ -1368,27 +1412,31 @@ BEGIN
   luLn("and the diagnosticity ratio, the first rate over the second", 170, luRED);
   luLn("(Handbook, equation 21.1, p. 507): how many times as often the", 183, luRED);
   luLn("culprit was chosen as the innocent suspect.", 196, luRED);
-  hpK := luPgEnd("4/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("4/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 5 ----
-  luPage("LineupLab help 5/8: Which lineup is better?", luMAG, luWHT);
+  IF hpS <= 5 THEN
+  luPage("LineupLab help 5/9: Which lineup is better?", luMAG, luWHT);
   luLn("The ratio grows as only the surest choices are counted, even", 30, luBLK);
   luLn("when the witnesses' memory is the same (Handbook, p. 508),", 43, luBLK);
   luLn("so the ratio of one point cannot pick the better lineup.", 56, luBLK);
   luLn("The whole curve can.  The partial area under the curve (pAUC,", 74, luBLUE);
   luLn("Handbook, p. 511), shaded up to the end of the shorter curve,", 87, luBLUE);
-  luLn("is larger for the lineup that helped witnesses more.  Area", 100, luBLUE);
-  luLn("(soft key 3) turns the shading off and on.", 113, luBLUE);
+  luLn("is larger for the lineup that did better; a small difference", 100, luBLUE);
+  luLn("can be luck.  Area (soft key 3) turns the shading off and on.", 113, luBLUE);
   luLn("US lineups showed six photographs at once, and UK lineups", 131, luMAG);
   luLn("showed nine short videos one after another, twice.  The US", 144, luMAG);
   luLn("curve is higher, as the 2016 article found.  With the look-alike", 157, luMAG);
   luLn("(2012), the two curves lie close together, and every ratio is", 170, luMAG);
   luLn("below 3: the culprit was chosen less than three times as often", 183, luMAG);
   luLn("as the innocent suspect, who was made to look like the culprit.", 196, luMAG);
-  hpK := luPgEnd("5/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("5/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 6 ----
-  luPage("LineupLab help 6/8: Is a sure witness right?", luBLUE, luWHT);
+  IF hpS <= 6 THEN
+  luPage("LineupLab help 6/9: Is a sure witness right?", luBLUE, luWHT);
   luLn("Sure (soft key 2) shows, of the witnesses who chose the", 30, luBLK);
   luLn("suspect, the proportion who chose the culprit, in the 2016", 43, luBLK);
   luLn("article's three groups of confidence, 0 to 60, 70 to 80 and", 56, luBLK);
@@ -1401,10 +1449,12 @@ BEGIN
   luLn("only about three times in four.", 157, luMAG);
   luLn("A point that rests on few witnesses can move far at random,", 175, luGRAY);
   luLn("so the panel gives the counts behind it.", 188, luGRAY);
-  hpK := luPgEnd("6/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("6/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 7 ----
-  luPage("LineupLab help 7/8: How often is a suspect guilty?", luORNG, luLORN);
+  IF hpS <= 7 THEN
+  luPage("LineupLab help 7/9: How often is a suspect guilty?", luORNG, luLORN);
   luLn("In a study about half of the lineups hold the culprit, but in", 30, luBLK);
   luLn("real cases no one knows how often the police's suspect is", 43, luBLK);
   luLn("the culprit (Seale-Carlisle and Mickes, 2016).", 56, luBLK);
@@ -1416,10 +1466,12 @@ BEGIN
   luLn("who chose the suspect was right 90.4% of the time when half", 144, luMAG);
   luLn("of the suspects were guilty, and 75.9% of the time when a", 157, luMAG);
   luLn("quarter of them were.", 170, luMAG);
-  hpK := luPgEnd("7/8, tap or key = next page, Esc = back");
+  hpK := luPgEnd("7/9, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
+  END;
   // ---- 8 ----
-  luPage("LineupLab help 8/8: Your counts, and the sources", luBLUE, luWHT);
+  IF hpS <= 8 THEN
+  luPage("LineupLab help 8/9: Your counts, and the sources", luBLUE, luWHT);
   luLn("Your own counts go in lists D0 to D9 (the Statistics 1Var", 30, luBLK);
   luLn("app's lists): the levels of confidence, low to high, from 0 to", 43, luBLK);
   luLn("100; for each level, how many chose the culprit in lineups", 56, luBLK);
@@ -1433,7 +1485,24 @@ BEGIN
   luLn("LU_VALS keeps the numbers on the screen in Home when", 170, luGRAY);
   luLn("LineupLab ends.", 183, luGRAY);
   luLn("A teaching aid, not validated for forensic or legal use.", 201, luRED);
-  luPgEnd("8/8, tap or key = back to the chart");
+  hpK := luPgEnd("8/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  END;
+  // ---- 9 (beta ver04) ----
+  luPage("LineupLab help 9/9: What a study can tell", luGRAY, luWHT);
+  luLn("These numbers are of volunteers who watched a video.  A real", 30, luBLK);
+  luLn("witness was there, may have been afraid, and may have", 43, luBLK);
+  luLn("waited longer for the lineup.", 56, luBLK);
+  luLn("They describe many witnesses.  They cannot say whether one", 74, luMAG);
+  luLn("witness in one case is right.", 87, luMAG);
+  luLn("Two areas that differ a little say little: with other volunteers", 105, luBLUE);
+  luLn("the order could turn round.  LineupLab does not test this.", 118, luBLUE);
+  luLn("Your own counts: 2 to 11 levels from 0 to 100, counts and", 136, luBLK);
+  luLn("lineups to 100,000, and 1 to 20 people in a lineup.", 149, luBLK);
+  luLn("Between two points a curve runs straight; a study has no", 167, luGRAY);
+  luLn("points there.", 180, luGRAY);
+  luLn("LineupLab beta ver04, December 2026. Roger D. Metcalf.", 201, luGRAY);
+  luPgEnd("9/9, tap or key = back to the chart");
   RETURN 0;
 END;
 
@@ -1451,7 +1520,7 @@ BEGIN
   IF muI == 3 THEN luShow(); END;
   IF muI == 4 THEN luData(); END;
   IF muI == 5 THEN luGuilty(); END;
-  IF muI == 6 THEN luHelp(); END;
+  IF muI == 6 THEN luHelp(1); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1499,19 +1568,20 @@ BEGIN
   DIMGROB_P(G1, 320, 240, luWHT);
   RECT_P(G1, 4, 4, 315, 235, luORNG, luLORN);
   TEXTOUT_P("LineupLab", G1, 14, 10, 3, luBLUE, 292);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, luGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, luGRAY, 64);
   TEXTOUT_P("Is a sure witness a right one?", G1, 14, 36, 1, luBLK, 292);
   TEXTOUT_P("After she was attacked in 1984, Jennifer Thompson chose", G1, 14, 56, 1, luBLK, 292);
   TEXTOUT_P("Ronald Cotton from a lineup, and at a second lineup she", G1, 14, 69, 1, luBLK, 292);
   TEXTOUT_P("was " + luQt + "absolutely sure" + luQt + " that he was the culprit.  DNA testing", G1, 14, 82, 1, luBLK, 292);
   TEXTOUT_P("cleared him in 1995, after 10 years in prison.", G1, 14, 95, 1, luBLK, 292);
-  TEXTOUT_P("LineupLab draws two published studies of lineups: how", G1, 14, 115, 1, luGRN, 292);
-  TEXTOUT_P("often witnesses chose the culprit, and how often an innocent", G1, 14, 128, 1, luGRN, 292);
-  TEXTOUT_P("suspect, at each level of confidence.", G1, 14, 141, 1, luGRN, 292);
-  TEXTOUT_P("Menu has how often a sure witness was right, your own", G1, 14, 161, 1, luMAG, 292);
-  TEXTOUT_P("counts, every number, and eight help pages.", G1, 14, 174, 1, luMAG, 292);
-  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, luRED, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, luFOOT, 292);
+  TEXTOUT_P("Two published studies counted how often witnesses chose", G1, 14, 115, 1, luMAG, 292);
+  TEXTOUT_P("the culprit, how often an innocent person, and how sure", G1, 14, 128, 1, luMAG, 292);
+  TEXTOUT_P("they were.", G1, 14, 141, 1, luMAG, 292);
+  TEXTOUT_P("What to do: press Sure, and see how often the surest were", G1, 14, 159, 1, luGRN, 292);
+  TEXTOUT_P("right. Then press Up and Down: what if fewer suspects are", G1, 14, 172, 1, luGRN, 292);
+  TEXTOUT_P("guilty? Help explains each chart.", G1, 14, 185, 1, luGRN, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 201, 1, luRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 215, 2, luFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   luWaitAny();
 END;
@@ -1523,18 +1593,19 @@ END;
 EXPORT LineupLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   luInit();
   luWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     luDrain();
-    luVals();
-    luDraw();
+    // beta ver04: a key or a tap without a job draws nothing
+    IF mnNew == 1 THEN luVals(); luDraw(); END;
+    mnNew := 1;
     luNote := ""; luNot2 := "";        // a note lasts one frame
     REPEAT
       mnK := GETKEY;
@@ -1552,8 +1623,10 @@ BEGIN
       ELSE
         IF mnX >= 28 AND mnX <= 204 AND mnY >= 36 AND mnY <= 156 THEN
           IF luPg == 1 THEN luTap1(mnX, mnY); ELSE luTap2(mnX); END;
+        ELSE
+          mnNew := 0;
+          IF mnX >= 204 AND mnY >= 24 AND mnY <= 52 AND luPg == 2 THEN luGuilty(); mnNew := 1; END;
         END;
-        IF mnX >= 204 AND mnY >= 24 AND mnY <= 52 AND luPg == 2 THEN luGuilty(); END;
       END;
     ELSE
       // the keys remain as shortcuts
@@ -1561,6 +1634,8 @@ BEGIN
         IF luPg == 2 THEN luPg := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
       END;
       IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
+      IF POS({4, 30, 7, 8}, mnK) == 0 THEN mnNew := 0; END;
+      IF luPg == 2 AND (mnK == 2 OR mnK == 12) THEN mnNew := 1; END;
       IF luPg == 1 THEN
         // Left moves the rings left on the chart, to a higher level
         IF mnK == 7 THEN luJ := MIN(luNL, luJ + 1); END;
@@ -1585,14 +1660,14 @@ BEGIN
           END;
         END;
         IF mnAct == 4 THEN luShow(); END;
-        IF mnAct == 5 THEN luHelp(); END;
+        IF mnAct == 5 THEN luHelp(4); END;
       ELSE
         IF mnAct == 2 THEN luPg := 1; END;
         IF mnAct == 3 THEN
-          luEach := 1 - luEach; luGroups(); luGi := SIZE(luGa); luG2 := 0;
+          luEach := 1 - luEach; luGroups(); luGi := SIZE(luGa); luG3 := 0;
         END;
         IF mnAct == 4 THEN luGuilty(); END;
-        IF mnAct == 5 THEN luShow(); END;
+        IF mnAct == 5 THEN luHelp(6); END;
       END;
       IF mnAct == 6 THEN mnGo := luMenu(); END;
     END;
