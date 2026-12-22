@@ -97,3 +97,13 @@ script, so the pages work as before. The pages were rebuilt by
 `verify/round103/engine.py` from the settings in `verify/round103/cfg/`, which
 also checks the heading order and that no id was lost or doubled. The
 programs did not change.
+
+On 22 December 2026, five labs took their next versions: GoldbachLab_Claude,
+PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.01, and PerfectNumberLab_Claude
+and PrimeRaceLab_Claude 1.02. Each now opens with a page that says what it is
+for, has a Help page for every working screen, says in each form which numbers
+are allowed, and does its slowest work in far fewer steps. TwinPrimeLab's Number
+Grid gave a wrong expected number of pairs for 1 to 100 (8.5; it is 13.5). They
+were tested in a runner on a PC only and are **not yet Checked on the Virtual
+Calculator in these versions**, so `MathLabs_hpprgm.zip`, the Prime Loader v3r
+and the web pages still hold or describe the earlier ones (`verify/round104/`).
