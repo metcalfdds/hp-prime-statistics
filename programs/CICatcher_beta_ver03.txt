@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// CICATCHER - beta ver02
+// CICATCHER - beta ver03
 // Confidence intervals: "95 % of WHAT?"
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -43,6 +43,12 @@
 //   "New: interval, population, n"; nothing else a user sees
 //   changed, apart from help page 4's last line).
 //
+// beta ver03 (22 Dec 2026): Round 115: THE FOUR-POINT STANDARD.  Under the lines a sentence says what the level
+//   promises ("in the long run about 95 of 100 lines are blue"), and it follows the level.  A picked line says "mean",
+//   "SD" and "proportion" in words; the help says what x-bar, s, p-hat, SE and alpha are.  Help 5 uses the percentage
+//   that was chosen (it always said 90 %).  A new help page names the sources, and the opening page the version.  A
+//   percentage that is not 0 or 100 never reads as 0.0 or 100.0.  With more than 10 lines +1 draws 4 frames, not 9.
+//   The form for n comes back after a refusal.  A key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -548,6 +554,9 @@ END;
 cqPct(pcA, pcB)
 BEGIN
   IF pcB <= 0 THEN RETURN "--"; END;
+  // beta ver03: some but not all, never read as none or all
+  IF pcA > 0 AND pcA / pcB < 0.0005 THEN RETURN "< 0.1"; END;
+  IF pcA < pcB AND pcA / pcB >= 0.9995 THEN RETURN "> 99.9"; END;
   RETURN STRING(ROUND(100 * pcA / pcB, 1), 2, 1);
 END;
 
@@ -1552,7 +1561,7 @@ BEGIN
     END;
     TEXTOUT_P(dhS, G1, 2, 1, 1, cqBLUE, 294);
   ELSE
-    dhS := "caught " + cqCm(STRING(dhH, 2, 0)) + " of " + cqCm(STRING(dhV, 2, 0)) + " (" + cqCm(cqPct(dhH, dhV)) + " %),";
+    dhS := IFTE(cqTol == 1, "", "caught ") + cqCm(STRING(dhH, 2, 0)) + " of " + cqCm(STRING(dhV, 2, 0)) + IFTE(cqTol == 1, " hold it (", " (") + cqCm(cqPct(dhH, dhV)) + " %),";
     TEXTOUT_P(dhS, G1, 2, 1, 1, cqBLUE, 166);
     dhS := "all " + cqCm(STRING(dhT, 2, 0)) + ": " + cqCm(cqPct(dhA, dhT)) + " %";
     TEXTOUT_P(dhS, G1, 172, 1, 1, #000000h, 124);
@@ -1560,7 +1569,7 @@ BEGIN
   // line 2: the promise (magenta, like the slider knob) and the
   // truth with the method (green, like the truth line)
   TEXTOUT_P("target " + cqCm(cqLvS(cqL)) + " %", G1, 2, 14, 1, cqMAG, 86);
-  TEXTOUT_P(cqDesc(), G1, 92, 14, 1, cqGRN, 204);
+  TEXTOUT_P(cqDesc(), G1, 92, 14, 1, cqGRN, 226);
 END;
 
 // Grey impossible zones (proportions), grid lines, tick marks and
@@ -1697,8 +1706,11 @@ BEGIN
   LOCAL pnLim, pnTxt, pnGrw, pnTP, pnTW, pnD;
   LOCAL pnE, pnA, pnZ, pnDD, pnK, pnCF;
   IF cqRowOf(cqSel) == 0 THEN
-    TEXTOUT_P("tap line = its sample, drag edge = level", G1, 2, cqPY, 1, cqFOOT, 316);
-    TEXTOUT_P(cqUD + " = level, " + cqLR + " = pick line, Ent = menu, Esc = quit", G1, 2, cqPY + 12, 1, cqFOOT, 316);
+    // beta ver03: what the level promises, in words
+    IF cqL MOD 10 == 0 THEN pnTxt := STRING(cqL / 10, 2, 0) + " of 100"; ELSE pnTxt := STRING(cqL, 2, 0) + " of 1,000"; END;
+    IF cqTol == 1 THEN pnD := "hold " + STRING(100 * cqTP, 2, 0) + " %"; ELSE pnD := "catch " + IFTE(cqType <= 2, cqMuS, "p"); END;
+    TEXTOUT_P("Promise: in the long run about " + pnTxt + " lines " + pnD + " (blue).", G1, 2, cqPY, 1, #000000h, 316);
+    TEXTOUT_P("Tap a line: its sample.  Drag the right edge: the level.", G1, 2, cqPY + 12, 1, cqFOOT, 316);
     RETURN;
   END;
   pnS := cqSel;
@@ -1772,11 +1784,11 @@ BEGIN
   END;
   // ---- the numbers ----
   IF cqType <= 2 THEN
-    pnTxt := cqXb + " = " + cqCm(cqF(pnE, cqVDec));
-    IF cqType == 2 THEN pnTxt := pnTxt + ", s = " + cqCm(cqF(cqSd(pnS), cqVDec)); END;
+    pnTxt := "mean " + cqCm(cqF(pnE, cqVDec));
+    IF cqType == 2 THEN pnTxt := pnTxt + ", SD " + cqCm(cqF(cqSd(pnS), cqVDec)); END;
   ELSE
     pnK := ROUND(pnE * cqN, 0);                 // how many said yes
-    pnTxt := cqPh + " = " + cqCm(STRING(pnK, 2, 0)) + "/" + cqCm(STRING(cqN, 2, 0)) + " = " + cqCm(cqF(pnE, cqVDec));
+    pnTxt := "proportion " + cqCm(STRING(pnK, 2, 0)) + "/" + cqCm(STRING(cqN, 2, 0)) + " = " + cqCm(cqF(pnE, cqVDec));
   END;
   pnTxt := pnTxt + ": " + cqCm(cqF(pnLim(1), cqVDec)) + " to " + cqCm(cqF(pnLim(2), cqVDec));
   // beta 2l: a tolerance interval's line says how much of the
@@ -1788,7 +1800,7 @@ BEGIN
     IF cqCat(pnS) > cqL THEN
       WHILE ROUND(pnD, pnDD) >= 100 * cqTP AND pnDD < 6 DO pnDD := pnDD + 1; END;
     END;
-    pnTxt := pnTxt + ", holds " + cqCm(cqF(pnD, pnDD)) + " %";
+    pnTxt := pnTxt + ", holds " + IFTE(pnD >= 99.95, "> 99.9", cqCm(cqF(pnD, pnDD))) + " %";
   END;
   IF pnGrw == 0 AND cqTol == 0 THEN
     IF cqCat(pnS) <= cqL THEN
@@ -1852,16 +1864,19 @@ END;
 // of its estimate, and only then does it turn blue or red.
 cqAddAnim()
 BEGIN
-  LOCAL anF;
+  LOCAL anF, anA;
   cqAdd1();
   cqSel := cqHead;                    // the panel shows the new sample
-  FOR anF FROM 1 TO 3 DO
+  // beta ver03: a frame with 50 lines takes about half a second, so with
+  // more than 10 lines there are 3 frames before the verdict, not 8
+  anA := IFTE(cqVis > 10, 1, 0);
+  FOR anF FROM 1 + 2 * anA TO 3 DO
     cqOff := anF - 3;                  // -2, -1, 0 pixels
     cqGrow := 0;
     cqDraw();
     cqPause(40);
   END;
-  FOR anF FROM 1 TO 5 DO
+  FOR anF FROM 1 + 2 * anA TO 5 STEP 1 + anA DO
     cqGrow := anF / 5;
     cqDraw();
     cqPause(40);
@@ -2016,21 +2031,25 @@ BEGIN
   LOCAL nkN, nkLo, nkH, nkOK, nkM;
   nkN := cqN;
   IF cqType <= 2 THEN nkLo := 2; ELSE nkLo := 5; END;
-  nkH := "Whole number, " + cqCm(STRING(nkLo, 2, 0)) + " to 100; starts a fresh run";
+  nkH := "Whole, " + cqCm(STRING(nkLo, 2, 0)) + " to 100; a fresh run starts";
   // beta 2e: {nkN,[0]}: a number only (a typed list is refused by the
   // form itself)
-  nkOK := INPUT({{nkN,[0]}}, "Sample size", {"n:"}, {nkH});
-  IF nkOK == 1 THEN
+  // beta ver03: after a refusal the form comes back
+  nkM := "?";
+  WHILE DIM(nkM) > 0 DO
+    nkOK := INPUT({{nkN,[0]}}, "Sample size", {"n:"}, {nkH});
+    IF nkOK == 0 THEN RETURN; END;
+    nkM := "";
     IF FP(nkN) <> 0 OR nkN < nkLo OR nkN > 100 THEN
-      MSGBOX("n must be a whole number from " + cqCm(STRING(nkLo, 2, 0)) + " to 100.");
-      RETURN;
+      nkM := "n must be a whole number from " + cqCm(STRING(nkLo, 2, 0)) + " to 100.";
+    ELSE
+      // beta 2e: a larger n narrows the window; refused where sigma/sqrt(n)
+      // would get too small for 12 digits (cqBadMsg)
+      IF cqType <= 2 THEN nkM := cqBadMsg(cqMu, cqSg, nkN); END;
     END;
-    // beta 2e: a larger n narrows the window; refused where sigma/sqrt(n)
-    // would get too small for 12 digits (cqBadMsg)
-    IF cqType <= 2 THEN
-      nkM := cqBadMsg(cqMu, cqSg, nkN);
-      IF DIM(nkM) > 0 THEN MSGBOX(nkM + " n did not change."); RETURN; END;
-    END;
+    IF DIM(nkM) > 0 THEN MSGBOX(nkM + "  n did not change."); cqDrain(); END;
+  END;
+  IF nkOK == 1 THEN
     IF nkN <> cqN THEN
       cqN := nkN;
       IF cqType <= 2 THEN cqNm := nkN; ELSE cqNp := nkN; END;
@@ -2091,17 +2110,17 @@ BEGIN
   suL3 := "n:";
   suL4 := "Level:";
   suH2 := "The true SD, above 0, at most 1,000";
-  suH4 := "0.95 (or 95 for 95 %), from 0.50 to 0.999";
+  suH4 := "0.50 to 0.999 (or 95 for 95 %)";
   IF suTy <= 2 THEN
     suTr := cqMu; suNn := cqNm;
     suL1 := cqMuS + ":";
     suH1 := "The true mean, -10,000 to 10,000";
-    suH3 := "Sample size, a whole number 2 to 100";
+    suH3 := "Sample size, a whole number, 2 to 100";
   ELSE
     suTr := cqP; suNn := cqNp;
     suL1 := "p:";
     suH1 := "The true proportion, 0.01 to 0.99";
-    suH3 := "Sample size, a whole number 5 to 100";
+    suH3 := "Sample size, a whole number, 5 to 100";
   END;
   suGo := 1;
   WHILE suGo == 1 DO
@@ -2192,17 +2211,17 @@ BEGIN
   RETURN "exact: OFF (BINOMIAL_CDF failed its check)";
 END;
 
-// Seven pages (beta 2l; six in beta 2, five in beta 1); any key or
+// Eight pages (beta ver03; seven in beta 2l); any key or
 // tap turns the page, Esc leaves.
 cqHelp()
 BEGIN
   LOCAL hpK, hpN, hpF, hpB, hpG, hpM;
-  LOCAL hpR, hpY;
+  LOCAL hpR, hpY, hpP;
   hpN := #000000h; hpB := cqBLUE; hpG := cqGRAY;
   hpM := cqMAG; hpR := cqRED; hpY := cqGRN;
   hpF := "any key or tap = next page, Esc = done";
 
-  hpK := cqPage("CICatcher help 1/7: 95 % of WHAT?", {"Each line is the interval from ONE sample.",
+  hpK := cqPage("CICatcher help 1/8: 95 % of WHAT?", {"Each line is the interval from ONE sample.",
     "The green line is the truth (" + cqMuS + " or p): the method never sees it. A",
     "blue line caught it (the interval contains it); a red line missed it.",
     "",
@@ -2218,11 +2237,11 @@ BEGIN
     {hpN, hpY, hpY, hpM, hpM, hpM, hpM, hpM, hpR, hpR, hpR, hpR, hpR}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
-  hpK := cqPage("CICatcher help 2/7: Level and width; z and t", {"Drag the right edge (or " + cqUD + "): a higher level uses a bigger critical",
+  hpK := cqPage("CICatcher help 2/8: Level and width; z and t", {"Drag the right edge (or " + cqUD + "): a higher level uses a bigger critical",
     "value, so EVERY line grows, red lines turn blue and the",
     "proportion caught rises. 99 % catches more, but its longer lines",
     "give a less precise answer.",
-    "",
+    (cqXb + ": the sample's mean.  s: its SD.  " + cqSgS + ": the population's SD."),
     "z: " + cqXb + " " + CHAR(177) + " z " + cqTms + " " + cqSgS + "/" + CHAR(8730) + "(n) uses the TRUE " + cqSgS + ", so every z line has the",
     "same length.",
     "t: " + cqXb + " " + CHAR(177) + " t " + cqTms + " s/" + CHAR(8730) + "(n) uses the sample's s.",
@@ -2232,10 +2251,11 @@ BEGIN
     "z with s at n = 10 would catch only 91.8 %.",
     "",
     cqEngS()},
-    {hpM, hpM, hpM, hpM, hpB, hpB, hpB, hpB, hpB, hpB, hpB, hpR, hpG, hpG}, hpF);
+    {hpM, hpM, hpM, hpM, hpN, hpB, hpB, hpB, hpB, hpB, hpB, hpR, hpG, hpG}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
-  hpK := cqPage("CICatcher help 3/7: Wald and Wilson", {"Wald: " + cqPh + " " + CHAR(177) + " z " + cqTms + " " + CHAR(8730) + "(" + cqPh + "(1 - " + cqPh + ")/n), the textbook interval. Center and",
+  hpK := cqPage("CICatcher help 3/8: Wald and Wilson", {(cqPh + ": the sample's proportion of yes.  SE: the standard error."),
+    "Wald: " + cqPh + " " + CHAR(177) + " z " + cqTms + " " + CHAR(8730) + "(" + cqPh + "(1 - " + cqPh + ")/n), the textbook interval. Center and",
     "width both come from " + cqPh + ", which fails when n " + cqTms + " p is small:",
     "at p = 0.10, n = 20 Wald catches only 87.6 % (exact binomial; it",
     "claims 95 %).",
@@ -2248,14 +2268,14 @@ BEGIN
     "n = 100 it reaches 93.2 %.",
     "Gray on the axis: impossible values (below 0, above 1). Only",
     "Wald lines can reach them."},
-    {hpN, hpN, hpR, hpR, hpR, hpR, hpB, hpB, hpB, hpN, hpN, hpG, hpG}, hpF);
+    {hpM, hpN, hpN, hpR, hpR, hpR, hpR, hpB, hpB, hpB, hpN, hpN, hpG, hpG}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
   // beta 2: why the exact interval is conservative (every number
   // checked by exact binomial sums in verify_CICatcher_beta2.py)
-  hpK := cqPage("CICatcher help 4/7: Exact intervals", {"Exact (Clopper-Pearson) uses no normal curve:",
+  hpK := cqPage("CICatcher help 4/8: Exact intervals", {"Exact (Clopper-Pearson) uses no normal curve:",
     "it keeps every p for which your count is not in either " + CHAR(945) + "/2 tail of",
-    "Binomial(n, p).",
+    ("Binomial(n, p).  " + CHAR(945) + " = 1 - the level: 0.05 at 95 %."),
     "A count has only n + 1 possible values, so no interval can catch",
     "exactly 95 % at every p.",
     "Exact makes sure it is NEVER LESS: at n = 20 its worst case over",
@@ -2271,24 +2291,26 @@ BEGIN
 
   // beta 2l: the tolerance interval (k at n = 10, 95 %, 90 % of the
   // population is checked in verify_CICatcher_beta2l.py)
-  hpK := cqPage("CICatcher help 5/7: Tolerance intervals", {"A confidence interval is about a mean.  A tolerance interval is",
+  hpP := "90 %";
+  IF cqTol == 1 THEN hpP := STRING(100 * cqTP, 2, 0) + " %"; END;
+  hpK := cqPage("CICatcher help 5/8: Tolerance intervals", {"A confidence interval is about a mean.  A tolerance interval is",
     "about single values: " + cqXb + " " + CHAR(177) + " k s is made to hold at least 90 % (or",
     "95 %, or 99 %) of the whole population.",
     "",
-    "The green band is the middle 90 % of the population.  A blue",
-    "line holds at least 90 % of the population; a red line holds less.",
+    ("The green band is the middle " + hpP + " of the population.  A blue"),
+    ("line holds at least " + hpP + " of the population; a red line holds less."),
     "Tap a line: the panel says how much of the population it holds.",
     "",
     "The level is the proportion of samples whose line holds its",
-    "90 %: the 'all' rate at the top settles near it.",
-    "k is larger than z = 1.645 because " + cqXb + " and s are estimates: at",
+    (hpP + ": the 'all' rate at the top settles near it."),
+    "For 90 %, k is above z = 1.645, because " + cqXb + " and s are estimates: at",
     "n = 10 and 95 %, k = 2.856.  k is worked out exactly here;",
     "printed tables often give an approximation that differs in the",
     "third digit."},
     {hpN, hpN, hpN, hpN, hpY, hpB, hpB, hpN, hpM, hpM, hpN, hpN, hpG, hpG}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
-  hpK := cqPage("CICatcher help 6/7: A criminal-justice example", {
+  hpK := cqPage("CICatcher help 6/8: A criminal-justice example", {
     "A city asks n = 100 residents: 'Are you afraid",
     "to walk alone at night?' 38 say yes, so",
     cqPh + " = 0.38 and the 95 % Wald interval is",
@@ -2306,7 +2328,7 @@ BEGIN
     {hpN, hpN, hpB, hpB, hpB, hpN, hpY, hpY, hpY, hpR, hpR, hpR, hpN, hpM}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
-  hpK := cqPage("CICatcher help 7/7: Keys and touch", {
+  hpK := cqPage("CICatcher help 7/8: Keys and touch", {
     "+1 = one new sample, animated: its values,",
     "its estimate, then its interval (key: -)",
     "+10, +50 = more samples at once (+10 key: +)",
@@ -2322,6 +2344,25 @@ BEGIN
     "Home after quitting: CQ_TOTAL, CQ_HITS and",
     "CQ_COVER (the 'all' rate)."},
     {hpN, hpN, hpN, hpN, hpM, hpM, hpB, hpB, hpB, hpN, hpN, hpN, hpG, hpG},
+    hpF);
+  IF hpK == 4 THEN RETURN; END;
+
+  // beta ver03: where the methods come from
+  hpK := cqPage("CICatcher help 8/8: Where the methods come from", {
+    "t: Student (1908), The probable error of a mean,",
+    "Biometrika 6.",
+    "Wilson (1927), Probable inference, the law of succession, and",
+    "statistical inference, J. American Statistical Association 22.",
+    "Exact: Clopper and Pearson (1934), Biometrika 26.",
+    "Tolerance: Wald and Wolfowitz (1946), Annals of Mathematical",
+    "Statistics 17; first guess for k from Howe (1969), J. American",
+    "Statistical Association 64.",
+    "Wald: the usual textbook interval, named for Abraham Wald.",
+    "",
+    "Written new for the HP Prime by Roger D. Metcalf, 2026,",
+    "with Claude (Anthropic).",
+    "A teaching aid; not validated for forensic use."},
+    {hpB, hpB, hpB, hpB, hpB, hpB, hpB, hpB, hpB, hpN, hpN, hpN, hpR},
     "any key or tap = back");
 END;
 
@@ -2355,7 +2396,8 @@ cqWelcome()
 BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, cqORNG, cqLORN);
-  TEXTOUT_P("CICatcher", G1, 14, 10, 4, cqBLUE);
+  TEXTOUT_P("CICatcher", G1, 14, 10, 4, cqBLUE, 220);
+  TEXTOUT_P("beta ver03", G1, 246, 14, 1, cqGRAY, 64);
   TEXTOUT_P("95 % confidence: 95 % of WHAT?", G1, 14, 44, 2, cqMAG, 296);
   TEXTOUT_P("Take many samples from a population", G1, 14, 66, 2, #000000h, 296);
   TEXTOUT_P("you know.  Each sample gives one", G1, 14, 82, 2, #000000h, 296);
@@ -2363,7 +2405,7 @@ BEGIN
   TEXTOUT_P("truth, red if it misses.", G1, 14, 114, 2, cqRED, 296);
   TEXTOUT_P("The level promises a long-run catch", G1, 14, 136, 2, cqGRN, 296);
   TEXTOUT_P("rate.  Count, and see if it is kept.", G1, 14, 152, 2, cqGRN, 296);
-  TEXTOUT_P("Drag the right edge to change the level;", G1, 14, 176, 1, cqGRAY, 296);
+  TEXTOUT_P("First tap +50.  Drag the right edge to change the level;", G1, 14, 176, 1, cqGRAY, 296);
   TEXTOUT_P("tap a line to see the sample behind it.", G1, 14, 189, 1, cqGRAY, 296);
   TEXTOUT_P("Any key or tap to set up", G1, 14, 212, 2, cqFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
@@ -2422,13 +2464,17 @@ END;
 cqLoop()
 BEGIN
   LOCAL lpK, lpM, lpM1, lpGo, lpX, lpY;
-  LOCAL lpA;
-  lpGo := 1;
+  LOCAL lpA, lpNew, lpL, lpS;
+  lpGo := 1; lpNew := 1;
   REPEAT lpK := GETKEY; UNTIL lpK == -1;
   cqDrain();
   WHILE lpGo == 1 DO
-    cqCasPanel();          // beta 2: the CAS, on events only (see there)
-    cqDraw();
+    // beta ver03: drawn only when something changed
+    IF lpNew == 1 THEN
+      cqCasPanel();        // beta 2: the CAS, on events only (see there)
+      cqDraw();
+    END;
+    lpNew := 1; lpL := cqL; lpS := cqSel;
     REPEAT
       lpK := GETKEY;
       lpM := MOUSE;
@@ -2452,6 +2498,7 @@ BEGIN
           ELSE
             IF lpY >= cqPY - 1 THEN cqSel := 0; END;   // a tap on the panel closes it
             cqDrain();
+            lpNew := IFTE(cqSel <> lpS, 1, 0);
           END;
         END;
       END;
@@ -2465,6 +2512,7 @@ BEGIN
       IF lpK == 12 THEN cqStepLevel(-1); END;          // Down  = level down
       IF lpK == 7 THEN cqStepSel(-1); END;             // Left  = newer line
       IF lpK == 8 THEN cqStepSel(1); END;              // Right = older line
+      IF lpA == 0 AND cqL == lpL AND cqSel == lpS THEN lpNew := 0; END;
     END;
     IF lpA == 1 THEN cqAddAnim(); END;
     IF lpA == 2 THEN cqAddFast(10); END;

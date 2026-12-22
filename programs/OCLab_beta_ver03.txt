@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// OCLAB - beta ver02
+// OCLAB - beta ver03
 // Operating characteristic (OC) curves and power curves:
 //   for a test of a mean (z or t) and for a sampling plan,
 //   one curve for each sample size, with a marker to drag
@@ -19,10 +19,10 @@
 //   for legal purposes.
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
-//   version has run in the PC harness (ppl_run_v3e) and on the
-//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
-//   verify_OCLab_beta_ver01.py checks every probability against
-//   SciPy and against the values printed in HP's own manuals.
+//   version has run in a simulation on a PC; an earlier one also ran
+//   on the HP Prime Virtual Calculator.  Not yet on a G1 or a G2.
+//   verify/standard/tests/test_OCLab.py checks it; the first version
+//   was checked against the values printed in HP's own manuals.
 //
 // Run OCLab() from the Program Catalog.  The list OC_PA holds, for
 //   each curve, the chance of NOT rejecting H0 (or of accepting
@@ -63,6 +63,14 @@
 //   area: "report both".  So the Tails page gives every area side
 //   by side, and the chart's own numbers give the chance of not
 //   rejecting and the chance of rejecting together.
+// beta ver03 (22 Dec 2026): Round 115: THE FOUR-POINT STANDARD.  The Power (or OC) key draws the curves again from the
+//   kept heights; it worked them all out again (7.7 s for the t-test).  The points of a curve stand where that curve
+//   falls, so a large n beside a small one is no longer drawn too wide, and a small lot's curve ends at the chart's
+//   edge.  A typed marker is kept as typed; it was rounded to a pixel's worth.  H0 is named as the null hypothesis on
+//   the opening page and on help page 1, and the Tails page says what z crit and t crit are.  "Working" shows from the
+//   start of every wait.  Find n: the t-test needs the same n "or more" (n = 5 beside 2, for instance).  A curve or a
+//   plan that takes the place of another is named.  Help opens at the page about the screen, from Tails, Find n and
+//   Find too (Right).  The forms give their limits and come back after a refusal.  A key without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -76,6 +84,7 @@
 // ============================================================
 
 EXPORT OC_PA;
+ocHelp(hpP);      // it stands after the pages that open it
 
 // ---- what is being studied ----
 LOCAL ocMode, ocM0, ocSD, ocKn, ocAl, ocSide;
@@ -299,6 +308,13 @@ ocAfter()
 BEGIN
   REPEAT UNTIL GETKEY == -1;
   ocDrain();
+END;
+
+// beta ver03: a message box, then the key buffer and the finger emptied.
+ocMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  ocAfter();
 END;
 
 // Holds a page until a key or a tap: drain, wait, drain.  Returns
@@ -755,6 +771,22 @@ BEGIN
   RETURN 0;
 END;
 
+// beta ver03: a typed value is kept as typed, up to six decimals; in a
+// lot it goes to the nearest whole number of defective items.
+ocPutMk(puV)
+BEGIN
+  ocMk := MAX(ocX0, MIN(ocX1, ROUND(puV, MAX(ocMd, 6))));
+  IF ocMode == 2 AND ocLot > 0 THEN ocMk := MIN(FLOOR(ocX1 * ocLot + 0.000001), ROUND(ocMk * ocLot, 0)) / ocLot; END;
+END;
+
+// beta ver03: the marker as text, with miK decimals, or with more when
+// it was typed with more.
+ocMkS(miV, miK)
+BEGIN
+  WHILE miK < 6 AND ABS(ROUND(miV, miK) - miV) > 0.0000000001 DO miK := miK + 1; END;
+  RETURN ocF(miV, miK);
+END;
+
 // One press of the Left or the Right key.  In a lot the marker
 // moves by a whole number of defective items, and by one at least.
 ocArrow(arD)
@@ -801,9 +833,18 @@ BEGIN
   END;
 END;
 
+// beta ver03: the box that says what the wait is for.
+ocBusy(buT)
+BEGIN
+  RECT_P(G0, 40, 98, 194, 120, ocORNG, ocLORN);
+  TEXTOUT_P(buT, G0, 48, 104, 1, ocBLK, 140);
+END;
+
 // Everything that follows a change of the numbers.
 ocChanged()
 BEGIN
+  // beta ver03: said at once, because a big lot takes seconds here
+  IF ocMode == 2 AND ocLot > 0 THEN ocBusy("Working: the chart"); END;
   ocPrep();
   ocAuto();
 END;
@@ -942,31 +983,47 @@ BEGIN
   END;
 END;
 
-// Works out every curve at 33 points across the window.  A
-// two-sided test's curve is the same on both sides of H0's mean,
-// so half of it is worked out and mirrored.  The t-test and the
-// lot take a moment on a calculator, so the screen says which
-// curve is being worked on.
+// Works out every curve at 33 points.  A two-sided test's curve is the
+// same on both sides of H0's mean, so half of it is worked out and
+// mirrored.  beta ver03: the first and the last point stand at the ends
+// of the window and the other 31 between buL and buH, where this curve
+// falls: outside of them it is within about 0.0001 of 0 or of 1.  For a
+// test that is (crit + 4) standard errors on each side of H0's mean (crit
+// a few times larger for a t with few df), and
+// for a plan the count of defectives (c + 1), give or take 4 times its
+// square root and 4 more, over n.
 ocBuild()
 BEGIN
-  LOCAL buK, buI, buX, buO, buN, buS;
+  LOCAL buK, buI, buX, buO, buN, buL;
+  LOCAL buH, buC;
   buN := ocCount();
-  buS := 0;
-  IF ocMode == 1 AND ocKn == 0 THEN buS := 1; END;
-  IF ocMode == 2 AND ocLot > 0 THEN buS := 1; END;
   FOR buK FROM 1 TO buN DO
-    IF buS == 1 THEN
-      RECT_P(G0, 40, 98, 194, 120, ocORNG, ocLORN);
-      TEXTOUT_P("Working: curve " + ocF(buK, 0) + " of " + ocF(buN, 0), G0, 48, 104, 1, ocBLK, 140);
+    ocBusy("Working: curve " + ocF(buK, 0) + " of " + ocF(buN, 0));
+    IF ocMode == 1 THEN
+      buC := ocZc;
+      // a t's own s can be several times too large, the more so the
+      // fewer the df: up to about 1 + 3 / sqrt(df) times
+      IF ocKn == 0 THEN buC := ocTc(buK) * (1 + 3 / SQRT(ocNs(buK) - 1)); END;
+      buC := MIN(ocW, (buC + 4) * ocSD / SQRT(ocNs(buK)));
+      buL := ocM0 - buC; buH := ocM0 + buC;
+    ELSE
+      buC := ocPc(buK) + 1;
+      buL := MAX(ocX0, (buC - 4 * SQRT(buC) - 4) / ocPn(buK));
+      buH := MIN(ocX1, (buC + 4 * SQRT(buC) + 4) / ocPn(buK));
+      IF buH <= buL THEN buL := ocX0; buH := ocX1; END;
     END;
     buO := (buK - 1) * 33;
     FOR buI FROM 0 TO 32 DO
+      buX := buL + (buH - buL) * (buI - 1) / 30;
+      IF buI == 0 THEN buX := ocX0; END;
+      IF buI == 32 THEN buX := ocX1; END;
       IF ocMode == 1 AND ocSide == 1 AND buI > 16 THEN
         ocCY(buO + buI + 1) := ocCY(buO + 33 - buI);
         ocCR(buO + buI + 1) := ocCR(buO + 33 - buI);
-        ocCX(buO + buI + 1) := ocX0 + (ocX1 - ocX0) * buI / 32;
+        ocCX(buO + buI + 1) := buX;
       ELSE
-        buX := ocX0 + (ocX1 - ocX0) * buI / 32;
+        // a lot holds whole items: the last one that the chart shows
+        IF ocMode == 2 AND ocLot > 0 THEN buX := MIN(buX, FLOOR(ocX1 * ocLot + 0.000001) / ocLot); END;
         ocEval(buK, buX);
         ocCX(buO + buI + 1) := ocXu;
         ocCY(buO + buI + 1) := ocAc;
@@ -1006,9 +1063,9 @@ BEGIN
   // ---- where the marker is ----
   TEXTOUT_P("At the marker,", G1, 206, 40, 1, ocGRAY, 112);
   IF ocMode == 1 THEN
-    dwS := "μ = " + ocF(ocMk, ocMd);
+    dwS := "μ = " + ocMkS(ocMk, ocMd);
   ELSE
-    dwS := "p = " + ocF(ocXu, MAX(ocMd, 3));
+    dwS := "p = " + ocMkS(ocXu, MAX(ocMd, 3));
   END;
   // a long value goes in the smaller font, so that it is never cut
   IF DIM(dwS) <= 13 THEN
@@ -1088,6 +1145,26 @@ BEGIN
   RETURN ocWaitAny();
 END;
 
+// beta ver03: the same for a page with a help page of its own, peP:
+// Right opens it, and then the page comes back.
+ocPgHelp(peS, peP)
+BEGIN
+  LOCAL phK;
+  TEXTOUT_P(peS, G1, 12, 220, 1, ocFOOT, 296);
+  phK := 8;
+  WHILE phK == 8 DO
+    BLIT_P(G0, 0, 0, G1);
+    phK := ocWaitAny();
+    IF phK == 8 THEN
+      DIMGROB_P(G3, 320, 240, ocWHT);
+      BLIT_P(G3, 0, 0, G1);
+      ocHelp(peP);
+      BLIT_P(G1, 0, 0, G3);
+    END;
+  END;
+  RETURN phK;
+END;
+
 
 // ------------------------------------------------------------
 // THE TAILS PAGE: every area side by side, for every curve
@@ -1105,16 +1182,16 @@ BEGIN
   LOCAL tlS, tlX, tlW, tlP, tlQ, tlR;
   DIMGROB_P(G1, 320, 240, ocWHT);
   IF ocMode == 1 THEN
-    tlS := "Both tails at μ = " + ocF(ocMk, ocMd);
+    tlS := "Both tails at μ = " + ocMkS(ocMk, ocMd);
   ELSE
     ocEval(1, ocMk);
-    tlS := "Accept and reject at p = " + ocF(ocXu, MAX(ocMd, 3));
+    tlS := "Accept and reject at p = " + ocMkS(ocXu, MAX(ocMd, 3));
   END;
   TEXTOUT_P(tlS, G1, 6, 2, 2, ocBLUE, 310);
   TEXTOUT_P(ocSummary(), G1, 6, 17, 1, ocGRAY, 310);
   // ---- the heads of the columns: what each area is, and what it does ----
   IF ocMode == 1 THEN
-    TEXTOUT_P("A " + ocSideS() + " " + ocKindS() + ".  Each row is one sample size.", G1, 6, 29, 1, ocGRAY, 310);
+    TEXTOUT_P(IFTE(ocSide == 2, "An ", "A ") + ocSideS() + " " + ocKindS() + ".  Each row is one sample size.", G1, 6, 29, 1, ocGRAY, 310);
     IF ocSide == 1 THEN
       TEXTOUT_P("lower tail", G1, 110, 43, 1, ocBLK, 66);
       TEXTOUT_P("reject H₀", G1, 110, 55, 1, ocRED, 66);
@@ -1188,13 +1265,16 @@ BEGIN
     LINE_P(G1, 310, tlY + 13, 310, tlY + 20, ocGRAY);
   END;
   IF ocMode == 1 THEN
-    TEXTOUT_P("In every row the areas add up to 1.  Red = reject H₀.", G1, 6, 198, 1, ocBLK, 310);
+    TEXTOUT_P("In every row the areas add up to 1.  Red = reject H₀.", G1, 6, 196, 1, ocBLK, 310);
   ELSE
     TEXTOUT_P("In every row the two areas add up to 1.  Red = reject.", G1, 6, 198, 1, ocBLK, 310);
   END;
-  TEXTOUT_P("Any key or tap = back to the chart", G1, 6, 222, 1, ocFOOT, 310);
-  BLIT_P(G0, 0, 0, G1);
-  RETURN ocWaitAny();
+  IF ocMode == 1 THEN
+    tlS := IFTE(ocKn == 1, "z", "t");
+    tlS := tlS + " crit: H₀ is rejected when " + tlS + IFTE(ocSide == 1, " is farther from 0 than this.", IFTE(ocSide == 2, " is above this.", " is below minus this."));
+    TEXTOUT_P(tlS, G1, 6, 208, 1, ocGRAY, 310);
+  END;
+  RETURN ocPgHelp("Right = help on this page; tap or any other key = back", 5);
 END;
 
 
@@ -1208,34 +1288,36 @@ END;
 // ---- the numbers of the test ----
 ocSetNum()
 BEGIN
+  LOCAL snEr, snGo;
   LOCAL snM, snS, snA, snOK, snL, snH;
   snM := ocM0; snS := ocSD; snA := ocAl;
   snL := "σ (known):";
-  snH := "The known standard deviation: 0.0001 to 1,000";
+  snH := "The known SD: 0.0001 to 1,000";
   IF ocKn == 0 THEN
     snL := "s (sample SD):";
-    snH := "The sample's standard deviation: up to 1,000";
+    snH := "From the sample: 0.0001 to 1,000";
   END;
-  snOK := INPUT({{snM,[0]},{snS,[0]},{snA,[0]}}, "Test of a mean",
-    {"μ₀ (H₀ mean):", snL, "α:"},
-    {"The mean under H₀: from −10,000 to 10,000", snH, "From 0.001 to 0.2; 0.05 is usual"});
-  ocAfter();
-  IF snOK <> 1 THEN RETURN 0; END;
-  IF snM < -10000 OR snM > 10000 THEN
-    MSGBOX("The mean under H₀ must be from −10,000 to 10,000, so nothing was changed.");
-    ocAfter(); RETURN 0;
-  END;
-  IF snS < 0.0001 OR snS > 1000 THEN
-    MSGBOX("The standard deviation must be from 0.0001 to 1,000, so nothing was changed.");
-    ocAfter(); RETURN 0;
-  END;
-  IF snS < ABS(snM) / 1000000 THEN
-    MSGBOX("That standard deviation is too small beside a mean of " + ocT(snM) + " for the calculator's 12 digits, so nothing was changed.");
-    ocAfter(); RETURN 0;
-  END;
-  IF snA < 0.001 OR snA > 0.2 THEN
-    MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual), so nothing was changed.");
-    ocAfter(); RETURN 0;
+  snGo := 0;
+  WHILE snGo == 0 DO
+    snOK := INPUT({{snM,[0]},{snS,[0]},{snA,[0]}}, "Test of a mean",
+      {"μ₀ (H₀ mean):", snL, "α:"},
+      {"If H₀ is true: −10,000 to 10,000", snH, "From 0.001 to 0.2; 0.05 is usual"});
+    ocAfter();
+    IF snOK == 0 THEN RETURN 0; END;
+    snEr := "";
+    IF DIM(snEr) == 0 AND (snM < -10000 OR snM > 10000) THEN
+      snEr := "The mean under H₀ must be from −10,000 to 10,000, so nothing was changed.";
+    END;
+    IF DIM(snEr) == 0 AND (snS < 0.0001 OR snS > 1000) THEN
+      snEr := "The standard deviation must be from 0.0001 to 1,000, so nothing was changed.";
+    END;
+    IF DIM(snEr) == 0 AND (snS < ABS(snM) / 1000000) THEN
+      snEr := "That standard deviation is too small beside a mean of " + ocT(snM) + " for the calculator's 12 digits, so nothing was changed.";
+    END;
+    IF DIM(snEr) == 0 AND (snA < 0.001 OR snA > 0.2) THEN
+      snEr := "α must be from 0.001 to 0.2 (0.05 is usual), so nothing was changed.";
+    END;
+    IF DIM(snEr) > 0 THEN ocMsg(snEr); ELSE snGo := 1; END;
   END;
   ocM0 := snM; ocSD := snS; ocAl := snA;
   ocChanged();
@@ -1271,7 +1353,7 @@ END;
 // ---- one lot, or an endless process ----
 ocSetLot()
 BEGIN
-  LOCAL slI, slN, slOK, slK;
+  LOCAL slI, slN, slOK, slK, slE;
   slI := 0;
   CHOOSE(slI, "Where do the items come from?", {"One lot of N items (type A)", "An endless process (type B)"});
   ocAfter();
@@ -1283,18 +1365,17 @@ BEGIN
   END;
   slN := ocLot;
   IF slN == 0 THEN slN := 1000; END;
-  slOK := INPUT({{slN,[0]}}, "The lot", {"Lot size N:"}, {"A whole number from 2 to 1,000,000"});
-  ocAfter();
-  IF slOK <> 1 THEN RETURN 0; END;
-  IF slN < 2 OR slN > 1000000 OR FP(slN) <> 0 THEN
-    MSGBOX("The lot size must be a whole number from 2 to 1,000,000, so nothing was changed.");
-    ocAfter(); RETURN 0;
-  END;
-  FOR slK FROM 1 TO SIZE(ocPn) DO
-    IF ocPn(slK) > slN THEN
-      MSGBOX("A lot of " + ocF(slN, 0) + " is smaller than the sample of " + ocF(ocPn(slK), 0) + " in one of the plans, so nothing was changed.");
-      ocAfter(); RETURN 0;
+  slE := "?";
+  WHILE DIM(slE) > 0 DO
+    slOK := INPUT({{slN,[0]}}, "The lot", {"Lot size N:"}, {"A whole number from 2 to 1,000,000"});
+    ocAfter();
+    IF slOK == 0 THEN RETURN 0; END;
+    slE := "";
+    FOR slK FROM 1 TO SIZE(ocPn) DO
+      IF ocPn(slK) > slN THEN slE := "A lot of " + ocT(slN) + " is smaller than the sample of " + ocF(ocPn(slK), 0) + " in one of the plans, so nothing was changed."; END;
     END;
+    IF slN < 2 OR slN > 1000000 OR FP(slN) <> 0 THEN slE := "The lot size must be a whole number from 2 to 1,000,000, so nothing was changed."; END;
+    IF DIM(slE) > 0 THEN ocMsg(slE); END;
   END;
   ocLot := slN;
   ocChanged();
@@ -1319,30 +1400,28 @@ END;
 ocSizes()
 BEGIN
   LOCAL szA, szB, szC, szD, szE, szOK;
-  LOCAL szL, szN, szK, szV, szH;
+  LOCAL szL, szN, szK, szV, szH, szE1;
   szL := CONCAT(ocNs, {0, 0, 0, 0, 0});
   szA := szL(1); szB := szL(2); szC := szL(3); szD := szL(4); szE := szL(5);
-  szH := "A whole number from 2 to 10,000; 0 = no curve";
-  szOK := INPUT({{szA,[0]},{szB,[0]},{szC,[0]},{szD,[0]},{szE,[0]}}, "Sample sizes, one per curve",
-    {"n, curve 1:", "n, curve 2:", "n, curve 3:", "n, curve 4:", "n, curve 5:"},
-    {szH, szH, szH, szH, szH});
-  ocAfter();
-  IF szOK <> 1 THEN RETURN 0; END;
-  szL := {szA, szB, szC, szD, szE};
-  szN := {};
-  FOR szK FROM 1 TO 5 DO
-    szV := szL(szK);
-    IF szV <> 0 THEN
-      IF szV < 2 OR szV > 10000 OR FP(szV) <> 0 THEN
-        MSGBOX("Each sample size must be a whole number from 2 to 10,000, or 0 to leave its curve out, so nothing was changed.");
-        ocAfter(); RETURN 0;
+  szH := "From 2 to 10,000; 0 = no curve";
+  szE1 := "?";
+  WHILE DIM(szE1) > 0 DO
+    szOK := INPUT({{szA,[0]},{szB,[0]},{szC,[0]},{szD,[0]},{szE,[0]}}, "Sample sizes, one per curve",
+      {"n, curve 1:", "n, curve 2:", "n, curve 3:", "n, curve 4:", "n, curve 5:"},
+      {szH, szH, szH, szH, szH});
+    ocAfter();
+    IF szOK == 0 THEN RETURN 0; END;
+    szL := {szA, szB, szC, szD, szE};
+    szN := {}; szE1 := "";
+    FOR szK FROM 1 TO 5 DO
+      szV := szL(szK);
+      IF szV <> 0 THEN
+        IF szV < 2 OR szV > 10000 OR FP(szV) <> 0 THEN szE1 := "Each sample size must be a whole number from 2 to 10,000, or 0 to leave its curve out, so nothing was changed."; END;
+        szN := CONCAT(szN, {szV});
       END;
-      szN := CONCAT(szN, {szV});
     END;
-  END;
-  IF SIZE(szN) == 0 THEN
-    MSGBOX("The chart needs at least one sample size, so nothing was changed.");
-    ocAfter(); RETURN 0;
+    IF SIZE(szN) == 0 THEN szE1 := "The chart needs at least one sample size, so nothing was changed."; END;
+    IF DIM(szE1) > 0 THEN ocMsg(szE1); END;
   END;
   ocNs := szN;
   ocChanged();
@@ -1354,42 +1433,34 @@ ocPlans()
 BEGIN
   LOCAL plA, plB, plC, plD, plE, plF;
   LOCAL plOK, plL, plM, plK, plN, plV;
-  LOCAL plH, plG, plW;
+  LOCAL plH, plG, plW, plX;
   plL := CONCAT(ocPn, {0, 0, 0});
   plM := CONCAT(ocPc, {0, 0, 0});
   plA := plL(1); plB := plM(1); plC := plL(2); plD := plM(2); plE := plL(3); plF := plM(3);
-  plH := "Sample size, from 1 to 2,000; 0 = no plan";
-  plG := "Accept the lot with c or fewer defectives";
-  plOK := INPUT({{plA,[0]},{plB,[0]},{plC,[0]},{plD,[0]},{plE,[0]},{plF,[0]}}, "Sampling plans",
-    {"n, plan 1:", "c, plan 1:", "n, plan 2:", "c, plan 2:", "n, plan 3:", "c, plan 3:"},
-    {plH, plG, plH, plG, plH, plG});
-  ocAfter();
-  IF plOK <> 1 THEN RETURN 0; END;
-  plL := {plA, plC, plE};
-  plM := {plB, plD, plF};
-  plN := {}; plW := {};
-  FOR plK FROM 1 TO 3 DO
-    plV := plL(plK);
-    IF plV <> 0 THEN
-      IF plV < 1 OR plV > 2000 OR FP(plV) <> 0 THEN
-        MSGBOX("Each sample size n must be a whole number from 1 to 2,000, or 0 to leave its plan out, so nothing was changed.");
-        ocAfter(); RETURN 0;
+  plH := "From 1 to 2,000; 0 = no plan";
+  plG := "0 to (n − 1): accept with c or fewer";
+  plX := "?";
+  WHILE DIM(plX) > 0 DO
+    plOK := INPUT({{plA,[0]},{plB,[0]},{plC,[0]},{plD,[0]},{plE,[0]},{plF,[0]}}, "Sampling plans",
+      {"n, plan 1:", "c, plan 1:", "n, plan 2:", "c, plan 2:", "n, plan 3:", "c, plan 3:"},
+      {plH, plG, plH, plG, plH, plG});
+    ocAfter();
+    IF plOK == 0 THEN RETURN 0; END;
+    plL := {plA, plC, plE};
+    plM := {plB, plD, plF};
+    plN := {}; plW := {}; plX := "";
+    FOR plK FROM 1 TO 3 DO
+      plV := plL(plK);
+      IF plV <> 0 AND DIM(plX) == 0 THEN
+        IF ocLot > 0 AND plV > ocLot THEN plX := "The sample of " + ocT(plV) + " is larger than the lot of " + ocF(ocLot, 0) + ", so nothing was changed."; END;
+        IF plM(plK) < 0 OR plM(plK) > plV - 1 OR FP(plM(plK)) <> 0 THEN plX := "In plan " + ocF(plK, 0) + " the acceptance number c must be a whole number from 0 to (n − 1), so nothing was changed."; END;
+        IF plV < 1 OR plV > 2000 OR FP(plV) <> 0 THEN plX := "Each sample size n must be a whole number from 1 to 2,000, or 0 to leave its plan out, so nothing was changed."; END;
+        plN := CONCAT(plN, {plV});
+        plW := CONCAT(plW, {plM(plK)});
       END;
-      IF plM(plK) < 0 OR plM(plK) > plV - 1 OR FP(plM(plK)) <> 0 THEN
-        MSGBOX("In plan " + ocF(plK, 0) + " the acceptance number c must be a whole number from 0 to (n − 1), so nothing was changed.");
-        ocAfter(); RETURN 0;
-      END;
-      IF ocLot > 0 AND plV > ocLot THEN
-        MSGBOX("The sample of " + ocF(plV, 0) + " is larger than the lot of " + ocF(ocLot, 0) + ", so nothing was changed.");
-        ocAfter(); RETURN 0;
-      END;
-      plN := CONCAT(plN, {plV});
-      plW := CONCAT(plW, {plM(plK)});
     END;
-  END;
-  IF SIZE(plN) == 0 THEN
-    MSGBOX("The chart needs at least one plan, so nothing was changed.");
-    ocAfter(); RETURN 0;
+    IF SIZE(plN) == 0 AND DIM(plX) == 0 THEN plX := "The chart needs at least one plan, so nothing was changed."; END;
+    IF DIM(plX) > 0 THEN ocMsg(plX); END;
   END;
   ocPn := plN; ocPc := plW;
   ocChanged();
@@ -1399,20 +1470,17 @@ END;
 // ---- the marker's value, typed ----
 ocTypeMk()
 BEGIN
-  LOCAL tmV, tmOK;
+  LOCAL tmV, tmOK, tmHi;
   tmV := ocMk;
-  IF ocMode == 1 THEN
-    tmOK := INPUT({{tmV,[0]}}, "The marker", {"True mean μ:"}, {"A true mean that the chart shows"});
-  ELSE
-    tmOK := INPUT({{tmV,[0]}}, "The marker", {"Fraction p:"}, {"A fraction defective that the chart shows"});
+  tmHi := "From " + ocF(ocX0, ocMd) + " to " + ocF(ocX1, ocMd);
+  WHILE 1 == 1 DO
+    tmOK := INPUT({{tmV,[0]}}, "The marker", {IFTE(ocMode == 1, "True mean μ:", "Fraction p:")}, {tmHi});
+    ocAfter();
+    IF tmOK == 0 THEN RETURN 0; END;
+    IF tmV >= ocX0 AND tmV <= ocX1 THEN BREAK; END;
+    ocMsg("The chart runs from " + ocF(ocX0, ocMd) + " to " + ocF(ocX1, ocMd) + ", so the marker was not moved.  The − key makes the chart wider.");
   END;
-  ocAfter();
-  IF tmOK <> 1 THEN RETURN 0; END;
-  IF tmV < ocX0 OR tmV > ocX1 THEN
-    MSGBOX("The chart runs from " + ocF(ocX0, ocMd) + " to " + ocF(ocX1, ocMd) + ", so the marker was not moved.  The − key makes the chart wider.");
-    ocAfter(); RETURN 0;
-  END;
-  ocSetMk(tmV);
+  ocPutMk(tmV);
   RETURN 1;
 END;
 
@@ -1461,33 +1529,34 @@ END;
 
 ocFindN()
 BEGIN
+  LOCAL fnEr, fnGo;
   LOCAL fnM, fnP, fnOK, fnD, fnZ, fnT;
   LOCAL fnA, fnB, fnK, fnS, fnG, fnQ;
   LOCAL fnR;
   fnM := ocMk; fnP := 0.8;
-  fnOK := INPUT({{fnM,[0]},{fnP,[0]}}, "Find the sample size", {"True mean μ:", "Power wanted:"},
-    {"The true mean that the test should catch", "From 0.5 to 0.999; 0.8 is usual"});
-  ocAfter();
-  IF fnOK <> 1 THEN RETURN 0; END;
-  IF fnM < -10000 OR fnM > 10000 THEN
-    MSGBOX("The true mean must be from −10,000 to 10,000, so nothing was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF fnP < 0.5 OR fnP > 0.999 THEN
-    MSGBOX("The power wanted must be from 0.5 to 0.999 (0.8 is usual), so nothing was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF fnM == ocM0 THEN
-    MSGBOX("The true mean is the mean under H₀, so there is no difference for the test to catch, and no sample size was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF ocSide == 2 AND fnM < ocM0 THEN
-    MSGBOX("An upper-tail test looks for a true mean above " + ocT(ocM0) + ", so it cannot catch " + ocT(fnM) + ", and no sample size was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF ocSide == 3 AND fnM > ocM0 THEN
-    MSGBOX("A lower-tail test looks for a true mean below " + ocT(ocM0) + ", so it cannot catch " + ocT(fnM) + ", and no sample size was worked out.");
-    ocAfter(); RETURN 0;
+  fnGo := 0;
+  WHILE fnGo == 0 DO
+    fnOK := INPUT({{fnM,[0]},{fnP,[0]}}, "Find the sample size", {"True mean μ:", "Power wanted:"},
+      {"To catch: −10,000 to 10,000", "From 0.5 to 0.999; 0.8 is usual"});
+    ocAfter();
+    IF fnOK == 0 THEN RETURN 0; END;
+    fnEr := "";
+    IF DIM(fnEr) == 0 AND (fnM < -10000 OR fnM > 10000) THEN
+      fnEr := "The true mean must be from −10,000 to 10,000, so nothing was worked out.";
+    END;
+    IF DIM(fnEr) == 0 AND (fnP < 0.5 OR fnP > 0.999) THEN
+      fnEr := "The power wanted must be from 0.5 to 0.999 (0.8 is usual), so nothing was worked out.";
+    END;
+    IF DIM(fnEr) == 0 AND (fnM == ocM0) THEN
+      fnEr := "The true mean is the mean under H₀, so there is no difference for the test to catch, and no sample size was worked out.";
+    END;
+    IF DIM(fnEr) == 0 AND (ocSide == 2 AND fnM < ocM0) THEN
+      fnEr := "An upper-tail test looks for a true mean above " + ocT(ocM0) + ", so it cannot catch " + ocT(fnM) + ", and no sample size was worked out.";
+    END;
+    IF DIM(fnEr) == 0 AND (ocSide == 3 AND fnM > ocM0) THEN
+      fnEr := "A lower-tail test looks for a true mean below " + ocT(ocM0) + ", so it cannot catch " + ocT(fnM) + ", and no sample size was worked out.";
+    END;
+    IF DIM(fnEr) > 0 THEN ocMsg(fnEr); ELSE fnGo := 1; END;
   END;
   RECT_P(G0, 40, 98, 194, 120, ocORNG, ocLORN);
   TEXTOUT_P("Working: the sample size", G0, 48, 104, 1, ocBLK, 140);
@@ -1528,26 +1597,27 @@ BEGIN
   ELSE
     ocLn("even n = 10,000 does not reach that power", 126, ocBLK);
   END;
-  ocLn("The t-test needs the same n or a little more, because", 150, ocGRAY);
-  ocLn("s is itself an estimate of σ.", 163, ocGRAY);
+  ocLn("The t-test needs the same n or more, because s is itself", 150, ocGRAY);
+  ocLn("an estimate of σ.  The gap is wide for a very small n.", 163, ocGRAY);
   ocLn("Power = P(reject H₀), and β = P(do not reject H₀).", 185, ocGRAY);
   // the n that belongs to the test in use can be drawn as a curve
   fnT := fnA;
   IF ocKn == 0 THEN fnT := fnB; END;
   IF fnT == 0 THEN
-    ocPgEnd("Any key or tap = back to the chart");
+    ocPgHelp("Right = help on this page; tap or any other key = back", 5);
     RETURN 0;
   END;
-  fnK := ocPgEnd("Enter = draw a curve for this n; another key = back");
+  fnK := ocPgHelp("Enter = draw this n's curve, Right = help, tap = back", 5);
   IF fnK == 30 THEN
     IF SIZE(ocNs) < 5 THEN
       ocNs := CONCAT(ocNs, {fnT});
     ELSE
       ocNs(5) := fnT;
+      ocNote := "The curve for n = " + ocF(fnT, 0) + " took"; ocNot2 := "the place of the fifth one.";
     END;
     ocChanged();
     // the marker goes to the true mean that was asked about, if the chart shows it
-    IF fnM >= ocX0 AND fnM <= ocX1 THEN ocSetMk(fnM); END;
+    IF fnM >= ocX0 AND fnM <= ocX1 THEN ocPutMk(fnM); END;
     RETURN 1;
   END;
   RETURN 0;
@@ -1566,30 +1636,32 @@ END;
 // (type B) throughout.
 ocFindPlan()
 BEGIN
+  LOCAL fpEr, fpGo;
   LOCAL fpA, fpB, fpC, fpD, fpOK, fpN;
   LOCAL fpK, fpL, fpH, fpM, fpG, fpR;
   fpA := 0.01; fpB := 0.05; fpC := 0.06; fpD := 0.1;
-  fpOK := INPUT({{fpA,[0]},{fpB,[0]},{fpC,[0]},{fpD,[0]}}, "Find a sampling plan",
-    {"Good lot p₁:", "Its risk α:", "Bad lot p₂:", "Its risk β:"},
-    {"A good lot's fraction defective, such as 0.01", "Probability of rejecting a good lot: 0.001 to 0.2",
-     "A bad lot's fraction defective, such as 0.06", "Probability of accepting a bad lot: 0.001 to 0.5"});
-  ocAfter();
-  IF fpOK <> 1 THEN RETURN 0; END;
-  IF fpA < 0.0001 OR fpA > 0.5 THEN
-    MSGBOX("The good lot's fraction p₁ must be from 0.0001 to 0.5, so no plan was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF fpC <= fpA OR fpC > 0.9 THEN
-    MSGBOX("The bad lot's fraction p₂ must be larger than p₁ and no more than 0.9, so no plan was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF fpB < 0.001 OR fpB > 0.2 THEN
-    MSGBOX("The risk α must be from 0.001 to 0.2, so no plan was worked out.");
-    ocAfter(); RETURN 0;
-  END;
-  IF fpD < 0.001 OR fpD > 0.5 THEN
-    MSGBOX("The risk β must be from 0.001 to 0.5, so no plan was worked out.");
-    ocAfter(); RETURN 0;
+  fpGo := 0;
+  WHILE fpGo == 0 DO
+    fpOK := INPUT({{fpA,[0]},{fpB,[0]},{fpC,[0]},{fpD,[0]}}, "Find a sampling plan",
+      {"Good lot p₁:", "Its risk α:", "Bad lot p₂:", "Its risk β:"},
+      {"Fraction defective: 0.0001 to 0.5", "P(reject a good lot): 0.001 to 0.2",
+       "Fraction defective: above p₁, to 0.9", "P(accept a bad lot): 0.001 to 0.5"});
+    ocAfter();
+    IF fpOK == 0 THEN RETURN 0; END;
+    fpEr := "";
+    IF DIM(fpEr) == 0 AND (fpA < 0.0001 OR fpA > 0.5) THEN
+      fpEr := "The good lot's fraction p₁ must be from 0.0001 to 0.5, so no plan was worked out.";
+    END;
+    IF DIM(fpEr) == 0 AND (fpC <= fpA OR fpC > 0.9) THEN
+      fpEr := "The bad lot's fraction p₂ must be larger than p₁ and no more than 0.9, so no plan was worked out.";
+    END;
+    IF DIM(fpEr) == 0 AND (fpB < 0.001 OR fpB > 0.2) THEN
+      fpEr := "The risk α must be from 0.001 to 0.2, so no plan was worked out.";
+    END;
+    IF DIM(fpEr) == 0 AND (fpD < 0.001 OR fpD > 0.5) THEN
+      fpEr := "The risk β must be from 0.001 to 0.5, so no plan was worked out.";
+    END;
+    IF DIM(fpEr) > 0 THEN ocMsg(fpEr); ELSE fpGo := 1; END;
   END;
   RECT_P(G0, 40, 98, 194, 120, ocORNG, ocLORN);
   TEXTOUT_P("Working: the plan", G0, 48, 104, 1, ocBLK, 140);
@@ -1619,8 +1691,8 @@ BEGIN
     END;
   END;
   IF fpN == 0 THEN
-    MSGBOX("No plan with a sample of 2,000 or fewer keeps both risks, because the two fractions are too close together.");
-    ocAfter(); RETURN 0;
+    ocMsg("No plan with a sample of 2,000 or fewer keeps both risks, because the two fractions are too close together.");
+    RETURN 0;
   END;
   // ---- the page: the plan, and both tails at each fraction ----
   ocPage("OCLab: the smallest sampling plan", ocGRN, ocWHT);
@@ -1634,16 +1706,17 @@ BEGIN
   ocLn("accept " + ocP(ocCl(BINOMIAL_CDF(fpN, fpC, fpK))) + "   reject " + ocP(ocCl(BINOMIAL_CDF(fpN, 1 - fpC, fpN - fpK - 1))), 150, ocBLK);
   ocLn("The search uses the binomial (type B), which is close to", 172, ocGRAY);
   ocLn("a lot's own curve when n is a tenth of the lot or less.", 185, ocGRAY);
-  fpM := ocPgEnd("Enter = draw this plan; another key = back");
+  fpM := ocPgHelp("Enter = draw this plan, Right = help, tap = back", 5);
   IF fpM == 30 THEN
     IF ocLot > 0 AND fpN > ocLot THEN
-      MSGBOX("The plan's sample of " + ocF(fpN, 0) + " is larger than the lot of " + ocF(ocLot, 0) + ", so the plan was not drawn.");
-      ocAfter(); RETURN 0;
+      ocMsg("The plan's sample of " + ocF(fpN, 0) + " is larger than the lot of " + ocF(ocLot, 0) + ", so the plan was not drawn.");
+      RETURN 0;
     END;
     IF SIZE(ocPn) < 3 THEN
       ocPn := CONCAT(ocPn, {fpN}); ocPc := CONCAT(ocPc, {fpK});
     ELSE
       ocPn(3) := fpN; ocPc(3) := fpK;
+      ocNote := "The new plan took the place"; ocNot2 := "of the third one.";
     END;
     ocMode := 2;
     ocChanged();
@@ -1701,105 +1774,114 @@ END;
 
 
 // ------------------------------------------------------------
-// HELP: six drawn pages.  Any key or tap turns the page; Esc
-// goes back to the chart.
+// HELP: six pages
 // ------------------------------------------------------------
-ocHelp()
+
+// Help page hgI; returns the key that ended it.
+ocHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    ocPage("OCLab help 1/6: What an OC curve is", ocBLUE, ocLBLU);
+    ocLn("H₀ is the null hypothesis: the true mean is μ₀, no difference.", 28, ocMAG);
+    ocLn("A test can go wrong in two ways.  It can reject H₀ when H₀ is", 41, ocBLK);
+    ocLn("true, and that probability is α.  It can fail to reject H₀", 54, ocBLK);
+    ocLn("when H₀ is false, and that probability is β.", 67, ocBLK);
+    ocLn("An operating characteristic curve (an OC curve) shows", 89, ocBLUE);
+    ocLn("the probability of NOT rejecting H₀ for every true mean.", 102, ocBLUE);
+    ocLn("At the mean under H₀ a two-sided curve stands at (1 − α).", 122, ocBLK);
+    ocLn("Away from that mean the curve falls, because the test", 135, ocBLK);
+    ocLn("catches a large difference more easily than a small one.", 148, ocBLK);
+    ocLn("Power is the probability of rejecting H₀, so power = (1 − β),", 168, ocMAG);
+    ocLn("and a power curve is an OC curve turned upside down.", 181, ocMAG);
+    ocLn("A larger sample gives a steeper curve.", 201, ocGRN);
+  END;
+  IF hgI == 2 THEN
+    ocPage("OCLab help 2/6: The chart and its keys", ocGRN, ocWHT);
+    ocLn("Each colored curve is one sample size, or one plan.", 30, ocBLK);
+    ocLn("Drag the marker with a finger, and the numbers at the", 43, ocBLK);
+    ocLn("right follow it.  Tap those numbers to type a value.", 56, ocBLK);
+    ocLn("Left and Right keys = move the marker one step", 74, ocBLUE);
+    ocLn("+ key = a narrower chart;  − key = a wider chart", 87, ocBLUE);
+    ocLn("Setup = the numbers of the test, or the lot", 100, ocBLUE);
+    ocLn("Sizes (or Plans) = the sample size of each curve", 113, ocBLUE);
+    ocLn("Power (or OC) = turn the chart upside down", 126, ocBLUE);
+    ocLn("Tails = every area side by side, for every curve", 139, ocBLUE);
+    ocLn("Find n (or Find) = the smallest sample that will do", 152, ocBLUE);
+    ocLn("Menu (or Enter) = the other mode, examples, help", 165, ocBLUE);
+    ocLn("Esc = leave OCLab", 178, ocBLUE);
+    ocLn("The dotted line in a test's chart is the mean under H₀.", 198, ocGRAY);
+  END;
+  IF hgI == 3 THEN
+    ocPage("OCLab help 3/6: A test of a mean", ocMAG, ocWHT);
+    ocLn("z-test: σ is known.  z = (" + ocXB + " − μ₀) / (σ / √n), and the", 30, ocBLK);
+    ocLn("curve comes straight from the normal curve.", 43, ocBLK);
+    ocLn("t-test: σ is not known, so the sample's s takes its", 63, ocBLK);
+    ocLn("place, and t has (n − 1) degrees of freedom.", 76, ocBLK);
+    ocLn("When H₀ is false, t follows the noncentral", 96, ocMAG);
+    ocLn("t-distribution, which OCLab works out by adding small areas.", 109, ocMAG);
+    ocLn("Two-sided: the alternative is μ ≠ μ₀.", 129, ocBLK);
+    ocLn("Upper tail: μ > μ₀.  Lower tail: μ < μ₀.", 142, ocBLK);
+    ocLn("A one-sided curve runs from 1 on one side to 0 on the", 162, ocGRAY);
+    ocLn("other, because the test looks in one direction only.", 175, ocGRAY);
+    ocLn("α is from 0.001 to 0.2, and n is from 2 to 10,000.", 195, ocGRN);
+  END;
+  IF hgI == 4 THEN
+    ocPage("OCLab help 4/6: Sampling plans", ocORNG, ocLORN);
+    ocLn("An inspector takes n items and counts the defective", 30, ocBLK);
+    ocLn("ones.  The lot is accepted when the count is c or fewer.", 43, ocBLK);
+    ocLn("The OC curve shows the probability of accepting the lot for", 63, ocBLUE);
+    ocLn("every fraction defective p that the lot might have.", 76, ocBLUE);
+    ocLn("Type A: the sample comes from one lot of N items, so", 96, ocBLK);
+    ocLn("the count follows the hypergeometric distribution.", 109, ocBLK);
+    ocLn("Type B: the items come from an endless process, so", 129, ocBLK);
+    ocLn("the count follows the binomial distribution.", 142, ocBLK);
+    ocLn("The two types nearly agree when n is a tenth of the", 162, ocGRAY);
+    ocLn("lot or less.", 175, ocGRAY);
+    ocLn("n is from 1 to 2,000, and N is from 2 to 1,000,000.", 195, ocGRN);
+  END;
+  IF hgI == 5 THEN
+    ocPage("OCLab help 5/6: Tails and the two Finds", ocRED, ocWHT);
+    ocLn("Tails shows every area at the marker, side by side.", 30, ocBLK);
+    ocLn("A two-sided test has a lower tail, a middle and an", 43, ocBLK);
+    ocLn("upper tail, and the three always add up to 1.", 56, ocBLK);
+    ocLn("z crit (or t crit): how many standard errors away from μ₀", 69, ocORNG);
+    ocLn("the sample mean must be before the test rejects H₀.", 82, ocORNG);
+    ocLn("Find n asks for a true mean and a power, and gives the", 97, ocBLUE);
+    ocLn("smallest n for the z-test and for the t-test.", 110, ocBLUE);
+    ocLn("Find (in a sampling plan) asks for a good lot's", 125, ocMAG);
+    ocLn("fraction p₁ with the risk α of rejecting that lot, and", 138, ocMAG);
+    ocLn("a bad lot's fraction p₂ with the risk β of accepting", 151, ocMAG);
+    ocLn("that lot.  It gives the smallest plan that keeps both.", 164, ocMAG);
+    ocLn("A sampling plan has P(X ≤ c), which accepts the lot, and", 179, ocBLK);
+    ocLn("P(X > c), which rejects it.  X = defective items in the sample.", 192, ocBLK);
+  END;
+  IF hgI == 6 THEN
+    ocPage("OCLab help 6/6: Where OCLab comes from", ocGRAY, ocWHT);
+    ocLn("Hewlett-Packard's statistics programs worked out the", 30, ocBLK);
+    ocLn("points of an OC curve long ago: the HP-65 Stat Pac 2", 43, ocBLK);
+    ocLn("(programs 28 and 29, type A and type B) and the", 56, ocBLK);
+    ocLn("HP-67/97 Stat Pac 1 (program 20).", 69, ocBLK);
+    ocLn("OCLab does on the Prime what those programs did, the", 89, ocBLUE);
+    ocLn("probability of accepting under one sampling plan, and it", 102, ocBLUE);
+    ocLn("adds the curves for a test of a mean.  OCLab was", 115, ocBLUE);
+    ocLn("written new, with none of their code.", 128, ocBLUE);
+    ocLn("Their two worked examples are under Menu, Load an", 148, ocBLK);
+    ocLn("example, with Student's sleep data of 1908.", 161, ocBLK);
+    ocLn("The list OC_PA keeps the probability of not rejecting (or", 181, ocGRAY);
+    ocLn("of accepting) at the marker, one number for each curve.", 194, ocGRAY);
+  END;
+  RETURN ocPgEnd(STRING(hgI, 2, 0) + "/6, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+ocHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  ocPage("OCLab help 1/6: What an OC curve is", ocBLUE, ocLBLU);
-  ocLn("A test of a hypothesis can go wrong in two ways.", 30, ocBLK);
-  ocLn("It can reject H₀ when H₀ is true, and that probability is α.", 43, ocBLK);
-  ocLn("It can fail to reject H₀ when H₀ is false, and that", 56, ocBLK);
-  ocLn("probability is β.", 69, ocBLK);
-  ocLn("An operating characteristic curve (an OC curve) shows", 89, ocBLUE);
-  ocLn("the probability of NOT rejecting H₀ for every true mean.", 102, ocBLUE);
-  ocLn("At the mean under H₀ a two-sided curve stands at (1 − α).", 122, ocBLK);
-  ocLn("Away from that mean the curve falls, because the test", 135, ocBLK);
-  ocLn("catches a large difference more easily than a small one.", 148, ocBLK);
-  ocLn("Power is the probability of rejecting H₀, so power = (1 − β),", 168, ocMAG);
-  ocLn("and a power curve is an OC curve turned upside down.", 181, ocMAG);
-  ocLn("A larger sample gives a steeper curve.", 201, ocGRN);
-  hpK := ocPgEnd("1/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  ocPage("OCLab help 2/6: The chart and its keys", ocGRN, ocWHT);
-  ocLn("Each colored curve is one sample size, or one plan.", 30, ocBLK);
-  ocLn("Drag the marker with a finger, and the numbers at the", 43, ocBLK);
-  ocLn("right follow it.  Tap those numbers to type a value.", 56, ocBLK);
-  ocLn("Left and Right keys = move the marker one step", 74, ocBLUE);
-  ocLn("+ key = a narrower chart;  − key = a wider chart", 87, ocBLUE);
-  ocLn("Setup = the numbers of the test, or the lot", 100, ocBLUE);
-  ocLn("Sizes (or Plans) = the sample size of each curve", 113, ocBLUE);
-  ocLn("Power (or OC) = turn the chart upside down", 126, ocBLUE);
-  ocLn("Tails = every area side by side, for every curve", 139, ocBLUE);
-  ocLn("Find n (or Find) = the smallest sample that will do", 152, ocBLUE);
-  ocLn("Menu (or Enter) = the other mode, examples, help", 165, ocBLUE);
-  ocLn("Esc = leave OCLab", 178, ocBLUE);
-  ocLn("The dotted line in a test's chart is the mean under H₀.", 198, ocGRAY);
-  hpK := ocPgEnd("2/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  ocPage("OCLab help 3/6: A test of a mean", ocMAG, ocWHT);
-  ocLn("z-test: σ is known.  z = (" + ocXB + " − μ₀) / (σ / √n), and the", 30, ocBLK);
-  ocLn("curve comes straight from the normal curve.", 43, ocBLK);
-  ocLn("t-test: σ is not known, so the sample's s takes its", 63, ocBLK);
-  ocLn("place, and t has (n − 1) degrees of freedom.", 76, ocBLK);
-  ocLn("When H₀ is false, t follows the noncentral", 96, ocMAG);
-  ocLn("t-distribution, which OCLab works out exactly.", 109, ocMAG);
-  ocLn("Two-sided: the alternative is μ ≠ μ₀.", 129, ocBLK);
-  ocLn("Upper tail: μ > μ₀.  Lower tail: μ < μ₀.", 142, ocBLK);
-  ocLn("A one-sided curve runs from 1 on one side to 0 on the", 162, ocGRAY);
-  ocLn("other, because the test looks in one direction only.", 175, ocGRAY);
-  ocLn("α is from 0.001 to 0.2, and n is from 2 to 10,000.", 195, ocGRN);
-  hpK := ocPgEnd("3/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  ocPage("OCLab help 4/6: Sampling plans", ocORNG, ocLORN);
-  ocLn("An inspector takes n items and counts the defective", 30, ocBLK);
-  ocLn("ones.  The lot is accepted when the count is c or fewer.", 43, ocBLK);
-  ocLn("The OC curve shows the probability of accepting the lot for", 63, ocBLUE);
-  ocLn("every fraction defective p that the lot might have.", 76, ocBLUE);
-  ocLn("Type A: the sample comes from one lot of N items, so", 96, ocBLK);
-  ocLn("the count follows the hypergeometric distribution.", 109, ocBLK);
-  ocLn("Type B: the items come from an endless process, so", 129, ocBLK);
-  ocLn("the count follows the binomial distribution.", 142, ocBLK);
-  ocLn("The two types nearly agree when n is a tenth of the", 162, ocGRAY);
-  ocLn("lot or less.", 175, ocGRAY);
-  ocLn("n is from 1 to 2,000, and N is from 2 to 1,000,000.", 195, ocGRN);
-  hpK := ocPgEnd("4/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  ocPage("OCLab help 5/6: Tails and the two Finds", ocRED, ocWHT);
-  ocLn("Tails shows every area at the marker, side by side.", 30, ocBLK);
-  ocLn("A two-sided test has a lower tail, a middle and an", 43, ocBLK);
-  ocLn("upper tail, and the three always add up to 1.", 56, ocBLK);
-  ocLn("A sampling plan has P(X ≤ c), which accepts the lot,", 69, ocBLK);
-  ocLn("and P(X > c), which rejects the lot.", 82, ocBLK);
-  ocLn("Find n asks for a true mean and a power, and gives the", 102, ocBLUE);
-  ocLn("smallest n for the z-test and for the t-test.", 115, ocBLUE);
-  ocLn("Find (in a sampling plan) asks for a good lot's", 135, ocMAG);
-  ocLn("fraction p₁ with the risk α of rejecting that lot, and", 148, ocMAG);
-  ocLn("a bad lot's fraction p₂ with the risk β of accepting", 161, ocMAG);
-  ocLn("that lot.  It gives the smallest plan that keeps both.", 174, ocMAG);
-  hpK := ocPgEnd("5/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  ocPage("OCLab help 6/6: Where OCLab comes from", ocGRAY, ocWHT);
-  ocLn("Hewlett-Packard's statistics programs worked out the", 30, ocBLK);
-  ocLn("points of an OC curve long ago: the HP-65 Stat Pac 2", 43, ocBLK);
-  ocLn("(programs 28 and 29, type A and type B) and the", 56, ocBLK);
-  ocLn("HP-67/97 Stat Pac 1 (program 20).", 69, ocBLK);
-  ocLn("OCLab does on the Prime what those programs did, the", 89, ocBLUE);
-  ocLn("probability of accepting under one sampling plan, and it", 102, ocBLUE);
-  ocLn("adds the curves for a test of a mean.  OCLab was", 115, ocBLUE);
-  ocLn("written new, with none of their code.", 128, ocBLUE);
-  ocLn("Their two worked examples are under Menu, Load an", 148, ocBLK);
-  ocLn("example, with Student's sleep data of 1908.", 161, ocBLK);
-  ocLn("The list OC_PA keeps the probability of not rejecting (or", 181, ocGRAY);
-  ocLn("of accepting) at the marker, one number for each curve.", 194, ocGRAY);
-  ocPgEnd("6/6, tap or key = back to the chart");
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := ocHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -1815,7 +1897,7 @@ BEGIN
   IF muI == 2 AND ocMode <> 2 THEN ocMode := 2; ocPw := 0; ocChanged(); END;
   IF muI == 3 THEN ocTypeMk(); END;
   IF muI == 4 THEN ocExample(); END;
-  IF muI == 5 THEN ocHelp(); END;
+  IF muI == 5 THEN ocHelp(IFTE(ocMode == 1, 1, 4)); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1869,7 +1951,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, ocWHT);
   RECT_P(G1, 4, 4, 315, 235, ocORNG, ocLORN);
   TEXTOUT_P("OCLab", G1, 14, 10, 3, ocBLUE, 292);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, ocGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, ocGRAY, 64);
   TEXTOUT_P("Operating characteristic curves and power curves", G1, 14, 36, 1, ocBLK, 292);
   TEXTOUT_P("How often does a test miss a difference that is", G1, 14, 56, 1, ocBLK, 292);
   TEXTOUT_P("really there?  An OC curve answers for every true", G1, 14, 69, 1, ocBLK, 292);
@@ -1879,6 +1961,7 @@ BEGIN
   TEXTOUT_P("Menu also has sampling plans, where an inspector", G1, 14, 135, 1, ocMAG, 292);
   TEXTOUT_P("accepts a lot with c or fewer defective items in n.", G1, 14, 148, 1, ocMAG, 292);
   TEXTOUT_P("Enter: the menu, with examples and six pages of help.", G1, 14, 168, 1, ocGRAY, 292);
+  TEXTOUT_P("H₀ is the null hypothesis: the mean is μ₀, no difference.", G1, 14, 188, 1, ocBLK, 292);
   TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, ocFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   ocWaitAny();
@@ -1891,18 +1974,22 @@ END;
 EXPORT OCLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   ocInit();
   ocWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a drag must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     ocDrain();
-    ocDraw();
-    ocNote := ""; ocNot2 := "";        // a note lasts one frame
+    // beta ver03: mnNew = 1 when the chart has to be drawn again
+    IF mnNew == 1 THEN
+      ocDraw();
+      ocNote := ""; ocNot2 := "";      // a note goes with the next change
+    END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1923,23 +2010,27 @@ BEGIN
         ELSE
           ocDrain();
           // a tap on the numbers at the right: type the marker's value
-          IF mnX >= 204 AND mnY >= 38 AND mnY <= 212 THEN ocTypeMk(); END;
+          IF mnX >= 204 AND mnY >= 38 AND mnY <= 212 THEN ocTypeMk(); mnNew := 1; END;
         END;
       END;
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN mnGo := 0; END;                       // Esc   = quit
       IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
-      IF mnK == 7 THEN ocArrow(-1); END;                     // Left
-      IF mnK == 8 THEN ocArrow(1); END;                      // Right
+      IF mnK == 7 THEN mnNew := ocArrow(-1); END;                     // Left
+      IF mnK == 8 THEN mnNew := ocArrow(1); END;                      // Right
+      IF mnK == 50 OR mnK == 45 THEN mnNew := 1; END;
       IF mnK == 50 THEN ocZoom(-1); END;                     // +     = narrower
       IF mnK == 45 THEN ocZoom(1); END;                      // -     = wider
     END;
+    IF mnAct > 0 THEN mnNew := 1; END;
     IF mnAct == 1 THEN ocSetup(); END;
     IF mnAct == 2 THEN
       IF ocMode == 1 THEN ocSizes(); ELSE ocPlans(); END;
     END;
-    IF mnAct == 3 THEN ocPw := 1 - ocPw; ocOK := 0; END;
+    // beta ver03: the heights of both kinds of curve are kept, so the
+    // chart is only drawn again
+    IF mnAct == 3 THEN ocPw := 1 - ocPw; ocStatic(); END;
     IF mnAct == 4 THEN ocTails(); END;
     IF mnAct == 5 THEN
       IF ocMode == 1 THEN ocFindN(); ELSE ocFindPlan(); END;
@@ -1958,5 +2049,5 @@ BEGIN
   ELSE
     mnS := mnS + ", " + ocF(ocCount(), 0) + " curves";
   END;
-  RETURN mnS + "; the probability of each at the marker is in OC_PA";
+  RETURN mnS + "; OC_PA has the probability of " + IFTE(ocMode == 1, "not rejecting H₀", "accepting the lot") + " at the marker, one for each";
 END;

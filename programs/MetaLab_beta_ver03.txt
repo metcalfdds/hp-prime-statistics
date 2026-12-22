@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// METALAB - beta ver02
+// METALAB - beta ver03
 // Meta-analysis: the results of several studies of one question,
 //   combined into one result, with a forest plot and a funnel plot;
 //   and an effect size worked out from what a paper reports.
@@ -21,10 +21,9 @@
 //   for legal purposes.
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
-//   version has run in the PC harness (ppl_run_v3e) and on the
-//   HP Prime Virtual Calculator; not yet on a G1 or a G2.
-//   verify_MetaLab_beta_ver01.py checks every number against
-//   Python (mpmath, and the meta-analysis of statsmodels).
+//   version has run in a simulation on a PC; an earlier one also ran
+//   on the HP Prime Virtual Calculator.  Not yet on a G1 or a G2.
+//   verify/standard/tests/test_MetaLab.py checks it.
 //
 // Run MetaLab() from the Program Catalog.  The list ML_VALS holds the
 //   numbers of the last combination, and it stays in Home when the
@@ -77,7 +76,8 @@
 //   I-squared = 100 (Q - df) / Q, or 0 when Q is not above df (Higgins
 //     et al., 2003).
 //   Tau-squared (DerSimonian and Laird, 1986) = (Q - df) / C, or 0 when
-//     Q is not above df, where C = W - (the sum of w^2) / W.
+//     Q is not above df, where C = W - (the sum of w^2) / W, worked out
+//     from the pairs of studies, because a subtraction can lose it all.
 //   Random effects: w = 1/(v + tau-squared), and the rest as above.
 //   Prediction interval (Higgins, Thompson and Spiegelhalter, 2009, eq.
 //     12): the random-effects estimate plus or minus t sqrt(tau-squared
@@ -111,6 +111,15 @@
 // beta ver01 (1 Dec 2026): first version.  Roger, 1 Dec 2026, 8:06:
 //   "your ideas for new programs are great—go!"  A candidate for the
 //   second volume of the Statisticles books, on forensic statistics.
+// beta ver03 (22 Dec 2026): Round 115: THE FOUR-POINT STANDARD.  A line that runs off the plot (the prediction interval,
+//   or a study's CI) ends in an arrowhead there, not in an end bar.  The forest plot says in a sentence what the
+//   combined number means for the two groups.  On the page of a ratio and its CI, z is "ln(estimate)/SE".  Where 0.5
+//   was added, the page says that RD is then not exactly the difference of the two percentages.  A percentage that
+//   would round to 0.0 or 100.0 reads "< 0.1%" or "> 99.9%".  Help opens at the page about the screen, from the
+//   funnel plot, the table and One study too (Enter), and a tap on the lines of results opens the help on them.  The
+//   forms give their limits and come back after a refusal; an SD or an SE below 1E-9 is refused.  The prediction
+//   interval is where a new study's true effect would fall 95 times in 100.  One study
+//   with nearly all the weight no longer stops the program (a division by 0).  A key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -127,6 +136,7 @@
 // ============================================================
 
 EXPORT ML_VALS;
+mqHelp(hpP);      // it stands after the pages that open it
 
 // ---- the set of studies: which set (1 BCG, 2 CBT, 3 my counts, 4 my
 //      means, 5 my effects), its title, the kind of data (1 counts, 2
@@ -277,6 +287,25 @@ BEGIN
   RETURN "p = " + STRING(ROUND(pvP, 4), 2, 4);
 END;
 
+// beta ver03: a percentage with one decimal; one that is not 0 or 100
+// never reads as 0.0 or 100.0.
+mqPct(pcX)
+BEGIN
+  IF pcX > 0 AND pcX < 0.05 THEN RETURN "< 0.1%"; END;
+  IF pcX < 100 AND pcX >= 99.95 THEN RETURN "> 99.9%"; END;
+  RETURN mqF(pcX, 1) + "%";
+END;
+
+// beta ver03: a correlation, or its square, with three decimals; one that
+// would read as 1.000 has six.
+mqR3(r3X)
+BEGIN
+  IF ABS(r3X) < 0.9995 THEN RETURN mqF(r3X, 3); END;
+  IF ABS(r3X) < 0.9999995 THEN RETURN mqF(r3X, 6); END;
+  IF r3X > 0 THEN RETURN "> 0.999999"; END;
+  RETURN "< " + mqMn + "0.999999";
+END;
+
 // A finger that is still down must not count as a new tap.  The
 // wait for the lift has a limit of one second (TICKS), because a
 // MOUSE reading can stay "down" on some hardware.
@@ -349,6 +378,26 @@ BEGIN
   TEXTOUT_P(peS, G1, 12, 220, 1, mqFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
   RETURN mqWaitAny();
+END;
+
+// beta ver03: the same for a page with a help page of its own, peP:
+// Enter opens it, and then the page comes back.
+mqPgHelp(peS, peP)
+BEGIN
+  LOCAL phK;
+  TEXTOUT_P(peS, G1, 12, 220, 1, mqFOOT, 296);
+  phK := 30;
+  WHILE phK == 30 DO
+    BLIT_P(G0, 0, 0, G1);
+    phK := mqWaitAny();
+    IF phK == 30 THEN
+      DIMGROB_P(G2, 320, 240, mqWHT);
+      BLIT_P(G2, 0, 0, G1);
+      mqHelp(peP);
+      BLIT_P(G1, 0, 0, G2);
+    END;
+  END;
+  RETURN phK;
 END;
 
 // A small filled disc: an octagon, because rings drawn with ARC_P
@@ -623,15 +672,15 @@ END;
 // combines nothing, when fewer than two of them are left.
 mqPool()
 BEGIN
-  LOCAL plI, plW, plSW, plSY, plS2, plC;
+  LOCAL plI, plW, plSW, plSY, plC;
   LOCAL plSR, plTY, plQ, plT;
   mqWF := MAKELIST(0, plI, 1, mqNk); mqWR := mqWF;
-  mqKu := 0; plSW := 0; plSY := 0; plS2 := 0;
+  mqKu := 0; plSW := 0; plSY := 0;
   FOR plI FROM 1 TO mqNk DO
     IF mqOK(plI) == 1 AND mqIn(plI) == 1 THEN
       plW := 1 / mqV(plI);
       mqKu := mqKu + 1;
-      plSW := plSW + plW; plSY := plSY + plW * mqY(plI); plS2 := plS2 + plW ^ 2;
+      plSW := plSW + plW; plSY := plSY + plW * mqY(plI);
     END;
   END;
   IF mqKu < 2 THEN RETURN 0; END;
@@ -646,7 +695,17 @@ BEGIN
   mqI2 := 0; mqT2 := 0;
   IF mqQ > mqDf THEN
     mqI2 := 100 * (mqQ - mqDf) / mqQ;
-    plC := plSW - plS2 / plSW;
+    // beta ver03: C = W - (the sum of w^2) / W as twice the sum over the
+    // pairs of studies of w times w, over W; the subtraction gave 0, and
+    // then a division by 0, when one study had nearly all the weight
+    plC := 0; plW := 0;
+    FOR plI FROM 1 TO mqNk DO
+      IF mqOK(plI) == 1 AND mqIn(plI) == 1 THEN
+        plC := plC + plW / plSW / mqV(plI);
+        plW := plW + 1 / mqV(plI);
+      END;
+    END;
+    plC := 2 * plC;
     mqT2 := (mqQ - mqDf) / plC;
   END;
   plSR := 0; plTY := 0;
@@ -853,12 +912,12 @@ BEGIN
         IF FP(miA) <> 0 OR FP(miQ) <> 0 OR miA < 2 OR miQ < 2 OR miA > 9999999 OR miQ > 9999999 THEN
           miBad := miI; miWhy := 3;
         ELSE
-          IF miC <= 0 OR miF <= 0 OR miC >= 1E9 OR miF >= 1E9 OR ABS(miB) >= 1E9 OR ABS(miE) >= 1E9 THEN miBad := miI; miWhy := 4; END;
+          IF miC < 1E-9 OR miF < 1E-9 OR miC >= 1E9 OR miF >= 1E9 OR ABS(miB) >= 1E9 OR ABS(miE) >= 1E9 THEN miBad := miI; miWhy := 4; END;
         END;
       END;
       IF miK == 3 THEN
         miA := miL1(miI); miB := miL2(miI);
-        IF miB <= 0 OR miB >= 1E9 OR ABS(miA) >= 1E9 THEN miBad := miI; miWhy := 5; END;
+        IF miB < 1E-9 OR miB >= 1E9 OR ABS(miA) >= 1E9 THEN miBad := miI; miWhy := 5; END;
       END;
     END;
   END;
@@ -867,8 +926,8 @@ BEGIN
     IF miWhy == 1 THEN mqMsg(miT + "each size (D2, D4) must be a whole number from 1 to 9,999,999."); END;
     IF miWhy == 2 THEN mqMsg(miT + "each count of events (D1, D3) must be a whole number from 0 up to the size of its group."); END;
     IF miWhy == 3 THEN mqMsg(miT + "each size (D1, D4) must be a whole number from 2 to 9,999,999."); END;
-    IF miWhy == 4 THEN mqMsg(miT + "each SD (D3, D6) must be above 0, and no mean or SD may be as large as one billion."); END;
-    IF miWhy == 5 THEN mqMsg(miT + "each SE in D2 must be above 0, and no effect or SE may be as large as one billion."); END;
+    IF miWhy == 4 THEN mqMsg(miT + "each SD (D3, D6) must be at least 1E-9, and no mean or SD may be as large as one billion."); END;
+    IF miWhy == 5 THEN mqMsg(miT + "each SE in D2 must be at least 1E-9, and no effect or SE may be as large as one billion."); END;
     RETURN 0;
   END;
   IF miK == 1 THEN mqUse(3, "My counts (D1 to D4)", 1, 1, {}, {miL1, miL2, miL3, miL4}); END;
@@ -989,16 +1048,61 @@ BEGIN
   LINE_P(G1, dmE, dmY + 4, dmL, dmY, dmC);
 END;
 
+// beta ver03: the end of a line at the value enV, enH pixels up and
+// down: an end bar, or, when the value is off the plot, an arrowhead
+// that points on (to the left for enW = -1, to the right for 1).
+mqEnd(enV, enY, enH, enW, enC)
+BEGIN
+  LOCAL enX;
+  enX := mqXp(enV);
+  IF enV < mqLo OR enV > mqHi THEN
+    LINE_P(G1, enX, enY, enX - 4 * enW, enY - enH, enC);
+    LINE_P(G1, enX, enY, enX - 4 * enW, enY + enH, enC);
+  ELSE
+    LINE_P(G1, enX, enY - enH, enX, enY + enH, enC);
+  END;
+END;
+
+// beta ver03: what the combined number means, in one line.
+mqSay()
+BEGIN
+  LOCAL syE, syS, syD, syN, syG;
+  syE := mqMF; syS := mqSF;
+  IF mqMod == 2 THEN syE := mqMR; syS := mqSR; END;
+  syN := IFTE(mqMeas <= 2, "1", "0");
+  IF ABS(syE) <= 1.95996398454 * syS THEN
+    RETURN "The 95% CI holds " + syN + " (no effect): the direction is not settled.";
+  END;
+  syD := IFTE(syE < 0, " below ", " above ") + syN;
+  IF mqMeas == 6 THEN RETURN "The whole 95% CI is" + syD + ", the value for no effect."; END;
+  IF mqMeas >= 4 THEN
+    syS := IFTE(mqMeas == 4, "g (a difference in SDs)", "Mean difference");
+    RETURN syS + syD + IFTE(syE < 0, ": smaller", ": larger") + " values in group 1.";
+  END;
+  syG := "group 1";
+  IF mqSet == 1 THEN syG := "group 1 (vaccine)"; END;
+  IF mqSet == 2 THEN syG := "group 1 (CBT)"; END;
+  syS := "Risk ratio";
+  IF mqMeas == 2 THEN syS := "Odds ratio"; END;
+  IF mqMeas == 3 THEN syS := "Risk difference"; END;
+  RETURN syS + syD + IFTE(syE < 0, ": fewer", ": more") + " events in " + syG + ".";
+END;
+
 // The combined result of one model as text, for the forest plot's
 // first line: "Fixed (13): RR = 0.647 (0.595 to 0.702), p < 0.0001".
 mqModS(moM)
 BEGIN
-  LOCAL moE, moS, moW;
+  LOCAL moE, moS, moW, moA, moB;
   moE := mqMF; moS := mqSF; moW := "Fixed";
   IF moM == 2 THEN moE := mqMR; moS := mqSR; moW := "Random"; END;
-  RETURN moW + " (" + mqF(mqKu, 0) + "): " + mqMeasS() + " = " +
-    mqTri(mqRat(), moE, moE - 1.95996398454 * moS, moE + 1.95996398454 * moS) + ", " +
-    mqPv(2 * NORMALD_CDF(0, 1, -ABS(moE / moS)));
+  moA := moE - 1.95996398454 * moS; moB := moE + 1.95996398454 * moS;
+  moW := moW + " (" + mqF(mqKu, 0) + "): " + mqMeasS() + " = ";
+  moS := ", " + mqPv(2 * NORMALD_CDF(0, 1, -ABS(moE / moS)));
+  // beta ver03: with "95% CI" in words when the line has room for it
+  moM := mqTri(mqRat(), moE, moA, moB);
+  moE := moW + LEFT(moM, INSTRING(moM, " (") - 1) + ", 95% CI " + mqDuo(mqRat(), moE, moA, moB) + moS;
+  IF mqTW(moE) <= 304 THEN RETURN moE; END;
+  RETURN moW + moM + moS;
 END;
 
 // The forest plot's last line: the picked study's number and name, its
@@ -1031,7 +1135,7 @@ BEGIN
   IF mqIn(ssI) == 1 AND mqKu >= 2 THEN
     ssW := mqWF(ssI);
     IF mqMod == 2 THEN ssW := mqWR(ssI); END;
-    ssWt := ", weight " + mqF(ssW, 1) + "%";
+    ssWt := ", weight " + mqPct(ssW);
   END;
   slS := ssWho + ssFl + ssAd + ssTr + ssWt;
   IF mqTW(slS) > 306 THEN
@@ -1119,8 +1223,8 @@ BEGIN
       IF mqIn(drI) == 0 THEN drC := mqLGR; END;
       IF drI == mqSel THEN drC := mqRED; END;
       LINE_P(G1, drXl, drY, drXh, drY, drC);
-      LINE_P(G1, drXl, drY - 1, drXl, drY + 1, drC);
-      LINE_P(G1, drXh, drY - 1, drXh, drY + 1, drC);
+      mqEnd(mqY(drI) - 1.95996398454 * drSe, drY, 1, -1, drC);
+      mqEnd(mqY(drI) + 1.95996398454 * drSe, drY, 1, 1, drC);
       IF mqIn(drI) == 1 THEN
         drW := mqWF(drI);
         IF mqMod == 2 THEN drW := mqWR(drI); END;
@@ -1149,21 +1253,22 @@ BEGIN
     IF mqKu >= 3 THEN
       drXl := mqXp(mqPlo); drXh := mqXp(mqPhi);
       LINE_P(G1, drXl, 159, drXh, 159, mqMAG);
-      LINE_P(G1, drXl, 157, drXl, 161, mqMAG);
-      LINE_P(G1, drXh, 157, drXh, 161, mqMAG);
+      mqEnd(mqPlo, 159, 2, -1, mqMAG);
+      mqEnd(mqPhi, 159, 2, 1, mqMAG);
     END;
     mqDiamond(mqXp(mqMF - 1.95996398454 * mqSF), mqXp(mqMF), mqXp(mqMF + 1.95996398454 * mqSF), 146, mqMAG, mqMod == 1);
     mqDiamond(mqXp(mqMR - 1.95996398454 * mqSR), mqXp(mqMR), mqXp(mqMR + 1.95996398454 * mqSR), 159, mqMAG, mqMod == 2);
     // ---- the two lines of the results ----
-    TEXTOUT_P(mqModS(mqMod), G1, 6, 180, 1, mqMAG, 308);
-    drS := "Q = " + mqSt(mqQ) + " with " + mqF(mqDf, 0) + " df, " + mqPv(mqQp) + "; I" + CHAR(178) + " = " + mqF(mqI2, 1) + "%; " + CHAR(964) + CHAR(178) + " = " + mqNum(mqT2);
-    TEXTOUT_P(drS, G1, 6, 192, 1, mqBLK, 308);
+    TEXTOUT_P(mqModS(mqMod), G1, 6, 178, 1, mqMAG, 308);
+    TEXTOUT_P(mqSay(), G1, 6, 188, 1, mqBLK, 308);
+    drS := "Q = " + mqSt(mqQ) + " with " + mqF(mqDf, 0) + " df, " + mqPv(mqQp) + "; I" + CHAR(178) + " = " + mqPct(mqI2) + "; " + CHAR(964) + CHAR(178) + " = " + mqNum(mqT2);
+    TEXTOUT_P(drS, G1, 6, 198, 1, mqGRAY, 308);
   ELSE
-    TEXTOUT_P("Fewer than two studies have " + mqArt() + ", so nothing is combined.", G1, 6, 180, 1, mqMAG, 308);
-    TEXTOUT_P("Effect changes the measure; Menu has other studies.", G1, 6, 192, 1, mqBLK, 308);
+    TEXTOUT_P("Fewer than two studies have " + mqArt() + ", so nothing is combined.", G1, 6, 178, 1, mqMAG, 308);
+    TEXTOUT_P("Effect changes the measure; Menu has other studies.", G1, 6, 188, 1, mqBLK, 308);
   END;
   // ---- the picked study ----
-  TEXTOUT_P(mqSelS(), G1, 6, 204, 1, mqRED, 308);
+  TEXTOUT_P(mqSelS(), G1, 6, 208, 1, mqRED, 308);
   BLIT_P(G0, 0, 0, G1);
   drS := "Drop";
   IF mqIn(mqSel) == 0 THEN drS := "Put in"; END;
@@ -1171,17 +1276,25 @@ BEGIN
 END;
 
 // A tap on a study's row picks it; a tap on the Fixed or the Random row
-// chooses that model.
+// chooses that model.  beta ver03: a tap on the lines of results opens
+// the help on them.  Returns 1 when something was done.
 mqTap(tpX, tpY)
 BEGIN
   LOCAL tpI;
   IF tpY >= mqTop AND tpY < mqTop + mqNk * mqP THEN
     tpI := IP((tpY - mqTop) / mqP) + 1;
     mqSel := MAX(1, MIN(mqNk, tpI));
-    RETURN 0;
+    RETURN 1;
   END;
-  IF mqKu >= 2 AND tpY >= 140 AND tpY < 153 THEN mqMod := 1; END;
-  IF mqKu >= 2 AND tpY >= 153 AND tpY < 166 THEN mqMod := 2; END;
+  IF mqKu >= 2 AND tpY >= 140 AND tpY < 153 THEN mqMod := 1; RETURN 1; END;
+  IF mqKu >= 2 AND tpY >= 153 AND tpY < 166 THEN mqMod := 2; RETURN 1; END;
+  IF tpY >= 178 THEN
+    tpI := 2;
+    IF mqKu >= 2 AND tpY < 198 THEN tpI := IFTE(mqData == 1, 3, IFTE(mqData == 2, 4, 2)); END;
+    IF mqKu >= 2 AND tpY >= 198 AND tpY < 208 THEN tpI := 7; END;
+    mqHelp(tpI);
+    RETURN 1;
+  END;
   RETURN 0;
 END;
 
@@ -1314,7 +1427,12 @@ BEGIN
       fuS := "Egger's test: intercept = " + mqNum(fuE(1)) + ", t = " + mqSt(fuE(3)) + " with " + mqF(fuE(4), 0) + " df, " + mqPv(fuE(5));
     END;
   END;
-  TEXTOUT_P(fuS, G1, 6, 177, 1, mqBLK, 308);
+  TEXTOUT_P(fuS, G1, 6, 175, 1, mqBLK, 308);
+  // beta ver03: what the test says, when it may be trusted
+  IF SIZE(fuE) > 0 AND mqKu >= 10 THEN
+    IF fuE(5) >= 0 AND fuE(5) < 0.05 THEN TEXTOUT_P("The test finds the funnel uneven.", G1, 6, 186, 1, mqBLK, 308); END;
+    IF fuE(5) >= 0.05 THEN TEXTOUT_P("The test does not find the funnel uneven.", G1, 6, 186, 1, mqBLK, 308); END;
+  END;
   fuS := "Dashed lines: the estimate plus or minus 1.96 SE.";
   fuC := mqGRAY;
   IF mqMeas == 2 THEN
@@ -1325,11 +1443,9 @@ BEGIN
     fuS := "Fewer than 10 studies: Sterne et al. (2011) advise against the test.";
     fuC := mqORNG;
   END;
-  TEXTOUT_P(fuS, G1, 6, 190, 1, fuC, 308);
-  TEXTOUT_P("Each dot is a study: its " + mqMeasS() + " across and its SE down.", G1, 6, 203, 1, mqGRAY, 308);
-  TEXTOUT_P("Tap or key = back", G1, 6, 220, 1, mqFOOT, 308);
-  BLIT_P(G0, 0, 0, G1);
-  mqWaitAny();
+  TEXTOUT_P(fuS, G1, 6, 197, 1, fuC, 308);
+  TEXTOUT_P("Each dot is a study: its " + mqMeasS() + " across and its SE down.", G1, 6, 208, 1, mqGRAY, 308);
+  mqPgHelp("Enter = help on this page; tap or any other key = back", 8);
   RETURN 1;
 END;
 
@@ -1388,7 +1504,7 @@ BEGIN
         IF mqIn(tbI) == 1 AND mqKu >= 2 THEN
           tbW := mqWF(tbI);
           IF mqMod == 2 THEN tbW := mqWR(tbI); END;
-          mqCell(mqF(tbW, 1) + "%", 311, tbY, tbC);
+          mqCell(mqPct(tbW), 311, tbY, tbC);
         ELSE
           mqCell("out", 311, tbY, tbC);
         END;
@@ -1396,7 +1512,7 @@ BEGIN
         mqCell("none", 176, tbY, tbC);
       END;
     END;
-    tbK := mqPgEnd(mqF(tbG, 0) + "/" + mqF(tbN, 0) + ", tap or key = next page, Esc = back");
+    tbK := mqPgHelp(mqF(tbG, 0) + "/" + mqF(tbN, 0) + ", tap or key = next page, Enter = help, Esc = back", 5);
     IF tbK == 4 THEN RETURN 0; END;
   END;
   // ---- the page of the results ----
@@ -1416,7 +1532,7 @@ BEGIN
     ELSE
       mqLn("The prediction interval needs at least three studies.", 88, mqGRAY);
     END;
-    mqLn("Q = " + mqSt(mqQ) + " with " + mqF(mqDf, 0) + " df, " + mqPv(mqQp) + "; I" + CHAR(178) + " = " + mqF(mqI2, 1) + "%", 104, mqBLK);
+    mqLn("Q = " + mqSt(mqQ) + " with " + mqF(mqDf, 0) + " df, " + mqPv(mqQp) + "; I" + CHAR(178) + " = " + mqPct(mqI2), 104, mqBLK);
     tbS := CHAR(964) + CHAR(178) + " = " + mqNum(mqT2) + ", " + CHAR(964) + " = " + mqNum(mqT2 ^ 0.5);
     IF mqMeas <= 2 THEN tbS := tbS + ", on the scale of ln(" + mqMeasS() + ")"; END;
     mqLn(tbS, 117, mqBLK);
@@ -1430,7 +1546,7 @@ BEGIN
   mqLn(mqNs(mqKu) + " combined; " + mqF(tbOut, 0) + " left out; " + mqF(tbNo, 0) + " with no " + mqMeasS() + ".", 133, mqBLK);
   IF tbAd > 0 THEN mqLn("0.5 was added to each count of " + mqNs(tbAd) + " with a 0.", 146, mqGRAY); END;
   mqLn("ML_VALS in Home holds these numbers (help page 12).", 162, mqGRAY);
-  mqPgEnd(mqF(tbN, 0) + "/" + mqF(tbN, 0) + ", tap or key = back");
+  mqPgHelp(mqF(tbN, 0) + "/" + mqF(tbN, 0) + ", tap or key = back, Enter = help", 7);
   RETURN 1;
 END;
 
@@ -1496,31 +1612,38 @@ BEGIN
   mqLn("95% CI of g: " + mqDuo(0, gpG, gpG - 1.95996398454 * gpSe, gpG + 1.95996398454 * gpSe) + "; SE of g: " + mqNum(gpSe), 139, mqBLK);
   IF DIM(gpX) > 0 THEN mqLn(gpX, 152, mqBLK); END;
   mqLn("The average member of group 1 has a larger value than", 168, mqMAG);
-  mqLn(mqF(100 * gpU, 1) + "% of group 2, if both groups are normal with one SD.", 181, mqMAG);
+  gpS := mqF(100 * gpU, 1) + "%";
+  IF gpU < 0.0005 THEN gpS := "less than 0.1%"; END;
+  IF gpU >= 0.9995 THEN gpS := "more than 99.9%"; END;
+  mqLn(gpS + " of group 2, if both are normal with one SD.", 181, mqMAG);
   mqLn("For My effects: g in D1 and its SE in D2.", 197, mqGRAY);
-  mqPgEnd("Tap or key = back");
+  mqPgHelp("Tap or key = back, Enter = help", 4);
 END;
 
 // Two means and their SDs (Wilson, 2017): d from the pooled SD, and MD
 // with its 95% CI.
 mqOneM()
 BEGIN
+  LOCAL omEr, omGo;
   LOCAL omA, omB, omC, omD, omE, omF;
   LOCAL omOK, omSp, omMD, omSe, omS;
   omA := mqFM(1); omB := mqFM(2); omC := mqFM(3); omD := mqFM(4); omE := mqFM(5); omF := mqFM(6);
-  omOK := INPUT({{omA,[0]}, {omB,[0]}, {omC,[0]}, {omD,[0]}, {omE,[0]}, {omF,[0]}}, "Two means and their SDs",
-    {"Group 1 size:", "Group 1 mean:", "Group 1 SD:", "Group 2 size:", "Group 2 mean:", "Group 2 SD:"},
-    {"A whole number from 2 to 9,999,999", "The mean of group 1, in any units", "The standard deviation, above 0",
-     "A whole number from 2 to 9,999,999", "The mean of group 2, in the same units", "The standard deviation, above 0"});
-  mqAfter();
-  IF omOK == 0 THEN RETURN 0; END;
-  IF FP(omA) <> 0 OR FP(omD) <> 0 OR omA < 2 OR omD < 2 OR omA > 9999999 OR omD > 9999999 THEN
-    mqMsg("Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF omC <= 0 OR omF <= 0 OR omC >= 1E9 OR omF >= 1E9 OR ABS(omB) >= 1E9 OR ABS(omE) >= 1E9 THEN
-    mqMsg("Each SD must be above 0, and no mean or SD may be as large as one billion, so nothing was changed.");
-    RETURN 0;
+  omGo := 0;
+  WHILE omGo == 0 DO
+    omOK := INPUT({{omA,[0]}, {omB,[0]}, {omC,[0]}, {omD,[0]}, {omE,[0]}, {omF,[0]}}, "Two means and their SDs",
+      {"Group 1 size:", "Group 1 mean:", "Group 1 SD:", "Group 2 size:", "Group 2 mean:", "Group 2 SD:"},
+      {"A whole number from 2 to 9,999,999", "Any units; below 1,000,000,000 in size", "Above 0 and below 1,000,000,000",
+       "A whole number from 2 to 9,999,999", "The same units; below 1,000,000,000", "Above 0 and below 1,000,000,000"});
+    mqAfter();
+    IF omOK == 0 THEN RETURN 0; END;
+    omEr := "";
+    IF DIM(omEr) == 0 AND (FP(omA) <> 0 OR FP(omD) <> 0 OR omA < 2 OR omD < 2 OR omA > 9999999 OR omD > 9999999) THEN
+      omEr := "Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.";
+    END;
+    IF DIM(omEr) == 0 AND (omC < 1E-9 OR omF < 1E-9 OR omC >= 1E9 OR omF >= 1E9 OR ABS(omB) >= 1E9 OR ABS(omE) >= 1E9) THEN
+      omEr := "Each SD must be at least 1E-9, and no mean or SD may be as large as one billion, so nothing was changed.";
+    END;
+    IF DIM(omEr) > 0 THEN mqMsg(omEr); ELSE omGo := 1; END;
   END;
   mqFM := {omA, omB, omC, omD, omE, omF};
   omSp := (((omA - 1) * omC ^ 2 + (omD - 1) * omF ^ 2) / (omA + omD - 2)) ^ 0.5;
@@ -1536,21 +1659,25 @@ END;
 // (Wilson, 2017).
 mqOneT()
 BEGIN
+  LOCAL otEr, otGo;
   LOCAL otT, otA, otB, otOK;
   otT := mqFT(1); otA := mqFT(2); otB := mqFT(3);
-  otOK := INPUT({{otT,[0]}, {otA,[0]}, {otB,[0]}}, "A t and two group sizes",
-    {"t:", "Group 1 size:", "Group 2 size:"},
-    {"t of two groups, or the square root of F (1 df)",
-     "A whole number from 2 to 9,999,999", "A whole number from 2 to 9,999,999"});
-  mqAfter();
-  IF otOK == 0 THEN RETURN 0; END;
-  IF FP(otA) <> 0 OR FP(otB) <> 0 OR otA < 2 OR otB < 2 OR otA > 9999999 OR otB > 9999999 THEN
-    mqMsg("Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF ABS(otT) >= 1E6 THEN
-    mqMsg("t must be smaller than 1,000,000 in size, so nothing was changed.");
-    RETURN 0;
+  otGo := 0;
+  WHILE otGo == 0 DO
+    otOK := INPUT({{otT,[0]}, {otA,[0]}, {otB,[0]}}, "A t and two group sizes",
+      {"t:", "Group 1 size:", "Group 2 size:"},
+      {"Or the square root of F; below 1,000,000",
+       "A whole number from 2 to 9,999,999", "A whole number from 2 to 9,999,999"});
+    mqAfter();
+    IF otOK == 0 THEN RETURN 0; END;
+    otEr := "";
+    IF DIM(otEr) == 0 AND (FP(otA) <> 0 OR FP(otB) <> 0 OR otA < 2 OR otB < 2 OR otA > 9999999 OR otB > 9999999) THEN
+      otEr := "Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.";
+    END;
+    IF DIM(otEr) == 0 AND (ABS(otT) >= 1E6) THEN
+      otEr := "t must be smaller than 1,000,000 in size, so nothing was changed.";
+    END;
+    IF DIM(otEr) > 0 THEN mqMsg(otEr); ELSE otGo := 1; END;
   END;
   mqFT := {otT, otA, otB};
   mqGPage("a t", otA, otB, otT * ((otA + otB) / (otA * otB)) ^ 0.5, "");
@@ -1563,20 +1690,24 @@ END;
 // then d as from a t.  A p-value has no sign, so d comes out positive.
 mqOneP()
 BEGIN
+  LOCAL opEr, opGo;
   LOCAL opP, opA, opB, opOK, opT;
   opP := mqFP(1); opA := mqFP(2); opB := mqFP(3);
-  opOK := INPUT({{opP,[0]}, {opA,[0]}, {opB,[0]}}, "A p-value and two group sizes",
-    {"p:", "Group 1 size:", "Group 2 size:"},
-    {"Two-sided, above 0 and below 1", "A whole number from 2 to 9,999,999", "A whole number from 2 to 9,999,999"});
-  mqAfter();
-  IF opOK == 0 THEN RETURN 0; END;
-  IF FP(opA) <> 0 OR FP(opB) <> 0 OR opA < 2 OR opB < 2 OR opA > 9999999 OR opB > 9999999 THEN
-    mqMsg("Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF opP <= 0 OR opP >= 1 THEN
-    mqMsg("The p-value must be above 0 and below 1, so nothing was changed.");
-    RETURN 0;
+  opGo := 0;
+  WHILE opGo == 0 DO
+    opOK := INPUT({{opP,[0]}, {opA,[0]}, {opB,[0]}}, "A p-value and two group sizes",
+      {"p:", "Group 1 size:", "Group 2 size:"},
+      {"Two-sided, from 1E-99 to below 1", "A whole number from 2 to 9,999,999", "A whole number from 2 to 9,999,999"});
+    mqAfter();
+    IF opOK == 0 THEN RETURN 0; END;
+    opEr := "";
+    IF DIM(opEr) == 0 AND (FP(opA) <> 0 OR FP(opB) <> 0 OR opA < 2 OR opB < 2 OR opA > 9999999 OR opB > 9999999) THEN
+      opEr := "Each group's size must be a whole number from 2 to 9,999,999, so nothing was changed.";
+    END;
+    IF DIM(opEr) == 0 AND (opP < 1E-99 OR opP >= 1) THEN
+      opEr := "The p-value must be from 1E-99 to below 1, so nothing was changed.";
+    END;
+    IF DIM(opEr) > 0 THEN mqMsg(opEr); ELSE opGo := 1; END;
   END;
   mqFP := {opP, opA, opB};
   opT := -STUDENT_ICDF(opA + opB - 2, opP / 2);
@@ -1591,7 +1722,7 @@ END;
 mqTabPage(ttA, ttN1, ttC, ttN2)
 BEGIN
   LOCAL ttB, ttD, ttP1, ttP2, ttY, ttV;
-  LOCAL ttAd, ttNo, ttH, ttS, ttA2, ttC2;
+  LOCAL ttAd, ttNo, ttH, ttA2, ttC2;
   LOCAL ttB2, ttD2, ttM1, ttM2;
   ttB := ttN1 - ttA; ttD := ttN2 - ttC;
   ttP1 := ttA / ttN1; ttP2 := ttC / ttN2;
@@ -1616,9 +1747,9 @@ BEGIN
   TEXTOUT_P("2", G1, 85, 122, 1, mqBLUE, 10);
   // ---- the counts ----
   TEXTOUT_P("Group 1: " + mqF(ttA, 0) + " of " + mqF(ttN1, 0), G1, 124, 34, 1, mqMAG, 184);
-  TEXTOUT_P("had the event (" + mqF(100 * ttP1, 1) + "%)", G1, 124, 47, 1, mqMAG, 184);
+  TEXTOUT_P("had the event (" + mqPct(100 * ttP1) + ")", G1, 124, 47, 1, mqMAG, 184);
   TEXTOUT_P("Group 2: " + mqF(ttC, 0) + " of " + mqF(ttN2, 0), G1, 124, 66, 1, mqBLUE, 184);
-  TEXTOUT_P("had the event (" + mqF(100 * ttP2, 1) + "%)", G1, 124, 79, 1, mqBLUE, 184);
+  TEXTOUT_P("had the event (" + mqPct(100 * ttP2) + ")", G1, 124, 79, 1, mqBLUE, 184);
   TEXTOUT_P("Bars: the proportion in each group", G1, 124, 98, 1, mqGRAY, 184);
   // ---- RR, OR and RD ----
   IF ttNo == 1 THEN
@@ -1635,25 +1766,33 @@ BEGIN
   ttY := ttA2 / ttM1 - ttC2 / ttM2;
   ttV := (ttA2 * ttB2 / ttM1 ^ 3 + ttC2 * ttD2 / ttM2 ^ 3) ^ 0.5;
   mqLn("RD = " + mqTri(0, ttY, ttY - 1.95996398454 * ttV, ttY + 1.95996398454 * ttV), 162, mqBLK);
-  IF ttAd == 1 THEN mqLn("0.5 was added to each count, because one of them is 0.", 178, mqORNG); END;
-  mqLn("An RR or OR below 1, or an RD below 0, means fewer events", 194, mqGRAY);
-  mqLn("in group 1 than in group 2.", 207, mqGRAY);
-  mqPgEnd("Tap or key = back");
+  IF ttAd == 1 THEN
+    mqLn("0.5 was added to each count, because one of them is 0, so RD", 175, mqORNG);
+    mqLn("is not exactly the difference of the two percentages.", 186, mqORNG);
+  END;
+  mqLn("An RR or OR below 1, or an RD below 0, means fewer events", 197, mqGRAY);
+  mqLn("in group 1 than in group 2.", 208, mqGRAY);
+  mqPgHelp("Tap or key = back, Enter = help", 3);
 END;
 
 mqOneTab()
 BEGIN
+  LOCAL o2Er, o2Go;
   LOCAL o2A, o2B, o2C, o2D, o2OK;
   o2A := mqFTab(1); o2B := mqFTab(2); o2C := mqFTab(3); o2D := mqFTab(4);
-  o2OK := INPUT({{o2A,[0]}, {o2B,[0]}, {o2C,[0]}, {o2D,[0]}}, "A 2 x 2 table of counts",
-    {"Group 1 count:", "Group 1 size:", "Group 2 count:", "Group 2 size:"},
-    {"How many in group 1 had the event", "A whole number from 1 to 9,999,999",
-     "How many in group 2 had the event", "A whole number from 1 to 9,999,999"});
-  mqAfter();
-  IF o2OK == 0 THEN RETURN 0; END;
-  IF FP(o2A) <> 0 OR FP(o2B) <> 0 OR FP(o2C) <> 0 OR FP(o2D) <> 0 OR o2B < 1 OR o2D < 1 OR o2B > 9999999 OR o2D > 9999999 OR o2A < 0 OR o2C < 0 OR o2A > o2B OR o2C > o2D THEN
-    mqMsg("Each size must be a whole number from 1 to 9,999,999, and each count of events a whole number from 0 up to its group's size, so nothing was changed.");
-    RETURN 0;
+  o2Go := 0;
+  WHILE o2Go == 0 DO
+    o2OK := INPUT({{o2A,[0]}, {o2B,[0]}, {o2C,[0]}, {o2D,[0]}}, "A 2 x 2 table of counts",
+      {"Group 1 count:", "Group 1 size:", "Group 2 count:", "Group 2 size:"},
+      {"Had the event: from 0 up to the size", "A whole number from 1 to 9,999,999",
+       "Had the event: from 0 up to the size", "A whole number from 1 to 9,999,999"});
+    mqAfter();
+    IF o2OK == 0 THEN RETURN 0; END;
+    o2Er := "";
+    IF DIM(o2Er) == 0 AND (FP(o2A) <> 0 OR FP(o2B) <> 0 OR FP(o2C) <> 0 OR FP(o2D) <> 0 OR o2B < 1 OR o2D < 1 OR o2B > 9999999 OR o2D > 9999999 OR o2A < 0 OR o2C < 0 OR o2A > o2B OR o2C > o2D) THEN
+      o2Er := "Each size must be a whole number from 1 to 9,999,999, and each count of events a whole number from 0 up to its group's size, so nothing was changed.";
+    END;
+    IF DIM(o2Er) > 0 THEN mqMsg(o2Er); ELSE o2Go := 1; END;
   END;
   mqFTab := {o2A, o2B, o2C, o2D};
   mqTabPage(o2A, o2B, o2C, o2D);
@@ -1686,32 +1825,36 @@ BEGIN
   rpXl := 30 + ROUND(130 * (rpL + 1), 0); rpXh := 30 + ROUND(130 * (rpH + 1), 0);
   RECT_P(G1, rpXl, 58, rpXh, 61, mqMAG, mqMAG);
   mqDisc(30 + ROUND(130 * (rpR + 1), 0), 59, 4, mqRED);
-  TEXTOUT_P("r and its 95% CI", G1, 30, 40, 1, mqGRAY, 120);
-  mqLn("r = " + mqS(rpR, 3) + ", 95% CI " + mqS(rpL, 3) + " to " + mqS(rpH, 3) + ", from n = " + mqF(rpN, 0), 100, mqBLK);
+  TEXTOUT_P("r and its 95% CI, from n = " + mqF(rpN, 0) + " pairs", G1, 30, 40, 1, mqGRAY, 280);
+  mqLn("r = " + mqR3(rpR) + ", 95% CI " + mqR3(rpL) + " to " + mqR3(rpH), 100, mqBLK);
   mqLn("Fisher's z = " + mqNum(rpZ) + ", SE = 1/" + CHAR(8730) + "(n " + mqMn + " 3) = " + mqNum(rpSe), 113, mqBLK);
   mqLn("The CI is worked out for z and turned back into r, so it", 129, mqGRAY);
   mqLn("is not centered on r unless r is 0.", 142, mqGRAY);
-  mqLn("r" + CHAR(178) + " = " + mqS(rpR ^ 2, 3) + ": the proportion of the variance of one variable", 158, mqMAG);
+  mqLn("r" + CHAR(178) + " = " + mqR3(rpR ^ 2) + ": the proportion of the variance of one variable", 158, mqMAG);
   mqLn("that a straight line on the other explains.", 171, mqMAG);
   mqLn("For My effects: z in D1 and its SE in D2.", 187, mqGRAY);
-  mqPgEnd("Tap or key = back");
+  mqPgHelp("Tap or key = back, Enter = help", 12);
 END;
 
 mqOneR()
 BEGIN
+  LOCAL orEr, orGo;
   LOCAL orR, orN, orOK;
   orR := mqFR(1); orN := mqFR(2);
-  orOK := INPUT({{orR,[0]}, {orN,[0]}}, "A correlation r and its n",
-    {"r:", "n:"}, {"Above " + mqMn + "1 and below 1", "The number of pairs, from 4 to 9,999,999"});
-  mqAfter();
-  IF orOK == 0 THEN RETURN 0; END;
-  IF orR <= -1 OR orR >= 1 THEN
-    mqMsg("r must be above " + mqMn + "1 and below 1, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF FP(orN) <> 0 OR orN < 4 OR orN > 9999999 THEN
-    mqMsg("n must be a whole number from 4 to 9,999,999, so nothing was changed.");
-    RETURN 0;
+  orGo := 0;
+  WHILE orGo == 0 DO
+    orOK := INPUT({{orR,[0]}, {orN,[0]}}, "A correlation r and its n",
+      {"r:", "n:"}, {"From " + mqMn + "0.999999 to 0.999999", "The number of pairs, from 4 to 9,999,999"});
+    mqAfter();
+    IF orOK == 0 THEN RETURN 0; END;
+    orEr := "";
+    IF DIM(orEr) == 0 AND (ABS(orR) > 0.999999) THEN
+      orEr := "r must be from " + mqMn + "0.999999 to 0.999999, so nothing was changed.";
+    END;
+    IF DIM(orEr) == 0 AND (FP(orN) <> 0 OR orN < 4 OR orN > 9999999) THEN
+      orEr := "n must be a whole number from 4 to 9,999,999, so nothing was changed.";
+    END;
+    IF DIM(orEr) > 0 THEN mqMsg(orEr); ELSE orGo := 1; END;
   END;
   mqFR := {orR, orN};
   mqRPage(orR, orN);
@@ -1754,7 +1897,7 @@ BEGIN
   cpS := "SE = (upper " + mqMn + " lower)/(2 " + CHAR(215) + " 1.96) = " + mqNum(cpSe);
   IF cpK == 1 THEN cpS := cpS + ", for the logarithms"; END;
   mqLn(cpS, 109, mqBLK);
-  mqLn("z = estimate/SE = " + mqSt(cpZ) + ", and the two-sided " + mqPv(cpP), 122, mqMAG);
+  mqLn(IFTE(cpK == 1, "z = ln(estimate)/SE = ", "z = estimate/SE = ") + mqSt(cpZ) + ", and the two-sided " + mqPv(cpP), 122, mqMAG);
   cpMid := (cpA + cpB) / 2;
   IF ABS(cpMid - cpY) > 0.1 * (cpB - cpA) THEN
     mqLn("The estimate is not near the middle of its CI, so the CI", 138, mqORNG);
@@ -1768,7 +1911,7 @@ BEGIN
   cpS := "For My effects: the estimate in D1 and the SE in D2.";
   IF cpK == 1 THEN cpS := "For My effects: ln(the ratio) in D1 and the SE in D2."; END;
   mqLn(cpS, 182, mqGRAY);
-  mqPgEnd("Tap or key = back");
+  mqPgHelp("Tap or key = back, Enter = help", 12);
 END;
 
 // The form for a CI: a difference (ocK = 0) or a ratio (ocK = 1).  The
@@ -1776,24 +1919,31 @@ END;
 // the page's axis borrows it.
 mqOneCI(ocK)
 BEGIN
+  LOCAL ocEr, ocGo;
   LOCAL ocE, ocL, ocH, ocOK, ocM, ocT;
+  LOCAL ocHl;
+  ocHl := "As printed, below 1,000,000,000 in size";
+  IF ocK == 1 THEN ocHl := "Above 0 and below 1,000,000,000"; END;
   IF ocK == 1 THEN
     ocE := mqFQ(1); ocL := mqFQ(2); ocH := mqFQ(3); ocT := "A ratio and its 95% CI";
   ELSE
     ocE := mqFC(1); ocL := mqFC(2); ocH := mqFC(3); ocT := "A difference and its 95% CI";
   END;
-  ocOK := INPUT({{ocE,[0]}, {ocL,[0]}, {ocH,[0]}}, ocT,
-    {"Estimate:", "Lower limit:", "Upper limit:"},
-    {"The estimate as the paper gives it", "The lower end of its 95% CI", "The upper end of its 95% CI"});
-  mqAfter();
-  IF ocOK == 0 THEN RETURN 0; END;
-  IF ocL >= ocE OR ocE >= ocH OR ABS(ocL) >= 1E9 OR ABS(ocH) >= 1E9 THEN
-    mqMsg("The lower limit must be below the estimate and the upper limit above it, and none of the three may be as large as one billion, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF ocK == 1 AND ocL <= 0 THEN
-    mqMsg("A ratio and both ends of its CI must be above 0, so nothing was changed.");
-    RETURN 0;
+  ocGo := 0;
+  WHILE ocGo == 0 DO
+    ocOK := INPUT({{ocE,[0]}, {ocL,[0]}, {ocH,[0]}}, ocT,
+      {"Estimate:", "Lower limit:", "Upper limit:"},
+      {ocHl, ocHl, ocHl});
+    mqAfter();
+    IF ocOK == 0 THEN RETURN 0; END;
+    ocEr := "";
+    IF DIM(ocEr) == 0 AND (ocL >= ocE OR ocE >= ocH OR ABS(ocL) >= 1E9 OR ABS(ocH) >= 1E9) THEN
+      ocEr := "The lower limit must be below the estimate and the upper limit above it, and none of the three may be as large as one billion, so nothing was changed.";
+    END;
+    IF DIM(ocEr) == 0 AND (ocK == 1 AND ocL <= 0) THEN
+      ocEr := "A ratio and both ends of its CI must be above 0, so nothing was changed.";
+    END;
+    IF DIM(ocEr) > 0 THEN mqMsg(ocEr); ELSE ocGo := 1; END;
   END;
   IF ocK == 1 THEN mqFQ := {ocE, ocL, ocH}; ELSE mqFC := {ocE, ocL, ocH}; END;
   ocM := mqMeas;
@@ -1825,214 +1975,218 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Thirteen help pages; Esc goes back from any of them.
-mqHelp()
+// Help page hgI; returns the key that ended it.
+mqHlpPg(hgI)
 BEGIN
-  LOCAL hpK, hpT;
+  LOCAL hpT;
   hpT := CHAR(964) + CHAR(178);
-  // ---- 1 ----
-  mqPage("MetaLab help 1/13: Combining studies", mqBLUE, mqLBLU);
-  mqLn("When several studies have asked the same question, such as", 30, mqBLK);
-  mqLn("whether a vaccine prevents tuberculosis, or whether a therapy", 43, mqBLK);
-  mqLn("keeps young offenders from offending again, each study gives", 56, mqBLK);
-  mqLn("its own answer, and the answers differ.  A meta-analysis", 69, mqBLK);
-  mqLn("combines them into one answer and gives each study a weight", 82, mqBLK);
-  mqLn("that grows with how precise its answer is, so that a large", 95, mqBLK);
-  mqLn("study counts for more than a small one.", 108, mqBLK);
-  mqLn("MetaLab shows the studies and their combination in a forest", 126, mqBLUE);
-  mqLn("plot, shows a funnel plot that can hint at missing studies,", 139, mqBLUE);
-  mqLn("and works out an effect size, such as a risk ratio or a", 152, mqBLUE);
-  mqLn("standardized difference of two means, from what a paper", 165, mqBLUE);
-  mqLn("reports (One study, in Menu).", 178, mqBLUE);
-  hpK := mqPgEnd("1/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  mqPage("MetaLab help 2/13: The forest plot", mqBLUE, mqWHT);
-  mqLn("Each row is a study.  Its square is its effect, and the line", 30, mqBLK);
-  mqLn("through the square is its 95% confidence interval (CI).  The", 43, mqBLK);
-  mqLn("bigger the square, the more weight the study has.  At the", 56, mqBLK);
-  mqLn("bottom, a diamond for each of the two models (help pages 5", 69, mqBLK);
-  mqLn("and 6) shows the combined effect in its middle and the two", 82, mqBLK);
-  mqLn("ends of its 95% CI at its points.  The dotted line is no", 95, mqBLK);
-  mqLn("effect: a ratio of 1, or a difference of 0.", 108, mqBLK);
-  mqLn("Tap a study, or press Up or Down, to see its numbers on the", 126, mqMAG);
-  mqLn("last line.  Drop (the soft key, or the minus key) leaves the", 139, mqMAG);
-  mqLn("study out and combines the others again; Put in (or the plus", 152, mqMAG);
-  mqLn("key) puts it back.  Tap Fixed or Random, or press Model, to", 165, mqMAG);
-  mqLn("choose the model whose weights the squares show.", 178, mqMAG);
-  hpK := mqPgEnd("2/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  mqPage("MetaLab help 3/13: Counts", mqBLUE, mqWHT);
-  mqLn("When each study counts how many people in two groups had an", 30, mqBLK);
-  mqLn("event, such as a case of tuberculosis or a new offense, there", 43, mqBLK);
-  mqLn("are three effects, and Effect (the soft key) steps through them.", 56, mqBLK);
-  mqLn("RR, the risk ratio, is the proportion with the event in group 1", 69, mqBLK);
-  mqLn("divided by the proportion in group 2; OR, the odds ratio, is the", 82, mqBLK);
-  mqLn("same with odds (the events divided by the non-events); and RD,", 95, mqBLK);
-  mqLn("the risk difference, is the proportion in group 1 minus the", 108, mqBLK);
-  mqLn("proportion in group 2.  An RR or OR below 1, or an RD below 0,", 121, mqBLK);
-  mqLn("means fewer events in group 1.  RR and OR are combined as", 134, mqBLK);
-  mqLn("logarithms, so their axis is a log scale, on which 0.5 and 2 are", 147, mqBLK);
-  mqLn("the same distance from 1.", 160, mqBLK);
-  mqLn("A table with a 0 has 0.5 added to each of its four counts, and", 176, mqGRAY);
-  mqLn("one with no events in either group has no RR or OR.", 189, mqGRAY);
-  hpK := mqPgEnd("3/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  mqPage("MetaLab help 4/13: Means", mqBLUE, mqWHT);
-  mqLn("When each study gives the mean and the standard deviation (SD)", 30, mqBLK);
-  mqLn("of a measurement in two groups, MD is the difference of the", 43, mqBLK);
-  mqLn("means in the measurement's units, and g is that difference", 56, mqBLK);
-  mqLn("divided by the groups' pooled SD, so that studies that used", 69, mqBLK);
-  mqLn("different units can be combined.  g is Cohen's d made a little", 82, mqBLK);
-  mqLn("smaller by J = 1 " + mqMn + " 3/(4N " + mqMn + " 9), where N is the number of", 95, mqBLK);
-  mqLn("people in both groups (Hedges' correction for small samples),", 108, mqBLK);
-  mqLn("and the variance of g is (n1 + n2)/(n1 n2) + g" + CHAR(178) + "/(2(n1 + n2))", 121, mqBLK);
-  mqLn("(Wilson, 2017).", 134, mqBLK);
-  mqLn("A g of 0.5 means that the average member of group 1 has a", 152, mqMAG);
-  mqLn("larger value than 69% of group 2, if both groups are normal", 165, mqMAG);
-  mqLn("with the same SD; One study shows this proportion for any g.", 178, mqMAG);
-  hpK := mqPgEnd("4/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  mqPage("MetaLab help 5/13: The fixed-effect model", mqBLUE, mqWHT);
-  mqLn("The fixed-effect model assumes that every study measures the", 30, mqBLK);
-  mqLn("same true effect, and that the studies differ only at random.", 43, mqBLK);
-  mqLn("Each study's weight is 1/v, where v is the variance of its", 56, mqBLK);
-  mqLn("effect (its SE squared), and the combined effect is the", 69, mqBLK);
-  mqLn("average of the studies' effects with those weights.  Its SE is", 82, mqBLK);
-  mqLn("1/" + CHAR(8730) + "(the sum of the weights), and its 95% CI is the", 95, mqBLK);
-  mqLn("combined effect plus or minus 1.96 SE.", 108, mqBLK);
-  mqLn("A large study has a small v, so it gets a large weight: in", 126, mqBLUE);
-  mqLn("the BCG trials, the two largest trials carry more than half of", 139, mqBLUE);
-  mqLn("the weight.", 152, mqBLUE);
-  mqLn("Table (the soft key) lists each study's effect, 95% CI, and", 170, mqMAG);
-  mqLn("weight in the model in use; its last page has the results.", 183, mqMAG);
-  hpK := mqPgEnd("5/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  mqPage("MetaLab help 6/13: The random-effects model", mqBLUE, mqWHT);
-  mqLn("The random-effects model assumes that the true effect itself", 30, mqBLK);
-  mqLn("differs from study to study, because the studies differ in their", 43, mqBLK);
-  mqLn("people, their places, and their methods.  " + hpT + " (tau-squared) is", 56, mqBLK);
-  mqLn("the variance of the true effects, and each study's weight", 69, mqBLK);
-  mqLn("becomes 1/(v + " + hpT + "), which makes the weights more nearly equal.", 82, mqBLK);
-  mqLn("MetaLab estimates " + hpT + " by the method of DerSimonian and Laird", 95, mqBLK);
-  mqLn("(1986): (Q " + mqMn + " df)/C, or 0 when Q is not above its df, where C is", 108, mqBLK);
-  mqLn("the sum of the weights minus the sum of the squared weights", 121, mqBLK);
-  mqLn("divided by the sum of the weights.", 134, mqBLK);
-  mqLn("The magenta line through the Random diamond is the 95%", 152, mqMAG);
-  mqLn("prediction interval, where the true effect of a new study", 165, mqMAG);
-  mqLn("would fall (Higgins, Thompson, and Spiegelhalter, 2009); it", 178, mqMAG);
-  mqLn("uses the t-distribution with (k " + mqMn + " 2) df, so it needs 3 studies.", 191, mqMAG);
-  hpK := mqPgEnd("6/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 7 ----
-  mqPage("MetaLab help 7/13: Q and I" + CHAR(178), mqBLUE, mqWHT);
-  mqLn("Q adds up, over the k studies, each study's weight times the", 30, mqBLK);
-  mqLn("squared distance of its effect from the fixed-effect estimate.", 43, mqBLK);
-  mqLn("If the studies all measure the same effect, Q follows a", 56, mqBLK);
-  mqLn("chi-square distribution with (k " + mqMn + " 1) df, and the p-value is the", 69, mqBLK);
-  mqLn("probability of a Q at least this large.", 82, mqBLK);
-  mqLn("I" + CHAR(178) + " = (Q " + mqMn + " df)/Q, in percent, or 0 when Q is not above its df,", 100, mqMAG);
-  mqLn("is the proportion of the variation among the studies' effects that", 113, mqMAG);
-  mqLn("comes from real differences, not random ones.  Higgins et al.", 126, mqMAG);
-  mqLn("(2003) tentatively call 25% low, 50% moderate, and 75% high.", 139, mqMAG);
-  mqLn("A large p-value does not show that the studies agree; it shows", 157, mqGRAY);
-  mqLn("only that Q could not show that they differ.", 170, mqGRAY);
-  hpK := mqPgEnd("7/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 8 ----
-  mqPage("MetaLab help 8/13: The funnel plot", mqBLUE, mqWHT);
-  mqLn("Funnel (the soft key) plots each study's effect across and its", 30, mqBLK);
-  mqLn("SE down, with the most precise studies at the top.  If the", 43, mqBLK);
-  mqLn("studies differ only at random, they spread out evenly on both", 56, mqBLK);
-  mqLn("sides of the fixed-effect estimate, and about 95% of them fall", 69, mqBLK);
-  mqLn("between the dashed lines, the estimate plus or minus 1.96 SE.", 82, mqBLK);
-  mqLn("An uneven funnel can mean that small studies with weak", 95, mqBLK);
-  mqLn("results were never published.", 108, mqBLK);
-  mqLn("Egger's test (Egger et al., 1997) fits a straight line to each", 126, mqMAG);
-  mqLn("study's effect divided by its SE against 1/SE; an intercept far", 139, mqMAG);
-  mqLn("from 0 is evidence of an uneven funnel.  Sterne et al. (2011)", 152, mqMAG);
-  mqLn("advise against the test with fewer than 10 studies, because it", 165, mqMAG);
-  mqLn("then seldom finds a real one, and they warn that with odds", 178, mqMAG);
-  mqLn("ratios it can find an uneven funnel that is not there.", 191, mqMAG);
-  hpK := mqPgEnd("8/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 9 ----
-  mqPage("MetaLab help 9/13: The BCG trials", mqBLUE, mqWHT);
-  mqLn("BCG vaccine: 13 trials of the BCG vaccine against tuberculosis", 30, mqBLK);
-  mqLn("(TB), from 1948 to 1980, which Colditz et al. (1994) combined", 43, mqBLK);
-  mqLn("and Viechtbauer (2010) prints.  Group 1 was vaccinated and", 56, mqBLK);
-  mqLn("group 2 was not, and the event is a case of TB.", 69, mqBLK);
-  mqLn("The trials disagree strongly: I" + CHAR(178) + " is above 90%.  Viechtbauer", 87, mqMAG);
-  mqLn("shows that the latitude of each trial's place explains much of", 100, mqMAG);
-  mqLn("the disagreement: the vaccine did better in trials farther from", 113, mqMAG);
-  mqLn("the equator.", 126, mqMAG);
-  mqLn("The trials, their counts, and each trial's log RR and its", 144, mqGRAY);
-  mqLn("variance are checked against Viechtbauer's tables.", 157, mqGRAY);
-  hpK := mqPgEnd("9/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 10 ----
-  mqPage("MetaLab help 10/13: CBT for young offenders", mqBLUE, mqWHT);
-  mqLn("CBT for young offenders: the 8 randomized trials with juvenile", 30, mqBLK);
-  mqLn("offenders among the 58 studies of cognitive-behavioral", 43, mqBLK);
-  mqLn("therapy (CBT) that Landenberger and Lipsey (2005) combined.", 56, mqBLK);
-  mqLn("Group 1 had CBT and group 2 did not, and the event is", 69, mqBLK);
-  mqLn("offending again, as each study measured it, within 1 to 13", 82, mqBLK);
-  mqLn("months.", 95, mqBLK);
-  mqLn("An OR below 1 means that fewer of the young people who had", 113, mqMAG);
-  mqLn("CBT offended again.  The trials agree well: Q is below its df,", 126, mqMAG);
-  mqLn("so I" + CHAR(178) + " and " + hpT + " are 0, and the two models give the same result.", 139, mqMAG);
-  mqLn("The counts are the ones that the authors gave to the R package", 157, mqGRAY);
-  mqLn("metadat; no publication prints them, so they could not be", 170, mqGRAY);
-  mqLn("checked against a second source.", 183, mqGRAY);
-  hpK := mqPgEnd("10/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 11 ----
-  mqPage("MetaLab help 11/13: Your own studies", mqBLUE, mqWHT);
-  mqLn("My counts: D1 the events in group 1, D2 the size of group 1,", 30, mqBLK);
-  mqLn("D3 the events in group 2, D4 the size of group 2, one study to", 43, mqBLK);
-  mqLn("a row.  My means: D1 the size, D2 the mean, and D3 the SD of", 56, mqBLK);
-  mqLn("group 1, and D4 to D6 the same for group 2.  My effects: D1", 69, mqBLK);
-  mqLn("each study's effect and D2 its SE, for effects of any kind (a", 82, mqBLK);
-  mqLn("g, the logarithm of an odds ratio, or a correlation's Fisher z).", 95, mqBLK);
-  mqLn("From 2 to 15 studies.  Type the lists in the Statistics 1Var", 113, mqMAG);
-  mqLn("app, or put them there with DataLoad.  Put the group that had", 126, mqMAG);
-  mqLn("the treatment (or the exposure) in group 1.", 139, mqMAG);
-  mqLn("One study (in Menu) works out g, the logarithm of a ratio, or", 157, mqBLUE);
-  mqLn("Fisher's z, and its SE, from what a paper reports.", 170, mqBLUE);
-  hpK := mqPgEnd("11/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 12 ----
-  mqPage("MetaLab help 12/13: One study and Home", mqBLUE, mqWHT);
-  mqLn("One study works out an effect size and its 95% CI from two", 30, mqBLK);
-  mqLn("means and SDs, a t (or the square root of an F with 1 df), a", 43, mqBLK);
-  mqLn("p-value, a 2 x 2 table, or a correlation (Wilson, 2017), and a", 56, mqBLK);
-  mqLn("p-value from a 95% CI (Altman and Bland, 2011).", 69, mqBLK);
-  mqLn("ML_VALS in Home holds the numbers of the last combination:", 87, mqMAG);
-  mqLn("the number of studies, the measure (1 RR, 2 OR, 3 RD, 4 g, 5", 100, mqMAG);
-  mqLn("MD, 6 your own effect), the fixed-effect estimate and its CI,", 113, mqMAG);
-  mqLn("the random-effects estimate and its CI, Q, its df, its p-value,", 126, mqMAG);
-  mqLn("I" + CHAR(178) + " in percent, and " + hpT + ".  RR and OR are ratios, not logarithms.", 139, mqMAG);
-  hpK := mqPgEnd("12/13, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 13 ----
-  mqPage("MetaLab help 13/13: Sources", mqBLUE, mqWHT);
-  mqLn("Altman, D. G., and Bland, J. M. (2011), BMJ 343.  Colditz, G. A.,", 30, mqBLUE);
-  mqLn("et al. (1994), JAMA 271.  DerSimonian, R., and Laird, N. (1986),", 43, mqBLUE);
-  mqLn("Controlled Clinical Trials 7.  Egger, M., et al. (1997), BMJ 315.", 56, mqBLUE);
-  mqLn("Higgins, J. P. T., et al. (2003), BMJ 327.  Higgins, Thompson,", 69, mqBLUE);
-  mqLn("and Spiegelhalter (2009), J. Royal Statistical Society A 172.", 82, mqBLUE);
-  mqLn("Landenberger, N. A., and Lipsey, M. W. (2005), J. Experimental", 95, mqBLUE);
-  mqLn("Criminology 1.  Sterne, J. A. C., et al. (2011), BMJ 343.", 108, mqBLUE);
-  mqLn("Viechtbauer, W. (2010), J. Statistical Software 36.  Wilson,", 121, mqBLUE);
-  mqLn("D. B. (2017), the formulas of his effect size calculator.", 134, mqBLUE);
-  mqLn("Written new for the HP Prime by Roger D. Metcalf, 2026,", 152, mqBLK);
-  mqLn("with Claude (Anthropic).", 165, mqBLK);
-  mqLn("A teaching aid, not validated for forensic or legal use.", 183, mqRED);
-  mqPgEnd("13/13, tap or key = back");
+  IF hgI == 1 THEN
+    mqPage("MetaLab help 1/13: Combining studies", mqBLUE, mqLBLU);
+    mqLn("When several studies have asked the same question, such as", 30, mqBLK);
+    mqLn("whether a vaccine prevents tuberculosis, or whether a therapy", 43, mqBLK);
+    mqLn("keeps young offenders from offending again, each study gives", 56, mqBLK);
+    mqLn("its own answer, and the answers differ.  A meta-analysis", 69, mqBLK);
+    mqLn("combines them into one answer and gives each study a weight", 82, mqBLK);
+    mqLn("that grows with how precise its answer is, so that a large", 95, mqBLK);
+    mqLn("study counts for more than a small one.", 108, mqBLK);
+    mqLn("MetaLab shows the studies and their combination in a forest", 126, mqBLUE);
+    mqLn("plot, shows a funnel plot that can hint at missing studies,", 139, mqBLUE);
+    mqLn("and works out an effect size, such as a risk ratio or a", 152, mqBLUE);
+    mqLn("standardized difference of two means, from what a paper", 165, mqBLUE);
+    mqLn("reports (One study, in Menu).", 178, mqBLUE);
+  END;
+  IF hgI == 2 THEN
+    mqPage("MetaLab help 2/13: The forest plot", mqBLUE, mqWHT);
+    mqLn("Each row is a study.  Its square is its effect, and the line", 30, mqBLK);
+    mqLn("through the square is its 95% confidence interval (CI).  The", 43, mqBLK);
+    mqLn("bigger the square, the more weight the study has.  At the", 56, mqBLK);
+    mqLn("bottom, a diamond for each of the two models (help pages 5", 69, mqBLK);
+    mqLn("and 6) shows the combined effect in its middle and the two", 82, mqBLK);
+    mqLn("ends of its 95% CI at its points.  The dotted line is no", 95, mqBLK);
+    mqLn("effect: a ratio of 1, or a difference of 0.", 108, mqBLK);
+    mqLn("Tap a study, or press Up or Down, to see its numbers on the", 126, mqMAG);
+    mqLn("last line.  Drop (the soft key, or the minus key) leaves the", 139, mqMAG);
+    mqLn("study out and combines the others again; Put in (or the plus", 152, mqMAG);
+    mqLn("key) puts it back.  Tap Fixed or Random, or press Model, to", 165, mqMAG);
+    mqLn("choose the model whose weights the squares show.", 178, mqMAG);
+    mqLn("Tap the lines of results under the plot for help on them.", 191, mqMAG);
+  END;
+  IF hgI == 3 THEN
+    mqPage("MetaLab help 3/13: Counts", mqBLUE, mqWHT);
+    mqLn("When each study counts how many people in two groups had an", 30, mqBLK);
+    mqLn("event, such as a case of tuberculosis or a new offense, there", 43, mqBLK);
+    mqLn("are three effects, and Effect (the soft key) steps through them.", 56, mqBLK);
+    mqLn("RR, the risk ratio, is the proportion with the event in group 1", 69, mqBLK);
+    mqLn("divided by the proportion in group 2; OR, the odds ratio, is the", 82, mqBLK);
+    mqLn("same with odds (the events divided by the non-events); and RD,", 95, mqBLK);
+    mqLn("the risk difference, is the proportion in group 1 minus the", 108, mqBLK);
+    mqLn("proportion in group 2.  An RR or OR below 1, or an RD below 0,", 121, mqBLK);
+    mqLn("means fewer events in group 1.  RR and OR are combined as", 134, mqBLK);
+    mqLn("logarithms, so their axis is a log scale, on which 0.5 and 2 are", 147, mqBLK);
+    mqLn("the same distance from 1.", 160, mqBLK);
+    mqLn("A table with a 0 has 0.5 added to each of its four counts (so", 176, mqGRAY);
+    mqLn("its RD changes a little); with no events at all, no RR or OR.", 189, mqGRAY);
+  END;
+  IF hgI == 4 THEN
+    mqPage("MetaLab help 4/13: Means", mqBLUE, mqWHT);
+    mqLn("When each study gives the mean and the standard deviation (SD)", 30, mqBLK);
+    mqLn("of a measurement in two groups, MD is the difference of the", 43, mqBLK);
+    mqLn("means in the measurement's units, and g is that difference", 56, mqBLK);
+    mqLn("divided by the groups' pooled SD, so that studies that used", 69, mqBLK);
+    mqLn("different units can be combined.  g is Cohen's d made a little", 82, mqBLK);
+    mqLn("smaller by J = 1 " + mqMn + " 3/(4N " + mqMn + " 9), where N is the number of", 95, mqBLK);
+    mqLn("people in both groups (Hedges' correction for small samples),", 108, mqBLK);
+    mqLn("and the variance of g is (n1 + n2)/(n1 n2) + g" + CHAR(178) + "/(2(n1 + n2))", 121, mqBLK);
+    mqLn("(Wilson, 2017).", 134, mqBLK);
+    mqLn("A g of 0.5 means that the average member of group 1 has a", 152, mqMAG);
+    mqLn("larger value than 69% of group 2, if both groups are normal", 165, mqMAG);
+    mqLn("with the same SD; One study shows this proportion for any g.", 178, mqMAG);
+  END;
+  IF hgI == 5 THEN
+    mqPage("MetaLab help 5/13: The fixed-effect model", mqBLUE, mqWHT);
+    mqLn("The fixed-effect model assumes that every study measures the", 30, mqBLK);
+    mqLn("same true effect, and that the studies differ only at random.", 43, mqBLK);
+    mqLn("Each study's weight is 1/v, where v is the variance of its", 56, mqBLK);
+    mqLn("effect (its SE squared), and the combined effect is the", 69, mqBLK);
+    mqLn("average of the studies' effects with those weights.  Its SE is", 82, mqBLK);
+    mqLn("1/" + CHAR(8730) + "(the sum of the weights), and its 95% CI is the", 95, mqBLK);
+    mqLn("combined effect plus or minus 1.96 SE.", 108, mqBLK);
+    mqLn("A large study has a small v, so it gets a large weight: in", 126, mqBLUE);
+    mqLn("the BCG trials, the two largest trials carry more than half of", 139, mqBLUE);
+    mqLn("the weight.", 152, mqBLUE);
+    mqLn("Table (the soft key) lists each study's effect, 95% CI, and", 170, mqMAG);
+    mqLn("weight in the model in use; its last page has the results.", 183, mqMAG);
+  END;
+  IF hgI == 6 THEN
+    mqPage("MetaLab help 6/13: The random-effects model", mqBLUE, mqWHT);
+    mqLn("The random-effects model assumes that the true effect itself", 30, mqBLK);
+    mqLn("differs from study to study, because the studies differ in their", 43, mqBLK);
+    mqLn("people, their places, and their methods.  " + hpT + " (tau-squared) is", 56, mqBLK);
+    mqLn("the variance of the true effects, and each study's weight", 69, mqBLK);
+    mqLn("becomes 1/(v + " + hpT + "), which makes the weights more nearly equal.", 82, mqBLK);
+    mqLn("MetaLab estimates " + hpT + " by the method of DerSimonian and Laird", 95, mqBLK);
+    mqLn("(1986): (Q " + mqMn + " df)/C, or 0 when Q is not above its df, where C is", 108, mqBLK);
+    mqLn("the sum of the weights minus the sum of the squared weights", 121, mqBLK);
+    mqLn("divided by the sum of the weights.", 134, mqBLK);
+    mqLn("The magenta line through the Random diamond is the 95%", 152, mqMAG);
+    mqLn("prediction interval, where the true effect of a new study would", 165, mqMAG);
+    mqLn("fall 95 times in 100 if the model holds (Higgins et al., 2009).", 178, mqMAG);
+    mqLn("An arrowhead: it runs on, off the plot.  It needs 3 studies.", 191, mqMAG);
+  END;
+  IF hgI == 7 THEN
+    mqPage("MetaLab help 7/13: Q and I" + CHAR(178), mqBLUE, mqWHT);
+    mqLn("Q adds up, over the k studies, each study's weight times the", 30, mqBLK);
+    mqLn("squared distance of its effect from the fixed-effect estimate.", 43, mqBLK);
+    mqLn("If the studies all measure the same effect, Q follows a", 56, mqBLK);
+    mqLn("chi-square distribution with (k " + mqMn + " 1) degrees of freedom (df).", 69, mqBLK);
+    mqLn("The p-value: the probability of a Q at least this large.", 82, mqBLK);
+    mqLn("I" + CHAR(178) + " = (Q " + mqMn + " df)/Q, in percent, or 0 when Q is not above its df,", 100, mqMAG);
+    mqLn("is the proportion of the variation among the studies' effects that", 113, mqMAG);
+    mqLn("comes from real differences, not random ones.  Higgins et al.", 126, mqMAG);
+    mqLn("(2003) tentatively call 25% low, 50% moderate, and 75% high.", 139, mqMAG);
+    mqLn("A large p-value does not show that the studies agree; it shows", 157, mqGRAY);
+    mqLn("only that Q could not show that they differ.", 170, mqGRAY);
+  END;
+  IF hgI == 8 THEN
+    mqPage("MetaLab help 8/13: The funnel plot", mqBLUE, mqWHT);
+    mqLn("Funnel (the soft key) plots each study's effect across and its", 30, mqBLK);
+    mqLn("SE (standard error) down, the most precise studies on top.  If", 43, mqBLK);
+    mqLn("the studies differ only at random, they spread evenly on both", 56, mqBLK);
+    mqLn("sides of the fixed-effect estimate, and about 95% of them fall", 69, mqBLK);
+    mqLn("between the dashed lines, the estimate plus or minus 1.96 SE.", 82, mqBLK);
+    mqLn("An uneven funnel can mean that small studies with weak", 95, mqBLK);
+    mqLn("results were never published.", 108, mqBLK);
+    mqLn("Egger's test (Egger et al., 1997) fits a straight line to each", 126, mqMAG);
+    mqLn("study's effect divided by its SE against 1/SE; an intercept far", 139, mqMAG);
+    mqLn("from 0 (a small p) means uneven.  Sterne et al. (2011)", 152, mqMAG);
+    mqLn("advise against the test with fewer than 10 studies, because it", 165, mqMAG);
+    mqLn("then seldom finds a real one, and they warn that with odds", 178, mqMAG);
+    mqLn("ratios it can find an uneven funnel that is not there.", 191, mqMAG);
+  END;
+  IF hgI == 9 THEN
+    mqPage("MetaLab help 9/13: The BCG trials", mqBLUE, mqWHT);
+    mqLn("BCG vaccine: 13 trials of the BCG vaccine against tuberculosis", 30, mqBLK);
+    mqLn("(TB), from 1948 to 1980, which Colditz et al. (1994) combined", 43, mqBLK);
+    mqLn("and Viechtbauer (2010) prints.  Group 1 was vaccinated and", 56, mqBLK);
+    mqLn("group 2 was not, and the event is a case of TB.", 69, mqBLK);
+    mqLn("The trials disagree strongly: I" + CHAR(178) + " is above 90%.  Viechtbauer", 87, mqMAG);
+    mqLn("shows that the latitude of each trial's place explains much of", 100, mqMAG);
+    mqLn("the disagreement: the vaccine did better in trials farther from", 113, mqMAG);
+    mqLn("the equator.", 126, mqMAG);
+    mqLn("The trials, their counts, and each trial's log RR and its", 144, mqGRAY);
+    mqLn("variance are checked against Viechtbauer's tables.", 157, mqGRAY);
+  END;
+  IF hgI == 10 THEN
+    mqPage("MetaLab help 10/13: CBT for young offenders", mqBLUE, mqWHT);
+    mqLn("CBT for young offenders: the 8 randomized trials with juvenile", 30, mqBLK);
+    mqLn("offenders among the 58 studies of cognitive-behavioral", 43, mqBLK);
+    mqLn("therapy (CBT) that Landenberger and Lipsey (2005) combined.", 56, mqBLK);
+    mqLn("Group 1 had CBT and group 2 did not, and the event is", 69, mqBLK);
+    mqLn("offending again, as each study measured it, within 1 to 13", 82, mqBLK);
+    mqLn("months.", 95, mqBLK);
+    mqLn("An OR below 1 means that fewer of the young people who had", 113, mqMAG);
+    mqLn("CBT offended again.  The trials agree well: Q is below its df,", 126, mqMAG);
+    mqLn("so I" + CHAR(178) + " and " + hpT + " are 0, and the two models give the same result.", 139, mqMAG);
+    mqLn("The counts are the ones that the authors gave to the R package", 157, mqGRAY);
+    mqLn("metadat; no publication prints them, so they could not be", 170, mqGRAY);
+    mqLn("checked against a second source.", 183, mqGRAY);
+  END;
+  IF hgI == 11 THEN
+    mqPage("MetaLab help 11/13: Your own studies", mqBLUE, mqWHT);
+    mqLn("My counts: D1 the events in group 1, D2 the size of group 1,", 30, mqBLK);
+    mqLn("D3 the events in group 2, D4 the size of group 2, one study to", 43, mqBLK);
+    mqLn("a row.  My means: D1 the size, D2 the mean, and D3 the SD of", 56, mqBLK);
+    mqLn("group 1, and D4 to D6 the same for group 2.  My effects: D1", 69, mqBLK);
+    mqLn("each study's effect and D2 its SE, for effects of any kind (a", 82, mqBLK);
+    mqLn("g, the logarithm of an odds ratio, or a correlation's Fisher z).", 95, mqBLK);
+    mqLn("From 2 to 15 studies.  Type the lists in the Statistics 1Var", 113, mqMAG);
+    mqLn("app, or put them there with DataLoad.  Put the group that had", 126, mqMAG);
+    mqLn("the treatment (or the exposure) in group 1.", 139, mqMAG);
+    mqLn("One study (in Menu) works out g, the logarithm of a ratio, or", 157, mqBLUE);
+    mqLn("Fisher's z, and its SE, from what a paper reports.", 170, mqBLUE);
+  END;
+  IF hgI == 12 THEN
+    mqPage("MetaLab help 12/13: One study and Home", mqBLUE, mqWHT);
+    mqLn("One study works out an effect size and its 95% CI from two", 30, mqBLK);
+    mqLn("means and SDs, a t (or the square root of an F with 1 df), a", 43, mqBLK);
+    mqLn("p-value, a 2 x 2 table, or a correlation (Wilson, 2017), and a", 56, mqBLK);
+    mqLn("p-value from a 95% CI (Altman and Bland, 2011).", 69, mqBLK);
+    mqLn("ML_VALS in Home holds the numbers of the last combination:", 87, mqMAG);
+    mqLn("the number of studies, the measure (1 RR, 2 OR, 3 RD, 4 g, 5", 100, mqMAG);
+    mqLn("MD, 6 your own effect), the fixed-effect estimate and its CI,", 113, mqMAG);
+    mqLn("the random-effects estimate and its CI, Q, its df, its p-value,", 126, mqMAG);
+    mqLn("I" + CHAR(178) + " in percent, and " + hpT + ".  RR and OR are ratios, not logarithms.", 139, mqMAG);
+    mqLn("SE, the standard error: how far an estimate typically lies", 157, mqBLUE);
+    mqLn("from the true value.  Fisher's z: r on a scale where its SE", 170, mqBLUE);
+    mqLn("depends on n alone.  z: the estimate divided by its SE.", 183, mqBLUE);
+  END;
+  IF hgI == 13 THEN
+    mqPage("MetaLab help 13/13: Sources", mqBLUE, mqWHT);
+    mqLn("Altman, D. G., and Bland, J. M. (2011), BMJ 343.  Colditz, G. A.,", 30, mqBLUE);
+    mqLn("et al. (1994), JAMA 271.  DerSimonian, R., and Laird, N. (1986),", 43, mqBLUE);
+    mqLn("Controlled Clinical Trials 7.  Egger, M., et al. (1997), BMJ 315.", 56, mqBLUE);
+    mqLn("Higgins, J. P. T., et al. (2003), BMJ 327.  Higgins, Thompson,", 69, mqBLUE);
+    mqLn("and Spiegelhalter (2009), J. Royal Statistical Society A 172.", 82, mqBLUE);
+    mqLn("Landenberger, N. A., and Lipsey, M. W. (2005), J. Experimental", 95, mqBLUE);
+    mqLn("Criminology 1.  Sterne, J. A. C., et al. (2011), BMJ 343.", 108, mqBLUE);
+    mqLn("Viechtbauer, W. (2010), J. Statistical Software 36.  Wilson,", 121, mqBLUE);
+    mqLn("D. B. (2017), the formulas of his effect size calculator.", 134, mqBLUE);
+    mqLn("Written new for the HP Prime by Roger D. Metcalf, 2026,", 152, mqBLK);
+    mqLn("with Claude (Anthropic).", 165, mqBLK);
+    mqLn("A teaching aid, not validated for forensic or legal use.", 183, mqRED);
+  END;
+  RETURN mqPgEnd(STRING(hgI, 2, 0) + "/13, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+mqHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  WHILE hpP >= 1 AND hpP <= 13 DO
+    hpK := mqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -2054,7 +2208,7 @@ BEGIN
   IF muI == 4 THEN mqMine(2); END;
   IF muI == 5 THEN mqMine(3); END;
   IF muI == 6 THEN mqOne(); END;
-  IF muI == 7 THEN mqHelp(); END;
+  IF muI == 7 THEN mqHelp(2); END;
   IF muI == 8 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -2103,17 +2257,17 @@ BEGIN
   DIMGROB_P(G1, 320, 240, mqWHT);
   RECT_P(G1, 4, 4, 315, 235, mqORNG, #FFF0DCh);
   TEXTOUT_P("MetaLab", G1, 14, 10, 3, mqBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, mqGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, mqGRAY, 64);
   TEXTOUT_P("Several studies of one question, combined into one answer.", G1, 14, 36, 1, mqBLK, 292);
   TEXTOUT_P("Each study's result has a confidence interval, and a", G1, 14, 56, 1, mqBLK, 292);
   TEXTOUT_P("meta-analysis combines the results, weighting each study by", G1, 14, 69, 1, mqBLK, 292);
   TEXTOUT_P("how precise it is.  The forest plot shows every study and", G1, 14, 82, 1, mqBLK, 292);
-  TEXTOUT_P("the combined result; tap a study, and Drop leaves it out.", G1, 14, 95, 1, mqBLK, 292);
+  TEXTOUT_P("the combined result.  First tap a study, then Drop leaves it out.", G1, 14, 95, 1, mqBLK, 292);
   TEXTOUT_P("Two sets of studies: 13 trials of the BCG vaccine against", G1, 14, 115, 1, mqGRN, 292);
   TEXTOUT_P("tuberculosis, and 8 trials of cognitive-behavioral therapy for", G1, 14, 128, 1, mqGRN, 292);
   TEXTOUT_P("young offenders; and your own studies in D1 to D6.", G1, 14, 141, 1, mqGRN, 292);
   TEXTOUT_P("Menu also works out an effect size from what a paper reports", G1, 14, 161, 1, mqMAG, 292);
-  TEXTOUT_P("(One study), and has thirteen help pages.", G1, 14, 174, 1, mqMAG, 292);
+  TEXTOUT_P("(One study).  Tap the lines of results for help on them.", G1, 14, 174, 1, mqMAG, 292);
   TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, mqRED, 292);
   TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, mqFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
@@ -2127,18 +2281,19 @@ END;
 EXPORT MetaLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   mqInit();
   mqWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     mqDrain();
-    mqVals();
-    mqDraw();
+    // beta ver03: mnNew = 1 when the plot has to be drawn again
+    IF mnNew == 1 THEN mqVals(); mqDraw(); END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -2153,12 +2308,13 @@ BEGIN
         // the soft-key strip: six 53-px slots, left to right
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
-        mqTap(mnX, mnY);
+        mnNew := mqTap(mnX, mnY);
       END;
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 2 OR mnK == 12 OR mnK == 7 OR mnK == 8 THEN mnNew := 1; END;
       IF mnK == 2 THEN                                     // Up: the study before
         mqSel := mqSel - 1;
         IF mqSel < 1 THEN mqSel := mqNk; END;
@@ -2172,6 +2328,7 @@ BEGIN
       IF mnK == 45 AND mqIn(mqSel) == 1 THEN mnAct := 1; END;   // minus = Drop
       IF mnK == 50 AND mqIn(mqSel) == 0 THEN mnAct := 1; END;   // plus = Put in
     END;
+    IF mnAct > 0 THEN mnNew := 1; END;
     IF mnAct == 1 THEN mqDrop(); END;
     IF mnAct == 2 THEN mqMod := 3 - mqMod; END;
     IF mnAct == 3 THEN mqStep(1); END;
