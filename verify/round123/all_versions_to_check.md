@@ -1,25 +1,29 @@
-# Every version that still needs the Virtual Calculator (22 December 2026)
+# Every version that still needs the Virtual Calculator (22 December 2026, after the first batch)
 
-All 91 current versions pass the four-point standard in simulation, and none of them has been on the Virtual Calculator. For each: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
+All 91 current versions pass the four-point standard in simulation. Rogers-HP is going through them on the Virtual Calculator in five batches. The first batch is back: four programs are done in their current version, and seven were mended and need another look. For each program below: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
 
-**Do these first:** FDAES beta ver04 and DNAMixLR beta ver07 (round 123) and GlassLab beta ver04 (round 112). They are to stay out of class until this check is done.
+**Do these first:** DNAMixLR beta ver08, GlassLab beta ver05 and FDAES beta ver05 (round 124). They are to stay out of class until this check is done.
 
-## `verify/round123/calculator_check.md` (10 programs)
+## `verify/round124/calculator_check.md` (7 programs)
 
-The steps of `verify/round107/calculator_check.md` for these ten still hold too, except where a step here says otherwise.
-
-| Program file | Version | An earlier version on the Virtual Calculator |
+| Program file | Version | The version before on the Virtual Calculator |
 |---|---|---|
-| `programs/DNAMixLR_beta_ver07.txt` | beta ver07 | beta ver05: 5 of 6 steps as expected, 22 Dec 2026 |
-| `programs/FDAES_beta_ver04.txt` | beta ver04 | beta ver02: 6 of 6 steps as expected, 22 Dec 2026 |
-| `programs/BayesTree_beta_ver06.txt` | beta ver06 | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
-| `extras/games/Blackjack_beta_ver04.txt` | beta ver04 | beta ver02: 3 of 3 steps as expected, 22 Dec 2026 |
-| `programs/CentralLimit_beta_ver08.txt` | beta ver08 | beta ver06: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/DiceLab_beta_ver06.txt` | beta ver06 | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/RankLab_beta_ver05.txt` | beta ver05 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/ScatterLab_beta_ver05.txt` | beta ver05 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/TestChooser_beta_ver05.txt` | beta ver05 | beta ver03: 3 of 3 steps as expected, 22 Dec 2026 |
-| `programs/TTestLab_beta_ver05.txt` | beta ver05 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/DNAMixLR_beta_ver08.txt` | beta ver08 | beta ver07: 5 of 7 steps as listed, 22 Dec 2026 |
+| `programs/GlassLab_beta_ver05.txt` | beta ver05 | beta ver04: 8 of 10 steps as listed, 22 Dec 2026 |
+| `programs/FDAES_beta_ver05.txt` | beta ver05 | beta ver04: 5 of 5 steps as listed, 22 Dec 2026 |
+| `programs/RankLab_beta_ver06.txt` | beta ver06 | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
+| `programs/BayesTree_beta_ver07.txt` | beta ver07 | beta ver06: 6 of 6 steps as listed, 22 Dec 2026 |
+| `programs/DiceLab_beta_ver07.txt` | beta ver07 | beta ver06: 5 of 5 steps as listed, 22 Dec 2026 |
+| `programs/TestChooser_beta_ver06.txt` | beta ver06 | beta ver05: 2 of 3 steps as listed, and in the third the list was wrong, not the program, 22 Dec 2026 |
+
+## Done in the current version (4 programs)
+
+| Program file | On the Virtual Calculator |
+|---|---|
+| `programs/CentralLimit_beta_ver08.txt` | beta ver08, 22 Dec 2026: the program is right on every page; 3 of 7 steps as listed, the other four asked for something that the program or the calculator does not have |
+| `programs/TTestLab_beta_ver05.txt` | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
+| `programs/ScatterLab_beta_ver05.txt` | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 |
+| `extras/games/Blackjack_beta_ver04.txt` | beta ver04: 4 of 4 steps as listed, 22 Dec 2026 |
 
 ## `verify/round107/calculator_check.md` (21 programs)
 
@@ -77,11 +81,10 @@ The steps of `verify/round107/calculator_check.md` for these ten still hold too,
 | `programs/SurvLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/TDist3D_beta_ver03.txt` | beta ver03 | none |
 
-## `verify/round112/calculator_check.md` (4 programs)
+## `verify/round112/calculator_check.md` (3 programs)
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
-| `programs/GlassLab_beta_ver04.txt` | beta ver04 | none |
 | `programs/BayesLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/BiNorm3D_beta_ver04.txt` | beta ver04 | none |
 | `programs/ErrorRate_beta_ver04.txt` | beta ver04 | none |

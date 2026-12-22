@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// GLASSLAB - beta ver04
+// GLASSLAB - beta ver05
 // Two ways to compare glass:
 //   the match interval of the ASTM standards (a yes or a no), and
 //   the likelihood ratio (how strongly the measurements support one
@@ -113,6 +113,17 @@
 //   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
 //   now (round 44, found while the second volume's text was written).
 //   Two help pages say 2021.  No other line changed but the version on the opening page.
+// beta ver05 (22 Dec 2026): Round 124: WHAT THE VIRTUAL CALCULATOR SHOWED in beta ver04.  Every number was right and is
+//   unchanged; one curve and some words were not.
+//   * THE SUM OF BUMPS WITH NARROW BUMPS.  It is drawn through 95 points at most.  From about lambda = 0.02 down the
+//     bumps are narrower than the space between two points, so whole spikes were missed and the highest spike drawn
+//     was the wrong one.  Now the height above every window's own value is worked out too, and the nearest point
+//     takes it when it is higher.
+//   * WIDTH, THEN OK WITHOUT A CHANGE moved both lines on an axis that was not drawn again.  The picture is now drawn
+//     again whenever the axis is.
+//   * "No window lies within 4 bump widths of them" names the one value when only one is far.  "LR < 1E-999" has one
+//     sign, not two.  Numbers from 1,000,000 up have a power of ten on the pages of every number, where the columns ran
+//     into each other.  The first line of help page 10 is whole.
 // beta ver04 (22 Dec 2026): Round 112: THE FOUR-POINT STANDARD.  When no window of the background lies within 4 bump
 //   widths of the two values, the page of the LR says that the LR is not reliable; it said "extremely strong support
 //   for Hp" of two values that no window in the data comes near.  A sentence under every chart says what it shows.
@@ -202,6 +213,7 @@ LOCAL glGX, glGW;
 LOCAL glBxL, glBxR, glBxT, glBxB, glST, glSB;
 LOCAL glX0, glX1, glTk, glStp, glYM, glBw;
 LOCAL glOK1, glOK2, glG2, glTX, glTY, glMn;
+LOCAL glFarS;                     // beta ver05: what is far from every window: "them", x_bar or y_bar
 LOCAL glCY, glHB, glLamI, glLams;
 //  the RI chart: plot box glBxL..glBxR by glBxT..glBxB, the slider of the
 //  bumps' width at the row glST (glSB its labels); the chart runs from
@@ -471,6 +483,20 @@ glLRs(lsL)
 BEGIN
   IF lsL == 0 THEN RETURN "1"; END;
   RETURN glEL(lsL, 4);
+END;
+
+// beta ver05: "= 24.6", or "< 1E-999" with no "=" before it.
+glEq(eqS)
+BEGIN
+  RETURN IFTE(LEFT(eqS, 1) == "<" OR LEFT(eqS, 1) == ">", "", "= ") + eqS;
+END;
+
+// beta ver05: five digits for the columns of the pages of every number,
+// with a power of ten from 1,000,000 on (the columns ran together).
+glSg5(s5V)
+BEGIN
+  IF ABS(s5V) >= 999999.5 THEN RETURN IFTE(s5V < 0, glMn, "") + glEV(ABS(s5V), 5); END;
+  RETURN glSig(s5V, 5);
 END;
 
 // A share as a percent with one decimal, "85.6%", for the page of
@@ -796,7 +822,9 @@ BEGIN
     crY := MIN(crY, ABS(glYb - glZ(crI)));
   END;
   glFar := 0;
-  IF crX > 4 * (crH + crV / glM) ^ 0.5 OR crY > 4 * (crH + crV / glN) ^ 0.5 THEN glFar := 1; END;
+  glFarS := "";
+  IF crX > 4 * (crH + crV / glM) ^ 0.5 THEN glFar := 1; glFarS := CHAR(57344); END;
+  IF crY > 4 * (crH + crV / glN) ^ 0.5 THEN glFar := 1; glFarS := IFTE(glFarS == "", CHAR(563), "them"); END;
   glLd := (-(glZst ^ 2) / 2 - 0.5 * LN(6.28318530718 * crA * crV)) / 2.30258509299;
   // how common glass like them is: the sums of bumps at w, x_bar, y_bar
   glLw := glLSE(crW, crV / (glM + glN) + crH);
@@ -1268,6 +1296,31 @@ BEGIN
     END;
     glCY(brI) := brQ * brS;
   END;
+  // beta ver05: bumps narrower than the space between two points fell
+  // between them: the height above each value itself goes to the point
+  // nearest to it, when it is higher than what stands there
+  IF (glX1 - glX0) / (brC - 1) > 0.4 * brH THEN
+    brA := 1;
+    FOR brI FROM 1 TO SIZE(glZ) DO
+      brX := glZ(brI);
+      IF brX >= glX0 AND brX <= glX1 THEN
+        WHILE glZ(brA) < brX - 6 * brH DO brA := brA + 1; END;
+        brS := 0; brJ := brA; brG := 1;
+        WHILE brG == 1 DO
+          brU := (brX - glZ(brJ)) / brH;
+          brS := brS + glZc(brJ) * EXP(-brU * brU / 2);
+          brJ := brJ + 1;
+          IF brJ > SIZE(glZ) THEN
+            brG := 0;
+          ELSE
+            IF glZ(brJ) > brX + 6 * brH THEN brG := 0; END;
+          END;
+        END;
+        brK := ROUND((brX - glX0) / (glX1 - glX0) * (brC - 1), 0) + 1;
+        glCY(brK) := MAX(glCY(brK), brQ * brS);
+      END;
+    END;
+  END;
   glYM := 1.08 * MAX(brM, MAX(glCY));
   // With a few values (12 or fewer, the ones whose own bumps are drawn)
   // a bar is one window or two, far above the curve, which would be
@@ -1339,7 +1392,7 @@ END;
 glSayR()
 BEGIN
   LOCAL syA, syB, syS;
-  IF glFar == 1 THEN RETURN "No window lies within 4 bump widths of them: do not use this LR."; END;
+  IF glFar == 1 THEN RETURN "No window lies within 4 bump widths of " + glFarS + ": do not use this LR."; END;
   syA := "Hp"; syB := "Hd"; syS := glLRs(ABS(glL10));
   IF glL10 < 0 THEN syA := "Hd"; syB := "Hp"; END;
   IF LEFT(syS, 1) == ">" THEN syS := "over 1E999"; END;
@@ -1377,7 +1430,7 @@ BEGIN
   ELSE
     TEXTOUT_P(drS + ": not similar", G1, 206, 78, 1, glRED, 110);
   END;
-  TEXTOUT_P("LR = " + glLRs(glL10), G1, 206, 92, 2, glBLK, 110);
+  TEXTOUT_P("LR " + glEq(glLRs(glL10)), G1, 206, 92, 2, glBLK, 110);
   drW := glWords(glL10);
   drC := glWC(glL10);
   IF glFar == 1 THEN drW := {"not reliable: no", "window is near"}; drC := glORNG; END;
@@ -1638,10 +1691,10 @@ BEGIN
   FOR seJ FROM 1 TO glP DO
     seY := 48 + 12 * seJ;
     TEXTOUT_P(glEN(seJ), G1, 12, seY, 1, glBLK, 40);
-    glRt(glSig(glMean(seJ), 5), 112, seY, glBLUE);
-    glRt(glSig(glSD(seJ), 5), 166, seY, glBLUE);
-    glRt(glSig(0.03 * ABS(glMean(seJ)), 5), 236, seY, glGRAY);
-    glRt(glSig(glUse(seJ), 5), 302, seY, glMAG);
+    glRt(glSg5(glMean(seJ)), 112, seY, glBLUE);
+    glRt(glSg5(glSD(seJ)), 166, seY, glBLUE);
+    glRt(glSg5(0.03 * ABS(glMean(seJ))), 236, seY, glGRAY);
+    glRt(glSg5(glUse(seJ)), 302, seY, glMAG);
   END;
   IF glMin == 1 THEN
     glLn("SD used: the larger of the SD and 3% of the mean.", 205, glGRAY);
@@ -1662,9 +1715,9 @@ BEGIN
     seCol := glBLK;
     IF glOutJ(seJ) == 1 THEN seCol := glRED; END;
     TEXTOUT_P(glEN(seJ), G1, 12, seY, 1, seCol, 40);
-    glRt(glSig(glMean(seJ) - glKk * glUse(seJ), 5), 112, seY, glGRAY);
-    glRt(glSig(glMean(seJ) + glKk * glUse(seJ), 5), 172, seY, glGRAY);
-    glRt(glSig(glRM(seJ), 5), 222, seY, glRED);
+    glRt(glSg5(glMean(seJ) - glKk * glUse(seJ)), 112, seY, glGRAY);
+    glRt(glSg5(glMean(seJ) + glKk * glUse(seJ)), 172, seY, glGRAY);
+    glRt(glSg5(glRM(seJ)), 222, seY, glRED);
     IF ABS(glTz(seJ)) >= 1E98 THEN
       glRt("no end", 266, seY, seCol);
     ELSE
@@ -1697,11 +1750,11 @@ BEGIN
   glLn("The background: " + glBgT + ",", 101, glBLUE);
   glLn("mean " + glSig(glZmu, 6) + ", SD s = " + glSig(glZs, 4) + "; bumps' SD " + CHAR(955) + " s = " + glSig(glLam * glZs, 3), 114, glBLUE);
   glLn("Heights per unit of the " + glQty + ": how close " + CHAR(57344) + " and " + CHAR(563) + " are,", 130, glBLK);
-  glLn("f = " + glEL(glLd, 4) + "; the bumps at the weighted mean w, " + glEL(glLw, 4) + ",", 143, glBLK);
+  glLn("f " + glEq(glEL(glLd, 4)) + "; the bumps at the weighted mean w, " + glEL(glLw, 4) + ",", 143, glBLK);
   glLn("at " + CHAR(57344) + ", " + glEL(glLx, 4) + ", and at " + CHAR(563) + ", " + glEL(glLy, 4) + ".", 156, glBLK);
-  glLn("LR = f × bumps at w / (bumps at " + CHAR(57344) + " × bumps at " + CHAR(563) + ") = " + glLRs(glL10), 172, glBLK);
+  glLn("LR = f × bumps at w / (bumps at " + CHAR(57344) + " × bumps at " + CHAR(563) + ") " + glEq(glLRs(glL10)), 172, glBLK);
   glLn("log" + CHAR(8321) + CHAR(8320) + " LR = " + glLg(glL10) + ": " + IFTE(glFar == 1, "not reliable, no window is near", glWord1(glL10)), 185, IFTE(glFar == 1, glORNG, glWC(glL10)));
-  glLn("With one normal curve for the windows: LR = " + glLRs(glN10), 201, glGRAY);
+  glLn("With one normal curve for the windows: LR " + glEq(glLRs(glN10)), 201, glGRAY);
   glPgEnd("tap or key = back to the chart");
   RETURN 0;
 END;
@@ -1963,6 +2016,7 @@ BEGIN
   END;
   glSetL(flV);
   glWinR();
+  glOK2 := 0;                          // beta ver05: the axis can have moved, also when lambda did not
   RETURN 1;
 END;
 
@@ -2409,15 +2463,15 @@ BEGIN
   glLn("too large to hold, or that does not exist.", 165, glGRAY);
   glLn("A teaching and demonstration aid, not validated for forensic,", 181, glRED);
   glLn("clinical or legal use.", 194, glRED);
-  glLn("GlassLab beta ver04, December 2026. Roger D. Metcalf.", 207, glGRAY);
+  glLn("GlassLab beta ver05, December 2026. Roger D. Metcalf.", 207, glGRAY);
   hpK := glPgEnd("9/10, tap or key = next page, Esc = back");
   IF hpK == 4 THEN RETURN 0; END;
   END;
   // ---- 10 (beta ver04) ----
   glPage("GlassLab help 10/10: The words and the signs", glGRN, glWHT);
-  glLn("Known: the glass of the broken window. Recovered, or found: the", 30, glBLK);
-  glLn("glass on the suspect. SD, standard deviation: the usual distance", 43, glBLK);
-  glLn("of a measurement from the mean.", 56, glBLK);
+  glLn("Known: the glass of the broken window. Recovered or found:", 30, glBLK);
+  glLn("the glass on the suspect. SD, standard deviation: the usual", 43, glBLK);
+  glLn("distance of a measurement from the mean.", 56, glBLK);
   glLn("Hp and Hd: the two accounts that the LR compares.", 71, glBLUE);
   glLn("m, n: how many measurements, of the window and of the glass.", 84, glBLUE);
   glLn(CHAR(57344) + ", " + CHAR(563) + ": their means. " + CHAR(963) + ": the SD of one measurement.", 97, glBLUE);
@@ -2514,7 +2568,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, glWHT);
   RECT_P(G1, 4, 4, 315, 235, glORNG, glLORN);
   TEXTOUT_P("GlassLab", G1, 14, 10, 3, glBLUE, 292);
-  TEXTOUT_P("beta ver04", G1, 244, 14, 1, glGRAY, 64);
+  TEXTOUT_P("beta ver05", G1, 244, 14, 1, glGRAY, 64);
   TEXTOUT_P("How alike are two pieces of glass?", G1, 14, 36, 1, glBLK, 292);
   TEXTOUT_P("A window is broken, and glass is found on a suspect.", G1, 14, 56, 1, glBLK, 292);
   TEXTOUT_P("An examiner can answer in two ways: with a match", G1, 14, 69, 1, glBLK, 292);
@@ -2660,5 +2714,5 @@ BEGIN
   IF glOK3 == 0 THEN glBusy(); glOCurve(); END;
   glVals();
   mnS := "GlassLab: " + glF(glOut, 0) + " of " + glPl(glP, "element") + " outside at k = " + glT(glKk);
-  RETURN mnS + "; LR = " + glLRs(glL10) + IFTE(glFar == 1, " (not reliable)", "") + "; see GL_VALS";
+  RETURN mnS + "; LR " + glEq(glLRs(glL10)) + IFTE(glFar == 1, " (not reliable)", "") + "; see GL_VALS";
 END;

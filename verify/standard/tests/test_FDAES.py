@@ -8,7 +8,7 @@ import os, sys, re, math, random, itertools
 from decimal import Decimal as D, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test'))
 from oldnew import *
-FILE = 'programs/FDAES_beta_ver04.txt'; E, X = K(30), K(4); tried = [0]
+FILE = 'programs/FDAES_beta_ver05.txt'; E, X = K(30), K(4); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 class Once(S):
     "one program, loaded once, run many times: each run starts as from the Program Catalog"
@@ -56,7 +56,7 @@ def expect(st, sx):
     else: say += ['No age: Willems (2001) adds a score']
     a = [lx(sx, i, c - 1) for i, c in enumerate(st) if 0 < c < 8]; a = [v for v in a if v]; h = [lh(sx, i) for i, c in enumerate(st) if c == 8]
     if a:
-        m = sum(v[0] for v in a) / len(a); si = math.sqrt(sum(float(v[1]) ** 2 for v in a)) / len(a); st_ = sum(v[1] for v in a) / len(a); say += ['= Mean of %d t' % len(a), ': %s yr' % r(m, 2), 'SE if independent: %s yr' % r(si, 2), 'SE if they move together: %s yr' % r(st_, 2)]
+        m = sum(v[0] for v in a) / len(a); si = math.sqrt(sum(float(v[1]) ** 2 for v in a)) / len(a); st_ = sum(v[1] for v in a) / len(a); say += ['= Mean of %d t' % len(a), ': %s yr' % r(m, 2), *(['SE: %s yr' % r(si, 2)] if len(a) == 1 else ['SE if independent: %s yr' % r(si, 2), 'SE if they move together: %s yr' % r(st_, 2)])]
         if h: say += ['At H: at least %s yr' % r(max(h), 2)]
         if h and max(h) > m: say += ['and the pool is not offered it.']
         else: lb = sf(m, st_); pool['Liversidge 2006'] = (float(m), float(st_))
@@ -124,7 +124,9 @@ for n in (2, 3, 4):
     for i, q in enumerate(RT[:n]): ev += root(*q) + [GO, P('Yes: add') if i < n - 1 else P('No:')]
     z = run([P('More'), P('Bang'), E] + ev + [GO, P('No')] + QUIT); l = texts(z, 'BANG & RAMM: one'); ok('%d roots of one person: %s yr, S_A %s' % (n, r(m, 2), r(s, 2)), z.err is None and '= %s yr' % r(m, 2) in l and '= %s yr' % r(s, 2) in l and any(pct(sf(m, s)) in t for t in l) and any('leaves out' in t for t in l) == (n > 2))
 ok('the two-root example is R\'s: 63.106, 9.2329', abs(sum(br(c, ROW[a, b], x)[0] for c, a, b, x in RT[:2]) / 2 - 63.106) < 1e-9)
-z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add'), P(2), P('Upper canine'), P('Left'), P('No')] + QUIT); ok('the same root twice, intact and in section: ' + z.msgs[0].replace('\n', ' '), 'already in this' in z.msgs[0])
+z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add'), P(2), P('Upper canine'), P('Left'), P('Finish with 1 root'), P('No')] + QUIT); ok('the same root twice, intact and in section: ' + z.msgs[0].replace('\n', ' '), 'already in this' in z.msgs[0])
+z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add')] + root(1, 'Upper central', 'Right', 30) + [P('Add another root')] + root(1, 'Upper central', 'Right', 6) + [GO, P('No:'), GO, P('No')] + QUIT); ok('a wrong X at the second root: the person is not ended without a word (beta ver05): %s' % [m[0] for m in z.menus_ if 'not added' in m[0]], z.err is None and any(m[0] == 'This root was not added' and m[1][0] == 'Finish with 1 root' for m in z.menus_) and z.has('BANG & RAMM: one'))
+sc = next(c for c in itertools.product([x / 2 for x in range(7)], repeat=6) if 17.955 <= 11.02 + sum(a * b for a, b in zip(c, WT)) < 17.965); z = run([P('More'), P('Johanson'), E, F(*sc), P(1)] + QUIT); ok('an age of 17.96 is not refused as "18.0 yr", below 18: ' + z.msgs[0][:60], z.err is None and z.msgs[0].startswith('These scores give 17.96 yr.'))
 print('\n5. M3')
 MI = {('Mandible', 1): (6.1, 29.4, 40.5, 56.0, 90.1), ('Mandible', 2): (11.3, 27.4, 43.2, 69.8, 92.2), ('Maxilla', 1): (15.9, 27.8, 44.0, 46.8, 85.3), ('Maxilla', 2): (9.7, 28.4, 50.4, 63.3, 89.6)}; ZN = ['unlikely to be 18 (grades A-D)'] + ['about a coin toss (grades E-G)'] * 3 + ['reasonably confident ≥ 18 (grade H)']
 for j, sx in itertools.product(('Mandible', 'Maxilla'), (0, 1, 2)):

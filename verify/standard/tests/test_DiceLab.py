@@ -3,7 +3,7 @@ Independent numbers: every outcome of n rolls counted exactly (multinomial), and
 P(X > x) = erfc(sqrt(x/2)) + sqrt(2x/pi) e^(-x/2) (1 + x/3)   (R: pchisq(5, 5, lower = FALSE) = 0.41588, pchisq(11.0705, 5, lower = FALSE) = 0.05)."""
 from kit_lab import *
 from collections import Counter
-L = Lab('programs/DiceLab_beta_ver06.txt', 'DICELAB', quiet=('dzManyRun',))
+L = Lab('programs/DiceLab_beta_ver07.txt', 'DICELAB', quiet=('dzManyRun',))
 q5 = lambda x: math.erfc(math.sqrt(x / 2)) + math.sqrt(2 * x / math.pi) * math.exp(-x / 2) * (1 + x / 3)
 C.ok('the reference itself: p of 5 and 11.0705 with 5 df as in R', abs(q5(5) - .4158802) < 1e-6 and abs(q5(11.0705) - .05) < 1e-6)
 chi = lambda c: sum((a - sum(c) / 6) ** 2 for a in c) * 6 / sum(c)
@@ -67,6 +67,7 @@ for n in (0, 1, 10, 1000):
             L.f('dzCall', v); t = L.draw('dzDraw'); hit = (v == 2) == (ld == 1); pt = round((50 if hit else -50) - n / 10, 1); s = [z for z in t if z.startswith('You said')][0]; q = [z for z in t if z.startswith('Points after')][0]
             C.ok('%d rolls, a %s die called %s: %s points' % (n, ('fair', 'loaded')[ld], ('', 'fair', 'loaded')[v], pt), L.p.G['DZPTS'] == pt and ('right!' in s) == hit and 'less %s for rolls.' % fx(n / 10, 0 if n % 10 == 0 else 1) in s and mi(q) == 'Points after 1 case: %s%s.' % ('+' if pt > 0 else '', fx(pt, 0 if pt % 1 == 0 else 1)) and ('a miss' in s) == (ld == 1 and v == 1) and ('false accusation' in s) == (ld == 0 and v == 2) and ('The die was fair.' in t) == (ld == 0), s)
 r = L.run(E1 + [S(3), S(6), P(1), K(4)]); C.ok('Menu, Roll 100 after the call: a note, and no roll', r.G['DZN'] == 0 and any('This case is closed' in z for z in last(r)))
+r = L.run(E1 + [S(3), K(4), K(4)]); C.ok('a call without a roll: the page says so, and no longer "No rolls yet" (beta ver07)', not r.err and any('You made this call without a roll.' in z for i in range(len(r.screens)) for z in txt(r, i)) and not any('No rolls yet' in z for z in last(r)), last(r))
 r = L.run(E1 + [S(2), S(6), P(2), K(4)]); C.ok('Menu, Next die in the middle of a case: the old counts are gone and a note says what became of the die', r.G['DZN'] == 0 and any('put away, not decided' in z for z in last(r)) and any('No rolls yet' in z for z in last(r)))
 r = L.run(E1 + [S(6), P(3), K(4)]); C.ok('Record with no case: a sentence says what to do', 'tap Fair or Loaded' in r.msgs[0] and not r.err)
 for ff, fl, lf, ll, ro in ((1, 0, 0, 0, 0), (3, 4, 0, 0, 70), (0, 0, 2, 5, 9), (333, 167, 1, 499, 12345)):

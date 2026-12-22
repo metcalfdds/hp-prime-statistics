@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver06.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver07.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]
@@ -164,6 +164,12 @@ ok('help: the limits, why, "shown rounded", the normal curves of the ROC, the in
 ok('two tests of 0.999: break-even %s (exact 1/998,002)' % [t for t in z.find('prior = ') if '%' in t][:1], '    prior = 0.0000010 = 0.00010 %  (decimal)' in z.find('prior = ') and '1 in 998,002' in a)
 z = run([P('Leaves'), E, P('Enter values'), F(.0125, .9876, .9543, 777), X]); l = tree(z); v = [num(t) for t in l if re.match(r'T[+−] ', t)][-4:]; ok('leaves as proportions add to 1.000: %s' % v, z.err is None and abs(sum(v) - 1) < 1e-9 and all(abs(a - float(b)) < .0011 for a, b in zip(v, (Q('.0125') * Q('.9876'), Q('.0125') * Q('.0124'), Q('.9875') * Q('.0457'), Q('.9875') * Q('.9543')))), 4)
 z = run([P('Enter values'), F(.01, .95, .95, 1000), X]); ok('back in Home: ' + str(z.ret), 'PPV = 0.161, NPV = 0.999 (prior 0.010, sens 0.950, spec 0.950)' in z.ret)
+# beta ver07: what the Virtual Calculator showed (22 Dec 2026)
+for fo in (0, 1):
+    z = run([P('Enter values'), F(.01, .95, .9, 1000), E, P('Second test'), F(.9, .95)] + ([E, P('Forensic')] if fo else []) + [E, P('Exact'), E, E, X]); l = next(l for e, l in z.shots if l and l[0] == 'Exact answers'); n = len(l)
+    ok('Exact page with two tests%s: %d lines, the last sentence is there: %s' % (', forensic' if fo else '', n - 3, l[-2]), z.err is None and any('is more likely NOT the source' in t or 'more likely free of it' in t for t in l) and any('tests err independently' in t for t in l))
+z = run([P('Enter values'), F(.0001, .9, .95, 1000), RAW(0, 250, 60), RAW(2, 250, 60), RAW(3, 250, 60), E, X, X]); ok('no page of a box says "0.000 of N"', not any('0.000 of N' in t for e, l in z.shots for t in l))
+q = S(FILE, [X]).go(); q.ends = 0
 print('7. Never a false 1.000 (beta ver06)')
 z = run([P('Enter values'), F(.0001, .9, .95, 1000), RAW(0, 130, 178), X, X]); s = [t for e, l in z.shots for t in l]; ok('the box of the people without it: "1,000 × 0.9999" and never "= 1.000" %s' % [t for t in s if '× 0.99' in t][:1], z.err is None and any('N × (1 − prior) = 1,000 × 0.9999' in t for t in s) and not any('1.000' in t for t in s), 2)
 f = S(FILE, [CL, X]); f.go(); f.ends = 0; p3, n3, q3 = (f.ns['f_' + k] for k in ('BT_FMTP', 'BT_FMTN', 'BT_FMTQ')); rq = random.Random(2)
