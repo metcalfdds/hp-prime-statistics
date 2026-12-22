@@ -20,7 +20,7 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 
 | Program file | On the Virtual Calculator |
 |---|---|
-| `programs/CentralLimit_beta_ver08.txt` | beta ver08, 22 Dec 2026: the program is right on every page; 3 of 7 steps as listed, the other four asked for something that the program or the calculator does not have |
+| `programs/CentralLimit_beta_ver08.txt` | beta ver08: right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) |
 | `programs/TTestLab_beta_ver05.txt` | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
 | `programs/ScatterLab_beta_ver05.txt` | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 |
 | `extras/games/Blackjack_beta_ver04.txt` | beta ver04: 4 of 4 steps as listed, 22 Dec 2026 |
