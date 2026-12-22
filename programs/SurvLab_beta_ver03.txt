@@ -14,7 +14,7 @@
 // hardware testing are Roger D. Metcalf's; the code, drafting and
 // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
 
-// SURVLAB - beta ver02  (13 Dec 2026)
+// SURVLAB - beta ver03  (22 Dec 2026)
 // Time-to-event (survival) analysis for a criminal-justice class: the
 //   time from release from prison to the first re-arrest.  Kaplan-Meier
 //   curves with Greenwood's standard error and 95% confidence intervals
@@ -40,6 +40,18 @@
 //   -1 = not reached).
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1b has
 //   NOT been run on hardware or the emulator, only in the PC harness.
+// beta ver03 (22 Dec 2026): Round 111: the four-point standard (verify/standard/README.md).
+//   * What S(t) is stood nowhere.  The Kaplan-Meier page says it under the plot, with its numbers: "S is the
+//     proportion not yet re-arrested: 90% (aid), 85% (no aid)".  The life table and H(t) have a sentence too.
+//   * Times below 1 are shown with the decimals they need: a time of 0.004 read "0", and so did every mark of its axis.
+//   * The width of the life table: the form names its smallest and largest value, and both are kept to.  "The width
+//     must be more than 0" was followed by a second refusal; 1,000,000 was taken.
+//   * Help has a page of words and a page of limits and sources, and opens from every page at the page that fits
+//     (soft key or Enter menu).
+//   * The opening page says "Loading" while it loads (about 4 s on a G1), and what to do first.  A plot of more than
+//     30 steps says "Drawing".  On the median page a key without a job no longer works everything out again.
+//   * CI in the H(t) view says that the interval belongs to S(t).  A page that cannot be shown goes back to the
+//     page it was asked from.  Keys and the finger are let go after every menu, form and message.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -277,6 +289,10 @@ LOCAL svO1s, svE1s, svO2s, svE2s;
 
 // ---- misc ----
 LOCAL svZ, svTapX, svTapY;
+
+// beta ver03: svNot = "not yet re-arrested" or "with no event yet"
+LOCAL svNot;
+sv_Help();
 //  svZ = 1.95996398454, the normal 97.5% point (-NORMALD_ICDF(0,1,0.025)).
 
 
@@ -332,6 +348,13 @@ BEGIN
   LOCAL drT;
   drT := TICKS;
   REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// beta ver03: let go of the finger and of every waiting key
+sv_Quiet()
+BEGIN
+  sv_Drain();
+  REPEAT UNTIL GETKEY == -1;
 END;
 
 // Drain, wait for a key OR a tap, drain.  Returns the key code, or -1
@@ -394,9 +417,15 @@ END;
 // A time: whole numbers without decimals, else one or two decimals.
 sv_TS(tsT)
 BEGIN
-  IF ABS(tsT - ROUND(tsT, 0)) < 0.0000001 THEN RETURN STRING(ROUND(tsT, 0), 2, 0); END;
-  IF ABS(tsT - ROUND(tsT, 1)) < 0.0000001 THEN RETURN STRING(ROUND(tsT, 1), 2, 1); END;
-  RETURN STRING(ROUND(tsT, 2), 2, 2);
+  // beta ver03: from 1 up at most two decimals, below 1 as many as needed, up to six
+  LOCAL tsD, tsM;
+  tsM := IFTE(ABS(tsT) >= 1, 2, 6);
+  FOR tsD FROM 0 TO tsM DO
+    IF ABS(tsT - ROUND(tsT, tsD)) < 0.0000001 THEN RETURN STRING(ROUND(tsT, tsD), 2, tsD); END;
+  END;
+  IF ABS(tsT) >= 0.1 THEN tsM := MIN(tsM, 3); ELSE tsM := MIN(6, 2 - FLOOR(LOG(ABS(tsT)))); END;
+  IF ABS(tsT) >= 1 THEN tsM := 2; END;
+  RETURN STRING(ROUND(tsT, tsM), 2, tsM);
 END;
 
 // A p-value as text: four decimals, "< 0.0001" below them.
@@ -1229,7 +1258,7 @@ sv_KMSetup()
 BEGIN
   LOCAL ksI, ksBest, ksD;
   IF svNG == 2 AND svPool == 0 THEN svRows := {1, 2}; ELSE svRows := {3}; END;
-  sv_Box(44, 30, 312, 144);
+  sv_Box(44, 30, 312, 132);                  // beta ver03: 144 until now, a line of words is below
   sv_EvList();
   sv_AxX();
   sv_AxY();
@@ -1252,6 +1281,7 @@ BEGIN
   LOCAL kbX, kbY, kbB;
   // a big data set: say so while it draws (a G1 is slow), Esc skips the band
   kbB := 0;
+  IF svM > 30 AND svM <= 150 THEN sv_Busy("Drawing " + sv_I(svM) + " steps ..."); END;   // beta ver03
   IF svM > 150 THEN
     sv_Busy("Drawing " + sv_Cm(sv_I(svM)) + " steps ... (Esc = no band)");
     kbB := 1;
@@ -1287,10 +1317,10 @@ BEGIN
     sv_Ticks(kbR, sv_Col(kbR), svView);
   END;
   // ---- numbers at risk at the tick times, one row per curve ----
-  TEXTOUT_P("at risk", G1, 0, 148, 1, svGRAY, 40);
+  TEXTOUT_P("at risk", G1, 0, 136, 1, svGRAY, 40);
   FOR kbI FROM 1 TO SIZE(svRows) DO
     kbR := svRows(kbI);
-    kbY := 148 + 12 * kbI;
+    kbY := 136 + 12 * kbI;
     TEXTOUT_P(svGSh(kbR), G1, 0, kbY, 1, sv_Col(kbR), 40);
     kbV := 0; kbN := 0;
     WHILE kbV <= svXmx + svXs / 1000 AND kbN < 16 DO
@@ -1315,7 +1345,7 @@ BEGIN
     DRAWMENU({"CI", "Band", "Zoom", kkA, "Back", "More"});
   ELSE
     IF svPool == 1 THEN kkB := "Split"; ELSE kkB := "Pool"; END;
-    DRAWMENU({kkB, "Median", "Test", "Life", "Back", "More"});
+    DRAWMENU({kkB, "Median", "Test", "Life", "Help", "More"});
   END;
 END;
 
@@ -1335,7 +1365,7 @@ BEGIN
     TEXTOUT_P(rfTx, G1, rfX + 4, svPT + 2, 1, svRED, 6 * DIM(rfTx) + 4);
   END;
   rfJ := sv_JLe(svCurT);
-  rfLy := 184;
+  rfLy := 172;
   FOR rfI FROM 1 TO SIZE(svRows) DO
     rfR := svRows(rfI);
     rfS := 1; rfH := 0; rfLo := 1; rfHi := 1;
@@ -1365,20 +1395,26 @@ BEGIN
     TEXTOUT_P(rfTx, G1, 4, rfLy, 1, sv_Col(rfR), 314);
     rfLy := rfLy + 12;
   END;
-  IF SIZE(svRows) == 1 THEN
-    // one curve: the second line says it in words
-    IF svView == 1 THEN
-      rfTx := sv_Cm(sv_F(100 * (1 - rfS), 1)) + "% " + svEvW + " by t = " + sv_Cm(sv_TS(svCurT)) + sv_Un();
-      IF svCurT > svLast(svRows(1)) + 0.0000001 THEN rfTx := "the curve ends at the last follow-up"; END;
-    ELSE
-      rfTx := "KM S = " + sv_Cm(sv_F(rfS, 4)) + "; exp(-H) " + svGEQ + " S, close while many at risk";
+  // beta ver03: what S(t) or H(t) is, with the numbers just read
+  IF svView == 1 THEN rfTx := "S is the proportion " + svNot + ": "; ELSE rfTx := "H(t) adds up the risks so far: "; END;
+  rfN := 0;
+  FOR rfI FROM 1 TO SIZE(svRows) DO
+    rfR := svRows(rfI);
+    IF svCurT <= svLast(rfR) + 0.0000001 THEN
+      rfS := 1; rfH := 0;
+      IF rfJ > 0 THEN rfS := svSv((rfR - 1) * svM + rfJ); rfH := svHz((rfR - 1) * svM + rfJ); END;
+      IF rfN == 1 THEN rfTx := rfTx + ", "; END;
+      IF svView == 1 THEN rfTx := rfTx + sv_F(100 * rfS, IFTE(SIZE(svRows) == 1, 1, 0)) + "%"; ELSE rfTx := rfTx + sv_F(rfH, 2); END;
+      IF SIZE(svRows) == 2 THEN rfTx := rfTx + " (" + svGSh(rfR) + ")"; END;
+      rfN := 1;
     END;
-    TEXTOUT_P(rfTx, G1, 4, rfLy, 1, #000000h, 314);
   END;
+  IF rfN == 0 THEN rfTx := "Nobody was followed longer: the curves end here"; END;
+  TEXTOUT_P(rfTx + ".", G1, 4, 196, 1, #000000h, 314);
   IF DIM(svInfo) > 0 THEN
     TEXTOUT_P(svInfo, G1, 4, 208, 1, svInfC, 314);
   ELSE
-    TEXTOUT_P(svARL + svARR + " = event, tap plot = read, Ent = menu, Esc = back", G1, 4, 208, 1, svFOOT, 314);
+    TEXTOUT_P(svARL + svARR + " = event, tap plot = read, Ent = menu, help; Esc = back", G1, 4, 208, 1, svFOOT, 314);
   END;
   BLIT_P(G0, 0, 0, G1);
   sv_KMKeys();
@@ -1408,15 +1444,16 @@ END;
 // The Enter menu of any view: where to go.  Returns the view (1 Kaplan-
 // Meier, 2 quantiles, 3 log-rank, 4 life table), 0 for the main menu,
 // -1 to stay.
-sv_GoMenu()
+sv_GoMenu(gmH)
 BEGIN
   LOCAL gmI, gmK;
   gmI := 0;
-  CHOOSE(gmI, "Go to", {"Kaplan-Meier plot", "Median and quantiles", "Log-rank test", "Life table", "Main menu"});
+  CHOOSE(gmI, "Go to", {"Kaplan-Meier plot", "Median and quantiles", "Log-rank test", "Life table", "Help on this page", "Main menu"});
   REPEAT gmK := GETKEY; UNTIL gmK == -1;
   sv_Drain();
   IF gmI == 0 THEN RETURN -1; END;
-  IF gmI == 5 THEN RETURN 0; END;
+  IF gmI == 5 THEN sv_Help(gmH); RETURN -1; END;     // beta ver03
+  IF gmI == 6 THEN RETURN 0; END;
   RETURN gmI;
 END;
 
@@ -1427,7 +1464,12 @@ END;
 sv_KMAct(kaA)
 BEGIN
   svInfo := "";
-  IF kaA == 1 THEN svCIT := 3 - svCIT; sv_CIs(); sv_AxY(); svDirty := 1; RETURN -1; END;
+  IF kaA == 1 THEN
+    // beta ver03: said in the H(t) view, as for Band and Zoom
+    IF svView == 1 THEN svCIT := 3 - svCIT; sv_CIs(); sv_AxY(); svDirty := 1;
+    ELSE svInfo := "The CI belongs to the S(t) view"; svInfC := svGRAY; END;
+    RETURN -1;
+  END;
   IF kaA == 2 THEN
     IF svView == 1 THEN svBand := 1 - svBand; sv_AxY(); svDirty := 1;
     ELSE svInfo := "The band belongs to the S(t) view"; svInfC := svGRAY; END;
@@ -1454,6 +1496,7 @@ BEGIN
     RETURN -1;
   END;
   IF kaA == 8 THEN RETURN 4; END;
+  IF kaA == 9 THEN sv_Help(2); RETURN -1; END;
   RETURN 0;
 END;
 
@@ -1462,7 +1505,7 @@ sv_KMMenu()
 BEGIN
   LOCAL kmI, kmK;
   kmI := 0;
-  CHOOSE(kmI, "Kaplan-Meier", {"CI: log-log / linear", "Band on / off", "Zoom y on / off", "S(t) / cumulative hazard", "Pool / split the groups", "Median and quantiles", "Log-rank test", "Life table", "Main menu"});
+  CHOOSE(kmI, "Kaplan-Meier", {"CI: log-log / linear", "Band on / off", "Zoom y on / off", "S(t) / cumulative hazard", "Pool / split the groups", "Median and quantiles", "Log-rank test", "Life table", "Help", "Main menu"});
   REPEAT kmK := GETKEY; UNTIL kmK == -1;
   sv_Drain();
   IF kmI == 0 THEN RETURN -1; END;
@@ -1497,7 +1540,7 @@ BEGIN
           svSKP := 3 - svSKP;
         ELSE
           IF kvSl == 5 THEN
-            kvNx := 0; kvGo := 0;
+            IF svSKP == 1 THEN kvNx := 0; kvGo := 0; ELSE sv_Help(2); END;
           ELSE
             IF svSKP == 1 THEN kvNx := sv_KMAct(kvSl); ELSE kvNx := sv_KMAct(kvSl + 4); END;
             IF kvNx >= 0 THEN kvGo := 0; END;
@@ -1524,7 +1567,7 @@ BEGIN
           sv_Drain();
         ELSE
           sv_Drain();
-          IF kvY > svPB + 3 AND kvY < 180 THEN
+          IF kvY > svPB + 3 AND kvY < 170 THEN
             svInfo := "At risk = not yet " + svEvW + " and still followed then";
             svInfC := #000000h;
           ELSE
@@ -1688,9 +1731,9 @@ BEGIN
   IF DIM(svInfo) > 0 THEN
     TEXTOUT_P(svInfo, G1, 4, 196, 1, svInfC, 314);
   ELSE
-    TEXTOUT_P("B-C CI from the " + qdS + " band; upper end not included", G1, 4, 196, 1, svGRAY, 314);
+    TEXTOUT_P("CI: Brookmeyer-Crowley, " + qdS + " band; upper end not included", G1, 4, 196, 1, svGRAY, 314);
   END;
-  TEXTOUT_P(svARL + svARR + " = %, CI = log-log/linear, Ent = menu, Esc = back", G1, 4, 207, 1, svFOOT, 314);
+  TEXTOUT_P(svARL + svARR + " = %, CI = log-log/linear, Ent = menu, help; Esc = back", G1, 4, 207, 1, svFOOT, 314);
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"Median", "25%", "20%", "10%", "CI", "Back"});
 END;
@@ -1699,13 +1742,15 @@ END;
 sv_QView()
 BEGIN
   LOCAL qvK, qvM, qvM1, qvGo, qvNx, qvSl;
-  LOCAL qvX, qvY, qvL, qvI;
+  LOCAL qvX, qvY, qvL, qvI, qvD;
   qvL := {0.1, 0.2, 0.25, 0.5};
-  qvGo := 1; qvNx := 0; svInfo := "";
+  qvGo := 1; qvNx := 0; svInfo := ""; qvD := 1;
   REPEAT qvK := GETKEY; UNTIL qvK == -1;
   sv_Drain();
   WHILE qvGo == 1 DO
-    sv_QDraw();
+    // beta ver03: only after a change (up to 4.6 s with 500 rows)
+    IF qvD == 1 THEN sv_QDraw(); END;
+    qvD := 0;
     REPEAT
       qvK := GETKEY;
       qvM := MOUSE;
@@ -1714,7 +1759,7 @@ BEGIN
     IF SIZE(qvM1) > 0 THEN
       qvX := qvM1(1); qvY := qvM1(2);
       sv_Drain();
-      svInfo := "";
+      svInfo := ""; qvD := 1;
       IF qvY >= 218 THEN
         qvSl := MIN(6, IP(qvX / 53.4) + 1);
         IF qvSl == 1 THEN svQP := 0.5; END;
@@ -1730,6 +1775,7 @@ BEGIN
         END;
       END;
     ELSE
+      IF qvK == 7 OR qvK == 8 OR qvK == 30 THEN qvD := 1; END;
       IF qvK == 7 OR qvK == 8 THEN
         qvI := 1;
         FOR qvX FROM 1 TO 4 DO
@@ -1743,7 +1789,7 @@ BEGIN
       END;
       IF qvK == 4 THEN qvNx := 0; qvGo := 0; END;
       IF qvK == 30 THEN
-        qvNx := sv_GoMenu();
+        qvNx := sv_GoMenu(3);
         IF qvNx >= 0 AND qvNx <> 2 THEN qvGo := 0; END;
         IF qvNx == 2 THEN qvNx := 0; END;
       END;
@@ -1866,7 +1912,7 @@ BEGIN
   IF DIM(svInfo) > 0 THEN
     TEXTOUT_P(svInfo, G1, 4, 192, 1, svInfC, 314);
   ELSE
-    TEXTOUT_P("HR assumes proportional hazards (no crossing)", G1, 4, 192, 1, svGRAY, 314);
+    TEXTOUT_P("The HR makes sense only when the curves do not cross.", G1, 4, 192, 1, svGRAY, 314);
   END;
   TEXTOUT_P("1/3, tap a bar = what it is, Ent = menu, Esc = back", G1, 4, 205, 1, svFOOT, 314);
 END;
@@ -2076,7 +2122,8 @@ BEGIN
   LOCAL tvX, tvY;
   IF svNG < 2 THEN
     MSGBOX("One group only: no test." + CHAR(10) + "Load the Rossi aid preset, or put" + CHAR(10) + "group codes 1 and 2 in C3 and" + CHAR(10) + "choose Use my data.");
-    RETURN 0;
+    sv_Quiet();
+    RETURN -2;
   END;
   svTPg := 1; tvGo := 1; tvNx := 0; svInfo := "";
   REPEAT tvK := GETKEY; UNTIL tvK == -1;
@@ -2088,7 +2135,7 @@ BEGIN
       DEFAULT sv_TPage3();
     END;
     BLIT_P(G0, 0, 0, G1);
-    DRAWMENU({"Prev", "Next", "KM", "Median", "Life", "Back"});
+    DRAWMENU({"Prev", "Next", "KM", "Life", "Help", "Back"});
     REPEAT
       tvK := GETKEY;
       tvM := MOUSE;
@@ -2103,8 +2150,8 @@ BEGIN
         IF tvSl == 1 THEN svTPg := MAX(1, svTPg - 1); END;
         IF tvSl == 2 THEN svTPg := MIN(3, svTPg + 1); END;
         IF tvSl == 3 THEN tvNx := 1; tvGo := 0; END;
-        IF tvSl == 4 THEN tvNx := 2; tvGo := 0; END;
-        IF tvSl == 5 THEN tvNx := 4; tvGo := 0; END;
+        IF tvSl == 4 THEN tvNx := 4; tvGo := 0; END;
+        IF tvSl == 5 THEN sv_Help(4); END;
         IF tvSl == 6 THEN tvNx := 0; tvGo := 0; END;
       ELSE
         sv_TTap(tvX, tvY);
@@ -2115,7 +2162,7 @@ BEGIN
       IF tvK == 8 THEN svTPg := MIN(3, svTPg + 1); END;
       IF tvK == 4 THEN tvNx := 0; tvGo := 0; END;
       IF tvK == 30 THEN
-        tvNx := sv_GoMenu();
+        tvNx := sv_GoMenu(4);
         IF tvNx >= 0 AND tvNx <> 3 THEN tvGo := 0; END;
         IF tvNx == 3 THEN tvNx := 0; END;
       END;
@@ -2139,14 +2186,20 @@ END;
 // Ask for the interval width.  Returns 1 if a usable width was set.
 sv_LAsk()
 BEGIN
-  LOCAL laW, laH, laOK;
-  laW := svLW;
-  IF DIM(svUnit) > 0 THEN laH := "In " + svUnit + "; e.g. 4 gives 0-4, 4-8, ..."; ELSE laH := "In your time units; at most 100 intervals"; END;
+  // beta ver03: the form names the smallest and the largest width
+  LOCAL laW, laH, laOK, laMn, laMx, laP;
+  laMx := IFTE(svTmax > 0, svTmax, 1);
+  laP := MAX(1E-6, 10^(FLOOR(LOG(laMx)) - 4));
+  laMn := CEILING(laMx / 100 / laP - 0.000001) * laP;       // three digits, rounded up
+  laW := MAX(laMn, MIN(laMx, svLW));
+  laH := "From " + sv_Cm(sv_TS(laMn)) + " to " + sv_Cm(sv_TS(laMx)) + sv_Un() + "; at most 100 intervals";
+  sv_Quiet();
   laOK := INPUT({{laW,[0]}}, "Life table intervals", {"Width:"}, {laH});
+  sv_Quiet();
   IF laOK == 1 THEN
-    IF laW <= 0 THEN MSGBOX("The width must be more than 0."); RETURN 0; END;
-    IF CEILING(svTmax / laW - 0.000000001) > 100 THEN
-      MSGBOX("That width makes more than 100" + CHAR(10) + "intervals up to " + sv_Cm(sv_TS(svTmax)) + ":" + CHAR(10) + "choose a wider one.");
+    IF laW < laMn - 1E-9 OR laW > laMx + 1E-9 THEN
+      MSGBOX("The width must be from " + sv_Cm(sv_TS(laMn)) + CHAR(10) + "to " + sv_Cm(sv_TS(laMx)) + sv_Un() + ".");
+      sv_Quiet();
       RETURN 0;
     END;
     svLW := laW; svLTop := 1; svLSel := 0;
@@ -2174,6 +2227,7 @@ BEGIN
     IF ltI == svLSel THEN RECT_P(G1, 2, ltY - 1, 317, ltY + 10, svLORN, svLORN); END;
     ltS := sv_Cm(sv_TS(svLA(ltI))) + "-" + sv_Cm(sv_TS(svLB(ltI)));
     IF DIM(ltS) > 7 THEN ltS := sv_Cm(sv_TS(svLA(ltI))); END;
+    IF DIM(ltS) > 7 THEN ltS := sv_Cm(sv_I(svLA(ltI))); END;      // beta ver03: "33,333.32" does not fit
     TEXTOUT_P(ltS, G1, 4, ltY, 1, #000000h, 42);
     TEXTOUT_P(sv_Cm(sv_I(svLN(ltI))), G1, 46, ltY, 1, #000000h, 36);
     TEXTOUT_P(sv_Cm(sv_I(svLC(ltI))), G1, 84, ltY, 1, svGRAY, 36);
@@ -2182,18 +2236,19 @@ BEGIN
     TEXTOUT_P(sv_Cm(sv_F(svLQ(ltI), 4)), G1, 200, ltY, 1, svMAG, 56);
     TEXTOUT_P(sv_Cm(sv_F(svLS(ltI), 4)), G1, 262, ltY, 1, sv_Col(svLR), 56);
   END;
-  TEXTOUT_P("rows " + sv_Cm(sv_I(svLTop)) + "-" + sv_Cm(sv_I(ltL)) + " of " + sv_Cm(sv_I(svLK)) + "; n' = n - wdrn/2 (half an interval)", G1, 4, 180, 1, svGRAY, 314);
+  // beta ver03: the table in a sentence; the rows stand beside the rule for n'
+  TEXTOUT_P("By " + sv_Cm(sv_TS(svLB(ltL))) + sv_Un() + ", " + sv_F(100 * (1 - svLS(ltL)), 1) + "% " + IFTE(svUnit == "", "", "were ") + svEvW + " (" + svGNm(svLR) + ").", G1, 4, 180, 1, sv_Col(svLR), 314);
   IF DIM(svInfo) > 0 THEN
     TEXTOUT_P(svInfo, G1, 4, 192, 1, svInfC, 314);
   ELSE
     IF ltL == svLK THEN
       // the convention for the last interval, said where it applies
-      TEXTOUT_P("Ends at " + sv_Cm(sv_TS(svLB(svLK))) + ": the " + sv_Cm(sv_I(svLF(svLK))) + " still followed then complete it", G1, 4, 192, 1, svORNG, 314);
+      TEXTOUT_P("n' = n - wdrn/2. The " + sv_Cm(sv_I(svLF(svLK))) + " still followed at " + sv_Cm(sv_TS(svLB(svLK))) + " count in full.", G1, 4, 192, 1, svORNG, 314);
     ELSE
-      TEXTOUT_P("S end = product of (1 - q) up to that interval", G1, 4, 192, 1, svGRAY, 314);
+      TEXTOUT_P("Rows " + sv_I(svLTop) + "-" + sv_I(ltL) + " of " + sv_I(svLK) + ". wdrn = left the study; n' = n - wdrn/2.", G1, 4, 192, 1, svGRAY, 314);
     END;
   END;
-  TEXTOUT_P(CHAR(8645) + " = scroll, tap row = info, Ent = menu, Esc = back", G1, 4, 205, 1, svFOOT, 314);
+  TEXTOUT_P(CHAR(8645) + " = scroll, tap row = info, Ent = menu, help; Esc = back", G1, 4, 205, 1, svFOOT, 314);
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"Group", "Plot", "Width", "Up", "Down", "Back"});
 END;
@@ -2251,7 +2306,7 @@ BEGIN
   END;
   TEXTOUT_P(svARL + svARR + " = interval, Ent = menu, Esc = back", G1, 4, 205, 1, svFOOT, 314);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"Group", "Table", "Width", "", "", "Back"});
+  DRAWMENU({"Group", "Table", "Width", "Help", "", "Back"});
 END;
 
 // The life table view.  Returns the next view.
@@ -2261,8 +2316,8 @@ BEGIN
   LOCAL lvX, lvY, lvI;
   IF sv_LCalc(svLR, svLW) == 0 THEN
     MSGBOX("More than 100 intervals: choose a wider width.");
-    IF sv_LAsk() == 0 THEN RETURN 0; END;
-    IF sv_LCalc(svLR, svLW) == 0 THEN RETURN 0; END;
+    IF sv_LAsk() == 0 THEN RETURN -2; END;
+    IF sv_LCalc(svLR, svLW) == 0 THEN RETURN -2; END;
   END;
   svLMode := 1; lvGo := 1; lvNx := 0; svInfo := "";
   IF svLTop > svLK THEN svLTop := 1; END;
@@ -2297,6 +2352,7 @@ BEGIN
           REPEAT lvK := GETKEY; UNTIL lvK == -1;
           sv_Drain();
         END;
+        IF lvSl == 4 AND svLMode == 2 THEN sv_Help(5); END;
         IF lvSl == 4 AND svLMode == 1 THEN svLTop := MAX(1, svLTop - 12); END;
         IF lvSl == 5 AND svLMode == 1 THEN
           IF svLTop + 12 <= svLK THEN svLTop := svLTop + 12; END;
@@ -2337,7 +2393,7 @@ BEGIN
       END;
       IF lvK == 4 THEN lvNx := 0; lvGo := 0; END;
       IF lvK == 30 THEN
-        lvNx := sv_GoMenu();
+        lvNx := sv_GoMenu(5);
         IF lvNx >= 0 AND lvNx <> 4 THEN lvGo := 0; END;
         IF lvNx == 4 THEN lvNx := 0; END;
       END;
@@ -2352,15 +2408,19 @@ END;
 // view (1 Kaplan-Meier, 2 quantiles, 3 log-rank, 4 life table) or 0.
 sv_View(vwN)
 BEGIN
-  LOCAL vwV;
-  vwV := vwN;
+  LOCAL vwV, vwL, vwP;
+  vwV := vwN; vwL := 0; vwP := 0;
   WHILE vwV > 0 DO
+    // beta ver03: vwL is this page, vwP the one before it
+    IF vwV <> vwL THEN vwP := vwL; vwL := vwV; END;
     CASE
       IF vwV == 1 THEN vwV := sv_KMView(); END;
       IF vwV == 2 THEN vwV := sv_QView(); END;
       IF vwV == 3 THEN vwV := sv_TView(); END;
       DEFAULT vwV := sv_LView();
     END;
+    // -2: that page cannot be shown for these data: back to the last one
+    IF vwV == -2 THEN vwV := vwP; END;
   END;
 END;
 
@@ -2435,7 +2495,7 @@ BEGIN
   svGrp := MAKELIST(1, prI, 1, 432, 1);
   svSrc := "Rossi, Berk & Lenihan 1980 (via Allison 1995)";
   svUnit := "weeks"; svEvW := "re-arrested"; svOwn := ""; svFinX := 0;
-  svEvA := "are re-arrested"; svSplit := 0;
+  svEvA := "are re-arrested"; svSplit := 0; svNot := "not yet re-arrested";
   svLW := 4;
   CASE
     IF prW == 1 THEN
@@ -2477,6 +2537,7 @@ BEGIN
   LOCAL pmI;
   pmI := 0;
   CHOOSE(pmI, "Load a preset", {"Rossi: aid vs no aid", "Rossi: all 432 men", "Rossi: priors 0-2 vs 3+", "Rossi: age under 23 vs 23+"});
+  sv_Quiet();
   IF pmI == 0 THEN RETURN; END;
   sv_Busy("Loading the Rossi data ...");
   sv_Preset(pmI);
@@ -2566,7 +2627,7 @@ BEGIN
   svLbl := "your data (C1-C3)"; svShort := "your data";
   svSrc := "Statistics 2Var: time C1, event C2, group C3";
   svUnit := ""; svEvW := "had the event"; svOwn := ""; svFinX := 0;
-  svEvA := "have had the event"; svSplit := 0;
+  svEvA := "have had the event"; svSplit := 0; svNot := "with no event yet";
   svLW := sv_Nice(MAX(MAX(mdT), 0.000001) / 10);
   IF mdN > 150 THEN sv_Busy("Sorting and fitting " + sv_Cm(sv_I(mdN)) + " rows ..."); END;
   sv_Refit();
@@ -2593,11 +2654,33 @@ BEGIN
   RETURN sv_WaitAny();
 END;
 
-sv_Help()
+// beta ver03: opens at page hpA, the one that fits the view; 1 from the menu
+sv_Help(hpA)
 BEGIN
   LOCAL hK, hB, hM, hR, hG, hY;
   hB := #000000h; hM := svMAG; hR := svRED; hG := svGRAY; hY := svBLUE;
-  hK := sv_HPage("SurvLab help 1/5: Kaplan-Meier curves", {
+  IF hpA <= 1 THEN
+  hK := sv_HPage("SurvLab help 1/7: The words", {
+    "Event: what we wait for, here the first re-arrest.",
+    "Censored: the study ended first, so we know only that the",
+    "event had not happened by then. Nobody died here: 'survival'",
+    "is just the old name for this kind of statistics.",
+    "S(t): the proportion still without the event at time t.",
+    "At risk, n: those still followed who have not had the event.",
+    "Hazard: the risk of the event right now, for those at risk.",
+    "H(t): the hazards added up to time t.",
+    "HR, the hazard ratio: 0.69 means that group 1 has, at any",
+    "time, 69% of the risk of group 2. An HR of 1: no difference.",
+    "95% CI: the values that fit the data. CI of an HR with 1 in",
+    "it: no clear difference.",
+    "p: how rarely two groups would differ this much by luck, if",
+    "their risks were really the same."},
+    {hB, hB, hB, hG, hY, hY, hM, hM, hM, hM, hB, hB, hR, hR},
+    "Page 1/7, any key = next, Esc = leave");
+  IF hK == 4 THEN RETURN; END;
+  END;
+  IF hpA <= 2 THEN
+  hK := sv_HPage("SurvLab help 2/7: Kaplan-Meier curves", {
     "Each man is followed until re-arrest (the event,",
     "1) or until follow-up ends (censored, 0).  Rossi's",
     "men were followed 52 weeks; 318 were not re-",
@@ -2611,9 +2694,11 @@ BEGIN
     "Greenwood (1926): Var S = S" + svSQ + " " + CHAR(215) + " sum of d/(n(n - d)).",
     "Ticks on the curve mark censoring times."},
     {hB, hB, hB, hB, hY, hY, hY, hY, hB, hB, hM, hG},
-    "Page 1/5, any key = next, Esc = leave");
+    "Page 2/7, any key = next, Esc = leave");
   IF hK == 4 THEN RETURN; END;
-  hK := sv_HPage("SurvLab help 2/5: CIs, median, quantiles", {"95% CI, log-log (default): S^exp(" + svPM + "1.96 " + svRT + "V/|ln S|), V = sum of",
+  END;
+  IF hpA <= 3 THEN
+  hK := sv_HPage("SurvLab help 3/7: CIs, median, quantiles", {"95% CI, log-log (default): S^exp(" + svPM + "1.96 " + svRT + "V/|ln S|), V = sum of",
     "d/(n(n - d)); it stays inside 0..1.",
     "Linear (soft key CI): S " + svPM + " 1.96 SE, cut at 0 and 1.",
     "Median: the first time S(t) < 0.5 (statsmodels;",
@@ -2627,9 +2712,11 @@ BEGIN
     "included); n.r. (not reached) = no upper end.",
     "Cumulative hazard H(t) = sum of d/n (Nelson-Aalen)."},
     {hY, hY, hY, hB, hB, hR, hR, hR, hR, hM, hM, hM, hG},
-    "Page 2/5, any key = next, Esc = leave");
+    "Page 3/7, any key = next, Esc = leave");
   IF hK == 4 THEN RETURN; END;
-  hK := sv_HPage("SurvLab help 3/5: Comparing two groups", {
+  END;
+  IF hpA <= 4 THEN
+  hK := sv_HPage("SurvLab help 4/7: Comparing two groups", {
     "Log-rank: at each event time, if both groups",
     "shared one curve, group 1 would expect",
     "E" + CHAR(8321) + " = d " + CHAR(215) + " n" + CHAR(8321) + "/n of the d events.  O = observed.",
@@ -2644,9 +2731,11 @@ BEGIN
     "Assumes: censoring unrelated to the risk; for",
     "the HR, curves that do not cross."},
     {hY, hY, hY, hR, hB, hB, hB, hM, hM, hB, hG, hR, hR},
-    "Page 3/5, any key = next, Esc = leave");
+    "Page 4/7, any key = next, Esc = leave");
   IF hK == 4 THEN RETURN; END;
-  hK := sv_HPage("SurvLab help 4/5: The actuarial life table", {
+  END;
+  IF hpA <= 5 THEN
+  hK := sv_HPage("SurvLab help 5/7: The actuarial life table", {
     "Intervals [t, t + w) of the width you choose.",
     "n = still at risk at the interval's start,",
     "wdrn = withdrawn (censored) inside it,",
@@ -2660,13 +2749,15 @@ BEGIN
     "halved).  Rossi: all 318 not re-arrested were",
     "followed to week 52, so S at 52 = KM's 0.736."},
     {hB, hB, hB, hY, hY, hM, hM, hG, hR, hR, hR, hR},
-    "Page 4/5, any key = next, Esc = leave");
+    "Page 5/7, any key = next, Esc = leave");
   IF hK == 4 THEN RETURN; END;
-  hK := sv_HPage("SurvLab help 5/5: Touch, keys, data, Home", {
+  END;
+  IF hpA <= 6 THEN
+  hK := sv_HPage("SurvLab help 6/7: Touch, keys, data, Home", {
     "KM plot: tap or drag on it = a red cursor that",
     "reads S(t), its CI and n at risk; " + svARL + svARR + " = event",
     "to event.  Soft keys: CI, Band, Zoom, H(t); More:",
-    "Pool, Median, Test, Life.  Ent = all as a menu.",
+    "Pool, Median, Test, Life, Help.  Ent = all as a menu.",
     "Your data: Statistics 2Var, C1 = time, C2 = 1",
     "(event) or 0 (censored), C3 = group 1 or 2, or",
     "empty for one group.  Up to 500 rows.",
@@ -2676,26 +2767,43 @@ BEGIN
     "Data: Rossi, Berk & Lenihan 1980 (via Allison",
     "1995): Money, Work, and Crime."},
     {hY, hY, hY, hY, hB, hB, hB, hM, hM, hM, hG, hG},
-    "Page 5/5, any key = menu");
+    "Page 6/7, any key = next, Esc = leave");
+  IF hK == 4 THEN RETURN; END;
+  END;
+  sv_HPage("SurvLab help 7/7: Limits and sources", {
+    "A teaching aid, not checked for research or casework.",
+    "At most 500 rows and 2 groups. No other variable is held",
+    "constant (that takes Cox regression, which is not here).",
+    "Only aid was given at random. Priors and age were not, so a",
+    "difference there need not be an effect.",
+    "Kaplan and Meier, J Am Stat Assoc 53 (1958), 457-481.",
+    "Mantel, Cancer Chemother Rep 50 (1966), 163-170.",
+    "Brookmeyer and Crowley, Biometrics 38 (1982), 29-41.",
+    "Rossi, Berk and Lenihan, Money, Work, and Crime (1980).",
+    "SurvLab beta ver03, December 2026. Roger D. Metcalf,",
+    "written with AI assistance (Anthropic Claude)."},
+    {hR, hB, hB, hB, hB, hY, hY, hY, hY, hG, hG},
+    "Page 7/7, any key = leave");
 END;
 
 // The opening page: what this is, the data, the disclaimer.
-sv_Open()
+sv_Open(opS)
 BEGIN
   sv_Frame("SurvLab: time to re-arrest");
-  TEXTOUT_P("Kaplan-Meier curves, the log-rank test and the", G1, 6, 26, 1, #000000h, 310);
-  TEXTOUT_P("life table for time-to-event data: here, weeks", G1, 6, 38, 1, #000000h, 310);
-  TEXTOUT_P("from release from prison to the first arrest.", G1, 6, 50, 1, #000000h, 310);
-  TEXTOUT_P("Loaded: 432 men released from Maryland state", G1, 6, 70, 1, svBLUE, 310);
-  TEXTOUT_P("prisons, followed 52 weeks; half were given", G1, 6, 82, 1, svBLUE, 310);
-  TEXTOUT_P("financial aid, assigned at random.", G1, 6, 94, 1, svBLUE, 310);
-  TEXTOUT_P("Rossi, Berk & Lenihan 1980 (via Allison 1995)", G1, 6, 108, 1, svFOOT, 310);
-  RECT_P(G1, 4, 128, 315, 176, svORNG, svLORN);
-  TEXTOUT_P("DISCLAIMER: a teaching and demonstration aid.", G1, 10, 133, 1, svORNG, 300);
-  TEXTOUT_P("Not validated for forensic, clinical or legal use;", G1, 10, 146, 1, svORNG, 300);
-  TEXTOUT_P("do not rely on its results for legal purposes.", G1, 10, 159, 1, svORNG, 300);
-  TEXTOUT_P("beta ver02, 13 Dec 2026.  Help is in the menu.", G1, 6, 186, 1, svGRAY, 310);
-  TEXTOUT_P("Any key or tap = menu", G1, 6, 207, 1, svFOOT, 310);
+  TEXTOUT_P("How long do people stay out of trouble after prison, and does", G1, 6, 24, 1, #000000h, 312);
+  TEXTOUT_P("money help? 432 men left Maryland prisons and were followed", G1, 6, 36, 1, #000000h, 312);
+  TEXTOUT_P("for 52 weeks. Half got financial aid, chosen at random.", G1, 6, 48, 1, #000000h, 312);
+  TEXTOUT_P("The Kaplan-Meier curve S(t) shows the proportion of men", G1, 6, 66, 1, svBLUE, 312);
+  TEXTOUT_P("not yet re-arrested after t weeks. The log-rank test asks", G1, 6, 78, 1, svBLUE, 312);
+  TEXTOUT_P("whether two such curves differ by more than luck.", G1, 6, 90, 1, svBLUE, 312);
+  RECT_P(G1, 4, 106, 315, 150, svORNG, svLORN);
+  TEXTOUT_P("DISCLAIMER: a teaching and demonstration aid. Not validated", G1, 10, 110, 1, svORNG, 302);
+  TEXTOUT_P("for forensic, clinical or legal use; do not rely on its results", G1, 10, 122, 1, svORNG, 302);
+  TEXTOUT_P("for legal purposes.", G1, 10, 134, 1, svORNG, 302);
+  TEXTOUT_P("What to do: press any key and pick Kaplan-Meier plot. Drag a", G1, 6, 156, 1, svRED, 312);
+  TEXTOUT_P("finger along the curves and read the numbers below them.", G1, 6, 168, 1, svRED, 312);
+  TEXTOUT_P("SurvLab beta ver03, December 2026. Help is in every menu.", G1, 6, 186, 1, svGRAY, 312);
+  TEXTOUT_P(opS, G1, 6, 207, 1, svFOOT, 310);
   BLIT_P(G0, 0, 0, G1);
 END;
 
@@ -2724,7 +2832,7 @@ BEGIN
   svTPg := 1; svCvKey := -1; svCvP := {0}; svRok := 0; svHas := 0;
   svRows := {3}; svEJ := {}; svCJ := 0; svHN := 0;
   svHX1 := {0}; svHX2 := {0}; svHY1 := {0}; svHY2 := {0};
-  svOwn := ""; svFinX := 0; svSplit := 0; svEvA := "are re-arrested";
+  svOwn := ""; svFinX := 0; svSplit := 0; svEvA := "are re-arrested"; svNot := "not yet re-arrested";
   sv_Box(40, 30, 312, 144);
   svXmx := 1; svXs := 1; svYlo := 0; svYhi := 1; svYs := 0.2; svYdc := 1;
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
@@ -2737,13 +2845,15 @@ BEGIN
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
   sv_Init();
   // the opening page first: the Rossi fit runs while it is being read
-  sv_Open();
+  sv_Open("Loading the data ...");
   sv_Preset(1);
+  sv_Open("Any key or tap = menu");
   sv_WaitAny();
   mnRun := 1;
   WHILE mnRun == 1 DO
     mnI := 0;
     CHOOSE(mnI, "SurvLab: " + svShort, {"Kaplan-Meier plot", "Median and quantiles", "Compare groups: log-rank", "Life table (actuarial)", "Load a preset", "Use my data (Stat 2Var)", "Help", "Quit"});
+    sv_Quiet();
     CASE
       IF mnI == 0 OR mnI == 8 THEN mnRun := 0; END;
       IF mnI == 1 THEN sv_View(1); END;
@@ -2753,8 +2863,8 @@ BEGIN
         IF sv_LAsk() == 1 THEN sv_View(4); END;
       END;
       IF mnI == 5 THEN sv_PresetMenu(); END;
-      IF mnI == 6 THEN sv_MyData(); END;
-      IF mnI == 7 THEN sv_Help(); END;
+      IF mnI == 6 THEN sv_MyData(); sv_Quiet(); END;
+      IF mnI == 7 THEN sv_Help(1); END;
     END;
   END;
   // The summary goes back to Home as the program's value; the numbers

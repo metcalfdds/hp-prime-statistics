@@ -10,7 +10,7 @@ FILES = sorted(glob.glob(R + '/programs/*.txt') + glob.glob(R + '/math-theory-cl
 SRC = {re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f)): open(f, encoding='utf-8').read() for f in FILES}
 CODE = {n: re.sub(r'(?m)//.*$', '', t) for n, t in SRC.items()}
 OPEN = {'the 0 key': {'GaltonBoard', 'TrendTest'} | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()) | ({'PowerViz'} if not os.path.exists(R + '/programs/PowerViz_beta_ver03.txt') else set()),
-        'whole numbers for Python': {'ErrorRate', 'GaltonBoard', 'MandelLab'} | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()), 'help lines': set(), 'touch keys': {'DrugSampLab'}}
+        'whole numbers for Python': {'GaltonBoard', 'MandelLab'} | ({'ErrorRate'} if not os.path.exists(R + '/programs/ErrorRate_beta_ver04.txt') else set()) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()), 'help lines': set(), 'touch keys': set() if os.path.exists(R + '/programs/DrugSampLab_beta_ver03.txt') else {'DrugSampLab'}}
 def same(what, found):
     f = set(found); T('%s: no program but those listed as open (%s)' % (what, ', '.join(sorted(OPEN[what])) or 'none'), f == OPEN[what], sorted(f ^ OPEN[what]))
 print('%d programs' % len(FILES)); print('1. 42 is the number of the 1 key; the 0 key is 47')
@@ -39,6 +39,7 @@ def keys(t):
         z = re.findall(r'"([^"]*)"', m.group(0))
         if t[max(0, m.start() - 9):m.start()].endswith('DRAWMENU(') or len(z) == 6 and max(map(len, z)) <= 8 and {'More', 'Menu', 'Back', 'Quit', 'Help'} & set(z): yield from z
 same('touch keys', [n for n, t in CODE.items() if any(tw(z, 1) >= 38 and z != 'Random' for z in keys(t))])
+b = [os.path.basename(f) for f in FILES for m in [re.search(r'// [A-Z0-9 ]+ - beta ver(\d\d)', SRC[re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f))][:700])] if m and '_ver' + m[1] + '.' not in os.path.basename(f)]; T('the version in the header comment is the one in the file name', not b, b)
 print('5. the entries that showed the others'); f = lambda n: next(z for z in FILES if os.path.basename(z).startswith(n + '_beta'))
 def fresh(n, call, *a, pre=None, init=None, ev=()):
     p = S(f(n), list(ev), call=call, args=a, maxst=10 ** 9); p.cur = {}; p.q = []; p.ln = 0

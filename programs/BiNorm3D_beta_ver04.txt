@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// BINORM3D - beta ver03
+// BINORM3D - beta ver04
 // The bivariate normal surface, turned with a finger:
 //   correlation, regression to the mean, and the CEP circle
 // ============================================================
@@ -28,6 +28,12 @@
 //
 // Run BiNorm3D() from the Program Catalog.
 //
+// beta ver04 (22 Dec 2026): Round 112: THE FOUR-POINT STANDARD.  At rho = 0 the screen no longer says that the
+//   regression line is flatter than the ridge, or that the ellipse covers less area than the circle: at 0 it is the
+//   circle.  Every view says in a sentence what it shows.  "The average y" stands beside E[Y | x].  A message shows
+//   while a new rho is worked out.  Frame timing puts the surface back where it was.  Help opens at the page of the
+//   view on the screen, and has two more pages: the words, and the limits and sources.  A key without a job draws
+//   nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -320,6 +326,10 @@ LOCAL bnFOOT, bnGRID, bnFLR, bnLBLU, bnLMAG, bnLORN;
 LOCAL bnLRED, bnLGRN;
 LOCAL bnRS, bnTS, bnFS, bnDg, bnSq, bnMin;
 LOCAL bnX0S;
+
+// ---- beta ver04: defined below, used above their place ----
+bnBusy();
+bnAvY();
 //  bnRS rho, bnTS theta, bnFS phi, bnDg degree sign, bnSq a
 //  superscript 2, bnMin a minus sign, bnX0S "x0" with a subscript
 //  zero -- built with CHAR() in bnInit so the code stays ASCII.
@@ -405,6 +415,31 @@ BEGIN
   bnDrain();
   REPEAT UNTIL GETKEY == -1;
   RETURN wk;
+END;
+
+// beta ver04: let go of keys and finger before a form or a message
+bnQuiet()
+BEGIN
+  bnDrain();
+  REPEAT UNTIL GETKEY == -1;
+END;
+
+// beta ver04: a word on the screen while something is worked out
+bnBusy(bsS)
+BEGIN
+  RECT_P(G0, 50, 96, 270, 124, bnORNG, bnLORN);
+  TEXTOUT_P(bsS, G0, 60, 103, 2, bnORNG, 204);
+END;
+
+// beta ver04: the average y at x0, rho times x0, as text.  Three
+// decimals next to the mean, where two would make it look like x0.
+bnAvY(eyV)
+BEGIN
+  LOCAL eyD;
+  eyD := IFTE(ABS(bnX0) < 0.1, 3, 2);
+  eyV := ROUND(eyV, eyD);
+  IF ABS(eyV) < 0.0001 THEN RETURN "0"; END;
+  RETURN bnCm(bnF(eyV, eyD));
 END;
 
 // Keep theta between 0 and 360 degrees (2 pi) after a turn.
@@ -590,6 +625,15 @@ BEGIN
 END;
 
 
+// beta ver04: the slice in one sentence, for the 3-D view and for
+// the view from above.
+bnReg()
+BEGIN
+  IF ABS(bnRho) < 0.001 THEN RETURN bnRS + " = 0: x tells nothing about y. The average y is 0 at every x."; END;
+  IF ABS(bnX0) < 0.001 THEN RETURN bnX0S + " = 0 is the mean of x. The average y there is the mean of y."; END;
+  RETURN "REGRESSION TO THE MEAN: x is " + bnCm(bnF(ABS(bnX0), 2)) + " SD out, average y only " + bnAvY(ABS(bnRho * bnX0));
+END;
+
 // ------------------------------------------------------------
 // THE 3-D VIEW: floor, wireframe, slice, readouts -- one frame in
 // G1, one blit.  While a finger drags (bnDrag = 1) and the coarse
@@ -685,18 +729,27 @@ BEGIN
   // ---- readouts in the corners, clear of the floor ----
   TEXTOUT_P(bnRS + " = " + bnCm(bnF(bnRho, 2)), G1, 4, 3, 2, bnBLUE, 84);
   TEXTOUT_P("peak " + bnCm(bnF(bnPk, 3)), G1, 4, 21, 1, bnGRAY, 80);
-  TEXTOUT_P(bnTS + " = " + bnCm(bnDeg(bnTh)), G1, 262, 4, 1, bnGRAY, 56);
-  TEXTOUT_P(bnFS + " = " + bnCm(bnDeg(bnPh)), G1, 262, 17, 1, bnGRAY, 56);
-  IF DIM(bnMsg) > 0 THEN
-    TEXTOUT_P(bnMsg, G1, 4, 34, 1, bnRED, 120);
-  ELSE
-    IF bnDrag == 1 AND bnCrs == 1 THEN
-      TEXTOUT_P("11" + CHAR(215) + "11 while dragging", G1, 4, 34, 1, bnGRAY, 120);
-    END;
+  TEXTOUT_P("turned " + bnCm(bnDeg(bnTh)), G1, 236, 4, 1, bnGRAY, 82);
+  TEXTOUT_P("seen from " + bnCm(bnDeg(bnPh)) + " up", G1, 208, 17, 1, bnGRAY, 110);
+  IF bnDrag == 1 AND bnCrs == 1 THEN
+    TEXTOUT_P("11" + CHAR(215) + "11 while dragging", G1, 4, 34, 1, bnGRAY, 120);
   END;
   IF bnSlc == 1 THEN
-    TEXTOUT_P("cut at " + bnX0S + " = " + bnCm(bnF(bnX0, 2)), G1, 4, 190, 1, bnRED, 100);
-    TEXTOUT_P("top at y = " + bnCm(bnF(bnRho * bnX0, 2)), G1, 4, 203, 1, bnMAG, 100);
+    TEXTOUT_P("cut at " + bnX0S + " = " + bnCm(bnF(bnX0, 2)), G1, 4, 176, 1, bnRED, 100);
+    TEXTOUT_P("top at y = " + bnAvY(bnRho * bnX0), G1, 4, 189, 1, bnMAG, 100);
+  END;
+  // beta ver04: what the picture says
+  CASE
+    IF DIM(bnMsg) > 0 THEN TEXTOUT_P(bnMsg, G1, 4, 204, 1, bnRED, 312); END;
+    IF bnSlc == 1 THEN TEXTOUT_P(bnReg(), G1, 4, 204, 1, bnMAG, 312); END;
+    IF bnRho > 0.001 THEN
+      TEXTOUT_P("High where pairs (x, y) are common: high x goes with high y.", G1, 4, 204, 1, #000000h, 312);
+    END;
+    IF bnRho < -0.001 THEN
+      TEXTOUT_P("High where pairs (x, y) are common: high x goes with low y.", G1, 4, 204, 1, #000000h, 312);
+    END;
+    DEFAULT
+      TEXTOUT_P("High where pairs (x, y) are common. Here x tells nothing about y.", G1, 4, 204, 1, #000000h, 312);
   END;
   BLIT_P(G0, 0, 0, G1);
   bnMenuBar();
@@ -813,17 +866,11 @@ BEGIN
       TEXTOUT_P(bnRS + bnX0S, G1, 296, MAX(bnCT, dcRm - 11), 1, bnMAG, 22);
     END;
     // ---- the numbers and the verdict ----
-    TEXTOUT_P(bnX0S + " = " + bnCm(bnF(bnX0, 2)) + ":  E[Y | " + bnX0S + "] = " + bnRS + bnX0S + " = " + bnCm(bnF(bnRho * bnX0, 2)) + ",  SD " + bnCm(bnF(bnSigC, 2)), G1, 4, 194, 1, #000000h, 312);
-    CASE
-      IF DIM(bnMsg) > 0 THEN TEXTOUT_P(bnMsg, G1, 4, 206, 1, bnRED, 312); END;
-      IF ABS(bnX0) < 0.001 THEN
-        TEXTOUT_P(bnX0S + " = 0 is the mean itself: nothing to regress", G1, 4, 206, 1, bnGRAY, 312);
-      END;
-      IF ABS(bnRho) < 0.001 THEN
-        TEXTOUT_P(bnRS + " = 0: " + bnX0S + " tells nothing, E[Y | " + bnX0S + "] = 0", G1, 4, 206, 1, bnMAG, 312);
-      END;
-      DEFAULT
-        TEXTOUT_P("REGRESSION TO THE MEAN: " + bnCm(bnF(bnRho * bnX0, 2)) + " is nearer 0", G1, 4, 206, 1, bnRED, 312);
+    TEXTOUT_P(bnX0S + " = " + bnCm(bnF(bnX0, 2)) + ": the average y is " + bnRS + bnX0S + " = " + bnAvY(bnRho * bnX0) + ", its SD " + bnCm(bnF(bnSigC, 2)), G1, 4, 194, 1, #000000h, 312);
+    IF DIM(bnMsg) > 0 THEN
+      TEXTOUT_P(bnMsg, G1, 4, 206, 1, bnRED, 312);
+    ELSE
+      TEXTOUT_P(bnReg(), G1, 4, 206, 1, bnMAG, 312);
     END;
   ELSE
     // ---- no slice: a legend in the panel's place ----
@@ -832,7 +879,7 @@ BEGIN
     TEXTOUT_P("inner 39 %,", G1, 198, 46, 1, bnBLUE, 118);
     TEXTOUT_P("outer 86 %", G1, 198, 58, 1, bnBLUE, 118);
     TEXTOUT_P("Magenta: the", G1, 198, 76, 1, bnMAG, 118);
-    TEXTOUT_P("regression line", G1, 198, 88, 1, bnMAG, 118);
+    TEXTOUT_P("average y at each x,", G1, 198, 88, 1, bnMAG, 118);
     TEXTOUT_P("E[Y | x] = " + bnRS + "x", G1, 198, 100, 1, bnMAG, 118);
     TEXTOUT_P("Dotted: y = x", G1, 198, 118, 1, bnGRAY, 118);
     TEXTOUT_P("Tap the plot to", G1, 198, 138, 1, bnRED, 118);
@@ -850,7 +897,16 @@ BEGIN
     IF DIM(bnMsg) > 0 THEN
       TEXTOUT_P(bnMsg, G1, 4, 206, 1, bnRED, 312);
     ELSE
-      TEXTOUT_P("The magenta line is flatter than the ridge", G1, 4, 206, 1, bnGRAY, 312);
+      CASE
+        IF bnRho > 0.001 THEN
+          TEXTOUT_P("The average y (magenta) rises only " + bnCm(bnF(bnRho, 2)) + " when x rises 1", G1, 4, 206, 1, bnMAG, 312);
+        END;
+        IF bnRho < -0.001 THEN
+          TEXTOUT_P("The average y (magenta) falls only " + bnCm(bnF(-bnRho, 2)) + " when x rises 1", G1, 4, 206, 1, bnMAG, 312);
+        END;
+        DEFAULT
+          TEXTOUT_P("The average y (magenta) is 0 at every x", G1, 4, 206, 1, bnMAG, 312);
+      END;
     END;
   END;
   BLIT_P(G0, 0, 0, G1);
@@ -1028,8 +1084,13 @@ BEGIN
   TEXTOUT_P("pairs.  Its radius", G1, 198, 46, 1, bnGRN, 118);
   TEXTOUT_P("is the CEP:", G1, 198, 58, 1, bnGRN, 118);
   TEXTOUT_P("R = " + bnCm(bnF(bnCpR, 3)), G1, 198, 72, 2, bnGRN, 118);
-  TEXTOUT_P("Blue ellipse: half", G1, 198, 94, 1, bnBLUE, 118);
-  TEXTOUT_P("too, in less area.", G1, 198, 106, 1, bnBLUE, 118);
+  IF ABS(bnRho) < 0.001 THEN
+    TEXTOUT_P("Blue ellipse: here it", G1, 198, 94, 1, bnBLUE, 118);
+    TEXTOUT_P("is that same circle.", G1, 198, 106, 1, bnBLUE, 118);
+  ELSE
+    TEXTOUT_P("Blue ellipse: half", G1, 198, 94, 1, bnBLUE, 118);
+    TEXTOUT_P("too, in less area.", G1, 198, 106, 1, bnBLUE, 118);
+  END;
   IF bnShN > 0 THEN
     TEXTOUT_P("Shots: " + bnCm(STRING(bnShN, 2, 0)), G1, 198, 126, 1, #000000h, 118);
     dtS := "inside: " + bnCm(STRING(bnShIn, 2, 0)) + " (" + bnCm(STRING(ROUND(100 * bnShIn / bnShN, 0), 2, 0)) + " %)";
@@ -1045,7 +1106,7 @@ BEGIN
     TEXTOUT_P(bnMsg, G1, 4, 206, 1, bnRED, 312);
   ELSE
     IF ABS(bnRho) < 0.001 THEN
-      TEXTOUT_P(bnRS + " = 0: a round pattern; the circle is the ellipse", G1, 4, 206, 1, bnMAG, 312);
+      TEXTOUT_P(bnRS + " = 0: a round pattern, as wide as it is long", G1, 4, 206, 1, bnMAG, 312);
     ELSE
       dtS := bnCm(bnF(((1 + ABS(bnRho)) / (1 - ABS(bnRho)))^0.5, 2));
       TEXTOUT_P("Pattern " + dtS + " times as long as wide.  At " + bnRS + " = 0, R = 1.177", G1, 4, 206, 1, bnGRAY, 312);
@@ -1061,6 +1122,8 @@ BEGIN
   IF ttX >= bnCL AND ttX <= bnCR AND ttY >= bnCT AND ttY <= bnCB THEN
     IF bnCpD == 1 THEN bnCepC(); END;
     bnShots(50);
+    bnDrain();
+    RETURN 1;
   END;
   bnDrain();
   RETURN 0;
@@ -1103,6 +1166,8 @@ BEGIN
   END;
   IF srN <> bnRho THEN
     bnRho := srN;
+    bnBusy("Working out " + bnRS + " = " + bnCm(bnF(srN, 2)) + " ...");
+    IF bnView == 3 AND bnShN > 0 AND DIM(bnMsg) == 0 THEN bnMsg := "A new " + bnRS + ": the shots are cleared"; END;
     bnCache();
     bnCpD := 1;                        // beta 1g: the CEP is for the old rho
   END;
@@ -1115,6 +1180,8 @@ bnSetX0(sxV)
 BEGIN
   LOCAL sxN;
   sxN := ROUND(MAX(-2.9, MIN(2.9, sxV)) * 20, 0) / 20;
+  IF sxV > 2.95 THEN bnMsg := bnX0S + " stops at 2.9 here"; END;
+  IF sxV < -2.95 THEN bnMsg := bnX0S + " stops at " + bnMin + "2.9 here"; END;
   IF sxN <> bnX0 THEN
     bnX0 := sxN;
     bnSlD := 1;
@@ -1215,9 +1282,11 @@ BEGIN
   LOCAL arV, arOK, arL;
   arV := bnRho;
   arL := bnRS + " =";
+  bnQuiet();
   arOK := INPUT({{arV,[0]}}, "Correlation", {arL}, {"Between -0.9 and 0.9; two decimals are kept"});
   IF arOK == 1 THEN
     IF arV < -0.9 OR arV > 0.9 THEN
+      bnQuiet();
       MSGBOX(bnRS + " must be between -0.9 and 0.9 here.  At 1 or -1 the bell collapses onto a line: no spread across it at all.");
     ELSE
       bnSetRho(arV);
@@ -1231,8 +1300,10 @@ END;
 bnTiming()
 BEGIN
   LOCAL tmI, tmT, tmF, tmC, tmV, tmK;
-  LOCAL tmS, tmP, tmL;
-  tmV := bnView; tmK := bnCrs; tmL := bnSlc;
+  LOCAL tmS, tmP, tmL, tmH;
+  tmV := bnView; tmK := bnCrs; tmL := bnSlc; tmH := bnTh;
+  bnBusy("Timing fifteen pictures ...");
+  WAIT(1);
   bnView := 1;
   bnDrag := 0;
   tmT := TICKS;
@@ -1254,8 +1325,8 @@ BEGIN
   tmT := TICKS;
   FOR tmI FROM 1 TO 5 DO bnDrawC(); END;
   tmP := (TICKS - tmT) / 5;
-  bnCrs := tmK; bnView := tmV; bnSlc := tmL;
-  bnNormTh();
+  bnCrs := tmK; bnView := tmV; bnSlc := tmL; bnTh := tmH;
+  bnQuiet();
   tmS := "off";
   IF bnSlc == 1 THEN tmS := "on"; END;
   tmF := ROUND(tmF, 0); tmC := ROUND(tmC, 0); tmP := ROUND(tmP, 0);
@@ -1295,7 +1366,7 @@ BEGIN
   IF muI == 4 THEN bnReset(); END;
   IF muI == 5 THEN bnCrs := 1 - bnCrs; END;
   IF muI == 6 THEN bnTiming(); END;
-  IF muI == 7 THEN bnHelp(); END;
+  IF muI == 7 THEN bnHelp(IFTE(bnView == 3, 5, IFTE(bnView == 1, 1, IFTE(bnSlc == 1, 3, 2)))); END;
   IF muI == 8 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1328,106 +1399,135 @@ BEGIN
   RETURN bnWaitAny();
 END;
 
-bnHelp()
+bnHelp(hpS)
 BEGIN
   LOCAL hpK;
-  // ---- 1: what rho does ----
-  bnPage("BiNorm3D help 1/6: " + "What " + bnRS + " does", bnBLUE, bnLBLU);
-  bnLn("X and Y each follow N(0, 1); " + bnRS + " is their correlation.  The surface is", 32, #000000h);
-  bnLn("their joint density f(x, y): the volume under it is 1.", 45, #000000h);
-  bnLn(bnRS + " = 0: a round bell.  Knowing X tells you nothing about Y.", 62, bnBLUE);
-  bnLn(bnRS + " > 0: it stretches along y = x (high x with high y); " + bnRS + " < 0:", 75, bnBLUE);
-  bnLn("along y = " + bnMin + "x.", 88, bnBLUE);
-  bnLn("The volume stays 1, so a narrower bell is a taller one: the peak", 105, bnMAG);
-  bnLn("f(0, 0) is 0.159 at " + bnRS + " = 0, 0.199 at 0.6 and 0.365 at 0.9.", 118, bnMAG);
-  bnLn("Color = height: blue low, then magenta, red at the top.  The", 135, bnGRAY);
-  bnLn("height scale never changes, so the peaks can be", 148, bnGRAY);
-  bnLn("compared across " + bnRS + ".", 161, bnGRAY);
-  hpK := bnPgEnd("1/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN; END;
-  // ---- 2: why the contours tilt ----
-  bnPage("BiNorm3D help 2/6: Why the contours tilt", bnGRN, bnLGRN);
-  bnLn("Cont looks straight down.  Each ellipse is a", 32, #000000h);
-  bnLn("level of the surface, Q = k" + bnSq + ", where", 45, #000000h);
-  bnLn("Q = (x" + bnSq + " " + bnMin + " 2" + bnRS + "xy + y" + bnSq + ") / (1 " + bnMin + " " + bnRS + bnSq + ").", 58, #000000h);
-  bnLn("The cross term " + bnMin + "2" + bnRS + "xy tilts them: along y = x", 75, bnBLUE);
-  bnLn("the variance is 1 + " + bnRS + ", across it 1 " + bnMin + " " + bnRS + ".", 88, bnBLUE);
-  bnLn(bnCm(("Q is " + CHAR(967) + CHAR(178) + " with 2 df, so the proportion inside")), 105, bnMAG);
-  bnLn("is 1 " + bnMin + " e^(" + bnMin + "k" + bnSq + "/2): 39 % inside k = 1 and", 118, bnMAG);
-  bnLn("86 % inside k = 2, whatever " + bnRS + " is.", 131, bnMAG);
-  bnLn("The magenta line E[Y | x] = " + bnRS + "x is the", 148, bnGRAY);
-  bnLn("regression line.  It runs through the left", 161, bnGRAY);
-  bnLn("and right ends of every ellipse, not along", 174, bnGRAY);
-  bnLn("the long axis.", 187, bnGRAY);
-  hpK := bnPgEnd("2/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN; END;
-  // ---- 3: what a slice is ----
-  bnPage("BiNorm3D help 3/6: What a slice is", bnMAG, bnLMAG);
-  bnLn("Slice cuts the surface along the line x = " + bnX0S + ".", 32, #000000h);
-  bnLn("Scaled to area 1, the cut is the distribution", 45, #000000h);
-  bnLn("of Y among the cases that have X = " + bnX0S + ":", 58, #000000h);
-  bnLn("Y | X = " + bnX0S + " is N(" + bnRS + bnX0S + bnCm((", " + CHAR(8730) + "(1 ")) + bnMin + " " + bnRS + bnSq + ")).", 75, bnMAG);
-  bnLn("Its center " + bnRS + bnX0S + " lies on the regression line", 88, bnMAG);
-  bnLn("y = " + bnRS + "x; the SD is the same for every " + bnX0S + ".", 101, bnMAG);
-  bnLn("The ridge of the bell runs along y = x, but", 118, bnRED);
-  bnLn("the slices peak on the flatter magenta line.", 131, bnRED);
-  bnLn("The panel: f(y | " + bnX0S + ") shaded, N(0, 1) gray for", 148, bnGRAY);
-  bnLn("comparison -- narrower, centered at " + bnRS + bnX0S + ".", 161, bnGRAY);
-  bnLn("Drag the red line, or use Left and Right.", 174, bnGRAY);
-  hpK := bnPgEnd("3/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN; END;
-  // ---- 4: regression to the mean ----
-  bnPage("BiNorm3D help 4/6: Regression to the mean", bnRED, bnLRED);
-  bnLn("Pick the cases with an extreme " + bnX0S + ", say 2 SD", 32, #000000h);
-  bnLn("above the mean.  Their average y is " + bnRS + bnX0S + ":", 45, #000000h);
-  bnLn("1.2 SD at " + bnRS + " = 0.6 -- nearer the mean, though", 58, #000000h);
-  bnLn("nothing was done to them.  With |" + bnRS + "| < 1, " + bnRS + bnX0S, 71, #000000h);
-  bnLn("is always pulled toward 0; the weaker " + bnRS + ",", 84, #000000h);
-  bnLn("the stronger the pull.", 97, #000000h);
-  // beta 1a (N1): the sentence had lost its verb ("... risk score
-  // was extreme score closer ..."); "will" restored, the rest reflowed,
-  // still six lines of at most 46 characters
-  bnLn("Criminal justice: offenders chosen for a", 114, bnBLUE);
-  bnLn("program because their risk score was", 127, bnBLUE);
-  bnLn("extreme will score closer to the average", 140, bnBLUE);
-  bnLn("next time, program or not.  That drop is", 153, bnBLUE);
-  bnLn("not the program's effect; only a comparison", 166, bnBLUE);
-  bnLn("group picked the same way shows what it added.", 179, bnBLUE);
-  hpK := bnPgEnd("4/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN; END;
-  // ---- 5: the target and the CEP (beta 1g) ----
-  bnPage("BiNorm3D help 5/6: The target and the CEP", bnGRN, bnLGRN);
-  bnLn("CEP shows the pattern from above as a target.  Think of each", 32, #000000h);
-  bnLn("(x, y) pair as a shot aimed at the center.", 45, #000000h);
-  bnLn("The green circle holds half of all the shots.  Its radius R is the", 62, bnGRN);
-  bnLn("CEP, the circular error probable: a shot is as likely to land", 75, bnGRN);
-  bnLn("inside the circle as outside it.  R is in SDs of X (or of Y).", 88, bnGRN);
-  bnLn(bnRS + " = 0: the pattern is round and R = 1.177.  As " + bnRS + " moves away", 105, bnMAG);
-  bnLn("from 0 the pattern grows longer and narrower, and R shrinks:", 118, bnMAG);
-  bnLn("1.101 at " + bnRS + " = 0.6 and 0.988 at " + bnRS + " = 0.9.", 131, bnMAG);
-  bnLn("The blue ellipse holds half of the shots too.  It has the", 148, bnBLUE);
-  bnLn("pattern's own shape, so it covers less area than the circle.", 161, bnBLUE);
-  bnLn("Shots, or a tap on the plot, fires 50 shots and counts those", 178, bnGRAY);
-  bnLn("inside the circle: about half.  Clear removes the shots.", 191, bnGRAY);
-  hpK := bnPgEnd("5/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN; END;
-  // ---- 6: keys and touch ----
-  bnPage("BiNorm3D help 6/6: Keys and touch", bnORNG, bnLORN);
-  bnLn("Drag sideways to turn the surface; drag down to look at it from", 32, #000000h);
-  bnLn("higher up.", 45, #000000h);
-  bnLn("Arrows: Left and Right turn it; Up and Down look from higher or", 58, #000000h);
-  bnLn("lower; 10" + bnDg + " a press.", 71, #000000h);
-  bnLn(bnRS + bnMin + " " + bnRS + "+ (or the " + bnMin + " and + keys): " + bnRS + " by 0.1.", 84, #000000h);
-  bnLn("Cont: the view from above; CEP: the target; 3-D: the surface.", 97, #000000h);
-  bnLn("Slice: on or off.  From above, tap or drag the plot (or Left, Right)", 110, #000000h);
-  bnLn("to move " + bnX0S + ".", 123, #000000h);
-  bnLn("Target: Shots (or a tap) fires 50 shots; Clear removes them.", 136, #000000h);
-  bnLn("Reset: " + bnTS + " = 35" + bnDg + ", " + bnFS + " = 30" + bnDg + ", " + bnRS + " = 0.60.", 149, #000000h);
-  bnLn("Menu (Enter): set " + bnRS + " exactly, the views, the slice, reset, the grid", 162, bnGRAY);
-  bnLn("while dragging, frame timing, help, quit.  Esc = quit.", 175, bnGRAY);
-  bnLn("A drag draws an 11" + CHAR(215) + "11 grid, 15" + CHAR(215) + "15 on lifting.", 188, bnGRAY);
-  bnLn("Home after a run: BN_RHO holds " + bnRS + "; BN_CEP the CEP if shown.", 201, bnGRN);
-  bnPgEnd("6/6, tap or key = back to the surface");
+  // beta ver04: hpS is the page to open at
+  IF hpS <= 1 THEN
+    bnPage("BiNorm3D help 1/8: What " + bnRS + " does", bnBLUE, bnLBLU);
+    bnLn("X and Y each follow N(0, 1); " + bnRS + " is their correlation. The surface is", 32, #000000h);
+    bnLn("their joint density f(x, y): the volume under it is 1.", 45, #000000h);
+    bnLn(bnRS + " = 0: a round bell. Knowing x tells you nothing about y.", 62, bnBLUE);
+    bnLn(bnRS + " > 0: it stretches along y = x (high x with high y); " + bnRS + " < 0:", 75, bnBLUE);
+    bnLn("along y = " + bnMin + "x (high x with low y).", 88, bnBLUE);
+    bnLn("The volume stays 1, so a narrower bell is a taller one: the peak", 105, bnMAG);
+    bnLn("f(0, 0) is 0.159 at " + bnRS + " = 0, 0.199 at 0.6 and 0.365 at 0.9.", 118, bnMAG);
+    bnLn("Color = height: blue low, then magenta, red at the top. The", 135, bnGRAY);
+    bnLn("height scale never changes, so the peaks can be", 148, bnGRAY);
+    bnLn("compared across " + bnRS + ".", 161, bnGRAY);
+    hpK := bnPgEnd("1/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 2 THEN
+    bnPage("BiNorm3D help 2/8: Why the contours tilt", bnGRN, bnLGRN);
+    bnLn("Cont looks straight down. Each ellipse is a level of the surface,", 32, #000000h);
+    bnLn("Q = k" + bnSq + ", where Q = (x" + bnSq + " " + bnMin + " 2" + bnRS + "xy + y" + bnSq + ") / (1 " + bnMin + " " + bnRS + bnSq + ").", 45, #000000h);
+    bnLn("The cross term " + bnMin + "2" + bnRS + "xy tilts them: along y = x the variance is", 62, bnBLUE);
+    bnLn("1 + " + bnRS + ", across it 1 " + bnMin + " " + bnRS + ".", 75, bnBLUE);
+    bnLn("Q is " + CHAR(967) + bnSq + " with 2 df, so the proportion of pairs inside is", 92, bnMAG);
+    bnLn("1 " + bnMin + " e^(" + bnMin + "k" + bnSq + "/2): 39 % inside k = 1 and 86 % inside k = 2,", 105, bnMAG);
+    bnLn("whatever " + bnRS + " is.", 118, bnMAG);
+    bnLn("The magenta line, E[Y | x] = " + bnRS + "x, is the average y at each x: the", 135, bnGRAY);
+    bnLn("regression line. It runs through the left and right ends of", 148, bnGRAY);
+    bnLn("every ellipse, not along the long axis.", 161, bnGRAY);
+    hpK := bnPgEnd("2/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 3 THEN
+    bnPage("BiNorm3D help 3/8: What a slice is", bnMAG, bnLMAG);
+    bnLn("Slice cuts the surface along the line x = " + bnX0S + ". Scaled to area 1,", 32, #000000h);
+    bnLn("the cut is the distribution of y among the pairs that have", 45, #000000h);
+    bnLn("x = " + bnX0S + ".", 58, #000000h);
+    bnLn("Y | X = " + bnX0S + " is N(" + bnRS + bnX0S + ", " + CHAR(8730) + "(1 " + bnMin + " " + bnRS + bnSq + ")). Its center " + bnRS + bnX0S + " lies on the", 75, bnMAG);
+    bnLn("regression line y = " + bnRS + "x; the SD is the same for every " + bnX0S + ".", 88, bnMAG);
+    bnLn("The dotted line y = x is where y would be if it kept pace", 105, bnRED);
+    bnLn("with x. The slices peak on the flatter magenta line instead.", 118, bnRED);
+    bnLn("The panel from above: f(y | " + bnX0S + ") shaded, N(0, 1) in gray to", 135, bnGRAY);
+    bnLn("compare. The slice is centered at " + bnRS + bnX0S + ", and narrower unless " + bnRS + " = 0.", 148, bnGRAY);
+    bnLn("Drag the red line, or use Left and Right.", 161, bnGRAY);
+    hpK := bnPgEnd("3/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 4 THEN
+    bnPage("BiNorm3D help 4/8: Regression to the mean", bnRED, bnLRED);
+    bnLn("Pick the cases with an extreme " + bnX0S + ", say 2 SD above the mean.", 32, #000000h);
+    bnLn("Their average y is " + bnRS + bnX0S + ": 1.2 SD at " + bnRS + " = 0.6. That is nearer the", 45, #000000h);
+    bnLn("mean, though nothing was done to them. While " + bnRS + " is between " + bnMin + "1", 58, #000000h);
+    bnLn("and 1, " + bnRS + bnX0S + " is always nearer 0 than " + bnX0S + "; the weaker " + bnRS + ", the nearer.", 71, #000000h);
+    bnLn("Criminal justice: offenders chosen for a program because their", 88, bnBLUE);
+    bnLn("risk score was extreme will score closer to the mean next time,", 101, bnBLUE);
+    bnLn("on average, program or not. That drop is not the program's", 114, bnBLUE);
+    bnLn("effect. Only a comparison group picked the same way shows", 127, bnBLUE);
+    bnLn("what the program added.", 140, bnBLUE);
+    hpK := bnPgEnd("4/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 5 THEN
+    bnPage("BiNorm3D help 5/8: The target and the CEP", bnGRN, bnLGRN);
+    bnLn("CEP shows the pattern from above as a target. Think of each", 32, #000000h);
+    bnLn("(x, y) pair as a shot aimed at the center.", 45, #000000h);
+    bnLn("The green circle holds half of all the shots. Its radius R is the", 62, bnGRN);
+    bnLn("CEP, the circular error probable: a shot is as likely to land", 75, bnGRN);
+    bnLn("inside the circle as outside it. R is in SDs of X (or of Y).", 88, bnGRN);
+    bnLn(bnRS + " = 0: the pattern is round and R = 1.177. As " + bnRS + " moves away", 105, bnMAG);
+    bnLn("from 0 the pattern grows longer and narrower, and R shrinks:", 118, bnMAG);
+    bnLn("1.101 at " + bnRS + " = 0.6 and 0.988 at " + bnRS + " = 0.9.", 131, bnMAG);
+    bnLn("The blue ellipse holds half of the shots too. It has the pattern's", 148, bnBLUE);
+    bnLn("own shape, so unless " + bnRS + " = 0 it covers less area than the circle.", 161, bnBLUE);
+    bnLn("Shots, or a tap on the plot, fires 50 shots and counts those", 178, bnGRAY);
+    bnLn("inside the circle: about half. Clear removes the shots.", 191, bnGRAY);
+    hpK := bnPgEnd("5/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 6 THEN
+    bnPage("BiNorm3D help 6/8: Keys and touch", bnORNG, bnLORN);
+    bnLn("Drag sideways to turn the surface; drag down to look at it from", 32, #000000h);
+    bnLn("higher up. Arrows do the same, 10" + bnDg + " a press.", 45, #000000h);
+    bnLn(bnRS + bnMin + " " + bnRS + "+ (or the " + bnMin + " and + keys): " + bnRS + " by 0.1.", 58, #000000h);
+    bnLn("Cont: the view from above. CEP: the target. 3-D: the surface.", 71, #000000h);
+    bnLn("Slice: on or off. From above, tap or drag the plot (or Left, Right)", 84, #000000h);
+    bnLn("to move " + bnX0S + ".", 97, #000000h);
+    bnLn("Target: Shots (or a tap) fires 50 shots; Clear removes them.", 110, #000000h);
+    bnLn("Reset: turned 35" + bnDg + ", seen from 30" + bnDg + " up, " + bnRS + " = 0.60, " + bnX0S + " = 1.50.", 123, #000000h);
+    bnLn("Menu (Enter): set " + bnRS + " exactly, the views, the slice, reset, the grid", 140, bnGRAY);
+    bnLn("while dragging, frame timing, help, quit. Esc = quit.", 153, bnGRAY);
+    bnLn("A drag draws an 11" + CHAR(215) + "11 grid, 15" + CHAR(215) + "15 on lifting.", 166, bnGRAY);
+    bnLn("Home after a run: BN_RHO holds " + bnRS + "; BN_CEP the CEP if shown.", 183, bnGRN);
+    hpK := bnPgEnd("6/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 7 THEN
+    bnPage("BiNorm3D help 7/8: The words", bnMAG, bnLMAG);
+    bnLn("Correlation, " + bnRS + ": how closely the pairs follow a straight line, from", 32, bnMAG);
+    bnLn(bnMin + "1 through 0 (no line at all) to 1.", 45, bnMAG);
+    bnLn("Density: the height of the surface. It is high where pairs are", 62, #000000h);
+    bnLn("common, but a height is not a probability; a volume is.", 75, #000000h);
+    bnLn("N(0, 1): the normal curve with mean 0 and SD 1. x = 1.50 means", 92, bnBLUE);
+    bnLn("1.50 SD above the mean of x.", 105, bnBLUE);
+    bnLn("E[Y | x], the expected value of Y at x: the average y among", 122, bnMAG);
+    bnLn("all the pairs with that x.", 135, bnMAG);
+    bnLn("SD, the standard deviation: the usual distance from the mean.", 152, bnRED);
+    bnLn("N(a, b): the normal curve with mean a and SD b.", 169, bnGRAY);
+    hpK := bnPgEnd("7/8, tap or key = next page, Esc = back");
+    IF hpK == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 8 THEN
+    bnPage("BiNorm3D help 8/8: Limits and sources", bnGRAY, bnLBLU);
+    bnLn("The pictures show x and y from " + bnMin + "3 to 3 and " + bnRS + " from " + bnMin + "0.9 to 0.9.", 32, #000000h);
+    bnLn("At 1 or " + bnMin + "1 the bell would collapse onto a line.", 45, #000000h);
+    bnLn("Real data need not make such a surface. Look at a scatterplot of", 58, #000000h);
+    bnLn("the pairs first.", 71, #000000h);
+    bnLn("A teaching aid. The shots are random numbers, so each run", 88, bnRED);
+    bnLn("gives a slightly different count.", 101, bnRED);
+    bnLn("Sources: F. Galton, Regression towards mediocrity in hereditary", 118, bnBLUE);
+    bnLn("stature, J. Anthropological Institute 15 (1886), 246" + bnMin + "263.", 131, bnBLUE);
+    bnLn("D. T. Campbell and D. A. Kenny, A Primer on Regression", 144, bnBLUE);
+    bnLn("Artifacts, Guilford Press (1999).", 157, bnBLUE);
+    bnLn("BiNorm3D beta ver04, December 2026. Roger D. Metcalf,", 174, bnGRAY);
+    bnLn("written with AI assistance (Anthropic Claude).", 187, bnGRAY);
+    hpK := bnPgEnd("8/8, tap or key = back to the picture");
+    IF hpK == 4 THEN RETURN; END;
+  END;
 END;
 
 
@@ -1458,10 +1558,10 @@ BEGIN
   // is therefore what SIN and COS expect, whatever the setting.
   bnAU := ASIN(1) / 1.5707963267949;
   // ---- geometry ----
-  bnS := 22; bnK := 24; bnCX3 := 160;
+  bnS := 22; bnK := 22; bnCX3 := 160;
   bnR3 := 3 * 2^0.5 * bnS;                       // half the floor's diagonal
   bnHM := bnS * bnK / (2 * bnPI * 0.19^0.5);     // the rho = 0.9 peak, px
-  bnBT := 3; bnBB := 215;
+  bnBT := 3; bnBB := 203;
   bnCL := 22; bnCT := 18; bnCU := 27;
   bnCR := bnCL + 6 * bnCU; bnCB := bnCT + 6 * bnCU;
   bnCXc := bnCL + 3 * bnCU; bnCYc := bnCT + 3 * bnCU;
@@ -1534,18 +1634,18 @@ BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, bnORNG, bnLORN);
   TEXTOUT_P("Bivariate normal", G1, 14, 10, 3, bnBLUE, 292);
-  TEXTOUT_P("Two variables X and Y, each N(0, 1), with", G1, 14, 42, 1, #000000h, 292);
-  TEXTOUT_P("correlation " + bnRS + ".  The surface shows how often", G1, 14, 55, 1, #000000h, 292);
-  TEXTOUT_P("each pair (x, y) turns up.", G1, 14, 68, 1, #000000h, 292);
-  TEXTOUT_P("Drag a finger to turn it; the arrows work too.", G1, 14, 88, 1, bnGRN, 292);
-  TEXTOUT_P(bnRS + bnMin + " and " + bnRS + "+ change the correlation.", G1, 14, 101, 1, bnGRN, 292);
-  TEXTOUT_P("Cont: the view from above, with the ellipses", G1, 14, 121, 1, bnMAG, 292);
-  TEXTOUT_P("and the regression line.  Slice: cut the bell", G1, 14, 134, 1, bnMAG, 292);
-  TEXTOUT_P("at x = " + bnX0S + " and watch REGRESSION TO THE MEAN.", G1, 14, 147, 1, bnMAG, 292);
-  TEXTOUT_P("CEP: the pattern as a target, with the circle", G1, 14, 167, 1, bnBLUE, 292);
-  TEXTOUT_P("that holds half of the shots.", G1, 14, 180, 1, bnBLUE, 292);
-  TEXTOUT_P("Enter: menu, with six pages of help.", G1, 14, 197, 1, bnGRAY, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, bnFOOT, 292);
+  TEXTOUT_P("Two variables, X and Y, that go together: height and weight,", G1, 14, 40, 1, #000000h, 292);
+  TEXTOUT_P("or a test and its retest. " + bnRS + ", the correlation, says how closely.", G1, 14, 53, 1, #000000h, 292);
+  TEXTOUT_P("The surface is high where pairs (x, y) are common.", G1, 14, 66, 1, #000000h, 292);
+  TEXTOUT_P("What to do: press " + bnRS + "+ and " + bnRS + bnMin + " and watch the bell change shape.", G1, 14, 86, 1, bnGRN, 292);
+  TEXTOUT_P("Drag a finger to turn it. The arrows work too.", G1, 14, 99, 1, bnGRN, 292);
+  TEXTOUT_P("Then press Cont, the view from above, and Slice: cut the bell", G1, 14, 119, 1, bnMAG, 292);
+  TEXTOUT_P("at one x and watch REGRESSION TO THE MEAN.", G1, 14, 132, 1, bnMAG, 292);
+  TEXTOUT_P("CEP: the pattern as a target, with the circle", G1, 14, 152, 1, bnBLUE, 292);
+  TEXTOUT_P("that holds half of the shots.", G1, 14, 165, 1, bnBLUE, 292);
+  TEXTOUT_P("Enter: the menu. Help there has 8 pages.", G1, 14, 184, 1, bnGRAY, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 202, 2, bnFOOT, 292);
+  TEXTOUT_P("BiNorm3D beta ver04", G1, 14, 221, 1, bnGRAY, 292);
   BLIT_P(G0, 0, 0, G1);
   bnWaitAny();
 END;
@@ -1557,18 +1657,23 @@ END;
 EXPORT BiNorm3D()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY;
+  LOCAL mnY, mnDrw;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
+  RECT_P(G0, 0, 0, 320, 240, #FFFFFFh);
+  TEXTOUT_P("BiNorm3D: one moment ...", G0, 70, 110, 2, #003CC8h);
   bnInit();
   bnWelcome();
-  mnGo := 1;
+  mnGo := 1; mnDrw := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a drag must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     bnDrain();
-    bnShow();
-    bnMsg := "";                       // a message lasts one frame
+    // beta ver04: a key or a tap without a job draws nothing
+    IF mnDrw == 1 THEN
+      bnShow();
+      bnMsg := "";                     // a message lasts one frame
+    END;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1576,7 +1681,7 @@ BEGIN
     UNTIL mnK > -1 OR SIZE(mnM1) > 0;
     // mnAct: 1 rho down, 2 rho up, 3 the next view, 4 Slice (Shots in
     // the target view), 5 Reset (Clear there), 6 Menu; 0 nothing
-    mnAct := 0;
+    mnAct := 0; mnDrw := 0;
     IF SIZE(mnM1) > 0 THEN
       mnX := mnM1(1); mnY := mnM1(2);
       IF mnY >= 218 THEN
@@ -1584,9 +1689,9 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
         bnDrain();
       ELSE
-        IF bnView == 1 THEN bnDrag3D(mnX, mnY); END;
-        IF bnView == 2 THEN bnDragC(mnX, mnY); END;
-        IF bnView == 3 THEN bnTgTap(mnX, mnY); END;
+        IF bnView == 1 THEN mnDrw := bnDrag3D(mnX, mnY); END;
+        IF bnView == 2 THEN mnDrw := bnDragC(mnX, mnY); END;
+        IF bnView == 3 THEN mnDrw := bnTgTap(mnX, mnY); END;
       END;
     ELSE
       // the keys remain as shortcuts for the soft keys
@@ -1595,6 +1700,7 @@ BEGIN
       IF mnK == 50 THEN mnAct := 2; END;               // +     = rho up
       IF mnK == 30 THEN mnAct := 6; END;               // Enter = Menu
       IF bnView == 1 THEN
+        mnDrw := mnK == 2 OR mnK == 7 OR mnK == 8 OR mnK == 12;
         // arrows turn (theta) and tilt (phi) in 10-degree steps
         IF mnK == 7 THEN bnTh := bnTh - 10 * bnDR; bnNormTh(); END;
         IF mnK == 8 THEN bnTh := bnTh + 10 * bnDR; bnNormTh(); END;
@@ -1602,11 +1708,13 @@ BEGIN
         IF mnK == 12 THEN bnPh := MAX(10 * bnDR, bnPh - 10 * bnDR); END;
       END;
       IF bnView == 2 THEN
+        mnDrw := mnK == 7 OR mnK == 8;
         // from above, Left and Right move the slice
         IF mnK == 7 THEN bnSlc := 1; bnSetX0(bnX0 - 0.25); END;
         IF mnK == 8 THEN bnSlc := 1; bnSetX0(bnX0 + 0.25); END;
       END;
     END;
+    IF mnAct > 0 THEN mnDrw := 1; END;
     IF mnAct == 1 THEN bnSetRho(bnRho - 0.1); END;
     IF mnAct == 2 THEN bnSetRho(bnRho + 0.1); END;
     IF mnAct == 3 THEN bnNextV(); END;

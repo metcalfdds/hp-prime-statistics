@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// CHITABLE - beta ver02
+// CHITABLE - beta ver03
 // Chi-square test for a 2 x 2, 2 x 3 or 3 x 2 table
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -39,6 +39,18 @@
 //
 // Run ChiTable() from the Program Catalog.
 //
+// beta ver03 (22 Dec 2026): Round 110: the four-point standard (verify/standard/README.md).
+//   * The page of "x10 N" said "p collapses. A tiny effect in a huge sample ..." under every table, also
+//     under V = 0.500 and under p = 1 before and after.  Its words follow from the table now.
+//   * Its refusal named a limit of 10,000,000; the limit is 100,000.
+//   * When H0 is not rejected, page 5 says that V is a rough estimate from this sample, and no longer only
+//     "a large effect" under "do not show an association".
+//   * The Fisher plot worked every table out again at each key (2.9 s a key on a G1 near the limit): it keeps
+//     them now (csFWKey), and a message stands on the screen while many tables are added up.
+//   * Counts of 10,000 and more fit in the corner table of the Fisher plot and on the axis of the bars.
+//   * RR and OR far from 1: "0.000" is six decimals or "< 0.000001", and a huge one no longer runs off the page.
+//   * An opening page, two help pages with the words and the sources, Help in the results menu, and a line
+//     of words under tables with three rows.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -595,6 +607,8 @@ LOCAL csCasOK, csXKey, csXFSt, csXCSt, csXFr, csXSum;
 LOCAL csXX2, csXAd, csXPr, csXS, csXT, csXDg;
 // beta 3m: the exact test of a 2 x 3 or 3 x 2 table (csFishRC), and the table it belongs to
 LOCAL csRCKey, csRCP;
+// beta ver03: the table that csFW belongs to, its tallest bar and where that is
+LOCAL csFWKey, csFMx, csFMd;
 //  csCasOK: 1 = the last CAS answer was usable, 0 = it fell back.
 //  csXKey: the table the cache belongs to ("2x2:3,1,1,3,"); when the
 //  counts change, the cache is emptied and the CAS asked again.
@@ -695,6 +709,26 @@ BEGIN
   RETURN nzS;
 END;
 
+// beta ver03: a ratio, RR or OR: three decimals; none from 10,000; six below 0.001;
+// "> 1,000,000" and "< 0.000001" past that (a table like 99999, 1, 3, 100000)
+csRat(rtV)
+BEGIN
+  IF rtV > 1000000 THEN RETURN "> 1,000,000"; END;
+  IF rtV < 0.000001 THEN RETURN "< 0.000001"; END;
+  IF rtV >= 10000 THEN RETURN csCm(STRING(rtV, 2, 0)); END;
+  IF rtV < 0.001 THEN RETURN STRING(rtV, 2, 6); END;
+  RETURN csCm(STRING(rtV, 2, 3));
+END;
+
+// the same after a name: "= 1.397", "> 1,000,000"
+csRatEq(rqV)
+BEGIN
+  LOCAL rqS;
+  rqS := csRat(rqV);
+  IF rqV > 1000000 OR rqV < 0.000001 THEN RETURN rqS; END;
+  RETURN "= " + rqS;
+END;
+
 // The APA form of a p-value: p < .001, or three decimals.
 csPApa(paP)
 BEGIN
@@ -787,7 +821,17 @@ BEGIN
     waM1 := waM(1);
   UNTIL waK > -1 OR SIZE(waM1) > 0;
   csDrain();
+  // beta ver03: the key goes back to the caller, so that Esc can leave the help
+  waM := waK;
   REPEAT waK := GETKEY; UNTIL waK == -1;
+  RETURN waM;
+END;
+
+// beta ver03: a message on the screen that is showing, while a long job runs
+csBusy(buS)
+BEGIN
+  RECT_P(G0, 5, 196, 314, 214, csORNG, csLORN);
+  TEXTOUT_P(buS, G0, 10, 199, 1, csRED, 300);
 END;
 
 // A dotted vertical line (LINE_P has no dash style).
@@ -859,6 +903,8 @@ BEGIN
   fxLo := MAX(0, fxC1 - fxR2);
   fxHi := MIN(fxR1, fxC1);
   IF fxHi - fxLo > 3000 THEN RETURN -1; END;
+  // beta ver03: more than half a second on a G1 gets a message (not while a bar is dragged)
+  IF fxHi - fxLo > 400 AND csYF == 0 THEN csBusy("Working: Fisher's test adds up " + csCm(STRING(fxHi - fxLo + 1, 2, 0)) + " tables ..."); END;
   // the modal table: a = floor((R1+1)(C1+1)/(N+2)), kept in range
   fxMode := FLOOR((fxR1 + 1) * (fxC1 + 1) / (fxN + 2));
   fxMode := MIN(MAX(fxMode, fxLo), fxHi);
@@ -898,49 +944,6 @@ BEGIN
   END;
   RETURN MIN(1, fxSum / fxTot);
 END;
-
-// beta 3: moved here from the Fisher plot section (beta 2 line 2123),
-// unchanged.  csXFisher and results page 6 use it, and PPL needs a
-// routine defined before the first routine that calls it.
-// The probabilities, by the same ratios outward from the most
-// probable table that csFisher walks (so nothing overflows), kept
-// in csFW for a = csFLo .. csFHi and scaled to add to 1.  Returns 0
-// when there are more than 3,000 tables (csFisher's own guard).
-csFishW()
-BEGIN
-  LOCAL fwR1, fwR2, fwC1, fwN, fwM, fwK;
-  LOCAL fwW, fwT, fwI;
-  fwR1 := csRT(1); fwR2 := csRT(2); fwC1 := csCT(1);
-  fwN := fwR1 + fwR2;
-  csFLo := MAX(0, fwC1 - fwR2);
-  csFHi := MIN(fwR1, fwC1);
-  IF csFHi - csFLo > 3000 THEN RETURN 0; END;
-  // the modal table, as in csFisher
-  fwM := FLOOR((fwR1 + 1) * (fwC1 + 1) / (fwN + 2));
-  fwM := MIN(MAX(fwM, csFLo), csFHi);
-  csFW := MAKELIST(0, K, 1, csFHi - csFLo + 1, 1);
-  csFW(fwM - csFLo + 1) := 1;
-  // upward from the mode: weight of a = fwK + 1 from that of fwK
-  fwW := 1; fwK := fwM;
-  WHILE fwK < csFHi DO
-    fwW := fwW * (fwR1 - fwK) * (fwC1 - fwK) / ((fwK + 1) * (fwR2 - fwC1 + fwK + 1));
-    csFW(fwK - csFLo + 2) := fwW;
-    fwK := fwK + 1;
-  END;
-  // downward: weight of a = fwK - 1 from that of fwK
-  fwW := 1; fwK := fwM;
-  WHILE fwK > csFLo DO
-    fwW := fwW * fwK * (fwR2 - fwC1 + fwK) / ((fwR1 - fwK + 1) * (fwC1 - fwK + 1));
-    csFW(fwK - csFLo) := fwW;
-    fwK := fwK - 1;
-  END;
-  // scale to probabilities
-  fwT := 0;
-  FOR fwI FROM 1 TO SIZE(csFW) DO fwT := fwT + csFW(fwI); END;
-  FOR fwI FROM 1 TO SIZE(csFW) DO csFW(fwI) := csFW(fwI) / fwT; END;
-  RETURN 1;
-END;
-
 
 // ------------------------------------------------------------
 // BETA 3: EXACT ANSWERS FROM THE CAS, BEHIND THE FENCE
@@ -1098,6 +1101,66 @@ BEGIN
     kyS := kyS + csIStr(csO(kyI)) + ",";
   END;
   RETURN kyS;
+END;
+
+// beta 3: moved here from the Fisher plot section (beta 2 line 2123),
+// unchanged.  csXFisher and results page 6 use it, and PPL needs a
+// routine defined before the first routine that calls it.
+// The probabilities, by the same ratios outward from the most
+// probable table that csFisher walks (so nothing overflows), kept
+// in csFW for a = csFLo .. csFHi and scaled to add to 1.  Returns 0
+// when there are more than 3,000 tables (csFisher's own guard).
+csFishW()
+BEGIN
+  LOCAL fwR1, fwR2, fwC1, fwN, fwM, fwK;
+  LOCAL fwW, fwT, fwI, fwKy;
+  // beta ver03: the same table again costs nothing
+  fwKy := csXKeyOf();
+  IF fwKy == csFWKey THEN RETURN 1; END;
+  csFWKey := "";
+  fwR1 := csRT(1); fwR2 := csRT(2); fwC1 := csCT(1);
+  fwN := fwR1 + fwR2;
+  csFLo := MAX(0, fwC1 - fwR2);
+  csFHi := MIN(fwR1, fwC1);
+  IF csFHi - csFLo > 3000 THEN RETURN 0; END;
+  IF csFHi - csFLo > 300 THEN csBusy("Working: " + csCm(STRING(csFHi - csFLo + 1, 2, 0)) + " tables have these totals ..."); END;
+  // the modal table, as in csFisher
+  fwM := FLOOR((fwR1 + 1) * (fwC1 + 1) / (fwN + 2));
+  fwM := MIN(MAX(fwM, csFLo), csFHi);
+  csFW := MAKELIST(0, K, 1, csFHi - csFLo + 1, 1);
+  csFW(fwM - csFLo + 1) := 1;
+  // upward from the mode: weight of a = fwK + 1 from that of fwK
+  fwW := 1; fwK := fwM;
+  WHILE fwK < csFHi DO
+    fwW := fwW * (fwR1 - fwK) * (fwC1 - fwK) / ((fwK + 1) * (fwR2 - fwC1 + fwK + 1));
+    csFW(fwK - csFLo + 2) := fwW;
+    fwK := fwK + 1;
+  END;
+  // downward: weight of a = fwK - 1 from that of fwK
+  fwW := 1; fwK := fwM;
+  WHILE fwK > csFLo DO
+    fwW := fwW * fwK * (fwR2 - fwC1 + fwK) / ((fwR1 - fwK + 1) * (fwC1 - fwK + 1));
+    csFW(fwK - csFLo) := fwW;
+    fwK := fwK - 1;
+  END;
+  // scale to probabilities
+  fwT := 0;
+  FOR fwI FROM 1 TO SIZE(csFW) DO fwT := fwT + csFW(fwI); END;
+  // and, in the same pass, the tallest bar and the bars to draw: every table
+  // at least 1/100000 as probable as the tallest (weight 1), and always the
+  // observed one -- the rest would be too short to see
+  csFMx := 1 / fwT; csFMd := fwM;
+  csFDL := csFHi; csFDH := csFLo;
+  FOR fwI FROM 1 TO SIZE(csFW) DO
+    IF csFW(fwI) >= 0.00001 THEN
+      csFDL := MIN(csFDL, csFLo + fwI - 1);
+      csFDH := MAX(csFDH, csFLo + fwI - 1);
+    END;
+    csFW(fwI) := csFW(fwI) / fwT;
+  END;
+  csFDL := MIN(csFDL, csO(1)); csFDH := MAX(csFDH, csO(1));
+  csFWKey := fwKy;
+  RETURN 1;
 END;
 
 // Fisher's exact two-sided p as a FRACTION (2 x 2 only).  With the
@@ -1454,6 +1517,11 @@ BEGIN
   ckBad := 0;
   FOR ckI FROM 1 TO csNR * csNC DO
     IF csO(ckI) < 0 THEN ckBad := 1; END;
+    IF csO(ckI) > 100000 AND ckBad == 0 THEN ckBad := 2; END;
+  END;
+  IF ckBad == 2 THEN
+    MSGBOX("A count can be at most 100,000.");
+    RETURN 0;
   END;
   IF ckBad == 1 THEN
     MSGBOX("A count cannot be negative.");
@@ -1565,7 +1633,7 @@ END;
 // x10 N (scF = 10) or N / 10 (scF = 0.1): every count scaled, then
 // chi2, p and V shown before and after.  The row and column
 // percentages do not change, so neither does V -- but chi2 is
-// proportional to N, so p collapses.  N / 10 is refused if any
+// proportional to N, so p gets smaller.  N / 10 is refused if any
 // count would round to 0 (every count must stay 1 or more).
 // Returns 1 if the table changed.
 csScaleN(scF)
@@ -1584,7 +1652,7 @@ BEGIN
     RETURN 0;
   END;
   IF csN * scF > 100000 THEN
-    MSGBOX("N would pass 10,000,000: the counts would no longer fit in the table's cells.");
+    MSGBOX("N would pass 100,000, more than this program takes here. The counts did not change.");
     RETURN 0;
   END;
   // keep the old values, change the table, recompute
@@ -1619,21 +1687,301 @@ BEGIN
     TEXTOUT_P(scS, G1, 64 + 86 * scI, 112, 1, scCol, 80);
   END;
   TEXTOUT_P("V is the effect size; p depends on N.", G1, 12, 134, 2, csBLUE, 296);
+  // beta ver03: the words follow from this table's V, p and decision
   IF scF > 1 THEN
     TEXTOUT_P("Every count times 10: the row and column %", G1, 12, 158, 1, #000000h, 296);
-    TEXTOUT_P("and V stay the same, " + csX2S + " grows ten-fold and", G1, 12, 171, 1, #000000h, 296);
-    TEXTOUT_P("p collapses.  A tiny effect in a huge sample", G1, 12, 184, 1, #000000h, 296);
-    TEXTOUT_P("is 'significant' -- and still tiny.", G1, 12, 197, 1, #000000h, 296);
+    scY := " grows ten-fold.";
+    IF scX2 < 0.0000001 THEN scY := " stays 0."; END;
+    TEXTOUT_P("and V stay the same, and " + csX2S + scY, G1, 12, 171, 1, #000000h, 296);
+    CASE
+      IF scX2 < 0.0000001 THEN
+        scS := "The rows have the same percentages, so p stays"; scY := "1.0000, however large the sample is.";
+      END;
+      IF csP >= csAlpha THEN
+        scS := "p is smaller, but it is still not below " + csAl + ":"; scY := "ten times the data still do not show an effect.";
+      END;
+      IF csV < 0.1 THEN
+        scS := "p is smaller only because there are more data."; scY := "The effect is significant, and still tiny.";
+      END;
+      IF scP >= csAlpha THEN
+        scS := "The effect is the same size. Only the larger"; scY := "sample is enough evidence to reject " + csH0 + ".";
+      END;
+      DEFAULT
+        scS := "p is smaller only because there are more data."; scY := "The size of the effect did not change.";
+    END;
   ELSE
-    TEXTOUT_P("Every count divided by 10 (rounded): the %", G1, 12, 158, 1, #000000h, 296);
-    TEXTOUT_P("and V hardly move, " + csX2S + " shrinks about ten-fold", G1, 12, 171, 1, #000000h, 296);
-    TEXTOUT_P("and p grows.  A small sample can miss a real", G1, 12, 184, 1, #000000h, 296);
-    TEXTOUT_P("effect.  Restore (Menu) brings the data back.", G1, 12, 197, 1, #000000h, 296);
+    TEXTOUT_P("Every count divided by 10 and rounded to a", G1, 12, 158, 1, #000000h, 296);
+    scY := "whole number: the % and V hardly change.";
+    IF ABS(csV - scV) > 0.02 THEN scY := "whole number, which changed the % and V a bit."; END;
+    TEXTOUT_P(scY, G1, 12, 171, 1, #000000h, 296);
+    CASE
+      IF scP < csAlpha AND csP >= csAlpha THEN
+        scS := "p is no longer below " + csAl + ": a small sample can"; scY := "miss an effect. Restore (Menu) = your counts.";
+      END;
+      IF csP > scP THEN
+        scS := "With fewer data the same percentages give a"; scY := "larger p. Restore (Menu) = your counts.";
+      END;
+      DEFAULT
+        scS := "So p did not grow here."; scY := "Restore (Menu) brings your counts back.";
+    END;
   END;
+  TEXTOUT_P(scS, G1, 12, 184, 1, #000000h, 296);
+  TEXTOUT_P(scY, G1, 12, 197, 1, #000000h, 296);
   TEXTOUT_P("Any key or tap = back", G1, 12, 222, 1, csFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
   csWaitAny();
   RETURN 1;
+END;
+
+// beta 2, help page 4: why df = (r - 1)(c - 1), drawn on the
+// current table's own shape.  The totals (orange) are fixed; the
+// white cells, (r - 1)(c - 1) of them, can be anything; every grey
+// cell is then forced -- its row or column total minus the cells
+// beside it.  With a computed table the counts are shown.
+csDfPage()
+BEGIN
+  LOCAL dpR, dpC, dpX, dpY, dpI, dpS;
+  LOCAL dpX0, dpY0, dpW, dpH, dpXT, dpYT;
+  LOCAL dpDf;
+  dpX0 := 64; dpY0 := 50; dpW := 56; dpH := 26;
+  dpXT := dpX0 + csNC * dpW;                 // the totals column
+  dpYT := dpY0 + csNR * dpH;                 // the totals row
+  dpDf := (csNR - 1) * (csNC - 1);
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 5/8: Why df = (r - 1)(c - 1)", G1, 12, 8, 2, csBLUE, 296);
+  // ---- header row ----
+  FOR dpC FROM 1 TO csNC DO
+    dpX := dpX0 + (dpC - 1) * dpW;
+    RECT_P(G1, dpX, 32, dpX + dpW, 48, csGRAY, csLGRY);
+    TEXTOUT_P("Col " + csCm(STRING(dpC, 2, 0)), G1, dpX + 12, 35, 1, csColC(dpC), 44);
+  END;
+  RECT_P(G1, dpXT, 32, dpXT + 56, 48, csORNG, csLORN);
+  TEXTOUT_P("Total", G1, dpXT + 12, 35, 1, csORNG, 44);
+  // ---- the cells: white = free, grey = forced ----
+  FOR dpR FROM 1 TO csNR DO
+    dpY := dpY0 + (dpR - 1) * dpH;
+    RECT_P(G1, 12, dpY, dpX0 - 2, dpY + dpH, csGRAY, csLGRY);
+    TEXTOUT_P("Row " + csCm(STRING(dpR, 2, 0)), G1, 16, dpY + 8, 1, #000000h, 44);
+    FOR dpC FROM 1 TO csNC DO
+      dpX := dpX0 + (dpC - 1) * dpW;
+      dpI := csIx(dpR, dpC);
+      IF dpR < csNR AND dpC < csNC THEN
+        RECT_P(G1, dpX, dpY, dpX + dpW, dpY + dpH, csBLUE, #FFFFFFh);
+        dpS := "free";
+        IF csHas == 1 THEN dpS := csCm(STRING(csO(dpI), 2, 0)); END;
+        TEXTOUT_P(csCm(dpS), G1, dpX + 8, dpY + 5, 2, csBLUE, 44);
+      ELSE
+        RECT_P(G1, dpX, dpY, dpX + dpW, dpY + dpH, csGRAY, #D2D2D2h);
+        dpS := "forced";
+        IF csHas == 1 THEN dpS := "= " + csCm(STRING(csO(dpI), 2, 0)); END;
+        TEXTOUT_P(csCm(dpS), G1, dpX + 6, dpY + 8, 1, #3C3C3Ch, 48);
+      END;
+    END;
+    RECT_P(G1, dpXT, dpY, dpXT + 56, dpY + dpH, csORNG, csLORN);
+    dpS := "fixed";
+    IF csHas == 1 THEN dpS := csCm(STRING(csRT(dpR), 2, 0)); END;
+    TEXTOUT_P(csCm(dpS), G1, dpXT + 6, dpY + 8, 1, csORNG, 48);
+  END;
+  // ---- the totals row ----
+  RECT_P(G1, 12, dpYT, dpX0 - 2, dpYT + dpH, csORNG, csLORN);
+  TEXTOUT_P("Total", G1, 16, dpYT + 8, 1, csORNG, 44);
+  FOR dpC FROM 1 TO csNC DO
+    dpX := dpX0 + (dpC - 1) * dpW;
+    RECT_P(G1, dpX, dpYT, dpX + dpW, dpYT + dpH, csORNG, csLORN);
+    dpS := "fixed";
+    IF csHas == 1 THEN dpS := csCm(STRING(csCT(dpC), 2, 0)); END;
+    TEXTOUT_P(csCm(dpS), G1, dpX + 6, dpYT + 8, 1, csORNG, 48);
+  END;
+  RECT_P(G1, dpXT, dpYT, dpXT + 56, dpYT + dpH, csORNG, csORNG);
+  dpS := "N";
+  IF csHas == 1 THEN dpS := "N = " + csCm(STRING(csN, 2, 0)); END;
+  TEXTOUT_P(csCm(dpS), G1, dpXT + 4, dpYT + 8, 1, #FFFFFFh, 50);
+  // ---- the words ----
+  dpY := dpYT + dpH + 8;
+  dpS := "df = (" + csCm(STRING(csNR, 2, 0)) + " - 1)(" + csCm(STRING(csNC, 2, 0)) + " - 1) = " + csCm(STRING(dpDf, 2, 0)) + ": fill ";
+  IF dpDf == 1 THEN dpS := dpS + "this white cell"; ELSE dpS := dpS + "these " + csCm(STRING(dpDf, 2, 0)) + " white cells"; END;
+  TEXTOUT_P(csCm(dpS), G1, 12, dpY, 1, csBLUE, 296);
+  TEXTOUT_P("and the rest follow.  With every total fixed, a", G1, 12, dpY + 13, 1, #000000h, 296);
+  TEXTOUT_P("gray cell is its row (or column) total minus the", G1, 12, dpY + 26, 1, #000000h, 296);
+  TEXTOUT_P("cells beside it: only df counts are free to vary.", G1, 12, dpY + 39, 1, #000000h, 296);
+  TEXTOUT_P("Any key = page 6, Esc = leave", G1, 12, 222, 1, csFOOT, 296);   // beta 3: was "= menu"
+  BLIT_P(G0, 0, 0, G1);
+END;
+
+csHelpA()
+BEGIN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 1/8: " + csX2S + " for a two-way table", G1, 12, 8, 2, csBLUE, 296);
+  // beta 3d: the assumption as the pages apply it.  Beta 3c said "5 or
+  // more (at least 80% of cells, none below 1)", but pages 1, 3 and 5
+  // flag ANY expected count below 5 (page 5: "chi-square is shaky"),
+  // so a 2 x 3 with one E of 4.5 passed the help's rule and failed the
+  // page's.  Which rule to teach is Roger's decision (fleet review 19
+  // Oct 2026, D8); until then the help states the rule the code uses.
+  TEXTOUT_P("Pick a table shape, then tap each cell and type its OBSERVED", G1, 12, 30, 1, #000000h, 296);
+  TEXTOUT_P("count.  Run computes everything.", G1, 12, 43, 1, #000000h, 296);
+  TEXTOUT_P("Expected count E = row total x col total / N:", G1, 12, 60, 1, csBLUE, 296);
+  TEXTOUT_P("what the cell would hold if the two variables were independent.", G1, 12, 73, 1, csBLUE, 296);
+  TEXTOUT_P(csX2S + " adds (O - E)" + csSqS + " / E over the cells: a big " + csX2S + " means the counts are", G1, 12, 86, 1, csBLUE, 296);
+  TEXTOUT_P("far from what independence predicts.", G1, 12, 99, 1, csBLUE, 296);
+  TEXTOUT_P("df = (rows - 1)(cols - 1).  p is the right tail of the " + csX2S + " curve, drawn", G1, 12, 116, 1, csMAG, 296);
+  TEXTOUT_P("by the curve plot.", G1, 12, 129, 1, csMAG, 296);
+  TEXTOUT_P("Assumption: every expected count is 5 or more (the pages flag", G1, 12, 146, 1, csRED, 296);
+  TEXTOUT_P("any E below 5).  If not, use the exact test (page 6 for a 2x2,", G1, 12, 159, 1, csRED, 296);
+  TEXTOUT_P("page 5 for 2x3 and 3x2) or merge sparse categories.", G1, 12, 172, 1, csRED, 296);
+  TEXTOUT_P("Pages: O and E, percentages, the test, the cell contributions,", G1, 12, 189, 1, csGRAY, 296);
+  TEXTOUT_P("meaning, 2x2, exact answers.", G1, 12, 202, 1, csGRAY, 296);
+  TEXTOUT_P("Any key = page 2, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 2/8: Conventions, plots, Home", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("Rows = the groups (explanatory variable), cols =", G1, 12, 30, 1, #000000h, 296);
+  TEXTOUT_P("the outcome.  Row % compares the groups and is", G1, 12, 43, 1, #000000h, 296);
+  TEXTOUT_P("the percentage to report; col % profiles an", G1, 12, 56, 1, #000000h, 296);
+  TEXTOUT_P("outcome; % of N is the joint distribution.", G1, 12, 69, 1, #000000h, 296);
+  TEXTOUT_P(csCm(("2x2 extras take column 1 as the outcome: p" + CHAR(8321) + ", p" + CHAR(8322) + ",")), G1, 12, 86, 1, csMAG, 296);
+  TEXTOUT_P("z, risk difference, RR, OR (95% CI), Yates, Fisher.", G1, 12, 99, 1, csMAG, 296);
+  TEXTOUT_P("Mosaic plot: bar width = row size, tile height =", G1, 12, 116, 1, csBLUE, 296);
+  TEXTOUT_P("row %; blue = more than expected, red = fewer.", G1, 12, 129, 1, csBLUE, 296);
+  TEXTOUT_P("Bars plot: solid observed beside pale expected.", G1, 12, 142, 1, csBLUE, 296);
+  TEXTOUT_P("Home after a run: CS_X2, CS_DF, CS_P, CS_V, CS_N,", G1, 12, 159, 1, csGRAY, 296);
+  TEXTOUT_P("CS_OBS, CS_EXP, CS_RES (adjusted residuals).", G1, 12, 172, 1, csGRAY, 296);
+  TEXTOUT_P("The built-in route: Inference app > " + csX2S + " test >", G1, 12, 189, 1, csGRAY, 296);
+  TEXTOUT_P("2-way, matrix ObsMat; this program adds the rest.", G1, 12, 202, 1, csGRAY, 296);
+  TEXTOUT_P("Any key = page 3, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+
+  // ---- beta 2: page 3, the touch features and the new plots ----
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 3/8: Touch, soft keys and plots", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("Soft keys on the results pages and plots: Prev and Next turn the", G1, 12, 30, 1, #000000h, 296);
+  TEXTOUT_P("page (or go to the next plot);", G1, 12, 43, 1, #000000h, 296);
+  TEXTOUT_P("Bars, Mosaic, Curve jump there.  Menu: " + csTimes + "10 N, N / 10 (Cram" + CHAR(233) + "r's", G1, 12, 56, 1, #000000h, 296);
+  TEXTOUT_P("V stays the same; p changes), Restore the counts.", G1, 12, 69, 1, #000000h, 296);
+  TEXTOUT_P("Bars: drag a SOLID bar up or down -- every pale E bar moves, " + csX2S, G1, 12, 84, 1, csBLUE, 296);
+  TEXTOUT_P("and p follow; Up / Down do it too.", G1, 12, 97, 1, csBLUE, 296);
+  TEXTOUT_P("Mosaic: Morph (or +) changes the observed counts, step by", G1, 12, 110, 1, csBLUE, 296);
+  TEXTOUT_P("step, into the expected counts: what the table would look like if", G1, 12, 123, 1, csBLUE, 296);
+  TEXTOUT_P(csH0 + " were true.", G1, 12, 136, 1, csBLUE, 296);
+  TEXTOUT_P("Any key = page 4, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 4/8: Touch, keys, plots (continued)", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("Curve: drag the red dotted line to set " + csAl + "; near .001 .005 .01 .02", G1, 12, 30, 1, csMAG, 296);
+  TEXTOUT_P(".05 .10 .20 it jumps to the nearest one; " + CHAR(8592) + " " + CHAR(8594) + " step through those", G1, 12, 43, 1, csMAG, 296);
+  TEXTOUT_P("values; Reset = 0.05.", G1, 12, 56, 1, csMAG, 296);
+  TEXTOUT_P("Results page 1: tap a cell to see how E is made.", G1, 12, 71, 1, #000000h, 296);
+  TEXTOUT_P("Residual plot: one bar per cell, dotted at " + CHAR(177) + "2.", G1, 12, 84, 1, csGRAY, 296);
+  TEXTOUT_P("Fisher plot (2" + csTimes + "2): every table with these margins; red = yours,", G1, 12, 97, 1, csGRAY, 296);
+  TEXTOUT_P("red + magenta = p.", G1, 12, 110, 1, csGRAY, 296);
+  TEXTOUT_P("Any key = page 5, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+
+  // ---- beta 2: page 4, why df = (r - 1)(c - 1) ----
+  csDfPage();
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+
+  // ---- beta 3: page 5, the exact answers and the badge ----
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 6/8: Exact answers (CAS)", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("Results page 6, the last page and the Fisher plot ask the CAS for", G1, 12, 30, 1, #000000h, 296);
+  TEXTOUT_P("EXACT answers on your own counts: " + csX2S + " as one fraction (from", G1, 12, 43, 1, #000000h, 296);
+  TEXTOUT_P("N(ad - bc)" + csSqS + " / (r1 r2 c1 c2) for a 2" + csTimes + "2, or from the sum of", G1, 12, 56, 1, #000000h, 296);
+  TEXTOUT_P("(O - E)" + csSqS + "/E), and Fisher's p as a fraction.", G1, 12, 69, 1, #000000h, 296);
+  TEXTOUT_P("Fisher's test is COUNTING: with the totals fixed, top-left count a", G1, 12, 86, 1, csMAG, 296);
+  TEXTOUT_P("happens in C(r1,a) C(r2,c1-a) of the C(N,c1) equally likely ways.", G1, 12, 99, 1, csMAG, 296);
+  TEXTOUT_P("p adds the probabilities of all tables no more likely than yours.", G1, 12, 112, 1, csMAG, 296);
+  TEXTOUT_P("Tea tasting [[3,1],[1,3]]: 34 of 70, p = 17/35.", G1, 12, 125, 1, csMAG, 296);
+  TEXTOUT_P("Badge 'exact (CAS)': the CAS worked it out.", G1, 12, 142, 1, csGRAY, 296);
+  TEXTOUT_P("'decimal': it could not, or the fraction is too long: you see the", G1, 12, 155, 1, csGRAY, 296);
+  TEXTOUT_P("program's own decimal.", G1, 12, 168, 1, csGRAY, 296);
+  TEXTOUT_P("Any key = page 7, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN 4; END;
+  RETURN 0;
+END;
+
+// beta ver03: the words on the pages, and where the methods come from
+csHelpW()
+BEGIN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 7/8: The words on the pages", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("O: the count you observed.  E: the count expected if " + csH0 + " is true.", G1, 12, 30, 1, csBLUE, 298);
+  TEXTOUT_P("Adjusted residual (adj): how far O is from E, in standard errors.", G1, 12, 43, 1, csBLUE, 298);
+  TEXTOUT_P("  Beyond 2 or -2 is notable; beyond 3 or -3 is strong.", G1, 12, 56, 1, csBLUE, 298);
+  TEXTOUT_P("Cram" + CHAR(233) + "r's V: the strength, 0 (none) to 1 (perfect).  0.1 is small,", G1, 12, 74, 1, csMAG, 298);
+  TEXTOUT_P("  0.3 medium, 0.5 large (Cohen).  For these tables Cohen's w is", G1, 12, 87, 1, csMAG, 298);
+  TEXTOUT_P("  the same number, and so is " + CHAR(966) + " in a 2" + csTimes + "2, where " + CHAR(966) + " has a sign too.", G1, 12, 100, 1, csMAG, 298);
+  TEXTOUT_P("C: an older measure of strength.  It never reaches 1.", G1, 12, 113, 1, csMAG, 298);
+  TEXTOUT_P("G" + csSqS + ": a second way to test " + csH0 + ", built on logarithms.  In large", G1, 12, 126, 1, csMAG, 298);
+  TEXTOUT_P("  samples it is close to " + csX2S + ".", G1, 12, 139, 1, csMAG, 298);
+  TEXTOUT_P("p1, p2: the proportion of each row that is in column 1.", G1, 12, 157, 1, #000000h, 298);
+  TEXTOUT_P("z: the test that p1 = p2.  z" + csSqS + " is " + csX2S + ", so p is the same.", G1, 12, 170, 1, #000000h, 298);
+  TEXTOUT_P("p-value: how often " + csX2S + " would be this large or larger if " + csH0 + " is true.", G1, 12, 183, 1, #000000h, 298);
+  TEXTOUT_P("Any key = page 8, Esc = leave", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  IF csWaitAny() == 4 THEN RETURN; END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable help 8/8: 2x2 words, limits, sources", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("RD = p1 - p2.  RR = p1 / p2.  OR: the odds of column 1 in", G1, 12, 30, 1, #000000h, 298);
+  TEXTOUT_P("  row 1 / its odds in row 2.  No effect: RD 0, RR 1, OR 1.", G1, 12, 43, 1, #000000h, 298);
+  TEXTOUT_P("Yates: " + csX2S + " made smaller, for small counts.  It is cautious.", G1, 12, 56, 1, #000000h, 298);
+  TEXTOUT_P("Fisher; Freeman-Halton (2" + csTimes + "3, 3" + csTimes + "2): exact p, any sample size.", G1, 12, 69, 1, #000000h, 298);
+  TEXTOUT_P("95% CI: made by a method that is right for 95 of 100 samples.", G1, 12, 82, 1, #000000h, 298);
+  TEXTOUT_P("Each case counts once, in one cell.  Limits: counts to 100,000;", G1, 12, 100, 1, csBLUE, 298);
+  TEXTOUT_P("  Fisher to 3,000 tables, Freeman-Halton to 10,000 (time).", G1, 12, 113, 1, csBLUE, 298);
+  TEXTOUT_P("Cohen 1988 (V, w); Haberman 1973 (adj); Yates 1934; Fisher", G1, 12, 131, 1, csGRAY, 298);
+  TEXTOUT_P("  1935; Freeman and Halton 1951; Newcombe 1998 (RD interval).", G1, 12, 144, 1, csGRAY, 298);
+  TEXTOUT_P("Examples: Radelet and Pierce 1991 and the General Social Survey", G1, 12, 157, 1, csGRAY, 298);
+  TEXTOUT_P("  2000, both as printed by Agresti.", G1, 12, 170, 1, csGRAY, 298);
+  TEXTOUT_P("Written by Roger D. Metcalf with AI help (Claude).", G1, 12, 183, 1, csGRAY, 298);
+  TEXTOUT_P("Any key = back          ChiTable beta ver03, December 2026", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  csWaitAny();
+END;
+
+// beta ver03: hpA is the page to start on: 1 for all, 7 for the words.  Esc leaves.
+csHelp(hpA)
+BEGIN
+  IF hpA < 7 THEN
+    IF csHelpA() == 4 THEN RETURN; END;
+  END;
+  csHelpW();
+END;
+
+// beta ver03: the opening page
+csHello()
+BEGIN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
+  TEXTOUT_P("ChiTable: Do Two Things Go Together?", G1, 12, 8, 2, csBLUE, 296);
+  TEXTOUT_P("Is a death sentence tied to the victim's race? Is party tied", G1, 12, 30, 1, #000000h, 298);
+  TEXTOUT_P("to gender? Count the cases in a table, and this program tests it.", G1, 12, 43, 1, #000000h, 298);
+  TEXTOUT_P("It works out the counts you would expect if the two had", G1, 12, 61, 1, csBLUE, 298);
+  TEXTOUT_P("nothing to do with each other, and compares them with yours.", G1, 12, 74, 1, csBLUE, 298);
+  TEXTOUT_P("A large difference gives a large " + csX2S + " and a small p-value.", G1, 12, 87, 1, csBLUE, 298);
+  TEXTOUT_P("The table can have 2 rows and 2 or 3 columns, or 3 rows and", G1, 12, 105, 1, #000000h, 298);
+  TEXTOUT_P("2 columns. Every case is counted once.", G1, 12, 118, 1, #000000h, 298);
+  TEXTOUT_P("A teaching aid, not checked for casework.", G1, 12, 136, 1, csGRAY, 298);
+  TEXTOUT_P("What to do: press any key, pick Examples, then the first one.", G1, 12, 154, 1, csRED, 298);
+  TEXTOUT_P("Next turns the pages. Page 5 says what the result means.", G1, 12, 167, 1, csRED, 298);
+  TEXTOUT_P("Any key or tap = start     ChiTable beta ver03, December 2026", G1, 12, 222, 1, csFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  csWaitAny();
 END;
 
 // The Menu soft key: a short list on top of whatever screen is
@@ -1653,11 +2001,15 @@ BEGIN
     "Main menu",
     csTimes + "10 N: every count times 10",
     "N / 10: counts divided by 10",
-    "Restore the original counts"});
+    "Restore the original counts",
+    "Help: the words on the pages",
+    "Help: all pages"});
   IF rmI == 1 THEN RETURN 0; END;
   IF rmI == 2 THEN csScaleN(10); END;
   IF rmI == 3 THEN csScaleN(0.1); END;
   IF rmI == 4 THEN csRestore(); END;
+  IF rmI == 5 THEN csHelp(7); END;
+  IF rmI == 6 THEN csHelp(1); END;
   // the tap or key that closed the list can arrive again on the
   // screen underneath, so drain both before the next frame
   REPEAT rmK := GETKEY; UNTIL rmK == -1;
@@ -1705,6 +2057,9 @@ csGrid(gmMode)
 BEGIN
   LOCAL gmR, gmC, gmX, gmY, gmI, gmS;
   LOCAL gmXT, gmYT, gmCol, gmV, gmFr, gmFill;
+  // beta ver03: rows a little lower in a three-row table, for a line of words under it
+  gRH := 44; gTH := 32;
+  IF csNR == 3 THEN gRH := 40; gTH := 29; END;
   gmXT := gX0 + csNC * gCW;          // totals column, left edge
   gmYT := gY0 + csNR * gRH;          // totals row, top edge
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
@@ -1745,7 +2100,7 @@ BEGIN
       CASE
         IF gmMode == 1 THEN
           gmS := csCm(STRING(csO(gmI), 2, 0));
-          TEXTOUT_P(csCm(gmS), G1, gmX + 32 - IP(5 * DIM(gmS)), gmY + 14, 3, #000000h, 62);
+          IF DIM(gmS) >= 7 THEN TEXTOUT_P(gmS, G1, gmX + 5, gmY + 15, 2, #000000h, 58); ELSE TEXTOUT_P(gmS, G1, gmX + 32 - IP(5 * DIM(gmS)), gmY + 14, 3, #000000h, 62); END;
         END;
         // beta 3c: every decimal here is rounded before STRING (fixed
         // decimals turn scientific below 10^-d: an E of 0.005, a
@@ -1792,7 +2147,7 @@ BEGIN
     CASE
       IF gmMode == 3 THEN
         TEXTOUT_P(csCm(STRING(csCT(gmC), 2, 0)), G1, gmX + 5, gmYT + 4, 1, csORNG, 60);
-        TEXTOUT_P(csCm(STRING(ROUND(100 * csCT(gmC) / csN, 1), 2, 1)) + "%", G1, gmX + 5, gmYT + 18, 1, csORNG, 60);
+        TEXTOUT_P(csCm(STRING(ROUND(100 * csCT(gmC) / csN, 1), 2, 1)) + "%", G1, gmX + 5, gmYT + 16, 1, csORNG, 60);
       END;
       IF gmMode == 4 THEN
         gmV := 0;
@@ -1806,7 +2161,7 @@ BEGIN
   // the grand total (or, on page 4, X2 itself: the sum of the cells)
   RECT_P(G1, gmXT, gmYT, gmXT + 76, gmYT + gTH, csORNG, csORNG);
   IF gmMode == 4 THEN
-    TEXTOUT_P(csX2S + " = " + csCm(STRING(ROUND(csX2, 2), 2, 2)), G1, gmXT + 4, gmYT + 11, 1, #FFFFFFh, 72);
+    TEXTOUT_P(csX2S + " = " + csCm(STRING(ROUND(csX2, 2), 2, IFTE(csX2 >= 10000, 0, 2))), G1, gmXT + 4, gmYT + 11, 1, #FFFFFFh, 72);
   ELSE
     TEXTOUT_P("N = " + csCm(STRING(csN, 2, 0)), G1, gmXT + 4, gmYT + 9, IFTE(csN >= 100000, 1, 2), #FFFFFFh, 72);   // beta 3g: font 1 from 100,000, so the commas fit
   END;
@@ -1837,6 +2192,15 @@ BEGIN
     END;
     IF DIM(csLbl2) > 0 AND (gmMode <> 2 OR csTapC == 0) THEN TEXTOUT_P(csLbl2, G1, 6, 200, 1, csGRN, 308); END;
   END;
+  IF csNR == 3 THEN
+    CASE
+      IF gmMode == 1 THEN gmS := "Tap a cell to type its count.  Run: the test."; END;
+      IF gmMode == 2 THEN gmS := "Tap a cell: how its E is made.  Red frame: E < 5."; END;
+      IF gmMode == 3 THEN gmS := "Row % compares groups; col % profiles an outcome."; END;
+      DEFAULT gmS := "Top: (O-E)" + csSqS + "/E, summing to " + csX2S + ".  |adj| " + CHAR(8805) + " 2: notable.";
+    END;
+    TEXTOUT_P(gmS, G1, 6, 203, 1, csGRAY, 308);
+  END;
   // beta 2: the soft keys take the bottom strip, so the results
   // pages' footer is just the page number, in the empty top-left
   // corner of the table (the entry grid leaves csFoot empty)
@@ -1860,7 +2224,7 @@ BEGIN
   a1 := csO(1); a2 := csO(2); a3 := csO(3); a4 := csO(4);
   a5 := 0; a6 := 0;
   IF (csNR * csNC) == 6 THEN a5 := csO(5); a6 := csO(6); END;
-  akH := ("Observed count, a whole number " + CHAR(8805) + " 0");
+  akH := "A whole number, 0 to 100,000";
   akOK := 0;
   CASE
     IF csNR == 2 AND csNC == 2 THEN
@@ -1897,7 +2261,7 @@ BEGIN
     END;
   END;
   IF akBig == 1 THEN
-    MSGBOX("A count can be at most 100,000.");
+    MSGBOX("A count can be at most 100,000. A count above that was not changed.");
   END;
   RETURN 1;
 END;
@@ -2060,8 +2424,8 @@ BEGIN
   END;
   TEXTOUT_P("Effect size: Cramer's V = " + csCm(STRING(ROUND(csV, 3), 2, 3)) + " (" + csVWord(csV) + ")", G1, 12, 155, 1, csBLUE, 296);
   TEXTOUT_P(csCm(("(V = " + CHAR(966) + " = Cohen's w here, since min(r,c) = 2)")), G1, 12, 168, 1, csGRAY, 296);
-  TEXTOUT_P("Contingency coefficient C = " + csCm(STRING(ROUND(csCC, 3), 2, 3)), G1, 12, 181, 1, csBLUE, 296);
-  TEXTOUT_P("Likelihood-ratio G" + csSqS + " = " + csCm(STRING(ROUND(csG2, 3), 2, 3)) + ",  " + csCm(csPStr(csPG)), G1, 12, 194, 1, csGRAY, 296);
+  TEXTOUT_P("Also in software: contingency coefficient C = " + csCm(STRING(ROUND(csCC, 3), 2, 3)), G1, 12, 181, 1, csBLUE, 296);
+  TEXTOUT_P("and likelihood-ratio G" + csSqS + " = " + csCm(STRING(ROUND(csG2, 3), 2, 3)) + ",  " + csCm(csPStr(csPG)), G1, 12, 194, 1, csGRAY, 296);
   ptS := "Min expected " + csCm(STRING(ROUND(csMinE, 2), 2, 2)) + "; cells with E < 5: " + csCm(STRING(csN5, 2, 0)) + " of " + csCm(STRING(csNR * csNC, 2, 0));
   IF csN5 > 0 THEN
     TEXTOUT_P(csCm(ptS), G1, 12, 207, 1, csRED, 296);
@@ -2139,6 +2503,7 @@ BEGIN
     frCnt := frCnt + frBH - frBL + 1;
     IF frCnt > 10000 THEN RETURN -1; END;
   END;
+  IF frCnt > 150 THEN csBusy("Working: the exact test adds up " + csCm(STRING(frCnt, 2, 0)) + " tables ..."); END;
   // the logs of C(c1, a), C(c2, b) and C(c3, c), each up to a constant
   // that cancels: index 1 is the smallest a (b, c) that can occur
   frL1 := MAKELIST(0, frI, 1, frAH - frAL + 1);
@@ -2211,7 +2576,10 @@ BEGIN
     TEXTOUT_P("The data do not show an association between", G1, 12, 75, 1, #000000h, 296);
     TEXTOUT_P("the row and column variables (at this n).", G1, 12, 88, 1, #000000h, 296);
   END;
-  TEXTOUT_P("Strength: V = " + csCm(STRING(ROUND(csV, 2), 2, 2)) + ", a " + csVWord(csV) + " effect (Cohen).", G1, 12, 106, 1, csBLUE, 296);
+  // beta ver03: without evidence of an association V is only what this sample shows
+  piS := ", a " + csVWord(csV) + " effect (Cohen).";
+  IF csP >= csAlpha AND csV >= 0.1 THEN piS := " in this sample, too few cases to be sure."; END;
+  TEXTOUT_P("Strength: V = " + csCm(STRING(ROUND(csV, 2), 2, 2)) + piS, G1, 12, 106, 1, csBLUE, 296);
   TEXTOUT_P("Largest surprise: Row " + csCm(STRING(piR, 2, 0)) + ", Col " + csCm(STRING(piC, 2, 0)) + ":", G1, 12, 124, 1, #000000h, 296);
   // beta 3m: a count equal to its expected count, at the two decimals
   // shown (a table with no association at all), was "MORE than
@@ -2270,7 +2638,12 @@ BEGIN
   // beta 3c: every decimal on this page is rounded before STRING (a
   // p1 of 1/20,000, a z of 0.0004, an RR bound under 0.001 would have
   // printed in scientific form); csSgn rounds inside
-  TEXTOUT_P(csCm(("p" + CHAR(8321) + " = ")) + csCm(STRING(csO(1), 2, 0)) + "/" + csCm(STRING(csRT(1), 2, 0)) + " = " + csCm(STRING(ROUND(csP1, 4), 2, 4)) + csCm(("   p" + CHAR(8322) + " = ")) + csCm(STRING(csO(3), 2, 0)) + "/" + csCm(STRING(csRT(2), 2, 0)) + " = " + csCm(STRING(ROUND(csP2, 4), 2, 4)), G1, 12, 46, 1, #000000h, 296);
+  // beta ver03: with counts near 100,000 the two fractions do not fit on one line
+  IF DIM(csCm(STRING(csRT(1), 2, 0))) + DIM(csCm(STRING(csRT(2), 2, 0))) + DIM(csCm(STRING(csO(1), 2, 0))) + DIM(csCm(STRING(csO(3), 2, 0))) > 19 THEN
+    TEXTOUT_P("p" + CHAR(8321) + " = " + STRING(ROUND(csP1, 4), 2, 4) + "   p" + CHAR(8322) + " = " + STRING(ROUND(csP2, 4), 2, 4) + "   (column 1 / row total)", G1, 12, 46, 1, #000000h, 296);
+  ELSE
+    TEXTOUT_P(csCm(("p" + CHAR(8321) + " = ")) + csCm(STRING(csO(1), 2, 0)) + "/" + csCm(STRING(csRT(1), 2, 0)) + " = " + csCm(STRING(ROUND(csP1, 4), 2, 4)) + csCm(("   p" + CHAR(8322) + " = ")) + csCm(STRING(csO(3), 2, 0)) + "/" + csCm(STRING(csRT(2), 2, 0)) + " = " + csCm(STRING(ROUND(csP2, 4), 2, 4)), G1, 12, 46, 1, #000000h, 296);
+  END;
   TEXTOUT_P("z, two proportions = " + csCm(STRING(ROUND(csZ, 3), 2, 3)) + ";  z" + csSqS + " = " + csX2S + " = " + csCm(STRING(ROUND(csX2, 2), 2, 2)), G1, 12, 59, 1, #000000h, 296);
   TEXTOUT_P("Yates corrected " + csX2S + " = " + csCm(STRING(ROUND(csYat, 3), 2, 3)) + ",  " + csCm(csPStr(csPY)), G1, 12, 72, 1, csBLUE, 296);
   IF csFish >= 0 THEN
@@ -2285,8 +2658,8 @@ BEGIN
   // beta 3: the rest moved down (104 117 130 143 162 180 193 became
   // 111 124 137 150 167 184 197)
   TEXTOUT_P(csCm(("Risk diff. p" + CHAR(8321) + " - p" + CHAR(8322) + " = ")) + csCm(csSgn(csRD, 4)) + " (" + csCm(STRING(ROUND(csRDL, 4), 2, 4)) + ", " + csCm(STRING(ROUND(csRDH, 4), 2, 4)) + ")", G1, 12, 111, 1, csMAG, 296);
-  TEXTOUT_P(csCm(("Relative risk p" + CHAR(8321) + "/p" + CHAR(8322) + " = ")) + csCm(STRING(ROUND(csRR, 3), 2, 3)) + " (" + csCm(STRING(ROUND(csRRL, 3), 2, 3)) + ", " + csCm(STRING(ROUND(csRRH, 3), 2, 3)) + ")", G1, 12, 124, 1, csMAG, 296);
-  TEXTOUT_P("Odds ratio ad/bc = " + csCm(STRING(ROUND(csOdds, 3), 2, 3)) + " (" + csCm(STRING(ROUND(csORL, 3), 2, 3)) + ", " + csCm(STRING(ROUND(csORH, 3), 2, 3)) + ")", G1, 12, 137, 1, csMAG, 296);
+  TEXTOUT_P("Relative risk p" + CHAR(8321) + "/p" + CHAR(8322) + " " + csRatEq(csRR) + " (" + csRat(csRRL) + ", " + csRat(csRRH) + ")", G1, 12, 124, 1, csMAG, 296);
+  TEXTOUT_P("Odds ratio ad/bc " + csRatEq(csOdds) + " (" + csRat(csORL) + ", " + csRat(csORH) + ")", G1, 12, 137, 1, csMAG, 296);
   // beta 3d: the RD interval is Newcombe's now (csCompute), so the
   // note names it.  "(95% CIs; Newcombe for RD, log method for RR and
   // OR)" is 52 characters, more than this page's lines (the longest
@@ -2540,12 +2913,15 @@ BEGIN
   WHILE bcV <= bcYmx + bcStp / 1000 AND bcN < 12 DO
     bcY := csPB - IP(bcV / bcYmx * (csPB - csPT) + 0.5);
     LINE_P(G1, csPL, bcY, csPR, bcY, csGRID);
-    TEXTOUT_P(csCm(STRING(bcV, 2, bcDec)), G1, 4, bcY - 5, 1, csGRAY, 34);
+    // beta ver03: from 100,000 the axis counts in thousands ("120k")
+    IF bcYmx >= 100000 AND bcV > 0 THEN bcS := STRING(bcV / 1000, 2, 0) + "k"; ELSE bcS := csCm(STRING(bcV, 2, bcDec)); END;
+    TEXTOUT_P(bcS, G1, 4, bcY - 5, 1, csGRAY, 34);
     bcV := bcV + bcStp;
     bcN := bcN + 1;
   END;
   LINE_P(G1, csPL, csPT, csPL, csPB, #000000h);
   LINE_P(G1, csPL, csPB, csPR, csPB, #000000h);
+  IF bcYmx >= 100000 THEN TEXTOUT_P("k = 1,000", G1, 4, csPB + 5, 1, csGRAY, 60); END;
   // ---- the bars ----
   FOR bcR FROM 1 TO csNR DO
     FOR bcC FROM 1 TO csNC DO
@@ -2597,7 +2973,7 @@ BEGIN
       bcS := bcS + ": keep " + csH0; bcCol := csGRN;
     END;
     TEXTOUT_P(csCm(bcS), G1, 6, 204, 1, bcCol, 240);
-    IF DIM(bcS) <= 36 THEN TEXTOUT_P("drag bars", G1, 252, 204, 1, csGRAY, 56); END;
+    IF DIM(bcS) <= 32 THEN TEXTOUT_P("drag a solid bar", G1, 220, 204, 1, csGRAY, 96); END;
   END;
   BLIT_P(G0, 0, 0, G1);
 END;
@@ -2725,7 +3101,10 @@ BEGIN
           // the count, or during the morph the count on its way to E
           moL := csO(moI);
           IF csMT > 0 THEN moL := ROUND((1 - csMT) * csO(moI) + csMT * csE(moI), 0); END;
-          TEXTOUT_P("C" + csCm(STRING(moC, 2, 0)) + " " + csCm(STRING(moL, 2, 0)), G1, moX + 3, moY + 2, 1, #000000h, moW - 4);
+          // beta ver03: the count only where all of it fits
+          moS := "C" + STRING(moC, 2, 0);
+          IF moW - 4 >= 18 + 6 * DIM(csCm(STRING(moL, 2, 0))) THEN moS := moS + " " + csCm(STRING(moL, 2, 0)); END;
+          TEXTOUT_P(moS, G1, moX + 3, moY + 2, 1, #000000h, moW - 4);
         END;
       END;
       moY := moY + moH + moGap;
@@ -3100,7 +3479,9 @@ BEGIN
     cdPx := csPL + IP(cdV / csCvX * (csPR - csPL) + 0.5);
     LINE_P(G1, cdPx, csPT, cdPx, csPB, csGRID);
     LINE_P(G1, cdPx, csPB, cdPx, csPB + 3, #000000h);
-    TEXTOUT_P(csCm(STRING(cdV, 2, csCvDc)), G1, cdPx - 6, csPB + 6, 1, csGRAY, 30);
+    // beta ver03: from 10,000 the axis counts in thousands
+    IF csCvX >= 10000 THEN cdS := STRING(cdV / 1000, 2, IFTE(csCvS < 1000, 1, 0)) + "k"; ELSE cdS := csCm(STRING(cdV, 2, csCvDc)); END;
+    TEXTOUT_P(cdS, G1, MIN(cdPx - 6, 288), csPB + 6, 1, csGRAY, 32);
     cdV := cdV + csCvS;
     cdN := cdN + 1;
   END;
@@ -3139,7 +3520,7 @@ BEGIN
   // beta 3f: to the left of its line near the right edge, as crit's
   cdQx := cdX2 + 3;
   IF cdX2 > csPR - 72 THEN cdQx := cdX2 - 72; END;
-  TEXTOUT_P(csX2S + " = " + csCm(STRING(ROUND(csX2, 2), 2, 2)), G1, cdQx, csPT + 14, 1, csMAG, 70);
+  TEXTOUT_P(csX2S + " = " + csCm(STRING(ROUND(csX2, 2), 2, IFTE(csX2 >= 10000, 0, 2))), G1, cdQx, csPT + 14, 1, csMAG, 70);
   // ---- readout: moved up from y 204 / 216 to 192 / 204 (the soft
   // keys take the bottom strip and the old footer) ----
   TEXTOUT_P("Shaded tail = p-value: " + csCm(csPStr(csP)), G1, 6, 192, 1, csMAG, 308);
@@ -3273,34 +3654,26 @@ END;
 
 csFishDraw()
 BEGIN
-  LOCAL fdI, fdA, fdP, fdObs, fdMx, fdMd;
+  LOCAL fdA, fdP, fdObs, fdMx, fdMd;
   LOCAL fdNs, fdBw, fdX1, fdX2, fdH, fdCol;
   LOCAL fdFil, fdStp, fdYmx, fdDec, fdV, fdY;
   LOCAL fdN, fdS, fdPx, fdPy, fdB, fdC;
-  LOCAL fdD;
+  LOCAL fdD, fdW;
   fdObs := csFW(csO(1) - csFLo + 1);         // the observed table's probability
-  // the tallest bar and where it is
-  fdMx := 0; fdMd := csFLo;
-  FOR fdI FROM 1 TO SIZE(csFW) DO
-    IF csFW(fdI) > fdMx THEN fdMx := csFW(fdI); fdMd := csFLo + fdI - 1; END;
-  END;
-  // the a values drawn: every table at least 1/100000 as probable
-  // as the tallest, and always the observed one -- the rest would
-  // be bars too thin and too short to see
-  csFDL := csFHi; csFDH := csFLo;
-  FOR fdI FROM 1 TO SIZE(csFW) DO
-    IF csFW(fdI) >= fdMx * 0.00001 THEN
-      csFDL := MIN(csFDL, csFLo + fdI - 1);
-      csFDH := MAX(csFDH, csFLo + fdI - 1);
-    END;
-  END;
-  csFDL := MIN(csFDL, csO(1)); csFDH := MAX(csFDH, csO(1));
+  // csFishW has found the tallest bar and the tables to draw (beta ver03)
+  fdMx := csFMx; fdMd := csFMd;
   fdNs := csFDH - csFDL + 1;
   fdBw := (csPR - csPL) / fdNs;              // pixels per a (may be under 1)
   // ---- y scale from the tallest bar ----
   fdStp := csNice(fdMx / 4);
   fdYmx := CEILING(fdMx / fdStp) * fdStp;
   IF fdYmx <= fdMx THEN fdYmx := fdYmx + fdStp; END;
+  // beta ver03: columns of the corner table as wide as the largest total; a wide
+  // table needs room above the bars, so the scale goes higher there
+  fdW := 30;
+  IF csN >= 10000 THEN fdW := 38; END;
+  IF csN >= 100000 THEN fdW := 44; END;
+  IF fdW > 30 THEN WHILE fdMx > 0.62 * fdYmx DO fdYmx := fdYmx + fdStp; END; END;
   fdDec := MAX(0, -FLOOR(LOG(fdStp)));
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   // beta 3: the title is shorter (was "Every 2 x 2 with these
@@ -3344,29 +3717,30 @@ BEGIN
   fdV := CEILING(csFDL / fdS) * fdS; fdN := 0;
   WHILE fdV <= csFDH AND fdN < 12 DO
     fdPx := csPL + IP((fdV - csFDL + 0.5) * fdBw);
-    TEXTOUT_P(csCm(STRING(fdV, 2, 0)), G1, fdPx - 6, csPB + 6, 1, csGRAY, 30);
+    TEXTOUT_P(csCm(STRING(fdV, 2, 0)), G1, fdPx - 6, csPB + 6, 1, csGRAY, 40);
     fdV := fdV + fdS;
     fdN := fdN + 1;
   END;
   TEXTOUT_P("a =", G1, 4, csPB + 6, 1, csGRAY, 34);
   // ---- the corner panel: the selected table, opposite the peak ----
-  fdPx := csPR - 98;
+  fdPx := csPR - 3 * fdW - 8;
   IF csPL + (fdMd - csFDL + 0.5) * fdBw > (csPL + csPR) / 2 THEN fdPx := csPL + 4; END;
   fdPy := csPT + 2;
+  fdV := fdPx + fdW + 4; fdN := fdV + fdW;    // columns 2 and 3
   fdB := csRT(1) - csFSel;                   // b = R1 - a
   fdC := csCT(1) - csFSel;                   // c = C1 - a
   fdD := csRT(2) - fdC;                      // d = R2 - c
-  RECT_P(G1, fdPx, fdPy, fdPx + 96, fdPy + 50, csORNG, csLORN);
+  RECT_P(G1, fdPx, fdPy, fdPx + 3 * fdW + 6, fdPy + 50, csORNG, csLORN);
   TEXTOUT_P("a = " + csCm(STRING(csFSel, 2, 0)) + ":", G1, fdPx + 4, fdPy + 2, 1, csORNG, 88);
-  TEXTOUT_P(csCm(STRING(csFSel, 2, 0)), G1, fdPx + 4, fdPy + 14, 1, #000000h, 28);
-  TEXTOUT_P(csCm(STRING(fdB, 2, 0)), G1, fdPx + 34, fdPy + 14, 1, #000000h, 28);
-  TEXTOUT_P(csCm(STRING(csRT(1), 2, 0)), G1, fdPx + 64, fdPy + 14, 1, csORNG, 30);
-  TEXTOUT_P(csCm(STRING(fdC, 2, 0)), G1, fdPx + 4, fdPy + 26, 1, #000000h, 28);
-  TEXTOUT_P(csCm(STRING(fdD, 2, 0)), G1, fdPx + 34, fdPy + 26, 1, #000000h, 28);
-  TEXTOUT_P(csCm(STRING(csRT(2), 2, 0)), G1, fdPx + 64, fdPy + 26, 1, csORNG, 30);
-  TEXTOUT_P(csCm(STRING(csCT(1), 2, 0)), G1, fdPx + 4, fdPy + 38, 1, csORNG, 28);
-  TEXTOUT_P(csCm(STRING(csCT(2), 2, 0)), G1, fdPx + 34, fdPy + 38, 1, csORNG, 28);
-  TEXTOUT_P(csCm(STRING(csN, 2, 0)), G1, fdPx + 64, fdPy + 38, 1, csORNG, 30);
+  TEXTOUT_P(csCm(STRING(csFSel, 2, 0)), G1, fdPx + 4, fdPy + 14, 1, #000000h, fdW - 1);
+  TEXTOUT_P(csCm(STRING(fdB, 2, 0)), G1, fdV, fdPy + 14, 1, #000000h, fdW - 1);
+  TEXTOUT_P(csCm(STRING(csRT(1), 2, 0)), G1, fdN, fdPy + 14, 1, csORNG, fdW - 1);
+  TEXTOUT_P(csCm(STRING(fdC, 2, 0)), G1, fdPx + 4, fdPy + 26, 1, #000000h, fdW - 1);
+  TEXTOUT_P(csCm(STRING(fdD, 2, 0)), G1, fdV, fdPy + 26, 1, #000000h, fdW - 1);
+  TEXTOUT_P(csCm(STRING(csRT(2), 2, 0)), G1, fdN, fdPy + 26, 1, csORNG, fdW - 1);
+  TEXTOUT_P(csCm(STRING(csCT(1), 2, 0)), G1, fdPx + 4, fdPy + 38, 1, csORNG, fdW - 1);
+  TEXTOUT_P(csCm(STRING(csCT(2), 2, 0)), G1, fdV, fdPy + 38, 1, csORNG, fdW - 1);
+  TEXTOUT_P(csCm(STRING(csN, 2, 0)), G1, fdN, fdPy + 38, 1, csORNG, fdW - 1);
   // ---- readout ----
   fdP := csFW(csFSel - csFLo + 1);
   IF fdP < 0.0001 THEN fdS := "P < 0.0001"; ELSE fdS := "P = " + csCm(STRING(fdP, 2, 4)); END;
@@ -3601,186 +3975,6 @@ BEGIN
   END;
 END;
 
-// beta 2, help page 4: why df = (r - 1)(c - 1), drawn on the
-// current table's own shape.  The totals (orange) are fixed; the
-// white cells, (r - 1)(c - 1) of them, can be anything; every grey
-// cell is then forced -- its row or column total minus the cells
-// beside it.  With a computed table the counts are shown.
-csDfPage()
-BEGIN
-  LOCAL dpR, dpC, dpX, dpY, dpI, dpS;
-  LOCAL dpX0, dpY0, dpW, dpH, dpXT, dpYT;
-  LOCAL dpDf;
-  dpX0 := 64; dpY0 := 50; dpW := 56; dpH := 26;
-  dpXT := dpX0 + csNC * dpW;                 // the totals column
-  dpYT := dpY0 + csNR * dpH;                 // the totals row
-  dpDf := (csNR - 1) * (csNC - 1);
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 5/6: Why df = (r - 1)(c - 1)", G1, 12, 8, 2, csBLUE, 296);
-  // ---- header row ----
-  FOR dpC FROM 1 TO csNC DO
-    dpX := dpX0 + (dpC - 1) * dpW;
-    RECT_P(G1, dpX, 32, dpX + dpW, 48, csGRAY, csLGRY);
-    TEXTOUT_P("Col " + csCm(STRING(dpC, 2, 0)), G1, dpX + 12, 35, 1, csColC(dpC), 44);
-  END;
-  RECT_P(G1, dpXT, 32, dpXT + 56, 48, csORNG, csLORN);
-  TEXTOUT_P("Total", G1, dpXT + 12, 35, 1, csORNG, 44);
-  // ---- the cells: white = free, grey = forced ----
-  FOR dpR FROM 1 TO csNR DO
-    dpY := dpY0 + (dpR - 1) * dpH;
-    RECT_P(G1, 12, dpY, dpX0 - 2, dpY + dpH, csGRAY, csLGRY);
-    TEXTOUT_P("Row " + csCm(STRING(dpR, 2, 0)), G1, 16, dpY + 8, 1, #000000h, 44);
-    FOR dpC FROM 1 TO csNC DO
-      dpX := dpX0 + (dpC - 1) * dpW;
-      dpI := csIx(dpR, dpC);
-      IF dpR < csNR AND dpC < csNC THEN
-        RECT_P(G1, dpX, dpY, dpX + dpW, dpY + dpH, csBLUE, #FFFFFFh);
-        dpS := "free";
-        IF csHas == 1 THEN dpS := csCm(STRING(csO(dpI), 2, 0)); END;
-        TEXTOUT_P(csCm(dpS), G1, dpX + 8, dpY + 5, 2, csBLUE, 44);
-      ELSE
-        RECT_P(G1, dpX, dpY, dpX + dpW, dpY + dpH, csGRAY, #D2D2D2h);
-        dpS := "forced";
-        IF csHas == 1 THEN dpS := "= " + csCm(STRING(csO(dpI), 2, 0)); END;
-        TEXTOUT_P(csCm(dpS), G1, dpX + 6, dpY + 8, 1, #3C3C3Ch, 48);
-      END;
-    END;
-    RECT_P(G1, dpXT, dpY, dpXT + 56, dpY + dpH, csORNG, csLORN);
-    dpS := "fixed";
-    IF csHas == 1 THEN dpS := csCm(STRING(csRT(dpR), 2, 0)); END;
-    TEXTOUT_P(csCm(dpS), G1, dpXT + 6, dpY + 8, 1, csORNG, 48);
-  END;
-  // ---- the totals row ----
-  RECT_P(G1, 12, dpYT, dpX0 - 2, dpYT + dpH, csORNG, csLORN);
-  TEXTOUT_P("Total", G1, 16, dpYT + 8, 1, csORNG, 44);
-  FOR dpC FROM 1 TO csNC DO
-    dpX := dpX0 + (dpC - 1) * dpW;
-    RECT_P(G1, dpX, dpYT, dpX + dpW, dpYT + dpH, csORNG, csLORN);
-    dpS := "fixed";
-    IF csHas == 1 THEN dpS := csCm(STRING(csCT(dpC), 2, 0)); END;
-    TEXTOUT_P(csCm(dpS), G1, dpX + 6, dpYT + 8, 1, csORNG, 48);
-  END;
-  RECT_P(G1, dpXT, dpYT, dpXT + 56, dpYT + dpH, csORNG, csORNG);
-  dpS := "N";
-  IF csHas == 1 THEN dpS := "N = " + csCm(STRING(csN, 2, 0)); END;
-  TEXTOUT_P(csCm(dpS), G1, dpXT + 4, dpYT + 8, 1, #FFFFFFh, 50);
-  // ---- the words ----
-  dpY := dpYT + dpH + 8;
-  dpS := "df = (" + csCm(STRING(csNR, 2, 0)) + " - 1)(" + csCm(STRING(csNC, 2, 0)) + " - 1) = " + csCm(STRING(dpDf, 2, 0)) + ": fill ";
-  IF dpDf == 1 THEN dpS := dpS + "this white cell"; ELSE dpS := dpS + "these " + csCm(STRING(dpDf, 2, 0)) + " white cells"; END;
-  TEXTOUT_P(csCm(dpS), G1, 12, dpY, 1, csBLUE, 296);
-  TEXTOUT_P("and the rest follow.  With every total fixed, a", G1, 12, dpY + 13, 1, #000000h, 296);
-  TEXTOUT_P("gray cell is its row (or column) total minus the", G1, 12, dpY + 26, 1, #000000h, 296);
-  TEXTOUT_P("cells beside it: only df counts are free to vary.", G1, 12, dpY + 39, 1, #000000h, 296);
-  TEXTOUT_P("Any key = page 6", G1, 12, 222, 1, csFOOT, 296);   // beta 3: was "= menu"
-  BLIT_P(G0, 0, 0, G1);
-END;
-
-csHelp()
-BEGIN
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 1/6: " + csX2S + " for a two-way table", G1, 12, 8, 2, csBLUE, 296);
-  // beta 3d: the assumption as the pages apply it.  Beta 3c said "5 or
-  // more (at least 80% of cells, none below 1)", but pages 1, 3 and 5
-  // flag ANY expected count below 5 (page 5: "chi-square is shaky"),
-  // so a 2 x 3 with one E of 4.5 passed the help's rule and failed the
-  // page's.  Which rule to teach is Roger's decision (fleet review 19
-  // Oct 2026, D8); until then the help states the rule the code uses.
-  TEXTOUT_P("Pick a table shape, then tap each cell and type its OBSERVED", G1, 12, 30, 1, #000000h, 296);
-  TEXTOUT_P("count.  Run computes everything.", G1, 12, 43, 1, #000000h, 296);
-  TEXTOUT_P("Expected count E = row total x col total / N:", G1, 12, 60, 1, csBLUE, 296);
-  TEXTOUT_P("what the cell would hold if the two variables were independent.", G1, 12, 73, 1, csBLUE, 296);
-  TEXTOUT_P(csX2S + " adds (O - E)" + csSqS + " / E over the cells: a big " + csX2S + " means the counts are", G1, 12, 86, 1, csBLUE, 296);
-  TEXTOUT_P("far from what independence predicts.", G1, 12, 99, 1, csBLUE, 296);
-  TEXTOUT_P("df = (rows - 1)(cols - 1).  p is the right tail of the " + csX2S + " curve, drawn", G1, 12, 116, 1, csMAG, 296);
-  TEXTOUT_P("by the curve plot.", G1, 12, 129, 1, csMAG, 296);
-  TEXTOUT_P("Assumption: every expected count is 5 or more (the pages flag", G1, 12, 146, 1, csRED, 296);
-  TEXTOUT_P("any E below 5).  If not, use the exact test (page 6 for a 2x2,", G1, 12, 159, 1, csRED, 296);
-  TEXTOUT_P("page 5 for 2x3 and 3x2) or merge sparse categories.", G1, 12, 172, 1, csRED, 296);
-  TEXTOUT_P("Pages: O and E, percentages, the test, the cell contributions,", G1, 12, 189, 1, csGRAY, 296);
-  TEXTOUT_P("meaning, 2x2, exact answers.", G1, 12, 202, 1, csGRAY, 296);
-  TEXTOUT_P("Any key = page 2", G1, 12, 222, 1, csFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  csWaitAny();
-
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 2/6: Conventions, plots, Home", G1, 12, 8, 2, csBLUE, 296);
-  TEXTOUT_P("Rows = the groups (explanatory variable), cols =", G1, 12, 30, 1, #000000h, 296);
-  TEXTOUT_P("the outcome.  Row % compares the groups and is", G1, 12, 43, 1, #000000h, 296);
-  TEXTOUT_P("the percentage to report; col % profiles an", G1, 12, 56, 1, #000000h, 296);
-  TEXTOUT_P("outcome; % of N is the joint distribution.", G1, 12, 69, 1, #000000h, 296);
-  TEXTOUT_P(csCm(("2x2 extras take column 1 as the outcome: p" + CHAR(8321) + ", p" + CHAR(8322) + ",")), G1, 12, 86, 1, csMAG, 296);
-  TEXTOUT_P("z, risk difference, RR, OR (95% CI), Yates, Fisher.", G1, 12, 99, 1, csMAG, 296);
-  TEXTOUT_P("Mosaic plot: bar width = row size, tile height =", G1, 12, 116, 1, csBLUE, 296);
-  TEXTOUT_P("row %; blue = more than expected, red = fewer.", G1, 12, 129, 1, csBLUE, 296);
-  TEXTOUT_P("Bars plot: solid observed beside pale expected.", G1, 12, 142, 1, csBLUE, 296);
-  TEXTOUT_P("Home after a run: CS_X2, CS_DF, CS_P, CS_V, CS_N,", G1, 12, 159, 1, csGRAY, 296);
-  TEXTOUT_P("CS_OBS, CS_EXP, CS_RES (adjusted residuals).", G1, 12, 172, 1, csGRAY, 296);
-  TEXTOUT_P("The built-in route: Inference app > " + csX2S + " test >", G1, 12, 189, 1, csGRAY, 296);
-  TEXTOUT_P("2-way, matrix ObsMat; this program adds the rest.", G1, 12, 202, 1, csGRAY, 296);
-  TEXTOUT_P("Any key = page 3", G1, 12, 222, 1, csFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  csWaitAny();
-
-  // ---- beta 2: page 3, the touch features and the new plots ----
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 3/6: Touch, soft keys and plots", G1, 12, 8, 2, csBLUE, 296);
-  TEXTOUT_P("Soft keys on the results pages and plots: Prev and Next turn the", G1, 12, 30, 1, #000000h, 296);
-  TEXTOUT_P("page (or go to the next plot);", G1, 12, 43, 1, #000000h, 296);
-  TEXTOUT_P("Bars, Mosaic, Curve jump there.  Menu: " + csTimes + "10 N, N / 10 (Cram" + CHAR(233) + "r's", G1, 12, 56, 1, #000000h, 296);
-  TEXTOUT_P("V stays the same; p changes), Restore the counts.", G1, 12, 69, 1, #000000h, 296);
-  TEXTOUT_P("Bars: drag a SOLID bar up or down -- every pale E bar moves, " + csX2S, G1, 12, 84, 1, csBLUE, 296);
-  TEXTOUT_P("and p follow; Up / Down do it too.", G1, 12, 97, 1, csBLUE, 296);
-  TEXTOUT_P("Mosaic: Morph (or +) changes the observed counts, step by", G1, 12, 110, 1, csBLUE, 296);
-  TEXTOUT_P("step, into the expected counts: what the table would look like if", G1, 12, 123, 1, csBLUE, 296);
-  TEXTOUT_P(csH0 + " were true.", G1, 12, 136, 1, csBLUE, 296);
-  TEXTOUT_P("Any key = page 4", G1, 12, 222, 1, csFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  csWaitAny();
-
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 4/6: Touch, keys, plots (continued)", G1, 12, 8, 2, csBLUE, 296);
-  TEXTOUT_P("Curve: drag the red dotted line to set " + csAl + "; near .001 .005 .01 .02", G1, 12, 30, 1, csMAG, 296);
-  TEXTOUT_P(".05 .10 .20 it jumps to the nearest one; " + CHAR(8592) + " " + CHAR(8594) + " step through those", G1, 12, 43, 1, csMAG, 296);
-  TEXTOUT_P("values; Reset = 0.05.", G1, 12, 56, 1, csMAG, 296);
-  TEXTOUT_P("Results page 1: tap a cell to see how E is made.", G1, 12, 71, 1, #000000h, 296);
-  TEXTOUT_P("Residual plot: one bar per cell, dotted at " + CHAR(177) + "2.", G1, 12, 84, 1, csGRAY, 296);
-  TEXTOUT_P("Fisher plot (2" + csTimes + "2): every table with these margins; red = yours,", G1, 12, 97, 1, csGRAY, 296);
-  TEXTOUT_P("red + magenta = p.", G1, 12, 110, 1, csGRAY, 296);
-  TEXTOUT_P("Any key = page 5", G1, 12, 222, 1, csFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  csWaitAny();
-
-  // ---- beta 2: page 4, why df = (r - 1)(c - 1) ----
-  csDfPage();
-  csWaitAny();
-
-  // ---- beta 3: page 5, the exact answers and the badge ----
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, csBLUE, csLBLU);
-  TEXTOUT_P("ChiTable help 6/6: Exact answers (CAS)", G1, 12, 8, 2, csBLUE, 296);
-  TEXTOUT_P("Results page 6, the last page and the Fisher plot ask the CAS for", G1, 12, 30, 1, #000000h, 296);
-  TEXTOUT_P("EXACT answers on your own counts: " + csX2S + " as one fraction (from", G1, 12, 43, 1, #000000h, 296);
-  TEXTOUT_P("N(ad - bc)" + csSqS + " / (r1 r2 c1 c2) for a 2" + csTimes + "2, or from the sum of", G1, 12, 56, 1, #000000h, 296);
-  TEXTOUT_P("(O - E)" + csSqS + "/E), and Fisher's p as a fraction.", G1, 12, 69, 1, #000000h, 296);
-  TEXTOUT_P("Fisher's test is COUNTING: with the totals fixed, top-left count a", G1, 12, 86, 1, csMAG, 296);
-  TEXTOUT_P("happens in C(r1,a) C(r2,c1-a) of the C(N,c1) equally likely ways.", G1, 12, 99, 1, csMAG, 296);
-  TEXTOUT_P("p adds the probabilities of all tables no more likely than yours.", G1, 12, 112, 1, csMAG, 296);
-  TEXTOUT_P("Tea tasting [[3,1],[1,3]]: 34 of 70, p = 17/35.", G1, 12, 125, 1, csMAG, 296);
-  TEXTOUT_P("Badge 'exact (CAS)': the CAS worked it out.", G1, 12, 142, 1, csGRAY, 296);
-  TEXTOUT_P("'decimal': it could not, or the fraction is too long: you see the", G1, 12, 155, 1, csGRAY, 296);
-  TEXTOUT_P("program's own decimal.", G1, 12, 168, 1, csGRAY, 296);
-  TEXTOUT_P("Any key = menu", G1, 12, 222, 1, csFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  csWaitAny();
-END;
-
-
 // ------------------------------------------------------------
 // INIT AND MAIN
 // ------------------------------------------------------------
@@ -3817,7 +4011,7 @@ BEGIN
   csCvP := {0}; csCvW := 1;
   // beta 3: the CAS cache starts empty (no table yet)
   csCasOK := 0; csXKey := ""; csXFSt := 0; csXCSt := 0;
-  csRCKey := ""; csRCP := -2;
+  csRCKey := ""; csRCP := -2; csFWKey := ""; csFMx := 1; csFMd := 0;
   csXFr := ""; csXSum := ""; csXX2 := ""; csXAd := "";
   csXPr := ""; csXS := ""; csXT := ""; csXDg := 0;
   // display glyphs: chi (U+03C7) + superscript two (U+00B2), and x (U+00D7)
@@ -3835,6 +4029,7 @@ BEGIN
   LOCAL mnI, mnRun;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
   csInit();
+  csHello();
   mnRun := 1;
   WHILE mnRun == 1 DO
     mnI := 0;
@@ -3870,7 +4065,7 @@ BEGIN
       IF mnI >= 5 AND mnI <= 10 AND csHas == 1 THEN csView(mnI - 4); END;
       IF mnI == 11 THEN csSetAlpha(); END;
       IF mnI == 12 THEN csExamples(); END;
-      IF mnI == 13 THEN csHelp(); END;
+      IF mnI == 13 THEN csHelp(1); END;
     END;
   END;
   // Hand the summary back as the program's value: Home shows it

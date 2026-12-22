@@ -48,6 +48,13 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1b (and
 //   beta 1, 1a) have NOT been run on hardware or the emulator, only in the
 //   PC harness.
+// beta ver03 (22 Dec 2026): Round 111: THE FOUR-POINT STANDARD.  Help on this page in every page's menu, and ten
+//   help pages (the words, the OC curve and the limits are new).  A sentence on the OC curve and the weight page.
+//   Weights that vary too much for the method are named; until now such data gave a total below 0 g.  The refusals
+//   of the set-up form state the limits that hold.  A number that only looks like the limit it is held against gets
+//   more decimals.  The OC curve is kept in G2, so moving the red line draws one line, and a new n shows a quick
+//   curve first.  The binomial page's two curves grow one unit at a time, about ten times as fast.  A key without a
+//   job draws nothing, and nothing pressed during a form acts on the page behind it.
 // beta ver02 (20 Dec 2026): Round 95: THE NAME.  ExhibitLab is now DrugSampLab (Roger's decision, recorded in the
 //   BUS on 20 Dec 2026; Roger: "do the DrugSampLab rename now").  It was SeizureLab until beta 1d (4 Nov 2026) and
 //   ExhibitLab from then to beta ver01, and its version number goes on from theirs.  What changed: the name in the
@@ -336,6 +343,8 @@
 EXPORT EX_N, EX_NMIN, EX_P, EX_LB;
 EXPORT EX_PB, EX_TOT, EX_TLB;
 
+sz_Help();      // beta ver03: its text stands below, and every page calls it
+
 // ---- the set-up (sz_Setup) ----
 LOCAL szN, szC, szP0, szD, szA, szB;
 //  szN units seized, szC the confidence c, szP0 the claimed proportion,
@@ -367,6 +376,10 @@ LOCAL szBnH, szBnB, szBnM, szBnKey, szBaPr, szBaPo;
 LOCAL szBaY, szBaKey, szBaP, szBaL, szOcN, szOcK;
 LOCAL szOcS, szOcH, szOcB, szOcT, szOcM, szOcL;
 LOCAL szOcLf, szDgX;
+LOCAL szNew, szOcFl, szOcLn, szG2;
+//  beta ver03: szNew = 1 when the page has to be drawn again; szOcFl = 1 once
+//  the full OC curve is worked out; szOcLn ln(theta) per column; szG2 = 1 once
+//  G2 holds a picture.
 //  binomial page: szBnH, szBnB the two curves for n = 1..szBnM;
 //  Bayesian page: szBaPr, szBaPo the densities per column, szBaY the
 //  y-top, szBaP and szBaL the two probabilities; OC page: szOcK, szOcS
@@ -465,8 +478,9 @@ BEGIN
   szBaP := 0; szBaL := 0;
   szOcN := -1; szOcK := {0}; szOcS := {0}; szOcH := {0}; szOcB := {0};
   szOcT := 0.8; szOcM := 40; szOcL := 0; szOcLf := -1; szDgX := 0;
+  szNew := 1; szOcFl := 0; szOcLn := {0}; szG2 := 0;
   szWt := {}; szWn := 0; szWm := 0; szWs := 0; szWsrc := ""; szWok := 0;
-  szWr := {0, 0, 0, 0, 0, 0, 0, 0}; szStop := 0; szPrg := 0;
+  szWr := {0, 0, 0, 0, 0, 0, 0, 0, 0}; szStop := 0; szPrg := 0;
   szTbH9 := {0}; szTbY9 := {0}; szTbH5 := {0}; szTbY5 := {0}; szTbKey := "";
 END;
 
@@ -477,6 +491,14 @@ BEGIN
   LOCAL drT;
   drT := TICKS;
   REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// beta ver03: after a menu, a form or a message box.  Whatever is still
+// down or waiting belongs to the box, not to the page behind it.
+sz_Quiet()
+BEGIN
+  sz_Drain();
+  REPEAT UNTIL GETKEY == -1;
 END;
 
 // Drain, wait for a key OR a tap, drain.  Returns the key code, or -1
@@ -546,6 +568,15 @@ BEGIN
   RETURN "= " + sz_Cm(sz_F(psP, 4));
 END;
 
+// beta ver03: a probability beside the limit prR that it is held against.
+// Where four decimals would show the limit itself, it gets seven, so the
+// number and the sentence under it always agree.
+sz_PRef(prP, prR)
+BEGIN
+  IF ABS(prP - prR) < 0.00005 AND ABS(prP - prR) > 0.0000001 THEN RETURN "= " + sz_F(prP, 7); END;
+  RETURN sz_PStr(prP);
+END;
+
 // A least n as text: "none" when no n works, "stopped" after Esc.
 sz_NStr(nsV)
 BEGIN
@@ -557,6 +588,8 @@ END;
 // A weight with decimals that suit its size.
 sz_W(wfV)
 BEGIN
+  // beta ver03: a very small weight keeps three figures
+  IF wfV > 0 AND wfV < 0.01 THEN RETURN sz_F(wfV, MIN(9, 2 - FLOOR(LOG(wfV)))); END;
   IF ABS(wfV) < 1 THEN RETURN sz_Cm(sz_F(wfV, 4)); END;
   IF ABS(wfV) < 10 THEN RETURN sz_Cm(sz_F(wfV, 3)); END;
   IF ABS(wfV) < 1000 THEN RETURN sz_Cm(sz_F(wfV, 2)); END;
@@ -679,7 +712,7 @@ BEGIN
       // label before, it is left out
       xaX2 := MIN(xaX - 6, 316 - 6 * DIM(xaL));
       IF xaX2 - xaPx >= 7 * DIM(xaL) + 4 THEN
-        TEXTOUT_P(xaL, G1, xaX2, szPB + 3, 1, szGRAY, 40);
+        TEXTOUT_P(xaL, G1, xaX2, szPB + 3, 1, szGRAY, 64);
         xaPx := xaX2;
       END;
     END;
@@ -740,10 +773,12 @@ BEGIN
   hsL := MAX(hsLo, MAX(0, hsSam - (hsPop - hsPos)));
   hsH := MIN(hsHi, MIN(hsSam, hsPos));
   IF hsL > hsH THEN RETURN 0; END;
+  // beta ver03: every possible count is in the range: 1, not 0.99999999999
+  IF hsL == MAX(0, hsSam - (hsPop - hsPos)) AND hsH == MIN(hsSam, hsPos) THEN RETURN 1; END;
   hsM := FLOOR((hsSam + 1) * (hsPos + 1) / (hsPop + 2));
   hsA := MIN(MAX(hsM, hsL), hsH);
   hsLa := sz_LnC(hsPos, hsA) + sz_LnC(hsPop - hsPos, hsSam - hsA) - sz_LnC(hsPop, hsSam);
-  IF hsLa < -1100 THEN RETURN 0; END;
+  IF hsLa < -1100 THEN RETURN 1E-300; END;   // beta ver03: tiny, but not impossible
   hsT0 := EXP(hsLa);
   hsS := hsT0;
   // upwards from the largest term
@@ -829,7 +864,7 @@ BEGIN
     END;
   END;
   bbLa := sz_BBLp(bbM, bbAl, bbBe, bbA);
-  IF bbLa < -1100 THEN RETURN 0; END;
+  IF bbLa < -1100 THEN RETURN 1E-300; END;
   bbT0 := EXP(bbLa);
   bbS := bbT0;
   bbT := bbT0; bbY := bbA;
@@ -861,6 +896,7 @@ BEGIN
   LOCAL bsS, bsT, bsK;
   bsL := MAX(bsLo, 0); bsH := MIN(bsHi, bsSam);
   IF bsL > bsH THEN RETURN 0; END;
+  IF bsL == 0 AND bsH == bsSam THEN RETURN 1; END;
   IF bsP <= 0 THEN
     IF bsL == 0 THEN RETURN 1; END;
     RETURN 0;
@@ -872,7 +908,7 @@ BEGIN
   bsQ := 1 - bsP;
   bsA := MIN(MAX(MIN(FLOOR((bsSam + 1) * bsP), bsSam), bsL), bsH);
   bsLa := sz_LnC(bsSam, bsA) + bsA * LN(bsP) + (bsSam - bsA) * LN(bsQ);
-  IF bsLa < -1100 THEN RETURN 0; END;
+  IF bsLa < -1100 THEN RETURN 1E-300; END;
   bsT0 := EXP(bsLa);
   bsS := bsT0;
   bsT := bsT0; bsK := bsA;
@@ -1233,21 +1269,8 @@ BEGIN
      "0.1 to 100: 1 = uniform, 0.5 = Jeffreys", "0.1 to 100: 1 = uniform, 0.5 = Jeffreys"});
   IF suOK == 0 THEN RETURN 0; END;
   suMsg := "";
-  suN := ROUND(suN, 0);
-  IF suN < 1 OR suN > 10000 THEN
+  IF suN < 1 OR suN > 10000 OR FP(suN) <> 0 THEN
     MSGBOX("N must be a whole number from 1 to 10,000.  Nothing was changed.");
-    RETURN 0;
-  END;
-  IF suC <= 0 OR suC >= 1 THEN
-    MSGBOX("c must be strictly between 0 and 1 (0.95 is usual).  Nothing was changed.");
-    RETURN 0;
-  END;
-  IF suP <= 0 OR suP >= 1 THEN
-    MSGBOX(szPZ + " must be strictly between 0 and 1 (0.90 is usual).  Nothing was changed.");
-    RETURN 0;
-  END;
-  IF suPa <= 0 OR suPb <= 0 THEN
-    MSGBOX("The prior's a and b must be positive (1 and 1 = uniform).  Nothing was changed.");
     RETURN 0;
   END;
   // beta 1f (Round 10): a value outside its range is refused, not moved to the nearest end
@@ -1287,12 +1310,11 @@ BEGIN
     {"n tested:", "x positive:"},
     {"Units analyzed, 1 to N = " + sz_Cm(sz_I(szN)), "Of those, how many held the drug, 0 to n"});
   IF obOK == 0 THEN RETURN 0; END;
-  obN := ROUND(obN, 0); obX := ROUND(obX, 0);
-  IF obN < 1 OR obN > szN THEN
+  IF obN < 1 OR obN > szN OR FP(obN) <> 0 THEN
     MSGBOX("n must be a whole number from 1 to N = " + sz_Cm(sz_I(szN)) + ".");
     RETURN 0;
   END;
-  IF obX < 0 OR obX > obN THEN
+  IF obX < 0 OR obX > obN OR FP(obX) <> 0 THEN
     MSGBOX("x must be a whole number from 0 to n = " + sz_Cm(sz_I(obN)) + ".");
     RETURN 0;
   END;
@@ -1319,13 +1341,13 @@ BEGIN
   TEXTOUT_P(szPZ + " = " + sz_G(szP0, 2) + " (K " + szGE + " " + szPZ + "N), c = " + sz_G(szC, 2) + ", " + szKZ + " = " + sz_Cm(sz_I(szK0)), G1, 6, 20, 1, #000000h, 308);
   TEXTOUT_P("Least n (0, 1, 2 negatives): " + sz_NStr(szHm(1)) + ", " + sz_NStr(szHm(2)) + ", " + sz_NStr(szHm(3)), G1, 6, 32, 1, szBLUE, 308);
   TEXTOUT_P("Tested n = " + sz_Cm(sz_I(szNt)) + ": x = " + sz_Cm(sz_I(hdX)) + " positive, " + sz_Cm(sz_I(szJ)) + " neg", G1, 6, 44, 1, #000000h, 308);
-  TEXTOUT_P("If K = " + szKZ + " = " + sz_Cm(sz_I(szK0)) + ": P(X " + szGE + " " + sz_Cm(sz_I(hdX)) + ") " + sz_PStr(szOP), G1, 6, 56, 1, szMAG, 308);
+  TEXTOUT_P("If K = " + szKZ + " = " + sz_Cm(sz_I(szK0)) + ": P(X " + szGE + " " + sz_Cm(sz_I(hdX)) + ") " + sz_PRef(szOP, 1 - szC), G1, 6, 56, 1, szMAG, 308);
   IF sz_Le(szOP, 1 - szC) == 1 THEN
     TEXTOUT_P(szLE + " 1 - c = " + sz_G(1 - szC, 2) + ": the claim is SUPPORTED", G1, 6, 68, 1, szGRN, 308);
   ELSE
     TEXTOUT_P("> 1 - c = " + sz_G(1 - szC, 2) + ": the claim is NOT supported", G1, 6, 68, 1, szRED, 308);
   END;
-  hdS := " K " + szGE + " " + sz_Cm(sz_I(szOLB)) + " (" + sz_Cm(sz_F(szOLB / szN * 100, 1)) + "%)";
+  hdS := " K " + szGE + " " + sz_Cm(sz_I(szOLB)) + " (" + sz_Cm(sz_F(szOLB / szN * 100, IFTE(szN > 1000, 2, 1))) + "%)";
   TEXTOUT_P(sz_Fit("Lower " + sz_G(szC * 100, 0) + "% confidence bound:" + hdS, "Lower " + sz_G(szC * 100, 0) + "% conf. bound:" + hdS), G1, 6, 80, 1, szORNG, 308);
   // ---- the bars: the window ends at n; it starts where the bars become
   // visible (1E-4 of the tallest), never after x, at most 200 bars ----
@@ -1390,7 +1412,7 @@ BEGIN
   LINE_P(G1, szPL, szPT, szPL, szPB, #000000h);
   LINE_P(G1, szPL, szPB, szPR, szPB, #000000h);
   TEXTOUT_P("P(X = k) if K = " + szKZ + ";  magenta = P(X " + szGE + " x)", G1, szPL + 4, szPT + 1, 1, szGRAY, 270);
-  hdLb := "+/- = n, Left/Right = x, Ent = menu";
+  hdLb := "+/" + CHAR(8722) + " = n, Left/Right = x, Enter = menu and help";
   sz_Show(hdLb, {"n -", "n +", "x -", "x +", "Min n", "Menu"});
 END;
 
@@ -1401,6 +1423,7 @@ BEGIN
   IF htY < szPT OR htY > szPB + 12 OR htX < szPL OR htX > szPR THEN RETURN; END;
   htI := IP((htX - szPL - 1) / szHyBw) + 1;
   IF htI < 1 OR htI > szHyNb THEN RETURN; END;
+  szNew := 1;
   htK := szHyK1 + htI - 1;
   szInfo := "k = " + sz_Cm(sz_I(htK)) + ": P(X = k) " + sz_PStr(szHyL(htI)) + ", P(X " + szGE + " k) " + sz_PStr(sz_HypS(szN, szK0, szNt, htK, szNt));
 END;
@@ -1431,12 +1454,12 @@ BEGIN
     "Back to the page",
     "Least n for these negatives",
     "Type the result: n and x",
+    "Help on this page",
     "Main menu"});
-  REPEAT hmK := GETKEY; UNTIL hmK == -1;
-  sz_Drain();
   IF hmI == 2 THEN sz_MinN(); END;
   IF hmI == 3 THEN hmK := sz_Observed(); END;
-  IF hmI == 4 THEN RETURN 0; END;
+  IF hmI == 4 THEN sz_Help(1); ELSE sz_Quiet(); END;
+  IF hmI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -1445,11 +1468,12 @@ BEGIN
   LOCAL hpK, hpM, hpM1, hpGo, hpSl, hpX;
   LOCAL hpY;
   szInfo := "";
-  hpGo := 1;
+  hpGo := 1; szNew := 1;
   REPEAT hpK := GETKEY; UNTIL hpK == -1;
   sz_Drain();
   WHILE hpGo == 1 DO
-    sz_HypDraw();
+    IF szNew == 1 THEN sz_HypDraw(); END;
+    szNew := 0;
     REPEAT
       hpK := GETKEY;
       hpM := MOUSE;
@@ -1460,16 +1484,18 @@ BEGIN
       sz_Drain();
       IF hpY >= 218 THEN
         hpSl := MIN(6, IP(hpX / 53.4) + 1);
+        szNew := 1;
         IF hpSl == 1 THEN sz_SetN(szNt - 1); END;
         IF hpSl == 2 THEN sz_SetN(szNt + 1); END;
         IF hpSl == 3 THEN sz_SetJ(szJ + 1); END;
         IF hpSl == 4 THEN sz_SetJ(szJ - 1); END;
-        IF hpSl == 5 THEN sz_MinN(); END;
+        IF hpSl == 5 THEN sz_MinN(); sz_Quiet(); END;
         IF hpSl == 6 THEN hpGo := sz_HypMenu(); END;
       ELSE
         sz_HypTap(hpX, hpY);
       END;
     ELSE
+      IF hpK == 45 OR hpK == 50 OR hpK == 7 OR hpK == 8 OR hpK == 2 OR hpK == 12 OR hpK == 30 THEN szNew := 1; END;
       IF hpK == 45 THEN sz_SetN(szNt - 1); END;
       IF hpK == 50 THEN sz_SetN(szNt + 1); END;
       IF hpK == 7 THEN sz_SetJ(szJ + 1); END;
@@ -1493,19 +1519,40 @@ END;
 // ------------------------------------------------------------
 
 // The two curves for n = 1 .. szBnM, once per set-up (cached by a key).
+// beta ver03: one unit at a time instead of a new sum for every n.  With
+// P(j) the probability of j negatives among n units, the next unit is a
+// negative with probability (F - j)/(N - n) (F = N - K0 units without the
+// drug; hypergeometric) or 1 - p0 (binomial), so
+//   P(j; n + 1) = P(j; n) (1 - that) + P(j - 1; n) (that, at j - 1).
+// Every term is positive.  bfH and bfB hold P(0) .. P(d).
 sz_BinFit()
 BEGIN
-  LOCAL bfKey, bfI, bfM;
+  LOCAL bfKey, bfI, bfM, bfJ, bfH, bfB;
+  LOCAL bfF, bfQ, bfSH, bfSB, bfN;
   bfKey := sz_I(szN) + "," + sz_G(szP0, 2) + "," + sz_G(szC, 2) + "," + sz_I(szD);
   IF bfKey == szBnKey THEN RETURN; END;
   bfM := MAX(szHmD, szBmD);
   bfM := MIN(150, MAX(20, CEILING(1.2 * bfM)));
+  IF szD > 5 THEN sz_Busy("Working out the curves ..."); END;
   szBnM := bfM;
   szBnH := MAKELIST(-1, bfI, 1, bfM);
   szBnB := MAKELIST(-1, bfI, 1, bfM);
+  bfH := MAKELIST(0, bfI, 1, szD + 1); bfH(1) := 1;
+  bfB := bfH; bfF := szN - szK0; bfQ := 1 - szP0;
   FOR bfI FROM 1 TO bfM DO
-    IF bfI <= szN THEN szBnH(bfI) := sz_HypS(szN, szK0, bfI, bfI - szD, bfI); END;
-    szBnB(bfI) := sz_BinS(bfI, 1 - szP0, 0, szD);
+    bfN := szN - bfI + 1;                 // units left before this one
+    bfSH := 0; bfSB := 0;
+    FOR bfJ FROM szD DOWNTO 0 DO
+      IF bfN > 0 THEN
+        bfH(bfJ + 1) := bfH(bfJ + 1) * MAX(0, bfN - MAX(0, bfF - bfJ)) / bfN;
+        IF bfJ > 0 THEN bfH(bfJ + 1) := bfH(bfJ + 1) + bfH(bfJ) * MAX(0, bfF - bfJ + 1) / bfN; END;
+      END;
+      bfB(bfJ + 1) := bfB(bfJ + 1) * szP0;
+      IF bfJ > 0 THEN bfB(bfJ + 1) := bfB(bfJ + 1) + bfB(bfJ) * bfQ; END;
+      bfSH := bfSH + bfH(bfJ + 1); bfSB := bfSB + bfB(bfJ + 1);
+    END;
+    IF bfN > 0 THEN szBnH(bfI) := MIN(1, bfSH); END;
+    szBnB(bfI) := MIN(1, bfSB);
   END;
   szBnKey := bfKey;
 END;
@@ -1523,7 +1570,7 @@ BEGIN
   TEXTOUT_P("Binomial (N " + szAR + " " + szINF + "): " + sz_NStr(szBm(1)) + ", " + sz_NStr(szBm(2)) + ", " + sz_NStr(szBm(3)), G1, 6, 56, 1, szBLUE, 308);
   bdPh := szOP;
   bdPb := sz_BinS(szNt, szP0, bdX, szNt);
-  TEXTOUT_P("Your n, x: hyper P " + sz_PStr(bdPh) + ", binom P " + sz_PStr(bdPb), G1, 6, 68, 1, #000000h, 308);
+  TEXTOUT_P("Your n, x: hyper P " + sz_PRef(bdPh, 1 - szC) + ", binom P " + sz_PRef(bdPb, 1 - szC), G1, 6, 68, 1, #000000h, 308);
   bdDf := szBmD - szHmD;
   IF szHmD < 0 OR szBmD < 0 THEN
     bdS := sz_Cm(sz_I(szD)) + " neg allowed: hyper n " + sz_NStr(szHmD) + ", binom n " + sz_NStr(szBmD);
@@ -1536,8 +1583,9 @@ BEGIN
   // ---- the plot: n across, P(at most d negatives) up ----
   // the y axis stops at about four times 1 - c, so the crossing at 1 - c
   // is easy to see; the curves start above it (cut off at the top)
-  szPL := 30; szPR := 312; szPT := 98; szPB := 170;
   bdTop := MIN(1, sz_Nice(4 * (1 - szC)));
+  // beta ver03: room for labels such as 0.0002
+  szPL := IFTE(bdTop < 0.02, 40, 30); szPR := 312; szPT := 98; szPB := 170;
   sz_YAxis(bdTop);
   sz_XAxis(0, szBnM, sz_Nice(szBnM / 6));
   // 1 - c, dotted red
@@ -1581,8 +1629,10 @@ BEGIN
   // the caption sits on a white box, over the curves' cut-off start
   RECT_P(G1, szPL + 98, szPT + 1, szPR - 2, szPT + 12, #FFFFFFh, #FFFFFFh);
   TEXTOUT_P("P(" + szLE + " " + sz_Cm(sz_I(szD)) + " neg), cut at " + sz_G(bdTop, 1), G1, szPL + 100, szPT + 1, 1, szGRAY, 180);
-  bdLg := "Up/Down = neg, Left/Right = N, Ent = menu";
-  sz_Show(bdLg, {"Neg -", "Neg +", "N / 10", "N " + szTMS + "10", "", "Menu"});
+    // beta ver03: the plot ends at n = 150
+  IF MIN(szHmD, szBmD) > szBnM THEN TEXTOUT_P("The least n lies far to the right of this plot.", G1, szPL + 30, szPT + 24, 1, szRED, 240); END;
+bdLg := "Up/Down = neg allowed, Left/Right = N, Enter = menu";
+  sz_Show(bdLg, {"Neg -", "Neg +", "N / 10", "N " + szTMS + "10", "Help", "Menu"});
 END;
 
 // A tap on the binomial plot: the two probabilities at that n.
@@ -1590,6 +1640,7 @@ sz_BinTap(btX, btY)
 BEGIN
   LOCAL btN, btH;
   IF btY < szPT OR btY > szPB OR btX < szPL OR btX > szPR THEN RETURN; END;
+  szNew := 1;
   btN := MIN(MAX(ROUND((btX - szPL) / (szPR - szPL) * szBnM, 0), 1), szBnM);
   btH := "(n > N)";
   IF szBnH(btN) >= 0 THEN btH := sz_PStr(szBnH(btN)); END;
@@ -1622,18 +1673,18 @@ END;
 
 sz_BinMenu()
 BEGIN
-  LOCAL bmI, bmK;
+  LOCAL bmI;
   bmI := 0;
   CHOOSE(bmI, "Binomial page", {
     "Back to the page",
     "N / 10",
     "N " + szTMS + " 10",
+    "Help on this page",
     "Main menu"});
-  REPEAT bmK := GETKEY; UNTIL bmK == -1;
-  sz_Drain();
   IF bmI == 2 THEN sz_ScaleN(0.1); END;
   IF bmI == 3 THEN sz_ScaleN(10); END;
-  IF bmI == 4 THEN RETURN 0; END;
+  IF bmI == 4 THEN sz_Help(4); ELSE sz_Quiet(); END;
+  IF bmI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -1642,11 +1693,12 @@ BEGIN
   LOCAL bpK, bpM, bpM1, bpGo, bpSl, bpX;
   LOCAL bpY;
   szInfo := "";
-  bpGo := 1;
+  bpGo := 1; szNew := 1;
   REPEAT bpK := GETKEY; UNTIL bpK == -1;
   sz_Drain();
   WHILE bpGo == 1 DO
-    sz_BinDraw();
+    IF szNew == 1 THEN sz_BinDraw(); END;
+    szNew := 0;
     REPEAT
       bpK := GETKEY;
       bpM := MOUSE;
@@ -1657,15 +1709,18 @@ BEGIN
       sz_Drain();
       IF bpY >= 218 THEN
         bpSl := MIN(6, IP(bpX / 53.4) + 1);
+        szNew := 1;
         IF bpSl == 1 THEN sz_SetD(szD - 1); END;
         IF bpSl == 2 THEN sz_SetD(szD + 1); END;
         IF bpSl == 3 THEN sz_ScaleN(0.1); END;
         IF bpSl == 4 THEN sz_ScaleN(10); END;
+        IF bpSl == 5 THEN sz_Help(4); END;
         IF bpSl == 6 THEN bpGo := sz_BinMenu(); END;
       ELSE
         sz_BinTap(bpX, bpY);
       END;
     ELSE
+      IF bpK == 12 OR bpK == 2 OR bpK == 7 OR bpK == 8 OR bpK == 30 THEN szNew := 1; END;
       IF bpK == 12 THEN sz_SetD(szD - 1); END;
       IF bpK == 2 THEN sz_SetD(szD + 1); END;
       IF bpK == 7 THEN sz_ScaleN(0.1); END;
@@ -1741,7 +1796,7 @@ BEGIN
   bdS := "posterior Beta(" + sz_G(szA + bdX, 0) + ", " + sz_G(szB + szJ, 0) + ")";
   bdS := sz_Fit("n = " + sz_Cm(sz_I(szNt)) + ", x = " + sz_Cm(sz_I(bdX)) + ": " + bdS, "P" + MID(bdS, 2));
   TEXTOUT_P(bdS, G1, 6, 20, 1, #000000h, 308);
-  TEXTOUT_P("P(at least " + sz_Cm(sz_I(szKr)) + " of " + sz_Cm(sz_I(szN)) + " drug | data) " + sz_PStr(szBaP), G1, 6, 32, 1, szMAG, 308);
+  TEXTOUT_P("P(at least " + sz_Cm(sz_I(szKr)) + " of " + sz_Cm(sz_I(szN)) + " drug | data) " + sz_PRef(szBaP, szC), G1, 6, 32, 1, szMAG, 308);
   IF sz_Ge(szBaP, szC) == 1 THEN
     TEXTOUT_P(szGE + " c = " + sz_G(szC, 2) + ": the claim is supported (Bayes)", G1, 6, 44, 1, szGRN, 308);
   ELSE
@@ -1752,8 +1807,13 @@ BEGIN
   // value side by side; ENFSI's Table 4 tabulates the second
   bdS := ": this N " + sz_NStr(szYm) + "; N " + szAR + " " + szINF + " " + sz_NStr(szYmL);
   TEXTOUT_P(sz_Fit("Least n, all +, P " + szGE + " " + sz_G(szC, 2) + bdS, "Least n" + bdS), G1, 6, 56, 1, szBLUE, 308);
-  TEXTOUT_P("Shaded: P(" + szTH + " " + szGE + " " + sz_G(szP0, 2) + ") if N were huge " + sz_PStr(szBaL), G1, 6, 68, 1, szGRN, 308);
-  TEXTOUT_P("ENFSI Table 4 takes N " + szAR + " " + szINF + " (it assumes N " + szGE + " 50)", G1, 6, 80, 1, szGRAY, 308);
+  TEXTOUT_P("Shaded, N huge: P(true proportion " + szTH + " " + szGE + " " + sz_G(szP0, 2) + ") " + sz_PStr(szBaL), G1, 6, 68, 1, szGRN, 308);
+  // beta ver03: a strong prior can meet c with no unit tested
+  IF szYm == 0 OR szYmL == 0 THEN
+    TEXTOUT_P("Least n 0: the prior alone reaches c, before any test.", G1, 6, 80, 1, szRED, 308);
+  ELSE
+    TEXTOUT_P("Prior = what you held likely before testing; posterior = after.", G1, 6, 80, 1, szGRAY, 308);
+  END;
   // ---- the plot ----
   bdW := szPR - szPL;
   sz_YAxis(szBaY);
@@ -1788,7 +1848,7 @@ BEGIN
   bdS := "gray = prior, magenta = posterior";
   IF bdClip == 1 THEN bdS := bdS + " (cut)"; END;
   TEXTOUT_P(bdS, G1, szPL + 4, szPT + 1, 1, szGRAY, 270);
-  sz_Show("+/- = n, Left/Right = x, Ent = menu", {"n -", "n +", "x -", "x +", "Prior", "Menu"});
+  sz_Show("+/" + CHAR(8722) + " = n, Left/Right = x, Enter = menu and help", {"n -", "n +", "x -", "x +", "Prior", "Menu"});
 END;
 
 // A tap on the densities: theta there, both densities.
@@ -1796,6 +1856,7 @@ sz_BayTap(byX, byY)
 BEGIN
   LOCAL byI, byW;
   IF byY < szPT OR byY > szPB + 12 OR byX < szPL OR byX > szPR THEN RETURN; END;
+  szNew := 1;
   byW := szPR - szPL;
   byI := MIN(MAX(IP(byX - szPL), 1), byW);
   szInfo := szTH + " = " + sz_Cm(sz_F((byI - 0.5) / byW, 3)) + ": prior " + sz_Cm(sz_F(szBaPr(byI), 2)) + ", posterior " + sz_Cm(sz_F(szBaPo(byI), 2));
@@ -1819,16 +1880,16 @@ END;
 
 sz_BayMenu()
 BEGIN
-  LOCAL ymI, ymK;
+  LOCAL ymI;
   ymI := 0;
   CHOOSE(ymI, "Bayesian page", {
     "Back to the page",
     "Next prior: uniform, Jeffreys",
+    "Help on this page",
     "Main menu"});
-  REPEAT ymK := GETKEY; UNTIL ymK == -1;
-  sz_Drain();
   IF ymI == 2 THEN sz_PrNext(); END;
-  IF ymI == 3 THEN RETURN 0; END;
+  IF ymI == 3 THEN sz_Help(3); ELSE sz_Quiet(); END;
+  IF ymI == 4 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -1837,11 +1898,12 @@ BEGIN
   LOCAL byK, byM, byM1, byGo, bySl, byX;
   LOCAL byY;
   szInfo := "";
-  byGo := 1;
+  byGo := 1; szNew := 1;
   REPEAT byK := GETKEY; UNTIL byK == -1;
   sz_Drain();
   WHILE byGo == 1 DO
-    sz_BayDraw();
+    IF szNew == 1 THEN sz_BayDraw(); END;
+    szNew := 0;
     REPEAT
       byK := GETKEY;
       byM := MOUSE;
@@ -1852,6 +1914,7 @@ BEGIN
       sz_Drain();
       IF byY >= 218 THEN
         bySl := MIN(6, IP(byX / 53.4) + 1);
+        szNew := 1;
         IF bySl == 1 THEN sz_SetN(szNt - 1); END;
         IF bySl == 2 THEN sz_SetN(szNt + 1); END;
         IF bySl == 3 THEN sz_SetJ(szJ + 1); END;
@@ -1862,6 +1925,7 @@ BEGIN
         sz_BayTap(byX, byY);
       END;
     ELSE
+      IF byK == 45 OR byK == 50 OR byK == 7 OR byK == 8 OR byK == 30 THEN szNew := 1; END;
       IF byK == 45 THEN sz_SetN(szNt - 1); END;
       IF byK == 50 THEN sz_SetN(szNt + 1); END;
       IF byK == 7 THEN sz_SetJ(szJ + 1); END;
@@ -1903,6 +1967,7 @@ BEGIN
   ofW := szPR - szPL;
   szOcK := MAKELIST(0, ofI, 1, ofW);
   szOcS := MAKELIST(0, ofI, 1, ofW);
+  szOcLn := MAKELIST(0, ofI, 1, ofW);
   ofLast := -1; ofV := 0;
   FOR ofI FROM 1 TO ofW DO
     // + 1E-9: theta N can land a hair below a whole number in binary
@@ -1910,6 +1975,7 @@ BEGIN
     // the Prime's decimals do not need it, and it moves nothing else
     ofK := FLOOR(sz_OCTh(ofI, ofW) * szN + 0.000000001);
     szOcK(ofI) := ofK;
+    szOcLn(ofI) := LN(sz_OCTh(ofI, ofW));
     IF ofK <> ofLast THEN ofV := sz_LnG(ofK + 1); ofLast := ofK; END;
     szOcS(ofI) := ofV;
   END;
@@ -1957,11 +2023,11 @@ BEGIN
     END;
     szOcH(ocI) := MIN(ocS, 1);
     IF ocStp == 1 THEN
-      ocTh := sz_OCTh(ocI, ocW); ocQ := 1 - ocTh;
-      ocLh := ocNn * LN(ocTh);
+      ocLh := ocNn * szOcLn(ocI);
       ocB := 0;
       IF ocLh > -700 THEN
         ocT := EXP(ocLh); ocB := ocT;
+        IF ocD > 0 THEN ocTh := sz_OCTh(ocI, ocW); ocQ := 1 - ocTh; END;
         FOR ocJ FROM 1 TO MIN(ocD, ocNn) DO
           ocT := ocT * (ocNn - ocJ + 1) / ocJ * ocQ / ocTh;
           ocB := ocB + ocT;
@@ -1971,6 +2037,7 @@ BEGIN
     END;
     IF ocI < ocW AND ocI + ocStp > ocW THEN ocI := ocW; ELSE ocI := ocI + ocStp; END;
   END;
+  szOcFl := IFTE(ocStp == 1, 1, 0);
 END;
 
 // The slider's top n: room for twice the least n, at least 40, at most N.
@@ -1989,41 +2056,61 @@ BEGIN
   RETURN szPL + IP((oxT - szOcL) / (1 - szOcL) * (szPR - szPL) + 0.5);
 END;
 
-sz_OCDraw(odDrag)
+// The left end of the zoomed axis: 0 when p0 is too near 0 to zoom.
+sz_ZmL()
+BEGIN
+  RETURN MAX(0, FLOOR((szP0 - 0.2) * 10 + 0.000000001) / 10);
+END;
+
+// beta ver03: the zoom key says what it will do, and is empty without a job.
+sz_ZmKey()
+BEGIN
+  IF szOcL > 0 THEN RETURN "All"; END;
+  IF sz_ZmL() == 0 THEN RETURN ""; END;
+  RETURN "Zoom";
+END;
+
+// beta ver03: everything but the red line and the text under the plot, kept
+// in G2.  A move of the red line then draws one line, not both curves.
+sz_OCPic()
 BEGIN
   LOCAL odI, odW, odV, odB, odPx, odPy;
-  LOCAL odLy, odLb, odY1, odKx, odK, odP;
-  LOCAL odX, odW0, odSx;
+  LOCAL odLy, odLb, odY1, odSx, odBy, odL;
   odW := szPR - szPL;
   sz_Frame("OC curve: N = " + sz_Cm(sz_I(szN)) + ", n = " + sz_Cm(sz_I(szNt)) + ", " + szLE + " " + sz_Cm(sz_I(szD)) + " neg");
-  // ---- the n slider: track 30..300 at y 28, knob red, least n green ----
   TEXTOUT_P("n", G1, 8, 21, 2, #000000h, 20);
-  RECT_P(G1, 30, 27, 300, 29, szGRAY, szGRAY);
+  RECT_P(G1, 30, 27, 280, 29, szGRAY, szGRAY);
   IF szHmD > 0 AND szHmD <= szOcM THEN
-    odSx := 30 + IP((szHmD - 1) / MAX(1, szOcM - 1) * 270 + 0.5);
+    odSx := 30 + IP((szHmD - 1) / MAX(1, szOcM - 1) * 250 + 0.5);
     LINE_P(G1, odSx, 22, odSx, 34, szGRN);
   END;
-  odSx := 30 + IP((szNt - 1) / MAX(1, szOcM - 1) * 270 + 0.5);
+  odSx := 30 + IP((szNt - 1) / MAX(1, szOcM - 1) * 250 + 0.5);
   RECT_P(G1, odSx - 3, 21, odSx + 3, 35, szRED, szRED);
-  TEXTOUT_P(sz_Cm(sz_I(szOcM)), G1, 302, 23, 1, szGRAY, 18);
-  // ---- the curves: shading under the magenta curve, red where the
-  // claim is false (K <= K0), green where it is true ----
+  TEXTOUT_P(sz_Cm(sz_I(szOcM)), G1, 286, 23, 1, szGRAY, 34);
+  TEXTOUT_P("How often this plan supports the claim, for each true", G1, 6, 38, 1, #000000h, 308);
+  TEXTOUT_P("proportion " + szTH + " of drug units (it should be rare left of " + szPZ + "):", G1, 6, 50, 1, #000000h, 308);
   sz_YAxis(1);
   sz_XAxis(szOcL, 1, sz_Nice((1 - szOcL) / 5));
-  odV := 0; odB := 0;
+  odV := 0; odB := 0; odLy := -1; odLb := -1; odBy := 0; odL := 0;
+  IF szOcFl == 1 THEN odL := 1; END;
   FOR odI FROM 1 TO odW DO
-    IF szOcH(odI) >= 0 THEN odV := szOcH(odI); END;
     odPx := szPL + odI;
-    odPy := szPB - IP(odV * (szPB - szPT) + 0.5);
-    IF odPy < szPB THEN
-      IF szOcK(odI) <= szK0 THEN
-        LINE_P(G1, odPx, szPB - 1, odPx, odPy, szWRNG);
-      ELSE
-        LINE_P(G1, odPx, szPB - 1, odPx, odPy, szLGRN);
-      END;
+    IF szOcH(odI) >= 0 THEN
+      odV := szOcH(odI);
+      odPy := szPB - IP(odV * (szPB - szPT) + 0.5);
+    END;
+    IF odPy < szPB THEN LINE_P(G1, odPx, szPB - 1, odPx, odPy, IFTE(szOcK(odI) <= szK0, szWRNG, szLGRN)); END;
+    IF odLy >= 0 THEN
+      LINE_P(G1, odPx - 1, odLy, odPx, odPy, szMAG);
+      LINE_P(G1, odPx - 1, odLy - 1, odPx, odPy - 1, szMAG);
+    END;
+    odLy := odPy;
+    IF odL == 1 THEN
+      odBy := szPB - IP(szOcB(odI) * (szPB - szPT) + 0.5);
+      IF odLb >= 0 THEN LINE_P(G1, odPx - 1, odLb, odPx, odBy, szBLUE); END;
+      odLb := odBy;
     END;
   END;
-  // 1 - c (dotted grey) and p0 (dotted red)
   odY1 := szPB - IP((1 - szC) * (szPB - szPT) + 0.5);
   sz_DotH(szPL, szPR, odY1, szGRAY);
   TEXTOUT_P("1 - c", G1, szPL + 3, odY1 - 11, 1, szGRAY, 36);
@@ -2034,56 +2121,33 @@ BEGIN
   ELSE
     TEXTOUT_P(szPZ, G1, odPx + 3, szPT + 13, 1, szRED, 20);
   END;
-  // binomial (blue, thin; not while a finger drags n), then the
-  // hypergeometric (magenta, thick)
-  odLy := -1; odLb := -1; odV := 0; odB := 0;
-  IF szOcB(1) >= 0 THEN
-    FOR odI FROM 1 TO odW DO
-      odPx := szPL + odI;
-      IF szOcB(odI) >= 0 THEN odB := szOcB(odI); END;
-      odPy := szPB - IP(odB * (szPB - szPT) + 0.5);
-      IF odLb >= 0 THEN LINE_P(G1, odPx - 1, odLb, odPx, odPy, szBLUE); END;
-      odLb := odPy;
-    END;
-  END;
-  FOR odI FROM 1 TO odW DO
-    odPx := szPL + odI;
-    IF szOcH(odI) >= 0 THEN odV := szOcH(odI); END;
-    odPy := szPB - IP(odV * (szPB - szPT) + 0.5);
-    IF odLy >= 0 THEN
-      LINE_P(G1, odPx - 1, odLy, odPx, odPy, szMAG);
-      LINE_P(G1, odPx - 1, odLy - 1, odPx, odPy - 1, szMAG);
-    END;
-    odLy := odPy;
-  END;
-  // the true proportion (red line) and its reading
-  odX := sz_OCX(szOcT);
-  LINE_P(G1, odX, szPT, odX, szPB, szRED);
-  odK := FLOOR(szOcT * szN + 0.000000001);
-  IF szOcT >= 1 THEN odK := szN; END;
-  odP := sz_HypS(szN, odK, szNt, szNt - szD, szNt);
   LINE_P(G1, szPL, szPT, szPL, szPB, #000000h);
   LINE_P(G1, szPL, szPB, szPR, szPB, #000000h);
-  // beta 1a: the worst false case sits in the plot's corner, so the key
-  // legend can have the line at y 192 (second review, item 9)
-  odW0 := sz_HypS(szN, szK0, szNt, szNt - szD, szNt);
-  TEXTOUT_P("Worst false claim, " + szKZ + " = " + sz_Cm(sz_I(szK0)) + ": P " + sz_PStr(odW0), G1, szPL + 4, szPT + 1, 1, szMAG, 270);
-  odKx := " = " + sz_Cm(sz_F(szOcT, 3)) + " (K = " + sz_Cm(sz_I(odK)) + "): P(support) " + sz_PStr(odP);
-  odKx := sz_Fit("true " + szTH + odKx, szTH + odKx);
-  IF odK <= szK0 THEN
-    TEXTOUT_P(odKx, G1, 6, 180, 1, szRED, 308);
-  ELSE
-    TEXTOUT_P(odKx, G1, 6, 180, 1, szGRN, 308);
-  END;
-  IF odDrag == 1 THEN szInfo := "(every 4th column, no binomial, while dragging)"; END;
-  sz_Show("+/- = n, Left/Right = " + szTH + ", Up/Down = neg", {"n -", "n +", "Neg -", "Neg +", "Zoom", "Menu"});
+  odV := sz_HypS(szN, szK0, szNt, szNt - szD, szNt);
+  TEXTOUT_P("Worst false claim, " + szKZ + " = " + sz_Cm(sz_I(szK0)) + ": P " + sz_PRef(odV, 1 - szC), G1, szPL + 4, szPT + 1, 1, szMAG, 270);
+  IF szG2 == 0 THEN DIMGROB_P(G2, 320, 240, #FFFFFFh); szG2 := 1; END;
+  BLIT_P(G2, 0, 0, G1);
+END;
+
+// The red line at theta = szOcT, what happens there, and the footer.
+sz_OCDraw()
+BEGIN
+  LOCAL ocX, ocK, ocP, ocF, ocT;
+  BLIT_P(G1, 0, 0, G2);
+  ocX := sz_OCX(szOcT);
+  LINE_P(G1, ocX, szPT, ocX, szPB, szRED);
+  ocK := FLOOR(szOcT * szN + 0.000000001);
+  IF szOcT >= 1 THEN ocK := szN; END;
+  ocP := sz_HypS(szN, ocK, szNt, szNt - szD, szNt);
+  ocF := IFTE(ocK <= szK0, 1, 0);
+  ocT := szTH + " = " + sz_F(szOcT, 3) + ", K = " + sz_Cm(sz_I(ocK)) + ": the claim is ";
+  IF ocF == 1 THEN ocT := ocT + "false"; ELSE ocT := ocT + "true"; END;
+  TEXTOUT_P(ocT + "; supported with P " + sz_PStr(ocP), G1, 6, 180, 1, IFTE(ocF == 1, szRED, szGRN), 310);
+  IF szOcFl == 0 THEN szInfo := "A quick curve first; the full one follows."; END;
+  sz_Show("+/" + CHAR(8722) + " = n, Left/Right = " + szTH + ", Up/Down = neg, Enter = menu", {"n -", "n +", "Neg -", "Neg +", sz_ZmKey(), "Menu"});
   szInfo := "";
 END;
 
-// One step of a finger drag: 1 while the finger is still down on the
-// screen (its x in szDgX), 0 when it lifted, when any key is pressed, or
-// when the reading is off the screen (a stuck or phantom touch; PrimeSUD
-// once read (2147483647, 0)).  A key that ended the drag is drained.
 sz_DragOn()
 BEGIN
   LOCAL dkK, dkM, dkM1;
@@ -2101,35 +2165,42 @@ BEGIN
 END;
 
 // A new n for the OC page (the curve is recomputed at once).
+// beta ver03: the quick curve (every 4th column) at once; the page works out
+// the full one as soon as no key or finger is waiting.
+sz_OCQuick()
+BEGIN
+  sz_OCTop();
+  sz_OCCurve(4);
+  sz_OCPic();
+END;
+
 sz_OCSetN(onV)
 BEGIN
   sz_SetN(onV);
-  sz_OCTop();
-  sz_OCCurve(1);
+  sz_OCQuick();
 END;
 
 // A new number of negatives allowed (the least n and the curve follow).
 sz_OCSetD(odV)
 BEGIN
   sz_SetD(odV);
-  sz_OCTop();
-  sz_OCCurve(1);
+  sz_OCQuick();
 END;
 
 // Zoom: the whole axis, or from a round tenth 0.2 to 0.3 below p0.
 sz_OCZoom()
 BEGIN
-  IF szOcL > 0 THEN
-    szOcL := 0;
-  ELSE
-    szOcL := MAX(0, FLOOR((szP0 - 0.2) * 10) / 10);
+  IF szOcL == 0 AND sz_ZmL() == 0 THEN
+    MSGBOX(szPZ + " = " + sz_G(szP0, 2) + " is too near 0 to zoom in on: the axis already starts at 0.");
+    RETURN;
   END;
+  szOcL := IFTE(szOcL > 0, 0, sz_ZmL());
   szOcT := MAX(szOcT, szOcL);
+  sz_Busy("Computing ...");
   sz_OCFit();
-  sz_OCCurve(1);
+  sz_OCQuick();
 END;
 
-// "Least n" on the OC page.
 sz_OCMinN()
 BEGIN
   IF szHmD > 0 THEN
@@ -2141,18 +2212,18 @@ END;
 
 sz_OCMenu()
 BEGIN
-  LOCAL omI, omK;
+  LOCAL omI;
   omI := 0;
   CHOOSE(omI, "OC curve page", {
     "Back to the page",
     "Least n for these negatives",
     "Zoom: near " + szPZ + " or all",
+    "Help on this page",
     "Main menu"});
-  REPEAT omK := GETKEY; UNTIL omK == -1;
-  sz_Drain();
   IF omI == 2 THEN sz_OCMinN(); END;
   IF omI == 3 THEN sz_OCZoom(); END;
-  IF omI == 4 THEN RETURN 0; END;
+  IF omI == 4 THEN sz_Help(5); ELSE sz_Quiet(); END;
+  IF omI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -2160,34 +2231,40 @@ sz_OCPage()
 BEGIN
   LOCAL ocK, ocM, ocM1, ocGo, ocSl, ocX;
   LOCAL ocY, ocNw, ocDg;
-  szPL := 30; szPR := 312; szPT := 44; szPB := 164;
+  szPL := 30; szPR := 312; szPT := 64; szPB := 164;
+  // beta ver03: a zoom that the new p0 has no room for starts again at 0
+  IF szOcL > 0 AND szOcL <> sz_ZmL() THEN szOcL := sz_ZmL(); END;
   IF szOcN <> szN OR szOcLf <> szOcL THEN
     sz_Busy("Computing ...");
     sz_OCFit();
   END;
-  sz_OCTop();
-  sz_OCCurve(1);
   szOcT := MIN(MAX(ROUND(szP0 - 0.1, 2), MAX(0.01, szOcL)), 0.99);
-  ocGo := 1;
+  sz_OCQuick();
+  ocGo := 1; szNew := 1;
   REPEAT ocK := GETKEY; UNTIL ocK == -1;
   sz_Drain();
   WHILE ocGo == 1 DO
-    sz_OCDraw(0);
+    IF szNew == 1 THEN sz_OCDraw(); END;
+    szNew := 0;
     REPEAT
       ocK := GETKEY;
       ocM := MOUSE;
       ocM1 := ocM(1);
+      IF szOcFl == 0 AND ocK == -1 AND SIZE(ocM1) == 0 THEN
+        sz_OCCurve(1); sz_OCPic(); sz_OCDraw();
+      END;
     UNTIL ocK > -1 OR SIZE(ocM1) > 0;
     IF SIZE(ocM1) > 0 THEN
       ocX := ocM1(1) + 0.0; ocY := ocM1(2) + 0.0;
       IF ocY >= 218 THEN
         sz_Drain();
         ocSl := MIN(6, IP(ocX / 53.4) + 1);
+        szNew := 1;
         IF ocSl == 1 THEN sz_OCSetN(szNt - 1); END;
         IF ocSl == 2 THEN sz_OCSetN(szNt + 1); END;
         IF ocSl == 3 THEN sz_OCSetD(szD - 1); END;
         IF ocSl == 4 THEN sz_OCSetD(szD + 1); END;
-        IF ocSl == 5 THEN sz_OCZoom(); END;
+        IF ocSl == 5 AND sz_ZmKey() <> "" THEN sz_OCZoom(); sz_Quiet(); END;
         IF ocSl == 6 THEN ocGo := sz_OCMenu(); END;
       ELSE
         IF ocY < 40 THEN
@@ -2199,18 +2276,18 @@ BEGIN
           // changes ----
           ocDg := 1;
           WHILE ocDg == 1 DO
-            ocNw := 1 + ROUND((MIN(MAX(ocX, 30), 300) - 30) / 270 * (szOcM - 1), 0);
+            ocNw := 1 + ROUND((MIN(MAX(ocX, 30), 280) - 30) / 250 * (szOcM - 1), 0);
             IF ocNw <> szNt THEN
               szNt := MIN(MAX(ocNw, 1), szN);
               szJ := MIN(szJ, szNt);
               sz_OCCurve(4);
-              sz_OCDraw(1);
+              sz_OCPic(); sz_OCDraw();
             END;
             ocDg := sz_DragOn();
             IF ocDg == 1 THEN ocX := szDgX; END;
           END;
           sz_Drain();
-          sz_OCSetN(szNt);
+          sz_SetN(szNt); szNew := 1;
         ELSE
           IF ocY >= szPT AND ocY <= szPB + 12 AND ocX >= szPL AND ocX <= szPR THEN
             // ---- drag the true proportion: nothing is recomputed; the
@@ -2218,7 +2295,7 @@ BEGIN
             ocDg := 1; ocNw := -1;
             WHILE ocDg == 1 DO
               szOcT := szOcL + MIN(MAX((ocX - szPL) / (szPR - szPL), 0), 1) * (1 - szOcL);
-              IF szOcT <> ocNw THEN sz_OCDraw(0); ocNw := szOcT; END;
+              IF szOcT <> ocNw THEN sz_OCDraw(); ocNw := szOcT; END;
               ocDg := sz_DragOn();
               IF ocDg == 1 THEN ocX := szDgX; END;
             END;
@@ -2227,6 +2304,7 @@ BEGIN
         END;
       END;
     ELSE
+      IF ocK == 45 OR ocK == 50 OR ocK == 7 OR ocK == 8 OR ocK == 2 OR ocK == 12 OR ocK == 30 THEN szNew := 1; END;
       IF ocK == 45 THEN sz_OCSetN(szNt - 1); END;
       IF ocK == 50 THEN sz_OCSetN(szNt + 1); END;
       IF ocK == 7 THEN szOcT := MAX(szOcL, ROUND(szOcT - 0.01, 2)); END;
@@ -2276,9 +2354,15 @@ BEGIN
   wcSE := szN * szWs / szWn^0.5 * wcF;
   wcT2 := -STUDENT_ICDF(szWn - 1, (1 - szC) / 2);
   wcT1 := -STUDENT_ICDF(szWn - 1, 1 - szC);
-  szWr := {wcT, wcSE, wcT2, wcT - wcT2 * wcSE, wcT + wcT2 * wcSE, wcT1, wcT - wcT1 * wcSE, wcF};
+  szWr := {wcT, wcSE, wcT2, wcT - wcT2 * wcSE, wcT + wcT2 * wcSE, wcT1, wcT - wcT1 * wcSE, wcF, 0};
   EX_TOT := wcT;
   EX_TLB := wcT - wcT1 * wcSE;
+  // beta ver03: the total is at least what was weighed.  A limit below that
+  // (it can even be below 0) says that the weights vary too much for this
+  // method; szWr(9) = 0 fine, 1 the interval starts below it, 2 the bound too
+  wcF := szWn * szWm * (1 - 0.000000001);
+  szWr(9) := IFTE(szWr(7) < wcF, 2, IFTE(szWr(4) < wcF, 1, 0));
+  IF szWr(9) == 2 THEN EX_TLB := szWn * szWm; END;
 END;
 
 // Load the weights: 1 = list D1, 2 = a typed summary, 3 = the example.
@@ -2315,13 +2399,12 @@ BEGIN
       {"n weighed:", szXB + " (g):", "s (g):"},
       {"How many units were weighed, 2 to N", "Mean net weight, grams, at most 10,000", "SD, divisor (n - 1), grams, 0 to 1,000"});
     IF wlOK == 0 THEN RETURN 0; END;
-    wlN := ROUND(wlN, 0);
-    IF wlN < 2 OR wlN > szN THEN
+    IF wlN < 2 OR wlN > szN OR FP(wlN) <> 0 THEN
       MSGBOX("n must be a whole number from 2 to N = " + sz_Cm(sz_I(szN)) + ".");
       RETURN 0;
     END;
-    IF wlM <= 0 OR wlS < 0 OR wlM > 10000 OR wlS > 1000 THEN
-      MSGBOX("The mean must be above 0 and at most 10,000 g, and the SD from 0 to 1,000 g.");
+    IF wlM < 0.000001 OR wlS < 0 OR wlM > 10000 OR wlS > 1000 THEN
+      MSGBOX("The mean must be from 0.000001 to 10,000 g, and the SD from 0 to 1,000 g.");
       RETURN 0;
     END;
     szWt := {}; szWn := wlN; szWm := wlM; szWs := wlS; szWsrc := "typed summary";
@@ -2354,13 +2437,17 @@ BEGIN
   sz_Frame("Total net weight: N = " + sz_Cm(sz_I(szN)) + " units");
   TEXTOUT_P("n = " + sz_Cm(sz_I(szWn)) + " weighed (" + szWsrc + ")", G1, 6, 20, 1, #000000h, 308);
   TEXTOUT_P(szXB + " = " + sz_W(szWm) + " g, s = " + sz_W(szWs) + " g per unit", G1, 6, 32, 1, szBLUE, 308);
-  TEXTOUT_P("Total = N" + szXB + " = " + sz_W(wdR(1)) + " g, SE = " + sz_W(wdR(2)) + " g", G1, 6, 44, 1, szMAG, 308);
+  TEXTOUT_P("Total = N" + szXB + " = " + sz_W(wdR(1)) + " g, standard error SE = " + sz_W(wdR(2)) + " g", G1, 6, 44, 1, szMAG, 308);
   TEXTOUT_P("SE = N s/" + szRT + "n " + szTMS + " " + szRT + "((N - n)/N), t df = " + sz_Cm(sz_I(szWn - 1)), G1, 6, 56, 1, szGRAY, 308);
   wdC := sz_G(szC * 100, 0) + "% CI: " + sz_W(wdR(4)) + " to " + sz_W(wdR(5)) + " g";
-  TEXTOUT_P(sz_Fit(wdC + " (" + szPM + " " + sz_W(wdR(3) * wdR(2)) + ")", wdC), G1, 6, 68, 1, szORNG, 308);
-  wdC := "lower bound: total " + szGE + " " + sz_W(wdR(7)) + " g";
-  TEXTOUT_P(sz_Fit("One-sided " + sz_G(szC * 100, 0) + "% " + wdC, sz_G(szC * 100, 0) + "% " + wdC), G1, 6, 80, 1, szRED, 308);
-  // ---- the dot plot of the weights (y 98..128) ----
+  // beta ver03: never a total below what was weighed
+  IF wdR(9) == 1 THEN wdC := sz_G(szC * 100, 0) + "% CI: " + sz_W(szWn * szWm) + " g (all that was weighed) to " + sz_W(wdR(5)) + " g"; END;
+  IF wdR(9) == 2 THEN wdC := "These weights vary too much for this method: weigh more units."; END;
+  IF wdR(9) == 0 THEN wdC := sz_Fit(wdC + " (" + szPM + " " + sz_W(wdR(3) * wdR(2)) + ")", wdC); END;
+  TEXTOUT_P(wdC, G1, 6, 68, 1, szORNG, 308);
+  wdC := "At " + sz_G(szC * 100, 0) + "% confidence the total is at least " + sz_W(wdR(7)) + " g.";
+  IF wdR(9) == 2 THEN wdC := "All you can say: at least the " + sz_W(szWn * szWm) + " g that you weighed."; END;
+  TEXTOUT_P(wdC, G1, 6, 80, 1, szRED, 308);
   szPL := 30; szPR := 300;
   IF SIZE(szWt) >= 2 THEN
     wdLo := sz_LMin(szWt); wdHi := MAX(szWt);
@@ -2388,26 +2475,28 @@ BEGIN
     TEXTOUT_P("(a typed summary: no dots to plot)", G1, 30, 106, 1, szGRAY, 270);
   END;
   // ---- the total: CI bar, estimate, lower bound (y 148..176) ----
-  wdLo := wdR(4); wdHi := wdR(5);
-  IF wdHi - wdLo <= 0 THEN wdLo := wdR(1) * 0.99; wdHi := wdR(1) * 1.01; END;
-  wdA := wdLo - 0.25 * (wdHi - wdLo); wdZ := wdHi + 0.25 * (wdHi - wdLo);
-  wdS := sz_Nice((wdZ - wdA) / 4);
-  wdA := FLOOR(wdA / wdS) * wdS; wdZ := CEILING(wdZ / wdS) * wdS;
-  szPT := 148; szPB := 170;
-  sz_XAxis(wdA, wdZ, wdS);
-  LINE_P(G1, szPL, szPB, szPR, szPB, #000000h);
-  wdC := "N" + szXB;
-  TEXTOUT_P(wdC, G1, 2, szPT + 2, 1, szGRAY, 28);
-  wdX := szPL + IP((wdR(4) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
-  wdPx := szPL + IP((wdR(5) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
-  RECT_P(G1, wdX, szPT + 6, MAX(wdPx, wdX + 1), szPT + 14, szORNG, szLORN);
-  wdX := szPL + IP((wdR(1) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
-  LINE_P(G1, wdX, szPT + 2, wdX, szPB, szGRN);
-  wdX := szPL + IP((wdR(7) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
-  LINE_P(G1, wdX, szPT - 6, wdX, szPB, szRED);
-  LINE_P(G1, wdX + 1, szPT - 6, wdX + 1, szPB, szRED);
-  TEXTOUT_P(szGE + " " + szAR, G1, wdX + 4, szPT - 7, 1, szRED, 30);
-  sz_Show("orange = CI, red = bound, Ent = menu", {"D1", "Type", "Example", "", "", "Menu"});
+  IF wdR(9) < 2 THEN
+    wdLo := MAX(wdR(4), IFTE(wdR(9) == 1, szWn * szWm, wdR(4))); wdHi := wdR(5);
+    IF wdHi - wdLo <= 0 THEN wdLo := wdR(1) * 0.99; wdHi := wdR(1) * 1.01; END;
+    wdA := wdLo - 0.25 * (wdHi - wdLo); wdZ := wdHi + 0.25 * (wdHi - wdLo);
+    wdS := sz_Nice((wdZ - wdA) / 4);
+    wdA := MAX(0, FLOOR(wdA / wdS) * wdS); wdZ := CEILING(wdZ / wdS) * wdS;
+    szPT := 148; szPB := 170;
+    sz_XAxis(wdA, wdZ, wdS);
+    LINE_P(G1, szPL, szPB, szPR, szPB, #000000h);
+    wdC := "N" + szXB;
+    TEXTOUT_P(wdC, G1, 2, szPT + 2, 1, szGRAY, 28);
+    wdX := szPL + IP((MAX(wdR(4), IFTE(wdR(9) == 1, szWn * szWm, wdR(4))) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
+    wdPx := szPL + IP((wdR(5) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
+    RECT_P(G1, wdX, szPT + 6, MAX(wdPx, wdX + 1), szPT + 14, szORNG, szLORN);
+    wdX := szPL + IP((wdR(1) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
+    LINE_P(G1, wdX, szPT + 2, wdX, szPB, szGRN);
+    wdX := szPL + IP((wdR(7) - wdA) / (wdZ - wdA) * (szPR - szPL) + 0.5);
+    LINE_P(G1, wdX, szPT - 6, wdX, szPB, szRED);
+    LINE_P(G1, wdX + 1, szPT - 6, wdX + 1, szPB, szRED);
+    TEXTOUT_P(szGE + " " + szAR, G1, wdX + 4, szPT - 7, 1, szRED, 30);
+  END;
+  sz_Show("orange = CI, red = at least this, Enter = menu", {"D1", "Type", "Demo", "", "Help", "Menu"});
 END;
 
 // A tap on the weight page: a dot's weight, or what the bars mean.
@@ -2416,6 +2505,7 @@ BEGIN
   LOCAL wtI, wtB, wtD, wtLo, wtHi, wtS;
   LOCAL wtPx;
   IF wtY >= 92 AND wtY <= 132 AND SIZE(szWt) >= 2 THEN
+    szNew := 1;
     wtLo := sz_LMin(szWt); wtHi := MAX(szWt);
     IF wtHi - wtLo <= 0 THEN wtLo := wtLo * 0.99; wtHi := wtHi * 1.01; END;
     wtS := sz_Nice((wtHi - wtLo) / 4);
@@ -2431,7 +2521,8 @@ BEGIN
     END;
   END;
   IF wtY >= 140 AND wtY <= 182 THEN
-    szInfo := "t = " + sz_Cm(sz_F(szWr(3), 3)) + " (CI), " + sz_Cm(sz_F(szWr(6), 3)) + " (bound); FPC = " + sz_Cm(sz_F(szWr(8), 4));
+    szNew := 1;
+    szInfo := "t = " + sz_Cm(sz_F(szWr(3), 3)) + " (CI), " + sz_Cm(sz_F(szWr(6), 3)) + " (bound); " + szRT + "((N - n)/N) = " + sz_Cm(sz_F(szWr(8), 4));
   END;
 END;
 
@@ -2444,11 +2535,11 @@ BEGIN
     "Weights from list D1",
     "Type n, mean and SD",
     "Illustrative example",
+    "Help on this page",
     "Main menu"});
-  REPEAT wmK := GETKEY; UNTIL wmK == -1;
-  sz_Drain();
   IF wmI >= 2 AND wmI <= 4 THEN wmK := sz_WtLoad(wmI - 1); END;
-  IF wmI == 5 THEN RETURN 0; END;
+  IF wmI == 5 THEN sz_Help(7); ELSE sz_Quiet(); END;
+  IF wmI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -2463,6 +2554,7 @@ BEGIN
       "From list D1 (Statistics 1Var)",
       "Type n, mean and SD",
       "Illustrative example"});
+    sz_Quiet();
     IF wpI == 0 THEN RETURN; END;
     IF sz_WtLoad(wpI) == 0 THEN RETURN; END;
   END;
@@ -2471,11 +2563,12 @@ BEGIN
     szWok := 0;
     RETURN;
   END;
-  wpGo := 1;
+  wpGo := 1; szNew := 1;
   REPEAT wpK := GETKEY; UNTIL wpK == -1;
   sz_Drain();
   WHILE wpGo == 1 DO
-    sz_WtDraw();
+    IF szNew == 1 THEN sz_WtDraw(); END;
+    szNew := 0;
     REPEAT
       wpK := GETKEY;
       wpM := MOUSE;
@@ -2486,7 +2579,9 @@ BEGIN
       sz_Drain();
       IF wpY >= 218 THEN
         wpSl := MIN(6, IP(wpX / 53.4) + 1);
+        IF wpSl <> 4 THEN szNew := 1; END;
         IF wpSl >= 1 AND wpSl <= 3 THEN wpI := sz_WtLoad(wpSl); END;
+        IF wpSl == 5 THEN sz_Help(7); END;
         IF wpSl == 6 THEN wpGo := sz_WtMenu(); END;
         REPEAT wpK := GETKEY; UNTIL wpK == -1;
         sz_Drain();
@@ -2494,6 +2589,7 @@ BEGIN
         sz_WtTap(wpX, wpY);
       END;
     ELSE
+      IF wpK == 30 THEN szNew := 1; END;
       IF wpK == 30 THEN wpGo := sz_WtMenu(); END;
       IF wpK == 4 THEN wpGo := 0; END;
       REPEAT wpK := GETKEY; UNTIL wpK == -1;
@@ -2581,7 +2677,7 @@ BEGIN
   TEXTOUT_P(szPZ + " = 0.90: N = 10 needs " + sz_NStr(szTbH9(1)) + " of 10, N = 1,000 " + sz_NStr(szTbH9(7)) + ":", G1, 6, 156, 1, szGRN, 308);
   TEXTOUT_P("a small seizure, a big FRACTION; a large one,", G1, 6, 168, 1, szGRN, 308);
   TEXTOUT_P("about the same NUMBER, " + sz_NStr(szTbH9(8)) + " however big N is.", G1, 6, 180, 1, szGRN, 308);
-  sz_Show("Left/Right = table or plot, Ent = menu", {"Plot", "", "", "", "", "Menu"});
+  sz_Show("Left/Right = table or plot, Enter = menu", {"Plot", "", "", "", "Help", "Menu"});
   szInfo := "";
 END;
 
@@ -2636,7 +2732,7 @@ BEGIN
   LINE_P(G1, szPL, szPB, szPR + 26, szPB, #000000h);
   TEXTOUT_P("0.90: magenta = hyper, blue = Bayes;", G1, 6, 180, 1, #000000h, 308);
   szInfo := "0.50: orange = hyper, green = Bayes, dotted = " + szINF;
-  sz_Show("", {"Table", "", "", "", "", "Menu"});
+  sz_Show("", {"Table", "", "", "", "Help", "Menu"});
   szInfo := "";
 END;
 
@@ -2647,9 +2743,11 @@ BEGIN
   CHOOSE(tmI, "Tables page", {
     "Back to the page",
     "Table or plot",
+    "Help on this page",
     "Main menu"});
   REPEAT tmK := GETKEY; UNTIL tmK == -1;
   sz_Drain();
+  IF tmI == 3 THEN sz_Help(4); tmI := 1; END;
   RETURN tmI;
 END;
 
@@ -2658,11 +2756,14 @@ BEGIN
   LOCAL tbK, tbM, tbM1, tbGo, tbSl, tbV;
   LOCAL tbI;
   sz_TabCalc();
-  tbGo := 1; tbV := 1;
+  tbGo := 1; tbV := 1; szNew := 1;
   REPEAT tbK := GETKEY; UNTIL tbK == -1;
   sz_Drain();
   WHILE tbGo == 1 DO
-    IF tbV == 1 THEN sz_TabDraw(); ELSE sz_TabPlot(); END;
+    IF szNew == 1 THEN
+      IF tbV == 1 THEN sz_TabDraw(); ELSE sz_TabPlot(); END;
+    END;
+    szNew := 0;
     REPEAT
       tbK := GETKEY;
       tbM := MOUSE;
@@ -2672,18 +2773,21 @@ BEGIN
       sz_Drain();
       IF tbM1(2) >= 218 THEN
         tbSl := MIN(6, IP(tbM1(1) / 53.4) + 1);
+        IF tbSl == 1 OR tbSl >= 5 THEN szNew := 1; END;
         IF tbSl == 1 THEN tbV := 3 - tbV; END;
+        IF tbSl == 5 THEN sz_Help(4); END;
         IF tbSl == 6 THEN
           tbI := sz_TabMenu();
           IF tbI == 2 THEN tbV := 3 - tbV; END;
-          IF tbI == 3 THEN tbGo := 0; END;
+          IF tbI == 4 THEN tbGo := 0; END;
         END;
       END;
     ELSE
+      IF tbK == 30 OR tbK == 7 OR tbK == 8 THEN szNew := 1; END;
       IF tbK == 30 THEN
         tbI := sz_TabMenu();
         IF tbI == 2 THEN tbV := 3 - tbV; END;
-        IF tbI == 3 THEN tbGo := 0; END;
+        IF tbI == 4 THEN tbGo := 0; END;
       END;
       IF tbK == 4 THEN tbGo := 0; END;
       IF tbK == 7 OR tbK == 8 THEN tbV := 3 - tbV; END;
@@ -2715,176 +2819,228 @@ BEGIN
     opT := opL(opI); opL(opI) := opL(opJ); opL(opJ) := opT;
   END;
   sz_Frame("DrugSampLab: how many units to test?");
-  TEXTOUT_P("A lab receives N similar units (packets,", G1, 6, 20, 1, #000000h, 308);
-  TEXTOUT_P("tablets) and cannot test them all. How many", G1, 6, 32, 1, #000000h, 308);
-  TEXTOUT_P("must it test to support, at confidence c, the", G1, 6, 44, 1, #000000h, 308);
-  TEXTOUT_P("claim that at least a proportion " + szPZ + " contain", G1, 6, 56, 1, #000000h, 308);
-  TEXTOUT_P("the drug? Hypergeometric, binomial, Bayesian,", G1, 6, 68, 1, szBLUE, 308);
-  TEXTOUT_P("OC curve, total weight, table of n against N.", G1, 6, 80, 1, szBLUE, 308);
+  TEXTOUT_P("A laboratory receives N similar units (packets, tablets) and", G1, 6, 20, 1, #000000h, 310);
+  TEXTOUT_P("cannot test them all. How many must it test to support the", G1, 6, 32, 1, #000000h, 310);
+  TEXTOUT_P("claim that at least a proportion " + szPZ + " of them contain the drug?", G1, 6, 44, 1, #000000h, 310);
   FOR opI FROM 1 TO opNs DO
     opX := 60 + 10 * ((opI - 1) - 20 * IP((opI - 1) / 20));
-    opY := 94 + 10 * IP((opI - 1) / 20);
+    opY := 60 + 10 * IP((opI - 1) / 20);
     RECT_P(G1, opX, opY, opX + 7, opY + 7, szSHD, szLBLU);
   END;
   FOR opI FROM 1 TO opNn DO
     opJ := opL(opI);
     opX := 60 + 10 * ((opJ - 1) - 20 * IP((opJ - 1) / 20));
-    opY := 94 + 10 * IP((opJ - 1) / 20);
+    opY := 60 + 10 * IP((opJ - 1) / 20);
     RECT_P(G1, opX, opY, opX + 7, opY + 7, szRED, szRED);
   END;
-  TEXTOUT_P("N = " + sz_Cm(sz_I(opNs)) + ": the " + sz_Cm(sz_I(opNn)) + " red units are a random sample", G1, 6, 144, 1, szRED, 308);
-  TEXTOUT_P("DISCLAIMER: a teaching and demonstration aid.", G1, 6, 156, 1, szGRAY, 308);
-  TEXTOUT_P("Not validated for forensic, clinical or legal", G1, 6, 168, 1, szGRAY, 308);
-  TEXTOUT_P("use; do not rely on its results for legal", G1, 6, 180, 1, szGRAY, 308);
-  TEXTOUT_P("purposes.", G1, 6, 192, 1, szGRAY, 308);
-  TEXTOUT_P(szDisc, G1, 6, 204, 1, szORNG, 308);
-  TEXTOUT_P("Any key or tap = menu", G1, 6, 222, 1, szFOOT, 308);
+  TEXTOUT_P("N = " + sz_I(opNs) + ": test " + sz_I(opNn) + ", picked at random (red). If all " + sz_I(opNn) + " hold the drug,", G1, 6, 114, 1, szRED, 310);
+  TEXTOUT_P("'at least " + sz_G(szP0 * 100, 0) + "% are drug' is supported at " + sz_G(szC * 100, 0) + "% confidence.", G1, 6, 126, 1, szRED, 310);
+  TEXTOUT_P("First: Set up (your N), then Hypergeometric (how many to", G1, 6, 142, 1, szBLUE, 310);
+  TEXTOUT_P("test). Enter on a page has its menu and its help.", G1, 6, 154, 1, szBLUE, 310);
+  TEXTOUT_P("DISCLAIMER: a teaching and demonstration aid. Not validated", G1, 6, 170, 1, szGRAY, 310);
+  TEXTOUT_P("for forensic, clinical or legal use; do not rely on its results", G1, 6, 182, 1, szGRAY, 310);
+  TEXTOUT_P("for legal purposes. Not a laboratory sampling plan.", G1, 6, 194, 1, szGRAY, 310);
+  TEXTOUT_P("Any key or tap = menu", G1, 6, 212, 1, szFOOT, 310);
+  TEXTOUT_P("DrugSampLab beta ver03, December 2026", G1, 6, 225, 1, szGRAY, 310);
   BLIT_P(G0, 0, 0, G1);
   sz_WaitAny();
 END;
 
-// One help page: a title and up to 14 lines, each [text, colour].
-sz_HelpPg(hgT, hgL, hgC, hgF)
+// One line of a help page.
+sz_Ln(lnT, lnY, lnC)
 BEGIN
-  LOCAL hgI;
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, szBLUE, szLBLU);
-  TEXTOUT_P(hgT, G1, 12, 8, 2, szBLUE, 296);
-  FOR hgI FROM 1 TO SIZE(hgL) DO
-    TEXTOUT_P(hgL(hgI), G1, 12, 17 + 13 * hgI, 1, hgC(hgI), 296);
-  END;
-  TEXTOUT_P(hgF, G1, 12, 222, 1, szFOOT, 296);
-  BLIT_P(G0, 0, 0, G1);
-  RETURN sz_WaitAny();
+  TEXTOUT_P(lnT, G1, 12, lnY, 1, lnC, 298);
 END;
 
-sz_Help()
+sz_HpA(haP)
 BEGIN
-  LOCAL hpK, hpN10, hpN100, hpBin, hpL, hpC;
-  LOCAL hpBk, hpH0, hpH1, hpH2, hpYL, hpY100;
-  LOCAL hpW;
-  hpBk := #000000h;
-  // beta 1a: eight pages (second review, items 2, 3, 7, 8, 9, 11): the
-  // ENFSI check page (6), the keys as they are on each page (7) and the
-  // sources with the UNODC link (8).  Every line is at most 45
-  // characters (296 px at about 6.5 px a character).  The numbers are
-  // computed now, never typed in.
-  hpN10 := sz_HypMin(10, 0.95, 0.9, 0);
-  hpN100 := sz_HypMin(100, 0.95, 0.9, 0);
-  hpBin := sz_BinMin(0.95, 0.9, 0);
-  hpH0 := hpN100; hpH1 := sz_HypMin(100, 0.95, 0.9, 1); hpH2 := sz_HypMin(100, 0.95, 0.9, 2);
-  szStop := 0;
-  hpYL := sz_BayMinL(0.95, 0.9, 1, 1); hpY100 := sz_BayMin(100, 0.95, 0.9, 1, 1);
-  // ENFSI s7 example: N = 100, n = 23, s = 0.023 g, 95%: the half-width
-  hpW := 100 * 0.023 / 23^0.5 * (77 / 100)^0.5 * (-STUDENT_ICDF(22, 0.025));
-  hpL := {"'At least 90% are drug, at 95% confidence':",
-    "if fewer than 90% of the N units held drug, a random sample of",
-    "this size would show this few negatives (or fewer) at most 5% of",
-    "the time: the METHOD rarely supports a false claim.  It does NOT",
-    "mean: a 95% probability that 90% are drug (a Bayesian",
-    "statement, page 2); that the untested units were analyzed; that a",
-    "given unit is drug;",
-    "anything about weight or purity.",
-    "'90%' of 100 units means at least 90 units."};
-  hpC := {hpBk, hpBk, hpBk, hpBk, hpBk, hpBk, hpBk, szRED, szMAG};
-  hpK := sz_HelpPg("DrugSampLab help 1/8: What the claim means", hpL, hpC, "Any key = page 2, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"Hypergeometric (frequentist): a statement about the PROCEDURE.",
-    "Suppose the claim is false by the smallest margin (" + szKZ + " drug",
-    "units); if what you found would then be rare (P " + szLE + " 1 - c), it is",
-    "supported.  Bayesian (Aitken 1999; ENFSI 2009): about THIS",
-    "SEIZURE: P(at least " + szPZ + "N are drug | what you found).  It needs a",
-    "prior : uniform Beta(1, 1) treats every proportion as equally",
-    "likely; Jeffreys Beta(0.5, 0.5) gives more weight to proportions",
-    "near 0 and 1.  The prior matters most when n is small.  Say",
-    "which one you used."};
-  hpC := {szMAG, szMAG, szMAG, szMAG, szMAG, szMAG, szMAG, szMAG, szMAG};
-  hpK := sz_HelpPg("DrugSampLab help 2/8: Frequentist or Bayesian?", hpL, hpC, "Any key = page 3, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"Taking n units out of N barely changes what is left when N is",
-    "much bigger than n: the hypergeometric becomes the binomial,",
-    "which does not depend on N.  " + szPZ + " = 0.90, c = 0.95, no negatives:",
-    "the smallest n is " + sz_NStr(hpN10) + " at N = 10, " + sz_NStr(hpN100) + " at N = 100, never",
-    "more than " + sz_NStr(hpBin) + " however big N is (computed now; see Tables).",
-    "A small seizure needs a large FRACTION tested; a large one about",
-    "the same NUMBER.",
-    "On the OC page, as N grows, the magenta steps (the",
-    "hypergeometric) come to lie on the blue binomial curve."};
-  hpC := {hpBk, hpBk, hpBk, hpBk, hpBk, szGRN, szGRN, szBLUE, szBLUE};
-  hpK := sz_HelpPg("DrugSampLab help 3/8: Why N hardly matters", hpL, hpC, "Any key = page 4, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"Every method here assumes the n units were",
-    "chosen AT RANDOM: each unit equally likely to",
-    "be picked (number them, use random numbers),",
-    "not the handiest ones or the top of the bag.",
-    "It also assumes the units are alike (if they",
-    "differ in look or packing, split them into",
-    "groups and sample each: ENFSI), that each",
-    "test is right (no false positive or false",
-    "negative), and that N was counted correctly.",
-    "The claim is about the NUMBER of drug units;",
-    "the total weight needs its own estimate."};
-  hpC := {szRED, szRED, szRED, szRED, hpBk, hpBk, hpBk, hpBk, hpBk, szMAG, szMAG};
-  hpK := sz_HelpPg("DrugSampLab help 4/8: Random selection", hpL, hpC, "Any key = page 5, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"From the net weights of the n units weighed:",
-    "mean " + szXB + ", SD s.  Total T = N" + szXB + ".  SE =",
-    "N s/" + szRT + "n " + szTMS + " " + szRT + "((N - n)/N): the finite-population",
-    "correction (0 when every unit was weighed;",
-    "Cochran; ENFSI s7).  CI: T " + szPM + " t SE, t on (n - 1)",
-    "df.  A court asks for a LOWER bound: the",
-    "total is at least T - t SE (one-sided, at c).",
-    "T is the weight of ALL N units; ENFSI s7 also",
-    "scales it when some units tested negative",
-    "(not done here).  Weights: list D1, a typed",
-    "summary, or the example (illustrative)."};
-  hpC := {hpBk, hpBk, szMAG, szMAG, szORNG, szRED, szRED, szGRAY, szGRAY, szBLUE, szBLUE};
-  hpK := sz_HelpPg("DrugSampLab help 5/8: The total weight", hpL, hpC, "Any key = page 6, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"ENFSI's Guidelines on Representative Drug",
-    "Sampling tabulate the least n.  Hyper-",
-    "geometric (Tables 1, 2): the same n as here,",
-    "e.g. " + sz_NStr(hpH0) + ", " + sz_NStr(hpH1) + ", " + sz_NStr(hpH2) + " for N = 100, " + szPZ + " = 0.90, 95%.",
-    "Bayesian (Table 4): 'A large seizure is",
-    "assumed (N " + szGE + " 50).'  Its " + sz_NStr(hpYL) + " (uniform prior,",
-    "0.90, 95%) is this program's N " + szAR + " " + szINF + " value;",
-    "for N = 100 the beta-binomial gives " + sz_NStr(hpY100) + ": it",
-    "counts the untested units of THIS seizure.",
-    "Weight (s7): N = 100, type n = 23, mean",
-    "0.265 g, SD 0.023 g: the CI is 26.50 g",
-    szPM + " " + sz_W(hpW) + " g; ENFSI prints 26.500 " + szPM + " 0.873 g,",
-    "with the same factor " + szRT + "(77/100) = 0.877."};
-  hpC := {hpBk, szMAG, szMAG, szMAG, szBLUE, szBLUE, szBLUE, szBLUE, szBLUE, szORNG, szORNG, szORNG, szORNG};
-  hpK := sz_HelpPg("DrugSampLab help 6/8: Checking against ENFSI", hpL, hpC, "Any key = page 7, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"Soft keys on every page; Menu or Enter opens the page menu",
-    "(more, and Main menu); Esc = back to the main menu.  Tap a",
-    "bar or curve.",
-    "Hypergeometric: +/- = n, Up/Down = n by 10,",
-    "Left/Right = x.  Bayes: +/- = n, Left/Right = x.  Binomial:",
-    "Up/Down = negatives allowed, Left/Right = N / 10, N " + szTMS + " 10.",
-    "OC: +/- = n, Left/Right = " + szTH + ", Up/Down = negatives allowed;",
-    "drag the red knob (n) or the red line (" + szTH + ").",
-    "Tables: Left/Right = table or plot.",
-    "Long sums show a moving bar; Esc stops them.",
-    "Home: EX_N EX_NMIN EX_P EX_LB EX_PB EX_TOT EX_TLB."};
-  hpC := {hpBk, hpBk, hpBk, szMAG, szBLUE, szBLUE, szGRN, szGRN, szGRN, szORNG, szGRAY};
-  hpK := sz_HelpPg("DrugSampLab help 7/8: Keys and Home", hpL, hpC, "Any key = page 8, Esc = menu");
-  IF hpK == 4 THEN RETURN; END;
-  hpL := {"Methods: ENFSI DWG, Guidelines on",
-    "Representative Drug Sampling (2009), UNODC",
-    "ST/NAR/38, unodc.org/documents/scientific/",
-    "Drug_Sampling.pdf (read for this version).",
-    "Weight: Cochran, Sampling Techniques (1977).",
-    "Cited for methods, NOT checked here against",
-    "the papers: Aitken 1999 JFS 44:750; Coulson",
-    "et al. 2001 JFS 46:1456; Tzidony & Ravreby",
-    "1992 JFS 37:1541 (ENFSI lists a correction",
-    "by Stoel & Bolck); Frank et al. 1991 JFS",
-    "36:350 (multi-container; not done here).",
-    szDisc};
-  hpC := {szBLUE, szBLUE, szBLUE, szBLUE, szBLUE, szRED, hpBk, hpBk, hpBk, hpBk, hpBk, szORNG};
-  hpK := sz_HelpPg("DrugSampLab help 8/8: Sources", hpL, hpC, "Any key = menu");
+  IF haP == 1 THEN
+    sz_Ln("The claim: 'at least 90% of the N units are drug', at 95%", 32, #000000h);
+    sz_Ln("confidence. For N = 100 that is at least 90 units.", 45, #000000h);
+    sz_Ln("The test asks: suppose the claim is just false (89 of 100). How", 62, szMAG);
+    sz_Ln("often would a random sample then show this few negatives, or", 75, szMAG);
+    sz_Ln("fewer? If that is at most 5%, the claim is supported.", 88, szMAG);
+    sz_Ln("So the method rarely supports a false claim. It does NOT mean:", 105, szRED);
+    sz_Ln("1. a 95% probability that 90% are drug (see help page 3)", 118, szRED);
+    sz_Ln("2. that any unit you did not test is drug", 131, szRED);
+    sz_Ln("3. anything about weight or purity", 144, szRED);
+    sz_Ln("On the page: each bar is the probability of k positives if the", 161, szBLUE);
+    sz_Ln("claim is just false. Magenta bars add up to P(X " + szGE + " x).", 174, szBLUE);
+    sz_Ln("The lower bound K " + szGE + " ... is the best claim your result supports.", 191, szORNG);
+  END;
+  IF haP == 2 THEN
+    sz_Ln("N: units seized. n: units tested. x: tested units with drug.", 32, #000000h);
+    sz_Ln("Negative (neg): a tested unit without the drug.", 45, #000000h);
+    sz_Ln("K: how many of the N units hold the drug. Nobody knows it.", 58, szMAG);
+    sz_Ln(szPZ + ": the proportion claimed. " + szKZ + ": the largest K for which the", 71, szMAG);
+    sz_Ln("claim is still false. " + szTH + " (theta): the true proportion, K/N.", 84, szMAG);
+    sz_Ln("c: the confidence, usually 0.95. (1 - c) is the risk you accept.", 97, #000000h);
+    sz_Ln("Hypergeometric: sampling without putting units back (exact).", 114, szBLUE);
+    sz_Ln("Binomial: as if each unit were put back (nearly the same for", 127, szBLUE);
+    sz_Ln("a large N).", 140, szBLUE);
+    sz_Ln(szXB + ": mean weight. s: standard deviation (SD) of the weights.", 157, szGRN);
+    sz_Ln("SE: standard error of the total. CI: confidence interval.", 170, szGRN);
+    sz_Ln("ENFSI: the European network of forensic laboratories, whose", 187, szORNG);
+    sz_Ln("guideline this program follows (help page 8).", 200, szORNG);
+  END;
+  IF haP == 3 THEN
+    sz_Ln("Two ways to answer, and they say different things.", 32, #000000h);
+    sz_Ln("Frequentist (Hypergeometric page): a statement about the", 49, szMAG);
+    sz_Ln("method. Used many times, it supports a false claim at most", 62, szMAG);
+    sz_Ln("5% of the time.", 75, szMAG);
+    sz_Ln("Bayesian (this page): a statement about this seizure, the", 92, szBLUE);
+    sz_Ln("probability that the claim is true, given what you found. It", 105, szBLUE);
+    sz_Ln("needs a prior: what you held likely before any test.", 118, szBLUE);
+    sz_Ln("Uniform, Beta(1, 1): every proportion is equally likely.", 135, #000000h);
+    sz_Ln("Jeffreys, Beta(0.5, 0.5): more weight near 0 and near 1.", 148, #000000h);
+    sz_Ln("The prior matters most when n is small, so say which one you", 165, szRED);
+    sz_Ln("used. A strong prior can 'support' a claim with nothing tested.", 178, szRED);
+    sz_Ln("Posterior: the same belief after the tests (magenta curve).", 195, #000000h);
+  END;
+END;
+
+sz_HpB(hbP)
+BEGIN
+  LOCAL hbA, hbB, hbC;
+  IF hbP == 4 THEN
+    // the numbers are computed now, never typed in
+    hbA := sz_HypMin(10, 0.95, 0.9, 0); hbB := sz_HypMin(100, 0.95, 0.9, 0); hbC := sz_BinMin(0.95, 0.9, 0);
+    sz_Ln("The least n for " + szPZ + " = 0.90, c = 0.95 and no negatives is", 32, #000000h);
+    sz_Ln(sz_NStr(hbA) + " at N = 10, " + sz_NStr(hbB) + " at N = 100, and never more than " + sz_NStr(hbC) + ".", 45, #000000h);
+    sz_Ln("Why? Taking n units out of a large N barely changes what is", 62, szBLUE);
+    sz_Ln("left, so the hypergeometric turns into the binomial, and N is", 75, szBLUE);
+    sz_Ln("not in the binomial formula at all.", 88, szBLUE);
+    sz_Ln("So a small seizure needs a large part of it tested, and a", 105, szGRN);
+    sz_Ln("large seizure needs about the same number of units.", 118, szGRN);
+    sz_Ln("On the binomial page the curves fall as n grows. The least n", 135, szMAG);
+    sz_Ln("is where a curve first drops to the dotted red line, (1 - c).", 148, szMAG);
+    sz_Ln("Press N " + szTMS + "10 and watch the two curves meet.", 161, szMAG);
+    sz_Ln("The binomial n is never too small, so it is the safe side.", 178, #000000h);
+  END;
+  IF hbP == 5 THEN
+    sz_Ln("OC = operating characteristic. The curve shows how often your", 32, #000000h);
+    sz_Ln("plan (test n, allow so many negatives) supports the claim, for", 45, #000000h);
+    sz_Ln("every true proportion " + szTH + " that the seizure could have.", 58, #000000h);
+    sz_Ln("Left of " + szPZ + " the claim is false: the curve should be low there.", 75, szRED);
+    sz_Ln("The pink area is where a false claim would be supported. At", 88, szRED);
+    sz_Ln("its worst, just left of " + szPZ + ", it is the P at the top.", 101, szRED);
+    sz_Ln("Right of " + szPZ + " the claim is true: the curve should be high there.", 118, szGRN);
+    sz_Ln("With n = 23 of 100 and 95 drug units, one negative is likely, so", 135, szGRN);
+    sz_Ln("the plan often fails a true claim. Allow a negative (Neg +)", 148, szGRN);
+    sz_Ln("and test more units, and the curve gets steeper.", 161, szGRN);
+    sz_Ln("Magenta: hypergeometric. Blue: binomial.", 178, szBLUE);
+    sz_Ln("Drag the red knob (n) or the red line (" + szTH + "). Green mark: least n.", 191, szBLUE);
+  END;
+  IF hbP == 6 THEN
+    sz_Ln("Every method here takes the n units AT RANDOM: each unit is", 32, szRED);
+    sz_Ln("as likely to be picked as any other. Number them and use", 45, szRED);
+    sz_Ln("random numbers. Do not take the handiest ones or the top of", 58, szRED);
+    sz_Ln("the bag.", 71, szRED);
+    sz_Ln("The methods also take it that", 88, #000000h);
+    sz_Ln("1. the units are alike (if they differ in look or packing, make", 101, #000000h);
+    sz_Ln("   groups and sample each group)", 114, #000000h);
+    sz_Ln("2. every test is right: no false positive, no false negative", 127, #000000h);
+    sz_Ln("3. N was counted correctly.", 140, #000000h);
+    sz_Ln("If one of these fails, the numbers on the screen do not hold,", 157, szRED);
+    sz_Ln("however good they look.", 170, szRED);
+    sz_Ln("The claim is about how many units hold the drug. The total", 187, szMAG);
+    sz_Ln("weight needs its own estimate (help page 7).", 200, szMAG);
+  END;
+END;
+
+sz_HpC(hcP)
+BEGIN
+  LOCAL hcW, hcA, hcB, hcC;
+  IF hcP == 7 THEN
+    sz_Ln("Weigh n units, picked at random. Their mean " + szXB + " times N is the", 32, #000000h);
+    sz_Ln("estimate of the total: T = N" + szXB + ".", 45, #000000h);
+    sz_Ln("SE = N s/" + szRT + "n " + szTMS + " " + szRT + "((N - n)/N). The second root is the finite", 62, szMAG);
+    sz_Ln("population correction: it is 0 when every unit was weighed.", 75, szMAG);
+    sz_Ln("CI: T " + szPM + " t SE, with t on (n - 1) degrees of freedom.", 92, szORNG);
+    sz_Ln("A court asks 'at least how much?': T - t SE, one-sided.", 105, szRED);
+    sz_Ln("The total is never below what you weighed. If the formula says", 122, szRED);
+    sz_Ln("so, the weights vary too much for it, and the page tells you.", 135, szRED);
+    sz_Ln("The formula takes the weights as roughly normal, or n large.", 152, #000000h);
+    sz_Ln("T is the weight of all N units. When some units tested", 169, szGRAY);
+    sz_Ln("negative, ENFSI also scales it down; that is not done here.", 182, szGRAY);
+    sz_Ln("Blue dots: your weights (list D1, or the demo's made-up ones).", 199, szBLUE);
+  END;
+  IF hcP == 8 THEN
+    // ENFSI s7 example: N = 100, n = 23, s = 0.023 g, 95%: the half-width
+    hcW := 100 * 0.023 / 23^0.5 * (77 / 100)^0.5 * (-STUDENT_ICDF(22, 0.025));
+    hcA := sz_HypMin(100, 0.95, 0.9, 0); hcB := sz_HypMin(100, 0.95, 0.9, 1); hcC := sz_HypMin(100, 0.95, 0.9, 2);
+    sz_Ln("ENFSI, the European network of forensic laboratories, prints", 32, #000000h);
+    sz_Ln("tables of the least n. You can compare them with this program.", 45, #000000h);
+    sz_Ln("Hypergeometric (its Tables 1 and 2): the same n, for example", 62, szMAG);
+    sz_Ln(sz_NStr(hcA) + ", " + sz_NStr(hcB) + ", " + sz_NStr(hcC) + " for N = 100, " + szPZ + " = 0.90, 95% (0, 1, 2 negatives).", 75, szMAG);
+    szStop := 0;
+    hcA := sz_BayMinL(0.95, 0.9, 1, 1); hcB := sz_BayMin(100, 0.95, 0.9, 1, 1);
+    sz_Ln("Bayesian (Table 4): it takes a large seizure, N at least 50. Its", 92, szBLUE);
+    sz_Ln(sz_NStr(hcA) + " (uniform, 0.90, 95%) is this program's N " + szAR + " " + szINF + " value.", 105, szBLUE);
+    sz_Ln("For N = 100 the exact answer is " + sz_NStr(hcB) + ", since the units not tested", 118, szBLUE);
+    sz_Ln("are counted too.", 131, szBLUE);
+    sz_Ln("Weight (section 7): set N = 100, then type n = 23, mean 0.265 g", 148, szORNG);
+    sz_Ln("and SD 0.023 g. You get 26.50 " + szPM + " " + sz_W(hcW) + " g. ENFSI prints", 161, szORNG);
+    sz_Ln("26.500 " + szPM + " 0.873 g, with the same factor " + szRT + "(77/100) = 0.877.", 174, szORNG);
+  END;
+END;
+
+sz_HpD(hdP)
+BEGIN
+  LOCAL hdM;
+  hdM := CHAR(8722);
+  IF hdP == 9 THEN
+    sz_Ln("On every page: Enter or Menu = the page's menu, with its help.", 32, #000000h);
+    sz_Ln("Esc = back to the main menu. Tap a bar or a curve to read it.", 45, #000000h);
+    sz_Ln("Hypergeometric: + and " + hdM + " = n, Up/Down = n by 10,", 62, szMAG);
+    sz_Ln("Left/Right = x (the positives).", 75, szMAG);
+    sz_Ln("Bayesian: + and " + hdM + " = n, Left/Right = x.", 88, szBLUE);
+    sz_Ln("Binomial: Up/Down = negatives allowed, Left/Right = N.", 101, szBLUE);
+    sz_Ln("OC curve: + and " + hdM + " = n, Left/Right = " + szTH + ", Up/Down = negatives.", 114, szGRN);
+    sz_Ln("Tables: Left/Right = table or plot.", 127, szGRN);
+    sz_Ln("A long sum shows a moving bar, and Esc stops it.", 144, szORNG);
+    sz_Ln("For Home, after a run: EX_N, EX_NMIN (least n), EX_P (the", 161, szGRAY);
+    sz_Ln("P of your result), EX_LB (lower bound, a proportion), EX_PB", 174, szGRAY);
+    sz_Ln("(Bayes), EX_TOT and EX_TLB (total weight and its lower bound).", 187, szGRAY);
+  END;
+  IF hdP == 10 THEN
+    sz_Ln("Limits: N 1 to 10,000, c 0.5 to 0.9999, " + szPZ + " 0.001 to 0.999,", 32, #000000h);
+    sz_Ln("0 to 20 negatives, prior a and b 0.1 to 100.", 45, #000000h);
+    sz_Ln("A teaching aid: it does not replace a laboratory's own plan.", 62, szRED);
+    sz_Ln("Method: ENFSI, Guidelines on Representative Drug Sampling", 79, szBLUE);
+    sz_Ln("(2009), printed by the UN as ST/NAR/38. Weight: W. G.", 92, szBLUE);
+    sz_Ln("Cochran, Sampling Techniques, 3rd ed. (1977).", 105, szBLUE);
+    sz_Ln("Named for the methods, but not read for this program: Aitken", 122, #000000h);
+    sz_Ln("(1999), J Forensic Sci 44:750; Coulson et al. (2001), 46:1456;", 135, #000000h);
+    sz_Ln("Tzidony and Ravreby (1992), 37:1541; Frank et al. (1991),", 148, #000000h);
+    sz_Ln("36:350.", 161, #000000h);
+    sz_Ln("DrugSampLab beta ver03, December 2026. Roger D. Metcalf,", 184, szGRAY);
+    sz_Ln("written with AI assistance (Anthropic Claude).", 197, szGRAY);
+  END;
+END;
+
+// HELP: ten drawn pages.  beta ver03: opens at page hpP, the page's own.
+sz_Help(hpP)
+BEGIN
+  LOCAL hpI, hpK, hpT, hpM;
+  hpT := {"What the claim means", "The words", "Frequentist or Bayesian?", "Why N hardly matters", "The OC curve",
+    "Random selection", "The total weight", "Compare with ENFSI", "Keys and Home", "Limits and sources"};
+  hpI := hpP; hpK := 0;
+  WHILE hpI <= 10 AND hpK <> 4 DO
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, szBLUE, szLBLU);
+    TEXTOUT_P("Help " + sz_I(hpI) + " of 10: " + hpT(hpI), G1, 12, 9, 3, szBLUE, 298);
+    IF hpI <= 3 THEN sz_HpA(hpI); END;
+    IF hpI >= 4 AND hpI <= 6 THEN sz_HpB(hpI); END;
+    IF hpI == 7 OR hpI == 8 THEN sz_HpC(hpI); END;
+    IF hpI >= 9 THEN sz_HpD(hpI); END;
+    hpM := "Any key or tap = page " + sz_I(hpI + 1) + ", Esc = back";
+    IF hpI == 10 THEN hpM := "Any key or tap = back"; END;
+    TEXTOUT_P(hpM, G1, 12, 219, 1, szFOOT, 298);
+    BLIT_P(G0, 0, 0, G1);
+    hpK := sz_WaitAny();
+    hpI := hpI + 1;
+  END;
 END;
 
 EXPORT DrugSampLab()
@@ -2919,7 +3075,7 @@ BEGIN
     IF mnI == 8 THEN
       IF sz_Observed() == 1 THEN sz_HypPage(); END;
     END;
-    IF mnI == 9 THEN sz_Help(); END;
+    IF mnI == 9 THEN sz_Help(1); END;
   END;
   mnS := "DrugSampLab: N = " + sz_Cm(sz_I(szN)) + ", " + szPZ + " = " + sz_G(szP0, 2) + ", c = " + sz_G(szC, 2);
   mnS := mnS + ": test " + sz_NStr(szHm(1)) + " (all positive; Bayes " + sz_NStr(szYm) + ")";

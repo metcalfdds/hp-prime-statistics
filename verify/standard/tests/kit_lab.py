@@ -63,11 +63,11 @@ def txt(r, i=-1): return [t[1] for t in visible(r.screens[i][1])]
 def pages(r): return [i for i, s in enumerate(r.screens) if not s[0].startswith(('CHOOSE', 'INPUT', 'MSGBOX'))]
 def last(r): return txt(r, pages(r)[-1])
 def find(r, w, i=None): return [t for j in (pages(r) if i is None else [i]) for t in txt(r, j) if w in t]
-def refusals(L, name, open_, base, bad, want, state, back, rback=None):
+def refusals(L, name, open_, base, bad, want, state, back, rback=None, shut=None):
     """each unusual number in one field of a form: refused with a sentence that holds `want` (the allowed numbers), nothing changed.
     bad: {field: (list of numbers, words of the refusal)}"""
     rback = back if rback is None else rback          # the events after a refusal, where they are others than after a result
-    s0 = state(L.run(open_ + [CANCEL] + rback))
+    s0 = state(L.run(open_ + [CANCEL] + (shut or rback)))      # shut: the events after a form left with Esc, where they are others
     n = 0
     for fld, (vals, words) in bad.items():
         for v in vals:
