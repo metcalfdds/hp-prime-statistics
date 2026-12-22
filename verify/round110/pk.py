@@ -1,5 +1,5 @@
 """pk.py -- exact, counted replacements on a main program at commit e6c783d or later"""
-import os, subprocess, sys
+import re, os, subprocess, sys
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 class Prg:
     def __init__(s, name, old, base='3800710', repo=REPO):
@@ -18,6 +18,7 @@ class Prg:
         if s.t.count(a) != 1: sys.exit('%s: head %d' % (s.name, s.t.count(a)))
         s.t = s.t.replace(a, '\n' + text.rstrip('\n') + a)
     def save(s):
+        s.t = re.sub(r'(// [A-Z0-9 ]+ - beta ver)\d\d', lambda m: m[1] + '%02d' % (s.old + 1), s.t[:700], count=1) + s.t[700:]     # the version in the header comment
         f = '%s_beta_ver%02d.txt' % (s.name, s.old + 1)
         open(os.path.join(REPO, 'programs', f), 'w', encoding='utf-8', newline='').write(s.t.replace('\n', s.nl))
         print(f, len(s.t.split('\n')), 'lines')

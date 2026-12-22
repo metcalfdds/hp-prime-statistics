@@ -39,6 +39,7 @@ def keys(t):
         z = re.findall(r'"([^"]*)"', m.group(0))
         if t[max(0, m.start() - 9):m.start()].endswith('DRAWMENU(') or len(z) == 6 and max(map(len, z)) <= 8 and {'More', 'Menu', 'Back', 'Quit', 'Help'} & set(z): yield from z
 same('touch keys', [n for n, t in CODE.items() if any(tw(z, 1) >= 38 and z != 'Random' for z in keys(t))])
+b = [os.path.basename(f) for f in FILES for m in [re.search(r'// [A-Z0-9 ]+ - beta ver(\d\d)', SRC[re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f))][:700])] if m and '_ver' + m[1] + '.' not in os.path.basename(f)]; T('the version in the header comment is the one in the file name', not b, b)
 print('5. the entries that showed the others'); f = lambda n: next(z for z in FILES if os.path.basename(z).startswith(n + '_beta'))
 def fresh(n, call, *a, pre=None, init=None, ev=()):
     p = S(f(n), list(ev), call=call, args=a, maxst=10 ** 9); p.cur = {}; p.q = []; p.ln = 0
