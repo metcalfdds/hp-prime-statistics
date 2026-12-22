@@ -29,6 +29,10 @@ The last programs of this repository that had not been held to the standard. **A
 
 What every part has now: a Help key on its pages, an opening page that says what to do first, the calculator's own touch keys (`DRAWMENU`), a wait that empties old keys and passes over keys and taps without a job, forms that say why they refuse and come back, long jobs that say so, and pages that are drawn again only when something changes. Each notes file begins with its own list.
 
+## ChatGPT's 8 Labs and the 2 templates: tested and listed, not changed
+
+`../standard/tests/test_ChatGPTLabs.py` (73 checks) works every number of the 8 Labs out again and gives each form its unusual entries; `test_Templates.py` (14 checks) does the same for the 2 templates. No number is wrong but one way of writing: CollatzLab_ChatGPT writes 999,995,001 as "10.000E8". None of the 8 has a help page, so none passes point 3; two refuse a number without naming the range. `../standard/RESULTS.md` lists what is open for each. They are another author's work and were not changed.
+
 ## Where a web page says something else
 
 The web pages were not changed in this round.

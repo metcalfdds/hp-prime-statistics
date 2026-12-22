@@ -229,23 +229,58 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CollatzLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| EllipticLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| EuclidLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| GoldbachLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| PerfectLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| PrimeLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| RiemannLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| TwinPrimeLab_ChatGPT | none given | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| CollatzLab_ChatGPT | Revision 2 (2.1) | pass | fail | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| EllipticLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| EuclidLab_ChatGPT | Revision 2 | fail | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| GoldbachLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| PerfectLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| PrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| RiemannLab_ChatGPT | Revision 2 (1.1) | fail | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| TwinPrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
 
+- **CollatzLab_ChatGPT, open:** 999,995,001 is written as "10.000E8"; it is 1.000E9. The number is rounded after its power of ten was chosen.
+- **CollatzLab_ChatGPT, open:** The k and the scale of the Burr XII fit are shown to 4 decimals, though only 2 or 3 of their figures are settled (R: k 9.318, screen 9.330, the same likelihood).
+- **CollatzLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
+- **CollatzLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the first batch (1 to 1000) takes about 80 seconds, a fit 3 to 6 minutes.
+- **CollatzLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator. The statistics page, the graphs and the Burr fit were compared with R when the program was read; the saved test repeats only the paths.
+- **EllipticLab_ChatGPT, open:** "#E", "Fp" and "Hasse bound" are not explained.
+- **EllipticLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the screen stays empty for 5 to 21 seconds after the form.
+- **EllipticLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **EuclidLab_ChatGPT, open:** Modular exponentiation refuses a number with "Values outside allowed range." and does not name the range.
+- **EuclidLab_ChatGPT, open:** "Fermat tests can be fooled by composites." stands under every answer, though no Fermat test was mentioned.
+- **EuclidLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
+- **EuclidLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **GoldbachLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
+- **GoldbachLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 shows nothing for about 42 seconds.
+- **GoldbachLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **PerfectLab_ChatGPT, open:** Every search that starts at 1 answers "Smallest: 1 at n = 1", which tells the student nothing.
+- **PerfectLab_ChatGPT, open:** "Deficient" and "Abundant" are not explained.
+- **PerfectLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the odd numbers near 1,000,000 take about 16 minutes, with no count of the progress.
+- **PerfectLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **PrimeLab_ChatGPT, open:** The line called blue is drawn in teal, and "asymptotic" is not explained.
+- **PrimeLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 takes about 39 seconds.
+- **PrimeLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **RiemannLab_ChatGPT, open:** A range that is refused gets "Invalid range."; that 50 is the largest t is not said.
+- **RiemannLab_ChatGPT, open:** Two labels of a form are cut on the calculator ("Real part sig...", "Imaginary par..."; seen on the Virtual Calculator in round 100).
+- **RiemannLab_ChatGPT, open:** sigma, Re, Im and eta are not explained.
+- **RiemannLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the graphs take 18 to 101 seconds.
+- **RiemannLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator. Eight values of zeta were compared; the values between them, and the list of near zeros, only when the program was read.
+- **TwinPrimeLab_ChatGPT, open:** What a twin pair is, is never said.
+- **TwinPrimeLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 takes about 44 seconds.
+- **TwinPrimeLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
 
 ## The 2 templates (tested and listed, not changed)
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| HelloDice | v1 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| TouchKit_template | v3 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| HelloDice | v1 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| TouchKit_template | v3 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 
+- **HelloDice, open:** A comment says "a list of 12 zeros, one for each sum"; there are 11 sums (2 to 12), and place 1 always stays 0.
+- **HelloDice, not covered:** Everything ran in a simulation on a PC, not on a calculator. A template for beginners: it has no form and no help, so points 1 and 3 have little to test.
+- **TouchKit_template, open:** It does not set the four Home settings that the book uses, so a program started from it lacks them.
+- **TouchKit_template, open:** Its comments name two checking tools by old names (ppl_gate_v1.py, ppl_check_v3.py).
+- **TouchKit_template, not covered:** Everything ran in a simulation on a PC, not on a calculator. A template: it has no form. Dragging a bar was read, not run.
 
 ## Choices that wait for Roger
 
