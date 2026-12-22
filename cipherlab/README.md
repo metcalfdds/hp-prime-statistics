@@ -147,12 +147,13 @@ select the program, and press Run.
 
 ## A fair warning
 
-Every method here is old and public, and the examples were broken long ago,
-in the open; textbooks have taught how for decades. The labs do not guess
+Every method here is old and public, and the examples were broken long ago;
+textbooks have taught how for decades. The labs do not guess
 passwords or get into any computer, phone or account. Lock only your own
 messages, to learn. For a real secret, use tested, up-to-date software. Each
-program shows this warning as its second About page, and each web page as its
-first About panel; the last page of each lists books for further reading.
+program shows this warning as its second About page, and each web page under
+its first heading, "What it does"; the last page of each lists books for
+further reading.
 
 ## Test status
 
@@ -186,3 +187,9 @@ you would use it, What goes in, What comes out, What the results mean, Try
 this (each part an H3 with numbered steps), Background, On the HP Prime and
 References. Every part keeps its markup, ids and script. The programs did not
 change.
+
+The same evening the five web pages were used as a student uses them: read,
+followed step by step, given right and wrong entries, on a desk, a tablet and
+a phone, by mouse, finger and keyboard, and their numbers were worked out
+again elsewhere. What was found is mended (`verify/round106/`), again without
+a change to the programs.

@@ -41,6 +41,7 @@ HEAD = '''<!DOCTYPE html>
 <!-- Written by tools/make_site_pages_v1.py from the catalog of %(loader)s: edit the script, not this file. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script id="nowait">/* the page waits for its font no longer than this */setTimeout(()=>{for(const l of document.querySelectorAll('link[rel=stylesheet]'))if(!l.sheet)l.remove();},2500);</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root { --paper:#f6f8fb; --surface:#ffffff; --ink:#172033; --muted:#5a6478; --line:#d9dfea; --accent:#003cc8; --frame:#c03700;
@@ -75,6 +76,8 @@ th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line);
 th { font: 600 0.8rem var(--display); color: var(--frame); letter-spacing: 0.4px; text-transform: uppercase; border-top: 0; }
 td.n { white-space: nowrap; font-weight: 500; }
 td.v { white-space: nowrap; color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 560px) { th, td { padding: 8px; } td.n, td.v { white-space: normal; } }
+@media (max-width: 350px) { td.n { overflow-wrap: anywhere; } }
 code { font-size: 0.92em; }
 p.note { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 72ch; }
 footer { color: var(--muted); font-size: 0.85rem; max-width: 80ch; }
@@ -95,6 +98,8 @@ loader = os.path.basename(page)
 def write(rel, body, title):
     out = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    # a long program name may break after its underscores, so that the tables fit a phone
+    body = re.sub(r'(<td class="n"><a [^>]*>)([^<]+)', lambda m: m.group(1) + m.group(2).replace('_', '_<wbr>'), body)
     open(out, 'w', encoding='utf-8', newline='\n').write(HEAD % {'title': title, 'loader': loader} + body + FOOT)
     print('wrote %s (%s bytes)' % (rel, format(os.path.getsize(out), ',')))
 
@@ -141,7 +146,7 @@ for k in sorted(labs, key=str.lower):
   </div>
 ''' % {'k': e(k), 'what': e(v['what']), 'web': e(web), 'repo': REPO, 'ld': LD})
 b.append('''
-  <p class="note"><b>Tested:</b> all %d Labs on HP's Virtual Calculator (18 December 2026, and LogicLab on 19 December): each passes Check, every screen was stepped through, and the results match the check values in its notes. They have not yet run on a real G1 or G2. The web versions were not part of that test.</p>
+  <p class="note"><b>Tested:</b> all %d Labs on HP's Virtual Calculator (18 and 19 December 2026; those whose words changed, again on 21 December): each passes Check, every screen was stepped through, and the results match the check values in its notes. They have not yet run on a real G1 or G2. The web versions were checked on 21 December 2026: each was used in a browser at desktop, tablet and phone sizes, and its numbers were compared with separate calculations.</p>
 
   <h2>More labs for Volume IV, from ChatGPT and from both of us</h2>
   <p class="note">The same famous problems, written a second and a third way. Roger asked ChatGPT to write its own versions, and then to combine the best of ChatGPT's and Claude's into one program for six of the topics. Comparing the versions is part of Volume IV's lesson on programming: <a href="../math-theory-combined/Statisticles_Three_Versions.pdf">the three-version exercise (PDF)</a> puts one topic on each page. <b>These are still being tested</b>, and they are not in the Loader yet: to try one, open its program below and type or paste it into a new program (the <i>.txt</i> way, below).</p>
