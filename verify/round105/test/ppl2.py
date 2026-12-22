@@ -7,6 +7,7 @@ _lex=ppl.lex
 def lex(t):
     t=re.sub(r'(?ms)^\s*#PYTHON.*?^\s*#END.*?$',lambda m:'\n'*m.group(0).count('\n'),t)
     t=re.sub(r'(?m)^\s*VIEW\s+"[^"]*"\s*,?','',t)
+    ICONS.update(re.findall(r'(?m)^ICON\s+(\w+)\s+[0-9A-Fa-f]+;',t))
     t=re.sub(r'(?m)^ICON\s+\w+\s+[0-9A-Fa-f]+;.*$','',t)
     out=[]
     for s,ln in _lex(t):
@@ -217,8 +218,11 @@ def blit(s,*a):
 # them a size (Virtual Calculator, 22 Dec 2026: the theta plot of DNAMixLR never appeared).  Here it is an error.
 def sized(s,g):
     if g!='G0' and g not in s.cur and not getattr(s,'call',None): raise PPLError('line %s: %s is drawn in before DIMGROB_P gave it a size'%(getattr(s,'ln',0),g))
+# A picture inside the program (an ICON line) is drawn by its name; the runner notes the name and draws nothing.
+ICONS=set()
 def blit2(s,*a):
     b=list(a); src=[z for z in b if isinstance(z,str)][-1]
+    if src in ICONS: s.icons=getattr(s,'icons',[])+[src]; return blit(s,*a)
     if isinstance(b[0],str) and len([z for z in b if isinstance(z,str)])>1: sized(s,b[0])
     sized(s,src); return blit(s,*a)
 P.b_BLIT_P=blit2

@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// SPATTERLAB - beta ver02
+// SPATTERLAB - beta ver03
 // A showcase of the HP Prime's graphics for the programmers' section
 //   of the Statisticles book: bloodstains on a floor, and the place
 //   that the blood came from.  Each stain is an oval whose shape
@@ -40,6 +40,7 @@
 //   crossing's place across in cm (-1 for no crossing), its place up
 //   in cm (-1), the mean height of the strings in cm (-1), 1 with
 //   gravity and 0 without, 1 with measuring error and 0 without}.
+//   While the source is hidden, its three numbers are -1.
 //
 // THE GEOMETRY
 //   The floor is 160 cm across and 100 cm up, seen from above, and
@@ -120,6 +121,11 @@
 //   for numbers, waits and pages are FieldLab's, with this program's
 //   prefix.
 //
+// beta ver03 (22 Dec 2026): Round 121: THE FOUR-POINT STANDARD.  A hidden source was given away: leaving the program printed its
+//   height, and SX_VALS held its place.  While it is hidden the sentence says "source hidden" and SX_VALS holds -1 for it.
+//   The line that compares the crossing with the source has its unit, cm.  The pages say when gravity or measuring error
+//   is on.  Help page 4 says that a stain is drawn 48 pixels long at most.  The page of one stain has a Help key, help
+//   opens at the page about the picture in sight, and the left key goes back.  A key or a tap without a job draws nothing.
 // beta ver02 (9 Dec 2026): six painted stains on the page of one
 //   stain, as pictures inside the program, and help page 5, which
 //   tells how a picture gets into a program.  The drawn oval of that
@@ -446,11 +452,10 @@ END;
 // SX_VALS: the last numbers, kept in Home.
 sxVals()
 BEGIN
-  IF sxCN == 1 THEN
-    SX_VALS := {sxNs, sxSX / 2, (216 - sxSY) / 2, sxH, sxCX / 2, (216 - sxCY) / 2, sxHM, sxGrav, sxErr};
-  ELSE
-    SX_VALS := {sxNs, sxSX / 2, (216 - sxSY) / 2, sxH, -1, -1, -1, sxGrav, sxErr};
-  END;
+  SX_VALS := {sxNs, sxSX / 2, (216 - sxSY) / 2, sxH, -1, -1, -1, sxGrav, sxErr};
+  IF sxCN == 1 THEN SX_VALS(5) := sxCX / 2; SX_VALS(6) := (216 - sxCY) / 2; SX_VALS(7) := sxHM; END;
+  // beta ver03: a hidden source is not given away
+  IF sxHide == 1 THEN SX_VALS(2) := -1; SX_VALS(3) := -1; SX_VALS(4) := -1; END;
 END;
 
 
@@ -532,7 +537,7 @@ BEGIN
   IF sxHide == 1 THEN
     sxBand("The lines cross at " + sxPos(sxCX, sxCY) + " cm.  Where is the source?", sxMAG);
   ELSE
-    sxBand("Lines cross at " + sxPos(sxCX, sxCY) + "; the source is at " + sxPos(sxSX, sxSY) + ".", sxMAG);
+    sxBand("Lines cross at " + sxPos(sxCX, sxCY) + ", source at " + sxPos(sxSX, sxSY) + " cm.", sxMAG);
   END;
   RETURN 0;
 END;
@@ -573,6 +578,9 @@ BEGIN
     LINE_P(G1, sxSX, sxSY - 4, sxSX, sxSY + 4, sxRED);
   END;
   TEXTOUT_P("1 square = 20 cm", G1, 236, 205, 1, sxGRAY, 82);
+  // beta ver03: what the menu has turned on
+  IF sxGrav == 1 THEN TEXTOUT_P("Gravity is on.", G1, 4, 205, 1, sxGRAY, 76); END;
+  IF sxErr == 1 THEN TEXTOUT_P("Measuring error is on.", G1, 82, 205, 1, sxGRAY, 120); END;
   RECT_P(G1, 0, 218, 319, 239, sxWHT, sxWHT);
   sxBandText();
   BLIT_P(G0, 0, 0, G1);
@@ -651,6 +659,8 @@ BEGIN
     sxRing(44, 204 - sxH, 3, sxRED);
     sxRing(44, 204 - sxH, 4, sxRED);
   END;
+  IF sxGrav == 1 THEN sxPan("Gravity", 148, sxGRAY); sxPan("is on.", 160, sxGRAY); END;
+  IF sxErr == 1 THEN sxPan("Error is on.", 176, sxGRAY); END;
   // ---- the panel: the strings, the source, and how they compare ----
   RECT_P(G1, 250, 22, 317, 144, sxORNG, sxLORG);
   IF sxShL == 0 THEN
@@ -695,6 +705,9 @@ BEGIN
   IF sxView == 2 THEN sxSide(); ELSE sxFloor(); END;
 END;
 
+
+// Help is written after the page of one stain, which opens it.
+sxHelp();
 
 // ------------------------------------------------------------
 // ONE STAIN
@@ -773,7 +786,7 @@ BEGIN
   RECT_P(G1, 0, 218, 319, 239, sxWHT, sxWHT);
   sxBand("One stain.  Slide a finger left or right to tilt the drop's path.", sxGRAY);
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"", "", "", "", "", "Back"});
+  DRAWMENU({"", "", "", "", "Help", "Back"});
 END;
 
 // The page of one stain, until Back, Esc or Enter.  A finger on the
@@ -784,10 +797,11 @@ END;
 sxOne()
 BEGIN
   LOCAL onK, onM, onM1, onGo, onA, onT;
-  LOCAL onX;
-  onGo := 1;
+  LOCAL onX, onNew;
+  onGo := 1; onNew := 1;
   WHILE onGo == 1 DO
-    sxOneDraw();
+    IF onNew == 1 THEN sxOneDraw(); END;
+    onNew := 0;
     REPEAT onK := GETKEY; UNTIL onK == -1;
     sxDrain();
     REPEAT
@@ -797,8 +811,10 @@ BEGIN
     UNTIL onK > -1 OR SIZE(onM1) > 0;
     IF SIZE(onM1) > 0 THEN
       IF onM1(2) >= 218 THEN
-        IF onM1(1) >= 267 THEN onGo := 0; END;
+        onX := onM1(1);
         sxDrain();
+        IF onX >= 267 THEN onGo := 0; END;
+        IF onX >= 214 AND onX < 267 THEN sxHelp(2); onNew := 1; END;
       ELSE
         onX := onM1(1); onT := TICKS;
         REPEAT
@@ -811,8 +827,8 @@ BEGIN
       END;
     ELSE
       IF onK == 4 OR onK == 30 THEN onGo := 0; END;
-      IF onK == 50 THEN sxAng := MIN(90, sxAng + 5); END;
-      IF onK == 45 THEN sxAng := MAX(10, sxAng - 5); END;
+      IF onK == 50 THEN sxAng := MIN(90, sxAng + 5); onNew := 1; END;
+      IF onK == 45 THEN sxAng := MAX(10, sxAng - 5); onNew := 1; END;
     END;
   END;
   sxAfter();
@@ -921,88 +937,95 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// The five pages of help.  Esc on a page goes back to the picture.
-sxHelp()
+// Help page hgI; returns the key that ended it.
+sxHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    sxPage("SpatterLab help 1/5: What you see", sxBLUE, sxLBLU);
+    sxLn("The dark red ovals are bloodstains on a floor, seen from above.", 30, sxBLK);
+    sxLn("A drop that hits the floor at a low angle leaves a long stain, and", 43, sxBLK);
+    sxLn("the stain's tail points the way the drop was moving.", 56, sxBLK);
+    sxLn("So a line drawn back along a long stain points toward the place", 74, sxMAG);
+    sxLn("that the drop came from. The magenta lines do that. The green", 87, sxMAG);
+    sxLn("ring is where the lines cross, which analysts call the area of", 100, sxMAG);
+    sxLn("convergence.", 113, sxMAG);
+    sxLn("The red ring is the source of the blood, above the floor. Touch", 131, sxRED);
+    sxLn("the floor, and the source follows your finger while every stain", 144, sxRED);
+    sxLn("changes its shape and its direction.", 157, sxRED);
+    sxLn("The stains are drawn much bigger than real stains.", 175, sxGRAY);
+  END;
+  IF hgI == 2 THEN
+    sxPage("SpatterLab help 2/5: The angle of impact", sxBLUE, sxWHT);
+    sxLn("A drop of blood in flight is nearly a ball. When it hits a surface", 30, sxBLK);
+    sxLn("at an angle, it leaves an oval stain, W wide and L long, and", 43, sxBLK);
+    sxLn("W / L is the sine of the angle of impact.", 56, sxBLK);
+    sxLn("A drop that falls straight down, at 90 degrees, leaves a round", 74, sxBLUE);
+    sxLn("stain. At 30 degrees the stain is twice as long as it is wide. Soft", 87, sxBLUE);
+    sxLn("key Stain shows one stain; a finger, or + and -, tilts the path.", 100, sxBLUE);
+    sxLn("Victor Balthazard and three colleagues in Paris published a long", 118, sxGRN);
+    sxLn("study of projected drops of blood in 1939. The rule is an", 131, sxGRN);
+    sxLn("approximation, and a nearly round stain tells little, so this", 144, sxGRN);
+    sxLn("program draws no line for a stain whose W / L is above 0.95.", 157, sxGRN);
+  END;
+  IF hgI == 3 THEN
+    sxPage("SpatterLab help 3/5: Strings and gravity", sxBLUE, sxWHT);
+    sxLn("At a scene, an analyst can run a string from each long stain,", 30, sxBLK);
+    sxLn("back along its line and up at its angle of impact. The place", 43, sxBLK);
+    sxLn("where the strings meet is called the area of origin. Soft key Side", 56, sxBLK);
+    sxLn("shows the strings from the side.", 69, sxBLK);
+    sxLn("A string is straight, and the path of a real drop is not, because", 87, sxMAG);
+    sxLn("gravity bends the path downward. The drop lands at a steeper", 100, sxMAG);
+    sxLn("angle, and its string passes above the source. Menu, Paths: add", 113, sxMAG);
+    sxLn("gravity shows this. With no measuring error, each string is too", 126, sxMAG);
+    sxLn("high by the distance that gravity pulled its drop down, 1/2 g t^2", 139, sxMAG);
+    sxLn("for a flight of t seconds.", 152, sxMAG);
+    sxLn("In one study, straight lines put a source that was 64 cm up at", 170, sxGRN);
+    sxLn("91 cm (Laan and others, 2015). Air slows a drop too, and this", 183, sxGRN);
+    sxLn("program leaves the air out.", 196, sxGRN);
+  END;
+  IF hgI == 4 THEN
+    sxPage("SpatterLab help 4/5: How it is drawn", sxBLUE, sxWHT);
+    sxLn("Each stain is a FILLPOLY_P polygon of 12 corners: an oval 4", 30, sxBLK);
+    sxLn("pixels half wide and 4 / (W / L) half long, but 24 at most: very", 43, sxBLK);
+    sxLn("long stains are drawn too short. It is turned to its direction.", 56, sxBLK);
+    sxLn("The crossing is the point with the smallest sum of squared", 74, sxMAG);
+    sxLn("distances to the lines (least squares): two equations with two", 87, sxMAG);
+    sxLn("unknowns, solved in a few lines of PPL.", 100, sxMAG);
+    sxLn("Each frame is drawn in the graphic G1 and copied to the screen", 118, sxBLUE);
+    sxLn("in one step, so the picture follows a finger without flicker.", 131, sxBLUE);
+    sxLn("SX_VALS in Home holds the stains, the source's place and", 149, sxGRN);
+    sxLn("height in cm (-1 while hidden), the crossing, the strings' mean.", 162, sxGRN);
+    sxLn("Written new for the Prime. A teaching aid: not validated for", 180, sxORNG);
+    sxLn("forensic or legal use.", 193, sxORNG);
+  END;
+  IF hgI == 5 THEN
+    sxPage("SpatterLab help 5/5: A picture in a program", sxBLUE, sxWHT);
+    sxLn("The painted stain on the page of one stain is a picture that", 30, sxBLK);
+    sxLn("travels inside the program. A computer painted it, and it is not", 43, sxBLK);
+    sxLn("a photograph.", 56, sxBLK);
+    sxLn("Each of the six pictures is a PNG file, written as hexadecimal", 74, sxBLUE);
+    sxLn("digits in a line that begins with ICON, before the first routine.", 87, sxBLUE);
+    sxLn("BLIT_P draws it, with the picture's name in quotation marks.", 100, sxBLUE);
+    sxLn("One thing took a test to find: the Prime draws a pixel of a", 118, sxMAG);
+    sxLn("picture only where its alpha is 0. A PNG file says 0 for", 131, sxMAG);
+    sxLn("see-through and 255 for solid, so an ordinary PNG file passes", 144, sxMAG);
+    sxLn("Check and is not drawn. These pictures were saved with every", 157, sxMAG);
+    sxLn("alpha at 0.", 170, sxMAG);
+    sxLn("Each picture is 120 by 54 pixels with 32 colors, about 6,500", 188, sxGRN);
+    sxLn("characters of program.", 201, sxGRN);
+  END;
+  RETURN sxPgEnd(STRING(hgI, 2, 0) + "/5, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+sxHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  sxPage("SpatterLab help 1/5: What you see", sxBLUE, sxLBLU);
-  sxLn("The dark red ovals are bloodstains on a floor, seen from above.", 30, sxBLK);
-  sxLn("A drop that hits the floor at a low angle leaves a long stain, and", 43, sxBLK);
-  sxLn("the stain's tail points the way the drop was moving.", 56, sxBLK);
-  sxLn("So a line drawn back along a long stain points toward the place", 74, sxMAG);
-  sxLn("that the drop came from. The magenta lines do that. The green", 87, sxMAG);
-  sxLn("ring is where the lines cross, which analysts call the area of", 100, sxMAG);
-  sxLn("convergence.", 113, sxMAG);
-  sxLn("The red ring is the source of the blood, above the floor. Touch", 131, sxRED);
-  sxLn("the floor, and the source follows your finger while every stain", 144, sxRED);
-  sxLn("changes its shape and its direction.", 157, sxRED);
-  sxLn("The stains are drawn much bigger than real stains.", 175, sxGRAY);
-  hpK := sxPgEnd("1/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  sxPage("SpatterLab help 2/5: The angle of impact", sxBLUE, sxWHT);
-  sxLn("A drop of blood in flight is nearly a ball. When it hits a surface", 30, sxBLK);
-  sxLn("at an angle, it leaves an oval stain, W wide and L long, and", 43, sxBLK);
-  sxLn("W / L is the sine of the angle of impact.", 56, sxBLK);
-  sxLn("A drop that falls straight down, at 90 degrees, leaves a round", 74, sxBLUE);
-  sxLn("stain. At 30 degrees the stain is twice as long as it is wide. Soft", 87, sxBLUE);
-  sxLn("key Stain shows one stain, and a finger tilts the drop's path.", 100, sxBLUE);
-  sxLn("Victor Balthazard and three colleagues in Paris published a long", 118, sxGRN);
-  sxLn("study of projected drops of blood in 1939. The rule is an", 131, sxGRN);
-  sxLn("approximation, and a nearly round stain tells little, so this", 144, sxGRN);
-  sxLn("program draws no line for a stain whose W / L is above 0.95.", 157, sxGRN);
-  hpK := sxPgEnd("2/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  sxPage("SpatterLab help 3/5: Strings and gravity", sxBLUE, sxWHT);
-  sxLn("At a scene, an analyst can run a string from each long stain,", 30, sxBLK);
-  sxLn("back along its line and up at its angle of impact. The place", 43, sxBLK);
-  sxLn("where the strings meet is called the area of origin. Soft key Side", 56, sxBLK);
-  sxLn("shows the strings from the side.", 69, sxBLK);
-  sxLn("A string is straight, and the path of a real drop is not, because", 87, sxMAG);
-  sxLn("gravity bends the path downward. The drop lands at a steeper", 100, sxMAG);
-  sxLn("angle, and its string passes above the source. Menu, Paths: add", 113, sxMAG);
-  sxLn("gravity shows this. With no measuring error, each string is too", 126, sxMAG);
-  sxLn("high by the distance that gravity pulled its drop down, 1/2 g t^2", 139, sxMAG);
-  sxLn("for a flight of t seconds.", 152, sxMAG);
-  sxLn("In one study, straight lines put a source that was 64 cm up at", 170, sxGRN);
-  sxLn("91 cm (Laan and others, 2015). Air slows a drop too, and this", 183, sxGRN);
-  sxLn("program leaves the air out.", 196, sxGRN);
-  hpK := sxPgEnd("3/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  sxPage("SpatterLab help 4/5: How it is drawn", sxBLUE, sxWHT);
-  sxLn("Each stain is a FILLPOLY_P polygon of 12 corners: an oval 4", 30, sxBLK);
-  sxLn("pixels half wide and 4 / (W / L) pixels half long, turned to the", 43, sxBLK);
-  sxLn("stain's direction with a table of 12 cosines and sines.", 56, sxBLK);
-  sxLn("The crossing is the point with the smallest sum of squared", 74, sxMAG);
-  sxLn("distances to the lines (least squares): two equations with two", 87, sxMAG);
-  sxLn("unknowns, solved in a few lines of PPL.", 100, sxMAG);
-  sxLn("Each frame is drawn in the graphic G1 and copied to the screen", 118, sxBLUE);
-  sxLn("in one step, so the picture follows a finger without flicker.", 131, sxBLUE);
-  sxLn("SX_VALS in Home holds the stains, the source's place and", 149, sxGRN);
-  sxLn("height in cm, the crossing, and the strings' mean height.", 162, sxGRN);
-  sxLn("Written new for the Prime. A teaching aid: not validated for", 180, sxORNG);
-  sxLn("forensic or legal use.", 193, sxORNG);
-  hpK := sxPgEnd("4/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  sxPage("SpatterLab help 5/5: A picture in a program", sxBLUE, sxWHT);
-  sxLn("The painted stain on the page of one stain is a picture that", 30, sxBLK);
-  sxLn("travels inside the program. A computer painted it, and it is not", 43, sxBLK);
-  sxLn("a photograph.", 56, sxBLK);
-  sxLn("Each of the six pictures is a PNG file, written as hexadecimal", 74, sxBLUE);
-  sxLn("digits in a line that begins with ICON, before the first routine.", 87, sxBLUE);
-  sxLn("BLIT_P draws it, with the picture's name in quotation marks.", 100, sxBLUE);
-  sxLn("One thing took a test to find: the Prime draws a pixel of a", 118, sxMAG);
-  sxLn("picture only where its alpha is 0. A PNG file says 0 for", 131, sxMAG);
-  sxLn("see-through and 255 for solid, so an ordinary PNG file passes", 144, sxMAG);
-  sxLn("Check and is not drawn. These pictures were saved with every", 157, sxMAG);
-  sxLn("alpha at 0.", 170, sxMAG);
-  sxLn("Each picture is 120 by 54 pixels with 32 colors, about 6,500", 188, sxGRN);
-  sxLn("characters of program.", 201, sxGRN);
-  hpK := sxPgEnd("5/5, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 5 DO
+    hpK := sxHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -1023,9 +1046,12 @@ BEGIN
   IF muI == 1 THEN sxNewPat(); END;
   IF muI == 2 THEN sxGrav := 1 - sxGrav; END;
   IF muI == 3 THEN sxErr := 1 - sxErr; END;
-  IF muI == 4 THEN sxHide := 1 - sxHide; END;
+  IF muI == 4 THEN
+    sxHide := 1 - sxHide;
+    IF sxHide == 1 THEN sxNote := "The source is hidden.  Soft key New puts it in a new place."; END;
+  END;
   IF muI == 5 THEN sxSetH(); END;
-  IF muI == 6 THEN sxHelp(); END;
+  IF muI == 6 THEN sxHelp(IFTE(sxView == 2, 3, 1)); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1071,16 +1097,16 @@ BEGIN
   DIMGROB_P(G1, 320, 240, sxWHT);
   RECT_P(G1, 4, 4, 315, 235, sxORNG, sxLORG);
   TEXTOUT_P("SpatterLab", G1, 14, 10, 3, sxBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, sxGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, sxGRAY, 64);
   TEXTOUT_P("Bloodstains on a floor, and the question that an analyst asks:", G1, 14, 38, 1, sxBLK, 292);
   TEXTOUT_P("where did the blood come from?", G1, 14, 51, 1, sxBLK, 292);
   TEXTOUT_P("The shape of each stain gives the angle at which its drop hit", G1, 14, 71, 1, sxBLK, 292);
   TEXTOUT_P("the floor, and a long stain points back toward the source.", G1, 14, 84, 1, sxBLK, 292);
-  TEXTOUT_P("Touch the floor, and the source follows your finger.", G1, 14, 97, 1, sxBLK, 292);
+  TEXTOUT_P("What to do: touch the floor, and the source follows your finger.", G1, 14, 97, 1, sxBLK, 292);
   TEXTOUT_P("A showcase of the Prime's graphics, for programmers: Help", G1, 14, 117, 1, sxGRN, 292);
   TEXTOUT_P("page 4 tells how the picture is drawn.", G1, 14, 130, 1, sxGRN, 292);
   TEXTOUT_P("A teaching aid: not validated for forensic or legal use.", G1, 14, 150, 1, sxORNG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, sxFOOT, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, sxFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   sxWaitAny();
 END;
@@ -1092,15 +1118,15 @@ END;
 EXPORT SpatterLab()
 BEGIN
   LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
-  LOCAL mnX, mnY;
+  LOCAL mnX, mnY, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   sxInit();
   sxWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
-    sxCalc(); sxEst(); sxVals();
-    sxDraw();
-    sxNote := "";                        // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN sxCalc(); sxEst(); sxVals(); sxDraw(); sxNote := ""; END;
+    mnNew := 0;
     // wait for a key or a finger
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     sxDrain();
@@ -1118,20 +1144,21 @@ BEGIN
         sxDrain();
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
-        IF mnY >= 16 THEN sxPress(mnX, mnY); ELSE sxDrain(); END;
+        IF mnY >= 16 THEN sxPress(mnX, mnY); mnNew := 1; ELSE sxDrain(); END;
       END;
     ELSE
       // the keys
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
-      IF mnK == 50 THEN sxStep(1); END;                    // + = the source 5 cm up
-      IF mnK == 45 THEN sxStep(-1); END;                   // - = the source 5 cm down
+      IF mnK == 50 THEN sxStep(1); mnNew := 1; END;                    // + = the source 5 cm up
+      IF mnK == 45 THEN sxStep(-1); mnNew := 1; END;                   // - = the source 5 cm down
     END;
+    IF mnAct > 0 THEN mnNew := 1; END;
     IF mnAct == 1 THEN sxShL := 1 - sxShL; END;
     IF mnAct == 2 THEN sxView := 3 - sxView; END;
     IF mnAct == 3 THEN sxOne(); END;
     IF mnAct == 4 THEN sxNewPat(); END;
-    IF mnAct == 5 THEN sxHelp(); END;
+    IF mnAct == 5 THEN sxHelp(IFTE(sxView == 2, 3, 1)); END;
     IF mnAct == 6 THEN mnGo := sxMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
@@ -1140,7 +1167,7 @@ BEGIN
   // short; the rest is in SX_VALS.  The numbers are worked out again
   // first, for the source and the settings as they stand at the end.
   sxCalc(); sxEst(); sxVals();
-  mnS := "SpatterLab: " + sxF(sxNs, 0) + " stains, source " + sxF(sxH, 0) + " cm up, " +
+  mnS := "SpatterLab: " + sxF(sxNs, 0) + " stains, source " + IFTE(sxHide == 1, "hidden", sxF(sxH, 0) + " cm up") + ", " +
     IFTE(sxCN == 1, "strings " + sxF(sxHM, 1) + " cm", "no crossing") + "; see SX_VALS";
   RETURN mnS;
 END;

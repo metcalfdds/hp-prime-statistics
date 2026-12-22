@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// RATELAB - beta ver02
+// RATELAB - beta ver03
 // A demonstration for a research methods course: counts and rates.
 //   Five made-up cities, each with its number of people and its
 //   number of burglaries in a year.  The city with the most burglaries
@@ -80,6 +80,12 @@
 // beta ver01 (5 Dec 2026): first version, the sixth new program of
 //   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
 //   "go ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 121: THE FOUR-POINT STANDARD.  When two cities had the same count or the same rate, the page
+//   named the first of them alone; it now adds "(a tie)".  "1 burglary for every 2 people" stood for anything from 1.5 to
+//   2.4, and 1.4 was called "about as many burglaries as people"; below 10 the number now has one decimal.  Help page 3
+//   says that each step to the right is ten times as many people, and that a small town has fewer than 30,000.
+//   Help opens at the page about the screen in sight, and the left key goes back.  Seed 0 after a seed starts the random
+//   numbers from the clock, the form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -411,6 +417,23 @@ BEGIN
   RETURN mxB;
 END;
 
+// " (a tie)" when another city has the same value as city tiI (tiW as
+// in qjMax), and otherwise "".
+qjTie(tiW, tiI)
+BEGIN
+  LOCAL tiJ, tiN;
+  tiN := 0;
+  FOR tiJ FROM 1 TO 5 DO
+    IF tiW == 1 THEN
+      IF qjCnt(qjC(tiJ)) == qjCnt(qjC(tiI)) THEN tiN := tiN + 1; END;
+    ELSE
+      IF qjRate(tiJ) == qjRate(tiI) THEN tiN := tiN + 1; END;
+    END;
+  END;
+  IF tiN > 1 THEN RETURN " (a tie)"; END;
+  RETURN "";
+END;
+
 // The five cities as at the start.
 qjReset()
 BEGIN
@@ -460,11 +483,12 @@ BEGIN
   TEXTOUT_P("Burglaries: " + qjF(qjCnt(qjC(qjSel)), 0), G1, 6, 146, 1, qjBLK, 142);
   qjTrack(150, ROUND(152 + 2.5 * qjC(qjSel), 0));
   // ---- the four lines ----
-  TEXTOUT_P("Most burglaries: " + qjNm(dwB) + ", " + qjF(dwMC, 0) + ".", G1, 6, 164, 1, qjBLUE, 308);
-  TEXTOUT_P("Highest rate: " + qjNm(dwH) + ", " + qjF(dwMR, 0) + " for each 100,000 people.", G1, 6, 177, 1, qjMAG, 308);
+  TEXTOUT_P("Most burglaries: " + qjNm(dwB) + ", " + qjF(dwMC, 0) + qjTie(1, dwB) + ".", G1, 6, 164, 1, qjBLUE, 308);
+  TEXTOUT_P("Highest rate: " + qjNm(dwH) + ", " + qjF(dwMR, 0) + " for each 100,000 people" + qjTie(2, dwH) + ".", G1, 6, 177, 1, qjMAG, 308);
   dwP := qjPop(qjK(qjSel)) / qjCnt(qjC(qjSel));
-  IF dwP >= 1.5 THEN
-    TEXTOUT_P(qjNm(qjSel) + ": 1 burglary for every " + qjF(dwP, 0) + " people in a year.", G1, 6, 190, 1, qjBLK, 308);
+  // beta ver03: one decimal below 10
+  IF dwP >= 1.05 THEN
+    TEXTOUT_P(qjNm(qjSel) + ": 1 burglary for every " + qjF(dwP, IFTE(dwP < 9.95, 1, 0)) + " people in a year.", G1, 6, 190, 1, qjBLK, 308);
   ELSE
     TEXTOUT_P(qjNm(qjSel) + ": about as many burglaries as people, or more.", G1, 6, 190, 1, qjBLK, 308);
   END;
@@ -620,72 +644,80 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-qjHelp()
+// Help page hgI; returns the key that ended it.
+qjHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    qjPage("RateLab help 1/4: Counts and rates", qjBLUE, qjLBLU);
+    qjLn("A count is how many crimes there were.  A rate is how many", 30, qjBLK);
+    qjLn("crimes there were for each 100,000 people:", 43, qjBLK);
+    qjLn("rate = crimes / people x 100,000", 59, qjBLUE);
+    qjLn("A big city has more of everything, crimes too.  To compare", 77, qjBLK);
+    qjLn("places of different sizes, compare their rates.", 90, qjBLK);
+    qjLn("At the start Alder has the most burglaries, 4,000, and the", 108, qjMAG);
+    qjLn("lowest rate, 506.  Maple has the fewest burglaries, 130, and", 121, qjMAG);
+    qjLn("the highest rate, 1,646.  A person in Maple is at about", 134, qjMAG);
+    qjLn("three times the risk of a person in Alder.", 147, qjMAG);
+    qjLn("Why 100,000?  So that the rates of most crimes are whole", 165, qjGRN);
+    qjLn("numbers that are easy to say.  A rate of 506 is the same as", 178, qjGRN);
+    qjLn("1 burglary for every 198 people.", 191, qjGRN);
+  END;
+  IF hgI == 2 THEN
+    qjPage("RateLab help 2/4: Try it", qjBLUE, qjWHT);
+    qjLn("Tap a city: a red frame marks it.  The two sliders are that", 30, qjBLK);
+    qjLn("city's people and its burglaries.", 43, qjBLK);
+    qjLn("Drag People.  The city's count of burglaries stays where it", 61, qjGRN);
+    qjLn("is, and its rate moves: the count and the rate part ways.", 74, qjGRN);
+    qjLn("Drag Burglaries.  The count and the rate move together.", 87, qjGRN);
+    qjLn("People run from 1,000 to 1,000,000 and burglaries from 5 to", 105, qjBLK);
+    qjLn("5,000.  Each bar is drawn against the longest bar on its", 118, qjBLK);
+    qjLn("side, so a bar can change when another city changes.", 131, qjBLK);
+    qjLn("Reset puts the five cities back as they were at the start.", 149, qjBLUE);
+    qjLn("Towns opens the page of the 40 towns.", 162, qjBLUE);
+  END;
+  IF hgI == 3 THEN
+    qjPage("RateLab help 3/4: Random variation and small towns", qjBLUE, qjWHT);
+    qjLn("Every one of the 40 towns has the same true rate: 500", 30, qjBLK);
+    qjLn("burglaries a year for each 100,000 people.  So a town of", 43, qjBLK);
+    qjLn("1,000 people expects 5 burglaries.  But 5 is an average: one", 56, qjBLK);
+    qjLn("year brings 2, and another brings 9.  In a small town a few", 69, qjBLK);
+    qjLn("burglaries more or fewer move the rate a long way.", 82, qjBLK);
+    qjLn("Each step to the right is ten times as many people.  Here a", 98, qjBLUE);
+    qjLn("town with fewer than 30,000 people is called small.", 111, qjBLUE);
+    qjLn("Between the orange curves is where random variation alone", 127, qjORNG);
+    qjLn("leaves most towns: far apart on the left, close on the right.", 140, qjORNG);
+    qjLn("So the towns with the highest and the lowest rate are nearly", 156, qjMAG);
+    qjLn("always small.  Tap New and watch.  Wainer (2007) showed the", 169, qjMAG);
+    qjLn("same for kidney cancer: the counties with the lowest rates", 182, qjMAG);
+    qjLn("and with the highest were both mostly ones with few people.", 195, qjMAG);
+  END;
+  IF hgI == 4 THEN
+    qjPage("RateLab help 4/4: Settings, Home, and sources", qjBLUE, qjWHT);
+    qjLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, qjBLK);
+    qjLn("towns every time.  A rate above 1,200 is drawn at the top edge.", 43, qjBLK);
+    qjLn("When the program ends, the list RT_VALS in Home holds: the", 61, qjGRN);
+    qjLn("city picked, its people, its burglaries, its rate, the city", 74, qjGRN);
+    qjLn("with the most burglaries, the city with the highest rate,", 87, qjGRN);
+    qjLn("and the highest and the lowest rate of the 40 towns.", 100, qjGRN);
+    qjLn("Wainer, H. (2007). The most dangerous equation. American", 118, qjGRAY);
+    qjLn("Scientist, 95, 249-256.", 131, qjGRAY);
+    qjLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 144, qjGRAY);
+    qjLn("research in criminology and criminal justice (8th ed.). SAGE.", 157, qjGRAY);
+    qjLn("Every city, town and count here is made up.", 175, qjORNG);
+    qjLn("A teaching aid; not validated for forensic or legal use.", 188, qjORNG);
+  END;
+  RETURN qjPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+qjHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  qjPage("RateLab help 1/4: Counts and rates", qjBLUE, qjLBLU);
-  qjLn("A count is how many crimes there were.  A rate is how many", 30, qjBLK);
-  qjLn("crimes there were for each 100,000 people:", 43, qjBLK);
-  qjLn("rate = crimes / people x 100,000", 59, qjBLUE);
-  qjLn("A big city has more of everything, crimes too.  To compare", 77, qjBLK);
-  qjLn("places of different sizes, compare their rates.", 90, qjBLK);
-  qjLn("At the start Alder has the most burglaries, 4,000, and the", 108, qjMAG);
-  qjLn("lowest rate, 506.  Maple has the fewest burglaries, 130, and", 121, qjMAG);
-  qjLn("the highest rate, 1,646.  A person in Maple is at about", 134, qjMAG);
-  qjLn("three times the risk of a person in Alder.", 147, qjMAG);
-  qjLn("Why 100,000?  So that the rates of most crimes are whole", 165, qjGRN);
-  qjLn("numbers that are easy to say.  A rate of 506 is the same as", 178, qjGRN);
-  qjLn("1 burglary for every 198 people.", 191, qjGRN);
-  hpK := qjPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  qjPage("RateLab help 2/4: Try it", qjBLUE, qjWHT);
-  qjLn("Tap a city: a red frame marks it.  The two sliders are that", 30, qjBLK);
-  qjLn("city's people and its burglaries.", 43, qjBLK);
-  qjLn("Drag People.  The city's count of burglaries stays where it", 61, qjGRN);
-  qjLn("is, and its rate moves: the count and the rate part ways.", 74, qjGRN);
-  qjLn("Drag Burglaries.  The count and the rate move together.", 87, qjGRN);
-  qjLn("People run from 1,000 to 1,000,000 and burglaries from 5 to", 105, qjBLK);
-  qjLn("5,000.  Each bar is drawn against the longest bar on its", 118, qjBLK);
-  qjLn("side, so a bar can change when another city changes.", 131, qjBLK);
-  qjLn("Reset puts the five cities back as they were at the start.", 149, qjBLUE);
-  qjLn("Towns opens the page of the 40 towns.", 162, qjBLUE);
-  hpK := qjPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  qjPage("RateLab help 3/4: Random variation and small towns", qjBLUE, qjWHT);
-  qjLn("Every one of the 40 towns has the same true rate: 500", 30, qjBLK);
-  qjLn("burglaries a year for each 100,000 people.  So a town of", 43, qjBLK);
-  qjLn("1,000 people expects 5 burglaries.  But 5 is an average: one", 56, qjBLK);
-  qjLn("year brings 2, and another brings 9.  In a small town a few", 69, qjBLK);
-  qjLn("burglaries more or fewer move the rate a long way.", 82, qjBLK);
-  qjLn("Between the orange curves is where random variation alone", 100, qjORNG);
-  qjLn("leaves most towns.  The curves are wide on the left and narrow", 113, qjORNG);
-  qjLn("on the right.", 126, qjORNG);
-  qjLn("So the town with the highest rate and the town with the", 144, qjMAG);
-  qjLn("lowest rate are nearly always small towns.  Tap New and", 157, qjMAG);
-  qjLn("watch.  Howard Wainer (2007) showed the same for kidney", 170, qjMAG);
-  qjLn("cancer: the counties with the lowest rates and those with", 183, qjMAG);
-  qjLn("the highest were both mostly counties with few people.", 196, qjMAG);
-  hpK := qjPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  qjPage("RateLab help 4/4: Settings, Home, and sources", qjBLUE, qjWHT);
-  qjLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, qjBLK);
-  qjLn("towns every time.  A small town has fewer than 30,000 people.", 43, qjBLK);
-  qjLn("When the program ends, the list RT_VALS in Home holds: the", 61, qjGRN);
-  qjLn("city picked, its people, its burglaries, its rate, the city", 74, qjGRN);
-  qjLn("with the most burglaries, the city with the highest rate,", 87, qjGRN);
-  qjLn("and the highest and the lowest rate of the 40 towns.", 100, qjGRN);
-  qjLn("Wainer, H. (2007). The most dangerous equation. American", 118, qjGRAY);
-  qjLn("Scientist, 95, 249-256.", 131, qjGRAY);
-  qjLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 144, qjGRAY);
-  qjLn("research in criminology and criminal justice (8th ed.). SAGE.", 157, qjGRAY);
-  qjLn("Every city, town and count here is made up.", 175, qjORNG);
-  qjLn("A teaching aid; not validated for forensic or legal use.", 188, qjORNG);
-  hpK := qjPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := qjHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -700,6 +732,10 @@ BEGIN
   qjSdOK := 1;
   IF qjSeed > 0 THEN
     IFERR RANDSEED(qjSeed); THEN qjSdOK := 0; END;
+  ELSE
+    // beta ver03: without this the numbers would go on from the last
+    // seed, the same on every calculator that used it
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN qjSdOK := 1; END;
   END;
   qjNewTowns();
 END;
@@ -707,14 +743,19 @@ END;
 // The seed.  Cancel changes nothing.
 qjSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := qjSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new towns"});
-  qjAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    qjMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new towns"});
+    qjAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN qjMsg(seEr); ELSE seGo := 1; END;
   END;
   qjSeed := seS;
   qjStart();
@@ -734,7 +775,7 @@ BEGIN
   IF muI == 2 THEN qjPg := 2; END;
   IF muI == 3 THEN qjReset(); qjPg := 1; qjNote := "The five cities are as at the start."; END;
   IF muI == 4 THEN qjSet(); END;
-  IF muI == 5 THEN qjHelp(); END;
+  IF muI == 5 THEN qjHelp(IFTE(qjPg == 2, 3, 1)); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -768,18 +809,19 @@ BEGIN
   DIMGROB_P(G1, 320, 240, qjWHT);
   RECT_P(G1, 4, 4, 315, 235, qjORNG, qjLORG);
   TEXTOUT_P("RateLab", G1, 14, 10, 3, qjBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, qjGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, qjGRAY, 64);
   TEXTOUT_P("Which city has the most crime?  It depends on how you", G1, 14, 36, 1, qjBLK, 292);
   TEXTOUT_P("count.", G1, 14, 49, 1, qjBLK, 292);
   TEXTOUT_P("Five made-up cities, each with its number of people and", G1, 14, 69, 1, qjBLK, 292);
   TEXTOUT_P("its number of burglaries in a year.  One bar shows the", G1, 14, 82, 1, qjBLK, 292);
   TEXTOUT_P("count, and one bar shows the rate: the burglaries for", G1, 14, 95, 1, qjBLK, 292);
   TEXTOUT_P("each 100,000 people.", G1, 14, 108, 1, qjBLK, 292);
-  TEXTOUT_P("Tap a city and drag its number of people, and watch the", G1, 14, 128, 1, qjGRN, 292);
-  TEXTOUT_P("count and the rate part ways.", G1, 14, 141, 1, qjGRN, 292);
+  TEXTOUT_P("What to do: tap a city, drag its number of people, and", G1, 14, 128, 1, qjGRN, 292);
+  TEXTOUT_P("watch the count and the rate part ways.", G1, 14, 141, 1, qjGRN, 292);
   TEXTOUT_P("A second page shows what random variation does to the", G1, 14, 161, 1, qjMAG, 292);
   TEXTOUT_P("rates of small towns.", G1, 14, 174, 1, qjMAG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, qjFOOT, 292);
+  TEXTOUT_P("Made-up places; not validated for forensic or legal use.", G1, 14, 190, 1, qjRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 210, 2, qjFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   qjWaitAny();
 END;
@@ -791,19 +833,23 @@ END;
 EXPORT RateLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   qjInit();
   qjWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     qjDrain();
-    qjVals();
-    IF qjPg == 1 THEN qjDraw(); ELSE qjChDraw(); END;
-    qjNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN
+      qjVals();
+      IF qjPg == 1 THEN qjDraw(); ELSE qjChDraw(); END;
+      qjNote := "";
+    END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -821,14 +867,14 @@ BEGIN
       ELSE
         IF qjPg == 1 AND mnY >= 46 AND mnY <= 125 THEN
           // a city's row: 16 pixels for each
-          qjSel := MAX(1, MIN(5, IP((mnY - 46) / 16) + 1));
+          qjSel := MAX(1, MIN(5, IP((mnY - 46) / 16) + 1)); mnNew := 1;
           qjDrain();
         ELSE
           IF qjPg == 1 AND mnX >= 148 AND mnY >= 126 AND mnY <= 143 THEN
-            qjSlide(1, mnX);
+            qjSlide(1, mnX); mnNew := 1;
           ELSE
             IF qjPg == 1 AND mnX >= 148 AND mnY >= 144 AND mnY <= 161 THEN
-              qjSlide(2, mnX);
+              qjSlide(2, mnX); mnNew := 1;
             ELSE
               qjDrain();
             END;
@@ -838,14 +884,15 @@ BEGIN
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN                                     // Esc = back to the cities, or quit
-        IF qjPg == 2 THEN qjPg := 1; ELSE mnGo := 0; END;
+        IF qjPg == 2 THEN qjPg := 1; mnNew := 1; ELSE mnGo := 0; END;
       END;
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 2 AND mnAct <> 4 THEN mnNew := 1; END;
     IF mnAct == 1 AND qjPg == 1 THEN qjReset(); qjNote := "The five cities are as at the start."; mnAct := 0; END;
     IF mnAct == 1 AND qjPg == 2 THEN qjNewTowns(); qjNote := "Forty new towns, with the same true rate: 500."; END;
     IF mnAct == 3 THEN qjPg := 3 - qjPg; END;
-    IF mnAct == 5 THEN qjHelp(); END;
+    IF mnAct == 5 THEN qjHelp(IFTE(qjPg == 2, 3, 1)); END;
     IF mnAct == 6 THEN mnGo := qjMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
@@ -853,6 +900,6 @@ BEGIN
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in RT_VALS.
   qjVals();
-  mnS := "RateLab: most burglaries in " + qjNm(qjMax(1)) + ", highest rate in " + qjNm(qjMax(2)) + "; see RT_VALS";
+  mnS := "RateLab: most burglaries in " + qjNm(qjMax(1)) + qjTie(1, qjMax(1)) + ", highest rate in " + qjNm(qjMax(2)) + qjTie(2, qjMax(2)) + "; see RT_VALS";
   RETURN mnS;
 END;
