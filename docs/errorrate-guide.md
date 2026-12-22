@@ -1,4 +1,4 @@
-# ErrorRate Lab beta 1a: User's Guide
+# ErrorRate Lab beta ver04: User's Guide
 
 Proficiency tests and error rates on the HP Prime: **"Zero errors in 30 tests: how good is the examiner?"** It uses PPL, MicroPython and the CAS.
 
@@ -9,6 +9,8 @@ Proficiency tests and error rates on the HP Prime: **"Zero errors in 30 tests: h
 - The whole program was run off-device in the fleet's run harness (`verify_ErrorRate.py`; for beta 1a, `verify_ErrorRate_beta1a.py`).
 
 The device-test checklist is in `ErrorRate_beta1_NOTES.md`; `ErrorRate_beta1a_CHANGES.md` adds what changed. On a G1, run CASProbe beta 1b once to time the CAS there.
+
+beta ver04 (22 Dec 2026): the simulation takes fewer examiners when each one makes many errors, so it can no longer run for half an hour; the rate form asks for a percent; a rate that you typed stays when n grows; Help keys on Bayes, Sim and Trawl; a help page with the words, the limits and the sources. Its 92 checks (`verify/standard/tests/test_ErrorRate.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `docs/changes/ErrorRate_beta_ver04_CHANGES.md` has the details.
 
 beta 1a (17 Oct 2026): the CAS call form. CASProbe beta 1b showed that `CAS(s)` hands back the text of `s` unevaluated. `erlCas` now sends the text through `EXPR` and asks the CAS for a string; an answer with ∞ in it is refused, like one with `undef` or an error. The Eng page's grey CAS lines now name the form CASProbe beta 1b found. Nothing else changed.
 
@@ -58,12 +60,12 @@ The window is fitted to n (0 to 20 % for n = 30). It stays frozen while you drag
 | simulation (Python) | soft key **Sim** | menu |
 | database trawl | **More**, then **Trawl** | menu |
 | log / linear y | **More**, then **Log y** / **Lin y** | menu |
-| help, engines, quit | **More**, then **Help**, **Eng**, **Quit** | menu; Esc = quit |
+| help, menu, quit | **More**, then **Help**, **Menu**, **Quit** | Enter = menu; Esc = quit |
 
 **More** (slot 6) is on both pages of soft keys and switches between them. **Enter** opens a menu with all ten actions.
 
-- **n, k:** n from 1 to 10,000; k from 0 to n; α from 0.001 to 0.5. α can be typed as a percent: 5 means 0.05.
-- **Rate:** a value from 0 to 1, or a percent (5 means 5 %); the window widens to show it.
+- **n, k:** n from 1 to 10,000; k from 0 to n; α from 0.001 to 0.5, in steps of 0.001. α can be typed as a percent: 5 means 0.05.
+- **Rate:** a percent from 0 to 100 (5 means 5 %); the window widens to show it. When n grows and the window no longer reaches the rate, the page says "your rate 15.00 % →" at the edge.
 
 ### Log y
 
@@ -111,11 +113,12 @@ Drag along the plot to move the true rate. The **pink area** under the posterior
 **10,000 examiners**, every one with the SAME true rate (the one under your finger), each take n tests.
 - The bars count their errors. Green bars are records at least as good as this one; magenta squares are what the binomial predicts.
 - At 5 %, about **2,150 of 10,000** finish 30 tests without a single error, beside the exact probability (1 − p)^30 = 21.5 %. A clean record from a small n is weak evidence of a low rate.
+- When each examiner makes many errors (n × rate above 20) the program takes fewer examiners, down to 100, and says how many.
 - **Again** reruns; **Rate−** and **Rate+** (or ⇆) move the rate and rerun.
 
 The badge says which engine did the work:
 - **engine: MicroPython, 10,000 in … ms** when Python ran;
-- **engine: PPL fallback, 1,000 in … ms** if Python failed. The answers are still correct, just from fewer programmes.
+- **engine: PPL fallback, up to 1,000 in … ms** if Python failed; it stops after 10 seconds. The answers are still correct, just from fewer programmes.
 
 Each simulated programme jumps from one error to the next. The run of clean tests before an error has a geometric length, ⌊ln U / ln(1 − p)⌋, which gives the same distribution as tossing a coin for every test and is far quicker when errors are rare.
 
@@ -155,6 +158,9 @@ A cold hit from a big database needs more support than the RMP alone.
    - One-sided 95 % is the top of a two-sided **90 %** interval.
 8. Keys and touch.
 9. Three engines.
+10. Words, limits and sources.
+
+Reading the main plot takes two pages, so the screen counts eleven. Help on the Bayes, Sim and Trawl pages opens the page about that subject.
 
 ## Three engines: who does what
 
@@ -164,7 +170,7 @@ A cold hit from a big database needs more support than the RMP alone.
 | **CAS** | exact text: the fraction 1/20, the closed form 1 − (1/20)^(1/30), the limit ln(20), exact polynomials, the Poisson limit, the Bayes fraction 1/32, the trawl's expression, limit and series | the page shows the same formula with PPL's decimals and says "decimal" |
 | **MicroPython** | 10,000 simulated proficiency programmes | PPL simulates 1,000 and the badge says "PPL fallback" |
 
-The CAS is asked only when a page opens or n changes, never during a drag, and its answers are cached. **Eng** (page 2) checks both engines live: `1/2+1/3` must come back as `5/6`, and Python must answer a 50-programme run. It also names which engine produced the last result.
+The CAS is asked only when a page opens or n changes, never during a drag, and its answers are cached. **Engines** (in the menu) checks both engines live: `1/2+1/3` must come back as `5/6`, and Python must answer a 50-programme run. It also names which engine produced the last result.
 
 ## Home exports
 

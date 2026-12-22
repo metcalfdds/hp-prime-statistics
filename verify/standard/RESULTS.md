@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**45 of 91 programs have passed all four points.**
+**49 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -12,10 +12,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 |---|---|---|---|---|---|---|---|---|
 | AgreeLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | AnovaLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| BayesLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| BayesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BayesTree | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| BiNorm3D | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| BiNorm3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BurrLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | CentralLimit | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | CheckLab | beta ver01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
@@ -31,13 +31,13 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DNAMixLR | beta ver06 | pass | fail | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | DrugSampLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | EpiStats | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| ErrorRate | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| ErrorRate | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FDAES | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | FinanceLab | beta ver13 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver12: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | FishLab | beta ver04 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | GaltonBoard | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| GlassLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| GlassLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | GraphLab | beta ver01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | HotSpotLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | IDLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
@@ -76,8 +76,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TTestLabG | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 
 - **AnovaLab, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The probabilities of the Tukey and Dunnett tests were compared at selected points only, and lists of 3,000 values were not timed on a calculator.
+- **BayesLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Times are worked out from the number of statements, not measured on a calculator.
 - **BayesTree, not covered:** Everything ran in a runner on a PC, not on the Virtual Calculator, a G1 or a G2. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The exact fractions and formulas made by the calculator's algebra system were not run.
 - **BenfordLab, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried. Values beyond 1E299 or below 1E-299 were not tried.
+- **BiNorm3D, not covered:** Everything ran in a simulation on a PC, not on a calculator. The touch was tested with a finger that the runner moves, not on a real screen. How long a frame takes was not measured on a G1.
 - **BurrLab, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The Python engine's own text was run by Python on a PC, not by the calculator's MicroPython; the exact answers of the algebra system and the true speed were not tested.
 - **CentralLimit, not covered:** The two pages that use the CAS were checked only with their decimal fallback, not with the exact fractions that the CAS writes. Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **ChiTable, not covered:** Everything ran in a simulation on a PC, not on a calculator. The times are worked out from the number of statements, not measured on a calculator.
@@ -87,9 +89,11 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **DNAMixLR, not covered:** Everything ran in a runner on a PC, not on the Virtual Calculator, a G1 or a G2. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The formula view made by the calculator's algebra system was not run.
 - **DrugSampLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The ENFSI guideline was not opened again for this round; its printed numbers are as an earlier version recorded them.
 - **EpiStats, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The lines with exact fractions from the calculator's algebra system were not run, and tables with a total above 2,000 have no Fisher test.
+- **ErrorRate, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS lines were not run, and the Python block was run on a PC, not in the calculator's MicroPython.
 - **FDAES, not covered:** Everything ran in a runner on a PC, not on the Virtual Calculator, a G1 or a G2. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The published papers were not opened again: the Willems and Liversidge tables were compared with a second copy typed earlier, and the Bang and Ramm numbers have no second copy to compare with.
 - **FinanceLab, not covered:** Checked in a runner on a PC, not on a calculator. The true speed, the real widths of the letters and the typing of dates in the calculator's own form must be looked at on the calculator. Drags were tried with scripted finger positions, not with a finger.
 - **FitCheck, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
+- **GlassLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The sources' own tables were compared in November 2026 and not opened again. How long a chart takes was worked out from the number of steps, not measured.
 - **Norm3, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
 - **NormExplorer, not covered:** Everything ran in a simulation on a PC, not on a calculator. The MicroPython sampler did not run here; the slower one of the program did. A drag was tried by sending positions, not with a finger.
 - **PowerViz, not covered:** Everything ran in a simulation on a PC, not on a calculator. The times are worked out from the number of statements, not measured on a calculator. A drag was tried by sending positions, not with a finger.
@@ -233,6 +237,11 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | AnovaLab | The s of a single value read 0.0000; it does not exist | An undefined result was stored as 0 | 2026-12-22 |
 | AnovaLab | The Checks page sent the student to a Welch test that could not be made with such groups | The sentence did not look at the groups | 2026-12-22 |
 | AnovaLab | The help line of the form for alpha ended "0.05 is usua" | The line is wider than the screen | 2026-12-22 |
+| BayesLab | Narrow curves were drawn far too low | A curve is drawn from 65 points, and its top can fall between two of them | 2026-12-22 |
+| BayesLab | Help said that each added case makes the curve narrower | True over many cases, but one surprising case makes it wider | 2026-12-22 |
+| BayesLab | The green curve was missing with a flat prior and nothing said why | It lies exactly under the blue one | 2026-12-22 |
+| BayesLab | P(Z < z) stood under P(p₁ < p₂), which means the opposite | The two lines were written apart from each other | 2026-12-22 |
+| BayesLab | An SD inside the stated range was refused without the limit | The message named the reason and not the number | 2026-12-22 |
 | BayesTree | Counts with no false positives gave a tree that did not match the counts, and nothing said so | Sensitivity and specificity stop at 0.999 on purpose; only the message was missing | 2026-12-22 |
 | BayesTree | The sentence "if prior < 36 %" was false for a prior of 35.8 %; the true limit is 35.7 % | The limit was rounded to a whole percent | 2026-12-22 |
 | BayesTree | With forensic labels, "below 1 in 12, most matches are not the source" was false for 1 in 12.1; the true limit is 1 in 12.4 | The N of "1 in N" was rounded to a whole number | 2026-12-22 |
@@ -249,6 +258,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | BenfordLab | A z shown as 1.96 could be orange under the words above 1.96 | The colour used more decimals than the page | 2026-12-22 |
 | BenfordLab | The page that changes the units gave p without the caution about small expected counts | Only the main page had it | 2026-12-22 |
 | BenfordLab | On the page of units, a tap on the printed 10 gave a factor of 9.27 or 9.50 | The 10 stands left of the end of the track | 2026-12-22 |
+| BiNorm3D | Two false sentences at ρ = 0 | They were written for ρ above 0 and stood there for every ρ | 2026-12-22 |
+| BiNorm3D | Frame timing left the surface turned, without a word | It turned the surface to time it and did not turn it back | 2026-12-22 |
+| BiNorm3D | "will score closer to the average", of single offenders | "on average" was missing | 2026-12-22 |
 | BurrLab | How rare is this? used the shape left from another page under the data's name: 1 in 10,000 where the fit gives 1 in 35 | Two pages shared one set of shape numbers | 2026-12-22 |
 | BurrLab | The hazard page said that the risk falls where its curve only rises | The Weibull limit is a special case that the sentence did not know | 2026-12-22 |
 | BurrLab | A student's own values that lie close together could get a fit that does not exist, with a K in the trillions and a far too good AIC | The logarithm of a number just above 1 lost its digits in the twelfth place | 2026-12-22 |
@@ -317,6 +329,11 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | EpiStats | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number | 2026-12-22 |
 | EpiStats | On the page of PPV against prevalence, the numbers under the plot and the sentence below lay on top of each other | They were 7 pixels apart | 2026-12-22 |
 | EpiStats | Half of a heading stood out above the box of worked arithmetic | The box began below the top of the heading | 2026-12-22 |
+| ErrorRate | The simulation could run for half an hour | The number of examiners did not depend on how many errors each one makes | 2026-12-22 |
+| ErrorRate | 1 typed for 1% was taken as 100% | The form took both a proportion and a percent | 2026-12-22 |
+| ErrorRate | A typed rate was replaced when n grew | The plot's window was kept and the rate was moved into it | 2026-12-22 |
+| ErrorRate | "Expected random matches = 0.000", "0 %" for a small probability | A fixed number of decimals, and numbers below the calculator's smallest | 2026-12-22 |
+| ErrorRate | Python could cut a whole number to the next lower one | int() of a number that came through a hair too low | 2026-12-22 |
 | FDAES | A Liversidge age that its own page rejects could still be pooled, and gave "probably < 18, P < 0.1%" | The page tested the estimate against the lower limit from the mature teeth; the pool's menu did not | 2026-12-22 |
 | FDAES | The same teeth could be counted twice in the pool with no warning | Only a help page said not to do it | 2026-12-22 |
 | FDAES | The forest plot said that the methods share root transparency, which is false when the methods are Willems and Liversidge | One reason was written for every pool | 2026-12-22 |
@@ -353,6 +370,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FitCheck | A probability just below 1 read 1.0000 | It was rounded to four decimals like any other number | 2026-12-22 |
 | FitCheck | The page said that points on a plot bend a certain way; they tend to | A tendency was written as a rule | 2026-12-22 |
 | FitCheck | With one value left out, a box said "1 of the values are below 10" | One sentence for every count | 2026-12-22 |
+| GlassLab | "Extremely strong support for Hp" for two values that no window comes near | The words were read off the LR alone; whether the data reach that far was never asked | 2026-12-22 |
+| GlassLab | The found value ran over the next column, and the note over the twelfth element | Both were tried only with the ten elements of the example | 2026-12-22 |
+| GlassLab | A mean inside the form's range was refused without the limit | The refusal named the reason but not the number | 2026-12-22 |
+| GlassLab | 2,269 fragments were called windows | One word was used for every background | 2026-12-22 |
 | Norm3 | x was shown with two decimals beside the probability of the unrounded x: 3.12 beside 0.7734, which belongs to 3.115 | The number of decimals did not depend on the size of the SD | 2026-12-22 |
 | Norm3 | The title rounded the mean and SD so far that the z on the screen did not follow from them (an SD of 0.4096 read 0.410) | The title always had three decimals | 2026-12-22 |
 | Norm3 | A far tail read 0.0000 or 1.0000, and no normal probability is 0 or 1 | It was rounded to four decimals like any other number | 2026-12-22 |

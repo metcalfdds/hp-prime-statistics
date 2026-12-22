@@ -10,7 +10,7 @@ FILES = sorted(glob.glob(R + '/programs/*.txt') + glob.glob(R + '/math-theory-cl
 SRC = {re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f)): open(f, encoding='utf-8').read() for f in FILES}
 CODE = {n: re.sub(r'(?m)//.*$', '', t) for n, t in SRC.items()}
 OPEN = {'the 0 key': {'GaltonBoard', 'TrendTest'} | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()) | ({'PowerViz'} if not os.path.exists(R + '/programs/PowerViz_beta_ver03.txt') else set()),
-        'whole numbers for Python': {'ErrorRate', 'GaltonBoard', 'MandelLab'} | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()), 'help lines': set(), 'touch keys': set() if os.path.exists(R + '/programs/DrugSampLab_beta_ver03.txt') else {'DrugSampLab'}}
+        'whole numbers for Python': {'GaltonBoard', 'MandelLab'} | ({'ErrorRate'} if not os.path.exists(R + '/programs/ErrorRate_beta_ver04.txt') else set()) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()), 'help lines': set(), 'touch keys': set() if os.path.exists(R + '/programs/DrugSampLab_beta_ver03.txt') else {'DrugSampLab'}}
 def same(what, found):
     f = set(found); T('%s: no program but those listed as open (%s)' % (what, ', '.join(sorted(OPEN[what])) or 'none'), f == OPEN[what], sorted(f ^ OPEN[what]))
 print('%d programs' % len(FILES)); print('1. 42 is the number of the 1 key; the 0 key is 47')
