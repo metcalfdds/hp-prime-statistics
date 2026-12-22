@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// RRLAB - beta ver02
+// RRLAB - beta ver03
 // A demonstration for a research methods course: the randomized
 //   response technique, a way to ask about crimes without any one
 //   answer giving the person away.  Each of 200 made-up people flips a
@@ -70,6 +70,15 @@
 // beta ver01 (5 Dec 2026): first version, an optional program of the
 //   plan for the research methods part.  Roger, 5 Dec 2026, 20:13: "go
 //   ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 119: THE FOUR-POINT STANDARD.  With the real question at 100%, which help page 3 asks for, the page
+//   still said "Nobody can tell why a person said yes.", right under "about 100% have the trait": a yes then gives the
+//   person away, and the page says so now.  The line under the title follows the second slider; it spoke of a coin at
+//   every setting.  When all 200 people say the same the page said "Give or take: 0.0", as if the survey were exact;
+//   it says now that the margin cannot be worked out, and RR_VALS holds -1.  The true proportion stood twice on the
+//   page; one of the two places says now by how much the estimate missed it.
+//   With a seed, each set of people has its own random numbers, so a look at Many no longer changes the next people, and
+//   Again draws new surveys.  Seed 0 after a seed starts the random numbers from the clock.  Help opens at the page about
+//   the screen in sight, the form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -101,6 +110,9 @@ LOCAL qyFOOT, qyGRID, qyWHT, qyBLK, qyLBLU, qyMn;
 LOCAL qyLORG;
 // ---- the place of the last tap, and a note that lasts one frame ----
 LOCAL qyTX, qyTY, qyNote;
+// ---- beta ver03: the sets of people made and the times Many ran (for the
+//      seed) ----
+LOCAL qyMade, qyRuns;
 
 
 // ------------------------------------------------------------
@@ -335,10 +347,23 @@ END;
 // THE SURVEY
 // ------------------------------------------------------------
 
+// beta ver03: the random numbers of one set of people, or of one page of
+// 100 surveys.  With a seed, set 1 starts from the seed itself, and every
+// later set and every page of surveys from a number of its own, 10,000
+// apart, so that no page changes the next people.
+qySeedIt(siK)
+BEGIN
+  IF qySeed == 0 THEN RETURN 0; END;
+  IFERR RANDSEED(qySeed + 10000 * siK); THEN qySdOK := 0; END;
+  RETURN 1;
+END;
+
 // Two hundred new people, each with two random numbers.
 qyNewPeople()
 BEGIN
   LOCAL npI;
+  qySeedIt(qyMade MOD 500);
+  qyMade := qyMade + 1;
   qyU := MAKELIST(0, npI, 1, 200); qyW := MAKELIST(0, npI, 1, 200);
   FOR npI FROM 1 TO 200 DO
     qyU(npI) := RANDOM;
@@ -391,6 +416,22 @@ BEGIN
   RETURN qyP * qyPi / 100 + 100 - qyP;
 END;
 
+// beta ver03: the margin of error as text; there is none when all 200
+// people said the same.
+qyMarT(mtY, mtP)
+BEGIN
+  IF mtY == 0 OR mtY == 200 THEN RETURN "none, all agree"; END;
+  RETURN qyF(qyMar(mtY, mtP), 1);
+END;
+
+// beta ver03: who gets the real question, for the second slider's setting.
+qyWho()
+BEGIN
+  IF qyP == 50 THEN RETURN "Heads: answer the real question.  Tails: say yes."; END;
+  IF qyP == 100 THEN RETURN "Everyone answers the real question; no coin is flipped."; END;
+  RETURN qyF(qyP, 0) + " people in 100 get the real question; the others say yes.";
+END;
+
 // New people, counted.
 qyNew()
 BEGIN
@@ -412,7 +453,7 @@ BEGIN
   LOCAL dwI, dwX, dwY, dwC, dwR;
   DIMGROB_P(G1, 320, 240, qyWHT);
   TEXTOUT_P("RRLab: 200 people answer in private", G1, 6, 2, 2, qyBLUE, 310);
-  TEXTOUT_P("Heads: answer the real question.  Tails: say yes.", G1, 6, 19, 1, qyGRAY, 310);
+  TEXTOUT_P(qyWho(), G1, 6, 19, 1, qyGRAY, 310);
   // ---- the 200 people: 20 across and 10 down, 8 pixels apart ----
   FOR dwI FROM 1 TO 200 DO
     dwR := IP((dwI - 1) / 20);
@@ -433,8 +474,8 @@ BEGIN
     TEXTOUT_P("Have the trait: hidden", G1, 172, 52, 1, qyGRAY, 144);
   END;
   TEXTOUT_P("Estimate: " + qyF(qyEst(qyYes, qyP), 1) + "%", G1, 172, 66, 1, qyMAG, 144);
-  TEXTOUT_P("Give or take: " + qyF(qyMar(qyYes, qyP), 1), G1, 172, 80, 1, qyMAG, 144);
-  TEXTOUT_P("The true proportion: " + qyF(qyPi, 0) + "%", G1, 172, 94, 1, qyGRN, 144);
+  TEXTOUT_P("Give or take: " + qyMarT(qyYes, qyP), G1, 172, 80, 1, qyMAG, 144);
+  TEXTOUT_P("Missed the truth by " + qyF(ABS(qyEst(qyYes, qyP) - qyPi), 1), G1, 172, 94, 1, qyGRN, 144);
   // ---- the two sliders ----
   TEXTOUT_P("True proportion: " + qyF(qyPi, 0) + "%", G1, 6, 128, 1, qyBLK, 142);
   qyTrack(132, ROUND(152 + 1.5 * qyPi, 0));
@@ -448,9 +489,9 @@ BEGIN
     TEXTOUT_P("With these two settings nobody says yes.", G1, 6, 177, 1, qyBLK, 310);
   END;
   IF qyView == 0 THEN
-    TEXTOUT_P("Blue: said yes.  Nobody can tell why a person said yes.", G1, 6, 190, 1, qyBLUE, 310);
+    TEXTOUT_P(IFTE(qyP == 100, "Blue: said yes.  With no coin, a yes gives the person away.", "Blue: said yes.  Nobody can tell why a person said yes."), G1, 6, 190, 1, qyBLUE, 310);
   ELSE
-    TEXTOUT_P("Red: has the trait.  The researcher never sees this.", G1, 6, 190, 1, qyRED, 310);
+    TEXTOUT_P(IFTE(qyP == 100, "Red: has the trait.  With no coin, each yes shows it.", "Red: has the trait.  The researcher never sees this."), G1, 6, 190, 1, qyRED, 310);
   END;
   IF DIM(qyNote) > 0 THEN
     TEXTOUT_P(qyNote, G1, 6, 203, 1, qyGRN, 310);
@@ -499,6 +540,8 @@ qyMany()
 BEGIN
   LOCAL myI, myJ, myY, myL;
   qyBusy("Drawing 100 surveys of 200 people ...");
+  qySeedIt(500 + qyRuns MOD 400);
+  qyRuns := qyRuns + 1;
   qyEs := MAKELIST(0, myI, 1, 100);
   myL := qyLam() / 100;
   FOR myI FROM 1 TO 100 DO
@@ -575,72 +618,81 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-qyHelp()
+// Help page hgI; returns the key that ended it.
+qyHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    qyPage("RRLab help 1/4: A question people will not answer", qyBLUE, qyLBLU);
+    qyLn("Ask people whether they have ever used an illegal drug, and", 30, qyBLK);
+    qyLn("some of those who have will say no.  A survey cannot make", 43, qyBLK);
+    qyLn("people trust it.", 56, qyBLK);
+    qyLn("The randomized response technique lets a person answer", 74, qyGRN);
+    qyLn("without giving anything away.  Each person flips a coin in", 87, qyGRN);
+    qyLn("private.  Heads: answer the real question truthfully.", 100, qyGRN);
+    qyLn("Tails: say yes, whatever the truth is.", 113, qyGRN);
+    qyLn("The researcher never sees the coin.  So a yes proves", 131, qyMAG);
+    qyLn("nothing about any one person: it may be the coin.  Yet", 144, qyMAG);
+    qyLn("the proportion of all the people who have the trait can still", 157, qyMAG);
+    qyLn("be worked out.  (A trait here is whatever the question", 170, qyMAG);
+    qyLn("asks about.)", 183, qyMAG);
+  END;
+  IF hgI == 2 THEN
+    qyPage("RRLab help 2/4: The arithmetic", qyBLUE, qyWHT);
+    qyLn("With a fair coin, half of the 200 people say yes because of", 30, qyBLK);
+    qyLn("the coin: about 100 people.  The other 100 got the real", 43, qyBLK);
+    qyLn("question.", 56, qyBLK);
+    qyLn("Suppose 124 people say yes.  Then about 24 of the yes", 74, qyGRN);
+    qyLn("answers came from the 100 people with the real question,", 87, qyGRN);
+    qyLn("and 24 of 100 is 24%.", 100, qyGRN);
+    qyLn("In percent: (62% " + qyMn + " 50%) / 50% = 24%.", 118, qyMAG);
+    qyLn("The page does this for any probability of the real question:", 136, qyBLK);
+    qyLn("the proportion who said yes, less the proportion who were told", 149, qyBLK);
+    qyLn("to say yes, divided by the proportion who got the real question.", 162, qyBLK);
+    qyLn("Truth shows who has the trait.  A survey never sees that.", 180, qyRED);
+  END;
+  IF hgI == 3 THEN
+    qyPage("RRLab help 3/4: The price of privacy", qyBLUE, qyWHT);
+    qyLn("Give or take is the margin of error: about 95 of 100", 30, qyBLK);
+    qyLn("surveys land within that many points of the truth.", 43, qyBLK);
+    qyLn("With a true proportion of 20% and 200 people:", 61, qyMAG);
+    qyLn("everyone gets the real question: give or take about 5.5", 74, qyMAG);
+    qyLn("half get it (a coin): about 13.6", 87, qyMAG);
+    qyLn("1 person in 5 gets it: about 25.4", 100, qyMAG);
+    qyLn("So privacy is paid for with a wider margin, and a survey", 118, qyGRN);
+    qyLn("of this kind needs more people.  An estimate can even", 131, qyGRN);
+    qyLn("fall below 0% at random.", 144, qyGRN);
+    qyLn("Many draws 100 surveys with the sliders' settings and shows", 162, qyBLUE);
+    qyLn("where their estimates fall.  Set the probability of the real", 175, qyBLUE);
+    qyLn("question to 100%, then to 20%, and tap Many each time.", 188, qyBLUE);
+    qyLn("The margin is rough when nearly everyone says the same.", 204, qyORNG);
+  END;
+  IF hgI == 4 THEN
+    qyPage("RRLab help 4/4: Settings, Home, and sources", qyBLUE, qyWHT);
+    qyLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, qyBLK);
+    qyLn("people every time.", 43, qyBLK);
+    qyLn("When the program ends, the list RR_VALS in Home holds: the", 61, qyGRN);
+    qyLn("true proportion, the probability of the real question, the people", 74, qyGRN);
+    qyLn("who said yes, the estimate, and its margin (" + qyMn + "1: none).", 87, qyGRN);
+    qyLn("S. L. Warner proposed the technique in 1965.  This page uses", 105, qyBLK);
+    qyLn("a simple version of it, with a coin.", 118, qyBLK);
+    qyLn("Warner, S. L. (1965). Randomized response: A survey technique", 136, qyGRAY);
+    qyLn("for eliminating evasive answer bias. Journal of the American", 149, qyGRAY);
+    qyLn("Statistical Association, 60(309), 63-69.", 162, qyGRAY);
+    qyLn("Every person and every answer here is made up.", 180, qyORNG);
+    qyLn("A teaching aid; not validated for forensic or legal use.", 193, qyORNG);
+  END;
+  RETURN qyPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+qyHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  qyPage("RRLab help 1/4: A question people will not answer", qyBLUE, qyLBLU);
-  qyLn("Ask people whether they have ever used an illegal drug, and", 30, qyBLK);
-  qyLn("some of those who have will say no.  A survey cannot make", 43, qyBLK);
-  qyLn("people trust it.", 56, qyBLK);
-  qyLn("The randomized response technique lets a person answer", 74, qyGRN);
-  qyLn("without giving anything away.  Each person flips a coin in", 87, qyGRN);
-  qyLn("private.  Heads: answer the real question truthfully.", 100, qyGRN);
-  qyLn("Tails: say yes, whatever the truth is.", 113, qyGRN);
-  qyLn("The researcher never sees the coin.  So a yes proves", 131, qyMAG);
-  qyLn("nothing about any one person: it may be the coin.  Yet", 144, qyMAG);
-  qyLn("the proportion of all the people who have the trait can still", 157, qyMAG);
-  qyLn("be worked out.  (A trait here is whatever the question", 170, qyMAG);
-  qyLn("asks about.)", 183, qyMAG);
-  hpK := qyPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  qyPage("RRLab help 2/4: The arithmetic", qyBLUE, qyWHT);
-  qyLn("With a fair coin, half of the 200 people say yes because of", 30, qyBLK);
-  qyLn("the coin: about 100 people.  The other 100 got the real", 43, qyBLK);
-  qyLn("question.", 56, qyBLK);
-  qyLn("Suppose 124 people say yes.  Then about 24 of the yes", 74, qyGRN);
-  qyLn("answers came from the 100 people with the real question,", 87, qyGRN);
-  qyLn("and 24 of 100 is 24%.", 100, qyGRN);
-  qyLn("In percent: (62% " + qyMn + " 50%) / 50% = 24%.", 118, qyMAG);
-  qyLn("The page does this for any probability of the real question:", 136, qyBLK);
-  qyLn("the proportion who said yes, less the proportion who were told", 149, qyBLK);
-  qyLn("to say yes, divided by the proportion who got the real question.", 162, qyBLK);
-  qyLn("Truth shows who has the trait.  A survey never sees that.", 180, qyRED);
-  hpK := qyPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  qyPage("RRLab help 3/4: The price of privacy", qyBLUE, qyWHT);
-  qyLn("Give or take is the margin of error: about 95 of 100", 30, qyBLK);
-  qyLn("surveys land within that many points of the truth.", 43, qyBLK);
-  qyLn("With a true proportion of 20% and 200 people:", 61, qyMAG);
-  qyLn("everyone gets the real question: give or take about 5.5", 74, qyMAG);
-  qyLn("half get it (a coin): about 13.6", 87, qyMAG);
-  qyLn("1 person in 5 gets it: about 25.4", 100, qyMAG);
-  qyLn("So privacy is paid for with a wider margin, and a survey", 118, qyGRN);
-  qyLn("of this kind needs more people.  An estimate can even", 131, qyGRN);
-  qyLn("fall below 0% at random.", 144, qyGRN);
-  qyLn("Many draws 100 surveys with the sliders' settings and shows", 162, qyBLUE);
-  qyLn("where their estimates fall.  Set the probability of the real", 175, qyBLUE);
-  qyLn("question to 100%, then to 20%, and tap Many each time.", 188, qyBLUE);
-  hpK := qyPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  qyPage("RRLab help 4/4: Settings, Home, and sources", qyBLUE, qyWHT);
-  qyLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, qyBLK);
-  qyLn("people every time.", 43, qyBLK);
-  qyLn("When the program ends, the list RR_VALS in Home holds: the", 61, qyGRN);
-  qyLn("true proportion, the probability of the real question, the people", 74, qyGRN);
-  qyLn("who said yes, the estimate, and its margin of error.", 87, qyGRN);
-  qyLn("S. L. Warner proposed the technique in 1965.  This page uses", 105, qyBLK);
-  qyLn("a simple version of it, with a coin.", 118, qyBLK);
-  qyLn("Warner, S. L. (1965). Randomized response: A survey technique", 136, qyGRAY);
-  qyLn("for eliminating evasive answer bias. Journal of the American", 149, qyGRAY);
-  qyLn("Statistical Association, 60(309), 63-69.", 162, qyGRAY);
-  qyLn("Every person and every answer here is made up.", 180, qyORNG);
-  qyLn("A teaching aid; not validated for forensic or legal use.", 193, qyORNG);
-  hpK := qyPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := qyHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -649,14 +701,11 @@ END;
 // THE SETTINGS, THE MENU AND THE START
 // ------------------------------------------------------------
 
-// Sets the random numbers from the seed, then draws new people.  The
+// The random numbers start again, and new people are drawn.  The
 // 100 surveys are forgotten, so that a seed gives the same surveys too.
 qyStart()
 BEGIN
-  qySdOK := 1;
-  IF qySeed > 0 THEN
-    IFERR RANDSEED(qySeed); THEN qySdOK := 0; END;
-  END;
+  qySdOK := 1; qyMade := 0; qyRuns := 0;
   qyNS := 0;
   qyNew();
 END;
@@ -664,14 +713,24 @@ END;
 // The seed.  Cancel changes nothing.
 qySet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := qySeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new people"});
-  qyAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    qyMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new people"});
+    qyAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN qyMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver03: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND qySeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seS := 0; END;
   END;
   qySeed := seS;
   qyStart();
@@ -699,7 +758,7 @@ BEGIN
   IF muI == 2 THEN qyToMany(); END;
   IF muI == 3 THEN qyPg := 1; END;
   IF muI == 4 THEN qySet(); END;
-  IF muI == 5 THEN qyHelp(); END;
+  IF muI == 5 THEN qyHelp(1); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -725,7 +784,7 @@ END;
 // RR_VALS: the last numbers, kept in Home.
 qyVals()
 BEGIN
-  RR_VALS := {qyPi, qyP, qyYes, ROUND(qyEst(qyYes, qyP), 1), ROUND(qyMar(qyYes, qyP), 1)};
+  RR_VALS := {qyPi, qyP, qyYes, ROUND(qyEst(qyYes, qyP), 1), IFTE(qyYes == 0 OR qyYes == 200, -1, ROUND(qyMar(qyYes, qyP), 1))};
 END;
 
 // The opening page.
@@ -734,7 +793,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, qyWHT);
   RECT_P(G1, 4, 4, 315, 235, qyORNG, qyLORG);
   TEXTOUT_P("RRLab", G1, 14, 10, 3, qyBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, qyGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, qyGRAY, 64);
   TEXTOUT_P("How do you ask people about their own crimes?", G1, 14, 36, 1, qyBLK, 292);
   TEXTOUT_P("Let each person flip a coin in private.  Heads: answer", G1, 14, 56, 1, qyBLK, 292);
   TEXTOUT_P("the real question truthfully.  Tails: say yes.  Nobody", G1, 14, 69, 1, qyBLK, 292);
@@ -744,7 +803,9 @@ BEGIN
   TEXTOUT_P("Two sliders set the true proportion and the probability of the", G1, 14, 135, 1, qyMAG, 292);
   TEXTOUT_P("real question.  More privacy costs a wider margin of", G1, 14, 148, 1, qyMAG, 292);
   TEXTOUT_P("error.", G1, 14, 161, 1, qyMAG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, qyFOOT, 292);
+  TEXTOUT_P("What to do: tap Truth, then drag the two sliders.", G1, 14, 176, 1, qyBLUE, 292);
+  TEXTOUT_P("Made-up answers; not validated for forensic or legal use.", G1, 14, 190, 1, qyRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 210, 2, qyFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   qyWaitAny();
 END;
@@ -756,19 +817,23 @@ END;
 EXPORT RRLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   qyInit();
   qyWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     qyDrain();
-    qyVals();
-    IF qyPg == 1 THEN qyDraw(); ELSE qyManyDraw(); END;
-    qyNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN
+      qyVals();
+      IF qyPg == 1 THEN qyDraw(); ELSE qyManyDraw(); END;
+      qyNote := "";
+    END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -784,10 +849,10 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF qyPg == 1 AND mnX >= 148 AND mnY >= 124 AND mnY <= 141 THEN
-          qySlide(1, mnX);
+          qySlide(1, mnX); mnNew := 1;
         ELSE
           IF qyPg == 1 AND mnX >= 148 AND mnY >= 142 AND mnY <= 160 THEN
-            qySlide(2, mnX);
+            qySlide(2, mnX); mnNew := 1;
           ELSE
             qyDrain();
           END;
@@ -796,17 +861,18 @@ BEGIN
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN                                     // Esc = back to the survey, or quit
-        IF qyPg == 2 THEN qyPg := 1; ELSE mnGo := 0; END;
+        IF qyPg == 2 THEN qyPg := 1; mnNew := 1; ELSE mnGo := 0; END;
       END;
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 4 AND (mnAct <> 2 OR qyPg == 1) THEN mnNew := 1; END;
     IF mnAct == 1 AND qyPg == 1 THEN qyNew(); qyNote := "Two hundred new people."; mnAct := 0; END;
     IF mnAct == 1 AND qyPg == 2 THEN qyMany(); qyNote := "One hundred new surveys."; END;
     IF mnAct == 2 AND qyPg == 1 THEN qyView := 1 - qyView; END;
     IF mnAct == 3 THEN
       IF qyPg == 1 THEN qyToMany(); ELSE qyPg := 1; END;
     END;
-    IF mnAct == 5 THEN qyHelp(); END;
+    IF mnAct == 5 THEN qyHelp(IFTE(qyPg == 2, 3, IFTE(qyView == 1, 2, 1))); END;
     IF mnAct == 6 THEN mnGo := qyMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
@@ -814,6 +880,6 @@ BEGIN
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in RR_VALS.
   qyVals();
-  mnS := "RRLab: " + qyF(qyYes, 0) + " of 200 said yes; estimate " + qyF(qyEst(qyYes, qyP), 1) + "%, give or take " + qyF(qyMar(qyYes, qyP), 1) + "; see RR_VALS";
+  mnS := "RRLab: " + qyF(qyYes, 0) + " of 200 said yes; estimate " + qyF(qyEst(qyYes, qyP), 1) + "%, give or take " + qyMarT(qyYes, qyP) + "; see RR_VALS";
   RETURN mnS;
 END;

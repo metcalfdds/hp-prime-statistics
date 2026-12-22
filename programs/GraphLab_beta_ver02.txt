@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// GRAPHLAB - beta ver01
+// GRAPHLAB - beta ver02
 // A demonstration for a research methods course: honest graphs and
 //   misleading graphs.  The same two numbers are drawn as two bars
 //   while a finger moves the place where the axis starts; and as two
@@ -71,6 +71,12 @@
 //
 // CREDITS: written new.
 //
+// beta ver02 (22 Dec 2026): Round 119: THE FOUR-POINT STANDARD.  With two equal numbers and an axis above 0 the page said that
+//   the bars exaggerate, where there is no change to exaggerate.  The size of the picture was worked out from its
+//   whole pixels, so 2.01 times the area stood above 100.0% more; the exact size is printed now.  The lie factor
+//   has two decimals, because 1.02 was shown as 1.0, an honest graph, over a line in red.
+//   "The eye judges a picture by its area, not by its height" was too strong: people judge a big area as somewhat smaller
+//   than it is.  Help opens at the page about the screen in sight, and a key or a tap without a job draws nothing.
 // beta ver01 (5 Dec 2026): first version, an optional program of the
 //   plan for the research methods part.  Roger, 5 Dec 2026, 20:13: "go
 //   ahead and work on the rest of the programs".
@@ -336,7 +342,16 @@ END;
 vzLie()
 BEGIN
   IF vzV2 == 1000 THEN RETURN 0; END;
-  RETURN ((vzV2 - 1000) / (1000 - vzAx)) / ((vzV2 - 1000) / 1000);
+  // beta ver02: the same, with this year's number canceled
+  RETURN 1000 / (1000 - vzAx);
+END;
+
+// beta ver02: a lie factor in the words of the end; without a change
+// there is none.
+vzLieT(ltV)
+BEGIN
+  IF ltV == 0 THEN RETURN "none"; END;
+  RETURN vzF(ltV, 2);
 END;
 
 // The highest start of the axis: 20 below the smaller of the two
@@ -396,7 +411,7 @@ BEGIN
   IF vzV2 == 1000 THEN
     TEXTOUT_P("The two numbers are equal, and so are the two bars.", G1, 6, 190, 1, vzMAG, 310);
   ELSE
-    TEXTOUT_P("Lie factor: " + vzF(vzLie(), 1) + " (the bars' change / the numbers' change).", G1, 6, 190, 1, vzMAG, 310);
+    TEXTOUT_P("Lie factor: " + vzF(vzLie(), 2) + " (the bars' change / the numbers' change).", G1, 6, 190, 1, vzMAG, 310);
   END;
   IF DIM(vzNote) > 0 THEN
     TEXTOUT_P(vzNote, G1, 6, 203, 1, vzBLUE, 310);
@@ -404,7 +419,7 @@ BEGIN
     IF vzAx == 0 THEN
       TEXTOUT_P("The axis starts at 0, so the bars tell the truth.", G1, 6, 203, 1, vzGRN, 310);
     ELSE
-      TEXTOUT_P("The axis does not start at 0, so the bars exaggerate.", G1, 6, 203, 1, vzRED, 310);
+      TEXTOUT_P(IFTE(vzV2 == 1000, "With no change between the numbers, no bar can exaggerate.", "The axis does not start at 0, so the bars exaggerate."), G1, 6, 203, 1, vzRED, 310);
     END;
   END;
   BLIT_P(G0, 0, 0, G1);
@@ -444,7 +459,7 @@ END;
 
 vzPicDraw()
 BEGIN
-  LOCAL pdS;
+  LOCAL pdS, pdE;
   DIMGROB_P(G1, 320, 240, vzWHT);
   TEXTOUT_P("GraphLab: two pictures for two numbers", G1, 6, 2, 2, vzBLUE, 310);
   IF vzMode == 1 THEN
@@ -454,14 +469,17 @@ BEGIN
   END;
   RECT_P(G1, 4, 34, 150, 154, vzGRAY, vzWHT);
   pdS := vzSide();
+  // beta ver02: the exact size, not that of the whole pixels
+  pdE := vzR / 10;
+  IF vzMode == 2 THEN pdE := pdE ^ 0.5; END;
   vzHouse(14, 24, vzGRAY);
   vzHouse(60, pdS, vzBLUE);
   TEXTOUT_P("Last year", G1, 160, 40, 1, vzGRAY, 150);
   TEXTOUT_P("This year: " + vzF(vzR / 10, 1) + " times", G1, 160, 54, 1, vzBLUE, 150);
   TEXTOUT_P("as many burglaries", G1, 160, 67, 1, vzBLUE, 150);
-  TEXTOUT_P("Its picture is " + vzF(pdS / 24, 2) + " times", G1, 160, 87, 1, vzBLK, 150);
+  TEXTOUT_P("Its picture is " + vzF(pdE, 2) + " times", G1, 160, 87, 1, vzBLK, 150);
   TEXTOUT_P("as tall, and covers", G1, 160, 100, 1, vzBLK, 150);
-  TEXTOUT_P(vzF((pdS / 24) ^ 2, 2) + " times the area.", G1, 160, 113, 1, vzBLK, 150);
+  TEXTOUT_P(vzF(IFTE(vzMode == 1, (vzR / 10) ^ 2, vzR / 10), 2) + " times the area.", G1, 160, 113, 1, vzBLK, 150);
   // ---- the slider ----
   TEXTOUT_P("This year: " + vzF(vzR / 10, 1) + " times", G1, 160, 133, 1, vzBLK, 150);
   vzTrack(150, ROUND(152 + 7.5 * (vzR - 10), 0));
@@ -475,12 +493,12 @@ BEGIN
   IF vzR == 10 THEN
     TEXTOUT_P("The two numbers are equal, and so are the two pictures.", G1, 6, 190, 1, vzMAG, 310);
   ELSE
-    TEXTOUT_P("Lie factor: " + vzF(vzLie2(), 1) + " (the area's change / the number's change).", G1, 6, 190, 1, vzMAG, 310);
+    TEXTOUT_P("Lie factor: " + vzF(vzLie2(), 2) + " (the area's change / the number's change).", G1, 6, 190, 1, vzMAG, 310);
   END;
   IF DIM(vzNote) > 0 THEN
     TEXTOUT_P(vzNote, G1, 6, 203, 1, vzBLUE, 310);
   ELSE
-    TEXTOUT_P("The eye judges a picture by its area, not by its height.", G1, 6, 203, 1, vzBLK, 310);
+    TEXTOUT_P("The eye takes in a picture's whole area, not only its height.", G1, 6, 203, 1, vzBLK, 310);
   END;
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"Height", "Area", "Bars", "", "Help", "Menu"});
@@ -513,55 +531,64 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Three help pages; Esc goes back from any of them.
-vzHelp()
+// Help page hgI; returns the key that ended it.
+vzHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    vzPage("GraphLab help 1/3: Where the axis starts", vzBLUE, vzLBLU);
+    vzLn("Burglaries went from 1,000 last year to 1,050 this year:", 30, vzBLK);
+    vzLn("5% more.  With the axis starting at 0, this year's bar is", 43, vzBLK);
+    vzLn("5% taller, and the graph tells the truth.", 56, vzBLK);
+    vzLn("Drag the second slider.  When the axis starts at 900, the", 74, vzRED);
+    vzLn("bars are 100 and 150 units tall, and this year's bar is 50%", 87, vzRED);
+    vzLn("taller.  The numbers have not changed.  Only the graph has.", 100, vzRED);
+    vzLn("Honest puts the start of the axis back at 0.  Worst puts it", 118, vzBLUE);
+    vzLn("as high as this page allows: 20 below the smaller number.", 131, vzBLUE);
+    vzLn("When you read a bar graph, look first at the number where", 149, vzGRN);
+    vzLn("the axis starts.  When you draw a bar graph, start the axis", 162, vzGRN);
+    vzLn("at 0.", 175, vzGRN);
+  END;
+  IF hgI == 2 THEN
+    vzPage("GraphLab help 2/3: Pictures", vzBLUE, vzWHT);
+    vzLn("Picture opens a second page.  Two houses stand for the two", 30, vzBLK);
+    vzLn("numbers of burglaries, and this year has twice as many.", 43, vzBLK);
+    vzLn("Height: this year's house is twice as tall.  But a picture", 61, vzRED);
+    vzLn("that is twice as tall is also twice as wide, so it covers", 74, vzRED);
+    vzLn("4 times the area, and the eye takes in the whole area.", 87, vzRED);
+    vzLn("Area: this year's house covers twice the area.  It is only", 105, vzGRN);
+    vzLn("1.41 times as tall, and its blue covers twice the gray area,", 118, vzGRN);
+    vzLn("which is the truth.  (People see big areas as a bit too small.)", 131, vzGRN);
+    vzLn("Drag the slider to set how many times last year's number", 149, vzBLUE);
+    vzLn("this year's number is, from 1.0 to 3.0.", 162, vzBLUE);
+  END;
+  IF hgI == 3 THEN
+    vzPage("GraphLab help 3/3: The lie factor, Home, and sources", vzBLUE, vzWHT);
+    vzLn("Edward Tufte (1983) gave the exaggeration of a graph a", 30, vzMAG);
+    vzLn("number, the lie factor: the size of the change that the", 43, vzMAG);
+    vzLn("graph shows, divided by the size of the change in the", 56, vzMAG);
+    vzLn("numbers.  An honest graph has a lie factor of 1.00.", 69, vzMAG);
+    vzLn("When the program ends, the list GR_VALS in Home holds: this", 87, vzGRN);
+    vzLn("year's number, the axis's start, the bars' lie factor, and", 100, vzGRN);
+    vzLn("the pictures' multiple, scaling (1 height, 2 area) and lie", 113, vzGRN);
+    vzLn("factor.", 126, vzGRN);
+    vzLn("Tufte, E. R. (1983). The visual display of quantitative", 144, vzGRAY);
+    vzLn("information. Graphics Press.", 157, vzGRAY);
+    vzLn("Huff, D. (1954). How to lie with statistics. Norton.", 170, vzGRAY);
+    vzLn("Every number here is made up.  A teaching aid; not", 188, vzORNG);
+    vzLn("validated for forensic or legal use.", 201, vzORNG);
+  END;
+  RETURN vzPgEnd(STRING(hgI, 2, 0) + "/3, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+vzHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  vzPage("GraphLab help 1/3: Where the axis starts", vzBLUE, vzLBLU);
-  vzLn("Burglaries went from 1,000 last year to 1,050 this year:", 30, vzBLK);
-  vzLn("5% more.  With the axis starting at 0, this year's bar is", 43, vzBLK);
-  vzLn("5% taller, and the graph tells the truth.", 56, vzBLK);
-  vzLn("Drag the second slider.  When the axis starts at 900, the", 74, vzRED);
-  vzLn("bars are 100 and 150 units tall, and this year's bar is 50%", 87, vzRED);
-  vzLn("taller.  The numbers have not changed.  Only the graph has.", 100, vzRED);
-  vzLn("Honest puts the start of the axis back at 0.  Worst puts it", 118, vzBLUE);
-  vzLn("as high as this page allows: 20 below the smaller number.", 131, vzBLUE);
-  vzLn("When you read a bar graph, look first at the number where", 149, vzGRN);
-  vzLn("the axis starts.  When you draw a bar graph, start the axis", 162, vzGRN);
-  vzLn("at 0.", 175, vzGRN);
-  hpK := vzPgEnd("1/3, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  vzPage("GraphLab help 2/3: Pictures", vzBLUE, vzWHT);
-  vzLn("Picture opens a second page.  Two houses stand for the two", 30, vzBLK);
-  vzLn("numbers of burglaries, and this year has twice as many.", 43, vzBLK);
-  vzLn("Height: this year's house is twice as tall.  But a picture", 61, vzRED);
-  vzLn("that is twice as tall is also twice as wide, so it covers", 74, vzRED);
-  vzLn("4 times the area, and the eye sees 4 times as much.", 87, vzRED);
-  vzLn("Area: this year's house covers twice the area.  It is only", 105, vzGRN);
-  vzLn("1.41 times as tall, and it looks about twice as big, which", 118, vzGRN);
-  vzLn("is the truth.", 131, vzGRN);
-  vzLn("Drag the slider to set how many times last year's number", 149, vzBLUE);
-  vzLn("this year's number is, from 1.0 to 3.0.", 162, vzBLUE);
-  hpK := vzPgEnd("2/3, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  vzPage("GraphLab help 3/3: The lie factor, Home, and sources", vzBLUE, vzWHT);
-  vzLn("Edward Tufte (1983) gave the exaggeration of a graph a", 30, vzMAG);
-  vzLn("number, the lie factor: the size of the change that the", 43, vzMAG);
-  vzLn("graph shows, divided by the size of the change in the", 56, vzMAG);
-  vzLn("numbers.  An honest graph has a lie factor of 1.", 69, vzMAG);
-  vzLn("When the program ends, the list GR_VALS in Home holds: this", 87, vzGRN);
-  vzLn("year's number, the axis's start, the bars' lie factor, and", 100, vzGRN);
-  vzLn("the pictures' multiple, scaling (1 height, 2 area) and lie", 113, vzGRN);
-  vzLn("factor.", 126, vzGRN);
-  vzLn("Tufte, E. R. (1983). The visual display of quantitative", 144, vzGRAY);
-  vzLn("information. Graphics Press.", 157, vzGRAY);
-  vzLn("Huff, D. (1954). How to lie with statistics. Norton.", 170, vzGRAY);
-  vzLn("Every number here is made up.  A teaching aid; not", 188, vzORNG);
-  vzLn("validated for forensic or legal use.", 201, vzORNG);
-  hpK := vzPgEnd("3/3, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 3 DO
+    hpK := vzHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -582,7 +609,7 @@ BEGIN
     vzV2 := 1050; vzAx := 0; vzR := 20; vzMode := 1; vzPg := 1;
     vzNote := "The numbers and the axis are as at the start.";
   END;
-  IF muI == 4 THEN vzHelp(); END;
+  IF muI == 4 THEN vzHelp(1); END;
   IF muI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -616,7 +643,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, vzWHT);
   RECT_P(G1, 4, 4, 315, 235, vzORNG, vzLORG);
   TEXTOUT_P("GraphLab", G1, 14, 10, 3, vzBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, vzGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, vzGRAY, 64);
   TEXTOUT_P("The same numbers, drawn honestly and drawn to mislead.", G1, 14, 36, 1, vzBLK, 292);
   TEXTOUT_P("Two bars show the burglaries of last year and of this", G1, 14, 56, 1, vzBLK, 292);
   TEXTOUT_P("year.  Drag the place where the axis starts, and a rise", G1, 14, 69, 1, vzBLK, 292);
@@ -624,7 +651,9 @@ BEGIN
   TEXTOUT_P("A second page draws two pictures for two numbers.  A", G1, 14, 102, 1, vzGRN, 292);
   TEXTOUT_P("picture that is twice as tall covers four times the area.", G1, 14, 115, 1, vzGRN, 292);
   TEXTOUT_P("The lie factor says how much a graph exaggerates.", G1, 14, 135, 1, vzMAG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, vzFOOT, 292);
+  TEXTOUT_P("What to do: tap Worst, then Honest.  Then drag the sliders.", G1, 14, 155, 1, vzBLUE, 292);
+  TEXTOUT_P("Made-up numbers; not validated for forensic or legal use.", G1, 14, 175, 1, vzRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, vzFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   vzWaitAny();
 END;
@@ -636,19 +665,23 @@ END;
 EXPORT GraphLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   vzInit();
   vzWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     vzDrain();
-    vzVals();
-    IF vzPg == 1 THEN vzDraw(); ELSE vzPicDraw(); END;
-    vzNote := "";                      // a note lasts one frame
+    // beta ver02: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN
+      vzVals();
+      IF vzPg == 1 THEN vzDraw(); ELSE vzPicDraw(); END;
+      vzNote := "";
+    END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -664,13 +697,13 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF vzPg == 1 AND mnX >= 148 AND mnY >= 124 AND mnY <= 141 THEN
-          vzSlide(1, mnX);
+          vzSlide(1, mnX); mnNew := 1;
         ELSE
           IF vzPg == 1 AND mnX >= 148 AND mnY >= 142 AND mnY <= 160 THEN
-            vzSlide(2, mnX);
+            vzSlide(2, mnX); mnNew := 1;
           ELSE
             IF vzPg == 2 AND mnX >= 148 AND mnY >= 142 AND mnY <= 160 THEN
-              vzSlide(3, mnX);
+              vzSlide(3, mnX); mnNew := 1;
             ELSE
               vzDrain();
             END;
@@ -680,10 +713,11 @@ BEGIN
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN                                     // Esc = back to the bars, or quit
-        IF vzPg == 2 THEN vzPg := 1; ELSE mnGo := 0; END;
+        IF vzPg == 2 THEN vzPg := 1; mnNew := 1; ELSE mnGo := 0; END;
       END;
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 4 THEN mnNew := 1; END;
     IF vzPg == 1 THEN
       IF mnAct == 1 THEN vzAx := 0; vzNote := "The axis starts at 0 again."; END;
       IF mnAct == 2 THEN vzAx := vzTop(); vzNote := "The axis starts as high as this page allows."; END;
@@ -694,7 +728,7 @@ BEGIN
       IF mnAct == 2 THEN vzMode := 2; END;
       IF mnAct == 3 THEN vzPg := 1; END;
     END;
-    IF mnAct == 5 THEN vzHelp(); END;
+    IF mnAct == 5 THEN vzHelp(vzPg); END;
     IF mnAct == 6 THEN mnGo := vzMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
@@ -702,6 +736,6 @@ BEGIN
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in GR_VALS.
   vzVals();
-  mnS := "GraphLab: axis from " + vzF(vzAx, 0) + ", lie factor " + vzF(vzLie(), 1) + "; pictures, lie factor " + vzF(vzLie2(), 1) + "; see GR_VALS";
+  mnS := "GraphLab: axis from " + vzF(vzAx, 0) + ", lie factor " + vzLieT(vzLie()) + "; pictures, lie factor " + vzLieT(vzLie2()) + "; see GR_VALS";
   RETURN mnS;
 END;

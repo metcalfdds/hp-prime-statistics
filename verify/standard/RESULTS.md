@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**73 of 91 programs have passed all four points.**
+**77 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -38,14 +38,14 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | GaltonBoard | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | GlassLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| GraphLab | beta ver01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| HotSpotLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| GraphLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| HotSpotLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | IDLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | LineupLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | LRLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | MeasureLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | MetaLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| MontyLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| MontyLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | NetLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | NetworkLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | Norm3 | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -58,7 +58,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | RegressLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | ResampLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | RiskLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| RRLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| RRLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RTMLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | SampDist | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -103,11 +103,14 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **FitCheck, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
 - **GaltonBoard, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS lines and the MicroPython part were not run: the simulation has neither, and showed the decimals and the slower way. They did not change, apart from the rounding of two numbers.
 - **GlassLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The sources' own tables were compared in November 2026 and not opened again. How long a chart takes was worked out from the number of steps, not measured.
+- **GraphLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Tufte's and Huff's books were not opened. That people see big areas as somewhat too small is general knowledge of the literature on judging size, not looked up.
+- **HotSpotLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The 6 in 100 is from a simulation of 4,000 maps, not an exact number. The textbook was not opened.
 - **IDLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The paper was not opened again; its numbers are those copied on 1 Dec 2026 in verify/round43/source_numbers.json. "Someone else" keeps the paper's two normal curves; only the way they are joined with sex differs in the 1.26.
 - **LineupLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. How long a chart takes was worked out from the number of steps, not measured. The two articles and the Handbook were not opened again; the counts are those that were checked for beta ver01.
 - **LRLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Lucy's book, the ENFSI guideline and the Handbook were not opened again for this round. How long a chart takes was worked out from the number of steps, not measured.
 - **MeasureLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Spearman's paper of 1904 was not read. The times were worked out from the number of steps, not measured.
 - **MetaLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. From 2 to 15 studies. The articles were not opened again: the credits rest on the program's own notes. The CBT counts have one source only, the R package metadat, as help page 10 says.
+- **MontyLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Selvin's letters and Tierney's article were not opened again; the sentence about Gardner and Diaconis is from the header's record of the article.
 - **NetLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The two books were not opened again; their numbers were taken from the record of round 38.
 - **NetworkLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Freeman, Brandes and the textbook were not opened. The times were worked out from the number of steps, not measured.
 - **Norm3, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
@@ -119,6 +122,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **RegressLab, not covered:** Everything ran in the runner on a PC, plain and with every step rounded to 12 digits, which is a model of the calculator's arithmetic and not the calculator. Numbers of 10,000,000 or more were tried only as refusals.
 - **ResampLab, not covered:** Everything ran in the runner on a PC, a simulation with every step rounded to 12 digits; nothing was run on the Virtual Calculator or on a calculator, so true speed and true text width are not covered. Random results were checked against exact counts and with the runner's random numbers, not the calculator's.
 - **RiskLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The fit of the logistic model was compared with my own fit, not with another package.
+- **RRLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Warner's article was not read.
 - **SampDist, not covered:** Everything ran in a simulation on a PC, not on a calculator. The way a finger drags a bound was tried by sending positions, not with a finger.
 - **SampleLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The town's 400 numbers were checked for their sum, not against the script that made them. The Rossi rows were not checked again against the R package carData. The times were worked out from the number of steps, not measured.
 - **ScatterLab, not covered:** The calculus page with exact fractions needs the calculator's CAS, which does not run on the PC, so only its version with decimals was checked. Drags were tried with scripted finger positions, not with a finger.
@@ -426,6 +430,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | GlassLab | The found value ran over the next column, and the note over the twelfth element | Both were tried only with the ten elements of the example | 2026-12-22 |
 | GlassLab | A mean inside the form's range was refused without the limit | The refusal named the reason but not the number | 2026-12-22 |
 | GlassLab | 2,269 fragments were called windows | One word was used for every background | 2026-12-22 |
+| GraphLab | "The bars exaggerate" with two equal numbers | The line looked at the axis and not at the numbers | 2026-12-22 |
+| GraphLab | 2.01 times the area beside 100.0% more | The size was read from the whole pixels of the drawing | 2026-12-22 |
+| HotSpotLab | The rule for a real hot spot stood under every map, whatever its numbers | The line was fixed text | 2026-12-22 |
+| HotSpotLab | "Three hot spots hold 1 of the 72 dots." | The sentence was written for 3 dots or more | 2026-12-22 |
 | IDLab | The product was given without a word that two of its LRs are not independent | The program follows the paper, and the help page on independence named only the two joints | 2026-12-22 |
 | IDLab | A what-if stood under "W. Johnson's case" | The title was set once, when the case was loaded | 2026-12-22 |
 | IDLab | W. Johnson's case did not bring back N | idCase set everything but N | 2026-12-22 |
@@ -443,6 +451,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | MetaLab | A prediction interval wider than the plot looked as if it ended at the plot's edge | Its two ends were held inside the plot, and the end bars were drawn there | 2026-12-22 |
 | MetaLab | A formula on the screen did not give the number beside it (z of a ratio) | The words were written for a difference; a ratio is worked out in logarithms | 2026-12-22 |
 | MetaLab | One study with nearly all the weight stopped the program | A subtraction of two numbers that agree to 12 digits gave 0, and then came a division by it | 2026-12-22 |
+| MontyLab | One seed gave students different games when they picked different doors | The host's pick took a random number only in some games, and all games shared one stream | 2026-12-22 |
+| MontyLab | A tap on "Start a new game" emptied the record | Its name did not say so, and nothing asked | 2026-12-22 |
 | NetLab | Steps spoke of odds and showed none | The page was written with percents, and the sentence came from the help | 2026-12-22 |
 | NetLab | A tap beside a table closed the page | Only a tap on a table kept it open | 2026-12-22 |
 | NetworkLab | Home was told that A had the most ties in a network without a tie | The line used the first person on the list, not everyone who is level | 2026-12-22 |
@@ -470,6 +480,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PowerViz | The effect page of two proportions named p₀ for p₁ | One label for two tests | 2026-12-22 |
 | ProfileLab | A profile of one locus that everyone shares stopped the program | ln(1 - p) with p = 1 is ln(0) | 2026-12-22 |
 | ProfileLab | OK in the form "1 in", with nothing typed, made a very rare profile a million times more common, or worse | The form could not hold the number, so it offered 1,000,000 | 2026-12-22 |
+| RRLab | "Nobody can tell why a person said yes" when everyone got the real question | The line was fixed text, and the slider goes to 100% | 2026-12-22 |
+| RRLab | "Give or take: 0.0" when all 200 people said the same | The formula gives 0 there, and 0 was printed | 2026-12-22 |
 | RankLab | Spearman with ties colored both tails for a p-value that uses one | The picture took the null distribution to be symmetric | 2026-12-22 |
 | RankLab | A p of 0.049996 read 0.0500 beside "p < 0.05" | p was rounded to four decimals also at the border | 2026-12-22 |
 | RankLab | 0.00001 read 0, and a typed median of 0.123456 read 0.1235 | Four decimals for every number, however small | 2026-12-22 |

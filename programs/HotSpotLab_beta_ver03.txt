@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// HOTSPOTLAB - beta ver02
+// HOTSPOTLAB - beta ver03
 // A demonstration for a research methods course: crime hot spots, and
 //   what chance alone does.  Seventy-two burglaries are dots on the map
 //   of a made-up city, counted in the 36 squares of a grid.  Dots that
@@ -77,6 +77,14 @@
 // beta ver01 (5 Dec 2026): first version, the seventh new program of
 //   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
 //   "go ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 119: THE FOUR-POINT STANDARD.  The page of 200 maps ended with the same line for every map,
+//   "Fewer than 10 of 200 (5%) is a sign of real hot spots."; it now says what that rule gives for the map in sight,
+//   and calls a map without hot spots that passes it a false alarm (about 6 such maps in 100, by simulation, on one of
+//   the two numbers; help page 3).  Help said that one square has 5, 6 or more dots, and in 10.6% of all random maps the
+//   busiest has 4 or fewer (exact).  With 1 or 2 dots in hot spots the map said that three hot spots hold them.
+//   With a seed, each map has its own random numbers, so a look at Many no longer changes the next map, and Again
+//   draws new maps.  Seed 0 after a seed starts the random numbers from the clock.  Help opens at the page about the
+//   screen in sight, the form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -108,6 +116,8 @@ LOCAL jzFOOT, jzGRID, jzWHT, jzBLK, jzLBLU, jzMn;
 LOCAL jzLORG;
 // ---- the place of the last tap, and a note that lasts one frame ----
 LOCAL jzTX, jzTY, jzNote;
+// ---- beta ver03: the maps made and the times Many ran (for the seed) ----
+LOCAL jzMade, jzRuns;
 
 
 // ------------------------------------------------------------
@@ -356,6 +366,17 @@ END;
 // THE MAP
 // ------------------------------------------------------------
 
+// beta ver03: the random numbers of one map, or of one set of 200 maps.
+// With a seed, map 1 starts from the seed itself, and every later map
+// and every set from a number of its own, 10,000 apart, so that no page
+// changes the next map.
+jzSeedIt(siK)
+BEGIN
+  IF jzSeed == 0 THEN RETURN 0; END;
+  IFERR RANDSEED(jzSeed + 10000 * siK); THEN jzSdOK := 0; END;
+  RETURN 1;
+END;
+
 // Seventy-two new dots, each with its two places, and three new hot
 // spots.
 jzNewDots()
@@ -412,6 +433,8 @@ END;
 // New dots, counted.
 jzNew()
 BEGIN
+  jzSeedIt(jzMade MOD 500);
+  jzMade := jzMade + 1;
   jzNewDots();
   jzCount();
 END;
@@ -494,7 +517,11 @@ BEGIN
   IF jzNH == 0 THEN
     TEXTOUT_P("Every dot fell at random: there is no hot spot.", G1, 6, 184, 1, jzGRN, 308);
   ELSE
-    TEXTOUT_P("Three hot spots hold " + jzF(jzNH, 0) + " of the 72 dots.", G1, 6, 184, 1, jzMAG, 308);
+    // beta ver03: 1 or 2 dots cannot be in three hot spots
+    dwX := "Three hot spots hold " + jzF(jzNH, 0) + " of the 72 dots.";
+    IF jzNH == 1 THEN dwX := "One dot of the 72 is in a hot spot."; END;
+    IF jzNH == 2 THEN dwX := "Two dots of the 72 are in hot spots."; END;
+    TEXTOUT_P(dwX, G1, 6, 184, 1, jzMAG, 308);
   END;
   IF DIM(jzNote) > 0 THEN
     TEXTOUT_P(jzNote, G1, 6, 198, 1, jzBLUE, 308);
@@ -533,12 +560,29 @@ END;
 // THE 200 MAPS WITH NO HOT SPOTS
 // ------------------------------------------------------------
 
+// beta ver03: what the 5% rule says of the map in sight: rrA and rrB are
+// how many of the 200 maps were as high on each of the two numbers.
+jzRule(rrA, rrB)
+BEGIN
+  LOCAL rrN;
+  rrN := IFTE(rrA < 10, 1, 0) + IFTE(rrB < 10, 1, 0);
+  IF jzNH == 0 THEN
+    IF rrN == 0 THEN RETURN "Not rare: random scatter could well give this map."; END;
+    RETURN "Rare (under 10 of 200), yet no hot spot is here: a false alarm.";
+  END;
+  IF rrN == 2 THEN RETURN "Both are rare (under 10 of 200): a sign of real hot spots."; END;
+  IF rrN == 1 THEN RETURN "One of the two is rare (under 10 of 200): a weak sign."; END;
+  RETURN "Not rare: these numbers do not show the hot spots.";
+END;
+
 // Draws 200 maps: 72 dots each, every dot into one of the 36 squares
 // by chance.  Keeps each map's busiest count and its sum of squares.
 jzMany()
 BEGIN
   LOCAL myI, myJ, myC, myM, myS, myK;
   jzBusy("Drawing 200 maps with no hot spots ...");
+  jzSeedIt(500 + jzRuns MOD 400);
+  jzRuns := jzRuns + 1;
   jzMx := MAKELIST(0, myI, 1, 200); jzSq := MAKELIST(0, myI, 1, 200);
   FOR myI FROM 1 TO 200 DO
     myC := MAKELIST(0, myJ, 1, 36);
@@ -559,7 +603,7 @@ END;
 jzManyDraw()
 BEGIN
   LOCAL mdI, mdV, mdH, mdT, mdN, mdX;
-  LOCAL mdB, mdG, mdC;
+  LOCAL mdB, mdG, mdC, mdO;
   DIMGROB_P(G1, 320, 240, jzWHT);
   TEXTOUT_P("HotSpotLab: 200 maps with no hot spots", G1, 6, 2, 2, jzBLUE, 310);
   TEXTOUT_P("How many dots does random scatter put in the busiest square?", G1, 6, 19, 1, jzGRAY, 310);
@@ -595,12 +639,13 @@ BEGIN
   mdN := jzAsHigh(1, jzMxC);
   TEXTOUT_P("Your map's busiest square has " + jzF(jzMxC, 0) + " dots (the red bar).", G1, 6, 166, 1, jzRED, 310);
   TEXTOUT_P("Random scatter alone reached " + jzF(jzMxC, 0) + " or more in " + jzF(mdN, 0) + " of 200 maps.", G1, 6, 179, 1, jzBLK, 310);
+  mdO := mdN;
   mdN := jzAsHigh(2, jzSS);
   TEXTOUT_P("Variance / mean: yours " + jzF(jzSS / 70, 2) + ".  As high at random: " + jzF(mdN, 0) + " of 200.", G1, 6, 192, 1, jzMAG, 310);
   IF DIM(jzNote) > 0 THEN
     TEXTOUT_P(jzNote, G1, 6, 205, 1, jzBLUE, 310);
   ELSE
-    TEXTOUT_P("Fewer than 10 of 200 (5%) is a sign of real hot spots.", G1, 6, 205, 1, jzGRN, 310);
+    TEXTOUT_P(jzRule(mdO, mdN), G1, 6, 205, 1, jzGRN, 310);
   END;
   BLIT_P(G0, 0, 0, G1);
   DRAWMENU({"Again", "", "Map", "", "Help", "Menu"});
@@ -611,70 +656,79 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-jzHelp()
+// Help page hgI; returns the key that ended it.
+jzHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    jzPage("HotSpotLab help 1/4: Hot spots, or random scatter?", jzBLUE, jzLBLU);
+    jzLn("A hot spot is a small area with far more crime than the", 30, jzBLK);
+    jzLn("area around it.  The map shows 72 burglaries in a made-up", 43, jzBLK);
+    jzLn("city, and a grid of 36 squares.  The mean is 72 / 36 = 2", 56, jzBLK);
+    jzLn("dots a square.", 69, jzBLK);
+    jzLn("At the start every dot fell at random: each place in", 87, jzGRN);
+    jzLn("the city was as likely as any other.  Yet the squares are", 100, jzGRN);
+    jzLn("not even.  Some are empty, and one often has 5, 6 or more.", 113, jzGRN);
+    jzLn("By random scatter alone the busiest square has 6 dots or more,", 131, jzMAG);
+    jzLn("three times the mean, in nearly half of all maps.  So a", 144, jzMAG);
+    jzLn("busy square on a map is not yet a hot spot.  The question", 157, jzMAG);
+    jzLn("is whether it is busier than random scatter alone would make it.", 170, jzMAG);
+  END;
+  IF hgI == 2 THEN
+    jzPage("HotSpotLab help 2/4: The numbers, and the slider", jzBLUE, jzWHT);
+    jzLn("Busiest square: the most dots in any one square.  Its edge", 30, jzRED);
+    jzLn("is red on the map.", 43, jzRED);
+    jzLn("Variance / mean: the variance says how unequal the 36", 61, jzMAG);
+    jzLn("counts are.  When dots fall at random, the variance is", 74, jzMAG);
+    jzLn("about equal to the mean, so variance / mean is near 1.", 87, jzMAG);
+    jzLn("Hot spots fill a few squares and empty the others, and", 100, jzMAG);
+    jzLn("variance / mean rises above 1.", 113, jzMAG);
+    jzLn("Drag the slider, Dots in hot spots.  That many of the 72", 131, jzGRN);
+    jzLn("dots move into three hot spots, and the other dots stay", 144, jzGRN);
+    jzLn("where they fell at random.  With 10 dots in hot spots, can", 157, jzGRN);
+    jzLn("you still see the hot spots?  With 30?", 170, jzGRN);
+    jzLn("New draws new dots and three new hot spots.", 188, jzBLUE);
+  END;
+  IF hgI == 3 THEN
+    jzPage("HotSpotLab help 3/4: Many maps", jzBLUE, jzWHT);
+    jzLn("Many draws 200 maps of 72 dots with no hot spots at all,", 30, jzBLK);
+    jzLn("and finds the busiest square of each.  A bar shows how", 43, jzBLK);
+    jzLn("many of the 200 maps had a busiest square of 3 dots, of 4", 56, jzBLK);
+    jzLn("dots, and so on.  The red bar is where your map stands.", 69, jzBLK);
+    jzLn("If random scatter alone seldom reaches your map's number,", 87, jzGRN);
+    jzLn("hot spots explain your map better than random scatter does.", 100, jzGRN);
+    jzLn("Many researchers draw the line at 5%: under 10 of 200 maps.", 113, jzGRN);
+    jzLn("About 6 random maps in 100 pass that line on one of the two", 126, jzRED);
+    jzLn("numbers: a false alarm.  And a weak hot spot can miss it.", 139, jzRED);
+    jzLn("Variance / mean uses all 36 squares, not only the busiest.", 157, jzMAG);
+    jzLn("A caution: another grid would count other squares, and", 175, jzORNG);
+    jzLn("the answer can change with the grid.  Crime analysts use", 188, jzORNG);
+    jzLn("finer methods.  This page shows the idea behind them.", 201, jzORNG);
+  END;
+  IF hgI == 4 THEN
+    jzPage("HotSpotLab help 4/4: Settings, Home, and sources", jzBLUE, jzWHT);
+    jzLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, jzBLK);
+    jzLn("dots every time.", 43, jzBLK);
+    jzLn("When the program ends, the list HS_VALS in Home holds: the", 61, jzGRN);
+    jzLn("dots in hot spots, the dots in the busiest square, the", 74, jzGRN);
+    jzLn("empty squares, variance / mean, and how many of the 200", 87, jzGRN);
+    jzLn("maps were as high as yours on each of the two numbers.", 100, jzGRN);
+    jzLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, jzGRAY);
+    jzLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, jzGRAY);
+    jzLn("The city and every burglary here are made up.", 149, jzORNG);
+    jzLn("A teaching aid; not validated for forensic or legal use.", 162, jzORNG);
+  END;
+  RETURN jzPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+jzHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  jzPage("HotSpotLab help 1/4: Hot spots, or random scatter?", jzBLUE, jzLBLU);
-  jzLn("A hot spot is a small area with far more crime than the", 30, jzBLK);
-  jzLn("area around it.  The map shows 72 burglaries in a made-up", 43, jzBLK);
-  jzLn("city, and a grid of 36 squares.  The mean is 72 / 36 = 2", 56, jzBLK);
-  jzLn("dots a square.", 69, jzBLK);
-  jzLn("At the start every dot fell at random: each place in", 87, jzGRN);
-  jzLn("the city was as likely as any other.  Yet the squares are", 100, jzGRN);
-  jzLn("not even.  Some are empty, and one has 5, 6 or more dots.", 113, jzGRN);
-  jzLn("By random scatter alone the busiest square has 6 dots or more,", 131, jzMAG);
-  jzLn("three times the mean, in nearly half of all maps.  So a", 144, jzMAG);
-  jzLn("busy square on a map is not yet a hot spot.  The question", 157, jzMAG);
-  jzLn("is whether it is busier than random scatter alone would make it.", 170, jzMAG);
-  hpK := jzPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  jzPage("HotSpotLab help 2/4: The numbers, and the slider", jzBLUE, jzWHT);
-  jzLn("Busiest square: the most dots in any one square.  Its edge", 30, jzRED);
-  jzLn("is red on the map.", 43, jzRED);
-  jzLn("Variance / mean: the variance says how unequal the 36", 61, jzMAG);
-  jzLn("counts are.  When dots fall at random, the variance is", 74, jzMAG);
-  jzLn("about equal to the mean, so variance / mean is near 1.", 87, jzMAG);
-  jzLn("Hot spots fill a few squares and empty the others, and", 100, jzMAG);
-  jzLn("variance / mean rises above 1.", 113, jzMAG);
-  jzLn("Drag the slider, Dots in hot spots.  That many of the 72", 131, jzGRN);
-  jzLn("dots move into three hot spots, and the other dots stay", 144, jzGRN);
-  jzLn("where they fell at random.  With 10 dots in hot spots, can", 157, jzGRN);
-  jzLn("you still see the hot spots?  With 30?", 170, jzGRN);
-  jzLn("New draws new dots and three new hot spots.", 188, jzBLUE);
-  hpK := jzPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  jzPage("HotSpotLab help 3/4: Many maps", jzBLUE, jzWHT);
-  jzLn("Many draws 200 maps of 72 dots with no hot spots at all,", 30, jzBLK);
-  jzLn("and finds the busiest square of each.  A bar shows how", 43, jzBLK);
-  jzLn("many of the 200 maps had a busiest square of 3 dots, of 4", 56, jzBLK);
-  jzLn("dots, and so on.  The red bar is where your map stands.", 69, jzBLK);
-  jzLn("If random scatter alone seldom reaches your map's number,", 87, jzGRN);
-  jzLn("hot spots explain your map better than random scatter does.", 100, jzGRN);
-  jzLn("Many researchers draw the line at 5%, which is 10 of 200 maps.", 113, jzGRN);
-  jzLn("The page does the same for variance / mean, which uses all", 131, jzMAG);
-  jzLn("36 squares and not only the busiest one.", 144, jzMAG);
-  jzLn("A caution: another grid would count other squares, and", 162, jzORNG);
-  jzLn("the answer can change with the grid.  Crime analysts use", 175, jzORNG);
-  jzLn("finer methods.  This page shows the idea behind them.", 188, jzORNG);
-  hpK := jzPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  jzPage("HotSpotLab help 4/4: Settings, Home, and sources", jzBLUE, jzWHT);
-  jzLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, jzBLK);
-  jzLn("dots every time.", 43, jzBLK);
-  jzLn("When the program ends, the list HS_VALS in Home holds: the", 61, jzGRN);
-  jzLn("dots in hot spots, the dots in the busiest square, the", 74, jzGRN);
-  jzLn("empty squares, variance / mean, and how many of the 200", 87, jzGRN);
-  jzLn("maps were as high as yours on each of the two numbers.", 100, jzGRN);
-  jzLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, jzGRAY);
-  jzLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, jzGRAY);
-  jzLn("The city and every burglary here are made up.", 149, jzORNG);
-  jzLn("A teaching aid; not validated for forensic or legal use.", 162, jzORNG);
-  hpK := jzPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := jzHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -683,14 +737,11 @@ END;
 // THE SETTINGS, THE MENU AND THE START
 // ------------------------------------------------------------
 
-// Sets the random numbers from the seed, then draws new dots.  The 200
+// The random numbers start again, and new dots are drawn.  The 200
 // maps are forgotten, so that a seed gives the same 200 maps too.
 jzStart()
 BEGIN
-  jzSdOK := 1;
-  IF jzSeed > 0 THEN
-    IFERR RANDSEED(jzSeed); THEN jzSdOK := 0; END;
-  END;
+  jzSdOK := 1; jzMade := 0; jzRuns := 0;
   jzNS := 0;
   jzNew();
 END;
@@ -698,14 +749,24 @@ END;
 // The seed.  Cancel changes nothing.
 jzSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := jzSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new dots"});
-  jzAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    jzMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new dots"});
+    jzAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN jzMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver03: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND jzSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seS := 0; END;
   END;
   jzSeed := seS;
   jzStart();
@@ -733,7 +794,7 @@ BEGIN
   IF muI == 2 THEN jzToMany(); END;
   IF muI == 3 THEN jzPg := 1; END;
   IF muI == 4 THEN jzSet(); END;
-  IF muI == 5 THEN jzHelp(); END;
+  IF muI == 5 THEN jzHelp(1); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -771,7 +832,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, jzWHT);
   RECT_P(G1, 4, 4, 315, 235, jzORNG, jzLORG);
   TEXTOUT_P("HotSpotLab", G1, 14, 10, 3, jzBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, jzGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, jzGRAY, 64);
   TEXTOUT_P("Is that a crime hot spot, or is it random scatter?", G1, 14, 36, 1, jzBLK, 292);
   TEXTOUT_P("Seventy-two burglaries are dots on the map of a made-up", G1, 14, 56, 1, jzBLK, 292);
   TEXTOUT_P("city.  A grid of 36 squares counts them.  Some squares", G1, 14, 69, 1, jzBLK, 292);
@@ -780,7 +841,9 @@ BEGIN
   TEXTOUT_P("A slider moves dots into three hot spots.", G1, 14, 115, 1, jzGRN, 292);
   TEXTOUT_P("A second page draws 200 maps with no hot spots, to show", G1, 14, 135, 1, jzMAG, 292);
   TEXTOUT_P("how busy a square can be when dots fall at random.", G1, 14, 148, 1, jzMAG, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, jzFOOT, 292);
+  TEXTOUT_P("What to do: tap Many, then Map, then drag the slider.", G1, 14, 166, 1, jzBLUE, 292);
+  TEXTOUT_P("Made-up dots; not validated for forensic or legal use.", G1, 14, 183, 1, jzRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, jzFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   jzWaitAny();
 END;
@@ -792,19 +855,23 @@ END;
 EXPORT HotSpotLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   jzInit();
   jzWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     jzDrain();
-    jzVals();
-    IF jzPg == 1 THEN jzDraw(); ELSE jzManyDraw(); END;
-    jzNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN
+      jzVals();
+      IF jzPg == 1 THEN jzDraw(); ELSE jzManyDraw(); END;
+      jzNote := "";
+    END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -820,7 +887,7 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF jzPg == 1 AND mnX >= 148 AND mnY >= 136 AND mnY <= 154 THEN
-          jzSlide(mnX);
+          jzSlide(mnX); mnNew := 1;
         ELSE
           jzDrain();
         END;
@@ -828,16 +895,17 @@ BEGIN
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN                                     // Esc = back to the map, or quit
-        IF jzPg == 2 THEN jzPg := 1; ELSE mnGo := 0; END;
+        IF jzPg == 2 THEN jzPg := 1; mnNew := 1; ELSE mnGo := 0; END;
       END;
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 2 AND mnAct <> 4 THEN mnNew := 1; END;
     IF mnAct == 1 AND jzPg == 1 THEN jzNew(); jzNote := "Seventy-two new dots."; mnAct := 0; END;
     IF mnAct == 1 AND jzPg == 2 THEN jzMany(); jzNote := "Two hundred new maps with no hot spots."; END;
     IF mnAct == 3 THEN
       IF jzPg == 1 THEN jzToMany(); ELSE jzPg := 1; END;
     END;
-    IF mnAct == 5 THEN jzHelp(); END;
+    IF mnAct == 5 THEN jzHelp(IFTE(jzPg == 2, 3, IFTE(jzNH > 0, 2, 1))); END;
     IF mnAct == 6 THEN mnGo := jzMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
