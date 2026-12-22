@@ -1,0 +1,421 @@
+--- a/programs/AnovaLab_beta_ver03.txt
++++ b/programs/AnovaLab_beta_ver04.txt
+@@ -15,5 +15,5 @@
+ // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+ 
+-// ANOVALAB - beta ver03  (22 Dec 2026)
++// ANOVALAB - beta ver04  (22 Dec 2026)
+ // Analysis of variance for teaching, with pictures you can touch.
+ //   Launch AnovaLab() from the Program Catalog: it takes no arguments,
+@@ -52,4 +52,13 @@
+ //   beta 1) have NOT been run on hardware or the emulator, only in the PC
+ //   harness.
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Data with nothing
++//   left to test (every group constant at a value such as 0.333333333333; blocks that differ by a constant)
++//   gave an F of 1E22, from the twelfth digit; they are refused in words, as the exact case was.  Numbers
++//   under 0.001 on every page read 0.0000; they are in scientific form, and a number under 0.1 has one or two
++//   decimals more (av_Gn).  A p that rounds to alpha, and an F or a q that rounds to its critical value, has
++//   the decimals that tell them apart (av_P4, av_Nr).  Large values with a small spread (1,000,000.001 ...)
++//   gave an F wrong in its third digit; they are worked as distances from the first value (av_Ctr).  The s of
++//   a single value reads "--", not 0.0000.  The Checks page no longer sends the student to a Welch's F that
++//   the Table page cannot give.  verify/standard/tests/test_AnovaLab.py is the check.
+ // beta ver03 (22 Dec 2026): Round 105: FAULTS FOUND BY READING, nearly all on the Variances pages.  (1) Leaving
+ //   "1 sigma" or "2 sigma" by Esc before the end changed the page: the old problem stood under the new label, or
+@@ -544,5 +553,9 @@
+   LOCAL gnA, gnD;
+   gnA := ABS(gnV);
++  // round 105: under 0.001 the scientific form (4 decimals made it 0.0000); under 0.1 the digits that 4 decimals lose
++  IF gnA > 0 AND gnA < 0.001 THEN RETURN STRING(gnV, 3, 4); END;
+   gnD := 4;
++  IF gnA < 0.1 AND gnA > 0 THEN gnD := 5; END;
++  IF gnA < 0.01 AND gnA > 0 THEN gnD := 6; END;
+   IF gnA >= 1 THEN gnD := 3; END;
+   IF gnA >= 10 THEN gnD := 2; END;
+@@ -558,5 +571,5 @@
+ av_Sgn(sgV)
+ BEGIN
+-  IF ROUND(sgV, 4) > 0 THEN RETURN "+" + av_Gn(sgV); END;
++  IF sgV > 0 THEN RETURN "+" + av_Gn(sgV); END;
+   RETURN av_Gn(sgV);
+ END;
+@@ -598,4 +611,6 @@
+   IF (fnA >= 0.001 AND fnA < 1E12) OR fnA == 0 THEN
+     fnD := 4;
++    IF fnA < 0.1 AND fnA > 0 THEN fnD := 5; END;
++    IF fnA < 0.01 AND fnA > 0 THEN fnD := 6; END;
+     IF fnA >= 1 THEN fnD := 3; END;
+     IF fnA >= 10 THEN fnD := 2; END;
+@@ -716,9 +731,44 @@
+ END;
+ 
++// Round 107: the number taken off every value before the sums: the first value when all lie within a tenth of it, else 0.
++// With 1,000,000.001, 1,000,000.003 ... the squares otherwise lose their digits (12 are kept) and F its third.
++av_Ctr(ctL)
++BEGIN
++  LOCAL ctC;
++  ctC := ctL(1);
++  IF MAX(ABS(MAX(ctL) - ctC), ABS(MIN(ctL) - ctC)) > ABS(ctC)/10 THEN ctC := 0; END;
++  RETURN ctC;
++END;
++
++// Round 107: a p-value with 4 decimals, or as many more (8 at the most) as it takes to see on which side of alpha it is.
++av_P4(p4P)
++BEGIN
++  LOCAL p4D;
++  p4D := 4;
++  WHILE p4D < 8 AND p4P <> avAlpha AND ABS(ROUND(p4P, p4D) - avAlpha) < 0.0000000001 DO p4D := p4D + 1; END;
++  RETURN av_Cm(av_Fx(p4P, p4D));
++END;
++
++// Round 107: a statistic nrV with nrD decimals, or as many more as tell it from the critical value nrC beside it.
++av_Nr(nrV, nrC, nrD)
++BEGIN
++  LOCAL nrE;
++  nrE := nrD;
++  WHILE nrE < 8 AND nrV <> nrC AND ROUND(nrV, nrE) == ROUND(nrC, nrE) DO nrE := nrE + 1; END;
++  RETURN av_Cm(av_Fx(nrV, nrE));
++END;
++
++// Round 107: a sample SD, or "--" when there is one value and so no SD.
++av_SdT(sdS, sdN, sdW)
++BEGIN
++  IF sdN < 2 THEN RETURN "--"; END;
++  RETURN av_FitG(sdS, sdW);
++END;
++
+ // A p-value's digits: "< 0.0001" below what 4 decimals can show.
+ av_PT(ptP)
+ BEGIN
+   IF ptP < 0.0001 THEN RETURN "< 0.0001"; END;
+-  RETURN av_Cm(av_Fx(ptP, 4));
++  RETURN av_P4(ptP);
+ END;
+ 
+@@ -727,5 +777,5 @@
+ BEGIN
+   IF peP < 0.0001 THEN RETURN "p < 0.0001"; END;
+-  RETURN "p = " + av_Cm(av_Fx(peP, 4));
++  RETURN "p = " + av_P4(peP);
+ END;
+ 
+@@ -734,5 +784,5 @@
+ BEGIN
+   IF rlP < 0.0001 THEN RETURN "< 0.0001"; END;
+-  RETURN "= " + av_Cm(av_Fx(rlP, 4));
++  RETURN "= " + av_P4(rlP);
+ END;
+ 
+@@ -804,4 +854,16 @@
+ END;
+ 
++// Round 107: the same for a cell mean or SD: a number under 0.01 that 3 decimals would make 0.000 or 0.00x goes in
++// scientific form when there is room for it.
++av_CmS(ccV, ccN)
++BEGIN
++  LOCAL ccS;
++  IF ccV <> 0 AND ABS(ccV) < 0.01 THEN
++    ccS := STRING(ccV, 3, 1);
++    IF DIM(ccS) <= ccN THEN RETURN ccS; END;
++  END;
++  RETURN av_Cmp(ccV, ccN);
++END;
++
+ // A white page on G1 with an orange title band.  Everything is drawn
+ // on G1 and shown by ONE blit (Lessons Learned 6).
+@@ -1612,5 +1674,6 @@
+   FOR uaG FROM 1 TO avOK DO
+     IF uaG <> uaC THEN
+-      uaD(uaG) := avRm(uaG) - avRm(uaC);
++      uaD(uaG) := avPD(av_PairOf(uaG, uaC));         // the pair's difference, worked before the means were rounded
++      IF uaG > uaC THEN uaD(uaG) := -uaD(uaG); END;
+       uaS(uaG) := SQRT(avMSW*(1/avRn(uaG) + 1/avRn(uaC)));
+       uaT(uaG) := uaD(uaG)/uaS(uaG);
+@@ -1828,4 +1891,5 @@
+       avPI(phR) := phI; avPJ(phR) := phJ;
+       phD := avRm(phI) - avRm(phJ);
++      IF ABS(phD) < 0.00000000001*ABS(avRm(phI)) THEN phD := 0; END;   // equal means, but for the twelfth digit
+       phSE := SQRT(avMSW*(1/avRn(phI) + 1/avRn(phJ)));
+       phT := phD/phSE;
+@@ -1882,15 +1946,17 @@
+   LOCAL ocL, ocZ, ocZm, ocZb, ocA, ocB;
+   LOCAL ocW, ocWs, ocMw, ocLam, ocC, ocMn;
+-  LOCAL ocMx;
++  LOCAL ocMx, ocCn;
+   ocK := avOK; ocN := SIZE(avOY);
+   IF ocK < 2 THEN MSGBOX("ANOVA needs at least two groups."); RETURN 0; END;
+   avRn := MAKELIST(0, ocI, 1, ocK); avRm := MAKELIST(0, ocI, 1, ocK);
+   avRv := MAKELIST(0, ocI, 1, ocK); avRmd := MAKELIST(0, ocI, 1, ocK);
+-  ocS := 0;
++  ocS := 0; ocCn := av_Ctr(avOY);
++  ocL := MAKELIST(0, ocI, 1, ocK); ocZ := MAKELIST(0, ocI, 1, ocK);   // round 105: does a group vary at all? its first value
+   FOR ocI FROM 1 TO ocN DO
+     ocG := avOG(ocI);
++    IF avRn(ocG) == 0 THEN ocZ(ocG) := avOY(ocI); ELSE IF avOY(ocI) <> ocZ(ocG) THEN ocL(ocG) := 1; END; END;
+     avRn(ocG) := avRn(ocG) + 1;
+-    avRm(ocG) := avRm(ocG) + avOY(ocI);
+-    ocS := ocS + avOY(ocI);
++    avRm(ocG) := avRm(ocG) + avOY(ocI) - ocCn;
++    ocS := ocS + avOY(ocI) - ocCn;
+   END;
+   FOR ocG FROM 1 TO ocK DO
+@@ -1907,10 +1973,11 @@
+   FOR ocI FROM 1 TO ocN DO
+     ocG := avOG(ocI);
+-    ocV := avOY(ocI) - avRm(ocG);
++    ocV := avOY(ocI) - ocCn - avRm(ocG);
+     avRv(ocG) := avRv(ocG) + ocV*ocV;
+-    avSST := avSST + (avOY(ocI) - avGM)^2;
++    avSST := avSST + (avOY(ocI) - ocCn - avGM)^2;
+   END;
+   avSSW := 0; avSSB := 0;
+   FOR ocG FROM 1 TO ocK DO
++    IF ocL(ocG) == 0 THEN avRv(ocG) := 0; END;
+     avSSW := avSSW + avRv(ocG);
+     avSSB := avSSB + avRn(ocG)*(avRm(ocG) - avGM)^2;
+@@ -1921,4 +1988,5 @@
+     RETURN 0;
+   END;
++  IF avSSB < 1E-21*(avSST + ocN*avGM^2) THEN avSSB := 0; END;     // only the rounding of the twelfth digit
+   avDf1 := ocK - 1; avDf2 := ocN - ocK;
+   avMSB := avSSB/avDf1; avMSW := avSSW/avDf2;
+@@ -1970,5 +2038,5 @@
+   END;
+   avLvOK := 0;
+-  IF ocB > 0 THEN
++  IF ocB > 1E-21*ocN*ocZb^2 THEN
+     avLvF := (ocA/avDf1)/(ocB/avDf2); avLvP := av_FUp(avLvF, avDf1, avDf2); avLvOK := 1;
+   END;
+@@ -2017,4 +2085,6 @@
+   IF ocMn > 0 THEN avSDr := ocMx/ocMn; END;
+   av_PostHoc();
++  FOR ocG FROM 1 TO ocK DO avRm(ocG) := avRm(ocG) + ocCn; END;     // the means and the grand mean as they are
++  avGM := avGM + ocCn;
+   // ---- Home ----
+   AV_F := avFF; AV_P := avPP; AV_DF := {avDf1, avDf2}; AV_MSE := avMSW; AV_ETA2 := avEta;
+@@ -2211,5 +2281,5 @@
+   LOCAL tcM, tcCi, tcBv, tcE, tcQ, tcSub;
+   LOCAL tcT, tcSS, tcU, tcV, tcLo, tcN0;
+-  LOCAL tcSE;
++  LOCAL tcSE, tcCn;
+   tcA := avTNA; tcB := avTNB; tcC := tcA*tcB; tcN := SIZE(avTY);
+   IF tcC > 12 THEN
+@@ -2221,10 +2291,10 @@
+   avTCN := MAKELIST(0, tcI, 1, tcC); avTCM := MAKELIST(0, tcI, 1, tcC);
+   avTCS := MAKELIST(0, tcI, 1, tcC);
+-  tcS := 0;
++  tcS := 0; tcCn := av_Ctr(avTY);
+   FOR tcI FROM 1 TO tcN DO
+     tcK := (avTA(tcI) - 1)*tcB + avTB(tcI);
+     avTCN(tcK) := avTCN(tcK) + 1;
+-    avTCM(tcK) := avTCM(tcK) + avTY(tcI);
+-    tcS := tcS + avTY(tcI);
++    avTCM(tcK) := avTCM(tcK) + avTY(tcI) - tcCn;
++    tcS := tcS + avTY(tcI) - tcCn;
+   END;
+   FOR tcK FROM 1 TO tcC DO
+@@ -2240,8 +2310,9 @@
+   FOR tcI FROM 1 TO tcN DO
+     tcK := (avTA(tcI) - 1)*tcB + avTB(tcI);
+-    avTCS(tcK) := avTCS(tcK) + (avTY(tcI) - avTCM(tcK))^2;
+-    tcT := tcT + (avTY(tcI) - avTGM)^2;
++    avTCS(tcK) := avTCS(tcK) + (avTY(tcI) - tcCn - avTCM(tcK))^2;
++    tcT := tcT + (avTY(tcI) - tcCn - avTGM)^2;
+   END;
+   FOR tcK FROM 1 TO tcC DO
++    IF avTCS(tcK) < 1E-21*avTCN(tcK)*avTCM(tcK)^2 THEN avTCS(tcK) := 0; END;   // equal values, but for the twelfth digit
+     tcSS := tcSS + avTCS(tcK);
+     IF avTCN(tcK) > 1 THEN avTCS(tcK) := SQRT(avTCS(tcK)/(avTCN(tcK) - 1)); ELSE avTCS(tcK) := 0; END;
+@@ -2289,4 +2360,5 @@
+       END;
+     END;
++    IF tcSE < 1E-19*tcT THEN tcSE := 0; END;
+     avTSS(tcE) := tcSE;
+   END;
+@@ -2327,4 +2399,8 @@
+     FOR tcE FROM 1 TO 3 DO avTAgr := MAX(avTAgr, ABS(avTCl(tcE) - avTSS(tcE))/tcT); END;
+   END;
++  FOR tcK FROM 1 TO tcC DO avTCM(tcK) := avTCM(tcK) + tcCn; END;
++  FOR tcI FROM 1 TO tcA DO avTMA(tcI) := avTMA(tcI) + tcCn; END;
++  FOR tcJ FROM 1 TO tcB DO avTMB(tcJ) := avTMB(tcJ) + tcCn; END;
++  avTGM := avTGM + tcCn;
+   AV_F := avTF(3); AV_P := avTP(3); AV_DF := {avTDF(3), avTDF(4)}; AV_MSE := avTMS(4); AV_ETA2 := avTPE(3);
+   AV_TAB := MAKEMAT(0, 5, 5);
+@@ -2347,22 +2423,26 @@
+ av_BCompute()
+ BEGIN
+-  LOCAL bcI, bcJ, bcV, bcN, bcW;
++  LOCAL bcI, bcJ, bcV, bcN, bcW, bcC;
+   bcN := avBNb*avBKt;
+   IF avBNb < 2 OR avBKt < 2 THEN MSGBOX("A block design needs 2 or more blocks and treatments."); RETURN 0; END;
+   avBTM := MAKELIST(0, bcI, 1, avBKt); avBSD := MAKELIST(0, bcI, 1, avBKt);
+   avBBM := MAKELIST(0, bcI, 1, avBNb);
+-  avBGM := 0;
++  avBGM := 0; bcC := av_Ctr(avBY);
+   FOR bcI FROM 1 TO avBNb DO
+     FOR bcJ FROM 1 TO avBKt DO
+-      bcV := avBY((bcI - 1)*avBKt + bcJ);
+-      avBTM(bcJ) := avBTM(bcJ) + bcV/avBNb;
+-      avBBM(bcI) := avBBM(bcI) + bcV/avBKt;
+-      avBGM := avBGM + bcV/bcN;
++      bcV := avBY((bcI - 1)*avBKt + bcJ) - bcC;
++      avBTM(bcJ) := avBTM(bcJ) + bcV;
++      avBBM(bcI) := avBBM(bcI) + bcV;
++      avBGM := avBGM + bcV;
+     END;
+   END;
++  // round 105: divided once, after the sum, so that equal values have their own value as mean
++  FOR bcJ FROM 1 TO avBKt DO avBTM(bcJ) := avBTM(bcJ)/avBNb; END;
++  FOR bcI FROM 1 TO avBNb DO avBBM(bcI) := avBBM(bcI)/avBKt; END;
++  avBGM := avBGM/bcN;
+   avBSS := {0, 0, 0, 0};
+   FOR bcI FROM 1 TO avBNb DO
+     FOR bcJ FROM 1 TO avBKt DO
+-      bcV := avBY((bcI - 1)*avBKt + bcJ);
++      bcV := avBY((bcI - 1)*avBKt + bcJ) - bcC;
+       avBSS(3) := avBSS(3) + (bcV - avBTM(bcJ) - avBBM(bcI) + avBGM)^2;
+       avBSS(4) := avBSS(4) + (bcV - avBGM)^2;
+@@ -2375,5 +2455,8 @@
+   END;
+   FOR bcI FROM 1 TO avBNb DO avBSS(2) := avBSS(2) + avBKt*(avBBM(bcI) - avBGM)^2; END;
+-  IF avBSS(3) <= 0 THEN MSGBOX("No variation left after blocks and treatments: F cannot be computed."); RETURN 0; END;
++  bcV := 1E-21*(avBSS(4) + bcN*avBGM^2);                  // what the twelfth digit alone can leave
++  IF avBSS(1) < bcV THEN avBSS(1) := 0; END;
++  IF avBSS(2) < bcV THEN avBSS(2) := 0; END;
++  IF avBSS(3) <= bcV THEN MSGBOX("No variation left after blocks and treatments: F cannot be computed."); RETURN 0; END;
+   avBDF := {avBKt - 1, avBNb - 1, (avBKt - 1)*(avBNb - 1), bcN - 1};
+   avBMS := {avBSS(1)/avBDF(1), avBSS(2)/avBDF(2), avBSS(3)/avBDF(3)};
+@@ -2387,4 +2470,7 @@
+     avBOP := av_FUp(avBOF, avBDF(1), bcN - avBKt);
+   END;
++  FOR bcJ FROM 1 TO avBKt DO avBTM(bcJ) := avBTM(bcJ) + bcC; END;
++  FOR bcI FROM 1 TO avBNb DO avBBM(bcI) := avBBM(bcI) + bcC; END;
++  avBGM := avBGM + bcC;
+   AV_F := avBF(1); AV_P := avBP(1); AV_DF := {avBDF(1), avBDF(3)}; AV_MSE := avBMS(3); AV_ETA2 := avBPE(1);
+   AV_TAB := MAKEMAT(0, 4, 5);
+@@ -2610,12 +2696,12 @@
+   fpK := "F" + av_Cm(av_Fx(fpA, 0)) + "," + av_Cm(av_Fx(fpB, 0)) + "," + av_Cm(av_Fx(fpX, 6));
+   IF fpK <> avCvK THEN av_CvFit(1, fpA, fpB, fpX); avCvK := fpK; END;
+-  av_CvDraw(fpTtl, fpF, -1, fpF, -1, fpC, "F = " + av_Cm(av_Fx(fpF, 3)));
++  av_CvDraw(fpTtl, fpF, -1, fpF, -1, fpC, "F = " + av_FitT(av_Cm(av_Fx(fpF, 3)), fpF, 72));
+   fpCol := avGRN;
+   IF fpP < avAlpha THEN fpCol := avRED; END;
+-  av_Tx("Shaded = p = P(F " + avGE + " " + av_Cm(av_Fx(fpF, 3)) + " | " + avH0 + ") " + av_Rel(fpP), 4, 180, avBLUE);
++  av_Tx("Shaded = p = P(F " + avGE + " " + av_Nr(fpF, fpC, 3) + " | " + avH0 + ") " + av_Rel(fpP), 4, 180, avBLUE);
+   IF fpF >= fpC THEN
+-    av_Tx("F " + avGE + " crit " + av_Cm(av_Fx(fpC, 3)) + ": reject " + avH0 + " (" + avAl + " = " + av_AS() + ")", 4, 192, fpCol);
++    av_Tx("F " + avGE + " crit " + av_Nr(fpC, fpF, 3) + ": reject " + avH0 + " (" + avAl + " = " + av_AS() + ")", 4, 192, fpCol);
+   ELSE
+-    av_Tx("F < crit " + av_Cm(av_Fx(fpC, 3)) + ": do not reject " + avH0 + " (" + avAl + " = " + av_AS() + ")", 4, 192, fpCol);
++    av_Tx("F < crit " + av_Nr(fpC, fpF, 3) + ": do not reject " + avH0 + " (" + avAl + " = " + av_AS() + ")", 4, 192, fpCol);
+   END;
+ END;
+@@ -2700,5 +2786,5 @@
+       // beta 1i: each number in the room up to the next column
+       av_Tx(av_FitG(avRm(ocG), 56), 140, ocY, #000000h);
+-      av_Tx(av_FitG(SQRT(avRv(ocG)), 52), 200, ocY, #000000h);
++      av_Tx(av_SdT(SQRT(avRv(ocG)), avRn(ocG), 52), 200, ocY, #000000h);
+       av_Tx(av_FitG(avRmd(ocG), 60), 256, ocY, #000000h);
+     END;
+@@ -2719,5 +2805,5 @@
+       TEXTOUT_P(av_I(avRn(ocG)), G1, ocX + 34, ocY, 1, #000000h, 28);
+       TEXTOUT_P(av_FitG(avRm(ocG), 44), G1, ocX + 64, ocY, 1, #000000h, 44);
+-      TEXTOUT_P(av_FitG(SQRT(avRv(ocG)), 44), G1, ocX + 110, ocY, 1, #000000h, 44);
++      TEXTOUT_P(av_SdT(SQRT(avRv(ocG)), avRn(ocG), 44), G1, ocX + 110, ocY, 1, #000000h, 44);
+     END;
+   END;
+@@ -2727,4 +2813,5 @@
+     IF avLvP < avAlpha THEN ocS := "Levene: spreads differ, so read Welch's F."; END;
+   END;
++  IF avWOK == 0 THEN ocS := "Welch's F needs n " + avGE + " 2 and s > 0 in every group."; END;
+   av_Tx(ocS, 4, 194, avBLUE);
+   av_Foot(avLR + " = page, Ent = menu, Esc = main menu");
+@@ -2859,5 +2946,5 @@
+       dpS := av_PT(dpP);
+     ELSE
+-      dpS := "q = " + av_Cm(av_Fx(avPQ(dpR), 2));
++      dpS := "q = " + av_Nr(avPQ(dpR), avQc, 2);
+     END;
+     TEXTOUT_P(dpS, G1, 240, dpY, 1, dpC, 62);
+@@ -2987,7 +3074,7 @@
+       IF avQc > 0 THEN
+         IF avPQ(ddPr) > avQc THEN
+-          av_Tx("q = " + av_Cm(av_Fx(avPQ(ddPr), 3)) + " > q crit " + av_Cm(av_Fx(avQc, 3)) + ": evidence they differ", 4, 195, avRED);
++          av_Tx("q = " + av_Nr(avPQ(ddPr), avQc, 3) + " > q crit " + av_Nr(avQc, avPQ(ddPr), 3) + ": evidence they differ", 4, 195, avRED);
+         ELSE
+-          av_Tx("q = " + av_Cm(av_Fx(avPQ(ddPr), 3)) + " " + avLE + " q crit " + av_Cm(av_Fx(avQc, 3)) + ": no evidence they differ", 4, 195, avGRN);
++          av_Tx("q = " + av_Nr(avPQ(ddPr), avQc, 3) + " " + avLE + " q crit " + av_Nr(avQc, avPQ(ddPr), 3) + ": no evidence they differ", 4, 195, avGRN);
+         END;
+       ELSE
+@@ -3039,5 +3126,5 @@
+   pgL := {};
+   FOR pgG FROM 1 TO avOK DO
+-    pgL := CONCAT(pgL, {avON(pgG) + " (n " + av_I(avRn(pgG)) + ", s " + av_Gn(SQRT(avRv(pgG))) + ")"});
++    pgL := CONCAT(pgL, {avON(pgG) + " (n " + av_I(avRn(pgG)) + ", s " + av_SdT(SQRT(avRv(pgG)), avRn(pgG), 60) + ")"});
+   END;
+   pgI := 0;
+@@ -3394,5 +3481,5 @@
+     av_Tx("p = 0.048 that way, far smaller with blocks.", 10, 143, #000000h);
+     av_Tx("Assumes no block " + avTm + " treatment interaction", 10, 159, avGRAY);
+-    av_Tx("(and, for repeated measures, sphericity).", 10, 172, avGRAY);
++    av_Tx("(and, for repeated measures, sphericity: no correction is made).", 10, 172, avGRAY);
+     av_Tx("Plot: one gray line per block.", 10, 188, avGRAY);
+   END;
+@@ -3787,8 +3874,8 @@
+         RECT_P(G1, tcX, tcY, tcX + tcW - 2, tcY + tcH - 2, avGRID, avLBLU);
+       END;
+-      TEXTOUT_P(av_Cmp(avTCM(tcK), tcN), G1, tcX + 3, tcY + 1, 1, avBLUE, tcW - 4);
++      TEXTOUT_P(av_CmS(avTCM(tcK), tcN), G1, tcX + 3, tcY + 1, 1, avBLUE, tcW - 4);
+       IF tcH >= 22 THEN
+-        IF tcN >= 11 THEN
+-          TEXTOUT_P("n " + av_I(avTCN(tcK)) + " s " + av_Cmp(avTCS(tcK), tcN - 7 - DIM(av_I(avTCN(tcK)))), G1, tcX + 3, tcY + 12, 1, avGRAY, tcW - 4);
++        IF tcN >= 11 AND avTCN(tcK) > 1 THEN
++          TEXTOUT_P("n " + av_I(avTCN(tcK)) + " s " + av_CmS(avTCS(tcK), tcN - 7 - DIM(av_I(avTCN(tcK)))), G1, tcX + 3, tcY + 12, 1, avGRAY, tcW - 4);
+         ELSE
+           TEXTOUT_P("n " + av_I(avTCN(tcK)), G1, tcX + 3, tcY + 12, 1, avGRAY, tcW - 4);
+@@ -3798,5 +3885,5 @@
+     tcX := 64 + avTNB*tcW;
+     RECT_P(G1, tcX, tcY, tcX + tcW - 2, tcY + tcH - 2, avORNG, avLORN);
+-    TEXTOUT_P(av_Cmp(avTMA(tcI), tcN), G1, tcX + 3, tcY + 1, 1, avORNG, tcW - 4);
++    TEXTOUT_P(av_CmS(avTMA(tcI), tcN), G1, tcX + 3, tcY + 1, 1, avORNG, tcW - 4);
+   END;
+   tcY := 34 + avTNA*tcH;
+@@ -3805,9 +3892,9 @@
+     tcX := 64 + (tcJ - 1)*tcW;
+     RECT_P(G1, tcX, tcY, tcX + tcW - 2, tcY + tcH - 2, avORNG, avLORN);
+-    TEXTOUT_P(av_Cmp(avTMB(tcJ), tcN), G1, tcX + 3, tcY + 1, 1, avORNG, tcW - 4);
++    TEXTOUT_P(av_CmS(avTMB(tcJ), tcN), G1, tcX + 3, tcY + 1, 1, avORNG, tcW - 4);
+   END;
+   tcK := (avTCi - 1)*avTNB + avTCj;
+   av_Tx(av_Cut(avTAN(avTCi), 80) + ", " + av_Cut(avTBN(avTCj), 80) + ": " + avXb + " = " + av_Gn(avTCM(tcK)) + ", n = " + av_I(avTCN(tcK)), 4, 170, avRED);
+-  av_Tx("  s = " + av_Gn(avTCS(tcK)) + ";  all " + av_I(avTNN) + " values: mean " + av_Gn(avTGM), 4, 181, avRED);
++  av_Tx("  s = " + av_SdT(avTCS(tcK), avTCN(tcK), 60) + ";  all " + av_I(avTNN) + " values: mean " + av_Gn(avTGM), 4, 181, avRED);
+   av_Tx("Margins = means of the CELL means (Type III).", 4, 194, avGRAY);
+   av_Foot("tap a cell, " + avLR + " " + avUD + " = move, Ent = menu");
+@@ -3959,5 +4046,5 @@
+   END;
+   tpK := av_TCell(avTSx, avTSt);
+-  av_Tx(tpXN(avTSx) + ", " + tpTN(avTSt) + ": " + avXb + " " + av_Gn(avTCM(tpK)) + ", n " + av_I(avTCN(tpK)) + ", s " + av_Gn(avTCS(tpK)), 4, 172, avRED);
++  av_Tx(tpXN(avTSx) + ", " + tpTN(avTSt) + ": " + avXb + " " + av_Gn(avTCM(tpK)) + ", n " + av_I(avTCN(tpK)) + ", s " + av_SdT(avTCS(tpK), avTCN(tpK), 60), 4, 172, avRED);
+   // beta 1a (second review, item 3): what parallel lines WOULD mean, and
+   // what the test says about these lines
+@@ -4336,5 +4423,5 @@
+     IF vdK <> avCvK THEN av_CvFit(2, avVDf1, 0, vdX); avCvK := vdK; END;
+     vdT := avX2 + "(" + av_I(avVDf1) + ") curve";
+-    av_CvDraw(vdT, avVStat, avVRa, avVRb, avVCrL, avVCrH, avX2 + " = " + av_Cm(av_Fx(avVStat, 3)));
++    av_CvDraw(vdT, avVStat, avVRa, avVRb, avVCrL, avVCrH, avX2 + " = " + av_FitT(av_Cm(av_Fx(avVStat, 3)), avVStat, 70));
+   ELSE
+     vdQ := av_FQ(0.02, avVDf1, avVDf2);
+@@ -4345,5 +4432,5 @@
+     IF vdK <> avCvK THEN av_CvFit(1, avVDf1, avVDf2, vdX); avCvK := vdK; END;
+     vdT := "F(" + av_I(avVDf1) + ", " + av_I(avVDf2) + ") curve";
+-    av_CvDraw(vdT, avVStat, avVRa, avVRb, avVCrL, avVCrH, "F = " + av_Cm(av_Fx(avVStat, 3)));
++    av_CvDraw(vdT, avVStat, avVRa, avVRb, avVCrL, avVCrH, "F = " + av_FitT(av_Cm(av_Fx(avVStat, 3)), avVStat, 72));
+   END;
+   IF avVAlt == 1 THEN
+@@ -4739,5 +4826,5 @@
+ av_Hello()
+ BEGIN
+-  av_Band("AnovaLab - beta ver03");
++  av_Band("AnovaLab - beta ver04");
+   av_Tx("Analysis of variance, with pictures to touch:", 10, 26, #000000h);
+   av_Tx("one-way ANOVA (Welch, checks, post hoc, Dunnett),", 10, 40, avBLUE);

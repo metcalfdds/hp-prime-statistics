@@ -1,0 +1,119 @@
+--- a/programs/CentralLimit_beta_ver06.txt
++++ b/programs/CentralLimit_beta_ver07.txt
+@@ -1,5 +1,5 @@
+ #pragma mode( separator(.,;) integer(h32) )
+ // ============================================================
+-// CENTRALLIMIT - beta ver06
++// CENTRALLIMIT - beta ver07
+ // Central Limit Theorem explorer -- an HP Prime program (it was an
+ // app built on the Statistics 1Var app until beta ver04)
+@@ -38,4 +38,13 @@
+ //   CASProbe beta 1b found on the emulator.
+ //
++// beta ver07 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
++//   were put into every form and page.
++//   - A D1 that holds something that is not a number stopped the program; now a sentence says so.
++//   - The box of an end bar of the means gave only that bar's own range, though the bar also counts the means beyond
++//     it (more than 4 standard errors from mu); now it says "or more", or "below".
++//   - The opening page said that the means pile up in a bell shape, whatever n is; now, "when n is large".  Help 1/3
++//     says what the two SDs divide by, and help 2/3 what the most members of a run is (60,000) and why.
++//   - On the square-root law's plot an SD more than 15% above sigma was drawn at the top edge; now the plot grows.
++//   - After a stopped run, single samples past the number asked for no longer read "201 of 200 samples".
+ // beta ver06 (22 Dec 2026): Round 105: ESC STOPS A RUN, AND NO RUN THAT NOBODY ASKED FOR.  The usual run of 200
+ //   samples takes about 73 s on a G1 (430,000 statements at 0.17 ms), because the dashboard is drawn 55 times while
+@@ -1498,4 +1507,11 @@
+   ELSE
+     tdS1 := CHAR(57344) + " from " + cltCm(cltF(tdLo, tdDec)) + " to " + cltCm(cltF(tdLo + tdW, tdDec));
++    // an end bar also counts the means beyond it (the bars reach 4 standard errors from mu)
++    IF cltTipB == 1 THEN
++      IF cltLMin(cltD2) < tdLo - tdW/1000 THEN tdS1 := CHAR(57344) + " below " + cltCm(cltF(tdLo + tdW, tdDec)); END;
++    END;
++    IF cltTipB == cltMNb THEN
++      IF cltLMax(cltD2) > tdLo + tdW + tdW/1000 THEN tdS1 := CHAR(57344) + " = " + cltCm(cltF(tdLo, tdDec)) + " or more"; END;
++    END;
+   END;
+   // beta 3b: the edges and the share through cltF, which rounds first,
+@@ -1694,5 +1710,5 @@
+   ELSE
+     IF cltMade > 0 THEN
+-      IF cltReps < cltWant THEN
++      IF cltReps < cltWant AND cltMade < cltWant THEN
+         // the 60,000-pick cap in cltSample trimmed the run, or Esc stopped it: say so
+         TEXTOUT_P(cltCm(STRING(cltMade, 2, 0)) + " of " + cltCm(STRING(cltWant, 2, 0)) + IFTE(cltStop, " samples (stopped)", " samples (quick)"), G1, cLft, cT2, 1, #C800C8h);
+@@ -1993,5 +2009,5 @@
+     // ver05: the population on show, in cltD1, is left as it was.
+     cltBuildPg();                 // beta ver06: a long list takes a while
+-    cpM := cltDataMsg();
++    IFERR cpM := cltDataMsg(); THEN cpM := "D1 holds something that is not a number, so the population did not change."; END;
+     IF DIM(cpM) > 0 THEN
+       MSGBOX(cpM);
+@@ -2065,7 +2081,6 @@
+   IF cpOk == 0 THEN RETURN 0; END;
+ 
+-  cpN := IP(cpN);
+-  IF cpN < 20 OR cpN > 3000 THEN
+-    MSGBOX("N must be a whole number from 20 to 3,000.");
++  IF cpN < 20 OR cpN > 3000 OR FP(cpN) <> 0 THEN
++    MSGBOX("N must be a whole number from 20 to 3,000, so the population did not change.");
+     RETURN 0;
+   END;
+@@ -2099,7 +2114,6 @@
+   IF INPUT({{arR,[0]}}, "Number of samples", {"Samples:"},
+     {"How many samples to draw, 10 to 2,000"}) == 1 THEN
+-    arR := IP(arR);
+-    IF arR >= 10 AND arR <= 2000 THEN cltWant := arR; RETURN 1; END;
+-    MSGBOX("Choose from 10 to 2,000 samples.");
++    IF arR >= 10 AND arR <= 2000 AND FP(arR) == 0 THEN cltWant := arR; RETURN 1; END;
++    MSGBOX("The number of samples must be a whole number from 10 to 2,000, so nothing was changed.");
+   END;
+   RETURN 0;
+@@ -2402,5 +2416,5 @@
+     RETURN 0;
+   END;
+-  lwYm := cltSg*1.15;                             // y from 0 to a little above sigma
++  lwYm := MAX(cltSg*1.15, cltLMax(cltLawSD)*1.05); // y from 0 to a little above sigma, and above every SD tried
+   // ---- grid and y ticks ----
+   lwStp := cltNice(lwYm/5, 1);
+@@ -2838,5 +2852,5 @@
+   TEXTOUT_P("Draw many samples of size n from it", G1, 14, 56, 2, #000000h);
+   TEXTOUT_P("and keep each sample's MEAN.", G1, 14, 72, 2, #000000h);
+-  TEXTOUT_P("The means pile up in a bell shape,", G1, 14, 94, 2, #C800C8h);
++  TEXTOUT_P("The means form a bell when n is large,", G1, 14, 94, 2, #C800C8h);
+   TEXTOUT_P("centered on μ, with spread σ/√n,", G1, 14, 110, 2, #C800C8h);
+   TEXTOUT_P("even if the population is no bell.", G1, 14, 126, 2, #C800C8h);
+@@ -2867,7 +2881,7 @@
+   TEXTOUT_P("Blue curve: the normal shape the CLT predicts.", G1, 8, 128, 1, #003CC8h);
+   TEXTOUT_P("σ/SD: how many times narrower the spread of the means is; it is", G1, 8, 141, 1, #C800C8h);
+-  TEXTOUT_P("  close to √n, which is why every n offered is a square number.", G1, 8, 154, 1, #C800C8h);
+-  TEXTOUT_P("Samples are drawn WITH replacement, where SD(mean) = σ/√n", G1, 8, 167, 1, #000000h);
+-  TEXTOUT_P("  holds exactly.", G1, 8, 180, 1, #000000h);
++  TEXTOUT_P("  close to √n after many samples, so every n offered is a square.", G1, 8, 154, 1, #C800C8h);
++  TEXTOUT_P("Drawn WITH replacement, so SD(mean) = σ/√n holds exactly.", G1, 8, 167, 1, #000000h);
++  TEXTOUT_P("σ divides by N, and the SD of the means by their number − 1.", G1, 8, 180, 1, #000000h);
+   TEXTOUT_P("Start at n = 1 (the means ARE the population), then 4, 16: watch", G1, 8, 193, 1, #008000h);
+   TEXTOUT_P("  the bell form.", G1, 8, 206, 1, #008000h);
+@@ -2882,14 +2896,14 @@
+   TEXTOUT_P("  tap the lower-left corner of the top panel.)", G1, 8, 50, 1, #FF0000h);
+   TEXTOUT_P("+1 (or Down): one more mean, added at once.", G1, 8, 63, 1, #C800C8h);
+-  TEXTOUT_P("n− n+ (or − +): change n (1, 4, 16, 64, 100) and draw", G1, 8, 76, 1, #008C3Ch);
+-  TEXTOUT_P("new samples.", G1, 8, 89, 1, #008C3Ch);
+-  TEXTOUT_P("Curve (or 0): the curves on / off.", G1, 8, 102, 1, #003CC8h);
+-  TEXTOUT_P("Menu (or Enter): settings, the CAS pages, Help.", G1, 8, 115, 1, #FF4500h);
+-  TEXTOUT_P("Tap the top panel: a fresh set of samples.", G1, 8, 128, 1, #000000h);
+-  TEXTOUT_P("Drag along the top panel to pick n: the curve changes as you", G1, 8, 141, 1, #000000h);
+-  TEXTOUT_P("  drag; lift your finger to draw the samples. Left/Right: n step.", G1, 8, 154, 1, #000000h);
+-  TEXTOUT_P("Hold a blue bar, or tap a bottom bar, for its range, count and", G1, 8, 167, 1, #000000h);
+-  TEXTOUT_P("  proportion of the total.", G1, 8, 180, 1, #000000h);
+-  TEXTOUT_P("In the menu, n = 100 is item (A); a large n draws fewer samples.", G1, 8, 193, 1, #5A5A5Ah);
++  TEXTOUT_P("n− n+ (or − +): change n (1, 4, 16, 64, 100), new samples.", G1, 8, 76, 1, #008C3Ch);
++  TEXTOUT_P("Curve (or 0): the curves on / off.", G1, 8, 89, 1, #003CC8h);
++  TEXTOUT_P("Menu (or Enter): settings, the CAS pages, Help.", G1, 8, 102, 1, #FF4500h);
++  TEXTOUT_P("Tap the top panel: a fresh set of samples.", G1, 8, 115, 1, #000000h);
++  TEXTOUT_P("Drag along the top panel to pick n: the curve changes as you", G1, 8, 128, 1, #000000h);
++  TEXTOUT_P("  drag; lift your finger to draw the samples. Left/Right: n step.", G1, 8, 141, 1, #000000h);
++  TEXTOUT_P("Hold a blue bar, or tap a bottom bar, for its range, count and", G1, 8, 154, 1, #000000h);
++  TEXTOUT_P("  proportion. An end bar also counts the means beyond it.", G1, 8, 167, 1, #000000h);
++  TEXTOUT_P("A run picks at most 60,000 members, to stay quick: at n = 100,", G1, 8, 180, 1, #5A5A5Ah);
++  TEXTOUT_P("  at most 600 samples. In the menu, n = 100 is item (A).", G1, 8, 193, 1, #5A5A5Ah);
+   TEXTOUT_P("Esc stops a run of samples; when none runs, it leaves.", G1, 8, 206, 1, #000000h);
+   TEXTOUT_P("Any key or tap: the exact curve and the MGF", G1, 8, 226, 1, #1E90FFh);

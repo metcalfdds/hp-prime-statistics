@@ -1,15 +1,15 @@
-"""test_Roulette.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105."""
+"""test_Roulette.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver03.)"""
 from kit_games import *
 import kit_games, random
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('rwManyRun',), **k)
-NEW = ROOT + 'extras/games/Roulette_beta_ver02.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Roulette_beta_ver03.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
 def ahead(cover, n):
     w = 36 / cover; p = cover / 37; return sum(math.exp(math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * math.log(p) + (n - k) * math.log1p(-p)) for k in range(n + 1) if w * k > n)
 A = {(c, n): ahead(c, n) for c in (1, 18) for n in (10, 100, 1000, 10000)}
 def many(path, bk, bn, mp, ms, seed=1):
     p = fresh(path, seed); p.ns['f_RWINIT'](); p.busy = 1; p.G['RWBK'] = bk; p.G['RWBN'] = bn; p.G['RWMP'] = mp; p.G['RWMS'] = ms; p.ns['f_RWMANYRUN'](); p.ns['f_RWMANYDRAW'](); p.snap('x'); return p
 a, b = many(OLD, 8, 17, 200, 100), many(NEW, 8, 17, 200, 100)
-T.ok('probability of ending ahead (exact), one number: %s; red: %s, for 10, 100, 1,000 and 10,000 spins' % tuple(', '.join('%.3f' % A[c, n] for n in (10, 100, 1000, 10000)) for c in (1, 18)), shown(a)[-1], shown(b)[-1], A[1, 100] > A[1, 10] and 'thousands of spins' in shown(b)[-1])
+T.ok('probability of ending ahead (exact), one number: %s; red: %s, for 10, 100, 1,000 and 10,000 spins' % tuple(', '.join('%.3f' % A[c, n] for n in (10, 100, 1000, 10000)) for c in (1, 18)), shown(a)[-1], shown(b)[-1], A[1, 100] > A[1, 10] and 'takes longest' in shown(b)[-1])
 T.ok('  the numbers of the page are the same', '', [t for t in shown(b) if 'net' in t or 'Ahead' in t], [t for t in shown(a) if 'net' in t or 'Ahead' in t] == [t for t in shown(b) if 'net' in t or 'Ahead' in t])
 def ball(path, ev):
     p = run(path, [K(30)] + ev + [K(4)]); s = p.screens[-1][1]; return sum(1 for i in s if i[0] == 'R' and i[3] - i[1] == 6 and i[4] - i[2] == 6), [t[1] for t in visible(s) if t[3] == 102 and t[4] == 3]
@@ -30,9 +30,9 @@ def left(path, *z):
 a, b = left(OLD, 8, 17, 200, 10), left(NEW, 8, 17, 200, 10)
 T.ok('10 spins on one number: the left label and its place', a, b, b[0] == CH + '10' if (CH := '\u2212') else 0)
 a, b = left(OLD, 1, 0, 200, 100), left(NEW, 1, 0, 200, 100)
-T.ok('  100 spins on red: as before', a, b, a == b)
+T.ok('  100 spins on red: an even net, as every net is there', a, b, b == (CH + '32', 34))
 def chip(path, n):
-    p = fresh(path); p.ns['f_RWINIT'](); p.G['RWCHIPS'] = 100 + n; p.ns['f_RWTABLE'](1); p.cur['G0'] = p.cur['G1']; p.snap('x'); return has(p, 'Your net')
+    p = fresh(path); p.ns['f_RWINIT'](); p.G['RWCHIPS'] = 100 + n; p.cur.setdefault('G1', []); p.ns['f_RWTABLE'](1); p.cur['G0'] = p.cur['G1']; p.snap('x'); return has(p, 'Your net')
 T.ok('a net of +1, -1 and +2', [chip(OLD, n) for n in (1, -1, 2)], [chip(NEW, n) for n in (1, -1, 2)], [chip(NEW, n)[0].split()[-1] for n in (1, -1, 2)] == ['chip', 'chip', 'chips'])
 def box(path):
     p = fresh(path); out = []; f = p.ns['f_RWBUSY']; p.ns['f_RWBUSY'] = lambda s: (out.append(s), f(s))[1]; p.run([K(30), S(4), S(1), S(2), K(4), K(4)]); return out

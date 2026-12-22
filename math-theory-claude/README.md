@@ -113,3 +113,20 @@ Grid gave a wrong expected number of pairs for 1 to 100 (8.5; it is 13.5). They
 were tested in a runner on a PC only and are **not yet Checked on the Virtual
 Calculator in these versions**, so `MathLabs_hpprgm.zip`, the Prime Loader v3r
 and the web pages still hold or describe the earlier ones (`verify/round104/`).
+
+Later that day the same five labs took one more version each: GoldbachLab_Claude,
+PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.02, and PerfectNumberLab_Claude
+and PrimeRaceLab_Claude 1.03. The Virtual Calculator had passed the earlier ones
+(every number agreed) but showed three drawing faults: two touch keys that lost a
+letter, and a line through a label. Those are mended, with what the four-point
+standard found (`verify/standard/README.md`, `verify/round107/`). The new
+versions are **not yet Checked on the Virtual Calculator**.
+
+The other seven labs followed the same day: EuclidLab_Claude 1.02, PvsNPLab_Claude
+1.01, CollatzLab_Claude 1.01, FirstDigitLab_Claude 1.03, RiemannLab_Claude 1.01,
+PiDigitsLab_Claude 1.02 and LogicLab_Claude 1.03. Each has an opening page, a Help
+page for every working screen, forms that say which numbers they take, and one or
+more statements on its screens put right (`verify/round109/README.md` lists them all
+with their causes). All twelve labs now pass the four-point standard in simulation.
+They are **not yet Checked on the Virtual Calculator in these versions**, so
+`MathLabs_hpprgm.zip` and the Prime Loader still hold the earlier ones.

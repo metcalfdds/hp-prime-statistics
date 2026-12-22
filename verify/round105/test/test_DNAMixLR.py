@@ -1,7 +1,7 @@
-"""test_DNAMixLR.py -- round 105: beta ver04 beside beta ver05, one check or more for each fault that was fixed.  Run: python3 test_DNAMixLR.py"""
+"""test_DNAMixLR.py -- round 105: beta ver04 beside beta ver05, one check or more for each fault that was fixed.  Run: python3 test_DNAMixLR.py  (Since round 107 the new file is beta ver06.)"""
 import subprocess, math
 from oldnew import *
-OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver05.txt'
+OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver06.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 # an independent calculation, in R: every ordered draw of the unknown alleles, one after another (NRC II 4.2)
 R = r'''
@@ -41,7 +41,7 @@ print('  old:', o.during); print('  new:', n.during)
 T.ok('old: nothing on the screen while it works', all(not t for _, t in o.during))
 T.ok('new: a line on the screen each time', n.err is None and all(t for _, t in n.during) and len(n.during) == 3)
 T.ok('the message is gone from the plot itself', not any('Working' in t for e, l in n.shots if e[0] == 'key' for t in l))
-T.ok('the plot shows the same as before', [l for e, l in o.shots if e[0] == 'key'] == [l for e, l in n.shots if e[0] == 'key'])
+T.ok('old: on a freshly started calculator the plot never came, for G1 had no size (Virtual Calculator, 22 Dec 2026); now it comes', 'DIMGROB_P' in str(o.err) and any('log10 LR against' in t for e, l in n.shots for t in l))
 print('\n3. The main menu')
 ev = [P('Load the worked'), P('Results'), K(12), K(30), K(4), P('Hypotheses'), P(2), P('Quit')]
 o, n = both(ev)

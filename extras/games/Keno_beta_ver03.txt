@@ -1,0 +1,1157 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// KENO - beta ver03
+// Just for fun, and a lesson in expected value and the
+//   hypergeometric distribution: pick your numbers, watch the house
+//   draw 20 of 80, and see why the house comes out ahead.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty.  A game for a statistics class: no money is involved,
+//   and it does not teach anyone to gamble.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  Beta ver01
+//   ran in the PC harness (ppl_run_v3e) and on the Virtual Calculator;
+//   beta ver03 has run in a runner on a PC only (verify/round107/).
+//
+// Run Keno() from the Program Catalog.  It is a bonus, just for fun,
+//   and not one of the Statisticles.
+//
+// THE GAME
+//   The player picks 1 to 10 of the numbers 1 to 80, the spots, by
+//   tapping them, or tap Quick for spots picked at random.  The house
+//   draws 20 of the 80 at random, without replacement; each spot drawn
+//   is a catch.  A ticket pays by its spots and its catches, from this
+//   game's own pay table (not any casino's), which returns 71 to 75
+//   cents of each chip bet, on average, as real keno does.
+//
+// THE NUMBERS, worked out exactly in fractions by
+//   extras/games/build/keno_model.py; the pay table is written into
+//   this file by extras/games/build/make_keno.py, never typed:
+//   The chips that come back for each chip bet, on average (the house
+//   keeps the rest), and a ticket's SD, for 1 to 10 spots:
+//      1 spots 0.750000 (SD 1.30),  2 spots 0.721519 (SD 2.85)
+//      3 spots 0.721519 (SD 4.91),  4 spots 0.753234 (SD 6.67)
+//      5 spots 0.707995 (SD 12.84),  6 spots 0.736855 (SD 20.87)
+//      7 spots 0.750589 (SD 26.03),  8 spots 0.745354 (SD 55.66)
+//      9 spots 0.754214 (SD 42.00), 10 spots 0.751359 (SD 38.09)
+//   10 catches of 10 spots: 1 time in 8,911,711.
+//   The probability of c catches with k spots is hypergeometric:
+//   C(k, c) C(80 - k, 20 - c) / C(80, 20), which the program works out
+//   with COMB.  Many players draws each game's catches from that
+//   distribution, which gives the same results as drawing 20 numbers,
+//   much faster.  Its histogram stops at the outer fence, the upper
+//   quartile plus 3 interquartile ranges, kept from the 90th to the
+//   98th percentile, and counts the players past it.
+//
+// CREDITS: written new, from the rules of keno, which belong to
+//   everyone; the pay table is our own; no other program's code.
+//
+// beta ver01 (17 Dec 2026): first version.  Roger, 17 Dec 2026, 07:26:
+//   "Maybe a Keno game too, and in all three put in a note explaining
+//   'Here's the reason the Casino always comes out ahead in the long
+//   run'.  And explain the statistics"; 07:41 and 07:47, the casino
+//   with only a coin, help page 3; 07:54, help page 8; 08:11, help page
+//   9, Gosset and the brewery, in Roger's words.
+// beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
+//   (verify/standard/README.md).  The pay table called the chips
+//   that come back "the sum of the column Adds", but the rounded
+//   numbers of the column can add up to 0.0001 more or less (5
+//   spots: 0.7081 beside 0.7080); it now says "before rounding".
+//   Help 6/9 now gives the two limits of the chart (it stops between
+//   the 90th and the 98th percentile), the gray bars, the place of
+//   the average line and the formula of the 95% interval.
+// beta ver02 (22 Dec 2026): Round 105: WHAT THE MEDIAN SAYS, AND A ROUGH
+//   INTERVAL.  The page of many players said "Median net ...: half the
+//   players did worse."  With 2 spots and 10 games most players lose
+//   every game, so the median is the worst net there is and no one does
+//   worse; the line now says "the middle of the players' nets".  The 95%
+//   interval of so skewed a net holds the expected net less often than
+//   95% (86% of the time for 5 spots, 74% for 10 and 57% for 8, with 100
+//   players of 50 games), so the page calls it a rough 95% CI, and says
+//   why it misses.  With no chips left, Draw sent the student to
+//   Settings, which allows no bet of 0; now it says to start a new game.
+//   "1 spot" is written so, and the heading Adds stands over its numbers.
+//   No pay, no probability and no expected net changed.
+// ============================================================
+
+// ---- the ticket: chips, the bet, the spots (80 flags), how many,
+//      the numbers drawn (80 flags), the state (1 after a draw) ----
+LOCAL keChips, keBet, kePick, keK, keDrawn, keSt;
+// ---- the result's text and colour, a note that lasts one frame,
+//      games, chips bet, the seed ----
+LOCAL keRes, keResC, keNote, keGames, keBetT, keSeed;
+// ---- whether RANDSEED worked, the record of catches (for 1 to 10
+//      spots, 0 to 10 catches: 110 counts), the net the pay table
+//      expects, the spots of the last game, the place of a tap ----
+LOCAL keSdOK, keRec, keExpT, keLastK, keTX, keTY;
+// ---- many players: players, games each, their spots, the nets,
+//      players done, the CDF of the catches ----
+LOCAL keMP, keMG, keMS, keMD, keMK, keCdf;
+// ---- the colours ----
+LOCAL keRED, keBLK, keGRN, keBLUE, keMAG, keORNG;
+LOCAL keGRAY, keFOOT, keGRID, keWHT, keYEL, keLBLU;
+// ---- the minus sign, the pay table ----
+LOCAL keMn, kePays;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- keCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+keCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.  Rounded
+// first, so that STRING does not turn scientific (every number of this
+// program is below 1E12).
+keF(fmV, fmD)
+BEGIN
+  RETURN keCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number with its sign: "+12", the minus sign that STRING writes
+// for "-12", and "0".
+keSg(sgV, sgD)
+BEGIN
+  IF ROUND(sgV, sgD) > 0 THEN RETURN "+" + keF(sgV, sgD); END;
+  IF ROUND(sgV, sgD) < 0 THEN RETURN keMn + keF(-sgV, sgD); END;
+  RETURN keF(0, sgD);
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1), checked against kV itself.
+kePw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten, the smallest
+// of them that is at least a quarter of niV (at least 1).
+keNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := MAX(niV, 4) / 4;
+  niK := kePw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+keTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == keMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A list of zZ zeros.
+keZeros(zZ)
+BEGIN
+  LOCAL zI;
+  RETURN MAKELIST(0, zI, 1, zZ);
+END;
+
+// A count's noun is singular for 1: "1 spin", "23 spins".
+kePl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN keF(plN, 0) + " " + plW + "s";
+END;
+
+// A proportion as a percent with one decimal: "48.6%".
+kePc(pcK, pcN)
+BEGIN
+  IF pcN == 0 THEN RETURN "0.0%"; END;
+  RETURN keF(100 * pcK / pcN, 1) + "%";
+END;
+
+// A probability: three decimals, or "below 0.001" when it is smaller,
+// so that a probability that is not 0 never prints as 0.
+kePr(prP)
+BEGIN
+  IF prP <= 0 THEN RETURN "0"; END;
+  IF prP < 0.001 THEN RETURN "below 0.001"; END;
+  RETURN STRING(ROUND(prP, 3), 2, 3);
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap; the wait
+// for the lift has a limit of one second.
+keDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and wait
+// for the finger to lift.
+keAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  keDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns the
+// key, or -1 for a tap.
+keWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  keDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  IF SIZE(wm1) > 0 THEN wk := -1; END;
+  keDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// Waits for a key or a tap on a page with soft keys.  Returns 1 to 6
+// for a soft key, 7 for Esc, 8 for Enter, and 0 for anything else.
+keAct()
+BEGIN
+  LOCAL acK, acM, acM1, acR;
+  REPEAT acK := GETKEY; UNTIL acK == -1;
+  keDrain();
+  REPEAT
+    acK := GETKEY;
+    acM := MOUSE;
+    acM1 := acM(1);
+  UNTIL acK > -1 OR SIZE(acM1) > 0;
+  acR := 0;
+  IF SIZE(acM1) > 0 THEN
+    IF acM1(2) >= 218 THEN acR := MIN(6, IP(acM1(1) / 53.4) + 1); END;
+    keDrain();
+  ELSE
+    IF acK == 4 THEN acR := 7; END;
+    IF acK == 30 THEN acR := 8; END;
+  END;
+  RETURN acR;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+keMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  keAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+keBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, keORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, keBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+kePage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, keWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+keLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+kePgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, keFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN keWaitAny();
+END;
+
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// The probability of c catches with k spots, hypergeometric.
+keProb(pbK, pbC)
+BEGIN
+  IF pbC < 0 OR pbC > pbK OR pbC > 20 THEN RETURN 0; END;
+  RETURN COMB(pbK, pbC) * COMB(80 - pbK, 20 - pbC) / COMB(80, 20);
+END;
+
+// What a ticket of k spots with c catches pays for a chip.
+kePay(pyK, pyC)
+BEGIN
+  LOCAL pyL;
+  pyL := kePays(pyK);
+  RETURN pyL(pyC + 1);
+END;
+
+// The chips that come back, on average, for each chip bet on k spots.
+keRet(rtK)
+BEGIN
+  LOCAL rtC, rtS;
+  rtS := 0;
+  FOR rtC FROM 0 TO rtK DO rtS := rtS + keProb(rtK, rtC) * kePay(rtK, rtC); END;
+  RETURN rtS;
+END;
+
+// A small probability as "1 in 1,551" or "1 in 8.9 million"; a larger
+// one as a percent with two decimals.
+keOdds(odP)
+BEGIN
+  IF odP >= 0.001 THEN RETURN keF(100 * odP, 2) + "%"; END;
+  IF 1 / odP < 1000000 THEN RETURN "1 in " + keF(1 / odP, 0); END;
+  RETURN "1 in " + keF(1 / odP / 1000000, 1) + " million";
+END;
+
+
+// ------------------------------------------------------------
+// THE BOARD
+// ------------------------------------------------------------
+
+// One number of the board, into G1: a spot blue, a catch green, a
+// number drawn that is not a spot yellow.
+keCell(ceI)
+BEGIN
+  LOCAL ceX, ceY, ceF, ceC, ceS;
+  ceX := 10 + 30 * ((ceI - 1) MOD 10);
+  ceY := 22 + 17 * IP((ceI - 1) / 10);
+  ceF := #EEF0F4h; ceC := keBLK;
+  IF keDrawn(ceI) == 1 THEN ceF := keYEL; END;
+  IF kePick(ceI) == 1 THEN
+    ceF := keBLUE; ceC := keWHT;
+    IF keDrawn(ceI) == 1 THEN ceF := keGRN; END;
+  END;
+  RECT_P(G1, ceX, ceY, ceX + 27, ceY + 14, ceF, ceF);
+  ceS := STRING(ceI, 2, 0);
+  TEXTOUT_P(ceS, G1, ceX + 14 - IP(keTW(ceS) / 2), ceY + 2, 1, ceC, 24);
+END;
+
+// The 80 numbers in 8 rows of 10, into G1.
+keBoard()
+BEGIN
+  LOCAL bdI;
+  FOR bdI FROM 1 TO 80 DO keCell(bdI); END;
+END;
+
+// The table, into G1 and onto the screen.
+keTable()
+BEGIN
+  LOCAL tbS;
+  DIMGROB_P(G1, 320, 240, keWHT);
+  TEXTOUT_P("Keno", G1, 6, 2, 2, keBLUE, 80);
+  tbS := "Chips " + keF(keChips, 0) + "   Bet " + keF(keBet, 0);
+  TEXTOUT_P(tbS, G1, 314 - keTW(tbS), 5, 1, keORNG, keTW(tbS) + 4);
+  keBoard();
+  tbS := "Spots " + STRING(keK, 2, 0) + " (up to 10)";
+  IF keK > 0 THEN tbS := tbS + "; the house keeps " + keF(100 - 100 * keRet(keK), 2) + "% of a chip."; END;
+  TEXTOUT_P(tbS, G1, 6, 162, 1, keBLK, 308);
+  IF keSt == 1 THEN
+    TEXTOUT_P(keRes, G1, 6, 175, 1, keResC, 308);
+  ELSE
+    TEXTOUT_P("Tap numbers to pick them, or Quick; then Draw.", G1, 6, 175, 1, keGRAY, 308);
+  END;
+  TEXTOUT_P("Games " + keF(keGames, 0) + "   Chips bet " + keF(keBetT, 0) + "   Your net " + keSg(keChips - 100, 0), G1, 6, 189, 1, keBLK, 308);
+  IF DIM(keNote) > 0 THEN
+    TEXTOUT_P(keNote, G1, 6, 203, 1, keORNG, 308);
+  ELSE
+    TEXTOUT_P("The pay table expects " + keSg(keExpT, 2) + " chips on those bets.", G1, 6, 203, 1, keMAG, 308);
+  END;
+END;
+
+// Waits for a key or a tap.  Returns 1 to 6 for a soft key, 7 for
+// Esc, 8 for Enter, 9 for a tap on the board (the place in keTX,
+// keTY), and 0 for anything else.
+keAct2()
+BEGIN
+  LOCAL acK, acM, acM1, acR;
+  REPEAT acK := GETKEY; UNTIL acK == -1;
+  keDrain();
+  REPEAT
+    acK := GETKEY;
+    acM := MOUSE;
+    acM1 := acM(1);
+  UNTIL acK > -1 OR SIZE(acM1) > 0;
+  acR := 0;
+  IF SIZE(acM1) > 0 THEN
+    keTX := acM1(1); keTY := acM1(2);
+    IF keTY >= 218 THEN acR := MIN(6, IP(keTX / 53.4) + 1); END;
+    IF keTY >= 22 AND keTY < 158 AND keTX >= 10 AND keTX < 310 THEN acR := 9; END;
+    keDrain();
+  ELSE
+    IF acK == 4 THEN acR := 7; END;
+    IF acK == 30 THEN acR := 8; END;
+  END;
+  RETURN acR;
+END;
+
+// A tap on the board picks a number, or takes it off.
+keTap()
+BEGIN
+  LOCAL tpI, tpC, tpR;
+  tpC := IP((keTX - 10) / 30); tpR := IP((keTY - 22) / 17);
+  IF tpC < 0 OR tpC > 9 OR tpR < 0 OR tpR > 7 THEN RETURN 0; END;
+  IF keTX - 10 - 30 * tpC > 27 OR keTY - 22 - 17 * tpR > 14 THEN RETURN 0; END;
+  tpI := 10 * tpR + tpC + 1;
+  IF keSt == 1 THEN keSt := 0; keDrawn := keZeros(80); END;
+  IF kePick(tpI) == 1 THEN
+    kePick(tpI) := 0; keK := keK - 1;
+  ELSE
+    IF keK >= 10 THEN keNote := "10 spots at most: tap a blue one to take it off."; RETURN 0; END;
+    kePick(tpI) := 1; keK := keK + 1;
+  END;
+  RETURN 1;
+END;
+
+// Quick: as many spots as now (5 if none), picked at random.
+keQuick()
+BEGIN
+  LOCAL qkK, qkI, qkR, qkL, qkT;
+  qkK := keK;
+  IF qkK == 0 THEN qkK := 5; END;
+  qkL := MAKELIST(qkI, qkI, 1, 80);
+  kePick := keZeros(80);
+  FOR qkI FROM 1 TO qkK DO
+    qkR := RANDINT(qkI, 80);
+    qkT := qkL(qkI); qkL(qkI) := qkL(qkR); qkL(qkR) := qkT;
+    kePick(qkL(qkI)) := 1;
+  END;
+  keK := qkK; keSt := 0; keDrawn := keZeros(80);
+END;
+
+// The draw: 20 of the 80 numbers, one at a time on the screen, without
+// replacement (the first 20 places of a shuffle); then the ticket is
+// paid and counted.
+keDraw()
+BEGIN
+  LOCAL dwI, dwR, dwL, dwT, dwC, dwP;
+  IF keK == 0 THEN keNote := "Pick 1 to 10 numbers first: tap them, or Quick."; RETURN 0; END;
+  IF keChips < 1 THEN keNote := "No chips left: Menu, then Start a new game."; RETURN 0; END;
+  IF keChips < keBet THEN keNote := "The bet is more than your chips: Menu, Settings."; RETURN 0; END;
+  IF keGames >= 99999 THEN keNote := "99,999 games: Menu, then Start a new game."; RETURN 0; END;
+  IF keChips >= 1000000 THEN keNote := "You broke the bank, 1,000,000 chips: a new game?"; RETURN 0; END;
+  keDrawn := keZeros(80); keSt := 0;
+  keTable();
+  dwL := MAKELIST(dwI, dwI, 1, 80);
+  FOR dwI FROM 1 TO 20 DO
+    dwR := RANDINT(dwI, 80);
+    dwT := dwL(dwI); dwL(dwI) := dwL(dwR); dwL(dwR) := dwT;
+    keDrawn(dwL(dwI)) := 1;
+    keCell(dwL(dwI));
+    BLIT_P(G0, 0, 0, G1);
+    WAIT(0.08);
+  END;
+  dwC := 0;
+  FOR dwI FROM 1 TO 80 DO
+    IF kePick(dwI) == 1 AND keDrawn(dwI) == 1 THEN dwC := dwC + 1; END;
+  END;
+  dwP := kePay(keK, dwC) * keBet;
+  keChips := keChips - keBet + dwP;
+  keGames := keGames + 1; keBetT := keBetT + keBet;
+  keExpT := keExpT + keBet * (keRet(keK) - 1);
+  keRec((keK - 1) * 11 + dwC + 1) := keRec((keK - 1) * 11 + dwC + 1) + 1;
+  keLastK := keK;
+  keSt := 1;
+  IF dwP > 0 THEN
+    keRes := "You caught " + STRING(dwC, 2, 0) + " of " + STRING(keK, 2, 0) + ": paid " + keF(dwP, 0) + " for a bet of " + keF(keBet, 0) + "!";
+    keResC := keGRN;
+  ELSE
+    keRes := "You caught " + STRING(dwC, 2, 0) + " of " + STRING(keK, 2, 0) + ": no pay this time.";
+    keResC := keRED;
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+keHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  kePage("Keno help 1/9: The game", keBLUE, keLBLU);
+  keLn("Pick 1 to 10 of the numbers 1 to 80, your spots, by tapping", 30, keBLK);
+  keLn("them on the board, or tap Quick for spots picked at random.", 43, keBLK);
+  keLn("Tap Draw: the house draws 20 of the 80 numbers at random.", 56, keBLK);
+  keLn("Each of your spots that is drawn is a catch, in green;", 69, keBLK);
+  keLn("numbers drawn that are not yours are yellow.", 82, keBLK);
+  keLn("What a ticket pays depends on your spots and your catches,", 100, keBLUE);
+  keLn("as the pay table (in Menu) says.  A ticket that pays 3 for", 113, keBLUE);
+  keLn("1 gives back 3 chips for each chip bet, the chip included.", 126, keBLUE);
+  keLn("Clear takes your spots off the board.  Caught draws your", 144, keBLK);
+  keLn("catches beside their exact probabilities, and Many lets", 157, keBLK);
+  keLn("hundreds of players play your spots at once.", 170, keBLK);
+  hpK := kePgEnd("1/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  kePage("2/9: Why the casino comes out ahead", keMAG, keWHT);
+  keLn("Here is the reason the casino always comes out ahead in the", 30, keBLK);
+  keLn("long run: the pay table pays back much less than a fair game", 43, keBLK);
+  keLn("would.  With 1 spot you catch it 1 time in 4, because 20 of", 56, keBLK);
+  keLn("the 80 numbers are drawn, so a fair game would pay 4 for 1.", 69, keBLK);
+  keLn("This one pays 3 for 1, so each chip bet comes back as 3/4 of", 82, keBLK);
+  keLn("a chip on average, and the house keeps 25%.", 95, keBLK);
+  keLn("Every pay table here keeps 25% to 29% of each chip bet:", 113, keMAG);
+  keLn("ten times roulette's edge.  The big prizes, up to 100,000", 126, keMAG);
+  keLn("for 1, hide it well, because they are rare and cost the", 139, keMAG);
+  keLn("house little: 10 catches of 10 spots come up about 1 time", 152, keMAG);
+  keLn("in 8.9 million tickets, and pay 100,000 of the 8.9 million", 165, keMAG);
+  keLn("chips those tickets bring in.", 178, keMAG);
+  hpK := kePgEnd("2/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3: Roger's coin-toss casino ----
+  kePage("3/9: A casino with only a coin", keMAG, #FFF0DCh);
+  keLn("Say you bet $1 on heads and your friend bets $1 on tails.", 30, keBLK);
+  keLn("A casino can take its cut in many ways.  Here are three:", 43, keBLK);
+  keLn("The rake: heads comes up, so you keep your $1, but you get", 61, keBLUE);
+  keLn("only 90 cents of hers, and 10 cents goes to the house.", 74, keBLUE);
+  keLn("The ante: each of you puts down 10 cents just to make the", 92, keGRN);
+  keLn("bet, and the house keeps both, whoever wins.", 105, keGRN);
+  keLn("The vig: you win her $1, but you pay the house 10% of your", 123, keORNG);
+  keLn("winnings, 10 cents.  A sportsbook makes the loser pay: you", 136, keORNG);
+  keLn("each lay $1.10 to win $1, and the house keeps 10 cents.", 149, keORNG);
+  keLn("The house risks nothing and pays off no bet: it collects a", 167, keMAG);
+  keLn("service fee on other people's money.  For each $1 toss, you", 180, keMAG);
+  keLn("lose 5, 10 or 5 cents on average.  At keno the house pays", 193, keMAG);
+  keLn("the bets, but it pays back only 71 to 75 cents a chip.", 206, keMAG);
+  hpK := kePgEnd("3/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  kePage("4/9: The long run, the mean and the median", keMAG, keWHT);
+  keLn("A keno ticket's net is skewed: most tickets lose their chip,", 30, keBLK);
+  keLn("and a few pay a lot.  With 5 spots, 90.3% of tickets pay", 43, keBLK);
+  keLn("nothing at all, and 1 in 1,551 pays 500 for 1.", 56, keBLK);
+  keLn("So for a player of 50 games of 5 spots, 1 chip a game, the", 74, keMAG);
+  keLn("expected net, the mean, is " + keMn + "14.60 chips, but the median, the", 87, keMAG);
+  keLn("player in the middle, ends at " + keMn + "34: the few big winners pull", 100, keMAG);
+  keLn("the mean up.  About 6 in 100 such players end ahead.", 113, keMAG);
+  keLn("The law of large numbers still holds: the average net of", 131, keBLUE);
+  keLn("many games closes in on the expected value, but slowly,", 144, keBLUE);
+  keLn("because a ticket's SD is large (12.8 chips with 5 spots).", 157, keBLUE);
+  keLn("The casino sells millions of tickets, so its take is almost", 175, keBLUE);
+  keLn("exactly what the pay table says.", 188, keBLUE);
+  hpK := kePgEnd("4/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  kePage("5/9: The hypergeometric distribution", keBLUE, keWHT);
+  keLn("Your catches follow the hypergeometric distribution: the", 30, keBLK);
+  keLn("house draws 20 of the 80 numbers without replacement, and k", 43, keBLK);
+  keLn("of the 80 are yours.  The probability of exactly c catches is", 56, keBLK);
+  keLn("   C(k, c) " + CHAR(215) + " C(80 " + keMn + " k, 20 " + keMn + " c) / C(80, 20),", 72, keMAG);
+  keLn("where C(n, r) is the number of ways to choose r of n things.", 88, keBLK);
+  keLn("With 5 spots: 0 catches 22.72%, 1 catch 40.57%, 2 catches", 106, keBLUE);
+  keLn("27.05%, 3 catches 8.39%, 4 catches 1.21%, and 5 catches", 119, keBLUE);
+  keLn("1 time in 1,551.", 132, keBLUE);
+  keLn("On average you catch k/4 of k spots, because 1 number in 4", 150, keBLK);
+  keLn("is drawn.  Caught draws your catches beside these", 163, keBLK);
+  keLn("probabilities, and the pay table adds them up into its", 176, keBLK);
+  keLn("expected value.", 189, keBLK);
+  hpK := kePgEnd("5/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  kePage("6/9: Many players", keBLUE, keWHT);
+  keLn("Many lets hundreds of players play your spots, 1 chip a", 30, keBLK);
+  keLn("game, and draws a histogram of their nets: green bars for", 43, keBLK);
+  keLn("players ahead, red for players behind, gray for 0.  Black is", 56, keBLK);
+  keLn("break-even, the dashed line the expected net, and blue the", 69, keBLK);
+  keLn("players' average (at the chart's end if it is past it).", 82, keBLK);
+  keLn("Most players lose a little, and a few win a lot.  The few pull", 99, keMAG);
+  keLn("the average above the median, the net of the middle player.", 112, keMAG);
+  keLn("The chart stops at the outer fence, Q3 + 3 IQR as in a boxplot,", 129, keBLK);
+  keLn("but no lower than the 90th percentile and no higher than the", 142, keBLK);
+  keLn("98th, and counts the players past its end.", 155, keBLK);
+  keLn("The 95% CI is the average " + CHAR(177) + " 1.96 SD/" + CHAR(8730) + "players, a rough guide", 172, keBLUE);
+  keLn("for so skewed a distribution, unless there are many players.", 185, keBLUE);
+  keLn("Try 2 spots and 10 spots, and compare.  Esc stops a run early.", 198, keBLUE);
+  hpK := kePgEnd("6/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 7 ----
+  kePage("7/9: Three games, three edges", keORNG, #FFF0DCh);
+  keLn("On a European roulette wheel the house keeps 2.70% of every", 30, keBLK);
+  keLn("chip bet, and 5.26% with the 00.  At this game's blackjack", 43, keBLK);
+  keLn("table it keeps 1.09% when you play basic strategy, and more", 56, keBLK);
+  keLn("when you do not.  In this keno game it keeps 25% to 29%.", 69, keBLK);
+  keLn("So the game with the biggest prizes is the worst bet: the", 87, keMAG);
+  keLn("house pays for its rare big prizes with the many small", 100, keMAG);
+  keLn("losses of everyone else.", 113, keMAG);
+  keLn("This game and its pay table were written new from the rules", 131, keGRAY);
+  keLn("of keno, which belong to everyone.  It is a bonus for a", 144, keGRAY);
+  keLn("statistics class, just for fun: no money, and no advice to", 157, keGRAY);
+  keLn("gamble.", 170, keGRAY);
+  hpK := kePgEnd("7/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8: where probability began (Roger, 17 Dec 2026, 07:54) ----
+  kePage("8/9: Where probability began", keORNG, #FFF0DCh);
+  keLn("Just for fun: when you started studying statistics, did you", 30, keMAG);
+  keLn("think you would be learning about Gosset trying to brew", 43, keMAG);
+  keLn("better ale, or bettors trying to figure out how to beat the", 56, keMAG);
+  keLn("house odds?  Analyzing games like this one is where the", 69, keMAG);
+  keLn("study of probability, and so of statistics, began.", 82, keMAG);
+  keLn("In 1654 a gambler, the Chevalier de M" + CHAR(233) + "r" + CHAR(233) + ", brought Blaise", 100, keBLK);
+  keLn("Pascal questions about dice, and about how to split the", 113, keBLK);
+  keLn("stakes of a game cut short.  The letters between Pascal and", 126, keBLK);
+  keLn("Pierre de Fermat that followed are counted as the birth of", 139, keBLK);
+  keLn("probability.  Gerolamo Cardano had written a book on dice", 152, keBLK);
+  keLn("and card games a century before; it was printed only in 1663.", 165, keBLK);
+  keLn("And William Gosset, a brewer at Guinness, published the", 183, keBLUE);
+  keLn("t-test in 1908 under the name Student.", 196, keBLUE);
+  hpK := kePgEnd("8/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 9: Gosset and the brewery (Roger, 17 Dec 2026, 08:11) ----
+  kePage("9/9: Gosset and the brewery", keBLUE, keLBLU);
+  keLn("Did you ever stop to think why your favorite adult beverage", 30, keBLK);
+  keLn("tastes the same from month to month, year to year, region", 43, keBLK);
+  keLn("to region?  Once a brewery settles on a recipe that its", 56, keBLK);
+  keLn("customers like, it goes to great lengths to turn out the", 69, keBLK);
+  keLn("same product over and over.  But there are lots of", 82, keBLK);
+  keLn("variables: where did the water come from, and the barley,", 95, keBLK);
+  keLn("wheat or rice?  How do the hops taste?", 108, keBLK);
+  keLn("Those were the problems that Guinness, the famous brewer in", 126, keBLUE);
+  keLn("Dublin, faced, and it fell to William Gosset to solve them,", 139, keBLUE);
+  keLn("so that Guinness ale would taste the same over and over.", 152, keBLUE);
+  keLn("But barley trials are costly and slow, so he had only a", 165, keBLUE);
+  keLn("handful of numbers to work with.  What was he to do?  Why,", 178, keMAG);
+  keLn("invent some statistics, of course!  His t-test, of 1908, was", 191, keMAG);
+  keLn("made for small samples like his.", 204, keMAG);
+  kePgEnd("9/9, tap or key = back to the game");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE PAY TABLE, AS AN EXPECTED VALUE
+// ------------------------------------------------------------
+
+kePayPage()
+BEGIN
+  LOCAL ppK, ppC, ppY, ppP, ppV, ppO;
+  LOCAL ppS;
+  ppK := keK;
+  IF ppK == 0 THEN ppK := 5; END;
+  kePage("The pay table for " + kePl(ppK, "spot"), keBLUE, keWHT);
+  keLn("Catch       Pays        Probability", 30, keGRAY);
+  TEXTOUT_P("Adds", G1, 300 - keTW("Adds"), 30, 1, keGRAY, 60);
+  ppY := 45; ppO := 1;
+  FOR ppC FROM ppK DOWNTO 0 DO
+    ppV := kePay(ppK, ppC);
+    ppP := keProb(ppK, ppC);
+    IF ppV > 0 THEN
+      TEXTOUT_P(STRING(ppC, 2, 0), G1, 20, ppY, 1, keBLK, 30);
+      TEXTOUT_P(keF(ppV, 0) + " for 1", G1, 62, ppY, 1, keBLK, 80);
+      TEXTOUT_P(keOdds(ppP), G1, 140, ppY, 1, keBLK, 100);
+      ppS := keF(ppP * ppV, 4);
+      TEXTOUT_P(ppS, G1, 300 - keTW(ppS), ppY, 1, keBLUE, 60);
+      ppY := ppY + 13;
+      ppO := ppO - ppP;
+    END;
+  END;
+  keLn("Any other catch pays nothing: " + keOdds(MAX(0, ppO)) + ".", ppY + 4, keGRAY);
+  ppV := keRet(ppK);
+  keLn("Each chip bet comes back as " + keF(ppV, 4) + " chips, on average:", ppY + 22, keMAG);
+  keLn("the sum of Adds before rounding: the expected value.  A fair", ppY + 35, keMAG);
+  keLn("game would give back 1.0000, so the house keeps " + keF(100 - 100 * ppV, 2) + "%.", ppY + 48, keMAG);
+  kePgEnd("Tap or key = back");
+END;
+
+
+// ------------------------------------------------------------
+// YOUR CATCHES: a histogram beside the exact probabilities
+// ------------------------------------------------------------
+
+keRecDraw()
+BEGIN
+  LOCAL rdK, rdI, rdN, rdX, rdW, rdH;
+  LOCAL rdTop, rdStp, rdNt, rdY, rdS, rdM;
+  LOCAL rdP, rdWin;
+  rdK := keK;
+  IF rdK == 0 THEN rdK := keLastK; END;
+  IF rdK == 0 THEN rdK := 5; END;
+  rdN := 0; rdM := 0; rdWin := 0;
+  FOR rdI FROM 0 TO rdK DO
+    rdN := rdN + keRec((rdK - 1) * 11 + rdI + 1);
+    rdM := rdM + rdI * keRec((rdK - 1) * 11 + rdI + 1);
+    IF kePay(rdK, rdI) > 0 THEN rdWin := rdWin + keRec((rdK - 1) * 11 + rdI + 1); END;
+  END;
+  DIMGROB_P(G1, 320, 240, keWHT);
+  TEXTOUT_P("Your catches with " + kePl(rdK, "spot") + ": " + kePl(rdN, "game"), G1, 6, 2, 2, keBLUE, 308);
+  TEXTOUT_P("Blue: your proportion of each catch.  Black: its probability.", G1, 6, 20, 1, keGRAY, 308);
+  rdTop := 0;
+  FOR rdI FROM 0 TO rdK DO
+    rdTop := MAX(rdTop, 100 * keProb(rdK, rdI));
+    IF rdN > 0 THEN rdTop := MAX(rdTop, 100 * keRec((rdK - 1) * 11 + rdI + 1) / rdN); END;
+  END;
+  rdStp := keNice(rdTop);
+  rdNt := CEILING(rdTop / rdStp);
+  rdTop := rdNt * rdStp;
+  FOR rdI FROM 0 TO rdNt DO
+    rdY := 140 - IP(100 * rdI * rdStp / rdTop + 0.5);
+    LINE_P(G1, 40, rdY, 310, rdY, keGRID);
+    rdS := keF(rdI * rdStp, 0) + "%";
+    TEXTOUT_P(rdS, G1, 37 - keTW(rdS), rdY - 5, 1, keGRAY, 36);
+  END;
+  rdW := IP(270 / (rdK + 1));
+  FOR rdI FROM 0 TO rdK DO
+    rdX := 40 + rdW * rdI;
+    IF rdN > 0 THEN
+      rdH := IP(100 * (100 * keRec((rdK - 1) * 11 + rdI + 1) / rdN) / rdTop + 0.5);
+      IF rdH > 0 THEN RECT_P(G1, rdX + 4, 140 - rdH, rdX + rdW - 4, 140, keBLUE, keBLUE); END;
+    END;
+    rdY := 140 - IP(100 * (100 * keProb(rdK, rdI)) / rdTop + 0.5);
+    RECT_P(G1, rdX + 1, rdY - 1, rdX + rdW - 1, rdY + 1, keBLK, keBLK);
+    rdS := STRING(rdI, 2, 0);
+    TEXTOUT_P(rdS, G1, rdX + IP(rdW / 2) - IP(keTW(rdS) / 2), 143, 1, keBLK, 14);
+  END;
+  LINE_P(G1, 40, 140, 310, 140, keBLK);
+  IF rdN == 0 THEN
+    TEXTOUT_P("No games with " + kePl(rdK, "spot") + " yet: play a few, then come back.", G1, 6, 167, 1, keBLK, 308);
+  ELSE
+    TEXTOUT_P("Your catches a game, on average: " + keF(rdM / rdN, 2) + "; expected " + STRING(rdK, 2, 0) + "/4 = " + keF(rdK / 4, 2) + ".", G1, 6, 167, 1, keBLK, 308);
+    rdP := 0;
+    FOR rdI FROM 0 TO rdK DO
+      IF kePay(rdK, rdI) > 0 THEN rdP := rdP + keProb(rdK, rdI); END;
+    END;
+    TEXTOUT_P("Paid: " + keF(rdWin, 0) + " of " + kePl(rdN, "game") + " (" + kePc(rdWin, rdN) + "); probability " + keF(100 * rdP, 2) + "%.", G1, 6, 180, 1, keGRN, 308);
+  END;
+  TEXTOUT_P("With few games the blue bars wander far from the black.", G1, 6, 203, 1, keGRAY, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "", "Help", "Back"});
+END;
+
+keRecord()
+BEGIN
+  LOCAL rcGo, rcA;
+  rcGo := 1;
+  WHILE rcGo == 1 DO
+    keRecDraw();
+    rcA := keAct();
+    IF rcA == 5 THEN keHelp(); END;
+    IF rcA == 6 OR rcA == 7 THEN rcGo := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MANY PLAYERS: a histogram of how each one came out
+// ------------------------------------------------------------
+
+// The CDF of the catches of k spots; the last value is set to 1.
+keMakeCdf(mcK)
+BEGIN
+  LOCAL mcC, mcS;
+  keCdf := keZeros(mcK + 1);
+  mcS := 0;
+  FOR mcC FROM 0 TO mcK DO
+    mcS := mcS + keProb(mcK, mcC);
+    keCdf(mcC + 1) := MIN(1, mcS);
+  END;
+  keCdf(mcK + 1) := 1;
+END;
+
+// The players play: each game's catches are drawn from the exact
+// distribution.  Esc stops early, after 20 players or more.
+keManyRun()
+BEGIN
+  LOCAL mrI, mrJ, mrK, mrU, mrN, mrEsc;
+  LOCAL mrP;
+  keMS := keK;
+  IF keMS == 0 THEN keMS := 5; END;
+  keMakeCdf(keMS);
+  mrP := kePays(keMS);
+  keMD := keZeros(keMP);
+  keMK := 0; mrEsc := 0;
+  RECT_P(G0, 0, 0, 319, 239, keWHT, keWHT);
+  FOR mrI FROM 1 TO keMP DO
+    IF mrI MOD 20 == 1 THEN
+      keBusy("Player " + keF(mrI, 0) + " of " + keF(keMP, 0) + " is playing.  Esc stops.");
+      mrK := GETKEY;
+      IF mrK == 4 THEN mrEsc := 1; END;
+    END;
+    IF mrEsc == 1 AND mrI > 20 THEN BREAK; END;
+    mrN := -keMG;
+    FOR mrJ FROM 1 TO keMG DO
+      mrU := RANDOM;
+      mrK := 1;
+      WHILE mrU > keCdf(mrK) DO mrK := mrK + 1; END;
+      mrN := mrN + mrP(mrK);
+    END;
+    keMD(mrI) := mrN;
+    keMK := mrI;
+  END;
+  IF keMK < keMP THEN keMD := SUB(keMD, 1, keMK); END;
+  keAfter();
+END;
+
+keManyDraw()
+BEGIN
+  LOCAL mdI, mdK, mdLo, mdHi, mdJ, mdNb;
+  LOCAL mdV, mdBin, mdTop, mdStp, mdNt, mdX;
+  LOCAL mdX2, mdY, mdS, mdC, mdM, mdSd;
+  LOCAL mdE, mdA, mdHw, mdVlo, mdVhi, mdSrt;
+  LOCAL mdMed, mdCap, mdOut, mdMax;
+  DIMGROB_P(G1, 320, 240, keWHT);
+  TEXTOUT_P("Many players: " + kePl(keMK, "player"), G1, 6, 2, 2, keBLUE, 308);
+  TEXTOUT_P("Each played " + kePl(keMG, "game") + " of " + kePl(keMS, "spot") + ", 1 chip a game.", G1, 6, 20, 1, keGRAY, 308);
+  mdSrt := SORT(keMD);
+  // ---- the median; the chart stops at the outer fence, Q3 + 3 IQR, as
+  //      a boxplot draws it, but not below the 90th percentile nor above
+  //      the 98th, and counts the players past it ----
+  IF keMK MOD 2 == 1 THEN
+    mdMed := mdSrt((keMK + 1) / 2);
+  ELSE
+    mdMed := (mdSrt(keMK / 2) + mdSrt(keMK / 2 + 1)) / 2;
+  END;
+  mdCap := mdSrt(CEILING(0.75 * keMK)) + 3 * (mdSrt(CEILING(0.75 * keMK)) - mdSrt(CEILING(0.25 * keMK)));
+  mdCap := MIN(mdSrt(CEILING(0.98 * keMK)), MAX(mdCap, mdSrt(CEILING(0.9 * keMK))));
+  mdCap := FLOOR(mdCap);
+  mdMax := mdSrt(keMK);
+  mdLo := mdSrt(1); mdHi := mdCap;
+  mdOut := 0;
+  FOR mdI FROM 1 TO keMK DO
+    IF keMD(mdI) > mdCap THEN mdOut := mdOut + 1; END;
+  END;
+  mdJ := CEILING((mdHi - mdLo + 1) / 40);
+  mdNb := CEILING((mdHi - mdLo + 1) / mdJ);
+  mdBin := keZeros(mdNb);
+  FOR mdI FROM 1 TO keMK DO
+    IF keMD(mdI) <= mdCap THEN
+      mdK := IP((keMD(mdI) - mdLo) / mdJ) + 1;
+      mdBin(mdK) := mdBin(mdK) + 1;
+    END;
+  END;
+  // ---- the average, its SD from a second pass, the 95% CI ----
+  mdM := 0;
+  FOR mdI FROM 1 TO keMK DO mdM := mdM + keMD(mdI); END;
+  mdM := mdM / keMK;
+  mdSd := 0;
+  FOR mdI FROM 1 TO keMK DO mdSd := mdSd + (keMD(mdI) - mdM) ^ 2; END;
+  mdSd := (MAX(0, mdSd) / (keMK - 1)) ^ 0.5;
+  mdHw := 1.959964 * mdSd / keMK ^ 0.5;
+  mdE := keMG * (keRet(keMS) - 1);
+  // ---- the scale ----
+  mdVlo := MIN(mdLo - 0.5, MIN(0, mdE) - 1);
+  mdVhi := MAX(mdLo + mdNb * mdJ - 0.5, MAX(0, mdE) + 1);
+  mdTop := MAX(MAX(mdBin), 4);
+  mdStp := keNice(mdTop);
+  mdNt := CEILING(mdTop / mdStp);
+  mdTop := mdNt * mdStp;
+  FOR mdI FROM 0 TO mdNt DO
+    mdY := 140 - IP(100 * mdI * mdStp / mdTop + 0.5);
+    LINE_P(G1, 34, mdY, 310, mdY, keGRID);
+    mdS := keF(mdI * mdStp, 0);
+    TEXTOUT_P(mdS, G1, 31 - keTW(mdS), mdY - 5, 1, keGRAY, 30);
+  END;
+  FOR mdI FROM 1 TO mdNb DO
+    IF mdBin(mdI) > 0 THEN
+      mdV := mdLo + (mdI - 1) * mdJ;
+      mdX := 34 + IP(276 * (mdV - 0.5 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+      mdX2 := 34 + IP(276 * (mdV + mdJ - 0.5 - mdVlo) / (mdVhi - mdVlo) + 0.5) - 1;
+      IF mdX2 < mdX THEN mdX2 := mdX; END;
+      mdC := keGRAY;
+      IF mdV > 0 THEN mdC := keGRN; END;
+      IF mdV + mdJ - 1 < 0 THEN mdC := keRED; END;
+      mdY := 140 - IP(100 * mdBin(mdI) / mdTop + 0.5);
+      RECT_P(G1, mdX, mdY, mdX2, 140, mdC, mdC);
+    END;
+  END;
+  LINE_P(G1, 34, 140, 310, 140, keBLK);
+  mdX := 34 + IP(276 * (0 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, keBLK);
+  mdX := 34 + IP(276 * (mdE - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  FOR mdY FROM 38 TO 136 STEP 6 DO LINE_P(G1, mdX, mdY, mdX, mdY + 3, keMAG); END;
+  mdX := 34 + IP(276 * (MIN(mdM, mdVhi) - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, keBLUE);
+  mdS := keSg(mdVlo, 0);
+  TEXTOUT_P(mdS, G1, 34, 154, 1, keGRAY, 60);
+  mdS := keSg(mdVhi, 0) + " chips";
+  IF mdOut > 0 THEN mdS := keSg(mdVhi, 0) + ", and " + keF(mdOut, 0) + " more up to " + keSg(mdMax, 0); END;
+  TEXTOUT_P(mdS, G1, 314 - keTW(mdS), 154, 1, keGRAY, keTW(mdS) + 4);
+  TEXTOUT_P("Average net " + keSg(mdM, 2) + "; rough 95% CI " + keSg(mdM - mdHw, 2) + " to " + keSg(mdM + mdHw, 2), G1, 6, 167, 1, keBLUE, 308);
+  TEXTOUT_P("Median net " + keSg(mdMed, 1) + ": the middle of the players' nets.", G1, 6, 180, 1, keBLK, 308);
+  mdS := "; the CI holds it.";
+  IF mdE < mdM - mdHw OR mdE > mdM + mdHw THEN mdS := "; the CI misses it."; END;
+  IF mdE > mdM + mdHw THEN mdS := "; the CI misses it: few big prizes."; END;
+  TEXTOUT_P("Expected net " + keSg(mdE, 2) + " (dashed)" + mdS, G1, 6, 193, 1, keMAG, 308);
+  mdA := 0;
+  FOR mdI FROM 1 TO keMK DO
+    IF keMD(mdI) > 0 THEN mdA := mdA + 1; END;
+  END;
+  TEXTOUT_P("Ahead: " + keF(mdA, 0) + " of " + keF(keMK, 0) + " (" + kePc(mdA, keMK) + ").", G1, 6, 206, 1, keGRN, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
+END;
+
+keManySet()
+BEGIN
+  LOCAL msP, msG, msOK;
+  msP := keMP; msG := keMG;
+  msOK := INPUT({{msP,[0]},{msG,[0]}}, "Many players", {"Players:", "Games:"},
+    {"From 20 to 500; 100 is usual", "Each player's, from 10 to 500; 50 is usual"});
+  keAfter();
+  IF msOK == 0 THEN RETURN 0; END;
+  IF msP < 20 OR msP > 500 OR FP(msP) <> 0 THEN
+    keMsg("The players must be a whole number from 20 to 500, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msG < 10 OR msG > 500 OR FP(msG) <> 0 THEN
+    keMsg("Each player's games must be a whole number from 10 to 500, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msP * msG > 10000 THEN
+    keMsg("The players times their games must be 10,000 or fewer, to keep the wait short, so nothing was changed.");
+    RETURN 0;
+  END;
+  keMP := msP; keMG := msG;
+  RETURN 1;
+END;
+
+keMany()
+BEGIN
+  LOCAL mnGo, mnA;
+  keManyRun();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    keManyDraw();
+    mnA := keAct();
+    IF mnA == 1 OR mnA == 8 THEN keManyRun(); END;
+    IF mnA == 2 THEN
+      IF keManySet() == 1 THEN keManyRun(); END;
+    END;
+    IF mnA == 5 THEN keHelp(); END;
+    IF mnA == 6 OR mnA == 7 THEN mnGo := 0; END;
+  END;
+  keMD := {0}; keCdf := {0};
+END;
+
+
+// ------------------------------------------------------------
+// THE PAGE "WHY", THE SETTINGS, THE MENU AND THE START
+// ------------------------------------------------------------
+
+keWhy()
+BEGIN
+  LOCAL wyK;
+  kePage("Why the casino comes out ahead", keMAG, keWHT);
+  keLn("You have bet " + kePl(keBetT, "chip") + " in " + kePl(keGames, "game") + ".", 30, keBLK);
+  keLn("Your net: " + keSg(keChips - 100, 0) + " chips.", 43, keBLK);
+  keLn("The pay table expects " + keSg(keExpT, 2) + " chips on those bets.", 56, keMAG);
+  keLn("A fair game would pay back every chip bet, on average.", 74, keBLK);
+  keLn("This pay table pays back 71 to 75 cents of each chip, so the", 87, keBLK);
+  keLn("house keeps 25% to 29% of everything that is bet, the", 100, keBLK);
+  keLn("biggest edge of the three games.", 113, keBLK);
+  keLn("Over a few games, luck is bigger than the edge, and a rare", 131, keBLUE);
+  keLn("big prize can put you far ahead.  Over many games the edge", 144, keBLUE);
+  keLn("wins: it grows like the number of games, n, and the luck", 157, keBLUE);
+  keLn("only like " + CHAR(8730) + "n.  The casino sells millions of tickets, so", 170, keBLUE);
+  keLn("for the casino the result is almost certain.", 183, keBLUE);
+  wyK := kePgEnd("Help pages 2 to 4 say more; tap or key = back");
+END;
+
+// A new game: 100 chips, a bet of 1, no spots, no games.
+keGame()
+BEGIN
+  keChips := 100; keBet := 1; keK := 0; keSt := 0;
+  kePick := keZeros(80); keDrawn := keZeros(80);
+  keRes := ""; keResC := keBLK;
+  keGames := 0; keBetT := 0; keExpT := 0; keLastK := 0;
+  keRec := keZeros(110);
+  keSdOK := 1;
+  IF keSeed > 0 THEN
+    IFERR RANDSEED(keSeed); THEN keSdOK := 0; END;
+  END;
+END;
+
+// The bet and the seed.  A new seed starts a new game.
+keSet()
+BEGIN
+  LOCAL seB, seS, seOK;
+  seB := keBet; seS := keSeed;
+  seOK := INPUT({{seB,[0]},{seS,[0]}}, "Settings", {"Bet:", "Seed:"},
+    {"Chips a game, a whole number from 1 to 100", "From 0 to 9,999; a new seed starts a new game"});
+  keAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seB < 1 OR seB > 100 OR FP(seB) <> 0 THEN
+    keMsg("The bet must be a whole number of chips from 1 to 100, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    keMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF seS <> keSeed THEN
+    keSeed := seS;
+    keGame();
+    keNote := "A new game with the new seed.";
+    IF keSdOK == 0 THEN keNote := "The seed could not be set, so the draws are new."; END;
+  END;
+  keBet := seB;
+  RETURN 1;
+END;
+
+keMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "Keno", {"Your catches (a histogram)", "The pay table", "Many players at once", "Why the casino comes out ahead",
+    "Settings: the bet, the seed", "Start a new game", "Help", "Quit"});
+  keAfter();
+  IF muI == 1 THEN keRecord(); END;
+  IF muI == 2 THEN kePayPage(); END;
+  IF muI == 3 THEN keMany(); END;
+  IF muI == 4 THEN keWhy(); END;
+  IF muI == 5 THEN keSet(); END;
+  IF muI == 6 THEN keGame(); keNote := "A new game: 100 chips again."; END;
+  IF muI == 7 THEN keHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+keInit()
+BEGIN
+  keRED := #D21E1Eh; keBLK := #000000h; keGRN := #008C3Ch;
+  keBLUE := #003CC8h; keMAG := #C800C8h; keORNG := #FF4500h;
+  keGRAY := #5A5A5Ah; keFOOT := #1E90FFh; keGRID := #E1E4EBh;
+  keWHT := #FFFFFFh; keYEL := #FFE680h; keLBLU := #DCE6FFh;
+  keMn := CHAR(8722);
+  keNote := ""; keTX := -1; keTY := -1;
+  // ---- the pay table, written by make_keno.py from keno_model.py: for 1 to 10 spots, what a ticket pays for a
+  //      chip with 0, 1, ..., k catches ----
+  kePays := {{0, 3}, {0, 0, 12}, {0, 0, 1, 42}, {0, 0, 1, 4, 120},
+    {0, 0, 0, 2, 18, 500}, {0, 0, 0, 1, 5, 75, 1800}, {0, 0, 0, 1, 2, 15, 300, 5000},
+    {0, 0, 0, 0, 0, 10, 90, 1500, 25000}, {0, 0, 0, 0, 0, 4, 45, 350, 4000, 40000}, {0, 0, 0, 0, 0, 2, 20, 150, 1000, 5000, 100000}};
+  keSeed := 0;
+  keMP := 100; keMG := 50; keMS := 5; keMK := 0; keMD := {0}; keCdf := {0};
+  keGame();
+END;
+
+keWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, keWHT);
+  RECT_P(G1, 4, 4, 315, 235, keORNG, #FFF0DCh);
+  TEXTOUT_P("Keno", G1, 14, 10, 3, keBLUE, 230);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, keGRAY, 64);
+  TEXTOUT_P("Just for fun: a bonus, not one of the Statisticles.", G1, 14, 36, 1, keBLK, 292);
+  TEXTOUT_P("You have 100 chips.  Tap 1 to 10 numbers of the 80, then", G1, 14, 56, 1, keBLK, 292);
+  TEXTOUT_P("Draw: the house draws 20, and your catches may pay.", G1, 14, 69, 1, keBLK, 292);
+  TEXTOUT_P("The pay table, in Menu, shows its expected value, and the", G1, 14, 89, 1, keMAG, 292);
+  TEXTOUT_P("table shows the net it expects: why does the casino come", G1, 14, 102, 1, keMAG, 292);
+  TEXTOUT_P("out ahead?", G1, 14, 115, 1, keMAG, 292);
+  TEXTOUT_P("Caught: your catches beside the hypergeometric ones.", G1, 14, 135, 1, keBLUE, 292);
+  TEXTOUT_P("Many: a histogram of how hundreds of players end.", G1, 14, 148, 1, keBLUE, 292);
+  TEXTOUT_P("No money, and no advice to gamble: just statistics.", G1, 14, 168, 1, keGRAY, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, keFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  keWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN: the game
+// ------------------------------------------------------------
+EXPORT Keno()
+BEGIN
+  LOCAL mnGo, mnA, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  keInit();
+  keWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    keTable();
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Draw", "Quick", "Clear", "Caught", "Many", "Menu"});
+    keNote := "";                      // a note lasts one frame
+    mnA := keAct2();
+    IF mnA == 9 THEN keTap(); END;
+    IF mnA == 1 OR mnA == 8 THEN keDraw(); END;
+    IF mnA == 2 THEN keQuick(); END;
+    IF mnA == 3 THEN kePick := keZeros(80); keK := 0; keSt := 0; keDrawn := keZeros(80); END;
+    IF mnA == 4 THEN keRecord(); END;
+    IF mnA == 5 THEN keMany(); END;
+    IF mnA == 6 THEN mnGo := keMenu(); END;
+    IF mnA == 7 THEN mnGo := 0; END;
+  END;
+  keMD := {0}; keCdf := {0};
+  mnS := "Keno: " + kePl(keGames, "game") + "; chips " + keF(keChips, 0) + "; net " + keF(keChips - 100, 0) + "; expected net " + keF(keExpT, 2);
+  RETURN mnS;
+END;

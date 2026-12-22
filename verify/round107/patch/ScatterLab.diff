@@ -1,0 +1,358 @@
+--- a/programs/ScatterLab_beta_ver03.txt
++++ b/programs/ScatterLab_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// SCATTERLAB - beta ver03
++// SCATTERLAB - beta ver04
+ // A scatterplot you build with your finger: the least-squares
+ // line, r, r-squared and the residuals follow every point
+@@ -31,4 +31,12 @@
+ // Run ScatterLab() from the Program Catalog.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  C1 or C2 with
++//   something in it that is not a number stopped the program, and lists of different lengths lost their tail
++//   without a word; both are said now.  With values of 0.0001 the page said "SSE = 0.00"; numbers below 0.001
++//   are written with a power of ten, and rounding in the 12th digit counts as 0.  A selected point shows every
++//   decimal that it has (8.04, not 8.0), h has three, and an r that is not 1 is never shown as 1.000.  "Low
++//   leverage" stood for points above the average leverage.  "Clearly not 0" stood for p = 0.049.  With every y
++//   equal the returned text said r = 0.0000; r is undefined there.  Help 1, 4 and 6 name the rules of thumb,
++//   the rounding of a tap and what the interval for rho assumes.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole program found.  With 4 or 5 points on
+ //   the plot the note called the far-out point "Low leverage", because h > 4/n cannot be met there; h of 0.5 or
+@@ -513,7 +521,9 @@
+   LOCAL sgA, sgD;
+   sgA := ABS(sgV);
+-  IF sgA < 0.00001 THEN RETURN STRING(0, 2, 2); END;
++  IF sgA == 0 THEN RETURN STRING(0, 2, 2); END;
++  // beta ver04: below 0.001 a power of ten (an SSE of 1.4E-8 read "0.00")
++  IF sgA < 0.001 THEN RETURN STRING(sgV, 3, 3); END;
+   sgD := 3 - FLOOR(LOG(sgA) + 0.000001);
+-  sgD := MAX(0, MIN(5, sgD));
++  sgD := MAX(0, MIN(6, sgD));
+   RETURN STRING(sgV, 2, sgD);
+ END;
+@@ -522,5 +532,5 @@
+ slSgn(snV)
+ BEGIN
+-  IF snV >= 0 OR ABS(snV) < 0.00001 THEN RETURN "+" + slCm(slSig(snV)); END;
++  IF snV >= 0 THEN RETURN "+" + slCm(slSig(snV)); END;
+   RETURN "-" + slCm(slSig(ABS(snV)));
+ END;
+@@ -529,5 +539,5 @@
+ slSgnT(stV)
+ BEGIN
+-  IF stV >= 0 OR ABS(stV) < 0.00001 THEN RETURN "+ " + slCm(slSig(stV)) + " x"; END;
++  IF stV >= 0 THEN RETURN "+ " + slCm(slSig(stV)) + " x"; END;
+   RETURN "- " + slCm(slSig(ABS(stV))) + " x";
+ END;
+@@ -548,4 +558,25 @@
+ END;
+ 
++// beta ver04: r, r-squared or an end of rho's interval with rsD decimals, and
++// with more, up to nine, while a number that is not 1 or -1 would print as 1.
++slRs(rsV, rsD)
++BEGIN
++  LOCAL rsK;
++  rsK := rsD;
++  WHILE rsK < 9 AND ABS(rsV) < 1 AND ROUND(ABS(rsV), rsK) == 1 DO rsK := rsK + 1; END;
++  IF ABS(rsV) < 1 AND ROUND(ABS(rsV), rsK) == 1 THEN RETURN slFx(SIGN(rsV) * 0.999999999, 9); END;
++  RETURN slFx(rsV, rsK);
++END;
++
++// beta ver04: a point's x or y with pcD decimals, and with more, up to pcM,
++// while it has more: a loaded 8.04 reads 8.04, not 8.0.
++slPtC(pcV, pcD, pcM)
++BEGIN
++  LOCAL pcK;
++  pcK := pcD;
++  WHILE pcK < pcM AND ROUND(pcV, pcK) <> pcV DO pcK := pcK + 1; END;
++  RETURN slCm(slFx(pcV, pcK));
++END;
++
+ // A "nice" step (1, 2 or 5 times a power of ten) at least as big
+ // as the value handed in -- Heckbert's rule, for axis ticks.
+@@ -849,5 +880,5 @@
+ slFitT(ftV, ftW)
+ BEGIN
+-  IF ftV >= 0 OR ABS(ftV) < 0.00001 THEN RETURN slFitN("  + ", ftV, " x", ftW); END;
++  IF ftV >= 0 THEN RETURN slFitN("  + ", ftV, " x", ftW); END;
+   RETURN slFitN("  - ", ABS(ftV), " x", ftW);
+ END;
+@@ -1051,4 +1082,7 @@
+     slXb := ftSx / slN;
+     slYb := ftSy / slN;
++    // beta ver04: a sum that cancels to its last digits is 0
++    IF ABS(slXb) <= 1E-11 * MAX(ABS(ftX1), ABS(ftX2)) THEN slXb := 0; END;
++    IF ABS(slYb) <= 1E-11 * MAX(ABS(ftY1), ABS(ftY2)) THEN slYb := 0; END;
+     // pass 2: the centred sums of squares and cross-products
+     FOR ftI FROM 1 TO slN DO
+@@ -1067,4 +1101,5 @@
+     IF slN >= 3 AND ftX2 > ftX1 AND slTiny(ftX1, ftX2) == 0 THEN
+       slOK := 1;
++      IF ABS(slSxy) <= 2E-11 * (slSxx * slSyy)^0.5 THEN slSxy := 0; END;
+       slB1 := slSxy / slSxx;
+       // every y the same: the line is flat and r is 0/0, undefined
+@@ -1076,6 +1111,8 @@
+       ELSE
+         slB1 := 0;
++        IF ftY2 > ftY1 THEN slRdef := 2; END;   // beta ver04: y varies, but too little for 12 digits
+       END;
+       slB0 := slYb - slB1 * slXb;
++      IF ABS(slB0) <= 5E-11 * (ABS(slYb) + ABS(slB1 * slXb)) THEN slB0 := 0; END;
+       // pass 3: SSE, the sum of the squared residuals y - y-hat
+       FOR ftI FROM 1 TO slN DO
+@@ -1086,5 +1123,8 @@
+       // digit of y; misses no larger than that are none
+       ftE := MAX(MAX(ABS(ftY1), ABS(ftY2)), MAX(ABS(slB0), ABS(slB1) * MAX(ABS(ftX1), ABS(ftX2))));
+-      IF slSSE <= slN * (2E-11 * ftE)^2 THEN slSSE := 0; END;
++      IF slSSE <= slN * (2E-11 * ftE)^2 THEN
++        slSSE := 0;
++        IF slRdef == 1 THEN slR := SIGN(slB1); slR2 := 1; END;
++      END;
+     END;
+   END;
+@@ -1096,4 +1136,15 @@
+ END;
+ 
++slRsd(rdI)
++BEGIN
++  // beta ver04: the residual of point rdI; rounding in the 12th digit is 0
++  LOCAL rdV, rdP;
++  IF slSSE == 0 THEN RETURN 0; END;
++  rdP := slB1 * slX(rdI);
++  rdV := slY(rdI) - slB0 - rdP;
++  IF ABS(rdV) <= 2E-11 * (ABS(slY(rdI)) + ABS(slB0) + ABS(rdP)) THEN RETURN 0; END;
++  RETURN rdV;
++END;
++
+ // Leverage of point lvI: h = 1/n + (x - x-bar)^2 / Sxx.  It runs
+ // from 1/n (a point at x-bar) towards 1 (a point far out on its
+@@ -1240,6 +1291,6 @@
+         IF slRdef == 1 THEN
+           // beta 2b: slFx, so r = 0.0004 prints 0.000, not 4.000E-4
+-          TEXTOUT_P("r = " + slCm(slFx(slR, 3)), G1, pnX, 36, 1, slMAG, pnW);
+-          TEXTOUT_P("r" + slSQ + " = " + slCm(slFx(slR2, 3)), G1, pnX, 49, 1, slMAG, pnW);
++          TEXTOUT_P("r = " + slRs(slR, 3), G1, pnX, 36, 1, slMAG, pnW);
++          TEXTOUT_P("r" + slSQ + " = " + slRs(slR2, 3), G1, pnX, 49, 1, slMAG, pnW);
+         END;
+         TEXTOUT_P(slCm(slFitN(slYHAT + " = ", slB0, "", pnW)), G1, pnX, 62, 1, slMAG, pnW);   // beta 2f: fitted
+@@ -1260,9 +1311,9 @@
+   IF slOK == 1 THEN
+     IF slRdef == 1 THEN
+-      TEXTOUT_P("r = " + slCm(slFx(slR, 3)), G1, pnX, 36, 1, slMAG, pnW);
+-      TEXTOUT_P("r" + slSQ + " = " + slCm(slFx(slR2, 3)), G1, pnX, 49, 1, slMAG, pnW);
++      TEXTOUT_P("r = " + slRs(slR, 3), G1, pnX, 36, 1, slMAG, pnW);
++      TEXTOUT_P("r" + slSQ + " = " + slRs(slR2, 3), G1, pnX, 49, 1, slMAG, pnW);
+     ELSE
+       TEXTOUT_P("r undefined:", G1, pnX, 36, 1, slMAG, pnW);
+-      TEXTOUT_P("every y equal", G1, pnX, 49, 1, slMAG, pnW);
++      TEXTOUT_P(IFTE(slRdef == 2, "y hardly varies", "every y equal"), G1, pnX, 49, 1, slMAG, pnW);
+     END;
+     TEXTOUT_P(slCm(slFitN(slYHAT + " = ", slB0, "", pnW)), G1, pnX, 65, 1, slMAG, pnW);   // beta 2f: fitted
+@@ -1296,5 +1347,5 @@
+ BEGIN
+   LOCAL ntS1, ntS2, ntC1, ntC2, ntH, ntD;
+-  LOCAL ntDx, ntDy;
++  LOCAL ntDx, ntDy, ntK;
+   // decimals for a point's coordinates: those of the snap grid
+   ntDx := MAX(0, -slXe); ntDy := MAX(0, -slYe);
+@@ -1311,4 +1362,6 @@
+         ntS1 := "Least squares " + slCm(slSig(slSSE)) + ", yours " + slCm(slSig(slGSSE));
+         ntC1 := slMAG;
++        // beta ver04: points can be deleted or moved in Guess until no line is left
++        IF slOK == 0 THEN ntS1 := "Need at least 3 points with different x."; ntC1 := slRED; END;
+       END;
+     ELSE
+@@ -1325,5 +1378,10 @@
+             // (beta 2b: slFx, so a loaded value finer than the grid -- 0.004
+             // on a 0.1 grid -- prints 0.0, not in scientific form)
+-            ntS1 := "Pt " + slCm(STRING(slSel, 2, 0)) + " (" + slCm(slFx(slX(slSel), ntDx)) + ", " + slCm(slFx(slY(slSel), ntDy)) + "): resid " + slSgn(slY(slSel) - slB0 - slB1 * slX(slSel)) + ", h = " + slCm(STRING(slLevH(slSel), 2, 2));
++            // beta ver04: every decimal of the point that fits, and h with three
++            ntK := 7;
++            REPEAT
++              ntK := ntK - 1;
++              ntS1 := "Pt " + STRING(slSel, 2, 0) + " (" + slPtC(slX(slSel), ntDx, ntK) + ", " + slPtC(slY(slSel), ntDy, ntK) + "): resid " + slSgn(slRsd(slSel)) + ", h = " + slFx(slLevH(slSel), 3);
++            UNTIL ntK == 0 OR DIM(ntS1) <= 52 OR slMeas(ntS1) <= 306;
+           ELSE
+             IF slRes == 1 THEN
+@@ -1359,5 +1417,5 @@
+       // point can do to the line
+       IF slLev > 0 AND slSel > 0 AND slOK == 1 THEN
+-        ntH := slLevH(slSel);
++        ntH := ROUND(slLevH(slSel), 3);          // beta ver04: as the line above shows it
+         ntD := (slX(slSel) - slXb)^2;
+         ntC2 := slORNG;
+@@ -1369,7 +1427,9 @@
+         ELSE
+           IF ntD <= 0.25 * slSxx / slN THEN
+-            ntS2 := "Near " + slXBAR + ": the line barely moves (no tilt).";
++            ntS2 := "Near " + slXBAR + ": the line lifts by 1/n of its move, hardly tilts.";
+           ELSE
+             ntS2 := "Low leverage: little pull on the slope.";
++            // beta ver04: the average h is 2/n
++            IF ntH > 2 / slN THEN ntS2 := "Leverage above the average, 2/n: some pull."; END;
+           END;
+         END;
+@@ -1796,7 +1856,7 @@
+ BEGIN
+   LOCAL lcN, lcI, lcU, lcB, lcX1, lcX2;
+-  LOCAL lcY1, lcY2;
+-  lcN := 0;
+-  IFERR lcN := MIN(SIZE(C1), SIZE(C2)); THEN lcN := 0; END;
++  LOCAL lcY1, lcY2, lcQ;
++  lcN := 0; lcQ := 0;
++  IFERR lcN := MIN(SIZE(C1), SIZE(C2)); lcQ := MAX(SIZE(C1), SIZE(C2)); THEN lcN := 0; END;
+   IF lcN < 1 THEN
+     MSGBOX("C1 and C2 hold no data yet." + CHAR(10) + "They exist once Statistics 2Var" + CHAR(10) + "has been opened: open it (Apps)," + CHAR(10) + "type x in C1 and y in C2, then" + CHAR(10) + "load again.");
+@@ -1808,9 +1868,19 @@
+   // 12 digits (slTiny)
+   lcB := 0;
+-  lcX1 := C1(1); lcX2 := lcX1; lcY1 := C2(1); lcY2 := lcY1;
+-  FOR lcI FROM 1 TO lcU DO
+-    IF ABS(C1(lcI)) >= 1E50 OR ABS(C2(lcI)) >= 1E50 THEN lcB := 1; END;
+-    lcX1 := MIN(lcX1, C1(lcI)); lcX2 := MAX(lcX2, C1(lcI));
+-    lcY1 := MIN(lcY1, C2(lcI)); lcY2 := MAX(lcY2, C2(lcI));
++  lcX1 := 0; lcX2 := 0; lcY1 := 0; lcY2 := 0;
++  // beta ver04: a text or a list among the numbers stopped the program here
++  IFERR
++    lcX1 := C1(1); lcX2 := lcX1; lcY1 := C2(1); lcY2 := lcY1;
++    FOR lcI FROM 1 TO lcU DO
++      IF ABS(C1(lcI)) >= 1E50 OR ABS(C2(lcI)) >= 1E50 THEN lcB := 1; END;
++      lcX1 := MIN(lcX1, C1(lcI)); lcX2 := MAX(lcX2, C1(lcI));
++      lcY1 := MIN(lcY1, C2(lcI)); lcY2 := MAX(lcY2, C2(lcI));
++    END;
++  THEN
++    lcB := 2;
++  END;
++  IF lcB == 2 THEN
++    MSGBOX("C1 or C2 holds something that is not a number. Every entry must be one number. Nothing was loaded.");
++    RETURN;
+   END;
+   IF lcB == 1 THEN
+@@ -1833,7 +1903,14 @@
+   slFit();
+   slMsg1 := "Loaded " + slCm(STRING(lcU, 2, 0)) + " pairs from C1 and C2.";
++  IF lcU == 1 THEN slMsg1 := "Loaded 1 pair from C1 and C2."; END;
+   slMc1 := slFOOT;
++  // beta ver04: the end of the longer list has no partner; it is said
++  IF lcQ > lcN THEN
++    slMsg2 := "C1 has " + slCm(STRING(SIZE(C1), 2, 0)) + " numbers, C2 has " + slCm(STRING(SIZE(C2), 2, 0)) + ": check the pairs.";
++    slMc2 := slRED;
++  END;
+   IF lcN > slMax THEN
+     slMsg2 := "Only the first 40 of " + slCm(STRING(lcN, 2, 0)) + " pairs fit here.";
++    IF lcQ > lcN THEN slMsg2 := "First 40 of " + slCm(STRING(SIZE(C1), 2, 0)) + " in C1 and " + slCm(STRING(SIZE(C2), 2, 0)) + " in C2: check them."; END;
+     slMc2 := slRED;
+   END;
+@@ -1944,5 +2021,5 @@
+   // beta 2i (Round 10): a typed point keeps to -10,000 .. 10,000
+   IF ABS(pmX) > 10000 OR ABS(pmY) > 10000 THEN
+-    RETURN "x and y must each be from -10,000 to 10,000.";
++    RETURN "x and y must each be from -10,000 to 10,000 here. Larger ones can come from C1 and C2 (Data).";
+   END;
+   pmX1 := pmX; pmX2 := pmX; pmY1 := pmY; pmY2 := pmY;
+@@ -2162,5 +2239,5 @@
+   IF FP(nmV) == 0 AND ABS(nmV) < 1000000000 THEN RETURN STRING(nmV, 2, 0); END;
+   IF nmV == 0 THEN RETURN "0"; END;
+-  IF ABS(nmV) >= 1000000000000 THEN RETURN slFx(nmV, 5); END;
++  IF ABS(nmV) >= 1000000000000 THEN RETURN STRING(nmV, 3, 5); END;   // beta ver04: said outright; the fixed form did the same
+   nmD := MAX(1, MIN(6, 5 - FLOOR(LOG(ABS(nmV)))));
+   IF ROUND(nmV, nmD) == 0 THEN RETURN "0"; END;
+@@ -2218,5 +2295,5 @@
+     cdS := "The CAS did not answer: no exact fractions.";
+     IF slCxSt == 3 THEN cdS := "A value needs over 6 decimals: no exact fractions."; END;
+-    IF slCxSt == 4 THEN cdS := "Too long to send to the CAS here."; END;
++    IF slCxSt == 4 THEN cdS := "Too long for the CAS: 1,970 characters at most here."; END;
+     TEXTOUT_P(cdS, G1, 12, cdY, 1, slRED, 300);
+     cdSx := 0; cdSy := 0; cdSxx := 0; cdSxy := 0;
+@@ -2328,6 +2405,6 @@
+   slHT("H" + slSUB0 + ": " + ipG + " = 0 (no straight-line relation);  H" + slSUB1 + ": " + ipG + " " + CHAR(8800) + " 0", 43, slGRAY);
+   IF slIok == 0 THEN
+-    slHT("Every point is on the line, so the residuals have", 62, slRED);
+-    slHT("no spread (s = 0) and the slope has no t-test.", 75, slRED);
++    slHT("Every point is on the line, to 12 digits, so the", 62, slRED);
++    slHT("residuals have no spread (s = 0): there is no t-test.", 75, slRED);
+   ELSE
+     slHT(slIL("s = " + ipR + "(SSE/(n - 2)) = " + ipR + "(" + slIn(slSSE) + "/" + ipD + ") = " + slIn(slSe), "s = " + slIn(slSe)), 62, #000000h);
+@@ -2347,5 +2424,5 @@
+     // line lower when the digits of p need its line
+     ipS := "The points do not show a clear straight-line relation.";
+-    IF slPv < 0.05 THEN ipS := "The slope is clearly not 0: y tends to " + IFTE(slB1 > 0, "rise", "fall") + " as x rises."; END;
++    IF slPv < 0.05 THEN ipS := "The points show a slope: y tends to " + IFTE(slB1 > 0, "rise", "fall") + " as x rises."; END;
+     IF slPv >= 0.0495 AND slPv < 0.0505 THEN
+       slHT(ipS, 175, #000000h);
+@@ -2361,8 +2438,8 @@
+     END;
+     ipS := "The test of " + CHAR(961) + " = 0 gives the same t and p.";
+-    slHT(slIL("r = " + slFx(slR, 3) + ".  " + ipS, ipS), 188, slGRAY);
++    slHT(slIL("r = " + slRs(slR, 3) + ".  " + ipS, ipS), 188, slGRAY);
+     // beta 2l: the 95% interval for rho (slInf), or the reason there is none
+     IF slRok == 1 THEN
+-      ipS := "95% interval for " + CHAR(961) + ": " + slFx(slRlo, 3) + " to " + slFx(slRhi, 3);
++      ipS := "95% interval for " + CHAR(961) + ": " + slRs(slRlo, 3) + " to " + slRs(slRhi, 3);
+       slHT(slIL(ipS + " (Fisher's z)", ipS), 204, #000000h);
+     ELSE
+@@ -2401,5 +2478,6 @@
+     slHT("Sxx = sum (x - " + slXBAR + ")" + slSQ + ", Syy = sum (y - " + slYBAR + ")" + slSQ + ",", 169, slGRAY);
+     slHT("Sxy = sum (x - " + slXBAR + ")(y - " + slYBAR + ").", 182, slGRAY);
+-    slHT("Menu > Inference: a 95% interval for the population's r (" + CHAR(961) + ").", 198, slBLUE);
++    slHT("Menu > Inference: a 95% interval for the population's r (" + CHAR(961) + "),", 194, slBLUE);
++    slHT("by Fisher's z: close when x and y vary normally together.", 205, slBLUE);
+   END;
+   IF hgP == 2 THEN
+@@ -2435,12 +2513,13 @@
+     slHT("a long lever it can swing the whole line.", 43, #000000h);
+     slHT("h = 1/n + (x - " + slXBAR + ")" + slSQ + " / Sxx, from 1/n up to 1;", 59, slMAG);
+-    slHT("above 4/n (twice the average), or 0.5, is high.", 72, slMAG);
+-    slHT("Menu > far-out point puts one on the line,", 88, slORNG);
+-    slHT("well to the right.  Drag it up and down: the", 101, slORNG);
+-    slHT("slope swings.  Drag a point near " + slXBAR + ": the line", 114, slORNG);
+-    slHT("lifts a little but barely tilts.", 127, slORNG);
+-    slHT("One unusual county can make (or hide) the", 143, slRED);
+-    slHT("whole relationship.  Plot the data and look", 156, slRED);
+-    slHT("before you report r.", 169, slRED);
++    slHT("Rule of thumb: h is high above 4/n (twice the average),", 71, slMAG);
++    slHT("or from 0.5 up, where a point makes half its own fit.", 83, slMAG);
++    slHT("Menu > far-out point puts one on the line, 3 SDs right of", 99, slORNG);
++    slHT(slXBAR + " or past the last point.  Drag it up and down: the", 111, slORNG);
++    slHT("slope swings.  Drag a point near " + slXBAR + " (within half an", 123, slORNG);
++    slHT("SD): the line lifts a little but barely tilts.", 135, slORNG);
++    slHT("One unusual county can make (or hide) the", 152, slRED);
++    slHT("whole relationship.  Plot the data and look", 165, slRED);
++    slHT("before you report r.", 178, slRED);
+   END;
+   IF hgP == 5 THEN
+@@ -2461,14 +2540,15 @@
+   IF hgP == 6 THEN
+     TEXTOUT_P("ScatterLab help 6/7: Touch, keys, 2Var", G1, 12, 8, 2, slBLUE, 296);
+-    slHT("Add: tap the plot = new point (40 at most);", 30, #000000h);
+-    slHT("press a point and drag = move it.", 43, #000000h);
+-    slHT("Del: tap a point.  Resid: residuals.", 56, #000000h);
+-    slHT("Guess: your line.  Any key ends a drag.", 69, #000000h);
+-    slHT("+/- pick a point, arrows move it one tick,", 85, slFOOT);
+-    slHT("0 = fit window, Ent = menu, Esc = quit.", 98, slFOOT);
+-    slHT("Data > Save puts x in C1 and y in C2.  Then", 114, slGRN);
+-    slHT("open Statistics 2Var yourself (Apps key).", 127, slGRN);
+-    slHT("Loading needs C1 and C2 to exist: they appear", 140, slGRN);
+-    slHT("once Statistics 2Var has been opened.", 153, slGRN);
++    slHT("Add: tap the plot = new point (40 at most);", 28, #000000h);
++    slHT("press a point and drag = move it.", 40, #000000h);
++    slHT("A tap or a drag is rounded to one digit more than the ticks.", 52, #000000h);
++    slHT("Del: tap a point.  Resid: residuals.", 64, #000000h);
++    slHT("Guess: your line.  Any key ends a drag.", 76, #000000h);
++    slHT("+/- pick a point, arrows move it one tick,", 91, slFOOT);
++    slHT("0 = fit window, Ent = menu, Esc = quit.", 103, slFOOT);
++    slHT("Data > Save puts x in C1 and y in C2.  Then", 118, slGRN);
++    slHT("open Statistics 2Var yourself (Apps key).", 130, slGRN);
++    slHT("Loading needs C1 and C2 to exist: they appear", 142, slGRN);
++    slHT("once Statistics 2Var has been opened.", 154, slGRN);
+     slHT("Home after Quit: SL_N, SL_B0, SL_B1, SL_R,", 169, slGRAY);
+     slHT("SL_R2, SL_SSE, SL_SEB, SL_T, SL_P (kept up to date).", 182, slGRAY);
+@@ -2801,5 +2881,5 @@
+   // the history, and no Terminal screen opens on the way out.
+   IF slOK == 1 THEN
+-    RETURN "ScatterLab: n = " + slCm(STRING(slN, 2, 0)) + ", " + slYHAT + " = " + slCm(slSig(slB0)) + " " + slSgnT(slB1) + ", r = " + slCm(slFx(slR, 4)) + ", SSE = " + slCm(slSig(slSSE));
++    RETURN "ScatterLab: n = " + slCm(STRING(slN, 2, 0)) + ", " + slYHAT + " = " + slCm(slSig(slB0)) + " " + slSgnT(slB1) + IFTE(slRdef == 1, ", r = " + slRs(slR, 4), ", r undefined") + ", SSE = " + slCm(slSig(slSSE));
+   END;
+   RETURN "ScatterLab: n = " + slCm(STRING(slN, 2, 0)) + ", no line (need at least 3 points with different x)";

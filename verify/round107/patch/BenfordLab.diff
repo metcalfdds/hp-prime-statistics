@@ -1,0 +1,108 @@
+--- a/programs/BenfordLab_beta_ver03.txt
++++ b/programs/BenfordLab_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// BENFORDLAB - beta ver03
++// BENFORDLAB - beta ver04
+ // Benford's law and the tests that auditors use: does a set of
+ //   amounts have the pattern of first digits that many sets of
+@@ -23,5 +23,5 @@
+ // Firmware: written for the 2026-09-09 firmware (2.4.2).  Beta
+ //   ver01 and ver02 ran in the PC harness (ppl_run_v3e) and on the
+-//   HP Prime Virtual Calculator; beta ver03 has run in a runner on a
++//   HP Prime Virtual Calculator; beta ver04 has run in a runner on a
+ //   PC only (verify/round105/); none yet on a G1 or a G2.
+ //   verify_BenfordLab_beta_ver01.py checks every number against
+@@ -82,4 +82,15 @@
+ //   to check the formulas; none of its code is used.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
++//   (verify/standard/README.md).  The page Units said "x 2.00" when
++//   it multiplied by 1.9953 (the pointer moves in hundredths of a
++//   power of ten), so a set of 5s and 50s showed first digits of 9
++//   where 5 x 2 = 10 begins with 1.  The factor is now the one
++//   shown, exactly, and a product that lands on a digit's edge is
++//   counted there (bjBelow).  That page now says when p is only a
++//   rough guide, as the main page does.  A MAD that would round onto
++//   one of Nigrini's limits shows more decimals, and a z is orange
++//   only when it reads above 1.96.  No chi-square, p-value, MAD or z
++//   of the main page changed.
+ // beta ver03 (22 Dec 2026): Round 105: NIGRINI'S WORDS ONLY FOR LARGE SETS.
+ //   A small set has a large MAD even when it follows the law: of sets of
+@@ -254,9 +265,16 @@
+ 
+ // The MAD as text: four decimals for the first and the second digit,
+-// five for the first two digits, whose limits are ten times smaller.
++// five for the first two digits, whose limits are ten times smaller, and
++// more (up to 8) when the rounded MAD would sit on one of Nigrini's limits,
++// so that "0.0060" never stands beside the words for "below 0.006".
+ bjMadS()
+ BEGIN
+-  IF bjKind == 3 THEN RETURN STRING(ROUND(bjMAD, 5), 2, 5); END;
+-  RETURN STRING(ROUND(bjMAD, 4), 2, 4);
++  LOCAL msD, msL;
++  msD := 4; msL := {0.006, 0.012, 0.015};
++  IF bjKind == 3 THEN msD := 5; msL := {0.0012, 0.0018, 0.0022}; END;
++  IF bjKind <> 2 THEN
++    WHILE msD < 8 AND POS(msL, ROUND(bjMAD, msD)) > 0 AND ROUND(bjMAD, msD) <> bjMAD DO msD := msD + 1; END;
++  END;
++  RETURN STRING(ROUND(bjMAD, msD), 2, msD);
+ END;
+ 
+@@ -792,8 +810,13 @@
+ 
+ // How many of the sorted fractions bjFr are below cnV (a binary
+-// search: about 14 steps for 10,000 values, fast enough for a drag).
++// search: about 14 steps for 10,000 values, fast enough for a drag).  A
++// fraction within 1E-10 of cnV counts as cnV itself: a product such as
++// 5 x 2.00 lands on a digit's edge exactly, and its logarithm may be a
++// hair off in the last digit.
+ bjBelow(cnV)
+ BEGIN
+   LOCAL cnLo, cnHi, cnMid;
++  cnV := cnV - 1E-10;
++  IF cnV >= 1 - 2E-10 THEN RETURN bjN; END;   // the top of the scale: every value is below it
+   cnLo := 0; cnHi := bjN;
+   WHILE cnLo < cnHi DO
+@@ -848,5 +871,7 @@
+   unS := 0; unGo := 1; unE := bjBen(1);
+   WHILE unGo == 1 DO
+-    unL := bjShift(unS);
++    // the factor with the two decimals that the title shows, and no more
++    unF := ROUND(10 ^ unS, 2);
++    unL := bjShift(LOG(unF));
+     unCh := 0;
+     FOR unI FROM 1 TO 9 DO unCh := unCh + (unL(unI) - bjN * unE(unI))^2 / (bjN * unE(unI)); END;
+@@ -855,7 +880,6 @@
+       IF unL(unI) / bjN > 0.5 THEN unTop := 1; END;
+     END;
+-    unF := 10 ^ unS;
+     DIMGROB_P(G1, 320, 240, bjWHT);
+-    TEXTOUT_P("Every value " + CHAR(215) + " " + STRING(ROUND(unF, 2), 2, 2) + ": the first digits", G1, 6, 2, 2, bjBLUE, 308);
++    TEXTOUT_P("Every value " + CHAR(215) + " " + STRING(unF, 2, 2) + ": the first digits", G1, 6, 2, 2, bjBLUE, 308);
+     TEXTOUT_P("As when dollars become pesos, every value is multiplied.", G1, 6, 19, 1, bjGRAY, 308);
+     // ---- the grid: every 10% (every 20% when a bar passes 50%) ----
+@@ -882,5 +906,7 @@
+     END;
+     LINE_P(G1, 40, 132, 312, 132, bjBLK);
+-    TEXTOUT_P(bjChiS + " = " + bjF(unCh, 2) + " with 8 df, " + bjPv(bjUpper(8, unCh)), G1, 6, 150, 1, bjBLK, 308);
++    unS2 := bjChiS + " = " + bjF(unCh, 2) + " with 8 df, " + bjPv(bjUpper(8, unCh));
++    IF bjN * unE(9) < 5 THEN unS2 := unS2 + " (only a rough guide)"; END;
++    TEXTOUT_P(unS2, G1, 6, 150, 1, bjBLK, 308);
+     // ---- the factor's track: 1 at the left, 10 at the right, on a
+     //      scale of logarithms, so that 2 sits 30% of the way along ----
+@@ -953,5 +979,5 @@
+       evZ := bjZ(evI);
+       evC := bjBLK;
+-      IF evZ > 1.96 THEN evC := bjORNG; END;
++      IF ROUND(evZ, 2) > 1.96 THEN evC := bjORNG; END;
+       TEXTOUT_P(bjDigS(evI), G1, 12, evY, 1, evC, 40);
+       bjCell(bjF(bjO(evI), 0), 92, evY, evC);
+@@ -1187,5 +1213,5 @@
+   RECT_P(G1, 4, 4, 315, 235, bjORNG, #FFF0DCh);
+   TEXTOUT_P("BenfordLab", G1, 14, 10, 3, bjBLUE, 230);
+-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, bjGRAY, 64);
++  TEXTOUT_P("beta ver04", G1, 244, 14, 1, bjGRAY, 64);
+   TEXTOUT_P("Do the digits of a set of amounts look natural?", G1, 14, 36, 1, bjBLK, 292);
+   TEXTOUT_P("In many sets of amounts, the first digit is 1 about 30% of", G1, 14, 56, 1, bjBLK, 292);

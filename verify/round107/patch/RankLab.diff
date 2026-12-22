@@ -1,0 +1,253 @@
+--- a/programs/RankLab_beta_ver03.txt
++++ b/programs/RankLab_beta_ver04.txt
+@@ -15,5 +15,5 @@
+ // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+ 
+-// RANKLAB - beta ver03  (22 Dec 2026)
++// RANKLAB - beta ver04  (22 Dec 2026)
+ // The rank-based (nonparametric) tests in one program, with pictures.
+ //   Run RankLab() from the Program Catalog: it takes no arguments and
+@@ -66,4 +66,11 @@
+ //   has NOT been run on hardware or the emulator, only in the PC harness.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Values that
++//   differ only in the 9th digit or later drew an axis without end; axis numbers of 10,000 and more were cut
++//   ("20,00"); 0.00001 read 0, and a typed median of 0.123456 read 0.1235; two kinds such as 0.12345 and
++//   0.12346 had one name; more than 10,000 values in the groups stopped the program; a range of -5 to 0 read
++//   "-5-0"; a p of 0.049996 read 0.0500 beside "p < 0.05".  All are mended; a list with a value beyond
++//   100,000,000 is left out with a sentence.  Help page 8 gives the reasons for the limits.  No statistic and
++//   no p changed.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole program found.  Spearman's exact null
+ //   with ties in both variables is not symmetric, and its two-sided p is twice the smaller tail; the Null page
+@@ -673,8 +680,11 @@
+ rk_Num(nmV)
+ BEGIN
+-  LOCAL nmS, nmR, nmGo, nmE, nmX;
++  LOCAL nmS, nmR, nmGo, nmE, nmX, nmD;
+   IF nmV == IP(nmV) AND ABS(nmV) < 1E11 THEN RETURN STRING(nmV, 2, 0); END;
+-  nmR := ROUND(nmV, 4);
+-  nmS := STRING(nmR, 2, 4);
++  // beta ver04: 4 decimals, or 4 significant digits below 0.1 (0.00001 read 0)
++  nmD := 4;
++  IF nmV <> 0 AND ABS(nmV) < 0.1 THEN nmD := MIN(10, 3 - FLOOR(LOG(ABS(nmV)))); END;
++  nmR := ROUND(nmV, nmD);
++  nmS := STRING(nmR, 2, nmD);
+   // round 8: a number STRING writes in scientific form keeps its exponent;
+   // only the digits before it lose their trailing zeros (1E300 had read 1.0000E3)
+@@ -705,4 +715,6 @@
+ BEGIN
+   IF ptP < 0.0001 THEN RETURN "p < 0.0001"; END;
++  // beta ver04: a p that rounds to 0.0500 without being 0.05 shows on which side it is
++  IF ROUND(ptP, 4) == 0.05 AND ABS(ptP - 0.05) > 0.000000001 THEN RETURN "p = " + rk_Fx(ptP, 6); END;
+   RETURN "p = " + rk_Cm(rk_Fx(ptP, 4));
+ END;
+@@ -878,5 +890,6 @@
+   IF mdN == 0 THEN RETURN 0; END;
+   IF FP(mdN / 2) <> 0 THEN RETURN mdS((mdN + 1) / 2); END;
+-  RETURN (mdS(mdN / 2) + mdS(mdN / 2 + 1)) / 2;
++  // beta ver04: the sum of two large values would lose the last digit
++  RETURN mdS(mdN / 2) + (mdS(mdN / 2 + 1) - mdS(mdN / 2)) / 2;
+ END;
+ 
+@@ -2341,6 +2354,15 @@
+     rkUSq := rfSq; rkUVal := {}; rkUCut := 0; rkUDrop := 0;
+     rkUNmA := rk_Cm(rk_Num(rfHi)); rkUNmB := rk_Cm(rk_Num(rfLo));
++    // beta ver04: two kinds that would read alike, or be cut at 10 letters
++    IF rkUNmA == rkUNmB OR MAX(DIM(rkUNmA), DIM(rkUNmB)) > 10 THEN rkUNmA := "larger"; rkUNmB := "smaller"; END;
+   ELSE
+     rfMed := rk_Med(rfS);
++    // beta ver04: between two middle values that differ in the 12th digit
++    IF FP(rfN / 2) == 0 THEN
++      IF rfS(rfN / 2) < rfS(rfN / 2 + 1) AND (rfMed <= rfS(rfN / 2) OR rfMed >= rfS(rfN / 2 + 1)) THEN
++        MSGBOX("The middle values are too close together for 12 digits. Subtract the same number from every value: the runs stay the same.");
++        RETURN 0;
++      END;
++    END;
+     rfA := 0; rfB := 0;
+     FOR rfI FROM 1 TO rfN DO
+@@ -2768,6 +2790,11 @@
+   // lists of 1E300): the list is left out, with a sentence
+   FOR rdJ FROM 1 TO SIZE(rdL) DO
+-    IF ABS(rdL(rdJ)) > 1E50 THEN
+-      MSGBOX("D" + STRING(rdK, 2, 0) + " holds a number of more than 50 digits: too large to work with, so it is left out.");
++    // beta ver04: a value too small for the page, and one too large for it
++    IF rdL(rdJ) <> 0 AND ABS(rdL(rdJ)) < 0.000001 THEN
++      MSGBOX("D" + STRING(rdK, 2, 0) + " holds a number closer to 0 than 0.000001, so it is left out. Multiply all of its values by 1,000 or more: the ranks stay the same.");
++      RETURN {};
++    END;
++    IF ABS(rdL(rdJ)) > 100000000 THEN
++      MSGBOX("D" + STRING(rdK, 2, 0) + " holds a number too large for the page, so it is left out. Use numbers from -100,000,000 to 100,000,000.");
+       RETURN {};
+     END;
+@@ -2806,4 +2833,9 @@
+       IF SIZE(myL) > 0 THEN
+         myK := myK + 1;
++        // beta ver04: a list on the Prime holds 10,000 values
++        IF SIZE(myA) + SIZE(myL) > 10000 THEN
++          MSGBOX("The groups can have 10,000 values together at the most: use shorter columns.");
++          RETURN 0;
++        END;
+         myA := CONCAT(myA, myL);
+         myB := CONCAT(myB, rk_Fill(myK, SIZE(myL)));
+@@ -2856,6 +2888,8 @@
+     END;
+     rkXA := myA; rkXB := {}; rkP1 := 1; rkM0 := myM;
+-    rkPLab := "D1 - " + IFTE(myM < 0, "(" + rk_Cm(rk_Num(myM)) + ")", rk_Cm(rk_Num(myM))); rkPNa := "D1"; rkPNb := "m" + CHAR(8320);
+-    rkPSrc := "your data: D1 against m" + CHAR(8320) + " = " + rk_Cm(rk_Num(myM)); rkPHas := 1;
++    // beta ver04: the typed number with all its decimals
++    myL := rk_Cm(IFTE(ROUND(myM, 4) == myM, rk_Num(myM), STRING(myM, 1, 11)));
++    rkPLab := "D1 - " + IFTE(myM < 0, "(" + myL + ")", myL); rkPNa := "D1"; rkPNb := "m" + CHAR(8320);
++    rkPSrc := "your data: D1 against m" + CHAR(8320) + " = " + myL; rkPHas := 1;
+     RETURN 2;
+   END;
+@@ -3105,5 +3139,5 @@
+ rk_Verd(vdI, vdP)
+ BEGIN
+-  IF vdP < 0.05 THEN
++  IF vdP < 0.05 - 0.000000001 THEN      // beta ver04: 0.05 but for the 12th digit is 0.05
+     rk_Ln(vdI, "p < 0.05: evidence against " + rkH0 + " (at " + rkAl + " = 0.05)", rkGRN);
+   ELSE
+@@ -3428,10 +3462,15 @@
+   // the axis and its ticks
+   LINE_P(G1, 14, stBy + 1, 306, stBy + 1, #000000h);
+-  stTk := rk_Nice((stHi - stLo) / 6);
++  stTk := rk_Stp(stLo, stHi, 6); stLx := -100;
+   stV := CEILING(stLo / stTk) * stTk;
+   WHILE stV <= stHi DO
+     stX1 := 14 + IP((stV - stLo) / (stHi - stLo) * (306 - 14));
+     LINE_P(G1, stX1, stBy + 1, stX1, stBy + 4, #000000h);
+-    TEXTOUT_P(rk_Cm(rk_Num(stV)), G1, stX1 - 8, stBy + 5, 1, rkGRAY, 40);
++    stS := rk_AxT(stV, stTk, MIN(62, IP(stTk / (stHi - stLo) * 292) - 4));
++    stX1 := MIN(stX1 - 8, 318 - rk_AxW(stS));
++    IF stX1 >= stLx + 2 THEN
++      TEXTOUT_P(stS, G1, stX1, stBy + 5, 1, rkGRAY, 64);
++      stLx := stX1 + rk_AxW(stS);
++    END;
+     stV := stV + stTk;
+   END;
+@@ -3554,10 +3593,10 @@
+   bxH := bxB - bxA;
+   RECT_P(G1, bxPL, bxPT, bxPR, bxPB, rkGRID, #FFFFFFh);
+-  bxT := rk_Nice(bxH / 5);
++  bxT := rk_Stp(bxA, bxB, 5);
+   bxV := CEILING(bxA / bxT) * bxT;
+   WHILE bxV <= bxB DO
+     bxY := bxPB - IP((bxV - bxA) / bxH * (bxPB - bxPT));
+     LINE_P(G1, bxPL, bxY, bxPR, bxY, rkGRID);
+-    TEXTOUT_P(rk_Cm(rk_Num(bxV)), G1, 2, bxY - 5, 1, rkGRAY, 30);
++    TEXTOUT_P(rk_AxT(bxV, bxT, 31), G1, 2, bxY - 5, 1, rkGRAY, 32);
+     bxV := bxV + bxT;
+   END;
+@@ -3616,5 +3655,10 @@
+   bxG := rkKSel;
+   TEXTOUT_P(rk_Trunc(rkGNm(bxG), 14) + ": n = " + rk_Cm(STRING(rkKn(bxG), 2, 0)) + ", mean rank " + rk_Cm(rk_Fx(rkKM(bxG), 2)) + " (H" + CHAR(8320) + " " + rk_Cm(rk_Num((rkN + 1) / 2)) + ")", G1, 6, 175, 1, rk_GCol(bxG), 308);
+-  TEXTOUT_P("median " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 3))) + ", Q1 " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 2))) + ", Q3 " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 4))) + ", range " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 1))) + "-" + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 5))), G1, 6, 188, 1, #000000h, 308);
++  // beta ver04: "to", since a range of -5 to 0 read "-5-0"; long numbers leave out the quartiles
++  bxS := ", range " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 1))) + " to " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 5)));
++  bxM := "median " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 3)));
++  IF DIM(bxM + bxS) <= 38 THEN bxM := bxM + ", Q1 " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 2))) + ", Q3 " + rk_Cm(rk_Num(rkKQv(5 * (bxG - 1) + 4))); END;
++  IF DIM(bxM + bxS) > 56 THEN bxM := MID(bxS, 3); bxS := ""; END;
++  TEXTOUT_P(bxM + bxS, G1, 6, 188, 1, #000000h, 308);
+   rk_Foot("tap a group, " + rkLR + " = pick, + = scale, Esc = back");
+ END;
+@@ -3756,5 +3800,5 @@
+   LOCAL scN, scXa, scXb, scYa, scYb, scI;
+   LOCAL scX, scY, scT, scV, scPx, scPy;
+-  LOCAL scS;
++  LOCAL scS, scLx;
+   scN := rkN;
+   rk_Frame(rk_Cm(IFTE(rkCDat == 1, "Data", "Ranks")) + ": rs = " + rk_Cm(rk_Sg(rkRs, 3)) + ", tau-b = " + rk_Cm(rk_Sg(rkTau, 3)));
+@@ -3770,18 +3814,23 @@
+   scT := (scYb - scYa) * 0.05; scYa := scYa - scT; scYb := scYb + scT;
+   RECT_P(G1, 34, 34, 308, 152, rkGRID, #FFFFFFh);
+-  scT := rk_Nice((scXb - scXa) / 5);
++  scT := rk_Stp(scXa, scXb, 5); scLx := -100;
+   scV := CEILING(scXa / scT) * scT;
+   WHILE scV <= scXb DO
+     scPx := 34 + IP((scV - scXa) / (scXb - scXa) * 274);
+     LINE_P(G1, scPx, 34, scPx, 152, rkGRID);
+-    TEXTOUT_P(rk_Cm(rk_Num(scV)), G1, scPx - 8, 154, 1, rkGRAY, 40);
++    scS := rk_AxT(scV, scT, MIN(62, IP(scT / (scXb - scXa) * 274) - 4));
++    scPx := MIN(scPx - 8, 318 - rk_AxW(scS));
++    IF scPx >= scLx + 2 THEN
++      TEXTOUT_P(scS, G1, scPx, 154, 1, rkGRAY, 64);
++      scLx := scPx + rk_AxW(scS);
++    END;
+     scV := scV + scT;
+   END;
+-  scT := rk_Nice((scYb - scYa) / 5);
++  scT := rk_Stp(scYa, scYb, 5);
+   scV := CEILING(scYa / scT) * scT;
+   WHILE scV <= scYb DO
+     scPy := 152 - IP((scV - scYa) / (scYb - scYa) * 118);
+     LINE_P(G1, 34, scPy, 308, scPy, rkGRID);
+-    TEXTOUT_P(rk_Cm(rk_Num(scV)), G1, 2, scPy - 5, 1, rkGRAY, 30);
++    TEXTOUT_P(rk_AxT(scV, scT, 31), G1, 2, scPy - 5, 1, rkGRAY, 32);
+     scV := scV + scT;
+   END;
+@@ -3921,4 +3970,5 @@
+   xsT := STRING(xsV, 3, 1);
+   xsK := INSTRING(xsT, ".0" + CHAR(7431));
++  IF xsK == 0 THEN xsK := INSTRING(xsT, ".0E"); END;
+   IF xsK > 1 THEN xsT := LEFT(xsT, xsK - 1) + MID(xsT, xsK + 2, DIM(xsT) - xsK - 1); END;
+   RETURN xsT;
+@@ -4016,4 +4066,26 @@
+ // the color of its side of the median; the median is the dotted line.  A
+ // run is a stretch of the line that stays on one side of it.
++// rk_Stp (beta ver04): the step of an axis from spA to spB with about spN
++// steps, never so small that 12 digits lose it (the axis would not end).
++rk_Stp(spA, spB, spN)
++BEGIN
++  RETURN MAX(rk_Nice((spB - spA) / spN), 0.0000000001 * MAX(ABS(spA), ABS(spB)));
++END;
++
++// rk_AxT (beta ver04): the label of tick atV on an axis of step atS when it
++// may be atW pixels wide: the number; else in the scientific form when its
++// two digits tell the ticks apart; else nothing, since a cut number is wrong.
++rk_AxT(atV, atS, atW)
++BEGIN
++  LOCAL atT, atE;
++  atT := rk_AxS(atV, 0);
++  IF rk_AxW(atT) <= atW THEN RETURN atT; END;
++  atE := 10^FLOOR(LOG(ABS(atV)));
++  IF ABS(ROUND(atV / atE, 1) * atE - atV) > 0.01 * atS THEN RETURN ""; END;
++  atT := rk_AxS(atV, 1);
++  IF rk_AxW(atT) <= atW THEN RETURN atT; END;
++  RETURN "";
++END;
++
+ rk_RuChart()
+ BEGIN
+@@ -4028,5 +4100,5 @@
+   // the y axis: its numbers as they are when every one fits its room
+   // (38 pixels), else all of them in the scientific form
+-  rhT := rk_Nice((rhHi - rhLo) / 5);
++  rhT := rk_Stp(rhLo, rhHi, 5);
+   rhSc := 0; rhV := CEILING(rhLo / rhT) * rhT; rhK := 0;
+   WHILE rhV <= rhHi AND rhK < 40 DO
+@@ -4038,5 +4110,7 @@
+     rhPy := 146 - IP((rhV - rhLo) / (rhHi - rhLo) * 100);
+     LINE_P(G1, 44, rhPy, 308, rhPy, rkGRID);
+-    TEXTOUT_P(rk_AxS(rhV, rhSc), G1, 2, rhPy - 5, 1, rkGRAY, 42);
++    rhS := rk_AxS(rhV, rhSc);
++    IF rhSc == 1 THEN rhS := rk_AxT(rhV, rhT, 38); END;      // beta ver04: no two ticks alike
++    TEXTOUT_P(rhS, G1, 2, rhPy - 5, 1, rkGRAY, 42);
+     rhV := rhV + rhT; rhK := rhK + 1;
+   END;
+@@ -5034,5 +5108,8 @@
+         "Two-sided: twice the smaller tail (max 1).",
+         "Lower / upper: one tail, chosen BEFORE the data.  Kruskal-Wallis,",
+-        "Friedman: upper only.  Page's L: rising or falling."};
++        "Friedman: upper only.  Page's L: rising or falling.",
++        "The limits on n (pages 3 to 7) keep a count to a few minutes and",
++        "to the 10,000 places of a list.  Values: up to 100,000,000 in size.",
++        "Quartiles: as in R (type 7).  Differences are kept to 10 decimals."};
+     END;
+     IF hlP == 9 THEN
+@@ -5079,5 +5156,5 @@
+   DIMGROB_P(G1, 320, 240, #FFFFFFh);
+   RECT_P(G1, 0, 0, 319, 24, rkORNG, rkORNG);
+-  TEXTOUT_P("RankLab - rank tests, beta ver03", G1, 8, 4, 3, #FFFFFFh, 304);
++  TEXTOUT_P("RankLab - rank tests, beta ver04", G1, 8, 4, 3, #FFFFFFh, 304);
+   TEXTOUT_P("Sign, Wilcoxon signed-rank, Mann-Whitney,", G1, 10, 32, 1, rkBLUE, 300);
+   TEXTOUT_P("Kruskal-Wallis, Dunn, Friedman, Kendall's W,", G1, 10, 45, 1, rkBLUE, 300);

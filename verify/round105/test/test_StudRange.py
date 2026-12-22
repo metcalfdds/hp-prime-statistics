@@ -1,8 +1,8 @@
 """test_StudRange.py -- round 105: beta ver02 beside beta ver03, one check or more for each fault that was fixed.  Run: python3 test_StudRange.py
-The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged."""
+The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver03.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver04.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"
@@ -35,7 +35,7 @@ print('  old:', o.err, o.msgs, o.find('q obs = ')[:1]); print('  new:', n.err, n
 T.ok('old: "q obs = 60.000" for a typed 100, with the p of 60 (R: %.4f, and %.5f for 100)' % (r[0], r[1]), 'q obs = 60.000   p = 0.0004' in o.find('q obs = ')); T.ok('new: refused with a sentence', n.err is None and '0 to 60' in n.msgs[0] and n.built == 0); T.ok('60 is taken', m.has('q obs = 60.000   p = 0.0004'))
 print('\n2. and 3. Critical value: the Harter line and the warning')
 crit = lambda a, k, v: [P('Critical value'), F(a, k, v), E, P('Quit')]
-for a, k, v, warn in ((.05, 3, 12, 0), (.13, 97, 777, 0), (.01, 100, 3, 1), (.01, 87, 3, 1), (.01, 40, 3, 0), (.05, 100, 1000, 0), (.002, 5, 10, 1)):
+for a, k, v, warn in ((.05, 3, 12, 0), (.13, 97, 777, 1), (.01, 100, 3, 1), (.01, 87, 3, 1), (.01, 40, 3, 1), (.05, 100, 1000, 1), (.002, 5, 10, 1)):
     o, n = both(crit(a, k, v)); lo, ln = [[l for e, l in z.shots if l and l[0] == 'Critical value q(α)'][0][2:-1] for z in (o, n)]
     print('  k %s df %s α %s  old: %s | new: %s' % (k, v, a, lo[1:], ln[1:]))
     T.ok('same number, %s' % ('warned, no Harter line' if warn else 'no warning, the method line'), n.err is None and n.find('q crit = ')[0] == o.find('q crit = ')[0] and n.has('PPL fallback') == bool(warn) and n.has('Harter') == (not warn) and not n.has('matches Harter') and o.has('(matches Harter 1959 tables)'))
@@ -57,7 +57,8 @@ o = Q(OLD, one + [K(50), X, P('Quit')], esc=(0, 20)).go(); n = Q(NEW, one + [K(5
 hd = lambda z: [t for t in z.find('k = ') if 'ν' in t]
 print('  old:', o.err, hd(o), ' looks at the keys while it builds:', o.looks); print('  new:', n.err, hd(n), n.ret); print('  new, not stopped:', full.err, hd(full))
 T.ok('old never looks at a key; new stops and shows k = 3 again, the same screen as before', o.looks == 0 and n.err is None and [l for e, l in n.shots if e[0] == 'key'][0] == [l for e, l in n.shots if e[0] == 'key'][1] and hd(n)[-1].startswith('k = 3'))
-T.ok('not stopped: k = 4, and the old and new screens are the same', hd(full)[-1].startswith('k = 4') and [l for e, l in full.shots if e[0] == 'key'] == [l for e, l in o.shots if e[0] == 'key'] and full.ret == o.ret)
+NL = lambda sh: [[t for t in l if t not in ('.10', '.05', '.025', '.01', '.005')] for l in sh]     # the labels of the ladder of alphas keep clear of each other now
+T.ok('not stopped: k = 4, and the old and new screens are the same', hd(full)[-1].startswith('k = 4') and NL([l for e, l in full.shots if e[0] == 'key']) == NL([l for e, l in o.shots if e[0] == 'key']) and full.ret == o.ret)
 n = Q(NEW, one + [P('Quit')], esc=(5,)).go(); print('  stopped at the first build:', n.err, n.ret); T.ok('stopped at the first build: the menu, and nothing is claimed', n.err is None and n.ret == 'StudRange: q crit not computed, p not computed, HSD not computed (engine: none)')
 n = Q(NEW, crit(.05, 3, 12)[:-1] + one + [P('Quit')], esc=(5,)).go(); T.ok('a q crit before it keeps its engine: ' + str(n.ret), n.err is None and n.ret.endswith('(engine: PPL)'))
 class C(Q):
@@ -71,5 +72,5 @@ def kk(f):
     z = Q(f, one + [X, P('Quit')]); z.H['K'] = 7.5; s = z.src; return re.findall(r'MAKELIST\([^,]*,K,[^)]*\)', s)
 print('  old:', kk(OLD), ' new:', kk(NEW)); T.ok('no MAKELIST counts with Home\'s K', len(kk(OLD)) == 4 and not kk(NEW))
 src_ = lambda f: re.search(r'(?ms)^#PYTHON.*?^#END', open(src(f), encoding='utf-8').read()).group(0)
-T.ok('the MicroPython block is the same, byte for byte', src_(OLD) == src_(NEW))
+T.ok('the MicroPython block is the same, but for the whole numbers, which are rounded and not cut', src_(OLD) == src_(NEW).replace(') + 0.5)', '))') and src_(NEW).count(') + 0.5)') == 4)
 T.end()

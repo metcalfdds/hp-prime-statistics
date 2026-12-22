@@ -213,7 +213,18 @@ def blit(s,*a):
     it=s.cur.get(src,[])
     if len(b)<=2 and (not b or (b[0]==0 and b[1]==0)): s.cur[g]=list(it)
     else: s.cur.setdefault(g,[]).extend([])
-P.b_BLIT_P=blit
+# On a freshly started calculator G1 to G9 are 0 x 0: nothing drawn in them is seen until DIMGROB_P has given
+# them a size (Virtual Calculator, 22 Dec 2026: the theta plot of DNAMixLR never appeared).  Here it is an error.
+def sized(s,g):
+    if g!='G0' and g not in s.cur and not getattr(s,'call',None): raise PPLError('line %s: %s is drawn in before DIMGROB_P gave it a size'%(getattr(s,'ln',0),g))
+def blit2(s,*a):
+    b=list(a); src=[z for z in b if isinstance(z,str)][-1]
+    if isinstance(b[0],str) and len([z for z in b if isinstance(z,str)])>1: sized(s,b[0])
+    sized(s,src); return blit(s,*a)
+P.b_BLIT_P=blit2
+_put=P.put
+def put2(s,g,it): sized(s,g); return _put(s,g,it)
+P.put=put2
 def dimgrob(s,g,w=320,h=240,c=0xffffff,*r): s.cur[g]=[('R',0,0,w-1,h-1,c if not isinstance(c,list) else 0xffffff,c if not isinstance(c,list) else 0xffffff)]
 P.b_DIMGROB_P=dimgrob
 # ---- polling: keys, taps and WAIT(-1) all go through the walker
@@ -266,7 +277,7 @@ def e(s,x,sc):
                 a=x[2]; t=a[0]; its=t[1] if t[0]=='list' else [t]; names=[]
                 for it in its:
                     ty=0
-                    if it[0]=='list': ty=1; it=it[1][0]
+                    if it[0]=='list': ty=2 if re.findall(r"[\d.]+",str(it[1][1]))==['2'] else 1; it=it[1][0]        # 1 a number field [0], 2 a text field [2]
                     names.append((it[1],ty))
                 return ('INPUT',names,[s.e(q,sc) for q in a[1:]],sc)
     return _e(s,x,sc)

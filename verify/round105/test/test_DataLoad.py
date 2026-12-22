@@ -1,9 +1,9 @@
-"""test_DataLoad.py -- round 105: DataLoad beta ver03 against beta ver02. One check for each fault that was fixed."""
+"""test_DataLoad.py -- round 105: DataLoad beta ver03 against beta ver02. One check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from fin5 import *
 import subprocess
 sys.path.insert(0, ROOT + 'tools')
 from msgbox_fit_v1 import box_lines
-N = new('programs/DataLoad_beta_ver03.txt'); V = old('programs/DataLoad_beta_ver02.txt'); B = 9.99999999999e499 if False else 1e300
+N = new('programs/DataLoad_beta_ver04.txt'); V = old('programs/DataLoad_beta_ver02.txt'); B = 9.99999999999e499 if False else 1e300
 def pre(M=None, D={}):
     def g(s):
         s.H.update({'M%d' % k: Mat([[0]]) for k in range(10)}); s.H.update({'D%d' % k: [] for k in range(10)}); s.H.update({'C%d' % k: [] for k in range(10)})
@@ -28,7 +28,7 @@ L = [52, 45.85, 60, 71.5, 49]; a, b = looks(V, L), looks(N, L); T('an ordinary l
 print('2. one value has no SD'); o = looks(V, [52]); n = looks(N, [52]); q = lambda p: [t for t in p.pages[2][1] if t.startswith('n ')][0]
 O('D1 = {52}', q(o)); T('s --', ' s --' in q(n), q(n)); T('two values: s as before', q(looks(N, [52, 54])) == q(looks(V, [52, 54])), q(looks(N, [52, 54])))
 print('3. rounding of large and small values'); L = [1240.5, 1238.25, 1243.75, 1239.5]; mn = lambda p: ' '.join(t for t in p.pages[2][1] if 'min' in t or 'max' in t)
-O('1238.25 1239.5 1240.5 1243.75', mn(looks(V, L))); T('one decimal', 'min 1,238.3' in mn(looks(N, L)) and 'max 1,243.8' in mn(looks(N, L)), mn(looks(N, L)))
+O('1238.25 1239.5 1240.5 1243.75', mn(looks(V, L))); T('the decimals that tell close values apart', 'min 1,238.25' in mn(looks(N, L)) and 'max 1,243.75' in mn(looks(N, L)), mn(looks(N, L)))
 L = [0.0005125, 0.0004875, 0.000533, 0.0005]; O('0.0004875 to 0.000533', mn(looks(V, L))); T('four figures', 'min 0.0004875' in mn(looks(N, L)) and 'max 0.000533' in mn(looks(N, L)), mn(looks(N, L)))
 print('4. what a list holds, from an earlier run'); M = [[k, 2 * k] for k in range(1, 7)]
 for f in (V, N):

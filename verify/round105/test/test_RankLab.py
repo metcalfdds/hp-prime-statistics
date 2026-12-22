@@ -1,7 +1,8 @@
-"""test_RankLab.py -- round 105: RankLab beta ver03 against beta ver02, one check for each fault that was fixed."""
+"""test_RankLab.py -- round 105: RankLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
+import re
 from sess5 import *
 from itertools import permutations
-V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver03.txt')
+V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver04.txt')
 class S(S):
     "the keys that the ranking reads for Esc do not take the events of the session; late = an Enter left over when a message closes"
     late = False; hold = False
@@ -54,14 +55,18 @@ O('caption', c(o)); T('it says that some are left out', c(n)[:1] == ['midrank ab
 print('5. a key that does nothing on the Rossi strip')
 ev = W + pre('Rossi') + [SK(2), K(20), K(20), XY(2, 2), RT, XY(200, 140), SK(6), SK(3), SK(3)] + Q; o, n = go(V, ev), go(N, ev); c = lambda p: [round(z[2] * G1, 2) for z in p.pages if z[0] and z[0][0] in ('key', 'tap')]
 O('seconds: strip, dead key, dead key, dead tap, Right, tap on a dot', c(o)[2:8]); T('only the strip, Right and the tap on a dot draw', all(z < .3 for z in c(n)[3:6]) and c(n)[2] > 1 and c(n)[6] > 1, c(n)[2:8]); T('"Working ..." before each drawing of the strip', n.wk == 4 and o.wk == 0, n.wk)
-sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1])] for s in p.scr[2:]]
+# the standard's step gave the axis numbers more room and wrote "range 1 to 15" for "range 1-15": these two are set aside
+same = lambda i: (i[0], re.sub(r'(range -?[\d.]+)-(-?\d)', r'\1 to \2', str(i[1]))) + tuple(i[2:-2] if i[5] == 5921370 else i[2:-1])
+# the line above the strip is drawn last now, on white, and the numbers over the tallest stack stand 2 pixels lower (22 Dec 2026): left out here
+low = lambda i: i[:3] + (44,) + i[4:] if i[0] == 'T' and i[3] in (42, 43) else i
+sc = lambda p: [[same(low(i)) if i[0] == 'T' else i for i in s if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1]) and i[:5] != ('R', 6, 33, 305, 43)] for s in p.scr[2:]]
 T('every page is the old one', sc(o) == sc(n))
 bad = []
 for sd in range(1, 25):
-    q = random.Random(sd); acts = [UP, DN, LF, RT, K(50), K(20), K(42), SK(4), SK(6), SK(1), SK(2), SK(3)] + [XY(q.randint(10, 310), q.randint(40, 200)) for _ in range(6)]
+    q = random.Random(sd); acts = [UP, DN, LF, RT, K(50), K(20), K(47), SK(4), SK(6), SK(1), SK(2), SK(3)] + [XY(q.randint(10, 310), q.randint(40, 200)) for _ in range(6)]
     ev = W + pre(['Darwin', 'Mock jury', 'US judges: 3', 'Roulette', 'Ozone', 'Draft 1970: day'][sd % 6])
     for _ in range(12):
-        a = q.choice(acts); ev += [a] + ([X] if a == K(42) else [])
+        a = q.choice(acts); ev += [a] + ([X] if a == K(47) else [])
     o, n = go(V, ev), go(N, ev)
     if o.err or n.err: bad.append((sd, o.err, n.err)); continue
     st = lambda p: [[i for i in s if i[0] != 'T' or not any(z in str(i[1]) for z in ('midrank', 'Runs / mean', 'magenta', 'rank strip', 'the differences', 'Working'))] for s in sc(p)]

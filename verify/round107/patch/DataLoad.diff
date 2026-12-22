@@ -1,0 +1,142 @@
+--- a/programs/DataLoad_beta_ver03.txt
++++ b/programs/DataLoad_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// DATALOAD - beta ver03
++// DATALOAD - beta ver04
+ // ============================================================
+ // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+@@ -22,4 +22,12 @@
+ //   (below) and has run in the PC harness.  See its CHANGES file.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Values that lie
++//   close together show the figures that tell them apart (1000.001 and 1000.009 both read 1,000, and so did
++//   each label of the axis); a number below 0.0001 or from 1E11 up shows four figures and a power of ten,
++//   because twelve figures were cut at the edge; "med" stays inside the screen.  A column number such as 1.5
++//   is refused (it was rounded to 2 without a word).  A matrix of blank cells only loads nothing and says so
++//   (it emptied the list).  The help says how the SD, the bars and the rounding work, that one cell of 0
++//   counts as an empty matrix, and that Scores by group leaves out a row with a blank.
++//   verify/standard/tests/test_DataLoad.py is the check.
+ // beta ver03 (22 Dec 2026): Round 105: NUMBERS CUT SHORT, AND THINGS LEFT UNSAID.  Under a histogram, values of
+ //   100,000 or more ran past the right edge ("max 455,2" for 455,250): the numbers now take three lines when two do not
+@@ -184,4 +192,5 @@
+ LOCAL ddDSC:={};         // what each list holds, as text ("M1 col 1", "M1 col 3 = 0"); 9 slots
+ LOCAL ddLAST:="";        // the last load, for the summary line when DataLoad ends
++LOCAL ddDEC:=1;          // beta ver04: the fewest decimals dd_Num gives; more while a histogram of close values is drawn
+ LOCAL ddSTA:={};         // beta ver03: the summary numbers of lists 1 to 9 while the lists are looked at (dd_Look)
+ LOCAL ddCLR:={};         // lists after the new ones that hold data (dd_Confirm)
+@@ -307,13 +316,19 @@
+ LOCAL dd_Num(nv)
+ BEGIN
+- LOCAL na, nd, ns;
++ LOCAL na, nd, ns, ne;
+  IF nv == 0 THEN RETURN "0"; END;
+  na := ABS(nv);
+- // very large or very small: the Prime's own form
+- // (STRING mode 1 is the Standard form, whatever Home is set to; it
+- // takes no digits argument: Lessons Learned s3)
+- IF na >= 1E11 OR na < 0.0001 THEN RETURN STRING(nv, 1, 0); END;
+- IF FP(nv) == 0 THEN RETURN STRING(nv, 2, 0); END;
+- nd := MAX(1, 3 - FLOOR(LOG(na)));
++ // very large or very small: four figures and a power of ten, 1.235E-5
++ // (beta ver04; the Prime's own form has up to 12 figures, and they were cut)
++ ne := 0;
++ IF na >= 1E11 OR na < 0.0001 THEN
++  ne := FLOOR(LOG(na)); nv := nv / 10^ne; nd := 3;
++  IF ABS(ROUND(nv, 3)) >= 10 THEN nv := nv / 10; ne := ne + 1; END;
++ ELSE
++  IF FP(nv) == 0 THEN RETURN STRING(nv, 2, 0); END;
++  // beta ver04: ddDEC is 1, or more while values that lie close
++  // together are shown (dd_DrawHisto)
++  nd := MAX(ddDEC, 3 - FLOOR(LOG(na)));
++ END;
+  ns := dd_Fx(nv, nd);
+  // strip trailing zeros, but only after a decimal point (Lessons
+@@ -323,4 +338,5 @@
+   IF RIGHT(ns, 1) == "." AND DIM(ns) > 1 THEN ns := LEFT(ns, DIM(ns) - 1); END;
+  END;
++ IF ne <> 0 THEN ns := ns + "E" + STRING(ne, 2, 0); END;
+  RETURN ns;
+ END;
+@@ -772,4 +788,19 @@
+   END;
+  END;
++ // beta ver04: blank cells only: nothing to load, and the lists keep their values
++ IF lmo == 1 THEN
++  lna := 0;
++  FOR lj FROM 1 TO lk DO
++   FOR lnb FROM 1 TO ls(1) DO
++    IF dd_Real(dd_Cell(lm, lnb, lj, dd_IsVec(lm))) THEN lna := 1; BREAK; END;
++   END;
++   IF lna THEN BREAK; END;
++  END;
++  IF lna == 0 THEN
++   MSGBOX("M" + STRING(ddSRC, 2, 0) + " holds only blank cells, so nothing was loaded.");
++   dd_Settle();
++   RETURN 0;
++  END;
++ END;
+  lrc := dd_Confirm(lk);
+  IF lrc == 0 THEN RETURN 0; END;
+@@ -852,7 +883,7 @@
+  END;
+  dd_Settle();
+- gsc := ROUND(gsc, 0); ggc := ROUND(ggc, 0);
+- IF gsc < 1 OR gsc > gs(2) OR ggc < 1 OR ggc > gs(2) OR gsc == ggc THEN
+-  MSGBOX("Choose two different columns, from 1 to " + dd_Cm(STRING(gs(2), 2, 0)) + ".");
++ // beta ver04: 1.5 is refused, not rounded
++ IF FP(gsc) <> 0 OR FP(ggc) <> 0 OR gsc < 1 OR gsc > gs(2) OR ggc < 1 OR ggc > gs(2) OR gsc == ggc THEN
++  MSGBOX("Choose two different columns, whole numbers from 1 to " + dd_Cm(STRING(gs(2), 2, 0)) + ".");
+   dd_Settle();
+   RETURN 0;
+@@ -891,5 +922,6 @@
+   END;
+   IF dd_Write(gk, gv) == 0 THEN dd_NoWrite(); RETURN 0; END;
+-  ddDSC(gk) := "M" + dd_Cm(STRING(ddSRC, 2, 0)) + " col " + dd_Cm(STRING(ggc, 2, 0)) + " = " + dd_Cm(dd_Num(glv(gk)));
++  ddDSC(gk) := "M" + dd_Cm(STRING(ddSRC, 2, 0)) + " col " + dd_Cm(STRING(ggc, 2, 0)) + " = ";
++  ddDEC := 6; ddDSC(gk) := ddDSC(gk) + dd_Cm(dd_Num(glv(gk))); ddDEC := 1;   // beta ver04: codes 1.23456 and 1.23457 read apart
+  END;
+  ddLAST := "M" + dd_Cm(STRING(ddSRC, 2, 0)) + " col " + dd_Cm(STRING(gsc, 2, 0)) + " by col " + dd_Cm(STRING(ggc, 2, 0)) + " " + CHAR(8594) + " " + dd_Span(SIZE(glv)) + dd_ClearRest(grc);
+@@ -1077,4 +1109,7 @@
+   hnb := FLOOR((hst(8) - hs) / hw) + 1;
+  END;
++ // beta ver04: decimals enough to tell two bars apart, 10 figures at most
++ hi := MAX(1, MAX(ABS(hst(4)), ABS(hst(8))));
++ ddDEC := MAX(1, MIN(1 - FLOOR(LOG(hw)), 9 - FLOOR(LOG(hi))));
+  hc := MAKELIST(0, hi, 1, hnb);
+  FOR hi FROM 1 TO SIZE(hl) DO
+@@ -1128,5 +1163,5 @@
+  hxm := hx0 + IP((hst(6) - hs) / (hnb * hw) * (hx1 - hx0));
+  FOR hi FROM hy0 + 12 TO hy1 STEP 4 DO PIXON_P(G1, hxm, hi, ddRED); PIXON_P(G1, hxm, hi + 1, ddRED); END;
+- TEXTOUT_P("med", G1, hxm + 2, hy0 + 12, 1, ddRED);
++ TEXTOUT_P("med", G1, IFTE(hxm > 296, hxm - 22, hxm + 2), hy0 + 12, 1, ddRED);
+  // the numbers
+  // beta ver03: two lines when the numbers fit them (a digit is 6 pixels, a
+@@ -1147,4 +1182,5 @@
+  END;
+  TEXTOUT_P("any key or tap = back to the lists", G1, 6, 225, 1, ddFOOT);
++ ddDEC := 1;
+  BLIT_P(G0, 0, 0, G1);
+ END;
+@@ -1215,5 +1251,7 @@
+  TEXTOUT_P("Then the lists: tap a row for its histogram.", G1, 8, 154, 1, ddBLK);
+  TEXTOUT_P("Quartiles as the Prime's Statistics 1Var: the median of each half", G1, 8, 172, 1, ddGRAY);
+- TEXTOUT_P("(odd n: median left out).", G1, 8, 185, 1, ddGRAY);
++ TEXTOUT_P("(odd n: median left out). The SD s divides by (n - 1).", G1, 8, 183, 1, ddGRAY);
++ TEXTOUT_P("About 10 bars; a value on an edge goes in the bar to its right.", G1, 8, 194, 1, ddGRAY);
++ TEXTOUT_P("Shown to 4 figures (up to 10 if the values lie close together).", G1, 8, 205, 1, ddGRAY);
+  TEXTOUT_P("any key or tap = next page", G1, 8, 222, 1, ddFOOT);
+  BLIT_P(G0, 0, 0, G1);
+@@ -1232,4 +1270,5 @@
+  TEXTOUT_P("(Shift 4) for M1.", G1, 8, 170, 1, ddBLK);
+  TEXTOUT_P("Open Statistics 1Var once before the first load.", G1, 8, 188, 1, ddRED);
++ TEXTOUT_P("A matrix of one cell that holds 0 counts as empty.", G1, 8, 203, 1, ddGRAY);
+  TEXTOUT_P("any key or tap = next page", G1, 8, 222, 1, ddFOOT);
+  BLIT_P(G0, 0, 0, G1);
+@@ -1249,4 +1288,5 @@
+  TEXTOUT_P("SEPARATE GROUPS: each column keeps all of its own", G1, 8, 180, 1, ddCOL(4));
+  TEXTOUT_P("values, and its blanks are simply left out.", G1, 8, 193, 1, ddBLK);
++ TEXTOUT_P("SCORES BY GROUP: a row with a blank in either is left out.", G1, 8, 207, 1, ddBLK);
+  TEXTOUT_P("any key or tap = next page", G1, 8, 222, 1, ddFOOT);
+  BLIT_P(G0, 0, 0, G1);

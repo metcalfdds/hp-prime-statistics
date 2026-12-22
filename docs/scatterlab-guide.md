@@ -95,7 +95,7 @@ Menu > Add a far-out point puts one point well to the right of the others, **on*
 - drag the far-out point up or down: **the slope swings** (on the example, dragging it down 15 units takes b₁ from 1.02 to 0.71);
 - drag a point near x̄ the same distance: **the line barely moves** — it lifts a little and hardly tilts (b₁ 0.71 → 0.74).
 
-While a far-out point is on the plot, the second note line describes whichever point is selected: "High leverage (h > 4/n): it swings the slope" (or "(h ≥ 0.5)", since beta ver03: with 4 points h can never pass 4/n = 1), "Near x̄: the line barely moves (no tilt)", or "Low leverage". The first line shows its leverage h = 1/n + (x − x̄)²/Sxx.
+While a far-out point is on the plot, the second note line describes whichever point is selected: "High leverage (h > 4/n): it swings the slope" (or "(h ≥ 0.5)", since beta ver03: with 4 points h can never pass 4/n = 1), "Near x̄: the line lifts by 1/n of its move, hardly tilts" (within half an SD of the mean), "Leverage above the average, 2/n: some pull", or "Low leverage". The first line shows its leverage h = 1/n + (x − x̄)²/Sxx.
 
 ## Data
 

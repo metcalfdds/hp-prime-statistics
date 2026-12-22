@@ -1,0 +1,423 @@
+--- a/programs/DNAMixLR_beta_ver05.txt
++++ b/programs/DNAMixLR_beta_ver06.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// DNAMIXLR - beta ver05
++// DNAMIXLR - beta ver06
+ // Likelihood ratio for a DNA mixture, with coancestry (theta)
+ // ============================================================
+@@ -36,4 +36,21 @@
+ // Run DNAMixLR() from the Program Catalog.
+ //
++// beta ver06 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
++//   were put into every form and page.
++//   * A LOCUS THAT FITS NEITHER HYPOTHESIS.  With a victim's allele outside the mixture, both P(E|Hp) and P(E|Hd) are
++//     0 and the locus has no LR.  Alone, it gave "Combined LR = 1.000, about equal support for Hp and Hd"; beside
++//     other loci it was left out without a word.  Now the combined LR says how many loci it holds ("1 of 2 loci"),
++//     the locus page says that this one is left out, and with no locus left (all dropped, or none has an LR) every
++//     page says "No combined LR".  DM_LR is then -1, as a locus without an LR has always been in DM_LOCI.
++//   * TYPED NUMBERS CHANGED WITHOUT A WORD are refused with a sentence: 2.7 alleles (used as 2), allele number 1.5
++//     (1), 1.5 unknowns (1), an allele named 14.35 (shown as 14.3 or 14.4), and, in the custom hypotheses, a
++//     contributor who is not a typed person (dropped from Hp or Hd).  A frequency below 0.000001 is refused too:
++//     twelve loci of them pass the largest number that the calculator holds.
++//   * THE NUMBERS ON A PAGE GIVE ITS LR.  P(E|Hp) and P(E|Hd) have the digits it takes: 1 / 0.0176078 = 56.793 (the
++//     page had 0.018, and 1 / 0.018 = 55.6).  A frequency of 0.1081 is shown whole in the theta formula and in its
++//     box (it read 0.108).  The Results page has six digits of each LR, the fallacy page four of the odds.
++//   * AT YOUR OWN THETA the theta plot reads the LR worked out there, not one read off the curve between two points.
++//   * 9.9999E-6 no longer prints as 10.00E-6.  Help page 2 says what "excluded" covers.
++//   No formula changed, and the LR of every locus that beta ver05 gave for whole numbers is the same.
+ // beta ver05 (22 Dec 2026): Round 105: FIVE FAULTS FOUND BY READING.  No formula changed, and every LR that beta
+ //   ver04 gave for a list of different alleles is the same.
+@@ -509,5 +526,6 @@
+ //  dmInc   one flag per locus: 1 = in the product, 0 = dropped on
+ //          the Results page ("what if it had not been typed?")
+-//  dmNDrop how many loci are dropped
++//  dmNDrop how many loci are not in the combined LR: dropped, or (beta
++//          ver05) without an LR
+ //  dmSel   the locus selected on the locus plot / shown on the
+ //          locus page;  dmShow 1 = its strip is shown on the plot
+@@ -633,5 +651,6 @@
+   IF bgV >= 1000000 OR bgV < 0.01 THEN
+     bgE := FLOOR(LOG(bgV));
+-    bgM := bgV / 10^bgE;
++    bgM := ROUND(bgV / 10^bgE, 2);
++    IF bgM >= 10 THEN bgM := bgM / 10; bgE := bgE + 1; END;    // beta ver06: not "10.00E-6"
+     RETURN STRING(bgM, 2, 2) + "E" + STRING(bgE, 2, 0);
+   END;
+@@ -640,4 +659,47 @@
+ END;
+ 
++// beta ver06: a number with sgN significant digits ("56.7929"), for the
++// pages on which the student can multiply; E form from 10,000,000 up and
++// below 0.001.
++dmSig(sgV, sgN)
++BEGIN
++  LOCAL sgE, sgM, sgD;
++  IF sgV <= 0 THEN RETURN "0"; END;
++  sgE := FLOOR(LOG(sgV));
++  IF sgV >= 10000000 OR sgV < 0.001 THEN
++    sgM := ROUND(sgV / 10^sgE, sgN - 1);
++    IF sgM >= 10 THEN sgM := sgM / 10; sgE := sgE + 1; END;
++    RETURN STRING(sgM, 2, sgN - 1) + "E" + STRING(sgE, 2, 0);
++  END;
++  sgD := MAX(0, sgN - 1 - sgE);
++  RETURN dmCm(STRING(ROUND(sgV, sgD), 2, sgD));
++END;
++
++// beta ver06: P(E | H) with the digits that give the LR shown: 3
++// decimals when that is all of it (0.015), else up to about 6 digits
++// (0.0176078).
++dmPrb(prV)
++BEGIN
++  LOCAL prD;
++  IF prV <= 0 THEN RETURN "0"; END;
++  IF prV < 0.001 THEN
++    prD := 3;
++    WHILE prD < 7 AND ABS(prV / 10^FLOOR(LOG(prV)) - ROUND(prV / 10^FLOOR(LOG(prV)), prD - 1)) > 0.000002 DO prD := prD + 1; END;
++    RETURN dmSig(prV, prD);
++  END;
++  prD := 3;
++  WHILE prD < 9 AND ABS(prV - ROUND(prV, prD)) > 0.000002 * prV DO prD := prD + 1; END;
++  RETURN STRING(ROUND(prV, prD), 2, prD);
++END;
++
++// beta ver06: a typed frequency with the decimals it was typed with, 3 to 6.
++dmPF(pfV)
++BEGIN
++  LOCAL pfD;
++  pfD := 3;
++  WHILE pfD < 6 AND ABS(pfV - ROUND(pfV, pfD)) > 0.0000000001 DO pfD := pfD + 1; END;
++  RETURN STRING(ROUND(pfV, pfD), 2, pfD);
++END;
++
+ // The ENFSI verbal scale for a likelihood ratio.
+ dmVerbal(vbLR)
+@@ -1195,9 +1257,12 @@
+       IF rcR(3) > 0 THEN dmComb := dmComb * rcR(3); END;
+       IF rcR(3) == 0 AND dmExcl == 0 THEN dmExcl := rcI; END;
++      IF rcR(3) < 0 THEN dmNDrop := dmNDrop + 1; END;     // beta ver06: no LR, so it is not in the product
+     ELSE
+       dmNDrop := dmNDrop + 1;
+     END;
+   END;
+-  IF dmNL == 0 THEN dmComb := 0; END;
++  // beta ver06: a product of no loci is no result (it read "LR = 1.000,
++  // about equal support for Hp and Hd")
++  IF dmNDrop == dmNL THEN dmComb := 0; END;
+   DM_LOCI := dmLR; DM_TH := dmTh;
+   IF dmExcl > 0 THEN
+@@ -1206,4 +1271,5 @@
+     DM_LR := dmComb;
+     IF dmComb > 0 THEN DM_LOG := LOG(dmComb); ELSE DM_LOG := 0; END;
++    IF dmComb == 0 AND dmNL > 0 THEN DM_LR := -1; END;   // no combined LR (as -1 in DM_LOCI)
+   END;
+ END;
+@@ -1550,6 +1616,7 @@
+ BEGIN
+   LOCAL dmGV1, dmGV2, dmGS1, dmGS2, dmGT1, dmGT2;
+-  LOCAL gnOK, gnHlp, gnI;
++  LOCAL gnOK, gnHlp, gnI, gnNo;
+   gnHlp := "1 to " + dmCm(STRING(dmM, 2, 0)) + " = allele number in the list; 0 = not in the mixture";
++  gnNo := "Not a typed person: this number is not used";
+   dmGV1 := 1; dmGV2 := 2; dmGS1 := 1; dmGS2 := 2; dmGT1 := 1; dmGT2 := 2;
+   gnOK := 0;
+@@ -1566,8 +1633,9 @@
+       gnOK := INPUT({{dmGV1,[0]}, {dmGV2,[0]}, {dmGS1,[0]}, {dmGS2,[0]}, {dmGT1,[0]}, {dmGT2,[0]}}, "Genotypes (allele numbers)",
+         {"Victim 1:", "Victim 2:", "Suspect 1:", "Suspect 2:", "Third 1:", "Third 2:"},
+-        {gnHlp, gnHlp, gnHlp, gnHlp, gnHlp, gnHlp});
++        {IFTE(dmPres(1) == 1, gnHlp, gnNo), IFTE(dmPres(1) == 1, gnHlp, gnNo), IFTE(dmPres(2) == 1, gnHlp, gnNo),
++         IFTE(dmPres(2) == 1, gnHlp, gnNo), IFTE(dmPres(3) == 1, gnHlp, gnNo), IFTE(dmPres(3) == 1, gnHlp, gnNo)});
+   END;
+   IF gnOK == 0 THEN RETURN 0; END;
+-  dmGen := {IP(dmGV1), IP(dmGV2), IP(dmGS1), IP(dmGS2), IP(dmGT1), IP(dmGT2)};
++  dmGen := {dmGV1, dmGV2, dmGS1, dmGS2, dmGT1, dmGT2};
+   // persons who are not part of the hypotheses carry no alleles
+   IF dmPres(1) == 0 THEN dmGen(1) := 0; dmGen(2) := 0; END;
+@@ -1575,6 +1643,6 @@
+   IF dmPres(3) == 0 THEN dmGen(5) := 0; dmGen(6) := 0; END;
+   FOR gnI FROM 1 TO 6 DO
+-    IF dmGen(gnI) < 0 OR dmGen(gnI) > dmM THEN
+-      MSGBOX("Allele numbers run from 1 to " + dmCm(STRING(dmM, 2, 0)) + " (0 = not in the mixture).");
++    IF dmGen(gnI) < 0 OR dmGen(gnI) > dmM OR dmGen(gnI) <> IP(dmGen(gnI)) THEN     // beta ver06: 1.5 was used as 1
++      MSGBOX("Allele numbers are whole, from 1 to " + dmCm(STRING(dmM, 2, 0)) + " (the place in your list; 0 = not in the mixture).  Nothing was stored.");
+       RETURN 0;
+     END;
+@@ -1620,5 +1688,5 @@
+       // and nothing changes (it was read as "no" without a word)
+       IF (cuV <> 0 AND cuV <> 1) OR (cuS <> 0 AND cuS <> 1) OR (cuT <> 0 AND cuT <> 1) THEN
+-        MSGBOX("Each answer is 1 (yes) or 0 (no).");
++        MSGBOX("Each answer is 1 (yes) or 0 (no).  Nothing changed.");
+         RETURN;
+       END;
+@@ -1628,10 +1696,10 @@
+       // maths while dmAskGen still asked for the victim's genotype.
+       shPres := {IFTE(IP(cuV) == 1, 1, 0), IFTE(IP(cuS) == 1, 1, 0), IFTE(IP(cuT) == 1, 1, 0)};
+-      cuV := dmHp(1); cuS := dmHp(2); cuT := dmHp(3); cuX := dmHp(4);
++      cuV := dmHp(1) * shPres(1); cuS := dmHp(2) * shPres(2); cuT := dmHp(3) * shPres(3); cuX := dmHp(4);
+       shOK := INPUT({{cuV,[0]}, {cuS,[0]}, {cuT,[0]}, {cuX,[0]}}, "Hp (prosecution): who contributed?",
+         {"Victim?", "Suspect?", "Third person?", "Unknowns:"},
+         {"1 = yes, 0 = no", "1 = yes, 0 = no", "1 = yes, 0 = no", "0 to 4 unknown people"});
+       IF shOK == 0 THEN RETURN; END;
+-      hdV := dmHd(1); hdS := dmHd(2); hdT := dmHd(3); hdX := dmHd(4);
++      hdV := dmHd(1) * shPres(1); hdS := dmHd(2) * shPres(2); hdT := dmHd(3) * shPres(3); hdX := dmHd(4);
+       shOK := INPUT({{hdV,[0]}, {hdS,[0]}, {hdT,[0]}, {hdX,[0]}}, "Hd (defence): who contributed?",
+         {"Victim?", "Suspect?", "Third person?", "Unknowns:"},
+@@ -1643,6 +1711,6 @@
+       // locus.  Now a refused count leaves both hypotheses (and the
+       // typed persons) exactly as they were.
+-      IF IP(cuX) < 0 OR IP(cuX) > 4 OR IP(hdX) < 0 OR IP(hdX) > 4 THEN
+-        MSGBOX("Unknown contributors: 0 to 4 under each hypothesis.");
++      IF cuX < 0 OR cuX > 4 OR hdX < 0 OR hdX > 4 OR cuX <> IP(cuX) OR hdX <> IP(hdX) THEN
++        MSGBOX("Unknown contributors: a whole number, 0 to 4, under each hypothesis.  Nothing changed.");
+         RETURN;
+       END;
+@@ -1650,5 +1718,11 @@
+       IF (cuV <> 0 AND cuV <> 1) OR (cuS <> 0 AND cuS <> 1) OR (cuT <> 0 AND cuT <> 1) OR
+          (hdV <> 0 AND hdV <> 1) OR (hdS <> 0 AND hdS <> 1) OR (hdT <> 0 AND hdT <> 1) THEN
+-        MSGBOX("Each answer is 1 (yes) or 0 (no).");
++        MSGBOX("Each answer is 1 (yes) or 0 (no).  Nothing changed.");
++        RETURN;
++      END;
++      // beta ver06: a known contributor must be a typed person (the
++      // answer was dropped without a word)
++      IF MAX(cuV, hdV) > shPres(1) OR MAX(cuS, hdS) > shPres(2) OR MAX(cuT, hdT) > shPres(3) THEN
++        MSGBOX("A named contributor under Hp or Hd must be a typed person (1 in the first form).  Nothing changed.");
+         RETURN;
+       END;
+@@ -1686,5 +1760,5 @@
+     {"0 = product rule; 0.01 usual; 0.03 conservative"}) == 1 THEN
+     IF stT < 0 OR stT >= 0.5 THEN
+-      MSGBOX(dmCm((CHAR(952) + " must be at least 0 and well below 0.5; 0.01 to 0.03 is the usual range.")));
++      MSGBOX(dmCm((CHAR(952) + " must be from 0 to below 0.5; 0.01 to 0.03 is the usual range.  Nothing changed.")));
+       RETURN;
+     END;
+@@ -1784,6 +1858,6 @@
+   IF SIZE(stS) > 28 THEN stS := LEFT(stS, 26) + ".."; END;
+   TEXTOUT_P(dmCm(stS), G1, 6, 184, 1, #000000h);
+-  TEXTOUT_P("P(E|Hp) = " + dmCm(dmBig(dmPp(stI))), G1, 176, 184, 1, dmBLUE);
+-  TEXTOUT_P("P(E|Hd) = " + dmCm(dmBig(dmPd(stI))), G1, 176, 195, 1, dmBLUE);
++  TEXTOUT_P("P(E|Hp) = " + dmPrb((dmPp(stI))), G1, 176, 184, 1, dmBLUE);
++  TEXTOUT_P("P(E|Hd) = " + dmPrb((dmPd(stI))), G1, 176, 195, 1, dmBLUE);
+   CASE
+     IF stLR == 0 THEN TEXTOUT_P("LR = 0: excluded here", G1, 6, 195, 1, dmRED); END;
+@@ -2047,6 +2121,8 @@
+       IF dmComb > 0 THEN
+         plS := "combined LR = " + dmCm(dmBig(dmComb));
+-        IF dmNDrop > 0 THEN plS := plS + "  (" + dmCm(STRING(dmNDrop, 2, 0)) + " dropped)"; END;
++        IF dmNDrop > 0 THEN plS := plS + "  (" + STRING(dmNL - dmNDrop, 2, 0) + " of " + STRING(dmNL, 2, 0) + " loci)"; END;
+         TEXTOUT_P(dmCm(plS), G1, 6, 195, 1, dmMAG);
++      ELSE
++        TEXTOUT_P("No combined LR: every locus is dropped or has no LR.", G1, 6, 195, 1, dmRED, 308);
+       END;
+     END;
+@@ -2230,5 +2306,5 @@
+     TEXTOUT_P(dmCm(tsS2), G2, dmP2R - 2 - 6 * DIM(tsS2), dmP2T + 12, 1, dmORNG);
+   END;
+-  IF dmEdT == -1 THEN
++  IF dmEdT == -1 AND dmTh < 0.25 THEN
+     TEXTOUT_P("no band edge", G2, dmP2R - 74, dmP2T + 2, 1, dmORNG);
+     TEXTOUT_P(dmCm(("up to " + CHAR(952) + " 0.25")), G2, dmP2R - 98, dmP2T + 12, 1, dmORNG);
+@@ -2262,4 +2338,5 @@
+     LINE_P(G1, tfX + 1, dmP2T, tfX + 1, dmP2B, dmGRN);
+     tfV := dmInterp(dmPtV, tfTh);
++    IF tfTh == dmTh AND dmComb > 0 THEN tfV := LOG(dmComb); END;   // beta ver06: worked out there, not read off the curve
+     tfY := dmP2B - IP((tfV - dmYLo) / (dmYHi - dmYLo) * (dmP2B - dmP2T));
+     RECT_P(G1, tfX - 2, tfY - 2, tfX + 3, tfY + 2, dmGRN, dmGRN);
+@@ -2293,4 +2370,8 @@
+     RETURN 0;
+   END;
++  IF dmExcl == 0 AND dmComb <= 0 THEN
++    MSGBOX("No combined LR to plot: every locus is dropped or has no LR.  See Results.");
++    RETURN 0;
++  END;
+   IF dmCvOK == 0 THEN
+     // beta ver05: say so first (seconds on a G1); the page comes when it is done
+@@ -2378,5 +2459,9 @@
+     RETURN 1;
+   END;
+-  IF dmComb <= 0 THEN RETURN 0; END;
++  IF dmComb <= 0 THEN
++    TEXTOUT_P("No combined LR: every locus is dropped or has no LR.", G1, 12, cbY, 1, dmRED, 300);
++    IF cbVerb == 1 THEN TEXTOUT_P("Teaching aid; not for casework or legal use.", G1, 12, cbY + 11, 1, dmRED); END;
++    RETURN 1;
++  END;
+   IF dmNDrop == 0 THEN
+     cbS := "Combined LR = " + dmCm(dmBig(dmComb)) + "   log10 = " + dmCm(dmF(LOG(dmComb), 3));
+@@ -2408,4 +2493,5 @@
+   RECT_P(G1, 4, 2, 315, 216, dmORNG, dmPANL);
+   TEXTOUT_P("Likelihood ratios by locus", G1, 12, 5, 2, dmBLUE);
++  TEXTOUT_P("(LRs shown rounded)", G1, 212, 8, 1, dmGRAY);
+   TEXTOUT_P("Hp: " + dmHypStr(dmHp) + "    Hd: " + dmHypStr(dmHd), G1, 12, 22, 1, #000000h, 300);
+   TEXTOUT_P(dmCm((CHAR(952) + " = ")) + dmCm(dmThS(dmTh)), G1, 12, 33, 1, dmGRAY);
+@@ -2429,6 +2515,6 @@
+       IF rsLR < 0 THEN TEXTOUT_P("Hd impossible", G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmRED, dmGRAY)); END;
+       DEFAULT
+-        TEXTOUT_P("LR " + dmCm(dmBig(rsLR)), G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmMAG, dmGRAY));
+-        IF dmInc(rsI) == 1 THEN TEXTOUT_P("log " + dmCm(dmF(LOG(rsLR), 2)), G1, 250, rsY, 1, dmGRAY); END;
++        TEXTOUT_P("LR " + dmSig(rsLR, 6), G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmMAG, dmGRAY));
++        IF dmInc(rsI) == 1 THEN TEXTOUT_P("log " + dmCm(dmF(LOG(rsLR), 3)), G1, 250, rsY, 1, dmGRAY); END;
+     END;
+     IF dmInc(rsI) == 0 THEN TEXTOUT_P("dropped", G1, 268, rsY, 1, dmGRAY); END;
+@@ -2585,4 +2671,7 @@
+     // allele could not occur: four decimals (".0004")
+     IF dmFq(apJ) < 0.0005 THEN apPs := dmCm(dmF(dmFq(apJ), 4)); END;
++    // beta ver06: and four when three do not hold it (".1081", not ".108")
++    IF dmFq(apJ) < 0.9999 AND ABS(dmFq(apJ) - ROUND(dmFq(apJ), 3)) > 0.00000001 AND apBw >= 36 THEN apPs := dmF(dmFq(apJ), 4); END;
++    IF dmFq(apJ) < 0.00005 THEN apPs := "<.0001"; END;
+     IF LEFT(apPs, 1) == "0" THEN apPs := MID(apPs, 2); END;
+     TEXTOUT_P(dmCm(apPs), G1, apX + 3, apY + 13, 1, apTx);
+@@ -2788,7 +2877,7 @@
+   TEXTOUT_P(dmCm((CHAR(952) + " = ")) + dmCm(dmThS(dmTh)), G1, 210, 8, 1, dmGRAY);
+   TEXTOUT_P("Hp: " + dmHypStr(dmHp), G1, 10, 22, 1, #000000h);
+-  TEXTOUT_P("P(E|Hp) = " + dmCm(dmBig(dmPp(dpI))), G1, 180, 22, 1, dmBLUE);
++  TEXTOUT_P("P(E|Hp) = " + dmPrb((dmPp(dpI))), G1, 180, 22, 1, dmBLUE);
+   TEXTOUT_P("Hd: " + dmHypStr(dmHd), G1, 10, 33, 1, #000000h);
+-  TEXTOUT_P("P(E|Hd) = " + dmCm(dmBig(dmPd(dpI))), G1, 180, 33, 1, dmBLUE);
++  TEXTOUT_P("P(E|Hd) = " + dmPrb((dmPd(dpI))), G1, 180, 33, 1, dmBLUE);
+   CASE
+     IF dpLR == 0 THEN
+@@ -2826,6 +2915,6 @@
+     END;
+     IF dpLR < 0 THEN
+-      TEXTOUT_P("Hd cannot produce this mixture (P = 0),", G1, 10, 47, 1, dmRED);
+-      TEXTOUT_P("so no LR is defined.  Check the genotypes.", G1, 10, 58, 1, dmRED);
++      TEXTOUT_P("Hd cannot produce this mixture (P = 0): no LR.  This locus", G1, 10, 47, 1, dmRED, 304);
++      TEXTOUT_P("is left out of the combined LR.  Check the genotypes.", G1, 10, 58, 1, dmRED, 304);
+     END;
+     DEFAULT
+@@ -2879,5 +2968,5 @@
+       DEFAULT
+         IF dpR(1) == 0 THEN dpTs := "nothing new (any of M)"; END;
+-        TEXTOUT_P(dmCm(STRING(dpX, 2, 0)) + dmCm(IFTE(dpX == 1, " unknown", " unknowns")) + " must supply " + dmCm(dpTs) + ": P = " + dmCm(dmBig(dpP)), G1, 10, dmPcY + 27, 1, #000000h, 300);
++        TEXTOUT_P(dmCm(STRING(dpX, 2, 0)) + dmCm(IFTE(dpX == 1, " unknown", " unknowns")) + " must supply " + dmCm(dpTs) + ": P = " + dmPrb(dpP), G1, 10, dmPcY + 27, 1, #000000h, 300);
+     END;
+ 
+@@ -2899,9 +2988,9 @@
+     IF dmTh == 0 THEN
+       TEXTOUT_P(dmCm((CHAR(952) + " = 0: plain p, the product rule.  Next allele")), G1, 10, dmPcY + 39, 1, dmGRAY, 300);
+-      TEXTOUT_P(dmCm(dpS) + ": p = " + dmCm(dmF(dmFq(dpA), 3)) + " whatever has been seen.", G1, 10, dmPcY + 50, 1, dmGRAY, 300);
++      TEXTOUT_P(dmCm(dpS) + ": p = " + dmPF(dmFq(dpA)) + " whatever has been seen.", G1, 10, dmPcY + 50, 1, dmGRAY, 300);
+     ELSE
+       TEXTOUT_P("Next allele " + dmCm(dpS) + ": n = " + dmCm(STRING(dpN, 2, 0)) + " seen, " + dmCm(STRING(dpNa, 2, 0)) + " of them " + dmCm(dpS) + " (NRC II):", G1, 10, dmPcY + 39, 1, dmBLUE, 300);
+-      TEXTOUT_P("(" + dmCm(STRING(dpNa, 2, 0)) + CHAR(215) + dmCm(dmThS(dmTh)) + " + " + dmCm(dmThS(1 - dmTh)) + CHAR(215) + dmCm(dmF(dmFq(dpA), 3)) + ") / (1 + " + dmCm(STRING(dpN - 1, 2, 0)) + CHAR(215) + dmCm(dmThS(dmTh)) + ") = " + dmCm(dmF(dpQ, 4)), G1, 10, dmPcY + 50, 1, dmBLUE, 304);
+-      TEXTOUT_P("plain p = " + dmCm(dmF(dmFq(dpA), 3)) + " becomes " + dmCm(dmF(dpQ, 3)) + dmCm((" with " + CHAR(952))), G1, 10, dmPcY + 61, 1, dmMAG, 300);
++      TEXTOUT_P("(" + dmCm(STRING(dpNa, 2, 0)) + CHAR(215) + dmCm(dmThS(dmTh)) + " + " + dmCm(dmThS(1 - dmTh)) + CHAR(215) + dmPF(dmFq(dpA)) + ") / (1 + " + dmCm(STRING(dpN - 1, 2, 0)) + CHAR(215) + dmCm(dmThS(dmTh)) + ") = " + IFTE(dpQ < 0.01, dmSig(dpQ, 4), dmF(dpQ, 4)), G1, 10, dmPcY + 50, 1, dmBLUE, 304);
++      TEXTOUT_P("plain p = " + dmPF(dmFq(dpA)) + " becomes " + IFTE(dpQ < 0.01, dmSig(dpQ, 4), dmF(dpQ, 4)) + dmCm((" with " + CHAR(952))), G1, 10, dmPcY + 61, 1, dmMAG, 300);
+     END;
+ 
+@@ -2981,5 +3070,5 @@
+ BEGIN
+   LOCAL lfI, lfY, lfS, lfC, lfV, lfSt;
+-  LOCAL lfEx;
++  LOCAL lfEx, lfN;
+   DIMGROB_P(G1, 320, 240, #FFFFFFh);
+   // beta 3c: a shorter title ("ENFSI ladder, locus by locus" before) so
+@@ -3004,5 +3093,5 @@
+   TEXTOUT_P("log10", G1, 244, 22, 1, dmGRAY);
+   TEXTOUT_P("total", G1, 284, 22, 1, dmGRAY);
+-  lfEx := 0; lfV := 0;
++  lfEx := 0; lfV := 0; lfN := 0;
+   FOR lfI FROM 1 TO dmNL DO
+     lfY := 34 + (lfI - 1) * 11;
+@@ -3026,4 +3115,5 @@
+       // a magenta tick across the ladder at each total passed
+       IF lfSt == 1 THEN
++        lfN := lfN + 1;
+         lfY := dmLadY(dmCuV(lfI), 22, 180);
+         LINE_P(G1, 93, lfY, 111, lfY, dmMAG);
+@@ -3044,6 +3134,7 @@
+       lfS := "after locus " + dmCm(STRING(lfStep, 2, 0)) + ": LR = " + dmCm(dmBig(10^lfV)) + " (log10 " + dmCm(dmF(lfV, 3)) + ")";
+     END;
++    IF lfStep > 0 AND lfN == 0 THEN lfS := "after locus " + STRING(lfStep, 2, 0) + ": no locus with an LR that counts"; END;
+     TEXTOUT_P(dmCm(lfS), G1, 6, 184, 1, dmMAG, 308);
+-    TEXTOUT_P(dmVerbal(10^lfV), G1, 6, 195, 1, dmGRN, 308);
++    IF lfStep == 0 OR lfN > 0 THEN TEXTOUT_P(dmVerbal(10^lfV), G1, 6, 195, 1, dmGRN, 308); END;
+   END;
+   IF lfAnim == 1 THEN
+@@ -3127,5 +3218,11 @@
+     TEXTOUT_P("so the posterior is 0", G1, 84, 51, 1, dmRED, 230);
+     TEXTOUT_P("whatever the prior.", G1, 84, 62, 1, dmRED, 230);
+-  ELSE
++  END;
++  IF dmExcl == 0 AND dmComb <= 0 THEN
++    TEXTOUT_P("No combined LR: every locus is", G1, 84, 40, 1, dmRED, 230);
++    TEXTOUT_P("dropped or has no LR.  Without one the", G1, 84, 51, 1, dmRED, 230);
++    TEXTOUT_P("prior odds stay as they are.", G1, 84, 62, 1, dmRED, 230);
++  END;
++  IF dmExcl == 0 AND dmComb > 0 THEN
+     dfLR := dmComb;
+     dfLp := -(dmPri - 1);                       // log10 prior odds, 1 : N
+@@ -3145,5 +3242,5 @@
+     RECT_P(G1, MIN(dfX0, dfX1), 45, MAX(dfX0, dfX1), 53, dmGRAY, dmGRID);
+     // 2. times the LR: the bar moves on by log10 LR
+-    dfS := CHAR(215) + " LR " + dmLRS(dfLR);
++    dfS := CHAR(215) + " LR " + dmSig(dfLR, 6);              // beta ver06: 6 digits, and 4 of the odds
+     IF dmNDrop > 0 THEN dfS := dfS + "  (" + dmCm(STRING(dmNL - dmNDrop, 2, 0)) + " of " + dmCm(STRING(dmNL, 2, 0)) + " loci)"; END;
+     TEXTOUT_P(dmCm(dfS), G1, 86, 58, 1, dmFOOT, 230);
+@@ -3151,5 +3248,5 @@
+     RECT_P(G1, MIN(dfX1, dfX2), 69, MAX(dfX1, dfX2), 77, dmFOOT, dmLBLU);
+     // 3. = posterior odds, from 0
+-    IF dfPo >= 1 THEN dfS := dmLRS(dfPo) + " : 1"; ELSE dfS := "1 : " + dmLRS(1 / dfPo); END;
++    IF dfPo >= 1 THEN dfS := dmSig(dfPo, 4) + " : 1"; ELSE dfS := "1 : " + dmSig(1 / dfPo, 4); END;
+     TEXTOUT_P("= posterior odds " + dmCm(dfS), G1, 86, 82, 1, dmMAG, 230);
+     RECT_P(G1, MIN(dfX0, dfX2), 93, MAX(dfX0, dfX2), 101, dmMAG, dmMAG);
+@@ -3287,4 +3384,5 @@
+     TEXTOUT_P("Teaching tool only: casework needs validated software and a", G1, 12, 168, 1, dmRED);
+     TEXTOUT_P("qualified analyst.", G1, 12, 181, 1, dmRED);
++    TEXTOUT_P("EXCLUDED means LR = 0, for any reason: see the locus page.", G1, 12, 192, 1, dmRED);
+     // beta 3c (B4): "weak" starts at 2, as in dmVerbal and dmBand (an LR
+     // from 1 to 2 is "about equal support"), the ENFSI 2015 scale
+@@ -3425,6 +3523,5 @@
+     {"Alleles seen:"},
+     {"DIFFERENT alleles in the mixed profile: 2 to 8"}) == 0 THEN RETURN; END;
+-  elM := IP(elM);
+-  IF elM < 2 OR elM > 8 THEN
++  IF elM < 2 OR elM > 8 OR elM <> IP(elM) THEN         // beta ver06: 2.7 was used as 2 without a word
+     MSGBOX("Enter a whole number from 2 to 8.");
+     RETURN;
+@@ -3438,6 +3535,6 @@
+   // with .1 to .3 for a microvariant (a caps probe named one 1,000,000)
+   FOR elI FROM 1 TO elM DO
+-    IF elL(elI) < 1 OR elL(elI) >= 100 THEN
+-      MSGBOX("An allele's name is its repeat number, from 1 to 99 (14.3 for a microvariant).");
++    IF elL(elI) < 1 OR elL(elI) > 99 OR elL(elI) <> ROUND(elL(elI), 1) THEN
++      MSGBOX("An allele's name is its repeat number, from 1 to 99, with one decimal at most (14.3 for a microvariant).  Nothing was stored.");
+       RETURN;
+     END;
+@@ -3457,6 +3554,6 @@
+   elSum := 0;
+   FOR elI FROM 1 TO elM DO
+-    IF elL(elI) <= 0 OR elL(elI) >= 1 THEN
+-      MSGBOX("Every frequency must be between 0 and 1.");
++    IF elL(elI) < 0.000001 OR elL(elI) >= 1 THEN
++      MSGBOX("Every frequency must be from 0.000001 to below 1 (0.1 for 10 %).  Nothing was stored.");
+       RETURN;
+     END;
+@@ -3464,5 +3561,5 @@
+   END;
+   IF elSum > 1.000001 THEN
+-    MSGBOX("These frequencies add to " + dmCm(dmF(elSum, 3)) + ".  Alleles in one population cannot total more than 1.");
++    MSGBOX("These frequencies add to " + dmPF(elSum) + ".  Alleles in one population cannot total more than 1.");
+     RETURN;
+   END;
+@@ -3498,5 +3595,5 @@
+     IF dmComb > 0 AND dmExcl == 0 THEN mnT := mnT + "  LR " + dmCm(dmBig(dmComb)); END;
+     IF dmExcl > 0 OR dmNDrop > 0 THEN
+-      IF dmExcl > 0 THEN mnT := "EXCLUDED at locus " + STRING(dmExcl, 2, 0); ELSE mnT := "LR " + dmCm(dmBig(dmComb)); END;
++      IF dmExcl > 0 THEN mnT := "EXCLUDED at locus " + STRING(dmExcl, 2, 0); ELSE mnT := IFTE(dmComb > 0, "LR " + dmCm(dmBig(dmComb)), "No combined LR"); END;
+       mnT := mnT + " (";
+       IF dmNDrop > 0 THEN mnT := mnT + STRING(dmNL - dmNDrop, 2, 0) + " of "; END;
+@@ -3543,5 +3640,5 @@
+   // Home shows this line; nothing is left open on the screen
+   mnS := ", " + dmCm(STRING(dmNL, 2, 0)) + " loci";
+-  IF dmNDrop > 0 THEN mnS := mnS + " (" + dmCm(STRING(dmNDrop, 2, 0)) + " dropped)"; END;
++  IF dmNDrop > 0 THEN mnS := mnS + " (" + dmCm(STRING(dmNDrop, 2, 0)) + " not counted)"; END;
+   mnS := mnS + (", " + CHAR(952) + " = ") + dmCm(dmThS(dmTh));
+   IF dmExcl > 0 THEN
+@@ -3551,4 +3648,5 @@
+     RETURN "DNAMixLR: combined LR = " + dmCm(dmBig(dmComb)) + ", log10 = " + dmCm(dmF(LOG(dmComb), 3)) + mnS;
+   END;
++  IF dmNL > 0 THEN RETURN "DNAMixLR: no combined LR" + mnS; END;
+   RETURN "DNAMixLR: no loci";
+ END;

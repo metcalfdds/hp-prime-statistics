@@ -1,6 +1,14 @@
+#pragma mode( separator(.,;) integer(h32) )
 // FirstDigitLab_Claude -- test leading digits against Benford's Law
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   Nigrini's words for the MAD (close, acceptable, ... nonconformity) stand only beside 1,000
+//     numbers or more; with 110 honest numbers they said nonconformity 9 times in 10;
+//   powers, Fibonacci numbers and factorials follow a rule and are no random sample, so the
+//     page no longer calls their test valid;
+//   an opening page, a help page, and a sentence under the chart that says whether it fits;
+//   a list with something in it that is not a number is refused in words.
 // Version 1.02, 21 Dec 2026, Roger D. Metcalf and Claude: the screens say "probability"
 //   and "proportion" where they said "chance" and "share" (Roger, 21 Dec 2026).
 // Version 1.01, 20 Dec 2026, Roger D. Metcalf and Claude: renamed from BenfordLab_Claude
@@ -41,6 +49,9 @@
 //   FDG_Chi2    the chi-square statistic
 //   FDG_P       its p-value (df = 8)
 //   FDG_MAD     the mean absolute deviation from Benford's proportions
+
+// the names of the soft keys now on the screen
+LOCAL blKeys:={"","","","","",""};
 
 EXPORT FDG_N:=0;
 EXPORT FDG_Counts:={0,0,0,0,0,0,0,0,0};
@@ -99,6 +110,7 @@ END;
 // BLPTxt: "p = 0.3699", "p < 0.0001" or "p > 0.9999".
 BLPTxt(pVal)
 BEGIN
+  IF ROUND(pVal,4)==0.05 THEN RETURN "p = "+BLFmtD(pVal,6); END;   // to tell it from 0.05
   IF pVal<0.0001 OR pVal>0.9999 THEN RETURN "p "+BLFmtP(pVal); END;
   RETURN "p = "+BLFmtP(pVal);
 END;
@@ -130,46 +142,110 @@ BEGIN
   TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
 END;
 
-// BLBar: draws six touch keys along the bottom of the screen.
-// keyNames is a list of six strings; an empty string leaves a key blank.
+// BLBar: the six soft keys.  keyNames is a list of six names; an empty
+// name leaves a key blank.
 BLBar(keyNames)
 BEGIN
-  LOCAL kk, xLeft, padX, barTag;
-  barTag:=0.1020261218;
-  padX:=4+IP(barTag);
-  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
-  FOR kk FROM 1 TO 6 DO
-    xLeft:=(kk-1)*53;
-    IF keyNames(kk)<>"" THEN
-      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
-      TEXTOUT_P(keyNames(kk),xLeft+padX,224,1,RGB(0,0,0));
-    END;
-  END;
+  blKeys:=keyNames;
+  DRAWMENU(keyNames);
 END;
 
-// BLWait: waits for a tap or a key press.
-// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
-// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112).
+// BLWait: waits for a tap on a named soft key, or for a key that means
+// something: Esc, Enter, the arrows, minus, or plus.  Any other key or tap is
+// ignored, so a stray one changes nothing.  Returns 1 to 6 for the soft keys,
+// or 100 + key number (Esc 104, Enter 130, Up 102, Left 107, Right 108,
+// Down 112, minus 145, plus 150).
 BLWait()
 BEGIN
-  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  LOCAL kc, mseL, tapPt, slotN, got, held;
+  LOCAL stopAt;
+  // empty any key left over from a menu, a form or a long job (one second at most)
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+  // a finger already on the screen does not count until it has been lifted
+  held:=1;
   got:=0;
-  // first wait until any finger still on the screen is lifted
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   WHILE got==0 DO
     kc:=GETKEY;
-    IF kc>=0 THEN got:=100+kc; END;
+    IF kc>=0 THEN
+      IF POS({2,4,7,8,12,30,45,50},kc)>0 THEN got:=100+kc; END;
+    END;
     mseL:=MOUSE;
     tapPt:=mseL(1);
-    IF SIZE(tapPt)>0 THEN
-      tapX:=tapPt(1);
-      tapY:=tapPt(2);
-      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    IF SIZE(tapPt)==0 THEN
+      held:=0;
+    ELSE
+      IF held==0 AND SIZE(tapPt)>1 THEN
+        held:=1;
+        IF tapPt(2)>=218 THEN
+          slotN:=MAX(1,MIN(6,IP(tapPt(1)/53.3)+1));
+          IF blKeys(slotN)<>"" THEN got:=slotN; END;
+        END;
+      END;
     END;
   END;
   RETURN got;
+END;
+
+// BLHello: the opening page. It says what the Lab is for and what to do first.
+BLHello()
+BEGIN
+  LOCAL act;
+  BLTitle("FirstDigitLab: Benford's Law");
+  TEXTOUT_P("Look at the first digit of many real numbers: prices,",10,30,1,RGB(0,0,0));
+  TEXTOUT_P("populations, areas.  Is each digit 1 to 9 equally common?",10,44,1,RGB(0,0,0));
+  TEXTOUT_P("No.  1 comes first about 30% of the time, and 9 less than",10,66,1,RGB(26,61,110));
+  TEXTOUT_P("5%.  This is Benford's Law.",10,80,1,RGB(26,61,110));
+  TEXTOUT_P("People who make numbers up do not know this, so auditors",10,102,1,RGB(0,0,0));
+  TEXTOUT_P("use the law to decide where to look closer.  A misfit is",10,116,1,RGB(0,0,0));
+  TEXTOUT_P("a reason to look.  It is not proof of fraud.",10,130,1,RGB(0,0,0));
+  TEXTOUT_P("What to do: tap Start, then pick Powers of a Number.",10,156,1,RGB(190,0,0));
+  TEXTOUT_P("On the results, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
+  TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
+  TEXTOUT_P("FirstDigitLab version 1.03, December 2026",10,205,1,RGB(120,120,120));
+  BLBar({"","","","","","Start"});
+  act:=BLWait();
+END;
+
+// BLGuide: the help page of one screen, one tap away from it (the Help key).
+BLGuide(pgNo)
+BEGIN
+  LOCAL pagesL, oneP, kk, act;
+  pagesL:={
+   {"The Results",
+    "Chart: blue bars show how often each digit came first. The",
+    "red line shows Benford's Law. Bars near the line: a fit.",
+    "Table: the same in numbers, and each digit's part of",
+    "chi-square.",
+    "",
+    "Test: H0 says that the digits follow Benford's Law. Chi-square",
+    "adds up the misfit; 9 digits give df = 8. The p-value is the",
+    "probability of a misfit this large or larger if H0 is true.",
+    "Below 0.05 we reject H0.",
+    "MAD (mean absolute deviation): the average distance between",
+    "bar and line. Nigrini's words for it need 1,000 numbers or",
+    "more: with fewer, honest numbers often miss his limits."},
+   {"Limits and Rules",
+    "Every expected count should be at least 5 for the test. Digit",
+    "9 has the smallest, 4.6%, so use 110 numbers or more.",
+    "Powers, Fibonacci numbers and factorials follow a rule. They",
+    "are no random sample, so read their p as a measure of how",
+    "close the fit is, and not as a test.",
+    "",
+    "Up to 2,000 terms, so that the wait stays short. Your own",
+    "list can hold up to 10,000 numbers. Zeros have no first",
+    "digit and are left out; a minus sign does not count.",
+    "",
+    "Two or more powers of 10 between smallest and largest: the",
+    "law can fit. A narrow range, such as adult heights: it cannot."}
+  };
+  oneP:=pagesL(pgNo);
+  BLTitle("Help: "+oneP(1));
+  FOR kk FROM 2 TO SIZE(oneP) DO
+    TEXTOUT_P(oneP(kk),6,24+(kk-2)*16,1,RGB(0,0,0));
+  END;
+  BLBar({"","","","","","Back"});
+  act:=BLWait();
 END;
 
 // BLBusy: a "Working" screen while digits are counted.
@@ -182,12 +258,16 @@ END;
 // ---------------------------------------------------------------
 // BLShow: the results screen shared by every source.
 // countsL holds the counts for digits 1 to 9.
-// noteTxt is one short line about where the numbers came from.
-BLShow(countsL, titleTxt, noteTxt)
+// noteTxt is one short line about where the numbers came from; ruleOn is 1 for
+// numbers made by a rule (powers, Fibonacci numbers, factorials), 0 for a sample.
+BLShow(countsL, titleTxt, noteTxt, ruleOn)
 BEGIN
-  LOCAL nTot, kk, expC, obsP, expP, chiV, pVal, madV;
-  LOCAL critV, contL, viewNo, act, topP, xa, ya;
-  LOCAL yb, xPrev, yPrev, madTxt, decTxt, rowY, smallE;
+  LOCAL nTot, kk, expC, obsP, chiV, pVal;
+  LOCAL madV;
+  LOCAL critV, contL, viewNo, act, topP, xa;
+  LOCAL ya;
+  LOCAL yb, xPrev, yPrev, madTxt, decTxt, rowY;
+  LOCAL smallE, madD, sayTxt;
   nTot:=0;
   FOR kk FROM 1 TO 9 DO nTot:=nTot+countsL(kk); END;
   IF nTot==0 THEN
@@ -222,8 +302,20 @@ BEGIN
       END;
     END;
   END;
+  // a MAD that rounds to a limit gets two more decimals, so that it can be told from it
+  madD:=IFTE(POS({0.006,0.012,0.015},ROUND(madV,4))>0,6,4);
+  // the words are Nigrini's for large sets: honest small sets miss them by random variation alone
+  IF nTot<1000 THEN madTxt:="too few numbers for the words"; END;
   // the smallest expected count belongs to digit 9
   smallE:=nTot*BLBenf(9);
+
+  // the sentence under the chart
+  IF pVal<0.05 THEN
+    sayTxt:=IFTE(ruleOn==1,"The bars do not follow the red line.","Farther from the red line than random variation explains.");
+  ELSE
+    sayTxt:=IFTE(ruleOn==1,"The bars follow the red line.","No farther from the red line than random variation explains.");
+  END;
+  IF smallE<5 THEN sayTxt:="Few numbers: random variation alone can be this large."; END;
 
   viewNo:=1;
   act:=0;
@@ -234,33 +326,34 @@ BEGIN
 
     IF viewNo==1 THEN
       // Chart: bars are observed proportions, red points are Benford's.
-      RECT_P(4,44,316,214,RGB(160,160,160),RGB(248,248,248));
-      // gridlines every 10%: y = 196 at 0, y = 56 at topP
+      RECT_P(4,44,316,201,RGB(160,160,160),RGB(248,248,248));
+      // gridlines every 10%: y = 185 at 0, y = 60 at topP
       FOR kk FROM 1 TO IP(topP*10) DO
-        ya:=IP(196-(kk/10)/topP*140);
+        ya:=IP(185-(kk/10)/topP*125);
         LINE_P(26,ya,312,ya,RGB(220,220,220));
         TEXTOUT_P(BLFmt(kk*10)+"%",6,ya-5,1,RGB(110,110,110));
       END;
-      LINE_P(26,196,312,196,RGB(120,120,120));
+      LINE_P(26,185,312,185,RGB(120,120,120));
       xPrev:=0; yPrev:=0;
       FOR kk FROM 1 TO 9 DO
         xa:=30+(kk-1)*31;
         obsP:=countsL(kk)/nTot;
-        ya:=IP(196-obsP/topP*140);
+        ya:=IP(185-obsP/topP*125);
         IF countsL(kk)>0 THEN
-          RECT_P(xa,ya,xa+22,196,RGB(0,50,150),RGB(90,140,220));
+          RECT_P(xa,ya,xa+22,185,RGB(0,50,150),RGB(90,140,220));
         END;
-        TEXTOUT_P(CHAR(48+kk),xa+8,199,1,RGB(0,0,0));
+        TEXTOUT_P(CHAR(48+kk),xa+8,188,1,RGB(0,0,0));
       END;
       // Benford's expected proportions, joined by a red line
       FOR kk FROM 1 TO 9 DO
         xa:=30+(kk-1)*31+11;
-        yb:=IP(196-BLBenf(kk)/topP*140);
+        yb:=IP(185-BLBenf(kk)/topP*125);
         IF kk>1 THEN LINE_P(xPrev,yPrev,xa,yb,RGB(200,0,0)); END;
         RECT_P(xa-2,yb-2,xa+2,yb+2,RGB(200,0,0),RGB(200,0,0));
         xPrev:=xa; yPrev:=yb;
       END;
-      TEXTOUT_P("Blue: observed   Red: Benford",150,48,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: your numbers   Red: Benford",130,48,1,RGB(60,60,60));
+      TEXTOUT_P(sayTxt,4,205,1,RGB(26,61,110));
     END;
 
     IF viewNo==2 THEN
@@ -278,34 +371,39 @@ BEGIN
         TEXTOUT_P(BLFmt(countsL(kk)),40,rowY,1,RGB(0,0,0));
         TEXTOUT_P(BLFmtD(100*countsL(kk)/nTot,1),88,rowY,1,RGB(0,50,150));
         TEXTOUT_P(BLFmtD(100*BLBenf(kk),1),140,rowY,1,RGB(190,0,0));
-        TEXTOUT_P(BLFmtD(expC,1),200,rowY,1,RGB(0,0,0));
+        TEXTOUT_P(BLFmtD(expC,IFTE(expC<1,4,IFTE(expC<10,3,2))),200,rowY,1,RGB(0,0,0));
         TEXTOUT_P(BLFmtD(contL(kk),2),262,rowY,1,RGB(0,0,0));
       END;
-      TEXTOUT_P("Contrib. = (Count - Exp)^2 / Exp. These add up to",4,196,1,RGB(60,60,60));
-      TEXTOUT_P("the chi-square statistic, "+BLFmtD(chiV,2)+".",4,207,1,RGB(60,60,60));
+      TEXTOUT_P("Contrib. = (Count - Exp)^2 / Exp.  Before rounding they",4,196,1,RGB(60,60,60));
+      TEXTOUT_P("add up to the chi-square statistic, "+BLFmtD(chiV,2)+".",4,207,1,RGB(60,60,60));
     END;
 
     IF viewNo==3 THEN
       // Test: the hypothesis test written out.
-      TEXTOUT_P("H0: the leading digits follow Benford's Law.",4,46,1,RGB(0,0,0));
+      TEXTOUT_P("H0: the first digits follow Benford's Law.  Ha: they do not.",4,46,1,RGB(0,0,0));
       TEXTOUT_P("Chi-square = "+BLFmtD(chiV,3)+"   df = 8",4,60,2,RGB(0,0,0));
       TEXTOUT_P(BLPTxt(pVal)+"   critical value (0.05) = "+BLFmtD(critV,2),4,76,1,RGB(0,0,0));
       IF pVal<0.05 THEN
-        decTxt:="p < 0.05: reject H0. The digits do not fit.";
+        decTxt:="p < 0.05: reject H0. They do not fit the law.";
       ELSE
         decTxt:="p >= 0.05: do not reject H0. No clear misfit.";
       END;
       TEXTOUT_P(decTxt,4,90,2,RGB(190,0,0));
-      TEXTOUT_P("MAD = "+BLFmtD(madV,4)+": "+madTxt,4,110,2,RGB(0,0,0));
-      TEXTOUT_P("(Nigrini: up to 0.006 close, 0.012 acceptable,",4,126,1,RGB(60,60,60));
-      TEXTOUT_P(" 0.015 marginal, above 0.015 nonconformity)",4,137,1,RGB(60,60,60));
+      TEXTOUT_P("MAD = "+BLFmtD(madV,madD)+": "+madTxt,4,110,2,RGB(0,0,0));
+      TEXTOUT_P("(Nigrini, 1,000 numbers or more: to 0.006 close, to 0.012",4,126,1,RGB(60,60,60));
+      TEXTOUT_P("acceptable, to 0.015 marginal, above it nonconformity)",4,137,1,RGB(60,60,60));
       IF smallE<5 THEN
         TEXTOUT_P("Caution: the expected count for 9 is "+BLFmtD(smallE,1)+".",4,154,1,RGB(190,0,0));
         TEXTOUT_P("The test needs every expected count >= 5,",4,165,1,RGB(190,0,0));
         TEXTOUT_P("so use at least 110 numbers.",4,176,1,RGB(190,0,0));
       ELSE
-        TEXTOUT_P("Every expected count is at least 5 (smallest",4,154,1,RGB(60,60,60));
-        TEXTOUT_P(BLFmtD(smallE,1)+", for 9), so the test is valid.",4,165,1,RGB(60,60,60));
+        TEXTOUT_P("Every expected count is at least 5 (the smallest is "+BLFmtD(smallE,1)+").",4,154,1,RGB(60,60,60));
+        IF ruleOn==1 THEN
+          TEXTOUT_P("But these numbers follow a rule and are no random",4,167,1,RGB(190,0,0));
+          TEXTOUT_P("sample: p only says how close the fit is.",4,178,1,RGB(190,0,0));
+        ELSE
+          TEXTOUT_P("The test also needs a random sample of numbers.",4,167,1,RGB(60,60,60));
+        END;
       END;
       IF pVal>0.99 AND smallE>=5 THEN
         TEXTOUT_P("p is near 1: the fit is closer than random",4,190,1,RGB(60,60,60));
@@ -318,9 +416,11 @@ BEGIN
       END;
     END;
 
-    BLBar({"Chart","Table","Test","","","Exit"});
+    BLBar({"Chart","Table","Test",IFTE(viewNo==3,"Limits",""),"Help","Menu"});
     act:=BLWait();
     IF act==104 THEN act:=6; END;
+    IF act==4 THEN BLGuide(2); END;
+    IF act==5 THEN BLGuide(1); END;
     IF act>=1 AND act<=3 THEN viewNo:=act; END;
     IF act==107 THEN viewNo:=MAX(1,viewNo-1); END;
     IF act==108 THEN viewNo:=MIN(3,viewNo+1); END;
@@ -334,14 +434,14 @@ END;
 // never overflow: multiply by b, then divide by 10 until below 10.
 BLPowers()
 BEGIN
-  LOCAL baseB, nTerms, okIn, countsL, mant, kk, dgt;
+  LOCAL baseB, nTerms, okIn, countsL, mant, kk;
+  LOCAL dgt;
   baseB:=2; nTerms:=1000;
-  okIn:=INPUT({baseB,nTerms},"Powers of a Number",{"Base: ","Terms: "},{"A whole number from 2 to 1,000","How many powers, 1 to 2,000"},{2,1000});
-  IF okIn==0 THEN RETURN 0; END;
-  IF baseB<>IP(baseB) OR nTerms<>IP(nTerms) OR baseB<2 OR baseB>1000 OR nTerms<1 OR nTerms>2000 THEN
-    MSGBOX("Use a whole-number base from 2 to 1,000 and 1 to 2,000 terms.");
-    RETURN 0;
-  END;
+  REPEAT
+    okIn:=INPUT({{baseB,[0]},{nTerms,[0]}},"Powers of a Number",{"Base: ","Terms: "},{"A whole number from 2 to 1,000","How many powers, 1 to 2,000"},{2,1000});
+    IF okIn==0 THEN RETURN 0; END;
+    IF baseB<>IP(baseB) OR nTerms<>IP(nTerms) OR baseB<2 OR baseB>1000 OR nTerms<1 OR nTerms>2000 THEN okIn:=2; MSGBOX("Use a whole-number base from 2 to 1,000, and a whole number of terms from 1 to 2,000."); END;
+  UNTIL okIn==1;
   BLBusy("FirstDigitLab_Claude: Powers",nTerms);
   countsL:=MAKELIST(0,kk,1,9,1);
   mant:=1;
@@ -351,7 +451,7 @@ BEGIN
     dgt:=MIN(9,MAX(1,IP(mant)));
     countsL(dgt):=countsL(dgt)+1;
   END;
-  BLShow(countsL,"FirstDigitLab_Claude: Powers","Powers "+BLFmt(baseB)+"^1 to "+BLFmt(baseB)+"^"+BLFmt(nTerms));
+  BLShow(countsL,"FirstDigitLab_Claude: Powers","Powers "+BLFmt(baseB)+"^1 to "+BLFmt(baseB)+"^"+BLFmt(nTerms),1);
   RETURN 0;
 END;
 
@@ -360,14 +460,14 @@ END;
 // which keeps their ratio and their leading digits.
 BLFib()
 BEGIN
-  LOCAL nTerms, okIn, countsL, fa, fb, fc, kk, dgt;
+  LOCAL nTerms, okIn, countsL, fa, fb, fc;
+  LOCAL kk, dgt;
   nTerms:=1000;
-  okIn:=INPUT(nTerms,"Fibonacci Numbers","Terms: ","How many Fibonacci numbers, 1 to 2,000",1000);
-  IF okIn==0 THEN RETURN 0; END;
-  IF nTerms<>IP(nTerms) OR nTerms<1 OR nTerms>2000 THEN
-    MSGBOX("Use a whole number of terms from 1 to 2,000.");
-    RETURN 0;
-  END;
+  REPEAT
+    okIn:=INPUT({{nTerms,[0]}},"Fibonacci Numbers",{"Terms: "},{"How many Fibonacci numbers, 1 to 2,000"},{1000});
+    IF okIn==0 THEN RETURN 0; END;
+    IF nTerms<>IP(nTerms) OR nTerms<1 OR nTerms>2000 THEN okIn:=2; MSGBOX("Use a whole number of terms from 1 to 2,000."); END;
+  UNTIL okIn==1;
   BLBusy("FirstDigitLab_Claude: Fibonacci",nTerms);
   countsL:=MAKELIST(0,kk,1,9,1);
   // F1 = 1 and F2 = 1 both lead with 1
@@ -380,7 +480,7 @@ BEGIN
     dgt:=BLLead(fb);
     countsL(dgt):=countsL(dgt)+1;
   END;
-  BLShow(countsL,"FirstDigitLab_Claude: Fibonacci","Fibonacci numbers F1 to F"+BLFmt(nTerms));
+  BLShow(countsL,"FirstDigitLab_Claude: Fibonacci","Fibonacci numbers F1 to F"+BLFmt(nTerms),1);
   RETURN 0;
 END;
 
@@ -389,12 +489,11 @@ BLFact()
 BEGIN
   LOCAL nTerms, okIn, countsL, mant, kk, dgt;
   nTerms:=1000;
-  okIn:=INPUT(nTerms,"Factorials","Terms: ","How many factorials, 1 to 2,000",1000);
-  IF okIn==0 THEN RETURN 0; END;
-  IF nTerms<>IP(nTerms) OR nTerms<1 OR nTerms>2000 THEN
-    MSGBOX("Use a whole number of terms from 1 to 2,000.");
-    RETURN 0;
-  END;
+  REPEAT
+    okIn:=INPUT({{nTerms,[0]}},"Factorials",{"Terms: "},{"How many factorials, 1 to 2,000"},{1000});
+    IF okIn==0 THEN RETURN 0; END;
+    IF nTerms<>IP(nTerms) OR nTerms<1 OR nTerms>2000 THEN okIn:=2; MSGBOX("Use a whole number of terms from 1 to 2,000."); END;
+  UNTIL okIn==1;
   BLBusy("FirstDigitLab_Claude: Factorials",nTerms);
   countsL:=MAKELIST(0,kk,1,9,1);
   mant:=1;
@@ -404,7 +503,7 @@ BEGIN
     dgt:=MIN(9,MAX(1,IP(mant)));
     countsL(dgt):=countsL(dgt)+1;
   END;
-  BLShow(countsL,"FirstDigitLab_Claude: Factorials","Factorials 1! to "+BLFmt(nTerms)+"!");
+  BLShow(countsL,"FirstDigitLab_Claude: Factorials","Factorials 1! to "+BLFmt(nTerms)+"!",1);
   RETURN 0;
 END;
 
@@ -413,7 +512,8 @@ END;
 // Zeros are skipped; negative values use their size.
 BLData()
 BEGIN
-  LOCAL pickL, dataL, srcTxt, countsL, kk, xVal, dgt;
+  LOCAL pickL, dataL, srcTxt, countsL, kk, xVal;
+  LOCAL dgt;
   LOCAL nZero, bigV, smallV, spanTxt, nUsed;
   pickL:=0;
   CHOOSE(pickL,"Which list holds your data?","L1","L2","L3","L4","L5","L6","L7","L8","L9","L0","D1 in Statistics 1Var");
@@ -436,6 +536,16 @@ BEGIN
     MSGBOX(srcTxt+" is empty. Enter your data in the List Editor first.");
     RETURN 0;
   END;
+  IF SIZE(dataL)>10000 THEN
+    MSGBOX(srcTxt+" holds more than 10,000 values. Use a shorter list.");
+    RETURN 0;
+  END;
+  FOR kk FROM 1 TO SIZE(dataL) DO
+    IF TYPE(dataL(kk))<>0 THEN
+      MSGBOX("Item "+BLFmt(kk)+" of "+srcTxt+" is not an ordinary number. The Lab needs a list of numbers only.");
+      RETURN 0;
+    END;
+  END;
   BLBusy("FirstDigitLab_Claude: Your Own Data",SIZE(dataL));
   countsL:=MAKELIST(0,kk,1,9,1);
   nZero:=0; bigV:=0; smallV:=0; nUsed:=0;
@@ -452,13 +562,13 @@ BEGIN
     END;
   END;
   IF nUsed>0 THEN
-    spanTxt:=srcTxt+": "+BLFmt(nUsed)+" values span "+BLFmtD(LOG(bigV/smallV),1)+" powers of 10";
+    spanTxt:=srcTxt+": "+BLFmt(nUsed)+IFTE(nUsed==1," value spans "," values span ")+BLFmtD(LOG(bigV)-LOG(smallV),1)+" powers of 10";
     IF nZero==1 THEN spanTxt:=spanTxt+", 1 zero skipped"; END;
     IF nZero>1 THEN spanTxt:=spanTxt+", "+BLFmt(nZero)+" zeros skipped"; END;
   ELSE
     spanTxt:="";
   END;
-  BLShow(countsL,"FirstDigitLab_Claude: Your Own Data",spanTxt);
+  BLShow(countsL,"FirstDigitLab_Claude: Your Own Data",spanTxt,0);
   RETURN 0;
 END;
 
@@ -471,17 +581,17 @@ END;
 //   equally. These do not follow Benford.
 BLSim()
 BEGIN
-  LOCAL pickS, nAmt, okIn, countsL, kk, amt, dgt, noteTxt;
+  LOCAL pickS, nAmt, okIn, countsL, kk, amt;
+  LOCAL dgt, noteTxt;
   pickS:=0;
   CHOOSE(pickS,"Which amounts?","Real-world style (log scale)","Made-up (even, $100 to $9,999)");
   IF pickS==0 THEN RETURN 0; END;
   nAmt:=500;
-  okIn:=INPUT(nAmt,"Honest vs. Made-Up Amounts","Amounts: ","How many invoice amounts, 1 to 2,000",500);
-  IF okIn==0 THEN RETURN 0; END;
-  IF nAmt<>IP(nAmt) OR nAmt<1 OR nAmt>2000 THEN
-    MSGBOX("Use a whole number of amounts from 1 to 2,000.");
-    RETURN 0;
-  END;
+  REPEAT
+    okIn:=INPUT({{nAmt,[0]}},"Honest vs. Made-Up Amounts",{"Amounts: "},{"How many invoice amounts, 1 to 2,000"},{500});
+    IF okIn==0 THEN RETURN 0; END;
+    IF nAmt<>IP(nAmt) OR nAmt<1 OR nAmt>2000 THEN okIn:=2; MSGBOX("Use a whole number of amounts from 1 to 2,000."); END;
+  UNTIL okIn==1;
   BLBusy("FirstDigitLab_Claude: Simulated Amounts",nAmt);
   countsL:=MAKELIST(0,kk,1,9,1);
   FOR kk FROM 1 TO nAmt DO
@@ -498,7 +608,7 @@ BEGIN
   ELSE
     noteTxt:="Simulated: "+BLFmt(nAmt)+" made-up amounts";
   END;
-  BLShow(countsL,"FirstDigitLab_Claude: Simulation",noteTxt);
+  BLShow(countsL,"FirstDigitLab_Claude: Simulation",noteTxt,0);
   RETURN 0;
 END;
 
@@ -554,7 +664,7 @@ BEGIN
     "proof of fraud. Honest data can misfit too,",
     "for example when a policy caps an amount.",
     "Mark Nigrini's MAD measures the size of the",
-    "misfit; above 0.015 is nonconformity."},
+    "misfit in large sets of numbers."},
    {"A Statistics Connection",
     "The chi-square goodness-of-fit test compares",
     "the observed counts with Benford's expected",
@@ -589,7 +699,7 @@ BEGIN
     FOR kk FROM 2 TO SIZE(oneP) DO
       TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
     END;
-    BLBar({"Back","Next","","","","Exit"});
+    BLBar({"Back","Next","","","","Menu"});
     act:=BLWait();
     IF act==104 THEN act:=6; END;
     IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
@@ -602,10 +712,12 @@ END;
 EXPORT FirstDigitLab_Claude()
 BEGIN
   LOCAL pickNo;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;   // the four Home settings the book uses, left on
+  BLHello();
   pickNo:=1;
   WHILE pickNo>0 DO
     pickNo:=0;
-    CHOOSE(pickNo,"FirstDigitLab: Benford's Law","Powers of a Number","Fibonacci Numbers","Factorials","Your Own Data (a list)","Honest vs. Made-Up Amounts","About Benford's Law","Exit");
+    CHOOSE(pickNo,"FirstDigitLab: Benford's Law","Powers of a Number","Fibonacci Numbers","Factorials","Your Own Data (a list)","Honest vs. Made-Up Amounts","About Benford's Law","Quit");
     IF pickNo==1 THEN BLPowers(); END;
     IF pickNo==2 THEN BLFib(); END;
     IF pickNo==3 THEN BLFact(); END;

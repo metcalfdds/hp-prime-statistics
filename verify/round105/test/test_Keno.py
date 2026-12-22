@@ -1,9 +1,9 @@
-"""test_Keno.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105."""
+"""test_Keno.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver03.)"""
 from kit_games import *
 import kit_games, random
 from fractions import Fraction as Fr
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('keManyRun',), **k)
-NEW = ROOT + 'extras/games/Keno_beta_ver02.txt'; OLD = old('extras/games/Keno_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Keno_beta_ver03.txt'; OLD = old('extras/games/Keno_beta_ver01.txt')
 p0 = fresh(NEW); p0.ns['f_KEINIT'](); PAY = p0.G['KEPAYS']
 pr = lambda k, c: Fr(math.comb(k, c) * math.comb(80 - k, 20 - c), math.comb(80, 20)) if c <= k else Fr(0)
 def netdist(k, g):

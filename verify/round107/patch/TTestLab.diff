@@ -1,0 +1,240 @@
+--- a/programs/TTestLab_beta_ver03.txt
++++ b/programs/TTestLab_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// TTESTLAB - beta ver03
++// TTESTLAB - beta ver04
+ // ============================================================
+ // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+@@ -19,4 +19,10 @@
+ //   beta 1c has run in the PC harness only so far.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A typed N of 10.5
++//   was cut to 10 without a word, and is refused now; a list of equal values with many decimals could give an
++//   SD of 0.000000000002 and a t of 400,000,000,000, and is told to have no t now; with alpha 0.0005, step 5
++//   gives the digits of a p below 0.001; a t or z past the end of the picture says "off the plot"; "Pooled or
++//   separate?" says that t crit and p differ with df; every refusal names the numbers that are allowed; help
++//   page 2 says how many decimals are shown.  No formula and no other number changed.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole program found. Help page 2 gave the
+ //   wrong rule for the printed table's row ("the next smaller"); the program takes the closest row, the lecture's
+@@ -514,4 +520,5 @@
+  LOCAL sd;
+  IF sv == 0 THEN RETURN "0"; END;
++ IF ABS(sv) >= 1E12 THEN RETURN STRING(sv,3,3); END;   // (beta ver04) no room for all the digits
+  sd := MIN(10, MAX(0, 3 - FLOOR(LOG(ABS(sv)))));
+  RETURN STRING(ROUND(sv,sd),2,sd);
+@@ -962,4 +969,7 @@
+  ttSSq := 0;
+  FOR pj FROM 1 TO ttNP DO ttSSq := ttSSq + (ttXD(pj)-ttMD)^2; END;
++ // (beta ver04) differences that are all equal: rounding in the 12th digit of
++ // the sum must not make an SD
++ IF MIN(ttXD) == MAX(ttXD) THEN ttSSq := 0; END;
+  ttSDv := (ttSSq/(ttNP-1))^.5;
+ END;
+@@ -1029,5 +1039,5 @@
+ LOCAL tt_NMsg()
+ BEGIN
+- RETURN "N can be at most 10,000. Choose Edit the numbers to change it.";
++ RETURN "N must be a whole number from 2 to 10,000. Choose Edit the numbers to change it.";
+ END;
+ 
+@@ -1045,4 +1055,5 @@
+  oq := 0;
+  FOR oj FROM 1 TO ttNO DO oq := oq + (ttXO(oj)-ttMO)^2; END;
++ IF MIN(ttXO) == MAX(ttXO) THEN oq := 0; END;      // (beta ver04) as in tt_Pairs
+  ttSO := (oq/(ttNO-1))^.5;
+ END;
+@@ -1067,12 +1078,13 @@
+   // mu0 is always typed.  Typed numbers keep to the fleet's ranges;
+   // scores from D1 were checked when the list was read.
+-  IF tt_Big(ttMU) THEN
+-   ttOK := 0; ttMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++  IF ttSRC == 2 AND ABS(ttMU) >= 1E12 THEN
++   ttOK := 0; ttMSG := "μ"+CHAR(8320)+" must be between -1,000,000,000,000 and 1,000,000,000,000. Choose Edit the numbers to change it."; RETURN 0;
+   END;
+   IF ttSRC == 1 THEN
+    IF tt_Big(ttMO) OR tt_Big(ttSO) OR tt_Big(ttNO) THEN
+-    ttOK := 0; ttMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    ttOK := 0; ttMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF ttNO > 10000 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
++   IF tt_Whole(ttNO,2,10000) == 0 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
++   IF ttSO == 0 THEN ttOK := 0; ttMSG := "An SD of 0 means that every score is the same, so there is no t. Type an SD from 0.00001 to 1,000."; RETURN 0; END;
+    IF ttSO > 0 AND ttSO < 0.00001 THEN ttOK := 0; ttMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF MAX(ABS(ttMO), ABS(ttMU)) > 10000 OR ttSO > 1000 THEN ttOK := 0; ttMSG := "The mean and μ"+CHAR(8320)+" must be from -10,000 to 10,000 and the SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+@@ -1082,5 +1094,5 @@
+   IF ttNO < 2 THEN ttOK := 0; ttMSG := "A one-sample t-test needs N of at least 2."; RETURN 0; END;
+   IF ttSRC == 2 THEN tt_One(); END;
+-  IF ttSO < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative."; RETURN 0; END;
++  IF ttSO < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative: type 0.00001 to 1,000."; RETURN 0; END;
+   IF ttSO == 0 THEN ttOK := 0; ttMSG := "The SD is 0: every score is the same, so there is no t."; RETURN 0; END;
+   ttSE := ttSO/ttNO^.5;
+@@ -1144,16 +1156,17 @@
+   IF ttTY == 3 THEN
+    IF tt_Big(ttMD) OR tt_Big(ttSDv) OR tt_Big(ttNP) THEN
+-    ttOK := 0; ttMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    ttOK := 0; ttMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF ttNP > 10000 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
++   IF tt_Whole(ttNP,2,10000) == 0 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
+    // Round 10: the fleet's limits for a typed mean and SD
+    // (beta ver03) and the lowest SD, the smallest that five decimals show
++   IF ttSDv == 0 THEN ttOK := 0; ttMSG := "An SD of 0 means that every pair differs by the same amount, so there is no t. Type an SD from 0.00001 to 1,000."; RETURN 0; END;
+    IF ttSDv > 0 AND ttSDv < 0.00001 THEN ttOK := 0; ttMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF ABS(ttMD) > 10000 OR ttSDv > 1000 THEN ttOK := 0; ttMSG := "The mean must be from -10,000 to 10,000 and the SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+   ELSE
+    IF tt_Big(ttM1) OR tt_Big(ttS1) OR tt_Big(ttN1) OR tt_Big(ttM2) OR tt_Big(ttS2) OR tt_Big(ttN2) THEN
+-    ttOK := 0; ttMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    ttOK := 0; ttMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF ttN1 > 10000 OR ttN2 > 10000 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
++   IF tt_Whole(ttN1,2,10000) == 0 OR tt_Whole(ttN2,2,10000) == 0 THEN ttOK := 0; ttMSG := tt_NMsg(); RETURN 0; END;
+    IF (ttS1 > 0 AND ttS1 < 0.00001) OR (ttS2 > 0 AND ttS2 < 0.00001) THEN ttOK := 0; ttMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF MAX(ABS(ttM1), ABS(ttM2)) > 10000 OR MAX(ttS1, ttS2) > 1000 THEN ttOK := 0; ttMSG := "A mean must be from -10,000 to 10,000 and an SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+@@ -1166,5 +1179,5 @@
+   IF ttNP < 2 THEN ttOK := 0; ttMSG := "A dependent-samples t-test needs at least 2 pairs."; RETURN 0; END;
+   IF ttSRC == 2 THEN tt_Pairs(); END;
+-  IF ttSDv < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative."; RETURN 0; END;
++  IF ttSDv < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative: type 0.00001 to 1,000."; RETURN 0; END;
+   IF ttSDv == 0 THEN ttOK := 0; ttMSG := "Every pair differs by the same amount (sD = 0): there is no t."; RETURN 0; END;
+   ttSE := ttSDv/ttNP^.5;
+@@ -1175,6 +1188,6 @@
+  ELSE
+   IF ttN1 < 2 OR ttN2 < 2 THEN ttOK := 0; ttMSG := "Each group needs N of at least 2."; RETURN 0; END;
+-  IF ttS1 < 0 OR ttS2 < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative."; RETURN 0; END;
+-  IF ttS1 == 0 AND ttS2 == 0 THEN ttOK := 0; ttMSG := "Both SDs are 0: every score is the same, so there is no t."; RETURN 0; END;
++  IF ttS1 < 0 OR ttS2 < 0 THEN ttOK := 0; ttMSG := "An SD cannot be negative: type 0, or 0.00001 to 1,000."; RETURN 0; END;
++  IF ttS1 == 0 AND ttS2 == 0 THEN ttOK := 0; ttMSG := "Both SDs are 0: every score is the same, so there is no t. At least one SD must be above 0."; RETURN 0; END;
+   cr := tt_Ind(ttTY);
+   ttSE := cr(1); ttT := cr(2); ttDF := cr(3); ttSP := cr(4);
+@@ -1335,4 +1348,5 @@
+   LINE_P(G1,ctx+1,cy0,ctx+1,cy1,ttMAG);
+   cs := tt_SL()+" obt = "+tt_Cm(tt_Fmt(ttT,2));
++  IF ABS(ttT) > cxr THEN cs := cs+" (off the plot)"; END;
+   cdec := MIN(ttPR-IP(6.5*DIM(cs)), MAX(ttPL, ctx-IP(2.75*DIM(cs))));
+   TEXTOUT_P(cs,G1,cdec,cy0-11,1,ttMAG);
+@@ -1554,5 +1568,7 @@
+    // the column's sum (the lecture's sigma sign is not on the verified
+    // glyph list, Lessons Learned s5, so the word)
+-   TEXTOUT_P("sum = "+tt_WV(sw,4),G1,214,112,1,ttBLK);
++   // (beta ver04) a long sum starts further left, so that it is not cut
++   sq := "sum = "+tt_WV(sw,4);
++   TEXTOUT_P(sq,G1,IFTE(DIM(sq) > 18,194,214),112,1,ttBLK);
+    TEXTOUT_P("sD = √(sum/(N-1)) = √("+tt_WV(sw,4)+"/"+tt_Cm(STRING(ttNP-1,1,0))+") = "+tt_WV(sw,5),G1,8,128,1,ttBLUE);
+   ELSE
+@@ -1569,8 +1585,25 @@
+ END;
+ 
++// (beta ver04) With alpha 0.0005, "p < 0.001" does not say on which side of
++// alpha p is: these are its digits, "= 0.0006540" or "< 0.0001".
++LOCAL tt_PDig()
++BEGIN
++ IF ttP < 0.0001 THEN RETURN " < 0.0001"; END;
++ RETURN " = "+tt_Cm(tt_Sig(ttP));
++END;
++
++// the line with them, under the decision
++LOCAL tt_PSide()
++BEGIN
++ IF ttAL < 0.001 AND ttP < 0.001 AND (ttTY >= 5 OR ttREJ == ttREJB) THEN
++  TEXTOUT_P("(p"+tt_PDig()+": "+tt_Cm(IFTE(ttP < ttAL,"below","above"))+" "+tt_AlS()+".)",G1,8,84,1,ttGRAY);
++ END;
++END;
++
+ // (beta ver03) "p = 0.05006.  " when p rounds to alpha at 3 decimals but is
+ // not alpha, else nothing: it goes before the note on the table's row
+ LOCAL tt_Near()
+ BEGIN
++ IF ttAL < 0.001 AND ttP < 0.001 THEN RETURN "p"+tt_PDig()+".  "; END;
+  IF ttAL >= 0.001 AND ROUND(ttP,3) == ROUND(ttAL,3) AND ttP <> ttAL THEN RETURN "p = "+tt_Cm(tt_Sig(ttP))+".  "; END;
+  RETURN "";
+@@ -1611,4 +1644,5 @@
+   END;
+  END;
++ tt_PSide();
+  TEXTOUT_P("Report "+tt_TDf()+" = "+tt_Cm(tt_Fmt(ttT,2))+", p"+tt_Rel(tt_Cm(tt_FmtP(ttP,3)))+", "+tt_TailS(),G1,8,97,1,ttMAG);
+  TEXTOUT_P("Cohen's d"+tt_DS()+tt_Cm(IFTE(ttTY == 3,"  ("+CHAR(57344)+"D / sD)","  (pooled s)")),G1,8,110,1,ttMAG);
+@@ -1752,4 +1786,5 @@
+    sok := 0;
+    IF sa >= 5 AND sb >= 5 THEN sok := 1; END;
++   IF ROUND(ttP0,5) <> ttP0 THEN TEXTOUT_P("(p"+CHAR(8320)+" is shown rounded; the products use all its decimals.)",G1,8,157,1,ttGRAY); END;
+   ELSE
+    TEXTOUT_P("each sample has at least 5 successes and 5 failures:",G1,8,81,1,ttBLK);
+@@ -1924,4 +1959,5 @@
+   END;
+  END;
++ tt_PSide();
+  TEXTOUT_P("Report "+tt_TDf()+" = "+tt_Cm(tt_Fmt(ttT,2))+", p"+tt_Rel(tt_Cm(tt_FmtP(ttP,3)))+", "+tt_TailS(),G1,8,97,1,ttMAG);
+  // the size of the difference: Cohen's d for a mean, the difference
+@@ -1994,8 +2030,8 @@
+  ELSE
+  IF ttN1 == ttN2 THEN
+-  TEXTOUT_P("N"+CHAR(8321)+" = N"+CHAR(8322)+": the same t either way; only df differs.",G1,8,ctl,1,ttBLK);
++  TEXTOUT_P("N"+CHAR(8321)+" = N"+CHAR(8322)+": the same t.  df differs, so t crit and p do too.",G1,8,ctl,1,ttBLK);
+  ELSE
+   IF ttS1 == ttS2 THEN
+-   TEXTOUT_P("s"+CHAR(8321)+" = s"+CHAR(8322)+": the same t either way; only df differs.",G1,8,ctl,1,ttBLK);
++   TEXTOUT_P("s"+CHAR(8321)+" = s"+CHAR(8322)+": the same t.  df differs, so t crit and p do too.",G1,8,ctl,1,ttBLK);
+   ELSE
+    cw := IFTE((ttN1 < ttN2 AND ttS1 > ttS2) OR (ttN2 < ttN1 AND ttS2 > ttS1),1,0);
+@@ -2172,4 +2208,5 @@
+  ms := 0;
+  FOR mi FROM 1 TO mn DO ms := ms + (ml(mi)-mm)^2; END;
++ IF MIN(ml) == MAX(ml) THEN ms := 0; END;          // (beta ver04) as in tt_Pairs
+  RETURN {mm, IFTE(mn > 1,(ms/(mn-1))^.5,0), mn};
+ END;
+@@ -2221,9 +2258,9 @@
+    da := ttMO; db := ttSO; dc := ttNO; dd := ttMU;
+    dok := INPUT({{da,[0]},{db,[0]},{dc,[0]},{dd,[0]}},"One sample",{"Mean:","SD:","N:","μ₀:"},
+-    {"The sample's mean, -10,000 to 10,000","SD (N - 1), 0.00001 to 1,000","Size, 2 to 10,000","The mean H0 claims, -10,000 to 10,000"});
++    {"The sample's mean, -10,000 to 10,000","SD (N - 1), 0.00001 to 1,000","Size, a whole number, 2 to 10,000","The mean H0 claims, -10,000 to 10,000"});
+    tt_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+    // a whole N, as the other forms take it
+-   ttMO := da; ttSO := db; ttNO := IP(dc); ttMU := dd;
++   ttMO := da; ttSO := db; ttNO := dc; ttMU := dd;
+    ttSRC := 1;
+    ttG1 := "Group 1"; ttG2 := "Group 2";
+@@ -2244,5 +2281,5 @@
+    // the scores are in D1; H0's mean is still to be typed
+    dd := ttMU;
+-   dok := INPUT({{dd,[0]}},"One sample: scores in D1",{"μ₀:"},{"The mean H0 claims for the population"});
++   dok := INPUT({{dd,[0]}},"One sample: scores in D1",{"μ₀:"},{"The mean H0 claims, below 1,000,000,000,000"});
+    tt_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+@@ -2305,9 +2342,8 @@
+    dok := INPUT({{ttM1,[0]},{ttS1,[0]},{ttN1,[0]},{ttM2,[0]},{ttS2,[0]},{ttN2,[0]}},"Two independent samples",
+     {"Mean 1:","SD 1:","N 1:","Mean 2:","SD 2:","N 2:"},
+-    {"Mean 1, -10,000 to 10,000","SD 1 (N - 1): 0, or 0.00001 to 1,000","Size 1, 2 to 10,000","Mean 2, -10,000 to 10,000","SD 2 (N - 1): 0, or 0.00001 to 1,000","Size 2, 2 to 10,000"});
++    {"Mean 1, -10,000 to 10,000","SD 1 (N - 1): 0, or 0.00001 to 1,000","Size 1, a whole number, 2 to 10,000","Mean 2, -10,000 to 10,000","SD 2 (N - 1): 0, or 0.00001 to 1,000","Size 2, a whole number, 2 to 10,000"});
+    tt_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+    // a whole N, as the pairs form takes it (review 7)
+-   ttN1 := IP(ttN1); ttN2 := IP(ttN2);
+    ttSRC := 1;
+    ttG1 := "Group 1"; ttG2 := "Group 2";
+@@ -2356,8 +2392,8 @@
+    dm := ttMD; dsd := ttSDv; dn := ttNP;
+    dok := INPUT({{dm,[0]},{dsd,[0]},{dn,[0]}},"Dependent samples",{"Mean xD:","SD sD:","N pairs:"},
+-    {"Mean of x1 - x2, -10,000 to 10,000","SD of the differences, 0.00001 to 1,000","Pairs, 2 to 10,000"});
++    {"Mean of x1 - x2, -10,000 to 10,000","SD of the differences, 0.00001 to 1,000","Pairs, a whole number, 2 to 10,000"});
+    tt_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+-   ttMD := dm; ttSDv := dsd; ttNP := IP(dn);
++   ttMD := dm; ttSDv := dsd; ttNP := dn;
+    ttSRC := 1;
+    ttG1 := "Group 1"; ttG2 := "Group 2";
+@@ -2463,5 +2499,5 @@
+  // TestChooser points students there): a check on TTestLab
+  TEXTOUT_P("t crit: the exact value for your df, and the printed table's value (a",G1,8,30,1,ttBLK);
+- TEXTOUT_P("df the table lacks uses the closest row: 73 uses 60, 100 uses 120)",G1,8,43,1,ttBLK);
++ TEXTOUT_P("df it lacks takes the closest row; a tie, the lower: 35 takes 30)",G1,8,43,1,ttBLK);
+  TEXTOUT_P("Steps 2 and 4 work each number from those shown above it, so",G1,8,59,1,ttBLK);
+  TEXTOUT_P("each step checks; rounding sooner can change t obt (example 1)",G1,8,72,1,ttBLK);
+@@ -2474,4 +2510,5 @@
+  TEXTOUT_P("Pooled for the pooled test).  Pairs:",G1,8,177,1,ttGRAY);
+  TEXTOUT_P("T-Test: 1 μ on the differences, with μ₀ = 0.",G1,8,190,1,ttGRAY);
++ TEXTOUT_P("Numbers show 5 decimals at most; the program uses all of them.",G1,8,206,1,ttBLK);
+  TEXTOUT_P("any key or tap = next page",G1,8,222,1,ttFOOT);
+  BLIT_P(G0,0,0,G1);

@@ -1,7 +1,7 @@
-"""test_BenfordLab.py: beta ver02 (from git) beside beta ver03, one check for each fault mended in round 105."""
+"""test_BenfordLab.py: beta ver02 (from git) beside beta ver03, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver04.)"""
 from kit_games import *
 import random
-NEW = ROOT + 'programs/BenfordLab_beta_ver03.txt'; OLD = old('programs/BenfordLab_beta_ver02.txt')
+NEW = ROOT + 'programs/BenfordLab_beta_ver04.txt'; OLD = old('programs/BenfordLab_beta_ver02.txt')
 # 1. Nigrini's words for sets that follow the law exactly
 def rate(path, n, kind, reps=2000):
     p = fresh(path); p.ns['f_BJINIT'](); r = random.Random(5); lo, m = (1, 9) if kind == 1 else (10, 90); bad = 0

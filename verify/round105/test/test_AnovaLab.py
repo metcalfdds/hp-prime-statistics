@@ -1,7 +1,7 @@
 """test_AnovaLab.py -- round 105: one check for each fault fixed in AnovaLab beta ver03, beside what beta ver02 did.
-The reference values are R's (pchisq, qchisq, pf, qf), for example 11*0.005^2/qchisq(c(.975,.025), 11)."""
+The reference values are R's (pchisq, qchisq, pf, qf), for example 11*0.005^2/qchisq(c(.975,.025), 11).  (Since round 107 the new file is beta ver04.)"""
 from play_beta import *
-O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver03'); t = T()
+O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver04'); t = T()
 A = [K(30), P(4)]                                                      # the opening page, then Variances
 one = lambda s, n, s0, c, alt: [P(1), F(s, n), F(s0, c), P(alt)]
 first = A + one(2, 12, 3, .95, 1)                                     # s = 2, n = 12, sigma0 = 3, two-sided
@@ -19,7 +19,7 @@ a, b = both(first + [SOFT(4), P(1), F(2, 12, 6, 12), F(.95), P(1), SOFT(3), P(1)
 t.ok('2 the same the other way: the two-sigma test stays', b.scr[0].startswith('Two σ') and line(b, 'p = 0.0010') and line(b, 'Typed (illustrative'), b.scr[:2])
 # 3. one-sided, the other direction: R p = 0.9995 and 1.0000
 a, b = both(first + [SOFT(4), P(1), F(2, 12, 6, 12), F(.95), P(3)])
-t.old(line(a, 'No evidence')); t.ok('3 two sigmas, H1: ratio > 1, p 0.9995', line(b, 'No evidence that σ₁²/σ₂² > 1.  (The CI is two-sided.)') and line(b, 'p = 0.9995') and line(b, '(0.0320, 0.3860)'), line(b, 'No evidence'))
+t.old(line(a, 'No evidence')); t.ok('3 two sigmas, H1: ratio > 1, p 0.9995', line(b, 'No evidence that σ₁²/σ₂² > 1.  (The CI is two-sided.)') and line(b, 'p = 0.9995') and line(b, '(0.03199, 0.3860)'), line(b, 'No evidence'))
 a, b = both(A + one(9, 12, 3, .95, 2))
 t.old(line(a, 'No evidence')); t.ok('3 one sigma, H1: sigma < 3, p 1.0000', line(b, 'No evidence that σ < 3.000.') and line(b, 'p = 1.0000'), line(b, 'No evidence'))
 b = play(N, first); t.ok('3 the two-sided sentence is as it was', line(b, 'No evidence against it (not proof it holds).'))

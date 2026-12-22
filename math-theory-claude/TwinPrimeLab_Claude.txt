@@ -2,6 +2,11 @@
 // TwinPrimeLab_Claude -- explore the twin prime conjecture
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.02, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   Number Grid said "1 twin pairs"; it says "1 twin pair" now.  Count vs Prediction shows
+//     the prediction with the digits that give the ratio (N = 10 read 2 / 4.8 = 0.414).
+//     Gaps says when two sizes tie for the most common.  The help says why N stops at
+//     100,000, that the gap from 2 to 3 is left out, and what the SD divides by.
 // Version 1.01, 21 Dec 2026, Roger D. Metcalf and Claude:
 //   an opening page, a help page for every screen, plain wording; the Number Grid's
 //     prediction corrected (13.5 pairs from 1 to 100, not 8.5); faster; number fields
@@ -243,7 +248,7 @@ BEGIN
   TEXTOUT_P("What to do: tap Start, then pick Twin Primes up to N.",10,156,1,RGB(190,0,0));
   TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
-  TEXTOUT_P("TwinPrimeLab version 1.01, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("TwinPrimeLab version 1.02, December 2026",10,205,1,RGB(120,120,120));
   TPBar({"","","","","","Start"});
   act:=TPWait();
 END;
@@ -255,8 +260,8 @@ BEGIN
   pagesL:={
    {"Twin Primes up to N",
     "What you see: every pair of primes that are 2 apart, up to",
-    "the number N. The first line counts them.",
-    "",
+    "the number N. The first line counts them. N stops at",
+    "100,000: a list has no room for many more primes.",
     "What to do:",
     "New: type a different N, from 10 to 100,000.",
     "Back and Next: turn the page. The left and right arrow",
@@ -283,15 +288,14 @@ BEGIN
     "What you see: a gap is how far it is from one prime to the",
     "next. Each bar counts the gaps of one size.",
     "A gap of 2 (red) is a twin pair.",
-    "",
+    "The gap 2 to 3 is left out: all the others are even.",
     "What to do: Hist shows the bars, Table shows the counts,",
     "and New changes N.",
-    "",
     "Words used: the mean is the average gap. The median is the",
     "middle gap. SD (standard deviation) says how spread out",
-    "the gaps are. A few long gaps pull the mean above the",
-    "median. The mean gap grows about as fast as LN(N), the",
-    "natural logarithm of N, which stands under the bars."},
+    "the gaps are (divisor: gaps - 1). A few long gaps pull",
+    "the mean above the median. The mean gap grows about like",
+    "LN(N), the natural logarithm of N, shown under the bars."},
    {"Number Grid",
     "What you see: 100 numbers in order, in ten lines of ten.",
     "Blue is a prime. Red is a twin prime. Gray is not a prime.",
@@ -505,7 +509,7 @@ BEGIN
     hlN:=hlL(nPts);
 
     TPTitle("TwinPrimeLab_Claude: Count vs Prediction");
-    TEXTOUT_P("Up to "+TPFmt(nMax)+": "+TPFmt(TP_Count)+" pairs found, about "+TPFmtD(hlN,1)+" predicted.",4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Up to "+TPFmt(nMax)+": "+TPFmt(TP_Count)+" pairs found, about "+TPFmtD(hlN,IFTE(hlN<100,3,IFTE(hlN<1000,2,1)))+" predicted.",4,20,1,RGB(0,0,0));
     TEXTOUT_P("Found / predicted = "+TPFmtD(TP_Count/hlN,3)+".  A ratio of 1 is a perfect match.",4,32,1,RGB(0,0,0));
     RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
     IF useRatio==0 THEN
@@ -574,19 +578,20 @@ BEGIN
   LOCAL sumSq, meanG;
   LOCAL sdG, medG, cumG, half1, half2, modeK, bigC, barW;
   LOCAL xa, ya;
-  LOCAL colX, rowY, pctTxt;
+  LOCAL colX, rowY, pctTxt, tieT;
   nMax:=TP_N;
   useTable:=0;
   act:=0;
   WHILE act<>6 DO
     TPEnsure(nMax);
     nB:=SIZE(TP_Gaps);
-    totG:=0; sumG:=0; sumSq:=0; bigC:=1; modeK:=1;
+    totG:=0; sumG:=0; sumSq:=0; bigC:=0; modeK:=1; tieT:="";
     FOR kk FROM 1 TO nB DO
       totG:=totG+TP_Gaps(kk);
       sumG:=sumG+TP_Gaps(kk)*2*kk;
       sumSq:=sumSq+TP_Gaps(kk)*4*kk*kk;
-      IF TP_Gaps(kk)>bigC THEN bigC:=TP_Gaps(kk); modeK:=kk; END;
+      IF TP_Gaps(kk)==bigC THEN tieT:=" and "+TPFmt(2*kk); END;
+      IF TP_Gaps(kk)>bigC THEN bigC:=TP_Gaps(kk); modeK:=kk; tieT:=""; END;
     END;
     meanG:=sumG/MAX(totG,1);
     IF totG>1 THEN sdG:=SQRT((sumSq-totG*meanG*meanG)/(totG-1)); ELSE sdG:=0; END;
@@ -620,7 +625,7 @@ BEGIN
           TEXTOUT_P(TPFmt(2*kk),xa,187,1,RGB(60,60,60));
         END;
       END;
-      TEXTOUT_P(TPFmt(TP_Gaps(1))+" twin pairs.  Most common gap: "+TPFmt(2*modeK)+" ("+TPFmt(bigC)+")",8,47,1,RGB(90,90,90));
+      TEXTOUT_P(TPFmt(TP_Gaps(1))+" twin pairs.  Most common gap: "+TPFmt(2*modeK)+tieT+" ("+TPFmt(bigC)+")",8,47,1,RGB(90,90,90));
       TEXTOUT_P("Across: gap size.  Up: how many gaps.  LN(N) = "+TPFmtD(LN(nMax),1),4,204,1,RGB(60,60,60));
     ELSE
       // table: gap size, count, percent; 3 columns of 12 rows
@@ -680,7 +685,7 @@ BEGIN
     expTw:=TPHL(gridS+99)-TPHL(gridS-1);
 
     TPTitle("TwinPrimeLab_Claude: Number Grid");
-    TEXTOUT_P(TPFmt(gridS)+" to "+TPFmt(gridS+99)+":  "+TPFmt(nPr)+" primes,  "+TPFmt(nTw)+" twin pairs",4,20,1,RGB(0,0,0));
+    TEXTOUT_P(TPFmt(gridS)+" to "+TPFmt(gridS+99)+":  "+TPFmt(nPr)+IFTE(nPr==1," prime,  "," primes,  ")+TPFmt(nTw)+IFTE(nTw==1," twin pair"," twin pairs"),4,20,1,RGB(0,0,0));
     TEXTOUT_P("A prediction made in 1923 gives about "+TPFmtD(expTw,1)+" pairs here.",4,32,1,RGB(90,90,90));
     FOR kk FROM 3 TO 102 DO
       vv:=gridS-3+kk;

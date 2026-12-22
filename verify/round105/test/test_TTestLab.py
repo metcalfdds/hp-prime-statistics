@@ -1,11 +1,11 @@
 """test_TTestLab.py -- round 105: TTestLab beta ver03 against beta ver02, one check for each fault that was fixed.
-test_TTestLabG.py runs the same checks on TTestLabG (tests() below)."""
+test_TTestLabG.py runs the same checks on TTestLabG (tests() below).  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 import math
 POOL = [P(1), P(1), SK(1), SK(1), SK(6), P(1)]; SEP = [P(1), P(1), SK(1), SK(2), SK(6), P(1)]
 TW = [P(1), P(3)]                                        # two-tailed, alpha 0.05
 def tests(nm, G):
-    V = old('programs/%s_beta_ver02.txt' % nm); N = new('programs/%s_beta_ver03.txt' % nm); up = ('tz' if G else 'tt').upper(); tg = up.lower()
+    V = old('programs/%s_beta_ver02.txt' % nm); N = new('programs/%s_beta_ver04.txt' % nm); up = ('tz' if G else 'tt').upper(); tg = up.lower()
     go = lambda f, ev, **k: S(f, ev, **k).go()
     print('1. "Pooled or separate?" with the form\'s own starting numbers')
     ev = POOL + [F()] + TW + [K(30), P(3), K(4)]
@@ -13,7 +13,7 @@ def tests(nm, G):
     O('mean 0, SD 1, N 10 twice', g(o)); T('"N1 = N2 and s1 = s2: the two tests are the same."', g(n) == ['N₁ = N₂ and s₁ = s₂: the two tests are the same.'], g(n))
     a = rr('t.test(c(-1,0,1,2),c(3,5,4,6),var.equal=TRUE)$parameter,t.test(c(-1,0,1,2),c(3,5,4,6))$parameter'); T('R: with N and s equal, pooled df = Welch df', abs(a[0] - a[1]) < 1e-9, a)
     for f in [(0, 1, 10, 0, 2, 10), (0, 1, 10, 0, 1, 12), (0, 3, 10, 0, 1, 12), (0, 1, 10, 0, 3, 12)]:
-        ev = POOL + [F(*f)] + TW + [K(30), P(3), K(4)]; q = lambda p: [t for t in p.pages[-2][1]]
+        ev = POOL + [F(*f)] + TW + [K(30), P(3), K(4)]; q = lambda p: [t for t in p.pages[-2][1] if 'the same t' not in t]      # that line has new words since the standard's tests
         T('the other cases read as before %s' % (f,), q(go(V, ev)) == q(go(N, ev)))
     print('2. 1,000 pairs, and a key that does nothing')
     r = random.Random(4); D = {'D1': [round(r.gauss(50, 10), 2) for _ in range(1000)], 'D2': [round(r.gauss(51, 10), 1) for _ in range(1000)]}
@@ -86,7 +86,7 @@ def tests(nm, G):
         ev = POOL + [F(10, 2, 61, 9.283, 2, 61)] + TW + [SK(5), K(4)]; o, n = go(V, ev), go(N, ev); a = rr('2*pt(-(10-9.283)/(2*sqrt(2/61)),120)')[0]; O('means 10 and 9.283, SDs 2, N 61', g(o)); T('and where the table agrees', '(p = %.5f: just above α = 0.050.)' % a in g(n) and not widths(n), '%s | R %.7f' % (g(n), a))
         ev = [P(1), P(2), P(1), F(1.28, 2.0, 12, 0)] + TW + [SK(5), K(4)]; T('the one-sample page as before', g(go(V, ev)) == g(go(N, ev)))
         print('9. the row of the printed table'); p = Prog(N); T('df 73, 38, 100: rows 60, 40, 120, the closest', [p.ns['f_TT_TABDF'](d) for d in (73, 38, 100)] == [60, 40, 120])
-        o, n = go(V, [P(6), K(20), K(20), K(20), P(0)]), go(N, [P(6), K(20), K(20), K(20), P(0)]); g = lambda p: [t for t in p.all() if 'the table lacks' in t]; O('help page 2', g(o)); T('the help says so', g(n) == ['df the table lacks uses the closest row: 73 uses 60, 100 uses 120)'] and not widths(n), g(n))
+        o, n = go(V, [P(6), K(20), K(20), K(20), P(0)]), go(N, [P(6), K(20), K(20), K(20), P(0)]); g = lambda p: [t for t in p.all() if 'the table lacks' in t or 'df it lacks' in t]; O('help page 2', g(o)); T('the help says so', g(n) == ['df it lacks takes the closest row; a tie, the lower: 35 takes 30)'] and not widths(n), g(n))
         T('R: t crit for df 100 and for the row 120', True, rr('qt(.975,100),qt(.975,120)'))
     print('10. everything else on the screens is as it was')
     bad = []; ok = 0
@@ -97,7 +97,7 @@ def tests(nm, G):
         elif ty == 3: b = [P(1), P(2), P(1), F(u(), s(), m(), u())]
         else: b = [P(1), P(4), F(r.randint(1, 50), 90, r.randint(1, 50), 80)]
         ev = b + [P(r.randint(1, 3)), P(r.randint(1, 6)), SK(1), SK(2), SK(3), SK(4), SK(5), K(4)]; o, n = go(V, ev), go(N, ev); assert o.err is None and n.err is None, (o.err, n.err)
-        cl = lambda p: [[t for t in q if t != 'Esc = quit' and 'just ' not in t and 'safe' not in t] for _, q, _ in p.pages]
+        cl = lambda p: [[t.replace(' (off the plot)', '') for t in q if t != 'Esc = quit' and 'just ' not in t and not t.startswith('(p ') and 'safe' not in t] for _, q, _ in p.pages]
         if cl(o) != cl(n) or o.ret != n.ret: bad.append((b, [x for x, y in zip(sum(cl(o), []), sum(cl(n), [])) if x != y][:2]))
     T('60 random problems, five steps each: the same lines and the same returned text', not bad, bad[:2] or n.ret)
     return V, N
