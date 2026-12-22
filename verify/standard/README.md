@@ -35,7 +35,7 @@ Every number, list and choice that a student can enter is tried with the unusual
 **Pass:** each fault that was found in the program has a saved test, run with the entries that showed it, and so do the unusual entries of point 1. All of them pass on the version in the table with one command:
 
     python3 verify/standard/run_all.py            all of them
-    python3 verify/standard/run_all.py BayesTree  one program
+    python3 verify/standard/run_all.py BayesTree  one program, or several names
 
 ## What the results do not say
 
@@ -48,6 +48,6 @@ Every number, list and choice that a student can enter is tried with the unusual
 - `results.json`: one entry for each program. It is the only place where a result is written.
 - `make_table.py`: writes `RESULTS.md` from it, so that the table and the web page cannot differ.
 - `run_all.py`: runs all saved tests.
-- `tests/`: the tests of the unusual entries.
+- `tests/`: the tests of the unusual entries, one file for each program, and the kits that they share (`kit_*.py`).
 
 "Not checked" stands wherever nothing was run for this standard. A score from another check, or a result of an earlier round, never counts as a pass.

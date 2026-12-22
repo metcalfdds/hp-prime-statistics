@@ -1,10 +1,14 @@
-"""test_BayesTree.py -- round 105: beta ver03 beside beta ver04, one check or more for each fault that was fixed.  Run: python3 test_BayesTree.py"""
+"""test_BayesTree.py -- round 105: beta ver03 beside beta ver04, one check or more for each fault that was fixed.  Run: python3 test_BayesTree.py  (Since round 107 the new file is beta ver05.)"""
 import subprocess, re
 from oldnew import *
 sys.path.insert(0, os.path.join(ROOT, 'tools')); import msgbox_fit_v1 as MF
-OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver04.txt'
+OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver05.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 E = K(30); X = K(4); CL = P('Close')
+# the four-point standard (22 Dec 2026) gave the LRs, the odds line and the break-even more digits and added notes on rounding; its own
+# test is verify/standard/tests/test_BayesTree.py.  same() compares everything else on a screen.
+NEWD = re.compile(r"LR[+−] = |.*× LR\+|shown rounded|Shown rounded|if prior <|below |Below |The counts are|are worked out|Counts are|Youden|NND|rounding and|diagnostic OR|PPV = \d+ / |1 − PPV = \d+ / |All of|table, wh|All are|expected \(")
+same = lambda l: [t for t in l if not NEWD.match(t)]
 tree = lambda z: [l for e, l in z.shots if e[0] in ('key', 'raw') and any(t.startswith('odds') or 'LR+' in t for t in l)]
 last = lambda z: tree(z)[-1]
 pick = lambda l, *k: [t for t in l if any(q in t for q in k)]
@@ -23,13 +27,13 @@ for c, w in zip([(8, 2, 0, 990), (1, 0, 0, 999), (1, 0, 5, 49994)], r):
     T.ok('old: PPV %.3f with no word; the counts give %.3f (R)' % (w[2], w[0]), o.err is None and not o.msgs and any('PPV = %.3f' % w[2] == t for t in a) and abs(w[0] - w[2]) > .05)
     T.ok('new: a box and a red line with the counts\' own PPV %.3f and NPV %.3f; the tree\'s number as before' % (w[0], w[1]), n.err is None and 'Your counts: PPV = %.3f, NPV = %.3f' % (w[0], w[1]) in b and 'Your counts: PPV = %.3f, NPV = %.3f.' % (w[0], w[1]) in n.msgs[0] and any('PPV = %.3f' % w[2] == t for t in b))
     T.ok('the box takes %d lines' % len(MF.box_lines(n.msgs[0])), len(MF.box_lines(n.msgs[0])) <= 5)
-o, n = both([P('Enter counts'), F(90, 10, 45, 855), X]); T.ok('counts inside the limits: no box, no red line, the same screen', not n.msgs and last(o) == last(n) and not pick(last(n), 'Your counts'))
+o, n = both([P('Enter counts'), F(90, 10, 45, 855), X]); T.ok('counts inside the limits: no box, no red line, the same screen', not n.msgs and same(last(o)) == same(last(n)) and not pick(last(n), 'Your counts'))
 n = S(NEW, [P('Enter counts'), F(8, 2, 0, 990), K(50), X]).go(); T.ok('the red line goes when a value is changed (+)', n.err is None and pick(tree(n)[0], 'Your counts') and not pick(last(n), 'Your counts') and pick(last(n), '⇆ = spec'))
 n = S(NEW, [P('Enter counts'), F(0, 5, 0, 95), X]).go(); print('  nobody positive:', n.err, n.msgs); T.ok('0 of 0 is "none"', 'PPV none, NPV = 0.950' in n.msgs[0])
 print('\n3. A typed 1 or 0')
 o, n = both([P('Enter values'), F(.1, 1, .95, 1000), X]); print('  old:', o.msgs, pick(last(o), '0.999')); print('  new:', n.msgs)
-T.ok('old silent, new says so; the same tree', not o.msgs and len(n.msgs) == 1 and last(o) == last(n) and len(MF.box_lines(n.msgs[0])) <= 5)
-o, n = both([P('Second test'), F(.9, 1), X]); T.ok('Second test: ' + str(n.msgs), not o.msgs and len(n.msgs) == 1 and last(o) == last(n) and len(MF.box_lines(n.msgs[0])) <= 5)
+T.ok('old silent, new says so; the same tree', not o.msgs and len(n.msgs) == 1 and same(last(o)) == same(last(n)) and len(MF.box_lines(n.msgs[0])) <= 5)
+o, n = both([P('Second test'), F(.9, 1), X]); T.ok('Second test: ' + str(n.msgs), not o.msgs and len(n.msgs) == 1 and same(last(o)) == same(last(n)) and len(MF.box_lines(n.msgs[0])) <= 5)
 n = S(NEW, [P('Enter values'), F(.02, .8, .9, 500), X]).go(); T.ok('values inside: no box', not n.msgs and n.err is None)
 print('\n4. Forensic labels, a prior above 0.1')
 dplus = RAW(0, 110, 55); branch = RAW(0, 100, 80); root = RAW(0, 20, 112); lift = RAW(2)
@@ -62,12 +66,12 @@ class V(S):
 o, n = V(OLD, [CL, X]).go(), V(NEW, [CL, X]).go(); print('  old: line through', crossed(o, OLD), ' new:', crossed(n, NEW)); T.ok('no branch line runs through 1 - sens, 1 - spec or spec', crossed(o, OLD) and not crossed(n, NEW))
 print('\n7. and 8. Plain words')
 o, n = both([CL, RAW(0, 230, 150), E, E, P('Diagnostics'), E, X])
-print('  new:', [t for t in n.find('seldom') + n.find('All of these') + n.find('table, whether')]); T.ok('both sentences', n.err is None and o.has('person, but many people.') and o.has('cell-proportion functions') and n.has('seldom wrong about one person, but it is used on') and n.has('All of these come from the four counts in the 2×2') and not n.has('cell-proportion'))
+print('  new:', [t for t in n.find('seldom') + n.find('All of these') + n.find('table, whether')]); T.ok('both sentences', n.err is None and o.has('person, but many people.') and o.has('cell-proportion functions') and n.has('seldom wrong about one person, but it is used on') and n.has("All of these come from the tree's four counts, before") and not n.has('cell-proportion'))
 print('\n9. The numbers of the tree are the same, old and new, over 60 settings')
 import random; rnd = random.Random(1); bad = 0
 for _ in range(60):
     ev = [P('Enter values'), F(rnd.choice([.0001, .001, .02, .1, .5, .9]), round(rnd.uniform(.01, .999), 3), round(rnd.uniform(.01, .999), 3), rnd.choice([100, 1000, 100000])), E, P('Diagnostics'), E, E, P('2×2'), E, X]
-    o, n = both(ev); sh = [[(e, [t for t in l if not t.startswith(('All of', 'table, wh', 'All are', 'expected ('))]) for e, l in z.shots] for z in (o, n)]
+    o, n = both(ev); sh = [[(e, same(l)) for e, l in z.shots] for z in (o, n)]
     bad += o.err is not None or n.err is not None or sh[0] != sh[1]
 T.ok('60 settings', bad == 0)
 T.end()

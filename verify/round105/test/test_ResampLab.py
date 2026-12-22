@@ -1,7 +1,7 @@
-"""test_ResampLab.py -- round 105: ResampLab beta ver03 against beta ver02, one check for each fault that was fixed."""
+"""test_ResampLab.py -- round 105: ResampLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver03.txt')
+V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver04.txt')
 class S(S):
     "the keys that a long count reads for Esc do not take the events of the session"
     hold = False
@@ -40,7 +40,7 @@ def swp(path):
     g['f_RS_PARA'] = para; g['f_RS_PGEND'] = lambda *a: 0; g['f_RS_INIT'](); p.b_MSGBOX = lambda *a: 1
     for pre in (1, 2, 3, 4, 6, 7):
         if pre == 7: p.H['D1'] = [round(z * 1.25 - 400.125, 3) for z in range(1000)]; p.H['D2'] = [z * 1.5 for z in range(1000)]; g['f_RS_MINE']()
-        else: p.d_choose = lambda *a, pre=pre: pre; p.G['RSPRE'] = pre; g['f_RS_PRESET'](*([pre] if 'ver03' in path else []))
+        else: p.d_choose = lambda *a, pre=pre: pre; p.G['RSPRE'] = pre; g['f_RS_PRESET'](*([pre] if 'ver02' not in path else []))
         for mode in ((1, 2) if pre in (4, 7) else (1,)):
             p.G['RSMODE'] = mode; p.G['RSST'] = 1
             if g['f_RS_START']() == 0: continue

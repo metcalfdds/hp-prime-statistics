@@ -18,6 +18,8 @@ import glob, html, json, os, re, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
+# The last commit that holds the text of every program in the Loader v3r (before round 105).
+LOADER_COMMIT = 'c0c778f5dff7885b16d20aa318718ab797e94436'
 
 def newest_loader():
     pages = glob.glob(os.path.join(ROOT, 'prime-loader', 'PrimeLoader_v*.html'))
@@ -200,8 +202,10 @@ def table(names):
     for k in names:
         p = P[k]
         seen.add(k)
-        r.append('    <tr><td class="n"><a href="%s/blob/main/programs/%s.txt">%s</a></td><td>%s</td><td class="v">%s</td></tr>\n'
-                 % (REPO, e(p['calc']), e(p['calc']), e(p['what']), e(p['version'])))
+        # main keeps only the newest version of a program. When the Loader still holds the one before it, link that very text at the commit that has it.
+        at = 'main' if os.path.exists(os.path.join(ROOT, 'programs', p['calc'] + '.txt')) else LOADER_COMMIT
+        r.append('    <tr><td class="n"><a href="%s/blob/%s/programs/%s.txt">%s</a></td><td>%s</td><td class="v">%s</td></tr>\n'
+                 % (REPO, at, e(p['calc']), e(p['calc']), e(p['what']), e(p['version'])))
     r.append('  </table>\n')
     return ''.join(r)
 

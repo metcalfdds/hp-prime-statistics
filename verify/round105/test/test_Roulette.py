@@ -1,15 +1,15 @@
-"""test_Roulette.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105."""
+"""test_Roulette.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver03.)"""
 from kit_games import *
 import kit_games, random
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('rwManyRun',), **k)
-NEW = ROOT + 'extras/games/Roulette_beta_ver02.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Roulette_beta_ver03.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
 def ahead(cover, n):
     w = 36 / cover; p = cover / 37; return sum(math.exp(math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * math.log(p) + (n - k) * math.log1p(-p)) for k in range(n + 1) if w * k > n)
 A = {(c, n): ahead(c, n) for c in (1, 18) for n in (10, 100, 1000, 10000)}
 def many(path, bk, bn, mp, ms, seed=1):
     p = fresh(path, seed); p.ns['f_RWINIT'](); p.busy = 1; p.G['RWBK'] = bk; p.G['RWBN'] = bn; p.G['RWMP'] = mp; p.G['RWMS'] = ms; p.ns['f_RWMANYRUN'](); p.ns['f_RWMANYDRAW'](); p.snap('x'); return p
 a, b = many(OLD, 8, 17, 200, 100), many(NEW, 8, 17, 200, 100)
-T.ok('probability of ending ahead (exact), one number: %s; red: %s, for 10, 100, 1,000 and 10,000 spins' % tuple(', '.join('%.3f' % A[c, n] for n in (10, 100, 1000, 10000)) for c in (1, 18)), shown(a)[-1], shown(b)[-1], A[1, 100] > A[1, 10] and 'thousands of spins' in shown(b)[-1])
+T.ok('probability of ending ahead (exact), one number: %s; red: %s, for 10, 100, 1,000 and 10,000 spins' % tuple(', '.join('%.3f' % A[c, n] for n in (10, 100, 1000, 10000)) for c in (1, 18)), shown(a)[-1], shown(b)[-1], A[1, 100] > A[1, 10] and 'takes longest' in shown(b)[-1])
 T.ok('  the numbers of the page are the same', '', [t for t in shown(b) if 'net' in t or 'Ahead' in t], [t for t in shown(a) if 'net' in t or 'Ahead' in t] == [t for t in shown(b) if 'net' in t or 'Ahead' in t])
 def ball(path, ev):
     p = run(path, [K(30)] + ev + [K(4)]); s = p.screens[-1][1]; return sum(1 for i in s if i[0] == 'R' and i[3] - i[1] == 6 and i[4] - i[2] == 6), [t[1] for t in visible(s) if t[3] == 102 and t[4] == 3]

@@ -1,0 +1,561 @@
+--- a/programs/EpiStats_beta_ver04.txt
++++ b/programs/EpiStats_beta_ver05.txt
+@@ -1,5 +1,5 @@
+ #pragma mode( separator(.,;) integer(h32) )
+ // ============================================================
+-// EPISTATS - beta ver04
++// EPISTATS - beta ver05
+ // ============================================================
+ // Author: Roger Metcalf, 2026.  Written with AI assistance
+@@ -29,4 +29,17 @@
+ //   harness (ppl_run_v3d).
+ //
++// beta ver05 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A stratum, or the
++//   crude table, without a ratio read "OR = 999.000" on the three stratified pages (one routine still gave the
++//   old code 999); it reads "undef".  An NNT that is a whole number could be rounded up to the next one (4 of
++//   12 against 2 of 12: 6.00, "round up: 7"), from the twelfth digit; it is worked from the counts.  With an
++//   empty row or column, chi-square, its p and phi are 0/0: they read "undef", not 0 and 1 (999 in Home).  A
++//   risk ratio or difference whose SE is 0 has no interval; it read "(100.0-100.0%)".  Kappa of 0.20, 0.40,
++//   0.60 and 0.80 has the word that help page 7 gives it.  A person-time such as 2.25 is shown as typed, and
++//   so is a confidence level such as 98.75%.  Said on the screen: the 0.5 added for a zero cell, the names of
++//   the kappa words, the 10 % and 1.5 rules, when no continuity correction is made, and the formulas of the
++//   sample sizes.  EpiStats2x2 from Home refuses a list and a count above 100,000.  A p too small for its
++//   decimals read 0.00000; it reads "< 0.00001".  Counts and ratios with many digits lost their last ones at
++//   the edge of their places; ends of an interval from 1,000,000 up are in scientific form.
++//   verify/standard/tests/test_EpiStats.py is the check.
+ // beta ver04 (22 Dec 2026): Round 105: FAULTS FOUND BY READING.  (1) 999 was both a number and the code for
+ //   "undefined": the table 27, 1, 1, 37, whose OR is 999, read "undef".  Inside the program the code is now esUD
+@@ -807,5 +820,5 @@
+         // v1.4: no numbers in the item strings -- the Prime numbers
+         // its CHOOSE items itself (1-9, then A, B, C).
+-        CHOOSE(choice, "EpiStats beta ver04 ═════",
++        CHOOSE(choice, "EpiStats beta ver05 ═════",
+             "2×2 Table Analysis",
+             "Risk Analysis (RR, OR, NNT)",
+@@ -849,4 +862,12 @@
+     HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
+     es_Init();
++    IF TYPE(eA) > 1 OR TYPE(eB) > 1 OR TYPE(eC) > 1 OR TYPE(eD) > 1 THEN
++        MSGBOX("EpiStats2x2(a, b, c, d): four whole numbers from 0 to 100,000.");
++        RETURN -1;
++    END;
++    IF MAX(MAX(eA, eB), MAX(eC, eD)) > 100000 THEN
++        MSGBOX("EpiStats2x2: a count can be at most 100,000.");
++        RETURN -1;
++    END;
+     IF eA < 0 OR eB < 0 OR eC < 0 OR eD < 0 THEN
+         MSGBOX("EpiStats2x2: every count must be 0 or more.");
+@@ -897,4 +918,6 @@
+     EP_OR_CMLE := es_HomeV(EP_OR_CMLE); EP_OR_CMLE_CI := es_HomeV(EP_OR_CMLE_CI);
+     EP_IRR := es_HomeV(EP_IRR);
++    EP_chisq := es_HomeV(EP_chisq); EP_chisq_p := es_HomeV(EP_chisq_p); EP_chisq_yates := es_HomeV(EP_chisq_yates);
++    EP_phi := es_HomeV(EP_phi); EP_cramersV := es_HomeV(EP_cramersV);
+     EP_OR_MH := es_HomeV(EP_OR_MH); EP_RR_MH := es_HomeV(EP_RR_MH); EP_IRR_MH := es_HomeV(EP_IRR_MH);
+ END;
+@@ -1066,9 +1089,10 @@
+ es_KapTxt(ktK)
+ BEGIN
++    // round 105: the classes of Landis and Koch as help page 7 gives them (0.00-0.20, 0.21-0.40 ...): kappa to 2 decimals
+     IF ktK < 0 THEN RETURN "Poor"; END;
+-    IF ktK < 0.2 THEN RETURN "Slight"; END;
+-    IF ktK < 0.4 THEN RETURN "Fair"; END;
+-    IF ktK < 0.6 THEN RETURN "Moderate"; END;
+-    IF ktK < 0.8 THEN RETURN "Substantial"; END;
++    IF ROUND(ktK, 2) <= 0.2 THEN RETURN "Slight"; END;
++    IF ROUND(ktK, 2) <= 0.4 THEN RETURN "Fair"; END;
++    IF ROUND(ktK, 2) <= 0.6 THEN RETURN "Moderate"; END;
++    IF ROUND(ktK, 2) <= 0.8 THEN RETURN "Substantial"; END;
+     RETURN "Almost Perfect";
+ END;
+@@ -1622,4 +1646,5 @@
+     LOCAL thr;
+     IF x == esUD THEN RETURN "undef"; END;       // beta ver04: esUD, not 999 (an OR can be 999)
++    IF ABS(x) >= 1E7 THEN RETURN STRING(x, 3, 2); END;            // round 105: 1.00E10; its 14 characters were cut
+     IF ABS(x) > 9999 THEN RETURN STRING(ROUND(x, 0), 2, 0); END;
+     thr := 10^(-dec);
+@@ -1662,5 +1687,5 @@
+         RETURN "(" + STRING(ROUND(cil(1)*100, 1), 2, 1) + "-" + STRING(ROUND(cil(2)*100, 1), 2, 1) + "%)";
+     ELSE
+-        RETURN "(" + STRING(ROUND(cil(1), 2), 2, 2) + "-" + STRING(ROUND(cil(2), 2), 2, 2) + ")";
++        RETURN "(" + es_Big(cil(1)) + "-" + es_Big(cil(2)) + ")";
+     END;
+ END;
+@@ -1796,5 +1821,57 @@
+     // here (the grid refuses a negative), so 0 < cnV < 0.1 is the case.
+     IF cnV > 0 AND cnV < 0.1 THEN RETURN es_SigTxt(cnV); END;
+-    RETURN STRING(cnV, 2, 1);
++    IF cnV >= 1000 THEN RETURN STRING(cnV, 2, 1); END;
++    RETURN STRING(ROUND(cnV, 3), 1, 0);          // round 105: 2.25 is 2.25, not 2.3
++END;
++
++// Round 107: one end of a ratio's interval: two decimals, from 1,000,000 the Prime's scientific form ("6.25E8").
++es_Big(bgV)
++BEGIN
++    IF bgV >= 1E6 THEN RETURN STRING(bgV, 3, 2); END;
++    RETURN STRING(ROUND(bgV, 2), 2, 2);
++END;
++
++// Round 107: a p-value as text: pdD decimals or more, and "< 0.00001" for one too small for them, the Prime's 0 included.
++es_PS(psV, psD)
++BEGIN
++    IF psV < 10^(-psD) THEN RETURN "< " + STRING(10^(-psD), 2, psD); END;
++    RETURN STRING(psV, 2, es_PD(psV, psD));
++END;
++
++// Round 107: how many decimals a p-value needs: pdD, or as many more (9 at the most) as show on which side of 0.05 it is.
++es_PD(pdV, pdD)
++BEGIN
++    LOCAL pdN;
++    pdN := pdD;
++    WHILE pdN < 9 AND pdV <> 0.05 AND ROUND(pdV, pdN) == 0.05 DO pdN := pdN + 1; END;
++    RETURN pdN;
++END;
++
++// Round 107: a confidence level from alpha: "95.0%", or with the decimals it needs ("98.75%").
++es_ConfT(cfAl)
++BEGIN
++    LOCAL cfV;
++    cfV := ROUND(100 * (1 - cfAl), 4);
++    IF cfV == ROUND(cfV, 1) THEN RETURN STRING(cfV, 2, 1) + "%"; END;
++    RETURN STRING(cfV, 1, 0) + "%";
++END;
++
++// Round 107: the 95% CI of the last table's OR (ciW 1), RR (2) or RD (3) as text.  ciF = 1: for a line "95% CI: ...", which
++// says why there is none.  With a zero cell the OR's interval is Woolf's with 0.5 added to every cell, and it says so; a Wald
++// interval whose SE is 0 (each risk 0 or 1) would have no width, so it is not given.
++es_CIT(ciW, ciF)
++BEGIN
++    LOCAL ciV, ciS;
++    ciV := EP_OR_CI; ciS := "";
++    IF ciW == 2 THEN ciV := EP_RR_CI; END;
++    IF ciW == 3 THEN ciV := EP_RD_CI; END;
++    IF ciW == 3 AND EP_RD == esUD THEN RETURN IFTE(ciF == 1, "none (an empty row)", ""); END;
++    IF ciW > 1 AND ciV(1) == ciV(2) THEN RETURN IFTE(ciF == 1, "none (each risk is 0 or 1, so SE = 0)", "no CI (SE = 0)"); END;
++    ciS := es_Cm(es_FmtCI(ciV, IFTE(ciW == 3, 1, 0)));
++    IF DIM(ciS) == 0 THEN RETURN IFTE(ciF == 1, "none (a zero count)", ""); END;
++    IF ciW == 1 AND EP_table(1) * EP_table(2) * EP_table(3) * EP_table(4) == 0 THEN
++        ciS := ciS + IFTE(ciF == 1, " (0.5 added to every cell: one is 0)", " +0.5");
++    END;
++    RETURN ciS;
+ END;
+ 
+@@ -1959,5 +2036,5 @@
+     IF avOK == 0 THEN RETURN 0; END;
+     IF avA < 0 OR avB < 0 OR avC < 0 OR avD < 0 THEN
+-        MSGBOX("Error: All values must be ≥ 0");
++        MSGBOX("Every value must be from 0 to 100,000.");
+         RETURN 0;
+     END;
+@@ -2166,5 +2243,5 @@
+             IF gdOK == 1 THEN
+                 IF gdV < 0 THEN
+-                    MSGBOX("A count cannot be negative.");
++                    MSGBOX("A value must be from 0 to 100,000.");
+                 ELSE
+                   // v1.7g: at most 9,999,999, as the four-value forms
+@@ -2325,5 +2402,5 @@
+                         apY := es_ALine("ln RR - and + 1.96 × SE: " + es_Cm(STRING(ROUND(apLo, 3), 2, 3)) + " to " + es_Cm(STRING(ROUND(apHi, 3), 2, 3)), apY, #000000h);
+                         apY := es_ALine("CI = exp(" + es_Cm(STRING(ROUND(apLo, 3), 2, 3)) + ") to exp(" + es_Cm(STRING(ROUND(apHi, 3), 2, 3)) + ")", apY, #000000h);
+-                        apY := es_ALine("   = " + es_Cm(STRING(ROUND(EXP(apLo), 2), 2, 2)) + " to " + es_Cm(STRING(ROUND(EXP(apHi), 2), 2, 2)), apY, esGRN);
++                        apY := es_ALine("   = " + es_Cm(STRING(ROUND(EXP(apLo), 2), 2, 2)) + " to " + es_Cm(STRING(ROUND(EXP(apHi), 2), 2, 2)) + IFTE(apSE == 0, ": SE = 0, so no real CI", ""), apY, esGRN);
+                     ELSE
+                         apY := es_ALine("a = 0, so RR = 0 and ln(0) does not exist:", apY, esRED);
+@@ -2365,4 +2442,5 @@
+                 IF apLo < -1 THEN apLo := -1; END;
+                 IF apHi > 1 THEN apHi := 1; END;
++                IF apSE == 0 THEN apS := ": SE = 0, so no real CI"; END;
+                 apY := es_ALine("CI as %: " + es_Cm(STRING(ROUND(100 * apLo, 1), 2, 1)) + " % to " + es_Cm(STRING(ROUND(100 * apHi, 1), 2, 1)) + " %" + apS, apY, esGRN);
+             ELSE
+@@ -2446,4 +2524,5 @@
+             moS := moRN(moR) + " (" + es_Cm(STRING(moRT(moR), 2, 0)) + ")";
+             IF DIM(moS) * 7 > moW THEN moS := moRN(moR); END;
++            IF DIM(moS) * 7 > moW THEN moS := ""; END;       // a very narrow bar: no name rather than half of one
+             TEXTOUT_P(moS, G1, moX + 2, moPB + 3, 1, #000000h, moW);
+         END;
+@@ -2563,6 +2642,6 @@
+         rpY := es_ALine("Risk if unexposed, c/(c+d) = " + rpS, rpY, #000000h);
+         // v1.7c: es_EqTxt -- "RR = Re/Ru < 0.001", never "= < 0.001"
+-        rpY := es_ALine(es_EqTxt("RR = Re/Ru", es_Cm(es_FmtNum(EP_RR, 3))) + "   " + es_Cm(es_FmtCI(EP_RR_CI, 0)), rpY, esGRN);
+-        rpY := es_ALine(es_EqTxt("OR = ad/bc", es_Cm(es_FmtNum(EP_OR, 3))) + "   " + es_Cm(es_FmtCI(EP_OR_CI, 0)), rpY, esGRN);
++        rpY := es_ALine(es_EqTxt("RR = Re/Ru", es_Cm(es_FmtNum(EP_RR, 3))) + "   " + es_CIT(2, 0), rpY, esGRN);
++        rpY := es_ALine(es_EqTxt("OR = ad/bc", es_Cm(es_FmtNum(EP_OR, 3))) + "   " + es_CIT(1, 0), rpY, esGRN);
+         // v1.7: the conditional MLE beside it, in the exact colour
+         // (orange); page 7 shows it and says why the two differ
+@@ -2570,5 +2649,5 @@
+         IF DIM(rpS) <= 37 THEN rpS := rpS + ": page 7"; END;
+         rpY := es_ALine(rpS, rpY, esORNG);
+-        rpY := es_ALine("RD = Re - Ru = " + es_Cm(es_FmtPct(EP_RD)) + "   " + es_Cm(es_FmtCI(EP_RD_CI, 1)), rpY, esGRN);
++        rpY := es_ALine("RD = Re - Ru = " + es_Cm(es_FmtPct(EP_RD)) + "   " + es_CIT(3, 0), rpY, esGRN);
+         // the attributable fractions, as module 2 defines them
+         rpS := "undef";
+@@ -2659,5 +2738,5 @@
+         rpY := es_ALine("Yule's Y (on √(ad), √(bc)) = " + rpS, rpY, #000000h);
+         rpY := es_ALine("Disagreement (error) rate (b+c)/N = " + es_Cm(es_FmtPct((rpB + rpC) / rpN)), rpY, #000000h);
+-        rpY := es_ALine("Same pairs rated twice: McNemar, not χ².", rpY, esGRAY);
++        rpY := es_ALine("Labels: Landis & Koch 1977.  Same pairs twice: not χ².", rpY, esGRAY);
+     END;
+     es_Foot("tap a tab = reading, " + CHAR(8592) + "/" + CHAR(8594) + " = page, Esc = menu");
+@@ -2922,5 +3001,5 @@
+   IF EP_OR <> esUD THEN cpS := es_Cm(es_SigTxt(EP_OR)); END;
+   // v1.7c: es_EqTxt -- "Sample OR = ad/bc < 0.000001", never "= <"
+-  TEXTOUT_P(es_EqTxt("Sample OR = ad/bc", cpS) + ", Woolf CI " + es_Cm(es_FmtCI(EP_OR_CI, 0)), G1, 6, 27, 1, #000000h, 308);
++  TEXTOUT_P(es_EqTxt(IFTE(DIM(cpS) > 9, "OR", "Sample OR = ad/bc"), cpS) + ", Woolf CI " + es_CIT(1, 0), G1, 6, 27, 1, #000000h, 308);
+   TEXTOUT_P("Conditional MLE OR = " + es_CORTxt(), G1, 6, 39, 1, esORNG, 308);
+   TEXTOUT_P("(exact CI; R's fisher.test and SciPy report it)", G1, 6, 51, 1, esGRAY, 308);
+@@ -3060,9 +3139,9 @@
+         chisq_p := 2 * NORMALD_CDF(0, 1, -(chisq^0.5));
+     ELSE
+-        chisq := 0;
++        chisq := esUD;                       // an empty row or column: 0/0
+         chisq_p := 1;
+     END;
+     EP_chisq := chisq;
+-    EP_chisq_p := chisq_p;
++    EP_chisq_p := IFTE(chisq == esUD, esUD, chisq_p);
+ 
+     IF p1 > 0 THEN
+@@ -3076,5 +3155,5 @@
+         chisq_yates_p := 2 * NORMALD_CDF(0, 1, -(chisq_yates^0.5));
+     ELSE
+-        chisq_yates := 0;
++        chisq_yates := esUD;
+         chisq_yates_p := 1;
+     END;
+@@ -3090,8 +3169,8 @@
+         phi := (a*d - b*c) / SQRT(p1);
+     ELSE
+-        phi := 0;
++        phi := esUD;
+     END;
+     EP_phi := phi;
+-    EP_cramersV := ABS(phi);
++    EP_cramersV := IFTE(phi == esUD, esUD, ABS(phi));
+ 
+     // For a 2x2 table, Pearson's r between the two binary variables IS phi --
+@@ -3313,5 +3392,5 @@
+     IF chisq_p < 0.05 THEN sig := " *"; ELSE sig := ""; END;
+     TEXTOUT_P("p-value:", G1, 30, y, 1, RGB(90,90,90));
+-    TEXTOUT_P(es_Cm(es_FmtNum(chisq_p, 5)) + sig, G1, 140, y, 1,
++    TEXTOUT_P(IFTE(chisq == esUD, "undef (a row or column is empty)", es_PS(chisq_p, 5)) + sig, G1, 140, y, 1,
+               IFTE(chisq_p < 0.05, RGB(255,0,0), RGB(0,0,0)));
+     y := y + 18;
+@@ -3322,5 +3401,5 @@
+     IF chisq_yates_p < 0.05 THEN sig := " *"; ELSE sig := ""; END;
+     TEXTOUT_P("p-value:", G1, 30, y, 1, RGB(90,90,90));
+-    TEXTOUT_P(es_Cm(es_FmtNum(chisq_yates_p, 5)) + sig, G1, 140, y, 1,
++    TEXTOUT_P(IFTE(chisq == esUD, "undef", es_PS(chisq_yates_p, 5)) + sig, G1, 140, y, 1,
+               IFTE(chisq_yates_p < 0.05, RGB(255,0,0), RGB(0,0,0)));
+     // v1.6: two pixels tighter from here down, to make room for the
+@@ -3332,5 +3411,5 @@
+         IF fisher_p < 0.05 THEN sig := " *"; ELSE sig := ""; END;
+         TEXTOUT_P("Two-sided exact p:", G1, 10, y, 2, RGB(0,0,0));
+-        TEXTOUT_P(es_Cm(es_FmtNum(fisher_p, 6)) + sig, G1, 180, y, 2,
++        TEXTOUT_P(es_PS(fisher_p, 6) + sig, G1, 180, y, 2,
+                   IFTE(fisher_p < 0.05, RGB(255,0,0), RGB(0,0,0)));
+         y := y + 15;
+@@ -3350,11 +3429,14 @@
+             TEXTOUT_P("* marks p < 0.05.  The tests disagree: a borderline result.", G1, 10, y, 1, RGB(255,0,0));
+         ELSE
+-            TEXTOUT_P("No p here is under 0.05: not significant at α = 0.05", G1, 10, y, 1, RGB(90,90,90));
++            TEXTOUT_P(IFTE(chisq == esUD, "A row or column is empty: nothing can be tested.", "No p here is under 0.05: not significant at α = 0.05"), G1, 10, y, 1, RGB(90,90,90));
+         END;
+     END;
+     y := y + 14;
+     TEXTOUT_P("N = " + es_Cm(STRING(N,1,0)), G1, 10, y, 2, RGB(0,0,0));
+-    IF N < 20 THEN
+-        TEXTOUT_P("(Small N: prefer Fisher's exact)", G1, 80, y, 1, RGB(90,90,90));
++    // round 105: the rule of help page 2, with its two sizes; the smallest expected count is (smaller row x smaller column)/N
++    IF chisq <> esUD AND fisher_p >= 0 THEN
++        IF N < 20 OR MIN(EP_table(1) + EP_table(2), EP_table(3) + EP_table(4)) * MIN(EP_table(1) + EP_table(3), EP_table(2) + EP_table(4)) / N < 5 THEN
++            TEXTOUT_P("N < 20 or an expected count < 5: use Fisher's", G1, 86, y + 2, 1, RGB(90,90,90), 230);
++        END;
+     END;
+     es_DrawFooter(1);
+@@ -3386,5 +3468,5 @@
+     TEXTOUT_P("(tap)", G1, 222, y + 2, 1, esORNG, 36);
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_OR_CI, 0)), G1, 30, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(1, 1), G1, 30, y, 1, RGB(90,90,90));
+     y := y + 14;
+     es_AddHit(2, 4, y - 2, 258, y + 25);
+@@ -3393,5 +3475,5 @@
+     TEXTOUT_P("(tap)", G1, 222, y + 2, 1, esORNG, 36);
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_RR_CI, 0)), G1, 30, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(2, 1), G1, 30, y, 1, RGB(90,90,90));
+     y := y + 14;
+     es_AddHit(3, 4, y - 2, 258, y + 25);
+@@ -3400,5 +3482,5 @@
+     TEXTOUT_P("(tap)", G1, 222, y + 2, 1, esORNG, 36);
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_RD_CI, 1)), G1, 30, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(3, 1), G1, 30, y, 1, RGB(90,90,90));
+     y := y + 16;
+     TEXTOUT_P("─── Correlation Measures ───", G1, 10, y, 2, RGB(0,60,200));
+@@ -3408,5 +3490,5 @@
+     y := y + 14;
+     TEXTOUT_P("Phi² (= r²):", G1, 10, y, 2, RGB(0,0,0));
+-    TEXTOUT_P(es_Cm(es_FmtNum(phi^2, 4)), G1, 170, y, 2, RGB(0,0,0));
++    TEXTOUT_P(es_Cm(es_FmtNum(IFTE(phi == esUD, esUD, phi^2), 4)), G1, 170, y, 2, RGB(0,0,0));
+     y := y + 14;
+     TEXTOUT_P("Pearson's r:", G1, 10, y, 2, RGB(0,0,0));
+@@ -3414,5 +3496,5 @@
+     y := y + 14;
+     TEXTOUT_P("Cramer's V:", G1, 10, y, 2, RGB(0,0,0));
+-    TEXTOUT_P(es_Cm(es_FmtNum(ABS(phi), 4)), G1, 170, y, 2, RGB(0,0,0));
++    TEXTOUT_P(es_Cm(es_FmtNum(IFTE(phi == esUD, esUD, ABS(phi)), 4)), G1, 170, y, 2, RGB(0,0,0));
+     y := y + 15;
+     TEXTOUT_P("OR or RR = 1 none, > 1 positive, < 1 protective", G1, 10, y, 1, RGB(90,90,90));
+@@ -3515,6 +3597,6 @@
+     END;
+ 
+-    IF RD <> 0 THEN
+-        NNT := 1 / ABS(RD);
++    IF RD <> 0 AND a*r2 <> c*r1 THEN
++        NNT := r1*r2 / ABS(a*r2 - c*r1);     // 1/|RD| from the counts: with a rounded RD, 6 was 6.00000000002, and 7 when rounded up
+         EP_NNT := NNT;
+         // v1.7d (E7): when |RD| is below 0.000001 the NNT is above
+@@ -3650,5 +3732,5 @@
+     TEXTOUT_P(es_Cm(es_FmtNum(RR, 3)), G1, 150, y, 2, RGB(0,140,60));
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_RR_CI, 0)), G1, 20, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(2, 1), G1, 20, y, 1, RGB(90,90,90));
+     y := y + 18;
+     TEXTOUT_P("─── Odds Ratio ───", G1, 10, y, 2, RGB(0,60,200));
+@@ -3658,5 +3740,5 @@
+     TEXTOUT_P(es_Cm(es_FmtNum(oddsR, 3)), G1, 180, y, 2, RGB(0,140,60));
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_OR_CI, 0)), G1, 20, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(1, 1), G1, 20, y, 1, RGB(90,90,90));
+     y := y + 18;
+     TEXTOUT_P("─── Risk Difference ───", G1, 10, y, 2, RGB(0,60,200));
+@@ -3665,5 +3747,5 @@
+     TEXTOUT_P(es_Cm(es_FmtPct(RD)), G1, 150, y, 2, IFTE(RD > 0, RGB(255,0,0), RGB(0,140,60)));
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_RD_CI, 1)), G1, 20, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(3, 1), G1, 20, y, 1, RGB(90,90,90));
+     y := y + 18;
+     TEXTOUT_P("─── Excess Relative Risk ───", G1, 10, y, 2, RGB(0,60,200));
+@@ -3740,5 +3822,5 @@
+     y := y + 20;
+     IF RD < 0 THEN
+-        TEXTOUT_P("(Negative RD suggests protective effect)", G1, 10, y, 1, RGB(0,140,60));
++        TEXTOUT_P("(RD below 0: the risk was lower in the exposed group)", G1, 10, y, 1, RGB(0,140,60));
+     END;
+     es_DrawFooter(1);
+@@ -3819,4 +3901,5 @@
+         TEXTOUT_P(es_Cm(es_FmtPct(rbP)), G1, rbX + 8, MAX(27, rbYh - 12), 1, esBLUE, 60);
+         TEXTOUT_P(rbNm, G1, rbX - 2, 153, 1, esBLUE, 66);
++        IF DIM(rbS) > 11 THEN rbS := "of " + es_Cm(STRING(IFTE(rbI == 1, rbN1, rbN0), 2, 0)); END;     // too wide for 60 pixels
+         TEXTOUT_P(rbS, G1, rbX + 4, 165, 1, esGRAY, 60);
+         IF rbI == 1 THEN rbYe := rbY; ELSE rbYu := rbY; END;
+@@ -3858,11 +3941,14 @@
+             IF MAX(rbRe, rbRu) >= 0.1 THEN
+                 rbL1 := "OR = " + es_Cm(STRING(ROUND(rbOR, 2), 2, 2)) + rbS + es_Cm(STRING(ROUND(rbRR, 2), 2, 2)) + " by " + es_Cm(STRING(ROUND(rbPc, 0), 2, 0)) + " % here";
+-                rbL2 := "because the outcome is common (" + rbRf + ").";
++                rbL2 := "because the outcome is common, 10 % or more (" + rbRf + ").";
+             ELSE
+                 rbL1 := "OR = " + es_Cm(STRING(ROUND(rbOR, 2), 2, 2)) + rbS + es_Cm(STRING(ROUND(rbRR, 2), 2, 2)) + " by only " + es_Cm(STRING(ROUND(rbPc, 0), 2, 0)) + " %:";
+-                rbL2 := "the outcome is rare here (Ru = " + es_Cm(STRING(ROUND(100 * rbRu, 1), 2, 1)) + " %).";
++                rbL2 := "the outcome is rare: both risks are under 10 % (Ru = " + es_Cm(STRING(ROUND(100 * rbRu, 1), 2, 1)) + " %).";
+             END;
+         END;
+     END;
++    IF rbRR <> esUD AND rbOR <> esUD THEN
++        IF rbOR >= 1E6 THEN rbL1 := "OR = " + es_FmtNum(rbOR, 2) + ", RR = " + es_Cm(es_FmtNum(rbRR, 2)) + ": the OR overstates the RR"; END;
++    END;
+     TEXTOUT_P(rbL1, G1, 6, 193, 1, #000000h, 308);
+     TEXTOUT_P(rbL2, G1, 6, 205, 1, #000000h, 308);
+@@ -4427,5 +4513,5 @@
+     EP_LRpos := esUD; EP_LRneg := esUD;
+     EP_OR := esUD; EP_OR_CI := {0, 0}; EP_RR := esUD;
+-    EP_chisq := 0; EP_chisq_p := 1;
++    EP_chisq := esUD; EP_chisq_p := esUD;
+ 
+     r1 := a + b;
+@@ -4688,15 +4774,9 @@
+     es_DrawHeader("AGREEMENT & RISK", "2/6");
+     y := 32;
+-    TEXTOUT_P("─── Agreement Measures ───", G1, 10, y, 2, RGB(0,60,200));
++    TEXTOUT_P("─── Agreement (Landis & Koch 1977) ───", G1, 10, y, 2, RGB(0,60,200));
+     y := y + 18;
+     TEXTOUT_P("Cohen's Kappa:", G1, 10, y, 2, RGB(0,0,0));
+     TEXTOUT_P(es_Cm(es_FmtNum(kappa, 3)), G1, 150, y, 2, RGB(0,140,60));
+-    IF kappa < 0 THEN kappaInterp := "Poor";
+-    ELSE IF kappa < 0.2 THEN kappaInterp := "Slight";
+-    ELSE IF kappa < 0.4 THEN kappaInterp := "Fair";
+-    ELSE IF kappa < 0.6 THEN kappaInterp := "Moderate";
+-    ELSE IF kappa < 0.8 THEN kappaInterp := "Substantial";
+-    ELSE kappaInterp := "Almost Perfect";
+-    END; END; END; END; END;
++    kappaInterp := es_KapTxt(kappa);
+     IF kappa == esUD THEN kappaInterp := "one answer only"; END;
+     TEXTOUT_P("(" + kappaInterp + ")", G1, 210, y, 1, RGB(90,90,90));
+@@ -4718,5 +4798,5 @@
+     TEXTOUT_P(es_Cm(es_FmtNum(oddsR, 2)), G1, 150, y, 2, RGB(0,140,60));
+     y := y + 14;
+-    TEXTOUT_P("95% CI: " + es_Cm(es_FmtCI(EP_OR_CI, 0)), G1, 20, y, 1, RGB(90,90,90));
++    TEXTOUT_P("95% CI: " + es_CIT(1, 1), G1, 20, y, 1, RGB(90,90,90));
+     y := y + 18;
+     TEXTOUT_P("Relative Risk:", G1, 10, y, 2, RGB(0,0,0));
+@@ -4757,10 +4837,10 @@
+     TEXTOUT_P(es_Cm(es_FmtNum(EP_chisq, 3)), G1, 120, y, 2, RGB(0,0,0));
+     // v1.7c: the compact "p=" gives way to "p<0.0001" below the floor (never "p=< 0.0001")
+-    TEXTOUT_P(IFTE(EP_chisq_p < 0.0001, "p<0.0001", "p=" + es_Cm(es_FmtNum(EP_chisq_p, 4))), G1, 200, y, 2,
+-              IFTE(EP_chisq_p < 0.05, RGB(255,0,0), RGB(0,0,0)));
++    TEXTOUT_P(IFTE(EP_chisq_p == esUD, "(empty row/col.)", IFTE(EP_chisq_p < 0.0001, "p<0.0001", "p=" + es_Cm(es_FmtNum(EP_chisq_p, es_PD(EP_chisq_p, 4))))), G1, 200, y, 2,
++              IFTE(EP_chisq_p < 0.05 AND EP_chisq_p >= 0, RGB(255,0,0), RGB(0,0,0)));
+     y := y + 16;
+     IF EP_fisher_p >= 0 THEN
+         TEXTOUT_P("Fisher's p:", G1, 10, y, 2, RGB(0,0,0));
+-        TEXTOUT_P(es_Cm(es_FmtNum(EP_fisher_p, 5)), G1, 120, y, 2,
++        TEXTOUT_P(es_PS(EP_fisher_p, 5), G1, 120, y, 2,
+                   IFTE(EP_fisher_p < 0.05, RGB(255,0,0), RGB(0,0,0)));
+     ELSE
+@@ -4803,5 +4883,5 @@
+ 
+     IF cexp < 0 OR u < 0 OR pte <= 0 OR ptu <= 0 THEN
+-        MSGBOX("Error: Cases ≥ 0, Person-time > 0");
++        MSGBOX("Cases must be from 0 to 100,000, and each person-time from 0.001 to 100,000.");
+         RETURN;
+     END;
+@@ -5085,5 +5165,5 @@
+         IF seN > 0 THEN seW := xsB * xsC / seN; END;
+         IF xsA + xsB == 0 OR xsC + xsD == 0 OR xsA + xsC == 0 OR xsB + xsD == 0 THEN
+-            RETURN {999, 0, 0, seW, -1};          // an empty row or column
++            RETURN {esUD, 0, 0, seW, -1};         // an empty row or column
+         END;
+         IF xsA * xsB * xsC * xsD == 0 THEN
+@@ -5098,5 +5178,5 @@
+         seN := xsA + xsB + xsC + xsD;
+         IF seN > 0 THEN seW := xsC * (xsA + xsB) / seN; END;
+-        IF xsA + xsB == 0 OR xsC + xsD == 0 OR xsC == 0 THEN RETURN {999, 0, 0, seW, -1}; END;
++        IF xsA + xsB == 0 OR xsC + xsD == 0 OR xsC == 0 THEN RETURN {esUD, 0, 0, seW, -1}; END;
+         IF xsA == 0 THEN RETURN {0, 0, 0, seW, -1}; END;
+         seE := (xsA / (xsA + xsB)) / (xsC / (xsC + xsD));
+@@ -5106,5 +5186,5 @@
+         seN := xsB + xsD;
+         IF seN > 0 THEN seW := xsC * xsB / seN; END;
+-        IF xsB <= 0 OR xsD <= 0 OR xsC == 0 THEN RETURN {999, 0, 0, seW, -1}; END;
++        IF xsB <= 0 OR xsD <= 0 OR xsC == 0 THEN RETURN {esUD, 0, 0, seW, -1}; END;
+         IF xsA == 0 THEN RETURN {0, 0, 0, seW, -1}; END;
+         seE := (xsA / xsB) / (xsC / xsD);
+@@ -5367,5 +5447,5 @@
+ es_RuleTxt(rtK, rtM, rtY)
+ BEGIN
+-    LOCAL rtPc, rtNm, rtL, rtE1, rtE2;
++    LOCAL rtPc, rtNm, rtL, rtE1, rtE2, rtD;
+     rtL := {"OR", "RR", "IRR"};
+     rtNm := "" + rtL(rtK);
+@@ -5375,5 +5455,7 @@
+     ELSE
+         rtPc := 100 * ABS(rtM(4) - rtM(1)) / rtM(1);
+-        rtY := es_ALine("Crude and M-H differ by " + es_Cm(STRING(ROUND(rtPc, 0), 2, 0)) + " % (of the M-H).", rtY, #000000h);
++        rtD := 0;                                // round 105: 9.6 % is not "10 %" beside a rule that starts at 10
++        WHILE rtD < 6 AND rtPc <> 10 AND ROUND(rtPc, rtD) == 10 DO rtD := rtD + 1; END;
++        rtY := es_ALine("Crude and M-H differ by " + es_Cm(STRING(ROUND(rtPc, rtD), 2, rtD)) + " % (of the M-H).", rtY, #000000h);
+         IF rtPc >= 10 THEN
+             rtY := es_ALine("By the usual 10 % rule of thumb: adjust.", rtY, #000000h);
+@@ -5385,8 +5467,8 @@
+         IF rtM(12) >= 0 THEN
+             IF rtM(12) >= 0.05 THEN
+-                rtY := es_ALine("No sign that the strata ORs differ (Breslow-Day p = " + es_Cm(STRING(rtM(12), 2, 2)) + "):", rtY, #000000h);
++                rtY := es_ALine("No sign that the strata ORs differ (Breslow-Day p = " + es_Cm(STRING(rtM(12), 2, es_PD(rtM(12), 2))) + "):", rtY, #000000h);
+                 rtY := es_ALine("one adjusted OR is fair, but small strata can hide a difference.", rtY, #000000h);
+             ELSE
+-                rtY := es_ALine("Strata ORs differ (Breslow-Day " + es_Cm(es_PTxt(rtM(12), 3)) + "):", rtY, esORNG);
++                rtY := es_ALine("A sign that the strata ORs differ (Breslow-Day " + es_Cm(es_PTxt(rtM(12), es_PD(rtM(12), 3))) + "):", rtY, esORNG);
+                 rtY := es_ALine("report each stratum, not one pooled OR.", rtY, esORNG);
+             END;
+@@ -5407,9 +5489,9 @@
+         IF rtE1(5) <> -1 AND rtE2(5) <> -1 THEN
+             IF MAX(rtE1(1), rtE2(1)) / MIN(rtE1(1), rtE2(1)) > 1.5 THEN
+-                rtY := es_ALine(rtNm + CHAR(8321) + " and " + rtNm + CHAR(8322) + " differ by more than half:", rtY, esORNG);
++                rtY := es_ALine(rtNm + CHAR(8321) + " and " + rtNm + CHAR(8322) + " differ by more than a factor of 1.5:", rtY, esORNG);
+                 rtY := es_ALine("look for effect modification (page 3).", rtY, esORNG);
+             ELSE
+-                rtY := es_ALine(rtNm + CHAR(8321) + " and " + rtNm + CHAR(8322) + " are close: one adjusted", rtY, #000000h);
+-                rtY := es_ALine(rtNm + " is a fair summary (no formal test here).", rtY, #000000h);
++                rtY := es_ALine(rtNm + CHAR(8321) + " and " + rtNm + CHAR(8322) + " are within a factor of 1.5: one adjusted", rtY, #000000h);
++                rtY := es_ALine(rtNm + " is fair (our rule of thumb; no formal test here).", rtY, #000000h);
+             END;
+         ELSE
+@@ -5448,5 +5530,9 @@
+         IF smM(7) >= 0 THEN
+             smY := es_ALine("M-H χ² (1 df) = " + es_Cm(STRING(ROUND(smM(7), 3), 2, 3)) + ", " + es_Cm(es_PTxt(smM(8), 4)), smY, #000000h);
++            IF smM(9) == smM(7) THEN
++                smY := es_ALine("  |sum of (a - E)| < 0.5: no continuity correction (as in R)", smY, esGRAY);
++            ELSE
+             smY := es_ALine("  with continuity correction: " + es_Cm(STRING(ROUND(smM(9), 3), 2, 3)) + ", " + es_Cm(es_PTxt(smM(10), 4)), smY, esGRAY);
++            END;
+         ELSE
+             smY := es_ALine("M-H χ²: undefined (no variance)", smY, esGRAY);
+@@ -5454,5 +5540,5 @@
+         IF smK == 1 THEN
+             IF smM(12) >= 0 THEN
+-                smY := es_ALine("Breslow-Day χ² (1 df) = " + es_Cm(STRING(ROUND(smM(11), 3), 2, 3)) + ", " + es_Cm(es_PTxt(smM(12), 3)), smY, #000000h);
++                smY := es_ALine("Breslow-Day χ² (1 df) = " + es_Cm(STRING(ROUND(smM(11), 3), 2, 3)) + ", " + es_Cm(es_PTxt(smM(12), es_PD(smM(12), 3))), smY, #000000h);
+             ELSE
+                 // beta ver04: the reason that holds for these data
+@@ -5655,8 +5741,13 @@
+         END;
+         IF esDrp(1) + esDrp(2) > 0 THEN
+-            TEXTOUT_P("One stratum left: M-H = that stratum's " + fdNm + ".", G1, 6, 194, 1, #000000h, 308);
++            // round 105: the row of a stratum with a zero cell has 0.5 added; the M-H estimate has not
++            IF fdRF(IFTE(esDrp(1) == 1, 2, 1)) == 1 THEN
++                TEXTOUT_P("One stratum left: its row adds 0.5 to each cell, M-H does not.", G1, 6, 194, 1, #000000h, 308);
++            ELSE
++                TEXTOUT_P("One stratum left: M-H = that stratum's " + fdNm + ".", G1, 6, 194, 1, #000000h, 308);
++            END;
+         END;
+         IF fdK == 1 AND fdM(12) >= 0 THEN
+-            TEXTOUT_P("Breslow-Day " + es_Cm(es_PTxt(fdM(12), 2)) + ": are the strata's ORs alike?", G1, 6, 194, 1, #000000h, 308);
++            TEXTOUT_P("Breslow-Day " + es_Cm(es_PTxt(fdM(12), es_PD(fdM(12), 2))) + ": are the strata's ORs alike?", G1, 6, 194, 1, #000000h, 308);
+         END;
+         DEFAULT
+@@ -5838,4 +5929,5 @@
+     TEXTOUT_P("Effect size (difference):", G1, 10, y, 1, RGB(90,90,90));
+     TEXTOUT_P(es_Cm(es_FmtPct(ABS(p1-p2))), G1, 200, y, 1, RGB(90,90,90));
++    TEXTOUT_P("Normal formula, pooled p; other formulas differ a little.", G1, 10, 207, 1, RGB(90,90,90));
+     es_DrawFooter(0);    // single page: any key or tap goes back
+     es_WaitAny();
+@@ -5975,5 +6067,5 @@
+     TEXTOUT_P("p = " + es_Cm(STRING(p,1,0)) + "   E = ±" + es_Cm(STRING(moe,1,0)), G1, 10, y, 2, RGB(0,0,0));
+     y := y + 14;
+-    TEXTOUT_P("Confidence = " + es_Cm(es_FmtPct(1-alpha)), G1, 10, y, 2, RGB(0,0,0));
++    TEXTOUT_P("Confidence = " + es_ConfT(alpha), G1, 10, y, 2, RGB(0,0,0));
+     y := y + 14;
+     // v1.7c: es_EqTxt, as above
+@@ -5987,4 +6079,5 @@
+     y := y + 10;
+     TEXTOUT_P(" estimate if p is unknown)", G1, 10, y, 1, RGB(90,90,90));
++    TEXTOUT_P("n = z²p(1-p)/E², rounded up; E is a normal-curve margin.", G1, 10, 207, 1, RGB(90,90,90));
+     es_DrawFooter(0);    // single page: any key or tap goes back
+     es_WaitAny();
+@@ -6044,5 +6137,5 @@
+     TEXTOUT_P("σ = " + es_Cm(STRING(sigma,1,0)) + "   E = ±" + es_Cm(STRING(moe,1,0)), G1, 10, y, 2, RGB(0,0,0));
+     y := y + 14;
+-    TEXTOUT_P("Confidence = " + es_Cm(es_FmtPct(1-alpha)), G1, 10, y, 2, RGB(0,0,0));
++    TEXTOUT_P("Confidence = " + es_ConfT(alpha), G1, 10, y, 2, RGB(0,0,0));
+     y := y + 14;
+     // v1.7c: es_EqTxt, as above
+@@ -6052,4 +6145,5 @@
+     y := y + 22;
+     TEXTOUT_P("n = " + es_Cm(STRING(n,1,0)), G1, 100, y, 4, RGB(0,140,60));
++    TEXTOUT_P("n = (zσ/E)², rounded up; σ is taken as known.", G1, 10, 207, 1, RGB(90,90,90));
+     es_DrawFooter(0);    // single page: any key or tap goes back
+     es_WaitAny();
+@@ -6118,5 +6212,5 @@
+ BEGIN
+     es_HelpPage("EpiStats help 1/15: About EpiStats",
+-        {"EpiStats beta ver04",
++        {"EpiStats beta ver05",
+          "",
+          "Comprehensive biostatistics and epidemiology calculator.",
+@@ -6187,5 +6281,5 @@
+          "If a 95% CI for OR/RR excludes 1, the association is significant",
+          "at α = 0.05.",
+-         "For RD, the CI excludes 0 when significant."});
++         "For RD, the CI excludes 0.  Near the border a test can disagree."});
+ END;
+ 

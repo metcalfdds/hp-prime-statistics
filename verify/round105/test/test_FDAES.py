@@ -1,7 +1,7 @@
-"""test_FDAES.py -- round 105: beta ver01 beside beta ver02, one check or more for each fault that was fixed.  Run: python3 test_FDAES.py"""
+"""test_FDAES.py -- round 105: beta ver01 beside beta ver02, one check or more for each fault that was fixed.  Run: python3 test_FDAES.py  (Since round 107 the new file is beta ver03.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver02.txt'
+OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver03.txt'
 def both(ev, e2=None): return S(OLD, ev).go(), S(NEW, e2 or ev).go()
 E = K(30); HOME = [E]                                   # the opening page
 sexy = lambda s: [P('Setup'), P(s), P('White'), E]      # Setup and its page
@@ -109,8 +109,9 @@ ev = HOME + sexy('Male') + one + [P('Willems')] + lam(6) + [P('Prince')] + jo(*J
 o, n = both(ev); print('  old:', o.err, len(feet(o)), feet(o)[:4]); print('  new:', n.err, feet(n))
 T.ok('new: every "back" is followed by a menu', n.err is None and all(b.startswith("menu") or b.startswith("('menu") or 'menu' in b for _, b, _ in feet(n)))
 print('\n8. The numbers are the same (old and new, three pooled sessions), and Johanson as R has it')
-num = lambda z: [t for e, l in z.shots if l and l[0] == 'BAYESIAN POSTERIOR' for t in l]
+# the four-point standard (22 Dec 2026) reworded four lines of this page: '95% CI (2 SD)', the weights, the line on the 1.25 and the band's cut-points
+num = lambda z: [t.replace(' (2 SD)', '').replace("FDAES's cut", 'cut') for e, l in z.shots if l and l[0] == 'BAYESIAN POSTERIOR' for t in l if '1.25' not in t and 'Weights' not in t]
 for ev in (two, nofl, HOME + jo(*J1) + [P('Yes')] + rep + [GO] + QUIT):
     a, b = both(ev); x = [re.sub('page.*|any key.*', '', t) for t in num(a)]; y = [re.sub('page.*|any key.*', '', t) for t in num(b)]; T.ok('the page BAYESIAN POSTERIOR is the same: %s %s' % (y[1], y[2]), a.err is None and b.err is None and x == y and x)
-T.ok('Johanson %s: P %s%% on its page, %s%% with the x 1.25 (R)' % tuple(r[5]), b.has('P(age ≥ 18) = %.1f%%  (cut-points 5%% and 95%%)' % float(r[5][1])) and b.has('P(age ≥ 18): %.1f%%' % float(r[5][2])))
+T.ok('Johanson %s: P %s%% on its page, %s%% with the x 1.25 (R)' % tuple(r[5]), b.has('P(age ≥ 18) = %.1f%%  (FDAES\'s cut-points 5%% and 95%%)' % float(r[5][1])) and b.has('P(age ≥ 18): %.1f%%' % float(r[5][2])))
 T.end()

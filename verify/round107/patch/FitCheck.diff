@@ -1,0 +1,527 @@
+--- a/programs/FitCheck_beta_ver05.txt
++++ b/programs/FitCheck_beta_ver06.txt
+@@ -15,5 +15,14 @@
+ // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+ 
+-// FITCHECK - beta ver05  (22 Dec 2026)
++// FITCHECK - beta ver06  (22 Dec 2026)
++// beta ver06 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Numbers of a
++//   small size keep the digits that they need.  A sample of values such as 0.0002 read "s = 0.000", its bins
++//   were labeled 0, 0, 0, a p₀ of 0.00001 read 0.0000 and an expected count of 0.003 read 0.00; each now has
++//   enough decimals to redo the arithmetic on the page ("(339 - 688.17)/11.993 = -29.11").  Counts of 10,000
++//   and more were cut at the axis and in the table.  A p that rounds to 0.0500 shows six decimals, so that it
++//   and "reject" agree.  "10 of 49 cells (20%)" that break the rule of at most 20% reads 20.4%.  A Benford or
++//   binomial fit that is refused no longer changes the words of the last fit.  A probability just below 1
++//   reads "> 0.9999".  The pages name the rules of thumb for skew, tails, red cells and bins.
++//   verify/standard/tests/test_FitCheck.py is the check.
+ // beta ver05 (22 Dec 2026): Round 105: SENTENCES THAT WERE NOT TRUE, AND LONG WAITS WITHOUT A WORD.  The Tests page said "Median =
+ //   10.5 < mean = 8.90" for a sample whose median is above its mean: the line now shows only when the median is below
+@@ -604,4 +613,7 @@
+ fc_F(fxV, fxD)
+ BEGIN
++  // beta ver06: from 1E12 up the calculator writes a power of ten with fxD
++  // decimals (2.5E49 read 3E49 at 0 decimals): three decimals then
++  IF ABS(fxV) >= 1000000000000 THEN RETURN STRING(fxV, 3, 3); END;
+   RETURN STRING(ROUND(fxV, fxD) + 0, 2, fxD);
+ END;
+@@ -610,5 +622,5 @@
+ fc_I(fiV)
+ BEGIN
+-  RETURN STRING(ROUND(fiV, 0) + 0, 2, 0);
++  RETURN fc_F(fiV, 0);
+ END;
+ 
+@@ -628,9 +640,19 @@
+   FOR fnI FROM 0 TO fnD DO
+     fnR := ROUND(fnV, fnI);
+-    IF ABS(fnV - fnR) < 0.0000001 * MAX(1, ABS(fnV)) THEN RETURN fc_Cm(fc_F(fnV, fnI)); END;
++    // beta ver06: to 11 figures of the number itself, so 0.00000004 is not
++    // "0" and 1,000,001.87 is not "1,000,002"
++    IF ABS(fnV - fnR) <= MAX(0.0000001 * 10^(-fnD), 0.00000000001 * ABS(fnV)) THEN RETURN fc_Cm(fc_F(fnV, fnI)); END;
+   END;
+   RETURN fc_Cm(fc_F(fnV, fnD));
+ END;
+ 
++// beta ver06: how many decimals a number needs beside others of the size
++// dgS: dgD when dgS is 1 or more, one more for each power of ten below.
++fc_Dig(dgD, dgS)
++BEGIN
++  IF dgS <= 0 THEN RETURN dgD; END;
++  RETURN MAX(dgD, MIN(11, dgD - FLOOR(LOG(dgS))));
++END;
++
+ // A p-value as text: "p = 0.0123", or "p < 0.0001" below that (the house
+ // style; the exact tiny value is shown separately by fc_Pow).
+@@ -639,4 +661,6 @@
+   IF psP < 0.0001 THEN RETURN "p < 0.0001"; END;
+   IF psP > 0.9999 THEN RETURN "p > 0.9999"; END;
++  // beta ver06: 0.04996 reads 0.049960, not 0.0500 beside "reject"
++  IF ROUND(psP, 4) == 0.05 AND psP <> 0.05 THEN RETURN "p = " + fc_F(psP, 6); END;
+   RETURN "p = " + fc_Cm(fc_F(psP, 4));
+ END;
+@@ -654,4 +678,17 @@
+ END;
+ 
++// beta ver06: an expected count with digits enough to redo (O - E)^2 / E:
++// 688.17, 8.1234, 0.003912, 1.23 x 10^-15.
++fc_Ect(ecE)
++BEGIN
++  LOCAL ecP;
++  IF ecE <= 0 THEN RETURN "0"; END;
++  IF ecE < 0.0001 THEN
++    ecP := FLOOR(LOG(ecE));
++    RETURN fc_F(ecE / 10^ecP, 5) + " " + fcTm + " 10^" + fc_I(ecP);
++  END;
++  RETURN fc_Num(ecE, fc_Dig(4, ecE));
++END;
++
+ // A p-value with its tiny value spelled out from its log (plL = LN(p))
+ // when it is below 0.0001: "p = 0.0078", or "p = 1.60 x 10^-186".  plL >= 0
+@@ -1180,5 +1217,5 @@
+ BEGIN
+   LOCAL bfO, bfPr, bfLab, bfI, bfD, bfK;
+-  LOCAL bfOff;
++  LOCAL bfOff, bfOld;
+   bfK := 9; bfOff := 0;
+   IF bfTwo == 1 THEN bfK := 90; bfOff := 9; END;
+@@ -1190,4 +1227,5 @@
+     bfLab := CONCAT(bfLab, {fc_Cm(fc_I(bfI + bfOff))});
+   END;
++  bfOld := {fcBenZ, fcBenU, fcBenS};           // beta ver06: put back when nothing can be used
+   fcBenZ := 0; fcBenU := 0; fcBenS := 0;
+   IF SIZE(bfV) > 200 THEN fc_Busy("Counting the digits of " + fc_Cm(fc_I(SIZE(bfV))) + " values"); END;
+@@ -1206,5 +1244,5 @@
+     END;
+   END;
+-  IF fcBenU == 0 THEN RETURN 0; END;
++  IF fcBenU == 0 THEN fcBenZ := bfOld(1); fcBenU := bfOld(2); fcBenS := bfOld(3); RETURN 0; END;
+   fc_SetFit(bfO, bfPr, bfLab, 0, 2 + bfTwo, bfTt, bfSr);
+   fcMAD := 0;
+@@ -1279,4 +1317,6 @@
+   END;
+   IF bnN <= 0 THEN RETURN 0; END;
++  // beta ver06: looked at first, so a refused fit leaves the last one's p
++  IF bnP < 0 AND (bnS <= 0 OR bnS >= bnNt * bnN) THEN RETURN 0; END;
+   fcBEst := 0;
+   fcBp := bnP;
+@@ -1284,5 +1324,4 @@
+     fcBEst := 1;
+     fcBp := bnS / (bnNt * bnN);
+-    IF fcBp <= 0 OR fcBp >= 1 THEN RETURN 0; END;
+   END;
+   fcBn := bnNt;
+@@ -1312,5 +1351,5 @@
+   nbZo := 0;
+   FOR nbI FROM 1 TO nbK DO
+-    nbLab := CONCAT(nbLab, {fc_Num(nbM(nbI), 2)});
++    nbLab := CONCAT(nbLab, {fc_Num(nbM(nbI), MAX(2, MIN(11, 1 - FLOOR(LOG(nbW)))))});
+     nbZ := (nbM(nbI) + nbW / 2 - nbXb) / nbSd;     // this cell's upper edge, as z
+     IF nbI == 1 THEN
+@@ -1356,5 +1395,5 @@
+   END;
+   fc_NormBinFit(rbM, rbF, rbW, fcXb, fcSd, fcNTtl + ": " + fcX2S + " on bins", fcNSrc);
+-  fcNote := "Bins (a, a + " + fc_Num(rbW, 4) + "], labeled by their midpoints; the end cells are open.  " + fcXbar + " and s come from the " + fc_Cm(fc_I(fcNX)) + " raw values, so the true reference lies " +
++  fcNote := "Bins (a, a + " + fc_Num(rbW, 11) + "], about log" + CHAR(8322) + "(n) + 1 of them (Sturges), 1, 2 or 5 times a power of ten wide, labeled by their midpoints; the end cells are open.  " + fcXbar + " and s come from the " + fc_Cm(fc_I(fcNX)) + " raw values, so the true reference lies " +
+       "between " + fcX2S + "(k-3) and " + fcX2S + "(k-1) (Chernoff & Lehmann 1954); df = (k-3) is the usual textbook rule.";
+ END;
+@@ -1861,4 +1900,32 @@
+ END;
+ 
++// beta ver06: the calculator's scientific form with one decimal: 1.5E6, 2E6.
++fc_Sci(scV)
++BEGIN
++  LOCAL scT, scK;
++  IF scV == 0 THEN RETURN "0"; END;
++  scT := STRING(scV, 3, 1);
++  scK := INSTRING(scT, ".0" + CHAR(7431));
++  IF scK > 1 THEN scT := LEFT(scT, scK - 1) + MID(scT, scK + 2, DIM(scT)); END;
++  RETURN scT;
++END;
++
++// beta ver06: a number of the axis or the table in fwW pixels: up to fwD
++// decimals, fewer when they do not fit, and a power of ten when even the
++// whole number does not (a digit is 6 pixels, a point or a comma 3).
++fc_FitW(fwV, fwD, fwW)
++BEGIN
++  LOCAL fwT, fwI, fwJ, fwN;
++  FOR fwI FROM fwD DOWNTO 0 DO
++    fwT := fc_Cm(fc_F(fwV, fwI));
++    fwN := 6 * DIM(fwT);
++    FOR fwJ FROM 1 TO DIM(fwT) DO
++      IF MID(fwT, fwJ, 1) == "." OR MID(fwT, fwJ, 1) == "," THEN fwN := fwN - 3; END;
++    END;
++    IF fwN <= fwW THEN RETURN fwT; END;
++  END;
++  RETURN fc_Sci(fwV);
++END;
++
+ // The bars page.
+ fc_DrawBars()
+@@ -1867,5 +1934,5 @@
+   LOCAL dbV, dbY, dbX0, dbBw, dbH, dbCx;
+   LOCAL dbCm, dbS, dbM, dbPair, dbN, dbDec;
+-  LOCAL dbPx, dbPy, dbX;
++  LOCAL dbPx, dbPy, dbX, dbLd, dbLw;
+   dbK := fcVK; dbCw := (fcPR - fcPL) / dbK;
+   // side-by-side pairs for up to 12 cells (not Benford); otherwise one
+@@ -1895,5 +1962,5 @@
+     dbY := fcPB - IP(dbV / dbYm * (fcPB - fcPT) + 0.5);
+     LINE_P(G1, fcPL, dbY, fcPR, dbY, fcGRID);
+-    TEXTOUT_P(fc_Cm(STRING(ROUND(dbV, dbDec), 2, dbDec)), G1, 2, dbY - 5, 1, fcGRAY, 30);
++    TEXTOUT_P(fc_FitW(dbV, dbDec, 30), G1, 2, dbY - 5, 1, fcGRAY, 32);
+     dbV := dbV + dbStp; dbN := dbN + 1;
+   END;
+@@ -1902,4 +1969,15 @@
+   IF dbK > 12 THEN dbM := CEILING(dbK / 10); END;
+   IF fcKind == 3 AND fcMrg == 0 THEN dbM := 10; END;
++  // beta ver06: the middles of bins less than 2 wide need decimals (0.05,
++  // 0.15 read 0, 0), and then fewer cells may have a label
++  dbLd := 0;
++  IF fcKind == 6 THEN
++    dbLw := fcMid(2) - fcMid(1);
++    IF dbLw < 2 THEN dbLd := MIN(11, 1 - FLOOR(LOG(dbLw))); END;
++    IF dbLd > 0 THEN
++      dbLw := MAX(DIM(fc_Num(fcMid(1), dbLd)), MAX(DIM(fc_Num(fcMid(2), dbLd)), DIM(fc_Num(fcMid(fcK), dbLd))));
++      dbM := MAX(dbM, CEILING((6 * dbLw + 2) / dbCw));
++    END;
++  END;
+   FOR dbI FROM 1 TO dbK DO
+     dbX0 := fcPL + (dbI - 1) * dbCw;
+@@ -1930,10 +2008,10 @@
+       IF fcKind == 6 THEN
+         IF fcMrg == 0 THEN
+-          dbS := fc_Cm(fc_I(fcMid(dbI)));
++          dbS := fc_Num(fcMid(dbI), dbLd);
+         ELSE
+-          dbS := fc_Cm(fc_I((fcMid(fcMS(dbI)) + fcMid(fcME(dbI))) / 2));
++          dbS := fc_Num((fcMid(fcMS(dbI)) + fcMid(fcME(dbI))) / 2, dbLd);
+         END;
+       END;
+-      TEXTOUT_P(dbS, G1, MAX(fcPL - 6, dbCx - 3 * DIM(dbS)), 152, 1, #000000h, MIN(68, MAX(14, IP(dbCw * dbM) - 2)));
++      TEXTOUT_P(dbS, G1, MAX(fcPL - 6, MIN(dbCx - 3 * DIM(dbS), 319 - 6 * DIM(dbS))), 152, 1, #000000h, MIN(68, MAX(14, IP(dbCw * dbM) - 2)));
+     END;
+   END;
+@@ -1954,8 +2032,8 @@
+   LINE_P(G1, fcPL, fcPB, fcPR, fcPB, #000000h);
+   LINE_P(G1, fcPL, 186, fcPR, 186, fcGRAY);
+-  TEXTOUT_P(fc_Cm(fc_F(dbCm, 1)), G1, 2, 166, 1, fcMAG, 30);
++  TEXTOUT_P(fc_FitW(dbCm, 1, 30), G1, 2, 166, 1, fcMAG, 32);
+   // the selected cell's numbers
+   dbI := fcSel;
+-  TEXTOUT_P(fcVL(dbI) + ":  O = " + fc_Num(fcVO(dbI), 2) + ",  E = " + fc_Cm(fc_F(fcVE(dbI), 2)), G1, 6, 190, 1, #000000h, 308);
++  TEXTOUT_P(fcVL(dbI) + ":  O = " + fc_Num(fcVO(dbI), 2) + ",  E = " + fc_Ect(fcVE(dbI)), G1, 6, 190, 1, #000000h, 308);
+   TEXTOUT_P("(O-E)" + fcSq + "/E = " + fc_Cm(fc_F(fcVC(dbI), 3)) + ",  (O-E)/" + fcRt + "E = " + fc_Cm(fc_Sgn(fcVR(dbI), 2)), G1, 6, 203, 1, fcMAG, 308);
+ END;
+@@ -1964,5 +2042,5 @@
+ fc_DrawTable(tbPg)
+ BEGIN
+-  LOCAL tbI, tbY, tbC, tbA, tbB;
++  LOCAL tbI, tbY, tbC, tbA, tbB, tbL;
+   fc_Frame(fcTtl + ": cells");
+   TEXTOUT_P("cell", G1, 6, 22, 1, fcGRAY, 60);
+@@ -1976,14 +2054,28 @@
+     tbY := 36 + (tbI - tbA) * 13;
+     IF tbI == fcSel THEN RECT_P(G1, 2, tbY - 1, 317, tbY + 11, fcLRED, fcLRED); END;
+-    TEXTOUT_P(fcVL(tbI), G1, 6, tbY, 1, #000000h, 70);
+-    TEXTOUT_P(fc_Num(fcVO(tbI), 2), G1, 78, tbY, 1, fcBLUE, 48);
+-    TEXTOUT_P(fc_Cm(fc_F(fcVE(tbI), 2)), G1, 128, tbY, 1, fcORNG, 50);
+-    TEXTOUT_P(fc_Cm(fc_F(fcVC(tbI), 3)), G1, 180, tbY, 1, fcMAG, 70);
++    // beta ver06: a bin's middle too long for the column was cut; the row
++    // then names the bin, and the Bars page has the label whole
++    tbL := fcVL(tbI);
++    IF fcKind == 6 AND DIM(tbL) > 11 THEN
++      IF fcMrg == 0 THEN
++        tbL := "bin " + fc_I(tbI);
++      ELSE
++        tbL := "bin " + fc_I(fcMS(tbI));
++        IF fcME(tbI) > fcMS(tbI) THEN tbL := "bins " + fc_I(fcMS(tbI)) + "-" + fc_I(fcME(tbI)); END;
++      END;
++    END;
++    TEXTOUT_P(tbL, G1, 6, tbY, 1, #000000h, 70);
++    TEXTOUT_P(fc_FitW(fcVO(tbI), 0, 48), G1, 78, tbY, 1, fcBLUE, 48);
++    // beta ver06: a small E keeps its digits, and an E just under 5 does not read 5.00
++    tbC := fc_FitW(fcVE(tbI), IFTE(fcVE(tbI) < 1 OR (fcVE(tbI) < 5 AND fcVE(tbI) >= 4.995), 5, 2), 50);
++    IF fcVE(tbI) < 0.001 THEN tbC := fc_Sci(fcVE(tbI)); END;
++    TEXTOUT_P(tbC, G1, 128, tbY, 1, fcORNG, 51);
++    TEXTOUT_P(fc_FitW(fcVC(tbI), 3, 70), G1, 180, tbY, 1, fcMAG, 72);
+     tbC := #000000h;
+     IF ABS(fcVR(tbI)) >= 2 THEN tbC := fcRED; END;
+-    TEXTOUT_P(fc_Cm(fc_Sgn(fcVR(tbI), 2)), G1, 254, tbY, 1, tbC, 60);
++    TEXTOUT_P(IFTE(ABS(fcVR(tbI)) < 1000000, fc_Cm(fc_Sgn(fcVR(tbI), 2)), fc_Sci(fcVR(tbI))), G1, 254, tbY, 1, tbC, 62);
+   END;
+   LINE_P(G1, 2, 192, 317, 192, fcGRAY);
+-  TEXTOUT_P("N = " + fc_Num(fcN, 2) + ",  " + fcX2S + " = sum = " + fc_Cm(fc_F(fcX2, 3)) + ";  red: |res| " + fcGe + " 2", G1, 6, 195, 1, #000000h, 308);
++  TEXTOUT_P("N = " + fc_Num(fcN, 2) + ",  " + fcX2S + " = sum = " + fc_FitW(fcX2, 3, 80) + IFTE(fcN >= 1000000, "", ";  red: 2 or more from 0"), G1, 6, 195, 1, #000000h, 308);
+   TEXTOUT_P("cells " + fc_Cm(fc_I(tbA)) + "-" + fc_Cm(fc_I(tbB)) + " of " + fc_Cm(fc_I(fcVK)) + ", " + fcUD + " = page, tap = pick", G1, 6, 207, 1, fcFOOT, 308);
+ END;
+@@ -2070,5 +2162,5 @@
+     TEXTOUT_P(fcX2S + " = " + fc_Cm(fc_F(fcX2, 2)), G1, dcLx, fcPT + 4, 1, fcMAG, 78);
+   ELSE
+-    TEXTOUT_P(fcX2S + " = " + fc_Cm(fc_F(fcX2, 1)) + " " + fcAr, G1, 190, fcPT + 4, 1, fcMAG, 128);
++    TEXTOUT_P(fcX2S + " = " + fc_FitW(fcX2, 1, 86) + " " + fcAr, G1, 190, fcPT + 4, 1, fcMAG, 128);
+     TEXTOUT_P("(far off the chart)", G1, 190, fcPT + 17, 1, fcMAG, 128);
+   END;
+@@ -2099,5 +2191,5 @@
+   IF fcKind == 5 THEN
+     tsS := fcH0 + ": the counts come from a binomial distribution, n = " + fc_Cm(fc_I(fcBn)) + " trials per group";
+-    IF fcBEst == 1 THEN tsS := tsS + " (p estimated)."; ELSE tsS := tsS + ", p = " + fc_Num(fcBp, 4) + "."; END;
++    IF fcBEst == 1 THEN tsS := tsS + " (p estimated)."; ELSE tsS := tsS + ", p = " + fc_Num(fcBp, 11) + "."; END;
+   END;
+   IF fcKind == 6 THEN tsS := fcH0 + ": the data come from a normal distribution (" + fcMu + " and " + fcSg + " estimated)."; END;
+@@ -2143,7 +2235,7 @@
+   // the check, every cell
+   IF fcChk == 1 THEN
+-    fc_TL("Expected counts: every E " + fcGe + " 5 (smallest " + fc_Cm(fc_F(fcMinE, 2)) + "): the " + fcX2S + " curve is a fair guide.", fcGRN);
++    fc_TL("Expected counts: every E " + fcGe + " 5 (smallest " + fc_Ect(fcMinE) + "): the " + fcX2S + " curve is a fair guide.", fcGRN);
+   ELSE
+-    tsS := "Expected counts: " + fc_Cm(fc_I(fcN5)) + " of " + fc_Cm(fc_I(fcVK)) + " cells have E < 5 (" + fc_Cm(fc_I(ROUND(100 * fcN5 / fcVK, 0))) + "%); smallest E = " + fc_Cm(fc_F(fcMinE, 2)) + ".";
++    tsS := "Expected counts: " + fc_Cm(fc_I(fcN5)) + " of " + fc_Cm(fc_I(fcVK)) + " cells have E < 5 (" + fc_Num(100 * fcN5 / fcVK, 1) + "%); smallest E = " + fc_Ect(fcMinE) + ".";
+     IF fcChk == 2 THEN
+       fc_TL(tsS + "  Cochran's rule (at most 20% below 5, none below 1) holds.", fcGRN);
+@@ -2171,15 +2263,15 @@
+   END;
+   IF fcKind == 4 THEN
+-    fc_TL("estimated " + fcGLm + " = (sum of x f) / N = " + fc_Cm(fc_F(fcLmb, 4)) + ".  The last cell is the tail " + fcGe + " K, with E = N P(X " + fcGe + " K), so the E add up to N.  One parameter estimated: df = (k-2).", #000000h);
++    fc_TL("estimated " + fcGLm + " = (sum of x f) / N = " + fc_Cm(fc_F(fcLmb, fc_Dig(4, fcLmb))) + ".  The last cell is the tail " + fcGe + " K, with E = N P(X " + fcGe + " K), so the E add up to N.  One parameter estimated: df = (k-2).", #000000h);
+   END;
+   IF fcKind == 5 THEN
+     IF fcBEst == 1 THEN
+-      fc_TL(fcPh + " = (sum of x f) / (n N) = " + fc_Cm(fc_F(fcBp, 4)) + ": one parameter estimated, df = (k-2).", #000000h);
++      fc_TL(fcPh + " = (sum of x f) / (n N) = " + fc_Cm(fc_F(fcBp, fc_Dig(4, MIN(fcBp, 1 - fcBp)))) + ": one parameter estimated, df = (k-2).", #000000h);
+     ELSE
+-      fc_TL("p = " + fc_Num(fcBp, 6) + " was given, not estimated: df = (k-1).", #000000h);
++      fc_TL("p = " + fc_Num(fcBp, 11) + " was given, not estimated: df = (k-1).", #000000h);
+     END;
+   END;
+   IF fcKind == 6 THEN
+-    fc_TL(fcXbar + " = " + fc_Cm(fc_F(fcGxb, 3)) + ", s = " + fc_Cm(fc_F(fcGsd, 3)) + ".  Each cell's E = N (normal CDF at its upper edge - at its lower edge); the end cells are open.  Two parameters estimated: df = (k-3).", #000000h);
++    fc_TL(fcXbar + " = " + fc_Cm(fc_F(fcGxb, fc_Dig(3, fcGsd))) + ", s = " + fc_Cm(fc_F(fcGsd, fc_Dig(3, fcGsd))) + ".  Each cell's E = N (normal CDF at its upper edge - at its lower edge); the end cells are open.  Two parameters estimated: df = (k-3).", #000000h);
+   END;
+   IF DIM(fcNote) > 0 THEN fc_TL(fcNote, fcGRAY); END;
+@@ -2671,5 +2763,5 @@
+   LOCAL qqS, qqDc, qqV, qqP, qqC, qqT;
+   LOCAL qqX1, qqY1, qqX2, qqY2, qqZ, qqB;
+-  LOCAL qqSc, qqLb;
++  LOCAL qqSc, qqLb, qqO, qqU;
+   qqN := fcQN;
+   qqZa := fcQZ(1); qqZb := fcQZ(qqN);
+@@ -2688,5 +2780,4 @@
+     TEXTOUT_P("n = " + fc_Cm(fc_I(fcNX)) + " in " + fc_Cm(fc_I(SIZE(fcBM))) + " bins: one point per bin", G1, 6, 21, 1, fcBLUE, 308);
+   END;
+-  TEXTOUT_P("x: normal score z;  y: value;  line: " + fcXbar + " + s z", G1, 6, 34, 1, fcGRAY, 308);
+   // x ticks (z)
+   qqS := fc_Nice((qqZb - qqZa) / 6);
+@@ -2708,8 +2799,21 @@
+   // now all the axis's numbers are written in scientific form then
+   qqSc := fc_AxWide(qqVa, qqVb, qqS, qqDc, 40);
++  // beta ver06: large values that lie close together (1,000,001 to
++  // 1,000,005) all read 1E6 then: the axis shows them less a round number
++  qqO := 0; qqU := MAX(ABS(qqVa), ABS(qqVb));
++  IF qqSc == 1 AND qqS < 0.1 * 10^FLOOR(LOG(qqU)) THEN
++    qqU := 100 * 10^FLOOR(LOG(qqVb - qqVa));
++    qqO := IP(qqVa / qqU) * qqU;
++    IF qqO <> 0 THEN qqSc := 0; END;
++  END;
++  IF qqO == 0 THEN
++    TEXTOUT_P("x: normal score z;  y: value;  line: " + fcXbar + " + s z", G1, 6, 34, 1, fcGRAY, 308);
++  ELSE
++    TEXTOUT_P("x: z;  y: value " + IFTE(qqO > 0, "- ", "+ ") + fc_Num(ABS(qqO), 11) + ";  line: " + fcXbar + " + s z", G1, 6, 34, 1, fcGRAY, 308);
++  END;
+   WHILE qqV <= qqVb DO
+     qqP := 158 - IP((qqV - qqVa) / (qqVb - qqVa) * 106 + 0.5);
+     LINE_P(G1, 44, qqP, 312, qqP, fcGRID);
+-    TEXTOUT_P(fc_AxLb(qqV, qqDc, qqSc), G1, 2, qqP - 5, 1, fcGRAY, 40);
++    TEXTOUT_P(fc_AxLb(qqV - qqO, qqDc, qqSc), G1, 2, qqP - 5, 1, fcGRAY, 40);
+     qqV := qqV + qqS;
+   END;
+@@ -2739,7 +2843,7 @@
+   qqZ := fcQZ(qqI);
+   IF fcBin == 0 THEN
+-    TEXTOUT_P("x(" + fc_Cm(fc_I(qqI)) + ") = " + fc_Num(fcQV(qqI), 4) + ",  rank " + fc_Cm(fc_I(qqI)) + " of " + fc_Cm(fc_I(fcNX)) + ",  z = " + fc_Cm(fc_Sgn(qqZ, 3)), G1, 6, 176, 1, fcRED, 308);
++    TEXTOUT_P("x(" + fc_Cm(fc_I(qqI)) + ") = " + fc_DxFmt(fcQV(qqI)) + ",  rank " + fc_Cm(fc_I(qqI)) + " of " + fc_Cm(fc_I(fcNX)) + ",  z = " + fc_Cm(fc_Sgn(qqZ, 3)), G1, 6, 176, 1, fcRED, 308);
+     TEXTOUT_P("z: N(0,1) quantile of (i - 3/8)/(n + 1/4), Blom", G1, 6, 189, 1, #000000h, 308);
+-    TEXTOUT_P("line at this z: " + fcXbar + " + s z = " + fc_Cm(fc_F(fcXb + fcSd * qqZ, 3)), G1, 6, 202, 1, fcGRN, 308);
++    TEXTOUT_P("line at this z: " + fcXbar + " + s z = " + fc_Cm(fc_F(fcXb + fcSd * qqZ, fc_Dig(3, fcSd))), G1, 6, 202, 1, fcGRN, 308);
+   ELSE
+     qqT := fcQR(qqI);
+@@ -2760,5 +2864,5 @@
+     fcEa := fcBM(1) - fcBW / 2; fcEb := fcBM(SIZE(fcBM)) + fcBW / 2;
+   END;
+-  efT := MAX(fcEb - fcEa, 0.000001);
++  efT := fcEb - fcEa;                  // beta ver06: above 0 for every sample that is loaded
+   fcEa := fcEa - 0.05 * efT; fcEb := fcEb + 0.05 * efT;
+   fcCvP := MAKELIST(0, efI, 1, 268, 1);
+@@ -2830,5 +2934,5 @@
+   // out when it would touch the one before it; when any is wider than 40
+   // pixels all are written in scientific form
+-  ecSc := fc_AxWide(fcEa, fcEb, ecS, ecDc, 40);
++  ecSc := fc_AxWide(fcEa, fcEb, ecS, ecDc, 90);   // beta ver06: 90 (it was 40): 1,000,001 and 1,000,002 both read 1E6
+   ecLr := -99;
+   WHILE ecV <= fcEb DO
+@@ -2876,9 +2980,11 @@
+   // the tapped column's numbers
+   IF fcEPx >= 0 THEN
+-    ecV := fcEa + (fcEPx - 44 + 0.5) / 268 * (fcEb - fcEa);
++    // beta ver06: the x is rounded first, and both curves are read there
++    ecS := MAX(2, MIN(11, 0 - FLOOR(LOG((fcEb - fcEa) / 268))));
++    ecV := ROUND(fcEa + (fcEPx - 44 + 0.5) / 268 * (fcEb - fcEa), ecS);
+     LINE_P(G1, fcEPx, 52, fcEPx, 158, fcORNG);
+     ecF := fc_Ecdf(ecV);
+     ecG := fc_Phi((ecV - fcXb) / fcSd);
+-    TEXTOUT_P("x = " + fc_Num(ROUND(ecV, 2), 2) + ":  ECDF = " + fc_Cm(fc_F(ecF, 3)) + ",  normal CDF = " + fc_Cm(fc_F(ecG, 3)), G1, 6, 176, 1, fcORNG, 308);
++    TEXTOUT_P("x = " + fc_Num(ecV, ecS) + ":  ECDF = " + fc_Cm(fc_F(ecF, 3)) + ",  normal CDF = " + fc_Cm(fc_F(ecG, 3)), G1, 6, 176, 1, fcORNG, 308);
+     TEXTOUT_P("gap here = " + fc_Cm(fc_F(ABS(ecF - ecG), 3)), G1, 6, 189, 1, #000000h, 308);
+   ELSE
+@@ -2886,5 +2992,5 @@
+   END;
+   IF fcBin == 0 THEN
+-    TEXTOUT_P("D = largest gap = " + fc_Cm(fc_F(fcLD, 4)) + " at x = " + fc_Num(fcX(fcLDi), 4), G1, 6, 202, 1, fcRED, 308);
++    TEXTOUT_P("D = largest gap = " + fc_Cm(fc_F(fcLD, 4)) + " at x = " + fc_DxFmt(fcX(fcLDi)), G1, 6, 202, 1, fcRED, 308);
+   END;
+ END;
+@@ -2897,5 +3003,5 @@
+   fc_TL(fcH0 + ": the data come from a normal distribution (" + fcMu + " and " + fcSg + " estimated from the data).", fcBLUE);
+   fc_TL("Data: " + fcNSrc, fcGRAY);
+-  fc_TL("n = " + fc_Cm(fc_I(fcNX)) + ",  " + fcXbar + " = " + fc_Cm(fc_F(fcXb, 3)) + ",  s = " + fc_Cm(fc_F(fcSd, 3)) + " (n - 1)", #000000h);
++  fc_TL("n = " + fc_Cm(fc_I(fcNX)) + ",  " + fcXbar + " = " + fc_Cm(fc_F(fcXb, fc_Dig(3, fcSd))) + ",  s = " + fc_Cm(fc_F(fcSd, fc_Dig(3, fcSd))) + " (n - 1)", #000000h);
+   IF fcBin == 0 THEN
+     ntR := 0; ntT := 3;
+@@ -2919,10 +3025,10 @@
+   fc_TL("Skewness g" + CHAR(8321) + " = " + fc_Cm(fc_Sgn(fcSkw, 3)) + "  (SE " + fc_Cm(fc_F(fcSeS, 3)) + ")", #000000h);
+   fc_TL("Excess kurtosis g" + CHAR(8322) + " = " + fc_Cm(fc_Sgn(fcKur, 3)) + "  (SE " + fc_Cm(fc_F(fcSeK, 3)) + ")", #000000h);
+-  fc_TL("SE: the standard error in normal samples.", fcGRAY);
+-  ntS := "No strong skew or tail weight: the Q-Q points should hug the line.";
+-  IF fcKur > 1 THEN ntS := "Heavy tails: on the Q-Q plot the points fall below the line at the left end and rise above it at the right."; END;
+-  IF fcKur < -1 THEN ntS := "Light tails: on the Q-Q plot the points sit above the line at the left end and below it at the right."; END;
+-  IF fcSkw > 0.5 THEN ntS := "Right-skewed (a long right tail): on the Q-Q plot the points bend upward -- above the line at both ends, below it in the middle."; END;
+-  IF fcSkw < -0.5 THEN ntS := "Left-skewed (a long left tail): on the Q-Q plot the points bend downward -- below the line at both ends."; END;
++  fc_TL("SE: the standard error in normal samples.  Words below: skewed from 0.5 away from 0; heavy or light tails from 1 (rules of thumb).", fcGRAY);
++  ntS := "No strong skew or tail weight: the Q-Q points should lie near the line.";
++  IF fcKur > 1 THEN ntS := "Heavy tails: on the Q-Q plot the points tend to fall below the line at the left end and rise above it at the right."; END;
++  IF fcKur < -1 THEN ntS := "Light tails: on the Q-Q plot the points tend to sit above the line at the left end and below it at the right."; END;
++  IF fcSkw > 0.5 THEN ntS := "Right-skewed (a long right tail): on the Q-Q plot the points tend to bend upward -- above the line at both ends, below it in the middle."; END;
++  IF fcSkw < -0.5 THEN ntS := "Left-skewed (a long left tail): on the Q-Q plot the points tend to bend downward -- below the line at both ends."; END;
+   IF fcNX < 8 THEN ntS := "Fewer than 8 values: too few to judge the shape."; END;   // beta ver05: with 3 values the kurtosis is -1.5 whatever they are
+   fc_TL(ntS, fcMAG);
+@@ -2933,5 +3039,5 @@
+     IF ROUND(ntMd, 3) < ROUND(fcXb, 2) THEN fc_TL("Median = " + fc_Num(ntMd, 3) + " < mean = " + fc_Cm(fc_F(fcXb, 2)) + ": the long right tail pulls the mean up.", fcMAG); END;
+   END;
+-  IF fcNX > 200 THEN fc_TL("With n = " + fc_Cm(fc_I(fcNX)) + " even a small departure gives a tiny p.  The Q-Q plot shows how BIG it is, which matters more for a t-test or a confidence interval.", fcGRAY); END;
++  IF fcNX > 200 THEN fc_TL("With n = " + fc_Cm(fc_I(fcNX)) + " even a small departure can give a tiny p.  The Q-Q plot shows how BIG it is, which matters more for a t-test or a confidence interval.", fcGRAY); END;
+   IF fcNX < 20 THEN fc_TL("With only n = " + fc_Cm(fc_I(fcNX)) + " these tests have little power: a large p does not show the data are normal.", fcGRAY); END;
+   IF fcBin == 0 THEN fc_TL("Q-Q positions (Blom): z(i) = N(0,1) quantile at (i - 3/8)/(n + 1/4), every point, the middle one too.", fcGRAY); END;
+@@ -3486,4 +3592,12 @@
+ END;
+ 
++// beta ver06: " = 0.0352", or " > 0.9999" when it would round to 1.
++fc_PrQ(pqL)
++BEGIN
++  IF pqL >= 0 THEN RETURN " = 1"; END;
++  IF pqL > LN(0.99995) THEN RETURN " > 0.9999"; END;
++  RETURN " = " + fc_ProbStr(pqL);
++END;
++
+ // The k drawn in pixel column c (1..278) when there are more k than columns.
+ fc_BtK(bkC)
+@@ -3532,5 +3646,5 @@
+   dtC := fcGRN; IF fcTp2 < 0.05 THEN dtC := fcRED; END;
+   TEXTOUT_P("x = " + fc_Cm(fc_I(fcTx)) + " of " + fc_Cm(fc_I(fcTn)) + ":  two-sided " + fc_PLong(fcTp2, fcTl2), G1, 6, 21, 1, dtC, 308);
+-  TEXTOUT_P("p" + CHAR(8320) + " = " + fc_Num(fcTp0, 4) + ";  red = x;  magenta = the p region", G1, 6, 34, 1, fcGRAY, 308);
++  TEXTOUT_P("p" + CHAR(8320) + " = " + fc_Num(fcTp0, 11) + ";  red = x;  magenta = the p region", G1, 6, 34, 1, fcGRAY, 308);
+   // the k ticks
+   dtS := MAX(1, fc_Nice(dtNk / 6));
+@@ -3539,5 +3653,5 @@
+     dtP := fc_BtPx(dtV);
+     LINE_P(G1, dtP, 146, dtP, 149, #000000h);
+-    TEXTOUT_P(fc_Cm(fc_I(dtV)), G1, dtP - 8, 149, 1, fcGRAY, 40);
++    TEXTOUT_P(fc_Cm(fc_I(dtV)), G1, MIN(dtP - 8, 319 - 6 * DIM(fc_Cm(fc_I(dtV)))), 149, 1, fcGRAY, 40);
+     dtV := dtV + dtS;
+   END;
+@@ -3577,5 +3691,5 @@
+   dtLx := dtP + 3; IF dtP > 240 THEN dtLx := dtP - 66; END;
+   RECT_P(G1, dtLx - 1, 59, dtLx + 62, 69, #FFFFFFh, #FFFFFFh);
+-  TEXTOUT_P("E = " + fc_Cm(fc_F(fcTE, 1)), G1, dtLx, 59, 1, fcGRN, 62);
++  TEXTOUT_P("E = " + fc_Num(fcTE, IFTE(fcTE < 0.1, 4, 1)), G1, dtLx, 59, 1, fcGRN, 62);
+   // the SD axis: z = (k - E)/SD
+   LINE_P(G1, fcPL, 162, fcPR, 162, fcGRAY);
+@@ -3591,5 +3705,5 @@
+       TEXTOUT_P("0", G1, dtP - 3, 166, 1, fcGRAY, 40);
+     ELSE
+-      TEXTOUT_P(fc_Cm(fc_Sgn(dtV, dtDc)), G1, dtP - 8, 166, 1, fcGRAY, 40);
++      TEXTOUT_P(fc_Cm(fc_Sgn(dtV, dtDc)), G1, MIN(dtP - 8, 319 - 6 * DIM(fc_Cm(fc_Sgn(dtV, dtDc)))), 166, 1, fcGRAY, 40);
+     END;
+     dtV := dtV + dtS;
+@@ -3597,8 +3711,8 @@
+   // the readout: the tapped k, or the summary
+   IF fcTSel >= 0 THEN
+-    TEXTOUT_P("k = " + fc_Cm(fc_I(fcTSel)) + ":  P(X = k) = " + fc_ProbStr(fc_LPmf(fcTSel)), G1, 6, 180, 1, fcORNG, 308);
++    TEXTOUT_P("k = " + fc_Cm(fc_I(fcTSel)) + ":  P(X = k)" + fc_PrQ(fc_LPmf(fcTSel)), G1, 6, 180, 1, fcORNG, 308);
+     TEXTOUT_P("z = (k - E)/SD = " + fc_Cm(fc_Sgn((fcTSel - fcTE) / fcTSD, 2)) + ";  in the p region: " + fc_Cm(IFTE(fc_InRej(fcTSel) == 1, "yes", "no")), G1, 6, 193, 1, #000000h, 308);
+   ELSE
+-    TEXTOUT_P("E = " + fc_Cm(fc_F(fcTE, 2)) + ",  SD = " + fcRt + "(n p" + CHAR(8320) + "(1 - p" + CHAR(8320) + ")) = " + fc_Cm(fc_F(fcTSD, 3)), G1, 6, 180, 1, #000000h, 308);
++    TEXTOUT_P("E = " + fc_Num(fcTE, fc_Dig(4, fcTSD)) + ",  SD = " + fcRt + "(n p" + CHAR(8320) + "(1 - p" + CHAR(8320) + ")) = " + fc_Num(fcTSD, fc_Dig(5, fcTSD)), G1, 6, 180, 1, #000000h, 308);
+     dtS := " below E";
+     IF fcTz > 0 THEN dtS := " above E"; END;
+@@ -3607,5 +3721,5 @@
+     TEXTOUT_P("x is " + dtS + ";  tap a bar for P(X = k)", G1, 6, 193, 1, fcRED, 308);
+   END;
+-  TEXTOUT_P("P(X " + fcLe + " x) = " + fc_ProbStr(fcTlL) + ",  P(X " + fcGe + " x) = " + fc_ProbStr(fcTlU), G1, 6, 206, 1, fcMAG, 308);
++  TEXTOUT_P("P(X " + fcLe + " x)" + fc_PrQ(fcTlL) + ",  P(X " + fcGe + " x)" + fc_PrQ(fcTlU), G1, 6, 206, 1, fcMAG, 308);
+ END;
+ 
+@@ -3620,8 +3734,8 @@
+   END;
+   fc_TL("Source: " + fcTSrc, fcGRAY);
+-  fc_TL(fcH0 + ": each person chosen is a 'success' with probability p" + CHAR(8320) + " = " + fc_Num(fcTp0, 6) + ", independently, so X ~ Binomial(n = " + fc_Cm(fc_I(fcTn)) + ", p" + CHAR(8320) + ").", #000000h);
+-  fc_TL("Expected E = n p" + CHAR(8320) + " = " + fc_Cm(fc_I(fcTn)) + " " + fcTm + " " + fc_Num(fcTp0, 6) + " = " + fc_Cm(fc_F(fcTE, 2)), #000000h);
+-  fc_TL("SD = " + fcRt + "(n p" + CHAR(8320) + " (1 - p" + CHAR(8320) + ")) = " + fcRt + "(" + fc_Cm(fc_I(fcTn)) + " " + fcTm + " " + fc_Num(fcTp0, 6) + " " + fcTm + " " + fc_Num(blQ, 6) + ") = " + fc_Cm(fc_F(fcTSD, 3)), #000000h);
+-  fc_TL("Observed x = " + fc_Cm(fc_I(fcTx)) + ":  z = (x - E)/SD = (" + fc_Cm(fc_I(fcTx)) + " - " + fc_Cm(fc_F(fcTE, 1)) + ")/" + fc_Cm(fc_F(fcTSD, 2)) + " = " + fc_Cm(fc_Sgn(fcTz, 2)) + " SDs.", fcRED);
++  fc_TL(fcH0 + ": each person chosen is a 'success' with probability p" + CHAR(8320) + " = " + fc_Num(fcTp0, 11) + ", independently, so X ~ Binomial(n = " + fc_Cm(fc_I(fcTn)) + ", p" + CHAR(8320) + ").", #000000h);
++  fc_TL("Expected E = n p" + CHAR(8320) + " = " + fc_Cm(fc_I(fcTn)) + " " + fcTm + " " + fc_Num(fcTp0, 11) + " = " + fc_Num(fcTE, fc_Dig(4, fcTSD)), #000000h);
++  fc_TL("SD = " + fcRt + "(n p" + CHAR(8320) + " (1 - p" + CHAR(8320) + ")) = " + fcRt + "(" + fc_Cm(fc_I(fcTn)) + " " + fcTm + " " + fc_Num(fcTp0, 11) + " " + fcTm + " " + fc_Num(blQ, 11) + ") = " + fc_Num(fcTSD, fc_Dig(5, fcTSD)), #000000h);
++  fc_TL("Observed x = " + fc_Cm(fc_I(fcTx)) + ":  z = (x - E)/SD = (" + fc_Cm(fc_I(fcTx)) + " - " + fc_Num(fcTE, fc_Dig(4, fcTSD)) + ")/" + fc_Num(fcTSD, fc_Dig(5, fcTSD)) + " = " + fc_Cm(fc_Sgn(fcTz, 2)) + " SDs.", fcRED);
+   IF fcTPre == 1 THEN
+     // beta 1a (review 5): footnote 17 as read on 21 Oct 2026 (data/DATASETS.md),
+@@ -3633,5 +3747,5 @@
+     fc_TL("(Paraphrased, apart from the words in quotation marks.)", fcGRAY);
+   END;
+-  fc_TL("Exact one-sided tails:  P(X " + fcLe + " " + fc_Cm(fc_I(fcTx)) + ") = " + fc_ProbStr(fcTlL) + ",  P(X " + fcGe + " " + fc_Cm(fc_I(fcTx)) + ") = " + fc_ProbStr(fcTlU), #000000h);
++  fc_TL("Exact one-sided tails:  P(X " + fcLe + " " + fc_Cm(fc_I(fcTx)) + ")" + fc_PrQ(fcTlL) + ",  P(X " + fcGe + " " + fc_Cm(fc_I(fcTx)) + ")" + fc_PrQ(fcTlU), #000000h);
+   blC := fcGRN; IF fcTp2 < 0.05 THEN blC := fcRED; END;
+   fc_TL("Two-sided p = the sum of P(X = k) over every k no more likely than x (R's binom.test, SciPy's binomtest):  " + fc_PLong(fcTp2, fcTl2), blC);
+@@ -3640,10 +3754,10 @@
+     blC := "less than 0.01%";
+     IF fcTp2 >= 0.0001 THEN blC := "about " + fc_F(100 * fcTp2, IFTE(fcTp2 >= 0.01, 1, 2)) + "%"; END;
+-    fc_TL("At " + fcAl + " = 0.05: reject " + fcH0 + ".  If " + fcH0 + " were true, a count as unlikely as this would come up " + blC + " of the time.", fcRED);
++    fc_TL("At " + fcAl + " = 0.05: reject " + fcH0 + ".  If " + fcH0 + " were true, a count as unlikely as this, or more so, would come up " + blC + " of the time.", fcRED);
+   ELSE
+     fc_TL("At " + fcAl + " = 0.05: do not reject " + fcH0 + ".  No evidence against p" + CHAR(8320) + " -- which does not prove p" + CHAR(8320) + " is right.", fcGRN);
+   END;
+   fc_TL("A p-value is P(data this extreme | " + fcH0 + "), not the probability that " + fcH0 + " is true; and the test measures the size of the gap, not its cause.", fcGRAY);
+-  fc_TL("The " + fcX2S + " soft key asks the same question as a two-category " + fcX2S + " test: " + fcX2S + " = z" + fcSq + " = " + fc_Cm(fc_F(fcTz^2, 2)) + ", df = 1.", #000000h);
++  fc_TL("The " + fcX2S + " soft key asks the same question as a two-category " + fcX2S + " test: " + fcX2S + " = z" + fcSq + " = " + fc_Cm(fc_F(fcTz^2, 2)) + " (z before rounding), df = 1.", #000000h);
+ END;
+ 
+@@ -4001,4 +4115,8 @@
+   mdL := fc_ReadD1();
+   IF SIZE(mdL) == 0 THEN
++    // beta ver06: a list that was left out (a number too large) has had its box
++    mdI := 0;
++    IFERR mdI := SIZE(D1); THEN mdI := 0; END;
++    IF mdI > 0 THEN RETURN; END;
+     MSGBOX("List D1 is empty (or the Statistics 1Var app has never been opened).  Put your data in D1 first.");
+     RETURN;
+@@ -4079,5 +4197,5 @@
+     mdHp := "The success probability under " + fcH0 + ", 0 < p" + CHAR(8320) + " < 1";
+     IF INPUT({{mdP,[0]}}, "Binomial fit", {mdLb}, {mdHp}) == 0 THEN RETURN; END;
+-    IF mdP <= 0 OR mdP >= 1 THEN MSGBOX("p" + CHAR(8320) + " must be strictly between 0 and 1."); RETURN; END;
++    IF mdP <= 0 OR mdP >= 1 THEN MSGBOX("p" + CHAR(8320) + " must be above 0 and below 1, such as 0.25."); RETURN; END;
+   END;
+   IF fc_BinFit(mdL, mdP, "Binomial: my counts (D1)", "your counts, list D1: D1(1) groups with 0 successes, ..., D1(n+1) with n") == 0 THEN
+@@ -4239,5 +4357,5 @@
+ BEGIN
+   LOCAL opK;
+-  fc_Frame("FitCheck - beta ver05");
++  fc_Frame("FitCheck - beta ver06");
+   TEXTOUT_P("Goodness of fit and normality,", G1, 12, 28, 2, fcBLUE, 300);
+   TEXTOUT_P("with courtroom and crime data", G1, 12, 46, 2, fcBLUE, 300);

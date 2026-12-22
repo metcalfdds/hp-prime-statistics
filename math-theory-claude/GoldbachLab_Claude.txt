@@ -2,6 +2,11 @@
 // GoldbachLab_Claude -- explore the Goldbach conjecture
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.02, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   the expected number is shown with the digits that give the ratio beside it (n = 8 read
+//     1 / 1.6 = 0.64); the comet's expected numbers are read off a smoother table, so the smallest
+//     and largest ratios are right to both decimals (4 to 5,000: 0.72, it read 0.71); the
+//     help says why n stops at 20,000 and 5,000, and why the mean is for the right half.
 // Version 1.01, 21 Dec 2026, Roger D. Metcalf and Claude:
 //   an opening page, a help page for every screen, plain wording; the comet and
 //     the pair lists much faster; number fields that take only a number; no routine
@@ -299,7 +304,7 @@ BEGIN
   TEXTOUT_P("What to do: tap Start, then pick One Even Number.",10,156,1,RGB(190,0,0));
   TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
-  TEXTOUT_P("GoldbachLab version 1.01, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("GoldbachLab version 1.02, December 2026",10,205,1,RGB(120,120,120));
   GDBBar({"","","","","","Start"});
   act:=GDBWait();
 END;
@@ -319,7 +324,7 @@ BEGIN
     "New: type a different even number, from 4 to 20,000.",
     "n-2 and n+2: go to the even number before or after.",
     "Pairs: read the pairs as a list.",
-    "",
+    "The Lab's table of primes ends at 20,000.",
     "The number expected comes from a formula made in 1923 by",
     "Hardy and Littlewood. It is a prediction, not a proof."},
    {"Try Each Prime",
@@ -345,9 +350,9 @@ BEGIN
     "divides, such as 1,024, the upper one for multiples of 3.",
     "What to do: Ratio draws pairs found divided by pairs",
     "expected. Dots near the line 1.0 mean the formula works.",
-    "Its mean is for the right half of the picture; the",
-    "smallest and largest ratios there are in brackets.",
-    "Comet: go back. New: type a range, from 4 to 5,000."},
+    "The mean, and the smallest and largest ratio in brackets,",
+    "are for the right half: the formula is for large n.",
+    "New: a range from 4 to 5,000; more would be slow."},
    {"The List of Pairs",
     "What you see: every way to write the number n as a sum of",
     "two primes. The first prime of each line is the smaller",
@@ -420,7 +425,7 @@ BEGIN
     IF nPairs==1 THEN waysT:=" way."; ELSE waysT:=" ways."; END;
     TEXTOUT_P(GDBFmt(evenN)+" is a sum of two primes in "+GDBFmt(nPairs)+waysT,4,20,1,RGB(0,0,0));
     IF evenN>=6 THEN
-      TEXTOUT_P("A 1923 formula expects about "+GDBFmt1(estV)+".  Found / expected = "+GDBFmt2(nPairs/estV),4,32,1,RGB(0,0,0));
+      TEXTOUT_P("A 1923 formula expects about "+STRING(estV,2,IFTE(estV<10,3,IFTE(estV<100,2,1)))+".  Found / expected = "+GDBFmt2(nPairs/estV),4,32,1,RGB(0,0,0));
     ELSE
       TEXTOUT_P("The only way is 2 + 2.  The formula starts at n = 6.",4,32,1,RGB(0,0,0));
     END;
@@ -662,7 +667,8 @@ BEGIN
 
         // The integral in the estimate changes smoothly with n, so it is
         // worked out at 41 points (spaced evenly in ln n) and read between
-        // them by straight-line interpolation (within 0.2% of the exact value).
+        // them by straight-line interpolation, after a division by n, which leaves a
+        // flatter curve (within 0.05% of the exact value in the right half).
         TEXTOUT_P("Working out the estimate...",8,136,2,RGB(0,0,0));
         x0:=MAX(lowN,6);
         spanN:=MAX(highN-x0,1);
@@ -692,7 +698,7 @@ BEGIN
           IF nn>=6 THEN
             tt:=(LN(nn)-sx0)/(sx1-sx0)*40;
             ti:=MAX(0,MIN(IP(tt),39));
-            jVal:=jyL(ti+1)+(jyL(ti+2)-jyL(ti+1))*(tt-ti);
+            jVal:=nn*(jyL(ti+1)/jxL(ti+1)+(jyL(ti+2)/jxL(ti+2)-jyL(ti+1)/jxL(ti+1))*(tt-ti));
             ratL(kk):=cntL(kk)/(0.660161815847*facL(nn/2)*jVal);
             IF nn>=halfN THEN
               sumR:=sumR+ratL(kk); nR:=nR+1;

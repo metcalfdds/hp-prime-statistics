@@ -1,0 +1,425 @@
+--- a/programs/FinanceLab_beta_ver12.txt
++++ b/programs/FinanceLab_beta_ver13.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// FINANCELAB - beta ver12
++// FINANCELAB - beta ver13
+ // Beyond the Iconic 12C: Doing Business with the Prime (Roger's
+ //   title for the book's section, 6 Dec 2026), on ten pages.
+@@ -262,4 +262,14 @@
+ //   another program's file (IDLab's idNm was one of 22).  Nothing that
+ //   a page works out changed.
++// beta ver13 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
++//   (verify/standard/README.md).  Money on Classic 12C takes at most
++//   two decimals; an amount of exactly half a cent shows three (it
++//   showed as whole money); n with PMT 0 no longer speaks of a last
++//   payment; a tiny rate, and a CORR just below 1, no longer show as
++//   0.00 and 1.00; rounding dust around 0 shows as 0.00, not "?";
++//   two pairs give the first model as the best fit; Break-even says
++//   when each unit loses; TOTAL always shows; a #P, a YR# or a typed
++//   PRICE that has to change is said; help names the limits.
++//   verify/standard/tests/test_FinanceLab.py is the check.
+ // beta ver12 (22 Dec 2026): round 105.  Cash flows: a flow takes at
+ //   most two decimals, as BASIS and SALV do (1000/3 typed 3 times gave
+@@ -585,4 +595,6 @@
+   IF moE <= 0.0003 AND ABS(ROUND(moV, 2)) < 10000000000 THEN
+     IF moE == 0 OR fyHalf(moV, 0.01) > moE THEN RETURN fyF(moV, 2); END;
++    // beta ver13: 100.625 is exactly between two cents; it showed as 101
++    IF ABS(moV) < 100000000 AND fyHalf(moV, 0.001) > moE THEN RETURN fyF(moV, 3); END;
+   END;
+   IF moE <= 0.03 AND ABS(ROUND(moV, 0)) < 1000000000000 THEN
+@@ -605,4 +617,6 @@
+ fyRate(raV)
+ BEGIN
++  // beta ver13: a tiny rate keeps its digits, and never shows as 0.00
++  IF ABS(raV) < 0.0001 AND ROUND(raV, 6) <> raV THEN RETURN fySci(raV, 3); END;
+   RETURN fyCm(fyTrim(STRING(ROUND(raV, 6), 2, 6), 2));
+ END;
+@@ -618,4 +632,5 @@
+   LOCAL rtD, rtU;
+   IF rtE == 0 THEN RETURN fyRate(rtV); END;
++  IF ROUND(rtV, 6) == 0 AND ABS(rtV) > 30 * rtE THEN RETURN fySci(rtV, MAX(1, MIN(3, fyPw(ABS(rtV)) - fyPw(30 * rtE)))); END;
+   FOR rtD FROM 6 DOWNTO 0 DO
+     rtU := 10 ^ (-rtD);
+@@ -631,4 +646,5 @@
+ fyNum(nuV)
+ BEGIN
++  IF nuV <> 0 AND ROUND(nuV, 4) == 0 THEN RETURN fySci(nuV, 3); END;
+   RETURN fyCm(fyTrim(STRING(ROUND(nuV, 4), 2, 4), 0));
+ END;
+@@ -659,4 +675,6 @@
+   LOCAL meW;
+   meW := {"", "", "at the start", "in each period", "at the end"};
++  // beta ver13: an answer that shows as 0.00 and is not 0
++  IF meV <> 0 AND ROUND(meV, 2) == 0 THEN RETURN "Less than half a cent " + meW(meR) + ", so it shows as 0.00."; END;
+   IF meV > 0 THEN RETURN "Positive: money that comes to you " + meW(meR) + "."; END;
+   IF meV < 0 THEN RETURN "Negative: money that you pay out " + meW(meR) + "."; END;
+@@ -1000,4 +1018,10 @@
+     END;
+   END;
++  // beta ver13: with PMT 0, or with n = 0, there is no payment to speak of
++  IF snPM == 0 THEN
++    fyP3 := "PMT is 0: the money only grows or shrinks at i.";
++    IF ABS(snW - snR) >= 0.00005 THEN fyP3 := IFTE(snR > snW, "the first whole period at which FV is reached.", "a fraction below 0.005."); END;
++  END;
++  IF snR == 0 THEN fyP3 := "With n = 0 there is no payment at all."; END;
+   IF snOld > 0 THEN fyP3 := "The old n's fraction (odd period) was not used."; END;
+   fyLast := "n " + fyNum(snR);
+@@ -1236,4 +1260,7 @@
+   LOCAL tyV, tyOK, tyT, tyH;
+   tyV := fyR(tyR);
++  // beta ver13: money is typed to the cent, so a worked-out amount
++  // stands in the form to the cent
++  IF tyR >= 3 THEN tyV := ROUND(tyV, 2); END;
+   tyT := {"n: the number of periods", "i: the rate for one period, %", "PV: the money at the start",
+     "PMT: the payment each period", "FV: the money at the end"};
+@@ -1259,4 +1286,8 @@
+     RETURN 0;
+   END;
++  IF tyR >= 3 AND ABS(tyV * 100 - ROUND(tyV * 100, 0)) > 0.001 THEN
++    fyMsg(fyNm(tyR) + " is money, to the cent (at most two decimals), so nothing was changed.");
++    RETURN 0;
++  END;
+   fyR(tyR) := tyV;
+   fyEr(tyR) := 0;
+@@ -1265,6 +1296,7 @@
+   fyP1 := "Typed: " + fyNm(tyR) + " = " + fyShow(tyR);
+   fyP2 := "Tap the register to work out, then Solve.";
+-  IF tyR >= 3 THEN fyP2 := fyMean(tyR, tyV); END;
+   fyP3 := "";
++  // beta ver13: the other amounts stay as they are until Solve
++  IF tyR >= 3 THEN fyP3 := fyP2; fyP2 := fyMean(tyR, tyV); END;
+   RETURN 1;
+ END;
+@@ -1448,4 +1480,8 @@
+   END;
+   lyN := fyR(1);
++  IF fyR(4) == 0 OR lyN == 0 THEN
++    fyMsg("There is no payment here (" + IFTE(lyN == 0, "n is 0", "PMT is 0") + "), so there is no last payment to work out.");
++    RETURN 0;
++  END;
+   IF ABS(fyNRaw - lyN) < 0.00005 THEN
+     fyMsg("n came out whole, " + fyNum(lyN) + ", so every payment is a full one and there is no smaller last payment.");
+@@ -1474,6 +1510,9 @@
+   fyP1 := "The last payment: " + fyMoney(lyL, lyE);
+   fyP2 := fyNum(lyN - 1) + " payments of " + fyMoney(fyR(4), fyEr(4)) + ", then one of " + fyMoney(lyL, lyE) + ".";
+-  IF fyTW(fyP2) > 300 THEN fyP2 := fyNum(lyN - 1) + " full payments, then this smaller one."; END;
++  IF fyTW(fyP2) > 300 THEN fyP2 := fyNum(lyN - 1) + " full payments, then this " + IFTE(fyNRaw > lyN, "larger", "smaller") + " one."; END;
++  IF lyN == 1 THEN fyP2 := "It is the only payment."; END;
+   fyP3 := "The 12C guide works it out so on page 51.";
++  // beta ver13: the last period's interest alone can pass FV
++  IF lyL * fyR(4) < 0 THEN fyP3 := "Its sign is not PMT's: the last interest passes the goal."; END;
+   RETURN 1;
+ END;
+@@ -1574,4 +1613,5 @@
+   fyLn("10% and 20% balance it.  FinanceLab shows both and keeps", 165, fyBLUE);
+   fyLn("the lower one in i; the 12C would show only one of them.", 178, fyBLUE);
++  fyLn("FinanceLab looks for i from " + fyMn + "10% to 100% a period only.", 194, fyGRAY);
+   hpK := fyPgEnd("5/6, tap or key = next page, Esc = back");
+   IF hpK == 4 THEN RETURN 0; END;
+@@ -1583,13 +1623,14 @@
+   fyLn("less than 1 when solving for i or PMT.", 69, fyBLK);
+   fyLn("Answers are worked out to the Prime's 12 digits.  Money", 82, fyBLK);
+-  fyLn("shows 2 decimals when the 12 digits keep them, fewer", 95, fyBLK);
+-  fyLn("when they do not; i shows up to 6 decimals, n up to 4.", 108, fyBLK);
+-  fyLn("FIN_VALS in Home holds n, i, PV, PMT, FV, Begin (1) or", 124, fyBLUE);
+-  fyLn("End (0), and the periods a year.", 137, fyBLUE);
+-  fyLn("Adapted from the Classic 12C and HP 95/100/200 LX", 153, fyBLK);
+-  fyLn("Financial Solver; written new, by the rules of HP's 12c", 166, fyBLK);
+-  fyLn("platinum user's guide (Edition 4, 2005); none of HP's code.", 179, fyBLK);
+-  fyLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 193, fyBLK);
+-  fyLn("Claude (Anthropic).  Not financial advice.", 206, fyBLK);
++  fyLn("shows 2 decimals (3 at exactly half a cent), or fewer when", 95, fyBLK);
++  fyLn("12 digits do not keep them; i shows up to 6 decimals, n up", 108, fyBLK);
++  fyLn("to 4, but the arithmetic uses all the digits of each.", 121, fyBLK);
++  fyLn("FIN_VALS in Home holds n, i, PV, PMT, FV, Begin (1) or", 135, fyBLUE);
++  fyLn("End (0), and the periods a year.", 148, fyBLUE);
++  fyLn("Adapted from the Classic 12C and HP 95/100/200 LX", 161, fyBLK);
++  fyLn("Financial Solver; written new, by the rules of HP's 12c", 173, fyBLK);
++  fyLn("platinum user's guide (Edition 4, 2005); none of HP's code.", 185, fyBLK);
++  fyLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 197, fyBLK);
++  fyLn("Claude (Anthropic).  Not financial advice.", 209, fyBLK);
+   fyPgEnd("6/6, tap or key = back");
+   RETURN 0;
+@@ -1852,4 +1893,6 @@
+   LOCAL deK, deU;
+   IF deV == 0 THEN RETURN "0.00"; END;
++  // beta ver13: a value that is not 0, and is known, never shows as 0.00
++  IF ROUND(deV, deD) == 0 AND ABS(deV) > 30 * deE THEN RETURN fySci(deV, 3); END;
+   FOR deK FROM deD DOWNTO 0 DO
+     deU := 10 ^ (-deK);
+@@ -2090,4 +2133,16 @@
+ // ------------------------------------------------------------
+ 
++// beta ver13: what the price is against the redemption value: a premium
++// or a discount at 100, above or below any other value; nothing when
++// the two show the same number.
++fyBdPd(pdA)
++BEGIN
++  LOCAL pdS;
++  IF fyDecE(fyBdP, fyBdEP, 4) == fyDecE(fyBdRV, 0, 4) THEN RETURN ""; END;
++  pdS := IFTE(fyBdP > fyBdRV, "premium", "discount");
++  IF fyBdRV <> 100 THEN RETURN IFTE(fyBdP > fyBdRV, " (above ", " (below ") + fyNum(fyBdRV) + ")"; END;
++  RETURN " (" + pdA + pdS + ")";
++END;
++
+ fyBdDraw()
+ BEGIN
+@@ -2130,5 +2185,5 @@
+   bdS := "";
+   IF fyBdSch() == 1 THEN
+-    bdS := "Accrued: " + fyF(fyBdA, 0) + " of " + fyF(fyBdE, 0) + " days since the coupon of " + fyDt(fyBdPc);
++    bdS := "Accrued: " + fyF(fyBdA, 0) + " of " + fyF(fyBdE, 0) + " days " + IFTE(fyBdA > fyBdE, "(12C count) since ", "since the coupon of ") + fyDt(fyBdPc);
+   END;
+   TEXTOUT_P(bdS, G1, 6, 142, 1, fyMAG, 308);
+@@ -2137,5 +2192,5 @@
+     IF fyBdLit == 4 THEN
+       bdV := fyDecE(fyBdP, fyBdEP, 4);
+-      bdQ1 := "Solved: PRICE = " + bdV + IFTE(fyBdP > fyBdRV, " (premium)", IFTE(fyBdP < fyBdRV, " (discount)", ""));
++      bdQ1 := "Solved: PRICE = " + bdV + fyBdPd("");
+     ELSE
+       bdV := fyRate(fyBdP);
+@@ -2379,5 +2434,5 @@
+       ROUND(fyGx(cdY0 + cdW2), 0), ROUND(fyGy(cdP0 - cdSl * cdW2), 0), fyMAG);
+     fyDot(fyGx(cdY0), fyGy(cdP0), 4, fyRED);
+-    cdT := "At YLD% " + fyRate(cdY0) + ", PRICE is " + fyDecE(cdP0, fyBdEP, 4) + IFTE(cdP0 > fyBdRV, " (a premium)", IFTE(cdP0 < fyBdRV, " (a discount)", ""));
++    cdT := "At YLD% " + fyRate(cdY0) + ", PRICE is " + fyDecE(cdP0, fyBdEP, 4) + fyBdPd("a ");
+     TEXTOUT_P("Magenta: the price falls about " + fyF(cdSl, 2) + " for each 1% of yield", G1, 6, 191, 1, fyMAG, 308);
+   ELSE
+@@ -2422,4 +2477,6 @@
+   END;
+   IF fyBdSt == 0 THEN
++    // beta ver13: the typed price goes away here, so it is said
++    fyMsg("No yield from 0% to 50% gives the price " + fyRate(fyBdP) + ", so the curve starts at a yield equal to the coupon, " + fyRate(fyBdC) + "%, and PRICE is worked out from it.");
+     fyBdY := MIN(50, MAX(0, fyBdC)); fyBdLit := 4;
+     fyBdCalc();
+@@ -2481,4 +2538,6 @@
+   fyLn("yield raises the price by more than the same rise in the", 157, fyMAG);
+   fyLn("yield lowers it.", 170, fyMAG);
++  fyLn("With one coupon left, the yield is simple interest, as on", 186, fyGRAY);
++  fyLn("the 12C.  YLD% is looked for from 0% to 50%.", 199, fyGRAY);
+   hbK := fyPgEnd("2/3, tap or key = next page, Esc = back");
+   IF hbK == 4 THEN RETURN 0; END;
+@@ -2493,9 +2552,9 @@
+   fyLn("counted as they fall (actual), as for Treasury bonds, or", 125, fyBLUE);
+   fyLn("as 30-day months (30/360), as for most municipal and", 138, fyBLUE);
+-  fyLn("corporate bonds.  A call value other than 100 gives the", 151, fyBLUE);
+-  fyLn("yield to a call, the date the bond may be bought back.", 164, fyBLUE);
+-  fyLn("From the formulas of the 12c guide (Appendix E) and the", 180, fyGRAY);
+-  fyLn("19BII manual (Appendix B), checked against the examples", 193, fyGRAY);
+-  fyLn("of those books and of the HP 10bII+ guide.", 206, fyGRAY);
++  fyLn("corporate bonds (from the end of February, 181 or 182 days", 151, fyBLUE);
++  fyLn("of 180 can show, as the 12C counts).  A call value gives", 164, fyBLUE);
++  fyLn("the yield to a call, the day the bond may be bought back.", 177, fyBLUE);
++  fyLn("Formulas: 12c guide (Appendix E), 19BII manual (B); checked", 193, fyGRAY);
++  fyLn("against the examples of both and of the 10bII+ guide.", 206, fyGRAY);
+   fyPgEnd("3/3, tap or key = back");
+   RETURN 0;
+@@ -2905,5 +2964,9 @@
+   ELSE
+     cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2) + ", TOTAL = " + fyMoney(fyCfTot(), fyCfTotE());
+-    IF fyTW(cdQ) > 304 THEN cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2); END;
++    IF fyTW(cdQ) > 304 THEN
++      // beta ver13: TOTAL moves to the line above when the three do not fit
++      cdS := "TOTAL = " + fyMoney(fyCfTot(), fyCfTotE());
++      TEXTOUT_P(cdS, G1, 313 - fyTW(cdS), 142, 1, fyBLK, fyTW(cdS) + 2);
++      cdQ := "NUS = " + fyMoney(cdV / cdU, cdE / ABS(cdU) * 2) + ", NFV = " + fyMoney(cdV * EXP(cdNp * cdX), cdE * EXP(cdNp * cdX) * 2); END;
+   END;
+   TEXTOUT_P(cdQ, G1, 8, 173, 1, fyBLK, 304);
+@@ -3382,7 +3445,9 @@
+   fyLn("130 has three.  The 19BII shows one and asks for a guess", 126, fyBLUE);
+   fyLn("to seek another; FinanceLab looks from " + fyMn + "10% to 100% a", 139, fyBLUE);
+-  fyLn("period and shows every rate it finds.", 152, fyBLUE);
+-  fyLn("From the equations of the 19BII manual (Appendix B),", 170, fyGRAY);
+-  fyLn("checked against its examples on pages 119 to 125.", 183, fyGRAY);
++  fyLn("period and shows the lowest three; FIN_CFLO in Home holds", 152, fyBLUE);
++  fyLn("up to ten of them.", 165, fyBLUE);
++  fyLn("From the equations of the 19BII manual (Appendix B),", 183, fyGRAY);
++  fyLn("checked against its examples on pages 119 to 125.", 196, fyGRAY);
++  fyLn("Money shows fewer decimals when 12 digits keep no more.", 209, fyGRAY);
+   fyPgEnd("3/3, tap or key = back");
+   RETURN 0;
+@@ -3502,6 +3567,11 @@
+   END;
+   fyAmN := acN;
++  acK := fyAmP;
+   fyAmP := MAX(fyAmP, CEILING(acN / 260));
+   fyAmP := MIN(fyAmP, acN);
++  // beta ver13: a #P that no longer fits the loan changes, and it is said
++  IF fyAmP <> acK THEN
++    fyMsg("#P (payments in each bar) was " + fyF(acK, 0) + " and is now " + fyF(fyAmP, 0) + ", because " + IFTE(fyAmP > acK, "at most 260 bars fit on the page.", "n is " + fyF(acN, 0) + "."));
++  END;
+   fyAmPv := ROUND(fyR(3), 2); fyAmPm := ROUND(fyR(4), 2);
+   acS := CEILING(acN / fyAmP);
+@@ -3554,5 +3624,5 @@
+ BEGIN
+   LOCAL alS;
+-  alS := fyF(alV, 0);
++  alS := fyF(alV, IFTE(ABS(alV) < 100 AND FP(alV) <> 0, 2, 0));
+   IF fyTW(alS) > alW - 4 THEN alS := fySci(alV, 2); END;
+   RETURN alS;
+@@ -3653,5 +3723,6 @@
+   adS := "so the balance after payment " + fyF(adL, 0) + " is " + fyF(fyAmB(fyAmK), 2) + ".";
+   // beta ver12: a balance past 0 means that full payments pay too much
+-  IF fyAmB(fyAmK) * SIGN(fyAmPv) < 0 THEN
++  // (with an FV typed on the Classic page, the balance is meant to end there)
++  IF fyAmB(fyAmK) * SIGN(fyAmPv) < 0 AND (fyR(5) == 0 OR fyLit == 5) THEN
+     adS := "Balance after payment " + fyF(adL, 0) + ": " + fyF(fyAmB(fyAmK), 2) + IFTE(adL == fyAmN AND ABS(fyAmB(fyAmK)) < ABS(fyAmPm), "; the last one is smaller", "; the loan ends sooner");
+     IF fyTWk(adS, 1) > 304 THEN adS := RIGHT(adS, DIM(adS) - 14); END;
+@@ -3743,8 +3814,9 @@
+   fyLn("30 years, 693.72 a month.  The first 12 payments pay", 100, fyBLUE);
+   fyLn("8,113.16 of interest and only 211.48 of the loan.", 113, fyBLUE);
+-  fyLn("Amounts paid out are negative, as on the Classic page.", 131, fyMAG);
+-  fyLn("Adapted from the 12C's AMORT (guide, page 69) and the", 149, fyGRAY);
+-  fyLn("17BII and 19BII AMRT menu, and checked against the", 162, fyGRAY);
+-  fyLn("examples of both books.", 175, fyGRAY);
++  fyLn("Amounts paid out are negative, as on the Classic page, and", 129, fyMAG);
++  fyLn("FV is not used.  n is 1,200 payments at most, in 260 bars.", 142, fyMAG);
++  fyLn("Adapted from the 12C's AMORT (guide, page 69) and the", 160, fyGRAY);
++  fyLn("17BII and 19BII AMRT menu, and checked against the", 173, fyGRAY);
++  fyLn("examples of both books.", 186, fyGRAY);
+   fyPgEnd("2/2, tap or key = back");
+   RETURN 0;
+@@ -4587,5 +4659,12 @@
+   IF dtR == 1 THEN fyDpB := ROUND(dtV, 2); END;
+   IF dtR == 2 THEN fyDpS := ROUND(dtV, 2); END;
+-  IF dtR == 3 THEN fyDpL := dtV; fyDpY := MIN(fyDpY, fyDpL); END;
++  IF dtR == 3 THEN
++    fyDpL := dtV;
++    // beta ver13: said, because the year shown changes with it
++    IF fyDpY > fyDpL THEN
++      fyMsg("LIFE is now " + fyNum(fyDpL) + ", so YR# goes from " + fyNum(fyDpY) + " to " + fyNum(fyDpL) + ", the last year.");
++      fyDpY := fyDpL;
++    END;
++  END;
+   IF dtR == 4 THEN fyDpF := dtV; END;
+   IF dtR == 5 THEN fyDpY := dtV; END;
+@@ -4870,4 +4949,6 @@
+     END;
+   END;
++  // beta ver13: rounding dust around 0 is 0 to four decimals, not "?"
++  IF v4K < 1 AND v4A + v4E < 0.00005 THEN RETURN "0.00"; END;
+   IF v4K < 1 THEN RETURN "?"; END;
+   RETURN fySci(v4V, v4K);
+@@ -5097,5 +5178,5 @@
+     RETURN {fzR, fzR * (1.1 * fzE + 0.0000000001)};
+   END;
+-  IF fzMm == 0 THEN
++  IF ABS(fzMm) <= fzF(5) THEN
+     fyFcWhy := "M is 0: every x gives the same y, so no x is found.";
+     RETURN {};
+@@ -5169,5 +5250,13 @@
+ fyFcRs(rsR, rsE)
+ BEGIN
++  LOCAL rsK;
+   IF rsR > 1 THEN RETURN "none"; END;
++  // beta ver13: a CORR that is not 1 (or -1) does not show as 1.00: as
++  // many decimals as reach its first digit that is not 9
++  IF ABS(rsR) < 1 AND ABS(ROUND(rsR, 4)) == 1 AND 1 - ABS(rsR) > 30 * rsE THEN
++    rsK := MIN(11, -fyPw(1 - ABS(rsR)));
++    IF ABS(ROUND(rsR, rsK)) == 1 THEN rsK := rsK + 1; END;
++    RETURN fyTrim(STRING(ROUND(rsR, rsK), 2, rsK), 2);
++  END;
+   RETURN fyV4(rsR, rsE);
+ END;
+@@ -5375,9 +5464,14 @@
+   FOR bfJ FROM 1 TO 4 DO
+     IF fyFcAll(bfJ) <= 1 THEN
+-      IF ABS(fyFcAll(bfJ)) > bfA THEN bfA := ABS(fyFcAll(bfJ)); bfK := bfJ; END;
++      // beta ver13: farther from 0 by more than the rounding of 12 digits
++      IF bfK == 0 THEN
++        bfA := ABS(fyFcAll(bfJ)); bfK := bfJ;
++      ELSE
++        IF ABS(fyFcAll(bfJ)) > bfA + fyFcAE(bfJ) + fyFcAE(bfK) THEN bfA := ABS(fyFcAll(bfJ)); bfK := bfJ; END;
++      END;
+     END;
+   END;
+   IF bfK == 0 THEN
+-    fyMsg("No model can be fitted to these pairs, so nothing was changed.");
++    fyMsg("No model has a CORR for these pairs, because every x or every y is the same (or there is one pair), so there is no best fit, and nothing was changed.");
+     RETURN 0;
+   END;
+@@ -5641,10 +5735,11 @@
+   fyLn("CORR, the correlation coefficient, is from " + fyMn + "1 to 1: near", 100, fyBLUE);
+   fyLn("1 or " + fyMn + "1 the pairs follow the curve closely, and near 0", 113, fyBLUE);
+-  fyLn("they hardly follow it at all.", 126, fyBLUE);
+-  fyLn("Tap a pair to choose it and again to type it; Insert and", 144, fyGRN);
+-  fyLn("Delete add and take away pairs (from 2 to 50).  The keys", 157, fyGRN);
+-  fyLn("x and y type the value that the forecast starts from.", 170, fyGRN);
+-  fyLn("Checked against the examples of the 17BII and 19BII", 188, fyGRAY);
+-  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 201, fyGRAY);
++  fyLn("they hardly follow it at all.  Two pairs always give 1 or " + fyMn + "1,", 126, fyBLUE);
++  fyLn("which says nothing.  ? = 12 digits keep none of the value.", 139, fyBLUE);
++  fyLn("Tap a pair to choose it and again to type it; Insert and", 155, fyGRN);
++  fyLn("Delete add and take away pairs (from 2 to 50).  The keys", 168, fyGRN);
++  fyLn("x and y type the value that the forecast starts from.", 181, fyGRN);
++  fyLn("Checked against the examples of the 17BII and 19BII", 195, fyGRAY);
++  fyLn("manuals, the 12c guide and the HP 10bII+ guide.", 207, fyGRAY);
+   fhK := fyPgEnd("1/2, tap or key = next page, Esc = back");
+   IF fhK == 4 THEN RETURN 0; END;
+@@ -5660,7 +5755,7 @@
+   fyLn("or ln y, as the 17BII and 19BII fit it (Appendix B).", 139, fyBLK);
+   fyLn("Model's last item, the best fit, takes the model whose", 157, fyMAG);
+-  fyLn("CORR is farthest from 0, as the HP 10bII+ does.  Plot draws", 170, fyMAG);
+-  fyLn("the pairs and the curve, as the 19BII's PLOT key does: drag", 183, fyMAG);
+-  fyLn("a finger across it to forecast y for another x.", 196, fyMAG);
++  fyLn("CORR is farthest from 0, as the HP 10bII+ does; when two", 170, fyMAG);
++  fyLn("are equal, the first of LIN, LOG, EXP, PWR.  Plot draws the", 183, fyMAG);
++  fyLn("pairs and the curve: drag to forecast y for another x.", 196, fyMAG);
+   fyPgEnd("2/2, tap or key = back");
+   RETURN 0;
+@@ -6087,4 +6182,6 @@
+   fyLn("comes as the last unit is sold, so the stock falls from a", 157, fyBLUE);
+   fyLn("whole order to 0, again and again.", 170, fyBLUE);
++  fyLn("A year is taken as 365 days.  The EOQ can have decimals;", 186, fyGRAY);
++  fyLn("order a whole number of units near it.", 199, fyGRAY);
+   fyPgEnd("2/2, tap or key = back");
+   RETURN 0;
+@@ -6203,4 +6300,6 @@
+     bcE := 0.0000000001 * (ABS(bcU * bcD) + ABS(bcF));
+   END;
++  // beta ver13: what is only the rounding of 12 digits is 0
++  IF ABS(bcV) <= bcE THEN bcV := 0; END;
+   fyBeV(fyBeLit) := bcV; fyBeE(fyBeLit) := bcE;
+   IF bcV < 0 AND fyBeLit <= 4 THEN
+@@ -6253,5 +6352,5 @@
+   IF bdD > 0 THEN
+     bdE := fyBeV(4) / bdD;
+-    bdS := "Break-even: FIXED / (PRICE - COST) = " + fyV4(bdE, 0.0000000003 * bdE) + " units";
++    bdS := IFTE(bdE < 0, "No break-even: FIXED is below 0.", "Break-even: FIXED / (PRICE - COST) = " + fyV4(bdE, 0.0000000003 * ABS(bdE)) + " units");
+   ELSE
+     bdS := "No break-even: PRICE is not above COST.";
+@@ -6274,5 +6373,8 @@
+       TEXTOUT_P(fyBeWhy, G1, 8, 173, 1, fyBLK, 304);
+     ELSE
+-      TEXTOUT_P("Each unit earns (PRICE - COST) = " + fyV4(bdD, 0.0000000001 * (ABS(fyBeV(2)) + ABS(fyBeV(3)))) + " toward FIXED.", G1, 8, 173, 1, fyBLK, 304);
++      bdS := "Each unit earns (PRICE - COST) = " + fyV4(bdD, 0.0000000001 * (ABS(fyBeV(2)) + ABS(fyBeV(3)))) + " toward FIXED.";
++      // beta ver13: a PRICE below COST earns nothing
++      IF bdD < 0 THEN bdS := "Each unit loses (COST - PRICE) = " + fyV4(-bdD, 0.0000000001 * (ABS(fyBeV(2)) + ABS(fyBeV(3)))) + "."; END;
++      TEXTOUT_P(bdS, G1, 8, 173, 1, fyBLK, 304);
+     END;
+   END;
+@@ -6433,5 +6535,7 @@
+   END;
+   chP := fyBeV(1) * chD - fyBeV(4);
+-  chS := fyV4(fyBeV(1), 0) + " units (red): " + IFTE(chP < 0, "a loss of " + fyV4(-chP, 0.0000000003 * ABS(chP)), "a profit of " + fyV4(chP, 0.0000000003 * ABS(chP)));
++  // beta ver13: what is only the rounding of 12 digits is 0
++  IF ABS(chP) <= 0.0000000003 * (ABS(fyBeV(1) * chD) + ABS(fyBeV(4))) THEN chP := 0; END;
++  chS := fyV4(fyBeV(1), 0) + " units (red): " + IFTE(chP == 0, "no profit and no loss", IFTE(chP < 0, "a loss of " + fyV4(-chP, 0.0000000003 * ABS(chP)), "a profit of " + fyV4(chP, 0.0000000003 * ABS(chP))));
+   TEXTOUT_P(chS, G1, 6, 191, 1, fyRED, 308);
+   TEXTOUT_P("Drag = " + IFTE(fyBeDM == 1, "the price", "units sold") + ", Left/Right = units, Up/Down = price", G1, 6, 204, 1, fyFOOT, 308);
+@@ -7069,5 +7173,5 @@
+     // beta ver12: P has a best value, and P stays the same along a direction
+     // that never leaves the region, so the best corner starts an edge of ties
+-    IF fyOpOK == 1 AND fyOpRy == 1 AND odY <= 174 THEN
++    IF fyOpOK == 1 AND fyOpRy == 1 AND odY <= 176 THEN
+       TEXTOUT_P("From there an edge goes on forever: each mix on it has this P.", G1, 8, odY + 13, 1, fyGRN, 306);
+     END;
+@@ -7643,5 +7747,5 @@
+   RECT_P(G1, 4, 4, 315, 235, fyORNG, fyLORG);
+   TEXTOUT_P("FinanceLab", G1, 14, 10, 3, fyBLUE, 230);
+-  TEXTOUT_P("beta ver12", G1, 244, 14, 1, fyGRAY, 64);
++  TEXTOUT_P("beta ver13", G1, 244, 14, 1, fyGRAY, 64);
+   TEXTOUT_P("Beyond the Iconic 12C: Doing Business with the Prime", G1, 14, 36, 1, fyBLK, 292);
+   TEXTOUT_P("Ten pages, most of them from HP's business calculators:", G1, 14, 52, 1, fyBLK, 292);

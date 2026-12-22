@@ -1,0 +1,228 @@
+--- a/programs/TTestLabG_beta_ver03.txt
++++ b/programs/TTestLabG_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// TTESTLABG - beta ver03   (the general version of TTestLab)
++// TTESTLABG - beta ver04   (the general version of TTestLab)
+ // ============================================================
+ // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+@@ -18,4 +18,10 @@
+ //   has run in the PC harness only so far.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A typed N of 10.5
++//   was cut to 10 without a word, and is refused now; a list of equal values with many decimals could give an
++//   SD of 0.000000000002 and a t of 400,000,000,000, and is told to have no t now; with alpha 0.0005, step 5
++//   gives the digits of a p below 0.001; a t or z past the end of the picture says "off the plot"; "Pooled or
++//   separate?" says that t crit and p differ with df; every refusal names the numbers that are allowed; help
++//   page 2 says how many decimals are shown.  No formula and no other number changed.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole program found. Step 2 called the t crit
+ //   of the hand rule "larger" also when it is the same number; it says "never smaller, so a safe test" now. "Pooled
+@@ -472,4 +478,5 @@
+  LOCAL sd;
+  IF sv == 0 THEN RETURN "0"; END;
++ IF ABS(sv) >= 1E12 THEN RETURN STRING(sv,3,3); END;   // (beta ver04) no room for all the digits
+  sd := MIN(10, MAX(0, 3 - FLOOR(LOG(ABS(sv)))));
+  RETURN STRING(ROUND(sv,sd),2,sd);
+@@ -912,4 +919,7 @@
+  tzSSq := 0;
+  FOR pj FROM 1 TO tzNP DO tzSSq := tzSSq + (tzXD(pj)-tzMD)^2; END;
++ // (beta ver04) differences that are all equal: rounding in the 12th digit of
++ // the sum must not make an SD
++ IF MIN(tzXD) == MAX(tzXD) THEN tzSSq := 0; END;
+  tzSDv := (tzSSq/(tzNP-1))^.5;
+ END;
+@@ -958,5 +968,5 @@
+ LOCAL tz_NMsg()
+ BEGIN
+- RETURN "N can be at most 10,000. Choose Edit the numbers to change it.";
++ RETURN "N must be a whole number from 2 to 10,000. Choose Edit the numbers to change it.";
+ END;
+ 
+@@ -974,4 +984,5 @@
+  oq := 0;
+  FOR oj FROM 1 TO tzNO DO oq := oq + (tzXO(oj)-tzMO)^2; END;
++ IF MIN(tzXO) == MAX(tzXO) THEN oq := 0; END;      // (beta ver04) as in tz_Pairs
+  tzSO := (oq/(tzNO-1))^.5;
+ END;
+@@ -996,12 +1007,13 @@
+   // mu0 is always typed.  Typed numbers keep to the fleet's ranges;
+   // scores from D1 were checked when the list was read.
+-  IF tz_Big(tzMU) THEN
+-   tzOK := 0; tzMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++  IF tzSRC == 2 AND ABS(tzMU) >= 1E12 THEN
++   tzOK := 0; tzMSG := "μ"+CHAR(8320)+" must be between -1,000,000,000,000 and 1,000,000,000,000. Choose Edit the numbers to change it."; RETURN 0;
+   END;
+   IF tzSRC == 1 THEN
+    IF tz_Big(tzMO) OR tz_Big(tzSO) OR tz_Big(tzNO) THEN
+-    tzOK := 0; tzMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    tzOK := 0; tzMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF tzNO > 10000 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
++   IF tz_Whole(tzNO,2,10000) == 0 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
++   IF tzSO == 0 THEN tzOK := 0; tzMSG := "An SD of 0 means that every score is the same, so there is no t. Type an SD from 0.00001 to 1,000."; RETURN 0; END;
+    IF tzSO > 0 AND tzSO < 0.00001 THEN tzOK := 0; tzMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF MAX(ABS(tzMO), ABS(tzMU)) > 10000 OR tzSO > 1000 THEN tzOK := 0; tzMSG := "The mean and μ"+CHAR(8320)+" must be from -10,000 to 10,000 and the SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+@@ -1011,5 +1023,5 @@
+   IF tzNO < 2 THEN tzOK := 0; tzMSG := "A one-sample t-test needs N of at least 2."; RETURN 0; END;
+   IF tzSRC == 2 THEN tz_One(); END;
+-  IF tzSO < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative."; RETURN 0; END;
++  IF tzSO < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative: type 0.00001 to 1,000."; RETURN 0; END;
+   IF tzSO == 0 THEN tzOK := 0; tzMSG := "The SD is 0: every score is the same, so there is no t."; RETURN 0; END;
+   tzSE := tzSO/tzNO^.5;
+@@ -1073,16 +1085,17 @@
+   IF tzTY == 3 THEN
+    IF tz_Big(tzMD) OR tz_Big(tzSDv) OR tz_Big(tzNP) THEN
+-    tzOK := 0; tzMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    tzOK := 0; tzMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF tzNP > 10000 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
++   IF tz_Whole(tzNP,2,10000) == 0 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
+    // Round 10: the fleet's limits for a typed mean and SD
+    // (beta ver03) and the lowest SD, the smallest that five decimals show
++   IF tzSDv == 0 THEN tzOK := 0; tzMSG := "An SD of 0 means that every pair differs by the same amount, so there is no t. Type an SD from 0.00001 to 1,000."; RETURN 0; END;
+    IF tzSDv > 0 AND tzSDv < 0.00001 THEN tzOK := 0; tzMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF ABS(tzMD) > 10000 OR tzSDv > 1000 THEN tzOK := 0; tzMSG := "The mean must be from -10,000 to 10,000 and the SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+   ELSE
+    IF tz_Big(tzM1) OR tz_Big(tzS1) OR tz_Big(tzN1) OR tz_Big(tzM2) OR tz_Big(tzS2) OR tz_Big(tzN2) THEN
+-    tzOK := 0; tzMSG := "A number you typed has more than 50 digits: too large to work with. Choose Edit the numbers to change it."; RETURN 0;
++    tzOK := 0; tzMSG := "A number you typed is too large: a mean goes from -10,000 to 10,000, an SD to 1,000 and N to 10,000. Choose Edit the numbers to change it."; RETURN 0;
+    END;
+-   IF tzN1 > 10000 OR tzN2 > 10000 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
++   IF tz_Whole(tzN1,2,10000) == 0 OR tz_Whole(tzN2,2,10000) == 0 THEN tzOK := 0; tzMSG := tz_NMsg(); RETURN 0; END;
+    IF (tzS1 > 0 AND tzS1 < 0.00001) OR (tzS2 > 0 AND tzS2 < 0.00001) THEN tzOK := 0; tzMSG := "An SD above 0 must be at least 0.00001. Choose Edit the numbers to change it."; RETURN 0; END;
+    IF MAX(ABS(tzM1), ABS(tzM2)) > 10000 OR MAX(tzS1, tzS2) > 1000 THEN tzOK := 0; tzMSG := "A mean must be from -10,000 to 10,000 and an SD at most 1,000. Choose Edit the numbers to change it."; RETURN 0; END;
+@@ -1095,5 +1108,5 @@
+   IF tzNP < 2 THEN tzOK := 0; tzMSG := "A dependent-samples t-test needs at least 2 pairs."; RETURN 0; END;
+   IF tzSRC == 2 THEN tz_Pairs(); END;
+-  IF tzSDv < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative."; RETURN 0; END;
++  IF tzSDv < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative: type 0.00001 to 1,000."; RETURN 0; END;
+   IF tzSDv == 0 THEN tzOK := 0; tzMSG := "Every pair differs by the same amount (sD = 0): there is no t."; RETURN 0; END;
+   tzSE := tzSDv/tzNP^.5;
+@@ -1104,6 +1117,6 @@
+  ELSE
+   IF tzN1 < 2 OR tzN2 < 2 THEN tzOK := 0; tzMSG := "Each group needs N of at least 2."; RETURN 0; END;
+-  IF tzS1 < 0 OR tzS2 < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative."; RETURN 0; END;
+-  IF tzS1 == 0 AND tzS2 == 0 THEN tzOK := 0; tzMSG := "Both SDs are 0: every score is the same, so there is no t."; RETURN 0; END;
++  IF tzS1 < 0 OR tzS2 < 0 THEN tzOK := 0; tzMSG := "An SD cannot be negative: type 0, or 0.00001 to 1,000."; RETURN 0; END;
++  IF tzS1 == 0 AND tzS2 == 0 THEN tzOK := 0; tzMSG := "Both SDs are 0: every score is the same, so there is no t. At least one SD must be above 0."; RETURN 0; END;
+   cr := tz_Ind(tzTY);
+   tzSE := cr(1); tzT := cr(2); tzDF := cr(3); tzSP := cr(4);
+@@ -1259,4 +1272,5 @@
+   LINE_P(G1,ctx+1,cy0,ctx+1,cy1,tzMAG);
+   cs := tz_SL()+" obt = "+tz_Cm(tz_Fmt(tzT,2));
++  IF ABS(tzT) > cxr THEN cs := cs+" (off the plot)"; END;
+   cdec := MIN(tzPR-IP(6.5*DIM(cs)), MAX(tzPL, ctx-IP(2.75*DIM(cs))));
+   TEXTOUT_P(cs,G1,cdec,cy0-11,1,tzMAG);
+@@ -1465,5 +1479,7 @@
+    // the column's sum (the sigma sign is not on the verified glyph
+    // list, Lessons Learned s5, so the word)
+-   TEXTOUT_P("sum = "+tz_WV(sw,4),G1,214,112,1,tzBLK);
++   // (beta ver04) a long sum starts further left, so that it is not cut
++   sq := "sum = "+tz_WV(sw,4);
++   TEXTOUT_P(sq,G1,IFTE(DIM(sq) > 18,194,214),112,1,tzBLK);
+    TEXTOUT_P("sD = √(sum/(N-1)) = √("+tz_WV(sw,4)+"/"+tz_Cm(STRING(tzNP-1,1,0))+") = "+tz_WV(sw,5),G1,8,128,1,tzBLUE);
+   ELSE
+@@ -1479,4 +1495,20 @@
+ END;
+ 
++// (beta ver04) With alpha 0.0005, "p < 0.001" does not say on which side of
++// alpha p is: these are its digits, "= 0.0006540" or "< 0.0001".
++LOCAL tz_PDig()
++BEGIN
++ IF tzP < 0.0001 THEN RETURN " < 0.0001"; END;
++ RETURN " = "+tz_Cm(tz_Sig(tzP));
++END;
++
++// the line with them, under the decision
++LOCAL tz_PSide()
++BEGIN
++ IF tzAL < 0.001 AND tzP < 0.001 THEN
++  TEXTOUT_P("(p"+tz_PDig()+": "+tz_Cm(IFTE(tzP < tzAL,"below","above"))+" "+tz_AlS()+".)",G1,8,84,1,tzGRAY);
++ END;
++END;
++
+ // ---------------- step 5: the decision ----------------
+ LOCAL tz_Step5()
+@@ -1508,4 +1540,5 @@
+   TEXTOUT_P("(p = "+tz_Cm(tz_Sig(tzP))+": just "+tz_Cm(IFTE(tzP < tzAL,"below","above"))+" α = "+tz_Cm(tz_Fmt(tzAL,3))+".)",G1,8,84,1,tzGRAY);
+  END;
++ tz_PSide();
+  TEXTOUT_P("Report "+tz_TDf()+" = "+tz_Cm(tz_Fmt(tzT,2))+", p"+tz_Rel(tz_Cm(tz_FmtP(tzP,3)))+", "+tz_TailS(),G1,8,97,1,tzMAG);
+  TEXTOUT_P("Cohen's d"+tz_DS()+tz_Cm(IFTE(tzTY == 3,"  ("+CHAR(57344)+"D / sD)","  (pooled s)")),G1,8,110,1,tzMAG);
+@@ -1649,4 +1682,5 @@
+    sok := 0;
+    IF sa >= 5 AND sb >= 5 THEN sok := 1; END;
++   IF ROUND(tzP0,5) <> tzP0 THEN TEXTOUT_P("(p"+CHAR(8320)+" is shown rounded; the products use all its decimals.)",G1,8,157,1,tzGRAY); END;
+   ELSE
+    TEXTOUT_P("each sample has at least 5 successes and 5 failures:",G1,8,81,1,tzBLK);
+@@ -1815,4 +1849,5 @@
+   END;
+  END;
++ tz_PSide();
+  TEXTOUT_P("Report "+tz_TDf()+" = "+tz_Cm(tz_Fmt(tzT,2))+", p"+tz_Rel(tz_Cm(tz_FmtP(tzP,3)))+", "+tz_TailS(),G1,8,97,1,tzMAG);
+  // the size of the difference: Cohen's d for a mean, the difference
+@@ -1885,8 +1920,8 @@
+  ELSE
+  IF tzN1 == tzN2 THEN
+-  TEXTOUT_P("N"+CHAR(8321)+" = N"+CHAR(8322)+": the same t either way; only df differs.",G1,8,ctl,1,tzBLK);
++  TEXTOUT_P("N"+CHAR(8321)+" = N"+CHAR(8322)+": the same t.  df differs, so t crit and p do too.",G1,8,ctl,1,tzBLK);
+  ELSE
+   IF tzS1 == tzS2 THEN
+-   TEXTOUT_P("s"+CHAR(8321)+" = s"+CHAR(8322)+": the same t either way; only df differs.",G1,8,ctl,1,tzBLK);
++   TEXTOUT_P("s"+CHAR(8321)+" = s"+CHAR(8322)+": the same t.  df differs, so t crit and p do too.",G1,8,ctl,1,tzBLK);
+   ELSE
+    cw := IFTE((tzN1 < tzN2 AND tzS1 > tzS2) OR (tzN2 < tzN1 AND tzS2 > tzS1),1,0);
+@@ -2064,4 +2099,5 @@
+  ms := 0;
+  FOR mi FROM 1 TO mn DO ms := ms + (ml(mi)-mm)^2; END;
++ IF MIN(ml) == MAX(ml) THEN ms := 0; END;          // (beta ver04) as in tz_Pairs
+  RETURN {mm, IFTE(mn > 1,(ms/(mn-1))^.5,0), mn};
+ END;
+@@ -2113,9 +2149,9 @@
+    da := tzMO; db := tzSO; dc := tzNO; dd := tzMU;
+    dok := INPUT({{da,[0]},{db,[0]},{dc,[0]},{dd,[0]}},"One sample",{"Mean:","SD:","N:","μ₀:"},
+-    {"The sample's mean, -10,000 to 10,000","SD (N - 1), 0.00001 to 1,000","Size, 2 to 10,000","The mean H0 claims, -10,000 to 10,000"});
++    {"The sample's mean, -10,000 to 10,000","SD (N - 1), 0.00001 to 1,000","Size, a whole number, 2 to 10,000","The mean H0 claims, -10,000 to 10,000"});
+    tz_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+    // a whole N, as the other forms take it
+-   tzMO := da; tzSO := db; tzNO := IP(dc); tzMU := dd;
++   tzMO := da; tzSO := db; tzNO := dc; tzMU := dd;
+    tzSRC := 1;
+    tzG1 := "Group 1"; tzG2 := "Group 2";
+@@ -2136,5 +2172,5 @@
+    // the scores are in D1; H0's mean is still to be typed
+    dd := tzMU;
+-   dok := INPUT({{dd,[0]}},"One sample: scores in D1",{"μ₀:"},{"The mean H0 claims for the population"});
++   dok := INPUT({{dd,[0]}},"One sample: scores in D1",{"μ₀:"},{"The mean H0 claims, below 1,000,000,000,000"});
+    tz_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+@@ -2197,9 +2233,8 @@
+    dok := INPUT({{tzM1,[0]},{tzS1,[0]},{tzN1,[0]},{tzM2,[0]},{tzS2,[0]},{tzN2,[0]}},"Two independent samples",
+     {"Mean 1:","SD 1:","N 1:","Mean 2:","SD 2:","N 2:"},
+-    {"Mean 1, -10,000 to 10,000","SD 1 (N - 1): 0, or 0.00001 to 1,000","Size 1, 2 to 10,000","Mean 2, -10,000 to 10,000","SD 2 (N - 1): 0, or 0.00001 to 1,000","Size 2, 2 to 10,000"});
++    {"Mean 1, -10,000 to 10,000","SD 1 (N - 1): 0, or 0.00001 to 1,000","Size 1, a whole number, 2 to 10,000","Mean 2, -10,000 to 10,000","SD 2 (N - 1): 0, or 0.00001 to 1,000","Size 2, a whole number, 2 to 10,000"});
+    tz_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+    // a whole N, as the pairs form takes it (review 7)
+-   tzN1 := IP(tzN1); tzN2 := IP(tzN2);
+    tzSRC := 1;
+    tzG1 := "Group 1"; tzG2 := "Group 2";
+@@ -2248,8 +2283,8 @@
+    dm := tzMD; dsd := tzSDv; dn := tzNP;
+    dok := INPUT({{dm,[0]},{dsd,[0]},{dn,[0]}},"Dependent samples",{"Mean xD:","SD sD:","N pairs:"},
+-    {"Mean of x1 - x2, -10,000 to 10,000","SD of the differences, 0.00001 to 1,000","Pairs, 2 to 10,000"});
++    {"Mean of x1 - x2, -10,000 to 10,000","SD of the differences, 0.00001 to 1,000","Pairs, a whole number, 2 to 10,000"});
+    tz_Settle();
+    IF dok == 0 THEN RETURN 0; END;
+-   tzMD := dm; tzSDv := dsd; tzNP := IP(dn);
++   tzMD := dm; tzSDv := dsd; tzNP := dn;
+    tzSRC := 1;
+    tzG1 := "Group 1"; tzG2 := "Group 2";
+@@ -2422,4 +2457,5 @@
+  TEXTOUT_P("Pooled for the pooled test).  Pairs:",G1,8,177,1,tzGRAY);
+  TEXTOUT_P("T-Test: 1 μ on the differences, with μ₀ = 0.",G1,8,190,1,tzGRAY);
++ TEXTOUT_P("Numbers show 5 decimals at most; the program uses all of them.",G1,8,206,1,tzBLK);
+  TEXTOUT_P("any key or tap = next page",G1,8,222,1,tzFOOT);
+  BLIT_P(G0,0,0,G1);

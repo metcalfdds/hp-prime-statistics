@@ -1,0 +1,157 @@
+--- a/programs/Norm3_beta_ver03.txt
++++ b/programs/Norm3_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// NORM3 - beta ver03
++// NORM3 - beta ver04
+ // ============================================================
+ // Author: Roger Metcalf, 2026.  Written with AI assistance
+@@ -24,4 +24,10 @@
+ //   commands is new in 2.4.x, so older firmware should also work.
+ //
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A far tail reads
++//   "< 0.0001" and "> 0.9999" (it read 0.0000 and 1.0000, and no normal probability is 0 or 1).  The title
++//   shows as many decimals of μ and σ as z needs (0.4096 read 0.410, and z = 2.4414 did not follow from it).
++//   μ and x₀ go from -1E12 to 1E12, and x₀ lies within 1,000,000 σ of μ: longer numbers ran off the screen.
++//   The refusal of a small σ names the smallest σ.  The help has a second page: the size of each step, the
++//   limits and the rounding.  verify/standard/tests/test_Norm3.py is the check.
+ // beta ver03 (22 Dec 2026): Round 105: x₀, z AND THE PROBABILITY AGREE.  x₀ was always written with two decimals,
+ //   whatever σ is, so Norm3(3.1, 0.02, 3.115) said "x₀ = 3.12, z = 0.75" and "P(X ≤ 3.12) = 0.7734", and P(X ≤ 3.12)
+@@ -392,6 +398,8 @@
+   // v2.4c: <>, not != (on the Prime "!=" is a factorial and a test:
+   // 3!=0 gives 0; the Virtual Calculator, 1 Nov 2026)
+-  IF pv <> 0 AND ABS(pv) < thr THEN
+-    IF pv > 0 THEN RETURN "< " + STRING(thr,2,dg); END;
++  // beta ver04: 0 as well: a density or a tail is never 0, only too small
++  // for the calculator, so it reads "< 0.0001" (n3_Fx keeps a true 0)
++  IF ABS(pv) < thr THEN
++    IF pv >= 0 THEN RETURN "< " + STRING(thr,2,dg); END;
+     RETURN "> -" + STRING(thr,2,dg);
+   END;
+@@ -399,4 +407,12 @@
+ END;
+ 
++// ---- a probability of the normal, four decimals (beta ver04) ----
++// "< 0.0001" at the low end, and "> 0.9999" where it would round to 1.
++n3_Pr(prV)
++BEGIN
++  IF prV >= 0.99995 THEN RETURN "> 0.9999"; END;
++  RETURN n3_fmtp(prV, 4);
++END;
++
+ // " = 0.8413", or " < 0.0001" when n3_fmtp has already written the
+ // relation (v2.4a): "P(X > x₀) = < 0.0001" said two things at once;
+@@ -443,4 +459,17 @@
+ END;
+ 
++// ---- how many decimals the title needs for μ and σ (beta ver04) ----
++// One more than x₀, so that z worked out from the title and x₀ is the z on
++// the screen; at least 3, zeros after the third dropped.  A value that
++// rounds to 0 at three decimals keeps 3 and reads "< 0.001" (decision D14).
++n3_Dt(dtV, dtS)
++BEGIN
++  LOCAL dtD;
++  IF ROUND(dtV, 3) == 0 THEN RETURN 3; END;
++  dtD := MAX(3, MIN(12, 5 - FLOOR(LOG(dtS))));
++  WHILE dtD > 3 AND ROUND(dtV, dtD - 1) == ROUND(dtV, dtD) DO dtD := dtD - 1; END;
++  RETURN dtD;
++END;
++
+ // ---- a value in a slot the text already names (v2.4b) ----
+ // The summary writes "N(0.000, 1.000)": the slot says which number it
+@@ -532,5 +561,5 @@
+   RECT_P(G1, 0, 0, 319, 239, RGB(255,255,255));
+   RECT_P(G1, 2, 2, 317, 237, hpO, RGB(255,240,220));
+-  TEXTOUT_P("Norm3 help: Touch and keys", G1, 8, 6, 2, hpO);
++  TEXTOUT_P("Norm3 help 1/2: Touch and keys", G1, 8, 6, 2, hpO);
+   TEXTOUT_P("TOUCH (in the plot)", G1, 8, 26, 1, hpO);
+   TEXTOUT_P("Drag: x₀ follows your finger, with the blue area, both P values and", G1, 8, 38, 1, hpB);
+@@ -548,4 +577,26 @@
+   TEXTOUT_P("Blue = P(X ≤ x₀), light red = P(X > x₀).", G1, 8, 190, 1, hpB);
+   TEXTOUT_P("The pdf is a HEIGHT, not a probability.", G1, 8, 202, 1, hpG);
++  TEXTOUT_P("tap or press any key for page 2", G1, 8, 220, 1, RGB(30,144,255));
++  BLIT_P(G0, 0, 0, G1);
++  n3_WaitAny();
++  // beta ver04: page 2, what the program chooses for you
++  RECT_P(G1, 0, 0, 319, 239, RGB(255,255,255));
++  RECT_P(G1, 2, 2, 317, 237, hpO, RGB(255,240,220));
++  TEXTOUT_P("Norm3 help 2/2: Steps and limits", G1, 8, 6, 2, hpO);
++  TEXTOUT_P("STEPS", G1, 8, 24, 1, hpO);
++  TEXTOUT_P("One press moves μ by σ/4, x₀ by 1/40 of the window, and σ to", G1, 8, 36, 1, hpB);
++  TEXTOUT_P("  σ/1.25 or 1.25σ, so a step looks the same for any σ.", G1, 8, 48, 1, hpB);
++  TEXTOUT_P("Round values after a drag are about 1/100 of the window apart.", G1, 8, 60, 1, hpB);
++  TEXTOUT_P("On the S-curve p goes from 0.005 to 0.995 in steps of 0.01, and", G1, 8, 72, 1, hpB);
++  TEXTOUT_P("  0.025 and 0.975 are there too, the ends of the middle 95%.", G1, 8, 84, 1, hpB);
++  TEXTOUT_P("LIMITS", G1, 8, 100, 1, hpO);
++  TEXTOUT_P("σ: 0.000000001 to 1E10, and at least |μ|/100,000,000, because", G1, 8, 112, 1, hpB);
++  TEXTOUT_P("  the calculator works with 12 digits. The σ− key stops at 0.0001.", G1, 8, 124, 1, hpB);
++  TEXTOUT_P("μ and x₀: -1E12 to 1E12, and x₀ at most 1,000,000 σ from μ.", G1, 8, 136, 1, hpB);
++  TEXTOUT_P("0, 0, 0 typed for the three: N(0, 1) with x₀ = 1 is shown.", G1, 8, 148, 1, hpB);
++  TEXTOUT_P("ROUNDING", G1, 8, 164, 1, hpO);
++  TEXTOUT_P("The program uses every digit and rounds only what it shows.", G1, 8, 176, 1, hpB);
++  TEXTOUT_P("< 0.0001 and > 0.9999: too near 0 or 1 for four decimals.", G1, 8, 188, 1, hpB);
++  TEXTOUT_P("A μ or σ nearer 0 than 0.0005 shows as < 0.001.", G1, 8, 200, 1, hpB);
+   TEXTOUT_P("tap or press any key to return", G1, 8, 220, 1, RGB(30,144,255));
+   BLIT_P(G0, 0, 0, G1);
+@@ -592,6 +643,7 @@
+   IF mu == 0 AND sd == 0 AND n3X0 == 0 THEN sd := 1; n3X0 := 1; END;
+   IF sd <= 0 THEN RETURN "σ must be > 0"; END;
+-  IF ABS(mu) >= 1E50 OR sd >= 1E50 OR ABS(n3X0) >= 1E50 THEN
+-    RETURN "A number you typed has more than 50 digits: too large to work with.";
++  // beta ver04: 1E12 (it was 1E50): a longer number ran off the screen
++  IF ABS(mu) > 1000000000000 OR ABS(n3X0) > 1000000000000 THEN
++    RETURN "μ and x₀ can be from -1E12 to 1E12: a longer number does not fit the screen.";
+   END;
+   // above 1E10 the density labels need 13 or more decimals, and
+@@ -603,5 +655,9 @@
+   // the tick loop (in SampDist v2.3d the loop never ended there)
+   IF sd < 0.000000001 OR sd < ABS(mu)*0.00000001 THEN
+-    RETURN "σ is too small next to μ for the calculator's 12 digits. Use a larger σ or a μ nearer 0.";
++    RETURN "σ must be at least 0.000000001 and at least |μ|/100,000,000: the calculator works with 12 digits.";
++  END;
++  // beta ver04: at z = 1E9 the row of x₀, z and pdf passed the edge
++  IF ABS(n3X0 - mu) > 1000000*sd THEN
++    RETURN "x₀ can be at most 1,000,000 σ away from μ.";
+   END;
+ 
+@@ -923,5 +979,5 @@
+     // n3_Eq writes " = 1.000" or, for a σ too small for three decimals,
+     // " < 0.001": "Normal  μ = 0.000, σ < 0.001" after 31 σ- presses
+-    n3Tt := "Normal  μ"+n3_Eq(n3_Cm(n3_Fx(mu,3)))+", σ"+n3_Eq(n3_Cm(n3_Fx(sd,3)));
++    n3Tt := "Normal  μ"+n3_Eq(n3_Cm(n3_Fx(mu,n3_Dt(mu,sd))))+", σ"+n3_Eq(n3_Cm(n3_Fx(sd,n3_Dt(sd,sd))));
+     TEXTOUT_P(n3Tt, G1, 4, 1, 1, cAx);
+     n3Lo := mu - 4*sd; n3Hi := mu + 4*sd;
+@@ -945,5 +1001,5 @@
+       // v2.4a: n3_Eq -- "pdf < 0.0001 (a height)", not "pdf = < 0.0001"
+       TEXTOUT_P("x₀"+n3_Eq(n3_Cm(n3_Fx(n3X0,n3_Dc(n3X0,sd))))+", z"+n3_Eq(n3_Cm(n3_Fx(zz,n3_Dc(zz,1))))+
+-                ", pdf"+n3_Eq(n3_Cm(n3_fmtp(pdf0,4)))+" (a height)", G1, 4, 11, 1, cTx);
++                ", pdf"+n3_Eq(n3_Cm(n3_fmtp(pdf0,IFTE(pdf0 >= 1000, 0, 4))))+" (a height)", G1, 4, 11, 1, cTx);
+     END;
+     // Row 3: the two areas, each on a key filled with its shading colour
+@@ -952,7 +1008,7 @@
+     // the CDF's last digit is kept ("< 0.0001") instead of 1 - 1 = 0
+     RECT_P(G1, 3, 22, 129, 34, cCv, cSh);
+-    TEXTOUT_P("P(X ≤ x₀)"+n3_Eq(n3_Cm(n3_fmtp(cdf0,4))), G1, 6, 24, 1, cAx);
++    TEXTOUT_P("P(X ≤ x₀)"+n3_Eq(n3_Pr(cdf0)), G1, 6, 24, 1, cAx);
+     RECT_P(G1, 135, 22, 261, 34, cX0, cCp);
+-    TEXTOUT_P("P(X > x₀)"+n3_Eq(n3_Cm(n3_fmtp(NORMALD_CDF(mu, sd, 2*mu - n3X0),4))), G1, 138, 24, 1, cAx);
++    TEXTOUT_P("P(X > x₀)"+n3_Eq(n3_Pr(NORMALD_CDF(mu, sd, 2*mu - n3X0))), G1, 138, 24, 1, cAx);
+ 
+     TEXTOUT_P("Ent = menu", G1, 266, 23, 1, cGy);   // beta ver03: Help is in that menu
+@@ -1068,5 +1124,6 @@
+           n3P := MIN(n3P, MIN(0.995, n3Cdf(N-1)));
+           IF n3P > 0 AND n3P < 1 THEN
+-            n3X0 := NORMALD_ICDF(mu, sd, n3P);
++            // beta ver04: half the area lies below μ exactly
++            IF n3P == 0.5 THEN n3X0 := mu; ELSE n3X0 := NORMALD_ICDF(mu, sd, n3P); END;
+             n3Msg := 1;
+           END;
+@@ -1174,5 +1231,5 @@
+   // v2.4a: n3_Eq -- "P(X ≤ -5.00) < 0.0001", not "= < 0.0001".
+   // v2.4b: μ and σ through n3_Nm ("N(0.000, σ < 0.001)")
+-  RETURN "Norm3: N(" + n3_Nm("μ",mu,3) + ", " + n3_Nm("σ",sd,3) + "), P(X ≤ " +
+-         n3XS + ")" + n3_Eq(n3_Cm(n3_fmtp(EP_NORM_CDF,4))) + n3XT + "; values in EP_NORM_*";
++  RETURN "Norm3: N(" + n3_Nm("μ",mu,n3_Dt(mu,sd)) + ", " + n3_Nm("σ",sd,n3_Dt(sd,sd)) + "), P(X ≤ " +
++         n3XS + ")" + n3_Eq(n3_Pr(EP_NORM_CDF)) + n3XT + "; values in EP_NORM_*";
+ END;

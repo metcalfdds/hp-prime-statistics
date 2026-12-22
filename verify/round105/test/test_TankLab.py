@@ -1,8 +1,8 @@
-"""test_TankLab.py: beta ver02 (from git) beside beta ver03, one check for each fault mended in round 105."""
+"""test_TankLab.py: beta ver02 (from git) beside beta ver03, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver04.)"""
 from kit_games import *
 import kit_games
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('kqManyRun',), **k)
-NEW = ROOT + 'programs/TankLab_beta_ver03.txt'; OLD = old('programs/TankLab_beta_ver02.txt')
+NEW = ROOT + 'programs/TankLab_beta_ver04.txt'; OLD = old('programs/TankLab_beta_ver02.txt')
 def page(path, k): return shown(run(path, [K(30), S(5)] + [K(30)] * (k - 1) + [K(4), K(4)]), k + 1)
 # exact, for N = 300 and k = 5
 N, k = 300, 5; pm = {m: math.comb(m - 1, k - 1) / math.comb(N, k) for m in range(k, N + 1)}

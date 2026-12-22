@@ -1,0 +1,355 @@
+--- a/programs/RegressLab_beta_ver03.txt
++++ b/programs/RegressLab_beta_ver04.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// REGRESSLAB - beta ver03
++// REGRESSLAB - beta ver04
+ // Multiple and polynomial regression: a curve through the
+ //   points, or several predictors at once, with every
+@@ -98,4 +98,18 @@
+ //   single parents" where they said "share".  No number, no formula and no
+ //   key changed; only words on the screen did.
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
++//   (verify/standard/README.md).  A number that is 0 came out as
++//   2.530E-12, and y values near 1,000,000 lost digits: y is now
++//   centred at its mean before the fit, and what lies below 1E-10 of
++//   y's own scatter counts as 0 (help page 6 says so).  A band or an
++//   interval much narrower than its middle printed two equal ends
++//   (100.0 to 100.0), and y less the fit did not give the residual
++//   shown: more decimals are shown, or the fit and its half-width.
++//   The marker stays at the x that is typed, and the fit belongs to
++//   the x shown.  Marks of an axis no longer all say 1E6.  The page
++//   says why a point has no Cook's D.  "x has too few different
++//   values" was not true of 1, 2, 3, 4, 5, 1000.  Help pages 3, 5
++//   and 6 say that R^2 never falls, and name the rules of thumb and
++//   the limits.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole
+ //   program found.  Help page 3 told a student to stop at the first degree
+@@ -294,4 +308,12 @@
+ END;
+ 
++// beta ver04: a t for the screen, three decimals; from 10,000 up, a
++// whole number (rgG), which fits and which 12 digits can vouch for.
++rgTv(rtV)
++BEGIN
++  IF ABS(rtV) >= 10000 THEN RETURN rgG(rtV); END;
++  RETURN rgF(rtV, 3);
++END;
++
+ // The smallest "nice" number (1, 2 or 5 times a power of ten) that
+ // is at least ncV: the chart's half-width and its tick step.
+@@ -379,4 +401,18 @@
+ END;
+ 
++// beta ver04: rgG, but with enough decimals that a difference of the size
++// gsS (a residual, half a band) shows two of its digits beside it: y 100.02
++// and a residual of 0.0134, not y 100.0.
++rgGs(gsV, gsS)
++BEGIN
++  LOCAL gsD, gsT;
++  IF gsV == 0 OR gsS <= 0 THEN RETURN rgG(gsV); END;
++  gsD := MIN(10, 1 - FLOOR(LOG(gsS) + 0.000000001));
++  IF gsD <= 3 - FLOOR(LOG(ABS(gsV)) + 0.000000001) OR gsD < 0 THEN RETURN rgG(gsV); END;
++  gsT := rgF(gsV, gsD);
++  IF rgNW(gsT) > 96 THEN RETURN rgG(gsV); END;
++  RETURN gsT;
++END;
++
+ // A tick's label: a fixed count of decimals, with commas; for a
+ // very large or very small axis, the short form with a power of
+@@ -422,12 +458,18 @@
+ // of ten at both ends), the ends take the short form of a tick's
+ // label, three significant digits and a power of ten: 1.23E6.
+-rgIv(ivA, ivB, ivW)
++// beta ver04: an interval much narrower than its middle keeps more decimals,
++// so that its two ends differ; when they do not fit, it is written as its
++// middle's name ivN and its half-width: b +/- 0.0151.
++rgIv(ivA, ivB, ivW, ivN)
+ BEGIN
+-  LOCAL ivD, ivS, ivE;
++  LOCAL ivD, ivS, ivE, ivR, ivP;
++  ivR := ivB - ivA; ivP := ivN + " " + CHAR(177) + " " + rgG(ivR / 2);
+   ivE := MAX(ABS(ivA), ABS(ivB));
+   IF ivE < 0.001 OR ivE >= 10000000 THEN
+     ivS := rgG(ivA) + " to " + rgG(ivB);
++    IF ivR > 0 AND ivR < 0.01 * ivE THEN RETURN ivP; END;
+   ELSE
+     ivD := MAX(0, MIN(10, 3 - FLOOR(LOG(MAX(ivE, 0.001)) + 0.000000001)));
++    IF ivR > 0 THEN ivD := MAX(ivD, MIN(10, 1 - FLOOR(LOG(ivR) + 0.000000001))); END;
+     ivS := rgF(ivA, ivD) + " to " + rgF(ivB, ivD);
+     WHILE ivD > 0 AND rgNW(ivS) > ivW DO
+@@ -436,5 +478,12 @@
+     END;
+   END;
+-  IF rgNW(ivS) > ivW THEN ivS := rgTk(ivA, 0, 1) + " to " + rgTk(ivB, 0, 1); END;
++  IF ivE >= 0.001 AND ivE < 10000000 AND ivR > 0 THEN
++    // the decimals left must show the width itself
++    IF 10 ^ -ivD > ivR * 0.5 THEN RETURN ivP; END;
++  END;
++  IF rgNW(ivS) > ivW THEN
++    IF ivR < 0.1 * ivE THEN RETURN ivP; END;
++    ivS := rgTk(ivA, 0, 1) + " to " + rgTk(ivB, 0, 1);
++  END;
+   RETURN ivS;
+ END;
+@@ -516,4 +565,5 @@
+   LOCAL ftA, ftQ, ftV, ftVV, ftAl, ftF;
+   LOCAL ftT, ftZ, ftCn, ftL, ftG, ftR;
++  LOCAL ftB, ftMn;
+   ftN := rgN;
+   rgFOK := 0; rgMsg := ""; rgWhy := 0;
+@@ -580,5 +630,8 @@
+   // ---- Householder reflections: column k is cleared below its
+   //      diagonal, and every later column and y are reflected too ----
++  // beta ver04: y less its mean, so that the digits of a large y are
++  // spent on what varies; the mean goes back into the constant below
+   ftQ := rgY;
++  FOR ftI FROM 1 TO ftN DO ftQ(ftI) := rgY(ftI) - rgYb; END;
+   FOR ftK FROM 1 TO ftP DO
+     ftAl := 0;
+@@ -588,5 +641,5 @@
+       rgWhy := 3;
+       IF rgMode == 1 THEN
+-        rgMsg := "x has too few different values for a curve of degree " + rgF(ftK - 1, 0) + ", so its x^" + rgF(ftK - 1, 0) + " term cannot be told from the others.";
++        rgMsg := "x has too few different values, or values too close together, for a curve of degree " + rgF(ftK - 1, 0) + ", so its x^" + rgF(ftK - 1, 0) + " term cannot be told from the others.";
+       ELSE
+         rgMsg := rgNm(rgCols(ftK - 1)) + " is (nearly) a combination of the predictors before it, so their coefficients cannot be told apart.";
+@@ -594,4 +647,7 @@
+       RETURN 0;
+     END;
++    // how near the closest column is to a combination of the others: the
++    // digits that its reflection costs
++    IF ftK == 1 THEN ftMn := 1; ELSE ftMn := MIN(ftMn, ftAl / ftCn(ftK)); END;
+     // the sign that keeps the first element of v away from zero
+     IF ftA(ftK, ftK) > 0 THEN ftAl := -ftAl; END;
+@@ -613,4 +669,9 @@
+     ftA(ftK, ftK) := ftAl;
+   END;
++  // beta ver04: less than 1E-10 of y's own scatter is the rounding of 12
++  // digits, and counts as 0 (the same rule as for a fit through every point)
++  FOR ftI FROM 1 TO ftP DO
++    IF ABS(ftQ(ftI)) <= SQRT(rgSST) * 1E-10 THEN ftQ(ftI) := 0; END;
++  END;
+   // ---- the coefficients of the scaled columns: R c = (Q'y), from the bottom up ----
+   rgC := MAKELIST(0, ftI, 1, ftP, 1);
+@@ -619,4 +680,5 @@
+     FOR ftJ FROM ftI + 1 TO ftP DO ftT := ftT - ftA(ftI, ftJ) * rgC(ftJ); END;
+     rgC(ftI) := ftT / ftA(ftI, ftI);
++    IF ABS(rgC(ftI)) <= SQRT(rgSST / (ftN - 1)) * 1E-10 THEN rgC(ftI) := 0; END;
+   END;
+   // ---- the inverse of the triangle R, column by column ----
+@@ -669,5 +731,11 @@
+   FOR ftJ FROM 1 TO ftP DO
+     ftF := 0;
+-    FOR ftK FROM ftJ TO ftP DO ftF := ftF + ftT(ftJ, ftK) * rgC(ftK); END;
++    IF ftJ == 1 THEN ftF := rgYb; END;
++    ftB := ABS(ftF);
++    FOR ftK FROM ftJ TO ftP DO
++      ftF := ftF + ftT(ftJ, ftK) * rgC(ftK); ftB := ftB + ABS(ftT(ftJ, ftK) * rgC(ftK));
++    END;
++    // a sum whose parts cancel to their last digits is 0
++    IF ABS(ftF) <= ftB * 1E-10 THEN ftF := 0; END;
+     rgBc(ftJ) := ftF;
+     // row j of G = T times the inverse of R (both are triangles):
+@@ -688,13 +756,15 @@
+   FOR ftI FROM 1 TO ftN DO
+     ftL := rgAtRow(rgRow(ftI, 0));
+-    rgFt(ftI) := ftL(1);
+-    rgRs(ftI) := rgY(ftI) - ftL(1);
++    rgFt(ftI) := ftL(1) + rgYb;
++    rgRs(ftI) := (rgY(ftI) - rgYb) - ftL(1);
++    IF ABS(rgRs(ftI)) <= SQRT(rgSST) * MAX(1E-10, 1E-11 / ftMn) THEN rgFt(ftI) := rgY(ftI); rgRs(ftI) := 0; END;
+     rgLev(ftI) := ftL(2);
+     IF rgPerf == 1 THEN rgFt(ftI) := rgY(ftI); rgRs(ftI) := 0; END;
+     rgCk(ftI) := 0;
+-    IF rgPerf == 0 AND ftL(2) < 0.9999999 THEN
++    IF rgPerf == 0 AND ftL(2) < 0.999999 THEN
+       rgCk(ftI) := rgRs(ftI) ^ 2 * ftL(2) / (ftP * rgS ^ 2 * (1 - ftL(2)) ^ 2);
+     END;
+   END;
++  rgC(1) := rgC(1) + rgYb;
+   // ---- the tests: each coefficient's t, and F for all of them ----
+   rgTc := -STUDENT_ICDF(rgDf, rgLvT(rgLv));
+@@ -862,4 +932,7 @@
+   axBig := 0;
+   IF MAX(ABS(axLo), ABS(axHi)) >= 100000 OR axT < 0.0001 THEN axBig := 1; END;
++  // beta ver04: the short form has three digits; marks closer together than
++  // that would all carry the same label, so they keep the long form
++  IF axT < 0.0099 * 10 ^ FLOOR(LOG(MAX(ABS(axLo), ABS(axHi))) + 0.000000001) THEN axBig := 0; END;
+   axA := CEILING(axLo / axT - 0.000000001) * axT;
+   axR := -100; axN := 0;
+@@ -1020,9 +1093,23 @@
+   LOCAL mkN;
+   mkN := ROUND(MAX(rgX0, MIN(rgX1, mkV)), rgMd);
+-  mkN := MAX(rgX0, MIN(rgX1, mkN));
++  // beta ver04: the rounded x is the one that is shown, so it is the one used
++  // (it can stand half a pixel past the edge); ten decimals are the most
++  IF rgMd == 10 THEN mkN := MAX(rgX0, MIN(rgX1, mkN)); END;
+   IF mkN <> rgMk THEN rgMk := mkN; RETURN 1; END;
+   RETURN 0;
+ END;
+ 
++// beta ver04: the marker's x with every decimal it has, up to ten, while it
++// fits: an x that was typed is not rounded to a pixel.
++rgMkS()
++BEGIN
++  LOCAL msD, msT;
++  msD := rgMd; msT := rgF(rgMk, msD);
++  WHILE msD < 10 AND ROUND(rgMk, msD) <> rgMk AND rgNW(msT) < 66 DO
++    msD := msD + 1; msT := rgF(rgMk, msD);
++  END;
++  RETURN msT;
++END;
++
+ // One frame: the kept picture, then the marker (a curve's fit
+ // view) or the point picked (every other view), the numbers that
+@@ -1039,14 +1126,14 @@
+     dwC := rgTc * rgS * SQRT(dwL(2));
+     dwQ := rgTc * rgS * SQRT(1 + dwL(2));
+-    dwX := rgXP(rgMk);
++    dwX := MAX(rgPL, MIN(rgPR, rgXP(rgMk)));
+     LINE_P(G1, dwX, rgPT + 1, dwX, rgPB - 1, rgRED);
+     dwY := rgYP(dwF);
+     IF dwY > rgPT AND dwY < rgPB THEN RECT_P(G1, dwX - 2, dwY - 2, dwX + 2, dwY + 2, rgBLUE); END;
+-    TEXTOUT_P("At x = " + rgF(rgMk, rgMd) + ":", G1, 206, 94, 1, rgRED, 112);
+-    TEXTOUT_P(rgYH + " " + rgG(dwF), G1, 206, 106, 1, rgBLK, 112);
++    TEXTOUT_P("At x = " + rgMkS() + ":", G1, 206, 94, 1, rgRED, 112);
++    TEXTOUT_P(rgYH + " " + rgGs(dwF, dwC), G1, 206, 106, 1, rgBLK, 112);
+     TEXTOUT_P(rgLvN(rgLv) + " for the mean:", G1, 206, 120, 1, rgGRAY, 112);
+-    TEXTOUT_P(rgIv(dwF - dwC, dwF + dwC, 110), G1, 206, 132, 1, rgBLK, 112);
++    TEXTOUT_P(rgIv(dwF - dwC, dwF + dwC, 110, rgYH), G1, 206, 132, 1, rgBLK, 112);
+     TEXTOUT_P(rgLvN(rgLv) + " for one y:", G1, 206, 146, 1, rgGRAY, 112);
+-    TEXTOUT_P(rgIv(dwF - dwQ, dwF + dwQ, 110), G1, 206, 158, 1, rgBLK, 112);
++    TEXTOUT_P(rgIv(dwF - dwQ, dwF + dwQ, 110, rgYH), G1, 206, 158, 1, rgBLK, 112);
+   ELSE
+     // ---- the point picked, and its numbers ----
+@@ -1064,11 +1151,13 @@
+         IF rgMode == 1 THEN TEXTOUT_P("x " + rgG(rgXM(rgPk, 1)), G1, 206, 106, 1, rgBLK, 112); END;
+       END;
+-      TEXTOUT_P("y " + rgG(rgY(rgPk)), G1, 206, 118, 1, rgBLK, 112);
+-      TEXTOUT_P(rgYH + " " + rgG(rgFt(rgPk)), G1, 206, 130, 1, rgBLK, 112);
++      TEXTOUT_P("y " + rgGs(rgY(rgPk), ABS(rgRs(rgPk))), G1, 206, 118, 1, rgBLK, 112);
++      TEXTOUT_P(rgYH + " " + rgGs(rgFt(rgPk), ABS(rgRs(rgPk))), G1, 206, 130, 1, rgBLK, 112);
+       TEXTOUT_P("residual " + rgG(rgRs(rgPk)), G1, 206, 142, 1, rgBLK, 112);
+       TEXTOUT_P("leverage " + rgF(rgLev(rgPk), 4), G1, 206, 154, 1, rgBLK, 112);
+-      IF rgPerf == 0 AND rgLev(rgPk) < 0.9999999 THEN
+-        TEXTOUT_P("Cook's D " + rgG(rgCk(rgPk)), G1, 206, 166, 1, rgBLK, 112);
+-      END;
++      // beta ver04: a D that cannot be worked out says why
++      dwC := "Cook's D " + rgG(rgCk(rgPk));
++      IF rgLev(rgPk) >= 0.999999 THEN dwC := "no Cook's D: h near 1"; END;
++      IF rgPerf == 1 THEN dwC := "no Cook's D: s is 0"; END;
++      TEXTOUT_P(dwC, G1, 206, 166, 1, rgBLK, 112);
+     ELSE
+       TEXTOUT_P("Tap a point to", G1, 206, 94, 1, rgGRAY, 112);
+@@ -1239,5 +1328,5 @@
+         TEXTOUT_P("it needs at least " + rgF(mcD + 2, 0) + " points", G1, 24, mcY + 12, 1, rgGRAY, 284);
+       ELSE
+-        TEXTOUT_P("x has too few different values", G1, 24, mcY + 12, 1, rgGRAY, 284);
++        TEXTOUT_P("too few different x values, or too close together", G1, 24, mcY + 12, 1, rgGRAY, 284);
+       END;
+     ELSE
+@@ -1286,5 +1375,5 @@
+         IF rgPerf == 0 THEN
+           mpV := rgBc(mpT) / rgSE(mpT);
+-          TEXTOUT_P("t(" + rgF(rgDf, 0) + ") = " + rgF(mpV, 3), G1, 26, mpY + 12, 1, rgMAG, 120);
++          TEXTOUT_P("t(" + rgF(rgDf, 0) + ") = " + rgTv(mpV), G1, 26, mpY + 12, 1, rgMAG, 120);
+           TEXTOUT_P("below " + rgP(rgTL(mpT)), G1, 150, mpY + 12, 1, rgBLK, 78);
+           TEXTOUT_P("above " + rgP(rgTU(mpT)), G1, 230, mpY + 12, 1, rgBLK, 80);
+@@ -1299,5 +1388,5 @@
+       rgLn(mpMsg, 46 + 32 * rgK, rgORNG);
+     ELSE
+-      rgLn("Each coefficient depends on what else is in.", 46 + 32 * rgK, rgGRAY);
++      rgLn("Each coefficient can depend on what else is in.", 46 + 32 * rgK, rgGRAY);
+     END;
+     mpK := rgPgEnd("tap one to put it in or out; any key = back");
+@@ -1348,5 +1437,5 @@
+     TEXTOUT_P("b " + rgG(rgBc(cfJ)), G1, 70, cfY, 1, rgBLK, 116);
+     TEXTOUT_P("SE " + rgG(rgSE(cfJ)), G1, 190, cfY, 1, rgBLK, 118);
+-    TEXTOUT_P(rgLvN(rgLv) + " CI: " + rgIv(rgBc(cfJ) - rgTc * rgSE(cfJ), rgBc(cfJ) + rgTc * rgSE(cfJ), 196), G1, 70, cfY + 12, 1, rgGRAY, 238);
++    TEXTOUT_P(rgLvN(rgLv) + " CI: " + rgIv(rgBc(cfJ) - rgTc * rgSE(cfJ), rgBc(cfJ) + rgTc * rgSE(cfJ), 196, "b"), G1, 70, cfY + 12, 1, rgGRAY, 238);
+   END;
+   rgPgEnd("tap or key = back to the chart");
+@@ -1369,5 +1458,5 @@
+     tlY := 44 + 24 * (tlJ - 1);
+     TEXTOUT_P(rgTn(tlJ), G1, 12, tlY, 1, rgBLUE, 60);
+-    TEXTOUT_P("t = " + rgF(rgBc(tlJ) / rgSE(tlJ), 3), G1, 76, tlY, 1, rgBLK, 160);
++    TEXTOUT_P("t = " + rgTv(rgBc(tlJ) / rgSE(tlJ)), G1, 76, tlY, 1, rgBLK, 160);
+     TEXTOUT_P("below " + rgP(rgTL(tlJ)), G1, 24, tlY + 12, 1, rgBLK, 84);
+     TEXTOUT_P("above " + rgP(rgTU(tlJ)), G1, 112, tlY + 12, 1, rgBLK, 84);
+@@ -1430,5 +1519,6 @@
+   END;
+   rgLn(shW, shY, rgBLUE);
+-  rgLn("Home keeps RG_B, the coefficients, and RG_RES.", 196, rgGRAY);
++  rgLn("Work with RG_B in Home: it keeps every digit, and the", 190, rgGRAY);
++  rgLn("equation shows four.  RG_RES keeps the residuals.", 202, rgGRAY);
+   rgPgEnd("tap or key = back to the chart");
+   RETURN 0;
+@@ -1793,5 +1883,5 @@
+       rgNote := "Degree " + rgF(dkN, 0) + " needs at least " + rgF(dkN + 2, 0) + " points,"; rgNot2 := "and there are " + rgF(rgN, 0) + ".";
+     ELSE
+-      rgNote := "x has too few different values"; rgNot2 := "for a curve of degree " + rgF(dkN, 0) + ".";
++      rgNote := "Too few different x values, or too"; rgNot2 := "close together, for degree " + rgF(dkN, 0) + ".";
+     END;
+     rgDeg := dkO; rgFit();
+@@ -1848,5 +1938,5 @@
+       rgAfter(); RETURN 0;
+     END;
+-    rgSetMk(tmV);
++    rgMk := tmV;                       // beta ver04: as it was typed
+     RETURN 1;
+   END;
+@@ -1944,6 +2034,6 @@
+   // ---- 3 ----
+   rgPage("RegressLab help 3/6: Which terms earn a place", rgMAG, rgWHT);
+-  rgLn("Adding a term always raises " + rgR2T + ", even a term that only", 30, rgBLK);
+-  rgLn("follows the noise, so the Model page tests each one.", 43, rgBLK);
++  rgLn("Adding a term never lowers " + rgR2T + ", and one that only follows", 30, rgBLK);
++  rgLn("the noise still raises it, so the Model page tests each one.", 43, rgBLK);
+   rgLn("For a curve, every degree has an F-test for adding its", 61, rgBLUE);
+   rgLn("top term.  When the probability above F is large, the data", 74, rgBLUE);
+@@ -1977,13 +2067,15 @@
+   rgLn("The band for one y is wider, because one new point also", 43, rgBLK);
+   rgLn("scatters around the curve.  Both widen away from the data.", 56, rgBLK);
+-  rgLn("A residual is y " + rgMn + " " + rgYH + ", and the dashed lines are at " + CHAR(177) + "2s.", 76, rgBLUE);
+-  rgLn("Leverage h tells how far a point's x values lie from the", 96, rgMAG);
+-  rgLn("others'; h above 2p/n is high.  Cook's distance D tells", 109, rgMAG);
+-  rgLn("how much the fit would move without the point; D above 1", 122, rgMAG);
+-  rgLn("is large, and D above 4/n is worth a look.", 135, rgMAG);
+-  rgLn("In the state crime example, tap the highest point, which is", 155, rgGRN);
+-  rgLn("the District of Columbia, and its leverage is only 0.06.  Put", 168, rgGRN);
+-  rgLn("single in (Model) and tap it again, and its leverage is 0.49,", 181, rgGRN);
+-  rgLn("because its proportion of single parents is far above any state's.", 194, rgGRN);
++  rgLn("A residual is y " + rgMn + " " + rgYH + ".  Dashed: " + CHAR(177) + "2s, where about 95 in", 73, rgBLUE);
++  rgLn("100 residuals lie inside when the errors are normal.", 85, rgBLUE);
++  rgLn("Leverage h tells how far a point's x values lie from the", 101, rgMAG);
++  rgLn("others'; above 2p/n, twice the mean, it is high.  Cook's D", 113, rgMAG);
++  rgLn("tells how much the fit would move without the point.  Two", 125, rgMAG);
++  rgLn("rules of thumb: above 1 is large, above 4/n is worth a look.", 137, rgMAG);
++  rgLn("No D is given when h is within 1E-6 of 1 or when s is 0.", 149, rgMAG);
++  rgLn("In the state crime example, tap the highest point, which is", 167, rgGRN);
++  rgLn("the District of Columbia, and its leverage is only 0.06.  Put", 179, rgGRN);
++  rgLn("single in (Model) and tap it again, and its leverage is 0.49,", 191, rgGRN);
++  rgLn("because its proportion of single parents is far above any state's.", 203, rgGRN);
+   hpK := rgPgEnd("5/6, tap or key = next page, Esc = back");
+   IF hpK == 4 THEN RETURN 0; END;
+@@ -1999,6 +2091,9 @@
+   rgLn("crime in 2009, from the Statistical Abstract of the", 131, rgBLK);
+   rgLn("United States and the American Community Survey.", 144, rgBLK);
+-  rgLn("RG_B keeps the coefficients and RG_RES the residuals in", 162, rgGRAY);
+-  rgLn("Home.  RegressLab was written new for the HP Prime.", 175, rgGRAY);
++  rgLn("12 digits set two limits.  What is below 1E-10 of y's own", 156, rgBLUE);
++  rgLn("scatter counts as 0 (1E-5 at most, if terms nearly match),", 168, rgBLUE);
++  rgLn("and a term others give to 1 part in 1,000,000 is refused.", 180, rgBLUE);
++  rgLn("RG_B keeps the coefficients and RG_RES the residuals in", 194, rgGRAY);
++  rgLn("Home.  RegressLab was written new for the HP Prime.", 206, rgGRAY);
+   rgPgEnd("6/6, tap or key = back to the chart");
+   RETURN 0;
+@@ -2059,5 +2154,5 @@
+   RECT_P(G1, 4, 4, 315, 235, rgORNG, rgLORN);
+   TEXTOUT_P("RegressLab", G1, 14, 10, 3, rgBLUE, 292);
+-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, rgGRAY, 64);
++  TEXTOUT_P("beta ver04", G1, 244, 14, 1, rgGRAY, 64);
+   TEXTOUT_P("Multiple and polynomial regression", G1, 14, 36, 1, rgBLK, 292);
+   TEXTOUT_P("A straight line is not always enough.  Fit a curve of", G1, 14, 56, 1, rgBLK, 292);

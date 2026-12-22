@@ -1,9 +1,9 @@
-"""test_Blackjack.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105."""
+"""test_Blackjack.py: beta ver01 (from git) beside beta ver02, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver03.)"""
 from kit_games import *
 sys.path.insert(0, ROOT + 'extras/games/build')
 sys.dont_write_bytecode = True
 import blackjack_model as bm
-NEW = ROOT + 'extras/games/Blackjack_beta_ver02.txt'; OLD = old('extras/games/Blackjack_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Blackjack_beta_ver03.txt'; OLD = old('extras/games/Blackjack_beta_ver01.txt')
 UP = list(range(2, 11)) + [1]; W = {1: 'hit', 2: 'stand', 3: 'double'}
 def aces(path):
     p = fresh(path); p.ns['f_BQINIT'](); out = []

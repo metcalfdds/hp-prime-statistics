@@ -1,0 +1,327 @@
+--- a/programs/ResampLab_beta_ver03.txt
++++ b/programs/ResampLab_beta_ver04.txt
+@@ -15,5 +15,5 @@
+ // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+ 
+-// RESAMPLAB - beta ver03  (22 Dec 2026)
++// RESAMPLAB - beta ver04  (22 Dec 2026)
+ // The permutation test and the bootstrap, shown working so a student can
+ //   SEE them: "discover it yourself" simulation for an intro or criminal
+@@ -45,4 +45,12 @@
+ //   1, 1a, 1b, 1c has been run on hardware or the emulator, only in the PC
+ //   harness.
++// beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Values that are
++//   all equal, such as 1/3 seven times, were tested with an SE of 0.000000000001 and could run without end, as
++//   could values too close together for 12 digits; both are refused with a sentence.  Numbers beyond
++//   100,000,000, cut on the page, are refused.  A jackknife with equal values gave a BCa interval out of
++//   rounding; it has none now.  "stopped by Esc" and "capped at" stood on the BCa line; they have the box of
++//   the taps.  A tap on tied values names both groups, a tap on a stack counts all of it, the end bars say
++//   that they hold what lies further out.  A new help page, 5/6, gives every limit and its reason.  No other
++//   count, p or interval changed.
+ // beta ver03 (22 Dec 2026): Round 105: faults that a reading of the whole program found.  With no shuffle as
+ //   extreme, the Details page said "less than once in 10,000" even after 10 shuffles (5 v 5: the exact count
+@@ -545,5 +553,6 @@
+ BEGIN
+   IF mdN MOD 2 == 1 THEN RETURN mdS((mdN + 1) / 2); END;
+-  RETURN (mdS(mdN / 2) + mdS(mdN / 2 + 1)) / 2;
++  // beta ver04: the sum of two large values would lose the last digit
++  RETURN mdS(mdN / 2) + (mdS(mdN / 2 + 1) - mdS(mdN / 2)) / 2;
+ END;
+ 
+@@ -892,4 +901,14 @@
+ // Set up the two-group test on the current data.  Returns 1, or 0 with
+ // a message when the data cannot be used.
++// beta ver04: 1 (and a sentence) when values that differ by thR, the largest
++// of size thM, are too close together for the page and for 12 digits; the
++// axis routine added a step too small to change its sum, without end.
++rs_Thin(thR, thM)
++BEGIN
++  IF thR >= 0.0001 AND thR >= 0.0000001 * thM THEN RETURN 0; END;
++  MSGBOX("The values differ by less than 0.0001, or by less than a ten-millionth of their size: too little to show. Subtract a number from all, or multiply all.");
++  RETURN 1;
++END;
++
+ rs_PmStart()
+ BEGIN
+@@ -952,8 +971,11 @@
+   psVr := psVr / rsN;
+   rsSE := (psVr * rsN^2 / (rsNA * rsNB * (rsN - 1)))^0.5;
+-  IF rsSE <= 0 THEN
++  // beta ver04: the values themselves are compared; rounding could make an SE
++  // of 0.000000000001 from equal values
++  IF rsV(1) == rsV(rsN) THEN
+     MSGBOX("Every value is the same, so every shuffle gives d = 0: there is nothing to test.");
+     RETURN 0;
+   END;
++  IF rs_Thin(rsV(rsN) - rsV(1), MAX(ABS(rsV(1)), ABS(rsV(rsN)))) THEN RETURN 0; END;
+   // the widest d any split can give, so the plot never wastes room
+   IF rsSt == 1 THEN
+@@ -1070,4 +1092,5 @@
+     RETURN 0;
+   END;
++  IF rs_Thin(MAX(MAX(rsD), -MIN(rsD)), 0) THEN RETURN 0; END;
+   pdRm := pdT / rsNd;
+   pdR := MIN(MAX(4.5 * rsSE, 1.15 * ABS(rsObs)), pdRm);
+@@ -1142,8 +1165,9 @@
+   btA := rs_Stat(rsX, rsNX, 3); btB := rs_Stat(rsX2, rsNX2, 3);
+   btG := (btA^2 / rsNX + btB^2 / rsNX2)^0.5;
+-  IF btG <= 0 THEN
++  IF rsX(1) == rsX(rsNX) AND rsX2(1) == rsX2(rsNX2) THEN
+     MSGBOX("Every value in both groups is the same: every resample is the same.");
+     RETURN 0;
+   END;
++  IF rs_Thin(MAX(rsX(rsNX) - rsX(1), rsX2(rsNX2) - rsX2(1)), MAX(MAX(ABS(rsX(1)), ABS(rsX(rsNX))), MAX(ABS(rsX2(1)), ABS(rsX2(rsNX2))))) THEN RETURN 0; END;
+   IF rsSt == 2 THEN btG := 1.3 * btG; END;
+   rsSE := btG;
+@@ -1493,6 +1517,8 @@
+     RECT_P(G1, dgX - 1, rsYB + 1, dgX + 1, rsYB + 3, rsGRN);
+     dgT := rs_StSym(rsSt);
+-    TEXTOUT_P(dgT + " = " + rs_Cm(rs_Fmt(dgSA, rsDec)), G1, 232, rsYA - 27, 1, rsGRN, 84);
+-    TEXTOUT_P(dgT + " = " + rs_Cm(rs_Fmt(dgSB, rsDec)), G1, 232, rsYB - 27, 1, rsGRN, 84);
++    dgC := dgT + " = " + rs_Cm(rs_Fmt(dgSA, rsDec));      // beta ver04: a long one starts further left
++    TEXTOUT_P(dgC, G1, IFTE(DIM(dgC) > 14, 216, 232), rsYA - 27, 1, rsGRN, 103);
++    dgC := dgT + " = " + rs_Cm(rs_Fmt(dgSB, rsDec));      // beta ver04: a long one starts further left
++    TEXTOUT_P(dgC, G1, IFTE(DIM(dgC) > 14, 216, 232), rsYB - 27, 1, rsGRN, 103);
+   END;
+   rs_Axis(rsVLo, rsVHi, rsYB + 2);
+@@ -1539,5 +1565,8 @@
+     RECT_P(G1, dpX - 1, rsYB + 1, dpX + 1, rsYB + 3, rsGRN);
+     TEXTOUT_P("mean", G1, 3, 18, 1, rsGRN, 38);
+-    TEXTOUT_P(rs_Cm(rs_Fmt(dpS / rsNd, rsDec)), G1, 2, 30, 1, rsGRN, 40);
++    // beta ver04: a mean too long for the margin is written 2.66E6, not cut
++    dpK := rs_Cm(rs_Fmt(dpS / rsNd, rsDec));
++    IF DIM(dpK) > 8 THEN dpK := STRING(dpS / rsNd, 3, 2); END;
++    TEXTOUT_P(dpK, G1, 2, 30, 1, rsGRN, 50);
+   END;
+   TEXTOUT_P("kept", G1, 3, 50, 1, rsCOLA, 38);
+@@ -1595,5 +1624,6 @@
+     IF rsB > 0 THEN
+       dsT := rs_StSym(rsSt);
+-      TEXTOUT_P(dsT + "* = " + rs_Cm(rs_Fmt(rsLast, rsDec)), G1, 230, 17, 1, rsMAG, 86);
++      dsT := dsT + "* = " + rs_Cm(rs_Fmt(rsLast, rsDec));      // beta ver04: a long one starts further left
++      TEXTOUT_P(dsT, G1, IFTE(DIM(dsT) > 14, 216, 230), 17, 1, rsMAG, 103);
+     END;
+   ELSE
+@@ -1609,6 +1639,8 @@
+     END;
+     IF rsB > 0 THEN
+-      RECT_P(G1, 228, 16, 317, 27, #FFFFFFh);
+-      TEXTOUT_P("diff* = " + rs_Cm(rs_Fmt(rsLast, rsDec)), G1, 230, 17, 1, rsMAG, 86);
++      dsT := "diff* = " + rs_Cm(rs_Fmt(rsLast, rsDec));
++      dsM := IFTE(DIM(dsT) > 14, 214, 228);      // beta ver04: a long one starts further left
++      RECT_P(G1, dsM, 16, 317, 27, #FFFFFFh);
++      TEXTOUT_P(dsT, G1, dsM + 2, 17, 1, rsMAG, 103);
+     END;
+   END;
+@@ -1997,8 +2029,9 @@
+   rsObs := rs_Stat(rsX, rsNX, rsSt);
+   bsSd := rs_Stat(rsX, rsNX, 3);
+-  IF bsSd <= 0 THEN
++  IF rsX(1) == rsX(rsNX) THEN
+     MSGBOX("Every value is the same, so every resample is the same.");
+     RETURN 0;
+   END;
++  IF rs_Thin(rsX(rsNX) - rsX(1), MAX(ABS(rsX(1)), ABS(rsX(rsNX)))) THEN RETURN 0; END;
+   // the jackknife: the statistic with value i left out, i = 1 .. n
+   // (beta 1a: one pass, rs_Jack; beta 1 rebuilt and re-sorted n lists)
+@@ -2015,4 +2048,6 @@
+     bsDn := bsDn + bsE^2;
+   END;
++  // beta ver04: equal but for rounding in the last digits is equal
++  IF MAX(rsJk) - MIN(rsJk) <= 0.00000000001 * MAX(ABS(rsX(1)), ABS(rsX(rsNX))) THEN bsDn := 0; END;
+   rsAcOK := 0; rsAcc := 0;
+   IF bsDn > 0 AND DIM(rsJkW) == 0 THEN rsAcc := bsNm / (6 * bsDn^1.5); rsAcOK := 1; END;
+@@ -2230,4 +2265,6 @@
+   ruW := "Shuffling";
+   IF rsMode >= 3 THEN ruW := "Resampling"; END;
++  // beta ver04: said when fewer fit than asked
++  IF ruTot < ruN THEN rsCapM := "only " + rs_Int(ruTot) + " more fitted: at most " + rs_Int(rsMaxB) + " here"; END;
+   rsBusy := 1;
+   rs_Busy(ruW, 0, ruTot);
+@@ -2271,4 +2308,10 @@
+   IF ruStp == 1 THEN rsMsg := "stopped by Esc after " + rs_Int(ruD); END;
+   rsDrop := 0;
++  // beta ver04: on the bootstrap pages the note goes in the box of the taps;
++  // at the foot of the page it stood on the BCa line
++  IF rsMode >= 3 THEN
++    IF DIM(rsCapM) > 0 THEN rsTapM := rsCapM; rsCapM := ""; END;
++    IF DIM(rsMsg) > 0 THEN rsTapM := rsMsg; rsMsg := ""; END;
++  END;
+   rs_Export();
+ END;
+@@ -2495,5 +2538,8 @@
+ BEGIN
+   LOCAL bpZa, bpS, bpLo, bpHi, bpI, bpY;
+-  IF rsMode <> 3 THEN RETURN; END;
++  IF rsMode <> 3 THEN
++    MSGBOX("BCa is worked out for one sample only. For two groups there are the percentile interval and, for means, Welch's t.");
++    RETURN;
++  END;
+   IF rsB < 100 THEN
+     MSGBOX("Run at least 100 resamples first (x100).");
+@@ -2510,9 +2556,13 @@
+   bpLo := rsJk(1); bpHi := rsJk(1);
+   FOR bpI FROM 1 TO rsNX DO bpLo := MIN(bpLo, rsJk(bpI)); bpHi := MAX(bpHi, rsJk(bpI)); END;
++  IF INSTRING(rsJkW, "stopped") > 0 THEN
++    bpY := rs_Para("Jackknife: leave each value out in turn; it was stopped by Esc, so there is no a.", bpY + 3, rsBLUE);
++  ELSE
+   bpY := rs_Para("Jackknife: leave each value out in turn: Ji from " + rs_Cm(rs_Fmt(bpLo, rsDec)) + " to " + rs_Cm(rs_Fmt(bpHi, rsDec)) + ", J. = their mean.", bpY + 3, rsBLUE);
++  END;
+   IF rsAcOK == 1 THEN
+     bpY := rs_Para("a = sum (J. - Ji)^3 / (6 [sum (J. - Ji)^2]^1.5) = " + rs_Cm(rs_FmtS(rsAcc, 4)), bpY, rsBLUE);
+   ELSE
+-    bpY := rs_Para("a: every Ji is equal, so a = 0/0: no BCa.", bpY, rsBLUE);
++    IF INSTRING(rsJkW, "stopped") == 0 THEN bpY := rs_Para("a: every Ji is equal, so a = 0/0: no BCa.", bpY, rsBLUE); END;
+   END;
+   IF rsCIok(3) == 1 THEN
+@@ -2531,5 +2581,5 @@
+ BEGIN
+   LOCAL hpY;
+-  rs_PgTop("ResampLab help 1/5: Shuffling labels");
++  rs_PgTop("ResampLab help 1/6: Shuffling labels");
+   hpY := rs_Para("A permutation test asks: if the group labels did not matter (" + rsH0 + "), how often would random shuffling alone give a difference as big as the one we saw?", 28, #000000h);
+   hpY := rs_Para("Once: the pooled values are shuffled into new groups of the same sizes, and the new difference d is added to the histogram.  Red line: the observed d; red dots: shuffles at least as extreme.", hpY + 4, rsBLUE);
+@@ -2538,5 +2588,5 @@
+   rs_PgEnd("Any key = page 2");
+ 
+-  rs_PgTop("ResampLab help 2/5: Exact, random, paired");
++  rs_PgTop("ResampLab help 2/6: Exact, random, paired");
+   hpY := rs_Para("EXACT: with few values every split is listed: C(10, 5) = 252 for two groups of 5, all counted, so p is exact.  More, then Exact, shows it.  The limit is " + rs_Cm(rs_Int(rsExLim)) + " splits.", 28, #000000h);
+   hpY := rs_Para("RANDOM: otherwise a random sample of B shuffles estimates p, give or take " + rsSQ + "(p(1 - p)/B), and (count + 1)/(B + 1), the plus-one p, is shown too: never 0, and a valid test.", hpY + 4, rsBLUE);
+@@ -2545,5 +2595,5 @@
+   rs_PgEnd("Any key = page 3");
+ 
+-  rs_PgTop("ResampLab help 3/5: The bootstrap");
++  rs_PgTop("ResampLab help 3/6: The bootstrap");
+   hpY := rs_Para("Treat the sample as the population: draw n values WITH replacement (a stack of dots = a value picked more than once) and compute the statistic.  Repeat B times: their spread estimates its SE.", 28, #000000h);
+   hpY := rs_Para("Percentile: the middle " + rs_LevS() + "% of the B values.  Basic: the same two ends, mirrored around the estimate.  BCa: corrected for bias (z" + CHAR(8320) + ") and skew (a); use B " + rsGE + " 1,000.  t: " + rsXB + " " + rsPM + " t s/" + rsSQ + "n, to compare.", hpY + 4, rsMAG);
+@@ -2552,5 +2602,5 @@
+   rs_PgEnd("Any key = page 4");
+ 
+-  rs_PgTop("ResampLab help 4/5: Keys, touch, seed");
++  rs_PgTop("ResampLab help 4/6: Keys, touch, seed");
+   hpY := rs_Para("Soft keys: Once, x10, x100, x1000, Reset, More.  More: Ha, Stat, Exact, Info, CIs, BCa, Level (90/95/99%), Help.  Keys: + = Once, Enter = a menu of every action, Esc = back (it also stops a long run).", 28, #000000h);
+   hpY := rs_Para("Tap a dot, a bar or the red line to be told what it is; tap the lines at the bottom for the details.", hpY + 4, rsBLUE);
+@@ -2559,5 +2609,13 @@
+   rs_PgEnd("Any key = page 5");
+ 
+-  rs_PgTop("ResampLab help 5/5: Home, sources, disclaimer");
++  // beta ver04: every limit and rule that can change an answer, with its reason
++  rs_PgTop("ResampLab help 5/6: Limits and rules");
++  hpY := rs_Para("Lists: up to 1,000 values, none beyond 100,000,000 in size (more digits do not fit).", 28, #000000h);
++  hpY := rs_Para("Exact: at most 2,000 splits, to keep the time short.  Pairs: up to 12, or up to 39 whose sums are few enough to count.", hpY + 3, rsMAG);
++  hpY := rs_Para("Bootstrap: at most 9,000 resamples, since a list on the Prime holds 10,000.  Intervals show from B = 100, too few before.  A level needs B of 2/(1 - level) or more (40 at 95%): one value beyond each end.", hpY + 3, rsBLUE);
++  hpY := rs_Para("The ends lie between two B values, as R's quantile gives them.  The 10% trimmed mean leaves out n/10 values, rounded down, at each end.  Equal to about 9 digits counts as equal: rounding.", hpY + 3, #000000h);
++  rs_PgEnd("Any key = page 6");
++
++  rs_PgTop("ResampLab help 6/6: Home, sources, disclaimer");
+   hpY := rs_Para("Home: RS_P (plus-one p), RS_PX (exact p or -1), RS_NB (B), RS_OBS (observed), RS_PCT and RS_BCA (interval ends), RS_STAR (the bootstrap values).", 28, #000000h);
+   hpY := rs_Para("Fisher 1935; Pitman 1937; Ernst 2004; Phipson & Smyth 2010; Efron 1979, 1987; Efron & Tibshirani 1993; Davison & Hinkley 1997; Hesterberg 2015.  Does what Triola's TI bootstrap project and the TI BOOT program do; written new, with none of their code.", hpY + 4, rsBLUE);
+@@ -2680,4 +2738,11 @@
+     taE1 := rs_Cm(rs_Fmt(taLo + (taK - 1) * rsBW, rsDec));
+     taE2 := rs_Cm(rs_Fmt(taLo + taK * rsBW, rsDec));
++    // beta ver04: taS, the bar's ends; the first and the last bar also hold
++    // every value further out
++    taS := taE1 + ".." + taE2;
++    IF rsMode <= 2 AND rsNBn > 1 THEN
++      IF taK == 1 THEN taS := "below " + taE2; END;
++      IF taK == rsNBn THEN taS := taE1 + " and more"; END;
++    END;
+     IF rsMode >= 3 THEN
+       rsTapM := taE1 + ".." + taE2 + ": " + rs_Int(rsH(taK)) + " of " + rs_Int(rsB);
+@@ -2687,10 +2752,10 @@
+         IF rsHa == 1 THEN taR := rsEHU(taK); END;
+         IF rsHa == 2 THEN taR := rsEHL(taK); END;
+-        rsTapM := taE1 + ".." + taE2 + ": " + rs_Int(rsEH(taK)) + " of " + rs_Int(rsXC) + " (" + rs_Int(taR) + " in tail)";
++        rsTapM := taS + ": " + rs_Int(rsEH(taK)) + " of " + rs_Int(rsXC) + " (" + rs_Int(taR) + " in tail)";
+       ELSE
+         taR := rsHAb(taK);
+         IF rsHa == 1 THEN taR := rsHU(taK); END;
+         IF rsHa == 2 THEN taR := rsHL(taK); END;
+-        rsTapM := taE1 + ".." + taE2 + ": " + rs_Int(rsH(taK)) + " (" + rs_Int(taR) + " in tail)";
++        rsTapM := taS + ": " + rs_Int(rsH(taK)) + " (" + rs_Int(taR) + " in tail)";
+       END;
+     END;
+@@ -2713,4 +2778,14 @@
+       taS := rsLA; IF rsOrig(taI) == 2 THEN taS := rsLB; END;
+       rsTapM := rs_Cm(rs_Fmt(rsV(taI), rs_VDec())) + " " + rsUnit + ": now in " + IFTE(taB == 1, "A", "B") + ", came from " + taS;
++      // beta ver04: tied values share a place: how many came from each group
++      taE1 := 0; taE2 := 0;
++      FOR taC FROM 1 TO rsN DO
++        IF rsMem(taC) == taB AND rsV(taC) == rsV(taI) THEN
++          IF rsOrig(taC) == 1 THEN taE1 := taE1 + 1; ELSE taE2 := taE2 + 1; END;
++        END;
++      END;
++      IF taE1 + taE2 > 1 THEN
++        rsTapM := rs_Cm(rs_Fmt(rsV(taI), rs_VDec())) + " " + rsUnit + ": now in " + IFTE(taB == 1, "A", "B") + ", " + rs_Int(taE1) + " from " + rsLA + ", " + rs_Int(taE2) + " from " + rsLB;
++      END;
+     END;
+     RETURN "";
+@@ -2735,6 +2810,10 @@
+     END;
+     IF taI > 0 THEN
+-      taR := 0; IF rsB > 0 THEN taR := rsMlA(taI); END;
+-      rsTapM := rs_Cm(rs_Fmt(rsX(taI), rs_VDec())) + " " + rsUnit + ": picked " + rs_Cm(STRING(taR, 2, 0)) + " times";
++      // beta ver04: the whole stack: every value equal to this one
++      taR := 0;
++      FOR taC FROM 1 TO rsNX DO
++        IF rsX(taC) == rsX(taI) AND rsShP == 1 THEN taR := taR + rsMlA(taC); END;
++      END;
++      rsTapM := rs_Cm(rs_Fmt(rsX(taI), rs_VDec())) + " " + rsUnit + ": picked " + rs_Cm(STRING(taR, 2, 0)) + IFTE(taR == 1, " time", " times");
+       IF rsShP == 0 THEN rsTapM := rs_Cm(rs_Fmt(rsX(taI), rs_VDec())) + " " + rsUnit + " (a value in the sample)"; END;
+     END;
+@@ -2744,6 +2823,10 @@
+     END;
+     IF taI > 0 THEN
+-      taR := 0; IF rsB > 0 THEN taR := rsMlB(taI); END;
+-      rsTapM := rs_Cm(rs_Fmt(rsX2(taI), rs_VDec())) + " " + rsUnit + ": picked " + rs_Cm(STRING(taR, 2, 0)) + " times";
++      // beta ver04: the whole stack: every value equal to this one
++      taR := 0;
++      FOR taC FROM 1 TO rsNX2 DO
++        IF rsX2(taC) == rsX2(taI) AND rsShP == 1 THEN taR := taR + rsMlB(taC); END;
++      END;
++      rsTapM := rs_Cm(rs_Fmt(rsX2(taI), rs_VDec())) + " " + rsUnit + ": picked " + rs_Cm(STRING(taR, 2, 0)) + IFTE(taR == 1, " time", " times");
+       IF rsShP == 0 THEN rsTapM := rs_Cm(rs_Fmt(rsX2(taI), rs_VDec())) + " " + rsUnit + " (a value in group B)"; END;
+     END;
+@@ -2783,4 +2866,8 @@
+     IF rs_Start() == 0 THEN rsSt := 1; doK := rs_Start(); END;
+     rsTapM := "now: the " + rs_StName(rsSt) + " (counts reset)";
++    IF rsSt == 4 THEN
++      rsTapM := "10% trimmed mean: " + rs_Int(IP(rsNX / 10)) + " left out at each end";
++      IF rsNX < 10 THEN rsTapM := "10% trimmed mean: none left out, as n < 10"; END;
++    END;
+   END;
+   IF doA == "exact" THEN rs_Exact(); END;
+@@ -2955,14 +3042,14 @@
+   IFERR myNA := SIZE(myA); THEN myNA := 0; END;
+   IFERR myNB := SIZE(myB); THEN myNB := 0; END;
+-  // round 8: a number of more than 50 digits cannot be squared on the Prime: refused with a sentence
++  // beta ver04: the pages have room for 9 digits before the point (round 8 refused more than 50)
+   FOR myI FROM 1 TO SIZE(myA) DO
+-    IF ABS(myA(myI)) > 1E50 THEN MSGBOX("D1" + " holds a number of more than 50 digits: too large to work with, so it is left out."); RETURN 0; END;
++    IF ABS(myA(myI)) > 100000000 THEN MSGBOX("D1 holds a number too large for the page: use numbers from -100,000,000 to 100,000,000."); RETURN 0; END;
+   END;
+-  // round 8: a number of more than 50 digits cannot be squared on the Prime: refused with a sentence
++  // beta ver04: the pages have room for 9 digits before the point (round 8 refused more than 50)
+   FOR myI FROM 1 TO SIZE(myB) DO
+-    IF ABS(myB(myI)) > 1E50 THEN MSGBOX("D2" + " holds a number of more than 50 digits: too large to work with, so it is left out."); RETURN 0; END;
++    IF ABS(myB(myI)) > 100000000 THEN MSGBOX("D2 holds a number too large for the page: use numbers from -100,000,000 to 100,000,000."); RETURN 0; END;
+   END;
+   IF myNA < 2 THEN
+-    MSGBOX("Put your data in D1 of the Statistics 1Var app (group B in D2), then try again.");
++    MSGBOX("Put your data, at least 2 values, in D1 of the Statistics 1Var app (group B in D2), then try again.");
+     RETURN 0;
+   END;
+@@ -2998,4 +3085,5 @@
+   IF rsNB > 0 THEN
+     dpS := "B (" + rsLB + "): n = " + rs_Cm(STRING(rsNB, 2, 0)) + ", " + rsXB + " = " + rs_Cm(rs_Fmt(rs_Stat(rsGB, rsNB, 1), dpD)) + ", s = " + rs_Cm(rs_Fmt(rs_Stat(rsGB, rsNB, 3), dpD));
++    IF rsNB < 2 THEN dpS := "B (" + rsLB + "): n = 1, value " + rs_Cm(rs_Fmt(rsGB(1), dpD)) + "; s needs 2 values"; END;
+     dpY := rs_Para(dpS, dpY, rsCOLB);
+   END;
+@@ -3053,5 +3141,5 @@
+   spY := rs_Para("Presets: mock jury sentences (Plaster 1989), Rossi's re-arrests, Darwin's maize (Fisher 1935), BJS months served, and a 5 v 5 exact demo.  Your own data: lists D1 and D2 (Statistics 1Var).", spY + 4, rsBLUE);
+   spY := rs_Para("DISCLAIMER: a teaching and demonstration aid. Not validated for forensic, clinical or legal use; do not rely on its results for legal purposes.", spY + 4, rsRED);
+-  rs_Ln("(C) 2026 Roger D. Metcalf; beta ver03 22 Dec 2026", 205, rsGRAY);
++  rs_Ln("(C) 2026 Roger D. Metcalf; beta ver04 22 Dec 2026", 205, rsGRAY);
+   rs_PgEnd("Any key = menu");
+ END;

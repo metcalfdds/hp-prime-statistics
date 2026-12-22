@@ -1,8 +1,8 @@
 """test_StudRange.py -- round 105: beta ver02 beside beta ver03, one check or more for each fault that was fixed.  Run: python3 test_StudRange.py
-The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged."""
+The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver03.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver04.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"
@@ -35,7 +35,7 @@ print('  old:', o.err, o.msgs, o.find('q obs = ')[:1]); print('  new:', n.err, n
 T.ok('old: "q obs = 60.000" for a typed 100, with the p of 60 (R: %.4f, and %.5f for 100)' % (r[0], r[1]), 'q obs = 60.000   p = 0.0004' in o.find('q obs = ')); T.ok('new: refused with a sentence', n.err is None and '0 to 60' in n.msgs[0] and n.built == 0); T.ok('60 is taken', m.has('q obs = 60.000   p = 0.0004'))
 print('\n2. and 3. Critical value: the Harter line and the warning')
 crit = lambda a, k, v: [P('Critical value'), F(a, k, v), E, P('Quit')]
-for a, k, v, warn in ((.05, 3, 12, 0), (.13, 97, 777, 0), (.01, 100, 3, 1), (.01, 87, 3, 1), (.01, 40, 3, 0), (.05, 100, 1000, 0), (.002, 5, 10, 1)):
+for a, k, v, warn in ((.05, 3, 12, 0), (.13, 97, 777, 1), (.01, 100, 3, 1), (.01, 87, 3, 1), (.01, 40, 3, 1), (.05, 100, 1000, 1), (.002, 5, 10, 1)):
     o, n = both(crit(a, k, v)); lo, ln = [[l for e, l in z.shots if l and l[0] == 'Critical value q(α)'][0][2:-1] for z in (o, n)]
     print('  k %s df %s α %s  old: %s | new: %s' % (k, v, a, lo[1:], ln[1:]))
     T.ok('same number, %s' % ('warned, no Harter line' if warn else 'no warning, the method line'), n.err is None and n.find('q crit = ')[0] == o.find('q crit = ')[0] and n.has('PPL fallback') == bool(warn) and n.has('Harter') == (not warn) and not n.has('matches Harter') and o.has('(matches Harter 1959 tables)'))

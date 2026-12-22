@@ -17,7 +17,7 @@ for g, t in G:
         if d['limits']: o.append('- **%s, not covered:** %s' % (d['name'], d['limits']))
     o.append('')
 o += ['## Choices that wait for Roger', '']
-for d in D: o += ['- **%s:** %s. Reason on record: %s.' % (d['name'], c['what'], c['reason']) for c in d['choices'] if c['state'].startswith('waiting')]
+for d in D: o += ['- **%s:** %s. Reason on record: %s.%s' % (d['name'], c['what'], c['reason'], ' Suggested: %s.' % c['suggested'] if c.get('suggested') else '') for c in d['choices'] if c['state'].startswith('waiting')]
 o += ['', '## Faults found and mended', '', '| Program | What was wrong | Why it happened | Mended |', '|---|---|---|---|']
 for d in D: o += ['| %s | %s | %s | %s |' % (d['name'], x['what'], x['cause'], x['date']) for x in d['fixed']]
 open(H + '/RESULTS.md', 'w', encoding='utf-8').write('\n'.join(o).rstrip() + '\n'); print(len(D), 'programs;', sum(map(passed, ours)), 'of', len(ours), 'passed')

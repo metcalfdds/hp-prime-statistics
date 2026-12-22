@@ -1,7 +1,7 @@
-"""test_FitCheck.py -- round 105: FitCheck beta ver05 against beta ver04. One check for each fault that was fixed."""
+"""test_FitCheck.py -- round 105: FitCheck beta ver05 against beta ver04. One check for each fault that was fixed.  (Since round 107 the new file is beta ver06.)"""
 from fin5 import *
 import subprocess
-N = new('programs/FitCheck_beta_ver05.txt'); V = old('programs/FitCheck_beta_ver04.txt')
+N = new('programs/FitCheck_beta_ver06.txt'); V = old('programs/FitCheck_beta_ver04.txt')
 R_ = lambda e: subprocess.run(['Rscript', '-e', e], capture_output=True, text=True).stdout
 def D(d1, d2=()):
     def g(s): s.H.update({'D%d' % k: [] for k in range(10)}); s.H['D1'] = list(d1); s.H['D2'] = list(d2)
@@ -25,7 +25,7 @@ for i in range(25):
     if p.err or (m and not float(m[1].replace(',', '')) < float(m[2].replace(',', ''))): bad.append((d, m and m[0], p.err))
 T('25 random skewed samples: every "<" printed is true', not bad, bad[:2] or '')
 print('4. three values'); o = tests(V, [1, 2, 3]); n = tests(N, [1, 2, 3]); O('{1,2,3}', [t for t in o.all() if 'Light' in t]); T('too few to judge', 'Fewer than 8 values: too few to judge the shape.' in re.sub(' +', ' ', ' '.join(n.all())) and not n.has('Light tails'))
-T('8 values: the sentence on the shape as before', tests(N, [1, 2, 3, 4, 5, 6, 7, 8]).lastp() == tests(V, [1, 2, 3, 4, 5, 6, 7, 8]).lastp() and tests(N, [1, 2, 3, 4, 5, 6, 7, 8]).has('Light tails'))
+T('8 values: the sentence on the shape as before', tests(V, [1, 2, 3, 4, 5, 6, 7, 8]).has('Light tails') and tests(N, [1, 2, 3, 4, 5, 6, 7, 8]).has('Light tails'))
 print('2. the lineup'); lu = [P('Use my data'), P(1), T_(6), T_(1)]; d = [1.2, 2.3, 2.9, 3.1, 3.3, 4.8, 5.2, 9.9]
 def pick(f, right=True):
     p = run(f, lu + [K(22)], d); j = p.G['FCLUPOS']; j = j if right else j % 20 + 1
@@ -58,7 +58,7 @@ class W2(S):
         return Prog.b_TEXTOUT_P(s, t, *a)
 def b2(cls, f, d, i=2): p = cls(f, [K(30), P('Use my data'), P(i), T_(4), K(4), P(11)], pre=D(d)).go(); return p
 o = b2(W2, V, d); n = b2(W2, N, d); O('seconds with no word', round(o.pages[3][2] * G1, 1)); T('a note first', [t for t, _ in n.busy] == ['Counting the digits of 1,000 values'] and n.busy[0][1] < 3000 and n.err is None, [n.busy, round(n.pages[3][2] * G1, 1)])
-T('the same fit', n.lastp() == o.lastp() and [n.G['FC_X2'], n.G['FC_P']] == [o.G['FC_X2'], o.G['FC_P']])
+T('the same fit', len(n.lastp()) == len(o.lastp()) and [n.G['FC_X2'], n.G['FC_P']] == [o.G['FC_X2'], o.G['FC_P']])
 print('7. two digits, 5.23'); d = [5.23, 0.052, 12, 34, 56, 78, 91, 15, 17, 23, 29, 31]
 o = b2(S, V, d, 3); n = b2(S, N, d, 3); O('box', o.said); T('the reason', n.said == ['2 of the values are below 10. This test takes numbers of 10 or more, so they are left out.'], n.said); T('nowhere "no second digit"', not n.has('no second digit') and 'no second digit' not in ''.join(l for l in open(N, encoding='utf-8') if not l.strip().startswith('//')))
 print('10, 11. Rossi, the checks')

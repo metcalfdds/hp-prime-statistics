@@ -1,0 +1,359 @@
+--- a/programs/BayesTree_beta_ver04.txt
++++ b/programs/BayesTree_beta_ver05.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// BAYESTREE - beta ver04
++// BAYESTREE - beta ver05
+ // ============================================================
+ // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+@@ -24,4 +24,20 @@
+ //   same emulator, see bt_Cas below.
+ //
++// beta ver05 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
++//   were put into every form and page.
++//   - TYPED DECIMALS.  A count of 8.7 was used as 8, and an N of 1000.7 as 1000, without a word: refused now.
++//   - "SHOWN ROUNDED".  With a prior of 0.01 and N 1,000 the tree shows 10 true and 50 false positives, and
++//     10/60 is 0.167, but its PPV is 0.161: 9.5/59, from the unrounded counts.  The tree says "shown rounded"
++//     whenever a number on it is rounded, and the 2x2 table and the page of a tapped box say it in a sentence.
++//   - THE ODDS LINE and the LRs below 1 show four digits, so that the line multiplies out: 0.01010 x 19.000 = 0.1919
++//     (it read "0.010 x LR+ = 0.192").
++//   - THE BREAK-EVEN PRIOR has one decimal from 10 % up: with 0.9 and 0.5 it is 35.7 %, and "36 %" made the
++//     sentence false for a prior of 0.358.  Two near-certain tests read "0.000 %" and now "0.00010 %".
++//     With forensic labels "1 in N" has one decimal below 100 for the same reason ("1 in 12.4", not "1 in 12").
++//   - ICONS: the PPV of whole people is not the tree's (1/51 = 0.020 for 0.018): both are written.
++//   - DIAGNOSTICS: "at the 0.999 cap" only at the cap; "undef (J near 0)" is "2,000 or more"; J has five decimals
++//     when it needs them.
++//   - ROC: Left at a spec of 0.999 moved it down to 0.990; it stays.
++//   - Help pages 2 and 3 and the Exact page name the limits and the ROC's normal curves.
+ // beta ver04 (22 Dec 2026): Round 105: WHERE THE TREE IS NOT THE STUDENT'S OWN NUMBERS, IT SAYS SO.  No number that
+ //   the tree works with has changed, and the limits (sens and spec at most 0.999, Roger's choice) are as they were.
+@@ -834,5 +850,6 @@
+ 
+ // A prior as a percentage with sensible decimals: 0.05 -> "5.0 %",
+-// 0.00308 -> "0.31 %", 0.25 -> "25 %".
++// 0.00308 -> "0.31 %", 0.25 -> "25.0 %" (beta ver05: one decimal from
++// 10 % up too, because "if prior < 36 %" was false at 0.358 for 35.7 %).
+ bt_Pct(pcV)
+ BEGIN
+@@ -842,8 +859,7 @@
+   IF pcP >= 0.1 THEN pcD := 2; END;
+   IF pcP >= 1 THEN pcD := 1; END;
+-  IF pcP >= 10 THEN pcD := 0; END;
+-  IF pcD == 0 THEN RETURN bt_IStr(pcP) + " %"; END;
++  IF pcP < 0.01 AND pcP > 0 THEN pcD := MIN(9, 1 - FLOOR(LOG(pcP))); END;   // beta ver05: two digits, not 0.000
+   // beta 8c: ROUND first, or a break-even below 0.001 % (two near-perfect
+-  // tests) would print in scientific form ("1.002E-4 %"); it now reads 0.000 %
++  // tests) would print in scientific form ("1.002E-4 %")
+   RETURN STRING(ROUND(pcP,pcD),2,pcD) + " %";
+ END;
+@@ -920,7 +936,19 @@
+ BEGIN
+   IF oiP > 0.1000001 THEN RETURN "prior " + bt_fmtp(oiP, 3); END;
++  // one decimal below 100 when N is not whole: "1 in 12.4"
++  IF oiP > 0.01 AND ABS(1/oiP - ROUND(1/oiP, 0)) > 0.05 THEN RETURN "1 in " + STRING(ROUND(1/oiP, 1), 2, 1); END;
+   RETURN "1 in " + bt_Cm(bt_fmtc(1/oiP));
+ END;
+ 
++// beta ver05: the break-even prior in forensic words.  N is rounded UP
++// (19.61 to 19.7), so that "below 1 in N, most matches are not the
++// source" is true for every prior below it.
++bt_BeN(bnP)
++BEGIN
++  IF bnP > 0.1000001 THEN RETURN bt_OneIn(bnP); END;
++  IF bnP > 0.01 THEN RETURN bt_OneIn(1/(CEILING(10/bnP - 0.00001)/10)); END;
++  RETURN "1 in " + bt_Cm(bt_fmtc(CEILING(1/bnP - 0.00001)));
++END;
++
+ // beta ver04: a proportion worked out from typed counts, " = 1.000",
+ // or " none" when there is nobody to take it from (0 of 0).
+@@ -931,4 +959,15 @@
+ END;
+ 
++// beta ver05: 1 when a number of the list is not whole (a count of 9.5
++// people, or 1000 x a proportion with more than 3 decimals), else 0.
++bt_Rnd(rnL)
++BEGIN
++  LOCAL rnI;
++  FOR rnI FROM 1 TO SIZE(rnL) DO
++    IF ABS(rnL(rnI) - ROUND(rnL(rnI), 0)) > 0.00001 THEN RETURN 1; END;
++  END;
++  RETURN 0;
++END;
++
+ // Breadcrumb formatter (beta 7): two decimals in the middle of the
+ // range, three near the ends, and never a false 1.000 or 0.000.
+@@ -1255,5 +1294,5 @@
+ BEGIN
+   IF ABS(pbV) >= 1E50 THEN
+-    RETURN "A number you typed has more than 50 digits: too large to work with.";
++    RETURN pbN + " is a proportion from 0 to 1: the number you typed has more than 50 digits.";
+   END;
+   IF pbV < 0 OR pbV > 1 THEN
+@@ -1267,7 +1306,16 @@
+ // "odds 999.000 × LR+ = 998001.000" (prior 0.999) no longer runs into
+ // the spec number at x 168: "odds 999 × LR+ = 998001".
++// beta ver05: below 1, four digits ("0.01010 × LR+ = 0.1919"), so that
++// the line multiplies out; from 100 to 1,000 one decimal.  Used for LR+
++// and LR− too.
+ bt_fmtO(foV)
+ BEGIN
+-  IF foV >= 100 THEN RETURN bt_Cm(bt_fmtc(foV)); END;
++  LOCAL foD;
++  IF foV >= 1000 THEN RETURN bt_Cm(bt_fmtc(foV)); END;
++  IF foV >= 100 THEN RETURN STRING(ROUND(foV, 1), 2, 1); END;
++  IF foV > 0 AND foV < 1 THEN
++    foD := MIN(7, 3 - FLOOR(LOG(foV)));
++    RETURN STRING(ROUND(foV, foD), 2, foD);
++  END;
+   RETURN bt_Cm(bt_fmtp(foV, 3));
+ END;
+@@ -1644,4 +1692,10 @@
+     TEXTOUT_P(bt_Cm(niTx(niI)), G1, 18, 74 + 14*niI, 1, RGB(0,0,0));
+   END;
++  // beta ver05: the formula above is written with rounded numbers
++  IF niId >= 2 AND niId <= 7 THEN
++    IF bt_Rnd({niNN*niPr, niNN*niPr*niSe, niNN*(1-niPr)*niSp, 1000*niPr, 1000*niSe, 1000*niSp}) == 1 THEN
++      TEXTOUT_P("Shown rounded: the tree works with all the digits.", G1, 18, 176, 1, RGB(90,90,90));
++    END;
++  END;
+   TEXTOUT_P("any key or tap = back", G1, 18, 194, 1, RGB(30,144,255));
+   BLIT_P(G0,0,0,G1);
+@@ -1656,4 +1710,7 @@
+ bt_Tbl2View(ctp, cfn, cfp, ctn, se, sp, pv, nv)
+ BEGIN
++  LOCAL t2R;
++  // beta ver05: do the proportions follow from the counts as shown?
++  t2R := MAX(MAX(ABS(se*(ctp+cfn) - ctp), ABS(sp*(cfp+ctn) - ctn)), MAX(ABS(pv*(ctp+cfp) - ctp), ABS(nv*(cfn+ctn) - ctn)));
+   // beta 6: composed on G1 (cleared to white), shown with one blit
+   DIMGROB_P(G1,320,240,#FFFFFFh);
+@@ -1705,8 +1762,13 @@
+     TEXTOUT_P("Prosecutor's fallacy: swapping row and column,", G1, 14, 188, 1, RGB(255,0,0));
+     TEXTOUT_P("i.e. taking the RMP for P(not source | match).", G1, 14, 200, 1, RGB(255,0,0));
++    IF t2R > 0.00001 THEN TEXTOUT_P("Counts are rounded; RMP and 1 − PPV come from exact ones.", G1, 8, 213, 1, RGB(90,90,90)); END;
+   ELSE
+     TEXTOUT_P("rows:  sens = " + bt_Cm(bt_fmtp(se,3)) + ",  spec = " + bt_Cm(bt_fmtp(sp,3)), G1, 14, 162, 1, RGB(0,60,200));
+     // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+     TEXTOUT_P("cols:  PPV" + bt_Eq(bt_Cm(bt_fmtp(pv,3))) + ",  NPV" + bt_Eq(bt_Cm(bt_fmtp(nv,3))), G1, 14, 178, 1, RGB(200,0,200));
++    IF t2R > 0.00001 THEN
++      TEXTOUT_P("The counts are rounded to whole people.  These proportions", G1, 14, 194, 1, RGB(90,90,90));
++      TEXTOUT_P("are worked out before rounding.", G1, 14, 206, 1, RGB(90,90,90));
++    END;
+   END;
+   TEXTOUT_P("any key or tap = back", G1, 100, 226, 1, RGB(30,144,255));
+@@ -1752,5 +1814,5 @@
+     // a big DOR as a whole number (998001 at 0.999 / 0.999), else 3 decimals
+     IF dor >= 1000 THEN sDOR := bt_Cm(bt_fmtc(dor)); ELSE sDOR := bt_Cm(bt_fmtp(dor,3)); END;
+-    IF se >= 0.9985 OR sp >= 0.9985 THEN
++    IF se > 0.99899 OR sp > 0.99899 THEN       // beta ver05: at the cap, not near it
+       // beta 8f: "(sens or spec at its 0.999 cap)" ran past the right
+       // edge (58 characters from x 14); the sens and spec lines say which
+@@ -1771,5 +1833,5 @@
+     sNND := bt_Cm(bt_fmtp(1/jj,3));
+   ELSE
+-    IF jj > 0 THEN sNND := "undef (J near 0)"; ELSE sNND := "undef (J ≤ 0)"; END;
++    IF jj > 0 THEN sNND := "2,000 or more (J near 0)"; ELSE sNND := "undef (J ≤ 0)"; END;
+   END;
+ 
+@@ -1785,5 +1847,6 @@
+   TEXTOUT_P("balanced accuracy = " + bt_Cm(bt_fmtp(bacc,3)), G1, 14, yy, 1, RGB(0,0,0)); yy := yy+16;
+   // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+-  TEXTOUT_P("Youden J" + bt_Eq(bt_Cm(bt_fmtp(jj,3))) + "   (se+sp−1; ROC height above the diagonal)", G1, 14, yy, 1, RGB(0,140,60)); yy := yy+16;
++  // beta ver05: five decimals when three do not hold it, so that 1/J is the NND
++  TEXTOUT_P("Youden J" + bt_Eq(bt_Cm(bt_fmtp(jj, IFTE(bt_Rnd({1000*jj}) == 1, 5, 3)))) + "   (se+sp−1; ROC height above the diagonal)", G1, 14, yy, 1, RGB(0,140,60)); yy := yy+16;
+   TEXTOUT_P("NND = " + bt_Cm(sNND) + "   (1/J)", G1, 14, yy, 1, RGB(0,140,60)); yy := yy+16;
+   // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+@@ -1795,6 +1858,6 @@
+   // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+   TEXTOUT_P("Cohen κ" + bt_Cm(bt_Eq(sKap)), G1, 14, yy, 1, RGB(200,0,200)); yy := yy+16;
+-  TEXTOUT_P("All of these come from the four counts in the 2×2", G1, 14, yy+6, 1, RGB(90,90,90));
+-  TEXTOUT_P("table, whether you typed them or the tree worked them out.", G1, 14, yy+20, 1, RGB(90,90,90));
++  TEXTOUT_P("All of these come from the tree's four counts, before", G1, 14, yy+6, 1, RGB(90,90,90));
++  TEXTOUT_P("rounding and with its limits (sens and spec at most 0.999).", G1, 14, yy+20, 1, RGB(90,90,90));
+   // beta 8c: ConTable2 was folded into EpiStats (its 2x2 module, v1.6)
+   TEXTOUT_P("For p-values / CIs on real data: EpiStats 2×2.", G1, 14, yy+34, 1, RGB(90,90,90));
+@@ -1892,5 +1955,5 @@
+         RECT_P(G1, pvBX-2, pvBY-2, pvBX+2, pvBY+2, RGB(200,0,200), RGB(200,0,200));
+         IF btFor == 1 THEN
+-          TEXTOUT_P("Below " + bt_OneIn(pvBE) + ", most matches are not the source.", G1, 8, 199, 1, RGB(200,0,200));
++          TEXTOUT_P("Below " + bt_BeN(pvBE) + ", most matches are not the source.", G1, 8, 199, 1, RGB(200,0,200));
+         ELSE
+           TEXTOUT_P("Below " + bt_Cm(bt_Pct(pvBE)) + ", most positives are false (PPV < 1/2).", G1, 8, 199, 1, RGB(200,0,200));
+@@ -2000,4 +2063,5 @@
+ 
+   dp  := NORMALD_ICDF(0,1,se) + NORMALD_ICDF(0,1,sp);
++  IF ABS(dp) < 0.000000001 THEN dp := 0; END;      // beta ver05: a rounding crumb read "d' > -0.001"
+   auc := NORMALD_CDF(0,1, dp/√2);
+ 
+@@ -2112,5 +2176,5 @@
+       IF rcEv == 7 OR rcEv == 8 THEN
+         // Left moves the point left (fewer false positives: spec up)
+-        IF rcEv == 7 THEN rcSp := MIN(0.99, rcSp + 0.01); ELSE rcSp := MAX(0.01, rcSp - 0.01); END;
++        IF rcEv == 7 THEN rcSp := MAX(rcSp, MIN(0.99, rcSp + 0.01)); ELSE rcSp := MAX(0.01, rcSp - 0.01); END;
+         rcSp := ROUND(rcSp, 3);
+         rcSe := ROUND(NORMALD_CDF(0,1, dp - NORMALD_ICDF(0,1,rcSp)), 3);
+@@ -2264,7 +2328,7 @@
+       END;
+       // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+-      TEXTOUT_P("LR+ = " + bt_Cm(bt_fmtp(fgSe/(1-fgSp),3)) + ":  " + bt_Cm(bt_fmtp(fgPE,3)) + " " + CHAR(8594) + " PPV" + bt_Eq(bt_Cm(bt_fmtp(fgPv,3))), G1, 8, 199, 1, RGB(200,0,200));
++      TEXTOUT_P("LR+ = " + bt_fmtO(fgSe/(1-fgSp)) + ":  " + bt_Cm(bt_fmtp(fgPE,3)) + " " + CHAR(8594) + " PPV" + bt_Eq(bt_Cm(bt_fmtp(fgPv,3))), G1, 8, 199, 1, RGB(200,0,200));
+       // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+-      TEXTOUT_P("LR− = " + bt_Cm(bt_fmtp((1-fgSe)/fgSp,3)) + ":  " + bt_Cm(bt_fmtp(fgPE,3)) + " " + CHAR(8594) + " 1 − NPV" + bt_Eq(bt_Cm(bt_fmtp(fgNv,3))), G1, 8, 211, 1, RGB(30,144,255));
++      TEXTOUT_P("LR− = " + bt_fmtO((1-fgSe)/fgSp) + ":  " + bt_Cm(bt_fmtp(fgPE,3)) + " " + CHAR(8594) + " 1 − NPV" + bt_Eq(bt_Cm(bt_fmtp(fgNv,3))), G1, 8, 211, 1, RGB(30,144,255));
+       TEXTOUT_P("drag left axis, +/- = prior, Esc = back", G1, 8, 226, 1, RGB(30,144,255));
+       BLIT_P(G0,0,0,G1);
+@@ -2324,5 +2388,5 @@
+   LOCAL icE, icF, icR, icI, icJ, icB;
+   LOCAL icRow, icA, icZ, icCol, icCum, icPos;
+-  LOCAL icX0, icY0, icLb, icX;
++  LOCAL icX0, icY0, icLb, icX, icV, icW;
+ 
+   icE := {1000*icP*icSe, 1000*(1-icP)*(1-icSp), 1000*icP*(1-icSe), 1000*(1-icP)*icSp};
+@@ -2368,11 +2432,18 @@
+     TEXTOUT_P(icLb(icI) + bt_Cm(bt_fmtc(icF(icI))), G1, icX+11, 180, 1, RGB(0,0,0));
+   END;
++  // beta ver05: the tree's own PPV beside that of whole people
++  icV := icP*icSe/(icP*icSe + (1-icP)*(1-icSp));
++  IF btFor == 1 THEN icV := 1 - icV; END;
++  icW := "";
++  IF icPos > 0 THEN
++    IF ABS(IFTE(btFor == 1, icF(2), icF(1))/icPos - icV) > 0.0000001 THEN icW := "   (before rounding" + bt_Eq(bt_fmtp(icV, 3)) + ")"; END;
++  END;
+   IF icPos > 0 THEN
+     IF btFor == 1 THEN
+       TEXTOUT_P("Of the " + bt_Cm(bt_fmtc(icPos)) + " who match, " + bt_Cm(bt_fmtc(icF(2))) + " are not the source:", G1, 20, 194, 1, RGB(0,0,0));
+-      TEXTOUT_P("1 − PPV = " + bt_Cm(bt_fmtc(icF(2))) + " / " + bt_Cm(bt_fmtc(icPos)) + " = " + bt_Cm(bt_fmtp(icF(2)/icPos,3)), G1, 20, 207, 1, RGB(200,0,200));
++      TEXTOUT_P("1 − PPV = " + bt_Cm(bt_fmtc(icF(2))) + " / " + bt_Cm(bt_fmtc(icPos)) + " = " + bt_Cm(bt_fmtp(icF(2)/icPos,3)) + icW, G1, 20, 207, 1, RGB(200,0,200));
+     ELSE
+       TEXTOUT_P("Of the " + bt_Cm(bt_fmtc(icPos)) + " who test +, " + bt_Cm(bt_fmtc(icF(1))) + " have it:", G1, 20, 194, 1, RGB(0,0,0));
+-      TEXTOUT_P("PPV = " + bt_Cm(bt_fmtc(icF(1))) + " / " + bt_Cm(bt_fmtc(icPos)) + " = " + bt_Cm(bt_fmtp(icF(1)/icPos,3)), G1, 20, 207, 1, RGB(200,0,200));
++      TEXTOUT_P("PPV = " + bt_Cm(bt_fmtc(icF(1))) + " / " + bt_Cm(bt_fmtc(icPos)) + " = " + bt_Cm(bt_fmtp(icF(1)/icPos,3)) + icW, G1, 20, 207, 1, RGB(200,0,200));
+     END;
+   END;
+@@ -2584,12 +2655,12 @@
+     END;
+   END;
+-  evL := CONCAT(evL, {bt_FrLn("    prior = ", btBE, bt_Cm(bt_fmtp(evBE,4)) + " = " + bt_Cm(bt_Pct(evBE)))});
++  evL := CONCAT(evL, {bt_FrLn("    prior = ", btBE, bt_fmtp(evBE, MAX(4, 1 - FLOOR(LOG(evBE)))) + " = " + bt_Cm(bt_Pct(evBE)))});
+   evC := CONCAT(evC, {cGy, cMg});
+   IF btFor == 1 THEN
+     IF btNS > 1 THEN
+-      evL := CONCAT(evL, {"Below " + bt_OneIn(evBE) + ", a person matching on BOTH tests",
++      evL := CONCAT(evL, {"Below " + bt_BeN(evBE) + ", a person matching on BOTH tests",
+                           "is more likely NOT the source than the source."});
+     ELSE
+-      evL := CONCAT(evL, {"Below " + bt_OneIn(evBE) + ", a match more likely points to",
++      evL := CONCAT(evL, {"Below " + bt_BeN(evBE) + ", a match more likely points to",
+                           "someone who is NOT the source than to the source."});
+     END;
+@@ -2621,4 +2692,9 @@
+     evC := CONCAT(evC, {cGy});
+   END;
++  // beta ver05: a value at a limit may stand for a typed 1 or 0
++  IF MAX(evSe, evSp) > 0.99899 OR MIN(evSe, evSp) <= 0.01 OR evP > 0.99899 OR evP <= 0.0001 THEN
++    evL := CONCAT(evL, {"(A value here stands at the tree's limit: help page 2.)"});
++    evC := CONCAT(evC, {cRd});
++  END;
+   evT := "CAS: the last update took " + bt_Cm(bt_IStr(btCasMs)) + " ms";
+   IF btCasAu == 0 THEN evT := evT + "; the tree asks on a tap"; END;
+@@ -2691,10 +2767,10 @@
+   evLR := evSe/(1 - evSp);
+   IF btNS > 1 THEN
+-    evL := CONCAT(evL, {"      LR₁ = " + bt_Cm(bt_fmtp(btSSe(1)/(1 - btSSp(1)),3)) + ", LR₂ = " + bt_Cm(bt_fmtp(evLR,3)) + " (each se/(1−sp))"});
++    evL := CONCAT(evL, {"      LR₁ = " + bt_fmtO(btSSe(1)/(1 - btSSp(1))) + ", LR₂ = " + bt_fmtO(evLR) + " (each se/(1−sp))"});
+   ELSE
+-    evL := CONCAT(evL, {"      = 1/(1 + LR+), LR+ = se/(1−sp) = " + bt_Cm(bt_fmtp(evLR,3))});
++    evL := CONCAT(evL, {"      = 1/(1 + LR+), LR+ = se/(1−sp) = " + bt_fmtO(evLR)});
+   END;
+   evC := CONCAT(evC, {cBk});
+-  evL := CONCAT(evL, {bt_FrLn("    your numbers: p = ", btBE, bt_Cm(bt_fmtp(evBE,4)))});
++  evL := CONCAT(evL, {bt_FrLn("    your numbers: p = ", btBE, bt_fmtp(evBE, MAX(4, 1 - FLOOR(LOG(evBE)))))});
+   evC := CONCAT(evC, {cMg});
+   IF btCasOK == 1 AND DIM(btBS) > 0 THEN
+@@ -2735,10 +2811,15 @@
+                "  Test 2, Reset, Forens, Leaves, Exact",
+                "⇆ = spec, ⇅ = sens, +/- = prior, Ent = menu,",
+-               "Esc quits BayesTree."};
++               "Esc quits BayesTree.",
++            "Limits: prior 0.0001 to 0.999; sens and spec 0.01 to 0.999 (from",
++            "  typed counts 0.001 to 0.999), so that nothing is divided by 0.",
++            "'shown rounded': the tree works with all the digits, so your own",
++            "  sum from the rounded numbers can differ a little."};
+     END;
+     IF hpPg == 3 THEN
+       hpT := "BayesTree help 3/5: The views";
+       hpTx := {"ROC: tap or drag the curve; sens and spec move together (the",
+-               "  threshold trade-off); ⇆ too.",
++               "  threshold trade-off); ⇆ too.  It assumes that both groups'",
++            "  scores follow normal curves with the same SD (binormal).",
+                "PPV vs prevalence: tap or drag = the prior.",
+                "Fagan nomogram: prior (left) and LR (center) line up with the",
+@@ -2952,4 +3033,8 @@
+             btBad := "N is the number of people at the root of the tree: 10 to 100,000.";
+           END;
++          // beta ver05: 1000.7 was used as 1000 without a word
++          IF DIM(btBad) == 0 AND np2 <> IP(np2) THEN
++            btBad := "N is a whole number of people, 10 to 100,000.";
++          END;
+           IF DIM(btBad) > 0 THEN
+             MSGBOX(bt_Cm(btBad) + " Nothing changed.");
+@@ -3013,4 +3098,9 @@
+             IF MAX(MAX(tp, fn), MAX(btFP, tn)) > 100000 OR tp + fn + btFP + tn > 100000 THEN
+               btBad := "The four counts add to more than 100,000 people: too many for the tree.";
++            ELSE
++              // beta ver05: 8.7 was used as 8 without a word
++              IF tp <> IP(tp) OR fn <> IP(fn) OR btFP <> IP(btFP) OR tn <> IP(tn) THEN
++                btBad := "Each count is a whole number of people, from 0.";
++              END;
+             END;
+           END;
+@@ -3020,5 +3110,5 @@
+           ELSE
+             IF tp+fn <= 0 OR btFP+tn <= 0 THEN
+-              MSGBOX("Need D+ row and D− row each > 0");
++              MSGBOX("The tree needs at least 1 person with it (T+ D+ or T− D+) and 1 without it (T+ D− or T− D−). Nothing changed.");
+             ELSE
+               NP := tp+fn+btFP+tn;
+@@ -3192,4 +3282,10 @@
+     END;
+ 
++    // beta ver05: say so when a count or a proportion on the tree is
++    // rounded: the PPV is not the ratio of the rounded counts
++    IF bt_Rnd({tp, fn, btFP, tn, 1000*prEf, 1000*sens, 1000*spec}) == 1 THEN
++      TEXTOUT_P("shown rounded", G1, 84, 24, 1, cNeg);
++    END;
++
+     // ---- level-1 branches: prior split ----
+     LINE_P(G1, x1+76, y0, x2-18, yD+6, cAx);
+@@ -3309,5 +3405,5 @@
+     IF btFor == 1 THEN
+       TEXTOUT_P("Most matches false", G1, x3-2, yFP+19, 1, beC);
+-      TEXTOUT_P("below " + bt_OneIn(beP), G1, x3-2, yFP+31, 1, beC);
++      TEXTOUT_P("below " + bt_BeN(beP), G1, x3-2, yFP+31, 1, beC);
+     ELSE
+       IF btNS > 1 THEN
+@@ -3326,6 +3422,6 @@
+       TEXTOUT_P("1−PPV" + bt_Eq(bt_Cm(bt_fmtp(1-ppv,3))), G1, 4, 138, 1, cTx);
+       TEXTOUT_P("RMP = " + bt_Cm(bt_fmtp(1-spec,3)), G1, 4, 150, 1, RGB(30,144,255));
+-      TEXTOUT_P("LR+ = " + bt_Cm(bt_fmtp(lrp,3)), G1, 4, 162, 1, RGB(30,144,255));
+-      TEXTOUT_P("LR− = " + bt_Cm(bt_fmtp(lrm,3)), G1, 4, 174, 1, RGB(30,144,255));
++      TEXTOUT_P("LR+ = " + bt_fmtO(lrp), G1, 4, 162, 1, RGB(30,144,255));
++      TEXTOUT_P("LR− = " + bt_fmtO(lrm), G1, 4, 174, 1, RGB(30,144,255));
+     ELSE
+       // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+@@ -3333,6 +3429,6 @@
+       // beta 8d: bt_Eq -- the relation without "=" ("PPV < 0.001")
+       TEXTOUT_P("NPV" + bt_Eq(bt_Cm(bt_fmtp(npv,3))), G1, 4, 138, 1, cTx);
+-      TEXTOUT_P("LR+ = " + bt_Cm(bt_fmtp(lrp,3)), G1, 4, 150, 1, RGB(30,144,255));
+-      TEXTOUT_P("LR− = " + bt_Cm(bt_fmtp(lrm,3)), G1, 4, 162, 1, RGB(30,144,255));
++      TEXTOUT_P("LR+ = " + bt_fmtO(lrp), G1, 4, 150, 1, RGB(30,144,255));
++      TEXTOUT_P("LR− = " + bt_fmtO(lrm), G1, 4, 162, 1, RGB(30,144,255));
+       IF btNS > 1 THEN TEXTOUT_P("(test 2)", G1, 4, 174, 1, cGry); END;
+     END;
+@@ -3343,5 +3439,5 @@
+     // would it still be too long, and then the word "odds" is left out
+     btOdL := bt_fmtO(podd) + " × LR+" + bt_Eq(bt_fmtO(posto));
+-    IF DIM(btOdL) <= 21 THEN btOdL := "odds " + btOdL; END;
++    IF DIM(btOdL) <= 23 THEN btOdL := "odds " + btOdL; END;
+     TEXTOUT_P(bt_Cm(btOdL), G1, 4, 192, 1, cTx);
+     // key legend: house form, dodger blue; it ends above y 218, where

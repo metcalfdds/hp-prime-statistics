@@ -1,0 +1,509 @@
+--- a/programs/BurrLab_beta_ver04.txt
++++ b/programs/BurrLab_beta_ver05.txt
+@@ -15,5 +15,19 @@
+ // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+ 
+-// BurrLab - beta ver04  (22 Dec 2026) -- faults found by reading.
++// BurrLab - beta ver05  (22 Dec 2026) -- faults found by reading.
++// beta ver05 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  THE FIT, for a
++//   student's own values.  ln(1 + z) lost its digits for small z, in both engines, so for values close
++//   together K could run to 4,100,000,000,000 with an ln L that no Burr has (up to 76 units too high in the
++//   lists tried), and an AIC to match.  The series is used below 0.0001, and the search starts where such
++//   values need it.  At the Weibull limit the fit now has the Weibull's own k, scale and ln L, so that "beats
++//   it by exactly 2" is exact.  Values close together were called a Pareto floor; now the page says that no
++//   best fit was reached.  The presets give the same C, K, S and ln L to the digits shown.  Numbers.  Below
++//   0.001 they are in scientific form (0.00015 read 0.0002, and S "< 0.0001"); K x C beside 1, 2 and 3 has the
++//   decimals that tell the side; 0.4 is "1 in 2.5", not 1 in 3; "P(X > x) = > 0.9999" is mended.  The moments
++//   page stopped the program for an S under 0.0005 and gave a moment of 0 for K x C = 3.0003.  How rare is
++//   this? refused the value it opened with when the data go above 10,000; its limit now follows the data.  C,
++//   K and S from a fit beyond the ends of Explore no longer jump the wrong way.  D1 takes 0.000001 to
++//   1,000,000,000.  The choices behind the pages (ranges, starts, bins, 2,000 draws) are on the help pages.
++//   verify/standard/tests/test_BurrLab.py is the check.
+ // beta ver04 (22 Dec 2026): Round 105: FAULTS FOUND BY READING.  (1) After a fit, How rare is this? used whatever
+ //   shape Explore or Family had been left at, under the data set's name; it now uses the fitted shape (at the
+@@ -779,5 +793,6 @@
+   LOCAL nmA;
+   nmA := ABS(nmV);
+-  IF nmA >= 1E12 THEN RETURN "beyond range"; END;
++  IF nmA >= 1E300 THEN RETURN "beyond range"; END;
++  IF nmA >= 1E12 THEN RETURN STRING(nmV, 3, 2); END;
+   IF nmA >= 100000 THEN RETURN bu_Cm(bu_Fx(nmV, 0)); END;
+   IF nmA >= 1000 THEN RETURN bu_Cm(bu_Fx(nmV, 0)); END;
+@@ -786,8 +801,5 @@
+   IF nmA >= 1 THEN RETURN bu_Cm(bu_Fx(nmV, 3)); END;
+   IF nmA == 0 THEN RETURN "0"; END;
+-  IF nmA < 0.00005 THEN
+-    IF nmV > 0 THEN RETURN "< 0.0001"; END;
+-    RETURN "> -0.0001";
+-  END;
++  IF nmA < 0.00095 THEN RETURN STRING(nmV, 3, 2); END;      // beta ver05: 1.50E-4, not 0.0002 or "< 0.0001"
+   RETURN bu_Cm(bu_Fx(nmV, 4));
+ END;
+@@ -849,4 +861,8 @@
+   IF oiN < 2 THEN RETURN "more likely than not"; END;
+   IF oiN >= 1000000000000 THEN RETURN "beyond 1 in 10^12"; END;
++  IF ROUND(oiN, 1) < 10 THEN
++    IF FP(ROUND(oiN, 1)) == 0 THEN RETURN "1 in " + bu_IStr(oiN); END;
++    RETURN "1 in " + bu_Fx(oiN, 1);
++  END;
+   oiE := FLOOR(LOG(oiN));
+   oiR := 10^MAX(0, oiE - 1);
+@@ -1073,5 +1089,5 @@
+ BEGIN
+   LOCAL mtP;
+-  mtP := "K" + buTIMES + "C = " + bu_Cm(bu_Fx(mtK * mtC, 2)) + ": ";
++  mtP := "K" + buTIMES + "C = " + bu_KC(mtK * mtC) + ": ";
+   IF mtK * mtC > 2 THEN RETURN mtP + "mean and variance exist"; END;
+   IF mtK * mtC > 1 THEN RETURN mtP + "mean exists, variance infinite"; END;
+@@ -1206,5 +1222,5 @@
+             t += l
+         else:
+-            t += log(1.0 + exp(l))
++            t += log1p_(exp(l))
+         i += 1
+     return t
+@@ -1360,5 +1376,5 @@
+     # minus the numerical Hessian of ln L, relative step 1 %, by cofactors
+     th = [c, k, s]
+-    h = [0.01 * c, 0.01 * k, 0.01 * s]
++    h = [0.01 * c, 0.01 * k, 0.01 * s * min(1.0, 11.0 / c)]
+     if grouped:
+         f = lambda t: gll(t[0], t[1], t[2])
+@@ -1405,13 +1421,21 @@
+ def fitraw(lnmed, xmin):
+     # the 18-point grid, then the 2-D profile simplex
++    # beta ver05: g > 1 for values close together (SD of ln x under 0.1): a larger C, finer steps of S
+     best = -1e300
+     c0 = 0.0
+     s0 = lnmed
++    v = 0.0
++    for l in LX:
++        v += (l - SUMLX / NDAT) ** 2
++    v = (v / NDAT) ** 0.5
++    g = 1.0
++    if v < 0.1:
++        g = min(50.0, 0.1 / max(v, 1e-9))
+     i = 1
+     while i <= 6:
+         j = 1
+         while j <= 3:
+-            lnc = log(0.5 * 2.0 ** (i - 1))
+-            lns = lnmed + log(2.0 ** (j - 2))
++            lnc = log(0.5 * g * 2.0 ** (i - 1))
++            lns = lnmed + log(2.0 ** (j - 2)) / g
+             v = llprof(lnc, lns)
+             if v > best:
+@@ -1423,5 +1447,5 @@
+     mark("grid done")
+     MODE[0] = 1
+-    p, fbest = nm([c0, s0, 0.0], [0.3, 0.3, 0.0], 2, 1e-10, 400, 0.1)
++    p, fbest = nm([c0, s0, 0.0], [0.3, 0.3 / g, 0.0], 2, 1e-10, 400, 0.1)
+     v = llprof(p[0], p[1])
+     c = exp(p[0])
+@@ -1433,5 +1457,5 @@
+     if p[0] > 6.95 or p[0] < -3.95 or p[1] < BOXLO + 0.05:
+         flag = 3
+-    if p[0] > 6.95 and s < 1.1 * xmin:
++    if p[0] > 6.95 and s <= xmin and k < 1.0:
+         flag = 2
+     return c, k, s, v, flag
+@@ -1642,4 +1666,13 @@
+ #END
+ 
++// beta ver05: a K x C as text: two decimals, or more until it can be told from the limits 1, 2 and 3
++bu_KC(kcV)
++BEGIN
++  LOCAL kcD;
++  kcD := 2;
++  WHILE kcD < 9 AND kcV < 3.5 AND ABS(kcV - ROUND(kcV, 0)) > 1E-9 AND ROUND(kcV, kcD) == ROUND(kcV, 0) DO kcD := kcD + 1; END;
++  RETURN bu_Cm(bu_Fx(kcV, kcD));
++END;
++
+ // ============================================================
+ // LIKELIHOODS AND THE OPTIMISER
+@@ -1652,9 +1685,14 @@
+ BEGIN
+   LOCAL ptI, ptL, ptT;
++  // beta ver05: ln(1 + z) by its series for z < 0.0001, as bu_Log1p does: 1 + 1E-13 is 1 in 12 digits
+   bu_Blink();                                   // beta 1i
+   ptT := 0;
+   FOR ptI FROM 1 TO buN DO
+     ptL := ptC * (buLX(ptI) - ptLnS);
+-    IF ptL > 30 THEN ptT := ptT + ptL; ELSE ptT := ptT + LN(1 + EXP(ptL)); END;
++    IF ptL < -9.3 THEN
++      ptL := EXP(ptL); ptT := ptT + ptL * (1 - ptL * (0.5 - ptL / 3));
++    ELSE
++      IF ptL > 30 THEN ptT := ptT + ptL; ELSE ptT := ptT + LN(1 + EXP(ptL)); END;
++    END;
+   END;
+   RETURN ptT;
+@@ -2030,5 +2068,5 @@
+   buSEOK := 0; buSE1 := 0; buSE2 := 0; buSE3 := 0;
+   hsP := {hsC, hsK, hsS};
+-  hsH := {0.01 * hsC, 0.01 * hsK, 0.01 * hsS};
++  hsH := {0.01 * hsC, 0.01 * hsK, 0.01 * hsS * MIN(1, 11 / hsC)};    // beta ver05: S / C is the scale of S
+   hsM := {0, 0, 0, 0, 0, 0, 0, 0, 0};              // 3 x 3, row-major list
+   IF buGrp == 1 THEN hsF0 := bu_GLL(1, hsC, hsK, hsS); ELSE hsF0 := bu_LLBurr(hsC, hsK, hsS); END;
+@@ -2119,5 +2157,5 @@
+   LOCAL ftI, ftJ, ftL, ftBest, ftC0, ftS0;
+   LOCAL ftP, ftV, ftMed, ftLnC, ftLnS, ftK0;
+-  LOCAL ftCum, ftLnK;
++  LOCAL ftCum, ftLnK, ftG;
+   buFlag := 0;
+   IF buGrp == 0 THEN
+@@ -2125,7 +2163,12 @@
+     ftMed := buD(IP((buN + 1) / 2));
+     ftBest := -1E300; ftC0 := 1; ftS0 := ftMed;
++    // beta ver05: ftG > 1 for values close together (SD of ln x under 0.1): a larger C, finer steps of S
++    ftL := 0; ftV := 0; ftG := 1;
++    FOR ftI FROM 1 TO buN DO ftL := ftL + buLX(ftI) / buN; END;
++    FOR ftI FROM 1 TO buN DO ftV := ftV + (buLX(ftI) - ftL)^2 / buN; END;
++    IF ftV < 0.01 THEN ftG := MIN(50, 0.1 / MAX(SQRT(ftV), 1E-9)); END;
+     FOR ftI FROM 1 TO 6 DO
+       FOR ftJ FROM 1 TO 3 DO
+-        ftLnC := LN(0.5 * 2^(ftI - 1)); ftLnS := LN(ftMed * 2^(ftJ - 2));
++        ftLnC := LN(0.5 * ftG * 2^(ftI - 1)); ftLnS := LN(ftMed) + (ftJ - 2) * LN(2) / ftG;
+         ftL := bu_LLProf(ftLnC, ftLnS);
+         IF ftL > ftBest THEN ftBest := ftL; ftC0 := ftLnC; ftS0 := ftLnS; END;
+@@ -2135,5 +2178,5 @@
+     IF buStop == 1 THEN RETURN 0; END;
+     buMod := 1; buDim := 2; buProgS := 0.1;
+-    ftP := bu_NM({ftC0, ftS0, 0}, {0.3, 0.3, 0}, 1E-10, 400);
++    ftP := bu_NM({ftC0, ftS0, 0}, {0.3, 0.3 / ftG, 0}, 1E-10, 400);
+     IF buStop == 1 THEN RETURN 0; END;
+     ftV := bu_LLProf(ftP(1), ftP(2));
+@@ -2144,5 +2187,6 @@
+     IF ftP(2) > buBoxHi - 0.05 THEN buFlag := 1; END;
+     IF ftP(1) > 6.95 OR ftP(1) < -3.95 OR ftP(2) < buBoxLo + 0.05 THEN buFlag := 3; END;
+-    IF ftP(1) > 6.95 AND buFS < 1.1 * buXmin THEN buFlag := 2; END;
++    // beta ver05: S at or below the smallest value, K small: otherwise the values only lie close together
++    IF ftP(1) > 6.95 AND buFS <= buXmin AND buFK < 1 THEN buFlag := 2; END;
+   ELSE
+     // ---- grouped data: a 3-D simplex from a coarse grid ----
+@@ -2338,5 +2382,11 @@
+       ftD := MAX(ABS(buFC - ftPC) / ftPC, MAX(ABS(buFK - ftPK) / ftPK, ABS(buFS - ftPS) / ftPS));
+       buCmp := "Py " + bu_Cm(bu_Fx(buTPy, 1)) + " s, PPL " + bu_Cm(bu_Fx(buTPPL, 1)) + " s: ";
++      IF MIN(buFK, ftPK) > 100 THEN ftD := ABS(buFC - ftPC) / ftPC; END;
++      IF MIN(buFK, ftPK) > 100 THEN
++        buCmp := buCmp + IFTE(ftD < 0.0000005, "same C to 6 digits", "C differs by " + bu_Num(ftD));
++      END;
++      IF MIN(buFK, ftPK) <= 100 THEN
+       IF ftD < 0.0000005 THEN buCmp := buCmp + "same C, K, S to 6 digits"; ELSE buCmp := buCmp + "C, K, S differ by " + bu_Num(ftD); END;
++      END;
+       buFC := ftPC; buFK := ftPK; buFS := ftPS; buFLL := ftPL; buFlag := ftPF; buEvals := ftPE;
+     ELSE
+@@ -2368,5 +2418,16 @@
+   IF buStop == 1 THEN RETURN 0; END;
+   IF buGrp == 0 AND buRvOK(3) == 1 AND buFlag == 0 THEN
+-    IF buFLL - buRvL(3) <= 0.0001 * (1 + ABS(buFLL)) AND buFK > 100 THEN buFlag := 1; END;
++    // beta ver05: and when the search stopped below the Weibull's ln L, which no Burr maximum can be
++    IF buFLL - buRvL(3) <= 0.0001 * (1 + ABS(buFLL)) AND (buFK > 100 OR buFLL < buRvL(3)) THEN buFlag := 1; END;
++  END;
++  // beta ver05: the limit has the Weibull's own k, scale and ln L (S stops at the top of its box, for a small C
++  // short of them); K is written as 1,000,000 with S to match.  No Weibull, or one that is worse: the box, not the limit
++  IF buFlag == 1 THEN
++    IF buRvOK(3) == 1 AND buFLL - buRvL(3) <= 0.001 * (1 + ABS(buFLL)) THEN
++      buFC := buRv1(3); buFK := 1000000; buFS := buRv2(3) * EXP(LN(buFK) / buFC); buFLL := buRvL(3);
++      buFAIC := bu_AICof(buFLL, 3); buFBIC := bu_BICof(buFLL, 3);
++    ELSE
++      buFlag := 3;
++    END;
+   END;
+   buProgT := "Standard errors (Hessian)";
+@@ -2426,5 +2487,8 @@
+   // BU_AIC and BU_ENGINE in Home.
+   buSum := buShort + ": Burr XII C = " + bu_Num(buFC) + ", K = " + bu_Num(buFK) + ", S = " + bu_Num(buFS);
+-  IF DIM(bu_Num(buFS)) <= 11 AND buTFit < 10000 THEN buSum := buSum + " (" + bu_Cm(bu_Fx(buTFit, 1)) + " s)"; END;
++  // beta ver05: a fit at a limit says so
++  IF buFlag == 1 THEN buSum := buShort + ": Weibull limit of the Burr XII, k = " + bu_Num(buFC) + ", scale " + bu_Num(buRv2(3)); END;
++  IF buFlag >= 2 THEN buSum := buSum + IFTE(buFlag == 2, " (Pareto limit)", " (at the end of the search)"); END;
++  IF buFlag == 0 AND DIM(bu_Num(buFS)) <= 11 AND buTFit < 10000 THEN buSum := buSum + " (" + bu_Cm(bu_Fx(buTFit, 1)) + " s)"; END;
+   bu_Prog(1);
+   RETURN 1;
+@@ -2556,5 +2620,8 @@
+   // round 8: a number of more than 50 digits cannot be squared on the Prime: refused with a sentence
+   FOR myI FROM 1 TO SIZE(myA) DO
+-    IF ABS(myA(myI)) > 1E50 THEN MSGBOX("D1" + " holds a number of more than 50 digits: too large to work with, so it is left out."); RETURN 0; END;
++    IF ABS(myA(myI)) > 1E9 OR (myA(myI) > 0 AND myA(myI) < 0.000001) THEN
++      MSGBOX("D1 holds a value outside 0.000001 to 1,000,000,000: use a larger or a smaller unit, then try again.");
++      RETURN 0;
++    END;
+   END;
+   IF myN > 1000 THEN
+@@ -2605,5 +2672,5 @@
+   END;
+   dpY := bu_Para(buNote, dpY + 4, buGRN);
+-  TEXTOUT_P("Enter = fit the Burr and rivals, Esc = back", G1, 6, 204, 1, buFOOT, 308);
++  TEXTOUT_P(IFTE(buFitOK == 1, "any key or tap = back", "Enter = fit the Burr and rivals, Esc = back"), G1, 6, 204, 1, buFOOT, 308);
+   bu_Show({});
+   RETURN bu_WaitAny();
+@@ -3180,5 +3247,5 @@
+   exX := buX0;
+   TEXTOUT_P("x" + CHAR(8320) + " = " + bu_Num(exX) + ", pdf " + bu_Num(bu_Pdf(exX, buC, buK, buS))
+-            + ", P(X > x" + CHAR(8320) + ") = " + bu_Pv(bu_SF(exX, buC, buK, buS)), G1, 6, 168, 1, buBLK, 308);
++            + ", P(X > x" + CHAR(8320) + ")" + bu_PEq(bu_SF(exX, buC, buK, buS)), G1, 6, 168, 1, buBLK, 308);
+   // the footer names what is chosen (beta 1c: the soft keys' visible answer)
+   IF buSel == 1 THEN exT := "C"; END;
+@@ -3204,13 +3271,16 @@
+ BEGIN
+   LOCAL esStp;
+-  IF buSel == 1 THEN buC := MAX(0.2, MIN(50, ROUND(buC + 0.1 * esDir, 2))); buRe := 1; END;
++  IF buSel == 1 THEN
++    IF esDir > 0 THEN buC := MAX(buC, MIN(50, ROUND(buC + 0.1, 2))); ELSE buC := MIN(buC, MAX(0.2, ROUND(buC - 0.1, 2))); END;
++    buRe := 1;
++  END;
+   IF buSel == 2 THEN
+     // beta ver04: K stops at 50; one already above (the Weibull animation ends at 128) stays, as S does
+-    IF esDir > 0 THEN buK := MAX(buK, MIN(50, ROUND(buK + 0.1, 2))); ELSE buK := MAX(0.2, ROUND(buK - 0.1, 2)); END;
++    IF esDir > 0 THEN buK := MAX(buK, MIN(50, ROUND(buK + 0.1, 2))); ELSE buK := MIN(buK, MAX(0.2, ROUND(buK - 0.1, 2))); END;
+     buRe := 1;
+   END;
+   IF buSel == 3 THEN
+     // beta 1k: S stops at 1,000 (it was 1,000,000); one already above stays
+-    IF esDir > 0 THEN buS := MAX(buS, MIN(1000, buS * 1.1)); ELSE buS := MAX(0.01, buS / 1.1); END;
++    IF esDir > 0 THEN buS := MAX(buS, MIN(1000, buS * 1.1)); ELSE buS := MIN(buS, MAX(0.01, buS / 1.1)); END;
+     buRe := 1;
+   END;
+@@ -3303,7 +3373,7 @@
+         IF exDrag == 5 THEN
+           // C and K: 0.01 a pixel; S: x1.02 a pixel (Burr3's rates)
+-          IF buSel == 1 THEN buC := MAX(0.2, MIN(50, ROUND(exP0 + 0.01 * (exTX - exPX), 2))); END;
+-          IF buSel == 2 THEN buK := MAX(0.2, MIN(50, ROUND(exP0 + 0.01 * (exTX - exPX), 2))); END;
+-          IF buSel == 3 THEN buS := MAX(0.01, MIN(MAX(1000, exP0), exP0 * 1.02^(exTX - exPX))); END;   // beta 1k: 1,000
++          IF buSel == 1 THEN buC := MAX(MIN(0.2, exP0), MIN(MAX(50, exP0), ROUND(exP0 + 0.01 * (exTX - exPX), 2))); END;
++          IF buSel == 2 THEN buK := MAX(MIN(0.2, exP0), MIN(MAX(50, exP0), ROUND(exP0 + 0.01 * (exTX - exPX), 2))); END;
++          IF buSel == 3 THEN buS := MAX(MIN(0.01, exP0), MIN(MAX(1000, exP0), exP0 * 1.02^(exTX - exPX))); END;   // beta 1k: 1,000
+           buRe := 1;
+         END;
+@@ -3470,4 +3540,5 @@
+     fmNm := "K = " + bu_Cm(bu_Fx(buK, 0)) + ", S = " + bu_Num(buS) + IFTE(buK < 63.5, ": moving toward", ": near") + " Weibull(" + bu_Cm(bu_Fx(buC, 2)) + ", " + bu_Num(fmSw) + ")";
+   END;
++  IF DIM(fmNm) > 57 THEN fmNm := "K = " + bu_Cm(bu_Fx(buK, 0)) + IFTE(buK < 63.5, ": moving toward", ": near") + " Weibull(" + bu_Cm(bu_Fx(buC, 2)) + ", " + bu_Num(fmSw) + ")"; END;
+   IF DIM(fmNm) > 0 THEN
+     TEXTOUT_P(fmNm, G1, 6, 180, 1, buPUR, 308);
+@@ -3569,6 +3640,6 @@
+         ELSE
+           // in the plot: sideways = C, up = K, 0.01 a pixel
+-          buC := MAX(0.2, MIN(50, ROUND(fmC0 + 0.01 * (fmTX - fmPX), 2)));
+-          buK := MAX(0.2, MIN(50, ROUND(fmK0 + 0.01 * (fmPY - fmTY), 2)));
++          buC := MAX(MIN(0.2, fmC0), MIN(MAX(50, fmC0), ROUND(fmC0 + 0.01 * (fmTX - fmPX), 2)));
++          buK := MAX(MIN(0.2, fmK0), MIN(MAX(50, fmK0), ROUND(fmK0 + 0.01 * (fmPY - fmTY), 2)));
+           buRe := 1;
+         END;
+@@ -3581,5 +3652,5 @@
+       IF fmK == 2 THEN fmAct := 4; END;
+       IF fmK == 42 THEN fmAct := 5; END;
+-      IF fmK == 45 THEN buS := MAX(0.01, buS / 1.1); buRe := 1; fmMode := 0; END;
++      IF fmK == 45 THEN buS := MIN(buS, MAX(0.01, buS / 1.1)); buRe := 1; fmMode := 0; END;
+       IF fmK == 50 THEN buS := MAX(buS, MIN(1000, buS * 1.1)); buRe := 1; fmMode := 0; END;   // beta 1k: 1,000
+       IF fmK == 4 THEN fmRun := 0; END;
+@@ -3602,7 +3673,7 @@
+     END;
+     IF fmAct >= 1 AND fmAct <= 5 AND buSKPg == 2 THEN fmAct := fmAct + 10; END;
+-    IF fmAct == 1 THEN buC := MAX(0.2, ROUND(buC - 0.1, 2)); buRe := 1; fmMode := 0; END;
+-    IF fmAct == 2 THEN buC := MIN(50, ROUND(buC + 0.1, 2)); buRe := 1; fmMode := 0; END;
+-    IF fmAct == 3 THEN buK := MAX(0.2, ROUND(buK - 0.1, 2)); buRe := 1; fmMode := 0; END;
++    IF fmAct == 1 THEN buC := MIN(buC, MAX(0.2, ROUND(buC - 0.1, 2))); buRe := 1; fmMode := 0; END;
++    IF fmAct == 2 THEN buC := MAX(buC, MIN(50, ROUND(buC + 0.1, 2))); buRe := 1; fmMode := 0; END;
++    IF fmAct == 3 THEN buK := MIN(buK, MAX(0.2, ROUND(buK - 0.1, 2))); buRe := 1; fmMode := 0; END;
+     IF fmAct == 4 THEN buK := MAX(buK, MIN(50, ROUND(buK + 0.1, 2))); buRe := 1; fmMode := 0; END;
+     IF fmAct == 5 THEN fmSw := bu_WeibAnim(); fmMode := 1; END;
+@@ -3663,5 +3734,5 @@
+     rsT := bu_MomText(buFC, buFK);
+     IF buFK * buFC > 1 THEN rsY := bu_Para(bu_Cm(rsT), rsY + 2, buBLK); ELSE rsY := bu_Para(bu_Cm(rsT), rsY + 2, buRED); END;
+-    rsT := "median " + bu_Num(rsMe) + " " + buUnit;
++    rsT := "median " + bu_Num(rsMe) + IFTE(buUnit == "x", "", " " + buUnit);
+     IF rsMd > 0 THEN rsT := rsT + ", mode " + bu_Num(rsMd); END;
+     rsY := bu_Para(bu_Cm(rsT), rsY, buBLK);
+@@ -3671,5 +3742,5 @@
+     IF buSEOK == 1 THEN
+       IF buN < 100 THEN
+-        rsY := bu_Para("SEs: observed information; asymptotic, n = " + bu_Cm(bu_IStr(buN)) + " is small.", rsY + 2, buGRAY);
++        rsY := bu_Para("SEs: observed information; asymptotic, n = " + bu_Cm(bu_IStr(buN)) + " is small (under 100).", rsY + 2, buGRAY);
+       ELSE
+         rsY := bu_Para("SEs: observed information (numerical Hessian); asymptotic.", rsY + 2, buGRAY);
+@@ -3686,5 +3757,5 @@
+   END;
+   IF buFlag == 3 THEN
+-    rsY := bu_Para("A shape parameter hit the search box (C in [0.02, 1,000]): treat the numbers with suspicion. The explorer keeps its own shape.", rsY + 2, buRED);
++    rsY := bu_Para("The search ran to the end of its range (C from 0.02 to 1,100): no best fit was reached, so do not use these numbers. Values very close together do this. The explorer keeps its own shape.", rsY + 2, buRED);
+   END;
+   IF buADOK == 1 THEN
+@@ -3754,5 +3825,5 @@
+   tbY := bu_Para("AIC = 2k - 2 ln L: lowest wins. Under 2 apart: about equal; 4-7: a clear preference; over 10: decisive (Burnham & Anderson 2002, 2.6).", tbY, buBLK);
+   IF buFlag == 1 THEN
+-    tbY := bu_Para("The Burr ran to its Weibull limit: the same ln L with one parameter more, so the Weibull wins by exactly 2.", tbY, buGRN);
++    tbY := bu_Para("The Burr ran to its Weibull limit: the same ln L with one parameter more, so the Weibull beats it by exactly 2.", tbY, buGRN);
+   END;
+   IF buBest > 0 AND buFlag <> 1 THEN
+@@ -3764,6 +3835,8 @@
+       IF buFAIC - buRvA(buBest) < 2 THEN tbT := tbT + " by under 2: about equal."; ELSE tbT := tbT + " by " + bu_Cm(bu_Fx(buFAIC - buRvA(buBest), 1)) + "."; END;
+     END;
++    IF buFlag == 3 THEN tbT := "The Burr search found no best fit (see the results page): do not compare its row."; END;
+     tbY := bu_Para(tbT, tbY, buGRN);
+   END;
++  IF buRvFl(5) == 1 AND tbY <= 190 THEN TEXTOUT_P("exp: the Lomax ran to its limit, the exponential.", G1, 6, tbY, 1, buGRAY, 308); END;
+   TEXTOUT_P("any key or tap = back", G1, 6, 204, 1, buFOOT, 308);
+   bu_Show({});
+@@ -4057,5 +4130,5 @@
+     // Weibull limit, where K C is not a tail index
+     svY := -svSlope * (svX - LOG(buFS));
+-    IF svY <= 0 AND svY >= svYlo AND svK MOD 3 == 0 AND buFlag <> 1 THEN
++    IF svY <= 0 AND svY >= svYlo AND svK MOD 3 == 0 AND buFlag <> 1 AND buFlag <> 3 THEN
+       svPy := buPB - IP((svY - svYlo) / (0 - svYlo) * svH);
+       PIXON_P(G1, buPL + svK, svPy, buRED);
+@@ -4083,5 +4156,5 @@
+   TEXTOUT_P("Burr XII", G1, buPL + 4, buPT + 2, 1, buBLUE, 80);
+   IF svOn == 1 THEN TEXTOUT_P(buRvN(buBest), G1, buPL + 4, buPT + 16, 1, buRvC(buBest), 120); END;
+-  IF buFlag == 1 THEN svT := "Weibull limit: no Pareto line"; ELSE svT := "Pareto line, slope -K" + buTIMES + "C = " + bu_Cm(bu_Fx(-svSlope, 2)); END;
++  IF buFlag == 1 OR buFlag == 3 THEN svT := IFTE(buFlag == 1, "Weibull limit", "no best fit") + ": no Pareto line"; ELSE svT := "Pareto line, slope -K" + buTIMES + "C = " + bu_Cm(bu_Fx(-svSlope, 2)); END;
+   TEXTOUT_P(svT, G1, buPL + 4, buPT + 30, 1, buRED, IP(6.5 * DIM(svT)) + 4);
+   bu_RText("x: " + buUnit + " (log)", buPR - 2, buPT + 2, buGRAY);
+@@ -4305,5 +4378,5 @@
+     sfY := buPB - IP(smTrMd / smH * sfHt);
+     bu_DotH(sfY, buPL, buPR, buMAG);
+-    TEXTOUT_P("true median " + bu_Num(smTrMd), G1, buPR - 130, MAX(buPT + 16, sfY - 11), 1, buMAG, 130);
++    TEXTOUT_P("true median " + bu_Num(smTrMd), G1, buPR - 134, MAX(buPT + 16, sfY - 11), 1, buMAG, 144);
+   END;
+   // the traces
+@@ -4484,10 +4557,13 @@
+   END;
+   LINE_P(G1, drPx, buPT, drPx, buPB, buRED);
+-  TEXTOUT_P("x = " + bu_Num(drX), G1, MIN(drPx + 3, buPR - 70), buPT + 16, 1, buRED, 80);
++  TEXTOUT_P("x = " + bu_Num(drX), G1, MIN(drPx + 3, buPR - IFTE(drX < 1000000, 70, 90)), buPT + 16, 1, buRED, 95);
+   TEXTOUT_P("shaded: P(X > x)", G1, buPL + 4, buPT + 2, 1, buGRAY, 110);
+   drSF := bu_SF(drX, buC, buK, buS); drP := 1 - drSF;
+   drT := "P(X " + buLEQ + " x)" + bu_PEq(drP) + ", P(X > x)" + bu_PEq(drSF);
+   TEXTOUT_P(bu_Cm(drT), G1, 6, 180, 1, buBLK, 308);
+-  drT := "pctile " + bu_Cm(bu_Fx(100 * drP, 1)) + "; how unusual: " + bu_OneIn(drSF);
++  drT := bu_Fx(100 * drP, 1);
++  IF drSF < 0.0005 THEN drT := "> 99.9"; END;
++  IF drP < 0.0005 THEN drT := "< 0.1"; END;
++  drT := "pctile " + drT + "; how unusual: " + bu_OneIn(drSF);
+   TEXTOUT_P(bu_Cm(drT), G1, 6, 192, 1, buBLK, 308);
+   IF buHave == 1 AND buFitOK == 1 AND buFlag == 1 THEN
+@@ -4521,5 +4597,5 @@
+ BEGIN
+   LOCAL rrX, rrMax, rrRun, rrK, rrAct, rrStp;
+-  LOCAL rrV, rrCh, rrC0, rrK0, rrS0;
++  LOCAL rrV, rrCh, rrC0, rrK0, rrS0, rrTop;
+   // beta ver04: after a fit the page is about the FITTED model, whatever Explore or Family was left at
+   // (as bu_Fit installs it); Explore's own shape is kept here and given back at the end
+@@ -4538,5 +4614,5 @@
+     rrMax := MIN(rrMax, 50 * buS);
+   END;
+-  IF buHave == 1 AND buGrp == 0 THEN rrX := buD(buN); ELSE rrX := bu_Quant(0.95, buC, buK, buS); END;
++  IF buHave == 1 AND buGrp == 0 THEN rrX := buD(buN); ELSE rrX := MIN(rrMax, bu_Quant(0.95, buC, buK, buS)); END;
+   rrStp := bu_Nice(rrMax / 50);
+   rrRun := 1; buOnPg := 0;
+@@ -4569,10 +4645,12 @@
+     IF rrAct == 3 THEN
+       rrV := rrX; buOnPg := 0;
+-      INPUT({{rrV,[0]}}, "How rare is this?", {"Observation x:"}, {"The value to judge: above 0, at most 10,000"});
++      // beta ver05: 10,000, or for larger data a round number at least ten times the end of the plot
++      rrTop := MAX(10000, 10^(FLOOR(LOG(rrMax)) + 2));
++      rrCh := INPUT({{rrV,[0]}}, "How rare is this?", {"Observation x:"}, {"The value to judge: above 0, at most " + bu_Cm(bu_IStr(rrTop))});
+       REPEAT rrK := GETKEY; UNTIL rrK == -1;
+       bu_Drain();
+       // beta 1o (Round 10): x above 0 and at most 10,000
+-      IF rrV <= 0 OR rrV > 10000 THEN
+-        MSGBOX("x must be above 0 and at most 10,000. Nothing changed.");
++      IF rrV <= 0 OR rrV > rrTop THEN
++        MSGBOX("x must be above 0 and at most " + bu_Cm(bu_IStr(rrTop)) + ". Nothing changed.");
+       ELSE
+         rrX := rrV;
+@@ -4616,5 +4694,19 @@
+ bu_Frac(frV)
+ BEGIN
+-  RETURN "(" + bu_IStr(ROUND(frV * 1000, 0)) + "/1000)";
++  RETURN "(" + bu_IStr(ROUND(frV * 10^bu_RDec(frV), 0)) + "/" + bu_IStr(10^bu_RDec(frV)) + ")";
++END;
++
++// beta ver05: the decimals of the moments page: 3, or as many as give three figures (12 at most)
++bu_RDec(rdV)
++BEGIN
++  LOCAL rdD;
++  rdD := 3;
++  WHILE rdD < 12 AND rdV * 10^rdD < 99.95 DO rdD := rdD + 1; END;
++  RETURN rdD;
++END;
++
++bu_R3(r3V)
++BEGIN
++  RETURN ROUND(r3V, bu_RDec(r3V));
+ END;
+ 
+@@ -4629,11 +4721,11 @@
+   mlY2 := mlY;
+   mlRS := bu_IStr(mlR);
+-  IF buK * buC <= mlR THEN
+-    mlY2 := bu_Para("E[X^" + bu_Cm(mlRS) + "]: does not exist (needs K" + buTIMES + "C > " + bu_Cm(mlRS) + "; here " + bu_Cm(bu_Fx(buK * buC, 2)) + ")", mlY2, buRED);
++  IF bu_R3(buK) * bu_R3(buC) <= mlR THEN
++    mlY2 := bu_Para("E[X^" + bu_Cm(mlRS) + "]: does not exist (needs K" + buTIMES + "C > " + bu_Cm(mlRS) + "; here " + bu_KC(bu_R3(buK) * bu_R3(buC)) + ")", mlY2, buRED);
+     RETURN mlY2;
+   END;
+   // the decimal uses the same 3-decimal rounding as the CAS text, so the
+   // two can be compared by value
+-  mlV := bu_Mom(mlR, ROUND(buC, 3), ROUND(buK, 3), ROUND(buS, 3));
++  mlV := bu_Mom(mlR, bu_R3(buC), bu_R3(buK), bu_R3(buS));
+   mlC := bu_Frac(buC); mlK := bu_Frac(buK); mlS := bu_Frac(buS);
+   mlTx := mlS + "^" + mlRS + "*" + mlK + "*Beta(" + mlK + "-" + mlRS + "/" + mlC + ",1+" + mlRS + "/" + mlC + ")";
+@@ -4645,5 +4737,5 @@
+       IF DIM(mlNum) > 0 THEN
+         IFERR
+-          IF ABS(EXPR(mlNum) - mlV) <= 0.000001 * MAX(1, ABS(mlV)) THEN mlOK := 1; END;
++          IF ABS(EXPR(mlNum) - mlV) <= 0.000001 * ABS(mlV) THEN mlOK := 1; END;
+         THEN
+           mlOK := 0;
+@@ -4663,10 +4755,10 @@
+   LOCAL moY, moM, moSD;
+   bu_Frame("Exact moments E[X^r] (CAS)");
+-  moY := bu_Para("E[X^r] = S^r K B(K - r/C, 1 + r/C); C = " + bu_Cm(bu_Fx(buC, 3)) + ", K = " + bu_Cm(bu_Fx(buK, 3)) + ", S = " + bu_Cm(bu_Fx(buS, 3)) + " (rounded to 3 decimals here; B = Euler's Beta; finite iff r < K" + buTIMES + "C = " + bu_Cm(bu_Fx(buK * buC, 2)) + ")", 24, buGRAY);
++  moY := bu_Para("E[X^r] = S^r K B(K - r/C, 1 + r/C); C = " + bu_Cm(bu_Fx(buC, bu_RDec(buC))) + ", K = " + bu_Cm(bu_Fx(buK, bu_RDec(buK))) + ", S = " + IFTE(buS < 0.001, bu_Num(buS), bu_Cm(bu_Fx(buS, bu_RDec(buS)))) + " (here to 3 decimals, or 3 figures if small; B = Euler's Beta; finite iff r < K" + buTIMES + "C = " + bu_KC(bu_R3(buK) * bu_R3(buC)) + ")", 24, buGRAY);
+   moY := bu_MomLine(1, moY + 2);
+   moY := bu_MomLine(2, moY + 2);
+   moY := bu_MomLine(3, moY + 2);
+-  IF buK * buC > 2 THEN
+-    moM := bu_Mom(1, ROUND(buC, 3), ROUND(buK, 3), ROUND(buS, 3)); moSD := bu_SD(ROUND(buC, 3), ROUND(buK, 3), ROUND(buS, 3));
++  IF bu_R3(buK) * bu_R3(buC) > 2 THEN
++    moM := bu_Mom(1, bu_R3(buC), bu_R3(buK), bu_R3(buS)); moSD := bu_SD(bu_R3(buC), bu_R3(buK), bu_R3(buS));
+     moY := bu_Para("Var = E[X" + buSQ + "] - E[X]" + buSQ + " = " + bu_Num(moSD * moSD) + ", SD " + bu_Num(moSD), moY + 2, buPUR);
+   END;
+@@ -4691,17 +4783,22 @@
+       hpY := bu_Para("The Burr XII is a flexible model for a long right tail: sentences served, waits to re-arrest, insurance losses, incomes. Two shapes C and K and a scale S. Its tail is a power law: P(X > x) falls like x^(-K C).", 24, buBLK);
+       hpY := bu_Para("The mean exists only if K" + buTIMES + "C > 1, the variance only if K" + buTIMES + "C > 2: with a heavy enough tail the sample mean never settles down to one value (menu 4).", hpY + 2, buRED);
++      hpY := bu_Para("Menu 4 draws up to 2,000 values (more would be slow) from the shape set in Explore or by the last fit. A seed of 1 to 9,999 repeats a run.", hpY + 2, buGRAY);
+     END;
+     IF hpPg == 2 THEN
+       hpY := bu_Para("Explore: soft keys choose C, K, S or x" + CHAR(8320) + "; arrows step it; drag sideways in the plot to slide it; tap to put x" + CHAR(8320) + " there; it stops at the right edge. The plot holds still while your finger is on the screen and is fitted again when you lift it. A yellow hourglass at the top right: still computing.", 24, buGRAY);
++      hpY := bu_Para("So that the plots stay readable, C and K run from 0.2 to 50 and S from 0.01 to 1,000. A fitted value beyond these ends stays where it is. The plot ends where 99.5 % of the distribution lies below, or at 50 S if that comes first.", hpY + 2, buGRAY);
+     END;
+     IF hpPg == 3 THEN
+       hpY := bu_Para("Family tree: C = 1 is Pareto II (Lomax); K = 1 is the log-logistic (Fisk); K " + buARR + " " + buINF + " with S = Sw K^(1/C) is the Weibull. Tap the map to set (C, K); its colors show whether the mean and the variance exist there.", 24, buBLK);
+       hpY := bu_Para("Fit: maximum likelihood (a profile Nelder-Mead over C and S with K solved exactly), SEs from the observed information, then lognormal, Weibull, gamma, exponential and Lomax by their own MLEs, compared by AIC. If the best fit is at the Weibull or Pareto limit, the fit is named that.", hpY + 2, buGRAY);
++      hpY := bu_Para("Our rule: it is the Weibull limit when ln L is within 1 part in 10,000 of the Weibull's.", hpY + 2, buGRAY);
+     END;
+     IF hpPg == 4 THEN
+       hpY := bu_Para("Pictures: histogram, Q-Q (tap a point), survival on log-log axes (a heavy tail is a straight line), hazard, Anderson-Darling (the statistic only, with no p-value).", 24, buGRAY);
++      hpY := bu_Para("Histogram: round bin widths, about 12 bins; it opens on a log scale when the largest value is over 30 times the median. Q-Q and survival place the i-th of n values at p = (i - 0.5)/n, a usual rule.", hpY + 2, buGRAY);
++      hpY := bu_Para("My data: list D1 of the Statistics 1Var app, 5 to 1,000 values (more would be slow) from 0.000001 to 1,000,000,000. The search climbs from the best of 18 starts; in a small sample a curve cut off at the smallest value can have a higher ln L.", hpY + 2, buGRAY);
+     END;
+     IF hpPg == 5 THEN
+-      hpY := bu_Para("How rare is this?: a value's percentile and '1 in N' under the fitted model beside its empirical percentile: 'how unusual is a sentence this long?'", 24, buBLK);
++      hpY := bu_Para("How rare is this?: a value's percentile and '1 in N' under the fitted model beside its empirical percentile: 'how unusual is a sentence this long?' N is rounded to two figures.", 24, buBLK);
+       hpY := bu_Para("Exact moments: E[X^r] = S^r K B(K - r/C, 1 + r/C) through the CAS (badged 'exact (CAS)' only when its number agrees with the decimal).", hpY + 2, buGRAY);
+       hpY := bu_Para("Keys everywhere: arrows, +/-, 0 = next, Enter = a menu of every soft-key action, Esc = back. On Quit the fitted C, K, S, ln L and AIC are BU_C, BU_K, BU_S, BU_LL, BU_AIC in Home.", hpY + 2, buGRAY);
+@@ -4731,5 +4828,5 @@
+ BEGIN
+   LOCAL opY;
+-  bu_Frame("BurrLab beta ver04: the long right tail");
++  bu_Frame("BurrLab beta ver05: the long right tail");
+   opY := bu_Para("A teaching lab for Statistics for Criminal Justice: what a heavy tail is, the Burr XII fitted to real criminal-justice data (BJS months served, Rossi weeks to re-arrest) and to the textbook Danish fire losses, and how it compares with the usual rivals.", 26, buBLK);
+   opY := bu_Para("Touch: drag, tap, soft keys. Keys: arrows, +/-, 0, Enter = menu, Esc = back.", opY + 2, buGRAY);
+@@ -4788,5 +4885,5 @@
+     RETURN "BurrLab: " + buSum;
+   END;
+-  BU_C := buC; BU_K := buK; BU_S := buS;
++  BU_C := buC; BU_K := buK; BU_S := buS; BU_LL := 0; BU_AIC := 0;     // beta ver05: no ln L of an earlier fit
+   RETURN "BurrLab: no fit; explorer at C = " + bu_Cm(bu_Fx(buC, 2)) + ", K = " + bu_Cm(bu_Fx(buK, 2)) + ", S = " + bu_Num(buS);
+ END;

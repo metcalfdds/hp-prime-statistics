@@ -1,6 +1,6 @@
-"""test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed."""
+"""test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
-V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver03.txt')
+V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver04.txt')
 class S(S):
     "MOUSE says that the finger is up after a tap; the words put straight on the screen are kept"
     def __init__(s, *a, **k): super().__init__(*a, **k); s.w_ = []; s.up = False
@@ -38,7 +38,10 @@ n = go(N, W + [E, P('Load an example'), P(3), E, P('Level'), P(3), E, P('A curve
 n = go(N, W + L + [X], pre=pre); T('and for the student\'s lists', [t for t, _ in n.w_] == ['Working: reading the lists', 'Working ...'])
 print('5. View')
 ev = W + [PLUS] * 4 + [SK(5), SK(5), SK(5), SK(5), X]; o, n = go(V, ev), go(N, ev); O('degree 5: residuals, fit, residuals, fit (s)', secs(o)[-4:]); T('under half the time once the bands are known', all(a < .5 * b for a, b in zip(secs(n)[-4:], secs(o)[-4:])), secs(n)[-4:])
-sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if not (i[0] == 'T' and ('R²' in str(i[1]) or 'beta ver' in str(i[1])))] for s in p.scr]
+# the words that the four-point standard changed, and y and the fit with a decimal more where the residual is small, are left out here;
+# verify/standard/tests/test_RegressLab.py compares those with the right answers
+NEWW = lambda t: re.match(r'(y|ŷ) -?[\d,.]+$|Each coefficient|Home keeps RG_B|Work with RG_B|equation shows four', str(t))
+sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if not (i[0] == 'T' and (NEWW(i[1]) or 'R²' in str(i[1]) or 'beta ver' in str(i[1])))] for s in p.scr]
 T('every picture is the old one', sc(o) == sc(n))
 bad = []
 for sd in range(1, 9):
@@ -56,6 +59,6 @@ n = go(N, W + [SK(1), P(1), P('C2'), P('C1'), PLUS, X], pre=lambda s: s.H.update
 print('8. the numbers are the old ones')
 bad = []
 for ev in ([PLUS, PLUS, SK(3), K(20), SK(4), K(20), SK(2), K(20)], [E, P('Load'), P(2), SK(3), K(20), SK(4), K(20), SK(2), K(20), E, P('Show'), K(20)], [E, P('Load'), P(3), SK(2), XY(100, 85), K(20), SK(3), K(20), SK(4), K(20)]):
-    o, n = go(V, W + ev + [X]), go(N, W + ev + [X]); bad += [] if [q for _, q, _ in o.pages[1:]] == [[t.replace('R² > 0.9999', 'R² 1.0000') for t in q] for _, q, _ in n.pages[1:]] and o.ret == n.ret else [ev]
+    o, n = go(V, W + ev + [X]), go(N, W + ev + [X]); bad += [] if [[t for t in q if not NEWW(t)] for _, q, _ in o.pages[1:]] == [[t.replace('R² > 0.9999', 'R² 1.0000') for t in q if not NEWW(t)] for _, q, _ in n.pages[1:]] and o.ret == n.ret else [ev]
 T('three examples: chart, coefficients, tails, model page, every number, returned text', not bad, bad or n.ret)
 end()

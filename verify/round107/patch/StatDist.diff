@@ -1,0 +1,683 @@
+--- a/programs/StatDist_beta_ver02.txt
++++ b/programs/StatDist_beta_ver03.txt
+@@ -2,5 +2,5 @@
+ 
+ // ============================================================
+-// STATDIST - beta ver02
++// STATDIST - beta ver03
+ // Probabilities, densities and moments for 27 distributions,
+ // each drawn as a plot you can touch
+@@ -43,4 +43,16 @@
+ //   is new in 2.4.x, so older firmware should also work.
+ //
++// beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A k, a or b that
++//   the distribution cannot take is refused with the range it can take (it was moved to the nearest k without
++//   a word: 25 to 30 successes in 20 trials read as P(20 ≤ X ≤ 20), and P(X ≤ 0) became P(X ≤ 5) for 15 drawn
++//   from 50 with 40 positive).  A box says so when a and b are swapped, and -0.5 for a count is no longer 0.
++//   x, a, b and the parameters show every decimal typed (3.10015 read 3.1002 beside its own P).  A density at
++//   the edge of its range is right: 0.5 and not 0 for a chi-square with df 2 at 0, and "infinite" with df 1.
++//   A probability that is not 0 never reads 0.000000.  Small and very large means and SDs keep four figures.
++//   df = 6,000 is refused with the limit 1,000 (it said 5,000).  Help has a fifth page: limits and rounding.
++//   A Burr's variance with large shapes is shown with the figures that are right (100, 100, 1000 read 147.1242
++//   for 147.1212); the Gompertz and LogNormal variances, and P for the Gamma, Beta and F, are worked out more
++//   exactly; a density of 1 or more has six figures; "Working ..." no longer stays behind the next form.
++//   verify/standard/tests/test_StatDist.py is the check.
+ // beta ver02 (22 Dec 2026): Round 105: RIGHT ENTRIES REFUSED, AND BETWEEN FOR COUNTS.  A lower or upper tail was refused with
+ //   "x must be from -10,000 to 10,000 here" when the program's own a and b (for the a<X<b key), which the student never
+@@ -741,4 +753,6 @@
+   // and a test, (pv!) == 0: never true, and "Numerical overflow" for a
+   // pv of 254 or more (Virtual Calculator, 1 Nov 2026)
++  // beta ver03: from 1E12 up STRING writes a power of ten with dg decimals
++  IF ABS(pv) >= 1000000000000 THEN RETURN STRING(pv, 3, 3); END;
+   IF pv <> 0 AND ABS(pv) < thr THEN
+     IF pv > 0 THEN RETURN "< " + STRING(thr,2,dg); END;
+@@ -772,4 +786,10 @@
+   // on the Prime, so an "undef ..." string went on into st_fmtp
+   IF TYPE(vv) <> 0 THEN RETURN vv; END;
++  // beta ver03: a value below 0.1 keeps four figures (a variance of
++  // 0.00000004 read "< 0.0001")
++  IF ABS(vv) < 0.1 AND ABS(vv) >= 0.00000000001 THEN RETURN STRING(ROUND(vv, MAX(dg, MIN(12, 3 - FLOOR(LOG(ABS(vv)))))), 2, MAX(dg, MIN(12, 3 - FLOOR(LOG(ABS(vv)))))); END;
++  // and one from 10,000 up eight: a moment worked out by adding slices is
++  // right to about nine
++  IF ABS(vv) >= 10000 AND ABS(vv) < 1000000000000 THEN RETURN st_Cm(st_fmtp(vv, MAX(0, MIN(dg, 7 - FLOOR(LOG(ABS(vv))))))); END;
+   RETURN st_Cm(st_fmtp(vv, dg));
+ END;
+@@ -787,12 +807,14 @@
+   LOCAL fxD, fxR;
+   IF TYPE(fxV) <> 0 THEN RETURN fxV; END;
++  IF ABS(fxV) >= 1000000000000 THEN RETURN STRING(fxV, 3, 3); END;   // beta ver03
+   FOR fxD FROM 0 TO 3 DO
+     fxR := ROUND(fxV, fxD);
+-    IF ABS(fxR - fxV) < 0.0000000001*MAX(1, ABS(fxV)) THEN
++    // beta ver03: to 11 figures of the value (1E-10 for one below 0.1 read 0)
++    IF ABS(fxR - fxV) <= MAX(0.000000000001, 0.00000000001*ABS(fxV)) THEN
+       IF fxR == 0 THEN fxR := 0; END;     // a rounded -1E-17 is 0, never "-0"
+       RETURN STRING(fxR, 2, fxD);
+     END;
+   END;
+-  RETURN st_fmtp(fxV, 4);
++  RETURN st_fmtv(fxV, 4);
+ END;
+ 
+@@ -809,18 +831,26 @@
+ // Learned s3), and a rounded value is either 0 or at least 10^-d.
+ // Any other text comes back unchanged.  Params xsV, xsS: tagged.
++// beta ver03: and a text rounded to four decimals is replaced as well, so
++// the value on the screen is the one whose probability stands beside it.
+ st_XStr(xsV, xsS)
+ BEGIN
+   LOCAL xsD, xsR;
+-  IF DIM(xsS) > 0 THEN
+-    IF LEFT(xsS, 1) <> "<" AND LEFT(xsS, 1) <> ">" THEN RETURN xsS; END;
+-  END;
++  IF ABS(xsV) >= 10000 AND ABS(xsV) < 10000000 AND ROUND(xsV, 3) <> xsV THEN RETURN STRING(ROUND(xsV, 4), 2, 4); END;   // st_fmtv keeps eight figures
++  IF DIM(xsS) > 0 AND ABS(ROUND(xsV, 4) - xsV) <= 0.00000000001*ABS(xsV) THEN RETURN xsS; END;
+   IF xsV == 0 THEN RETURN "0"; END;
+   // the fewest decimals that hold the value exactly
+-  FOR xsD FROM 5 TO 11 DO
++  FOR xsD FROM 5 TO 12 DO
+     xsR := ROUND(xsV, xsD);
+-    IF ABS(xsR - xsV) < 0.0000000001*ABS(xsV) THEN RETURN STRING(xsR, 2, xsD); END;
++    IF ABS(xsR - xsV) <= 0.00000000001*ABS(xsV) THEN RETURN STRING(xsR, 2, xsD); END;
++  END;
++  // otherwise all 12 decimals, or a power of ten for a value too small for them
++  IF ABS(xsV) < 0.00000001 THEN
++    xsR := xsV/10^FLOOR(LOG(ABS(xsV)));
++    FOR xsD FROM 3 TO 10 DO
++      IF ABS(ROUND(xsR, xsD) - xsR) < 0.0000000001 THEN RETURN STRING(xsV, 3, xsD); END;
++    END;
++    RETURN STRING(xsV, 3, 11);
+   END;
+-  // otherwise four significant digits (at most 11 decimals)
+-  xsD := MIN(11, 3 - FLOOR(LOG(ABS(xsV))));
++  xsD := 12;
+   xsR := ROUND(xsV, xsD);
+   RETURN STRING(xsR, 2, xsD);
+@@ -846,8 +876,9 @@
+ st_Int(rdV, rdNm)
+ BEGIN
+-  IF FP(rdV) > 0 THEN
+-    MSGBOX(rdNm + " rounded down to " + st_Cm(STRING(IP(rdV), 2, 0)));
++  // beta ver03: FLOOR, so -0.5 is -1 and is refused (IP made it 0 without a word)
++  IF FP(rdV) <> 0 THEN
++    MSGBOX(rdNm + " must be a whole number: rounded down to " + st_Cm(STRING(FLOOR(rdV), 2, 0)));
+   END;
+-  RETURN IP(rdV);
++  RETURN FLOOR(rdV);
+ END;
+ 
+@@ -880,5 +911,5 @@
+       END;
+       IF DIM(pgS) > 0 THEN
+-        TEXTOUT_P(pgS, G1, 6, pgY, 2, pgCol, 308);
++        TEXTOUT_P(pgS, G1, 6, pgY, IFTE(DIM(pgS) > 40, 1, 2), pgCol, 308);   // beta ver03: a long line in the small font
+       END;
+       pgY := pgY + 14;
+@@ -933,4 +964,30 @@
+ END;
+ 
++// ---- beta ver03: the logs behind the Gamma and Beta families ----
++// ln(x^a e^-x / Gamma(a)) and ln(x^a y^b / B(a, b)), y = 1 - x.  As sums of
++// st_lngamma they subtract numbers of several thousand, and with 12 digits
++// P was then right to 0.00000003 only.  From a shape of 10 up Stirling's
++// formula is put in first and the large numbers cancel on paper.
++st_StC(scZ)
++BEGIN
++  RETURN (1/12 - (1/360 - 1/(1260*scZ^2))/scZ^2)/scZ;
++END;
++st_GaLn(glA, glX)
++BEGIN
++  IF glA < 10 THEN RETURN glA*LN(glX) - glX - st_lngamma(glA); END;
++  RETURN glA*LN(glX/glA) + glA - glX + 0.5*LN(glA/6.28318530718) - st_StC(glA);
++END;
++st_BtLn(btA, btB, btX, btY)
++BEGIN
++  LOCAL btN, btT;
++  btN := btA + btB;
++  IF btA < 10 AND btB < 10 THEN RETURN st_lngamma(btN) - st_lngamma(btA) - st_lngamma(btB) + btA*LN(btX) + btB*LN(btY); END;
++  IF btA >= 10 AND btB >= 10 THEN
++    RETURN btA*LN(btX*btN/btA) + btB*LN(btY*btN/btB) + 0.5*LN(btA*btB/btN/6.28318530718) + st_StC(btN) - st_StC(btA) - st_StC(btB);
++  END;
++  IF btB < 10 THEN btT := btA; btA := btB; btB := btT; btT := btX; btX := btY; btY := btT; END;
++  RETURN btA*LN(btX*btN) + btB*LN(btY) + (btB - 0.5)*LN(btN/btB) - btA - st_lngamma(btA) + st_StC(btN) - st_StC(btB);
++END;
++
+ // ---- arctangent in RADIANS, whatever the angle mode ----
+ // ATAN answers in the calculator's angle mode: radians, degrees or
+@@ -969,5 +1026,5 @@
+   LOCAL gpC, gpH, gpAn, gpDel, gpGo;
+   IF gpX <= 0 THEN RETURN 0; END;
+-  gpG := st_lngamma(gpA);
++  gpG := st_GaLn(gpA, gpX);
+   IF gpX < gpA + 1 THEN
+     // the series: each term is the last one times x/(a+n)
+@@ -981,5 +1038,5 @@
+       IF ABS(gpD) < ABS(gpS)*0.000000000001 THEN gpGo := 0; END;
+     END;
+-    RETURN MIN(1, gpS*EXP(-gpX + gpA*LN(gpX) - gpG));
++    RETURN MIN(1, gpS*EXP(gpG));
+   END;
+   // the continued fraction for Q(a, x), modified Lentz
+@@ -999,5 +1056,5 @@
+     IF ABS(gpDel - 1) < 0.00000000001 THEN gpGo := 0; END;
+   END;
+-  RETURN MAX(0, 1 - EXP(-gpX + gpA*LN(gpX) - gpG)*gpH);
++  RETURN MAX(0, 1 - EXP(gpG)*gpH);
+ END;
+ 
+@@ -1024,5 +1081,5 @@
+   // below a + 1: the series, through st_gammaP (Q is not small here)
+   IF gqX < gqA + 1 THEN RETURN 1 - st_gammaP(gqA, gqX); END;
+-  gqG := st_lngamma(gqA);
++  gqG := st_GaLn(gqA, gqX);
+   // the continued fraction for Q(a, x), modified Lentz (as st_gammaP)
+   gqB := gqX + 1 - gqA; gqC := 1E300; gqD := 1/gqB; gqH := gqD;
+@@ -1042,5 +1099,5 @@
+   END;
+   // Q = e^(-x) x^a / Gamma(a) times the fraction: NO subtraction
+-  RETURN MIN(1, EXP(-gqX + gqA*LN(gqX) - gqG)*gqH);
++  RETURN MIN(1, EXP(gqG)*gqH);
+ END;
+ 
+@@ -1088,5 +1145,5 @@
+   IF biX >= 1 THEN RETURN 1; END;
+   // ln of x^a (1-x)^b / B(a,b), with B(a,b) = G(a)G(b)/G(a+b)
+-  biL := st_lngamma(biA + biB) - st_lngamma(biA) - st_lngamma(biB) + biA*LN(biX) + biB*LN(1 - biX);
++  biL := st_BtLn(biA, biB, biX, 1 - biX);
+   IF biX < (biA + 1)/(biA + biB + 2) THEN
+     RETURN EXP(biL)*st_betacf(biA, biB, biX)/biA;
+@@ -1116,6 +1173,6 @@
+ // For X >= 0, E[X] = integral of S(x) and E[X^2] = integral of
+ // 2x S(x), where S(x) = exp(-eta (e^(bx) - 1)) is the survival
+-// function.  S falls faster than exponentially, so 400 Simpson
+-// steps out to the point where S = e^-30 are plenty.  (There is no
++// function.  S falls faster than exponentially, so 400 steps of
++// Boole's rule (beta ver03: Simpson's was right to 6 figures) out to the point where S = e^-30 are plenty.  (There is no
+ // elementary closed form: the mean needs the exponential integral.)
+ st_gompMom(gmE, gmB)
+@@ -1129,12 +1186,13 @@
+     gmXi := gmI*gmH;
+     gmS := EXP(-gmE*(EXP(gmB*gmXi) - 1));
+-    // Simpson weights 1, 4, 2, 4, ..., 2, 4, 1
+-    gmW := 2;
+-    IF gmI - 2*IP(gmI/2) == 1 THEN gmW := 4; END;
+-    IF gmI == 0 OR gmI == 400 THEN gmW := 1; END;
++    // Boole's weights 7, 32, 12, 32, 14, 32, 12, 32, ..., 7
++    gmW := 14;
++    IF gmI - 4*IP(gmI/4) == 2 THEN gmW := 12; END;
++    IF gmI - 2*IP(gmI/2) == 1 THEN gmW := 32; END;
++    IF gmI == 0 OR gmI == 400 THEN gmW := 7; END;
+     gmM1 := gmM1 + gmW*gmS;
+     gmM2 := gmM2 + gmW*2*gmXi*gmS;
+   END;
+-  gmM1 := gmM1*gmH/3; gmM2 := gmM2*gmH/3;
++  gmM1 := gmM1*gmH*2/45; gmM2 := gmM2*gmH*2/45;
+   RETURN {gmM1, MAX(0, gmM2 - gmM1^2)};
+ END;
+@@ -1462,4 +1520,27 @@
+ END;
+ 
++// ---- beta ver03: the density at the edge of the support ----
++// At x = 0 (and for the Beta at x = 1) the density of these families is 0,
++// a number or infinite, by the shape there: above 1, 1 or below 1.
++// -1 stands for infinite.  Until then every one of them read 0.
++st_Edge(egI, egP, egX)
++BEGIN
++  LOCAL egS, egV;
++  egS := 2; egV := 0;
++  CASE
++    IF egI == 4 AND egX == 0 THEN egS := egP(1); egV := 1/egP(2); END;
++    IF egI == 8 AND egX == 0 THEN egS := egP(1)/2; egV := 0.5; END;
++    IF egI == 9 AND egX == 0 THEN egS := egP(1)/2; egV := 1; END;
++    IF egI == 10 AND egX == 0 THEN egS := egP(1); egV := egP(2)/egP(3); END;
++    IF egI == 23 AND egX == 0 THEN egS := egP(1); egV := egP(2); END;
++    IF egI == 24 AND egX == 0 THEN egS := egP(1); egV := 1/egP(2); END;
++    IF egI == 25 AND egX == 0 THEN egS := egP(1); egV := egP(2); END;
++    IF egI == 25 AND egX == 1 THEN egS := egP(2); egV := egP(1); END;
++  END;
++  IF egS < 1 THEN RETURN -1; END;
++  IF egS == 1 THEN RETURN egV; END;
++  RETURN 0;
++END;
++
+ // ---- the density f(x), or for a discrete distribution P(X = x) ----
+ // Outside the support every density is 0; the guards come first so
+@@ -1470,4 +1551,8 @@
+   LOCAL pr1, pr2, pr3, zz, pdL;
+   pr1 := dPl(1); pr2 := dPl(2); pr3 := dPl(3);
++  IF dX == 0 OR dX == 1 THEN
++    zz := st_Edge(dId, dPl, dX);
++    IF zz > 0 THEN RETURN zz; END;
++  END;
+   CASE
+     // 1 Normal(mu, sigma): the built-in
+@@ -1511,5 +1596,5 @@
+       IF dX <= 0 THEN RETURN 0; END;
+       IF FP(pr1) == 0 AND FP(pr2) == 0 THEN RETURN FISHER(pr1, pr2, dX); END;
+-      RETURN EXP((pr1/2)*LN(pr1) + (pr2/2)*LN(pr2) + (pr1/2 - 1)*LN(dX) - ((pr1 + pr2)/2)*LN(pr1*dX + pr2) + st_lngamma((pr1 + pr2)/2) - st_lngamma(pr1/2) - st_lngamma(pr2/2));
++      RETURN EXP(st_BtLn(pr1/2, pr2/2, pr1*dX/(pr1*dX + pr2), pr2/(pr1*dX + pr2)))/dX;
+     END;
+     // 10 Burr XII(C, K, S): K C (x/S)^C / (x (1 + (x/S)^C)^(K+1))
+@@ -1610,10 +1695,10 @@
+     IF dId == 24 THEN
+       IF dX <= 0 THEN RETURN 0; END;
+-      RETURN EXP((pr1 - 1)*LN(dX) - dX/pr2 - st_lngamma(pr1) - pr1*LN(pr2));
++      RETURN EXP(st_GaLn(pr1, dX/pr2))/dX;
+     END;
+     // 25 Beta(alpha, beta): x^(a-1) (1-x)^(b-1) / B(a, b), by logs
+     IF dId == 25 THEN
+       IF dX <= 0 OR dX >= 1 THEN RETURN 0; END;
+-      RETURN EXP((pr1 - 1)*LN(dX) + (pr2 - 1)*LN(1 - dX) + st_lngamma(pr1 + pr2) - st_lngamma(pr1) - st_lngamma(pr2));
++      RETURN EXP(st_BtLn(pr1, pr2, dX, 1 - dX))/dX/(1 - dX);
+     END;
+     // 26 Negative binomial(r, p), k = failures before the r-th success:
+@@ -1667,5 +1752,8 @@
+       IF dX <= 0 THEN RETURN 0; END;
+       IF FP(pr1) == 0 AND FP(pr2) == 0 THEN RETURN FISHER_CDF(pr1, pr2, dX); END;
+-      RETURN st_betaI(pr1/2, pr2/2, pr1*dX/(pr1*dX + pr2));
++      zz := st_betaI(pr1/2, pr2/2, pr1*dX/(pr1*dX + pr2));
++      // beta ver03: the other side where 1 - d1 x/(d1 x + d2) keeps few digits
++      IF zz > 0.1 AND pr1*dX > pr2 THEN zz := 1 - st_betaI(pr2/2, pr1/2, pr2/(pr1*dX + pr2)); END;
++      RETURN zz;
+     END;
+     // 10 Burr XII: 1 - (1 + (x/S)^C)^(-K)
+@@ -1844,5 +1932,7 @@
+       IF dX <= 0 THEN RETURN 1; END;
+       IF MAX(pr1, pr2) > 10000 THEN RETURN 1 - st_cdf(9, dPl, dX); END;
+-      RETURN st_betaI(pr2/2, pr1/2, pr2/(pr1*dX + pr2));
++      zz := st_betaI(pr2/2, pr1/2, pr2/(pr1*dX + pr2));
++      IF zz > 0.1 AND pr1*dX < pr2 THEN zz := 1 - st_betaI(pr1/2, pr2/2, pr1*dX/(pr1*dX + pr2)); END;   // beta ver03
++      RETURN zz;
+     END;
+     // 10 Burr XII: (1 + (x/S)^C)^(-K)
+@@ -2094,5 +2184,8 @@
+       mV := MAX(0, pr2^2*EXP(st_lngamma(1 + 2/pr1)) - mM^2);
+     END;
+-    IF dId == 5 THEN mM := EXP(pr1 + pr2^2/2); mV := (EXP(pr2^2) - 1)*EXP(2*pr1 + pr2^2); END;
++    IF dId == 5 THEN mM := EXP(pr1 + pr2^2/2); mV := EXP(pr2^2) - 1;
++      IF pr2 < 0.03 THEN mV := pr2^2*(1 + pr2^2/2*(1 + pr2^2/3*(1 + pr2^2/4))); END;   // beta ver03: EXP(...) - 1 loses its digits there
++      mV := mV*EXP(2*pr1 + pr2^2);
++    END;
+     IF dId == 6 THEN mM := pr1; mV := 2*pr2^2; END;
+     IF dId == 7 THEN
+@@ -2171,8 +2264,13 @@
+ st_ParStr(dId, dPl)
+ BEGIN
+-  LOCAL psA, psB, psC;
++  LOCAL psA, psB, psC, psG;
+   // v2.7d: each value carries its own " = " (st_Eq), so a sigma of 0.00005
+   // reads "σ < 0.0001", not "σ = < 0.0001"
+-  psA := st_Eq(st_Cm(st_fmtx(dPl(1)))); psB := st_Eq(st_Cm(st_fmtx(dPl(2)))); psC := st_Eq(st_Cm(st_fmtx(dPl(3))));
++  // beta ver03: every decimal typed (st_XStr); four when three long numbers
++  // would not fit the line
++  psA := st_Cm(st_XStr(dPl(1), st_fmtx(dPl(1)))); psB := st_Cm(st_XStr(dPl(2), st_fmtx(dPl(2)))); psC := st_Cm(st_XStr(dPl(3), st_fmtx(dPl(3))));
++  psG := IFTE(dId == 10 OR dId == 18 OR dId == 20 OR dId == 27, DIM(psA + psB + psC) > 36, DIM(psA + psB) > 32);
++  IF psG THEN psA := st_Cm(st_fmtx(dPl(1))); psB := st_Cm(st_fmtx(dPl(2))); psC := st_Cm(st_fmtx(dPl(3))); END;
++  psA := st_Eq(psA); psB := st_Eq(psB); psC := st_Eq(psC);
+   CASE
+     IF dId == 1 THEN RETURN "μ" + psA + ", σ" + psB; END;
+@@ -2307,4 +2405,11 @@
+ // ============================================================
+ 
++// ---- beta ver03: the box "Working ..." is wiped off before a form or a
++// message comes up; it stayed on the screen behind them ----
++st_Idle()
++BEGIN
++  RECT_P(G0, 0, 0, 319, 239, #FFFFFFh, #FFFFFFh);
++END;
++
+ // "" for a number the program can use; the house sentence for one of
+ // 50 digits or more.  Param bmV: tagged.
+@@ -2327,5 +2432,5 @@
+   IF ABS(lxV) >= 1E50 THEN RETURN st_BigMsg(lxV); END;
+   // v2.7k (Round 10): the fleet's limit for a value
+-  IF ABS(lxV) > 10000 THEN RETURN IFTE(st_Disc(lxI) == 1, "k", "x") + " must be from -10,000 to 10,000 here."; END;
++  IF ABS(lxV) > 10000 THEN RETURN IFTE(st_Disc(lxI) == 1, "k can be at most 10,000 here.", "x must be from -10,000 to 10,000 here."); END;
+   IF st_Disc(lxI) == 1 AND ABS(lxV) > 1000000000 THEN
+     RETURN "k can be at most 1,000,000,000 here.";
+@@ -2450,5 +2555,5 @@
+     END;
+     IF lmW(2) - lmW(1) < MAX(0.000000001, lmM*0.00000001) THEN
+-      RETURN "These values make the distribution too narrow for the calculator's 12 digits. Widen it, or move it nearer 0.";
++      RETURN "Too narrow for the calculator's 12 digits: the curve must be at least 0.000000001 wide, and at least 1/100,000,000 of its distance from 0.";
+     END;
+   END;
+@@ -2491,4 +2596,5 @@
+   abM := st_LimP(dId, abPl);
+   IF DIM(abM) == 0 AND abTl <> 3 THEN abM := st_LimX(dId, abX); END;
++  IF DIM(abM) > 0 OR (abTl == 3 AND abFull == 1) THEN st_Idle(); END;
+   IF DIM(abM) > 0 THEN MSGBOX(st_Cm(abM)); RETURN 0; END;
+   abD := st_DefAB(dId, abPl);
+@@ -2509,4 +2615,24 @@
+     END;
+   END;
++  // beta ver03: a k that the distribution cannot take is refused with its
++  // range.  It was moved to the nearest k without a word, and then the
++  // probability belonged to another question.
++  IF st_Disc(dId) == 1 THEN
++    abSp := st_Sup(dId, abPl);
++    abM := "k must be ";
++    IF abSp(2) > 1E299 THEN
++      abM := abM + STRING(abSp(1), 2, 0) + " or more";
++    ELSE
++      IF abSp(1) == abSp(2) THEN abM := "k can only be " + STRING(abSp(1), 2, 0); ELSE abM := abM + "from " + STRING(abSp(1), 2, 0) + " to " + st_Cm(STRING(abSp(2), 2, 0)); END;
++    END;
++    abM := abM + " with these numbers.";
++    IF abTl <> 3 THEN
++      IF abX < abSp(1) OR abX > abSp(2) THEN MSGBOX(abM); RETURN 0; END;
++    ELSE
++      IF abFull == 1 THEN
++        IF MIN(a_val, b_val) < abSp(1) OR MAX(a_val, b_val) > abSp(2) THEN MSGBOX(abM); RETURN 0; END;
++      END;
++    END;
++  END;
+   // v2.7g: a typed bound of 50 digits or more (or a k past 1E9).  beta ver02:
+   // only a bound that was typed; the program's own (st_DefAB) can pass the
+@@ -2518,5 +2644,8 @@
+   END;
+   IF DIM(abM) > 0 THEN MSGBOX(st_Cm(abM)); RETURN 0; END;
+-  IF b_val < a_val THEN abT := a_val; a_val := b_val; b_val := abT; END;
++  IF b_val < a_val THEN
++    abT := a_val; a_val := b_val; b_val := abT;
++    IF abTl == 3 AND abFull == 1 THEN MSGBOX("The lower number was the larger, so the two were swapped: a = " + st_Cm(st_XStr(a_val, st_fmtx(a_val))) + ", b = " + st_Cm(st_XStr(b_val, st_fmtx(b_val))) + "."); END;
++  END;
+   IF st_Disc(dId) == 1 THEN
+     abSp := st_Sup(dId, abPl);
+@@ -2700,5 +2829,4 @@
+   // gave 0.5007, not 0.5009).  So df is kept at most 5000, the Gamma's
+   // bound for k, with room to spare -- no classroom table goes near it.
+-  IF df > 5000 THEN MSGBOX("Error: df must be ≤ 5,000 here" + CHAR(10) + "(the incomplete gamma stops after 500 steps)"); RETURN 0; END;
+   RETURN st_AskAB(8, {df, 0, 0}, x_val, aTl, aFull);
+ END;
+@@ -2891,10 +3019,10 @@
+     okI := INPUT({{stP,[0]}}, "Geometric: searches to 1st hit",
+       {"p (success):"},
+-      {"0 < p < 1"}, {0.3});
++      {"At least 0.000001, below 1"}, {0.3});
+     IF okI == 0 THEN RETURN 0; END;
+   ELSE
+     okI := INPUT({{stP,[0]}, {k_val,[0]}}, "Geometric: searches to 1st hit",
+       {"p (success):", "k (trial):"},
+-      {"0 < p < 1", "Trial of 1st success, 1 to 10,000"}, {0.3, 3});
++      {"At least 0.000001, below 1", "Trial of 1st success, 1 to 10,000"}, {0.3, 3});
+     IF okI == 0 THEN RETURN 0; END;
+     k_val := st_Int(k_val, "k");
+@@ -3075,5 +3203,4 @@
+   // k = 10000 that is too few (Gamma(20000, 1) at its mean: 0.5007,
+   // where 0.5009 is right)
+-  IF gaK > 5000 THEN MSGBOX("Error: k must be ≤ 5,000 here" + CHAR(10) + "(the incomplete gamma stops after 500 steps)"); RETURN 0; END;
+   IF gaT <= 0 THEN MSGBOX("Error: θ must be > 0"); RETURN 0; END;
+   RETURN st_AskAB(24, {gaK, gaT, 0}, x_val, aTl, aFull);
+@@ -3111,10 +3238,10 @@
+     okI := INPUT({{nbR,[0]}, {nbP,[0]}}, "Neg. binomial: stops, r arrests",
+       {"r (successes):", "p (success):"},
+-      {"Whole number, 1 to 1,000", "0 < p < 1"}, {3, 0.4});
++      {"Whole number, 1 to 1,000", "At least 0.001, below 1"}, {3, 0.4});
+     IF okI == 0 THEN RETURN 0; END;
+   ELSE
+     okI := INPUT({{nbR,[0]}, {nbP,[0]}, {k_val,[0]}}, "Neg. binomial: stops, r arrests",
+       {"r (successes):", "p (success):", "k (failures):"},
+-      {"Whole number, 1 to 1,000", "0 < p < 1", "Failures before success r, 0 to 10,000"},
++      {"Whole number, 1 to 1,000", "At least 0.001, below 1", "Failures before success r, 0 to 10,000"},
+       {3, 0.4, 4});
+     IF okI == 0 THEN RETURN 0; END;
+@@ -3205,5 +3332,5 @@
+ st_show_help()
+ BEGIN
+-  st_HPage("StatDist help 1/4: Gallery, touch and keys", {"Probabilities for 27 distributions.",
++  st_HPage("StatDist help 1/5: Gallery, touch and keys", {"Probabilities for 27 distributions.",
+     "Gallery: tap a family (or arrows), then two menus:",
+     "choose the tail first, then fill in the form.",
+@@ -3216,5 +3343,5 @@
+     "+/- = zoom, 0 = redraw the plot to fit.",
+     "Esc = back to the menu."}, "any key or tap = next page");
+-  st_HPage("StatDist help 2/4: Soft keys, pages 1 and 2", {"Soft keys, page 1:",
++  st_HPage("StatDist help 2/5: Soft keys, pages 1 and 2", {"Soft keys, page 1:",
+     "P≤x, P>x = which tail is shaded.",
+     "a<X<b: tap a, then tap b; after that a drag moves the",
+@@ -3228,5 +3355,5 @@
+     "  binomial and Poisson), N(0,1) (behind t), or Refit (the",
+     "  others), Menu = back to the menu."}, "any key or tap = next page");
+-  st_HPage("StatDist help 3/4: Soft keys, page 3; Ent", {"More again = the third set of keys: Formula = the CAS",
++  st_HPage("StatDist help 3/5: Soft keys, page 3; Ent", {"More again = the third set of keys: Formula = the CAS",
+     "  works out E[X], E[X²], Var (and F(x) for Exponential,",
+     "  Weibull, Pareto; an exact P for discrete), each checked",
+@@ -3236,5 +3363,5 @@
+     "Ent = options: numbers page, Formula page, CDF,",
+     "  normal approx., N(0,1) behind t."}, "any key or tap = next page");
+-  st_HPage("StatDist help 4/4: The Formula page; colors", {
++  st_HPage("StatDist help 4/5: The Formula page; colors", {
+     "THE FORMULA PAGE (the CAS)",
+     "exact (CAS) = the CAS's answers,",
+@@ -3249,5 +3376,18 @@
+     "  magenta = P and the CDF.",
+     "",
+-    "R. Metcalf, UT Arlington CRCJ 3340"}, "any key or tap = back");
++    "R. Metcalf, UT Arlington CRCJ 3340"}, "any key or tap = next page");
++  st_HPage("StatDist help 5/5: Limits and rounding", {
++    "LIMITS: x, a, b, k up to 10,000; scales, rates, df",
++    "  and counts up to 1,000 (sizes for class problems).",
++    "  Shapes: where the formulas hold (see the forms).",
++    "ROUNDING: the program uses every digit; P is shown",
++    "  to 6 decimals, a density above 1 to 6 figures.",
++    "  < 0.000001, > 0.999999: too near 0 or 1 for that.",
++    "THE PLOT runs from 0.1% to 99.9% of the curve, less",
++    "  for a long tail; 'beyond' says what is left off.",
++    "  P counts all of it.",
++    "NORMAL APPROXIMATION: good from np and n(1-p) of",
++    "  10, or λ of 10 (a rule of thumb). It takes half a",
++    "  bar more at each end (continuity correction)."}, "any key or tap = back");
+ END;
+ 
+@@ -3294,7 +3434,6 @@
+ END;
+ 
+-// F(v): from the cache while a finger drags (the finger always sits on
+-// a cached column, so the value is exact), and for a discrete k on the
+-// plot; otherwise straight from st_cdf.
++// F(v): from the cache for a discrete k on the plot; otherwise straight
++// from st_cdf (beta ver03: under a finger too, for the x on the screen).
+ st_CdfAt(cfV)
+ BEGIN
+@@ -3303,11 +3442,9 @@
+     RETURN st_cdf(stId, stPar, cfV);
+   END;
+-  IF stDrg == 1 AND stCF == 1 AND cfV >= stLo AND cfV <= stHi THEN RETURN stCd(st_Col(cfV)); END;
+   RETURN st_cdf(stId, stPar, cfV);
+ END;
+ 
+ // P(X > v), the right tail, the same way (v2.7e): from the stSv cache
+-// while a finger drags and for a discrete k on the plot; otherwise
+-// straight from st_sf -- never as 1 - F(v), which loses the digits of a
++// for a discrete k on the plot; otherwise straight from st_sf -- never as 1 - F(v), which loses the digits of a
+ // far right tail on the Prime's 12-digit reals.
+ st_SfAt(sfV)
+@@ -3317,5 +3454,4 @@
+     RETURN st_sf(stId, stPar, sfV);
+   END;
+-  IF stDrg == 1 AND stCF == 1 AND sfV >= stLo AND sfV <= stHi THEN RETURN stSv(st_Col(sfV)); END;
+   RETURN st_sf(stId, stPar, sfV);
+ END;
+@@ -3328,5 +3464,4 @@
+     RETURN st_pdf(stId, stPar, pfV);
+   END;
+-  IF stDrg == 1 AND pfV >= stLo AND pfV <= stHi THEN RETURN stPd(st_Col(pfV)); END;
+   RETURN st_pdf(stId, stPar, pfV);
+ END;
+@@ -3359,16 +3494,38 @@
+ BEGIN
+   LOCAL csS;
+-  IF ROUND(csV, 6) < 1 THEN RETURN st_fmtp(csV, 6); END;
+   csS := st_Sup(stId, stPar);
++  IF csV < 0.000001 THEN RETURN IFTE(csX + stDisc <= csS(1), "0.000000", "< 0.000001"); END;
++  IF ROUND(csV, 6) < 1 THEN RETURN st_fmtp(csV, 6); END;
+   IF csX < csS(2) THEN RETURN "> 0.999999"; END;
+   RETURN st_fmtp(csV, 6);
+ END;
+ 
+-// The probability asked for (st_Prob), the same way.
++// The density at dnX as text: "infinite" at an edge where it is, and never
++// 0.0000 inside the support, where it is only too small to show.
++st_DnS(dnV, dnX, dnD)
++BEGIN
++  LOCAL dnS;
++  IF st_Edge(stId, stPar, dnX) < 0 THEN RETURN " is infinite"; END;
++  dnS := st_Sup(stId, stPar);
++  IF dnV == 0 AND dnX + stDisc > dnS(1) AND dnX - stDisc < dnS(2) THEN RETURN " < " + STRING(10^(-dnD), 2, dnD); END;
++  // six figures from 1 up: the logarithms behind a density leave the last
++  // of the calculator's 12 digits uncertain
++  IF dnV >= 1 AND dnV < 1000000000000 THEN dnD := MAX(0, MIN(dnD, 5 - FLOOR(LOG(dnV)))); END;
++  RETURN st_Eq(st_Cm(st_fmtp(dnV, dnD)));
++END;
++
++// The probability asked for (st_Prob), the same way; at the bottom
++// "< 0.000001", and 0.000000 only for an x that leaves nothing to add up.
+ st_PrS(ppV)
+ BEGIN
+   LOCAL ppS, ppO;
+-  IF ROUND(ppV, 6) < 1 THEN RETURN st_fmtp(ppV, 6); END;
+   ppS := st_Sup(stId, stPar);
++  IF ppV < 0.000001 THEN
++    ppO := stXv + stDisc <= ppS(1);                        // P(X <= x)
++    IF stTl == 2 THEN ppO := stXv >= ppS(2); END;          // P(X > x)
++    IF stTl == 3 THEN ppO := stBv + stDisc <= ppS(1) OR stAv - stDisc >= ppS(2) OR stAv > stBv OR (stDisc == 0 AND stAv == stBv); END;
++    RETURN IFTE(ppO, "0.000000", "< 0.000001");
++  END;
++  IF ROUND(ppV, 6) < 1 THEN RETURN st_fmtp(ppV, 6); END;
+   ppO := stXv >= ppS(2);                                   // P(X <= x)
+   IF stTl == 2 THEN ppO := stXv + stDisc <= ppS(1); END;   // P(X > x)
+@@ -3402,4 +3559,17 @@
+ END;
+ 
++// ---- beta ver03: how many decimals of an sd or a variance are right ----
++// The Weibull, Burr and Frechet variance is E[X^2] - mean^2.  When the curve
++// is narrow beside its mean the two are nearly equal and the first digits
++// cancel (Burr 100, 100, 1000: 147.1242 for 147.1212); what is left is shown.
++st_VDg(vdV)
++BEGIN
++  LOCAL vdM;
++  IF (stId <> 4 AND stId <> 10 AND stId <> 20) OR vdV < 1 OR vdV >= 1000000000000 THEN RETURN 12; END;
++  vdM := stMu - IFTE(stId == 20, stPar(3), 0);
++  vdM := MAX(4, MIN(7, 8 + FLOOR(LOG(stVr/vdM^2))));
++  RETURN MAX(0, vdM - 1 - FLOOR(LOG(vdV)));
++END;
++
+ // Keep a discrete x, a, b inside the support (after an Edit).
+ st_Clamp()
+@@ -3724,5 +3894,5 @@
+   TEXTOUT_P(st_Cm(st_ParStr(stId, stPar)), G1, 6, 155, 1, #000000h, 308);
+   // line 2: mean and sd, green like the dotted mean line
+-  IF TYPE(stVr) == 0 THEN pnSd := st_Cm(st_fmtx(MAX(0, stVr)^0.5)); ELSE pnSd := "undef"; END;
++  IF TYPE(stVr) == 0 THEN pnSd := MAX(0, stVr)^0.5; pnSd := st_Cm(st_fmtx(ROUND(pnSd, st_VDg(pnSd)))); ELSE pnSd := "undef"; END;
+   // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+   TEXTOUT_P("mean" + st_Eq(st_Cm(st_fmtx(stMu))) + ", sd" + st_Cm(st_Eq(pnSd)), G1, 6, 167, 1, stGRN, 308);
+@@ -3732,16 +3902,16 @@
+     IF stTl == 3 THEN
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-      pnS := "P(X = " + st_Cm(st_fmtx(stAv)) + ")" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stAv), 4))) + ", P(X = " + st_Cm(st_fmtx(stBv)) + ")" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stBv), 4)));
++      pnS := "P(X = " + st_Cm(st_fmtx(stAv)) + ")" + st_DnS(st_PdfAt(stAv), stAv, 4) + ", P(X = " + st_Cm(st_fmtx(stBv)) + ")" + st_DnS(st_PdfAt(stBv), stBv, 4);
+     ELSE
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-      pnS := "P(X = " + st_Cm(st_fmtx(stXv)) + ")" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stXv), 6))) + ": the red bar";
++      pnS := "P(X = " + st_Cm(st_fmtx(stXv)) + ")" + st_DnS(st_PdfAt(stXv), stXv, 6) + IFTE(stXv >= stLo AND stXv <= stHi, ": the red bar", ": off the plot");
+     END;
+   ELSE
+     IF stTl == 3 THEN
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-      pnS := "f(a)" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stAv), 4))) + ", f(b)" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stBv), 4))) + ": densities";
++      pnS := "f(a)" + st_DnS(st_PdfAt(stAv), stAv, 4) + ", f(b)" + st_DnS(st_PdfAt(stBv), stBv, 4) + ": densities";
+     ELSE
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-      pnS := "f(x)" + st_Eq(st_Cm(st_fmtp(st_PdfAt(stXv), 4))) + ": a density, not a probability";
++      pnS := "f(x)" + st_DnS(st_PdfAt(stXv), stXv, 4) + ": a density, not a probability";
+     END;
+   END;
+@@ -3770,9 +3940,10 @@
+     END;
+   END;
+-  TEXTOUT_P(st_Cm(pnS), G1, 6, 191, 2, stMAG, 308);
++  IF DIM(pnS) > 38 THEN TEXTOUT_P(st_Cm(pnS), G1, 6, 192, 1, stMAG, 308); ELSE TEXTOUT_P(st_Cm(pnS), G1, 6, 191, 2, stMAG, 308); END;
+   // returned to Home on exit; beta ver02: with the distribution, and with
+   // its parameters when the box of the Program Catalog (5 lines) holds them
+   stLast := st_Name(stId) + ", " + st_ParStr(stId, stPar) + ": " + pnS;
+-  IF DIM(stLast) > 68 THEN stLast := st_Name(stId) + ": " + pnS; END;
++  IF DIM(stLast) > 60 THEN stLast := st_Name(stId) + ": " + pnS; END;
++  IF DIM(stLast) > 60 THEN stLast := st_Name(stId) + ": P" + st_Eq(st_PrS(pnP)); END;
+   // line 5: one note, the most useful one
+   pnN := ""; pnC := stFOOT;
+@@ -3788,4 +3959,5 @@
+     IF stTl == 3 THEN pnA := NORMALD_CDF(stMu, pnZ, stBv + 0.5) - NORMALD_CDF(stMu, pnZ, stAv - 0.5); END;
+     // the rule of thumb: np and n(1-p) at least 10; lambda at least 10
++    pnA := IFTE(pnA >= 0.99995, "> 0.9999", IFTE(pnA < 0.0001, "< 0.0001", st_fmtp(pnA, 4)));   // beta ver03: a normal area is never 0 or 1
+     pnPoor := 0;
+     IF stId == 15 AND (stPar(1)*stPar(2) < 10 OR stPar(1)*(1 - stPar(2)) < 10) THEN pnPoor := 1; END;
+@@ -3795,9 +3967,9 @@
+       // v2.7e: 46 characters, not 58 -- the old line ran past the
+       // screen's edge at font 1 (B2); " = " through st_Eq as below
+-      pnN := "approx." + st_Eq(st_Cm(st_fmtp(pnA, 4))) + ": poor here, " + pnX;
++      pnN := "approx." + st_Eq(pnA) + ": poor here, " + pnX;
+       pnC := stRED;
+     ELSE
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-      pnN := "normal approx." + st_Eq(st_Cm(st_fmtp(pnA, 4))) + " (continuity corr.)";
++      pnN := "normal approx." + st_Eq(pnA) + " (continuity corr.)";
+       pnC := stMAG;
+     END;
+@@ -3849,5 +4021,5 @@
+       // right edge allows 3 px over the estimate: "3000" at x = 298, as
+       // every version has drawn it
+-      dwX := dwPx - 3*DIM(dwS);
++      dwX := MIN(dwPx - 3*DIM(dwS), 320 - 6*DIM(dwS));   // beta ver03: the last label is kept whole on the screen
+       IF dwX >= dwR + 3 AND dwX + st_LWd(dwS) <= IFTE(INSTRING(dwS, ",") > 0, 320, 322) THEN   // v2.7i: a label with a comma keeps to the screen
+         TEXTOUT_P(st_Cm(dwS), G1, MAX(0, dwX), stPB + 4, 1, stGRY);
+@@ -4051,5 +4223,5 @@
+       spV := (CEILING(spV/stGs - 0.000001) - 1)*stGs;
+     END;
+-    spV := ROUND(spV, 10);
++    spV := ROUND(spV, MAX(10, MIN(12, 1 - FLOOR(LOG(stGs)))));   // beta ver03: 12 for a very narrow curve
+   END;
+   st_SetMark(spV);
+@@ -4087,5 +4259,5 @@
+ BEGIN
+   IF stDisc == 1 THEN RETURN snV; END;
+-  RETURN ROUND(ROUND(snV/stGs, 0)*stGs, 10);
++  RETURN ROUND(ROUND(snV/stGs, 0)*stGs, MAX(10, MIN(12, 1 - FLOOR(LOG(stGs)))));
+ END;
+ 
+@@ -4116,4 +4288,7 @@
+     IF dgPx <> dgLast THEN
+       dgV := st_Val(dgPx);
++      // beta ver03: rounded to one figure more than the grid, so that the x
++      // on the screen is the one that the numbers under it belong to
++      IF stDisc == 0 THEN dgV := ROUND(dgV, MAX(0, MIN(12, 1 - FLOOR(LOG(stGs))))); END;
+       st_SetMark(dgV);
+       // the first a<X<b tap places a AND b together (P = 0); the second
+@@ -4162,7 +4337,7 @@
+   nuM := st_fmtv(stMu, 4);
+   IF TYPE(stVr) == 0 THEN
+-    nuSd := st_Cm(st_fmtp(MAX(0, stVr)^0.5, 4));
++    nuSd := MAX(0, stVr)^0.5; nuSd := st_fmtv(nuSd, MIN(4, st_VDg(nuSd)));
+     // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+-    nuL := CONCAT(nuL, {"mean" + st_Eq(nuM) + ",  sd" + st_Eq(nuSd), "variance" + st_Eq(st_Cm(st_fmtp(stVr, 4)))});
++    nuL := CONCAT(nuL, {"mean" + st_Eq(nuM) + ",  sd" + st_Eq(nuSd), "variance" + st_Eq(st_fmtv(stVr, MIN(4, st_VDg(stVr))))});
+   ELSE
+     // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+@@ -4207,5 +4382,5 @@
+       // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
+       nuL := CONCAT(nuL, {"At x" + st_Eq(nuX) + ":",
+-        "  PDF: " + st_Cm(st_fmtp(st_pdf(stId, stPar, stXv), 6)) + " (a density)",
++        "  PDF" + st_DnS(st_pdf(stId, stPar, stXv), stXv, 6) + " (a density)",
+         "  CDF: " + st_Cm(st_CdS(nuF, stXv)), ""});
+       IF stTl == 1 THEN
+@@ -4730,7 +4905,8 @@
+   ddV := st_Prob();
+   IF ddBig THEN
+-    st_FmAdd("These numbers are too large for an exact sum", stGRY);
+-    st_FmAdd("here (n or k over 150-500).", stGRY);
+-    st_FmAdd("  the program's value: " + st_Cm(st_fmtp(ddV, 6)), stGRN);
++    st_FmAdd("These numbers are too large for an exact sum here. Limits:", stGRY);
++    st_FmAdd("Binomial n 200, Poisson k 150, Geometric k 500,", stGRY);
++    st_FmAdd("Negative binomial r and k 200.", stGRY);
++    st_FmAdd("  the program's value" + st_Eq(st_PrS(ddV)), stGRN);
+     RETURN 0;
+   END;

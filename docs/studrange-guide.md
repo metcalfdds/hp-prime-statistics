@@ -20,7 +20,7 @@ Run `StudRange()` from the Program Catalog. Install the `.txt` by pasting it int
 | Help / About | four pages: the formulas, why q and not t, the two engines, the plot's gestures |
 | Quit | returns a summary line to Home, e.g. `StudRange: q crit (k = 4, ν = 28) = 3.8612, p not computed, HSD = 1.3652 (engine: Python)`. It names the k and ν of the q crit it quotes, and says "not computed" for a value you never asked for |
 
-df = 0 means ν = ∞ (the plain range distribution) in the P-value, Critical value and plot forms; any other df is from 1 to 100,000 (beta 15i: at 100,000 q crit is the ∞ value to four decimals). In the HSD form, df below 1 means "work it out": k(m − 1).
+df = 0 means ν = ∞ (the plain range distribution) in the P-value, Critical value and plot forms; any other df is a whole number from 1 to 1,000. In the HSD form, df = 0 means "work it out": k(m − 1). The MSE is from 0.000001 to 1,000,000.
 
 **Degrees of freedom:** 1 and up when the Python engine answers; 3 and up with the PPL engine. If you ask for df 1 or 2 and Python does not answer, the program says *"df below 3 is not supported: using df = 3. (PPL engine: MicroPython did not answer)"* and carries on with df = 3.
 
@@ -119,7 +119,7 @@ F(q) = ∫ f_s(s) · P_k(q s) ds, s = √(χ²_ν/ν), P_k the CDF of the range 
 ## Accuracy (verify_StudRange.py, against SciPy)
 
 - **MicroPython engine:** critical values within 5×10⁻⁶ (relative) for k 2–20, df 1–20,000, α 0.1–0.001. Beta 15 adds two integration grids at the ends of the df range — s = eᵗ for df below 4, and a window 1 ± 12/√(2ν) for df 51–25,000 — because StudRangePy's grid was off there (df 1, α 0.01: q crit 1–14 % low; df 1,000 and up: no answer). Its own code is unchanged and still does df 4–50 and ∞.
-- **PPL engine:** within 0.008 of SciPy for df ≥ 3 (worst case k = 20, df = 3, α = 0.005), after two beta 15 fixes: a window for df above 100 (df 1,000 used to fail) and 48 inner intervals from k = 6.
+- **PPL engine (df ≥ 3):** p-values within 0.00001, with a finer grid above k = 10 since beta ver04. Critical values: within 0.1 % for k up to 10; above that the page warns, with the size: up to 0.2 %, up to 1 % for more than 40 means and α below 0.05, up to 8 % for α below 0.005.
 - **Plot cache:** CDF within 3×10⁻⁴, density within 0.6 % of the peak — curve level. The plot's q crit and p come from this cache by interpolation; the menu modes compute at full precision, and the plot stores nothing.
 - **H₀ simulation:** run on the PC with the same code: q > q crit 5.19 %, 5.17 %, 10.10 %, 1.00 % for α = 5 %, 5 %, 10 %, 1 % (10,000 replicates each); the family-wise rates matched P(Q > √2·t crit) within sampling error.
 
