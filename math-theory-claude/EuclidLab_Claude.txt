@@ -1,6 +1,17 @@
+#pragma mode( separator(.,;) integer(h32) )
 // EuclidLab_Claude -- Euclid's algorithm and the probability that two numbers are coprime
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.02, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   an opening page, a help page for every screen, and a sentence under each picture;
+//   the smallest pair that takes 1 step is 1 and 1 (the table said 2 and 1); the table
+//     now goes to 57 steps, for F(59) = 956,722,026,041 also has 12 digits;
+//   the About pages: only the last quotient of a Fibonacci pair is 2, not 1, and
+//     1,000,000 and 1 make a million small squares, not a giant one;
+//   the p-value is called a p-value, so that it is not taken for the proportion p;
+//   Random Pairs starts at 30 pairs, so that its test and interval hold;
+//   Every Pair takes a fifth of the time and Random Pairs two thirds, and Esc stops them;
+//   Cancel in a form keeps the numbers and the picture that were there.
 // Version 1.01, 21 Dec 2026, Roger D. Metcalf and Claude: the screens say "probability"
 //   and "proportion" where they said "chance" and "share" (Roger, 21 Dec 2026).
 // Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
@@ -35,7 +46,7 @@
 //
 // Input limits (demo values for students):
 //   Step Through Euclid: whole numbers 1 to 999,999,999,999 (12 digits,
-//   all the Prime holds exactly). Random pairs: 10 to 5,000 pairs a run,
+//   all the Prime holds exactly). Random pairs: 30 to 5,000 pairs a run,
 //   at most 10,000 in all with More; numbers up to 1,000,000,000.
 //   Every Pair up to N: N from 2 to 180.
 //
@@ -46,6 +57,11 @@
 //   EL_PiHat       the estimate of pi from that proportion, sqrt(6 / proportion)
 //   EL_StepCounts  how many random pairs took 1, 2, 3, ... steps
 //   EL_GridShare   the exact coprime proportion from the last Every Pair grid
+
+// the names of the soft keys now on the screen
+LOCAL elKeys:={"","","","","",""};
+// the random pairs of the run: the proportion after each pair, how many took 1, 2, 3, ... steps, and the counts
+LOCAL elRunL:={}, elStepC:={}, elTot:=0, elCop:=0;
 
 EXPORT EL_GCD:=21;
 EXPORT EL_Steps:=3;
@@ -101,12 +117,14 @@ BEGIN
   RETURN ELFmt(wholeP)+fracS;
 END;
 
-// ELPTxt: "p = 0.8412", "p < 0.0001" or "p > 0.9999".
+// ELPTxt: "p-value = 0.8412", "p-value < 0.0001" or "p-value > 0.9999". A p-value that
+// would round to 0.0500 gets two more decimals, so that it can be told from 0.05.
 ELPTxt(pVal)
 BEGIN
-  IF pVal<0.0001 THEN RETURN "p < 0.0001"; END;
-  IF pVal>0.9999 THEN RETURN "p > 0.9999"; END;
-  RETURN "p = "+ELFmtD(pVal,4);
+  IF pVal<0.0001 THEN RETURN "p-value < 0.0001"; END;
+  IF pVal>0.9999 THEN RETURN "p-value > 0.9999"; END;
+  IF ROUND(pVal,4)==0.05 THEN RETURN "p-value = "+ELFmtD(pVal,6); END;
+  RETURN "p-value = "+ELFmtD(pVal,4);
 END;
 
 // ELDigits: how many digits a positive whole number has.
@@ -121,13 +139,13 @@ BEGIN
   RETURN nd;
 END;
 
-// ELFibL: the Fibonacci numbers F(1) to F(57) as a list.
-// F(57) = 365,435,296,162 is the largest that fits in 12 digits.
+// ELFibL: the Fibonacci numbers F(1) to F(59) as a list.
+// F(59) = 956,722,026,041 is the largest that fits in 12 digits.
 ELFibL()
 BEGIN
   LOCAL fibL, kk;
   fibL:={1,1};
-  FOR kk FROM 3 TO 57 DO
+  FOR kk FROM 3 TO 59 DO
     fibL(kk):=fibL(kk-1)+fibL(kk-2);
   END;
   RETURN fibL;
@@ -141,46 +159,133 @@ BEGIN
   TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
 END;
 
-// ELBar: draws six touch keys along the bottom of the screen.
-// keyNames is a list of six strings; an empty string leaves a key blank.
+// ELBar: the six soft keys.  keyNames is a list of six names; an empty
+// name leaves a key blank.
 ELBar(keyNames)
 BEGIN
-  LOCAL kk, xLeft, padX, barTag;
-  barTag:=0.1020261218;
-  padX:=4+IP(barTag);
-  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
-  FOR kk FROM 1 TO 6 DO
-    xLeft:=(kk-1)*53;
-    IF keyNames(kk)<>"" THEN
-      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
-      TEXTOUT_P(keyNames(kk),xLeft+padX,224,1,RGB(0,0,0));
-    END;
-  END;
+  elKeys:=keyNames;
+  DRAWMENU(keyNames);
 END;
 
-// ELWait: waits for a tap or a key press.
-// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
-// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112).
+// ELWait: waits for a tap on a named soft key, or for a key that means
+// something: Esc, Enter, the arrows, minus, or plus.  Any other key or tap is
+// ignored, so a stray one changes nothing.  Returns 1 to 6 for the soft keys,
+// or 100 + key number (Esc 104, Enter 130, Up 102, Left 107, Right 108,
+// Down 112, minus 145, plus 150).
 ELWait()
 BEGIN
-  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  LOCAL kc, mseL, tapPt, slotN, got, held;
+  LOCAL stopAt;
+  // empty any key left over from a menu, a form or a long job (one second at most)
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+  // a finger already on the screen does not count until it has been lifted
+  held:=1;
   got:=0;
-  // first wait until any finger still on the screen is lifted
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   WHILE got==0 DO
     kc:=GETKEY;
-    IF kc>=0 THEN got:=100+kc; END;
+    IF kc>=0 THEN
+      IF POS({2,4,7,8,12,30,45,50},kc)>0 THEN got:=100+kc; END;
+    END;
     mseL:=MOUSE;
     tapPt:=mseL(1);
-    IF SIZE(tapPt)>0 THEN
-      tapX:=tapPt(1);
-      tapY:=tapPt(2);
-      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    IF SIZE(tapPt)==0 THEN
+      held:=0;
+    ELSE
+      IF held==0 AND SIZE(tapPt)>1 THEN
+        held:=1;
+        IF tapPt(2)>=218 THEN
+          slotN:=MAX(1,MIN(6,IP(tapPt(1)/53.3)+1));
+          IF elKeys(slotN)<>"" THEN got:=slotN; END;
+        END;
+      END;
     END;
   END;
   RETURN got;
+END;
+
+// ELHello: the opening page. It says what the Lab is for and what to do first.
+ELHello()
+BEGIN
+  LOCAL act;
+  ELTitle("EuclidLab: the Oldest Algorithm");
+  TEXTOUT_P("The gcd (greatest common divisor) of two whole numbers is",10,30,1,RGB(0,0,0));
+  TEXTOUT_P("the largest number that divides both: gcd(12, 18) = 6.",10,44,1,RGB(0,0,0));
+  TEXTOUT_P("Euclid's way to find it is about 2,300 years old: divide,",10,66,1,RGB(26,61,110));
+  TEXTOUT_P("keep the remainder, and repeat until it is 0.",10,80,1,RGB(26,61,110));
+  TEXTOUT_P("Two numbers with gcd 1 are called coprime.  Pick two",10,102,1,RGB(0,0,0));
+  TEXTOUT_P("numbers at random: the probability that they are coprime",10,116,1,RGB(0,0,0));
+  TEXTOUT_P("is 6/pi^2, about 0.61.  This Lab lets you see why pi is there.",10,130,1,RGB(0,0,0));
+  TEXTOUT_P("What to do: tap Start, then pick Step Through Euclid.",10,156,1,RGB(190,0,0));
+  TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
+  TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
+  TEXTOUT_P("EuclidLab version 1.02, December 2026",10,205,1,RGB(120,120,120));
+  ELBar({"","","","","","Start"});
+  act:=ELWait();
+END;
+
+// ELGuide: the help page of one screen, one tap away from it (the Help key).
+ELGuide(pgNo)
+BEGIN
+  LOCAL pagesL, oneP, kk, act;
+  pagesL:={
+   {"Step Through Euclid",
+    "What you see: the larger number a is divided by the smaller",
+    "number b. a = q x b + r: q is the quotient, r the remainder.",
+    "Then b is divided by r, and so on. The last divisor is the gcd.",
+    "",
+    "Steps: the divisions. Tap it again for the next page.",
+    "Squares: the same steps as a picture. A rectangle a by b is",
+    "cut into the largest squares that fit, then the rest again.",
+    "Facts: the gcd, the least common multiple (lcm), and the",
+    "numbers x and y with a(x) + b(y) = gcd (Bezout).",
+    "Lame's bound: there are never more steps than 5 times the",
+    "digits of b. New: other numbers, of up to 12 digits, the",
+    "most that the calculator holds exactly."},
+   {"Worst Case",
+    "What you see: for each number of steps k, the smallest pair",
+    "of numbers that needs so many. From 2 steps on they are",
+    "neighbors in the Fibonacci numbers 1, 1, 2, 3, 5, 8, 13, ...,",
+    "where each is the sum of the two before it.",
+    "",
+    "Table: Back and Next turn the page. 57 steps is the most",
+    "that numbers of 12 digits can take.",
+    "5 x d is Lame's bound: 5 times the digits of b.",
+    "Chart: each blue dot is one pair of the table. Across is",
+    "LOG(b), about how many digits b has. Up is the number of",
+    "steps. No dot is above the red line."},
+   {"Random Pairs",
+    "What you see: pairs of numbers drawn at random. The Lab",
+    "counts how many are coprime (gcd 1).",
+    "",
+    "Chart: the proportion so far. The gray lines hold 95% of",
+    "such proportions, at each number of pairs.",
+    "Test: is the proportion far from 6/pi^2 (H0)? A p-value",
+    "below 0.05 says so. The 95% interval is p-hat +/- 1.96 SE.",
+    "Steps: how many divisions the pairs took.",
+    "More: draw as many pairs again, up to 10,000.",
+    "At least 30 pairs, or the test and the interval would be",
+    "rough. For other numbers: Menu, then this screen again."},
+   {"Every Pair up to N",
+    "What you see: a square of N rows and N columns. The cell in",
+    "row i and column j is dark when i and j are coprime, which",
+    "means that no prime number divides both.",
+    "",
+    "Look for the pale lines: row 30 is pale at every multiple",
+    "of 2, of 3 and of 5, because 30 = 2 x 3 x 5.",
+    "",
+    "This is a count of all pairs, not a sample, so there is no",
+    "interval and no test. As N grows, the proportion gets close",
+    "to 6/pi^2 = 0.6079.",
+    "New: another N, up to 180, the most dots that fit."}
+  };
+  oneP:=pagesL(pgNo);
+  ELTitle("Help: "+oneP(1));
+  FOR kk FROM 2 TO SIZE(oneP) DO
+    TEXTOUT_P(oneP(kk),6,24+(kk-2)*16,1,RGB(0,0,0));
+  END;
+  ELBar({"","","","","","Back"});
+  act:=ELWait();
 END;
 
 // ELColor: one of six colors for the squares picture, by step number.
@@ -198,24 +303,36 @@ END;
 // is 0. The last nonzero remainder is the greatest common divisor.
 ELEuclid()
 BEGIN
-  LOCAL numA, numB, okIn, swapped, aL, qL, bL, rL;
+  LOCAL numA, numB, okIn, swapped, aL, qL;
+  LOCAL bL, rL;
   LOCAL nS, wa, wb, rr, qq;
-  LOCAL gVal, x0, x1, y0, y1, tmp, viewNo, act;
+  LOCAL gVal, x0, x1, y0, y1, tmp;
+  LOCAL viewNo, act;
   LOCAL pgNo, nPg, kk, rowY;
-  LOCAL lineTxt, headTxt, fibL, nDig, lcmV, lcmTxt, sc, px0;
+  LOCAL headTxt, fibL, nDig, lcmV, lcmTxt, sc;
+  LOCAL px0;
   LOCAL py0;
-  LOCAL longS, shortS, horiz, side, jj, colr, tooSmall, wRem;
+  LOCAL longS, shortS, horiz, side, jj, colr;
+  LOCAL tooSmall, wRem;
   LOCAL hRem;
-  LOCAL eqTxt, bzTxt, perPg, firstK, lastK;
-  numA:=1071; numB:=462;
-  act:=5;
-  WHILE act==5 DO
-    okIn:=INPUT({numA,numB},"Step Through Euclid",{"a: ","b: "},{"A whole number, 1 to 999,999,999,999","A whole number, 1 to 999,999,999,999"},{1071,462});
-    IF okIn==0 THEN RETURN 0; END;
-    IF numA<>IP(numA) OR numB<>IP(numB) OR numA<1 OR numB<1 OR numA>999999999999 OR numB>999999999999 THEN
-      MSGBOX("Use two whole numbers from 1 to 999,999,999,999.");
-      RETURN 0;
-    END;
+  LOCAL eqTxt, bzTxt, perPg, firstK, lastK, newA;
+  LOCAL newB;
+  numA:=0; numB:=0;
+  newA:=1071; newB:=462;
+  act:=4;
+  WHILE act==4 DO
+    REPEAT
+      okIn:=INPUT({{newA,[0]},{newB,[0]}},"Step Through Euclid",{"a = ","b = "},{"A whole number, 1 to 999,999,999,999","A whole number, 1 to 999,999,999,999"},{1071,462});
+      IF okIn==0 AND numA==0 THEN RETURN 0; END;
+      IF okIn<>0 THEN
+        IF newA<>IP(newA) OR newB<>IP(newB) OR newA<1 OR newB<1 OR newA>999999999999 OR newB>999999999999 THEN
+          okIn:=2;
+          MSGBOX("Use two whole numbers from 1 to 999,999,999,999.");
+        END;
+      END;
+    UNTIL okIn<2;
+    IF okIn==0 THEN newA:=numA; newB:=numB; END;   // cancelled: the pair that was there
+    numA:=newA; numB:=newB;
     swapped:=0;
     IF numA<numB THEN tmp:=numA; numA:=numB; numB:=tmp; swapped:=1; END;
 
@@ -245,9 +362,10 @@ BEGIN
     perPg:=11;
     nPg:=IP((nS-1)/perPg)+1;
     pgNo:=1; viewNo:=1; act:=0;
-    WHILE act<>5 AND act<>6 DO
+    WHILE act<>4 AND act<>6 DO
       ELTitle("Step Through Euclid");
       headTxt:="gcd("+ELFmt(numA)+", "+ELFmt(numB)+") = "+ELFmt(gVal)+" in "+ELFmt(nS);
+      IF DIM(headTxt)>50 THEN headTxt:="gcd(a, b) = "+ELFmt(gVal)+" in "+ELFmt(nS); END;
       IF nS==1 THEN headTxt:=headTxt+" step"; ELSE headTxt:=headTxt+" steps"; END;
       TEXTOUT_P(headTxt,4,20,1,RGB(0,0,0));
 
@@ -275,14 +393,14 @@ BEGIN
         IF pgNo==nPg THEN
           TEXTOUT_P("Remainder 0: the gcd is the last divisor, "+ELFmt(gVal)+".",4,206,1,RGB(190,0,0));
         ELSE
-          TEXTOUT_P("Page "+ELFmt(pgNo)+" of "+ELFmt(nPg)+". More shows the next page.",4,206,1,RGB(110,110,110));
+          TEXTOUT_P("Page "+ELFmt(pgNo)+" of "+ELFmt(nPg)+". Tap Steps for the next page.",4,206,1,RGB(110,110,110));
         END;
       END;
 
       IF viewNo==2 THEN
         // Squares: cut the numA by numB rectangle into the largest
         // squares that fit. Step k makes qL(k) squares of side bL(k).
-        sc:=MIN(300/numA,166/numB);
+        sc:=MIN(300/numA,156/numB);
         px0:=10; py0:=34;
         longS:=numA; shortS:=numB; horiz:=1;
         RECT_P(10,34,10+IP(numA*sc),34+IP(numB*sc),RGB(0,0,0),RGB(255,255,255));
@@ -314,7 +432,7 @@ BEGIN
             END;
           END;
         END;
-        TEXTOUT_P("One color for each step. The smallest squares are",4,196,1,RGB(60,60,60));
+        TEXTOUT_P("One color for each step. The smallest squares are",4,195,1,RGB(60,60,60));
         IF tooSmall==1 THEN
           TEXTOUT_P(ELFmt(gVal)+" by "+ELFmt(gVal)+", the gcd (too small to draw here).",4,207,1,RGB(60,60,60));
         ELSE
@@ -333,10 +451,14 @@ BEGIN
         END;
         TEXTOUT_P("In lowest terms, a/b = "+ELFmt(numA/gVal)+"/"+ELFmt(numB/gVal),4,80,1,RGB(0,0,0));
         TEXTOUT_P("Division steps: "+ELFmt(nS),4,98,1,RGB(0,0,0));
-        TEXTOUT_P("Lame's bound: at most 5 x "+ELFmt(nDig)+" digits of b = "+ELFmt(5*nDig)+" steps",4,112,1,RGB(0,0,0));
-        IF nS<=55 THEN
-          TEXTOUT_P("Smallest pair needing "+ELFmt(nS)+" steps: "+ELFmt(fibL(nS+2))+" and "+ELFmt(fibL(nS+1)),4,126,1,RGB(0,0,0));
-          TEXTOUT_P("(Fibonacci numbers: they are the worst case.)",4,137,1,RGB(110,110,110));
+        TEXTOUT_P("Lame's bound: at most 5 x (digits of b) = 5 x "+ELFmt(nDig)+" = "+ELFmt(5*nDig)+" steps",4,112,1,RGB(0,0,0));
+        IF nS<=57 THEN
+          IF nS==1 THEN
+            TEXTOUT_P("Smallest pair needing 1 step: 1 and 1",4,126,1,RGB(0,0,0));
+          ELSE
+            TEXTOUT_P("Smallest pair needing "+ELFmt(nS)+" steps (Fibonacci numbers):",4,126,1,RGB(0,0,0));
+            TEXTOUT_P(ELFmt(fibL(nS+2))+" and "+ELFmt(fibL(nS+1)),14,138,1,RGB(0,0,0));
+          END;
         END;
         TEXTOUT_P("Bezout numbers: x = "+ELFmt(x0)+", y = "+ELFmt(y0)+", so",4,155,1,RGB(0,0,0));
         bzTxt:=ELFmt(numA)+"("+ELFmt(x0)+") + "+ELFmt(numB)+"("+ELFmt(y0)+") = "+ELFmt(gVal);
@@ -350,62 +472,64 @@ BEGIN
         TEXTOUT_P("Working the steps backward gives x and y.",4,183,1,RGB(110,110,110));
       END;
 
-      ELBar({"Steps","Squares","Facts","More","New","Exit"});
+      ELBar({"Steps","Squares","Facts","New","Help","Menu"});
       act:=ELWait();
       IF act==104 THEN act:=6; END;
-      IF act>=1 AND act<=3 THEN viewNo:=act; END;
-      IF act==4 OR act==108 THEN
-        viewNo:=1;
+      IF act==5 THEN ELGuide(1); END;
+      IF (act==1 OR act==108) AND viewNo==1 THEN
         pgNo:=pgNo+1;
         IF pgNo>nPg THEN pgNo:=1; END;
       END;
+      IF act>=1 AND act<=3 THEN viewNo:=act; END;
       IF act==107 AND viewNo==1 AND pgNo>1 THEN pgNo:=pgNo-1; END;
     END;
-    // act is 5 (New: ask again) or 6 (Exit)
+    // act is 4 (New: ask again) or 6 (Menu)
   END;
   RETURN gVal;
 END;
 
 // ---------------------------------------------------------------
 // Screen 2: Worst Case: Fibonacci Pairs.
-// The smallest pair that needs k division steps is F(k+2) and F(k+1),
-// two consecutive Fibonacci numbers: every quotient is 1, so the
-// numbers shrink as slowly as possible. Lame (1844) proved the steps
+// From k = 2 on, the smallest pair that needs k division steps is F(k+2) and
+// F(k+1), two consecutive Fibonacci numbers: every quotient is 1 but the last,
+// which is 2, so the numbers shrink as slowly as possible. (1 and 1 need 1 step.) Lame (1844) proved the steps
 // never exceed 5 times the number of digits of the smaller number.
 ELWorst()
 BEGIN
-  LOCAL fibL, viewNo, act, pgNo, nPg, perPg, kk, rowY;
+  LOCAL fibL, viewNo, act, pgNo, nPg, perPg;
+  LOCAL kk, rowY;
   LOCAL firstK, lastK;
-  LOCAL nDig, xa, ya, xPrev, yPrev, dd;
+  LOCAL nDig, xa, ya, xPrev, dd;
   fibL:=ELFibL();
-  perPg:=11; nPg:=5;
+  perPg:=11; nPg:=6;
   pgNo:=1; viewNo:=1; act:=0;
   WHILE act<>6 DO
     ELTitle("Worst Case: Fibonacci Pairs");
     IF viewNo==1 THEN
-      TEXTOUT_P("The smallest pair (a, b) needing k steps:",4,20,1,RGB(0,0,0));
-      TEXTOUT_P("Steps",4,34,1,RGB(26,61,110));
-      TEXTOUT_P("a = F(k+2)",40,34,1,RGB(26,61,110));
-      TEXTOUT_P("b = F(k+1)",134,34,1,RGB(26,61,110));
-      TEXTOUT_P("Digits",230,34,1,RGB(26,61,110));
-      TEXTOUT_P("5 x d",276,34,1,RGB(190,0,0));
+      TEXTOUT_P("The smallest pair (a, b) that needs k steps:",4,20,1,RGB(0,0,0));
+      TEXTOUT_P("k",12,34,1,RGB(26,61,110));
+      TEXTOUT_P("a",40,34,1,RGB(26,61,110));
+      TEXTOUT_P("b",134,34,1,RGB(26,61,110));
+      TEXTOUT_P("d, digits of b",214,34,1,RGB(26,61,110));
+      TEXTOUT_P("5 x d",286,34,1,RGB(190,0,0));
       firstK:=(pgNo-1)*perPg+1;
-      lastK:=pgNo*perPg;
+      lastK:=MIN(57,pgNo*perPg);
       FOR kk FROM firstK TO lastK DO
         rowY:=48+(kk-firstK)*14;
         nDig:=ELDigits(fibL(kk+1));
         TEXTOUT_P(ELFmt(kk),12,rowY,1,RGB(0,0,0));
-        TEXTOUT_P(ELFmt(fibL(kk+2)),40,rowY,1,RGB(0,0,0));
+        TEXTOUT_P(IFTE(kk==1,"1",ELFmt(fibL(kk+2))),40,rowY,1,RGB(0,0,0));
         TEXTOUT_P(ELFmt(fibL(kk+1)),134,rowY,1,RGB(0,50,150));
         TEXTOUT_P(ELFmt(nDig),242,rowY,1,RGB(0,0,0));
-        TEXTOUT_P(ELFmt(5*nDig),284,rowY,1,RGB(190,0,0));
+        TEXTOUT_P(ELFmt(5*nDig),290,rowY,1,RGB(190,0,0));
       END;
-      TEXTOUT_P("Page "+ELFmt(pgNo)+" of 5. Steps never pass 5 x d (Lame).",4,206,1,RGB(110,110,110));
+      TEXTOUT_P("Page "+ELFmt(pgNo)+" of 6. The steps k never pass 5 x d (Lame, 1844).",4,206,1,RGB(110,110,110));
     END;
     IF viewNo==2 THEN
       // Chart: x = digits of b (as LOG(b), 0 to 12), y = steps (0 to 60)
-      TEXTOUT_P("Blue: Fibonacci pairs   Red: Lame's bound, 5 x digits",4,20,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: the pairs of the table.  Red: Lame's bound, 5 x digits.",4,20,1,RGB(60,60,60));
       RECT_P(30,36,312,196,RGB(160,160,160),RGB(248,248,248));
+      TEXTOUT_P("No dot is above the red line: the steps never pass it.",70,180,1,RGB(26,61,110));
       FOR dd FROM 1 TO 6 DO
         ya:=IP(196-dd*10*160/60);
         LINE_P(30,ya,312,ya,RGB(220,220,220));
@@ -413,7 +537,7 @@ BEGIN
       END;
       FOR dd FROM 0 TO 12 DO
         xa:=IP(30+dd*282/12);
-        IF (dd MOD 2)==0 THEN TEXTOUT_P(ELFmt(dd),xa-3,199,1,RGB(110,110,110)); END;
+        IF (dd MOD 2)==0 THEN TEXTOUT_P(ELFmt(dd),xa-IFTE(dd>9,8,3),199,1,RGB(110,110,110)); END;
       END;
       // Lame's bound as a staircase: 5 x (digits) over each power of 10
       FOR dd FROM 0 TO 11 DO
@@ -423,21 +547,51 @@ BEGIN
         LINE_P(xa,ya,xPrev,ya,RGB(200,0,0));
         IF dd<11 THEN LINE_P(xPrev,ya,xPrev,IP(196-5*(dd+2)*160/60),RGB(200,0,0)); END;
       END;
-      FOR kk FROM 1 TO 55 DO
+      FOR kk FROM 1 TO 57 DO
         xa:=IP(30+LOG(fibL(kk+1))*282/12);
         ya:=IP(196-kk*160/60);
         RECT_P(xa-1,ya-1,xa+1,ya+1,RGB(0,50,150),RGB(0,50,150));
       END;
       TEXTOUT_P("Up: steps.  Across: LOG(b), about the digits of b.",4,209,1,RGB(110,110,110));
     END;
-    ELBar({"Table","Chart","Back","Next","","Exit"});
+    ELBar({"Table","Chart","Back","Next","Help","Menu"});
     act:=ELWait();
     IF act==104 THEN act:=6; END;
+    IF act==5 THEN ELGuide(2); END;
     IF act==1 OR act==2 THEN viewNo:=act; END;
     IF (act==3 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; viewNo:=1; END;
     IF (act==4 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; viewNo:=1; END;
   END;
   RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// ELDraw: draws nAdd more random pairs from 1 to maxM, and adds them to elRunL,
+// elStepC, elTot and elCop. Esc stops it once there are 30 pairs.
+ELDraw(nAdd, maxM)
+BEGIN
+  LOCAL kk, wa, wb, tmp, ns;
+  FOR kk FROM 1 TO nAdd DO
+    wa:=RANDINT(1,maxM);
+    wb:=RANDINT(1,maxM);
+    IF wa<wb THEN tmp:=wa; wa:=wb; wb:=tmp; END;
+    ns:=0;
+    // two divisions a turn
+    REPEAT
+      wa:=wa MOD wb;
+      IF wa==0 THEN
+        ns:=ns+1; wa:=wb; wb:=0;
+      ELSE
+        wb:=wb MOD wa; ns:=ns+2;
+      END;
+    UNTIL wb==0;
+    elTot:=elTot+1;
+    IF wa==1 THEN elCop:=elCop+1; END;
+    elRunL(elTot):=elCop/elTot;
+    elStepC(ns):=elStepC(ns)+1;
+    IF (kk MOD 50)==0 AND elTot>=30 THEN IF GETKEY==4 THEN RETURN 0; END; END;
+  END;
+  RETURN 1;
 END;
 
 // ---------------------------------------------------------------
@@ -448,245 +602,263 @@ END;
 // sqrt(6 / proportion) estimates pi.
 ELRandom()
 BEGIN
-  LOCAL nPairs, maxM, okIn, nTot, nCop, runL, stepC, sumS;
+  LOCAL nPairs, maxM, okIn, nTot, nCop, runL;
+  LOCAL stepC, sumS;
   LOCAL sumS2, maxS;
-  LOCAL kk, wa, wb, rr, tmp, ns, viewNo, act;
+  LOCAL kk, viewNo, act;
   LOCAL pHat, seP, loP, hiP;
-  LOCAL piHat, piLo, piHi, zVal, pVal, p0, piV, se0;
+  LOCAL piHat, piLo, piHi, zVal, pVal, p0;
+  LOCAL piV, se0;
   LOCAL xa, ya, xPrev, yPrev;
-  LOCAL idx, cc, wPlot, yLo, yHi, band, meanS, sdS;
-  LOCAL topC, bw, nAdd, goNew;
-  LOCAL decTxt, nDig, ySc, gg;
+  LOCAL idx, cc, wPlot, yLo, yHi, band;
+  LOCAL meanS, sdS;
+  LOCAL topC, bw, nAdd;
+  LOCAL decTxt, nDig, ySc;
   p0:=0.607927101854;
   piV:=3.14159265359;
   nPairs:=1000; maxM:=1000000;
-  goNew:=1;
   act:=0;
-  WHILE goNew==1 DO
-    goNew:=0;
-    okIn:=INPUT({nPairs,maxM},"Random Pairs: Coprime?",{"Pairs: ","Largest: "},{"How many pairs, 10 to 5,000","Numbers drawn from 1 to this, 10 to 1,000,000,000"},{1000,1000000});
+  REPEAT
+    okIn:=INPUT({{nPairs,[0]},{maxM,[0]}},"Random Pairs: Coprime?",{"Pairs: ","Largest: "},{"How many pairs, 30 to 5,000","Numbers are drawn from 1 to this, 10 to 1,000,000,000"},{1000,1000000});
     IF okIn==0 THEN RETURN 0; END;
-    IF nPairs<>IP(nPairs) OR maxM<>IP(maxM) OR nPairs<10 OR nPairs>5000 OR maxM<10 OR maxM>1000000000 THEN
-      MSGBOX("Use 10 to 5,000 pairs and a largest number from 10 to 1,000,000,000.");
-      RETURN 0;
+    IF nPairs<>IP(nPairs) OR maxM<>IP(maxM) OR nPairs<30 OR nPairs>5000 OR maxM<10 OR maxM>1000000000 THEN
+      okIn:=2;
+      MSGBOX("Use 30 to 5,000 pairs, and a largest number from 10 to 1,000,000,000. Both must be whole numbers.");
     END;
-    nTot:=0; nCop:=0; runL:={};
-    stepC:=MAKELIST(0,kk,1,60,1);
-    sumS:=0; sumS2:=0; maxS:=0;
-    nAdd:=nPairs;
-    act:=0;
-    WHILE act<>5 AND act<>6 DO
-      IF nAdd>0 THEN
-        ELTitle("Random Pairs: Coprime?");
-        TEXTOUT_P("Working: drawing "+ELFmt(nAdd)+" random pairs...",8,110,2,RGB(0,0,0));
-        FOR kk FROM 1 TO nAdd DO
-          wa:=RANDINT(1,maxM);
-          wb:=RANDINT(1,maxM);
-          IF wa<wb THEN tmp:=wa; wa:=wb; wb:=tmp; END;
-          ns:=0;
-          WHILE wb>0 DO
-            rr:=wa MOD wb;
-            wa:=wb; wb:=rr;
-            ns:=ns+1;
-          END;
-          nTot:=nTot+1;
-          IF wa==1 THEN nCop:=nCop+1; END;
-          runL(nTot):=nCop/nTot;
-          stepC(ns):=stepC(ns)+1;
-          sumS:=sumS+ns; sumS2:=sumS2+ns*ns;
-          IF ns>maxS THEN maxS:=ns; END;
-        END;
-        nAdd:=0;
-        // the numbers for every view
-        pHat:=nCop/nTot;
-        seP:=SQRT(pHat*(1-pHat)/nTot);
-        loP:=MAX(0,pHat-1.96*seP);
-        hiP:=MIN(1,pHat+1.96*seP);
-        IF pHat>0 THEN piHat:=SQRT(6/pHat); ELSE piHat:=0; END;
-        IF hiP>0 THEN piLo:=SQRT(6/hiP); ELSE piLo:=0; END;
-        IF loP>0 THEN piHi:=SQRT(6/loP); ELSE piHi:=0; END;
-        se0:=SQRT(p0*(1-p0)/nTot);
-        zVal:=(pHat-p0)/se0;
-        pVal:=2*(1-NORMALD_CDF(ABS(zVal)));
-        meanS:=sumS/nTot;
-        IF nTot>1 THEN sdS:=SQRT(MAX(0,(sumS2-nTot*meanS^2)/(nTot-1))); ELSE sdS:=0; END;
-        EL_PHat:=pHat; EL_PiHat:=piHat;
-        EL_StepCounts:=SUB(stepC,1,maxS);
-        IF act==0 THEN viewNo:=1; END;
-      END;
-
+  UNTIL okIn==1;
+    elTot:=0; elCop:=0; elRunL:={}; elStepC:=MAKELIST(0,kk,1,60,1);
+  nAdd:=nPairs; viewNo:=1;
+  WHILE act<>6 DO
+    IF nAdd>0 THEN
       ELTitle("Random Pairs: Coprime?");
-      TEXTOUT_P(ELFmt(nTot)+" pairs, each number from 1 to "+ELFmt(maxM),4,20,1,RGB(0,0,0));
-      TEXTOUT_P("Coprime: "+ELFmt(nCop)+" ("+ELFmtD(100*pHat,1)+"%)  Target 60.79%  pi est. "+ELFmtD(piHat,3),4,32,1,RGB(0,0,0));
-
-      IF viewNo==1 THEN
-        // Chart: the running proportion of coprime pairs (blue), 6/pi^2
-        // (red), and the 95% band p0 +/- 1.96 SE expected from random variation (gray)
-        yLo:=0.40; yHi:=0.85;
-        ySc:=150/(yHi-yLo);
-        RECT_P(34,46,312,196,RGB(160,160,160),RGB(248,248,248));
-        FOR kk FROM 1 TO 4 DO
-          ya:=IP(196-(0.4+kk/10-yLo)*ySc);
-          LINE_P(34,ya,312,ya,RGB(225,225,225));
-          TEXTOUT_P(ELFmtD(0.4+kk/10,1),6,ya-5,1,RGB(110,110,110));
-        END;
-        wPlot:=278;
-        xPrev:=-1; yPrev:=0;
-        FOR cc FROM 0 TO wPlot DO
-          idx:=MAX(1,ROUND(cc/wPlot*nTot,0));
-          band:=1.96*SQRT(p0*(1-p0)/idx);
-          ya:=IP(196-(MIN(yHi,p0+band)-yLo)*ySc);
-          PIXON_P(34+cc,ya,RGB(150,150,150));
-          ya:=IP(196-(MAX(yLo,p0-band)-yLo)*ySc);
-          PIXON_P(34+cc,ya,RGB(150,150,150));
-        END;
-        ya:=IP(196-(p0-yLo)*ySc);
-        LINE_P(34,ya,312,ya,RGB(200,0,0));
-        FOR cc FROM 0 TO wPlot DO
-          idx:=MAX(1,ROUND(cc/wPlot*nTot,0));
-          ya:=IP(196-(MIN(yHi,MAX(yLo,runL(idx)))-yLo)*ySc);
-          IF xPrev>=0 THEN LINE_P(xPrev,yPrev,34+cc,ya,RGB(0,50,150)); END;
-          xPrev:=34+cc; yPrev:=ya;
-        END;
-        TEXTOUT_P("Blue: running proportion  Red: 6/pi^2  Gray: 95% band",4,199,1,RGB(60,60,60));
-        TEXTOUT_P("Left: pair 1.  Right: pair "+ELFmt(nTot)+".",4,209,1,RGB(110,110,110));
+      TEXTOUT_P("Working: "+ELFmt(nAdd)+" random pairs ...",8,100,2,RGB(0,0,0));
+      TEXTOUT_P("About "+ELFmt(MAX(1,ROUND(nAdd*(0.0027+0.0008*LOG(maxM)),0)))+" s on a G1, less on a G2.  Esc stops.",8,122,1,RGB(110,110,110));
+      ELDraw(nAdd,maxM);
+      nTot:=elTot; nCop:=elCop; runL:=elRunL; stepC:=elStepC;
+      nAdd:=0;
+      sumS:=0; sumS2:=0; maxS:=1;
+      FOR kk FROM 1 TO 60 DO
+        IF stepC(kk)>0 THEN sumS:=sumS+kk*stepC(kk); sumS2:=sumS2+kk*kk*stepC(kk); maxS:=kk; END;
       END;
+      // the numbers for every view
+      pHat:=nCop/nTot;
+      seP:=SQRT(pHat*(1-pHat)/nTot);
+      loP:=MAX(0,pHat-1.96*seP);
+      hiP:=MIN(1,pHat+1.96*seP);
+      IF pHat>0 THEN piHat:=SQRT(6/pHat); ELSE piHat:=0; END;
+      IF hiP>0 THEN piLo:=SQRT(6/hiP); ELSE piLo:=0; END;
+      IF loP>0 THEN piHi:=SQRT(6/loP); ELSE piHi:=0; END;
+      se0:=SQRT(p0*(1-p0)/nTot);
+      zVal:=(pHat-p0)/se0;
+      pVal:=2*(1-NORMALD_CDF(ABS(zVal)));
+      meanS:=sumS/nTot;
+      IF nTot>1 THEN sdS:=SQRT(MAX(0,(sumS2-nTot*meanS^2)/(nTot-1))); ELSE sdS:=0; END;
+      EL_PHat:=pHat; EL_PiHat:=piHat;
+      EL_StepCounts:=SUB(stepC,1,maxS);
+    END;
 
-      IF viewNo==2 THEN
-        // Test: interval, pi estimate, and a one-proportion z test
-        TEXTOUT_P("Each pair is one trial: coprime or not.",4,46,1,RGB(60,60,60));
-        TEXTOUT_P("p-hat = "+ELFmt(nCop)+" / "+ELFmt(nTot)+" = "+ELFmtD(pHat,4),4,58,2,RGB(0,50,150));
-        TEXTOUT_P("95% CI for p: "+ELFmtD(loP,4)+" to "+ELFmtD(hiP,4),4,76,1,RGB(0,0,0));
-        TEXTOUT_P("pi estimate = SQRT(6 / p-hat) = "+ELFmtD(piHat,4),4,92,2,RGB(190,0,0));
-        TEXTOUT_P("95% CI for pi: "+ELFmtD(piLo,3)+" to "+ELFmtD(piHi,3)+"   (pi = 3.1416)",4,110,1,RGB(0,0,0));
-        TEXTOUT_P("H0: p = 6/pi^2 = 0.6079   Ha: p is not 0.6079",4,128,1,RGB(0,0,0));
-        TEXTOUT_P("z = "+ELFmtD(zVal,2)+"   "+ELPTxt(pVal),4,142,1,RGB(0,0,0));
-        IF pVal<0.05 THEN
-          decTxt:="p < 0.05: reject H0.";
-        ELSE
-          decTxt:="p >= 0.05: do not reject H0.";
-        END;
-        TEXTOUT_P(decTxt,4,156,2,RGB(190,0,0));
-        IF maxM<1000 THEN
-          TEXTOUT_P("With numbers this small the true proportion is not",4,176,1,RGB(190,0,0));
-          TEXTOUT_P("exactly 6/pi^2 (try Every Pair up to N).",4,187,1,RGB(190,0,0));
-        ELSE
-          TEXTOUT_P("The CI width shrinks like 1/SQRT(n): 4 times",4,176,1,RGB(60,60,60));
-          TEXTOUT_P("as many pairs makes it half as wide.",4,187,1,RGB(60,60,60));
-        END;
+    ELTitle("Random Pairs: Coprime?");
+    TEXTOUT_P(ELFmt(nTot)+" pairs, each number from 1 to "+ELFmt(maxM),4,20,1,RGB(0,0,0));
+    TEXTOUT_P("Coprime: "+ELFmt(nCop)+" ("+ELFmtD(100*pHat,1)+"%).  6/pi^2 = 60.79%.  pi: about "+ELFmtD(piHat,3),4,32,1,RGB(0,0,0));
+
+    IF viewNo==1 THEN
+      // Chart: the running proportion of coprime pairs (blue), 6/pi^2
+      // (red), and the 95% band p0 +/- 1.96 SE expected from random variation (gray)
+      yLo:=0.40; yHi:=0.85;
+      ySc:=150/(yHi-yLo);
+      RECT_P(34,46,312,196,RGB(160,160,160),RGB(248,248,248));
+      FOR kk FROM 1 TO 4 DO
+        ya:=IP(196-(0.4+kk/10-yLo)*ySc);
+        LINE_P(34,ya,312,ya,RGB(225,225,225));
+        TEXTOUT_P(ELFmtD(0.4+kk/10,1),6,ya-5,1,RGB(110,110,110));
       END;
-
-      IF viewNo==3 THEN
-        // Steps: histogram of division steps per pair
-        topC:=1;
-        FOR kk FROM 1 TO maxS DO
-          IF stepC(kk)>topC THEN topC:=stepC(kk); END;
-        END;
-        RECT_P(4,46,316,182,RGB(160,160,160),RGB(248,248,248));
-        bw:=MAX(2,IP(300/MAX(maxS,1)));
-        IF bw>24 THEN bw:=24; END;
-        FOR kk FROM 1 TO maxS DO
-          xa:=10+(kk-1)*bw;
-          ya:=IP(170-stepC(kk)/topC*116);
-          IF stepC(kk)>0 THEN
-            RECT_P(xa,ya,xa+bw-2,170,RGB(0,50,150),RGB(90,140,220));
-          END;
-          IF bw>=12 OR (kk MOD 5)==0 THEN
-            TEXTOUT_P(ELFmt(kk),xa,172,1,RGB(0,0,0));
-          END;
-        END;
-        TEXTOUT_P("Mean "+ELFmtD(meanS,2)+" steps, SD "+ELFmtD(sdS,2)+", longest "+ELFmt(maxS),4,186,1,RGB(0,0,0));
-        nDig:=ELDigits(maxM);
-        TEXTOUT_P("Each extra digit in M adds about 1.94 steps to",4,197,1,RGB(60,60,60));
-        TEXTOUT_P("the mean. Lame's bound here: "+ELFmt(5*nDig)+" steps.",4,208,1,RGB(60,60,60));
+      wPlot:=278;
+      xPrev:=-1; yPrev:=0;
+      FOR cc FROM 0 TO wPlot DO
+        idx:=MAX(1,ROUND(cc/wPlot*nTot,0));
+        band:=1.96*SQRT(p0*(1-p0)/idx);
+        ya:=IP(196-(MIN(yHi,p0+band)-yLo)*ySc);
+        PIXON_P(34+cc,ya,RGB(150,150,150));
+        ya:=IP(196-(MAX(yLo,p0-band)-yLo)*ySc);
+        PIXON_P(34+cc,ya,RGB(150,150,150));
       END;
+      ya:=IP(196-(p0-yLo)*ySc);
+      LINE_P(34,ya,312,ya,RGB(200,0,0));
+      FOR cc FROM 0 TO wPlot DO
+        idx:=MAX(1,ROUND(cc/wPlot*nTot,0));
+        ya:=IP(196-(MIN(yHi,MAX(yLo,runL(idx)))-yLo)*ySc);
+        IF xPrev>=0 THEN LINE_P(xPrev,yPrev,34+cc,ya,RGB(0,50,150)); END;
+        xPrev:=34+cc; yPrev:=ya;
+      END;
+      TEXTOUT_P("Blue: running proportion  Red: 6/pi^2  Gray: 95% band",4,199,1,RGB(60,60,60));
+      TEXTOUT_P(IFTE(maxM<1000,"Numbers this small: blue ends near the red line, not on it.","With more pairs, blue should come close to red.  Right end: "+ELFmt(nTot)),4,209,1,RGB(26,61,110));
+    END;
 
-      ELBar({"Chart","Test","Steps","More","New","Exit"});
-      act:=ELWait();
-      IF act==104 THEN act:=6; END;
-      IF act>=1 AND act<=3 THEN viewNo:=act; END;
-      IF act==107 THEN viewNo:=MAX(1,viewNo-1); END;
-      IF act==108 THEN viewNo:=MIN(3,viewNo+1); END;
-      IF act==4 THEN
-        IF nTot+nPairs>10000 THEN
-          MSGBOX("10,000 pairs is the most. Tap New to start again.");
-        ELSE
-          nAdd:=nPairs;
-        END;
+    IF viewNo==2 THEN
+      // Test: interval, pi estimate, and a one-proportion z test
+      TEXTOUT_P("Each pair is one trial: coprime or not.",4,46,1,RGB(60,60,60));
+      TEXTOUT_P("p-hat = "+ELFmt(nCop)+" / "+ELFmt(nTot)+" = "+ELFmtD(pHat,5),4,58,2,RGB(0,50,150));
+      TEXTOUT_P("95% interval for p: "+ELFmtD(loP,5)+" to "+ELFmtD(hiP,5),4,76,1,RGB(0,0,0));
+      TEXTOUT_P("pi estimate = SQRT(6 / p-hat) = "+ELFmtD(piHat,3),4,92,2,RGB(190,0,0));
+      TEXTOUT_P("95% interval for pi: "+ELFmtD(piLo,3)+" to "+IFTE(loP>0,ELFmtD(piHi,3),"no upper end")+"   (pi = 3.142)",4,110,1,RGB(0,0,0));
+      TEXTOUT_P("H0: p = 6/pi^2 = 0.60793    Ha: p is not 6/pi^2",4,128,1,RGB(0,0,0));
+      TEXTOUT_P("z = "+ELFmtD(zVal,2)+"   "+ELPTxt(pVal),4,142,1,RGB(0,0,0));
+      IF pVal<0.05 THEN
+        decTxt:="p-value below 0.05: reject H0.";
+      ELSE
+        decTxt:="p-value not below 0.05: do not reject H0.";
+      END;
+      TEXTOUT_P(decTxt,4,156,2,RGB(190,0,0));
+      IF maxM<1000 THEN
+        TEXTOUT_P("With numbers this small the true proportion is not",4,176,1,RGB(190,0,0));
+        TEXTOUT_P("exactly 6/pi^2 (try Every Pair up to N).",4,187,1,RGB(190,0,0));
+      ELSE
+        TEXTOUT_P("The width shrinks like 1/SQRT(n): 4 times as many",4,176,1,RGB(60,60,60));
+        TEXTOUT_P("pairs make the interval half as wide.",4,187,1,RGB(60,60,60));
       END;
     END;
-    IF act==5 THEN goNew:=1; END;
+
+    IF viewNo==3 THEN
+      // Steps: histogram of division steps per pair
+      topC:=1;
+      FOR kk FROM 1 TO maxS DO
+        IF stepC(kk)>topC THEN topC:=stepC(kk); END;
+      END;
+      RECT_P(4,46,316,182,RGB(160,160,160),RGB(248,248,248));
+      bw:=MAX(2,IP(300/MAX(maxS,1)));
+      IF bw>24 THEN bw:=24; END;
+      FOR kk FROM 1 TO maxS DO
+        xa:=10+(kk-1)*bw;
+        ya:=IP(170-stepC(kk)/topC*116);
+        IF stepC(kk)>0 THEN
+          RECT_P(xa,ya,xa+bw-2,170,RGB(0,50,150),RGB(90,140,220));
+        END;
+        IF bw>=12 OR (kk MOD 5)==0 THEN
+          TEXTOUT_P(ELFmt(kk),xa,172,1,RGB(0,0,0));
+        END;
+      END;
+      TEXTOUT_P("Mean "+ELFmtD(meanS,2)+" steps, SD "+ELFmtD(sdS,2)+", longest "+ELFmt(maxS),4,186,1,RGB(0,0,0));
+      nDig:=ELDigits(maxM);
+      TEXTOUT_P("Each extra digit in the largest number adds about 1.94",4,197,1,RGB(60,60,60));
+      TEXTOUT_P("steps to the mean.  Lame's bound here: "+ELFmt(5*nDig)+" steps.",4,208,1,RGB(60,60,60));
+    END;
+
+    ELBar({"Chart","Test","Steps","More","Help","Menu"});
+    act:=ELWait();
+    IF act==104 THEN act:=6; END;
+    IF act==5 THEN ELGuide(3); END;
+    IF act>=1 AND act<=3 THEN viewNo:=act; END;
+    IF act==107 THEN viewNo:=MAX(1,viewNo-1); END;
+    IF act==108 THEN viewNo:=MIN(3,viewNo+1); END;
+    IF act==4 THEN
+      IF nTot+nPairs>10000 THEN
+        MSGBOX("10,000 pairs is the most that a list holds. To start again, tap Menu and pick Random Pairs.");
+      ELSE
+        nAdd:=nPairs;
+      END;
+    END;
   END;
   RETURN pHat;
 END;
 
 // ---------------------------------------------------------------
 // Screen 4: Every Pair up to N.
-// Runs Euclid's algorithm on all N x N pairs (i, j) and counts the
-// coprime ones exactly. Dark cells are coprime pairs. gcd(i, j) =
-// gcd(j, i), so each pair below the diagonal is copied from above it.
-ELGrid()
+// ELCount: draws the grid and returns the number of coprime pairs, or 0 when Esc stops it.
+// Counts the coprime pairs (i, j) among all N x N exactly. Two numbers are
+// coprime when no prime divides both, so for row i only the primes of i are
+// tried: a number up to 180 has three different ones at most. Dark cells are
+// coprime pairs; each cell above the diagonal is copied below it.
+ELCount(nMax, cs, dark)
 BEGIN
-  LOCAL nMax, okIn, cs, ii, jj, wa, wb, rr;
-  LOCAL nCop, xa, ya, shareV, act;
-  LOCAL dark, pale, piEst;
-  nMax:=100;
-  act:=5;
-  WHILE act==5 DO
-    okIn:=INPUT(nMax,"Every Pair up to N","N: ","A whole number from 2 to 180",100);
-    IF okIn==0 THEN RETURN 0; END;
-    IF nMax<>IP(nMax) OR nMax<2 OR nMax>180 THEN
-      MSGBOX("Use a whole number N from 2 to 180.");
-      RETURN 0;
+  LOCAL ii, jj, wa, pr, nCop, xa;
+  LOCAL ya;
+  LOCAL pA, pB, pC;
+  // 1 and 1 is the only coprime pair on the diagonal
+  RECT_P(10,34,9+cs,33+cs,dark,dark);
+  nCop:=1;
+  FOR ii FROM 1 TO nMax DO
+    IF GETKEY==4 THEN RETURN 0; END;
+    // the primes of ii; 1000 stands for "none", and divides nothing here
+    pA:=1000; pB:=1000; pC:=1000; wa:=ii; pr:=2;
+    WHILE wa>1 DO
+      IF pr*pr>wa THEN pr:=wa; END;
+      IF (wa MOD pr)==0 THEN
+        pC:=pB; pB:=pA; pA:=pr;
+        REPEAT wa:=wa/pr; UNTIL (wa MOD pr)<>0;
+      END;
+      pr:=pr+1;
     END;
-    cs:=MAX(1,IP(180/nMax));
-    dark:=RGB(26,61,110); pale:=RGB(225,232,242);
-    ELTitle("Every Pair up to N: working...");
-    RECT_P(10,34,9+nMax*cs,33+nMax*cs,pale,pale);
-    nCop:=0;
-    FOR ii FROM 1 TO nMax DO
-      FOR jj FROM ii TO nMax DO
-        wa:=jj; wb:=ii;
-        WHILE wb>0 DO
-          rr:=wa MOD wb;
-          wa:=wb; wb:=rr;
-        END;
-        IF wa==1 THEN
-          IF ii==jj THEN nCop:=nCop+1; ELSE nCop:=nCop+2; END;
-          // cell (row ii, column jj) and its mirror (row jj, column ii)
-          xa:=10+(jj-1)*cs; ya:=34+(ii-1)*cs;
-          IF cs==1 THEN
-            PIXON_P(xa,ya,dark);
-            PIXON_P(10+(ii-1),34+(jj-1),dark);
-          ELSE
-            RECT_P(xa,ya,xa+cs-1,ya+cs-1,dark,dark);
-            RECT_P(10+(ii-1)*cs,34+(jj-1)*cs,9+ii*cs,33+jj*cs,dark,dark);
-          END;
+    ya:=34+(ii-1)*cs; xa:=10+(ii-1)*cs;
+    FOR jj FROM ii+1 TO nMax DO
+      IF (jj MOD pA)<>0 AND (jj MOD pB)<>0 AND (jj MOD pC)<>0 THEN
+        nCop:=nCop+2;
+        // cell (row ii, column jj) and its mirror (row jj, column ii)
+        IF cs==1 THEN
+          PIXON_P(9+jj,ya,dark);
+          PIXON_P(xa,33+jj,dark);
+        ELSE
+          RECT_P(10+(jj-1)*cs,ya,9+jj*cs,ya+cs-1,dark,dark);
+          RECT_P(xa,34+(jj-1)*cs,xa+cs-1,33+jj*cs,dark,dark);
         END;
       END;
     END;
+  END;
+  RETURN nCop;
+END;
+
+ELGrid()
+BEGIN
+  LOCAL nMax, okIn, cs, newN;
+  LOCAL nCop, xa, shareV, act;
+  LOCAL dark, pale, piEst;
+  nMax:=0; newN:=90;
+  act:=1;
+  WHILE act==1 DO
+    REPEAT
+      okIn:=INPUT({{newN,[0]}},"Every Pair up to N",{"N = "},{"A whole number from 2 to 180"},{90});
+      IF okIn==0 AND nMax==0 THEN RETURN 0; END;
+      IF okIn<>0 THEN
+        IF newN<>IP(newN) OR newN<2 OR newN>180 THEN okIn:=2; MSGBOX("Use a whole number N from 2 to 180."); END;
+      END;
+    UNTIL okIn<2;
+    IF okIn==0 THEN newN:=nMax; END;   // cancelled: the N that was there
+    nMax:=newN;
+    cs:=MAX(1,IP(180/nMax));
+    dark:=RGB(26,61,110); pale:=RGB(225,232,242);
+    ELTitle("Every Pair up to N: working...");
+    TEXTOUT_P("About "+ELFmt(MAX(1,ROUND(nMax*nMax/2300,0)))+" s on a G1.  Esc stops.",10,20,1,RGB(110,110,110));
+    RECT_P(10,34,9+nMax*cs,33+nMax*cs,pale,pale);
+    nCop:=ELCount(nMax,cs,dark);
+    IF nCop==0 THEN RETURN 0; END;
+    // a copy of the picture, for the way back from the help page
+    DIMGROB_P(G1,320,240);
+    BLIT_P(G1,0,0,G0);
     shareV:=nCop/(nMax*nMax);
     EL_GridShare:=shareV;
     piEst:=SQRT(6/shareV);
-    RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
-    TEXTOUT_P("Every Pair up to N",4,2,2,RGB(255,255,255));
-    TEXTOUT_P("Row i, column j:",10,20,1,RGB(60,60,60));
-    TEXTOUT_P("dark if gcd(i, j) = 1",96,20,1,RGB(26,61,110));
-    xa:=MAX(190,20+nMax*cs);
-    TEXTOUT_P("N = "+ELFmt(nMax),xa,40,2,RGB(0,0,0));
-    TEXTOUT_P("Pairs: "+ELFmt(nMax*nMax),xa,62,1,RGB(0,0,0));
-    TEXTOUT_P("Coprime: "+ELFmt(nCop),xa,76,1,RGB(26,61,110));
-    TEXTOUT_P("Proportion: "+ELFmtD(shareV,4),xa,94,2,RGB(26,61,110));
-    TEXTOUT_P("6/pi^2: 0.6079",xa,114,1,RGB(190,0,0));
-    TEXTOUT_P("pi from proportion:",xa,132,1,RGB(0,0,0));
-    TEXTOUT_P(ELFmtD(piEst,4),xa,144,2,RGB(190,0,0));
-    TEXTOUT_P("No randomness here:",xa,168,1,RGB(110,110,110));
-    TEXTOUT_P("an exact count.",xa,179,1,RGB(110,110,110));
-    ELBar({"","","","","New","Exit"});
     act:=0;
-    WHILE act<>5 AND act<>6 DO
+    WHILE act<>1 AND act<>6 DO
+      BLIT_P(G0,0,0,G1);
+      RECT_P(0,0,319,33,RGB(255,255,255),RGB(255,255,255));
+      RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+      TEXTOUT_P("Every Pair up to N",4,2,2,RGB(255,255,255));
+      TEXTOUT_P("Row i, column j:",10,20,1,RGB(60,60,60));
+      TEXTOUT_P("dark if gcd(i, j) = 1",96,20,1,RGB(26,61,110));
+      xa:=MAX(196,20+nMax*cs);
+      TEXTOUT_P("N = "+ELFmt(nMax),xa,40,2,RGB(0,0,0));
+      TEXTOUT_P("Pairs: "+ELFmt(nMax*nMax),xa,62,1,RGB(0,0,0));
+      TEXTOUT_P("Coprime: "+ELFmt(nCop),xa,76,1,RGB(26,61,110));
+      TEXTOUT_P("Proportion: "+ELFmtD(shareV,4),xa,94,1,RGB(26,61,110));
+      TEXTOUT_P("6/pi^2 = 0.6079",xa,108,1,RGB(190,0,0));
+      TEXTOUT_P("SQRT(6 x Pairs /",xa,128,1,RGB(0,0,0));
+      TEXTOUT_P("Coprime) = "+ELFmtD(piEst,4),xa,141,1,RGB(190,0,0));
+      TEXTOUT_P("pi = 3.1416",xa,154,1,RGB(190,0,0));
+      TEXTOUT_P("An exact count,",xa,176,1,RGB(110,110,110));
+      TEXTOUT_P("not a sample.",xa,189,1,RGB(110,110,110));
+      ELBar({"New","","","","Help","Menu"});
       act:=ELWait();
       IF act==104 THEN act:=6; END;
+      IF act==5 THEN ELGuide(4); END;
     END;
   END;
   RETURN EL_GridShare;
@@ -722,12 +894,12 @@ BEGIN
     "algorithm must stop. When the remainder is 0,",
     "the divisor divides the number before it, so",
     "it is the gcd. The Squares view shows this:",
-    "the gcd is the largest square tile that fits."},
+    "the gcd is the largest tile that covers it all."},
    {"The Worst Case",
     "Which numbers take the most steps? Pairs of",
     "neighbors in the Fibonacci sequence, 1, 1, 2,",
-    "3, 5, 8, 13, ..., where every quotient is 1",
-    "and the numbers shrink as slowly as they can.",
+    "3, 5, 8, 13, .... Each quotient is 1 (only the",
+    "last is 2), so the numbers shrink slowly.",
     "In 1844 Gabriel Lame proved that the number",
     "of steps is never more than 5 times the number",
     "of digits of the smaller number. It was one",
@@ -759,8 +931,8 @@ BEGIN
    {"Things to Try",
     "Step through 1071 and 462: gcd 21, 3 steps.",
     "Try 89 and 55, neighbors in the Fibonacci",
-    "sequence: 9 steps, every quotient 1.",
-    "Try 1,000,000 and 1: 1 step, 1 giant square.",
+    "sequence: 9 steps, and 8 quotients of 1.",
+    "1,000,000 and 1: 1 step, a million squares.",
     "Every Pair up to 100: 6,087 of 10,000 pairs",
     "are coprime, a proportion of 0.6087, pi 3.1396.",
     "Draw 1,000 random pairs, then tap More a few",
@@ -778,7 +950,7 @@ BEGIN
     FOR kk FROM 2 TO SIZE(oneP) DO
       TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
     END;
-    ELBar({"Back","Next","","","","Exit"});
+    ELBar({"Back","Next","","","","Menu"});
     act:=ELWait();
     IF act==104 THEN act:=6; END;
     IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
@@ -791,10 +963,12 @@ END;
 EXPORT EuclidLab_Claude()
 BEGIN
   LOCAL pickNo;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;   // the four Home settings the book uses, left on
+  ELHello();
   pickNo:=1;
   WHILE pickNo>0 DO
     pickNo:=0;
-    CHOOSE(pickNo,"EuclidLab: Euclid's Algorithm","Step Through Euclid","Worst Case: Fibonacci Pairs","Random Pairs: Coprime?","Every Pair up to N","About Euclid's Algorithm","Exit");
+    CHOOSE(pickNo,"EuclidLab: Euclid's Algorithm","Step Through Euclid","Worst Case: Fibonacci Pairs","Random Pairs: Coprime?","Every Pair up to N","About Euclid's Algorithm","Quit");
     IF pickNo==1 THEN ELEuclid(); END;
     IF pickNo==2 THEN ELWorst(); END;
     IF pickNo==3 THEN ELRandom(); END;
