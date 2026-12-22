@@ -191,7 +191,7 @@ class Prog:
                     for it in its:
                         ty=None
                         if it[0]=='list': ty=it[1][1]; it=it[1][0]
-                        names.append((it[1],0 if ty is None else 1))
+                        names.append((it[1],0 if ty is None else 2 if re.findall(r"[\d.]+",str(ty))==['2'] else 1))        # 1 a number field [0], 2 a text field [2]
                     return ('INPUT',names,[s.e(q,sc) for q in a[1:]],sc)
                 if u=='CHOOSE': return ('CHOOSE',x[2][0][1],[s.e(q,sc) for q in x[2][1:]],sc)
                 if not hasattr(s,'b_'+u): raise PPLError('line %d: unknown %s'%(x[3],n))
@@ -463,7 +463,7 @@ class Prog:
         if k[1] is None: return 0,cur
         for i,v in enumerate(k[1]):
             if v is None: continue
-            if vs[i][2] and isinstance(v,(list,str)): s.msgs.append('(field refused a list)'); continue
+            if (vs[i][2]==1 and isinstance(v,(list,str))) or (vs[i][2]==2 and not isinstance(v,str)): s.msgs.append('(field refused a list)'); continue
             cur[i]=v
         return 1,cur
     def run(s,ev,call=None):

@@ -266,7 +266,7 @@ def e(s,x,sc):
                 a=x[2]; t=a[0]; its=t[1] if t[0]=='list' else [t]; names=[]
                 for it in its:
                     ty=0
-                    if it[0]=='list': ty=1; it=it[1][0]
+                    if it[0]=='list': ty=2 if re.findall(r"[\d.]+",str(it[1][1]))==['2'] else 1; it=it[1][0]        # 1 a number field [0], 2 a text field [2]
                     names.append((it[1],ty))
                 return ('INPUT',names,[s.e(q,sc) for q in a[1:]],sc)
     return _e(s,x,sc)

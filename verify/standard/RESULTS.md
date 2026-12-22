@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**30 of 91 programs have passed all four points.**
+**37 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -104,23 +104,30 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CollatzLab_Claude | 1.0 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| EuclidLab_Claude | 1.01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| FirstDigitLab_Claude | 1.02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| CollatzLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| EuclidLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| FirstDigitLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | GoldbachLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.01: all numbers right, 21 Dec 2026) | not checked in this version |
-| LogicLab_Claude | 1.02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| LogicLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: all numbers right, 21 Dec 2026) | not checked in this version |
-| PiDigitsLab_Claude | 1.01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| PiDigitsLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: all numbers right, 21 Dec 2026) | not checked in this version |
 | PrimeSpiralLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.01: all numbers right, 21 Dec 2026) | not checked in this version |
-| PvsNPLab_Claude | 1.0 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| RiemannLab_Claude | 1.0 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| PvsNPLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| RiemannLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TwinPrimeLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.01: all numbers right, 21 Dec 2026) | not checked in this version |
 
+- **CollatzLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
+- **EuclidLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
+- **FirstDigitLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried. Reading the list D1 of the Statistics app was not tried; the lists L0 to L9 were.
 - **GoldbachLab_Claude, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic, not on a calculator: true text widths and true speed were not tried in this version. Dragging a finger is not used by this Lab.
+- **LogicLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried. The times are estimates from the simulation.
 - **PerfectNumberLab_Claude, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic, not on a calculator: true text widths and true speed were not tried in this version. Dragging a finger is not used by this Lab.
+- **PiDigitsLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried. The times are estimates from the simulation. About says that more than 300 trillion digits of pi were known by 2025; that was not looked up again.
 - **PrimeRaceLab_Claude, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic, not on a calculator: true text widths and true speed were not tried in this version. Dragging a finger is not used by this Lab.
 - **PrimeSpiralLab_Claude, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic, not on a calculator: true text widths and true speed were not tried in this version. Dragging a finger is not used by this Lab.
+- **PvsNPLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
+- **RiemannLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried. Zeros above t = 300 were compared by counting sign changes only.
 - **TwinPrimeLab_Claude, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic, not on a calculator: true text widths and true speed were not tried in this version. Dragging a finger is not used by this Lab.
 
 ## The 5 parts of CipherLab
@@ -405,10 +412,29 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TestChooser | One column of the table read "Cox regress." for four other tests | The table's list had no words for those four, and its last entry was used for anything not listed | 2026-12-22 |
 | TestChooser | In three quiz cases a second right answer was praised with the reason for the first one, for example "interval" beside a rank test | The page had one reason for each case, whatever was answered | 2026-12-22 |
 | TestChooser | The quiz did not say that some cases accept two tests, or where its marks come from (wording) | The choices were known only to the program | 2026-12-22 |
+| CollatzLab_Claude | Every range with a mean above its median was called skewed right; 6 to 15 is skewed left | A rule of thumb was written as a rule | 2026-12-22 |
+| CollatzLab_Claude | When several numbers share the most steps, only the first was marked and nothing said so | The search kept the first one | 2026-12-22 |
+| CollatzLab_Claude | New and then Cancel lost the results of an 11-second count | Cancel went back to the menu | 2026-12-22 |
+| EuclidLab_Claude | The smallest pair of numbers that needs 1 step was given as 2 and 1; it is 1 and 1 | The rule with Fibonacci numbers starts at 2 steps | 2026-12-22 |
+| EuclidLab_Claude | About said that every quotient of 89 and 55 is 1; the last one is 2 | The rule was shortened | 2026-12-22 |
+| EuclidLab_Claude | About said that 1,000,000 and 1 make one giant square; they make a million small ones | The picture was not worked out | 2026-12-22 |
+| EuclidLab_Claude | The table of worst cases stopped at 55 steps; numbers of 12 digits can take 57 | F(57) was taken for the last Fibonacci number with 12 digits; it is F(59) | 2026-12-22 |
+| EuclidLab_Claude | With 10 pairs the interval for pi could end at 0.000 | A lower limit below 0 was set to 0; at least 30 pairs are drawn now | 2026-12-22 |
+| EuclidLab_Claude | The letter p stood for the proportion and for the p-value on one page | Both are usual names | 2026-12-22 |
+| EuclidLab_Claude | The second of the two numbers on the Facts page ran off the screen for long numbers | The line was made for short ones | 2026-12-22 |
+| FirstDigitLab_Claude | Honest numbers in small sets were called nonconformity: 9 of 10 sets of 110 numbers | Limits meant for large sets were used at any size | 2026-12-22 |
+| FirstDigitLab_Claude | The test was called valid for powers, Fibonacci numbers and factorials, which are no random sample | Only the expected counts were looked at | 2026-12-22 |
+| FirstDigitLab_Claude | A list with a word or a list in it stopped the program | Nothing asked whether each item is a number | 2026-12-22 |
 | GoldbachLab_Claude | The number expected had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | GoldbachLab_Claude | The smallest ratio of the comet from 4 to 5,000 read 0.71; it is 0.72 | The expected numbers are read off a table between 41 points, and the table was a little too coarse | 2026-12-22 |
+| LogicLab_Claude | An argument was called valid "only because the premises contradict each other", also when its conclusion follows without that | The sentence looked only at whether the premises can all be true | 2026-12-22 |
+| LogicLab_Claude | With Import on, the Venn picture did not show the members that make Darapti valid | Import was used in the check and not in the drawing | 2026-12-22 |
+| LogicLab_Claude | The message for a misplaced operator named signs that cannot stand before it | The list of signs that may come next was used for the sign before | 2026-12-22 |
 | PerfectNumberLab_Claude | "2.000 times n" stood beside a number that is not perfect, such as 8,192 | A ratio just under 2 rounds to 2.000 | 2026-12-22 |
 | PerfectNumberLab_Claude | A touch key lost its last letter on the calculator: "Pattern" | The word was wider than the key | 2026-12-22 |
+| PiDigitsLab_Claude | Compare All Six said that the poor generator "fails pairs" under a p-value of 1.000 | A fixed sentence, written for 1,000 digits, was shown for any number | 2026-12-22 |
+| PiDigitsLab_Claude | Compare All Six showed p-values that rest on too few digits (poker at 1,000 digits, pairs at 100) with no warning | The warning was on the Test view of the single tests only | 2026-12-22 |
+| PiDigitsLab_Claude | A list typed in a number field stopped the program | The form did not say that only a number is allowed | 2026-12-22 |
 | PrimeRaceLab_Claude | With Zoom a red line ran through the label "3s ahead by 4" | The label has one place for all views | 2026-12-22 |
 | PrimeRaceLab_Claude | Neighbor Pairs gave a p for N = 100 without saying that it is only rough | No test for small expected counts | 2026-12-22 |
 | PrimeRaceLab_Claude | Neighbor Pairs said "a prime and the next one" and did not say that 2 and 5 are left out | No line said so | 2026-12-22 |
@@ -417,6 +443,16 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PrimeSpiralLab_Claude | The number expected had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | PrimeSpiralLab_Claude | The formula of 1923 could predict 15.9 primes among 10 values with no comment | It is meant for many values, and nothing said so | 2026-12-22 |
 | PrimeSpiralLab_Claude | A touch key lost its last letter on the calculator: "Formula" | The word was wider than the key | 2026-12-22 |
+| PvsNPLab_Claude | Watch the Search said "No answer" at the end of a search that had found answers | The last sentence did not ask how many matches there had been | 2026-12-22 |
+| PvsNPLab_Claude | After a search without an answer the page still spoke of checking the answer | One text for both outcomes | 2026-12-22 |
+| PvsNPLab_Claude | The timed searches were said to take several seconds; they took about 52 s on the older calculator | The time had been guessed, not worked out | 2026-12-22 |
+| PvsNPLab_Claude | The items of a long answer ran off the screen | The line was made for short ones | 2026-12-22 |
+| PvsNPLab_Claude | A list inside the list of items stopped the program | Nothing asked whether each item is a number | 2026-12-22 |
+| RiemannLab_Claude | A wide window high up the line had fewer points than zeros, so the curve did not cross 0 where the zeros are marked | The number of points was fixed | 2026-12-22 |
+| RiemannLab_Claude | The page said that no zero was missed when a missed pair was still possible | The limit was 1.5; it must be 0.99 | 2026-12-22 |
+| RiemannLab_Claude | A window from 10 to 11 was refused with a sentence that allows it | The test and the sentence did not agree | 2026-12-22 |
+| RiemannLab_Claude | About said that energy levels of nuclei look the same as the zeros; their gaps follow a related curve | The sentence was shortened | 2026-12-22 |
+| RiemannLab_Claude | New and then Cancel lost the zeros found in a long search | Cancel went back to the menu | 2026-12-22 |
 | TwinPrimeLab_Claude | Number Grid expected 8.5 twin pairs from 1 to 100; the integral gives 13.5 | The density at the middle of the block was used for the whole block, and near 1 it changes too fast for that | 2026-12-22 |
 | TwinPrimeLab_Claude | The number predicted had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | TwinPrimeLab_Claude | For a small N the page named one most common gap when two were equally common | The first of the largest counts was taken | 2026-12-22 |
