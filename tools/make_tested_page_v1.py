@@ -43,7 +43,7 @@ def rest(d):
     for x, y in ((' for this round', ''), ('the record of round 38', 'an earlier check'), ('with my own fit', 'with a second fit written for the test'), (' is from memory', ' was not looked up'), ('the new help page', 'its help page'), (', as the notes at the top of the program say', ''), ('beta ver01', 'its first version'), ('The CAS lines', "The lines from the calculator's algebra system"), (' They did not change, apart from the rounding of two numbers.', ''), ('In the the', 'In the')): s = s.replace(x, y)
     return s
 # The short list: the faults that could have misled a student most (program, start of the text in results.json).
-SHORT = [('FDAES', 'A Liversidge age that its own page rejects'), ('DNAMixLR', 'The same allele could be entered twice'), ('DNAMixLR', 'A locus that is impossible under both'), ('DNAMixLR', 'When only the number of contributors did not fit'),
+SHORT = [('FDAES', 'A Liversidge age that its own page rejects'), ('DNAMixLR', 'The same allele could be entered twice'), ('DNAMixLR', 'With hypotheses of one'), ('DNAMixLR', 'A locus that is impossible under both'), ('DNAMixLR', 'When only the number of contributors did not fit'),
          ('BayesTree', 'The sentence "if prior < 36 %"'), ('AnovaLab', 'A one-sided test said'), ('StatDist', 'A count that cannot happen was moved'), ('TTestLab', 'Seven equal values such as 1/3'),
          ('Norm3', 'x was shown with two decimals'), ('BurrLab', 'How rare is this? used the shape'), ('BenfordLab', 'Small sets that follow'), ('StudRange', 'Without Python, the p-value'),
          ('EpiStats', '"Significant" stood on the tests page'), ('GlassLab', '"Extremely strong support for Hp"'), ('LRLab', 'A value far from both curves'), ('CipherLab1_Claude', 'Length gave 5 for the keyword A'), ('TwinPrimeLab_Claude', 'Number Grid expected 8.5'), ('Blackjack', 'Hint said to stand on two aces')]
@@ -60,7 +60,7 @@ def day(s): y, m, dd = s.split('-'); return '%s %d, %s' % ('Jan Feb Mar Apr May 
 def cell(v, label): c, t = SAY[v]; return '<td data-l="%s" class="%s">%s</td>' % (e(label), c, t)
 def machine(v, label):
     m = re.match(r'not checked in this version(?: \((.*?): (.*), (\d+) (\w+) (\d+)\))?$', v)
-    if not m: return '<td data-l="%s" class="ok">%s</td>' % (e(label), e(v[:1].upper() + v[1:]))
+    if not m: return '<td data-l="%s" class="ok">%s</td>' % (e(label), e(re.sub(r'(\d+) ([A-Z][a-z][a-z]) (\d{4})', r'\2 \1, \3', v[:1].upper() + v[1:])))
     t = 'Not checked yet' + ('; version %s: %s (%s %s, %s)' % (m.group(1), m.group(2), m.group(4), m.group(3), m.group(5)) if m.group(1) else '')
     return '<td data-l="%s" class="none">%s</td>' % (e(label), e(t))
 
@@ -113,7 +113,7 @@ b = ['''  <h1>What we tested</h1>
 ''']
 last = max(d['date'] for d in D if d['date'])
 o, u = [d for d in begun if d not in done], len(ours) - len(begun); vc = sum(not d['virtual'].startswith('not checked') for d in ours); hp = sum(not d['prime'].startswith('not checked') for d in ours); few = lambda n: 'None' if n == 0 else str(n)
-b.append('    <p class="big">%d of %d programs have passed all four points in the simulation.</p>\n%s    <p>%s of these versions %s been checked on the Virtual Calculator yet, and %s on a real HP Prime.</p>\n    <p>Last change: %s.</p>\n  </section>\n'
+b.append('    <p class="big">%d of %d programs have passed all four points in the simulation.</p>\n%s    <p>%s of these versions %s been checked on the Virtual Calculator so far, and %s on a real HP Prime.</p>\n    <p>Last change: %s.</p>\n  </section>\n'
          % (len(done), len(ours), '    <p>%s%s</p>\n' % ('%s %s a fault that is still open. ' % (' and '.join(map(nm, o)) if len(o) < 3 else '%d others' % len(o), 'has' if len(o) == 1 else 'have') if o else '', '%d %s been checked against this standard yet.' % (u, "hasn't" if u == 1 else "haven't") if u else '') if o or u else '', few(vc), 'has' if vc < 2 else 'have', few(hp).lower(), day(last)))
 b.append('\n  <h2>Every program</h2>\n  <p class="note">"Pass" means that the version named in the row passed that point on the date shown. "Not checked yet" means just that: it says nothing good or bad about the program.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
