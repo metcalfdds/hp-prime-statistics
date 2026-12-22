@@ -1,7 +1,24 @@
+#pragma mode( separator(.,;) integer(h32) )
 // PrimeSpiralLab_Claude -- explore the Ulam prime spiral
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.01, 21 Dec 2026, Roger D. Metcalf and Claude:
+//   an opening page, a help page for every screen, plain wording; the spiral is ready
+//     in about a tenth of the time; Real vs Random starts at 49 x 49 with 25 random
+//     spirals; number fields that take only a number; sources and version shown.
 // Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance: the concept, direction and decisions are
+// Roger D. Metcalf's; the code, drafting and source-checking were done with
+// Claude (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with the file and
+//   credit the author if you pass it on.  Not for sale or commercial
+//   redistribution.  Provided as is, with no warranty: check any result you
+//   intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid.  Not validated for forensic,
+//   clinical or legal use; do not rely on its results for legal purposes.
 //
 // Run it from Home by typing PrimeSpiralLab_Claude without parentheses (PrimeSpiralLab_Claude()
 // gives a Syntax Error on the Home screen) or from the Program Catalog.
@@ -26,7 +43,7 @@
 //   values. Real vs Random uses a 49 x 49 or 99 x 99 spiral and 10 to 200
 //   random spirals.
 //   Lists on the Prime hold at most 10,000 items, so the spiral is sieved
-//   in blocks of 5,000 numbers.
+//   in blocks of 4,725 odd numbers.
 //
 // Results left for later use from Home:
 //   PS_Start   the start number of the last spiral drawn
@@ -39,6 +56,12 @@
 //   PS_HLC     the Hardy-Littlewood constant for the formula
 //   PS_Chi     the diagonal chi-square of the last real spiral tested
 //   PS_Sims    the chi-square of each random spiral, as a list
+//   PS_Lit     the primes of the last spiral, in order (PS_LitKey says
+//              which start and side it was)
+//   PS_Shown   the lit numbers on the screen now (PS_Lit, or random dots)
+
+// the names of the soft keys now on the screen
+LOCAL psKeys:={"","","","","",""};
 
 EXPORT PS_Start:=1;
 EXPORT PS_Side:=99;
@@ -50,6 +73,9 @@ EXPORT PS_Exp:=50.1;
 EXPORT PS_HLC:=6.64;
 EXPORT PS_Chi:=352.8;
 EXPORT PS_Sims:={};
+EXPORT PS_Lit:={};
+EXPORT PS_LitKey:={0,0};
+EXPORT PS_Shown:={};
 
 // ---------------------------------------------------------------
 // PSFmt: a whole number as text with comma separators (39601 -> "39,601").
@@ -115,59 +141,75 @@ BEGIN
   TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
 END;
 
-// PSBar: draws six touch keys along the bottom of the screen.
-// keyNames is a list of six strings; an empty string leaves a key blank.
+// PSBar: the six soft keys.  keyNames is a list of six names; an empty
+// name leaves a key blank.
 PSBar(keyNames)
 BEGIN
-  LOCAL kk, xLeft;
-  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
-  FOR kk FROM 1 TO 6 DO
-    xLeft:=(kk-1)*53;
-    IF keyNames(kk)<>"" THEN
-      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
-      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
-    END;
-  END;
+  psKeys:=keyNames;
+  DRAWMENU(keyNames);
 END;
 
-// PSWait: waits for a tap or a key press.
-// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
-// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
-// minus 145, plus 150).
+// PSWait: waits for a tap on a named soft key, or for a key that means
+// something: Esc, Enter, the arrows, minus, or plus.  Any other key or tap is
+// ignored, so a stray one changes nothing.  Returns 1 to 6 for the soft keys,
+// or 100 + key number (Esc 104, Enter 130, Up 102, Left 107, Right 108,
+// Down 112, minus 145, plus 150).
 PSWait()
 BEGIN
-  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  LOCAL kc, mseL, tapPt, slotN, got, held, stopAt;
+  // empty any key left over from a menu or a form (one second at most)
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+  // a finger already on the screen does not count until it has been lifted
+  held:=1;
   got:=0;
-  // first wait until any finger still on the screen is lifted
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   WHILE got==0 DO
     kc:=GETKEY;
-    IF kc>=0 THEN got:=100+kc; END;
+    IF kc>=0 THEN
+      IF POS({2,4,7,8,12,30,45,50},kc)>0 THEN got:=100+kc; END;
+    END;
     mseL:=MOUSE;
     tapPt:=mseL(1);
-    IF SIZE(tapPt)>0 THEN
-      tapX:=tapPt(1);
-      tapY:=tapPt(2);
-      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    IF SIZE(tapPt)==0 THEN
+      held:=0;
+    ELSE
+      IF held==0 AND SIZE(tapPt)>1 THEN
+        held:=1;
+        IF tapPt(2)>=218 THEN
+          slotN:=MAX(1,MIN(6,IP(tapPt(1)/53.3)+1));
+          IF psKeys(slotN)<>"" THEN got:=slotN; END;
+        END;
+      END;
     END;
   END;
   RETURN got;
 END;
 
-// PSAskStart: asks for a start number; returns 0 if cancelled or invalid.
+// PSAskW: asks for one whole number from lowV to highV; returns 0 if cancelled.
+// The field takes a real number only, and a number out of range is explained
+// and asked for again.
+PSAskW(titleTxt, labT, lowV, highV, oldN, resetN)
+BEGIN
+  LOCAL tmpN, okIn, askT, goodN;
+  askT:="whole number from "+PSFmt(lowV)+" to "+PSFmt(highV);
+  tmpN:=oldN;
+  REPEAT
+    goodN:=1;
+    okIn:=INPUT({{tmpN,[0]}},titleTxt,{labT},{"A "+askT},{resetN});
+    IF okIn==0 THEN RETURN 0; END;
+    IF tmpN<>IP(tmpN) OR tmpN<lowV OR tmpN>highV THEN
+      goodN:=0;
+      MSGBOX("Please enter a "+askT+".");
+      tmpN:=oldN;
+    END;
+  UNTIL goodN==1;
+  RETURN tmpN;
+END;
+
+// PSAskStart: asks for a start number; returns 0 if cancelled.
 PSAskStart(titleTxt, oldS)
 BEGIN
-  LOCAL tmpS, okIn;
-  tmpS:=oldS;
-  okIn:=INPUT(tmpS,titleTxt,"Start = ","Center number, 1 to 1,000,000",1);
-  IF okIn==0 THEN RETURN 0; END;
-  IF tmpS<>IP(tmpS) OR tmpS<1 OR tmpS>1000000 THEN
-    MSGBOX("Please enter a whole number from 1 to 1,000,000.");
-    RETURN 0;
-  END;
-  RETURN tmpS;
+  RETURN PSAskW(titleTxt,"Start = ",1,1000000,oldS,1);
 END;
 
 // PSMod: the remainder of xVal divided by pp, always 0 to pp - 1,
@@ -181,74 +223,83 @@ BEGIN
   RETURN rr;
 END;
 
+// PSNonZero: the part of a sorted list after its zeros ({} when all are 0).
+PSNonZero(sortL)
+BEGIN
+  LOCAL i1, i2, ixM;
+  i2:=SIZE(sortL);
+  IF i2==0 THEN RETURN {}; END;
+  IF sortL(i2)==0 THEN RETURN {}; END;
+  i1:=0;
+  WHILE i2-i1>1 DO
+    ixM:=IP((i1+i2)/2);
+    IF sortL(ixM)>0 THEN i2:=ixM; ELSE i1:=ixM; END;
+  END;
+  RETURN SUB(sortL,i2,SIZE(sortL));
+END;
+
 // PSBasePrimes: every prime up to limV (limV at most 10,000), as a list,
 // by a sieve of Eratosthenes.
 PSBasePrimes(limV)
 BEGIN
-  LOCAL flagL, kk, mm, outL;
-  outL:={};
-  IF limV<2 THEN RETURN outL; END;
-  flagL:=MAKELIST(1,kk,1,limV,1);
+  LOCAL flagL, kk, mm;
+  IF limV<2 THEN RETURN {}; END;
+  // item k is k itself, or 0 once k is crossed out
+  flagL:=MAKELIST(kk,kk,1,limV,1);
   flagL(1):=0;
-  kk:=2;
-  WHILE kk*kk<=limV DO
-    IF flagL(kk)==1 THEN
-      mm:=kk*kk;
-      WHILE mm<=limV DO
-        flagL(mm):=0;
-        mm:=mm+kk;
-      END;
+  FOR kk FROM 2 TO IP(SQRT(limV)) DO
+    IF flagL(kk)>0 THEN
+      FOR mm FROM kk*kk TO limV STEP kk DO flagL(mm):=0; END;
     END;
-    kk:=kk+1;
   END;
-  FOR kk FROM 2 TO limV DO
-    IF flagL(kk)==1 THEN outL(SIZE(outL)+1):=kk; END;
+  RETURN PSNonZero(SORT(flagL));
+END;
+
+// PSPrimeList: every prime from lowV to highV, in order, by a sieve of the
+// odd numbers in blocks of 4,725.  4,725 is a multiple of 3 x 5 x 7, so the
+// multiples of 3, 5, and 7 fall in the same places in every block: they are
+// crossed out once and the pattern is used again.
+PSPrimeList(lowV, highV)
+BEGIN
+  LOCAL baseL, outL, oddL, patL, flagL, segLen, lowO, nIn;
+  LOCAL kk, pp, mm, ix, tmpL;
+  outL:={};
+  IF lowV<=2 AND highV>=2 THEN outL:={2}; END;
+  baseL:=PSBasePrimes(IP(SQRT(highV))+1);
+  segLen:=4725;
+  lowO:=lowV+1-(lowV MOD 2);
+  // item k of a block stands for the odd number lowO + oddL(k)
+  oddL:=MAKELIST(2*kk-2,kk,1,segLen,1);
+  patL:=MAKELIST(1,kk,1,segLen,1);
+  FOR pp FROM 3 TO 7 STEP 2 DO
+    mm:=CEILING(lowO/pp)*pp;
+    IF (mm MOD 2)==0 THEN mm:=mm+pp; END;
+    FOR ix FROM (mm-lowO)/2+1 TO segLen STEP pp DO patL(ix):=0; END;
+  END;
+  WHILE lowO<=highV DO
+    nIn:=MIN(segLen,IP((highV-lowO)/2)+1);
+    flagL:=patL;
+    IF lowO<=7 THEN
+      // 3, 5, and 7 are primes themselves, and 1 is not
+      FOR pp FROM MAX(3,lowO) TO MIN(7,highV) STEP 2 DO flagL((pp-lowO)/2+1):=1; END;
+      IF lowO==1 THEN flagL(1):=0; END;
+    END;
+    FOR kk FROM 5 TO SIZE(baseL) DO
+      pp:=baseL(kk);
+      mm:=MAX(pp,CEILING(lowO/pp))*pp;
+      IF (mm MOD 2)==0 THEN mm:=mm+pp; END;
+      FOR ix FROM (mm-lowO)/2+1 TO nIn STEP pp DO flagL(ix):=0; END;
+    END;
+    // flag times number is the prime itself or 0; sorting puts the zeros first
+    tmpL:=PSNonZero(SORT(SUB(flagL*(oddL+lowO),1,nIn)));
+    IF SIZE(outL)==0 THEN
+      outL:=tmpL;
+    ELSE
+      IF SIZE(tmpL)>0 THEN outL:=CONCAT(outL,tmpL); END;
+    END;
+    lowO:=lowO+2*segLen;
   END;
   RETURN outL;
-END;
-
-// PSBlock: a sieve for the lenB numbers lowV, lowV + 1, ...
-// Returns a list whose item k is 1 when lowV + k - 1 is prime, else 0.
-// baseL must hold every prime up to the square root of the last number.
-PSBlock(lowV, lenB, baseL)
-BEGIN
-  LOCAL flagL, kk, pp, mm, highV;
-  highV:=lowV+lenB-1;
-  flagL:=MAKELIST(1,kk,1,lenB,1);
-  kk:=1;
-  WHILE kk<=SIZE(baseL) DO
-    pp:=baseL(kk);
-    IF pp*pp>highV THEN
-      kk:=SIZE(baseL)+1;
-    ELSE
-      // first multiple of pp at or above lowV, but not pp itself
-      mm:=lowV+PSMod(-lowV,pp);
-      IF mm<pp*pp THEN mm:=pp*pp; END;
-      WHILE mm<=highV DO
-        flagL(mm-lowV+1):=0;
-        mm:=mm+pp;
-      END;
-      kk:=kk+1;
-    END;
-  END;
-  IF lowV==1 THEN flagL(1):=0; END;
-  RETURN flagL;
-END;
-
-// PSIsPrimeB: 1 if fv is prime, 0 if not, by trial division by the
-// primes in baseL (which must reach the square root of fv).
-PSIsPrimeB(fv, baseL)
-BEGIN
-  LOCAL kk, pp;
-  IF fv<2 THEN RETURN 0; END;
-  FOR kk FROM 1 TO SIZE(baseL) DO
-    pp:=baseL(kk);
-    IF pp*pp>fv THEN RETURN 1; END;
-    IF (fv MOD pp)==0 THEN
-      IF fv==pp THEN RETURN 1; ELSE RETURN 0; END;
-    END;
-  END;
-  RETURN 1;
 END;
 
 // PSSmallF: the smallest prime factor of fv (0 when fv is prime or below 2).
@@ -266,80 +317,136 @@ BEGIN
   RETURN 0;
 END;
 
-// ---------------------------------------------------------------
-// PSDraw: draws one spiral view and its side panel.
-//   startV  the number at the center
-//   zoomI   1: 1 pixel per number (199 x 199), 2: 2 pixels (99 x 99),
-//           3: 4 pixels (49 x 49), 4: a 7 x 7 grid with the numbers
-//   diagOn  1 to show the diagonal n^2 + n + startV in red
-//   modeR   0: real primes, 1: random dots on any cell,
-//           2: random dots on odd cells only
-// The spiral: startV at the center, the next number to its right, then
-// up, left, down, ... in runs of 1, 1, 2, 2, 3, 3, ... cells.
-PSDraw(startV, zoomI, diagOn, modeR)
+// PSHello: the opening page. It says what the Lab is for and what to do first.
+PSHello()
 BEGIN
-  LOCAL cellW, cellH, side, hh, nTot, x0, y0, topV;
-  LOCAL baseL, blkLen;
-  LOCAL nPrime, oddN, oddP, dens, flagL, lowV, kk, idx;
-  LOCAL vv, isP, lit;
-  LOCAL xx, yy, dxL, dyL, dirN, runL, stepN, turnN;
-  LOCAL px, py;
-  LOCAL nLit, nLitOdd, dCnt, dLit, onD, colLit, colD, colDn;
-  LOCAL fillC, txC;
-  LOCAL pX, modeTxt, edgeC;
-  IF zoomI==1 THEN cellW:=1; side:=199; END;
-  IF zoomI==2 THEN cellW:=2; side:=99; END;
-  IF zoomI==3 THEN cellW:=4; side:=49; END;
-  IF zoomI==4 THEN cellW:=45; side:=7; END;
-  IF zoomI==4 THEN cellH:=28; ELSE cellH:=cellW; END;
-  hh:=(side-1)/2;
-  nTot:=side*side;
-  topV:=startV+nTot-1;
-  blkLen:=5000;
-  baseL:=PSBasePrimes(IP(SQRT(topV))+1);
-  oddN:=IP((topV+1)/2)-IP(startV/2);
-  colLit:=RGB(10,30,120);
-  colD:=RGB(215,0,0);
-  colDn:=RGB(255,195,195);
-  IF modeR==0 THEN modeTxt:="Real primes"; END;
-  IF modeR==1 THEN modeTxt:="Random dots"; END;
-  IF modeR==2 THEN modeTxt:="Random odd dots"; END;
+  LOCAL act;
+  PSTitle("PrimeSpiralLab: Ulam Spiral");
+  TEXTOUT_P("A prime is a whole number above 1 that only 1 and",10,30,1,RGB(0,0,0));
+  TEXTOUT_P("itself divide: 2, 3, 5, 7, 11, 13, and so on.",10,44,1,RGB(0,0,0));
+  TEXTOUT_P("Write the numbers in a square spiral, 1 in the middle, and",10,66,1,RGB(26,61,110));
+  TEXTOUT_P("color the primes.  Many of them line up on diagonals.",10,80,1,RGB(26,61,110));
+  TEXTOUT_P("Stanislaw Ulam found this in 1963, doodling in a long",10,102,1,RGB(0,0,0));
+  TEXTOUT_P("talk.  Is the pattern real, or does the eye see lines in",10,116,1,RGB(0,0,0));
+  TEXTOUT_P("any scatter of dots?  This Lab lets you find out.",10,130,1,RGB(0,0,0));
+  TEXTOUT_P("What to do: tap Start, then pick The Ulam Spiral.",10,156,1,RGB(190,0,0));
+  TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
+  TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
+  TEXTOUT_P("PrimeSpiralLab version 1.01, December 2026",10,205,1,RGB(120,120,120));
+  PSBar({"","","","","","Start"});
+  REPEAT act:=PSWait(); UNTIL act==6 OR act==104 OR act==130;
+END;
 
-  // the random views need the real density first: count the primes
-  dens:=0;
-  IF modeR>0 THEN
-    PSTitle("PrimeSpiralLab_Claude");
-    TEXTOUT_P("Working: counting the primes...",8,110,1,RGB(0,0,0));
-    nPrime:=0;
-    FOR idx FROM 0 TO nTot-1 STEP blkLen DO
-      flagL:=PSBlock(startV+idx,MIN(blkLen,nTot-idx),baseL);
-      FOR kk FROM 1 TO SIZE(flagL) DO nPrime:=nPrime+flagL(kk); END;
+// PSGuide: the help page of one screen, one tap away from it (the Help key).
+PSGuide(pgNo)
+BEGIN
+  LOCAL pagesL, oneP, kk, act;
+  pagesL:={
+   {"The Ulam Spiral",
+    "What you see: the numbers wound in a square spiral. The",
+    "start number is in the middle, the next is to its right,",
+    "then up, around to the left, and so on. Each dot is a",
+    "prime. Do the dots line up on diagonals?",
+    "",
+    "Start: pick the number in the middle. Euler starts at 41",
+    "with the diagonal on: 40 primes in a row. The - and +",
+    "keys, or the arrows, change it by 1 or by 10.",
+    "Zoom: more numbers, fewer, or a grid you can read.",
+    "Diag: color one diagonal red. It holds n^2 + n + start.",
+    "Random: scatter about as many dots by accident. Again:",
+    "on odd numbers only. Once more: back to the primes."},
+   {"Prime-Rich Formulas",
+    "What you see: put n = 0, 1, 2, 3, ... into the formula.",
+    "How many of the answers are primes?",
+    "Blue steps: primes found so far. Red: how many to expect",
+    "from random numbers of the same size. Green: what a",
+    "1923 formula of Hardy and Littlewood predicts.",
+    "",
+    "Formula: pick another one, or type your own.",
+    "Values: how many values of n to try, up to 1,000.",
+    "List: read the answers. Blue is prime. After a gray one,",
+    "the smallest number that divides it. Graph: go back.",
+    "z: how far above random numbers the count is. Luck alone",
+    "seldom gives more than 2, and almost never more than 3."},
+   {"Real vs Random",
+    "The test: count the dots on every diagonal of the real",
+    "spiral. If primes really favor some diagonals, the counts",
+    "are uneven. One number, chi-square, measures how uneven.",
+    "Then scatter the same number of dots by accident, many",
+    "times, and measure each of those.",
+    "",
+    "What you see: the bars are the random spirals. The red",
+    "line is the real one. p is (random spirals at least that",
+    "uneven + 1) / (all of them + 1). A small p is strong",
+    "evidence of a pattern. SD: how spread out the bars are.",
+    "Run: do the test. Start: the middle number. Reps: how",
+    "many random spirals. 49x49, 99x99: the size."}
+  };
+  oneP:=pagesL(pgNo);
+  PSTitle("Help: "+oneP(1));
+  FOR kk FROM 2 TO SIZE(oneP) DO
+    TEXTOUT_P(oneP(kk),6,24+(kk-2)*16,1,RGB(0,0,0));
+  END;
+  PSBar({"","","","","","Back"});
+  REPEAT act:=PSWait(); UNTIL act==6 OR act==104 OR act==130;
+END;
+
+// ---------------------------------------------------------------
+// PSLit: the lit numbers of a spiral of side x side numbers from startV,
+// in order.  modeR 0: the primes; 1: random dots on any cell; 2: random
+// dots on odd cells only, in both cases with the density of the primes.
+// The real primes are kept, so a change of view does not sieve again.
+PSLit(startV, side, modeR)
+BEGIN
+  LOCAL topV, nP, dens, outL, vv, sz, stepV, realL;
+  topV:=startV+side*side-1;
+  IF PS_LitKey(1)<>startV OR PS_LitKey(2)<side THEN
+    PS_Lit:=PSPrimeList(startV,topV);
+    PS_LitKey:={startV,side};
+  END;
+  // a smaller spiral from the same start is the beginning of a bigger one
+  realL:=PS_Lit;
+  IF PS_LitKey(2)>side THEN
+    nP:=0; sz:=SIZE(realL)+1;
+    WHILE sz-nP>1 DO
+      vv:=IP((nP+sz)/2);
+      IF realL(vv)>topV THEN sz:=vv; ELSE nP:=vv; END;
     END;
-    oddP:=nPrime;
-    IF startV<=2 AND topV>=2 THEN oddP:=nPrime-1; END;
-    IF modeR==1 THEN dens:=nPrime/nTot; ELSE dens:=oddP/oddN; END;
+    IF nP==0 THEN realL:={}; ELSE realL:=SUB(realL,1,nP); END;
   END;
-
-  IF zoomI==4 THEN
-    PSTitle("Working...");
-    x0:=2; y0:=20;
+  IF modeR==0 THEN RETURN realL; END;
+  nP:=SIZE(realL);
+  IF modeR==1 THEN
+    dens:=nP/(side*side); stepV:=1; vv:=startV-1;
   ELSE
-    PSTitle("PrimeSpiralLab_Claude: Ulam Spiral");
-    x0:=2; y0:=20;
-    RECT_P(x0-1,y0-1,x0+side*cellW,y0+side*cellW,RGB(170,170,170),RGB(255,255,255));
+    IF startV<=2 AND topV>=2 THEN nP:=nP-1; END;
+    dens:=nP/(IP((topV+1)/2)-IP(startV/2)); stepV:=2; vv:=startV-1-(startV MOD 2);
   END;
+  IF nP<1 THEN RETURN {}; END;
+  // each cell is lit with probability dens. Instead of asking cell by cell,
+  // draw how far it is to the next lit cell (a geometric random number).
+  outL:={}; sz:=0;
+  dens:=LN(1-dens);
+  vv:=vv+stepV*(1+IP(LN(1-RANDOM)/dens));
+  WHILE vv<=topV DO
+    sz:=sz+1; outL(sz):=vv;
+    vv:=vv+stepV*(1+IP(LN(1-RANDOM)/dens));
+  END;
+  RETURN outL;
+END;
 
+// PSGrid: the 7 x 7 view, with the numbers written in, one cell at a time.
+// Returns how many cells of the diagonal are lit.
+PSGrid(startV, diagOn, litL)
+BEGIN
+  LOCAL xx, yy, dxL, dyL, dirN, runL, stepN, turnN;
+  LOCAL idx, vv, lit, onD, dLit, px, py, fillC;
+  LOCAL txC;
   dxL:={1,0,-1,0};
   dyL:={0,1,0,-1};
   xx:=0; yy:=0; dirN:=1; runL:=1; stepN:=0; turnN:=0;
-  nLit:=0; nLitOdd:=0; dCnt:=0; dLit:=0;
-  lowV:=startV;
-  flagL:={};
-  FOR idx FROM 0 TO nTot-1 DO
-    IF (idx MOD blkLen)==0 THEN
-      lowV:=startV+idx;
-      flagL:=PSBlock(lowV,MIN(blkLen,nTot-idx),baseL);
-    END;
+  dLit:=0;
+  FOR idx FROM 0 TO 48 DO
     IF idx>0 THEN
       xx:=xx+dxL(dirN);
       yy:=yy+dyL(dirN);
@@ -352,66 +459,134 @@ BEGIN
       END;
     END;
     vv:=startV+idx;
-    isP:=flagL(vv-lowV+1);
-    IF modeR==0 THEN lit:=isP; END;
-    IF modeR==1 THEN
-      IF RANDOM<dens THEN lit:=1; ELSE lit:=0; END;
-    END;
-    IF modeR==2 THEN
-      lit:=0;
-      IF (vv MOD 2)==1 THEN
-        IF RANDOM<dens THEN lit:=1; END;
-      END;
-    END;
-    nLit:=nLit+lit;
-    IF (vv MOD 2)==1 THEN nLitOdd:=nLitOdd+lit; END;
+    IF POS(litL,vv)>0 THEN lit:=1; ELSE lit:=0; END;
     onD:=0;
-    IF xx==yy THEN
-      dCnt:=dCnt+1;
-      dLit:=dLit+lit;
-      onD:=diagOn;
+    IF xx==yy THEN dLit:=dLit+lit; onD:=diagOn; END;
+    px:=2+(3+xx)*45;
+    py:=20+(3-yy)*28;
+    fillC:=RGB(255,255,255);
+    txC:=RGB(160,160,160);
+    IF lit==1 THEN fillC:=RGB(210,225,255); txC:=RGB(10,30,120); END;
+    IF onD==1 THEN
+      fillC:=RGB(255,225,225);
+      IF lit==1 THEN fillC:=RGB(255,190,190); txC:=RGB(215,0,0); END;
     END;
-    px:=x0+(hh+xx)*cellW;
-    py:=y0+(hh-yy)*cellH;
-    IF zoomI==1 THEN
-      IF onD==1 THEN
-        IF lit==1 THEN PIXON_P(px,py,colD); ELSE PIXON_P(px,py,colDn); END;
-      ELSE
-        IF lit==1 THEN PIXON_P(px,py,colLit); END;
-      END;
+    RECT_P(px,py,px+44,py+27,RGB(200,200,200),fillC);
+    TEXTOUT_P(PSPlain(vv),px+3,py+8,1,txC);
+    IF idx==0 THEN
+      // a black frame marks the center cell
+      LINE_P(px,py,px+44,py,RGB(0,0,0));
+      LINE_P(px,py+27,px+44,py+27,RGB(0,0,0));
+      LINE_P(px,py,px,py+27,RGB(0,0,0));
+      LINE_P(px+44,py,px+44,py+27,RGB(0,0,0));
     END;
-    IF zoomI==2 OR zoomI==3 THEN
-      IF onD==1 THEN
-        IF lit==1 THEN
-          RECT_P(px,py,px+cellW-1,py+cellW-1,colD,colD);
+  END;
+  RETURN dLit;
+END;
+
+// PSDraw: draws one spiral view and its side panel.
+//   startV  the number at the center
+//   zoomI   1: 1 pixel per number (199 x 199), 2: 2 pixels (99 x 99),
+//           3: 4 pixels (49 x 49), 4: a 7 x 7 grid with the numbers
+//   diagOn  1 to show the diagonal n^2 + n + startV in red
+//   modeR   0: real primes, 1: random dots on any cell,
+//           2: random dots on odd cells only
+//   redraw  1: a new spiral, 2: the same one with the diagonal switched,
+//           3: the same one drawn again
+// The spiral: startV at the center, the next number to its right, then
+// up, left, down, ... in runs of 1, 1, 2, 2, 3, 3, ... cells.
+PSDraw(startV, zoomI, diagOn, modeR, redraw)
+BEGIN
+  LOCAL cellW, side, hh, nTot, x0, y0, topV, litL;
+  LOCAL oddN, kk, vv, nLit, nLitOdd, dLit, panX, modeTxt;
+  LOCAL cx, cy, px, py, armN, armEnd, dirN, ptr;
+  LOCAL colLit, colD, colDn, colC, ax, wd, mm, sg;
+  LOCAL gridT;
+  IF zoomI==1 THEN cellW:=1; side:=199; END;
+  IF zoomI==2 THEN cellW:=2; side:=99; END;
+  IF zoomI==3 THEN cellW:=4; side:=49; END;
+  IF zoomI==4 THEN cellW:=45; side:=7; END;
+  hh:=(side-1)/2;
+  nTot:=side*side;
+  topV:=startV+nTot-1;
+  oddN:=IP((topV+1)/2)-IP(startV/2);
+  colLit:=RGB(10,30,120);
+  colD:=RGB(215,0,0);
+  colDn:=RGB(255,195,195);
+  modeTxt:="Each dot is a prime.";
+  IF modeR==1 THEN modeTxt:="Dots by accident."; END;
+  IF modeR==2 THEN modeTxt:="Odd, by accident."; END;
+  x0:=2; y0:=20;
+
+  IF redraw==1 THEN
+    PSTitle("PrimeSpiralLab_Claude: Ulam Spiral");
+    TEXTOUT_P("Working: finding the lit cells...",8,110,1,RGB(0,0,0));
+    PS_Shown:=PSLit(startV,side,modeR);
+  END;
+  IF redraw<>2 THEN PSTitle("PrimeSpiralLab_Claude: Ulam Spiral"); END;
+  IF redraw<>2 AND zoomI<>4 THEN TEXTOUT_P("Working: drawing...",206,22,1,RGB(60,60,60)); END;
+  // the lit numbers, with an end marker past every number of the spiral
+  litL:=PS_Shown;
+  nLit:=SIZE(litL);
+  litL(nLit+1):=1E9;
+  IF zoomI==4 THEN
+    dLit:=PSGrid(startV,diagOn,litL);
+  ELSE
+    // the center cell's corner; wd is the cell width less 1
+    cx:=x0+hh*cellW; cy:=y0+hh*cellW; wd:=cellW-1;
+    IF redraw<>2 THEN
+      RECT_P(x0-1,y0-1,x0+side*cellW,y0+side*cellW,RGB(170,170,170),RGB(255,255,255));
+      // the spiral is a chain of straight arms of 1, 1, 2, 2, 3, 3, ... cells.
+      // Along an arm only one coordinate changes, so it is found from the number.
+      ptr:=1;
+      IF litL(1)==startV THEN RECT_P(cx,cy,cx+wd,cy+wd,colLit,colLit); ptr:=2; END;
+      px:=cx; py:=cy; armEnd:=startV; dirN:=1;
+      FOR armN FROM 1 TO 2*side-1 DO
+        // from the cell of armEnd: right (1), up (2), left (3), or down (4)
+        kk:=IP((armN+1)/2);
+        IF armN==2*side-1 THEN kk:=side-1; END;
+        ax:=armEnd; armEnd:=armEnd+kk;
+        IF dirN==1 OR dirN==4 THEN sg:=cellW; ELSE sg:=-cellW; END;
+        IF (dirN MOD 2)==1 THEN
+          WHILE litL(ptr)<=armEnd DO
+            vv:=px+(litL(ptr)-ax)*sg; ptr:=ptr+1;
+            RECT_P(vv,py,vv+wd,py+wd,colLit,colLit);
+          END;
+          px:=px+kk*sg;
         ELSE
-          RECT_P(px,py,px+cellW-1,py+cellW-1,colDn,colDn);
+          WHILE litL(ptr)<=armEnd DO
+            vv:=py+(litL(ptr)-ax)*sg; ptr:=ptr+1;
+            RECT_P(px,vv,px+wd,vv+wd,colLit,colLit);
+          END;
+          py:=py+kk*sg;
         END;
-      ELSE
-        IF lit==1 THEN RECT_P(px,py,px+cellW-1,py+cellW-1,colLit,colLit); END;
+        dirN:=(dirN MOD 4)+1;
       END;
     END;
-    IF zoomI==4 THEN
-      edgeC:=RGB(200,200,200);
-      fillC:=RGB(255,255,255);
-      txC:=RGB(160,160,160);
-      IF lit==1 THEN fillC:=RGB(210,225,255); txC:=colLit; END;
-      IF onD==1 THEN
-        fillC:=RGB(255,225,225);
-        IF lit==1 THEN fillC:=RGB(255,190,190); txC:=colD; END;
+    // the diagonal n^2 + n + startV, n = 0 to side - 1: its cells lie 1, 2,
+    // 3, ... steps up-right for odd n, and down-left for even n
+    dLit:=0;
+    FOR kk FROM 0 TO side-1 DO
+      mm:=IP((kk+1)/2)*cellW;
+      IF (kk MOD 2)==0 THEN mm:=-mm; END;
+      colC:=RGB(255,255,255);
+      IF POS(litL,startV+kk*(kk+1))>0 THEN
+        dLit:=dLit+1;
+        IF diagOn==1 THEN colC:=colD; ELSE colC:=colLit; END;
+      ELSE
+        IF diagOn==1 THEN colC:=colDn; END;
       END;
-      RECT_P(px,py,px+cellW-1,py+cellH-1,edgeC,fillC);
-      TEXTOUT_P(PSPlain(vv),px+3,py+8,1,txC);
-      IF idx==0 THEN
-        // a black frame marks the center cell
-        LINE_P(px,py,px+cellW-1,py,RGB(0,0,0));
-        LINE_P(px,py+cellH-1,px+cellW-1,py+cellH-1,RGB(0,0,0));
-        LINE_P(px,py,px,py+cellH-1,RGB(0,0,0));
-        LINE_P(px+cellW-1,py,px+cellW-1,py+cellH-1,RGB(0,0,0));
-      END;
+      IF diagOn==1 OR redraw==2 THEN RECT_P(cx+mm,cy-mm,cx+mm+wd,cy-mm+wd,colC,colC); END;
     END;
   END;
 
+  // how many of the lit numbers are odd: all but 2, or count them
+  nLitOdd:=nLit;
+  IF modeR==0 AND startV<=2 THEN nLitOdd:=nLit-1; END;
+  IF modeR==1 THEN
+    nLitOdd:=0;
+    FOR kk FROM 1 TO nLit DO nLitOdd:=nLitOdd+(litL(kk) MOD 2); END;
+  END;
   PS_Start:=startV;
   PS_Side:=side;
   PS_Count:=nLit;
@@ -420,33 +595,41 @@ BEGIN
   IF zoomI==4 THEN
     // the numbers fill the screen, so the counts go in the title bar
     RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
+    IF modeR==0 THEN gridT:="Primes"; ELSE gridT:="Lit by accident"; END;
     IF diagOn==1 THEN
-      TEXTOUT_P(PSFmt(startV)+" to "+PSFmt(topV)+": "+PSFmt(nLit)+" lit, diagonal "+PSFmt(dLit)+" of "+PSFmt(dCnt),4,3,1,RGB(255,255,255));
+      TEXTOUT_P(PSFmt(startV)+" to "+PSFmt(topV)+".  "+gridT+" among the "+PSFmt(side)+" red ones: "+PSFmt(dLit),4,3,1,RGB(255,255,255));
     ELSE
-      TEXTOUT_P(PSFmt(startV)+" to "+PSFmt(topV)+": "+PSFmt(nLit)+" lit ("+modeTxt+")",4,3,1,RGB(255,255,255));
+      TEXTOUT_P(PSFmt(startV)+" to "+PSFmt(topV)+".  "+gridT+" (blue): "+PSFmt(nLit)+" of "+PSFmt(nTot),4,3,1,RGB(255,255,255));
     END;
   ELSE
     // the side panel
-    pX:=206;
-    TEXTOUT_P("Center number",pX,22,1,RGB(90,90,90));
-    TEXTOUT_P(PSFmt(startV),pX,34,1,RGB(0,0,0));
-    TEXTOUT_P("Last "+PSFmt(topV),pX,46,1,RGB(0,0,0));
-    TEXTOUT_P(PSFmt(side)+" x "+PSFmt(side)+" = "+PSFmt(nTot),pX,58,1,RGB(0,0,0));
-    TEXTOUT_P(modeTxt,pX,76,1,colLit);
-    TEXTOUT_P(PSFmt(nLit)+" lit",pX,88,1,RGB(0,0,0));
-    TEXTOUT_P(PSFmtD(100*nLit/nTot,1)+"% of all",pX,100,1,RGB(0,0,0));
-    TEXTOUT_P(PSFmtD(100*nLitOdd/oddN,1)+"% of odd",pX,112,1,RGB(0,0,0));
+    panX:=206;
+    RECT_P(panX,20,319,216,RGB(255,255,255),RGB(255,255,255));
+    TEXTOUT_P("Center number",panX,22,1,RGB(90,90,90));
+    TEXTOUT_P(PSFmt(startV),panX,34,1,RGB(0,0,0));
+    TEXTOUT_P("Last "+PSFmt(topV),panX,46,1,RGB(0,0,0));
+    TEXTOUT_P(PSFmt(side)+" x "+PSFmt(side)+" = "+PSFmt(nTot),panX,58,1,RGB(0,0,0));
+    TEXTOUT_P(modeTxt,panX,76,1,colLit);
+    TEXTOUT_P(PSFmt(nLit)+" dots",panX,88,1,RGB(0,0,0));
+    TEXTOUT_P(PSFmtD(100*nLit/nTot,1)+"% of all",panX,100,1,RGB(0,0,0));
+    TEXTOUT_P(PSFmtD(100*nLitOdd/oddN,1)+"% of the odd",panX,112,1,RGB(0,0,0));
     IF diagOn==1 THEN
-      TEXTOUT_P("Diagonal (red)",pX,130,1,colD);
-      TEXTOUT_P("n^2+n+"+PSFmt(startV),pX,142,1,RGB(0,0,0));
-      TEXTOUT_P(PSFmt(dLit)+" of "+PSFmt(dCnt)+" lit",pX,154,1,RGB(0,0,0));
-      TEXTOUT_P(PSFmtD(100*dLit/dCnt,1)+"%",pX,166,1,RGB(0,0,0));
+      TEXTOUT_P("Diagonal (red)",panX,130,1,colD);
+      TEXTOUT_P("n^2+n+"+PSFmt(startV),panX,142,1,RGB(0,0,0));
+      TEXTOUT_P(PSFmt(dLit)+" of "+PSFmt(side)+" have a dot",panX,154,1,RGB(0,0,0));
+      TEXTOUT_P(PSFmtD(100*dLit/side,1)+"%",panX,166,1,RGB(0,0,0));
     ELSE
-      TEXTOUT_P("Diag shows the",pX,130,1,RGB(90,90,90));
-      TEXTOUT_P("line n^2+n+"+PSFmt(startV),pX,142,1,RGB(90,90,90));
+      TEXTOUT_P("Diag shows the",panX,130,1,RGB(90,90,90));
+      TEXTOUT_P("line n^2+n+"+PSFmt(startV),panX,142,1,RGB(90,90,90));
     END;
-    TEXTOUT_P(PSFmt(cellW)+" px per number",pX,190,1,RGB(90,90,90));
-    TEXTOUT_P("-/+ : start -1/+1",pX,202,1,RGB(90,90,90));
+    TEXTOUT_P("Do you see lines?",panX,178,1,RGB(190,0,0));
+    IF modeR==0 THEN
+      TEXTOUT_P("Tap Random to",panX,190,1,RGB(190,0,0));
+      TEXTOUT_P("compare.",panX,202,1,RGB(190,0,0));
+    ELSE
+      TEXTOUT_P("Fewer than the",panX,190,1,RGB(190,0,0));
+      TEXTOUT_P("primes make?",panX,202,1,RGB(190,0,0));
+    END;
   END;
 END;
 
@@ -462,22 +645,31 @@ BEGIN
   act:=0;
   redraw:=1;
   WHILE act<>6 DO
-    IF redraw==1 THEN
-      PSDraw(startV,zoomI,diagOn,modeR);
-      PSBar({"Start","Zoom","Diag","Random","Euler","Exit"});
+    IF redraw>0 THEN
+      PSDraw(startV,zoomI,diagOn,modeR,redraw);
+      PSBar({"Start","Zoom","Diag","Random","Help","Menu"});
     END;
     redraw:=0;
     act:=PSWait();
     IF act==104 THEN act:=6; END;
     IF act==1 THEN
-      newS:=PSAskStart("The Ulam Spiral",startV);
-      IF newS>0 THEN startV:=newS; END;
-      redraw:=1;
+      newS:=0;
+      redraw:=3;
+      CHOOSE(newS,"Number in the Middle","Type a number","Euler: 41, with the diagonal","Back to 1");
+      IF newS==1 THEN
+        newS:=PSAskStart("The Ulam Spiral",startV);
+        IF newS>0 THEN startV:=newS; redraw:=1; END;
+      ELSE
+        IF newS==2 THEN startV:=41; diagOn:=1; modeR:=0; redraw:=1; END;
+        IF newS==3 THEN startV:=1; redraw:=1; END;
+      END;
     END;
     IF act==2 THEN zoomI:=(zoomI MOD 4)+1; redraw:=1; END;
-    IF act==3 THEN diagOn:=1-diagOn; redraw:=1; END;
+    // the diagonal alone changes, so only it and the side panel are drawn
+    IF act==3 THEN diagOn:=1-diagOn; redraw:=2; END;
     IF act==4 THEN modeR:=(modeR+1) MOD 3; redraw:=1; END;
-    IF act==5 THEN startV:=41; diagOn:=1; modeR:=0; redraw:=1; END;
+    // after Help the same dots come back, also when they were random
+    IF act==5 THEN PSGuide(1); redraw:=3; END;
     IF (act==107 OR act==145) AND startV>1 THEN startV:=startV-1; redraw:=1; END;
     IF (act==108 OR act==150) AND startV<1000000 THEN startV:=startV+1; redraw:=1; END;
     IF act==112 AND startV>1 THEN startV:=MAX(1,startV-10); redraw:=1; END;
@@ -546,17 +738,17 @@ END;
 // theorem). The Hardy-Littlewood guess is that times PSHLConst.
 PSFormula()
 BEGIN
-  LOCAL aa, bb, cc, kN, nameTxt, act, view, pgNo;
-  LOCAL pgMax;
+  LOCAL aa, bb, cc, kN, nameTxt, act, listOn, pgNo;
+  LOCAL pgMax, perPg;
   LOCAL baseL, obsL, cumO, cumE, nn, fv, pE, obsN;
   LOCAL expN, varN, zz, hlC;
   LOCAL maxV, recalc, pick, okIn, ta, tb, tc, tk;
   LOCAL slot, colX, rowY, sf, txt;
   LOCAL topV, xa, xb, ya, yb, jj, nPts, ii;
-  LOCAL ib;
+  LOCAL ib, nB, isP, badN;
   aa:=1; bb:=1; cc:=41; kN:=500;
   nameTxt:="Euler: n^2 + n + 41";
-  act:=0; view:=0; pgNo:=1;
+  act:=0; listOn:=0; pgNo:=1;
   recalc:=1;
   WHILE act<>6 DO
     IF recalc==1 THEN
@@ -568,10 +760,20 @@ BEGIN
       cumO:=MAKELIST(0,jj,1,kN,1);
       cumE:=MAKELIST(0,jj,1,kN,1);
       obsN:=0; expN:=0; varN:=0;
+      // nB counts the base primes up to the square root of the value; a base
+      // prime past the end, too big to matter, saves a test for the end
+      nB:=0; baseL(SIZE(baseL)+1):=1000003;
       FOR nn FROM 0 TO kN-1 DO
         fv:=aa*nn*nn+bb*nn+cc;
-        obsL(nn+1):=PSIsPrimeB(fv,baseL);
-        obsN:=obsN+obsL(nn+1);
+        WHILE baseL(nB+1)^2<=fv DO nB:=nB+1; END;
+        WHILE nB>0 AND baseL(MAX(nB,1))^2>fv DO nB:=nB-1; END;
+        isP:=1;
+        IF fv<2 THEN isP:=0; END;
+        FOR jj FROM 1 TO nB DO
+          IF (fv MOD baseL(jj))==0 THEN isP:=0; BREAK; END;
+        END;
+        obsL(nn+1):=isP;
+        obsN:=obsN+isP;
         IF fv<2 THEN pE:=0; ELSE pE:=MIN(1,1/LN(fv)); END;
         expN:=expN+pE;
         varN:=varN+pE*(1-pE);
@@ -591,14 +793,14 @@ BEGIN
 
     PSTitle("PrimeSpiralLab_Claude: Formulas");
     TEXTOUT_P(nameTxt+",  n = 0 to "+PSFmt(kN-1),4,20,1,RGB(26,61,110));
-    TEXTOUT_P("Prime: "+PSFmt(obsN)+" of "+PSFmt(kN)+" values ("+PSFmtD(100*obsN/kN,1)+"%)",4,32,1,RGB(0,0,0));
+    TEXTOUT_P(PSFmt(obsN)+" of the "+PSFmt(kN)+" values are prime ("+PSFmtD(100*obsN/kN,1)+"%).",4,32,1,RGB(0,0,0));
     IF expN>0 THEN
-      TEXTOUT_P("Random guess "+PSFmtD(expN,1)+":  ratio "+PSFmtD(obsN/expN,2)+",  z = "+PSFmtD(zz,1),4,44,1,RGB(200,0,0));
+      TEXTOUT_P("Random numbers this size: about "+PSFmtD(expN,1)+".  Found / that = "+PSFmtD(obsN/expN,2),4,44,1,RGB(200,0,0));
     ELSE
-      TEXTOUT_P("Random guess 0 (no values of 2 or more)",4,44,1,RGB(200,0,0));
+      TEXTOUT_P("No value is 2 or more, so none can be prime.",4,44,1,RGB(200,0,0));
     END;
-    TEXTOUT_P("Hardy-Littlewood guess "+PSFmtD(hlC*expN,1)+"  (C = "+PSFmtD(hlC,2)+")",4,56,1,RGB(0,130,60));
-    IF view==0 THEN
+    TEXTOUT_P("The 1923 formula predicts about "+PSFmtD(hlC*expN,1)+".   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
+    IF listOn==0 THEN
       // graph: the running count of primes (blue) and the two guesses
       RECT_P(4,68,316,200,RGB(160,160,160),RGB(248,248,248));
       topV:=MAX(MAX(cumO(kN),cumE(kN)),MAX(hlC*cumE(kN),1));
@@ -619,20 +821,22 @@ BEGIN
         LINE_P(xa,ya,xb,ya,RGB(0,60,200));
         LINE_P(xb,ya,xb,yb,RGB(0,60,200));
       END;
-      TEXTOUT_P(PSFmt(topV),8,71,1,RGB(90,90,90));
-      TEXTOUT_P("Blue: primes found  Red: random  Green: H-L",4,204,1,RGB(60,60,60));
-      PSBar({"Formula","Values","List","","","Exit"});
+      TEXTOUT_P("Top: "+PSFmtD(topV,1),8,71,1,RGB(90,90,90));
+      TEXTOUT_P("Blue: primes found.  Red: random numbers.  Green: predicted.",4,204,1,RGB(60,60,60));
+      PSBar({"Formula","Values","List","","Help","Menu"});
     ELSE
       // list: n and the value; primes in blue, others gray with
       // their smallest prime factor in brackets
-      pgMax:=MAX(1,IP((kN-1)/33)+1);
+      // three columns, or two when the values are long
+      IF MAX(ABS(cc),ABS(aa*(kN-1)^2+bb*(kN-1)+cc))<1000000 THEN perPg:=33; ELSE perPg:=22; END;
+      pgMax:=MAX(1,IP((kN-1)/perPg)+1);
       IF pgNo>pgMax THEN pgNo:=pgMax; END;
       RECT_P(2,68,317,200,RGB(200,200,200),RGB(248,248,248));
-      FOR slot FROM 1 TO 33 DO
-        nn:=(pgNo-1)*33+slot-1;
+      FOR slot FROM 1 TO perPg DO
+        nn:=(pgNo-1)*perPg+slot-1;
         IF nn<=kN-1 THEN
-          colX:=6+IP((slot-1)/11)*104;
-          rowY:=71+((slot-1) MOD 11)*12;
+          colX:=6+IP((slot-1)/11)*3432/perPg;
+          rowY:=69+((slot-1) MOD 11)*12;
           fv:=aa*nn*nn+bb*nn+cc;
           IF obsL(nn+1)==1 THEN
             TEXTOUT_P(PSFmt(nn)+": "+PSFmt(fv),colX,rowY,1,RGB(0,60,200));
@@ -643,19 +847,21 @@ BEGIN
           END;
         END;
       END;
-      TEXTOUT_P("Page "+PSFmt(pgNo)+" of "+PSFmt(pgMax)+".  Blue: prime.  (p): smallest factor",4,204,1,RGB(60,60,60));
-      PSBar({"Formula","Values","Graph","Back","Next","Exit"});
+      TEXTOUT_P("Page "+PSFmt(pgNo)+" of "+PSFmt(pgMax)+".  Blue: prime.  In brackets: a number that divides it.",4,204,1,RGB(60,60,60));
+      PSBar({"Graph","","Back","Next","Help","Menu"});
     END;
 
     act:=PSWait();
     IF act==104 THEN act:=6; END;
-    IF act==3 THEN
-      IF view==0 THEN view:=1; ELSE view:=0; END;
+    IF act==5 THEN PSGuide(2); END;
+    IF listOn==1 THEN
+      // on the list the keys are Graph, Back, and Next
+      IF (act==3 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
+      IF (act==4 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
+      IF act==1 THEN listOn:=0; END;
+      IF act<>6 THEN act:=0; END;
     END;
-    IF view==1 THEN
-      IF (act==4 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
-      IF (act==5 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
-    END;
+    IF act==3 THEN listOn:=1; END;
     IF act==1 THEN
       pick:=0;
       CHOOSE(pick,"Pick a Formula","Euler: n^2 + n + 41","Legendre: 2n^2 + 29","Landau: n^2 + 1","Diagonal: 4n^2 + 170n + 1847","Start 17: n^2 + n + 17","Your own: a n^2 + b n + c");
@@ -666,9 +872,12 @@ BEGIN
       IF pick==5 THEN aa:=1; bb:=1; cc:=17; nameTxt:="n^2 + n + 17"; recalc:=1; END;
       IF pick==6 THEN
         ta:=aa; tb:=bb; tc:=cc;
-        okIn:=INPUT({ta,tb,tc},"Your Own Formula",{"a = ","b = ","c = "},{"Whole number, 1 to 100","Whole number, -10,000 to 10,000","Whole number, -1,000,000 to 1,000,000"},{1,1,41});
+        REPEAT
+        badN:=0;
+        okIn:=INPUT({{ta,[0]},{tb,[0]},{tc,[0]}},"Your Own Formula",{"a = ","b = ","c = "},{"Whole number, 1 to 100","Whole number, -10,000 to 10,000","Whole number, -1,000,000 to 1,000,000"},{1,1,41});
         IF okIn==1 THEN
           IF ta<>IP(ta) OR tb<>IP(tb) OR tc<>IP(tc) OR ta<1 OR ta>100 OR ABS(tb)>10000 OR ABS(tc)>1000000 THEN
+            badN:=1;
             MSGBOX("Please use whole numbers: a 1 to 100, b -10,000 to 10,000, c -1,000,000 to 1,000,000.");
           ELSE
             aa:=ta; bb:=tb; cc:=tc;
@@ -682,6 +891,7 @@ BEGIN
             recalc:=1;
           END;
         END;
+        UNTIL badN==0;
       END;
       // keep every value below 100,000,000
       IF recalc==1 THEN
@@ -689,17 +899,13 @@ BEGIN
       END;
     END;
     IF act==2 THEN
-      tk:=kN;
-      okIn:=INPUT(tk,"How Many Values","Values = ","n = 0 up to this minus 1; 10 to 1,000",500);
-      IF okIn==1 THEN
-        IF tk<>IP(tk) OR tk<10 OR tk>1000 THEN
-          MSGBOX("Please enter a whole number from 10 to 1,000.");
+      tk:=PSAskW("How Many Values","Values = ",10,1000,kN,500);
+      IF tk>0 THEN
+        IF MAX(ABS(cc),ABS(aa*(tk-1)^2+bb*(tk-1)+cc))>=100000000 THEN
+          REPEAT tk:=tk-1; UNTIL MAX(ABS(cc),ABS(aa*(tk-1)^2+bb*(tk-1)+cc))<100000000 OR tk<11;
+          MSGBOX("The answers must stay below 100,000,000. For this formula use at most "+PSFmt(tk)+" values.");
         ELSE
-          IF MAX(ABS(cc),ABS(aa*(tk-1)^2+bb*(tk-1)+cc))>=100000000 THEN
-            MSGBOX("That many values would pass 100,000,000. Try fewer.");
-          ELSE
-            kN:=tk; recalc:=1;
-          END;
+          kN:=tk; recalc:=1;
         END;
       END;
     END;
@@ -718,76 +924,65 @@ END;
 // the right of the random ones, the diagonals are no accident.
 PSSimRun(startV, side, nRep)
 BEGIN
-  LOCAL nTot, topV, baseL, blkLen, flagL, lowV, idx, vv;
-  LOCAL nOdd, oddMax;
-  LOCAL xx, yy, dxL, dyL, dirN, runL, stepN, turnN;
-  LOCAL lineA, lineB, lenA, lenB, litJ, nLit, nLines;
-  LOCAL rep, cntA, cntB, kk, jj, rr, tmp, dens;
-  LOCAL eV, chiV, permL, simL;
-  nTot:=side*side;
-  topV:=startV+nTot-1;
-  blkLen:=5000;
+  LOCAL topV, litL, kk, jj, ii, nOdd, nLit, nLines;
+  LOCAL lineA, lineB, invA, invB, useA, useB, cntA, cntB;
+  LOCAL dens, chiV, simL, permL, rep, rr, tmp, zeroL;
+  LOCAL dA, dB, armN, vA, vB, ax, firstO, dirN;
+  topV:=startV+side*side-1;
   nLines:=2*side-1;
-  baseL:=PSBasePrimes(IP(SQRT(topV))+1);
-  oddMax:=IP((topV+1)/2)-IP(startV/2);
-  lineA:=MAKELIST(0,kk,1,oddMax,1);
-  lineB:=MAKELIST(0,kk,1,oddMax,1);
-  lenA:=MAKELIST(0,kk,1,nLines,1);
-  lenB:=MAKELIST(0,kk,1,nLines,1);
-  litJ:={};
-  nLit:=0;
-  nOdd:=0;
   PSTitle("PrimeSpiralLab_Claude: Real vs Random");
   TEXTOUT_P("Working: the real spiral...",8,110,1,RGB(0,0,0));
-  dxL:={1,0,-1,0};
-  dyL:={0,1,0,-1};
-  xx:=0; yy:=0; dirN:=1; runL:=1; stepN:=0; turnN:=0;
-  lowV:=startV;
-  flagL:={};
-  FOR idx FROM 0 TO nTot-1 DO
-    IF (idx MOD blkLen)==0 THEN
-      lowV:=startV+idx;
-      flagL:=PSBlock(lowV,MIN(blkLen,nTot-idx),baseL);
+  // the odd primes; prime p is odd cell number (p - firstO)/2 + 1
+  litL:=PSLit(startV,side,0);
+  IF litL(1)==2 THEN litL:=SUB(litL,2,SIZE(litL)); END;
+  nLit:=SIZE(litL);
+  firstO:=startV+1-(startV MOD 2);
+  nOdd:=IP((topV-firstO)/2)+1;
+  // lineA and lineB: each odd cell's line, 1 to 2 side - 1, in the two
+  // diagonal directions (x - y + side and x + y + side).  Along each arm
+  // of the spiral both change by a steady 1 per cell, so 2 per odd cell.
+  lineA:=MAKELIST(0,kk,1,nOdd,1);
+  lineB:=lineA;
+  zeroL:=MAKELIST(0,kk,1,nLines,1);
+  invA:=zeroL; invB:=zeroL;
+  vA:=side; vB:=side;    // the line numbers of the cell where the arm begins
+  ii:=0; ax:=startV; dirN:=1;
+  IF (startV MOD 2)==1 THEN ii:=1; lineA(1):=side; lineB(1):=side; invA(side):=1; invB(side):=1; END;
+  FOR armN FROM 1 TO 2*side-1 DO
+    kk:=IP((armN+1)/2);
+    IF armN==2*side-1 THEN kk:=side-1; END;
+    // right: x + 1, up: y + 1, left: x - 1, down: y - 1
+    dA:=1; dB:=1;
+    IF dirN==2 OR dirN==3 THEN dA:=-1; END;
+    IF dirN>2 THEN dB:=-1; END;
+    FOR jj FROM 1+(ax MOD 2) TO kk STEP 2 DO
+      ii:=ii+1;
+      tmp:=vA+dA*jj; lineA(ii):=tmp; invA(tmp):=invA(tmp)+1;
+      tmp:=vB+dB*jj; lineB(ii):=tmp; invB(tmp):=invB(tmp)+1;
     END;
-    IF idx>0 THEN
-      xx:=xx+dxL(dirN);
-      yy:=yy+dyL(dirN);
-      stepN:=stepN+1;
-      IF stepN==runL THEN
-        stepN:=0;
-        dirN:=(dirN MOD 4)+1;
-        turnN:=turnN+1;
-        IF (turnN MOD 2)==0 THEN runL:=runL+1; END;
-      END;
-    END;
-    vv:=startV+idx;
-    IF (vv MOD 2)==1 THEN
-      nOdd:=nOdd+1;
-      // line numbers 1 to 2 side - 1 for the two diagonal directions
-      lineA(nOdd):=xx-yy+side;
-      lineB(nOdd):=xx+yy+side;
-      lenA(xx-yy+side):=lenA(xx-yy+side)+1;
-      lenB(xx+yy+side):=lenB(xx+yy+side)+1;
-      IF flagL(vv-lowV+1)==1 THEN
-        nLit:=nLit+1;
-        litJ(nLit):=nOdd;
-      END;
-    END;
+    vA:=vA+dA*kk; vB:=vB+dB*kk; ax:=ax+kk;
+    dirN:=(dirN MOD 4)+1;
   END;
+  // turn each line's length into 1 / (dots expected on it), and list the
+  // lines that hold odd cells: only every other line does
   dens:=nLit/nOdd;
-
-  // the statistic for the real spiral
-  cntA:=MAKELIST(0,kk,1,nLines,1);
-  cntB:=MAKELIST(0,kk,1,nLines,1);
-  FOR jj FROM 1 TO nLit DO
-    cntA(lineA(litJ(jj))):=cntA(lineA(litJ(jj)))+1;
-    cntB(lineB(litJ(jj))):=cntB(lineB(litJ(jj)))+1;
-  END;
-  chiV:=0;
+  useA:={}; useB:={};
   FOR kk FROM 1 TO nLines DO
-    IF lenA(kk)>0 THEN eV:=lenA(kk)*dens; chiV:=chiV+(cntA(kk)-eV)^2/eV; END;
-    IF lenB(kk)>0 THEN eV:=lenB(kk)*dens; chiV:=chiV+(cntB(kk)-eV)^2/eV; END;
+    IF invA(kk)>0 THEN invA(kk):=1/(invA(kk)*dens); useA(SIZE(useA)+1):=kk; END;
+    IF invB(kk)>0 THEN invB(kk):=1/(invB(kk)*dens); useB(SIZE(useB)+1):=kk; END;
   END;
+
+  // the statistic: the sum of (O - E)^2 / E over a set of lines equals the
+  // sum of O^2 / E less the number of dots, since the E add up to the dots
+  cntA:=zeroL; cntB:=zeroL;
+  FOR jj FROM 1 TO nLit DO
+    kk:=(litL(jj)-firstO)/2+1;
+    cntA(lineA(kk)):=cntA(lineA(kk))+1;
+    cntB(lineB(kk)):=cntB(lineB(kk))+1;
+  END;
+  chiV:=-2*nLit;
+  FOR kk FROM 1 TO SIZE(useA) DO tmp:=useA(kk); chiV:=chiV+cntA(tmp)^2*invA(tmp); END;
+  FOR kk FROM 1 TO SIZE(useB) DO tmp:=useB(kk); chiV:=chiV+cntB(tmp)^2*invB(tmp); END;
   PS_Chi:=chiV;
 
   // random spirals: nLit odd cells picked at random (a partial shuffle)
@@ -798,23 +993,18 @@ BEGIN
       RECT_P(0,130,319,150,RGB(255,255,255),RGB(255,255,255));
       TEXTOUT_P("Random spiral "+PSFmt(rep)+" of "+PSFmt(nRep)+"...",8,135,1,RGB(0,0,0));
     END;
+    cntA:=zeroL; cntB:=zeroL;
     FOR jj FROM 1 TO nLit DO
       rr:=RANDINT(jj,nOdd);
-      tmp:=permL(jj);
-      permL(jj):=permL(rr);
-      permL(rr):=tmp;
+      tmp:=permL(rr);
+      permL(rr):=permL(jj);
+      permL(jj):=tmp;
+      cntA(lineA(tmp)):=cntA(lineA(tmp))+1;
+      cntB(lineB(tmp)):=cntB(lineB(tmp))+1;
     END;
-    cntA:=MAKELIST(0,kk,1,nLines,1);
-    cntB:=MAKELIST(0,kk,1,nLines,1);
-    FOR jj FROM 1 TO nLit DO
-      cntA(lineA(permL(jj))):=cntA(lineA(permL(jj)))+1;
-      cntB(lineB(permL(jj))):=cntB(lineB(permL(jj)))+1;
-    END;
-    chiV:=0;
-    FOR kk FROM 1 TO nLines DO
-      IF lenA(kk)>0 THEN eV:=lenA(kk)*dens; chiV:=chiV+(cntA(kk)-eV)^2/eV; END;
-      IF lenB(kk)>0 THEN eV:=lenB(kk)*dens; chiV:=chiV+(cntB(kk)-eV)^2/eV; END;
-    END;
+    chiV:=-2*nLit;
+    FOR kk FROM 1 TO SIZE(useA) DO tmp:=useA(kk); chiV:=chiV+cntA(tmp)^2*invA(tmp); END;
+    FOR kk FROM 1 TO SIZE(useB) DO tmp:=useB(kk); chiV:=chiV+cntB(tmp)^2*invB(tmp); END;
     simL(rep):=chiV;
   END;
   PS_Sims:=simL;
@@ -824,29 +1014,27 @@ END;
 PSSim()
 BEGIN
   LOCAL startV, side, nRep, act, ran, nLit, newS, tr;
-  LOCAL okIn;
   LOCAL simL, mn, sdv, kk, cntHi, pv, lo, hi;
   LOCAL nBins, binL, bi, bigC;
   LOCAL xa, ya, wB, xr;
   startV:=PS_Start;
-  side:=99;
-  nRep:=50;
+  side:=49;
+  nRep:=25;
   ran:=0;
   act:=0;
   WHILE act<>6 DO
     IF ran==0 THEN
       PSTitle("PrimeSpiralLab_Claude: Real vs Random");
       TEXTOUT_P("Is the diagonal pattern real?",6,22,2,RGB(26,61,110));
-      TEXTOUT_P("Primes (except 2) are odd, and the odd cells of the",6,42,1,RGB(0,0,0));
-      TEXTOUT_P("spiral form a checkerboard, so diagonals appear even",6,54,1,RGB(0,0,0));
-      TEXTOUT_P("in random dots. A fair test puts the same number of",6,66,1,RGB(0,0,0));
-      TEXTOUT_P("dots at random on the odd cells only.",6,78,1,RGB(0,0,0));
-      TEXTOUT_P("For each diagonal: (observed - expected)^2 / expected,",6,96,1,RGB(0,0,0));
-      TEXTOUT_P("added over all diagonals of odd cells. Uneven",6,108,1,RGB(0,0,0));
-      TEXTOUT_P("diagonals (some rich, some poor) make it big.",6,120,1,RGB(0,0,0));
+      TEXTOUT_P("Every prime but 2 is odd, and the odd numbers sit like",6,44,1,RGB(0,0,0));
+      TEXTOUT_P("the black squares of a checkerboard.  So dots put on odd",6,56,1,RGB(0,0,0));
+      TEXTOUT_P("squares by accident seem to line up too.",6,68,1,RGB(0,0,0));
+      TEXTOUT_P("The fair test: put the same number of dots on odd",6,86,1,RGB(0,0,0));
+      TEXTOUT_P("squares by accident, many times, and see whether any",6,98,1,RGB(0,0,0));
+      TEXTOUT_P("of them favors some diagonals as much as the primes do.",6,110,1,RGB(0,0,0));
       TEXTOUT_P("Start "+PSFmt(startV)+",  "+PSFmt(side)+" x "+PSFmt(side)+",  "+PSFmt(nRep)+" random spirals",6,142,1,RGB(26,61,110));
-      TEXTOUT_P("Run computes the real spiral, then the random ones.",6,160,1,RGB(90,90,90));
-      TEXTOUT_P("A 99 x 99 run with 50 spirals may take a while on a G1.",6,172,1,RGB(90,90,90));
+      TEXTOUT_P("Tap Run to start the test.",6,160,1,RGB(190,0,0));
+      TEXTOUT_P("More random spirals, or 99 x 99, take longer.",6,172,1,RGB(90,90,90));
     ELSE
       simL:=PS_Sims;
       mn:=0;
@@ -867,9 +1055,9 @@ BEGIN
       END;
       pv:=(cntHi+1)/(nRep+1);
       PSTitle("PrimeSpiralLab_Claude: Real vs Random");
-      TEXTOUT_P("Start "+PSFmt(startV)+",  "+PSFmt(side)+" x "+PSFmt(side)+":  "+PSFmt(nLit)+" odd primes",4,20,1,RGB(0,0,0));
-      TEXTOUT_P("Real spiral: "+PSFmtD(PS_Chi,1)+".  Random: mean "+PSFmtD(mn,1)+", SD "+PSFmtD(sdv,1),4,32,1,RGB(0,0,0));
-      TEXTOUT_P("Random at or above real: "+PSFmt(cntHi)+" of "+PSFmt(nRep)+"  (p = "+PSFmtD(pv,3)+")",4,44,1,RGB(200,0,0));
+      TEXTOUT_P("Start "+PSFmt(startV)+", "+PSFmt(side)+" x "+PSFmt(side)+", with "+PSFmt(nLit)+" odd primes.",4,20,1,RGB(0,0,0));
+      TEXTOUT_P("Chi-square: real "+PSFmtD(PS_Chi,1)+".  Random: mean "+PSFmtD(mn,1)+", SD "+PSFmtD(sdv,1),4,32,1,RGB(0,0,0));
+      TEXTOUT_P("As uneven as the real one: "+PSFmt(cntHi)+" of "+PSFmt(nRep)+" random spirals (p = "+PSFmtD(pv,3)+").",4,44,1,RGB(200,0,0));
       RECT_P(4,56,316,200,RGB(160,160,160),RGB(248,248,248));
       // histogram of the random values, with the real value as a red line
       hi:=MAX(hi,PS_Chi);
@@ -898,15 +1086,16 @@ BEGIN
       TEXTOUT_P("Real",MAX(10,MIN(xr-26,286)),64,1,RGB(210,0,0));
       TEXTOUT_P(PSFmtD(lo,0),8,187,1,RGB(60,60,60));
       TEXTOUT_P(PSFmtD(hi,0),280,187,1,RGB(60,60,60));
-      TEXTOUT_P("Bars: random odd-dot spirals.  Red line: the real one.",4,204,1,RGB(60,60,60));
+      TEXTOUT_P("Bars: random.  Red line far right: strong evidence of a pattern.",4,204,1,RGB(60,60,60));
     END;
     IF side==99 THEN
-      PSBar({"Run","Start","Reps","49x49","","Exit"});
+      PSBar({"Run","Start","Reps","49x49","Help","Menu"});
     ELSE
-      PSBar({"Run","Start","Reps","99x99","","Exit"});
+      PSBar({"Run","Start","Reps","99x99","Help","Menu"});
     END;
     act:=PSWait();
     IF act==104 THEN act:=6; END;
+    IF act==5 THEN PSGuide(3); END;
     IF act==1 THEN
       nLit:=PSSimRun(startV,side,nRep);
       ran:=1;
@@ -916,15 +1105,8 @@ BEGIN
       IF newS>0 THEN startV:=newS; ran:=0; END;
     END;
     IF act==3 THEN
-      tr:=nRep;
-      okIn:=INPUT(tr,"Random Spirals","How many = ","10 to 200 random spirals",50);
-      IF okIn==1 THEN
-        IF tr<>IP(tr) OR tr<10 OR tr>200 THEN
-          MSGBOX("Please enter a whole number from 10 to 200.");
-        ELSE
-          nRep:=tr; ran:=0;
-        END;
-      END;
+      tr:=PSAskW("Random Spirals","How many = ",10,200,nRep,25);
+      IF tr>0 THEN nRep:=tr; ran:=0; END;
     END;
     IF act==4 THEN
       IF side==99 THEN side:=49; ELSE side:=99; END;
@@ -967,7 +1149,7 @@ BEGIN
     "n^2 + n + 41 is prime for n = 0 to 39:",
     "41, 43, 47, 53, 61, ..., 1,601.",
     "At n = 40 it gives 1,681 = 41 x 41.",
-    "Start the spiral at 41 (the Euler key) and",
+    "Start the spiral at 41 (Start, Euler) and",
     "these 40 primes make one unbroken",
     "diagonal through the center. Starts of",
     "11 and 17 do the same on a smaller scale.",
@@ -996,31 +1178,40 @@ BEGIN
     "the same size, close to the 6.6 that",
     "Hardy and Littlewood predict."},
    {"Things to Try",
-    "Spiral: press Random twice. The Random",
-    "odd dots keep the checkerboard look but",
+    "Spiral: tap Random twice. Dots on the odd",
+    "numbers keep the checkerboard look but",
     "lose the long diagonal streaks.",
-    "Start 17 and press Diag. How long is the",
+    "Start 17 and tap Diag. How long is the",
     "unbroken red run? Why?",
-    "Formulas: n^2 + 1 is prime about 1.4",
+    "Formulas: n^2 + 1 should be prime about 1.4",
     "times as often as random numbers. Why",
     "does Euler's formula do so much better?",
     "Real vs Random: try starts 1, 41, 1,000.",
-    "References are in the PrimeSpiralLab notes."}
+    "The next page lists the sources."},
+   {"Sources",
+    "Stein, Ulam & Wells (1964), American Mathematical",
+    "  Monthly 71(5)",
+    "Gardner (1964), Scientific American 210(3)",
+    "Hardy & Littlewood (1923), Acta Mathematica 44",
+    "Bateman & Horn (1962), Mathematics of Computation 16",
+    "Landau (1912), Jahresbericht der Deutschen",
+    "  Mathematiker-Vereinigung 21",
+    "The full references are in the PrimeSpiralLab notes."}
   };
   pgNo:=1;
   act:=0;
   WHILE act<>6 DO
     oneP:=pagesL(pgNo);
-    PSTitle("About the Spiral ("+PSFmt(pgNo)+" of 6)");
+    PSTitle("About the Spiral ("+PSFmt(pgNo)+" of "+PSFmt(SIZE(pagesL))+")");
     TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
     FOR kk FROM 2 TO SIZE(oneP) DO
       TEXTOUT_P(oneP(kk),6,40+(kk-2)*lineH,1,RGB(0,0,0));
     END;
-    PSBar({"Back","Next","","","","Exit"});
+    PSBar({"Back","Next","","","","Menu"});
     act:=PSWait();
     IF act==104 THEN act:=6; END;
     IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
-    IF (act==2 OR act==108) AND pgNo<6 THEN pgNo:=pgNo+1; END;
+    IF (act==2 OR act==108) AND pgNo<SIZE(pagesL) THEN pgNo:=pgNo+1; END;
   END;
   RETURN 0;
 END;
@@ -1029,10 +1220,12 @@ END;
 EXPORT PrimeSpiralLab_Claude()
 BEGIN
   LOCAL pickNo;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;   // the four Home settings the book uses, left on
+  PSHello();
   pickNo:=1;
   WHILE pickNo>0 DO
     pickNo:=0;
-    CHOOSE(pickNo,"PrimeSpiralLab: Ulam Spiral","The Ulam Spiral","Prime-Rich Formulas","Real vs Random","About the Spiral","Exit");
+    CHOOSE(pickNo,"PrimeSpiralLab: Ulam Spiral","The Ulam Spiral","Prime-Rich Formulas","Real vs Random","About the Spiral","Quit");
     IF pickNo==1 THEN PSSpiral(); END;
     IF pickNo==2 THEN PSFormula(); END;
     IF pickNo==3 THEN PSSim(); END;

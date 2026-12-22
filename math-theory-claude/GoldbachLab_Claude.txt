@@ -1,7 +1,24 @@
+#pragma mode( separator(.,;) integer(h32) )
 // GoldbachLab_Claude -- explore the Goldbach conjecture
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.01, 21 Dec 2026, Roger D. Metcalf and Claude:
+//   an opening page, a help page for every screen, plain wording; the comet and
+//     the pair lists much faster; number fields that take only a number; no routine
+//     shares a name with another program; sources and version shown on the screens.
 // Version 1.0, 18 Dec 2026, Roger D. Metcalf and Claude
+//
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance: the concept, direction and decisions are
+// Roger D. Metcalf's; the code, drafting and source-checking were done with
+// Claude (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with the file and
+//   credit the author if you pass it on.  Not for sale or commercial
+//   redistribution.  Provided as is, with no warranty: check any result you
+//   intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid.  Not validated for forensic,
+//   clinical or legal use; do not rely on its results for legal purposes.
 //
 // Run it from Home by typing GoldbachLab_Claude without parentheses (GoldbachLab_Claude()
 // gives a Syntax Error on the Home screen) or from the Program Catalog.
@@ -25,15 +42,21 @@
 //   GL_Pairs   the smaller prime p of each pair, as a list
 //   GL_Counts  the pair counts from the last Goldbach Comet run
 
+// the names of the soft keys now on the screen
+LOCAL gdbKeys:={"","","","","",""};
+// the table of primes: item k stands for the odd number 2k - 1.
+// gdbFlag(k) is 1 for a prime and 0 for any other; gdbOdd(k) is 2k - 1 itself.
+LOCAL gdbFlag:={}, gdbOdd:={};
+
 EXPORT GL_N:=100;
 EXPORT GL_Count:=6;
 EXPORT GL_Pairs:={3,11,17,29,41,47};
 EXPORT GL_Counts:={};
 
 // ---------------------------------------------------------------
-// GLFmt: a whole number as text with comma separators (1890 -> "1,890").
+// GDBFmt: a whole number as text with comma separators (1890 -> "1,890").
 // Built digit by digit so the calculator's display mode cannot change it.
-GLFmt(numVal)
+GDBFmt(numVal)
 BEGIN
   LOCAL wk, outStr, dCount, dgt;
   wk:=ABS(ROUND(numVal,0));
@@ -51,57 +74,53 @@ BEGIN
   RETURN outStr;
 END;
 
-// GLFmt1: a positive number as text with one decimal place (30.47 -> "30.5").
-GLFmt1(numVal)
+// GDBFmt1: a positive number as text with one decimal place (30.47 -> "30.5").
+GDBFmt1(numVal)
 BEGIN
   LOCAL tenths;
   tenths:=ROUND(numVal*10,0);
-  RETURN GLFmt(IP(tenths/10))+"."+CHAR(48+(tenths MOD 10));
+  RETURN GDBFmt(IP(tenths/10))+"."+CHAR(48+(tenths MOD 10));
 END;
 
-// GLFmt2: a positive number as text with two decimal places (0.917 -> "0.92").
-GLFmt2(numVal)
+// GDBFmt2: a positive number as text with two decimal places (0.917 -> "0.92").
+GDBFmt2(numVal)
 BEGIN
   LOCAL hund;
   hund:=ROUND(numVal*100,0);
-  RETURN GLFmt(IP(hund/100))+"."+CHAR(48+IP((hund MOD 100)/10))+CHAR(48+(hund MOD 10));
+  RETURN GDBFmt(IP(hund/100))+"."+CHAR(48+IP((hund MOD 100)/10))+CHAR(48+(hund MOD 10));
 END;
 
 // ---------------------------------------------------------------
-// GLSieve: the Sieve of Eratosthenes for the odd numbers up to maxN.
+// GDBSieve: the Sieve of Eratosthenes for the odd numbers up to maxN.
 // Returns a list of flags: flag k is 1 when the odd number 2k - 1
 // is prime and 0 when it is not.  (2 is handled separately.)
-GLSieve(maxN)
+GDBSieve(maxN)
 BEGIN
-  LOCAL nOdd, flagL, pp, mm, kk;
+  LOCAL nOdd, flagL, pp, kk;
   nOdd:=IP((maxN+1)/2);
   flagL:=MAKELIST(1,kk,1,nOdd,1);
   flagL(1):=0;
-  pp:=3;
-  WHILE pp*pp<=maxN DO
+  FOR pp FROM 3 TO IP(SQRT(maxN)) STEP 2 DO
     IF flagL((pp+1)/2)==1 THEN
       // cross out the odd multiples of pp, starting at pp squared
-      mm:=pp*pp;
-      WHILE mm<=maxN DO
-        flagL((mm+1)/2):=0;
-        mm:=mm+2*pp;
-      END;
+      FOR kk FROM (pp*pp+1)/2 TO nOdd STEP pp DO flagL(kk):=0; END;
     END;
-    pp:=pp+2;
   END;
-  RETURN flagL;
+  gdbFlag:=flagL;
+  gdbOdd:=MAKELIST(2*kk-1,kk,1,nOdd,1);
+  RETURN nOdd;
 END;
 
-// GLIsP: 1 if the whole number mm is prime, 0 if not (uses the table).
-GLIsP(mm, flagL)
+// GDBIsP: 1 if the whole number mm is prime, 0 if not (uses the table).
+GDBIsP(mm)
 BEGIN
   IF mm==2 THEN RETURN 1; END;
   IF mm<2 OR (mm MOD 2)==0 THEN RETURN 0; END;
-  RETURN flagL((mm+1)/2);
+  RETURN gdbFlag((mm+1)/2);
 END;
 
-// GLSmallF: the smallest prime factor of mm (mm itself if mm is prime).
-GLSmallF(mm)
+// GDBSmallF: the smallest prime factor of mm (mm itself if mm is prime).
+GDBSmallF(mm)
 BEGIN
   LOCAL dd;
   IF (mm MOD 2)==0 THEN RETURN 2; END;
@@ -111,29 +130,39 @@ BEGIN
   RETURN dd;
 END;
 
-// GLPairs: the Goldbach pairs of the even number evenN.
-// Returns the list of smaller primes p, where p <= q and p + q = evenN.
-GLPairs(evenN, flagL)
+// GDBNonZero: the part of a sorted list after its zeros ({} when all are 0).
+GDBNonZero(sortL)
 BEGIN
-  LOCAL pList, pp, cnt;
-  IF evenN==4 THEN RETURN {2}; END;
-  pList:={};
-  cnt:=0;
-  FOR pp FROM 3 TO evenN/2 STEP 2 DO
-    IF flagL((pp+1)/2)==1 THEN
-      IF flagL((evenN-pp+1)/2)==1 THEN
-        cnt:=cnt+1;
-        pList(cnt):=pp;
-      END;
-    END;
+  LOCAL i1, i2, ixM;
+  i2:=SIZE(sortL);
+  IF i2==0 THEN RETURN {}; END;
+  IF sortL(i2)==0 THEN RETURN {}; END;
+  i1:=0;
+  WHILE i2-i1>1 DO
+    ixM:=IP((i1+i2)/2);
+    IF sortL(ixM)>0 THEN i2:=ixM; ELSE i1:=ixM; END;
   END;
-  RETURN pList;
+  RETURN SUB(sortL,i2,SIZE(sortL));
 END;
 
-// GLFactor: the Hardy-Littlewood correction for evenN, the product of
+// GDBPairs: the Goldbach pairs of the even number evenN.
+// Returns the list of smaller primes p, where p <= q and p + q = evenN.
+GDBPairs(evenN)
+BEGIN
+  LOCAL hh, topK;
+  IF evenN==4 THEN RETURN {2}; END;
+  // p = 2k - 1 goes with q = n - p, which is item n/2 + 1 - k of the table.
+  // So the flags of the ps, times the flags of the qs taken backwards, times p
+  // itself, leave p where both are primes and 0 elsewhere.
+  hh:=evenN/2;
+  topK:=IP((hh+1)/2);
+  RETURN GDBNonZero(SORT(SUB(gdbFlag,2,topK)*REVERSE(SUB(gdbFlag,hh+1-topK,hh-1))*SUB(gdbOdd,2,topK)));
+END;
+
+// GDBFactor: the Hardy-Littlewood correction for evenN, the product of
 // (p - 1)/(p - 2) over the odd primes p that divide evenN.
 // It is 1 for a power of 2, 2 for 6, 4/3 for 10, and 2 * 4/3 = 2.67 for 30.
-GLFactor(evenN)
+GDBFactor(evenN)
 BEGIN
   LOCAL mm, pp, prd;
   mm:=evenN;
@@ -151,10 +180,10 @@ BEGIN
   RETURN prd;
 END;
 
-// GLInt: the integral from 2 to n - 2 of 1 / (ln x * ln(n - x)).
+// GDBInt: the integral from 2 to n - 2 of 1 / (ln x * ln(n - x)).
 // The curve is symmetric about n/2, so this takes twice the integral
 // from 2 to n/2, with u = ln x and Simpson's rule on 40 strips.
-GLInt(evenN)
+GDBInt(evenN)
 BEGIN
   LOCAL uA, uB, hh, tot, kk, uu, wt;
   uA:=LN(2);
@@ -174,101 +203,197 @@ BEGIN
   RETURN 2*hh/3*tot;
 END;
 
-// GLEst: the Hardy-Littlewood estimate of the number of pairs p <= q:
-// C2 * GLFactor(n) * GLInt(n), where C2 = 0.6601618... is the
+// GDBEst: the Hardy-Littlewood estimate of the number of pairs p <= q:
+// C2 * GDBFactor(n) * GDBInt(n), where C2 = 0.6601618... is the
 // twin prime constant.  Returns 0 for n = 4, where it is not used.
-GLEst(evenN)
+GDBEst(evenN)
 BEGIN
   IF evenN<6 THEN RETURN 0; END;
-  RETURN 0.660161815847*GLFactor(evenN)*GLInt(evenN);
+  RETURN 0.660161815847*GDBFactor(evenN)*GDBInt(evenN);
 END;
 
 // ---------------------------------------------------------------
-// GLTitle: clears the screen and draws the title bar.
-GLTitle(titleTxt)
+// GDBTitle: clears the screen and draws the title bar.
+GDBTitle(titleTxt)
 BEGIN
   RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
   RECT_P(0,0,319,17,RGB(26,61,110),RGB(26,61,110));
   TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
 END;
 
-// GLBar: draws six touch keys along the bottom of the screen.
-// keyNames is a list of six strings; an empty string leaves a key blank.
-GLBar(keyNames)
+// GDBBar: the six soft keys.  keyNames is a list of six names; an empty
+// name leaves a key blank.
+GDBBar(keyNames)
 BEGIN
-  LOCAL kk, xLeft;
-  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
-  FOR kk FROM 1 TO 6 DO
-    xLeft:=(kk-1)*53;
-    IF keyNames(kk)<>"" THEN
-      RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
-      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
-    END;
-  END;
+  gdbKeys:=keyNames;
+  DRAWMENU(keyNames);
 END;
 
-// GLWait: waits for a tap or a key press.
-// Returns 1 to 6 for a tap on the touch keys, or 100 + key number
-// for a key (Esc 104, Up 102, Left 107, Right 108, Down 112,
-// minus 145, plus 150).
-GLWait()
+// GDBWait: waits for a tap on a named soft key, or for a key that means
+// something: Esc, Enter, the arrows, minus, or plus.  Any other key or tap is
+// ignored, so a stray one changes nothing.  Returns 1 to 6 for the soft keys,
+// or 100 + key number (Esc 104, Enter 130, Up 102, Left 107, Right 108,
+// Down 112, minus 145, plus 150).
+GDBWait()
 BEGIN
-  LOCAL kc, mseL, tapPt, tapX, tapY, got;
+  LOCAL kc, mseL, tapPt, slotN, got, held, stopAt;
+  // empty any key left over from a menu or a form (one second at most)
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+  // a finger already on the screen does not count until it has been lifted
+  held:=1;
   got:=0;
-  // first wait until any finger still on the screen is lifted
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   WHILE got==0 DO
     kc:=GETKEY;
-    IF kc>=0 THEN got:=100+kc; END;
+    IF kc>=0 THEN
+      IF POS({2,4,7,8,12,30,45,50},kc)>0 THEN got:=100+kc; END;
+    END;
     mseL:=MOUSE;
     tapPt:=mseL(1);
-    IF SIZE(tapPt)>0 THEN
-      tapX:=tapPt(1);
-      tapY:=tapPt(2);
-      IF tapY>=219 THEN got:=MIN(6,IP(tapX/53)+1); END;
+    IF SIZE(tapPt)==0 THEN
+      held:=0;
+    ELSE
+      IF held==0 AND SIZE(tapPt)>1 THEN
+        held:=1;
+        IF tapPt(2)>=218 THEN
+          slotN:=MAX(1,MIN(6,IP(tapPt(1)/53.3)+1));
+          IF gdbKeys(slotN)<>"" THEN got:=slotN; END;
+        END;
+      END;
     END;
   END;
   RETURN got;
 END;
 
-// GLAskN: asks for an even number; returns 0 if cancelled or invalid.
-GLAskN(titleTxt, oldN)
+// GDBAskN: asks for an even number; returns 0 if cancelled. The field takes a real
+// number only, and a wrong number is explained and asked for again.
+GDBAskN(titleTxt, oldN)
 BEGIN
-  LOCAL tmpN, okIn;
+  LOCAL tmpN, okIn, goodN;
   tmpN:=oldN;
-  okIn:=INPUT(tmpN,titleTxt,"n = ","An even number from 4 to 20,000",100);
-  IF okIn==0 THEN RETURN 0; END;
-  IF tmpN<>IP(tmpN) OR tmpN<4 OR tmpN>20000 OR (tmpN MOD 2)==1 THEN
-    MSGBOX("Please enter an even number from 4 to 20,000.");
-    RETURN 0;
-  END;
+  REPEAT
+    goodN:=1;
+    okIn:=INPUT({{tmpN,[0]}},titleTxt,{"n = "},{"An even number from 4 to 20,000"},{100});
+    IF okIn==0 THEN RETURN 0; END;
+    IF tmpN<>IP(tmpN) OR tmpN<4 OR tmpN>20000 OR (tmpN MOD 2)<>0 THEN
+      goodN:=0;
+      MSGBOX("Please enter an even number from 4 to 20,000.");
+      tmpN:=oldN;
+    END;
+  UNTIL goodN==1;
   RETURN tmpN;
 END;
 
+// GDBHello: the opening page. It says what the Lab is for and what to do first.
+GDBHello()
+BEGIN
+  LOCAL act;
+  GDBTitle("GoldbachLab: Sums of Two Primes");
+  TEXTOUT_P("A prime is a whole number above 1 that only 1 and",10,30,1,RGB(0,0,0));
+  TEXTOUT_P("itself divide: 2, 3, 5, 7, 11, 13, and so on.",10,44,1,RGB(0,0,0));
+  TEXTOUT_P("In 1742 Goldbach and Euler came to believe that every",10,66,1,RGB(26,61,110));
+  TEXTOUT_P("even number above 2 is a sum of two primes: 10 = 3 + 7.",10,80,1,RGB(26,61,110));
+  TEXTOUT_P("No one has found an even number that fails, and no one",10,102,1,RGB(0,0,0));
+  TEXTOUT_P("has proved that there is none.  This Lab lets you look",10,116,1,RGB(0,0,0));
+  TEXTOUT_P("for yourself.",10,130,1,RGB(0,0,0));
+  TEXTOUT_P("What to do: tap Start, then pick One Even Number.",10,156,1,RGB(190,0,0));
+  TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
+  TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
+  TEXTOUT_P("GoldbachLab version 1.01, December 2026",10,205,1,RGB(120,120,120));
+  GDBBar({"","","","","","Start"});
+  act:=GDBWait();
+END;
+
+// GDBGuide: the help page of one screen, one tap away from it (the Help key).
+GDBGuide(pgNo)
+BEGIN
+  LOCAL pagesL, oneP, kk, act;
+  pagesL:={
+   {"One Even Number",
+    "What you see: every way to write n as a sum of two primes.",
+    "Each line runs from the smaller prime p (top) to the",
+    "larger prime q (bottom), and p + q = n. The red line is the",
+    "pair with the smallest p.",
+    "",
+    "What to do:",
+    "New: type a different even number, from 4 to 20,000.",
+    "n-2 and n+2: go to the even number before or after.",
+    "Pairs: read the pairs as a list.",
+    "",
+    "The number expected comes from a formula made in 1923 by",
+    "Hardy and Littlewood. It is a prediction, not a proof."},
+   {"Try Each Prime",
+    "What you see: the search for pairs, one prime at a time.",
+    "The Lab takes a prime p, works out q = n - p, and asks:",
+    "is q a prime too? If it is, p + q is a pair.",
+    "",
+    "What to do:",
+    "Next: try the next prime.",
+    "Run: let the Lab try them one after another. Stop: pause.",
+    "For a large n, Run shows only some of its tries.",
+    "Again: start over, once every prime has been tried.",
+    "The strip: each prime tried gets a mark. Tall green means",
+    "it gave a pair. Short gray means it did not. The red",
+    "square shows where you are."},
+   {"The Goldbach Comet",
+    "What you see: one dot for each even number n. The higher",
+    "the dot, the more pairs that number has. Red dots are",
+    "multiples of 3, which have about twice as many pairs.",
+    "",
+    "The two gray curves are the pairs expected from a formula",
+    "made in 1923: the lower one for numbers that no odd prime",
+    "divides, such as 1,024, the upper one for multiples of 3.",
+    "What to do: Ratio draws pairs found divided by pairs",
+    "expected. Dots near the line 1.0 mean the formula works.",
+    "Its mean is for the right half of the picture; the",
+    "smallest and largest ratios there are in brackets.",
+    "Comet: go back. New: type a range, from 4 to 5,000."},
+   {"The List of Pairs",
+    "What you see: every way to write the number n as a sum of",
+    "two primes. The first prime of each line is the smaller",
+    "one. When both are the same, as in 5 + 5, it still counts.",
+    "",
+    "What to do:",
+    "Back and Next: turn the page. The left and right arrow",
+    "keys do the same.",
+    "Done: go back to the picture.",
+    "",
+    "Try this: count the pairs of 126 and of 128. Why do you",
+    "think 126 has more than three times as many?"}
+  };
+  oneP:=pagesL(pgNo);
+  GDBTitle("Help: "+oneP(1));
+  FOR kk FROM 2 TO SIZE(oneP) DO
+    TEXTOUT_P(oneP(kk),6,24+(kk-2)*16,1,RGB(0,0,0));
+  END;
+  GDBBar({"","","","","","Back"});
+  act:=GDBWait();
+END;
+
 // ---------------------------------------------------------------
-// GLList: shows the pairs of evenN as a numbered list, 32 per page.
-GLList(pList, evenN)
+// GDBList: shows the pairs of evenN as a numbered list, 30 per page.
+GDBList(pList, evenN)
 BEGIN
   LOCAL pgNo, pgMax, act, kk, slot, colX;
   LOCAL rowY;
   pgNo:=1;
-  pgMax:=IP((SIZE(pList)-1)/32)+1;
+  pgMax:=IP((SIZE(pList)-1)/30)+1;
   act:=0;
   WHILE act<>6 DO
-    GLTitle("Pairs for "+GLFmt(evenN)+"  (page "+GLFmt(pgNo)+" of "+GLFmt(pgMax)+")");
-    FOR slot FROM 1 TO 32 DO
-      kk:=(pgNo-1)*32+slot;
+    GDBTitle("Pairs for "+GDBFmt(evenN)+"  (page "+GDBFmt(pgNo)+" of "+GDBFmt(pgMax)+")");
+    TEXTOUT_P("Each line is one way to write "+GDBFmt(evenN)+" as a sum of two primes.",4,20,1,RGB(90,90,90));
+    FOR slot FROM 1 TO 30 DO
+      kk:=(pgNo-1)*30+slot;
       IF kk<=SIZE(pList) THEN
-        colX:=6+IP((slot-1)/16)*158;
-        rowY:=22+((slot-1) MOD 16)*12;
-        TEXTOUT_P(GLFmt(kk)+".  "+GLFmt(pList(kk))+" + "+GLFmt(evenN-pList(kk)),colX,rowY,1,RGB(0,60,190));
+        colX:=6+IP((slot-1)/15)*158;
+        rowY:=35+((slot-1) MOD 15)*12;
+        TEXTOUT_P(GDBFmt(kk)+".  "+GDBFmt(pList(kk))+" + "+GDBFmt(evenN-pList(kk)),colX,rowY,1,RGB(0,60,190));
       END;
     END;
-    GLBar({"Prev","Next","","","","Back"});
-    act:=GLWait();
+    GDBBar({"Back","Next","","","Help","Done"});
+    act:=GDBWait();
     IF act==104 THEN act:=6; END;
+    IF act==5 THEN GDBGuide(4); END;
     IF (act==1 OR act==107 OR act==145) AND pgNo>1 THEN pgNo:=pgNo-1; END;
     IF (act==2 OR act==108 OR act==150) AND pgNo<pgMax THEN pgNo:=pgNo+1; END;
   END;
@@ -279,24 +404,25 @@ END;
 // the top one for the smaller prime p, the bottom one for the larger
 // prime q = n - p.  Each Goldbach pair is a line joining p to q.
 // The first pair (the smallest p) is red; the others are blue.
-GLOne(flagL)
+GDBOne()
 BEGIN
   LOCAL evenN, pList, nPairs, estV, act, newN;
-  LOCAL kk, xa, xb, segC, xMid;
+  LOCAL kk, xa, xb, segC, xMid, waysT;
   evenN:=GL_N;
   act:=0;
   WHILE act<>6 DO
-    pList:=GLPairs(evenN,flagL);
+    pList:=GDBPairs(evenN);
     nPairs:=SIZE(pList);
-    estV:=GLEst(evenN);
+    estV:=GDBEst(evenN);
     GL_N:=evenN; GL_Count:=nPairs; GL_Pairs:=pList;
 
-    GLTitle("GoldbachLab_Claude: One Even Number");
-    TEXTOUT_P("n = "+GLFmt(evenN)+"     Prime pairs p + q (p <= q): "+GLFmt(nPairs),4,20,1,RGB(0,0,0));
+    GDBTitle("GoldbachLab_Claude: One Even Number");
+    IF nPairs==1 THEN waysT:=" way."; ELSE waysT:=" ways."; END;
+    TEXTOUT_P(GDBFmt(evenN)+" is a sum of two primes in "+GDBFmt(nPairs)+waysT,4,20,1,RGB(0,0,0));
     IF evenN>=6 THEN
-      TEXTOUT_P("Hardy-Littlewood estimate "+GLFmt1(estV)+"   Ratio "+GLFmt2(nPairs/estV),4,32,1,RGB(0,0,0));
+      TEXTOUT_P("A 1923 formula expects about "+GDBFmt1(estV)+".  Found / expected = "+GDBFmt2(nPairs/estV),4,32,1,RGB(0,0,0));
     ELSE
-      TEXTOUT_P("4 = 2 + 2 only. The estimate starts at n = 6.",4,32,1,RGB(0,0,0));
+      TEXTOUT_P("The only way is 2 + 2.  The formula starts at n = 6.",4,32,1,RGB(0,0,0));
     END;
     // plot frame: number lines at y 64 (p) and y 180 (q), x from 10 to 310
     RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
@@ -315,24 +441,25 @@ BEGIN
     TEXTOUT_P("n/2",xMid-8,48,1,RGB(90,90,90));
     TEXTOUT_P("q = n - p (larger prime)",10,186,1,RGB(90,90,90));
     TEXTOUT_P("0",10,68,1,RGB(90,90,90));
-    TEXTOUT_P(GLFmt(evenN),280,186,1,RGB(90,90,90));
+    TEXTOUT_P(GDBFmt(evenN),280,186,1,RGB(90,90,90));
     IF nPairs>0 THEN
-      TEXTOUT_P("First: "+GLFmt(pList(1))+" + "+GLFmt(evenN-pList(1)),190,48,1,RGB(200,0,0));
+      TEXTOUT_P("First: "+GDBFmt(pList(1))+" + "+GDBFmt(evenN-pList(1)),190,48,1,RGB(200,0,0));
     END;
-    TEXTOUT_P("Each line joins p to q = n - p. Red: smallest p.",4,204,1,RGB(60,60,60));
-    GLBar({"New","n-2","n+2","Pairs","","Exit"});
+    TEXTOUT_P("Each line joins a pair: p on top, q below.  Red: the smallest p.",4,204,1,RGB(60,60,60));
+    GDBBar({"New","n-2","n+2","Pairs","Help","Menu"});
 
-    act:=GLWait();
+    act:=GDBWait();
     IF act==104 THEN act:=6; END;
     IF act==1 THEN
-      newN:=GLAskN("One Even Number",evenN);
+      newN:=GDBAskN("One Even Number",evenN);
       IF newN>0 THEN evenN:=newN; END;
     END;
     IF act==2 OR act==145 OR act==107 THEN evenN:=MAX(4,evenN-2); END;
     IF act==3 OR act==150 OR act==108 THEN evenN:=MIN(20000,evenN+2); END;
     IF act==112 THEN evenN:=MAX(4,evenN-20); END;
     IF act==102 THEN evenN:=MIN(20000,evenN+20); END;
-    IF act==4 THEN GLList(pList,evenN); END;
+    IF act==4 THEN GDBList(pList,evenN); END;
+    IF act==5 THEN GDBGuide(1); END;
   END;
   RETURN 0;
 END;
@@ -341,60 +468,79 @@ END;
 // Screen 2: Try Each Prime.  Tries p = 2, 3, 5, 7, ... up to n/2 and
 // asks whether q = n - p is prime.  The strip underneath marks each
 // prime tried: tall green marks are pairs, short gray marks are not.
-GLSearch(flagL)
+GDBSearch()
 BEGIN
   LOCAL evenN, prL, np, idx, pp, qq;
   LOCAL act, autoOn, kc, mseL, foundN, hitL;
-  LOCAL kk, xa, isPair, dd, eqC, firstP;
-  evenN:=GLAskN("Try Each Prime",GL_N);
+  LOCAL kk, xa, isPair, dd, eqC, firstP, nMark, stepN;
+  evenN:=GDBAskN("Try Each Prime",GL_N);
   IF evenN==0 THEN RETURN 0; END;
   // the primes from 2 up to n/2
-  prL:={2}; np:=1;
-  FOR pp FROM 3 TO evenN/2 STEP 2 DO
-    IF flagL((pp+1)/2)==1 THEN np:=np+1; prL(np):=pp; END;
-  END;
+  prL:={2};
+  kk:=IP((evenN/2+1)/2);
+  IF kk>1 THEN prL:=CONCAT(prL,GDBNonZero(SORT(SUB(gdbFlag,2,kk)*SUB(gdbOdd,2,kk)))); END;
+  np:=SIZE(prL);
   idx:=1; foundN:=0; hitL:={}; firstP:=0;
+  // nMark: marks already on the strip; 0 draws the whole screen again.
+  // Run takes at most about 100 steps, so a long search ends too.
+  nMark:=0; stepN:=IP((np-1)/100)+1;
   autoOn:=0; act:=0;
   WHILE act<>6 DO
+    // a long step of Run also tries the primes in between
+    FOR kk FROM SIZE(hitL)+1 TO MIN(idx-1,np) DO
+      isPair:=GDBIsP(evenN-prL(kk));
+      hitL(kk):=isPair;
+      foundN:=foundN+isPair;
+      IF isPair==1 AND firstP==0 THEN firstP:=prL(kk); END;
+    END;
     IF idx<=np THEN
       pp:=prL(idx);
       qq:=evenN-pp;
-      isPair:=GLIsP(qq,flagL);
+      isPair:=GDBIsP(qq);
       IF SIZE(hitL)<idx THEN
         hitL(idx):=isPair;
         foundN:=foundN+isPair;
         IF isPair==1 AND firstP==0 THEN firstP:=pp; END;
       END;
     END;
-    GLTitle("GoldbachLab_Claude: Try Each Prime");
-    TEXTOUT_P("n = "+GLFmt(evenN)+"     Primes tried: "+GLFmt(MIN(idx,np))+" of "+GLFmt(np)+"     Pairs found: "+GLFmt(foundN),4,20,1,RGB(0,0,0));
+    IF nMark==0 THEN GDBTitle("GoldbachLab_Claude: Try Each Prime"); END;
+    RECT_P(0,18,319,119,RGB(255,255,255),RGB(255,255,255));
+    TEXTOUT_P("n = "+GDBFmt(evenN)+"     Primes tried: "+GDBFmt(MIN(idx,np))+" of "+GDBFmt(np)+"     Pairs found: "+GDBFmt(foundN),4,20,1,RGB(0,0,0));
     IF idx<=np THEN
       IF isPair==1 THEN eqC:=RGB(0,130,60); ELSE eqC:=RGB(90,90,90); END;
-      TEXTOUT_P(GLFmt(evenN)+" - "+GLFmt(pp)+" = "+GLFmt(qq),8,36,5,eqC);
-      TEXTOUT_P("Is "+GLFmt(qq)+" prime?",8,66,2,RGB(0,0,0));
+      TEXTOUT_P(GDBFmt(evenN)+" - "+GDBFmt(pp)+" = "+GDBFmt(qq),8,36,5,eqC);
+      TEXTOUT_P("Is "+GDBFmt(qq)+" prime?",8,66,2,RGB(0,0,0));
       IF isPair==1 THEN
-        TEXTOUT_P("Yes. So "+GLFmt(pp)+" + "+GLFmt(qq)+" is a Goldbach pair.",8,84,2,RGB(0,130,60));
+        TEXTOUT_P("Yes. So "+GDBFmt(pp)+" + "+GDBFmt(qq)+" is a Goldbach pair.",8,84,2,RGB(0,130,60));
       ELSE
         IF (qq MOD 2)==0 THEN
-          TEXTOUT_P("No. "+GLFmt(qq)+" is even and bigger than 2.",8,84,2,RGB(160,0,0));
+          TEXTOUT_P("No. "+GDBFmt(qq)+" is even and bigger than 2.",8,84,2,RGB(160,0,0));
         ELSE
-          dd:=GLSmallF(qq);
-          TEXTOUT_P("No. "+GLFmt(qq)+" = "+GLFmt(dd)+" "+CHAR(215)+" "+GLFmt(qq/dd)+".",8,84,2,RGB(160,0,0));
+          dd:=GDBSmallF(qq);
+          TEXTOUT_P("No. "+GDBFmt(qq)+" = "+GDBFmt(dd)+" "+CHAR(215)+" "+GDBFmt(qq/dd)+".",8,84,2,RGB(160,0,0));
         END;
       END;
     ELSE
-      TEXTOUT_P("Done: every prime up to n/2 was tried.",8,40,2,RGB(0,0,0));
-      TEXTOUT_P(GLFmt(evenN)+" has "+GLFmt(foundN)+" Goldbach pairs.",8,60,2,RGB(0,0,0));
-      IF firstP>0 THEN
-        TEXTOUT_P("The first was "+GLFmt(firstP)+" + "+GLFmt(evenN-firstP)+".",8,80,2,RGB(0,0,0));
+      TEXTOUT_P("Done: every prime up to "+GDBFmt(evenN/2)+" was tried.",8,40,2,RGB(0,0,0));
+      IF foundN==1 THEN
+        TEXTOUT_P(GDBFmt(evenN)+" has 1 Goldbach pair.",8,60,2,RGB(0,0,0));
+      ELSE
+        TEXTOUT_P(GDBFmt(evenN)+" has "+GDBFmt(foundN)+" Goldbach pairs.",8,60,2,RGB(0,0,0));
       END;
-      TEXTOUT_P("Primes past n/2 would only repeat the pairs.",8,100,1,RGB(60,60,60));
+      IF firstP>0 THEN
+        TEXTOUT_P("The first was "+GDBFmt(firstP)+" + "+GDBFmt(evenN-firstP)+".",8,80,2,RGB(0,0,0));
+      END;
+      TEXTOUT_P("Past "+GDBFmt(evenN/2)+", half of n, the same pairs would come up again.",8,100,1,RGB(60,60,60));
     END;
     // the strip of primes tried: frame from y 120 to y 212
-    RECT_P(4,120,316,212,RGB(160,160,160),RGB(248,248,248));
-    TEXTOUT_P("Primes tried, 2 to n/2.  Tall green: a pair.",8,124,1,RGB(90,90,90));
-    LINE_P(10,200,310,200,RGB(60,60,60));
-    FOR kk FROM 1 TO SIZE(hitL) DO
+    IF nMark==0 THEN
+      RECT_P(4,120,316,212,RGB(160,160,160),RGB(248,248,248));
+      TEXTOUT_P("Primes tried so far.  Tall green: gave a pair.  Short gray: did not.",8,124,1,RGB(90,90,90));
+      LINE_P(10,200,310,200,RGB(60,60,60));
+    END;
+    RECT_P(5,201,315,211,RGB(248,248,248),RGB(248,248,248));
+    // only the new marks
+    FOR kk FROM nMark+1 TO SIZE(hitL) DO
       xa:=IP(10+prL(kk)/(evenN/2)*300);
       IF hitL(kk)==1 THEN
         LINE_P(xa,199,xa,142,RGB(0,150,70));
@@ -402,17 +548,18 @@ BEGIN
         LINE_P(xa,199,xa,190,RGB(150,150,150));
       END;
     END;
+    nMark:=SIZE(hitL);
     IF idx<=np THEN
       xa:=IP(10+pp/(evenN/2)*300);
       RECT_P(xa-2,202,xa+2,208,RGB(200,0,0),RGB(200,0,0));
     END;
     IF idx>np THEN
-      GLBar({"Again","","","","","Exit"});
+      GDBBar({"Again","","","","Help","Menu"});
     ELSE
       IF autoOn==1 THEN
-        GLBar({"","Stop","","","","Exit"});
+        GDBBar({"","Stop","","","","Menu"});
       ELSE
-        GLBar({"Next","Run","","","","Exit"});
+        GDBBar({"Next","Run","","","Help","Menu"});
       END;
     END;
 
@@ -424,23 +571,31 @@ BEGIN
         autoOn:=0;
         act:=0;
         IF kc==4 THEN act:=6; END;
+        // a tap on Menu leaves; a tap anywhere else stops
+        mseL:=mseL(1);
+        IF SIZE(mseL)>1 THEN
+          IF mseL(2)>=218 AND mseL(1)>=266 THEN act:=6; END;
+        END;
       ELSE
         act:=1;
       END;
     ELSE
       autoOn:=0;
-      act:=GLWait();
+      act:=GDBWait();
       IF act==104 THEN act:=6; END;
-      IF act<>6 AND act<>2 THEN act:=1; END;
+      IF act==5 THEN GDBGuide(2); act:=0; nMark:=0; END;
+      // the back keys (Left, Down, minus) do nothing here
+      IF act==107 OR act==112 OR act==145 THEN act:=0; END;
+      IF act<>0 AND act<>6 AND act<>2 THEN act:=1; END;
       IF act==2 AND idx<=np THEN autoOn:=1; act:=1; REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0; END;
     END;
 
     IF act==1 THEN
       IF idx>np THEN
         // Again: start over with the same number
-        idx:=1; foundN:=0; hitL:={}; firstP:=0;
+        idx:=1; foundN:=0; hitL:={}; firstP:=0; nMark:=0;
       ELSE
-        idx:=idx+1;
+        IF autoOn==1 THEN idx:=MIN(np+1,idx+stepN); ELSE idx:=idx+1; END;
       END;
     END;
   END;
@@ -453,102 +608,114 @@ END;
 // multiples of 3; the gray curves are the Hardy-Littlewood estimate
 // with correction factor 1 (lower) and 2 (upper).  Ratio view:
 // each count divided by its own estimate.
-GLComet(flagL)
+GDBComet()
 BEGIN
-  LOCAL lowN, highN, okIn, cntN, cntL, prL;
-  LOCAL np, pp, ii, jj, goOn, sm, kk;
-  LOCAL x0, spanN, sx0, sx1, jxL, jyL;
+  LOCAL lowN, highN, okIn, cntN, cntL, askOn;
+  LOCAL newLo, newHi, goodN, pp, ii, kk, hTop, zeroL;
+  LOCAL facL, x0, spanN, sx0, sx1, jxL, jyL;
   LOCAL tt, ti, jVal, ratL, nn, maxC;
   LOCAL maxAt, minC, minAt, sumR, nR, rLo;
   LOCAL rHi, halfN, act, useRat, xa, ya;
   LOCAL xb, yb, dotC, spanX, curvF;
   lowN:=4; highN:=2000;
-  okIn:=INPUT({lowN,highN},"The Goldbach Comet",{"From: ","To: "},{"Smallest even number, 4 or more","Largest even number, at most 5,000"},{4,2000});
-  IF okIn==0 THEN RETURN 0; END;
-  IF lowN<>IP(lowN) OR highN<>IP(highN) OR (lowN MOD 2)==1 OR (highN MOD 2)==1 OR lowN<4 OR highN>5000 OR highN<lowN THEN
-    MSGBOX("Use even numbers from 4 to 5,000, with From no larger than To.");
-    RETURN 0;
-  END;
-  cntN:=(highN-lowN)/2+1;
-
-  GLTitle("GoldbachLab_Claude: The Goldbach Comet");
-  TEXTOUT_P("Working: counting prime pairs for",8,100,2,RGB(0,0,0));
-  TEXTOUT_P(GLFmt(cntN)+" even numbers...",8,118,2,RGB(0,0,0));
-  cntL:=MAKELIST(0,kk,1,cntN,1);
-  IF lowN==4 THEN cntL(1):=1; END;
-  // the odd primes up to highN - 3
-  prL:={}; np:=0;
-  FOR pp FROM 3 TO highN-3 STEP 2 DO
-    IF flagL((pp+1)/2)==1 THEN np:=np+1; prL(np):=pp; END;
-  END;
-  // add every pair of odd primes p <= q to the count for n = p + q
-  FOR ii FROM 1 TO np DO
-    jj:=ii; goOn:=1;
-    WHILE goOn==1 DO
-      IF jj>np THEN
-        goOn:=0;
-      ELSE
-        sm:=prL(ii)+prL(jj);
-        IF sm>highN THEN
-          goOn:=0;
-        ELSE
-          IF sm>=lowN THEN
-            kk:=(sm-lowN)/2+1;
-            cntL(kk):=cntL(kk)+1;
-          END;
-          jj:=jj+1;
-        END;
-      END;
-    END;
-  END;
-  GL_Counts:=cntL;
-
-  // The integral in the estimate changes smoothly with n, so it is
-  // worked out at 41 points (spaced evenly in ln n) and read between
-  // them by straight-line interpolation (within 0.2% of the exact value).
-  TEXTOUT_P("Working out the estimate...",8,136,2,RGB(0,0,0));
-  x0:=MAX(lowN,6);
-  spanN:=MAX(highN-x0,1);
-  sx0:=LN(x0); sx1:=LN(x0+spanN);
-  jxL:=MAKELIST(0,kk,1,41,1);
-  jyL:=MAKELIST(0,kk,1,41,1);
-  FOR kk FROM 1 TO 41 DO
-    jxL(kk):=EXP(sx0+(sx1-sx0)*(kk-1)/40);
-    jyL(kk):=GLInt(jxL(kk));
-  END;
-  ratL:=MAKELIST(-1,kk,1,cntN,1);
-  maxC:=0; maxAt:=lowN; minC:=1000000; minAt:=lowN;
-  sumR:=0; nR:=0; rLo:=1000; rHi:=0;
-  halfN:=(lowN+highN)/2;
-  FOR kk FROM 1 TO cntN DO
-    nn:=lowN+2*(kk-1);
-    IF cntL(kk)>maxC THEN maxC:=cntL(kk); maxAt:=nn; END;
-    IF cntL(kk)<=minC THEN minC:=cntL(kk); minAt:=nn; END;
-    IF nn>=6 THEN
-      tt:=(LN(nn)-sx0)/(sx1-sx0)*40;
-      ti:=MAX(0,MIN(IP(tt),39));
-      jVal:=jyL(ti+1)+(jyL(ti+2)-jyL(ti+1))*(tt-ti);
-      ratL(kk):=cntL(kk)/(0.660161815847*GLFactor(nn)*jVal);
-      IF nn>=halfN THEN
-        sumR:=sumR+ratL(kk); nR:=nR+1;
-        rLo:=MIN(rLo,ratL(kk)); rHi:=MAX(rHi,ratL(kk));
-      END;
-    END;
-  END;
-  spanX:=MAX(highN-lowN,1);
-
+  cntN:=0;        // no comet drawn yet
+  askOn:=1;
   useRat:=0;
   act:=0;
   WHILE act<>6 DO
-    GLTitle("GoldbachLab_Claude: The Goldbach Comet");
-    IF minC>=1 THEN
-      TEXTOUT_P(GLFmt(lowN)+" to "+GLFmt(highN)+": "+GLFmt(cntN)+" even numbers, each has a pair",4,20,1,RGB(0,0,0));
-    ELSE
-      TEXTOUT_P(GLFmt(lowN)+" to "+GLFmt(highN)+": "+GLFmt(cntN)+" even numbers",4,20,1,RGB(0,0,0));
+    IF askOn==1 THEN
+      askOn:=0;
+      newLo:=lowN; newHi:=highN;
+      REPEAT
+        goodN:=1;
+        okIn:=INPUT({{newLo,[0]},{newHi,[0]}},"The Goldbach Comet",{"From: ","To: "},{"An even number from 4 to 5,000","An even number up to 5,000, no less than From"},{4,2000});
+        IF okIn==1 THEN
+          IF newLo<>IP(newLo) OR newHi<>IP(newHi) OR (newLo MOD 2)<>0 OR (newHi MOD 2)<>0 OR newLo<4 OR newHi>5000 OR newHi<newLo THEN
+            goodN:=0;
+            MSGBOX("Use even numbers from 4 to 5,000, with From no larger than To.");
+          END;
+        END;
+      UNTIL goodN==1;
+      // cancelled: keep the comet that is there, or leave if there is none
+      IF okIn==0 AND cntN==0 THEN RETURN 0; END;
+      IF okIn==1 THEN
+        lowN:=newLo; highN:=newHi;
+        cntN:=(highN-lowN)/2+1;
+
+        GDBTitle("GoldbachLab_Claude: The Goldbach Comet");
+        TEXTOUT_P("Working: counting prime pairs for",8,100,2,RGB(0,0,0));
+        TEXTOUT_P(GDBFmt(cntN)+" even numbers...",8,118,2,RGB(0,0,0));
+        // Work with h = n/2, for h = 1 to hTop.  The primes p = 2k - 1 and
+        // q = 2j - 1 make h = k + j - 1, so for one p the flags of every q from p up
+        // can be added to the counts in one step, moved along by 2k - 2 places.
+        hTop:=highN/2;
+        cntL:=MAKELIST(0,kk,1,hTop,1);
+        zeroL:=cntL;
+        cntL(2):=1;     // 4 = 2 + 2
+        FOR ii FROM 2 TO IP((hTop+1)/2) DO
+          IF gdbFlag(ii)==1 THEN
+            cntL:=cntL+CONCAT(SUB(zeroL,1,2*ii-2),SUB(gdbFlag,ii,hTop+1-ii));
+          END;
+        END;
+        cntL:=SUB(cntL,lowN/2,hTop);
+        GL_Counts:=cntL;
+
+        // The integral in the estimate changes smoothly with n, so it is
+        // worked out at 41 points (spaced evenly in ln n) and read between
+        // them by straight-line interpolation (within 0.2% of the exact value).
+        TEXTOUT_P("Working out the estimate...",8,136,2,RGB(0,0,0));
+        x0:=MAX(lowN,6);
+        spanN:=MAX(highN-x0,1);
+        sx0:=LN(x0); sx1:=LN(x0+spanN);
+        jxL:=MAKELIST(0,kk,1,41,1);
+        jyL:=MAKELIST(0,kk,1,41,1);
+        FOR kk FROM 1 TO 41 DO
+          jxL(kk):=EXP(sx0+(sx1-sx0)*(kk-1)/40);
+          jyL(kk):=GDBInt(jxL(kk));
+        END;
+        // the factor (p - 1)/(p - 2) for every odd prime p that divides n = 2h
+        facL:=MAKELIST(1,kk,1,hTop,1);
+        FOR ii FROM 2 TO IP((hTop+1)/2) DO
+          IF gdbFlag(ii)==1 THEN
+            pp:=2*ii-1;
+            FOR kk FROM pp TO hTop STEP pp DO facL(kk):=facL(kk)*(pp-1)/(pp-2); END;
+          END;
+        END;
+        ratL:=MAKELIST(-1,kk,1,cntN,1);
+        maxC:=0; maxAt:=lowN; minC:=1000000; minAt:=lowN;
+        sumR:=0; nR:=0; rLo:=1000; rHi:=0;
+        halfN:=(lowN+highN)/2;
+        FOR kk FROM 1 TO cntN DO
+          nn:=lowN+2*(kk-1);
+          IF cntL(kk)>maxC THEN maxC:=cntL(kk); maxAt:=nn; END;
+          IF cntL(kk)<=minC THEN minC:=cntL(kk); minAt:=nn; END;
+          IF nn>=6 THEN
+            tt:=(LN(nn)-sx0)/(sx1-sx0)*40;
+            ti:=MAX(0,MIN(IP(tt),39));
+            jVal:=jyL(ti+1)+(jyL(ti+2)-jyL(ti+1))*(tt-ti);
+            ratL(kk):=cntL(kk)/(0.660161815847*facL(nn/2)*jVal);
+            IF nn>=halfN THEN
+              sumR:=sumR+ratL(kk); nR:=nR+1;
+              rLo:=MIN(rLo,ratL(kk)); rHi:=MAX(rHi,ratL(kk));
+            END;
+          END;
+        END;
+        spanX:=MAX(highN-lowN,1);
+      END;
     END;
+
+    GDBTitle("GoldbachLab_Claude: The Goldbach Comet");
+    IF cntN==1 THEN
+      TEXTOUT_P(GDBFmt(lowN)+" is the only number here.  Tap New for a range.",4,20,1,RGB(0,0,0));
+    ELSE IF minC>=1 THEN
+      TEXTOUT_P(GDBFmt(lowN)+" to "+GDBFmt(highN)+": all "+GDBFmt(cntN)+" even numbers have a pair.",4,20,1,RGB(0,0,0));
+    ELSE
+      TEXTOUT_P(GDBFmt(lowN)+" to "+GDBFmt(highN)+": "+GDBFmt(cntN)+" even numbers",4,20,1,RGB(0,0,0));
+    END; END;
     RECT_P(4,44,316,200,RGB(160,160,160),RGB(248,248,248));
     IF useRat==0 THEN
-      TEXTOUT_P("Most "+GLFmt(maxC)+" at n = "+GLFmt(maxAt)+"   Fewest "+GLFmt(minC)+", last at n = "+GLFmt(minAt),4,32,1,RGB(0,0,0));
+      TEXTOUT_P("Most: "+GDBFmt(maxC)+" pairs, at "+GDBFmt(maxAt)+".  Fewest: "+GDBFmt(minC)+", last at "+GDBFmt(minAt)+".",4,32,1,RGB(0,0,0));
+      TEXTOUT_P("Working: drawing...",4,204,1,RGB(60,60,60));
       // dots: across = n, up = number of pairs
       FOR kk FROM 1 TO cntN DO
         nn:=lowN+2*(kk-1);
@@ -567,14 +734,16 @@ BEGIN
           LINE_P(xa,ya,xb,yb,RGB(140,140,140));
         END;
       END;
-      TEXTOUT_P(GLFmt(maxC)+" pairs",8,46,1,RGB(90,90,90));
-      TEXTOUT_P("Red: multiples of 3. Gray: estimate x1 and x2.",4,204,1,RGB(60,60,60));
+      TEXTOUT_P(GDBFmt(maxC)+" pairs",8,46,1,RGB(90,90,90));
+      RECT_P(0,202,319,217,RGB(255,255,255),RGB(255,255,255));
+      TEXTOUT_P("Each dot: one even number.  Red: multiples of 3.  Gray: expected.",4,204,1,RGB(60,60,60));
     ELSE
       IF nR>0 THEN
-        TEXTOUT_P("Upper half: mean ratio "+GLFmt2(sumR/nR)+" ("+GLFmt2(rLo)+" to "+GLFmt2(rHi)+")",4,32,1,RGB(0,0,0));
+        TEXTOUT_P("Found / expected, right half: mean "+GDBFmt2(sumR/nR)+" ("+GDBFmt2(rLo)+" to "+GDBFmt2(rHi)+")",4,32,1,RGB(0,0,0));
       ELSE
-        TEXTOUT_P("The ratio starts at n = 6.",4,32,1,RGB(0,0,0));
+        TEXTOUT_P("The formula starts at n = 6.",4,32,1,RGB(0,0,0));
       END;
+      TEXTOUT_P("Working: drawing...",4,204,1,RGB(60,60,60));
       // the line where the count equals the estimate (ratio 1)
       ya:=IP(196-1/1.6*146);
       LINE_P(6,ya,314,ya,RGB(140,140,140));
@@ -589,24 +758,23 @@ BEGIN
         END;
       END;
       TEXTOUT_P("1.6",8,46,1,RGB(90,90,90));
-      TEXTOUT_P("Ratio = pairs / Hardy-Littlewood estimate.",4,204,1,RGB(60,60,60));
+      RECT_P(0,202,319,217,RGB(255,255,255),RGB(255,255,255));
+      TEXTOUT_P("Up: pairs found / pairs expected.  1.0 is a perfect match.",4,204,1,RGB(60,60,60));
     END;
-    GLBar({"Comet","Ratio","New","","","Exit"});
-    act:=GLWait();
+    GDBBar({"Comet","Ratio","New","","Help","Menu"});
+    act:=GDBWait();
     IF act==104 THEN act:=6; END;
     IF act==1 THEN useRat:=0; END;
     IF act==2 THEN useRat:=1; END;
-    IF act==3 THEN
-      GLComet(flagL);
-      act:=6;
-    END;
+    IF act==5 THEN GDBGuide(3); END;
+    IF act==3 THEN askOn:=1; END;
   END;
   RETURN 0;
 END;
 
 // ---------------------------------------------------------------
 // Screen 4: About the Conjecture.  Five pages of plain explanation.
-GLAbout()
+GDBAbout()
 BEGIN
   LOCAL pagesL, pgNo, act, kk, oneP;
   pagesL:={
@@ -669,22 +837,30 @@ BEGIN
     "4, 6, 8, and 12 have a single pair. The",
     "most is 91 pairs, at n = 1,890.",
     "Switch to Ratio to see the estimate work.",
-    "References are in the GoldbachLab_Claude notes."}
+    "The next page lists the sources."},
+   {"Sources",
+    "Chen (1973), Scientia Sinica 16",
+    "Hardy & Littlewood (1923), Acta Mathematica 44",
+    "Helfgott (2013), arXiv:1312.7748",
+    "Oliveira e Silva, Herzog & Pardi (2014),",
+    "  Mathematics of Computation 83(288)",
+    "",
+    "The full references are in the GoldbachLab notes."}
   };
   pgNo:=1;
   act:=0;
   WHILE act<>6 DO
     oneP:=pagesL(pgNo);
-    GLTitle("About the Conjecture ("+GLFmt(pgNo)+" of 5)");
+    GDBTitle("About the Conjecture ("+GDBFmt(pgNo)+" of "+GDBFmt(SIZE(pagesL))+")");
     TEXTOUT_P(oneP(1),6,21,2,RGB(26,61,110));
     FOR kk FROM 2 TO SIZE(oneP) DO
       TEXTOUT_P(oneP(kk),6,40+(kk-2)*16,1,RGB(0,0,0));
     END;
-    GLBar({"Back","Next","","","","Exit"});
-    act:=GLWait();
+    GDBBar({"Back","Next","","","","Menu"});
+    act:=GDBWait();
     IF act==104 THEN act:=6; END;
     IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
-    IF (act==2 OR act==108) AND pgNo<5 THEN pgNo:=pgNo+1; END;
+    IF (act==2 OR act==108) AND pgNo<SIZE(pagesL) THEN pgNo:=pgNo+1; END;
   END;
   RETURN 0;
 END;
@@ -692,19 +868,20 @@ END;
 // ---------------------------------------------------------------
 EXPORT GoldbachLab_Claude()
 BEGIN
-  LOCAL pickNo, flagL;
-  GLTitle("GoldbachLab_Claude");
-  TEXTOUT_P("Building a table of primes",8,100,2,RGB(0,0,0));
-  TEXTOUT_P("up to 20,000...",8,118,2,RGB(0,0,0));
-  flagL:=GLSieve(20000);
+  LOCAL pickNo;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;   // the four Home settings the book uses, left on
+  GDBHello();
+  GDBTitle("GoldbachLab_Claude");
+  TEXTOUT_P("Working: finding the primes up to 20,000...",8,110,1,RGB(0,0,0));
+  IF SIZE(gdbFlag)==0 THEN GDBSieve(20000); END;
   pickNo:=1;
   WHILE pickNo>0 DO
     pickNo:=0;
-    CHOOSE(pickNo,"Sums of Two Primes","One Even Number","Try Each Prime","The Goldbach Comet","About the Conjecture","Exit");
-    IF pickNo==1 THEN GLOne(flagL); END;
-    IF pickNo==2 THEN GLSearch(flagL); END;
-    IF pickNo==3 THEN GLComet(flagL); END;
-    IF pickNo==4 THEN GLAbout(); END;
+    CHOOSE(pickNo,"Sums of Two Primes","One Even Number","Try Each Prime","The Goldbach Comet","About the Conjecture","Quit");
+    IF pickNo==1 THEN GDBOne(); END;
+    IF pickNo==2 THEN GDBSearch(); END;
+    IF pickNo==3 THEN GDBComet(); END;
+    IF pickNo==4 THEN GDBAbout(); END;
     IF pickNo==5 THEN pickNo:=0; END;
   END;
   RETURN GL_N;
