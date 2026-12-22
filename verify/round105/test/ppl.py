@@ -2,9 +2,25 @@
 Translates the PPL subset the Labs use into Python, runs it with scripted keys, taps, menus and forms,
 records every text with its place and width, counts statements, and paints the screen with PIL.
 Not the calculator: it checks logic and layout only."""
-import tempfile, re, math, json, random, sys, os
+import tempfile, re, math, json, random, sys, os, signal
+if not hasattr(signal,'SIGALRM'):      # Windows has no alarm: a timer sends the main thread SIGINT instead, and the test's own handler runs (as in verify/round95/monkey_win.py)
+    import _thread, threading
+    signal.SIGALRM=signal.SIGINT; _timer=[None]
+    def _alarm(seconds):
+        if _timer[0] is not None: _timer[0].cancel(); _timer[0]=None
+        if seconds: _timer[0]=threading.Timer(seconds,_thread.interrupt_main,args=(signal.SIGINT,)); _timer[0].daemon=True; _timer[0].start()
+        return 0
+    signal.alarm=_alarm
+    import subprocess; _run=subprocess.run      # and Rscript.exe takes no -e expression of several lines: it goes through a file
+    def _rrun(a,*b,**k):
+        if isinstance(a,list) and a[:2]==['Rscript','-e'] and '\n' in a[2]:
+            d=tempfile.mkdtemp(); g=os.path.join(d,'e.R'); open(g,'w',encoding='utf-8').write(a[2])
+            try: return _run(['Rscript',g]+a[3:],*b,**k)
+            finally: os.remove(g); os.rmdir(d)
+        return _run(a,*b,**k)
+    subprocess.run=_rrun
 sys.setrecursionlimit(5000)
-ROOT='/home/claude/hp-prime-statistics/'
+ROOT=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..')).replace('\\','/')+'/'
 GW={int(k):v for k,v in json.load(open(ROOT+'verify/round11/glyph_widths_vc.json')).items()}
 def tw(s,f):
     i={1:0,2:1,3:2}.get(f,2); k={4:1.15,5:1.35,6:1.6,7:1.85}.get(f,1.0)
@@ -354,7 +370,9 @@ class Prog:
     def b_SUB(s,a,i,j): return a[int(i)-1:int(j)]
     def b_LEFT(s,a,n): return a[:int(n)] if n>0 else a
     def b_MID(s,a,i,n=None): return a[int(i)-1:][:int(n) if n is not None else None]
-    def b_INSTRING(s,a,b): return a.find(b)+1
+    def b_INSTRING(s,a,b):
+        if a=='': raise PPLError('line %d: Invalid input (INSTRING with an empty first text)'%s.ln)     # as on the calculator; round 126: it stopped ResampLab
+        return a.find(b)+1
     def b_CHAR(s,a): return chr(int(a))
     def b_CONCAT(s,a,b): return list(a)+list(b)
     def b_REVERSE(s,a): return a[::-1]

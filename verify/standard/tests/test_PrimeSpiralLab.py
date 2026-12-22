@@ -29,10 +29,13 @@ def con(a, b, c):
     for p in B2: w = sum((a * n * n + b * n + c) % p == 0 for n in range(p)); r *= (1 - w / p) / (1 - 1 / p)
     return r
 FO = [((1, 1, 41), 1), ((2, 0, 29), 2), ((1, 0, 1), 3), ((4, 170, 1847), 4), ((1, 1, 17), 5), ((1, 0, 0), 6), ((100, 0, 1), 6), ((1, -10000, 41), 6), ((3, -1, -1000), 6), ((1, 0, -1000000), 6), ((2, 2, 2), 6), ((100, 10000, 1000000), 6)]
+FO += [((1, 2, 1), 6), ((1, -1, -30), 6), ((4, 4, 1), 6), ((2, 0, -2), 6), ((6, 1, -1), 6), ((1, 1, 0), 6)]        # round 126: these factor
 for (a, b, c), k in FO:
+    sq = b * b - 4 * a * c; sq = sq >= 0 and math.isqrt(sq) ** 2 == sq        # a product of two linear formulas: no prediction
     for kN in ((10, 500, 1000) if (a, b, c) in ((1, 1, 41), (3, -1, -1000)) else (500,)):
         ev = GO + [P(2), S(2), F(kN), S(1), P(k)] + ([F(a, b, c)] if k == 6 else []) + END; r = L.run(ev, tmax=60); V = [a * n * n + b * n + c for n in range(kN)]; ob = sum(map(isp, V)); e = sum(min(1, 1 / math.log(v)) for v in V if v > 1); h = con(a, b, c); va = sum(1 / math.log(v) * (1 - 1 / math.log(v)) for v in V if v > 2); t = ' '.join(last(r)); m = re.search(r'about ([\d,.]+)\.  Found / that = ([\d.]+)', t)
-        ok = not r.err and '%s of the %s values are prime (%s%%).' % (fx(ob, 0), fx(kN, 0), fx(100 * ob / kN, 1)) in t and tuple(r.G['PS_POLY']) == (a, b, c) and abs(r.G['PS_HLC'] - h) < 1e-8
+        ok = not r.err and '%s of the %s values are prime (%s%%).' % (fx(ob, 0), fx(kN, 0), fx(100 * ob / kN, 1)) in t and tuple(r.G['PS_POLY']) == (a, b, c) and abs(r.G['PS_HLC'] - (0 if sq else h)) < 1e-8
+        if sq: C.ok('%d n^2 + %d n + %d factors: %d primes, 4 at most, and no prediction' % (a, b, c, ob), ok and ob <= 4 and ('It factors: 4 primes at most, no prediction.' in t and 'predicts' not in t and 'Green' not in t or 'none can be prime' in t), t[:330]); continue
         if e > 0: v = float(m[1].replace(',', '')); ok = ok and abs(v - e) < .051 and abs(float(m[2]) - ob / e) < .00501 and abs(ob / v - float(m[2])) < .0056 and 'predicts about %s%s.' % (fx(h * e, 1), ' (n too small)' if h * e > kN else '') in t
         else: ok = ok and 'none can be prime' in t
         C.ok('%d n^2 + %d n + %d, %d values: %d primes, %s expected, constant %.4f, and a ratio that the shown numbers give' % (a, b, c, kN, ob, m and m[1], h), ok, '' if ok else (t[:330], r.G['PS_HLC'], ob, e))

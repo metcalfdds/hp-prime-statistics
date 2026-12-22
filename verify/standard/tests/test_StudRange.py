@@ -1,10 +1,11 @@
-"""test_StudRange.py: StudRange beta ver04 against points 1 to 3 of verify/standard/README.md.
+"""test_StudRange.py: StudRange beta ver05 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: the studentized range by Gauss-Legendre integration (160 x 240 nodes), written for this test and checked below with R:
 ptukey(3.5, 3, 12) = 0.9300045, qtukey(.995, 2, 100) = 4.059714, qtukey(.95, 20, 60) = 5.241200, qtukey(.99, 40, 30) = 7.022766.
-The runner has no MicroPython, so every number of the program here is its PPL engine's."""
+The runner has no MicroPython, so every number on the pages here is the PPL engine's; round 126 added a section that runs the program's
+MicroPython part by itself with the PC's Python."""
 from kit_lab import *
-import numpy as np
-L = Lab('programs/StudRange_beta_ver04.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
+import numpy as np, random
+L = Lab('programs/StudRange_beta_ver05.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
 _e = np.frompyfunc(lambda v: .5 * math.erfc(-v / 2 ** .5), 1, 1); Ph = lambda x: _e(x).astype(float)
 z, w = np.polynomial.legendre.leggauss(160); z = z * 9; w = w * 9 * np.exp(-z * z / 2) / (2 * math.pi) ** .5; P0 = Ph(z); lg, lw = np.polynomial.legendre.leggauss(240)
 def rngk(x, k): return k * ((Ph(z + np.asarray(x, float)[:, None]) - P0).clip(0, 1) ** (k - 1) * w).sum(1)
@@ -104,5 +105,30 @@ r = L.run(PL(3, 12, 3.5) + [K(30), P(5), K(30), K(30), P(6), P(7)]); C.ok('witho
 h = L.run([P(6)] + [K(30)] * 5 + [P(7)]); C.ok('help: the ranges and the accuracy are named', find(h, '0.001 to 0.2 (as') != [] and find(h, 'decimal shown may be off by 1') != [] and find(h, 'df \u2265 3, about a minute; the last') != [])
 C.ok('  help 3/5: q = t \u221a2 for two means (df 28): \u221a2 x 2.048407 = 2.8969', abs(qc(.05, 2, 28) - 2 ** .5 * 2.0484071) < 2e-5)
 r = L.run([P(5), K(4), P(1), CANCEL, P(2), CANCEL, P(3), CANCEL, P(4), CANCEL, NOPICK]); C.ok('Diagnostics without Python says so; Cancel at every form and at the menu', not r.err and find(r, 'Python bridge NOT answering') != [] and r.ret == 'StudRange: q crit not computed, p not computed, HSD not computed (engine: none)', r.ret)
+# ---- the MicroPython part, run by the PC's Python (round 126: q crit was wrong with many means) ----
+import types
+src = open(REPO + 'programs/StudRange_beta_ver05.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
+hp = types.ModuleType('hpprime'); hp.eval = lambda s: .6180339887 if s == 'RANDOM' else 0.0; sys.modules['hpprime'] = hp
+class UR(types.ModuleType):
+    g = random.Random(0); seeds = []
+    def seed(s, n): s.seeds.append(n); s.g.seed(n)
+    def random(s): return s.g.random()
+ur = UR('urandom'); sys.modules['urandom'] = ur; M = {'__name__': 'srq'}; exec(compile(body, 'srq', 'exec'), M)
+runs = [0]; sc = M['scdf']
+def counted(*a): runs[0] += 1; return sc(*a)
+M['scdf'] = counted; most = 0; miss = []; many = 0
+for al in (.001, .002, .005, .01, .02, .05, .1, .2):
+    for k in (2, 3, 5, 10, 20, 21, 30, 34, 36, 40, 60, 81, 87, 100):
+        for v in (1, 2, 3, 4, 5, 8, 12, 19, 20, 40, 120, 500, 1000):
+            if v < 3 and al < .01: continue                  # q crit in the hundreds: beyond the nodes of the reference
+            runs[0] = 0; a = M['qcrit'](k, float(v), al); most = max(most, runs[0]); many += 1
+            if not cdf(a * .9999, k, v) < 1 - al < cdf(a * 1.0001, k, v): miss.append((al, k, v, round(a, 5), round(qc(al, k, v), 5)))
+C.ok('MicroPython: q crit at 8 alphas, 14 numbers of means and 13 df, %d cases, within 0.01 %% of the reference' % many, not miss, (len(miss), miss[:6]) if miss else '')
+C.ok('  the case seen on the Virtual Calculator, k 40, df 120, alpha 0.01: 6.3156, not 7.0748', abs(M['qcrit'](40, 120.0, .01) - 6.3156) < 6e-5, M['qcrit'](40, 120.0, .01))
+C.ok('  the search ends by itself: 14 runs of the integral at most', most <= 14, most)
+M['num'] = lambda n: .6180339887 if n == 'RANDOM' else 0.0
+try: M['simulate'](3, 5, 3, .05, 2.179, 8.0)
+except Exception as e: print('   (the simulation after its start: %s)' % type(e).__name__)
+C.ok('  the simulation starts its random numbers from RANDOM', ur.seeds == [618033988], ur.seeds)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

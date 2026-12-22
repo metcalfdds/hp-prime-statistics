@@ -2,7 +2,7 @@
 import types
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/ErrorRate_beta_ver04.txt', 'ERRORRATE'); D = S; DR = {}; E_ = K(4)
+L = Lab('programs/ErrorRate_beta_ver05.txt', 'ERRORRATE'); D = S; DR = {}; E_ = K(4)
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -81,14 +81,15 @@ for n, rate, k in ((30, 5, 0), (30, 0, 0), (30, 100, 0), (75, 15, 2), (40, 85, 3
     r = run([D(1), F(n, k, .05), D(2), F(rate), D(5), E_]); B = r.G['ERLSMB']; M = r.G['ERLSMM']; tot = r.G['ERLSMTOT']; m = tot / M; sd = (n * rate / 100 * (1 - rate / 100) / M) ** .5
     C.ok('Sim, n = %s at %s %%, no Python: %s examiners, average %.2f errors, expected %.2f' % (n, rate, M, m, n * rate / 100), not bad(r) and sum(B) == M and abs(m - n * rate / 100) <= 5 * sd + 1e-9 and r.G['ERLSMMS'] < 26000 and (M == 1000 or has(r, 'fewer examiners')), (bad(r), r.G['ERLSMMS']))
 how = lambda n, p: 10000 if n * min(p, 1 - p) + 1 <= 21 else max(100, 100 * math.floor(2100 / (n * min(p, 1 - p) + 1) + .5))
-src = open(REPO + 'programs/ErrorRate_beta_ver04.txt', encoding='utf-8').read(); py = re.search(r'(?ms)^#PYTHON erlPySim\n(.*?)^#END', src)[1]
+src = open(REPO + 'programs/ErrorRate_beta_ver05.txt', encoding='utf-8').read(); py = re.search(r'(?ms)^#PYTHON erlPySim\n(.*?)^#END', src)[1]
+SD = []
 def python(n, p, m, k, w, cut=0.):
     "the Python block, with the calculator's eval replaced; cut = a real that came through a hair too low"
-    V = {'ER_PYN': n, 'ER_PYP': p, 'ER_PYM': m, 'ER_PYK': k, 'ER_PYW': w}; O = [None] * 45; st = [0]
+    V = {'ER_PYN': n, 'ER_PYP': p, 'ER_PYM': m, 'ER_PYK': k, 'ER_PYW': w, 'RANDOM': .6180339887}; O = [None] * 45; st = [0]
     def ev(s):
-        if ':=' not in s: return repr(float(V[s]) * (1 - (cut if s != 'ER_PYP' else 0)))
+        if ':=' not in s: return repr(float(V[s]) * (1 - (cut if s not in ('ER_PYP', 'RANDOM') else 0)))
         a, b = s.split(':='); O.__setitem__(int(a[7:-1]), int(b)) if a.startswith('ER_PYO') else None
-    q = random.Random(5); hp = types.ModuleType('hpprime'); hp.eval = ev; ur = types.ModuleType('urandom'); ur.random = q.random; old = {m: sys.modules.get(m) for m in ('hpprime', 'urandom')}; sys.modules.update(hpprime=hp, urandom=ur)
+    q = random.Random(5); hp = types.ModuleType('hpprime'); hp.eval = ev; ur = types.ModuleType('urandom'); ur.random = q.random; ur.seed = SD.append; old = {m: sys.modules.get(m) for m in ('hpprime', 'urandom')}; sys.modules.update(hpprime=hp, urandom=ur)
     exec(compile(py, 'erlPySim', 'exec'), {'__name__': 'x'}); return O[1:]
 for n, p, k in ((30, .05, 0), (75, .15, 2), (40, .85, 3), (2000, .3, 600), (30, 1., 0), (30, 0., 0), (10, .5, 5)):
     M = how(n, p); w = max(1, math.ceil((min(n, max(k + 2, 5, math.ceil(n * p + 4 * (n * p * (1 - p)) ** .5 + 1))) + 1) / 40)); O = python(n, p, M, k, w, 1e-13); sd = (n * p * (1 - p) / M) ** .5; t = tail(n, p, k)
@@ -114,8 +115,9 @@ refusals(L, 'the database', [K(1), MORE, D(1), D(2)], [1000], {0: ((0, 1.5, -1, 
 r = run([K(33), K(33), TAP(100, 5)]); C.ok('main page: keys without a job draw nothing', not bad(r) and DR == {'erlDrawMain': 1}, DR)
 r = run([D(4), K(33), K(33), D(4), E_, K(7), K(8), D(1), D(2), TAP(150, 100), E_]); C.ok('Bayes: Help opens page 5, keys, both priors, a tap', not bad(r) and has(r, 'help 5/11', 'uniform', 'Jeffreys') and DR['erlBayesDraw'] == 7, (bad(r), DR))
 L.p.withstale = True; r = run([D(1), F(40, 1, .05)]); C.ok('a key still down after the form opens no menu', not bad(r) and r.G['ERLN'] == 40, bad(r)); L.p.withstale = False
-r = run([MORE, D(4), P(9), K(1), D(2), D(2), D(3)] + [K(1)] * 11 + [D(1), E_]); C.ok('Menu key, Engines, log scale, eleven help pages', not bad(r) and has(r, 'help 11/11', 'Biometrika 26 (1934)', 'ErrorRate beta ver04', 'CP: Clopper-Pearson', 'Something did not answer.'), bad(r))
+r = run([MORE, D(4), P(9), K(1), D(2), D(2), D(3)] + [K(1)] * 11 + [D(1), E_]); C.ok('Menu key, Engines, log scale, eleven help pages', not bad(r) and has(r, 'help 11/11', 'Biometrika 26 (1934)', 'ErrorRate beta ver05', 'CP: Clopper-Pearson', 'Something did not answer.'), bad(r))
 r = run([D(3), K(2), K(12), K(50), K(45), K(1), D(1), F(30, 2, .05), D(3), K(1), D(1), F(6, 6, .05), D(3), K(1), TAP(315, 60), TAP(150, 100), K(30), P(5), E_]); C.ok('Why 3 for k = 0, 2 and n; the slider; the menu', not bad(r) and has(r, 'Where the 3 comes from', 'The equation for k > 0', 'The bound when k = n'), bad(r))
 r = run([D(4), E_, D(1), F(50, 0, .05)]); C.ok('Home: a new record clears the numbers of the pages that belong to the old one', not bad(r) and r.G['ER_BUPPER'] == 0 and r.G['ER_N'] == 50, r.G['ER_BUPPER'])
 C.ok('Home gets the summary', r.ret == 'ErrorRate: 0 errors in 50 tests -> 95 % upper bound 5.82 % (3/n = 6.00 %); see ER_UPPER', r.ret)
+C.ok('the random numbers start from RANDOM each time (round 126: MicroPython gave the same first sample after every start of the calculator)', len(SD) > 6 and set(SD) == {618033988}, SD[:3])
 layout(L); C.end()

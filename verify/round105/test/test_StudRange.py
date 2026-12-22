@@ -1,8 +1,8 @@
 """test_StudRange.py -- round 105: beta ver02 beside beta ver03, one check or more for each fault that was fixed.  Run: python3 test_StudRange.py
-The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04.)"""
+The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04, since round 126 beta ver05.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver04.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver05.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"
@@ -72,5 +72,9 @@ def kk(f):
     z = Q(f, one + [X, P('Quit')]); z.H['K'] = 7.5; s = z.src; return re.findall(r'MAKELIST\([^,]*,K,[^)]*\)', s)
 print('  old:', kk(OLD), ' new:', kk(NEW)); T.ok('no MAKELIST counts with Home\'s K', len(kk(OLD)) == 4 and not kk(NEW))
 src_ = lambda f: re.search(r'(?ms)^#PYTHON.*?^#END', open(src(f), encoding='utf-8').read()).group(0)
-T.ok('the MicroPython block is the same, but for the whole numbers, which are rounded and not cut', src_(OLD) == src_(NEW).replace(') + 0.5)', '))') and src_(NEW).count(') + 0.5)') == 4)
+# round 126 rewrote the search for q crit and starts the random numbers from RANDOM; those lines are compared as they were
+import subprocess as _s; V4 = _s.run(['git', '-C', ROOT, 'show', 'feeadc9:programs/StudRange_beta_ver04.txt'], capture_output=True, check=True).stdout.decode('utf-8').replace('\r\n', '\n')
+v4 = re.search(r'(?ms)^#PYTHON.*?^#END', V4).group(0); df = lambda s, n: re.search(r'(?ms)^def %s\(.*?(?=^def |^# ----|^#END)' % n, s).group(0)
+T.ok('round 126 changed qsolve, qcrit and simulate, and no other routine of the MicroPython block', {n for n in re.findall(r'(?m)^def (\w+)', v4) if df(v4, n) != df(src_(NEW), n)} == {'qsolve', 'qcrit', 'simulate'})
+T.ok('the MicroPython block is the same, but for the whole numbers, which are rounded and not cut', src_(OLD) == v4.replace(') + 0.5)', '))') and v4.count(') + 0.5)') == 4)
 T.end()

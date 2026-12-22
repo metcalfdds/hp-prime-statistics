@@ -120,6 +120,14 @@ for nm in ONE:       # Tukey's p for every pair (ptukey); the program says withi
     else: bad += [(nm, a, b) for a, b in zip(p.G['AVPTK'], ONER[nm]['tuk']) if abs(a - b) > 1.5e-5]
     if not fine(p): bad.append((nm, p.err, p.overs))
 t.ok('1 Tukey: the p of every pair is ptukey\'s within 0.000015; under 3 df it is refused in words', not bad, bad[:3], 10)
+# round 126: "Tukey p for this pair" worked the p out and the page went on showing Holm's
+bad = []
+for nm in ONE:
+    if len(ONE[nm]) > 6 or math.isnan(ONER[nm]['tuk'][0]): continue
+    for again in ([], [OK, P(7), OK, P(9)]):           # and once more after Next method, when the p is there already
+        p = M.run(MY(1) + [SOFT(4), RT, OK, P(9), P(2)] + again, home=D(*ONE[nm])); k = [i for i, z in enumerate(p.G['AVPTK']) if z >= 0]
+        if not fine(p) or p.G['AVMETH'] != 1 or len(k) != 1 or abs(p.G['AVPTK'][k[0]] - ONER[nm]['tuk'][k[0]]) > 1.5e-5: bad.append((nm, p.err, p.overs, p.G['AVMETH'], k))
+t.ok('1 Tukey for one pair: its p is ptukey\'s, and the page changes to Tukey', not bad, bad[:3], 10)
 # Dunnett with one other group is the two-sample t-test: its p is the one-way p
 for nm in ('values near 1,000,000, SD 0.001', 'values of 0.01'):
     p = M.run(MY(1) + [OK, P(6), P(1), P(1)], home=D(*ONE[nm])); t.ok('1 Dunnett, one comparison (%s): the p is the t-test\'s' % nm, fine(p) and p.G['AVSCR'] == 6 and abs(p.G['AVDNP'][1] - ONER[nm]['F'][1]) < 2e-4, (p.err, p.G['AVDNP'], ONER[nm]['F'][1]))

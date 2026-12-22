@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TDIST3D - beta ver04
+// TDIST3D - beta ver05
 // Student's t distribution as one surface, turned with a finger:
 //   the whole family of t curves, from heavy tails to the normal
 // ============================================================
@@ -29,6 +29,10 @@
 //
 // Run TDist3D() from the Program Catalog.
 //
+// beta ver05 (22 Dec 2026): Round 126: EVERY nu BELOW 1 STOPPED THE PROGRAM with "Error: Invalid input" (Virtual
+//   Calculator, 22 Dec 2026): the key nu-, a tap on the lowest curve, and 0.5 typed.  STUDENT_CDF and STUDENT_ICDF
+//   refuse fewer than 1 degree of freedom; the density STUDENT does not.  Below 1 the program now works out the tail
+//   and the critical value itself (tdSer).  From 1 on nothing changed.
 // beta ver04 (22 Dec 2026): Round 124: A SENTENCE THAT WAS NOT TRUE.  A number of degrees of freedom above 1,000 was
 //   refused with "past 1,000 it is the normal curve to three decimals", but at 1,001 the 5% cut-off is 1.962 and the
 //   normal one 1.960.  It now says that the two curves look the same (found by ChatGPT).  No number changed.
@@ -425,21 +429,51 @@ BEGIN
   END;
 END;
 
+// beta ver05: the calculator's STUDENT_CDF and STUDENT_ICDF refuse
+// fewer than 1 degree of freedom.  With a = nu/2, x = nu/(nu + t^2):
+//   P(|T| > t) = I_x(a, 1/2) = x^a/(a B(a, 1/2)) * tdSer(a, x),
+//   tdSer = 1 + the sum over n of (1/2)(3/2)..(n - 1/2)/n! a/(a + n) x^n,
+// and 1/B(a, 1/2) = sqrt(nu) times the peak, STUDENT(nu, 0).  Here x is
+// 0.2 or less, so 25 terms are more than enough.
+tdSer(srA, srX)
+BEGIN
+  LOCAL srN, srC, srS;
+  srC := 1; srS := 1;
+  FOR srN FROM 1 TO 25 DO
+    srC := srC * (srN - 0.5) / srN * srX;
+    srS := srS + srC * srA / (srA + srN);
+  END;
+  RETURN srS;
+END;
+
 // The slice: the row nu = nu0 at 49 values of t, its peak, its
 // critical value and its tail chance, and the same row at the
 // curves view's columns.  Recomputed whenever nu changes.
 tdSlice()
 BEGIN
-  LOCAL slI, slT;
+  LOCAL slI, slT, slA, slK;
   FOR slI FROM 1 TO 49 DO
     slT := -6 + (slI - 1) * 0.25;
     tdSZ(slI) := STUDENT(tdNu, slT);
   END;
   tdSPk := STUDENT(tdNu, 0);
-  // the mirrored form: never ICDF(1 - alpha) (Lessons Learned s3)
-  tdSCr := -STUDENT_ICDF(tdNu, 0.025);
-  // a lower tail, doubled: 1 - CDF would lose its digits
-  tdSP2 := 2 * STUDENT_CDF(tdNu, -2);
+  IF tdNu >= 1 THEN
+    // the mirrored form: never ICDF(1 - alpha) (Lessons Learned s3)
+    tdSCr := -STUDENT_ICDF(tdNu, 0.025);
+    // a lower tail, doubled: 1 - CDF would lose its digits
+    tdSP2 := 2 * STUDENT_CDF(tdNu, -2);
+  ELSE
+    // beta ver05: our own below 1 (tdSer).  t crit: x^a = 0.05/(K tdSer),
+    // from x = 0; each round gains two digits or more, as x is 0.006 at most
+    slA := tdNu / 2; slK := 2 * tdSPk / SQRT(tdNu);
+    slT := tdNu / (tdNu + 4);
+    tdSP2 := slK * slT^slA * tdSer(slA, slT);
+    slT := 0;
+    FOR slI FROM 1 TO 7 DO
+      slT := (0.05 / (slK * tdSer(slA, slT)))^(1 / slA);
+    END;
+    tdSCr := SQRT(tdNu * (1 - slT) / slT);
+  END;
   FOR slI FROM 1 TO tdCW DO
     slT := (tdCL + 2 * (slI - 1) - tdCX0) / tdCU;
     tdSCv(slI) := STUDENT(tdNu, slT);
@@ -1118,14 +1152,14 @@ BEGIN
   tdPage("TDist3D help 6/6: Limits and sources", tdGRAY, tdLGRY);
   tdLn("The surface shows " + tdNS + " from 0.5 to 10 and t from " + tdMin + "6 to 6. The slice", 32, #000000h);
   tdLn("takes any " + tdNS + " from 0.5 to 1,000. At 1,000, t crit is 1.962.", 45, #000000h);
-  tdLn("The curves come from the calculator's own STUDENT functions,", 62, #000000h);
-  tdLn("compared with the t functions of the software R.", 75, #000000h);
+  tdLn("The curves come from the calculator's own STUDENT functions", 62, #000000h);
+  tdLn("(below " + tdNS + " = 1 the program's own tails), compared with R.", 75, #000000h);
   tdLn("A teaching aid. The curves describe t only when the values", 92, tdRED);
   tdLn("come at random from a normal population.", 105, tdRED);
   tdLn("Sources: Student (W. S. Gosset), The probable error of a mean,", 122, tdBLUE);
   tdLn("Biometrika 6 (1908), 1" + tdMin + "25. R. A. Fisher, Applications of", 135, tdBLUE);
   tdLn("Student's distribution, Metron 5 (1925), 90" + tdMin + "104.", 148, tdBLUE);
-  tdLn("TDist3D beta ver04, December 2026. Roger D. Metcalf,", 182, tdGRAY);
+  tdLn("TDist3D beta ver05, December 2026. Roger D. Metcalf,", 182, tdGRAY);
   tdLn("written with AI assistance (Anthropic Claude).", 195, tdGRAY);
   tdPgEnd("6/6, tap or key = back to the surface");
 END;
@@ -1225,7 +1259,7 @@ BEGIN
   TEXTOUT_P("Drag a finger to turn the surface; the arrows work too.", G1, 12, 171, 1, tdGRN, 298);
   TEXTOUT_P("Menu (or Enter) has six pages of help.", G1, 12, 184, 1, tdGRN, 298);
   TEXTOUT_P(wpS, G1, 12, 206, 1, tdFOOT, 296);
-  TEXTOUT_P("TDist3D beta ver04, December 2026", G1, 12, 220, 1, tdGRAY, 296);
+  TEXTOUT_P("TDist3D beta ver05, December 2026", G1, 12, 220, 1, tdGRAY, 296);
   BLIT_P(G0, 0, 0, G1);
 END;
 

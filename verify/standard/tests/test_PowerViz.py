@@ -1,6 +1,6 @@
 """test_PowerViz.py -- the four-point standard (verify/standard/README.md) for PowerViz. Reference: power from the normal curve by erfc, n80 by trying n = 2, 3, ..., the t-tests and Levene's F worked out apart from the program."""
 from kit_number import *
-P = lambda n: ('pick', n); L = Lab('programs/PowerViz_beta_ver03.txt', 'POWERVIZ', quiet=('pv_LvSim',)); GO = [K(1)]; END = [K(4)]
+P = lambda n: ('pick', n); L = Lab('programs/PowerViz_beta_ver04.txt', 'POWERVIZ', quiet=('pv_LvSim',)); GO = [K(1)]; END = [K(4)]; W1 = K(1)
 run = lambda ev, **k: L.run(GO + ev, tmax=k.pop('tmax', 40), **k)
 num = lambda s: float(s.replace(',', '').replace('\u2212', '-'))
 Phi = lambda z: math.erfc(-z / 2 ** .5) / 2
@@ -87,7 +87,15 @@ r = run([P(3), F(), K(30), P(7), K(1), K(1), K(1)] + END, tmax=60); t = page(r, 
 r = run([P(3), F(100, 105, 1, 60, 40, 40, .05), K(30), P(7), K(1), K(1), K(1)] + END, tmax=60); t = page(r, 'larger σ / smaller σ'); C.ok('all pairs reject: "above 0.97", never 1.00 ± 0.00', not r.err and any('all 100 simulated pairs): above 0.97' in x for x in t) and has(r, 'test flags it in nearly every such study') and not has(r, 'In the other 0'), t)
 r = run([P(3), F(100, 105, 10, 20, 200, 200, .05), K(30), P(7), K(1), K(1), K(1)] + END, tmax=60); C.ok('large samples: the formula, no simulation', not r.err and not r.left and has(r, 'Levene (large-sample formula)'))
 # the opening page, help, Quit
-r = run([P(1), F(), K(30), P(10)] + [K(1)] * 9 + [K(30), P(10), K(1), K(4), K(30), P(12)]); C.ok('help: nine pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 9/9', 'PowerViz beta ver03', 'Power = 1 − β', 'β: how often a study misses', '0.555 and not 0.572', 'Brown and Forsythe 1974'), (r.err, r.left))
+# round 126: the formula page, with the text that the calculator's CAS gave on the Virtual Calculator (the runner has no CAS)
+sv = {n: L.p.ns[n] for n in ('f_PV_DISP', 'f_PV_CAS', 'f_PV_CASUSE')}; wide = '37×(7×√1334479/1739×zα+7×√1334479/1739×zβ)^2/22'
+L.p.ns.update(f_PV_CAS=lambda *a: 'x', f_PV_CASUSE=lambda *a: 1, f_PV_DISP=lambda *a: wide)
+for tl in (1, 2):
+    r = run([P(3), F(100.5, 105.2, 10.5, 20.3, 37, 22, .05), K(30)] + [P(2), K(30)] * (tl - 1) + [P(6), W1] + END); S_ = next([z for z in visible(r.screens[i][1])] for i in pages(r) if 'Where n comes from' in txt(r, i)); T = [z[1] for z in S_]
+    one = re.sub(r'\s+', '', ''.join(T)); C.ok('"Where n comes from", %d-sided: the line of the CAS is whole, "^2/22" and not "^2/2", the last lines are there and nothing passes the edge' % tl, not r.err and not r.left and one.count('1,739×zβ)^2/22') == 2 and any(('changes nothing' if tl == 2 else 'the two agree') in x for x in T) and all(z[2] + tw(z[1], z[4]) <= 319 for z in S_) and max(z[3] for z in S_ if 'any key' not in z[1]) <= 213, (r.err, r.left, T[8:]))
+L.p.ns.update(sv)
+r = run([P(1), F(), K(30), P(4), W1] + END); S_ = next(visible(r.screens[i][1]) for i in pages(r) if 'Power vs sample size' in txt(r, i)); y = {z[1][:7]: z[3] for z in S_}; C.ok('Power vs sample size: the label of the formula stands under the 0.80 line', y['formula'] > y['0.80'] + 12, y)
+r = run([P(1), F(), K(30), P(10)] + [K(1)] * 9 + [K(30), P(10), K(1), K(4), K(30), P(12)]); C.ok('help: nine pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 9/9', 'PowerViz beta ver04', 'Power = 1 − β', 'β: how often a study misses', '0.555 and not 0.572', 'Brown and Forsythe 1974'), (r.err, r.left))
 r = run([P(1), F(), S(6), P(12)]); C.ok('Quit from the soft key', not r.err and not r.left and r.ended)
 r = run([P(0)]); C.ok('no test picked: the program ends', not r.err and r.ended)
 layout(L); C.end()

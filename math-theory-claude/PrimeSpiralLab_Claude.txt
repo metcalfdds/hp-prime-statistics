@@ -2,6 +2,11 @@
 // PrimeSpiralLab_Claude -- explore the Ulam prime spiral
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   Prime-Rich Formulas gave a prediction for a formula that factors, such as n^2 + 2n + 1:
+//     "about 50.8" beside 0 primes found. Hardy and Littlewood leave these out (b^2 - 4ac is a
+//     square). The page now says that it factors, so 4 values at most are prime, and draws no
+//     green line.
 // Version 1.02, 22 Dec 2026, Roger D. Metcalf and Claude:
 //   the touch key "Formula" lost its last letter on the calculator; it is "Choose" now.
 //     Prime-Rich Formulas shows the numbers expected with the digits that give the ratio, and
@@ -337,7 +342,7 @@ BEGIN
   TEXTOUT_P("What to do: tap Start, then pick The Ulam Spiral.",10,156,1,RGB(190,0,0));
   TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
-  TEXTOUT_P("PrimeSpiralLab version 1.02, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("PrimeSpiralLab version 1.03, December 2026",10,205,1,RGB(120,120,120));
   PSBar({"","","","","","Start"});
   REPEAT act:=PSWait(); UNTIL act==6 OR act==104 OR act==130;
 END;
@@ -750,7 +755,7 @@ BEGIN
   LOCAL maxV, recalc, pick, okIn, ta, tb, tc, tk;
   LOCAL slot, colX, rowY, sf, txt;
   LOCAL topV, xa, xb, ya, yb, jj, nPts, ii;
-  LOCAL ib, nB, isP, badN;
+  LOCAL ib, nB, isP, badN, facT;
   aa:=1; bb:=1; cc:=41; kN:=500;
   nameTxt:="Euler: n^2 + n + 41";
   act:=0; listOn:=0; pgNo:=1;
@@ -786,8 +791,20 @@ BEGIN
         cumE(nn+1):=expN;
       END;
       IF varN>0 THEN zz:=(obsN-expN)/SQRT(varN); ELSE zz:=0; END;
-      TEXTOUT_P("Working: the Hardy-Littlewood constant...",8,125,1,RGB(0,0,0));
-      hlC:=PSHLConst(aa,bb,cc);
+      // b^2 - 4ac a square: the formula is a product of two linear ones,
+      // and is prime only where one of them is 1 or -1, so 4 times at most
+      facT:=bb*bb-4*aa*cc;
+      IF facT>=0 THEN
+        IF ROUND(SQRT(facT),0)^2==facT THEN facT:=1; ELSE facT:=0; END;
+      ELSE
+        facT:=0;
+      END;
+      IF facT==1 THEN
+        hlC:=0;
+      ELSE
+        TEXTOUT_P("Working: the Hardy-Littlewood constant...",8,125,1,RGB(0,0,0));
+        hlC:=PSHLConst(aa,bb,cc);
+      END;
       PS_Poly:={aa,bb,cc};
       PS_Obs:=obsN;
       PS_Exp:=expN;
@@ -804,7 +821,11 @@ BEGIN
     ELSE
       TEXTOUT_P("No value is 2 or more, so none can be prime.",4,44,1,RGB(200,0,0));
     END;
-    TEXTOUT_P("The 1923 formula predicts about "+PSFmtD(hlC*expN,1)+IFTE(hlC*expN>kN," (n too small)","")+".   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
+    IF facT==1 THEN
+      TEXTOUT_P("It factors: 4 primes at most, no prediction.   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
+    ELSE
+      TEXTOUT_P("The 1923 formula predicts about "+PSFmtD(hlC*expN,1)+IFTE(hlC*expN>kN," (n too small)","")+".   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
+    END;
     IF listOn==0 THEN
       // graph: the running count of primes (blue) and the two guesses
       RECT_P(4,68,316,200,RGB(160,160,160),RGB(248,248,248));
@@ -820,14 +841,14 @@ BEGIN
         LINE_P(xa,ya,xb,yb,RGB(200,0,0));
         ya:=IP(198-hlC*cumE(ii)/topV*126);
         yb:=IP(198-hlC*cumE(ib)/topV*126);
-        LINE_P(xa,ya,xb,yb,RGB(0,150,70));
+        IF facT==0 THEN LINE_P(xa,ya,xb,yb,RGB(0,150,70)); END;
         ya:=IP(198-cumO(ii)/topV*126);
         yb:=IP(198-cumO(ib)/topV*126);
         LINE_P(xa,ya,xb,ya,RGB(0,60,200));
         LINE_P(xb,ya,xb,yb,RGB(0,60,200));
       END;
       TEXTOUT_P("Top: "+PSFmtD(topV,1),8,71,1,RGB(90,90,90));
-      TEXTOUT_P("Blue: primes found.  Red: random numbers.  Green: predicted.",4,204,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: primes found.  Red: random numbers."+IFTE(facT==1,"","  Green: predicted."),4,204,1,RGB(60,60,60));
       PSBar({"Choose","Values","List","","Help","Menu"});
     ELSE
       // list: n and the value; primes in blue, others gray with

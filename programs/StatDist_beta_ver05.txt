@@ -1,7 +1,7 @@
 #pragma mode(separator(.,;) integer(h32))
 
 // ============================================================
-// STATDIST - beta ver04
+// STATDIST - beta ver05
 // Probabilities, densities and moments for 27 distributions,
 // each drawn as a plot you can touch
 // ============================================================
@@ -42,6 +42,12 @@
 //   Written for the 2026-09-09 firmware (2.4.2); none of its commands
 //   is new in 2.4.x, so older firmware should also work.
 //
+// beta ver05 (22 Dec 2026): Round 126: STUDENT'S t WITH A df BELOW 1 STOPPED THE PROGRAM with "Error: Invalid input"
+//   (Virtual Calculator, 22 Dec 2026).  The form takes every df above 0, but STUDENT_CDF refuses fewer than 1; the note
+//   of v2.7b below, that all of Student's t takes any df, is right for the density only.  Below 1 the area now comes
+//   from the program's own incomplete beta (st_tTail).  From 1 on nothing changed.
+//   - AN x, a OR b FAR FROM THE CURVE stretched the plot until the curve was thinner than a pixel, and the picture was
+//     empty.  A value more than 10 windows away no longer stretches it; the probability was and is right.
 // beta ver04 (22 Dec 2026): Round 124: THE POISSON FORM is titled "Poisson".  "Poisson: calls per shift" named one use
 //   and confused a student who counts something else (found by ChatGPT).  No number changed.
 // beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A k, a or b that
@@ -1153,6 +1159,17 @@ BEGIN
   RETURN 1 - EXP(biL)*st_betacf(biB, biA, 1 - biX)/biB;
 END;
 
+// ---- beta ver05: Student's t with fewer than 1 degree of freedom ----
+// P(T > ttT) for ttT >= 0; STUDENT_CDF refuses such a df.  The smaller
+// of x^2/(df + x^2) and df/(df + x^2) goes in, so no digits cancel.
+st_tTail(ttN, ttT)
+BEGIN
+  LOCAL ttQ;
+  ttQ := ttT*ttT;
+  IF ttQ < ttN THEN RETURN 0.5 - 0.5*st_betaI(0.5, ttN/2, ttQ/(ttN + ttQ)); END;
+  RETURN 0.5*st_betaI(ttN/2, 0.5, ttN/(ttN + ttQ));
+END;
+
 // ---- hypergeometric probability by COMB ----
 // Draw hyM items without replacement from hyN, of which hyK are
 // "successes": P(X = hyJ) = C(K, j) C(N-K, M-j) / C(N, M).
@@ -1736,7 +1753,14 @@ BEGIN
       RETURN NORMALD_CDF(0, 1, (LN(dX) - pr1)/pr2);
     END;
     IF dId == 6 THEN RETURN st_lapCDF(dX, pr1, pr2); END;
-    IF dId == 7 THEN RETURN STUDENT_CDF(pr1, dX); END;
+    IF dId == 7 THEN
+      // beta ver05: STUDENT_CDF refuses a df below 1
+      IF pr1 < 1 THEN
+        IF dX > 0 THEN RETURN 1 - st_tTail(pr1, dX); END;
+        RETURN st_tTail(pr1, -dX);
+      END;
+      RETURN STUDENT_CDF(pr1, dX);
+    END;
     // 8 Chi-square(df).  v2.7b: CHISQUARE_CDF takes a WHOLE df only
     //    (GfxProbe T11: CHISQUARE_CDF(2.5, 3) is "Invalid input"), so a
     //    fractional df uses the incomplete gamma: a chi-square with df
@@ -1914,7 +1938,13 @@ BEGIN
     // 6 Laplace: mirrored about mu
     IF dId == 6 THEN RETURN st_lapCDF(2*pr1 - dX, pr1, pr2); END;
     // 7 Student t: symmetric about 0, P(T > t) = P(T < -t)
-    IF dId == 7 THEN RETURN STUDENT_CDF(pr1, -dX); END;
+    IF dId == 7 THEN
+      IF pr1 < 1 THEN                    // beta ver05, as in st_cdf
+        IF dX < 0 THEN RETURN 1 - st_tTail(pr1, -dX); END;
+        RETURN st_tTail(pr1, dX);
+      END;
+      RETURN STUDENT_CDF(pr1, -dX);
+    END;
     // 8 Chi-square(df) is Gamma(df/2, scale 2): Q(df/2, x/2), our own
     //    (the form keeps df at most 5000, within st_gammaQ's 500 passes)
     IF dId == 8 THEN
@@ -3636,11 +3666,13 @@ BEGIN
     IF fiStr == 1 THEN
       fiW := fiHi - fiLo;
       IF stTl == 3 THEN
-        IF stAv < fiLo THEN fiLo := stAv - 0.05*fiW; END;
-        IF stBv > fiHi THEN fiHi := stBv + 0.05*fiW; END;
+        // beta ver05: not for a value more than 10 windows away, or the
+        // curve gets thinner than a pixel and the picture is empty
+        IF stAv < fiLo AND fiLo - stAv <= 10*fiW THEN fiLo := stAv - 0.05*fiW; END;
+        IF stBv > fiHi AND stBv - fiHi <= 10*fiW THEN fiHi := stBv + 0.05*fiW; END;
       ELSE
-        IF stXv < fiLo THEN fiLo := stXv - 0.05*fiW; END;
-        IF stXv > fiHi THEN fiHi := stXv + 0.05*fiW; END;
+        IF stXv < fiLo AND fiLo - stXv <= 10*fiW THEN fiLo := stXv - 0.05*fiW; END;
+        IF stXv > fiHi AND stXv - fiHi <= 10*fiW THEN fiHi := stXv + 0.05*fiW; END;
       END;
     END;
     IF fiHi <= fiLo THEN fiHi := fiLo + 1; END;

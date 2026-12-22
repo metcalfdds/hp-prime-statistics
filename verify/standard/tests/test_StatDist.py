@@ -5,7 +5,7 @@ written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, 
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver04.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver05.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):

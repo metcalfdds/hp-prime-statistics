@@ -34,7 +34,7 @@ class LProg(Prog):
     def mouse(s): return [[], []] if s.busy else super().mouse()
 class Lab:
     def __init__(s, path, call, quiet=(), patch=None):
-        s.p = LProg(path if path.startswith('/') else REPO + path); s.call = call; s.G0 = copy.deepcopy(s.p.G); s.n = 0; s.lay = {}
+        s.p = LProg(path if os.path.isabs(path) else REPO + path); s.call = call; s.G0 = copy.deepcopy(s.p.G); s.n = 0; s.lay = {}
         for q in quiet: s.wrap(q, lambda f, *a: s.quietly(f, *a))
     def quietly(s, f, *a):
         s.p.busy += 1; s.p.looks = 0
