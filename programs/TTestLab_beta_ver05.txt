@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TTESTLAB - beta ver04
+// TTESTLAB - beta ver05
 // ============================================================
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -18,6 +18,11 @@
 //   night: six of the review's items (its CHANGES file says which).
 //   beta 1c has run in the PC harness only so far.
 //
+// beta ver05 (22 Dec 2026): Round 123: THE PRINTED TABLE'S ROW IS THE NEXT SMALLER ONE.  Roger, 22 Dec 2026, of the
+//   eleven changes that the testing had brought up: "Make all 11".  A df that the printed t table lacks took the
+//   closest row, the lecture's rule; when that row had the larger df, its t crit was a little too small.  It now takes
+//   the next smaller row, the safer rule and the one TTestLabG gives (36 to 39 take 30, and 51 to 59 take 40).  Step 3
+//   and help page 2 say so.  The exact t crit, p and the decision never came from the table and are the same.
 // beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A typed N of 10.5
 //   was cut to 10 without a word, and is refused now; a list of equal values with many decimals could give an
 //   SD of 0.000000000002 and a t of 400,000,000,000, and is told to have no t now; with alpha 0.0005, step 5
@@ -798,20 +803,18 @@ END;
 // ---------------- the arithmetic ----------------
 // The row of the printed t table the lecture would read.  The table's
 // rows are 1-30, 40, 60 and 120 (the lecture's appendix 1; no
-// infinity row).  The rule is the lecture's, "the value that is
-// closest to it" (df 73 -> row 60).  A tie goes to the smaller row,
-// which is the safer one (its t critical is larger): 35 -> 30, 4.5 -> 4.
-// Past 120, row 120.
+// infinity row).  beta ver05: a df the table lacks takes the next
+// smaller row (df 73 -> row 60, 39 -> 30, 4.5 -> 4), whose t critical
+// is a little larger, so it never rejects too easily.  Until beta
+// ver04 it was the closest row.  Past 120, row 120.
 LOCAL tt_TabDF(tdf)
 BEGIN
- LOCAL tdr;
- IF tdf <= 30 THEN RETURN MAX(1,CEILING(tdf-0.5)); END;
+ tdf := tdf + 0.000000001;                 // 30 may come as 29.9999999999
  IF tdf >= 120 THEN RETURN 120; END;
- tdr := 30;
- IF tdf - 30 > 5 THEN tdr := 40; END;      // nearer 40 than 30
- IF tdf - 40 > 10 THEN tdr := 60; END;     // nearer 60 than 40
- IF tdf - 60 > 30 THEN tdr := 120; END;    // nearer 120 than 60
- RETURN tdr;
+ IF tdf >= 60 THEN RETURN 60; END;
+ IF tdf >= 40 THEN RETURN 40; END;
+ IF tdf >= 30 THEN RETURN 30; END;
+ RETURN MAX(1,FLOOR(tdf));
 END;
 
 // t critical (its size) for df, at alpha, for the tails on screen: the
@@ -1463,7 +1466,7 @@ BEGIN
  LOCAL sbk;
  tt_Frame("Step 3. Critical value, decision rule");
  TEXTOUT_P(tt_AlS()+", "+tt_TailS()+", df = "+IFTE(ttTY == 2,tt_Cm(tt_Fmt(ttDF,2)),tt_Cm(STRING(ttDF,1,0))),G1,8,30,1,ttBLK);
- TEXTOUT_P("t-table, row df = "+tt_Cm(STRING(ttDFT,1,0))+":  t crit = "+tt_CritS(ttTB),G1,8,44,1,ttGRAY);
+ TEXTOUT_P("t-table, row df = "+tt_Cm(STRING(ttDFT,1,0))+":  t crit = "+tt_CritS(ttTB)+IFTE(ABS(ttDF-ttDFT) > 0.000001,"  (next smaller row)",""),G1,8,44,1,ttGRAY);
  TEXTOUT_P("exact, df = "+IFTE(ttTY == 2,tt_Cm(tt_Fmt(ttDF,2)),tt_Cm(STRING(ttDF,1,0)))+":  t crit = "+tt_CritS(ttTC),G1,8,58,1,ttRED);
  IF ttTL == 0 THEN
   TEXTOUT_P("Rule: if t obt > "+tt_Cm(tt_Fmt(ttTC,3))+" or t obt < "+tt_Cm(tt_Fmt(-ttTC,3))+",",G1,8,74,1,ttBLK);
@@ -2498,7 +2501,7 @@ BEGIN
  // the Prime's own Inference app gives the same t (Tech Corner 24;
  // TestChooser points students there): a check on TTestLab
  TEXTOUT_P("t crit: the exact value for your df, and the printed table's value (a",G1,8,30,1,ttBLK);
- TEXTOUT_P("df it lacks takes the closest row; a tie, the lower: 35 takes 30)",G1,8,43,1,ttBLK);
+ TEXTOUT_P("df it lacks takes the next smaller row: 39 takes 30, the safer rule)",G1,8,43,1,ttBLK);
  TEXTOUT_P("Steps 2 and 4 work each number from those shown above it, so",G1,8,59,1,ttBLK);
  TEXTOUT_P("each step checks; rounding sooner can change t obt (example 1)",G1,8,72,1,ttBLK);
  TEXTOUT_P("Separate variances: SE = √(s₁²/N₁ + s₂²/N₂), Welch-Satterthwaite",G1,8,88,1,ttBLUE);

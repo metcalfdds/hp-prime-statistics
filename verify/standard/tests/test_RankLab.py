@@ -348,6 +348,10 @@ bad = []
 for i in range(1, 12):
     p = L.run(W + [P('Load a preset'), P(i), SK(2), RT, SK(3), RT, SK(6), SK(2), SK(6), SK(1), DNK, DNK, UPK, TAIL, PLK] + Q); bad += [(i, p.err)] if p.err else []
 A('1 each preset, all of its pages and keys', not bad, bad or '', 11)
+# ---- beta ver05: the judges' p is called rough, and only theirs
+JU = 'One lawyer may have rated several judges: p is rough.'; AS = 'Assumes independent blocks (ranks within each).'
+for nm, w, no in (('US judges: 3', JU, AS), ('Draft 1970: months', AS, JU)):
+    p = L.run(W + [P('Load a preset'), P(nm), ESC, P('Friedman')] + Q); s = [t for _, q, _ in p.pages for t in q]; A('3 %s: the result page says "%s"' % (nm, w), p.err is None and w in s and no not in s, p.err or '')
 # ---- point 3
 h = ' '.join(t for _, q, _ in L.run(W + [P('Help')] + W * 10 + [P(0)]).pages for t in q)
 for t, w in (('exact p of the signed-rank test for n up to 50', 'n ≤ 50'), ('of U for n1 n2 up to 400', '≤ 400'), ('of Spearman for n up to 7, of Kendall for n up to 30', r'n ≤ 7.*n ≤ 30'), ('of the runs for n up to 2,000', 'n ≤ 2,000'), ('why these limits', 'The limits on n .* minutes'), ('two-sided = twice the smaller tail', 'twice the smaller tail'), ('zeros are dropped', 'dropped'), ('0.5 toward the mean', '0.5 toward the mean'), ('ties: midranks', 'MIDRANK'), ('quartiles as in R', r'Quartiles: as in R'), ('differences are rounded to 10 decimals', '10 decimals'), ('Hodges-Lehmann up to n = 100', '≤ 100'), ('the smallest and largest value', '100,000,000')):

@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// CENTRALLIMIT - beta ver07
+// CENTRALLIMIT - beta ver08
 // Central Limit Theorem explorer -- an HP Prime program (it was an
 // app built on the Statistics 1Var app until beta ver04)
 // ============================================================
@@ -37,6 +37,12 @@
 //   a G1 or G2.  The call form (routine cltCas below) is the one
 //   CASProbe beta 1b found on the emulator.
 //
+// beta ver08 (22 Dec 2026): Round 123: FEWER DRAWINGS IN A RUN.  Roger, 22 Dec 2026, of the eleven changes that the
+//   testing had brought up: "Make all 11".  A run of 200 samples drew the dashboard 55 times, after each of the first 20
+//   samples and then after every fifth, which takes about 73 s on a G1.  It now draws after each of the first 5
+//   samples, and then at 10, 20, 50, 100, 200, 500 and 1,000, and at the end: 10 drawings for 200 samples.  When
+//   more than 3 seconds pass without a drawing (a large n on a slow calculator), one is made, so the page never
+//   looks stuck.  The samples, the means and the numbers at the end are the same as before for the same random numbers.
 // beta ver07 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
 //   were put into every form and page.
 //   - A D1 that holds something that is not a number stopped the program; now a sentence says so.
@@ -1837,9 +1843,10 @@ END;
 // in cltD2.  Each member is picked at random WITH replacement (it can be
 // picked again), which is exactly the setting in which
 // SD(mean) = sigma/sqrt(n) holds; Croft's 39G aplet did the same.
-// The dashboard is redrawn after EVERY one of the first 20 samples
+// The dashboard is redrawn after EVERY one of the first 5 samples
 // (beta 2: the first few means landing one by one is what teaches),
-// then about 40 times along the way, so you can watch the
+// then at 10, 20, 50, 100, 200, 500 and 1,000 (beta ver08), or when 3
+// seconds have passed since the last drawing, so you can watch the
 // histogram of means grow.  Esc stops the run (beta ver06): the
 // samples drawn so far are kept, and the panel says "(stopped)".
 cltSample()
@@ -1856,7 +1863,7 @@ BEGIN
   cltD2 := MAKELIST(0, K, 1, cltReps, 1);
   cltMade := 0; cltSum := 0; cltSq := 0;
   cltOne := 0; cltTip := 0; cltIn1 := 0; cltIn2 := 0;   // beta 2: a fresh pile
-  smUpd := MAX(1, IP(cltReps/40));
+  smUpd := TICKS;                 // beta ver08: when the dashboard was last drawn
   cltStop := 0;
   REPEAT UNTIL GETKEY == -1;      // a key from before the run does not stop it
   FOR smR FROM 1 TO cltReps DO
@@ -1874,12 +1881,13 @@ BEGIN
     cltMade := smR;
     cltSum := cltSum + smM;
     cltSq := cltSq + smM*smM;
-    IF (smR <= 20 OR (smR MOD smUpd) == 0) AND smR < cltReps THEN
+    IF (smR <= 5 OR POS({10, 20, 50, 100, 200, 500, 1000}, smR) > 0 OR TICKS - smUpd > 3000) AND smR < cltReps THEN
       cltMM := cltSum/cltMade;
       IF cltMade >= 2 THEN
         cltMS := MAX(0, (cltSq - cltMade*cltMM^2)/(cltMade - 1))^0.5;
       END;
       cltDash(1);
+      smUpd := TICKS;
     END;
     IF smR < cltReps THEN
       IF GETKEY == 4 THEN         // Esc: keep what was drawn

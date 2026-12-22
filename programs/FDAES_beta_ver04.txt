@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FDAES - beta ver03
+// FDAES - beta ver04
 // Forensic Dental Age Estimation System
 // HP Prime PPL  |  Single Program
 // ============================================================
@@ -50,7 +50,7 @@
 //   G1 or a G2.
 //   beta ver01 (round 45, 1 Dec 2026) was Checked and run on the HP
 //   Prime Virtual Calculator 2.4.2 (build 2026-09-09).
-//   beta ver03 (round 107, 22 Dec 2026) has run on a PC runner only.
+//   beta ver04 (round 123, 22 Dec 2026) has run on a PC runner only.
 //   No version from v3.3 on has run on a G1 or G2.
 //   Target: HP Prime G2 and G1 on the 2026-09-09 firmware (2.4.2).
 //   The test checklist is in FDAES_v3.9b_CHANGES.md, which adds
@@ -58,6 +58,14 @@
 //
 // Run FDAES() from the Program Catalog.
 //
+// beta ver04 (22 Dec 2026): Round 123: A WARNING WHEN THE METHODS DISAGREE, AND "POOLED ESTIMATE".  Roger, 22 Dec
+//   2026, of the eleven changes that the testing had brought up: "Make all 11".
+//   - When the 95% intervals (2 SD) of two pooled methods do not overlap, the pool's page opens with three red lines
+//     that say so, and the curve, the forest plot, the report and the line kept in Home say it too (fdClash).  Before,
+//     11.74 and 100.54 years were pooled to 14.4 years, with a verdict and without a word.
+//   - The pool uses no prior age, so it is a weighted mean and not a Bayesian posterior.  Its page is now POOLED
+//     ESTIMATE, its interval "95% interval", and the menus, the questions and the help use the same words.
+//   No mean, SD, weight, probability or cut-point changed.
 // beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
 //   were put into every form and page.
 //   - THE THRESHOLD stays within 0 to 110 years with the Right key and the finger too (Right went on to 110.5, 111
@@ -1116,6 +1124,8 @@
 // v3.7a: a one-off footer for the last page of the next fdPageV
 // call ("" = the usual "back"/"next"); fdPageV clears it after use.
 LOCAL fdFtX;
+// beta ver04: 1 when two pooled methods disagree (fdClash)
+LOCAL fdCl;
 
 // v3.8: the published tables of the Willems / Liversidge module, set
 // once by fdTabs() at INITIALISE and read only through fdWSc, fdLvMn,
@@ -1343,6 +1353,8 @@ BEGIN
       IF DIM(pgLine) > 0 THEN
         IF MID(pgLine, 1, 1) == "=" THEN pgCol := #C800C8h; END;
         IF MID(pgLine, 1, 6) == "RESULT" THEN pgCol := #C800C8h; END;
+        // beta ver04: "!" at the start of a line = a warning, in red
+        IF MID(pgLine, 1, 1) == "!" THEN pgCol := #FF0000h; pgLine := MID(pgLine, 2, DIM(pgLine) - 1); END;
         TEXTOUT_P(pgLine, G1, 6, pgY, 2, pgCol, 308);
       END;
       pgY := pgY + 14;
@@ -1907,7 +1919,7 @@ BEGIN
       "   stages (pool one); the roots of",
       "   one person go in as ONE Bang &",
       "   Ramm value. M3 is never pooled.",
-      "4  BAYESIAN COMBINATION pools them:",
+      "4  POOLED ESTIMATE combines them:",
       "   mean, SD, the curve, threshold",
       "   table, forest plot and report.",
       ("5  THE VERDICT BAND: P(age " + CHAR(8805) + " 18)"),
@@ -2225,10 +2237,10 @@ BEGIN
       "   single SD): FDAES's own choices,",
       "   from no paper. No prior age is",
       "   used: the pool is a weighted mean.",
-      "   FDAES does not test whether the",
-      "   methods agree: look at the forest",
-      "   plot, and do not trust a pool of",
-      "   ages that lie far apart.",
+      "   FDAES warns in red when two 95%",
+      "   intervals do not overlap: do not",
+      "   trust such a pool. The forest",
+      "   plot shows which methods they are.",
       "4  THE PERSON must resemble the",
       "   reference samples in population,",
       "   era and health: Leuven children,",
@@ -2255,7 +2267,7 @@ BEGIN
       "expert must still check each number",
       "and judge whether a method fits the",
       "case (population, age, condition).",
-      "FDAES beta ver03 has run on a PC",
+      "FDAES beta ver04 has run on a PC",
       "test harness only (beta ver01 also",
       "on the Virtual Calculator); it is",
       "not validated on casework.",
@@ -3426,7 +3438,7 @@ BEGIN
     IF poRd THEN
       DIMGROB_P(G1, 320, 240, #FFFFFFh);
       RECT_P(G1, 0, 0, 319, 22, #FF4500h, #FF4500h);
-      TEXTOUT_P("POSTERIOR  N(" + fdF2(pmu) + ", " + fdF2(psd) + ")  age in yr",
+      TEXTOUT_P("POOLED  N(" + fdF2(pmu) + ", " + fdF2(psd) + ")" + IFTE(fdCl == 1, "  methods disagree", "  age in yr"),
                 G1, 6, 4, 2, #FFFFFFh, 308);
       // grid at the age ticks
       poV := CEILING(poXlo/poStp)*poStp;
@@ -3543,7 +3555,7 @@ BEGIN
     IF poK == 4 THEN poAct := 6; END;                       // Esc = Done
     IF poK == 30 THEN                                       // Enter = menu
       poCh := 0;                    // CANCEL must be distinguishable
-      CHOOSE(poCh, "Posterior",
+      CHOOSE(poCh, "Pooled estimate",
         "Threshold table",
         "Forest plot",
         "Type a threshold age",
@@ -3597,6 +3609,22 @@ BEGIN
     END;
   END;
   RETURN poRet;
+END;
+
+// ------------------------------------------------------------
+// beta ver04: 1 when the 95% intervals (mean +/- 2 SD) of at least two
+// stored methods have no age in common, else 0.  For intervals that is
+// so exactly when the highest lower end is above the lowest upper end.
+// ------------------------------------------------------------
+fdClash(clM, clS)
+BEGIN
+  LOCAL clI, clLo, clHi;
+  clLo := clM(1) - 2*clS(1); clHi := clM(1) + 2*clS(1);
+  FOR clI FROM 2 TO SIZE(clM) DO
+    clLo := MAX(clLo, clM(clI) - 2*clS(clI));
+    clHi := MIN(clHi, clM(clI) + 2*clS(clI));
+  END;
+  RETURN IFTE(clLo > clHi + 0.000000001, 1, 0);
 END;
 
 // ------------------------------------------------------------
@@ -3759,7 +3787,11 @@ BEGIN
   IF foN > foShow THEN foT3 := STRING(foN - foShow,2,0) + " more method(s) stored, not drawn"; END;
   RECT_P(G1, 4, 184, 315, 216, #FF4500h, #FFF0DCh);
   TEXTOUT_P(foT1, G1, 8, 186, 1, #C800C8h, 305);
-  TEXTOUT_P(foT2, G1, 8, 197, 1, #000000h, 305);
+  IF fdClash(fmu, fsd) == 1 THEN                  // beta ver04
+    TEXTOUT_P("The methods disagree: some 95% bars do not overlap.", G1, 8, 197, 1, #FF0000h, 305);
+  ELSE
+    TEXTOUT_P(foT2, G1, 8, 197, 1, #000000h, 305);
+  END;
   TEXTOUT_P(foT3, G1, 8, 208, 1, #5A5A5Ah, 305);
   TEXTOUT_P("any key or tap = back", G1, 6, 224, 1, #1E90FFh, 308);
   BLIT_P(G0, 0, 0, G1);
@@ -4186,6 +4218,7 @@ m3df := {11.3, 27.4, 43.2, 69.8, 92.2};   // mandible, females
 
 // v3.8: the Willems and Liversidge tables (file-level, see fdTabs)
 fdTabs();
+fdCl := 0;
 // v3.9: Prince & Ubelaker's equations and Bang & Ramm's tables
 fdPUTab();
 fdBRTab();
@@ -4193,7 +4226,7 @@ fdBRTab();
 // v3.9: the opening page, once per run, before the main menu (Roger,
 // 19 Oct 2026, 12:48): what FDAES is and is not
 fdFtX := "any key or tap = main menu";
-fdPage("FDAES beta ver03", {
+fdPage("FDAES beta ver04", {
   "Forensic Dental Age Estimation",
   "System (Roger Metcalf, 2026)",
   "",
@@ -4254,7 +4287,7 @@ WHILE run DO
       "FDAES  (2 of 2)",
       "Johanson 1971  histology",
       "Bang & Ramm 1970",
-      "Bayesian Combination",
+      "Pooled estimate",
       "Threshold Table",
       "Clear / New Case",
       "Verify Calculations",
@@ -4371,7 +4404,7 @@ WHILE run DO
           wpk := 0;                   // CANCEL must be distinguishable
           wac := 0;
           IF wofr == 1 AND wlof == 1 THEN
-            CHOOSE(wpk, "Add to Bayesian pool?",
+            CHOOSE(wpk, "Add to the pool?",
               "Willems 2001 (sum)",
               "Liversidge 2006 (per tooth)",
               "No",
@@ -4382,7 +4415,7 @@ WHILE run DO
             IF wpk == 4 THEN wac := 3; END;
           END;
           IF wofr == 1 AND wlof == 0 THEN
-            CHOOSE(wpk, "Add to Bayesian pool?",
+            CHOOSE(wpk, "Add to the pool?",
               "Willems 2001 (sum)",
               "No",
               "Two ways to read the teeth"
@@ -4391,7 +4424,7 @@ WHILE run DO
             IF wpk == 3 THEN wac := 3; END;
           END;
           IF wofr == 0 AND wlof == 1 THEN
-            CHOOSE(wpk, "Add to Bayesian pool?",
+            CHOOSE(wpk, "Add to the pool?",
               "Liversidge 2006 (per tooth)",
               "No",
               "Two ways to read the teeth"
@@ -4729,14 +4762,14 @@ WHILE run DO
       lpk := 0;                 // CANCEL must be distinguishable
       lk := 0;
       IF lok == 1 THEN
-        CHOOSE(lpk, "Add to Bayesian pool?",
+        CHOOSE(lpk, "Add to the pool?",
           "Prince-Ubelaker 2002",
           "Lamendin 1992",
           "Neither"
         );
         IF lpk == 1 OR lpk == 2 THEN lk := lpk; END;
       ELSE
-        CHOOSE(lpk, "Add to Bayesian pool?",
+        CHOOSE(lpk, "Add to the pool?",
           "Lamendin 1992",
           "Neither"
         );
@@ -4905,7 +4938,7 @@ WHILE run DO
             "Johanson's text prints 9.98T, his",
             "Table 5 8.98T; FDAES uses Table 5."}, vpr);
           ch_yn := 0;           // CANCEL must be distinguishable
-          CHOOSE(ch_yn, "Add to Bayesian pool?", "Yes", "No");
+          CHOOSE(ch_yn, "Add to the pool?", "Yes", "No");
           dupI := -1;
           IF ch_yn == 1 THEN dupI := fdAgain(lbls, "Johanson", 1); END;
           IF dupI > 0 THEN
@@ -5194,7 +5227,7 @@ WHILE run DO
       // the pool: ONE value for this person (one root, or the roots
       // combined), never the roots one by one
       ch_yn := 0;               // CANCEL must be distinguishable
-      CHOOSE(ch_yn, "Add to Bayesian pool?", "Yes", "No");
+      CHOOSE(ch_yn, "Add to the pool?", "Yes", "No");
       dupI := -1;
       IF ch_yn == 1 THEN dupI := fdAgain(lbls, "Bang-Ramm", 0); END;
       IF dupI > 0 THEN
@@ -5269,6 +5302,7 @@ WHILE run DO
         IF psd < smin THEN psd := smin; pfl := 1; END;
       END;
       postOk := 1;
+      fdCl := fdClash(means, sds);                  // beta ver04
 
       // v3.9 (second review): the upper ends are not clamped at 110;
       // fdUpEnd prints an end above 110 as "> 110"
@@ -5295,8 +5329,8 @@ WHILE run DO
       wmsg := {
         "Mean:   " + fdF2(pmu) + " yr",
         "SD:     " + fdF2(psd) + " yr",
-        "68% CI: [" + fdF1(c68lo) + ", " + fdUpEnd(c68hi) + "]",
-        "95% CI (2 SD): [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) + "]",
+        "68% interval: [" + fdF1(c68lo) + ", " + fdUpEnd(c68hi) + "]",
+        "95% interval (2 SD): [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) + "]",
         ("P(age " + CHAR(8805) + " 16): ") + fdPctN(p16) + "%",
         ("P(age " + CHAR(8805) + " 18): ") + fdPctN(p18) + "%",
         ("P(age " + CHAR(8805) + " 21): ") + fdPctN(p21) + "%",
@@ -5320,8 +5354,14 @@ WHILE run DO
           wmsg := CONCAT(wmsg, {("Floor not needed (SD " + CHAR(8805) + " best SD)")});
         END;
       END;
+      // beta ver04: the warning comes first
+      IF fdCl == 1 THEN
+        wmsg := CONCAT({"!THE METHODS DISAGREE: some 95%",
+                        "!intervals do not overlap. Do not",
+                        "!trust this pool: see the Forest plot."}, wmsg);
+      END;
       fdFtX := "any key or tap = next";          // the curve follows
-      fdPageV("BAYESIAN POSTERIOR", wmsg, p18/100);
+      fdPageV("POOLED ESTIMATE", wmsg, p18/100);
       // v3.6: the posterior curve.  Its Table soft key shows the
       // threshold table (the v3.5 numbers page) and Forest the forest
       // plot; each returns here, at the same threshold, until Done.
@@ -5354,7 +5394,7 @@ WHILE run DO
       wmsg := {"Teaching & demonstration aid;",
         "not for legal use.",
         "Age: " + fdF1(pmu) + " yr",
-        "95% CI (2 SD): [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) + "] yr",
+        "95% interval: [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) + "] yr",
         ("P(age " + CHAR(8805) + " 18): ") + fdPctN(p18) + "%",
         "LIMITATION: probabilistic, not a",
         "chronological determination.",
@@ -5376,8 +5416,13 @@ WHILE run DO
       FOR widx FROM 1 TO n_est DO
         IF lbls(widx) == "Lamendin" THEN rlam := 1; END;
       END;
-      IF rlam == 1 THEN
-        wmsg := CONCAT(wmsg, fdLamLbl(fdLamSD()));
+      IF fdCl == 1 THEN
+        wmsg := CONCAT({"!THE METHODS DISAGREE: some 95%",
+                        "!intervals do not overlap. Do not",
+                        "!rely on this age."}, wmsg);
+      END;
+      IF rlam == 1 THEN wmsg := CONCAT(wmsg, fdLamLbl(fdLamSD())); END;
+      IF rlam == 1 OR fdCl == 1 THEN
         wmsg := CONCAT(wmsg, {"Teaching & demonstration aid;",
                               "not for legal use."});
       END;
@@ -5390,8 +5435,8 @@ WHILE run DO
   // ================================
   IF ch == 10 THEN
     IF postOk == 0 THEN
-      MSGBOX("No posterior yet." + NL +
-             "Run Bayesian Combination first" + NL +
+      MSGBOX("No pooled estimate yet." + NL +
+             "Run Pooled estimate first" + NL +
              "(under More options...).");
     ELSE
       // v3.6: the posterior curve.  Its Table soft key shows the
@@ -5502,7 +5547,7 @@ WHILE run DO
       brX := brX + brAg(idx)/(brSs(idx)^2);
     END;
     fdPageN("ARITHMETIC SELF-CHECK  (4)", {
-      "BAYESIAN (P-U + Joh + B&R):",
+      "POOL (P-U + Joh + B&R):",
       "Prec: " + STRING(ROUND(1/brSs(1)^2, 5), 2, 5) + " + " +
         STRING(ROUND(1/brSs(2)^2, 5), 2, 5) + " + " + STRING(ROUND(1/brSs(3)^2, 5), 2, 5),
       "Total prec = " + STRING(ROUND(brOt, 5), 2, 5),
@@ -5575,7 +5620,7 @@ WHILE run DO
     // teeth"; the text and Fig. 3 say individuals).
     // v3.9 (Roger, 19 Oct 2026, 12:48): About opens with what FDAES is
     // and is not
-    fdPageN("ABOUT FDAES beta ver03", {
+    fdPageN("ABOUT FDAES beta ver04", {
       "TEACHING & DEMONSTRATION AID",
       "Not validated forensic or casework",
       "software. Do not rely on its",
@@ -5659,7 +5704,7 @@ WHILE run DO
     // age".  No 2011 ABFO guideline is in the library.)
     // (v3.9, C-F6: the P(age >= t) line says what is computed, the
     // lower tail since v3.8a, not 1 - NORMALD_CDF)
-    fdPageN("BAYESIAN FRAMEWORK", {
+    fdPageN("HOW THE POOL WORKS", {
       ("w_i = 1/" + CHAR(963) + "_i" + CHAR(178)),
       (CHAR(956) + " = SUM(" + CHAR(956) + "_i" + CHAR(215) + "w_i) / SUM(w_i)"),
       ("SD = " + CHAR(8730) + "(1/SUM(w_i)) " + CHAR(215) + " 1.25"),
@@ -5671,7 +5716,7 @@ WHILE run DO
       "so they are not independent.",
       "The floor exists because 1.25 is",
       "NOT a measured covariance. Without",
-      "it the posterior came out tighter",
+      "it the pool came out tighter",
       "than the best single method.",
       ("P(age " + CHAR(8805) + " t): the lower tail"),
       ("  NORMALD_CDF(" + CHAR(956) + ", sd, 2" + CHAR(956) + " " + CHAR(8722) + " t),"),
@@ -5715,7 +5760,7 @@ WHILE run DO
       "Willems: an odontogram. Tap a",
       "  tooth (31-37 from v3.8), then its",
       "  stage; Done shows the results.",
-      "Posterior: drag the red line;",
+      "Pool's curve: drag the red line;",
       ("  P(age " + CHAR(8805) + " t) follows, snaps 0.5 yr."),
       "  Table = numbers, Age = type t.",
       ("Forest: each method " + CHAR(177) + " 2 SD, the"),
@@ -5795,7 +5840,7 @@ WHILE run DO
       "  Other. Help: How to use, the",
       "  sources, the assumptions.",
       "P-U citation: 47(1):107-116.",
-      "Typed posterior age kept to 0-110.",
+      "Typed threshold age kept to 0-110.",
       "PC HARNESS ONLY; NOT ON HARDWARE."});
     fdTwoWays();
   END;
@@ -5842,8 +5887,8 @@ IF postOk THEN
   // Roger 19 Oct 2026 and the second review; every number rounded
   // before STRING (fdF1, fdF2, fdUpEnd), so none can turn scientific)
   RETURN "FDAES (teaching aid; not for legal use): age " + fdF1(pmu) + " yr, SD " + fdF2(psd) +
-         " yr, 95% CI [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) +
-         ("], P(age " + CHAR(8805) + " 18)") + fdEq(fdPctN(p18)) + "%";
+         " yr, 95% interval [" + fdF1(c95lo) + ", " + fdUpEnd(c95hi) +
+         ("], P(age " + CHAR(8805) + " 18)") + fdEq(fdPctN(p18)) + "%" + IFTE(fdCl == 1, "; THE METHODS DISAGREE", "");
 END;
 IF n_est > 0 THEN
   RETURN "FDAES (teaching aid; not for legal use): " + STRING(n_est,1,0) + " estimate(s) stored, not combined";

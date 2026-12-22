@@ -8,7 +8,7 @@ from fractions import Fraction as Q
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/DNAMixLR_beta_ver06.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
+FILE = 'programs/DNAMixLR_beta_ver07.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 def run(ev): return S(FILE, ev).go()
 def fr(v): return v if isinstance(v, Q) else Q(str(v))
@@ -97,7 +97,7 @@ for (ty, hp, hd), p, g in CASES:
     frm = six if ty not in ('VS', 'S') else [x for w in ty for x in gs[w]]
     for th in (0, .01):
         z = run([P('Coancestry'), F(th)] + hyp((ty, hp, hd)) + locus(range(10, 10 + len(p)), p, frm, False) + [K(45), K(45), K(50), ESC, QUIT]); L = [l for e, l in z.shots if e[0] == 'key']; c = LR(p, th, gs, hp, hd); r = c[2]
-        w = 'no combined LR' if r is None else 'EXCLUDED at locus 1' if r == 0 else 'combined LR = '
+        w = 'no combined LR' if r is None else ('EXCLUDED at locus 1' if any(x == 0 for w_ in hp[0] for x in gs[w_]) else 'LR = 0 at locus 1 with this number of contributors: try ') if r == 0 else 'combined LR = '
         ok('typed %s, Hp %s+%d, Hd %s+%d, %s, theta %s: %s' % (ty or 'nobody', hp[0], hp[1], hd[0], hd[1], g, th, z.ret[10:60]), z.err is None and all(page(l, c) for l in (L[0], L[2], L[3])) and w in z.ret and (r is None or r == 0 or close(re.search(r'LR = ([\d,.]+(?:E-?\d+)?)', z.ret).group(1), r)), 2)
 print('\n4. A locus that fits neither hypothesis; all dropped; an exclusion; twelve loci')
 no = locus((12, 13, 14), (.1, .2, .3), (0, 1, 2, 3)); good = locus((12, 13), (.1, .2), (1, 2, 1, 2)); rest = [P('Results'), ESC, P('Plot: LR by'), K(50), ESC, P("Prosec"), ESC, P('Ladder')] + [ENT, ESC, QUIT]
@@ -149,6 +149,19 @@ ok('%d random loci, 0 to 4 unknowns, theta 0 to 0.499 %s' % (nn, bad[:1]), not b
 EDGE = [(2, 'about equal'), (10, 'weak'), (100, 'moderate support'), (1000, 'moderately strong'), (10000, 'strong'), (1000000, 'very strong')]; f = q.ns['f_DMVERBAL']
 ok('the ENFSI words change at 2, 10, 100, 1,000, 10,000 and 1,000,000, for Hp and for Hd', all(f(e * (1 - 1e-9)).startswith(w) and not f(e).startswith(w + ' ') and f(1 / (e * (1 - 1e-9))).startswith(w) for e, w in EDGE) and f(1) == 'about equal support for Hp and Hd' and f(1e6) == 'extremely strong support for Hp' and f(.4).endswith('weak support for Hd'), 14)
 bad = [v for v in (9.9999e-6, .0099999, .00999, 1e6, 9999999, 1e-6, .01, 99.9996, 999999.96, 3.2e40) if not re.fullmatch(r'\d\.\d\dE-?\d+|\d+\.\d+', q.ns['f_DMBIG'](v)) or not close(q.ns['f_DMBIG'](v), v)]; ok('no "10.00E-6": borders of the short form %s' % bad, not bad, 10)
-z = run([P('Help'), K(8), K(8), K(8), K(8), P('Help')] + [TAP(100, 100)] * 4 + [QUIT]); a = ' '.join(t for e, l in z.shots for t in l); ok('help: the ENFSI bands, theta 0.01 and 0.03 with their source, what EXCLUDED covers, "teaching aid"', z.err is None and all(w in a for w in ('LR 2-10 weak', '0.01 is usual, 0.03 conservative', 'NRC II (1996)', 'EXCLUDED means LR = 0, for any reason', 'Teaching aid')), 5)
-z = run(locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)) + [QUIT]); ok('choice on record: S 14/14 with too few contributors is "Excluded", and the page says why', z.has('LR = 0: under Hp the contributors cannot') and z.has('account for every allele of M.  Excluded.'))
+z = run([P('Help'), K(8), K(8), K(8), K(8), P('Help')] + [TAP(100, 100)] * 4 + [QUIT]); a = ' '.join(t for e, l in z.shots for t in l); ok('help: the ENFSI bands, theta 0.01 and 0.03 with their source, what EXCLUDED covers, "teaching aid"', z.err is None and all(w in a for w in ('LR 2-10 weak', '0.01 is usual, 0.03 conservative', 'NRC II (1996)', 'EXCLUDED: an allele not in M.  LR = 0 alone: too few people.', 'Teaching aid')), 5)
+z = run(locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)) + [QUIT]); ok('S 14/14 with too few contributors is not called an exclusion: ' + z.ret, z.has('LR = 0: under Hp these are too few people to bring every') and z.has('allele of M.  Not an exclusion: try one more unknown.') and z.ret.startswith('DNAMixLR: LR = 0 at locus 1 with this number of contributors: try one more unknown'))
+print('\n8. LR = 0 from too few contributors, and from an allele outside the mixture (beta ver07)')
+few = locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)); allp = [P('Results'), ESC, P('Plot: LR by'), K(45), ESC, P('Plot: LR against'), ESC, P('Ladder'), ENT, ESC, P('Prosec'), ESC, QUIT]
+def said(z): return [t for e, l in z.shots for t in l] + [m[0] for m in z.menus_] + [z.ret]
+z = run(few + allp); s = said(z); ok('every page of a session with too few contributors: never "excluded" or "dropout"; each says LR = 0 and what to try %s' % [t for t in s if re.search('excl|dropout', t, re.I) and 'ot an exclusion' not in t][:3], z.err is None and not [t for t in s if re.search('excl|dropout', t, re.I) and 'ot an exclusion' not in t] and sum('LR = 0 at locus 1' in t for t in s) >= 6 and sum('one more unknown' in t for t in s) >= 5, 8)
+z = run(ex + allp); s = said(z); ok('every page with an allele outside the mixture: "excluded", and never "try"', z.err is None and sum(bool(re.search('EXCLUDED|xcluded', t)) for t in s) >= 8 and not any('more unknown' in t or 'too few' in t for t in s), 8)
+z = run(few + ex + allp); s = said(z); ok('a locus of each kind: the exclusion is the one named: ' + z.ret, z.err is None and 'EXCLUDED at locus 2' in z.ret and any('LR 0: too few people' == t for t in s) and any('excluded (LR = 0)' == t for t in s), 3)
+bad = []; rq = random.Random(11); cnt = 0
+for _ in range(60):
+    m = rq.randint(3, 8); p = [round(rq.uniform(.01, .12), 3) for _ in range(m)]; g = tuple(rq.randint(1, m) for _ in range(4)); u = rq.randint(0, 2); gs = dict(V=g[:2], S=g[2:]); need = -(-(m - len(set(g))) // 2) - u
+    if need < 1: continue
+    z = run(hyp(('VS', ('VS', u), ('V', 4))) + locus(range(10, 10 + m), p, g) + [QUIT]); c0 = LR(p, .01, gs, ('VS', u), ('V', 4))[2]; c1 = LR(p, .01, gs, ('VS', u + need), ('V', 4))[2]; c2 = LR(p, .01, gs, ('VS', u + need - 1), ('V', 4))[2]; cnt += 1
+    if z.err or c0 != 0 or c1 <= 0 or c2 != 0 or 'try %s' % ('one more unknown' if need == 1 else '%d more unknowns' % need) not in z.ret: bad.append((m, g, u, need, z.ret, z.err))
+ok('%d random loci with too few people: the number of unknowns to try is the smallest that gives an LR above 0 %s' % (cnt, bad[:2]), cnt > 15 and not bad, cnt)
 print('entries tried: %d' % tried[0]); T.end()

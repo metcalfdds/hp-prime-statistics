@@ -1,9 +1,9 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// DICELAB - beta ver05
+// DICELAB - beta ver06
 // A game: is this die fair, or loaded?  Roll it as often as you
-//   like, then decide.  Each roll costs a point, and a wrong
+//   like, then decide.  Ten rolls cost a point, and a wrong
 //   decision costs fifty, so the detective weighs the evidence
 //   against its cost, and meets the two kinds of mistakes.
 // ============================================================
@@ -42,7 +42,7 @@
 //   roll or ten at a time, and watches a bar for each face beside the
 //   count that a fair die would give, with chi-square and its p-value
 //   under the chart.  Then the student calls the die Fair or Loaded.
-//   Points: each roll costs 1; a right call wins 50; a wrong call costs
+//   Points: 10 rolls cost 1; a right call wins 50; a wrong call costs
 //   50.  Record keeps the four kinds of outcome; Many tries a rule
 //   ("roll n times, and call the die loaded if p is below alpha") on
 //   hundreds of fair and loaded dice at once.
@@ -100,6 +100,12 @@
 //   share".  (The magazine Chance, in the reference to Labby, 2009, keeps
 //   its name.)  No number, no formula and no key changed; only words on the
 //   screen did.
+// beta ver06 (22 Dec 2026): Round 123: TEN ROLLS COST ONE POINT.  Roger, 22 Dec 2026, of the eleven changes that the
+//   testing had brought up: "Make all 11".  A roll used to cost 1 point, so that for a die loaded 1 time in 4 the best
+//   play was to guess at once.  Now every 10 rolls cost 1 point (one roll, 0.1), so that gathering evidence pays:
+//   30 rolls cost 3 points and win back about 8 on average, and 150 to 200 rolls score best.  Help 1/6 says so, and that
+//   for a die loaded 1 time in 5 no fixed number of rolls pays (exact sums: verify/round123).  Points can have one
+//   decimal now.  A right call still wins 50 and a wrong call still costs 50.
 // beta ver05 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
 //   (verify/standard/README.md).  Many said that more rolls catch
 //   more loaded dice, which is false below 20 rolls (6 rolls catch
@@ -475,7 +481,7 @@ BEGIN
   dzNew();
 END;
 
-// Rolls the die r times; each roll costs a point.  At most 1,000 rolls
+// Rolls the die r times; ten rolls cost a point.  At most 1,000 rolls
 // a case, so that the counts stay small enough to draw.
 dzRollN(rnR)
 BEGIN
@@ -494,7 +500,7 @@ BEGIN
     dzLast := rnF;
   END;
   dzN := dzN + rnR;
-  dzPts := dzPts - rnR;
+  dzPts := ROUND(dzPts - rnR / 10, 1);            // beta ver06
   RETURN 1;
 END;
 
@@ -524,12 +530,18 @@ BEGIN
   RETURN dzF(diN, 0) + " dice";
 END;
 
-// A whole number with its sign: "+82", "-24" (the minus sign that
+// Points as text: whole, or with one decimal ("0.3").
+dzPt(ptV)
+BEGIN
+  RETURN dzF(ptV, IFTE(FP(ROUND(ptV, 1)) == 0, 0, 1));
+END;
+
+// Points with their sign: "+49.7", "-24" (the minus sign that
 // STRING writes), "0".
 dzSg(sgV)
 BEGIN
-  IF sgV > 0 THEN RETURN "+" + dzF(sgV, 0); END;
-  RETURN dzF(sgV, 0);
+  IF sgV > 0 THEN RETURN "+" + dzPt(sgV); END;
+  RETURN dzPt(sgV);
 END;
 
 // ------------------------------------------------------------
@@ -593,17 +605,17 @@ BEGIN
     IF dzN > 0 AND dzN < 30 THEN
       TEXTOUT_P("Under 30 rolls, the p-value is only a rough guide.", G1, 6, 177, 1, dzGRAY, 308);
     END;
-    TEXTOUT_P("Each roll costs 1 point; a right call wins 50.", G1, 6, 190, 1, dzGRN, 308);
+    TEXTOUT_P("Ten rolls cost 1 point; a right call wins 50.", G1, 6, 190, 1, dzGRN, 308);
   ELSE
     drS := "The die was fair.";
     IF dzLd == 1 THEN drS := "The die was loaded: its " + STRING(dzFace, 2, 0) + " comes up 1 time in " + STRING(dzQ, 2, 0) + ", on average."; END;
     TEXTOUT_P(drS, G1, 6, 177, 1, dzRED, 308);
     IF dzV == 2 THEN drS := "You said loaded: "; ELSE drS := "You said fair: "; END;
     IF (dzV == 2) == (dzLd == 1) THEN
-      drS := drS + "right!  50 points, less " + dzPl(dzN, "roll") + ".";
+      drS := drS + "right!  50 points, less " + dzPt(dzN / 10) + " for rolls.";
     ELSE
       IF dzV == 2 THEN drS := drS + "a false accusation, "; ELSE drS := drS + "a miss, "; END;
-      drS := drS + dzMn + "50 points, less " + dzPl(dzN, "roll") + ".";
+      drS := drS + dzMn + "50 points, less " + dzPt(dzN / 10) + " for rolls.";
     END;
     TEXTOUT_P(drS, G1, 6, 190, 1, dzGRN, 308);
   END;
@@ -676,11 +688,11 @@ BEGIN
   dzLn("are loaded: one face comes up more often than 1 time in 6", 43, dzBLK);
   dzLn("(1 time in 4 at first).  Roll the die, one roll or ten at a", 56, dzBLK);
   dzLn("time, and watch the six bars.  Then call it Fair or Loaded.", 69, dzBLK);
-  dzLn("Points: each roll costs 1, a right call wins 50, and a wrong", 87, dzGRN);
-  dzLn("call costs 50.  Evidence costs something, and so does a wrong", 100, dzGRN);
-  dzLn("decision.  A lightly loaded die is hard to catch: for 1 time in", 113, dzGRN);
-  dzLn("4, 30 rolls cost 30 points and win back at most about 8 on", 126, dzGRN);
-  dzLn("average: you are right more often, but you score less.", 139, dzGRN);
+  dzLn("Points: 10 rolls cost 1 (one roll, 0.1), a right call wins 50,", 87, dzGRN);
+  dzLn("and a wrong call costs 50.  For a die loaded 1 time in 4, 30", 100, dzGRN);
+  dzLn("rolls cost 3 points and win back about 8 on average; 150 to", 113, dzGRN);
+  dzLn("200 rolls score best.  A die loaded 1 time in 5 is so hard to", 126, dzGRN);
+  dzLn("catch that no fixed number of rolls pays for itself.", 139, dzGRN);
   dzLn("The dashed magenta line is what a fair die would give each", 157, dzMAG);
   dzLn("face: n/6, where n is the number of rolls.  Even a fair die's", 170, dzMAG);
   dzLn("bars wander above and below it, more so with few rolls.", 183, dzMAG);
@@ -998,11 +1010,11 @@ BEGIN
   DIMGROB_P(G1, 320, 240, dzWHT);
   RECT_P(G1, 4, 4, 315, 235, dzORNG, #FFF0DCh);
   TEXTOUT_P("DiceLab", G1, 14, 10, 3, dzBLUE, 230);
-  TEXTOUT_P("beta ver05", G1, 244, 14, 1, dzGRAY, 64);
+  TEXTOUT_P("beta ver06", G1, 244, 14, 1, dzGRAY, 64);
   TEXTOUT_P("Is this die fair, or loaded?", G1, 14, 36, 1, dzBLK, 292);
   TEXTOUT_P("Half of the dice are loaded: one face comes up too often.", G1, 14, 56, 1, dzBLK, 292);
   TEXTOUT_P("Roll the die as often as you like, then call it.", G1, 14, 69, 1, dzBLK, 292);
-  TEXTOUT_P("Each roll costs a point, a right call wins 50, and a wrong", G1, 14, 89, 1, dzGRN, 292);
+  TEXTOUT_P("Ten rolls cost a point, a right call wins 50, and a wrong", G1, 14, 89, 1, dzGRN, 292);
   TEXTOUT_P("call costs 50.  How much evidence is enough?", G1, 14, 102, 1, dzGRN, 292);
   TEXTOUT_P("Chi-square and its p-value under the bars say how unusual", G1, 14, 122, 1, dzMAG, 292);
   TEXTOUT_P("the rolls would be for a fair die.", G1, 14, 135, 1, dzMAG, 292);
@@ -1073,6 +1085,6 @@ BEGIN
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in DI_VALS.
   dzVals();
-  mnS := "DiceLab: " + dzPl(dzCs, "case") + "; points " + dzF(dzPts, 0) + "; false accusations " + dzF(dzFL, 0) + "; misses " + dzF(dzLF, 0) + "; see DI_VALS";
+  mnS := "DiceLab: " + dzPl(dzCs, "case") + "; points " + dzPt(dzPts) + "; false accusations " + dzF(dzFL, 0) + "; misses " + dzF(dzLF, 0) + "; see DI_VALS";
   RETURN mnS;
 END;

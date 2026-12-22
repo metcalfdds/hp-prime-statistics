@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver04.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver05.txt')
 E, X, PLUS, MINUS, UP, DOWN, LEFT, RIGHT, ZERO = K(30), K(4), K(50), K(45), K(2), K(12), K(7), K(8), K(47)
 XB = chr(57344); QU = [E, P('Quit')]; TRIED = [0]
 class S(S):
@@ -26,7 +26,13 @@ class S(S):
             if k == 'key': return None
             return ('tap',) + tuple(s.inh.pop(0)) if s.inh else None
         return super().poll(k)
-def go(ev, C=None, **k): TRIED[0] += 1; return S(FILE, ev, pre=lambda s: s.H.update({a: list(b) if isinstance(b, list) else b for a, b in (C or {}).items()}), **k).go()
+def go(ev, C=None, leave=True, **k):
+    TRIED[0] += 1; p = S(FILE, ev, pre=lambda s: s.H.update({a: list(b) if isinstance(b, list) else b for a, b in (C or {}).items()}), **k).go()
+    # beta ver05: the last Esc asks before it drops points of the student's own; this session then answers "Quit"
+    if leave and not p.ended and ev[-1] == X and p.menus2 and p.menus2[-1][0] == 'Quit ScatterLab?':
+        p = go(list(ev) + [P('Quit: lose')], C, leave=False, **k)
+        if p.pages[-1][1] == p.pages[-2][1]: p.pages.pop()          # the page behind the menu is the last one again
+    return p
 def pts(l): return [z for x, y in l for z in (E, P('Type a point'), F(x, y))]
 # ---------------------------------------------------------------- the right answers
 def tcdf_(n, t):
@@ -209,6 +215,14 @@ for nm, ev in [('the menu', [E, P(0)]), ('Data', [SK(5), P(0)]), ('Data from the
 print('point 1. no points, one, two: every key and menu item'); B0 = [E, P('Bands')]
 for nm, l in (('no points', []), ('1 point', [(2, 3)]), ('2 points', [(2, 3), (4, 5)]), ('3 points at one x', [(2, 3), (2, 5), (2, 4)])):
     ev = pts(l) + [UP, DOWN] + ([LEFT, RIGHT] if len(l) < 3 else []) + [PLUS, MINUS, SK(3), SK(4), SK(4), ZERO, E, P('Inference'), E, P('Least squares'), E, P('Bands'), E, P('Guess'), E, P('Delete'), SK(2), XY(30, 25), K(4), E, P('Fit window'), E, P('Residuals'), X]; p = go(ev); T(nm + ': no stop, no line, and the reason', p.err is None and p.ended and 'no line (need at least 3 points with different x)' in p.ret and not widths(p) and not any(t.startswith(('r = ', 'SSE = ')) for q in p.pages for t in q[1]), p.err or p.ret)
+print('point 1. Esc asks before it drops points of the student\'s own (beta ver05)')
+q_ = 'Quit ScatterLab?'; T3 = pts([(1, 2), (3, 4), (6, 5)]); asked = lambda p: [m for m in p.menus2 if m[0] == q_]; V = {'C1': [1, 2, 3, 4], 'C2': [2, 1, 4, 3]}
+for nm, ev, C, w in (('no points', [], None, 0), ('three typed points', T3, None, 1), ('a tapped point', [XY(100, 100)], None, 1), ('an example', [SK(5), P(1)], None, 0), ('an example with one point moved', [SK(5), P(1), PLUS, UP], None, 1), ('an example with a far-out point', [SK(5), P(2), E, P(1)], None, 1),
+                     ('C1 and C2 loaded', LOAD, V, 0), ('C1 and C2 loaded, one point deleted', LOAD + [PLUS, E, P('Delete')], V, 1), ('typed points that were saved', T3 + [SK(5), P('Save')], {'C1': [], 'C2': []}, 0), ('saved, and then moved', T3 + [SK(5), P('Save'), PLUS, UP], {'C1': [], 'C2': []}, 1), ('typed and then cleared', T3 + [SK(5), P('Clear')], None, 0)):
+    p = go(ev + [X], C, leave=False); T('Esc with ' + nm + (': asks' if w else ': quits at once'), p.err is None and len(asked(p)) == w and p.ended == (not w), p.err or p.menus2[-1:])
+p = go(T3 + [X, P(0), X, P('Stay'), X, P('Quit: lose them')], leave=False); T('Esc or Stay in that menu keeps the points and says how to save them; Quit leaves', p.err is None and p.ended and len(asked(p)) == 3 and 'n = 3' in p.ret and 'Stay: keep my 3 points' in asked(p)[0][1] and any('Data > Save keeps your points in C1 and C2.' in t for _, q, _ in p.pages for t in q), p.err or p.ret)
+p = go(pts([(1, 2)]) + [X, P('Quit: lose it')], leave=False); T('one point is "my point"', p.ended and 'Stay: keep my point' in asked(p)[0][1])
+p = go(T3 + [E, P('Quit')], leave=False); T('Quit in the menu leaves without asking', p.ended and not asked(p))
 print('point 1. arrows, taps, drags')
 p = go([SK(5), P(2), PLUS] + [RIGHT] * 8 + [LEFT] * 12 + [UP] * 7 + [DOWN] * 9 + [X]); b = Bad(); X1 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5]; Y1 = [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]; cx, cy = 10.0, 8.04
 for (e_, q, _) in p.pages[3:]:

@@ -1,9 +1,9 @@
-"""test_DiceLab.py: DiceLab beta ver05 against points 1 to 3 of verify/standard/README.md.
+"""test_DiceLab.py: DiceLab beta ver06 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: every outcome of n rolls counted exactly (multinomial), and the closed form of the chi-square tail with 5 df:
 P(X > x) = erfc(sqrt(x/2)) + sqrt(2x/pi) e^(-x/2) (1 + x/3)   (R: pchisq(5, 5, lower = FALSE) = 0.41588, pchisq(11.0705, 5, lower = FALSE) = 0.05)."""
 from kit_lab import *
 from collections import Counter
-L = Lab('programs/DiceLab_beta_ver05.txt', 'DICELAB', quiet=('dzManyRun',))
+L = Lab('programs/DiceLab_beta_ver06.txt', 'DICELAB', quiet=('dzManyRun',))
 q5 = lambda x: math.erfc(math.sqrt(x / 2)) + math.sqrt(2 * x / math.pi) * math.exp(-x / 2) * (1 + x / 3)
 C.ok('the reference itself: p of 5 and 11.0705 with 5 df as in R', abs(q5(5) - .4158802) < 1e-6 and abs(q5(11.0705) - .05) < 1e-6)
 chi = lambda c: sum((a - sum(c) / 6) ** 2 for a in c) * 6 / sum(c)
@@ -64,8 +64,8 @@ for n in (0, 1, 10, 1000):
         for v in (1, 2):
             L.fresh(init='dzInit'); L.p.G['DZLD'] = ld; k = n
             while k: L.f('dzRollN', min(k, 100)); k -= min(k, 100)
-            L.f('dzCall', v); t = L.draw('dzDraw'); hit = (v == 2) == (ld == 1); pt = (50 if hit else -50) - n; s = [z for z in t if z.startswith('You said')][0]; q = [z for z in t if z.startswith('Points after')][0]
-            C.ok('%d rolls, a %s die called %s: %d points' % (n, ('fair', 'loaded')[ld], ('', 'fair', 'loaded')[v], pt), L.p.G['DZPTS'] == pt and ('right!' in s) == hit and 'less %s roll%s.' % (fx(n, 0), '' if n == 1 else 's') in s and mi(q) == 'Points after 1 case: %s%s.' % ('+' if pt > 0 else '', fx(pt, 0)) and ('a miss' in s) == (ld == 1 and v == 1) and ('false accusation' in s) == (ld == 0 and v == 2) and ('The die was fair.' in t) == (ld == 0), s)
+            L.f('dzCall', v); t = L.draw('dzDraw'); hit = (v == 2) == (ld == 1); pt = round((50 if hit else -50) - n / 10, 1); s = [z for z in t if z.startswith('You said')][0]; q = [z for z in t if z.startswith('Points after')][0]
+            C.ok('%d rolls, a %s die called %s: %s points' % (n, ('fair', 'loaded')[ld], ('', 'fair', 'loaded')[v], pt), L.p.G['DZPTS'] == pt and ('right!' in s) == hit and 'less %s for rolls.' % fx(n / 10, 0 if n % 10 == 0 else 1) in s and mi(q) == 'Points after 1 case: %s%s.' % ('+' if pt > 0 else '', fx(pt, 0 if pt % 1 == 0 else 1)) and ('a miss' in s) == (ld == 1 and v == 1) and ('false accusation' in s) == (ld == 0 and v == 2) and ('The die was fair.' in t) == (ld == 0), s)
 r = L.run(E1 + [S(3), S(6), P(1), K(4)]); C.ok('Menu, Roll 100 after the call: a note, and no roll', r.G['DZN'] == 0 and any('This case is closed' in z for z in last(r)))
 r = L.run(E1 + [S(2), S(6), P(2), K(4)]); C.ok('Menu, Next die in the middle of a case: the old counts are gone and a note says what became of the die', r.G['DZN'] == 0 and any('put away, not decided' in z for z in last(r)) and any('No rolls yet' in z for z in last(r)))
 r = L.run(E1 + [S(6), P(3), K(4)]); C.ok('Record with no case: a sentence says what to do', 'tap Fair or Loaded' in r.msgs[0] and not r.err)
@@ -109,6 +109,6 @@ C.ok('"more rolls catch more loaded dice" (exact): false from 6 to 7 rolls, true
 C.ok('  a smaller alpha accuses fewer', all(o == sorted(o) for o in R.values()))
 C.ok('help 2/6: "about 1 time in 20" (exact at 20 to 40 rolls)', all(.043 < R[n][3] < .051 for n in R if n >= 20) and find(L.run(E1 + [S(5), K(30)] + OUT), 'about 1 time in 20') != [])
 # ---- the last line and the list ----
-r = L.run(E1 + [S(2), S(4), K(4)]); C.ok('the list DI_VALS and the line returned', r.G['DI_VALS'] == [1, r.G['DZPTS'], r.G['DZFF'], r.G['DZFL'], r.G['DZLF'], r.G['DZLL']] and 'points ' + fx(r.G['DZPTS'], 0) in r.ret.replace('-', '\u2212'), r.ret)
+r = L.run(E1 + [S(2), S(4), K(4)]); C.ok('the list DI_VALS and the line returned', r.G['DI_VALS'] == [1, r.G['DZPTS'], r.G['DZFF'], r.G['DZFL'], r.G['DZLF'], r.G['DZLL']] and 'points ' + fx(r.G['DZPTS'], 0 if r.G['DZPTS'] % 1 == 0 else 1) in r.ret.replace('-', '\u2212'), r.ret)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()
