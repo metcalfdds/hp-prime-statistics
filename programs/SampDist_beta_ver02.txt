@@ -32,6 +32,19 @@
 //   (1 Nov 2026).  See the checklist at the end, SampDist_v2.3e_CHANGES.md
 //   and the earlier CHANGES files.
 //
+// beta ver02 (22 Dec 2026): Round 110: the four-point standard (verify/standard/README.md).
+//   * Numbers keep the decimals they need: a σ of 0.004 read "0.00", and "0.00/√40 = 0.0006" stood
+//     under it (sd_Dec, sd_Num, sd_Se, sd_Bnd).
+//   * With μ near 10,000 the bounds that the form itself offered were refused; bounds go to ±20,000 now.
+//   * "z = 1.6449 = 5.000%" is "z = 1.6449;  shaded area 5.000%", and a sentence says how many of 100
+//     samples have a mean in the shaded part.
+//   * After a bound was moved in a one-tail region, Tail could bring back its old value as the second
+//     bound; it is made symmetric about μ again.
+//   * A bound far outside the curve no longer shrinks the curve to a line: the picture stays and a note
+//     says that the bound is outside it.
+//   * Watch says that it is working after its drop is skipped (up to 7 s on a G1); the forms name every
+//     limit and ask again after a number that is not allowed; Enter on the graph has Help.
+//   * An opening page, and a third help page with the words, the limits and the source.
 // beta ver01 (28 Nov 2026): Round 23: THE LABEL, AND NOTHING ELSE.  Every one of the book's programs now
 //   carries the same kind of label, _beta_ver01, at the end of its file's name and of the name that the Program
 //   Catalog shows, so that anyone can see which version is on a calculator (Roger, 28 Nov 2026: "we need to now
@@ -354,6 +367,9 @@
 //
 // NOT DEVICE-VERIFIED — see the checklist at the end of this file.
 
+// a routine used above its own place in the file
+sd_showHelp();
+
 EXPORT EP_SD_SE;
 EXPORT EP_SD_P;
 EXPORT EP_SD_ZLO;
@@ -361,11 +377,6 @@ EXPORT EP_SD_ZHI;
 EXPORT EP_SD_LO;
 EXPORT EP_SD_HI;
 
-// ---- fixed-decimal formatter with a floor ----
-// Identical to the helper in FEP / StatDist / BayesTree / Norm3. Mode 2 keeps
-// trailing zeros; the floor stops a small tail probability printing as a row
-// of zeros. Params pv/dg, not p/d — short parameter names collide with
-// builtins. Non-EXPORT so it stays out of the catalog.
 // ---- sd_Cm: commas in big numbers (round 5, 2 Nov 2026, night) ----
 // Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
 // groups digits, whatever Home's setting, so this inserts a comma every three
@@ -407,28 +418,80 @@ BEGIN
   RETURN cmO;
 END;
 
-sd_fmtp(pv, dg)
+// ---- beta ver02: decimals that fit the number ----
+// the fewest decimals from d0 to dx that show sdV exactly; dz when none does
+sd_Dec(sdV, d0, dx, dz)
 BEGIN
-  LOCAL thr;
-  thr := 10^(-dg);
-  IF pv <> 0 AND ABS(pv) < thr THEN
-    IF pv > 0 THEN RETURN "< " + STRING(thr,2,dg); END;
-    RETURN "> -" + STRING(thr,2,dg);
+  LOCAL dcK;
+  FOR dcK FROM d0 TO MIN(11, dx) DO
+    IF ROUND(sdV, dcK) == sdV THEN RETURN dcK; END;
   END;
-  RETURN STRING(pv,2,dg);
+  RETURN MIN(11, dz);
 END;
 
-// " = 0.158655", or " < 0.000001" when sd_fmtp has already written the
-// relation (v2.3a): "P(x-bar > a) = < 0.000001" said two things at once;
-// "P(x-bar > a) < 0.000001" says the one that is true.  The first character
-// decides, read only when there is one (DIM first: an empty string has
-// no first character).
-sd_Eq(eqS)
+// the place of the first digit of a number: 2 for 123, -3 for 0.004
+sd_Mag(sdV)
 BEGIN
-  IF DIM(eqS) > 0 THEN
-    IF LEFT(eqS, 1) == "<" OR LEFT(eqS, 1) == ">" THEN RETURN " " + eqS; END;
+  IF sdV == 0 THEN RETURN 0; END;
+  RETURN FLOOR(LOG(ABS(sdV)));
+END;
+
+// μ or σ as typed: two decimals, or as many more as it takes
+sd_Num(sdV)
+BEGIN
+  LOCAL nmD;
+  nmD := MAX(2, 4 - sd_Mag(sdV));
+  RETURN sd_Cm(STRING(sdV, 2, sd_Dec(sdV, 2, MAX(6, nmD), nmD)));
+END;
+
+// a standard error: four decimals, or four figures when it is small
+sd_Se(sdV)
+BEGIN
+  RETURN sd_Cm(STRING(sdV, 2, MIN(11, MAX(4, 3 - sd_Mag(sdV)))));
+END;
+
+// a bound: three decimals, or as many as the standard error asks for;
+// up to three more when the bound was typed with them
+sd_Bnd(sdV, se)
+BEGIN
+  LOCAL bnD;
+  bnD := MIN(11, MAX(3, 2 - sd_Mag(se)));
+  RETURN sd_Cm(STRING(sdV, 2, sd_Dec(sdV, bnD, bnD + 3, bnD)));
+END;
+
+// the sentence under a result: how many samples have a mean in the shaded part
+sd_Say(pv)
+BEGIN
+  LOCAL syB;
+  IF pv < 0.00005 THEN RETURN "Fewer than 1 of 10,000 samples have a mean in the shaded part."; END;
+  IF pv > 0.99995 THEN RETURN "All but a few of 10,000 samples have a mean in the shaded part."; END;
+  // of 100 when that is near enough, else of 1,000 or of 10,000
+  syB := 100;
+  IF pv < 0.095 OR pv > 0.905 THEN
+    IF ABS(pv*100 - ROUND(pv*100, 0)) > 0.02 OR pv < 0.0095 OR pv > 0.9905 THEN syB := 1000; END;
   END;
-  RETURN " = " + eqS;
+  IF pv < 0.0095 OR pv > 0.9905 THEN syB := 10000; END;
+  RETURN "About " + sd_Cm(STRING(ROUND(pv*syB, 0), 2, 0)) + " of " + sd_Cm(STRING(syB, 2, 0)) + " samples have a mean in the shaded part.";
+END;
+
+// a probability (pT = 1) or a percent (pT = 100) with dg decimals and its
+// relation: " = 0.158655", " < 0.000001", " > 0.999999".  A tail that is too
+// small for the calculator comes back as 0, and its complement as 1; no
+// region of a normal curve has exactly that area, unless it is empty (exA = 1)
+sd_Pr(pv, dg, pT, exA)
+BEGIN
+  IF exA == 0 THEN
+    IF pv < 10^(-dg) THEN RETURN " < " + STRING(10^(-dg), 2, dg); END;
+    IF pv > pT - 10^(-dg) THEN RETURN " > " + STRING(pT - 10^(-dg), 2, dg); END;
+  END;
+  RETURN " = " + STRING(pv, 2, dg);
+END;
+
+// a message line on the page that is showing, while the next one is worked out
+sd_Busy(msg)
+BEGIN
+  RECT_P(G0, 5, 201, 314, 215, RGB(255,240,220), RGB(255,240,220));
+  TEXTOUT_P(msg, G0, 8, 202, 1, RGB(255,0,0), 305);
 END;
 
 // ---- "nice" number for axis ticks (Heckbert) ----
@@ -635,7 +698,7 @@ BEGIN
   // its label, just above the curve at the right shoulder (μ + 1.2σ);
   // when the shoulder is off the window the label goes to the right
   // end, where the population is still visible as a low line
-  cuL := "population (σ = " + IFTE(FP(sg) == 0, sd_Cm(STRING(sg,2,0)), sd_Cm(STRING(sg,2,2))) + ")";
+  cuL := "population (σ = " + IFTE(FP(sg) == 0, sd_Cm(STRING(sg,2,0)), sd_Num(sg)) + ")";
   cuX := mu + 1.2*sg;
   IF cuX > xlo AND cuX < xhi THEN
     cuI := LFT + IP((cuX - xlo)/(xhi - xlo)*W) + 3;
@@ -857,6 +920,14 @@ BEGIN
   RETURN "";
 END;
 
+// what is wrong with μ, σ and n, or "" (beta ver02: one place for every form)
+sd_Wrong(mu, sg, nn)
+BEGIN
+  IF sg <= 0 THEN RETURN "σ must be above 0, and at most 1,000."; END;
+  IF nn < 1 OR FP(nn) <> 0 THEN RETURN "n must be a whole number from 1 to 10,000."; END;
+  RETURN sd_BadMsg(mu, sg, nn);
+END;
+
 // ---- compose one frame of the result graph in G1, blit, soft keys ----
 // st  = {mu, sg, se, nn, lo, hi, tailK, pv, crit, act}
 // geo = {xlo, xhi, ymx};  yX, yP = cached rows of x-bar's curve and of the
@@ -922,8 +993,8 @@ BEGIN
   END;
 
   // header
-  TEXTOUT_P(CHAR(57344) + " ~ Normal(μ = " + sd_Cm(STRING(mu,2,2)) + ", σ" +
-            CHAR(57344) + " = " + sd_Cm(STRING(se,2,4)) + "),  n = " +
+  TEXTOUT_P(CHAR(57344) + " ~ Normal(μ = " + sd_Num(mu) + ", σ" +
+            CHAR(57344) + " = " + sd_Se(se) + "),  n = " +
             sd_Cm(STRING(nn,2,0)), G1, 6, 4, 1, RGB(0,60,200), 308);
 
   // result panel (orange frame, light orange fill — house style)
@@ -932,40 +1003,41 @@ BEGIN
   CASE
   // v2.3a: sd_Eq -- "P(x-bar > 1.000) < 0.000001", never "= < 0.000001"
     IF tailK == 1 THEN
-      s1 := "P(" + CHAR(57344) + " < " + sd_Cm(STRING(lo,2,3)) + ")" + sd_Eq(sd_Cm(sd_fmtp(pv,6)));
+      s1 := "P(" + CHAR(57344) + " < " + sd_Bnd(lo,se) + ")" + sd_Pr(pv, 6, 1, (tailK >= 3 AND lo == hi));
       s2 := "z = " + sd_Cm(STRING(zlo,2,4));
     END;
     IF tailK == 2 THEN
-      s1 := "P(" + CHAR(57344) + " > " + sd_Cm(STRING(lo,2,3)) + ")" + sd_Eq(sd_Cm(sd_fmtp(pv,6)));
+      s1 := "P(" + CHAR(57344) + " > " + sd_Bnd(lo,se) + ")" + sd_Pr(pv, 6, 1, (tailK >= 3 AND lo == hi));
       s2 := "z = " + sd_Cm(STRING(zlo,2,4));
     END;
     IF tailK == 3 THEN
-      s1 := "P(" + sd_Cm(STRING(lo,2,3)) + " < " + CHAR(57344) + " < " +
-            sd_Cm(STRING(hi,2,3)) + ")" + sd_Eq(sd_Cm(sd_fmtp(pv,6)));
+      s1 := "P(" + sd_Bnd(lo,se) + " < " + CHAR(57344) + " < " +
+            sd_Bnd(hi,se) + ")" + sd_Pr(pv, 6, 1, (tailK >= 3 AND lo == hi));
       s2 := "z = " + sd_Cm(STRING(zlo,2,4)) + " to " + sd_Cm(STRING(zhi,2,4));
     END;
     DEFAULT
-      s1 := "P(outside " + sd_Cm(STRING(lo,2,3)) + " .. " + sd_Cm(STRING(hi,2,3)) +
-            ")" + sd_Eq(sd_Cm(sd_fmtp(pv,6)));
+      s1 := "P(outside " + sd_Bnd(lo,se) + " .. " + sd_Bnd(hi,se) +
+            ")" + sd_Pr(pv, 6, 1, (tailK >= 3 AND lo == hi));
       s2 := "z = " + sd_Cm(STRING(zlo,2,4)) + " / " + sd_Cm(STRING(zhi,2,4));
   END;
-  s2 := s2 + "  " + sd_Eq(sd_Cm(sd_fmtp(pv*100,3))) + "%";
+  s2 := s2 + ";  shaded area" + sd_Pr(pv*100, 3, 100, (tailK >= 3 AND lo == hi)) + "%";
   // σ and σx-bar side by side, with the arithmetic between them: that σx-bar
   // is σ/√n and NOT σ is the one thing this program exists to teach (v2.2)
-  s3 := "σ = " + sd_Cm(STRING(sg,2,2)) + ",  σ" + CHAR(57344) + " = " +
-        sd_Cm(STRING(sg,2,2)) + "/√" + sd_Cm(STRING(nn,2,0)) + " = " + sd_Cm(STRING(se,2,4));
+  s3 := "σ = " + sd_Num(sg) + ",  σ" + CHAR(57344) + " = " +
+        sd_Num(sg) + "/√" + sd_Cm(STRING(nn,2,0)) + " = " + sd_Se(se);
   // v2.3e: a line too long for the panel (a σ of 100,000,000 or more:
   // the Virtual Calculator cut "...= 10000000000.0" at its right edge)
   // leaves out the σ/√n step
   IF DIM(s3) > 50 THEN
-    s3 := "σ = " + sd_Cm(STRING(sg,2,2)) + ",  σ" + CHAR(57344) + " = " + sd_Cm(STRING(se,2,4));
+    s3 := "σ = " + sd_Num(sg) + ",  σ" + CHAR(57344) + " = " + sd_Se(se);
   END;
-  // the fourth line: a message if there is one, else the key help (the
-  // footer lives here now -- the soft-key strip takes y 218-239)
+  // the fourth line: a message if there is one, else what the number means
   cpN := note;
   IF DIM(cpN) == 0 THEN
-    cpN := "drag or " + CHAR(8646) + " = bound, Ent = more, Esc = menu";
+    cpN := sd_Say(pv);
   END;
+  // where the help is, in the empty corner of the plot, above the curve
+  TEXTOUT_P("Enter = more, help", G1, 214, 21, 1, RGB(30,144,255));
 
   RECT_P(G1, 4, 166, 315, 216, RGB(255,69,0), RGB(255,240,220));
   TEXTOUT_P(s1, G1, 8, 169, 1, RGB(0,0,0), 305);
@@ -1026,8 +1098,14 @@ BEGIN
         lo := cb(1); hi := cb(2);
       END;
       // stretched if a boundary falls outside it (as v2.2 did)
-      IF lo < xlo THEN xlo := lo - 0.5*se; END;
-      IF hi > xhi THEN xhi := hi + 0.5*se; END;
+      // -- but to no more than three times its width: a bound farther out
+      // would shrink the curve to a line, so the picture stays and a note
+      // says where the bound is (beta ver02)
+      tmp := 0;
+      IF lo < xlo THEN IF lo > mu - 3*ww THEN xlo := lo - 0.5*se; ELSE tmp := 1; END; END;
+      IF hi > xhi THEN IF hi < mu + 3*ww THEN xhi := hi + 0.5*se; ELSE tmp := 1; END; END;
+      IF lo > xhi OR hi < xlo THEN tmp := 1; END;
+      IF tmp == 1 THEN note := "A bound is outside the picture. The number is right."; END;
       // the population's density depends on μ and σ only: cached here,
       // reused for every n
       vP := sd_pdfList(mu, sg, xlo, xhi, W);
@@ -1052,6 +1130,9 @@ BEGIN
     // ---- the numbers and the frame (only when something changed: a
     // finger resting still must not redraw on every poll)
     IF rd THEN
+      // one-tail regions have one bound: the second follows it, so that Tail
+      // never brings back an old one (beta ver02)
+      IF tailK <= 2 THEN hi := lo; END;
       IF crit THEN
         // α is the student's number: P is α, or 1 - α for the central region
         IF tailK == 3 THEN pv := 1 - alp; ELSE pv := alp; END;
@@ -1138,10 +1219,12 @@ BEGIN
     IF kk == 30 THEN                                   // Enter = more
       ch := 0;
       IF crit THEN mtx := "Edit μ, σ, n, α"; ELSE mtx := "Edit μ, σ, n"; END;
-      CHOOSE(ch, "More", {"n " + CHAR(215) + " 4", mtx, "Next tail type", "Back to menu"});
+      CHOOSE(ch, "More", {"n " + CHAR(215) + " 4", mtx, "Next tail type", "Help", "Back to menu"});
       REPEAT kk := GETKEY; UNTIL kk == -1;
       sd_Drain();
-      IF ch > 0 THEN op := ch + 2; END;                // 3, 4, 5 or 6
+      IF ch > 0 AND ch < 4 THEN op := ch + 2; END;     // 3, 4 or 5
+      IF ch == 4 THEN sd_showHelp(); END;
+      IF ch == 5 THEN op := 6; END;
       rd := 1;                                         // CHOOSE drew over us
     END;
 
@@ -1179,6 +1262,7 @@ BEGIN
         END;
       END;
       IF nn2 <> nn THEN
+        sd_Busy("Working: n = " + sd_Cm(STRING(nn2,2,0)) + " ...");
         nn := nn2;
         IF 2.5*sg/SQRT(nn) > ww THEN
           fresh := 1;
@@ -1198,7 +1282,7 @@ BEGIN
         iok := INPUT({{mu2,[0]}, {sg2,[0]}, {nn2,[0]}, {al2,[0]}}, "Critical Values",
                      {"μ:", "σ:", "n:", "α:"},
                      {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
-                      "Sample size, a whole number 1 to 10,000", "Tail area: from 0.001 to 0.2; 0.05 is usual"});
+                      "Sample size, a whole number 1 to 10,000", "Tail area, both tails together: 0.001 to 0.2"});
       ELSE
         iok := INPUT({{mu2,[0]}, {sg2,[0]}, {nn2,[0]}}, "Population Parameters",
                      {"μ:", "σ:", "n:"},
@@ -1208,30 +1292,27 @@ BEGIN
       REPEAT kk := GETKEY; UNTIL kk == -1;
       sd_Drain();
       IF iok THEN
-        bm := sd_BadMsg(mu2, sg2, nn2);
+        bm := sd_Wrong(mu2, sg2, nn2);
         CASE
-          IF sg2 <= 0 THEN MSGBOX("σ must be > 0; nothing changed"); END;
-          IF nn2 < 1 THEN MSGBOX("n must be ≥ 1; nothing changed"); END;
-          IF nn2 - IP(nn2) > 0 THEN MSGBOX("n must be a whole number; nothing changed"); END;
-          IF al2 < 0.001 OR al2 > 0.2 THEN MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual); nothing changed"); END;
           IF DIM(bm) > 0 THEN MSGBOX(bm + " Nothing changed."); END;
+          IF al2 < 0.001 OR al2 > 0.2 THEN MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual). Nothing changed."); END;
           DEFAULT
             mu := mu2; sg := sg2; nn := nn2; alp := al2;
             IF crit == 0 THEN
               lo2 := lo; hi2 := hi;
               IF tailK <= 2 THEN
                 iok := INPUT({{lo2,[0]}}, "Enter the boundary", {"a:"},
-                             {"Boundary on the " + CHAR(57344) + " scale, -10,000 to 10,000"});
+                             {"Boundary on the " + CHAR(57344) + " scale, -20,000 to 20,000"});
               ELSE
                 iok := INPUT({{lo2,[0]}, {hi2,[0]}}, "Enter the bounds", {"a:", "b:"},
-                             {"Lower bound, -10,000 to 10,000", "Upper bound, -10,000 to 10,000"});
+                             {"Lower bound, -20,000 to 20,000", "Upper bound, -20,000 to 20,000"});
               END;
               REPEAT kk := GETKEY; UNTIL kk == -1;
               sd_Drain();
               IF iok THEN
                 // v2.3e: a bound too large to work with keeps the old bounds
-                IF ABS(lo2) > 10000 OR ABS(hi2) > 10000 THEN
-                  MSGBOX("A bound must be from -10,000 to 10,000. The bounds did not change.");
+                IF ABS(lo2) > 20000 OR ABS(hi2) > 20000 THEN
+                  MSGBOX("A bound must be from -20,000 to 20,000. The bounds did not change.");
                 ELSE
                   IF tailK >= 3 AND hi2 < lo2 THEN tmp := lo2; lo2 := hi2; hi2 := tmp; END;
                   lo := lo2;
@@ -1346,7 +1427,7 @@ BEGIN
       LINE_P(G1, LFT, BOT, RGT, BOT, cAx);
       LINE_P(G1, LFT, BOT, LFT, TOPy, cAx);
       TEXTOUT_P("Effect of sample size on σ" + CHAR(57344) + "   (μ = " +
-                sd_Cm(STRING(mu,2,2)) + ", σ = " + sd_Cm(STRING(sg,2,2)) + ")",
+                sd_Num(mu) + ", σ = " + sd_Num(sg) + ")",
                 G1, 6, 4, 1, RGB(0,60,200), 308);
       TEXTOUT_P("n growing:  " + sd_Cm(STRING(nns(1)^(fr/8),2,0)) + " / " +
                 sd_Cm(STRING(nns(2)^(fr/8),2,0)) + " / " + sd_Cm(STRING(nns(3)^(fr/8),2,0)),
@@ -1362,6 +1443,7 @@ BEGIN
   REPEAT kk := GETKEY; UNTIL kk == -1;
   sd_Drain();
 
+  sd_Busy("Working: the finished picture ...");
   // ---- the finished curves, cached as rows (one list per curve)
   ys := {sd_pyList(sd_pdfList(mu, se1, xlo, xhi, W), ymx, BOT, TOPy, H),
          sd_pyList(sd_pdfList(mu, se2, xlo, xhi, W), ymx, BOT, TOPy, H),
@@ -1398,7 +1480,7 @@ BEGIN
         sd_poly(G2, yy, LFT, BOT, cls(hl), -1);
         sd_poly(G2, yy, LFT, BOT, cls(hl), 1);
         TEXTOUT_P("n = " + sd_Cm(STRING(nns(hl),2,0)) + ":  σ" + CHAR(57344) + " = " +
-                  sd_Cm(STRING(ses(hl),2,4)), G2, LFT + 4, TOPy + 2, 1, cls(hl));
+                  sd_Se(ses(hl)), G2, LFT + 4, TOPy + 2, 1, cls(hl));
       END;
       LINE_P(G2, LFT, BOT, RGT, BOT, cAx);
       LINE_P(G2, LFT, BOT, LFT, TOPy, cAx);
@@ -1409,7 +1491,7 @@ BEGIN
         IF tickx >= LFT AND tickx <= RGT THEN
           LINE_P(G2, tickx, BOT, tickx, BOT+3, cAx);
           dcLbl := sd_Cm(STRING(xv,2,nfrac));
-          dcX := tickx - 3*SIZE(dcLbl);
+          dcX := MIN(tickx - 3*SIZE(dcLbl), 318 - 6*SIZE(dcLbl));
           // v2.3e: a label that would touch the one before it is left out
           IF dcX >= dcR + 4 THEN
             TEXTOUT_P(dcLbl, G2, dcX, BOT+5, 1, RGB(90,90,90));
@@ -1420,19 +1502,19 @@ BEGIN
       END;
 
       TEXTOUT_P("Effect of sample size on σ" + CHAR(57344) + "   (μ = " +
-                sd_Cm(STRING(mu,2,2)) + ", σ = " + sd_Cm(STRING(sg,2,2)) + ")",
+                sd_Num(mu) + ", σ = " + sd_Num(sg) + ")",
                 G2, 6, 4, 1, RGB(0,60,200), 308);
 
       RECT_P(G2, 4, 188, 315, 222, RGB(255,69,0), RGB(255,240,220));
       TEXTOUT_P("n = " + sd_Cm(STRING(n1,1,0)) + ": σ" + CHAR(57344) + " = " +
-                sd_Cm(STRING(se1,2,4)), G2, 8, 192, 1, RGB(255,0,0));
+                sd_Se(se1), G2, 8, 190, 1, RGB(255,0,0));
       TEXTOUT_P("n = " + sd_Cm(STRING(n2,1,0)) + ": σ" + CHAR(57344) + " = " +
-                sd_Cm(STRING(se2,2,4)), G2, 8, 203, 1, RGB(0,60,200));
+                sd_Se(se2), G2, 8, 200, 1, RGB(0,60,200));
       TEXTOUT_P("n = " + sd_Cm(STRING(n3,1,0)) + ": σ" + CHAR(57344) + " = " +
-                sd_Cm(STRING(se3,2,4)), G2, 170, 192, 1, RGB(0,140,60));
-      TEXTOUT_P("4× n halves σ" + CHAR(57344), G2, 170, 203, 1, RGB(90,90,90));
-      TEXTOUT_P("touch the plot: P(" + CHAR(57344) + " < x) for each n",
-                G2, 8, 214, 1, RGB(90,90,90), 300);
+                sd_Se(se3), G2, 170, 190, 1, RGB(0,140,60));
+      TEXTOUT_P("4 times the n halves σ" + CHAR(57344), G2, 170, 200, 1, RGB(90,90,90));
+      TEXTOUT_P("The larger n is, the closer " + CHAR(57344) + " stays to μ.  Touch the plot: P(" + CHAR(57344) + " < x).",
+                G2, 8, 210, 1, RGB(90,90,90), 300);
 
       // house footer: dodger blue, "key = action"
       TEXTOUT_P("drag = cursor, tap a curve = pick, any key = menu",
@@ -1446,12 +1528,12 @@ BEGIN
       IF cx >= LFT AND cx <= RGT THEN
         LINE_P(G1, cx, TOPy, cx, BOT, RGB(0,0,0));
         tmp := xlo + (cx - LFT)/W*(xhi - xlo);
-        RECT_P(G1, 6, 213, 313, 224, RGB(255,240,220));
+        RECT_P(G1, 5, 210, 314, 221, RGB(255,240,220));
         TEXTOUT_P("P(" + CHAR(57344) + " < " + sd_Cm(STRING(tmp,2,nfrac+1)) + "):",
-                  G1, 8, 214, 1, RGB(0,0,0));
+                  G1, 8, 210, 1, RGB(0,0,0));
         FOR ix FROM 1 TO 3 DO
           pc := NORMALD_CDF(mu, ses(ix), tmp);
-          TEXTOUT_P(sd_Cm(sd_fmtp(pc,4)), G1, 128 + 60*(ix - 1), 214, 1, cls(ix));
+          TEXTOUT_P(MID(sd_Pr(pc, 4, 1, 0), IFTE(pc < 0.0001 OR pc > 0.9999, 2, 4)), G1, 128 + 60*(ix - 1), 210, 1, cls(ix));
           yy := ys(ix);
           RECT_P(G1, cx - 1, yy(cx - LFT + 1) - 1, cx + 1, yy(cx - LFT + 1) + 1, cls(ix));
         END;
@@ -1509,17 +1591,15 @@ BEGIN
   LOCAL zlo, zhi, tmp;
 
   mu := 0; sg := 1; nn := 30;
-  iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}}, "Population Parameters",
-               {"μ:", "σ:", "n:"},
-               {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
-                "Sample size, a whole number 1 to 10,000"});
-  IF iok == 0 THEN RETURN; END;
-  IF sg <= 0 THEN MSGBOX("σ must be > 0"); RETURN; END;
-  IF nn < 1 THEN MSGBOX("n must be ≥ 1"); RETURN; END;
-  IF nn - IP(nn) > 0 THEN MSGBOX("n must be a whole number"); RETURN; END;
-  // v2.3e: numbers the graph cannot draw (sd_BadMsg)
-  bm := sd_BadMsg(mu, sg, nn);
-  IF DIM(bm) > 0 THEN MSGBOX(bm); RETURN; END;
+  REPEAT
+    iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}}, "Population Parameters",
+                 {"μ:", "σ:", "n:"},
+                 {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
+                  "Sample size, a whole number 1 to 10,000"});
+    IF iok == 0 THEN RETURN; END;
+    bm := sd_Wrong(mu, sg, nn);
+    IF DIM(bm) > 0 THEN MSGBOX(bm); END;
+  UNTIL DIM(bm) == 0;
 
   se := sg / SQRT(nn);
 
@@ -1532,20 +1612,22 @@ BEGIN
   IF tailK == 0 THEN RETURN; END;
 
   lo := mu - se; hi := mu + se;
-  IF tailK == 1 OR tailK == 2 THEN
-    iok := INPUT({{lo,[0]}}, "Enter the boundary", {"a:"},
-                 {"Boundary on the " + CHAR(57344) + " scale, -10,000 to 10,000"});
+  REPEAT
+    IF tailK == 1 OR tailK == 2 THEN
+      iok := INPUT({{lo,[0]}}, "Enter the boundary", {"a:"},
+                   {"Boundary on the " + CHAR(57344) + " scale, -20,000 to 20,000"});
+      hi := lo;
+    ELSE
+      iok := INPUT({{lo,[0]}, {hi,[0]}}, "Enter the bounds", {"a:", "b:"},
+                   {"Lower bound, -20,000 to 20,000", "Upper bound, -20,000 to 20,000"});
+    END;
     IF iok == 0 THEN RETURN; END;
-    hi := lo;
-  ELSE
-    iok := INPUT({{lo,[0]}, {hi,[0]}}, "Enter the bounds", {"a:", "b:"},
-                 {"Lower bound, -10,000 to 10,000", "Upper bound, -10,000 to 10,000"});
-    IF iok == 0 THEN RETURN; END;
-    IF hi < lo THEN tmp := lo; lo := hi; hi := tmp; END;
-  END;
-  IF ABS(lo) > 10000 OR ABS(hi) > 10000 THEN
-    MSGBOX("A bound must be from -10,000 to 10,000."); RETURN;
-  END;
+    tmp := 0;
+    IF ABS(lo) > 20000 OR ABS(hi) > 20000 THEN
+      tmp := 1; MSGBOX("A bound must be from -20,000 to 20,000.");
+    END;
+  UNTIL tmp == 0;
+  IF hi < lo THEN tmp := lo; lo := hi; hi := tmp; END;
 
   // NORMALD_CDF is evaluated on the x-bar scale directly — standardising first
   // and calling the standard normal would give the same number by one more
@@ -1581,18 +1663,16 @@ BEGIN
 
   mu := 0; sg := 1; nn := 30; alp := 0.05;
   // ONE form rather than two sequential prompts: fewer cancel paths.
-  iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}, {alp,[0]}}, "Critical Values",
-               {"μ:", "σ:", "n:", "α:"},
-               {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
-                "Sample size, a whole number 1 to 10,000", "Tail area: from 0.001 to 0.2; 0.05 is usual"});
-  IF iok == 0 THEN RETURN; END;
-  IF sg <= 0 THEN MSGBOX("σ must be > 0"); RETURN; END;
-  IF nn < 1 THEN MSGBOX("n must be ≥ 1"); RETURN; END;
-  IF nn - IP(nn) > 0 THEN MSGBOX("n must be a whole number"); RETURN; END;
-  IF alp < 0.001 OR alp > 0.2 THEN MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual)."); RETURN; END;
-  // v2.3e: numbers the graph cannot draw (sd_BadMsg)
-  bm := sd_BadMsg(mu, sg, nn);
-  IF DIM(bm) > 0 THEN MSGBOX(bm); RETURN; END;
+  REPEAT
+    iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}, {alp,[0]}}, "Critical Values",
+                 {"μ:", "σ:", "n:", "α:"},
+                 {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
+                  "Sample size, a whole number 1 to 10,000", "Tail area, both tails together: 0.001 to 0.2"});
+    IF iok == 0 THEN RETURN; END;
+    bm := sd_Wrong(mu, sg, nn);
+    IF DIM(bm) == 0 AND (alp < 0.001 OR alp > 0.2) THEN bm := "α must be from 0.001 to 0.2 (0.05 is usual)."; END;
+    IF DIM(bm) > 0 THEN MSGBOX(bm); END;
+  UNTIL DIM(bm) == 0;
 
   se := sg / SQRT(nn);
 
@@ -1636,23 +1716,19 @@ BEGIN
   // shows exactly the "4x n halves σx-bar" rule printed under it.  The old
   // 5 / 30 / 100 showed a 6x and a 3.3x, which the slogan did not describe.
   mu := 100; sg := 15; n1 := 10; n2 := 40; n3 := 160;
-  iok := INPUT({{mu,[0]}, {sg,[0]}, {n1,[0]}, {n2,[0]}, {n3,[0]}}, "Compare Sample Sizes",
-               {"μ:", "σ:", "n₁:", "n₂:", "n₃:"},
-               {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
-                "Small n, 1 to 10,000", "Medium n", "Large n"});
-  IF iok == 0 THEN RETURN; END;
-  IF sg <= 0 THEN MSGBOX("σ must be > 0"); RETURN; END;
-  IF n1 < 1 OR n2 < 1 OR n3 < 1 THEN
-    MSGBOX("every n must be ≥ 1"); RETURN;
-  END;
-  // same whole-number check as modes 1 and 2: n = 2.5 has no meaning
-  IF n1 - IP(n1) > 0 OR n2 - IP(n2) > 0 OR n3 - IP(n3) > 0 THEN
-    MSGBOX("every n must be a whole number"); RETURN;
-  END;
-  // v2.3e: numbers the graph cannot draw; the largest n gives the
-  // narrowest curve (sd_BadMsg)
-  bm := sd_BadMsg(mu, sg, MAX(n1, MAX(n2, n3)));
-  IF DIM(bm) > 0 THEN MSGBOX(bm); RETURN; END;
+  REPEAT
+    iok := INPUT({{mu,[0]}, {sg,[0]}, {n1,[0]}, {n2,[0]}, {n3,[0]}}, "Compare Sample Sizes",
+                 {"μ:", "σ:", "n₁:", "n₂:", "n₃:"},
+                 {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
+                  "Small n, 1 to 10,000", "Medium n, 1 to 10,000", "Large n, 1 to 10,000"});
+    IF iok == 0 THEN RETURN; END;
+    // the first of the three that cannot be used; the largest n gives the
+    // narrowest curve (sd_BadMsg)
+    bm := sd_Wrong(mu, sg, n1);
+    IF DIM(bm) == 0 THEN bm := sd_Wrong(mu, sg, n2); END;
+    IF DIM(bm) == 0 THEN bm := sd_Wrong(mu, sg, n3); END;
+    IF DIM(bm) > 0 THEN MSGBOX(bm); END;
+  UNTIL DIM(bm) == 0;
 
   se1 := sg / SQRT(n1);
   se2 := sg / SQRT(n2);
@@ -1686,17 +1762,15 @@ BEGIN
   W := RGT - LFT; H := BOT - TOPy;
 
   mu := 100; sg := 15; nn := 30;
-  iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}}, "Watch Sample Means",
-               {"μ:", "σ:", "n:"},
-               {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
-                "Draws per sample, 1 to 10,000"});
-  IF iok == 0 THEN RETURN; END;
-  IF sg <= 0 THEN MSGBOX("σ must be > 0"); RETURN; END;
-  IF nn < 1 THEN MSGBOX("n must be ≥ 1"); RETURN; END;
-  IF nn - IP(nn) > 0 THEN MSGBOX("n must be a whole number"); RETURN; END;
-  // v2.3e: numbers the graph cannot draw (sd_BadMsg)
-  bm := sd_BadMsg(mu, sg, nn);
-  IF DIM(bm) > 0 THEN MSGBOX(bm); RETURN; END;
+  REPEAT
+    iok := INPUT({{mu,[0]}, {sg,[0]}, {nn,[0]}}, "Watch Sample Means",
+                 {"μ:", "σ:", "n:"},
+                 {"Mean, -10,000 to 10,000", "SD, above 0, at most 1,000",
+                  "Draws per sample, a whole number 1 to 10,000"});
+    IF iok == 0 THEN RETURN; END;
+    bm := sd_Wrong(mu, sg, nn);
+    IF DIM(bm) > 0 THEN MSGBOX(bm); END;
+  UNTIL DIM(bm) == 0;
 
   se := sg / SQRT(nn);
   drct := 0;
@@ -1715,7 +1789,7 @@ BEGIN
   sd_curves(G2, xlo, xhi, mu, sg, yX, yP);
   sd_axes(G2, xlo, xhi, ymx);
   TEXTOUT_P("40 means of n = " + sd_Cm(STRING(nn,2,0)) + " draws from N(" +
-            sd_Cm(STRING(mu,2,2)) + ", " + sd_Cm(STRING(sg,2,2)) + ")", G2, 6, 4, 1, RGB(0,60,200), 308);
+            sd_Num(mu) + ", " + sd_Num(sg) + ")", G2, 6, 4, 1, RGB(0,60,200), 308);
   RECT_P(G2, 4, 166, 315, 216, RGB(255,69,0), RGB(255,240,220));
   TEXTOUT_P("each dot is ONE sample's mean " + CHAR(57344), G2, 8, 191, 1, RGB(0,0,0), 305);
   IF drct THEN
@@ -1759,14 +1833,17 @@ BEGIN
           BLIT_P(G1, 0, 0, G2);
           RECT_P(G1, px - 1, yf - 1, px + 2, yf + 2, RGB(255,0,0));
           TEXTOUT_P("sample " + sd_Cm(STRING(ix,2,0)) + " of 40:  " + CHAR(57344) +
-                    " = " + sd_Cm(STRING(mv,2,3)), G1, 8, 169, 1, RGB(200,0,200), 305);
+                    " = " + sd_Bnd(mv,se), G1, 8, 169, 1, RGB(200,0,200), 305);
           BLIT_P(G0, 0, 0, G1);
           t0 := TICKS;
           REPEAT UNTIL TICKS - t0 > 25;      // about 40 frames a second at most
           kk := GETKEY;
           mm := MOUSE;
           mm1 := mm(1);
-          IF kk > -1 OR SIZE(mm1) > 0 THEN skip := 1; END;
+          IF kk > -1 OR SIZE(mm1) > 0 THEN
+            skip := 1;
+            sd_Busy("Working: drawing the other samples ...");
+          END;
         END;
       END;
     END;
@@ -1813,20 +1890,20 @@ BEGIN
   sm := 0;
   FOR ix FROM 1 TO 40 DO sm := sm + (ms(ix) - mbar)^2; END;
   sd2 := (sm/39)^0.5;
-  s1 := "mean of the 40 " + CHAR(57344) + " = " + sd_Cm(STRING(mbar,2,3)) +
-        "   (μ = " + sd_Cm(STRING(mu,2,2)) + ")";
-  s2 := "SD of the 40 " + CHAR(57344) + " = " + sd_Cm(STRING(sd2,2,3)) +
-        "   (σ" + CHAR(57344) + " = " + sd_Cm(STRING(se,2,4)) + ")";
-  s3 := "one draw: σ = " + sd_Cm(STRING(sg,2,2)) + ";  a mean of " +
-        sd_Cm(STRING(nn,2,0)) + ": σ" + CHAR(57344) + " = " + sd_Cm(STRING(se,2,4));
+  s1 := "mean of the 40 " + CHAR(57344) + " = " + sd_Bnd(mbar,se) +
+        "   (μ = " + sd_Num(mu) + ")";
+  s2 := "SD of the 40 " + CHAR(57344) + " = " + sd_Se(sd2) +
+        "   (σ" + CHAR(57344) + " = " + sd_Se(se) + ")";
+  s3 := "one draw: σ = " + sd_Num(sg) + ";  a mean of " +
+        sd_Cm(STRING(nn,2,0)) + ": σ" + CHAR(57344) + " = " + sd_Se(se);
   // v2.3e: too long for the panel at a large σ or n: the short form
   IF DIM(s3) > 50 THEN
-    s3 := "σ = " + sd_Cm(STRING(sg,2,2)) + ";  σ" + CHAR(57344) + " = " + sd_Cm(STRING(se,2,4));
+    s3 := "σ = " + sd_Num(sg) + ";  σ" + CHAR(57344) + " = " + sd_Se(se);
   END;
-  s4 := "bars one σ" + CHAR(57344) + " wide, total area 1";
+  s4 := "The bars follow the narrow blue curve, not the wide gray one.";
   IF drct THEN s4 := "n > 100: each mean drawn from N(μ, σ" + CHAR(57344) + ")"; END;
   TEXTOUT_P("40 means of n = " + sd_Cm(STRING(nn,2,0)) + " draws from N(" +
-            sd_Cm(STRING(mu,2,2)) + ", " + sd_Cm(STRING(sg,2,2)) + ")", G1, 6, 4, 1, RGB(0,60,200), 308);
+            sd_Num(mu) + ", " + sd_Num(sg) + ")", G1, 6, 4, 1, RGB(0,60,200), 308);
   RECT_P(G1, 4, 166, 315, 216, RGB(255,69,0), RGB(255,240,220));
   TEXTOUT_P(s1, G1, 8, 169, 1, RGB(200,0,200), 305);
   TEXTOUT_P(s2, G1, 8, 180, 1, RGB(200,0,200), 305);
@@ -1837,7 +1914,7 @@ BEGIN
   sd_WaitAny();
 END;
 
-// ---- Help: two drawn pages, each held by a key OR a tap ----
+// ---- Help: three drawn pages, each held by a key OR a tap ----
 sd_showHelp()
 BEGIN
   LOCAL hK, hBk, hBl, hMg;
@@ -1846,7 +1923,7 @@ BEGIN
   // ---- page 1: the idea and the menu items
   DIMGROB_P(G1,320,240);
   RECT_P(G1,0,0,319,239,RGB(255,255,255));
-  TEXTOUT_P("SampDist help 1/2: The sampling distribution", G1, 6, 4, 1, hBl);
+  TEXTOUT_P("SampDist help 1/3: The sampling distribution", G1, 6, 4, 1, hBl);
 
   // the menu items by name (the Prime numbers them on the menu)
 
@@ -1859,21 +1936,22 @@ BEGIN
   TEXTOUT_P("Find probability", G1, 6, 63, 1, hBl);
   TEXTOUT_P("   Choose left, right, between or outside, then enter the bounds.", G1, 6, 74, 1, hBk);
   TEXTOUT_P("Find critical value", G1, 6, 88, 1, hBl);
-  TEXTOUT_P("   Enter α; get the " + CHAR(57344) + " cutting off that tail.", G1, 6, 99, 1, hBk);
+  TEXTOUT_P("   Enter α; get the " + CHAR(57344) + " that cuts off that tail (or both tails).", G1, 6, 99, 1, hBk);
   TEXTOUT_P("Compare sample sizes", G1, 6, 113, 1, hBl);
   TEXTOUT_P("   Three curves on the same axes: four times the n gives half the", G1, 6, 124, 1, hBk);
   TEXTOUT_P("   standard error.", G1, 6, 135, 1, hBk);
   TEXTOUT_P("Watch sample means", G1, 6, 149, 1, hBl);
   TEXTOUT_P("   40 simulated means fall onto the axis, then become a", G1, 6, 160, 1, hBk);
   TEXTOUT_P("   histogram under the curve.", G1, 6, 171, 1, hBk);
-  TEXTOUT_P("any key or tap = next", G1, 6, 226, 1, RGB(30,144,255));
+  TEXTOUT_P("any key or tap = next, Esc = leave", G1, 6, 226, 1, RGB(30,144,255));
   BLIT_P(G0, 0, 0, G1);
   hK := sd_WaitAny();
+  IF hK == 4 THEN RETURN; END;
 
   // ---- page 2: the live graph and the comparison view
   DIMGROB_P(G1,320,240);
   RECT_P(G1,0,0,319,239,RGB(255,255,255));
-  TEXTOUT_P("SampDist help 2/2: The result graph", G1, 6, 4, 1, hBl);
+  TEXTOUT_P("SampDist help 2/3: The result graph", G1, 6, 4, 1, hBl);
   LINE_P(G1, 6, 17, 313, 17, RGB(90,90,90));
   TEXTOUT_P("   gray = the population N(μ, σ); blue = " + CHAR(57344) + ", on ONE scale: at n = 30", G1, 6, 33, 1, hBk);
   TEXTOUT_P("   the population curve's peak is only 18% as high as the", G1, 6, 44, 1, hBk);
@@ -1889,9 +1967,60 @@ BEGIN
   TEXTOUT_P("Compare sample sizes", G1, 6, 163, 1, hBl);
   TEXTOUT_P("   drag = a cursor with P(" + CHAR(57344) + " < x) for each n; tap a curve to pick it.", G1, 6, 174, 1, hBk);
   TEXTOUT_P("Critical values: changing n moves them; α stays the same.", G1, 6, 188, 1, hMg);
-  TEXTOUT_P("any key or tap = menu", G1, 6, 226, 1, RGB(30,144,255));
+  TEXTOUT_P("any key or tap = next, Esc = leave", G1, 6, 226, 1, RGB(30,144,255));
   BLIT_P(G0, 0, 0, G1);
   hK := sd_WaitAny();
+  IF hK == 4 THEN RETURN; END;
+
+  // ---- page 3 (beta ver02): the words, the limits, the source
+  DIMGROB_P(G1,320,240);
+  RECT_P(G1,0,0,319,239,RGB(255,255,255));
+  TEXTOUT_P("SampDist help 3/3: Words, limits and source", G1, 6, 4, 1, hBl);
+  LINE_P(G1, 6, 17, 313, 17, RGB(90,90,90));
+  TEXTOUT_P("Words", G1, 6, 22, 1, hBl);
+  TEXTOUT_P("   " + CHAR(57344) + ": the mean of one sample.  SD: standard deviation.", G1, 6, 33, 1, hBk);
+  TEXTOUT_P("   N(100, 15): a normal population with mean 100 and SD 15.", G1, 6, 44, 1, hBk);
+  TEXTOUT_P("   " + CHAR(57344) + " ~ Normal(...): the values of " + CHAR(57344) + " follow this curve.", G1, 6, 55, 1, hBk);
+  TEXTOUT_P("   z: how many standard errors a bound is from μ.", G1, 6, 66, 1, hBk);
+  TEXTOUT_P("   α: the tail area. Two-tailed: half of it in each tail; the", G1, 6, 77, 1, hBk);
+  TEXTOUT_P("   shaded part is then the middle, 1 - α.", G1, 6, 88, 1, hBk);
+  TEXTOUT_P("Limits", G1, 6, 102, 1, hBl);
+  TEXTOUT_P("   The curve is exact when the population is normal. For other", G1, 6, 113, 1, hBk);
+  TEXTOUT_P("   populations it is close when n is large (often 30 or more).", G1, 6, 124, 1, hBk);
+  TEXTOUT_P("   μ to ±10,000, σ to 1,000, n to 10,000, α 0.001 to 0.2: room", G1, 6, 135, 1, hBk);
+  TEXTOUT_P("   for real problems, and the numbers still fit on the screen.", G1, 6, 146, 1, hBk);
+  TEXTOUT_P("   Watch, n above 100: each mean comes straight from the blue", G1, 6, 157, 1, hBk);
+  TEXTOUT_P("   curve; drawing every value would take too long.", G1, 6, 168, 1, hBk);
+  TEXTOUT_P("Source", G1, 6, 182, 1, hBl);
+  TEXTOUT_P("   Any introductory statistics text: the sampling distribution", G1, 6, 193, 1, hBk);
+  TEXTOUT_P("   of the mean. Written by Roger D. Metcalf with AI help (Claude).", G1, 6, 204, 1, hBk);
+  TEXTOUT_P("any key or tap = back     SampDist beta ver02", G1, 6, 226, 1, RGB(30,144,255));
+  BLIT_P(G0, 0, 0, G1);
+  hK := sd_WaitAny();
+END;
+
+// ---- the opening page (beta ver02) ----
+sd_Hello()
+BEGIN
+  LOCAL hlK, hlB;
+  hlK := RGB(0,0,0); hlB := RGB(0,60,200);
+  DIMGROB_P(G1,320,240);
+  RECT_P(G1,0,0,319,239,RGB(255,255,255));
+  TEXTOUT_P("SampDist: How Much Do Sample Means Vary?", G1, 6, 6, 2, hlB);
+  LINE_P(G1, 6, 26, 313, 26, RGB(90,90,90));
+  TEXTOUT_P("Take a sample of n people and work out their mean, " + CHAR(57344) + ".", G1, 10, 36, 1, hlK);
+  TEXTOUT_P("Another sample gives another mean. How far do they spread?", G1, 10, 50, 1, hlK);
+  TEXTOUT_P("Single values spread by σ. Means spread by less: σ/√n.", G1, 10, 72, 1, hlB);
+  TEXTOUT_P("With n = 100, means spread only a tenth as far.", G1, 10, 86, 1, hlB);
+  TEXTOUT_P("This program shows both curves, and gives the probability", G1, 10, 108, 1, hlK);
+  TEXTOUT_P("that a sample mean falls below, above or between the bounds", G1, 10, 122, 1, hlK);
+  TEXTOUT_P("you choose.", G1, 10, 136, 1, hlK);
+  TEXTOUT_P("What to do: press any key, pick Watch sample means, and", G1, 10, 160, 1, RGB(200,0,0));
+  TEXTOUT_P("press OK. Then try Find probability. On its graph, Enter", G1, 10, 174, 1, RGB(200,0,0));
+  TEXTOUT_P("has more choices and Help; Esc goes back to the list.", G1, 10, 188, 1, RGB(200,0,0));
+  TEXTOUT_P("any key or tap = start     SampDist beta ver02, December 2026", G1, 6, 226, 1, RGB(30,144,255), 308);
+  BLIT_P(G0, 0, 0, G1);
+  hlK := sd_WaitAny();
 END;
 
 // ---- entry point ----
@@ -1899,12 +2028,16 @@ EXPORT SampDist()
 BEGIN
   LOCAL modeM;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
+  sd_Hello();
 
   REPEAT
     // Reset INSIDE the loop. CHOOSE does not touch its index on CANCEL, so
     // initialising once before the loop would let the second pass silently
     // re-run the first pass's choice.
     modeM := 0;
+    // no key or touch left over from the page before opens an item
+    REPEAT UNTIL GETKEY == -1;
+    sd_Drain();
     // No numbers in the strings: the Prime numbers CHOOSE items itself
     // (1-9, then A, B, C), so a "1." here showed as a double number.
     CHOOSE(modeM, "Sampling Distribution",

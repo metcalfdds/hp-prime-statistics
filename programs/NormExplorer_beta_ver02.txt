@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// NORM EXPLORER - beta ver01
+// NORM EXPLORER - beta ver02
 // Normal distribution workbench for the HP Prime
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -97,6 +97,16 @@
 // NORMAL DISTRIBUTION WORKBENCH
 // HP Prime (PPL + optional MicroPython sampler)
 // =====================================================
+// beta ver02 (22 Dec 2026): Round 110: the four-point standard.  An area just below 1 prints "> 0.9999", never
+//   1.0000 (ne_Pr), and a percent just below 100 the same way; a small sigma gets the decimals it needs and a
+//   typed value prints as typed (ne_V, ne_Sh), so sigma = 0.125 is no longer 0.13; the worked line of the
+//   z-solver shows the numbers typed, not their first two decimals; the line left in Home gives the area for the
+//   last z, not an older one; the power picture asks for mu2 with alpha; every result panel says its number in a
+//   sentence; the standardize animation shows the curve at every step (for N(100, 15) it was a flat line, then a
+//   spike), says so when the curve is already N(0,1), and ends at a key or a tap; the note that the N(0,1)
+//   reference does not fit shows only when Ref was just switched on; mu and sigma stop at their typed limits in
+//   the Explorer too; an opening page; seven help pages with the words, the limits and the sources, also from the
+//   Explorer's third row of soft keys; a "Working" message before a long job.
 // beta ver01 (28 Nov 2026): Round 23: THE LABEL, AND NOTHING ELSE.  Every one of the book's programs now
 //   carries the same kind of label, _beta_ver01, at the end of its file's name and of the name that the Program
 //   Catalog shows, so that anyone can see which version is on a calculator (Roger, 28 Nov 2026: "we need to now
@@ -642,7 +652,15 @@ ne_RTxt();
 ne_Tag();
 ne_Fx();
 ne_PStr();
+ne_Pr();
+ne_V();
+ne_Sh();
 ne_Eq();
+ne_Say();
+ne_SdS();
+ne_Rest();
+ne_Busy();
+ne_Hello();
 ne_Btw();
 ne_BigMsg();                  // beta 42d
 ne_BadDist();
@@ -810,6 +828,7 @@ LOCAL neORNG, nePANF;
 // Shown on the Diagnostics page; set by ne_AnimStd, cleared by
 // ne_ResetAll.
 LOCAL neAnTot, neAnMs;
+LOCAL neSay, neSay2, neRefN;       // ver02: a panel's sentences; 1 = Ref was just switched on
 
 
 // =====================================================
@@ -939,9 +958,84 @@ END;
 ne_Eq(eqS)
 BEGIN
   IF DIM(eqS) > 0 THEN
-    IF LEFT(eqS, 1) == "<" THEN RETURN " " + eqS; END;
+    IF LEFT(eqS, 1) == "<" OR LEFT(eqS, 1) == ">" THEN RETURN " " + eqS; END;
   END;
   RETURN " = " + eqS;
+END;
+
+// ver02: an area (a probability) with four decimals.  A normal area
+// is never 0 and never 1, so "0.0000" and "1.0000" are not printed.
+ne_Pr(prV)
+BEGIN
+  IF ROUND(prV, 4) == 0 THEN RETURN "< 0.0001"; END;
+  IF ROUND(prV, 4) >= 1 THEN RETURN "> 0.9999"; END;
+  RETURN ne_Fx(prV, 4);
+END;
+
+// ver02: a value on the x-axis beside a curve of width vlS: two
+// decimals, more when sigma is below 0.1, and up to two more when
+// they give the value exactly (sigma = 0.125, not 0.13)
+ne_V(vlV, vlS)
+BEGIN
+  LOCAL vlD, vlK;
+  vlD := MIN(10, MAX(2, 1 - FLOOR(LOG(vlS))));
+  FOR vlK FROM vlD TO vlD + 2 DO
+    IF ABS(ROUND(vlV, vlK) - vlV) <= vlS*0.000000001 THEN RETURN ne_Cm(ne_Fx(vlV, vlK)); END;
+  END;
+  RETURN ne_Cm(ne_Fx(vlV, vlD));
+END;
+
+// ver02: a typed number as it was typed: the fewest decimals that
+// give it exactly, up to 8; four decimals when none does
+ne_Sh(shV)
+BEGIN
+  LOCAL shK;
+  FOR shK FROM 0 TO 8 DO
+    IF ABS(ROUND(shV, shK) - shV) <= 0.00000000001*MAX(1, ABS(shV)) THEN RETURN ne_Cm(ne_Fx(shV, shK)); END;
+  END;
+  RETURN ne_Cm(ne_Fx(shV, 4));
+END;
+
+// ver02: an area in words, "about 16 of 100"
+ne_Say(syP)
+BEGIN
+  IF syP >= 0.995 THEN RETURN "more than 99 of 100"; END;
+  IF syP >= 0.01 THEN RETURN "about " + ne_Fx(100*syP, 0) + " of 100"; END;
+  IF syP >= 0.0001 THEN RETURN "about 1 in " + ne_Cm(ne_Fx(1/syP, 0)); END;
+  RETURN "fewer than 1 in 10,000";
+END;
+
+// ver02: a z-score in words
+ne_SdS(sdZ)
+BEGIN
+  LOCAL sdA, sdT;
+  IF sdZ == 0 THEN RETURN "x is exactly at the mean."; END;
+  sdA := ROUND(ABS(sdZ), 2);
+  sdT := ne_Sh(sdA) + " SDs";
+  IF sdA == 1 THEN sdT := "1 SD"; END;
+  IF sdA == 0 THEN sdT := "less than 0.01 SD"; END;
+  IF sdZ > 0 THEN RETURN "x is " + sdT + " above the mean."; END;
+  RETURN "x is " + sdT + " below the mean.";
+END;
+
+// ver02: wait rsMs milliseconds; 1 as soon as a key or a tap comes
+ne_Rest(rsMs)
+BEGIN
+  LOCAL rsT, rsK, rsM;
+  rsT := TICKS;
+  REPEAT
+    rsK := GETKEY;
+    rsM := MOUSE(1);
+    IF rsK > -1 OR rsM <> -1 THEN RETURN 1; END;
+  UNTIL TICKS - rsT > rsMs;
+  RETURN 0;
+END;
+
+// ver02: a message on the screen while a long job runs
+ne_Busy(byS)
+BEGIN
+  RECT_P(40, 96, 279, 136, NBLUE, NPANL);
+  TEXTOUT_P(byS, 50, 109, 2, NBLACK, 222);
 END;
 
 // The area between btA and btB under N(btM, btS), computed on the
@@ -1184,8 +1278,8 @@ except ImportError:
 def main():
     mu  = float(ppl("NEpmu"))
     sg  = float(ppl("NEpsg"))
-    n   = int(ppl("NEpn"))
-    nb  = int(ppl("NBINS"))
+    n   = int(float(ppl("NEpn")) + 0.5)
+    nb  = int(float(ppl("NBINS")) + 0.5)
     blo = float(ppl("NEplo"))
     bw  = float(ppl("NEpw"))
 
@@ -1294,11 +1388,15 @@ BEGIN
   TEXTOUT_P(zpA, 30, 72,  2, NBLACK);
   TEXTOUT_P(zpB, 30, 96,  2, NBLACK);
   TEXTOUT_P(zpC, 30, 120, 2, NRED);
-  TEXTOUT_P(zpD, 30, 150, 1, NGRAY);
+  // ver02: the result in a sentence, and what else has changed
+  TEXTOUT_P(neSay, 30, 141, 1, NBLACK, 272);
+  TEXTOUT_P(zpD, 30, 155, 1, NGRAY, 272);
+  TEXTOUT_P(neSay2, 30, 169, 1, NBLUE, 272);
+  neSay := ""; neSay2 := "";
   IF zpSh == 1 THEN
-    TEXTOUT_P("Any key or tap: see it on the curve", 30, 180, 1, NGRAY);
+    TEXTOUT_P("Any key or tap: see it on the curve", 30, 185, 1, neFOOT);
   ELSE
-    TEXTOUT_P("Any key or tap: back to the menu", 30, 180, 1, NGRAY);
+    TEXTOUT_P("Any key or tap: back to the menu", 30, 185, 1, neFOOT);
   END;
   // Hold the panel until the user actually presses something.
   // FREEZE alone does NOT do this: it only suppresses the screen
@@ -1499,7 +1597,7 @@ BEGIN
   LOCAL exRedo, exNew, exDown, exG, exPX, exPY;
   LOCAL exCmd, exHB, exMsg, exPX0, exMUp, exSGp;
   LOCAL exSide, exD, exXV, exB, exSpan, exBStp;
-  LOCAL exPage, exSK, exArw;
+  LOCAL exPage, exSK, exArw, exCM, exCS;
   exDone := 0;
   exS0 := NE_SG;
   // Remember the window mode AND the range, and the distribution
@@ -1510,6 +1608,9 @@ BEGIN
   exSav := NE_WA;
   exLo := NE_WLO; exHi := NE_WHI;
   exMU0 := NE_MU; exSG0 := NE_SG;
+  // ver02: mu and sigma stop at the limits of the form (or where the
+  // data put them, when that is further out)
+  exCM := MAX(10000, ABS(NE_MU)); exCS := MAX(1000, NE_SG);
   // Round step sizes, scaled to the distribution: sigma/4 and
   // sigma/10 pushed to the nearest 1, 2 or 5.  On N(100,15) that
   // is 5 and 2, so mu runs 100, 105, 110 and sigma 15, 16, 18 —
@@ -1531,7 +1632,8 @@ BEGIN
   // The two pages of soft keys (house "More" convention): More is
   // slot 6 on every page and turns the page.
   exSK := {{"Bands", "Ref", "Center", "Shade", "Hist", "More"},
-           {"Bnd A", "Bnd B", "μ", "σ", "Menu", "More"}};
+           {"Bnd A", "Bnd B", "μ", "σ", "Menu", "More"},
+           {"Help", "", "", "", "Menu", "More"}};
   exPage := 1;                             // page 1 on entry
   exArw := 0;                              // what ← → move: 0 = the default
                                            // (mu; ↑ ↓ sigma), 1 bound a,
@@ -1557,6 +1659,7 @@ BEGIN
           + " narrower, " + CHAR(8594) + " wider)";
       END;
       IF exArw == 1 AND NE_XM == 0 THEN neHint := ""; END;
+      IF DIM(exMsg) > 0 THEN neHint := exMsg; END;
       IF exHB == 1 THEN
         neHint := "Hist: tap a bar for its counts, Hist again = done";
       END;
@@ -1607,6 +1710,11 @@ BEGIN
           ELSE
             IF exPage == 2 THEN
               IF exCmd == 5 THEN exCmd := 6; ELSE exCmd := exCmd + 6; END;
+            END;
+            IF exPage == 3 THEN                  // ver02: Help, Menu
+              IF exCmd == 5 THEN exCmd := 6; ELSE
+                IF exCmd == 1 THEN exCmd := 12; ELSE exCmd := 0; END;
+              END;
             END;
           END;
         ELSE
@@ -1683,6 +1791,7 @@ BEGIN
           // the window on the way out would be too narrow for 12
           // digits (a far shading bound widens this frozen window)
           exNew := MAX(-NE_SG*100000000, MIN(NE_SG*100000000, exNew));
+          exNew := MAX(-exCM, MIN(exCM, exNew));
           IF exNew <> NE_MU THEN NE_MU := exNew; exRedo := 1; END;
         END;
         IF exG == 4 THEN
@@ -1691,7 +1800,7 @@ BEGIN
           exNew := MAX(exSStep, MIN(exSpan, exNew));
           // beta 42d: and inside what the 12 digits can draw: at most
           // 1E10, at least ne_SgMin (never past where it started)
-          exNew := MAX(MIN(exNew, MAX(exSGp, 10000000000)), MIN(exSGp, ne_SgMin(NE_MU)));
+          exNew := MAX(MIN(exNew, exCS), MIN(exSGp, ne_SgMin(NE_MU)));
           IF exNew <> NE_SG THEN
             NE_SG := exNew;
             // sigma changes the peak height: the y-scale follows,
@@ -1713,11 +1822,11 @@ BEGIN
         exDown := 0;
         // beta 42d: rounded to the step's own decimals (ne_Snap)
         IF exG == 3 THEN
-          NE_MU := ne_Snap(ROUND(NE_MU / exStep, 0) * exStep, exStep);
+          NE_MU := MAX(-exCM, MIN(exCM, ne_Snap(ROUND(NE_MU / exStep, 0) * exStep, exStep)));
         END;
         IF exG == 4 THEN
           exNew := MAX(exSStep, ne_Snap(ROUND(NE_SG / exSStep, 0) * exSStep, exSStep));
-          NE_SG := MAX(exNew, MIN(NE_SG, ne_SgMin(NE_MU)));
+          NE_SG := MIN(exCS, MAX(exNew, MIN(NE_SG, ne_SgMin(NE_MU))));
           NE_YMX := NORMALD(NE_MU, NE_SG, NE_MU) / 0.62;
           // beta 42a (D-NE-5): the arrows' steps follow the new
           // sigma, exactly as Centre refits them: sigma/4 and
@@ -1738,7 +1847,7 @@ BEGIN
     IF exK == 4 OR exK == 30 THEN exCmd := 6; END;           // Esc / Enter = Menu
     IF exK == 50 THEN exCmd := 1; END;                       // +  = Bands
     IF exK == 45 THEN exCmd := 2; END;                       // −  = Ref
-    IF exK == 42 THEN exCmd := 3; END;                       // 0  = Centre
+    IF exK == 47 THEN exCmd := 3; END;                       // 0  = Centre (47; 42 is the 1 key)
     // Each press moves to the next multiple of the step rather than
     // adding to whatever is there, so an odd starting value (847)
     // snaps onto the grid (850) and stays round from then on.
@@ -1753,6 +1862,10 @@ BEGIN
         NE_MU := ne_Snap((FLOOR(NE_MU/exStep + 0.000001) + 1) * exStep, exStep);
       END;
       NE_MU := MAX(-NE_SG*100000000, MIN(NE_SG*100000000, NE_MU));
+      IF ABS(NE_MU) > exCM THEN
+        NE_MU := SIGN(NE_MU)*exCM;
+        exMsg := "μ stops here: the limit is " + ne_Cm(ne_Fx(exCM, 0));
+      END;
       exRedo := 1;
     END;
     // a bound moves to the next multiple of its step (sigma/10,
@@ -1764,6 +1877,11 @@ BEGIN
         exNew := ne_Snap((CEILING(exNew/exBStp - 0.000001) - 1) * exBStp, exBStp);
       ELSE
         exNew := ne_Snap((FLOOR(exNew/exBStp + 0.000001) + 1) * exBStp, exBStp);
+      END;
+      // ver02: a bound stays in the window, where it can be seen
+      IF exNew < NE_WLO OR exNew > NE_WHI THEN
+        exNew := MAX(NE_WLO, MIN(NE_WHI, exNew));
+        exMsg := "Edge of the window: Center moves the window";
       END;
       IF exArw == 1 THEN NE_XO := exNew; ELSE NE_XB := exNew; END;
       // two bounds keep a <= b: stepping one past the other swaps
@@ -1787,7 +1905,8 @@ BEGIN
     // rounded to its own decimals (ne_Snap), not to 6
     IF exK == 2 THEN                                         // Up
       exNew := ne_Snap((FLOOR(NE_SG/exSStep + 0.000001) + 1) * exSStep, exSStep);
-      NE_SG := MIN(exNew, MAX(NE_SG, 10000000000));
+      NE_SG := MIN(exNew, exCS);
+      IF exNew > exCS THEN exMsg := "σ stops here: the limit is " + ne_Cm(ne_Fx(exCS, 0)); END;
       NE_YMX := NORMALD(NE_MU, NE_SG, NE_MU) / 0.62;
       exRedo := 1;
     END;
@@ -1808,6 +1927,7 @@ BEGIN
       // cycles: N(0,1) reference -> CDF S-curve -> neither
       NE_CFG(2) := NE_CFG(2) + 1;
       IF NE_CFG(2) > 2 THEN NE_CFG(2) := 0; END;
+      IF NE_CFG(2) == 1 THEN neRefN := 1; END;
       exRedo := 1;
     END;
     IF exCmd == 3 THEN                                       // Centre
@@ -1851,6 +1971,7 @@ BEGIN
       exRedo := 1;
     END;
     IF exCmd == 6 THEN exDone := 1; END;                     // Menu
+    IF exCmd == 12 THEN ne_HelpPages(5); exRedo := 1; END;   // ver02: Help
     IF exCmd == 11 THEN                                      // More
       exPage := exPage + 1;
       IF exPage > SIZE(exSK) THEN exPage := 1; END;
@@ -1888,7 +2009,7 @@ BEGIN
       NE_WLO := exLo; NE_WHI := exHi;
     ELSE
       NE_WA := 4;
-      MSGBOX("Custom window cleared — μ or σ changed in the Explorer, so it no longer fits. Now using auto, μ ± 4σ.");
+      MSGBOX("Custom window cleared: μ or σ changed in the Explorer, so it no longer fits. Now using auto, μ ± 4σ.");
     END;
   END;
   ne_AutoWin();
@@ -1918,6 +2039,9 @@ BEGIN
       MSGBOX(sdMsg);
       RETURN;
     END;
+    IF NE_HN > 0 AND (sdMU <> NE_MU OR sdSG <> NE_SG) THEN
+      MSGBOX("The histogram is cleared: it belonged to the old μ and σ.");
+    END;
     NE_MU := sdMU; NE_SG := sdSG;
     // Shading, sample and comparison curve all belonged to the old
     // distribution: mu2 = 1 is a sensible partner for N(0,1) and
@@ -1931,7 +2055,7 @@ BEGIN
     // silently discarding a window the user set is surprising.
     IF NE_WA == 0 THEN
       NE_WA := 4;
-      MSGBOX("Custom window cleared — it was fitted to the previous distribution. Now using auto, μ ± 4σ.");
+      MSGBOX("Custom window cleared: it was fitted to the previous distribution. Now using auto, μ ± 4σ.");
     END;
     ne_AutoWin();
   END;
@@ -2009,7 +2133,7 @@ BEGIN
   END;
 
   IF swT == 5 THEN
-    IF NE_CFG(2) == 1 THEN NE_CFG(2) := 0; ELSE NE_CFG(2) := 1; END;
+    IF NE_CFG(2) == 1 THEN NE_CFG(2) := 0; ELSE NE_CFG(2) := 1; neRefN := 1; END;
     ne_ShowCurve();
   END;
 
@@ -2093,20 +2217,22 @@ BEGIN
     // read the same way.
     IF pcT == 1 THEN
       NE_P := NORMALD_CDF(NE_MU, NE_SG, pcA);
+      neSay := "That is " + ne_Say(NE_P) + " values below x.";
       ne_ZPanel("Left-tail probability",
         "x = " + ne_Cm(ne_Fx(pcA, 4)),
         "z = " + ne_Cm(ne_Fx(NE_Z, 4)),
-        "P(X < x)" + ne_Eq(ne_PStr(NE_P, 4)),
+        "P(X < x)" + ne_Eq(ne_Pr(NE_P)),
         "Complement: P(X > x)"
-          + ne_Eq(ne_PStr(NORMALD_CDF(NE_MU, NE_SG, 2*NE_MU - pcA), 4)), 1);
+          + ne_Eq(ne_Pr(NORMALD_CDF(NE_MU, NE_SG, 2*NE_MU - pcA))), 1);
     ELSE
       NE_P := NORMALD_CDF(NE_MU, NE_SG, 2*NE_MU - pcA);   // = P(X > x)
+      neSay := "That is " + ne_Say(NE_P) + " values above x.";
       ne_ZPanel("Right-tail probability",
         "x = " + ne_Cm(ne_Fx(pcA, 4)),
         "z = " + ne_Cm(ne_Fx(NE_Z, 4)),
-        "P(X > x)" + ne_Eq(ne_PStr(NE_P, 4)),
+        "P(X > x)" + ne_Eq(ne_Pr(NE_P)),
         "Complement: P(X < x)"
-          + ne_Eq(ne_PStr(NORMALD_CDF(NE_MU, NE_SG, pcA), 4)), 1);
+          + ne_Eq(ne_Pr(NORMALD_CDF(NE_MU, NE_SG, pcA))), 1);
     END;
     NE_XM := pcT; NE_XO := pcA;
     neSweep := 1;                        // beta 42: the area grows into place
@@ -2118,9 +2244,13 @@ BEGIN
   IF pcT == 3 OR pcT == 4 THEN
     pcA := 0; pcB := 0;                  // plain 0, not mu -/+ sigma
     IF INPUT({{pcA,[0]}, {pcB,[0]}}, "Two Boundaries", {"a:", "b:"},
-      {"Lower bound", "Upper bound"}) == 0 THEN RETURN; END;
+      {"Lower boundary, -10,000 to 10,000", "Upper boundary, -10,000 to 10,000"}) == 0 THEN RETURN; END;
     IF DIM(ne_BigMsg(MAX(ABS(pcA), ABS(pcB)))) > 0 THEN   // beta 42d
       MSGBOX(ne_BigMsg(1E50));
+      RETURN;
+    END;
+    IF pcA == pcB THEN                   // ver02: no area between them
+      MSGBOX("a and b are the same number. Type two different boundaries.");
       RETURN;
     END;
     IF pcB < pcA THEN pcTmp := pcA; pcA := pcB; pcB := pcTmp; END;
@@ -2138,20 +2268,22 @@ BEGIN
     NE_Z := (pcA - NE_MU) / NE_SG;
     IF pcT == 3 THEN
       NE_P := pcP;
+      neSay := "That is " + ne_Say(pcP) + " values between a and b.";
       ne_ZPanel("Probability between",
         "a = " + ne_Cm(ne_Fx(pcA, 4)) + "   b = " + ne_Cm(ne_Fx(pcB, 4)),
         "z_a = " + ne_Cm(ne_Fx((pcA-NE_MU)/NE_SG, 3))
           + "   z_b = " + ne_Cm(ne_Fx((pcB-NE_MU)/NE_SG, 3)),
-        "P(a < X < b)" + ne_Eq(ne_PStr(pcP, 4)),
-        "Outside area" + ne_Eq(ne_PStr(pcO, 4)), 1);
+        "P(a < X < b)" + ne_Eq(ne_Pr(pcP)),
+        "Outside area" + ne_Eq(ne_Pr(pcO)), 1);
     ELSE
       NE_P := pcO;
+      neSay := "That is " + ne_Say(pcO) + " values outside a and b.";
       ne_ZPanel("Probability outside",
         "a = " + ne_Cm(ne_Fx(pcA, 4)) + "   b = " + ne_Cm(ne_Fx(pcB, 4)),
         "z_a = " + ne_Cm(ne_Fx((pcA-NE_MU)/NE_SG, 3))
           + "   z_b = " + ne_Cm(ne_Fx((pcB-NE_MU)/NE_SG, 3)),
-        "P(outside)" + ne_Eq(ne_PStr(pcO, 4)),
-        "Between area" + ne_Eq(ne_PStr(pcP, 4)), 1);
+        "P(outside)" + ne_Eq(ne_Pr(pcO)),
+        "Between area" + ne_Eq(ne_Pr(pcP)), 1);
     END;
     NE_XM := pcT; NE_XO := pcA; NE_XB := pcB;
     neSweep := 1;                        // beta 42: the area grows into place
@@ -2200,10 +2332,10 @@ BEGIN
     // "< 0.0001" and "< 0.1%" (ne_PStr), with no "= <" (ne_Eq).
     // The four panels below print the same way.
     ne_ZPanel("Score at a percentile",
-      "area left" + ne_Eq(ne_PStr(icP, 4)),
+      "area left" + ne_Eq(ne_Sh(icP)),
       "z* = " + ne_Cm(ne_Fx(icZ, 4)),
       "x = " + ne_Cm(ne_Fx(icX, 4)),
-      ne_PStr(100*icP, 1) + "% of the distribution falls below x", 1);
+      ne_Sh(100*icP) + "% of the distribution falls below x", 1);
     NE_XM := 1; NE_XO := icX;
     neSweep := 1;                        // beta 42: the area grows into place
     ne_ShowCurve();
@@ -2228,11 +2360,12 @@ BEGIN
     icZ := -NORMALD_ICDF(0, 1, icP);
     icX := NE_MU + icZ * NE_SG;
     NE_X := icX; NE_Z := icZ; NE_P := icP;
+    neSay := "If H₀ is true, " + ne_Say(icP) + " results fall above x*.";
     ne_ZPanel("Right-tail critical value",
-      "α" + ne_Eq(ne_PStr(icP, 4)),
+      "α" + ne_Eq(ne_Sh(icP)),
       "z* = " + ne_Cm(ne_Fx(icZ, 4)),
       "x* = " + ne_Cm(ne_Fx(icX, 4)),
-      "One-tailed reject region is x > x*", 1);
+      "Reject H₀ when x is above x*", 1);
     NE_XM := 2; NE_XO := icX;
     neSweep := 1;
     ne_ShowCurve();
@@ -2254,11 +2387,12 @@ BEGIN
     icZ := NORMALD_ICDF(0, 1, icP);
     icX := NE_MU + icZ * NE_SG;
     NE_X := icX; NE_Z := icZ; NE_P := icP;
+    neSay := "If H₀ is true, " + ne_Say(icP) + " results fall below x*.";
     ne_ZPanel("Left-tail critical value",
-      "α" + ne_Eq(ne_PStr(icP, 4)),
+      "α" + ne_Eq(ne_Sh(icP)),
       "z* = " + ne_Cm(ne_Fx(icZ, 4)),
       "x* = " + ne_Cm(ne_Fx(icX, 4)),
-      "One-tailed reject region is x < x*", 1);
+      "Reject H₀ when x is below x*", 1);
     NE_XM := 1; NE_XO := icX;
     neSweep := 1;
     ne_ShowCurve();
@@ -2285,11 +2419,12 @@ BEGIN
     icLO := NE_MU - icZ * NE_SG;
     icHI := NE_MU + icZ * NE_SG;
     NE_X := icHI; NE_Z := icZ; NE_P := icP;
+    neSay := "If H₀ is true, " + ne_Say(icP) + " results fall outside these.";
     ne_ZPanel("Two-tailed critical values",
-      "α" + ne_Eq(ne_PStr(icP, 4)) + "  (" + ne_PStr(icP/2, 4) + " per tail)",
+      "α" + ne_Eq(ne_Sh(icP)) + "  (" + ne_Sh(icP/2) + " per tail)",
       "z* = ± " + ne_Cm(ne_Fx(icZ, 4)),
       "x* = " + ne_Cm(ne_Fx(icLO, 4)) + " and " + ne_Cm(ne_Fx(icHI, 4)),
-      "Reject region: x < lower or x > upper", 1);
+      "Reject H₀ when x is below the lower or above the upper", 1);
     NE_XM := 4; NE_XO := icLO; NE_XB := icHI;
     neSweep := 1;
     ne_ShowCurve();
@@ -2300,14 +2435,14 @@ BEGIN
   IF icT == 5 THEN
     icC := 0.95;
     IF INPUT({{icC,[0]}}, "Central Interval", {"C:"},
-      {"Central proportion: .95 or 95 both work"}) == 0 THEN RETURN; END;
+      {"Central proportion: 0.95 or 95 (percent)"}) == 0 THEN RETURN; END;
     // beta 42a (D-NE-4): 1 and above is read as a percent, so a typed
     // 1 is a 1% interval, as "95 both work" implies -- through beta 42
     // it fell through ">" and was refused as a proportion of 1.  A
     // typed 100 becomes 1 and is still refused below.
     IF icC >= 1 THEN icC := icC / 100; END;
     IF icC <= 0 OR icC >= 1 THEN
-      MSGBOX("Central proportion must be between 0 and 1.");
+      MSGBOX("Type a proportion above 0 and below 1, or a percent from 1 to below 100.");
       RETURN;
     END;
     // beta 42a: -Phi^-1((1 - C)/2) rather than Phi^-1((1 + C)/2): the
@@ -2319,12 +2454,12 @@ BEGIN
     icLO := NE_MU - icZ * NE_SG;
     icHI := NE_MU + icZ * NE_SG;
     NE_X := icHI; NE_Z := icZ; NE_P := icC;
-    ne_ZPanel("Central " + ne_PStr(100*icC, 1) + "% interval",
+    neSay := "That is " + ne_Say(icC) + " values inside the interval.";
+    ne_ZPanel("Central " + ne_Sh(100*icC) + "% interval",
       "z* = ± " + ne_Cm(ne_Fx(icZ, 4)),
       "lower = " + ne_Cm(ne_Fx(icLO, 4)) + "   upper = " + ne_Cm(ne_Fx(icHI, 4)),
       "interval: (" + ne_Cm(ne_Fx(icLO, 3)) + ", " + ne_Cm(ne_Fx(icHI, 3)) + ")",
-      "Middle " + ne_PStr(100*icC, 1) + "% of the distribution; each tail "
-        + ne_PStr(100*(1-icC)/2, 2) + "%", 1);
+      "Each tail holds " + ne_Sh(100*(1-icC)/2) + "%", 1);
     NE_XM := 3; NE_XO := icLO; NE_XB := icHI;
     neSweep := 1;
     ne_ShowCurve();
@@ -2347,12 +2482,15 @@ BEGIN
   LOCAL stChg;
   NE_ZS := {stX, stM, stS, stZ};
   NE_Z := stZ; NE_X := stX;
+  NE_P := NORMALD_CDF(0, 1, stZ);          // ver02: the area left of this z
+  neSay := ne_SdS(stZ);
 
   stChg := 0;
   IF ABS(stM - NE_MU) > 0 THEN stChg := 1; END;
   IF ABS(stS - NE_SG) > 0 THEN stChg := 1; END;
 
   IF stChg == 1 AND stS > 0 THEN
+    neSay2 := "The curve in every menu item now has this μ and σ.";
     NE_MU := stM; NE_SG := stS;
     // Same clean-up as menu 1: this is the other route to a changed
     // distribution, and the two must leave the session in the same
@@ -2430,10 +2568,10 @@ BEGIN
     // below the last digit prints "< 0.0001" (ne_PStr, ne_Eq)
     ne_ZPanel("Solve for z",
       "x = " + ne_Cm(ne_Fx(zsX, 4)) + "   μ = " + ne_Cm(ne_Fx(zsM, 4)),
-      "σ" + ne_Eq(ne_PStr(zsS, 4)),
+      "σ = " + ne_V(zsS, zsS),
       "z = " + ne_Cm(ne_Fx(zsZ, 4)),
-      "z = (x − μ)/σ = (" + ne_Cm(ne_Fx(zsX, 2)) + " − " + ne_Cm(ne_Fx(zsM, 2))
-        + ")/" + ne_PStr(zsS, 2), 0);
+      "z = (x − μ)/σ = (" + ne_Sh(zsX) + " − " + ne_Sh(zsM)
+        + ")/" + ne_Sh(zsS), 0);
     RETURN;
   END;
 
@@ -2441,7 +2579,7 @@ BEGIN
   IF zsT == 2 THEN
     IF INPUT({{zsZ,[0]}, {zsM,[0]}, {zsS,[0]}}, "Enter the three knowns",
       {"z:", "μ:", "σ:"},
-      {"Standard score", "Mean, -10,000 to 10,000", "SD, above 0, at most 1,000"}) == 0 THEN RETURN; END;
+      {"Standard score, -10,000 to 10,000", "Mean, -10,000 to 10,000", "SD, above 0, at most 1,000"}) == 0 THEN RETURN; END;
     IF zsS <= 0 THEN
       MSGBOX("σ must be positive.");
       RETURN;
@@ -2457,10 +2595,10 @@ BEGIN
     ne_ZSStore(zsX, zsM, zsS, zsZ);
     ne_ZPanel("Solve for x",
       "z = " + ne_Cm(ne_Fx(zsZ, 4)) + "   μ = " + ne_Cm(ne_Fx(zsM, 4)),
-      "σ" + ne_Eq(ne_PStr(zsS, 4)),
+      "σ = " + ne_V(zsS, zsS),
       "x = " + ne_Cm(ne_Fx(zsX, 4)),
-      "x = μ + zσ = " + ne_Cm(ne_Fx(zsM, 2)) + " + (" + ne_Cm(ne_Fx(zsZ, 2))
-        + ")(" + ne_PStr(zsS, 2) + ")", 0);
+      "x = μ + zσ = " + ne_Sh(zsM) + " + (" + ne_Sh(zsZ)
+        + ")(" + ne_Sh(zsS) + ")", 0);
     RETURN;
   END;
 
@@ -2468,7 +2606,7 @@ BEGIN
   IF zsT == 3 THEN
     IF INPUT({{zsX,[0]}, {zsZ,[0]}, {zsS,[0]}}, "Enter the three knowns",
       {"x:", "z:", "σ:"},
-      {"Raw score, -10,000 to 10,000", "Standard score", "SD, above 0, at most 1,000"}) == 0 THEN RETURN; END;
+      {"Raw score, -10,000 to 10,000", "Standard score, -10,000 to 10,000", "SD, above 0, at most 1,000"}) == 0 THEN RETURN; END;
     IF zsS <= 0 THEN
       MSGBOX("σ must be positive.");
       RETURN;
@@ -2481,10 +2619,10 @@ BEGIN
     ne_ZSStore(zsX, zsM, zsS, zsZ);
     ne_ZPanel("Solve for μ",
       "x = " + ne_Cm(ne_Fx(zsX, 4)) + "   z = " + ne_Cm(ne_Fx(zsZ, 4)),
-      "σ" + ne_Eq(ne_PStr(zsS, 4)),
+      "σ = " + ne_V(zsS, zsS),
       "μ = " + ne_Cm(ne_Fx(zsM, 4)),
-      "μ = x − zσ = " + ne_Cm(ne_Fx(zsX, 2)) + " − (" + ne_Cm(ne_Fx(zsZ, 2))
-        + ")(" + ne_PStr(zsS, 2) + ")", 0);
+      "μ = x − zσ = " + ne_Sh(zsX) + " − (" + ne_Sh(zsZ)
+        + ")(" + ne_Sh(zsS) + ")", 0);
     RETURN;
   END;
 
@@ -2492,7 +2630,7 @@ BEGIN
   IF zsT == 4 THEN
     IF INPUT({{zsX,[0]}, {zsM,[0]}, {zsZ,[0]}}, "Enter the three knowns",
       {"x:", "μ:", "z:"},
-      {"Raw score, -10,000 to 10,000", "Mean, -10,000 to 10,000", "Standard score (not 0)"}) == 0 THEN RETURN; END;
+      {"Raw score, -10,000 to 10,000", "Mean, -10,000 to 10,000", "Standard score, not 0, -10,000 to 10,000"}) == 0 THEN RETURN; END;
     IF zsZ == 0 THEN
       MSGBOX("z cannot be 0 when solving for σ.");
       RETURN;
@@ -2516,9 +2654,9 @@ BEGIN
     ne_ZPanel("Solve for σ",
       "x = " + ne_Cm(ne_Fx(zsX, 4)) + "   μ = " + ne_Cm(ne_Fx(zsM, 4)),
       "z = " + ne_Cm(ne_Fx(zsZ, 4)),
-      "σ" + ne_Eq(ne_PStr(zsS, 4)),
-      "σ = (x − μ)/z = (" + ne_Cm(ne_Fx(zsX, 2)) + " − " + ne_Cm(ne_Fx(zsM, 2))
-        + ")/" + ne_Cm(ne_Fx(zsZ, 2)), 0);
+      "σ = " + ne_V(zsS, zsS),
+      "σ = (x − μ)/z = (" + ne_Sh(zsX) + " − " + ne_Sh(zsM)
+        + ")/" + ne_Sh(zsZ), 0);
     RETURN;
   END;
 END;
@@ -2553,7 +2691,7 @@ BEGIN
   IF c2T == 1 THEN
     c2M2 := NE_CFG(3);
     IF INPUT({{c2M2,[0]}}, "Second Curve", {"μ₂:"},
-      {"μ₂, -10,000 to 10,000; d = (μ₂−μ)/σ"}) == 1 THEN
+      {"Second mean, -10,000 to 10,000"}) == 1 THEN
       // beta 42d: 50 digits or more.  A far mu2 only WIDENS the
       // window around mu, so it needs no other limit.
       IF DIM(ne_BigMsg(c2M2)) > 0 THEN
@@ -2565,11 +2703,20 @@ BEGIN
       ne_ShowCurve();
     END;
   END;
-  IF c2T == 2 THEN NE_CFG(4) := 0; ne_AutoWin(); END;
+  IF c2T == 2 THEN NE_CFG(4) := 0; ne_AutoWin(); ne_ShowCurve(); END;
   IF c2T == 3 THEN
-    c2A := 0.05;
-    IF INPUT({{c2A,[0]}}, "Power Picture", {"α:"},
-      {"Right-tail area under curve 1: 0.001 to 0.2"}) == 0 THEN RETURN; END;
+    // ver02: mu2 is asked for here too; through ver01 the picture used
+    // whatever mu2 was left over, and nothing on the form said so
+    c2A := 0.05; c2M2 := NE_CFG(3);
+    IF c2M2 <= NE_MU THEN c2M2 := NE_MU + NE_SG; END;
+    IF INPUT({{c2M2,[0]}, {c2A,[0]}}, "Power Picture", {"μ₂:", "α:"},
+      {"Mean if H₁ is true, above μ, at most 10,000",
+       "Area in the RIGHT tail: 0.001 to 0.2"}) == 0 THEN RETURN; END;
+    IF DIM(ne_BigMsg(c2M2)) > 0 THEN MSGBOX(ne_BigMsg(c2M2)); RETURN; END;
+    IF c2M2 <= NE_MU THEN
+      MSGBOX("This picture uses the right tail, so μ₂ must be above μ = " + ne_V(NE_MU, NE_SG) + ".");
+      RETURN;
+    END;
     // beta 42g: 0.001 to 0.2 (Roger: real-world alphas)
     IF c2A < 0.001 OR c2A > 0.2 THEN
       MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual).");
@@ -2578,6 +2725,7 @@ BEGIN
     // beta 42a: x* = mu - Phi^-1(alpha) sigma, the same cut as
     // mu + Phi^-1(1 - alpha) sigma by symmetry, without forming
     // 1 - alpha (it is 1 on the Prime for alpha below about 5E-13)
+    NE_CFG(3) := c2M2;
     c2X := NE_MU - NORMALD_ICDF(0, 1, c2A) * NE_SG;          // the cut x*
     // beta 42a (D-NE-2): the power is curve 2's RIGHT tail past x*,
     // read as the mirror-image lower tail about mu2; 1 - CDF is
@@ -2591,13 +2739,14 @@ BEGIN
     // power and beta print "< 0.0001" below the last digit (ne_PStr,
     // ne_Eq).  Beta is curve 2's left tail at x*, read directly
     // rather than as 1 - power, which would lose its digits.
+    neSay := "If H₁ is true, " + ne_Say(c2Pw) + " results fall above x*.";
     ne_ZPanel("Power picture",
-      "α" + ne_Eq(ne_PStr(c2A, 4)) + "   x* = " + ne_Cm(ne_Fx(c2X, 4)),
+      "α" + ne_Eq(ne_Sh(c2A)) + "   x* = " + ne_Cm(ne_Fx(c2X, 4)),
       "μ₂ = " + ne_Cm(ne_Fx(NE_CFG(3), 4)) + "   d = "
         + ne_Cm(ne_Fx((NE_CFG(3) - NE_MU) / NE_SG, 3)),
-      "power" + ne_Eq(ne_PStr(c2Pw, 4)),
-      "β" + ne_Eq(ne_PStr(NORMALD_CDF(NE_CFG(3), NE_SG, c2X), 4))
-        + ": curve 2 left of x*", 1);
+      "power" + ne_Eq(ne_Pr(c2Pw)),
+      "β" + ne_Eq(ne_Pr(NORMALD_CDF(NE_CFG(3), NE_SG, c2X)))
+        + ": area of curve 2 left of x*", 1);
     neSweep := 1;
     ne_ShowCurve();
   END;
@@ -2641,6 +2790,7 @@ BEGIN
     IF hsN == 2 THEN hsN := 1000; END;
     IF hsN == 3 THEN hsN := 5000; END;
     NE_HREAL := 0;                         // this one is simulated
+    IF hsN >= 1000 THEN ne_Busy("Working: drawing " + ne_Cm(ne_Fx(hsN, 0)) + " values"); END;
   END;
   IF hsN > 0 THEN
     NE_HLO := NE_MU - 4 * NE_SG;
@@ -2693,6 +2843,7 @@ BEGIN
     ne_ShowCurve();
   END;
   IF hsT == 7 THEN
+    IF NE_HN > 0 THEN MSGBOX("The histogram is cleared."); ELSE MSGBOX("There is no histogram to clear."); END;
     NE_HN := 0; NE_BINS := MAKELIST(0, K, 1, NBINS+2, 1);
     NE_HXB := 0; NE_HS := 0; NE_HREAL := 0;
   END;
@@ -2717,6 +2868,7 @@ BEGIN
 
   bdN := SIZE(bdL);
   IF bdN < 2 THEN RETURN 0; END;
+  IF bdN > 500 THEN ne_Busy("Working: reading " + ne_Cm(ne_Fx(bdN, 0)) + " values"); END;
 
   // beta 42d: a value of 50 digits or more is refused before any
   // sum (1E300 squared is past the Prime's largest number), and so is
@@ -2791,7 +2943,7 @@ BEGIN
   dlN := 0;
   IFERR dlN := SIZE(D1); THEN dlN := 0; END;
   IF dlN < 2 THEN
-    MSGBOX("Put your data in list D1 of the Statistics 1Var app first — at least two values.");
+    MSGBOX("Put your data in list D1 of the Statistics 1Var app first: at least two values.");
     RETURN;
   END;
   NE_CFG(4) := 0;                          // a single group: no 2nd curve
@@ -2825,7 +2977,7 @@ BEGIN
   IFERR tgN1 := SIZE(C1); THEN tgN1 := 0; END;
   IFERR tgN2 := SIZE(C2); THEN tgN2 := 0; END;
   IF tgN1 < 2 OR tgN2 < 2 THEN
-    MSGBOX("Put group 1 in C1 and group 2 in C2 of the Statistics 2Var app — at least two values each.");
+    MSGBOX("Put group 1 in C1 and group 2 in C2 of the Statistics 2Var app: at least two values each.");
     RETURN;
   END;
   // beta 42d: a value of 50 digits or more, before any sum
@@ -2902,7 +3054,7 @@ BEGIN
   rlN := 0;
   IFERR rlN := MIN(SIZE(C1), SIZE(C2)); THEN rlN := 0; END;
   IF rlN < 3 THEN
-    MSGBOX("Put x in C1 and y in C2 of the Statistics 2Var app — at least three pairs.");
+    MSGBOX("Put x in C1 and y in C2 of the Statistics 2Var app: at least three pairs.");
     RETURN;
   END;
   // beta 42d: a value of 50 digits or more, before any sum
@@ -2938,7 +3090,7 @@ BEGIN
   END;
   rlScl := MAX(1, rlXMx);
   IF rlSXX < 0.000000001 * rlScl * rlScl THEN
-    MSGBOX("The x values in C1 barely vary, so the fitted slope is unstable. Showing the residuals anyway — treat them with caution.");
+    MSGBOX("The x values in C1 barely vary, so the fitted slope is unstable. The residuals are shown anyway: treat them with caution.");
   END;
   rlB := rlSXY / rlSXX;
   rlA := rlYB - rlB * rlXB;
@@ -2947,7 +3099,7 @@ BEGIN
   NE_CFG(4) := 0;
   rlOK := ne_BinData(rlR);                 // beta 42d: 1, 0 or -1
   IF rlOK == 0 THEN
-    MSGBOX("The residuals have no spread — the points lie exactly on a line.");
+    MSGBOX("The residuals have no spread: the points lie exactly on a line.");
   END;
   IF rlOK <> 1 THEN RETURN; END;
   ne_ShowCurve();
@@ -3039,15 +3191,18 @@ ne_AnimStd(asMU, asSG, asBand, asRef)
 BEGIN
   LOCAL asF, asM, asS, asZero, asSav, asWt;
   LOCAL asLo, asHi, asC1, asC2, asT0, asRm;
-  LOCAL asTS;
-  // One knob for the whole animation.  0.06 ran the twenty frames
-  // in about a second — too fast to read the mu and sigma readouts
-  // that change on every frame, which is the point of watching it.
-  // beta 42b: asWt is now the length of a whole frame, drawing
-  // included.  Each frame is timed with TICKS (milliseconds) and
-  // the program waits only for what is left of asWt, so a slow
-  // calculator no longer adds its drawing time on top of the wait.
-  asWt := 0.3;
+  LOCAL asTS, asGo, asFar;
+  // beta 42b: asWt is the length of a whole frame, drawing included.
+  // ver02: N(0,1) has nothing to standardize, and says so.  A key or
+  // a tap goes straight to the last picture (ne_Rest).  The height
+  // fits the curve that moves: through ver01 it fitted N(0,1), so
+  // N(100, 15) ran as a flat line and ended as a spike.
+  IF asMU == 0 AND asSG == 1 THEN
+    MSGBOX("This curve is already N(0,1). Set μ and σ first, for example 100 and 15.");
+    RETURN;
+  END;
+  asWt := 0.3; asGo := 1;
+  IF asRef == 1 THEN asRef := 0; END;      // N(0,1) is where it ends
   asTS := TICKS;                           // start of the whole run
   neAnMs := 0;
   asZero := MAKELIST(0, K, 1, NBINS+2, 1);
@@ -3066,49 +3221,66 @@ BEGIN
   asC2 := {"Standardizing: rescale  (x − μ)/σ", 60, 24, 2};
 
   // a window wide enough for the whole journey
-  NE_WLO := MIN(asMU - 4*asSG, -4);
-  NE_WHI := MAX(asMU + 4*asSG,  4);
-  NE_YMX := NORMALD(0, MIN(asSG, 1), 0) * 1.15;
+  // ver02: with the mean more than 12 SDs from 0 the curve would be a
+  // sliver, so then the window goes along and the axis numbers move
+  asFar := 0;
+  IF ABS(asMU) > 12*asSG THEN asFar := 1; END;
+  NE_WLO := MIN(asMU, 0) - 4*asSG;
+  NE_WHI := MAX(asMU, 0) + 4*asSG;
+  NE_YMX := NORMALD(0, asSG, 0) * 1.15;
   NE_WA := 0;
 
   // phase 1: slide the mean to 0
-  FOR asF FROM 1 TO 10 DO
+  asF := 1;
+  WHILE asF <= 10 AND asGo == 1 DO
     asT0 := TICKS;
     asM := asMU * (1 - asF/10);
+    IF asFar == 1 THEN NE_WLO := asM - 4*asSG; NE_WHI := asM + 4*asSG; END;
     ne_NormDraw(asM, asSG, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0, asC1);
     // this frame's drawing time, ms (+ 0.0: a real, which prints in
     // decimal; Lessons Learned section 7 on integers in hex)
     asRm := (TICKS - asT0) + 0.0;
     IF asRm > neAnMs THEN neAnMs := asRm; END;
-    // wait only for the rest of the frame; skip a wait under 5 ms
-    IF asWt*1000 - asRm > 5 THEN WAIT(asWt - asRm/1000); END;
+    // wait only for the rest of the frame, and listen while waiting
+    IF ne_Rest(MAX(0, asWt*1000 - asRm)) == 1 THEN asGo := 0; END;
+    asF := asF + 1;
   END;
   // let the eye settle on mu = 0 before the shape starts changing:
   // the last frame again (asM is exactly 0 now), with a second
   // caption under the curve (beta 42: at y = 172, inside the box,
   // since the box now ends at 188 and the labels sit below it)
-  ne_NormDraw(0, asSG, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0,
-    {"Standardizing: shift  x − μ", 80, 24, 2,
-     "μ is now 0 — the spread has not changed", 44, 172, 1});
-  WAIT(1.8);
+  IF asGo == 1 THEN
+    ne_NormDraw(0, asSG, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0,
+      {"Standardizing: shift  x − μ", 80, 24, 2,
+       "μ is now 0. The spread has not changed.", 50, 222, 1});
+    IF ne_Rest(1800) == 1 THEN asGo := 0; END;
+  END;
   // phase 2: rescale sd to 1
-  FOR asF FROM 1 TO 10 DO
+  // ver02: the window and the height shrink or grow with sigma, so the
+  // curve keeps its shape and the numbers on the axis become z-scores
+  asF := 1;
+  WHILE asF <= 10 AND asGo == 1 DO
     asT0 := TICKS;
     asS := asSG + (1 - asSG) * asF/10;
+    NE_WLO := -4*asS; NE_WHI := 4*asS;
+    NE_YMX := NORMALD(0, asS, 0) * 1.15;
     ne_NormDraw(0, asS, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0, asC2);
     // as in phase 1: time the frame, wait only for what is left
     asRm := (TICKS - asT0) + 0.0;
     IF asRm > neAnMs THEN neAnMs := asRm; END;
-    IF asWt*1000 - asRm > 5 THEN WAIT(asWt - asRm/1000); END;
+    IF ne_Rest(MAX(0, asWt*1000 - asRm)) == 1 THEN asGo := 0; END;
+    asF := asF + 1;
   END;
   // the finished picture: N(0,1), with the formula over it
-  ne_NormDraw(0, 1, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0,
-    {"Standardizing: rescale  (x − μ)/σ", 60, 24, 2,
-     "z = (x − μ)/σ  →  N(0,1)", 84, 110, 2});
-  WAIT(3);
   // beta 42b: the whole run's length, seconds, for the Diagnostics
-  // page (the two holds, 1.8 s and 3 s, included)
+  // page (up to the last picture)
   neAnTot := ((TICKS - asTS) + 0.0) / 1000;
+  NE_WLO := -4; NE_WHI := 4;
+  NE_YMX := NORMALD(0, 1, 0) * 1.15;
+  ne_NormDraw(0, 1, asBand, asRef, 0, 0, 0, 0, 0, asZero, 0,
+    {"z = (x − μ)/σ  gives  N(0,1)", 76, 24, 2,
+     "Same shape. The axis now counts SDs. Any key or tap = menu", 14, 222, 1});
+  asF := ne_WaitAny();                     // ver02: until a key or a tap
 
   NE_KH := 0;
   NE_WA := asSav;
@@ -3134,7 +3306,7 @@ BEGIN
   dgSrc := "no sample drawn yet";
   IF NE_SRC == 1 THEN dgSrc := "MicroPython  (fast path)"; END;
   IF NE_SRC == 2 THEN dgSrc := "PPL fallback  (slow path)"; END;
-  IF NE_SRC == 3 THEN dgSrc := "your own data, read from D1"; END;
+  IF NE_SRC == 3 THEN dgSrc := "your own data, read from the lists"; END;
 
   // Probe the bridge without drawing anything: ask Python for a
   // trivial result and see whether it comes back.
@@ -3168,7 +3340,7 @@ BEGIN
   TEXTOUT_P("Session:", 20, 112, 1, NBLUE);
   // beta 42a (D-NE-1): rounded before STRING (ne_Fx); a sigma below
   // 0.005 prints "< 0.01" (ne_PStr), not 0.00
-  TEXTOUT_P("  N(" + ne_Cm(ne_Fx(NE_MU, 2)) + ", " + ne_PStr(NE_SG, 2) + ")"
+  TEXTOUT_P("  N(" + ne_V(NE_MU, NE_SG) + ", " + ne_V(NE_SG, NE_SG) + ")"
     + "   window " + ne_Cm(ne_Fx(NE_WLO, 1)) + " to " + ne_Cm(ne_Fx(NE_WHI, 1)),
     20, 126, 1, NBLACK);
   TEXTOUT_P("  bins " + ne_Cm(ne_Fx(NBINS, 0))
@@ -3196,93 +3368,149 @@ END;
 
 
 // =====================================================
-//  MODULE 10 — HELP (three pages; any key or tap advances)
-//  Item 10 of the main menu, which the Prime labels "A".
-//  beta 42: three pages instead of two (the soft keys and the
-//  touch gestures need one each), each composed on G1 and blitted
-//  once like every plot, and held by ne_WaitAny so a tap turns
-//  the page as well as a key.
+//  OPENING PAGE (ver02) -- what the program is for and what to do
 // =====================================================
-ne_HelpPages()
+ne_Hello()
 BEGIN
-  LOCAL hpK;
-
-  // ---- page 1: the modules ----
+  LOCAL hlK;
   DIMGROB_P(G1, 320, 240, NWHITE);
-  RECT_P(G1, 10, 6, 310, 234, NBLACK, NPANL);
-  TEXTOUT_P("NormExplorer help 1/3: μ, σ and the modules", G1, 20, 12, 2, NBLUE);
-  LINE_P(G1, 20, 34, 300, 34, NGRAY);
-  TEXTOUT_P("Set μ,σ once — every module uses them.", G1, 20, 42, 1, NBLACK);
-  TEXTOUT_P("Any μ and any σ > 0 work: N(100,15),", G1, 20, 55, 1, NBLACK);
-  TEXTOUT_P("  N(2.4,0.6), N(847,220) all plot.", G1, 20, 68, 1, NBLACK);
-  TEXTOUT_P("Probability from x: shades the area", G1, 20, 81, 1, NBLACK);
-  TEXTOUT_P("  left, right, between, or outside.", G1, 20, 94, 1, NBLACK);
-  TEXTOUT_P("x from probability: percentile; critical", G1, 20, 107, 1, NBLACK);
-  TEXTOUT_P("  values (right, left, two tails); central C%.", G1, 20, 120, 1, NBLACK);
-  TEXTOUT_P("Z-solver: any 3 of z,x,μ,σ → the 4th.", G1, 20, 133, 1, NBLACK);
-  TEXTOUT_P("Compare curves: a second curve, Cohen's d", G1, 20, 146, 1, NBLACK);
-  TEXTOUT_P("  and the power picture.", G1, 20, 159, 1, NBLACK);
-  TEXTOUT_P("Plot window & display: auto, wide or custom;", G1, 20, 172, 1, NBLACK);
-  TEXTOUT_P("  bands; N(0,1) reference or CDF overlay.", G1, 20, 185, 1, NBLACK);
-  TEXTOUT_P("Every result: one key or tap shows it on the", G1, 20, 198, 1, NGRAY);
-  TEXTOUT_P("curve, the shaded area growing into place.", G1, 20, 209, 1, NGRAY);
-  TEXTOUT_P("any key or tap = next page", G1, 20, 221, 1, neFOOT);
+  RECT_P(G1, 4, 4, 315, 235, NBLUE, NPANL);
+  TEXTOUT_P("NormExplorer: The Normal Curve", G1, 12, 8, 2, NBLUE, 296);
+  TEXTOUT_P("Heights, test scores and measurement errors often pile up", G1, 12, 30, 1, NBLACK, 298);
+  TEXTOUT_P("around a middle value in a bell shape: the normal curve.", G1, 12, 43, 1, NBLACK, 298);
+  TEXTOUT_P("Two numbers fix the curve: μ, the mean (the middle), and σ,", G1, 12, 61, 1, NBLUE, 298);
+  TEXTOUT_P("the standard deviation, SD (how spread out it is).", G1, 12, 74, 1, NBLUE, 298);
+  TEXTOUT_P("The area under the curve is probability. All of it is 1.", G1, 12, 87, 1, NBLUE, 298);
+  TEXTOUT_P("The program starts with μ = 0 and σ = 1, written N(0,1).", G1, 12, 105, 1, NBLACK, 298);
+  TEXTOUT_P("N(100,15) is the usual scale of IQ scores.", G1, 12, 118, 1, NBLACK, 298);
+  TEXTOUT_P("A teaching aid, not checked for casework.", G1, 12, 136, 1, NGRAY, 298);
+  TEXTOUT_P("What to do: press any key. Pick Set μ and σ, type 100 and 15.", G1, 12, 154, 1, NRED, 298);
+  TEXTOUT_P("Then pick Probability from x, the first line, and type 130.", G1, 12, 167, 1, NRED, 298);
+  TEXTOUT_P("Any key or tap = start     NormExplorer beta ver02, Dec 2026", G1, 12, 222, 1, neFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
-  hpK := ne_WaitAny();
+  hlK := ne_WaitAny();
+END;
 
-  // ---- page 2: the Explorer's soft keys and keys ----
-  // Key names and their meanings are drawn as two columns (x = 20
-  // and x = 72) rather than lined up with spaces: the font is
-  // proportional, so spaces do not make columns.
-  DIMGROB_P(G1, 320, 240, NWHITE);
-  RECT_P(G1, 10, 6, 310, 234, NBLACK, NPANL);
-  TEXTOUT_P("NormExplorer help 2/3: Explorer soft keys", G1, 20, 12, 2, NBLUE);
-  LINE_P(G1, 20, 34, 300, 34, NGRAY);
-  TEXTOUT_P("EXPLORER SOFT KEYS  (More shows the second set)", G1, 20, 42, 1, NBLUE);
-  TEXTOUT_P("Bands", G1, 20, 55, 1, NBLACK);
-  TEXTOUT_P("68-95-99.7 bands on or off  (+)", G1, 72, 55, 1, NBLACK);
-  TEXTOUT_P("Ref", G1, 20, 68, 1, NBLACK);
-  TEXTOUT_P("N(0,1) → CDF S-curve → none  (−)", G1, 72, 68, 1, NBLACK);
-  TEXTOUT_P("Center", G1, 20, 81, 1, NBLACK);
-  TEXTOUT_P("re-center the window  (0)", G1, 72, 81, 1, NBLACK);
-  TEXTOUT_P("Shade", G1, 20, 94, 1, NBLACK);
-  TEXTOUT_P("left, right, between, outside, none", G1, 72, 94, 1, NBLACK);
-  TEXTOUT_P("Hist", G1, 20, 107, 1, NBLACK);
-  TEXTOUT_P("then tap a bar for its counts", G1, 72, 107, 1, NBLACK);
-  TEXTOUT_P("SECOND SET OF KEYS: WHAT " + CHAR(8592) + " AND " + CHAR(8594) + " MOVE", G1, 20, 123, 1, NBLUE);
-  TEXTOUT_P("Bnd A, B", G1, 20, 136, 1, NBLACK);
-  TEXTOUT_P("A = the lower bound (or x₀), B = the upper", G1, 80, 136, 1, NBLACK);
-  TEXTOUT_P("μ, σ", G1, 20, 149, 1, NBLACK);
-  TEXTOUT_P("μ = the mean; σ = ← narrower, → wider", G1, 80, 149, 1, NBLACK);
-  TEXTOUT_P("Menu", G1, 20, 162, 1, NBLACK);
-  TEXTOUT_P("back to the menu  (Esc, Enter)", G1, 80, 162, 1, NBLACK);
-  TEXTOUT_P("Tap the chosen key again to go back to the usual keys:", G1, 20, 178, 1, NGRAY);
-  TEXTOUT_P("← → move μ, ↑ ↓ change σ, in round steps.", G1, 20, 191, 1, NGRAY);
-  TEXTOUT_P("The plot's window stays fixed while you explore.", G1, 20, 204, 1, NGRAY);
-  TEXTOUT_P("any key or tap = next page", G1, 20, 221, 1, neFOOT);
-  BLIT_P(G0, 0, 0, G1);
-  hpK := ne_WaitAny();
 
-  // ---- page 3: touch ----
+// =====================================================
+//  MODULE 10 — HELP, item 10 of the main menu (the Prime labels it
+//  "A") and the Explorer's third row of soft keys.  ver02: seven
+//  pages, with the words, the limits and the sources; Esc leaves.
+//  Each page is a list of lines, {text, x, y, colour}, composed on
+//  G1 and shown at once; hpStart is the first page.
+// =====================================================
+ne_HpShow(hsNr, hsTtl, hsL)
+BEGIN
+  LOCAL hsI, hsR;
   DIMGROB_P(G1, 320, 240, NWHITE);
-  RECT_P(G1, 10, 6, 310, 234, NBLACK, NPANL);
-  TEXTOUT_P("NormExplorer help 3/3: Touch in the Explorer", G1, 20, 12, 2, NBLUE);
-  LINE_P(G1, 20, 34, 300, 34, NGRAY);
-  TEXTOUT_P("TOUCH IN THE EXPLORER", G1, 20, 42, 1, NBLUE);
-  TEXTOUT_P("Tap or drag in the plot: the cut x₀ moves; with two bounds,", G1, 20, 55, 1, NBLACK);
-  TEXTOUT_P("  the nearer one moves.", G1, 20, 68, 1, NBLACK);
-  TEXTOUT_P("Press on the μ line and drag sideways: μ.", G1, 20, 81, 1, NBLACK);
-  TEXTOUT_P("Press a small square (μ ± σ), drag outward: σ widens.  When", G1, 20, 94, 1, NBLACK);
-  TEXTOUT_P("  you lift your finger, μ and σ move to round values.", G1, 20, 107, 1, NBLACK);
-  TEXTOUT_P("The area's value is printed on the shaded region; the height", G1, 20, 120, 1, NBLACK);
-  TEXTOUT_P("  at x₀ is a density, not an area.", G1, 20, 133, 1, NBLACK);
-  TEXTOUT_P("RESULT VIEWS", G1, 20, 151, 1, NBLUE);
-  TEXTOUT_P("Tap the plot: explore it, shading kept.", G1, 20, 164, 1, NBLACK);
-  TEXTOUT_P("Tap a histogram bar: its counts.", G1, 20, 177, 1, NBLACK);
-  TEXTOUT_P("HOME: NE_Z, NE_X, NE_P keep the last result.", G1, 20, 195, 1, NBLUE);
-  TEXTOUT_P("any key or tap = back to the menu", G1, 20, 221, 1, neFOOT);
+  RECT_P(G1, 4, 4, 315, 235, NBLUE, NPANL);
+  TEXTOUT_P("Help " + ne_Fx(hsNr, 0) + "/7: " + hsTtl, G1, 12, 8, 2, NBLUE, 298);
+  LINE_P(G1, 12, 28, 307, 28, NGRAY);
+  FOR hsI FROM 1 TO SIZE(hsL) DO
+    hsR := hsL(hsI);
+    TEXTOUT_P(hsR(1), G1, hsR(2), hsR(3), 1, hsR(4), 312 - hsR(2));
+  END;
+  IF hsNr == 7 THEN
+    TEXTOUT_P("any key or tap = leave the help", G1, 12, 222, 1, neFOOT);
+  ELSE
+    TEXTOUT_P("any key or tap = next page, Esc = leave the help", G1, 12, 222, 1, neFOOT);
+  END;
   BLIT_P(G0, 0, 0, G1);
-  hpK := ne_WaitAny();
+  RETURN ne_WaitAny();
+END;
+
+ne_HelpPages(hpStart)
+BEGIN
+  LOCAL hpN, hpK;
+  hpN := hpStart;
+  WHILE hpN <= 7 DO
+    hpK := 0;
+    IF hpN == 1 THEN hpK := ne_HpShow(1, "What it does", {
+      {"Set μ and σ once. Every other item uses that curve.", 12, 34, NBLACK},
+      {"Explore the curve: move and stretch it, and shade an area.", 12, 51, NBLACK},
+      {"Probability from x: type a value, get the area below it,", 12, 68, NBLACK},
+      {"above it, or between or outside two values.", 20, 81, NBLACK},
+      {"x from probability: type an area, get the value that cuts", 12, 98, NBLACK},
+      {"it off, such as the 90th percentile or a critical value.", 20, 111, NBLACK},
+      {"Z-formula solver: type three of x, μ, σ and z, get the fourth.", 12, 128, NBLACK},
+      {"Data & histogram: your own data, or a sample drawn at", 12, 145, NBLACK},
+      {"random, with the curve on top.", 20, 158, NBLACK},
+      {"Compare curves: a second curve, d, and the power picture.", 12, 175, NBLACK},
+      {"Standardize animation: how any curve becomes N(0,1).", 12, 192, NBLACK}}); END;
+    IF hpN == 2 THEN hpK := ne_HpShow(2, "The words, part 1", {
+      {"N(μ,σ)", 12, 34, NBLUE}, {"the normal curve with mean μ and SD σ", 72, 34, NBLACK},
+      {"z", 12, 51, NBLUE}, {"how many SDs a value is from the mean:", 72, 51, NBLACK},
+      {"z = (x − μ)/σ. Above the mean z is positive.", 72, 64, NBLACK},
+      {"Area", 12, 81, NBLUE}, {"the proportion of values in a stretch of the", 72, 81, NBLACK},
+      {"x-axis, and the probability of landing there", 72, 94, NBLACK},
+      {"Density", 12, 111, NBLUE}, {"the height of the curve. It is not a probability", 72, 111, NBLACK},
+      {"and can be above 1 when σ is small.", 72, 124, NBLACK},
+      {"CDF", 12, 141, NBLUE}, {"the area to the left of x, drawn as an S-curve", 72, 141, NBLACK},
+      {"68-95-99.7", 12, 158, NBLUE}, {"about 68% of values are within 1 SD of the", 72, 158, NBLACK},
+      {"mean, 95% within 2 SDs, 99.7% within 3 SDs", 72, 171, NBLACK},
+      {"Percentile", 12, 188, NBLUE}, {"the value with that percent of the area below it", 72, 188, NBLACK}}); END;
+    IF hpN == 3 THEN hpK := ne_HpShow(3, "The words, part 2", {
+      {"H₀, H₁", 12, 34, NBLUE}, {"H₀: nothing is going on, the mean is μ.", 72, 34, NBLACK},
+      {"H₁: the mean is really μ₂.", 72, 47, NBLACK},
+      {"α", 12, 64, NBLUE}, {"how often you accept rejecting a true H₀,", 72, 64, NBLACK},
+      {"usually 0.05", 72, 77, NBLACK},
+      {"x*, z*", 12, 94, NBLUE}, {"critical values: beyond them you reject H₀", 72, 94, NBLACK},
+      {"Power", 12, 111, NBLUE}, {"how often you reject H₀ when H₁ is true:", 72, 111, NBLACK},
+      {"the area of curve 2 beyond x*", 72, 124, NBLACK},
+      {"β", 12, 141, NBLUE}, {"1 − power: how often a real difference is missed", 72, 141, NBLACK},
+      {"d", 12, 158, NBLUE}, {"Cohen's d: the distance between the two means", 72, 158, NBLACK},
+      {"in SDs, d = (μ₂ − μ)/σ", 72, 171, NBLACK},
+      {"With two groups, σ is their pooled SD.", 72, 188, NBLACK}}); END;
+    IF hpN == 4 THEN hpK := ne_HpShow(4, "Reading a result", {
+      {"Every result opens on a page with the numbers and one", 12, 34, NBLACK},
+      {"sentence. Any key or tap then shows it on the curve.", 12, 47, NBLACK},
+      {"On the curve:", 12, 66, NBLUE},
+      {"tap the plot to explore it, with the shading kept", 20, 79, NBLACK},
+      {"tap a histogram bar to read its counts", 20, 92, NBLACK},
+      {"any key goes back to the menu", 20, 105, NBLACK},
+      {"The second row under the plot is the z-score of the value", 12, 124, NBLACK},
+      {"above it.", 12, 137, NBLACK},
+      {"< 0.0001 means smaller than four decimals can show, and", 12, 156, NBLACK},
+      {"> 0.9999 means closer to 1 than they can show.", 12, 169, NBLACK},
+      {"After you quit, Home keeps the last result in NE_Z, NE_X", 12, 188, NBLACK},
+      {"and NE_P (the last area).", 12, 201, NBLACK}}); END;
+    IF hpN == 5 THEN hpK := ne_HpShow(5, "Explorer soft keys", {
+      {"Bands", 12, 34, NBLUE}, {"the 68-95-99.7 bands, on or off  (+)", 72, 34, NBLACK},
+      {"Ref", 12, 47, NBLUE}, {"N(0,1) in gray, then the CDF, then neither  (−)", 72, 47, NBLACK},
+      {"Center", 12, 60, NBLUE}, {"moves the window back over the curve  (0)", 72, 60, NBLACK},
+      {"Shade", 12, 73, NBLUE}, {"left, right, between, outside, none", 72, 73, NBLACK},
+      {"Hist", 12, 86, NBLUE}, {"then tap a bar for its counts", 72, 86, NBLACK},
+      {"More", 12, 99, NBLUE}, {"the next row of soft keys", 72, 99, NBLACK},
+      {"Second row: what the left and right arrows move", 12, 118, NBLUE},
+      {"Bnd A is the lower boundary (or x₀), Bnd B the upper one", 20, 131, NBLACK},
+      {"μ is the mean, σ the SD: left narrower, right wider", 20, 144, NBLACK},
+      {"Tap the same key again to go back to the usual arrows:", 12, 163, NBLACK},
+      {"left and right move μ, up and down change σ.", 12, 176, NBLACK},
+      {"The window stays where it is, so you can see the curve move.", 12, 193, NBLACK}}); END;
+    IF hpN == 6 THEN hpK := ne_HpShow(6, "Touch in the Explorer", {
+      {"Tap or drag in the plot: the boundary x₀ goes to your finger.", 12, 34, NBLACK},
+      {"With two boundaries, the nearer one goes.", 12, 47, NBLACK},
+      {"Press on the μ line and drag sideways to move the curve.", 12, 66, NBLACK},
+      {"Press a small square, one SD from the mean, and drag it", 12, 85, NBLACK},
+      {"outward to make the curve wider.", 12, 98, NBLACK},
+      {"When you lift your finger, μ and σ go to round values.", 12, 117, NBLACK},
+      {"The number in the white box is the shaded area. The height", 12, 136, NBLACK},
+      {"at x₀ is a density, not an area.", 12, 149, NBLACK}}); END;
+    IF hpN == 7 THEN hpK := ne_HpShow(7, "Limits and sources", {
+      {"μ, x and z: from -10,000 to 10,000. σ: above 0, to 1,000.", 12, 34, NBLACK},
+      {"α: from 0.001 to 0.2. Data in the lists have no such limit.", 12, 47, NBLACK},
+      {"Real data are never exactly normal. Look at the histogram", 12, 66, NBLACK},
+      {"before you trust an area from the curve.", 12, 79, NBLACK},
+      {"A sample is drawn new each time, so its mean and s differ", 12, 98, NBLACK},
+      {"a little from μ and σ. Values more than 4 SDs out are", 12, 111, NBLACK},
+      {"counted in n but have no bar.", 12, 124, NBLACK},
+      {"d: Cohen, Statistical Power Analysis for the Behavioral", 12, 143, NBLACK},
+      {"Sciences, 2nd edition, 1988.", 20, 156, NBLACK},
+      {"Random samples: Marsaglia and Bray, SIAM Review, 1964.", 12, 173, NBLACK},
+      {"NormExplorer beta ver02, December 2026", 12, 196, NGRAY}}); END;
+    hpN := hpN + 1;
+    IF hpK == 4 THEN hpN := 8; END;        // Esc
+  END;
 END;
 
 
@@ -3330,6 +3558,7 @@ BEGIN
   neAPX := -999; neBPX := -999;
   neBarsOK := 0; neSelBin := 0; neGrab := 0;
   neHint := ""; neSweep := 0;
+  neSay := ""; neSay2 := ""; neRefN := 0;
   // beta 42: house colours for the new elements (section 13)
   neMAG := #C800C8h;                      // magenta: the CDF, derived
   neFOOT := #1E90FFh;                     // dodger blue: footers
@@ -3356,6 +3585,7 @@ BEGIN
   ne_ResetAll();                             // start from N(0,1)
   NE_Z := 0; NE_X := 0; NE_P := 0;           // the Home exports start at 0
                                              // and are NOT reset again
+  ne_Hello();                                // ver02: what it is for
 
   // The Prime numbers the menu itself: 1 to 9, then A for item 10
   // (Help) and B for item 11 (Quit).  The strings must not carry
@@ -3363,10 +3593,14 @@ BEGIN
   mnRun := 1;
   WHILE mnRun == 1 DO
     mnPick := 0;
+    // ver02: no key or finger left over from the last item
+    ne_Drain();
+    REPEAT mnPick := GETKEY; UNTIL mnPick == -1;
+    mnPick := 0;
     // beta 42a (D-NE-1): the title's mu and sigma through ne_Fx and
     // ne_PStr, so neither can print in scientific form
     CHOOSE(mnPick,
-      "NormExp — N(" + ne_Cm(ne_Fx(NE_MU, 2)) + ", " + ne_PStr(NE_SG, 2) + ")", {
+      "NormExp: N(" + ne_V(NE_MU, NE_SG) + ", " + ne_V(NE_SG, NE_SG) + ")", {
       "Set μ and σ",
       "Explore the curve",
       "Probability from x",
@@ -3389,7 +3623,7 @@ BEGIN
       IF mnPick == 7 THEN ne_Compare2(); END;
       IF mnPick == 8 THEN ne_AnimStd(NE_MU, NE_SG, NE_CFG(1), NE_CFG(2)); END;
       IF mnPick == 9 THEN ne_SetWin(); END;
-      IF mnPick == 10 THEN ne_HelpPages(); END;                // Help (A)
+      IF mnPick == 10 THEN ne_HelpPages(1); END;               // Help (A)
     END;
   END;
   ne_ResetAll();                             // leave a clean N(0,1) behind
@@ -3397,8 +3631,9 @@ BEGIN
   // and NE_Z / NE_X / NE_P stay readable, as the help page says.
   // beta 42a (D-NE-1): "p < 0.0001" for a positive p below the last
   // digit; NE_P itself keeps every digit for Home
+  IF NE_Z == 0 AND NE_X == 0 AND NE_P == 0 THEN RETURN "NormExp: no result this time"; END;
   RETURN "NormExp: z = " + ne_Cm(ne_Fx(NE_Z, 4)) + ", x = " + ne_Cm(ne_Fx(NE_X, 4))
-    + ", p" + ne_Eq(ne_PStr(NE_P, 4));
+    + ", p" + ne_Eq(ne_Pr(NE_P));
 END;
 
 
@@ -3443,7 +3678,7 @@ BEGIN
   tgY := IP((NPBOT + tgY) / 2) - 8;              // half-way up it
   // beta 42a (D-NE-1): a sliver of area prints "< 0.0001", never in
   // scientific form (the box is sized from the text below)
-  tgS := ne_PStr(tgP, 4);
+  tgS := ne_Pr(tgP);
   tgF := 2; tgW := IP(7.6 * DIM(tgS)) + 8;       // the larger font ...
   IF tgR - tgL < 60 THEN                         // ... unless it is tight
     tgF := 1; tgW := 6 * DIM(tgS) + 8;
@@ -3815,7 +4050,7 @@ BEGIN
       // position, y=195, was inside the box and overlaid the
       // curve it was talking about.  beta 42: the Explorer's hint
       // line uses the same row and wins it.
-      IF DIM(neHint) == 0 THEN
+      IF DIM(neHint) == 0 AND neRefN == 1 THEN      // ver02: only just after Ref
         TEXTOUT_P("N(0,1) reference does not fit at this scale",
           G1, 40, 24, 1, NGRAY);
       END;
@@ -3995,15 +4230,15 @@ BEGIN
   // through ne_PStr, which prints "< 0.0001" style below the last
   // digit, with ne_Eq so no "= <" appears.  The labels that ne_Eq
   // completes have lost their trailing " = ".
-  TEXTOUT_P("μ = " + ne_Cm(ne_Fx(ndMU, 2)), G1, 42, 44, 2, NBLACK);
-  TEXTOUT_P("σ" + ne_Eq(ne_PStr(ndSG, 2)), G1, 42, 60, 2, NBLACK);
+  TEXTOUT_P("μ = " + ne_V(ndMU, ndSG), G1, 42, 44, 2, NBLACK);
+  TEXTOUT_P("σ = " + ne_V(ndSG, ndSG), G1, 42, 60, 2, NBLACK);
   // Everything below sigma is optional, so the column is laid out
   // by a running cursor: each line that prints advances it.  Fixed
   // rows meant the sample block collided with the comparison block
   // whenever both were showing.
   ndRY := 76;
   IF ndC2 == 1 THEN
-    TEXTOUT_P("μ₂ = " + ne_Cm(ne_Fx(ndMU2, 2)), G1, 42, ndRY, 1, NGRN);
+    TEXTOUT_P("μ₂ = " + ne_V(ndMU2, ndSG), G1, 42, ndRY, 1, NGRN);
     ndRY := ndRY + 13;
     // d on its own line under mu2, not trailing it
     TEXTOUT_P("d = " + ne_Cm(ne_Fx((ndMU2-ndMU)/ndSG, 2)), G1, 42, ndRY, 1, NGRN);
@@ -4025,10 +4260,10 @@ BEGIN
     // Stacked, not side by side: x-bar sits under mu and s under
     // sigma, so each sample statistic lines up with the population
     // parameter it is estimating.
-    TEXTOUT_P(CHAR(57344) + " = " + ne_Cm(ne_Fx(NE_HXB, 2)),
+    TEXTOUT_P(CHAR(57344) + " = " + ne_V(NE_HXB, ndSG),
       G1, 42, ndRY, 1, NGRN);
     ndRY := ndRY + 13;
-    TEXTOUT_P("s" + ne_Eq(ne_PStr(NE_HS, 2)), G1, 42, ndRY, 1, NGRN);
+    TEXTOUT_P("s = " + ne_V(NE_HS, ndSG), G1, 42, ndRY, 1, NGRN);
   END;
   // Only with a single curve: with two, this block collides with the
   // mu2 label in the same corner, and the ranges describe one
@@ -4037,15 +4272,16 @@ BEGIN
   // there the corner belongs to the area and the height at x0, and
   // this block would push them down onto the curve.
   ndFlag := 0;                                   // 1 = the block is drawn
-  IF ndBand == 1 AND ndC2 == 0 AND (NE_KH <> 1 OR ndMode == 0) THEN
+  // ver02: nor in a result view, where the block pushed the area down onto the curve
+  IF ndBand == 1 AND ndC2 == 0 AND ndMode == 0 THEN
     ndFlag := 1;
     // exact areas, not the rounded 68–95–99.7 headline
-    TEXTOUT_P("68.27%: " + ne_Cm(ne_Fx(ndMU-ndSG, 2)) + "…"
-      + ne_Cm(ne_Fx(ndMU+ndSG, 2)), G1, 186, 44, 1, NBLUE);
-    TEXTOUT_P("95.45%: " + ne_Cm(ne_Fx(ndMU-2*ndSG, 2)) + "…"
-      + ne_Cm(ne_Fx(ndMU+2*ndSG, 2)), G1, 186, 57, 1, NBLUE);
-    TEXTOUT_P("99.73%: " + ne_Cm(ne_Fx(ndMU-3*ndSG, 2)) + "…"
-      + ne_Cm(ne_Fx(ndMU+3*ndSG, 2)), G1, 186, 70, 1, NBLUE);
+    ne_RTxt("68.27%: " + ne_V(ndMU-ndSG, ndSG) + "…"
+      + ne_V(ndMU+ndSG, ndSG), 44, NBLUE);
+    ne_RTxt("95.45%: " + ne_V(ndMU-2*ndSG, ndSG) + "…"
+      + ne_V(ndMU+2*ndSG, ndSG), 57, NBLUE);
+    ne_RTxt("99.73%: " + ne_V(ndMU-3*ndSG, ndSG) + "…"
+      + ne_V(ndMU+3*ndSG, ndSG), 70, NBLUE);
   END;
 
   // The right-hand column under the bands, by a running cursor too
@@ -4054,14 +4290,14 @@ BEGIN
   // no bands block above it, the column starts at the top of the box
   // instead, clear of the curves and the mu labels on their peaks.
   ndRY := 86;
-  IF ndFlag == 0 AND NE_KH == 1 THEN ndRY := 44; END;
+  IF ndFlag == 0 AND (NE_KH == 1 OR ndC2 == 0) THEN ndRY := 44; END;
   IF ndMode == 1 OR ndMode == 2 THEN
     ndPV := NORMALD_CDF(ndMU, ndSG, ndLoB);
     // beta 42a (D-NE-2): a right tail as the mirror-image LOWER tail,
     // P(X > x0) = P(X < 2 mu - x0).  1 - CDF is exactly 0 on the
     // Prime once the tail is below about 5E-13 (12-digit reals).
     IF ndMode == 2 THEN ndPV := NORMALD_CDF(ndMU, ndSG, 2*ndMU - ndLoB); END;
-    ne_RTxt("x₀ = " + ne_Cm(ne_Fx(ndLoB, 2)) + "  z = "
+    ne_RTxt("x₀ = " + ne_V(ndLoB, ndSG) + "  z = "
       + ne_Cm(ne_Fx((ndLoB-ndMU)/ndSG, 2)), ndRY, NRED);
     ndRY := ndRY + 13;
     IF NE_KH == 1 THEN
@@ -4075,7 +4311,7 @@ BEGIN
       ELSE
         ndLbl := "area to the right";
       END;
-      ne_RTxt(ndLbl + ne_Eq(ne_PStr(ndPV, 4)), ndRY, NRED);
+      ne_RTxt(ndLbl + ne_Eq(ne_Pr(ndPV)), ndRY, NRED);
       ndRY := ndRY + 13;
       // (one curve only: with two, the corner belongs to the power)
       IF ndC2 == 0 THEN
@@ -4095,7 +4331,7 @@ BEGIN
       ELSE
         ndLbl := "P(X > x₀)";
       END;
-      ne_RTxt(ndLbl + ne_Eq(ne_PStr(ndPV, 4)), ndRY, NRED);
+      ne_RTxt(ndLbl + ne_Eq(ne_Pr(ndPV)), ndRY, NRED);
       ndRY := ndRY + 13;
     END;
   END;
@@ -4109,7 +4345,7 @@ BEGIN
     IF ndMode == 4 THEN
       ndPV := NORMALD_CDF(ndMU, ndSG, ndLoB) + NORMALD_CDF(ndMU, ndSG, 2*ndMU - ndHiB);
     END;
-    ne_RTxt("a = " + ne_Cm(ne_Fx(ndLoB, 2)) + "  b = " + ne_Cm(ne_Fx(ndHiB, 2)),
+    ne_RTxt("a = " + ne_V(ndLoB, ndSG) + "  b = " + ne_V(ndHiB, ndSG),
       ndRY, NRED);
     ndRY := ndRY + 13;
     IF NE_KH == 1 THEN
@@ -4117,7 +4353,7 @@ BEGIN
     ELSE
       IF ndMode == 3 THEN ndLbl := "P(a < X < b)"; ELSE ndLbl := "P(outside)"; END;
     END;
-    ne_RTxt(ndLbl + ne_Eq(ne_PStr(ndPV, 4)), ndRY, NRED);
+    ne_RTxt(ndLbl + ne_Eq(ne_Pr(ndPV)), ndRY, NRED);
     ndRY := ndRY + 13;
   END;
   // with the S-curve on: its height at each bound, which IS the
@@ -4125,13 +4361,13 @@ BEGIN
   IF ndRef == 2 AND ndMode > 0 THEN
     ndPV := NORMALD_CDF(ndMU, ndSG, ndLoB);
     IF ndMode <= 2 THEN
-      ne_RTxt("CDF(x₀)" + ne_Eq(ne_PStr(ndPV, 4)), ndRY, neMAG);
+      ne_RTxt("CDF(x₀)" + ne_Eq(ne_Pr(ndPV)), ndRY, neMAG);
       ndRY := ndRY + 13;
     ELSE
-      ne_RTxt("CDF(a)" + ne_Eq(ne_PStr(ndPV, 4)), ndRY, neMAG);
+      ne_RTxt("CDF(a)" + ne_Eq(ne_Pr(ndPV)), ndRY, neMAG);
       ndRY := ndRY + 13;
       ndPV := NORMALD_CDF(ndMU, ndSG, ndHiB);
-      ne_RTxt("CDF(b)" + ne_Eq(ne_PStr(ndPV, 4)), ndRY, neMAG);
+      ne_RTxt("CDF(b)" + ne_Eq(ne_Pr(ndPV)), ndRY, neMAG);
       ndRY := ndRY + 13;
     END;
   END;
@@ -4140,7 +4376,7 @@ BEGIN
     // beta 42a (D-NE-2): curve 2's right tail as its mirror-image
     // lower tail about mu2, never 1 - CDF
     ndQ := NORMALD_CDF(ndMU2, ndSG, 2*ndMU2 - ndLoB);
-    ne_RTxt("power" + ne_Eq(ne_PStr(ndQ, 4)), ndRY, NGRN);
+    ne_RTxt("power" + ne_Eq(ne_Pr(ndQ)), ndRY, NGRN);
     ndRY := ndRY + 13;
   END;
 
@@ -4198,8 +4434,8 @@ BEGIN
       TEXTOUT_P("bin " + ne_Cm(ne_Fx(ndB, 0)) + ": " + ne_Cm(ne_Fx(ndBins(ndB), 0))
         + " observed, " + ne_PStr(ndExp, 1) + " expected (n"
         + CHAR(215) + "p)", G1, 46, ndTY + 3, 1, NBLACK);
-      TEXTOUT_P("x from " + ne_Cm(ne_Fx(ndXV, 2)) + " to "
-        + ne_Cm(ne_Fx(ndXV + NE_HW, 2)) + ",  p" + ne_Eq(ne_PStr(ndQ, 4)),
+      TEXTOUT_P("x from " + ne_V(ndXV, NE_HW) + " to "
+        + ne_V(ndXV + NE_HW, NE_HW) + ",  p" + ne_Eq(ne_Pr(ndQ)),
         G1, 46, ndTY + 15, 1, neZG);
     END;
   END;
@@ -4242,4 +4478,5 @@ BEGIN
 
   // ---- one blit to the screen: no tearing ----
   BLIT_P(G0, 0, 0, G1);
+  neRefN := 0;
 END;

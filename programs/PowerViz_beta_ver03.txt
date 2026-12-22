@@ -32,6 +32,19 @@
 //   its call form (v2.5a) is the one CASProbe beta 1b found on the
 //   emulator, see pv_Cas below.
 //
+// beta ver03 (22 Dec 2026): Round 110: the four-point standard (verify/standard/README.md).
+//   * "p says whether a gap is likely to be real" is not what a p-value says.  It says how rarely a gap this
+//     big turns up when the means are equal, and the page says so now.
+//   * A line under the title of the plot says what the power means: "about 57 of 100 such studies reject H0".
+//   * Proportions: where n is too small for the normal curve (n p or n (1 - p) below 5) the page says "rough".
+//   * A proportion is shown with the decimals it was typed with (0.125 read "0.13").
+//   * Dragging the critical line stops at an alpha of 0.2, the end of the ladder, as every form says.
+//   * The effect page of two proportions says p1 where it said p0; "per group" only where there are groups.
+//   * "Would Levene notice?" tries 100 pairs where it tried 400 (17 s, not 67 s, on a G1); when all of them or
+//     none reject, it says "above 0.97" or "below 0.03" and no longer "1.00 +- 0.00".
+//   * The plot is drawn in one pass where it took two, about a sixth faster, and with every second column while a
+//     finger drags; the whole picture follows when it lifts.
+//   * An opening page, a page of words, a page of limits and sources, Quit in the menu, Esc leaves the help.
 // beta ver02 (29 Nov 2026): Round 29: THE BOX AT THE END, IN TWO.  A message box wraps its own words and shows
 //   five lines, and drops the rest without a mark.  The box that PowerViz shows when it ends took six lines with any
 //   test (its last line, the names put in Home, wraps in two) and seven when the line of n wraps too, as it does in
@@ -637,7 +650,7 @@ LOCAL XMN, XMX, YSC;             // plot scaling
 // strip, which DRAWMENU paints at y 218-239.  The drawing code AND the
 // touch handler read these same numbers.
 LOCAL PXL:=12, PXR:=308;
-LOCAL PYT:=38, PYB:=133;     // v2.5j: was 146; the readout box has a row more
+LOCAL PYT:=50, PYB:=133;     // v2.5j: was 146; the readout box has a row more
 LOCAL C2PI:=2.50662827463;       // sqrt(2*pi)
 LOCAL WFIT:=1;                   // 1 = re-fit the window on next pv_Setup
 
@@ -669,6 +682,9 @@ LOCAL CK0, CK1, CYG, GWIN, GHOK, GREQ;
 // WHLD: 1 while a finger drags (the window is held).  N80 and its key
 // N8K: the n80 readout and the inputs it was computed from.
 LOCAL WHLD:=0, N80:=-1, N8K;
+// beta ver03: DRF is 1 for a quick frame, every second column, while a
+// finger drags; DK0, DK1: the column step CY0 and CY1 were filled with
+LOCAL DRF:=0, DK0:=1, DK1:=1;
 // one-frame messages: HNT/HNC the status line (replaces the colour
 // chips for one frame), HB1/HB2 a two-line callout over the plot top.
 LOCAL HNT, HNC, HB1, HB2;
@@ -770,6 +786,7 @@ BEGIN
  CK0:={0}; CK1:={0};              // "never computed": no match possible
  GWIN:={0,0,0}; GHOK:=0; GREQ:=0;
  N8K:={0}; N80:=-1; WHLD:=0;
+ DRF:=0; DK0:=1; DK1:=1;
  HNT:=""; HNC:=cfot; HB1:=""; HB2:="";
  HX1:={0}; HY1:={0}; HX2:={0}; HY2:={0}; HACT:={0};
  CLX:={-100,-100};
@@ -1359,7 +1376,10 @@ BEGIN
   waM1 := waM(1);
  UNTIL waK > -1 OR SIZE(waM1) > 0;
  pv_TDrain();
+ // beta ver03: the key goes back to the caller, so that Esc can leave the help
+ waM := waK;
  REPEAT waK := GETKEY; UNTIL waK == -1;
+ RETURN waM;
 END;
 
 // Fit the window around both curves: +/- 6 SE, peak at 62% of
@@ -1590,14 +1610,45 @@ BEGIN
  RETURN "";
 END;
 
+// beta ver03: a proportion with two decimals, or with as many as were typed (up to 4)
+LOCAL pv_PropS(psV)
+BEGIN
+ IF ABS(psV*100-ROUND(psV*100,0))<0.000001 THEN RETURN STRING(psV,2,2); END;
+ IF ABS(psV*1000-ROUND(psV*1000,0))<0.000001 THEN RETURN STRING(psV,2,3); END;
+ RETURN STRING(ROUND(psV,4),2,4);
+END;
+
+// beta ver03: 1 where the normal curve is a poor picture of a proportion:
+// fewer than 5 cases expected on one side
+LOCAL pv_Rough(rgN)
+BEGIN
+ IF pv_MeanT()==1 THEN RETURN 0; END;
+ RETURN MIN(rgN*PP0,rgN*(1-PP0),rgN*PP1,rgN*(1-PP1))<4.999999;
+END;
+
+// beta ver03: the power in one sentence, under the title of the plot
+LOCAL pv_Say()
+BEGIN
+ LOCAL syA, syB;
+ syB:=IFTE(pv_Rough(NN)," Small n: rough.","");
+ IF M1v==M0v THEN
+  RETURN "No effect: about "+pv_FMT(100*AL,IFTE(FP(100*AL)==0,0,1))+" of 100 studies reject H₀ by luck."+syB;
+ END;
+ syA:="about "+STRING(ROUND(100*PW,0),1,0);
+ IF PW<0.005 THEN syA:="fewer than 1"; END;
+ IF PW>=0.995 THEN syA:="more than 99"; END;
+ IF DIM(syB)>0 THEN RETURN "If H₁ is true, "+syA+" of 100 studies reject H₀."+syB; END;
+ RETURN "If H₁ is true, "+syA+" of 100 such studies reject H₀.";
+END;
+
 // The alternative, as a readout cell: "μ₁ = 105" or "p₁ = 0.60".
 LOCAL pv_EffVal()
 BEGIN
  CASE
   IF TT==1 THEN RETURN "μ₁ = "+pv_Cm(pv_FMT(MM1,pv_EffDec())); END;
   IF TT==2 THEN RETURN "μ₂ = "+pv_Cm(pv_FMT(MM1,pv_EffDec())); END;
-  IF TT==3 THEN RETURN "p₁ = "+pv_Cm(pv_FMT(PP1,2)); END;
-  IF TT==4 THEN RETURN "p₂ = "+pv_Cm(pv_FMT(PP1,2)); END;
+  IF TT==3 THEN RETURN "p₁ = "+pv_PropS(PP1); END;
+  IF TT==4 THEN RETURN "p₂ = "+pv_PropS(PP1); END;
   IF TT==5 THEN RETURN "μ₂ = "+pv_Cm(pv_FMT(MM1,pv_EffDec())); END;   // v2.5g
  END;
  RETURN "";
@@ -1908,8 +1959,8 @@ BEGIN
   TEXTOUT_P(pv_Cm(STRING(IFTE(TT==5,pv_N2(NN),NN),1,0)),G1,80,165,1,cblk);
   IF TT==4 THEN
    TEXTOUT_P("p",G1,6,178,1,cgry);
-   TEXTOUT_P(pv_Cm(pv_FMT(PP0,2)),G1,20,178,1,cblk);
-   TEXTOUT_P(pv_Cm(pv_FMT(PP1,2)),G1,80,178,1,cblk);
+   TEXTOUT_P(pv_PropS(PP0),G1,20,178,1,cblk);
+   TEXTOUT_P(pv_PropS(PP1),G1,80,178,1,cblk);
    p5a:=0;                                  // no sigma row
   ELSE
    p5d := pv_MuDec();
@@ -1933,9 +1984,9 @@ BEGIN
   TEXTOUT_P(pv_Cm(STRING(NN,1,0)),G1,30,152,1,cblk);
   IF TT==3 THEN
    TEXTOUT_P("p₀",G1,6,165,1,cgry);
-   TEXTOUT_P(pv_Cm(pv_FMT(PP0,2)),G1,30,165,1,cblk);
+   TEXTOUT_P(pv_PropS(PP0),G1,30,165,1,cblk);
    TEXTOUT_P("p₁",G1,6,178,1,cgry);
-   TEXTOUT_P(pv_Cm(pv_FMT(PP1,2)),G1,30,178,1,cblk);
+   TEXTOUT_P(pv_PropS(PP1),G1,30,178,1,cblk);
    p5a:=0;                                  // no sigma row
   ELSE
    p5d := pv_MuDec();
@@ -1971,6 +2022,7 @@ BEGIN
  // the bottom row: n80 (and the formula's n) at the right, the SE line
  // in what is left (pv_SELine shortens test 5's to end before p5x)
  p5s:=pv_Cm(pv_N80S());
+ IF N80>0 THEN IF pv_Rough(N80) THEN p5s:=p5s+", rough"; END; END;   // beta ver03
  IF N80<>0 AND NCF>0 AND NCF<100000 THEN p5s:=p5s+" ("+pv_Cm(pv_NCFS())+")"; END;
  p5x:=MIN(240,314-IP(5.5*DIM(p5s)));
  TEXTOUT_P(pv_Cm(pv_SELine(p5x)),G1,8,204,1,cgry);
@@ -1984,14 +2036,15 @@ LOCAL pv_Draw()
 BEGIN
  // colours come from the file-level palette set in pv_Init (v2.3)
  LOCAL cpwr, nd0, nd1, cix, lbs;
- LOCAL pxx, vx, y0, y1, rej, span;
- LOCAL py0, py1, pv0, pv1, hg, lw;
+ LOCAL pxx, vx, y0, y1, span;
+ LOCAL pv0, pv1, hg, lw, gho, cxL;
  LOCAL cv, cpx, yy, xv, seg, gcp;
  LOCAL rw, ex, ff, stp, dec, tk;
  LOCAL bA, bX, bY, bW, pA, pX;
  LOCAL pY, pWd, lx, ly, ytp, ybt;   // v2.5: pW -> pWd (PW is the power; see CHANGES)
  LOCAL ar0, ar1, ary, arl, ars;     // v2.5h: the d arrow
- LOCAL tlS, tlX, tlR, hx0, hx1;     // v2.5l: a tick label, its x, the last one's right end; H0/H1's x
+ LOCAL tlS, tlX, tlR, hx0, hx1, cst;
+ LOCAL cxU;     // v2.5l: a tick label, its x, the last one's right end; H0/H1's x
 
  span:=XMX-XMN;
 
@@ -2018,6 +2071,9 @@ BEGIN
    LINE_P(G1,cpx,24,cpx+3,24,ccrt);
   END;
  END;
+
+ // ----- beta ver03: what the power means, in a sentence -----
+ TEXTOUT_P(pv_Say(),G1,6,30,1,cblk,308);
 
  // ----- pv_NiceNum step (computed early so the grid can use it) -----
  rw:=span/5;
@@ -2046,6 +2102,11 @@ BEGIN
  // both curves while alpha is dragged -- no NORMALD calls at all.
  nd0 := 1-pv_Same(CK0,{M0v,SE0,XMN,XMX,YSC});
  nd1 := 1-pv_Same(CK1,{M1v,SE1,XMN,XMX,YSC});
+ // beta ver03: every second column while a finger drags; a curve filled that
+ // way is worked out again for the whole picture
+ cst := IFTE(DRF==1,2,1);
+ IF DK0>cst THEN nd0:=1; END;
+ IF DK1>cst THEN nd1:=1; END;
  // the ghost copy happens in this frame if one was asked for and H1
  // is about to be overwritten; it records the window H1 was drawn in
  gcp := 0;
@@ -2058,74 +2119,78 @@ BEGIN
  bA:=0; bX:=0; bY:=0; bW:=0;
  pA:=0; pX:=0; pY:=0; pWd:=0;
 
- // ----- pass 1: shaded fills, pixel column by pixel column -----
- // v2.3: each curve's height is evaluated ONCE per column here and
- // kept in CY0 (H0) and CY1 (H1), one entry per pixel column, so
- // pass 2 reads them back instead of calling NORMALD again.  That
- // halves the density work per frame (594 NORMALD calls instead of
- // 1,188) and drops the wrapper calls altogether -- the cost a G1
- // feels while an arrow key is held.  The lists hold the PIXEL y
- // of each curve, already clamped to the plot top.  (Allocated once
- // in pv_Init; element pxx-PXL+1 is column pxx.)
- FOR pxx FROM PXL TO PXR DO
+ // ----- one pass: fills, ghost and outlines, pixel column by pixel column -----
+ // v2.3: each curve's height is evaluated ONCE per column and kept in CY0
+ // (H0) and CY1 (H1), the PIXEL y already clamped to the plot top (element
+ // pxx-PXL+1 is column pxx).  beta ver03: the outlines, a pass of their own
+ // until now, are drawn here, and the sums for the area labels have a short
+ // loop below: a sixth of the statements of a frame are gone.
+ IF gcp THEN GHOK:=1; GREQ:=0; END;
+ gho:=0;                              // v2.4, the ghost: H1 before the last step
+ IF GHOK==1 THEN gho:=pv_Same(GWIN,{XMN,XMX,YSC}); END;
+ cxL:=PXL+(XCL-XMN)/span*(PXR-PXL);   // the critical values, in pixels
+ cxU:=PXL+(XCU-XMN)/span*(PXR-PXL);
+ vx:=span/(PXR-PXL);                  // data units per pixel
+ y0:=PYB; y1:=PYB;
+ FOR pxx FROM PXL TO PXR STEP cst DO
   cix:=pxx-PXL+1;
-  vx:=XMN+(pxx-PXL)*span/(PXR-PXL);
+  pv0:=y0; pv1:=y1;
   IF nd0 THEN
-   y0:=MAX(PYT,PYB-NORMALD(M0v,SE0,vx)*YSC);
+   y0:=IP(MAX(PYT,PYB-NORMALD(M0v,SE0,XMN+(pxx-PXL)*vx)*YSC));
    CY0(cix):=y0;
   ELSE
    y0:=CY0(cix);                         // cached: no NORMALD
   END;
   IF nd1 THEN
-   IF gcp THEN CYG(cix):=CY1(cix); END;  // the ghost: H1 as it was
-   y1:=MAX(PYT,PYB-NORMALD(M1v,SE1,vx)*YSC);
+   IF gcp THEN CYG(cix):=CY1(cix); IF cst==2 AND pxx<PXR THEN CYG(cix+1):=CY1(cix+1); END; END;   // the ghost: H1 as it was
+   y1:=IP(MAX(PYT,PYB-NORMALD(M1v,SE1,XMN+(pxx-PXL)*vx)*YSC));
    CY1(cix):=y1;
   ELSE
    y1:=CY1(cix);                         // cached: no NORMALD
   END;
-  rej:=(vx<=XCL) OR (vx>=XCU);
-  IF rej THEN
-   LINE_P(G1,pxx,IP(y1),pxx,PYB,cpow);   // power under H1
-   LINE_P(G1,pxx,IP(y0),pxx,PYB,calp);   // alpha under H0 (on top)
-   // the green that stays visible is H1's band ABOVE H0 (y1 to y0),
-   // on H1's side only (the far tail of a 2-sided test is a sliver)
-   IF (DIRN>0 AND vx>=XCU) OR (DIRN<0 AND vx<=XCL) THEN
-    hg:=MAX(0,y0-y1);
-    pA:=pA+hg; pX:=pX+pxx*hg; pY:=pY+hg*(y0+y1)/2;
-    IF hg>=11 THEN pWd:=pWd+1; END;
-   END;
+  IF pxx<=cxL OR pxx>=cxU THEN
+   LINE_P(G1,pxx,y1,pxx,PYB,cpow);       // power under H1
+   LINE_P(G1,pxx,y0,pxx,PYB,calp);       // alpha under H0 (on top)
   ELSE
-   LINE_P(G1,pxx,IP(y1),pxx,PYB,cbet);   // beta under H1
-   hg:=PYB-y1;
-   bA:=bA+hg; bX:=bX+pxx*hg; bY:=bY+hg*(y1+PYB)/2;
-   IF hg>=11 THEN bW:=bW+1; END;
+   LINE_P(G1,pxx,y1,pxx,PYB,cbet);       // beta under H1
+  END;
+  IF cst==2 AND pxx<PXR THEN             // a quick frame: the column beside it is a copy
+   IF nd0 THEN CY0(cix+1):=y0; END;
+   IF nd1 THEN CY1(cix+1):=y1; END;
+   IF pxx<=cxL OR pxx>=cxU THEN
+    LINE_P(G1,pxx+1,y1,pxx+1,PYB,cpow);
+    LINE_P(G1,pxx+1,y0,pxx+1,PYB,calp);
+   ELSE
+    LINE_P(G1,pxx+1,y1,pxx+1,PYB,cbet);
+   END;
+  END;
+  IF pxx>PXL THEN
+   IF gho THEN LINE_P(G1,pxx-cst,CYG(cix-cst),pxx,CYG(cix),cgho); END;
+   LINE_P(G1,pxx-cst,pv0,pxx,y0,cnul);
+   LINE_P(G1,pxx-cst,pv1,pxx,y1,calt);
   END;
  END;
  CK0:={M0v,SE0,XMN,XMX,YSC};
  CK1:={M1v,SE1,XMN,XMX,YSC};
- IF gcp THEN GHOK:=1; GREQ:=0; END;
+ IF nd0 THEN DK0:=cst; END;
+ IF nd1 THEN DK1:=cst; END;
 
- // ----- the ghost: H1 before the last step or drag (v2.4) -----
- // Pale magenta, from CYG -- no NORMALD.  Only if the window is the
- // one it was drawn in; after a re-fit its pixels mean nothing.
- IF GHOK==1 THEN
-  IF pv_Same(GWIN,{XMN,XMX,YSC}) THEN
-   FOR pxx FROM PXL+1 TO PXR DO
-    LINE_P(G1,pxx-1,IP(CYG(pxx-PXL)),pxx,IP(CYG(pxx-PXL+1)),cgho);
+ // ----- where the area labels go: every fourth column is enough -----
+ FOR pxx FROM PXL TO PXR STEP 4 DO
+  y0:=CY0(pxx-PXL+1); y1:=CY1(pxx-PXL+1);
+  IF pxx<=cxL OR pxx>=cxU THEN
+   // the green that stays visible is H1's band ABOVE H0 (y1 to y0),
+   // on H1's side only (the far tail of a 2-sided test is a sliver)
+   IF (DIRN>0 AND pxx>=cxU) OR (DIRN<0 AND pxx<=cxL) THEN
+    hg:=MAX(0,y0-y1);
+    pA:=pA+hg; pX:=pX+pxx*hg; pY:=pY+hg*(y0+y1)/2;
+    IF hg>=11 THEN pWd:=pWd+4; END;
    END;
+  ELSE
+   hg:=PYB-y1;
+   bA:=bA+hg; bX:=bX+pxx*hg; bY:=bY+hg*(y1+PYB)/2;
+   IF hg>=11 THEN bW:=bW+4; END;
   END;
- END;
-
- // ----- pass 2: curve outlines (from the cached heights) -----
- pv0:=PYB; pv1:=PYB;
- FOR pxx FROM PXL TO PXR DO
-  py0:=CY0(pxx-PXL+1);
-  py1:=CY1(pxx-PXL+1);
-  IF pxx>PXL THEN
-   LINE_P(G1,pxx-1,IP(pv0),pxx,IP(py0),cnul);
-   LINE_P(G1,pxx-1,IP(pv1),pxx,IP(py1),calt);
-  END;
-  pv0:=py0; pv1:=py1;
  END;
 
  // ----- H0 / H1 labels at the curve peaks (from PowerCalc) -----
@@ -2321,7 +2386,7 @@ BEGIN
    // v2.5i: "n = 30 per group" (tests 2, 4), "n = 30" (one sample), no "/"
    lbs:="n = "+pv_Cm(STRING(NN,1,0))+IFTE(TT==2 OR TT==4," per group","")+", α"+pv_Rel(pv_Cm(pv_FMTP(AL,3)))+", "+pv_Cm(STRING(TL,1,0))+"-sided";
   END;
-  IF pv_MeanT()==0 THEN lbs:=lbs+", p₀ = "+pv_Cm(pv_FMT(PP0,2)); END;
+  IF pv_MeanT()==0 THEN lbs:=lbs+IFTE(TT==3,", p₀ = ",", p₁ = ")+pv_PropS(PP0); END;
  END;
  TEXTOUT_P(pv_TName(),G1,196,7,1,cgry);
  TEXTOUT_P(pv_Cm(lbs),G1,4,19,1,cgry);
@@ -2676,40 +2741,42 @@ BEGIN
  // v2.5l: what the form's variables held, put back if its numbers are
  // refused (pv_BadMsg)
  efs := {MM0,MM1,SG,SG2,NN,AL,PP0,PP1,NN2,KN1};
+ pv_Drain(); pv_TDrain();          // beta ver03: the key or finger that opened the form
  CASE
   IF TT==1 THEN
    efok:=INPUT({{MM0,[0]},{MM1,[0]},{SG,[0]},{NN,[0]},{AL,[0]}},"One-Sample Mean",
     {"μ₀:","μ₁:","σ:","n:","α:"},
-    {"Null mean, -10,000 to 10,000","Alternative mean","SD, above 0, at most 1,000",
-     "Sample size (≥2)","From 0.001 to 0.2; 0.05 is usual"});
+    {"Null mean, -10,000 to 10,000","Alternative mean, -10,000 to 10,000","SD, above 0, at most 1,000",
+     "Sample size, a whole number 2 to 5,000","From 0.001 to 0.2; 0.05 is usual"});
   END;
   IF TT==2 THEN
    efok:=INPUT({{MM0,[0]},{MM1,[0]},{SG,[0]},{NN,[0]},{AL,[0]}},"Two-Sample Means",
     {"μ grp1:","μ grp2:","σ:","n/group:","α:"},
-    {"Group 1 mean, -10,000 to 10,000","Group 2 mean","Common SD, at most 1,000",
-     "Per-group sample size (≥2)","From 0.001 to 0.2; 0.05 is usual"});
+    {"Group 1 mean, -10,000 to 10,000","Group 2 mean, -10,000 to 10,000","SD in both groups, above 0, at most 1,000",
+     "People in each group, 2 to 5,000","From 0.001 to 0.2; 0.05 is usual"});
   END;
   IF TT==3 THEN
    efok:=INPUT({{PP0,[0]},{PP1,[0]},{NN,[0]},{AL,[0]}},"One Proportion",
     {"p₀ (null):","p₁ (alt):","n:","α:"},
-    {"Null proportion","Alternative proportion",
-     "Sample size (≥2)","From 0.001 to 0.2; 0.05 is usual"});
+    {"The proportion if H₀ is true, 0.02 to 0.98","The proportion if H₁ is true, 0.02 to 0.98",
+     "Sample size, a whole number 2 to 5,000","From 0.001 to 0.2; 0.05 is usual"});
   END;
   IF TT==4 THEN
    efok:=INPUT({{PP0,[0]},{PP1,[0]},{NN,[0]},{AL,[0]}},"Two Proportions",
     {"p grp1:","p grp2:","n/group:","α:"},
-    {"Group 1 proportion","Group 2 proportion",
-     "Per-group sample size (≥2)","From 0.001 to 0.2; 0.05 is usual"});
+    {"Group 1 proportion, 0.02 to 0.98","Group 2 proportion, 0.02 to 0.98",
+     "People in each group, 2 to 5,000","From 0.001 to 0.2; 0.05 is usual"});
   END;
   IF TT==5 THEN
    // v2.5g: seven fields; n1 and n2 go into LOCALs (pv_Set5 below)
    efok:=INPUT({{MM0,[0]},{MM1,[0]},{SG,[0]},{SG2,[0]},{e5a,[0]},{e5b,[0]},{AL,[0]}},"Two Means, unequal σ & n",
     {"μ grp1:","μ grp2:","σ grp1:","σ grp2:","n grp1:","n grp2:","α:"},
-    {"Group 1 mean, -10,000 to 10,000","Group 2 mean","Group 1 SD, at most 1,000","Group 2 SD, at most 1,000",
-     "Group 1 sample size (≥2)","Group 2 sample size (≥2)","From 0.001 to 0.2; 0.05 is usual"});
+    {"Group 1 mean, -10,000 to 10,000","Group 2 mean, -10,000 to 10,000","Group 1 SD, above 0, at most 1,000","Group 2 SD, at most 1,000, 0.01 to 100 times σ₁",
+     "Group 1 size, 2 to 5,000","Group 2 size, 0.1 to 10 times group 1","From 0.001 to 0.2; 0.05 is usual"});
   END;
  END;
  IF efok==0 THEN RETURN 0; END;   // Cancel: values untouched
+ pv_Drain(); pv_TDrain();          // beta ver03: OK must not close the message that may follow
  // v2.5l: a number the plot cannot draw, as typed (pv_BadMsg)
  IF pv_MeanT()==1 THEN
   efm := pv_BadMsg(MM0,MM1,SG,IFTE(TT==5,SG2,SG));
@@ -2741,12 +2808,12 @@ BEGIN
  IF pv_MeanT()==0 THEN
   efv:=MIN(0.98,MAX(0.02,PP0));
   IF efv<>PP0 THEN
-   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(PP0,2,3))+"): set to "+pv_Cm(STRING(efv,2,2)));
+   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(ROUND(PP0,4),2,4))+"): set to "+pv_Cm(STRING(efv,2,2)));
    PP0:=efv;
   END;
   efv:=MIN(0.98,MAX(0.02,PP1));
   IF efv<>PP1 THEN
-   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(PP1,2,3))+"): set to "+pv_Cm(STRING(efv,2,2)));
+   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(ROUND(PP1,4),2,4))+"): set to "+pv_Cm(STRING(efv,2,2)));
    PP1:=efv;
   END;
  END;
@@ -2809,7 +2876,7 @@ BEGIN
  IF pv_MeanT()==1 THEN
   eev:=MM1;
   eel:=IFTE(TT==1,"μ₁:","μ grp2:");
-  eeh:=IFTE(TT==1,"Alternative mean","Group 2 mean");
+  eeh:=IFTE(TT==1,"Alternative mean, -10,000 to 10,000","Group 2 mean, -10,000 to 10,000");
  ELSE
   eev:=PP1;
   eel:=IFTE(TT==3,"p₁ (alt):","p grp2:");
@@ -2828,7 +2895,7 @@ BEGIN
  ELSE
   eec:=MIN(0.98,MAX(0.02,eev));
   IF eec<>eev THEN
-   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(eev,2,3))+"): set to "+pv_Cm(STRING(eec,2,2)));
+   MSGBOX("A proportion must be 0.02 to 0.98 (you entered "+pv_Cm(STRING(ROUND(eev,4),2,4))+"): set to "+pv_Cm(STRING(eec,2,2)));
   END;
   PP1:=eec;
  END;
@@ -2841,6 +2908,7 @@ LOCAL pv_SelTest()
 BEGIN
  LOCAL tsel, tmap;
  tsel:=0;
+ pv_Drain(); pv_TDrain();          // beta ver03
  // v2.5g: five tests.  The new one is shown third, beside the other
  // test of two means; inside it is TT = 5 (tmap), so tests 1-4 keep
  // their numbers.  The old second item now says what it assumes.
@@ -2971,10 +3039,10 @@ BEGIN
  END;
  // 4-5: the CAS's symbolic solve (or the textbook form without it)
  IF DIM(FSY) > 0 THEN
-  fln := CONCAT(fln, {"CAS, solved for "+fnl+":"});
+  fln := CONCAT(fln, {"Solved for "+fnl+" (by the calculator's algebra, the CAS):"});
   fs1 := pv_Wrap("  "+fnl+" = "+pv_Disp(FSY), 54);
  ELSE
-  fln := CONCAT(fln, {"(no CAS: the formula as textbooks print it)"});
+  fln := CONCAT(fln, {"The formula, as textbooks print it:"});
   IF TT==1 THEN fs1 := {"  n = ((zα+zβ)×σ/(μ₁−μ₀))²"}; END;
   IF TT==2 THEN fs1 := {"  n = 2×((zα+zβ)×σ/(μ₂−μ₁))²"}; END;
   IF TT==3 THEN fs1 := pv_Wrap("  n = ((zα"+SQG+"(p₀(1−p₀)) + zβ"+SQG+"(p₁(1−p₁)))/(p₁−p₀))²", 54); END;
@@ -3001,17 +3069,17 @@ BEGIN
   IF DIM(FSN) > 0 THEN
    // v2.5g: test 5's list of values is long; "(z kept exact)" goes
    IF TT==5 THEN
-    fln := CONCAT(fln, {"CAS, with "+fs2+":"});
+    fln := CONCAT(fln, {"With "+fs2+":"});
    ELSE
-    fln := CONCAT(fln, {"CAS, with "+fs2+" (z kept exact):"});
+    fln := CONCAT(fln, {"With "+fs2+" (z still a letter):"});
    END;
    fs1 := pv_Wrap("  "+fnl+" = "+pv_Disp(FSN), 54);
   ELSE
    // v2.5g: test 5's list of values is long; a shorter lead-in
    IF TT==5 THEN
-    fln := CONCAT(fln, {"(no CAS) "+fs2});
+    fln := CONCAT(fln, {"With "+fs2+":"});
    ELSE
-    fln := CONCAT(fln, {"(no CAS line with "+fs2+")"});
+    fln := CONCAT(fln, {"With "+fs2+":"});
    END;
    fs1 := {};
   END;
@@ -3019,7 +3087,7 @@ BEGIN
   fln := CONCAT(fln, fs1);
   FOR fii FROM 1 TO SIZE(fs1) DO fcl := CONCAT(fcl, {calt}); END;
   // 8-9: PPL puts in the z values (the plot's own) and gets the number
-  fln := CONCAT(fln, {"PPL: zα = z("+pv_Cm(pv_NumD(1-AL/TL))+") = "+pv_Cm(pv_FMT(fza,3))+", zβ = z(0.80) = "+pv_Cm(pv_FMT(fzb,3))});
+  fln := CONCAT(fln, {"zα = z("+pv_Cm(pv_NumD(1-AL/TL))+") = "+pv_Cm(pv_FMT(fza,3))+", zβ = z(0.80) = "+pv_Cm(pv_FMT(fzb,3))});
   fcl := CONCAT(fcl, {cgry});
   IF TT==1 THEN fs3 := "(("+pv_NumD(SG)+"×"+pv_FMT(fza,3)+" + "+pv_NumD(SG)+"×"+pv_FMT(fzb,3)+")/"+pv_NumD(fdl)+")²"; END;
   IF TT==2 THEN fs3 := "(("+pv_NumD(SG)+SQG+"2×"+pv_FMT(fza,3)+" + "+pv_NumD(SG)+SQG+"2×"+pv_FMT(fzb,3)+")/"+pv_NumD(fdl)+")²"; END;
@@ -3138,7 +3206,7 @@ BEGIN
  FOR fii FROM 1 TO MIN(15, SIZE(fln)) DO
   TEXTOUT_P(pv_Cm(fln(fii)),G1,8,17+13*fii,1,fcl(fii));
  END;
- TEXTOUT_P("any key or tap = back   (CAS: "+pv_Cm(pv_IStr(FCMS))+" ms)",G1,12,226,1,cfot);
+ TEXTOUT_P("any key or tap = back",G1,12,226,1,cfot);
  BLIT_P(G0,0,0,G1);
  pv_WaitAny();
  WFIT:=1;
@@ -3296,8 +3364,9 @@ BEGIN
  lpk:={SG,SG2,NN,NN2,KN1,AL};
  IF pv_Same(pvLvK,lpk)==0 THEN
   IF lpN<=240 THEN
-   // simulate: 100 to 400 pairs, about 24,000 values in all
-   lps:=MIN(400,MAX(100,IP(24000/lpN)));
+   // simulate: 100 to 400 pairs, about 6,000 values in all (beta ver03: it was
+   // 24,000, about 67 s on a G1 at the starting values; 17 s now)
+   lps:=MIN(400,MAX(100,IP(6000/lpN)));
    DIMGROB_P(G1,320,240,cwht);
    RECT_P(G1,2,2,317,24,cfrm,cfil);
    TEXTOUT_P("Would Levene's test notice?",G1,8,6,2,cfrm);
@@ -3367,6 +3436,11 @@ BEGIN
  // the numbers
  IF pvLvR(3)==1 THEN
   lpc:="Levene (simulated, "+pv_Cm(STRING(pvLvR(2),1,0))+" pairs): "+pv_Cm(pv_FMT(lpp,2))+" ± "+pv_Cm(pv_FMT(lpv,2));
+  // beta ver03: all or none of the pairs is not "1.00 ± 0.00": with 95 of 100
+  // sureness the power is within 3/pairs of that end
+  lpe:=3/pvLvR(2);
+  IF lpp==1 THEN lpc:="Levene (all "+STRING(pvLvR(2),1,0)+" simulated pairs): above "+pv_FMT(FLOOR(100*(1-lpe))/100,2); END;
+  IF lpp==0 THEN lpc:="Levene (none of "+STRING(pvLvR(2),1,0)+" simulated pairs): below "+pv_FMT(CEILING(100*lpe)/100,2); END;
  ELSE
   lpc:="Levene (large-sample formula): "+pv_Cm(pv_FMT(lpp,2));
  END;
@@ -3391,13 +3465,19 @@ BEGIN
   TEXTOUT_P("good: it loses very little power.",G1,8,82,1,cblk);
  ELSE
   TEXTOUT_P("If one σ is really "+pv_Cm(pv_FMT(lpr,2))+" × the other, Levene's",G1,8,30,1,cblk);
-  TEXTOUT_P("test flags it in about "+pv_Cm(STRING(lpm,1,0))+" of 100 such studies.",G1,8,43,1,cblk);
-  TEXTOUT_P("In the other "+pv_Cm(STRING(100-lpm,1,0))+", a 'Levene first' rule keeps",G1,8,56,1,cblk);
-  TEXTOUT_P("'equal spreads' and picks the pooled t-test,",G1,8,69,1,cblk);
-  IF NN<>lpn2 THEN
-   TEXTOUT_P("whose α can be far off (Cohen 1988, p. 44).",G1,8,82,1,cfrm);
+  IF lpm>=100 THEN
+   // beta ver03: "about 100 of 100", "in the other 0" read as if it were sure
+   TEXTOUT_P("test flags it in nearly every such study, so a",G1,8,43,1,cblk);
+   TEXTOUT_P("'Levene first' rule would pick Welch's t-test.",G1,8,56,1,cblk);
   ELSE
-   TEXTOUT_P("which with n₁ = n₂ stays close to α.",G1,8,82,1,cblk);
+   TEXTOUT_P("test flags it in about "+pv_Cm(STRING(lpm,1,0))+" of 100 such studies.",G1,8,43,1,cblk);
+   TEXTOUT_P("In the other "+pv_Cm(STRING(100-lpm,1,0))+", a 'Levene first' rule keeps",G1,8,56,1,cblk);
+   TEXTOUT_P("'equal spreads' and picks the pooled t-test,",G1,8,69,1,cblk);
+   IF NN<>lpn2 THEN
+    TEXTOUT_P("whose α can be far off (Cohen 1988, p. 44).",G1,8,82,1,cfrm);
+   ELSE
+    TEXTOUT_P("which with n₁ = n₂ stays close to α.",G1,8,82,1,cblk);
+   END;
   END;
  END;
  TEXTOUT_P("A non-significant Levene does NOT show that the",G1,8,98,1,cnul);
@@ -3732,8 +3812,9 @@ BEGIN
   TEXTOUT_P("SIZE: d = "+pv_Cm(pv_FMT(dr(17),2))+". "+dnm2+"'s mean is "+pv_Cm(pv_FMT(ABS(dr(17)),2))+" SDs",G1,8,140,1,calt);
   TEXTOUT_P("  "+pv_Cm(IFTE(dr(17)<0,"below","above"))+" "+dnm1+"'s: a "+pv_EffWord(ROUND(dr(17),2))+" difference",G1,8,153,1,calt);
   TEXTOUT_P("  (Cohen: 0.2 small, 0.5 medium, 0.8 large).",G1,8,166,1,calt);
-  TEXTOUT_P("p says whether a gap is likely to be real;",G1,8,182,1,cgrn);
-  TEXTOUT_P("d says how big it is. Report both.",G1,8,195,1,cgrn);
+  TEXTOUT_P("p says how rarely a gap this big would turn up if the",G1,8,182,1,cgrn);
+  TEXTOUT_P("population means were equal; d says how big the gap is.",G1,8,195,1,cgrn);
+  TEXTOUT_P("Report both.",G1,8,208,1,cgrn);
  END;
  TEXTOUT_P("any key or tap = back",G1,12,226,1,cfot);
  BLIT_P(G0,0,0,G1);
@@ -3754,7 +3835,7 @@ BEGIN
  // ---- page 1: soft keys and keys ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 1/7: Keys",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 1/9: Keys",G1,8,6,2,cfrm);
  // v2.5d (Roger, 19 Oct 2026): the header's disclaimer, on screen in one
  // line, in the free row above the footer
  TEXTOUT_P("Teaching aid; not for clinical or legal use.",G1,12,208,1,ccrt);
@@ -3763,31 +3844,32 @@ BEGIN
  TEXTOUT_P("α− / α+ = step α through .001 .005 .01 .02 .05 .10 .20",G1,12,56,1,cblk);
  TEXTOUT_P("Pow-n = power vs n (touch the curve to pick n)",G1,12,69,1,cblk);
  TEXTOUT_P("Menu = effect-size view, n formula, test, help",G1,12,82,1,cblk);
- TEXTOUT_P("LIVE CONTROLS (keys):",G1,12,98,1,cnul);
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("What the words mean: pages 8 and 9.",G1,12,98,1,cnul);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 2: touch, and what the picture shows ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 2/7: Keys (continued)",G1,8,6,2,cfrm);
- TEXTOUT_P("LEFT/RIGHT = effect size,  UP/DOWN = n per group",G1,12,30,1,cblk);
- TEXTOUT_P("+/- = step α through those values,  0 = redraw the plot to fit",G1,12,43,1,cblk);
- TEXTOUT_P("Enter = menu,  Esc = quit; the results stay in Home (EP_PWR",G1,12,56,1,cblk);
- TEXTOUT_P("and the rest)",G1,12,69,1,cblk);
- TEXTOUT_P("d, h = Cohen's standardized effect .2 small  .5 medium  .8 large",G1,12,85,1,calt);
- TEXTOUT_P("  (below .2: tiny)",G1,12,98,1,calt);
- TEXTOUT_P("SE₀ = the H₀ curve's SE, from σ (or p) and n",G1,12,114,1,cgry);
- TEXTOUT_P("t(df) = the t that a sample with exactly these values would give",G1,12,127,1,cgry);   // v2.5j
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("PowerViz help 2/9: Keys (continued)",G1,8,6,2,cfrm);
+ TEXTOUT_P("KEYS ON THE PLOT:",G1,12,30,1,cnul);
+ TEXTOUT_P("LEFT/RIGHT = effect size,  UP/DOWN = n",G1,12,43,1,cblk);
+ TEXTOUT_P("+/- = step α through those values,  0 = redraw the plot to fit",G1,12,56,1,cblk);
+ TEXTOUT_P("Enter = menu,  Esc = quit; the results stay in Home (EP_PWR",G1,12,69,1,cblk);
+ TEXTOUT_P("and the rest)",G1,12,82,1,cblk);
+ TEXTOUT_P("d, h = Cohen's standardized effect .2 small  .5 medium  .8 large",G1,12,98,1,calt);
+ TEXTOUT_P("  (below .2: tiny)",G1,12,111,1,calt);
+ TEXTOUT_P("SE₀ = the H₀ curve's SE, from σ (or p) and n",G1,12,127,1,cgry);
+ TEXTOUT_P("t(df) = the t that a sample with exactly these values would give",G1,12,140,1,cgry);   // v2.5j
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 2: touch, and what the picture shows ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 3/7: Touch",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 3/9: Touch",G1,8,6,2,cfrm);
  TEXTOUT_P("DRAG ON THE PLOT:",G1,12,30,1,cnul);
  TEXTOUT_P("sideways near H₁ = move the alternative",G1,12,43,1,cblk);
  TEXTOUT_P("the dashed red line = set α by hand; when you lift your",G1,12,56,1,cblk);
@@ -3796,14 +3878,14 @@ BEGIN
  TEXTOUT_P("up or down = change n (one step for every 12 pixels)",G1,12,95,1,cblk);
  TEXTOUT_P("TAP THE READOUT:",G1,12,111,1,cnul);
  TEXTOUT_P("n = type n;  μ, p, d or h = type the effect",G1,12,124,1,cblk);
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 2: touch, and what the picture shows ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 4/7: Touch (continued)",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 4/9: Touch (continued)",G1,8,6,2,cfrm);
  TEXTOUT_P("α, zcrit = step through the α values;  σ, μ₀, p₀ = Edit form",G1,12,30,1,cblk);   // v2.5j
  TEXTOUT_P("THE PICTURE:",G1,12,46,1,cnul);
  TEXTOUT_P("blue = H₀, magenta = H₁, pale magenta = H₁ before your",G1,12,59,1,cgry);
@@ -3812,30 +3894,30 @@ BEGIN
  TEXTOUT_P(N80L + " = smallest n per group with power of 0.80 or more (a green",G1,12,101,1,cgrn);
  TEXTOUT_P("  dotted line in Pow-n)",G1,12,114,1,cgrn);
  TEXTOUT_P("magenta arrow: the effect, d (or h), on the plot",G1,12,127,1,calt);
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 3 (v2.5): the sample-size formula and the CAS ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 5/7: The n formula",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 5/9: The n formula",G1,8,6,2,cfrm);
  TEXTOUT_P(N80L + " = 56 (55.6): 56 is found by TRYING n = 2, 3 ... with the power",G1,12,30,1,cgrn);
  TEXTOUT_P("  engine; 55.6 is the FORMULA's n.",G1,12,43,1,cgrn);
  TEXTOUT_P("Tap that line (or Menu, Sample-size formula):",G1,12,59,1,cnul);
  TEXTOUT_P("  the power equation (μ₁−μ₀ − zα SE₀)/SE₁ = zβ, solved for n by the",G1,12,72,1,cblk);
- TEXTOUT_P("  CAS with zα, zβ as symbols, then your σ and means put in",G1,12,85,1,cblk);
- TEXTOUT_P("  exactly (CAS), then the program puts in the z-values (PPL), giving",G1,12,98,1,cblk);
+ TEXTOUT_P("  CAS (algebra), zα and zβ still letters; then your σ and means",G1,12,85,1,cblk);
+ TEXTOUT_P("  go in exactly, and last the z-values, giving",G1,12,98,1,cblk);
  TEXTOUT_P("  the number.",G1,12,111,1,cblk);
  TEXTOUT_P("Round UP: 55.6 people means 56.",G1,12,127,1,cgrn);
  TEXTOUT_P("1-sided: the formula is exact, so they agree.",G1,12,143,1,cgry);
  TEXTOUT_P("2-sided: the formula leaves out the tail on the far side, so " + N80L + " can",G1,12,156,1,cgry);
  TEXTOUT_P("  be one smaller than the rounded formula.",G1,12,169,1,cgry);
- TEXTOUT_P("exact (CAS) = the CAS did the algebra; decimal = no CAS: the",G1,12,185,1,cfot);
+ TEXTOUT_P("exact (CAS) = the CAS did the algebra; decimal = it did not: the",G1,12,185,1,cfot);
  TEXTOUT_P("  formula is shown as textbooks print it.",G1,12,198,1,cfot);
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 4 (v2.5g): two means, unequal sigma and n ----
  // Every sentence checked in verify_PowerViz_v2.5g.py: the SE, the kept
@@ -3843,7 +3925,7 @@ BEGIN
  // of a total) and Welch's t against this z test (simulated).
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 6/7: Unequal σ and n",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 6/9: Unequal σ and n",G1,8,6,2,cfrm);
  // Cohen (1988, p. 44): with sigma AND n both unequal, the nominal alpha
  // and power of the pooled t-test "may differ greatly from the true
  // values" (Scheffe 1959).  This test does not pool: its SE is Welch's.
@@ -3861,14 +3943,14 @@ BEGIN
  TEXTOUT_P("z-test: σ₁, σ₂ taken as known. Welch's t-test estimates them: less",G1,12,173,1,cgry);
  TEXTOUT_P("  power when n is small.",G1,12,186,1,cgry);
  TEXTOUT_P(N80L + " = 40, 20: smallest n₁, n₂ with power ≥ 0.80",G1,12,199,1,cgrn);
- TEXTOUT_P("any key or tap = next page",G1,12,222,1,cfot);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
- pv_WaitAny();
+ IF pv_WaitAny()==4 THEN RETURN; END;
 
  // ---- page 5 (v2.5h): Levene's test and two real samples ----
  DIMGROB_P(G1,320,240,cwht);
  RECT_P(G1,2,2,317,24,cfrm,cfil);
- TEXTOUT_P("PowerViz help 7/7: Levene, data",G1,8,6,2,cfrm);
+ TEXTOUT_P("PowerViz help 7/9: Levene, data",G1,8,6,2,cfrm);
  // v2.5k: what the power page answers, and why it gives no Levene F
  TEXTOUT_P("MENU, Would Levene notice? (unequal σ test):",G1,12,30,1,cnul);
  TEXTOUT_P("  if σ₁ and σ₂ are as typed, how often would Levene's test detect",G1,12,43,1,cblk);
@@ -3882,7 +3964,67 @@ BEGIN
  TEXTOUT_P("  group 1 in D1, group 2 in D2 (Apps, Statistics 1Var, Num).",G1,12,150,1,cblk);
  TEXTOUT_P("The magenta arrow on the plot: the gap between the means; d is",G1,12,166,1,calt);
  TEXTOUT_P("  that gap in SD units.",G1,12,179,1,calt);
- TEXTOUT_P("any key or tap = back",G1,12,222,1,cfot);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
+ BLIT_P(G0,0,0,G1);
+ IF pv_WaitAny()==4 THEN RETURN; END;
+
+ // ---- pages 8 and 9 (beta ver03): the words, the limits, the sources ----
+ DIMGROB_P(G1,320,240,cwht);
+ RECT_P(G1,2,2,317,24,cfrm,cfil);
+ TEXTOUT_P("PowerViz help 8/9: Words",G1,8,6,2,cfrm);
+ TEXTOUT_P("H₀: no difference.  H₁: the difference you typed.",G1,12,30,1,cnul,304);
+ TEXTOUT_P("α: how often a study rejects H₀ when H₀ is true.",G1,12,43,1,ccrt,304);
+ TEXTOUT_P("β: how often a study misses the difference when H₁ is true.",G1,12,56,1,cgry,304);
+ TEXTOUT_P("Power = 1 − β: how often a study finds it. 0.80 is a usual goal.",G1,12,69,1,cgrn,304);
+ TEXTOUT_P(N80L+": the smallest n that gives a power of 0.80 or more.",G1,12,82,1,cgrn,304);
+ TEXTOUT_P("zcrit: reject H₀ when z is past this value (the dashed line).",G1,12,99,1,cblk,304);
+ TEXTOUT_P("1-sided looks for a difference in one direction, 2-sided in",G1,12,112,1,cblk,304);
+ TEXTOUT_P("  both, so 2-sided needs more people.",G1,12,125,1,cblk,304);
+ TEXTOUT_P("SE: how far a sample's mean typically is from the real one.",G1,12,138,1,cblk,304);
+ TEXTOUT_P("d: the gap between the means, counted in SDs. h: the same idea",G1,12,155,1,calt,304);
+ TEXTOUT_P("  for two proportions. 0.2 small, 0.5 medium, 0.8 large (Cohen).",G1,12,168,1,calt,304);
+ TEXTOUT_P("t(df): the t-value of a sample with exactly these numbers.",G1,12,185,1,cgry,304);
+ TEXTOUT_P("any key or tap = next page, Esc = leave",G1,12,222,1,cfot);
+ BLIT_P(G0,0,0,G1);
+ IF pv_WaitAny()==4 THEN RETURN; END;
+ DIMGROB_P(G1,320,240,cwht);
+ RECT_P(G1,2,2,317,24,cfrm,cfil);
+ TEXTOUT_P("PowerViz help 9/9: Limits, sources",G1,8,6,2,cfrm);
+ TEXTOUT_P("These are z-tests: σ is taken as known. A t-test must estimate",G1,12,30,1,cblk,304);
+ TEXTOUT_P("  it, so it has a little less power: with n = 30 and d = 0.33,",G1,12,43,1,cblk,304);
+ TEXTOUT_P("  0.555 and not 0.572, and it needs 58 people, not 56.",G1,12,56,1,cblk,304);
+ TEXTOUT_P("Proportions: 'rough' means fewer than 5 people expected on one",G1,12,69,1,ccrt,304);
+ TEXTOUT_P("  side. The normal curve fits badly there, and an exact test",G1,12,82,1,ccrt,304);
+ TEXTOUT_P("  can have much less power. For the same reason p stops at 0.02",G1,12,95,1,ccrt,304);
+ TEXTOUT_P("  and 0.98.",G1,12,108,1,ccrt,304);
+ TEXTOUT_P("n to 5,000, means to ±10,000, σ to 1,000, α 0.001 to 0.2: room",G1,12,121,1,cblk,304);
+ TEXTOUT_P("  for real studies, and the numbers still fit on the screen.",G1,12,134,1,cblk,304);
+ TEXTOUT_P("Sources: Cohen 1988 (d, h, power); Welch 1947; Levene 1960;",G1,12,151,1,cgry,304);
+ TEXTOUT_P("  Brown and Forsythe 1974; Delacre and others 2017. Data:",G1,12,164,1,cgry,304);
+ TEXTOUT_P("  Fienberg 1971, Beall 1942.",G1,12,177,1,cgry,304);
+ TEXTOUT_P("Written by Roger D. Metcalf with AI help (Claude).",G1,12,190,1,cgry,304);
+ TEXTOUT_P("any key or tap = back       PowerViz beta ver03, December 2026",G1,12,222,1,cfot);
+ BLIT_P(G0,0,0,G1);
+ pv_WaitAny();
+END;
+
+// ---------------- the opening page (beta ver03) ----------------
+LOCAL pv_Hello()
+BEGIN
+ DIMGROB_P(G1,320,240,cwht);
+ RECT_P(G1,2,2,317,24,cfrm,cfil);
+ TEXTOUT_P("PowerViz: How Many People Do You Need?",G1,8,6,2,cfrm);
+ TEXTOUT_P("A study can miss a difference that is really there, because it",G1,12,34,1,cblk,304);
+ TEXTOUT_P("has too few people. Power is how often it finds the difference.",G1,12,47,1,cblk,304);
+ TEXTOUT_P("Two curves show it: the blue one is where the result falls if",G1,12,64,1,cnul,304);
+ TEXTOUT_P("there is no difference, the magenta one if there is. Green is",G1,12,77,1,cnul,304);
+ TEXTOUT_P("the part of the magenta curve where the study finds it.",G1,12,90,1,cnul,304);
+ TEXTOUT_P("More people make the curves narrower, and the power larger.",G1,12,107,1,cblk,304);
+ TEXTOUT_P("A teaching aid, not for clinical or legal use.",G1,12,124,1,cgry,304);
+ TEXTOUT_P("What to do: press any key, pick One-Sample Mean, press OK.",G1,12,141,1,ccrt,304);
+ TEXTOUT_P("Then press the up arrow until POWER is 0.80 or more.",G1,12,154,1,ccrt,304);
+ TEXTOUT_P("Menu (or Enter) has everything else, also Help and Quit.",G1,12,167,1,ccrt,304);
+ TEXTOUT_P("any key or tap = start      PowerViz beta ver03, December 2026",G1,12,222,1,cfot);
  BLIT_P(G0,0,0,G1);
  pv_WaitAny();
 END;
@@ -3906,7 +4048,8 @@ BEGIN
    "Two samples: data",
    "Change test",
    "Help",
-   "Return to plot"});
+   "Return to plot",
+   "Quit"});
  IF msel==1 THEN pv_EditForm(); END;
  IF msel==2 THEN pv_Tails(); END;
  IF msel==3 THEN pv_AChoose(); END;
@@ -3923,6 +4066,7 @@ BEGIN
   IF pv_SelTest()>0 THEN pv_EditForm(); END;
  END;
  IF msel==10 THEN pv_ShowHelp(); END;
+ RETURN IFTE(msel==12,1,0);
 END;
 
 // ---------------- effect / n stepping ----------------
@@ -3983,13 +4127,14 @@ END;
 // form's OK is where Menu is: a finger still on it read as a tap there.
 LOCAL pv_Soft(sl)
 BEGIN
+ LOCAL slQ:=0;                    // beta ver03: 1 = Quit was picked
  IF sl==1 THEN pv_EditForm(); pv_Drain(); pv_TDrain(); WFIT:=1; END;   // Edit
  IF sl==2 THEN pv_Tails(); END;                            // Tails
  IF sl==3 THEN pv_AStep(-1); END;                          // α−
  IF sl==4 THEN pv_AStep(1); END;                           // α+
  IF sl==5 THEN pv_Setup(); pv_PowNView(); END;             // Pow-n
- IF sl==6 THEN pv_MainMenu(); pv_Drain(); pv_TDrain(); WFIT:=1; END;    // Menu
- RETURN 1;
+ IF sl==6 THEN slQ:=pv_MainMenu(); pv_Drain(); pv_TDrain(); WFIT:=1; END;    // Menu
+ RETURN 1+slQ;
 END;
 
 // ---------------- one touch on the main view (v2.4) ----------------
@@ -4118,7 +4263,7 @@ BEGIN
      na:=NORMALD_CDF(M0v,SE0,vx);           // lower tail
     END;
     // 2-sided: the dragged side holds half of alpha (the other mirrors)
-    na:=MIN(0.5,MAX(0.001,na*TL));
+    na:=MIN(0.2,MAX(0.001,na*TL));           // beta ver03: 0.2, as the forms and the ladder
     IF ABS(na-AL)>0.0000001 THEN AL:=na; nw:=1; END;
     HNT:=pv_ADrag(); HNC:=ccrt;
    END;
@@ -4129,7 +4274,7 @@ BEGIN
     WHILE ns<nt DO pv_StepN(1); ns:=ns+1; END;
     WHILE ns>nt DO pv_StepN(-1); ns:=ns-1; END;
     IF NN<>nw0 THEN nw:=1; END;
-    HNT:="n = "+pv_Cm(STRING(NN,1,0))+" per group: drag up = larger n"; HNC:=cnul;
+    HNT:="n = "+pv_Cm(STRING(NN,1,0))+IFTE(TT==2 OR TT==4," per group","")+": drag up = larger n"; HNC:=cnul;
     IF TT==5 THEN HNT:="n = "+pv_Cm(pv_NStr(NN))+": drag up = larger n₁ (n₂ follows)"; END;   // v2.5g
    END;
    // -- sideways from nearer H0: H0 does not move; say so once --
@@ -4137,7 +4282,7 @@ BEGIN
     HNT:="H₀ is the null: it stays put. Drag H₁ instead"; HNC:=cnul;
     nw:=1; hz:=1;
    END;
-   IF nw==1 THEN pv_Setup(); pv_Draw(); END;   // from the caches
+   IF nw==1 THEN DRF:=1; pv_Setup(); pv_Draw(); DRF:=0; END;   // from the caches, a quick frame
   END;
  UNTIL gone==1;
  pv_TDrain();                               // capped: never more than 1 s
@@ -4157,6 +4302,7 @@ BEGIN
 
  pv_Init();                                          // palette constants (v2.3)
 
+ pv_Hello();
  IF pv_SelTest()==0 THEN
   RETURN "Cancelled";
  END;
@@ -4195,15 +4341,16 @@ BEGIN
 
    IF kk==50 THEN pv_AStep(1);  rd:=1; END;       // + : alpha ladder up
    IF kk==45 THEN pv_AStep(-1); rd:=1; END;       // - : alpha ladder down
-   IF kk==42 THEN WFIT:=1; rd:=1; END;            // 0 : re-fit window
+   IF kk==47 THEN WFIT:=1; rd:=1; END;            // 0 : re-fit window (42 is the 1 key)
    IF kk==30 THEN                                  // Enter -> menu
-    pv_MainMenu();
+    rd:=1+pv_MainMenu();                           // 2: Quit
     pv_Drain();                                    // its Enter is spent
     pv_TDrain();                                   // v2.5i: and a finger on an item
-    WFIT:=1; rd:=1;
+    WFIT:=1;
    END;
   END;
 
+  IF rd==2 THEN rd:=0; kk:=4; END;                 // Quit, from the menu
   IF rd THEN
    pv_Setup();
    pv_Draw();
