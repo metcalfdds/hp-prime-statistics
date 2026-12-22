@@ -1,11 +1,11 @@
-"""test_Blackjack.py: Blackjack beta ver03 against points 1 to 3 of verify/standard/README.md.
+"""test_Blackjack.py: Blackjack beta ver04 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: an exact solver with fractions, written new for this test (not extras/games/build/blackjack_model.py); it finds the best play
 and the exact probability of each net for an endless shoe, a dealer who stands on every 17, blackjack 3 to 2, double on two cards, no split."""
 from kit_lab import *
 from fractions import Fraction as Q
 from functools import lru_cache
 import statistics as ST, random, re
-L = Lab('extras/games/Blackjack_beta_ver03.txt', 'BLACKJACK', quiet=('bqManyRun',))
+L = Lab('extras/games/Blackjack_beta_ver04.txt', 'BLACKJACK', quiet=('bqManyRun',))
 # ---- the solver ----
 PR = {c: Q(1, 13) for c in range(1, 10)}; PR[10] = Q(4, 13)
 def val(h, a): return (h + 10, 1) if a and h + 10 <= 21 else (h, 0)          # h: aces as 1; a: an ace is in it
@@ -135,7 +135,7 @@ C.ok('the same seed twice: the same cards; seeds 1, 9,999 too; seed 0: new cards
 # ---- many players ----
 MANY = [K(30), S(4)]; OUT = [K(4), K(4)]
 refusals(L, 'Many players', MANY + [S(2), P(1)], [20, 10], {0: ([19, 501, 0, -20, 20.5, 1000000], ('from 20 to 500', 'whole')), 1: ([9, 201, 0, -10, 10.5, 1000000], ('from 10 to 200', 'whole'))}, '', lambda r: (r.G['BQMP'], r.G['BQMH'], r.G['BQMS']), OUT)
-r = L.run(MANY + [S(2), P(1), F(500, 41)] + OUT); C.ok('500 players of 41 hands (20,500): refused with the limit and its reason', '20,000 or fewer, to keep the wait short' in r.msgs[0] and r.G['BQMP'] == 200)
+r = L.run(MANY + [S(2), P(1), F(500, 41)] + OUT); C.ok('500 players of 41 hands (20,500): refused with the limit and its reason', '20,000 or fewer, to keep the wait short' in r.msgs[0] and r.G['BQMP'] == 100)
 def many(i, n, h, seed):
     r = L.run(MANY + [S(2), P(i), F(n, h)] + OUT, seed=seed); return r
 keep = []; L.wrap('bqManyDraw', lambda f, *a: (keep.append(list(L.p.G['BQMD'])), f(*a))[1])

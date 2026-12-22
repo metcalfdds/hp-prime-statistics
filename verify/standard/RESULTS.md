@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**90 of 91 programs have passed all four points.**
+**91 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -13,11 +13,11 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | AgreeLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | AnovaLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | BayesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| BayesTree | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| BayesTree | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | BiNorm3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BurrLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| CentralLimit | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | CheckLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ChiTable | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | CICatcher | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -27,12 +27,12 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DataLoad | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | DescribeLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | DesignChooser | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| DiceLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| DNAMixLR | beta ver06 | pass | fail | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| DiceLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| DNAMixLR | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | DrugSampLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | EpiStats | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | ErrorRate | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| FDAES | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| FDAES | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | FinanceLab | beta ver13 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver12: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | FishLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -53,7 +53,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | OCLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | PowerViz | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ProfileLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| RankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| RankLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | RateLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RegressLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | ResampLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -62,17 +62,17 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | RTMLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SampDist | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| ScatterLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | SeriesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | StatDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 4 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | StudRange | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | SurvLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | TDist3D | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TestChooser | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
+| TestChooser | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
 | TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TrendTest | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TTestLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| TTestLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | TTestLabG | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 
 - **AgreeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bland and Altman (1999) was not opened again: the credit rests on the program's own notes and on the two formulas worked out side by side. The other papers were not opened again either.
@@ -93,7 +93,6 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **DescribeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. How long the ogive takes was worked out from the number of steps, not measured. Urroz (2000), Sturges (1926) and Sheppard (1898) were not opened again.
 - **DesignChooser, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bachman and Schutt (2024) and Campbell and Stanley (1963) were not opened again.
 - **DiceLab, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
-- **DNAMixLR, open:** When both of the suspect's alleles are in the mixture and only the number of contributors is wrong, the program still says "Excluded" and "not rescued without a dropout model". That is not true for this case: with one more unknown contributor the same data give an LR of 2.879.
 - **DNAMixLR, not covered:** Everything ran in a runner on a PC, not on the Virtual Calculator, a G1 or a G2. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The formula view made by the calculator's algebra system was not run.
 - **DrugSampLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The ENFSI guideline was not opened again for this round; its printed numbers are as an earlier version recorded them.
 - **EpiStats, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The lines with exact fractions from the calculator's algebra system were not run, and tables with a total above 2,000 have no Fisher test.
@@ -209,7 +208,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| Blackjack | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
+| Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
 | Keno | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
 | Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 
@@ -284,21 +283,6 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 ## Choices that wait for Roger
 
-- **BayesTree:** A PPV or NPV a little below 1 is printed as 1.000 (0.99989, for example). Reason on record: Three decimals everywhere. Suggested: > 0.999.
-- **BenfordLab:** No words for the MAD below 1,000 values (3,000 for two digits). Reason on record: A small set has a large MAD even when it follows the law; the limits come from made-up sets, not from Nigrini. Suggested: keep, or give a source.
-- **CentralLimit:** The usual run is 200 samples, drawn one by one at first. Reason on record: Seeing the first means land one by one is what teaches; it takes about 73 seconds on a G1. Suggested: Fewer redraws would take about 15 seconds.
-- **DNAMixLR:** The word "Excluded" for every LR of 0, also when only the number of contributors does not fit. Reason on record: An LR of 0 means that the data are impossible under Hp, and the locus page gives the reason; left as it is in an earlier review. Suggested: LR = 0 with this number of contributors: try one more unknown. Keep "Excluded" for an allele outside the mixture.
-- **DiceLab:** A roll costs 1 point and a call is worth 50. Reason on record: So that the student weighs evidence against its cost; but at 1 time in 4 or 5 the best play is then to guess at once. Suggested: A roll could cost 1 point for every 10, so that gathering evidence pays.
-- **FDAES:** The SD is multiplied by 1.25, also when only one method is used. Reason on record: A cautious allowance of the program's own, because methods are not independent. It can change the answer: 96.0% "probably 18 or over" on one method's own page becomes 92.0% "uncertain". Suggested: keep, or use it only from two methods up.
-- **FDAES:** The titles "Bayesian posterior" and "95% CI", though no prior age is used. Reason on record: With no prior the result is a weighted mean of the methods. Suggested: Pooled estimate, and 95% interval.
-- **FDAES:** No warning when the pooled methods disagree widely (11.7 and 100.5 years are pooled to 14.4 years). Reason on record: The program does not test agreement. Suggested: A warning on the page when the 95% intervals do not overlap.
-- **RankLab:** The "3 criteria" preset takes the 43 judges as independent blocks, though the same pool of lawyers rated them. Reason on record: the honest design beside the halo preset; how far the lawyers overlap was not looked up. Suggested: Add: The same lawyers may have rated several judges, so p is rough.
-- **ScatterLab:** Esc while adding points ends the program and drops them. Reason on record: said on the screen. Suggested: ask once before leaving when the points are the student's own.
-- **StudRange:** The slower engine's critical values for more than 10 means can be off, by up to 8% below alpha 0.005. Reason on record: A finer grid would take about four times as long. Suggested: A finer grid above 10 means, if the wait is acceptable.
-- **StudRange:** One page names Harter 1959, another Harter 1960. Reason on record: Left as it was by an earlier decision. Suggested: One year on both.
-- **TTestLab:** A df that the printed table lacks takes the closest row. Reason on record: the lecture's rule; when the closest row is the larger df, the table's t crit is a little too small, so the next smaller row would be the safer rule. Suggested: keep, or: a df the table lacks takes the next smaller row, the safer one.
-- **TestChooser:** Quiz case 7 (blood alcohol of stopped drivers) accepts only the t-test. Reason on record: Such values have many zeros and a long tail, so a rank test could fairly be accepted too. Suggested: Accept Mann-Whitney as a second answer, as in case 1.
-- **Blackjack:** Many players: 200 players of 50 hands at first. Reason on record: A smooth histogram; about 16 seconds on a G1. Suggested: 100 players, as in Keno, would halve the wait.
 
 ## Faults found and mended
 
@@ -391,6 +375,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DNAMixLR | The probabilities shown did not give the LR shown: 1/0.018 is 55.6, but the page said 56.793 | They were rounded to three decimals; they now have the digits the sum needs | 2026-12-22 |
 | DNAMixLR | A frequency of 0.1081 stood as 0.108 in the formula, and an allele named 14.35 as 14.3 or 14.4 | Fixed numbers of decimals | 2026-12-22 |
 | DNAMixLR | On a freshly started calculator the page "Plot: LR against θ" never came: "Working out the curves ..." stayed on the screen | The hidden picture that the page is drawn in has no size until a program gives it one; the runner on the PC did not know that | 2026-12-22 |
+| DNAMixLR | When only the number of contributors did not fit, the program said "Excluded" and "not rescued without a dropout model", though one more unknown contributor gives an LR of 2.879 for the same data | Every LR of 0 was treated as an exclusion | 2026-12-22 |
 | DataLoad | A list's description was cut, so "= 100" could read "= 10" | Text was cut after 14 characters, whatever stood there | 2026-12-22 |
 | DataLoad | A list of one value showed an SD of 0 | The SD of one value does not exist; 0 was used as a stand-in | 2026-12-22 |
 | DataLoad | Values that lie close together all read alike: 1000.001 and 1000.009 both read 1,000, and so did every mark of the axis | Numbers of 1,000 or more kept one decimal only | 2026-12-22 |

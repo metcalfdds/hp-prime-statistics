@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// SCATTERLAB - beta ver04
+// SCATTERLAB - beta ver05
 // A scatterplot you build with your finger: the least-squares
 // line, r, r-squared and the residuals follow every point
 // ============================================================
@@ -30,6 +30,11 @@
 //
 // Run ScatterLab() from the Program Catalog.
 //
+// beta ver05 (22 Dec 2026): Round 123: ESC ASKS BEFORE IT DROPS YOUR POINTS.  Roger, 22 Dec 2026, of the eleven changes
+//   that the testing had brought up: "Make all 11".  Esc while adding points ended the program and lost the points.
+//   When the points are the student's own (tapped or typed, or a data set that was changed) and were not saved to C1
+//   and C2 as they stand, Esc now asks first: stay, or quit and lose them.  Esc or Cancel in that menu stays.  With no
+//   points, an unchanged data set or saved points, Esc quits as before, and so does Quit in the menu.
 // beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  C1 or C2 with
 //   something in it that is not a number stopped the program, and lists of different lengths lost their tail
 //   without a word; both are said now.  With values of 0.0001 the page said "SSE = 0.00"; numbers below 0.001
@@ -334,7 +339,8 @@
 //                (Guess: left/right pick a handle, up/down move it)
 //   0            fit the window to the data
 //   Enter        the menu (Guess: reveal / hide the LS line)
-//   Esc          leave Del or Guess; in Add mode, quit
+//   Esc          leave Del or Guess; in Add mode, quit (it asks first
+//                when your own points would be lost)
 //   any key      ends a drag (a safety valve for a stuck touch)
 //
 // THE ARITHMETIC (slFit; two passes over the points, O(n))
@@ -430,6 +436,7 @@ LOCAL slGA, slGB, slGSSE;
 
 // ---- modes and messages ----
 LOCAL slMode, slRes, slLbl, slLblC, slTX, slTY;
+LOCAL slSvX, slSvY;                               // beta ver05: the points as last saved to C1 and C2
 LOCAL slMsg1, slMsg2, slMc1, slMc2;
 //  slMode 1 Add, 2 Del, 3 Guess;  slRes 1 = residuals shown
 //  slLbl / slLblC the data label at the top and its colour
@@ -1938,6 +1945,7 @@ BEGIN
     scOK := 0;
   END;
   IF scOK == 1 THEN
+    slSvX := scA; slSvY := scB;                  // beta ver05
     MSGBOX("Saved " + slCm(STRING(slN, 2, 0)) + " points: x C1, y C2." + CHAR(10) + "Open Statistics 2Var yourself" + CHAR(10) + "(Apps key): Symb picks the fit," + CHAR(10) + "Plot draws it, Stats shows r.");
   ELSE
     MSGBOX("Could not write C1 and C2." + CHAR(10) + "Open the Statistics 2Var app" + CHAR(10) + "once (Apps), then save again.");
@@ -2545,11 +2553,11 @@ BEGIN
     slHT("Del: tap a point.  Resid: residuals.", 64, #000000h);
     slHT("Guess: your line.  Any key ends a drag.", 76, #000000h);
     slHT("+/- pick a point, arrows move it one tick,", 91, slFOOT);
-    slHT("0 = fit window, Ent = menu, Esc = quit.", 103, slFOOT);
-    slHT("Data > Save puts x in C1 and y in C2.  Then", 118, slGRN);
-    slHT("open Statistics 2Var yourself (Apps key).", 130, slGRN);
-    slHT("Loading needs C1 and C2 to exist: they appear", 142, slGRN);
-    slHT("once Statistics 2Var has been opened.", 154, slGRN);
+    slHT("0 = fit window, Ent = menu, Esc = quit (it asks before it", 103, slFOOT);
+    slHT("drops points of yours that are not saved).", 115, slFOOT);
+    slHT("Data > Save puts x in C1 and y in C2.  Then open", 130, slGRN);
+    slHT("Statistics 2Var yourself (Apps key).  Loading needs C1", 142, slGRN);
+    slHT("and C2, which exist once 2Var has been opened.", 154, slGRN);
     slHT("Home after Quit: SL_N, SL_B0, SL_B1, SL_R,", 169, slGRAY);
     slHT("SL_R2, SL_SSE, SL_SEB, SL_T, SL_P (kept up to date).", 182, slGRAY);
     slHT("Tap the equation: least squares as calculus.", 198, slMAG);
@@ -2768,12 +2776,41 @@ BEGIN
   RETURN IFTE(slBand == 1, 1, 2);
 END;
 
+// beta ver05: 1 when leaving would lose points that are the student's own
+// (tapped, typed or changed) and are not in C1 and C2 as they stand.
+slOwn()
+BEGIN
+  LOCAL owI;
+  IF slN == 0 THEN RETURN 0; END;
+  IF slLbl <> "Your points" AND INSTRING(slLbl, ", changed") == 0 THEN RETURN 0; END;
+  IF SIZE(slSvX) <> slN THEN RETURN 1; END;
+  FOR owI FROM 1 TO slN DO
+    IF slX(owI) <> slSvX(owI) OR slY(owI) <> slSvY(owI) THEN RETURN 1; END;
+  END;
+  RETURN 0;
+END;
+
+// beta ver05: Esc in Add.  Returns 0 to quit, 1 to stay.
+slLeave()
+BEGIN
+  LOCAL lvC;
+  IF slOwn() == 0 THEN RETURN 0; END;
+  lvC := 0;                                      // Cancel stays
+  CHOOSE(lvC, "Quit ScatterLab?", {
+    "Stay: keep my " + IFTE(slN == 1, "point", slCm(STRING(slN, 2, 0)) + " points"),
+    "Quit: lose " + IFTE(slN == 1, "it", "them")});
+  IF lvC == 2 THEN RETURN 0; END;
+  slMsg1 := "Data > Save keeps your points in C1 and C2.";
+  slMc1 := slGRN;
+  RETURN 1;
+END;
+
 // A key.  Returns 0 to quit, 1 to go on.
 slKey(kyK)
 BEGIN
   IF kyK == 4 THEN                               // Esc
     IF slMode <> 1 THEN slMode := 1; RETURN 1; END;
-    RETURN 0;
+    RETURN slLeave();
   END;
   IF kyK == 30 THEN                              // Enter
     IF slMode == 3 THEN slShow := 1 - slShow; RETURN 1; END;
@@ -2837,6 +2874,7 @@ BEGIN
   slTX := -1; slTY := -1;
   slMsg1 := ""; slMsg2 := ""; slMc1 := #000000h; slMc2 := slFOOT;
   slLbl := "Your points"; slLblC := slGRAY;
+  slSvX := {}; slSvY := {};
   // beta 2: least squares as calculus (nothing asked of the CAS yet)
   slCasOK := 0; slCasMx := 4000; slCxK := ""; slCxSt := 0; slCxNt := "";
   slCxE := ""; slCxA := ""; slCxB := ""; slCxSa := ""; slCxSb := "";
