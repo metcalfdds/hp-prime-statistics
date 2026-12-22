@@ -2,7 +2,7 @@
 
 The tests against the four-point standard (`../standard/README.md`) brought up eleven choices that were not faults of arithmetic but decisions for Roger. He was asked about them on 22 December 2026 and answered "Make all 11". They are in ten programs. **With them all 91 programs pass the four points, in simulation.** `../standard/RESULTS.md` has the table.
 
-**Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `calculator_check.md` has the steps. `fix_*.py` build the new versions from the old ones with counted replacements; they use `pk.py`.
+**Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `calculator_check.md` has the steps, and `all_versions_to_check.md` lists every one of the 91 versions that still needs that check, with the file that has its steps. `fix_*.py` build the new versions from the old ones with counted replacements; they use `pk.py`.
 
 | Program | What changed | How it is now |
 |---|---|---|

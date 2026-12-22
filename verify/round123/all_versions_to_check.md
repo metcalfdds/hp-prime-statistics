@@ -1,0 +1,178 @@
+# Every version that still needs the Virtual Calculator (22 December 2026)
+
+All 91 current versions pass the four-point standard in simulation, and none of them has been on the Virtual Calculator. For each: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
+
+**Do these first:** FDAES beta ver04 and DNAMixLR beta ver07 (round 123) and GlassLab beta ver04 (round 112). They are to stay out of class until this check is done.
+
+## `verify/round123/calculator_check.md` (10 programs)
+
+The steps of `verify/round107/calculator_check.md` for these ten still hold too, except where a step here says otherwise.
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/DNAMixLR_beta_ver07.txt` | beta ver07 | beta ver05: 5 of 6 steps as expected, 22 Dec 2026 |
+| `programs/FDAES_beta_ver04.txt` | beta ver04 | beta ver02: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/BayesTree_beta_ver06.txt` | beta ver06 | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
+| `extras/games/Blackjack_beta_ver04.txt` | beta ver04 | beta ver02: 3 of 3 steps as expected, 22 Dec 2026 |
+| `programs/CentralLimit_beta_ver08.txt` | beta ver08 | beta ver06: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/DiceLab_beta_ver06.txt` | beta ver06 | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/RankLab_beta_ver05.txt` | beta ver05 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
+| `programs/ScatterLab_beta_ver05.txt` | beta ver05 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/TestChooser_beta_ver05.txt` | beta ver05 | beta ver03: 3 of 3 steps as expected, 22 Dec 2026 |
+| `programs/TTestLab_beta_ver05.txt` | beta ver05 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+
+## `verify/round107/calculator_check.md` (21 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/AnovaLab_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/BenfordLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
+| `programs/BurrLab_beta_ver05.txt` | beta ver05 | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/DataLoad_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/EpiStats_beta_ver05.txt` | beta ver05 | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/FinanceLab_beta_ver13.txt` | beta ver13 | beta ver12: 5 of 6 steps as expected, 22 Dec 2026 |
+| `programs/FitCheck_beta_ver06.txt` | beta ver06 | beta ver05: 5 of 5 steps as expected, 22 Dec 2026 |
+| `math-theory-claude/GoldbachLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
+| `extras/games/Keno_beta_ver03.txt` | beta ver03 | beta ver02: 3 of 3 steps as expected, 22 Dec 2026 |
+| `programs/Norm3_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+| `math-theory-claude/PerfectNumberLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
+| `math-theory-claude/PrimeRaceLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
+| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
+| `programs/RegressLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
+| `programs/ResampLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
+| `extras/games/Roulette_beta_ver03.txt` | beta ver03 | beta ver02: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/StatDist_beta_ver03.txt` | beta ver03 | beta ver02: 4 of 6 steps as expected, 22 Dec 2026 |
+| `programs/StudRange_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
+| `programs/TankLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
+| `programs/TTestLabG_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+| `math-theory-claude/TwinPrimeLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
+
+## `verify/round109/calculator_check.md` (7 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `math-theory-claude/CollatzLab_Claude.txt` | 1.01 | none |
+| `math-theory-claude/EuclidLab_Claude.txt` | 1.02 | none |
+| `math-theory-claude/FirstDigitLab_Claude.txt` | 1.03 | none |
+| `math-theory-claude/LogicLab_Claude.txt` | 1.03 | none |
+| `math-theory-claude/PiDigitsLab_Claude.txt` | 1.02 | none |
+| `math-theory-claude/PvsNPLab_Claude.txt` | 1.01 | none |
+| `math-theory-claude/RiemannLab_Claude.txt` | 1.01 | none |
+
+## `verify/round110/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/ChiTable_beta_ver03.txt` | beta ver03 | none |
+| `programs/NormExplorer_beta_ver02.txt` | beta ver02 | none |
+| `programs/PowerViz_beta_ver03.txt` | beta ver03 | none |
+| `programs/SampDist_beta_ver02.txt` | beta ver02 | none |
+
+## `verify/round111/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/DrugSampLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/RiskLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/SurvLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/TDist3D_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round112/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/GlassLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/BayesLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/BiNorm3D_beta_ver04.txt` | beta ver04 | none |
+| `programs/ErrorRate_beta_ver04.txt` | beta ver04 | none |
+
+## `verify/round113/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/DescribeLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/GaltonBoard_beta_ver03.txt` | beta ver03 | none |
+| `programs/LRLab_beta_ver05.txt` | beta ver05 | none |
+| `programs/TrendTest_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round114/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/AgreeLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/LineupLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/ProfileLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/SampleLab_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round115/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/CheckLab_beta_ver02.txt` | beta ver02 | none |
+| `programs/CICatcher_beta_ver03.txt` | beta ver03 | none |
+| `programs/MetaLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/OCLab_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round116/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/CoinLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/IDLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/MeasureLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/NetworkLab_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round117/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/ConfoundLab_beta_ver03.txt` | beta ver03 | none |
+| `extras/showcase/FieldLab_beta_ver02.txt` | beta ver02 | none |
+| `extras/sudoku/Sudoku_beta_ver02.txt` | beta ver02 | none |
+| `programs/TippettLab_beta_ver05.txt` | beta ver05 | none |
+
+## `verify/round118/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/CorrLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/FishLab_beta_ver05.txt` | beta ver05 | none |
+| `extras/showcase/MandelLab_beta_ver02.txt` | beta ver02 | none |
+| `programs/NetLab_beta_ver04.txt` | beta ver04 | none |
+
+## `verify/round119/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/GraphLab_beta_ver02.txt` | beta ver02 | none |
+| `programs/HotSpotLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/MontyLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/RRLab_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round120/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `programs/DesignChooser_beta_ver03.txt` | beta ver03 | none |
+| `extras/showcase/LorenzLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/RTMLab_beta_ver03.txt` | beta ver03 | none |
+| `extras/showcase/TrussLab_beta_ver02.txt` | beta ver02 | none |
+
+## `verify/round121/calculator_check.md` (4 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `extras/showcase/ChaosLab_beta_ver04.txt` | beta ver04 | none |
+| `programs/RateLab_beta_ver03.txt` | beta ver03 | none |
+| `programs/SeriesLab_beta_ver03.txt` | beta ver03 | none |
+| `extras/showcase/SpatterLab_beta_ver03.txt` | beta ver03 | none |
+
+## `verify/round122/calculator_check.md` (5 programs)
+
+| Program file | Version | An earlier version on the Virtual Calculator |
+|---|---|---|
+| `cipherlab/CipherLab1_Claude.txt` | 1.04 | none |
+| `cipherlab/CipherLab2_Claude.txt` | 1.06 | none |
+| `cipherlab/CipherLab3_Claude.txt` | 1.03 | none |
+| `cipherlab/CipherLab4_Claude.txt` | 1.04 | none |
+| `cipherlab/CipherLab5_Claude.txt` | 1.03 | none |
