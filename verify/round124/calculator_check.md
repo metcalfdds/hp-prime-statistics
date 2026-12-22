@@ -63,7 +63,8 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 1. Quiz, case 1 (sentence lengths of three judges): answer Kruskal-Wallis. The green line says "Accepted too: skewed measurements may go to ranks.", and it stays. A key opens the details. (The list of round 107 named Mann-Whitney here; that was a mistake in the list.)
 2. Quiz, the next right answer: Back goes to the menu.
-3. Guide: follow a path: the orange frame stands clear of the text in each box with two lines.
+3. The pages of the paired t-test and of the one-sample t-test: the last line, "Signed ranks?  Check symmetry ...", is whole.
+4. Guide: follow a path: the orange frame stands clear of the text in each box with two lines.
 
 ## Steps of older lists that were wrong
 

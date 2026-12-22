@@ -33,7 +33,8 @@ Each point has its own check in `../standard/tests/`, so it cannot come back unn
 | DiceLab | A call without a roll | After Fair or Loaded without any roll the page still said "No rolls yet. Tap Roll or Roll 10.", though the case was decided and those keys were gone. It now says "You made this call without a roll." |
 | TestChooser | The reason stays | In the quiz the reason for a right answer stood for 0.6 seconds. It now stays until a key or a tap: "Right!  Any key or tap = its details, Back = menu". |
 | TestChooser | The orange frame | of the chosen path in the Guide no longer touches the first line of text. |
+| TestChooser | Signed ranks need symmetry | The pages of the paired and the one-sample t-test sent skewed data to the Wilcoxon signed-rank test. That test assumes symmetry, as its own page says. The two pages now say: "Signed ranks?  Check symmetry of the diffs." and "Signed ranks?  Check symmetry first." ChatGPT pointed this out in its review of the book. |
 
 `fix_*.py` build the new versions from the old ones with counted replacements; they use `pk.py`.
 
-`python3 verify/standard/run_all.py` on 22 December 2026, after all repairs: 120 tests, 9,807 checks passed, 0 failed. Random key presses, taps and entries, 4,812 on each of the seven programs, gave no error. `tools/current_check_v3.py` was not run, because the kit that it needs was not there.
+`python3 verify/standard/run_all.py` on 22 December 2026, after all repairs: 120 tests, 9,809 checks passed, 0 failed. Random key presses, taps and entries, 4,812 on each of the seven programs, gave no error. `tools/current_check_v3.py` was not run, because the kit that it needs was not there.

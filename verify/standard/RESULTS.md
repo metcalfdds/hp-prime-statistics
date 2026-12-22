@@ -647,6 +647,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TestChooser | One column of the table read "Cox regress." for four other tests | The table's list had no words for those four, and its last entry was used for anything not listed | 2026-12-22 |
 | TestChooser | In three quiz cases a second right answer was praised with the reason for the first one, for example "interval" beside a rank test | The page had one reason for each case, whatever was answered | 2026-12-22 |
 | TestChooser | The quiz did not say that some cases accept two tests, or where its marks come from (wording) | The choices were known only to the program | 2026-12-22 |
+| TestChooser | The pages of the paired and the one-sample t-test sent skewed data to the signed-rank test, which needs symmetry | The last line of the page was written without the assumption that the other page names; found by ChatGPT | 2026-12-22 |
 | TippettLab | The form refused the lower end of the chart that it printed itself | The end was compared with ten digits and printed with four | 2026-12-22 |
 | TippettLab | Nothing told the student that the program was working, for up to half a minute | No routine drew a message | 2026-12-22 |
 | TippettLab | A note spoke of curves while the bars were on the screen | The note was chosen by the style only | 2026-12-22 |
