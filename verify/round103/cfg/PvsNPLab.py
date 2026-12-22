@@ -1,7 +1,8 @@
 from common import hp_steps, POST
 file = 'math-theory-claude/PvsNPLab_Claude_web.html'
 c = dict(
- pre=[('\n<nav class="nav scroll" aria-label="Sections"><a href="#puzzle">The Puzzle</a><a href="#watch">Watch the Search</a><a href="#grow">How Fast It Grows</a><a href="#tsp">Traveling Salesperson</a><a href="#about">About P vs NP</a></nav>\n', '', 1),
+ pre=[('h1{font-size:clamp(34px,5vw,52px);font-weight:800}', 'h1{font-size:min(clamp(34px,5vw,52px),calc((100vw - 2*max(5vw,16px))/9.63));font-weight:800;overflow-wrap:break-word}', 1),
+      ('\n<nav class="nav scroll" aria-label="Sections"><a href="#puzzle">The Puzzle</a><a href="#watch">Watch the Search</a><a href="#grow">How Fast It Grows</a><a href="#tsp">Traveling Salesperson</a><a href="#about">About P vs NP</a></nav>\n', '', 1),
       ('  <div class="refs">\n   <p>Cook', '  <div class="panel"><h3>References</h3><div class="refs">\n   <p>Cook', 1),
       ('\n  </div>\n </div>\n</section>\n\n<footer', '\n  </div></div>\n </div>\n</section>\n\n<footer', 1)],
  h1='PvsNPLab_Claude: Checking Is Fast, Finding Is Slow',

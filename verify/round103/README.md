@@ -24,3 +24,10 @@ copy) with `engine.py` and the settings in `cfg/NAME.py`. It stops unless the
 headings come in the order above, no id is lost or doubled, every `$('id')` of
 the script still has its element, and every `#link` has its target. The
 programs, their notes and the zips did not change.
+
+Built on main after #122, so the pages keep round 102's colours, contrast and phone fixes. The new titles of
+LogicLab, PvsNPLab and the five CipherLab pages start with the Lab's name and a colon, a long word that cannot
+break, so they take round 102's phone rule for the title (`verify/round102/phone_fix.py`): the font shrinks to fit
+the window, and `overflow-wrap: break-word` catches the rest. Their K (title width per pixel of font size) was not
+measured in a browser here: 10.56 for "CipherLabN_Claude:" and 9.63 for "PvsNPLab_Claude:" were set from the
+measured names of the same length, with room to spare, and LogicLab's 8.60 became 8.90 for its colon.

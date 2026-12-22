@@ -1,7 +1,8 @@
 from common import hp_steps
 file = 'math-theory-claude/LogicLab_Claude_web.html'
 c = dict(
- pre=[('<a href="#about">About</a>', '<a href="#about">Background</a>', 1)],
+ pre=[('h1{font-size:min(clamp(34px,5vw,52px),calc((100vw - 2*max(5vw,16px))/8.60));font-weight:800;overflow-wrap:break-word}', 'h1{font-size:min(clamp(34px,5vw,52px),calc((100vw - 2*max(5vw,16px))/8.90));font-weight:800;overflow-wrap:break-word}', 1),
+      ('<a href="#about">About</a>', '<a href="#about">Background</a>', 1)],
  h1='LogicLab_Claude: Truth Tables and Venn Diagrams',
  split='<div class="lab">',
  guide=[

@@ -1,7 +1,8 @@
 from common import hp_cipher
 file = 'cipherlab/CipherLab1_Claude_web.html'
 c = dict(
- pre=[('<a href="#about">About</a>', '<a href="#about">Background</a>', 1)],
+ pre=[('h1{font-size:clamp(34px,5vw,52px);font-weight:800}', 'h1{font-size:min(clamp(34px,5vw,52px),calc((100vw - 2*max(5vw,16px))/10.56));font-weight:800;overflow-wrap:break-word}', 1),
+      ('<a href="#about">About</a>', '<a href="#about">Background</a>', 1)],
  h1='CipherLab1_Claude: Old Codes',
  split='<div class="lab">',
  guide=[
