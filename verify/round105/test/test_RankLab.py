@@ -2,7 +2,7 @@
 import re
 from sess5 import *
 from itertools import permutations
-V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver04.txt')
+V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver05.txt')
 class S(S):
     "the keys that the ranking reads for Esc do not take the events of the session; late = an Enter left over when a message closes"
     late = False; hold = False
@@ -69,7 +69,8 @@ for sd in range(1, 25):
         a = q.choice(acts); ev += [a] + ([X] if a == K(47) else [])
     o, n = go(V, ev), go(N, ev)
     if o.err or n.err: bad.append((sd, o.err, n.err)); continue
-    st = lambda p: [[i for i in s if i[0] != 'T' or not any(z in str(i[1]) for z in ('midrank', 'Runs / mean', 'magenta', 'rank strip', 'the differences', 'Working'))] for s in sc(p)]
+    st = lambda p: [[i for i in s if i[0] != 'T' or not any(z in str(i[1]) for z in ('midrank', 'Runs / mean', 'magenta', 'rank strip', 'the differences', 'Working', 'Assumes independent blocks', 'One lawyer may have rated'))]      # the last two: the judges' line of beta ver05 (round 123)
+          for s in sc(p)]
     if st(o) != st(n) or o.ret != n.ret: bad.append(sd)
 T('24 random sessions on six data sets: the same pages, frame for frame', not bad, bad or '')
 print('7. a negative median'); d = {'D1': [-9990., -9995, -10004, -10007, -9999, -10020]}

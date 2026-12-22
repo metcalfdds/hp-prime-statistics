@@ -1,7 +1,7 @@
 """test_DNAMixLR.py -- round 105: beta ver04 beside beta ver05, one check or more for each fault that was fixed.  Run: python3 test_DNAMixLR.py  (Since round 107 the new file is beta ver06.)"""
 import subprocess, math
 from oldnew import *
-OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver06.txt'
+OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver07.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 # an independent calculation, in R: every ordered draw of the unknown alleles, one after another (NRC II 4.2)
 R = r'''
@@ -48,15 +48,17 @@ o, n = both(ev)
 print('  old:', [m[0] for m in o.menus_], '|', o.menus_[0][1][0]); print('  new:', [m[0] for m in n.menus_], '|', n.menus_[0][1][0])
 T.ok('old: a title and an item over 31 characters', any(len(m[0]) > 31 for m in o.menus_) and len(o.menus_[0][1][0]) == 49)
 big = []
-for nl, ex, dr, lr in [(a, b, c, d) for a in (1, 9, 12) for b in (0, 1, a) for c in (0, 1, a - 1) for d in (999999.9, 9.99e12, 1.23e-100, 1)]:
+# beta ver07 (round 123) keeps the reason of each locus: 1, an allele outside the mixture is "EXCLUDED"; 2, too few contributors is "LR = 0"
+
+for lc, nl, ex, dr, lr in [(e, a, b, c, d) for e in (1, 2) for a in (1, 9, 12) for b in (0, 1, a) for c in (0, 1, a - 1) for d in (999999.9, 9.99e12, 1.23e-100, 1)]:
     q = S(NEW, [P('Quit')]); q.G.update(DMNL=nl); 
     sv = q.ns['f_DMINIT']
-    def init(q=q, sv=sv, v=(nl, ex, dr, lr)): sv(); q.G['DMNL'], q.G['DMEXCL'], q.G['DMNDROP'], q.G['DMCOMB'] = v; q.G['DMLOC'] = []; return 0
+    def init(q=q, sv=sv, v=(nl, ex, dr, lr), lc=lc): sv(); q.G['DMNL'], q.G['DMEXCL'], q.G['DMNDROP'], q.G['DMCOMB'] = v; q.G['DMWHY'] = [lc] * v[0]; return 0
     q.ns['f_DMINIT'] = init; q.go(); big += [q.menus_[0][0]] if q.menus_ else ['ERR ' * 9 + str(q.err)]
 print('  longest titles:', sorted(set(big), key=len)[-3:])
 T.ok('new: every title 31 characters or less, over 1 to 12 loci, dropped or not, excluded or not', max(map(len, big)) <= 31)
 T.ok('new: every item 31 characters or less', all(len(i) <= 31 for m in n.menus_ for i in m[1]))
-T.ok('new: a dropped locus and an exclusion are in the title', 'EXCLUDED at locus 1 (1 locus)' in big and any('of 12 loci)' in t for t in big))
+T.ok('new: a dropped locus and an exclusion are in the title', 'EXCLUDED at locus 1 (1 locus)' in big and 'LR = 0 at locus 1 (1 locus)' in big and any('of 12 loci)' in t for t in big))
 print('\n4. Help page 2: theta')
 o, n = both([P('Help'), K(8), K(4), P('Quit')])
 print('  old:', o.find('p_a)/(1')); print('  new:', n.find('p_a)/(1'))

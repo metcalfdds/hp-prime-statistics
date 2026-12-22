@@ -1,7 +1,7 @@
 """test_CentralLimit.py: beta ver05 (from git) beside beta ver06, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver07.)"""
 from kit_games import *
 import kit_games, statistics
-NEW = ROOT + 'programs/CentralLimit_beta_ver07.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
+NEW = ROOT + 'programs/CentralLimit_beta_ver08.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('cltSample',), **k)
 U = [K(30), P(1), F(0, 10, 200)]            # the opening page, a uniform population of 200
 sec = lambda p, i: round(p.screens[i][2] * .00017, 1)
@@ -22,12 +22,11 @@ def stop(path):
     f = p.ns['f_CLTDASH']
     def dash(v):
         r = f(v)
-        if v and p.G['CLTMADE'] == 12: p.live = [t[1] for t in visible(p.cur['G0']) if 'Esc' in t[1] or 'drawing' in t[1]]
-        if v and p.G['CLTMADE'] == 25: p.esc = 1
+        if v and p.G['CLTMADE'] == 20: p.live = [t[1] for t in visible(p.cur['G0']) if 'Esc' in t[1] or 'drawing' in t[1]]
         return r
     p.ns['f_CLTDASH'] = dash; p.esc = 0; g = p.getkey
     def gk():
-        if p.esc == 1: p.esc = 2; return 4
+        if p.esc == 0 and p.G['CLTMADE'] == 25: p.esc = 2; return 4      # the key is looked at after every sample, drawn or not
         return -1 if p.G['CLTMADE'] < p.G['CLTREPS'] and p.esc == 0 and p.G['CLTMADE'] > 0 else g()
     p.getkey = gk; p.run(U + [S(6), P(1), K(4)], 'CENTRALLIMIT'); return p
 a, b = stop(OLD), stop(NEW); i = frames(b)[-1]

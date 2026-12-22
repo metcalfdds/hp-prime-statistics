@@ -1,6 +1,6 @@
 """test_TestChooser.py -- round 105: one check for each fault fixed in TestChooser beta ver03, beside what beta ver02 did.  (Since round 107 the new file is beta ver04.)"""
 from play_beta import *
-O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver04'); t = T()
+O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver05'); t = T()
 # 1. the one-sample column (menu 2, then a tap on the corner key)
 ev = [P(2), TAP(20, 20)]
 a, b = play(O, ev), play(N, ev)
@@ -38,5 +38,5 @@ t.ok('3 every line of the 24 pages is inside its 296 pixels', all(tw(x, 1) <= 29
 t.old(fn(O).f('tcQ', 17)[3]); t.ok('6 American spelling in quiz case 17', 're-offense' in fn(N).f('tcQ', 17)[3] and 're-offence' not in fn(N).f('tcQ', 17)[3])
 # nothing else: the ids, names and the quiz's answers are the old ones
 A, B = fn(O), fn(N); A.f('tcInit'); B.f('tcInit')
-t.ok('the 24 names and the 20 quiz answers are unchanged', all(A.f('tcFull', i) == B.f('tcFull', i) for i in range(1, 25)) and all(A.f('tcQ', i)[:3] == B.f('tcQ', i)[:3] for i in range(1, 21)))
+t.ok('the 24 names and the other 19 quiz answers are unchanged; case 7 also takes Mann-Whitney (round 123)', all(A.f('tcFull', i) == B.f('tcFull', i) for i in range(1, 25)) and all(A.f('tcQ', i)[:3] == B.f('tcQ', i)[:3] for i in range(1, 21) if i != 7) and A.f('tcQ', 7)[:2] == B.f('tcQ', 7)[:2])
 t.end()

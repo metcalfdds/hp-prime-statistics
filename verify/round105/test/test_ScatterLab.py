@@ -1,7 +1,7 @@
 """test_ScatterLab.py -- round 105: ScatterLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ScatterLab_beta_ver02.txt'); N = new('programs/ScatterLab_beta_ver04.txt')
+V = old('programs/ScatterLab_beta_ver02.txt'); N = new('programs/ScatterLab_beta_ver05.txt')
 class S(S):
     "a tap is one MOUSE reading; the next readings say that the finger is up, or give the places in s.drag"
     def __init__(s, *a, drag=None, **k): super().__init__(*a, **k); s.dr = list(drag or []); s.inh = None
