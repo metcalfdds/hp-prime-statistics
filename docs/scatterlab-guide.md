@@ -46,7 +46,7 @@ A tap on the **equation in the panel** (outside Guess mode) opens *least squares
 | Key | Does |
 |---|---|
 | + / − | select the next / previous point |
-| arrows | move the selected point one tick (one grid step) |
+| arrows | move the selected point one tick (one grid step); its other number stays exactly as it was typed or loaded (since beta ver03) |
 | 0 | fit the window to the data |
 | Enter | the menu (in Guess: reveal or hide the least-squares line) |
 | Esc | leave Del or Guess; in Add mode, quit |
@@ -95,7 +95,7 @@ Menu > Add a far-out point puts one point well to the right of the others, **on*
 - drag the far-out point up or down: **the slope swings** (on the example, dragging it down 15 units takes b₁ from 1.02 to 0.71);
 - drag a point near x̄ the same distance: **the line barely moves** — it lifts a little and hardly tilts (b₁ 0.71 → 0.74).
 
-While a far-out point is on the plot, the second note line describes whichever point is selected: "High leverage (h > 4/n): it swings the slope", "Near x̄: the line barely moves (no tilt)", or "Low leverage". The first line shows its leverage h = 1/n + (x − x̄)²/Sxx.
+While a far-out point is on the plot, the second note line describes whichever point is selected: "High leverage (h > 4/n): it swings the slope" (or "(h ≥ 0.5)", since beta ver03: with 4 points h can never pass 4/n = 1), "Near x̄: the line barely moves (no tilt)", or "Low leverage". The first line shows its leverage h = 1/n + (x − x̄)²/Sxx.
 
 ## Data
 
@@ -125,7 +125,7 @@ Centring before squaring keeps every digit when the numbers are large (crime cou
 1. **What r measures** — direction and strength of a straight-line pattern; no units; one far-out point can change it.
 2. **r²: the proportion explained** — SST, SSE, r² = 1 − SSE/SST, and how Guess shows it.
 3. **Residuals and least squares** — residual = y − ŷ; the line minimises SSE and passes through (x̄, ȳ); Menu > Least squares as calculus for the derivation.
-4. **Leverage** — h, the 4/n rule of thumb, what to try with the far-out point.
+4. **Leverage** — h, the 4/n rule of thumb (or h of 0.5 and more), what to try with the far-out point.
 5. **Correlation is not causation** — ice-cream sales and assaults both rise in summer because both follow the temperature (a lurking variable); county poverty and property crime also travel with density, policing, reporting and age mix; county figures describe counties, not people (the ecological fallacy); the example data are synthetic.
 6. **Touch, keys and Statistics 2Var** — and "tap the equation: least squares as calculus".
 
@@ -139,7 +139,7 @@ Centring before squaring keeps every digit when the numbers are large (crime cou
 
 The rest of this guide describes beta 2a. Beta 2k adds three things, all from the menu (Enter, or the Menu soft key).
 
-**Inference for the slope.** The points are a sample; would another sample give a slope this far from 0? The page shows, with its arithmetic, s = √(SSE/(n − 2)) (the typical miss of a point from the line), SE(b₁) = s/√(Sxx), t = b₁/SE(b₁) on n − 2 degrees of freedom, the two-tailed p, the 95% interval b₁ ± t crit × SE(b₁), and the decision at α = 0.05. For the example: t = 4.258, p < 0.001, and the interval 0.5061 to 1.533. The test of ρ = 0 gives the same t and p. Any key or tap returns to the plot.
+**Inference for the slope.** The points are a sample; would another sample give a slope this far from 0? The page shows, with its arithmetic, s = √(SSE/(n − 2)) (the typical miss of a point from the line), SE(b₁) = s/√(Sxx), t = b₁/SE(b₁) on n − 2 degrees of freedom, the two-tailed p, the 95% interval b₁ ± t crit × SE(b₁), and the decision at α = 0.05, with a sentence that says what it means for the points (since beta ver03). For the example: t = 4.258, p < 0.001, and the interval 0.5061 to 1.533. The test of ρ = 0 gives the same t and p. Any key or tap returns to the plot.
 
 **Bands: mean and new case.** Two 95% bands around the line. The inner, solid one is where the *mean* of y lies at each x; the outer, dotted one is where *one new case* would fall. Both are narrowest at x̄. Choose the item again to switch them off.
 

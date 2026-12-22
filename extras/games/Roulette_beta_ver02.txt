@@ -1,0 +1,1396 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// ROULETTE - beta ver02
+// Just for fun, and a lesson in expected value: bet on a roulette
+//   wheel, watch where the ball lands, and see why the house comes
+//   out ahead in the long run.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty.  A game for a statistics class: no money is involved,
+//   and it does not teach anyone to gamble.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  Beta ver01
+//   ran in the PC harness (ppl_run_v3e) and on the Virtual Calculator;
+//   beta ver02 has run in a runner on a PC only (verify/round105/).
+//
+// Run Roulette() from the Program Catalog.  It is a bonus, just for
+//   fun, and not one of the Statisticles.
+//
+// THE GAME
+//   The player starts with 100 chips, chooses a bet and a stake, and
+//   spins.  The bets and what they pay, as on any roulette table:
+//   red, black, odd, even, low (1 to 18) and high (19 to 36) pay 1 to
+//   1; a dozen pays 2 to 1; one number pays 35 to 1.  The zeros (0,
+//   and 00 on the American wheel) are green, and lose every bet but a
+//   bet on that number.
+//   Three pages tie the game to a statistics class:
+//   - the table: chips, the net, and the net that the house edge
+//     expects for the chips bet so far;
+//   - "Where the ball landed": a histogram of every number beside a
+//     fair wheel's count, with chi-square and its p-value;
+//   - "Many players": hundreds of players, each spinning many times
+//     with 1 chip on the same bet, in a histogram of how each one came
+//     out, with the average, its 95% confidence interval, the expected
+//     net, and the exact probability of coming out ahead.
+//
+// THE NUMBERS (N pockets: 37, or 38 with the 00)
+//   A bet on k numbers pays (36/k - 1) to 1, so its expected net for
+//   a chip is (k/N)(36/k) - 1 = 36/N - 1: -1/37 (-2.70%) on the
+//   European wheel and -2/38 (-5.26%) on the American, for every bet.
+//   With S spins a player wins K times, K binomial (S, k/N), and the
+//   net is (36/k)K - S.  Ahead means K above S k/36, whose exact
+//   probability is the lower tail of S - K (BINOMIAL_CDF), never
+//   1 - CDF.  "Many players" draws each player's K from that binomial
+//   by its exact table (inverse CDF), which gives the same results as
+//   S spins one by one, much faster.
+//   Chi-square for the record: the sum over the N numbers of
+//   (O - n/N)^2 / (n/N), with (N - 1) df; its upper tail is a finite
+//   sum of positive terms (DiceLab's dzUpper).
+//
+// THE HISTORY (help pages 7 to 9): roulette is French for "little wheel".
+//   Early wheels had both a 0 and a 00; in 1843, at Bad Homburg in
+//   Germany, Francois and Louis Blanc offered a wheel with a single 0
+//   to win players from rival casinos, and the single zero spread
+//   through Europe while the double zero stayed in America.  The
+//   numbers 0 to 36 add up to 666.
+//
+// CREDITS: written new, from the rules of the game, which are
+//   centuries old and belong to everyone; no other program's code.
+//
+// beta ver01 (17 Dec 2026): first version.  Roger, 17 Dec 2026, 07:21:
+//   "The games blackjack and roulette have been around forever, so if
+//   we do those we don't have to credit anyone"; 07:22: "keep the
+//   statistics maybe in a histogram or something the students can tie
+//   into class"; 07:26: "in all three put in a note explaining 'Here's
+//   the reason the Casino always comes out ahead in the long run'";
+//   07:41, the casino with only a coin of help page 3: the rake ("I keep
+//   my $1 but I get only 90 cents from her and 10 cents goes to the
+//   house"), the ante, and the vig; 07:47: "Did I explain the vig
+//   correctly...or does the loser have to add that to their loss?"  Both
+//   are used: baccarat takes 5% of a winning Banker bet's winnings, and a
+//   sportsbook has each side lay $110 to win $100, so the page gives the
+//   winner's 10% of the winnings and the sportsbook's $1.10 to win $1;
+//   "the house is not paying off
+//   the bet--they're just collecting a service fee on Other People's
+//   Money"; 07:54, help page 8: "Just for Fun...when you started
+//   studying statistics did you think you would be learning about Gosset
+//   tying to brew better ale or bettors trying to figure out how to beat
+//   'house odds'?", with Pascal and Fermat (1654), Cardano and Gosset;
+//   08:11, help page 9, Gosset and the brewery, in Roger's words.
+// beta ver02 (22 Dec 2026): Round 105: WHEN THE EDGE WINS.  The page of
+//   many players said "More spins: fewer players ahead, as the edge adds
+//   up."  On one number the probability of ending ahead is 0.240 after 10
+//   spins and 0.509 after 100, so the line now says that the edge wins in
+//   the long run, over thousands of spins.  After +100 or +1000 with no
+//   spin played, the table showed a ball on 0, though no ball had rolled;
+//   now it shows none.  Help 5/9 said that 95 runs in 100 give an interval
+//   that holds the expected net; it is 90 to 95, fewest with few players
+//   and few spins on one number.  The left end of the histogram was
+//   labeled with the edge of a bar (-28 when 10 spins can lose at most
+//   10); the label is now the worst net there can be, under its place.
+//   Help 5/9 says what a gray bar is; "1 chip" is written so; +1000 shows
+//   a box while it works; and a key with no job on the page of many
+//   players no longer works the page out again.  No pay, no probability
+//   and no expected net changed.
+// ============================================================
+
+// ---- the wheel: pockets, the order around the wheel (37 is the 00),
+//      the counts of every number, American or not, the unit of an
+//      angle, the seed ----
+LOCAL rwN, rwSeq, rwCnt, rwAm, rwU, rwSeed;
+// ---- the table: chips, the stake, the bet (its kind and number),
+//      spins with a bet, chips bet in all ----
+LOCAL rwChips, rwStake, rwBK, rwBN, rwSpins, rwBet;
+// ---- the last pocket, its place on the wheel, the last 15 numbers,
+//      the result's text and colour, a note that lasts one frame ----
+LOCAL rwLast, rwPos, rwHist, rwRes, rwResC, rwNote;
+// ---- the record: spins counted, whether RANDSEED worked; many
+//      players: players, spins, the wins of each, players done ----
+LOCAL rwTot, rwSdOK, rwMP, rwMS, rwMK, rwMD;
+// ---- the colours ----
+LOCAL rwRED, rwBLK, rwGRN, rwBLUE, rwMAG, rwORNG;
+LOCAL rwGRAY, rwFOOT, rwGRID, rwWHT, rwGOLD, rwLBLU;
+// ---- the minus sign that STRING writes, chi-square's name, the
+//      table of a binomial's CDF for many players ----
+LOCAL rwMn, rwChiS, rwCdf;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- rwCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+rwCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.  Rounded
+// first, so that STRING does not turn scientific (every number of this
+// program is below 1E12).
+rwF(fmV, fmD)
+BEGIN
+  RETURN rwCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number with its sign: "+12", the minus sign that STRING writes
+// for "-12", and "0".
+rwSg(sgV, sgD)
+BEGIN
+  IF ROUND(sgV, sgD) > 0 THEN RETURN "+" + rwF(sgV, sgD); END;
+  IF ROUND(sgV, sgD) < 0 THEN RETURN rwMn + rwF(-sgV, sgD); END;
+  RETURN rwF(0, sgD);
+END;
+
+// The power of ten of a positive number: the whole number k with
+// 10^k <= kV < 10^(k + 1), checked against kV itself.
+rwPw(kV)
+BEGIN
+  LOCAL kK;
+  kK := FLOOR(LOG(kV));
+  IF 10 ^ kK > kV THEN kK := kK - 1; END;
+  IF 10 ^ (kK + 1) <= kV THEN kK := kK + 1; END;
+  RETURN kK;
+END;
+
+// The step of an axis: 1, 2 or 5 times a power of ten, the smallest
+// of them that is at least a quarter of niV (at least 1).
+rwNice(niV)
+BEGIN
+  LOCAL niR, niK, niF;
+  niR := MAX(niV, 4) / 4;
+  niK := rwPw(niR);
+  niF := niR / 10 ^ niK;
+  IF niF <= 1 THEN RETURN 10 ^ niK; END;
+  IF niF <= 2 THEN RETURN 2 * 10 ^ niK; END;
+  IF niF <= 5 THEN RETURN 5 * 10 ^ niK; END;
+  RETURN 10 ^ (niK + 1);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+rwTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == rwMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A list of zZ zeros.
+rwZeros(zZ)
+BEGIN
+  LOCAL zI;
+  RETURN MAKELIST(0, zI, 1, zZ);
+END;
+
+// A count's noun is singular for 1: "1 spin", "23 spins".
+rwPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN rwF(plN, 0) + " " + plW + "s";
+END;
+
+// A proportion as a percent with one decimal: "48.6%".
+rwPc(pcK, pcN)
+BEGIN
+  IF pcN == 0 THEN RETURN "0.0%"; END;
+  RETURN rwF(100 * pcK / pcN, 1) + "%";
+END;
+
+// A probability: three decimals, or "below 0.001" when it is smaller,
+// so that a probability that is not 0 never prints as 0.
+rwPr(prP)
+BEGIN
+  IF prP <= 0 THEN RETURN "0"; END;
+  IF prP < 0.001 THEN RETURN "below 0.001"; END;
+  RETURN STRING(ROUND(prP, 3), 2, 3);
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap; the wait
+// for the lift has a limit of one second.
+rwDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and wait
+// for the finger to lift.
+rwAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  rwDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns the
+// key, or -1 for a tap.
+rwWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  rwDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  IF SIZE(wm1) > 0 THEN wk := -1; END;
+  rwDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// Waits for a key or a tap on a page with soft keys.  Returns 1 to 6
+// for a soft key, 7 for Esc, 8 for Enter, and 0 for anything else.
+rwAct()
+BEGIN
+  LOCAL acK, acM, acM1, acR;
+  REPEAT acK := GETKEY; UNTIL acK == -1;
+  rwDrain();
+  REPEAT
+    acK := GETKEY;
+    acM := MOUSE;
+    acM1 := acM(1);
+  UNTIL acK > -1 OR SIZE(acM1) > 0;
+  acR := 0;
+  IF SIZE(acM1) > 0 THEN
+    IF acM1(2) >= 218 THEN acR := MIN(6, IP(acM1(1) / 53.4) + 1); END;
+    rwDrain();
+  ELSE
+    IF acK == 4 THEN acR := 7; END;
+    IF acK == 30 THEN acR := 8; END;
+  END;
+  RETURN acR;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+rwMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  rwAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+rwBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, rwORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, rwBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+rwPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, rwWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+rwLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+rwPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, rwFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN rwWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE WHEEL AND THE BETS
+// ------------------------------------------------------------
+
+// The order of the numbers around the wheel, from the zero, and the
+// counts of the numbers emptied.  37 stands for the 00.
+rwSetWheel()
+BEGIN
+  IF rwAm == 1 THEN
+    rwSeq := {0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1,
+      37, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2};
+  ELSE
+    rwSeq := {0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+      5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26};
+  END;
+  rwN := SIZE(rwSeq);
+  rwCnt := rwZeros(rwN);
+  rwTot := 0;
+  rwPos := 1;
+END;
+
+// The place of a number in the list of counts, in the order of the
+// histogram: 0, then the 00 on the American wheel, then 1 to 36.
+rwIx(ixP)
+BEGIN
+  IF ixP == 0 THEN RETURN 1; END;
+  IF ixP == 37 THEN RETURN 2; END;
+  RETURN ixP + rwAm + 1;
+END;
+
+// A number's name: "00" for 37.
+rwNm(nmP)
+BEGIN
+  IF nmP == 37 THEN RETURN "00"; END;
+  RETURN STRING(nmP, 2, 0);
+END;
+
+// 1 if the number is red: the odd numbers of 1 to 10 and 19 to 28,
+// and the even numbers of 11 to 18 and 29 to 36.
+rwIsRed(irP)
+BEGIN
+  IF irP < 1 OR irP > 36 THEN RETURN 0; END;
+  IF irP <= 10 OR (irP >= 19 AND irP <= 28) THEN RETURN irP MOD 2; END;
+  RETURN 1 - (irP MOD 2);
+END;
+
+// A number's colour on the wheel.
+rwCol(coP)
+BEGIN
+  IF coP == 0 OR coP == 37 THEN RETURN rwGRN; END;
+  IF rwIsRed(coP) == 1 THEN RETURN rwRED; END;
+  RETURN rwBLK;
+END;
+
+// A number's colour as a word.
+rwColW(cwP)
+BEGIN
+  IF cwP == 0 OR cwP == 37 THEN RETURN "green"; END;
+  IF rwIsRed(cwP) == 1 THEN RETURN "red"; END;
+  RETURN "black";
+END;
+
+// How many numbers a bet covers, and what it pays to 1.
+rwCover(cvK)
+BEGIN
+  IF cvK == 8 THEN RETURN 1; END;
+  IF cvK == 7 THEN RETURN 12; END;
+  RETURN 18;
+END;
+
+rwPays(pyK)
+BEGIN
+  RETURN 36 / rwCover(pyK) - 1;
+END;
+
+// 1 if the bet wins on the number wnP.  The zeros lose every bet but
+// a bet on that number.
+rwWins(wnP, wnK, wnB)
+BEGIN
+  IF wnK == 8 THEN RETURN IFTE(wnP == wnB, 1, 0); END;
+  IF wnP == 0 OR wnP == 37 THEN RETURN 0; END;
+  IF wnK == 1 THEN RETURN rwIsRed(wnP); END;
+  IF wnK == 2 THEN RETURN 1 - rwIsRed(wnP); END;
+  IF wnK == 3 THEN RETURN wnP MOD 2; END;
+  IF wnK == 4 THEN RETURN 1 - (wnP MOD 2); END;
+  IF wnK == 5 THEN RETURN IFTE(wnP <= 18, 1, 0); END;
+  IF wnK == 6 THEN RETURN IFTE(wnP >= 19, 1, 0); END;
+  RETURN IFTE(CEILING(wnP / 12) == wnB, 1, 0);
+END;
+
+// The bet as words: "Red", "Dozen 13 to 24", "Number 17".
+rwBetS()
+BEGIN
+  IF rwBK == 1 THEN RETURN "Red"; END;
+  IF rwBK == 2 THEN RETURN "Black"; END;
+  IF rwBK == 3 THEN RETURN "Odd"; END;
+  IF rwBK == 4 THEN RETURN "Even"; END;
+  IF rwBK == 5 THEN RETURN "Low, 1 to 18"; END;
+  IF rwBK == 6 THEN RETURN "High, 19 to 36"; END;
+  IF rwBK == 7 THEN RETURN "Dozen " + STRING(12 * rwBN - 11, 2, 0) + " to " + STRING(12 * rwBN, 2, 0); END;
+  RETURN "Number " + rwNm(rwBN);
+END;
+
+// The house edge: the chips that the house keeps, on average, from
+// every chip bet.
+rwEdge()
+BEGIN
+  RETURN (rwN - 36) / rwN;
+END;
+
+
+// ------------------------------------------------------------
+// DRAWING THE WHEEL
+// ------------------------------------------------------------
+
+// The wheel, once, into G2: a ring of N pockets around a hub, with a
+// gold rim.  Angles are scaled by rwU, so that they are right whatever
+// the current app's angle measure.
+rwWheel()
+BEGIN
+  LOCAL whI, whA, whB, whX, whC, whR;
+  LOCAL whP, whO, whIn, whCx, whCy, whD;
+  DIMGROB_P(G2, 320, 240, rwWHT);
+  whCx := 78; whCy := 112; whO := 66; whIn := 44;
+  FOR whR FROM whO + 1 TO whO + 4 DO ARC_P(G2, whCx, whCy, whR, rwGOLD); END;
+  FOR whI FROM 1 TO rwN DO
+    whA := (6.28318530718 * (whI - 1) / rwN - 1.5707963267949) * rwU;
+    whB := (6.28318530718 * whI / rwN - 1.5707963267949) * rwU;
+    whP := {{whCx + whO * COS(whA), whCy + whO * SIN(whA)}, {whCx + whO * COS(whB), whCy + whO * SIN(whB)},
+      {whCx + whIn * COS(whB), whCy + whIn * SIN(whB)}, {whCx + whIn * COS(whA), whCy + whIn * SIN(whA)}};
+    whC := rwCol(rwSeq(whI));
+    FILLPOLY_P(G2, whP, whC);
+  END;
+  // ---- thin gold lines between the pockets ----
+  FOR whI FROM 1 TO rwN DO
+    whA := (6.28318530718 * (whI - 1) / rwN - 1.5707963267949) * rwU;
+    LINE_P(G2, whCx + whIn * COS(whA), whCy + whIn * SIN(whA), whCx + whO * COS(whA), whCy + whO * SIN(whA), rwGOLD);
+  END;
+  // ---- the hub: a brown disc of thin rectangles ----
+  FOR whD FROM -30 TO 30 DO
+    whX := IP((900 - whD * whD) ^ 0.5);
+    LINE_P(G2, whCx - whX, whCy + whD, whCx + whX, whCy + whD, #6E3C14h);
+  END;
+  FOR whR FROM 42 TO 43 DO ARC_P(G2, whCx, whCy, whR, rwGOLD); END;
+END;
+
+// The ball at a place on the wheel (a pocket's number of the order
+// around the wheel, which may have a fraction while the ball rolls).
+rwBall(blP)
+BEGIN
+  LOCAL blA, blX, blY;
+  blA := (6.28318530718 * (blP - 0.5) / rwN - 1.5707963267949) * rwU;
+  blX := IP(78 + 55 * COS(blA) + 0.5);
+  blY := IP(112 + 55 * SIN(blA) + 0.5);
+  RECT_P(G1, blX - 3, blY - 3, blX + 3, blY + 3, rwBLK, rwWHT);
+END;
+
+// The table, into G1: the wheel, the number in the hub, the bet, the
+// chips and the net beside the net that the house edge expects, and
+// the last 15 numbers.  blBall is 0 while the ball is rolling.
+rwTable(tbBall)
+BEGIN
+  LOCAL tbI, tbX, tbS, tbW, tbP, tbE;
+  BLIT_P(G1, 0, 0, G2);
+  TEXTOUT_P("Roulette", G1, 6, 2, 2, rwBLUE, 150);
+  tbS := "European wheel, one zero";
+  IF rwAm == 1 THEN tbS := "American wheel, 0 and 00"; END;
+  TEXTOUT_P(tbS, G1, 196, 5, 1, rwGRAY, 122);
+  IF tbBall == 1 AND SIZE(rwHist) > 0 THEN
+    rwBall(rwPos);
+    tbS := rwNm(rwLast);
+    TEXTOUT_P(tbS, G1, 78 - IP(rwTW(tbS) * 1.4), 102, 3, rwWHT, 40);
+  END;
+  // ---- the bet and the chips ----
+  TEXTOUT_P("Your bet: " + rwBetS(), G1, 166, 24, 1, rwBLUE, 150);
+  TEXTOUT_P("Stake " + rwPl(rwStake, "chip") + "; pays " + rwF(rwPays(rwBK), 0) + " to 1", G1, 166, 37, 1, rwBLUE, 150);
+  TEXTOUT_P("Chips: " + rwF(rwChips, 0), G1, 166, 54, 2, rwORNG, 150);
+  IF DIM(rwRes) > 0 THEN
+    TEXTOUT_P(rwRes, G1, 166, 74, 1, rwResC, 150);
+  END;
+  IF tbBall == 0 THEN TEXTOUT_P("The ball is rolling ...", G1, 166, 74, 1, rwGRAY, 150); END;
+  TEXTOUT_P("Spins with a bet: " + rwF(rwSpins, 0), G1, 166, 94, 1, rwBLK, 150);
+  TEXTOUT_P("Chips bet in all: " + rwF(rwBet, 0), G1, 166, 107, 1, rwBLK, 150);
+  TEXTOUT_P("Your net: " + rwSg(rwChips - 100, 0) + IFTE(ABS(rwChips - 100) == 1, " chip", " chips"), G1, 166, 120, 1, rwBLK, 150);
+  tbE := -rwBet * rwEdge();
+  TEXTOUT_P("Expected net: " + rwSg(tbE, 2), G1, 166, 133, 1, rwMAG, 150);
+  TEXTOUT_P("The house keeps " + rwF(100 * rwEdge(), 2) + "%", G1, 166, 150, 1, rwMAG, 150);
+  TEXTOUT_P("of every chip bet, on", G1, 166, 163, 1, rwMAG, 150);
+  TEXTOUT_P("average: 1 " + rwMn + " 36/" + STRING(rwN, 2, 0) + ".", G1, 166, 176, 1, rwMAG, 150);
+  // ---- the last 15 numbers, the newest first ----
+  FOR tbI FROM 1 TO SIZE(rwHist) DO
+    tbP := rwHist(tbI);
+    tbX := 6 + 20 * (tbI - 1);
+    RECT_P(G1, tbX, 188, tbX + 18, 202, rwCol(tbP), rwCol(tbP));
+    tbS := rwNm(tbP);
+    tbW := rwTW(tbS);
+    TEXTOUT_P(tbS, G1, tbX + 9 - IP(tbW / 2), 190, 1, rwWHT, 18);
+  END;
+  IF DIM(rwNote) > 0 THEN
+    TEXTOUT_P(rwNote, G1, 6, 205, 1, rwORNG, 308);
+  ELSE
+    IF SIZE(rwHist) > 0 THEN TEXTOUT_P("The last numbers, the newest at the left.", G1, 6, 205, 1, rwGRAY, 308); END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// A SPIN
+// ------------------------------------------------------------
+
+// The number that comes up is counted in the record, and goes into
+// the list of the last 15.
+rwCount(ctP)
+BEGIN
+  rwCnt(rwIx(ctP)) := rwCnt(rwIx(ctP)) + 1;
+  rwTot := rwTot + 1;
+  rwHist := CONCAT({ctP}, rwHist);
+  IF SIZE(rwHist) > 15 THEN rwHist := SUB(rwHist, 1, 15); END;
+END;
+
+// The bet is settled: the chips change, and the result says so.
+rwSettle(stP)
+BEGIN
+  LOCAL stW;
+  rwSpins := rwSpins + 1;
+  rwBet := rwBet + rwStake;
+  stW := rwWins(stP, rwBK, rwBN);
+  IF stW == 1 THEN
+    rwChips := rwChips + rwStake * rwPays(rwBK);
+    rwRes := rwNm(stP) + ", " + rwColW(stP) + ": you win " + rwF(rwStake * rwPays(rwBK), 0) + ".";
+    rwResC := rwGRN;
+  ELSE
+    rwChips := rwChips - rwStake;
+    rwRes := rwNm(stP) + ", " + rwColW(stP) + ": you lose " + rwF(rwStake, 0) + ".";
+    rwResC := rwRED;
+  END;
+END;
+
+// 1 if a spin with a bet may go ahead; otherwise a note says why.
+rwCanBet()
+BEGIN
+  IF rwChips <= 0 THEN
+    rwNote := "No chips left: Menu, then Start a new game.";
+    RETURN 0;
+  END;
+  IF rwStake > rwChips THEN
+    rwNote := "The stake is more than your chips: tap Stake.";
+    RETURN 0;
+  END;
+  IF rwTot >= 100000 THEN
+    rwNote := "The record is full (100,000 spins): clear it.";
+    RETURN 0;
+  END;
+  IF rwSpins >= 100000 THEN
+    rwNote := "100,000 spins with a bet: start a new game.";
+    RETURN 0;
+  END;
+  IF rwChips >= 1000000 THEN
+    rwNote := "You broke the bank, 1,000,000 chips: a new game?";
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// One spin, with the ball rolling: about 2.5 laps, slowing down, to
+// the pocket drawn at random.  The page without the ball is kept in G3.
+rwSpin()
+BEGIN
+  LOCAL spI, spTo, spD, spT, spF, spP;
+  IF rwCanBet() == 0 THEN RETURN 0; END;
+  spTo := RANDINT(1, rwN);
+  spD := spTo - rwPos;
+  IF spD < 0 THEN spD := spD + rwN; END;
+  spT := 2 * rwN + spD;
+  rwTable(0);
+  DIMGROB_P(G3, 320, 240, rwWHT);
+  BLIT_P(G3, 0, 0, G1);
+  spF := 30;
+  FOR spI FROM 1 TO spF DO
+    spP := rwPos + spT * (1 - (1 - spI / spF) ^ 2);
+    spP := spP - rwN * FLOOR((spP - 1) / rwN);
+    BLIT_P(G1, 0, 0, G3);
+    rwBall(spP);
+    BLIT_P(G0, 0, 0, G1);
+    WAIT(0.02);
+  END;
+  rwPos := spTo;
+  rwLast := rwSeq(spTo);
+  rwCount(rwLast);
+  rwSettle(rwLast);
+  RETURN 1;
+END;
+
+// Ten spins at once, with no ball rolling, all with the same bet.
+rwSpin10()
+BEGIN
+  LOCAL snI;
+  FOR snI FROM 1 TO 10 DO
+    IF rwCanBet() == 0 THEN RETURN 0; END;
+    rwPos := RANDINT(1, rwN);
+    rwLast := rwSeq(rwPos);
+    rwCount(rwLast);
+    rwSettle(rwLast);
+  END;
+  RETURN 1;
+END;
+
+// The bet, from a menu, then the dozen or the number.  Cancel at any
+// step changes nothing.
+rwChooseBet()
+BEGIN
+  LOCAL cbI, cbD, cbN, cbOK, cbH;
+  cbI := 0;
+  CHOOSE(cbI, "Your bet (it pays)", {"Red (1 to 1)", "Black (1 to 1)", "Odd (1 to 1)", "Even (1 to 1)",
+    "Low, 1 to 18 (1 to 1)", "High, 19 to 36 (1 to 1)", "A dozen (2 to 1)", "One number (35 to 1)"});
+  rwAfter();
+  IF cbI == 0 THEN RETURN 0; END;
+  IF cbI <= 6 THEN rwBK := cbI; rwBN := 0; RETURN 1; END;
+  IF cbI == 7 THEN
+    cbD := 0;
+    CHOOSE(cbD, "Which dozen?", {"1 to 12", "13 to 24", "25 to 36"});
+    rwAfter();
+    IF cbD == 0 THEN RETURN 0; END;
+    rwBK := 7; rwBN := cbD;
+    RETURN 1;
+  END;
+  cbN := 17;
+  IF rwBK == 8 THEN cbN := rwBN; END;
+  cbH := "From 0 to 36";
+  IF rwAm == 1 THEN cbH := "From 0 to 36, or 37 for the 00"; END;
+  cbOK := INPUT({{cbN,[0]}}, "One number (35 to 1)", {"Number:"}, {cbH});
+  rwAfter();
+  IF cbOK == 0 THEN RETURN 0; END;
+  IF cbN < 0 OR cbN > 36 + rwAm OR FP(cbN) <> 0 THEN
+    IF rwAm == 1 THEN
+      rwMsg("The number must be a whole number from 0 to 36, or 37 for the 00, so the bet was not changed.");
+    ELSE
+      rwMsg("The number must be a whole number from 0 to 36, so the bet was not changed.");
+    END;
+    RETURN 0;
+  END;
+  rwBK := 8; rwBN := cbN;
+  RETURN 1;
+END;
+
+// The stake, from a form: a whole number of chips from 1 to 100.
+rwChooseStake()
+BEGIN
+  LOCAL csS, csOK;
+  csS := rwStake;
+  csOK := INPUT({{csS,[0]}}, "Stake", {"Chips:"}, {"A whole number from 1 to 100"});
+  rwAfter();
+  IF csOK == 0 THEN RETURN 0; END;
+  IF csS < 1 OR csS > 100 OR FP(csS) <> 0 THEN
+    rwMsg("The stake must be a whole number of chips from 1 to 100, so it was not changed.");
+    RETURN 0;
+  END;
+  rwStake := csS;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// CHI-SQUARE FOR THE RECORD
+// ------------------------------------------------------------
+
+// The probability that chi-square with upDF df is above upX, as a
+// finite sum of positive terms (DiceLab's dzUpper), so that a small p
+// keeps its digits.
+rwUpper(upDF, upX)
+BEGIN
+  LOCAL upH, upT, upS, upJ, upM;
+  IF upX <= 0 THEN RETURN 1; END;
+  upH := upX / 2;
+  IF upDF MOD 2 == 0 THEN
+    upM := upDF / 2;
+    upT := EXP(-upH); upS := upT;
+    FOR upJ FROM 1 TO upM - 1 DO
+      upT := upT * upH / upJ; upS := upS + upT;
+    END;
+    RETURN MIN(1, upS);
+  END;
+  upM := (upDF - 1) / 2;
+  upS := 2 * NORMALD_CDF(0, 1, -(upX^0.5));
+  IF upM >= 1 THEN
+    upT := (2 * upX / 3.14159265359)^0.5 * EXP(-upH); upS := upS + upT;
+    FOR upJ FROM 2 TO upM DO
+      upT := upT * upX / (2 * upJ - 1); upS := upS + upT;
+    END;
+  END;
+  RETURN MIN(1, upS);
+END;
+
+// Chi-square of the counts of the N numbers, each against n/N.
+rwChi()
+BEGIN
+  LOCAL chI, chS, chE;
+  chE := rwTot / rwN;
+  chS := 0;
+  FOR chI FROM 1 TO rwN DO chS := chS + (rwCnt(chI) - chE) ^ 2 / chE; END;
+  RETURN chS;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+rwHelp()
+BEGIN
+  LOCAL hpK;
+  // ---- 1 ----
+  rwPage("Roulette help 1/9: The game", rwBLUE, rwLBLU);
+  rwLn("You start with 100 chips.  Tap Bet to choose a bet, Stake", 30, rwBLK);
+  rwLn("for the chips on it, and Spin.  The ball lands in one of", 43, rwBLK);
+  rwLn("37 pockets: 0 to 36, or 38 with the 00 of the American wheel.", 56, rwBLK);
+  rwLn("Red, black, odd, even, low (1 to 18) and high (19 to 36)", 74, rwBLUE);
+  rwLn("pay 1 to 1: win, and you get your stake back and as much", 87, rwBLUE);
+  rwLn("again.  A dozen pays 2 to 1, and one number 35 to 1.", 100, rwBLUE);
+  rwLn("The zeros are green: they are neither red nor black, odd", 118, rwGRN);
+  rwLn("nor even, low nor high, so they lose every bet but a bet", 131, rwGRN);
+  rwLn("on that very number.  The zeros are where the house wins.", 144, rwGRN);
+  rwLn("Menu spins 10 times at once, and has the other pages.", 162, rwBLK);
+  hpK := rwPgEnd("1/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 2 ----
+  rwPage("2/9: Why the casino comes out ahead", rwMAG, rwWHT);
+  rwLn("Here is the reason the casino always comes out ahead in", 30, rwBLK);
+  rwLn("the long run.  A bet on red wins 18 times in 37, on average,", 43, rwBLK);
+  rwLn("and loses 19 times in 37.  For every chip, then, the", 56, rwBLK);
+  rwLn("expected value, the average net of a spin, is", 69, rwBLK);
+  rwLn("  (18/37)(+1) + (19/37)(" + rwMn + "1) = " + rwMn + "1/37 = " + rwMn + "0.027 chips.", 84, rwMAG);
+  rwLn("Every bet on this wheel pays as if there were only 36", 102, rwBLK);
+  rwLn("pockets: a bet on k numbers pays (36 " + rwMn + " k)/k to 1.  So every", 115, rwBLK);
+  rwLn("bet has one expected value, (k/37)(36/k) " + rwMn + " 1 = " + rwMn + "1/37; with", 128, rwBLK);
+  rwLn("the 00, " + rwMn + "2/38.  The zero is the house's edge: 2.70% of every", 141, rwBLK);
+  rwLn("chip bet on the European wheel, 5.26% on the American.", 154, rwBLK);
+  rwLn("No way of betting changes it: each spin is new, and every", 172, rwRED);
+  rwLn("bet loses 2.70% of its stake on average, whatever came before.", 185, rwRED);
+  hpK := rwPgEnd("2/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3: Roger's coin-toss casino ----
+  rwPage("3/9: A casino with only a coin", rwMAG, #FFF0DCh);
+  rwLn("Say you bet $1 on heads and your friend bets $1 on tails.", 30, rwBLK);
+  rwLn("A casino can take its cut in many ways.  Here are three:", 43, rwBLK);
+  rwLn("The rake: heads comes up, so you keep your $1, but you get", 61, rwBLUE);
+  rwLn("only 90 cents of hers, and 10 cents goes to the house.", 74, rwBLUE);
+  rwLn("The ante: each of you puts down 10 cents just to make the", 92, rwGRN);
+  rwLn("bet, and the house keeps both, whoever wins.", 105, rwGRN);
+  rwLn("The vig: you win her $1, but you pay the house 10% of your", 123, rwORNG);
+  rwLn("winnings, 10 cents.  A sportsbook makes the loser pay: you", 136, rwORNG);
+  rwLn("each lay $1.10 to win $1, and the house keeps 10 cents.", 149, rwORNG);
+  rwLn("The house risks nothing and pays off no bet: it collects a", 167, rwMAG);
+  rwLn("service fee on other people's money.  For each $1 toss, you", 180, rwMAG);
+  rwLn("lose 5, 10 or 5 cents on average.  On a roulette wheel the", 193, rwMAG);
+  rwLn("house does pay the bets, and the zero is its fee.", 206, rwMAG);
+  hpK := rwPgEnd("3/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 3 ----
+  rwPage("4/9: The long run", rwMAG, rwWHT);
+  rwLn("One spin is a gamble, for the player and for the house.  But", 30, rwBLK);
+  rwLn("the law of large numbers says that the average of many", 43, rwBLK);
+  rwLn("spins settles near the expected value.  A player who bets", 56, rwBLK);
+  rwLn("1 chip on red 100 times expects to end 2.7 chips down, and", 69, rwBLK);
+  rwLn("the spread of the net is about " + CHAR(177) + "10 chips (the SD is " + CHAR(8730) + "100 = 10", 82, rwBLK);
+  rwLn("times the SD of one spin, 1.0): many players end ahead.", 95, rwBLK);
+  rwLn("After 10,000 spins the house expects 270 chips, and the SD", 113, rwBLK);
+  rwLn("is only 100: almost no one is still ahead.  The expected", 126, rwBLK);
+  rwLn("loss grows like n, the spread only like " + CHAR(8730) + "n.", 139, rwBLK);
+  rwLn("A casino sees millions of spins, so its take is almost", 157, rwMAG);
+  rwLn("exactly 2.70% of all the chips bet: for the house, roulette", 170, rwMAG);
+  rwLn("is not a gamble at all.  Try Many players with 10, 100 and", 183, rwMAG);
+  rwLn("1,000 spins, and watch the histogram slide to the left.", 196, rwMAG);
+  hpK := rwPgEnd("4/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 4 ----
+  rwPage("5/9: Many players", rwBLUE, rwWHT);
+  rwLn("Many players lets hundreds of players spin, each with 1 chip", 30, rwBLK);
+  rwLn("on your bet every time, and draws a histogram of their nets:", 43, rwBLK);
+  rwLn("green bars for players ahead, red for players behind, and", 56, rwBLK);
+  rwLn("gray for a bar that holds the players who broke even.", 69, rwBLK);
+  rwLn("The solid black line is break-even, the dashed magenta line", 87, rwMAG);
+  rwLn("the expected net, and the blue line the players' average,", 100, rwMAG);
+  rwLn("with its 95% confidence interval (CI) below the chart.  About", 113, rwMAG);
+  rwLn("90 to 95 runs in 100 give a CI that holds the expected net.", 126, rwMAG);
+  rwLn("A player's wins K follow a binomial distribution, so the", 144, rwBLK);
+  rwLn("exact probability of ending ahead can be worked out, and it", 157, rwBLK);
+  rwLn("sits beside the proportion of players who did.  A bet on one", 170, rwBLK);
+  rwLn("number spreads the players much more than a bet on red,", 183, rwBLK);
+  rwLn("though the expected net is the same.", 196, rwBLK);
+  hpK := rwPgEnd("5/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 5 ----
+  rwPage("6/9: Where the ball landed", rwBLUE, rwWHT);
+  rwLn("This page counts every spin, with a bet or without, in a", 30, rwBLK);
+  rwLn("histogram of the numbers.  On a fair wheel each number comes", 43, rwBLK);
+  rwLn("up 1 time in 37 (or 38), so each bar should be near the", 56, rwBLK);
+  rwLn("dashed line, n/37, and wanders above and below it at random.", 69, rwBLK);
+  rwLn("Chi-square (" + rwChiS + ") adds up how far the bars are from the line:", 87, rwMAG);
+  rwLn("the sum of (O " + rwMn + " E)" + CHAR(178) + "/E, with (37 " + rwMn + " 1) = 36 df.  A small", 100, rwMAG);
+  rwLn("p-value says the wheel may not be fair; with a fair wheel,", 113, rwMAG);
+  rwLn("the p-value is below 0.05 about 1 time in 20.", 126, rwMAG);
+  rwLn("A number that came up often is not hot, and one that has not", 144, rwRED);
+  rwLn("come up is not due: the wheel has no memory.  Believing it", 157, rwRED);
+  rwLn("has is the gambler's fallacy.  Tap +1000 a few times and", 170, rwRED);
+  rwLn("watch the bars close in on the line.", 183, rwRED);
+  hpK := rwPgEnd("6/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 6 ----
+  rwPage("7/9: A little history", rwORNG, #FFF0DCh);
+  rwLn("Roulette is French for little wheel.  Early wheels had both", 30, rwBLK);
+  rwLn("a 0 and a 00.  In 1843, at Bad Homburg in Germany, Francois", 43, rwBLK);
+  rwLn("and Louis Blanc offered a wheel with a single 0, to win", 56, rwBLK);
+  rwLn("players from rival casinos, and it spread through Europe,", 69, rwBLK);
+  rwLn("while the double zero stayed in America.", 82, rwBLK);
+  rwLn("The numbers 0 to 36 add up to 666, and a legend says that", 100, rwBLK);
+  rwLn("Francois Blanc got the wheel's secret from the devil.", 113, rwBLK);
+  rwLn("This game was written new from the rules of roulette, which", 131, rwGRAY);
+  rwLn("belong to everyone.  It is a bonus for a statistics class,", 144, rwGRAY);
+  rwLn("just for fun: no money, and no advice to gamble.", 157, rwGRAY);
+  hpK := rwPgEnd("7/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 8: where probability began (Roger, 17 Dec 2026, 07:54) ----
+  rwPage("8/9: Where probability began", rwORNG, #FFF0DCh);
+  rwLn("Just for fun: when you started studying statistics, did you", 30, rwMAG);
+  rwLn("think you would be learning about Gosset trying to brew", 43, rwMAG);
+  rwLn("better ale, or bettors trying to figure out how to beat the", 56, rwMAG);
+  rwLn("house odds?  Analyzing games like this one is where the", 69, rwMAG);
+  rwLn("study of probability, and so of statistics, began.", 82, rwMAG);
+  rwLn("In 1654 a gambler, the Chevalier de M" + CHAR(233) + "r" + CHAR(233) + ", brought Blaise", 100, rwBLK);
+  rwLn("Pascal questions about dice, and about how to split the", 113, rwBLK);
+  rwLn("stakes of a game cut short.  The letters between Pascal and", 126, rwBLK);
+  rwLn("Pierre de Fermat that followed are counted as the birth of", 139, rwBLK);
+  rwLn("probability.  Gerolamo Cardano had written a book on dice", 152, rwBLK);
+  rwLn("and card games a century before; it was printed only in 1663.", 165, rwBLK);
+  rwLn("And William Gosset, a brewer at Guinness, published the", 183, rwBLUE);
+  rwLn("t-test in 1908 under the name Student.", 196, rwBLUE);
+  hpK := rwPgEnd("8/9, tap or key = next page, Esc = back");
+  IF hpK == 4 THEN RETURN 0; END;
+  // ---- 9: Gosset and the brewery (Roger, 17 Dec 2026, 08:11) ----
+  rwPage("9/9: Gosset and the brewery", rwBLUE, rwLBLU);
+  rwLn("Did you ever stop to think why your favorite adult beverage", 30, rwBLK);
+  rwLn("tastes the same from month to month, year to year, region", 43, rwBLK);
+  rwLn("to region?  Once a brewery settles on a recipe that its", 56, rwBLK);
+  rwLn("customers like, it goes to great lengths to turn out the", 69, rwBLK);
+  rwLn("same product over and over.  But there are lots of", 82, rwBLK);
+  rwLn("variables: where did the water come from, and the barley,", 95, rwBLK);
+  rwLn("wheat or rice?  How do the hops taste?", 108, rwBLK);
+  rwLn("Those were the problems that Guinness, the famous brewer in", 126, rwBLUE);
+  rwLn("Dublin, faced, and it fell to William Gosset to solve them,", 139, rwBLUE);
+  rwLn("so that Guinness ale would taste the same over and over.", 152, rwBLUE);
+  rwLn("But barley trials are costly and slow, so he had only a", 165, rwBLUE);
+  rwLn("handful of numbers to work with.  What was he to do?  Why,", 178, rwMAG);
+  rwLn("invent some statistics, of course!  His t-test, of 1908, was", 191, rwMAG);
+  rwLn("made for small samples like his.", 204, rwMAG);
+  rwPgEnd("9/9, tap or key = back to the game");
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// WHERE THE BALL LANDED: a histogram of every number
+// ------------------------------------------------------------
+
+rwRecDraw()
+BEGIN
+  LOCAL rdI, rdX, rdH, rdTop, rdStp, rdNt;
+  LOCAL rdY, rdS, rdE, rdC, rdP, rdW;
+  LOCAL rdR, rdB, rdG, rdNum;
+  DIMGROB_P(G1, 320, 240, rwWHT);
+  TEXTOUT_P("Where the ball landed: " + rwPl(rwTot, "spin"), G1, 6, 2, 2, rwBLUE, 308);
+  TEXTOUT_P("Dashed line: a fair wheel's count for each number, n/" + STRING(rwN, 2, 0) + ".", G1, 6, 20, 1, rwGRAY, 308);
+  rdE := rwTot / rwN;
+  rdTop := MAX(MAX(rwCnt), rdE);
+  IF rdTop < 4 THEN rdTop := 4; END;
+  rdStp := rwNice(rdTop);
+  rdNt := CEILING(rdTop / rdStp);
+  rdTop := rdNt * rdStp;
+  FOR rdI FROM 0 TO rdNt DO
+    rdY := 146 - IP(108 * rdI * rdStp / rdTop + 0.5);
+    LINE_P(G1, 44, rdY, 310, rdY, rwGRID);
+    rdS := rwF(rdI * rdStp, 0);
+    TEXTOUT_P(rdS, G1, 41 - rwTW(rdS), rdY - 5, 1, rwGRAY, 40);
+  END;
+  rdW := IP(266 / rwN);
+  rdR := 0; rdB := 0; rdG := 0;
+  FOR rdI FROM 1 TO rwN DO
+    // the number of the bar: 0, (00), 1 to 36
+    rdNum := rdI - 1 - rwAm;
+    IF rdI == 1 THEN rdNum := 0; END;
+    IF rdI == 2 AND rwAm == 1 THEN rdNum := 37; END;
+    rdX := 44 + rdW * (rdI - 1);
+    rdH := IP(108 * rwCnt(rdI) / rdTop + 0.5);
+    rdC := rwCol(rdNum);
+    IF rdH > 0 THEN RECT_P(G1, rdX + 1, 146 - rdH, rdX + rdW - 1, 146, rdC, rdC); END;
+    IF rdC == rwRED THEN rdR := rdR + rwCnt(rdI); END;
+    IF rdC == rwBLK THEN rdB := rdB + rwCnt(rdI); END;
+    IF rdC == rwGRN THEN rdG := rdG + rwCnt(rdI); END;
+    // the labels: 0 (with the 00 beside it on the American wheel)
+    //   and every sixth number
+    IF rdI == 1 THEN
+      rdS := "0";
+      IF rwAm == 1 THEN rdS := "0 00"; END;
+      TEXTOUT_P(rdS, G1, rdX + 1, 149, 1, rwBLK, 24);
+    END;
+    IF rdNum >= 6 AND rdNum <= 36 AND rdNum MOD 6 == 0 THEN
+      rdS := rwNm(rdNum);
+      TEXTOUT_P(rdS, G1, rdX + IP(rdW / 2) - IP(rwTW(rdS) / 2), 149, 1, rwBLK, 14);
+    END;
+  END;
+  IF rwTot > 0 THEN
+    rdY := 146 - IP(108 * rdE / rdTop + 0.5);
+    FOR rdX FROM 44 TO 306 STEP 8 DO LINE_P(G1, rdX, rdY, rdX + 4, rdY, rwMAG); END;
+  END;
+  LINE_P(G1, 44, 146, 310, 146, rwBLK);
+  IF rwTot == 0 THEN
+    TEXTOUT_P("No spins yet: tap +100 or +1000, or spin on the table.", G1, 6, 164, 1, rwBLK, 308);
+  ELSE
+    rdC := rwChi();
+    rdP := rwUpper(rwN - 1, rdC);
+    rdS := "p-value " + rwPr(rdP);
+    IF rdP < 0.001 THEN rdS := "p-value below 0.001"; END;
+    TEXTOUT_P(rwChiS + " = " + rwF(rdC, 2) + " with " + STRING(rwN - 1, 2, 0) + " df, " + rdS, G1, 6, 164, 1, rwMAG, 308);
+    TEXTOUT_P("Red " + rwPc(rdR, rwTot) + ", black " + rwPc(rdB, rwTot) + ", green " + rwPc(rdG, rwTot) + " of the spins.", G1, 6, 177, 1, rwBLK, 308);
+    TEXTOUT_P("A fair wheel: " + rwPc(18, rwN) + ", " + rwPc(18, rwN) + " and " + rwPc(rwN - 36, rwN) + ".", G1, 6, 190, 1, rwBLK, 308);
+  END;
+  IF DIM(rwNote) > 0 THEN
+    TEXTOUT_P(rwNote, G1, 6, 205, 1, rwORNG, 308);
+  ELSE
+    IF rwTot > 0 AND rwTot < 5 * rwN THEN
+      TEXTOUT_P("Under " + STRING(5 * rwN, 2, 0) + " spins, the p-value is only a rough guide.", G1, 6, 205, 1, rwGRAY, 308);
+    ELSE
+      TEXTOUT_P("No number is hot or due: every spin is new.", G1, 6, 205, 1, rwGRAY, 308);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"+100", "+1000", "Clear", "", "Help", "Back"});
+END;
+
+// Spins of the wheel with no bet, for the record only.
+rwAddSpins(asK)
+BEGIN
+  LOCAL asI, asP;
+  IF rwTot + asK > 100000 THEN
+    rwNote := "The record holds 100,000 spins at most: tap Clear.";
+    RETURN 0;
+  END;
+  IF asK > 500 THEN rwBusy("Spinning " + rwF(asK, 0) + " times ..."); END;
+  FOR asI FROM 1 TO asK DO
+    asP := RANDINT(1, rwN);
+    rwCnt(rwIx(rwSeq(asP))) := rwCnt(rwIx(rwSeq(asP))) + 1;
+  END;
+  rwTot := rwTot + asK;
+  RETURN 1;
+END;
+
+rwRecord()
+BEGIN
+  LOCAL rcGo, rcA;
+  rcGo := 1;
+  WHILE rcGo == 1 DO
+    rwRecDraw();
+    rwNote := "";
+    rcA := rwAct();
+    IF rcA == 1 THEN rwAddSpins(100); END;
+    IF rcA == 2 THEN rwAddSpins(1000); END;
+    IF rcA == 3 THEN
+      rwCnt := rwZeros(rwN);
+      rwTot := 0;
+      rwNote := "The record was cleared; your chips were not.";
+    END;
+    IF rcA == 5 THEN rwHelp(); END;
+    IF rcA == 6 OR rcA == 7 THEN rcGo := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MANY PLAYERS: a histogram of how each one came out
+// ------------------------------------------------------------
+
+// The table of the CDF of K, the wins of S spins, K binomial (S, p),
+// from its probabilities, each from the one before; the last is set to
+// 1 exactly.
+rwMakeCdf(mcS, mcP)
+BEGIN
+  LOCAL mcK, mcT, mcC, mcQ;
+  mcQ := mcP / (1 - mcP);
+  mcT := (1 - mcP) ^ mcS;
+  mcC := mcT;
+  rwCdf := rwZeros(mcS + 1);
+  rwCdf(1) := mcC;
+  FOR mcK FROM 0 TO mcS - 1 DO
+    mcT := mcT * (mcS - mcK) / (mcK + 1) * mcQ;
+    mcC := mcC + mcT;
+    rwCdf(mcK + 2) := MIN(1, mcC);
+  END;
+  rwCdf(mcS + 1) := 1;
+END;
+
+// One player's wins: the smallest K whose CDF is at least a random
+// number, found by halving.
+rwDrawK()
+BEGIN
+  LOCAL dkU, dkLo, dkHi, dkMid;
+  dkU := RANDOM;
+  dkLo := 1; dkHi := SIZE(rwCdf);
+  WHILE dkLo < dkHi DO
+    dkMid := IP((dkLo + dkHi) / 2);
+    IF rwCdf(dkMid) >= dkU THEN dkHi := dkMid; ELSE dkLo := dkMid + 1; END;
+  END;
+  RETURN dkLo - 1;
+END;
+
+// The players play.  Esc stops early, after 20 players or more, and
+// keeps the players who played.
+rwManyRun()
+BEGIN
+  LOCAL mrI, mrK, mrEsc;
+  rwMakeCdf(rwMS, rwCover(rwBK) / rwN);
+  rwMD := rwZeros(rwMP);
+  rwMK := 0; mrEsc := 0;
+  RECT_P(G0, 0, 0, 319, 239, rwWHT, rwWHT);
+  FOR mrI FROM 1 TO rwMP DO
+    IF mrI MOD 50 == 1 THEN
+      rwBusy("Player " + rwF(mrI, 0) + " of " + rwF(rwMP, 0) + " is spinning.  Esc stops.");
+      mrK := GETKEY;
+      IF mrK == 4 THEN mrEsc := 1; END;
+    END;
+    IF mrEsc == 1 AND mrI > 20 THEN BREAK; END;
+    rwMD(mrI) := rwDrawK();
+    rwMK := mrI;
+  END;
+  IF rwMK < rwMP THEN rwMD := SUB(rwMD, 1, rwMK); END;
+  rwAfter();
+END;
+
+// The page: a histogram of the players' nets, the break-even line, the
+// expected net and the players' average, and the numbers under it.
+rwManyDraw()
+BEGIN
+  LOCAL mdI, mdK, mdLo, mdHi, mdJ, mdNb;
+  LOCAL mdV, mdW, mdBin, mdTop, mdStp, mdNt;
+  LOCAL mdX, mdX2, mdY, mdS, mdC, mdM;
+  LOCAL mdSd, mdE, mdA, mdP, mdCi, mdCut;
+  LOCAL mdVlo, mdVhi, mdQ, mdHw, mdT, mdUp;
+  mdW := 36 / rwCover(rwBK);
+  DIMGROB_P(G1, 320, 240, rwWHT);
+  TEXTOUT_P("Many players: " + rwPl(rwMK, "player"), G1, 6, 2, 2, rwBLUE, 308);
+  TEXTOUT_P("Each spun " + rwPl(rwMS, "time") + ", 1 chip on " + rwBetS() + " every time.", G1, 6, 20, 1, rwGRAY, 308);
+  // ---- the wins, in bins of mdJ values of K ----
+  mdLo := MIN(rwMD); mdHi := MAX(rwMD);
+  mdJ := CEILING((mdHi - mdLo + 1) / 40);
+  mdNb := CEILING((mdHi - mdLo + 1) / mdJ);
+  mdBin := rwZeros(mdNb);
+  FOR mdI FROM 1 TO rwMK DO
+    mdK := IP((rwMD(mdI) - mdLo) / mdJ) + 1;
+    mdBin(mdK) := mdBin(mdK) + 1;
+  END;
+  // ---- the nets: the average, its SD from a second pass, the 95% CI ----
+  mdM := 0;
+  FOR mdI FROM 1 TO rwMK DO mdM := mdM + (mdW * rwMD(mdI) - rwMS); END;
+  mdM := mdM / rwMK;
+  mdSd := 0;
+  FOR mdI FROM 1 TO rwMK DO mdSd := mdSd + (mdW * rwMD(mdI) - rwMS - mdM) ^ 2; END;
+  mdSd := (MAX(0, mdSd) / (rwMK - 1)) ^ 0.5;
+  mdHw := 1.959964 * mdSd / rwMK ^ 0.5;
+  mdE := -rwMS * rwEdge();
+  // ---- the scale of the nets: the bins, 0 and the expected net ----
+  mdVlo := mdW * mdLo - rwMS - mdW / 2;
+  mdVhi := mdW * (mdLo + mdNb * mdJ - 1) - rwMS + mdW / 2;
+  mdVlo := MIN(mdVlo, MIN(0, mdE) - 1);
+  mdVhi := MAX(mdVhi, MAX(0, mdE) + 1);
+  // ---- the grid ----
+  mdTop := MAX(MAX(mdBin), 4);
+  mdStp := rwNice(mdTop);
+  mdNt := CEILING(mdTop / mdStp);
+  mdTop := mdNt * mdStp;
+  FOR mdI FROM 0 TO mdNt DO
+    mdY := 140 - IP(100 * mdI * mdStp / mdTop + 0.5);
+    LINE_P(G1, 34, mdY, 310, mdY, rwGRID);
+    mdS := rwF(mdI * mdStp, 0);
+    TEXTOUT_P(mdS, G1, 31 - rwTW(mdS), mdY - 5, 1, rwGRAY, 30);
+  END;
+  // ---- the bars: green for players ahead, red for players behind,
+  //      gray for a bin that holds both or break-even ----
+  FOR mdI FROM 1 TO mdNb DO
+    IF mdBin(mdI) > 0 THEN
+      mdK := mdLo + (mdI - 1) * mdJ;
+      mdV := mdW * mdK - rwMS;
+      mdX := 34 + IP(276 * (mdV - mdW / 2 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+      mdX2 := 34 + IP(276 * (mdV + mdW * (mdJ - 1) + mdW / 2 - mdVlo) / (mdVhi - mdVlo) + 0.5) - 1;
+      IF mdX2 < mdX THEN mdX2 := mdX; END;
+      mdC := rwGRAY;
+      IF mdV > 0 THEN mdC := rwGRN; END;
+      IF mdV + mdW * (mdJ - 1) < 0 THEN mdC := rwRED; END;
+      mdY := 140 - IP(100 * mdBin(mdI) / mdTop + 0.5);
+      RECT_P(G1, mdX, mdY, mdX2, 140, mdC, mdC);
+    END;
+  END;
+  LINE_P(G1, 34, 140, 310, 140, rwBLK);
+  // ---- break-even, solid black; the expected net, dashed magenta;
+  //      the players' average, blue ----
+  mdX := 34 + IP(276 * (0 - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, rwBLK);
+  TEXTOUT_P("0", G1, mdX - 2, 143, 1, rwBLK, 8);
+  mdX := 34 + IP(276 * (mdE - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  FOR mdY FROM 38 TO 136 STEP 6 DO LINE_P(G1, mdX, mdY, mdX, mdY + 3, rwMAG); END;
+  mdX := 34 + IP(276 * (mdM - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  LINE_P(G1, mdX, 38, mdX, 140, rwBLUE);
+  // ---- the ends of the scale; the left one is never below the worst
+  //      net there can be, every spin lost ----
+  mdV := MAX(mdVlo, -rwMS);
+  mdS := rwSg(mdV, 0);
+  mdX := 34 + IP(276 * (mdV - mdVlo) / (mdVhi - mdVlo) + 0.5);
+  TEXTOUT_P(mdS, G1, MAX(34, mdX - IP(rwTW(mdS) / 2)), 154, 1, rwGRAY, 60);
+  mdS := rwSg(mdVhi, 0) + " chips";
+  TEXTOUT_P(mdS, G1, 310 - rwTW(mdS), 154, 1, rwGRAY, 100);
+  // ---- the numbers ----
+  TEXTOUT_P("Average net " + rwSg(mdM, 2) + "; 95% CI " + rwSg(mdM - mdHw, 2) + " to " + rwSg(mdM + mdHw, 2), G1, 6, 167, 1, rwBLUE, 308);
+  mdS := "; the CI holds it.";
+  IF mdE < mdM - mdHw OR mdE > mdM + mdHw THEN mdS := "; the CI misses it."; END;
+  TEXTOUT_P("Expected net " + rwSg(mdE, 2) + " (dashed)" + mdS, G1, 6, 180, 1, rwMAG, 308);
+  // ---- ahead: K above S/w; the exact probability from the lower tail
+  //      of S - K ----
+  mdCut := FLOOR(rwMS / mdW) + 1;
+  mdA := 0;
+  FOR mdI FROM 1 TO rwMK DO
+    IF rwMD(mdI) >= mdCut THEN mdA := mdA + 1; END;
+  END;
+  mdP := 0;
+  IF mdCut <= rwMS THEN mdP := BINOMIAL_CDF(rwMS, 1 - rwCover(rwBK) / rwN, rwMS - mdCut); END;
+  TEXTOUT_P("Ahead: " + rwF(mdA, 0) + " of " + rwF(rwMK, 0) + " (" + rwPc(mdA, rwMK) + "); exact probability " + rwPr(mdP), G1, 6, 193, 1, rwGRN, 308);
+  TEXTOUT_P("In the long run, over thousands of spins, the edge wins.", G1, 6, 206, 1, rwGRAY, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Set", "", "", "Help", "Back"});
+END;
+
+// The form for many players.  Nothing changes unless every value is
+// allowed.
+rwManySet()
+BEGIN
+  LOCAL msP, msS, msOK;
+  msP := rwMP; msS := rwMS;
+  msOK := INPUT({{msP,[0]},{msS,[0]}}, "Many players", {"Players:", "Spins:"},
+    {"From 20 to 1,000; 200 is usual", "Each player's, from 10 to 1,000; 100 is usual"});
+  rwAfter();
+  IF msOK == 0 THEN RETURN 0; END;
+  IF msP < 20 OR msP > 1000 OR FP(msP) <> 0 THEN
+    rwMsg("The players must be a whole number from 20 to 1,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF msS < 10 OR msS > 1000 OR FP(msS) <> 0 THEN
+    rwMsg("Each player's spins must be a whole number from 10 to 1,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  rwMP := msP; rwMS := msS;
+  RETURN 1;
+END;
+
+rwMany()
+BEGIN
+  LOCAL mnGo, mnA;
+  rwManyRun();
+  mnGo := 1; mnA := 1;
+  WHILE mnGo == 1 DO
+    IF mnA > 0 THEN rwManyDraw(); END;   // after a key with no job (0) the page still stands
+    mnA := rwAct();
+    IF mnA == 1 OR mnA == 8 THEN rwManyRun(); END;
+    IF mnA == 2 THEN
+      IF rwManySet() == 1 THEN rwManyRun(); END;
+    END;
+    IF mnA == 5 THEN rwHelp(); END;
+    IF mnA == 6 OR mnA == 7 THEN mnGo := 0; END;
+  END;
+  rwCdf := {0};
+END;
+
+
+// ------------------------------------------------------------
+// THE SETTINGS, THE MENU AND THE START
+// ------------------------------------------------------------
+
+// A new game: 100 chips, 1 chip on red, no spins.
+rwGame()
+BEGIN
+  rwChips := 100; rwStake := 1; rwBK := 1; rwBN := 0;
+  rwSpins := 0; rwBet := 0;
+  rwHist := {}; rwRes := ""; rwResC := rwBLK; rwLast := 0;
+  rwSdOK := 1;
+  IF rwSeed > 0 THEN
+    IFERR RANDSEED(rwSeed); THEN rwSdOK := 0; END;
+  END;
+  rwSetWheel();
+  rwWheel();
+END;
+
+// The wheel, from a menu, and then the seed.  Cancel at either step
+// changes nothing; new settings start a new game.
+rwSet()
+BEGIN
+  LOCAL seI, seS, seOK;
+  seI := 0;
+  CHOOSE(seI, "Which wheel?", {"European: one zero", "American: 0 and 00"});
+  rwAfter();
+  IF seI == 0 THEN RETURN 0; END;
+  seS := rwSeed;
+  seOK := INPUT({{seS,[0]}}, "Settings (a new game)", {"Seed:"}, {"From 0 to 9,999; 0 gives new spins every time"});
+  rwAfter();
+  IF seOK == 0 THEN RETURN 0; END;
+  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+    rwMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  rwAm := seI - 1;
+  rwSeed := seS;
+  rwGame();
+  rwNote := "A new game with the new settings.";
+  IF rwSdOK == 0 THEN rwNote := "The seed could not be set, so the spins are new."; END;
+  RETURN 1;
+END;
+
+// The page "Why the casino comes out ahead": help pages 2 and 3.
+rwWhy()
+BEGIN
+  LOCAL wyK;
+  rwPage("Why the casino comes out ahead", rwMAG, rwWHT);
+  rwLn("You have bet " + rwPl(rwBet, "chip") + " in " + rwPl(rwSpins, "spin") + ".", 30, rwBLK);
+  rwLn("Your net: " + rwSg(rwChips - 100, 0) + IFTE(ABS(rwChips - 100) == 1, " chip.", " chips."), 43, rwBLK);
+  rwLn("Expected net: " + rwSg(-rwBet * rwEdge(), 2) + " chips, " + rwMn + rwF(100 * rwEdge(), 2) + "% of the chips bet.", 56, rwMAG);
+  rwLn("Every bet pays as if the wheel had only 36 pockets, but it", 74, rwBLK);
+  rwLn("has " + STRING(rwN, 2, 0) + ".  So every chip bet loses " + rwF(100 * rwEdge(), 2) + "% of itself on", 87, rwBLK);
+  rwLn("average, on every spin, whatever the bet.", 100, rwBLK);
+  rwLn("Over a few spins, luck is bigger than the edge: your net", 118, rwBLUE);
+  rwLn("wanders far from the expected net, up or down.  Over many", 131, rwBLUE);
+  rwLn("spins the edge wins, because it grows like the number of", 144, rwBLUE);
+  rwLn("spins, n, and the luck only like " + CHAR(8730) + "n.  The casino plays", 157, rwBLUE);
+  rwLn("millions of spins, so for the casino the result is almost", 170, rwBLUE);
+  rwLn("certain: it keeps about " + rwF(100 * rwEdge(), 2) + "% of everything that is bet.", 183, rwBLUE);
+  wyK := rwPgEnd("Help pages 2 to 4 say more; tap or key = back");
+END;
+
+
+rwMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "Roulette", {"Spin 10 times (same bet)", "Where the ball landed", "Many players at once",
+    "Why the casino comes out ahead", "Settings: the wheel, the seed", "Start a new game", "Help", "Quit"});
+  rwAfter();
+  IF muI == 1 THEN rwSpin10(); END;
+  IF muI == 2 THEN rwRecord(); END;
+  IF muI == 3 THEN rwMany(); END;
+  IF muI == 4 THEN rwWhy(); END;
+  IF muI == 5 THEN rwSet(); END;
+  IF muI == 6 THEN rwGame(); rwNote := "A new game: 100 chips again."; END;
+  IF muI == 7 THEN rwHelp(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+rwInit()
+BEGIN
+  rwRED := #D21E1Eh; rwBLK := #000000h; rwGRN := #008C3Ch;
+  rwBLUE := #003CC8h; rwMAG := #C800C8h; rwORNG := #FF4500h;
+  rwGRAY := #5A5A5Ah; rwFOOT := #1E90FFh; rwGRID := #E1E4EBh;
+  rwWHT := #FFFFFFh; rwGOLD := #C8A028h; rwLBLU := #DCE6FFh;
+  rwMn := CHAR(8722);
+  rwChiS := CHAR(967) + CHAR(178);
+  // the unit of an angle: 1 in radians, 57.3 when the current app
+  // measures angles in degrees (Lessons Learned, rule 19)
+  rwU := ASIN(1) / 1.5707963267949;
+  rwNote := "";
+  rwAm := 0; rwSeed := 0;
+  rwMP := 200; rwMS := 100; rwMK := 0; rwMD := {0}; rwCdf := {0};
+  rwGame();
+END;
+
+// The opening page.
+rwWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, rwWHT);
+  RECT_P(G1, 4, 4, 315, 235, rwGRN, #E6F5EBh);
+  TEXTOUT_P("Roulette", G1, 14, 10, 3, rwBLUE, 230);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, rwGRAY, 64);
+  TEXTOUT_P("Just for fun: a bonus, not one of the Statisticles.", G1, 14, 36, 1, rwBLK, 292);
+  TEXTOUT_P("You have 100 chips.  Choose a bet and a stake, and spin.", G1, 14, 56, 1, rwBLK, 292);
+  TEXTOUT_P("Red or black pays 1 to 1, a dozen 2 to 1, a number 35 to 1.", G1, 14, 69, 1, rwBLK, 292);
+  TEXTOUT_P("The table shows your net beside the net that the house", G1, 14, 89, 1, rwMAG, 292);
+  TEXTOUT_P("edge expects: why does the casino come out ahead?", G1, 14, 102, 1, rwMAG, 292);
+  TEXTOUT_P("Where the ball landed: a histogram of every number.", G1, 14, 122, 1, rwBLUE, 292);
+  TEXTOUT_P("Many players: a histogram of how hundreds of players end.", G1, 14, 135, 1, rwBLUE, 292);
+  TEXTOUT_P("No money, and no advice to gamble: just statistics.", G1, 14, 155, 1, rwGRAY, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, rwFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  rwWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN: the game
+// ------------------------------------------------------------
+EXPORT Roulette()
+BEGIN
+  LOCAL mnGo, mnA, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  rwInit();
+  rwWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    rwTable(1);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Spin", "Bet", "Stake", "Landed", "Many", "Menu"});
+    rwNote := "";                      // a note lasts one frame
+    mnA := rwAct();
+    IF mnA == 1 OR mnA == 8 THEN rwSpin(); END;
+    IF mnA == 2 THEN rwChooseBet(); END;
+    IF mnA == 3 THEN rwChooseStake(); END;
+    IF mnA == 4 THEN rwRecord(); END;
+    IF mnA == 5 THEN rwMany(); END;
+    IF mnA == 6 THEN mnGo := rwMenu(); END;
+    IF mnA == 7 THEN mnGo := 0; END;
+  END;
+  rwMD := {0}; rwCdf := {0};
+  mnS := "Roulette: " + rwPl(rwSpins, "spin") + " with a bet; chips " + rwF(rwChips, 0) + "; net " + rwF(rwChips - 100, 0) + "; expected net " + rwF(-rwBet * rwEdge(), 2);
+  RETURN mnS;
+END;

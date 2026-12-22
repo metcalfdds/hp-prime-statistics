@@ -60,7 +60,7 @@ After the HSD result, Enter or a tap opens a form for up to six group means (the
 
 ## The distribution plot
 
-The form asks for k (2–20), df and an observed q (0 = none). The window runs from 0 to where the CDF reaches 0.998 (and far enough to show your q). The cache is built once per k and df — by Python with a red progress bar in roughly 5 to 20 seconds (estimates from StudRangePy's G2 timing, to be confirmed; df 1–3 and df above 50 use more nodes and are the slow end), or by PPL with the same bar (about a minute).
+The form asks for k (2–20), df and an observed q (from 0 to 60, where the plot's window ends; 0 = none). The window runs from 0 to where the CDF reaches 0.998 (and far enough to show your q). The cache is built once per k and df — by Python with a red progress bar in roughly 5 to 20 seconds (estimates from StudRangePy's G2 timing, to be confirmed; df 1–3 and df above 50 use more nodes and are the slow end), or by PPL with the same bar (a minute or more; Esc stops it, and the plot goes back to the k and df it had).
 
 **What is drawn:** the density (blue), the CDF (green, scaled 0–1 on the right-hand axis), q crit (dotted orange) and q obs (dotted red). The tails are shaded in **two colours**: beyond q crit, the α region, light orange; beyond q obs, the p region, light red; where both overlap, darker. When q obs = q crit the two regions coincide and p = α. Above the plot, the **α ladder** — 0.10, 0.05, 0.025, 0.01, 0.005 — as five thin labelled ticks at their q crits (the current rung in orange). A dotted orange line runs from the CDF at q crit (height 1 − α) to the right-hand axis, where a small orange **handle** marks α.
 
