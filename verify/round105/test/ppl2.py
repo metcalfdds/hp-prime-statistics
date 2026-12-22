@@ -125,8 +125,12 @@ def ni(s,*a):
     return m+sg*solve(Phi,p,-40,40)
 P.b_NORMALD_ICDF=ni
 P.b_STUDENT=lambda s,n,x: math.exp(math.lgamma((n+1)/2)-math.lgamma(n/2)-(n+1)/2*math.log1p(x*x/n))/math.sqrt(n*math.pi)
-P.b_STUDENT_CDF=lambda s,n,*a: rngcdf(lambda x:tcdf(n,x),nn(s,*a))
-P.b_STUDENT_ICDF=lambda s,n,p: solve(lambda x:tcdf(n,x),s.num(p),-1e6 if n<3 else -1e4,1e6 if n<3 else 1e4)
+def df1(s,n):
+    "the calculator's STUDENT_CDF and STUDENT_ICDF take 1 degree of freedom or more (Virtual Calculator, 22 Dec 2026)"
+    if n<1: raise PPLError('line %d: Error: Invalid input: a STUDENT function with %s degrees of freedom'%(s.ln,n))
+    return n
+P.b_STUDENT_CDF=lambda s,n,*a: rngcdf(lambda x:tcdf(df1(s,n),x),nn(s,*a))
+P.b_STUDENT_ICDF=lambda s,n,p: solve(lambda x:tcdf(df1(s,n),x),s.num(p),-1e6 if n<3 else -1e4,1e6 if n<3 else 1e4)
 P.b_CHISQUARE=lambda s,k,x: math.exp((k/2-1)*math.log(x)-x/2-k/2*math.log(2)-math.lgamma(k/2)) if x>0 else 0
 P.b_CHISQUARE_CDF=lambda s,k,*a: rngcdf(lambda x:ccdf(k,x),nn(s,*a))
 P.b_CHISQUARE_ICDF=lambda s,k,p: solve(lambda x:ccdf(k,x),s.num(p),0,1e5)
@@ -327,7 +331,7 @@ def e3(s,x,sc):
             return '(%s:=%s)'%(t,v) if t.startswith('v_') else 'R.setg(%r,%s)'%(n.upper(),v)
         if r[0]=='INPUT':
             nm=r[1]
-            return '[(v__r:=R.d_input([%s],%s)),%s,v__r[0]][-1]'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(r[2]),','.join(setx(n,'v__r[1][%d]'%i) for i,(n,_) in enumerate(nm)))
+            return '[(v__r:=R.d_input([%s],*R.fchk(%s))),%s,v__r[0]][-1]'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(r[2]),','.join(setx(n,'v__r[1][%d]'%i) for i,(n,_) in enumerate(nm)))
         return '[(v__r:=R.d_choose(%s)),%s,(1 if v__r>0 else 0)][-1]'%(','.join(r[2]),setx(r[1],'v__r'))
     return r
 P.e=e3

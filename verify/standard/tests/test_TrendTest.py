@@ -1,7 +1,7 @@
 """test_TrendTest.py -- the four-point standard (verify/standard/README.md) for TrendTest. References: S and V with exact fractions; the tail of chi-square from the incomplete gamma series; Wilson and Woolf limits written out; R's prop.trend.test for the snoring data (72.65882 after the factor (N-1)/N)."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/TrendTest_beta_ver03.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/TrendTest_beta_ver04.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('trDrawView', counted)
 END = [E_, P(7)]
@@ -98,5 +98,5 @@ r = run([P(5), P(1), D(1), K(1)]); n0 = DR['n']; r = run([P(5), P(1), D(1), K(1)
 for nm, ev, pg in (('the menu at the start', [], 1), ('the results', [P(5), P(1), E_], 1), ('the odds ratios', [P(5), P(1), K(8), K(8), E_], 4), ('a plot', [P(5), P(1), D(2), E_], 2)):
     r = run(ev + [P(6)] + [K(1)] * (6 - pg), end=[P(7)]); q = [m[1] for i in pages(r) for z in txt(r, i) for m in [re.match(r'TrendTest help (\d)/5', z)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 5' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 6)], (bad(r), q))
 r = run([P(6), K(1), E_, P(5), P(1), K(8), K(8), E_, P(2)]); C.ok('Esc leaves the help; Results comes back to the page last seen', not bad(r) and any(z.startswith('3/4') for z in last(r)))
-r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver03')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
+r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver04')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
 layout(L); C.end()

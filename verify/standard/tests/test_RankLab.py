@@ -23,6 +23,7 @@ class RK(kit_sess._T):
     def b_MSGBOX(s, *a): s.hold = False; return super().b_MSGBOX(*a)
 kit_sess._T = RK
 L = Lab('RankLab'); T = Tally(); A = T.ok; W = [K(20)]; Q = [ESC, P(0)]
+from kit_box import keep, too_long, box; RETS = keep(L)
 MY = lambda t, *f: W + [P('Use my data'), P(t)] + list(f)
 UPK, DNK, TAIL, PLK = K(2), K(12), K(45), K(50)
 # ---- references
@@ -362,10 +363,20 @@ p = L.run(W + [P('Load a preset'), P('US judges: 3'), ESC, P('Friedman'), SK(2)]
 p = L.run(W + [P('Load a preset'), P('US judges: 3'), ESC, P('Friedman'), SK(3)] + Q); y = list(p.G['RKCVY']); A('2 the chi-square curve with 2 df starts at its true height and falls from there', y and max(y) == y[0] == p.G['RKCVM'] and all(a >= b for a, b in zip(y, y[1:])), y[:3])
 for nm in ('US judges: 3', 'Darwin', 'Mock jury'):
     p = L.run(W + [P('Load a preset'), P(nm), SK(3)] + Q); z = [q for q in p.scr if any(i[0] == 'T' and 'null distribution' in str(i[1]) for i in q)][-1]; k = [i for i, v in enumerate(z) if v[0] == 'T' and v[3] == 38 and v[5] == 0xFF0000]; r = z[k[0] - 2]; A('2 %s: the red label "%s" has a white ground of its width' % (nm, z[k[0]][1]), len(k) == 1 and r[0] == 'R' and r[-1] == 0xFFFFFF and r[1] < z[k[0]][2] and r[3] >= z[k[0]][2] + tw(str(z[k[0]][1]), 1) - 1, r)
+bad = []; n_ = 0      # beta ver07: the red line of the statistic never runs through its own label
+for ev in [[P('Load a preset'), P(i), SK(3)] for i in range(1, 12)] + [[P('Load a preset'), P('Darwin'), ESC, P(t), SK(3)] for t in ('Sign', 'Wilcoxon')]:
+    p = L.run(W + ev + Q)
+    for z in (q for q in p.scr if any(i[0] == 'T' and 'null distribution' in str(i[1]) for i in q)):
+        for i, v in enumerate(z):
+            if v[0] == 'T' and v[3] == 38 and v[5] == 0xFF0000:
+                n_ += 1; ln = [q for q in z if q[0] == 'L' and q[1] == q[3] and 0xFF0000 in q[5:]]; bad += [(ev[1], str(v[1]), v[2], ln[:1])] if not ln or any(v[2] - 1 < q[1] < v[2] + tw(str(v[1]), 1) for q in ln) else []
+A('2 the red line stands clear of its label on %d null pages (beta ver07)' % n_, n_ > 8 and not bad, bad[:3])
+p = L.run(W + [P('Load a preset'), P('US judges: 3'), ESC, P('Friedman'), SK(2), PL if 'PL' in globals() else K(50)] + Q); s_ = [q[0] for _, q, _ in p.pages if q and q[0].startswith('Friedman: ') and 'blocks' in q[0]]; A('2 the title over the grid says what the grid shows: %s' % s_[-2:], any(t.startswith('Friedman: ranks within') for t in s_) and any(t.startswith('Friedman: the values') for t in s_), s_)
 # ---- point 3
 h = ' '.join(t for _, q, _ in L.run(W + [P('Help')] + W * 10 + [P(0)]).pages for t in q)
 for t, w in (('exact p of the signed-rank test for n up to 50', 'n ≤ 50'), ('of U for n1 n2 up to 400', '≤ 400'), ('of Spearman for n up to 7, of Kendall for n up to 30', r'n ≤ 7.*n ≤ 30'), ('of the runs for n up to 2,000', 'n ≤ 2,000'), ('why these limits', 'The limits on n .* minutes'), ('two-sided = twice the smaller tail', 'twice the smaller tail'), ('zeros are dropped', 'dropped'), ('0.5 toward the mean', '0.5 toward the mean'), ('ties: midranks', 'MIDRANK'), ('quartiles as in R', r'Quartiles: as in R'), ('differences are rounded to 10 decimals', '10 decimals'), ('Hodges-Lehmann up to n = 100', '≤ 100'), ('the smallest and largest value', '100,000,000')):
     A('3 in help: ' + t, re.search(w, h) is not None)
 A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
 A('1 2 no stop and no text cut or past an edge in %d sessions' % L.n, not L.bad, '%d: %s' % (len(L.bad), [(b[0], b[1], str(b[2])[:260]) for b in L.bad[:4]]) if L.bad else '')
+long_ = too_long('RankLab_beta_ver07', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver07)' % len(RETS), len(RETS) > 40 and not long_ and len(box('RankLab_beta_ver07', 'RankLab: n = 1,000, rs = -0.2257, tau-b = -0.1489, Kendall normal p < 0.0001 (two-sided)')) == 5, long_[:3] or '')
 T.end()

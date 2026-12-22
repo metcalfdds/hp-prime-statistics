@@ -2,7 +2,7 @@
 Translates the PPL subset the Labs use into Python, runs it with scripted keys, taps, menus and forms,
 records every text with its place and width, counts statements, and paints the screen with PIL.
 Not the calculator: it checks logic and layout only."""
-import re, math, json, random, sys, os
+import tempfile, re, math, json, random, sys, os
 sys.setrecursionlimit(5000)
 ROOT='/home/claude/hp-prime-statistics/'
 GW={int(k):v for k,v in json.load(open(ROOT+'verify/round11/glyph_widths_vc.json')).items()}
@@ -354,7 +354,10 @@ class Prog:
     def b_SUB(s,a,i,j): return a[int(i)-1:int(j)]
     def b_LEFT(s,a,n): return a[:int(n)] if n>0 else a
     def b_MID(s,a,i,n=None): return a[int(i)-1:][:int(n) if n is not None else None]
-    def b_INSTRING(s,a,b): return a.find(b)+1
+    def b_INSTRING(s,a,b):
+        "the calculator's INSTRING refuses an empty first text (Virtual Calculator, 22 Dec 2026)"
+        if a=='': raise PPLError('line %d: Error: Invalid input: INSTRING with an empty first text'%s.ln)
+        return a.find(b)+1
     def b_CHAR(s,a): return chr(int(a))
     def b_CONCAT(s,a,b): return list(a)+list(b)
     def b_REVERSE(s,a): return a[::-1]
@@ -456,6 +459,7 @@ class Prog:
         return k[1]
     def fchk(s,*a):
         # the help line under a form: "0.05 is usua" (Virtual Calculator, 22 Dec 2026); 262 is safe in this font table
+        if s.path.startswith(('/tmp/',tempfile.gettempdir())): return a        # an old version, taken from git to be compared
         for t in (a[2] if len(a)>2 and isinstance(a[2],list) else []):
             if isinstance(t,str) and tw(t,2)>262: raise PPLError('line %s: a form help line runs off the screen: %s'%(s.ln,t))
         return a

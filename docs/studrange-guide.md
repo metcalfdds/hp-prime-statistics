@@ -26,7 +26,7 @@ df = 0 means ν = ∞ (the plain range distribution) in the P-value, Critical va
 
 ## The two engines, and the badge
 
-Every result is computed by the **MicroPython engine first** (native `erf` and `lgamma`, a secant solver; a critical value in about 1.5 s on a G2). If Python does not answer — no Python firmware, or the script failed — the **PPL engine** does the same calculation (beta 14's code; a critical value takes about a minute).
+Every result is computed by the **MicroPython engine first** (native `erf` and `lgamma`; since beta ver05 a search that always keeps the critical value between two numbers; about 1.5 s on a G2, and more for over 10 means). If Python does not answer — no Python firmware, or the script failed — the **PPL engine** does the same calculation (beta 14's code; a critical value takes about a minute).
 
 On this calculator a Python error does **not** stop the PPL program: the traceback goes to the Terminal and the program carries on as if nothing had happened. So StudRange guards every call three ways (Lessons Learned §9): it clears the output first, checks the answer by *using* it, and falls back to PPL. Then it **says which engine answered**:
 
@@ -119,6 +119,7 @@ F(q) = ∫ f_s(s) · P_k(q s) ds, s = √(χ²_ν/ν), P_k the CDF of the range 
 ## Accuracy (verify_StudRange.py, against SciPy)
 
 - **MicroPython engine:** critical values within 5×10⁻⁶ (relative) for k 2–20, df 1–20,000, α 0.1–0.001. Beta 15 adds two integration grids at the ends of the df range — s = eᵗ for df below 4, and a window 1 ± 12/√(2ν) for df 51–25,000 — because StudRangePy's grid was off there (df 1, α 0.01: q crit 1–14 % low; df 1,000 and up: no answer). Its own code is unchanged and still does df 4–50 and ∞.
+- **More than 20 means (beta ver05, 22 Dec 2026):** up to beta ver04 the secant search could end far from the answer with about 36 means or more (α 0.01, k 40, df 120: 7.0748, where 6.3156 is right). The new search was compared with a finer integration in Python for 660 sets, k 2–100, df 3–∞, α 0.001–0.2: every critical value agrees to four decimals. This ran on a PC, not on a calculator.
 - **PPL engine (df ≥ 3):** p-values within 0.00001, with a finer grid above k = 10 since beta ver04. Critical values: within 0.1 % for k up to 10; above that the page warns, with the size: up to 0.2 %, up to 1 % for more than 40 means and α below 0.05, up to 8 % for α below 0.005.
 - **Plot cache:** CDF within 3×10⁻⁴, density within 0.6 % of the peak — curve level. The plot's q crit and p come from this cache by interpolation; the menu modes compute at full precision, and the plot stores nothing.
 - **H₀ simulation:** run on the PC with the same code: q > q crit 5.19 %, 5.17 %, 10.10 %, 1.00 % for α = 5 %, 5 %, 10 %, 1 % (10,000 replicates each); the family-wise rates matched P(Q > √2·t crit) within sampling error.

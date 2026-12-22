@@ -23,6 +23,7 @@ class RS(kit_sess._T):
     def mouse(s): return [[], []] if s.hold else super().mouse()
 kit_sess._T = RS
 L = Lab('ResampLab'); T = Tally(); A = T.ok
+from kit_box import keep, too_long, box; RETS = keep(L)
 g_ = L.p.ns['f_RS_ADD']
 def add(v): L.p.vals.append(v); return g_(v)
 L.p.ns['f_RS_ADD'] = add
@@ -320,4 +321,5 @@ for t, w in (('exact: at most 2,000 splits, and why', '2,000 splits, to keep the
 A('2 no paragraph of a page or of help loses its last words', not LOST, LOST or '')
 A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
 A('1 2 no stop and no text past an edge in %d sessions' % L.n, not L.bad, L.bad[:4] or '')
+long_ = too_long('ResampLab_beta_ver06', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver05)' % len(RETS), len(RETS) > 40 and not long_, long_[:3] or '')
 T.end()

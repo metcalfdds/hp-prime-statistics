@@ -1,5 +1,7 @@
 # For the Virtual Calculator: the eleven programs of round 124
 
+*The first seven were followed on 22 December 2026 (second comment on draft 131). GlassLab, FDAES, RankLab and TestChooser have a newer version since: see `../round125/calculator_check.md`.*
+
 For each: put the `.txt` into the calculator, press Check ("No errors in the program" expected), open it from a freshly started calculator, and follow its steps. Look for text that is cut off or on top of other text, and note any difference from what the step says. The older steps for the first seven were followed on 22 December 2026 and need not be repeated. For FishLab, TDist3D, AnovaLab and StatDist the older steps still have to be followed too (`../round123/all_versions_to_check.md` says where they are).
 
 ## DNAMixLR_beta_ver08
@@ -18,7 +20,7 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 `programs/GlassLab_beta_ver05.txt`; `docs/changes/GlassLab_beta_ver05_CHANGES.md`
 
-1. Refractive index: press Left on the slider until λ = 0.01 (six presses from 0.05). The highest spike stands at 1.5175, and it is more than twice as high as the next group of spikes.
+1. Refractive index: press Down until λ = 0.01 (six presses from 0.05). The highest spike stands at 1.5175, and it is more than twice as high as the next group of spikes.
 2. Drag the red line to the right end. Then Width, and OK without a change: both lines stay at their values on the axis.
 3. Found: mean 1.6 (window 1.518): the line under the chart names ȳ only. Window: mean 1.6 too: it says "them".
 4. Every number then reads "LR < 1E−999", with one sign.

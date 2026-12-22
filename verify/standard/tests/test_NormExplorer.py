@@ -3,7 +3,7 @@ an area by bisection of it, sample statistics worked out here. R gives the same:
 qnorm(.975) = 1.959964, 1 - pnorm(qnorm(.95) - 1) = 0.2595110 (the power for d = 1, one value)."""
 from kit_lab import *
 import random
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else 'programs/NormExplorer_beta_ver02.txt'
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else 'programs/NormExplorer_beta_ver03.txt'
 L = Lab(FILE, 'NORMEXP', quiet=('ne_Sweep', 'ne_Rest'))
 def tame(f, *a):       # the emptying of the keys before and after a page must not eat the next event of the script
     L.p.polled = -5; r = f(*a); L.p.polled = -5; return r
@@ -97,6 +97,17 @@ for m, s, m2, al in ((100, 15, 115, .05), (0, 1, .2, .001), (0, 1, 3, .2), (100,
     r = run(dist(m, s) + [P(7), P(3), F(m2, al), W, W]); T = panel(r, 'Power picture'); d = (m2 - m) / s; pw = low(d + inv(al)); g = [t for t in T if t.startswith('power')][0]; be = [t for t in T if t.startswith('β')][0]
     if not good(r) or not close(re.sub(r'^power (= )?', '', g), pw) or not close(re.sub(r'^β (= )?([<> ]*[\d.]+).*', r'\2', be), 1 - pw) or 'd = %s' % fx(d, 3) not in T[2] + T[3] or 'μ₂ = ' + m_(fx(m2, 4)) not in m_(T[2]) or 'If H₁ is true, ' + says(pw) not in ' '.join(T): bad.append((m, m2, al, pw, T))
 C.ok('the power picture with μ₂ and α from one form', not bad, bad[:2])
+bad = []
+for m, s, m2, al in ((100, 15, 115, .05), (0, 1, 1, .05), (0, 1, 3, .2), (100, 15, 200, .05), (2.4, .6, 2.45, .125), (9000, 300, 9900, .01), (0, 1, .2, .001)):
+    r = run(dist(m, s) + [P(7), P(3), F(m2, al), W, W]); x = m - s * inv(al); p2 = low((m2 - x) / s); g = visible(L.p.cur['G0'])
+    a = [i for i in g if str(i[1]).startswith(('x₀ = ', 'power'))]
+    if not good(r) or len(a) != 2 or any(i[3] > 29 for i in a) or not str(a[0][1]).endswith('P(X > x₀) = ' + pr(al)) or not close(re.sub(r'^power (= )?|: the area.*', '', str(a[1][1])), p2) or any('z = ' in str(i[1]) and 40 < i[3] < 190 and str(i[1])[0] != 'z' for i in g): bad.append((m, m2, al, a, r.err))
+C.ok('since beta ver03 the numbers of the power picture stand above the plot, clear of the red line and the curves', not bad, bad[:2])
+r = L.run([W, P(6), P(5)], H={'D1': [1, 2, 3, 4]}); C.ok('the normal probability plot: the program says that it ends, and ends, so that the Statistics app has the keys', not r.err and not r.left and r.ended and 'NormExplorer ends now' in r.msgs[-1], (r.err, r.msgs))
+import kit_python as KP
+PV = {'NEPMU': 100, 'NEPSG': 15}; PV = {'NEpmu': 100, 'NEpsg': 15, 'NEpn': 1000, 'NBINS': 32, 'NEplo': 40, 'NEpw': 3.75}; O_ = [KP.run(KP.block(KP.newest('NormExplorer')), PV, t)[0]['NEpout'] for t in (70001, 70002, 950000, 70001)]; mm = [(100 + 15 * o[32] / 1000, 15 * ((o[33] - o[32] ** 2 / 1000) / 999) ** .5) for o in O_]
+C.ok('the sample from the Python block starts from the clock: after switching on, another time gives another sample (found on the Virtual Calculator)', O_[0] != O_[1] != O_[2] != O_[0] and O_[0] == O_[3] and all(995 <= sum(o[:32]) <= 1000 and abs(a - 100) < 2 and abs(b - 15) < 1.5 for o, (a, b) in zip(O_, mm)), mm)
+r = run([P(6), P(5)]); C.ok('  without data it says what is missing and stays', good(r) and 'list D1' in r.msgs[-1], r.msgs)
 for v, w in (((90, .05), 'must be above μ = 100.00'), ((100, .05), 'must be above μ'), ((20000, .05), '10,000'), ((110, .5), '0.001 to 0.2')): r = run(dist(100, 15) + [P(7), P(3), F(*v)]); C.ok('power form %s: refused in words' % (v,), good(r) and w in r.msgs[0], r.msgs)
 r = run(dist(100, 15) + [P(7), P(1), F(130), W, P(7), P(2), W]); C.ok('the second curve on, d = 2.00, and off again', good(r) and 'd = 2.00' in txt(r, pages(r)[1]) and not any(t.startswith('d = ') for t in last(r)))
 # ---- the Explorer ----
@@ -144,7 +155,7 @@ for q in ('ne_WaitAny', 'ne_ShowCurve', 'ne_ZPanel', 'ne_AnimStd'): L.wrap(q, ta
 r = run(dist(100, 15) + [P(8), W, W]); C.ok('a key ends the animation at its last picture, another goes to the menu', good(r) and any('Same shape' in t for t in last(r)) and len(pages(r)) < 6, (r.err, r.left, len(r.screens)))
 L.p, L2.p = L2.p, L.p
 # ---- opening page, help, Quit, Home ----
-r = L.run([W, P(10)] + [W] * 7 + [P(11)]); C.ok('the opening page and seven help pages with words, limits, sources and version', good(r) and any('NormExplorer: The Normal Curve' in t for t in txt(r, pages(r)[0])) and all(any('Help %d/7' % i in t for q in pages(r) for t in txt(r, q)) for i in range(1, 8)) and all(any(w in t for q in pages(r) for t in txt(r, q)) for w in ('Cohen', 'Marsaglia', '-10,000 to 10,000', 'beta ver02', '0.001 to 0.2')))
+r = L.run([W, P(10)] + [W] * 7 + [P(11)]); C.ok('the opening page and seven help pages with words, limits, sources and version', good(r) and any('NormExplorer: The Normal Curve' in t for t in txt(r, pages(r)[0])) and all(any('Help %d/7' % i in t for q in pages(r) for t in txt(r, q)) for i in range(1, 8)) and all(any(w in t for q in pages(r) for t in txt(r, q)) for w in ('Cohen', 'Marsaglia', '-10,000 to 10,000', 'beta ver03', '0.001 to 0.2')))
 r = L.run([W, P(10), W, ESC, P(11)]); C.ok('Esc leaves the help', good(r))
 C.ok('nothing worked out: Home is told so', run([]).ret == 'NormExp: no result this time')
 r = L.run([W, P(0)]); C.ok('Esc on the menu ends the program and leaves N(0,1)', r.ended and not r.err and (r.G['NE_MU'], r.G['NE_SG'], r.G['NE_HN']) == (0, 1, 0))

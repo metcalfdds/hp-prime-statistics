@@ -1,8 +1,8 @@
 """test_BurrLab.py -- round 105: one check for each fault fixed in BurrLab beta ver04, beside what beta ver03 did.
 The runner has no MicroPython, so every fit here is the PPL engine's. R (optim on the 41 BJS values): C 10.84, K 0.898, S 150.1,
-P(X > 216) = 0.0284869; the starting shape C 2, K 1.5, S 10 gives 0.0000989.  (Since round 107 the new file is beta ver05.)"""
+P(X > 216) = 0.0284869; the starting shape C 2, K 1.5, S 10 gives 0.0000989.  (Since round 125 the new file is beta ver06.)"""
 from play_beta import *
-O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver05'); t = T()
+O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver07'); t = T()
 FIT = ('bu_Fit',)
 def both(ev, **k): return play(O, ev, mute=FIT, **k), play(N, ev, mute=FIT, **k)
 def line(p, *w): return [x for x in p.scr if all(q in str(x) for q in w)]
@@ -58,7 +58,7 @@ def first(path, rt):
 for rt in ('bu_HazPage', 'bu_HistPage', 'bu_Surv'):
     a, b = first(O, rt), first(N, rt); t.ok('7 %s lights the hourglass before it works' % rt, b and b[0][1] == 1 and b[0][0] < 60, 'old %s, new %s' % (a[:1], b[:1]))
 # 8. the help line; 9. more likely than not
-p = play(N, bjs + [SOFT(6), SOFT(3), SOFT(3), F(None)], mute=FIT); t.ok('8 the help line', p.formsq[-1][2] == ['The value to judge: above 0, at most 10,000'], p.formsq[-1])
+p = play(N, bjs + [SOFT(6), SOFT(3), SOFT(3), F(None)], mute=FIT); t.ok('8 the help line', p.formsq[-1][2] == ['Above 0, at most 10,000'], p.formsq[-1])
 a, b = fn(O), fn(N); f = lambda q, v: q.f('bu_OneIn', v); t.old('p = 0.62: ' + f(a, .62))
 t.ok('9 above one half is more likely than not, one half is 1 in 2', f(b, .62) == 'more likely than not' and f(b, .5) == '1 in 2' and all(f(a, v) == f(b, v) for v in (.7, .5, .0285, .0001)))
 # 10. Python only, no Python here: the engine's own message, and no word of Esc
