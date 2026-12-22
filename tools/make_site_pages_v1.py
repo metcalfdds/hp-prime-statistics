@@ -195,6 +195,11 @@ b.append('''
     <span class="t">The HP Prime Loader</span>
     <span class="d">All of them onto the Virtual Calculator at once, or one part of the course (the book calls it a Sample) at a time onto a real HP Prime.</span>
   </a>
+  <a class="card" href="../what-we-tested/">
+    <span class="k">How each one was checked</span>
+    <span class="t">What we tested</span>
+    <span class="d">What each program has passed, what is still open, what was not tried, and the date.</span>
+  </a>
 ''')
 
 def table(names):
