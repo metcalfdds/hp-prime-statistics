@@ -9,7 +9,7 @@ from fin5 import *
 FILES = sorted(glob.glob(R + '/programs/*.txt') + glob.glob(R + '/math-theory-claude/*_Claude.txt') + glob.glob(R + '/extras/*/*_beta_ver[0-9][0-9].txt'))
 SRC = {re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f)): open(f, encoding='utf-8').read() for f in FILES}
 CODE = {n: re.sub(r'(?m)//.*$', '', t) for n, t in SRC.items()}
-OPEN = {'the 0 key': (set() if os.path.exists(R + '/programs/GaltonBoard_beta_ver03.txt') else {'GaltonBoard'}) | (set() if os.path.exists(R + '/programs/TrendTest_beta_ver03.txt') else {'TrendTest'}) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()) | ({'PowerViz'} if not os.path.exists(R + '/programs/PowerViz_beta_ver03.txt') else set()),
+OPEN = {'the 0 key': (set() if os.path.exists(R + '/programs/GaltonBoard_beta_ver03.txt') else {'GaltonBoard'}) | (set() if os.path.exists(R + '/programs/TrendTest_beta_ver04.txt') else {'TrendTest'}) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()) | ({'PowerViz'} if not os.path.exists(R + '/programs/PowerViz_beta_ver03.txt') else set()),
         'whole numbers for Python': (set() if os.path.exists(R + '/extras/showcase/MandelLab_beta_ver02.txt') else {'MandelLab'}) | (set() if os.path.exists(R + '/programs/GaltonBoard_beta_ver03.txt') else {'GaltonBoard'}) | ({'ErrorRate'} if not os.path.exists(R + '/programs/ErrorRate_beta_ver04.txt') else set()) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver02.txt') else set()), 'help lines': set(), 'touch keys': set() if os.path.exists(R + '/programs/DrugSampLab_beta_ver03.txt') else {'DrugSampLab'}}
 def same(what, found):
     f = set(found); T('%s: no program but those listed as open (%s)' % (what, ', '.join(sorted(OPEN[what])) or 'none'), f == OPEN[what], sorted(f ^ OPEN[what]))
@@ -33,6 +33,11 @@ def args(s):
     return o
 wide = {n: [z for m in re.finditer(r'\bINPUT\(', t) for a in [args(t[m.end():m.end() + 3000])] if len(a) > 3 for z in re.findall(r'"([^"]*)"', a[3]) if tw(z, 2) > 262] for n, t in CODE.items()}
 same('help lines', [n for n, z in wide.items() if z])
+def fields(t):
+    "the number of fields of each form"
+    for m in re.finditer(r'\bINPUT\(\s*(?=\{)', t):
+        a = args(t[m.end():m.end() + 3000]); yield len(args(a[0][1:-1] + ')')) if a and a[0].endswith('}') else 0
+over7 = sorted({n for n, t in CODE.items() if any(k > 7 for k in fields(t))}); T('3b. no form has more than seven fields: the calculator shows seven to a page, and the 7th Enter goes back to the first (DNAMixLR, 22 Dec 2026)', not over7 and sum(1 for t in CODE.values() for _ in fields(t)) > 200 and list(fields('INPUT({{a,[0]}, b, {c,[0]}, d, e, f, g, h}, "x")')) == [8], over7)
 print('4. touch keys: "Numbers" and "Formula" lost their last letter')
 def keys(t):
     for m in re.finditer(r'\{(?:"[^"{}]*",? ?){2,6}\}', t):

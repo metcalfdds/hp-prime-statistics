@@ -3,7 +3,7 @@ from kit_games import *
 from collections import Counter
 import kit_games
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('dzManyRun',), **k)
-NEW = ROOT + 'programs/DiceLab_beta_ver05.txt'; OLD = old('programs/DiceLab_beta_ver03.txt')
+NEW = ROOT + 'programs/DiceLab_beta_ver07.txt'; OLD = old('programs/DiceLab_beta_ver03.txt')
 def parts(n, k, mx):
     if k == 0:
         if n == 0: yield ()
@@ -28,7 +28,7 @@ def accused(n, al):
 def page(path, k):
     p = run(path, [K(30), S(5)] + [K(30)] * (k - 1) + [K(4), K(4)]); return shown(p, k + 1)
 w = winback(30, 4); a, b = page(OLD, 1), page(NEW, 1)
-T.ok('help 1/6: 30 rolls of a die loaded 1 time in 4 win back %.2f points at best and cost 30 (exact)' % w, [t for t in a if 'enough' in t], [t for t in b if '30 rolls' in t or 'average' in t], 7.5 < w < 8.5 and any('win back at most about 8' in t for t in b))
+T.ok('help 1/6: 30 rolls of a die loaded 1 time in 4 win back %.2f points at best and cost 3 (exact; 10 rolls cost 1 point since beta ver06)' % w, [t for t in a if 'enough' in t], [t for t in b if '30 rolls' in t or 'average' in t], 7.5 < w < 8.5 and any('rolls cost 3 points and win back about 8' in t for t in b))
 a, b = page(OLD, 3), page(NEW, 3)
 T.ok('help 3/6', [t for t in a if 'lower' in t], [t for t in b if 'lower' in t], any('lower the misses; the rule sets the false accusations' in t for t in b))
 r = {n: accused(n, .05) for n in (6, 7, 12, 20, 30, 60)}
@@ -59,7 +59,7 @@ T.ok('  6,000 seeded cases: loaded about half, the faces alike', '', '%.3f; %s' 
 def wrong(path):
     p = fresh(path); p.ns['f_DZINIT'](); p.G['DZLD'] = 1; p.ns['f_DZROLLN'](10); p.ns['f_DZCALL'](1); p.ns['f_DZDRAW'](); p.snap('x'); return has(p, 'You said'), p.G['DZPTS']
 a, b = wrong(OLD), wrong(NEW)
-T.ok('a miss after 10 rolls, and the points', a, b, 'less 10 rolls' in b[0][0] and a[1] == b[1] == -60)
+T.ok('a miss after 10 rolls, and the points', a, b, 'less 1 for rolls' in b[0][0] and a[1] == -60 and b[1] == -51)
 al = [K(30), S(6), P(4), S(2), F(30, 0.0125, 20), K(4), K(4)]
 a, b = run(OLD, al), run(NEW, al); i = frames(b)[3]
 T.ok('alpha typed as 0.0125', shown(a, i)[0], shown(b, i)[0], '0.0125' in shown(b, i)[0])

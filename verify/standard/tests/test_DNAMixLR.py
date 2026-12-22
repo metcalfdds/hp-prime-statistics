@@ -8,7 +8,7 @@ from fractions import Fraction as Q
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/DNAMixLR_beta_ver06.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
+FILE = 'programs/DNAMixLR_beta_ver08.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 def run(ev): return S(FILE, ev).go()
 def fr(v): return v if isinstance(v, Q) else Q(str(v))
@@ -43,7 +43,8 @@ HY = {'VS|V1': (1, dict(V=1, S=1), ('VS', 0), ('V', 1)), 'S1|2': (2, dict(S=1), 
 def hyp(h):
     if isinstance(h, str): return [P('Hypotheses'), P(HY[h][0])]
     ty, a, b = h; y = lambda s: [int(c in s) for c in 'VST']; return [P('Hypotheses'), P(5), F(*y(ty)), F(*y(a[0]), a[1]), F(*y(b[0]), b[1])]
-def locus(names, p, g, close=True): return [P('Enter a locus'), F(len(names)), F(*names), F(*p), F(*g)] + ([ESC] if close else [])
+def two(v): v = list(v); return [F(*v)] if len(v) < 8 else [F(*v[:4]), F(*v[4:])]      # beta ver08: eight alleles in two forms of four
+def locus(names, p, g, close=True): return [P('Enter a locus'), F(len(names))] + two(names) + two(p) + [F(*g)] + ([ESC] if close else [])
 def val(s):
     s = s.replace(',', '').strip(); return float(s)
 def got(l, head): return next((val(re.match(r'[-+]?[\d,.]+(?:E-?\d+)?', t[len(head):]).group()) for t in l if t.startswith(head)), None)
@@ -97,11 +98,11 @@ for (ty, hp, hd), p, g in CASES:
     frm = six if ty not in ('VS', 'S') else [x for w in ty for x in gs[w]]
     for th in (0, .01):
         z = run([P('Coancestry'), F(th)] + hyp((ty, hp, hd)) + locus(range(10, 10 + len(p)), p, frm, False) + [K(45), K(45), K(50), ESC, QUIT]); L = [l for e, l in z.shots if e[0] == 'key']; c = LR(p, th, gs, hp, hd); r = c[2]
-        w = 'no combined LR' if r is None else 'EXCLUDED at locus 1' if r == 0 else 'combined LR = '
+        w = 'no combined LR' if r is None else ('EXCLUDED at locus 1' if any(x == 0 for w_ in hp[0] for x in gs[w_]) else 'LR = 0 at locus 1 with this number of contributors: try ') if r == 0 else 'combined LR = '
         ok('typed %s, Hp %s+%d, Hd %s+%d, %s, theta %s: %s' % (ty or 'nobody', hp[0], hp[1], hd[0], hd[1], g, th, z.ret[10:60]), z.err is None and all(page(l, c) for l in (L[0], L[2], L[3])) and w in z.ret and (r is None or r == 0 or close(re.search(r'LR = ([\d,.]+(?:E-?\d+)?)', z.ret).group(1), r)), 2)
 print('\n4. A locus that fits neither hypothesis; all dropped; an exclusion; twelve loci')
 no = locus((12, 13, 14), (.1, .2, .3), (0, 1, 2, 3)); good = locus((12, 13), (.1, .2), (1, 2, 1, 2)); rest = [P('Results'), ESC, P('Plot: LR by'), K(50), ESC, P("Prosec"), ESC, P('Ladder')] + [ENT, ESC, QUIT]
-z = run(no + rest); say = [l for e, l in z.shots if l]; eq = [t for l in say if 'before any locus: LR = 1 (log10 0)' not in l for t in l if 'about equal' in t and 'support' in t or 'LR = 1.000' in t or 'LR 1.000' in t]; ok('alone (it read "Combined LR = 1.000, about equal support for Hp and Hd"): %s | %s' % (z.ret, z.G['DM_LR']), z.err is None and 'no combined LR, 1 loci (1 not counted)' in z.ret and z.G['DM_LR'] == -1 and not eq and sum(any('No combined LR' in t for t in l) for l in say) >= 5, 5)
+z = run(no + rest); say = [l for e, l in z.shots if l]; eq = [t for l in say if 'before any locus: LR = 1 (log10 0)' not in l for t in l if 'about equal' in t and 'support' in t or 'LR = 1.000' in t or 'LR 1.000' in t]; ok('alone (it read "Combined LR = 1.000, about equal support for Hp and Hd"): %s | %s' % (z.ret, z.G['DM_LR']), z.err is None and 'no combined LR, 1 locus (1 not counted)' in z.ret and z.G['DM_LR'] == -1 and not eq and sum(any('No combined LR' in t for t in l) for l in say) >= 5, 5)
 z = run(no + [P('Plot: LR against'), QUIT]); ok('its theta plot: ' + z.msgs[0], z.err is None and 'No combined LR to plot' in z.msgs[0])
 z = run(no + good + rest); c = LR((.1, .2), .01, dict(V=(1, 2), S=(1, 2)), ('VS', 0), ('V', 1))[2]; ok('beside a good locus: "%s"' % z.find('Combined (')[0], z.err is None and z.has('Combined (1 of 2 loci): LR 9.160') and close('9.160', c) and any('LR 9.160 (1 of 2 loci)' == m[0] for m in z.menus_) and z.has('LR 9.16033  (1 of 2 loci)') and '(1 not counted)' in z.ret, 4)
 z = run(full + [P('Results'), ENT, K(12), ENT, K(12), ENT, ESC, P('Results'), ESC, QUIT]); L = [l for e, l in z.shots if l and l[0].startswith('Likelihood')]; ok('dropping 1, 2, 3 loci: %s' % [next(t for t in l if 'ombined' in t) for l in L[1:]], z.err is None and [next(t for t in l if 'ombined' in t)[:22] for l in (L[1], L[3], L[5])] == ['Combined (2 of 3 loci)', 'Combined (1 of 3 loci)', 'No combined LR: every '] and 'no combined LR' in z.ret, 3)
@@ -149,6 +150,56 @@ ok('%d random loci, 0 to 4 unknowns, theta 0 to 0.499 %s' % (nn, bad[:1]), not b
 EDGE = [(2, 'about equal'), (10, 'weak'), (100, 'moderate support'), (1000, 'moderately strong'), (10000, 'strong'), (1000000, 'very strong')]; f = q.ns['f_DMVERBAL']
 ok('the ENFSI words change at 2, 10, 100, 1,000, 10,000 and 1,000,000, for Hp and for Hd', all(f(e * (1 - 1e-9)).startswith(w) and not f(e).startswith(w + ' ') and f(1 / (e * (1 - 1e-9))).startswith(w) for e, w in EDGE) and f(1) == 'about equal support for Hp and Hd' and f(1e6) == 'extremely strong support for Hp' and f(.4).endswith('weak support for Hd'), 14)
 bad = [v for v in (9.9999e-6, .0099999, .00999, 1e6, 9999999, 1e-6, .01, 99.9996, 999999.96, 3.2e40) if not re.fullmatch(r'\d\.\d\dE-?\d+|\d+\.\d+', q.ns['f_DMBIG'](v)) or not close(q.ns['f_DMBIG'](v), v)]; ok('no "10.00E-6": borders of the short form %s' % bad, not bad, 10)
-z = run([P('Help'), K(8), K(8), K(8), K(8), P('Help')] + [TAP(100, 100)] * 4 + [QUIT]); a = ' '.join(t for e, l in z.shots for t in l); ok('help: the ENFSI bands, theta 0.01 and 0.03 with their source, what EXCLUDED covers, "teaching aid"', z.err is None and all(w in a for w in ('LR 2-10 weak', '0.01 is usual, 0.03 conservative', 'NRC II (1996)', 'EXCLUDED means LR = 0, for any reason', 'Teaching aid')), 5)
-z = run(locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)) + [QUIT]); ok('choice on record: S 14/14 with too few contributors is "Excluded", and the page says why', z.has('LR = 0: under Hp the contributors cannot') and z.has('account for every allele of M.  Excluded.'))
+z = run([P('Help'), K(8), K(8), K(8), K(8), P('Help')] + [TAP(100, 100)] * 4 + [QUIT]); a = ' '.join(t for e, l in z.shots for t in l); ok('help: the ENFSI bands, theta 0.01 and 0.03 with their source, what EXCLUDED covers, "teaching aid"', z.err is None and all(w in a for w in ('LR 2-10 weak', '0.01 is usual, 0.03 conservative', 'NRC II (1996)', 'EXCLUDED: an allele not in M.  LR = 0 alone: too few people.', 'Teaching aid')), 5)
+z = run(locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)) + [QUIT]); ok('S 14/14 with too few contributors is not called an exclusion: ' + z.ret, z.has('LR = 0: under Hp these are too few people to bring every') and z.has('allele of M.  Not an exclusion: try one more unknown.') and z.ret.startswith('DNAMixLR: LR = 0 at locus 1 with this number of contributors: try one more unknown'))
+print('\n8. LR = 0 from too few contributors, and from an allele outside the mixture (beta ver07)')
+few = locus((12, 13, 14, 15), (.1, .2, .15, .05), (1, 2, 3, 3)); allp = [P('Results'), ESC, P('Plot: LR by'), K(45), ESC, P('Plot: LR against'), P('Ladder'), ENT, ESC, P('Prosec'), ESC, QUIT]
+def said(z): return [t for e, l in z.shots for t in l] + [m[0] for m in z.menus_] + z.msgs + [z.ret or '']
+z = run(few + allp); s = said(z); ok('every page of a session with too few contributors: never "excluded" or "dropout"; each says LR = 0 and what to try %s' % [t for t in s if re.search('excl|dropout', t, re.I) and 'ot an exclusion' not in t][:3], z.err is None and not [t for t in s if re.search('excl|dropout', t, re.I) and 'ot an exclusion' not in t] and sum('LR = 0 at locus 1' in t for t in s) >= 6 and sum('one more unknown' in t for t in s) >= 5, 8)
+z = run(ex + allp); s = said(z); ok('every page with an allele outside the mixture: "excluded", and never "try"', z.err is None and sum(bool(re.search('EXCLUDED|xcluded', t)) for t in s) >= 8 and not any('more unknown' in t or 'too few' in t for t in s), 8)
+z = run(few + ex + allp); s = said(z); ok('a locus of each kind: the exclusion is the one named: ' + z.ret, z.err is None and 'EXCLUDED at locus 2' in z.ret and any('LR 0: too few people' == t for t in s) and any('excluded (LR = 0)' == t for t in s), 3)
+bad = []; rq = random.Random(11); cnt = 0
+for _ in range(60):
+    m = rq.randint(3, 8); p = [round(rq.uniform(.01, .12), 3) for _ in range(m)]; g = tuple(rq.randint(1, m) for _ in range(4)); u = rq.randint(0, 2); gs = dict(V=g[:2], S=g[2:]); need = -(-(m - len(set(g))) // 2) - u
+    if need < 1: continue
+    z = run(hyp(('VS', ('VS', u), ('V', 4))) + locus(range(10, 10 + m), p, g) + [QUIT]); c0 = LR(p, .01, gs, ('VS', u), ('V', 4))[2]; c1 = LR(p, .01, gs, ('VS', u + need), ('V', 4))[2]; c2 = LR(p, .01, gs, ('VS', u + need - 1), ('V', 4))[2]; cnt += 1
+    if z.err or c0 != 0 or c1 <= 0 or c2 != 0 or 'try %s' % ('one more unknown' if need == 1 else '%d more unknowns' % need) not in z.ret: bad.append((m, g, u, need, z.ret, z.err))
+ok('%d random loci with too few people: the number of unknowns to try is the smallest that gives an LR above 0 %s' % (cnt, bad[:2]), cnt > 15 and not bad, cnt)
+print('\n9. What the Virtual Calculator showed (22 Dec 2026): too few people under Hd, eight alleles, cut lines, no LR at all (beta ver08)')
+from ppl2 import tw
+def cuts(ev):
+    "every text on every screen of a session that is wider than its own limit or the screen"
+    z = S(FILE, ev); bad = []; o = z.shot
+    def shot(e):
+        for i in visible(z.cur.get('G0', [])):
+            t, x, y, f = str(i[1]), i[2], i[3], i[4]; w = i[6] if len(i) > 6 and i[6] else 320 - x
+            if tw(t, f) > min(w, 320 - x) + .5: bad.append((t, x, round(tw(t, f)), w))
+        return o(e)
+    z.shot = shot; z.go(); return z, bad
+p5 = (.1, .2, .15, .05, .1); g5 = dict(V=(1, 2), S=(3, 4)); five = locus(range(12, 17), p5, (1, 2, 3, 4)); pages = [P('Results'), ESC, P('Plot: LR by'), K(45), K(50), ESC, P('Plot: LR against'), P('Ladder'), ENT, ESC, P('Prosec'), ESC, QUIT]
+z, cut = cuts(five + pages); s = said(z); say = 'try one more unknown under Hp and Hd'
+ok('five alleles, V + S against V + 1: no page blames the genotypes; %d lines say "%s"; Home: %s' % (sum(say in t for t in s), say, z.ret), z.err is None and not any('Check the genotypes' in t or 'Hd impossible' in t for t in s) and not any('about equal support for' in t and not any('before any locus' in q for q in l) for e, l in z.shots for t in l) and sum(say in t for t in s) >= 6 and say in z.ret and not cut, 8)
+ok('   and it is right: with one more on both sides the same locus has an LR (%.4g)' % LR(p5, .01, g5, ('VS', 1), ('V', 2))[2], LR(p5, .01, g5, ('VS', 0), ('V', 1))[2] is None and LR(p5, .01, g5, ('VS', 1), ('V', 2))[2] > 0)
+ok('   the ladder marks nothing after the locus, the waterfall draws no total', not any(t.startswith('0.00') for e, l in z.shots for t in l if 'locus' in l and 'all' in l) and any('No combined LR: every locus' in t for t in s))
+bad = []; cnt = 0; rq = random.Random(5)
+for _ in range(80):
+    m = rq.randint(4, 8); p = [round(rq.uniform(.01, .12), 3) for _ in range(m)]; g = tuple(rq.randint(1, m) for _ in range(4)); gs = dict(V=g[:2], S=g[2:]); a, b = rq.randint(0, 2), rq.randint(0, 2)
+    kp = max(0, -(-(m - len(set(g))) // 2) - a); kd = max(0, -(-(m - len(set(g[:2]))) // 2) - b)
+    if kd < 1: continue
+    z = run(hyp(('VS', ('VS', a), ('V', b))) + locus(range(10, 10 + m), p, g) + [QUIT]); cnt += 1; f = LR(p, .01, gs, ('VS', a + kp), ('V', b + kd)); e = LR(p, .01, gs, ('VS', a + kp), ('V', b + kd - 1))[1]; n = lambda k: 'one more unknown' if k == 1 else '%d more unknowns' % k
+    w = 'try %s under Hd' % n(kd) if kp == 0 else 'try %s under Hp and Hd' % n(kd) if kp == kd else 'try %s under Hp, %d under Hd' % (n(kp), kd)
+    if z.err or not f[2] or e != 0 or w + ',' not in z.ret: bad.append((m, g, a, b, w, z.ret, z.err))
+ok('%d random loci with too few people under Hd: the numbers to try are the smallest that give an LR %s' % (cnt, bad[:2]), cnt > 25 and not bad, cnt)
+z = run(locus((12, 13, 14), (.1, .2, .3), (0, 1, 2, 3)) + [QUIT]); ok('a victim\'s allele outside the mixture still says "Check the genotypes"', z.has('is left out of the combined LR.  Check the genotypes.'))
+p8 = (.01, .02, .03, .04, .05, .06, .07, .08); z, cut = cuts(hyp(('S', ('S', 3), ('', 4))) + locus((8, 9, 10, 11, 12.3, 13.3, 14.3, 15.3), p8, (1, 2), False) + [K(50), ESC, QUIT]); l = [l for e, l in z.shots if e[0] == 'key']; c = LR(p8, .01, dict(S=(1, 2)), ('S', 3), ('', 4))
+ok('eight alleles come through in two forms of four, each number in its own place: LR %s' % text(l[0], 'LR = '), z.err is None and z.G['DMLOC'][0][1] == list(p8) and page(l[0], c) and all(len(f[1]) <= 7 for f in z.forms_ if isinstance(f, tuple) and len(f) > 1 and isinstance(f[1], list)))
+u = [t for q in l for t in q if 'must supply' in t]; ok('   the line on the unknowns is whole, E-4 and all: %s' % u[-1], not cut and '8 alleles: P = ' in u[-1] and abs(val(u[-1].split('P = ')[1]) / float(c[1]) - 1) < 1e-3, 2)
+z = run([P('Enter a locus'), F(8), F(8, 9, 10, 11), F(), QUIT]); ok('Cancel in the second form of names: nothing stored', z.err is None and z.ret == 'DNAMixLR: no loci')
+z = run(few + [P('Plot: LR against'), QUIT]); ok('an LR of 0 alone has no curve: ' + z.msgs[0], z.err is None and 'no other locus has an LR to plot' in z.msgs[0] and 'try one more unknown' in z.msgs[0] and len(MF.box_lines(z.msgs[0])) <= 5)
+z, cut = cuts(few + locus((12, 13), (.1, .2), (1, 2, 1, 2)) + [P('Plot: LR against'), ESC, QUIT]); u = [t for e, l in z.shots for t in l if 'Curves' in t]; ok('beside another locus the plot says what to try: %s' % u[:1], z.err is None and u and 'try one more unknown' in u[0] and not cut)
+z, cut = cuts(hyp('S|1') + locus((12, 13), (.0001, .0002), (1, 2), False) + [K(8), ESC] + [x for _ in range(3) for x in locus((12, 13), (.0001, .0002), (1, 2))] + [P('Plot: LR against'), ESC, QUIT]); u = next(t for e, l in z.shots for t in l if t.startswith('0 to 0.03')); v = [val(t) for t in re.findall(r'× ([\d.]+(?:E-?\d+)?)', u)]
+w = [math.prod(LR([fr(x) / h for x in (.0001, .0002)], .03, dict(S=(1, 2)), ('S', 0), ('', 1))[2] / LR([fr(x) / h for x in (.0001, .0002)], 0, dict(S=(1, 2)), ('S', 0), ('', 1))[2] for _ in range(4)) for h in (Q(1), Q(2))]
+ok('the factors of a small move have 3 digits, not 0.000: %s' % u, all(a > 0 and abs(a / float(b) - 1) < .006 for a, b in zip(v, w)) and not cut)
+z = run(hyp('S|1') + locus((12, 13), (.1, .2), (0, 1), False) + [ESC, QUIT]); ok('"single source" stands only beside an LR above 0', z.has('LR = 0') and not z.has('single source') and run(hyp('S|1') + locus((12, 13), (.1, .2), (1, 2)) + [QUIT]).has('single source'))
+z, cut = cuts(hyp(('VST', ('VST', 1), ('V', 3))) + locus(range(10, 18), [.00001] * 7 + [.1], (1, 2, 3, 4, 5, 6)) + [QUIT]); ok('eight narrow boxes with a frequency of 0.00001; V, S and T in the key', z.err is None and not cut and z.has('tiny') and any(all(q in l for q in 'VST') for e, l in z.shots) and '1 locus' in z.ret, 2)
 print('entries tried: %d' % tried[0]); T.end()

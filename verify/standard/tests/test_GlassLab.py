@@ -1,6 +1,6 @@
 """test_GlassLab.py -- the four-point standard (verify/standard/README.md) for GlassLab. References: Aitken and Taroni's equation (10.13) and Evett's coincidence probability written out again from the definitions, with sums of logarithms; the page of errors by Simpson's rule over the SD (the program uses 32 Gauss-Legendre nodes); the match interval from the definition; and the numbers printed in the books."""
 from kit_number import *
-L = Lab('programs/GlassLab_beta_ver04.txt', 'GLASSLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/GlassLab_beta_ver06.txt', 'GLASSLAB'); D = S; E_ = K(4); DR = {}
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -55,11 +55,13 @@ def nums(r, word):
             for y, x, w in sorted(t): o.setdefault(y, []).append(w)
             return o
     return {}
+def dg(c): return min(5, max(2, len(re.sub(r'^0+', '', c.split('E')[0].replace(',', '').replace('.', '').strip('\u2212')))))      # the digits that a column shows; beta ver06: fewer than five only to stay within 8 characters
+def room(c, d=None): return len(c) <= 8 and (dg(c) == 5 or 'E' in c and len(c) >= 7 or float(num(c)) == 0 or len(c) == 8 or 'E' not in c)
 def every(name, r, km, rm, nm, k, mn):
     o, _, rows = interval(km, rm, k, mn); a = {v[0]: v[1:] for v in nums(r, 'Every number 1/2').values()}; b = {v[0]: v[1:] for v in nums(r, 'Every number 2/2').values()}; ok = not bad(r); d = []
     for n, x, (m, s, u, lo, hi, y) in zip(nm, o, rows):
         q = a.get(n, []); p = b.get(n, [])
-        good = len(q) == 4 and len(p) == 5 and all(close(num(c), v, 5) or v == 0 and c == '0' for c, v in zip(q, (m, s, .03 * m, u))) and all(close(num(c), v, 5) for c, v in zip(p[:3], (lo, hi, y))) and p[4] == ('out' if x else 'in')
+        good = len(q) == 4 and len(p) == 5 and all(room(c) and (close(num(c), v, dg(c) if 'E' in c else 5) or v == 0 and c == '0') for c, v in zip(q, (m, s, .03 * m, u))) and all(room(c) and close(num(c), v, dg(c) if 'E' in c else 5) for c, v in zip(p[:3], (lo, hi, y))) and p[4] == ('out' if x else 'in')
         if not good: ok = False; d.append((n, q, p, m, s, u, lo, hi, y))
     C.ok(name, ok, d[:2])
 every('every number, Table 18.1', run([D(5), K(1), K(1)]), KM, RM, NM, 4, 1); every('every number, 3 SD', run([D(2), P(2), D(5), K(1), K(1)]), KM, RM, NM, 3, 0)
@@ -79,7 +81,7 @@ for nm, m, f, w in (('no such matrix', None, (3, 0), 'not a matrix yet'), ('M10'
                     ('window rows 1', one, (2, 1), 'from 2 to 2'), ('window rows 3 of 3', one, (2, 3), 'from 2 to 2'), ('a 0', [[1., 0.]] + one, (2, 0), 'above 0'), ('a negative number', [[-1., 1.]] + one, (2, 0), 'above 0'), ('a huge number', [[1e12, 1.]] + one, (2, 0), 'below 1E12')):
     r = mat([F(*f), E_], m) if m else L.run([K(1), D(3), P(2), F(*f), E_]); C.ok('matrix, %s: refused in words, nothing changed' % nm, not r.err and not r.left and len(r.msgs) == 1 and w in r.msgs[0] and 'othing was changed' in r.msgs[0] and "Window: the Handbook's Table 18.1, 3 measurements" in last(r), (r.err, r.msgs))
 # ---- the refractive index ---------------------------------------------------------------------------------------------
-src = open(L.path if hasattr(L, 'path') else 'programs/GlassLab_beta_ver04.txt', encoding='utf-8').read() if os.path.exists('programs/GlassLab_beta_ver04.txt') else open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../programs/GlassLab_beta_ver04.txt'), encoding='utf-8').read()
+src = open(L.path if hasattr(L, 'path') else 'programs/GlassLab_beta_ver06.txt', encoding='utf-8').read() if os.path.exists('programs/GlassLab_beta_ver06.txt') else open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../programs/GlassLab_beta_ver06.txt'), encoding='utf-8').read()
 q = src[src.index('glLE()\nBEGIN'):]; LZ = [float(x) for x in re.findall(r'[\d.]+', q[q.index('{'):q.index('}')])]; q = q[q.index('glZc := '):]; LC = [int(x) for x in re.findall(r'\d+', q[q.index('{'):q.index('}')])]
 C.ok("Lambert and Evett: 108 values, 2,269 fragments, mean 1.51821, SD 0.001770", len(LZ) == len(LC) == 108 and sum(LC) == 2269 and LZ == sorted(LZ))
 LE = list(zip(LZ, LC))
@@ -92,6 +94,7 @@ def ri(bg, x, m, y, n, sg, la):
     L2 = (f + ln(w, mu, v / (m + n) + s * s) - ln(x, mu, v / m + s * s) - ln(y, mu, v / n + s * s)) / math.log(10); Z = (x - y) / (sg * (1 / m + 1 / n) ** .5); k = 1.96 * (1 / m + 1 / n) ** .5 * sg / (sg / n ** .5)
     co = math.fsum(c * betw((x - z) * n ** .5 / sg - k, (x - z) * n ** .5 / sg + k) for z, c in bg) / N
     far = min(abs(x - z) for z, _ in bg) > 4 * (h + v / m) ** .5 or min(abs(y - z) for z, _ in bg) > 4 * (h + v / n) ** .5
+    global fx_, fy_; fx_, fy_ = [min(abs(q - z) for z, _ in bg) > 4 * (h + v / c) ** .5 for q, c in ((x, m), (y, n))]
     return L1, L2, Z, co, far, s
 WORD = [(1, 'weak support'), (2, 'moderate support'), (3, 'moderately strong'), (4, 'strong support'), (6, 'very strong'), (1e9, 'extremely strong')]
 def lrok(T, lab, l10, sgn=1):
@@ -101,7 +104,7 @@ def lrok(T, lab, l10, sgn=1):
 def judgeR(name, r, bg, x, m, y, n, sg, la, extra=()):
     if bad(r): return C.ok(name, False, bad(r))
     l1, l2, z, co, far, s = ri(bg, x, m, y, n, sg, la); T = last(r); g = r.G['GL_VALS']; q = []
-    if not lrok(T, 'LR =', l1): q.append(('LR', l1))
+    if not lrok(T, 'LR ', l1): q.append(('LR', l1))
     if not lrok(T, 'instead:', l2): q.append(('one curve', l2))
     if ('Z ' if 1 else '') and not any(t.startswith('Z ') and t.endswith(': similar' if abs(z) < 1.96 else ': not similar') for t in T): q.append(('Z', z))
     if abs(g[1] - z) > 1e-6 * max(1, abs(z)): q.append(('Z', z, g[1]))
@@ -110,7 +113,7 @@ def judgeR(name, r, bg, x, m, y, n, sg, la, extra=()):
     elif co >= .9995: ok = c == '> 0.999'
     else: ok = close(num(c), co, 3) or abs(num(c) - co) < 1e-11 * 1
     if not ok: q.append(('coincidence', co, c))
-    if far: w = ['not reliable: no', 'window is near', 'No window lies within 4 bump widths of them: do not use this LR.']
+    if far: w = ['not reliable: no', 'window is near', 'No window lies within 4 bump widths of %s: do not use this LR.' % ('them' if fx_ and fy_ else '\ue000' if fx_ else '\u0233')]
     else:
         w = [next(b for a, b in WORD if abs(l1) <= a)]; hp, hd = ('Hp', 'Hd') if l1 > 0 else ('Hd', 'Hp'); se = [t for t in T if t.startswith('The data are')]
         if not (se and se[0].endswith('times as likely if %s is true as if %s is.' % (hp, hd)) and lrok(se, 'The data are', abs(l1))): q.append(('sentence', se))
@@ -178,5 +181,24 @@ for nm, ev, pg, end in (('match interval', [K(30), P(6)], 1, [E_]), ('refractive
     r = run(ev + [K(1)] * (11 - pg), end=end); q = [m[1] for i in pages(r) for t in txt(r, i) for m in [re.match(r'GlassLab help (\d+)/10', t)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from the %s opens at page %d and runs to 10' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 11)], (bad(r), q))
 r = run([K(30), P(6), K(1), K(4), K(30), P(4), K(1), K(1), TAP(230, 34), F(5), K(30), P(7)], end=[]); C.ok('Esc leaves the help; Show every number; a tap on k = opens its form; Quit', not bad(r) and r.ended and r.G['GLKK'] == 5, bad(r))
 r = run(RI + [TAP(230, 30), F(1.519, 10, .00004), TAP(230, 42), F(1.519, 5), TAP(230, 66), F(1.519, 9, .00004)]); C.ok('taps on the panel open the forms', not bad(r) and st(r)[:5] == (1.519, 9, 1.519, 5, .00004), (bad(r), st(r)))
-r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'What to do: drag across the rows and watch the yes or no', 'A teaching aid: not validated for forensic use.', 'beta ver04')); C.ok('Home gets the summary', r.ret == 'GlassLab: 3 of 10 elements outside at k = 4; LR = 54.35; see GL_VALS' and abs(r.H.get('GL_VALS', r.G['GL_VALS'])[5] - errs(10, 3, .04, 4, 1) ** 10) < 6e-5, (r.ret, r.G['GL_VALS']))
+r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'What to do: drag across the rows and watch the yes or no', 'A teaching aid: not validated for forensic use.', 'beta ver06')); C.ok('Home gets the summary', r.ret == 'GlassLab: 3 of 10 elements outside at k = 4; LR = 54.35; see GL_VALS' and abs(r.H.get('GL_VALS', r.G['GL_VALS'])[5] - errs(10, 3, .04, 4, 1) ** 10) < 6e-5, (r.ret, r.G['GL_VALS']))
+# ---- what the Virtual Calculator showed (22 Dec 2026; beta ver05) --------------------------------------------------------
+def heights(r, la):
+    g = r.G; N = g['GLCY']; h = la * g['GLZS']; q = g['GLBW'] / (h * (2 * math.pi) ** .5); x0, x1 = g['GLX0'], g['GLX1']; f = lambda x: q * math.fsum(c * math.exp(-((x - z) / h) ** 2 / 2) for z, c in LE)
+    top = max((f(z + j * h / 4), z + j * h / 4) for z, _ in LE for j in range(-12, 13) if x0 <= z + j * h / 4 <= x1); k = max(range(len(N)), key=lambda i: N[i]); return N[k], x0 + k * (x1 - x0) / (len(N) - 1), top, (x1 - x0) / (len(N) - 1)
+for la in (.001, .005, .01, .02, .03, .05, .2, 1):
+    r = run(RI + [D(3), F(la)]); a, x, (b, z), d = heights(r, la); C.ok('bumps %s wide: the highest spike drawn is the true one, %.4g at %.5f' % (la, b, z), not bad(r) and abs(a / b - 1) < .03 and abs(x - z) <= 1.01 * d if la < .2 else not bad(r) and abs(a / b - 1) < .03, (a, x, b, z, d))
+def columns(r, la, K_=40):
+    "how far the low and the high end of each pixel column are from the curve itself, worked out at 41 or 401 points of every column, in pixels"
+    g = r.G; hi, lo = g['GLCY'], g['GLCL']; h = la * g['GLZS']; q = g['GLBW'] / (h * (2 * math.pi) ** .5); x0, x1 = g['GLX0'], g['GLX1']; W = len(hi) - 1; px = 106 / g['GLYM']; worst = 0; deep = 0
+    for i in range(W + 1):
+        v = [q * math.fsum(c * math.exp(-((x - z) / h) ** 2 / 2) for z, c in LE if abs(x - z) < 8 * h) for x in (x0 + max(0, min(W, i - .5 + k / K_)) / W * (x1 - x0) for k in range(K_ + 1))]; worst = max(worst, abs(max(v) - hi[i]) * px, abs(min(v) - lo[i]) * px); deep += (max(v) - min(v)) * px > 10
+    return worst, deep, W
+for la in (.001, .01, .015, .02, .025, .03, .05, .1):
+    r = run(RI + [D(3), F(la)]); w, deep, W = columns(r, la, 400 if la == .001 else 40); C.ok('bumps %s wide: each of the %d pixel columns goes from the lowest to the highest point of the curve in it, within %.2f pixels; %d columns hold a deep valley (beta ver06)' % (la, W + 1, w, deep), not bad(r) and W == 188 and w < 1 and (deep > 30 if la == .01 else 1), (w, deep, W, bad(r)))
+r = run(RI + [D(2), F(1.53, 5), D(3), F(None)]); T0 = DR.get('glBuildR'); C.ok('Width and OK without a change: the chart is drawn again with its axis', not bad(r) and T0 == 3, (bad(r), DR))
+for nm, ev, w in (('x-bar', [D(1), F(1.6, 10, .00004), D(2), F(1.518, 5)], '\ue000'), ('y-bar', [D(2), F(1.6, 5)], '\u0233'), ('both', [D(1), F(1.6, 10, .00004), D(2), F(1.6, 5)], 'them')): r = run(RI + ev); C.ok('far from every window: the page names ' + nm, 'No window lies within 4 bump widths of %s: do not use this LR.' % w in last(r), [t for t in last(r) if 'bump widths' in t])
+r = run(RI + [D(2), F(1.6, 5), D(5), K(1), K(1)]); C.ok('"< 1E-999" has one sign: %s' % r.ret, not bad(r) and '; LR < 1E\u2212999 (not reliable)' in r.ret and not has(r, 'LR = <') and not any('= <' in t for i in pages(r) for t in txt(r, i)), (bad(r), r.ret))
+MB = [[2.34567e7 * (j + 1) + 1.2e5 * i + 3e3 * j for j in range(4)] for i in range(4)]; r = mat([F(2, 0), D(5), K(1), K(1), E_], MB); every('concentrations of 20 to 90 million: every number, with a power of ten', r, MB[:3], MB[3], E4, 4, 1)
+for nm, f in (('0.0005 to 0.009', 1e-4), ('1E10 to 9E10', 2e9), ('1E-9', 1e-10)): MS = [[f * (5.2347 * (j * 5 + 1) + .11 * i + .0123 * i * j) for j in range(4)] for i in range(4)]; r = mat([F(2, 0), D(5), K(1), K(1), E_], MS); every('concentrations of %s: every number, 8 characters at most (beta ver06)' % nm, r, MS[:3], MS[3], E4, 4, 1)
 layout(L); C.end()

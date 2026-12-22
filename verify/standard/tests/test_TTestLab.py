@@ -65,8 +65,8 @@ def five(p, w, G):
     if not [x for x in S2 if 'rounded.  Exact:' in x]:
         b = wrong([x for x in S2 if 'crit' not in x and 'smaller of' not in x])
         if b and not any('rounded' in x for x in S2): e.append('step 2: %s = %s, but %.8g' % b[0])
-    if not G and o == 't':              # the row of the printed table: the closest one, the smaller of two as close
-        R = list(range(1, 31)) + [40, 60, 120]; r = min(R, key=lambda x: (round(abs(x - w['df']), 9), x)); z = re.search(r'row df = (\d+):  t crit = (\S+)', j3)
+    if not G and o == 't':              # the row of the printed table: the next smaller one (beta ver05; it was the closest one)
+        R = list(range(1, 31)) + [40, 60, 120]; r = max([x for x in R if x <= w['df'] + 1e-9] or [1]); z = re.search(r'row df = (\d+):  t crit = (\S+)', j3)
         bk = {2: 31.598, 3: 12.941, 5: 6.859, 7: 5.405, 23: 3.767}.get(r) if w['al'] == (.001 if w['tl'] == 0 else .0005) else None
         tb = bk or round(crit(r, w['al'] / 2 if w['tl'] == 0 else w['al']), 3)
         if int(z.group(1)) != r or not close(z.group(2), sg * tb): e.append('table row %s' % z.group(0))
@@ -261,7 +261,7 @@ def tests(nm, G):
     A('2 all %d examples' % n_ex, not bad, bad[:3] or '', n_ex)
     # ---- point 3: the choices are on the screen or in help
     h = ' '.join(x for _, q, _ in L.run([P(ex[-1] + 2), ESC, ESC, ESC, P(0)]).pages for x in q); al_ = ' '.join(x for _, q, _ in L.run(start(5, typed) + [F(5, 1000, .0033), P(1), P(3)] + ALL5).pages for x in q)
-    for t, c in (('typed numbers and scores are shown with 5 decimals at most', '5 decimals' in h), ("Cohen's d divides by the pooled s, or by sD", 'pooled s' in h and 'by sD' in h), ('the rule of 5 for the normal curve, on step 2', 'at least 5' in al_ and 'only rough' in al_), ('sample 1 minus sample 2', 'group 1 minus group 2' in h), ('the row of a printed table', 'closest row; a tie, the lower: 35 takes 30' in h and [L.p.ns['f_TT_TABDF'](d) for d in (35, 36, 50, 51, 73, 90, 100, 121)] == [30, 40, 40, 60, 60, 60, 120, 120] if not G else 'next smaller row' in h)):
+    for t, c in (('typed numbers and scores are shown with 5 decimals at most', '5 decimals' in h), ("Cohen's d divides by the pooled s, or by sD", 'pooled s' in h and 'by sD' in h), ('the rule of 5 for the normal curve, on step 2', 'at least 5' in al_ and 'only rough' in al_), ('sample 1 minus sample 2', 'group 1 minus group 2' in h), ('the row of a printed table', 'next smaller row: 39 takes 30, the safer rule' in h and [L.p.ns['f_TT_TABDF'](d) for d in (1, 1.02, 4.5, 29.9, 29.9999999999, 30, 39.99, 40, 59, 60, 73, 119.9, 120, 9999)] == [1, 1, 4, 29, 30, 30, 30, 40, 40, 60, 60, 60, 120, 120] if not G else 'next smaller row' in h)):
         A('3 said on the screen or in help: ' + t, c)
     A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
     A('1 2 no stop, no text past an edge, no help line too long in %d sessions' % L.n, not L.bad, L.bad[:4] or '')

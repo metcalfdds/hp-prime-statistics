@@ -1,10 +1,10 @@
-"""test_CentralLimit.py: CentralLimit beta ver07 against points 1 to 3 of verify/standard/README.md.
+"""test_CentralLimit.py: CentralLimit beta ver08 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: Python's statistics module on the lists CLT_POP and CLT_MEANS that the program leaves in Home, exact fractions for the
 Irwin-Hall density, and the textbook mean and SD of each shape."""
 from kit_lab import *
 import statistics as ST
 from fractions import Fraction as Q
-L = Lab('programs/CentralLimit_beta_ver07.txt', 'CENTRALLIMIT', quiet=('cltSample',))
+L = Lab('programs/CentralLimit_beta_ver08.txt', 'CENTRALLIMIT', quiet=('cltSample',))
 live = [0]
 def dash(f, v):
     "the pictures drawn while samples come in are checked once in 20, to save time"
@@ -99,7 +99,7 @@ for i, f in ((1, (0, 10, 100)), (3, (.01, 100)), (4, (.001, 100))):
     C.ok('%s: the plot Pop' % FORMS[i][0], '\u03bc = %s  \u03c3 = %s' % (fx(ST.fmean(pop), dec(sg)), fx(sg, dec(sg))) in map(mi, txt(r, a)) and not r.err); C.ok('  the plot Means: count, n, standard error', '200 means, n = 9' in txt(r, b) and any('\u03c3/\u221an = %s (' % fx(sg / 3, dec(sg / 3)) in z for z in txt(r, b)))
     d = dec(sg / 10); t = txt(r, c); C.ok('  the square-root law: the SDs of the three n tried, and \u03c3/\u221an', all(fx(r.G['CLTLAWSD'][k - 1], d) in t and fx(sg / k, d) in t for k in (1, 3, 10)) and r.G['CLTLAWM'][1] == 0, [fx(sg / k, d) for k in (1, 3, 10)])
 L.run(start(1, 0, 10, 100) + [K(4)]); L.p.G['CLTLAWM'] = [2] + [0] * 9; L.p.G['CLTLAWSD'] = [L.p.G['CLTSG'] * 1.4] + [0] * 9; L.p.q = [K(4)]; L.f('cltLaw')
-C.ok('  an SD 1.4 times \u03c3 (possible with 2 samples) has room on the plot', max(L.p.G['CLTSG'] * 1.15, 1.05 * L.p.G['CLTLAWSD'][0]) > L.p.G['CLTLAWSD'][0] and 'lwYm := MAX(cltSg*1.15, cltLMax(cltLawSD)*1.05)' in open(REPO + 'programs/CentralLimit_beta_ver07.txt', encoding='utf-8').read())
+C.ok('  an SD 1.4 times \u03c3 (possible with 2 samples) has room on the plot', max(L.p.G['CLTSG'] * 1.15, 1.05 * L.p.G['CLTLAWSD'][0]) > L.p.G['CLTLAWSD'][0] and 'lwYm := MAX(cltSg*1.15, cltLMax(cltLawSD)*1.05)' in open(REPO + 'programs/CentralLimit_beta_ver08.txt', encoding='utf-8').read())
 r = L.run(start(1, 0, 10, 100) + [K(50), S(6), P(4), P(3), F(5, 100), S(6), P(8), K(4), K(4)]); C.ok('a new population: no old mean, n = 1 again, an empty record of the law', r.G['CLTK'] == 1 and r.G['CLT_MEANS'] == [] and find(r, 'No n tried yet:') != [] and any('No samples yet' in z for z in last(r)) and any(z.startswith('Exponential, N = 100') for z in last(r)))
 r = L.run(start(1, 0, 10, 100) + [S(6), P(1), S(6), NOPICK, S(6), P(2), NOPICK, S(6), P(3), CANCEL, S(6), P(4), NOPICK, S(6), P(4), P(2), CANCEL, K(4)], seed=9); C.ok('Cancel at every menu and form: the page as before', not page(r)[0] and last(r) == last(L.run(start(1, 0, 10, 100) + [S(6), P(1), K(4)], seed=9)) and not r.err)
 r = L.run(O + [NOPICK, S(1), S(2), S(3), S(4), S(5), S(5), K(2), TAP(100, 50), S(6), P(1), S(6), P(6), S(6), P(7), S(6), P(8), K(4)]); C.ok('no population: every button and plot asks for one, and nothing stops', not r.err and r.ret == 'No population was chosen.' and all('Choose a population first' in z for z in r.msgs), r.err or len(r.msgs))
@@ -116,6 +116,23 @@ r = L.run(start(1, 0, 10, 100) + [S(6), P(10), K(4), S(6), P(9), K(4), K(4)]); C
 # ---- how often: the 68-95 readout and the SD of the means over many samples ----
 L.run(start(3, 5, 1000) + [K(4)], seed=1); p = L.p; tot = [0, 0]
 p.G['CLTWANT'] = 2000; p.G['CLTK'] = 4; L.f('cltSample'); m = p.G['CLTD2']; sg = p.G['CLTSG']; C.ok('2,000 samples of n = 16 from a skewed population: mean and SD of the means against \u03bc and \u03c3/4', abs(ST.fmean(m) - p.G['CLTMU']) < 5 * sg / 4 / 2000 ** .5 and abs(ST.stdev(m) / (sg / 4) - 1) < .1, (round(ST.fmean(m) - p.G['CLTMU'], 3), round(ST.stdev(m) / (sg / 4), 3)))
+# ---- beta ver08: when a run draws the page, and that the drawings change no number ----
+L.run(start(3, 5, 1000) + [K(4)], seed=1); at = []; tk = [0]; old = L.p.ns['f_CLTDASH']; b0 = L.p.builtin0
+def drawn(v): at.append(L.p.G['CLTMADE']) if v else None; return 1
+L.p.ns['f_CLTDASH'] = drawn
+def runs(want, k, ms):
+    "the counts of samples at which a run draws; each look at the clock takes ms milliseconds"
+    at.clear(); tk[0] = 0; L.p.G['CLTWANT'] = want; L.p.G['CLTK'] = k
+    def clock(u):
+        if u != 'TICKS': return b0(u)
+        tk[0] += ms; return tk[0]
+    L.p.builtin0 = clock; L.p.rng.seed(4); L.f('cltSample'); return list(at), list(L.p.G['CLTD2'])
+d200, m200 = runs(200, 1, 1); d2k, _ = runs(2000, 1, 1); d10, _ = runs(10, 1, 1); slow, mslow = runs(200, 1, 500)
+C.ok('200 samples: drawn after 1 to 5, 10, 20, 50, 100, and at the end: 10 pictures (it was 55)', d200 == [1, 2, 3, 4, 5, 10, 20, 50, 100], d200)
+C.ok('2,000 samples: also at 200, 500 and 1,000; 10 samples: 1 to 5', d2k == [1, 2, 3, 4, 5, 10, 20, 50, 100, 200, 500, 1000] and d10 == [1, 2, 3, 4, 5], (d2k, d10))
+C.ok('a slow calculator (each sample half a second): never more than 7 samples, 3.5 seconds, without a picture', max(b - a for a, b in zip([0] + slow, slow + [200])) <= 7, slow[:14])
+C.ok('the drawings change no sample: the same means either way', m200 == mslow and len(m200) == 200)
+L.p.ns['f_CLTDASH'] = old; L.p.builtin0 = b0
 C.ok('the opening page: a bell "when n is large", since at n = 1 the means of a skewed population are skewed', 'The means form a bell when n is large,' in txt(L.run([K(30), NOPICK, K(4)]), 0))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

@@ -8,7 +8,8 @@ import os, sys, re, math, random, itertools
 from decimal import Decimal as D, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test'))
 from oldnew import *
-FILE = 'programs/FDAES_beta_ver03.txt'; E, X = K(30), K(4); tried = [0]
+from kit_box import box
+FILE = 'programs/FDAES_beta_ver06.txt'; E, X = K(30), K(4); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 class Once(S):
     "one program, loaded once, run many times: each run starts as from the Program Catalog"
@@ -56,7 +57,7 @@ def expect(st, sx):
     else: say += ['No age: Willems (2001) adds a score']
     a = [lx(sx, i, c - 1) for i, c in enumerate(st) if 0 < c < 8]; a = [v for v in a if v]; h = [lh(sx, i) for i, c in enumerate(st) if c == 8]
     if a:
-        m = sum(v[0] for v in a) / len(a); si = math.sqrt(sum(float(v[1]) ** 2 for v in a)) / len(a); st_ = sum(v[1] for v in a) / len(a); say += ['= Mean of %d t' % len(a), ': %s yr' % r(m, 2), 'SE if independent: %s yr' % r(si, 2), 'SE if they move together: %s yr' % r(st_, 2)]
+        m = sum(v[0] for v in a) / len(a); si = math.sqrt(sum(float(v[1]) ** 2 for v in a)) / len(a); st_ = sum(v[1] for v in a) / len(a); say += ['= Mean of %d t' % len(a), ': %s yr' % r(m, 2), *(['SE: %s yr' % r(si, 2)] if len(a) == 1 else ['SE if independent: %s yr' % r(si, 2), 'SE if they move together: %s yr' % r(st_, 2)])]
         if h: say += ['At H: at least %s yr' % r(max(h), 2)]
         if h and max(h) > m: say += ['and the pool is not offered it.']
         else: lb = sf(m, st_); pool['Liversidge 2006'] = (float(m), float(st_))
@@ -124,7 +125,9 @@ for n in (2, 3, 4):
     for i, q in enumerate(RT[:n]): ev += root(*q) + [GO, P('Yes: add') if i < n - 1 else P('No:')]
     z = run([P('More'), P('Bang'), E] + ev + [GO, P('No')] + QUIT); l = texts(z, 'BANG & RAMM: one'); ok('%d roots of one person: %s yr, S_A %s' % (n, r(m, 2), r(s, 2)), z.err is None and '= %s yr' % r(m, 2) in l and '= %s yr' % r(s, 2) in l and any(pct(sf(m, s)) in t for t in l) and any('leaves out' in t for t in l) == (n > 2))
 ok('the two-root example is R\'s: 63.106, 9.2329', abs(sum(br(c, ROW[a, b], x)[0] for c, a, b, x in RT[:2]) / 2 - 63.106) < 1e-9)
-z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add'), P(2), P('Upper canine'), P('Left'), P('No')] + QUIT); ok('the same root twice, intact and in section: ' + z.msgs[0].replace('\n', ' '), 'already in this' in z.msgs[0])
+z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add'), P(2), P('Upper canine'), P('Left'), P('Finish with 1 root'), P('No')] + QUIT); ok('the same root twice, intact and in section: ' + z.msgs[0].replace('\n', ' '), 'already in this' in z.msgs[0])
+z = run([P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('Yes: add')] + root(1, 'Upper central', 'Right', 30) + [P('Add another root')] + root(1, 'Upper central', 'Right', 6) + [GO, P('No:'), GO, P('No')] + QUIT); ok('a wrong X at the second root: the person is not ended without a word (beta ver05): %s' % [m[0] for m in z.menus_ if 'not added' in m[0]], z.err is None and any(m[0] == 'This root was not added' and m[1][0] == 'Finish with 1 root' for m in z.menus_) and z.has('BANG & RAMM: one'))
+sc = next(c for c in itertools.product([x / 2 for x in range(7)], repeat=6) if 17.955 <= 11.02 + sum(a * b for a, b in zip(c, WT)) < 17.965); z = run([P('More'), P('Johanson'), E, F(*sc), P(1)] + QUIT); ok('an age of 17.96 is not refused as "18.0 yr", below 18: ' + z.msgs[0][:60], z.err is None and z.msgs[0].startswith('These scores give 17.96 yr.'))
 print('\n5. M3')
 MI = {('Mandible', 1): (6.1, 29.4, 40.5, 56.0, 90.1), ('Mandible', 2): (11.3, 27.4, 43.2, 69.8, 92.2), ('Maxilla', 1): (15.9, 27.8, 44.0, 46.8, 85.3), ('Maxilla', 2): (9.7, 28.4, 50.4, 63.3, 89.6)}; ZN = ['unlikely to be 18 (grades A-D)'] + ['about a coin toss (grades E-G)'] * 3 + ['reasonably confident ≥ 18 (grade H)']
 for j, sx in itertools.product(('Mandible', 'Maxilla'), (0, 1, 2)):
@@ -135,6 +138,8 @@ for j, sx in itertools.product(('Mandible', 'Maxilla'), (0, 1, 2)):
         if z.err or not good or ZN[g] not in l or 'Not an age estimate; not pooled.' not in l: bad.append((g, z.err, l))
     ok('%s, sex %s: grades D to H %s' % (j, ('unknown', 'male', 'female')[sx], bad[:1]), not bad, 5)
 z = run([P('M3 Thr'), P(1), P(1), P('M3 Thr'), P(0), P('M3 Thr'), P(1), P(0), P('M3 Thr'), P(3), E, E, P('M3 Thr'), P(4), GO] + QUIT); ok('absent, Cancel at both menus, the misprint, the help', z.err is None and len(z.msgs) == 1 and 'grades D to H' in z.msgs[0], 5)
+for n_ in (1, 2):
+    z = run(setup(1) + stage([5] * n_ + [0] * (7 - n_)) + [GO, P(0)] + QUIT); l = sorted({t for e, q in z.shots for t in q if re.match(r'Liversidge [\d.]+ yr, SE', t)}); ok('the tooth chart with %d tooth or teeth: %s' % (n_, l[-1:]), z.err is None and l and any('together' in t for t in l) == (n_ > 1) and any('together' not in t for t in l))      # beta ver06: one tooth has one SE
 print('\n6. The pool')
 jo = lambda m, k=2, add=(): [P('More'), P('Johanson'), E, F(*m), P(k), GO, P('Yes')] + list(add); JM = lambda m: 11.02 + sum(a * b for a, b in zip(m, WT)); other = [P('Add it')]
 lam = lambda h, add=(): [P('Lamendin'), E, F(*h), GO, P('Lamendin 1992')] + list(add); LM = lambda h: .18 * h[1] * 100 / h[0] + .42 * h[2] * 100 / h[0] + 25.53
@@ -143,23 +148,29 @@ CASES = [('one method alone', jo(A), [(JM(A), 5.16, 'Johanson')]), ('one tooth a
          ('8 years and 100 years', teeth('Willems') + jo(B), [(*w7['Willems 2001'], 'Willems 2001'), (JM(B), 5.16, 'Johanson')]), ('Liversidge with Lamendin at its lowest', teeth('Liversidge') + lam((15, 0, 0)), [(*w7['Liversidge 2006'], 'Liversidge 2006'), (25.53, 12.5, 'Lamendin')]),
          ('three', jo(A) + lam((15, 3, 6)) + [P('More'), P('Bang'), E] + root(1, 'Upper canine', 'Left', 5) + [GO, P('No:'), P('Yes')], [(JM(A), 5.16, 'Johanson'), (LM((15, 3, 6)), 12.5, 'Lamendin'), (*br(1, ROW['Upper canine', 'Left'], 5), 'Bang-Ramm')]),
          ('ten', jo(C_, 1) + sum([jo(A, 1 + i % 2, other) for i in range(9)], []), [(JM(C_), 6, 'Johanson')] + [(JM(A), (6, 5.16)[i % 2], 'Johanson') for i in range(9)])]
-comb = [P('More'), P('Bayesian Comb')]
+comb = [P('More'), P('Pooled est')]
 for nm, ev, a in CASES:
-    w = [1 / s ** 2 for m, s, _ in a]; m = sum(q[0] * v for q, v in zip(a, w)) / sum(w); s0 = 1.25 / math.sqrt(sum(w)); s = max(s0, min(q[1] for q in a)) if len(a) > 1 else s0; fl = s > s0
-    z = run(ev + comb + [E] * (1 if len(a) <= 2 else 2) + [TAP(26, 230), E, TAP(80, 230), E, X, GO] + QUIT); l = texts(z, 'BAYESIAN'); c = texts(z, 'POSTERIOR'); t = texts(z, 'THRESHOLD'); fo = texts(z, 'FOREST'); rp = texts(z, 'REPORT')
-    good = {'page': 'Mean:   %s yr' % r(m, 2) in l and 'SD:     %s yr' % r(s, 2) in l and '68%% CI: %s' % ci(m, s, 1) in l and '95%% CI (2 SD): %s' % ci(m, s, 2) in l and all('P(age ≥ %d): %s%%' % (q, p2(sf(m, s, q)).rstrip('%')) in l for q in (16, 18, 21)) and band(sf(m, s)) in l,
+    w = [1 / s ** 2 for m, s, _ in a]; m = sum(q[0] * v for q, v in zip(a, w)) / sum(w); s0 = 1.25 / math.sqrt(sum(w)); s = max(s0, min(q[1] for q in a)) if len(a) > 1 else s0; fl = s > s0; cl = any(abs(p_[0] - q_[0]) > 2 * (p_[1] + q_[1]) for p_ in a for q_ in a)     # two 95% intervals with no age in common
+    z = run(ev + comb + [E] * (1 if len(a) <= 2 and not cl else 2) + [TAP(26, 230), E, TAP(80, 230), E, X, GO] + QUIT); l = texts(z, 'POOLED EST'); c = texts(z, 'POOLED  N('); t = texts(z, 'THRESHOLD'); fo = texts(z, 'FOREST'); rp = texts(z, 'REPORT')
+    good = {'page': 'Mean:   %s yr' % r(m, 2) in l and 'SD:     %s yr' % r(s, 2) in l and '68%% interval: %s' % ci(m, s, 1) in l and '95%% interval (2 SD): %s' % ci(m, s, 2) in l and all('P(age ≥ %d): %s%%' % (q, p2(sf(m, s, q)).rstrip('%')) in l for q in (16, 18, 21)) and band(sf(m, s)) in l,
             'weights': [q for q in l if re.match(r'  \S.*: .*%$', q)] == ['  %s: %s' % (q[2], '100.0%' if len(a) == 1 else p2(v / sum(w) * 100)) for q, v in zip(a, w)], 'why': 'Weights (no prior age is used):' in l and any('1.25' in q for q in l) and any('SD raised to best single SD (floor)' == q for q in l) == fl,
-            'curve': 'POSTERIOR  N(%s, %s)  age in yr' % (r(m, 2), r(s, 2)) in c and 'P(age ≥ 18.0)%s' % pct(sf(m, s)) in c, 'table': all('%d    %s    %s' % (q, p2(sf(m, s, q)), p2(100 - sf(m, s, q))) in t for q in (10, 12, 14, 16, 18, 21, 25)) and 'μ = %s  sd = %s' % (r(m, 2), r(s, 2)) in t,
-            'forest': any('Pooled %s yr, SD %s yr' % (r(m, 2), r(s, 2)) in q for q in fo) and any('(floored)' in q for q in fo) == fl and any(r(s0, 2) in q or len(a) == 1 for q in fo) and any('more method(s) stored, not drawn' in q for q in fo) == (len(a) > 8), 'report': 'Age: %s yr' % r(m, 1) in rp and 'P(age ≥ 18): %s' % p2(sf(m, s)) in rp and any('floored' in q for q in rp) == fl,
-            'home': 'age %s yr, SD %s yr, 95%% CI %s, P(age ≥ 18)%s' % (r(m, 1), r(s, 2), ci(m, s, 2), pct(sf(m, s))) in str(z.ret)}
+            'curve': 'POOLED  N(%s, %s)  %s' % (r(m, 2), r(s, 2), 'methods disagree' if cl else 'age in yr') in c and 'P(age ≥ 18.0)%s' % pct(sf(m, s)) in c, 'table': all('%d    %s    %s' % (q, p2(sf(m, s, q)), p2(100 - sf(m, s, q))) in t for q in (10, 12, 14, 16, 18, 21, 25)) and 'μ = %s  sd = %s' % (r(m, 2), r(s, 2)) in t,
+            'forest': any('Pooled %s yr, SD %s yr' % (r(m, 2), r(s, 2)) in q for q in fo) and any('(floored)' in q for q in fo) == fl and (cl or any(r(s0, 2) in q or len(a) == 1 for q in fo)) and ('The methods disagree: some 95% bars do not overlap.' in fo) == cl and any('more method(s) stored, not drawn' in q for q in fo) == (len(a) > 8), 'report': 'Age: %s yr' % r(m, 1) in rp and 'P(age ≥ 18): %s' % p2(sf(m, s)) in rp and any('floored' in q for q in rp) == fl,
+            'home': str(z.ret).endswith('legal use): THE METHODS DISAGREE; age %s yr, 95%% %s' % (r(m, 1), ci(m, s, 2)) if cl else 'age %s yr, SD %s yr, 95%% %s, P(age ≥ 18)%s' % (r(m, 1), r(s, 2), ci(m, s, 2), pct(sf(m, s)))) and len(box('FDAES_beta_ver06', z.ret)) <= 5}      # the box after Exit shows five lines
     ok('%s: mean %s, SD %s%s,%s: pages, weights, table, forest plot, report, line in Home %s' % (nm, r(m, 2), r(s, 2), ' (floored)' if fl else '', pct(sf(m, s)), [q for q in good if not good[q]] or ''), z.err is None and all(good.values()), len(a) + 7)
     if z.err or not all(good.values()): print('      ', z.err, l, fo)
-z = run(comb + [P('More'), P('Threshold Table')] + QUIT); ok('an empty pool: ' + z.msgs[0].split('\n')[0], z.err is None and 'No estimates stored yet' in z.msgs[0] and 'No posterior yet' in z.msgs[1], 2)
-z = run(jo(A) + comb + [E, X, GO] + jo(B, 2, other) + [P('More'), P('Threshold Table'), P('Exit'), P('Leave'), E]); ok('a new estimate after a combination: the old posterior is not shown again; Home does not give the old age', z.err is None and 'No posterior yet' in z.msgs[-1] and z.ret.endswith('2 estimate(s) stored, not combined'), 2)
+z = run(comb + [P('More'), P('Threshold Table')] + QUIT); ok('an empty pool: ' + z.msgs[0].split('\n')[0], z.err is None and 'No estimates stored yet' in z.msgs[0] and 'No pooled estimate yet' in z.msgs[1], 2)
+z = run(jo(A) + comb + [E, X, GO] + jo(B, 2, other) + [P('More'), P('Threshold Table'), P('Exit'), P('Leave'), E]); ok('a new estimate after a combination: the old pool is not shown again; Home does not give the old age', z.err is None and 'No pooled estimate yet' in z.msgs[-1] and z.ret.endswith('2 estimate(s) stored, not combined'), 2)
 z = run(jo(A) + comb + [E, X, GO, P('More'), P('Clear'), P('No'), P('More'), P('Threshold Table'), X, P('More'), P('Clear'), P(0), P('More'), P('Clear'), P('Yes')] + comb + QUIT); ok('Clear: No and Cancel keep the pool, Yes empties it', z.err is None and 'Cleared' in z.msgs[-2] and 'No estimates' in z.msgs[-1] and z.ret.endswith('no estimate'), 4)
 z = run(jo(A) + setup(2, 1) + [P('Setup'), P(0), P(0), E] + LEAVE); l = texts(z, 'Setup saved'); ok('Setup after an estimate says that it keeps its sex; Cancel keeps the settings', l.count('They keep the sex they were made with.') == 2 and l.count('Sex:      Female') == 2 and l.count('Ancestry: White') == 2, 4)
+bad = []; rq = random.Random(5); tch = 0; PR.play([]); PR.ends = 0
+for _ in range(3000):
+    n = rq.choice((1, 2, 2, 3, 5)); mm = [round(rq.uniform(5, 60), 1) for _ in range(n)]; ss = [rq.choice((.9, 1.3, 5.16, 6, 8.1, 12.5)) for _ in range(n)]
+    if rq.random() < .3 and n > 1: mm[1] = round(mm[0] + 2 * (ss[0] + ss[1]), 6); tch += n == 2      # the ends touch: one age in common
+    w = any(D(str(mm[i])) - D(str(mm[j])) > 2 * (D(str(ss[i])) + D(str(ss[j]))) for i in range(n) for j in range(n)); bad += [(mm, ss)] if PR.ns['f_FDCLASH'](mm, ss) != w else []
+ok('two 95%% intervals with no age in common: 3,000 pools, %d of them with ends that touch %s' % (tch, bad[:1]), not bad, 3000)
 print('\n7. The threshold age')
-def thr(ev, a=A): z = run(jo(a) + comb + [E] + ev + [X, GO] + QUIT); return z, [float(re.match(r'P\(age ≥ ([\d.]+)\)', t).group(1)) for e, l in z.shots if l and l[0].startswith('POSTERIOR') and e[0] in ('key', 'tap') for t in l if re.match(r'P\(age ≥ [\d.]+\)', t)]
+def thr(ev, a=A): z = run(jo(a) + comb + [E] + ev + [X, GO] + QUIT); return z, [float(re.match(r'P\(age ≥ ([\d.]+)\)', t).group(1)) for e, l in z.shots if l and l[0].startswith('POOLED  N(') and e[0] in ('key', 'tap') for t in l if re.match(r'P\(age ≥ [\d.]+\)', t)]
 AGE = TAP(130, 230); m, s = JM(A), 6.45
 for v in (0, .05, 17.9, 18, 110, 109.95):
     z, h = thr([AGE, F(v)]); q = float(r(v, 1)); ok('typed %s: P(age ≥ %s)%s%s' % (v, h[-1], pct(sf(m, s, q)), ' and a box' if q != v else ''), z.err is None and h[-1] == q and z.has('P(age ≥ %s)%s' % (r(q, 1), pct(sf(m, s, q)))) and any('kept to 0.1 year: %s.' % r(q, 1) in t for t in z.msgs) == (abs(q - v) > 1e-9))
@@ -168,12 +179,12 @@ z, h = thr([AGE, F()]); ok('Cancel in the form: 18.0 stays', z.err is None and h
 z, h = thr([AGE, F(109)] + [K(8)] * 6); ok('Right from 109: %s (it went past 110)' % h[-6:], max(h) == 110 and h[-4:] == [110] * 4, 6)
 z, h = thr([AGE, F(1)] + [K(7)] * 5); ok('Left from 1: %s' % h[-5:], h[-1] == 0 and min(h) == 0, 5)
 z, h = thr([TAP(312, 100), TAP(30, 100), TAP(171, 100)], B); ok('the line dragged to both edges for an estimate of 100.5 yr: %s, never past 110' % h, z.err is None and max(h) <= 110 and len(set(h)) > 2, 3)
-z = run(jo(A) + comb + [E, E, P('Type a'), F(21), E, P(0), E, P('Forest'), E, E, P('Threshold table'), E, E, P('Done'), GO] + QUIT); ok('the same by the Enter menu; 21.0 stays through the other pages', z.err is None and texts(z, 'POSTERIOR').count('P(age ≥ 21.0)' + pct(sf(m, s, 21))) >= 4, 5)
+z = run(jo(A) + comb + [E, E, P('Type a'), F(21), E, P(0), E, P('Forest'), E, E, P('Threshold table'), E, E, P('Done'), GO] + QUIT); ok('the same by the Enter menu; 21.0 stays through the other pages', z.err is None and texts(z, 'POOLED  N(').count('P(age ≥ 21.0)' + pct(sf(m, s, 21))) >= 4, 5)
 print('\n8. The band at its cut-points; choices said on the screen')
 cur = {}
 def bt(v): PR.play([]); PR.ends = 0; PR.cur['G1'] = []; PR.ns['f_FDBAND'](v, 199); return [i[1] for i in PR.cur['G1'] if i[0] == 'T']
 ok('95.0 and 94.95 are "probably >= 18", 94.94 "uncertain"; 5.0 and 5.04 "probably < 18", 5.05 "uncertain": the word always fits the number printed', [bt(v)[0] for v in (.95, .9495, .9494, .05, .0504, .0505, 0, 1)] == ['probably ≥ 18', 'probably ≥ 18', 'uncertain', 'probably < 18', 'probably < 18', 'uncertain', 'probably < 18', 'probably ≥ 18'] and '< 0.1%' in bt(0)[1] and '> 99.9%' in bt(1)[1] and "(FDAES's cut-points 5% and 95%)" in bt(.5)[1], 8)
-z = run(sum([[P('How to use'), P(i), GO, P(0)] for i in range(1, 11)], []) + [P('More'), P('Verify'), GO, P('More'), P('About'), GO] + QUIT); a = ' '.join(t.strip() for t in texts(z)); say = ["they are FDAES's own choice, from no paper", '95% is ± 2 SD', 'No prior age is used', 'does not test whether the methods agree', "FDAES's own choices, from no paper", 'they are not independent', 'Lamendin never gives below 25.53 yr', '1 tooth SD 6.0', "33-37 all at H is the tables' ceiling", 'mixes the two sexes 50:50', 'the band uses the larger', 'Above 110 yr no age is given', 'can differ by 1 in the last place']
+z = run(sum([[P('How to use'), P(i), GO, P(0)] for i in range(1, 11)], []) + [P('More'), P('Verify'), GO, P('More'), P('About'), GO] + QUIT); a = ' '.join(t.strip() for t in texts(z)); say = ["they are FDAES's own choice, from no paper", '95% is ± 2 SD', 'No prior age is used', 'warns in red when two 95% intervals do not overlap', "FDAES's own choices, from no paper", 'they are not independent', 'Lamendin never gives below 25.53 yr', '1 tooth SD 6.0', "33-37 all at H is the tables' ceiling", 'mixes the two sexes 50:50', 'the band uses the larger', 'Above 110 yr no age is given', 'can differ by 1 in the last place']
 ok('help and About: every page opens; the choices with their reasons %s' % [q for q in say if q not in a], z.err is None and all(q in a for q in say), len(say) + 12)
 f_ = re.findall(r'INPUT\(\{(\{.*?\})\}\s*,', SRC, re.S); ok('a list typed into a field: every field of the %d forms takes a real number only' % len(f_), len(f_) == 4 and all(q.count('[0]') == q.count('{') for q in f_), 11)
 print('entries tried: %d' % tried[0]); T.end()

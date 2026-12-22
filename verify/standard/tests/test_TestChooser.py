@@ -25,6 +25,8 @@ for a in range(4):
 t.ok('1 guide: each of 24 ends reached by taps and by keys is the test of Glantz\'s table', not bad, bad[:3] or '48 paths', 48)
 p = M.run([P(1), UP, UP, LF, LF, DN, DN, DN, RT, RT, DN, ENT, UP, UP, UP, RT, RT, DN, DN, DN, DN, ENT, ENT])
 t.ok('1 guide: arrows past every edge stay on the last box', clean(p) and det(p.scr, 3, 5), p.scr[:2], 14)
+for d, w in ((0, 'Signed ranks?  Check symmetry first.'), (3, 'Signed ranks?  Check symmetry of the diffs.')):
+    p = M.run([P(1), TAP(*NODE0[0]), TAP(*NODE1[d]), TAP(160, 175)]); t.ok('3 guide: %s sends nobody to signed ranks for skew alone (beta ver06; found by ChatGPT)' % W[0][d], clean(p) and any(w in x for x in p.scr) and not any('kewed' in x for x in p.scr), p.scr[-6:])
 p = M.run([P(1), TAP(*NODE0[1]), TAP(*NODE1[1]), TAP(*NODE1[3]), TAP(160, 175)]); t.ok('2 guide: a second design tapped on the lit path replaces the first', det(p.scr, 1, 3), p.scr[:2])
 p = M.run([P(1), TAP(*NODE0[1]), TAP(*NODE1[1]), RT]); t.ok('2 guide: an arrow on the lit path moves the answer with it', any("Cochran" in x for x in p.scr) and not any('Fisher' in x for x in p.scr) and "Cochran's Q-test" == p.G['TC_TEST'], p.G['TC_TEST'])
 p = M.run([P(1), TAP(*NODE0[2]), TAP(*NODE1[0]), ESC, ESC, ESC, P(0)]); t.ok('1 guide: Esc goes up one level each time, then to the menu, then out', p.menusq and len(p.menusq) == 2 and not p.err, len(p.menusq))
@@ -63,7 +65,7 @@ bad = [i for i in (1, 2, 3, 4) if len(M.run([P(i), SOFT(4)]).shots) != 2 or M.ru
 t.ok('1 the blank fourth soft key does nothing on any part', not bad, bad, 4)
 p = M.run([P(0)]); t.ok('1 Esc at the first menu ends the program with "no test looked at"', p.ret == 'TestChooser: no test looked at', p.ret)
 # ---- the quiz: all 20 cases x all 20 cells. The key is written from the cases: (scale, design), then any second test, with why
-KEY = {1: ((1, 3), (3, 3), 'skewed'), 2: ((2, 2), (2, 6), 'same 2x2'), 3: ((1, 4),), 4: ((3, 2),), 5: ((4, 2),), 6: ((1, 6),), 7: ((1, 2),), 8: ((2, 4),), 9: ((2, 3),), 10: ((3, 3),), 11: ((3, 4),),
+KEY = {1: ((1, 3), (3, 3), 'skewed'), 2: ((2, 2), (2, 6), 'same 2x2'), 3: ((1, 4),), 4: ((3, 2),), 5: ((4, 2),), 6: ((1, 6),), 7: ((1, 2), (3, 2), 'skewed'), 8: ((2, 4),), 9: ((2, 3),), 10: ((3, 3),), 11: ((3, 4),),
        12: ((1, 5),), 13: ((3, 5),), 14: ((2, 5),), 15: ((3, 6),), 16: ((4, 3),), 17: ((4, 6),), 18: ((2, 6), (2, 2), 'same 2x2'), 19: ((1, 2),), 20: ((1, 4),)}
 QX = lambda d: 54 + 53 * (d - 2) + 26
 QY = lambda s: 62 + 29 * (s - 1) + 14
@@ -74,23 +76,29 @@ M.p.ns['f_TCQNEW_'] = M.p.ns['f_TCQNEW']; bad = []; two = []
 for q, key in KEY.items():
     for s in range(1, 5):
         for d in range(2, 7):
-            p = M.run([P(3), TAP(QX(d), QY(s))], pre=first(q)); right = (s, d) in key[:2]
+            right = (s, d) in key[:2]; p = M.run([P(3), TAP(QX(d), QY(s))] + [ENT] * right, pre=first(q))
             ok = clean(p) and ((det(p.scr, s - 1, d - 1) and p.G['TCQRIGHT'] == 1) if right else (p.G['TCQRIGHT'] == 0 and p.has('Score = 0 of 1, case 1 of 20')))
             if not ok: bad.append((q, s, d, p.err, p.scr[:2]))
             if right: two.append((q, (s, d) == key[0], [x for x in p.shots[-1:] + []], p.shots))
 M.p.ns['f_TCQNEW'] = M.p.ns['f_TCQNEW_']
-t.ok('1 quiz: 20 cases x 20 cells: 23 answers right, 377 wrong, the right test\'s page opens', not bad and len(two) == 23, bad[:3] or len(two), 400)
+t.ok('1 quiz: 20 cases x 20 cells: 24 answers right, 376 wrong, the right test\'s page opens', not bad and len(two) == 24, bad[:3] or len(two), 400)
 # the green line of the second accepted test: the frame before the details page is caught in tcShow
 fr = []; sh = M.p.ns['f_TCSHOW']; M.p.ns['f_TCSHOW'] = lambda: (sh(), fr.append([i[1] for i in visible(M.p.cur.get('G0', []))]), 0)[-1]
+waits = True
 for q in KEY:
     for n, cell in enumerate(KEY[q][:2]):
         fr.clear(); M.run([P(3), TAP(QX(cell[1]), QY(cell[0]))], pre=first(q)); s = [x for x in fr if any('Score = 1 of 1' in y for y in x)][-1]
-        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]
+        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 2]; says = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]; waits = waits and says == 'Right!  Any key or tap = its details, Back = menu' and len(M.p.scr if hasattr(M.p, 'scr') else [1]) > 0
         if n: t.ok('2 quiz case %d: the second accepted test is told why it is accepted' % q, 'Accepted too' in line and KEY[q][2] in line, line)
         elif 'Accepted' in line: t.ok('2 quiz case %d first answer' % q, False, line)
+t.ok('2 quiz: after a right answer the reason stands until a key or a tap, and the page says so (beta ver06; it stood for 0.6 seconds)', waits)
 M.p.ns['f_TCSHOW'] = sh; M.p.ns['f_TCQNEW'] = M.p.ns['f_TCQNEW_']
-t.ok('3 quiz case 7 says that only the t-test counts', 'Only the t-test counts' in M.p.ns['f_TCQ'](7)[6] )
+t.ok('3 quiz case 7 gives the reason for its first answer, and no longer says that only the t-test counts', 'BAC is measured' in M.p.ns['f_TCQ'](7)[6], M.p.ns['f_TCQ'](7)[6])
 # wrong, then: the green cell opens the right test; Enter goes on; the score line
+for sl, nm, want in ((5, 'Back', 'menu'), (6, 'Quit', 'end'), (1, 'Guide', 'guide'), (2, 'Table', 'table'), (3, 'Quiz', 'details'), (4, 'the empty key', 'details')):
+    p = M.run([P(3), TAP(QX(4), QY(1)), TAP(53 * sl - 26, 230)], pre=first(3)); d_ = det(p.scr, 0, 3) or any(W[1][3] in x for x in p.scr[:1]); n_ = len(p.menusq or [])
+    t.ok('2 quiz: after a right answer the soft key %s %s (beta ver07; every tap opened the details)' % (nm, {'menu': 'goes to the menu', 'end': 'ends the program', 'guide': 'opens the Guide', 'table': 'opens the Table', 'details': 'opens the details'}[want]), clean(p) and d_ == (want == 'details') and (want != 'menu' or n_ == 2) and (want == 'menu' or n_ == 1), (p.scr[:3], n_, p.err))
+p = M.run([P(3), TAP(QX(4), QY(1)), ESC], pre=first(3)); t.ok('2 quiz: Back after a right answer goes to the menu, not to the details', clean(p) and p.G['TCQRIGHT'] == 1 and not det(p.scr, 0, 3), p.scr[:2])
 p = M.run([P(3), TAP(QX(5), QY(4))], pre=first(3)); t.ok('2 quiz: a wrong answer shows its reason and keeps the score at 0 of 1', p.has('PAIRED') and p.has('Score = 0 of 1, case 1 of 20'), p.scr[-3:])
 p = M.run([P(3), TAP(QX(5), QY(4)), TAP(QX(4), QY(1))], pre=first(3)); t.ok('1 quiz: a tap on the green cell opens the right test', det(p.scr, 0, 3), p.scr[:2])
 p = M.run([P(3), TAP(QX(5), QY(4)), ENT], pre=first(3)); t.ok('2 quiz: the next case has no old reason and reads "case 2 of 20"', p.has('Score = 0 of 1, case 2 of 20') and not p.has('PAIRED'), p.scr[-2:])
@@ -104,7 +112,7 @@ def rnd(k):
     M.run([P(3)], pre=lambda p: p.rng.seed(k)); order = list(M.p.G['TCQORD'])
     for i, q in enumerate(order):
         s, d = KEY[q][0]
-        if i < k: ev += [TAP(QX(d), QY(s)), ESC]
+        if i < k: ev += [TAP(QX(d), QY(s)), ENT, ESC]
         else: ev += [TAP(QX(5 if (s, d) != (4, 5) else 4), QY(4)), ENT]
     return ev, order
 seen = set()
@@ -119,7 +127,7 @@ del M.p.rng.random
 # ---- help and the details: the rules that the program goes by are said
 p = M.run([P(4)]); q = M.run([P(4), ENT]); r = M.run([P(4), ENT, LF]); u = M.run([P(4), ENT, ENT, P(0)])
 t.ok('1 help: forward, back, and out to the menu', p.has('help 1/2') and q.has('help 2/2') and r.has('help 1/2') and len(u.menusq) == 2, '', 4)
-t.ok('3 help 1 calls the limits rules of thumb; help 2 gives the marks and the second answers', p.has('rules of thumb') and q.has('18 right = excellent, 14 = good') and q.has('Three of the 20 cases accept a second test'))
+t.ok('3 help 1 calls the limits rules of thumb; help 2 gives the marks and the second answers', p.has('rules of thumb') and q.has('18 right = excellent, 14 = good') and q.has('Four of the 20 cases accept a second test'))
 D = {i: M.p.ns['f_TCDETAIL'](i) for i in range(1, 25)}
 t.ok('3 the limits on the pages have their size and source', "≥ 5 (Cochran's rule)" in D[6][1] and "Cochran's rule: expected < 5 in ≤ 20% of cells; none < 1." == D[7][1] and '≥ 10, so z is close' in D[22][1])
 t.ok('2 every line of the 24 pages, the checks and the quiz fits its place', all(tw(x, 1) <= 296 for d in D.values() for x in d) and all(tw(M.p.ns['f_TCCHECK'](i), 1) <= 296 for i in D) and all(tw(x, 1) <= 312 for i in range(1, 21) for x in M.p.ns['f_TCQ'](i)[3:]))

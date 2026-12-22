@@ -8,15 +8,15 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver05.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver07.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]
 def tree(z): return trees(z)[-1]
 def one(l, head): return next((t for t in l if t.startswith(head)), None)
 def rnd(v, d): return str(Decimal(str(float(v))).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP))
-def f3(v, d=3): return '< ' + rnd(10.0 ** -d, d) if 0 < v < Q(1, 10 ** d) else rnd(v, d)
-def rel(a, v): s = f3(v); return a + (' ' if s[0] == '<' else ' = ') + s
+def f3(v, d=3): return '< ' + rnd(10.0 ** -d, d) if 0 < v < Q(1, 10 ** d) else '> ' + rnd(1 - 10.0 ** -d, d) if v < 1 and float(rnd(v, d)) >= 1 else rnd(v, d)
+def rel(a, v): s = f3(v); return a + (' ' if s[0] in '<>' else ' = ') + s
 def bayes(p, se, sp):
     p, se, sp = (Q(str(z)) if not isinstance(z, Q) else z for z in (p, se, sp))
     return p * se / (p * se + (1 - p) * (1 - sp)), (1 - p) * sp / ((1 - p) * sp + p * (1 - se)), se / (1 - sp), (1 - se) / sp
@@ -68,7 +68,7 @@ print('2. Enter counts: a cell, a row, a column of 0; all equal; a total of 1; v
 CO = [(8, 2, 0, 990), (8, 0, 3, 90), (0, 8, 3, 90), (8, 2, 5, 0), (0, 5, 0, 95), (5, 0, 95, 0), (1, 0, 0, 1), (0, 1, 1, 0), (1, 1, 1, 1), (25000, 25000, 25000, 25000), (2, 1, 5, 95), (90, 10, 45, 855), (1, 0, 0, 999), (1, 0, 5, 49994), (1, 1, 1, 99997), (99997, 1, 1, 1), (50000, 0, 0, 50000), (3, 7, 2, 11)]
 for c in CO:
     tp, fn, fp, tn = c; N = sum(c); raw = (Q(tp + fn, N), Q(tp, tp + fn), Q(tn, fp + tn)); cl = clip(*raw, lo='0.001'); cut = cl != raw; z = run([P('Enter counts'), F(*c), X]); l = tree(z); w = [z.err] if z.err else show(l, *cl, N)
-    own = 'Your counts: PPV%s, NPV%s' % tuple(' none' if b == 0 else ' ' + f3(Q(a, b)) if 0 < Q(a, b) < Q(1, 1000) else ' = ' + f3(Q(a, b)) for a, b in ((tp, tp + fp), (tn, tn + fn)))
+    own = 'Your counts: PPV%s, NPV%s' % tuple(' none' if b == 0 else rel('', Q(a, b)) for a, b in ((tp, tp + fp), (tn, tn + fn)))
     ok('counts %s: %s%s' % (c, own if cut else rel('PPV', bayes(*raw)[0]), ' (box and red line)' if cut else ''), not w and (own in l) == cut and len(z.msgs) == cut and all(own in m and len(MF.box_lines(m)) <= 5 for m in z.msgs)); print('' if not w else '      %s' % w, end='')
 for c, w in [((0, 0, 5, 5), 'at least 1'), ((5, 5, 0, 0), 'at least 1'), ((0, 0, 0, 0), 'at least 1'), ((1, 0, 0, 0), 'at least 1'), ((0, 0, 0, 1), 'at least 1'), ((-1, 2, 3, 4), '0 or more'), ((8.7, 2, 3, 90), 'whole number'), ((8, 2, 3, 90.5), 'whole number'), ((100000, 1, 1, 1), '100,000'), ((1e60, 1, 1, 1), '100,000'), ((100001, 0, 0, 0), '100,000')]:
     z = run([P('Enter counts'), F(*c), X]); ok('counts %s are refused: %s' % (c, z.msgs), z.err is None and len(z.msgs) == 1 and w in z.msgs[0] and 'Nothing changed' in z.msgs[0] and tree(z) == first and len(MF.box_lines(z.msgs[0])) <= 5)
@@ -105,7 +105,7 @@ z = views('PPV vs', [RAW(0, 100, 100), RAW(1, 0, 100), RAW(1, 320, 100), RAW(1, 
 ok('PPV view: a drag to both edges and off the glass: 0.001, 0.999, 0.5', z.err is None and [one(l, 'prior') for l in L][2:7] == ['prior = 0.001:', 'prior = 0.999:', 'prior = 0.999:', 'prior = 0.500:', 'prior = 0.500:'] and rel('PPV', bayes(.5, .9, .95)[0]) in L[-1], 5)
 z = views('ROC', []); l = next(l for e, l in z.shots if l and l[0].startswith('ROC')); ok("ROC of 0.9 / 0.95: d' 2.926, AUC 0.981 (R: 2.926405, 0.9807401)", "d' = 2.926,  AUC = 0.981" in l)
 z = views('ROC', [K(7), K(8), K(8)]); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; ok('ROC: Left to spec 0.96 has sens 0.880, Right twice to 0.94 has 0.915 (R: pnorm(d - qnorm(spec)) = 0.8801, 0.9149)', 'sens = 0.880' in L[1] and 'spec = 0.960' in L[1] and 'sens = 0.915' in L[3] and 'spec = 0.940' in L[3], 3)
-for b, t in (((.1, .01, .01, 1000), "d' = -4.653,  AUC < 0.001"), ((.1, .999, .999, 1000), "d' = 6.180,  AUC = 1.000"), ((.1, .5, .5, 1000), "d' = 0.000,  AUC = 0.500")):
+for b, t in (((.1, .01, .01, 1000), "d' = -4.653,  AUC < 0.001"), ((.1, .999, .999, 1000), "d' = 6.180,  AUC > 0.999"), ((.1, .5, .5, 1000), "d' = 0.000,  AUC = 0.500")):
     z = views('ROC', [RAW(0, 40, 100), RAW(1, 290, 100), RAW(1, 165, 100), RAW(2, 165, 100)], b); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; g = [(num(one(l, 'sens')), num(one(l, 'spec')), l) for l in L]
     ok('ROC of sens %s, spec %s: %s; the PPV at each dragged point is right' % (b[1], b[2], t), z.err is None and any(t.split(',')[0] in q for q in L[0]) and all(rel('PPV', bayes(.1, a, c)[0]) in l for a, c, l in g) and all(.01 <= a <= .999 and .01 <= c <= .999 for a, c, l in g), 4)
 z = views('ROC', [K(7), K(7)], (.1, .9, .999, 1000)); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; ok('ROC: Left at a spec of 0.999 stays there (it went down to 0.990)', 'spec = 0.999' in L[-1] and 'spec = 0.999' in L[1])
@@ -164,4 +164,16 @@ ok('help: the limits, why, "shown rounded", the normal curves of the ROC, the in
 ok('two tests of 0.999: break-even %s (exact 1/998,002)' % [t for t in z.find('prior = ') if '%' in t][:1], '    prior = 0.0000010 = 0.00010 %  (decimal)' in z.find('prior = ') and '1 in 998,002' in a)
 z = run([P('Leaves'), E, P('Enter values'), F(.0125, .9876, .9543, 777), X]); l = tree(z); v = [num(t) for t in l if re.match(r'T[+−] ', t)][-4:]; ok('leaves as proportions add to 1.000: %s' % v, z.err is None and abs(sum(v) - 1) < 1e-9 and all(abs(a - float(b)) < .0011 for a, b in zip(v, (Q('.0125') * Q('.9876'), Q('.0125') * Q('.0124'), Q('.9875') * Q('.0457'), Q('.9875') * Q('.9543')))), 4)
 z = run([P('Enter values'), F(.01, .95, .95, 1000), X]); ok('back in Home: ' + str(z.ret), 'PPV = 0.161, NPV = 0.999 (prior 0.010, sens 0.950, spec 0.950)' in z.ret)
+# beta ver07: what the Virtual Calculator showed (22 Dec 2026)
+for fo in (0, 1):
+    z = run([P('Enter values'), F(.01, .95, .9, 1000), E, P('Second test'), F(.9, .95)] + ([E, P('Forensic')] if fo else []) + [E, P('Exact'), E, E, X]); l = next(l for e, l in z.shots if l and l[0] == 'Exact answers'); n = len(l)
+    ok('Exact page with two tests%s: %d lines, the last sentence is there: %s' % (', forensic' if fo else '', n - 3, l[-2]), z.err is None and any('is more likely NOT the source' in t or 'more likely free of it' in t for t in l) and any('tests err independently' in t for t in l))
+z = run([P('Enter values'), F(.0001, .9, .95, 1000), RAW(0, 250, 60), RAW(2, 250, 60), RAW(3, 250, 60), E, X, X]); ok('no page of a box says "0.000 of N"', not any('0.000 of N' in t for e, l in z.shots for t in l))
+q = S(FILE, [X]).go(); q.ends = 0
+print('7. Never a false 1.000 (beta ver06)')
+z = run([P('Enter values'), F(.0001, .9, .95, 1000), RAW(0, 130, 178), X, X]); s = [t for e, l in z.shots for t in l]; ok('the box of the people without it: "1,000 × 0.9999" and never "= 1.000" %s' % [t for t in s if '× 0.99' in t][:1], z.err is None and any('N × (1 − prior) = 1,000 × 0.9999' in t for t in s) and not any('1.000' in t for t in s), 2)
+f = S(FILE, [CL, X]); f.go(); f.ends = 0; p3, n3, q3 = (f.ns['f_' + k] for k in ('BT_FMTP', 'BT_FMTN', 'BT_FMTQ')); rq = random.Random(2)
+ok('0.9994, 0.9995, 0.99989, 1 and 1.0004', [p3(v, 3) for v in (.9994, .9995, .99989, 1, 1.0004)] == ['0.999', '> 0.999', '> 0.999', '1.000', '1.000'] and [q3(1, .9999), q3(1, 1), q3(0, .0001), q3(.999, .9994)] == ['> 0.999', '1.000', '< 0.001', '0.999'], 9)
+ok('as a number to work with', [n3(v) for v in (.9, .9994, .9999, .99988, .999999, 1)] == ['0.900', '0.999', '0.9999', '0.99988', '0.999999', '1.000'], 6)
+bad = [v for v in [1 - 10 ** -rq.uniform(1, 9) for _ in range(2000)] if p3(v, 3).startswith('1') or n3(v).startswith('1')]; ok('2,000 proportions below 1: none reads 1.000 %s' % bad[:2], not bad, 2000)
 print('entries tried: %d' % tried[0]); T.end()

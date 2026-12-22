@@ -1,6 +1,6 @@
 """test_TDist3D.py -- the four-point standard (verify/standard/README.md) for TDist3D. Reference: the t density from lgamma, its area by Simpson's rule after t = tan(u) * sqrt(nu), the critical value by halving."""
 from kit_number import *
-L = Lab('programs/TDist3D_beta_ver03.txt', 'TDIST3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
+L = Lab('programs/TDist3D_beta_ver04.txt', 'TDIST3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
 def counted(f, *a): SH[0] += 1; return f(*a)
 L.wrap('tdShow', counted)
 def run(ev, **k): SH[0] = 0; return L.run(GO + ev + k.pop('end', END), tmax=k.pop('tmax', 40), **k)
@@ -28,7 +28,7 @@ r = run(SETN(7.126)); judge('7.126 typed is kept as 7.13', r, 7.13)
 r = run([S(2)] * 11); judge('ν+ eleven times from 3: 1,000', r, 1000); r = run([S(2)] * 12); C.ok('and it says that it stops there', 'ν stops at 1,000 here' in last(r))
 r = run([K(45)] * 5); judge('the minus key five times: 0.5', r, .5); r = run([K(45)] * 6); C.ok('and it says that it stops there', 'ν stops at 0.5 here' in last(r))
 for v in (.4, .499, 0, -3, 1000.01, 1e99, -1e99):
-    r = run(SETN(v)); C.ok('ν = %s: refused in words, ν stays 3' % v, not r.err and not r.left and len(r.msgs) == 1 and 'must be from 0.5 to 1,000' in r.msgs[0] and r.G['TD_NU'] == 3, (r.err, r.msgs))
+    r = run(SETN(v)); C.ok('ν = %s: refused in words, ν stays 3' % v, not r.err and not r.left and len(r.msgs) == 1 and r.msgs[0].startswith('Enter \u03bd from 0.5 to 1,000.') and 'decimals' not in r.msgs[0] and r.G['TD_NU'] == 3, (r.err, r.msgs))
 r = run(SETN([4, 6])); C.ok('a list is not taken', not r.err and r.msgs[:1] == ['(field refused a list)'] and r.G['TD_NU'] == 3, r.msgs)
 r = run([K(30), P(1), CANCEL]); judge('the form left with Esc: nothing changed', r, 3)
 # the heights that the pictures are drawn from
@@ -70,9 +70,9 @@ L.p.mouse = m0; L.p.getkey = g0
 # menu, timing, help, opening, end
 r = run([K(8), K(30), P(6)]); C.ok('Frame timing: three times, and the surface as it was', not r.err and not r.left and '3-D frame:' in r.msgs[0] and 'Turned 45°, seen from 30° up' in last(r), r.msgs)
 r = run([S(3), K(30), P(6)]); C.ok('Frame timing from Curves comes back to Curves', not r.err and '±1.96' in last(r))
-r = run([K(30), P(7)] + [K(1)] * 6 + [K(30), P(7), K(4), K(30), P(8)], end=[]); C.ok('help: six pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 6/6', 'Density: the height of a curve', 'Biometrika 6 (1908)', 'TDist3D beta ver03'), (r.err, r.left))
+r = run([K(30), P(7)] + [K(1)] * 6 + [K(30), P(7), K(4), K(30), P(8)], end=[]); C.ok('help: six pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 6/6', 'Density: the height of a curve', 'Biometrika 6 (1908)', 'TDist3D beta ver04'), (r.err, r.left))
 for i, v in enumerate((1, 2, 5, 10, 30)):
     row = '%s|%s|%s|%s' % (v, fx(dens(0, v), 3), fx(crit(v), 3), fx(tails(2, v), 3)); C.ok('help 2, row ν = %d' % v, any('|'.join(x.split()) == row for j in pages(r) for x in txt(r, j)), row)
-r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'With a small sample you use a t-curve, not the normal curve.', 'What to do: press ν+ a few times', 'Any key or tap = start', 'TDist3D beta ver03'))
+r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'With a small sample you use a t-curve, not the normal curve.', 'What to do: press ν+ a few times', 'Any key or tap = start', 'TDist3D beta ver04'))
 C.ok('Home gets the summary', r.ret == 'TDist3D: ν = 3, t crit 3.182, P(|t| > 2) = 0.139; ν in TD_NU', r.ret)
 layout(L); C.end()

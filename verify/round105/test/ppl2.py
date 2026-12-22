@@ -327,7 +327,7 @@ def e3(s,x,sc):
             return '(%s:=%s)'%(t,v) if t.startswith('v_') else 'R.setg(%r,%s)'%(n.upper(),v)
         if r[0]=='INPUT':
             nm=r[1]
-            return '[(v__r:=R.d_input([%s],%s)),%s,v__r[0]][-1]'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(r[2]),','.join(setx(n,'v__r[1][%d]'%i) for i,(n,_) in enumerate(nm)))
+            return '[(v__r:=R.d_input([%s],*R.fchk(%s))),%s,v__r[0]][-1]'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(r[2]),','.join(setx(n,'v__r[1][%d]'%i) for i,(n,_) in enumerate(nm)))
         return '[(v__r:=R.d_choose(%s)),%s,(1 if v__r>0 else 0)][-1]'%(','.join(r[2]),setx(r[1],'v__r'))
     return r
 P.e=e3

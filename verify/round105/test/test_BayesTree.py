@@ -2,13 +2,14 @@
 import subprocess, re
 from oldnew import *
 sys.path.insert(0, os.path.join(ROOT, 'tools')); import msgbox_fit_v1 as MF
-OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver05.txt'
+OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver07.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 E = K(30); X = K(4); CL = P('Close')
 # the four-point standard (22 Dec 2026) gave the LRs, the odds line and the break-even more digits and added notes on rounding; its own
 # test is verify/standard/tests/test_BayesTree.py.  same() compares everything else on a screen.
 NEWD = re.compile(r"LR[+−] = |.*× LR\+|shown rounded|Shown rounded|if prior <|below |Below |The counts are|are worked out|Counts are|Youden|NND|rounding and|diagnostic OR|PPV = \d+ / |1 − PPV = \d+ / |All of|table, wh|All are|expected \(")
-same = lambda l: [t for t in l if not NEWD.match(t)]
+# beta ver06 (round 123) writes "> 0.999" where the old one rounded to 1.000
+same = lambda l: [t.replace('PV > 0.999', 'PV = 1.000').replace('= > 0.999', '= 1.000').replace('> 0.999', '1.000') for t in l if not NEWD.match(t)]
 tree = lambda z: [l for e, l in z.shots if e[0] in ('key', 'raw') and any(t.startswith('odds') or 'LR+' in t for t in l)]
 last = lambda z: tree(z)[-1]
 pick = lambda l, *k: [t for t in l if any(q in t for q in k)]

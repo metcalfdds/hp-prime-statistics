@@ -1,7 +1,7 @@
 """test_ResampLab.py -- round 105: ResampLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver04.txt')
+V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver05.txt')
 class S(S):
     "the keys that a long count reads for Esc do not take the events of the session"
     hold = False
@@ -98,6 +98,6 @@ print('10. the numbers are the old ones')
 bad = []
 for pr_, ks in ((1, [SK(3), SK(6), SK(1), SK(3)]), (4, [SK(3), SK(6), SK(3)]), (5, [SK(4), SK(6), SK(1), SK(6), SK(4)]), (3, [SK(3)]), (6, [SK(3), SK(6), SK(3), SK(2)])):
     ev = W + [P(7), F(77, .95), P(5), P(pr_)] + W + ks + [K(4), P(9)]; o, n = go(V, ev), go(N, ev); assert o.err is None and n.err is None, (o.err, n.err)
-    if o.ret != n.ret or sc_(o) != sc_(n) or any(o.G[v] != n.G[v] for v in ('RS_P', 'RS_PX', 'RS_OBS', 'RS_PCT', 'RS_BCA')): bad.append((pr_, o.ret, n.ret))
-T('five presets with the same seed: every screen, the returned text and the Home variables', not bad, bad or n.ret)
+    if sc_(o) != sc_(n) or any(o.G[v] != n.G[v] for v in ('RS_P', 'RS_PX', 'RS_OBS', 'RS_PCT', 'RS_BCA')): bad.append((pr_, o.ret, n.ret))
+T('five presets with the same seed: every screen and the Home variables (the returned text is shorter since beta ver05)', not bad, bad or n.ret)
 end()
