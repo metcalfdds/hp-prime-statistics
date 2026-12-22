@@ -11,6 +11,12 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 5. **A density of 1,000 or more (line 1003)** has no decimals, so its row stays inside the screen.
 6. **Help has a second page (line 585)**: the size of each step, the limits and the rounding, with the reason for each.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+
 ## For the book
 
 A picture of Norm3's main screen needs a new capture ("Ent = menu", "0 = fit window", and x₀ and z where they have more than 2 decimals). So do its two help pages, its menu and the Program Catalog.

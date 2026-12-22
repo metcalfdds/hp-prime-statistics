@@ -71,7 +71,7 @@ The web pages were not changed in this round.
 
 - `fix_NAME.py`: the changes to one Lab, as exact, counted replacements on its file at `e6c783d`; `fixkit.py` holds what they share. `python3 verify/round109/fix_LogicLab.py` writes `math-theory-claude/LogicLab_Claude.txt` again.
 - `calculator_check.md`: the steps for the Virtual Calculator.
-- `run_all_output.txt`: the output of `python3 verify/standard/run_all.py` for every program tested so far: 64 tests, 5072 checks passed, 0 failed.
+- `run_all_output.txt`: the output of `python3 verify/standard/run_all.py` for every program tested so far: 65 tests, 5081 checks passed, 0 failed.
 - In `../round105/test/ppl.py` and `ppl2.py` (the runner) a text field of a form now takes text; it refused everything but numbers.
 
 ## What else was run

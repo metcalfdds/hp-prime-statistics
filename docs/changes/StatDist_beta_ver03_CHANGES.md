@@ -21,6 +21,13 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 
 The formulas are the same. Items 7 to 9 change how a few of them are worked out.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+- The touch keys "Numbers" and "Formula" lost their last letter; they are "Values" and "Math" now. Cause: the words are wider than a key.
+
 ## For the book
 
 New captures for a picture of the Probability Type menu, of a count's plot with its soft keys, of help page 2, of the line in Home, of the Weibull, geometric and negative binomial forms, of help page 5, and of the Program Catalog.

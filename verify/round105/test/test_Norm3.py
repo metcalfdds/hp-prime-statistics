@@ -43,7 +43,7 @@ for f, w in ((V, 'before'), (N, 'after')):
     if w == 'before': O('seconds after key 22', c[1])
     else: T('key 22 draws nothing; the next key works', c[1] < .02 and c[2] < .02 and p.has('μ = 0.250'), c)
 print('4. the menu is named'); O('Ent on the picture', ov.has('Ent')); T('"Ent = menu" on the picture, inside the edge', p.has('Ent = menu') and not widths(p))
-print('5. what 0 does'); p = S(N, [K(2), K(42), K(30), P(1), K(4), K(4)], args=(0, 1, 1)).go()
+print('5. what 0 does'); p = S(N, [K(2), K(47), K(30), P(1), K(4), K(4)], args=(0, 1, 1)).go()
 T('0 = fit window: hint, help and menu', p.has('0 = fit window') and any('Fit the window to the bell' in z for z in p.menus2[0][1]) and any('0 = fit window, Ent = menu' in t for t in p.all()) and p.err is None, p.err)
 print('6. random use, plain and with lists typed (a wrapper gives the three arguments)')
 for li in ('', '1'):

@@ -17,6 +17,13 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 
 No statistic, p or effect size of the presets changed.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+- The tallest stack of the Rossi data hid a letter of the line above the strip. Cause: the line was drawn before the stacks.
+
 ## For the book
 
 New pictures: the opening page; any rank strip; the sign test's picture; the runs test's results; Spearman's Null page for data with ties in both lists (n of 7 or fewer); the Program Catalog.

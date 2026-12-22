@@ -14,6 +14,38 @@ The versions of rounds 104 and 105 were merged on 22 December before this round 
 
 One fault is left, because its words are Roger's to choose. When both alleles of the suspect are in the mixture and only the number of contributors is too small, the page says "Excluded" and that a dropout model is needed, though one more unknown gives an LR (2.879 in the example of its change note). The suggested words are in `../standard/RESULTS.md`. The version that is live now (beta ver05) also calls a locus that fits neither hypothesis "Combined LR = 1.000, about equal support"; beta ver06 mends that. **Until beta ver06 is checked and merged, DNAMixLR should stay out of class.**
 
+## After the calculator check of the versions before these
+
+On 22 December 2026 the versions of round 105 were walked through on the Virtual Calculator (comment on pull request 125): all 26 pass Check, and 126 of 134 steps gave what the list says. The walk also showed faults that the runner on the PC could not see, because the runner made the same mistake or knew nothing of the matter. They are mended here, in the same versions, by `fix_vc.py`:
+
+| Program | What was wrong | Why it happened |
+|---|---|---|
+| DNAMixLR | On a freshly started calculator the page "Plot: LR against θ" never came: "Working out the curves ..." stayed on the screen | The hidden picture that the page is drawn in has no size until a program gives it one; the runner on the PC did not know that |
+| FinanceLab | Just after the start, Amortization said that PMT is 0 where Classic 12C shows "?" | The test for 0 stood before the test for "?" |
+| BurrLab | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| BurrLab | Back from the explorer, the results page showed the explorer's touch keys, which still did the work of its own | The names were set once, before the page was first drawn |
+| BurrLab | In the explorer the words mode, median and mean lost letters to the lines beside them | Each word was drawn before the next line |
+| StudRange | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| StudRange | The simulation never ran where MicroPython answers | 2,000 reached Python a little too small, and the part after the point was cut off, which left 1,999 |
+| StudRange | The labels .025 and .01 above the plot ran into each other | The room for a label was counted for three characters |
+| EpiStats | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| EpiStats | On the page of PPV against prevalence, the numbers under the plot and the sentence below lay on top of each other | They were 7 pixels apart |
+| EpiStats | Half of a heading stood out above the box of worked arithmetic | The box began below the top of the heading |
+| StatDist | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| StatDist | The touch keys "Numbers" and "Formula" lost their last letter; they are "Values" and "Math" now | The words are wider than a key |
+| CentralLimit | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| Norm3 | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| ScatterLab | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| RankLab | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number |
+| RankLab | The tallest stack of the Rossi data hid a letter of the line above the strip | The line was drawn before the stacks |
+| AnovaLab | The help line of the form for alpha ended "0.05 is usua" | The line is wider than the screen |
+| BenfordLab | On the page of units, a tap on the printed 10 gave a factor of 9.27 or 9.50 | The 10 stands left of the end of the track |
+| FitCheck | With one value left out, a box said "1 of the values are below 10" | One sentence for every count |
+| Roulette | Many players: the numbers at the ends of the picture could be nets that no player can have, such as +80 with 10 spins on one number | They were the edges of the bars |
+| Blackjack | Help page 5 said to stand on 17 or more without saying that this is for hands with no ace counted as 11 | A condition was left out |
+
+Two of them were in the runner itself, so it knows better now: key 47 is the 0 key, drawing in G1 to G9 before `DIMGROB_P` has given it a size stops the run, and so does a help line of a form that is wider than the screen. `verify/standard/tests/test_VCCheck.py` looks for the same faults in the source of every program of the repo. Known and not mended yet, because their round has not come: the 0 key in GaltonBoard, TrendTest, NormExplorer and PowerViz; whole numbers that MicroPython cuts in ErrorRate, GaltonBoard, NormExplorer and MandelLab; a long touch key in DrugSampLab.
+
 ## The faults of this round, and why each happened
 
 The three drawing faults that the Virtual Calculator found in the Labs (two touch keys, "Pattern" and "Formula", without their last letter, and a red line through the label of the Zoom view) are in the table too. The smaller ones are in the change notes.

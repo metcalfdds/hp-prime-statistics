@@ -170,12 +170,12 @@ def read(d, par, p):
                 g = p.G
                 if p.pages[-1][1] is w: v = 100 * (F_(g['STLO'] - (d in DISC)) if m[1] else 1 - F_(g['STHI'])); b += [] if abs(num(m[2]) - v) < .051 else ['%s, is %.3f' % (t, v)]
     return b
-WALK = [K(8), K(8), K(7), K(2), K(8), K(12), K(50), K(50), K(8), K(45), K(45), K(45), K(42), T_(4), T_(5), T_(2), K(7), T_(1), T_(3), XY(80, 90), XY(250, 90), XY(200, 60), K(2), K(8), K(12), K(7), K(42), T_(6), T_(3), T_(2), ENT, T_(4), T_(4), T_(6), T_(2), ENT, ENT, ENT, ENT, ENT, T_(6), T_(1), XY(150, 80)]
+WALK = [K(8), K(8), K(7), K(2), K(8), K(12), K(50), K(50), K(8), K(45), K(45), K(45), K(47), T_(4), T_(5), T_(2), K(7), T_(1), T_(3), XY(80, 90), XY(250, 90), XY(200, 60), K(2), K(8), K(12), K(7), K(47), T_(6), T_(3), T_(2), ENT, T_(4), T_(4), T_(6), T_(2), ENT, ENT, ENT, ENT, ENT, T_(6), T_(1), XY(150, 80)]
 for d, par, x in [(1, (0, 1), 1.96), (1, (3.1, .0002), 3.10015), (1, (10000, 1000), 9000), (1, (0, 1e-9), 0), (3, (1000,), .001), (4, (.05, 1000), 1), (14, (0, 1), 5), (19, (0, 1), 1), (2, (0, 1), .5), (12, (1, 3), 2), (12, (1000, .05), 1000), (15, (20, .5), 10), (15, (1, .5), 0), (15, (1000, .5), 500), (16, (5,), 3), (16, (.0001,), 0), (17, (.3,), 3), (17, (.000001,), 1)]:
     q = go(d, 1, par + (x,), WALK); b = read(d, par, q); T('%s %s from x = %g: %d keys and taps, %d pictures' % (NAME[d], ', '.join('%g' % z for z in par), x, len(WALK), len(q.pages)), q.ok and not b, (q.why, b[:3]))
 b = []
 for sd, (d, par, x) in enumerate([(1, (0, 1), 0), (3, (1,), 1), (14, (0, 1), 0), (15, (20, .5), 10), (16, (5,), 3), (17, (.3,), 3), (4, (2, 1), 1), (19, (0, 1), 0), (12, (1, 3), 2), (1, (100, 15), 110)] * 2):
-    r = random.Random(sd); ev = [r.choice([K(7), K(8), K(2), K(12), K(50), K(45), K(42), T_(1), T_(2), T_(3), T_(4), T_(5), XY(r.randint(40, 312), r.randint(30, 130))]) for _ in range(30)]
+    r = random.Random(sd); ev = [r.choice([K(7), K(8), K(2), K(12), K(50), K(45), K(47), T_(1), T_(2), T_(3), T_(4), T_(5), XY(r.randint(40, 312), r.randint(30, 130))]) for _ in range(30)]
     q = go(d, 1, par + (x,), ev); b += [(NAME[d], z) for z in [q.why] + read(d, par, q) if z]
 T('20 random walks of 30 keys and taps: every P belongs to its x', not b, b[:3])
 b = []
@@ -183,7 +183,7 @@ for f, k in [((0, 1, 9999), 40), ((0, 1, -10000), 40), ((0, 1, 0), 45), ((0, 1, 
     q = go(1, 1, f, [K(k) if k in (45, 50) else K(8)] * 40); b += [z for z in [q.why] + read(1, (0, 1), q)[:2] if z]
 T('40 times Zoom+, Zoom-, and Right from x = 9,999 and -10,000: it ends, and P stays right', not b, b[:3])
 q = go(1, 3, ((0, 1), (-1, 1)), [T_(1), T_(3), XY(100, 80), XY(220, 80)]); w = [' '.join(z[1]) for z in q.pages]; T('a<X<b: the two sentences "tap ... a", "tap ... b" come while they are true, then go', q.ok and any('set a (the lower' in t for t in w) and any('set b (the upper' in t for t in w) and 'tap the plot' not in w[-1], q.why)
-q = go(1, 1, (0, 1, 0), [K(50), K(42)]); w = [' '.join(z[1]) for z in q.pages]; T('"zoomed" is there after a zoom and gone after 0', q.ok and any('zoomed' in t for t in w) and 'zoomed' not in w[-1])
+q = go(1, 1, (0, 1, 0), [K(50), K(47)]); w = [' '.join(z[1]) for z in q.pages]; T('"zoomed" is there after a zoom and gone after 0', q.ok and any('zoomed' in t for t in w) and 'zoomed' not in w[-1])
 print('      the normal approximation, against R')
 for d, par, x, tail, v, poor in [(15, (100, .5), 55, 1, .86433393905, 0), (15, (20, .5), 12, 2, .1317762453, 0), (15, (20, .1), 3, 1, .86819035763, 1), (16, (25,), 30, 1, .86433393905, 0), (16, (5,), 3, 2, .74883320626, 1), (15, (1000, .5), 700, 2, 0, 0), (15, (1000, .5), 700, 1, 1, 0)]:    # pnorm((x + .5 - mean) / sd), or 1 minus it
     q = go(d, tail, par + (x,), [T_(6), T_(4)]); t = plot(q)[-1]; m = re.search(r'approx\. (=|<|>) ([\d.]+)', t)

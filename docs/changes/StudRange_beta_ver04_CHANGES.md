@@ -19,6 +19,14 @@ Every unusual entry that `verify/standard/README.md` asks for was put in through
 
 Here some numbers do change, all of them on the PPL engine, which answers when Python does not.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+- The simulation never ran where MicroPython answers. Cause: 2,000 reached Python a little too small, and the part after the point was cut off, which left 1,999.
+- The labels .025 and .01 above the plot ran into each other. Cause: the room for a label was counted for three characters.
+
 ## For the book and the pages
 
 - A figure of the Critical value page needs a new capture (one line changed). So does the plot's form.

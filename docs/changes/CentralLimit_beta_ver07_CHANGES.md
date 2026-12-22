@@ -16,6 +16,12 @@ Every unusual entry that `verify/standard/README.md` asks for was put in through
 
 No sample, mean, SD or curve is worked out in another way.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+
 ## For the book and the pages
 
 - A picture taken while samples are drawn, or of help 2/3, needs a new capture. The finished dashboard looks as it did.

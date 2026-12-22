@@ -23,6 +23,14 @@ Every unusual entry of `verify/standard/README.md` was put in through the screen
 
 The four presets give the same C, K, S, ln L and AIC as before, to the digits shown.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+- Back from the explorer, the results page showed the explorer's touch keys, which still did the work of its own. Cause: the names were set once, before the page was first drawn.
+- In the explorer the words mode, median and mean lost letters to the lines beside them. Cause: each word was drawn before the next line.
+
 ## For the book and the pages
 
 - New captures: help pages 1 to 5, the moments page, the AIC table when Lomax is marked "exp" or the fit is at the Weibull limit (Rossi).

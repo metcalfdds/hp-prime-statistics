@@ -14,6 +14,12 @@ Every unusual entry that `verify/standard/README.md` asks for was put in through
 
 No count, chi-square, p-value, MAD or z of the main page changed.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- On the page of units, a tap on the printed 10 gave a factor of 9.27 or 9.50. Cause: the 10 stands left of the end of the track.
+
 ## For the book and the pages
 
 - A picture of the main page of Arizona v. Nelson's checks or of $100 at 7% needs a new capture: the MAD line has no words now. So do pictures of help 4/8, help 5/8, Every and the opening page.

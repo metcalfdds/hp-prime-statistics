@@ -14,6 +14,12 @@ Every unusual entry that `verify/standard/README.md` asks for was put in through
 
 No table, probability or expected net changed.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- Help page 5 said to stand on 17 or more without saying that this is for hands with no ace counted as 11. Cause: a condition was left out.
+
 ## For the book and the pages
 
 - Only a picture of the opening page needs a new capture.

@@ -7,7 +7,7 @@ import math, random, re, types
 import numpy as np
 from math import log, exp, log1p, expm1, lgamma
 M = Many('BurrLab', mute=('bu_Fit',)); M.p.prec = True; t = Tally(); f = lambda n, *a: M.p.ns['f_' + n.upper()](*a)
-OPEN = [K(30)]; MINE = OPEN + [P(3), P(5)]; E_ = K(4); LT, RT, UP, DN, PLUS, MINUS, ZERO = K(7), K(8), K(2), K(12), K(50), K(45), K(42)
+OPEN = [K(30)]; MINE = OPEN + [P(3), P(5)]; E_ = K(4); LT, RT, UP, DN, PLUS, MINUS, ZERO = K(7), K(8), K(2), K(12), K(50), K(45), K(47)
 cut = {}
 def shot(s, o=Play.shot):
     "beside the overlaps that the runner notes: a text cut by its own width, past the right edge, or running into the last line"

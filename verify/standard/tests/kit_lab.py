@@ -44,7 +44,7 @@ class Lab:
         f = s.p.ns['f_' + name.upper()]; s.p.ns['f_' + name.upper()] = lambda *a: g(f, *a); return f
     def f(s, name, *a): return s.p.ns['f_' + name.upper()](*a)
     def fresh(s, seed=1, init=None):
-        p = s.p; p.G = copy.deepcopy(s.G0); p.rng.seed(seed); p.cur = {}; p.q = []; p.screens = []; p.msgs = []; p.forms = []; p.prints = []
+        p = s.p; p.G = copy.deepcopy(s.G0); p.rng.seed(seed); p.cur = {'G%d' % i: [] for i in range(1, 10)}; p.q = []; p.screens = []; p.msgs = []; p.forms = []; p.prints = []
         p.ln = 0; p.polled = 0; p.stale = []; p.down = False; p.busy = 0; p.esc = 0; p.looks = 0; p.nst = p.fst = 0; p.err = None; p.H = {}; p.prec = False
         if init: s.f(init)
         return p

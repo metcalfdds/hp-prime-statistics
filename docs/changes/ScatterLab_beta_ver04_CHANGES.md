@@ -22,6 +22,12 @@ Every unusual entry of `verify/standard/README.md` was put in through the screen
 
 The five built-in data sets keep every number.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+
 ## For the book
 
 New pictures: the inference page; any plot with a point selected; help pages 1, 4, 6 and 7; a data set shown after a point was moved, added or deleted; the far-out point with 5 points or fewer; the Program Catalog.

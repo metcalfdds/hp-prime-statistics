@@ -25,7 +25,7 @@ q = btw(N, 1, (0, 1), (-20000, 1), []); T('a typed bound past 10,000 is still re
 q = btw(N, 1, (10000, 1), (None, None), [K(4)]); T('Between with the bounds that the form offers', not q.said and '0.682689' in ans(q, 3), ans(q, 3))
 print('2. time on a G1, seconds')
 def tm(f, d):
-    p = S(f, [P(1), F(), K(50), K(42), K(42), T_(6), T_(3), K(4)], call='st_Run'); p.cur = {}; p.ns['f_ST_INIT'](); p.args = (d, p.ns['f_ST_DEF'](d), 0); p.nst = 0; p.go(); assert p.err is None, p.err; return p
+    p = S(f, [P(1), F(), K(50), K(47), K(47), T_(6), T_(3), K(4)], call='st_Run'); p.cur = {}; p.ns['f_ST_INIT'](); p.args = (d, p.ns['f_ST_DEF'](d), 0); p.nst = 0; p.go(); assert p.err is None, p.err; return p
 for d, n, lim in ((24, 'Gamma', 8), (25, 'Beta', 6.5), (9, 'Fisher F', 6), (1, 'Normal', 1.5)):
     a, b_ = tm(V, d), tm(N, d); ca, cb = [[round(z[2] * G1, 1) for z in p.pages[2:]] for p in (a, b_)]
     O(n + ': first plot, zoom, refit, refit again, More, CDF', ca[:6]); T(n, cb[0] < lim and cb[3] < .7 and cb[1] < ca[1] and cb[2] < ca[2] and cb[0] + cb[5] < ca[0] + ca[5] + .05, cb[:6])

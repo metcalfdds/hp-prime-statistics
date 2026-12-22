@@ -234,7 +234,7 @@ class Prog:
         raise PPLError('line %d: assignment to undeclared %s'%(ln,n))
     def dlg(s,v,P,sc,o):
         if v[0]=='INPUT':
-            nm=v[1]; o.append(P+'v__r=R.d_input([%s],%s)'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(v[2])))
+            nm=v[1]; o.append(P+'v__r=R.d_input([%s],*R.fchk(%s))'%(','.join('(%r,%s,%d)'%(n,s.lv(n,sc),ty) for n,ty in nm),','.join(v[2])))
             for i,(n,_) in enumerate(nm): o.append(P+'%s=v__r[1][%d]'%(s.lv(n,sc),i))
             return 'v__r[0]'
         o.append(P+'v__r=R.d_choose(%s)'%','.join(v[2])); o.append(P+'%s=v__r'%s.lv(v[1],sc)); return '1'
@@ -454,6 +454,11 @@ class Prog:
         if k[0]!='pick': raise PPLError('script: menu %s shown, next event %s'%(title,k))
         if isinstance(k[1],str): return [i for i,z in enumerate(it) if k[1] in z][0]+1
         return k[1]
+    def fchk(s,*a):
+        # the help line under a form: "0.05 is usua" (Virtual Calculator, 22 Dec 2026); 262 is safe in this font table
+        for t in (a[2] if len(a)>2 and isinstance(a[2],list) else []):
+            if isinstance(t,str) and tw(t,2)>262: raise PPLError('line %s: a form help line runs off the screen: %s'%(s.ln,t))
+        return a
     def d_input(s,vs,title,*r):
         s.forms.append((title,r)); s.screens.append(('INPUT %s %s'%(title,r),list(s.cur.get('G0',[])),s.nst-s.fst)); s.fst=s.nst; s.dl()
         cur=[v[1] for v in vs]

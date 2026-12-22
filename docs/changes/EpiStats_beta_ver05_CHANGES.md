@@ -18,6 +18,14 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 
 Every unusual entry of `verify/standard/README.md` was put in through the screens and compared with R. What was wrong is in the list above. The file has 6,559 lines.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The 0 key did nothing, and the 1 key did its work. Cause: the program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number.
+- On the page of PPV against prevalence, the numbers under the plot and the sentence below lay on top of each other. Cause: they were 7 pixels apart.
+- Half of a heading stood out above the box of worked arithmetic. Cause: the box began below the top of the heading.
+
 ## For the book and the pages
 
 - New captures: any figure of the tests page, the risk module's pages 1 and 3, the two-means sample size, the M-H summary, page 7 of the 2×2 module, help pages 1, 11 and 14, or the main menu (the version).

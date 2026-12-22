@@ -56,7 +56,7 @@ p = run((0, 0, 0)); T('three zeros, the form of the Program Catalog as it opens:
 print('POINTS 1 and 2. keys, soft keys, menu')
 def final(p): return p.G['EP_NORM_MU'], p.G['EP_NORM_SD'], p.G['EP_NORM_X0']
 near = lambda a, b: all(abs(x - y) <= 1e-9 * max(1, abs(y)) for x, y in zip(a, b))
-for nm, ev, w in [('mean down', K(7), (-.25, 1, 1)), ('mean up', K(8), (.25, 1, 1)), ('SD down', K(12), (0, .8, 1)), ('SD up', K(2), (0, 1.25, 1)), ('x down', K(45), (0, 1, .8)), ('x up', K(50), (0, 1, 1.2)), ('0', K(42), (0, 1, 1)),
+for nm, ev, w in [('mean down', K(7), (-.25, 1, 1)), ('mean up', K(8), (.25, 1, 1)), ('SD down', K(12), (0, .8, 1)), ('SD up', K(2), (0, 1.25, 1)), ('x down', K(45), (0, 1, .8)), ('x up', K(50), (0, 1, 1.2)), ('0', K(47), (0, 1, 1)),
                   ('soft key 1', T_(1), (-.25, 1, 1)), ('soft key 2', T_(2), (.25, 1, 1)), ('soft key 3', T_(3), (0, .8, 1)), ('soft key 4', T_(4), (0, 1.25, 1)), ('View', T_(5), (0, 1, 1))]:
     p = run((0, 1, 1), [ev]); T('%s: mean, SD, x' % nm, near(final(p), w) and not every(p), every(p) or final(p))
 p = S(N, [T_(6)], args=(0, 1, 1)).go(); E[0] += 1; T('Quit leaves', p.ended and 'P(X ≤ 1.00) = 0.8413' in p.ret)
@@ -66,7 +66,7 @@ p = run((0, .00002, 0), [K(12)]); T('SD down never raises a smaller SD that was 
 p = run((0, 9e9, 0), [K(2)] * 2); T('SD up stops at 1E10', near(final(p), (0, 1e10, 0)) and not every(p), final(p))
 p = run((1e6, .01, 1e6), [K(12)] * 1); T('SD down stops at |mean| / 100,000,000', near(final(p), (1e6, .01, 1e6)), final(p))
 p = run((0, 1, 1), [K(8)] * 24); T('mean moved 24 steps, out of the window: 6, z = -5, and the way back is shown', near(final(p), (6, 1, 1)) and not every(p) and '0 = fit window' in p.pages[-1][1], every(p))
-p = run((0, 1, 1), [K(8)] * 24 + [K(42)]); T('0 fits the window again: the hint is gone', '0 = fit window' not in p.pages[-1][1])
+p = run((0, 1, 1), [K(8)] * 24 + [K(47)]); T('0 fits the window again: the hint is gone', '0 = fit window' not in p.pages[-1][1])
 p = run((0, 1, 1), [K(50)] * 40); T('x moved 40 steps past the edge: the window follows, each picture holds', p.G['EP_NORM_X0'] > 8 and not every(p), every(p) or final(p))
 p = run((0, 1, 1), [K(45)] * 45); T('x moved 45 steps down', p.G['EP_NORM_X0'] < -8 and not every(p), every(p) or final(p))
 b0 = run((0, 1, 1)).pages[-1][1]
@@ -99,7 +99,7 @@ print('POINT 2. each picture, in long use')
 b = []; n = 0
 for sd in range(1, 9):
     rg = random.Random(sd); a = [(0, 1, 1), (3.1, .0234567, 3.115), (100, 15, 107.5), (-12.5, .03, -12.49)][sd % 4]
-    ev = [rg.choice([K(7), K(8), K(12), K(2), K(45), K(50), K(42), XY(rg.randint(24, 302), rg.randint(37, 190)), XY(310, rg.randint(37, 190))]) for _ in range(45)]
+    ev = [rg.choice([K(7), K(8), K(12), K(2), K(45), K(50), K(47), XY(rg.randint(24, 302), rg.randint(37, 190)), XY(310, rg.randint(37, 190))]) for _ in range(45)]
     p = run(a, ev); n += len(p.pages); b += every(p)
 T('%d pictures in 8 long sessions: (x - mean) / SD with the numbers shown is the z shown, z gives P, the two P add up to 1' % n, not b, b[:3] or '')
 print('POINT 3. what the program chooses is said on the help')

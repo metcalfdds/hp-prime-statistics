@@ -16,6 +16,12 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 10. **Sentences**: the points of a Q-Q plot "tend to" bend (line 3029; they need not); "or more so" is added to the exact test's rate (line 3756); a list left out because of a number of more than 50 digits is no longer called empty as well (line 4117); the refusal of a p₀ gives an example (line 4199).
 11. **Rules of thumb are named**: skewed from 0.5, heavy or light tails from 1 (line 3027), red from 2 away from 0 (line 2079), and Sturges' rule for the bins (line 1397).
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- With one value left out, a box said "1 of the values are below 10". Cause: one sentence for every count.
+
 ## For the book
 
 New captures for a picture of the lineup, of its Why page, of the Bars and Table pages, of the page of words of a normal test, of the exact test's page of words, of "Check amounts" and "Rossi ages", and of the Program Catalog.

@@ -287,7 +287,7 @@ A('1 the largest lists: 10,000 pairs for the correlation, 3,000 values for Mann-
 bad = []; base = {}; K_ = {'Darwin': 2, 'US judges: 3': 5, 'Mock jury': 4, 'Rossi': 3, 'Roulette': 8, 'Ozone': 7, 'Draft 1970: day': 6}
 for nm in K_:
     f = lambda ev: L.run(W + [P('Load a preset'), P(nm)] + ev + Q, {'D1': [1, 2, 3], 'D2': [3, 1, 2]}); b0 = [z for _, z, _ in f([]).pages][3]
-    for ev in ([ENT, P(0)], [K(42), ESC], [K(20)], [ENT, P('Help')] + W * 10, [SK(6), SK(6)]):
+    for ev in ([ENT, P(0)], [K(47), ESC], [K(20)], [ENT, P('Help')] + W * 10, [SK(6), SK(6)]):
         p = f(ev); bad += [(nm, ev, p.err)] if p.err or p.pages[-2][1] != b0 else []
 for ev in ([P('Load a preset'), P(0)], [P('Use my data'), P(0)], [P('Use my data'), P('One sample'), NO], [P('Help')] + W * 10, [P('Help'), ESC]):
     p = L.run(W + [P('Load a preset'), P('Darwin'), ESC] + ev + [P('Wilcoxon')] + Q, {'D1': [1, 2, 3], 'D2': [3, 1, 2]}); q = L.run(W + [P('Load a preset'), P('Darwin')] + Q); bad += [(ev, p.err)] if p.err or p.pages[-2][1] != q.pages[-2][1] or p.ret != q.ret else []

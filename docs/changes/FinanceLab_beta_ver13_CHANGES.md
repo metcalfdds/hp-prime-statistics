@@ -20,6 +20,12 @@ Round 107: the four-point standard (`verify/standard/README.md`). Unusual entrie
 
 The unusual entries of `verify/standard/README.md` were put in through the screens of all ten pages, half of them with every step rounded to 12 digits, and compared with 50-digit sums and exact fractions.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- Just after the start, Amortization said that PMT is 0 where Classic 12C shows "?". Cause: the test for 0 stood before the test for "?".
+
 ## For the book
 
 New captures for a picture of Amortization, Depreciation's table, Break-even solved for UNITS, Cash flows help 2/3, a linear program with an endless edge, Forecasting, Classic 12C help 5/6 and 6/6, Bonds help 2/3 and 3/3, Cash flows help 3/3, Amortization help 2/2, Forecasting help 1/2 and 2/2, Order size help 2/2, the opening page and the Program Catalog.

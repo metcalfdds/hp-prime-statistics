@@ -1574,7 +1574,7 @@ def curves(c, k, s, xmax, nc, view, pb, pt, pl, st):
 def main():
     global LX, EDG, CNT, NDAT, SUMLX, BOXLO, BOXHI
     mark("started")
-    md = int(num("BU_JOB"))
+    md = int(num("BU_JOB") + 0.5)
     inp = getlist("BU_IN")
     BOXLO = inp[0]
     BOXHI = inp[1]
@@ -3112,13 +3112,17 @@ bu_Marker(mkX, mkLbl, mkC, mkRow)
 BEGIN
   LOCAL mkPx;
   IF mkX <= 0 THEN RETURN 0; END;
+  IF mkRow < 0 THEN
+    IF mkX <= buXmax THEN mkPx := bu_XCol(mkX); LINE_P(G4, mkPx, buPT + 1, mkPx, buPB - 1, mkC); END;
+    RETURN 1;
+  END;
   IF mkX > buXmax THEN
     TEXTOUT_P(mkLbl + " " + buARR, G4, buPR - IP(6.5 * (DIM(mkLbl) + 2)), buPT + 2 + 14 * mkRow, 1, mkC, 60);
     RETURN 0;
   END;
-  mkPx := bu_XCol(mkX);
-  LINE_P(G4, mkPx, buPT + 1, mkPx, buPB - 1, mkC);
-  TEXTOUT_P(mkLbl, G4, MIN(mkPx + 2, buPR - IP(6.5 * DIM(mkLbl))), buPT + 2 + 14 * mkRow, 1, mkC, 60);
+  mkPx := MIN(bu_XCol(mkX) + 2, buPR - IP(6.5 * DIM(mkLbl)));
+  RECT_P(G4, mkPx, buPT + 2 + 14 * mkRow, mkPx + IP(5.7 * DIM(mkLbl)), buPT + 13 + 14 * mkRow, buWHT);
+  TEXTOUT_P(mkLbl, G4, mkPx, buPT + 2 + 14 * mkRow, 1, mkC, 60);
   RETURN 1;
 END;
 
@@ -3141,6 +3145,10 @@ BEGIN
     TEXTOUT_P("0", G4, buPR + 5, buPB - 12, 1, buMAG, 12);
   END;
   // mode, median, mean: solid verticals that slide apart as K C changes
+  // beta ver05: all three lines first (row -1), then the words
+  IF buMd > 0 THEN bu_Marker(buMd, "", buORNG, -1); END;
+  bu_Marker(buMe, "", buMAG, -1);
+  IF buMn > 0 THEN bu_Marker(buMn, "", buGRN, -1); END;
   IF buMd > 0 THEN bu_Marker(buMd, "mode", buORNG, 0); END;
   bu_Marker(buMe, "median", buMAG, 1);
   IF buMn > 0 THEN bu_Marker(buMn, "mean", buGRN, 2); END;
@@ -3390,7 +3398,7 @@ BEGIN
       IF exK == 8 OR exK == 2 THEN bu_ExpStep(1); END;
       IF exK == 45 THEN exDo := 20; END;
       IF exK == 50 THEN exDo := 21; END;
-      IF exK == 42 THEN buSel := buSel MOD 4 + 1; END;
+      IF exK == 47 THEN buSel := buSel MOD 4 + 1; END;
       IF exK == 4 THEN exRun := 0; END;
       IF exK == 30 THEN exDo := 30; END;
       REPEAT exK := GETKEY; UNTIL exK == -1;
@@ -3650,7 +3658,7 @@ BEGIN
       IF fmK == 8 THEN fmAct := 2; END;
       IF fmK == 12 THEN fmAct := 3; END;
       IF fmK == 2 THEN fmAct := 4; END;
-      IF fmK == 42 THEN fmAct := 5; END;
+      IF fmK == 47 THEN fmAct := 5; END;
       IF fmK == 45 THEN buS := MIN(buS, MAX(0.01, buS / 1.1)); buRe := 1; fmMode := 0; END;
       IF fmK == 50 THEN buS := MAX(buS, MIN(1000, buS * 1.1)); buRe := 1; fmMode := 0; END;   // beta 1k: 1,000
       IF fmK == 4 THEN fmRun := 0; END;
@@ -4251,10 +4259,12 @@ END;
 // The results page and its soft keys: the hub after a fit.
 bu_Results()
 BEGIN
-  LOCAL rsRun, rsK, rsAct, rsCh;
-  buSK := {{"Table", "Hist", "Q-Q", "Surv", "Hazrd", "More"}, {"A-D", "Data", "Rare", "Explr", "Menu", "More"}};
-  buSKPg := 1; rsRun := 1;
+  LOCAL rsRun, rsK, rsAct, rsCh, rsPg;
+  buSKPg := 1; rsRun := 1; rsPg := 1;
   WHILE rsRun == 1 DO
+    // beta ver05: the pages below set touch keys of their own
+    buSK := {{"Table", "Hist", "Q-Q", "Surv", "Hazrd", "More"}, {"A-D", "Data", "Rare", "Explr", "Menu", "More"}};
+    buSKPg := rsPg;
     bu_DrawRes();
     rsK := bu_WaitAny();
     rsAct := 0;
@@ -4273,7 +4283,7 @@ BEGIN
     END;
     IF rsAct == 6 THEN
       buSKPg := buSKPg + 1; IF buSKPg > 2 THEN buSKPg := 1; END;
-      rsAct := 0;
+      rsPg := buSKPg; rsAct := 0;
     END;
     IF rsAct >= 1 AND rsAct <= 5 AND buSKPg == 2 THEN rsAct := rsAct + 10; END;
     IF rsAct == 1 THEN bu_Table(); END;
@@ -4485,7 +4495,7 @@ BEGIN
     IF smK == 4 THEN smRun := 0; END;
     IF smK == 50 THEN smM := MIN(100, smM * 10); END;
     IF smK == 45 THEN smM := MAX(1, smM / 10); END;
-    IF smK == 42 THEN smAct := 5; END;
+    IF smK == 47 THEN smAct := 5; END;
     IF smK == 30 THEN
       smCh := 0;
       CHOOSE(smCh, "Simulation", {"1 draw a frame", "10 draws a frame", "100 draws a frame", "Seed (0 = fresh)", "Reset: start again", "Main menu"});

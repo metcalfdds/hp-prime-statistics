@@ -30,9 +30,9 @@ def left(path, *z):
 a, b = left(OLD, 8, 17, 200, 10), left(NEW, 8, 17, 200, 10)
 T.ok('10 spins on one number: the left label and its place', a, b, b[0] == CH + '10' if (CH := '\u2212') else 0)
 a, b = left(OLD, 1, 0, 200, 100), left(NEW, 1, 0, 200, 100)
-T.ok('  100 spins on red: as before', a, b, a == b)
+T.ok('  100 spins on red: an even net, as every net is there', a, b, b == (CH + '32', 34))
 def chip(path, n):
-    p = fresh(path); p.ns['f_RWINIT'](); p.G['RWCHIPS'] = 100 + n; p.ns['f_RWTABLE'](1); p.cur['G0'] = p.cur['G1']; p.snap('x'); return has(p, 'Your net')
+    p = fresh(path); p.ns['f_RWINIT'](); p.G['RWCHIPS'] = 100 + n; p.cur.setdefault('G1', []); p.ns['f_RWTABLE'](1); p.cur['G0'] = p.cur['G1']; p.snap('x'); return has(p, 'Your net')
 T.ok('a net of +1, -1 and +2', [chip(OLD, n) for n in (1, -1, 2)], [chip(NEW, n) for n in (1, -1, 2)], [chip(NEW, n)[0].split()[-1] for n in (1, -1, 2)] == ['chip', 'chip', 'chips'])
 def box(path):
     p = fresh(path); out = []; f = p.ns['f_RWBUSY']; p.ns['f_RWBUSY'] = lambda s: (out.append(s), f(s))[1]; p.run([K(30), S(4), S(1), S(2), K(4), K(4)]); return out

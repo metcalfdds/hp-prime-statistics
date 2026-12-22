@@ -18,6 +18,12 @@ Every unusual entry of `verify/standard/README.md` was put in through the screen
 
 The preset pages give the same numbers as before.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- The help line of the form for alpha ended "0.05 is usua". Cause: the line is wider than the screen.
+
 ## For the book and the pages
 
 - Any figure that shows a number under 0.1 may have more decimals now; the preset pages are as they were.

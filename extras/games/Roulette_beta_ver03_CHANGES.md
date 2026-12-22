@@ -13,6 +13,12 @@ Every unusual entry that `verify/standard/README.md` asks for was put in through
 
 No pay, probability or expected net changed.
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- Many players: the numbers at the ends of the picture could be nets that no player can have, such as +80 with 10 spins on one number. Cause: they were the edges of the bars.
+
 ## For the book and the pages
 
 - Pictures of many players, help 5/9 and the opening page need a new capture.

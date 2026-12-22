@@ -31,6 +31,12 @@ Item 1, two loci, θ = 0.01, first hypotheses (Hp: victim and suspect, Hd: victi
 
 R (every ordered draw listed) gives 0.1091664 and 9.16033. The program shows 9.16033 and "1 of 2 loci"; locus 1 alone gives "No combined LR".
 
+## After the calculator check of the version before
+
+The Virtual Calculator showed this on 22 December 2026 in the version before (comment on pull request 125), and it is mended here:
+
+- On a freshly started calculator the page "Plot: LR against θ" never came: "Working out the curves ..." stayed on the screen. Cause: the hidden picture that the page is drawn in has no size until a program gives it one; the runner on the PC did not know that.
+
 ## For the book and the pages
 
 - A figure of the main menu, of help page 2, or of the fallacy page with an LR below 1 needs a new capture. The worked example's figures of the locus pages, Results, the θ formula and the fallacy page need one too, for their digits (items 4 to 6). Its LRs do not change.
