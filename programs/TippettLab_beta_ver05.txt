@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TIPPETTLAB - beta ver04
+// TIPPETTLAB - beta ver05
 // Can a method's likelihood ratios be trusted?  The Tippett plot,
 //   the rates of misleading evidence, and the log-likelihood-ratio
 //   cost (Cllr) of a validation study's two lists of LRs
@@ -114,6 +114,15 @@
 //   at most 500 values, as many as the practice sets' larger list and
 //   a few more: a change then takes about 8 s, and the best shift and
 //   stretch up to about 29 s.  Nothing else changed.
+// beta ver05 (22 Dec 2026): Round 117: THE FOUR-POINT STANDARD.  The form of the red line refused the lower end that it printed
+//   (0.03162 on a chart from log10 LR = -1.5), and now takes both ends as printed.  A box says what the program is
+//   doing while it works: Calibrate takes up to about half a minute, Show every number up to about 14 s, a new set or
+//   shift about 7 s.  The opening page comes at once, and the first practice set is made while it is read.
+//   Calibrate does not look again for a shift and a stretch that Show every number has found, and leaves LRs alone that
+//   are calibrated already.  The Tippett plot and the Cost page are each kept in a graphic of their own, so
+//   going from one to the other draws nothing again.  Style on the bars says what it changes there.  Help opens at
+//   the page about the screen in sight.  The forms come back after a refusal, and a key or a tap without a job
+//   draws nothing.
 // beta ver04 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -145,6 +154,9 @@ LOCAL tpFa, tpFb, tpFc, tpFok;
 //      and tick in bits, the bars' width and top, and the red line ----
 LOCAL tpX0, tpX1, tpTk, tpY1, tpYt, tpL;
 LOCAL tpHw, tpHm, tpG2, tpTX, tpTY, tpMn;
+// ---- beta ver05: 1 when G4 holds the Tippett plot (tpG2) and G3 the
+//      Cost page (tpG3) of these LRs ----
+LOCAL tpG3;
 // ---- ln 10 and ln 2, the words log10 and log2, the student's lists ----
 LOCAL tpL10, tpL2, tpLg10, tpLg2, tpLi, tpLj;
 // ---- the house colours ----
@@ -442,6 +454,14 @@ tpMsg(msS)
 BEGIN
   MSGBOX(msS);
   tpAfter();
+END;
+
+// A box in the middle of the screen while a longer job runs (beta ver05).
+tpBusy(buA, buB)
+BEGIN
+  RECT_P(G0, 30, 92, 289, 138, tpORNG, tpLORN);
+  TEXTOUT_P(buA, G0, 40, 99, 2, tpBLK, 244);
+  TEXTOUT_P(buB, G0, 40, 119, 1, tpGRAY, 244);
 END;
 
 // The cost texts, three decimals: "0.326", and "< 0.001" for a cost
@@ -820,7 +840,7 @@ BEGIN
   tpAxis();
   IF tpL < tpX0 OR tpL > tpX1 THEN tpL := 0; END;
   tpFok := 0;
-  tpG2 := 0;
+  tpG2 := 0; tpG3 := 0;
 END;
 
 // The seven practice sets, each 100 same-source and 400 different-
@@ -1054,8 +1074,12 @@ END;
 tpDraw1()
 BEGIN
   LOCAL d1X, d1A, d1B, d1S, d1T;
-  IF tpG2 <> 1 THEN tpBuild1(); tpG2 := 1; END;
-  BLIT_P(G1, 0, 0, G2);
+  // beta ver05: drawn in G2, and kept in G4
+  IF tpG2 == 0 THEN
+    tpBuild1();
+    DIMGROB_P(G4, 320, 240, tpWHT); BLIT_P(G4, 0, 0, G2); tpG2 := 1;
+  END;
+  BLIT_P(G1, 0, 0, G4);
   d1X := tpPX(tpL);
   LINE_P(G1, d1X, 30, d1X, 149, tpRED);
   // ---- the counts at the red line ----
@@ -1155,8 +1179,12 @@ END;
 tpDraw2()
 BEGIN
   LOCAL d2X;
-  IF tpG2 <> 2 THEN tpBuild2(); tpG2 := 2; END;
-  BLIT_P(G1, 0, 0, G2);
+  // beta ver05: drawn in G2, and kept in G3
+  IF tpG3 == 0 THEN
+    tpBuild2();
+    DIMGROB_P(G3, 320, 240, tpWHT); BLIT_P(G3, 0, 0, G2); tpG3 := 1;
+  END;
+  BLIT_P(G1, 0, 0, G3);
   d2X := tpPX(tpL);
   LINE_P(G1, d2X, 30, d2X, 149, tpRED);
   // a dot where the line crosses each curve, when that is on the chart
@@ -1230,20 +1258,26 @@ END;
 // ---- an LR for the red line, typed ----
 tpFormL()
 BEGIN
-  LOCAL flV, flOK, flH;
+  LOCAL flV, flOK, flH, flEr, flGo;
   flV := 1;
   IF ABS(tpL) <= 300 THEN flV := 10 ^ tpL; END;
   flH := "An LR from " + tpEnd(tpX0) + " to " + tpEnd(tpX1);
-  flOK := INPUT({{flV,[0]}}, "The red line", {"LR:"}, {flH});
-  tpAfter();
-  IF flOK <> 1 THEN RETURN 0; END;
-  IF flV <= 0 THEN
-    tpMsg("An LR is above 0, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF LOG(flV) < tpX0 - 0.000000001 OR LOG(flV) > tpX1 + 0.000000001 THEN
-    tpMsg("The LR must be from " + tpEnd(tpX0) + " to " + tpEnd(tpX1) + ", the ends of the chart, so nothing was changed.");
-    RETURN 0;
+  flGo := 0;
+  WHILE flGo == 0 DO
+    flOK := INPUT({{flV,[0]}}, "The red line", {"LR:"}, {flH});
+    tpAfter();
+    IF flOK <> 1 THEN RETURN 0; END;
+    flEr := "";
+    IF flV <= 0 THEN
+      flEr := "An LR is above 0, so nothing was changed.";
+    ELSE
+      // beta ver05: the ends are printed with four digits, so an end
+      // typed as printed may lie a hair outside the chart
+      IF LOG(flV) < tpX0 - 0.001 OR LOG(flV) > tpX1 + 0.001 THEN
+        flEr := "The LR must be from " + tpEnd(tpX0) + " to " + tpEnd(tpX1) + ", the ends of the chart, so nothing was changed.";
+      END;
+    END;
+    IF DIM(flEr) > 0 THEN tpMsg(flEr); ELSE flGo := 1; END;
   END;
   tpL := MAX(tpX0, MIN(tpX1, LOG(flV)));
   RETURN 1;
@@ -1260,17 +1294,22 @@ END;
 // ---- the shift and the stretch ----
 tpFormAB()
 BEGIN
-  LOCAL faA, faB, faOK;
+  LOCAL faA, faB, faOK, faGo;
   faA := tpA; faB := tpB;
-  faOK := INPUT({{faA,[0]},{faB,[0]}}, "Shift a and stretch b",
-    {"Shift a:", "Stretch b:"},
-    {"a + b " + CHAR(215) + " " + tpLg10 + " LR: a from " + tpMn + "5 to 5", "a + b " + CHAR(215) + " " + tpLg10 + " LR: b from " + tpMn + "5 to 5"});
-  tpAfter();
-  IF faOK <> 1 THEN RETURN 0; END;
-  IF faA < -5 OR faA > 5 OR faB < -5 OR faB > 5 THEN
-    tpMsg("The shift a and the stretch b must each be from " + tpMn + "5 to 5, so nothing was changed.");
-    RETURN 0;
+  faGo := 0;
+  WHILE faGo == 0 DO
+    faOK := INPUT({{faA,[0]},{faB,[0]}}, "Shift a and stretch b",
+      {"Shift a:", "Stretch b:"},
+      {"a + b " + CHAR(215) + " " + tpLg10 + " LR: a from " + tpMn + "5 to 5", "a + b " + CHAR(215) + " " + tpLg10 + " LR: b from " + tpMn + "5 to 5"});
+    tpAfter();
+    IF faOK <> 1 THEN RETURN 0; END;
+    IF faA < -5 OR faA > 5 OR faB < -5 OR faB > 5 THEN
+      tpMsg("The shift a and the stretch b must each be from " + tpMn + "5 to 5, so nothing was changed.");
+    ELSE
+      faGo := 1;
+    END;
   END;
+  tpBusy("Working out the new LRs ...", "This takes a few seconds.");
   tpA := faA; tpB := faB;
   tpNew();
   RETURN 1;
@@ -1279,13 +1318,24 @@ END;
 // ---- Calibrate: the best shift and stretch, put to work ----
 tpCalib()
 BEGIN
-  tpFit();
+  // beta ver05: not looked for again when it is known
+  IF tpFok == 0 THEN
+    tpBusy("Looking for the best shift ...", "This can take half a minute.");
+    tpFit();
+  END;
   IF tpFok <> 1 THEN
     tpMsg(tpFitMsg() + "  Nothing was changed.");
     RETURN 0;
   END;
+  IF ABS(tpFa - tpA) < 0.000001 AND ABS(tpFb - tpB) < 0.000001 THEN
+    tpNote := "These LRs are calibrated already: no shift"; tpNot2 := "or stretch makes Cllr smaller.";
+    RETURN 1;
+  END;
+  tpBusy("Working out the new LRs ...", "This takes a few seconds.");
   tpA := tpFa; tpB := tpFb;
   tpNew();
+  // the best shift and stretch of these LRs is the one they have now
+  tpFok := 1;
   tpNote := "Calibrated: the shift and the stretch"; tpNot2 := "that make Cllr smallest.";
   RETURN 1;
 END;
@@ -1299,6 +1349,7 @@ BEGIN
   IF ajI == 1 THEN tpFormAB(); END;
   IF ajI == 2 THEN tpCalib(); END;
   IF ajI == 3 THEN
+    tpBusy("Working out the first LRs ...", "This takes a few seconds.");
     tpA := 0; tpB := 1; tpNew();
     tpNote := "Back to the LRs as they were given:"; tpNot2 := "shift 0, stretch 1.";
   END;
@@ -1364,30 +1415,35 @@ END;
 tpForm2L()
 BEGIN
   LOCAL f2K, f2I, f2J, f2OK, f2A, f2B;
-  LOCAL f2P, f2Q;
+  LOCAL f2P, f2Q, f2Er, f2Go;
   f2K := 0;
   CHOOSE(f2K, "What do your lists hold?", {"Likelihood ratios, LR", "Their logarithms, " + tpLg10 + " LR"});
   tpAfter();
   IF f2K == 0 THEN RETURN 0; END;
   f2I := 1; f2J := 2;
-  f2OK := INPUT({{f2I,[0]},{f2J,[0]}}, "Your two lists",
-    {"Same source D:", "Different D:"},
-    {"Same-source LRs: list 0 to 9 (D0 to D9)", "Different-source LRs: list 0 to 9"});
-  tpAfter();
-  IF f2OK <> 1 THEN RETURN 0; END;
-  IF f2I < 0 OR f2I > 9 OR FP(f2I) <> 0 OR f2J < 0 OR f2J > 9 OR FP(f2J) <> 0 THEN
-    tpMsg("Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.");
-    RETURN 0;
+  f2Go := 0;
+  WHILE f2Go == 0 DO
+    f2OK := INPUT({{f2I,[0]},{f2J,[0]}}, "Your two lists",
+      {"Same source D:", "Different D:"},
+      {"Same-source LRs: list 0 to 9 (D0 to D9)", "Different-source LRs: list 0 to 9"});
+    tpAfter();
+    IF f2OK <> 1 THEN RETURN 0; END;
+    f2Er := "";
+    IF f2I < 0 OR f2I > 9 OR FP(f2I) <> 0 OR f2J < 0 OR f2J > 9 OR FP(f2J) <> 0 THEN
+      f2Er := "Each list must be one of D0 to D9, so type whole numbers from 0 to 9.  Nothing was changed.";
+    ELSE
+      f2A := tpReadD(f2I); f2B := tpReadD(f2J);
+      IF SIZE(f2A) < 1 OR SIZE(f2B) < 1 THEN
+        f2Er := "Each list needs at least 1 value, and D" + tpF(f2I, 0) + " has " + tpF(SIZE(f2A), 0) + " and D" + tpF(f2J, 0) + " has " + tpF(SIZE(f2B), 0) + ".  Nothing was changed.";
+      ELSE
+        IF SIZE(f2A) > 500 OR SIZE(f2B) > 500 THEN
+          f2Er := "TippettLab takes at most 500 values in each list, so that it answers quickly.  Nothing was changed.";
+        END;
+      END;
+    END;
+    IF DIM(f2Er) > 0 THEN tpMsg(f2Er); ELSE f2Go := 1; END;
   END;
-  f2A := tpReadD(f2I); f2B := tpReadD(f2J);
-  IF SIZE(f2A) < 1 OR SIZE(f2B) < 1 THEN
-    tpMsg("Each list needs at least 1 value, and D" + tpF(f2I, 0) + " has " + tpF(SIZE(f2A), 0) + " and D" + tpF(f2J, 0) + " has " + tpF(SIZE(f2B), 0) + ".  Nothing was changed.");
-    RETURN 0;
-  END;
-  IF SIZE(f2A) > 500 OR SIZE(f2B) > 500 THEN
-    tpMsg("TippettLab takes at most 500 values in each list, so that it answers quickly.  Nothing was changed.");
-    RETURN 0;
-  END;
+  tpBusy("Reading your lists ...", "This takes a few seconds.");
   f2P := tpReadLR(f2A, f2K, "D" + tpF(f2I, 0));
   IF SIZE(f2P) == 0 THEN RETURN 0; END;
   f2Q := tpReadLR(f2B, f2K, "D" + tpF(f2J, 0));
@@ -1409,7 +1465,10 @@ BEGIN
     "Underconfident: LRs too weak", "Weak but well calibrated", "Always LR = 1: no information", "Points the wrong way",
     "Your two lists, D0 to D9"});
   tpAfter();
-  IF dtI >= 1 AND dtI <= 7 THEN tpExample(dtI); END;
+  IF dtI >= 1 AND dtI <= 7 THEN
+    tpBusy("Making practice set " + tpF(dtI, 0) + " ...", "This takes a few seconds.");
+    tpExample(dtI);
+  END;
   IF dtI == 8 THEN tpForm2L(); END;
 END;
 
@@ -1450,7 +1509,10 @@ END;
 tpShow()
 BEGIN
   LOCAL swK, swA, swB, swC, swS;
-  IF tpFok == 0 THEN tpFit(); END;
+  IF tpFok == 0 THEN
+    tpBusy("Working out every number ...", "This can take a quarter of a minute.");
+    tpFit();
+  END;
   tpPage("Every number 1/2: the LRs", tpBLUE, tpWHT);
   tpLn(tpSrc, 30, tpBLK);
   tpLn("Same source: " + tpPl(tpNs, "LR") + ", from " + tpEL(tpS(1), 4) + " to " + tpEL(tpS(tpNs), 4), 43, tpBLUE);
@@ -1489,144 +1551,149 @@ BEGIN
   RETURN 0;
 END;
 
-// ---- the help, eight pages ----
-tpHelp()
+// Help page hgI; returns the key that ended it.
+tpHlpPg(hgI)
 BEGIN
-  LOCAL hpK, hpL;
+  LOCAL hpL;
   hpL := tpLg10 + " LR";
-  // ---- 1 ----
-  tpPage("TippettLab help 1/8: Testing a method", tpBLUE, tpLBLU);
-  tpLn("A laboratory should test a method of comparing items (two", 30, tpBLK);
-  tpLn("voices, two fingerprints, two pieces of glass) before it", 43, tpBLK);
-  tpLn("uses it.  It runs the method on pairs whose answer is", 56, tpBLK);
-  tpLn("known: pairs that come from the same source, and pairs", 69, tpBLK);
-  tpLn("that come from different sources.", 82, tpBLK);
-  tpLn("Each pair gives a likelihood ratio, LR: how many times", 100, tpBLUE);
-  tpLn("more likely the result is if the two items came from the", 113, tpBLUE);
-  tpLn("same source than if they came from different sources.", 126, tpBLUE);
-  tpLn("An LR above 1 supports the same source, and an LR below 1", 139, tpBLUE);
-  tpLn("supports different sources.", 152, tpBLUE);
-  tpLn("A good method gives large LRs to the same-source pairs and", 170, tpMAG);
-  tpLn("small LRs to the different-source pairs.  TippettLab shows", 183, tpMAG);
-  tpLn("how well it does with a Tippett plot and with Cllr.", 196, tpMAG);
-  hpK := tpPgEnd("1/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  tpPage("TippettLab help 2/8: The Tippett plot", tpBLUE, tpWHT);
-  tpLn("The plot's axis across is " + hpL + ", the power of 10 that", 30, tpBLK);
-  tpLn("gives the LR: 2 stands for an LR of 100, 0 for an LR of 1,", 43, tpBLK);
-  tpLn("and " + tpMn + "2 for an LR of 1/100.  The dashed line is at LR = 1.", 56, tpBLK);
-  tpLn("At each place across, the blue curve shows the proportion of", 74, tpBLUE);
-  tpLn("the same-source LRs that are larger, and the magenta curve the", 87, tpBLUE);
-  tpLn("proportion of the different-source LRs that are larger (Aitken", 100, tpBLUE);
-  tpLn("and Taroni, Handbook of Forensic Statistics, 2021, p. 23).", 113, tpBLUE);
-  tpLn("A good method keeps the blue curve high and the magenta", 126, tpBLUE);
-  tpLn("curve low, far apart from each other.", 139, tpBLUE);
-  tpLn("Drag the red line, or press Left and Right (0.1) or Up and", 157, tpRED);
-  tpLn("Down (1), and read both proportions at the right.  A tap on", 170, tpRED);
-  tpLn("LR = at the right opens a form to type an LR for the line.", 183, tpRED);
-  hpK := tpPgEnd("2/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  tpPage("TippettLab help 3/8: Other ways to draw it", tpMAG, tpWHT);
-  tpLn("Morrison and his co-authors (Handbook, p. 485) draw the", 30, tpBLK);
-  tpLn("same-source curve the other way up: the proportion of the", 43, tpBLK);
-  tpLn("same-source LRs at or below each place, rising to the right.", 56, tpBLK);
-  tpLn("The soft key Style switches between the two ways, and the", 69, tpBLK);
-  tpLn("words at the right change with it.", 82, tpBLK);
-  tpLn("The soft key Bars draws the two kinds of LRs as bars", 100, tpBLUE);
-  tpLn("(histograms): a bar shows the proportion of each kind whose", 113, tpBLUE);
-  tpLn(hpL + " falls inside it.  Ramos and his co-authors (p. 158)", 126, tpBLUE);
-  tpLn("call the Tippett plot the cumulative version of these bars:", 139, tpBLUE);
-  tpLn("the proportion above the red line adds up the bars to its right.", 152, tpBLUE);
-  tpLn("For these plots the Handbook (p. 23) cites Tippett and", 170, tpGRAY);
-  tpLn("others (1968), who compared every pair of 1,969 samples", 183, tpGRAY);
-  tpLn("of paint, and Evett and Buckleton (1996).", 196, tpGRAY);
-  hpK := tpPgEnd("3/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  tpPage("TippettLab help 4/8: Misleading evidence", tpRED, tpWHT);
-  tpLn("An LR below 1 for a same-source pair points the wrong way,", 30, tpBLK);
-  tpLn("and so does an LR above 1 for a different-source pair.", 43, tpBLK);
-  tpLn("Aitken and Taroni (Handbook, p. 23) call the proportion of each", 56, tpBLK);
-  tpLn("kind that points the wrong way its rate of misleading", 69, tpBLK);
-  tpLn("evidence.  On a Tippett plot both rates are read at the", 82, tpBLK);
-  tpLn("dashed line, where the LR is 1.", 95, tpBLK);
-  tpLn("The rates do not say how far wrong the LRs are: for a", 113, tpRED);
-  tpLn("same-source pair, an LR of 0.9 and an LR of 0.0001 count", 126, tpRED);
-  tpLn("the same.  And a method that always says LR = 1 (practice", 139, tpRED);
-  tpLn("set 6) is never misleading, and yet it tells nothing.", 152, tpRED);
-  tpLn("Cllr, the cost of the LRs, counts how far wrong each one", 170, tpBLUE);
-  tpLn("is (help page 5).", 183, tpBLUE);
-  hpK := tpPgEnd("4/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  tpPage("TippettLab help 5/8: The cost of each LR, Cllr", tpBLUE, tpWHT);
-  tpLn("Cllr, the log-likelihood-ratio cost, charges every LR a", 30, tpBLK);
-  tpLn("cost in bits, a unit of information (Handbook, equation", 43, tpBLK);
-  tpLn("20.23, p. 484).  A same-source LR costs " + tpLg2 + "(1 + 1/LR) and a", 56, tpBLK);
-  tpLn("different-source LR " + tpLg2 + "(1 + LR): the curves of the Cost page,", 69, tpBLK);
-  tpLn("which are the Handbook's Figure 20.12.  An LR of 1 costs 1", 82, tpBLK);
-  tpLn("bit, an LR that points the right way costs less, and one", 95, tpBLK);
-  tpLn("that points the wrong way costs more, the farther it points.", 108, tpBLK);
-  tpLn("Cllr is half of the sum of the two average costs, so that", 126, tpBLUE);
-  tpLn("each kind counts the same, however many pairs it has.", 139, tpBLUE);
-  tpLn("Smaller is better.  A method that always says LR = 1 has", 152, tpBLUE);
-  tpLn("Cllr = 1, and so a Cllr above 1 is worse than that method.", 165, tpBLUE);
-  tpLn("The Handbook (p. 485) gives Cllr values of 1.068, 0.698 and", 183, tpGRAY);
-  tpLn("0.307 for three systems that compare voices.", 196, tpGRAY);
-  hpK := tpPgEnd("5/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  tpPage("TippettLab help 6/8: Overlap and calibration", tpGRN, tpWHT);
-  tpLn("Two things make Cllr larger (Ramos and his co-authors,", 30, tpBLK);
-  tpLn("Handbook, pp. 154 and 159).  The first is overlap: some", 43, tpBLK);
-  tpLn("same-source LRs are smaller than some different-source", 56, tpBLK);
-  tpLn("LRs, so no rule could sort all of the pairs by their LRs.", 69, tpBLK);
-  tpLn("The second is calibration: LRs are well calibrated when an", 82, tpBLK);
-  tpLn("LR of 100 comes up 100 times as often among same-source", 95, tpBLK);
-  tpLn("pairs as among different-source pairs (pp. 157 and 158).", 108, tpBLK);
-  tpLn("The pool-adjacent-violators (PAV) algorithm gives each LR", 126, tpGRN);
-  tpLn("the best value that keeps the LRs in their order.  The Cllr", 139, tpGRN);
-  tpLn("of those values, Cllr min, is the part due to overlap.  The", 152, tpGRN);
-  tpLn("rest, Cllr cal = Cllr " + tpMn + " Cllr min, is the part that a better", 165, tpORNG);
-  tpLn("calibration could take away.  The Cost page calls the two", 178, tpORNG);
-  tpLn("parts " + CHAR(34) + "from overlap" + CHAR(34) + " and " + CHAR(34) + "calibration" + CHAR(34) + ".", 191, tpORNG);
-  hpK := tpPgEnd("6/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 7 ----
-  tpPage("TippettLab help 7/8: Shift, stretch, calibrate", tpORNG, tpWHT);
-  tpLn("Adjust changes every LR in the same way: its " + hpL, 30, tpBLK);
-  tpLn("becomes a + b " + CHAR(215) + " " + hpL + ".  A shift a above 0 makes every", 43, tpBLK);
-  tpLn("LR larger.  A stretch b above 1 makes the LRs stronger,", 56, tpBLK);
-  tpLn("farther from 1, and a stretch from 0 to 1 makes them weaker.", 69, tpBLK);
-  tpLn("Practice sets 2, 3 and 4 are set 1 shifted or stretched.", 87, tpBLUE);
-  tpLn("Their Cllr is larger, and their Cllr min is the same,", 100, tpBLUE);
-  tpLn("because the order of their LRs did not change.", 113, tpBLUE);
-  tpLn("Calibrate finds the shift and the stretch that make Cllr", 131, tpGRN);
-  tpLn("smallest, as logistic regression does.  Morrison and his", 144, tpGRN);
-  tpLn("co-authors (p. 485) show a system whose Cllr fell from", 157, tpGRN);
-  tpLn("1.068 to 0.698 when such a step was added to it.  Calibrate", 170, tpGRN);
-  tpLn("keeps the LRs in their order, so it does not turn round the", 183, tpGRN);
-  tpLn("LRs of practice set 7, which point the wrong way.", 196, tpGRN);
-  hpK := tpPgEnd("7/8, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 8 ----
-  tpPage("TippettLab help 8/8: Where the numbers come from", tpGRAY, tpWHT);
-  tpLn("The practice sets are made up: 100 same-source and 400", 30, tpBLK);
-  tpLn("different-source LRs whose " + hpL + " are spread as bell", 43, tpBLK);
-  tpLn("curves (normal curves).  Set 1 has the spread that makes", 56, tpBLK);
-  tpLn("its LRs well calibrated.  Your own LRs go in two lists, D0", 69, tpBLK);
-  tpLn("to D9, as LRs or as " + hpL + ": Data, then Your two lists.", 82, tpBLK);
-  tpLn("Tippett plots and misleading evidence: Aitken and Taroni,", 100, tpBLUE);
-  tpLn("Handbook, Chapter 1, and their book of 2004, pp. 132 and 328.", 113, tpBLUE);
-  tpLn("Cllr: Morrison and others, Chapter 20.  Overlap and", 126, tpBLUE);
-  tpLn("calibration: Ramos and others, Chapter 7.", 139, tpBLUE);
-  tpLn("TP_VALS keeps {Cllr, Cllr min, Cllr cal, the two misleading", 157, tpGRAY);
-  tpLn("rates, the LR at the red line, the two proportions larger than", 170, tpGRAY);
-  tpLn("it} in Home when TippettLab ends.", 183, tpGRAY);
-  tpLn("A teaching aid, not validated for forensic or legal use.", 201, tpRED);
-  tpPgEnd("8/8, tap or key = back to the chart");
+  IF hgI == 1 THEN
+    tpPage("TippettLab help 1/8: Testing a method", tpBLUE, tpLBLU);
+    tpLn("A laboratory should test a method of comparing items (two", 30, tpBLK);
+    tpLn("voices, two fingerprints, two pieces of glass) before it", 43, tpBLK);
+    tpLn("uses it.  It runs the method on pairs whose answer is", 56, tpBLK);
+    tpLn("known: pairs that come from the same source, and pairs", 69, tpBLK);
+    tpLn("that come from different sources.", 82, tpBLK);
+    tpLn("Each pair gives a likelihood ratio, LR: how many times", 100, tpBLUE);
+    tpLn("more likely the result is if the two items came from the", 113, tpBLUE);
+    tpLn("same source than if they came from different sources.", 126, tpBLUE);
+    tpLn("An LR above 1 supports the same source, and an LR below 1", 139, tpBLUE);
+    tpLn("supports different sources.", 152, tpBLUE);
+    tpLn("A good method gives large LRs to the same-source pairs and", 170, tpMAG);
+    tpLn("small LRs to the different-source pairs.  TippettLab shows", 183, tpMAG);
+    tpLn("how well it does with a Tippett plot and with Cllr.", 196, tpMAG);
+  END;
+  IF hgI == 2 THEN
+    tpPage("TippettLab help 2/8: The Tippett plot", tpBLUE, tpWHT);
+    tpLn("The plot's axis across is " + hpL + ", the power of 10 that", 30, tpBLK);
+    tpLn("gives the LR: 2 stands for an LR of 100, 0 for an LR of 1,", 43, tpBLK);
+    tpLn("and " + tpMn + "2 for an LR of 1/100.  The dashed line is at LR = 1.", 56, tpBLK);
+    tpLn("At each place across, the blue curve shows the proportion of", 74, tpBLUE);
+    tpLn("the same-source LRs that are larger, and the magenta curve the", 87, tpBLUE);
+    tpLn("proportion of the different-source LRs that are larger (Aitken", 100, tpBLUE);
+    tpLn("and Taroni, Handbook of Forensic Statistics, 2021, p. 23).", 113, tpBLUE);
+    tpLn("A good method keeps the blue curve high and the magenta", 126, tpBLUE);
+    tpLn("curve low, far apart from each other.", 139, tpBLUE);
+    tpLn("Drag the red line, or press Left and Right (0.1) or Up and", 157, tpRED);
+    tpLn("Down (1), and read both proportions at the right.  A tap on", 170, tpRED);
+    tpLn("LR = at the right opens a form to type an LR for the line.", 183, tpRED);
+  END;
+  IF hgI == 3 THEN
+    tpPage("TippettLab help 3/8: Other ways to draw it", tpMAG, tpWHT);
+    tpLn("Morrison and his co-authors (Handbook, p. 485) draw the", 30, tpBLK);
+    tpLn("same-source curve the other way up: the proportion of the", 43, tpBLK);
+    tpLn("same-source LRs at or below each place, rising to the right.", 56, tpBLK);
+    tpLn("The soft key Style switches between the two ways, and the", 69, tpBLK);
+    tpLn("words at the right change with it.", 82, tpBLK);
+    tpLn("The soft key Bars draws the two kinds of LRs as bars", 100, tpBLUE);
+    tpLn("(histograms): a bar shows the proportion of each kind whose", 113, tpBLUE);
+    tpLn(hpL + " falls inside it.  Ramos and his co-authors (p. 158)", 126, tpBLUE);
+    tpLn("call the Tippett plot the cumulative version of these bars:", 139, tpBLUE);
+    tpLn("the proportion above the red line adds up the bars to its right.", 152, tpBLUE);
+    tpLn("For these plots the Handbook (p. 23) cites Tippett and", 170, tpGRAY);
+    tpLn("others (1968), who compared every pair of 1,969 samples", 183, tpGRAY);
+    tpLn("of paint, and Evett and Buckleton (1996).", 196, tpGRAY);
+  END;
+  IF hgI == 4 THEN
+    tpPage("TippettLab help 4/8: Misleading evidence", tpRED, tpWHT);
+    tpLn("An LR below 1 for a same-source pair points the wrong way,", 30, tpBLK);
+    tpLn("and so does an LR above 1 for a different-source pair.", 43, tpBLK);
+    tpLn("Aitken and Taroni (Handbook, p. 23) call the proportion of each", 56, tpBLK);
+    tpLn("kind that points the wrong way its rate of misleading", 69, tpBLK);
+    tpLn("evidence.  On a Tippett plot both rates are read at the", 82, tpBLK);
+    tpLn("dashed line, where the LR is 1.", 95, tpBLK);
+    tpLn("The rates do not say how far wrong the LRs are: for a", 113, tpRED);
+    tpLn("same-source pair, an LR of 0.9 and an LR of 0.0001 count", 126, tpRED);
+    tpLn("the same.  And a method that always says LR = 1 (practice", 139, tpRED);
+    tpLn("set 6) is never misleading, and yet it tells nothing.", 152, tpRED);
+    tpLn("Cllr, the cost of the LRs, counts how far wrong each one", 170, tpBLUE);
+    tpLn("is (help page 5).", 183, tpBLUE);
+  END;
+  IF hgI == 5 THEN
+    tpPage("TippettLab help 5/8: The cost of each LR, Cllr", tpBLUE, tpWHT);
+    tpLn("Cllr, the log-likelihood-ratio cost, charges every LR a", 30, tpBLK);
+    tpLn("cost in bits, a unit of information (Handbook, equation", 43, tpBLK);
+    tpLn("20.23, p. 484).  A same-source LR costs " + tpLg2 + "(1 + 1/LR) and a", 56, tpBLK);
+    tpLn("different-source LR " + tpLg2 + "(1 + LR): the curves of the Cost page,", 69, tpBLK);
+    tpLn("which are the Handbook's Figure 20.12.  An LR of 1 costs 1", 82, tpBLK);
+    tpLn("bit, an LR that points the right way costs less, and one", 95, tpBLK);
+    tpLn("that points the wrong way costs more, the farther it points.", 108, tpBLK);
+    tpLn("Cllr is half of the sum of the two average costs, so that", 126, tpBLUE);
+    tpLn("each kind counts the same, however many pairs it has.", 139, tpBLUE);
+    tpLn("Smaller is better.  A method that always says LR = 1 has", 152, tpBLUE);
+    tpLn("Cllr = 1, and so a Cllr above 1 is worse than that method.", 165, tpBLUE);
+    tpLn("The Handbook (p. 485) gives Cllr values of 1.068, 0.698 and", 183, tpGRAY);
+    tpLn("0.307 for three systems that compare voices.", 196, tpGRAY);
+  END;
+  IF hgI == 6 THEN
+    tpPage("TippettLab help 6/8: Overlap and calibration", tpGRN, tpWHT);
+    tpLn("Two things make Cllr larger (Ramos and his co-authors,", 30, tpBLK);
+    tpLn("Handbook, pp. 154 and 159).  The first is overlap: some", 43, tpBLK);
+    tpLn("same-source LRs are smaller than some different-source", 56, tpBLK);
+    tpLn("LRs, so no rule could sort all of the pairs by their LRs.", 69, tpBLK);
+    tpLn("The second is calibration: LRs are well calibrated when an", 82, tpBLK);
+    tpLn("LR of 100 comes up 100 times as often among same-source", 95, tpBLK);
+    tpLn("pairs as among different-source pairs (pp. 157 and 158).", 108, tpBLK);
+    tpLn("The pool-adjacent-violators (PAV) algorithm gives each LR", 126, tpGRN);
+    tpLn("the best value that keeps the LRs in their order.  The Cllr", 139, tpGRN);
+    tpLn("of those values, Cllr min, is the part due to overlap.  The", 152, tpGRN);
+    tpLn("rest, Cllr cal = Cllr " + tpMn + " Cllr min, is the part that a better", 165, tpORNG);
+    tpLn("calibration could take away.  The Cost page calls the two", 178, tpORNG);
+    tpLn("parts " + CHAR(34) + "from overlap" + CHAR(34) + " and " + CHAR(34) + "calibration" + CHAR(34) + ".", 191, tpORNG);
+  END;
+  IF hgI == 7 THEN
+    tpPage("TippettLab help 7/8: Shift, stretch, calibrate", tpORNG, tpWHT);
+    tpLn("Adjust changes every LR in the same way: its " + hpL, 30, tpBLK);
+    tpLn("becomes a + b " + CHAR(215) + " " + hpL + ".  A shift a above 0 makes every", 43, tpBLK);
+    tpLn("LR larger.  A stretch b above 1 makes the LRs stronger,", 56, tpBLK);
+    tpLn("farther from 1, and a stretch from 0 to 1 makes them weaker.", 69, tpBLK);
+    tpLn("Practice sets 2, 3 and 4 are set 1 shifted or stretched.", 87, tpBLUE);
+    tpLn("Their Cllr is larger, and their Cllr min is the same,", 100, tpBLUE);
+    tpLn("because the order of their LRs did not change.", 113, tpBLUE);
+    tpLn("Calibrate finds the shift and the stretch that make Cllr", 131, tpGRN);
+    tpLn("smallest, as logistic regression does.  Morrison and his", 144, tpGRN);
+    tpLn("co-authors (p. 485) show a system whose Cllr fell from", 157, tpGRN);
+    tpLn("1.068 to 0.698 when such a step was added to it.  Calibrate", 170, tpGRN);
+    tpLn("keeps the LRs in their order, so it does not turn round the", 183, tpGRN);
+    tpLn("LRs of practice set 7, which point the wrong way.", 196, tpGRN);
+  END;
+  IF hgI == 8 THEN
+    tpPage("TippettLab help 8/8: Where the numbers come from", tpGRAY, tpWHT);
+    tpLn("The practice sets are made up: 100 same-source and 400", 30, tpBLK);
+    tpLn("different-source LRs whose " + hpL + " are spread as bell", 43, tpBLK);
+    tpLn("curves (normal curves).  Set 1 has the spread that makes", 56, tpBLK);
+    tpLn("its LRs well calibrated.  Your own LRs go in two lists, D0", 69, tpBLK);
+    tpLn("to D9, as LRs or as " + hpL + ": Data, then Your two lists.", 82, tpBLK);
+    tpLn("Tippett plots and misleading evidence: Aitken and Taroni,", 100, tpBLUE);
+    tpLn("Handbook, Chapter 1, and their book of 2004, pp. 132 and 328.", 113, tpBLUE);
+    tpLn("Cllr: Morrison and others, Chapter 20.  Overlap and", 126, tpBLUE);
+    tpLn("calibration: Ramos and others, Chapter 7.", 139, tpBLUE);
+    tpLn("TP_VALS keeps {Cllr, Cllr min, Cllr cal, the two misleading", 157, tpGRAY);
+    tpLn("rates, the LR at the red line, the two proportions larger than", 170, tpGRAY);
+    tpLn("it} in Home when TippettLab ends.", 183, tpGRAY);
+    tpLn("Not validated for forensic, clinical or legal use.", 201, tpRED);
+  END;
+  RETURN tpPgEnd(STRING(hgI, 2, 0) + "/8, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+tpHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  WHILE hpP >= 1 AND hpP <= 8 DO
+    hpK := tpHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -1644,7 +1711,9 @@ BEGIN
   IF muI == 3 THEN tpShow(); END;
   IF muI == 4 THEN tpData(); END;
   IF muI == 5 THEN tpAdjust(); END;
-  IF muI == 6 THEN tpHelp(); END;
+  // beta ver05: at the page about the screen in sight: the cost, the
+  // bars, a shift or a stretch, or the first page
+  IF muI == 6 THEN tpHelp(IFTE(tpPg == 2, 5, IFTE(tpA <> 0 OR tpB <> 1, 7, IFTE(tpBar == 1 OR tpSty == 2, 3, 1)))); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1674,8 +1743,6 @@ BEGIN
   tpNote := ""; tpNot2 := "";
   tpPg := 1; tpSty := 1; tpBar := 0; tpL := 0; tpHm := 1;
   tpFa := 0; tpFb := 1; tpFc := 0; tpLi := 1; tpLj := 2;
-  tpQuant();
-  tpExample(1);
   TP_VALS := {};
 END;
 
@@ -1695,19 +1762,24 @@ BEGIN
   DIMGROB_P(G1, 320, 240, tpWHT);
   RECT_P(G1, 4, 4, 315, 235, tpORNG, tpLORN);
   TEXTOUT_P("TippettLab", G1, 14, 10, 3, tpBLUE, 292);
-  TEXTOUT_P("beta ver04", G1, 244, 14, 1, tpGRAY, 64);
+  TEXTOUT_P("beta ver05", G1, 244, 14, 1, tpGRAY, 64);
   TEXTOUT_P("Can a method's likelihood ratios be trusted?", G1, 14, 36, 1, tpBLK, 292);
   TEXTOUT_P("A laboratory tests a method on pairs of items whose", G1, 14, 56, 1, tpBLK, 292);
   TEXTOUT_P("answer it knows: some pairs come from the same source,", G1, 14, 69, 1, tpBLK, 292);
   TEXTOUT_P("and the rest from different sources.  Each pair gives a", G1, 14, 82, 1, tpBLK, 292);
   TEXTOUT_P("likelihood ratio, LR, which should be above 1 for the", G1, 14, 95, 1, tpBLK, 292);
   TEXTOUT_P("first kind of pair and below 1 for the second kind.", G1, 14, 108, 1, tpBLK, 292);
-  TEXTOUT_P("Drag the red line across the Tippett plot and read how", G1, 14, 128, 1, tpGRN, 292);
+  TEXTOUT_P("What to do: drag the red line across the plot, and read how", G1, 14, 128, 1, tpGRN, 292);
   TEXTOUT_P("many LRs of each kind are larger than it.", G1, 14, 141, 1, tpGRN, 292);
   TEXTOUT_P("Menu has the cost of each LR (Cllr), seven practice sets,", G1, 14, 161, 1, tpMAG, 292);
   TEXTOUT_P("your own lists, and eight help pages.", G1, 14, 174, 1, tpMAG, 292);
   TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, tpRED, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, tpFOOT, 292);
+  // beta ver05: the first practice set is made while the page is read
+  BLIT_P(G0, 0, 0, G1);
+  TEXTOUT_P("Making the first practice set ...", G0, 14, 212, 2, tpORNG, 292);
+  tpQuant();
+  tpExample(1);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 212, 2, tpFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   tpWaitAny();
 END;
@@ -1719,19 +1791,19 @@ END;
 EXPORT TippettLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   tpInit();
   tpWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a drag must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     tpDrain();
-    tpVals();
-    tpDraw();
-    tpNote := ""; tpNot2 := "";        // a note lasts one frame
+    // beta ver05: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN tpVals(); tpDraw(); tpNote := ""; tpNot2 := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1747,24 +1819,25 @@ BEGIN
         tpDrain();
       ELSE
         IF mnX >= 28 AND mnX <= 204 AND mnY >= 26 AND mnY <= 160 THEN
-          tpDrag(mnX);                 // a finger on the chart moves the red line
+          tpDrag(mnX); mnNew := 1;     // a finger on the chart moves the red line
         ELSE
           tpDrain();
-          IF mnX >= 204 AND mnY >= 24 AND mnY <= 50 THEN tpFormL(); END;
+          IF mnX >= 204 AND mnY >= 24 AND mnY <= 50 THEN tpFormL(); mnNew := 1; END;
         END;
       END;
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN
-        IF tpPg == 2 THEN tpPg := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
+        IF tpPg == 2 THEN tpPg := 1; mnNew := 1; ELSE mnGo := 0; END;   // Esc = back, or quit
       END;
       IF mnK == 30 THEN mnAct := 6; END;                     // Enter = Menu
-      IF mnK == 7 THEN tpSetL(tpL - 0.1); END;               // Left
-      IF mnK == 8 THEN tpSetL(tpL + 0.1); END;               // Right
-      IF mnK == 12 THEN tpSetL(tpL - 1); END;                // Down
-      IF mnK == 2 THEN tpSetL(tpL + 1); END;                 // Up
+      IF mnK == 7 THEN mnNew := tpSetL(tpL - 0.1); END;               // Left
+      IF mnK == 8 THEN mnNew := tpSetL(tpL + 0.1); END;               // Right
+      IF mnK == 12 THEN mnNew := tpSetL(tpL - 1); END;                // Down
+      IF mnK == 2 THEN mnNew := tpSetL(tpL + 1); END;                 // Up
     END;
-    IF mnAct > 0 THEN
+    IF mnAct > 0 AND NOT (tpPg == 2 AND mnAct == 3) THEN
+      mnNew := 1;
       IF mnAct == 1 THEN tpData(); END;
       IF mnAct == 2 THEN tpAdjust(); END;
       IF tpPg == 1 THEN
@@ -1775,6 +1848,14 @@ BEGIN
             tpNote := "Aitken and Taroni's style: both curves"; tpNot2 := "show the proportion of LRs larger.";
           ELSE
             tpNote := "Morrison's style: same-source LRs at or"; tpNot2 := "below, different-source at or above.";
+          END;
+          IF tpBar == 1 THEN
+            // beta ver05: no curve is on the screen, so the note names the numbers
+            IF tpSty == 1 THEN
+              tpNote := "The numbers at the right now count the"; tpNot2 := "LRs larger than the red line.";
+            ELSE
+              tpNote := "At the right now: same-source LRs at or"; tpNot2 := "below the line, different at or above.";
+            END;
           END;
         END;
         IF mnAct == 5 THEN tpPg := 2; END;

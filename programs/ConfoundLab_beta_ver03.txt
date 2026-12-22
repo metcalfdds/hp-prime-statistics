@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// CONFOUNDLAB - beta ver02
+// CONFOUNDLAB - beta ver03
 // A demonstration for a research methods course: a third variable.
 //   Sixty made-up towns have more crimes where they have more police
 //   officers.  The student taps Hold to look inside towns of one size,
@@ -55,10 +55,11 @@
 //
 // THE DISTRICTS (the second page)
 //   Five made-up districts d = -2 to 2, 12 people in each:
-//     income x = 1.2 d + 0.7 u,  thefts y = 1.2 d + 0.7 (-0.8 u + 0.6 v).
+//     income x = 0.5 d + u,  thefts y = 0.5 d - 0.8 u + 0.6 v.
 //   with u and v made as for the towns, so that inside a district the r
-//   is exactly -0.8; the districts' averages are then exactly 1.2 d, on
-//   one line, and their r is exactly 1.
+//   is exactly -0.8; the districts' averages are then exactly 0.5 d, on
+//   one line, and their r is exactly 1.  Over all 60 people the r is
+//   (30 - 44) / (30 + 55) = -0.16 exactly.
 //
 // THE SOURCES (help pages 2 and 4)
 //   Bachman, R. D., and Schutt, R. K. (2024), The Practice of Research
@@ -81,6 +82,15 @@
 // beta ver01 (5 Dec 2026): first version, the first new program of the
 //   plan for the research methods part.  Roger, 5 Dec 2026, 20:13: "go
 //   ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 117: THE FOUR-POINT STANDARD.  The page of the districts said that the districts' pattern is
+//   not the people's pattern, beside "All 60 people: r = 0.76", which is the same pattern.  The five districts now
+//   lie closer together and their people farther apart, so that all 60 people together have r = -0.16; the averages
+//   still have r = 1.00, and inside a district r is still -0.80.  With Hold, the page says that town size makes
+//   the r of all the towns only where that r is at least 0.10 above the r inside one size.  Help says what a
+//   minus sign means.  A dragged slider follows the finger faster: the lines and the r's come from the
+//   formulas of this header while the finger is down.  The opening page comes first, a box says that towns are being
+//   made, and seed 0 starts the random numbers from the clock.  Help opens at the page about the screen in sight.
+//   The form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -446,7 +456,10 @@ END;
 // The towns from their random numbers, the pull and the tie: towns 1
 // to 20 are small (g = -1), 21 to 40 medium (g = 0), 41 to 60 large
 // (g = 1).  Then every r and every line of the page.
-zfMake()
+// beta ver03: mkF 1 works every r and line out from the 60 towns; 0,
+// while a finger drags a slider, takes them from the formulas of the
+// header, which give the same numbers.
+zfMake(mkF)
 BEGIN
   LOCAL mkI, mkG, mkA, mkB, mkQ, mkM;
   LOCAL mkXX, mkYY, mkXY;
@@ -465,6 +478,16 @@ BEGIN
   // than 60 pixels from the middle at that scale
   zfSc := 19;
   IF mkM * 19 > 60 THEN zfSc := 60 / mkM; END;
+  IF mkF == 0 THEN
+    zfB1 := (40 * mkA * mkA + 57 * mkB) / (40 * mkA * mkA + 57); zfB0 := 0;
+    zfRall := ROUND(100 * zfB1, 0); zfRin := zfB; zfRg := {zfB, zfB, zfB};
+    zfG1 := {mkB, mkB, mkB};
+    FOR mkI FROM 1 TO 3 DO
+      mkG := mkA * (mkI - 2);
+      zfG0(mkI) := mkG * (1 - mkB); zfGLo(mkI) := mkG - 1.9; zfGHi(mkI) := mkG + 1.9;
+    END;
+    RETURN 0;
+  END;
   zfStat(zfPX, zfPY, 1, 60);
   zfRall := ROUND(100 * zfCR, 0);
   zfB1 := zfCB1; zfB0 := zfCB0;
@@ -490,7 +513,7 @@ zfNew()
 BEGIN
   zfDrawUV(3, 20);
   zfU := zfTU; zfV := zfTV;
-  zfMake();
+  zfMake(1);
 END;
 
 
@@ -607,10 +630,15 @@ BEGIN
     TEXTOUT_P("Inside one size: r = " + zfHun(zfRin), G1, 142, 142, 1, zfBLK, 172);
     TEXTOUT_P("Green: small towns.  Orange: medium.  Magenta: large.", G1, 6, 164, 1, zfGRAY, 308);
     TEXTOUT_P("Inside towns of one size, r = " + zfHun(zfRin) + ".  All 60 towns together", G1, 6, 177, 1, zfBLK, 308);
-    IF zfA > 0 THEN
+    // beta ver03: "because" only where town size makes a difference
+    IF zfRall - zfRin >= 10 THEN
       TEXTOUT_P("show r = " + zfHun(zfRall) + ", because town size moves both numbers.", G1, 6, 190, 1, zfBLK, 308);
     ELSE
-      TEXTOUT_P("show r = " + zfHun(zfRall) + ": with no pull, town size changes nothing.", G1, 6, 190, 1, zfBLK, 308);
+      IF zfA > 0 THEN
+        TEXTOUT_P("show r = " + zfHun(zfRall) + ", nearly the same: town size explains little.", G1, 6, 190, 1, zfBLK, 308);
+      ELSE
+        TEXTOUT_P("show r = " + zfHun(zfRall) + ": with no pull, town size changes nothing.", G1, 6, 190, 1, zfBLK, 308);
+      END;
     END;
   ELSE
     TEXTOUT_P("Tap Hold to look inside", G1, 142, 108, 1, zfGRAY, 172);
@@ -636,7 +664,7 @@ zfSlide(slW, slX)
 BEGIN
   LOCAL slM, slM1, slT, slO;
   IF slW == 1 THEN zfSetA(slX); ELSE zfSetB(slX); END;
-  zfMake();
+  zfMake(0);
   zfDraw();
   slT := TICKS;
   REPEAT
@@ -645,9 +673,10 @@ BEGIN
     IF SIZE(slM1) > 0 THEN
       slO := 1000 * zfA + zfB;
       IF slW == 1 THEN zfSetA(slM1(1)); ELSE zfSetB(slM1(1)); END;
-      IF 1000 * zfA + zfB <> slO THEN zfMake(); zfDraw(); END;
+      IF 1000 * zfA + zfB <> slO THEN zfMake(0); zfDraw(); END;
     END;
   UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+  zfMake(1);
 END;
 
 
@@ -668,8 +697,9 @@ BEGIN
   emM := 0;
   FOR emI FROM 1 TO 60 DO
     emD := IP((emI - 1) / 12) - 2;
-    zfEX(emI) := 1.2 * emD + 0.7 * zfTU(emI);
-    zfEY(emI) := 1.2 * emD + 0.7 * (0.6 * zfTV(emI) - 0.8 * zfTU(emI));
+    // beta ver03: 0.5 and 1, where they were 1.2 and 0.7
+    zfEX(emI) := 0.5 * emD + zfTU(emI);
+    zfEY(emI) := 0.5 * emD + 0.6 * zfTV(emI) - 0.8 * zfTU(emI);
     emM := MAX(emM, MAX(ABS(zfEX(emI)), ABS(zfEY(emI))));
   END;
   zfESc := 19;
@@ -741,7 +771,7 @@ BEGIN
     TEXTOUT_P("New draws new people.  Help page 4 tells the history.", G1, 6, 203, 1, zfORNG, 308);
   END;
   BLIT_P(G0, 0, 0, G1);
-  edL := {"People", "Distr."};
+  edL := {"People", "Groups"};
   DRAWMENU({edL(zfView + 1), "New", "", "", "Help", "Back"});
 END;
 
@@ -750,90 +780,99 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Five help pages; Esc goes back from any of them.
-zfHelp()
+// Help page hgI; returns the key that ended it.
+zfHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    zfPage("ConfoundLab help 1/5: The question", zfBLUE, zfLBLU);
+    zfLn("The page shows 60 made-up towns.  Each dot is one town:", 30, zfBLK);
+    zfLn("across is its number of police officers, and up is its", 43, zfBLK);
+    zfLn("number of crimes recorded.", 56, zfBLK);
+    zfLn("The towns with more officers have more crimes.  The number", 74, zfBLK);
+    zfLn("r says how closely the dots follow a line: 0 is no line at", 87, zfBLK);
+    zfLn("all, and 1 is a perfect line that goes uphill.  A minus sign", 100, zfBLK);
+    zfLn("means that the line goes downhill.", 113, zfBLK);
+    zfLn("So do police officers cause crime?  No.  Tap Hold.  The", 131, zfGRN);
+    zfLn("towns are then colored by their size, and inside towns of", 144, zfGRN);
+    zfLn("one size the tie between officers and crimes is gone.", 157, zfGRN);
+    zfLn("A big town has more officers and more crimes than a small", 175, zfBLUE);
+    zfLn("town.  The size of the town moved both numbers.", 188, zfBLUE);
+  END;
+  IF hgI == 2 THEN
+    zfPage("ConfoundLab help 2/5: A third variable", zfBLUE, zfWHT);
+    zfLn("Something that moves both of the things you are studying", 30, zfBLK);
+    zfLn("is called a third variable, or a confounder.  A tie that", 43, zfBLK);
+    zfLn("only a third variable makes is called spurious, which", 56, zfBLK);
+    zfLn("means false.", 69, zfBLK);
+    zfLn("To hold a third variable constant is to compare only cases", 87, zfGRN);
+    zfLn("that are alike on it: small towns with small towns.  If the", 100, zfGRN);
+    zfLn("tie is still there, the third variable did not make it.", 113, zfGRN);
+    zfLn("Bachman and Schutt (2024) list five criteria for saying", 131, zfMAG);
+    zfLn("that one thing causes another: an association, the right", 144, zfMAG);
+    zfLn("time order, nonspuriousness, a mechanism, and the context.", 157, zfMAG);
+    zfLn("This program is about the third criterion: the tie must not", 170, zfMAG);
+    zfLn("be the work of a third variable.", 183, zfMAG);
+  END;
+  IF hgI == 3 THEN
+    zfPage("ConfoundLab help 3/5: The two sliders", zfBLUE, zfWHT);
+    zfLn("Pull of town size, from 0 to 3.0: how strongly the size of", 30, zfBLK);
+    zfLn("a town moves its officers and its crimes.  At 0, size does", 43, zfBLK);
+    zfLn("nothing, and the three colors lie on top of each other.", 56, zfBLK);
+    zfLn("Real tie inside a size, from " + zfMn + "0.90 to 0.90: the r between", 71, zfBLK);
+    zfLn("officers and crimes among towns of the same size.  At 0,", 84, zfBLK);
+    zfLn("officers and crimes have nothing to do with each other.", 97, zfBLK);
+    zfLn("The towns are drawn so that, inside each size, r is exactly", 110, zfBLK);
+    zfLn("the real tie.", 123, zfBLK);
+    zfLn("At the start the pull is 2.0 and the real tie is 0.  All the", 138, zfBLUE);
+    zfLn("towns together then show r = 0.74, though officers do", 151, zfBLUE);
+    zfLn("nothing to crime.", 164, zfBLUE);
+    zfLn("Try a real tie of " + zfMn + "0.50 with a pull of 3.0: all the towns", 179, zfGRN);
+    zfLn("together go uphill, and inside every size they go downhill.", 192, zfGRN);
+  END;
+  IF hgI == 4 THEN
+    zfPage("ConfoundLab help 4/5: Districts and people", zfBLUE, zfWHT);
+    zfLn("Tap Groups.  Five districts line up: where the average", 30, zfBLK);
+    zfLn("income is higher, the average number of thefts is higher.", 43, zfBLK);
+    zfLn("Tap People.  Inside every district, the people with higher", 61, zfBLK);
+    zfLn("incomes suffer fewer thefts.  A pattern among groups says", 74, zfBLK);
+    zfLn("nothing certain about the people in the groups.  Reading", 87, zfBLK);
+    zfLn("it that way is called the ecological fallacy.", 100, zfBLK);
+    zfLn("W. S. Robinson showed it in 1950 with the census of 1930.", 118, zfMAG);
+    zfLn("State by state, illiteracy and the proportion of people born", 131, zfMAG);
+    zfLn("abroad had r = " + zfMn + "0.53, as he reported it: more immigrants,", 144, zfMAG);
+    zfLn("less illiteracy.  Person by person, r was 0.12 the other", 157, zfMAG);
+    zfLn("way.  Immigrants had settled in states where the people", 170, zfMAG);
+    zfLn("born there read well.  Hanan Selvin named the fallacy in", 183, zfMAG);
+    zfLn("1958.", 196, zfMAG);
+  END;
+  IF hgI == 5 THEN
+    zfPage("ConfoundLab help 5/5: Settings, limits, and sources", zfBLUE, zfWHT);
+    zfLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, zfBLK);
+    zfLn("towns and the same people every time.  The people are made so", 43, zfBLK);
+    zfLn("that the averages of the districts lie exactly on a line.", 56, zfBLK);
+    zfLn("When the program ends, the list CF_VALS in Home holds: the", 74, zfGRN);
+    zfLn("pull, the real tie, the r of all 60 towns, the r inside", 87, zfGRN);
+    zfLn("towns of one size, the r of the districts' averages, and", 100, zfGRN);
+    zfLn("the r inside the districts.", 113, zfGRN);
+    zfLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 131, zfGRAY);
+    zfLn("research in criminology and criminal justice (8th ed.). SAGE.", 144, zfGRAY);
+    zfLn("Robinson, W. S. (1950). American Sociological Review, 15(3),", 157, zfGRAY);
+    zfLn("351" + zfMn + "357.", 170, zfGRAY);
+    zfLn("Every town and every person here is made up.", 188, zfORNG);
+    zfLn("Not validated for forensic, clinical or legal use.", 201, zfORNG);
+  END;
+  RETURN zfPgEnd(STRING(hgI, 2, 0) + "/5, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+zfHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  zfPage("ConfoundLab help 1/5: The question", zfBLUE, zfLBLU);
-  zfLn("The page shows 60 made-up towns.  Each dot is one town:", 30, zfBLK);
-  zfLn("across is its number of police officers, and up is its", 43, zfBLK);
-  zfLn("number of crimes recorded.", 56, zfBLK);
-  zfLn("The towns with more officers have more crimes.  The number", 74, zfBLK);
-  zfLn("r says how closely the dots follow a line: 0 is no line at", 87, zfBLK);
-  zfLn("all, and 1 is a perfect line that goes uphill.", 100, zfBLK);
-  zfLn("So do police officers cause crime?  No.  Tap Hold.  The", 118, zfGRN);
-  zfLn("towns are then colored by their size, and inside towns of", 131, zfGRN);
-  zfLn("one size the tie between officers and crimes is gone.", 144, zfGRN);
-  zfLn("A big town has more officers and more crimes than a small", 162, zfBLUE);
-  zfLn("town.  The size of the town moved both numbers.", 175, zfBLUE);
-  hpK := zfPgEnd("1/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  zfPage("ConfoundLab help 2/5: A third variable", zfBLUE, zfWHT);
-  zfLn("Something that moves both of the things you are studying", 30, zfBLK);
-  zfLn("is called a third variable, or a confounder.  A tie that", 43, zfBLK);
-  zfLn("only a third variable makes is called spurious, which", 56, zfBLK);
-  zfLn("means false.", 69, zfBLK);
-  zfLn("To hold a third variable constant is to compare only cases", 87, zfGRN);
-  zfLn("that are alike on it: small towns with small towns.  If the", 100, zfGRN);
-  zfLn("tie is still there, the third variable did not make it.", 113, zfGRN);
-  zfLn("Bachman and Schutt (2024) list five criteria for saying", 131, zfMAG);
-  zfLn("that one thing causes another: an association, the right", 144, zfMAG);
-  zfLn("time order, nonspuriousness, a mechanism, and the context.", 157, zfMAG);
-  zfLn("This program is about the third criterion: the tie must not", 170, zfMAG);
-  zfLn("be the work of a third variable.", 183, zfMAG);
-  hpK := zfPgEnd("2/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  zfPage("ConfoundLab help 3/5: The two sliders", zfBLUE, zfWHT);
-  zfLn("Pull of town size, from 0 to 3.0: how strongly the size of", 30, zfBLK);
-  zfLn("a town moves its officers and its crimes.  At 0, size does", 43, zfBLK);
-  zfLn("nothing, and the three colors lie on top of each other.", 56, zfBLK);
-  zfLn("Real tie inside a size, from " + zfMn + "0.90 to 0.90: the r between", 71, zfBLK);
-  zfLn("officers and crimes among towns of the same size.  At 0,", 84, zfBLK);
-  zfLn("officers and crimes have nothing to do with each other.", 97, zfBLK);
-  zfLn("The towns are drawn so that, inside each size, r is exactly", 110, zfBLK);
-  zfLn("the real tie.", 123, zfBLK);
-  zfLn("At the start the pull is 2.0 and the real tie is 0.  All the", 138, zfBLUE);
-  zfLn("towns together then show r = 0.74, though officers do", 151, zfBLUE);
-  zfLn("nothing to crime.", 164, zfBLUE);
-  zfLn("Try a real tie of " + zfMn + "0.50 with a pull of 3.0: all the towns", 179, zfGRN);
-  zfLn("together go uphill, and inside every size they go downhill.", 192, zfGRN);
-  hpK := zfPgEnd("3/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  zfPage("ConfoundLab help 4/5: Districts and people", zfBLUE, zfWHT);
-  zfLn("Tap Groups.  Five districts line up: where the average", 30, zfBLK);
-  zfLn("income is higher, the average number of thefts is higher.", 43, zfBLK);
-  zfLn("Tap People.  Inside every district, the people with higher", 61, zfBLK);
-  zfLn("incomes suffer fewer thefts.  A pattern among groups says", 74, zfBLK);
-  zfLn("nothing certain about the people in the groups.  Reading", 87, zfBLK);
-  zfLn("it that way is called the ecological fallacy.", 100, zfBLK);
-  zfLn("W. S. Robinson showed it in 1950 with the census of 1930.", 118, zfMAG);
-  zfLn("State by state, illiteracy and the proportion of people born", 131, zfMAG);
-  zfLn("abroad had r = " + zfMn + "0.53, as he reported it: more immigrants,", 144, zfMAG);
-  zfLn("less illiteracy.  Person by person, r was 0.12 the other", 157, zfMAG);
-  zfLn("way.  Immigrants had settled in states where the people", 170, zfMAG);
-  zfLn("born there read well.  Hanan Selvin named the fallacy in", 183, zfMAG);
-  zfLn("1958.", 196, zfMAG);
-  hpK := zfPgEnd("4/5, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  zfPage("ConfoundLab help 5/5: Settings, Home, and sources", zfBLUE, zfWHT);
-  zfLn("Menu, Settings: a seed.  A seed above 0 gives the same", 30, zfBLK);
-  zfLn("towns and the same people every time.", 43, zfBLK);
-  zfLn("When the program ends, the list CF_VALS in Home holds: the", 61, zfGRN);
-  zfLn("pull, the real tie, the r of all 60 towns, the r inside", 74, zfGRN);
-  zfLn("towns of one size, the r of the districts' averages, and", 87, zfGRN);
-  zfLn("the r inside the districts.", 100, zfGRN);
-  zfLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, zfGRAY);
-  zfLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, zfGRAY);
-  zfLn("Robinson, W. S. (1950). American Sociological Review, 15(3),", 144, zfGRAY);
-  zfLn("351-357.", 157, zfGRAY);
-  zfLn("Every town and every person here is made up.", 175, zfORNG);
-  zfLn("A teaching aid; not validated for forensic or legal use.", 188, zfORNG);
-  hpK := zfPgEnd("5/5, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 5 DO
+    hpK := zfHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -842,13 +881,13 @@ END;
 zfEco()
 BEGIN
   LOCAL ecK, ecM, ecM1, ecGo, ecAct, ecX;
-  LOCAL ecY;
-  ecGo := 1;
+  LOCAL ecY, ecNew;
+  ecGo := 1; ecNew := 1;
   WHILE ecGo == 1 DO
     REPEAT ecK := GETKEY; UNTIL ecK == -1;
     zfDrain();
-    zfEcoDraw();
-    zfNote := "";
+    IF ecNew == 1 THEN zfEcoDraw(); zfNote := ""; END;
+    ecNew := 0;
     REPEAT
       ecK := GETKEY;
       ecM := MOUSE;
@@ -863,9 +902,11 @@ BEGIN
       IF ecK == 4 THEN ecGo := 0; END;
       IF ecK == 30 THEN ecAct := 1; END;
     END;
+    // beta ver03: a key or a tap without a job draws nothing
+    IF ecAct == 1 OR ecAct == 2 OR ecAct == 5 THEN ecNew := 1; END;
     IF ecAct == 1 THEN zfView := 1 - zfView; END;
-    IF ecAct == 2 THEN zfEcoMake(); zfNote := "New people in the five districts."; END;
-    IF ecAct == 5 THEN zfHelp(); END;
+    IF ecAct == 2 THEN zfBusy("Making 60 new people ..."); zfEcoMake(); zfNote := "New people in the five districts."; END;
+    IF ecAct == 5 THEN zfHelp(4); END;
     IF ecAct == 6 THEN ecGo := 0; END;
   END;
   RETURN 0;
@@ -891,18 +932,30 @@ END;
 // The seed.  Cancel changes nothing.
 zfSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := zfSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new towns"});
-  zfAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    zfMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new towns"});
+    zfAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN zfMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver03: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND zfSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN zfSdOK := 1; END;
   END;
   zfSeed := seS;
+  zfBusy("Making 60 towns and 60 people ...");
   zfStart();
-  zfNote := "New towns and new people with the new seed.";
+  zfNote := "New towns and new people with the seed " + zfF(seS, 0) + ".";
+  IF seS == 0 THEN zfNote := "New towns and new people, without a seed."; END;
   IF zfSdOK == 0 THEN zfNote := "The seed could not be set, so the towns are new ones."; END;
   RETURN 1;
 END;
@@ -914,11 +967,11 @@ BEGIN
   CHOOSE(muI, "ConfoundLab", {"New towns", "Hold town size, or let go", "Districts and people",
     "Settings", "Help", "Quit"});
   zfAfter();
-  IF muI == 1 THEN zfNew(); zfNote := "Sixty new towns."; END;
+  IF muI == 1 THEN zfBusy("Making 60 new towns ..."); zfNew(); zfNote := "Sixty new towns."; END;
   IF muI == 2 THEN zfHold := 1 - zfHold; END;
   IF muI == 3 THEN zfEco(); END;
   IF muI == 4 THEN zfSet(); END;
-  IF muI == 5 THEN zfHelp(); END;
+  IF muI == 5 THEN zfHelp(1); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -938,7 +991,6 @@ BEGIN
   //      town size not held, the districts' averages, new numbers
   //      every time ----
   zfA := 20; zfB := 0; zfHold := 0; zfView := 0; zfSeed := 0;
-  zfStart();
   CF_VALS := {};
 END;
 
@@ -954,17 +1006,18 @@ BEGIN
   DIMGROB_P(G1, 320, 240, zfWHT);
   RECT_P(G1, 4, 4, 315, 235, zfORNG, zfLORG);
   TEXTOUT_P("ConfoundLab", G1, 14, 10, 3, zfBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, zfGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, zfGRAY, 64);
   TEXTOUT_P("Does one thing cause another, or does a third thing", G1, 14, 36, 1, zfBLK, 292);
   TEXTOUT_P("move them both?", G1, 14, 49, 1, zfBLK, 292);
   TEXTOUT_P("Sixty made-up towns have more crimes where they have", G1, 14, 69, 1, zfBLK, 292);
-  TEXTOUT_P("more police officers.  Tap Hold to look inside towns of", G1, 14, 82, 1, zfBLK, 292);
-  TEXTOUT_P("one size, and see what is left of the tie.", G1, 14, 95, 1, zfBLK, 292);
-  TEXTOUT_P("Two sliders set how strongly town size pulls, and how", G1, 14, 115, 1, zfGRN, 292);
-  TEXTOUT_P("strong the real tie is.", G1, 14, 128, 1, zfGRN, 292);
+  TEXTOUT_P("more police officers.  Do the officers cause the crimes?", G1, 14, 82, 1, zfBLK, 292);
+  TEXTOUT_P("What to do: tap Hold to look inside towns of one size, and", G1, 14, 102, 1, zfGRN, 292);
+  TEXTOUT_P("see what is left of the tie.  Then drag the two sliders: how", G1, 14, 115, 1, zfGRN, 292);
+  TEXTOUT_P("strongly town size pulls, and how strong the real tie is.", G1, 14, 128, 1, zfGRN, 292);
   TEXTOUT_P("Groups shows a second trap: a pattern among districts", G1, 14, 148, 1, zfBLUE, 292);
   TEXTOUT_P("that is not the pattern among their people.", G1, 14, 161, 1, zfBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, zfFOOT, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 181, 1, zfRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, zfFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   zfWaitAny();
 END;
@@ -976,19 +1029,22 @@ END;
 EXPORT ConfoundLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   zfInit();
+  // beta ver03: the opening page first, then the towns
   zfWelcome();
-  mnGo := 1;
+  zfBusy("Making 60 towns and 60 people ...");
+  zfStart();
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     zfDrain();
-    zfVals();
-    zfDraw();
-    zfNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN zfVals(); zfDraw(); zfNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1004,10 +1060,10 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF mnX >= 142 AND mnY >= 42 AND mnY <= 59 THEN
-          zfSlide(1, mnX);
+          zfSlide(1, mnX); mnNew := 1;
         ELSE
           IF mnX >= 142 AND mnY >= 69 AND mnY <= 87 THEN
-            zfSlide(2, mnX);
+            zfSlide(2, mnX); mnNew := 1;
           ELSE
             zfDrain();
           END;
@@ -1018,10 +1074,11 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct >= 1 AND mnAct <> 4 THEN mnNew := 1; END;
     IF mnAct == 1 THEN zfHold := 1 - zfHold; END;
-    IF mnAct == 2 THEN zfNew(); zfNote := "Sixty new towns."; END;
+    IF mnAct == 2 THEN zfBusy("Making 60 new towns ..."); zfNew(); zfNote := "Sixty new towns."; END;
     IF mnAct == 3 THEN zfEco(); END;
-    IF mnAct == 5 THEN zfHelp(); END;
+    IF mnAct == 5 THEN zfHelp(1 + zfHold); END;
     IF mnAct == 6 THEN mnGo := zfMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
