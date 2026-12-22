@@ -93,6 +93,15 @@ L.p.ns.update(f_PV_CAS=lambda *a: 'x', f_PV_CASUSE=lambda *a: 1, f_PV_DISP=lambd
 for tl in (1, 2):
     r = run([P(3), F(100.5, 105.2, 10.5, 20.3, 37, 22, .05), K(30)] + [P(2), K(30)] * (tl - 1) + [P(6), W1] + END); S_ = next([z for z in visible(r.screens[i][1])] for i in pages(r) if 'Where n comes from' in txt(r, i)); T = [z[1] for z in S_]
     one = re.sub(r'\s+', '', ''.join(T)); C.ok('"Where n comes from", %d-sided: the line of the CAS is whole, "^2/22" and not "^2/2", the last lines are there and nothing passes the edge' % tl, not r.err and not r.left and one.count('1,739×zβ)^2/22') == 2 and any(('changes nothing' if tl == 2 else 'the two agree') in x for x in T) and all(z[2] + tw(z[1], z[4]) <= 319 for z in S_) and max(z[3] for z in S_ if 'any key' not in z[1]) <= 213, (r.err, r.left, T[8:]))
+# the same page with twelve texts of long random numbers, measured with the widths that TEXTOUT_P gives back on the Virtual Calculator (font 1)
+real = lambda s: sum(3 if c in " ,.():;₀₁₂²'til" else 4 if c in '/zr' else 5 if c in '^kyg' else 10 if c in '√→mwMW' else 6 for c in s)
+C.ok('the widths of the calculator: a line that ended at 319 there', real('  n₁ = 499×(1,111×√53,376,034/24,950×zα+1,111×√53,376,034/') + 8 == 319, real('  n₁ = 499×(1,111×√53,376,034/24,950×zα+1,111×√53,376,034/') + 8)
+# the formula as the CAS gives it (the same root twice), wrapped at 54 and given its commas as the page does; the first two lost their last sign on the Virtual Calculator
+import random; rn = random.Random(126); bad = []; ns = L.p.ns; g_ = lambda lo, hi: (lambda d: rn.randrange(10 ** (d - 1), 10 ** d))(rn.randint(lo, hi))
+for a_, N, D_, c_ in [(418, 4862349399358, 42636, 279), (115, 1468799205, 16790, 107)] + [(g_(1, 4), g_(7, 14), g_(2, 6), g_(1, 4)) for i_ in range(1500)]:
+    wide = '  n₁ = %d×(√%d/%d×zα+√%d/%d×zβ)^2/%d' % (a_, N, D_, N, D_, c_); z = [str(x) for y in ns['f_PV_WRAP'](wide, 54) for x in ns['f_PV_WRAPW'](ns['f_PV_CM'](y))]
+    if re.sub(r'[\s,]', '', ''.join(z)) != re.sub(r'\s', '', wide) or max(8 + real(x) for x in z) > 319: bad.append((max(8 + real(x) for x in z), z))
+C.ok('"Where n comes from", 1,502 formulas of long numbers: every one is whole, no line passes the edge', not bad, (len(bad), bad[:2]))
 L.p.ns.update(sv)
 r = run([P(1), F(), K(30), P(4), W1] + END); S_ = next(visible(r.screens[i][1]) for i in pages(r) if 'Power vs sample size' in txt(r, i)); y = {z[1][:7]: z[3] for z in S_}; C.ok('Power vs sample size: the label of the formula stands under the 0.80 line', y['formula'] > y['0.80'] + 12, y)
 r = run([P(1), F(), K(30), P(10)] + [K(1)] * 9 + [K(30), P(10), K(1), K(4), K(30), P(12)]); C.ok('help: nine pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 9/9', 'PowerViz beta ver04', 'Power = 1 − β', 'β: how often a study misses', '0.555 and not 0.572', 'Brown and Forsythe 1974'), (r.err, r.left))

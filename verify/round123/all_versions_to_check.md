@@ -33,24 +33,24 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
-| `programs/AnovaLab_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver05: 3 of 3 steps as listed, 22 Dec 2026 |
+| `programs/AnovaLab_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver05: 3 of 3 steps as listed, 22 Dec 2026; now 4 of 4 steps as listed |
 | `programs/BenfordLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
 | `programs/BurrLab_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/DataLoad_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/EpiStats_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
-| `programs/FinanceLab_beta_ver14.txt` | beta ver14 (steps in `../round126/`) | beta ver13: 4 of 4 steps as listed, 22 Dec 2026 |
+| `programs/FinanceLab_beta_ver14.txt` | beta ver14 (steps in `../round126/`) | beta ver13: 4 of 4 steps as listed, 22 Dec 2026; now 5 of 5 steps as listed |
 | `programs/FitCheck_beta_ver06.txt` | beta ver06 | beta ver05: 5 of 5 steps as expected, 22 Dec 2026 |
 | `math-theory-claude/GoldbachLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
 | `extras/games/Keno_beta_ver03.txt` | beta ver03 | beta ver02: 3 of 3 steps as expected, 22 Dec 2026 |
 | `programs/Norm3_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
 | `math-theory-claude/PerfectNumberLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
 | `math-theory-claude/PrimeRaceLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
-| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.03 (steps in `../round126/`) | 1.02: 4 of 4 steps as listed, 22 Dec 2026 |
+| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.03 (steps in `../round126/`) | 1.02: 4 of 4 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
 | `programs/RegressLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/ResampLab_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 4 of 4 steps as listed, 22 Dec 2026 |
+| `programs/ResampLab_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 4 of 4 steps as listed, 22 Dec 2026; now 2 of 2 steps as listed |
 | `extras/games/Roulette_beta_ver03.txt` | beta ver03 | beta ver02: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/StatDist_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 12 of 12 steps as listed, 22 Dec 2026 |
-| `programs/StudRange_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 6 of 6 steps as listed, 22 Dec 2026 |
+| `programs/StatDist_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 12 of 12 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
+| `programs/StudRange_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 6 of 6 steps as listed, 22 Dec 2026; now 4 of 4 steps as listed |
 | `programs/TankLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/TTestLabG_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
 | `math-theory-claude/TwinPrimeLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
@@ -72,8 +72,8 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
 | `programs/ChiTable_beta_ver03.txt` | beta ver03 | none |
-| `programs/NormExplorer_beta_ver03.txt` | beta ver03 (steps in `../round126/`) | beta ver02: 8 of 8 steps as listed, 22 Dec 2026 |
-| `programs/PowerViz_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver03: 5 of 6 steps as listed, 22 Dec 2026 |
+| `programs/NormExplorer_beta_ver03.txt` | beta ver03 (steps in `../round126/`) | beta ver02: 8 of 8 steps as listed, 22 Dec 2026; now 4 of 4 steps as listed |
+| `programs/PowerViz_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver03: 5 of 6 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
 | `programs/SampDist_beta_ver02.txt` | beta ver02 | none |
 
 ## `verify/round111/calculator_check.md` (4 programs)
@@ -83,7 +83,7 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | `programs/DrugSampLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/RiskLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/SurvLab_beta_ver03.txt` | beta ver03 | none |
-| `programs/TDist3D_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 8 of 8 steps as listed, 22 Dec 2026 |
+| `programs/TDist3D_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 8 of 8 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
 
 ## `verify/round112/calculator_check.md` (3 programs)
 
@@ -91,14 +91,14 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 |---|---|---|
 | `programs/BayesLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/BiNorm3D_beta_ver04.txt` | beta ver04 | none |
-| `programs/ErrorRate_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 9 of 9 steps as listed, 22 Dec 2026 |
+| `programs/ErrorRate_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 9 of 9 steps as listed, 22 Dec 2026; now 1 of 1 steps as listed |
 
 ## `verify/round113/calculator_check.md` (4 programs)
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
 | `programs/DescribeLab_beta_ver03.txt` | beta ver03 | none |
-| `programs/GaltonBoard_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver03: 13 of 13 steps as listed, 22 Dec 2026 |
+| `programs/GaltonBoard_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver03: 13 of 13 steps as listed, 22 Dec 2026; now 2 of 2 steps as listed |
 | `programs/LRLab_beta_ver05.txt` | beta ver05 | none |
 | `programs/TrendTest_beta_ver04.txt` | beta ver04 (one more step in `../round125/`) | none |
 

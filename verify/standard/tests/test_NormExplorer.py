@@ -102,6 +102,27 @@ for m2, al in ((115, .05), (108, .05), (130, .01), (160, .05), (101, .2), (145, 
     r = run(dist(100, 15) + [P(7), P(3), F(m2, al), W, W]); S_ = visible(r.screens[pages(r)[-1]][1]); N = [z for z in S_ if z[1].startswith(('x₀ =', 'P(X', 'power ='))]
     if not good(r) or len(N) != 3 or max(z[3] for z in N) + 11 > 40: bad.append((m2, al, [(z[1], z[2], z[3]) for z in N]))
 C.ok('the power picture: x₀, its P and the power stand above the box, clear of the curves and the cut line', not bad, bad[:2])
+bad = []; n_ = 0   # round 126: with the S-curve on, the first ver03 wiped its top out with the white ground of the numbers
+for ev, k_ in (([P(3), P(2), F(130)], 3), ([P(3), P(1), F(70)], 3), ([P(3), P(3), F(70.6, 129.4)], 4), ([P(3), P(4), F(70.6, 129.4)], 4), ([P(7), P(3), F(115, .05)], 4)):
+    r = run(dist(100, 15) + [P(9), P(6), W] + ev + [W, W, P(2), ESC]); pg = [i for i in pages(r) if any(z[0] in 'LP' and z[-1] == 0xC800C8 for z in r.screens[i][1])][-2:]
+    if not good(r) or len(pg) != 2: bad.append((ev, r.err, r.left, len(pg))); continue
+    for i, where in zip(pg, ('result', 'Explorer')):
+        scr = r.screens[i][1]; n_ += 1; top = [(j, z[1], z[2]) for j, z in enumerate(scr) if z[0] in 'LP' and z[-1] == 0xC800C8 and 100 < z[1] < 309 and z[2] < 84]
+        gone = sum(any(z[0] == 'R' and z[5] == z[6] == 0xFFFFFF and z[1] <= x <= z[3] and z[2] <= y <= z[4] for z in scr[j + 1:]) for j, x, y in top)
+        N = [z for z in visible(scr) if z[5] != 0xFFFFFF and z[1].startswith(('x₀ =', 'a =', 'P(', 'CDF(', 'power =', 'area'))]
+        if not top or gone or len(N) < k_ or max(z[3] for z in N) + 11 > 40: bad.append((where, ev, len(top), gone, [(z[1], z[3]) for z in N]))
+C.ok('the S-curve on: nothing wipes it out, and the numbers stand above the box, in a result picture and in the Explorer', not bad and n_ == 10, (n_, bad[:3]))
+bad = []; n_ = h_ = 0   # and with the largest numbers, and with a hint: nothing in that strip runs into anything else
+for m, s, ev in ((100, 15, [P(3), P(2), F(130)]), (100, 15, [P(3), P(3), F(70.6, 129.4)]), (-9000, 900, [P(3), P(1), F(-9990)]), (9000, 900, [P(3), P(3), F(7000, 9990)]), (0, .01, [P(3), P(2), F(.03)]), (100, 15, [P(7), P(3), F(115, .05)])):
+    r = run(dist(m, s) + [P(9), P(6), W] + ev + [W, W, P(2), RT, RT, LT, S(6), S(1), RT, LT, ESC])
+    for i in pages(r):
+        if not any(z[0] in 'LP' and z[-1] == 0xC800C8 for z in r.screens[i][1]): continue
+        Z = [z for z in visible(r.screens[i][1]) if z[3] < 40]; n_ += 1; hint = [z for z in Z if z[1].startswith(('arrows move', 'Edge of'))]; h_ += len(hint)
+        if len(hint) + sum(z[1] == 'Normal PDF Explorer' for z in Z) != 1: bad.append(('title', [z[1] for z in Z]))
+        for a_ in Z:
+            if a_[2] < 0 or a_[2] + tw(a_[1], a_[4]) > 320 or any(b_ is not a_ and abs(a_[3] - b_[3]) < 9 and a_[2] <= b_[2] < a_[2] + tw(a_[1], a_[4]) + 3 for b_ in Z): bad.append((m, ev, [(z[1], z[2], z[3]) for z in Z])); break
+    if not good(r): bad.append((m, ev, r.err, r.left))
+C.ok('  the strip above the box: no text runs into another, also with a hint and with large numbers', not bad and n_ >= 20 and h_ >= 6, (n_, h_, bad[:3]))
 for v, w in (((90, .05), 'must be above μ = 100.00'), ((100, .05), 'must be above μ'), ((20000, .05), '10,000'), ((110, .5), '0.001 to 0.2')): r = run(dist(100, 15) + [P(7), P(3), F(*v)]); C.ok('power form %s: refused in words' % (v,), good(r) and w in r.msgs[0], r.msgs)
 r = run(dist(100, 15) + [P(7), P(1), F(130), W, P(7), P(2), W]); C.ok('the second curve on, d = 2.00, and off again', good(r) and 'd = 2.00' in txt(r, pages(r)[1]) and not any(t.startswith('d = ') for t in last(r)))
 # ---- the Explorer ----
@@ -131,7 +152,7 @@ Y = [round(v * 1.1 + 3, 2) for v in X[:25]]; r = run([P(6), P(2), W], H={'C1': X
 b = sum((x - mean(X[:25])) * (y - mean(Y)) for x, y in zip(X, Y)) / sum((x - mean(X[:25])) ** 2 for x in X[:25]); Y2 = [y + (i % 5 - 2) * .7 for i, y in enumerate(Y)]; XX = X[:25]
 b = sum((x - mean(XX)) * (y - mean(Y2)) for x, y in zip(XX, Y2)) / sum((x - mean(XX)) ** 2 for x in XX); e = [y - mean(Y2) - b * (x - mean(XX)) for x, y in zip(XX, Y2)]
 r = run([P(6), P(3), W], H={'C1': XX, 'C2': Y2}); C.ok('residuals: their s, with n − 1', good(r) and abs(r.G['NE_HS'] - sd(e)) < 1e-9 or 's = ' + fx(sd(e), 2) in last(r), (last(r)[:8], sd(e)))
-r = L.run([W, P(6), P(5)], H={'D1': X}); C.ok('the normal probability plot: a box says what to press, and the program ends (round 126: its menu lay over the app)', r.ended and not r.err and not r.left and 'NormExplorer ends' in r.msgs[-1], (r.err, r.left, r.msgs))
+r = L.run([W, P(6), P(5)], H={'D1': X}); C.ok('the normal probability plot: a box says what to press, and the program ends (round 126: its menu lay over the app)', r.ended and not r.err and not r.left and 'NormExplorer ends' in r.msgs[-1] and 'View' in r.msgs[-1] and 'Press Symb' in str(r.ret) and 'View, Autoscale' in str(r.ret) and len(str(r.ret)) < 85, (r.err, r.left, r.msgs, r.ret))
 r = run([P(6), P(5)]); C.ok('  without data the program stays and says what is missing', good(r) and 'D1' in r.msgs[-1], r.msgs)
 s = open(REPO + 'programs/NormExplorer_beta_ver03.txt', encoding='utf-8').read(); C.ok('the random numbers start from RANDOM (round 126)', s.count('_start(int(float(ppl("RANDOM"))') == 1)
 r = run([P(6), P(4)], H={'D1': X}); C.ok('z-scores of D1 into D2', good(r) and max(abs(a - (x - mean(X)) / sd(X)) for a, x in zip(r.H['D2'], X)) < 1e-9)

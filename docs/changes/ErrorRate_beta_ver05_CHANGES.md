@@ -14,8 +14,8 @@ No limit or probability changed.
 
 ## Checks
 
-- `verify/standard/tests/test_ErrorRate.py`: 0 checks, 0 failed.
-- 0 random key presses, taps and entries: no stop and no text past an edge.
+- `verify/standard/tests/test_ErrorRate.py`: 93 checks, 0 failed.
+- 100 random sessions with up to 120 key presses, taps and entries each: no stop and no text past an edge. 54 of them ended early, where the program asks the calculator's algebra (CAS), which the PC does not have.
 - `tools/case_scan_v3.py --strict`, `tools/lint_ppl.py`, `tools/screen_text_v1.py` and `tools/ppl_check_v5.py`: no new complaint that is a fault.
-- **Not yet Checked or run on the Virtual Calculator, a G1 or a G2 in this version.** `verify/round126/calculator_check.md` has the steps.
+- Played on the Virtual Calculator in this version, 22 December 2026: Check says "No errors in the program". The first simulation differed after each of three starts (2,123, 2,114 and 2,142 samples without an error). No G1 or G2 yet.
 - Limits: the saved tests are a simulation on a PC. Text widths are estimates.

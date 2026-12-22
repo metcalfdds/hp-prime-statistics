@@ -176,6 +176,12 @@ for v in (2 ** .5, 1 / 3, .7):
     v = float('%.11e' % v); x = [v - 2, v - 1] + [v] * 9 + [v + 1, v + 3]; p = mine(x, [], [P(3), MORE, SK(1), MORE, X100, MORE, SK(3)] + W); e = []; ci(p, lab(p), x, 2, .95, e)
     if e or not any('0/0' in t for t in lab(p, -3)): bad.append((v, e))
 A('1 a median with every jackknife value equal: a = 0/0 is said, no BCa is made up', not bad, bad or '', 3)
+# round 126: z0 on that page, with no a (the data of the Virtual Calculator); it was 0, or the z0 of the run before
+bad = []; seen = 0
+for x in ([1, 2, 2, 2, 3], [1, 1, 5, 5, 5, 6], [2, 4, 4, 4, 4, 9, 9]):
+    p = mine(x, [], [P(3), MORE, SK(1), MORE, X1000, MORE, SK(3)] + W); q = ' '.join(lab(p, -3)); P0_ = float(re.search(r'\)/B = ([\d.]+)', q).group(1)); z0 = -inv(ztail, P0_) if P0_ < .5 else inv(ztail, 1 - P0_); z = re.search(r'proportion = ([+-]?[\d.]+)', q); seen += abs(z0) > .001 and '0/0' in q
+    if not z or abs(float(z.group(1)) - z0) > .51e-4: bad.append((x, P0_, z and z.group(1), round(z0, 4)))
+A('1 no a: z0 on the BCa page still fits the proportion beside it', not bad and seen, bad or '%d of 3 with a z0 other than 0' % seen, 3)
 # the largest values, and values too close together for 12 digits (these made the program run on without end)
 bad = []; hi_ = [-98765432.5, 100000000, 45678912.25, -100000000, 77777777]; lo_ = [-55555555.5, 99999999, -100000000, 12345678.25, 1]
 for m_ in (1, 2, 3, 4):
