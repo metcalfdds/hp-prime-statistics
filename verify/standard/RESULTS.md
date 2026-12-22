@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**69 of 91 programs have passed all four points.**
+**73 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -23,7 +23,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | CICatcher | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | CoinLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ConfoundLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| CorrLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| CorrLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | DataLoad | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | DescribeLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | DesignChooser | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
@@ -34,7 +34,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ErrorRate | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FDAES | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | FinanceLab | beta ver13 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver12: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| FishLab | beta ver04 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| FishLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | GaltonBoard | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | GlassLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -46,7 +46,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | MeasureLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | MetaLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | MontyLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| NetLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| NetLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | NetworkLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | Norm3 | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | NormExplorer | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -88,6 +88,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **CICatcher, not covered:** Everything ran in a simulation on a PC, not on a calculator. Dragging the level with 50 lines redraws about twice a second on a G1 by the count of steps. The articles on the new help page are named from general knowledge and were not opened.
 - **CoinLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Hill's article was not opened again. The times were worked out from the number of steps, not measured.
 - **ConfoundLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Robinson's and Selvin's papers and the textbook were not opened again. The times were worked out from the number of steps, not measured.
+- **CorrLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The history (Galton, Wagih), Cleveland and others and Fisher were not opened again.
 - **DataLoad, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known. Real matrix files from the Data Loader page, and a calculator whose Statistics app was never opened, were not tried.
 - **DescribeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. How long the ogive takes was worked out from the number of steps, not measured. Urroz (2000), Sturges (1926) and Sheppard (1898) were not opened again.
 - **DiceLab, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
@@ -98,6 +99,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **ErrorRate, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS lines were not run, and the Python block was run on a PC, not in the calculator's MicroPython.
 - **FDAES, not covered:** Everything ran in a runner on a PC, not on the Virtual Calculator, a G1 or a G2. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The published papers were not opened again: the Willems and Liversidge tables were compared with a second copy typed earlier, and the Bang and Ramm numbers have no second copy to compare with.
 - **FinanceLab, not covered:** Checked in a runner on a PC, not on a calculator. The true speed, the real widths of the letters and the typing of dates in the calculator's own form must be looked at on the calculator. Drags were tried with scripted finger positions, not with a finger.
+- **FishLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The history (Petersen, Lincoln, Ball) was not opened again.
 - **FitCheck, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
 - **GaltonBoard, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS lines and the MicroPython part were not run: the simulation has neither, and showed the decimals and the slower way. They did not change, apart from the rounding of two numbers.
 - **GlassLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The sources' own tables were compared in November 2026 and not opened again. How long a chart takes was worked out from the number of steps, not measured.
@@ -106,6 +108,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **LRLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Lucy's book, the ENFSI guideline and the Handbook were not opened again for this round. How long a chart takes was worked out from the number of steps, not measured.
 - **MeasureLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Spearman's paper of 1904 was not read. The times were worked out from the number of steps, not measured.
 - **MetaLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. From 2 to 15 studies. The articles were not opened again: the credits rest on the program's own notes. The CBT counts have one source only, the R package metadat, as help page 10 says.
+- **NetLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The two books were not opened again; their numbers were taken from the record of round 38.
 - **NetworkLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Freeman, Brandes and the textbook were not opened. The times were worked out from the number of steps, not measured.
 - **Norm3, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
 - **NormExplorer, not covered:** Everything ran in a simulation on a PC, not on a calculator. The MicroPython sampler did not run here; the slower one of the program did. A drag was tried by sending positions, not with a finger.
@@ -178,11 +181,12 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ChaosLab | beta ver03 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | FieldLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | LorenzLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| MandelLab | beta ver01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| MandelLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SpatterLab | beta ver02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 | TrussLab | beta ver01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
 
 - **FieldLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Whether an arrowhead points the right way in every case with 12 digits was seen in simulation only. The times were worked out from the number of steps, not measured. The sources were not opened again.
+- **MandelLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The MicroPython part ran in Python on a PC, not in the calculator's MicroPython. The speed on a calculator was not measured.
 
 ## The 3 games
 
@@ -324,6 +328,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | CoinLab | Many changed the next rounds of a game with a seed | It set the random numbers back to the seed | 2026-12-22 |
 | ConfoundLab | The page of the ecological fallacy showed people with the same pattern as their districts (r = 0.76 and 1.00) | The districts were set so far apart that they decided the r of all the people | 2026-12-22 |
 | ConfoundLab | Town size was named as the cause of an r that was as large inside one size | The sentence only asked whether the pull was above 0 | 2026-12-22 |
+| CorrLab | A guess on the wrong side of 0 and a far guess on the right side looked the same | The points stop at 0, and no line named the direction | 2026-12-22 |
+| CorrLab | Many changed the next plots of a seeded game | One stream of random numbers served both | 2026-12-22 |
 | DNAMixLR | The same allele could be entered twice and was taken as two alleles (LR 45.080) | The form asked for different alleles but did not test for them | 2026-12-22 |
 | DNAMixLR | The fallacy page printed a probability above 1 when the LR was below 1 | The formula was written for an LR above 1 | 2026-12-22 |
 | DNAMixLR | A locus that is impossible under both hypotheses gave a combined LR of 1.000, "about equal support for Hp and Hd", when there is no LR at all | A product of no loci was printed as 1 | 2026-12-22 |
@@ -396,6 +402,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FinanceLab | TOTAL disappeared from the cash flows page when the numbers were long | No place was kept for it | 2026-12-22 |
 | FinanceLab | With a price below cost the page said that each unit earns -2.00 | The sentence was written with a gain in mind | 2026-12-22 |
 | FinanceLab | Just after the start, Amortization said that PMT is 0 where Classic 12C shows "?" | The test for 0 stood before the test for "?" | 2026-12-22 |
+| FishLab | Help said of every pond what holds up to 500 fish | The sentence was written for the ponds of the game, and Many takes larger ones | 2026-12-22 |
+| FishLab | Many changed the next ponds of a seeded game | One stream of random numbers served both | 2026-12-22 |
 | FitCheck | A sentence could say "Median = 10.5 < mean = 8.90" | The sentence went by the skewness and did not compare the two numbers | 2026-12-22 |
 | FitCheck | Samples of small values lost their digits: an SD of 0.0002 read 0.000, and all bins were labeled 0 | A fixed number of decimals was used whatever the size of the numbers | 2026-12-22 |
 | FitCheck | Arithmetic shown on a page did not give the answer beside it: (339 - 688.2)/11.99 is not -29.11 | The two numbers were rounded too far | 2026-12-22 |
@@ -435,6 +443,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | MetaLab | A prediction interval wider than the plot looked as if it ended at the plot's edge | Its two ends were held inside the plot, and the end bars were drawn there | 2026-12-22 |
 | MetaLab | A formula on the screen did not give the number beside it (z of a ratio) | The words were written for a difference; a ratio is worked out in logarithms | 2026-12-22 |
 | MetaLab | One study with nearly all the weight stopped the program | A subtraction of two numbers that agree to 12 digits gave 0, and then came a division by it | 2026-12-22 |
+| NetLab | Steps spoke of odds and showed none | The page was written with percents, and the sentence came from the help | 2026-12-22 |
+| NetLab | A tap beside a table closed the page | Only a tap on a table kept it open | 2026-12-22 |
 | NetworkLab | Home was told that A had the most ties in a network without a tie | The line used the first person on the list, not everyone who is level | 2026-12-22 |
 | NetworkLab | A go-between "between 0% of pairs" | A percent below one half was rounded to 0 | 2026-12-22 |
 | Norm3 | x was shown with two decimals beside the probability of the unrounded x: 3.12 beside 0.7734, which belongs to 3.115 | The number of decimals did not depend on the size of the SD | 2026-12-22 |
@@ -629,6 +639,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FieldLab | Field lines ran past the point where the field is 0 and shook there | The steps have a length of up to 6 pixels, so one of them jumped over the point, and the next one jumped back | 2026-12-22 |
 | FieldLab | Any key during the drawing started it all over | Every press was kept for the main loop, also one without a job | 2026-12-22 |
 | FieldLab | Help said that each line starts on a + charge | The sentence was written for the opening picture | 2026-12-22 |
+| MandelLab | Back returned to a place with the steps of another one | The list of views held the middle and the width only | 2026-12-22 |
+| MandelLab | Help during the drawing left the picture unfinished, and nothing finished it | Any press ended the drawing, and only a new view started another | 2026-12-22 |
+| MandelLab | A whole number could lose 1 on its way to MicroPython | int() cuts a number that arrives a hair below itself | 2026-12-22 |
 | Blackjack | Hint said to stand on two aces, whatever the dealer shows; to hit is right | The table of soft hands starts at 13. Two aces count 12, so the program asked for item 0 of a list, which the calculator reads as the last item | 2026-12-22 |
 | Blackjack | The table and three pages said that the house keeps 1.09% of every chip bet; it is 1.09% of the first bets, and the count of chips bet left out the second bet of a double | The strategy's value is worked out for each hand, not for each chip | 2026-12-22 |
 | Blackjack | With half a chip left the note said that no chips were left | The note was written for 0 chips | 2026-12-22 |

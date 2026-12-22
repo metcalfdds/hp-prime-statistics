@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FISHLAB - beta ver04
+// FISHLAB - beta ver05
 // A game: how many fish are in the pond?  Nobody can count them, so
 //   the student catches some, tags them, lets them go, and catches
 //   some again.  The share of tagged fish in the second net tells how
@@ -100,6 +100,14 @@
 //   and 50, the old largest.  The ponds are now from 20 to 1,000, with
 //   200 usual and at the start (about 5 s; 1,000 ponds with nets of 50
 //   and 50 take about 38 s).  Nothing else changed.
+// beta ver05 (22 Dec 2026): Round 118: THE FOUR-POINT STANDARD.  Help said that with nets of 40 and 40 the rule's average is
+//   close to the truth, and Many takes ponds of up to 2,000 fish, where those nets are far too small; help pages
+//   3 and 4 now say up to how many fish it holds, and the page of many ponds names its two lines also when the nets
+//   are small.  Help page 1 gives the nets and the largest pond that are set.
+//   With a seed, each pond has its own random numbers, so a look at Many no longer changes the next pond, and Again
+//   on Many fills new ponds.  Seed 0 after a seed starts the random numbers from the clock.  The form of the guess
+//   says its limit.  Help opens at the page about the screen in sight.  Forms come back after a refusal, and
+//   a key or a tap without a job draws nothing.
 // beta ver04 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -131,6 +139,8 @@ LOCAL fjRd, fjYP, fjRP, fjYC, fjNo;
 //      the guesses within 20%, and the ponds with no tagged fish ----
 LOCAL fjKN, fjKP, fjKD, fjKH, fjKS, fjKW;
 LOCAL fjKZ;
+// ---- beta ver05: the ponds made and the times Many ran (for the seed) ----
+LOCAL fjPn, fjKn2;
 // ---- the house colours, and the minus sign that STRING writes ----
 LOCAL fjBLUE, fjMAG, fjRED, fjGRN, fjORNG, fjGRAY;
 LOCAL fjFOOT, fjGRID, fjWHT, fjBLK, fjLBLU, fjMn;
@@ -389,24 +399,35 @@ BEGIN
   RETURN MAX(0, 100 - ROUND(100 * ABS(ptG - fjN) / fjN, 0));
 END;
 
+// beta ver05: the random numbers of one pond, or of one page of many
+// ponds.  With a seed, pond 1 starts from the seed itself, and every
+// later pond and every page of many ponds from a number of its own,
+// 10,000 apart, so that no page changes the next pond.
+fjSeedIt(siK)
+BEGIN
+  IF fjSeed == 0 THEN RETURN 0; END;
+  IFERR RANDSEED(fjSeed + 10000 * siK); THEN fjSdOK := 0; END;
+  RETURN 1;
+END;
+
 // A new pond: its fish picked at random from 100 to the largest pond,
-// and its nets empty.
+// and its nets empty.  The second net is drawn here too, unseen, so
+// that nothing between the two nets can change it.
 fjNew()
 BEGIN
+  fjSeedIt(fjPn MOD 500);
+  fjPn := fjPn + 1;
   fjN := RANDINT(100, fjMax);
-  fjR := 0; fjG := 0; fjEst := 0; fjNet := {};
+  fjNet := fjCatch(fjN, fjM, fjC);
+  fjR := 0; fjG := 0; fjEst := 0;
   fjSt := 1;
 END;
 
-// A new game: the record emptied, and a new pond.  A seed sets the
-// random numbers here, so that the same seed gives the same ponds.
+// A new game: the record emptied, and a new pond.
 fjGame()
 BEGIN
   fjRd := 0; fjYP := 0; fjRP := 0; fjYC := 0; fjNo := 0;
-  fjSdOK := 1;
-  IF fjSeed > 0 THEN
-    IFERR RANDSEED(fjSeed); THEN fjSdOK := 0; END;
-  END;
+  fjSdOK := 1; fjPn := 0; fjKn2 := 0;
   fjNew();
 END;
 
@@ -414,10 +435,9 @@ END;
 // guess.
 fjStep()
 BEGIN
-  LOCAL spG, spOK, spD, spI;
+  LOCAL spG, spOK, spD, spI, spEr, spGo;
   IF fjSt == 1 THEN fjSt := 2; RETURN 1; END;
   IF fjSt == 2 THEN
-    fjNet := fjCatch(fjN, fjM, fjC);
     fjR := 0;
     FOR spI FROM 1 TO fjC DO fjR := fjR + fjNet(spI); END;
     fjEst := ROUND(fjRule(fjM, fjC, fjR), 0);
@@ -429,16 +449,20 @@ BEGIN
     // of the second net
     spD := fjM + fjC - fjR;
     spG := 0;
-    spOK := INPUT({{spG,[0]}}, "Your guess", {"Fish:"}, {"How many fish are in the pond?"});
-    fjAfter();
-    IF spOK == 0 THEN RETURN 0; END;
-    IF spG > 99999 OR FP(spG) <> 0 OR spG < 1 THEN
-      fjMsg("The guess must be a whole number of fish, up to 99,999, so nothing was changed.");
-      RETURN 0;
-    END;
-    IF spG < spD THEN
-      fjMsg("You have seen " + fjF(spD, 0) + " different fish already, so the pond holds at least " + fjF(spD, 0) + ", and nothing was changed.");
-      RETURN 0;
+    spGo := 0;
+    WHILE spGo == 0 DO
+      spOK := INPUT({{spG,[0]}}, "Your guess", {"Fish:"}, {"How many fish?  Up to 99,999"});
+      fjAfter();
+      IF spOK == 0 THEN RETURN 0; END;
+      spEr := "";
+      IF spG > 99999 OR FP(spG) <> 0 OR spG < 1 THEN
+        spEr := "The guess must be a whole number of fish, up to 99,999, so nothing was changed.";
+      ELSE
+        IF spG < spD THEN
+          spEr := "You have seen " + fjF(spD, 0) + " different fish already, so the pond holds at least " + fjF(spD, 0) + ", and nothing was changed.";
+        END;
+      END;
+      IF DIM(spEr) > 0 THEN fjMsg(spEr); ELSE spGo := 1; END;
     END;
     fjG := spG;
     fjSt := 4;
@@ -525,7 +549,7 @@ BEGIN
   END;
   // ---- the text ----
   IF fjSt == 1 THEN
-    TEXTOUT_P("The pond holds from 100 to " + fjF(fjMax, 0) + " fish, and nobody knows.", G1, 6, 151, 1, fjBLK, 308);
+    TEXTOUT_P("The pond holds 100 to " + fjF(fjMax, 0) + " fish, and nobody knows how many.", G1, 6, 151, 1, fjBLK, 308);
     TEXTOUT_P("Tap Net 1 to catch " + fjF(fjM, 0) + " of them, tag them, and let them go.", G1, 6, 164, 1, fjBLK, 308);
     TEXTOUT_P("Then the tagged fish swim off and mix with the others.", G1, 6, 177, 1, fjGRAY, 308);
   END;
@@ -594,99 +618,106 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Six help pages; Esc goes back from any of them.
-fjHelp()
+// Help page hgI; returns the key that ended it.
+fjHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    fjPage("FishLab help 1/6: The game", fjBLUE, fjLBLU);
+    fjLn("A pond holds some fish, from 100 to " + fjF(fjMax, 0) + " of them, and you", 30, fjBLK);
+    fjLn("cannot count them, because they stay under the water.", 43, fjBLK);
+    fjLn("Net 1 catches " + fjF(fjM, 0) + " fish.  Each one gets a tag, and all " + fjF(fjM, 0), 61, fjBLK);
+    fjLn("go back into the pond, where they swim off and mix.", 74, fjBLK);
+    fjLn("Net 2 catches " + fjF(fjC, 0) + " fish again.  Some of them have tags.", 92, fjBLK);
+    fjLn("Tap Guess and type how many fish you think the pond holds.", 110, fjGRN);
+    fjLn("Then the pond shows its number, and you and a rule earn", 123, fjGRN);
+    fjLn("points: 100 less the error as a percent of the fish.", 136, fjGRN);
+    fjLn("You can also tap the pond or the net instead of the first", 154, fjBLUE);
+    fjLn("soft key, at each step.", 167, fjBLUE);
+  END;
+  IF hgI == 2 THEN
+    fjPage("FishLab help 2/6: The idea", fjBLUE, fjWHT);
+    fjLn("After the tagged fish mix, the second net is like a small", 30, fjBLK);
+    fjLn("sample of the pond.  So the proportion of tagged fish in the", 43, fjBLK);
+    fjLn("net is about the proportion of tagged fish in the whole pond.", 56, fjBLK);
+    fjLn("Say 8 of the 40 fish in the second net have tags: 1 in 5.", 74, fjBLUE);
+    fjLn("Then about 1 fish in 5 in the pond has a tag.  There are 40", 87, fjBLUE);
+    fjLn("tags in all, so the pond holds about 5 " + CHAR(215) + " 40 = 200 fish.", 100, fjBLUE);
+    fjLn("In letters: M fish tagged, C caught again, R of them with", 118, fjMAG);
+    fjLn("tags; the pond holds about M " + CHAR(215) + " C / R fish.  This is", 131, fjMAG);
+    fjLn("Petersen's estimate.  When R is 0 it cannot answer, because", 144, fjMAG);
+    fjLn("nothing can be divided by 0.", 157, fjMAG);
+  END;
+  IF hgI == 3 THEN
+    fjPage("FishLab help 3/6: The rule and its conditions", fjBLUE, fjWHT);
+    fjLn("The rule uses a corrected form: (M + 1) " + CHAR(215) + " (C + 1) / (R + 1),", 30, fjBLK);
+    fjLn("less 1 (Seber, 1982).  It never divides by 0.  With nets of 40", 43, fjBLK);
+    fjLn("and 40, in ponds of up to 500 fish, it lands closer to the", 56, fjBLK);
+    fjLn("truth, on average, than M " + CHAR(215) + " C / R, which runs high.", 69, fjBLK);
+    fjLn("Both forms are right only when these things are true:", 87, fjRED);
+    fjLn("no fish are born, die, come or go between the two nets;", 100, fjRED);
+    fjLn("every fish is equally likely to be caught; tags do not", 113, fjRED);
+    fjLn("fall off; and a tag does not change how a fish behaves.", 126, fjRED);
+    fjLn("In this game all of them are true, so only luck, the fish", 144, fjGRAY);
+    fjLn("that happen to swim into the net, makes the rule miss.", 157, fjGRAY);
+  END;
+  IF hgI == 4 THEN
+    fjPage("FishLab help 4/6: Many ponds at once", fjBLUE, fjWHT);
+    fjLn("Many fills many ponds, each with the same number of fish", 30, fjBLK);
+    fjLn("(300 at first), uses both nets on each, and draws the rule's", 43, fjBLK);
+    fjLn("guesses as blue bars, with a red line at the true number.", 56, fjBLK);
+    fjLn("The black dots show how many ponds the exact probabilities", 74, fjBLUE);
+    fjLn("expect in each bar, worked out by counting, not by playing.", 87, fjBLUE);
+    fjLn("With nets of 40 and 40 and up to 500 fish, the guesses spread", 105, fjMAG);
+    fjLn("out, and a few land far too high, but their average, the", 118, fjMAG);
+    fjLn("magenta line, lands close to the truth, the red line.", 131, fjMAG);
+    fjLn("Nets that are small for the pond catch few tagged fish, or", 149, fjRED);
+    fjLn("none.  The rule then cannot guess high enough, and its average", 162, fjRED);
+    fjLn("runs low: nets of 10 and 10 never give a guess above 120.", 175, fjRED);
+    fjLn("Set changes the fish and the ponds; Settings, the nets.", 193, fjGRAY);
+  END;
+  IF hgI == 5 THEN
+    fjPage("FishLab help 5/6: Fish, ducks and war", fjBLUE, fjWHT);
+    fjLn("The Danish fisheries biologist C. G. J. Petersen used the", 30, fjBLK);
+    fjLn("method in 1896.  In 1930 Frederick Lincoln of the U.S.", 43, fjBLK);
+    fjLn("Bureau of Biological Survey used it for ducks: hunters sent", 56, fjBLK);
+    fjLn("back the bands of the banded ducks they shot, and the", 69, fjBLK);
+    fjLn("proportion of bands returned told how many ducks there were.", 82, fjBLK);
+    fjLn("In 2002 Patrick Ball and his colleagues used the same idea", 100, fjRED);
+    fjLn("for the International Criminal Tribunal for the Former", 113, fjRED);
+    fjLn("Yugoslavia.  Four lists of the dead overlapped, as two nets", 126, fjRED);
+    fjLn("do, and gave about 10,356 Kosovar Albanian civilians killed", 139, fjRED);
+    fjLn("from March to June 1999 (9,002 to 12,122), though only", 152, fjRED);
+    fjLn("4,400 of them were known by name.", 165, fjRED);
+    fjLn("(Krebs, chapter 2; Lincoln, 1930; Ball and others, 2002.)", 183, fjGRAY);
+  END;
+  IF hgI == 6 THEN
+    fjPage("FishLab help 6/6: Settings, limits, sources", fjBLUE, fjWHT);
+    fjLn("Settings, in Menu: the largest pond (250, 500 or 1,000 fish),", 30, fjBLK);
+    fjLn("the two nets (10 to 50 fish each), and a seed from 0 to", 43, fjBLK);
+    fjLn("9,999, which gives the same ponds every time; 0 gives new", 56, fjBLK);
+    fjLn("ones.  New settings start a new game.", 69, fjBLK);
+    fjLn("FL_VALS in Home holds the ponds, your points, the rule's", 87, fjBLUE);
+    fjLn("points, the ponds in which you came closer, and the ponds", 100, fjBLUE);
+    fjLn("in which no tagged fish came back.", 113, fjBLUE);
+    fjLn("Krebs, C. J.  Ecological Methodology, chapter 2 (web edition).", 131, fjBLK);
+    fjLn("Lincoln, F. C. (1930).  USDA Circular 118.  Ball, P., and", 144, fjBLK);
+    fjLn("others (2002).  Killings and refugee flow in Kosovo.", 157, fjBLK);
+    fjLn("Real animals learn to avoid nets, and tags fall off; this", 175, fjRED);
+    fjLn("game leaves that out.  Not validated for research or legal", 188, fjRED);
+    fjLn("use.  Written new by Roger D. Metcalf with Claude, 2026.", 201, fjRED);
+  END;
+  RETURN fjPgEnd(STRING(hgI, 2, 0) + "/6, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+fjHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  fjPage("FishLab help 1/6: The game", fjBLUE, fjLBLU);
-  fjLn("A pond holds some fish, from 100 to 500 of them, and you", 30, fjBLK);
-  fjLn("cannot count them, because they stay under the water.", 43, fjBLK);
-  fjLn("Net 1 catches 40 fish.  Each one gets a tag, and all 40", 61, fjBLK);
-  fjLn("go back into the pond, where they swim off and mix.", 74, fjBLK);
-  fjLn("Net 2 catches 40 fish again.  Some of them have tags.", 92, fjBLK);
-  fjLn("Tap Guess and type how many fish you think the pond holds.", 110, fjGRN);
-  fjLn("Then the pond shows its number, and you and a rule earn", 123, fjGRN);
-  fjLn("points: 100 less the error as a percent of the fish.", 136, fjGRN);
-  fjLn("You can also tap the pond or the net instead of the first", 154, fjBLUE);
-  fjLn("soft key, at each step.", 167, fjBLUE);
-  hpK := fjPgEnd("1/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  fjPage("FishLab help 2/6: The idea", fjBLUE, fjWHT);
-  fjLn("After the tagged fish mix, the second net is like a small", 30, fjBLK);
-  fjLn("sample of the pond.  So the proportion of tagged fish in the", 43, fjBLK);
-  fjLn("net is about the proportion of tagged fish in the whole pond.", 56, fjBLK);
-  fjLn("Say 8 of the 40 fish in the second net have tags: 1 in 5.", 74, fjBLUE);
-  fjLn("Then about 1 fish in 5 in the pond has a tag.  There are 40", 87, fjBLUE);
-  fjLn("tags in all, so the pond holds about 5 " + CHAR(215) + " 40 = 200 fish.", 100, fjBLUE);
-  fjLn("In letters: M fish tagged, C caught again, R of them with", 118, fjMAG);
-  fjLn("tags; the pond holds about M " + CHAR(215) + " C / R fish.  This is", 131, fjMAG);
-  fjLn("Petersen's estimate.  When R is 0 it cannot answer, because", 144, fjMAG);
-  fjLn("nothing can be divided by 0.", 157, fjMAG);
-  hpK := fjPgEnd("2/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  fjPage("FishLab help 3/6: The rule and its conditions", fjBLUE, fjWHT);
-  fjLn("The rule uses a corrected form: (M + 1) " + CHAR(215) + " (C + 1) / (R + 1),", 30, fjBLK);
-  fjLn("less 1 (Seber, 1982).  It never divides by 0.  With nets of 40", 43, fjBLK);
-  fjLn("and 40 it lands closer to the truth, on average, than", 56, fjBLK);
-  fjLn("M " + CHAR(215) + " C / R, which runs high.", 69, fjBLK);
-  fjLn("Both forms are right only when these things are true:", 87, fjRED);
-  fjLn("no fish are born, die, come or go between the two nets;", 100, fjRED);
-  fjLn("every fish is equally likely to be caught; tags do not", 113, fjRED);
-  fjLn("fall off; and a tag does not change how a fish behaves.", 126, fjRED);
-  fjLn("In this game all of them are true, so only luck, the fish", 144, fjGRAY);
-  fjLn("that happen to swim into the net, makes the rule miss.", 157, fjGRAY);
-  hpK := fjPgEnd("3/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  fjPage("FishLab help 4/6: Many ponds at once", fjBLUE, fjWHT);
-  fjLn("Many fills many ponds, each with the same number of fish", 30, fjBLK);
-  fjLn("(300 at first), uses both nets on each, and draws the rule's", 43, fjBLK);
-  fjLn("guesses as blue bars, with a red line at the true number.", 56, fjBLK);
-  fjLn("The black dots show how many ponds the exact probabilities", 74, fjBLUE);
-  fjLn("expect in each bar, worked out by counting, not by playing.", 87, fjBLUE);
-  fjLn("With nets of 40 and 40, the guesses spread out, and a few", 105, fjMAG);
-  fjLn("land far too high, but their average, the magenta line,", 118, fjMAG);
-  fjLn("lands close to the truth.", 131, fjMAG);
-  fjLn("Small nets catch few tagged fish, or none.  Then the rule", 149, fjRED);
-  fjLn("cannot guess high enough, and its average runs low: nets of", 162, fjRED);
-  fjLn("10 and 10 fish never give a guess above 120 fish.", 175, fjRED);
-  fjLn("Set changes the fish and the ponds; Settings, the nets.", 193, fjGRAY);
-  hpK := fjPgEnd("4/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  fjPage("FishLab help 5/6: Fish, ducks and war", fjBLUE, fjWHT);
-  fjLn("The Danish fisheries biologist C. G. J. Petersen used the", 30, fjBLK);
-  fjLn("method in 1896.  In 1930 Frederick Lincoln of the U.S.", 43, fjBLK);
-  fjLn("Bureau of Biological Survey used it for ducks: hunters sent", 56, fjBLK);
-  fjLn("back the bands of the banded ducks they shot, and the", 69, fjBLK);
-  fjLn("proportion of bands returned told how many ducks there were.", 82, fjBLK);
-  fjLn("In 2002 Patrick Ball and his colleagues used the same idea", 100, fjRED);
-  fjLn("for the International Criminal Tribunal for the Former", 113, fjRED);
-  fjLn("Yugoslavia.  Four lists of the dead overlapped, as two nets", 126, fjRED);
-  fjLn("do, and gave about 10,356 Kosovar Albanian civilians killed", 139, fjRED);
-  fjLn("from March to June 1999 (9,002 to 12,122), though only", 152, fjRED);
-  fjLn("4,400 of them were known by name.", 165, fjRED);
-  fjLn("(Krebs, chapter 2; Lincoln, 1930; Ball and others, 2002.)", 183, fjGRAY);
-  hpK := fjPgEnd("5/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  fjPage("FishLab help 6/6: Settings, Home, sources", fjBLUE, fjWHT);
-  fjLn("Settings, in Menu: the largest pond (250, 500 or 1,000 fish),", 30, fjBLK);
-  fjLn("the two nets (10 to 50 fish each), and a seed from 0 to", 43, fjBLK);
-  fjLn("9,999, which gives the same ponds every time; 0 gives new", 56, fjBLK);
-  fjLn("ones.  New settings start a new game.", 69, fjBLK);
-  fjLn("FL_VALS in Home holds the ponds, your points, the rule's", 87, fjBLUE);
-  fjLn("points, the ponds in which you came closer, and the ponds", 100, fjBLUE);
-  fjLn("in which no tagged fish came back.", 113, fjBLUE);
-  fjLn("Krebs, C. J.  Ecological Methodology, chapter 2 (web edition).", 131, fjBLK);
-  fjLn("Lincoln, F. C. (1930).  USDA Circular 118.  Ball, P., and", 144, fjBLK);
-  fjLn("others (2002).  Killings and refugee flow in Kosovo.", 157, fjBLK);
-  fjLn("Written new for the HP Prime by Roger D. Metcalf, 2026, with", 175, fjBLK);
-  fjLn("Claude (Anthropic).", 188, fjBLK);
-  fjPgEnd("6/6, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := fjHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -730,9 +761,8 @@ BEGIN
   // a blank page, so that the box of the long job stands alone
   DIMGROB_P(G1, 320, 240, fjWHT);
   BLIT_P(G0, 0, 0, G1);
-  IF fjSeed > 0 THEN
-    IFERR RANDSEED(fjSeed); THEN fjSdOK := 0; END;
-  END;
+  fjSeedIt(500 + fjKn2 MOD 400);
+  fjKn2 := fjKn2 + 1;
   FOR mrI FROM 1 TO fjKP DO
     IF mrI MOD 100 == 1 THEN
       fjBusy("Pond " + fjF(mrI, 0) + " of " + fjF(fjKP, 0) + ".  Esc stops.");
@@ -820,7 +850,7 @@ BEGIN
     // when the exact average is below 95% of the pond, the nets are
     // too small for it, and the page says so
     IF mdMn < 0.95 * fjKN THEN
-      TEXTOUT_P("These nets are small for this pond, so the rule runs low.", G1, 6, 203, 1, fjORNG, 308);
+      TEXTOUT_P("These nets are small, so the average (magenta) is below red.", G1, 6, 203, 1, fjORNG, 308);
     ELSE
       TEXTOUT_P("Red: the true number.  Magenta: the average guess.", G1, 6, 203, 1, fjGRAY, 308);
     END;
@@ -833,19 +863,23 @@ END;
 // Nothing changes unless every value is allowed.
 fjManySet()
 BEGIN
+  LOCAL msEr, msGo;
   LOCAL msN, msP, msOK;
   msN := fjKN; msP := fjKP;
-  msOK := INPUT({{msN,[0]},{msP,[0]}}, "Many ponds", {"Fish:", "Ponds:"},
-    {"In each pond, from 100 to 2,000", "From 20 to 1,000; 200 is usual"});
-  fjAfter();
-  IF msOK == 0 THEN RETURN 0; END;
-  IF msN < 100 OR msN > 2000 OR FP(msN) <> 0 THEN
-    fjMsg("The fish in each pond must be a whole number from 100 to 2,000, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF msP < 20 OR msP > 1000 OR FP(msP) <> 0 THEN
-    fjMsg("The ponds must be a whole number from 20 to 1,000, so nothing was changed.");
-    RETURN 0;
+  msGo := 0;
+  WHILE msGo == 0 DO
+    msOK := INPUT({{msN,[0]},{msP,[0]}}, "Many ponds", {"Fish:", "Ponds:"},
+      {"In each pond, from 100 to 2,000", "From 20 to 1,000; 200 is usual"});
+    fjAfter();
+    IF msOK == 0 THEN RETURN 0; END;
+    msEr := "";
+    IF DIM(msEr) == 0 AND (msN < 100 OR msN > 2000 OR FP(msN) <> 0) THEN
+      msEr := "The fish in each pond must be a whole number from 100 to 2,000, so nothing was changed.";
+    END;
+    IF DIM(msEr) == 0 AND (msP < 20 OR msP > 1000 OR FP(msP) <> 0) THEN
+      msEr := "The ponds must be a whole number from 20 to 1,000, so nothing was changed.";
+    END;
+    IF DIM(msEr) > 0 THEN fjMsg(msEr); ELSE msGo := 1; END;
   END;
   fjKN := msN; fjKP := msP;
   RETURN 1;
@@ -855,14 +889,15 @@ END;
 fjMany()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY;
+  LOCAL mnY, mnNew;
   fjManyRun();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     fjDrain();
-    fjManyDraw();
-    fjNote := "";
+    // beta ver05: a key or a tap without a job draws nothing
+    IF mnNew == 1 THEN fjManyDraw(); fjNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -877,11 +912,12 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;
       IF mnK == 30 THEN mnAct := 1; END;
     END;
+    IF mnAct == 1 OR mnAct == 2 OR mnAct == 5 THEN mnNew := 1; END;
     IF mnAct == 1 THEN fjManyRun(); END;
     IF mnAct == 2 THEN
       IF fjManySet() == 1 THEN fjManyRun(); END;
     END;
-    IF mnAct == 5 THEN fjHelp(); END;
+    IF mnAct == 5 THEN fjHelp(4); END;
     IF mnAct == 6 THEN mnGo := 0; END;
   END;
   RETURN 0;
@@ -897,30 +933,38 @@ END;
 // game.
 fjSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seI, seM, seB, seS, seOK, seL;
   seI := 0;
   CHOOSE(seI, "The largest pond:", {"250 fish", "500 fish", "1,000 fish"});
   fjAfter();
   IF seI == 0 THEN RETURN 0; END;
   seM := fjM; seB := fjC; seS := fjSeed;
-  seOK := INPUT({{seM,[0]},{seB,[0]},{seS,[0]}}, "Settings (a new game)", {"Net 1:", "Net 2:", "Seed:"},
-    {"Fish tagged, from 10 to 50", "Fish caught again, from 10 to 50", "From 0 to 9,999; 0 gives new ponds"});
-  fjAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seM < 10 OR seM > 50 OR FP(seM) <> 0 THEN
-    fjMsg("Net 1 must catch a whole number of fish from 10 to 50, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF seB < 10 OR seB > 50 OR FP(seB) <> 0 THEN
-    fjMsg("Net 2 must catch a whole number of fish from 10 to 50, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    fjMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seM,[0]},{seB,[0]},{seS,[0]}}, "Settings (a new game)", {"Net 1:", "Net 2:", "Seed:"},
+      {"Fish tagged, from 10 to 50", "Fish caught again, from 10 to 50", "From 0 to 9,999; 0 gives new ponds"});
+    fjAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seM < 10 OR seM > 50 OR FP(seM) <> 0) THEN
+      seEr := "Net 1 must catch a whole number of fish from 10 to 50, so nothing was changed.";
+    END;
+    IF DIM(seEr) == 0 AND (seB < 10 OR seB > 50 OR FP(seB) <> 0) THEN
+      seEr := "Net 2 must catch a whole number of fish from 10 to 50, so nothing was changed.";
+    END;
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN fjMsg(seEr); ELSE seGo := 1; END;
   END;
   seL := {250, 500, 1000};
   fjMax := seL(seI);
+  // beta ver05: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND fjSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seI := seI; END;
+  END;
   fjM := seM; fjC := seB; fjSeed := seS;
   fjGame();
   fjNote := "A new game with the new settings.";
@@ -948,7 +992,7 @@ BEGIN
   IF muI == 3 THEN fjMany(); END;
   IF muI == 4 THEN fjSet(); END;
   IF muI == 5 THEN fjGame(); fjNote := "A new game: no ponds played yet."; END;
-  IF muI == 6 THEN fjHelp(); END;
+  IF muI == 6 THEN fjHelp(1); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -987,16 +1031,18 @@ BEGIN
   DIMGROB_P(G1, 320, 240, fjWHT);
   RECT_P(G1, 4, 4, 315, 235, fjORNG, fjLORG);
   TEXTOUT_P("FishLab", G1, 14, 10, 3, fjBLUE, 230);
-  TEXTOUT_P("beta ver04", G1, 244, 14, 1, fjGRAY, 64);
+  TEXTOUT_P("beta ver05", G1, 244, 14, 1, fjGRAY, 64);
   TEXTOUT_P("How many fish are in the pond?", G1, 14, 36, 1, fjBLK, 292);
   TEXTOUT_P("You cannot count them, so catch some, tag them, let them", G1, 14, 56, 1, fjBLK, 292);
   TEXTOUT_P("go, and catch some again.  The tags in the second net tell", G1, 14, 69, 1, fjBLK, 292);
   TEXTOUT_P("you how big the pond is.", G1, 14, 82, 1, fjBLK, 292);
-  TEXTOUT_P("A rule guesses too.  Can you beat it?", G1, 14, 102, 1, fjGRN, 292);
-  TEXTOUT_P("Menu has your record, many ponds at once, the settings,", G1, 14, 122, 1, fjBLUE, 292);
-  TEXTOUT_P("and six help pages, one on how the same idea counted the", G1, 14, 135, 1, fjBLUE, 292);
-  TEXTOUT_P("victims of a war for an international court.", G1, 14, 148, 1, fjBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, fjFOOT, 292);
+  TEXTOUT_P("What to do: tap the first soft key, or the pond, three times.", G1, 14, 102, 1, fjGRN, 292);
+  TEXTOUT_P("Then type your guess.  A rule guesses too.  Can you beat it?", G1, 14, 115, 1, fjGRN, 292);
+  TEXTOUT_P("Menu has your record, many ponds at once, the settings,", G1, 14, 135, 1, fjBLUE, 292);
+  TEXTOUT_P("and six help pages, one on how the same idea counted the", G1, 14, 148, 1, fjBLUE, 292);
+  TEXTOUT_P("victims of a war for an international court.", G1, 14, 161, 1, fjBLUE, 292);
+  TEXTOUT_P("A teaching aid: not validated for research or legal use.", G1, 14, 181, 1, fjRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, fjFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   fjWaitAny();
 END;
@@ -1008,19 +1054,19 @@ END;
 EXPORT FishLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   fjInit();
   fjWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     fjDrain();
-    fjVals();
-    fjDraw();
-    fjNote := "";                      // a note lasts one frame
+    // beta ver05: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN fjVals(); fjDraw(); fjNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1043,12 +1089,13 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 2 THEN mnNew := 1; END;
     IF mnAct == 1 THEN
       IF fjSt < 4 THEN fjStep(); ELSE fjNew(); END;
     END;
     IF mnAct == 3 THEN fjRecord(); END;
     IF mnAct == 4 THEN fjMany(); END;
-    IF mnAct == 5 THEN fjHelp(); END;
+    IF mnAct == 5 THEN fjHelp(IFTE(fjSt >= 3, 2, 1)); END;
     IF mnAct == 6 THEN mnGo := fjMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

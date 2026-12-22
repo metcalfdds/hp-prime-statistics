@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// CORRLAB - beta ver03
+// CORRLAB - beta ver04
 // A game: guess the correlation.  A plot shows some points, and the
 //   student guesses r, the number from -1 to 1 that says how closely
 //   the points follow a straight line.  Then the plot shows its r and
@@ -105,6 +105,16 @@
 //   that says which plot is being drawn, where Esc is read, comes every
 //   10 plots instead of every 50, so Esc stops the job sooner.  Help
 //   page 4 says 100 plots.  Nothing else changed.
+// beta ver04 (22 Dec 2026): Round 118: THE FOUR-POINT STANDARD.  The answer page now says in words what the r means
+//   (uphill or downhill, and how closely the points keep to a line) and whether the guess had the direction right;
+//   a miss of 0.50 or more earns 0 points either way, and nothing said so.  The words for the closeness are this program's own
+//   (help page 2): very close from 0.90, fairly close from 0.70, loosely from 0.40, only a weak trend from 0.20.
+//   "Least squares" was explained nowhere: help page 2 does it now.  r squared is the proportion of the spread
+//   measured in squares, and help and the answer page say so.
+//   With a seed, each plot has its own random numbers, so a look at Many no longer changes the next plots, and Again
+//   draws new ones.  Seed 0 after a seed starts the random numbers from the clock.  Points times plots on Many can be
+//   at most 6,000 (about 25 s; 200 plots of 100 points took about 81 s).  Help opens at the page about the screen in
+//   sight, forms come back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -147,6 +157,8 @@ LOCAL gqFOOT, gqGRID, gqWHT, gqBLK, gqLBLU, gqMn;
 LOCAL gqLORG;
 // ---- the place of the last tap, and a note that lasts one frame ----
 LOCAL gqTX, gqTY, gqNote;
+// ---- beta ver04: the plots made and the times Many ran (for the seed) ----
+LOCAL gqPlC, gqKn2;
 
 
 // ------------------------------------------------------------
@@ -444,12 +456,49 @@ BEGIN
   RETURN MAX(0, 100 - 2 * ABS(ptG - gqRh));
 END;
 
+// beta ver04: the random numbers of one plot, or of one page of many
+// plots.  With a seed, plot 1 starts from the seed itself, and every
+// later plot and every page of many plots from a number of its own,
+// 10,000 apart, so that no page changes the next plot.
+gqSeedIt(siK)
+BEGIN
+  IF gqSeed == 0 THEN RETURN 0; END;
+  IFERR RANDSEED(gqSeed + 10000 * siK); THEN gqSdOK := 0; END;
+  RETURN 1;
+END;
+
+// beta ver04: an r of rwH hundredths in words.
+gqWords(rwH)
+BEGIN
+  LOCAL rwA, rwS;
+  rwA := ABS(rwH);
+  IF rwA < 20 THEN RETURN "The points follow hardly any line."; END;
+  rwS := IFTE(rwH > 0, "Uphill, ", "Downhill, ");
+  IF rwA < 40 THEN RETURN rwS + "but only a weak trend."; END;
+  IF rwA < 70 THEN RETURN rwS + "loosely along a line."; END;
+  IF rwA < 90 THEN RETURN rwS + "fairly close to a line."; END;
+  RETURN rwS + "very close to a line.";
+END;
+
+// beta ver04: what your guess says of the direction, next to those
+// words.  An r below 0.10 has no direction worth a word.
+gqWay()
+BEGIN
+  IF ABS(gqRh) < 10 OR gqLo == 0 THEN RETURN ""; END;
+  IF gqGs == 0 THEN RETURN "  You guessed no direction."; END;
+  IF SIGN(gqGs) <> SIGN(gqRh) THEN RETURN IFTE(gqGs > 0, "  You guessed uphill.", "  You guessed downhill."); END;
+  IF gqPts(gqGs) == 0 THEN RETURN "  You had the direction right."; END;
+  RETURN "";
+END;
+
 // A new plot: a population correlation picked at random, a sample of
 // gqPN points, and its r.  When the plots go uphill only and a sample
 // came out downhill, its y's are turned over.
 gqNew()
 BEGIN
   LOCAL nwR, nwI, nwM;
+  gqSeedIt(gqPlC MOD 500);
+  gqPlC := gqPlC + 1;
   IF gqLo == 0 THEN
     nwR := RANDINT(0, 95) / 100;
   ELSE
@@ -478,18 +527,14 @@ BEGIN
   gqSt := 1;
 END;
 
-// A new game: the record emptied, and a new plot.  A seed sets the
-// random numbers here, so that the same seed gives the same plots.
+// A new game: the record emptied, and a new plot.
 gqGame()
 BEGIN
   LOCAL gmI;
   gqRd := 0; gqYP := 0; gqMS := 0; gqW5 := 0; gqW10 := 0;
   gqGL := MAKELIST(0, gmI, 1, 200);
   gqAL := MAKELIST(0, gmI, 1, 200);
-  gqSdOK := 1;
-  IF gqSeed > 0 THEN
-    IFERR RANDSEED(gqSeed); THEN gqSdOK := 0; END;
-  END;
+  gqSdOK := 1; gqPlC := 0; gqKn2 := 0;
   gqNew();
 END;
 
@@ -622,9 +667,9 @@ BEGIN
       TEXTOUT_P("Your guess missed by " + gqHun(dwE) + ".", G1, 142, 133, 1, gqBLK, 172);
     END;
     TEXTOUT_P("Points: " + gqF(gqPts(gqGs), 0) + " of 100", G1, 142, 146, 1, gqGRN, 172);
-    TEXTOUT_P("The magenta line is the line of best fit (least squares).", G1, 6, 164, 1, gqMAG, 308);
-    TEXTOUT_P("r squared = " + gqF(dwQ, 2) + ": the line accounts for " + gqF(100 * dwQ, 0) + "% of the", G1, 6, 177, 1, gqBLK, 308);
-    TEXTOUT_P("spread in y.  Zoom draws the same points smaller.", G1, 6, 190, 1, gqBLK, 308);
+    TEXTOUT_P(gqWords(gqRh) + gqWay(), G1, 6, 164, 1, gqBLUE, 308);
+    TEXTOUT_P("The line of best fit is magenta.  r squared = " + gqF(dwQ, 2) + ":", G1, 6, 177, 1, gqMAG, 308);
+    TEXTOUT_P("it accounts for " + gqF(100 * dwQ, 0) + "% of the spread in y (in squares: Help).", G1, 6, 190, 1, gqMAG, 308);
   END;
   IF DIM(gqNote) > 0 THEN
     TEXTOUT_P(gqNote, G1, 6, 203, 1, gqORNG, 308);
@@ -725,102 +770,110 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Six help pages; Esc goes back from any of them.
-gqHelp()
+// Help page hgI; returns the key that ended it.
+gqHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    gqPage("CorrLab help 1/6: The game", gqBLUE, gqLBLU);
+    gqLn("Each plot shows some points.  Every point stands for one", 30, gqBLK);
+    gqLn("pair of numbers: across is x, and up is y.", 43, gqBLK);
+    gqLn("The correlation, r, is a number that says how closely the", 61, gqBLK);
+    gqLn("points follow a straight line.  Your job is to guess r.", 74, gqBLK);
+    gqLn("Drag the slider, or tap it, to set your guess.  The + and " + gqMn, 92, gqGRN);
+    gqLn("keys move the guess by 0.01, and the left and right arrow", 105, gqGRN);
+    gqLn("keys move it by 0.05.  Then tap OK.", 118, gqGRN);
+    gqLn("The plot then shows its r and its line of best fit.  You earn", 136, gqBLUE);
+    gqLn("100 points, less 2 points for each 0.01 that your guess is", 149, gqBLUE);
+    gqLn("off, and never fewer than 0: a miss of 0.50 or more earns 0.", 162, gqBLUE);
+  END;
+  IF hgI == 2 THEN
+    gqPage("CorrLab help 2/6: What r says", gqBLUE, gqWHT);
+    gqLn("r is never below " + gqMn + "1 and never above 1.", 30, gqBLK);
+    gqLn("r = 1: every point is on one line that goes uphill.", 48, gqBLUE);
+    gqLn("r = " + gqMn + "1: every point is on one line that goes downhill.", 61, gqBLUE);
+    gqLn("r = 0: the points follow no line at all.", 74, gqBLUE);
+    gqLn("In between, the sign says uphill or downhill, and the size", 92, gqBLK);
+    gqLn("says how close to a line.  This program calls 0.90 and up", 105, gqBLK);
+    gqLn("very close, 0.70 fairly close, 0.40 loose, and 0.20 weak.", 118, gqBLK);
+    gqLn("The line of best fit is the one whose up-and-down misses,", 136, gqMAG);
+    gqLn("squared and added up, come to the least (least squares).", 149, gqMAG);
+    gqLn("r times r is r squared: the proportion of the spread in y that", 162, gqMAG);
+    gqLn("the line accounts for, measured in squares.  With r = 0.8 it", 175, gqMAG);
+    gqLn("is 0.64: 64% is accounted for, and 36% is left.", 188, gqMAG);
+    gqLn("The full name of r: the Pearson correlation coefficient.", 206, gqGRAY);
+  END;
+  IF hgI == 3 THEN
+    gqPage("CorrLab help 3/6: What r does not say", gqBLUE, gqWHT);
+    gqLn("r measures a straight line only.  Points on a curve shaped", 30, gqBLK);
+    gqLn("like a U can have r = 0 and still be closely tied together.", 43, gqBLK);
+    gqLn("One point far from the others can move r a lot, and most of", 61, gqBLK);
+    gqLn("all in a small plot.", 74, gqBLK);
+    gqLn("Correlation is not causation.  Say that towns with more", 92, gqMAG);
+    gqLn("police officers record more crimes.  The officers do not", 105, gqMAG);
+    gqLn("cause the crimes: a bigger town has more of both.", 118, gqMAG);
+    gqLn("The eye can be fooled too.  Cleveland, Diaconis, and McGill", 136, gqBLUE);
+    gqLn("(1982) found that people judge the same points to be more", 149, gqBLUE);
+    gqLn("closely tied when the points are drawn smaller in the", 162, gqBLUE);
+    gqLn("frame.  Tap Zoom on a plot and see for yourself.", 175, gqBLUE);
+  END;
+  IF hgI == 4 THEN
+    gqPage("CorrLab help 4/6: Many plots", gqBLUE, gqWHT);
+    gqLn("At the start, Many draws 100 plots of 30 points each from", 30, gqBLK);
+    gqLn("one population whose r is 0.60, and charts every plot's r.", 43, gqBLK);
+    gqLn("The plots do not agree, because each plot is a sample, and", 61, gqBLK);
+    gqLn("a sample's r is only an estimate of the population's r.", 74, gqBLK);
+    gqLn("Tap Set and try 10 points, then 60.  Small plots give r's", 92, gqGRN);
+    gqLn("that are spread widely, and big plots give r's that are", 105, gqGRN);
+    gqLn("close together.  So an r from 10 cases says little.", 118, gqGRN);
+    gqLn("The magenta lines show where about 95% of the r's should", 136, gqMAG);
+    gqLn("fall.  They come from Fisher's z, which is half of the", 149, gqMAG);
+    gqLn("natural logarithm of (1 + r)/(1 " + gqMn + " r): z is close to normal,", 162, gqMAG);
+    gqLn("and its standard deviation is 1 over the square root of", 175, gqMAG);
+    gqLn("(n " + gqMn + " 3), where n is the number of points in a plot.", 188, gqMAG);
+  END;
+  IF hgI == 5 THEN
+    gqPage("CorrLab help 5/6: The history", gqBLUE, gqWHT);
+    gqLn("Francis Galton's paper " + CHAR(34) + "Co-relations and their Measurement,", 30, gqBLK);
+    gqLn("chiefly from Anthropometric Data" + CHAR(34) + " reached the Royal Society", 43, gqBLK);
+    gqLn("of London on 5 December 1888.  He had measured adult men", 56, gqBLK);
+    gqLn("at his laboratory at South Kensington.  For a man's height", 69, gqBLK);
+    gqLn("and his cubit (the forearm and hand) Galton found r = 0.8.", 82, gqBLK);
+    gqLn("Galton wrote that his results had interest for Bertillon's", 100, gqMAG);
+    gqLn("system, which identified a person by body measurements.", 113, gqMAG);
+    gqLn("A tie like the one he measured is why a person's height", 126, gqMAG);
+    gqLn("can be estimated from the length of a bone.", 139, gqMAG);
+    gqLn("Omar Wagih made the web game Guess the Correlation in", 157, gqBLUE);
+    gqLn("2016 at the European Bioinformatics Institute, to study", 170, gqBLUE);
+    gqLn("how people read plots like these.  This program follows", 183, gqBLUE);
+    gqLn("the idea of his game.", 196, gqBLUE);
+  END;
+  IF hgI == 6 THEN
+    gqPage("CorrLab help 6/6: Settings, Home, and sources", gqBLUE, gqWHT);
+    gqLn("Menu, Settings: plots whose r runs from 0 to 1 only, or", 30, gqBLK);
+    gqLn("from " + gqMn + "1 to 1; from 10 to 100 points in a plot; and a seed.", 43, gqBLK);
+    gqLn("A seed above 0 gives the same plots every time.", 56, gqBLK);
+    gqLn("When the program ends, the list CR_VALS in Home holds:", 74, gqGRN);
+    gqLn("the plots guessed, your points, the sum of your misses,", 87, gqGRN);
+    gqLn("the guesses within 0.05 of r, and those within 0.10.", 100, gqGRN);
+    gqLn("Galton, F. (1888). Proc. Royal Society of London, 45, 135-145.", 118, gqGRAY);
+    gqLn("Cleveland, W. S., Diaconis, P., & McGill, R. (1982). Science,", 131, gqGRAY);
+    gqLn("216(4550), 1138-1141.", 144, gqGRAY);
+    gqLn("Fisher, R. A. (1921). Metron, 1, 3-32.", 157, gqGRAY);
+    gqLn("Wagih, O. (2016). Guess the Correlation (a web game).", 170, gqGRAY);
+    gqLn("A teaching aid; not validated for forensic or legal use.", 188, gqORNG);
+  END;
+  RETURN gqPgEnd(STRING(hgI, 2, 0) + "/6, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+gqHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  gqPage("CorrLab help 1/6: The game", gqBLUE, gqLBLU);
-  gqLn("Each plot shows some points.  Every point stands for one", 30, gqBLK);
-  gqLn("pair of numbers: across is x, and up is y.", 43, gqBLK);
-  gqLn("The correlation, r, is a number that says how closely the", 61, gqBLK);
-  gqLn("points follow a straight line.  Your job is to guess r.", 74, gqBLK);
-  gqLn("Drag the slider, or tap it, to set your guess.  The + and " + gqMn, 92, gqGRN);
-  gqLn("keys move the guess by 0.01, and the left and right arrow", 105, gqGRN);
-  gqLn("keys move it by 0.05.  Then tap OK.", 118, gqGRN);
-  gqLn("The plot then shows its r and its line of best fit.  You earn", 136, gqBLUE);
-  gqLn("100 points, less 2 points for each 0.01 that your guess is", 149, gqBLUE);
-  gqLn("off, and never fewer than 0 points.", 162, gqBLUE);
-  hpK := gqPgEnd("1/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  gqPage("CorrLab help 2/6: What r says", gqBLUE, gqWHT);
-  gqLn("r is never below " + gqMn + "1 and never above 1.", 30, gqBLK);
-  gqLn("r = 1: every point is on one line that goes uphill.", 48, gqBLUE);
-  gqLn("r = " + gqMn + "1: every point is on one line that goes downhill.", 61, gqBLUE);
-  gqLn("r = 0: the points follow no line at all.", 74, gqBLUE);
-  gqLn("In between, the sign says uphill or downhill, and the size", 92, gqBLK);
-  gqLn("says how closely the points keep to the line.", 105, gqBLK);
-  gqLn("r times r, called r squared, is the proportion of the spread in y", 123, gqMAG);
-  gqLn("that the line accounts for.  With r = 0.8, r squared is 0.64:", 136, gqMAG);
-  gqLn("the line accounts for 64% of the spread, and 36% is left.", 149, gqMAG);
-  gqLn("The full name of this r is the Pearson correlation", 167, gqGRAY);
-  gqLn("coefficient.", 180, gqGRAY);
-  hpK := gqPgEnd("2/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  gqPage("CorrLab help 3/6: What r does not say", gqBLUE, gqWHT);
-  gqLn("r measures a straight line only.  Points on a curve shaped", 30, gqBLK);
-  gqLn("like a U can have r = 0 and still be closely tied together.", 43, gqBLK);
-  gqLn("One point far from the others can move r a lot, and most of", 61, gqBLK);
-  gqLn("all in a small plot.", 74, gqBLK);
-  gqLn("Correlation is not causation.  Say that towns with more", 92, gqMAG);
-  gqLn("police officers record more crimes.  The officers do not", 105, gqMAG);
-  gqLn("cause the crimes: a bigger town has more of both.", 118, gqMAG);
-  gqLn("The eye can be fooled too.  Cleveland, Diaconis, and McGill", 136, gqBLUE);
-  gqLn("(1982) found that people judge the same points to be more", 149, gqBLUE);
-  gqLn("closely tied when the points are drawn smaller in the", 162, gqBLUE);
-  gqLn("frame.  Tap Zoom on a plot and see for yourself.", 175, gqBLUE);
-  hpK := gqPgEnd("3/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  gqPage("CorrLab help 4/6: Many plots", gqBLUE, gqWHT);
-  gqLn("At the start, Many draws 100 plots of 30 points each from", 30, gqBLK);
-  gqLn("one population whose r is 0.60, and charts every plot's r.", 43, gqBLK);
-  gqLn("The plots do not agree, because each plot is a sample, and", 61, gqBLK);
-  gqLn("a sample's r is only an estimate of the population's r.", 74, gqBLK);
-  gqLn("Tap Set and try 10 points, then 100.  Small plots give r's", 92, gqGRN);
-  gqLn("that are spread widely, and big plots give r's that are", 105, gqGRN);
-  gqLn("close together.  So an r from 10 cases says little.", 118, gqGRN);
-  gqLn("The magenta lines show where about 95% of the r's should", 136, gqMAG);
-  gqLn("fall.  They come from Fisher's z, which is half of the", 149, gqMAG);
-  gqLn("natural logarithm of (1 + r)/(1 " + gqMn + " r): z is close to normal,", 162, gqMAG);
-  gqLn("and its standard deviation is 1 over the square root of", 175, gqMAG);
-  gqLn("(n " + gqMn + " 3), where n is the number of points in a plot.", 188, gqMAG);
-  hpK := gqPgEnd("4/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  gqPage("CorrLab help 5/6: The history", gqBLUE, gqWHT);
-  gqLn("Francis Galton's paper " + CHAR(34) + "Co-relations and their Measurement,", 30, gqBLK);
-  gqLn("chiefly from Anthropometric Data" + CHAR(34) + " reached the Royal Society", 43, gqBLK);
-  gqLn("of London on 5 December 1888.  He had measured adult men", 56, gqBLK);
-  gqLn("at his laboratory at South Kensington.  For a man's height", 69, gqBLK);
-  gqLn("and his cubit (the forearm and hand) Galton found r = 0.8.", 82, gqBLK);
-  gqLn("Galton wrote that his results had interest for Bertillon's", 100, gqMAG);
-  gqLn("system, which identified a person by body measurements.", 113, gqMAG);
-  gqLn("A tie like the one he measured is why a person's height", 126, gqMAG);
-  gqLn("can be estimated from the length of a bone.", 139, gqMAG);
-  gqLn("Omar Wagih made the web game Guess the Correlation in", 157, gqBLUE);
-  gqLn("2016 at the European Bioinformatics Institute, to study", 170, gqBLUE);
-  gqLn("how people read plots like these.  This program follows", 183, gqBLUE);
-  gqLn("the idea of his game.", 196, gqBLUE);
-  hpK := gqPgEnd("5/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  gqPage("CorrLab help 6/6: Settings, Home, and sources", gqBLUE, gqWHT);
-  gqLn("Menu, Settings: plots whose r runs from 0 to 1 only, or", 30, gqBLK);
-  gqLn("from " + gqMn + "1 to 1; from 10 to 100 points in a plot; and a seed.", 43, gqBLK);
-  gqLn("A seed above 0 gives the same plots every time.", 56, gqBLK);
-  gqLn("When the program ends, the list CR_VALS in Home holds:", 74, gqGRN);
-  gqLn("the plots guessed, your points, the sum of your misses,", 87, gqGRN);
-  gqLn("the guesses within 0.05 of r, and those within 0.10.", 100, gqGRN);
-  gqLn("Galton, F. (1888). Proc. Royal Society of London, 45, 135-145.", 118, gqGRAY);
-  gqLn("Cleveland, W. S., Diaconis, P., & McGill, R. (1982). Science,", 131, gqGRAY);
-  gqLn("216(4550), 1138-1141.", 144, gqGRAY);
-  gqLn("Fisher, R. A. (1921). Metron, 1, 3-32.", 157, gqGRAY);
-  gqLn("Wagih, O. (2016). Guess the Correlation (a web game).", 170, gqGRAY);
-  gqLn("A teaching aid; not validated for forensic or legal use.", 188, gqORNG);
-  hpK := gqPgEnd("6/6, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := gqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -860,9 +913,8 @@ BEGIN
   // a blank page, so that the box of the long job stands alone
   DIMGROB_P(G1, 320, 240, gqWHT);
   BLIT_P(G0, 0, 0, G1);
-  IF gqSeed > 0 THEN
-    IFERR RANDSEED(gqSeed); THEN gqSdOK := 0; END;
-  END;
+  gqSeedIt(500 + gqKn2 MOD 400);
+  gqKn2 := gqKn2 + 1;
   FOR mrI FROM 1 TO gqKP DO
     IF mrI MOD 10 == 1 THEN
       gqBusy("Plot " + gqF(mrI, 0) + " of " + gqF(gqKP, 0) + ".  Esc stops.");
@@ -944,23 +996,29 @@ END;
 // The form of many plots.  Cancel changes nothing.
 gqManySet()
 BEGIN
+  LOCAL msEr, msGo;
   LOCAL msR, msN, msP, msOK;
   msR := gqKR; msN := gqKN; msP := gqKP;
-  msOK := INPUT({{msR,[0]},{msN,[0]},{msP,[0]}}, "Many plots", {"r:", "Points:", "Plots:"},
-    {"The population's r, from " + gqMn + "0.95 to 0.95", "In each plot, from 5 to 100", "From 20 to 200; 100 is usual"});
-  gqAfter();
-  IF msOK == 0 THEN RETURN 0; END;
-  IF msR < -0.95 OR msR > 0.95 OR ABS(100 * msR - ROUND(100 * msR, 0)) > 0.000001 THEN
-    gqMsg("The population's r must be from " + gqMn + "0.95 to 0.95, with at most two decimals, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF msN < 5 OR msN > 100 OR FP(msN) <> 0 THEN
-    gqMsg("The points in each plot must be a whole number from 5 to 100, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF msP < 20 OR msP > 200 OR FP(msP) <> 0 THEN
-    gqMsg("The plots must be a whole number from 20 to 200, so nothing was changed.");
-    RETURN 0;
+  msGo := 0;
+  WHILE msGo == 0 DO
+    msOK := INPUT({{msR,[0]},{msN,[0]},{msP,[0]}}, "Many plots", {"r:", "Points:", "Plots:"},
+      {"The population's r, from " + gqMn + "0.95 to 0.95", "In each plot, from 5 to 100", "20 to 200; times points, to 6,000"});
+    gqAfter();
+    IF msOK == 0 THEN RETURN 0; END;
+    msEr := "";
+    IF DIM(msEr) == 0 AND (msR < -0.95 OR msR > 0.95 OR ABS(100 * msR - ROUND(100 * msR, 0)) > 0.000001) THEN
+      msEr := "The population's r must be from " + gqMn + "0.95 to 0.95, with at most two decimals, so nothing was changed.";
+    END;
+    IF DIM(msEr) == 0 AND (msN < 5 OR msN > 100 OR FP(msN) <> 0) THEN
+      msEr := "The points in each plot must be a whole number from 5 to 100, so nothing was changed.";
+    END;
+    IF DIM(msEr) == 0 AND (msP < 20 OR msP > 200 OR FP(msP) <> 0) THEN
+      msEr := "The plots must be a whole number from 20 to 200, so nothing was changed.";
+    END;
+    IF DIM(msEr) == 0 AND (msN * msP > 6000) THEN
+      msEr := "Points times plots can be at most 6,000, or it takes too long, so nothing was changed.  With 100 points, up to 60 plots.";
+    END;
+    IF DIM(msEr) > 0 THEN gqMsg(msEr); ELSE msGo := 1; END;
   END;
   gqKR := ROUND(msR, 2); gqKN := msN; gqKP := msP;
   RETURN 1;
@@ -970,14 +1028,15 @@ END;
 gqMany()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY;
+  LOCAL mnY, mnNew;
   gqManyRun();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     gqDrain();
-    gqManyDraw();
-    gqNote := "";
+    // beta ver04: a key or a tap without a job draws nothing
+    IF mnNew == 1 THEN gqManyDraw(); gqNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -992,11 +1051,12 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;
       IF mnK == 30 THEN mnAct := 1; END;
     END;
+    IF mnAct == 1 OR mnAct == 2 OR mnAct == 5 THEN mnNew := 1; END;
     IF mnAct == 1 THEN gqManyRun(); END;
     IF mnAct == 2 THEN
       IF gqManySet() == 1 THEN gqManyRun(); END;
     END;
-    IF mnAct == 5 THEN gqHelp(); END;
+    IF mnAct == 5 THEN gqHelp(4); END;
     IF mnAct == 6 THEN mnGo := 0; END;
   END;
   RETURN 0;
@@ -1012,6 +1072,7 @@ END;
 // a new game.
 gqSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seI, seN, seS, seOK, seL;
   seI := 0;
   seL := {"From 0 to 1 (uphill only)", "From " + gqMn + "1 to 1"};
@@ -1019,20 +1080,28 @@ BEGIN
   gqAfter();
   IF seI == 0 THEN RETURN 0; END;
   seN := gqPN; seS := gqSeed;
-  seOK := INPUT({{seN,[0]},{seS,[0]}}, "Settings (a new game)", {"Points:", "Seed:"},
-    {"In each plot, from 10 to 100", "From 0 to 9,999; 0 gives new plots"});
-  gqAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seN < 10 OR seN > 100 OR FP(seN) <> 0 THEN
-    gqMsg("The points in each plot must be a whole number from 10 to 100, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    gqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seN,[0]},{seS,[0]}}, "Settings (a new game)", {"Points:", "Seed:"},
+      {"In each plot, from 10 to 100", "From 0 to 9,999; 0 gives new plots"});
+    gqAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seN < 10 OR seN > 100 OR FP(seN) <> 0) THEN
+      seEr := "The points in each plot must be a whole number from 10 to 100, so nothing was changed.";
+    END;
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN gqMsg(seEr); ELSE seGo := 1; END;
   END;
   gqLo := -100;
   IF seI == 1 THEN gqLo := 0; END;
+  // beta ver04: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND gqSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seI := seI; END;
+  END;
   gqPN := seN; gqSeed := seS;
   gqGame();
   gqNote := "A new game with the new settings.";
@@ -1060,7 +1129,7 @@ BEGIN
   IF muI == 3 THEN gqMany(); END;
   IF muI == 4 THEN gqSet(); END;
   IF muI == 5 THEN gqGame(); gqNote := "A new game: no plots guessed yet."; END;
-  IF muI == 6 THEN gqHelp(); END;
+  IF muI == 6 THEN gqHelp(1); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1100,7 +1169,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, gqWHT);
   RECT_P(G1, 4, 4, 315, 235, gqORNG, gqLORG);
   TEXTOUT_P("CorrLab", G1, 14, 10, 3, gqBLUE, 230);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, gqGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, gqGRAY, 64);
   TEXTOUT_P("Guess the correlation.", G1, 14, 36, 1, gqBLK, 292);
   TEXTOUT_P("Each plot shows some points.  How closely do they follow", G1, 14, 56, 1, gqBLK, 292);
   TEXTOUT_P("a straight line?  The answer is a number called r, from", G1, 14, 69, 1, gqBLK, 292);
@@ -1109,7 +1178,8 @@ BEGIN
   TEXTOUT_P("Menu has your record, many plots at once, the settings,", G1, 14, 122, 1, gqBLUE, 292);
   TEXTOUT_P("and six help pages, one on how the idea began in 1888", G1, 14, 135, 1, gqBLUE, 292);
   TEXTOUT_P("with the measurements of men's bodies.", G1, 14, 148, 1, gqBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, gqFOOT, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic or legal use.", G1, 14, 172, 1, gqRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, gqFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   gqWaitAny();
 END;
@@ -1121,19 +1191,19 @@ END;
 EXPORT CorrLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   gqInit();
   gqWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     gqDrain();
-    gqVals();
-    gqDraw();
-    gqNote := "";                      // a note lasts one frame
+    // beta ver04: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN gqVals(); gqDraw(); gqNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1151,6 +1221,7 @@ BEGIN
       ELSE
         IF mnY >= 74 AND mnY <= 112 AND mnX >= 142 AND gqSt == 1 THEN
           gqSlide(mnX);
+          mnNew := 1;
         ELSE
           gqDrain();
         END;
@@ -1160,12 +1231,14 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
       IF gqSt == 1 THEN
+        IF mnK == 50 OR mnK == 45 OR mnK == 8 OR mnK == 7 THEN mnNew := 1; END;
         IF mnK == 50 THEN gqGs := MIN(100, gqGs + 1); END;   // + = 0.01 up
         IF mnK == 45 THEN gqGs := MAX(gqLo, gqGs - 1); END;  // - = 0.01 down
         IF mnK == 8 THEN gqGs := MIN(100, gqGs + 5); END;    // Right = 0.05 up
         IF mnK == 7 THEN gqGs := MAX(gqLo, gqGs - 5); END;   // Left = 0.05 down
       END;
     END;
+    IF mnAct > 0 THEN mnNew := 1; END;
     IF mnAct == 1 THEN
       IF gqSt == 1 THEN gqOK(); ELSE gqNew(); END;
     END;
@@ -1179,7 +1252,7 @@ BEGIN
     END;
     IF mnAct == 3 THEN gqRecord(); END;
     IF mnAct == 4 THEN gqMany(); END;
-    IF mnAct == 5 THEN gqHelp(); END;
+    IF mnAct == 5 THEN gqHelp(IFTE(gqSt == 2, 2, 1)); END;
     IF mnAct == 6 THEN mnGo := gqMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

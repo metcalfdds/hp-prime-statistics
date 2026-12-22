@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// NETLAB - beta ver03
+// NETLAB - beta ver04
 // How several pieces of evidence bear on one question: small
 //   Bayesian networks, drawn as boxes and arrows, in which a tap says
 //   what is known and every box works out its chances again
@@ -80,6 +80,12 @@
 //   2021", and a library catalogue gives 2021, so every citation of the Handbook and of its chapters says 2021
 //   now (round 44, found while the second volume's text was written).
 //   Two help pages say 2021.  No other line changed but the version on the opening page.
+// beta ver04 (22 Dec 2026): Round 118: THE FOUR-POINT STANDARD.  Steps said that each step multiplies the odds by its LR and
+//   showed percents only, so the multiplication could not be seen; the odds stand beside each percent now.  Typed
+//   numbers, or a tap, with which what is known could not happen were refused without a way out; the sentence now says
+//   to use Forget, and the form comes back with what was typed.  On the page of the tables a tap beside a table no
+//   longer closes the page.  Help opens at the page about the screen in sight, the opening page says what to do first,
+//   and a key without a job draws nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -554,7 +560,7 @@ BEGIN
   IF kwS > 0 THEN
     kwR := nwSums(kwK);
     IF kwR(1) <= 0 THEN
-      nwMsg("With these tables, that cannot happen together with what is already known, because its probability is 0, so nothing was changed.");
+      nwMsg("With these tables, that cannot happen together with what is already known, because its probability is 0, so nothing was changed.  Tap Forget first to say that nothing is known.");
       RETURN 0;
     END;
   END;
@@ -907,10 +913,13 @@ BEGIN
       IF spPo > 0 AND spF <= 0 THEN spT := "makes it impossible"; END;
       IF DIM(spT) > 0 THEN nwCell(spT, 304, spY, nwMAG); END;
     END;
-    RECT_P(G1, 12, spY + 13, 211, spY + 21, nwGRID, nwGRID);
-    spL := ROUND(199 * spP, 0);
+    // beta ver04: the bar is shorter, and the odds stand beside the percent
+    RECT_P(G1, 12, spY + 13, 121, spY + 21, nwGRID, nwGRID);
+    spL := ROUND(109 * spP, 0);
     IF spL >= 1 THEN RECT_P(G1, 12, spY + 13, 12 + spL, spY + 21, spC, spC); END;
-    TEXTOUT_P(nwPct(spP), G1, 218, spY + 12, 1, spC, 80);
+    spT := nwPct(spP);
+    IF spO > 0 THEN spT := spT + ", odds " + nwOddT(spO); END;
+    TEXTOUT_P(spT, G1, 128, spY + 12, 1, spC, 180);
     spPo := spO;
   END;
   IF SIZE(nwOrd) == 0 THEN
@@ -941,32 +950,36 @@ END;
 nwForm(fmB)
 BEGIN
   LOCAL fmA, fmZ, fmOK, fmU, fmR, fmL;
-  LOCAL fmM, fmOa, fmOb;
+  LOCAL fmM, fmOa, fmOb, fmEr, fmGo;
   fmA := nwTa(fmB); fmZ := nwTb(fmB); fmU := nwUp(fmB);
-  IF fmU == 0 THEN
-    fmOK := INPUT({{fmA,[0]}}, "The table of " + nwNm(fmB), {nwSa(fmB) + ":"}, {nwHa(fmB)});
-  ELSE
-    fmOK := INPUT({{fmA,[0]},{fmZ,[0]}}, "The table of " + nwNm(fmB), {"If " + nwSa(fmU) + ":", "If " + nwSb(fmU) + ":"},
-      {nwHa(fmB), nwHb(fmB)});
-  END;
-  nwAfter();
-  IF fmOK <> 1 THEN RETURN 0; END;
-  IF fmA < 0 OR fmA > 1 OR fmZ < 0 OR fmZ > 1 THEN
-    nwMsg("A probability must be from 0 to 1, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF (fmA > 0 AND fmA < 1E-40) OR (fmZ > 0 AND fmZ < 1E-40) THEN
-    nwMsg("A probability above 0 must be at least 1E" + nwMn + "40, because a product of four smaller probabilities could be too small for the calculator, so nothing was changed.");
-    RETURN 0;
-  END;
-  fmOa := nwTa; fmOb := nwTb;
-  fmL := nwTa; fmL(fmB) := fmA; fmM := nwTb; fmM(fmB) := fmZ;
-  nwTa := fmL; nwTb := fmM;
-  fmR := nwSums(nwKn);
-  IF fmR(1) <= 0 THEN
-    nwTa := fmOa; nwTb := fmOb;
-    nwMsg("With these numbers, what is known now could not happen, because its probability would be 0, so nothing was changed.");
-    RETURN 0;
+  fmGo := 0;
+  WHILE fmGo == 0 DO
+    IF fmU == 0 THEN
+      fmOK := INPUT({{fmA,[0]}}, "The table of " + nwNm(fmB), {nwSa(fmB) + ":"}, {nwHa(fmB)});
+    ELSE
+      fmOK := INPUT({{fmA,[0]},{fmZ,[0]}}, "The table of " + nwNm(fmB), {"If " + nwSa(fmU) + ":", "If " + nwSb(fmU) + ":"},
+        {nwHa(fmB), nwHb(fmB)});
+    END;
+    nwAfter();
+    IF fmOK <> 1 THEN RETURN 0; END;
+    fmEr := "";
+    IF fmA < 0 OR fmA > 1 OR fmZ < 0 OR fmZ > 1 THEN
+      fmEr := "A probability must be from 0 to 1, so nothing was changed.";
+    ELSE
+      IF (fmA > 0 AND fmA < 1E-40) OR (fmZ > 0 AND fmZ < 1E-40) THEN
+        fmEr := "A probability above 0 must be at least 1E" + nwMn + "40, because a product of four smaller probabilities could be too small for the calculator, so nothing was changed.";
+      ELSE
+        fmOa := nwTa; fmOb := nwTb;
+        fmL := nwTa; fmL(fmB) := fmA; fmM := nwTb; fmM(fmB) := fmZ;
+        nwTa := fmL; nwTb := fmM;
+        fmR := nwSums(nwKn);
+        IF fmR(1) <= 0 THEN
+          nwTa := fmOa; nwTb := fmOb;
+          fmEr := "With these numbers, what is known now could not happen, because its probability would be 0, so nothing was changed.  Use Forget on the network first, and then type them again.";
+        END;
+      END;
+    END;
+    IF DIM(fmEr) > 0 THEN nwMsg(fmEr); ELSE fmGo := 1; END;
   END;
   nwRow := 0;
   nwPrior(); nwWork();
@@ -1004,14 +1017,15 @@ BEGIN
     END;
     nwLn("Each line adds up to 1: a state's probability and the other's.", 188, nwGRAY);
     nwLn("Tap a table to type its numbers.", 201, nwGRAY);
-    tbK := nwPgEnd("Tap a table to change it, key = back");
+    tbK := nwPgEnd("Tap a table to change it; any key = back");
     tbGo := 0;
     IF tbK == -1 THEN
-      tbH := 0;
+      // beta ver04: any tap keeps the page; a key closes it
+      tbGo := 1; tbH := 0;
       FOR tbB FROM 1 TO nwNb DO
         IF nwTY >= tbT(tbB) - 3 AND nwTY <= tbU(tbB) + 2 THEN tbH := tbB; END;
       END;
-      IF tbH > 0 THEN nwForm(tbH); tbGo := 1; END;
+      IF tbH > 0 THEN nwForm(tbH); END;
     END;
   END;
 END;
@@ -1096,174 +1110,177 @@ BEGIN
   RETURN 0;
 END;
 
-// ---- the help, 10 pages, laid out by make_netlab_ver01.py ----
-nwHelp()
+// Help page hgI; returns the key that ended it.
+nwHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    nwPage("NetLab help 1/10: Boxes and arrows", nwBLUE, nwLBLU);
+    nwLn("A Bayesian network is a picture of a problem in which some", 30, nwBLK);
+    nwLn("things are not known for sure.  Each box stands for one of them,", 43, nwBLK);
+    nwLn("with its two possible states, such as the color of a cab, white or", 56, nwBLK);
+    nwLn("blue.  An arrow from one box to another means that the first one", 69, nwBLK);
+    nwLn("influences the second: the cab's color influences what an", 82, nwBLK);
+    nwLn("eyewitness says.", 95, nwBLK);
+    nwLn("Each box holds a table of probabilities.  A box with no arrow", 113, nwBLUE);
+    nwLn("into it has one probability for each of its states.  A box with an", 126, nwBLUE);
+    nwLn("arrow into it has such a set for each state of the box that the", 139, nwBLUE);
+    nwLn("arrow comes from, which is what " + nwQt + "given" + nwQt + " means on the", 152, nwBLUE);
+    nwLn("Tables page (Handbook of Forensic Statistics, 2021, Chapter 8,", 165, nwBLUE);
+    nwLn("by Dawid and Mortera, pp. 168 and 169).", 178, nwBLUE);
+    nwLn("When something is known, NetLab works out every box again.", 196, nwMAG);
+  END;
+  IF hgI == 2 THEN
+    nwPage("NetLab help 2/10: The hit-and-run cab", nwBLUE, nwWHT);
+    nwLn("At night, a cab was in a hit-and-run accident.  In the city, 62%", 30, nwBLK);
+    nwLn("of the cabs are white and 38% are blue.  An elderly eyewitness", 43, nwBLK);
+    nwLn("says that the cab was blue.  Tested in the same conditions, the", 56, nwBLK);
+    nwLn("witness named a white cab correctly 80% of the time and a blue", 69, nwBLK);
+    nwLn("cab correctly 70% of the time (Handbook, p. 168).", 82, nwBLK);
+    nwLn("A flake of blue paint from the cab was found at the scene.  White", 100, nwBLUE);
+    nwLn("cabs have some blue paint and blue cabs some white paint, so", 113, nwBLUE);
+    nwLn("the flake is blue for 10% of the white cabs and for 90% of the", 126, nwBLUE);
+    nwLn("blue ones (p. 172).", 139, nwBLUE);
+    nwLn("Two fleets own the cabs: the fleet called WHITE has 80% of them", 157, nwMAG);
+    nwLn("and the fleet called BLUE has 20%, and 70% of each fleet's cabs", 170, nwMAG);
+    nwLn("are the fleet's own color (pp. 173 and 174).  So", 183, nwMAG);
+    nwLn("0.8 " + CHAR(215) + " 0.7 + 0.2 " + CHAR(215) + " 0.3 = 0.62 of the cabs are white.", 196, nwMAG);
+  END;
+  IF hgI == 3 THEN
+    nwPage("NetLab help 3/10: How to use NetLab", nwBLUE, nwWHT);
+    nwLn("Tap a state in a box, such as blue, to say that it is known.  The", 30, nwBLK);
+    nwLn("band at the top of the box turns green, and every other box", 43, nwBLK);
+    nwLn("shows its new probabilities.  Tap the same state again to forget", 56, nwBLK);
+    nwLn("it.  Forget, the first soft key, forgets everything.", 69, nwBLK);
+    nwLn("With the keys: Left and Right choose a box, which then has a red", 87, nwBLUE);
+    nwLn("frame.  Up makes its upper state known and Down its lower", 100, nwBLUE);
+    nwLn("state, and the same key again forgets it.", 113, nwBLUE);
+    nwLn("Each bar shows a probability now.  Its short dark line shows the", 131, nwMAG);
+    nwLn("probability before anything was known, so that you can see how", 144, nwMAG);
+    nwLn("far the probability has moved.", 157, nwMAG);
+    nwLn("Under the network, the question (was the cab blue?) gets its", 175, nwGRN);
+    nwLn("probability before and now, its odds now, and the likelihood", 188, nwGRN);
+    nwLn("ratio (LR) of all that is known.  Page 4 explains odds and the LR.", 201, nwGRN);
+  END;
+  IF hgI == 4 THEN
+    nwPage("NetLab help 4/10: Odds and the LR", nwBLUE, nwWHT);
+    nwLn("Odds compare the probabilities of two states: 75% and 25% are", 30, nwBLK);
+    nwLn("odds of 3 to 1.  The likelihood ratio (LR) of a piece of evidence", 43, nwBLK);
+    nwLn("is its probability if the cab was blue divided by its probability if", 56, nwBLK);
+    nwLn("the cab was white; for the witness who says blue, the LR is", 69, nwBLK);
+    nwLn("0.7 / 0.2 = 3.5 (Handbook, p. 171).", 82, nwBLK);
+    nwLn("Bayes' theorem says that the odds after the evidence are the", 100, nwBLUE);
+    nwLn("odds before the evidence times the evidence's LR.  Before the", 113, nwBLUE);
+    nwLn("witness spoke, the odds that the cab was blue were", 126, nwBLUE);
+    nwLn("0.38 / 0.62 = 0.6129 to 1, which NetLab writes as 1 to 1.6316;", 139, nwBLUE);
+    nwLn("times 3.5 they are 2.1452 to 1, a probability of", 152, nwBLUE);
+    nwLn("2.1452 / 3.1452 = 68.2% (Figure 8.3, p. 170).", 165, nwBLUE);
+    nwLn("An LR below 1 makes a state less likely: if the witness says white,", 183, nwMAG);
+    nwLn("the LR for blue is 0.3 / 0.8 = 0.375.", 196, nwMAG);
+  END;
+  IF hgI == 5 THEN
+    nwPage("NetLab help 5/10: Two pieces, and a chain", nwBLUE, nwWHT);
+    nwLn("Given the cab's color, what the witness says and the color of the", 30, nwBLK);
+    nwLn("flake do not depend on each other, and so no arrow joins their", 43, nwBLK);
+    nwLn("boxes (p. 172).  So their LRs multiply: 3.5 " + CHAR(215) + " 9 = 31.5, and the", 56, nwBLK);
+    nwLn("probability that the cab was blue rises to 95.08%, as in the", 69, nwBLK);
+    nwLn("Handbook's Figures 8.6 and 8.8 (pp. 173 and 175).", 82, nwBLK);
+    nwLn("The fleet comes before the cab's color in a chain, and the", 100, nwBLUE);
+    nwLn("witness and the flake depend on the fleet only through the color.", 113, nwBLUE);
+    nwLn("With both pieces of evidence known, the fleet WHITE has a", 126, nwBLUE);
+    nwLn("probability of 64.50% (Figure 8.8, p. 175; the text on p. 174", 139, nwBLUE);
+    nwLn("rounds that probability to 65%).", 152, nwBLUE);
+    nwLn("Steps shows the question's probability after each piece, in the", 170, nwMAG);
+    nwLn("order in which you made them known, with each piece's LR; in", 183, nwMAG);
+    nwLn("this network a piece has the same LR in any order.", 196, nwMAG);
+  END;
+  IF hgI == 6 THEN
+    nwPage("NetLab help 6/10: The probability before", nwBLUE, nwWHT);
+    nwLn("The LR of the witness, 3.5, is made only of the witness's own", 30, nwBLK);
+    nwLn("probabilities, which are the same in every city, while the", 43, nwBLK);
+    nwLn("probability after the evidence depends on the probability before", 56, nwBLK);
+    nwLn("the evidence as well (Handbook, p. 171).  Set the fleet WHITE to", 69, nwBLK);
+    nwLn("0.5 with Tables: each color then has a probability of 0.5, as in", 82, nwBLK);
+    nwLn("the Handbook's Table 8.3, and the witness's blue gives 77.8%", 95, nwBLK);
+    nwLn("(the Handbook's 0.78) instead of 68.2%.", 108, nwBLK);
+    nwLn("A network of two boxes, such as the cab and the witness, is", 126, nwBLUE);
+    nwLn("Bayes' theorem itself (Lucy, 2005, section 17.1).  A network is", 139, nwBLUE);
+    nwLn("most useful when there are more boxes, because it keeps track", 152, nwBLUE);
+    nwLn("of how each piece of evidence bears on each of them.", 165, nwBLUE);
+  END;
+  IF hgI == 7 THEN
+    nwPage("NetLab help 7/10: A reported DNA match", nwBLUE, nwWHT);
+    nwLn("A laboratory reports that the DNA profile of a stain from a crime", 30, nwBLK);
+    nwLn("scene matches the suspect's profile.  If the suspect is not the", 43, nwBLK);
+    nwLn("stain's source, two things can still give that report: someone", 56, nwBLK);
+    nwLn("else with the same profile, which happens with the random", 69, nwBLK);
+    nwLn("match probability (RMP), or a mistake in the laboratory, which", 82, nwBLK);
+    nwLn("happens with the false positive probability (FPP); Aitken and", 95, nwBLK);
+    nwLn("Taroni (2004, pp. 424 to 426) explain both.", 108, nwBLK);
+    nwLn("The network is a chain: the stain's source, then whether the", 126, nwBLUE);
+    nwLn("profiles match, then the report (their Figure 14.6, p. 443).  The", 139, nwBLUE);
+    nwLn("LR of a reported match is 1 / [RMP + FPP " + CHAR(215) + " (1 " + nwMn + " RMP)] (p. 426).", 152, nwBLUE);
+    nwLn("Once the profiles are known, the report adds nothing more,", 170, nwMAG);
+    nwLn("because the profiles stand between the report and the source:", 183, nwMAG);
+    nwLn("tap Profiles match, then Match reported, and look at Steps.", 196, nwMAG);
+  END;
+  IF hgI == 8 THEN
+    nwPage("NetLab help 8/10: Table 13.8", nwBLUE, nwWHT);
+    nwLn("Aitken and Taroni's Table 13.8 (p. 426), taken from Thompson,", 30, nwBLK);
+    nwLn("Taroni and Aitken (2003), gives the odds after a reported match", 43, nwBLK);
+    nwLn("for two odds before, two RMPs and two FPPs.  With odds before", 56, nwBLK);
+    nwLn("of 2 to 1 and an RMP of 1 in 1,000,000,000, the odds after are", 69, nwBLK);
+    nwLn("2,000,000,000 to 1 if the laboratory makes no mistakes, but", 82, nwBLK);
+    nwLn("only about 20,000 to 1 with an FPP of 1 in 10,000.", 95, nwBLK);
+    nwLn("So a tiny RMP does not help when mistakes in the laboratory are", 113, nwBLUE);
+    nwLn("more common, because the LR can never be larger than 1 / FPP.", 126, nwBLUE);
+    nwLn("Menu has the table's eight rows: each row sets the DNA", 144, nwMAG);
+    nwLn("network's tables and says that a match was reported, and the", 157, nwMAG);
+    nwLn("page shows the odds that the book prints beside NetLab's own.", 170, nwMAG);
+  END;
+  IF hgI == 9 THEN
+    nwPage("NetLab help 9/10: Every number, and pages", nwBLUE, nwWHT);
+    nwLn("NetLab works the probabilities out by adding up rows.  Each", 30, nwBLK);
+    nwLn("row is one combination of states, one state for each box, and its", 43, nwBLK);
+    nwLn("probability is the product of one number from each box's table", 56, nwBLK);
+    nwLn("(the chain rule; Aitken and Taroni, p. 434).  The rows that", 69, nwBLK);
+    nwLn("disagree with what is known drop out, and each state's", 82, nwBLK);
+    nwLn("probability is the sum of its rows divided by the sum of all the", 95, nwBLK);
+    nwLn("rows that are left.", 108, nwBLK);
+    nwLn("Steps: the question's probability after each piece of evidence.", 126, nwBLUE);
+    nwLn("Tables: the table of probabilities of each box; tap a table to type", 139, nwBLUE);
+    nwLn("its numbers.  Every: each row and each sum.  Menu: the other", 152, nwBLUE);
+    nwLn("network, a row of Table 13.8, help, and Quit.", 165, nwBLUE);
+    nwLn("NW_VALS keeps the numbers on the screen in Home when", 183, nwGRAY);
+    nwLn("NetLab ends.", 196, nwGRAY);
+  END;
+  IF hgI == 10 THEN
+    nwPage("NetLab help 10/10: Limits and sources", nwBLUE, nwWHT);
+    nwLn("Dawid, A. P., and Mortera, J. Bayesian networks in forensic", 30, nwBLK);
+    nwLn("science.  Handbook of Forensic Statistics (2021), Chapter 8,", 43, nwBLK);
+    nwLn("pp. 165 to 197.", 56, nwBLK);
+    nwLn("Aitken, C. G. G., and Taroni, F. Statistics and the Evaluation of", 74, nwBLK);
+    nwLn("Evidence for Forensic Scientists, 2nd edition, 2004:", 87, nwBLK);
+    nwLn("section 13.11 and Chapter 14.", 100, nwBLK);
+    nwLn("Thompson, W. C., Taroni, F., and Aitken, C. G. G. How the", 118, nwBLK);
+    nwLn("probability of a false positive affects the value of DNA evidence.", 131, nwBLK);
+    nwLn("Journal of Forensic Sciences 48, 2003, pp. 47 to 54.", 144, nwBLK);
+    nwLn("Lucy, D. Introduction to Statistics for Forensic Scientists, 2005,", 162, nwBLK);
+    nwLn("section 17.1.", 175, nwBLK);
+    nwLn("Each box has two states, and real cases have more.  Not", 193, nwRED);
+    nwLn("validated for forensic, clinical or legal use.", 206, nwRED);
+  END;
+  RETURN nwPgEnd(STRING(hgI, 2, 0) + "/10, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+nwHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  nwPage("NetLab help 1/10: Boxes and arrows", nwBLUE, nwLBLU);
-  nwLn("A Bayesian network is a picture of a problem in which some", 30, nwBLK);
-  nwLn("things are not known for sure.  Each box stands for one of them,", 43, nwBLK);
-  nwLn("with its two possible states, such as the color of a cab, white or", 56, nwBLK);
-  nwLn("blue.  An arrow from one box to another means that the first one", 69, nwBLK);
-  nwLn("influences the second: the cab's color influences what an", 82, nwBLK);
-  nwLn("eyewitness says.", 95, nwBLK);
-  nwLn("Each box holds a table of probabilities.  A box with no arrow", 113, nwBLUE);
-  nwLn("into it has one probability for each of its states.  A box with an", 126, nwBLUE);
-  nwLn("arrow into it has such a set for each state of the box that the", 139, nwBLUE);
-  nwLn("arrow comes from, which is what " + nwQt + "given" + nwQt + " means on the", 152, nwBLUE);
-  nwLn("Tables page (Handbook of Forensic Statistics, 2021, Chapter 8,", 165, nwBLUE);
-  nwLn("by Dawid and Mortera, pp. 168 and 169).", 178, nwBLUE);
-  nwLn("When something is known, NetLab works out every box again.", 196, nwMAG);
-  hpK := nwPgEnd("1/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  nwPage("NetLab help 2/10: The hit-and-run cab", nwBLUE, nwWHT);
-  nwLn("At night, a cab was in a hit-and-run accident.  In the city, 62%", 30, nwBLK);
-  nwLn("of the cabs are white and 38% are blue.  An elderly eyewitness", 43, nwBLK);
-  nwLn("says that the cab was blue.  Tested in the same conditions, the", 56, nwBLK);
-  nwLn("witness named a white cab correctly 80% of the time and a blue", 69, nwBLK);
-  nwLn("cab correctly 70% of the time (Handbook, p. 168).", 82, nwBLK);
-  nwLn("A flake of blue paint from the cab was found at the scene.  White", 100, nwBLUE);
-  nwLn("cabs have some blue paint and blue cabs some white paint, so", 113, nwBLUE);
-  nwLn("the flake is blue for 10% of the white cabs and for 90% of the", 126, nwBLUE);
-  nwLn("blue ones (p. 172).", 139, nwBLUE);
-  nwLn("Two fleets own the cabs: the fleet called WHITE has 80% of them", 157, nwMAG);
-  nwLn("and the fleet called BLUE has 20%, and 70% of each fleet's cabs", 170, nwMAG);
-  nwLn("are the fleet's own color (pp. 173 and 174).  So", 183, nwMAG);
-  nwLn("0.8 " + CHAR(215) + " 0.7 + 0.2 " + CHAR(215) + " 0.3 = 0.62 of the cabs are white.", 196, nwMAG);
-  hpK := nwPgEnd("2/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  nwPage("NetLab help 3/10: How to use NetLab", nwBLUE, nwWHT);
-  nwLn("Tap a state in a box, such as blue, to say that it is known.  The", 30, nwBLK);
-  nwLn("band at the top of the box turns green, and every other box", 43, nwBLK);
-  nwLn("shows its new probabilities.  Tap the same state again to forget", 56, nwBLK);
-  nwLn("it.  Forget, the first soft key, forgets everything.", 69, nwBLK);
-  nwLn("With the keys: Left and Right choose a box, which then has a red", 87, nwBLUE);
-  nwLn("frame.  Up makes its upper state known and Down its lower", 100, nwBLUE);
-  nwLn("state, and the same key again forgets it.", 113, nwBLUE);
-  nwLn("Each bar shows a probability now.  Its short dark line shows the", 131, nwMAG);
-  nwLn("probability before anything was known, so that you can see how", 144, nwMAG);
-  nwLn("far the probability has moved.", 157, nwMAG);
-  nwLn("Under the network, the question (was the cab blue?) gets its", 175, nwGRN);
-  nwLn("probability before and now, its odds now, and the likelihood", 188, nwGRN);
-  nwLn("ratio (LR) of all that is known.  Page 4 explains odds and the LR.", 201, nwGRN);
-  hpK := nwPgEnd("3/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  nwPage("NetLab help 4/10: Odds and the LR", nwBLUE, nwWHT);
-  nwLn("Odds compare the probabilities of two states: 75% and 25% are", 30, nwBLK);
-  nwLn("odds of 3 to 1.  The likelihood ratio (LR) of a piece of evidence", 43, nwBLK);
-  nwLn("is its probability if the cab was blue divided by its probability if", 56, nwBLK);
-  nwLn("the cab was white; for the witness who says blue, the LR is", 69, nwBLK);
-  nwLn("0.7 / 0.2 = 3.5 (Handbook, p. 171).", 82, nwBLK);
-  nwLn("Bayes' theorem says that the odds after the evidence are the", 100, nwBLUE);
-  nwLn("odds before the evidence times the evidence's LR.  Before the", 113, nwBLUE);
-  nwLn("witness spoke, the odds that the cab was blue were", 126, nwBLUE);
-  nwLn("0.38 / 0.62 = 0.6129 to 1, which NetLab writes as 1 to 1.6316;", 139, nwBLUE);
-  nwLn("times 3.5 they are 2.1452 to 1, a probability of", 152, nwBLUE);
-  nwLn("2.1452 / 3.1452 = 68.2% (Figure 8.3, p. 170).", 165, nwBLUE);
-  nwLn("An LR below 1 makes a state less likely: if the witness says white,", 183, nwMAG);
-  nwLn("the LR for blue is 0.3 / 0.8 = 0.375.", 196, nwMAG);
-  hpK := nwPgEnd("4/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  nwPage("NetLab help 5/10: Two pieces, and a chain", nwBLUE, nwWHT);
-  nwLn("Given the cab's color, what the witness says and the color of the", 30, nwBLK);
-  nwLn("flake do not depend on each other, and so no arrow joins their", 43, nwBLK);
-  nwLn("boxes (p. 172).  So their LRs multiply: 3.5 " + CHAR(215) + " 9 = 31.5, and the", 56, nwBLK);
-  nwLn("probability that the cab was blue rises to 95.08%, as in the", 69, nwBLK);
-  nwLn("Handbook's Figures 8.6 and 8.8 (pp. 173 and 175).", 82, nwBLK);
-  nwLn("The fleet comes before the cab's color in a chain, and the", 100, nwBLUE);
-  nwLn("witness and the flake depend on the fleet only through the color.", 113, nwBLUE);
-  nwLn("With both pieces of evidence known, the fleet WHITE has a", 126, nwBLUE);
-  nwLn("probability of 64.50% (Figure 8.8, p. 175; the text on p. 174", 139, nwBLUE);
-  nwLn("rounds that probability to 65%).", 152, nwBLUE);
-  nwLn("Steps shows the question's probability after each piece, in the", 170, nwMAG);
-  nwLn("order in which you made them known, with each piece's LR; in", 183, nwMAG);
-  nwLn("this network a piece has the same LR in any order.", 196, nwMAG);
-  hpK := nwPgEnd("5/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  nwPage("NetLab help 6/10: The probability before", nwBLUE, nwWHT);
-  nwLn("The LR of the witness, 3.5, is made only of the witness's own", 30, nwBLK);
-  nwLn("probabilities, which are the same in every city, while the", 43, nwBLK);
-  nwLn("probability after the evidence depends on the probability before", 56, nwBLK);
-  nwLn("the evidence as well (Handbook, p. 171).  Set the fleet WHITE to", 69, nwBLK);
-  nwLn("0.5 with Tables: each color then has a probability of 0.5, as in", 82, nwBLK);
-  nwLn("the Handbook's Table 8.3, and the witness's blue gives 77.8%", 95, nwBLK);
-  nwLn("(the Handbook's 0.78) instead of 68.2%.", 108, nwBLK);
-  nwLn("A network of two boxes, such as the cab and the witness, is", 126, nwBLUE);
-  nwLn("Bayes' theorem itself (Lucy, 2005, section 17.1).  A network is", 139, nwBLUE);
-  nwLn("most useful when there are more boxes, because it keeps track", 152, nwBLUE);
-  nwLn("of how each piece of evidence bears on each of them.", 165, nwBLUE);
-  hpK := nwPgEnd("6/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 7 ----
-  nwPage("NetLab help 7/10: A reported DNA match", nwBLUE, nwWHT);
-  nwLn("A laboratory reports that the DNA profile of a stain from a crime", 30, nwBLK);
-  nwLn("scene matches the suspect's profile.  If the suspect is not the", 43, nwBLK);
-  nwLn("stain's source, two things can still give that report: someone", 56, nwBLK);
-  nwLn("else with the same profile, which happens with the random", 69, nwBLK);
-  nwLn("match probability (RMP), or a mistake in the laboratory, which", 82, nwBLK);
-  nwLn("happens with the false positive probability (FPP); Aitken and", 95, nwBLK);
-  nwLn("Taroni (2004, pp. 424 to 426) explain both.", 108, nwBLK);
-  nwLn("The network is a chain: the stain's source, then whether the", 126, nwBLUE);
-  nwLn("profiles match, then the report (their Figure 14.6, p. 443).  The", 139, nwBLUE);
-  nwLn("LR of a reported match is 1 / [RMP + FPP " + CHAR(215) + " (1 " + nwMn + " RMP)] (p. 426).", 152, nwBLUE);
-  nwLn("Once the profiles are known, the report adds nothing more,", 170, nwMAG);
-  nwLn("because the profiles stand between the report and the source:", 183, nwMAG);
-  nwLn("tap Profiles match, then Match reported, and look at Steps.", 196, nwMAG);
-  hpK := nwPgEnd("7/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 8 ----
-  nwPage("NetLab help 8/10: Table 13.8", nwBLUE, nwWHT);
-  nwLn("Aitken and Taroni's Table 13.8 (p. 426), taken from Thompson,", 30, nwBLK);
-  nwLn("Taroni and Aitken (2003), gives the odds after a reported match", 43, nwBLK);
-  nwLn("for two odds before, two RMPs and two FPPs.  With odds before", 56, nwBLK);
-  nwLn("of 2 to 1 and an RMP of 1 in 1,000,000,000, the odds after are", 69, nwBLK);
-  nwLn("2,000,000,000 to 1 if the laboratory makes no mistakes, but", 82, nwBLK);
-  nwLn("only about 20,000 to 1 with an FPP of 1 in 10,000.", 95, nwBLK);
-  nwLn("So a tiny RMP does not help when mistakes in the laboratory are", 113, nwBLUE);
-  nwLn("more common, because the LR can never be larger than 1 / FPP.", 126, nwBLUE);
-  nwLn("Menu has the table's eight rows: each row sets the DNA", 144, nwMAG);
-  nwLn("network's tables and says that a match was reported, and the", 157, nwMAG);
-  nwLn("page shows the odds that the book prints beside NetLab's own.", 170, nwMAG);
-  hpK := nwPgEnd("8/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 9 ----
-  nwPage("NetLab help 9/10: Every number, and pages", nwBLUE, nwWHT);
-  nwLn("NetLab works the probabilities out by adding up rows.  Each", 30, nwBLK);
-  nwLn("row is one combination of states, one state for each box, and its", 43, nwBLK);
-  nwLn("probability is the product of one number from each box's table", 56, nwBLK);
-  nwLn("(the chain rule; Aitken and Taroni, p. 434).  The rows that", 69, nwBLK);
-  nwLn("disagree with what is known drop out, and each state's", 82, nwBLK);
-  nwLn("probability is the sum of its rows divided by the sum of all the", 95, nwBLK);
-  nwLn("rows that are left.", 108, nwBLK);
-  nwLn("Steps: the question's probability after each piece of evidence.", 126, nwBLUE);
-  nwLn("Tables: the table of probabilities of each box; tap a table to type", 139, nwBLUE);
-  nwLn("its numbers.  Every: each row and each sum.  Menu: the other", 152, nwBLUE);
-  nwLn("network, a row of Table 13.8, help, and Quit.", 165, nwBLUE);
-  nwLn("NW_VALS keeps the numbers on the screen in Home when", 183, nwGRAY);
-  nwLn("NetLab ends.", 196, nwGRAY);
-  hpK := nwPgEnd("9/10, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 10 ----
-  nwPage("NetLab help 10/10: Sources", nwBLUE, nwWHT);
-  nwLn("Dawid, A. P., and Mortera, J. Bayesian networks in forensic", 30, nwBLK);
-  nwLn("science.  Handbook of Forensic Statistics (2021), Chapter 8,", 43, nwBLK);
-  nwLn("pp. 165 to 197.", 56, nwBLK);
-  nwLn("Aitken, C. G. G., and Taroni, F. Statistics and the Evaluation of", 74, nwBLK);
-  nwLn("Evidence for Forensic Scientists, 2nd edition, 2004:", 87, nwBLK);
-  nwLn("section 13.11 and Chapter 14.", 100, nwBLK);
-  nwLn("Thompson, W. C., Taroni, F., and Aitken, C. G. G. How the", 118, nwBLK);
-  nwLn("probability of a false positive affects the value of DNA evidence.", 131, nwBLK);
-  nwLn("Journal of Forensic Sciences 48, 2003, pp. 47 to 54.", 144, nwBLK);
-  nwLn("Lucy, D. Introduction to Statistics for Forensic Scientists, 2005,", 162, nwBLK);
-  nwLn("section 17.1.", 175, nwBLK);
-  nwLn("A teaching aid, not validated for forensic or legal use.", 193, nwRED);
-  nwPgEnd("10/10, tap or key = back to the network");
+  WHILE hpP >= 1 AND hpP <= 10 DO
+    hpK := nwHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -1319,7 +1336,7 @@ BEGIN
     nwForget();
     nwNote := "Nothing is known now, so every box shows its probabilities"; nwNot2 := "before any evidence.";
   END;
-  IF muI == 7 THEN nwHelp(); END;
+  IF muI == 7 THEN nwHelp(1); END;
   IF muI == 8 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -1364,19 +1381,19 @@ BEGIN
   DIMGROB_P(G1, 320, 240, nwWHT);
   RECT_P(G1, 4, 4, 315, 235, nwORNG, #FFF0DCh);
   TEXTOUT_P("NetLab", G1, 14, 10, 3, nwBLUE, 292);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, nwGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, nwGRAY, 64);
   TEXTOUT_P("How several pieces of evidence bear on one question", G1, 14, 36, 1, nwBLK, 292);
   TEXTOUT_P("A Bayesian network draws a box for each thing that is not", G1, 14, 56, 1, nwBLK, 292);
   TEXTOUT_P("known for sure, and an arrow where one thing influences", G1, 14, 69, 1, nwBLK, 292);
-  TEXTOUT_P("another.  Tap what is known, and every box works out its", G1, 14, 82, 1, nwBLK, 292);
-  TEXTOUT_P("probabilities again.", G1, 14, 95, 1, nwBLK, 292);
+  TEXTOUT_P("another.  Say what is known, and every box is worked out again.", G1, 14, 82, 1, nwBLK, 292);
+  TEXTOUT_P("What to do: under Eye witness says, tap blue.", G1, 14, 95, 1, nwBLUE, 292);
   TEXTOUT_P("Two networks: a hit-and-run cab with an eyewitness and a", G1, 14, 115, 1, nwGRN, 292);
   TEXTOUT_P("flake of paint, and a reported DNA match that a mistake in", G1, 14, 128, 1, nwGRN, 292);
   TEXTOUT_P("the laboratory could explain.", G1, 14, 141, 1, nwGRN, 292);
   TEXTOUT_P("Menu has the other network, the tables, every number, and", G1, 14, 161, 1, nwMAG, 292);
   TEXTOUT_P("ten help pages.", G1, 14, 174, 1, nwMAG, 292);
   TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, nwRED, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, nwFOOT, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 212, 2, nwFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   nwWaitAny();
 END;
@@ -1388,19 +1405,19 @@ END;
 EXPORT NetLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS, mnB, mnN;
+  LOCAL mnY, mnS, mnB, mnN, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   nwInit();
   nwWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     nwDrain();
-    nwVals();
-    nwDraw();
-    nwNote := ""; nwNot2 := "";        // a note lasts one frame
+    // beta ver04: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN nwVals(); nwDraw(); nwNote := ""; nwNot2 := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1415,12 +1432,13 @@ BEGIN
         // the soft-key strip: six 53-px slots, left to right
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
-        nwTap(mnX, mnY);
+        nwTap(mnX, mnY); mnNew := 1;
       END;
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 OR mnK == 8 OR mnK == 2 OR mnK == 12 THEN mnNew := 1; END;
       IF mnK == 7 THEN                                     // Left: the box before
         nwSel := nwSel - 1;
         IF nwSel < 1 THEN nwSel := nwNb; END;
@@ -1433,6 +1451,7 @@ BEGIN
       IF mnK == 12 THEN nwToggle(nwSel, 2); END;           // Down: the lower state
     END;
     IF mnAct > 0 THEN
+      mnNew := 1;
       IF mnAct == 1 THEN
         nwForget();
         nwNote := "Nothing is known now, so every box shows its probabilities"; nwNot2 := "before any evidence.";
@@ -1440,7 +1459,9 @@ BEGIN
       IF mnAct == 2 THEN nwSteps(); END;
       IF mnAct == 3 THEN nwTables(); END;
       IF mnAct == 4 THEN nwEvery(); END;
-      IF mnAct == 5 THEN nwHelp(); END;
+      // beta ver04: the DNA match, odds and the LR once something is
+      // known, or the first page
+      IF mnAct == 5 THEN nwHelp(IFTE(SIZE(nwOrd) > 0, 4, IFTE(nwNt == 2, 7, 1))); END;
       IF mnAct == 6 THEN mnGo := nwMenu(); END;
     END;
   END;
