@@ -25,6 +25,8 @@ for a in range(4):
 t.ok('1 guide: each of 24 ends reached by taps and by keys is the test of Glantz\'s table', not bad, bad[:3] or '48 paths', 48)
 p = M.run([P(1), UP, UP, LF, LF, DN, DN, DN, RT, RT, DN, ENT, UP, UP, UP, RT, RT, DN, DN, DN, DN, ENT, ENT])
 t.ok('1 guide: arrows past every edge stay on the last box', clean(p) and det(p.scr, 3, 5), p.scr[:2], 14)
+for d, w in ((0, 'Signed ranks?  Check symmetry first.'), (3, 'Signed ranks?  Check symmetry of the diffs.')):
+    p = M.run([P(1), TAP(*NODE0[0]), TAP(*NODE1[d]), TAP(160, 175)]); t.ok('3 guide: %s sends nobody to signed ranks for skew alone (beta ver06; found by ChatGPT)' % W[0][d], clean(p) and any(w in x for x in p.scr) and not any('kewed' in x for x in p.scr), p.scr[-6:])
 p = M.run([P(1), TAP(*NODE0[1]), TAP(*NODE1[1]), TAP(*NODE1[3]), TAP(160, 175)]); t.ok('2 guide: a second design tapped on the lit path replaces the first', det(p.scr, 1, 3), p.scr[:2])
 p = M.run([P(1), TAP(*NODE0[1]), TAP(*NODE1[1]), RT]); t.ok('2 guide: an arrow on the lit path moves the answer with it', any("Cochran" in x for x in p.scr) and not any('Fisher' in x for x in p.scr) and "Cochran's Q-test" == p.G['TC_TEST'], p.G['TC_TEST'])
 p = M.run([P(1), TAP(*NODE0[2]), TAP(*NODE1[0]), ESC, ESC, ESC, P(0)]); t.ok('1 guide: Esc goes up one level each time, then to the menu, then out', p.menusq and len(p.menusq) == 2 and not p.err, len(p.menusq))

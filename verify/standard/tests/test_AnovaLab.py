@@ -222,4 +222,5 @@ p = M.run([OK, P(2)]); c = {(i, j): p.G['AVTCM'][(i) * p.G['AVTNB'] + j] for i i
 p = M.run([OK, P(5), P(4)]); s = [math.sqrt(v) for v in p.G['AVRV']]; t.ok('2 help 2: s from 1.7 to 6.2 and Levene\'s test flags it (R p 0.0042)', round(min(s), 1) == 1.7 and round(max(s), 1) == 6.2 and abs(p.G['AVLVP'] - .004223) < 5e-6, (min(s), max(s), p.G['AVLVP']))
 p = M.run([OK, P(3)]); t.ok('2 help 7: the judges\' p is 0.048 with the blocks ignored', round(p.G['AVBOP'], 3) == .048 and p.G['AVBP'][0] < 1e-6, (p.G['AVBOP'], p.G['AVBP']))
 p = M.run([OK, P(8)] + [RT] * 6); t.ok('3 help 7 says that no correction for sphericity is made', line(p, 'sphericity: no correction is made'))
+p = M.run([OK, P(5), P(4)]); t.ok('2 the insect sprays name Biometrika volume 32, page 243 (beta ver05; R\'s help page says 29; found by ChatGPT)', line(p, 'Beall 1942 Biometrika 32:243') and not line(p, 'Biometrika 29'), p.scr[:4])
 t.end()

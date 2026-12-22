@@ -1,8 +1,10 @@
-# TDist3D beta ver03 — User's Guide
+# TDist3D beta ver04 — User's Guide
 
 Student's t distribution as one surface on the HP Prime, turned with a finger: every t curve at once, from the heavy tails of one degree of freedom to the normal curve. It is the calculator's version of the Maple surface drawn for *Statisticles*, Figure 9.3. Pure PPL: the work per frame is drawing, not computing, so no MicroPython is needed.
 
 **Status:** written for the 2026-09-09 firmware (2.4.2). Run in the PC harness (`verify_TDist3D_beta1.py`, 85 checks, all passed; the monkey test, 1,000 runs of random keys, taps, drags, menu picks, and typed values) and on the HP Prime Virtual Calculator (Check: "No errors in the program"; the surface, the drag, both views, the form, the help pages, and the timing readout were all seen). **Not yet run on a G1 or a G2.** The first things to look at on the hardware are listed at the end.
+
+beta ver04 (22 Dec 2026): the message for a number of degrees of freedom above 1,000 says that the curve looks like the normal curve. No number changed.
 
 beta ver03 (22 Dec 2026): a sentence under each view, numbers on the axes and on a white ground, a page of words and a page of limits and sources in the help, a Curves view that answers faster. Its 76 checks (`verify/standard/tests/test_TDist3D.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `docs/changes/TDist3D_beta_ver03_CHANGES.md` has the details.
 

@@ -6,6 +6,8 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 
 ## `verify/round124/calculator_check.md` (7 programs)
 
+The four other programs in that file (FishLab, TDist3D, AnovaLab, StatDist) stand further down, where their older steps are.
+
 | Program file | Version | The version before on the Virtual Calculator |
 |---|---|---|
 | `programs/DNAMixLR_beta_ver08.txt` | beta ver08 | beta ver07: 5 of 7 steps as listed, 22 Dec 2026 |
@@ -29,7 +31,7 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
-| `programs/AnovaLab_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
+| `programs/AnovaLab_beta_ver05.txt` | beta ver05 (one more step in `../round124/`) | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
 | `programs/BenfordLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
 | `programs/BurrLab_beta_ver05.txt` | beta ver05 | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/DataLoad_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
@@ -45,7 +47,7 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 | `programs/RegressLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
 | `programs/ResampLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `extras/games/Roulette_beta_ver03.txt` | beta ver03 | beta ver02: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/StatDist_beta_ver03.txt` | beta ver03 | beta ver02: 4 of 6 steps as expected, 22 Dec 2026 |
+| `programs/StatDist_beta_ver04.txt` | beta ver04 (one more step in `../round124/`) | beta ver02: 4 of 6 steps as expected, 22 Dec 2026 |
 | `programs/StudRange_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
 | `programs/TankLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/TTestLabG_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
@@ -79,7 +81,7 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 | `programs/DrugSampLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/RiskLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/SurvLab_beta_ver03.txt` | beta ver03 | none |
-| `programs/TDist3D_beta_ver03.txt` | beta ver03 | none |
+| `programs/TDist3D_beta_ver04.txt` | beta ver04 (one more step in `../round124/`) | none |
 
 ## `verify/round112/calculator_check.md` (3 programs)
 
@@ -139,7 +141,7 @@ All 91 current versions pass the four-point standard in simulation. Rogers-HP is
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
 | `programs/CorrLab_beta_ver04.txt` | beta ver04 | none |
-| `programs/FishLab_beta_ver05.txt` | beta ver05 | none |
+| `programs/FishLab_beta_ver06.txt` | beta ver06 (one more step in `../round124/`) | none |
 | `extras/showcase/MandelLab_beta_ver02.txt` | beta ver02 | none |
 | `programs/NetLab_beta_ver04.txt` | beta ver04 | none |
 

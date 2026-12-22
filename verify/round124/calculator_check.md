@@ -1,6 +1,6 @@
-# For the Virtual Calculator: the seven programs of round 124
+# For the Virtual Calculator: the eleven programs of round 124
 
-For each: put the `.txt` into the calculator, press Check ("No errors in the program" expected), open it from a freshly started calculator, and follow its steps. Look for text that is cut off or on top of other text, and note any difference from what the step says. The older steps for these programs were followed on 22 December 2026 and need not be repeated.
+For each: put the `.txt` into the calculator, press Check ("No errors in the program" expected), open it from a freshly started calculator, and follow its steps. Look for text that is cut off or on top of other text, and note any difference from what the step says. The older steps for the first seven were followed on 22 December 2026 and need not be repeated. For FishLab, TDist3D, AnovaLab and StatDist the older steps still have to be followed too (`../round123/all_versions_to_check.md` says where they are).
 
 ## DNAMixLR_beta_ver08
 
@@ -63,7 +63,32 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 1. Quiz, case 1 (sentence lengths of three judges): answer Kruskal-Wallis. The green line says "Accepted too: skewed measurements may go to ranks.", and it stays. A key opens the details. (The list of round 107 named Mann-Whitney here; that was a mistake in the list.)
 2. Quiz, the next right answer: Back goes to the menu.
-3. Guide: follow a path: the orange frame stands clear of the text in each box with two lines.
+3. The pages of the paired t-test and of the one-sample t-test: the last line, "Signed ranks?  Check symmetry ...", is whole.
+4. Guide: follow a path: the orange frame stands clear of the text in each box with two lines.
+
+## FishLab_beta_ver06
+
+`programs/FishLab_beta_ver06.txt`; `docs/changes/FishLab_beta_ver06_CHANGES.md`
+
+1. Settings: 100 fish, nets of 10 and 10. Net 1, Net 2, and again with new ponds until no fish has a tag (about one time in three): the page says "Small nets can miss the tagged fish, even in a small pond.", and the line is whole.
+
+## TDist3D_beta_ver04
+
+`programs/TDist3D_beta_ver04.txt`; `docs/changes/TDist3D_beta_ver04_CHANGES.md`
+
+1. Menu, set ν by hand: type 1001: the message starts "Enter ν from 0.5 to 1,000." and is whole; ν stays as it was.
+
+## AnovaLab_beta_ver05
+
+`programs/AnovaLab_beta_ver05.txt`; `docs/changes/AnovaLab_beta_ver05_CHANGES.md`
+
+1. Load a preset, "Insect sprays (6)": the gray line under the title reads "Beall 1942 Biometrika 32:243 (R InsectSprays)" and is whole.
+
+## StatDist_beta_ver04
+
+`programs/StatDist_beta_ver04.txt`; `docs/changes/StatDist_beta_ver04_CHANGES.md`
+
+1. Choose Poisson: the form's title is "Poisson". λ = 0.7, Between, a = 1, b = 2: both bars are marked, the words say a ≤ X ≤ b, and the result is 0.469273.
 
 ## Steps of older lists that were wrong
 

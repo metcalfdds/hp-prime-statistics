@@ -11,7 +11,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
 | AgreeLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| AnovaLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| AnovaLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | BayesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BayesTree | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
 | BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -34,7 +34,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ErrorRate | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FDAES | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
 | FinanceLab | beta ver13 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver12: 5 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| FishLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| FishLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | GaltonBoard | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | GlassLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 8 of 10 steps as listed, 22 Dec 2026) | not checked in this version |
@@ -64,11 +64,11 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
 | SeriesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| StatDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 4 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| StatDist | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 4 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | StudRange | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | SurvLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| TDist3D | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| TDist3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TestChooser | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 2 of 3 steps as listed, and in the third the list was wrong, not the program, 22 Dec 2026) | not checked in this version |
 | TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TrendTest | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -302,6 +302,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | AnovaLab | The s of a single value read 0.0000; it does not exist | An undefined result was stored as 0 | 2026-12-22 |
 | AnovaLab | The Checks page sent the student to a Welch test that could not be made with such groups | The sentence did not look at the groups | 2026-12-22 |
 | AnovaLab | The help line of the form for alpha ended "0.05 is usua" | The line is wider than the screen | 2026-12-22 |
+| AnovaLab | The insect sprays were said to come from Biometrika volume 29; the paper is in volume 32 | Copied from the help page of R, which has the wrong volume; found by ChatGPT in its review of the book | 2026-12-22 |
 | BayesLab | Narrow curves were drawn far too low | A curve is drawn from 65 points, and its top can fall between two of them | 2026-12-22 |
 | BayesLab | Help said that each added case makes the curve narrower | True over many cases, but one surprising case makes it wider | 2026-12-22 |
 | BayesLab | The green curve was missing with a flat prior and nothing said why | It lies exactly under the blue one | 2026-12-22 |
@@ -450,6 +451,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FinanceLab | Just after the start, Amortization said that PMT is 0 where Classic 12C shows "?" | The test for 0 stood before the test for "?" | 2026-12-22 |
 | FishLab | Help said of every pond what holds up to 500 fish | The sentence was written for the ponds of the game, and Many takes larger ones | 2026-12-22 |
 | FishLab | Many changed the next ponds of a seeded game | One stream of random numbers served both | 2026-12-22 |
+| FishLab | With no tag in the second net the page said that the pond must be big; with two nets of 10 in a pond of 100 that happens with probability 0.33 | A reason that holds for large nets only; found by ChatGPT in its review of the book | 2026-12-22 |
 | FitCheck | A sentence could say "Median = 10.5 < mean = 8.90" | The sentence went by the skewness and did not compare the two numbers | 2026-12-22 |
 | FitCheck | Samples of small values lost their digits: an SD of 0.0002 read 0.000, and all bins were labeled 0 | A fixed number of decimals was used whatever the size of the numbers | 2026-12-22 |
 | FitCheck | Arithmetic shown on a page did not give the answer beside it: (339 - 688.2)/11.99 is not -29.11 | The two numbers were rounded too far | 2026-12-22 |
@@ -622,6 +624,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TDist3D | "By ν = 10 the curve is nearly normal" | A sentence that nobody had held against the numbers above it | 2026-12-22 |
 | TDist3D | Frame timing left the surface turned by 20° | The angle was not put back | 2026-12-22 |
 | TDist3D | The name of the normal curve ran off the left edge at some angles | Placed for the opening angle only | 2026-12-22 |
+| TDist3D | The message for more than 1,000 degrees of freedom said that the curve is the normal curve to three decimals; the 5% cut-offs are 1.962 and 1.960 | The height of the curve agrees to three decimals, the cut-off does not; found by ChatGPT in its review of the book | 2026-12-22 |
 | TTestLabG | With long decimals step 4 showed another t than step 5 | Step 4 was written from rounded numbers | 2026-12-22 |
 | TTestLabG | Seven equal values such as 1/3 could give a t of about 400,000,000,000 | Rounding in the last of 12 digits was taken for a spread | 2026-12-22 |
 | TTestLabG | A typed N of 10.5 was used as 10 without a word | The number was cut to a whole one instead of being refused | 2026-12-22 |
@@ -647,6 +650,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TestChooser | One column of the table read "Cox regress." for four other tests | The table's list had no words for those four, and its last entry was used for anything not listed | 2026-12-22 |
 | TestChooser | In three quiz cases a second right answer was praised with the reason for the first one, for example "interval" beside a rank test | The page had one reason for each case, whatever was answered | 2026-12-22 |
 | TestChooser | The quiz did not say that some cases accept two tests, or where its marks come from (wording) | The choices were known only to the program | 2026-12-22 |
+| TestChooser | The pages of the paired and the one-sample t-test sent skewed data to the signed-rank test, which needs symmetry | The last line of the page was written without the assumption that the other page names; found by ChatGPT | 2026-12-22 |
 | TippettLab | The form refused the lower end of the chart that it printed itself | The end was compared with ten digits and printed with four | 2026-12-22 |
 | TippettLab | Nothing told the student that the program was working, for up to half a minute | No routine drew a message | 2026-12-22 |
 | TippettLab | A note spoke of curves while the bars were on the screen | The note was chosen by the style only | 2026-12-22 |

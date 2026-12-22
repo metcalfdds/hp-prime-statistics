@@ -1,11 +1,11 @@
-"""test_StatDist.py -- the four-point standard (verify/standard/README.md) for StatDist beta ver03: the unusual entries of point 1,
+"""test_StatDist.py -- the four-point standard (verify/standard/README.md) for StatDist beta ver04: the unusual entries of point 1,
 and of points 2 and 3 what a program can test. Run from any folder; no network, no R. One PASS or FAIL line for each check.
 Expected values: ref_StatDist.txt, made with R 4 by ref_StatDist.R (dnorm, pnorm ... for the families R has; the textbook formulas,
 written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, Maxwell and Laplace)."""
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver03.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver04.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -204,4 +204,5 @@ for d in range(1, 28):
     q = go(d, 1, DEF[d]); hints = q.forms2[0][1][1]
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
+q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
 end(O.n)
