@@ -98,6 +98,12 @@ script, so the pages work as before. The pages were rebuilt by
 also checks the heading order and that no id was lost or doubled. The
 programs did not change.
 
+The same evening the twelve web pages were used as a student uses them: read,
+followed step by step, given right and wrong entries, on a desk, a tablet and
+a phone, by mouse, finger and keyboard, and their numbers were worked out
+again elsewhere. What was found is mended (`verify/round106/`), again without
+a change to the programs.
+
 On 22 December 2026, five labs took their next versions: GoldbachLab_Claude,
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.01, and PerfectNumberLab_Claude
 and PrimeRaceLab_Claude 1.02. Each now opens with a page that says what it is
