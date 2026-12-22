@@ -17,7 +17,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 | BiNorm3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BurrLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | beta ver08, 22 Dec 2026: the program is right on every page; 3 of 7 steps as listed, the other four asked for something that the program or the calculator does not have | not checked in this version |
+| CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) | not checked in this version |
 | CheckLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ChiTable | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | CICatcher | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -62,7 +62,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | RTMLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SampDist | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
+| ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
 | SeriesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | StatDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 4 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 | StudRange | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -72,7 +72,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TestChooser | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 2 of 3 steps as listed, and in the third the list was wrong, not the program, 22 Dec 2026) | not checked in this version |
 | TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TrendTest | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TTestLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
+| TTestLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
 | TTestLabG | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
 
 - **AgreeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bland and Altman (1999) was not opened again: the credit rests on the program's own notes and on the two formulas worked out side by side. The other papers were not opened again either.
@@ -208,7 +208,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 4 of 4 steps as listed, 22 Dec 2026 | not checked in this version |
+| Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 | not checked in this version |
 | Keno | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
 | Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
 
