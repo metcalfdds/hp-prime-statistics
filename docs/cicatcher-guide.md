@@ -1,9 +1,11 @@
-# CICatcher beta 2a: User's Guide
+# CICatcher beta ver03: User's Guide
 
 Confidence intervals on the HP Prime: **"95 % confidence: 95 % of WHAT?"** Pure PPL, with one small, optional use of the CAS.
 
 **Status:** written for the 2026-09-09 firmware (2.4.2). **Not yet run on hardware.** The five interval formulas were checked against scipy and statsmodels. Every coverage figure on the help pages was checked against exact binomial sums and simulations, and the program's own routines were run off-device in the fleet's run harness (`verify_CICatcher_beta2.py`, and for beta 2a `verify_CICatcher_beta2a.py`: 55 checks, 0 failures). The device-test checklist is in `CICatcher_beta2_NOTES.md`; `CICatcher_beta2a_CHANGES.md` adds what changed. Beta 1 passed a smoke test on the HP Prime Virtual Calculator (2.4.2, build 2026-09-09) on 17 Oct 2026. Beta 2a's CAS line has run only in the off-device harness. It uses the call form that CASProbe beta 1b found on the emulator, the one ErrorRate beta 1a has already shown working there.
 
+- beta ver03 (22 Dec 2026): a sentence under the lines that says what the level promises, a picked line in words, a help page with the sources, and a help page 5 that uses the percentage that was chosen. Its 105 checks (`verify/standard/tests/test_CICatcher.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `docs/changes/CICatcher_beta_ver03_CHANGES.md` has the details. The status above is that of beta 2a.
+- beta 2l (Nov 2026): the **tolerance interval**, the sixth kind (below).
 - beta 1 (16 Oct 2026): first version, from the fleet review of 16 Oct 2026 (§7, item 4).
 - beta 2 (16 Oct 2026): a fifth interval, **Exact (Clopper-Pearson)**, with its coverage kept exactly; a sixth help page on why exact intervals are conservative; and the closed form of an exact end, written by the CAS, when a sample has 0 or n "yes" answers.
 - beta 2a (17 Oct 2026): the CAS call form. CASProbe beta 1b showed that `CAS(s)` hands back the text of `s` unevaluated, so beta 2 would have shown its own unreduced question under "exact (CAS)". `cqCas` now sends the text through `EXPR` and asks the CAS for a string. Nothing else changed.
@@ -29,6 +31,7 @@ Some methods keep their promise (z and t, Wilson mostly). The textbook Wald inte
      - for k = 0 the interval runs from 0 to 1 − (α/2)^(1/n), and for k = n from (α/2)^(1/n) to 1.
 
      There is no critical value and no normal curve.
+   - **Tolerance: x̄ ± k s**: made to hold at least 90 % (or 95 %, 99 %) of the *population*, not to catch the mean. The green band is that middle part of the population; a blue line holds at least as much, a red one less.
 2. **Population and sample** (one form): μ, σ, n and the level for a mean; p, n and the level for a proportion. The defaults are chosen for teaching:
    - μ = 100, σ = 15, n = 10 (IQ-like scores);
    - p = 0.10, n = 20, where Wald falls well short and Exact over-delivers;
@@ -51,7 +54,7 @@ At start the program checks that `BINOMIAL_CDF` and `BINOMIAL` give two known va
 | Right edge | the level slider, 50 % to 99.9 %, with a magenta knob |
 | Grey zones (proportions) | values below 0 or above 1, which a proportion cannot take; only Wald lines reach them (Exact lines never do) |
 | A notch at the edge | that line runs off the window |
-| Bottom panel | the key legend, or the sample behind the picked line |
+| Bottom panel | "Promise: in the long run about 95 of 100 lines catch μ (blue).", which follows the level, or the sample behind the picked line |
 
 The x window is frozen for the whole run (the truth ± 6.5 standard errors), so changing the level visibly *lengthens* or *shortens* the lines.
 
@@ -82,8 +85,8 @@ The long-run count ("all 237") follows exactly too, for *every* interval of the 
 
 ### The picked sample
 
-- **Mean:** the sample's n values as black dots on the same axis (a value beyond the window is pulled to the edge in grey), the green truth tick, the interval and x̄ beneath them, and a line such as `x̄ = 103.2, s = 14.1: 93.1 to 113.3, missed by 1.3`. The dots spread much wider than the interval: the interval is for the *mean*, not for individual values.
-- **Proportion:** n tiles, black = yes, and `p̂ = 3/20 = 0.15: -0.01 to 0.31, caught` (Wald). A Wald lower limit below 0 is printed as the formula gives it: an impossible value, and another sign of the method's trouble.
+- **Mean:** the sample's n values as black dots on the same axis (a value beyond the window is pulled to the edge in grey), the green truth tick, the interval and x̄ beneath them, and a line such as `mean 103.2, SD 14.1: 93.1 to 113.3, missed by 1.3`. The dots spread much wider than the interval: the interval is for the *mean*, not for individual values.
+- **Proportion:** n tiles, black = yes, and `proportion 3/20 = 0.15: -0.01 to 0.31, caught` (Wald). A Wald lower limit below 0 is printed as the formula gives it: an impossible value, and another sign of the method's trouble.
 - **Exact, with 0 (or n) "yes" answers:** the tiles would all be one colour, so their place goes to the end that has a closed form. For example, `upper = 1-(1/40)^(1/20) = 0.1684` with the badge **exact (CAS)**, and the numbers line under it.
   - The CAS turns the level into α/2 = (1000 − L)/2000, here 1/40, and writes the end exactly. The 0.1684 is the program's own arithmetic.
   - While a finger is down, and whenever the CAS does not answer, the line reads `upper = 1 - (α/2)^(1/n) = 0.1684` with the badge **decimal**. The CAS is only asked after a tap, a key or a lifted finger, never during a drag, and each answer is kept for that n and level.
@@ -104,12 +107,14 @@ All numbers are checked in `verify_CICatcher_beta2.py`.
    - The price is longer lines: at the defaults exact intervals average 0.292 wide, Wilson's 0.263.
    - With 0 yeses the interval runs from 0 to 1 − (α/2)^(1/n), **0.168** at n = 20 and 95 %.
    - The page's last line says what the exact ends run on: "bisection on BINOMIAL_CDF (checked)".
-5. **A criminal-justice example.** A city asks 100 residents whether they are afraid to walk alone at night; 38 say yes.
+5. **Tolerance intervals.** What such a line holds, and why k is larger than z: at n = 10, 95 % and 90 % of the population, k = 2.856. The page speaks of the percentage that was chosen.
+6. **A criminal-justice example.** A city asks 100 residents whether they are afraid to walk alone at night; 38 say yes.
    - The 95 % Wald interval is 0.38 ± 1.96 √(0.38 × 0.62/100) = 0.38 ± 0.095, **28.5 % to 47.5 %** (Wilson: 29.1 % to 47.8 %; exact: 28.5 % to 48.3 %).
    - Right: "We are 95 % confident the true proportion is between 28.5 % and 47.5 %."
    - Wrong: "There is a 95 % probability that the true proportion is in this interval."
    - Try it: Wilson, p = 0.38, n = 100, then +50.
-6. **Keys and touch.**
+7. **Keys and touch.**
+8. **Where the methods come from.** The articles behind t, Wilson, Exact and the tolerance interval.
 
 | Default setting | Exact coverage at 95 % | Check |
 |---|---|---|
