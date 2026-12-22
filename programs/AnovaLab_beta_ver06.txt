@@ -14,7 +14,7 @@
 // hardware testing are Roger D. Metcalf's; the code, drafting and
 // source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
 
-// ANOVALAB - beta ver04  (22 Dec 2026)
+// ANOVALAB - beta ver06  (22 Dec 2026)
 // Analysis of variance for teaching, with pictures you can touch.
 //   Launch AnovaLab() from the Program Catalog: it takes no arguments,
 //   shows an opening page (with the disclaimer), then its main menu:
@@ -51,6 +51,9 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1a (and
 //   beta 1) have NOT been run on hardware or the emulator, only in the PC
 //   harness.
+// beta ver06 (22 Dec 2026): Round 126: "TUKEY P FOR THIS PAIR" SHOWED ANOTHER p.  The Tukey p was worked out, but
+//   the page came back with the method it had before, so the Holm p stood there (Beautiful and Average: 0.6601; the
+//   Tukey p is 0.8985).  The page now changes to Tukey, as "Tukey p for every pair" always did.  No formula changed.
 // beta ver05 (22 Dec 2026): Round 124: THE SOURCE OF THE INSECT SPRAYS is Biometrika volume 32, page 243.  The program
 //   said volume 29, as R's own help page does (found by ChatGPT).  No number changed.
 // beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Data with nothing
@@ -2169,6 +2172,12 @@ BEGIN
   RETURN 0;
 END;
 
+// beta ver06: the Dots page opens without asking for q crit
+av_T1Qc()
+BEGIN
+  IF avQc == -1 THEN avQc := -2; END;
+END;
+
 // Tukey-Kramer p for ONE pair (the Dots page's pair): one CDF.
 av_TukeyP1(t1R)
 BEGIN
@@ -2178,12 +2187,14 @@ BEGIN
     MSGBOX("Tukey needs df within " + avGE + " 3 here (the PPL engine).");
     RETURN 0;
   END;
-  IF avPTk(t1R) >= 0 THEN RETURN 0; END;
+  // beta ver06: the page shows Tukey's p from here on, not the p of the
+  // method it had; q crit is not asked for on top of it (Method does that)
+  IF avPTk(t1R) >= 0 THEN avMeth := 1; av_T1Qc(); RETURN 0; END;
   av_PrgPage("Tukey p for " + avOSh(avPI(t1R)) + " - " + avOSh(avPJ(t1R)), "Estimate: " + av_TEst(1) + ".");
   avStop := 0;
   IF av_BuildT(avOK) == 0 THEN RETURN 0; END;
   t1F := av_SRCDF(avPQ(t1R), avDf2, 64);
-  IF avStop == 0 THEN avPTk(t1R) := MAX(0, 1 - t1F); END;
+  IF avStop == 0 THEN avPTk(t1R) := MAX(0, 1 - t1F); avMeth := 1; av_T1Qc(); END;
   av_KDrain();
   RETURN 0;
 END;
@@ -4827,7 +4838,7 @@ END;
 
 av_Hello()
 BEGIN
-  av_Band("AnovaLab - beta ver05");
+  av_Band("AnovaLab - beta ver06");
   av_Tx("Analysis of variance, with pictures to touch:", 10, 26, #000000h);
   av_Tx("one-way ANOVA (Welch, checks, post hoc, Dunnett),", 10, 40, avBLUE);
   av_Tx("two-way ANOVA (Type III, interaction plot),", 10, 53, avBLUE);

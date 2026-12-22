@@ -1,9 +1,9 @@
-"""test_Keno.py: Keno beta ver03 against points 1 to 3 of verify/standard/README.md.
+"""test_Keno.py: Keno beta ver04 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: exact fractions of whole counts, C(k, c) C(80-k, 20-c) / C(80, 20)."""
 from kit_lab import *
 from fractions import Fraction as Q
 import statistics as ST, random, re
-L = Lab('extras/games/Keno_beta_ver03.txt', 'KENO', quiet=('keManyRun',))
+L = Lab('extras/games/Keno_beta_ver04.txt', 'KENO', quiet=('keManyRun',))
 prob = lambda k, c: Q(math.comb(k, c) * math.comb(80 - k, 20 - c), math.comb(80, 20)) if c <= 20 else Q(0)
 PAY = {1: (0, 3), 2: (0, 0, 12), 3: (0, 0, 1, 42), 4: (0, 0, 1, 4, 120), 5: (0, 0, 0, 2, 18, 500), 6: (0, 0, 0, 1, 5, 75, 1800), 7: (0, 0, 0, 1, 2, 15, 300, 5000), 8: (0, 0, 0, 0, 0, 10, 90, 1500, 25000), 9: (0, 0, 0, 0, 0, 4, 45, 350, 4000, 40000), 10: (0, 0, 0, 0, 0, 2, 20, 150, 1000, 5000, 100000)}
 RET = {k: sum(prob(k, c) * v for c, v in enumerate(PAY[k])) for k in PAY}; SD = {k: float(sum(prob(k, c) * (v - RET[k]) ** 2 for c, v in enumerate(PAY[k]))) ** .5 for k in PAY}
@@ -77,6 +77,17 @@ for k, n, g, sd in ((1, 100, 50, 1), (2, 20, 10, 2), (2, 500, 20, 3), (5, 100, 5
     r = L.run(MANY(k) + [S(2), F(n, g)] + OUT, seed=sd); t = nums(txt(r, pages(r)[-2])); v = keep[-1]; m = ST.fmean(v); s = 1.959964 * ST.stdev(v) / n ** .5; e = g * float(RET[k] - 1); a = sum(x > 0 for x in v); o = sorted(v); q = lambda f: o[math.ceil(f * n - 1e-9) - 1]; cap = math.floor(min(q(.98), max(q(.75) + 3 * (q(.75) - q(.25)), q(.9)))); past = sum(x > cap for x in v)
     w = ['Average net %s; rough 95%% CI %s to %s' % (sg(m, 2), sg(m - s, 2), sg(m + s, 2)), "Median net %s: the middle of the players' nets." % sg(ST.median(v), 1), 'Expected net %s (dashed); the CI %s' % (sg(e, 2), 'holds it.' if m - s <= e <= m + s else 'misses it' + (': few big prizes.' if e > m + s else '.')), 'Ahead: %d of %d (%s%%).' % (a, n, fx(100 * a / n, 1))]
     C.ok('Many, %d spots, %d players of %d games: average, interval, median, ahead, and %d players past the chart' % (k, n, g, past), all(x in t for x in w) and any('and %d more up to %s' % (past, sg(max(v), 0)) in z for z in t) == (past > 0) and all(x >= -g for x in v) and not r.err, [x for x in w if x not in t] or w[0])
+def bars(v):
+    "since beta ver04: green when all in the bar are ahead, red when all are behind, gray otherwise; the bars of the last drawing against the nets"
+    G = L.p.G; o = [i for i in L.p.cur['G1'] if i[0] == 'R' and i[4] == 140 and 34 <= i[1] <= 311 and i[5] in (G['KEGRN'], G['KERED'], G['KEGRAY'])]; return o
+bad = []; seen = set()
+for k in range(1, 11):
+    for n, g in ((60, 50), (200, 20), (40, 200)):
+        G = L.p.G; G['KEK'], G['KEMP'], G['KEMG'] = k, n, g; L.f('keManyRun'); G['KEMK'] = len(G['KEMD']); v = list(G['KEMD']); L.f('keManyDraw'); o = bars(v); c = [i[5] for i in o]; seen |= set(c)
+        ok = c == sorted(c, key=[G['KERED'], G['KEGRAY'], G['KEGRN']].index) and c.count(G['KEGRAY']) <= 1 and (G['KEGRAY'] in c) <= (min(v) <= 0 <= max(v)) and (min(v) >= 0 or G['KERED'] in c or G['KEGRAY'] in c) and (0 not in v or G['KEGRAY'] in c)
+        if k == 2 and not any(x == 0 for x in v) and G['KEGRAY'] in c: ok = ok and any(x < 0 for x in v) and any(x > 0 for x in v)
+        if not ok: bad.append((k, n, g, c))
+C.ok('30 histograms: red bars, at most one gray bar (a mix, or a net of 0), green bars, in this order', not bad and len(seen) == 3, bad[:2])
 r = L.run(MANY(5) + OUT, esc=1); C.ok('Esc at the first look: 20 players are kept', 'Many players: 20 players' in txt(r, pages(r)[-2]) and not r.err)
 L.fresh(seed=1, init='keInit'); G = L.p.G; G['KEK'], G['KEMP'], G['KEMG'] = 5, 500, 20; v = []
 for _ in range(6): L.f('keManyRun'); v += G['KEMD']
@@ -97,6 +108,6 @@ ahead = sum(p for x, p in d.items() if x > 50)
 for nm, w in (('5 spots that pay nothing', '%.1f%% of tickets pay nothing at all' % (100 * none5)), ('5 of 5', '1 in %s pays 500' % fx(float(1 / prob(5, 5)), 0)), ('50 games', 'the mean, is \u2212%.2f chips' % (50 * float(1 - RET[5]))), ('the median, from the exact distribution of 50 games', 'ends at \u2212%d' % -med), ('ahead after 50 games', 'About %.0f in 100 such players end ahead' % (100 * ahead)), ('the SD of a ticket', '(%.1f chips with 5 spots)' % SD[5]),
         ('the catches with 5 spots', '0 catches %.2f%%, 1 catch %.2f%%, 2 catches %.2f%%, 3 catches %.2f%%, 4 catches %.2f%%, and 5 catches 1 time in 1,551' % tuple(100 * prob(5, c) for c in range(5))), ('10 of 10', '1 time in %.1f million tickets' % (float(1 / prob(10, 10)) / 1e6)), ('the edges', 'keeps %.0f%% to %.0f%% of each chip bet' % (100 - 100 * max(RET.values()), 100 - 100 * min(RET.values()))), ('roulette', '%.2f%% of every chip bet, and %.2f%% with the 00' % (100 / 37, 200 / 38)), ('blackjack', '1.09% when you play basic strategy')): C.ok('help, %s: "%s"' % (nm, w), w in h)
 C.ok('  "ten times roulette\'s edge": 25% against 2.70%, 9 to 11 times', all(9 < (1 - float(x)) * 37 < 11 for x in RET.values())); C.ok('  the median 34 chips down lies below the mean', med == -34 < 50 * float(RET[5] - 1))
-C.ok('  help 6/9 gives the two limits of the chart, the gray bars and the interval', 'no lower than the 90th percentile and no higher than the 98th' in h and 'gray for 0' in h and '\u00b1 1.96 SD/\u221aplayers' in h)
+C.ok('  help 6/9 gives the two limits of the chart, the gray bars and the interval', 'no lower than the 90th percentile and no higher than the 98th' in h and 'gray for a net of 0 or' in h and 'a mix.' in h and '\u00b1 1.96 SD/\u221aplayers' in h)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

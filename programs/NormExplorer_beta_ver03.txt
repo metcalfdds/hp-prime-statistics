@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// NORM EXPLORER - beta ver02
+// NORM EXPLORER - beta ver03
 // Normal distribution workbench for the HP Prime
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -97,6 +97,13 @@
 // NORMAL DISTRIBUTION WORKBENCH
 // HP Prime (PPL + optional MicroPython sampler)
 // =====================================================
+// beta ver03 (22 Dec 2026): Round 126: Found on the Virtual Calculator.
+//   - THE POWER PICTURE: the red line ran through the first digit of x₀ (124.67 read 24.67) and three lines of numbers
+//     lay on the second curve.  They stand above the plot now.  Every number beside the curves has a white ground.
+//   - NORMAL PROBABILITY PLOT: the program stayed open over the Statistics app and its menu took the keys.  It ends
+//     now when it opens the app, and the message says so.
+//   - SAMPLES: the first sample after the calculator was started was always the same (x-bar 99.91, s 15.16), because
+//     its MicroPython starts with the same random numbers.  They start from the clock now.
 // beta ver02 (22 Dec 2026): Round 110: the four-point standard.  An area just below 1 prints "> 0.9999", never
 //   1.0000 (ne_Pr), and a percent just below 100 the same way; a small sigma gets the decimals it needs and a
 //   typed value prints as typed (ne_V, ne_Sh), so sigma = 0.125 is no longer 0.13; the worked line of the
@@ -636,6 +643,7 @@ ne_TwoGroups();
 ne_ResidLoad();
 ne_ZtoD2();
 ne_NormPlot();
+LOCAL neLeave;                  // ver03: 1 = leave the program (the Statistics app is open)
 ne_AnimStd();
 ne_HelpPages();
 ne_ZPanel();
@@ -1248,12 +1256,19 @@ from hpprime import eval as ppl
 # ImportError fired on EVERY run and the xorshift fallback below was
 # the only generator that ever ran — three bridge crossings to seed
 # it, every histogram.  urandom's random() is the real thing: a
-# float in [0, 1), no seeding needed, no bridge crossing.
+# float in [0, 1).
 # The xorshift32 fallback stays for a firmware without urandom: it is
 # seeded from PPL's own RANDOM so successive samples differ, and it
 # is plenty of quality for a classroom histogram.
+# beta ver03: urandom starts with the same numbers each time the
+# calculator is started, so it is given the clock (milliseconds) first.
 try:
     from urandom import random as _rand
+    try:
+        from urandom import seed
+        seed(1 + int(round(float(ppl("TICKS")))) % 1000000007)
+    except Exception:
+        pass
 except ImportError:
     _state = [0]
 
@@ -3177,7 +3192,8 @@ BEGIN
   // standalone program — referencing them is a syntax error at
   // paste time, not something IFERR can catch at run time.
   // D1 is global, so the app opens with the data already in it.
-  MSGBOX("Opening Statistics 1Var. In Symbolic view set Plot1 to Normal Probability, then press Plot and choose Autoscale.");
+  MSGBOX("NormExplorer ends now, and Statistics 1Var opens. Press Symb and set Plot1 to Normal Probability. Then press Plot, View, and pick Autoscale.");
+  neLeave := 1;                      // ver03: the menu loop ends, so the app has the keys
   STARTAPP("Statistics 1Var");
 END;
 
@@ -3386,7 +3402,7 @@ BEGIN
   TEXTOUT_P("A teaching aid, not checked for casework.", G1, 12, 136, 1, NGRAY, 298);
   TEXTOUT_P("What to do: press any key. Pick Set μ and σ, type 100 and 15.", G1, 12, 154, 1, NRED, 298);
   TEXTOUT_P("Then pick Probability from x, the first line, and type 130.", G1, 12, 167, 1, NRED, 298);
-  TEXTOUT_P("Any key or tap = start     NormExplorer beta ver02, Dec 2026", G1, 12, 222, 1, neFOOT, 296);
+  TEXTOUT_P("Any key or tap = start     NormExplorer beta ver03, Dec 2026", G1, 12, 222, 1, neFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
   hlK := ne_WaitAny();
 END;
@@ -3507,7 +3523,7 @@ BEGIN
       {"d: Cohen, Statistical Power Analysis for the Behavioral", 12, 143, NBLACK},
       {"Sciences, 2nd edition, 1988.", 20, 156, NBLACK},
       {"Random samples: Marsaglia and Bray, SIAM Review, 1964.", 12, 173, NBLACK},
-      {"NormExplorer beta ver02, December 2026", 12, 196, NGRAY}}); END;
+      {"NormExplorer beta ver03, December 2026", 12, 196, NGRAY}}); END;
     hpN := hpN + 1;
     IF hpK == 4 THEN hpN := 8; END;        // Esc
   END;
@@ -3590,7 +3606,7 @@ BEGIN
   // The Prime numbers the menu itself: 1 to 9, then A for item 10
   // (Help) and B for item 11 (Quit).  The strings must not carry
   // their own numbers or each line shows two (beta 41).
-  mnRun := 1;
+  mnRun := 1; neLeave := 0;
   WHILE mnRun == 1 DO
     mnPick := 0;
     // ver02: no key or finger left over from the last item
@@ -3625,6 +3641,7 @@ BEGIN
       IF mnPick == 9 THEN ne_SetWin(); END;
       IF mnPick == 10 THEN ne_HelpPages(1); END;               // Help (A)
     END;
+    IF neLeave == 1 THEN mnRun := 0; END;                      // ver03
   END;
   ne_ResetAll();                             // leave a clean N(0,1) behind
   // ...but hand the last result to Home: it appears in the history
@@ -3660,6 +3677,8 @@ END;
 // character in the small font).
 ne_RTxt(rtS, rtY, rtC)
 BEGIN
+  // ver03: on a white ground, so no curve or line runs through a number
+  RECT_P(G1, MIN(186, 314 - 6 * DIM(rtS)) - 2, rtY, MIN(316, MIN(186, 314 - 6 * DIM(rtS)) + 6 * DIM(rtS)), rtY + 11, #FFFFFFh, #FFFFFFh);
   TEXTOUT_P(rtS, G1, MIN(186, 314 - 6 * DIM(rtS)), rtY, 1, rtC);
 END;
 
@@ -4297,6 +4316,14 @@ BEGIN
     // P(X > x0) = P(X < 2 mu - x0).  1 - CDF is exactly 0 on the
     // Prime once the tail is below about 5E-13 (12-digit reals).
     IF ndMode == 2 THEN ndPV := NORMALD_CDF(ndMU, ndSG, 2*ndMU - ndLoB); END;
+    // ver03: the power picture's numbers stand above the plot, clear of
+    // both curves and of the cut (in the Explorer the hint line is there)
+    IF ndC2 == 1 AND ndMode == 2 AND NE_KH <> 1 THEN
+      TEXTOUT_P("x₀ = " + ne_V(ndLoB, ndSG) + ",  z = " + ne_Cm(ne_Fx((ndLoB-ndMU)/ndSG, 2))
+        + ",  P(X > x₀)" + ne_Eq(ne_Pr(ndPV)), G1, 42, 17, 1, NRED, 276);
+      ndQ := NORMALD_CDF(ndMU2, ndSG, 2*ndMU2 - ndLoB);
+      TEXTOUT_P("power" + ne_Eq(ne_Pr(ndQ)) + ": the area of curve 2 right of x₀", G1, 42, 28, 1, NGRN, 276);
+    ELSE
     ne_RTxt("x₀ = " + ne_V(ndLoB, ndSG) + "  z = "
       + ne_Cm(ne_Fx((ndLoB-ndMU)/ndSG, 2)), ndRY, NRED);
     ndRY := ndRY + 13;
@@ -4333,6 +4360,7 @@ BEGIN
       END;
       ne_RTxt(ndLbl + ne_Eq(ne_Pr(ndPV)), ndRY, NRED);
       ndRY := ndRY + 13;
+    END;
     END;
   END;
   IF ndMode >= 3 THEN
@@ -4372,7 +4400,7 @@ BEGIN
     END;
   END;
   // the power picture's number: the whole area under curve 2 past x*
-  IF ndC2 == 1 AND ndMode == 2 THEN
+  IF ndC2 == 1 AND ndMode == 2 AND NE_KH == 1 THEN
     // beta 42a (D-NE-2): curve 2's right tail as its mirror-image
     // lower tail about mu2, never 1 - CDF
     ndQ := NORMALD_CDF(ndMU2, ndSG, 2*ndMU2 - ndLoB);

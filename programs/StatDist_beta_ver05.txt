@@ -1,7 +1,7 @@
 #pragma mode(separator(.,;) integer(h32))
 
 // ============================================================
-// STATDIST - beta ver04
+// STATDIST - beta ver05
 // Probabilities, densities and moments for 27 distributions,
 // each drawn as a plot you can touch
 // ============================================================
@@ -42,6 +42,12 @@
 //   Written for the 2026-09-09 firmware (2.4.2); none of its commands
 //   is new in 2.4.x, so older firmware should also work.
 //
+// beta ver05 (22 Dec 2026): Round 126: Found on the Virtual Calculator.
+//   - STUDENT'S t WITH FEWER THAN 1 DEGREE OF FREEDOM stopped the program ("Error: Invalid input"): the calculator's
+//     STUDENT_CDF takes 1 or more.  Below 1 the program's own incomplete beta gives F(x) and P(X > x).
+//   - A VALUE FAR FROM THE CURVE (x = -10,000 for a standard normal) left an empty plot, because the window was
+//     stretched to show it.  The plot now stays on the curve and says "x is off the plot"; the arrows and the zoom do
+//     not follow x out there.  The probability was right and is unchanged.
 // beta ver04 (22 Dec 2026): Round 124: THE POISSON FORM is titled "Poisson".  "Poisson: calls per shift" named one use
 //   and confused a student who counts something else (found by ChatGPT).  No number changed.
 // beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  A k, a or b that
@@ -598,6 +604,8 @@ LOCAL stPh, stAct, stDrg, stDisc, stZm;
 LOCAL stLo, stHi, stGs, stTk, stYmx, stCut;
 //  stFW  (v2.7g) the width st_Fit chose; Zoom- stops at 500 times it
 LOCAL stFW;
+//  stFA, stFB  (beta ver05) the window before it is stretched to show x, a or b
+LOCAL stFA, stFB;
 //  stWK  (beta ver02) the last window st_FitWin worked out, {family, p1, p2, p3, lo, hi}
 //  stCF  (beta ver02) 1 when stCd and stSv hold the window of a continuous curve
 LOCAL stWK, stCF;
@@ -693,7 +701,7 @@ BEGIN
   stW := stPR - stPL; stH := stPB - stPT;
   stOvN := 0; stOvT := 0; stOvC := 0; stClip := 0;
   stDrg := 0; stZm := 0; stPh := 0; stAct := 2;
-  stCut := {0, 0}; stFW := 1; stWK := {}; stCF := 0;
+  stCut := {0, 0}; stFW := 1; stFA := 0; stFB := 1; stWK := {}; stCF := 0;
   stLast := "no plot drawn yet";
   stGX := MAKELIST(0, K, 1, 6, 1); stGY := MAKELIST(0, K, 1, 6, 1);
   stGSel := 1;
@@ -1151,6 +1159,18 @@ BEGIN
     RETURN EXP(biL)*st_betacf(biA, biB, biX)/biA;
   END;
   RETURN 1 - EXP(biL)*st_betacf(biB, biA, 1 - biX)/biB;
+END;
+
+// ---- beta ver05: Student's t, P(T <= tlX) ----
+// The calculator's own function takes 1 degree of freedom or more.  For
+// any df, P(T > |x|) is half of I_z(df/2, 1/2) with z = df/(df + x^2).
+st_tLow(tlD, tlX)
+BEGIN
+  LOCAL tlH;
+  IF tlD >= 1 THEN RETURN STUDENT_CDF(tlD, tlX); END;
+  tlH := 0.5*st_betaI(tlD/2, 0.5, tlD/(tlD + tlX^2));
+  IF tlX > 0 THEN RETURN 1 - tlH; END;
+  RETURN tlH;
 END;
 
 // ---- hypergeometric probability by COMB ----
@@ -1736,7 +1756,7 @@ BEGIN
       RETURN NORMALD_CDF(0, 1, (LN(dX) - pr1)/pr2);
     END;
     IF dId == 6 THEN RETURN st_lapCDF(dX, pr1, pr2); END;
-    IF dId == 7 THEN RETURN STUDENT_CDF(pr1, dX); END;
+    IF dId == 7 THEN RETURN st_tLow(pr1, dX); END;
     // 8 Chi-square(df).  v2.7b: CHISQUARE_CDF takes a WHOLE df only
     //    (GfxProbe T11: CHISQUARE_CDF(2.5, 3) is "Invalid input"), so a
     //    fractional df uses the incomplete gamma: a chi-square with df
@@ -1914,7 +1934,7 @@ BEGIN
     // 6 Laplace: mirrored about mu
     IF dId == 6 THEN RETURN st_lapCDF(2*pr1 - dX, pr1, pr2); END;
     // 7 Student t: symmetric about 0, P(T > t) = P(T < -t)
-    IF dId == 7 THEN RETURN STUDENT_CDF(pr1, -dX); END;
+    IF dId == 7 THEN RETURN st_tLow(pr1, -dX); END;
     // 8 Chi-square(df) is Gamma(df/2, scale 2): Q(df/2, x/2), our own
     //    (the form keeps df at most 5000, within st_gammaQ's 500 passes)
     IF dId == 8 THEN
@@ -3597,6 +3617,15 @@ END;
 // at most 41 values, else the 0.1 % .. 99.9 % k's, at least nine
 // bars.  fiStr = 1 stretches the window to show x (or a and b), as
 // Norm3 keeps x0 visible.
+// beta ver05: a value more than 5 of these windows away is not followed:
+// the curve would be a few pixels wide, or gone.  st_Far says so (1).
+st_Far(faV)
+BEGIN
+  IF stDisc == 1 THEN RETURN 0; END;
+  IF faV < stFA - 5*(stFB - stFA) OR faV > stFB + 5*(stFB - stFA) THEN RETURN 1; END;
+  RETURN 0;
+END;
+
 st_Fit(fiStr)
 BEGIN
   LOCAL fiS, fiLo, fiHi, fiW, fiN, fiMo;
@@ -3633,14 +3662,15 @@ BEGIN
     // one st_LimP has already found drawable
     fiW := st_FitWin(stId, stPar);
     fiLo := fiW(1); fiHi := fiW(2);
+    stFA := fiLo; stFB := IFTE(fiHi > fiLo, fiHi, fiLo + 1);
     IF fiStr == 1 THEN
       fiW := fiHi - fiLo;
       IF stTl == 3 THEN
-        IF stAv < fiLo THEN fiLo := stAv - 0.05*fiW; END;
-        IF stBv > fiHi THEN fiHi := stBv + 0.05*fiW; END;
+        IF stAv < fiLo AND st_Far(stAv) == 0 THEN fiLo := stAv - 0.05*fiW; END;
+        IF stBv > fiHi AND st_Far(stBv) == 0 THEN fiHi := stBv + 0.05*fiW; END;
       ELSE
-        IF stXv < fiLo THEN fiLo := stXv - 0.05*fiW; END;
-        IF stXv > fiHi THEN fiHi := stXv + 0.05*fiW; END;
+        IF stXv < fiLo AND st_Far(stXv) == 0 THEN fiLo := stXv - 0.05*fiW; END;
+        IF stXv > fiHi AND st_Far(stXv) == 0 THEN fiHi := stXv + 0.05*fiW; END;
       END;
     END;
     IF fiHi <= fiLo THEN fiHi := fiLo + 1; END;
@@ -3781,7 +3811,9 @@ st_Mark(mkV, mkL, mkB)
 BEGIN
   LOCAL mkPx;
   mkPx := st_Px(mkV);
-  IF mkPx < stPL OR mkPx > stPR THEN RETURN 0; END;
+  // beta ver05: a value outside the window is named at that edge
+  IF mkPx < stPL THEN TEXTOUT_P("<< " + st_Cm(mkL) + " is off the plot", G1, stPL + 3, stPT + IFTE(mkL == "b", 25, 14), 1, stRED, 110); RETURN 0; END;
+  IF mkPx > stPR THEN TEXTOUT_P(st_Cm(mkL) + " is off the plot >>", G1, stPR - 106, stPT + IFTE(mkL == "b", 25, 14), 1, stRED, 110); RETURN 0; END;
   LINE_P(G1, mkPx, stPT, mkPx, stPB, stRED);
   IF mkB == 1 THEN LINE_P(G1, mkPx + 1, stPT, mkPx + 1, stPB, stRED); END;
   TEXTOUT_P(mkL, G1, mkPx + 3, stPT + 12, 1, stRED, 12);
@@ -4190,6 +4222,7 @@ st_Pan(paV)
 BEGIN
   LOCAL paW, paS;
   IF paV >= stLo AND paV <= stHi THEN RETURN 0; END;
+  IF st_Far(paV) == 1 THEN RETURN 0; END;      // beta ver05: the plot stays on the curve
   paW := stHi - stLo;
   IF stDisc == 1 THEN
     IF paV < stLo THEN stLo := paV - IP(paW/4); ELSE stLo := paV - IP(3*paW/4); END;
@@ -4237,6 +4270,7 @@ st_Zoom(zmF)
 BEGIN
   LOCAL zmC, zmH, zmS, zmN;
   IF stTl == 3 THEN zmC := (stAv + stBv)/2; ELSE zmC := stXv; END;
+  IF st_Far(zmC) == 1 THEN zmC := (stLo + stHi)/2; END;      // beta ver05
   IF stDisc == 1 THEN
     zmS := st_Sup(stId, stPar);
     zmN := MAX(5, MIN(251, ROUND((stHi - stLo + 1)*zmF, 0)));   // bars on screen

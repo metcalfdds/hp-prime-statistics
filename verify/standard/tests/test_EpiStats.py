@@ -265,4 +265,26 @@ p = M.run([P(1), PLUS, F(12, 5, 8, 30), ESC, P(8)]); g = p.G; q = M.run([P(1), P
 p = M.run(tab(3, 90, 10, 20, 80) + [RT, RT, RT] + [K(12)] * 12); q = M.run(tab(3, 90, 10, 20, 80) + [RT, RT, RT] + [K(2)] * 12); t.ok('1 the prevalence at 0 % and 100 %: PPV 0 and NPV 1, PPV 1 and NPV 0', fine(p) and fine(q) and L(p, 'PPV = 0.0 %') and L(p, 'NPV = 100.0 %') and L(q, 'PPV = 100.0 %') and L(q, 'NPV = 0.0 %'), L(p, 'PV = ') + L(q, 'PV = '), 24)
 v = .9 * .01 / (.9 * .01 + .001 * .99)
 bad = [i for i in range(1, 16) if not fine(M.run([P(7), P(i), ENT, P(0)]))]; t.ok('1 the 15 help pages open and close', not bad, bad, 15)
+# since beta ver07: two pictures (found on the Virtual Calculator)
+bad = []; n = 0
+for u, v in itertools.product(((12, 5, 8, 30), (3, 12, 10, 10), (40, 60, 30, 70)), repeat=2):
+    for e in ([], [DN], [UP]):
+        p = M.run(st(1, u, v, RT, RT, *e)); n += 1; y = sorted({i[3] for i in p.cur['G0'] if i[0] == 'T' and 158 <= i[3] <= 214 and i[2] < 100}); b = [i for i in p.cur['G0'] if i[0] == 'T' and 'log scale' in str(i[1])]
+        if not fine(p) or not b or any(d - c < 11 for c, d in zip(y, y[1:])): bad.append((u, v, p.err, y))
+t.ok('3 the forest plot: the name of the axis and the lines under it stand at least 11 pixels apart', not bad, bad[:2], n)
+bad = []; n = 0
+for a, b, c, d in ((12, 5, 8, 30), (3, 1, 1, 3), (7, 7, 7, 7), (20, 5, 5, 20), (5, 20, 20, 5), (1, 9, 11, 3), (30, 10, 12, 40), (2, 8, 9, 1), (15, 15, 16, 14), (60, 40, 45, 55), (0, 10, 5, 5), (9, 1, 1, 9), (25, 30, 22, 31)):
+    for k in range(5):
+        p = M.run(tab(1, a, b, c, d) + [RT, RT, RT] + [TAP(60 + 60 * k, 100)] * (k > 0)); n += 1; R_ = [i for i in p.cur['G0'] if i[0] == 'R']; box = [i for i in R_ if i[3] - i[1] == 108 and i[4] - i[2] == 68]; red = [i for i in R_ if i[5] == p.G['ESRED'] and i[4] == 150]
+        if not fine(p) or (p.G['ESQSEL'] >= 1 and len(box) != 1) or any(x[1] <= o[3] and x[3] >= o[1] and x[2] <= o[4] for x in red for o in box): bad.append(((a, b, c, d), k, p.err, box, red))
+t.ok("3 Fisher's test: the box with the picked table never covers the red bar of one's own table", not bad, bad[:2], n)
+import random
+from kit_lab import Lab
+from kit_touch import touching
+LW = Lab('programs/EpiStats_beta_ver07.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+for tb in T:
+    for k in (1, 2, 3):
+        LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])
+        if x: bad.append((k, tb, x))
+t.ok('3 the worked arithmetic of OR, RR and RD: no line touches another, also with counts in the thousands (beta ver07; found in random use)', not bad, bad[:2], 3 * len(T))
 t.end()

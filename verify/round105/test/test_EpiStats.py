@@ -1,7 +1,7 @@
 """test_EpiStats.py -- round 105: one check for each fault fixed in EpiStats beta ver04, beside what beta ver03 did.
 The reference values are R's: fisher.test, power.t.test, qnorm, binom.test (the commands are in the change note).  (Since round 107 the new file is beta ver05.)"""
 from play_beta import *
-O, N = old('EpiStats_beta_ver03'), new('EpiStats_beta_ver06'); t = T()
+O, N = old('EpiStats_beta_ver03'), new('EpiStats_beta_ver07'); t = T()
 RT = K(8)                                                             # the right arrow: the next page
 def tab(m, *v): return [P(m), K(50), F(*v)]                            # menu item m, + (Values), the four counts
 def both(ev): return play(O, ev), play(N, ev)

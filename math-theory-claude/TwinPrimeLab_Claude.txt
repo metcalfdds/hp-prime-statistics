@@ -2,6 +2,9 @@
 // TwinPrimeLab_Claude -- explore the twin prime conjecture
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   Gaps Between Primes: when three or more gap sizes tie for the most common, all are named (N = 179:
+//     2, 4 and 6); it named the first and the last only.
 // Version 1.02, 22 Dec 2026, Roger D. Metcalf and Claude:
 //   Number Grid said "1 twin pairs"; it says "1 twin pair" now.  Count vs Prediction shows
 //     the prediction with the digits that give the ratio (N = 10 read 2 / 4.8 = 0.414).
@@ -248,7 +251,7 @@ BEGIN
   TEXTOUT_P("What to do: tap Start, then pick Twin Primes up to N.",10,156,1,RGB(190,0,0));
   TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
-  TEXTOUT_P("TwinPrimeLab version 1.02, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("TwinPrimeLab version 1.03, December 2026",10,205,1,RGB(120,120,120));
   TPBar({"","","","","","Start"});
   act:=TPWait();
 END;
@@ -578,7 +581,7 @@ BEGIN
   LOCAL sumSq, meanG;
   LOCAL sdG, medG, cumG, half1, half2, modeK, bigC, barW;
   LOCAL xa, ya;
-  LOCAL colX, rowY, pctTxt, tieT;
+  LOCAL colX, rowY, pctTxt, tieT, tieN;
   nMax:=TP_N;
   useTable:=0;
   act:=0;
@@ -590,8 +593,16 @@ BEGIN
       totG:=totG+TP_Gaps(kk);
       sumG:=sumG+TP_Gaps(kk)*2*kk;
       sumSq:=sumSq+TP_Gaps(kk)*4*kk*kk;
-      IF TP_Gaps(kk)==bigC THEN tieT:=" and "+TPFmt(2*kk); END;
-      IF TP_Gaps(kk)>bigC THEN bigC:=TP_Gaps(kk); modeK:=kk; tieT:=""; END;
+      IF TP_Gaps(kk)>bigC THEN bigC:=TP_Gaps(kk); modeK:=kk; END;
+    END;
+    // every gap size that is as common as the first: "2, 4 and 6"
+    tieN:=0;
+    FOR kk FROM modeK+1 TO nB DO IF TP_Gaps(kk)==bigC THEN tieN:=tieN+1; END; END;
+    FOR kk FROM modeK+1 TO nB DO
+      IF TP_Gaps(kk)==bigC THEN
+        tieN:=tieN-1;
+        tieT:=tieT+IFTE(tieN==0," and ",", ")+TPFmt(2*kk);
+      END;
     END;
     meanG:=sumG/MAX(totG,1);
     IF totG>1 THEN sdG:=SQRT((sumSq-totG*meanG*meanG)/(totG-1)); ELSE sdG:=0; END;
@@ -625,7 +636,7 @@ BEGIN
           TEXTOUT_P(TPFmt(2*kk),xa,187,1,RGB(60,60,60));
         END;
       END;
-      TEXTOUT_P(TPFmt(TP_Gaps(1))+" twin pairs.  Most common gap: "+TPFmt(2*modeK)+tieT+" ("+TPFmt(bigC)+")",8,47,1,RGB(90,90,90));
+      TEXTOUT_P(TPFmt(TP_Gaps(1))+" twin pairs.  Most common gap"+IFTE(tieT=="","","s")+": "+TPFmt(2*modeK)+tieT+" ("+TPFmt(bigC)+")",8,47,1,RGB(90,90,90));
       TEXTOUT_P("Across: gap size.  Up: how many gaps.  LN(N) = "+TPFmtD(LN(nMax),1),4,204,1,RGB(60,60,60));
     ELSE
       // table: gap size, count, percent; 3 columns of 12 rows
