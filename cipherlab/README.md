@@ -8,11 +8,11 @@ the same work a second way, so the two answers can be compared.
 
 | Part | Program | Version | What it is |
 |---|---|---|---|
-| 1 | CipherLab1_Claude | 1.02 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.04 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
-| 3 | CipherLab3_Claude | 1.01 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
-| 4 | CipherLab4_Claude | 1.02 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
-| 5 | CipherLab5_Claude | 1.01 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
+| 1 | CipherLab1_Claude | 1.03 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
+| 2 | CipherLab2_Claude | 1.05 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
+| 3 | CipherLab3_Claude | 1.02 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
+| 4 | CipherLab4_Claude | 1.03 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
+| 5 | CipherLab5_Claude | 1.02 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
 ## PPL, the CAS and MicroPython together
 
@@ -147,8 +147,9 @@ select the program, and press Run.
 
 ## A fair warning
 
-Every method here is old and public, and the examples were broken long ago;
-textbooks have taught how for decades. The labs do not guess
+The techniques demonstrated here are well-known, existing methods that are
+taught in many cryptography books. They are old and public, and the examples
+were broken long ago. The labs do not guess
 passwords or get into any computer, phone or account. Lock only your own
 messages, to learn. For a real secret, use tested, up-to-date software. Each
 program shows this warning as its second About page, and each web page under
@@ -193,3 +194,12 @@ followed step by step, given right and wrong entries, on a desk, a tablet and
 a phone, by mouse, finger and keyboard, and their numbers were worked out
 again elsewhere. What was found is mended (`verify/round106/`), again without
 a change to the programs.
+
+Still on 21 December 2026, all five parts took their next versions (1.03, 1.05,
+1.02, 1.03 and 1.02): the page A Fair Warning, the notes and the web pages now
+begin their warning with one sentence, the same in all five: "The techniques demonstrated here are well-known,
+existing methods that are taught in many
+cryptography books." (Roger, 21 December 2026). Nothing
+else changed in the programs. Each was Checked on the Virtual Calculator ("No
+errors in the program"), and the page was seen there with nothing cut off
+(`verify/round108/`). `CipherLab_hpprgm.zip` holds the checked files.
