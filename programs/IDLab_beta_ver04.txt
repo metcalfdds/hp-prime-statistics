@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// IDLAB - beta ver03
+// IDLAB - beta ver04
 // Positive identification: how strong the evidence is that a
 //   skeleton is a missing person, piece by piece, as likelihood
 //   ratios that multiply, and what their product means.
@@ -82,6 +82,15 @@
 //   student who read the second volume's Chapter 2 (LRLab) and then its Chapter 5 (IDLab) met the colors swapped
 //   (round 44, found while that text was written).  The curve, the dot and the label for "if him" are blue now,
 //   and those for "if someone else" magenta.  No other line changed but the version on the opening page.
+// beta ver04 (22 Dec 2026): Round 116: THE FOUR-POINT STANDARD.  The paper multiplies the LRs of sex and of stature, though
+//   the two go together: taken together they give 1.26, not 2.13, and the product would be 1.87 million, not 3.16
+//   million.  The program still multiplies as the paper does; the stature page and help page 9 now say so, with both
+//   numbers.  A what-if on the pages of stature, teeth and fracture no longer keeps the title "W. Johnson's case":
+//   it says "your numbers", and Menu, W. Johnson's case brings back the paper's numbers and N = 40,479 (N stayed).
+//   The two dashed lines of the Prior page are named.  The chart has a sentence and a Help key, and so have the
+//   pages of stature, teeth, fracture and Prior; Help opens at the page about the screen in sight.  The pages of
+//   sex, age and fracture explain their terms, and help page 10 says how the 40,479 and the 32,628 differ.  The two
+//   curves of stature are worked out once, not at every key, and a key or a tap without a job draws nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -123,6 +132,8 @@ LOCAL idTop, idP, idLo, idHi, idX0, idX1;
 LOCAL idBLUE, idMAG, idRED, idGRN, idORNG, idGRAY;
 LOCAL idFOOT, idGRID, idWHT, idBLK, idLBLU, idMn;
 LOCAL idTX, idTY, idLGR;
+// ---- beta ver04: the stature page's two curves, worked out once ----
+LOCAL idSCv;
 
 
 // ------------------------------------------------------------
@@ -431,7 +442,7 @@ BEGIN
 END;
 
 // Stature: the normal densities of a femur sdF mm long, {if him, if
-// someone else}.  For him, the regression of femur on stature at his
+// someone else, if another man, if a woman}.  For him, the regression of femur on stature at his
 // stature of 1,829 mm: mean 466 + 2,092/7,270 (1,829 - 1,725) and
 // variance 798 - 2,092^2/7,270.  For someone else, half men and half
 // women, each with the femur that the regression gives at the mean
@@ -449,7 +460,7 @@ BEGIN
   sdM := 466 + 2092 / 7270 * (1612 - 1725);
   sdV := 4303 / 7270 * 798;
   sdC := NORMALD(sdM, sdV ^ 0.5, sdF);
-  RETURN {sdA, (sdB + sdC) / 2};
+  RETURN {sdA, (sdB + sdC) / 2, sdB, sdC};
 END;
 
 idLRstat()
@@ -532,9 +543,29 @@ BEGIN
   idNm := {"Sex", "Age", "Stature", "Teeth", "Fracture"};
   idNk := 5; idIn := {1, 1, 1, 1, 1};
   idFem := 476; idMt := 0; idFr := 1;
+  idNp := 40479;                       // beta ver04: N too
   idSel := 1;
   idCaseLR();
   idProd();
+END;
+
+// beta ver04: the title of the chart: "your numbers" once the femur,
+// the number of matches or the fracture sample is not the paper's.
+idTitle()
+BEGIN
+  IF idSet == 1 AND (idFem <> 476 OR idMt <> 0 OR idFr <> 1) THEN RETURN "Johnson's case, your numbers"; END;
+  RETURN idTtl;
+END;
+
+// beta ver04: sex and stature taken together, as the product of their
+// two LRs is not: if it is someone else, the pelvis has nearly ruled
+// out a woman, so nearly all of the stature curve is the men's.  The
+// densities are idStatD's.
+idBoth()
+BEGIN
+  LOCAL ibD;
+  ibD := idStatD(idFem);
+  RETURN 427 / 432 * ibD(1) / ((427 / 432 * ibD(3) + 7 / 361 * ibD(4)) / 2);
 END;
 
 // TYPE 0 or 1 (a real or an integer) for every value of a list.
@@ -662,10 +693,16 @@ BEGIN
   LOCAL drH, drStp, drJ, drW, drLx, drL;
   idScale();
   idX0 := 64; idX1 := 308;
-  idTop := 24; idP := MIN(20, IP(132 / (idNk + 1)));
+  // beta ver04: a sentence under the title, where the rows leave room
+  IF idNk <= 7 THEN
+    idTop := 37; idP := MIN(20, IP(120 / (idNk + 1)));
+  ELSE
+    idTop := 24; idP := IP(132 / (idNk + 1));
+  END;
   drH := MIN(12, idP - 3);
   DIMGROB_P(G1, 320, 240, idWHT);
-  TEXTOUT_P(idTtl + ": " + STRING(idKu, 2, 0) + " of " + STRING(idNk, 2, 0) + " in use", G1, 6, 2, 2, idBLUE, 308);
+  IF idNk <= 7 THEN TEXTOUT_P("Likelihood ratios (LR): a longer bar to the right favors him more.", G1, 6, 20, 1, idGRAY, 308); END;
+  TEXTOUT_P(idTitle() + ": " + STRING(idKu, 2, 0) + " of " + STRING(idNk, 2, 0) + " in use", G1, 6, 2, 2, idBLUE, 308);
   // ---- the grid and the labels of the powers of ten ----
   drStp := idStep();
   drY := idTop + (idNk + 1) * idP + 2;
@@ -709,17 +746,19 @@ BEGIN
   drS := "Drop";
   IF idIn(idSel) == 0 THEN drS := "Put in"; END;
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({drS, "Detail", "Prior", "", "", "Menu"});
+  DRAWMENU({drS, "Detail", "Prior", "", "Help", "Menu"});
 END;
 
-// A tap on the main page: a row picks its piece of evidence.
+// A tap on the main page: a row picks its piece of evidence; 1 if the
+// page has to be drawn again.
 idTap(tpX, tpY)
 BEGIN
   LOCAL tpR;
   IF tpY >= idTop AND tpY < idTop + idNk * idP THEN
     tpR := IP((tpY - idTop) / idP) + 1;
-    IF tpR >= 1 AND tpR <= idNk THEN idSel := tpR; END;
+    IF tpR >= 1 AND tpR <= idNk AND tpR <> idSel THEN idSel := tpR; RETURN 1; END;
   END;
+  RETURN 0;
 END;
 
 // Drop (the soft key, or the minus key): leave the picked piece out,
@@ -767,6 +806,8 @@ BEGIN
   idLn("LR = " + STRING(ROUND(sxA, 4), 2, 4) + "/" + STRING(ROUND((sxA + sxB) / 2, 4), 2, 4) + " = " + idBig(idLRsex()) + ": " + idWords(idLRsex()) + ".", 142, idMAG);
   idLn("Even a perfect method gives at most 1/(1/2) = 2, because", 160, idGRAY);
   idLn("half of everyone has the sex that he has.", 173, idGRAY);
+  idLn("The Phenice traits (1969) are three features of the pubic", 191, idBLK);
+  idLn("bone, the front of the pelvis.  Men and women differ in them.", 204, idBLK);
   idPgEnd("Tap or key = back");
 END;
 
@@ -794,7 +835,9 @@ BEGIN
   idLn("So both were taken together: LR = 0.0381/0.0237 = " + idBig(agC) + ".", 134, idMAG);
   idLn("Mr. Johnson was 44 when he disappeared.  The missing adults", 152, idGRAY);
   idLn("are 32,628 people, 20 or older, reported missing in October", 165, idGRAY);
-  idLn("1999; a model (Gompertz-Makeham) smoothed their ages.", 178, idGRAY);
+  idLn("1999; a formula (Gompertz-Makeham) smoothed their ages.", 178, idGRAY);
+  idLn("Pubic symphysis: where the hip bones meet in front.", 193, idBLK);
+  idLn("Auricular surface: where a hip bone meets the spine.", 206, idBLK);
   idPgEnd("Tap or key = back");
 END;
 
@@ -803,11 +846,19 @@ END;
 idStatPg()
 BEGIN
   LOCAL spGo, spK, spM, spM1, spI, spX;
-  LOCAL spY, spD, spV, spTop, spPx, spPy;
-  LOCAL spQx, spQy, spS;
+  LOCAL spY, spD, spTop, spPx, spPy;
+  LOCAL spQx, spQy, spS, spNew, spOld;
   spGo := 1;
   spTop := 0.03;
+  spNew := 1;
+  IF SIZE(idSCv) == 0 THEN
+    FOR spI FROM 0 TO 135 DO
+      spD := idStatD(380 + spI * 180 / 135);
+      idSCv(spI + 1) := {150 - ROUND(120 * spD(1) / spTop, 0), 150 - ROUND(120 * spD(2) / spTop, 0)};
+    END;
+  END;
   WHILE spGo == 1 DO
+    IF spNew == 1 THEN
     DIMGROB_P(G1, 320, 240, idWHT);
     TEXTOUT_P("Stature: the femur's length", G1, 6, 2, 2, idBLUE, 308);
     // ---- the grid: 380 to 560 mm across x = 40 to 310 ----
@@ -820,13 +871,12 @@ BEGIN
     // ---- the two curves: him (blue), someone else (magenta), the colors
     //      of Hp and Hd in LRLab, GlassLab and TippettLab ----
     FOR spI FROM 0 TO 135 DO
-      spV := 380 + spI * 180 / 135;
-      spD := idStatD(spV);
+      spD := idSCv(spI + 1);
       spX := 40 + spI * 2;
-      spY := 150 - ROUND(120 * spD(1) / spTop, 0);
+      spY := spD(1);
       IF spI > 0 THEN LINE_P(G1, spPx, spPy, spX, spY, idBLUE); END;
       spPx := spX; spPy := spY;
-      spY := 150 - ROUND(120 * spD(2) / spTop, 0);
+      spY := spD(2);
       IF spI > 0 THEN LINE_P(G1, spQx, spQy, spX, spY, idMAG); END;
       spQx := spX; spQy := spY;
     END;
@@ -841,9 +891,12 @@ BEGIN
     spS := "Femur " + STRING(idFem, 2, 0) + " mm: " + idNum(spD(1)) + " if him, " + idNum(spD(2)) + " if someone else";
     TEXTOUT_P(spS, G1, 6, 168, 1, idBLK, 308);
     TEXTOUT_P("LR = " + idNum(spD(1)) + "/" + idNum(spD(2)) + " = " + idBig(idLRstat()) + ": " + idWords(idLRstat()), G1, 6, 181, 1, idMAG, 308);
-    TEXTOUT_P("The case's femur: 476 mm.  From 476 to 543 mm the LR is over 1.", G1, 6, 194, 1, idGRAY, 308);
-    TEXTOUT_P("tap or drag = length, Left/Right = 1 mm, Up/Down = 10, Esc = back", G1, 6, 220, 1, idFOOT, 308);
+    TEXTOUT_P("With sex: 1.96 × " + idBig(idLRstat()) + " = " + idBig(idLRsex() * idLRstat()) + ", but together " + idBig(idBoth()), G1, 6, 194, 1, idORNG, 308);
+    TEXTOUT_P("Tap or drag: length.  Left/Right: 1 mm.  Up/Down: 10 mm.", G1, 6, 207, 1, idFOOT, 308);
     BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"", "", "", "", "Help", "Back"});
+    END;
+    spOld := idFem; spNew := 0;
     REPEAT spK := GETKEY; UNTIL spK == -1;
     REPEAT
       spK := GETKEY;
@@ -854,6 +907,12 @@ BEGIN
       IF spM1(2) >= 20 AND spM1(2) <= 160 THEN
         idFem := MAX(380, MIN(560, 380 + ROUND((spM1(1) - 40) / 1.5, 0)));
       END;
+      IF spM1(2) >= 218 THEN
+        spX := spM1(1);
+        idDrain();
+        IF spX >= 267 THEN spGo := 0; END;
+        IF spX >= 213 AND spX < 267 THEN idHelp(6); spNew := 1; END;
+      END;
     ELSE
       IF spK == 4 OR spK == 30 THEN spGo := 0; END;
       IF spK == 8 THEN idFem := MIN(560, idFem + 1); END;
@@ -861,6 +920,7 @@ BEGIN
       IF spK == 2 THEN idFem := MIN(560, idFem + 10); END;
       IF spK == 12 THEN idFem := MAX(380, idFem - 10); END;
     END;
+    IF idFem <> spOld THEN spNew := 1; END;
   END;
   idAfter();
   idCaseLR();
@@ -887,8 +947,10 @@ END;
 idTeethPg()
 BEGIN
   LOCAL ttGo, ttK, ttM, ttM1, ttI, ttX;
-  ttGo := 1;
+  LOCAL ttNew, ttOld;
+  ttGo := 1; ttNew := 1;
   WHILE ttGo == 1 DO
+    IF ttNew == 1 THEN
     DIMGROB_P(G1, 320, 240, idWHT);
     TEXTOUT_P("Teeth: the upper jaw, tooth by tooth", G1, 6, 2, 2, idBLUE, 308);
     TEXTOUT_P("Mr. Johnson's dental chart", G1, 12, 24, 1, idBLK, 200);
@@ -905,8 +967,11 @@ BEGIN
     idLn("Of 29,152 people, " + idF(idMt, 0) + " had this pattern, so its frequency is", 152, idBLK);
     idLn("(" + idF(idMt, 0) + " + 1)/(29,152 + 1), and LR = " + idBig(idLRteeth()) + ": " + idWords(idLRteeth()) + ".", 165, idMAG);
     idLn("The case found 0.  Left and Right try other numbers.", 181, idGRAY);
-    TEXTOUT_P("Left/Right = 1 match more or fewer, Up/Down = 10, Esc = back", G1, 12, 220, 1, idFOOT, 296);
+    TEXTOUT_P("Left/Right: 1 match fewer or more.  Up/Down: 10.", G1, 12, 204, 1, idFOOT, 296);
     BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"", "", "", "", "Help", "Back"});
+    END;
+    ttOld := idMt; ttNew := 0;
     REPEAT ttK := GETKEY; UNTIL ttK == -1;
     REPEAT
       ttK := GETKEY;
@@ -914,7 +979,10 @@ BEGIN
       ttM1 := ttM(1);
     UNTIL ttK > -1 OR SIZE(ttM1) > 0;
     IF SIZE(ttM1) > 0 THEN
+      ttX := ttM1(1); ttI := ttM1(2);
       idDrain();
+      IF ttI >= 218 AND ttX >= 267 THEN ttGo := 0; END;
+      IF ttI >= 218 AND ttX >= 213 AND ttX < 267 THEN idHelp(7); ttNew := 1; END;
     ELSE
       IF ttK == 4 OR ttK == 30 THEN ttGo := 0; END;
       IF ttK == 8 THEN idMt := MIN(29152, idMt + 1); END;
@@ -922,6 +990,7 @@ BEGIN
       IF ttK == 2 THEN idMt := MIN(29152, idMt + 10); END;
       IF ttK == 12 THEN idMt := MAX(0, idMt - 10); END;
     END;
+    IF idMt <> ttOld THEN ttNew := 1; END;
   END;
   idAfter();
   idCaseLR();
@@ -932,9 +1001,10 @@ END;
 idFracPg()
 BEGIN
   LOCAL fpGo, fpK, fpM, fpM1, fpI, fpY;
-  LOCAL fpC;
-  fpGo := 1;
+  LOCAL fpC, fpNew, fpOld;
+  fpGo := 1; fpNew := 1;
   WHILE fpGo == 1 DO
+    IF fpNew == 1 THEN
     idPage("Fracture: how common is a healed leg fracture?", idBLUE, idWHT);
     TEXTOUT_P("Group", G1, 10, 30, 1, idGRAY, 60);
     TEXTOUT_P("Bone", G1, 132, 30, 1, idGRAY, 40);
@@ -956,10 +1026,13 @@ BEGIN
     END;
     idLn("A healed fracture is certain if it is him; if it is someone else, its", 148, idBLK);
     idLn("probability is the proportion with one: LR = number/with one.", 161, idBLK);
-    idLn("Steadman et al. used the Korean War MIAs, modern men with", 177, idMAG);
-    idLn("medical records, because old skeletons can hide a healed one.", 190, idMAG);
-    TEXTOUT_P("Up/Down or a tap = the group in use, Esc = back", G1, 12, 220, 1, idFOOT, 296);
+    idLn("Steadman et al. used the Korean War MIAs (missing in action),", 175, idMAG);
+    idLn("with medical records: an old skeleton can hide a healed one.", 188, idMAG);
+    TEXTOUT_P("Up/Down or a tap: the group to compare with.", G1, 12, 204, 1, idFOOT, 296);
     BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"", "", "", "", "Help", "Back"});
+    END;
+    fpOld := idFr; fpNew := 0;
     REPEAT fpK := GETKEY; UNTIL fpK == -1;
     REPEAT
       fpK := GETKEY;
@@ -968,6 +1041,8 @@ BEGIN
     UNTIL fpK > -1 OR SIZE(fpM1) > 0;
     IF SIZE(fpM1) > 0 THEN
       idDrain();
+      IF fpM1(2) >= 218 AND fpM1(1) >= 267 THEN fpGo := 0; END;
+      IF fpM1(2) >= 218 AND fpM1(1) >= 213 AND fpM1(1) < 267 THEN idHelp(8); fpNew := 1; END;
       IF fpM1(2) >= 42 AND fpM1(2) < 42 + 7 * 14 THEN idFr := IP((fpM1(2) - 42) / 14) + 1; END;
     ELSE
       IF fpK == 4 OR fpK == 30 THEN fpGo := 0; END;
@@ -980,6 +1055,7 @@ BEGIN
         IF idFr < 1 THEN idFr := 7; END;
       END;
     END;
+    IF idFr <> fpOld THEN fpNew := 1; END;
   END;
   idAfter();
   idCaseLR();
@@ -1036,12 +1112,13 @@ idPrior()
 BEGIN
   LOCAL prGo, prK, prM, prM1, prI, prX;
   LOCAL prY, prPx, prPy, prV, prS, prP;
-  LOCAL prL, prE;
-  prGo := 1;
+  LOCAL prL, prE, prNew, prOld;
+  prGo := 1; prNew := 1;
   prL := {2, 40479, 105847};
   WHILE prGo == 1 DO
+    IF prNew == 1 THEN
     DIMGROB_P(G1, 320, 240, idWHT);
-    TEXTOUT_P("The prior and the posterior", G1, 6, 2, 2, idBLUE, 230);
+    TEXTOUT_P("The more people it could be, the less sure", G1, 6, 2, 2, idBLUE, 308);
     // ---- the grid: N from 1 to 1E9 across x = 40 to 310 ----
     FOR prI FROM 0 TO 9 DO
       prX := 40 + prI * 30;
@@ -1067,8 +1144,6 @@ BEGIN
       prY := 144 - ROUND(120 * 0.99, 0);
       LINE_P(G1, prX, prY, prX + 5, prY, idRED);
     END;
-    TEXTOUT_P("10 to 1", G1, 268, 144 - ROUND(120 * 10 / 11, 0) + 2, 1, idORNG, 40);
-    TEXTOUT_P("99 to 1", G1, 268, 144 - ROUND(120 * 0.99, 0) - 11, 1, idRED, 40);
     // ---- the curve: LR / (LR + N - 1) ----
     FOR prI FROM 0 TO 135 DO
       prX := 40 + prI * 2;
@@ -1083,17 +1158,20 @@ BEGIN
     LINE_P(G1, prX, 24, prX, 144, idRED);
     idDisc(prX, 144 - ROUND(120 * prP, 0), 3, idRED);
     prV := idAll / (idNp - 1);
-    TEXTOUT_P("N = " + idF(idNp, 0) + ": prior odds 1 to " + idF(idNp - 1, 0) + "; LR " + idBig(idAll), G1, 6, 162, 1, idBLK, 308);
+    TEXTOUT_P("N = " + idF(idNp, 0) + ": prior odds 1 to " + idF(idNp - 1, 0) + "; LR " + idBig(idAll), G1, 6, 159, 1, idBLK, 308);
     IF prV >= 1 THEN
       prS := idBig(prV) + " to 1";
     ELSE
       prS := "1 to " + idBig(1 / prV);
     END;
-    TEXTOUT_P("Posterior odds = LR × prior odds = " + prS, G1, 6, 175, 1, idBLK, 308);
-    TEXTOUT_P("The probability that it is him: " + idPct(prP), G1, 6, 188, 1, idMAG, 308);
-    TEXTOUT_P("Up/Down: 2, 40,479 (missing adults, 1999), 105,847 (all)", G1, 6, 201, 1, idGRAY, 308);
-    TEXTOUT_P("tap = N, Left/Right = 1, 2, 5, 10..., Esc = back", G1, 6, 220, 1, idFOOT, 308);
+    TEXTOUT_P("Posterior odds = LR × prior odds = " + prS, G1, 6, 171, 1, idBLK, 308);
+    TEXTOUT_P("The probability that it is him: " + idPct(prP), G1, 6, 183, 1, idMAG, 308);
+    TEXTOUT_P("Dashed: old standards for guilt, 99 to 1 (red), 10 to 1 (orange).", G1, 6, 195, 1, idGRAY, 308);
+    TEXTOUT_P("Tap or Left/Right: N.  Up/Down: 2, 40,479 or 105,847 missing.", G1, 6, 207, 1, idFOOT, 308);
     BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"", "", "", "", "Help", "Back"});
+    END;
+    prOld := idNp; prNew := 0;
     REPEAT prK := GETKEY; UNTIL prK == -1;
     REPEAT
       prK := GETKEY;
@@ -1106,6 +1184,12 @@ BEGIN
         prE := MAX(1, idK(prV));
         prV := ROUND(prV / 10 ^ (prE - 1), 0) * 10 ^ (prE - 1);
         idNp := MAX(2, MIN(1E9, prV));
+      END;
+      IF prM1(2) >= 218 THEN
+        prX := prM1(1);
+        idDrain();
+        IF prX >= 267 THEN prGo := 0; END;
+        IF prX >= 213 AND prX < 267 THEN idHelp(10); prNew := 1; END;
       END;
     ELSE
       IF prK == 4 OR prK == 30 THEN prGo := 0; END;
@@ -1122,6 +1206,7 @@ BEGIN
         idNp := prL(prI);
       END;
     END;
+    IF idNp <> prOld THEN prNew := 1; END;
   END;
   idAfter();
 END;
@@ -1142,187 +1227,203 @@ BEGIN
   IF muI == 2 THEN idMine(); END;
   IF muI == 3 THEN idPrior(); END;
   IF muI == 4 THEN idDetail(); END;
-  IF muI == 5 THEN idHelp(); END;
+  IF muI == 5 THEN idHelp(1); END;
   IF muI == 6 THEN RETURN 0; END;
   RETURN 1;
 END;
 
-// Twelve pages of help; Esc on any page goes back.
-idHelp()
+// Help page hgI; returns the key that ended it.
+idHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    idPage("IDLab help 1/12: Is it him?", idBLUE, idLBLU);
+    idLn("When a skeleton is found, a forensic anthropologist compares it", 30, idBLK);
+    idLn("with the records of a missing person: sex, age, height, teeth,", 43, idBLK);
+    idLn("and old injuries.  Each piece of evidence that agrees has a", 56, idBLK);
+    idLn("strength, the likelihood ratio (LR): the probability of the", 69, idBLK);
+    idLn("evidence if the skeleton is the missing person, divided by its", 82, idBLK);
+    idLn("probability if it is someone else.  An LR of 100 means that the", 95, idBLK);
+    idLn("evidence is 100 times more likely if it is the missing person.", 108, idBLK);
+    idLn("IDLab shows the LR of each piece of evidence in a real case", 126, idBLUE);
+    idLn("(Steadman, Adams, and Konigsberg, 2006), multiplies the LRs,", 139, idBLUE);
+    idLn("and shows what the product means for the probability that the", 152, idBLUE);
+    idLn("skeleton is the missing person.", 165, idBLUE);
+  END;
+  IF hgI == 2 THEN
+    idPage("IDLab help 2/12: The case of W. Johnson", idBLUE, idWHT);
+    idLn("In October 1999 a skeleton was found in a creek bed in Iowa:", 30, idBLK);
+    idLn("a white man, about 40 to 50 years old and 66 to 73 inches", 43, idBLK);
+    idLn("tall.  The paper calls the missing man W. Johnson, which is not", 56, idBLK);
+    idLn("his real name.  He had been missing for 2 years.  He was 44", 69, idBLK);
+    idLn("when he disappeared, of European ancestry, and 72 inches tall.", 82, idBLK);
+    idLn("The skeleton's old fractures matched his medical records, and", 95, idBLK);
+    idLn("its upper teeth matched his dental chart (the lower jaw was", 108, idBLK);
+    idLn("not found).  The medical examiner and the family accepted the", 121, idBLK);
+    idLn("identification; the case did not go to court.", 134, idBLK);
+    idLn("Steadman et al. used the case to show how the strength of each", 152, idMAG);
+    idLn("piece of evidence can be put into a number.", 165, idMAG);
+  END;
+  IF hgI == 3 THEN
+    idPage("IDLab help 3/12: The chart and the keys", idBLUE, idWHT);
+    idLn("Each row is a piece of evidence.  Its bar runs from 1 to its LR", 30, idBLK);
+    idLn("on a scale of powers of ten, so that 10, 100, and 1,000 are", 43, idBLK);
+    idLn("equally far apart.  A bar to the left of 1 is evidence that is", 56, idBLK);
+    idLn("more likely if it is someone else.  The magenta bar is the", 69, idBLK);
+    idLn("product of the LRs in use.", 82, idBLK);
+    idLn("Tap a row, or press Up or Down, to see its numbers on the", 100, idMAG);
+    idLn("second line under the chart.  Drop (the soft key, or the minus", 113, idMAG);
+    idLn("key) leaves it out of the product; Put in (or the plus key)", 126, idMAG);
+    idLn("puts it back.  Detail shows how its LR was found, and Prior", 139, idMAG);
+    idLn("shows what the product means.  Enter opens Menu; Esc quits.", 152, idMAG);
+    idLn("On the pages of stature, teeth, and fracture you can try other", 170, idGRN);
+    idLn("numbers.  The title then says 'your numbers'.  Menu, W.", 183, idGRN);
+    idLn("Johnson's case brings back the paper's numbers and N.", 196, idGRN);
+  END;
+  IF hgI == 4 THEN
+    idPage("IDLab help 4/12: Sex", idBLUE, idWHT);
+    idLn("The pelvis was scored male by three traits that Phenice", 30, idBLK);
+    idLn("described in 1969.  Among 793 skeletons of known sex, 427 of", 43, idBLK);
+    idLn("432 men and 7 of 361 women were scored male by them", 56, idBLK);
+    idLn("(Konigsberg et al., 2002).  If it is Mr. Johnson, the probability of", 69, idBLK);
+    idLn("male is 427/432 = 0.988.  If it is someone else, half of whom", 82, idBLK);
+    idLn("are men, it is (0.988 + 0.019)/2 = 0.504, and the LR is 1.96.", 95, idBLK);
+    idLn("Half, because 51.5% of the adults reported missing in October", 113, idBLUE);
+    idLn("1999 were men, which Steadman et al. took as equal halves.", 126, idBLUE);
+    idLn("Because half of everyone is of his sex, an LR for sex can never", 144, idMAG);
+    idLn("be more than 2, however good the method is.", 157, idMAG);
+  END;
+  IF hgI == 5 THEN
+    idPage("IDLab help 5/12: Age", idBLUE, idWHT);
+    idLn("Two joints of the pelvis, the pubic symphysis and the", 30, idBLK);
+    idLn("auricular surface, change with age, and both were at stage 2.", 43, idBLK);
+    idLn("At ages 44 to 46, as Mr. Johnson was, both are at stage 2", 56, idBLK);
+    idLn("with a probability of 0.0381.  Over the ages of the 32,628", 69, idBLK);
+    idLn("people of 20 or more reported missing in October 1999, the", 82, idBLK);
+    idLn("probability is 0.0237.  The LR is 0.0381/0.0237 = 1.61.", 95, idBLK);
+    idLn("Each joint alone gives an LR of 1.30 and 1.51.  Their product,", 113, idBLUE);
+    idLn("1.97, would overstate the evidence, because the two joints age", 126, idBLUE);
+    idLn("together (their correlation at a fixed age is 0.37), so they", 139, idBLUE);
+    idLn("were taken together and not multiplied.", 152, idBLUE);
+  END;
+  IF hgI == 6 THEN
+    idPage("IDLab help 6/12: Stature", idBLUE, idWHT);
+    idLn("The femur (thigh bone) was 476 mm long.  Among 2,053 people", 30, idBLK);
+    idLn("of known height (Konigsberg et al., 1998), the femur grows with", 43, idBLK);
+    idLn("height: for a man 1,829 mm tall, as Mr. Johnson was, it is", 56, idBLK);
+    idLn("about 496 mm, with a standard deviation (the typical distance", 69, idBLK);
+    idLn("from the average) of 14 mm.  For someone else, half men and", 82, idBLK);
+    idLn("half women of the heights that a national survey (NHANES)", 95, idBLK);
+    idLn("measured, it is about 471 mm for a man, 433 mm for a woman.", 108, idBLK);
+    idLn("The LR is the height of the first curve at 476 mm divided by", 126, idBLUE);
+    idLn("the height of the second: 1.09.  Steadman et al. give 1.08,", 139, idBLUE);
+    idLn("from heights of the curves that were rounded first.", 152, idBLUE);
+    idLn("His femur is short for his height, so the LR is barely over 1.", 170, idMAG);
+    idLn("From 476 to 543 mm it is over 1, and largest, 7.6, at 509 mm.", 183, idMAG);
+    idLn("Sex and height go together: see help page 9.", 201, idORNG);
+  END;
+  IF hgI == 7 THEN
+    idPage("IDLab help 7/12: Teeth", idBLUE, idWHT);
+    idLn("Mr. Johnson's dental chart and the skeleton's upper teeth", 30, idBLK);
+    idLn("agreed tooth for tooth.  X is a tooth lost before death; V, a", 43, idBLK);
+    idLn("tooth never filled; D and O, a filling on the distal side (away", 56, idBLK);
+    idLn("from the middle of the jaw) or the occlusal (chewing) side.  A", 69, idBLK);
+    idLn("tooth lost after death (?) gives no information, and the third", 82, idBLK);
+    idLn("molars (1 and 16) are left out.  Adams (2003) searched the", 95, idBLK);
+    idLn("teeth of 29,152 people in two national surveys (NHANES III and", 108, idBLK);
+    idLn("TSCOHS) and found no one with this pattern.", 121, idBLK);
+    idLn("Because the pattern exists in at least one person, its", 139, idBLUE);
+    idLn("frequency is taken as (0 + 1)/(29,152 + 1) = 1/29,153, and the", 152, idBLUE);
+    idLn("LR is 29,153.  On its page Left and Right try other numbers of", 165, idBLUE);
+    idLn("people who match.", 178, idBLUE);
+  END;
+  IF hgI == 8 THEN
+    idPage("IDLab help 8/12: Fracture", idBLUE, idWHT);
+    idLn("The skeleton's right tibia and fibula had old, healed fractures,", 30, idBLK);
+    idLn("as Mr. Johnson's records said.  If it is him, a healed leg", 43, idBLK);
+    idLn("fracture is certain; if it is someone else, its probability is how", 56, idBLK);
+    idLn("common such fractures are.  Of 8,147 men missing from the", 69, idBLK);
+    idLn("Korean War, 258 had a leg fracture in their records, so the LR", 82, idBLK);
+    idLn("is 8,147/258 = 31.6.", 95, idBLK);
+    idLn("Old cemeteries give LRs from 14.3 to 144 for the tibia or the", 113, idBLUE);
+    idLn("fibula, so the choice of the group to compare with matters.  On", 126, idBLUE);
+    idLn("its page Up and Down choose the group.", 139, idBLUE);
+  END;
+  IF hgI == 9 THEN
+    idPage("IDLab help 9/12: Multiplying the LRs", idBLUE, idWHT);
+    idLn("When the pieces of evidence are independent, the LR of all of", 30, idBLK);
+    idLn("them together is the product of their LRs:", 43, idBLK);
+    idLn("1.9615 × 1.6076 × 1.0874 × 29,153 × 31.578 = 3.16 million.", 56, idBLK);
+    idLn("Steadman et al. rounded their LRs first and gave 3.14 million.", 69, idBLK);
+    idLn("The teeth and the fracture carry most of the weight.", 82, idBLK);
+    idLn("Independence matters: the two joints of the pelvis age", 100, idBLUE);
+    idLn("together, so they were taken together (help page 5).", 113, idBLUE);
+    idLn("Sex and height go together too.  Someone else could be a", 131, idMAG);
+    idLn("woman, and women are shorter, but the pelvis has already", 144, idMAG);
+    idLn("said male.  Steadman et al. multiplied the two, 1.96 × 1.09 =", 157, idMAG);
+    idLn("2.13, and so does IDLab.  Taken together they give 1.26, and", 170, idMAG);
+    idLn("the product is then 1.87 million.  With N = 40,479 that is 46", 183, idMAG);
+    idLn("to 1, or 97.9%, not 98.7%.", 196, idMAG);
+  END;
+  IF hgI == 10 THEN
+    idPage("IDLab help 10/12: The prior and the posterior", idBLUE, idWHT);
+    idLn("The LR is not the probability that it is him.  That probability also", 30, idBLK);
+    idLn("depends on N, the number of people who could be him.", 43, idBLK);
+    idLn("If he is 1 of N people, each as likely as the others, the prior", 56, idBLK);
+    idLn("odds are 1 to (N " + idMn + " 1), and the posterior odds are the LR times", 69, idBLK);
+    idLn("the prior odds.  Prior draws the probability against N.", 82, idBLK);
+    idLn("Steadman et al. counted 40,479 adults of 18 to 99 reported", 98, idBLUE);
+    idLn("missing in October 1999.  (The 32,628 of help 5 are 20 or", 111, idBLUE);
+    idLn("older.)  With that N, the LR of 3.16 million gives odds of 78.0", 124, idBLUE);
+    idLn("to 1, a probability of 98.7%.", 137, idBLUE);
+    idLn("Two old sayings set a bar for a guilty verdict.  Blackstone:", 153, idMAG);
+    idLn("better that 10 guilty people go free than 1 innocent suffer, so", 166, idMAG);
+    idLn("odds of 10 to 1.  Starkie: better 99 than 1, so odds of 99 to 1.", 179, idMAG);
+    idLn("A court does not have to use either one.", 192, idMAG);
+  END;
+  IF hgI == 11 THEN
+    idPage("IDLab help 11/12: Words, and your own LRs", idBLUE, idWHT);
+    idLn("Evett and Weir (1998) gave words for an LR: below 10, limited", 30, idBLK);
+    idLn("support; 10 to 100, moderate support; above 100, strong", 43, idBLK);
+    idLn("support; above 1,000, very strong support.  An LR below 1", 56, idBLK);
+    idLn("favors someone else.", 69, idBLK);
+    idLn("My LRs in D1 (in Menu) multiplies the LRs that you type in D1", 87, idMAG);
+    idLn("of the Statistics 1Var app, 1 to 10 of them, each from 1E" + idMn + "20", 100, idMAG);
+    idLn("to 1E20.", 113, idMAG);
+    idLn("Multiply only LRs of independent evidence: IDLab cannot tell", 131, idRED);
+    idLn("whether yours are.", 144, idRED);
+    idLn("ID_VALS in Home holds the product, its logarithm to base 10,", 162, idGRAY);
+    idLn("how many LRs are in use, N, the probability that it is him, and", 175, idGRAY);
+    idLn("each LR.", 188, idGRAY);
+  END;
+  IF hgI == 12 THEN
+    idPage("IDLab help 12/12: Sources", idBLUE, idWHT);
+    idLn("Steadman, D. W., Adams, B. J., and Konigsberg, L. W. (2006).", 30, idBLUE);
+    idLn("Statistical basis for positive identification in forensic", 43, idBLUE);
+    idLn("anthropology.  Am. J. Physical Anthropology 131, 15" + idMn + "26.", 56, idBLUE);
+    idLn("Adams, B. J. (2003).  Two papers on dental patterns, Journal of", 74, idBLUE);
+    idLn("Forensic Sciences 48(3).", 87, idBLUE);
+    idLn("The other numbers are as Steadman et al. give them, from", 105, idBLK);
+    idLn("Konigsberg et al. (1998, 2002), Phenice (1969), the national", 118, idBLK);
+    idLn("surveys NHANES and TSCOHS, the FBI's National Crime", 131, idBLK);
+    idLn("Information Center, and Evett and Weir (1998).", 144, idBLK);
+    idLn("What it does not do: it covers one published case with the", 162, idGRAY);
+    idLn("paper's own numbers; it cannot identify anyone.", 175, idGRAY);
+    idLn("A teaching aid: not validated for forensic, clinical or legal", 193, idRED);
+    idLn("use.  IDLab beta ver04, December 2026.", 206, idRED);
+  END;
+  RETURN idPgEnd(STRING(hgI, 2, 0) + "/12, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+idHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  idPage("IDLab help 1/12: Is it him?", idBLUE, idLBLU);
-  idLn("When a skeleton is found, a forensic anthropologist compares it", 30, idBLK);
-  idLn("with the records of a missing person: sex, age, height, teeth,", 43, idBLK);
-  idLn("and old injuries.  Each piece of evidence that agrees has a", 56, idBLK);
-  idLn("strength, the likelihood ratio (LR): the probability of the", 69, idBLK);
-  idLn("evidence if the skeleton is the missing person, divided by its", 82, idBLK);
-  idLn("probability if it is someone else.  An LR of 100 means that the", 95, idBLK);
-  idLn("evidence is 100 times more likely if it is the missing person.", 108, idBLK);
-  idLn("IDLab shows the LR of each piece of evidence in a real case", 126, idBLUE);
-  idLn("(Steadman, Adams, and Konigsberg, 2006), multiplies the LRs,", 139, idBLUE);
-  idLn("and shows what the product means for the probability that the", 152, idBLUE);
-  idLn("skeleton is the missing person.", 165, idBLUE);
-  hpK := idPgEnd("1/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  idPage("IDLab help 2/12: The case of W. Johnson", idBLUE, idWHT);
-  idLn("In October 1999 a skeleton was found in a creek bed in Iowa:", 30, idBLK);
-  idLn("a white man, about 40 to 50 years old and 66 to 73 inches", 43, idBLK);
-  idLn("tall.  The paper calls the missing man W. Johnson, which is not", 56, idBLK);
-  idLn("his real name.  He had been missing for 2 years.  He was 44", 69, idBLK);
-  idLn("when he disappeared, of European ancestry, and 72 inches tall.", 82, idBLK);
-  idLn("The skeleton's old fractures matched his medical records, and", 95, idBLK);
-  idLn("its upper teeth matched his dental chart (the lower jaw was", 108, idBLK);
-  idLn("not found).  The medical examiner and the family accepted the", 121, idBLK);
-  idLn("identification; the case did not go to court.", 134, idBLK);
-  idLn("Steadman et al. used the case to show how the strength of each", 152, idMAG);
-  idLn("piece of evidence can be put into a number.", 165, idMAG);
-  hpK := idPgEnd("2/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  idPage("IDLab help 3/12: The chart and the keys", idBLUE, idWHT);
-  idLn("Each row is a piece of evidence.  Its bar runs from 1 to its LR", 30, idBLK);
-  idLn("on a scale of powers of ten, so that 10, 100, and 1,000 are", 43, idBLK);
-  idLn("equally far apart.  A bar to the left of 1 is evidence that is", 56, idBLK);
-  idLn("more likely if it is someone else.  The magenta bar is the", 69, idBLK);
-  idLn("product of the LRs in use.", 82, idBLK);
-  idLn("Tap a row, or press Up or Down, to see its numbers on the", 100, idMAG);
-  idLn("second line under the chart.  Drop (the soft key, or the minus", 113, idMAG);
-  idLn("key) leaves it out of the product; Put in (or the plus key)", 126, idMAG);
-  idLn("puts it back.  Detail shows how its LR was found, and Prior", 139, idMAG);
-  idLn("shows what the product means.  Enter opens Menu; Esc quits.", 152, idMAG);
-  hpK := idPgEnd("3/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  idPage("IDLab help 4/12: Sex", idBLUE, idWHT);
-  idLn("The pelvis was scored male by three traits that Phenice", 30, idBLK);
-  idLn("described in 1969.  Among 793 skeletons of known sex, 427 of", 43, idBLK);
-  idLn("432 men and 7 of 361 women were scored male by them", 56, idBLK);
-  idLn("(Konigsberg et al., 2002).  If it is Mr. Johnson, the probability of", 69, idBLK);
-  idLn("male is 427/432 = 0.988.  If it is someone else, half of whom", 82, idBLK);
-  idLn("are men, it is (0.988 + 0.019)/2 = 0.504, and the LR is 1.96.", 95, idBLK);
-  idLn("Half, because 51.5% of the adults reported missing in October", 113, idBLUE);
-  idLn("1999 were men, which Steadman et al. took as equal halves.", 126, idBLUE);
-  idLn("Because half of everyone is of his sex, an LR for sex can never", 144, idMAG);
-  idLn("be more than 2, however good the method is.", 157, idMAG);
-  hpK := idPgEnd("4/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  idPage("IDLab help 5/12: Age", idBLUE, idWHT);
-  idLn("Two joints of the pelvis, the pubic symphysis and the", 30, idBLK);
-  idLn("auricular surface, change with age, and both were at stage 2.", 43, idBLK);
-  idLn("At ages 44 to 46, as Mr. Johnson was, both are at stage 2", 56, idBLK);
-  idLn("with a probability of 0.0381.  Over the ages of the 32,628", 69, idBLK);
-  idLn("people of 20 or more reported missing in October 1999, the", 82, idBLK);
-  idLn("probability is 0.0237.  The LR is 0.0381/0.0237 = 1.61.", 95, idBLK);
-  idLn("Each joint alone gives an LR of 1.30 and 1.51.  Their product,", 113, idBLUE);
-  idLn("1.97, would overstate the evidence, because the two joints age", 126, idBLUE);
-  idLn("together (their correlation at a fixed age is 0.37), so they", 139, idBLUE);
-  idLn("were taken together and not multiplied.", 152, idBLUE);
-  hpK := idPgEnd("5/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  idPage("IDLab help 6/12: Stature", idBLUE, idWHT);
-  idLn("The femur (thigh bone) was 476 mm long.  Among 2,053 people", 30, idBLK);
-  idLn("of known height (Konigsberg et al., 1998), the femur grows with", 43, idBLK);
-  idLn("height: for a man 1,829 mm tall, as Mr. Johnson was, it is", 56, idBLK);
-  idLn("about 496 mm, with a standard deviation (the typical distance", 69, idBLK);
-  idLn("from the average) of 14 mm.  For someone else, half men and", 82, idBLK);
-  idLn("half women of the heights that a national survey (NHANES)", 95, idBLK);
-  idLn("measured, it is about 471 mm for a man, 433 mm for a woman.", 108, idBLK);
-  idLn("The LR is the height of the first curve at 476 mm divided by", 126, idBLUE);
-  idLn("the height of the second: 1.09.  Steadman et al. give 1.08,", 139, idBLUE);
-  idLn("from heights of the curves that were rounded first.", 152, idBLUE);
-  idLn("His femur is short for his height, so the LR is barely over 1.", 170, idMAG);
-  idLn("From 476 to 543 mm it is over 1, and largest, 7.6, at 509 mm.", 183, idMAG);
-  hpK := idPgEnd("6/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 7 ----
-  idPage("IDLab help 7/12: Teeth", idBLUE, idWHT);
-  idLn("Mr. Johnson's dental chart and the skeleton's upper teeth", 30, idBLK);
-  idLn("agreed tooth for tooth.  X is a tooth lost before death; V, a", 43, idBLK);
-  idLn("tooth never filled; D and O, a filling on the distal side (away", 56, idBLK);
-  idLn("from the middle of the jaw) or the occlusal (chewing) side.  A", 69, idBLK);
-  idLn("tooth lost after death (?) gives no information, and the third", 82, idBLK);
-  idLn("molars (1 and 16) are left out.  Adams (2003) searched the", 95, idBLK);
-  idLn("teeth of 29,152 people in two national surveys (NHANES III and", 108, idBLK);
-  idLn("TSCOHS) and found no one with this pattern.", 121, idBLK);
-  idLn("Because the pattern exists in at least one person, its", 139, idBLUE);
-  idLn("frequency is taken as (0 + 1)/(29,152 + 1) = 1/29,153, and the", 152, idBLUE);
-  idLn("LR is 29,153.  On its page Left and Right try other numbers of", 165, idBLUE);
-  idLn("people who match.", 178, idBLUE);
-  hpK := idPgEnd("7/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 8 ----
-  idPage("IDLab help 8/12: Fracture", idBLUE, idWHT);
-  idLn("The skeleton's right tibia and fibula had old, healed fractures,", 30, idBLK);
-  idLn("as Mr. Johnson's records said.  If it is him, a healed leg", 43, idBLK);
-  idLn("fracture is certain; if it is someone else, its probability is how", 56, idBLK);
-  idLn("common such fractures are.  Of 8,147 men missing from the", 69, idBLK);
-  idLn("Korean War, 258 had a leg fracture in their records, so the LR", 82, idBLK);
-  idLn("is 8,147/258 = 31.6.", 95, idBLK);
-  idLn("Old cemeteries give LRs from 14.3 to 144 for the tibia or the", 113, idBLUE);
-  idLn("fibula, so the choice of the group to compare with matters.  On", 126, idBLUE);
-  idLn("its page Up and Down choose the group.", 139, idBLUE);
-  hpK := idPgEnd("8/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 9 ----
-  idPage("IDLab help 9/12: Multiplying the LRs", idBLUE, idWHT);
-  idLn("When the pieces of evidence are independent, the LR of all of", 30, idBLK);
-  idLn("them together is the product of their LRs:", 43, idBLK);
-  idLn("1.9615 × 1.6076 × 1.0874 × 29,153 × 31.578 = 3.16 million.", 56, idBLK);
-  idLn("Steadman et al. multiplied their LRs after rounding them and", 69, idBLK);
-  idLn("gave 3.14 million.  The pieces with LRs near 1 add a little;", 82, idBLK);
-  idLn("the teeth and the fracture carry most of the weight.", 95, idBLK);
-  idLn("Independence matters: the two joints of the pelvis were not", 113, idBLUE);
-  idLn("independent, so they were taken together (help page 5).", 126, idBLUE);
-  hpK := idPgEnd("9/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 10 ----
-  idPage("IDLab help 10/12: The prior and the posterior", idBLUE, idWHT);
-  idLn("The LR is not the probability that it is him.  That probability also", 30, idBLK);
-  idLn("depends on N, the number of people who could be him.", 43, idBLK);
-  idLn("If he is 1 of N people, each as likely as the others, the prior", 56, idBLK);
-  idLn("odds are 1 to (N " + idMn + " 1), and the posterior odds are the LR times", 69, idBLK);
-  idLn("the prior odds.  Prior draws the probability against N.", 82, idBLK);
-  idLn("Steadman et al. counted 40,479 adults reported missing in", 100, idBLUE);
-  idLn("October 1999.  With that N, the LR of 3.16 million gives odds", 113, idBLUE);
-  idLn("of 78.0 to 1, a probability of 98.7%.", 126, idBLUE);
-  idLn("Two old sayings set a bar for a guilty verdict.  Blackstone:", 144, idMAG);
-  idLn("better that 10 guilty people go free than 1 innocent suffer, so", 157, idMAG);
-  idLn("odds of 10 to 1.  Starkie: better 99 than 1, so odds of 99 to 1.", 170, idMAG);
-  hpK := idPgEnd("10/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 11 ----
-  idPage("IDLab help 11/12: Words, and your own LRs", idBLUE, idWHT);
-  idLn("Evett and Weir (1998) gave words for an LR: below 10, limited", 30, idBLK);
-  idLn("support; 10 to 100, moderate support; above 100, strong", 43, idBLK);
-  idLn("support; above 1,000, very strong support.  An LR below 1", 56, idBLK);
-  idLn("favors someone else.", 69, idBLK);
-  idLn("My LRs in D1 (in Menu) multiplies the LRs that you type in D1", 87, idMAG);
-  idLn("of the Statistics 1Var app, 1 to 10 of them, each from 1E" + idMn + "20", 100, idMAG);
-  idLn("to 1E20.", 113, idMAG);
-  idLn("ID_VALS in Home holds the product, its logarithm to base 10,", 131, idGRAY);
-  idLn("how many LRs are in use, N, the probability that it is him, and", 144, idGRAY);
-  idLn("each LR.", 157, idGRAY);
-  hpK := idPgEnd("11/12, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 12 ----
-  idPage("IDLab help 12/12: Sources", idBLUE, idWHT);
-  idLn("Steadman, D. W., Adams, B. J., and Konigsberg, L. W. (2006).", 30, idBLUE);
-  idLn("Statistical basis for positive identification in forensic", 43, idBLUE);
-  idLn("anthropology.  Am. J. Physical Anthropology 131, 15" + idMn + "26.", 56, idBLUE);
-  idLn("Adams, B. J. (2003).  Two papers on dental patterns, Journal of", 74, idBLUE);
-  idLn("Forensic Sciences 48(3).", 87, idBLUE);
-  idLn("The other numbers are as Steadman et al. give them, from", 105, idBLK);
-  idLn("Konigsberg et al. (1998, 2002), Phenice (1969), the national", 118, idBLK);
-  idLn("surveys NHANES and TSCOHS, the FBI's National Crime", 131, idBLK);
-  idLn("Information Center, and Evett and Weir (1998).", 144, idBLK);
-  idLn("A teaching aid: not validated for forensic use.", 162, idRED);
-  idPgEnd("12/12, tap or key = back");
-  RETURN 1;
+  WHILE hpP >= 1 AND hpP <= 12 DO
+    hpK := idHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
 END;
 
 idInit()
@@ -1338,6 +1439,7 @@ BEGIN
   // ---- N: the 40,479 adults reported missing in October 1999 ----
   idNp := 40479;
   idTables();
+  idSCv := {};
   idCase();
   ID_VALS := {};
 END;
@@ -1354,7 +1456,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, idWHT);
   RECT_P(G1, 4, 4, 315, 235, idORNG, #FFF0DCh);
   TEXTOUT_P("IDLab", G1, 14, 10, 3, idBLUE, 230);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, idGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, idGRAY, 64);
   TEXTOUT_P("Is this skeleton the missing man?  Each piece of evidence", G1, 14, 36, 1, idBLK, 292);
   TEXTOUT_P("has a likelihood ratio (LR): how many times more likely the", G1, 14, 49, 1, idBLK, 292);
   TEXTOUT_P("evidence is if it is him than if it is someone else.  IDLab", G1, 14, 62, 1, idBLK, 292);
@@ -1363,10 +1465,10 @@ BEGIN
   TEXTOUT_P("W. Johnson's case (Steadman, Adams, and Konigsberg, 2006):", G1, 14, 108, 1, idGRN, 292);
   TEXTOUT_P("sex, age, stature, teeth, and a healed leg fracture; and your", G1, 14, 121, 1, idGRN, 292);
   TEXTOUT_P("own LRs in D1.", G1, 14, 134, 1, idGRN, 292);
-  TEXTOUT_P("Menu also has the prior and the posterior, and twelve help", G1, 14, 154, 1, idMAG, 292);
-  TEXTOUT_P("pages.", G1, 14, 167, 1, idMAG, 292);
+  TEXTOUT_P("What to do: tap a row of the chart, then Detail, to see how", G1, 14, 154, 1, idMAG, 292);
+  TEXTOUT_P("its LR was found.  Prior shows what the product means.", G1, 14, 167, 1, idMAG, 292);
   TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 194, 1, idRED, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 212, 2, idFOOT, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 212, 2, idFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   idWaitAny();
 END;
@@ -1378,18 +1480,19 @@ END;
 EXPORT IDLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   idInit();
   idWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     idDrain();
-    idVals();
-    idDraw();
+    // beta ver04: drawn when something changed
+    IF mnNew == 1 THEN idVals(); idDraw(); END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1404,26 +1507,28 @@ BEGIN
         // the soft-key strip: six 53-px slots, left to right
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
-        idTap(mnX, mnY);
+        mnNew := idTap(mnX, mnY);
       END;
     ELSE
       // the keys remain as shortcuts
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
       IF mnK == 2 THEN                                     // Up: the piece before
-        idSel := idSel - 1;
+        idSel := idSel - 1; mnNew := 1;
         IF idSel < 1 THEN idSel := idNk; END;
       END;
       IF mnK == 12 THEN                                    // Down: the piece after
-        idSel := idSel + 1;
+        idSel := idSel + 1; mnNew := 1;
         IF idSel > idNk THEN idSel := 1; END;
       END;
       IF mnK == 45 AND idIn(idSel) == 1 THEN mnAct := 1; END;   // minus = Drop
       IF mnK == 50 AND idIn(idSel) == 0 THEN mnAct := 1; END;   // plus = Put in
     END;
+    IF mnAct > 0 AND mnAct <> 4 THEN mnNew := 1; END;
     IF mnAct == 1 THEN idDrop(); END;
     IF mnAct == 2 THEN idDetail(); END;
     IF mnAct == 3 THEN idPrior(); END;
+    IF mnAct == 5 THEN idHelp(3); END;
     IF mnAct == 6 THEN mnGo := idMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// COINLAB - beta ver03
+// COINLAB - beta ver04
 // A game: real or fake?  Two lists of 200 coin flips stand on the
 //   screen.  A real coin made one of them, and the program made up
 //   the other the way people who fake coin flips tend to write them.
@@ -90,6 +90,15 @@
 //   for 500 pairs of 400 flips, the old largest.  The pairs are now
 //   from 20 to 100, with 50 usual and at the start (about 10 s; 100
 //   pairs of 400 flips take about 42 s).  Nothing else changed.
+// beta ver04 (22 Dec 2026): Round 116: THE FOUR-POINT STANDARD.  Help said that a made-up list seldom has a run of six; at
+//   the usual setting 71% of the program's made-up lists have one, so help pages 1 and 3 say what the made-up list
+//   is and which clue is the better one: the switches.  After a pick the page says how often a real coin switches,
+//   and Many also counts the pairs in which the list with fewer switches was the real one.
+//   With a seed, each round has its own random numbers, so a look at Many no longer changes the next round, and Again
+//   on Many makes new lists.  Seed 0 after a seed starts the random numbers from the clock.  Many works out the exact
+//   probability once (it did so at every key, 0.9 s) and starts with 30 pairs (50 took about 15 s).  A box says that
+//   new lists are being made.  Help opens at the page about the screen in sight and has a seventh page with the
+//   limits.  Forms come back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver03 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -124,6 +133,10 @@ LOCAL xqRSw, xqFSw;
 LOCAL xqMK, xqMR, xqMP, xqMRu, xqMHR, xqMHF;
 // ---- many lists: runs of 6 or more, and the switches added up ----
 LOCAL xqMR6, xqMF6, xqMRS, xqMFS;
+// ---- beta ver04: the pairs in which the list with fewer switches was
+//      the real one, the exact probability of a run of 6 or more, the
+//      lists shown and the times Many ran (for the seed) ----
+LOCAL xqMSw, xqMEx, xqNo, xqMNo;
 // ---- the house colours, and the minus sign that STRING writes ----
 LOCAL xqBLUE, xqMAG, xqRED, xqGRN, xqORNG, xqGRAY;
 LOCAL xqFOOT, xqGRID, xqWHT, xqBLK, xqLBLU, xqMn;
@@ -248,7 +261,7 @@ BEGIN
   RETURN 10 ^ (niK + 1);
 END;
 
-// A share as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
+// A proportion as text: "3 of 7 (42.9%)", or "none yet" for 0 of 0.
 xqShare(shK, shN)
 BEGIN
   IF shN == 0 THEN RETURN "none yet"; END;
@@ -398,7 +411,7 @@ END;
 // for many lists at once: {longest, switches}.
 xqStat(stN, stS)
 BEGIN
-  LOCAL stI, stB, stC, stW, stF;
+  LOCAL stI, stB, stC, stW;
   stB := 1; stC := 1; stW := 0;
   FOR stI FROM 2 TO stN DO
     IF RANDOM < stS THEN
@@ -458,11 +471,24 @@ END;
 // A ROUND
 // ------------------------------------------------------------
 
+// beta ver04: the random numbers of one round, or of one page of many
+// lists.  With a seed, round 1 starts from the seed itself, and every
+// later round and every page of many lists from a number of its own,
+// 10,000 apart, so that no page changes the next round.
+xqSeedIt(siK)
+BEGIN
+  IF xqSeed == 0 THEN RETURN 0; END;
+  IFERR RANDSEED(xqSeed + 10000 * siK); THEN xqSdOK := 0; END;
+  RETURN 1;
+END;
+
 // A new round: a real list and a made-up list, put at A or B with a
 // chance of 1/2 each, and their runs and switches.
 xqNew()
 BEGIN
   LOCAL nwR, nwF, nwT;
+  xqSeedIt(xqNo MOD 500);
+  xqNo := xqNo + 1;
   nwR := xqMake(xqN, 0.5);
   nwF := xqMake(xqN, xqS);
   xqReal := RANDINT(1, 2);
@@ -476,16 +502,12 @@ BEGIN
   xqSt := 1;
 END;
 
-// A new game: no rounds yet, and a first round.  A seed sets the
-// random numbers here, so that the same seed gives the same lists.
+// A new game: no rounds yet, and a first round.
 xqGame()
 BEGIN
   xqRd := 0; xqYou := 0; xqRul := 0;
   xqR6 := 0; xqF6 := 0; xqRSw := 0; xqFSw := 0;
-  xqSdOK := 1;
-  IF xqSeed > 0 THEN
-    IFERR RANDSEED(xqSeed); THEN xqSdOK := 0; END;
-  END;
+  xqSdOK := 1; xqNo := 0; xqMNo := 0;
   xqNew();
 END;
 
@@ -556,8 +578,11 @@ BEGIN
   LOCAL dwS, dwOn, dwW;
   DIMGROB_P(G1, 320, 240, xqWHT);
   TEXTOUT_P("CoinLab: round " + xqF(xqRd + IFTE(xqSt == 1, 1, 0), 0), G1, 6, 2, 2, xqBLUE, 308);
-  TEXTOUT_P("Real or fake?  Which list of 200 flips came from a coin?", G1, 6, 19, 1, xqGRAY, 308);
   dwOn := IFTE(xqSt == 2, 1, 0);
+  dwS := "Real or fake?  Which list of 200 flips came from a coin?";
+  // beta ver04: after the pick, the better of the two clues
+  IF dwOn == 1 THEN dwS := "In 200 flips a real coin switches sides about 100 times."; END;
+  TEXTOUT_P(dwS, G1, 6, 19, 1, xqGRAY, 308);
   // ---- the two lists, with their letters at the left ----
   TEXTOUT_P("A", G1, 7, 50, 2, xqBLK, 14);
   TEXTOUT_P("B", G1, 7, 110, 2, xqBLK, 14);
@@ -629,101 +654,124 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Six help pages; Esc goes back from any of them.
-xqHelp()
+// Help page hgI; returns the key that ended it.
+xqHlpPg(hgI)
 BEGIN
-  LOCAL hpK;
-  // ---- 1 ----
-  xqPage("CoinLab help 1/6: The game", xqBLUE, xqLBLU);
-  xqLn("Each round shows two lists of 200 coin flips, A and B, as", 30, xqBLK);
-  xqLn("five rows of 40 squares: a filled square is heads, and an", 43, xqBLK);
-  xqLn("open square is tails.  Read each row from left to right.", 56, xqBLK);
-  xqLn("A real coin made one list.  The program made up the other", 74, xqBLK);
-  xqLn("one the way people who fake coin flips tend to write them.", 87, xqBLK);
-  xqLn("Tap A real or B real (or tap the list itself).  Then the", 105, xqGRN);
-  xqLn("page shows which one was real, marks the longest run of", 118, xqGRN);
-  xqLn("each list in red, and counts the switches of each list.", 131, xqGRN);
-  xqLn("Record keeps your score and the score of a simple rule", 149, xqBLUE);
-  xqLn("(page 3), so you can see whether you can beat the rule.", 162, xqBLUE);
-  hpK := xqPgEnd("1/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  xqPage("CoinLab help 2/6: Runs and switches", xqBLUE, xqWHT);
-  xqLn("A run is a stretch of flips that landed on the same side:", 30, xqBLK);
-  xqLn("heads, heads, heads is a run of 3.  A switch is a flip that", 43, xqBLK);
-  xqLn("landed on the other side from the flip before it.", 56, xqBLK);
-  xqLn("In 200 flips of a real coin, the probability of a run of 6 or", 74, xqBLUE);
-  xqLn("more is 96.5%: nearly every real list has one.", 87, xqBLUE);
-  xqLn("A real coin switches about half the time: about 100 times", 105, xqBLUE);
-  xqLn("in 200 flips, and 19 times in 20 from 86 to 113 times.", 118, xqBLUE);
-  xqLn("People who make up flips seldom write long runs, and they", 136, xqMAG);
-  xqLn("switch sides too often (Hill, 1999).  So a fake list tends", 149, xqMAG);
-  xqLn("to have short runs and too many switches.", 162, xqMAG);
-  hpK := xqPgEnd("2/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  xqPage("CoinLab help 3/6: The fake and the rule", xqBLUE, xqWHT);
-  xqLn("The program makes up its list this way: after each flip it", 30, xqBLK);
-  xqLn("switches sides 6 times in 10 at first, where a real coin", 43, xqBLK);
-  xqLn("switches 5 times in 10.  Settings can make it 7 times in 10,", 56, xqBLK);
-  xqLn("an easy fake, or 5 times in 10, a perfect fake.", 69, xqBLK);
-  xqLn("The rule: the list with the longer longest run is the real", 87, xqGRN);
-  xqLn("one; if the runs are as long, the list with fewer switches.", 100, xqGRN);
-  xqLn("Against the perfect fake, no rule and no person can do", 118, xqRED);
-  xqLn("better than a guess, right half of the time, because both", 131, xqRED);
-  xqLn("lists then come from the same kind of coin.  Evidence can", 144, xqRED);
-  xqLn("only tell apart two things that are really different.", 157, xqRED);
-  hpK := xqPgEnd("3/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  xqPage("CoinLab help 4/6: Many lists at once", xqBLUE, xqWHT);
-  xqLn("Many makes many pairs at once, a real list and a made-up", 30, xqBLK);
-  xqLn("list in each, and draws how long the longest run of each", 43, xqBLK);
-  xqLn("list was: blue bars for the real lists and magenta bars for", 56, xqBLK);
-  xqLn("the made-up ones.  It also counts the pairs in which the", 69, xqBLK);
-  xqLn("rule picked the real list.", 82, xqBLK);
-  xqLn("Under the bars stands the exact probability that a real list has", 100, xqBLUE);
-  xqLn("a run of 6 or more, worked out by counting, not by flipping.", 113, xqBLUE);
-  xqLn("Set (the soft key) changes the flips in each list, from 20", 131, xqGRAY);
-  xqLn("to 400, and the number of pairs.  With fewer flips, long", 144, xqGRAY);
-  xqLn("runs are rarer: with 50 flips the probability of a run of 6 or", 157, xqGRAY);
-  xqLn("more is only 54.4%, and the rule makes more mistakes.", 170, xqGRAY);
-  hpK := xqPgEnd("4/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 5 ----
-  xqPage("CoinLab help 5/6: Hill's homework", xqBLUE, xqWHT);
-  xqLn("Theodore Hill, a professor of mathematics at the Georgia", 30, xqBLK);
-  xqLn("Institute of Technology, gave his beginning students of", 43, xqBLK);
-  xqLn("probability this homework: flip a coin 200 times and write", 56, xqBLK);
-  xqLn("down the results, or only pretend to and make them up.  The", 69, xqBLK);
-  xqLn("next day he sorted nearly all of the lists into real and", 82, xqBLK);
-  xqLn("made-up ones at a glance, because a real list nearly always", 95, xqBLK);
-  xqLn("has a run of six heads or six tails, and a made-up list", 108, xqBLK);
-  xqLn("seldom has one.", 121, xqBLK);
-  xqLn("Hill told the story in an article on catching fabricated", 139, xqBLUE);
-  xqLn("data, in medical trials, census data, and tax returns: real", 152, xqBLUE);
-  xqLn("numbers have patterns that made-up numbers seldom have", 165, xqBLUE);
-  xqLn("(Hill, 1999, Chance 12(3), 27" + xqMn + "31).", 178, xqBLUE);
-  hpK := xqPgEnd("5/6, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 6 ----
-  xqPage("CoinLab help 6/6: Settings, Home, sources", xqBLUE, xqWHT);
-  xqLn("Settings, in Menu: how often the made-up list switches", 30, xqBLK);
-  xqLn("sides (7, 6 or 5 times in 10), and a seed from 0 to 9,999.", 43, xqBLK);
-  xqLn("A seed gives the same lists every time, so that a class can", 56, xqBLK);
-  xqLn("play the same game; 0 gives new lists.  New settings start", 69, xqBLK);
-  xqLn("a new game.", 82, xqBLK);
-  xqLn("CN_VALS in Home holds the rounds played, your right picks,", 100, xqBLUE);
-  xqLn("the rule's right picks, and the real and the made-up lists", 113, xqBLUE);
-  xqLn("that had a run of 6 or more.", 126, xqBLUE);
-  xqLn("Hill, T. P. (1999).  The difficulty of faking data.  Chance", 144, xqBLK);
-  xqLn("12(3), 27" + xqMn + "31.", 157, xqBLK);
-  xqLn("Written new for the HP Prime by Roger D. Metcalf, 2026, with", 175, xqBLK);
-  xqLn("Claude (Anthropic).", 188, xqBLK);
-  xqPgEnd("6/6, tap or key = back");
-  RETURN 0;
+  IF hgI == 1 THEN
+    xqPage("CoinLab help 1/7: The game", xqBLUE, xqLBLU);
+    xqLn("Each round shows two lists of 200 coin flips, A and B, as", 30, xqBLK);
+    xqLn("five rows of 40 squares: a filled square is heads, and an", 43, xqBLK);
+    xqLn("open square is tails.  Read each row from left to right.", 56, xqBLK);
+    xqLn("A real coin made one list.  The program made up the other", 74, xqBLK);
+    xqLn("one: it switches sides too often, as people who fake coin", 87, xqBLK);
+    xqLn("flips tend to do.", 100, xqBLK);
+    xqLn("Tap A real or B real (or tap the list itself).  Then the", 118, xqGRN);
+    xqLn("page shows which one was real, marks the longest run of", 131, xqGRN);
+    xqLn("each list in red, and counts the switches of each list.", 144, xqGRN);
+    xqLn("Record keeps your score and the score of a simple rule", 162, xqBLUE);
+    xqLn("(page 3), so you can see whether you can beat the rule.", 175, xqBLUE);
+  END;
+  IF hgI == 2 THEN
+    xqPage("CoinLab help 2/7: Runs and switches", xqBLUE, xqWHT);
+    xqLn("A run is a stretch of flips that landed on the same side:", 30, xqBLK);
+    xqLn("heads, heads, heads is a run of 3.  A switch is a flip that", 43, xqBLK);
+    xqLn("landed on the other side from the flip before it.", 56, xqBLK);
+    xqLn("In 200 flips of a real coin, the probability of a run of 6 or", 74, xqBLUE);
+    xqLn("more is 96.5%: nearly every real list has one.", 87, xqBLUE);
+    xqLn("A real coin switches about half the time: about 100 times", 105, xqBLUE);
+    xqLn("in 200 flips, and 19 times in 20 from 86 to 113 times.", 118, xqBLUE);
+    xqLn("People who make up flips seldom write long runs, and they", 136, xqMAG);
+    xqLn("switch sides too often (Hill, 1999).  So their lists tend", 149, xqMAG);
+    xqLn("to have short runs and too many switches.", 162, xqMAG);
+  END;
+  IF hgI == 3 THEN
+    xqPage("CoinLab help 3/7: The fake and the rule", xqBLUE, xqWHT);
+    xqLn("The program makes up its list this way: after each flip it", 30, xqBLK);
+    xqLn("switches sides 6 times in 10 at first, where a real coin", 43, xqBLK);
+    xqLn("switches 5 times in 10.  Settings can make it 7 times in 10,", 56, xqBLK);
+    xqLn("an easy fake, or 5 times in 10, a perfect fake.", 69, xqBLK);
+    xqLn("The rule: the list with the longer longest run is the real", 87, xqGRN);
+    xqLn("one; if the runs are as long, the list with fewer switches.", 100, xqGRN);
+    xqLn("At 6 times in 10 the fake is a careful one: 71 in 100 such", 118, xqMAG);
+    xqLn("lists still have a run of 6 or more.  Then the switches are", 131, xqMAG);
+    xqLn("the better clue.  The rule is right in about 84 of 100 pairs;", 144, xqMAG);
+    xqLn("the real list has fewer switches in about 98 of 100.", 157, xqMAG);
+    xqLn("Against the perfect fake nobody can do better than a guess,", 175, xqRED);
+    xqLn("right half of the time: both lists then come from the same", 188, xqRED);
+    xqLn("kind of coin.", 201, xqRED);
+  END;
+  IF hgI == 4 THEN
+    xqPage("CoinLab help 4/7: Many lists at once", xqBLUE, xqWHT);
+    xqLn("Many makes many pairs at once, a real list and a made-up", 30, xqBLK);
+    xqLn("list in each, and draws how long the longest run of each", 43, xqBLK);
+    xqLn("list was: blue bars for the real lists and magenta bars for", 56, xqBLK);
+    xqLn("the made-up ones.  It also counts the pairs in which the", 69, xqBLK);
+    xqLn("rule was right, and those where fewer switches were right.", 82, xqBLK);
+    xqLn("Under the bars, 'exact' is the probability that a real list has", 100, xqBLUE);
+    xqLn("a run of 6 or more, worked out by counting, not by flipping.", 113, xqBLUE);
+    xqLn("Set (the soft key) changes the flips in each list, from 20", 131, xqGRAY);
+    xqLn("to 400, and the pairs, from 20 to 100.  With fewer flips, long", 144, xqGRAY);
+    xqLn("runs are rarer: with 50 flips the probability of a run of 6 or", 157, xqGRAY);
+    xqLn("more is only 54.4%, and the rule makes more mistakes.", 170, xqGRAY);
+    xqLn("Again makes new pairs.  Esc stops after 20 pairs or more.", 188, xqGRN);
+  END;
+  IF hgI == 5 THEN
+    xqPage("CoinLab help 5/7: Hill's homework", xqBLUE, xqWHT);
+    xqLn("Theodore Hill, a professor of mathematics at the Georgia", 30, xqBLK);
+    xqLn("Institute of Technology, gave his beginning students of", 43, xqBLK);
+    xqLn("probability this homework: flip a coin 200 times and write", 56, xqBLK);
+    xqLn("down the results, or only pretend to and make them up.  The", 69, xqBLK);
+    xqLn("next day he sorted nearly all of the lists into real and", 82, xqBLK);
+    xqLn("made-up ones at a glance, because a real list nearly always", 95, xqBLK);
+    xqLn("has a run of six heads or six tails, and a made-up list", 108, xqBLK);
+    xqLn("seldom has one.", 121, xqBLK);
+    xqLn("Hill told the story in an article on catching fabricated", 139, xqBLUE);
+    xqLn("data, in medical trials, census data, and tax returns: real", 152, xqBLUE);
+    xqLn("numbers have patterns that made-up numbers seldom have", 165, xqBLUE);
+    xqLn("(Hill, 1999, Chance 12(3), 27" + xqMn + "31).", 178, xqBLUE);
+  END;
+  IF hgI == 6 THEN
+    xqPage("CoinLab help 6/7: Settings, Home, sources", xqBLUE, xqWHT);
+    xqLn("Settings, in Menu: how often the made-up list switches", 30, xqBLK);
+    xqLn("sides (7, 6 or 5 times in 10), and a seed from 0 to 9,999.", 43, xqBLK);
+    xqLn("A seed gives the same rounds every time, so that a class can", 56, xqBLK);
+    xqLn("play the same game; 0 gives new lists.  New settings start", 69, xqBLK);
+    xqLn("a new game.", 82, xqBLK);
+    xqLn("CN_VALS in Home holds the rounds played, your right picks,", 100, xqBLUE);
+    xqLn("the rule's right picks, and the real and the made-up lists", 113, xqBLUE);
+    xqLn("that had a run of 6 or more.", 126, xqBLUE);
+    xqLn("Hill, T. P. (1999).  The difficulty of faking data.  Chance", 144, xqBLK);
+    xqLn("12(3), 27" + xqMn + "31.", 157, xqBLK);
+    xqLn("Written new for the HP Prime by Roger D. Metcalf, 2026, with", 175, xqBLK);
+    xqLn("Claude (Anthropic).", 188, xqBLK);
+  END;
+  IF hgI == 7 THEN
+    xqPage("CoinLab help 7/7: What it does not do", xqRED, xqWHT);
+    xqLn("The made-up list is the program's own simple fake: it only", 30, xqBLK);
+    xqLn("switches too often.  A person who makes up flips can leave", 43, xqBLK);
+    xqLn("other signs, or none at all.", 56, xqBLK);
+    xqLn("So a list with no run of 6 is not proof that a person made", 74, xqMAG);
+    xqLn("it up: 3 or 4 in 100 real lists of 200 flips have none.", 87, xqMAG);
+    xqLn("The random numbers come from the calculator's RANDOM and", 105, xqBLUE);
+    xqLn("RANDINT, which follow a rule and only look random.", 118, xqBLUE);
+    xqLn("The game always has lists of 200 flips.  Many has 20 to 400.", 136, xqGRAY);
+    xqLn("A teaching aid, not validated for forensic, clinical or legal", 154, xqRED);
+    xqLn("use.  CoinLab beta ver04, December 2026.", 167, xqRED);
+  END;
+  RETURN xqPgEnd(STRING(hgI, 2, 0) + "/7, right or tap = next page, left = the one before, Esc = back");
 END;
 
+// Help opens at page hpP, the one about the screen in sight.
+xqHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  WHILE hpP >= 1 AND hpP <= 7 DO
+    hpK := xqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
 
 // ------------------------------------------------------------
 // MANY LISTS AT ONCE: how long the longest run is, real and fake
@@ -738,14 +786,13 @@ xqManyRun()
 BEGIN
   LOCAL mrI, mrK, mrR, mrF, mrP, mrW;
   LOCAL mrEsc;
-  xqMP := 0; xqMRu := 0; xqMR6 := 0; xqMF6 := 0; xqMRS := 0; xqMFS := 0;
+  xqMP := 0; xqMRu := 0; xqMSw := 0; xqMR6 := 0; xqMF6 := 0; xqMRS := 0; xqMFS := 0;
   mrEsc := 0;
   xqMHR := MAKELIST(0, mrI, 1, 14);
   xqMHF := MAKELIST(0, mrI, 1, 14);
   RECT_P(G0, 0, 0, 319, 239, xqWHT, xqWHT);
-  IF xqSeed > 0 THEN
-    IFERR RANDSEED(xqSeed); THEN xqSdOK := 0; END;
-  END;
+  xqSeedIt(500 + xqMNo MOD 400);
+  xqMNo := xqMNo + 1;
   FOR mrI FROM 1 TO xqMR DO
     IF mrI MOD 10 == 1 THEN
       xqBusy("Making pair " + xqF(mrI, 0) + " of " + xqF(xqMR, 0) + ".  Esc stops.");
@@ -771,8 +818,10 @@ BEGIN
       mrW := xqRuleOf(mrF(1), mrF(2), mrR(1), mrR(2));
     END;
     IF mrW == mrP THEN xqMRu := xqMRu + 1; END;
+    IF mrR(2) < mrF(2) THEN xqMSw := xqMSw + 1; END;
     xqMP := mrI;
   END;
+  xqMEx := 1 - xqExact(xqMK, 5);
   xqAfter();
 END;
 
@@ -819,10 +868,10 @@ BEGIN
   FOR mdY FROM 50 TO 128 STEP 8 DO LINE_P(G1, mdX, mdY, mdX, mdY + 4, xqRED); END;
   LINE_P(G1, 36, 132, 302, 132, xqBLK);
   // ---- the text ----
-  TEXTOUT_P("Real lists, a run of 6 or more: " + xqShare(xqMR6, xqMP), G1, 6, 151, 1, xqBLUE, 308);
-  TEXTOUT_P("The exact probability for " + xqF(xqMK, 0) + " flips: " + xqPct(1 - xqExact(xqMK, 5)) + ".", G1, 6, 164, 1, xqBLUE, 308);
-  TEXTOUT_P("Made-up lists, a run of 6 or more: " + xqShare(xqMF6, xqMP), G1, 6, 177, 1, xqMAG, 308);
-  TEXTOUT_P("The rule picked the real list: " + xqShare(xqMRu, xqMP), G1, 6, 190, 1, xqGRN, 308);
+  TEXTOUT_P("Real lists, a run of 6 or more: " + xqShare(xqMR6, xqMP) + "; exact " + xqPct(xqMEx), G1, 6, 151, 1, xqBLUE, 308);
+  TEXTOUT_P("Made-up lists, a run of 6 or more: " + xqShare(xqMF6, xqMP), G1, 6, 164, 1, xqMAG, 308);
+  TEXTOUT_P("The rule picked the real list: " + xqShare(xqMRu, xqMP), G1, 6, 177, 1, xqGRN, 308);
+  TEXTOUT_P("The real list had fewer switches: " + xqShare(xqMSw, xqMP), G1, 6, 190, 1, xqGRN, 308);
   IF DIM(xqNote) > 0 THEN
     TEXTOUT_P(xqNote, G1, 6, 203, 1, xqORNG, 308);
   ELSE
@@ -836,19 +885,23 @@ END;
 // Nothing changes unless every value is allowed.
 xqManySet()
 BEGIN
+  LOCAL msEr, msGo;
   LOCAL msN, msR, msOK;
   msN := xqMK; msR := xqMR;
-  msOK := INPUT({{msN,[0]},{msR,[0]}}, "Many lists", {"Flips:", "Pairs:"},
-    {"In each list, from 20 to 400; 200 is usual", "From 20 to 100; 50 is usual"});
-  xqAfter();
-  IF msOK == 0 THEN RETURN 0; END;
-  IF msN < 20 OR msN > 400 OR FP(msN) <> 0 THEN
-    xqMsg("The flips in each list must be a whole number from 20 to 400, so nothing was changed.");
-    RETURN 0;
-  END;
-  IF msR < 20 OR msR > 100 OR FP(msR) <> 0 THEN
-    xqMsg("The pairs must be a whole number from 20 to 100, so nothing was changed.");
-    RETURN 0;
+  msGo := 0;
+  WHILE msGo == 0 DO
+    msOK := INPUT({{msN,[0]},{msR,[0]}}, "Many lists", {"Flips:", "Pairs:"},
+      {"In each list, from 20 to 400; 200 is usual", "From 20 to 100; 30 is usual"});
+    xqAfter();
+    IF msOK == 0 THEN RETURN 0; END;
+    msEr := "";
+    IF DIM(msEr) == 0 AND (msN < 20 OR msN > 400 OR FP(msN) <> 0) THEN
+      msEr := "The flips in each list must be a whole number from 20 to 400, so nothing was changed.";
+    END;
+    IF DIM(msEr) == 0 AND (msR < 20 OR msR > 100 OR FP(msR) <> 0) THEN
+      msEr := "The pairs must be a whole number from 20 to 100, so nothing was changed.";
+    END;
+    IF DIM(msEr) > 0 THEN xqMsg(msEr); ELSE msGo := 1; END;
   END;
   xqMK := msN; xqMR := msR;
   RETURN 1;
@@ -858,14 +911,14 @@ END;
 xqMany()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY;
+  LOCAL mnY, mnNew;
   xqManyRun();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     xqDrain();
-    xqManyDraw();
-    xqNote := "";
+    IF mnNew == 1 THEN xqManyDraw(); xqNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -880,11 +933,13 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;
       IF mnK == 30 THEN mnAct := 1; END;
     END;
+    // beta ver04: a key or a tap without a job draws nothing
+    IF mnAct == 1 OR mnAct == 2 OR mnAct == 5 THEN mnNew := 1; END;
     IF mnAct == 1 THEN xqManyRun(); END;
     IF mnAct == 2 THEN
       IF xqManySet() == 1 THEN xqManyRun(); END;
     END;
-    IF mnAct == 5 THEN xqHelp(); END;
+    IF mnAct == 5 THEN xqHelp(4); END;
     IF mnAct == 6 THEN mnGo := 0; END;
   END;
   RETURN 0;
@@ -900,21 +955,32 @@ END;
 // game.
 xqSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seI, seS, seOK;
   seI := 0;
   CHOOSE(seI, "The made-up list switches:", {"7 times in 10 (an easy fake)", "6 times in 10 (a careful fake)", "5 times in 10 (a perfect fake)"});
   xqAfter();
   IF seI == 0 THEN RETURN 0; END;
   seS := xqSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings (a new game)", {"Seed:"}, {"From 0 to 9,999; 0 gives new lists every time"});
-  xqAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    xqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings (a new game)", {"Seed:"}, {"From 0 to 9,999; 0 gives new lists every time"});
+    xqAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN xqMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver04: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND xqSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seI := seI; END;
   END;
   xqS := (8 - seI) / 10;
   xqSeed := seS;
+  xqBusy("Making two new lists ...");
   xqGame();
   xqNote := "A new game with the new settings.";
   IF xqSdOK == 0 THEN xqNote := "The seed could not be set, so the lists are new ones."; END;
@@ -935,13 +1001,14 @@ BEGIN
   xqAfter();
   IF muI == 1 THEN
     IF xqSt == 1 THEN xqNote := "Those lists were put away, not decided and not scored."; END;
+    xqBusy("Making two new lists ...");
     xqNew();
   END;
   IF muI == 2 THEN xqRecord(); END;
   IF muI == 3 THEN xqMany(); END;
   IF muI == 4 THEN xqSet(); END;
-  IF muI == 5 THEN xqGame(); xqNote := "A new game: no rounds played yet."; END;
-  IF muI == 6 THEN xqHelp(); END;
+  IF muI == 5 THEN xqBusy("Making two new lists ..."); xqGame(); xqNote := "A new game: no rounds played yet."; END;
+  IF muI == 6 THEN xqHelp(1); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -959,10 +1026,10 @@ BEGIN
   xqNote := "";
   // ---- the settings at the start: 200 flips, a made-up list that
   //      switches 6 times in 10, new lists every time; many lists: 200
-  //      flips, 50 pairs ----
+  //      flips, 30 pairs ----
   xqN := 200; xqS := 0.6; xqSeed := 0;
-  xqMK := 200; xqMR := 50;
-  xqMP := 0; xqMRu := 0;
+  xqMK := 200; xqMR := 30;
+  xqMP := 0; xqMRu := 0; xqMSw := 0; xqMEx := 0;
   xqGame();
   CN_VALS := {};
 END;
@@ -979,7 +1046,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, xqWHT);
   RECT_P(G1, 4, 4, 315, 235, xqORNG, #FFF0DCh);
   TEXTOUT_P("CoinLab", G1, 14, 10, 3, xqBLUE, 230);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, xqGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, xqGRAY, 64);
   TEXTOUT_P("Real or fake?", G1, 14, 36, 1, xqBLK, 292);
   TEXTOUT_P("Two lists of 200 coin flips: a real coin made one of", G1, 14, 56, 1, xqBLK, 292);
   TEXTOUT_P("them, and the other one was made up.  Pick the real one.", G1, 14, 69, 1, xqBLK, 292);
@@ -987,8 +1054,9 @@ BEGIN
   TEXTOUT_P("After each pick, the longest run of each list turns red,", G1, 14, 109, 1, xqMAG, 292);
   TEXTOUT_P("and the page counts how often each list switched sides.", G1, 14, 122, 1, xqMAG, 292);
   TEXTOUT_P("Menu has your record, many lists at once, the settings,", G1, 14, 142, 1, xqBLUE, 292);
-  TEXTOUT_P("and six help pages, one on a famous homework of 200 flips.", G1, 14, 155, 1, xqBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, xqFOOT, 292);
+  TEXTOUT_P("and seven help pages, one on a famous homework.", G1, 14, 155, 1, xqBLUE, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 175, 1, xqRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, xqFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   xqWaitAny();
 END;
@@ -1000,19 +1068,20 @@ END;
 EXPORT CoinLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   xqInit();
   xqWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     xqDrain();
     xqVals();
-    xqDraw();
-    xqNote := "";                      // a note lasts one frame
+    // beta ver04: the page is drawn when something changed
+    IF mnNew == 1 THEN xqDraw(); xqNote := ""; END;   // a note lasts one frame
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -1035,6 +1104,9 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct >= 1 AND mnAct <= 6 THEN mnNew := 1; END;
+    IF mnAct >= 7 AND xqSt == 1 THEN mnNew := 1; END;
+    IF xqSt == 2 AND mnAct == 2 THEN mnNew := 0; END;    // the key without a name
     // the soft keys while a round is open: A real, B real, Record,
     // Many, Help, Menu; after the pick: Next, (none), Record, Many,
     // Help, Menu.  A tap on a list picks it while the round is open.
@@ -1042,11 +1114,11 @@ BEGIN
       IF mnAct == 1 OR mnAct == 7 THEN xqCall(1); END;
       IF mnAct == 2 OR mnAct == 8 THEN xqCall(2); END;
     ELSE
-      IF mnAct == 1 THEN xqNew(); END;
+      IF mnAct == 1 THEN xqBusy("Making two new lists ..."); xqNew(); END;
     END;
     IF mnAct == 3 THEN xqRecord(); END;
     IF mnAct == 4 THEN xqMany(); END;
-    IF mnAct == 5 THEN xqHelp(); END;
+    IF mnAct == 5 THEN xqHelp(IFTE(xqSt == 2, 2, 1)); END;
     IF mnAct == 6 THEN mnGo := xqMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

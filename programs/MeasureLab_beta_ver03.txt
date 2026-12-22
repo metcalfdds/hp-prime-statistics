@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// MEASURELAB - beta ver02
+// MEASURELAB - beta ver03
 // A demonstration for a research methods course: reliability and
 //   validity.  Twenty shots at a target: shots that land close together
 //   are a reliable measure, and shots whose middle is on the bullseye
@@ -52,8 +52,9 @@
 //   0), the true scores are x = u and y = p u + (1 - p p)^0.5 v, where
 //   p is the true r (0 to 0.90; 0.60 at first).  Each is measured with
 //   noise: X = x + n e1 and Y = y + n e2, where n = ((1 - R) / R)^0.5
-//   and R is the reliability (0.10 to 1.00; 0.60 at first): the share
-//   of the spread of a measured score that is true score.  The r as
+//   and R is the reliability (0.10 to 1.00; 0.60 at first): the proportion
+//   of the variance of the measured scores that comes from the true
+//   scores.  The r as
 //   measured is then exactly p R.  In general it is the true r times
 //   the square root of the product of the two reliabilities.
 //
@@ -69,6 +70,14 @@
 // beta ver01 (5 Dec 2026): first version, the third new program of the
 //   plan for the research methods part.  Roger, 5 Dec 2026, 20:13: "go
 //   ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 116: THE FOUR-POINT STANDARD.  Help page 3 called reliability the proportion of the
+//   "spread" of a measured score that is true score; it is the proportion of the variance (at 0.60 the true part of
+//   the standard deviation is 0.77).  Scattered shots around the bullseye are "Valid: only on average", as help page 2
+//   says, and no longer "Valid: yes".  The page of noise has other sentences when there is no noise, and when there is
+//   no tie to hide; it says "about" where the product is rounded, and that r is a correlation.  The aim and the
+//   spread are in rings.  Seed 0 starts the random numbers from the clock, and its note no longer speaks of a new
+//   seed.  The opening page comes first and the numbers after it, with a box that says so.  Help opens at the page about
+//   the screen in sight.  The form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -516,6 +525,14 @@ BEGIN
   RETURN "no";
 END;
 
+// beta ver03: scattered shots around the bullseye are right only on
+// average, so a plain "yes" would say too much.
+zqVaW()
+BEGIN
+  IF zqVal == 1 AND zqRel == 0 THEN RETURN "only on average"; END;
+  RETURN zqYN(zqVal);
+END;
+
 zqDraw()
 BEGIN
   LOCAL dwI, dwK, dwC;
@@ -532,14 +549,15 @@ BEGIN
   END;
   zqDot(0.08 * zqD, 0.06 * zqD, zqSc, 3, zqORNG);
   // ---- the two sliders ----
-  TEXTOUT_P("Aim off the bullseye: " + zqF(zqD / 10, 1), G1, 142, 34, 1, zqBLK, 172);
+  TEXTOUT_P("Aim off the bullseye: " + zqF(zqD / 10, 1) + " rings", G1, 142, 34, 1, zqBLK, 172);
   zqTrack(50, 152 + 6 * zqD);
-  TEXTOUT_P("Spread of the shots: " + zqF(zqS / 10, 1), G1, 142, 61, 1, zqBLK, 172);
+  TEXTOUT_P("Spread of the shots: " + zqF(zqS / 10, 1) + " rings", G1, 142, 61, 1, zqBLK, 172);
   zqTrack(77, ROUND(152 + (zqS - 1) * 150 / 14, 0));
   // ---- the two verdicts ----
   dwC := {zqORNG, zqGRN};
   TEXTOUT_P("Reliable: " + zqYN(zqRel), G1, 142, 90, 1, dwC(zqRel + 1), 172);
-  TEXTOUT_P("Valid: " + zqYN(zqVal), G1, 142, 103, 1, dwC(zqVal + 1), 172);
+  IF zqVal == 1 AND zqRel == 0 THEN dwC := {zqORNG, zqORNG}; END;
+  TEXTOUT_P("Valid: " + zqVaW(), G1, 142, 103, 1, dwC(zqVal + 1), 172);
   TEXTOUT_P("Red: the bullseye.  Orange:", G1, 142, 121, 1, zqGRAY, 172);
   TEXTOUT_P("the middle of the shots.", G1, 142, 134, 1, zqGRAY, 172);
   // ---- the words ----
@@ -615,7 +633,7 @@ END;
 
 zqNoiseDraw()
 BEGIN
-  LOCAL ndI, ndL, ndV;
+  LOCAL ndI, ndL, ndV, ndE;
   DIMGROB_P(G1, 320, 240, zqWHT);
   TEXTOUT_P("MeasureLab: noise weakens a tie", G1, 6, 2, 2, zqBLUE, 308);
   TEXTOUT_P("60 made-up people and two traits, each measured with noise.", G1, 6, 19, 1, zqGRAY, 308);
@@ -635,9 +653,26 @@ BEGIN
   TEXTOUT_P("r as measured: " + zqHun(zqRo), G1, 142, 103, 1, zqMAG, 172);
   ndV := {"Blue: the true scores.", "Magenta: as measured."};
   TEXTOUT_P(ndV(zqView + 1), G1, 142, 121, 1, zqGRAY, 172);
-  TEXTOUT_P("A measure that is not reliable adds noise to every score,", G1, 6, 164, 1, zqBLK, 308);
-  TEXTOUT_P("and the noise hides part of the tie.  The r as measured is", G1, 6, 177, 1, zqBLK, 308);
-  TEXTOUT_P("the true r times the reliability: " + zqHun(zqRho) + " " + CHAR(215) + " " + zqHun(zqRy) + " = " + zqHun(zqRo) + ".", G1, 6, 190, 1, zqBLK, 308);
+  TEXTOUT_P("r is a correlation: 0 is no tie,", G1, 142, 134, 1, zqGRAY, 172);
+  TEXTOUT_P("and 1 is a perfect tie.", G1, 142, 147, 1, zqGRAY, 172);
+  // beta ver03: three cases, and "about" where the product is rounded
+  ndE := " = ";
+  IF (zqRho * zqRy) MOD 100 <> 0 THEN ndE := ", about "; END;
+  IF zqRho == 0 THEN
+    TEXTOUT_P("With a true r of 0 the two traits do not go together, so there", G1, 6, 164, 1, zqBLK, 308);
+    TEXTOUT_P("is no tie to hide.  The r as measured is 0 too, however much", G1, 6, 177, 1, zqBLK, 308);
+    TEXTOUT_P("noise there is.", G1, 6, 190, 1, zqBLK, 308);
+  ELSE
+    IF zqRy == 100 THEN
+      TEXTOUT_P("A reliability of 1.00 means no noise at all: every score is", G1, 6, 164, 1, zqBLK, 308);
+      TEXTOUT_P("the true score, and the r as measured is the true r.", G1, 6, 177, 1, zqBLK, 308);
+      TEXTOUT_P("No real measure is this good.", G1, 6, 190, 1, zqBLK, 308);
+    ELSE
+      TEXTOUT_P("A measure that is not reliable adds noise to every score,", G1, 6, 164, 1, zqBLK, 308);
+      TEXTOUT_P("and the noise hides part of the tie.  The r as measured is", G1, 6, 177, 1, zqBLK, 308);
+      TEXTOUT_P("the true r times the reliability: " + zqHun(zqRho) + " " + CHAR(215) + " " + zqHun(zqRy) + ndE + zqHun(zqRo) + ".", G1, 6, 190, 1, zqBLK, 308);
+    END;
+  END;
   IF DIM(zqNote) > 0 THEN
     TEXTOUT_P(zqNote, G1, 6, 203, 1, zqORNG, 308);
   ELSE
@@ -676,70 +711,82 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-zqHelp()
+// Help page hgI; returns the key that ended it.
+zqHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    zqPage("MeasureLab help 1/4: Reliable and valid", zqBLUE, zqLBLU);
+    zqLn("To measure something is to shoot at a target.  The bullseye", 30, zqBLK);
+    zqLn("is the true value, and each shot is one measurement.", 43, zqBLK);
+    zqLn("A measure is reliable when it gives nearly the same answer", 61, zqGRN);
+    zqLn("every time: the shots land close together.", 74, zqGRN);
+    zqLn("A measure is valid when it measures what it is meant to", 92, zqBLUE);
+    zqLn("measure: the middle of the shots is on the bullseye.", 105, zqBLUE);
+    zqLn("The two are different things.  A scale that reads 5 pounds", 123, zqBLK);
+    zqLn("too heavy every time is reliable, and it is not valid.", 136, zqBLK);
+    zqLn("Drag the first slider to move the aim off the bullseye, and", 154, zqMAG);
+    zqLn("the second slider to spread the shots or pull them together.", 167, zqMAG);
+    zqLn("The circles are 1, 2, and 3 rings from the bullseye.", 185, zqGRAY);
+  END;
+  IF hgI == 2 THEN
+    zqPage("MeasureLab help 2/4: The four cases", zqBLUE, zqWHT);
+    zqLn("Close together and on the bullseye: reliable and valid.", 30, zqGRN);
+    zqLn("Close together and off the bullseye: reliable, not valid.", 48, zqBLK);
+    zqLn("The measure is wrong in the same way every time.", 61, zqBLK);
+    zqLn("Scattered around the bullseye: right only on average.  One", 79, zqBLK);
+    zqLn("reading can be far off, so the measure is not reliable, and", 92, zqBLK);
+    zqLn("a measure that is not reliable cannot be trusted as valid.", 105, zqBLK);
+    zqLn("So the page says: Valid: only on average.", 118, zqBLK);
+    zqLn("Scattered and off the bullseye: neither.", 136, zqORNG);
+    zqLn("This program calls the shots reliable when their spread is", 154, zqGRAY);
+    zqLn("0.5 rings or less, and valid when their middle is 0.3 rings", 167, zqGRAY);
+    zqLn("or less from the bullseye.  Those two limits are only this", 180, zqGRAY);
+    zqLn("program's choice.  Real research has no such sharp lines.", 193, zqGRAY);
+  END;
+  IF hgI == 3 THEN
+    zqPage("MeasureLab help 3/4: Noise weakens a tie", zqBLUE, zqWHT);
+    zqLn("Tap Noise.  Sixty made-up people have two traits, and the", 30, zqBLK);
+    zqLn("true scores of the two traits go together: the true r.", 43, zqBLK);
+    zqLn("No one sees true scores.  A study sees the scores as they", 61, zqBLK);
+    zqLn("were measured, and every measurement adds some noise.", 74, zqBLK);
+    zqLn("Reliability, here, is the proportion of the variance of the", 90, zqGRN);
+    zqLn("measured scores that comes from the true scores.  (Variance", 103, zqGRN);
+    zqLn("is the standard deviation squared.)  At 1.00 there is no noise.", 116, zqGRN);
+    zqLn("The noise hides part of the tie.  With a true r of 0.60 and", 133, zqMAG);
+    zqLn("a reliability of 0.60 for both measures, the r as measured", 146, zqMAG);
+    zqLn("is 0.36.  So a weak r in a study may be a stronger tie that", 159, zqMAG);
+    zqLn("was measured poorly.", 172, zqMAG);
+    zqLn("Charles Spearman wrote about this in 1904, and showed how", 188, zqBLUE);
+    zqLn("to work back from the r as measured to the true r.", 201, zqBLUE);
+  END;
+  IF hgI == 4 THEN
+    zqPage("MeasureLab help 4/4: Settings, limits, and sources", zqBLUE, zqWHT);
+    zqLn("The shots and the people are drawn so that the numbers on", 30, zqBLK);
+    zqLn("the page are exact: the middle of the shots is just as far", 43, zqBLK);
+    zqLn("off as the first slider says.  New draws others.", 56, zqBLK);
+    zqLn("Menu, Settings: a seed.  A seed above 0 gives the same", 74, zqBLK);
+    zqLn("shots and the same people every time.", 87, zqBLK);
+    zqLn("When the program ends, the list MS_VALS in Home holds: the", 105, zqGRN);
+    zqLn("aim, the spread, reliable (1 or 0), valid (1 or 0), the true", 118, zqGRN);
+    zqLn("r, the reliability, and the r as measured.", 131, zqGRN);
+    zqLn("Spearman, C. (1904). The proof and measurement of association", 149, zqGRAY);
+    zqLn("between two things. American Journal of Psychology, 15(1),", 162, zqGRAY);
+    zqLn("72-101.", 175, zqGRAY);
+    zqLn("It shows ideas with made-up numbers; it does not test a real", 190, zqORNG);
+    zqLn("measure.  Not validated for forensic, clinical or legal use.", 203, zqORNG);
+  END;
+  RETURN zqPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+zqHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  zqPage("MeasureLab help 1/4: Reliable and valid", zqBLUE, zqLBLU);
-  zqLn("To measure something is to shoot at a target.  The bullseye", 30, zqBLK);
-  zqLn("is the true value, and each shot is one measurement.", 43, zqBLK);
-  zqLn("A measure is reliable when it gives nearly the same answer", 61, zqGRN);
-  zqLn("every time: the shots land close together.", 74, zqGRN);
-  zqLn("A measure is valid when it measures what it is meant to", 92, zqBLUE);
-  zqLn("measure: the middle of the shots is on the bullseye.", 105, zqBLUE);
-  zqLn("The two are different things.  A scale that reads 5 pounds", 123, zqBLK);
-  zqLn("too heavy every time is reliable, and it is not valid.", 136, zqBLK);
-  zqLn("Drag the first slider to move the aim off the bullseye, and", 154, zqMAG);
-  zqLn("the second slider to spread the shots or pull them together.", 167, zqMAG);
-  hpK := zqPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  zqPage("MeasureLab help 2/4: The four cases", zqBLUE, zqWHT);
-  zqLn("Close together and on the bullseye: reliable and valid.", 30, zqGRN);
-  zqLn("Close together and off the bullseye: reliable, not valid.", 48, zqBLK);
-  zqLn("The measure is wrong in the same way every time.", 61, zqBLK);
-  zqLn("Scattered around the bullseye: right only on average.  One", 79, zqBLK);
-  zqLn("reading can be far off, so the measure is not reliable, and", 92, zqBLK);
-  zqLn("a measure that is not reliable cannot be trusted as valid.", 105, zqBLK);
-  zqLn("Scattered and off the bullseye: neither.", 123, zqORNG);
-  zqLn("This program calls the shots reliable when their spread is", 141, zqGRAY);
-  zqLn("0.5 rings or less, and valid when their middle is 0.3 rings", 154, zqGRAY);
-  zqLn("or less from the bullseye.  Those two limits are only this", 167, zqGRAY);
-  zqLn("program's choice.  Real research has no such sharp lines.", 180, zqGRAY);
-  hpK := zqPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  zqPage("MeasureLab help 3/4: Noise weakens a tie", zqBLUE, zqWHT);
-  zqLn("Tap Noise.  Sixty made-up people have two traits, and the", 30, zqBLK);
-  zqLn("true scores of the two traits go together: the true r.", 43, zqBLK);
-  zqLn("No one sees true scores.  A study sees the scores as they", 61, zqBLK);
-  zqLn("were measured, and every measurement adds some noise.", 74, zqBLK);
-  zqLn("Reliability, here, is the proportion of the spread of a measured", 92, zqGRN);
-  zqLn("score that is true score.  At 1.00 there is no noise.", 105, zqGRN);
-  zqLn("The noise hides part of the tie.  With a true r of 0.60 and", 123, zqMAG);
-  zqLn("a reliability of 0.60 for both measures, the r as measured", 136, zqMAG);
-  zqLn("is 0.36.  So a weak r in a study may be a strong tie that", 149, zqMAG);
-  zqLn("was measured poorly.", 162, zqMAG);
-  zqLn("Charles Spearman wrote about this in 1904, and showed how", 180, zqBLUE);
-  zqLn("to work back from the r as measured to the true r.", 193, zqBLUE);
-  hpK := zqPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  zqPage("MeasureLab help 4/4: Settings, Home, and sources", zqBLUE, zqWHT);
-  zqLn("The shots and the people are drawn so that the numbers on", 30, zqBLK);
-  zqLn("the page are exact: the middle of the shots is just as far", 43, zqBLK);
-  zqLn("off as the first slider says.  New draws others.", 56, zqBLK);
-  zqLn("Menu, Settings: a seed.  A seed above 0 gives the same", 74, zqBLK);
-  zqLn("shots and the same people every time.", 87, zqBLK);
-  zqLn("When the program ends, the list MS_VALS in Home holds: the", 105, zqGRN);
-  zqLn("aim, the spread, reliable (1 or 0), valid (1 or 0), the true", 118, zqGRN);
-  zqLn("r, the reliability, and the r as measured.", 131, zqGRN);
-  zqLn("Spearman, C. (1904). The proof and measurement of association", 149, zqGRAY);
-  zqLn("between two things. American Journal of Psychology, 15(1),", 162, zqGRAY);
-  zqLn("72-101.", 175, zqGRAY);
-  zqLn("A teaching aid; not validated for forensic or legal use.", 193, zqORNG);
-  hpK := zqPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := zqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -747,13 +794,13 @@ END;
 zqNoisePage()
 BEGIN
   LOCAL npK, npM, npM1, npGo, npAct, npX;
-  LOCAL npY;
-  npGo := 1;
+  LOCAL npY, npNew;
+  npGo := 1; npNew := 1;
   WHILE npGo == 1 DO
     REPEAT npK := GETKEY; UNTIL npK == -1;
     zqDrain();
-    zqNoiseDraw();
-    zqNote := "";
+    IF npNew == 1 THEN zqNoiseDraw(); zqNote := ""; END;
+    npNew := 0;
     REPEAT
       npK := GETKEY;
       npM := MOUSE;
@@ -767,10 +814,10 @@ BEGIN
         npAct := MIN(6, IP(npX / 53.4) + 1);
       ELSE
         IF npX >= 142 AND npY >= 42 AND npY <= 59 THEN
-          zqSlide(3, npX);
+          zqSlide(3, npX); npNew := 1;
         ELSE
           IF npX >= 142 AND npY >= 69 AND npY <= 87 THEN
-            zqSlide(4, npX);
+            zqSlide(4, npX); npNew := 1;
           ELSE
             zqDrain();
           END;
@@ -780,9 +827,11 @@ BEGIN
       IF npK == 4 THEN npGo := 0; END;
       IF npK == 30 THEN npAct := 1; END;
     END;
+    // beta ver03: a key or a tap without a job draws nothing
+    IF npAct == 1 OR npAct == 2 OR npAct == 5 THEN npNew := 1; END;
     IF npAct == 1 THEN zqView := 1 - zqView; END;
-    IF npAct == 2 THEN zqNewPeople(); zqNote := "Sixty new people."; END;
-    IF npAct == 5 THEN zqHelp(); END;
+    IF npAct == 2 THEN zqBusy("Drawing 60 new people ..."); zqNewPeople(); zqNote := "Sixty new people."; END;
+    IF npAct == 5 THEN zqHelp(3); END;
     IF npAct == 6 THEN npGo := 0; END;
   END;
   RETURN 0;
@@ -808,18 +857,30 @@ END;
 // The seed.  Cancel changes nothing.
 zqSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := zqSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new shots"});
-  zqAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    zqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new shots"});
+    zqAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN zqMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver03: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND zqSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN zqSdOK := 1; END;
   END;
   zqSeed := seS;
+  zqBusy("Drawing 20 shots and 60 people ...");
   zqStart();
-  zqNote := "New shots and new people with the new seed.";
+  zqNote := "New shots and new people with the seed " + zqF(seS, 0) + ".";
+  IF seS == 0 THEN zqNote := "New shots and new people, without a seed."; END;
   IF zqSdOK == 0 THEN zqNote := "The seed could not be set, so the shots are new ones."; END;
   RETURN 1;
 END;
@@ -833,7 +894,7 @@ BEGIN
   IF muI == 1 THEN zqNewShots(); zqNote := "Twenty new shots."; END;
   IF muI == 2 THEN zqNoisePage(); END;
   IF muI == 3 THEN zqSet(); END;
-  IF muI == 4 THEN zqHelp(); END;
+  IF muI == 4 THEN zqHelp(1); END;
   IF muI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -853,7 +914,6 @@ BEGIN
   //      0.5 rings; a true r of 0.60 and a reliability of 0.60, the
   //      true scores shown; new numbers every time ----
   zqD := 15; zqS := 5; zqRho := 60; zqRy := 60; zqView := 0; zqSeed := 0;
-  zqStart();
   MS_VALS := {};
 END;
 
@@ -869,16 +929,18 @@ BEGIN
   DIMGROB_P(G1, 320, 240, zqWHT);
   RECT_P(G1, 4, 4, 315, 235, zqORNG, zqLORG);
   TEXTOUT_P("MeasureLab", G1, 14, 10, 3, zqBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, zqGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, zqGRAY, 64);
   TEXTOUT_P("Is a measure reliable?  Is it valid?", G1, 14, 36, 1, zqBLK, 292);
   TEXTOUT_P("Twenty shots at a target.  Shots that land close together", G1, 14, 56, 1, zqBLK, 292);
   TEXTOUT_P("are a reliable measure.  Shots whose middle is on the", G1, 14, 69, 1, zqBLK, 292);
   TEXTOUT_P("bullseye are a valid measure.  A measure can be one and", G1, 14, 82, 1, zqBLK, 292);
   TEXTOUT_P("not the other.", G1, 14, 95, 1, zqBLK, 292);
-  TEXTOUT_P("Two sliders move the aim and spread the shots.", G1, 14, 115, 1, zqGRN, 292);
-  TEXTOUT_P("Noise shows a second page: how a measure that is not", G1, 14, 135, 1, zqBLUE, 292);
-  TEXTOUT_P("reliable hides part of the tie between two things.", G1, 14, 148, 1, zqBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, zqFOOT, 292);
+  TEXTOUT_P("What to do: drag the two sliders, which move the aim and", G1, 14, 113, 1, zqGRN, 292);
+  TEXTOUT_P("spread the shots, and read the two lines beside the target.", G1, 14, 126, 1, zqGRN, 292);
+  TEXTOUT_P("Noise shows a second page: how a measure that is not", G1, 14, 144, 1, zqBLUE, 292);
+  TEXTOUT_P("reliable hides part of the tie between two things.", G1, 14, 157, 1, zqBLUE, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 177, 1, zqRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, zqFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   zqWaitAny();
 END;
@@ -890,19 +952,22 @@ END;
 EXPORT MeasureLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   zqInit();
+  // beta ver03: the opening page first, then the 1.5 seconds of numbers
   zqWelcome();
-  mnGo := 1;
+  zqBusy("Drawing 20 shots and 60 people ...");
+  zqStart();
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     zqDrain();
-    zqVals();
-    zqDraw();
-    zqNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN zqVals(); zqDraw(); zqNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -918,10 +983,10 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF mnX >= 142 AND mnY >= 42 AND mnY <= 59 THEN
-          zqSlide(1, mnX);
+          zqSlide(1, mnX); mnNew := 1;
         ELSE
           IF mnX >= 142 AND mnY >= 69 AND mnY <= 87 THEN
-            zqSlide(2, mnX);
+            zqSlide(2, mnX); mnNew := 1;
           ELSE
             zqDrain();
           END;
@@ -932,9 +997,11 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct == 1 OR mnAct == 2 OR mnAct >= 5 THEN mnNew := 1; END;
+    IF mnAct == 1 OR mnAct == 2 OR mnAct >= 5 THEN mnNew := 1; END;
     IF mnAct == 1 THEN zqNewShots(); zqNote := "Twenty new shots."; END;
     IF mnAct == 2 THEN zqNoisePage(); END;
-    IF mnAct == 5 THEN zqHelp(); END;
+    IF mnAct == 5 THEN zqHelp(1); END;
     IF mnAct == 6 THEN mnGo := zqMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
@@ -942,6 +1009,6 @@ BEGIN
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in MS_VALS.
   zqVals();
-  mnS := "MeasureLab: reliable " + zqYN(zqRel) + ", valid " + zqYN(zqVal) + "; true r " + zqHun(zqRho) + ", measured r " + zqHun(zqRo) + "; see MS_VALS";
+  mnS := "MeasureLab: reliable " + zqYN(zqRel) + ", valid " + zqVaW() + "; true r " + zqHun(zqRho) + ", measured r " + zqHun(zqRo) + "; see MS_VALS";
   RETURN mnS;
 END;

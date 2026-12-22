@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// NETWORKLAB - beta ver02
+// NETWORKLAB - beta ver03
 // A demonstration for a research methods course: a small network of
 //   people and the ties between them.  Who has the most ties?  Who
 //   stands between two groups, so that the network falls apart without
@@ -64,7 +64,7 @@
 //   The pieces of a network are its groups of people with no tie from
 //   one group to another.
 //
-// THE SOURCES (help pages 2 and 4)
+// THE SOURCES (help page 4)
 //   Freeman, L. C. (1977), A set of measures of centrality based on
 //   betweenness, Sociometry 40(1), 35-41.
 //   Brandes, U. (2001), A faster algorithm for betweenness centrality,
@@ -83,6 +83,13 @@
 // beta ver01 (5 Dec 2026): first version, the eighth new program of
 //   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
 //   "go ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 116: THE FOUR-POINT STANDARD.  The line that goes back to Home names everyone who is level,
+//   and says "nobody has a tie" when that is so; it named A as the one with the most ties in a network without a tie,
+//   and as the go-between of a ring, where all are level.  A percent says "about" when it is rounded, and "less than
+//   1%" where it rounded to 0%.  The numbers are worked out only when the network changed (they were worked out
+//   again, about 1.7 s, at every key and tap), with a line that says so, and the opening page comes before them.
+//   Help says how a pair without a path counts, names Brandes (2001), says what the program does not do, and opens
+//   at the page about the screen in sight.  A key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -112,6 +119,9 @@ LOCAL zjFOOT, zjGRID, zjWHT, zjBLK, zjLBLU, zjMn;
 LOCAL zjLORG;
 // ---- the place of the last tap, and a note that lasts one frame ----
 LOCAL zjTX, zjTY, zjNote;
+// ---- beta ver03: 1 when the network changed, so that its numbers have
+//      to be worked out again ----
+LOCAL zjChg;
 
 
 // ------------------------------------------------------------
@@ -285,13 +295,13 @@ BEGIN
   zjAfter();
 END;
 
-// A box in the middle of the screen while a long job runs.
+// The last line of the page while the numbers are worked out: the
+// network stays in sight.
 zjBusy(buS)
 BEGIN
-  RECT_P(G0, 30, 100, 289, 136, zjORNG, #FFF0DCh);
-  TEXTOUT_P(buS, G0, 40, 112, 1, zjBLK, 240);
+  RECT_P(G0, 0, 164, 319, 217, zjWHT, zjWHT);
+  TEXTOUT_P(buS, G0, 6, 177, 1, zjORNG, 310);
 END;
-
 
 
 // ------------------------------------------------------------
@@ -343,6 +353,7 @@ zjSetTie(stI, stJ, stV)
 BEGIN
   zjT(12 * (stI - 1) + stJ) := stV;
   zjT(12 * (stJ - 1) + stI) := stV;
+  zjChg := 1;
 END;
 
 // The network of the start: 11 people and 19 ties.
@@ -464,6 +475,19 @@ BEGIN
   RETURN ROUND(200 * zjBt(pcI) / ((zjN - 1) * (zjN - 2)) + 0.000000001, 0);
 END;
 
+// beta ver03: the percent as text.  It is rounded to a whole percent,
+// so it says "about" unless it is exact; one that rounds to 0 is "less
+// than 1%", and one that rounds to 100 "over 99%".
+zjPcS(ptI)
+BEGIN
+  LOCAL ptE;
+  ptE := 200 * zjBt(ptI) / ((zjN - 1) * (zjN - 2));
+  IF ABS(ptE - zjPct(ptI)) < 0.000001 THEN RETURN zjF(zjPct(ptI), 0) + "%"; END;
+  IF zjPct(ptI) == 0 THEN RETURN "less than 1%"; END;
+  IF zjPct(ptI) == 100 THEN RETURN "over 99%"; END;
+  RETURN "about " + zjF(zjPct(ptI), 0) + "%";
+END;
+
 // The names of everyone who is level with the first person with the
 // most ties (tpW = 1) or with the first go-between (tpW = 2): "A", or
 // "A, G", or "A, G, H", or "A, G, H and others".
@@ -527,7 +551,7 @@ BEGIN
       RETURN 0;
     END;
   END;
-  zjAc(adF) := 1; zjPX(adF) := adU; zjPY(adF) := adV;
+  zjAc(adF) := 1; zjChg := 1; zjPX(adF) := adU; zjPY(adF) := adV;
   FOR adI FROM 1 TO 12 DO zjSetTie(adF, adI, 0); END;
   zjNote := "A new person, " + zjLt(adF) + ".  Tap " + zjLt(adF) + " and a second person for a tie.";
   RETURN adF;
@@ -548,7 +572,7 @@ BEGIN
     RETURN 0;
   END;
   FOR rmI FROM 1 TO 12 DO zjSetTie(zjSel, rmI, 0); END;
-  zjAc(zjSel) := 0;
+  zjAc(zjSel) := 0; zjChg := 1;
   zjNote := zjLt(zjSel) + " was removed, with every tie of " + zjLt(zjSel) + ".";
   zjSel := 0;
   RETURN 1;
@@ -579,7 +603,7 @@ END;
 
 zjDraw()
 BEGIN
-  LOCAL dwI, dwJ, dwX, dwY, dwF, dwC;
+  LOCAL dwI, dwJ, dwX, dwY, dwC;
   DIMGROB_P(G1, 320, 240, zjWHT);
   TEXTOUT_P("NetworkLab: " + zjF(zjN, 0) + " people" + ", " + zjPl(zjNT, "tie"), G1, 6, 2, 2, zjBLUE, 310);
   TEXTOUT_P("Tap two people for a tie.  Tap empty space for a person.", G1, 6, 19, 1, zjGRAY, 310);
@@ -628,9 +652,9 @@ BEGIN
     TEXTOUT_P("Go-between: nobody stands between two other people.", G1, 6, 177, 1, zjMAG, 310);
   ELSE
     IF DIM(zjTops(2)) == 1 THEN
-      TEXTOUT_P("Go-between: " + zjTops(2) + ", between " + zjF(zjPct(zjTopB), 0) + "% of the pairs of others.", G1, 6, 177, 1, zjMAG, 310);
+      TEXTOUT_P("Go-between: " + zjTops(2) + ", between " + zjPcS(zjTopB) + " of the pairs of others.", G1, 6, 177, 1, zjMAG, 310);
     ELSE
-      TEXTOUT_P("Go-betweens: " + zjTops(2) + ", each between " + zjF(zjPct(zjTopB), 0) + "% of pairs.", G1, 6, 177, 1, zjMAG, 310);
+      TEXTOUT_P("Go-betweens: " + zjTops(2) + ", each for " + zjPcS(zjTopB) + " of pairs.", G1, 6, 177, 1, zjMAG, 310);
     END;
   END;
   IF zjPc > 1 THEN
@@ -642,7 +666,7 @@ BEGIN
       IF zjPcB > 1 THEN
         TEXTOUT_P("Without " + zjLt(zjTopB) + " the others fall into " + zjF(zjPcB, 0) + " separate pieces.", G1, 6, 190, 1, zjBLK, 310);
       ELSE
-        TEXTOUT_P("Without " + zjLt(zjTopB) + " the others still hang together.", G1, 6, 190, 1, zjBLK, 310);
+        TEXTOUT_P("Without " + zjLt(zjTopB) + " the others are still in one piece.", G1, 6, 190, 1, zjBLK, 310);
       END;
     END;
   END;
@@ -650,7 +674,7 @@ BEGIN
     TEXTOUT_P(zjNote, G1, 6, 203, 1, zjGRN, 310);
   ELSE
     IF zjSel > 0 THEN
-      TEXTOUT_P(zjLt(zjSel) + ": " + zjPl(zjDg(zjSel), "tie") + ", go-between for " + zjF(zjPct(zjSel), 0) + "%.  Tap a second person.", G1, 6, 203, 1, zjRED, 310);
+      TEXTOUT_P(zjLt(zjSel) + ": " + zjPl(zjDg(zjSel), "tie") + ", go-between for " + zjPcS(zjSel) + ".  Tap a second person.", G1, 6, 203, 1, zjRED, 310);
     ELSE
       TEXTOUT_P("Blue: the most ties.  Magenta edge: the go-between.", G1, 6, 203, 1, zjGRAY, 310);
     END;
@@ -664,71 +688,82 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-zjHelp()
+// Help page hgI; returns the key that ended it.
+zjHlpPg(hgI)
 BEGIN
-  LOCAL hpK;
-  // ---- 1 ----
-  zjPage("NetworkLab help 1/4: People and ties", zjBLUE, zjLBLU);
-  zjLn("A network is a set of people and the ties between them:", 30, zjBLK);
-  zjLn("who knows whom, who phones whom, who was arrested with", 43, zjBLK);
-  zjLn("whom.  Each square is a made-up person, and each line is", 56, zjBLK);
-  zjLn("a tie.", 69, zjBLK);
-  zjLn("At the start A has the most ties, 5.  A is the center of", 87, zjBLUE);
-  zjLn("the group on the left.", 100, zjBLUE);
-  zjLn("G has 4 ties, yet G is the go-between: every path from the", 118, zjMAG);
-  zjLn("left group to the right group runs through G.  Without G", 131, zjMAG);
-  zjLn("the network falls into 2 separate pieces.", 144, zjMAG);
-  zjLn("So the person with the most ties and the person who holds", 162, zjGRN);
-  zjLn("the network together need not be the same person.", 175, zjGRN);
-  hpK := zjPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  zjPage("NetworkLab help 2/4: The go-between's percent", zjBLUE, zjWHT);
-  zjLn("A path is a chain of ties from one person to another.  A", 30, zjBLK);
-  zjLn("shortest path is a path with the fewest ties.", 43, zjBLK);
-  zjLn("For each pair of other people, the program asks: does a", 61, zjMAG);
-  zjLn("shortest path between the two run through this person?  The", 74, zjMAG);
-  zjLn("percent is the proportion of all the pairs of other people for", 87, zjMAG);
-  zjLn("which it does.  When a pair has two shortest paths and one", 100, zjMAG);
-  zjLn("of them runs through the person, the pair counts one half.", 113, zjMAG);
-  zjLn("At the start G stands between 53% of the pairs of others,", 131, zjGRN);
-  zjLn("and A, with the most ties, between 11%.", 144, zjGRN);
-  zjLn("Researchers call this number betweenness (Freeman, 1977),", 162, zjBLUE);
-  zjLn("and they call a person who is high on it a broker.", 175, zjBLUE);
-  hpK := zjPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  zjPage("NetworkLab help 3/4: Try it", zjBLUE, zjWHT);
-  zjLn("Tap a person: a red edge marks the person, and the last", 30, zjBLK);
-  zjLn("line gives the person's numbers.  Tap a second person: a tie", 43, zjBLK);
-  zjLn("between the two is added, or removed if there was one.", 56, zjBLK);
-  zjLn("Tap empty space to add a person, up to 12.  Delete takes", 74, zjBLK);
-  zjLn("the picked person out.  Start brings the first network back.", 87, zjBLK);
-  zjLn("Add a tie between E and I.  G is no longer the only bridge,", 105, zjGRN);
-  zjLn("and G's percent falls.", 118, zjGRN);
-  zjLn("Menu, Delete every tie, then build your own.  A star: one", 136, zjMAG);
-  zjLn("person tied to all the others is between 100% of the pairs.", 149, zjMAG);
-  zjLn("A ring: everyone has 2 ties, and nobody is more of a", 162, zjMAG);
-  zjLn("go-between than anybody else.", 175, zjMAG);
-  hpK := zjPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  zjPage("NetworkLab help 4/4: Home, and sources", zjBLUE, zjWHT);
-  zjLn("When the program ends, the list NK_VALS in Home holds: the", 30, zjGRN);
-  zjLn("people, the ties, the person with the most ties (1 is A),", 43, zjGRN);
-  zjLn("that person's ties, the go-between (0 for none), the", 56, zjGRN);
-  zjLn("go-between's percent, and the pieces of the network.", 69, zjGRN);
-  zjLn("Freeman, L. C. (1977). A set of measures of centrality", 87, zjGRAY);
-  zjLn("based on betweenness. Sociometry, 40(1), 35-41.", 100, zjGRAY);
-  zjLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, zjGRAY);
-  zjLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, zjGRAY);
-  zjLn("Every person and every tie here is made up.", 149, zjORNG);
-  zjLn("A teaching aid; not validated for forensic or legal use.", 162, zjORNG);
-  hpK := zjPgEnd("4/4, tap or key = back");
-  RETURN 0;
+  IF hgI == 1 THEN
+    zjPage("NetworkLab help 1/4: People and ties", zjBLUE, zjLBLU);
+    zjLn("A network is a set of people and the ties between them:", 30, zjBLK);
+    zjLn("who knows whom, who phones whom, who was arrested with", 43, zjBLK);
+    zjLn("whom.  Each square is a made-up person, and each line is", 56, zjBLK);
+    zjLn("a tie.", 69, zjBLK);
+    zjLn("At the start A has the most ties, 5.  A is the center of", 87, zjBLUE);
+    zjLn("the group on the left.", 100, zjBLUE);
+    zjLn("G has 4 ties, yet G is the go-between: every path from the", 118, zjMAG);
+    zjLn("left group to the right group runs through G.  Without G", 131, zjMAG);
+    zjLn("the network falls into 2 separate pieces.", 144, zjMAG);
+    zjLn("So the person with the most ties and the person who holds", 162, zjGRN);
+    zjLn("the network together need not be the same person.", 175, zjGRN);
+  END;
+  IF hgI == 2 THEN
+    zjPage("NetworkLab help 2/4: The go-between's percent", zjBLUE, zjWHT);
+    zjLn("A path is a chain of ties from one person to another.  A", 30, zjBLK);
+    zjLn("shortest path is a path with the fewest ties.", 43, zjBLK);
+    zjLn("For each pair of other people, the program asks: does a", 61, zjMAG);
+    zjLn("shortest path between the two run through this person?  The", 74, zjMAG);
+    zjLn("percent is the proportion of all the pairs of other people for", 87, zjMAG);
+    zjLn("which it does.  When a pair has two shortest paths and one", 100, zjMAG);
+    zjLn("of them runs through the person, the pair counts one half.", 113, zjMAG);
+    zjLn("A pair with no path between the two counts 0.", 126, zjMAG);
+    zjLn("At the start G stands between about 53% of the pairs of", 144, zjGRN);
+    zjLn("others, and A, with the most ties, between about 11%.", 157, zjGRN);
+    zjLn("Researchers call this number betweenness (Freeman, 1977),", 175, zjBLUE);
+    zjLn("and they call a person who is high on it a broker.", 188, zjBLUE);
+  END;
+  IF hgI == 3 THEN
+    zjPage("NetworkLab help 3/4: Try it", zjBLUE, zjWHT);
+    zjLn("Tap a person: a red edge marks the person, and the last", 30, zjBLK);
+    zjLn("line gives the person's numbers.  Tap a second person: a tie", 43, zjBLK);
+    zjLn("between the two is added, or removed if there was one.", 56, zjBLK);
+    zjLn("Tap empty space to add a person, up to 12.  Delete takes", 74, zjBLK);
+    zjLn("the picked person out.  Start brings the first network back.", 87, zjBLK);
+    zjLn("Add a tie between E and I.  G is no longer the only bridge,", 105, zjGRN);
+    zjLn("and G's percent falls.", 118, zjGRN);
+    zjLn("Menu, Delete every tie, then build your own.  A star: one", 136, zjMAG);
+    zjLn("person tied to all the others is between 100% of the pairs.", 149, zjMAG);
+    zjLn("A ring: everyone has 2 ties, and nobody is more of a", 162, zjMAG);
+    zjLn("go-between than anybody else.", 175, zjMAG);
+  END;
+  IF hgI == 4 THEN
+    zjPage("NetworkLab help 4/4: Home, sources, and limits", zjBLUE, zjWHT);
+    zjLn("When the program ends, the list NK_VALS in Home holds: the", 30, zjGRN);
+    zjLn("people, the ties, the person with the most ties (1 is A),", 43, zjGRN);
+    zjLn("that person's ties, the go-between (0 for none), the", 56, zjGRN);
+    zjLn("go-between's percent, and the pieces of the network.", 69, zjGRN);
+    zjLn("Freeman, L. C. (1977). A set of measures of centrality", 87, zjGRAY);
+    zjLn("based on betweenness. Sociometry, 40(1), 35" + zjMn + "41.", 100, zjGRAY);
+    zjLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 118, zjGRAY);
+    zjLn("research in criminology and criminal justice (8th ed.). SAGE.", 131, zjGRAY);
+    zjLn("Brandes, U. (2001). A faster algorithm for betweenness", 146, zjGRAY);
+    zjLn("centrality. J. of Mathematical Sociology, 25(2), 163" + zjMn + "177.", 159, zjGRAY);
+    zjLn("Every person and every tie here is made up.  The number says", 177, zjORNG);
+    zjLn("who stands between, not who leads or who did anything.", 190, zjORNG);
+    zjLn("Not validated for forensic, clinical or legal use.", 203, zjORNG);
+  END;
+  RETURN zjPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
 END;
 
+// Help opens at page hpP, the one about the screen in sight.
+zjHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := zjHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
 
 // ------------------------------------------------------------
 // THE MENU AND THE START
@@ -743,11 +778,11 @@ BEGIN
   IF muI == 1 THEN zjReset(); zjNote := "The network is as at the start."; END;
   IF muI == 2 THEN zjRemove(); END;
   IF muI == 3 THEN
-    zjT := MAKELIST(0, muK, 1, 144);
+    zjT := MAKELIST(0, muK, 1, 144); zjChg := 1;
     zjSel := 0;
     zjNote := "Every tie was removed.  Tap two people for a tie.";
   END;
-  IF muI == 4 THEN zjHelp(); END;
+  IF muI == 4 THEN zjHelp(1); END;
   IF muI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -764,7 +799,6 @@ BEGIN
   zjTX := -1; zjTY := -1;
   zjNote := "";
   zjReset();
-  zjStats();
   NK_VALS := {};
 END;
 
@@ -784,16 +818,18 @@ BEGIN
   DIMGROB_P(G1, 320, 240, zjWHT);
   RECT_P(G1, 4, 4, 315, 235, zjORNG, zjLORG);
   TEXTOUT_P("NetworkLab", G1, 14, 10, 3, zjBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, zjGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, zjGRAY, 64);
   TEXTOUT_P("Who has the most ties, and who holds the network", G1, 14, 36, 1, zjBLK, 292);
   TEXTOUT_P("together?", G1, 14, 49, 1, zjBLK, 292);
   TEXTOUT_P("Eleven made-up people and the ties between them.  One", G1, 14, 69, 1, zjBLK, 292);
   TEXTOUT_P("person has the most ties.  Another person stands between", G1, 14, 82, 1, zjBLK, 292);
   TEXTOUT_P("two groups, and without that person the network falls", G1, 14, 95, 1, zjBLK, 292);
   TEXTOUT_P("apart.", G1, 14, 108, 1, zjBLK, 292);
-  TEXTOUT_P("Tap two people to add a tie or to remove one.  Tap empty", G1, 14, 128, 1, zjGRN, 292);
-  TEXTOUT_P("space to add a person.", G1, 14, 141, 1, zjGRN, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, zjFOOT, 292);
+  TEXTOUT_P("What to do: tap E and then I, and see what a new tie does.", G1, 14, 128, 1, zjGRN, 292);
+  TEXTOUT_P("Tap two people to add or remove a tie, and empty space to", G1, 14, 141, 1, zjGRN, 292);
+  TEXTOUT_P("add a person.", G1, 14, 154, 1, zjGRN, 292);
+  TEXTOUT_P("A teaching aid: not validated for forensic use.", G1, 14, 174, 1, zjRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, zjFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   zjWaitAny();
 END;
@@ -804,16 +840,23 @@ END;
 // ------------------------------------------------------------
 EXPORT NetworkLab()
 BEGIN
-  LOCAL mnK, mnGo, mnAct, mnI, mnS;
+  LOCAL mnK, mnGo, mnAct, mnI, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   zjInit();
   zjWelcome();
-  mnGo := 1;
+  RECT_P(G0, 0, 0, 319, 239, zjWHT, zjWHT);
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
-    zjStats();
-    zjVals();
-    zjDraw();
-    zjNote := "";                      // a note lasts one frame
+    // beta ver03: the numbers only when the network changed, and the
+    // page only when something on it did; a note lasts one frame
+    IF zjChg == 1 THEN
+      zjBusy("Working out the numbers ...");
+      zjStats();
+      zjVals();
+      zjChg := 0; mnNew := 1;
+    END;
+    IF mnNew == 1 THEN zjDraw(); zjNote := ""; END;
+    mnNew := 0;
     // a key, or a tap whose place is left in zjTX and zjTY
     mnK := zjWaitAny();
     // mnAct: 1 to 6 the soft keys
@@ -824,6 +867,7 @@ BEGIN
         mnAct := MIN(6, IP(zjTX / 53.4) + 1);
       ELSE
         IF zjTY >= 34 AND zjTY <= 160 THEN
+          mnNew := 1;
           mnI := zjNear(zjTX, zjTY);
           IF mnI > 0 THEN zjTapOn(mnI); ELSE zjAdd(zjTX, zjTY); zjSel := 0; END;
         END;
@@ -833,21 +877,24 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct == 1 OR mnAct == 2 OR mnAct >= 5 THEN mnNew := 1; END;
     IF mnAct == 1 THEN zjReset(); zjNote := "The network is as at the start."; END;
     IF mnAct == 2 THEN zjRemove(); END;
-    IF mnAct == 5 THEN zjHelp(); END;
+    IF mnAct == 5 THEN zjHelp(IFTE(zjSel > 0, 3, 1)); END;
     IF mnAct == 6 THEN mnGo := zjMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the
   // history and no Terminal screen opens.  Run from the Program Catalog,
   // the calculator shows it in a box of five lines, so the summary is
   // short; the rest is in NK_VALS.
-  zjStats();
-  zjVals();
-  IF zjTopB > 0 THEN
-    mnS := "NetworkLab: " + zjF(zjN, 0) + " people" + ", " + zjPl(zjNT, "tie") + "; most ties " + zjLt(zjTopD) + ", go-between " + zjLt(zjTopB) + "; see NK_VALS";
+  // beta ver03: everyone who is level, and nobody where there is nobody
+  mnS := "NetworkLab: " + zjF(zjN, 0) + " people, " + zjPl(zjNT, "tie");
+  IF zjNT == 0 THEN
+    mnS := mnS + "; nobody has a tie";
   ELSE
-    mnS := "NetworkLab: " + zjF(zjN, 0) + " people" + ", " + zjPl(zjNT, "tie") + "; most ties " + zjLt(zjTopD) + ", no go-between; see NK_VALS";
+    mnS := mnS + "; most ties " + zjTops(1);
+    IF zjTopB > 0 THEN mnS := mnS + ", go-between " + zjTops(2); ELSE mnS := mnS + ", no go-between"; END;
   END;
+  mnS := mnS + "; see NK_VALS";
   RETURN mnS;
 END;
