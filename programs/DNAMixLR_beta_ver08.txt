@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// DNAMIXLR - beta ver07
+// DNAMIXLR - beta ver08
 // Likelihood ratio for a DNA mixture, with coancestry (theta)
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -35,6 +35,20 @@
 //
 // Run DNAMixLR() from the Program Catalog.
 //
+// beta ver08 (22 Dec 2026): Round 124: WHAT THE VIRTUAL CALCULATOR SHOWED in beta ver07.  No probability, LR or
+//   formula changed.
+//   * TOO FEW PEOPLE UNDER BOTH HYPOTHESES.  Five or more alleles with V + S against V + 1 unknown gave "Hd cannot
+//     produce this mixture ... Check the genotypes", though the genotypes were right: a third person is needed on
+//     both sides.  Every page now says how many more unknowns to try, under Hd and, when it needs them, under Hp.
+//   * EIGHT ALLELES.  A form shows seven fields to a page.  The 7th Enter went back to field 1, so the 8th number
+//     replaced the first and field 8 kept its default.  Eight alleles are now asked in two forms of four.
+//   * A CUT NUMBER.  "4 unknowns must supply (six names): P = 3.177" had lost its E-4 at the edge of the screen.  When
+//     the names do not fit, the line gives their number instead.
+//   * THE THETA PLOT.  The factor of the halved curve read 0.000 for 0.000157.  After an LR of 0 the plot says what to
+//     try, and with no other locus to draw it says so and draws no curve.
+//   * NO LR AT ALL.  The ladder no longer marks "about equal", and the waterfall no longer draws a total of 0.00.
+//   * "Single source: LR = 1/RMP" stands only beside an LR above 0; a frequency below 0.00005 stays in its box; the
+//     third typed person is in the color key; "1 locus", not "1 loci".
 // beta ver07 (22 Dec 2026): Round 123: TOO FEW CONTRIBUTORS IS NOT AN EXCLUSION.  Roger, 22 Dec 2026, of the eleven
 //   changes that the testing had brought up: "Make all 11".  An LR of 0 has two causes, and every page called both
 //   "excluded".  (1) A known contributor under Hp has an allele that the mixture does not show: that is an exclusion,
@@ -516,12 +530,16 @@ LOCAL dmTh, dmNL, dmLoc, dmLR, dmPp, dmPd;
 //  dmLR   per-locus LR (0 = suspect excluded, -1 = Hd impossible)
 //  dmPp, dmPd  per-locus P(E|Hp) and P(E|Hd)
 LOCAL dmPres, dmHp, dmHd, dmExcl, dmComb;
-LOCAL dmWhy, dmNeed;
+LOCAL dmWhy, dmNeed, dmTryC;
 //  dmWhy   beta ver07: why a locus has LR = 0, one number per locus:
 //          1 an allele outside the mixture (an exclusion), 2 too few
 //          contributors under Hp, 0 neither
+//          (beta ver08: for a locus without an LR, the same of Hd)
 //  dmNeed  beta ver07: how many more unknowns Hp needs, over all the
 //          included loci of kind 2
+//  dmTryC  beta ver08: what to try when Hd has too few people at some
+//          included locus ("try one more unknown under Hp and Hd"),
+//          or "" when it has enough at every one
 //  dmPres  {victim?, suspect?, third?}: which typed persons exist
 //  dmHp    {V contributes?, S?, T?, unknowns}  under Hp
 //  dmHd    the same under Hd
@@ -1243,19 +1261,19 @@ BEGIN
   RETURN {evP, evD, evLR};
 END;
 
-// beta ver07: the reason for P(E | Hp) = 0 at the locus held in dmLab
+// beta ver07: the reason for P(E | H) = 0 at the locus held in dmLab
 // and dmGen, tested the way dmProb tests it: {1, 0} an allele outside
 // the mixture; {2, k} too few contributors, and k more unknowns under
-// Hp would do; {0, 0} neither.
-dmWhyF()
+// H would do; {0, 0} neither.  beta ver08: wyH is dmHp or dmHd.
+dmWhyF(wyH)
 BEGIN
   LOCAL wyK, wyI, wyU;
-  wyK := dmKnowns(dmHp);
+  wyK := dmKnowns(wyH);
   FOR wyI FROM 1 TO SIZE(wyK) DO
     IF wyK(wyI) == 0 THEN RETURN {1, 0}; END;
   END;
   wyU := SIZE(dmUSet(wyK));
-  IF wyU > 2 * dmHp(4) THEN RETURN {2, CEILING(wyU / 2) - dmHp(4)}; END;
+  IF wyU > 2 * wyH(4) THEN RETURN {2, CEILING(wyU / 2) - wyH(4)}; END;
   RETURN {0, 0};
 END;
 
@@ -1264,6 +1282,16 @@ dmMore(moN)
 BEGIN
   IF moN == 1 THEN RETURN "one more unknown"; END;
   RETURN STRING(moN, 2, 0) + " more unknowns";
+END;
+
+// beta ver08: the advice when Hd needs tyD more unknowns and Hp tyP
+// more ("" when Hd needs none).
+dmTry(tyP, tyD)
+BEGIN
+  IF tyD == 0 THEN RETURN ""; END;
+  IF tyP == 0 THEN RETURN "try " + dmMore(tyD) + " under Hd"; END;
+  IF tyP == tyD THEN RETURN "try " + dmMore(tyD) + " under Hp and Hd"; END;
+  RETURN "try " + dmMore(tyP) + " under Hp, " + STRING(tyD, 2, 0) + " under Hd";
 END;
 
 // beta ver07: the headline of a combined LR of 0: "EXCLUDED at locus 4"
@@ -1287,10 +1315,11 @@ END;
 // computed and stored exactly as before; the flag only skips it.
 dmRecalc()
 BEGIN
-  LOCAL rcI, rcRec, rcR, rcW;
+  LOCAL rcI, rcRec, rcR, rcW, rcP, rcD;
   dmPp := {}; dmPd := {}; dmLR := {};
   dmComb := 1; dmExcl := 0; dmNDrop := 0;
-  dmWhy := {}; dmNeed := 0;
+  dmWhy := {}; dmNeed := 0; dmTryC := "";
+  rcP := 0; rcD := 0;
   dmCvOK := 0;                  // the theta plot's cached curves are stale
   dmEdOK := 0;                  // beta 3: and so is theta at the ladder edge
   FOR rcI FROM 1 TO dmNL DO
@@ -1301,7 +1330,8 @@ BEGIN
     dmPd := CONCAT(dmPd, {rcR(2)});
     dmLR := CONCAT(dmLR, {rcR(3)});
     rcW := {0, 0};
-    IF rcR(3) == 0 THEN rcW := dmWhyF(); END;
+    IF rcR(3) == 0 THEN rcW := dmWhyF(dmHp); END;
+    IF rcR(3) < 0 THEN rcW := dmWhyF(dmHd); END;         // beta ver08
     dmWhy := CONCAT(dmWhy, {rcW(1)});
     IF dmInc(rcI) == 1 THEN
       IF rcR(3) > 0 THEN dmComb := dmComb * rcR(3); END;
@@ -1314,11 +1344,17 @@ BEGIN
         END;
         dmNeed := MAX(dmNeed, rcW(2));
       END;
-      IF rcR(3) < 0 THEN dmNDrop := dmNDrop + 1; END;     // beta ver06: no LR, so it is not in the product
+      IF rcR(3) < 0 THEN
+        dmNDrop := dmNDrop + 1;                             // beta ver06: no LR, so it is not in the product
+        rcD := MAX(rcD, rcW(2));
+        rcW := dmWhyF(dmHp); rcP := MAX(rcP, rcW(2));
+      END;
     ELSE
       dmNDrop := dmNDrop + 1;
     END;
   END;
+  dmNeed := MAX(dmNeed, rcP);
+  dmTryC := dmTry(dmNeed, rcD);
   // beta ver06: a product of no loci is no result (it read "LR = 1.000,
   // about equal support for Hp and Hd")
   IF dmNDrop == dmNL THEN dmComb := 0; END;
@@ -1330,6 +1366,24 @@ BEGIN
     IF dmComb > 0 THEN DM_LOG := LOG(dmComb); ELSE DM_LOG := 0; END;
     IF dmComb == 0 AND dmNL > 0 THEN DM_LR := -1; END;   // no combined LR (as -1 in DM_LOCI)
   END;
+END;
+
+// beta ver08: how many included loci have an LR above 0.
+dmOthers()
+BEGIN
+  LOCAL otI, otN;
+  otN := 0;
+  FOR otI FROM 1 TO dmNL DO
+    IF dmInc(otI) == 1 AND dmLR(otI) > 0 THEN otN := otN + 1; END;
+  END;
+  RETURN otN;
+END;
+
+// beta ver08: the factor by which theta moves an LR: 3 decimals, and
+// 3 digits when it is small (0.000157 read 0.000).
+dmFac(fcV)
+BEGIN
+  RETURN IFTE(fcV < 0.1, dmSig(fcV, 3), dmCm(dmF(fcV, 3)));
 END;
 
 // Combined LR at some other theta, without disturbing the session.
@@ -1658,7 +1712,14 @@ BEGIN
     IF liM == 5 THEN liOK := INPUT({{a1,[0]}, {a2,[0]}, {a3,[0]}, {a4,[0]}, {a5,[0]}}, liTtl, {liLbl + " 1:", liLbl + " 2:", liLbl + " 3:", liLbl + " 4:", liLbl + " 5:"}, {liHlp, liHlp, liHlp, liHlp, liHlp}); END;
     IF liM == 6 THEN liOK := INPUT({{a1,[0]}, {a2,[0]}, {a3,[0]}, {a4,[0]}, {a5,[0]}, {a6,[0]}}, liTtl, {liLbl + " 1:", liLbl + " 2:", liLbl + " 3:", liLbl + " 4:", liLbl + " 5:", liLbl + " 6:"}, {liHlp, liHlp, liHlp, liHlp, liHlp, liHlp}); END;
     IF liM == 7 THEN liOK := INPUT({{a1,[0]}, {a2,[0]}, {a3,[0]}, {a4,[0]}, {a5,[0]}, {a6,[0]}, {a7,[0]}}, liTtl, {liLbl + " 1:", liLbl + " 2:", liLbl + " 3:", liLbl + " 4:", liLbl + " 5:", liLbl + " 6:", liLbl + " 7:"}, {liHlp, liHlp, liHlp, liHlp, liHlp, liHlp, liHlp}); END;
-    IF liM == 8 THEN liOK := INPUT({{a1,[0]}, {a2,[0]}, {a3,[0]}, {a4,[0]}, {a5,[0]}, {a6,[0]}, {a7,[0]}, {a8,[0]}}, liTtl, {liLbl + " 1:", liLbl + " 2:", liLbl + " 3:", liLbl + " 4:", liLbl + " 5:", liLbl + " 6:", liLbl + " 7:", liLbl + " 8:"}, {liHlp, liHlp, liHlp, liHlp, liHlp, liHlp, liHlp, liHlp}); END;
+    // beta ver08: a form shows seven fields to a page, and the 7th Enter
+    // goes back to the first: eight are asked in two forms of four
+    IF liM == 8 THEN
+      liOK := INPUT({{a1,[0]}, {a2,[0]}, {a3,[0]}, {a4,[0]}}, liTtl, {liLbl + " 1:", liLbl + " 2:", liLbl + " 3:", liLbl + " 4:"}, {liHlp, liHlp, liHlp, liHlp});
+      IF liOK <> 0 THEN
+        liOK := INPUT({{a5,[0]}, {a6,[0]}, {a7,[0]}, {a8,[0]}}, liTtl, {liLbl + " 5:", liLbl + " 6:", liLbl + " 7:", liLbl + " 8:"}, {liHlp, liHlp, liHlp, liHlp});
+      END;
+    END;
   END;
   IF liOK == 0 THEN RETURN {}; END;
   RETURN SUB({a1, a2, a3, a4, a5, a6, a7, a8}, 1, liM);
@@ -1791,7 +1852,7 @@ BEGIN
   END;
   IF shPres(1) <> dmPres(1) OR shPres(2) <> dmPres(2) OR shPres(3) <> dmPres(3) THEN
     IF dmNL > 0 THEN
-      MSGBOX("The typed persons changed, so the " + dmCm(STRING(dmNL, 2, 0)) + " stored loci were cleared: their genotypes no longer match.");
+      MSGBOX("The typed persons changed, so " + IFTE(dmNL == 1, "the stored locus was cleared: its", "the " + STRING(dmNL, 2, 0) + " stored loci were cleared: their") + " genotypes no longer match.");
     END;
     dmPres := shPres;
     dmClearLoci();
@@ -1803,7 +1864,7 @@ END;
 dmClearLoci()
 BEGIN
   dmNL := 0; dmLoc := {}; dmLR := {}; dmPp := {}; dmPd := {}; dmComb := 0;
-  dmExcl := 0; dmWhy := {}; dmNeed := 0;
+  dmExcl := 0; dmWhy := {}; dmNeed := 0; dmTryC := "";
   dmInc := {}; dmNDrop := 0; dmSel := 1; dmShow := 0; dmTSel := 1;
   dmCuV := {}; dmCuS := {}; dmCvOK := 0;
   dmEdOK := 0;                  // beta 3: theta at the ladder edge is stale
@@ -1919,7 +1980,7 @@ BEGIN
   TEXTOUT_P("P(E|Hd) = " + dmPrb((dmPd(stI))), G1, 176, 195, 1, dmBLUE);
   CASE
     IF stLR == 0 THEN TEXTOUT_P(IFTE(dmWhy(stI) == 2, "LR = 0: too few contributors", "LR = 0: excluded here"), G1, 6, 195, 1, dmRED, 166); END;
-    IF stLR < 0 THEN TEXTOUT_P("no LR: Hd impossible", G1, 6, 195, 1, dmRED); END;
+    IF stLR < 0 THEN TEXTOUT_P(IFTE(dmWhy(stI) == 2, "no LR: too few people under Hd", "no LR: Hd impossible"), G1, 6, 195, 1, dmRED, 168); END;
     DEFAULT
       TEXTOUT_P("LR = " + dmCm(dmBig(stLR)) + ", log10 = " + dmCm(dmF(LOG(stLR), 3)), G1, 6, 195, 1, dmMAG);
       TEXTOUT_P(dmVerbal(stLR), G1, 6, 206, 1, dmGRN);
@@ -2152,11 +2213,15 @@ BEGIN
     IF dmExcl > 0 THEN
       IF dmWhy(dmExcl) == 2 THEN TEXTOUT_P("LR 0", G1, plCx - 12, plB - 14, 1, dmRED); ELSE TEXTOUT_P("excl.", G1, plCx - 15, plB - 14, 1, dmRED); END;
     ELSE
+      IF dmComb <= 0 THEN
+        TEXTOUT_P("no LR", G1, plCx - 15, plB - 14, 1, dmRED);        // beta ver08: a total of no loci is no 0.00
+      ELSE
       plY := plB - IP((plPC - plLo) / (plHi - plLo) * plH);
       RECT_P(G1, plX + 3, MIN(plY, plZero), plX + plBw - 3, MAX(plY, plZero), dmMAG, #FFFFFFh);
       RECT_P(G1, plX + 4, MIN(plY, plZero) + 1, plX + plBw - 4, MAX(plY, plZero) - 1, dmMAG, #FFFFFFh);
       plS := dmCm(dmF(plPC, 2));
       TEXTOUT_P(dmCm(plS), G1, plCx - 3 * SIZE(plS), MAX(18, MIN(plY, plZero) - 12), 1, dmMAG);
+      END;
     END;
     TEXTOUT_P("all", G1, plCx - 9, plB + 6, 1, dmMAG);
   END;
@@ -2185,7 +2250,7 @@ BEGIN
         IF dmNDrop > 0 THEN plS := plS + "  (" + STRING(dmNL - dmNDrop, 2, 0) + " of " + STRING(dmNL, 2, 0) + " loci)"; END;
         TEXTOUT_P(dmCm(plS), G1, 6, 195, 1, dmMAG);
       ELSE
-        TEXTOUT_P("No combined LR: every locus is dropped or has no LR.", G1, 6, 195, 1, dmRED, 308);
+        TEXTOUT_P(IFTE(dmTryC == "", "No combined LR: every locus is dropped or has no LR.", "No combined LR: " + dmTryC + "."), G1, 6, 195, 1, dmRED, 308);
       END;
     END;
     IF dmWF == 0 THEN
@@ -2377,9 +2442,9 @@ BEGIN
   // moves each (points 1 and 13 of 21) -- or the exclusion
   TEXTOUT_P("blue = your p, magenta = all p halved, band = usual", G2, 4, 184, 1, dmGRAY, 312);
   IF dmExcl > 0 THEN
-    TEXTOUT_P(dmX0() + IFTE(dmWhy(dmExcl) == 2, " (too few contributors)", " (LR = 0)") + "; curves = other loci", G2, 4, 195, 1, dmRED, 312);
+    TEXTOUT_P(dmX0() + IFTE(dmWhy(dmExcl) == 2, ": try " + dmMore(dmNeed) + ".  Curves: the others", " (LR = 0); curves = other loci"), G2, 4, 195, 1, dmRED, 312);
   ELSE
-    TEXTOUT_P("0 to 0.03: LR " + CHAR(215) + " " + dmCm(dmF(10^(dmPtV(13) - dmPtV(1)), 3)) + " (your p), " + CHAR(215) + " " + dmCm(dmF(10^(dmPtH(13) - dmPtH(1)), 3)) + " (halved)", G2, 4, 195, 1, #000000h, 312);
+    TEXTOUT_P("0 to 0.03: LR " + CHAR(215) + " " + dmFac(10^(dmPtV(13) - dmPtV(1))) + " (your p), " + CHAR(215) + " " + dmFac(10^(dmPtH(13) - dmPtH(1))) + " (halved)", G2, 4, 195, 1, #000000h, 312);
   END;
   TEXTOUT_P(dmCm(("drag or Left/Right = " + CHAR(952) + ", Ent = adopt, Esc = menu")), G2, 4, 206, 1, dmFOOT, 312);
 END;
@@ -2432,7 +2497,12 @@ BEGIN
     RETURN 0;
   END;
   IF dmExcl == 0 AND dmComb <= 0 THEN
-    MSGBOX("No combined LR to plot: every locus is dropped or has no LR.  See Results.");
+    MSGBOX("No combined LR to plot: every locus is dropped or has no LR.  " + IFTE(dmTryC == "", "See Results.", "Too few people under Hd: " + dmTryC + "."));
+    RETURN 0;
+  END;
+  // beta ver08: an LR of 0 and no other locus with an LR: no curve
+  IF dmExcl > 0 AND dmOthers() == 0 THEN
+    MSGBOX(dmX0() + " at every " + CHAR(952) + ", and no other locus has an LR to plot." + IFTE(dmWhy(dmExcl) == 2, "  Too few contributors under Hp: try " + dmMore(dmNeed) + ".", ""));
     RETURN 0;
   END;
   DIMGROB_P(G1, 320, 240, #FFFFFFh);          // beta ver06: G1 has no size on a freshly started calculator
@@ -2531,7 +2601,10 @@ BEGIN
   END;
   IF dmComb <= 0 THEN
     TEXTOUT_P("No combined LR: every locus is dropped or has no LR.", G1, 12, cbY, 1, dmRED, 300);
-    IF cbVerb == 1 THEN TEXTOUT_P("Teaching aid; not for casework or legal use.", G1, 12, cbY + 11, 1, dmRED); END;
+    IF cbVerb == 1 THEN
+      TEXTOUT_P("Teaching aid; not for casework or legal use.", G1, 12, cbY + 11, 1, dmRED);
+      IF dmTryC <> "" THEN TEXTOUT_P("Too few people: " + dmTryC + ".", G1, 12, cbY + 22, 1, dmRED, 300); END;     // beta ver08
+    END;
     RETURN 1;
   END;
   IF dmNDrop == 0 THEN
@@ -2583,7 +2656,7 @@ BEGIN
     TEXTOUT_P(dmCm(rsS), G1, 12, rsY, 1, rsC);
     CASE
       IF rsLR == 0 THEN TEXTOUT_P(IFTE(dmWhy(rsI) == 2, "LR 0: too few people", "excluded (LR = 0)"), G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmRED, dmGRAY)); END;
-      IF rsLR < 0 THEN TEXTOUT_P("Hd impossible", G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmRED, dmGRAY)); END;
+      IF rsLR < 0 THEN TEXTOUT_P(IFTE(dmWhy(rsI) == 2, "no LR: too few people", "Hd impossible"), G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmRED, dmGRAY)); END;
       DEFAULT
         TEXTOUT_P("LR " + dmSig(rsLR, 6), G1, 160, rsY, 1, IFTE(dmInc(rsI) == 1, dmMAG, dmGRAY));
         IF dmInc(rsI) == 1 THEN TEXTOUT_P("log " + dmCm(dmF(LOG(rsLR), 3)), G1, 250, rsY, 1, dmGRAY); END;
@@ -2743,7 +2816,7 @@ BEGIN
     IF dmFq(apJ) < 0.0005 THEN apPs := dmCm(dmF(dmFq(apJ), 4)); END;
     // beta ver06: and four when three do not hold it (".1081", not ".108")
     IF dmFq(apJ) < 0.9999 AND ABS(dmFq(apJ) - ROUND(dmFq(apJ), 3)) > 0.00000001 AND apBw >= 36 THEN apPs := dmF(dmFq(apJ), 4); END;
-    IF dmFq(apJ) < 0.00005 THEN apPs := "<.0001"; END;
+    IF dmFq(apJ) < 0.00005 THEN apPs := IFTE(apBw >= 42, "<.0001", "tiny"); END;     // beta ver08: it left a narrow box
     IF LEFT(apPs, 1) == "0" THEN apPs := MID(apPs, 2); END;
     TEXTOUT_P(dmCm(apPs), G1, apX + 3, apY + 13, 1, apTx);
   END;
@@ -2876,6 +2949,8 @@ BEGIN
     IF fxLR < 0 THEN
       TEXTOUT_P("Hd cannot produce this mixture: P(E|Hd) = 0", G1, 10, fxY, 1, dmRED, 300);
       TEXTOUT_P(dmCm(("for every p and " + CHAR(952) + ", so no LR, no formula.")), G1, 10, fxY + 11, 1, dmRED, 300);
+      fxOn := dmWhyF(dmHd);
+      IF fxOn(1) == 2 THEN TEXTOUT_P("There are too few people under Hd: see above.", G1, 10, fxY + 22, 1, dmRED, 300); END;     // beta ver08
     END;
     DEFAULT
       // the formula with theta, if the CAS gave one that fits
@@ -2933,7 +3008,7 @@ dmDrawPanel(dpI)
 BEGIN
   LOCAL dpRec, dpLR, dpS, dpH, dpP, dpR;
   LOCAL dpU, dpJ, dpX, dpA, dpN, dpNa;
-  LOCAL dpTy, dpQ, dpTs;
+  LOCAL dpTy, dpQ, dpTs, dpW;
   dpRec := dmLoc(dpI);
   dmLab := dpRec(1); dmFq := dpRec(2); dmGen := dpRec(3); dmM := SIZE(dmLab);
   dpLR := dmLR(dpI);
@@ -2977,7 +3052,7 @@ BEGIN
       END;
       IF dpX == 2 THEN
         // beta ver07: not an exclusion; the number of unknowns is short
-        dpJ := dmWhyF();
+        dpJ := dmWhyF(dmHp);
         TEXTOUT_P("LR = 0: under Hp these are too few people to bring every", G1, 10, 47, 1, dmRED, 304);
         TEXTOUT_P("allele of M.  Not an exclusion: try " + dmMore(dpJ(2)) + ".", G1, 10, 58, 1, dmRED, 304);
       END;
@@ -2987,8 +3062,16 @@ BEGIN
       END;
     END;
     IF dpLR < 0 THEN
-      TEXTOUT_P("Hd cannot produce this mixture (P = 0): no LR.  This locus", G1, 10, 47, 1, dmRED, 304);
-      TEXTOUT_P("is left out of the combined LR.  Check the genotypes.", G1, 10, 58, 1, dmRED, 304);
+      IF dmWhy(dpI) == 2 THEN
+        // beta ver08: the genotypes can be right; there are too few people
+        dpJ := dmWhyF(dmHp); dpW := dmWhyF(dmHd);
+        TEXTOUT_P("No LR: under Hd these are too few people to bring every", G1, 10, 47, 1, dmRED, 304);
+        TEXTOUT_P("allele of M: " + dmTry(dpJ(2), dpW(2)) + ".", G1, 10, 58, 1, dmRED, 304);
+        TEXTOUT_P("Until then this locus is left out of the combined LR.", G1, 10, 71, 1, dmRED, 304);
+      ELSE
+        TEXTOUT_P("Hd cannot produce this mixture (P = 0): no LR.  This locus", G1, 10, 47, 1, dmRED, 304);
+        TEXTOUT_P("is left out of the combined LR.  Check the genotypes.", G1, 10, 58, 1, dmRED, 304);
+      END;
     END;
     DEFAULT
       TEXTOUT_P("LR = " + dmCm(dmBig(dpLR)), G1, 10, 45, 2, dmMAG);
@@ -3012,10 +3095,15 @@ BEGIN
     IF dmPicH == 2 THEN dpH := dmHd; dpS := "Hd"; dpP := dmPd(dpI); END;
     TEXTOUT_P(dmCm(dpS) + ": " + dmHypStr(dpH), G1, 10, dmPcY - 11, 1, #000000h);
     // a key to the colours, at the right of the caption
-    RECT_P(G1, 196, dmPcY - 10, 203, dmPcY - 3, dmGRN, dmGRN);
-    TEXTOUT_P("V", G1, 206, dmPcY - 11, 1, dmGRN);
-    RECT_P(G1, 220, dmPcY - 10, 227, dmPcY - 3, dmMAG, dmMAG);
-    TEXTOUT_P("S", G1, 230, dmPcY - 11, 1, dmMAG);
+    dpX := IFTE(dmPres(3) == 1, 172, 196);
+    RECT_P(G1, dpX, dmPcY - 10, dpX + 7, dmPcY - 3, dmGRN, dmGRN);
+    TEXTOUT_P("V", G1, dpX + 10, dmPcY - 11, 1, dmGRN);
+    RECT_P(G1, dpX + 24, dmPcY - 10, dpX + 31, dmPcY - 3, dmMAG, dmMAG);
+    TEXTOUT_P("S", G1, dpX + 34, dmPcY - 11, 1, dmMAG);
+    IF dmPres(3) == 1 THEN                                   // beta ver08: the third typed person
+      RECT_P(G1, 220, dmPcY - 10, 227, dmPcY - 3, dmORNG, dmORNG);
+      TEXTOUT_P("T", G1, 230, dmPcY - 11, 1, dmORNG);
+    END;
     RECT_P(G1, 244, dmPcY - 10, 251, dmPcY - 3, dmRED, #FFFFFFh);
     TEXTOUT_P("unknowns", G1, 254, dmPcY - 11, 1, dmRED);
     dpR := dmPicture(dpH, dmPcY);
@@ -3040,6 +3128,8 @@ BEGIN
       END;
       DEFAULT
         IF dpR(1) == 0 THEN dpTs := "nothing new (any of M)"; END;
+        // beta ver08: the names pushed the end of P (its E-4) off the page
+        IF dpR(1) > 0 AND SIZE(dpTs) + SIZE(dmPrb(dpP)) > 24 THEN dpTs := STRING(dpR(1), 2, 0) + " alleles"; END;
         TEXTOUT_P(dmCm(STRING(dpX, 2, 0)) + dmCm(IFTE(dpX == 1, " unknown", " unknowns")) + " must supply " + dmCm(dpTs) + ": P = " + dmPrb(dpP), G1, 10, dmPcY + 27, 1, #000000h, 300);
     END;
 
@@ -3072,7 +3162,7 @@ BEGIN
   END;
 
   // ---- single source; footer ----
-  IF dmPres(1) == 0 AND dmPres(2) == 1 AND dmPres(3) == 0 AND dmHp(2) == 1 AND dmHp(4) == 0 AND dmHd(2) == 0 AND dmHd(4) == 1 THEN
+  IF dmPres(1) == 0 AND dmPres(2) == 1 AND dmPres(3) == 0 AND dmHp(2) == 1 AND dmHp(4) == 0 AND dmHd(2) == 0 AND dmHd(4) == 1 AND dpLR > 0 THEN
     // preset 3, suspect alone vs 1 unknown: the LR is 1 over the
     // random match probability -- 1/(2pq) or 1/p^2 at theta = 0,
     // the theta-corrected match probability otherwise
@@ -3183,7 +3273,7 @@ BEGIN
         IF LOG(dmLR(lfI)) > 0 THEN lfS := "+" + lfS; END;
     END;
     TEXTOUT_P(dmCm(lfS), G1, 244, lfY, 1, lfC);
-    IF lfSt <> 3 AND lfSt <> 4 THEN TEXTOUT_P(dmCm(dmF(dmCuV(lfI), 2)), G1, 284, lfY, 1, lfC); END;
+    IF lfSt <> 3 AND lfSt <> 4 AND dmComb > 0 THEN TEXTOUT_P(dmCm(dmF(dmCuV(lfI), 2)), G1, 284, lfY, 1, lfC); END;
     IF lfI <= lfStep THEN
       // a magenta tick across the ladder at each total passed
       IF lfSt == 1 THEN
@@ -3205,15 +3295,20 @@ BEGIN
       TEXTOUT_P("exclusion - not rescued without a dropout model", G1, 6, 195, 1, dmRED, 308);
     END;
   ELSE
-    dmMark(92, 112, 22, 180, lfV);
+    IF lfStep == 0 OR lfN > 0 THEN dmMark(92, 112, 22, 180, lfV); END;     // beta ver08: no mark for no LR
     IF lfStep == 0 THEN
       lfS := "before any locus: LR = 1 (log10 0)";
     ELSE
       lfS := "after locus " + dmCm(STRING(lfStep, 2, 0)) + ": LR = " + dmCm(dmBig(10^lfV)) + " (log10 " + dmCm(dmF(lfV, 3)) + ")";
     END;
     IF lfStep > 0 AND lfN == 0 THEN lfS := "after locus " + STRING(lfStep, 2, 0) + ": no locus with an LR that counts"; END;
+    IF lfStep == dmNL AND dmComb <= 0 THEN lfS := "No combined LR: every locus is dropped or has no LR."; END;     // beta ver08
     TEXTOUT_P(dmCm(lfS), G1, 6, 184, 1, dmMAG, 308);
-    IF lfStep == 0 OR lfN > 0 THEN TEXTOUT_P(dmVerbal(10^lfV), G1, 6, 195, 1, dmGRN, 308); END;
+    IF lfStep == 0 OR lfN > 0 THEN
+      TEXTOUT_P(dmVerbal(10^lfV), G1, 6, 195, 1, dmGRN, 308);
+    ELSE
+      IF dmTryC <> "" THEN TEXTOUT_P("Too few people: " + dmTryC + ".", G1, 6, 195, 1, dmRED, 308); END;
+    END;
   END;
   IF lfAnim == 1 THEN
     TEXTOUT_P("any key = skip to the end", G1, 6, 206, 1, dmFOOT);
@@ -3306,6 +3401,10 @@ BEGIN
     TEXTOUT_P("No combined LR: every locus is", G1, 84, 40, 1, dmRED, 230);
     TEXTOUT_P("dropped or has no LR.  Without one the", G1, 84, 51, 1, dmRED, 230);
     TEXTOUT_P("prior odds stay as they are.", G1, 84, 62, 1, dmRED, 230);
+    IF dmTryC <> "" THEN                                     // beta ver08
+      TEXTOUT_P("Too few people under Hd:", G1, 84, 76, 1, dmRED, 230);
+      TEXTOUT_P(dmTryC + ".", G1, 84, 87, 1, dmRED, 230);
+    END;
   END;
   IF dmExcl == 0 AND dmComb > 0 THEN
     dfLR := dmComb;
@@ -3722,7 +3821,7 @@ BEGIN
     END;
   END;
   // Home shows this line; nothing is left open on the screen
-  mnS := ", " + dmCm(STRING(dmNL, 2, 0)) + " loci";
+  mnS := ", " + dmCm(STRING(dmNL, 2, 0)) + IFTE(dmNL == 1, " locus", " loci");
   IF dmNDrop > 0 THEN mnS := mnS + " (" + dmCm(STRING(dmNDrop, 2, 0)) + " not counted)"; END;
   mnS := mnS + (", " + CHAR(952) + " = ") + dmCm(dmThS(dmTh));
   IF dmExcl > 0 THEN
@@ -3733,6 +3832,6 @@ BEGIN
   IF dmComb > 0 THEN
     RETURN "DNAMixLR: combined LR = " + dmCm(dmBig(dmComb)) + ", log10 = " + dmCm(dmF(LOG(dmComb), 3)) + mnS;
   END;
-  IF dmNL > 0 THEN RETURN "DNAMixLR: no combined LR" + mnS; END;
+  IF dmNL > 0 THEN RETURN "DNAMixLR: no combined LR" + IFTE(dmTryC == "", "", ": " + dmTryC) + mnS; END;     // beta ver08: and what to try
   RETURN "DNAMixLR: no loci";
 END;

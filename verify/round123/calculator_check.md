@@ -1,5 +1,7 @@
 # For the Virtual Calculator: the ten programs of round 123
 
+*Followed on 22 December 2026 (first batch, see draft 131). Some steps were wrong and seven programs have a newer version since: see `../round124/calculator_check.md`.*
+
 For each: put the `.txt` into the calculator, press Check ("No errors in the program" expected), open it from a freshly started calculator, and follow its steps. Look for text that is cut off or on top of other text, and note any difference from what the step says.
 
 ## DNAMixLR_beta_ver07

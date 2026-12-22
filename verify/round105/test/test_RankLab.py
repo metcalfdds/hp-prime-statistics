@@ -2,7 +2,7 @@
 import re
 from sess5 import *
 from itertools import permutations
-V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver05.txt')
+V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver06.txt')
 class S(S):
     "the keys that the ranking reads for Esc do not take the events of the session; late = an Enter left over when a message closes"
     late = False; hold = False
@@ -56,10 +56,12 @@ print('5. a key that does nothing on the Rossi strip')
 ev = W + pre('Rossi') + [SK(2), K(20), K(20), XY(2, 2), RT, XY(200, 140), SK(6), SK(3), SK(3)] + Q; o, n = go(V, ev), go(N, ev); c = lambda p: [round(z[2] * G1, 2) for z in p.pages if z[0] and z[0][0] in ('key', 'tap')]
 O('seconds: strip, dead key, dead key, dead tap, Right, tap on a dot', c(o)[2:8]); T('only the strip, Right and the tap on a dot draw', all(z < .3 for z in c(n)[3:6]) and c(n)[2] > 1 and c(n)[6] > 1, c(n)[2:8]); T('"Working ..." before each drawing of the strip', n.wk == 4 and o.wk == 0, n.wk)
 # the standard's step gave the axis numbers more room and wrote "range 1 to 15" for "range 1-15": these two are set aside
-same = lambda i: (i[0], re.sub(r'(range -?[\d.]+)-(-?\d)', r'\1 to \2', str(i[1]))) + tuple(i[2:-2] if i[5] == 5921370 else i[2:-1])
+same = lambda i: (i[0], re.sub(r'(range -?[\d.]+)-(-?\d)', r'\1 to \2', str(i[1]))) + tuple(i[2:-2] if i[5] == 5921370 or i[3] == 38 and i[5] == 16711680 else i[2:-1])
 # the line above the strip is drawn last now, on white, and the numbers over the tallest stack stand 2 pixels lower (22 Dec 2026): left out here
 low = lambda i: i[:3] + (44,) + i[4:] if i[0] == 'T' and i[3] in (42, 43) else i
-sc = lambda p: [[same(low(i)) if i[0] == 'T' else i for i in s if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1]) and i[:5] != ('R', 6, 33, 305, 43)] for s in p.scr[2:]]
+# beta ver06: the red label has a white ground, and its line is drawn once more over it
+gr = lambda s: [i for k, i in enumerate(s) if not (i[0] == 'R' and i[2] == 37 and i[-1] == i[-2] == 0xFFFFFF) and not (i[0] == 'L' and i in s[:k])]
+sc = lambda p: [[same(low(i)) if i[0] == 'T' else i for i in gr(s) if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1]) and i[:5] != ('R', 6, 33, 305, 43)] for s in p.scr[2:]]
 T('every page is the old one', sc(o) == sc(n))
 bad = []
 for sd in range(1, 25):
@@ -69,8 +71,8 @@ for sd in range(1, 25):
         a = q.choice(acts); ev += [a] + ([X] if a == K(47) else [])
     o, n = go(V, ev), go(N, ev)
     if o.err or n.err: bad.append((sd, o.err, n.err)); continue
-    st = lambda p: [[i for i in s if i[0] != 'T' or not any(z in str(i[1]) for z in ('midrank', 'Runs / mean', 'magenta', 'rank strip', 'the differences', 'Working', 'Assumes independent blocks', 'One lawyer may have rated'))]      # the last two: the judges' line of beta ver05 (round 123)
-          for s in sc(p)]
+    st = lambda p: [[i for i in s if i[0] != 'T' or not any(z in str(i[1]) for z in ('midrank', 'Runs / mean', 'magenta', 'rank strip', 'the differences', 'Working', 'Assumes independent blocks', 'One lawyer may have rated', 'Mean ranks:', 'Unattr', 'Written r'))]      # since beta ver05 and ver06 (rounds 123 and 124): the judges' line, and whole names over the grid and in the mean ranks
+          for s in sc(p) if not any('curve, df = 2 ' in str(i[1]) for i in s)]      # beta ver06 draws this curve at its true height
     if st(o) != st(n) or o.ret != n.ret: bad.append(sd)
 T('24 random sessions on six data sets: the same pages, frame for frame', not bad, bad or '')
 print('7. a negative median'); d = {'D1': [-9990., -9995, -10004, -10007, -9999, -10020]}

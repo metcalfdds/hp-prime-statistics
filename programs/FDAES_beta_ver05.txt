@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// FDAES - beta ver04
+// FDAES - beta ver05
 // Forensic Dental Age Estimation System
 // HP Prime PPL  |  Single Program
 // ============================================================
@@ -50,7 +50,8 @@
 //   G1 or a G2.
 //   beta ver01 (round 45, 1 Dec 2026) was Checked and run on the HP
 //   Prime Virtual Calculator 2.4.2 (build 2026-09-09).
-//   beta ver04 (round 123, 22 Dec 2026) has run on a PC runner only.
+//   beta ver04 (round 123) was Checked and run there on 22 Dec 2026;
+//   beta ver05 (round 124, 22 Dec 2026) has run on a PC runner only.
 //   No version from v3.3 on has run on a G1 or G2.
 //   Target: HP Prime G2 and G1 on the 2026-09-09 firmware (2.4.2).
 //   The test checklist is in FDAES_v3.9b_CHANGES.md, which adds
@@ -58,6 +59,14 @@
 //
 // Run FDAES() from the Program Catalog.
 //
+// beta ver05 (22 Dec 2026): Round 124: FOUR SMALL POINTS from the Virtual Calculator, where beta ver04 gave every
+//   listed result.  No mean, SD, weight, probability or cut-point changed.
+//   - A Johanson age of 17.96 was refused with "These scores give 18.0 yr ... no Johanson age below 18".  An age that
+//     rounds to 18.0 is now written with two decimals.
+//   - A second or third Bang and Ramm root that was refused (a wrong X, the same root twice) ended that person without
+//     a word.  The program now asks: finish this person, or add another root.
+//   - With one tooth the Liversidge page spoke of several ("SE if they move together").  It gives the one SE.
+//   - The help said that this version had run on a PC only; it now says how FDAES is tested.
 // beta ver04 (22 Dec 2026): Round 123: A WARNING WHEN THE METHODS DISAGREE, AND "POOLED ESTIMATE".  Roger, 22 Dec
 //   2026, of the eleven changes that the testing had brought up: "Make all 11".
 //   - When the 95% intervals (2 SD) of two pooled methods do not overlap, the pool's page opens with three red lines
@@ -2267,10 +2276,9 @@ BEGIN
       "expert must still check each number",
       "and judge whether a method fits the",
       "case (population, age, condition).",
-      "FDAES beta ver04 has run on a PC",
-      "test harness only (beta ver01 also",
-      "on the Virtual Calculator); it is",
-      "not validated on casework.",
+      "FDAES is tested on a PC and on HP's",
+      "Virtual Calculator, never on",
+      "casework: it is not validated.",
       "A probability here is a model's",
       "figure (see 'Assumptions'), not a",
       "determination of age."});
@@ -2811,11 +2819,13 @@ BEGIN
   IF lpR(1) > 0 THEN
     // v3.8a: "Mean of 1 tooth", "Mean of 3 teeth"
     lpL := CONCAT(lpL, {"= Mean of " + STRING(lpR(1), 1, 0) + IFTE(lpR(1) == 1, " tooth: ", " teeth: ") + fdF2(lpR(2)) + " yr",
-                        "SE if independent: " + fdF2(lpR(3)) + " yr",
-                        "SE if they move together: " + fdF2(lpR(4)) + " yr",
-                        "Teeth in one child develop together,",
-                        "so the truth is nearer the larger SE.",
-                        ("P(age " + CHAR(8805) + " 18) from N(") + fdF2(lpR(2)) + ", " + fdF2(lpR(4)) + ")."});
+                        IFTE(lpR(1) == 1, "SE: ", "SE if independent: ") + fdF2(lpR(3)) + " yr"});
+    IF lpR(1) > 1 THEN                                 // beta ver05: one tooth has one SE
+      lpL := CONCAT(lpL, {"SE if they move together: " + fdF2(lpR(4)) + " yr",
+                          "Teeth in one child develop together,",
+                          "so the truth is nearer the larger SE."});
+    END;
+    lpL := CONCAT(lpL, {("P(age " + CHAR(8805) + " 18) from N(") + fdF2(lpR(2)) + ", " + fdF2(lpR(4)) + ")."});
     // v3.9 (fleet review C-F6): the verdict band's P comes from
     // N(estimate, the larger SE).  When a tooth at H puts a floor ABOVE
     // the estimate, that normal model contradicts the floor (it could
@@ -4226,7 +4236,7 @@ fdBRTab();
 // v3.9: the opening page, once per run, before the main menu (Roger,
 // 19 Oct 2026, 12:48): what FDAES is and is not
 fdFtX := "any key or tap = main menu";
-fdPage("FDAES beta ver04", {
+fdPage("FDAES beta ver05", {
   "Forensic Dental Age Estimation",
   "System (Roger Metcalf, 2026)",
   "",
@@ -4956,7 +4966,7 @@ WHILE run DO
         ELSE
           // beta ver02: the scores can be right (the largest age that six
           // scores give is 100.5, so only an age below 18 comes here)
-          MSGBOX("These scores give " + STRING(ae,2,1) + " yr.  FDAES gives no Johanson age below 18: his people were 23 to 79.  Nothing stored.");
+          MSGBOX("These scores give " + IFTE(ROUND(ae, 1) >= 18, fdF2(ae), STRING(ae,2,1)) + " yr.  FDAES gives no Johanson age below 18: his people were 23 to 79.  Nothing stored.");
         END;
       END;
     END;
@@ -5186,9 +5196,16 @@ WHILE run DO
         );
         IF brMore <> 2 THEN brgo := 0; END;
       ELSE
-        // a cancelled menu or a refused root ends this person: the roots
-        // already measured (if any) are finished below
-        brgo := 0;
+        // beta ver05: a cancelled menu or a refused root: with roots
+        // already measured the student chooses (it ended the person
+        // without a word); with none there is nothing to finish
+        brMore := 0;
+        IF SIZE(brAg) > 0 THEN
+          CHOOSE(brMore, "This root was not added",
+            "Finish with " + STRING(SIZE(brAg), 1, 0) + IFTE(SIZE(brAg) == 1, " root", " roots"),
+            "Add another root");
+        END;
+        IF brMore <> 2 THEN brgo := 0; END;
       END;
     END;
 
@@ -5620,7 +5637,7 @@ WHILE run DO
     // teeth"; the text and Fig. 3 say individuals).
     // v3.9 (Roger, 19 Oct 2026, 12:48): About opens with what FDAES is
     // and is not
-    fdPageN("ABOUT FDAES beta ver04", {
+    fdPageN("ABOUT FDAES beta ver05", {
       "TEACHING & DEMONSTRATION AID",
       "Not validated forensic or casework",
       "software. Do not rely on its",

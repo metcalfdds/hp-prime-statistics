@@ -74,7 +74,7 @@ M.p.ns['f_TCQNEW_'] = M.p.ns['f_TCQNEW']; bad = []; two = []
 for q, key in KEY.items():
     for s in range(1, 5):
         for d in range(2, 7):
-            p = M.run([P(3), TAP(QX(d), QY(s))], pre=first(q)); right = (s, d) in key[:2]
+            right = (s, d) in key[:2]; p = M.run([P(3), TAP(QX(d), QY(s))] + [ENT] * right, pre=first(q))
             ok = clean(p) and ((det(p.scr, s - 1, d - 1) and p.G['TCQRIGHT'] == 1) if right else (p.G['TCQRIGHT'] == 0 and p.has('Score = 0 of 1, case 1 of 20')))
             if not ok: bad.append((q, s, d, p.err, p.scr[:2]))
             if right: two.append((q, (s, d) == key[0], [x for x in p.shots[-1:] + []], p.shots))
@@ -82,15 +82,18 @@ M.p.ns['f_TCQNEW'] = M.p.ns['f_TCQNEW_']
 t.ok('1 quiz: 20 cases x 20 cells: 24 answers right, 376 wrong, the right test\'s page opens', not bad and len(two) == 24, bad[:3] or len(two), 400)
 # the green line of the second accepted test: the frame before the details page is caught in tcShow
 fr = []; sh = M.p.ns['f_TCSHOW']; M.p.ns['f_TCSHOW'] = lambda: (sh(), fr.append([i[1] for i in visible(M.p.cur.get('G0', []))]), 0)[-1]
+waits = True
 for q in KEY:
     for n, cell in enumerate(KEY[q][:2]):
         fr.clear(); M.run([P(3), TAP(QX(cell[1]), QY(cell[0]))], pre=first(q)); s = [x for x in fr if any('Score = 1 of 1' in y for y in x)][-1]
-        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]
+        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 2]; says = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]; waits = waits and says == 'Right!  Any key or tap = its details, Back = menu' and len(M.p.scr if hasattr(M.p, 'scr') else [1]) > 0
         if n: t.ok('2 quiz case %d: the second accepted test is told why it is accepted' % q, 'Accepted too' in line and KEY[q][2] in line, line)
         elif 'Accepted' in line: t.ok('2 quiz case %d first answer' % q, False, line)
+t.ok('2 quiz: after a right answer the reason stands until a key or a tap, and the page says so (beta ver06; it stood for 0.6 seconds)', waits)
 M.p.ns['f_TCSHOW'] = sh; M.p.ns['f_TCQNEW'] = M.p.ns['f_TCQNEW_']
 t.ok('3 quiz case 7 gives the reason for its first answer, and no longer says that only the t-test counts', 'BAC is measured' in M.p.ns['f_TCQ'](7)[6], M.p.ns['f_TCQ'](7)[6])
 # wrong, then: the green cell opens the right test; Enter goes on; the score line
+p = M.run([P(3), TAP(QX(4), QY(1)), ESC], pre=first(3)); t.ok('2 quiz: Back after a right answer goes to the menu, not to the details', clean(p) and p.G['TCQRIGHT'] == 1 and not det(p.scr, 0, 3), p.scr[:2])
 p = M.run([P(3), TAP(QX(5), QY(4))], pre=first(3)); t.ok('2 quiz: a wrong answer shows its reason and keeps the score at 0 of 1', p.has('PAIRED') and p.has('Score = 0 of 1, case 1 of 20'), p.scr[-3:])
 p = M.run([P(3), TAP(QX(5), QY(4)), TAP(QX(4), QY(1))], pre=first(3)); t.ok('1 quiz: a tap on the green cell opens the right test', det(p.scr, 0, 3), p.scr[:2])
 p = M.run([P(3), TAP(QX(5), QY(4)), ENT], pre=first(3)); t.ok('2 quiz: the next case has no old reason and reads "case 2 of 20"', p.has('Score = 0 of 1, case 2 of 20') and not p.has('PAIRED'), p.scr[-2:])
@@ -104,7 +107,7 @@ def rnd(k):
     M.run([P(3)], pre=lambda p: p.rng.seed(k)); order = list(M.p.G['TCQORD'])
     for i, q in enumerate(order):
         s, d = KEY[q][0]
-        if i < k: ev += [TAP(QX(d), QY(s)), ESC]
+        if i < k: ev += [TAP(QX(d), QY(s)), ENT, ESC]
         else: ev += [TAP(QX(5 if (s, d) != (4, 5) else 4), QY(4)), ENT]
     return ev, order
 seen = set()

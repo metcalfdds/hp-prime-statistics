@@ -65,6 +65,13 @@
 // Written for the 2026-09-09 firmware (HP Prime G2 and G1).  beta 1b
 //   has NOT been run on hardware or the emulator, only in the PC harness.
 //
+// beta ver06 (22 Dec 2026): Round 124: FOUR POINTS OF DRAWING from the Virtual Calculator, where beta ver05 gave every
+//   listed result.  No statistic, p-value or key changed.
+//   - Friedman, 10 to 12 treatments: the mean ranks under the grid ran together.  Rank sums and mean ranks now stand
+//     on two lines each, the second one for every other treatment, under seven rows of blocks.
+//   - The names over the grid are cut by their width, not by their count of letters: "Written rulings" is whole.
+//   - The red label of the observed statistic has a white ground, so it can be read where it lies on the bars.
+//   - The chi-square curve with 2 df starts at its true height; its top was cut flat.
 // beta ver05 (22 Dec 2026): Round 123: THE JUDGES' P IS ROUGH, AND THE PAGE SAYS SO.  Roger, 22 Dec 2026, of the eleven
 //   changes that the testing had brought up: "Make all 11".  The example "US judges: 3 criteria" treats the 43 judges
 //   as independent blocks, but the values are lawyers' mean ratings, and one lawyer may have rated several judges.
@@ -746,6 +753,49 @@ BEGIN
   IF DIM(tcS) <= tcN THEN RETURN tcS; END;
   IF tcN < 1 THEN RETURN ""; END;
   RETURN LEFT(tcS, tcN);
+END;
+
+// rk_PxW: the width of a text in font 1, in pixels, from the widths
+// measured on the Virtual Calculator (as in GlassLab); a character in
+// none of the lists counts as 6.  (beta ver06)
+rk_PxW(pwS)
+BEGIN
+  LOCAL pwI, pwW, pwC;
+  pwW := 0;
+  FOR pwI FROM 1 TO DIM(pwS) DO
+    pwC := MID(pwS, pwI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", pwC) > 0 THEN
+      pwW := pwW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", pwC) > 0 THEN
+        pwW := pwW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", pwC) > 0 THEN
+          pwW := pwW + 5;
+        ELSE
+          pwW := pwW + IFTE(INSTRING("&DGHNOQUw", pwC) > 0, 7, IFTE(INSTRING("@MWm", pwC) > 0, 9, 6));
+        END;
+      END;
+    END;
+  END;
+  RETURN pwW;
+END;
+
+// rk_Fit: the longest beginning of a name that is ftW pixels wide at
+// most.  (beta ver06)
+rk_Fit(ftS, ftW)
+BEGIN
+  LOCAL ftT;
+  ftT := ftS;
+  WHILE DIM(ftT) > 1 AND rk_PxW(ftT) > ftW DO ftT := LEFT(ftT, DIM(ftT) - 1); END;
+  RETURN ftT;
+END;
+
+// rk_GrR: how many blocks the Friedman grid shows: nine, or seven when
+// ten or more treatments need two more lines under it.  (beta ver06)
+rk_GrR()
+BEGIN
+  RETURN MIN(rkFB, IFTE(rkFK > 9, 7, 9));
 END;
 
 // rk_Zeros: a list of n zeros (MAKELIST with a LOCAL counter,
@@ -3163,10 +3213,11 @@ END;
 // treatments (Friedman), as many as fit, from line mrI on.
 rk_MeanR(mrI, mrNm, mrM, mrMax)
 BEGIN
-  LOCAL mrS, mrJ, mrT, mrL;
+  LOCAL mrS, mrJ, mrT, mrL, mrN;
   mrS := "Mean ranks: "; mrL := 0;
+  mrN := IFTE(SIZE(mrM) <= 3, 15, 9);          // beta ver06: room for whole names
   FOR mrJ FROM 1 TO SIZE(mrM) DO
-    mrT := rk_Trunc(mrNm(mrJ), 9) + " " + rk_Cm(rk_Fx(mrM(mrJ), 1));
+    mrT := rk_Trunc(mrNm(mrJ), mrN) + " " + rk_Cm(rk_Fx(mrM(mrJ), 1));
     IF mrJ < SIZE(mrM) THEN mrT := mrT + ", "; END;
     IF DIM(mrS) + DIM(mrT) > 46 THEN
       IF mrL < mrMax THEN rk_Ln(mrI + mrL, mrS, #000000h); END;
@@ -3750,7 +3801,7 @@ BEGIN
   LOCAL grS, grBl, grTop, grSel;
   grK := rkFK; grB := rkFB;
   grCw := IP(274 / grK); grRh := 12;
-  grRows := MIN(grB, 9);
+  grRows := rk_GrR();
   // keep the picked cell's row on the screen
   grBl := IP((rkFSel - 1) / grK) + 1;
   IF grBl < rkFTop THEN rkFTop := grBl; END;
@@ -3763,7 +3814,7 @@ BEGIN
   END;
   FOR grJ FROM 1 TO grK DO
     grX := 42 + (grJ - 1) * grCw;
-    TEXTOUT_P(rk_Trunc(rkFTn(grJ), MAX(1, IP((grCw - 2) / 6.5))), G1, grX + 1, 22, 1, rk_GCol(grJ), grCw);
+    TEXTOUT_P(rk_Fit(rkFTn(grJ), grCw - 3), G1, grX + 1, 22, 1, rk_GCol(grJ), grCw);
   END;
   FOR grI FROM 0 TO grRows - 1 DO
     grBl := grTop + grI;
@@ -3784,11 +3835,17 @@ BEGIN
   END;
   grY := 34 + grRows * grRh + 2;
   TEXTOUT_P("R", G1, 2, grY, 1, rkMAG, 40);
-  TEXTOUT_P("mean", G1, 2, grY + 12, 1, rkGRN, 40);
+  TEXTOUT_P("mean", G1, 2, grY + IFTE(grK > 9, 24, 12), 1, rkGRN, 40);
   FOR grJ FROM 1 TO grK DO
     grX := 42 + (grJ - 1) * grCw;
-    TEXTOUT_P(rk_Cm(rk_Num(rkFRS(grJ))), G1, grX + 2, grY, 1, rkMAG, grCw - 2);
-    TEXTOUT_P(rk_Cm(rk_Fx(rkFRS(grJ) / grB, 2)), G1, grX + 2, grY + 12, 1, rkGRN, grCw - 2);
+    IF grK > 9 THEN                        // beta ver06: every other one a line lower
+      grF := grY + 12 * ((grJ + 1) MOD 2);
+      TEXTOUT_P(rk_Cm(rk_Num(rkFRS(grJ))), G1, grX + 2, grF, 1, rkMAG, 2 * grCw - 4);
+      TEXTOUT_P(rk_Cm(rk_Fx(rkFRS(grJ) / grB, 2)), G1, grX + 2, grF + 24, 1, rkGRN, 2 * grCw - 4);
+    ELSE
+      TEXTOUT_P(rk_Cm(rk_Num(rkFRS(grJ))), G1, grX + 2, grY, 1, rkMAG, grCw - 2);
+      TEXTOUT_P(rk_Cm(rk_Fx(rkFRS(grJ) / grB, 2)), G1, grX + 2, grY + 12, 1, rkGRN, grCw - 2);
+    END;
   END;
   // the picked cell
   RECT_P(G1, 0, 172, 319, 201, rkORNG, rkLORN);
@@ -4361,7 +4418,7 @@ BEGIN
     cfX := rkCvA + (cfI + 0.5) / (cfW + 1) * (rkCvB - rkCvA);
     cfY := rk_Dens(cfK, cfX);
     rkCvY(cfI + 1) := cfY;
-    IF cfK <> 2 OR cfI >= IP(cfW / 25) THEN rkCvM := MAX(rkCvM, cfY); END;
+    IF cfK <> 2 OR rkDf >= 2 OR cfI >= IP(cfW / 25) THEN rkCvM := MAX(rkCvM, cfY); END;
   END;
   IF rkCvM <= 0 THEN rkCvM := 1; END;
   rkCvK := cfKey;
@@ -4521,10 +4578,14 @@ BEGIN
     // beta 1j (tests 7 and 8): a statistic below the mean is named on the
     // left of its line, away from the hump of the distribution, when
     // there is room for the name there
-    TEXTOUT_P(nlS, G1, nlPx - 3 - 6 * DIM(nlS), rkPT + 2, 1, rkRED, 6 * DIM(nlS) + 12);
+    nlX1 := nlPx - 3 - 6 * DIM(nlS);
   ELSE
-    TEXTOUT_P(nlS, G1, MAX(rkPL + 2, MIN(rkPR - 7 * DIM(nlS) - 2, nlPx + 3)), rkPT + 2, 1, rkRED, 120);
+    nlX1 := MAX(rkPL + 2, MIN(rkPR - 7 * DIM(nlS) - 2, nlPx + 3));
   END;
+  // beta ver06: a white ground, so that it can be read on the bars
+  RECT_P(G1, nlX1 - 1, rkPT + 1, nlX1 + rk_PxW(nlS), rkPT + 12, #FFFFFFh, #FFFFFFh);
+  LINE_P(G1, nlPx, rkPT, nlPx, rkPB, rkRED);
+  TEXTOUT_P(nlS, G1, nlX1, rkPT + 2, 1, rkRED, 120);
   // the tapped value
   IF rkNSel > -1E98 THEN
     nlPx := rkPL + IP((MAX(nlA, MIN(nlB, rkNSel)) - nlA) / (nlB - nlA) * nlW);
@@ -4725,7 +4786,7 @@ BEGIN
     tpW := IP(274 / rkFK);
     tpC := IP((tpX - 42) / tpW) + 1;
     tpR := IP((tpY - 33) / 12);
-    IF tpX >= 42 AND tpC >= 1 AND tpC <= rkFK AND tpR >= 0 AND tpR < MIN(rkFB, 9) THEN
+    IF tpX >= 42 AND tpC >= 1 AND tpC <= rkFK AND tpR >= 0 AND tpR < rk_GrR() THEN
       tpBb := rkFTop + tpR;
       IF tpBb <= rkFB THEN rkFSel := (tpBb - 1) * rkFK + tpC; END;
     END;
@@ -5166,7 +5227,7 @@ rk_Welcome()
 BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 0, 0, 319, 24, rkORNG, rkORNG);
-  TEXTOUT_P("RankLab - rank tests, beta ver05", G1, 8, 4, 3, #FFFFFFh, 304);
+  TEXTOUT_P("RankLab - rank tests, beta ver06", G1, 8, 4, 3, #FFFFFFh, 304);
   TEXTOUT_P("Sign, Wilcoxon signed-rank, Mann-Whitney,", G1, 10, 32, 1, rkBLUE, 300);
   TEXTOUT_P("Kruskal-Wallis, Dunn, Friedman, Kendall's W,", G1, 10, 45, 1, rkBLUE, 300);
   // beta 1j: the third line names the two new tests

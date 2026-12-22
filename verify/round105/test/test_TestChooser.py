@@ -1,6 +1,6 @@
 """test_TestChooser.py -- round 105: one check for each fault fixed in TestChooser beta ver03, beside what beta ver02 did.  (Since round 107 the new file is beta ver04.)"""
 from play_beta import *
-O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver05'); t = T()
+O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver06'); t = T()
 # 1. the one-sample column (menu 2, then a tap on the corner key)
 ev = [P(2), TAP(20, 20)]
 a, b = play(O, ev), play(N, ev)

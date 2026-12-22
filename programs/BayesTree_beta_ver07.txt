@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// BAYESTREE - beta ver06
+// BAYESTREE - beta ver07
 // ============================================================
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -23,6 +23,10 @@
 //   its call form (beta 8a) is the one CASProbe beta 1b found on the
 //   same emulator, see bt_Cas below.
 //
+// beta ver07 (22 Dec 2026): Round 124: TWO SMALL POINTS from the Virtual Calculator, where beta ver06 gave every
+//   listed result.  No number changed.  With two tests, page 1 of Exact answers can have 16 or 17 lines, and the page
+//   showed 15: its last sentence was missing.  The lines now stand a little closer when there are more than 15.  A box
+//   of the tree read "< 0.001" and its own page "(0.000 of N)"; both now read "< 0.001".
 // beta ver06 (22 Dec 2026): Round 123: NEVER A FALSE 1.000.  Roger, 22 Dec 2026, of the eleven changes that the testing
 //   had brought up: "Make all 11".  A PPV, an NPV or another proportion a little below 1 was printed as 1.000, which
 //   says that a result is certain (the NPV is 0.99999 at a prior of 0.0001).  It now reads "> 0.999", as one a little
@@ -1695,7 +1699,7 @@ BEGIN
     // to 0 people, and then N on the tree is 0: no share to print (0/0
     // was "Error: X/0")
     IF niNN > 0 THEN
-      niV := "count = " + bt_Cm(bt_fmtc(niN)) + "  (" + bt_Cm(bt_fmtp(MIN(niN/niNN, 0.9999),3)) + " of N)";      // beta ver06: a part of N is never all of it
+      niV := "count = " + bt_Cm(bt_fmtc(niN)) + "  (" + bt_fmtq(ROUND(MIN(niN/niNN, 0.9999),3), 0.5) + " of N)";      // beta ver06: a part of N is never all of it
     ELSE
       niV := "count = " + bt_Cm(bt_fmtc(niN)) + "  (N is 0 here)";
     END;
@@ -2557,20 +2561,23 @@ END;
 
 // Draw a text page on G1: a title, the badge ("exact (CAS)" or
 // "decimal", dodger blue), up to 15 lines of the small font at 13 px
-// (y 24 ... 206), each in its own colour, and a footer.  Then hold it
+// (y 24 ... 206; beta ver07: up to 18, closer together), each in its
+// own colour, and a footer.  Then hold it
 // with bt_WaitAny (drain keys AND finger, wait, drain) and return the
 // key (-1 for a tap).
 bt_PageL(plT, plL, plC, plF)
 BEGIN
-  LOCAL plI, plB;
+  LOCAL plI, plB, plH, plY;
   DIMGROB_P(G1,320,240,#FFFFFFh);
   TEXTOUT_P(plT, G1, 8, 4, 2, RGB(0,0,0));
   plB := "decimal";
   IF btCasOK == 1 THEN plB := "exact (CAS)"; END;
   TEXTOUT_P(plB, G1, 250, 8, 1, RGB(30,144,255));
   LINE_P(G1, 8, 21, 312, 21, RGB(255,69,0));
-  FOR plI FROM 1 TO MIN(15, SIZE(plL)) DO
-    TEXTOUT_P(plL(plI), G1, 8, 11 + 13*plI, 1, plC(plI));
+  plH := MIN(13, IP(190 / MAX(1, SIZE(plL) - 1)));       // beta ver07: 17 lines ran past a limit of 15
+  FOR plI FROM 1 TO MIN(18, SIZE(plL)) DO
+    plY := 24 + plH*(plI - 1);
+    TEXTOUT_P(plL(plI), G1, 8, plY, 1, plC(plI));
   END;
   TEXTOUT_P(plF, G1, 8, 226, 1, RGB(30,144,255));
   BLIT_P(G0,0,0,G1);
