@@ -21,3 +21,5 @@ The tests against the four-point standard (`../standard/README.md`) brought up e
 Three choices stay as they were, as proposed: the SD of FDAES is multiplied by 1.25, and StudRange and BenfordLab keep theirs.
 
 `check.R` works a few numbers out with R's own functions; all of them agree (`REPO=. Rscript verify/round123/check.R`).
+
+`python3 verify/standard/run_all.py` on 22 December 2026, after all changes: 120 tests, 9,763 checks passed, 0 failed. The tests of round 105 compare an old version with the new one; they were updated only where one of the eleven changes was the reason. Random key presses, 4,812 on each of the ten programs, gave no error. `tools/current_check_v3.py` was not run, because the kit that it needs was not there.
