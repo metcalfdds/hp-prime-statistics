@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// RTMLAB - beta ver02
+// RTMLAB - beta ver03
 // A demonstration for a research methods course: regression to the
 //   mean.  Sixty made-up places have their crimes counted in two
 //   years.  The places with the most crimes in year 1 are picked, as
@@ -64,6 +64,14 @@
 // beta ver01 (5 Dec 2026): first version, the second new program of
 //   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
 //   "go ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 120: THE FOUR-POINT STANDARD.  Help page 3 said that a program worked if its half of the places
+//   came back more than the other half; by luck alone one half always does.  It now says "more than luck alone would
+//   explain".  Help page 1 spoke of the 10 places with the most crimes whatever the sliders and Best had made of them.
+//   The page said that part of every high count was bad luck; some places are high in spite of good luck, so it now says
+//   what holds for the group.  The proportion that is luck is one of the variance, and help page 2 says so.
+//   The picked places are found with one SORT: with 30 places New, Best and every step of a slider took about 2 s.
+//   The plot has the number 100 at its two middle lines.  Seed 0 after a seed starts the random numbers from the clock,
+//   the form comes back after a refusal, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -437,24 +445,16 @@ BEGIN
   // farther than 60 pixels from the middle at that scale
   qkSc := 19;
   IF mkM / 20 * 19 > 60 THEN qkSc := 60 / (mkM / 20); END;
-  // the picked places: qkK times, the place not yet picked with the
-  // most crimes in year 1 (or the fewest), the first of equals
+  // the picked places: the qkK places with the most crimes in year 1
+  // (or the fewest), the first of equals.  beta ver03: one SORT of
+  // 1000 (1000 - count) + place, or of 1000 (1000 + count) + place
+  mkB := MAKELIST(1000 * (1000 + IFTE(qkMode == 1, 1, -1) * qkY1(mkI)) + mkI, mkI, 1, 60);
+  mkB := SORT(mkB);
   mkS1 := 0; mkS2 := 0;
   FOR mkJ FROM 1 TO qkK DO
-    mkB := 0;
-    FOR mkI FROM 1 TO 60 DO
-      IF qkPk(mkI) == 0 THEN
-        mkV := qkY1(mkI);
-        IF qkMode == 1 THEN mkV := 0 - mkV; END;
-        IF mkB == 0 THEN
-          mkB := mkI; mkM := mkV;
-        ELSE
-          IF mkV > mkM THEN mkB := mkI; mkM := mkV; END;
-        END;
-      END;
-    END;
-    qkPk(mkB) := 1;
-    mkS1 := mkS1 + qkY1(mkB); mkS2 := mkS2 + qkY2(mkB);
+    mkV := mkB(mkJ) MOD 1000;
+    qkPk(mkV) := 1;
+    mkS1 := mkS1 + qkY1(mkV); mkS2 := mkS2 + qkY2(mkV);
   END;
   qkP1 := ROUND(mkS1 / qkK, 1); qkP2 := ROUND(mkS2 / qkK, 1);
   qkCh := ROUND(qkP2 - qkP1, 1);
@@ -503,6 +503,9 @@ BEGIN
   TEXTOUT_P("Across: crimes in year 1.  Up: crimes in year 2.", G1, 6, 19, 1, qkGRAY, 308);
   qkFrame();
   qkSeg(1, 0, -99, 99, qkSc, qkGRAY);
+  // beta ver03: the number of crimes at the two middle lines
+  TEXTOUT_P("100", G1, 73, 148, 1, qkGRAY, 24);
+  TEXTOUT_P("100", G1, 10, 98, 1, qkGRAY, 24);
   FOR dwI FROM 1 TO 60 DO
     dwC := qkBLUE;
     IF qkPk(dwI) == 1 THEN dwC := qkMAG; END;
@@ -530,7 +533,7 @@ BEGIN
     IF qkMode == 0 THEN
       IF qkCh < 0 THEN
         TEXTOUT_P("Nothing was done to them, and yet they fell by " + qkF(ABS(qkCh), 1) + " on", G1, 6, 177, 1, qkBLK, 308);
-        TEXTOUT_P("average, because part of every high count was bad luck.", G1, 6, 190, 1, qkBLK, 308);
+        TEXTOUT_P("average, because bad luck helped to put them at the top.", G1, 6, 190, 1, qkBLK, 308);
       ELSE
         TEXTOUT_P("Nothing was done to them, and this time they rose by " + qkF(ABS(qkCh), 1), G1, 6, 177, 1, qkBLK, 308);
         TEXTOUT_P("on average.  Tap New: most sets of places fall.", G1, 6, 190, 1, qkBLK, 308);
@@ -538,7 +541,7 @@ BEGIN
     ELSE
       IF qkCh > 0 THEN
         TEXTOUT_P("Nothing was done to them, and yet they rose by " + qkF(ABS(qkCh), 1) + " on", G1, 6, 177, 1, qkBLK, 308);
-        TEXTOUT_P("average, because part of every low count was good luck.", G1, 6, 190, 1, qkBLK, 308);
+        TEXTOUT_P("average, because good luck helped to put them at the bottom.", G1, 6, 190, 1, qkBLK, 308);
       ELSE
         TEXTOUT_P("Nothing was done to them, and this time they fell by " + qkF(ABS(qkCh), 1), G1, 6, 177, 1, qkBLK, 308);
         TEXTOUT_P("on average.  Tap New: most sets of places rise.", G1, 6, 190, 1, qkBLK, 308);
@@ -582,71 +585,79 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-qkHelp()
+// Help page hgI; returns the key that ended it.
+qkHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    qkPage("RTMLab help 1/4: The trap", qkBLUE, qkLBLU);
+    qkLn("The page shows 60 made-up places.  Each dot is one place:", 30, qkBLK);
+    qkLn("across is its number of crimes in year 1, and up is its", 43, qkBLK);
+    qkLn("number in year 2.  A dot on the gray line did not change.", 56, qkBLK);
+    qkLn("At the start the magenta dots are the 10 places with the most", 74, qkMAG);
+    qkLn("crimes in year 1.  Say that the police pick them for a crackdown.", 87, qkMAG);
+    qkLn("In year 2 their average is nearly always lower.  But nothing", 100, qkMAG);
+    qkLn("was done: this program has no crackdown in it.", 113, qkMAG);
+    qkLn("This is called regression to the mean.  Places, people, or", 131, qkBLUE);
+    qkLn("years that are picked because they were extreme come back", 144, qkBLUE);
+    qkLn("toward the average the next time, with no help at all.", 157, qkBLUE);
+  END;
+  IF hgI == 2 THEN
+    qkPage("RTMLab help 2/4: Why it happens", qkBLUE, qkWHT);
+    qkLn("Every count is part level and part luck.  The level is what", 30, qkBLK);
+    qkLn("a place has year after year.  The luck changes every year.", 43, qkBLK);
+    qkLn("The places at the top in year 1 are there partly because", 61, qkBLK);
+    qkLn("their level is high, and partly because their luck was bad", 74, qkBLK);
+    qkLn("that year.  Next year the level stays, and the luck is as", 87, qkBLK);
+    qkLn("likely to be good as bad.  So the group comes down.", 100, qkBLK);
+    qkLn("Proportion that is luck sets how much of the variance of the", 118, qkGRN);
+    qkLn("counts is luck.  At 0% a place repeats its count, and no", 131, qkGRN);
+    qkLn("group falls.  At 100% the counts are all luck, and the", 144, qkGRN);
+    qkLn("picked places come back to the average, give or take luck.", 157, qkGRN);
+    qkLn("In the long run a group keeps the proportion that is not luck", 175, qkBLUE);
+    qkLn("of its distance from the average: at 50%, half of it.", 188, qkBLUE);
+  END;
+  IF hgI == 3 THEN
+    qkPage("RTMLab help 3/4: What to do about it", qkBLUE, qkWHT);
+    qkLn("A program that starts when things are at their worst will", 30, qkBLK);
+    qkLn("look like a success even if it does nothing.", 43, qkBLK);
+    qkLn("The cure is a comparison group.  Pick the worst places,", 61, qkGRN);
+    qkLn("then let a random draw decide which half gets the program.", 74, qkGRN);
+    qkLn("Both halves come back toward the average, and the program", 87, qkGRN);
+    qkLn("worked only if its half came back more than luck would explain.", 100, qkGRN);
+    qkLn("Tap Best: the places with the fewest crimes tend to get worse", 118, qkBLK);
+    qkLn("in year 2, and no one is to blame for that either.", 131, qkBLK);
+    qkLn("Francis Galton described this in 1886.  The grown children", 149, qkMAG);
+    qkLn("of very tall parents were tall, but less tall than their", 162, qkMAG);
+    qkLn("parents.  He called it regression towards mediocrity, and", 175, qkMAG);
+    qkLn("by mediocrity he meant the average.", 188, qkMAG);
+  END;
+  IF hgI == 4 THEN
+    qkPage("RTMLab help 4/4: Settings, Home, and sources", qkBLUE, qkWHT);
+    qkLn("Places picked, the second slider: from 5 to 30 places.", 30, qkBLK);
+    qkLn("Menu, Settings: a seed.  A seed above 0 gives the same", 43, qkBLK);
+    qkLn("places every time.", 56, qkBLK);
+    qkLn("When the program ends, the list RM_VALS in Home holds: the", 74, qkGRN);
+    qkLn("proportion that is luck, the places picked, their average in", 87, qkGRN);
+    qkLn("year 1 and in year 2, the change, and the average of all", 100, qkGRN);
+    qkLn("60 places in year 1 and in year 2.", 113, qkGRN);
+    qkLn("Galton, F. (1886). Regression towards mediocrity in", 131, qkGRAY);
+    qkLn("hereditary stature. The Journal of the Anthropological", 144, qkGRAY);
+    qkLn("Institute of Great Britain and Ireland, 15, 246-263.", 157, qkGRAY);
+    qkLn("Every place here is made up.", 175, qkORNG);
+    qkLn("A teaching aid; not validated for forensic or legal use.", 188, qkORNG);
+  END;
+  RETURN qkPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+qkHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  qkPage("RTMLab help 1/4: The trap", qkBLUE, qkLBLU);
-  qkLn("The page shows 60 made-up places.  Each dot is one place:", 30, qkBLK);
-  qkLn("across is its number of crimes in year 1, and up is its", 43, qkBLK);
-  qkLn("number in year 2.  A dot on the gray line did not change.", 56, qkBLK);
-  qkLn("The magenta dots are the 10 places with the most crimes in", 74, qkMAG);
-  qkLn("year 1.  Suppose the police chose those 10 for a crackdown.", 87, qkMAG);
-  qkLn("In year 2 their average is lower.  But nothing was done:", 100, qkMAG);
-  qkLn("this program has no crackdown in it.  They fell anyway.", 113, qkMAG);
-  qkLn("This is called regression to the mean.  Places, people, or", 131, qkBLUE);
-  qkLn("years that are picked because they were extreme come back", 144, qkBLUE);
-  qkLn("toward the average the next time, with no help at all.", 157, qkBLUE);
-  hpK := qkPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  qkPage("RTMLab help 2/4: Why it happens", qkBLUE, qkWHT);
-  qkLn("Every count is part level and part luck.  The level is what", 30, qkBLK);
-  qkLn("a place has year after year.  The luck changes every year.", 43, qkBLK);
-  qkLn("The places at the top in year 1 are there partly because", 61, qkBLK);
-  qkLn("their level is high, and partly because their luck was bad", 74, qkBLK);
-  qkLn("that year.  Next year the level stays, and the luck is as", 87, qkBLK);
-  qkLn("likely to be good as bad.  So the group comes down.", 100, qkBLK);
-  qkLn("Proportion that is luck sets how much of the spread among the", 118, qkGRN);
-  qkLn("counts is luck.  At 0% a place repeats its count, and no", 131, qkGRN);
-  qkLn("group falls.  At 100% the counts are all luck, and the", 144, qkGRN);
-  qkLn("picked places come all the way back to the average.", 157, qkGRN);
-  qkLn("In the long run a group keeps the proportion that is not luck", 175, qkBLUE);
-  qkLn("of its distance from the average: at 50%, half of it.", 188, qkBLUE);
-  hpK := qkPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  qkPage("RTMLab help 3/4: What to do about it", qkBLUE, qkWHT);
-  qkLn("A program that starts when things are at their worst will", 30, qkBLK);
-  qkLn("look like a success even if it does nothing.", 43, qkBLK);
-  qkLn("The cure is a comparison group.  Pick the worst places,", 61, qkGRN);
-  qkLn("then let a random draw decide which half gets the program.", 74, qkGRN);
-  qkLn("Both halves come back toward the average, and the program", 87, qkGRN);
-  qkLn("worked only if its half came back more.", 100, qkGRN);
-  qkLn("Tap Best: the 10 places with the fewest crimes get worse", 118, qkBLK);
-  qkLn("in year 2, and no one is to blame for that either.", 131, qkBLK);
-  qkLn("Francis Galton described this in 1886.  The grown children", 149, qkMAG);
-  qkLn("of very tall parents were tall, but less tall than their", 162, qkMAG);
-  qkLn("parents.  He called it regression towards mediocrity, and", 175, qkMAG);
-  qkLn("by mediocrity he meant the average.", 188, qkMAG);
-  hpK := qkPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  qkPage("RTMLab help 4/4: Settings, Home, and sources", qkBLUE, qkWHT);
-  qkLn("Places picked, the second slider: from 5 to 30 places.", 30, qkBLK);
-  qkLn("Menu, Settings: a seed.  A seed above 0 gives the same", 43, qkBLK);
-  qkLn("places every time.", 56, qkBLK);
-  qkLn("When the program ends, the list RM_VALS in Home holds: the", 74, qkGRN);
-  qkLn("proportion that is luck, the places picked, their average in", 87, qkGRN);
-  qkLn("year 1 and in year 2, the change, and the average of all", 100, qkGRN);
-  qkLn("60 places in year 1 and in year 2.", 113, qkGRN);
-  qkLn("Galton, F. (1886). Regression towards mediocrity in", 131, qkGRAY);
-  qkLn("hereditary stature. The Journal of the Anthropological", 144, qkGRAY);
-  qkLn("Institute of Great Britain and Ireland, 15, 246-263.", 157, qkGRAY);
-  qkLn("Every place here is made up.", 175, qkORNG);
-  qkLn("A teaching aid; not validated for forensic or legal use.", 188, qkORNG);
-  hpK := qkPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := qkHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -668,14 +679,24 @@ END;
 // The seed.  Cancel changes nothing.
 qkSet()
 BEGIN
+  LOCAL seEr, seGo;
   LOCAL seS, seOK;
   seS := qkSeed;
-  seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new places"});
-  qkAfter();
-  IF seOK == 0 THEN RETURN 0; END;
-  IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
-    qkMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
-    RETURN 0;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new places"});
+    qkAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    seEr := "";
+    IF DIM(seEr) == 0 AND (seS < 0 OR seS > 9999 OR FP(seS) <> 0) THEN
+      seEr := "The seed must be a whole number from 0 to 9,999, so nothing was changed.";
+    END;
+    IF DIM(seEr) > 0 THEN qkMsg(seEr); ELSE seGo := 1; END;
+  END;
+  // beta ver03: without this the numbers would go on from the last
+  // seed, the same on every calculator that used it
+  IF seS == 0 AND qkSeed > 0 THEN
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN seS := 0; END;
   END;
   qkSeed := seS;
   qkStart();
@@ -693,7 +714,7 @@ BEGIN
   IF muI == 1 THEN qkNew(); qkNote := "Sixty new places."; END;
   IF muI == 2 THEN qkMode := 1 - qkMode; qkMake(); END;
   IF muI == 3 THEN qkSet(); END;
-  IF muI == 4 THEN qkHelp(); END;
+  IF muI == 4 THEN qkHelp(1); END;
   IF muI == 5 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -729,8 +750,8 @@ BEGIN
   DIMGROB_P(G1, 320, 240, qkWHT);
   RECT_P(G1, 4, 4, 315, 235, qkORNG, qkLORG);
   TEXTOUT_P("RTMLab", G1, 14, 10, 3, qkBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, qkGRAY, 64);
-  TEXTOUT_P("Regression to the mean: why the worst get better by", G1, 14, 36, 1, qkBLK, 292);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, qkGRAY, 64);
+  TEXTOUT_P("Regression to the mean: why the worst tend to get better by", G1, 14, 36, 1, qkBLK, 292);
   TEXTOUT_P("themselves.", G1, 14, 49, 1, qkBLK, 292);
   TEXTOUT_P("Sixty made-up places have their crimes counted in two", G1, 14, 69, 1, qkBLK, 292);
   TEXTOUT_P("years.  The 10 places with the most crimes in year 1 are", G1, 14, 82, 1, qkBLK, 292);
@@ -739,7 +760,9 @@ BEGIN
   TEXTOUT_P("Two sliders set how much of every count is luck, and", G1, 14, 128, 1, qkGRN, 292);
   TEXTOUT_P("how many places are picked.", G1, 14, 141, 1, qkGRN, 292);
   TEXTOUT_P("Best picks the places with the fewest crimes instead.", G1, 14, 161, 1, qkBLUE, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, qkFOOT, 292);
+  TEXTOUT_P("What to do: tap New ten times, and watch the orange dot.", G1, 14, 174, 1, qkMAG, 292);
+  TEXTOUT_P("Made-up places; not validated for forensic or legal use.", G1, 14, 190, 1, qkRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 210, 2, qkFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   qkWaitAny();
 END;
@@ -751,19 +774,19 @@ END;
 EXPORT RTMLab()
 BEGIN
   LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
-  LOCAL mnY, mnS;
+  LOCAL mnY, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   qkInit();
   qkWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     // a key or a finger left over from a dialog or a tap must not
     // count as a new press: drain both before the next frame
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     qkDrain();
-    qkVals();
-    qkDraw();
-    qkNote := "";                      // a note lasts one frame
+    // beta ver03: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN qkVals(); qkDraw(); qkNote := ""; END;
+    mnNew := 0;
     REPEAT
       mnK := GETKEY;
       mnM := MOUSE;
@@ -779,10 +802,10 @@ BEGIN
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
         IF mnX >= 142 AND mnY >= 42 AND mnY <= 59 THEN
-          qkSlide(1, mnX);
+          qkSlide(1, mnX); mnNew := 1;
         ELSE
           IF mnX >= 142 AND mnY >= 69 AND mnY <= 87 THEN
-            qkSlide(2, mnX);
+            qkSlide(2, mnX); mnNew := 1;
           ELSE
             qkDrain();
           END;
@@ -793,9 +816,10 @@ BEGIN
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
     END;
+    IF mnAct > 0 AND mnAct <> 3 AND mnAct <> 4 THEN mnNew := 1; END;
     IF mnAct == 1 THEN qkNew(); qkNote := "Sixty new places."; END;
     IF mnAct == 2 THEN qkMode := 1 - qkMode; qkMake(); END;
-    IF mnAct == 5 THEN qkHelp(); END;
+    IF mnAct == 5 THEN qkHelp(IFTE(qkMode == 1, 3, 1)); END;
     IF mnAct == 6 THEN mnGo := qkMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

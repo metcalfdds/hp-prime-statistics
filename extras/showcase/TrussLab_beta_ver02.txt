@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TRUSSLAB - beta ver01
+// TRUSSLAB - beta ver02
 // A showcase of the HP Prime's graphics for the programmers' section
 //   of the Statisticles book: a truss bridge with a load that a finger
 //   drags across.  Each bar is colored by its force, blue for tension
@@ -73,6 +73,13 @@
 //   Warren truss, and RLado's PrimeMatTruss, matrix functions for the
 //   stiffness method; neither draws, and none of their code is here.
 //
+// beta ver02 (22 Dec 2026): Round 120: THE FOUR-POINT STANDARD.  Help page 2 said that the Pratt's diagonals are stretched and its
+//   uprights squeezed; with the load in the middle, as the page asks, that holds for the four inner diagonals and for
+//   two uprights (its two leaning end bars are squeezed, and three uprights have no force).
+//   The plot's scale showed the largest force with both signs, also for a bar that is never squeezed or never
+//   stretched; it shows now only the side that occurs.  The two supports have two decimals: 28.75 and 31.25 for a load
+//   of 60 stood as 28.8 and 31.3.  The line over the bridge says what to do.  "Meter" is spelled as in the rest.
+//   Help opens at page 2 with the Pratt and the Howe, and a key or a tap without a job draws nothing.
 // beta ver01 (6 Dec 2026): first version.  Roger, 6 Dec 2026, 11:19:
 //   "I'm thinking in the Programmer's section add one example from
 //   physics, one from engineering, and one from mathematics that
@@ -463,6 +470,13 @@ BEGIN
   RETURN jwF(ABS(knV) + 0.0000001, 1);
 END;
 
+// beta ver02: a support's force with two decimals, so that the two add up
+// to the load.
+jwKN2(kpV)
+BEGIN
+  RETURN jwF(kpV + 0.0000001, 2);
+END;
+
 // The name of bar nmB: "Diagonal 2 of 6".
 jwBarName(nmB)
 BEGIN
@@ -556,8 +570,8 @@ BEGIN
   // the supports' forces, up
   LINE_P(G1, 40, 124, 40, 110, jwGRN); jwHead(40, 108, -1, jwGRN);
   LINE_P(G1, 280, 124, 280, 110, jwGRN); jwHead(280, 108, -1, jwGRN);
-  TEXTOUT_P(jwKN(jwRA) + " kN up", G1, 4, 127, 1, jwGRN, 100);
-  jwRt(jwKN(jwRB) + " kN up", 316, 127, jwGRN);
+  TEXTOUT_P(jwKN2(jwRA) + " kN up", G1, 4, 127, 1, jwGRN, 100);
+  jwRt(jwKN2(jwRB) + " kN up", 316, 127, jwGRN);
   // the load, down
   LINE_P(G1, jwLX, 96, jwLX, 112, jwBLK);
   LINE_P(G1, jwLX + 1, 96, jwLX + 1, 112, jwBLK);
@@ -578,12 +592,15 @@ END;
 jwPlot()
 BEGIN
   LOCAL plK, plS, plV0, plV1, plX0, plX1;
-  LOCAL plY0, plY1, plXz, plNow, plF, plP;
+  LOCAL plY0, plY1, plXz, plNow, plP;
+  LOCAL plHi, plLo;
   TEXTOUT_P(jwBarName(jwSel) + ": its force (kN) for each place of the load", G1, 4, 140, 1, jwGRAY, 312);
   RECT_P(G1, 40, 154, 280, 210, jwGRID, jwWHT);
   // the largest force that the load can put into this bar
-  plS := 0;
-  FOR plK FROM 1 TO 5 DO plS := MAX(plS, ABS(jwI(jwSel, plK))); END;
+  // beta ver02: plHi and plLo, the largest pull and the largest push
+  plHi := 0; plLo := 0;
+  FOR plK FROM 1 TO 5 DO plHi := MAX(plHi, jwI(jwSel, plK)); plLo := MAX(plLo, -jwI(jwSel, plK)); END;
+  plS := MAX(plHi, plLo);
   plS := plS * jwP;
   IF plS < 0.05 THEN
     LINE_P(G1, 40, 182, 280, 182, jwGRAY);
@@ -607,9 +624,9 @@ BEGIN
       LINE_P(G1, plX0, plY0, plX1, plY1, jwBLK);
     END;
     LINE_P(G1, 40, 182, 280, 182, jwGRAY);
-    jwRt("+" + jwKN(plS), 37, 156, jwBLUE);
+    IF plHi * jwP >= 0.05 THEN jwRt("+" + jwKN(plS), 37, 156, jwBLUE); END;
     jwRt("0", 37, 176, jwGRAY);
-    jwRt(jwMn + jwKN(plS), 37, 198, jwRED);
+    IF plLo * jwP >= 0.05 THEN jwRt(jwMn + jwKN(plS), 37, 198, jwRED); END;
     // the load's place now, and the bar's force now
     plNow := jwFc(jwSel);
     LINE_P(G1, jwLX, 155, jwLX, 209, jwGRAY);
@@ -634,7 +651,7 @@ BEGIN
   ELSE
     TEXTOUT_P(jwBarName(jwSel) + ": " + jwState(jwSel), G1, 4, 15, 1, jwCol(jwFc(jwSel)), 314);
   END;
-  TEXTOUT_P("Blue = tension (stretched).  Red = compression (squeezed).", G1, 4, 28, 1, jwGRAY, 314);
+  TEXTOUT_P("Drag the load, or tap a bar.  Blue = stretched, red = squeezed.", G1, 4, 28, 1, jwGRAY, 314);
   jwBridge();
   jwPlot();
   BLIT_P(G0, 0, 0, G1);
@@ -751,73 +768,81 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Four help pages; Esc goes back from any of them.
-jwHelp()
+// Help page hgI; returns the key that ended it.
+jwHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    jwPage("TrussLab help 1/4: What you see", jwBLUE, jwLBLU);
+    jwLn("A truss is a frame of straight bars joined at their ends,", 30, jwBLK);
+    jwLn("and many bridges are trusses.  This bridge is 24 m long,", 43, jwBLK);
+    jwLn("and it stands on a support at each end.", 56, jwBLK);
+    jwLn("A load on the bridge pulls on some bars and pushes on", 74, jwBLK);
+    jwLn("others.  A bar that is pulled is stretched: it is in tension,", 87, jwBLUE);
+    jwLn("and it is drawn blue.  A bar that is pushed is squeezed: it", 100, jwRED);
+    jwLn("is in compression, and it is drawn red.  A thicker bar has a", 113, jwRED);
+    jwLn("bigger force, and a thin gray bar has none.", 126, jwGRAY);
+    jwLn("The forces are in kN (kilonewtons).  A weight of about 100", 144, jwBLK);
+    jwLn("kilograms presses down with 1 kN, so the load of 50 kN at", 157, jwBLK);
+    jwLn("the start is like a truck of about 5 tonnes.", 170, jwBLK);
+    jwLn("The green arrows are the pushes of the two supports.", 188, jwGRN);
+  END;
+  IF hgI == 2 THEN
+    jwPage("TrussLab help 2/4: Three famous trusses", jwBLUE, jwWHT);
+    jwLn("William Howe patented his truss in 1840.  Its diagonals", 30, jwBLK);
+    jwLn("lean up toward the middle.  With a load in the middle they", 43, jwBLK);
+    jwLn("are squeezed and the uprights are stretched, which suited", 56, jwBLK);
+    jwLn("wooden diagonals and iron rods for uprights.", 69, jwBLK);
+    jwLn("In 1844 Caleb Pratt and his son Thomas turned the", 87, jwBLUE);
+    jwLn("diagonals the other way: now the four inner ones are", 100, jwBLUE);
+    jwLn("stretched, and two of the uprights are squeezed.", 113, jwBLUE);
+    jwLn("In 1848 James Warren and Willoughby Monzani patented", 131, jwMAG);
+    jwLn("in England a truss of plain triangles with no uprights.", 144, jwMAG);
+    jwLn("Tap Truss to go from one to the next, put the load in the", 162, jwGRN);
+    jwLn("middle, and compare the colors of the diagonals.", 175, jwGRN);
+  END;
+  IF hgI == 3 THEN
+    jwPage("TrussLab help 3/4: Try it", jwBLUE, jwWHT);
+    jwLn("Drag the load with your finger, on the bridge or on the", 30, jwBLK);
+    jwLn("plot: the bars change color and width as it moves.  The", 43, jwBLK);
+    jwLn("left and right arrow keys move it half a meter.", 56, jwBLK);
+    jwLn("Tap a bar to pick it (green lines mark it), or use the up", 74, jwGRN);
+    jwLn("and down arrow keys.  The plot under the bridge shows the", 87, jwGRN);
+    jwLn("picked bar's force for every place of the load, up when it", 100, jwGRN);
+    jwLn("is stretched and down when it is squeezed (influence line).", 113, jwGRN);
+    jwLn("Roll sends the load across the bridge.  Load + and Load " + jwMn, 131, jwBLK);
+    jwLn("change it by 10 kN, from 10 kN to 100 kN.", 144, jwBLK);
+    jwLn("Pick a diagonal near the middle and roll the load: the bar", 162, jwMAG);
+    jwLn("is stretched for part of the way and squeezed for the", 175, jwMAG);
+    jwLn("rest.  A bridge has to be built for both.", 188, jwMAG);
+  END;
+  IF hgI == 4 THEN
+    jwPage("TrussLab help 4/4: How it is worked out", jwBLUE, jwWHT);
+    jwLn("Every joint stands still, so the forces on it add up to", 30, jwBLK);
+    jwLn("nothing, across and up: two equations for each joint (the", 43, jwBLK);
+    jwLn("method of joints).  The Warren truss has 13 joints, so it", 56, jwBLK);
+    jwLn("has 26 equations, for its 23 bars and 3 support forces.", 69, jwBLK);
+    jwLn("The program solves them by Gaussian elimination, once for", 87, jwMAG);
+    jwLn("a load of 1 at each joint of the deck.  After that, the", 100, jwMAG);
+    jwLn("forces for any load anywhere are a few multiplications, so", 113, jwMAG);
+    jwLn("the picture keeps up with your finger.", 126, jwMAG);
+    jwLn("Each bar is a FILLPOLY_P strip, drawn in G1 and copied to", 144, jwBLUE);
+    jwLn("the screen in one piece.", 157, jwBLUE);
+    jwLn("TS_VALS in Home holds the truss (1 Warren, 2 Pratt, 3", 175, jwGRN);
+    jwLn("Howe), the load and its place, and the largest forces.", 188, jwGRN);
+    jwLn("Written new for the Prime; a teaching aid, not for design.", 203, jwORNG);
+  END;
+  RETURN jwPgEnd(STRING(hgI, 2, 0) + "/4, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+jwHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  jwPage("TrussLab help 1/4: What you see", jwBLUE, jwLBLU);
-  jwLn("A truss is a frame of straight bars joined at their ends,", 30, jwBLK);
-  jwLn("and many bridges are trusses.  This bridge is 24 m long,", 43, jwBLK);
-  jwLn("and it stands on a support at each end.", 56, jwBLK);
-  jwLn("A load on the bridge pulls on some bars and pushes on", 74, jwBLK);
-  jwLn("others.  A bar that is pulled is stretched: it is in tension,", 87, jwBLUE);
-  jwLn("and it is drawn blue.  A bar that is pushed is squeezed: it", 100, jwRED);
-  jwLn("is in compression, and it is drawn red.  A thicker bar has a", 113, jwRED);
-  jwLn("bigger force, and a thin gray bar has none.", 126, jwGRAY);
-  jwLn("The forces are in kN (kilonewtons).  A weight of about 100", 144, jwBLK);
-  jwLn("kilograms presses down with 1 kN, so the load of 50 kN at", 157, jwBLK);
-  jwLn("the start is like a truck of about 5 tonnes.", 170, jwBLK);
-  jwLn("The green arrows are the pushes of the two supports.", 188, jwGRN);
-  hpK := jwPgEnd("1/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  jwPage("TrussLab help 2/4: Three famous trusses", jwBLUE, jwWHT);
-  jwLn("William Howe patented his truss in 1840.  Its diagonals", 30, jwBLK);
-  jwLn("lean up toward the middle.  With a load in the middle they", 43, jwBLK);
-  jwLn("are squeezed and the uprights are stretched, which suited", 56, jwBLK);
-  jwLn("wooden diagonals and iron rods for uprights.", 69, jwBLK);
-  jwLn("In 1844 Caleb Pratt and his son Thomas turned the", 87, jwBLUE);
-  jwLn("diagonals the other way: now they are stretched, and the", 100, jwBLUE);
-  jwLn("uprights are squeezed.", 113, jwBLUE);
-  jwLn("In 1848 James Warren and Willoughby Monzani patented", 131, jwMAG);
-  jwLn("in England a truss of plain triangles with no uprights.", 144, jwMAG);
-  jwLn("Tap Truss to go from one to the next, put the load in the", 162, jwGRN);
-  jwLn("middle, and compare the colors of the diagonals.", 175, jwGRN);
-  hpK := jwPgEnd("2/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  jwPage("TrussLab help 3/4: Try it", jwBLUE, jwWHT);
-  jwLn("Drag the load with your finger, on the bridge or on the", 30, jwBLK);
-  jwLn("plot: the bars change color and width as it moves.  The", 43, jwBLK);
-  jwLn("left and right arrow keys move it half a metre.", 56, jwBLK);
-  jwLn("Tap a bar to pick it (green lines mark it), or use the up", 74, jwGRN);
-  jwLn("and down arrow keys.  The plot under the bridge shows the", 87, jwGRN);
-  jwLn("picked bar's force for every place of the load.  Engineers", 100, jwGRN);
-  jwLn("call this plot the bar's influence line.", 113, jwGRN);
-  jwLn("Roll sends the load across the bridge.  Load + and Load " + jwMn, 131, jwBLK);
-  jwLn("change it by 10 kN, from 10 kN to 100 kN.", 144, jwBLK);
-  jwLn("Pick a diagonal near the middle and roll the load: the bar", 162, jwMAG);
-  jwLn("is stretched for part of the way and squeezed for the", 175, jwMAG);
-  jwLn("rest.  A bridge has to be built for both.", 188, jwMAG);
-  hpK := jwPgEnd("3/4, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 4 ----
-  jwPage("TrussLab help 4/4: How it is worked out", jwBLUE, jwWHT);
-  jwLn("Every joint stands still, so the forces on it add up to", 30, jwBLK);
-  jwLn("nothing, across and up: two equations for each joint (the", 43, jwBLK);
-  jwLn("method of joints).  The Warren truss has 13 joints, so it", 56, jwBLK);
-  jwLn("has 26 equations, for its 23 bars and 3 support forces.", 69, jwBLK);
-  jwLn("The program solves them by Gaussian elimination, once for", 87, jwMAG);
-  jwLn("a load of 1 at each joint of the deck.  After that, the", 100, jwMAG);
-  jwLn("forces for any load anywhere are a few multiplications, so", 113, jwMAG);
-  jwLn("the picture keeps up with your finger.", 126, jwMAG);
-  jwLn("Each bar is a FILLPOLY_P strip, drawn in G1 and copied to", 144, jwBLUE);
-  jwLn("the screen in one piece.", 157, jwBLUE);
-  jwLn("TS_VALS in Home holds the truss (1 Warren, 2 Pratt, 3", 175, jwGRN);
-  jwLn("Howe), the load and its place, and the largest forces.", 188, jwGRN);
-  jwLn("Written new for the Prime; a teaching aid, not for design.", 203, jwORNG);
-  hpK := jwPgEnd("4/4, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 4 DO
+    hpK := jwHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -836,7 +861,7 @@ BEGIN
   IF muI >= 1 AND muI <= 3 THEN jwSetType(muI); END;
   IF muI == 4 THEN jwRoll(); END;
   IF muI == 5 THEN jwForce(); jwBusy(); END;
-  IF muI == 6 THEN jwHelp(); END;
+  IF muI == 6 THEN jwHelp(1); END;
   IF muI == 7 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -873,7 +898,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, jwWHT);
   RECT_P(G1, 4, 4, 315, 235, jwORNG, jwLORG);
   TEXTOUT_P("TrussLab", G1, 14, 10, 3, jwBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, jwGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, jwGRAY, 64);
   TEXTOUT_P("A truss bridge with a load that your finger drags across.", G1, 14, 36, 1, jwBLK, 292);
   TEXTOUT_P("Each bar turns blue when the load stretches it and red", G1, 14, 56, 1, jwBLK, 292);
   TEXTOUT_P("when the load squeezes it, and a bar with a bigger force", G1, 14, 69, 1, jwBLK, 292);
@@ -881,7 +906,9 @@ BEGIN
   TEXTOUT_P("and Howe.", G1, 14, 95, 1, jwBLK, 292);
   TEXTOUT_P("A showcase of the Prime's graphics, for programmers:", G1, 14, 115, 1, jwGRN, 292);
   TEXTOUT_P("Help page 4 tells how the forces are worked out.", G1, 14, 128, 1, jwGRN, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, jwFOOT, 292);
+  TEXTOUT_P("What to do: drag the load to and fro, then tap Truss.", G1, 14, 148, 1, jwMAG, 292);
+  TEXTOUT_P("A teaching aid: not for the design of any structure.", G1, 14, 168, 1, jwRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, jwFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   jwWaitAny();
 END;
@@ -893,16 +920,15 @@ END;
 EXPORT TrussLab()
 BEGIN
   LOCAL mnK, mnGo, mnAct, mnS, mnM, mnM1;
-  LOCAL mnX, mnY;
+  LOCAL mnX, mnY, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   jwInit();
   jwWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
-    jwForce();
-    jwVals();
-    jwDraw();
-    jwNote := "";                      // a note lasts one frame
+    // beta ver02: drawn when something changed; a note lasts one frame
+    IF mnNew == 1 THEN jwForce(); jwVals(); jwDraw(); jwNote := ""; END;
+    mnNew := 1;
     // wait for a key or a finger
     REPEAT mnK := GETKEY; UNTIL mnK == -1;
     jwDrain();
@@ -920,9 +946,10 @@ BEGIN
         jwDrain();
         mnAct := MIN(6, IP(mnX / 53.4) + 1);
       ELSE
-        IF mnY >= 40 THEN jwPress(mnX, mnY); ELSE jwDrain(); END;
+        IF mnY >= 40 THEN jwPress(mnX, mnY); ELSE jwDrain(); mnNew := 0; END;
       END;
     ELSE
+      IF POS({4, 30, 7, 8, 2, 12, 50, 45}, mnK) == 0 THEN mnNew := 0; END;
       IF mnK == 4 THEN mnGo := 0; END;                     // Esc = quit
       IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
       IF mnK == 7 THEN jwSetX(jwLX - 5); END;              // Left = the load half a metre left
@@ -936,7 +963,7 @@ BEGIN
     IF mnAct == 2 THEN jwRoll(); END;
     IF mnAct == 3 THEN jwLoad(10); END;
     IF mnAct == 4 THEN jwLoad(-10); END;
-    IF mnAct == 5 THEN jwHelp(); END;
+    IF mnAct == 5 THEN jwHelp(IFTE(jwType == 1, 1, 2)); END;
     IF mnAct == 6 THEN mnGo := jwMenu(); END;
   END;
   // Hand a summary back as the program's value: Home shows it in the

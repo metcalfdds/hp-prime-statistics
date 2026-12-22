@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// DESIGNCHOOSER - beta ver02
+// DESIGNCHOOSER - beta ver03
 // A guide for a research methods course: from a research question to
 //   a research design.  The student taps the answer to each question,
 //   and the program leads to one of nine designs, with a diagram and
@@ -38,7 +38,7 @@
 //     2  Can you decide who gets the treatment?
 //     3  Can chance decide who gets the treatment?
 //     4  Where is the information that you need?
-//     5  Is there a long record of counts, before and after?
+//     5  What is there from before the change and after it?
 //     6  Can you measure the same people more than once?
 //   Designs (the number of the page is 10 more):
 //     1 a true experiment          2 a quasi-experiment
@@ -53,7 +53,8 @@
 //     3: by chance -> design 1;  the groups exist -> design 2
 //     4: in records -> design 7;  ask people -> design 6;
 //        watch -> design 8
-//     5: a long record -> design 3;  no long record -> 6
+//     5: a long record -> design 3;  a similar group -> design 2;
+//        neither -> 6
 //     6: the same people -> design 4;  measured once -> design 5
 //
 // THE SOURCES (help pages 2 and 3)
@@ -78,6 +79,13 @@
 // beta ver01 (5 Dec 2026): first version, the fifth new program of
 //   the plan for the research methods part.  Roger, 5 Dec 2026, 20:13:
 //   "go ahead and work on the rest of the programs".
+// beta ver03 (22 Dec 2026): Round 120: THE FOUR-POINT STANDARD.  A new law in one city, with a similar city beside it that has no such
+//   law, is a common quasi-experiment, and the answer "not mine to give" never led there.  Question 5 now asks what there
+//   is from before and after the change, and has the answer "a similar group that it did not happen to".  The page of
+//   the interrupted time series says that it is one kind of quasi-experiment, as Campbell and Stanley have it.
+//   Places that enter a program at their worst "tend to" get better anyway: many do not.  On the first question the
+//   keys Back and Start did nothing, and they are empty there now.  Help opens at page 2 (R, O and X) from a design's page,
+//   the opening page says what to do, and a key or a tap without a job draws nothing.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON
 //   THE SCREEN.  Roger, 12 and 13 Dec 2026, of the book and then of the
 //   programs: "I don't like the use of the word "share" instead of
@@ -350,7 +358,7 @@ BEGIN
     IF qsN == 2 THEN RETURN {"Can you, the researcher, decide who", "gets the treatment?"}; END;
     IF qsN == 3 THEN RETURN {"Can a random draw decide who gets the", "treatment: a coin flip, a random number?"}; END;
     IF qsN == 4 THEN RETURN {"Where is the information that you", "need?"}; END;
-    IF qsN == 5 THEN RETURN {"Is there a long record of counts, from", "before the change and after it?"}; END;
+    IF qsN == 5 THEN RETURN {"What do you have from before the", "change and from after it?"}; END;
   END;
   RETURN {"Can you measure the same people more", "than once, over time?"};
 END;
@@ -380,8 +388,9 @@ BEGIN
               {"In what people do.  I have to watch it happen.", "", 18, "watch"}};
     END;
     IF anN == 5 THEN
-      RETURN {{"Yes.  Counts for many months or years, on both sides.", "", 13, "a long record"},
-              {"No.  There is no such record.", "", 6, "no long record"}};
+      RETURN {{"A long record: counts for many months or years.", "Burglaries in every month before and after a new law.", 13, "a long record"},
+              {"A few counts, and a similar group that it did not happen to.", "The city next door, which has no such law.", 12, "a similar group"},
+              {"Neither of these.", "", 6, "neither"}};
     END;
   END;
   RETURN {{"Yes.  I can go back to the same people.", "", 14, "the same people"},
@@ -478,7 +487,8 @@ BEGIN
     END;
   END;
   BLIT_P(G0, 0, 0, G1);
-  DRAWMENU({"Back", "Start", "", "List", "Help", "Menu"});
+  // beta ver03: on the first page there is no way back
+  IF SIZE(vqSt) == 1 THEN DRAWMENU({"", "", "", "List", "Help", "Menu"}); ELSE DRAWMENU({"Back", "Start", "", "List", "Help", "Menu"}); END;
 END;
 
 
@@ -651,7 +661,7 @@ BEGIN
   END;
   IF ddD == 3 THEN
     vqDl("One place, measured many times before a change (X) and", 1, vqBLK);
-    vqDl("many times after it.", 2, vqBLK);
+    vqDl("many times after it.  It is one kind of quasi-experiment.", 2, vqBLK);
     vqDl("Strong point: the measurements before the change show the", 3, vqGRN);
     vqDl("trend that was already under way, so that trend is not", 4, vqGRN);
     vqDl("mistaken for an effect.", 5, vqGRN);
@@ -711,8 +721,8 @@ BEGIN
     vqDl("what it costs?", 3, vqBLK);
     vqDl("To show that the program caused a change, an evaluation", 4, vqGRN);
     vqDl("needs one of the designs for a cause.  Tap Cause.", 5, vqGRN);
-    vqDl("Caution: places that enter a program at their worst get", 6, vqMAG);
-    vqDl("better anyway.  RTMLab shows why.", 7, vqMAG);
+    vqDl("Caution: places that enter a program at their worst tend", 6, vqMAG);
+    vqDl("to get better anyway.  RTMLab shows why.", 7, vqMAG);
     vqDl("Try: RTMLab, SeriesLab, RiskLab.", 8, vqBLUE);
   END;
   BLIT_P(G0, 0, 0, G1);
@@ -747,56 +757,65 @@ END;
 // HELP
 // ------------------------------------------------------------
 
-// Three help pages; Esc goes back from any of them.
-vqHelp()
+// Help page hgI; returns the key that ended it.
+vqHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    vqPage("DesignChooser help 1/3: How to use it", vqBLUE, vqLBLU);
+    vqLn("A research design is the plan of a study: who is measured,", 30, vqBLK);
+    vqLn("when, and how each person comes to be in a group.", 43, vqBLK);
+    vqLn("DesignChooser asks up to four questions about your study", 61, vqBLK);
+    vqLn("and leads to one of nine designs.  Tap the answer that fits.", 74, vqBLK);
+    vqLn("Back, or the Esc key, goes one page back.  On the first", 92, vqGRN);
+    vqLn("page the Esc key ends the program.  Start goes to the first", 105, vqGRN);
+    vqLn("question.  List shows all nine designs: tap one to read it.", 118, vqGRN);
+    vqLn("Each design's page has a diagram, a strong point, a weak", 136, vqBLUE);
+    vqLn("point, and other programs of this collection to try.", 149, vqBLUE);
+    vqLn("The questions are a guide and not a rule.  Many real", 167, vqMAG);
+    vqLn("studies use two designs together: an evaluation may use an", 180, vqMAG);
+    vqLn("experiment and a survey.", 193, vqMAG);
+  END;
+  IF hgI == 2 THEN
+    vqPage("DesignChooser help 2/3: The letters R, O and X", vqBLUE, vqWHT);
+    vqSym(14, 30, 2);
+    TEXTOUT_P("is an observation: one measurement of a group.", G1, 42, 32, 1, vqBLK, 266);
+    vqSym(14, 50, 3);
+    TEXTOUT_P("is the treatment: the thing whose effect the study", G1, 42, 52, 1, vqBLK, 266);
+    TEXTOUT_P("is about, such as a program or a new law.", G1, 42, 65, 1, vqBLK, 266);
+    vqSym(14, 83, 1);
+    TEXTOUT_P("means that a random draw put each person into a group.", G1, 42, 85, 1, vqBLK, 266);
+    vqLn("Time runs from left to right, and each row is one group of", 105, vqGRN);
+    vqLn("people.  A dashed line between two rows means that a random", 118, vqGRN);
+    vqLn("draw did not form the two groups.", 131, vqGRN);
+    vqLn("The letters are those of Donald Campbell and Julian", 149, vqMAG);
+    vqLn("Stanley (1963), and books on research methods still use", 162, vqMAG);
+    vqLn("them.", 175, vqMAG);
+  END;
+  IF hgI == 3 THEN
+    vqPage("DesignChooser help 3/3: Home, and sources", vqBLUE, vqWHT);
+    vqLn("When the program ends, the list DC_VALS in Home holds the", 30, vqGRN);
+    vqLn("pages of the last path: 1 to 6 is a question, 11 to 19 is", 43, vqGRN);
+    vqLn("a design, and 20 is the list of the nine designs.", 56, vqGRN);
+    vqLn("Campbell, D. T., & Stanley, J. C. (1963). Experimental and", 74, vqGRAY);
+    vqLn("quasi-experimental designs for research. Rand McNally.", 87, vqGRAY);
+    vqLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 105, vqGRAY);
+    vqLn("research in criminology and criminal justice (8th ed.). SAGE.", 118, vqGRAY);
+    vqLn("The questions and the words on each design's page are this", 136, vqBLK);
+    vqLn("program's own.", 149, vqBLK);
+    vqLn("A teaching aid; not validated for forensic or legal use.", 167, vqORNG);
+  END;
+  RETURN vqPgEnd(STRING(hgI, 2, 0) + "/3, right or tap = next page, left = the one before, Esc = back");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+vqHelp(hpP)
 BEGIN
   LOCAL hpK;
-  // ---- 1 ----
-  vqPage("DesignChooser help 1/3: How to use it", vqBLUE, vqLBLU);
-  vqLn("A research design is the plan of a study: who is measured,", 30, vqBLK);
-  vqLn("when, and how each person comes to be in a group.", 43, vqBLK);
-  vqLn("DesignChooser asks up to four questions about your study", 61, vqBLK);
-  vqLn("and leads to one of nine designs.  Tap the answer that fits.", 74, vqBLK);
-  vqLn("Back, or the Esc key, goes one page back.  On the first", 92, vqGRN);
-  vqLn("page the Esc key ends the program.  Start goes to the first", 105, vqGRN);
-  vqLn("question.  List shows all nine designs: tap one to read it.", 118, vqGRN);
-  vqLn("Each design's page has a diagram, a strong point, a weak", 136, vqBLUE);
-  vqLn("point, and other programs of this collection to try.", 149, vqBLUE);
-  vqLn("The questions are a guide and not a rule.  Many real", 167, vqMAG);
-  vqLn("studies use two designs together: an evaluation may use an", 180, vqMAG);
-  vqLn("experiment and a survey.", 193, vqMAG);
-  hpK := vqPgEnd("1/3, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 2 ----
-  vqPage("DesignChooser help 2/3: The letters R, O and X", vqBLUE, vqWHT);
-  vqSym(14, 30, 2);
-  TEXTOUT_P("is an observation: one measurement of a group.", G1, 42, 32, 1, vqBLK, 266);
-  vqSym(14, 50, 3);
-  TEXTOUT_P("is the treatment: the thing whose effect the study", G1, 42, 52, 1, vqBLK, 266);
-  TEXTOUT_P("is about, such as a program or a new law.", G1, 42, 65, 1, vqBLK, 266);
-  vqSym(14, 83, 1);
-  TEXTOUT_P("means that a random draw put each person into a group.", G1, 42, 85, 1, vqBLK, 266);
-  vqLn("Time runs from left to right, and each row is one group of", 105, vqGRN);
-  vqLn("people.  A dashed line between two rows means that a random", 118, vqGRN);
-  vqLn("draw did not form the two groups.", 131, vqGRN);
-  vqLn("The letters are those of Donald Campbell and Julian", 149, vqMAG);
-  vqLn("Stanley (1963), and books on research methods still use", 162, vqMAG);
-  vqLn("them.", 175, vqMAG);
-  hpK := vqPgEnd("2/3, tap or key = next page, Esc = back");
-  IF hpK == 4 THEN RETURN 0; END;
-  // ---- 3 ----
-  vqPage("DesignChooser help 3/3: Home, and sources", vqBLUE, vqWHT);
-  vqLn("When the program ends, the list DC_VALS in Home holds the", 30, vqGRN);
-  vqLn("pages of the last path: 1 to 6 is a question, 11 to 19 is", 43, vqGRN);
-  vqLn("a design, and 20 is the list of the nine designs.", 56, vqGRN);
-  vqLn("Campbell, D. T., & Stanley, J. C. (1963). Experimental and", 74, vqGRAY);
-  vqLn("quasi-experimental designs for research. Rand McNally.", 87, vqGRAY);
-  vqLn("Bachman, R. D., & Schutt, R. K. (2024). The practice of", 105, vqGRAY);
-  vqLn("research in criminology and criminal justice (8th ed.). SAGE.", 118, vqGRAY);
-  vqLn("The questions and the words on each design's page are this", 136, vqBLK);
-  vqLn("program's own.", 149, vqBLK);
-  vqLn("A teaching aid; not validated for forensic or legal use.", 167, vqORNG);
-  hpK := vqPgEnd("3/3, tap or key = back");
+  WHILE hpP >= 1 AND hpP <= 3 DO
+    hpK := vqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
   RETURN 0;
 END;
 
@@ -813,7 +832,7 @@ BEGIN
   vqAfter();
   IF muI == 1 THEN vqFirst(); END;
   IF muI == 2 THEN vqGo(20, 0); END;
-  IF muI == 3 THEN vqHelp(); END;
+  IF muI == 3 THEN vqHelp(1); END;
   IF muI == 4 THEN RETURN 0; END;
   RETURN 1;
 END;
@@ -838,7 +857,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, vqWHT);
   RECT_P(G1, 4, 4, 315, 235, vqORNG, vqLORG);
   TEXTOUT_P("DesignChooser", G1, 14, 10, 3, vqBLUE, 230);
-  TEXTOUT_P("beta ver02", G1, 244, 14, 1, vqGRAY, 64);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, vqGRAY, 64);
   TEXTOUT_P("From a research question to a research design.", G1, 14, 36, 1, vqBLK, 292);
   TEXTOUT_P("You have a question about crime, or the courts, or the", G1, 14, 56, 1, vqBLK, 292);
   TEXTOUT_P("police.  What kind of study can answer it?", G1, 14, 69, 1, vqBLK, 292);
@@ -847,7 +866,9 @@ BEGIN
   TEXTOUT_P("records, and six more.", G1, 14, 115, 1, vqBLK, 292);
   TEXTOUT_P("Each design has a diagram, a strong point and a weak", G1, 14, 135, 1, vqGRN, 292);
   TEXTOUT_P("point.", G1, 14, 148, 1, vqGRN, 292);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, vqFOOT, 292);
+  TEXTOUT_P("What to do: think of one study, and tap the answers for it.", G1, 14, 166, 1, vqMAG, 292);
+  TEXTOUT_P("A teaching aid: a guide, and no rule for a real study.", G1, 14, 183, 1, vqRED, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 205, 2, vqFOOT, 292);
   BLIT_P(G0, 0, 0, G1);
   vqWaitAny();
 END;
@@ -859,17 +880,20 @@ END;
 EXPORT DesignChooser()
 BEGIN
   LOCAL mnK, mnGo, mnAct, mnCur, mnI, mnA;
-  LOCAL mnB, mnS;
+  LOCAL mnB, mnS, mnNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
   vqInit();
   vqWelcome();
-  mnGo := 1;
+  mnGo := 1; mnNew := 1;
   WHILE mnGo == 1 DO
     mnCur := vqSt(SIZE(vqSt));
     DC_VALS := vqSt;
-    IF mnCur <= 6 THEN vqDrawQ(mnCur); END;
-    IF mnCur >= 11 AND mnCur <= 19 THEN vqDrawD(mnCur - 10); END;
-    IF mnCur == 20 THEN vqDrawL(); END;
+    // beta ver03: a key or a tap without a job draws nothing
+    IF mnNew == 1 THEN
+      IF mnCur <= 6 THEN vqDrawQ(mnCur); END;
+      IF mnCur >= 11 AND mnCur <= 19 THEN vqDrawD(mnCur - 10); END;
+      IF mnCur == 20 THEN vqDrawL(); END;
+    END;
     // a key, or a tap whose place is left in vqTX and vqTY
     mnK := vqWaitAny();
     // mnAct: 1 to 6 the soft keys
@@ -905,8 +929,9 @@ BEGIN
     IF mnAct == 2 THEN vqFirst(); END;
     IF mnAct == 3 AND mnCur == 19 THEN vqGo(2, 0); END;
     IF mnAct == 4 AND mnCur <> 20 THEN vqGo(20, 0); END;
-    IF mnAct == 5 THEN vqHelp(); END;
+    IF mnAct == 5 THEN vqHelp(IFTE(mnCur >= 11 AND mnCur <= 15, 2, 1)); END;
     IF mnAct == 6 THEN mnGo := vqMenu(); END;
+    mnNew := IFTE(mnAct >= 5 OR vqSt(SIZE(vqSt)) <> mnCur, 1, 0);
   END;
   // Hand a summary back as the program's value: Home shows it in the
   // history and no Terminal screen opens.  Run from the Program Catalog,
