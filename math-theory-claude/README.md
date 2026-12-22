@@ -126,7 +126,7 @@ The other seven labs followed the same day: EuclidLab_Claude 1.02, PvsNPLab_Clau
 1.01, CollatzLab_Claude 1.01, FirstDigitLab_Claude 1.03, RiemannLab_Claude 1.01,
 PiDigitsLab_Claude 1.02 and LogicLab_Claude 1.03. Each has an opening page, a Help
 page for every working screen, forms that say which numbers they take, and one or
-more statements on its screens put right (`verify/round108/README.md` lists them all
+more statements on its screens put right (`verify/round109/README.md` lists them all
 with their causes). All twelve labs now pass the four-point standard in simulation.
 They are **not yet Checked on the Virtual Calculator in these versions**, so
 `MathLabs_hpprgm.zip` and the Prime Loader still hold the earlier ones.

@@ -1,4 +1,4 @@
-"""fixkit.py -- what the seven fix scripts of round 108 share: exact, counted replacements on the files at e6c783d, the wait routine, the opening page and the help pages.
+"""fixkit.py -- what the seven fix scripts of round 109 share: exact, counted replacements on the files at e6c783d, the wait routine, the opening page and the help pages.
 Each fix_NAME.py writes math-theory-claude/NAME_Claude.txt; its META is what the notes and the results table say."""
 import os, subprocess, sys
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))

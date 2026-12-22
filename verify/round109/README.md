@@ -1,4 +1,4 @@
-# Round 108 (22 December 2026): the seven other Math Labs, held to the four-point standard
+# Round 109 (22 December 2026): the seven other Math Labs, held to the four-point standard
 
 After the five Labs of rounds 104 and 107, the seven that scored lowest came next: EuclidLab, PvsNPLab, CollatzLab, FirstDigitLab, RiemannLab, PiDigitsLab and LogicLab. Each was read and scored (6 to 9 of 20), mended, and given the tests of the standard (`../standard/README.md`): unusual entries in every form, every number on the screen worked out again without the program, each limit and choice named on a help page.
 
@@ -69,7 +69,7 @@ The web pages were not changed in this round.
 
 ## The files
 
-- `fix_NAME.py`: the changes to one Lab, as exact, counted replacements on its file at `e6c783d`; `fixkit.py` holds what they share. `python3 verify/round108/fix_LogicLab.py` writes `math-theory-claude/LogicLab_Claude.txt` again.
+- `fix_NAME.py`: the changes to one Lab, as exact, counted replacements on its file at `e6c783d`; `fixkit.py` holds what they share. `python3 verify/round109/fix_LogicLab.py` writes `math-theory-claude/LogicLab_Claude.txt` again.
 - `calculator_check.md`: the steps for the Virtual Calculator.
 - `run_all_output.txt`: the output of `python3 verify/standard/run_all.py` for every program tested so far: 64 tests, 5072 checks passed, 0 failed.
 - In `../round105/test/ppl.py` and `ppl2.py` (the runner) a text field of a form now takes text; it refused everything but numbers.
