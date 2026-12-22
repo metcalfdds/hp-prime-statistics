@@ -38,6 +38,13 @@
 //   the emulator.  The MicroPython part still needs the G1 and G2,
 //   with the Terminal open (Lessons Learned section 9).
 //
+// beta ver03 (22 Dec 2026): Round 113: THE FOUR-POINT STANDARD.  A sentence at the top of the board says what the
+//   pile means: "Right bounces per ball: 3.86 on average; theory says 4.00."  The opening page says what to do
+//   first.  Help has six pages, explains every letter, and opens at the page of the screen that asks for it; a
+//   bar's numbers and the Poisson page have soft keys with Help on them.  An arrow key at the end of its range
+//   says so and keeps the balls.  A wrong number in a form is refused with the limits, and the form comes back.
+//   A p that is no simple ratio is no longer said to have no limit.  The 0 key pours (47; until now the 1 key
+//   did).  A count inside a bar stands clear of the overlays.  MicroPython rounds what it reads from PPL.
 // beta ver02 (13 Dec 2026): Round 81: "PROBABILITY" AND "PROPORTION" ON THE SCREEN.  Roger, 12 and 13 Dec
 //   2026, of the book and then of the programs: "I don't like the use of the word "share" instead of
 //   "proportion"", "I don't like the reference to "chances" instead of probability", "change the wording in the
@@ -411,6 +418,9 @@ LOCAL gbRX, gbRY, gbRH, gbRN, gbTrC;
 //  gbRH newest slot, gbRN how many, gbTrC colours dark to pale
 
 // beta 3: the exact answers from the CAS, and their caches
+LOCAL gbLbY, gbLbW;
+//  beta ver03: where the count inside each bar stands (its y, -1 = none, and
+//  half its width), so that a dotted line leaves it out
 LOCAL gbCasOK, gbInf, gbXKey, gbXTxt;
 //  gbCasOK 1 = the last CAS answer was usable, 0 = it fell back
 //  gbInf   the CAS's word for infinity, "inf".  CASProbe beta 1b
@@ -487,6 +497,28 @@ END;
 
 // A count in at most four characters, for the small labels on the
 // bars and beside the pegs: 987, 1.2k, 27k, 104k, 1.0M.
+// p with the decimals it needs, four at most: 0.5, 0.37, 0.3333.
+gbPT()
+BEGIN
+  LOCAL ptD;
+  ptD := 1;
+  WHILE ptD < 4 AND ABS(gbP * 10^ptD - ROUND(gbP * 10^ptD, 0)) > 0.000001 DO ptD := ptD + 1; END;
+  RETURN gbF(gbP, ptD);
+END;
+
+// "1 ball", "1,000 balls"
+gbBalls(baN)
+BEGIN
+  IF baN == 1 THEN RETURN "1 ball"; END;
+  RETURN gbCm(STRING(baN, 2, 0)) + " balls";
+END;
+
+// One line of a page of text on G1.
+gbLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
 gbKfmt(kfV)
 BEGIN
   IF kfV < 1000 THEN RETURN STRING(kfV, 2, 0); END;
@@ -561,6 +593,14 @@ BEGIN
   gbDrain();
   REPEAT waK2 := GETKEY; UNTIL waK2 == -1;
   RETURN waK;
+END;
+
+// beta ver03: after a form, a menu or a message, let go of the finger and
+// of every key, so that nothing left over acts on the board.
+gbQuiet()
+BEGIN
+  gbDrain();
+  REPEAT UNTIL GETKEY == -1;
 END;
 
 // The soft keys.  DRAWMENU paints the SCREEN, not G1, so it is
@@ -862,6 +902,8 @@ BEGIN
   gbSum := 0;
   gbSq := 0;
   gbCnt := MAKELIST(0, K, 1, gbR + 1, 1);
+  gbLbY := MAKELIST(-1, K, 1, gbR + 1, 1);
+  gbLbW := MAKELIST(0, K, 1, gbR + 1, 1);
   // pass counts per peg: row r, peg j+1 (MAKEMAT then M(r,c) := v
   // on an EXPORTed matrix is device-verified, ChiTable)
   GB_PEG := MAKEMAT(0, gbR, gbR);
@@ -1023,11 +1065,37 @@ END;
 
 // The left readouts: n, x-bar and s.  rlClr = 1 wipes the old ones
 // first (nothing else is drawn in that corner).
+// beta ver03: the sentence at the top of the board: what the pile means so
+// far, or, with the normal curve on, how far to trust that curve.
+gbSay(syClr)
+BEGIN
+  LOCAL syS, syN;
+  syN := gbN;
+  IF gbPrev == 1 THEN syN := 0; END;
+  IF syClr == 1 THEN RECT_P(G3, 0, 0, 319, 11, gbWHT, gbWHT); END;
+  IF syN == 0 THEN
+    syS := "A ball's bin is the number of times it bounces right.";
+  ELSE
+    syS := "Right bounces per ball: " + gbF(gbSum / gbN, 2) + " on average; theory says " + gbF(gbMu, 2) + ".";
+  END;
+  IF gbOvl >= 2 AND gbPoor == 1 THEN
+    syS := "The usual rule calls the normal curve rough here: ";
+    IF gbMu < 5 THEN
+      syS := syS + "Rp = " + gbF(gbMu, 2) + " < 5.";
+    ELSE
+      syS := syS + "R(1-p) = " + gbF(gbR * (1 - gbP), 2) + " < 5.";
+    END;
+    IF syN > 0 THEN syS := "Average " + gbF(gbSum / gbN, 2) + ", theory " + gbF(gbMu, 2) + ". The normal curve may be a rough fit."; END;
+  END;
+  TEXTOUT_P(syS, G3, 4, 1, 1, #000000h, 314);
+END;
+
 gbReadL(rlClr)
 BEGIN
   LOCAL rlN;
   rlN := gbN;
   IF gbPrev == 1 THEN rlN := 0; END;
+  gbSay(rlClr);
   IF rlClr == 1 THEN RECT_P(G3, 0, 18, 103, 58, gbWHT, gbWHT); END;
   TEXTOUT_P("n = " + gbCm(STRING(rlN, 2, 0)), G3, 4, 20, 1, gbBLUE);
   IF rlN > 0 THEN
@@ -1043,8 +1111,14 @@ END;
 // A dotted vertical line (LINE_P has no dash style).
 gbDotV(dvX, dvY1, dvY2, dvCol)
 BEGIN
-  LOCAL dvY;
-  FOR dvY FROM dvY1 TO dvY2 STEP 3 DO PIXON_P(G3, dvX, dvY, dvCol); END;
+  LOCAL dvY, dvB, dvT;
+  // beta ver03: not through the count that stands inside this bar
+  dvB := MAX(0, MIN(gbR, IP((dvX - gbX0) / gbBw)));
+  dvT := gbLbY(dvB + 1);
+  IF ABS(dvX - gbPx(dvB)) > gbLbW(dvB + 1) THEN dvT := -1; END;
+  FOR dvY FROM dvY1 TO dvY2 STEP 3 DO
+    IF dvT < 0 OR dvY < dvT OR dvY > dvT + 11 THEN PIXON_P(G3, dvX, dvY, dvCol); END;
+  END;
 END;
 
 // beta 3b: the highest pixel (smallest y) that the OVERLAYS reach under
@@ -1054,6 +1128,26 @@ END;
 // the label is at the label's left or right edge), and, with the normal
 // shown, the green curve in every pixel column of the label.  Returns
 // gbHB when no overlay is shown.  gbEy and gbNy are the scene's caches.
+// beta ver03: gbLblLow gives the lowest pixel (largest y) in the same way, for
+// a count that has to stand inside its bar.
+gbLblLow(llK, llW)
+BEGIN
+  LOCAL llY, llPX, llI;
+  llY := 0;
+  IF gbOvl >= 1 THEN
+    llY := gbEy(llK + 1) + 2;
+    IF llK > 0 THEN llY := MAX(llY, gbEy(llK + 1) + (gbEy(llK) - gbEy(llK + 1)) * MIN(1, llW / gbBw)); END;
+    IF llK < gbR THEN llY := MAX(llY, gbEy(llK + 1) + (gbEy(llK + 2) - gbEy(llK + 1)) * MIN(1, llW / gbBw)); END;
+  END;
+  IF gbOvl >= 2 THEN
+    FOR llPX FROM gbPx(llK) - llW TO gbPx(llK) + llW DO
+      llI := llPX - gbX0 + 1;
+      IF llI >= 1 AND llI <= (gbR + 1) * gbBw + 1 THEN llY := MAX(llY, gbNy(llI)); END;
+    END;
+  END;
+  RETURN CEILING(llY);
+END;
+
 gbLblTop(ltK, ltW)
 BEGIN
   LOCAL ltY, ltC, ltPX, ltI, ltN;
@@ -1087,7 +1181,8 @@ END;
 gbBar(bkK)
 BEGIN
   LOCAL bkX, bkTop, bkS, bkC, bkF, bkD;
-  LOCAL bkY;
+  LOCAL bkY, bkL;
+  gbLbY(bkK + 1) := -1;
   bkX := gbX0 + bkK * gbBw;
   IF gbCnt(bkK + 1) > 0 AND gbPrev == 0 THEN
     bkTop := gbHB - IP(gbCnt(bkK + 1) / gbYmx * (gbHB - gbHT) + 0.5);
@@ -1114,7 +1209,14 @@ BEGIN
       ELSE
         IF gbHB - bkTop >= 13 THEN
           IF gbSdc == 1 THEN bkC := gbWHT; ELSE bkC := gbBLUE; END;
-          TEXTOUT_P(gbCm(bkS), G3, bkX + IP(gbBw / 2) - 3 * DIM(bkS), bkTop + 2, 1, bkC);
+          // beta ver03: under the overlays where the bar has the room, and
+          // the dotted lines leave the place out (gbDotV)
+          bkY := bkTop + 2;
+          bkL := gbLblLow(bkK, 3 * DIM(bkS) + 1);
+          IF bkL >= bkY AND bkL + 1 <= gbHB - 12 THEN bkY := bkL + 1; END;
+          gbLbY(bkK + 1) := bkY;
+          gbLbW(bkK + 1) := 3 * DIM(bkS) + 1;
+          TEXTOUT_P(gbCm(bkS), G3, bkX + IP(gbBw / 2) - 3 * DIM(bkS), bkY, 1, bkC);
         END;
       END;
     END;
@@ -1184,18 +1286,6 @@ BEGIN
   // the normal curve is grey when the approximation is poor
   gbNCol := gbGRN; gbNFil := gbLGRN;
   IF gbPoor == 1 THEN gbNCol := gbGRY2; gbNFil := gbLGRY; END;
-
-  // ---- the title, or the warning that the normal is a poor fit ----
-  IF gbOvl >= 2 AND gbPoor == 1 THEN
-    IF gbMu < 5 THEN
-      scStr := "Rp = " + gbCm(gbF(gbMu, 2));
-    ELSE
-      scStr := "R(1-p) = " + gbCm(gbF(gbR * (1 - gbP), 2));
-    END;
-    TEXTOUT_P("normal approximation poor (" + scStr + " < 5)", G3, 4, 1, 1, gbGRAY);
-  ELSE
-    TEXTOUT_P("Galton Board", G3, 6, 1, 2, gbBLUE);
-  END;
 
   // ---- the pegs: row r has r pegs, centred on the board ----
   FOR scR FROM 1 TO gbR DO
@@ -1298,7 +1388,7 @@ BEGIN
 
   // ---- readouts: observed (left) and theory (right) ----
   gbReadL(0);
-  TEXTOUT_P("R = " + gbCm(STRING(gbR, 2, 0)) + ", p = " + gbCm(gbF(gbP, 2)), G3, 212, 20, 1, #000000h);
+  TEXTOUT_P("R = " + gbCm(STRING(gbR, 2, 0)) + ", p = " + gbCm(gbPT()), G3, 212, 20, 1, #000000h);
   TEXTOUT_P("Rp = " + gbCm(gbF(gbMu, 2)), G3, 212, 33, 1, gbMAG);
   TEXTOUT_P(CHAR(8730) + "Rp(1-p) = " + gbCm(gbF(gbSg, 2)), G3, 212, 46, 1, gbMAG);
   CASE
@@ -1621,7 +1711,7 @@ BEGIN
         IF SIZE(poM1) == 0 THEN poOn := 0; END;         // the finger lifted
       END;
       IF poMode == 2 THEN
-        IF poK == 42 THEN poOn := 0; END;               // 0 again
+        IF poK == 47 THEN poOn := 0; END;               // 0 again
         poM := MOUSE; poM1 := poM(1);
         IF SIZE(poM1) > 0 THEN poOn := 0; END;          // a tap anywhere
       END;
@@ -1631,7 +1721,7 @@ BEGIN
   END;
   gbDrain();
   REPEAT poK := GETKEY; UNTIL poK == -1;
-  gbMsg := "poured " + gbCm(STRING(poNew, 2, 0)) + " balls: n = " + gbCm(STRING(gbN, 2, 0));
+  gbMsg := "poured " + gbBalls(poNew) + ": n = " + gbCm(STRING(gbN, 2, 0));
   gbMsgC := gbFOOT;
   IF poFul == 1 OR gbRoom() < 1 THEN gbFull(); END;   // beta 3f
   RETURN poNew;
@@ -1647,7 +1737,7 @@ BEGIN
   IF dfN < 1 THEN gbFull(); RETURN 0; END;
   // say what is happening; 1000 balls take a few seconds on a G1
   RECT_P(G0, 60, 100, 260, 140, gbORNG, gbLORN);
-  TEXTOUT_P("Dropping " + gbCm(STRING(dfN, 2, 0)) + " balls ...", G0, 76, 112, 2, gbORNG);
+  TEXTOUT_P("Dropping " + gbBalls(dfN) + " ...", G0, 76, 112, 2, gbORNG);
   FOR dfI FROM 1 TO dfN DO
     dfK := 0;
     FOR dfR FROM 1 TO gbR DO
@@ -1680,9 +1770,9 @@ from hpprime import eval as ppl
 from urandom import random, getrandbits
 
 def main():
-    R = int(float(ppl("GB_R")))
+    R = int(float(ppl("GB_R")) + 0.5)
     p = float(ppl("GB_P"))
-    n = int(float(ppl("GB_PYN")))
+    n = int(float(ppl("GB_PYN")) + 0.5)
     size = 1 << R
     # hist[m] = how many balls made the choices m: R binary digits,
     # row 1 the highest, 1 = right.  A ball's whole path is one number.
@@ -1740,7 +1830,7 @@ BEGIN
   IF bgN < 1 THEN gbFull(); RETURN 0; END;
   bgL := gbR * (gbR + 1) / 2;                  // pegs on the board
   RECT_P(G0, 16, 90, 303, 150, gbORNG, gbLORN);
-  TEXTOUT_P("Dropping " + gbCm(STRING(bgN, 2, 0)) + " balls in MicroPython", G0, 26, 98, 2, gbORNG);
+  TEXTOUT_P("Dropping " + gbBalls(bgN) + " in MicroPython", G0, 26, 98, 2, gbORNG);
   TEXTOUT_P("(if Python fails: PPL, 5,000 balls)", G0, 26, 120, 1, gbGRAY);
   TEXTOUT_P("Please wait ...", G0, 26, 133, 1, gbGRAY);
   // 1. the inputs Python reads, and the output cleared to -1
@@ -1794,7 +1884,7 @@ BEGIN
     gbEng := "engine: PPL (5,000 cap)";
     gbMsgC := gbORNG;
   END;
-  gbMsg := gbEng + ", " + gbCm(STRING(bgM, 2, 0)) + " balls in " + gbCm(STRING(bgT, 2, 0)) + " ms";
+  gbMsg := gbEng + ", " + gbBalls(bgM) + " in " + gbCm(STRING(bgT, 2, 0)) + " ms";
   // beta 3f: the drop that fills the board keeps its line (the engine
   // and the time are the point of it) and says so; both overlays on, as
   // gbFull does
@@ -1813,18 +1903,23 @@ gbSetRows()
 BEGIN
   LOCAL srR;
   srR := gbR;
-  IF INPUT({{srR,[0]}}, "Rows of pegs", {"R:"},
-    {"3 to 12 rows; the bins are 0 .. R right bounces"}) == 1 THEN
-    srR := IP(srR);
-    IF srR < 3 OR srR > 12 THEN
-      MSGBOX("R must be a whole number from 3 to 12.");
-      RETURN 0;
+  // beta ver03: a wrong number is refused with the limits, and the form
+  // comes back with it; the same R again keeps the balls
+  WHILE INPUT({{srR,[0]}}, "Rows of pegs", {"R:"},
+    {"3 to 12 rows; the bins are 0 .. R right bounces"}) == 1 DO
+    gbQuiet();
+    IF srR >= 3 AND srR <= 12 AND IP(srR) == srR THEN
+      IF srR <> gbR THEN
+        gbR := srR;
+        gbLayout();
+        gbClear();
+      END;
+      RETURN 1;
     END;
-    gbR := srR;
-    gbLayout();
-    gbClear();
-    RETURN 1;
+    MSGBOX("R must be a whole number from 3 to 12.");
+    gbQuiet();
   END;
+  gbQuiet();
   RETURN 0;
 END;
 
@@ -1834,16 +1929,20 @@ gbSetP()
 BEGIN
   LOCAL spP;
   spP := gbP;
-  IF INPUT({{spP,[0]}}, "Probability of a right bounce", {"p:"},
-    {"Between 0.05 and 0.95; 0.5 is Galton's board"}) == 1 THEN
-    IF spP < 0.05 OR spP > 0.95 THEN
-      MSGBOX("p must be between 0.05 and 0.95 so that every bin is possible.");
-      RETURN 0;
+  WHILE INPUT({{spP,[0]}}, "Probability of a right bounce", {"p:"},
+    {"From 0.05 to 0.95; 0.5 is Galton's board"}) == 1 DO
+    gbQuiet();
+    IF spP >= 0.05 AND spP <= 0.95 THEN
+      IF spP <> gbP THEN
+        gbP := spP;
+        gbClear();
+      END;
+      RETURN 1;
     END;
-    gbP := spP;
-    gbClear();
-    RETURN 1;
+    MSGBOX("p must be from 0.05 to 0.95. Closer to 0 or 1, nearly every ball would fall into one bin.");
+    gbQuiet();
   END;
+  gbQuiet();
   RETURN 0;
 END;
 
@@ -1853,6 +1952,7 @@ BEGIN
   LOCAL ssI;
   ssI := 0;
   CHOOSE(ssI, "Animation speed", {"Fast (1 frame per row)", "Normal (2)", "Slow (3)", "Very slow (4)"});
+  gbQuiet();
   IF ssI > 0 THEN gbSpd := ssI; END;
 END;
 
@@ -1873,6 +1973,7 @@ BEGIN
   THEN
     MSGBOX("Could not write D1 and D2.  Open the Statistics 1Var app once, then try again.");
   END;
+  gbQuiet();
 END;
 
 
@@ -1880,18 +1981,141 @@ END;
 // A BAR'S NUMBERS, AND ITS PATHS
 // ------------------------------------------------------------
 
+// beta ver03: six pages; hpS is the page to open at.  Any key or tap turns the
+// page, Esc leaves.
+gbHelp(hpS)
+BEGIN
+  IF hpS <= 1 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbBLUE, gbWHT);
+    TEXTOUT_P("GaltonBoard help 1/6: Reading the board", G1, 12, 8, 2, gbBLUE, 300);
+    gbLn("At each of the R rows of pegs a ball bounces right with", 28, #000000h);
+    gbLn("probability p, or else left. Its bin is the number of right", 41, #000000h);
+    gbLn("bounces, 0 to R. A blue bar counts the balls in that bin.", 54, #000000h);
+    gbLn("n: how many balls have fallen, 5,000 at most.", 72, gbBLUE);
+    gbLn(CHAR(57344) + ": their average number of right bounces, the red dotted line.", 85, gbBLUE);
+    gbLn("s: their standard deviation, a typical distance from the average.", 98, gbBLUE);
+    gbLn("Rp: the average that theory expects, the magenta dotted line.", 116, gbMAG);
+    gbLn("√(Rp(1-p)): the standard deviation that theory expects.", 129, gbMAG);
+    gbLn("Magenta squares: the count expected in each bin, n times P(k).", 142, gbMAG);
+    gbLn("P(k): the probability of exactly k right bounces.", 155, gbMAG);
+    gbLn("More balls bring " + CHAR(57344) + " close to Rp, s close to √(Rp(1-p)), and the", 173, gbGRN);
+    gbLn("bars close to the squares.", 186, gbGRN);
+    gbLn("any key = page 2, Esc = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 2 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbGRN, gbWHT);
+    TEXTOUT_P("GaltonBoard help 2/6: Where the bell comes from", G1, 12, 8, 2, gbGRN, 300);
+    gbLn("The bins follow the binomial distribution, Binomial(R, p):", 28, #000000h);
+    gbLn("P(k) = C(R,k) p^k (1-p)^(R-k)", 41, gbMAG);
+    gbLn("The bell comes from the ROWS. Each bin is a sum of R small", 59, gbGRN);
+    gbLn("steps, and a sum of many steps is nearly normal. More BALLS do", 72, gbGRN);
+    gbLn("not make a bell: they only fill in the shape that R and p give.", 85, gbGRN);
+    gbLn("Menu, Overlay: once more adds the normal curve, in green.", 103, #000000h);
+    gbLn("The usual rule trusts it when Rp and R(1-p) are both 5 or more.", 116, #000000h);
+    gbLn("Below 5 it is drawn in gray, and the top line calls it rough.", 129, #000000h);
+    gbLn("With p = 0.5 it can still come close: the rule is a cautious one.", 142, #000000h);
+    gbLn("Try it: Up for 12 rows; then Left a few times, and watch the", 160, gbBLUE);
+    gbLn("shape lean to one side.", 173, gbBLUE);
+    gbLn("any key = page 3, Esc = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 3 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbORNG, gbWHT);
+    TEXTOUT_P("GaltonBoard help 3/6: Keys and touch", G1, 12, 8, 2, gbORNG, 300);
+    gbLn("Drop: one ball, and you watch it fall. The - key does the same.", 28, #000000h);
+    gbLn("×10: ten balls. ×100: a hundred at once; so does the + key.", 41, #000000h);
+    gbLn("Pour: a stream until you tap again. The 0 key does the same.", 54, #000000h);
+    gbLn("Rows: how many rows. Menu: everything else; so does Enter.", 67, #000000h);
+    gbLn("Hold a finger on the funnel: pour until you lift it.", 85, gbBLUE);
+    gbLn("Drag sideways over the pegs: p follows your finger.", 98, gbBLUE);
+    gbLn("Tap a bar: its numbers. Tap it again: the paths that lead there.", 111, gbBLUE);
+    gbLn("⇆ change p by 0.05, ⇅ change the rows by 1. A new p or R", 129, gbMAG);
+    gbLn("starts an empty board, because the old bars no longer fit it.", 142, gbMAG);
+    gbLn("Pascal's triangle (menu): how many balls passed each peg, or", 160, gbGRN);
+    gbLn("how many paths lead to it. It needs 9 rows or fewer.", 173, gbGRN);
+    gbLn("Color by SDs (menu): green within 1 SD of Rp, orange within 2.", 186, gbGRN);
+    gbLn("any key = page 4, Esc = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 4 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbMAG, gbWHT);
+    TEXTOUT_P("GaltonBoard help 4/6: A bar's numbers", G1, 12, 8, 2, gbMAG, 300);
+    gbLn("Observed: the part of your balls that fell into this bin.", 28, #000000h);
+    gbLn("P(k) = C(R,k) p^k (1-p)^(R-k)", 46, gbMAG);
+    gbLn("C(R,k): how many paths lead to the bin. Every path to bin k has", 59, gbMAG);
+    gbLn("k rights and R-k lefts, so all of them have the same probability.", 72, gbMAG);
+    gbLn("Expected count: n times P(k).", 85, gbMAG);
+    gbLn("Exact (CAS): the calculator's algebra system gives P(k) as a", 103, gbBLUE);
+    gbLn("fraction. For 8 rows and p = 0.5, P(4) = 70/256 = 35/128.", 116, gbBLUE);
+    gbLn("Decimal: the fraction did not fit or could not be had.", 129, gbBLUE);
+    gbLn("Normal area: a bar is 1 wide, so bin 4 is compared with the area", 147, gbGRN);
+    gbLn("under the normal curve from 3.5 to 4.5. That half on each side", 160, gbGRN);
+    gbLn("is called the continuity correction.", 173, gbGRN);
+    gbLn("any key = page 5, Esc = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 5 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbGRN, gbWHT);
+    TEXTOUT_P("GaltonBoard help 5/6: Where Poisson comes from", G1, 12, 8, 2, gbGRN, 300);
+    gbLn("Keep the average μ = Rp as it is, and add rows. Then p = μ/R gets", 28, #000000h);
+    gbLn("smaller: many chances to bounce right, each one unlikely.", 41, #000000h);
+    gbLn("The binomial bars (R, 4R and 16R rows) come closer and closer", 59, gbMAG);
+    gbLn("to the green Poisson bars: P(k) = μ^k e^(-μ) / k!", 72, gbMAG);
+    gbLn("e is 2.71828..., and k! is 1 times 2 times 3 ... up to k.", 85, gbMAG);
+    gbLn("Tap a bar, or press ⇆, to pick another k. The four numbers", 103, gbBLUE);
+    gbLn("under the chart belong to that k.", 116, gbBLUE);
+    gbLn("The CAS takes the limit for R without end, and gets the", 129, gbBLUE);
+    gbLn("Poisson formula itself.", 142, gbBLUE);
+    gbLn("So counts of rare events with many chances, such as wrong", 160, gbGRN);
+    gbLn("numbers dialed in a day, often follow a Poisson distribution.", 173, gbGRN);
+    gbLn("any key = page 6, Esc = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 6 THEN
+    DIMGROB_P(G1, 320, 240, #FFFFFFh);
+    RECT_P(G1, 4, 4, 315, 235, gbGRAY, gbWHT);
+    TEXTOUT_P("GaltonBoard help 6/6: Limits and sources", G1, 12, 8, 2, gbGRAY, 300);
+    gbLn("R: 3 to 12 rows. p: 0.05 to 0.95. Balls: 5,000 at most.", 28, #000000h);
+    gbLn("Fill to 5,000 uses MicroPython; if that fails, the program", 41, #000000h);
+    gbLn("drops the balls itself, which takes half a minute or so.", 54, #000000h);
+    gbLn("The balls fall by the calculator's random numbers, so no two", 72, gbBLUE);
+    gbLn("boards are alike. A real board has pegs that are not perfect.", 85, gbBLUE);
+    gbLn("When you leave, Home keeps GB_CNT (the counts, bin 0 first),", 103, gbMAG);
+    gbLn("GB_N, GB_R, GB_P, and GB_PEG (the balls that passed each peg).", 116, gbMAG);
+    gbLn("The board: Francis Galton, 1873, who called it the quincunx.", 134, gbGRN);
+    gbLn("The bell as the limit of the binomial: de Moivre and Laplace.", 147, gbGRN);
+    gbLn("An older computer version came with Epi Info 6.", 160, gbGRN);
+    gbLn("GaltonBoard beta ver03, December 2026. Roger D. Metcalf.", 178, #000000h);
+    gbLn("any key = back", 221, gbFOOT);
+    BLIT_P(G0, 0, 0, G1);
+    IF gbWaitAny() == 4 THEN RETURN; END;
+  END;
+END;
+
 // Every lattice path from the funnel to bin ltK, drawn one at a time
 // in light blue on G1 -- there are C(R, k) of them, which is WHY the
 // middle bins are tall.  Only for R <= 8 (C(8,4) = 70 paths at most).
 gbLattice(ltK)
 BEGIN
   LOCAL ltM, ltR, ltS, ltN, ltC, ltT;
+  LOCAL ltP;
   ltC := COMB(gbR, ltK);
   ltT := "C(" + gbCm(STRING(gbR, 2, 0)) + "," + gbCm(STRING(ltK, 2, 0)) + ") = " + gbCm(STRING(ltC, 2, 0));
   IF gbDirty == 1 THEN gbRefresh(); END;
   BLIT_P(G1, 0, 0, G2);
   IF gbR > 8 THEN
-    gbMsg := "too many paths to draw (" + ltT + "), any key = back";
+    gbMsg := "Paths are drawn for up to 8 rows; here " + ltT + ".";
     gbMsgC := gbORNG;
     gbFoot(G1);
     BLIT_P(G0, 0, 0, G1);
@@ -1899,6 +2123,8 @@ BEGIN
     gbMsg := "";
     RETURN 0;
   END;
+  ltP := " paths";
+  IF ltC == 1 THEN ltP := " path"; END;
   ltN := 0;
   FOR ltM FROM 0 TO 2^gbR - 1 DO
     // how many rights does path ltM make?  one binary digit per row
@@ -1908,12 +2134,13 @@ BEGIN
       gbPathDraw(G1, ltM, gbLBLU, 0);
       ltN := ltN + 1;
       RECT_P(G1, 0, 17, 99, 45, gbLBLU, gbWHT);
-      TEXTOUT_P(ltT + " paths", G1, 4, 20, 1, gbBLUE);
+      TEXTOUT_P(ltT + ltP, G1, 4, 20, 1, gbBLUE);
       TEXTOUT_P("drawn: " + gbCm(STRING(ltN, 2, 0)), G1, 4, 32, 1, gbBLUE);
       BLIT_P(G0, 0, 0, G1);
     END;
   END;
-  gbMsg := ltT + " paths lead to bin " + gbCm(STRING(ltK, 2, 0)) + ", any key = back";
+  IF ltC == 1 THEN ltP := " path leads to bin "; ELSE ltP := " paths lead to bin "; END;
+  gbMsg := ltT + ltP + STRING(ltK, 2, 0) + ", any key = back";
   gbMsgC := gbBLUE;
   gbFoot(G1);
   BLIT_P(G0, 0, 0, G1);
@@ -1930,6 +2157,7 @@ gbBinInfo(biK)
 BEGIN
   LOCAL biP, biA, biC, biGo, biW, biB;
   LOCAL biX, biS, biF, biE, biT, biQ;
+  LOCAL biH;
   biGo := 1;
   WHILE biGo == 1 DO
     biP := BINOMIAL(gbR, gbP, biK);         // (n, p, k) -- see gbTheory
@@ -1972,7 +2200,7 @@ BEGIN
     biT := "  = " + biE + " = " + gbCm(gbF(biP, 4));
     IF DIM(biE) == 0 THEN
       biT := "  = " + gbCm(gbF(biP, 4));
-      IF biF(2) == 0 THEN biT := biT + " (p not a simple ratio)"; END;
+      IF biF(2) == 0 THEN biT := biT + " (p has over 3 decimals)"; END;
     ELSE
       // never cut an exact fraction: too long for the line, say how long
       IF DIM(biT) > 33 THEN biT := "  = " + gbCm(gbF(biP, 4)) + " (exact: " + gbCm(STRING(gbFrDig(biE), 2, 0)) + " digits)"; END;
@@ -1982,24 +2210,34 @@ BEGIN
     IF gbN > 0 THEN
       TEXTOUT_P("expected count n P(k) = " + gbCm(gbF(gbN * biP, 1)), G1, 14, 75, 1, gbMAG);
     END;
-    TEXTOUT_P("normal area " + gbCm(gbF(biK - 0.5, 1)) + " to " + gbCm(gbF(biK + 0.5, 1)) + " = " + gbCm(gbF(biA, 4)), G1, 14, 88, 1, gbNCol);
-    IF gbPoor == 1 THEN
-      TEXTOUT_P("(continuity corrected; Rp or R(1-p) < 5: poor)", G1, 14, 101, 1, gbGRAY);
-    ELSE
-      TEXTOUT_P("(continuity correction: the bar is 1 wide)", G1, 14, 101, 1, gbGRAY);
-    END;
-    TEXTOUT_P("C(" + gbCm(STRING(gbR, 2, 0)) + "," + gbCm(STRING(biK, 2, 0)) + ") = " + gbCm(STRING(biC, 2, 0)) + " paths lead to this bin", G1, 14, 114, 1, #000000h);
-    gbMsg := "tap this bar again = its paths, any key = back";
+    biT := "";
+    IF gbPoor == 1 THEN biT := " (rough: Rp or R(1-p) < 5)"; END;
+    TEXTOUT_P("normal area " + gbCm(gbF(biK - 0.5, 1)) + " to " + gbCm(gbF(biK + 0.5, 1)) + " = " + gbCm(gbF(biA, 4)) + biT, G1, 14, 88, 1, gbNCol, 300);
+    // beta ver03: the probability in one sentence
+    biH := ROUND(100 * biP, 0);
+    biT := "So about " + STRING(biH, 2, 0) + " of every 100 balls should land in this bin.";
+    IF biH < 1 THEN biT := "So fewer than 1 of every 100 balls should land in this bin."; END;
+    TEXTOUT_P(biT, G1, 14, 101, 1, #000000h, 300);
+    biS := " paths lead to this bin";
+    IF biC == 1 THEN biS := " path leads to this bin"; END;
+    TEXTOUT_P("C(" + gbCm(STRING(gbR, 2, 0)) + "," + gbCm(STRING(biK, 2, 0)) + ") = " + gbCm(STRING(biC, 2, 0)) + biS, G1, 14, 114, 1, #000000h);
+    gbMsg := "tap this bar again = its paths, another bar = its numbers";
     gbMsgC := gbFOOT;
     gbFoot(G1);
     BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Paths", "", "", "", "Help", "Back"});
     biW := gbWaitAny();
     biGo := 0;
-    IF biW == -1 THEN
+    IF biW == -1 AND gbTapY >= 218 THEN
+      IF gbTapX < 53 THEN gbLattice(biK); biGo := 1; END;
+      IF gbTapX >= 214 AND gbTapX < 267 THEN gbHelp(4); biGo := 1; END;
+    END;
+    IF biW == -1 AND gbTapY < 218 THEN
       IF gbTapY >= gbHT - 4 AND gbTapY <= gbHB + 12 AND gbTapX >= gbX0 AND gbTapX < gbX0 + (gbR + 1) * gbBw THEN
         biB := IP((gbTapX - gbX0) / gbBw);
         IF biB == biK THEN
           gbLattice(biK);
+          biGo := 1;
         ELSE
           biK := biB;
           biGo := 1;
@@ -2031,7 +2269,8 @@ BEGIN
   IF ABS(msV - ROUND(msV, 0)) < 0.000001 THEN RETURN STRING(msV, 2, 0); END;
   IF ABS(msV * 10 - ROUND(msV * 10, 0)) < 0.000001 THEN RETURN STRING(msV, 2, 1); END;
   IF ABS(msV * 100 - ROUND(msV * 100, 0)) < 0.000001 THEN RETURN STRING(msV, 2, 2); END;
-  RETURN STRING(msV, 2, 3);
+  IF ABS(msV * 1000 - ROUND(msV * 1000, 0)) < 0.000001 THEN RETURN STRING(msV, 2, 3); END;
+  RETURN gbF(msV, 4);
 END;
 
 // The page's numbers, once per opening: mu as a fraction of whole
@@ -2082,7 +2321,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   TEXTOUT_P("Where Poisson comes from", G1, 6, 2, 2, gbBLUE, 224);
   gbBadge(236, 5, DIM(gbPsTx) > 0 AND pwWait == 0);
-  TEXTOUT_P(CHAR(956) + " = Rp = " + pwMu + " fixed: more rows R, smaller p = " + CHAR(956) + "/R", G1, 6, 20, 1, #000000h, 308);
+  TEXTOUT_P(CHAR(956) + " = Rp stays " + pwMu + ". More rows R and a smaller p = " + CHAR(956) + "/R:", G1, 6, 20, 1, #000000h, 308);
   // ---- legend: R, 4R, 16R rows (pale to dark blue), Poisson green ----
   FOR pwJ FROM 1 TO 4 DO
     pwX := 46 + (pwJ - 1) * 66;
@@ -2161,8 +2400,8 @@ BEGIN
       TEXTOUT_P(pwT + ": asking the CAS ...", G1, 6, 180, 1, gbGRAY, 308);
     END;
     IF gbPsMD == 0 THEN
-      TEXTOUT_P(pwT + ": p is not a simple ratio, so", G1, 6, 180, 1, gbGRAY, 308);
-      TEXTOUT_P("there is no exact limit (decimals only)", G1, 6, 193, 1, gbGRAY, 308);
+      TEXTOUT_P(pwT + ": p has too many decimals for the CAS;", G1, 6, 180, 1, gbGRAY, 308);
+      TEXTOUT_P("the limit is the Poisson formula all the same:", G1, 6, 193, 1, gbGRAY, 308);
     END;
     IF DIM(gbPsTx) == 0 THEN
       TEXTOUT_P(pwT + ": (the CAS did not answer)", G1, 6, 180, 1, gbGRAY, 308);
@@ -2184,6 +2423,13 @@ BEGIN
         END;
       END;
   END;
+  // beta ver03: how close the bars have come, where the line is free
+  IF pwWait == 0 AND gbPsMD > 0 AND DIM(pwT) + 3 + DIM(gbShow(gbPsTx)) <= 46 THEN
+    pwV := ABS(gbPsB(4 * gbPsK + 3) - gbPsB(4 * gbPsK + 4));
+    pwS := "differ by " + gbF(pwV, 4);
+    IF pwV < 0.00005 THEN pwS := "agree to 4 decimals"; END;
+    TEXTOUT_P("With " + gbCm(STRING(gbPsR(3), 2, 0)) + " rows the binomial and the Poisson " + pwS + ".", G1, 6, 193, 1, #000000h, 308);
+  END;
   // ---- the Poisson formula with this k, and its decimal (PPL) ----
   pwS := pwMu + "^" + pwKs + " e^(-" + pwMu + ")/" + pwKs + "! = " + gbCm(gbF(gbPsB(4 * gbPsK + 4), 4));
   IF DIM(pwS) <= 28 THEN
@@ -2192,8 +2438,9 @@ BEGIN
     pwS := "= " + pwS + " (Poisson)";
   END;
   TEXTOUT_P(gbCm(pwS), G1, 6, 206, 1, gbGRN, 308);
-  TEXTOUT_P(CHAR(8646) + " or tap a bar = k, Esc or tap outside = back", G1, 6, 224, 1, gbFOOT, 308);
   BLIT_P(G0, 0, 0, G1);
+  // beta ver03: soft keys, with this page's help
+  DRAWMENU({"k-1", "k+1", "", "", "Help", "Back"});
 END;
 
 // The page: open it from the menu.  Tap a bar (or its k label) or
@@ -2221,10 +2468,16 @@ BEGIN
       IF gbTapX >= 34 AND gbTapX < 312 AND gbTapY >= 40 AND gbTapY <= 152 THEN
         pnW := (312 - 34) / (gbPsKm + 1);
         gbPsK := MIN(gbPsKm, MAX(0, IP((gbTapX - 34) / pnW)));
-      ELSE
-        pnGo := 0;
       END;
-    ELSE
+      IF gbTapY >= 218 THEN
+        pnW := MIN(6, IP(gbTapX / 53.4) + 1);
+        IF pnW == 1 THEN pnK := 7; END;
+        IF pnW == 2 THEN pnK := 8; END;
+        IF pnW == 5 THEN gbHelp(5); END;
+        IF pnW == 6 THEN pnK := 4; END;
+      END;
+    END;
+    IF pnK > -1 THEN
       IF pnK == 7 THEN gbPsK := MAX(0, gbPsK - 1); END;           // Left
       IF pnK == 8 THEN gbPsK := MIN(gbPsKm, gbPsK + 1); END;      // Right
       IF pnK == 4 OR pnK == 30 THEN pnGo := 0; END;               // Esc, Enter
@@ -2237,65 +2490,6 @@ END;
 // ------------------------------------------------------------
 // HELP, MENU, START-UP
 // ------------------------------------------------------------
-
-// Three pages of explanation (beta 3: the third is the CAS's).
-gbHelp()
-BEGIN
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, gbORNG, gbLORN);
-  TEXTOUT_P("GaltonBoard help 1/3: Reading the Galton board", G1, 12, 8, 2, gbBLUE);
-  TEXTOUT_P("Each ball makes R left/right choices, going right with probability", G1, 12, 30, 1, #000000h);
-  TEXTOUT_P("p.  Its bin is the count of rights, so bins are Binomial(R, p):", G1, 12, 43, 1, #000000h);
-  TEXTOUT_P("P(k) = C(R,k) p^k (1-p)^(R-k),  mean Rp, SD = √(Rp(1-p)).", G1, 12, 56, 1, gbMAG);
-  TEXTOUT_P("Magenta squares: n P(k).", G1, 12, 69, 1, gbMAG);
-  TEXTOUT_P("The BELL comes from the number of ROWS: each bin is a sum of", G1, 12, 86, 1, gbGRN);
-  TEXTOUT_P("R small left/right steps, and a sum of many steps is nearly", G1, 12, 99, 1, gbGRN);
-  TEXTOUT_P("normal (de Moivre-Laplace).  Try rows 3 to 12 (the Up key).", G1, 12, 112, 1, gbGRN);
-  TEXTOUT_P("More BALLS do not make a bell: they only make the blue bars", G1, 12, 129, 1, gbBLUE);
-  TEXTOUT_P("match the magenta squares, and " + CHAR(57344) + " and s settle toward Rp and", G1, 12, 142, 1, gbBLUE);
-  TEXTOUT_P("√(Rp(1-p)).", G1, 12, 155, 1, gbBLUE);
-  TEXTOUT_P("Green area: the normal curve; gray when Rp or R(1-p) < 5 (the", G1, 12, 172, 1, gbGRAY);
-  TEXTOUT_P("approximation is poor there).", G1, 12, 185, 1, gbGRAY);
-  TEXTOUT_P("Any key or tap: keys and touch", G1, 12, 224, 1, gbFOOT);
-  BLIT_P(G0, 0, 0, G1);
-  gbWaitAny();
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, gbORNG, gbLORN);
-  TEXTOUT_P("GaltonBoard help 2/3: Keys and touch", G1, 12, 8, 2, gbBLUE);
-  TEXTOUT_P("Soft keys: Drop = one ball, watch it fall;", G1, 12, 30, 1, #000000h);
-  TEXTOUT_P("×10 = ten balls at once; ×100 = fast, no animation;", G1, 12, 43, 1, #000000h);
-  TEXTOUT_P("Pour = a stream (tap again to stop); Rows; Menu.", G1, 12, 56, 1, #000000h);
-  TEXTOUT_P("Hold a finger on the funnel: pour; lift = stop.", G1, 12, 73, 1, gbRED);
-  TEXTOUT_P("Drag sideways over the pegs: p changes with your finger; lifting", G1, 12, 86, 1, gbMAG);
-  TEXTOUT_P("it starts a new board (the counts are cleared).", G1, 12, 99, 1, gbMAG);
-  TEXTOUT_P("Tap a bar: P(k) and the normal area k-0.5 to k+0.5.  Tap it again:", G1, 12, 116, 1, gbBLUE);
-  TEXTOUT_P("every path to that bin, C(R,k) of them (R up to 8).", G1, 12, 129, 1, gbBLUE);
-  TEXTOUT_P("Keys: - = one ball, + = 100 balls, 0 = pour, arrows = p and rows", G1, 12, 146, 1, #000000h);
-  TEXTOUT_P("(both clear), Ent = menu, Esc = quit.", G1, 12, 159, 1, #000000h);
-  TEXTOUT_P("Menu: Pascal's triangle, SD colors, and MicroPython (the board", G1, 12, 176, 1, gbGRAY);
-  TEXTOUT_P("holds 5,000 balls).", G1, 12, 189, 1, gbGRAY);
-  TEXTOUT_P("Any key or tap: exact answers (page 3)", G1, 12, 224, 1, gbFOOT);
-  BLIT_P(G0, 0, 0, G1);
-  gbWaitAny();
-  // ---- beta 3: page 3, the exact answers from the CAS ----
-  DIMGROB_P(G1, 320, 240, #FFFFFFh);
-  RECT_P(G1, 4, 4, 315, 235, gbORNG, gbLORN);
-  TEXTOUT_P("GaltonBoard help 3/3: Exact answers (CAS)", G1, 12, 8, 2, gbBLUE);
-  TEXTOUT_P("Tap a bar: P(k) as an EXACT fraction, worked out by the", G1, 12, 30, 1, #000000h);
-  TEXTOUT_P("calculator's CAS: with p = 1/2, P(k) = C(R,k)/2^R, so 8 rows, bin", G1, 12, 43, 1, #000000h);
-  TEXTOUT_P("4 = 70/256 = 35/128.  p = 0.3 is used as 3/10.", G1, 12, 56, 1, #000000h);
-  TEXTOUT_P("Menu > Where Poisson comes from: keep μ = Rp fixed and add", G1, 12, 73, 1, gbMAG);
-  TEXTOUT_P("rows; p = μ/R shrinks and the binomial bars come closer and", G1, 12, 86, 1, gbMAG);
-  TEXTOUT_P("closer to the Poisson.  The CAS takes the limit for your k and", G1, 12, 99, 1, gbMAG);
-  TEXTOUT_P("gets μ^k e^(-μ)/k!: the Poisson formula, derived.", G1, 12, 112, 1, gbMAG);
-  TEXTOUT_P("Arrows or a tap on a bar pick k.", G1, 12, 125, 1, gbMAG);
-  TEXTOUT_P("Badge 'exact (CAS)': the CAS worked it out.", G1, 12, 142, 1, gbGRAY);
-  TEXTOUT_P("'decimal': it could not, or p is not a simple fraction; the", G1, 12, 155, 1, gbGRAY);
-  TEXTOUT_P("program's own decimal is shown.", G1, 12, 168, 1, gbGRAY);
-  TEXTOUT_P("Any key or tap to go back", G1, 12, 224, 1, gbFOOT);
-  BLIT_P(G0, 0, 0, G1);
-  gbWaitAny();
-END;
 
 // The Enter-key menu (the Menu soft key too).  Returns 1 to keep
 // going, 0 to leave.  The Prime numbers the items itself (1-9, then
@@ -2327,6 +2521,7 @@ BEGIN
     "Where Poisson comes from (CAS)",
     "Help",
     "Leave"});
+  gbQuiet();                                   // beta ver03
   IF mnI == 0 THEN RETURN 1; END;
   IF mnI == 1 THEN gbDropAnim(); END;
   IF mnI == 2 THEN gbPour(3, 10); END;
@@ -2348,7 +2543,7 @@ BEGIN
   IF mnI == 12 THEN gbToStats(); END;
   IF mnI == 13 THEN gbClear(); END;
   IF mnI == 14 THEN gbPoisson(); END;        // beta 3
-  IF mnI == 15 THEN gbHelp(); END;
+  IF mnI == 15 THEN gbHelp(1); END;
   IF mnI == 16 THEN RETURN 0; END;           // beta 3: Leave is 16 (G)
   RETURN 1;
 END;
@@ -2383,7 +2578,7 @@ BEGIN
         IF prNP <> gbP THEN
           gbP := prNP;
           gbScene();
-          gbMsg := "p = " + gbCm(gbF(gbP, 2)) + ": lift to start a new board (counts clear)";
+          gbMsg := "p = " + gbCm(gbPT()) + ": lift to start a new board (counts clear)";
           gbMsgC := gbMAG;
           gbFrame();
         END;
@@ -2397,10 +2592,34 @@ BEGIN
   IF prMode == 1 THEN
     gbPrev := 0;
     gbClear();
-    gbMsg := "p = " + gbCm(gbF(gbP, 2)) + " now: the counts were cleared (new board)";
+    gbMsg := "p = " + gbCm(gbPT()) + " now: the counts were cleared (new board)";
     gbMsgC := gbMAG;
   END;
   IF prMode == 0 THEN gbDropAnim(); END;
+END;
+
+// beta ver03: an arrow key.  Left and Right change p by 0.05, Up and Down
+// the rows by 1.  At the end of the range it says so and keeps the balls.
+gbStep(stK)
+BEGIN
+  LOCAL stP, stR;
+  stP := gbP; stR := gbR;
+  gbMsgC := gbMAG;
+  IF stK == 7 THEN stP := MAX(0.05, gbP - 0.05); gbMsg := "p = 0.05 is the smallest here: nothing changed"; END;
+  IF stK == 8 THEN stP := MIN(0.95, gbP + 0.05); gbMsg := "p = 0.95 is the largest here: nothing changed"; END;
+  IF stK == 2 THEN stR := MIN(12, gbR + 1); gbMsg := "12 rows is the most: nothing changed"; END;
+  IF stK == 12 THEN stR := MAX(3, gbR - 1); gbMsg := "3 rows is the fewest: nothing changed"; END;
+  IF stP <> gbP THEN
+    gbP := stP;
+    gbClear();
+    gbMsg := "p = " + gbPT() + ": the counts were cleared (new board)";
+  END;
+  IF stR <> gbR THEN
+    gbR := stR;
+    gbLayout();
+    gbClear();
+    gbMsg := STRING(gbR, 2, 0) + " rows: the counts were cleared (new board)";
+  END;
 END;
 
 gbInit()
@@ -2460,16 +2679,17 @@ BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, gbORNG, gbLORN);
   TEXTOUT_P("Galton Board", G1, 14, 10, 4, gbBLUE);
-  TEXTOUT_P("Balls fall through rows of pegs and", G1, 14, 40, 2, #000000h);
-  TEXTOUT_P("bounce right with probability p.", G1, 14, 56, 2, #000000h);
-  TEXTOUT_P("The bins count the right bounces, so", G1, 14, 76, 2, gbMAG);
-  TEXTOUT_P("the pile is a Binomial(R, p) -- and", G1, 14, 92, 2, gbMAG);
-  TEXTOUT_P("with many ROWS it becomes a bell.", G1, 14, 108, 2, gbMAG);
-  TEXTOUT_P("Tap the pegs: one ball.  Hold the", G1, 14, 130, 2, gbGRN);
-  TEXTOUT_P("funnel: pour.  Drag sideways: p.", G1, 14, 146, 2, gbGRN);
-  TEXTOUT_P("Soft keys: Drop, " + CHAR(215) + "10, " + CHAR(215) + "100, Pour, Rows, Menu", G1, 14, 166, 1, gbGRN);
-  TEXTOUT_P("After Galton (1873); Epi Info 6 had a DOS one.", G1, 14, 190, 1, gbGRAY);
-  TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, gbFOOT);
+  gbLn("Balls fall through rows of pegs. At every peg a ball bounces", 42, #000000h);
+  gbLn("right with probability p, or else left. The bars at the bottom", 55, #000000h);
+  gbLn("count how many times each ball bounced right.", 68, #000000h);
+  gbLn("No one can say where the next ball will go. But a thousand", 88, gbMAG);
+  gbLn("balls make nearly the same shape every time: the binomial", 101, gbMAG);
+  gbLn("distribution, and with many rows a bell.", 114, gbMAG);
+  gbLn("What to do: press Drop and follow one ball. Then press " + CHAR(215) + "100", 134, gbGRN);
+  gbLn("a few times and read the sentence at the top. Then tap a bar.", 147, gbGRN);
+  gbLn("Menu, Help has six pages.", 167, gbGRAY);
+  TEXTOUT_P("Any key or tap = start", G1, 12, 188, 2, gbFOOT, 292);
+  gbLn("GaltonBoard beta ver03", 214, gbGRAY);
   BLIT_P(G0, 0, 0, G1);
   gbWaitAny();
 END;
@@ -2481,15 +2701,17 @@ END;
 EXPORT GaltonBoard()
 BEGIN
   LOCAL mlK, mlM, mlM1, mlGo, mlX, mlY;
-  LOCAL mlSl, mlBin, mlBl;
+  LOCAL mlSl, mlBin, mlBl, mlNew;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
   gbInit();
   gbWelcome();
-  mlGo := 1;
+  mlGo := 1; mlNew := 1;
   WHILE mlGo == 1 DO
-    gbScene();
-    gbFrame();
-    gbMsg := "";                     // a status line is shown once
+    // beta ver03: a key or a tap without a job draws nothing
+    IF mlNew == 1 THEN gbScene(); END;
+    IF mlNew > 0 THEN gbFrame(); END;
+    IF mlNew > 0 AND DIM(gbMsg) > 0 THEN gbMsg := ""; END;   // a status line is shown once
+    mlNew := 0;
     REPEAT mlK := GETKEY; UNTIL mlK == -1;      // drain any leftover key
     REPEAT
       mlK := GETKEY;
@@ -2501,7 +2723,7 @@ BEGIN
       mlX := mlM1(1); mlY := mlM1(2);
       IF mlY >= 218 THEN
         // the soft-key strip: six 53-px slots, left to right
-        gbDrain();
+        gbDrain(); mlNew := 1;
         mlSl := MIN(6, IP(mlX / 53.4) + 1);
         IF mlSl == 1 THEN gbDropAnim(); END;
         IF mlSl == 2 THEN gbPour(3, 10); END;
@@ -2517,31 +2739,24 @@ BEGIN
         // (title, n, x-bar, s) and x > 210 above y = 72 (R, p, Rp, SD,
         // overlays).  A press there is a tap, a drag or a hold (gbPress).
         IF (mlX >= gbMidX - 28 AND mlX <= gbMidX + 28 AND mlY >= gbTop - 14 AND mlY <= gbTop + IP(gbDy / 2)) OR (mlY >= gbTop - 10 AND mlY < gbHT - 4 AND mlX >= gbX0 AND mlX <= gbX0 + (gbR + 1) * gbBw AND (mlX >= 104 OR mlY >= 60) AND (mlX <= 210 OR mlY >= 72)) THEN
-          gbPress(mlX, mlY);
+          gbPress(mlX, mlY); mlNew := 1;
         ELSE
           // a bar: from just above the bars to just below the bin labels
           IF mlY >= gbHT - 4 AND mlY <= gbHB + 12 AND mlX >= gbX0 AND mlX < gbX0 + (gbR + 1) * gbBw THEN
             mlBin := IP((mlX - gbX0) / gbBw);
             gbDrain();
-            gbBinInfo(mlBin);
+            gbBinInfo(mlBin); mlNew := 1;
           END;
         END;
         gbDrain();
       END;
     ELSE
       IF mlK == 4 THEN mlGo := 0; END;                                      // Esc
-      IF mlK == 50 THEN gbDropFast(100); END;                               // +
-      IF mlK == 45 THEN gbDropAnim(); END;                                  // -
-      IF mlK == 42 THEN gbPour(2, 0); END;                                  // 0
-      IF mlK == 7 OR mlK == 8 THEN                                          // Left, Right
-        IF mlK == 7 THEN gbP := MAX(0.05, gbP - 0.05); ELSE gbP := MIN(0.95, gbP + 0.05); END;
-        gbClear();
-        gbMsg := "p = " + gbCm(gbF(gbP, 2)) + ": the counts were cleared (new board)";
-        gbMsgC := gbMAG;
-      END;
-      IF mlK == 2 THEN gbR := MIN(12, gbR + 1); gbLayout(); gbClear(); END; // Up
-      IF mlK == 12 THEN gbR := MAX(3, gbR - 1); gbLayout(); gbClear(); END; // Down
-      IF mlK == 30 THEN mlGo := gbMenu(); END;                              // Enter
+      IF mlK == 50 THEN gbDropFast(100); mlNew := 1; END;                               // +
+      IF mlK == 45 THEN gbDropAnim(); mlNew := 1; END;                                  // -
+      IF mlK == 47 THEN gbPour(2, 0); mlNew := 1; END;                                  // 0
+      IF mlK == 7 OR mlK == 8 OR mlK == 2 OR mlK == 12 THEN gbStep(mlK); mlNew := 1; END;   // arrows
+      IF mlK == 30 THEN mlGo := gbMenu(); mlNew := 1; END;                              // Enter
     END;
   END;
   gbExport();
@@ -2550,5 +2765,5 @@ BEGIN
   // beta 3c: "1 ball", not "1 balls" (the emulator's exit line)
   mlBl := " balls, R = ";
   IF gbN == 1 THEN mlBl := " ball, R = "; END;
-  RETURN "Galton Board: " + gbCm(STRING(gbN, 2, 0)) + mlBl + gbCm(STRING(gbR, 2, 0)) + ", p = " + gbCm(gbF(gbP, 2)) + "; bins in GB_CNT, pegs in GB_PEG";
+  RETURN "Galton Board: " + gbCm(STRING(gbN, 2, 0)) + mlBl + gbCm(STRING(gbR, 2, 0)) + ", p = " + gbCm(gbPT()) + "; bins in GB_CNT, pegs in GB_PEG";
 END;

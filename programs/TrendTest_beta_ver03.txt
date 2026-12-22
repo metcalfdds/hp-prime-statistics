@@ -29,6 +29,13 @@
 //   the one CASProbe beta 1b found on the HP Prime Virtual
 //   Calculator (build 2026-09-09, 17 Oct 2026).
 //
+// beta ver03 (22 Dec 2026): Round 113: THE FOUR-POINT STANDARD.  An opening page says what the program is for and what
+//   to do first.  One sentence on the results and under the plot says what the two tests mean together.  The letter p
+//   is the p-value only; a level's proportion is called a proportion.  A wrong number in a form brings that form back
+//   with everything that was typed.  Scores that lie close together are taken from their own mean, so 999.999 and
+//   1,000 no longer divide by 0.  A note says when expected counts are below 5.  The letters of the two formulas are
+//   explained beside them.  The 0 key restores (47; until now the 1 key did).  Help opens at the page of the view
+//   last seen, and has two more pages: the odds ratios and the words, and the limits and sources.
 // beta ver02 (30 Nov 2026): Round 39: THE RETURNED LINE IN FIVE LINES.  Run from the Program Catalog, the calculator shows what a program returns in a box of five lines, after the
 //   program's name with its label, and drops the rest without a mark (round 38 measured the box: 179 pixels of
 //   its 14-pixel font shown whole, 182 broken; tools/msgbox_fit_v1.py, returned_lines()).
@@ -508,6 +515,9 @@ LOCAL trFOOT, trGRID, trLORN, trLBLU, trLMAG, trChi;
 // ---- beta 3: least squares as calculus (results page 4) ----
 LOCAL trCasOK, trCasMx, trCxK, trCxSt, trCxNt, trCxE;
 LOCAL trCxA, trCxB, trCxSa, trCxSb;
+LOCAL trLV, trSml;
+//  beta ver03: trLV the page last seen (as in trView); trSml how many
+//  expected counts are below 5
 //  trCasOK 1 = the CAS answered ("exact (CAS)" badge), 0 = it did not
 //          ("decimal"); trCasMx the longest CAS text the program sends
 //  trCxK   the SSE text the CAS last answered for (when the table or
@@ -659,7 +669,7 @@ trXStr(xsV)
 BEGIN
   IF FP(xsV) == 0 THEN RETURN STRING(xsV, 2, 0); END;
   IF FP(2 * xsV) == 0 THEN RETURN STRING(xsV, 2, 1); END;
-  IF ABS(xsV) >= 0.01 THEN RETURN STRING(xsV, 2, 2); END;
+  IF ABS(xsV) >= 0.01 AND FP(ROUND(100 * xsV, 6)) == 0 THEN RETURN STRING(xsV, 2, 2); END;   // beta ver03: 0.125 was shown as 0.13
   RETURN trFx(xsV, 3);
 END;
 
@@ -728,6 +738,13 @@ END;
 // repeated every frame (ChiTable, G2 and G1).  A tap with y >= 218
 // is a soft key: slot MIN(6, IP(x / 53.4) + 1).  The labels never
 // produce a key code, so the hardware keys stay as shortcuts.
+trQuiet()
+BEGIN
+  // beta ver03: let go of keys and finger after a form or a message
+  trDrain();
+  REPEAT UNTIL GETKEY == -1;
+END;
+
 trShow()
 BEGIN
   BLIT_P(G0, 0, 0, G1);
@@ -978,43 +995,38 @@ END;
 
 trCompute()
 BEGIN
-  LOCAL cpI, cpSxa, cpSxn, cpSxxn, cpEa, cpEb;
+  LOCAL cpI, cpSxa, cpSxn, cpEa, cpEb;
   LOCAL cpP, cpDen, cpCen, cpHalf, cpSxx, cpAdj;
   LOCAL cpA1, cpB1, cpAi, cpBi, cpO, cpSe;
   LOCAL cpPad;
 
   // totals and the three sums the trend statistic needs
-  trNT := 0; trAT := 0; cpSxa := 0; cpSxn := 0; cpSxxn := 0;
+  // beta ver03: every score is taken from the first one, and the squares
+  // from the mean, so that scores close together keep their digits
+  trNT := 0; trAT := 0; cpSxa := 0; cpSxn := 0; cpSxx := 0;
   FOR cpI FROM 1 TO trK DO
     trNT := trNT + trTot(cpI);
     trAT := trAT + trA(cpI);
-    cpSxa := cpSxa + trX(cpI) * trA(cpI);
-    cpSxn := cpSxn + trX(cpI) * trTot(cpI);
-    cpSxxn := cpSxxn + trX(cpI)^2 * trTot(cpI);
+    cpSxa := cpSxa + (trX(cpI) - trX(1)) * trA(cpI);
+    cpSxn := cpSxn + (trX(cpI) - trX(1)) * trTot(cpI);
+  END;
+  FOR cpI FROM 1 TO trK DO
+    cpSxx := cpSxx + trTot(cpI) * (trX(cpI) - trX(1) - cpSxn / trNT)^2;
   END;
 
-  // chi-square for trend (Mantel): S^2 / V, 1 df.  V > 0 because
-  // trEnter, the drag and Up/Down all keep 0 < A < N.
+  // the trend: S and its variance V (Mantel 1963), chi-square = S^2 / V
   trS := cpSxa - trAT * cpSxn / trNT;
-  trV := trAT * (trNT - trAT) / (trNT^2 * (trNT - 1)) * (trNT * cpSxxn - cpSxn^2);
+  trV := trAT * (trNT - trAT) / (trNT * (trNT - 1)) * cpSxx;
   trX2T := trS^2 / trV;
-  // beta 3d: the trend p as a LOWER tail, so it keeps its digits.
-  // With 1 df, chi-square = Z^2, so P(chi-square > X2) is
-  // P(|Z| > sqrt(X2)) = 2 * P(Z < -sqrt(X2)).  The Prime's reals hold
-  // 12 digits: once the true tail is below about 5E-13 (X2 above about
-  // 50), CHISQUARE_CDF rounds to exactly 1 and the old
-  // 1 - CHISQUARE_CDF(1, X2) is exactly 0 -- on a 12-digit model of the
-  // Prime the snoring table's TR_P is 0 instead of 1.5E-17.  A lower
-  // tail is computed directly and loses nothing (fleet review 19 Oct
-  // 2026, TrendTest improvement 1).  trX2T >= 0 (a square over V > 0),
-  // and ^0.5 is the house square root.
   trPT := 2 * NORMALD_CDF(0, 1, -(trX2T^0.5));
 
   // Pearson chi-square for the 2 x k table, k-1 df
-  trX2P := 0;
+  trX2P := 0; trSml := 0;
   FOR cpI FROM 1 TO trK DO
     cpEa := trTot(cpI) * trAT / trNT;            // expected cases
     cpEb := trTot(cpI) - cpEa;                   // expected non-cases
+    IF cpEa < 5 THEN trSml := trSml + 1; END;
+    IF cpEb < 5 THEN trSml := trSml + 1; END;
     trX2P := trX2P + (trA(cpI) - cpEa)^2 / cpEa + (trTot(cpI) - trA(cpI) - cpEb)^2 / cpEb;
   END;
   trPP := trUpper(trK - 1, trX2P);                 // beta 3f: keeps its digits
@@ -1029,8 +1041,7 @@ BEGIN
   END;
 
   // weighted least-squares line through the proportions
-  trXbar := cpSxn / trNT;
-  cpSxx := cpSxxn - trNT * trXbar^2;
+  trXbar := trX(1) + cpSxn / trNT;
   trB := trS / cpSxx;
   trA0 := trAT / trNT - trB * trXbar;
   // what the band and the residual colours need: Sxx and P(1-P)
@@ -1091,7 +1102,7 @@ END;
 trEnter()
 BEGIN
   LOCAL enK, enX, enA, enN, enI, enBad;
-  LOCAL enDX, enDA, enDN;
+  LOCAL enDX, enDA, enDN, enL, enM;
   enK := 0;
   CHOOSE(enK, "How many exposure levels?",
     {"2 levels", "3 levels", "4 levels", "5 levels", "6 levels"});
@@ -1110,45 +1121,62 @@ BEGIN
   END;
 
   // scores: 1, 2, 3 ... unless real doses are known
-  enX := trAsk(enK, "Scores, in order of exposure", "Score",
-    "0, 1, 2 ... or the dose, -1,000 to 1,000", enDX);
-  IF SIZE(enX) == 0 THEN RETURN 0; END;
-
-  enA := trAsk(enK, "Cases (with the outcome)", "Cases",
-    "Cases at this level, 0 to its total", enDA);
-  IF SIZE(enA) == 0 THEN RETURN 0; END;
-
-  enN := trAsk(enK, "Totals (everyone at the level)", "Total n",
-    "How many people are at this level, at most 99,999", enDN);
-  IF SIZE(enN) == 0 THEN RETURN 0; END;
-
-  // ---- checks that teach ----
-  // beta 3d: cases and totals count people, so a fraction (24.5 cases
-  // of 100.5) is refused (enBad 4).  Before, the arithmetic ran on
-  // 24.5 while the table printed "25/101" (fleet review 19 Oct 2026,
-  // C-T4).  Scores may have fractions: a dose of 0.5 is fine.
-  enBad := 0;
-  FOR enI FROM 1 TO enK DO
-    IF enN(enI) <= 0 THEN enBad := 1; END;
-    IF enA(enI) < 0 OR enA(enI) > enN(enI) THEN enBad := 2; END;
-    IF enI > 1 THEN
-      IF enX(enI) <= enX(enI - 1) THEN enBad := 3; END;
+  // beta ver03: each form is checked at once and comes back with the
+  // numbers as they were typed
+  trQuiet();
+  enBad := 1;
+  WHILE enBad > 0 DO
+    enX := trAsk(enK, "Scores, in order of exposure", "Score",
+      "0, 1, 2 ... or the dose, -1,000 to 1,000", enDX);
+    trQuiet();
+    IF SIZE(enX) == 0 THEN RETURN 0; END;
+    enBad := 0; enDX := enX;
+    FOR enI FROM 1 TO enK DO
+      IF enI > 1 THEN
+        IF enX(enI) <= enX(enI - 1) THEN enBad := 1; END;
+      END;
     END;
-    IF FP(enA(enI)) <> 0 OR FP(enN(enI)) <> 0 THEN enBad := 4; END;
-    IF enN(enI) > 99999 THEN enBad := 5; END;      // beta 3i: the table's reach
-    IF ABS(enX(enI)) > 1000 THEN enBad := 6; END;  // beta 3l (Round 10): a score or dose from -1,000 to 1,000
+    FOR enI FROM 1 TO enK DO
+      IF ABS(enX(enI)) > 1000 THEN enBad := 2; END;  // beta 3l (Round 10)
+    END;
+    IF enBad == 1 THEN MSGBOX("Scores must increase from level 1 to level " + trCm(STRING(enK, 2, 0)) + ": the levels are ordered, and the order is the point of the test."); trQuiet(); END;
+    IF enBad == 2 THEN MSGBOX("A score must be from -1,000 to 1,000."); trQuiet(); END;
   END;
-  IF enBad == 1 THEN MSGBOX("Every total n must be above 0."); RETURN 0; END;
-  IF enBad == 2 THEN MSGBOX("Cases must be between 0 and the total at that level."); RETURN 0; END;
-  IF enBad == 3 THEN MSGBOX("Scores must increase from level 1 to level " + trCm(STRING(enK, 2, 0)) + ": the levels are ordered, and the order is the point of the test."); RETURN 0; END;
-  IF enBad == 4 THEN MSGBOX("Cases and totals count people: whole numbers only."); RETURN 0; END;
-  IF enBad == 6 THEN MSGBOX("A score must be from -1,000 to 1,000."); RETURN 0; END;
-  IF enBad == 5 THEN MSGBOX("A level's total can be at most 99,999: the results table shows its numbers whole up to there."); RETURN 0; END;
-  IF trSum(enA) == 0 OR trSum(enA) == trSum(enN) THEN
-    MSGBOX("Every level has the same outcome (all cases, or none), so there is no trend to test.");
-    RETURN 0;
+
+  enBad := 1;
+  WHILE enBad > 0 DO
+    enA := trAsk(enK, "Cases (with the outcome)", "Cases",
+      "Cases at this level, 0 to its total", enDA);
+    trQuiet();
+    IF SIZE(enA) == 0 THEN RETURN 0; END;
+    enDA := enA;
+    enN := trAsk(enK, "Totals (everyone at the level)", "Total n",
+      "How many people are at this level, at most 99,999", enDN);
+    trQuiet();
+    IF SIZE(enN) == 0 THEN RETURN 0; END;
+    enDN := enN;
+    enBad := 0; enL := 0;
+    FOR enI FROM enK DOWNTO 1 DO
+      IF enA(enI) < 0 OR enA(enI) > enN(enI) THEN enBad := 2; enL := enI; END;
+    END;
+    FOR enI FROM enK DOWNTO 1 DO
+      IF enN(enI) <= 0 THEN enBad := 1; enL := enI; END;
+      IF enN(enI) > 99999 THEN enBad := 5; enL := enI; END;      // beta 3i: the table's reach
+    END;
+    FOR enI FROM enK DOWNTO 1 DO
+      IF FP(enA(enI)) <> 0 OR FP(enN(enI)) <> 0 THEN enBad := 4; enL := enI; END;
+    END;
+    IF enBad == 0 THEN
+      IF trSum(enA) == 0 OR trSum(enA) == trSum(enN) THEN enBad := 6; END;
+    END;
+    enM := "";
+    IF enBad == 1 THEN enM := "Every total n must be above 0. Level " + STRING(enL, 2, 0) + " has " + trXStr(enN(enL)) + "."; END;
+    IF enBad == 2 THEN enM := "Cases must be from 0 to the total of the level. Level " + STRING(enL, 2, 0) + " has " + trCm(trXStr(enA(enL))) + " cases and a total of " + trCm(trXStr(enN(enL))) + "."; END;
+    IF enBad == 4 THEN enM := "Cases and totals count people: whole numbers only. Look at level " + STRING(enL, 2, 0) + "."; END;
+    IF enBad == 5 THEN enM := "A level's total can be at most 99,999: the results table shows its numbers whole up to there."; END;
+    IF enBad == 6 THEN enM := "Every level has the same outcome (all cases, or none), so there is no trend to test."; END;
+    IF enBad > 0 THEN MSGBOX(enM); trQuiet(); END;
   END;
-  IF trSum(enN) < 2 THEN MSGBOX("At least two people are needed."); RETURN 0; END;
 
   trK := enK; trTot := enN;
   trOX := trCopy(enX);                           // kept for Restore
@@ -1179,6 +1207,7 @@ BEGIN
     "Snoring and heart disease",
     "Sleep: a U shape (made up)",
     "Prior convictions (made up)"});
+  trQuiet();
   IF exI == 0 THEN RETURN 0; END;
   CASE
     IF exI == 1 THEN
@@ -1186,7 +1215,7 @@ BEGIN
       trOX := {0, 2, 4, 5};
       trOA := {24, 35, 21, 30};
       trTot := {1379, 638, 213, 254};
-      trLbl := "Example: snoring and heart disease";
+      trLbl := "Snoring and heart disease (Norton and Dunn, 1985)";
       trLbl2 := "never, occasional, nearly every night, every night";
       trIllu := 0;
     END;
@@ -1221,14 +1250,30 @@ END;
 // with the soft keys).  The frames stop at y 217, above the strip.
 // ------------------------------------------------------------
 
+// beta ver03: the two p-values in one sentence, at the 5% level.
+trSay()
+BEGIN
+  LOCAL syW;
+  syW := "rises"; IF trB < 0 THEN syW := "falls"; END;
+  IF trPT < 0.05 THEN
+    IF trDFD >= 1 AND trPD < 0.05 THEN RETURN "The proportion " + syW + " with the score, but not along a straight line."; END;
+    IF trDFD >= 1 THEN RETURN "The proportion " + syW + " steadily with the score."; END;
+    RETURN "The proportion " + syW + " from level 1 to level 2.";
+  END;
+  IF trDFD >= 1 AND trPD < 0.05 THEN RETURN "The levels differ, but there is no clear steady rise or fall."; END;
+  IF trDFD >= 1 THEN RETURN "No clear rise or fall with the score (p is 0.05 or more)."; END;
+  RETURN "No clear difference between the levels (p is 0.05 or more).";
+END;
+
 // Page 1: the table (with the cases the line predicts) and the tests
 trPage1()
 BEGIN
   LOCAL rsI, rsY, rsS, rsDec, rsF;
-  LOCAL rsFt;
+  LOCAL rsFt, rsU;
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 217, trORNG, trLORN);
   TEXTOUT_P("χ² test for linear trend", G1, 10, 6, 2, trBLUE);
+  TEXTOUT_P("scores: " + trScName(), G1, 206, 9, 1, trGRAY, 106);
   IF trIllu == 1 THEN
     TEXTOUT_P(trLbl, G1, 10, 22, 1, trRED, 300);
   ELSE
@@ -1245,7 +1290,7 @@ BEGIN
   TEXTOUT_P("score", G1, 42, 46, 1, trGRAY);
   TEXTOUT_P("cases/n", G1, 94, 46, 1, trGRAY);
   TEXTOUT_P("fit", G1, 172, 46, 1, trMAG);
-  TEXTOUT_P("p", G1, 212, 46, 1, trGRAY);
+  TEXTOUT_P("prop.", G1, 212, 46, 1, trGRAY);
   TEXTOUT_P("95% CI", G1, 247, 46, 1, trGRAY);
   LINE_P(G1, 10, 57, 309, 57, trGRAY);
   FOR rsI FROM 1 TO trK DO
@@ -1263,7 +1308,11 @@ BEGIN
     TEXTOUT_P("(" + trCm(trFx(trLo(rsI), 3)) + "-" + trCm(trFx(trHi(rsI), 3)) + ")", G1, 247, rsY, 1, trBLUE);
   END;
   // the tests
-  TEXTOUT_P("fit = cases the WLS line predicts (they sum to A)", G1, 10, 134, 1, trMAG, 300);
+  IF trSml > 0 THEN
+    TEXTOUT_P(IFTE(trSml == 1, "1 expected count is", STRING(trSml, 2, 0) + " expected counts are") + " below 5, so the p-values are rough.", G1, 10, 134, 1, trRED, 300);
+  ELSE
+    TEXTOUT_P("fit: the cases that the line below gives; prop. = cases/n", G1, 10, 134, 1, trMAG, 300);
+  END;
   TEXTOUT_P("Trend (1 df):  " + trChi + " = " + trCm(trFx(trX2T, 3)) + "   " + trCm(trPStr(trPT)), G1, 10, 146, 1, trMAG, 300);
   TEXTOUT_P("Pearson (" + trCm(STRING(trK - 1, 2, 0)) + " df):  " + trChi + " = " + trCm(trFx(trX2P, 3)) + "   " + trCm(trPStr(trPP)), G1, 10, 158, 1, trBLUE, 300);
   IF trDFD >= 1 THEN
@@ -1271,10 +1320,13 @@ BEGIN
   ELSE
     TEXTOUT_P("Departure from linearity: needs 3+ levels.", G1, 10, 170, 1, trGRN, 300);
   END;
-  rsDec := trDecOf(trB);
-  IF trB < 0 THEN rsS := " - " + trCm(trFx(-trB, rsDec)); ELSE rsS := " + " + trCm(trFx(trB, rsDec)); END;
-  TEXTOUT_P("WLS line:  p = " + trCm(trFx(trA0, rsDec)) + rsS + " * score", G1, 10, 182, 1, trGRAY, 300);
-  TEXTOUT_P("Scores: " + trScName() + "  (the Scores key cycles them)", G1, 10, 194, 1, trGRAY, 300);
+  // beta ver03: a slope below 0.001 is written for 1,000 units of score
+  rsDec := trDecOf(trB); rsU := 1;
+  IF ABS(trB) < 0.001 AND trB <> 0 THEN rsU := 1000; END;
+  IF rsU == 1000 THEN rsDec := trDecOf(1000 * trB); END;
+  rsS := IFTE(trB < 0, " - ", " + ") + trCm(trFx(rsU * ABS(trB), rsDec)) + IFTE(rsU == 1, " * score", " * score/1,000");
+  TEXTOUT_P("WLS line:  proportion = " + trCm(trFx(trA0, MAX(4, IFTE(rsU == 1, rsDec, 4)))) + rsS, G1, 10, 182, 1, trGRAY, 300);
+  TEXTOUT_P(trSay(), G1, 10, 193, 1, #000000h, 303);
   TEXTOUT_P("1/4, ⇆ or tap = page, Esc = menu", G1, 10, 205, 1, trFOOT, 300);
 END;
 
@@ -1370,7 +1422,7 @@ BEGIN
   pcCt := CHISQUARE_ICDF(1, 0.95);
   pcCp := CHISQUARE_ICDF(trK - 1, 0.95);
   IF trDFD >= 1 THEN
-    TEXTOUT_P("Pearson " + trChi + " " + trCm(trFx(trX2P, 2)) + " = trend " + trCm(trFx(trX2T, 2)) + " + departure " + trCm(trFx(trX2D, 2)), G1, 10, 158, 1, #000000h, 300);
+    TEXTOUT_P("Pearson " + trChi + " " + trCm(trFx(trX2P, 3)) + " = trend " + trCm(trFx(trX2T, 3)) + " + departure " + trCm(trFx(trX2D, 3)), G1, 10, 158, 1, #000000h, 300);
     TEXTOUT_P("1 df concentrates the evidence: its 5% cut-off", G1, 10, 172, 1, trMAG, 300);
     TEXTOUT_P("is " + trCm(STRING(pcCt, 2, 2)) + ", against " + trCm(STRING(pcCp, 2, 2)) + " for Pearson's " + trCm(STRING(trK - 1, 2, 0)) + " df.", G1, 10, 184, 1, trMAG, 300);
   ELSE
@@ -1405,15 +1457,15 @@ BEGIN
       TEXTOUT_P("(" + trCm(trOrStr(trORL(rsI))) + " - " + trCm(trOrStr(trORH(rsI))) + ")", G1, 164, rsY, 1, trMAG);
     END;
   END;
+  TEXTOUT_P("At level " + STRING(trK, 2, 0) + " the odds are " + trCm(trOrStr(trOR(trK))) + " times those at level 1.", G1, 10, 113, 1, #000000h, 303);
   IF trHald == 1 THEN
-    TEXTOUT_P("Zero cell: +0.5 in every cell (Haldane).", G1, 10, 114, 1, trRED, 300);
+    TEXTOUT_P("A cell is 0, so 0.5 is added to every cell (Haldane; help 4).", G1, 10, 125, 1, trRED, 303);
   END;
-  TEXTOUT_P(trChi + " trend = S² / V  (1 df),  where", G1, 10, 128, 1, #000000h);
-  TEXTOUT_P("S = sum(x a) - A sum(x n) / N", G1, 10, 140, 1, #000000h);
-  TEXTOUT_P("V = A (N-A) / (N² (N-1))", G1, 10, 152, 1, #000000h);
-  TEXTOUT_P("      * [ N sum(x² n) - (sum x n)² ]", G1, 10, 164, 1, #000000h);
-  TEXTOUT_P("Departure = Pearson - trend, (k-2) df", G1, 10, 176, 1, #000000h);
-  TEXTOUT_P("Home: TR_X2T TR_P TR_X2 TR_DF TR_OR TR_B", G1, 10, 190, 1, trGRAY, 300);
+  TEXTOUT_P(trChi + " trend = S² / V  (1 df),  where", G1, 10, 139, 1, #000000h);
+  TEXTOUT_P("S = sum(x a) - A sum(x n) / N", G1, 10, 150, 1, #000000h);
+  TEXTOUT_P("V = A (N-A) / (N² (N-1)) * [ N sum(x² n) - (sum x n)² ]", G1, 10, 161, 1, #000000h, 303);
+  TEXTOUT_P("x = score, a = cases and n = people at a level;", G1, 10, 175, 1, trGRAY, 303);
+  TEXTOUT_P("A = all the cases, N = all the people.", G1, 10, 186, 1, trGRAY, 303);
   TEXTOUT_P("3/4, ⇆ or tap = page, Esc = menu", G1, 10, 205, 1, trFOOT, 300);
 END;
 
@@ -1830,12 +1882,7 @@ BEGIN
   ELSE
     TEXTOUT_P("fitting: slope " + CHAR(215) + " " + trCm(STRING(dpF, 2, 2)) + ", " + trChi + "trend = " + trCm(trFx(trX2T * dpF^2, 2)), G1, 6, 182, 1, trMAG, 310);
   END;
-  TEXTOUT_P("Pearson " + trChi + " = " + trCm(trFx(trX2P, 2)), G1, 6, 194, 1, trBLUE, 120);
-  IF trDFD >= 1 THEN
-    TEXTOUT_P("departure = " + trCm(trFx(trX2D, 2)) + ", " + trCm(trPStr(trPD)), G1, 130, 194, 1, trGRN, 186);
-  ELSE
-    TEXTOUT_P("departure: needs 3+ levels", G1, 130, 194, 1, trGRN, 186);
-  END;
+  TEXTOUT_P(trSay(), G1, 6, 194, 1, #000000h, 312);
   TEXTOUT_P("drag a dot or ⇅ = cases, ⇆ = level, Esc = menu", G1, 6, 206, 1, trFOOT, 310);
 END;
 
@@ -1919,7 +1966,7 @@ BEGIN
   doCol := trGRAY;
   IF trSel == 1 THEN doCol := trRED; END;
   ARC_P(G1, doX, doY, 3, doCol);
-  TEXTOUT_P("ref", G1, doX - 8, doY + 3, 1, doCol);
+  TEXTOUT_P("ref", G1, doX - 8, IFTE(doY - 17 > trPTop, doY - 17, doY + 6), 1, doCol);   // beta ver03: it stood on the axis
   // ---- the other levels: Woolf bars and dots ----
   FOR doI FROM 2 TO trK DO
     doX := trPxOf(trX(doI), trXlo, trXhi);
@@ -1943,7 +1990,11 @@ BEGIN
   IF trHald == 1 THEN
     TEXTOUT_P("+0.5 in every cell (zero cell); Woolf 95% CI", G1, 6, 182, 1, trRED, 310);
   ELSE
-    TEXTOUT_P("Woolf 95% CI", G1, 6, 182, 1, trGRAY, 310);
+    IF trSel == 1 THEN
+      TEXTOUT_P("Every other level is compared with this one.", G1, 6, 182, 1, trGRAY, 310);
+    ELSE
+      TEXTOUT_P("The odds of the outcome here, divided by those at level 1.", G1, 6, 182, 1, trGRAY, 310);
+    END;
   END;
   TEXTOUT_P("Log scale: OR 0.5 and 2 are equally far from 1.", G1, 6, 194, 1, #000000h, 310);
   TEXTOUT_P("⇆ or tap = level, Esc = menu", G1, 6, 206, 1, trFOOT, 310);
@@ -2072,16 +2123,18 @@ END;
 trView(vwStart)
 BEGIN
   LOCAL vwV, vwOld, vwGo, vwK, vwM, vwM1;
-  LOCAL vwSl, vwStp, vwLo, vwHi, vwA;
-  vwV := vwStart; vwOld := 0; vwGo := 1;
+  LOCAL vwSl, vwStp, vwLo, vwHi, vwA, vwDrw;
+  vwV := vwStart; vwOld := 0; vwGo := 1; vwDrw := 1;
   trFrz := 0;
   REPEAT vwK := GETKEY; UNTIL vwK == -1;
   trDrain();
   WHILE vwGo == 1 DO
     // entering the proportions plot from anywhere else: animate the fit
     IF vwV == 4 AND vwOld <> 4 THEN trAnimate(); END;
-    vwOld := vwV;
-    trDrawView(vwV);
+    vwOld := vwV; trLV := vwV;
+    // beta ver03: a key without a job draws nothing
+    IF vwDrw == 1 THEN trDrawView(vwV); END;
+    vwDrw := 1;
     // wait for a key or a touch (poll both)
     REPEAT
       vwK := GETKEY;
@@ -2105,7 +2158,8 @@ BEGIN
     ELSE
       IF vwK == 4 THEN vwGo := 0; END;           // Esc = menu
       IF vwK == 50 THEN vwSl := 3; END;          // +   = Scores
-      IF vwK == 42 THEN vwSl := 5; END;          // 0   = Restore
+      IF vwK == 47 THEN vwSl := 5; END;          // 0   = Restore (beta ver03: 42 is the 1 key)
+      vwDrw := vwK == 4 OR vwK == 50 OR vwK == 47 OR vwK == 7 OR vwK == 8 OR vwK == 30 OR vwK == 45 OR (vwV == 4 AND (vwK == 2 OR vwK == 12));
       IF vwV <= 3 OR vwV == 6 THEN
         IF vwK == 7 THEN vwV := trPgStep(vwV, -1); END;
         IF vwK == 8 THEN vwV := trPgStep(vwV, 1); END;
@@ -2169,11 +2223,13 @@ END;
 // ------------------------------------------------------------
 // HELP: three pages
 // ------------------------------------------------------------
-trHelp()
+trHelp(hpS)
 BEGIN
+  // beta ver03: hpS is the page to open at
+  IF hpS <= 1 THEN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, trBLUE, trLBLU);
-  TEXTOUT_P("TrendTest help 1/3: χ² for trend, the idea", G1, 12, 8, 2, trBLUE);
+  TEXTOUT_P("TrendTest help 1/5: χ² for trend, the idea", G1, 12, 8, 2, trBLUE);
   TEXTOUT_P("Exposure levels have an ORDER (dose, hours, grade).  Pearson's", G1, 12, 32, 1, #000000h);
   TEXTOUT_P(trChi + ", (k-1) df, asks only 'do the proportions differ?'.  The trend test", G1, 12, 45, 1, #000000h);
   TEXTOUT_P("(1 df) asks 'do they rise or fall steadily with the score?'", G1, 12, 58, 1, #000000h);
@@ -2191,10 +2247,12 @@ BEGIN
   BLIT_P(G0, 0, 0, G1);
   // beta 3c: Esc leaves help from any page (the emulator turned the page)
   IF trWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 2 THEN
 
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, trBLUE, trLBLU);
-  TEXTOUT_P("TrendTest help 2/3: Reading the plots", G1, 12, 8, 2, trBLUE);
+  TEXTOUT_P("TrendTest help 2/5: Reading the plots", G1, 12, 8, 2, trBLUE);
   TEXTOUT_P("Proportions plot: a dot per level, p = cases/n with its 95%", G1, 12, 28, 1, trBLUE);
   TEXTOUT_P("Wilson bar; the weighted least-squares (WLS) line in magenta,", G1, 12, 41, 1, trBLUE);
   TEXTOUT_P("with its 95% band; the overall proportion as a dotted line.  Dots:", G1, 12, 54, 1, trBLUE);
@@ -2212,10 +2270,12 @@ BEGIN
   TEXTOUT_P("any key = page 3, Esc = menu", G1, 12, 220, 1, trFOOT);
   BLIT_P(G0, 0, 0, G1);
   IF trWaitAny() == 4 THEN RETURN; END;
+  END;
+  IF hpS <= 3 THEN
 
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, trBLUE, trLBLU);
-  TEXTOUT_P("TrendTest help 3/3: Keys; the same test elsewhere", G1, 12, 8, 2, trBLUE);
+  TEXTOUT_P("TrendTest help 3/5: Keys; the same test elsewhere", G1, 12, 8, 2, trBLUE);
   // beta 3d: these five lines now say WHICH form each program prints
   // (fleet review 19 Oct 2026, C-T2): Epi Info prints Mantel's
   // (N-1) r^2, as this program does; R and SAS print Armitage's N r^2,
@@ -2224,7 +2284,7 @@ BEGIN
   // checked).
   TEXTOUT_P("Soft keys: Prop and OR = the two plots;", G1, 12, 28, 1, #000000h);
   TEXTOUT_P("Scores = 1,2,3 / as entered / midranks; Data = type new counts;", G1, 12, 41, 1, #000000h);
-  TEXTOUT_P("Restore = undo the drags;", G1, 12, 54, 1, #000000h);
+  TEXTOUT_P("Restore = the counts and the scores as you entered them;", G1, 12, 54, 1, #000000h);
   TEXTOUT_P("Menu = back.  Keys: ⇆ = choose a level, ⇅ = change its", G1, 12, 67, 1, #000000h);
   TEXTOUT_P("cases, + = Scores, 0 = Restore, - = other plot, Esc = menu.  The", G1, 12, 80, 1, #000000h);
   TEXTOUT_P("results run to 4 pages; turn them with ⇆ or a tap.", G1, 12, 93, 1, #000000h);
@@ -2236,9 +2296,50 @@ BEGIN
   TEXTOUT_P("R prop.trend.test and SAS PROC FREQ / TREND print Armitage's", G1, 12, 172, 1, trGRAY);
   TEXTOUT_P("(1955) N r²: 72.688 for snoring, 72.659 here.  The ratio", G1, 12, 185, 1, trGRAY);
   TEXTOUT_P("is N/(N-1).", G1, 12, 198, 1, trGRAY);
+  TEXTOUT_P("any key = page 4, Esc = menu", G1, 12, 220, 1, trFOOT);
+  BLIT_P(G0, 0, 0, G1);
+  IF trWaitAny() == 4 THEN RETURN; END;  END;
+  // ---- 4 (beta ver03) ----
+  IF hpS <= 4 THEN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, trMAG, trLMAG);
+  TEXTOUT_P("TrendTest help 4/5: Odds ratios, and the words", G1, 12, 8, 2, trMAG);
+  TEXTOUT_P("Odds: cases divided by the others, a/(n-a). Odds ratio, OR: odds", G1, 12, 28, 1, #000000h, 300);
+  TEXTOUT_P("at a level divided by the odds at level 1. OR = 1: no difference.", G1, 12, 41, 1, #000000h, 300);
+  TEXTOUT_P("Woolf 95% CI: from OR divided by e^(1.96 SE) to OR times it,", G1, 12, 58, 1, trMAG, 300);
+  TEXTOUT_P("where SE² = 1/a + 1/(n-a), added up for the two levels.", G1, 12, 71, 1, trMAG, 300);
+  TEXTOUT_P("With a count of 0 this fails, so 0.5 is added to every count, as", G1, 12, 84, 1, trMAG, 300);
+  TEXTOUT_P("Haldane proposed.", G1, 12, 97, 1, trMAG, 300);
+  TEXTOUT_P("Proportion, prop.: cases/n. p, the p-value: the probability of", G1, 12, 114, 1, trBLUE, 300);
+  TEXTOUT_P("data as far from no trend as these, or further, without a trend.", G1, 12, 127, 1, trBLUE, 300);
+  TEXTOUT_P("WLS, weighted least squares: a level with more people weighs", G1, 12, 144, 1, trGRN, 300);
+  TEXTOUT_P("more. SE, standard error: how far results vary by sample.", G1, 12, 157, 1, trGRN, 300);
+  TEXTOUT_P("Midranks: line everyone up by level; a level gets the average place", G1, 12, 174, 1, trGRAY, 300);
+  TEXTOUT_P("of its people. They need no doses, but follow the group sizes.", G1, 12, 187, 1, trGRAY, 300);
+  TEXTOUT_P("any key = page 5, Esc = menu", G1, 12, 220, 1, trFOOT);
+  BLIT_P(G0, 0, 0, G1);
+  IF trWaitAny() == 4 THEN RETURN; END;
+  END;
+  // ---- 5 (beta ver03) ----
+  IF hpS <= 5 THEN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, trGRAY, trLBLU);
+  TEXTOUT_P("TrendTest help 5/5: Limits and sources", G1, 12, 8, 2, trGRAY);
+  TEXTOUT_P("2 to 6 levels, at most 99,999 people in each. The p-values are", G1, 12, 28, 1, #000000h, 300);
+  TEXTOUT_P("approximate, and rough when expected counts are below 5.", G1, 12, 41, 1, #000000h, 300);
+  TEXTOUT_P("A trend is not a cause: something else may rise with the level.", G1, 12, 58, 1, trRED, 300);
+  TEXTOUT_P("A teaching aid. Do not rest a decision on it.", G1, 12, 71, 1, trRED, 300);
+  TEXTOUT_P("Sources: P. Armitage, Biometrics 11 (1955), 375-386. N. Mantel,", G1, 12, 88, 1, trBLUE, 300);
+  TEXTOUT_P("J. Amer. Stat. Assoc. 58 (1963), 690-700. Snoring: P. G. Norton", G1, 12, 101, 1, trBLUE, 300);
+  TEXTOUT_P("and E. V. Dunn, British Medical Journal 291 (1985), 630-632.", G1, 12, 114, 1, trBLUE, 300);
+  TEXTOUT_P("Home after a run: TR_X2T and TR_P, the trend and its p; TR_X2 and", G1, 12, 131, 1, #000000h, 300);
+  TEXTOUT_P("TR_DF, Pearson; TR_OR, the odds ratios; TR_B, the slope.", G1, 12, 144, 1, #000000h, 300);
+  TEXTOUT_P("TrendTest beta ver03, December 2026. Roger D. Metcalf,", G1, 12, 161, 1, trGRAY, 300);
+  TEXTOUT_P("written with AI assistance (Anthropic Claude).", G1, 12, 174, 1, trGRAY, 300);
   TEXTOUT_P("any key = menu", G1, 12, 220, 1, trFOOT);
   BLIT_P(G0, 0, 0, G1);
   trWaitAny();
+  END;
 END;
 
 
@@ -2263,8 +2364,31 @@ BEGIN
   trYhi := 1; trYStp := 0.2; trYDec := 1; trFrz := 0;
   trDX := {}; trDY := {};
   // beta 3: least squares as calculus
+  trLV := 1; trSml := 0;
   trCasOK := 0; trCasMx := 4000; trCxK := ""; trCxSt := 0; trCxNt := "";
   trCxE := ""; trCxA := ""; trCxB := ""; trCxSa := ""; trCxSb := "";
+END;
+
+// beta ver03: the opening page.
+trWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, trORNG, trLORN);
+  TEXTOUT_P("TrendTest", G1, 14, 10, 3, trBLUE, 292);
+  TEXTOUT_P("Does the outcome become more common, or less, as the", G1, 14, 42, 1, #000000h, 292);
+  TEXTOUT_P("exposure goes up? Think of dose, hours of sleep, or prior", G1, 14, 55, 1, #000000h, 292);
+  TEXTOUT_P("convictions: levels with an order.", G1, 14, 68, 1, #000000h, 292);
+  TEXTOUT_P("At each level you count the people and the cases, those with", G1, 14, 88, 1, #000000h, 292);
+  TEXTOUT_P("the outcome. The χ² test for trend asks whether the proportion", G1, 14, 101, 1, #000000h, 292);
+  TEXTOUT_P("rises or falls steadily.", G1, 14, 114, 1, #000000h, 292);
+  TEXTOUT_P("What to do: choose Examples in the menu, then Snoring and", G1, 14, 134, 1, trGRN, 292);
+  TEXTOUT_P("heart disease. Read the last line, then press Prop and drag", G1, 14, 147, 1, trGRN, 292);
+  TEXTOUT_P("a dot. Your own counts go in with Enter data.", G1, 14, 160, 1, trGRN, 292);
+  TEXTOUT_P("Help has five pages.", G1, 14, 180, 1, trGRAY, 292);
+  TEXTOUT_P("Any key or tap = start", G1, 14, 200, 2, trFOOT, 292);
+  TEXTOUT_P("TrendTest beta ver03", G1, 14, 220, 1, trGRAY, 292);
+  BLIT_P(G0, 0, 0, G1);
+  trWaitAny();
 END;
 
 EXPORT TrendTest()
@@ -2272,6 +2396,7 @@ BEGIN
   LOCAL mnI, mnRun, mnS;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
   trInit();
+  trWelcome();
   mnRun := 1;
   WHILE mnRun == 1 DO
     mnI := 0;
@@ -2288,6 +2413,7 @@ BEGIN
       "Examples",
       "Help",
       "Quit"});
+    trQuiet();
     CASE
       IF mnI == 0 OR mnI == 7 THEN mnRun := 0; END;
       IF mnI == 1 THEN
@@ -2295,14 +2421,15 @@ BEGIN
       END;
       IF mnI >= 2 AND mnI <= 4 AND trHas == 0 THEN
         MSGBOX("No data yet.  Use Enter data, or load one of the Examples, first.");
+        trQuiet();
       END;
-      IF mnI == 2 AND trHas == 1 THEN trView(1); END;
+      IF mnI == 2 AND trHas == 1 THEN trView(IFTE(trLV == 4 OR trLV == 5, 1, trLV)); END;
       IF mnI == 3 AND trHas == 1 THEN trView(4); END;
       IF mnI == 4 AND trHas == 1 THEN trView(5); END;
       IF mnI == 5 THEN
         IF trExamples() == 1 THEN trView(1); END;
       END;
-      IF mnI == 6 THEN trHelp(); END;
+      IF mnI == 6 THEN trHelp(IFTE(trHas == 0, 1, IFTE(trLV == 3, 4, IFTE(trLV == 4 OR trLV == 5, 2, 1)))); END;
     END;
   END;
   // Hand the summary back as the program's value: Home shows it in
