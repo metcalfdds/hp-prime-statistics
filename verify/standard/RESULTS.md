@@ -2,7 +2,7 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**85 of 91 programs have passed all four points.**
+**90 of 91 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
@@ -175,12 +175,17 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CipherLab1_Claude | 1.02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| CipherLab2_Claude | 1.04 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| CipherLab3_Claude | 1.01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| CipherLab4_Claude | 1.02 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
-| CipherLab5_Claude | 1.01 | not checked | not checked | not checked | not checked | not checked | not checked in this version | not checked in this version |
+| CipherLab1_Claude | 1.04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| CipherLab2_Claude | 1.06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| CipherLab3_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| CipherLab4_Claude | 1.04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| CipherLab5_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 
+- **CipherLab1_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator. The web page of Part 1 still uses the old rule for Length and shows the 5% line. The history was not checked again.
+- **CipherLab2_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS and the calculator's MicroPython were replaced by Python on the PC, so what they answer on the calculator was not tested in this version. Times are not known.
+- **CipherLab3_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator. The timed runs were replaced by a model of a runner on the PC, so no speed was tested. The figures for 829, 1,024 and 2,048 bits come from the sources named in the notes and were not opened again.
+- **CipherLab4_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS and the calculator's MicroPython were replaced by Python on the PC. The history of MD5 and SHA-1 was not checked again.
+- **CipherLab5_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator. No phone read the pictures in this version; a reader written on the PC read them from what the program draws. The CAS and the calculator's MicroPython were replaced by Python on the PC. The claim of 844 codes compared with an outside generator was not repeated.
 
 ## The 6 showcase programs
 
@@ -664,6 +669,26 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TwinPrimeLab_Claude | Number Grid expected 8.5 twin pairs from 1 to 100; the integral gives 13.5 | The density at the middle of the block was used for the whole block, and near 1 it changes too fast for that | 2026-12-22 |
 | TwinPrimeLab_Claude | The number predicted had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | TwinPrimeLab_Claude | For a small N the page named one most common gap when two were equally common | The first of the largest counts was taken | 2026-12-22 |
+| CipherLab1_Claude | Length gave 5 for the keyword A, whose length is 1, on the built-in message | The rule took the shortest length near the tallest bar, and one bar of twelve is always the tallest | 2026-12-22 |
+| CipherLab1_Claude | Slide, Break and Enigma judged a message by the 5% line of chi-square, which the program's own page of caution says not to do | The line was drawn before that page was written | 2026-12-22 |
+| CipherLab1_Claude | After Set, the letters lit on the Enigma were still those of the old setting | Set changed the rotors and left the tape | 2026-12-22 |
+| CipherLab2_Claude | A new key that failed half-way left numbers of two keys in the CAS | The old key was not put back | 2026-12-22 |
+| CipherLab2_Claude | A tiny p-value was shown as 0.000 | The number was rounded to three decimals | 2026-12-22 |
+| CipherLab2_Claude | A form that refused e did not say which numbers are allowed | The largest e depends on the two primes, and the form was written once | 2026-12-22 |
+| CipherLab2_Claude | After 400 keys the Runs chart could only be left | No key emptied it | 2026-12-22 |
+| CipherLab3_Claude | A new time limit changed the words of the race already run | The page read the limit in force now, not the one that was used | 2026-12-22 |
+| CipherLab3_Claude | Two lanes both said "p =" with different numbers | Each runner stops at the first prime of n that it meets | 2026-12-22 |
+| CipherLab3_Claude | The Enter that closed a menu could stop the run that came next | Keys that were waiting were not emptied | 2026-12-22 |
+| CipherLab4_Claude | A P-value under 0.05 was said to come up in 1 run of 20, on a page with two tests | The number is right for one test; with two it is about 1 in 11 | 2026-12-22 |
+| CipherLab4_Claude | After two changes to a file, Check named only the last one | Tamper could be pressed again before Undo | 2026-12-22 |
+| CipherLab4_Claude | 80 people were given a probability of 100.0% | The number was rounded to one decimal | 2026-12-22 |
+| CipherLab4_Claude | The first round on a fast calculator says that the slope of the walk is not the theory's | Its notes are the same every time, and at 34 and 36 bits they are among the few that miss; the help says so now | 2026-12-22 |
+| CipherLab5_Claude | A level at which the envelope did not fit was a dead end: five screens showed a message, and the level could not be lowered | The level was changed before the program asked whether the code fits, and only screens that need a code have the key for it | 2026-12-22 |
+| CipherLab5_Claude | A run stopped after 3 amounts was reported as "20 codes at each of 21 amounts" | The number of the first amount stood for all | 2026-12-22 |
+| CipherLab5_Claude | A stopped run and a full one together were reported with one number of codes | The same | 2026-12-22 |
+| CipherLab5_Claude | One step along the path redrew all 2,401 squares or more | The picture was not kept | 2026-12-22 |
+| CipherLab5_Claude | Python's answer about a damaged code ran under the touch keys | The sentence was made for a code that is read | 2026-12-22 |
+| CipherLab5_Claude | "40 patchs" | The plural was made by adding an s | 2026-12-22 |
 | ChaosLab | Three menu items cleared the picture without saying so | No note was written for them | 2026-12-22 |
 | ChaosLab | "Each color is one of its four moves" on a fern with all points blue | The sentence did not look at the setting of the colors | 2026-12-22 |
 | FieldLab | Field lines ran past the point where the field is 0 and shook there | The steps have a length of up to 6 pixels, so one of them jumped over the point, and the next one jumped back | 2026-12-22 |

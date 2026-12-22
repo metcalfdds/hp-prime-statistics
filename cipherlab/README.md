@@ -8,11 +8,11 @@ the same work a second way, so the two answers can be compared.
 
 | Part | Program | Version | What it is |
 |---|---|---|---|
-| 1 | CipherLab1_Claude | 1.03 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.05 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
-| 3 | CipherLab3_Claude | 1.02 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
-| 4 | CipherLab4_Claude | 1.03 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
-| 5 | CipherLab5_Claude | 1.02 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
+| 1 | CipherLab1_Claude | 1.04 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
+| 2 | CipherLab2_Claude | 1.06 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
+| 3 | CipherLab3_Claude | 1.03 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
+| 4 | CipherLab4_Claude | 1.04 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
+| 5 | CipherLab5_Claude | 1.03 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
 ## PPL, the CAS and MicroPython together
 
@@ -65,7 +65,7 @@ here; Parts 3, 4 and 5 have the same routines, named C3, C4 and C5.
    multiplied by 0, such as `(c2zn:=c2zp*c2zq)*0`, so the value stays in
    a CAS variable and only `"0"` comes back. PPL asks for the digits only
    when it needs them, and keeps them as text (`C2_N`, `C2_D`). The CAS
-   variables have a prefix of their own (`c2z...`) and are purged on Exit,
+   variables have a prefix of their own (`c2z...`) and are purged on Quit,
    so the CAS is left as it was found.
 3. **Numbers going into the CAS** are written out digit by digit
    (`C2Dig`), so that no display setting can change them. Part 5 also drops
@@ -113,10 +113,10 @@ itself. Every answer goes back through its part's `PYGOT` function.
 
 | Part | CAS calls | MicroPython block | Answers come back | Python is started |
 |---|---|---|---|---|
-| 2 | `C2Cas` line 415, `C2Do` 433 | lines 101-182 | `C2PYGOT` line 185 | line 1950, in `C2PyScr` (A Second Opinion) |
-| 3 | `C3Cas` 694, `C3Do` 712 | lines 107-313 | `C3PYGOT` 428 | `C3RunPy` 1151 |
-| 4 | `C4Cas` 848, `C4Do` 866 | lines 112-499 | `C4PYGOT` 632 | `C4RunPy` 1209 |
-| 5 | `C5Cas` 1503, `C5Do` 1521 | lines 125-1159 | `C5PYGOT` 1320 | `C5RunPy` 1958 |
+| 2 | `C2Cas` line 436, `C2Do` 454 | lines 119-200 | `C2PYGOT` line 203 | line 2006, in `C2PyScr` (A Second Opinion) |
+| 3 | `C3Cas` 718, `C3Do` 736 | lines 127-333 | `C3PYGOT` 452 | `C3RunPy` 1175 |
+| 4 | `C4Cas` 872, `C4Do` 890 | lines 134-521 | `C4PYGOT` 656 | `C4RunPy` 1236 |
+| 5 | `C5Cas` 1535, `C5Do` 1553 | lines 150-1184 | `C5PYGOT` 1352 | `C5RunPy` 1993 |
 
 Each part's notes file has a section, "PPL, the CAS and MicroPython in this
 part", that follows one screen's work through all three.
@@ -203,3 +203,13 @@ cryptography books." (Roger, 21 December 2026). Nothing
 else changed in the programs. Each was Checked on the Virtual Calculator ("No
 errors in the program"), and the page was seen there with nothing cut off
 (`verify/round108/`). `CipherLab_hpprgm.zip` holds the checked files.
+
+On 22 December 2026 all five parts took their next versions (1.04, 1.06, 1.03,
+1.04 and 1.03), held to the four-point standard of the repository
+(`verify/standard/README.md`): unusual entries tried, the screen checked
+against numbers worked out elsewhere, choices explained on the screen, and
+saved tests. Each page has a Help key now, and a few results were wrong or
+could mislead; `verify/round122/README.md` lists them. **These versions were
+run in a simulation on a PC only. They are not yet Checked on the Virtual
+Calculator**, and `CipherLab_hpprgm.zip` still holds the versions before them.
+The web pages were not changed.
