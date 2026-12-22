@@ -213,6 +213,15 @@ def blit(s,*a):
     b=[z for z in b if not isinstance(z,str)]
     it=s.cur.get(src,[])
     if len(b)<=2 and (not b or (b[0]==0 and b[1]==0)): s.cur[g]=list(it)
+    elif len(b)>=8 and b[:4]==b[4:8]:
+        # a part of a graphic copied to the same place: what lies in that part goes along, cut at its edges
+        x0,y0,x1,y1=b[0],b[1],b[2]-1,b[3]-1; o=s.cur.setdefault(g,[]); o.append(('R',x0,y0,x1,y1,0xffffff,0xffffff))
+        for z in it:
+            if z[0]=='R':
+                if z[3]>=x0 and z[1]<=x1 and z[4]>=y0 and z[2]<=y1: o.append(('R',max(z[1],x0),max(z[2],y0),min(z[3],x1),min(z[4],y1),*z[5:]))
+            elif z[0]=='T':
+                if x0<=z[2]<=x1 and y0<=z[3]<=y1: o.append(z)
+            elif z[0]!='L' or (min(z[2],z[4])>=y0 and max(z[2],z[4])<=y1): o.append(z)
     else: s.cur.setdefault(g,[]).extend([])
 # On a freshly started calculator G1 to G9 are 0 x 0: nothing drawn in them is seen until DIMGROB_P has given
 # them a size (Virtual Calculator, 22 Dec 2026: the theta plot of DNAMixLR never appeared).  Here it is an error.

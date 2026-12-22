@@ -4,6 +4,16 @@
 // Home side. PPL works the fingerprint (SHA-256) out step by step, a
 // MicroPython program does it again and runs the long experiments,
 // and the CAS (called through EXPR) keeps the signature's numbers.
+// Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude, round 122, the four-point standard:
+//   a Help key on every page, with the words of that page, the limits and the reasons;
+//   Tests says how often one of its two P-values falls below 0.05 by luck (about 1 run in
+//     11; it said 1 in 20, which is right for one test);
+//   Seal and Check undoes one change before it makes another (after two changes it used to
+//     name only the last one), and Check on the page Sign It asks the CAS and Python;
+//   80 people share a birthday with a probability of "over 99.9%", not "100.0%";
+//   Rounds draws about three times as fast and says that it is drawing; long jobs say so; a
+//   form comes back after a refusal; a key left over from a menu is emptied; and a key or a
+//   tap without a job draws nothing.
 // Version 1.03, 21 Dec 2026, Roger D. Metcalf and Claude: the page A Fair Warning begins
 //   with what the techniques are: well known and taught in many books (Roger, 21 Dec 2026).
 // Version 1.02, 21 Dec 2026, Roger D. Metcalf and Claude: the screens say "probability"
@@ -40,6 +50,13 @@
 //   8. Sign it: the private key of Part 2, used the other way round.
 //   9. About seals: plain explanation, nineteen pages, with a fair
 //      warning and books for further reading.
+//
+// Soft keys: New changes what the page works on; Help explains the page in
+// sight; Menu, or Esc, goes back to the menu.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with the file and
+// credit the author if you pass it on.  Provided as is, with no warranty.
+// A teaching aid: not validated for forensic, clinical or legal use.
 //
 // This Lab teaches. For real evidence or real signatures, use the
 // tools made and tested for that work.
@@ -108,6 +125,7 @@ LOCAL c4PtL, c4Rounds, c4Limit, c4Live, c4Full;
 LOCAL c4FileS, c4SealS, c4Checked, c4TamL;
 LOCAL c4KeyMode, c4KeyBits, c4HandS, c4SigFor, c4SignMs;
 LOCAL c4ChkL, c4NoPy, c4RndFin;
+LOCAL c4KeyNm;   // the names of the six soft keys
 
 // ---------------------------------------------------------------
 // The MicroPython program. PYTHON(c4Py) starts it. It reads its job
@@ -123,7 +141,7 @@ def text_of(name):
         r = r[0]
     s = ''
     for v in r:
-        s = s + chr(int(v))
+        s = s + chr(int(v + 0.5))
     return s
 
 def ticks():
@@ -561,8 +579,8 @@ C4KeyName();
 C4Sign();
 C4Verify();
 C4Title(titleTxt);
-C4Bar(keyNames, hiNo);
-C4Wait();
+C4Bar(keyNames);
+C4Wait(useV);
 C4TextW(txtS);
 C4Mid(txtS, cx, yTop, colr);
 C4Right(txtS, xr, yTop, colr);
@@ -572,7 +590,9 @@ C4Box(lineL, topLn, yTop, nRows, colr);
 C4More(xa, yTop);
 C4Rows(digS, perRow);
 C4NumBox(digS, yTop, maxRows, topLn, colr);
-C4Busy(txtS);
+C4Busy(titleTxt, jobS);
+C4Guide(pgNo);
+C4Drain();
 C4Note(txtS);
 C4SealPic(wordL, xa, ya, cellV, colr);
 C4DiffPic(aL, bL, xa, ya, cellV, firstV);
@@ -895,14 +915,17 @@ END;
 C4Pct(partV, wholeV)
 BEGIN
   IF wholeV<=0 THEN RETURN "0.0%"; END;
+  // nearly all is not all
+  IF partV<wholeV AND 100*partV/wholeV>=99.95 THEN RETURN "over 99.9%"; END;
   RETURN C4FmtD(100*partV/wholeV,1)+"%";
 END;
 
-// C4PText: a P-value in words.
+// C4PText: a P-value in words: never 0.000 and never 1.000.
 C4PText(pV)
 BEGIN
-  IF pV<0.001 THEN RETURN "under 0.001"; END;
-  RETURN C4FmtD(pV,3);
+  IF pV<0.0005 THEN RETURN "P < 0.001"; END;
+  IF pV>=0.9995 THEN RETURN "P > 0.999"; END;
+  RETURN "P = "+C4FmtD(pV,3);
 END;
 
 // C4Sample: the four built-in messages. The second is the example
@@ -1654,55 +1677,49 @@ BEGIN
   TEXTOUT_P(titleTxt,4,2,2,RGB(255,255,255));
 END;
 
-// C4Bar: draws six touch keys along the bottom of the screen.
-// keyNames is a list of six strings; an empty string leaves a key blank.
-// Key number hiNo is drawn as the one now chosen (0 for none).
-C4Bar(keyNames, hiNo)
+// C4Bar: the six soft keys.  keyNames is a list of six names; an empty name
+// leaves a key blank.
+C4Bar(keyNames)
 BEGIN
-  LOCAL kk, xLeft;
-  RECT_P(0,219,319,239,RGB(64,64,64),RGB(64,64,64));
-  FOR kk FROM 1 TO 6 DO
-    xLeft:=(kk-1)*53;
-    IF keyNames(kk)<>"" THEN
-      IF kk==hiNo THEN
-        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(255,214,102));
-      ELSE
-        RECT_P(xLeft+1,221,xLeft+51,238,RGB(32,32,32),RGB(232,232,232));
-      END;
-      TEXTOUT_P(keyNames(kk),xLeft+4,224,1,RGB(0,0,0));
-    END;
-  END;
+  c4KeyNm:=keyNames;
+  DRAWMENU(keyNames);
 END;
 
-// C4Wait: waits for a tap or a key press, after any finger still on the
-// screen has lifted. Returns 1 to 6 for the touch keys at the bottom,
-// 199 for a tap anywhere else (its place is left in c4TapX and c4TapY),
-// or 100 + key number for a key (Esc 104, Enter 130, Up 102, Left 107,
-// Right 108, Down 112).
-C4Wait()
+// C4Wait: waits for something that has a job.  Keys left over from a menu, a
+// form or a long job are emptied first (one second at most), and a finger still
+// on the screen has to lift.  useV 0: the soft keys that have a name, Esc, Enter
+// and the arrows; useV 1: also a tap above the soft keys.  Anything else is
+// passed over.  Returns 1 to 6 for the soft keys, 199 for a tap (its place is
+// left in c4TapX and c4TapY), or 100 + key number for a key (Esc 104, Enter 130,
+// Up 102, Left 107, Right 108, Down 112).
+C4Wait(useV)
 BEGIN
-  LOCAL kc, mseL, tapPt, got;
+  LOCAL kc, mseL, tapPt, slotN, got, stopAt;
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+  REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0;
   got:=0;
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   WHILE got==0 DO
     kc:=GETKEY;
-    IF kc>=0 THEN got:=100+kc; END;
+    IF kc>=0 THEN
+      IF POS({2,4,7,8,12,30},kc)>0 THEN got:=100+kc; END;
+    END;
     mseL:=MOUSE;
     tapPt:=mseL(1);
-    IF got==0 AND SIZE(tapPt)>0 THEN
+    IF got==0 AND SIZE(tapPt)>1 THEN
       c4TapX:=tapPt(1);
       c4TapY:=tapPt(2);
-      got:=199;
-      IF c4TapY>=219 THEN got:=MIN(6,IP(c4TapX/53)+1); END;
+      IF c4TapY>=219 THEN
+        slotN:=MAX(1,MIN(6,IP(c4TapX/53.3)+1));
+        IF c4KeyNm(slotN)<>"" THEN got:=slotN; END;
+      ELSE
+        IF useV>0 THEN got:=199; END;
+      END;
+      // Wait for the finger to lift, so a lift cannot fall on the next
+      // screen (a CHOOSE box, say) and cancel it.
+      REPEAT mseL:=MOUSE; UNTIL SIZE(mseL(1))==0;
     END;
   END;
-  // Wait for the finger to lift, so a lift cannot fall on the next screen
-  // (a CHOOSE box, say) and cancel it.
-  REPEAT
-    mseL:=MOUSE;
-  UNTIL SIZE(mseL(1))==0;
   RETURN got;
 END;
 
@@ -1742,42 +1759,44 @@ END;
 
 // C4Lines: breaks a message into lines no wider than maxPx screen
 // points, at spaces where it can. Returns a list of strings.
+// (This version goes word by word, with the widths summed up once.)
 C4Lines(codeL, maxPx)
 BEGIN
-  LOCAL lineL, curS, curW, wordS, wordW, kk;
-  LOCAL ch, cw, nCh;
-  lineL:={}; curS:=""; curW:=0; wordS:=""; wordW:=0;
-  nCh:=SIZE(codeL);
-  FOR kk FROM 1 TO nCh+1 DO
-    IF kk>nCh THEN ch:=32; ELSE ch:=codeL(kk); END;
-    IF ch==32 THEN
-      IF wordW>0 THEN
-        IF curW==0 THEN
-          curS:=wordS; curW:=wordW;
-        ELSE
-          IF curW+3+wordW<=maxPx THEN
-            curS:=curS+" "+wordS; curW:=curW+3+wordW;
-          ELSE
-            lineL(SIZE(lineL)+1):=curS;
-            curS:=wordS; curW:=wordW;
-          END;
-        END;
-        wordS:=""; wordW:=0;
-      END;
+  LOCAL lineL, txtS, sumL, nCh, kk, aa;
+  LOCAL zz, curA, curZ, cutN;
+  lineL:={}; nCh:=SIZE(codeL);
+  IF nCh==0 THEN RETURN lineL; END;
+  txtS:=CHAR(codeL)+" ";
+  // sumL(k): how wide the first k - 1 characters are
+  sumL:=MAKELIST(0,kk,1,nCh+1,1);
+  FOR kk FROM 1 TO nCh DO sumL(kk+1):=sumL(kk)+c4WidL(MAX(1,MIN(95,codeL(kk)-31))); END;
+  aa:=1; curA:=0; curZ:=0;
+  WHILE aa<=nCh DO
+    IF codeL(aa)==32 THEN
+      aa:=aa+1;
     ELSE
-      cw:=7;
-      IF ch>=32 AND ch<=126 THEN cw:=c4WidL(ch-31); END;
-      IF wordW+cw>maxPx THEN
-        // a word too long for one line is cut here
-        IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; curS:=""; curW:=0; END;
-        lineL(SIZE(lineL)+1):=wordS;
-        wordS:=""; wordW:=0;
+      // the word goes from aa to zz
+      zz:=aa+INSTRING(MID(txtS,aa,nCh+2-aa)," ")-2;
+      IF curA==0 THEN
+        curA:=aa;
+      ELSE
+        IF sumL(zz+1)-sumL(curA)>maxPx THEN
+          lineL(SIZE(lineL)+1):=MID(txtS,curA,curZ-curA+1);
+          curA:=aa;
+        END;
       END;
-      wordS:=wordS+CHAR(ch);
-      wordW:=wordW+cw;
+      curZ:=zz;
+      WHILE sumL(curZ+1)-sumL(curA)>maxPx DO
+        // a word too long for one line is cut here
+        cutN:=curA;
+        WHILE sumL(cutN+2)-sumL(curA)<=maxPx DO cutN:=cutN+1; END;
+        lineL(SIZE(lineL)+1):=MID(txtS,curA,cutN-curA+1);
+        curA:=cutN+1;
+      END;
+      aa:=zz+1;
     END;
   END;
-  IF curW>0 THEN lineL(SIZE(lineL)+1):=curS; END;
+  IF curA>0 THEN lineL(SIZE(lineL)+1):=MID(txtS,curA,curZ-curA+1); END;
   RETURN lineL;
 END;
 
@@ -1829,11 +1848,20 @@ BEGIN
   RETURN yTop+nR*12+6;
 END;
 
-// C4Busy: a clear screen with one line, shown while a long job runs.
-C4Busy(txtS)
+// C4Drain: empties the keys that are waiting (one second at most), so that the
+// Enter that closed a menu cannot stop the run that comes next.
+C4Drain()
 BEGIN
-  RECT_P(0,18,319,218,RGB(255,255,255),RGB(255,255,255));
-  TEXTOUT_P(txtS,4,100,2,RGB(74,29,79));
+  LOCAL kc, stopAt;
+  stopAt:=TICKS+1000;
+  REPEAT kc:=GETKEY; UNTIL kc<0 OR TICKS>stopAt;
+END;
+
+// C4Busy: an empty page that says what the program is working on.
+C4Busy(titleTxt, jobS)
+BEGIN
+  C4Title(titleTxt);
+  TEXTOUT_P(jobS,10,96,2,RGB(74,29,79));
 END;
 
 // C4Note: one line of small print just above the touch keys.
@@ -1946,23 +1974,30 @@ END;
 // C4PickText: chooses the message. Returns 1 if it changed.
 C4PickText()
 BEGIN
-  LOCAL pick, txtS, okIn;
+  LOCAL pick, txtS, newS, okIn, doneV;
   pick:=0;
-  CHOOSE(pick,"Choose the Message","A short note: 40 characters","NIST's own example: abc","Two sentences: 145 characters","A paragraph: 408 characters","Type my own");
+  CHOOSE(pick,"Choose the Message",{"A short note (40 characters)","NIST's own example: abc","Two sentences (145 characters)","A paragraph (408 characters)","Type my own"});
   IF pick==0 THEN RETURN 0; END;
   IF pick<=4 THEN
-    C4SetText(C4Sample(pick));
+    newS:=C4Sample(pick);
+    C4Busy("CipherLab 4: Seals","Taking its fingerprint ...");
+    C4SetText(newS);
     RETURN 1;
   END;
-  txtS:="";
-  okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 450 characters"});
-  IF okIn==0 THEN RETURN 0; END;
-  txtS:=C4Clean(txtS);
-  IF DIM(txtS)==0 THEN
-    MSGBOX("The message needs at least one character.");
-    RETURN 0;
+  txtS:=""; doneV:=0;
+  WHILE doneV==0 DO
+    okIn:=INPUT({{txtS,[2]}},"Type a Message",{"Text: "},{"Any words, up to 450 characters"});
+    IF okIn==0 THEN RETURN 0; END;
+    newS:=C4Clean(txtS);
+    IF DIM(newS)==0 THEN
+      MSGBOX("The message needs at least one character.");
+    ELSE
+      doneV:=1;
+      IF DIM(txtS)>450 THEN MSGBOX("The message was longer than 450 characters, so its end was left out."); END;
+    END;
   END;
-  C4SetText(txtS);
+  C4Busy("CipherLab 4: Seals","Taking its fingerprint ...");
+  C4SetText(newS);
   RETURN 1;
 END;
 
@@ -1975,7 +2010,9 @@ BEGIN
   // the four Home settings every Statisticle sets, and leaves set
   HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;
   // Measure the letters: white on white, so nothing shows.
-  RECT_P(0,0,319,239,RGB(255,255,255),RGB(255,255,255));
+  C4Busy("CipherLab 4: Seals","");
+  TEXTOUT_P("Getting ready, and testing itself ...",10,40,2,RGB(74,29,79));
+  c4KeyNm:={"","","","","",""};
   c4WidL:=MAKELIST(6,kk,1,95,1);
   FOR kk FROM 1 TO 95 DO
     wd:=TEXTOUT_P(CHAR(31+kk),0,100,1,RGB(255,255,255));
@@ -2032,10 +2069,11 @@ BEGIN
   TEXTOUT_P(C4Fmt(C4Ones(c4PrintL))+" of its 256",216,128,1,RGB(0,0,0));
   TEXTOUT_P("bits are 1.",216,140,1,RGB(0,0,0));
   TEXTOUT_P("This Lab teaches. It is not for real evidence.",84,178,1,RGB(190,0,0));
-  TEXTOUT_P("Part 4 of CipherLab. Press Enter or tap OK to go on.",4,203,1,RGB(90,90,90));
+  TEXTOUT_P("What to do: pick Change one letter in the menu, and tap Next.",4,194,1,RGB(120,0,110));
+  TEXTOUT_P("Part 4 of CipherLab, version 1.04, December 2026.",4,206,1,RGB(90,90,90));
   // The menu that comes next covers this screen, so wait here first.
-  C4Bar({"","","","","","OK"},0);
-  act:=C4Wait();
+  C4Bar({"","","","","","OK"});
+  act:=C4Wait(1);
   RETURN act;
 END;
 
@@ -2122,7 +2160,8 @@ C4CheckRun()
 BEGIN
   LOCAL reps, t0, msV, wL, kk, oneG;
   LOCAL numL, doneV, hL, jj;
-  C4Busy("Working it out three ways...");
+  C4Busy("CipherLab 4: The Fingerprint","Working it out three ways ...");
+  C4Drain();
   c4TraceBlk:=0;
   reps:=1; doneV:=0; msV:=0;
   WHILE doneV==0 DO
@@ -2191,7 +2230,7 @@ BEGIN
   IF c4ChkL(2)>=0 AND c4ChkL(4)<>1 THEN allV:=0; END;
   IF c4ChkL(3)>=0 AND c4ChkL(5)<>1 THEN allV:=0; END;
   IF c4ChkL(2)<0 THEN
-    TEXTOUT_P("Python did not answer: it needs firmware from 2021 or later.",4,92,1,RGB(90,90,90));
+    TEXTOUT_P("Python did not answer. It needs firmware from 2021 or later.",4,92,1,RGB(90,90,90));
   ELSE
     IF allV==1 THEN
       TEXTOUT_P("They agree in every one of the 256 bits:",4,92,1,RGB(0,110,0));
@@ -2211,52 +2250,59 @@ BEGIN
   RETURN allV;
 END;
 
+// C4PrintScr: 1 the fingerprint, 2 one block, 3 the check.
 C4PrintScr()
 BEGIN
   LOCAL act, viewNo, topLn, nLn, blkNo, nBlk;
-  act:=0; viewNo:=1; topLn:=1; blkNo:=1; nLn:=1; nBlk:=1;
+  LOCAL drawV;
+  act:=0; viewNo:=1; topLn:=1; blkNo:=1; nLn:=1; nBlk:=1; drawV:=1;
   WHILE act<>6 DO
-    C4Title("CipherLab 4: The Fingerprint");
-    IF viewNo==1 THEN
-      nLn:=C4PrintDraw(topLn);
-      IF nLn>3 THEN
-        C4Note("Up and Down move the message. Block: what gets mixed.");
-      ELSE
-        C4Note("Block shows what goes into the mixing. Check tests it.");
-      END;
-    END;
-    IF viewNo==2 THEN
-      nBlk:=SIZE(C4Padded(c4MsgL))/64;
-      blkNo:=MAX(1,MIN(blkNo,nBlk));
-      C4BlockDraw(blkNo);
-      IF nBlk>1 THEN
-        C4Note("Left and Right change the block. The length is in the last.");
-      ELSE
-        C4Note("The rounds themselves: Change One Letter, then Rounds.");
-      END;
-    END;
-    IF viewNo==3 THEN
-      IF SIZE(c4ChkL)==0 THEN C4CheckRun(); END;
+    IF drawV==1 THEN
       C4Title("CipherLab 4: The Fingerprint");
-      C4CheckDraw();
-      C4Note("One answer, three speeds. Check runs them again.");
+      IF viewNo==1 THEN
+        nLn:=C4PrintDraw(topLn);
+        IF nLn>3 THEN
+          C4Note("Up and Down move the message. Block: what gets mixed.");
+        ELSE
+          C4Note("Block shows what goes into the mixing. Check tests it.");
+        END;
+      END;
+      IF viewNo==2 THEN
+        nBlk:=SIZE(C4Padded(c4MsgL))/64;
+        blkNo:=MAX(1,MIN(blkNo,nBlk));
+        C4BlockDraw(blkNo);
+        IF nBlk>1 THEN
+          C4Note("Left and Right change the block. The length is in the last.");
+        ELSE
+          C4Note("The rounds themselves: Change One Letter, then Rounds.");
+        END;
+      END;
+      IF viewNo==3 THEN
+        IF SIZE(c4ChkL)==0 THEN C4CheckRun(); END;
+        C4Title("CipherLab 4: The Fingerprint");
+        C4CheckDraw();
+        C4Note("One answer, three speeds. Check runs them again.");
+      END;
+      C4Bar({"New","Print","Block","Check","Help","Menu"});
     END;
-    C4Bar({"Text","Print","Block","Check","","Exit"},viewNo+1);
-    act:=C4Wait();
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
     IF act==1 THEN
       IF C4PickText()==1 THEN topLn:=1; blkNo:=1; END;
     END;
     IF viewNo==1 THEN
-      IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
-      IF act==112 AND topLn+3<=nLn THEN topLn:=topLn+1; END;
+      IF act==102 AND topLn>1 THEN topLn:=topLn-1; drawV:=1; END;
+      IF act==112 AND topLn+3<=nLn THEN topLn:=topLn+1; drawV:=1; END;
     END;
     IF viewNo==2 THEN
-      IF (act==107 OR act==102) AND blkNo>1 THEN blkNo:=blkNo-1; END;
-      IF (act==108 OR act==112) AND blkNo<nBlk THEN blkNo:=blkNo+1; END;
+      IF (act==107 OR act==102) AND blkNo>1 THEN blkNo:=blkNo-1; drawV:=1; END;
+      IF (act==108 OR act==112) AND blkNo<nBlk THEN blkNo:=blkNo+1; drawV:=1; END;
     END;
     IF act==4 AND viewNo==3 THEN c4ChkL:={}; END;
     IF act>=2 AND act<=4 THEN viewNo:=act-1; END;
+    IF act==5 THEN C4Guide(viewNo); END;
   END;
   RETURN 0;
 END;
@@ -2272,35 +2318,32 @@ BEGIN
   RETURN C4ChangeOf(c4MsgL,c4Trial);
 END;
 
-// C4PickChange: the Pick key: which letter changes, and to what.
-// Returns 1 when a change was chosen.
+// C4PickChange: which letter changes, and to what. Returns 1 when a change
+// was chosen. What cannot be used is refused in words, and the form comes back.
 C4PickChange()
 BEGIN
-  LOCAL posV, newS, okIn, cdL, nCh;
+  LOCAL posV, newS, okIn, cdL, nCh, msgS;
   nCh:=SIZE(c4MsgL);
-  posV:=1; newS:="";
-  okIn:=INPUT({posV,{newS,[2]}},"Change One Letter",{"Letter: ","Becomes: "},{"Which letter: 1 to "+C4Fmt(nCh),"The one character to put there"});
-  IF okIn==0 THEN RETURN 0; END;
-  IF TYPE(posV)<>0 OR TYPE(newS)<>2 THEN
-    MSGBOX("Please enter a letter number and one character.");
-    RETURN 0;
-  END;
-  IF posV<>IP(posV) OR posV<1 OR posV>nCh THEN
-    MSGBOX("Please enter a whole number from 1 to "+C4Fmt(nCh)+" for the letter.");
-    RETURN 0;
-  END;
-  cdL:=C4Codes(newS);
-  IF SIZE(cdL)<>1 THEN
-    MSGBOX("Please type one character for the letter to become.");
-    RETURN 0;
-  END;
-  IF cdL(1)<32 OR cdL(1)>126 THEN
-    MSGBOX("Please use a plain keyboard character.");
-    RETURN 0;
-  END;
-  IF cdL(1)==c4MsgL(posV) THEN
-    MSGBOX("Letter "+C4Fmt(posV)+" is already "+C4CharName(cdL(1))+". Choose a different character.");
-    RETURN 0;
+  posV:=1; newS:=""; msgS:="?";
+  WHILE msgS<>"" DO
+    okIn:=INPUT({{posV,[0]},{newS,[2]}},"Change One Letter",{"Letter: ","Becomes: "},{"Which letter: 1 to "+C4Fmt(nCh),"The one character to put there"});
+    IF okIn==0 THEN RETURN 0; END;
+    msgS:="";
+    cdL:=C4Codes(newS);
+    IF posV<>IP(posV) OR posV<1 OR posV>nCh THEN
+      msgS:="The letter number is a whole number from 1 to "+C4Fmt(nCh)+".";
+    ELSE
+      IF SIZE(cdL)<>1 THEN
+        msgS:="Type one character for the letter to become.";
+      ELSE
+        IF cdL(1)<32 OR cdL(1)>126 THEN
+          msgS:="Use a plain keyboard character.";
+        ELSE
+          IF cdL(1)==c4MsgL(posV) THEN msgS:="Letter "+C4Fmt(posV)+" is already "+C4CharName(cdL(1))+". Choose a different character."; END;
+        END;
+      END;
+    END;
+    IF msgS<>"" THEN MSGBOX(msgS); END;
   END;
   c4CusPos:=posV; c4CusCode:=cdL(1);
   RETURN 1;
@@ -2399,7 +2442,10 @@ C4RoundsDraw(chgL)
 BEGIN
   LOCAL wordV, cntL, trA, trB, rr, kk;
   LOCAL xV, yy, xx, stA, stB, lineS;
-  LOCAL lastR, nBlk, blkV;
+  LOCAL lastR, nBlk, blkV, runL, nibV, oneL;
+  // the runs of 1 bits in four bits, counted from the right: {from, to}
+  runL:={{0,0},{1,1},{0,1},{2,2},{0,0,2,2},{1,2},{0,2},{3,3},{0,0,3,3},{1,1,3,3},{0,1,3,3},{2,3},{0,0,2,3},{1,3},{0,3}};
+  TEXTOUT_P("Drawing the 64 rounds, from the top down ...",4,178,1,RGB(74,29,79));
   wordV:=IP(((chgL(1)-1) MOD 64)/4)+1;
   blkV:=IP((chgL(1)-1)/64)+1;
   nBlk:=IP((SIZE(c4MsgL)+8)/64)+1;
@@ -2418,13 +2464,19 @@ BEGIN
       xV:=BITXOR(stA(kk),stB(kk));
       xx:=29+kk*32;
       WHILE xV>0 DO
-        IF (xV MOD 2)==1 THEN LINE_P(xx,yy,xx,yy+1,RGB(210,0,0)); END;
-        xV:=IP(xV/2);
-        xx:=xx-1;
+        nibV:=xV MOD 16;
+        IF nibV>0 THEN
+          oneL:=runL(nibV);
+          RECT_P(xx-oneL(2),yy,xx-oneL(1),yy+1,RGB(210,0,0),RGB(210,0,0));
+          IF SIZE(oneL)>2 THEN RECT_P(xx-oneL(4),yy,xx-oneL(3),yy+1,RGB(210,0,0),RGB(210,0,0)); END;
+        END;
+        xV:=IP(xV/16);
+        xx:=xx-4;
       END;
     END;
     IF cntL(rr+1)>0 THEN RECT_P(290,yy,290+IP(cntL(rr+1)*28/256),yy+1,RGB(74,29,79),RGB(74,29,79)); END;
   END;
+  RECT_P(0,178,319,200,RGB(255,255,255),RGB(255,255,255));
   lastR:=MIN(64,wordV+5);
   lineS:="";
   FOR rr FROM wordV TO lastR DO
@@ -2448,36 +2500,47 @@ BEGIN
   RETURN cntL(65);
 END;
 
+// C4ChangeScr: 1 the two seals, 2 the change going through the 64 rounds.
 C4ChangeScr()
 BEGIN
   LOCAL act, viewNo, chgL, newL, wL, maxT;
-  LOCAL headS;
-  act:=0; viewNo:=1;
+  LOCAL headS, drawV, pick;
+  act:=0; viewNo:=1; drawV:=1;
   WHILE act<>6 DO
-    maxT:=94*SIZE(c4MsgL);
-    chgL:=C4NowChange();
-    C4Title("CipherLab 4: Change One Letter");
-    IF c4CusPos>0 THEN
-      headS:="Your change: ";
-    ELSE
-      headS:="Change "+C4Fmt(c4Trial)+" of "+C4Fmt(maxT)+": ";
+    IF drawV==1 THEN
+      maxT:=94*SIZE(c4MsgL);
+      chgL:=C4NowChange();
+      C4Title("CipherLab 4: Change One Letter");
+      IF c4CusPos>0 THEN
+        headS:="Your change: ";
+      ELSE
+        headS:="Change "+C4Fmt(c4Trial)+" of "+C4Fmt(maxT)+": ";
+      END;
+      TEXTOUT_P(headS+"letter "+C4Fmt(chgL(1))+", "+C4CharName(chgL(2))+" becomes "+C4CharName(chgL(3)),4,20,1,RGB(74,29,79));
+      IF viewNo==1 THEN
+        newL:=c4MsgL;
+        newL(chgL(1)):=chgL(3);
+        c4TraceBlk:=0;
+        wL:=C4Sha(newL);
+        C4ChgSeals(chgL,wL);
+        C4Note("Next and the arrow keys step on. Fair coins would flip 128.");
+      ELSE
+        C4RoundsDraw(chgL);
+        C4Note("Each row: the 256 working bits after a round. Red: differs.");
+      END;
+      C4Bar({"New","Next",IFTE(viewNo==1,"Rounds","Seals"),"","Help","Menu"});
     END;
-    TEXTOUT_P(headS+"letter "+C4Fmt(chgL(1))+", "+C4CharName(chgL(2))+" becomes "+C4CharName(chgL(3)),4,20,1,RGB(74,29,79));
-    IF viewNo==1 THEN
-      newL:=c4MsgL;
-      newL(chgL(1)):=chgL(3);
-      c4TraceBlk:=0;
-      wL:=C4Sha(newL);
-      C4ChgSeals(chgL,wL);
-      C4Note("Next and the arrow keys step on. Fair coins would flip 128.");
-    ELSE
-      C4RoundsDraw(chgL);
-      C4Note("Each row: the 256 working bits after a round. Red: differs.");
-    END;
-    C4Bar({"Text","Next","Pick","Seals","Rounds","Exit"},viewNo+3);
-    act:=C4Wait();
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
-    IF act==1 THEN C4PickText(); END;
+    IF act<6 THEN drawV:=1; END;
+    IF act==1 THEN
+      pick:=0;
+      CHOOSE(pick,"Change One Letter",{"Another message","Pick the letter and its change"});
+      IF pick==1 THEN C4PickText(); END;
+      IF pick==2 THEN C4PickChange(); END;
+    END;
+    IF act==107 OR act==108 OR act==130 THEN drawV:=1; END;
     IF act==2 OR act==108 OR act==130 THEN
       IF c4CusPos>0 THEN
         c4CusPos:=0;
@@ -2494,9 +2557,8 @@ BEGIN
         IF c4Trial<1 THEN c4Trial:=maxT; END;
       END;
     END;
-    IF act==3 THEN C4PickChange(); END;
-    IF act==4 THEN viewNo:=1; END;
-    IF act==5 THEN viewNo:=2; END;
+    IF act==3 THEN viewNo:=3-viewNo; END;
+    IF act==5 THEN C4Guide(3+viewNo); END;
   END;
   RETURN 0;
 END;
@@ -2581,7 +2643,7 @@ BEGIN
   END;
   stL:=C4Stats();
   TEXTOUT_P(C4Fmt(stL(1))+" changes: mean "+C4FmtD(stL(2),3)+", SD "+C4FmtD(stL(3),3)+". Coins: 128 and 8.",4,32,1,RGB(0,0,0));
-  TEXTOUT_P("z = "+C4FmtD(stL(6),2)+", P = "+C4PText(stL(7))+".    From 112 to 144: "+C4Pct(stL(8),stL(1))+" (96.1%)",4,44,1,RGB(0,0,0));
+  TEXTOUT_P("z = "+C4FmtD(stL(6),2)+", "+C4PText(stL(7))+".    From 112 to 144: "+C4Pct(stL(8),stL(1))+" (96.1%)",4,44,1,RGB(0,0,0));
   TEXTOUT_P("bits flipped",4,58,1,RGB(90,90,90));
   C4Right("seen",150,58,RGB(90,90,90));
   C4Right("coins give",224,58,RGB(90,90,90));
@@ -2595,7 +2657,7 @@ BEGIN
     C4Right(C4FmtD(c4ExpL(kk),1),224,yy,RGB(0,0,0));
     C4Right(C4FmtD(conV,2),304,yy,RGB(0,0,0));
   END;
-  TEXTOUT_P("chi-square = "+C4FmtD(stL(9),2)+" on 8 degrees of freedom, P = "+C4PText(stL(10)),4,179,1,RGB(190,0,0));
+  TEXTOUT_P("chi-square = "+C4FmtD(stL(9),2)+" on 8 degrees of freedom, "+C4PText(stL(10)),4,179,1,RGB(190,0,0));
   okV:=1;
   IF stL(7)<0.05 OR stL(10)<0.05 THEN okV:=0; END;
   IF okV==1 THEN
@@ -2604,7 +2666,7 @@ BEGIN
     IF stL(7)<0.001 OR stL(10)<0.001 THEN
       TEXTOUT_P("A very small P, rare for coins. More data will tell: press More.",4,191,1,RGB(190,0,0));
     ELSE
-      TEXTOUT_P("A P under 0.05. Fair coins do that 1 run in 20: see About.",4,191,1,RGB(190,0,0));
+      TEXTOUT_P("One P is under 0.05. With two tests, coins do that 1 run in 11.",4,191,1,RGB(190,0,0));
     END;
   END;
   RETURN okV;
@@ -2656,46 +2718,54 @@ BEGIN
   RETURN "PPL";
 END;
 
+// C4ThousandScr: 1 the curve, 2 the two tests, 3 the 256 bits.
 C4ThousandScr()
 BEGIN
-  LOCAL act, viewNo, maxV;
-  act:=0; viewNo:=1;
+  LOCAL act, viewNo, maxV, drawV;
+  act:=0; viewNo:=1; drawV:=1;
   WHILE act<>6 DO
-    maxV:=C4MaxChg();
-    C4Title("CipherLab 4: A Thousand Changes");
-    IF viewNo==1 THEN
-      C4HistDraw();
-      IF c4FlipN==0 THEN
-        C4Note("No changes yet. Run makes "+C4Fmt(MIN(1000,maxV))+" of them, one letter each.");
-      ELSE
-        IF c4ChgWay==1 THEN
-          C4Note("Python did not answer: PPL makes 100 at a time. Red: coins.");
+    IF drawV==1 THEN
+      maxV:=C4MaxChg();
+      C4Title("CipherLab 4: A Thousand Changes");
+      IF viewNo==1 THEN
+        C4HistDraw();
+        IF c4FlipN==0 THEN
+          C4Note("No changes yet. Run makes "+C4Fmt(MIN(1000,maxV))+" of them, one letter each.");
         ELSE
-          C4Note("Red: 256 fair coins.  "+C4WhoMade()+" made the last lot in "+C4MsF(c4ChgMs)+".");
+          IF c4ChgWay==1 THEN
+            C4Note("Python did not answer: PPL makes 100 at a time. Red: coins.");
+          ELSE
+            C4Note("Red: 256 fair coins.  "+C4WhoMade()+" made the last lot in "+C4MsF(c4ChgMs)+".");
+          END;
         END;
       END;
+      IF viewNo==2 THEN
+        C4TestsDraw();
+        C4Note("z tests the mean. Chi-square tests the whole shape.");
+      END;
+      IF viewNo==3 THEN
+        C4BitsDraw();
+        C4Note("Look at 256 things, and some will look odd just at random.");
+      END;
+      C4Bar({"Run",IFTE(c4FlipN>0,"More",""),IFTE(viewNo==1,"Tests","Curve"),IFTE(viewNo==3,"","Bits"),"Help","Menu"});
     END;
-    IF viewNo==2 THEN
-      C4TestsDraw();
-      C4Note("z tests the mean. Chi-square tests the whole shape.");
-    END;
-    IF viewNo==3 THEN
-      C4BitsDraw();
-      C4Note("Look at 256 things, and some will look odd just at random.");
-    END;
-    C4Bar({"Run","More","Curve","Tests","Bits","Exit"},viewNo+2);
-    act:=C4Wait();
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
     IF act==1 OR act==2 THEN
       IF act==1 THEN C4ClearFlips(); END;
       IF c4FlipN>=maxV THEN
         MSGBOX("All "+C4Fmt(maxV)+" changes this chart can hold for this message are on it. Run starts over.");
       ELSE
-        C4Note("Changing one letter at a time...      Any key stops it.");
+        C4Note("Changing one letter at a time ...      Any key stops it.");
+        C4Drain();
         C4ChangesRun(1000);
       END;
     END;
-    IF act>=3 AND act<=5 THEN viewNo:=act-2; END;
+    IF act==3 THEN viewNo:=IFTE(viewNo==1,2,1); END;
+    IF act==4 THEN viewNo:=3; END;
+    IF act==5 THEN C4Guide(5+viewNo); END;
   END;
   RETURN 0;
 END;
@@ -2803,46 +2873,54 @@ BEGIN
       TEXTOUT_P("Too few rooms yet for a fair interval: fill more.",4,188,1,RGB(90,90,90));
     END;
   ELSE
-    TEXTOUT_P("No rooms filled yet. Room fills one; x 100 fills a hundred.",4,177,1,RGB(90,90,90));
+    TEXTOUT_P("No rooms filled yet. Room fills one, x 100 a hundred.",4,177,1,RGB(90,90,90));
   END;
   RETURN nR;
 END;
 
+// C4RoomScr: rooms full of people with random birthdays.
 C4RoomScr()
 BEGIN
-  LOCAL act, nP, okIn;
-  act:=0;
+  LOCAL act, nP, okIn, drawV, pick, doneV;
+  act:=0; drawV:=1;
   WHILE act<>6 DO
-    C4Title("CipherLab 4: The Birthday Surprise");
-    C4RoomDraw();
-    C4Note("365 days: 23 people. 2^b fingerprints: about 1.2 x 2^(b/2).");
-    C4Bar({"People","Room","x 100","x 1000","Clear","Exit"},0);
-    act:=C4Wait();
+    IF drawV==1 THEN
+      C4Title("CipherLab 4: The Birthday Surprise");
+      C4RoomDraw();
+      C4Note("365 days: 23 people. 2^b fingerprints: about 1.2 x 2^(b/2).");
+      C4Bar({"New","Room","x 100","x 1000","Help","Menu"});
+    END;
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
     IF act==1 THEN
-      nP:=c4RoomK;
-      okIn:=INPUT({nP},"How Many People?",{"People: "},{"A whole number from 2 to 80"});
-      IF okIn<>0 THEN
-        IF TYPE(nP)<>0 THEN
-          MSGBOX("Please enter a whole number from 2 to 80.");
-        ELSE
-          IF nP<>IP(nP) OR nP<2 OR nP>80 THEN
-            MSGBOX("Please enter a whole number from 2 to 80.");
-          ELSE
-            IF nP<>c4RoomK THEN
-              c4RoomK:=nP; c4RoomNL:={0,0}; c4RoomHL:={};
+      pick:=0;
+      CHOOSE(pick,"The Birthday Surprise",{"Another number of people","Empty the count, start over"});
+      IF pick==1 THEN
+        nP:=c4RoomK; doneV:=0;
+        WHILE doneV==0 DO
+          okIn:=INPUT({{nP,[0]}},"How Many People?",{"People: "},{"A whole number from 2 to 80"});
+          doneV:=1;
+          IF okIn==1 THEN
+            IF nP<>IP(nP) OR nP<2 OR nP>80 THEN
+              MSGBOX("The number of people is a whole number from 2 to 80.");
+              doneV:=0;
+            ELSE
+              IF nP<>c4RoomK THEN c4RoomK:=nP; c4RoomNL:={0,0}; c4RoomHL:={}; END;
             END;
           END;
         END;
       END;
+      IF pick==2 THEN c4RoomNL:={0,0}; c4RoomHL:={}; END;
     END;
     IF act==2 THEN C4RoomFill(1); END;
-    IF act==3 THEN C4RoomFill(100); END;
-    IF act==4 THEN
-      C4Note("Filling 1,000 rooms...      Any key stops it.");
-      C4RoomFill(1000);
+    IF act==3 OR act==4 THEN
+      C4Note("Filling "+IFTE(act==3,"100","1,000")+" rooms ...      Any key stops it.");
+      C4Drain();
+      C4RoomFill(IFTE(act==3,100,1000));
     END;
-    IF act==5 THEN c4RoomNL:={0,0}; c4RoomHL:={}; END;
+    IF act==5 THEN C4Guide(9); END;
   END;
   RETURN 0;
 END;
@@ -2932,7 +3010,7 @@ BEGIN
     RETURN 0;
   END;
   IF c4PyOK==0 THEN
-    C4Note("Python did not answer, so PPL searched: same counts, slower.");
+    C4Note("Python did not answer. PPL searched: same counts, slower.");
     RETURN 0;
   END;
   C4Note("Sizes done: "+C4Fmt(C4Count(1))+", "+C4Fmt(C4Count(2))+" and "+C4Fmt(C4Count(3))+".  Orange: 2^b and 1.25 x 2^(b/2).");
@@ -2953,13 +3031,14 @@ BEGIN
   C4Title("CipherLab 4: Two Notes, One Fingerprint");
   C4Frame();
   C4DrawPts(0);
-  C4Bar({"","","","","",""},0);
+  C4Bar({"","","","","",""});
+  C4Drain();
   listS:="";
   FOR bb FROM 8 TO 36 STEP 2 DO listS:=listS+" "+C4Dig(bb); END;
   stopV:=0;
   FOR mm FROM 1 TO 3 DO
     IF stopV==0 THEN
-      C4Note("Searching: "+C4MethodName(mm)+"...   Any key stops.");
+      C4Note("Searching: "+C4MethodName(mm)+" ...   Any key stops.");
       IF c4PyOK<>0 THEN
         c4Live:=1;
         C4RunPy("7 "+C4Dig(mm)+" "+C4Dig(4*c4Limit)+" "+C4Dig(c4Limit)+" "+C4Dig(c4Rounds)+listS);
@@ -3173,44 +3252,49 @@ BEGIN
   RETURN rateV;
 END;
 
+// C4NotesScr: 1 the chart, 2 the fitted lines, 3 one pair, 4 real sizes.
 C4NotesScr()
 BEGIN
   LOCAL act, viewNo, pick, goV, ptNo, limL;
-  LOCAL oneP;
-  act:=0; viewNo:=1; ptNo:=0;
+  LOCAL oneP, drawV;
+  act:=0; viewNo:=1; ptNo:=0; drawV:=1;
   limL:={1000,5000,20000};
   WHILE act<>6 DO
-    C4Title("CipherLab 4: Two Notes, One Fingerprint");
-    IF viewNo==1 THEN
-      C4Frame();
-      C4DrawPts(1);
-      C4ChartNote();
-    END;
-    IF viewNo==2 THEN
-      C4FitDraw();
-      C4Note("Counts do not depend on the machine. Reach stretches them.");
-    END;
-    IF viewNo==3 THEN
-      IF SIZE(c4PtL)==0 THEN
-        TEXTOUT_P("No pair yet. Press Run.",4,36,1,RGB(90,90,90));
-        C4Note("Run looks for notes whose short fingerprints are the same.");
-      ELSE
-        IF ptNo<1 OR ptNo>SIZE(c4PtL) THEN ptNo:=C4BestNo(); END;
-        C4PairDraw(ptNo);
-        oneP:=c4PtL(ptNo);
-        C4Note("Pair "+C4Fmt(ptNo)+" of "+C4Fmt(SIZE(c4PtL))+": "+C4Fmt(oneP(2))+" bits, round "+C4Fmt(oneP(7))+". Left, Right: the others.");
+    IF drawV==1 THEN
+      C4Title("CipherLab 4: Two Notes, One Fingerprint");
+      IF viewNo==1 THEN
+        C4Frame();
+        C4DrawPts(1);
+        C4ChartNote();
       END;
+      IF viewNo==2 THEN
+        C4FitDraw();
+        C4Note("Counts do not depend on the machine. Reach stretches them.");
+      END;
+      IF viewNo==3 THEN
+        IF SIZE(c4PtL)==0 THEN
+          TEXTOUT_P("No pair yet. Press Run.",4,36,1,RGB(90,90,90));
+          C4Note("Run looks for notes whose short fingerprints are the same.");
+        ELSE
+          IF ptNo<1 OR ptNo>SIZE(c4PtL) THEN ptNo:=C4BestNo(); END;
+          C4PairDraw(ptNo);
+          oneP:=c4PtL(ptNo);
+          C4Note("Pair "+C4Fmt(ptNo)+" of "+C4Fmt(SIZE(c4PtL))+": "+C4Fmt(oneP(2))+" bits, round "+C4Fmt(oneP(7))+". Left, Right: the others.");
+        END;
+      END;
+      IF viewNo==4 THEN
+        C4ReachDraw();
+        C4Note("Stretching a line this far is a rough guide, as in Part 3.");
+      END;
+      C4Bar({"Run",IFTE(viewNo==1,"Fit","Chart"),"Pair","Reach","Help","Menu"});
     END;
-    IF viewNo==4 THEN
-      C4ReachDraw();
-      C4Note("Stretching a line this far is a rough guide, as in Part 3.");
-    END;
-    C4Bar({"Run","Chart","Fit","Pair","Reach","Exit"},viewNo+1);
-    act:=C4Wait();
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
     IF act==1 THEN
       pick:=0;
-      CHOOSE(pick,"How Long For One Size?","1 second, and start over","5 seconds, and start over","20 seconds, and start over","Add a round of new notes");
+      CHOOSE(pick,"How Long For One Size?",{"1 second, and start over","5 seconds, and start over","20 seconds, and start over","Add a round of new notes"});
       goV:=0;
       IF pick>=1 AND pick<=3 THEN
         c4Limit:=limL(pick);
@@ -3231,6 +3315,7 @@ BEGIN
       END;
     END;
     IF viewNo==3 AND SIZE(c4PtL)>0 THEN
+      IF act==107 OR act==108 THEN drawV:=1; END;
       IF act==107 THEN
         ptNo:=ptNo-1;
         IF ptNo<1 THEN ptNo:=SIZE(c4PtL); END;
@@ -3240,7 +3325,9 @@ BEGIN
         IF ptNo>SIZE(c4PtL) THEN ptNo:=1; END;
       END;
     END;
-    IF act>=2 AND act<=5 THEN viewNo:=act-1; END;
+    IF act==2 THEN viewNo:=IFTE(viewNo==1,2,1); END;
+    IF act==3 OR act==4 THEN viewNo:=act; END;
+    IF act==5 THEN C4Guide(9+viewNo); END;
   END;
   RETURN 0;
 END;
@@ -3280,79 +3367,116 @@ BEGIN
   RETURN 1;
 END;
 
+// C4SealScr: a file, its seal, and what a change does to it. Once the file is
+// no longer the one that was sealed, the third key undoes that.
 C4SealScr()
 BEGIN
   LOCAL act, topLn, lineL, nowL, sealL, difV;
-  LOCAL cdL, txtS, okIn, nLn;
-  act:=0; topLn:=1;
+  LOCAL cdL, txtS, okIn, nLn, drawV, sameV;
+  LOCAL newS, doneV, pick;
+  act:=0; topLn:=1; drawV:=1;
   WHILE act<>6 DO
-    cdL:=C4Codes(c4FileS);
-    lineL:=C4Lines(cdL,300);
-    nLn:=SIZE(lineL);
-    topLn:=MAX(1,MIN(topLn,nLn-4));
-    sealL:=C4UnHex(C4_Seal);
-    difV:=-1;
-    C4Title("CipherLab 4: Seal and Check a File");
-    TEXTOUT_P("The file: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
-    C4Box(lineL,topLn,31,5,RGB(0,0,0));
-    IF SIZE(sealL)==8 THEN
-      TEXTOUT_P("The seal: its fingerprint when it was sealed",4,100,1,RGB(74,29,79));
-      C4HexBox(sealL,111,RGB(74,29,79));
-    ELSE
-      TEXTOUT_P("No seal yet. Seal takes the file's fingerprint and keeps it.",4,100,1,RGB(90,90,90));
-    END;
-    IF c4Checked==1 AND SIZE(sealL)==8 THEN
-      c4TraceBlk:=0;
-      nowL:=C4Sha(cdL);
-      difV:=C4Differ(sealL,nowL);
-      TEXTOUT_P("The file's fingerprint now",4,144,1,RGB(74,29,79));
-      IF difV==0 THEN
-        C4HexBox(nowL,155,RGB(0,110,0));
-        TEXTOUT_P("The seal matches: not one bit differs.",4,185,2,RGB(0,110,0));
+    IF drawV==1 THEN
+      cdL:=C4Codes(c4FileS);
+      lineL:=C4Lines(cdL,300);
+      nLn:=SIZE(lineL);
+      topLn:=MAX(1,MIN(topLn,nLn-4));
+      sealL:=C4UnHex(C4_Seal);
+      difV:=-1;
+      C4Title("CipherLab 4: Seal and Check a File");
+      TEXTOUT_P("The file: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
+      C4Box(lineL,topLn,31,5,RGB(0,0,0));
+      IF SIZE(sealL)==8 THEN
+        TEXTOUT_P("The seal: its fingerprint when it was sealed",4,100,1,RGB(74,29,79));
+        C4HexBox(sealL,111,RGB(74,29,79));
       ELSE
-        C4HexBox(nowL,155,RGB(190,0,0));
-        TEXTOUT_P("NO match: "+C4Fmt(difV)+" of the 256 bits differ.",4,185,2,RGB(190,0,0));
+        TEXTOUT_P("No seal yet. Seal takes the file's fingerprint and keeps it.",4,100,1,RGB(90,90,90));
       END;
-    END;
-    IF SIZE(sealL)<>8 THEN
-      C4Note("Seal first. Then Tamper changes one character somewhere.");
-    ELSE
-      IF difV<0 THEN
-        IF SIZE(c4TamL)==3 THEN
-          C4Note("One character was changed. Can you see where? Press Check.");
+      IF c4Checked==1 AND SIZE(sealL)==8 THEN
+        c4TraceBlk:=0;
+        nowL:=C4Sha(cdL);
+        difV:=C4Differ(sealL,nowL);
+        TEXTOUT_P("The file's fingerprint now",4,144,1,RGB(74,29,79));
+        IF difV==0 THEN
+          C4HexBox(nowL,155,RGB(0,110,0));
+          TEXTOUT_P("The seal matches: not one bit differs.",4,185,2,RGB(0,110,0));
         ELSE
-          C4Note("Sealed. Tamper changes one character; Edit, what you like.");
+          C4HexBox(nowL,155,RGB(190,0,0));
+          TEXTOUT_P("NO match: "+C4Fmt(difV)+" of the 256 bits differ.",4,185,2,RGB(190,0,0));
         END;
       END;
-      IF difV==0 THEN C4Note("Unchanged since it was sealed."); END;
-      IF difV>0 THEN
-        IF SIZE(c4TamL)==3 THEN
-          C4Note("Character "+C4Fmt(c4TamL(1))+" was changed: "+C4CharName(c4TamL(2))+" became "+C4CharName(c4TamL(3))+". Undo restores.");
-        ELSE
-          C4Note("This is not the file that was sealed. Undo restores it.");
+      IF SIZE(sealL)<>8 THEN
+        C4Note("Seal first. Then Tamper changes one character somewhere.");
+      ELSE
+        IF difV<0 THEN
+          IF SIZE(c4TamL)==3 THEN
+            C4Note("One character was changed. Can you see where? Press Check.");
+          ELSE
+            IF c4FileS==c4SealS THEN
+              C4Note("Sealed. Tamper changes one character; New, what you like.");
+            ELSE
+              C4Note("The file was edited after it was sealed. Press Check.");
+            END;
+          END;
+        END;
+        IF difV==0 THEN C4Note("Unchanged since it was sealed."); END;
+        IF difV>0 THEN
+          IF SIZE(c4TamL)==3 THEN
+            C4Note("Character "+C4Fmt(c4TamL(1))+" was changed: "+C4CharName(c4TamL(2))+" became "+C4CharName(c4TamL(3))+". Undo restores.");
+          ELSE
+            C4Note("This is not the file that was sealed. Undo restores it.");
+          END;
         END;
       END;
+      sameV:=1;
+      IF SIZE(sealL)==8 AND c4FileS<>c4SealS THEN sameV:=0; END;
+      C4Bar({"New","Seal",IFTE(sameV==1,"Tamper","Undo"),"Check","Help","Menu"});
     END;
-    C4Bar({"Seal","Tamper","Undo","Check","Edit","Exit"},0);
-    act:=C4Wait();
+    drawV:=0;
+    act:=C4Wait(0);
     IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
     IF act==1 THEN
+      pick:=0;
+      CHOOSE(pick,"Seal and Check a File",{"Edit the file","Another message as the file"});
+      IF pick==2 THEN
+        IF C4PickText()==1 THEN topLn:=1; END;
+      END;
+      IF pick==1 THEN
+        txtS:=c4FileS; doneV:=0;
+        WHILE doneV==0 DO
+          okIn:=INPUT({{txtS,[2]}},"Edit the File",{"File: "},{"Up to 450 characters"});
+          doneV:=1;
+          IF okIn==1 THEN
+            newS:=C4Clean(txtS);
+            IF DIM(newS)==0 THEN
+              MSGBOX("The file needs at least one character.");
+              doneV:=0;
+            ELSE
+              IF DIM(txtS)>450 THEN MSGBOX("The file was longer than 450 characters, so its end was left out."); END;
+              c4FileS:=newS;
+              c4Checked:=0; c4TamL:={};
+            END;
+          END;
+        END;
+      END;
+    END;
+    IF act==2 THEN
       c4TraceBlk:=0;
       C4_Seal:=C4Hex(C4Sha(cdL));
       c4SealS:=c4FileS;
       c4Checked:=0; c4TamL:={};
     END;
-    IF act==2 THEN
-      IF SIZE(sealL)==8 THEN
-        C4Tamper();
-      ELSE
-        MSGBOX("Seal the file first: press Seal.");
-      END;
-    END;
     IF act==3 THEN
-      IF SIZE(sealL)==8 THEN
-        c4FileS:=c4SealS;
-        c4Checked:=0; c4TamL:={};
+      IF SIZE(sealL)<>8 THEN
+        MSGBOX("Seal the file first: press Seal.");
+      ELSE
+        IF sameV==1 THEN
+          C4Tamper();
+        ELSE
+          c4FileS:=c4SealS;
+          c4Checked:=0; c4TamL:={};
+        END;
       END;
     END;
     IF act==4 THEN
@@ -3362,21 +3486,9 @@ BEGIN
         MSGBOX("There is no seal to check against. Press Seal first.");
       END;
     END;
-    IF act==5 THEN
-      txtS:=c4FileS;
-      okIn:=INPUT({{txtS,[2]}},"Edit the File",{"File: "},{"Change it as you like"});
-      IF okIn<>0 THEN
-        txtS:=C4Clean(txtS);
-        IF DIM(txtS)==0 THEN
-          MSGBOX("The file needs at least one character.");
-        ELSE
-          c4FileS:=txtS;
-          c4Checked:=0; c4TamL:={};
-        END;
-      END;
-    END;
-    IF act==102 AND topLn>1 THEN topLn:=topLn-1; END;
-    IF act==112 AND topLn+5<=nLn THEN topLn:=topLn+1; END;
+    IF act==5 THEN C4Guide(14); END;
+    IF act==102 AND topLn>1 THEN topLn:=topLn-1; drawV:=1; END;
+    IF act==112 AND topLn+5<=nLn THEN topLn:=topLn+1; drawV:=1; END;
   END;
   RETURN 0;
 END;
@@ -3389,10 +3501,10 @@ C4PickKey()
 BEGIN
   LOCAL pick, okV;
   pick:=0;
-  CHOOSE(pick,"The Signing Key","The check key (320 bits)","A new key of 320 bits","A new key of 512 bits","The key made in Part 2");
+  CHOOSE(pick,"The Signing Key",{"The check key (320 bits)","A new key of 320 bits","A new key of 512 bits","The key made in Part 2"});
   IF pick==0 THEN RETURN 0; END;
   IF pick==4 THEN RETURN C4UsePart2(); END;
-  C4Busy("Making the signing key...");
+  C4Busy("CipherLab 4: Sign It","Making the signing key ...");
   okV:=0;
   IF pick==1 THEN okV:=C4MakeKey(320,1); END;
   IF pick==2 THEN okV:=C4MakeKey(320,0); END;
@@ -3404,66 +3516,74 @@ BEGIN
   RETURN 1;
 END;
 
+// C4SignScr: the message in hand, its fingerprint, and the signature.
 C4SignScr()
 BEGIN
   LOCAL act, cdL, hL, verL, stateV, baseS;
-  LOCAL chgL, tNo, baseL, pyS, keyS;
+  LOCAL chgL, tNo, baseL, pyS, keyS, drawV;
+  LOCAL pick;
   IF c4CasOK==0 THEN
     MSGBOX("Signing needs the CAS for its large whole numbers, and the CAS did not answer.");
     RETURN 0;
   END;
   IF c4KeyBits==0 THEN
-    C4Title("CipherLab 4: Sign It");
-    C4Busy("Making the signing key...");
+    C4Busy("CipherLab 4: Sign It","Making the signing key ...");
     IF C4MakeKey(320,1)==0 THEN
       MSGBOX("No signing key could be made.");
       RETURN 0;
     END;
   END;
-  act:=0; stateV:=0; tNo:=0; pyS:="";
+  act:=0; stateV:=0; tNo:=0; pyS:=""; drawV:=1;
   WHILE act<>6 DO
-    cdL:=C4Codes(c4HandS);
-    c4TraceBlk:=0;
-    hL:=C4Sha(cdL);
-    baseS:=C4_Text;
-    IF c4SigFor<>"" THEN baseS:=c4SigFor; END;
-    C4Title("CipherLab 4: Sign It");
-    TEXTOUT_P("The message in hand: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
-    C4Box(C4Lines(cdL,300),1,31,2,RGB(0,0,0));
-    TEXTOUT_P("Its fingerprint: the number h that gets signed",4,62,1,RGB(74,29,79));
-    C4HexBox(hL,73,RGB(150,0,0));
-    IF C4AllDigits(C4_Sig)==1 THEN
-      TEXTOUT_P("The signature s = h^d mod n: "+C4Fmt(DIM(C4_Sig))+" digits",4,106,1,RGB(74,29,79));
-      C4NumBox(C4_Sig,117,2,1,RGB(0,0,0));
-    ELSE
-      TEXTOUT_P("Not signed yet. Sign raises h to the private power d.",4,106,1,RGB(90,90,90));
-    END;
-    IF stateV==1 THEN TEXTOUT_P("The signature holds.",4,150,2,RGB(0,110,0)); END;
-    IF stateV==2 THEN TEXTOUT_P("The signature does NOT hold.",4,150,2,RGB(190,0,0)); END;
-    IF pyS<>"" THEN TEXTOUT_P(pyS,190,153,1,RGB(0,90,200)); END;
-    TEXTOUT_P("Anyone can check it: s^65537 mod n must give h back.",4,170,1,RGB(0,0,0));
-    TEXTOUT_P("Only the holder of the private d could have made that s.",4,182,1,RGB(0,0,0));
-    keyS:=C4KeyName()+": "+C4Fmt(c4KeyBits)+" bits.";
-    IF C4AllDigits(C4_Sig)==1 THEN
-      IF c4SignMs<1 THEN
-        keyS:=keyS+"  Signing took under 1 ms.";
+    IF drawV==1 THEN
+      cdL:=C4Codes(c4HandS);
+      c4TraceBlk:=0;
+      hL:=C4Sha(cdL);
+      baseS:=C4_Text;
+      IF c4SigFor<>"" THEN baseS:=c4SigFor; END;
+      C4Title("CipherLab 4: Sign It");
+      TEXTOUT_P("The message in hand: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
+      C4Box(C4Lines(cdL,300),1,31,2,RGB(0,0,0));
+      TEXTOUT_P("Its fingerprint: the number h that gets signed",4,62,1,RGB(74,29,79));
+      C4HexBox(hL,73,RGB(150,0,0));
+      IF C4AllDigits(C4_Sig)==1 THEN
+        TEXTOUT_P("The signature s = h^d mod n: "+C4Fmt(DIM(C4_Sig))+" digits",4,106,1,RGB(74,29,79));
+        C4NumBox(C4_Sig,117,2,1,RGB(0,0,0));
       ELSE
-        keyS:=keyS+"  Signing took "+C4MsF(c4SignMs)+".";
+        TEXTOUT_P("Not signed yet. Sign raises h to the private power d.",4,106,1,RGB(90,90,90));
+      END;
+      IF stateV==1 THEN TEXTOUT_P("The signature holds.",4,150,2,RGB(0,110,0)); END;
+      IF stateV==2 THEN TEXTOUT_P("The signature does NOT hold.",4,150,2,RGB(190,0,0)); END;
+      IF pyS<>"" THEN TEXTOUT_P(pyS,190,153,1,RGB(0,90,200)); END;
+      TEXTOUT_P("Anyone can check it: s^65537 mod n must give h back.",4,170,1,RGB(0,0,0));
+      TEXTOUT_P("Only the holder of the private d could have made that s.",4,182,1,RGB(0,0,0));
+      keyS:=C4KeyName()+": "+C4Fmt(c4KeyBits)+" bits.";
+      IF C4AllDigits(C4_Sig)==1 THEN
+        IF c4SignMs<1 THEN
+          keyS:=keyS+"  Signing took under 1 ms.";
+        ELSE
+          keyS:=keyS+"  Signing took "+C4MsF(c4SignMs)+".";
+        END;
+      END;
+      C4Note(keyS);
+      C4Bar({"New","Sign",IFTE(c4HandS==baseS,"Tamper","Undo"),"Check","Help","Menu"});
+    END;
+    drawV:=0;
+    act:=C4Wait(0);
+    IF act==104 THEN act:=6; END;
+    IF act<6 THEN drawV:=1; END;
+    IF act==1 THEN
+      pick:=0;
+      CHOOSE(pick,"Sign It",{"Another message","Another signing key"});
+      IF pick==1 THEN
+        IF C4PickText()==1 THEN stateV:=0; pyS:=""; tNo:=0; END;
+      END;
+      IF pick==2 THEN
+        IF C4PickKey()==1 THEN stateV:=0; pyS:=""; END;
       END;
     END;
-    C4Note(keyS);
-    IF c4HandS==baseS THEN
-      C4Bar({"Key","Sign","Tamper","Check","Python","Exit"},0);
-    ELSE
-      C4Bar({"Key","Sign","Undo","Check","Python","Exit"},0);
-    END;
-    act:=C4Wait();
-    IF act==104 THEN act:=6; END;
-    IF act==1 THEN
-      IF C4PickKey()==1 THEN stateV:=0; pyS:=""; END;
-    END;
     IF act==2 THEN
-      C4Note("Signing...");
+      C4Note("Signing ...");
       C4Sign();
       stateV:=0; pyS:=""; tNo:=0;
     END;
@@ -3480,29 +3600,210 @@ BEGIN
       END;
       stateV:=0; pyS:="";
     END;
-    IF act==4 OR act==5 THEN
+    IF act==4 THEN
       IF C4AllDigits(C4_Sig)==0 THEN
         MSGBOX("There is no signature to check yet. Press Sign first.");
       ELSE
+        // the CAS checks it, and then Python with its own whole numbers
         C4_Hand:=c4HandS;
-        IF act==4 THEN
-          verL:=C4Verify();
-          stateV:=2-verL(1);
-        ELSE
-          C4Note("Python checks it...");
-          C4RunPy("8");
-          pyS:="Python did not answer.";
-          IF c4PyOK==1 THEN
-            verL:=c4GotL(1);
-            verL:=verL(2);
-            pyS:="Python: it does NOT hold.";
-            IF verL(1)==1 THEN pyS:="Python: it holds."; END;
-          END;
+        C4Note("The CAS checks it, and then Python ...");
+        verL:=C4Verify();
+        stateV:=2-verL(1);
+        C4RunPy("8");
+        pyS:="Python did not answer.";
+        IF c4PyOK==1 THEN
+          verL:=c4GotL(1);
+          verL:=verL(2);
+          pyS:="Python: it does NOT hold.";
+          IF verL(1)==1 THEN pyS:="Python: it holds."; END;
         END;
       END;
     END;
+    IF act==5 THEN C4Guide(15); END;
   END;
   RETURN 0;
+END;
+
+// ---------------------------------------------------------------
+// C4Guide: the help page of one screen, one tap away from it (the Help key).
+C4Guide(pgNo)
+BEGIN
+  LOCAL pagesL, oneP, kk, act;
+  pagesL:={
+   {"The Fingerprint",
+    "A fingerprint, or hash, is a number of 256 bits worked out",
+    "from a message by a fixed recipe, SHA-256. The same",
+    "message always gives the same fingerprint.",
+    "Hex digits write four bits each: 0 to 9, then a to f for",
+    "10 to 15. 64 of them make 256 bits.",
+    "",
+    "The seal is a picture of the same bits.",
+    "",
+    "Nobody knows a way to get the message back from it, or to",
+    "make a message with a fingerprint chosen beforehand.",
+    "New: another message, up to 450 characters."},
+   {"The Fingerprint, Block",
+    "The message is cut into blocks of 64 characters. After the",
+    "last one come a mark (80), filler (00) and the length of",
+    "the message in bits. All of it is shown in hex.",
+    "",
+    "Each block is stirred into eight numbers of 32 bits in 64",
+    "rounds. The eight numbers at the end are the fingerprint.",
+    "",
+    "XOR compares two bits: 1 when they differ, 0 when they",
+    "are the same.",
+    "Left and Right: the other blocks."},
+   {"The Fingerprint, Check",
+    "Three programs work out the same fingerprint: the rounds",
+    "written out in PPL, the same in Python, and the one built",
+    "into Python. If they agree, a slip is very unlikely.",
+    "",
+    "NIST, the office that sets the standard, publishes the",
+    "fingerprint of the message abc. All three must give it.",
+    "",
+    "The times are for one fingerprint."},
+   {"Change One Letter",
+    "One letter of the message is changed, and nothing else.",
+    "About half of the 256 bits flip, as if a coin had been",
+    "thrown for each bit. So two nearly equal messages have",
+    "fingerprints with nothing in common.",
+    "",
+    "128 flips is what coins give on average, and 112 to 144 in",
+    "96 of 100 throws.",
+    "",
+    "Next, or the arrows: another change. New: another message,",
+    "or a letter and a change of your own.",
+    "Rounds shows how the change spreads."},
+   {"Change One Letter, Rounds",
+    "Each row is the 256 working bits after one more round. A",
+    "red mark is a bit that differs from the unchanged message.",
+    "The bar at the right counts them.",
+    "",
+    "At the top nothing differs. Then the changed letter comes",
+    "in, and each round spreads the change. After about six",
+    "rounds half of the bits differ, and it stays that way.",
+    "",
+    "The picture takes a few seconds to draw."},
+   {"A Thousand Changes, Curve",
+    "Each change of one letter flips some number of the 256",
+    "bits. The bars count how often each number came up.",
+    "The red curve is what 256 fair coins would give.",
+    "",
+    "If the bars follow the curve, the fingerprint hides how",
+    "small the change was.",
+    "",
+    "SD: how far the counts spread around their mean, as a",
+    "rule. For 256 coins it is 8.",
+    "Run starts over. More adds up to 1,000. The chart holds",
+    "94 changes for each character, and 5,000 at most."},
+   {"A Thousand Changes, Tests",
+    "Two questions. z: is the mean 128, as for coins? The",
+    "chi-square test: do the nine classes fill up as for coins?",
+    "It adds (seen - expected)^2 / expected.",
+    "",
+    "P is the probability of a result this far off or further",
+    "when they are fair coins. Below 0.05 is rare for one test:",
+    "1 run in 20.",
+    "Here are two tests, and it is more probable that at",
+    "least one of them falls below 0.05: about 1 run in 11.",
+    "So one small P proves nothing. Press More, and see if it",
+    "stays small."},
+   {"A Thousand Changes, Bits",
+    "Now each of the 256 bits by itself: in how many of the",
+    "changes did it flip? A fair coin gives half, more or less.",
+    "The 95% band is where 95 of 100 fair coins would fall.",
+    "",
+    "So about 5 of 100 fair coins fall outside, and with 256",
+    "bits that makes about 13. Red and blue squares are no sign",
+    "of a fault as long as there are about that many."},
+   {"The Birthday Surprise",
+    "How many people must be in a room before two of them",
+    "probably share a birthday? 23 are enough for 1 in 2, for",
+    "23 people make 253 pairs.",
+    "The curve is worked out. The red bar is what the rooms",
+    "filled at random gave, with its 95% interval.",
+    "All 365 days count as equally likely.",
+    "",
+    "For fingerprints it means: to find any two messages with",
+    "the same one takes far fewer tries than to match a given",
+    "one. New: 2 to 80 people, or an empty count."},
+   {"Two Notes, Chart",
+    "Only the first b bits of each fingerprint are kept, so two",
+    "notes can have the same one. How many must be tried?",
+    "Match a given note: one note is fixed.",
+    "Two alike: any two notes will do. The table remembers all",
+    "that came before; the walk needs no memory.",
+    "",
+    "The scale at the left is a log scale. The pale lines are",
+    "the theory. Run: how long one size may take.",
+    "The first round uses the same notes every time, so a class",
+    "gets the same counts. The table holds 20,000 notes."},
+   {"Two Notes, Fit",
+    "A slope of 0.3010 means: one bit more, twice the work. A",
+    "slope of 0.1505: two bits more, twice the work.",
+    "r^2 says how much of the spread the line accounts for.",
+    "",
+    "The 95% interval for the slope would hold the true slope",
+    "in about 95 of 100 repeats. It misses now and then.",
+    "",
+    "On a fast calculator (34 bits and more) the interval of the",
+    "first round is such a miss: it stops just under 0.1505.",
+    "It comes from the same notes every time. Add a round of new",
+    "notes, and it holds 0.1505."},
+   {"Two Notes, Pair",
+    "Two notes with different amounts and the same short",
+    "fingerprint. If only so many bits were kept, one note",
+    "could be put in the place of the other, and nobody could",
+    "tell.",
+    "",
+    "The green bits agree. Of the rest about half differ, as",
+    "for any two messages.",
+    "",
+    "Left and Right: the other pairs that were found."},
+   {"Two Notes, Reach",
+    "The two lines carried on to the sizes of real",
+    "fingerprints, at the speed of this calculator.",
+    "",
+    "MD5 and SHA-1 are older recipes. Both were broken with",
+    "less work than this table says, for weak spots were found",
+    "in the way they mix. A long fingerprint is needed, and a",
+    "good recipe as well.",
+    "",
+    "The lines go far beyond what was measured, so take them as",
+    "a rough guide."},
+   {"Seal and Check a File",
+    "Seal takes the fingerprint of the file and keeps it.",
+    "Tamper changes one character somewhere. Check takes the",
+    "fingerprint again and compares.",
+    "",
+    "One changed character flips about half of the bits, so it",
+    "cannot stay hidden. Digital evidence is checked like this.",
+    "",
+    "The seal says that something changed. It cannot say what",
+    "or who, and it must be kept where nobody can change it.",
+    "",
+    "Undo brings the sealed file back. New: edit the file, or",
+    "take another message."},
+   {"Sign It",
+    "The key of Part 2, used the other way round. The owner",
+    "raises the fingerprint h to the private power d: that is",
+    "the signature s. mod n is the remainder after a division",
+    "by n.",
+    "Anyone can raise s to the public power 65,537 and must get",
+    "h back. So it holds only for this message and this key.",
+    "",
+    "Tamper changes the message after it was signed.",
+    "Check asks the CAS, and then Python.",
+    "New: another message or key. The key made here has 320 or",
+    "512 bits: enough to learn with, not to sign with."}
+  };
+  oneP:=pagesL(pgNo);
+  C4Title("Help: "+oneP(1));
+  FOR kk FROM 2 TO SIZE(oneP) DO
+    TEXTOUT_P(oneP(kk),6,24+(kk-2)*16,1,RGB(0,0,0));
+  END;
+  C4Bar({"","","","","","Back"});
+  act:=C4Wait(1);
 END;
 
 // ---------------------------------------------------------------
@@ -3748,8 +4049,9 @@ BEGIN
     FOR kk FROM 2 TO SIZE(oneP) DO
       TEXTOUT_P(oneP(kk),6,40+(kk-2)*15,1,RGB(0,0,0));
     END;
-    C4Bar({"Back","Next","","","","Exit"},0);
-    act:=C4Wait();
+    C4Bar({IFTE(pgNo>1,"Back",""),IFTE(pgNo<nPg,"Next",""),"","","","Menu"});
+    act:=C4Wait(0);
+    WHILE act>6 AND act<>104 AND act<>107 AND act<>108 DO act:=C4Wait(0); END;
     IF act==104 THEN act:=6; END;
     IF (act==1 OR act==107) AND pgNo>1 THEN pgNo:=pgNo-1; END;
     IF (act==2 OR act==108) AND pgNo<nPg THEN pgNo:=pgNo+1; END;
@@ -3761,6 +4063,7 @@ END;
 EXPORT CipherLab4_Claude()
 BEGIN
   LOCAL pickNo, kk, nameL;
+  HSeparator:=0; HFormat:=0; HAngle:=0; Entry:=0;   // the four Home settings the book uses, left on
   IF C4Init()==0 THEN
     MSGBOX("CipherLab 4 tests itself as it starts, and the test failed: the fingerprint of abc came out wrong on this calculator.");
     RETURN 0;
@@ -3769,7 +4072,7 @@ BEGIN
   pickNo:=1;
   WHILE pickNo>0 DO
     pickNo:=0;
-    CHOOSE(pickNo,"CipherLab 4: Seals","Choose the message","The fingerprint","Change one letter","A thousand changes","The birthday surprise","Two notes, one fingerprint","Seal and check a file","Sign it","About seals","Exit");
+    CHOOSE(pickNo,"CipherLab 4: Seals",{"Choose the message","The fingerprint","Change one letter","A thousand changes","The birthday surprise","Two notes, one fingerprint","Seal and check a file","Sign it","About seals","Quit"});
     IF pickNo==1 THEN
       IF C4PickText()==1 THEN C4Splash(); END;
     END;
@@ -3788,5 +4091,5 @@ BEGIN
   FOR kk FROM 1 TO SIZE(nameL) DO
     C4Cas("purge("+nameL(kk)+")");
   END;
-  RETURN C4_Print;
+  RETURN "CipherLab 4: see C4_Print, C4_Seal and C4_Sig";
 END;
