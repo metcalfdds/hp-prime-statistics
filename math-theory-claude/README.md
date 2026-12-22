@@ -73,8 +73,11 @@ as the other Statisticles do (Roger, 21 December 2026), and the chi-square
 tables of FirstDigitLab and PiDigitsLab head their last column "Contrib.", each
 row's contribution to chi-square. Only words in quotation marks and comments
 changed; every changed screen line was measured with the Virtual Calculator's
-glyph widths, and none is wider than the screen. These versions have not yet
-been Checked on the Virtual Calculator, and `MathLabs_hpprgm.zip` and the
-Loader still hold the earlier files until they are. The web pages of
+glyph widths, and none is wider than the screen. The same day each was
+Checked on the Virtual Calculator ("No errors in the program") and run there
+through every screen whose words changed, with no line cut off
+(`verify/round101/`);
+`MathLabs_hpprgm.zip` holds the checked files, and the Prime Loader v3r
+carries them. The web pages of
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude got the same words; their
 programs had none on their screens.
