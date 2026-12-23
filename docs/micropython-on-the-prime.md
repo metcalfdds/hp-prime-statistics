@@ -162,6 +162,8 @@ All three are consequences of the interpreter's age. The Prime reports MicroPyth
 
 Note that **`urandom` is present**. `urandom.getrandbits()` is the natural random source on this firmware; the fallback below matters only if you want code that also runs on builds lacking both.
 
+**`urandom` starts with the same numbers each time the calculator is started** (seen on the Virtual Calculator, 22 December 2026). PPL's `RANDOM` alone does not cure it: on a calculator that is new or was reset, `RANDOM` starts at the same place too. A class with new calculators would all get the same data. Give it both, with the clock: `from urandom import seed`, `seed(int(float(ppl("RANDOM")) * 1000000000) + int(float(ppl("TICKS")) + 0.5) % 1000000007)`, where `ppl` is `hpprime.eval`.
+
 The workaround is a self-contained generator seeded from PPL's own `RANDOM`:
 
 ```

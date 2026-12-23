@@ -14,7 +14,7 @@ from itertools import combinations
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from fin5 import *
 getcontext().prec = 50
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver14.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver15.txt')
 E, X, UP, DN, LEFT, RIGHT = K(30), K(4), K(2), K(12), K(7), K(8); MI = chr(8722)
 TRIED = [0]; RUN = {}; WIDE = set(); ERR = []
 class S(S):
@@ -489,5 +489,10 @@ for t_ in range(6):
 T('the plots: %d sentences after arrows, taps and drags, each number worked out again from the number at the point (%d of 48 sessions moved it)' % (n_, moved), not bad and moved > 36, bad[:3] if bad else '')
 for call, ev in [('fyBond', [SO, RIGHT, LEFT, XY(150, 100), X]), ('fyCflo', [SO, RIGHT, X]), ('fyIcnv', [SO, RIGHT, T_(5), LEFT, X, X]), ('fyDeprc', [SO, T_(1), RIGHT, X]), ('fyFcst', [SO, RIGHT, XY(200, 90), X]), ('fyEoq', [SO, RIGHT, T_(5), LEFT, X, X]), ('fyBrkev', [SO, RIGHT, UP, X]), ('fyOpPage', [SO, UP, T_(5), X])]: go(call, ev)
 p = S(FILE, [K(20), P(1), SO, X, P(2), X, P(3), T_(4), X, P(0)]).go(); T('the whole program from its opening page: menu, three pages, quit, and the last answer handed back', p.err is None and 'IRR%' in str(p.ret) and 'see the ten FIN_ lists' in str(p.ret), p.ret)
+f = []
+for v, lit in (([0, 5, 9, 100, 0], 1), ([-25, 5, 9, 100, 0], 5), ([-25, 5, 9, 100, 0], 1), ([10, -3, 2, 0, 0], 5), ([10, 3, -2, 0, 0], 5), ([10, 3, 2, -5, 0], 5)):
+    a = go('fyBrkev', [T_(6)], lambda p: (p.G.__setitem__('FYBEV', list(v)), p.G.__setitem__('FYBELIT', lit), p.ns['f_FYBECALC']()), True)
+    if not any('below 0' in str(z) and 'no chart was drawn' in str(z) for z in a.said): f.append((v, lit, a.said, a.err))
+T('the break-even chart refuses a value below 0, also when it is not the one worked out now (since beta ver15)', not f, f[:2])
 T('no session stopped with an error', not ERR, ERR[:2] if ERR else ''); T('no text passes the right edge', not WIDE, sorted(WIDE)[:4] if WIDE else '')
 print('entries tried: %d sessions on the screens' % TRIED[0]); end()

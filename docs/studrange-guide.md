@@ -26,7 +26,7 @@ df = 0 means ν = ∞ (the plain range distribution) in the P-value, Critical va
 
 ## The two engines, and the badge
 
-Every result is computed by the **MicroPython engine first** (native `erf` and `lgamma`, a secant solver; a critical value in about 1.5 s on a G2). If Python does not answer — no Python firmware, or the script failed — the **PPL engine** does the same calculation (beta 14's code; a critical value takes about a minute).
+Every result is computed by the **MicroPython engine first** (native `erf` and `lgamma`; since beta ver05 a search that keeps the critical value between two bounds; about 1.5 s on a G2, and more with over 10 means). If Python does not answer — no Python firmware, or the script failed — the **PPL engine** does the same calculation (beta 14's code; a critical value takes about a minute).
 
 On this calculator a Python error does **not** stop the PPL program: the traceback goes to the Terminal and the program carries on as if nothing had happened. So StudRange guards every call three ways (Lessons Learned §9): it clears the output first, checks the answer by *using* it, and falls back to PPL. Then it **says which engine answered**:
 

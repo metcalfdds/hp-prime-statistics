@@ -1,4 +1,4 @@
-# ErrorRate Lab beta ver05: User's Guide
+# ErrorRate Lab beta ver06: User's Guide
 
 Proficiency tests and error rates on the HP Prime: **"Zero errors in 30 tests: how good is the examiner?"** It uses PPL, MicroPython and the CAS.
 
@@ -10,7 +10,7 @@ Proficiency tests and error rates on the HP Prime: **"Zero errors in 30 tests: h
 
 The device-test checklist is in `ErrorRate_beta1_NOTES.md`; `ErrorRate_beta1a_CHANGES.md` adds what changed. On a G1, run CASProbe beta 1b once to time the CAS there.
 
-beta ver05 (22 Dec 2026): the simulation no longer gives the same first result after every start of the calculator. No other number changed.
+beta ver06 (22 Dec 2026): the simulation no longer gives the same first result after every start of the calculator, nor on every new calculator. No other number changed.
 
 beta ver04 (22 Dec 2026): the simulation takes fewer examiners when each one makes many errors, so it can no longer run for half an hour; the rate form asks for a percent; a rate that you typed stays when n grows; Help keys on Bayes, Sim and Trawl; a help page with the words, the limits and the sources. Its 92 checks (`verify/standard/tests/test_ErrorRate.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `docs/changes/ErrorRate_beta_ver04_CHANGES.md` has the details.
 

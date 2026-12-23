@@ -5,7 +5,7 @@ written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, 
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver05.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver06.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -205,4 +205,13 @@ for d in range(1, 28):
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
 q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
+print('beta ver06: a value far from the curve (from pull request 132)')
+b = []
+for d, form in ((1, (0, 1, -10000)), (1, (0, 1, 10000)), (1, (0, 1, 40)), (7, (10, -9000)), (3, (2, 5000)), (24, (2, 3, 9999)), (1, (100, 15, 9000))):
+    for ev in ([], [K(8)], [K(7)], [T_(4)], [T_(5)], [T_(4), T_(4), K(8)]):
+        q = go(d, 1, form, ev); G = q.G; hi = max(G['STPD']); wide = sum(y > hi / 100 for y in G['STPD']); t = plot(q)
+        if not q.ok or hi <= 0 or wide < 8 or not any('x is off the plot' in z for z in t): b.append((NAME[d], form, len(ev), wide, q.why, [z for z in t if 'off' in z]))
+T('x far from the curve: the plot stays on the curve, at least 8 columns wide, and says that x is off the plot, also after the arrows and the zoom', not b, b[:3])
+q = go(1, 1, (0, 1, 12)); T('x = 12 for N(0, 1) is still on the plot, with its red line', q.ok and q.G['STLO'] < 0 < 12 <= q.G['STHI'] and not any('off the plot' in z for z in plot(q)), (q.G['STLO'], q.G['STHI']))
+q = go(1, 3, ((0, 1), (-9000, 9000))); T('a and b far off: both are named, one under the other', q.ok and {'<< a is off the plot', 'b is off the plot >>'} <= {z for z in plot(q)}, [z for z in plot(q) if 'off' in z])
 end(O.n)

@@ -5,7 +5,7 @@ The runner has no MicroPython, so every number on the pages here is the PPL engi
 MicroPython part by itself with the PC's Python."""
 from kit_lab import *
 import numpy as np, random
-L = Lab('programs/StudRange_beta_ver05.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
+L = Lab('programs/StudRange_beta_ver06.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
 _e = np.frompyfunc(lambda v: .5 * math.erfc(-v / 2 ** .5), 1, 1); Ph = lambda x: _e(x).astype(float)
 z, w = np.polynomial.legendre.leggauss(160); z = z * 9; w = w * 9 * np.exp(-z * z / 2) / (2 * math.pi) ** .5; P0 = Ph(z); lg, lw = np.polynomial.legendre.leggauss(240)
 def rngk(x, k): return k * ((Ph(z + np.asarray(x, float)[:, None]) - P0).clip(0, 1) ** (k - 1) * w).sum(1)
@@ -104,10 +104,10 @@ r = L.run(PL(3, 12, 3.5) + [K(30), P(5), K(30), K(30), P(6), P(7)]); C.ok('witho
 # ---- the other pages ----
 h = L.run([P(6)] + [K(30)] * 5 + [P(7)]); C.ok('help: the ranges and the accuracy are named', find(h, '0.001 to 0.2 (as') != [] and find(h, 'decimal shown may be off by 1') != [] and find(h, 'df \u2265 3, about a minute; the last') != [])
 C.ok('  help 3/5: q = t \u221a2 for two means (df 28): \u221a2 x 2.048407 = 2.8969', abs(qc(.05, 2, 28) - 2 ** .5 * 2.0484071) < 2e-5)
-r = L.run([P(5), K(4), P(1), CANCEL, P(2), CANCEL, P(3), CANCEL, P(4), CANCEL, NOPICK]); C.ok('Diagnostics without Python says so; Cancel at every form and at the menu', not r.err and find(r, 'Python bridge NOT answering') != [] and r.ret == 'StudRange: q crit not computed, p not computed, HSD not computed (engine: none)', r.ret)
+r = L.run([P(5), K(4), P(1), CANCEL, P(2), CANCEL, P(3), CANCEL, P(4), CANCEL, NOPICK]); C.ok('Diagnostics without Python says so; Cancel at every form and at the menu', not r.err and find(r, 'Python bridge NOT answering') != [] and r.ret == 'StudRange: q crit not computed, p not computed, HSD not computed', r.ret)
 # ---- the MicroPython part, run by the PC's Python (round 126: q crit was wrong with many means) ----
 import types
-src = open(REPO + 'programs/StudRange_beta_ver05.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
+src = open(REPO + 'programs/StudRange_beta_ver06.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
 hp = types.ModuleType('hpprime'); hp.eval = lambda s: .6180339887 if s == 'RANDOM' else 0.0; sys.modules['hpprime'] = hp
 class UR(types.ModuleType):
     g = random.Random(0); seeds = []
@@ -126,9 +126,18 @@ for al in (.001, .002, .005, .01, .02, .05, .1, .2):
 C.ok('MicroPython: q crit at 8 alphas, 14 numbers of means and 13 df, %d cases, within 0.01 %% of the reference' % many, not miss, (len(miss), miss[:6]) if miss else '')
 C.ok('  the case seen on the Virtual Calculator, k 40, df 120, alpha 0.01: 6.3156, not 7.0748', abs(M['qcrit'](40, 120.0, .01) - 6.3156) < 6e-5, M['qcrit'](40, 120.0, .01))
 C.ok('  the search ends by itself: 14 runs of the integral at most', most <= 14, most)
+# beta ver06: the p-value page itself, SciPy's studentized_range.sf to 1E-6 (more than 10 means use twice the intervals)
+q_ = []
+for q, k, v, w in ((7, 100, 3, .3289564), (4.5, 100, 3, .6965763), (5.5, 100, 3, .5202170), (9, 100, 5, .0994530), (3.5, 50, 12, .8686155), (3.5, 10, 12, .3645749)):
+    out = {}; M['num'] = lambda n: {'SR_MODE': 1, 'SR_Q': q, 'SR_K': k, 'SR_DF': v}.get(n, 0.0); M['put'] = lambda n, x: out.__setitem__(n, x); M['main']()
+    if abs(out['SR_OUT'] - w) > 1.5e-6 or round(out['SR_OUT'], 5) != round(w, 5): q_.append((q, k, v, out['SR_OUT'], w))
+C.ok('  the p-value: the fifth decimal is right with 100 means too', not q_, q_)
 M['num'] = lambda n: .6180339887 if n == 'RANDOM' else 0.0
 try: M['simulate'](3, 5, 3, .05, 2.179, 8.0)
 except Exception as e: print('   (the simulation after its start: %s)' % type(e).__name__)
-C.ok('  the simulation starts its random numbers from RANDOM', ur.seeds == [618033988], ur.seeds)
+M['num'] = lambda n: {'RANDOM': .6180339887, 'TICKS': 1001.0}.get(n, 0.0)
+try: M['simulate'](3, 5, 3, .05, 2.179, 8.0)
+except Exception: pass
+C.ok('  the simulation starts its random numbers from RANDOM and the clock', ur.seeds == [618033988, 618034989], ur.seeds)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

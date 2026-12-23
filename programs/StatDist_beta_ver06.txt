@@ -1,7 +1,7 @@
 #pragma mode(separator(.,;) integer(h32))
 
 // ============================================================
-// STATDIST - beta ver05
+// STATDIST - beta ver06
 // Probabilities, densities and moments for 27 distributions,
 // each drawn as a plot you can touch
 // ============================================================
@@ -42,6 +42,10 @@
 //   Written for the 2026-09-09 firmware (2.4.2); none of its commands
 //   is new in 2.4.x, so older firmware should also work.
 //
+// beta ver06 (22 Dec 2026): Round 126, from pull request 132: an x, a or b that is not on the plot is named at that edge
+//   ("<< x is off the plot"), and the arrows and the zoom keep the curve in view when the value is more than 5 windows
+//   away (they went after it, to an empty picture).  The probability was and is right.
+//  stFA, stFB  (beta ver06) the window before it is stretched to show x, a or b
 // beta ver05 (22 Dec 2026): Round 126: STUDENT'S t WITH A df BELOW 1 STOPPED THE PROGRAM with "Error: Invalid input"
 //   (Virtual Calculator, 22 Dec 2026).  The form takes every df above 0, but STUDENT_CDF refuses fewer than 1; the note
 //   of v2.7b below, that all of Student's t takes any df, is right for the density only.  Below 1 the area now comes
@@ -588,6 +592,7 @@ LOCAL stGRID, stSHD, stFOOT, stLORN, stPALE, stLast;
 //  stDrg   1 while a finger is dragging (readouts come from cache)
 //  stDisc  1 for a discrete distribution;  stZm 1 once zoomed
 LOCAL stId, stPar, stTl, stXv, stAv, stBv;
+LOCAL stFA, stFB;                    // beta ver06
 LOCAL stPh, stAct, stDrg, stDisc, stZm;
 // ---- the window and the caches built from it ----
 //  stLo..stHi  the x range on screen (discrete: first and last k)
@@ -699,7 +704,7 @@ BEGIN
   stW := stPR - stPL; stH := stPB - stPT;
   stOvN := 0; stOvT := 0; stOvC := 0; stClip := 0;
   stDrg := 0; stZm := 0; stPh := 0; stAct := 2;
-  stCut := {0, 0}; stFW := 1; stWK := {}; stCF := 0;
+  stCut := {0, 0}; stFW := 1; stFA := 0; stFB := 1; stWK := {}; stCF := 0;
   stLast := "no plot drawn yet";
   stGX := MAKELIST(0, K, 1, 6, 1); stGY := MAKELIST(0, K, 1, 6, 1);
   stGSel := 1;
@@ -1157,6 +1162,16 @@ BEGIN
     RETURN EXP(biL)*st_betacf(biA, biB, biX)/biA;
   END;
   RETURN 1 - EXP(biL)*st_betacf(biB, biA, 1 - biX)/biB;
+END;
+
+// ---- beta ver06: 1 = a value more than 5 of the curve's own windows
+// away.  The plot does not go after it: the curve would be thinner than
+// a pixel.
+st_Far(faV)
+BEGIN
+  IF stDisc == 1 THEN RETURN 0; END;
+  IF faV < stFA - 5*(stFB - stFA) OR faV > stFB + 5*(stFB - stFA) THEN RETURN 1; END;
+  RETURN 0;
 END;
 
 // ---- beta ver05: Student's t with fewer than 1 degree of freedom ----
@@ -3663,16 +3678,17 @@ BEGIN
     // one st_LimP has already found drawable
     fiW := st_FitWin(stId, stPar);
     fiLo := fiW(1); fiHi := fiW(2);
+    stFA := fiLo; stFB := IFTE(fiHi > fiLo, fiHi, fiLo + 1);      // beta ver06, for st_Far
     IF fiStr == 1 THEN
       fiW := fiHi - fiLo;
       IF stTl == 3 THEN
-        // beta ver05: not for a value more than 10 windows away, or the
+        // beta ver05: not for a value far away (st_Far, beta ver06), or the
         // curve gets thinner than a pixel and the picture is empty
-        IF stAv < fiLo AND fiLo - stAv <= 10*fiW THEN fiLo := stAv - 0.05*fiW; END;
-        IF stBv > fiHi AND stBv - fiHi <= 10*fiW THEN fiHi := stBv + 0.05*fiW; END;
+        IF stAv < fiLo AND st_Far(stAv) == 0 THEN fiLo := stAv - 0.05*fiW; END;
+        IF stBv > fiHi AND st_Far(stBv) == 0 THEN fiHi := stBv + 0.05*fiW; END;
       ELSE
-        IF stXv < fiLo AND fiLo - stXv <= 10*fiW THEN fiLo := stXv - 0.05*fiW; END;
-        IF stXv > fiHi AND stXv - fiHi <= 10*fiW THEN fiHi := stXv + 0.05*fiW; END;
+        IF stXv < fiLo AND st_Far(stXv) == 0 THEN fiLo := stXv - 0.05*fiW; END;
+        IF stXv > fiHi AND st_Far(stXv) == 0 THEN fiHi := stXv + 0.05*fiW; END;
       END;
     END;
     IF fiHi <= fiLo THEN fiHi := fiLo + 1; END;
@@ -3813,7 +3829,9 @@ st_Mark(mkV, mkL, mkB)
 BEGIN
   LOCAL mkPx;
   mkPx := st_Px(mkV);
-  IF mkPx < stPL OR mkPx > stPR THEN RETURN 0; END;
+  // beta ver06: a value outside the window is named at that edge
+  IF mkPx < stPL THEN TEXTOUT_P("<< " + st_Cm(mkL) + " is off the plot", G1, stPL + 3, stPT + IFTE(mkL == "b", 25, 14), 1, stRED, 110); RETURN 0; END;
+  IF mkPx > stPR THEN TEXTOUT_P(st_Cm(mkL) + " is off the plot >>", G1, stPR - 106, stPT + IFTE(mkL == "b", 25, 14), 1, stRED, 110); RETURN 0; END;
   LINE_P(G1, mkPx, stPT, mkPx, stPB, stRED);
   IF mkB == 1 THEN LINE_P(G1, mkPx + 1, stPT, mkPx + 1, stPB, stRED); END;
   TEXTOUT_P(mkL, G1, mkPx + 3, stPT + 12, 1, stRED, 12);
@@ -4222,6 +4240,7 @@ st_Pan(paV)
 BEGIN
   LOCAL paW, paS;
   IF paV >= stLo AND paV <= stHi THEN RETURN 0; END;
+  IF st_Far(paV) == 1 THEN RETURN 0; END;      // beta ver06: the plot stays on the curve
   paW := stHi - stLo;
   IF stDisc == 1 THEN
     IF paV < stLo THEN stLo := paV - IP(paW/4); ELSE stLo := paV - IP(3*paW/4); END;
@@ -4269,6 +4288,7 @@ st_Zoom(zmF)
 BEGIN
   LOCAL zmC, zmH, zmS, zmN;
   IF stTl == 3 THEN zmC := (stAv + stBv)/2; ELSE zmC := stXv; END;
+  IF st_Far(zmC) == 1 THEN zmC := (stLo + stHi)/2; END;      // beta ver06
   IF stDisc == 1 THEN
     zmS := st_Sup(stId, stPar);
     zmN := MAX(5, MIN(251, ROUND((stHi - stLo + 1)*zmF, 0)));   // bars on screen
