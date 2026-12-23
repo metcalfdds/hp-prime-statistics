@@ -102,6 +102,12 @@ for a, m, p in ((130, .1, 100), (210, 40, 100000000), (178.25, 3.33, 5000), (161
 # ---- simulations: the seed, stopping early, the sentences ----
 game = lambda sd, seed: (lambda r: (r.G['HJTRUE'], r.G['HJPX'], r.G['HJPY']))(L.run(E1 + [S(6), P(7), P(6), F(sd), S(1), S(6), P(3), K(4), S(1)] + END, seed=seed))
 C.ok('the same seed twice, with the page of sources between: the same people', game(42, 1) == game(42, 2) != game(43, 1)); C.ok('  so with the seeds 1 and 9,999; a seed of 0 gives new people', game(1, 1) == game(1, 9) and game(9999, 1) == game(9999, 9) and game(0, 1) != game(0, 2))
+def new(t, ev=[], sd=1):
+    "the first two people of a session whose clock starts at t, on a calculator whose RANDOM starts at sd"
+    L.p.ticks = t; r = L.run(E1 + ev + [S(1)] + END, seed=sd); return r.G['HJTRUE'], r.G['HJPX'], r.G['HJPY']
+C.ok('without a seed two new calculators, whose RANDOM starts at the same place, show other people, because the clock is mixed in', len({new(t) for t in (1000, 1001, 5317, 98765)}) == 4, [new(t) for t in (1000, 1001, 5317)])
+C.ok('  so after a seed of 42 and then a seed of 0', len({new(t, [S(6), P(7), P(6), F(42), S(6), P(7), P(6), F(0)]) for t in (1000, 5317, 98765)}) == 3)
+C.ok('  and with a seed of 42 the clock changes nothing', len({new(t, [S(6), P(7), P(6), F(42)], sd) for t, sd in ((1000, 1), (5317, 2), (98765, 3))}) == 1); L.p.ticks = 0
 r = L.run(PL + [S(6), P(2), S(1), K(4)] + OUT, esc=1); t = txt(r, pages(r)[-3]); C.ok('Esc at the first look: 100 repeats kept, and the page says so', 'The same photo, measured 100 times' in t and 'Stopped by Esc after 100 of 500.' in t and not r.err, t[:1])
 r = L.run(E1 + [S(6), P(1)] + [K(12)] * 40 + [K(2)] * 90 + OUT); bad = []
 for i in pages(r)[2:-1]:

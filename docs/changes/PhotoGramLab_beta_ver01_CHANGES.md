@@ -58,7 +58,7 @@ Every fact was read in the source itself (`verify/round131/source_facts.json`).
 
 - **The gate**: PASS (`verify/round131/gate_output.txt`). The case scan found nothing, and the names of its 92 routines clash with no other program's.
 - **`verify/verify_PhotoGramLab_beta_ver01.py`**: 72 checks, 0 failed. The arithmetic is compared with a camera written on its own as a matrix, in 360 made photos; the SD of the formula agrees with 200,000 random repeats within 3%; SciPy agrees on the *t*-intervals and the curves; every key, every Cancel, every refusal and every message box is driven.
-- **The four-point standard**, `verify/standard/tests/test_PhotoGramLab.py`: 143 checks, 0 failed, in the second runner. It works the pages out again from the numbers that they show.
+- **The four-point standard**, `verify/standard/tests/test_PhotoGramLab.py`: 146 checks, 0 failed, in the second runner. It works the pages out again from the numbers that they show.
 - **The monkey test**: 1,000 runs, 1,000 OK.
 - **The Virtual Calculator**: Check says "No errors in the program". All pages and all ten help pages were seen on its screen. A film of a dragged mark, about 50 looks a second, shows the mark and the magnifier following the finger with no blank picture (`verify/round131/calculator_check.md`).
 - **Time**: by a count of its statements, the longest job, the 500 repeats of Many, takes about 8 seconds on a G1, and a page about 0.1 second. No calculator has timed it yet.
@@ -73,6 +73,7 @@ Each has a saved test.
 4. **A typed 178.25 became 178.3** on How many people fit. The page now keeps what was typed.
 5. **An impossible height from a student's own rows** (below 1 cm or above 100 m) was shown with a warning. It is now refused when it is typed.
 6. **Numbers rounded in different places** did not add up on the class page. The page now works from the numbers that it shows.
+7. **Every new calculator showed the same people.** The calculator's `RANDOM` starts at the same place on a calculator that is new or was reset, so a whole class would have seen one photo. Without a seed the program now mixes in the clock. Two factory-clean Virtual Calculators showed the same first two photos before the change, and other photos after it.
 
 ## What the photos themselves teach
 

@@ -12,7 +12,7 @@
 | `source_facts.json` | what was read in the sources, with the pages. The verify script checks the help pages against it. |
 | `gate_output.txt` | the gate (PASS), the case scan, and the name check over all programs |
 | `../verify_PhotoGramLab_beta_ver01.py`, `..._output.txt` | 72 checks, 0 failed |
-| `../standard/tests/test_PhotoGramLab.py` | the four-point standard in the second runner: 143 checks, 0 failed. `python3 verify/standard/run_all.py PhotoGramLab` runs it. |
+| `../standard/tests/test_PhotoGramLab.py` | the four-point standard in the second runner: 146 checks, 0 failed. `python3 verify/standard/run_all.py PhotoGramLab` runs it. |
 | `../monkey_PhotoGramLab_beta_ver01_output.txt` | 1,000 runs, 1,000 OK |
 | `calculator_check.md`, `vc/` | what the Virtual Calculator showed, with the pictures |
 
@@ -21,6 +21,7 @@ The table of the four-point standard (`verify/standard/RESULTS.md`) lists the 91
 ## What the round taught
 
 - **A rounded number and the page that uses it must come from the same place.** Three of the faults were of this kind: a typed 178.25 shown as 178.3, a bias and an estimate that did not add up as printed, and an interval that ended at 0.0 and was still called a bias. The second runner found them, because its test works out each page again from the numbers on that page.
+- **`RANDOM` alone gives every new calculator the same sample.** Mix in `TICKS` with `RANDSEED` when the student set no seed, and test with two factory-clean calculators.
 - **An SD can round to 0.** A program that divides by an SD tests the SD that it shows.
 - **A list can hold a word.** `TYPE` is asked first, and only then is the value compared with a number.
 - **`BLIT_P` with ten arguments enlarges a piece of the screen.** The magnifier uses it, and it works on the Virtual Calculator 2.4.2. It has not been tried on a G1 or a G2.
