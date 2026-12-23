@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// TDIST3D - beta ver04
+// TDIST3D - beta ver05
 // Student's t distribution as one surface, turned with a finger:
 //   the whole family of t curves, from heavy tails to the normal
 // ============================================================
@@ -29,6 +29,9 @@
 //
 // Run TDist3D() from the Program Catalog.
 //
+// beta ver05 (22 Dec 2026): Round 126: FEWER THAN 1 DEGREE OF FREEDOM stopped the program ("Error: Invalid input"),
+//   though it offers 0.5 itself: the calculator's STUDENT_CDF and STUDENT_ICDF take 1 or more.  Below 1 the program
+//   now works out the two numbers itself (t crit 164.558 at 0.5).  Found on the Virtual Calculator.
 // beta ver04 (22 Dec 2026): Round 124: A SENTENCE THAT WAS NOT TRUE.  A number of degrees of freedom above 1,000 was
 //   refused with "past 1,000 it is the normal curve to three decimals", but at 1,001 the 5% cut-off is 1.962 and the
 //   normal one 1.960.  It now says that the two curves look the same (found by ChatGPT).  No number changed.
@@ -425,6 +428,41 @@ BEGIN
   END;
 END;
 
+// beta ver05: P(T > tlT) for the slice's nu and tlT of 2 or more.  The
+// calculator's own function takes 1 degree of freedom or more; below 1
+// this is half the incomplete beta I_x(nu/2, 1/2), x = nu/(nu + t^2), by
+// its series, whose terms fall at least as fast as 0.2^n here.  B(nu/2,
+// 1/2) comes from the peak: f(0) = 1/(sqrt(nu) B).
+tdTail(tlT)
+BEGIN
+  LOCAL tlX, tlA, tlS, tlM, tlN;
+  IF tdNu >= 1 THEN RETURN STUDENT_CDF(tdNu, -tlT); END;
+  tlX := tdNu / (tdNu + tlT^2); tlA := tdNu / 2;
+  tlS := 1 / tlA; tlM := 1; tlN := 0;
+  WHILE tlM > 1E-13 DO
+    tlM := tlM * (tlN + 0.5) / (tlN + 1) * tlX;
+    tlN := tlN + 1;
+    tlS := tlS + tlM / (tlA + tlN);
+  END;
+  RETURN 0.5 * tlX^tlA * tlS * SQRT(tdNu) * tdSPk;
+END;
+
+// beta ver05: the t with 2.5 % above it.  Below 1 degree of freedom by
+// halving on the logarithm of t: it lies between 12.7 (nu = 1) and 164.6
+// (nu = 0.5).
+tdCrit()
+BEGIN
+  LOCAL crA, crB, crM, crI;
+  // the mirrored form: never ICDF(1 - alpha) (Lessons Learned s3)
+  IF tdNu >= 1 THEN RETURN -STUDENT_ICDF(tdNu, 0.025); END;
+  crA := LN(12); crB := LN(170);
+  FOR crI FROM 1 TO 36 DO
+    crM := (crA + crB) / 2;
+    IF tdTail(EXP(crM)) > 0.025 THEN crA := crM; ELSE crB := crM; END;
+  END;
+  RETURN EXP((crA + crB) / 2);
+END;
+
 // The slice: the row nu = nu0 at 49 values of t, its peak, its
 // critical value and its tail chance, and the same row at the
 // curves view's columns.  Recomputed whenever nu changes.
@@ -436,10 +474,9 @@ BEGIN
     tdSZ(slI) := STUDENT(tdNu, slT);
   END;
   tdSPk := STUDENT(tdNu, 0);
-  // the mirrored form: never ICDF(1 - alpha) (Lessons Learned s3)
-  tdSCr := -STUDENT_ICDF(tdNu, 0.025);
+  tdSCr := tdCrit();
   // a lower tail, doubled: 1 - CDF would lose its digits
-  tdSP2 := 2 * STUDENT_CDF(tdNu, -2);
+  tdSP2 := 2 * tdTail(2);
   FOR slI FROM 1 TO tdCW DO
     slT := (tdCL + 2 * (slI - 1) - tdCX0) / tdCU;
     tdSCv(slI) := STUDENT(tdNu, slT);
@@ -1125,7 +1162,7 @@ BEGIN
   tdLn("Sources: Student (W. S. Gosset), The probable error of a mean,", 122, tdBLUE);
   tdLn("Biometrika 6 (1908), 1" + tdMin + "25. R. A. Fisher, Applications of", 135, tdBLUE);
   tdLn("Student's distribution, Metron 5 (1925), 90" + tdMin + "104.", 148, tdBLUE);
-  tdLn("TDist3D beta ver04, December 2026. Roger D. Metcalf,", 182, tdGRAY);
+  tdLn("TDist3D beta ver05, December 2026. Roger D. Metcalf,", 182, tdGRAY);
   tdLn("written with AI assistance (Anthropic Claude).", 195, tdGRAY);
   tdPgEnd("6/6, tap or key = back to the surface");
 END;
@@ -1225,7 +1262,7 @@ BEGIN
   TEXTOUT_P("Drag a finger to turn the surface; the arrows work too.", G1, 12, 171, 1, tdGRN, 298);
   TEXTOUT_P("Menu (or Enter) has six pages of help.", G1, 12, 184, 1, tdGRN, 298);
   TEXTOUT_P(wpS, G1, 12, 206, 1, tdFOOT, 296);
-  TEXTOUT_P("TDist3D beta ver04, December 2026", G1, 12, 220, 1, tdGRAY, 296);
+  TEXTOUT_P("TDist3D beta ver05, December 2026", G1, 12, 220, 1, tdGRAY, 296);
   BLIT_P(G0, 0, 0, G1);
 END;
 

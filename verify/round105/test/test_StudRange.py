@@ -2,7 +2,7 @@
 The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver04.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver05.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"
@@ -72,5 +72,7 @@ def kk(f):
     z = Q(f, one + [X, P('Quit')]); z.H['K'] = 7.5; s = z.src; return re.findall(r'MAKELIST\([^,]*,K,[^)]*\)', s)
 print('  old:', kk(OLD), ' new:', kk(NEW)); T.ok('no MAKELIST counts with Home\'s K', len(kk(OLD)) == 4 and not kk(NEW))
 src_ = lambda f: re.search(r'(?ms)^#PYTHON.*?^#END', open(src(f), encoding='utf-8').read()).group(0)
-T.ok('the MicroPython block is the same, but for the whole numbers, which are rounded and not cut', src_(OLD) == src_(NEW).replace(') + 0.5)', '))') and src_(NEW).count(') + 0.5)') == 4)
+# beta ver05 (round 126) changed the search for q crit, the grids for more than 10 means and the start of the random numbers; the integrals are the old ones
+part = lambda s: s[s.index('def Phi'):s.index('def qsolve')] + s[s.index('def outer2('):s.index('# ---------- beta 15: the bridge')]
+T.ok('the integrals of the MicroPython block are the same, and whole numbers are rounded and not cut', part(src_(OLD)) == part(src_(NEW)) and src_(NEW).count(') + 0.5)') == 4)
 T.end()

@@ -1,7 +1,7 @@
 """test_SampDist.py -- the four-point standard (verify/standard/README.md) for SampDist. Reference: the normal tail by erfc, its inverse by bisection, and the numbers on the page worked out again from each other."""
 from kit_number import *
 import statistics as ST
-P = lambda n: ('pick', n); L = Lab('programs/SampDist_beta_ver02.txt', 'SAMPDIST'); GO = [K(30)]; END = [K(4), P(0)]; XB = '\ue000'
+P = lambda n: ('pick', n); L = Lab('programs/SampDist_beta_ver03.txt', 'SAMPDIST'); GO = [K(30)]; END = [K(4), P(0)]; XB = '\ue000'
 run = lambda ev, **k: L.run(GO + ev, tmax=k.pop('tmax', 40), **k)
 lowt = lambda z: math.erfc(-z / 2 ** .5) / 2
 def inv(p):
@@ -90,5 +90,7 @@ for sd in range(25):
 C.ok('watch, 25 runs: the means of the 40 are off by a z of SD near 1, and their SD is near σ/√n', abs(ST.mean(zs)) < .7 and .65 < ST.stdev(zs) < 1.4 and .93 < ST.mean(sds) < 1.07, (ST.mean(zs), ST.stdev(zs), ST.mean(sds)))
 said = []; L.wrap('sd_Busy', lambda f, m: (said.append(m), f(m))[1]); r = L.run(GO + [P(4), F(100, 15, 100), K(1), K(1), P(0)], tmax=60); r2 = run([P(1), F(0, 1, 30), P(1), F(0), S(2)] + END); C.ok('watch after a skip, and a new n on the graph, say that they are working', not r.err and not r.left and not r2.err and [x.split(':')[0] for x in said] == ['Working', 'Working'], said)
 # help and the opening page
-r = run([P(5), K(1), K(1), K(1), P(5), K(4), P(1), F(0, 1, 30), P(1), F(0), K(30), P(4), K(1), K(1), K(1)] + END); C.ok('help: three pages, Esc leaves, and Enter on the graph opens it; the limits have their reasons', not r.err and not r.left and has(r, 'help 3/3', 'The curve is exact when the population is normal.', 'SD: standard deviation', 'half of it in each tail', 'for real problems', 'would take too long', 'SampDist beta ver02'), r.err or r.left)
+r = run([P(5), K(1), K(1), K(1), P(5), K(4), P(1), F(0, 1, 30), P(1), F(0), K(30), P(4), K(1), K(1), K(1)] + END); C.ok('help: three pages, Esc leaves, and Enter on the graph opens it; the limits have their reasons', not r.err and not r.left and has(r, 'help 3/3', 'The curve is exact when the population is normal.', 'SD: standard deviation', 'half of it in each tail', 'for real problems', 'would take too long', 'SampDist beta ver03'), r.err or r.left)
+from kit_touch import touching
+r = L.run(GO + [P(1), F(0, 1000, 1), P(1), F(0), K(4), P(0)], tmax=40); C.ok('one value and an SD of 1,000: "population" does not lie on "Enter = more, help" (beta ver03; found in random use)', not r.err and has(r, 'population (σ = 1,000)', 'Enter = more, help') and not [x for i in pages(r) for x in touching(r.screens[i][1])], (r.err, [x for i in pages(r) for x in touching(r.screens[i][1])]))
 layout(L); C.end()

@@ -1,7 +1,7 @@
 """test_FitCheck.py -- round 105: FitCheck beta ver05 against beta ver04. One check for each fault that was fixed.  (Since round 107 the new file is beta ver06.)"""
 from fin5 import *
 import subprocess
-N = new('programs/FitCheck_beta_ver06.txt'); V = old('programs/FitCheck_beta_ver04.txt')
+N = new('programs/FitCheck_beta_ver07.txt'); V = old('programs/FitCheck_beta_ver04.txt')
 R_ = lambda e: subprocess.run(['Rscript', '-e', e], capture_output=True, text=True).stdout
 def D(d1, d2=()):
     def g(s): s.H.update({'D%d' % k: [] for k in range(10)}); s.H['D1'] = list(d1); s.H['D2'] = list(d2)

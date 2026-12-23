@@ -231,5 +231,9 @@ bad = [v for v in (1e-9, 1.5e-4, 9.4e-4, .00095, .00099951, .5, .99996, 9.9996, 
 cut.clear(); r = M.run(OPEN + [P(7)] + [RT] * 6); H = [' '.join(map(str, s)) for s in r.shots]; h = ' '.join(H)
 for w in ('up to 2,000 values', 'seed of 1 to 9,999', 'C and K run from 0.2 to 50 and S from 0.01 to 1,000', '99.5 % of the distribution', '50 S', '1 part in 10,000', 'about 12 bins', '30 times the median', 'p = (i - 0.5)/n', '5 to 1,000 values', 'best of 18 starts', 'rounded to two figures'):
     t.ok('3 on a help page: "%s"' % w, w in h and not r.err)
+bad = []
+for q in range(6):
+    p = M.run(OPEN + [P(7)] + [RT] * q); y = sorted({x[3] for x in p.cur['G0'] if x[0] == 'T'}); bad += [] if y[-1] - y[-2] >= 14 else [(q + 1, y[-3:])]
+t.ok('3 on every help page the text ends at least 14 pixels above the line at the bottom (since beta ver07; found on the Virtual Calculator)', not bad, bad, n=6)
 t.ok('3 the six help pages fit the screen', clean(r) and len({x[:20] for x in H if 'help' in x}) == 6, [r.overs, cut], n=6)
 t.end()

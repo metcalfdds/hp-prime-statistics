@@ -1,7 +1,7 @@
 """test_ResampLab.py -- round 105: ResampLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver05.txt')
+V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver06.txt')
 class S(S):
     "the keys that a long count reads for Esc do not take the events of the session"
     hold = False

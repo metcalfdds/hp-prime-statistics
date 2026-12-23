@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// STUDRANGE - beta ver04
+// STUDRANGE - beta ver05
 // Studentized range (Tukey q) - MicroPython engine with a PPL
 //   fallback, in one program
 // ============================================================
@@ -60,6 +60,15 @@
 //   and on the plot, and a Diagnostics item that probes the
 //   bridge live.  StudRangePy is retired by this version.
 //
+// beta ver05 (22 Dec 2026): Round 126: A CRITICAL VALUE THAT WAS WRONG.  With about 36 means or more q crit and the HSD
+//   could be far too large (alpha = .01, k = 40, df = 120: 7.0748, true 6.3156).  The MicroPython engine looked for
+//   the answer with a secant line that could leave it and not come back, and after 30 rounds it gave its last guess
+//   without a word.  The new search keeps the answer between two values.  Up to 34 means nothing was found wrong.
+//   - MORE THAN 10 MEANS: both use twice the intervals, so its four decimals are right (alpha = .001,
+//     k = 100, df = 60 was off by 0.0002; k = 100, df = 4 by 0.1), and so are the five of a p-value (k = 100 could be
+//     off by 0.00001).  It takes about three times as long.
+//   - THE SIMULATION starts from the clock.  The calculator's MicroPython starts every day with the same random
+//     numbers, so a class that had just switched on could all get the same samples.
 // beta ver04 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD (verify/standard/README.md).  Unusual entries
 //   were put into every form and page.  Here some numbers do change.
 //   - THE PPL ENGINE'S P-VALUE for more than 10 means was worked out on too coarse a grid: k = 87, df = 60, q = 10
@@ -598,7 +607,7 @@ EXPORT EP_SRSIM;       // simulation: 40 bin counts + 5 summaries
 // PYTHON(srq) runs this whole block from the top each time: the
 // imports, the definitions, then main() at the bottom, which reads
 // SR_MODE and does one job.  The engine functions (Phi down to
-// qcrit) are StudRangePy beta 14c's, pasted whole and unchanged --
+// qcrit) are StudRangePy beta 14c's, pasted whole; qsolve is new in beta ver05 --
 // that code ran on a G2 and was verified against SciPy.  Everything
 // after qcrit is new in beta 15.
 // ============================================================
@@ -737,30 +746,59 @@ def spdf(q, k, v, no=32, ni=48):
     return outer(q, k, v, no, ni, 1)
 
 def qsolve(k, v, target, no, ni):
-    # solve scdf(q) = target by secant with warm start
-    q0 = 2.0 + 0.5 * pow(k, 0.6) * (1.0 + 4.0 / max(v, 1.0))
-    q1 = q0 * 1.2
-    f0 = scdf(q0, k, v, no, ni) - target
-    f1 = scdf(q1, k, v, no, ni) - target
+    # Solve scdf(q) = target.  The root is kept between a, where F is
+    # too small, and b, where F is large enough.  The next q comes from
+    # a line through g = ln(1 - F) - ln(1 - target), which is nearly
+    # straight; an end that stays twice counts half (the Illinois rule).
+    # Until beta ver04 a secant without a bracket did this; with about
+    # 36 means or more it could leave the root and not come back.
+    lt = log(1.0 - target)
+    a = 0.0
+    ga = -lt
+    b = 0.0
+    gb = 0.0
+    side = 0
+    q = 2.0 + 0.5 * pow(k, 0.6) * (1.0 + 4.0 / max(v, 1.0))
     j = 0
-    while j < 30:
-        if f1 == f0:
+    while j < 60:
+        f = scdf(q, k, v, no, ni)
+        if abs(f - target) < 1e-9:
             break
-        q2 = q1 - f1 * (q1 - q0) / (f1 - f0)
-        if q2 <= 0.0:
-            q2 = 0.5 * q1
-        f2 = scdf(q2, k, v, no, ni) - target
-        q0 = q1
-        f0 = f1
-        q1 = q2
-        f1 = f2
-        if abs(f2) < 1e-9 or abs(q1 - q0) < 5e-6:
-            break
+        g = log(max(1.0 - f, 1e-15)) - lt
+        if f < target:
+            a = q
+            ga = g
+            if side == 1:
+                gb = 0.5 * gb
+            side = 1
+        else:
+            b = q
+            gb = g
+            if side == 2:
+                ga = 0.5 * ga
+            side = 2
+        if b == 0.0:
+            q = q * 1.5
+        else:
+            c = a + (b - a) * ga / (ga - gb)
+            if b - a < 5e-6 or abs(c - q) < 1e-7:
+                q = c
+                break
+            q = c
         j += 1
-    return q1
+    return q
+
+def grid(k):
+    # beta ver05: finer grids for more than 10 means
+    if k <= 10:
+        return 64, 96
+    return 128, 192
 
 def qcrit(k, v, alpha):
-    return qsolve(k, v, 1.0 - alpha, 64, 96)
+    no, ni = grid(k)
+    if v < 4.0:
+        no = 64      # outer2 takes four times as many there already
+    return qsolve(k, v, 1.0 - alpha, no, ni)
 
 
 # ---------- beta 15: the two ends of the df range ----------
@@ -928,6 +966,13 @@ def simulate(k, m, nrep, alpha, tc, qmax):
     # population.  For each replicate compute Tukey's q, and ask
     # whether ANY of the k(k-1)/2 pairwise t-tests would reject.
     from urandom import random as rnd
+    # beta ver05: start from the clock (milliseconds); without it the
+    # first numbers after the calculator is started are always the same
+    try:
+        from urandom import seed
+        seed(1 + int(round(num("TICKS"))) % 1000000007)
+    except Exception:
+        pass
     df = k * (m - 1)
     qc = qcrit(k, df, alpha)     # exact, the same solver as menu 2
     spare = [0.0, 0]
@@ -1020,7 +1065,8 @@ def main():
         # the Diagnostics probe: F(3.5; 3, 12), read through the bridge
         put("SR_OUT", scdf(num("SR_Q"), k, v))
     elif md == 1:
-        p = 1.0 - scdf(num("SR_Q"), k, v)
+        no, ni = grid(k)
+        p = 1.0 - scdf(num("SR_Q"), k, v, no, ni)
         if p < 0.0:
             p = 0.0
         put("SR_OUT", p)
@@ -2794,7 +2840,7 @@ BEGIN
   IF hk==4 THEN RETURN 0; END;
   hk:=sr_ShowRes("StudRange help 4/5: Two engines",
     {"MicroPython: the fast path, df ≥ 1 (a q crit in",
-     "  about 1.5 s on a G2)",
+     "  about 1.5 s on a G2, more for k > 10)",
      "PPL: the fallback when Python does not",
      "  answer; df ≥ 3, about a minute; the last",
      "  decimal shown may be off by 1",

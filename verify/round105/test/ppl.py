@@ -354,7 +354,10 @@ class Prog:
     def b_SUB(s,a,i,j): return a[int(i)-1:int(j)]
     def b_LEFT(s,a,n): return a[:int(n)] if n>0 else a
     def b_MID(s,a,i,n=None): return a[int(i)-1:][:int(n) if n is not None else None]
-    def b_INSTRING(s,a,b): return a.find(b)+1
+    def b_INSTRING(s,a,b):
+        "the calculator's INSTRING refuses an empty first text (Virtual Calculator, 22 Dec 2026)"
+        if a=='': raise PPLError('line %d: Error: Invalid input: INSTRING with an empty first text'%s.ln)
+        return a.find(b)+1
     def b_CHAR(s,a): return chr(int(a))
     def b_CONCAT(s,a,b): return list(a)+list(b)
     def b_REVERSE(s,a): return a[::-1]

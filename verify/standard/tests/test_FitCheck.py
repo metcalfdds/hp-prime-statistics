@@ -1,9 +1,9 @@
-"""test_FitCheck.py -- the four-point standard (verify/standard/README.md) for FitCheck beta ver06: every form, list, menu and soft key,
+"""test_FitCheck.py -- the four-point standard (verify/standard/README.md) for FitCheck beta ver07: every form, list, menu and soft key,
 with the unusual entries of its kind, through the screens. Run from any folder; no network, no R.
 The expected numbers are R's (ref_FitCheck.txt, made by ref_FitCheck.R beside this file), or are worked out here where a comment says so."""
 from kit_once import *
 import random, itertools
-O = Once(new('programs/FitCheck_beta_ver06.txt')); QUIT = P(11); HERE = os.path.dirname(os.path.abspath(__file__))
+O = Once(new('programs/FitCheck_beta_ver07.txt')); QUIT = P(11); HERE = os.path.dirname(os.path.abspath(__file__))
 REF = {}
 for l in open(os.path.join(HERE, 'ref_FitCheck.txt')):
     k, e, v = l.strip().split('|'); REF.setdefault(k, []).append(([[float(z) for z in q.split(',')] for q in e.split(';')], [float(z) for z in v.split(',')]))
@@ -202,4 +202,15 @@ print('POINT 3. what the program chooses is said')
 p = run([P(10)] + [ENT] * 17); hp = txt(p); p = run([P(9), P(1), T_(3), K(12), K(12), T_(4), T_(4), K(12), K(12), K(12), K(4)], [1, 2, 3, 4, 5, 6, 7, 8, 30]); tp = txt(p); p = run([P(9), P(8), ENT, ENT, ENT]); dp = txt(p)
 for t, w in [(hp, 'every E ≥ 5, or Cochran\'s rule (at most 20% of the E below 5 and none below 1)'), (hp, 'the smallest E first'), (hp, 'beyond ±2 the cell stands out'), (hp, 'numbers below 10 are left out'), (hp, 'given for n ≥ 5 and only below 0.10'), (hp, 'over every k no more likely than the observed x'), (hp, 'twice the one-end p'), (hp, 'rounds the made-up samples to the same unit'),
              (tp, 'skewed from 0.5 away from 0; heavy or light tails from 1 (rules of thumb)'), (tp, 'about log₂(n) + 1 of them (Sturges)'), (tp, 'the end cells are open'), (tp, 'df = (k-3) is the usual textbook rule'), (dp, 'up to 5,000'), (dp, 'FitCheck divides by their sum'), (dp, 'Up to 120 cells')]: T('said: ' + w, w in t)
+print('since beta ver07: what the Virtual Calculator showed')
+w0 = O.p.ns['f_FC_TL']; parted = []; told = [0]
+def tl(*a):
+    x = w0(*a); G = O.p.G; n = len(O.p.ns['f_FC_WRAP'](a[0], 46)); e = len(G['FCTL']); told[0] += 1
+    if n <= 5 and (e - n) // 14 != (e - 1) // 14: parted.append((str(a[0])[:60], e - n + 1, n))
+    return x
+O.p.ns['f_FC_TL'] = tl
+for ev in [[P(7), P(1), T_(1), T_(k)] for k in (2, 3)] + [[P(7), P(2), F(x, n, p), T_(1), T_(k)] for x, n, p in ((5, 10, .5), (339, 870, .791), (17, 20, .3), (4900, 5000, .97), (0, 3, .999)) for k in (2, 3)] + [[P(8)] + [ENT] * k for k in range(1, 9)] + [[P(10)] + [ENT] * 17]:
+    run(ev + [K(12)] * 4)
+O.p.ns['f_FC_TL'] = w0; T('%d sentences and sums on the Why and help pages: none of up to 5 lines is parted by the turn of a page' % told[0], told[0] > 90 and not parted, parted[:3])
+O.p.G['FCKIND'] = 6; O.p.G['FCLAB'] = ['112.5', '117.5', '125']; a = O.p.ns['f_FC_GLAB'](2, 3); b = O.p.ns['f_FC_GLAB'](2, 2); T('merged bins of a normal fit: "middles 117.5 to 125", not "117.5-125", which reads as two limits', a == 'middles 117.5 to 125' and b == '117.5', (a, b))
 end(O.n)

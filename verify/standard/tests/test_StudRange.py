@@ -1,10 +1,10 @@
-"""test_StudRange.py: StudRange beta ver04 against points 1 to 3 of verify/standard/README.md.
+"""test_StudRange.py: StudRange beta ver05 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: the studentized range by Gauss-Legendre integration (160 x 240 nodes), written for this test and checked below with R:
 ptukey(3.5, 3, 12) = 0.9300045, qtukey(.995, 2, 100) = 4.059714, qtukey(.95, 20, 60) = 5.241200, qtukey(.99, 40, 30) = 7.022766.
-The runner has no MicroPython, so every number of the program here is its PPL engine's."""
+The runner has no MicroPython, so the pages here show the PPL engine's numbers; the MicroPython engine is run by itself (kit_python.py)."""
 from kit_lab import *
 import numpy as np
-L = Lab('programs/StudRange_beta_ver04.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
+L = Lab('programs/StudRange_beta_ver05.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
 _e = np.frompyfunc(lambda v: .5 * math.erfc(-v / 2 ** .5), 1, 1); Ph = lambda x: _e(x).astype(float)
 z, w = np.polynomial.legendre.leggauss(160); z = z * 9; w = w * 9 * np.exp(-z * z / 2) / (2 * math.pi) ** .5; P0 = Ph(z); lg, lw = np.polynomial.legendre.leggauss(240)
 def rngk(x, k): return k * ((Ph(z + np.asarray(x, float)[:, None]) - P0).clip(0, 1) ** (k - 1) * w).sum(1)
@@ -48,6 +48,24 @@ for al, k, v in ((.05, 3, 12), (.05, 2, 1000), (.05, 2, 0), (.2, 2, 3), (.001, 2
     r = L.run([P(2), F(al, k, v)] + Q_); t = last(r); x = qc(al, k, v); a = num(sg(t, 'q crit = ')); wn = warn(al, k); b = wn[1] / 100 * x if wn else 3e-4
     C.ok('q crit for \u03b1 = %s, k = %d, df = %s: %s (reference %.4f)%s' % (al, k, nu(v), a, x, ', warned: up to %s %%' % wn[1] if wn else ''), not r.err and abs(a - x) <= b + 5.1e-5 and '\u03b1 = %s   k = %d   \u03bd = %s' % (typed(al, 4), k, nu(v)) in t and (any(wn[0] + ':' in y for y in t) and any('off by up to %s %%' % wn[1] in y for y in t) if wn else not any('PPL fallback' in y for y in t)) and '(k = %d, \u03bd = %s, \u03b1 = %s) = %s' % (k, nu(v), typed(al, 4), sg(t, 'q crit = ')) in r.ret, (round(a - x, 5), r.ret if r.err else ''))
 f = lambda q: rngk([q], 2)[0]; C.ok('the critical values of known tables: 3.773 (3, 12), 3.314 (3, \u221e), 2.772 (2, \u221e)', all(abs(qc(.05, k, v) - x) < .0006 for k, v, x in ((3, 12, 3.773), (3, 0, 3.314), (2, 0, 2.772))))
+# ---- the MicroPython engine by itself (since beta ver05) ----
+import kit_python as KP
+PY = KP.block(KP.newest('StudRange'), 'srq'); pe = KP.functions(PY); calls = [0]; _s = pe['scdf']
+def counted(*a): calls[0] += 1; return _s(*a)
+pe['scdf'] = counted; bad = []; n = 0; most = 0
+for al in (.2, .05, .049, .01, .005, .001):
+    for k in (2, 3, 10, 11, 20, 34, 36, 40, 60, 81, 100):
+        for v in (3, 4, 5, 8, 12, 50, 51, 120, 1000, 0):
+            calls[0] = 0; a = pe['qcrit'](k, v or 100000, al); x = qc(al, k, v); n += 1; most = max(most, calls[0])
+            if abs(a - x) > max(5e-5, 1e-5 * x): bad.append((al, k, v, a, x))
+C.ok('MicroPython engine: q crit for %d sets of alpha 0.001 to 0.2, 2 to 100 means and df 3 to infinity, right to four decimals' % n, not bad, bad[:3])
+C.ok('  the point found on the Virtual Calculator: alpha .01, 40 means, df 120: 6.3156 (it was 7.0748)', abs(pe['qcrit'](40, 120, .01) - 6.31557) < 5e-5); C.ok('  never more than 15 evaluations', most <= 15, most)
+bad = [(k, v, a, pe['qcrit'](k, v, a), qc(a, k, v)) for k in (2, 3, 10, 40) for v in (1, 2) for a in (.05, .01) if abs(pe['qcrit'](k, v, a) / qc(a, k, v) - 1) > 1e-5]; C.ok('  df 1 and 2 too', not bad, bad[:2])
+bad = [(q, k, v) for q in (.5, 2, 3.5, 5, 7, 10) for k in (2, 3, 10, 40, 100) for v in (1, 2, 3, 4, 12, 60, 1000, 0) if abs(pe['scdf'](q, k, v or 100000, *pe['grid'](k)) - cdf(q, k, v)) > 1e-6]; C.ok('  and F(q) for 240 sets, within 0.000001', not bad, bad[:3])
+SM = {'SR_MODE': 6, 'SR_K': 4, 'SR_DF': 28, 'SR_M': 8, 'SR_N': 400, 'SR_A': .05, 'SR_TC': 2.048407, 'SR_Q': 6}
+S_ = [KP.run(PY, SM, t)[0]['EP_SRSIM'] for t in (81234, 81235, 990001, 81234)]
+C.ok('the simulation after switching on: other samples at another time (the clock starts it), 400 replicates each', S_[0] != S_[1] != S_[2] != S_[0] and S_[0] == S_[3] and all(s[45] == 400 and sum(s[i] for i in range(1, 41)) + s[43] == 400 for s in S_), [s[41] for s in S_])
+s = KP.run(PY, dict(SM, SR_N=3000), 5)[0]['EP_SRSIM']; C.ok('  about 5 % of 3,000 pass q crit, and about 20 % have a t-test that rejects', 110 < s[41] < 195 and 480 < s[42] < 720, (s[41], s[42]))
 # ---- Tukey HSD ----
 refusals(L, 'Tukey HSD', [P(3)], [.05, 4, 8, 1, 0], {0: AB, 1: KB, 2: ([1, 0, -8, 1001, 8.5, 1000000], ('whole number from 2 to 1,000',)), 3: ([0, -1, 1e-13, 9e-7, 1000001], ('from 0.000001 to 1,000,000',)), 4: ([-1, .5, 12.9, 1001, 1000000], ('whole number from 1 to 1,000, or 0 for auto: k(m-1)',))}, '', st, [K(4), P(7)], [P(7)])
 for al, k, m, ms, v in ((.05, 4, 8, 1, 0), (.05, 4, 8, .000001, 0), (.05, 4, 8, .00005, 28), (.05, 4, 8, 1000000, 28), (.05, 3, 5, 2.34567, 12), (.001, 2, 2, 1, 3), (.2, 100, 1000, .5, 0), (.05, 2, 1000, 1000000, 1000), (.05, 12, 10, .0123, 0), (.00125, 5, 10, 3, 45)):

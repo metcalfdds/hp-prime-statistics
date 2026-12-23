@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// EPISTATS - beta ver06
+// EPISTATS - beta ver07
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
 //   (Anthropic Claude); concept, direction and all hardware
@@ -28,6 +28,11 @@
 //   there, so the fallback fixed in v1.7b has run only in the PC
 //   harness (ppl_run_v3d).
 //
+// beta ver07 (22 Dec 2026): Round 126: Three pictures, two found on the Virtual Calculator.  No number changed.
+//   - FOREST PLOT: the name of the axis and "M-H OR = ..." lay on each other; they stand 12 pixels apart now.
+//   - FISHER'S TEST: the box with the picked table covered the student's own red bar; it goes to the side where it
+//     covers least, and never over the red bar.
+//   - THE WORKED ARITHMETIC of an odds ratio: with large counts its last line touched "any key or tap = close".
 // beta ver06 (22 Dec 2026): Round 125: A HELP LINE CUT INSIDE A NUMBER.  The form for one cell read "Exposed+ and Outcome+:
 //   a whole number, 0 to 10" on the Virtual Calculator, where 100,000 was meant.  It now says "0 to 100,000", whole.
 //   A number with decimals is still refused in words.  Nothing else changed.
@@ -822,7 +827,7 @@ BEGIN
         choice := 0;   // v1.2: CHOOSE leaves its index unchanged on cancel
         // v1.4: no numbers in the item strings -- the Prime numbers
         // its CHOOSE items itself (1-9, then A, B, C).
-        CHOOSE(choice, "EpiStats beta ver06 ═════",
+        CHOOSE(choice, "EpiStats beta ver07 ═════",
             "2×2 Table Analysis",
             "Risk Analysis (RR, OR, NNT)",
             "Sensitivity & Specificity",
@@ -2345,7 +2350,7 @@ BEGIN
     // the box: a two-pixel orange frame on light orange
     RECT_P(G1, 6, 28, 313, 214, esORNG, esLORN);       // from y 28: the heading of the page stood out above it
     RECT_P(G1, 7, 29, 312, 213, esORNG, esLORN);
-    apY := 40;
+    apY := 32;                          // beta ver07: 8 pixels higher, so a long step keeps clear of the last line
     CASE
         IF apId == 1 THEN
             // ---- the odds ratio: cross-product ratio, Woolf CI ----
@@ -2908,8 +2913,18 @@ BEGIN
     // ---- the corner panel: the picked bar's table ----
     IF esQSel >= 1 AND esQSel <= esQN THEN
         hgAp := esQLo + esQSel - 1;
-        hgPx := esPR - 112;
-        IF esPL + (hgMd - 0.5) * hgPt > (esPL + esPR) / 2 THEN hgPx := esPL + 4; END;
+        // beta ver07: count what the box would cover on each side: a bar
+        // that reaches into it is 1, the picked one 1,000, yours 100,000
+        hgPx := esPR - 112; hgV := 0;
+        FOR hgI FROM 1 TO esQN DO
+            IF IP(esQP(hgI) / hgTop * 104 + 0.5) > 32 THEN
+                hgX1 := esPL + IP((hgI - 1) * hgPt); hgX2 := esPL + IP(hgI * hgPt) - 1;
+                hgH := IFTE(hgI == hgOb, 100000, IFTE(hgI == esQSel, 1000, 1));
+                IF hgX2 >= esPR - 112 THEN hgV := hgV + hgH; END;
+                IF hgX1 <= esPL + 112 THEN hgV := hgV - hgH; END;
+            END;
+        END;
+        IF hgV > 0 THEN hgPx := esPL + 4; END;
         RECT_P(G1, hgPx, 48, hgPx + 108, 116, esORNG, esLORN);
         hgS := "a = " + es_Cm(STRING(hgAp, 2, 0));
         IF esQSel == hgOb THEN hgS := hgS + " (yours)"; END;
@@ -5642,7 +5657,7 @@ BEGIN
                     fdV := fdMu(fdI) * 10^fdD;
                     fdW := MAX(0, -fdD);           // decimals: 0.5 has 1, 0.05 has 2
                     fdS := es_Cm(STRING(fdV, 2, fdW));
-                    TEXTOUT_P(fdS, G1, fdX - 6, 162, 1, esGRAY, 36);
+                    TEXTOUT_P(fdS, G1, fdX - 6, 160, 1, esGRAY, 36);
                     fdLx := fdX;
                 END;
             END;
@@ -5652,7 +5667,7 @@ BEGIN
     LINE_P(G1, 4, 96, 315, 96, esGRID);              // strata above, summaries below
     fdX := es_FX(0, fdLo, fdHi);                      // log 1 = 0: no association
     FOR fdY FROM 34 TO 158 STEP 3 DO PIXON_P(G1, fdX, fdY, esGRAY); END;
-    TEXTOUT_P(fdNm + ", log scale", G1, 4, 162, 1, esGRAY, 92);
+    TEXTOUT_P(fdNm + ", log scale", G1, 4, 160, 1, esGRAY, 92);
     // ---- the rows ----
     fdW1 := fdE1(4); fdW2 := fdE2(4);
     fdWm := MAX(fdW1, fdW2);
@@ -5736,8 +5751,8 @@ BEGIN
     ELSE
         IF esDrp(1) == 1 THEN fdS := fdS + ", stratum 2 only"; ELSE fdS := fdS + ", stratum 1 only"; END;
     END;
-    TEXTOUT_P(fdS, G1, 6, 170, 1, esMAG, 308);
-    TEXTOUT_P(es_EqTxt("Crude " + fdNm, es_SumTxt(fdM(4), fdM(5), fdM(6))), G1, 6, 182, 1, #000000h, 308);
+    TEXTOUT_P(fdS, G1, 6, 172, 1, esMAG, 308);
+    TEXTOUT_P(es_EqTxt("Crude " + fdNm, es_SumTxt(fdM(4), fdM(5), fdM(6))), G1, 6, 183, 1, #000000h, 308);
     CASE
         IF esFMsg == 1 THEN
             TEXTOUT_P("At least one stratum must stay in the pool.", G1, 6, 194, 1, esRED, 308);
@@ -6214,7 +6229,7 @@ END;
 es_Help_About()
 BEGIN
     es_HelpPage("EpiStats help 1/15: About EpiStats",
-        {"EpiStats beta ver06",
+        {"EpiStats beta ver07",
          "",
          "Comprehensive biostatistics and epidemiology calculator.",
          "",

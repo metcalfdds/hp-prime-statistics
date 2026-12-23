@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// KENO - beta ver03
+// KENO - beta ver04
 // Just for fun, and a lesson in expected value and the
 //   hypergeometric distribution: pick your numbers, watch the house
 //   draw 20 of 80, and see why the house comes out ahead.
@@ -20,7 +20,7 @@
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  Beta ver01
 //   ran in the PC harness (ppl_run_v3e) and on the Virtual Calculator;
-//   beta ver03 has run in a runner on a PC only (verify/round107/).
+//   beta ver04 has run in a runner on a PC only (verify/round126/).
 //
 // Run Keno() from the Program Catalog.  It is a bonus, just for fun,
 //   and not one of the Statisticles.
@@ -61,6 +61,10 @@
 //   run'.  And explain the statistics"; 07:41 and 07:47, the casino
 //   with only a coin, help page 3; 07:54, help page 8; 08:11, help page
 //   9, Gosset and the brewery, in Roger's words.
+// beta ver04 (22 Dec 2026): Round 126: THE GRAY BARS of Many players.  A bar holds several nets, and the gray one was
+//   called "0", though with 2 spots nobody can end at 0: it held players who were 2 chips behind.  A bar is green
+//   now when all its players are ahead, red when all are behind, and gray when it holds both or a net of 0; help
+//   page 6 says so.  Found on the Virtual Calculator.
 // beta ver03 (22 Dec 2026): Round 107: THE FOUR-POINT STANDARD
 //   (verify/standard/README.md).  The pay table called the chips
 //   that come back "the sum of the column Adds", but the rounded
@@ -634,9 +638,9 @@ BEGIN
   kePage("6/9: Many players", keBLUE, keWHT);
   keLn("Many lets hundreds of players play your spots, 1 chip a", 30, keBLK);
   keLn("game, and draws a histogram of their nets: green bars for", 43, keBLK);
-  keLn("players ahead, red for players behind, gray for 0.  Black is", 56, keBLK);
-  keLn("break-even, the dashed line the expected net, and blue the", 69, keBLK);
-  keLn("players' average (at the chart's end if it is past it).", 82, keBLK);
+  keLn("players ahead, red for players behind, gray for a net of 0 or", 56, keBLK);
+  keLn("a mix.  The black line is break-even, the dashed one the", 69, keBLK);
+  keLn("expected net, and the blue one the players' average.", 82, keBLK);
   keLn("Most players lose a little, and a few win a lot.  The few pull", 99, keMAG);
   keLn("the average above the median, the net of the middle player.", 112, keMAG);
   keLn("The chart stops at the outer fence, Q3 + 3 IQR as in a boxplot,", 129, keBLK);
@@ -869,7 +873,7 @@ BEGIN
   LOCAL mdV, mdBin, mdTop, mdStp, mdNt, mdX;
   LOCAL mdX2, mdY, mdS, mdC, mdM, mdSd;
   LOCAL mdE, mdA, mdHw, mdVlo, mdVhi, mdSrt;
-  LOCAL mdMed, mdCap, mdOut, mdMax;
+  LOCAL mdMed, mdCap, mdOut, mdMax, mdAh, mdBh;
   DIMGROB_P(G1, 320, 240, keWHT);
   TEXTOUT_P("Many players: " + kePl(keMK, "player"), G1, 6, 2, 2, keBLUE, 308);
   TEXTOUT_P("Each played " + kePl(keMG, "game") + " of " + kePl(keMS, "spot") + ", 1 chip a game.", G1, 6, 20, 1, keGRAY, 308);
@@ -893,11 +897,13 @@ BEGIN
   END;
   mdJ := CEILING((mdHi - mdLo + 1) / 40);
   mdNb := CEILING((mdHi - mdLo + 1) / mdJ);
-  mdBin := keZeros(mdNb);
+  mdBin := keZeros(mdNb); mdAh := mdBin; mdBh := mdBin;      // beta ver04: how many in each bar are ahead, and behind
   FOR mdI FROM 1 TO keMK DO
     IF keMD(mdI) <= mdCap THEN
       mdK := IP((keMD(mdI) - mdLo) / mdJ) + 1;
       mdBin(mdK) := mdBin(mdK) + 1;
+      IF keMD(mdI) > 0 THEN mdAh(mdK) := mdAh(mdK) + 1; END;
+      IF keMD(mdI) < 0 THEN mdBh(mdK) := mdBh(mdK) + 1; END;
     END;
   END;
   // ---- the average, its SD from a second pass, the 95% CI ----
@@ -929,8 +935,8 @@ BEGIN
       mdX2 := 34 + IP(276 * (mdV + mdJ - 0.5 - mdVlo) / (mdVhi - mdVlo) + 0.5) - 1;
       IF mdX2 < mdX THEN mdX2 := mdX; END;
       mdC := keGRAY;
-      IF mdV > 0 THEN mdC := keGRN; END;
-      IF mdV + mdJ - 1 < 0 THEN mdC := keRED; END;
+      IF mdAh(mdI) == mdBin(mdI) THEN mdC := keGRN; END;
+      IF mdBh(mdI) == mdBin(mdI) THEN mdC := keRED; END;
       mdY := 140 - IP(100 * mdBin(mdI) / mdTop + 0.5);
       RECT_P(G1, mdX, mdY, mdX2, 140, mdC, mdC);
     END;
@@ -1110,7 +1116,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, keWHT);
   RECT_P(G1, 4, 4, 315, 235, keORNG, #FFF0DCh);
   TEXTOUT_P("Keno", G1, 14, 10, 3, keBLUE, 230);
-  TEXTOUT_P("beta ver03", G1, 244, 14, 1, keGRAY, 64);
+  TEXTOUT_P("beta ver04", G1, 244, 14, 1, keGRAY, 64);
   TEXTOUT_P("Just for fun: a bonus, not one of the Statisticles.", G1, 14, 36, 1, keBLK, 292);
   TEXTOUT_P("You have 100 chips.  Tap 1 to 10 numbers of the 80, then", G1, 14, 56, 1, keBLK, 292);
   TEXTOUT_P("Draw: the house draws 20, and your catches may pay.", G1, 14, 69, 1, keBLK, 292);
