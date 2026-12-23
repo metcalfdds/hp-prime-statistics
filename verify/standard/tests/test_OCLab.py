@@ -1,8 +1,8 @@
 """test_OCLab.py -- the four-point standard (verify/standard/README.md) for OCLab. Reference: normal tails from erfc, the noncentral t by a fine sum over its s, and the binomial and hypergeometric in whole numbers or logarithms, written here apart from the program (compared with R in verify/round115/check.R)."""
 from kit_number import *
 from kit_dist import *
-import functools
-P = lambda n: ('pick', n); L = Lab('programs/OCLab_beta_ver05.txt', 'OCLAB'); D = S; DR = {}; RT = K(8)
+import functools, os
+P = lambda n: ('pick', n); L = Lab('programs/OCLab_beta_ver06.txt', 'OCLAB'); D = S; DR = {}; RT = K(8)
 for k in ('ocDraw', 'ocHlpPg', 'ocEval', 'ocBusy'): L.wrap(k, (lambda k: lambda f, *a: DR.setdefault(k, []).append(a) or f(*a))(k))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -140,7 +140,7 @@ def hp(name, ev, p, n=0): r = run(ev + [K(4)] * (1 + n)); C.ok(name, not bad(r) 
 hp('Help opens at what an OC curve is', [D(6), P(5)], 1); hp('for a plan, at sampling plans', B + [D(6), P(5)], 4); hp('Right on Tails opens its page', [D(4), RT], 5, 1); hp('Right on Find n', [D(5), F(130, .8), RT], 5, 1); hp('Right on Find', B + [D(5), F(.01, .05, .06, .1), RT], 5, 1)
 r = run([D(6), P(5), K(7)] + [RT] * 6); C.ok('six pages, and left goes back', not bad(r) and [a[0] for a in DR['ocHlpPg']] == [1, 1, 2, 3, 4, 5, 6], (bad(r), DR['ocHlpPg'])); C.ok('help names the null hypothesis and z crit', has(r, 'H\u2080 is the null hypothesis', 'z crit (or t crit): how many standard errors'))
 r = run([K(33), D(3), K(33), TAP(210, 10), K(2)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and len(DR['ocDraw']) == 2, (bad(r), len(DR['ocDraw']))); r = run([K(8), K(7), K(7)]); C.ok('Left and Right move the marker', not bad(r) and len(DR['ocDraw']) == 4 and r.G['OCMK'] < 110, (bad(r), r.G['OCMK']))
-r = run([D(6), P(6)], end=()); C.ok('Quit returns a line in words', not bad(r) and r.ret == 'OCLab: two-sided z-test, 5 curves; OC_PA has the probability of not rejecting H\u2080 at the marker, one for each', r.ret); r = run(B + [D(6), P(6)], end=()); C.ok('and for a plan', r.ret == 'OCLab: sampling plans, 1 curve; OC_PA has the probability of accepting the lot at the marker, one for each', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version and the null hypothesis', 'beta ver05' in T and any('H\u2080 is the null hypothesis' in t for t in T), T)
+r = run([D(6), P(6)], end=()); C.ok('Quit returns a line in words', not bad(r) and r.ret == 'OCLab: two-sided z-test, 5 curves; OC_PA has the probability of not rejecting H\u2080 at the marker, one for each', r.ret); r = run(B + [D(6), P(6)], end=()); C.ok('and for a plan', r.ret == 'OCLab: sampling plans, 1 curve; OC_PA has the probability of accepting the lot at the marker, one for each', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version and the first activity (help 1 names H\u2080 as the null hypothesis)', 'beta ver06' in T and 'How often will a test miss a change in the population' in T and 'ocLn("H\u2080 is the null hypothesis: the true mean is \u03bc\u2080, no difference."' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'OCLab_beta_ver06.txt'), encoding='utf-8').read(), T)
 L.p.withstale = True; r = run([D(1), P(1), F(50, 5, .05), D(3)]); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
 print('Round 127: the small faults of the Virtual Calculator check')
 r = run([D(5), F(200, .8), K(1)]); C.ok('Find n: "\u03b2 < 0.0001", without an equals sign before it', has(r, 'power > 0.9999, \u03b2 < 0.0001') and not has(r, '= <') and not has(r, '= >'), last(r))

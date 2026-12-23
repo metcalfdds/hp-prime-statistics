@@ -3,7 +3,7 @@ from fin5 import *
 import subprocess
 sys.path.insert(0, ROOT + 'tools')
 from msgbox_fit_v1 import returned_lines
-N = new('programs/StatDist_beta_ver06.txt'); V = old('programs/StatDist_beta_ver01.txt')
+N = new('programs/StatDist_beta_ver07.txt'); V = old('programs/StatDist_beta_ver01.txt')
 def Rn(*e): return [float(z) for z in subprocess.run(['Rscript', '-e', 'cat(sprintf("%.12f",c(' + ','.join(e) + ')))'], capture_output=True, text=True).stdout.split()]
 def ses(f, d, tail, form, ev=(), **k):
     "one family: st_Run(d) with its defaults, the tail picked, the form filled"
@@ -68,7 +68,7 @@ rv = lambda: rng.choice([lambda: rng.randint(1, 1000), lambda: round(rng.uniform
 q.ns['f_ST_PROB'] = lambda: 0.123456; q.ns['f_ST_PDFAT'] = lambda x: 0.123456
 for i in range(1500):
     d = rng.randint(1, 27); G['STID'] = d; G['STPAR'] = [rv(), rv(), rv()]; G['STDISC'] = q.ns['f_ST_DISC'](d); G['STTL'] = rng.randint(1, 3); G['STMU'] = G['STVR'] = 1
-    G['STXV'], G['STAV'], G['STBV'] = [rng.randint(0, 9999) if G['STDISC'] else rv() for _ in range(3)]; q.ns['f_ST_PANEL'](); mx = max(mx, len(returned_lines('StatDist_beta_ver06', ('StatDist: ' + G['STLAST']).replace('η', 'μ')))); seen += ', ' in G['STLAST'].split(':')[0]
+    G['STXV'], G['STAV'], G['STBV'] = [rng.randint(0, 9999) if G['STDISC'] else rv() for _ in range(3)]; q.ns['f_ST_PANEL'](); mx = max(mx, len(returned_lines('StatDist_beta_ver07', ('StatDist: ' + G['STLAST']).replace('η', 'μ')))); seen += ', ' in G['STLAST'].split(':')[0]
 T('1,500 random plots: the box of the Program Catalog holds the line (5 lines)', mx <= 5, 'most lines %d; with its parameters %d of 1,500' % (mx, seen))
 print('8. American spelling')
 c_ = [open(f, encoding='utf-8').read().split('BEGIN', 1)[1] for f in (V, N)]

@@ -1,9 +1,14 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select GoldbachLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
 // GoldbachLab - list and count unordered p+q=n
 // GBPairs: list of pairs; GBData: matrix (even n, pair count).
 EXPORT GBPairs;
 EXPORT GBData;
+
+// ntgbFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntgbFrAsk;
 
 ntgbGBHead(ntgbv1txt)
 BEGIN
@@ -89,6 +94,39 @@ BEGIN
   RETURN ntgbv5nn;
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntgbFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntgbFrNote(ntgbv90ttl,ntgbv90rows,ntgbv90foot)
+BEGIN
+  LOCAL ntgbv90i,ntgbv90key;
+  ntgbGBHead(ntgbv90ttl);
+  FOR ntgbv90i FROM 1 TO SIZE(ntgbv90rows) DO
+    TEXTOUT_P(ntgbv90rows(ntgbv90i),G1,7,18+18*ntgbv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntgbv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntgbv90key:=GETKEY; UNTIL ntgbv90key==-1;
+  ntgbv90key:=WAIT(-1);
+  REPEAT ntgbv90key:=GETKEY; UNTIL ntgbv90key==-1;
+END;
+
+// ntgbFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntgbFrOpen()
+BEGIN
+  ntgbFrNote("GoldbachLab: try this first",{"Choose One even integer and enter 10. Read the number",
+    "of prime pairs whose sum is 10."},"Press a key to start");
+END;
+
+// ntgbFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntgbFrRead()
+BEGIN
+  ntgbFrNote("For the even number 10",{"For 10 the unordered pairs are 3 + 7 and 5 + 5. Reversing",
+    "3 and 7 does not produce another unordered pair.",
+    "Checking displayed even numbers illustrates the",
+    "conjecture; it does not prove it."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntgbGBSingle()
 BEGIN
   LOCAL ntgbv6n,ntgbv6primes,ntgbv6nn,ntgbv6pp,ntgbv6i;
@@ -110,6 +148,7 @@ BEGIN
   END;
   IF ntgbv6nn>8 THEN TEXTOUT_P("All pairs saved in GBPairs",G1,7,204,1,RGB(23,59,85)); END;
   ntgbGBHold();
+  IF ntgbFrAsk==1 THEN ntgbFrAsk:=0; ntgbFrRead(); END;   // first-run page (round 133)
   RETURN ntgbv6nn;
 END;
 
@@ -154,6 +193,7 @@ END;
 ntgbSession()
 BEGIN
   LOCAL ntgbv8menu;
+  ntgbFrAsk:=1; ntgbFrOpen();   // first-run page (round 133)
   REPEAT
     ntgbv8menu:=0;
     CHOOSE(ntgbv8menu,"GoldbachLab","One even integer","Batch + scatterplot","Exit");

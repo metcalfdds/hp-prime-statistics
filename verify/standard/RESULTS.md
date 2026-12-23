@@ -10,70 +10,70 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| AgreeLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver04: 8 of 9 steps as listed, 22 Dec 2026) | not checked in this version |
-| AnovaLab | beta ver08 | pass | pass | pass | pass | 2026-12-22 | beta ver08: Check, and all 8 of HP's published examples as listed, 22 Dec 2026 (beta ver07: every step as listed, 22 Dec 2026) | not checked in this version |
-| BayesLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| BayesTree | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 2 of 2 steps as listed, 22 Dec 2026 (beta ver06: 6 of 6) | not checked in this version |
-| BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026 | not checked in this version |
-| BiNorm3D | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| BurrLab | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, and HP's published example as listed, 23 Dec 2026 (beta ver08: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) | not checked in this version |
-| CheckLab | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver02: 9 of 10 steps as listed, 22 Dec 2026) | not checked in this version |
-| ChiTable | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 3 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
-| CICatcher | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change but one is seen on the screen (not seen: the extra decimals of a line that just misses), 23 Dec 2026 (beta ver03: 7 of 8 steps as listed, 22 Dec 2026) | not checked in this version |
-| CoinLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
-| ConfoundLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 5 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
-| CorrLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 5 of 5 steps as listed, 22 Dec 2026 | not checked in this version |
-| DataLoad | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| DescribeLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 8 of 8 steps as listed, 22 Dec 2026) | not checked in this version |
-| DesignChooser | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 5 of 5 steps as listed, 22 Dec 2026 | not checked in this version |
-| DiceLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 1 of 1 step as listed, 22 Dec 2026 (beta ver06: 5 of 5) | not checked in this version |
-| DNAMixLR | beta ver08 | pass | pass | pass | pass | 2026-12-22 | 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
-| DrugSampLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 10 of 10 steps as listed, 22 Dec 2026) | not checked in this version |
-| EpiStats | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and all 5 of HP's published examples as listed, 23 Dec 2026 (beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026) | not checked in this version |
-| ErrorRate | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 | not checked in this version |
-| FDAES | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: the repairs are right on the screen, 22 Dec 2026 (beta ver05: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| FinanceLab | beta ver15 | pass | pass | pass | pass | 2026-12-22 | beta ver15: every step as listed, 22 Dec 2026 (beta ver13: every step as listed, 22 Dec 2026) | not checked in this version |
-| FishLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| FitCheck | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026) | not checked in this version |
-| GaltonBoard | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: every step as listed, 22 Dec 2026 | not checked in this version |
-| GlassLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: the repairs are right on the screen, 22 Dec 2026 (beta ver05: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
-| GraphLab | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver02: 4 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| HotSpotLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| IDLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 8 of 8 steps as listed, 22 Dec 2026 | not checked in this version |
-| LineupLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 7 of 8 steps as listed, 22 Dec 2026 | not checked in this version |
-| LRLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: 10 of 10 steps as listed, 22 Dec 2026 | not checked in this version |
-| MeasureLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 6 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
-| MetaLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 10 of 11 steps as listed, 22 Dec 2026 | not checked in this version |
-| MontyLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
-| NetLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver04: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| NetworkLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 4 of 5 steps as listed, 22 Dec 2026 | not checked in this version |
-| Norm3 | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| NormExplorer | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: the random start as listed; every other step as listed in a version that differs in that one line, 22 Dec 2026 (beta ver02: two serious drawing or key faults, 22 Dec 2026) | not checked in this version |
-| OCLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| PowerViz | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed, 22 Dec 2026 (beta ver03: every step as listed but one, 22 Dec 2026) | not checked in this version |
-| ProfileLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 6 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
-| RankLab | beta ver08 | pass | pass | pass | pass | 2026-12-22 | beta ver08: Check, and all 8 of HP's published examples as listed, 22 Dec 2026 (beta ver07: the repairs are right on the screen, 22 Dec 2026) | not checked in this version |
-| RateLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
-| RegressLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: Check, and all 8 of HP's published examples as listed, 22 Dec 2026 (beta ver04: every step as listed, 22 Dec 2026) | not checked in this version |
-| ResampLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: every step as listed, 22 Dec 2026 (beta ver04: the page BCa details stopped with "Error: Invalid input", 22 Dec 2026) | not checked in this version |
-| RiskLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change but one is seen on the screen (not seen: the line that stands while the data are fitted), 23 Dec 2026 (beta ver03: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
-| RRLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
-| RTMLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
-| SampDist | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 22 Dec 2026) | not checked in this version |
-| SampleLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 6 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
-| ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
-| SeriesLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| StatDist | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but an error for a Student t below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
-| StudRange | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, and all 3 of HP's published examples as listed, 23 Dec 2026 (beta ver06: every step as listed, 22 Dec 2026) | not checked in this version |
-| SurvLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
-| TankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| TDist3D | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: stopped with "Error: Invalid input" below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
-| TestChooser | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: the repairs are right on the screen, 22 Dec 2026 (beta ver06: 1 of 3 steps as listed and two in part, 22 Dec 2026) | not checked in this version |
-| TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: 9 of 9 steps as listed, 22 Dec 2026 | not checked in this version |
-| TrendTest | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| TTestLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: Check, and all 6 of HP's published examples as listed, 22 Dec 2026 (beta ver05: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
-| TTestLabG | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: Check, and all 6 of HP's published examples as listed, 22 Dec 2026 (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| AgreeLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| AnovaLab | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver08: Check, and all 8 of HP's published examples as listed, 22 Dec 2026) | not checked in this version |
+| BayesLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| BayesTree | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page and the page after it, 23 Dec 2026 (beta ver07: 2 of 2 steps as listed, 22 Dec 2026) | not checked in this version |
+| BenfordLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026) | not checked in this version |
+| BiNorm3D | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| BurrLab | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver09: Check, and HP's published example as listed, 23 Dec 2026) | not checked in this version |
+| CentralLimit | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: right on every page looked at, 22 Dec 2026) | not checked in this version |
+| CheckLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| ChiTable | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| CICatcher | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: passes Check, and every change but one is seen on the screen) | not checked in this version |
+| CoinLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page (a key leaves it, and a tap), the game, the new first page of Help, and Esc from it, 23 Dec 2026 (beta ver04: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
+| ConfoundLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| CorrLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
+| DataLoad | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| DescribeLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| DesignChooser | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
+| DiceLab | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: 1 of 1 step as listed, 22 Dec 2026) | not checked in this version |
+| DNAMixLR | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
+| DrugSampLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| EpiStats | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: Check, and all 5 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| ErrorRate | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: every step as listed, 22 Dec 2026) | not checked in this version |
+| FDAES | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: the repairs are right on the screen, 22 Dec 2026) | not checked in this version |
+| FinanceLab | beta ver16 | pass | pass | pass | pass | 2026-12-23 | beta ver16: Check, the opening page, the page after it, the Classic 12C page and four Help pages, 23 Dec 2026 (beta ver15: every step as listed, 22 Dec 2026) | not checked in this version |
+| FishLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: not checked) | not checked in this version |
+| FitCheck | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| GaltonBoard | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
+| GlassLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: the repairs are right on the screen, 22 Dec 2026) | not checked in this version |
+| GraphLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| HotSpotLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| IDLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help (Menu, Help; the Help key on the chart opens the page for that chart), 23 Dec 2026 (beta ver04: 8 of 8 steps as listed, 22 Dec 2026) | not checked in this version |
+| LineupLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help (Menu, Help; the Help key on the chart opens the page for that chart), 23 Dec 2026 (beta ver04: 7 of 8 steps as listed, 22 Dec 2026) | not checked in this version |
+| LRLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: 10 of 10 steps as listed, 22 Dec 2026) | not checked in this version |
+| MeasureLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 6 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
+| MetaLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page and the page after it, 23 Dec 2026 (beta ver03: 10 of 11 steps as listed, 22 Dec 2026) | not checked in this version |
+| MontyLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
+| NetLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| NetworkLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 4 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
+| Norm3 | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the form, the page at the start, and Norm3(100,15,115) from Home, which draws at once, 23 Dec 2026 (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
+| NormExplorer | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: the random start as listed; every other step as listed in a version that differs in that one line, 22 Dec 2026) | not checked in this version |
+| OCLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| PowerViz | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: every step as listed, 22 Dec 2026) | not checked in this version |
+| ProfileLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: 6 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
+| RankLab | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: Check, and all 8 of HP's published examples as listed, 22 Dec 2026) | not checked in this version |
+| RateLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| RegressLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 8 of HP's published examples as listed, 22 Dec 2026) | not checked in this version |
+| ResampLab | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: every step as listed, 22 Dec 2026) | not checked in this version |
+| RiskLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change but one is seen on the screen) | not checked in this version |
+| RRLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| RTMLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| SampDist | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| SampleLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| ScatterLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
+| SeriesLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| StatDist | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: every step as listed, 22 Dec 2026) | not checked in this version |
+| StudRange | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: Check, and all 3 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| SurvLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| TankLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| TDist3D | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: every step as listed, 22 Dec 2026) | not checked in this version |
+| TestChooser | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: the repairs are right on the screen, 22 Dec 2026) | not checked in this version |
+| TippettLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: 9 of 9 steps as listed, 22 Dec 2026) | not checked in this version |
+| TrendTest | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| TTestLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: Check, and all 6 of HP's published examples as listed, 22 Dec 2026) | not checked in this version |
+| TTestLabG | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver05: Check, and all 6 of HP's published examples as listed, 22 Dec 2026) | not checked in this version |
 
 - **AgreeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bland and Altman (1999) was not opened again: the credit rests on the program's own notes and on the two formulas worked out side by side. The other papers were not opened again either.
 - **AnovaLab, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The probabilities of the Tukey and Dunnett tests were compared at selected points only, and lists of 3,000 values were not timed on a calculator.
@@ -144,18 +144,18 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CollatzLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | 1.01: 5 of 5 steps as listed, 22 Dec 2026 | not checked in this version |
-| EuclidLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | 1.02: 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
-| FirstDigitLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: passes Check, and every change is seen on the screen, 23 Dec 2026 (1.03: 4 of 4 steps as listed, 22 Dec 2026) | not checked in this version |
-| GoldbachLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | 1.02: every step as listed, 22 Dec 2026 | not checked in this version |
-| LogicLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: passes Check, and every change is seen on the screen, 23 Dec 2026 (1.03: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
-| PiDigitsLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-23 | 1.03: passes Check, and every change is seen on the screen, 23 Dec 2026 (1.02: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
-| PrimeSpiralLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-22 | 1.04: passes Check, and every step as listed, 22 Dec 2026 | not checked in this version |
+| CollatzLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-23 | 1.02: Check, the first page and the page after it, 23 Dec 2026 (1.01: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
+| EuclidLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-23 | 1.03: Check, the first page and the page after it, 23 Dec 2026 (1.02: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
+| FirstDigitLab_Claude | 1.05 | pass | pass | pass | pass | 2026-12-23 | 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| GoldbachLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-23 | 1.03: Check, the first page and the page after it, 23 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
+| LogicLab_Claude | 1.05 | pass | pass | pass | pass | 2026-12-23 | 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| PerfectNumberLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: Check, the first page and the page after it, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026) | not checked in this version |
+| PiDigitsLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: Check, the first page and the page after it, 23 Dec 2026 (1.03: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| PrimeRaceLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: Check, the first page, the race mod 4 and the new first page of Help, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026) | not checked in this version |
+| PrimeSpiralLab_Claude | 1.05 | pass | pass | pass | pass | 2026-12-23 | 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every step as listed, 22 Dec 2026) | not checked in this version |
 | PvsNPLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-23 | 1.02: passes Check, and every change is seen on the screen, 23 Dec 2026 (1.01: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| RiemannLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | 1.01: 3 of 3 steps as listed, 22 Dec 2026 | not checked in this version |
-| TwinPrimeLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-23 | 1.04: passes Check, and every change is seen on the screen, 23 Dec 2026 (1.03: passes Check, and every change is seen on the screen, 22 Dec 2026) | not checked in this version |
+| RiemannLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-23 | 1.02: Check, the first page and the page after it, 23 Dec 2026 (1.01: 3 of 3 steps as listed, 22 Dec 2026) | not checked in this version |
+| TwinPrimeLab_Claude | 1.05 | pass | pass | pass | pass | 2026-12-23 | 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
 
 - **CollatzLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
 - **EuclidLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
@@ -190,12 +190,12 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| ChaosLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
-| FieldLab | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver02: 7 of 8 steps as listed, 22 Dec 2026) | not checked in this version |
-| LorenzLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver03: 3 of 4 steps as listed, 22 Dec 2026) | not checked in this version |
-| MandelLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | beta ver02: 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
-| SpatterLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
-| TrussLab | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver02: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
+| ChaosLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
+| FieldLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| LorenzLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| MandelLab | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver02: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
+| SpatterLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
+| TrussLab | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
 
 - **ChaosLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Barnsley (1988) and Sierpinski (1915) were not read, as the notes at the top of the program say.
 - **FieldLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Whether an arrowhead points the right way in every case with 12 digits was seen in simulation only. The times were worked out from the number of steps, not measured. The sources were not opened again.
@@ -208,9 +208,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 | not checked in this version |
-| Keno | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 22 Dec 2026) | not checked in this version |
-| Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026 | not checked in this version |
+| Blackjack | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: 4 of 4 steps as listed, 22 Dec 2026) | not checked in this version |
+| Keno | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
+| Roulette | beta ver04 | pass | pass | pass | pass | 2026-12-23 | beta ver04: Check, the first page and the page after it, 23 Dec 2026 (beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026) | not checked in this version |
 
 - **Blackjack, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **Keno, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
@@ -220,7 +220,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| Sudoku | beta ver02 | pass | pass | pass | pass | 2026-12-22 | beta ver02: 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
+| Sudoku | beta ver03 | pass | pass | pass | pass | 2026-12-23 | beta ver03: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver02: 7 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
 
 - **Sudoku, not covered:** Everything ran in a simulation on a PC, not on a calculator. The 24 puzzles were checked for one answer each again. The times were worked out from the number of steps, not measured. `build/` still makes beta 2a.
 
@@ -228,14 +228,14 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CollatzLab_ChatGPT | Revision 2 (2.1) | pass | fail | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| CollatzLab_ChatGPT | Revision 2 (2.1) | pass | fail | fail | pass | 2026-12-23 | Revision 2 (2.1), round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2 (2.1): not checked) | not checked in this version |
 | EllipticLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| EuclidLab_ChatGPT | Revision 2 | fail | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| GoldbachLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PerfectLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| RiemannLab_ChatGPT | Revision 2 (1.1) | fail | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TwinPrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| EuclidLab_ChatGPT | Revision 2 | fail | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
+| GoldbachLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the page at the start, the result for 100 and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
+| PerfectLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
+| PrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the page at the start, the plot to 10,000 and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
+| RiemannLab_ChatGPT | Revision 2 (1.1) | fail | pass | fail | pass | 2026-12-23 | Revision 2 (1.1), round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2 (1.1): not checked) | not checked in this version |
+| TwinPrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
 
 - **CollatzLab_ChatGPT, open:** 999,995,001 is written as "10.000E8"; it is 1.000E9. The number is rounded after its power of ten was chosen.
 - **CollatzLab_ChatGPT, open:** The k and the scale of the Burr XII fit are shown to 4 decimals, though only 2 or 3 of their figures are settled (R: k 9.318, screen 9.330, the same likelihood).
@@ -272,8 +272,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| HelloDice | v1 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TouchKit_template | v3 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| HelloDice | v2 | pass | pass | pass | pass | 2026-12-23 | v2: Check, the three message boxes, the chart and the list it returns, 23 Dec 2026 (v1: not checked) | not checked in this version |
+| TouchKit_template | v4 | pass | pass | pass | pass | 2026-12-23 | v4: Check, the page at the start, the bars and the page at the end, 23 Dec 2026 (v3: not checked) | not checked in this version |
 
 - **HelloDice, open:** A comment says "a list of 12 zeros, one for each sum"; there are 11 sums (2 to 12), and place 1 always stays 0.
 - **HelloDice, not covered:** Everything ran in a simulation on a PC, not on a calculator. A template for beginners: it has no form and no help, so points 1 and 3 have little to test.

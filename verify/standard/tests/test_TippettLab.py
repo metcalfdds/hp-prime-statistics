@@ -2,7 +2,7 @@
 import numpy as np
 from statistics import NormalDist
 from kit_number import *
-L = Lab('programs/TippettLab_beta_ver05.txt', 'TIPPETTLAB'); D = S; E_ = K(4); DR = {}; ND = NormalDist()
+L = Lab('programs/TippettLab_beta_ver06.txt', 'TIPPETTLAB'); D = S; E_ = K(4); DR = {}; ND = NormalDist()
 for k in ('tpDraw', 'tpFit', 'tpNew', 'tpBuild1', 'tpBuild2', 'tpBusy'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=55, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -88,10 +88,10 @@ r = run([D(4)]); C.ok('Style on the curves', any("Morrison's style: same-source"
 def bars(r):
     x, y = lrs(1); h = float(r.G['TPHW']); lo = float(r.G['TPX0']); n = round((float(r.G['TPX1']) - lo) / h); H = [np.bincount(np.clip(np.floor((v - lo) / h + 1e-9).astype(int), 0, n - 1), minlength=n) / len(v) for v in (x, y)]; return max(H[0].max(), H[1].max())
 r = run([D(3)]); C.ok('the top of the bars is the next round number above the tallest one', bars(r) <= float(r.G['TPHM']) <= 2.5 * bars(r), (bars(r), r.G['TPHM']))
-s = open(REPO + 'programs/TippettLab_beta_ver05.txt', encoding='utf-8').read()
+s = open(REPO + 'programs/TippettLab_beta_ver06.txt', encoding='utf-8').read()
 for n, ev, k in (('a practice set', [D(1), P(2)], 1), ('a shift', [D(2), P(1), F(1, 1)], 1), ('Calibrate', [D(2), P(2)], 2), ('Show every number', [K(30), P(3), E_], 1), ('Back to the LRs', [D(2), P(3)], 1)): r = run(ev); C.ok('a box says that the program is working: ' + n, not bad(r) and DR.get('tpBusy') == k, DR)
 C.ok('the opening page is shown before the first set is made', s.index('Making the first practice set') < s.index('  tpQuant();\n  tpExample(1);\n  TEXTOUT_P("Any key or tap = start"'))
-r = L.run([K(1), E_]); T = txt(r, pages(r)[0]); C.ok('  it says what to do first, and the version', any('What to do: drag the red line' in t for t in T) and 'beta ver05' in T, T)
+r = L.run([K(1), E_]); T = txt(r, pages(r)[0]); C.ok('  it says what to do first, and the version', any('Can a method separate known same-source pairs' in t for t in T) and 'beta ver06' in T, T)
 def hp(ev): r = run(ev + [K(30), P(6), E_, E_]); return next((t for i in pages(r) for t in txt(r, i)[:1] if ' help ' in t), '')
 C.ok('help opens at the page about the screen in sight', [hp(e).split('help ')[1][0] for e in ([], [D(5)], [D(3)], [D(4)], [D(2), P(1), F(1, 1)])] == ['1', '5', '3', '3', '7'])
 r = run([K(30), P(6), K(8), TAP(5, 5), K(7), K(7), K(7)] + [K(8)] * 8); t = [int(x.split('help ')[1][0]) for i in pages(r) for x in txt(r, i)[:1] if ' help ' in x]; C.ok('right, a tap and left turn the pages; the last one ends', not bad(r) and t == [1, 2, 3, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8], (bad(r), t))

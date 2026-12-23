@@ -2,7 +2,7 @@
 Independent numbers: the distribution of the largest of k numbers from 1 to N, P(m) = C(m-1, k-1)/C(N, k), summed with exact fractions."""
 from kit_lab import *
 from fractions import Fraction as Q
-L = Lab('programs/TankLab_beta_ver04.txt', 'TANKLAB', quiet=('kqManyRun',))
+L = Lab('programs/TankLab_beta_ver05.txt', 'TANKLAB', quiet=('kqManyRun',))
 E1 = [K(30)]; SET = E1 + [S(6), P(5)]
 rule = lambda m, k: Q(m) + Q(m - k, k)
 pts = lambda e, n: max(0, int(half(float(100 - 100 * abs(Q(e) - n) / n), 0)))

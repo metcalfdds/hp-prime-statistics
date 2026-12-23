@@ -1,7 +1,7 @@
 """test_MontyLab.py -- the four-point standard (verify/standard/README.md) for MontyLab. References: the exact probabilities with fractions over every car, pick and choice of the host; the chart and every count again from the games themselves."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/MontyLab_beta_ver03.txt', 'MONTYLAB'); D = S; E_ = K(4); DR = {}; HOST = []
+L = Lab('programs/MontyLab_beta_ver04.txt', 'MONTYLAB'); D = S; E_ = K(4); DR = {}; HOST = []
 for k in ('mhDraw', 'mhManyDraw', 'mhManyRun', 'mhNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def host(f, p, c): v = f(p, c); HOST.append((int(p), int(c), int(v))); return v
 L.wrap('mhHost', host)
@@ -88,6 +88,6 @@ r = run(G1 + [D(6), P(5), NOPICK]); C.ok('Clear the record, left with Esc: kept'
 r = run([door(3, 1), D(6), P(1)]); C.ok('Next game in the middle of one: said so', has(r, 'That game was put away, not decided and not scored.') and r.G['MHST'] == 1); r = run([K(33), D(1), D(2), TAP(100, 170)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['mhDraw'] == 1, DR)
 for ev, p in (([], 1), (G1, 2), (SET(0, 3, 1), 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/6' % p))
 r = run([D(4)] + W + [D(5), E_]); C.ok('Help on Many opens at page 4', not bad(r) and has(r, 'help 4/6') and DR['mhManyRun'] == 1); r = run([D(5)] + [K(8)] * 5 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/6', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1234565'))
-C.ok('help 5: the answer depends on what the host must do; the opening page: what to do', has(r, 'that the answer depends on what the host must do.', 'always offers the switch.', 'What to do: tap a door, then Stay or Switch.', 'not validated for forensic or legal use'))
+C.ok('help 5: the answer depends on what the host must do; the opening page: what to do', has(r, 'that the answer depends on what the host must do.', 'always offers the switch.', 'Stay with your door or switch?', 'not validated for forensic or legal use'))
 r = run(G1 + [D(6), P(7)], end=()); C.ok('the words of the end', r.ended and re.fullmatch(r'MontyLab: 1 game; won staying [01] of 1, switching 0 of 0; see MH_VALS', r.ret) is not None, r.ret)
 layout(L); C.end()

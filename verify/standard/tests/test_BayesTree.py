@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver07.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver08.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]

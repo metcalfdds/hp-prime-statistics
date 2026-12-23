@@ -1,5 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select RiemannLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
 // RiemannLab_ChatGPT 1.1 - numerical zeta exploration
 // Uses the Euler-accelerated alternating eta series, NOT
 // the original zeta Dirichlet series in the critical strip.
@@ -13,6 +15,9 @@
 EXPORT RLData;
 EXPORT RLCompareData;
 EXPORT RLMinima;
+
+// ntrzFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntrzFrAsk;
 
 ntrzRLHead(ntrzv1txt)
 BEGIN
@@ -130,6 +135,40 @@ BEGIN
   RETURN ntrzv6z;
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntrzFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntrzFrNote(ntrzv90ttl,ntrzv90rows,ntrzv90foot)
+BEGIN
+  LOCAL ntrzv90i,ntrzv90key;
+  ntrzRLHead(ntrzv90ttl);
+  FOR ntrzv90i FROM 1 TO SIZE(ntrzv90rows) DO
+    TEXTOUT_P(ntrzv90rows(ntrzv90i),G1,7,18+18*ntrzv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntrzv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntrzv90key:=GETKEY; UNTIL ntrzv90key==-1;
+  ntrzv90key:=WAIT(-1);
+  REPEAT ntrzv90key:=GETKEY; UNTIL ntrzv90key==-1;
+END;
+
+// ntrzFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntrzFrOpen()
+BEGIN
+  ntrzFrNote("RiemannLab: try this first",{"Choose Plot |zeta| on a vertical line. Keep the starting",
+    "settings and inspect the low points on the graph."},"Press a key to start");
+END;
+
+// ntrzFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntrzFrRead()
+BEGIN
+  ntrzFrNote("Reading the result",{"The horizontal position represents the height being",
+    "examined. A value close to zero is a numerical",
+    "observation at that position. The plot covers only the",
+    "displayed range and cannot establish a claim about every",
+    "zero."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntrzRLSinglePlot(ntrzv7cache)
 BEGIN
   LOCAL ntrzv7sigma,ntrzv7lo,ntrzv7hi,ntrzv7i,ntrzv7tt,ntrzv7z;
@@ -172,6 +211,7 @@ BEGIN
   TEXTOUT_P("To "+ntrzRLCoord(ntrzv7hi),G1,170,191,1,RGB(23,59,85));
   TEXTOUT_P("Imaginary part t",G1,110,205,1,RGB(23,59,85));
   ntrzRLHold();
+  IF ntrzFrAsk==1 THEN ntrzFrAsk:=0; ntrzFrRead(); END;   // first-run page (round 133)
   RETURN 1;
 END;
 
@@ -286,6 +326,7 @@ END;
 ntrzSession()
 BEGIN
   LOCAL ntrzv11menu,ntrzv11cache;
+  ntrzFrAsk:=1; ntrzFrOpen();   // first-run page (round 133)
   ntrzv11cache:=ntrzRLInit();
   ntrzv11menu:=1;
   REPEAT

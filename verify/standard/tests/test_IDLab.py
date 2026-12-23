@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import json
 from kit_number import *
-L = Lab('programs/IDLab_beta_ver04.txt', 'IDLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/IDLab_beta_ver05.txt', 'IDLAB'); D = S; E_ = K(4); DR = {}
 SRC = json.load(open(REPO + 'verify/round43/source_numbers.json'))['steadman_2006']
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('idDraw', 'idStatD'): L.wrap(k, tick(k))
@@ -81,6 +81,6 @@ r = run([D(3), D(5), E_, D(6)]); C.ok('Help on Prior opens page 10', not bad(r) 
 r = run([D(2), K(1), K(12), D(2), K(1)]); A = ' '.join(t for j in pages(r) for t in txt(r, j)); C.ok('sex and age: their terms are on the page', not bad(r) and all(w in A for w in ('three features of the pubic bone', 'Pubic symphysis: where', 'Auricular surface: where', '427/432 = 0.9884', 'LR = 0.9884/0.5039 = 1.96', 'LR 1.30 and 1.51', 'LR = 0.0381/0.0237 = 1.61')), bad(r))
 r = run([D(6), P(5)] + [K(8)] * 12); H = [txt(r, i) for i in pages(r) if any('IDLab help' in t for t in txt(r, i))]; A = ' '.join(t for h in H for t in h)
 C.ok('twelve help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['IDLab help %d/12' % i for i in range(1, 13)], (bad(r), [h[0] for h in H]))
-for w in ('Sex and height go together too', '1.96 × 1.09 = 2.13', 'Taken together they give 1.26', 'the product is then 1.87 million', 'With N = 40,479 that is 46 to 1, or 97.9%, not 98.7%', '40,479 adults of 18 to 99', "brings back the paper's numbers and N", 'Multiply only LRs of independent evidence', 'cannot identify anyone', 'not validated for forensic', 'beta ver04'): C.ok('help says: ' + w, w in A)
-T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T, T)
+for w in ('Sex and height go together too', '1.96 × 1.09 = 2.13', 'Taken together they give 1.26', 'the product is then 1.87 million', 'With N = 40,479 that is 46 to 1, or 97.9%, not 98.7%', '40,479 adults of 18 to 99', "brings back the paper's numbers and N", 'Multiply only LRs of independent evidence', 'cannot identify anyone', 'not validated for forensic', 'beta ver05'): C.ok('help says: ' + w, w in A)
+T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', 'How does each finding affect an identification?' in T and 'beta ver05' in T, T)
 layout(L); C.end()

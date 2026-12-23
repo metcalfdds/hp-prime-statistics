@@ -2,7 +2,7 @@
 import random, statistics as st
 from kit_number import *
 from ppl2 import Mat
-FILE = 'extras/sudoku/Sudoku_beta_ver02.txt'
+FILE = 'extras/sudoku/Sudoku_beta_ver03.txt'
 L = Lab(FILE, 'SUDOKU', quiet=('suBurst',)); E_ = K(4); D = S; f = L.p; DR = {}
 def wt(n=0):
     "WAIT(-1): a key, or {3, x, y} for the strip and {0, x, y} for a tap above it"
@@ -147,7 +147,7 @@ def hp(r): return [t for i in pages(r) for t in txt(r, i) if re.fullmatch(r'\d+/
 C.ok('Help on the board opens at page 1, while typing at page 6, from My games at page 8', hp(run([P(1), D(6), D(5), E_]))[:1] == ['1/12'] and hp(run([P(5), D(5), E_]))[:1] == ['6/12'] and hp(run([P(8), D(5), E_, D(6)], end=(NOPICK,)))[:1] == ['8/12'])
 r = run([P(7)] + [K(8)] * 3 + [K(7), K(7), K(7), K(7)] + [K(8)] * 12, end=(NOPICK,)); t = [int(x.split('/')[0]) for x in hp(r)]; C.ok('the pages turn both ways and end after the last', not bad(r) and t == [1, 2, 3, 4, 3, 2, 1, 1] + list(range(2, 13)), (bad(r), t))
 H = ' '.join(x for i in pages(r) for x in txt(r, i))
-for w in ('This is Sudoku beta ver02', 'A game that Solve or Watch finished is not kept', 'four levels are its own', 'should be drawn at random'): C.ok('help says: ' + w, w in H)
-T = txt(r, pages(r)[0]); C.ok('the first page says what to do first, and the version', any('What to do: choose an Easy puzzle.' in t for t in T) and 'beta ver02' in T); s = open(REPO + FILE, encoding='utf-8').read(); C.ok('  it shows once', 'IF suReady <> 1 THEN suSetup(); suWelcome(); END;' in s)
+for w in ('This is Sudoku beta ver03', 'A game that Solve or Watch finished is not kept', 'four levels are its own', 'should be drawn at random'): C.ok('help says: ' + w, w in H)
+T = txt(r, pages(r)[0]); C.ok('the first page says what to do first, and the version', any('Tap an empty square and select a digit.' in t for t in T) and 'beta ver03' in T); s = open(REPO + FILE, encoding='utf-8').read(); C.ok('  it shows once', 'IF suReady <> 1 THEN suSetup(); suWelcome(); END;' in s)
 W = [w for w in ('chance', 'share') if re.search(r'\b%s' % w, H)]; C.ok('"probability" and "proportion", never "chance" or "share"', not W, W)
 layout(L); C.end()

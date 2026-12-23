@@ -281,7 +281,7 @@ t.ok("3 Fisher's test: the box with the picked table never covers the red bar of
 import random
 from kit_lab import Lab
 from kit_touch import touching
-LW = Lab('programs/EpiStats_beta_ver08.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+LW = Lab('programs/EpiStats_beta_ver09.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
 for tb in T:
     for k in (1, 2, 3):
         LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])

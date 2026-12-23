@@ -1,6 +1,6 @@
 """test_DesignChooser.py -- the four-point standard (verify/standard/README.md) for DesignChooser. There are no numbers to work out: every answer of every question is followed to its page, and every path to a design is walked and compared with the table written here."""
 from kit_number import *
-L = Lab('programs/DesignChooser_beta_ver03.txt', 'DESIGNCHOOSER'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/DesignChooser_beta_ver04.txt', 'DESIGNCHOOSER'); D = S; E_ = K(4); DR = [0]
 for k in ('vqDrawQ', 'vqDrawD', 'vqDrawL'): L.wrap(k, lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 A = lambda i: TAP(100, 72 + 36 * (i - 1) + 15); R_ = lambda i: TAP(100, 22 + 21 * (i - 1) + 9); QUIT = [D(6), P(4)]
 def run(ev, end=QUIT, **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=30, **k)
@@ -37,5 +37,5 @@ C.ok('the time series is one kind of quasi-experiment', 'It is one kind of quasi
 import glob
 P_ = {os.path.basename(f).split('_')[0] for f in glob.glob(REPO + 'programs/*.txt')}; q = [w for d in range(1, 10) for w in re.findall(r'\b[A-Z]\w*(?:Lab|Viz|Load|Catcher)\b', T(d)) if w not in P_]; C.ok('every program named on a page exists', not q, q)
 for ev, p in (([], 1), ([D(4), R_(2)], 2), ([D(4), R_(8)], 1)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/3' % p))
-r = run([D(5), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/3', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1232')); C.ok('the opening page: what to do, and a guide', has(r, 'What to do: think of one study', 'a guide, and no rule for a real study', 'not validated for forensic or legal use'))
+r = run([D(5), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/3', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1232')); C.ok('the opening page: what to do, and a guide', has(r, 'What kind of study could answer your research', 'a guide, and no rule for a real study', 'not validated for forensic or legal use'))
 layout(L); C.end()

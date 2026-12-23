@@ -1,6 +1,6 @@
 """test_BayesLab.py -- the four-point standard (verify/standard/README.md) for BayesLab.  Reference: the incomplete beta function by its continued fraction, quantiles by bisection, P(p1 < p2) by Simpson's rule, and the normal curve from math.erfc, all written here."""
 from kit_number import *
-L = Lab('programs/BayesLab_beta_ver05.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
+L = Lab('programs/BayesLab_beta_ver06.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
 def cnt(f, *a): DR[0] += 1; return f(*a)
 L.wrap('byDraw', cnt)
 def run(ev, **k): DR[0] = 0; return L.run([K(1)] + ev + [E_], tmax=k.pop('tmax', 40), **k)
@@ -111,7 +111,7 @@ L.p.withstale = True; r = run([D(2), F(3, 9)]); C.ok('a key still down after a f
 for m, n in ((1, 2), (2, 5), (3, 6)):
     r = run(MENU(m) + MENU(7) + [E_]); C.ok('Help on this screen opens page %d' % n, not bad(r) and has(r, 'BayesLab help %d/11' % n), bad(r))
     r = run(MENU(m) + MENU(5) + [K(30), E_]); C.ok('Enter on Every number opens page %d' % (6 + m), not bad(r) and has(r, 'BayesLab help %d/11' % (6 + m)), bad(r))
-r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver05', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
+r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver06', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
 for i in range(1, 6): r = run(MENU(6) + [P(i), K(33), K(8)]); C.ok('example %d opens' % i, not bad(r), bad(r))
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

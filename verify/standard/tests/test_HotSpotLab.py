@@ -3,7 +3,7 @@ from fractions import Fraction as Q
 from math import factorial
 import numpy as np
 from kit_number import *
-L = Lab('programs/HotSpotLab_beta_ver04.txt', 'HOTSPOTLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/HotSpotLab_beta_ver05.txt', 'HOTSPOTLAB'); D = S; E_ = K(4); DR = {}
 for k in ('jzDraw', 'jzManyDraw', 'jzMany', 'jzNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -57,7 +57,7 @@ r = run(SEED([1, 2])); C.ok('a list is not taken by the number field', r.msgs[:1
 r = run([K(33), D(2), D(4), TAP(60, 60)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['jzDraw'] == 1, DR); r = run([TAP(148, 144)]); C.ok('the ends of the slider: 0', r.G['JZNH'] == 0); r = run([TAP(310, 144)]); C.ok('and 50', r.G['JZNH'] == 50)
 for ev, p, e in (([], 1, 1), ([NH(20)], 2, 1), ([D(3)], 3, 2)): r = run(ev + [D(5), E_], end=(E_,) * e); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/4' % p))
 r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343'))
-r = run([]); C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap Many', 'not validated for forensic or legal use')); C.ok('HS_VALS before the 200 maps: \u22121 and \u22121', [float(x) for x in r.G['HS_VALS']][4:] == [-1, -1])
+r = run([]); C.ok('the opening page: what to do, and not validated', has(r, 'Which parts of this simulated city have the most', 'not validated for forensic or legal use')); C.ok('HS_VALS before the 200 maps: \u22121 and \u22121', [float(x) for x in r.G['HS_VALS']][4:] == [-1, -1])
 r = run([D(6), P(6)], end=()); C.ok('Quit gives the words of the end', r.ended and re.fullmatch(r'HotSpotLab: busiest square \d+ dots, variance / mean \d\.\d\d; see HS_VALS', r.ret) is not None, r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 L.fresh(init='jzInit'); q = []; two = 0

@@ -1,11 +1,16 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select EuclidLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
 // EuclidLab - greatest common divisors, Bezout coefficients,
 // modular inverses and square-and-multiply modular powers.
 // EUSteps rows: {dividend, divisor, quotient, remainder}.
 // EUPower: {base, exponent, modulus, answer, multiplications}.
 EXPORT EUSteps;
 EXPORT EUPower;
+
+// nteuFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL nteuFrAsk;
 
 nteuEUHead(nteuv1txt)
 BEGIN
@@ -33,6 +38,39 @@ BEGIN
   THEN nteuv3ok:=0; END;
   RETURN nteuv3ok;
 END;
+
+// --- first-run pages: begin (round 133) ---
+// nteuFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+nteuFrNote(nteuv90ttl,nteuv90rows,nteuv90foot)
+BEGIN
+  LOCAL nteuv90i,nteuv90key;
+  nteuEUHead(nteuv90ttl);
+  FOR nteuv90i FROM 1 TO SIZE(nteuv90rows) DO
+    TEXTOUT_P(nteuv90rows(nteuv90i),G1,7,18+18*nteuv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(nteuv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT nteuv90key:=GETKEY; UNTIL nteuv90key==-1;
+  nteuv90key:=WAIT(-1);
+  REPEAT nteuv90key:=GETKEY; UNTIL nteuv90key==-1;
+END;
+
+// nteuFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+nteuFrOpen()
+BEGIN
+  nteuFrNote("EuclidLab: try this first",{"Choose Extended GCD + inverse and enter 24 and 18.",
+    "Start by reading their greatest common divisor."},"Press a key to start");
+END;
+
+// nteuFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+nteuFrRead()
+BEGIN
+  nteuFrNote("For 24 and 18",{"Six divides both 24 and 18 without a remainder, and no",
+    "larger positive integer does. The greatest common divisor",
+    "is a number, not the number of divisions the",
+    "demonstration took."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
 
 nteuEUGCD()
 BEGIN
@@ -95,6 +133,7 @@ BEGIN
       IF nteuv4key==8 AND nteuv4last<nteuv4count THEN nteuv4first:=nteuv4first+6; END;
     END;
   UNTIL nteuv4key==4;
+  IF nteuFrAsk==1 THEN nteuFrAsk:=0; nteuFrRead(); END;   // first-run page (round 133)
   RETURN {nteuv4oldr,nteuv4olds,nteuv4oldt};
 END;
 
@@ -130,6 +169,7 @@ END;
 nteuSession()
 BEGIN
   LOCAL nteuv6menu;
+  nteuFrAsk:=1; nteuFrOpen();   // first-run page (round 133)
   REPEAT
     nteuv6menu:=0;
     CHOOSE(nteuv6menu,"EuclidLab","Extended GCD + inverse","Modular exponentiation","Exit");

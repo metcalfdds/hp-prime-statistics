@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver05.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver06.txt')
 W = [K(20)]; PLUS, MINUS, E, X, LEFT, RIGHT = K(50), K(45), K(30), K(4), K(7), K(8)
 TRIED = [0]
 def go(ev, C={}, **k):

@@ -55,7 +55,7 @@ The full list of programs, with what each one does, is in the [program index](pr
 - **Run a checklist on real hardware.** Pick any program, follow its checklist in `docs/changes/`, and report what you see. A G1 result is especially welcome.
 - **Run the diagnostics on your own calculator.** `GfxProbe` and `CASProbe` (in [diagnostics/](diagnostics/)) test features the manuals describe but that have not been confirmed here. Each writes its results to a variable you can send back.
 - **Correct the notes.** If a finding in the Lessons Learned is wrong on your firmware, or you know something it does not, that is the most valuable report of all.
-- **Build on the code.** [templates/TouchKit_template_v3.txt](templates/TouchKit_template_v3.txt) is a starting point for a new touch program, and [tools/](tools/) has the checks every program here passes, in plain Python 3.
+- **Build on the code.** [templates/TouchKit_template_v4.txt](templates/TouchKit_template_v4.txt) is a starting point for a new touch program, and [tools/](tools/) has the checks every program here passes, in plain Python 3.
 
 Reports and corrections are welcome through [GitHub issues](https://github.com/metcalfdds/hp-prime-statistics/issues). Where a claim here is unverified, it says so.
 

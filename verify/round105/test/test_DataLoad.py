@@ -3,7 +3,7 @@ from fin5 import *
 import subprocess
 sys.path.insert(0, ROOT + 'tools')
 from msgbox_fit_v1 import box_lines
-N = new('programs/DataLoad_beta_ver04.txt'); V = old('programs/DataLoad_beta_ver02.txt'); B = 9.99999999999e499 if False else 1e300
+N = new('programs/DataLoad_beta_ver05.txt'); V = old('programs/DataLoad_beta_ver02.txt'); B = 9.99999999999e499 if False else 1e300
 def pre(M=None, D={}):
     def g(s):
         s.H.update({'M%d' % k: Mat([[0]]) for k in range(10)}); s.H.update({'D%d' % k: [] for k in range(10)}); s.H.update({'C%d' % k: [] for k in range(10)})

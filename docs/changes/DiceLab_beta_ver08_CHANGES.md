@@ -1,0 +1,19 @@
+# DiceLab_beta_ver08: changes (23 December 2026)
+
+Round 133: the first screen and Help in ChatGPT's words. Everything in the note of beta ver07 still holds, except where a line here says otherwise. `python3 verify/round133/build.py DiceLab` builds this version from beta ver07.
+
+## What changed
+
+The opening page now gives a first activity where its explanation stood; Help opens with a new page that says how to read the result. The wording is ChatGPT's (verify/round133/wording.json). The lines on how to get about, the notices, the limits, the credits and every Help page that was there are kept, and no calculation was changed.
+
+The first activity: "Is this die fair or loaded? Tap Roll 10 six times. Compare the six face counts, then tap Fair or Loaded to give your answer."
+
+The new first page of Help: "With a fair die, 60 rolls give an expected count of 10 per face. A correct choice earns 50 points. The 60 rolls cost 6 points, so a correct choice on this round earns 44 points after the cost of rolling."
+
+## Checks
+
+- `verify/standard/tests/test_FirstRun.py`: 10 checks of this program, 0 failed. It runs the program with the new pages on.
+- `verify/round105/test/test_DiceLab.py`: 11 checks, 0 failed.
+- `verify/standard/tests/test_DiceLab.py`: 115 checks, 0 failed.
+- `verify/standard/tests/test_AllPrograms.py`: used at random with the new pages on; no stop, no form line past an edge, no two texts on each other.
+- `verify/round133/calculator_check.md` says what was seen on the Virtual Calculator. Not tried on a G1 or a G2.

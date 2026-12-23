@@ -2,7 +2,7 @@
 from kit_games import *
 import kit_games
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('kqManyRun',), **k)
-NEW = ROOT + 'programs/TankLab_beta_ver04.txt'; OLD = old('programs/TankLab_beta_ver02.txt')
+NEW = ROOT + 'programs/TankLab_beta_ver05.txt'; OLD = old('programs/TankLab_beta_ver02.txt')
 def page(path, k): return shown(run(path, [K(30), S(5)] + [K(30)] * (k - 1) + [K(4), K(4)]), k + 1)
 # exact, for N = 300 and k = 5
 N, k = 300, 5; pm = {m: math.comb(m - 1, k - 1) / math.comb(N, k) for m in range(k, N + 1)}
@@ -48,5 +48,6 @@ T.ok('seed 42: the next three rounds, without and with the page of many rounds',
 def first(path): return run(path, sd + [K(4)]).G['KQS']
 T.ok('  the first round of seed 42', first(OLD), first(NEW), first(OLD) == first(NEW))
 a, b = shown(run(OLD, []), 0), shown(run(NEW, []), 0)
-T.ok('the opening page', [t for t in a if 'scores' in t], [t for t in b if 'scores' in t], any('a rule like the one' in t for t in b))
+# round 133: ChatGPT's first activity stands where the line on the scores stood; the page now names no rule at all
+T.ok('the opening page: it does not say that the rule is the one they used', [t for t in a if 'scores' in t], [t for t in b if 'rule' in t], not any('rule' in t for t in b) and any('Guess, and enter your estimate' in t for t in b))
 T.end()

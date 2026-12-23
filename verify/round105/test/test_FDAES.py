@@ -1,7 +1,7 @@
 """test_FDAES.py -- round 105: beta ver01 beside beta ver02, one check or more for each fault that was fixed.  Run: python3 test_FDAES.py  (Since round 107 the new file is beta ver03.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver06.txt'
+OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver07.txt'
 _S = S
 # beta ver04 (round 123, 22 Dec 2026) renamed the pool: "Pooled estimate", for no prior age is used
 REN = {P('Bayesian Combination'): P('Pooled estimate')}

@@ -25,6 +25,7 @@ GW={int(k):v for k,v in json.load(open(ROOT+'verify/round11/glyph_widths_vc.json
 def tw(s,f):
     i={1:0,2:1,3:2}.get(f,2); k={4:1.15,5:1.35,6:1.6,7:1.85}.get(f,1.0)
     return sum(GW.get(ord(c),[6,8,10])[i] for c in s)*k
+FIRST_RUN=False   # round 133: True shows the pages that a program's ...FrNote routine draws (verify/standard/tests/test_FirstRun.py)
 class PPLError(Exception): pass
 class Done(Exception): pass
 TOK=re.compile(r'\s+|//[^\n]*|"(?:[^"\\]|\\.)*"|#[0-9A-Fa-f]+h?|\d+\.?\d*(?:E[-+]?\d+)?|\.\d+(?:E[-+]?\d+)?|[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z]\w*)?|:=|==|<=|>=|<>|.',re.S)
@@ -168,6 +169,8 @@ class Prog:
         s.code={}
         src=s.compile(); s.pysrc=src
         ns={'R':s,'PPLError':PPLError}; exec(compile(src,path,'exec'),ns); s.ns=ns
+        if not FIRST_RUN:                # round 133: the first-run pages (the routines ...FrNote) answer at once, as a tap would
+            for k in [k for k in ns if k.startswith('f_') and k.endswith('FRNOTE')]: ns[k]=lambda *a:-1
         for n,v in p.glob: s.G[n.upper()]=eval(s.e(v,set()),ns) if v else 0
     # ---- compile
     def e(s,x,sc):

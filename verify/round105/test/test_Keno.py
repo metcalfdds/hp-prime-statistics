@@ -3,7 +3,7 @@ from kit_games import *
 import kit_games, random
 from fractions import Fraction as Fr
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('keManyRun',), **k)
-NEW = ROOT + 'extras/games/Keno_beta_ver05.txt'; OLD = old('extras/games/Keno_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Keno_beta_ver06.txt'; OLD = old('extras/games/Keno_beta_ver01.txt')
 p0 = fresh(NEW); p0.ns['f_KEINIT'](); PAY = p0.G['KEPAYS']
 pr = lambda k, c: Fr(math.comb(k, c) * math.comb(80 - k, 20 - c), math.comb(80, 20)) if c <= k else Fr(0)
 def netdist(k, g):
