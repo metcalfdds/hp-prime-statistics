@@ -138,5 +138,6 @@ PrimeSpiralLab_Claude 1.04.
 Five labs then took one more version for small faults that the same check had
 found (`verify/round127/README.md`): FirstDigitLab_Claude, LogicLab_Claude and
 TwinPrimeLab_Claude 1.04, PiDigitsLab_Claude 1.03 and PvsNPLab_Claude 1.02.
-`MathLabs_hpprgm.zip` and the Prime Loader keep the versions before these until
-the downloads are built again.
+Each was Checked on the Virtual Calculator on 23 December 2026 ("No errors in the
+program"), and `MathLabs_hpprgm.zip` and the Prime Loader v3t hold the checked
+files (`verify/round130/`).

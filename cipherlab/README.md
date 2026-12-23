@@ -219,5 +219,6 @@ Later that day all five parts took one more version (1.05, 1.07, 1.04, 1.05 and
 (`verify/round127/README.md`). Two touch keys of Part 1's Enigma have new names,
 Text and Lamps (they were Message and Machine), and one of Part 5's damage page
 is called Stats (it was Numbers): the old words were wider than their keys. The
-web pages were not changed. `CipherLab_hpprgm.zip` keeps the versions before
-these until the downloads are built again.
+web pages were not changed. Each was Checked on the Virtual Calculator on
+23 December 2026 ("No errors in the program"), and `CipherLab_hpprgm.zip`
+holds the checked files (`verify/round130/`).
