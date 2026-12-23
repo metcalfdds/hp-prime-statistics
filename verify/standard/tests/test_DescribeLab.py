@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import random
 from kit_number import *
-L = Lab('programs/DescribeLab_beta_ver03.txt', 'DESCRIBELAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/DescribeLab_beta_ver04.txt', 'DESCRIBELAB'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('dscDraw', counted)
 def steps(f, *a): DR['s'] = DR.get('s', 0) + 1; return f(*a)
@@ -10,7 +10,7 @@ L.wrap('dscSteps', steps)
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
 def M(i): return [D(6), P(i)]
-src = open(REPO + 'programs/DescribeLab_beta_ver03.txt', encoding='utf-8').read()
+src = open(REPO + 'programs/DescribeLab_beta_ver04.txt', encoding='utf-8').read()
 RA, RP, RW = ([int(x) for x in re.search(r'%s := \{([^}]*)\}' % n, src)[1].split(',')] for n in ('dscRA', 'dscRP', 'dscRW'))
 class G:
     "a grouped table and its statistics, exactly"
@@ -46,6 +46,8 @@ def stats(name, g, st, raw=True):
         close(8, 0, float(g.v) ** .5); close(9, 0, g.v)
         if raw: close(8, 1, float(R_[5]) ** .5); close(9, 1, R_[5])
     else: q += [x for x in (st[21], st[24]) if x != 'none']
+    close(7, 0, g.pct(75) - g.pct(25)); raw and close(7, 1, R_[4] - R_[3])
+    if g.n > 1 and len(st) > 30 and st[30] not in ('', 'none') and g.v > g.w ** 2 / 12: close(11, 0, float(g.v - g.w ** 2 / 12) ** .5)
     if abs(num(st[18]) - (num(st[15]) - num(st[12]))) > 1e-9: q.append(('IQR', st[18]))
     if raw and [x for x in st[1:3]] != [fx(g.n, 0), '']: q.append(('n', st[:3]))
     if raw:
@@ -106,9 +108,14 @@ L.p.withstale = True; r = run(M(1) + [F(15, 5)] + M(3) + [F(20)]); C.ok('a key s
 BU = []; L.wrap('dscBusy', lambda f, *a: BU.append(a[0]) or f(*a)); r = run([D(5), P(4), P(1), D(4), K(30), K(1)], H={'C1': list(range(1, 1502))}); C.ok('a box says so while it counts and works', not bad(r) and any('1,501 values' in b for b in BU) and any('Working' in b for b in BU), (bad(r), BU))
 for v, p in ((1, 3), (2, 4), (3, 5), (4, 6)): r = run([D(v)] + M(4) + [E_]); C.ok('Help on page %d opens help page %d' % (v, p), not bad(r) and any('help %d/9' % p in t for i in pages(r) for t in txt(r, i)) and not any('help %d/9' % (p - 1) in t for i in pages(r) for t in txt(r, i)), bad(r))
 r = run(M(5) + [K(1)] * 9); H = [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i))]; A = ' '.join(t for h in H for t in h); C.ok('nine help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['DescribeLab help %d/9' % i for i in range(1, 10)], bad(r))
-for w in ('standard deviation', 'IQR, the interquartile', '40 classes at most', '10,000 values', 'Sturges HA (1926)', 'beta ver03'): C.ok('help says: ' + w, w in A)
-T = txt(r, 0); g = G(RA, 3, 15); C.ok('the opening page: what to do, the version, and a true example', any(t.startswith('What to do:') for t in T) and 'beta ver03' in T and g.f[1:3] == [121, 114] and '121 men aged 18 to 20, 114' in ' '.join(T), T)
+for w in ('standard deviation', 'IQR, the interquartile', '40 classes at most', '10,000 values', 'Sturges HA (1926)', 'beta ver04'): C.ok('help says: ' + w, w in A)
+T = txt(r, 0); g = G(RA, 3, 15); C.ok('the opening page: what to do, the version, and a true example', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T and g.f[1:3] == [121, 114] and '121 men aged 18 to 20, 114' in ' '.join(T), T)
 for i in (1, 7, 10, 11): r = run([D(4)] + [K(2)] * ((2 - i) % 11) + [K(30)]); C.ok('row %d: its box' % i, not bad(r) and r.msgs, bad(r))
 for i in (2, 3, 4, 5, 6, 8, 9): r = run([D(4)] + [K(12)] * (i - 2) + [K(30), K(1)]); T = [t for j in pages(r) for t in txt(r, j)]; C.ok('row %d: its work ends in the number shown' % i, not bad(r) and any(t.endswith(r.G['DSCST'][3 * i - 3]) and '=' in t for t in T), bad(r))
+print('Round 127: the small faults of the Virtual Calculator check')
+r = run([D(5), P(5), P(1), P(1)], H={'C1': [10, 20, 30, 40], 'C2': [1, 5, 3, 2]}); C.ok('a typed table: the word Table stands once in the title', not bad(r) and has(r, 'Table C1, C2') and not has(r, 'Table: Table'), last(r)[:3])
+for k in (5, 9, 12, 19, 25, 40):
+    r = mine([v for v in range(k) for _ in range(2)]); r = run([D(5), P(4), P(1)] + M(1) + [F(0, 1), D(2)], H={'C1': [v for v in range(k) for _ in range(2)]}); V = [(t[2], float(t[1].replace('\u2212', '-'))) for t in visible(r.screens[pages(r)[-1]][1]) if re.fullmatch(r'[\u2212-]?\d+\.5', t[1])]; V.sort(); st_ = {round(b[1] - a[1], 6) for a, b in zip(V, V[1:])}
+    C.ok('%d classes of width 1: the labels under the histogram have even steps' % k, not bad(r) and len(V) > 2 and len(st_) == 1, (bad(r), V))
 C.ok('no line is cut and no text runs into another on any screen of this test', not L.lay, L.lay)
 C.end()

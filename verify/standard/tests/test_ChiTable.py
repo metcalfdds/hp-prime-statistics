@@ -1,6 +1,6 @@
 """test_ChiTable.py -- the four-point standard (verify/standard/README.md) for ChiTable. Reference: chi-square tails in closed form, and the exact tests in whole numbers (math.comb), worked out apart from the program."""
 from kit_number import *
-P = lambda n: ('pick', n); L = Lab('programs/ChiTable_beta_ver03.txt', 'CHITABLE'); GO = [K(1)]; END = [K(4), P(0)]; X2 = 'χ²'
+P = lambda n: ('pick', n); L = Lab('programs/ChiTable_beta_ver04.txt', 'CHITABLE'); GO = [K(1)]; END = [K(4), P(0)]; X2 = 'χ²'
 run = lambda ev, **k: L.run(GO + ev, tmax=k.pop('tmax', 40), **k)
 num = lambda s: float(s.replace(',', '').replace('\u2212', '-').replace('+', '').replace(' ', ''))
 norm = lambda z: math.erfc(-z / 2 ** .5) / 2
@@ -41,7 +41,7 @@ def hold(name, T, nr, nc, al=.05, ev=None):
         a = [x[4:-1] for x in t if re.fullmatch(k + r' [\d.]+%', x)]
         if len(a) != m or not all(near(s, x, 1) for s, x in zip(a, w)): e.append((k, a, w))
     t = g('test of independence'); N_ = r'([\d,.]+)'; sg = d['p'] < al
-    want(t, X2 + r' = sum of \(O - E\)² / E = ' + N_, d['x2']); want(t, r'p-value (p .*?)   \(right tail, df = (\d)\)', lambda s: pval(s, d['p']), d['df']); want(t, r"Effect size: Cramer's V = ([\d.]+) \((\w+)\)", d['V'], lambda s: s == ('negligible' if d['V'] < .1 else 'small' if d['V'] < .3 else 'medium' if d['V'] < .5 else 'large'))
+    want(t, X2 + r' = sum of \(O - E\)² / E = ' + N_, d['x2']); want(t, r'p-value (p .*?)   \(right tail, df = (\d)\)', lambda s: pval(s, d['p']), d['df']); want(t, r"Effect size: Cramer's V = ([\d.]+) \((\w+)( in this sample)?\)", d['V'], lambda s: s == ('negligible' if d['V'] < .1 else 'small' if d['V'] < .3 else 'medium' if d['V'] < .5 else 'large'), lambda s: bool(s) == (not sg and d['V'] >= .1))
     want(t, r'Also in software: contingency coefficient C = ([\d.]+)', d['C']); want(t, r'and likelihood-ratio G² = ([\d,.]+),  (p .*)', d['g2'], lambda s: pval(s, d['pg'])); want(t, r'Min expected ([\d,.]+); cells with E < 5: (\d) of (\d)', min(d['E']), sum(x < 5 - 1e-9 for x in d['E']), m)
     if any(x.startswith('REJECT') for x in t) != sg or any(x.startswith('DO NOT REJECT') for x in t) == sg: e.append(('decision', t))
     t = g('Contribution to'); a = [x for x in t if re.fullmatch(r'adj [+-][\d,.]+', x)]
@@ -103,6 +103,12 @@ C.ok('keys on a Fisher plot near 3,000 tables cost under a second each on a G1 (
 said = []; L.wrap('csBusy', lambda g, m: (said.append(m), g(m))[1]); r = run([P(1), K(50), F(1500, 1500, 1500, 1400), S(6), K(4), P(10)] + END, tmax=60); r2 = run([P(2), K(50), F(3, 90, 70, 2, 80, 90), S(6)] + [S(2)] * 4 + END, tmax=60)
 C.ok('long counts say so first', not r.err and not r2.err and len(said) == 3 and all(x.startswith('Working: ') for x in said), said)
 # help
-r = run([P(13)] + [K(1)] * 8 + [P(13), K(1), K(4), P(12), P(1), S(6), P(5), K(1), K(1), S(6), P(6), K(4)] + END); C.ok('help: eight pages, the words from the results menu, Esc leaves', not r.err and not r.left and has(r, 'help 8/8', 'Adjusted residual (adj): how far O is from E', 'C: an older measure', 'G²: a second way', 'Newcombe 1998', 'Freeman and Halton 1951', 'ChiTable beta ver03', 'Limits: counts to 100,000'), r.err or r.left)
+r = run([P(13)] + [K(1)] * 8 + [P(13), K(1), K(4), P(12), P(1), S(6), P(5), K(1), K(1), S(6), P(6), K(4)] + END); C.ok('help: eight pages, the words from the results menu, Esc leaves', not r.err and not r.left and has(r, 'help 8/8', 'Adjusted residual (adj): how far O is from E', 'C: an older measure', 'G²: a second way', 'Newcombe 1998', 'Freeman-Halton 1951', 'ChiTable beta ver04', 'Limits: counts to 100,000'), r.err or r.left)
 r = run([P(12), P(5), K(1), P(0)]); C.ok("Simpson's page", not r.err and not r.left)
+print('Round 127: the small faults of the Virtual Calculator check')
+V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
+for T_, ad, pr, w in (((1, 3, 3, 1), '-8', '256', '= 8 \u00d7 (\u22128)\u00b2 / 256'), ((0, 5, 5, 0), '-25', '625', '= 10 \u00d7 (\u221225)\u00b2 / 625'), ((3, 1, 1, 3), '8', '256', '= 8 \u00d7 8\u00b2 / 256')):
+    r = run([P(1), K(50), F(*T_), S(6)] + [S(2)] * 6 + END); L.p.G['CSXAD'] = ad; L.p.G['CSXPR'] = pr      # the CAS gives these two on the calculator
+    L.f('csPageExact'); t = [x[1] for x in visible(L.p.cur['G1'])]; C.ok('%s: a negative ad - bc stands in brackets before it is squared' % (T_,), not r.err and any(mi(x).strip() == w for x in t), t)
+words('N / 10 with changed percentages: the page does not call them the same', (53, 430, 15, 176), DOWN, 'which changed the % and V a bit', 'the changed %', no=('the same percentages',))
 layout(L); C.end()

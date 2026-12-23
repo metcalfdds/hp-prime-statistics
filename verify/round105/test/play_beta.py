@@ -18,7 +18,11 @@ TAP = lambda x, y: ('tap', x, y)
 def old(name):
     f = os.path.join(tempfile.gettempdir(), 'r105_' + name + '.txt')
     open(f, 'wb').write(subprocess.run(['git', 'show', BASE + ':programs/' + name + '.txt'], cwd=REPO, capture_output=True, check=True).stdout); return f
-def new(name): return os.path.join(REPO, 'programs', name + '.txt')
+def new(name):
+    """The file of today: the one named, or, when a later round has replaced it, the newest beta version of the same program."""
+    import glob, re
+    q = os.path.join(REPO, 'programs', name + '.txt')
+    return q if os.path.exists(q) else (sorted(glob.glob(re.sub(r'_beta_ver\d+\.txt$', '_beta_ver[0-9][0-9].txt', q))) or [q])[-1]
 class Play(Walker):
     tmax = 55
     def setup(s, ev): s.ev = list(ev); s.shots = []; s.boxes = []; s.formsq = []; s.menusq = []; s.cost = []; s.mark = 0; return s

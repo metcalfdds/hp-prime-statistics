@@ -134,3 +134,9 @@ RiemannLab_Claude 1.01; EuclidLab_Claude, GoldbachLab_Claude and
 PiDigitsLab_Claude 1.02; FirstDigitLab_Claude, LogicLab_Claude,
 PerfectNumberLab_Claude, PrimeRaceLab_Claude and TwinPrimeLab_Claude 1.03; and
 PrimeSpiralLab_Claude 1.04.
+
+Five labs then took one more version for small faults that the same check had
+found (`verify/round127/README.md`): FirstDigitLab_Claude, LogicLab_Claude and
+TwinPrimeLab_Claude 1.04, PiDigitsLab_Claude 1.03 and PvsNPLab_Claude 1.02.
+`MathLabs_hpprgm.zip` and the Prime Loader keep the versions before these until
+the downloads are built again.

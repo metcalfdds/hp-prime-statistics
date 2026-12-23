@@ -55,4 +55,6 @@ for it, t in (([1, 2], 3), ('x', 5), ([1, 2, 3], 'a'), ([1, 2, 3], -4)):
     L.G0['PN_ITEMS'], L.G0['PN_TARGET'] = it, t; r = L.run(GO + [P(1), S(3), K(4), P(2), S(1)] + END); C.ok('from Home, items %s and target %s: the Lab still runs' % (it, t), not r.err, r.err or ''); L.G0 = copy.deepcopy(G0)
 H = lambda i: L.run(GO + [P(i), S(5), K(4)] + END); C.ok('the reasons are in the help: 15 items, binary, the average of short searches', has(H(1), '15 make 32,768 groups, and one more would') and has(H(2), '1 means', 'The last digit is item 1') and has(H(3), 'ones are repeated for 0.3 s, and you see their average.'))
 r = L.run(GO + [P(4)] + [S(2)] * 6 + [S(1), K(4), P(5)]); C.ok('About: six pages', not r.err and has(r, 'after 158 of 1,024 tries', '12 different groups work'))
+print('Round 127: the small faults of the Virtual Calculator check')
+r = L.run(GO + [P(1), S(1), P(2), F([5, 5, 5, 5]), F(10), K(4), P(2)] + [K(30), K(8)] * 7 + [K(30)] + END); C.ok('Enter and Right go on after a match, to the end', not r.err and any('Tried all 16 groups: 6 answers.' in t for t in last(r)), (r.err, last(r)[-4:]))
 layout(L); C.end()

@@ -76,6 +76,7 @@ def hook(L, C, name, path, extra=None, less=0.0):
         m = re.fullmatch(r'ASC\((\w+)\)', t)
         if m: l = [ord(c) - less for c in L.p.G[m[1].upper()]]; return l if len(l) != 1 else [l]
         if t == 'TICKS': L.p.ticks += st.step; return L.p.ticks
+        if t == 'RANDOM': return random.random()
         m = re.fullmatch(r'(\w+)\((.*)\)', t, re.S)
         if m and ('f_' + m[1].upper()) in L.p.ns:
             a = list(eval('(' + m[2].replace('{', '[').replace('}', ']') + ',)', {'__builtins__': {}})); st.calls.append((m[1], a)); return L.f(m[1], *a)

@@ -24,4 +24,9 @@ for i, nm, k in ((1, 'Twin Primes up to N', 1), (2, 'Count vs Prediction', 1), (
 asks(L, 'Number Grid', GO + [P(4), S(1)], 1, 100000, ['whole number from 1 to 100,000'], END)
 H = lambda i: L.run(GO + [P(i), S(5), K(4)] + END)
 C.ok('the reasons are in the help: the limit of N, the gap from 2 to 3, the divisor of the SD, what the prediction is', has(H(1), '100,000: a list has no room for many more primes.') and has(H(2), 'It is not proven.') and has(H(3), 'The gap 2 to 3 is left out: all the others are even.', '(divisor: gaps - 1)'))
+print('Round 127: the small faults of the Virtual Calculator check')
+for g in (10001, 99901):
+    r = L.run(GO + [P(4), S(1), F(g)] + END, tmax=60); V = r.screens[pages(r)[-1]][1]; N_ = [(i, z) for i, z in enumerate(V) if z[0] == 'T' and re.fullmatch(r'\d{5}', z[1])]
+    q = [z[1] for i, z in N_ if any(b[0] == 'R' and b[1] < z[2] + tw(z[1], z[4]) - 1 and b[3] > z[2] and b[2] < z[3] + 9 and b[4] > z[3] + 2 for b in V[i + 1:])]; bg = lambda z: [b[6] for b in V if b[0] == 'R' and b[1] <= z[2] <= b[3] and b[2] <= z[3] <= b[4]][-1]
+    C.ok('Number Grid from %d: no number loses its last digit to the next box, and the columns are shaded in turn' % g, len(N_) >= 99 and not q and all(bg(a[1]) != bg(b[1]) for a, b in zip(N_, N_[1:]) if a[1][3] == b[1][3]), (len(N_), q[:4]))
 layout(L); C.end()

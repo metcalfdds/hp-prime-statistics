@@ -1,6 +1,6 @@
 """test_BayesLab.py -- the four-point standard (verify/standard/README.md) for BayesLab.  Reference: the incomplete beta function by its continued fraction, quantiles by bisection, P(p1 < p2) by Simpson's rule, and the normal curve from math.erfc, all written here."""
 from kit_number import *
-L = Lab('programs/BayesLab_beta_ver03.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
+L = Lab('programs/BayesLab_beta_ver04.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
 def cnt(f, *a): DR[0] += 1; return f(*a)
 L.wrap('byDraw', cnt)
 def run(ev, **k): DR[0] = 0; return L.run([K(1)] + ev + [E_], tmax=k.pop('tmax', 40), **k)
@@ -111,6 +111,10 @@ L.p.withstale = True; r = run([D(2), F(3, 9)]); C.ok('a key still down after a f
 for m, n in ((1, 2), (2, 5), (3, 6)):
     r = run(MENU(m) + MENU(7) + [E_]); C.ok('Help on this screen opens page %d' % n, not bad(r) and has(r, 'BayesLab help %d/10' % n), bad(r))
     r = run(MENU(m) + MENU(5) + [K(30), E_]); C.ok('Enter on Every number opens page %d' % (6 + m), not bad(r) and has(r, 'BayesLab help %d/10' % (6 + m)), bad(r))
-r = run(MENU(8) + [K(1)] * 10); C.ok('ten help pages: words, limits, sources, version', not bad(r) and has(r, 'BayesLab help 10/10', 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver03'), bad(r))
+r = run(MENU(8) + [K(1)] * 10); C.ok('ten help pages: words, limits, sources, version', not bad(r) and has(r, 'BayesLab help 10/10', 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver04'), bad(r))
 for i in range(1, 6): r = run(MENU(6) + [P(i), K(33), K(8)]); C.ok('example %d opens' % i, not bad(r), bad(r))
+print('Round 127: the small faults of the Virtual Calculator check')
+V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
+r = run([K(2)] * 3 + [K(12)]); q = [[t for t in txt(r, i) if t.startswith('+1 ') or '(shaded)' in t] for i in pages(r)]; q = [x for x in q if len(x) == 2]
+C.ok('after each case: the case, and where p lies', not bad(r) and [x[0].split(':')[0] for x in q] == ['+1 success'] * 3 + ['+1 failure'] and all(x[0].endswith(': with 95% probability') and re.fullmatch(r'p is \S+ to \S+ \(shaded\)\.', x[1]) for x in q) and has(r, 'Data: 3 successes in 4 trials'), (bad(r), q))
 layout(L); C.end()

@@ -1,4 +1,4 @@
-"""test_StudRange.py: StudRange beta ver05 against points 1 to 3 of verify/standard/README.md.
+"""test_StudRange.py: StudRange beta ver06 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: the studentized range by Gauss-Legendre integration (160 x 240 nodes), written for this test and checked below with R:
 ptukey(3.5, 3, 12) = 0.9300045, qtukey(.995, 2, 100) = 4.059714, qtukey(.95, 20, 60) = 5.241200, qtukey(.99, 40, 30) = 7.022766.
 The runner has no MicroPython, so every number on the pages here is the PPL engine's; round 126 added a section that runs the program's

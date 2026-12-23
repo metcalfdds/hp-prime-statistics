@@ -82,8 +82,8 @@ for s, ns in ((1, (100, 101, 999, 1000, 1839, 1840, 5000, 10000)), (2, (100, 100
         C.ok('%s, %s digits: runs test' % (nm, fx(n, 0)), not r.err and has(r, 'Runs %s  expected %s  z %s  %s' % (fx(R, 0), fx(m, 1), fx(z, 3), ptx(p)), 'High digits %s   low digits %s' % (fx(a, 0), fx(b, 0)), 'SD = ' + fx(sd, 3), 'Two-sided ' + ptx(p), 'It ends at %s.' % fx(w, 0), 'p < 0.05: reject H0. Too ' + ('few' if z < 0 else 'many') + ' runs.' if p < .05 else 'do not reject H0'), (r.err, R, m, z, p, last(r) if r.screens else ''))
         # random walk
         q = sum(complex(math.cos(v * math.pi / 5), math.sin(v * math.pi / 5)) for v in d); D0 = abs(q); lo, hi = math.sqrt(-n * math.log(.975)), math.sqrt(-n * math.log(.025)); r = L.run(GO + load(s, n) + [P(7), S(5), K(4)] + END, tmax=60)
-        say = 'This one is oddly close.' if D0 < lo else 'This one is oddly far.' if D0 > hi else 'This one is typical.'
-        C.ok('%s, %s digits: the walk ends %.1f away (%s)' % (nm, fx(n, 0), D0, say[12:-1]), not r.err and not r.left and has(r, 'It ends %s steps' % fx(D0, 1), 'end %s to %s away.  %s' % (fx(lo, 1), fx(hi, 1), say)), r.err or page(r, 'It ends'))
+        say = 'Here: oddly close.' if D0 < lo else 'Here: oddly far.' if D0 > hi else 'Here: typical.'
+        C.ok('%s, %s digits: the walk ends %.1f away (%s)' % (nm, fx(n, 0), D0, say[6:-1]), not r.err and not r.left and has(r, 'It ends %s steps' % fx(D0, 1), 'end %s to %s away.  %s' % (fx(lo, 1), fx(hi, 1), say)), r.err or page(r, 'It ends'))
 rng = __import__('numpy').random.default_rng(3); q = [abs(__import__('numpy').exp(2j * math.pi / 10 * rng.integers(0, 10, (4000, n))).sum(1)) / n ** .5 for n in (100, 1000)]
 C.ok('4,000 random walks of 100 and 1,000 steps: 93.5% to 96.5% end between the two limits', all(.935 < ((x > .0253178 ** .5) & (x < 3.688879 ** .5)).mean() < .965 for x in q), [((x > .159) & (x < 1.9206)).mean() for x in q])
 # Compare All Six
@@ -125,4 +125,6 @@ L.fresh(); C.ok('a p that rounds to 0.0500 gets six decimals', L.f('PDPTxt', .04
 r = L.run(GO + load(1, 500) + [P(5), S(2)] + END); C.ok('About: runs test of the first 500 digits of pi, p = 0.018', '%.3f' % runs(PI[:500])[6] == '0.018' and has(r, ptx(runs(PI[:500])[6])))
 r = L.run(GO + [P(10)] + [S(2)] * 7 + [S(1), K(4), P(11)]); C.ok('About: six pages; 4.74, 0.86, 116, place 762', not r.err and has(r, '4.74, p = 0.86. Count of 1s: 116.', 'at decimal place 762.') and S4.find('999999') == 761 and PI[:1000].count(1) == 116)
 r = L.run(GO + sum([[P(k)] + ([F(7)] if k == 6 else []) + ([S(3), S(4), K(4)] if k in (2, 3, 4, 6) else []) + [S(5), K(4), K(4)] for k in (2, 3, 4, 5, 6, 7, 8)], []) + [P(9), P(1), F(7, 4), S(5), K(4), K(4), P(11)]); C.ok('Help on every screen; the reasons for 1,840, 450 and 5,000 digits', not r.err and not r.left and has(r, 'Use at least 1,840 digits', 'Use about 450 digits or more', 'At most 5,000 digits: no more are stored', 'Not rejecting H0 does not prove'), r.err or r.left)
+print('Round 127: the small faults of the Virtual Calculator check')
+r = L.run(GO + load(6, 100) + [P(7), S(5), K(4)] + END, tmax=60); R = [z for i in pages(r) for z in r.screens[i][1] if z[0] == 'R']; g, e = ([z for z in R if z[-1] == c] for c in (0x00AA00, 0xDC0000)); C.ok('a walk that ends where it began: the green square is seen round the red one', g and e and g[-1][1] < e[-1][1] and g[-1][3] > e[-1][3], (r.err, [z for z in R if abs(z[1] - z[3]) < 15][:4]))
 layout(L); C.end()
