@@ -2,7 +2,7 @@
 import re
 from sess5 import *
 from itertools import permutations
-V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver07.txt')
+V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver08.txt')
 class S(S):
     "the keys that the ranking reads for Esc do not take the events of the session; late = an Enter left over when a message closes"
     late = False; hold = False
@@ -56,12 +56,12 @@ print('5. a key that does nothing on the Rossi strip')
 ev = W + pre('Rossi') + [SK(2), K(20), K(20), XY(2, 2), RT, XY(200, 140), SK(6), SK(3), SK(3)] + Q; o, n = go(V, ev), go(N, ev); c = lambda p: [round(z[2] * G1, 2) for z in p.pages if z[0] and z[0][0] in ('key', 'tap')]
 O('seconds: strip, dead key, dead key, dead tap, Right, tap on a dot', c(o)[2:8]); T('only the strip, Right and the tap on a dot draw', all(z < .3 for z in c(n)[3:6]) and c(n)[2] > 1 and c(n)[6] > 1, c(n)[2:8]); T('"Working ..." before each drawing of the strip', n.wk == 4 and o.wk == 0, n.wk)
 # the standard's step gave the axis numbers more room and wrote "range 1 to 15" for "range 1-15": these two are set aside
-same = lambda i: (i[0], re.sub(r'(range -?[\d.]+)-(-?\d)', r'\1 to \2', str(i[1]))) + tuple(i[2:-2] if i[5] == 5921370 else i[3:-2] if i[3] == 38 and i[5] == 16711680 else i[2:-1])      # beta ver07: the red label may stand on the other side of its line
+same = lambda i: (i[0], re.sub(r'((?:help|Page) \d+)/1[01]:', r'\1:', re.sub(r'(range -?[\d.]+)-(-?\d)', r'\1 to \2', str(i[1])))) + tuple(i[2:-2] if i[5] == 5921370 else i[3:-2] if i[3] == 38 and i[5] == 16711680 else i[2:-1])      # beta ver07: the red label may stand on the other side of its line
 # the line above the strip is drawn last now, on white, and the numbers over the tallest stack stand 2 pixels lower (22 Dec 2026): left out here
 low = lambda i: i[:3] + (44,) + i[4:] if i[0] == 'T' and i[3] in (42, 43) else i
 # beta ver06: the red label has a white ground, and its line is drawn once more over it
 gr = lambda s: [i for k, i in enumerate(s) if not (i[0] == 'R' and i[2] == 37 and i[-1] == i[-2] == 0xFFFFFF) and not (i[0] == 'L' and i in s[:k])]
-sc = lambda p: [[same(low(i)) if i[0] == 'T' else i for i in gr(s) if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1]) and i[:5] != ('R', 6, 33, 305, 43) and not (i[0] == 'R' and i[1] == 6 and i[3] == 313 and i[2] in (119, 120)) and i[1] != 'purposes.' and 'Friedman: the values' not in str(i[1]) and 'Friedman: ranks within' not in str(i[1])] for s in p.scr[2:]]
+sc = lambda p: [[same(low(i)) if i[0] == 'T' else i for i in gr(s) if 'midrank' not in str(i[1]) and 'beta ver' not in str(i[1]) and i[:5] != ('R', 6, 33, 305, 43) and not (i[0] == 'R' and i[1] == 6 and i[3] == 313 and i[2] in (119, 120)) and i[1] != 'purposes.' and 'Friedman: the values' not in str(i[1]) and 'Friedman: ranks within' not in str(i[1])] for s in p.scr[2:] if not any('RankLab - rank tests' in str(i[1]) for i in s)]      # beta ver08: the opening page has one line more
 T('every page is the old one', sc(o) == sc(n))
 bad = []
 for sd in range(1, 25):

@@ -12,9 +12,23 @@
 //   legal purposes.
 // Written with AI assistance. The concept, direction, decisions and all
 // hardware testing are Roger D. Metcalf's; the code, drafting and
-// source-checking were done with Claude Opus 5.5 (Anthropic), October 2026.
+// source-checking were done with Anthropic's Claude, October to
+// December 2026 (beta ver09: Claude Opus 5.6).
+//
+// HP'S PUBLISHED EXAMPLE (Fit menu, HP's six failure times).  The six
+//   numbers and HP's answers are from Hewlett-Packard's books of its
+//   programs: HP 9100A/B Stat-Pac, Vol. I, 09100-70800, 1969, program
+//   IX-1, page 2; HP-55 Statistics Programs, 00055-90004, 1974, page
+//   63; HP-65 Stat Pac 2, 1975, page 31.  No HP program is in this
+//   file: bu_HPWb is written from the formula for the median ranks.
 
-// BurrLab - beta ver05  (22 Dec 2026) -- faults found by reading.
+// BURRLAB - beta ver09
+// beta ver09 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLE.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   The Fit menu has a new item, HP's six failure times: the data that HP printed for its Weibull programs from 1969
+//   (HP 9100) to 1975 (HP-65).  After the fit a page names the books and shows HP's shape and scale, the same two
+//   numbers worked out again in HP's way (a straight line through the median ranks), and BurrLab's Weibull by maximum
+//   likelihood.  Help page 1 names it.  No formula and no other page changed.
 // beta ver08 (22 Dec 2026): Round 127, a small thing of the Virtual Calculator check: the red line of "How rare is this?" no
 //   longer runs through its own label: near the right edge the label stands on the line's other side.
 // beta ver07 (22 Dec 2026): Round 126: HELP PAGES 4 AND 5: their last words lay half under the line at the bottom
@@ -453,7 +467,7 @@ LOCAL buC, buK, buS, buX0, buSel, buView;
 // ---- the data: sorted values, their logs, name and source lines ----
 LOCAL buD, buN, buLX, buName, buSrc, buSrc2;
 LOCAL buUnit, buHave, buGrp, buGEd, buGCnt, buNote;
-LOCAL buShort;
+LOCAL buShort, buNMax, buHPW;
 // ---- the Burr fit: parameters, log-likelihood, AIC, BIC, SEs, flags ----
 LOCAL buFC, buFK, buFS, buFLL, buFAIC, buFBIC;
 LOCAL buSE1, buSE2, buSE3, buFlag, buFitOK, buSEOK;
@@ -484,7 +498,7 @@ LOCAL buBoxLo, buBoxHi, buXmin;
 // ---- beta 1f: 1 once a Python call has failed this session (no sentinel,
 //      or a refused curve): no further PYTHON() calls until the engine
 //      setting is chosen again
-LOCAL buPyBad;
+LOCAL buPyBad, buSKY;
 // ---- beta 1i: the hourglass (lit, last toggle, the colour behind it), the
 //      page now on the screen (1 Explore, 2 Family, 3 Rare, 0 other), the
 //      curve's point columns ----
@@ -547,7 +561,7 @@ BEGIN
   // beta 1p: deeper tints; #FFF0DC, #E8F6EB and #FFEBEB were white on the G1's screen
   buLORN := #FFDFB4h; buLGRN := #C8EBD2h; buLRED := #FFC8C8h;
   buSHD := #EBF2FFh; buBLK := #000000h; buWHT := #FFFFFFh;
-  buYEL := #FFE000h; buPUR := #7030A0h; buTEAL := #008B8Bh;
+  buYEL := #FFE000h; buPUR := #7030A0h; buTEAL := #008B8Bh; buSKY := #ACB4DCh;
   buGEQ := CHAR(8805); buLEQ := CHAR(8804); buTIMES := CHAR(215);
   buARR := CHAR(8594); buINF := CHAR(8734); buMU := CHAR(956);
   buSIG := CHAR(963); buSQ := CHAR(178); buXB := CHAR(57344);
@@ -557,7 +571,7 @@ BEGIN
   // the status rows 168, 180, 192 and the footer 204, each 12 px with
   // the glyphs' 10 px of ink, so nothing shares a row
   buPL := 36; buPR := 304; buPT := 36; buPB := 153;
-  buNC := buPR - buPL;
+  buNC := buPR - buPL; buNMax := 11318492;
   // the explorer starts at a textbook Burr: C = 2, K = 1.5, S = 10
   buC := 2; buK := 1.5; buS := 10; buX0 := 15; buSel := 1; buView := 0;
   buD := {}; buN := 0; buLX := {}; buName := "no data loaded"; buSrc := "";
@@ -2615,6 +2629,73 @@ END;
 
 // The student's own data from D1 of the Statistics 1Var app.  The first
 // read is inside IFERR: D1 does not exist until the app has been opened.
+// beta ver09: HP's own example for the Weibull distribution
+bu_LoadHP()
+BEGIN
+  bu_SetData({34, 60, 75, 95, 119, 158}, "HP: hours to failure, 6 values", "HP's 6 failure times",
+             "Hewlett-Packard: HP 9100A/B Stat-Pac, Vol. I (1969), program IX-1, page 2.",
+             "Also in HP-55 Statistics Programs (1974), page 63, and HP-65 Stat Pac 2 (1975), page 31.",
+             "hours");
+  buNote := "HP's example for the Weibull distribution. Six values are very few: every fit to them is rough.";
+END;
+
+// beta ver09: the Weibull shape and scale in HP's way: the i-th of n
+// sorted values has the median rank p = (i - 0.3)/(n + 0.4), and a
+// least-squares line goes through the points (LN x, LN(-LN(1 - p))).
+// The slope is the shape, and the line is 0 at LN of the scale.
+bu_HPWb()
+BEGIN
+  LOCAL hwI, hwY, hwA, hwB, hwC, hwD;
+  hwA := 0; hwB := 0; hwC := 0; hwD := 0;
+  FOR hwI FROM 1 TO buN DO
+    hwY := LN(-LN(1 - (hwI - 0.3) / (buN + 0.4)));
+    hwA := hwA + buLX(hwI) / buN; hwB := hwB + hwY / buN;
+    hwC := hwC + buLX(hwI) * hwY; hwD := hwD + buLX(hwI)^2;
+  END;
+  hwC := (hwC - buN * hwA * hwB) / (hwD - buN * hwA^2);
+  RETURN {hwC, EXP(hwA - hwB / hwC)};
+END;
+
+// beta ver09: the page of HP's example: the book, HP's answer, the
+// same answer worked out here, and what there is to see.
+bu_HPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "six failure times";
+    hpB := {"HP 9100A/B Stat-Pac, Vol. I (1969), part no. 09100-70800,",
+      "program IX-1, page 2: 34, 60, 75, 95, 119 and 158 hours",
+      "to failure.  Also for the HP-55 and the HP-65."};
+    hpA := {"Weibull with shape 1.953 and scale 104.091 hours"};
+    hpR := {"in HP's way: shape " + bu_Fx(buHPW(1), 3) + ", scale " + bu_Fx(buHPW(2), 3),
+      "by maximum likelihood: shape " + bu_Fx(buRv1(3), 3) + ", scale " + bu_Fx(buRv2(3), 2)};
+    hpN := {"HP's program puts a straight line through the points on",
+      "Weibull paper.  Maximum likelihood takes the shape and the",
+      "scale that make these six values most probable.  Both are",
+      "usual, and with six values they differ this much."};
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, buORNG, buLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, buBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, buBLK, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, buGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, buMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("BurrLab works out:", G1, 12, hpY, 1, buGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, buBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, buGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, buGRAY, 298);
+  TEXTOUT_P("any key or tap = the results", G1, 12, 220, 1, buFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  bu_WaitAny();
+END;
+
 bu_LoadMine()
 BEGIN
   LOCAL myA, myN, myI, myOK;
@@ -4316,15 +4397,15 @@ BEGIN
   // beta 1l: items of at most 30 characters (longer ones ran out of the box)
   CHOOSE(fmC, "Fit the Burr XII to", {"BJS homicide: months served", "Rossi: weeks to re-arrest",
          "Danish fire: 300 losses", "Danish fire: 2,156 in bins",
-         "My data: D1 (Statistics 1Var)", "Results of the last fit", "Engine (now: " + fmEn(buEng) + ")", "Back"});
+         "My data: D1 (Statistics 1Var)", "HP's six failure times", "Results of the last fit", "Engine (now: " + fmEn(buEng) + ")", "Back"});
   REPEAT fmK := GETKEY; UNTIL fmK == -1;
   bu_Drain();
-  IF fmC == 0 OR fmC == 8 THEN RETURN 0; END;
-  IF fmC == 6 THEN
+  IF fmC == 0 OR fmC == 9 THEN RETURN 0; END;
+  IF fmC == 7 THEN
     IF buFitOK == 1 THEN bu_Results(); ELSE MSGBOX("No fit yet: choose a data set first."); END;
     RETURN 1;
   END;
-  IF fmC == 7 THEN
+  IF fmC == 8 THEN
     // the engine setting, kept for the session (beta 1b)
     fmE := 0;
     CHOOSE(fmE, "Fit engine", {"Auto: Python, else PPL", "PPL only", "Python only (errors show)", "Both: time and compare"});
@@ -4339,10 +4420,12 @@ BEGIN
   IF fmC == 3 THEN bu_LoadDan300(); END;
   IF fmC == 4 THEN bu_LoadDanBin(); END;
   IF fmC == 5 THEN fmOK := bu_LoadMine(); END;
+  IF fmC == 6 THEN bu_LoadHP(); END;
   IF fmOK == 0 THEN RETURN 0; END;
   fmK := bu_DataPage();
   IF fmK == 4 THEN RETURN 0; END;
   IF bu_Fit() == 1 THEN
+    IF fmC == 6 THEN buHPW := bu_HPWb(); bu_HPPg(1); END;     // beta ver09
     bu_Results();
   ELSE
     // beta ver04: an engine that failed has said so itself
@@ -4800,6 +4883,7 @@ BEGIN
       hpY := bu_Para("The Burr XII is a flexible model for a long right tail: sentences served, waits to re-arrest, insurance losses, incomes. Two shapes C and K and a scale S. Its tail is a power law: P(X > x) falls like x^(-K C).", 24, buBLK);
       hpY := bu_Para("The mean exists only if K" + buTIMES + "C > 1, the variance only if K" + buTIMES + "C > 2: with a heavy enough tail the sample mean never settles down to one value (menu 4).", hpY + 2, buRED);
       hpY := bu_Para("Menu 4 draws up to 2,000 values (more would be slow) from the shape set in Explore or by the last fit. A seed of 1 to 9,999 repeats a run.", hpY + 2, buGRAY);
+      hpY := bu_Para("HP's six failure times (Fit menu): an example by Hewlett-Packard, 1969.", hpY + 2, buGRN);
     END;
     IF hpPg == 2 THEN
       hpY := bu_Para("Explore: soft keys choose C, K, S or x" + CHAR(8320) + "; arrows step it; drag sideways in the plot to slide it; tap to put x" + CHAR(8320) + " there; it stops at the right edge. The plot holds still while your finger is on the screen and is fitted again when you lift it. A yellow hourglass at the top right: still computing.", 24, buGRAY);
@@ -4844,7 +4928,7 @@ END;
 bu_Opening()
 BEGIN
   LOCAL opY;
-  bu_Frame("BurrLab beta ver08: the long right tail");
+  bu_Frame("BurrLab beta ver09: the long right tail");
   opY := bu_Para("A teaching lab for Statistics for Criminal Justice: what a heavy tail is, the Burr XII fitted to real criminal-justice data (BJS months served, Rossi weeks to re-arrest) and to the textbook Danish fire losses, and how it compares with the usual rivals.", 26, buBLK);
   opY := bu_Para("Touch: drag, tap, soft keys. Keys: arrows, +/-, 0, Enter = menu, Esc = back.", opY + 2, buGRAY);
   opY := bu_Para("DISCLAIMER: a teaching and demonstration aid. Not validated for forensic, clinical or legal use; do not rely on its results for legal purposes.", opY + 4, buRED);

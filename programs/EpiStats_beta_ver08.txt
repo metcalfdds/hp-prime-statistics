@@ -1,10 +1,12 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// EPISTATS - beta ver07
+// EPISTATS - beta ver08
 // ============================================================
-// Author: Roger Metcalf, 2026.  Written with AI assistance
-//   (Anthropic Claude); concept, direction and all hardware
-//   testing by the author.
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+//   hardware testing are Roger D. Metcalf's; the code, drafting and
+//   source-checking were done with Anthropic's Claude, October to
+//   December 2026 (beta ver08: Claude Opus 5.6).
 //
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -13,6 +15,21 @@
 // DISCLAIMER: a teaching and demonstration aid. Not validated for
 //   forensic, clinical or legal use; do not rely on its results for
 //   legal purposes.
+//
+// HP'S PUBLISHED EXAMPLES (soft key HP ex. in the entry grid).  The
+//   numbers are Hewlett-Packard's own, from the books of its
+//   programs; the page of each names its book, HP's answer and
+//   EpiStats's.  No HP program is in this file.
+//   2×2 module:
+//   1 HP-67/HP-97 Stat Pac I, 00097-90021, 1976, pages 17-04, 17-05
+//   2 HP-55 Statistics Programs, 00055-90004, 1974, page 105
+//   3 HP 9100A/B Stat-Pac, Vol. I, 09100-70800, 1969, program III-6,
+//     page 18
+//   4 HP-65 Stat Pac 2, 1975, program 24, pages 92 to 94; Users'
+//     Library Solutions: Test Statistics, for the HP-67/HP-97, 1977,
+//     and for the HP-41, 00041-90082, 1982
+//   Diagnostic module:
+//   5 HP-55 Statistics Programs, pages 10 and 11 (Bayes' formula)
 //
 // Firmware: this version has NOT yet been run on hardware or on the
 //   emulator: v1.7d has run only in the PC harness (ppl_run_v3e);
@@ -28,6 +45,13 @@
 //   there, so the fallback fixed in v1.7b has run only in the PC
 //   harness (ppl_run_v3d).
 //
+// beta ver08 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLES.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   The fourth soft key of the entry grid was blank; in the 2×2 and the diagnostic modules it is "HP ex." now.  The 2×2
+//   module has four of HP's tables: a television poll, Yates' correction, two groups from the HP 9100 of 1969, and
+//   Fisher's exact test.  The diagnostic module has HP's example of Bayes' formula.  Each opens on a page with the book
+//   and its page, the answer that HP printed and the one that EpiStats works out; then its counts stand in the grid.
+//   No formula and no other screen changed, but for a line on help pages 1 and 9.
 // beta ver07 (22 Dec 2026): Round 126: Three pictures, two found on the Virtual Calculator.  No number changed.
 //   - FOREST PLOT: the name of the axis and "M-H OR = ..." lay on each other; they stand 12 pixels apart now.
 //   - FISHER'S TEST: the box with the picked table covered the student's own red bar; it goes to the side where it
@@ -658,7 +682,7 @@ LOCAL esCel, esSel, esMod, esM1, esM2, esM3;
 //  esM1..esM3  each module's last table, kept while the program runs
 // ---- the grid geometry, shared by the drawing and the touch code ----
 LOCAL esGLX, esGX0, esGCW, esGY0, esGRH, esGHY;
-LOCAL esGHH, esGTH, esGTW;
+LOCAL esGHH, esGTH, esGTW, esGCap;
 //  label column from esGLX; two data columns from esGX0, esGCW wide;
 //  two data rows from esGY0, esGRH tall; column headers at esGHY,
 //  esGHH tall; the totals row esGTH tall, the totals column esGTW wide
@@ -683,7 +707,7 @@ LOCAL esPv, esPPY, esNPY;
 // ---- house colours (Lessons Learned section 13) ----
 LOCAL esBLUE, esMAG, esRED, esGRN, esORNG, esGRAY;
 LOCAL esFOOT, esGRID, esLBLU, esLRED, esLGRN, esLORN;
-LOCAL esLGRY, esMBLU, esMRED;
+LOCAL esLGRY, esMBLU, esMRED, esMIST;
 // ---- v1.6: the stratified grids, the three readings, the Fisher bars ----
 LOCAL esStr, esMS, esSC, esDrp, esFMsg, esRd;
 LOCAL esDir, esQP, esQK, esQLo, esQN, esQSel;
@@ -770,11 +794,12 @@ BEGIN
     esFOOT := #1E90FFh; esGRID := #E1E4EBh; esLBLU := #EBF2FFh;
     esLRED := #FFEBEBh; esLGRN := #E8F6EBh; esLORN := #FFF0DCh;
     esLGRY := #F0F0F0h; esMBLU := #9EC9F0h; esMRED := #F5A0A0h;
+    esMIST := #3A351Ah;
     // grid: labels 4..74, data columns 76..148..220 (72 px), totals
     // column 220..296; headers 32..52, data rows 54..98..142 (44 px),
     // totals row 142..172.  The soft keys own y 218-239.
     esGLX := 4; esGX0 := 76; esGCW := 72; esGY0 := 54; esGRH := 44;
-    esGHY := 32; esGHH := 20; esGTH := 30; esGTW := 76;
+    esGHY := 32; esGHH := 20; esGTH := 30; esGTW := 76; esGCap := 3814682;
     esUD := -1E99;                     // beta ver04
     // an empty table for each of modules 1-3
     esM1 := {0, 0, 0, 0}; esM2 := {0, 0, 0, 0}; esM3 := {0, 0, 0, 0};
@@ -827,7 +852,7 @@ BEGIN
         choice := 0;   // v1.2: CHOOSE leaves its index unchanged on cancel
         // v1.4: no numbers in the item strings -- the Prime numbers
         // its CHOOSE items itself (1-9, then A, B, C).
-        CHOOSE(choice, "EpiStats beta ver07 ═════",
+        CHOOSE(choice, "EpiStats beta ver08 ═════",
             "2×2 Table Analysis",
             "Risk Analysis (RR, OR, NNT)",
             "Sensitivity & Specificity",
@@ -2176,6 +2201,151 @@ BEGIN
     BLIT_P(G0, 0, 0, G1);
 END;
 
+// beta ver08: Pearson's chi-square (hcY = 0) or Yates' (hcY = 1) of
+// the four counts in the grid, for the page of an HP example; module
+// 1 works them out again when the student presses Run.
+es_HPChi(hcY)
+BEGIN
+    LOCAL hcA, hcB, hcC, hcD, hcN;
+    hcA := esCel(1); hcB := esCel(2); hcC := esCel(3); hcD := esCel(4);
+    hcN := hcA + hcB + hcC + hcD;
+    RETURN hcN * MAX(0, ABS(hcA*hcD - hcB*hcC) - hcY * hcN/2)^2 / ((hcA+hcB)*(hcC+hcD)*(hcA+hcC)*(hcB+hcD));
+END;
+
+// beta ver08: "3.326, p = 0.0682": the statistic with hvD decimals
+// and its p with 1 df.
+es_HPCP(hvY, hvD)
+BEGIN
+    LOCAL hvX;
+    hvX := es_HPChi(hvY);
+    RETURN STRING(ROUND(hvX, hvD), 2, hvD) + ", " + es_PTxt(2 * NORMALD_CDF(0, 1, -(hvX^0.5)), 4);
+END;
+
+// beta ver08: Fisher's test, one side, as HP added it: this table and
+// every table with fewer in cell d (the smallest count), down to 0.
+es_HPS()
+BEGIN
+    LOCAL hsI, hsS;
+    hsS := 0;
+    FOR hsI FROM 0 TO esCel(4) DO
+        hsS := hsS + es_FisherPt(esCel(1) - hsI, esCel(2) + hsI, esCel(3) + hsI, esCel(4) - hsI);
+    END;
+    RETURN hsS;
+END;
+
+// beta ver08: the page of HP's example hpI: the book, HP's answer,
+// what EpiStats has just worked out, and what there is to see.
+es_HPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "a television poll";
+    hpB := {"HP-67/HP-97 Stat Pac I (1976), part no. 00097-90021,",
+      "pages 17-04 and 17-05: 80 of 250 men and 120 of 250",
+      "women want a television set."};
+    hpA := {CHAR(967) + CHAR(178) + " = 13.33, more than 6.63 (99%, 1 df)"};
+    hpR := {"Pearson " + CHAR(967) + CHAR(178) + " = " + es_HPCP(0, 3),
+      "Yates " + CHAR(967) + CHAR(178) + " = " + es_HPCP(1, 3)};
+    hpN := {"HP: the wish for a set is not independent of sex.  " + CHAR(967) + CHAR(178),
+      "says only that men and women differ.  Page 1 of the results",
+      "says by how much: the risk ratio, the odds ratio and the",
+      "risk difference.  The rows are men and women."};
+  END;
+  IF hpI == 2 THEN
+    hpT := "Yates' correction";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "page 105, 2 × 2 Contingency Table with Yates Correction:",
+      "A 9 and 21, B 17 and 13."};
+    hpA := {CHAR(967) + CHAR(178) + " = 3.33"};
+    hpR := {"Yates " + CHAR(967) + CHAR(178) + " = " + es_HPCP(1, 3),
+      "Pearson " + CHAR(967) + CHAR(178) + " = " + es_HPCP(0, 3),
+      "Fisher's exact test: " + es_PTxt(es_FisherExact(esCel(1), esCel(2), esCel(3), esCel(4)), 4)};
+    hpN := {"Here Yates' correction moves p from one side of 0.05 to the",
+      "other.  With 60 people in all, that is a reason to call the",
+      "result borderline, not to choose the test you like best."};
+  END;
+  IF hpI == 3 THEN
+    hpT := "two groups, HP 9100";
+    hpB := {"HP 9100A/B Stat-Pac, Vol. I (1969), part no. 09100-70800,",
+      "program III-6, page 18: group A 75 and 25, group B",
+      "65 and 35."};
+    hpA := {CHAR(967) + CHAR(178) + " = 2.381"};
+    hpR := {"Pearson " + CHAR(967) + CHAR(178) + " = " + es_HPCP(0, 3),
+      "Yates " + CHAR(967) + CHAR(178) + " = " + es_HPCP(1, 3)};
+    hpN := {"The HP 9100 of 1968 was HP's first desktop calculator.",
+      "It printed " + CHAR(967) + CHAR(178) + " and left p to a table; EpiStats gives p, and",
+      "the 95% intervals say how large or small the difference",
+      "between the groups can be."};
+  END;
+  IF hpI == 4 THEN
+    hpT := "Fisher's exact test";
+    hpB := {"HP-65 Stat Pac 2 (1975), program 24, pages 92 to 94;",
+      "also in HP's books for the HP-67/HP-97 and HP-41:",
+      "7 and 10, 8 and 5."};
+    hpA := {"p₀ = 0.16, p₁ = 0.06, p₂ = 0.01, and their sum S = 0.23"};
+    hpR := {"this table: P = " + es_FmtNum(es_FisherPt(esCel(1), esCel(2), esCel(3), esCel(4)), 4) + "; one side: S = " + es_FmtNum(es_HPS(), 4),
+      "two-sided: " + es_PTxt(es_FisherExact(esCel(1), esCel(2), esCel(3), esCel(4)), 4)};
+    hpN := {"HP's S adds the tables on one side only.  EpiStats adds the",
+      "tables on both sides that are no more probable than this",
+      "one: page 4 of the results draws each of them as a bar.",
+      "HP wanted the smallest count first; here any order will do."};
+  END;
+  IF hpI == 5 THEN
+    hpT := "Bayes' formula";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "page 11: P(E₁) = 0.95, P(A/E₁) = 0.005, P(E₂) = 0.05 and",
+      "P(A/E₂) = 0.995."};
+    hpA := {"P(E₁/A) = .09"};
+    hpR := {"1 - PPV = 95/1,090 = " + es_FmtNum(esCel(2) / (esCel(1) + esCel(2)), 4) + "; PPV = " + es_FmtNum(esCel(1) / (esCel(1) + esCel(2)), 4)};
+    hpN := {"Read E₂ as a disease, E₁ as no disease and A as a positive",
+      "test.  Of 20,000 people 1,000 have it.  The test is wrong",
+      "for 5 people in 1,000, sick or well, but 9 positive tests in",
+      "100 are wrong, because so few people have the disease."};
+    hpW := "The four probabilities are Hewlett-Packard's.";
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, esORNG, esLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, esBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, #000000h, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, esGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, esMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("EpiStats works out:", G1, 12, hpY, 1, esGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, esBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, esGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, esGRAY, 298);
+  TEXTOUT_P("any key or tap = the table", G1, 12, 220, 1, esFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  es_WaitAny();
+END;
+
+// beta ver08: HP's published examples for the module whose grid is
+// open.  Puts the four counts into the grid after a page with their
+// source.  Returns 1 if a table was put there, 0 on Cancel.
+es_HPEx()
+BEGIN
+    LOCAL hxI, hxT;
+    hxI := 0;
+    IF esMod == 3 THEN
+        hxT := {{995, 95, 5, 18905}};
+        CHOOSE(hxI, "HP's published examples", {"Bayes' formula (1974)"});
+    ELSE
+        hxT := {{80, 170, 120, 130}, {9, 21, 17, 13}, {75, 25, 65, 35}, {7, 10, 8, 5}};
+        CHOOSE(hxI, "HP's published examples", {"Television poll (1976)", "Yates' correction (1974)", "Two groups, HP 9100 (1969)", "Fisher's exact test (1975)"});
+    END;
+    IF hxI < 1 OR hxI > SIZE(hxT) THEN RETURN 0; END;
+    esCel := hxT(hxI);
+    esSel := 1;
+    es_HPPg(IFTE(esMod == 3, 5, hxI));
+    RETURN 1;
+END;
+
 // The touch grid (port of ChiTable's csEntry).  Tap a cell, or move
 // the red frame with the arrows and press Enter, to type that one
 // cell's count.  The soft keys along the bottom:
@@ -2183,6 +2353,7 @@ END;
 //   Values  all four counts in the module's form  (+); accepting the
 //           form runs the analysis at once, as v1.4's form did
 //   Clear   every cell back to 0
+//   HP ex.  a table from one of HP's books (modules 1 and 3)
 //   Cancel  back to the menu                      (Esc)
 //   Run     check the table and go on to the results
 // The labels never produce a key code (hp-prime-kit; ChiTable), so
@@ -2193,7 +2364,10 @@ es_Grid(gdTitle, gdRows, gdCols)
 BEGIN
     LOCAL gdK, gdM, gdM1, gdGo, gdR, gdC;
     LOCAL gdV, gdOK, gdAct, gdLbl, gdHlp, gdRet;
+    LOCAL gdHP;
     gdGo := 1; gdRet := 0;
+    gdHP := "";                                 // beta ver08: soft key 4
+    IF esMod == 1 OR esMod == 3 THEN gdHP := "HP ex."; END;
     IF esSel < 1 OR esSel > 4 THEN esSel := 1; END;
     REPEAT gdK := GETKEY; UNTIL gdK == -1;      // drain the menu's key
     es_Drain();                                 // and its finger
@@ -2201,14 +2375,14 @@ BEGIN
         es_GridDraw(gdTitle, gdRows, gdCols);
         // the soft keys, painted on the SCREEN after the blit (DRAWMENU
         // draws on G0, not on G1), every frame
-        DRAWMENU({"Edit", "Values", "Clear", "", "Cancel", "Run"});
+        DRAWMENU({"Edit", "Values", "Clear", gdHP, "Cancel", "Run"});
         REPEAT
             gdK := GETKEY;
             gdM := MOUSE;
             gdM1 := gdM(1);
         UNTIL gdK > -1 OR SIZE(gdM1) > 0;
         // gdAct: 1 edit the selected cell, 2 the Values form, 3 clear,
-        // 5 cancel, 6 run; 0 nothing
+        // 4 HP's examples, 5 cancel, 6 run; 0 nothing
         gdAct := 0;
         gdR := IP((esSel - 1) / 2) + 1;         // the selected cell's row
         gdC := esSel - (gdR - 1) * 2;           // and column
@@ -2217,7 +2391,7 @@ BEGIN
             IF gdM1(2) >= 218 THEN
                 // the soft-key strip: six 53-px slots, left to right
                 gdAct := MIN(6, IP(gdM1(1) / 53.4) + 1);
-                IF gdAct == 4 THEN gdAct := 0; END;     // the blank key
+                IF gdAct == 4 AND gdHP == "" THEN gdAct := 0; END;     // the blank key
             ELSE
                 IF gdM1(1) >= esGX0 AND gdM1(2) >= esGY0 THEN
                     gdC := IP((gdM1(1) - esGX0) / esGCW) + 1;
@@ -2281,6 +2455,8 @@ BEGIN
         IF gdAct == 3 THEN
             esCel := {0, 0, 0, 0};
         END;
+        // ---- beta ver08: HP's published examples ----
+        IF gdAct == 4 THEN es_HPEx(); END;
         // ---- Cancel: keep the counts, leave without computing ----
         IF gdAct == 5 THEN
             gdGo := 0; gdRet := 0;
@@ -6229,7 +6405,7 @@ END;
 es_Help_About()
 BEGIN
     es_HelpPage("EpiStats help 1/15: About EpiStats",
-        {"EpiStats beta ver07",
+        {"EpiStats beta ver08",
          "",
          "Comprehensive biostatistics and epidemiology calculator.",
          "",
@@ -6238,7 +6414,10 @@ BEGIN
          "From Home: EpiStats2x2(a,b,c,d) opens the 2×2 results at once",
          "and returns Fisher's p.",
          "Results are kept in Home as EP_ variables (help page 8).  Touch",
-         "and keys: help pages 9 to 13; exact answers: pages 14 and 15."});
+         "and keys: help pages 9 to 13; exact answers: pages 14 and 15.",
+         "",
+         "HP's published examples: soft key HP ex. in the grid of the 2×2",
+         "and the diagnostic module.  Each names its book and page."});
 END;
 
 
@@ -6368,6 +6547,7 @@ BEGIN
          "  Values  all four counts in one form (+ key);",
          "          OK runs the analysis at once",
          "  Clear   every cell back to 0",
+         "  HP ex.  a table from HP's books (2×2, diagnostic)",
          "  Cancel  back to the menu (Esc)",
          "  Run     check the table, show the results",
          "Each module keeps its last table until Exit."});

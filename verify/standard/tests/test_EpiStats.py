@@ -136,7 +136,7 @@ for m in (1, 2, 3):
     p = M.run([P(m), PLUS, NO, PLUS, F(*old_), ESC, P(m), SOFT(5), P(m), SOFT(6)]); k += 3
     if p.err or p.G['EP_TABLE'] != list(old_): bad.append((m, 'after Cancel', p.err, p.G['EP_TABLE']))
 t.ok('1 grids of modules 1 to 3: past each end, a decimal, an empty table, Cancel: refused or rounded in words; the old counts stand', not bad, bad[:3] or '%d entries' % k, k)
-p = M.run([P(1), TAP(5, 100), TAP(319, 200), TAP(200, 30), TAP(180, 230), SOFT(3)]); t.ok('1 taps beside the cells and on the blank key do nothing', fine(p) and not p.formsq, p.err, 5)
+p = M.run([P(2), TAP(5, 100), TAP(319, 200), TAP(200, 30), TAP(180, 230), SOFT(3)]); t.ok('1 taps beside the cells and on the blank key do nothing', fine(p) and not p.formsq, p.err, 5)
 bad = []
 for args, w in (((-1, 2, 3, 4), 'every count must be 0 or more'), ((1.5, 2, 3, 4), 'whole numbers'), ((0, 0, 0, 0), 'the table is empty'), (([1, 2], 2, 3, 4), 'four whole numbers from 0 to 100,000'), ((1, 'x', 3, 4), 'four whole numbers'), ((1, 2, 3, 100001), 'at most 100,000')):
     z = M.p; z.G.update({a: z.cp(v) for a, v in M.G0.items()}); z.setup([]); z.cur = {}
@@ -281,10 +281,37 @@ t.ok("3 Fisher's test: the box with the picked table never covers the red bar of
 import random
 from kit_lab import Lab
 from kit_touch import touching
-LW = Lab('programs/EpiStats_beta_ver07.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+LW = Lab('programs/EpiStats_beta_ver08.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
 for tb in T:
     for k in (1, 2, 3):
         LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])
         if x: bad.append((k, tb, x))
 t.ok('3 the worked arithmetic of OR, RR and RD: no line touches another, also with counts in the thousands (beta ver07; found in random use)', not bad, bad[:2], 3 * len(T))
+# since beta ver08 (round 129): HP's published examples, the fourth soft key of the 2x2 and the diagnostic modules
+from itertools import accumulate
+def chi2(a, b, c, d, y=0): n = a + b + c + d; return n * max(0, abs(a * d - b * c) - y * n / 2) ** 2 / ((a + b) * (c + d) * (a + c) * (b + d))
+def pt(p): return 'p < 0.0001' if p < 1e-4 else 'p = %.4f' % p
+def cp(tb, y): x = chi2(*tb, y); return '%.3f, %s' % (x, pt(2 * ND.cdf(-x ** .5)))
+def hyp(tb): a, b, c, d = tb; r_, k, n = a + b, a + c, a + b + c + d; f = [Q(math.comb(r_, i) * math.comb(n - r_, k - i), math.comb(n, k)) if 0 <= k - i <= n - r_ else Q(0) for i in range(r_ + 1)]; return f, a
+def two(tb): f, a = hyp(tb); return float(sum(x for x in f if x <= f[a]))
+X2_ = '\u03c7\u00b2'; H = {1: (80, 170, 120, 130), 2: (9, 21, 17, 13), 3: (75, 25, 65, 35), 4: (7, 10, 8, 5)}; f, a = hyp(H[4]); S = float(sum(f[:a + 1]))
+t.ok("HP's own numbers: 13.33, 3.33, 2.381; 0.16, 0.06, 0.01 and 0.23; .09", ['%.2f' % chi2(*H[1]), '%.2f' % chi2(*H[2], 1), '%.3f' % chi2(*H[3])] == ['13.33', '3.33', '2.381'] and ['%.2f' % f[a - i] for i in range(3)] + ['%.2f' % S] == ['0.16', '0.06', '0.01', '0.23'] and '%.2f' % (.95 * .005 / (.95 * .005 + .05 * .995)) == '0.09' and Q(95, 1090) == Q(95, 100) * Q(5, 1000) / (Q(95, 100) * Q(5, 1000) + Q(5, 100) * Q(995, 1000)), '', 9)
+says = {1: ('pages 17-04 and 17-05: 80 of 250 men and 120 of 250', X2_ + ' = 13.33, more than 6.63 (99%, 1 df)', 'Pearson ' + X2_ + ' = ' + cp(H[1], 0), 'Yates ' + X2_ + ' = ' + cp(H[1], 1)),
+        2: ('page 105, 2 \u00d7 2 Contingency Table with Yates Correction:', X2_ + ' = 3.33', 'Yates ' + X2_ + ' = ' + cp(H[2], 1), 'Pearson ' + X2_ + ' = ' + cp(H[2], 0), "Fisher's exact test: " + pt(two(H[2]))),
+        3: ('program III-6, page 18: group A 75 and 25, group B', X2_ + ' = 2.381', 'Pearson ' + X2_ + ' = ' + cp(H[3], 0), 'Yates ' + X2_ + ' = ' + cp(H[3], 1)),
+        4: ('HP-65 Stat Pac 2 (1975), program 24, pages 92 to 94;', 'p\u2080 = 0.16, p\u2081 = 0.06, p\u2082 = 0.01, and their sum S = 0.23', 'this table: P = %.4f; one side: S = %.4f' % (f[a], S), 'two-sided: ' + pt(two(H[4])))}
+for i, tb in H.items():
+    p = M.run([P(1), SOFT(4), P(i)]); w = [x for x in says[i] + ("The data and the printed answer are Hewlett-Packard's.", 'any key or tap = the table') if x not in p.scr]
+    t.ok("HP's example %d: its book, HP's answer and EpiStats's stand on its page" % i, fine(p) and not w and p.scr[0].startswith("HP's example: "), (p.err, w, p.scr))
+    p = M.run([P(1), SOFT(4), P(i), ENT, SOFT(6), RT, RT]); t.ok('  its counts go into the grid, and Run works them out', fine(p) and tuple(p.G['EP_TABLE']) == tb and same(p.G['EP_CHISQ'], chi2(*tb)) and same(p.G['EP_CHISQ_YATES'], chi2(*tb, 1)) and same(p.G['EP_FISHER_P'], two(tb), 1e-6), (p.err, p.G['EP_TABLE'], p.G['EP_CHISQ']), 4)
+p = M.run([P(3), SOFT(4), P(1)]); w = [x for x in ('page 11: P(E\u2081) = 0.95, P(A/E\u2081) = 0.005, P(E\u2082) = 0.05 and', 'P(E\u2081/A) = .09', '1 - PPV = 95/1,090 = %.4f; PPV = %.4f' % (95 / 1090, 995 / 1090), "The four probabilities are Hewlett-Packard's.") if x not in p.scr]
+t.ok("HP's example of Bayes' formula: its book, HP's answer and EpiStats's", fine(p) and not w, (p.err, w, p.scr))
+p = M.run([P(3), SOFT(4), P(1), ENT, SOFT(6)]); g = p.G; t.ok('  its counts: sensitivity and specificity 0.995, prevalence 0.05, PPV 995/1,090', fine(p) and same(g['EP_SENS'], .995) and same(g['EP_SPEC'], .995) and same(g['EP_PPV'], 995 / 1090) and tuple(g['EP_TABLE']) == (995, 95, 5, 18905), (p.err, g['EP_SENS'], g['EP_PPV']), 4)
+p = M.run([P(1), PLUS, F(12, 5, 8, 30), ESC, P(1), SOFT(4), P(0), SOFT(6)]); t.ok('  Cancel in the list of examples keeps the counts', fine(p) and tuple(p.G['EP_TABLE']) == (12, 5, 8, 30), p.err)
+bad = [m for m in (2, 5) if (lambda p: not fine(p) or 'HP ex.' in str(p.scr))(M.run([P(m)] + [P(1)] * (m == 5) + [SOFT(4)]))]; t.ok('  the other grids have no such key', not bad, bad, 2)
+LW.lay.clear() if hasattr(LW, 'lay') else 0; bad = []
+for m, i in ((1, 1), (1, 2), (1, 3), (1, 4), (3, 1)):
+    r = LW.run([P(m), ('tap', 187, 230), P(i), K(30), K(4), P(8)]); bad += [(m, i, r.err)] if r.err or r.left else []
+for i in (1, 9): r = LW.run([P(7), P(i), K(30), P(0), P(8)]); bad += [(7, i, r.err)] if r.err else []
+t.ok('3 the five pages, the grids after them and help pages 1 and 9: no text past an edge or on another text', not bad and not LW.lay, (bad, dict(list(LW.lay.items())[:3])), 7)
 t.end()
