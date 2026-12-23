@@ -1,7 +1,7 @@
 """test_TrendTest.py -- the four-point standard (verify/standard/README.md) for TrendTest. References: S and V with exact fractions; the tail of chi-square from the incomplete gamma series; Wilson and Woolf limits written out; R's prop.trend.test for the snoring data (72.65882 after the factor (N-1)/N)."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/TrendTest_beta_ver04.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/TrendTest_beta_ver05.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('trDrawView', counted)
 END = [E_, P(7)]
@@ -98,5 +98,26 @@ r = run([P(5), P(1), D(1), K(1)]); n0 = DR['n']; r = run([P(5), P(1), D(1), K(1)
 for nm, ev, pg in (('the menu at the start', [], 1), ('the results', [P(5), P(1), E_], 1), ('the odds ratios', [P(5), P(1), K(8), K(8), E_], 4), ('a plot', [P(5), P(1), D(2), E_], 2)):
     r = run(ev + [P(6)] + [K(1)] * (6 - pg), end=[P(7)]); q = [m[1] for i in pages(r) for z in txt(r, i) for m in [re.match(r'TrendTest help (\d)/5', z)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 5' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 6)], (bad(r), q))
 r = run([P(6), K(1), E_, P(5), P(1), K(8), K(8), E_, P(2)]); C.ok('Esc leaves the help; Results comes back to the page last seen', not bad(r) and any(z.startswith('3/4') for z in last(r)))
-r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver04')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
+r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver05')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+r = run(enter([1, 2, 3], [0, 300, 500], [1000] * 3) + [K(8)] * 5); q = []
+for x, a, n in (([1, 2, 3], [0, 300, 500], [1000] * 3), ([-1000, -500.125, -.001, .125, 500.5, 1000], [1, 50000, 99998, 0, 12345, 99999], [99999] * 6), ([1, 2, 3], [99999, 1, 99999], [99999] * 3), ([1, 2, 99999], [10, 20, 30], [100] * 3)):
+    r = run(enter(x, a, n) + [S(k) for k in (1, 2, 3, 4)] + [K(8)] * 4)
+    for i in pages(r):
+        V = [z for z in visible(r.screens[i][1])]; ax = sorted(z[3] for z in V if z[1][:1].isdigit() and z[2] == 6)
+        if any('log' in z[1] and 'level 1' in z[1] for z in V) and any(b - a_ < 11 for a_, b in zip(ax, ax[1:])): q.append(('axis', x, ax))
+        q += [('edge', z[1], z[2]) for z in V if z[2] + tw(z[1], z[4]) > 320.5 or z[7] and tw(z[1], z[4]) > z[7] + .5]
+C.ok('very large tables: the numbers of the OR axis keep 11 pixels, and every line is whole', not q, q[:4]); C.ok('odds ratios of a million and more, as text', [L.f('trOrStr', v) for v in (99999.94, 123456.7, 9999999, 12345678, 9.96e9)] == ['99999.9', '123457', '9999999', '1.2E7', '1.0E10'], [L.f('trOrStr', v) for v in (99999.94, 123456.7, 9999999, 12345678, 9.96e9)])
+q = []
+for x in ([1, 2, 1000], [0, 1, 2, 3, 4, 1000], [1, 998, 999, 1000], [-1000, -999.125, 0, .125, 999, 1000], [0, 1, 2, 3]):
+    r = run(enter(x, [10 + 5 * i for i in range(len(x))], [100] * len(x)) + [S(1), S(2)]); seen = 0
+    for i in pages(r):
+        V = visible(r.screens[i][1]); lab = [z for z in V if z[1] == 'score:']
+        if not lab: continue
+        seen += 1; row = sorted((z[2], z[2] + tw(z[1], z[4]), z[1]) for z in V if z[3] == lab[0][3])
+        q += [('over', x, a, b) for a, b in zip(row, row[1:]) if b[0] < a[1] - .5]
+        if row[-1][1] > 320.5 or float(row[-1][2].replace(',', '').replace('\u2212', '-').replace('\u207b', '-')) != x[-1]: q.append(('last', x, row[-1]))
+        if x == [0, 1, 2, 3] and len(row) != 5: q.append(('all four', row))
+    if bad(r) or seen < 2: q.append(('plots', x, seen, bad(r)))
+C.ok('scores close together: none is written on another, and the last one is always there', not q, q[:4])
 layout(L); C.end()

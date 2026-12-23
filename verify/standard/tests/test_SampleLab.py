@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import statistics as st
 from kit_number import *
-L = Lab('programs/SampleLab_beta_ver03.txt', 'SAMPLELAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/SampleLab_beta_ver04.txt', 'SAMPLELAB'); D = S; E_ = K(4); DR = {}
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('smpPage1', 'smpPage2', 'smpPage3', 'smpPage4', 'smpWork'): L.wrap(k, tick(k))
 _txt = txt; _fx = fx
@@ -144,7 +144,16 @@ L.p.withstale = True; r = run(1, [D(2), F(50, 5)]); C.ok('a key still down after
 def helps(r): return [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i)[:3])]
 for lab, ev, p in ((1, [], 2), (2, [], 3), (2, [D(3)], 4), (3, [], 5), (3, [D(3)], 6), (4, [], 7)): r = run(lab, ev + [D(5), K(1)]); h = helps(r); C.ok('lab %d: Help opens page %d, and one key goes back' % (lab, p), not bad(r) and len(h) == 1 and 'help %d/9' % p in h[0][0] and '%d/9, tap or key = back' % p in h[0], bad(r))
 r = run(0, [P(6)] + [K(1)] * 9, end=(P(7),)); h = helps(r); A_ = ' '.join(t for x in h for t in x); C.ok('nine help pages, in order', not bad(r) and [x[0].split(':')[0] for x in h] == ['SampleLab help %d/9' % i for i in range(1, 10)], bad(r))
-for w in ('A red dash is the count', 'mean and standard deviation (SD)', 'made up', 'just as fair', 'Seed 0 starts from the clock', 'beta ver03', 'not validated for forensic'): C.ok('help says: ' + w, w in A_)
-r = L.run([K(1), P(7)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', any(t.startswith('What to do:') for t in T) and 'beta ver03' in T and any('not validated for forensic use' in t for t in T), T)
+for w in ('A red dash is the count', 'mean and standard deviation (SD)', 'made up', 'just as fair', 'Seed 0 starts from the clock', 'beta ver04', 'not validated for forensic'): C.ok('help says: ' + w, w in A_)
+r = L.run([K(1), P(7)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T and any('not validated for forensic use' in t for t in T), T)
 C.ok('Home gets a line', r.ret == 'SampleLab: nothing was drawn', r.ret); r = run(1, []); C.ok('  with what was drawn', r.ret == 'SampleLab: a sample of 10 in SMP_S', r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+q = []; n = 0
+for m in range(1, 7):
+    for s in range(1, 7):
+        r = run(3, [D(2), P(m)], seed=s); t = LT(r)
+        if "This sample's mean:" not in t: continue
+        a, b = (float(t[t.index(w) + 1]) for w in ("This sample's mean:", "The town's mean:")); o = next(x for x in t if x.startswith('Off by')); n += 1
+        if abs(float(o[7:].replace('\u2212', '-')) - (a - b)) > 1e-9: q.append((a, b, o))
+C.ok('%d pages: "Off by" is the difference of the two means shown' % n, not q and n > 5, (n, q[:3]))
 layout(L); C.end()

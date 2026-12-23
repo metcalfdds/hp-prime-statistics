@@ -2,6 +2,13 @@
 // CipherLab1_Claude -- old codes, and how counting letters breaks them
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.05, 22 Dec 2026, Roger D. Metcalf and Claude, round 127:
+//   Homophonic Code, codes of my own: the divide key makes a fraction in the form, so
+//     "15 03 / 24" came in as "15 (03/24)" and lost two letters; a dot or a / now ends a word
+//     wherever it stands, and ( and ) count as spaces;
+//   Weigh the Evidence: the word "decibans" stays whole when letters are taken back;
+//   Enigma: the touch keys Message and Machine, too wide for their keys, are Text and Lamps;
+//   Slide says "moved back 1 place".
 // Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude, round 122, the four-point standard:
 //   a Help key on every page, with the words of that page, the limits and the reasons;
 //   Length takes the shortest length whose bar reaches English's own 0.066 (it took the
@@ -827,20 +834,19 @@ BEGIN
   tokL:={}; nT:=0;
   FOR kk FROM 1 TO SIZE(cdL) DO
     ch:=cdL(kk);
-    IF ch==32 THEN
+    // a space, a dot, a / and the ( and ) that the form puts around a
+    // fraction all end a group; the dot and the / end a word too
+    IF ch==32 OR ch==40 OR ch==41 OR ch==46 OR ch==47 THEN
       IF nT>0 THEN
-        IF nT==1 AND (tokL(1)==47 OR tokL(1)==46) THEN
-          outL(SIZE(outL)+1):=-1;
-        ELSE
-          okV:=1; vV:=0;
-          IF nT>2 THEN okV:=0; END;
-          FOR nn FROM 1 TO nT DO
-            IF tokL(nn)<48 OR tokL(nn)>57 THEN okV:=0; ELSE vV:=vV*10+tokL(nn)-48; END;
-          END;
-          IF okV==1 THEN outL(SIZE(outL)+1):=vV; ELSE outL(SIZE(outL)+1):=-2; END;
+        okV:=1; vV:=0;
+        IF nT>2 THEN okV:=0; END;
+        FOR nn FROM 1 TO nT DO
+          IF tokL(nn)<48 OR tokL(nn)>57 THEN okV:=0; ELSE vV:=vV*10+tokL(nn)-48; END;
         END;
+        IF okV==1 THEN outL(SIZE(outL)+1):=vV; ELSE outL(SIZE(outL)+1):=-2; END;
         nT:=0;
       END;
+      IF ch==46 OR ch==47 THEN outL(SIZE(outL)+1):=-1; END;
     ELSE
       nT:=nT+1;
       tokL(nT):=ch;
@@ -1191,7 +1197,7 @@ BEGIN
   C1Box(C1Lines(C1ShiftL(cdL,3),300),1,151,2,RGB(150,0,0));
   TEXTOUT_P("What to do: pick Shift code in the menu, and tap Break.",4,181,1,RGB(120,0,110));
   TEXTOUT_P("This Lab teaches. Its codes keep no real secret.",4,193,1,RGB(190,0,0));
-  TEXTOUT_P("Part 1 of CipherLab, version 1.04, December 2026.",4,205,1,RGB(90,90,90));
+  TEXTOUT_P("Part 1 of CipherLab, version 1.05, December 2026.",4,205,1,RGB(90,90,90));
   // The menu that comes next covers this screen, so wait here first.
   C1Bar({"","","","","","OK"});
   act:=C1Wait(1);
@@ -1229,7 +1235,7 @@ BEGIN
   RECT_P(4,22,10,28,RGB(150,150,150),RGB(190,190,190));
   TEXTOUT_P("English",13,20,1,RGB(90,90,90));
   RECT_P(64,22,70,28,RGB(120,0,110),RGB(150,60,150));
-  TEXTOUT_P("this message, moved back "+C1Fmt(tryS)+" places",73,20,1,RGB(120,0,110));
+  TEXTOUT_P("this message, moved back "+C1Fmt(tryS)+IFTE(tryS==1," place"," places"),73,20,1,RGB(120,0,110));
   LINE_P(4,132,316,132,RGB(120,120,120));
   FOR jj FROM 1 TO 26 DO
     xa:=4+(jj-1)*12;
@@ -1970,7 +1976,7 @@ BEGIN
         C1Title("CipherLab 1: Enigma Wiring");
         C1EnWiring(pathL,inL,outL);
       END;
-      C1Bar({"Message","Set",IFTE(viewNo==1,"Wiring","Machine"),"Unlock","Help","Menu"});
+      C1Bar({"Text","Set",IFTE(viewNo==1,"Wiring","Lamps"),"Unlock","Help","Menu"});
     END;
     drawV:=0;
     act:=C1Wait(2);
@@ -2106,7 +2112,8 @@ BEGIN
       xa:=IP(30+nRead*pxPer+0.5)+1;
       RECT_P(G2,xa,25,311,145,RGB(252,252,252),RGB(252,252,252));
       c1BanN:=nRead;
-      IF nRead<4 THEN TEXTOUT_P("decibans",G2,34,26,1,RGB(130,130,130)); END;
+      // the word in the corner reaches to about 80
+      IF xa<84 THEN TEXTOUT_P("decibans",G2,34,26,1,RGB(130,130,130)); END;
     END;
     LINE_P(G2,31,yZero,311,yZero,RGB(130,130,130));
     FOR kk FROM 0 TO 34 DO

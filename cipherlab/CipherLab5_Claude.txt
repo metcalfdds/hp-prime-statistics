@@ -5,6 +5,17 @@
 // code from it, a MicroPython program builds the same code by itself
 // and runs the long experiments, and the CAS (called through EXPR)
 // keeps the large whole numbers.
+// Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude, round 127:
+//   How Much Damage with a code of version 20: from the second run on, Python ran out of memory
+//     before the patches, and the chart came back with "0 patches" and no reason. The lists of
+//     9,409 numbers grew by doubling and asked for 131,072 bytes at once; now they are made in
+//     their full size, once. If Python still ends early, the Lab says so;
+//   Python's random numbers start from PPL's RANDOM and the clock: they began at the same place each time the
+//     calculator was switched on;
+//   Digits lists all the parts: with a long message and a key of one's own the eighth, the
+//     signature, was missing; and its note names Up and Down only when there is more to see;
+//   Seal, Sign, Lock: Up and Down move the boxes that hold more than they show;
+//   the touch key Numbers, too wide for its key, is called Stats now.
 // Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude, round 122, the four-point standard:
 //   a Help key on the pages, with the words of that page, the limits and the reasons;
 //   a level at which the envelope does not fit is no dead end any more: the program goes
@@ -430,8 +441,14 @@ def squares(v):
 
 def order_of(n, f):
     # the squares for code words in the order they are filled: a zigzag
-    # two squares wide, from the bottom right corner
-    out = []
+    # two squares wide, from the bottom right corner. The list is made in
+    # its full size at once (see job_trials)
+    k = 0
+    for q in f:
+        if q == 0:
+            k += 1
+    out = [0] * k
+    k = 0
     right = n - 1
     up = True
     while right >= 1:
@@ -444,9 +461,11 @@ def order_of(n, f):
                 r = t
             p = r * n + right
             if f[p] == 0:
-                out.append(p)
+                out[k] = p
+                k += 1
             if f[p - 1] == 0:
-                out.append(p - 1)
+                out[k] = p - 1
+                k += 1
         up = not up
         right -= 2
     return out
@@ -1085,6 +1104,9 @@ def job_trials(v, lv, per, patches, give):
     # squares nearest to one chosen at random are turned over, nearest
     # first, until a block has too many wrong words.
     t0 = ticks()
+    # urandom begins at the same place each time the calculator is
+    # switched on, and so does PPL's RANDOM; the clock differs
+    rnd.seed(int(float(ppl('RANDOM')) * 1000000000) + int(float(ppl('TICKS')) + 0.5) % 1000000007)
     pl = plan(v, lv)
     nb = len(pl)
     tcap = [e // 2 for d, e in pl]
@@ -1092,6 +1114,8 @@ def job_trials(v, lv, per, patches, give):
     nw = len(wb)
     n, f, base = squares(v)
     order = order_of(n, f)
+    f = None
+    base = None
     nsq = len(order)
     stamp = [0] * nw
     tick = 0
@@ -1130,15 +1154,22 @@ def job_trials(v, lv, per, patches, give):
             if stop:
                 break
     if patches > 0 and stop == 0:
-        rows = [p // n for p in order]
-        cols = [p % n for p in order]
+        # the lists are made once, in their full size: a list that grows
+        # doubles its memory, and 9,409 numbers then ask for 131,072 bytes
+        rows = bytearray(nsq)
+        cols = bytearray(nsq)
+        for i in range(nsq):
+            rows[i] = order[i] // n
+            cols[i] = order[i] % n
+        order = None
+        keys = [0] * nsq
         out = []
         for trial in range(patches):
             centre = rnd.randrange(nsq)
             cr = rows[centre]
             cc = cols[centre]
-            keys = [((rows[i] - cr) * (rows[i] - cr) + (cols[i] - cc) * (cols[i] - cc)) * 16384 + i
-                    for i in range(nsq)]
+            for i in range(nsq):
+                keys[i] = ((rows[i] - cr) * (rows[i] - cr) + (cols[i] - cc) * (cols[i] - cc)) * 16384 + i
             keys.sort()
             tick += 1
             for b in range(nb):
@@ -1328,6 +1359,7 @@ C5Mini(xa, ya, pxV, colr);
 C5Splash();
 C5OpenWords(resL);
 C5DigitsScr();
+C5SealBoxes(topV);
 C5SealScr();
 C5WordsScr();
 C5WhoBuilt();
@@ -3443,7 +3475,8 @@ END;
 // each amount and 40 patches, its answers adding to the totals as
 // they come (C5PYGOT); without Python, PPL runs 20 codes and 5
 // patches. c5ExpWay says who ran it: 1 PPL, 2 Python. Returns 0 when
-// a key stopped it.
+// a key stopped it, and 2 when Python ended before its last answer
+// (kind 7), as it does when its memory is full.
 C5ExpRun()
 BEGIN
   LOCAL okV, oneG, kk, numL;
@@ -3454,11 +3487,12 @@ BEGIN
   C5RunPy("2 "+C5Dig(c5Ver)+" "+C5Dig(c5Lv)+" 100 40 120000");
   IF c5PyOK==1 THEN
     c5ExpWay:=2;
+    okV:=2;
     FOR kk FROM 1 TO SIZE(c5GotL) DO
       oneG:=c5GotL(kk);
       IF oneG(1)==7 THEN
         numL:=oneG(2);
-        IF numL(1)<>0 THEN okV:=0; END;
+        okV:=IFTE(numL(1)<>0,0,1);
       END;
     END;
   ELSE
@@ -3640,17 +3674,15 @@ BEGIN
       TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
     END;
   END;
-  IF topLn+nRows-1<SIZE(lineL) THEN C5More(304,yTop+nRows*12-3); END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C5More(310,yTop+nRows*12-2); END;
 END;
 
 // C5More: a small arrow that says there is more below.
 C5More(xa, yTop)
 BEGIN
-  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
-  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
-  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
-  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
-  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+  LINE_P(xa,yTop,xa+4,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+3,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+2,yTop+2,RGB(120,120,120));
 END;
 
 // C5Rows: a long number (digits in a text) cut into rows of perRow.
@@ -4128,7 +4160,7 @@ BEGIN
   C5Para("Statistics broke the old codes in Part 1. Number theory builds the new ones, and the check words of a QR code too.",4,156,310,RGB(0,0,0));
   TEXTOUT_P("This Lab teaches. Its key is printed in the program.",4,182,1,RGB(190,0,0));
   TEXTOUT_P("What to do: pick Build the code in the menu.",4,194,1,RGB(120,0,110));
-  TEXTOUT_P("Part 5 of CipherLab, version 1.03, December 2026.",4,206,1,RGB(90,90,90));
+  TEXTOUT_P("Part 5 of CipherLab, version 1.04, December 2026.",4,206,1,RGB(90,90,90));
   // The menu that comes next covers this screen, so wait here first.
   C5Bar({"","","","","","OK"});
   act:=C5Wait(1);
@@ -4152,7 +4184,7 @@ END;
 C5DigitsScr()
 BEGIN
   LOCAL act, topLn, rowsL, partL, kk, nB;
-  LOCAL pV, ownV, ndV, drawV;
+  LOCAL pV, ownV, ndV, drawV, nR;
   topLn:=1; act:=0; drawV:=1;
   rowsL:=C5Rows(c5HandS,50);
   nB:=C5Num(MID(c5HandS,3,1));
@@ -4170,45 +4202,62 @@ BEGIN
     pV:=pV+3+ndV;
   END;
   partL(SIZE(partL)+1):="Digits "+C5Dig(pV+1)+" to "+C5Dig(DIM(c5HandS))+": the signature";
+  // with a long message and a key of one's own there are eight parts, and
+  // the box of digits makes room for them
+  nR:=IFTE(SIZE(partL)>7,7,8);
   WHILE act<>6 DO
     IF drawV==1 THEN
       C5Title("The Envelope: "+C5Fmt(DIM(c5HandS))+" digits");
-      FOR kk FROM 1 TO MIN(7,SIZE(partL)) DO
+      FOR kk FROM 1 TO SIZE(partL) DO
         TEXTOUT_P(partL(kk),4,20+(kk-1)*11,1,RGB(74,29,79));
       END;
-      C5Box(rowsL,topLn,102,8,RGB(0,0,0));
-      C5Note("Up and Down scroll. These digits ride in the code after the #.");
+      C5Box(rowsL,topLn,196-nR*12,nR,RGB(0,0,0));
+      C5Note(IFTE(SIZE(rowsL)>nR,"Up and Down scroll. ","")+"These digits ride in the code after the #.");
       C5Bar({"","","","","Help","Back"});
     END;
     drawV:=0;
     act:=C5Wait(0);
     IF act==104 THEN act:=6; END;
     IF act==102 AND topLn>1 THEN topLn:=topLn-1; drawV:=1; END;
-    IF act==112 AND topLn+7<SIZE(rowsL) THEN topLn:=topLn+1; drawV:=1; END;
+    IF act==112 AND topLn+nR-1<SIZE(rowsL) THEN topLn:=topLn+1; drawV:=1; END;
     IF act==5 THEN C5Guide(2); drawV:=1; END;
   END;
   RETURN 0;
+END;
+
+// C5SealBoxes: the three boxes of the page that can hold more than they
+// show, each moved down by topV lines, as far as it goes. Returns the
+// most lines that any of them can move.
+C5SealBoxes(topV)
+BEGIN
+  LOCAL lineL, moreA, moreB;
+  lineL:=C5Lines(c5MsgL,300);
+  moreA:=MAX(0,SIZE(lineL)-2);
+  C5Box(lineL,1+MIN(topV,moreA),31,2,RGB(0,0,0));
+  C5NumBox(C5_Sig,117,1,1+topV,RGB(0,0,0));
+  C5NumBox(c5BlkL(1),149,1,1+topV,RGB(0,0,0));
+  moreB:=CEILING(MAX(DIM(C5_Sig),DIM(c5BlkL(1)))/50)-1;
+  RETURN MAX(moreA,moreB);
 END;
 
 // C5SealScr: the message, its fingerprint, the signature and the locked blocks.
 C5SealScr()
 BEGIN
   LOCAL act, resL, stateS, stateC, pyS, gL;
-  LOCAL numL, wdL, drawV;
+  LOCAL numL, wdL, drawV, topV, moreV;
   act:=0; stateS:=""; stateC:=0; pyS:=""; drawV:=1;
+  topV:=0; moreV:=0;
   C5Busy("CipherLab 5: Seal, Sign, Lock","Signing and locking the message ...");
   WHILE act<>6 DO
     IF drawV==1 THEN
-      IF C5Envelope()==1 THEN stateS:=""; pyS:=""; END;
+      IF C5Envelope()==1 THEN stateS:=""; pyS:=""; topV:=0; END;
       C5Title("CipherLab 5: Seal, Sign, Lock");
       TEXTOUT_P("The message: "+C5Plural(SIZE(c5MsgL)," character"),4,20,1,RGB(74,29,79));
-      C5Box(C5Lines(c5MsgL,300),1,31,2,RGB(0,0,0));
       TEXTOUT_P("Its fingerprint h (SHA-256):",4,62,1,RGB(74,29,79));
       C5HexBox(c5PrintL,73,RGB(150,0,0));
       TEXTOUT_P("Signed with "+C5KeyName()+": s = h^d mod n, "+C5Fmt(DIM(C5_Sig))+" digits",4,106,1,RGB(74,29,79));
-      C5NumBox(C5_Sig,117,1,1,RGB(0,0,0));
       TEXTOUT_P("Locked with the CipherLab key: "+C5Plural(SIZE(c5BlkL)," block")+", c = m^65537 mod n",4,138,1,RGB(74,29,79));
-      C5NumBox(c5BlkL(1),149,1,1,RGB(0,0,0));
+      moreV:=C5SealBoxes(topV);
       wdL:="The envelope: "+C5Fmt(DIM(c5HandS))+" digits.";
       IF c5TamNo==1 THEN wdL:=wdL+" Digit 41 has been changed."; END;
       IF c5TamNo==2 THEN wdL:=wdL+" Its last digit has been changed."; END;
@@ -4221,9 +4270,11 @@ BEGIN
     act:=C5Wait(0);
     IF act==104 THEN act:=6; END;
     IF act<6 THEN drawV:=1; END;
+    IF act==102 AND topV>0 THEN topV:=topV-1; C5SealBoxes(topV); END;
+    IF act==112 AND topV<moreV THEN topV:=topV+1; C5SealBoxes(topV); END;
     IF act==1 THEN
       IF C5NewFor(0)==1 THEN
-        stateS:=""; pyS:="";
+        stateS:=""; pyS:=""; topV:=0;
         C5Busy("CipherLab 5: Seal, Sign, Lock","Signing and locking the message ...");
       END;
     END;
@@ -4815,7 +4866,7 @@ BEGIN
         IF c5ExpWay==2 THEN wayS:=" (Python)"; END;
         C5Note(C5CodesWords()+", "+IFTE(SIZE(c5BrkL)==1,"1 patch",C5Fmt(SIZE(c5BrkL))+" patches")+wayS);
       END;
-      C5Bar({"New","Run",IFTE(c5Rounds>0,"Numbers",""),"","Help","Menu"});
+      C5Bar({"New","Run",IFTE(c5Rounds>0,"Stats",""),"","Help","Menu"});
     END;
     drawV:=0;
     act:=C5Wait(0);
@@ -4833,6 +4884,7 @@ BEGIN
       C5Drain();
       okV:=C5ExpRun();
       IF okV==0 THEN MSGBOX("Stopped. What was done is kept."); END;
+      IF okV==2 THEN MSGBOX("Python ended before the job was done; its memory may be full. What was done is kept. Press Run for more."); END;
     END;
     IF act==3 THEN
       act:=5;
@@ -4862,7 +4914,8 @@ BEGIN
     "Tamper changes one digit of a locked block; the next time",
     "the last digit of the signature; then Undo.",
     "Check opens it as a reader would: PPL with the CAS, then",
-    "Python. New: another message or signing key."},
+    "Python. New: another message or signing key. Up and Down",
+    "move the boxes that hold more than they show."},
    {"The Envelope",
     "All that the code carries after the # of the address, as one",
     "row of digits.",

@@ -4,6 +4,12 @@
 // Home side. PPL works the fingerprint (SHA-256) out step by step, a
 // MicroPython program does it again and runs the long experiments,
 // and the CAS (called through EXPR) keeps the signature's numbers.
+// Version 1.05, 22 Dec 2026, Roger D. Metcalf and Claude, round 127:
+//   The Birthday Surprise with 80 people said "fill more" for the interval, but only 1 room in
+//     11,700 has no shared day, and the interval needs 10 of them; the page now says that;
+//   Sign It: Up and Down move the message and the signature when they are longer than their
+//     boxes (a key of 512 bits makes 154 digits, and the box shows 100);
+//   the small arrow for "more below" stands in the margin, not on the last letter.
 // Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude, round 122, the four-point standard:
 //   a Help key on every page, with the words of that page, the limits and the reasons;
 //   Tests says how often one of its two P-values falls below 0.05 by luck (about 1 run in
@@ -629,6 +635,7 @@ C4RoomP(nP);
 C4RoomFill(nRooms);
 C4RoomDraw();
 C4RoomScr();
+C4SignBoxes(cdL, topV);
 C4XofB(bitsV);
 C4YofV(lgV);
 C4PlotPt(mm, bitsV, triesV);
@@ -1811,17 +1818,15 @@ BEGIN
       TEXTOUT_P(lineL(lnNo),8,yTop+2+(kk-1)*12,1,colr);
     END;
   END;
-  IF topLn+nRows-1<SIZE(lineL) THEN C4More(304,yTop+nRows*12-3); END;
+  IF topLn+nRows-1<SIZE(lineL) THEN C4More(310,yTop+nRows*12-2); END;
 END;
 
 // C4More: a small arrow that says there is more below.
 C4More(xa, yTop)
 BEGIN
-  LINE_P(xa,yTop,xa+8,yTop,RGB(120,120,120));
-  LINE_P(xa+1,yTop+1,xa+7,yTop+1,RGB(120,120,120));
-  LINE_P(xa+2,yTop+2,xa+6,yTop+2,RGB(120,120,120));
-  LINE_P(xa+3,yTop+3,xa+5,yTop+3,RGB(120,120,120));
-  LINE_P(xa+4,yTop+4,xa+4,yTop+4,RGB(120,120,120));
+  LINE_P(xa,yTop,xa+4,yTop,RGB(120,120,120));
+  LINE_P(xa+1,yTop+1,xa+3,yTop+1,RGB(120,120,120));
+  LINE_P(xa+2,yTop+2,xa+2,yTop+2,RGB(120,120,120));
 END;
 
 // C4Rows: a long number (digits in a text) cut into rows of perRow.
@@ -2070,7 +2075,7 @@ BEGIN
   TEXTOUT_P("bits are 1.",216,140,1,RGB(0,0,0));
   TEXTOUT_P("This Lab teaches. It is not for real evidence.",84,178,1,RGB(190,0,0));
   TEXTOUT_P("What to do: pick Change one letter in the menu, and tap Next.",4,194,1,RGB(120,0,110));
-  TEXTOUT_P("Part 4 of CipherLab, version 1.04, December 2026.",4,206,1,RGB(90,90,90));
+  TEXTOUT_P("Part 4 of CipherLab, version 1.05, December 2026.",4,206,1,RGB(90,90,90));
   // The menu that comes next covers this screen, so wait here first.
   C4Bar({"","","","","","OK"});
   act:=C4Wait(1);
@@ -2870,7 +2875,14 @@ BEGIN
     IF hitV>=10 AND nR-hitV>=10 THEN
       TEXTOUT_P("95% interval for that proportion: about "+C4Pct(loV,1)+" to "+C4Pct(hiV,1),4,188,1,RGB(0,0,0));
     ELSE
-      TEXTOUT_P("Too few rooms yet for a fair interval: fill more.",4,188,1,RGB(90,90,90));
+      // the interval needs 10 rooms of each kind; with many people a room
+      // without a shared day is so rare that no filling reaches 10
+      seV:=1-C4RoomP(c4RoomK);
+      IF seV<0.002 THEN
+        TEXTOUT_P("No fair interval: about 1 room in "+C4Fmt(100*ROUND(0.01/seV,0))+" has no shared day.",4,188,1,RGB(90,90,90));
+      ELSE
+        TEXTOUT_P("Too few rooms yet for a fair interval: fill more.",4,188,1,RGB(90,90,90));
+      END;
     END;
   ELSE
     TEXTOUT_P("No rooms filled yet. Room fills one, x 100 a hundred.",4,177,1,RGB(90,90,90));
@@ -3516,12 +3528,28 @@ BEGIN
   RETURN 1;
 END;
 
+// C4SignBoxes: the message and the signature of the page Sign It, moved
+// down by topV lines, as far as each goes. Returns the most lines that
+// either of them can move.
+C4SignBoxes(cdL, topV)
+BEGIN
+  LOCAL lineL, moreA, moreB;
+  lineL:=C4Lines(cdL,300);
+  moreA:=MAX(0,SIZE(lineL)-2); moreB:=0;
+  C4Box(lineL,1+MIN(topV,moreA),31,2,RGB(0,0,0));
+  IF C4AllDigits(C4_Sig)==1 THEN
+    moreB:=MAX(0,CEILING(DIM(C4_Sig)/50)-2);
+    C4NumBox(C4_Sig,117,2,1+topV,RGB(0,0,0));
+  END;
+  RETURN MAX(moreA,moreB);
+END;
+
 // C4SignScr: the message in hand, its fingerprint, and the signature.
 C4SignScr()
 BEGIN
   LOCAL act, cdL, hL, verL, stateV, baseS;
   LOCAL chgL, tNo, baseL, pyS, keyS, drawV;
-  LOCAL pick;
+  LOCAL pick, topV, moreV;
   IF c4CasOK==0 THEN
     MSGBOX("Signing needs the CAS for its large whole numbers, and the CAS did not answer.");
     RETURN 0;
@@ -3534,6 +3562,7 @@ BEGIN
     END;
   END;
   act:=0; stateV:=0; tNo:=0; pyS:=""; drawV:=1;
+  topV:=0; moreV:=0;
   WHILE act<>6 DO
     IF drawV==1 THEN
       cdL:=C4Codes(c4HandS);
@@ -3543,12 +3572,11 @@ BEGIN
       IF c4SigFor<>"" THEN baseS:=c4SigFor; END;
       C4Title("CipherLab 4: Sign It");
       TEXTOUT_P("The message in hand: "+C4Plural(SIZE(cdL)," character"),4,20,1,RGB(74,29,79));
-      C4Box(C4Lines(cdL,300),1,31,2,RGB(0,0,0));
+      moreV:=C4SignBoxes(cdL,topV);
       TEXTOUT_P("Its fingerprint: the number h that gets signed",4,62,1,RGB(74,29,79));
       C4HexBox(hL,73,RGB(150,0,0));
       IF C4AllDigits(C4_Sig)==1 THEN
         TEXTOUT_P("The signature s = h^d mod n: "+C4Fmt(DIM(C4_Sig))+" digits",4,106,1,RGB(74,29,79));
-        C4NumBox(C4_Sig,117,2,1,RGB(0,0,0));
       ELSE
         TEXTOUT_P("Not signed yet. Sign raises h to the private power d.",4,106,1,RGB(90,90,90));
       END;
@@ -3576,17 +3604,19 @@ BEGIN
       pick:=0;
       CHOOSE(pick,"Sign It",{"Another message","Another signing key"});
       IF pick==1 THEN
-        IF C4PickText()==1 THEN stateV:=0; pyS:=""; tNo:=0; END;
+        IF C4PickText()==1 THEN stateV:=0; pyS:=""; tNo:=0; topV:=0; END;
       END;
       IF pick==2 THEN
-        IF C4PickKey()==1 THEN stateV:=0; pyS:=""; END;
+        IF C4PickKey()==1 THEN stateV:=0; pyS:=""; topV:=0; END;
       END;
     END;
     IF act==2 THEN
       C4Note("Signing ...");
       C4Sign();
-      stateV:=0; pyS:=""; tNo:=0;
+      stateV:=0; pyS:=""; tNo:=0; topV:=0;
     END;
+    IF act==102 AND topV>0 THEN topV:=topV-1; C4SignBoxes(cdL,topV); END;
+    IF act==112 AND topV<moreV THEN topV:=topV+1; C4SignBoxes(cdL,topV); END;
     IF act==3 THEN
       IF c4HandS==baseS THEN
         baseL:=C4Codes(baseS);
@@ -3795,7 +3825,8 @@ BEGIN
     "Tamper changes the message after it was signed.",
     "Check asks the CAS, and then Python.",
     "New: another message or key. The key made here has 320 or",
-    "512 bits: enough to learn with, not to sign with."}
+    "512 bits: enough to learn with, not to sign with.",
+    "Up and Down move the boxes that hold more than they show."}
   };
   oneP:=pagesL(pgNo);
   C4Title("Help: "+oneP(1));

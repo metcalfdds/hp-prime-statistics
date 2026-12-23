@@ -124,5 +124,13 @@ print('8. Help and the words')
 HP = {(2,): 'The Fingerprint', (2, 3): 'The Fingerprint, Block', (2, 4): 'The Fingerprint, Check', (3,): 'Change One Letter', (3, 3): 'Change One Letter, Rounds', (4,): 'A Thousand Changes, Curve', (4, 3): 'A Thousand Changes, Tests', (4, 4): 'A Thousand Changes, Bits', (5,): 'The Birthday Surprise', (6,): 'Two Notes, Chart', (6, 2): 'Two Notes, Fit', (6, 3): 'Two Notes, Pair', (6, 4): 'Two Notes, Reach', (7,): 'Seal and Check a File', (8,): 'Sign It'}; q = []
 for k, w in HP.items(): r = run([P(k[0])] + [D(x) for x in k[1:]] + [D(5), E_]); q += [(k, bad(r))] if bad(r) or not any(txt(r, p)[0] == 'Help: ' + w for p in pages(r)) else []
 C.ok('Help on each of the 15 pages opens the page about it, and goes back', not q, q[:3])
-r = run([P(9)] + [K(8)] * 19 + [K(7)]); C.ok('About: 19 pages, there and back', not bad(r) and has(r, 'About Seals (19 of 19)', 'About Seals (18 of 19)', 'The techniques demonstrated here are')); r = run([], end=(P(10),)); C.ok('the opening page: what to do, and the version', has(r, 'What to do: pick Change one letter in the menu, and tap Next.', 'version 1.04')); C.ok('Quit gives words', r.ended and r.ret == 'CipherLab 4: see C4_Print, C4_Seal and C4_Sig', r.ret)
+r = run([P(9)] + [K(8)] * 19 + [K(7)]); C.ok('About: 19 pages, there and back', not bad(r) and has(r, 'About Seals (19 of 19)', 'About Seals (18 of 19)', 'The techniques demonstrated here are')); r = run([], end=(P(10),)); C.ok('the opening page: what to do, and the version', has(r, 'What to do: pick Change one letter in the menu, and tap Next.', 'version 1.05')); C.ok('Quit gives words', r.ended and r.ret == 'CipherLab 4: see C4_Print, C4_Seal and C4_Sig', r.ret)
+# round 127: the small faults that the Virtual Calculator check found
+q = []
+for n in (2, 23, 60, 65, 70, 80):
+    s = 1 - bp(n); r = run([P(5), D(1), P(1), F(n), D(3)], seed=n); a, h = (int(x) for x in r.G['C4ROOMNL']); T = last(r); w = 'No fair interval: about 1 room in %s has no shared day.' % cm(100 * round(.01 / s), 0) if s < .002 else 'Too few rooms yet for a fair interval: fill more.'
+    q += [(n, s, T)] if bad(r) or (w not in T) == (min(h, a - h) < 10) else []
+C.ok('a room of 70 or 80 people: the page says how rare a room without a shared day is, and does not say "fill more"', not q, q[:2])
+r = run(LINK(4) + [P(8), D(1), P(2), P(3), D(2)] + [K(12)] * 30, seed=2); s = r.G['C4_SIG']; T = last(r); r2 = run(LINK(4) + [P(8), D(1), P(2), P(3), D(2)] + [K(12)] * 30 + [K(2)] * 30, seed=2); T2 = last(r2)
+C.ok('Sign It with a long message and 512 bits: Down reaches the last digit and the last word, Up goes back', not bad(r) and not bad(r2) and len(s) > 150 and any(len(x) < 50 and x.isdigit() and s.endswith(x) for x in T) and MSG[3].split()[-1] in ' '.join(T) and s[:50] in T2 and any(MSG[3].startswith(x) and len(x) > 20 for x in T2), (bad(r), len(s), T, T2[:4]))
 layout(L); C.end()

@@ -1,6 +1,6 @@
 """test_BiNorm3D.py -- the four-point standard (verify/standard/README.md) for BiNorm3D. References: the density written out, the CEP from a 2,000-step sum over the angle and halving, both apart from the program's own way."""
 from kit_number import *
-L = Lab('programs/BiNorm3D_beta_ver04.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
+L = Lab('programs/BiNorm3D_beta_ver05.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
 def counted(f, *a): SH[0] += 1; return f(*a)
 L.wrap('bnShow', counted)
 def run(ev, **k): SH[0] = 0; return L.run(GO + ev + k.pop('end', END), tmax=k.pop('tmax', 40), **k)
@@ -52,12 +52,12 @@ for p in RH:
 def slice_(p, n):
     "n presses of Right (or Left) from 1.50"
     r = run(SETR(p) + [S(3)] + [K(8 if n > 0 else 7)] * abs(n)); x = max(-2.9, min(2.9, 1.5 + .25 * n)); T = [mi(t) for t in last(r)]; e = p * x
-    dg = 3 if abs(x) < .1 else 2; ey = fx(e, dg) if abs(e) >= .5 * 10 ** -dg else '0'; ea = fx(abs(e), dg) if ey != '0' else '0'
+    dg = 3 if abs(x) < .1 else 2; ey = fx(e, dg) if abs(e) >= .5 * 10 ** -dg else '0'; ea = ey
     a = 'x₀ = %s: the average y is ρx₀ = %s, its SD %s' % (fx(x, 2), ey, fx((1 - p * p) ** .5, 2))
     if abs(1.5 + .25 * n) > 2.95: b = 'x₀ stops at %s2.9 here' % ('' if n > 0 else '−')
     elif p == 0: b = 'ρ = 0: x tells nothing about y. The average y is 0 at every x.'
     elif x == 0: b = 'x₀ = 0 is the mean of x. The average y there is the mean of y.'
-    else: b = 'REGRESSION TO THE MEAN: x is %s SD out, average y only %s' % (fx(abs(x), 2), ea)
+    else: b = 'REGRESSION TO THE MEAN: x is at %s, average y only at %s.' % (fx(x, 2), ea)
     # a product that ends in 5 may go either way here: the runner counts in binary, the calculator in decimals
     alt = lambda t: t if abs(abs(e) * 10 ** dg % 1 - .5) > 1e-6 else t.replace(fx(abs(e), dg), fx(abs(e) - 1e-9, dg))
     C.ok('slice at %s, ρ = %s' % (fx(x, 2), p), not r.err and (mi(a) in T or mi(alt(a)) in T) and (mi(b) in T or mi(alt(b)) in T) and abs(r.G['BNX0'] - x) < 1e-9, (a, b, T[-6:]))
@@ -65,8 +65,8 @@ for p in (.6, 0, -.7, .9, .01):
     for n in (1, 5, 6, -4, -5, -6, -7, -17, -18): slice_(p, n)
 for px, x in ((103, 0), (22, -2.9), (184, 2.9), (130, 1), (104, .05), (102, -.05), (76, -1)):
     r = run([S(3), TAP(px, 90)]); C.ok('a tap at x = %s puts the slice there' % x, not r.err and abs(r.G['BNX0'] - x) < 1e-9 and any('x₀ = ' + fx(x, 2) in mi(t) or mi('x₀ = ' + fx(x, 2)) in mi(t) for t in last(r)), (r.G['BNX0'], last(r)[-6:]))
-r = run([S(3), TAP(104, 90)]); C.ok('next to the mean the average has a third decimal, so it differs from x', any('0.05 SD out, average y only 0.030' in t for t in last(r)), last(r)[-4:])
-r = run([S(4)]); T = last(r); C.ok('3-D with the slice', 'cut at x₀ = 1.50' in T and 'top at y = 0.90' in T and 'REGRESSION TO THE MEAN: x is 1.50 SD out, average y only 0.90' in T, T[-6:])
+r = run([S(3), TAP(104, 90)]); C.ok('next to the mean the average has a third decimal, so it differs from x', any('x is at 0.05, average y only at 0.030.' in t for t in last(r)), last(r)[-4:])
+r = run([S(4)]); T = last(r); C.ok('3-D with the slice', 'cut at x₀ = 1.50' in T and 'top at y = 0.90' in T and 'REGRESSION TO THE MEAN: x is at 1.50, average y only at 0.90.' in T, T[-6:])
 # the target
 for p in RH:
     r = run(SETR(p) + [S(3), S(3)]); T = [mi(t) for t in last(r)]; c = cep(p)
@@ -98,6 +98,11 @@ for nm, ev, pg in (('surface', [], 1), ('from above', [S(3)], 2), ('from above w
     C.ok('help from the %s opens at page %d and runs to 8' % (nm, pg), not r.err and not r.left and q == [str(i) for i in range(pg, 9)], (q, r.left))
 r = run([K(30), P(7), K(1), K(4), K(30), P(8)], end=[]); C.ok('Esc leaves the help, Quit ends', not r.err and not r.left and r.ended)
 r = run([K(30), P(7)] + [K(1)] * 8); C.ok('help: the numbers in it', has(r, 'f(0, 0) is 0.159 at ρ = 0, 0.199 at 0.6 and 0.365 at 0.9.') and [fx(dens(0, 0, p), 3) for p in (0, .6, .9)] == ['0.159', '0.199', '0.365'] and has(r, '1.101 at ρ = 0.6 and 0.988 at ρ = 0.9.') and [fx(cep(p), 3) for p in (.6, .9)] == ['1.101', '0.988'])
-r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: press ρ+ and ρ− and watch the bell change shape.', 'The surface is high where pairs (x, y) are common.', 'BiNorm3D beta ver04'))
+r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: press ρ+ and ρ− and watch the bell change shape.', 'The surface is high where pairs (x, y) are common.', 'BiNorm3D beta ver05'))
 C.ok('Home gets the summary', r.ret == 'BiNorm3D: ρ = 0.60, E[Y | X = x] = 0.60 x; ρ in BN_RHO', r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
+r = run([])
+for a, b, w in ((1.5, -.75, 'x is at 1.50, average y only at −1.13.'), (-1.5, .75, 'x is at −1.50, average y only at −1.13.'), (-2, -.5, 'x is at −2.00, average y only at 1.00.')):
+    L.p.G['BNX0'] = a; L.p.G['BNRHO'] = b; s = mi(L.f('bnReg')); C.ok('x₀ = %s, ρ = %s: the sentence has the signs' % (a, b), s == 'REGRESSION TO THE MEAN: ' + w and tw(s, 1) <= 312, (s, tw(s, 1)))
 layout(L); C.end()

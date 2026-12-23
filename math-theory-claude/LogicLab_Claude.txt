@@ -2,6 +2,11 @@
 // LogicLab_Claude -- truth tables, equivalence, valid arguments and Venn diagrams
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   with many rows, the list of rows beside a table stops after some and says how many more
+//     there are (it ran into the line below it, and "Page 1 of 2" ran under the touch keys);
+//   a typed line that was refused still says why after Help and Back (it said "Complete");
+//   Venn: Syllogisms with two Some premises: x? for the first and y? for the second.
 // Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude:
 //   Venn: Syllogisms checks an argument in under a second (it took 15 seconds, after every key);
 //   with Import on, its picture shows the X that Import puts there;
@@ -78,6 +83,7 @@ EXPORT LL_Valid:=0;
 LLFmt(numVal);
 LLFmtD(numVal, nDec);
 LLNums(numL);
+LLNumsX(numL, mxN, whereS);
 LLCut(txtS, maxCh);
 LLSplit(txtS, maxCh);
 LLTxt(pc, setMode);
@@ -171,6 +177,14 @@ BEGIN
 END;
 
 // LLNums: a list of whole numbers as "1, 3, 4", or "none".
+// Version 1.04: the first mxN numbers of a list, and how many more there are
+LLNumsX(numL, mxN, whereS)
+BEGIN
+  LOCAL kk;
+  IF SIZE(numL)<=mxN THEN RETURN LLNums(numL); END;
+  RETURN LLNums(MAKELIST(numL(kk),kk,1,mxN))+" and "+LLFmt(SIZE(numL)-mxN)+" more ("+whereS+")";
+END;
+
 LLNums(numL)
 BEGIN
   LOCAL outStr, kk;
@@ -724,7 +738,7 @@ BEGIN
   TEXTOUT_P("see the table for P -> Q: if P, then Q.",10,148,1,RGB(190,0,0));
   TEXTOUT_P("On each screen, Help explains what you are looking at.",10,166,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,180,1,RGB(190,0,0));
-  TEXTOUT_P("LogicLab version 1.03, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("LogicLab version 1.04, December 2026",10,205,1,RGB(120,120,120));
   LLBar({"","","","","","Start"});
   act:=LLWait({},0);
 END;
@@ -941,6 +955,9 @@ BEGIN
         msgS:="Tap the keys to build a statement."; msgC:=RGB(90,90,90);
       ELSE
         st:=LLState(tokL);
+        IF st(1)==0 THEN
+          msgS:=st(4); msgC:=RGB(200,0,0);
+        ELSE
         IF st(2)==0 AND st(3)==0 THEN
           msgS:="Complete. Tap Done, or keep going."; msgC:=RGB(0,120,0);
         ELSE
@@ -951,6 +968,7 @@ BEGIN
           END;
           IF st(3)>0 THEN msgS:=msgS+"  (open: "+LLFmt(st(3))+")"; END;
           msgC:=RGB(90,90,90);
+        END;
         END;
       END;
     END;
@@ -1274,7 +1292,7 @@ BEGIN
           TEXTOUT_P("Same value in every row,",xEnd,54,1,RGB(0,0,0));
           TEXTOUT_P("so A <-> B is a tautology.",xEnd,65,1,RGB(0,0,0));
         ELSE
-          yPos:=LLText(LLSplit("Red rows differ: "+LLNums(diffL),28),xEnd,54,RGB(0,0,0));
+          yPos:=LLText(LLSplit("Red rows differ: "+LLNumsX(diffL,14,"see Facts"),28),xEnd,54,RGB(0,0,0));
         END;
         yPos:=100;
         IF aEntB==1 THEN TEXTOUT_P("A entails B: yes",xEnd,yPos,1,RGB(0,120,0)); ELSE TEXTOUT_P("A entails B: no",xEnd,yPos,1,RGB(200,0,0)); END;
@@ -1399,7 +1417,7 @@ BEGIN
         xEnd:=MAX(xEnd+10,140);
         TEXTOUT_P(verdS,xEnd,32,2,verdC);
         IF SIZE(ctrL)>0 THEN
-          yPos:=LLText(LLSplit("Counterexample rows: "+LLNums(ctrL),21),xEnd,54,RGB(200,0,0));
+          yPos:=LLText(LLSplit("Counterexample rows: "+LLNumsX(ctrL,8,"red rows"),21),xEnd,54,RGB(200,0,0));
         ELSE
           yPos:=LLText({"No counterexample:","no row has every","premise true and","the conclusion false."},xEnd,54,RGB(0,0,0));
         END;
@@ -1768,7 +1786,7 @@ BEGIN
   LOCAL pickNo, stL, importOn, resL, emptyL, viewNo;
   LOCAL act, kk;
   LOCAL jj, regL, candL, yPos, verdS, verdC;
-  LOCAL nameL;
+  LOCAL nameL, qMk, qL;
   LOCAL labX, labY, ctrL, oneS, regS;
   LOCAL stA, stB, stC, oneSt, doneI, xL;
   LOCAL termL;
@@ -1825,10 +1843,10 @@ BEGIN
       END;
       LLTitle("Venn: Syllogisms");
       IF viewNo==1 THEN
-        TEXTOUT_P(IFTE(importOn==1,"Gray: empty.  X: has members (blue: by Import).  x?: one of these.","Gray: empty.  X: has members.  x?: one of these."),4,18,1,RGB(90,90,90));
         LLVennDraw(3,emptyL,nameL,RGB(170,170,170));
         // an X for each Some premise
         xL:={0,0,0,0,0,0,0,0};
+        qMk:=0; qL:={0,0,0,0,0,0,0,0};
         FOR jj FROM 1 TO 2 DO
           oneSt:=stL(jj);
           IF oneSt(1)>=3 THEN
@@ -1837,16 +1855,19 @@ BEGIN
             FOR kk FROM 1 TO SIZE(regL) DO
               IF emptyL(regL(kk))==0 THEN candL(SIZE(candL)+1):=regL(kk); END;
             END;
+            IF SIZE(candL)>1 THEN qMk:=qMk+1; END;
             FOR kk FROM 1 TO SIZE(candL) DO
               IF SIZE(candL)==1 THEN
                 TEXTOUT_P("X",labX(candL(kk))-4,labY(candL(kk))+5,2,RGB(0,0,0));
                 xL(candL(kk)):=1;
               ELSE
-                TEXTOUT_P("x?",labX(candL(kk))-6,labY(candL(kk))+5,1,RGB(220,110,0));
+                TEXTOUT_P(IFTE(qMk==1,"x?","y?"),labX(candL(kk))-6,labY(candL(kk))+5+10*qL(candL(kk)),1,RGB(220,110,0));
+                qL(candL(kk)):=1;
               END;
             END;
           END;
         END;
+        TEXTOUT_P("Gray: empty.  X: "+IFTE(qMk==2,"members","has members")+IFTE(importOn==1,IFTE(qMk==2," (blue: Import)"," (blue: by Import)"),"")+IFTE(qMk==2,".  x?: in one; y?: in one.",".  x?: one of these."),4,18,1,RGB(90,90,90));
         // Import: a circle with one region left that is not empty has its members there
         IF importOn==1 THEN
           termL:={{1,2,3,4},{1,2,5,6},{1,3,5,7}};

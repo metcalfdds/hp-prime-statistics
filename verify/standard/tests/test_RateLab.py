@@ -2,7 +2,7 @@
 import numpy as np
 from decimal import Decimal, ROUND_HALF_UP
 from kit_number import *
-L = Lab('programs/RateLab_beta_ver03.txt', 'RATELAB'); D = S; PICK = P; E_ = K(4); DR = [0]
+L = Lab('programs/RateLab_beta_ver04.txt', 'RATELAB'); D = S; PICK = P; E_ = K(4); DR = [0]
 for k in ('qjDraw', 'qjChDraw'): L.wrap(k, lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_, E_), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or [e for e in r.left if e != E_] or r.msgs else None     # one of the two last Esc is for the towns
@@ -47,4 +47,6 @@ print('4. Help, the end and the words')
 for ev, p in (([], 1), ([D(3)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/4' % p))
 r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('help 3 and 4: the scale, a small town, the edge', has(r, 'Each step to the right is ten times as many people.', 'town with fewer than 30,000 people is called small.', 'A rate above 1,200 is drawn at the top edge.'))
 C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap a city', 'not validated for forensic or legal use')); r = run([TAP(100, 126 - 10)], end=(E_,)); C.ok('Quit gives the words of the end, and RT_VALS', r.ended and r.ret == 'RateLab: most burglaries in Alder, highest rate in Maple; see RT_VALS' and [int(x) for x in r.G['RT_VALS'][:6]] == [5, 7900, 130, 1646, 1, 5], (r.ret, r.G['RT_VALS']))
+print('Round 127: the small faults of the Virtual Calculator check')
+N0 = 'New towns, without a seed.'; N1 = 'New towns with the new seed.'; a, b = (run(SD(s)) for s in (0, 5)); C.ok('seed 0 and seed 5: the note says which', has(a, N0) and not has(a, N1) and has(b, N1) and not has(b, N0), (last(a)[-3:], last(b)[-3:]))
 layout(L); C.end()
