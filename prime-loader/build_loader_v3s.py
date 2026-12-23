@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""build_loader_v3r.py -- assembles PrimeLoader_v3r.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3s.py -- assembles PrimeLoader_v3s.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3r.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3s.py PACK.zip [OUT.html] [--kit PATH]
+v3s (22 Dec 2026, round 128): v3r's page built from starter pack v48, with every program and Math Lab in its
+version of 22 December 2026.  Volume III goes in two Samples by topic (LATER_SAMPLES), because its programs that
+travel together grew past the limit for a Sample; and LAB_VERSION is read from each Math Lab's own version line
+(verify/round128/make_v3s.py).
 v3r (21 Dec 2026, round 101): v3q's page with six Math Labs whose screens say "probability" and "proportion"
 where they said "chance" and "share": EuclidLab_Claude, PerfectNumberLab_Claude, PiDigitsLab_Claude and
 PrimeRaceLab_Claude 1.01, FirstDigitLab_Claude and LogicLab_Claude 1.02 (LAB_VERSION; verify/round101/make_v3r.py).
@@ -287,7 +291,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3r.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3s.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -414,8 +418,11 @@ for _k in PROGRAMS:
             _files.append(_n + _ext)
             _cable.append(_n)
     OLDER_FILES[_k], OLDER_CABLE[_k] = _files, _cable
-assert PROGRAMS['CentralLimit'][0].endswith('.hpprgm') and OLDER_CABLE['CentralLimit'] == [] and \
-    OLDER_FILES['CentralLimit'] == ['CentralLimit.hpappdir'] + ['CentralLimit_beta_ver%02d.hpappdir' % j for j in range(1, 5)]
+# v3s: beta ver05 and later were programs, so since beta ver06 CentralLimit has older copies of both kinds.
+_app = ['CentralLimit.hpappdir'] + ['CentralLimit_beta_ver%02d.hpappdir' % j for j in range(1, 5)]
+assert PROGRAMS['CentralLimit'][0].endswith('.hpprgm') and OLDER_FILES['CentralLimit'][:5] == _app and \
+    OLDER_FILES['CentralLimit'][5:] == [_n + '.hpprgm' for _n in OLDER_CABLE['CentralLimit']] and \
+    OLDER_CABLE['CentralLimit'] == OLDER['CentralLimit'][5:]
 
 # v3h (round 87): the book's four volumes (Roger, 14 Dec 2026, 19:34: "Ok I want to only use the Statisticles that work
 # for the undergraduate statistics class.  We can put the more advanced ones and the forensics and business in later
@@ -446,6 +453,14 @@ VOLUME_I_SAMPLES = [
   ('counts, relationships, and groups', ['ChiTable', 'DiceLab', 'FitCheck', 'CorrLab', 'ScatterLab', 'AnovaLab', 'RankLab']),
 ]
 ALWAYS_OFFERED = 'TestChooser'      # the flowchart fits every Sample of Volume I: it goes with each
+# v3s (round 128): a later volume whose programs, less those that go alone, no longer fit in one Sample goes in more
+# than one, by topic, as Volume I does.  Volume III's 15 were 1,460,572 characters in v3r and are 1,565,931 now.
+LATER_SAMPLES = {
+  'III': [('evidence and likelihood ratios', ['DNAMixLR', 'GlassLab', 'IDLab', 'LineupLab', 'LRLab', 'NetLab',
+                                              'ProfileLab', 'TippettLab']),
+          ('data, error rates, and risk', ['BenfordLab', 'DrugSampLab', 'ErrorRate', 'MetaLab', 'RiskLab', 'SurvLab',
+                                           'TTestLab'])],
+}
 
 DATA = {
   'rossi': ('Sample data (optional)/M1.hpmat', 'M1.hpmat',
@@ -469,9 +484,7 @@ for _k, _v in list(BONUS.items()):               # v2u: the bonus carries its la
 # v3j: the Math Labs, from math-theory-claude/ (not the pack): the book's names are their names on the calculator,
 # with no version label, so they have no older names.
 LABS_DIR = 'math-theory-claude'
-LAB_VERSION = {'EuclidLab_Claude': '1.01', 'FirstDigitLab_Claude': '1.02', 'LogicLab_Claude': '1.02',
-               'PerfectNumberLab_Claude': '1.01', 'PiDigitsLab_Claude': '1.01', 'PrimeRaceLab_Claude': '1.01'}
-# the others are 1.0 (v3r: the six of round 101, whose screens say "probability" and "proportion")
+# v3s: LAB_VERSION, below, is read from each lab's own newest "// Version" line; until v3r it was typed here by hand.
 # v3o (round 98): a Math Lab that had another name, oldest first.  Its old copy on a calculator holds the same lab, so
 # the Virtual Calculator's load moves it into the backup and the cable takes it off, as for DrugSampLab's old names.
 LAB_RENAMED = {'FirstDigitLab_Claude': ['BenfordLab_Claude']}
@@ -492,6 +505,11 @@ LABS = {
 _labdir = os.path.join(os.path.dirname(HERE), LABS_DIR)
 _have = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(_labdir, '*Lab_Claude.txt')))
 assert _have == sorted(LABS), 'LABS names every program of %s, and no other: %s' % (LABS_DIR, _have)
+LAB_VERSION = {}
+for _k in LABS:                                  # the first "// Version N.NN" line of a lab is its newest
+    _m = re.search(r'^// Version (\d+\.\d+)\b', open(os.path.join(_labdir, _k + '.txt'), encoding='utf-8').read(), re.M)
+    if not _m: sys.exit('STOP: %s.txt has no "// Version" line' % _k)
+    LAB_VERSION[_k] = _m.group(1)
 assert all(k in LABS and not set(v) & set(LABS) for k, v in LAB_RENAMED.items()), 'LAB_RENAMED: a new name, and old names no lab has'
 for _k in LABS:
     assert _k not in PROGRAMS and _k not in BONUS, _k
@@ -616,7 +634,12 @@ for words, progs in VOLUME_I_SAMPLES:
     GROUPS.append({'title': 'Volume I (%s)' % words, 'programs': sorted(set(progs) | {ALWAYS_OFFERED}, key=str.lower)})
 for num, words, progs in VOLUMES[1:]:
     rest = [k for k in progs if _chars(k) <= ALONE_AT]
-    if rest:
+    if num in LATER_SAMPLES:                                   # v3s
+        assert sorted(p for _, ps in LATER_SAMPLES[num] for p in ps) == sorted(rest), \
+            "Volume %s's Samples hold its programs that do not go alone, each once" % num
+        for w, ps in LATER_SAMPLES[num]:
+            GROUPS.append({'title': 'Volume %s (%s)' % (num, w), 'programs': sorted(ps, key=str.lower)})
+    elif rest:
         GROUPS.append({'title': 'Volume %s (%s)' % (num, words), 'programs': sorted(rest, key=str.lower)})
     for k in sorted((k for k in progs if _chars(k) > ALONE_AT), key=str.lower):
         GROUPS.append({'title': 'Volume %s (%s by itself)' % (num, k), 'programs': [k]})
@@ -657,18 +680,18 @@ catalog = {
   'bonus': {k: {'file': v[1], 'version': BONUS_VER[k], 'what': v[2], 'home': v[3], 'files': [v[1]], 'calc': CALC[k], 'older': OLDER[k],
                 'bytes': len(packed[v[1]]), 'src': bonus_src[k]} for k, v in BONUS.items()},
   'bonus_checked': bonus_checked,
-  'labs': {k: {'file': k + '.hpprgm', 'version': LAB_VERSION.get(k, '1.0'), 'what': LABS[k], 'home': k, 'files': [k + '.hpprgm'], 'calc': k,
+  'labs': {k: {'file': k + '.hpprgm', 'version': LAB_VERSION[k], 'what': LABS[k], 'home': k, 'files': [k + '.hpprgm'], 'calc': k,
                'older': LAB_RENAMED.get(k, []), 'olderfiles': [n + '.hpprgm' for n in LAB_RENAMED.get(k, [])],      # v3o
                'oldercable': LAB_RENAMED.get(k, []), 'bytes': len(packed[k + '.hpprgm']), 'src': labs_src[k]}
            for k in sorted(LABS)},                                                   # v3j
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v3r',
+  'loader': 'v3s',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3r.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3s.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -707,7 +730,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3r.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3s.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

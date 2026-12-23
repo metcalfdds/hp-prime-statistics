@@ -1,4 +1,5 @@
-// page_check_v11.js -- DataLoader_v11.html in Chromium (Playwright).  Run: node tests/page_check_v11.js   (28 Nov 2026)
+// page_check_v12.js -- DataLoader_v12.html in Chromium (Playwright).  Run: node tests/page_check_v12.js   (28 Nov 2026)
+// v12 (round 128, 22 Dec 2026): v11's checks on v12, the page for DataLoad beta ver04, whose name is read from programs/.
 // v11 (round 96, 20 Dec 2026): v10's checks on v11, the page for DataLoad beta ver02; the checks of v9 read the name
 // from programs/, so they now want DataLoad_beta_ver02, on the page, in the note and in the current Prime Loader.
 // v9 (round 23): v8's checks, and three more: step 4 on the page, and two lines of the note that goes into the zip, name
@@ -31,7 +32,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v11.html'));
+  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v12.html'));
   await p.waitForTimeout(500);
   const settle = () => p.waitForTimeout(450);
   const warn = async () => (await p.isVisible('#warnings')) ? await p.$$eval('#warnings li', l => l.map(x => x.textContent)) : [];
@@ -184,7 +185,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   // ---- v6: accessibility (WCAG 2.1 AA) ----
   {
     const narrow = await b.newContext({ viewport: { width: 320, height: 800 } }); const q = await narrow.newPage();
-    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v11.html'));
+    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v12.html'));
     const wide = () => q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('in a window 320 px wide the opened page does not scroll sideways', (await wide()) <= 0, await wide());
     await q.click('#example'); await q.waitForTimeout(300);

@@ -209,7 +209,7 @@ On 22 December 2026 all five parts took their next versions (1.04, 1.06, 1.03,
 (`verify/standard/README.md`): unusual entries tried, the screen checked
 against numbers worked out elsewhere, choices explained on the screen, and
 saved tests. Each page has a Help key now, and a few results were wrong or
-could mislead; `verify/round122/README.md` lists them. **These versions were
-run in a simulation on a PC only. They are not yet Checked on the Virtual
-Calculator**, and `CipherLab_hpprgm.zip` still holds the versions before them.
+could mislead; `verify/round122/README.md` lists them. The same day each was
+Checked on the Virtual Calculator ("No errors in the program"), and
+`CipherLab_hpprgm.zip` holds the checked files (`verify/round128/`).
 The web pages were not changed.
