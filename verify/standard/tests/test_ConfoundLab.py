@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import numpy as np
 from kit_number import *
-L = Lab('programs/ConfoundLab_beta_ver04.txt', 'CONFOUNDLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/ConfoundLab_beta_ver05.txt', 'CONFOUNDLAB'); D = S; E_ = K(4); DR = {}
 for k in ('zfDraw', 'zfEcoDraw', 'zfMake', 'zfDrawUV'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -61,7 +61,7 @@ for v in (-1, 10000, 2.5, 1e12, 1E99):
 r = run([D(6), P(4), ('form', [[1, 2]])]); C.ok('a list is not taken by the number field', not r.err, r.err)
 C.ok('one seed, the same towns and people', U(run(SET(5), seed=3)) == U(run(SET(5), seed=8))); C.ok('two seeds, other towns', U(run(SET(5))) != U(run(SET(6)))); C.ok('seeds 1 and 9,999 are taken', all(run(SET(s)).G['ZFSEED'] == s for s in (1, 9999)))
 r = run(SET(7)); C.ok('the note names the seed', 'New towns and new people with the seed 7.' in last(r), last(r)); r = run(SET(7) + SET(0)); C.ok('seed 0: the note says so, and the towns are others', 'New towns and new people, without a seed.' in last(r) and U(r) != U(run(SET(7))), last(r))
-s = open(REPO + 'programs/ConfoundLab_beta_ver04.txt', encoding='utf-8').read(); C.ok('  seed 0 starts from the clock', 'RANDSEED(1 + TICKS MOD 1000000)' in s)
+s = open(REPO + 'programs/ConfoundLab_beta_ver05.txt', encoding='utf-8').read(); C.ok('  seed 0 starts from the clock', 'RANDSEED(1 + TICKS MOD 1000000)' in s)
 L.p.withstale = True; r = run(SET(5)); C.ok('a key still down after the form does nothing', not bad(r) and r.G['ZFHOLD'] == 0 and r.G['ZFSEED'] == 5, bad(r)); L.p.withstale = False
 r = run([K(33), K(42), TAP(60, 100), D(4), TAP(200, 150)]); C.ok('keys and taps without a job draw nothing', not bad(r) and DR['zfDraw'] == 1, DR)
 r = run([D(3), K(33), TAP(60, 100), D(3), D(4), E_]); C.ok('  on the page of the districts too', not bad(r) and DR['zfEcoDraw'] == 1, DR)
@@ -69,7 +69,7 @@ r = run([D(6), P(0)]); C.ok('Esc in the menu changes nothing', not bad(r) and DR
 r = run([D(6), P(2)]); C.ok('Menu, Hold', r.G['ZFHOLD'] == 1); r = run([D(6), P(1)]); C.ok('Menu, New towns', 'Sixty new towns.' in last(r)); r = run([D(6), P(3), E_]); C.ok('Menu, Districts', DR.get('zfEcoDraw') == 1); r = run([D(6), P(6)], end=()); C.ok('Menu, Quit', not bad(r) and r.ret, bad(r))
 r = run([D(2), D(1), D(2)]); towns('New keeps the sliders and Hold', r, 2, 0)
 r = run([D(3), D(6), D(1)]); C.ok('Back leaves the page of the districts', not bad(r) and r.G['ZFHOLD'] == 1)
-r = L.run([K(1), E_]); T = [txt(r, i) for i in pages(r)]; C.ok('the opening page comes first, then a box that says the towns are made', 'What to do: tap Hold to look inside towns of one size, and' in T[0] and s.index('  zfWelcome();\n  zfBusy(') < s.index('  mnGo := 1; mnNew := 1;'), T[0][:3]); C.ok('  the version is on it', 'beta ver04' in T[0])
+r = L.run([K(1), E_]); T = [txt(r, i) for i in pages(r)]; C.ok('the opening page comes first, then a box that says the towns are made', 'Do towns with more police officers also have more' in T[0] and s.index('  zfWelcome();\n  zfBusy(') < s.index('  mnGo := 1; mnNew := 1;'), T[0][:3]); C.ok('  the version is on it', 'beta ver05' in T[0])
 print('4. Help')
 def hp(ev, back=(E_,)): r = run(ev + [D(5), E_] + list(back)); return next((t for i in pages(r) for t in txt(r, i)[:1] if ' help ' in t), '')
 C.ok('help opens at the page about the screen in sight', 'help 1/5' in hp([]) and 'help 2/5' in hp([D(1)]) and 'help 4/5' in hp([D(3)], (E_, E_)), (hp([]), hp([D(1)]), hp([D(3)], (E_, E_))))

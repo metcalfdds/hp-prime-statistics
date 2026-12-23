@@ -5,7 +5,7 @@ from kit_lab import *
 from fractions import Fraction as Q
 from functools import lru_cache
 import statistics as ST, random, re
-L = Lab('extras/games/Blackjack_beta_ver04.txt', 'BLACKJACK', quiet=('bqManyRun',))
+L = Lab('extras/games/Blackjack_beta_ver05.txt', 'BLACKJACK', quiet=('bqManyRun',))
 # ---- the solver ----
 PR = {c: Q(1, 13) for c in range(1, 10)}; PR[10] = Q(4, 13)
 def val(h, a): return (h + 10, 1) if a and h + 10 <= 21 else (h, 0)          # h: aces as 1; a: an ace is in it

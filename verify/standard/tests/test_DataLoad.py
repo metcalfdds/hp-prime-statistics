@@ -4,7 +4,7 @@ bar counts expected are worked out here with numpy, apart from the program; the 
 from kit_once import *
 import numpy as np, random, tempfile, itertools
 B = 1e300                                               # a blank cell; the runner's largest number is 1E308, so 1E499 is read as 1E299
-d = tempfile.mkdtemp(); f = os.path.join(d, 'DataLoad.txt'); open(f, 'w', encoding='utf-8').write(open(new('programs/DataLoad_beta_ver04.txt'), encoding='utf-8').read().replace('1E499', '1E299'))
+d = tempfile.mkdtemp(); f = os.path.join(d, 'DataLoad.txt'); open(f, 'w', encoding='utf-8').write(open(new('programs/DataLoad_beta_ver05.txt'), encoding='utf-8').read().replace('1E499', '1E299'))
 O1 = Once(f); QUIT = P(7)
 def home(M=None, **L):
     h = {'M%d' % k: Mat([[0]]) for k in range(10)}; h.update({c + str(k): [] for c in 'DC' for k in range(10)})

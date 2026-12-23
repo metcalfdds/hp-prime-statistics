@@ -4,7 +4,7 @@ integration of its density (checked below with R: pchisq(15.50731, 8, lower = FA
 from kit_lab import *
 from decimal import Decimal as D
 import random, numpy as np
-L = Lab('programs/BenfordLab_beta_ver04.txt', 'BENFORDLAB')
+L = Lab('programs/BenfordLab_beta_ver05.txt', 'BENFORDLAB')
 def upper(df, x):
     "P(chi-square > x): with t^2 = the chi-square, the integral of t^(df-1) e^(-t^2/2), by Simpson's rule"
     a = x ** .5; b = a + 14 + df ** .5; t = np.linspace(a, b, 20001); w = np.ones(20001); w[1:-1:2] = 4; w[2:-1:2] = 2

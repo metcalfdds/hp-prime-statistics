@@ -4,7 +4,7 @@ Irwin-Hall density, and the textbook mean and SD of each shape."""
 from kit_lab import *
 import statistics as ST
 from fractions import Fraction as Q
-L = Lab('programs/CentralLimit_beta_ver08.txt', 'CENTRALLIMIT', quiet=('cltSample',))
+L = Lab('programs/CentralLimit_beta_ver09.txt', 'CENTRALLIMIT', quiet=('cltSample',))
 live = [0]
 def dash(f, v):
     "the pictures drawn while samples come in are checked once in 20, to save time"
@@ -99,7 +99,7 @@ for i, f in ((1, (0, 10, 100)), (3, (.01, 100)), (4, (.001, 100))):
     C.ok('%s: the plot Pop' % FORMS[i][0], '\u03bc = %s  \u03c3 = %s' % (fx(ST.fmean(pop), dec(sg)), fx(sg, dec(sg))) in map(mi, txt(r, a)) and not r.err); C.ok('  the plot Means: count, n, standard error', '200 means, n = 9' in txt(r, b) and any('\u03c3/\u221an = %s (' % fx(sg / 3, dec(sg / 3)) in z for z in txt(r, b)))
     d = dec(sg / 10); t = txt(r, c); C.ok('  the square-root law: the SDs of the three n tried, and \u03c3/\u221an', all(fx(r.G['CLTLAWSD'][k - 1], d) in t and fx(sg / k, d) in t for k in (1, 3, 10)) and r.G['CLTLAWM'][1] == 0, [fx(sg / k, d) for k in (1, 3, 10)])
 L.run(start(1, 0, 10, 100) + [K(4)]); L.p.G['CLTLAWM'] = [2] + [0] * 9; L.p.G['CLTLAWSD'] = [L.p.G['CLTSG'] * 1.4] + [0] * 9; L.p.q = [K(4)]; L.f('cltLaw')
-C.ok('  an SD 1.4 times \u03c3 (possible with 2 samples) has room on the plot', max(L.p.G['CLTSG'] * 1.15, 1.05 * L.p.G['CLTLAWSD'][0]) > L.p.G['CLTLAWSD'][0] and 'lwYm := MAX(cltSg*1.15, cltLMax(cltLawSD)*1.05)' in open(REPO + 'programs/CentralLimit_beta_ver08.txt', encoding='utf-8').read())
+C.ok('  an SD 1.4 times \u03c3 (possible with 2 samples) has room on the plot', max(L.p.G['CLTSG'] * 1.15, 1.05 * L.p.G['CLTLAWSD'][0]) > L.p.G['CLTLAWSD'][0] and 'lwYm := MAX(cltSg*1.15, cltLMax(cltLawSD)*1.05)' in open(REPO + 'programs/CentralLimit_beta_ver09.txt', encoding='utf-8').read())
 r = L.run(start(1, 0, 10, 100) + [K(50), S(6), P(4), P(3), F(5, 100), S(6), P(8), K(4), K(4)]); C.ok('a new population: no old mean, n = 1 again, an empty record of the law', r.G['CLTK'] == 1 and r.G['CLT_MEANS'] == [] and find(r, 'No n tried yet:') != [] and any('No samples yet' in z for z in last(r)) and any(z.startswith('Exponential, N = 100') for z in last(r)))
 r = L.run(start(1, 0, 10, 100) + [S(6), P(1), S(6), NOPICK, S(6), P(2), NOPICK, S(6), P(3), CANCEL, S(6), P(4), NOPICK, S(6), P(4), P(2), CANCEL, K(4)], seed=9); C.ok('Cancel at every menu and form: the page as before', not page(r)[0] and last(r) == last(L.run(start(1, 0, 10, 100) + [S(6), P(1), K(4)], seed=9)) and not r.err)
 r = L.run(O + [NOPICK, S(1), S(2), S(3), S(4), S(5), S(5), K(2), TAP(100, 50), S(6), P(1), S(6), P(6), S(6), P(7), S(6), P(8), K(4)]); C.ok('no population: every button and plot asks for one, and nothing stops', not r.err and r.ret == 'No population was chosen.' and all('Choose a population first' in z for z in r.msgs), r.err or len(r.msgs))
@@ -133,6 +133,6 @@ C.ok('2,000 samples: also at 200, 500 and 1,000; 10 samples: 1 to 5', d2k == [1,
 C.ok('a slow calculator (each sample half a second): never more than 7 samples, 3.5 seconds, without a picture', max(b - a for a, b in zip([0] + slow, slow + [200])) <= 7, slow[:14])
 C.ok('the drawings change no sample: the same means either way', m200 == mslow and len(m200) == 200)
 L.p.ns['f_CLTDASH'] = old; L.p.builtin0 = b0
-C.ok('the opening page: a bell "when n is large", since at n = 1 the means of a skewed population are skewed', 'The means form a bell when n is large,' in txt(L.run([K(30), NOPICK, K(4)]), 0))
+T_ = txt(L.run([K(30), NOPICK, K(4)]), 0); C.ok('the opening page promises no bell at every n (at n = 1 the means of a skewed population are skewed); since round 133 it says that larger samples give less variable means', 'Larger samples give less variable means.' in T_ and not any('bell' in t for t in T_), T_)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

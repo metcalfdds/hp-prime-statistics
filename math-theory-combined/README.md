@@ -75,4 +75,10 @@ do
 done
 ```
 
+## Round 133 (23 December 2026): two new pages
+
+*This section is Claude's.* Each of the six programs now starts with a page that gives a first activity, and **About** opens with a page on how to read the result. The words on both are ChatGPT's (`verify/round133/wording.json`); the titles and the last lines are Claude's. No calculation was changed. The page at the start is shown by the exported program, so a menu routine run alone, as in the loop above, starts as before.
+
+The seven test scripts that were here import `first_pages_off.py`, which switches the two pages off, so their scripted keys land where they did; that one import line is the only change to them. `test_first_pages.py` is new and runs the six labs with the pages on. All eight pass. `verify/round133/README.md` is the round's account, and `verify/round133/calculator_check.md` says what was seen on the Virtual Calculator.
+
 © 2026 Roger Metcalf. Claude and ChatGPT contributed the earlier versions. ChatGPT combined them at Roger’s direction. The [repository terms](../LICENSE.txt) apply. A copy of the notice accompanies the downloadable package.

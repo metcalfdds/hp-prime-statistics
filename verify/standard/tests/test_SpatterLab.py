@@ -1,7 +1,7 @@
 """test_SpatterLab.py -- the four-point standard (verify/standard/README.md) for SpatterLab. References: the flight of each drop solved here step by step from its launch; the crossing by numpy.linalg.lstsq; the strings by trigonometry."""
 import numpy as np
 from kit_number import *
-L = Lab('extras/showcase/SpatterLab_beta_ver03.txt', 'SPATTERLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('extras/showcase/SpatterLab_beta_ver04.txt', 'SPATTERLAB'); D = S; E_ = K(4); DR = {}
 for k in ('sxDraw', 'sxOneDraw'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -51,5 +51,5 @@ r = run([D(6), P(5), F(120), K(50)]); C.ok('120 cm is taken, and + stops there w
 r = run([TAP(100, 100), D(2), TAP(100, 104)]); C.ok('a finger moves the source, and from the side its height', (r.G['SXSX'], r.G['SXSY'], r.G['SXH']) == (100, 100, 100)); r = run([K(33), K(47), TAP(100, 5)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['sxDraw'] == 1, DR)
 print('4. Help, the end and the words')
 for ev, p in (([], 1), ([D(2)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/5' % p))
-r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('help 4: 24 at most; \u22121 while hidden; the opening page: what to do', has(r, 'half long, but 24 at most', 'What to do: touch the floor', 'not validated for forensic or legal use') and find(r, 'while hidden'))
+r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('help 4: 24 at most; \u22121 while hidden; the opening page: what to do', has(r, 'half long, but 24 at most', 'Move the starting point in the simulated scene and', 'not validated for forensic or legal use') and find(r, 'while hidden'))
 layout(L); C.end()

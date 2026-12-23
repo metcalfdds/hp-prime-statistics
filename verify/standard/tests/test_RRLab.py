@@ -1,6 +1,6 @@
 """test_RRLab.py -- the four-point standard (verify/standard/README.md) for RRLab. References: who has the trait and who says yes counted again from the people's own random numbers; estimate and margin with their formulas written here."""
 from kit_number import *
-L = Lab('programs/RRLab_beta_ver04.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/RRLab_beta_ver05.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
 for k in ('qyDraw', 'qyManyDraw', 'qyMany', 'qyNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -46,7 +46,7 @@ for v in (-1, 10000, .5, 1E99): r = run(SEED(v) + [F(9)]); C.ok('a seed of %s is
 C.ok('a list is not taken by the number field', run(SEED([1, 2])).msgs[:1] == ['(field refused a list)']); r = run([K(33), D(4), TAP(60, 60)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['qyDraw'] == 1, DR); r = run([D(3), D(2)], end=(E_, E_)); C.ok('nor the empty key on Many', DR['qyManyDraw'] == 1)
 r = run([TAP(148, 132), TAP(148, 150)]); C.ok('the left ends of the sliders: 0% and 20%', (r.G['QYPI'], r.G['QYP']) == (0, 20)); r = run([TAP(310, 132), TAP(310, 150)]); C.ok('the right ends: 100% and 100%', (r.G['QYPI'], r.G['QYP']) == (100, 100))
 for ev, p, e in (([], 1, 1), ([D(2)], 2, 1), ([D(3)], 3, 2)): r = run(ev + [D(5), E_], end=(E_,) * e); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/4' % p))
-r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('the opening page: what to do, and not validated; help 3: when the margin is rough', has(r, 'What to do: tap Truth', 'not validated for forensic or legal use', 'The margin is rough when nearly everyone says the same.'))
+r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('the opening page: what to do, and not validated; help 3: when the margin is rough', has(r, 'Can a class estimate how many people have a sensitive', 'not validated for forensic or legal use', 'The margin is rough when nearly everyone says the same.'))
 r = run([D(6), P(6)], end=()); C.ok('Quit gives the words of the end', r.ended and re.fullmatch(r'RRLab: \d+ of 200 said yes; estimate -?\d+\.\d%, give or take \d+\.\d; see RR_VALS', r.ret) is not None, r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 N0 = 'New people, without a seed.'; N1 = 'New people with the new seed.'; a, b = (run([D(6), P(4), F(s)]) for s in (0, 5)); C.ok('seed 0 and seed 5: the note says which', has(a, N0) and not has(a, N1) and has(b, N1) and not has(b, N0), (last(a)[-3:], last(b)[-3:]))

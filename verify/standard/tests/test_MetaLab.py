@@ -1,7 +1,7 @@
 """test_MetaLab.py -- the four-point standard (verify/standard/README.md) for MetaLab. Reference: the inverse-variance and DerSimonian-Laird formulas, Egger's line and the effect sizes, written here apart from the program (compared with R in verify/round115/check.R)."""
 from kit_number import *
 from kit_dist import *
-P = lambda n: ('pick', n); L = Lab('programs/MetaLab_beta_ver03.txt', 'METALAB'); D = S; DR = {}; Z = 1.95996398454005; ENT = K(30)
+P = lambda n: ('pick', n); L = Lab('programs/MetaLab_beta_ver04.txt', 'METALAB'); D = S; DR = {}; Z = 1.95996398454005; ENT = K(30)
 for k in ('mqDraw', 'mqHlpPg'): L.wrap(k, (lambda k: lambda f, *a: DR.setdefault(k, []).append(a) or f(*a))(k))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -161,6 +161,6 @@ for k, v, p in ((1, G1, 4), (2, (2, 5, 5), 4), (3, (.1, 5, 5), 4), (4, (1, 9, 2,
 r = run([D(4), ENT, K(4), K(1)]); C.ok('after its help the funnel comes back whole', not bad(r) and len([1 for i in pages(r) if any('Funnel plot: ' in t for t in txt(r, i))]) >= 1, bad(r))
 r = run([D(6), P(7), K(7)] + [K(8)] * 13); C.ok('thirteen pages, and left goes back', not bad(r) and [a[0] for a in DR['mqHlpPg']] == [2] + list(range(1, 14)), (bad(r), DR['mqHlpPg'])); C.ok('help explains df, SE, Fisher\'s z and the 0.5', has(r, 'degrees of freedom (df)', 'SE, the standard error', "Fisher's z: r on a scale", 'its RD changes a little'))
 r = run([K(33), TAP(200, 174), K(33), TAP(200, 10)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and len(DR['mqDraw']) == 1, (bad(r), len(DR['mqDraw']))); r = run([TAP(100, 159), TAP(100, 30)]); C.ok('a tap on Random picks the model, one on a row the study', not bad(r) and len(DR['mqDraw']) == 3 and cl(last(r))[-7 if 0 else 0] != '' and any(t.startswith('Random (13)') for t in last(r)), bad(r))
-r = run([D(6), P(8)], end=()); C.ok('Quit ends with the result in words', not bad(r) and r.ret.replace('\u2212', '-') == 'MetaLab: fixed effect, RR 0.650 (0.601 to 0.704), 13 trials; see ML_VALS', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version, the first step and the limit', 'beta ver03' in T and any('First tap a study' in t for t in T) and any('not validated for forensic use' in t for t in T), T)
+r = run([D(6), P(8)], end=()); C.ok('Quit ends with the result in words', not bad(r) and r.ret.replace('\u2212', '-') == 'MetaLab: fixed effect, RR 0.650 (0.601 to 0.704), 13 trials; see ML_VALS', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version, the first step and the limit', 'beta ver04' in T and 'Tap a study in the forest plot and use Drop.' in T and any('not validated for forensic use' in t for t in T), T)
 L.p.withstale = True; r = run([D(6), P(6), P(5), F(.5, 9), K(1), D(2)]); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
 layout(L); C.end()

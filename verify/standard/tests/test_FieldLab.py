@@ -2,7 +2,7 @@
 import numpy as np
 from kit_number import *
 KC = 8.9875517923e9; PX = 5e-4                                    # one pixel is 0.05 cm
-L = Lab('extras/showcase/FieldLab_beta_ver03.txt', 'FIELDLAB', quiet=('vxRender',)); D = S; E_ = K(4); DR = {}
+L = Lab('extras/showcase/FieldLab_beta_ver04.txt', 'FIELDLAB', quiet=('vxRender',)); D = S; E_ = K(4); DR = {}
 for k in ('vxDraw', 'vxRings', 'vxLines', 'vxRender'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=55, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -65,7 +65,7 @@ def cross(ch, y, lev): return sorted(x / 4 for x in range(0, 1279) if (law(ch, x
 want = [cross(SETS[1], 60, 150 * k) for k in (-1, 1)]; cells = [{(cx, cy) for k, cx, cy in SG if k == s} for s in (-1, 1)]
 C.ok('the rings of 150 and \u2212150 volts pass through the squares where the law puts them', all(any(cx <= x <= cx + 8 for cx, cy in c if cy <= 60 <= cy + 8) for w, c in zip(want, cells) for x in w), want)
 print('4. What a press does while the picture is drawn')
-L2 = Lab('extras/showcase/FieldLab_beta_ver03.txt', 'FIELDLAB'); N = {}
+L2 = Lab('extras/showcase/FieldLab_beta_ver04.txt', 'FIELDLAB'); N = {}
 for k in ('vxDraw', 'vxRings', 'vxLines', 'vxRender'): L2.wrap(k, lambda f, *a, k=k: N.__setitem__(k, N.get(k, 0) + 1) or f(*a))
 def run2(ev): N.clear(); return L2.run(ev, tmax=55)
 r = run2([K(1), K(33), K(42), K(47), K(20), E_]); C.ok('keys without a job do not stop the drawing; Esc does', not bad(r) and N['vxRender'] == 1, (bad(r), N))
@@ -97,7 +97,7 @@ C.ok('help opens at the page about the screen in sight', 'help 1/4' in hp([]) an
 r = run(Q0 + [D(5), K(8), TAP(5, 5), K(7), K(7), K(7), K(8), K(8), K(8), K(8)]); t = [x for i in pages(r) for x in txt(r, i)[:1] if ' help ' in x]; C.ok('right, a tap and left turn the pages; the last one ends', not bad(r) and [int(x.split('help ')[1][0]) for x in t] == [1, 2, 3, 2, 1, 1, 2, 3, 4], (bad(r), t))
 H = ' '.join(x for i in pages(r) for x in txt(r, i))
 for w in ('or comes in from far away.', 'or stops where the push is 0.', 'Rings above 750 volts are left out', 'holds how many charges', '1 nC, E is about 89,900 N/C and V about 899.', 'It shows charges at rest'): C.ok('help says: ' + w, w in H)
-r = L.run([K(1), E_], tmax=55); T = txt(r, pages(r)[0]); C.ok('the opening page says what to do first, and the version', any('What to do: drag a charge' in t for t in T) and 'beta ver03' in T, T[:3])
+r = L.run([K(1), E_], tmax=55); T = txt(r, pages(r)[0]); C.ok('the opening page says what to do first, and the version', any('Where does the electric field point?' in t for t in T) and 'beta ver04' in T, T[:3])
 W = [w for w in ('chance', 'share') if re.search(r'\b%s' % w, H)]; C.ok('"probability" and "proportion", never "chance" or "share"', not W, W)
 print('Round 127: the small faults of the Virtual Calculator check')
 r = run([]); x, y, n = r.G['VXX'], r.G['VXY'], r.G['VXN']; r = run([TAP(x[0], y[0]), D(4)]); C.ok('Delete the first charge: the note says that the letters moved up', not bad(r) and has(r, 'Charge A was taken out; the letters after it moved up.') and r.G['VXN'] == n - 1, (bad(r), last(r)[-4:]))

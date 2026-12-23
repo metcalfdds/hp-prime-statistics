@@ -3,7 +3,7 @@ with the unusual entries of its kind, through the screens. Run from any folder; 
 The expected numbers are R's (ref_FitCheck.txt, made by ref_FitCheck.R beside this file), or are worked out here where a comment says so."""
 from kit_once import *
 import random, itertools
-O = Once(new('programs/FitCheck_beta_ver08.txt')); QUIT = P(11); HERE = os.path.dirname(os.path.abspath(__file__))
+O = Once(new('programs/FitCheck_beta_ver09.txt')); QUIT = P(11); HERE = os.path.dirname(os.path.abspath(__file__))
 REF = {}
 for l in open(os.path.join(HERE, 'ref_FitCheck.txt')):
     k, e, v = l.strip().split('|'); REF.setdefault(k, []).append(([[float(z) for z in q.split(',')] for q in e.split(';')], [float(z) for z in v.split(',')]))

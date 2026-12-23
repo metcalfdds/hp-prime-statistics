@@ -3,7 +3,7 @@ Independent numbers: exact fractions of whole counts, C(k, c) C(80-k, 20-c) / C(
 from kit_lab import *
 from fractions import Fraction as Q
 import statistics as ST, random, re
-L = Lab('extras/games/Keno_beta_ver05.txt', 'KENO', quiet=('keManyRun',))
+L = Lab('extras/games/Keno_beta_ver06.txt', 'KENO', quiet=('keManyRun',))
 prob = lambda k, c: Q(math.comb(k, c) * math.comb(80 - k, 20 - c), math.comb(80, 20)) if c <= 20 else Q(0)
 PAY = {1: (0, 3), 2: (0, 0, 12), 3: (0, 0, 1, 42), 4: (0, 0, 1, 4, 120), 5: (0, 0, 0, 2, 18, 500), 6: (0, 0, 0, 1, 5, 75, 1800), 7: (0, 0, 0, 1, 2, 15, 300, 5000), 8: (0, 0, 0, 0, 0, 10, 90, 1500, 25000), 9: (0, 0, 0, 0, 0, 4, 45, 350, 4000, 40000), 10: (0, 0, 0, 0, 0, 2, 20, 150, 1000, 5000, 100000)}
 RET = {k: sum(prob(k, c) * v for c, v in enumerate(PAY[k])) for k in PAY}; SD = {k: float(sum(prob(k, c) * (v - RET[k]) ** 2 for c, v in enumerate(PAY[k]))) ** .5 for k in PAY}

@@ -3,7 +3,7 @@ from fractions import Fraction as Q
 from itertools import combinations
 import random
 from kit_number import *
-L = Lab('programs/NetworkLab_beta_ver03.txt', 'NETWORKLAB'); D = S; E_ = K(4); DR = {}; ORD = []
+L = Lab('programs/NetworkLab_beta_ver04.txt', 'NETWORKLAB'); D = S; E_ = K(4); DR = {}; ORD = []
 def tick(k): return lambda f, *a: (DR.__setitem__(k, DR.get(k, 0) + 1), ORD.append(k), f(*a))[2]
 for k in ('zjDraw', 'zjStats', 'zjBusy', 'zjWelcome'): L.wrap(k, tick(k))
 def run(ev, end=(E_,), **k): DR.clear(); ORD.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -80,5 +80,5 @@ r = run([D(6), P(4)] + [K(8)] * 4); H = [txt(r, i) for i in pages(r) if any('Net
 C.ok('four help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['NetworkLab help %d/4' % i for i in range(1, 5)], (bad(r), [h[0] for h in H]))
 for w in ('G stands between about 53% of the pairs of others, and A, with the most ties, between about 11%', 'no path between the two counts 0', 'Brandes, U. (2001)', 'not who leads or who did anything', 'Not validated for forensic', 'nobody is more of a go-between than anybody else'): C.ok('help says: ' + w, w in A)
 r = run(p('E') + [D(5), K(7), E_]); t = [txt(r, j)[0] for j in pages(r)]; C.ok('Help with a person picked opens page 3, left goes back to 2', [x.split(':')[0][11:] for x in t if 'help' in x] == ['help 3/4', 'help 2/4'], t); r = run([D(5), E_]); C.ok('Help otherwise opens page 1', any('help 1/4' in txt(r, j)[0] for j in pages(r)), bad(r))
-T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', any(t.startswith('What to do:') for t in T) and 'beta ver03' in T, T)
+T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', 'Who connects otherwise separate groups?' in T and 'beta ver04' in T, T)
 layout(L); C.end()

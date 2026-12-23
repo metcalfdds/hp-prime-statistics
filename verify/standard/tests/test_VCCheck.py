@@ -56,7 +56,7 @@ def fresh(n, call, *a, pre=None, init=None, ev=()):
     if init: p.ns['f_' + init]()
     if pre: pre(p.G)
     return p
-p = fresh('FinanceLab', 'FYAMCALC', init='FYINIT'); p.ns['f_FYAMCALC'](); w = p.G['FYAMWHY'][0]; T('FinanceLab just started: Amortization says that PMT is not worked out yet', 'PMT is ? on the Classic 12C page' in w, w)
+p = fresh('FinanceLab', 'FYAMCALC', init='FYINIT'); p.ns['f_FYAMCALC'](); w = p.G['FYAMWHY'][0]; T('FinanceLab just started: Amortization says that PMT is not worked out yet', 'Classic 12C still shows ? for PMT.' in w, w)
 def lab(z, *a):
     import kit_games
     q = kit_games.fresh(f('Roulette')); q.ns['f_RWINIT'](); q.busy = 1; q.G.update(RWBK=a[0], RWBN=a[1], RWMP=a[2], RWMS=a[3]); q.ns['f_RWMANYRUN'](); q.ns['f_RWMANYDRAW'](); q.snap('x'); return [t[1] for t in visible(q.screens[-1][1]) if t[3] == 154]

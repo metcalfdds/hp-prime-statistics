@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import json
 from kit_number import *
-L = Lab('programs/ProfileLab_beta_ver04.txt', 'PROFILELAB'); D = S; E_ = K(4); DR = {}; MN = '-'
+L = Lab('programs/ProfileLab_beta_ver05.txt', 'PROFILELAB'); D = S; E_ = K(4); DR = {}; MN = '-'
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('pfDrawP', 'pfDrawQ', 'pfDrawD', 'pfBusy'): L.wrap(k, tick(k))
 def run(ev, end=(E_, E_), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -143,7 +143,7 @@ L.p.withstale = True; r = run([D(3), F(.02)]); C.ok('a key still down after a fo
 def helps(r): return [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i)[:3])]
 for ev_, p in (([], 2), ([D(4)], 5), ([D(5)], 7)): r = run(ev_ + [D(6), P(6), E_]); h = helps(r); C.ok('Help for this page opens page %d' % p, not bad(r) and len(h) == 1 and 'help %d/9' % p in h[0][0], bad(r))
 r = run([K(30), P(7)] + [K(1)] * 9); h = helps(r); A = ' '.join(t for x in h for t in x); C.ok('nine help pages, in order', not bad(r) and [x[0].split(':')[0] for x in h] == ['ProfileLab help %d/9' % i for i in range(1, 10)], bad(r))
-for w in ('1 in 816,502', '1 in 39,799', '60.31 / 61.31 = 0.9837', "prosecutor's fallacy", 'an allele that a survey'.replace('an', 'An', 1), 'no mutation', 'beta ver04', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
-r = L.run([K(1), E_]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T and any('not validated for forensic use' in t for t in T), T)
+for w in ('1 in 816,502', '1 in 39,799', '60.31 / 61.31 = 0.9837', "prosecutor's fallacy", 'an allele that a survey'.replace('an', 'An', 1), 'no mutation', 'beta ver05', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
+r = L.run([K(1), E_]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'How common is a particular DNA profile under the' in T and 'beta ver05' in T and any('not validated for forensic use' in t for t in T), T)
 G = r.G['PF_VALS']; C.ok('Home gets the numbers', len(G) == 6 and abs(G[0] / float(LU.all(0)) - 1) < 1e-9 and abs(G[4] / float(LU.cpi()) - 1) < 1e-9 and r.ret == 'ProfileLab: 1 in 816,502 with \u03b8 = 0; see PF_VALS', r.ret)
 layout(L); C.end()

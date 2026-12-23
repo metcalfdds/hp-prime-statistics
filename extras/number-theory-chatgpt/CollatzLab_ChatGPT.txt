@@ -1,5 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select CollatzLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
 // CollatzLab 2.1 - Single trajectories, batch exploration,
 // and exploratory Burr XII maximum-likelihood fitting.
 // HP Prime PPL source. Install as program CollatzLab_ChatGPT.
@@ -19,6 +21,9 @@ EXPORT CL2Fit;
 EXPORT CL2Rows:=0;
 
 // ---------- Display and validation helpers ----------
+
+// ntclFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntclFrAsk;
 
 ntclCL2Head(ntclv1hdr)
 BEGIN
@@ -106,6 +111,40 @@ BEGIN
   RETURN {ntclv5steps,ntclv5peak,ntclv5pkstep,ntclv5v,ntclv5code};
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntclFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntclFrNote(ntclv90ttl,ntclv90rows,ntclv90foot)
+BEGIN
+  LOCAL ntclv90i,ntclv90key;
+  ntclCL2Head(ntclv90ttl);
+  FOR ntclv90i FROM 1 TO SIZE(ntclv90rows) DO
+    TEXTOUT_P(ntclv90rows(ntclv90i),G1,7,18+18*ntclv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntclv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntclv90key:=GETKEY; UNTIL ntclv90key==-1;
+  ntclv90key:=WAIT(-1);
+  REPEAT ntclv90key:=GETKEY; UNTIL ntclv90key==-1;
+END;
+
+// ntclFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntclFrOpen()
+BEGIN
+  ntclFrNote("CollatzLab: try this first",{"Choose Single trajectory. Try one positive whole number.",
+    "Compare the number of steps with the highest value",
+    "reached."},"Press a key to start");
+END;
+
+// ntclFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntclFrRead()
+BEGIN
+  ntclFrNote("Reading the result",{"The starting number, number of steps, and highest value",
+    "are three different quantities. Reaching 1 for a particular",
+    "starting number verifies that example; it does not settle",
+    "the conjecture for all positive integers."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntclCL2Single()
 BEGIN
   LOCAL ntclv6seed,ntclv6res,ntclv6mode,ntclv6i,ntclv6den,ntclv6top;
@@ -172,6 +211,7 @@ BEGIN
   TEXTOUT_P("Iteration",G1,133,192,1,RGB(23,59,85));
   TEXTOUT_P(STRING(ntclv6res(1),2,0),G1,272,192,1,RGB(23,59,85));
   ntclCL2Hold();
+  IF ntclFrAsk==1 THEN ntclFrAsk:=0; ntclFrRead(); END;   // first-run page (round 133)
   RETURN 1;
 END;
 
@@ -739,6 +779,7 @@ END;
 ntclSession()
 BEGIN
   LOCAL ntclv25menu;
+  ntclFrAsk:=1; ntclFrOpen();   // first-run page (round 133)
   ntclv25menu:=1;
   REPEAT
     ntclv25menu:=0;

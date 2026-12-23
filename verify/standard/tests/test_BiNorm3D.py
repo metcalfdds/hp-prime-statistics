@@ -1,6 +1,6 @@
 """test_BiNorm3D.py -- the four-point standard (verify/standard/README.md) for BiNorm3D. References: the density written out, the CEP from a 2,000-step sum over the angle and halving, both apart from the program's own way."""
 from kit_number import *
-L = Lab('programs/BiNorm3D_beta_ver06.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
+L = Lab('programs/BiNorm3D_beta_ver07.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
 def counted(f, *a): SH[0] += 1; return f(*a)
 L.wrap('bnShow', counted)
 def run(ev, **k): SH[0] = 0; return L.run(GO + ev + k.pop('end', END), tmax=k.pop('tmax', 40), **k)
@@ -98,7 +98,7 @@ for nm, ev, pg in (('surface', [], 1), ('from above', [S(3)], 2), ('from above w
     C.ok('help from the %s opens at page %d and runs to 8' % (nm, pg), not r.err and not r.left and q == [str(i) for i in range(pg, 9)], (q, r.left))
 r = run([K(30), P(8), K(1), K(4), K(30), P(9)], end=[]); C.ok('Esc leaves the help, Quit ends', not r.err and not r.left and r.ended)
 r = run([K(30), P(8)] + [K(1)] * 8); C.ok('help: the numbers in it', has(r, 'f(0, 0) is 0.159 at ρ = 0, 0.199 at 0.6 and 0.365 at 0.9.') and [fx(dens(0, 0, p), 3) for p in (0, .6, .9)] == ['0.159', '0.199', '0.365'] and has(r, '1.101 at ρ = 0.6 and 0.988 at ρ = 0.9.') and [fx(cep(p), 3) for p in (.6, .9)] == ['1.101', '0.988'])
-r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: press ρ+ and ρ− and watch the bell change shape.', 'The surface is high where pairs (x, y) are common.', 'BiNorm3D beta ver06'))
+r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'How do pairs of measurements change as their', 'Change the correlation, then select Cont to see it from', 'BiNorm3D beta ver07'))
 C.ok('Home gets the summary', r.ret == 'BiNorm3D: ρ = 0.60, E[Y | X = x] = 0.60 x; ρ in BN_RHO', r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

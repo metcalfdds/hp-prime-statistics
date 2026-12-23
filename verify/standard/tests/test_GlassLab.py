@@ -1,6 +1,6 @@
 """test_GlassLab.py -- the four-point standard (verify/standard/README.md) for GlassLab. References: Aitken and Taroni's equation (10.13) and Evett's coincidence probability written out again from the definitions, with sums of logarithms; the page of errors by Simpson's rule over the SD (the program uses 32 Gauss-Legendre nodes); the match interval from the definition; and the numbers printed in the books."""
 from kit_number import *
-L = Lab('programs/GlassLab_beta_ver06.txt', 'GLASSLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/GlassLab_beta_ver07.txt', 'GLASSLAB'); D = S; E_ = K(4); DR = {}
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -81,7 +81,7 @@ for nm, m, f, w in (('no such matrix', None, (3, 0), 'not a matrix yet'), ('M10'
                     ('window rows 1', one, (2, 1), 'from 2 to 2'), ('window rows 3 of 3', one, (2, 3), 'from 2 to 2'), ('a 0', [[1., 0.]] + one, (2, 0), 'above 0'), ('a negative number', [[-1., 1.]] + one, (2, 0), 'above 0'), ('a huge number', [[1e12, 1.]] + one, (2, 0), 'below 1E12')):
     r = mat([F(*f), E_], m) if m else L.run([K(1), D(3), P(2), F(*f), E_]); C.ok('matrix, %s: refused in words, nothing changed' % nm, not r.err and not r.left and len(r.msgs) == 1 and w in r.msgs[0] and 'othing was changed' in r.msgs[0] and "Window: the Handbook's Table 18.1, 3 measurements" in last(r), (r.err, r.msgs))
 # ---- the refractive index ---------------------------------------------------------------------------------------------
-src = open(L.path if hasattr(L, 'path') else 'programs/GlassLab_beta_ver06.txt', encoding='utf-8').read() if os.path.exists('programs/GlassLab_beta_ver06.txt') else open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../programs/GlassLab_beta_ver06.txt'), encoding='utf-8').read()
+src = open(L.path if hasattr(L, 'path') else 'programs/GlassLab_beta_ver07.txt', encoding='utf-8').read() if os.path.exists('programs/GlassLab_beta_ver07.txt') else open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../programs/GlassLab_beta_ver07.txt'), encoding='utf-8').read()
 q = src[src.index('glLE()\nBEGIN'):]; LZ = [float(x) for x in re.findall(r'[\d.]+', q[q.index('{'):q.index('}')])]; q = q[q.index('glZc := '):]; LC = [int(x) for x in re.findall(r'\d+', q[q.index('{'):q.index('}')])]
 C.ok("Lambert and Evett: 108 values, 2,269 fragments, mean 1.51821, SD 0.001770", len(LZ) == len(LC) == 108 and sum(LC) == 2269 and LZ == sorted(LZ))
 LE = list(zip(LZ, LC))
@@ -181,7 +181,7 @@ for nm, ev, pg, end in (('match interval', [K(30), P(6)], 1, [E_]), ('refractive
     r = run(ev + [K(1)] * (11 - pg), end=end); q = [m[1] for i in pages(r) for t in txt(r, i) for m in [re.match(r'GlassLab help (\d+)/10', t)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from the %s opens at page %d and runs to 10' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 11)], (bad(r), q))
 r = run([K(30), P(6), K(1), K(4), K(30), P(4), K(1), K(1), TAP(230, 34), F(5), K(30), P(7)], end=[]); C.ok('Esc leaves the help; Show every number; a tap on k = opens its form; Quit', not bad(r) and r.ended and r.G['GLKK'] == 5, bad(r))
 r = run(RI + [TAP(230, 30), F(1.519, 10, .00004), TAP(230, 42), F(1.519, 5), TAP(230, 66), F(1.519, 9, .00004)]); C.ok('taps on the panel open the forms', not bad(r) and st(r)[:5] == (1.519, 9, 1.519, 5, .00004), (bad(r), st(r)))
-r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'What to do: drag across the rows and watch the yes or no', 'A teaching aid: not validated for forensic use.', 'beta ver06')); C.ok('Home gets the summary', r.ret == 'GlassLab: 3 of 10 elements outside at k = 4; LR = 54.35; see GL_VALS' and abs(r.H.get('GL_VALS', r.G['GL_VALS'])[5] - errs(10, 3, .04, 4, 1) ** 10) < 6e-5, (r.ret, r.G['GL_VALS']))
+r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'How closely do measurements of two glass samples', 'A teaching aid: not validated for forensic use.', 'beta ver07')); C.ok('Home gets the summary', r.ret == 'GlassLab: 3 of 10 elements outside at k = 4; LR = 54.35; see GL_VALS' and abs(r.H.get('GL_VALS', r.G['GL_VALS'])[5] - errs(10, 3, .04, 4, 1) ** 10) < 6e-5, (r.ret, r.G['GL_VALS']))
 # ---- what the Virtual Calculator showed (22 Dec 2026; beta ver05) --------------------------------------------------------
 def heights(r, la):
     g = r.G; N = g['GLCY']; h = la * g['GLZS']; q = g['GLBW'] / (h * (2 * math.pi) ** .5); x0, x1 = g['GLX0'], g['GLX1']; f = lambda x: q * math.fsum(c * math.exp(-((x - z) / h) ** 2 / 2) for z, c in LE)

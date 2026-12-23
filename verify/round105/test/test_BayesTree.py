@@ -2,7 +2,7 @@
 import subprocess, re
 from oldnew import *
 sys.path.insert(0, os.path.join(ROOT, 'tools')); import msgbox_fit_v1 as MF
-OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver07.txt'
+OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver08.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 E = K(30); X = K(4); CL = P('Close')
 # the four-point standard (22 Dec 2026) gave the LRs, the odds line and the break-even more digits and added notes on rounding; its own

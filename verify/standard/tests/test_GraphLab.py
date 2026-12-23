@@ -1,7 +1,7 @@
 """test_GraphLab.py -- the four-point standard (verify/standard/README.md) for GraphLab. References: every percent and both lie factors worked out again with exact fractions; the heights of the bars read from the drawing."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/GraphLab_beta_ver03.txt', 'GRAPHLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/GraphLab_beta_ver04.txt', 'GRAPHLAB'); D = S; E_ = K(4); DR = [0]
 for k in ('vzDraw', 'vzPicDraw'): L.wrap(k, lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=30, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -48,7 +48,7 @@ for ev, p, e in (([], 1, 1), ([D(3)], 2, 2)): r = run(ev + [D(5), E_], end=(E_,)
 r = run([D(5), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/3', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1232'))
 C.ok('help 1: from 900 the bars are 100 and 150 units, 50% taller; help 2: 1.41', "The bars: this year's bar is 50.0% taller." in bars(1050, 900) and has(r, 'bars are 100 and 150 units tall', '1.41 times as tall'))
 r = run([D(2)]); C.ok('the words of the end and GR_VALS', r.ret == 'GraphLab: axis from 980, lie factor 50.00; pictures, lie factor 3.00; see GR_VALS' and [float(x) for x in r.G['GR_VALS']] == [1050, 980, 50, 2, 1, 3], (r.ret, r.G['GR_VALS']))
-r = run([TAP(202, 132)]); C.ok('with equal numbers there is no lie factor', r.ret == 'GraphLab: axis from 0, lie factor none; pictures, lie factor 3.00; see GR_VALS', r.ret); C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap Worst, then Honest.', 'not validated for forensic or legal use'))
+r = run([TAP(202, 132)]); C.ok('with equal numbers there is no lie factor', r.ret == 'GraphLab: axis from 0, lie factor none; pictures, lie factor 3.00; see GR_VALS', r.ret); C.ok('the opening page: what to do, and not validated', has(r, 'Can the same burglary counts look like different', 'not validated for forensic or legal use'))
 r = run([D(6), P(5)], end=()); C.ok('Quit in the menu', r.ended and not bad(r))
 print('Round 127: the small faults of the Virtual Calculator check')
 r = run([TAP(202, 132), D(2)]); C.ok('Worst with equal numbers: no bar exaggerates, and the page says so at once', has(r, 'The axis starts high, but equal numbers give equal bars.') and not has(r, 'the bars exaggerate'), last(r))

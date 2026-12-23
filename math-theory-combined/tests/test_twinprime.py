@@ -9,6 +9,7 @@ from math import isqrt, isclose
 from pathlib import Path
 
 from ppl_run_v3e import Harness, KEY, CANCEL
+from first_pages_off import Harness      # round 133: the two new pages off (test_first_pages.py runs them on)
 import prime_facts_v1
 
 prime_facts_v1.apply()
