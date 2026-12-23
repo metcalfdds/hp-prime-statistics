@@ -54,7 +54,7 @@ The cable's test has new numbers where it counts the programs' characters and re
 ## Not done
 
 - **Not tried on a real G1 or G2.** A first load by the cable of Sample 1, the largest, would be the one to try.
-- **The website is not changed.** The download page of Statisticles.com names versions, and it is brought up to date after this is merged and Roger has agreed.
+- **The website is not changed, and its download page needs no change for this.** Its buttons fetch the newest pack and the newest Prime Loader from their fixed addresses, and the page names no version of either (looked at on 23 December 2026).
 - **The games and the showcase programs** (`extras/games/`, `extras/showcase/`) have newer texts than the checked zips beside them. They are in none of these downloads.
 
 ## Files
