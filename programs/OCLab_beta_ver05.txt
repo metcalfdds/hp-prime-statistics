@@ -1,14 +1,16 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// OCLAB - beta ver04
+// OCLAB - beta ver05
 // Operating characteristic (OC) curves and power curves:
 //   for a test of a mean (z or t) and for a sampling plan,
 //   one curve for each sample size, with a marker to drag
 // ============================================================
-// Author: Roger D. Metcalf, 2026.  Written with AI assistance
-//   (Anthropic Claude); concept, direction and all hardware
-//   testing by the author.
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+//   hardware testing are Roger D. Metcalf's; the code, drafting and
+//   source-checking were done with Anthropic's Claude, November and
+//   December 2026 (beta ver05: Claude Opus 5.6).
 //
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -40,6 +42,14 @@
 //   script compares OCLab's numbers with the manuals' printed ones.
 //   The curves for a test of a mean are OCLab's own addition.
 //
+// HP'S PUBLISHED EXAMPLES (Menu, Load an example).  The page of each
+//   names its book, HP's answer and OCLab's:
+//   HP-65 Stat Pac 2, 1975, page 110 (type A) and page 113 (type B);
+//     HP-67/HP-97 Stat Pac I, 00097-90021, 1976, pages 20-04, 20-05
+//   HP-75 Users' Library Solutions: Test Statistics, 00075-90076,
+//     page 2 (five IQ scores; program by George and Richard Rankin)
+//   HP-55 Statistics Programs, 00055-90004, 1974, page 95 (16 values)
+//
 // HOW THE NUMBERS ARE MADE (each one is checked against SciPy):
 //   - z-test: the normal curve's LOWER tails only (NORMALD_CDF), so
 //     nothing is ever worked out as 1 minus a number close to 1.
@@ -63,6 +73,12 @@
 //   area: "report both".  So the Tails page gives every area side
 //   by side, and the chart's own numbers give the chance of not
 //   rejecting and the chance of rejecting together.
+// beta ver05 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLES.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   The two sampling plans from the HP-65 now open on a page with the book and its page, every probability that HP
+//   printed and the ones that OCLab works out.  Two examples of a test of a mean are new, with a page of the same kind:
+//   five IQ scores (HP-75) and 16 values (HP-55).  HP's programs gave the test; OCLab adds how often such a test finds a
+//   true difference of that size.  No formula and no older example changed.
 // beta ver04 (22 Dec 2026): Round 127, small things of the Virtual Calculator check: Find n says "β < 0.0001", not "β = <
 //   0.0001"; and the last help page no longer offers a next one.
 // beta ver03 (22 Dec 2026): Round 115: THE FOUR-POINT STANDARD.  The Power (or OC) key draws the curves again from the
@@ -133,6 +149,7 @@ LOCAL ocPL, ocPR, ocPT, ocPB, ocTX, ocTY;
 LOCAL ocBLUE, ocMAG, ocRED, ocGRN, ocORNG, ocGRAY;
 LOCAL ocFOOT, ocGRID, ocWHT, ocBLK, ocLORN, ocLBLU;
 LOCAL ocCol, ocAU, ocXB, ocNote, ocNot2, ocMn;
+LOCAL ocPALE, ocNMax;
 //  ocCol the five curve colours; ocAU turns radians into the angle
 //  unit that the calculator is using; ocXB the x-bar glyph and ocMn
 //  the minus sign that STRING writes; ocNote and ocNot2 are the two
@@ -1739,11 +1756,107 @@ END;
 // ------------------------------------------------------------
 // THE EXAMPLES, with where each one comes from
 // ------------------------------------------------------------
+// beta ver05: the probabilities of accepting at every p of the list
+// hvL, with hvD decimals, for HP's two sampling plans.
+ocHPV(hvL, hvD)
+BEGIN
+  LOCAL hvI, hvS;
+  hvS := "";
+  FOR hvI FROM 1 TO SIZE(hvL) DO
+    ocEval(1, hvL(hvI));
+    IF hvI > 1 THEN hvS := hvS + ", "; END;
+    hvS := hvS + ocF(ocAc, hvD);
+  END;
+  RETURN hvS;
+END;
+
+// beta ver05: the probability of rejecting H0 with sample size number
+// hrK when the true mean is hrX.
+ocHPR(hrK, hrX)
+BEGIN
+  ocEval(hrK, hrX);
+  RETURN ocP(ocRj);
+END;
+
+// beta ver05: the page of HP's example hpI: the book, HP's answer,
+// what OCLab has just worked out, and what there is to see.
+ocHPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "one lot of 200";
+    hpB := {"HP-65 Stat Pac 2 (1975), program 28 (type A), page 110;",
+      "also HP-67/HP-97 Stat Pac I (1976), page 20-04:",
+      "N = 200, n = 20, c = 0; p = 0, 0.02, 0.04 and so on to 0.14."};
+    hpA := {"1.00, 0.65, 0.42, 0.27, 0.17, 0.11, 0.07, 0.04"};
+    hpR := {ocHPV({0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14}, 3)};
+    hpN := {"Each is the probability of accepting the lot when the fraction",
+      "p of its items is defective.  When 14% of them are, this plan",
+      "still accepts the lot 4 times in 100."};
+  END;
+  IF hpI == 2 THEN
+    hpT := "a process";
+    hpB := {"HP-65 Stat Pac 2 (1975), program 29 (type B), page 113;",
+      "also HP-67/HP-97 Stat Pac I (1976), page 20-05:",
+      "n = 200, c = 1, and p = 0, 0.01, 0.02, 0.03 and 0.04."};
+    hpA := {"1.00, 0.40, 0.09, 0.02, 0.0027"};
+    hpR := {ocHPV({0, 0.01, 0.02, 0.03, 0.04}, 4)};
+    hpN := {"When 1 item in 100 is defective, this plan accepts with",
+      "probability 0.40.  HP's book says that c changes the",
+      "probability drastically: press Plans, and add n = 200 with",
+      "c = 3 to see it."};
+  END;
+  IF hpI == 3 THEN
+    hpT := "five IQ scores";
+    hpB := {"HP-75 Users' Library Solutions: Test Statistics,",
+      "part no. 00075-90076, page 2 (George and Richard Rankin).",
+      "109, 115, 125, 113, 103: is their mean 100, when σ is 15?"};
+    hpA := {"z = 1.9379, mean = 113"};
+    hpR := {"z = " + ocF((113 - ocM0) * SQRT(ocNs(1)) / ocSD, 4) + "; H₀ is rejected beyond " + ocF(ocZc, 3),
+      "if μ is 113, P(reject H₀) = " + ocHPR(1, 113) + " with n = 5"};
+    hpN := {"HP's z falls just short.  And if the true mean really is 113,",
+      "five scores find that less than half of the time.  The other",
+      "curves show what 10 and 20 scores would do."};
+  END;
+  IF hpI == 4 THEN
+    hpT := "16 values";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "page 95: 16 values with a mean of 1.85875.",
+      "Is the true mean 2, when σ is 1?"};
+    hpA := {"z = -.57"};
+    hpR := {"z = " + ocF((1.85875 - ocM0) * SQRT(ocNs(1)) / ocSD, 3) + "; H₀ is rejected beyond " + ocF(ocZc, 3),
+      "if μ is 1.85875, P(reject H₀) = " + ocHPR(1, 1.85875) + " with n = 16"};
+    hpN := {"H₀ is not rejected, and that proves little: 16 values rarely",
+      "find so small a difference.  The curves for n = 100 and",
+      "n = 400 find it with probability " + ocHPR(2, 1.85875) + " and " + ocHPR(3, 1.85875) + "."};
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, ocORNG, ocLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, ocBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, ocBLK, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, ocGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, ocMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("OCLab works out:", G1, 12, hpY, 1, ocGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, ocBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, ocGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, ocGRAY, 298);
+  TEXTOUT_P("any key or tap = the chart", G1, 12, 220, 1, ocFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  ocWaitAny();
+END;
+
 ocExample()
 BEGIN
   LOCAL exI;
   exI := 0;
-  CHOOSE(exI, "Load an example", {"Made-up scores (z-test)", "Student's sleep data (t-test)", "HP-65: one lot of 200 (type A)", "HP-65: a process (type B)"});
+  CHOOSE(exI, "Load an example", {"Made-up scores (z-test)", "Student's sleep data (t-test)", "HP-65: one lot of 200 (type A)", "HP-65: a process (type B)", "HP-75: five IQ scores", "HP-55: 16 values"});
   ocAfter();
   IF exI == 0 THEN RETURN 0; END;
   ocPw := 0;
@@ -1779,6 +1892,25 @@ BEGIN
     ocSetMk(0.01);
     ocNote := "HP-65 Stat Pac 2, program 29:"; ocNot2 := "n = 200, c = 1.";
   END;
+  IF exI == 5 THEN
+    // HP-75 Users' Library Solutions: Test Statistics, page 2: five
+    // scores, a mean of 113; H0: mu = 100, sigma = 15
+    ocMode := 1; ocM0 := 100; ocSD := 15; ocKn := 1; ocAl := 0.05; ocSide := 1;
+    ocNs := {5, 10, 20};
+    ocChanged();
+    ocSetMk(113);
+    ocNote := "HP-75 Test Statistics, page 2:"; ocNot2 := "5 scores, mean 113; μ₀ = 100.";
+  END;
+  IF exI == 6 THEN
+    // HP-55 Statistics Programs, page 95: 16 values with a mean of
+    // 1.85875; H0: mu = 2, and z if sigma = 1
+    ocMode := 1; ocM0 := 2; ocSD := 1; ocKn := 1; ocAl := 0.05; ocSide := 1;
+    ocNs := {16, 100, 400};
+    ocChanged();
+    ocPutMk(1.85875);
+    ocNote := "HP-55 (1974), page 95: 16 values,"; ocNot2 := "mean 1.85875; μ₀ = 2.";
+  END;
+  IF exI >= 3 THEN ocHPPg(exI - 2); END;
   RETURN 1;
 END;
 
@@ -1875,10 +2007,11 @@ BEGIN
     ocLn("probability of accepting under one sampling plan, and it", 102, ocBLUE);
     ocLn("adds the curves for a test of a mean.  OCLab was", 115, ocBLUE);
     ocLn("written new, with none of their code.", 128, ocBLUE);
-    ocLn("Their two worked examples are under Menu, Load an", 148, ocBLK);
-    ocLn("example, with Student's sleep data of 1908.", 161, ocBLK);
-    ocLn("The list OC_PA keeps the probability of not rejecting (or", 181, ocGRAY);
-    ocLn("of accepting) at the marker, one number for each curve.", 194, ocGRAY);
+    ocLn("Their two worked examples are under Menu, Load an", 145, ocBLK);
+    ocLn("example, with two more from HP's old books.  Each opens", 158, ocBLK);
+    ocLn("on a page with the book and the answer HP printed.", 171, ocBLK);
+    ocLn("The list OC_PA keeps the probability of not rejecting (or", 188, ocGRAY);
+    ocLn("of accepting) at the marker, one number for each curve.", 201, ocGRAY);
   END;
   RETURN ocPgEnd(IFTE(hgI == 6, "6/6, the last page.  Left = the one before, any other key = back", STRING(hgI, 2, 0) + "/6, right or tap = next page, left = the one before, Esc = back"));
 END;
@@ -1923,7 +2056,7 @@ BEGIN
   ocBLUE := #003CC8h; ocMAG := #C800C8h; ocRED := #FF0000h;
   ocGRN := #008C3Ch; ocORNG := #FF4500h; ocGRAY := #5A5A5Ah;
   ocFOOT := #1E90FFh; ocGRID := #E1E4EBh; ocWHT := #FFFFFFh;
-  ocBLK := #000000h; ocLORN := #FFF0DCh; ocLBLU := #EBF2FFh;
+  ocBLK := #000000h; ocLORN := #FFF0DCh; ocLBLU := #EBF2FFh; ocPALE := #46E3F8h;
   ocCol := {ocBLUE, ocRED, ocGRN, ocMAG, ocORNG};
   // ---- glyphs, and the angle unit ----
   ocXB := CHAR(57344);
@@ -1934,7 +2067,7 @@ BEGIN
   ocAU := ASIN(1) / 1.5707963267949;
   // ---- the plot box ----
   ocPL := 34; ocPR := 200; ocPT := 46; ocPB := 172;
-  ocTX := -1; ocTY := -1;
+  ocTX := -1; ocTY := -1; ocNMax := 4645880;
   // ---- the lists ----
   ocLad := {0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1};
   ocCX := MAKELIST(0, ivI, 1, 165, 1);
@@ -1961,7 +2094,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, ocWHT);
   RECT_P(G1, 4, 4, 315, 235, ocORNG, ocLORN);
   TEXTOUT_P("OCLab", G1, 14, 10, 3, ocBLUE, 292);
-  TEXTOUT_P("beta ver04", G1, 244, 14, 1, ocGRAY, 64);
+  TEXTOUT_P("beta ver05", G1, 244, 14, 1, ocGRAY, 64);
   TEXTOUT_P("Operating characteristic curves and power curves", G1, 14, 36, 1, ocBLK, 292);
   TEXTOUT_P("How often does a test miss a difference that is", G1, 14, 56, 1, ocBLK, 292);
   TEXTOUT_P("really there?  An OC curve answers for every true", G1, 14, 69, 1, ocBLK, 292);

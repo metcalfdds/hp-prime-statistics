@@ -154,7 +154,7 @@ def tests(nm, G):
     R_ = TRUE_R; A('1 three tests on one small data set, as R prints them', s == R_, s)
     # ---- point 1: Cancel everywhere
     ex = {1: [2, 3, 4], 2: [2, 3, 4, 5]}[1 + G]; n = 0; bad = []; ENDS = [SK(1), SK(2), SK(3), SK(4), SK(5), ESC]
-    PATHS = [[P(0)], [P(1), P(0)], [P(2), P(0)], [P(2), P(1), P(0)], [P(2), P(3), P(0)], [P(4), P(0)], [P(4), P(1), ESC], [P(4), P(1), SK(1), ESC], [P(4), P(1), SK(1), SK(2), ESC], [P(5), P(0)], [P(6), ESC, ESC, ESC]]
+    PATHS = [[P(0)], [P(1), P(0)], [P(2), P(0)], [P(2), P(1), P(0)], [P(2), P(3), P(0)], [P(4), P(0)], [P(4), P(1), ESC], [P(4), P(1), SK(1), ESC], [P(4), P(1), SK(1), SK(2), ESC], [P(5), P(0)], [P(5), P(7 + G), P(0)], [P(6), ESC, ESC, ESC, ESC]]
     for x in ex + ['s1', 's2', 's3', 'typed']:
         op = [P(x)] if isinstance(x, int) else [P(ex[-1] + 1), P(int(x[1]))] if x != 'typed' else start(1, typed) + [F(*good[1]), P(1), P(3)]
         base = [q for _, q, _ in L.run(op + ENDS).pages[-5:]]; ty = L.p.G[tg + 'TY']; src = L.p.G[tg + 'SRC']
@@ -166,7 +166,7 @@ def tests(nm, G):
             n += 1; p = L.run(op + [SK(6)] + path + ENDS, {'D1': [1, 2, 4], 'D2': [3, 1, 2]}); q = [z for _, z, _ in p.pages[-5:]]
             if q != base or p.said: bad.append((x, path, p.said, [(u, v) for g, h in zip(base, q) for u, v in zip(g, h) if u != v][:1]))
     A('1 Cancel at every menu, form, flowchart page and help page of the menu: the five steps stay as they were', not bad, bad[:3] or '%d ways' % n, n)
-    bad = []; OPEN = [[P(1), P(0)]] + [[P(1)] + f + ([P(typed[t]), NO] if t in typed else [NO]) for t, f in FLOW.items()] + [[P(1)] + f + [P(0)] for t, f in FLOW.items() if t in typed] + [start(t, typed) + [F(*good[t]), P(0)] for t in FLOW] + [start(t, typed) + [F(*good[t]), P(2), P(0)] for t in FLOW] + [[P(1), P(1), ESC], [P(ex[-1] + 1), P(0)], [P(ex[-1] + 2), ESC, ESC, ESC]]
+    bad = []; OPEN = [[P(1), P(0)]] + [[P(1)] + f + ([P(typed[t]), NO] if t in typed else [NO]) for t, f in FLOW.items()] + [[P(1)] + f + [P(0)] for t, f in FLOW.items() if t in typed] + [start(t, typed) + [F(*good[t]), P(0)] for t in FLOW] + [start(t, typed) + [F(*good[t]), P(2), P(0)] for t in FLOW] + [[P(1), P(1), ESC], [P(ex[-1] + 1), P(0)], [P(ex[-1] + 2), P(0)], [P(ex[-1] + 3), ESC, ESC, ESC, ESC]]
     for path in OPEN:
         p = L.run(path + [P(0)]); q = L.run(path + [P(ex[0])] + ENDS); z = [u for _, u, _ in L.run([P(ex[0])] + ENDS).pages[-5:]]
         if p.ret != nm + ': cancelled' or [u for _, u, _ in q.pages[-5:]] != z: bad.append((path, p.ret, p.err))
@@ -259,8 +259,22 @@ def tests(nm, G):
         ty, a, tl, al = EX[i]; p = L.run([P(ex[0]), SK(6), P(5), P(i + 1)] + ALL5); e = five(p, truth(ty, a, tl, al), G)
         if e: bad.append((i + 1, e))
     A('2 all %d examples' % n_ex, not bad, bad[:3] or '', n_ex)
+    # HP's published examples (round 129): the page of each names the book, its part number and page and shows HP's answer beside this program's; then the five steps
+    A8, B10 = [79, 84, 108, 114, 120, 103, 122, 120], [91, 103, 90, 113, 108, 87, 100, 80, 99, 54]; ONE = [2.73, .45, 2.52, 1.19, 3.51, 2.75, 1.79, 1.83, 1, .87, 1.9, 1.62, 1.74, 1.92, 1.24, 2.68]
+    HP = {1: ((3, ms([-3, -3.2, -4.6, -3.4, -1.8]), 0, .05), ('part no. 09100-70800,', 'program III-2, page 6;', 't = -7.1554, df = 4'), 't(4) = -7.1554, p = 0.0020'),
+          2: ((1, ms(A8) + ms(B10), 0, .05), ('part no. 09100-70800,', 'program III-1, page 2;', 'means 106.25 and 92.50, t = 1.73, df = 16'), 't(16) = 1.7316, p = 0.1026'),
+          3: ((2, ms(A8) + ms(B10), 0, .05), ('part no. 00055-90004,', 'page 109;', 'd = 1.73'), 't(15.22) = 1.7338, p = 0.1032'),
+          4: ((4, (175, 25, 15, 188), 0, .05), ('part no. 09100-70800,', 'program III-3, page 9.', 't = -2.01395'), 't(14) = -2.0140, p = 0.0636'),
+          5: ((4, ms(ONE) + (2,), 0, .05), ('part no. 00055-90004,', 'page 95;', 'mean 1.86, s = 0.82, t = -0.69'), 't(15) = -0.6919, p = 0.4996'),
+          6: ((4, ms([109, 115, 125, 113, 103]) + (100,), 0, .05), ('00075-90076, page 2', 'mean 113, s = 8.124, t = 3.5781'), 't(4) = 3.5781, p = 0.0232')}
+    bad = []
+    for i, ((ty, a, tl, al), says, own) in HP.items():
+        for op in ([P(ex[-1] + 2), P(i), ESC], [P(ex[0]), SK(6), P(5), P(7 + G), P(i), ESC]):
+            p = L.run(op + ALL5); e = five(p, truth(ty, a, tl, al), G); q = [z for _, z, _ in p.pages if z and z[0].startswith("HP's example: ")]
+            if e or len(q) != 1 or not all(any(w in x for x in q[0]) for w in says + (own, 'The data and the printed answer are Hewlett-Packard')): bad.append((i, e, q))
+    A("2 HP's 6 published examples, from both menus: the credit, HP's answer, this program's answer, and the five steps", not bad, bad[:2] or '', 12)
     # ---- point 3: the choices are on the screen or in help
-    h = ' '.join(x for _, q, _ in L.run([P(ex[-1] + 2), ESC, ESC, ESC, P(0)]).pages for x in q); al_ = ' '.join(x for _, q, _ in L.run(start(5, typed) + [F(5, 1000, .0033), P(1), P(3)] + ALL5).pages for x in q)
+    h = ' '.join(x for _, q, _ in L.run([P(ex[-1] + 3), ESC, ESC, ESC, ESC, P(0)]).pages for x in q); al_ = ' '.join(x for _, q, _ in L.run(start(5, typed) + [F(5, 1000, .0033), P(1), P(3)] + ALL5).pages for x in q)
     for t, c in (('typed numbers and scores are shown with 5 decimals at most', '5 decimals' in h), ("Cohen's d divides by the pooled s, or by sD", 'pooled s' in h and 'by sD' in h), ('the rule of 5 for the normal curve, on step 2', 'at least 5' in al_ and 'only rough' in al_), ('sample 1 minus sample 2', 'group 1 minus group 2' in h), ('the row of a printed table', 'next smaller row: 39 takes 30, the safer rule' in h and [L.p.ns['f_TT_TABDF'](d) for d in (1, 1.02, 4.5, 29.9, 29.9999999999, 30, 39.99, 40, 59, 60, 73, 119.9, 120, 9999)] == [1, 1, 4, 29, 30, 30, 30, 40, 40, 60, 60, 60, 120, 120] if not G else 'next smaller row' in h)):
         A('3 said on the screen or in help: ' + t, c)
     A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')

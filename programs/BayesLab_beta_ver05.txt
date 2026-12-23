@@ -1,15 +1,17 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// BAYESLAB - beta ver04
+// BAYESLAB - beta ver05
 // Watch a belief being updated by data:
 //   a prior curve, the data's own curve and the posterior curve
 //   for a proportion, for a mean, and for two proportions,
 //   with a marker to drag and both tails at the marker
 // ============================================================
-// Author: Roger D. Metcalf, 2026.  Written with AI assistance
-//   (Anthropic Claude); concept, direction and all hardware
-//   testing by the author.
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+//   hardware testing are Roger D. Metcalf's; the code, drafting and
+//   source-checking were done with Anthropic's Claude, November and
+//   December 2026 (beta ver05: Claude Opus 5.6).
 //
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -18,6 +20,18 @@
 // DISCLAIMER: a teaching and demonstration aid. Not validated for
 //   forensic, clinical or legal use; do not rely on its results
 //   for legal purposes.
+//
+// HP'S PUBLISHED EXAMPLES (Load an example, HP's published
+//   examples).  The numbers of four worked examples are Hewlett-
+//   Packard's own, from the books of its programs; the page of each
+//   names its book, HP's answer and BayesLab's.  No HP program is in
+//   this file.
+//   1 HP-67/HP-97 Stat Pac I, 00097-90021, 1976, pages 17-04, 17-05
+//   2 HP-55 Statistics Programs, 00055-90004, 1974, page 117; HP-65
+//     Stat Pac 2, 1975, page 71
+//   3 HP-75 Users' Library Solutions: Test Statistics, 00075-90076,
+//     page 2 (its program is by George and Richard Rankin)
+//   4 HP-55 Statistics Programs, page 95
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has run in the PC harness (ppl_run_v3e) and on the
@@ -80,6 +94,13 @@
 //   area: "report both".  So the chance below the marker and the
 //   chance above it stand side by side, and so do the chance that
 //   p1 < p2 and the chance that p1 > p2.
+// beta ver05 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLES.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   Load an example has a new last item, HP's published examples, with four: a poll about television sets, two of three
+//   samples, five IQ scores, and 16 values.  Each opens on a page with the book and its page, the answer that HP printed
+//   and what BayesLab works out from the same numbers.  HP's programs gave test statistics; BayesLab gives the
+//   probability that a proportion is the larger one, or that a mean lies below a value.  Help has page 11, about HP's
+//   books.  No formula and no older example changed.
 // beta ver04 (22 Dec 2026): Round 127, a small fault of the Virtual Calculator check: while cases were added one at a time,
 //   which is what the opening page asks for, the sentence that says what the picture means never showed.  It now stands
 //   there after each case: "+1 success: with 95% probability p is ... to ... (shaded)."
@@ -151,7 +172,7 @@ LOCAL byBLUE, byMAG, byRED, byGRN, byORNG, byGRAY;
 LOCAL byFOOT, byGRID, byWHT, byBLK, byLORN, byLBLU;
 LOCAL bySHD, byLGRN, byLRED, byLMAG, byLGRY;
 LOCAL byAU, byXB, byNote, byNot2, byMn, byLvT;
-LOCAL byAdd;
+LOCAL byAdd, byMIST, byLim;
 LOCAL byLvN, byLX, byL1, byLK, byPK;
 // beta ver03: byLX, byL1: LN(x) and LN(1 - x) at the 65 points of the window
 // byLK; byPK: what the kept prior curve was worked out for.
@@ -1597,13 +1618,125 @@ END;
 // ------------------------------------------------------------
 // THE EXAMPLES, with where each one comes from
 // ------------------------------------------------------------
+// beta ver05: the z of the two proportions, squared: HP's chi-square.
+byZ2()
+BEGIN
+  LOCAL zqP;
+  zqP := (byK1 + byK2) / (byN1 + byN2);
+  RETURN (byK1 / byN1 - byK2 / byN2)^2 / (zqP * (1 - zqP) * (1 / byN1 + 1 / byN2));
+END;
+
+// beta ver05: P(mean < marker) for loS = -1, P(mean > marker) for 1.
+byMTl(loS)
+BEGIN
+  RETURN byPE(byCl(NORMALD_CDF(0, 1, loS * (byPM - byMk) / byPS)));
+END;
+
+// beta ver05: the page of HP's example hpI: the book, HP's answer,
+// what BayesLab has just worked out, and what there is to see.
+byHPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "a television poll";
+    hpB := {"HP-67/HP-97 Stat Pac I (1976), part no. 00097-90021,",
+      "pages 17-04 and 17-05: 80 of 250 men and 120 of 250",
+      "women want a television set."};
+    hpA := {CHAR(967) + CHAR(178) + " = 13.33, more than 6.63 (99%, 1 df)"};
+    hpR := {"z" + CHAR(178) + " = " + byF(byZ2(), 2) + " for the same two proportions",
+      "P(p₁ < p₂) " + byPE(byLt) + ", P(p₁ > p₂) " + byPE(byGt)};
+    hpN := {"HP's " + CHAR(967) + CHAR(178) + " says that men and women differ.  BayesLab, with a",
+      "flat prior, says how sure it is that the proportion of men (1)",
+      "is the smaller one.  The z-test is in Show every number."};
+  END;
+  IF hpI == 2 THEN
+    hpT := "samples 1 and 3";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "page 117: 232 of 400, 260 of 500 and 197 of 400."};
+    hpA := {CHAR(967) + CHAR(178) + " = 6.47 for the three samples together"};
+    hpR := {"samples 1 and 3: P(p₁ > p₂) " + byPE(byGt) + ", P(p₁ < p₂) " + byPE(byLt),
+      "z" + CHAR(178) + " for these two = " + byF(byZ2(), 2)};
+    hpN := {"HP's test asks whether the three differ at all.  BayesLab takes",
+      "the largest, 0.58, and the smallest, 0.4925.  To pick the two",
+      "extremes after seeing the data makes a difference look surer",
+      "than it is.  TrendTest has all three samples."};
+  END;
+  IF hpI == 3 THEN
+    hpT := "five IQ scores";
+    hpB := {"HP-75 Users' Library Solutions: Test Statistics,",
+      "part no. 00075-90076, page 2 (George and Richard Rankin).",
+      "The scores: 109, 115, 125, 113, 103."};
+    hpA := {"z = 1.9379, T = 3.5781, mean = 113, st. dev. = 8.124"};
+    hpR := {"z = " + byF((byXb - byMk) * SQRT(byNm) / bySg, 4) + " for μ = 100 and σ = 15",
+      "P(μ < 100) " + byMTl(-1) + ", P(μ > 100) " + byMTl(1)};
+    hpN := {"With a flat prior, P(μ < 100) is the one-tailed p-value of",
+      "HP's z.  BayesLab takes σ = 15 as known, as HP's z does;",
+      "HP's T uses the five scores' own SD, 8.124."};
+  END;
+  IF hpI == 4 THEN
+    hpT := "16 values";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "page 95: 16 values with a mean of 1.85875."};
+    hpA := {"t = -.69, and z = -.57 if σ = 1"};
+    hpR := {"z = " + byF((byXb - byMk) * SQRT(byNm) / bySg, 3) + " for μ = 2 and σ = 1",
+      "P(μ < 2) " + byMTl(-1) + ", P(μ > 2) " + byMTl(1)};
+    hpN := {"The question is whether μ is 2.  The red marker stands at 2,",
+      "well inside the posterior: these 16 values do not decide on",
+      "which side of 2 the mean lies."};
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, byORNG, byLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, byBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, byBLK, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, byGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, byMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("BayesLab works out:", G1, 12, hpY, 1, byGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, byBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, byGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, byGRAY, 298);
+  TEXTOUT_P("any key or tap = the chart", G1, 12, 220, 1, byFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  byWaitAny();
+END;
+
+// beta ver05: HP's published examples: loads one and shows its page.
+byHPEx()
+BEGIN
+  LOCAL hxI;
+  hxI := 0;
+  CHOOSE(hxI, "HP's published examples", {"Television poll (HP-67/97)", "Samples 1 and 3 (HP-55)", "Five IQ scores (HP-75)", "16 values, a mean (HP-55)"});
+  byAfter();
+  IF hxI == 0 THEN RETURN 0; END;
+  byAw := 1;
+  IF hxI <= 2 THEN byMode := 3; byA0 := 1; byB0 := 1; ELSE byMode := 2; byFlat := 1; END;
+  IF hxI == 1 THEN byK1 := 80; byN1 := 250; byK2 := 120; byN2 := 250; END;
+  IF hxI == 2 THEN byK1 := 232; byN1 := 400; byK2 := 197; byN2 := 400; END;
+  IF hxI == 3 THEN byM0 := 100; byS0 := 15; bySg := 15; byXb := 113; byNm := 5; END;
+  IF hxI == 4 THEN byM0 := 2; byS0 := 1; bySg := 1; byXb := 1.85875; byNm := 16; END;
+  byChanged(0);
+  IF hxI == 1 THEN byNote := "HP-67/97 Stat Pac I (1976): 80 of"; byNot2 := "250 men, 120 of 250 women."; END;
+  IF hxI == 2 THEN byNote := "HP-55 (1974), page 117: samples"; byNot2 := "1 and 3 of HP's three."; END;
+  IF hxI == 3 THEN bySetMk(100); byNote := "HP-75 Test Statistics, page 2:"; byNot2 := "is the mean of all students 100?"; END;
+  IF hxI == 4 THEN bySetMk(2); byNote := "HP-55 (1974), page 95: is the"; byNot2 := "mean 2?"; END;
+  byHPPg(hxI);
+  RETURN 1;
+END;
+
 byExample()
 BEGIN
   LOCAL exI;
   exI := 0;
-  CHOOSE(exI, "Load an example", {"A coin: 7 heads in 10 tosses", "The same coin, a strong prior", "Grand juries (Castaneda 1977)", "Rossi: re-arrest, aid or none", "Made-up scores (a mean)"});
+  CHOOSE(exI, "Load an example", {"A coin: 7 heads in 10 tosses", "The same coin, a strong prior", "Grand juries (Castaneda 1977)", "Rossi: re-arrest, aid or none", "Made-up scores (a mean)", "HP's published examples"});
   byAfter();
   IF exI == 0 THEN RETURN 0; END;
+  IF exI == 6 THEN RETURN byHPEx(); END;
   byAw := 1;
   IF exI == 1 THEN
     // made up for this program
@@ -1650,7 +1783,7 @@ END;
 
 
 // ------------------------------------------------------------
-// HELP: six drawn pages.  Any key or tap turns the page; Esc
+// HELP: eleven drawn pages.  Any key or tap turns the page; Esc
 // goes back to the chart.
 // ------------------------------------------------------------
 byHpA(haP)
@@ -1793,24 +1926,38 @@ BEGIN
     byLn("870 grand jurors; Rossi, Berk and Lenihan (1980), re-arrest", 131, byBLUE);
     byLn("within a year, with and without financial aid.", 144, byBLUE);
     byLn("The list BY_POST keeps the numbers in Home.", 162, byGRAY);
-    byLn("BayesLab beta ver04, December 2026. Roger D. Metcalf,", 180, byGRAY);
+    byLn("BayesLab beta ver05, December 2026. Roger D. Metcalf,", 180, byGRAY);
     byLn("written with AI assistance (Anthropic Claude).", 193, byGRAY);
+  END;
+  IF hcP == 11 THEN
+    byLn("Load an example, HP's published examples: four worked", 30, byBLK);
+    byLn("examples from Hewlett-Packard's books of programs.", 43, byBLK);
+    byLn("HP-55 Statistics Programs (1974), pages 95 and 117.", 61, byBLUE);
+    byLn("HP-67/HP-97 Stat Pac I (1976), pages 17-04 and 17-05.", 74, byBLUE);
+    byLn("HP-75 Users' Library Solutions: Test Statistics, page 2.", 87, byBLUE);
+    byLn("The first page of each names the book and shows HP's", 105, byBLK);
+    byLn("answer beside BayesLab's.", 118, byBLK);
+    byLn("HP's programs gave a test statistic: how far the data lie", 136, byMAG);
+    byLn("from what equal proportions, or a given mean, would give.", 149, byMAG);
+    byLn("BayesLab starts from a prior and gives the probability of", 162, byMAG);
+    byLn("each answer. With a flat prior the two mostly agree.", 175, byMAG);
+    byLn("The numbers are HP's; none of HP's programs is in here.", 193, byGRAY);
   END;
 END;
 
-// beta ver03: ten pages; opens at page hpP.
+// beta ver05: eleven pages; opens at page hpP.
 byHelp(hpP)
 BEGIN
   LOCAL hpI, hpK, hpT;
   hpT := {"What the curves are", "The chart and its keys", "The prior", "Two kinds of interval", "A mean", "Two proportions",
-    "Every number: a proportion", "Every number: a mean", "Every number: two groups", "Limits and sources"};
+    "Every number: a proportion", "Every number: a mean", "Every number: two groups", "Limits and sources", "HP's examples"};
   hpI := hpP; hpK := 0;
-  WHILE hpI <= 10 AND hpK <> 4 DO
-    byPage("BayesLab help " + STRING(hpI, 2, 0) + "/10: " + hpT(hpI), byBLUE, byLBLU);
+  WHILE hpI <= 11 AND hpK <> 4 DO
+    byPage("BayesLab help " + STRING(hpI, 2, 0) + "/11: " + hpT(hpI), byBLUE, byLBLU);
     IF hpI <= 4 THEN byHpA(hpI); END;
     IF hpI >= 5 AND hpI <= 7 THEN byHpB(hpI); END;
     IF hpI >= 8 THEN byHpC(hpI); END;
-    IF hpI < 10 THEN hpK := byPgEnd("Tap or key = next page, Esc = back"); ELSE hpK := byPgEnd("Tap or key = back"); END;
+    IF hpI < 11 THEN hpK := byPgEnd("Tap or key = next page, Esc = back"); ELSE hpK := byPgEnd("Tap or key = back"); END;
     hpI := hpI + 1;
   END;
   RETURN 0;
@@ -1849,7 +1996,7 @@ BEGIN
   byFOOT := #1E90FFh; byGRID := #E1E4EBh; byWHT := #FFFFFFh;
   byBLK := #000000h; byLORN := #FFF0DCh; byLBLU := #EBF2FFh;
   bySHD := #AACDFFh; byLGRN := #C8EBD2h; byLRED := #FFC8C8h;
-  byLMAG := #F5C8F5h; byLGRY := #DCDCDCh;
+  byLMAG := #F5C8F5h; byLGRY := #DCDCDCh; byMIST := #B84835h;
   // ---- glyphs, and the angle unit ----
   byXB := CHAR(57344);
   byMn := CHAR(8722);
@@ -1859,7 +2006,7 @@ BEGIN
   byAU := ASIN(1) / 1.5707963267949;
   // ---- the plot box ----
   byPL := 12; byPR := 200; byPT := 46; byPB := 150;
-  byTX := -1; byTY := -1;
+  byTX := -1; byTY := -1; byLim := 12077109;
   // ---- the lists ----
   byCY := MAKELIST(0, ivI, 1, 195, 1);
   byUse := {0, 0, 0};
@@ -1886,7 +2033,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, byWHT);
   RECT_P(G1, 4, 4, 315, 235, byORNG, byLORN);
   TEXTOUT_P("BayesLab", G1, 14, 10, 3, byBLUE, 292);
-  TEXTOUT_P("beta ver04", G1, 244, 14, 1, byGRAY, 64);
+  TEXTOUT_P("beta ver05", G1, 244, 14, 1, byGRAY, 64);
   TEXTOUT_P("Watch a belief being updated by data", G1, 14, 36, 1, byBLK, 292);
   TEXTOUT_P("You begin with a prior: what you believe about a", G1, 14, 56, 1, byBLK, 292);
   TEXTOUT_P("proportion before the data.  Each new case moves", G1, 14, 69, 1, byBLK, 292);
@@ -1895,7 +2042,7 @@ BEGIN
   TEXTOUT_P("Drag the red marker to read the probability on each side.", G1, 14, 115, 1, byGRN, 292);
   TEXTOUT_P("Menu also has a mean, and two proportions, where", G1, 14, 135, 1, byMAG, 292);
   TEXTOUT_P("the question is which of the two is the larger one.", G1, 14, 148, 1, byMAG, 292);
-  TEXTOUT_P("Enter: the menu, with examples and ten pages of help.", G1, 14, 168, 1, byGRAY, 292);
+  TEXTOUT_P("Enter: the menu, with help and examples, four of them HP's.", G1, 14, 168, 1, byGRAY, 292);
   TEXTOUT_P("First: tap + Success seven times and + Failure three times.", G1, 14, 188, 1, byRED, 296);
   TEXTOUT_P("Any key or tap to begin", G1, 14, 214, 2, byFOOT, 292);
   BLIT_P(G0, 0, 0, G1);

@@ -288,9 +288,9 @@ A('1 the largest lists: 10,000 pairs for the correlation, 3,000 values for Mann-
 bad = []; base = {}; K_ = {'Darwin': 2, 'US judges: 3': 5, 'Mock jury': 4, 'Rossi': 3, 'Roulette': 8, 'Ozone': 7, 'Draft 1970: day': 6}
 for nm in K_:
     f = lambda ev: L.run(W + [P('Load a preset'), P(nm)] + ev + Q, {'D1': [1, 2, 3], 'D2': [3, 1, 2]}); b0 = [z for _, z, _ in f([]).pages][3]
-    for ev in ([ENT, P(0)], [K(47), ESC], [K(20)], [ENT, P('Help')] + W * 10, [SK(6), SK(6)]):
+    for ev in ([ENT, P(0)], [K(47), ESC], [K(20)], [ENT, P('Help')] + W * 11, [SK(6), SK(6)]):
         p = f(ev); bad += [(nm, ev, p.err)] if p.err or p.pages[-2][1] != b0 else []
-for ev in ([P('Load a preset'), P(0)], [P('Use my data'), P(0)], [P('Use my data'), P('One sample'), NO], [P('Help')] + W * 10, [P('Help'), ESC]):
+for ev in ([P('Load a preset'), P(0)], [P('Use my data'), P(0)], [P('Use my data'), P('One sample'), NO], [P('Help')] + W * 11, [P('Help'), ESC]):
     p = L.run(W + [P('Load a preset'), P('Darwin'), ESC] + ev + [P('Wilcoxon')] + Q, {'D1': [1, 2, 3], 'D2': [3, 1, 2]}); q = L.run(W + [P('Load a preset'), P('Darwin')] + Q); bad += [(ev, p.err)] if p.err or p.pages[-2][1] != q.pages[-2][1] or p.ret != q.ret else []
 for ev in ([P('Mann-Whitney'), P(0)], [P('Mann-Whitney'), P(1), P(0)], [P('Mann-Whitney'), P(1), P(1)]):
     p = L.run(W + [P('Load a preset'), P('Mock jury'), ESC] + ev + [P('Kruskal')] + Q); q = L.run(W + [P('Load a preset'), P('Mock jury')] + Q); bad += [(ev, p.err)] if p.err or p.pages[-2][1] != q.pages[-2][1] or p.ret != q.ret else []
@@ -349,6 +349,31 @@ bad = []
 for i in range(1, 12):
     p = L.run(W + [P('Load a preset'), P(i), SK(2), RT, SK(3), RT, SK(6), SK(2), SK(6), SK(1), DNK, DNK, UPK, TAIL, PLK] + Q); bad += [(i, p.err)] if p.err else []
 A('1 each preset, all of its pages and keys', not bad, bad or '', 11)
+# ---- beta ver08: HP's published examples (round 129).  R 4.6.1 gives the numbers beside each
+HPX = lambda i, ev=[]: L.run(W + [P('Load a preset'), P("HP's published examples"), P(i)] + W + ev + Q); SI = "HP took the data from S. Siegel's book, page %s."; OWN = "The data and the printed answer are Hewlett-Packard's."
+from sess5 import rr
+R_ = rr('''{a=c(14.9,11.3,13.2,16.6,17,14.1,15.4,13,16.9);b=c(15.2,19.8,14.7,18.3,16.2,21.2,18.9,12.2,15.3,19.4);k=list(c(2.73,.45,2.52,1.19,3.51,2.75),c(1.79,1.83,1,.87,1.9,1.62,1.74,1.92),c(1.24,2.68,.88,2.5,1.61,1.55,3.03,.38,.22),c(.57,2.54,.36,1.56,2.39,1.23,-.1,2.98,2.15,2.25));
+f=matrix(c(1,2,1,1,3,2,3,1,3,3,2,2,3,2,2.5,3,3,2,3,3,3,2,1,3,2,3,1,1,3,3,2,3,2.5,2,2,3,2,1,2,3,2,1,1,2,2,2,1,1,1,1,1,1,1,1),18);w=matrix(c(6,1,9,2,10,3,5,4,8,7,7,4,3,6,8,2,9,1,10,5,3,2,5,1,9,6,8,4,10,7),3,byrow=TRUE);
+x=c(82,67,91,98,74,52,86,95,79,78,84,80,69,81,73);y=c(81,75,85,90,80,60,94,78,83,76,84,69,72,88,61);u=c(82,67,91,98,74,52,86,81,75,83,89,92,95,79,73,78,65,84,69,80);v=c(18,11,25,17,10,9,13,14,15,23,21,8,20,2,6,5,0,12,7,4);
+s=c(4.5,20,20,4.5,4.5,23,16.5,23,16.5,4.5,23,25.5,11.5,11.5,11.5,4.5,20,25.5,11.5,16.5,-11.5,-4.5,-4.5,-16.5,-11.5,-4.5);
+suppressWarnings(c(wilcox.test(b,a)$statistic,wilcox.test(a,b)$p.value,kruskal.test(k)$statistic,kruskal.test(k)$p.value,wilcox.test(-s,exact=FALSE)$statistic,wilcox.test(s,exact=FALSE)$p.value,friedman.test(f)$statistic,friedman.test(f)$p.value,friedman.test(w)$statistic,friedman.test(w)$p.value,cor(x,y,method="spearman"),cor.test(rank(x),rank(y))$p.value,cor(u,v,method="spearman"),cor.test(rank(u),rank(v))$p.value))}''')
+g4 = lambda v: '%.4f' % v
+for i, says, own, res in ((1, ('part no. 00055-90004,', 'page 125;', 'U = 66.00, z = 1.71', 'U₂ = %d, z = -1.674, exact p = %s' % (R_[0], g4(R_[1]))), OWN, 'HP-55 Statistics Programs (1974), page 125'),
+                          (2, ('page 123;', 'H = 2.29', 'H = %.3f, χ² with 3 df: p = %s' % (R_[2], g4(R_[3])), '18th and 19th in size'), OWN, 'HP-55 Statistics Programs (1974), page 123'),
+                          (3, ('part no. 00041-90292, page 57.', 'T = -53.00, z = 3.11, two-tailed p = 0.0023', 'T- = %d, z = +3.116, normal p = %s,' % (R_[4], g4(R_[5])), 'exact p = 0.0011'), SI % 82, 'HP-41C Applied Statistics II, page 57 (S. Siegel)'),
+                          (4, ('part no. 00041-90292, page 59.', 'χ² = 8.58, p = 0.014', 'Q = %.3f, χ² with 2 df: p = %s' % (R_[6], g4(R_[7])), '8.583 by C = 0.9861.'), SI % 171, 'HP-41C Applied Statistics II, page 59 (S. Siegel)'),
+                          (5, ('page 120:', 'W = .69, χ² = 18.64', 'W = 0.690, Q = %.3f, χ² with 9 df: p = %s' % (R_[8], g4(R_[9]))), OWN, 'HP-55 Statistics Programs (1974), page 120'),
+                          (6, ('page 115;', 'rs = .76, z = 2.85', 'rs = %s, t(13) = 4.226, p = %s' % (g4(R_[10]), g4(R_[11])), 'here 2.85:'), OWN, 'HP-55 Statistics Programs (1974), page 115'),
+                          (7, ('part no. 09100-70800,', 'program III-14, page 43:', 'rs = .6150, Z = 2.6809; H₀ rejected', 'rs = %s, t(18) = 3.309, p = %s' % (g4(R_[12]), g4(R_[13]))), OWN, 'HP 9100A/B Stat-Pac, Vol. I, III-14, page 43'),
+                          (8, ('page 86;', 'mean 13.32, SD 2.41, z = -1.79', '9 runs, mean 13.32, SD 2.41, z = -1.79, exact p = 0.1101'), OWN, "HP-65 Stat Pac 2 (1975), the run test's example")):
+    p = HPX(i); pg_ = [q for _, q, _ in p.pages if q and q[0].startswith("HP's example: ")]; s = ' | '.join(pg_[0]) if pg_ else ''; j = [q for _, q, _ in p.pages if q and ': results' in q[0]]
+    A("3 HP's example %d: the book, HP's answer and RankLab's on its page, and the book on the result page" % i, p.err is None and len(pg_) == 1 and all(w in s for w in says) and own in s and j and res in j[0], (p.err, s))
+bad = []
+for i in range(1, 9):
+    p = HPX(i, [SK(2), RT, SK(3), RT, SK(6), SK(2), SK(6), SK(1), DNK, DNK, UPK, TAIL, PLK]); bad += [(i, p.err)] if p.err else []
+A("1 each of HP's examples, all of its pages and keys", not bad, bad or '', 8)
+p = L.run(W + [P('Load a preset'), P("HP's published examples"), P(1)] + W + [ESC, P('Load a preset'), P('Darwin')] + Q); A("3 HP's page stands in front of HP's example only", sum(1 for _, q, _ in p.pages if q and q[0].startswith("HP's example: ")) == 1, p.err or '')
+p = L.run(W + [P('Load a preset'), P('Darwin'), ESC, P('Load a preset'), P("HP's published examples"), P(0), P('Wilcoxon')] + Q); q = L.run(W + [P('Load a preset'), P('Darwin')] + Q); A('1 Cancel in the menu of HP\'s examples: the data stay as they were', p.err is None and p.pages[-2][1] == q.pages[-2][1] and p.ret == q.ret, p.err or '')
 # ---- beta ver05: the judges' p is called rough, and only theirs
 JU = 'One lawyer may have rated several judges: p is rough.'; AS = 'Assumes independent blocks (ranks within each).'
 for nm, w, no in (('US judges: 3', JU, AS), ('Draft 1970: months', AS, JU)):
@@ -373,10 +398,10 @@ for ev in [[P('Load a preset'), P(i), SK(3)] for i in range(1, 12)] + [[P('Load 
 A('2 the red line stands clear of its label on %d null pages (beta ver07)' % n_, n_ > 8 and not bad, bad[:3])
 p = L.run(W + [P('Load a preset'), P('US judges: 3'), ESC, P('Friedman'), SK(2), PL if 'PL' in globals() else K(50)] + Q); s_ = [q[0] for _, q, _ in p.pages if q and q[0].startswith('Friedman: ') and 'blocks' in q[0]]; A('2 the title over the grid says what the grid shows: %s' % s_[-2:], any(t.startswith('Friedman: ranks within') for t in s_) and any(t.startswith('Friedman: the values') for t in s_), s_)
 # ---- point 3
-h = ' '.join(t for _, q, _ in L.run(W + [P('Help')] + W * 10 + [P(0)]).pages for t in q)
+h = ' '.join(t for _, q, _ in L.run(W + [P('Help')] + W * 11 + [P(0)]).pages for t in q)
 for t, w in (('exact p of the signed-rank test for n up to 50', 'n ≤ 50'), ('of U for n1 n2 up to 400', '≤ 400'), ('of Spearman for n up to 7, of Kendall for n up to 30', r'n ≤ 7.*n ≤ 30'), ('of the runs for n up to 2,000', 'n ≤ 2,000'), ('why these limits', 'The limits on n .* minutes'), ('two-sided = twice the smaller tail', 'twice the smaller tail'), ('zeros are dropped', 'dropped'), ('0.5 toward the mean', '0.5 toward the mean'), ('ties: midranks', 'MIDRANK'), ('quartiles as in R', r'Quartiles: as in R'), ('differences are rounded to 10 decimals', '10 decimals'), ('Hodges-Lehmann up to n = 100', '≤ 100'), ('the smallest and largest value', '100,000,000')):
     A('3 in help: ' + t, re.search(w, h) is not None)
 A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
 A('1 2 no stop and no text cut or past an edge in %d sessions' % L.n, not L.bad, '%d: %s' % (len(L.bad), [(b[0], b[1], str(b[2])[:260]) for b in L.bad[:4]]) if L.bad else '')
-long_ = too_long('RankLab_beta_ver07', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver07)' % len(RETS), len(RETS) > 40 and not long_ and len(box('RankLab_beta_ver07', 'RankLab: n = 1,000, rs = -0.2257, tau-b = -0.1489, Kendall normal p < 0.0001 (two-sided)')) == 5, long_[:3] or '')
+long_ = too_long('RankLab_beta_ver08', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver07)' % len(RETS), len(RETS) > 40 and not long_ and len(box('RankLab_beta_ver08', 'RankLab: n = 1,000, rs = -0.2257, tau-b = -0.1489, Kendall normal p < 0.0001 (two-sided)')) == 5, long_[:3] or '')
 T.end()

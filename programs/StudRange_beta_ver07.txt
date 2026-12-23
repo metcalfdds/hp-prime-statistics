@@ -1,12 +1,14 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// STUDRANGE - beta ver06
+// STUDRANGE - beta ver07
 // Studentized range (Tukey q) - MicroPython engine with a PPL
 //   fallback, in one program
 // ============================================================
-// Author: Roger Metcalf, 2026.  Written with AI assistance
-//   (Anthropic Claude); concept, direction and all hardware
-//   testing by the author.
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+//   hardware testing are Roger D. Metcalf's; the code, drafting and
+//   source-checking were done with Anthropic's Claude, August to
+//   December 2026 (beta ver07: Claude Opus 5.6).
 //
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Share it, teach with
 //   it, adapt it for your own classroom.  Please keep this
@@ -17,6 +19,21 @@
 // DISCLAIMER: a teaching and demonstration aid. Not validated for
 //   forensic, clinical or legal use; do not rely on its results for
 //   legal purposes.
+//
+// HP'S PUBLISHED EXAMPLES (in the main menu).  The numbers are from
+//   Hewlett-Packard's books of its programs; the page of each names
+//   its book, HP's answer and StudRange's.  No HP program is in this
+//   file.
+//   1 HP-41C Users' Library Solutions: Applied Statistics I,
+//     00041-90246, pages 40, 50 and 53 (data: Snedecor and Cochran,
+//     page 335)
+//   2 HP 9100A/B Stat-Pac, Vol. I, 09100-70800, 1969, program VII-1,
+//     page 2
+//   3 HP-41 Stat Pac, 00041-90030, 1984, pages 24 and 25; HP-65 Stat
+//     Pac 2, 1975, page 44; HP-67/HP-97 Stat Pac I, 00097-90021,
+//     1976, page 07-05
+//   Named in the help: HP 9805A Expanded Stat Operating Guide, 1973,
+//     page 18
 //
 // Tested on an HP Prime G2 and G1, both running the 2026-09-09
 //   firmware, plus the desktop Virtual Calculator (the PPL
@@ -60,6 +77,13 @@
 //   and on the plot, and a Diagnostics item that probes the
 //   bridge live.  StudRangePy is retired by this version.
 //
+// beta ver07 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLES.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   The menu has a new item, HP's published examples, with three analyses of variance: five treatments (HP-41C), three
+//   columns (HP 9100, 1969) and three rows (HP-41).  HP's programs found F, and two of HP's books name Tukey's test or
+//   the studentized range as the next step, without a program for it.  Each example opens on a page with the book and
+//   its page, the numbers that HP printed and the HSD that StudRange works out; then the usual page of Tukey HSD and the
+//   yardstick with HP's means.  Help has a sixth page, about HP's books.  No formula and no other page changed.
 // beta ver06 (22 Dec 2026): Round 126, from pull request 132: the p-VALUE with more than 10 means uses twice the intervals,
 //   so that its fifth decimal is right too (100 means, df 3, q 7: it read 0.32895 for 0.32896).  It takes about three
 //   times as long there.  The last line of the box after Quit has room for its last word, Python.
@@ -543,7 +567,9 @@ sr_Cmp();
 sr_SimRun();
 sr_PvMode();
 sr_CritMode();
+sr_HPPg();
 sr_HSDMode();
+sr_HPEx();
 sr_Yard();
 sr_PlotMode();
 sr_DiagMode();
@@ -580,6 +606,20 @@ LOCAL srPS:="";  // the p: "p = 0.06430", or "p < 0.00001"
 // of being called.  A real tap comes later than that -- the student sees
 // the plot first -- so it counts even at the very same spot.
 LOCAL srQueuedMs:=100;
+// beta ver07: HP's published examples: the example that is open (0 =
+// none, the student's own numbers), its {k, m, MSE, df}, and the
+// colours of its page
+LOCAL srHX:=0;
+LOCAL srHQ:={5,5,5.41,16};
+LOCAL srBLUE:=#003CC8h;
+LOCAL srMAG:=#C800C8h;
+LOCAL srGRN:=#008C3Ch;
+LOCAL srORNG:=#FF4500h;
+LOCAL srLORN:=#FFF0DCh;
+LOCAL srEDGE:=#3E19CBh;
+LOCAL srGRAY:=#5A5A5Ah;
+LOCAL srFOOT:=#1E90FFh;
+LOCAL srKLim:=0;
 
 EXPORT EP_QPVAL:=0;
 EXPORT EP_QCRIT:=0;
@@ -1868,12 +1908,83 @@ BEGIN
   RETURN 0;
 END;
 
+// beta ver07: the page of HP's example hpI: the book, HP's answer,
+// what StudRange has just worked out, and what there is to see.
+sr_HPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "five treatments";
+    hpB := {"HP-41C Users' Library Solutions: Applied Statistics I, part",
+      "no. 00041-90246, pages 40 and 53: five treatments in five",
+      "blocks; error mean square 5.41 with 16 df."};
+    hpA := {"means 10.80, 6.20, 8.20, 6.60, 5.80; L.S.D. = 3.12"};
+    hpR := {"q crit = " + sr_FmtF(EP_QCRIT, 4) + " for k = " + sr_FmtF(srHQ(1), 0) + ", " + sr_FmtF(srQV, 0) + " error df and α = 0.05",
+      "HSD = q·√(5.41/5) = " + sr_FmtF(EP_HSD, 4)};
+    hpN := {"The L.S.D., the least significant difference, suits one pair",
+      "that was chosen beforehand.  For all pairs HP's book",
+      "names the studentized range, and has no program for it.",
+      "10.8 and 6.6 differ by 4.2: above the L.S.D., below HSD."};
+    hpW := "HP took the data from Snedecor and Cochran, page 335.";
+  END;
+  IF hpI == 2 THEN
+    hpT := "three columns, HP 9100";
+    hpB := {"HP 9100A/B Stat-Pac, Vol. I (1969), part no. 09100-70800,",
+      "program VII-1, page 2: three columns of five values, with",
+      "the means 185.6, 184.8 and 158.6."};
+    hpA := {"F = 5.01 with 2 and 12 degrees of freedom"};
+    hpR := {"q crit = " + sr_FmtF(EP_QCRIT, 4) + " for k = " + sr_FmtF(srHQ(1), 0) + ", " + sr_FmtF(srQV, 0) + " error df and α = 0.05",
+      "HSD = q·√(235.6/5) = " + sr_FmtF(EP_HSD, 4)};
+    hpN := {"F says that the means differ, not which of them do.  The",
+      "first two differ by 0.8 only; each of them is more than",
+      "one HSD above the third.  The mean square 235.6 is",
+      "AnovaLab's, from HP's 15 values."};
+  END;
+  IF hpI == 3 THEN
+    hpT := "three rows";
+    hpB := {"HP-41 Stat Pac (1984), part no. 00041-90030, pages 24",
+      "and 25; also in HP's books for the HP-65 and HP-67/HP-97:",
+      "three rows of four values, with the means 7, 3.5 and 4.5."};
+    hpA := {"F = 11.70 for rows; error sum of squares 6.67, 6 df"};
+    hpR := {"q crit = " + sr_FmtF(EP_QCRIT, 4) + " for k = " + sr_FmtF(srHQ(1), 0) + ", " + sr_FmtF(srQV, 0) + " error df and α = 0.05",
+      "HSD = q·√(1.1111/4) = " + sr_FmtF(EP_HSD, 4)};
+    hpN := {"The first row is more than one HSD above the two others,",
+      "and these differ by 1 only.  The error df is 6, not",
+      "k(m-1) = 9, because the columns of the table take 3 of",
+      "them.  The form of the HSD calculator asks for it."};
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, srORNG, srLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, srBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, #000000h, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, srGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, srMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("StudRange works out:", G1, 12, hpY, 1, srGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, srBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, srGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, srGRAY, 298);
+  TEXTOUT_P("any key or tap = the HSD page", G1, 12, 220, 1, srFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  sr_WaitAny();
+END;
+
 sr_HSDMode()
 BEGIN
   LOCAL ta,tk,tm,tmse,tvo,vv;
   LOCAL qc,hsd,xb,hk,hdH,hdL;
   LOCAL hdW,hdP;
   ta:=0.05; tk:=4; tm:=8; tmse:=1; tvo:=0;
+  // beta ver07: an HP example brings its own numbers, without the form
+  IF srHX>0 THEN
+    tk:=srHQ(1); tm:=srHQ(2); tmse:=srHQ(3); tvo:=srHQ(4);
+  ELSE
   IF INPUT({{ta,[0]},{tk,[0]},{tm,[0]},{tmse,[0]},{tvo,[0]}},"Tukey HSD",
      {"α:","k:","m:","MSE:","df:"},
      {"From 0.001 to 0.2; 0.05 is usual",
@@ -1881,6 +1992,7 @@ BEGIN
       "Sample size per group, 2 to 1,000",
       "MSE from the ANOVA, 0.000001 to 1,000,000",
       "df error, 1 to 1,000 (0 = auto: k(m-1))"})==0 THEN RETURN 0; END;
+  END;
   IF tmse<0.000001 OR tmse>1000000 THEN MSGBOX("MSE must be from 0.000001 to 1,000,000."); RETURN 0; END;
   // beta 15i: alpha and k outside their ranges are refused (as above)
   IF ta<0.001 OR ta>0.2 THEN MSGBOX("α must be from 0.001 to 0.2 (0.05 is usual)."); RETURN 0; END;
@@ -1917,6 +2029,7 @@ BEGIN
   EP_QCRIT:=qc; EP_HSD:=hsd;
   srQK:=tk; srQV:=vv; srHK:=1;   // beta 15a: which q crit, and an HSD (Quit summary)
   srAS:=sr_Cm(sr_AsTy(ta,4,6)); srQS:=" = "+sr_Cm(sr_FmtF(qc,4));   // beta 15b: as shown below
+  IF srHX>0 THEN sr_HPPg(srHX); END;
   xb:=CHAR(57344);
   // beta 15d (fleet review S3): spaces round every "=", as on the
   // fleet's other pages ("α = 0.0500  k = 4", not "α=0.0500  k=4")
@@ -1955,6 +2068,26 @@ BEGIN
   RETURN 0;
 END;
 
+// beta ver07: HP's published examples: the HSD of three analyses of
+// variance, and the yardstick with their means.  The student's own
+// means for the yardstick come back afterwards.
+sr_HPEx()
+BEGIN
+  LOCAL hxI,hxY;
+  hxI:=0;
+  CHOOSE(hxI,"HP's published examples",{"Five treatments (HP-41C)","Three columns (HP 9100)","Three rows (HP-41)"});
+  IF hxI<1 OR hxI>3 THEN RETURN 0; END;
+  hxY:=srYM;
+  IF hxI==1 THEN srHQ:={5,5,5.41,16}; srYM:={10.8,6.2,8.2,6.6,5.8,0}; END;
+  IF hxI==2 THEN srHQ:={3,5,235.6,12}; srYM:={185.6,184.8,158.6,0,0,0}; END;
+  // the error mean square of the third: (20/3)/6
+  IF hxI==3 THEN srHQ:={3,4,20/18,6}; srYM:={7,3.5,4.5,0,0,0}; END;
+  srHX:=hxI;
+  sr_HSDMode();
+  srHX:=0; srYM:=hxY;
+  RETURN hxI;
+END;
+
 // ------------------------------------------------------------
 // The HSD yardstick (beta 15): up to six group means on a number
 // line, and a bar exactly HSD long.  Tap two means (or move with
@@ -1981,6 +2114,8 @@ BEGIN
   // INPUT takes a list of variable NAMES, so there is one form per
   // group count (k above 6: the first six means are used)
   yok:=0;
+  // beta ver07: the means of an HP example are in srYM already: no form
+  IF srHX>0 THEN yok:=1; yn:=0; END;
   IF yn==2 THEN
     yok:=INPUT({{ymA,[0]},{ymB,[0]}},"Group means",{lbA,lbB},
       {"Mean of group 1","Mean of group 2"});
@@ -2005,6 +2140,7 @@ BEGIN
        "Mean of group 4","Mean of group 5","Mean of group 6"});
   END;
   IF yok==0 THEN RETURN 0; END;
+  IF yn==0 THEN yn:=MIN(6,MAX(2,ydK)); END;
   // beta 15l (Round 10): a group mean from -10,000 to 10,000
   IF MAX(ABS(ymA),MAX(ABS(ymB),MAX(ABS(ymC),MAX(ABS(ymD),MAX(ABS(ymE),ABS(ymF))))))>10000 THEN MSGBOX("A group mean must be from -10,000 to 10,000."); RETURN 0; END;
   srYM:={ymA,ymB,ymC,ymD,ymE,ymF};
@@ -2808,7 +2944,7 @@ sr_HelpMode()
 BEGIN
   LOCAL xb,hk;
   xb:=CHAR(57344);
-  hk:=sr_ShowRes("StudRange help 1/5: About StudRange",
+  hk:=sr_ShowRes("StudRange help 1/6: About StudRange",
     {"q = (" + xb + "max - " + xb + "min)/√(MSE/m)",
      "Tukey HSD: n = k, the number of means",
      "Newman-Keuls: n = the means from the pair's",
@@ -2817,7 +2953,7 @@ BEGIN
      "α* = 1-(1-α)^(n-1)"},
     "any key or tap = next, Esc = menu",0);
   IF hk==4 THEN RETURN 0; END;
-  hk:=sr_ShowRes("StudRange help 2/5: More about StudRange",
+  hk:=sr_ShowRes("StudRange help 2/6: More about StudRange",
     {"Unequal n: use Tukey-Kramer",
      "df = 0 means ν = ∞ (the range itself, σ known)",
      "Checked against Harter's 1960 tables",
@@ -2826,7 +2962,7 @@ BEGIN
      "Teaching aid; not for legal use."},
     "any key or tap = next, Esc = menu",0);
   IF hk==4 THEN RETURN 0; END;
-  hk:=sr_ShowRes("StudRange help 3/5: Why q and not t",
+  hk:=sr_ShowRes("StudRange help 3/6: Why q and not t",
     {"Two means (k = 2): q = t·√2 exactly, so",
      "q crit = √2 · t crit (two-sided).",
      "k means make k(k−1)/2 pairs. A t-test on each",
@@ -2837,7 +2973,7 @@ BEGIN
      "for the whole family of pairs."},
     "any key or tap = next, Esc = menu",0);
   IF hk==4 THEN RETURN 0; END;
-  hk:=sr_ShowRes("StudRange help 4/5: Two engines",
+  hk:=sr_ShowRes("StudRange help 4/6: Two engines",
     {"MicroPython: the fast path, df ≥ 1 (a q crit in",
      "  about 1.5 s on a G2)",
      "PPL: the fallback when Python does not",
@@ -2850,7 +2986,7 @@ BEGIN
      "calculator."},
     "any key or tap = next, Esc = menu",0);
   IF hk==4 THEN RETURN 0; END;
-  hk:=sr_ShowRes("StudRange help 5/5: The plot",
+  hk:=sr_ShowRes("StudRange help 5/6: The plot",
     {"Drag in the plot: move q obs (p changes as",
      "you go)",
      "Drag the right edge: set α, 0.001 to 0.2 (as",
@@ -2861,6 +2997,17 @@ BEGIN
      "Ent = plot menu: H0 sim, k = 2 curve",
      "Menu answers: full precision.  Plot: a faster",
      "grid, close but not exact."},
+    "any key or tap = next, Esc = menu",0);
+  IF hk==4 THEN RETURN 0; END;
+  hk:=sr_ShowRes("StudRange help 6/6: HP's old books",
+    {"HP's programs give the F of an ANOVA. For",
+     "the means that differ, HP's guide of 1973 for",
+     "the 9805A names Tukey's H.S.D. and Duncan's",
+     "test, and an HP-41C book the studentized",
+     "range. Neither has a program for it.",
+     "The main menu has three data sets from HP's",
+     "books, each with its book and page. The data",
+     "and the F are HP's; the HSD is StudRange's."},
     "any key or tap = menu",0);
   RETURN 0;
 END;
@@ -2876,6 +3023,7 @@ BEGIN
   srEng:=0; SR_ENGINE:="none"; SR_PZ:="";
   srQK:=0; srQV:=0; srPK:=0; srHK:=0;    // beta 15a: nothing computed yet
   srQS:=""; srAS:=""; srPS:="";          // beta 15b: nothing seen yet
+  srHX:=0; srKLim:=4069835;
   done:=0;
   WHILE done==0 DO
     // index reset to 0 and tested itself; the return value is not
@@ -2885,6 +3033,7 @@ BEGIN
       "Critical value q(α)",
       "Tukey HSD calculator",
       "Distribution plot",
+      "HP's published examples",
       "Diagnostics (Python)",
       "Help / About",
       "Quit");
@@ -2895,9 +3044,10 @@ BEGIN
       IF ch==2 THEN sr_CritMode(); END;
       IF ch==3 THEN sr_HSDMode(); END;
       IF ch==4 THEN sr_PlotMode(); END;
-      IF ch==5 THEN sr_DiagMode(); END;
-      IF ch==6 THEN sr_HelpMode(); END;
-      IF ch==7 THEN done:=1; END;
+      IF ch==5 THEN sr_HPEx(); END;
+      IF ch==6 THEN sr_DiagMode(); END;
+      IF ch==7 THEN sr_HelpMode(); END;
+      IF ch==8 THEN done:=1; END;
     END;
   END;
   // beta 15a: the summary says WHICH q crit it quotes (the last one

@@ -1,13 +1,15 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// BINORM3D - beta ver05
+// BINORM3D - beta ver06
 // The bivariate normal surface, turned with a finger:
 //   correlation, regression to the mean, and the CEP circle
 // ============================================================
-// Author: Roger Metcalf, 2026.  Written with AI assistance
-//   (Anthropic Claude); concept, direction and all hardware
-//   testing by the author.
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+//   hardware testing are Roger D. Metcalf's; the code, drafting and
+//   source-checking were done with Anthropic's Claude, August to
+//   December 2026 (beta ver06: Claude Opus 5.6).
 //
 // FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
 //   the file and credit the author if you pass it on.  Not for
@@ -16,6 +18,17 @@
 // DISCLAIMER: a teaching and demonstration aid. Not validated for
 //   forensic, clinical or legal use; do not rely on its results
 //   for legal purposes.
+//
+// HP'S PUBLISHED EXAMPLES (in the menu).  The numbers are from
+//   Hewlett-Packard's books of its programs; the page of each names
+//   its book, HP's answer and BiNorm3D's.  No HP program is in this
+//   file.
+//   1 HP 9100A/B Stat-Pac, Vol. I, 09100-70800, 1969, program II-14,
+//     page 50; HP-55 Statistics Programs, 00055-90004, 1974, page 59;
+//     HP-65 Stat Pac 1, 00065-90212, 1974, page 37
+//   2 HP-75 Users' Library Solutions: Statistics, 00075-90067, pages
+//     55 and 56 (program by George and Richard Rankin)
+//   3 HP-55 Statistics Programs, 00055-90004, 1974, pages 96 and 97
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  This
 //   version has NOT yet been run on hardware or on the emulator,
@@ -28,6 +41,12 @@
 //
 // Run BiNorm3D() from the Program Catalog.
 //
+// beta ver06 (22 Dec 2026): Round 129: HP'S PUBLISHED EXAMPLES.  Roger, 22 Dec 2026: "I think that it's cool to use the
+//   old HP examples--and credit them too please" and "Yes please add many of the HP examples, especially in Vol 4".
+//   The menu has a new item, HP's published examples: the bivariate normal density at two points (HP 9100, 1969), the
+//   math and reading scores of seven students (HP-75) and a sample correlation of 0.12 (HP-55, 1974).  Each opens on a
+//   page with the book and its page, the numbers that HP printed and the same numbers worked out here; then the picture
+//   with that rho.  Help pages 6 and 8 name them.  No formula and no other page changed.
 // beta ver05 (22 Dec 2026): Round 127, a small fault of the Virtual Calculator check: the sentence under the slice left the
 //   signs out: with a negative rho it said "average y only 1.13" under a top at y = -1.13.  It now gives both numbers with
 //   their signs.  And a line of help page 3 lost its full stop at the edge.
@@ -290,7 +309,7 @@ LOCAL bnSlZ, bnSlTop, bnCos, bnSin;
 // ---- beta 1g: the target view and the CEP ----
 LOCAL bnCpR, bnCpD, bnCpK, bnQC, bnQS, bnTEX;
 LOCAL bnTEY, bnShX, bnShY, bnShI, bnShN, bnShIn;
-LOCAL bnTgt;
+LOCAL bnTgt, bnZMax;
 //  bnCpR  the CEP: the radius of the circle round the mean that
 //         holds half of all (x, y) pairs (bnCepC)
 //  bnCpD  1 = rho has changed since bnCpR was worked out
@@ -326,7 +345,7 @@ LOCAL bnCXc, bnCYc, bnPL, bnPW;
 // ---- house colours and display glyphs ----
 LOCAL bnBLUE, bnMAG, bnRED, bnGRN, bnORNG, bnGRAY;
 LOCAL bnFOOT, bnGRID, bnFLR, bnLBLU, bnLMAG, bnLORN;
-LOCAL bnLRED, bnLGRN;
+LOCAL bnLRED, bnLGRN, bnLSKY;
 LOCAL bnRS, bnTS, bnFS, bnDg, bnSq, bnMin;
 LOCAL bnX0S;
 
@@ -1339,6 +1358,97 @@ BEGIN
   MSGBOX("3-D frame, slice " + tmS + ":" + CHAR(10) + bnCm(STRING(tmF, 2, 0)) + " ms at 15" + CHAR(215) + "15" + CHAR(10) + bnCm(STRING(tmC, 2, 0)) + " ms at 11" + CHAR(215) + "11" + CHAR(10) + "From above, slice on: " + bnCm(STRING(tmP, 2, 0)) + " ms" + CHAR(10) + "A drag feels sticky over 250 ms.");
 END;
 
+// beta ver06: HP's example 1: the height of the bivariate normal
+// surface in HP's own units: means -1 and 1, SDs 1.5 and 0.5, rho 0.7.
+bnHPf(hfX, hfY)
+BEGIN
+  LOCAL hfU, hfV;
+  hfU := (hfX + 1) / 1.5; hfV := (hfY - 1) / 0.5;
+  RETURN EXP(-(hfU^2 - 1.4 * hfU * hfV + hfV^2) / 1.02) / (2 * bnPI * 0.75 * 0.51^0.5);
+END;
+
+// beta ver06: the page of HP's example hpI: the book, HP's answer,
+// the same numbers worked out here, and what there is to see.
+bnHPPg(hpI)
+BEGIN
+  LOCAL hpT, hpB, hpA, hpN, hpR, hpJ;
+  LOCAL hpY, hpW;
+  hpT := ""; hpB := {}; hpA := {}; hpN := {}; hpR := {};
+  hpW := "The data and the printed answer are Hewlett-Packard's.";
+  IF hpI == 1 THEN
+    hpT := "two points";
+    hpB := {"HP 9100A/B Stat-Pac, Vol. I (1969), part no. 09100-70800,",
+      "program II-14, page 50; also for the HP-55 and the HP-65:",
+      "means " + bnMin + "1 and 1, SDs 1.5 and 0.5, " + bnRS + " = 0.7."};
+    hpA := {"f(1, 2) = .0400399 and f(" + bnMin + "1, 1) = .2971487"};
+    hpR := {"f(1, 2) = " + bnF(bnHPf(1, 2), 7) + " and f(" + bnMin + "1, 1) = " + bnF(bnHPf(-1, 1), 7)};
+    hpN := {"f is the height of the surface.  BiNorm3D counts x and y in",
+      "SDs from their means: x = 1 is 1.33 and y = 2 is 2.  Its",
+      "peak, 0.223, divided by the two SDs, 1.5 " + CHAR(215) + " 0.5 = 0.75, is",
+      "HP's f(" + bnMin + "1, 1).  The picture is cut near HP's x = 1."};
+  END;
+  IF hpI == 2 THEN
+    hpT := "math and reading";
+    hpB := {"HP-75 Users' Library Solutions: Statistics, part no.",
+      "00075-90067, pages 55 and 56: the scores of 7 students,",
+      "means 86 and 86.8571, SDs 11.7352 and 8.0255."};
+    hpA := {"r = .6477; the math score 70 predicts the reading 79.77"};
+    hpR := {"math 70 is " + bnCm(bnF(-16 / 11.7352, 2)) + " SD from its mean; times r = " + bnCm(bnF(-16 / 11.7352 * 0.6477, 2)) + " SD",
+      "reading = 86.8571 " + bnMin + " 8.0255 " + CHAR(215) + " 0.88 = " + bnF(86.8571 - 8.0255 * 0.6477 * 16 / 11.7352, 2)};
+    hpN := {"In SDs the prediction is nearer the mean than the math",
+      "score is: regression to the mean.  The picture has " + bnRS + " to two",
+      "decimals and " + bnX0S + " in steps of 0.05: 0.65 and " + bnMin + "1.35.",
+      "These two SDs of HP divide by n = 7, not by (n " + bnMin + " 1)."};
+    hpW := "HP's numbers; its program is by George and Richard Rankin.";
+  END;
+  IF hpI == 3 THEN
+    hpT := "r = 0.12 from 31 pairs";
+    hpB := {"HP-55 Statistics Programs (1974), part no. 00055-90004,",
+      "pages 96 and 97: is a sample correlation r = 0.12 from",
+      "n = 31 pairs evidence of a true correlation?"};
+    hpA := {"t = .65, and z = .64 for a true correlation of 0"};
+    hpR := {"t = r" + CHAR(8730) + "(n " + bnMin + " 2)/" + CHAR(8730) + "(1 " + bnMin + " r" + bnSq + ") = " + bnF(0.12 * 29^0.5 / (1 - 0.12^2)^0.5, 3) + " with 29 df",
+      "z = " + CHAR(8730) + "(n " + bnMin + " 3) LN((1 + r)/(1 " + bnMin + " r))/2 = " + bnF(28^0.5 * LN(1.12 / 0.88) / 2, 3)};
+    hpN := {"It is not: at " + CHAR(945) + " = 0.05 t would have to be above 2.05, or",
+      "below " + bnMin + "2.05.  The test assumes that the pairs come from a",
+      "surface like this one.  With " + bnRS + " = 0.12 the ellipses are",
+      "almost circles, and x tells little about y."};
+  END;
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  RECT_P(G1, 4, 4, 315, 235, bnORNG, bnLORN);
+  TEXTOUT_P("HP's example: " + hpT, G1, 12, 8, 2, bnBLUE, 296);
+  hpY := 28;
+  FOR hpJ FROM 1 TO SIZE(hpB) DO TEXTOUT_P(hpB(hpJ), G1, 12, hpY, 1, #000000h, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("HP printed:", G1, 12, hpY, 1, bnGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpA) DO TEXTOUT_P(hpA(hpJ), G1, 12, hpY, 1, bnMAG, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  TEXTOUT_P("BiNorm3D works out:", G1, 12, hpY, 1, bnGRAY, 298); hpY := hpY + 13;
+  FOR hpJ FROM 1 TO SIZE(hpR) DO TEXTOUT_P(hpR(hpJ), G1, 12, hpY, 1, bnBLUE, 298); hpY := hpY + 13; END;
+  hpY := hpY + 4;
+  FOR hpJ FROM 1 TO SIZE(hpN) DO TEXTOUT_P(hpN(hpJ), G1, 12, hpY, 1, bnGRN, 298); hpY := hpY + 13; END;
+  TEXTOUT_P(hpW, G1, 12, 204, 1, bnGRAY, 298);
+  TEXTOUT_P("any key or tap = the picture", G1, 12, 220, 1, bnFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  bnWaitAny();
+END;
+
+// beta ver06: HP's published examples: the page, then the picture
+// with the example's rho and slice.
+bnHPEx()
+BEGIN
+  LOCAL hxI;
+  hxI := 0;
+  CHOOSE(hxI, "HP's published examples", {"Two points (HP 9100)", "Math and reading (HP-75)", "r = 0.12, 31 pairs (HP-55)"});
+  IF hxI < 1 OR hxI > 3 THEN RETURN 0; END;
+  bnHPPg(hxI);
+  bnView := 2; bnSlc := 1;
+  IF hxI == 1 THEN bnView := 1; bnSetRho(0.7); bnSetX0(2 / 1.5); END;
+  IF hxI == 2 THEN bnSetRho(0.6477); bnSetX0(-16 / 11.7352); END;
+  IF hxI == 3 THEN bnSlc := 0; bnSetRho(0.12); END;
+  RETURN hxI;
+END;
+
 // The Enter / Menu choices.  Returns 0 to quit, 1 to carry on.
 bnMenu()
 BEGIN
@@ -1361,6 +1471,7 @@ BEGIN
     "Reset the view",
     muS3,
     "Frame timing (G1 test)",
+    "HP's published examples",
     "Help",
     "Quit"});
   IF muI == 1 THEN bnAskRho(); END;
@@ -1369,8 +1480,9 @@ BEGIN
   IF muI == 4 THEN bnReset(); END;
   IF muI == 5 THEN bnCrs := 1 - bnCrs; END;
   IF muI == 6 THEN bnTiming(); END;
-  IF muI == 7 THEN bnHelp(IFTE(bnView == 3, 5, IFTE(bnView == 1, 1, IFTE(bnSlc == 1, 3, 2)))); END;
-  IF muI == 8 THEN RETURN 0; END;
+  IF muI == 7 THEN bnHPEx(); END;
+  IF muI == 8 THEN bnHelp(IFTE(bnView == 3, 5, IFTE(bnView == 1, 1, IFTE(bnSlc == 1, 3, 2)))); END;
+  IF muI == 9 THEN RETURN 0; END;
   RETURN 1;
 END;
 
@@ -1493,7 +1605,7 @@ BEGIN
     bnLn("Target: Shots (or a tap) fires 50 shots; Clear removes them.", 110, #000000h);
     bnLn("Reset: turned 35" + bnDg + ", seen from 30" + bnDg + " up, " + bnRS + " = 0.60, " + bnX0S + " = 1.50.", 123, #000000h);
     bnLn("Menu (Enter): set " + bnRS + " exactly, the views, the slice, reset, the grid", 140, bnGRAY);
-    bnLn("while dragging, frame timing, help, quit. Esc = quit.", 153, bnGRAY);
+    bnLn("while dragging, timing, HP's examples, help, quit. Esc = quit.", 153, bnGRAY);
     bnLn("A drag draws an 11" + CHAR(215) + "11 grid, 15" + CHAR(215) + "15 on lifting.", 166, bnGRAY);
     bnLn("Home after a run: BN_RHO holds " + bnRS + "; BN_CEP the CEP if shown.", 183, bnGRN);
     hpK := bnPgEnd("6/8, tap or key = next page, Esc = back");
@@ -1526,8 +1638,9 @@ BEGIN
     bnLn("stature, J. Anthropological Institute 15 (1886), 246" + bnMin + "263.", 131, bnBLUE);
     bnLn("D. T. Campbell and D. A. Kenny, A Primer on Regression", 144, bnBLUE);
     bnLn("Artifacts, Guilford Press (1999).", 157, bnBLUE);
-    bnLn("BiNorm3D beta ver05, December 2026. Roger D. Metcalf,", 174, bnGRAY);
+    bnLn("BiNorm3D beta ver06, December 2026. Roger D. Metcalf,", 174, bnGRAY);
     bnLn("written with AI assistance (Anthropic Claude).", 187, bnGRAY);
+    bnLn("HP's examples (menu): Hewlett-Packard's books, 1969 on.", 200, bnGRAY);
     hpK := bnPgEnd("8/8, tap or key = back to the picture");
     IF hpK == 4 THEN RETURN; END;
   END;
@@ -1545,7 +1658,7 @@ BEGIN
   bnGRN := #008C3Ch; bnORNG := #FF4500h; bnGRAY := #5A5A5Ah;
   bnFOOT := #1E90FFh; bnGRID := #E1E4EBh; bnLBLU := #EBF2FFh;
   bnLMAG := #FAEBFAh; bnLORN := #FFF0DCh; bnLRED := #FFEBEBh;
-  bnLGRN := #E8F6EBh;
+  bnLGRN := #E8F6EBh; bnLSKY := #6D9ECCh;
   bnFLR := #A0A0A0h;                     // floor and axes: a mid grey
   // ---- display glyphs.  If one shows as a box on the calculator,
   //      change ONLY this line: "r", "th", "ph", " deg". ----
@@ -1568,7 +1681,7 @@ BEGIN
   bnCL := 22; bnCT := 18; bnCU := 27;
   bnCR := bnCL + 6 * bnCU; bnCB := bnCT + 6 * bnCU;
   bnCXc := bnCL + 3 * bnCU; bnCYc := bnCT + 3 * bnCU;
-  bnPL := 196; bnPW := 104;
+  bnPL := 196; bnPW := 104; bnZMax := 7184076;
   // ---- the grid values: 15 fine (steps of 3/7), 11 coarse (0.6) ----
   bnGV := MAKELIST(0, K, 1, 26, 1);
   FOR ivI FROM 1 TO 15 DO bnGV(ivI) := -3 + (ivI - 1) * 6 / 14; END;
@@ -1648,7 +1761,7 @@ BEGIN
   TEXTOUT_P("that holds half of the shots.", G1, 14, 165, 1, bnBLUE, 292);
   TEXTOUT_P("Enter: the menu. Help there has 8 pages.", G1, 14, 184, 1, bnGRAY, 292);
   TEXTOUT_P("Any key or tap = start", G1, 14, 202, 2, bnFOOT, 292);
-  TEXTOUT_P("BiNorm3D beta ver05", G1, 14, 221, 1, bnGRAY, 292);
+  TEXTOUT_P("BiNorm3D beta ver06", G1, 14, 221, 1, bnGRAY, 292);
   BLIT_P(G0, 0, 0, G1);
   bnWaitAny();
 END;

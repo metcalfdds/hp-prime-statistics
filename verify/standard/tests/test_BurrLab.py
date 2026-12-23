@@ -102,7 +102,7 @@ def bridge(p):
 own = M.p.ns['f_BU_PYRUN']; py = bridge(M.p)
 def engine(e, pick, d=None, ev=()):
     M.p.ns['f_BU_PYRUN'] = py if e != 2 else own
-    try: return M.run(OPEN + [P(3), P(7), P(e), P(3), P(pick), K(30)] + list(ev), home={'D1': d or []})
+    try: return M.run(OPEN + [P(3), P(8), P(e), P(3), P(pick), K(30)] + list(ev), home={'D1': d or []})
     finally: M.p.ns['f_BU_PYRUN'] = own
 PRE = {1: ('BJS', 0, (10.8403, .898092, 150.138), -191.13745), 2: ('Rossi', 1, (2.04667526, None, None), -465.385191), 3: ('Danish 300', 0, (1.18294, 1.07898, .825444), -453.280901), 4: ('Danish 2,156 in bins', 0, (1.13755, 1.22762, 1.022565), -7060.897072)}
 for i, (nm, flag, w, L) in PRE.items():
@@ -215,14 +215,24 @@ t.ok('1 the simulation with one draw, stopped early and at its largest size: mea
 L = sim([PLUS] + [K(99)] * 30).G['BUSIML']; e = max(abs((i + .5) / 2000 - (1 - G0(x))) for i, x in enumerate(sorted(L))); t.ok('1 2,000 draws follow the shape (largest gap of the two P(X <= x) under 0.036, the 1 percent point)', e < 1.63 / 2000 ** .5, e)
 # ---- leaving menus and forms, old numbers, the line at Quit
 r = M.run(OPEN + [P(0)]); t.ok('1 Esc at the first menu ends the program: no fit, and no ln L or AIC', r.err is None and 'no fit' in str(r.ret) and r.G['BU_LL'] == r.G['BU_AIC'] == 0, [r.ret])
-r = M.run(OPEN + [P(3), P(0), P(3), P(6), P(3), P(7), P(0), P(5), K(30), P(0), E_, P(1), K(30), P(0), E_, P(2), K(30), P(0), E_, P(4), K(30), P(0), E_, P(0)])
+r = M.run(OPEN + [P(3), P(0), P(3), P(7), P(3), P(8), P(0), P(5), K(30), P(0), E_, P(1), K(30), P(0), E_, P(2), K(30), P(0), E_, P(4), K(30), P(0), E_, P(0)])
 t.ok('1 Esc at every other menu: back where the student was, and "No fit yet" in words', r.err is None and r.boxes == ['No fit yet: choose a data set first.'] and (r.G['BUC'], r.G['BUK'], r.G['BUS']) == (2, 1.5, 10), [r.err, r.boxes], n=8)
 r = M.run(OPEN + [P(3), P(1), K(30), E_, P(3), P(2), E_, P(5), E_, P(0)]); t.ok('2 a second data set without a fit: no name, number or ln L of the first fit is left', r.err is None and 'no fit' in str(r.ret) and r.G['BU_LL'] == 0 and [w for w in map(lambda s: ' '.join(map(str, s)), r.shots) if 'How rare' in w and "no fit yet: the explorer's shape" in w and 'Rossi weeks' in w and 'BJS' not in w and 'of 114 above' in w] and r.G['BUFITOK'] == 0, [r.ret], n=3)
 q = lambda i, d=None: str(M.run(OPEN + [P(3), P(i), K(30), E_, P(0)], home={'D1': d or []}).ret); a, b, c = q(1), q(2), q(5, D['a floor with ties and a long tail'][0])
 t.ok('2 the line at Quit: the fit, or the limit in words', 'C = 10.84, K = 0.8981, S = 150.1' in a and 'Weibull limit of the Burr XII, k = 2.047, scale 32.24' in b and 'Pareto limit' in c, [a, b, c], n=3)
 r = M.run(OPEN + [P(3), P(1), K(30), SOFT(6), SOFT(2)]); a = M.run(OPEN + [P(3), P(1)]); t.ok('2 the data page says "Enter = fit" only where Enter fits', r.has('any key or tap = back') and not r.has('Enter = fit') and a.has('Enter = fit'), [words(r)[-60:]], n=2)
 # ---- a fit stopped by Esc keeps nothing
-N = Many('BurrLab'); N.p.prec = True; g = N.p.ns['f_BU_PROG']; N.p.ns['f_BU_PROG'] = lambda *a: (N.p.ev and N.p.ev[0] == E_ and setattr(N.p, 'pol', 40), g(*a))[1]; r = N.run(OPEN + [P(3), P(3), K(30), K(4), P(3), P(6), P(0)]); t.ok('1 Esc during a fit: nothing half-done is kept, in words', r.err is None and any('Fit stopped (Esc)' in x for x in r.boxes) and any('No fit yet' in x for x in r.boxes) and r.G['BUFITOK'] == 0, [r.err, r.boxes])
+N = Many('BurrLab'); N.p.prec = True; g = N.p.ns['f_BU_PROG']; N.p.ns['f_BU_PROG'] = lambda *a: (N.p.ev and N.p.ev[0] == E_ and setattr(N.p, 'pol', 40), g(*a))[1]; r = N.run(OPEN + [P(3), P(3), K(30), K(4), P(3), P(7), P(0)]); t.ok('1 Esc during a fit: nothing half-done is kept, in words', r.err is None and any('Fit stopped (Esc)' in x for x in r.boxes) and any('No fit yet' in x for x in r.boxes) and r.G['BUFITOK'] == 0, [r.err, r.boxes])
+# ---- HP's published example (beta ver09, round 129): six failure times, a Weibull
+HP = [34, 60, 75, 95, 119, 158]; lx = np.log(HP); ym = np.log(-np.log(1 - (np.arange(1, 7) - .3) / 6.4)); b_, a_ = np.polyfit(lx, ym, 1); th = exp(-a_ / b_)
+g_ = lambda k: (np.power(HP, k) * lx).sum() / np.power(HP, k).sum() - 1 / k - lx.mean(); lo, hi = .5, 20.
+for _ in range(80): lo, hi = ((lo + hi) / 2, hi) if g_((lo + hi) / 2) < 0 else (lo, (lo + hi) / 2)
+lm = np.power(HP, lo).mean() ** (1 / lo); b1, b9 = (th * (-log(1 - q)) ** (1 / b_) for q in (.1, .9))
+t.ok("1 HP's own numbers once more, a line through the median ranks: shape 1.953, scale 104.091, 10 and 90 percent points 32.887 and 159.539", (round(b_, 3), round(th, 3), round(b1, 3), round(b9, 3)) == (1.953, 104.091, 32.887, 159.539), [b_, th, b1, b9])
+for e in (2, 1, 4):
+    cut.clear(); r = engine(e, 6, ev=[K(30)]); w = next((' '.join(map(str, z)) for z in r.shots if any("HP's example: " in str(x) for x in z)), ''); fine = clean(r); z = engine(e, 6, ev=[K(30), E_, P(0)]); G = r.G
+    t.ok("1 HP's example, engine %d: HP's answer, the same worked out here, and the maximum likelihood fit" % e, fine and all(x in w for x in ('Weibull with shape 1.953 and scale 104.091 hours', "in HP's way: shape 1.953, scale 104.091", 'by maximum likelihood: shape %.3f, scale %.2f' % (lo, lm), 'program IX-1, page 2: 34, 60, 75, 95, 119 and 158 hours')) and near(G['BUHPW'][0], b_, 1e-8) and near(G['BURV1'][2], lo, 1e-6) and G['BUFLAG'] == 1 and r.has("Burr XII fit: HP's 6 failure times", -1) and 'Weibull limit' in str(z.ret), [r.err, r.overs, cut, w, z.ret], n=2)
+cut.clear(); r = M.run(OPEN + [P(3), P(6), E_, P(0)]); t.ok("1 HP's example left at its data page: nothing is fitted; the page names HP's three books", clean(r) and 'no fit' in str(r.ret) and all(x in ' '.join(words(r, k) for k in range(len(r.shots))) for x in ('HP 9100A/B Stat-Pac, Vol. I', 'HP-55 Statistics Programs (1974), page', 'HP-65 Stat Pac 2 (1975), page 31.')), [r.err, r.overs, cut, [words(r, k) for k in range(len(r.shots))][-2:]], n=2)
 # ---- numbers in words
 bad = [p for p in (.5, .4999, .4, .35, .2, .101, .0999, .05, .0285, 1e-3, 1e-7) if abs(num(f('bu_OneIn', p)[5:]) * p - 1) > .0501] + [p for p in (.501, .62, .99, 1) if f('bu_OneIn', p) != 'more likely than not'] + [p for p in (0, 1e-13) if 'beyond' not in f('bu_OneIn', p)]
 t.ok('2 "1 in N" is within 5 percent of 1/p from 0.5 to 1E-7 (0.4 is 1 in 2.5), and "more likely than not" only above 0.5', not bad and f('bu_OneIn', .4) == '1 in 2.5', bad, n=17)

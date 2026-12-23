@@ -1,6 +1,6 @@
 """test_BiNorm3D.py -- the four-point standard (verify/standard/README.md) for BiNorm3D. References: the density written out, the CEP from a 2,000-step sum over the angle and halving, both apart from the program's own way."""
 from kit_number import *
-L = Lab('programs/BiNorm3D_beta_ver05.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
+L = Lab('programs/BiNorm3D_beta_ver06.txt', 'BINORM3D'); GO = [K(1)]; END = [K(4)]; SH = [0]
 def counted(f, *a): SH[0] += 1; return f(*a)
 L.wrap('bnShow', counted)
 def run(ev, **k): SH[0] = 0; return L.run(GO + ev + k.pop('end', END), tmax=k.pop('tmax', 40), **k)
@@ -94,15 +94,28 @@ r = run([K(7), K(2), S(1), S(3), K(8), S(5)]); C.ok('Reset: ρ 0.60, the slice b
 # menu, timing, help, opening, end
 r = run([K(8), K(30), P(6)]); C.ok('Frame timing: three times, and the surface as it was', not r.err and not r.left and '3-D frame' in r.msgs[0] and 'turned 45°' in last(r), r.msgs)
 for nm, ev, pg in (('surface', [], 1), ('from above', [S(3)], 2), ('from above with the slice', [S(3), S(4)], 3), ('target', [S(3), S(3)], 5)):
-    r = run(ev + [K(30), P(7)] + [K(1)] * (9 - pg)); q = [m[1] for i in pages(r) for t in txt(r, i) for m in [re.match(r'BiNorm3D help (\d)/8', t)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]
+    r = run(ev + [K(30), P(8)] + [K(1)] * (9 - pg)); q = [m[1] for i in pages(r) for t in txt(r, i) for m in [re.match(r'BiNorm3D help (\d)/8', t)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]
     C.ok('help from the %s opens at page %d and runs to 8' % (nm, pg), not r.err and not r.left and q == [str(i) for i in range(pg, 9)], (q, r.left))
-r = run([K(30), P(7), K(1), K(4), K(30), P(8)], end=[]); C.ok('Esc leaves the help, Quit ends', not r.err and not r.left and r.ended)
-r = run([K(30), P(7)] + [K(1)] * 8); C.ok('help: the numbers in it', has(r, 'f(0, 0) is 0.159 at ρ = 0, 0.199 at 0.6 and 0.365 at 0.9.') and [fx(dens(0, 0, p), 3) for p in (0, .6, .9)] == ['0.159', '0.199', '0.365'] and has(r, '1.101 at ρ = 0.6 and 0.988 at ρ = 0.9.') and [fx(cep(p), 3) for p in (.6, .9)] == ['1.101', '0.988'])
-r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: press ρ+ and ρ− and watch the bell change shape.', 'The surface is high where pairs (x, y) are common.', 'BiNorm3D beta ver05'))
+r = run([K(30), P(8), K(1), K(4), K(30), P(9)], end=[]); C.ok('Esc leaves the help, Quit ends', not r.err and not r.left and r.ended)
+r = run([K(30), P(8)] + [K(1)] * 8); C.ok('help: the numbers in it', has(r, 'f(0, 0) is 0.159 at ρ = 0, 0.199 at 0.6 and 0.365 at 0.9.') and [fx(dens(0, 0, p), 3) for p in (0, .6, .9)] == ['0.159', '0.199', '0.365'] and has(r, '1.101 at ρ = 0.6 and 0.988 at ρ = 0.9.') and [fx(cep(p), 3) for p in (.6, .9)] == ['1.101', '0.988'])
+r = L.run([K(1), K(4)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: press ρ+ and ρ− and watch the bell change shape.', 'The surface is high where pairs (x, y) are common.', 'BiNorm3D beta ver06'))
 C.ok('Home gets the summary', r.ret == 'BiNorm3D: ρ = 0.60, E[Y | X = x] = 0.60 x; ρ in BN_RHO', r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
 r = run([])
 for a, b, w in ((1.5, -.75, 'x is at 1.50, average y only at −1.13.'), (-1.5, .75, 'x is at −1.50, average y only at −1.13.'), (-2, -.5, 'x is at −2.00, average y only at 1.00.')):
     L.p.G['BNX0'] = a; L.p.G['BNRHO'] = b; s = mi(L.f('bnReg')); C.ok('x₀ = %s, ρ = %s: the sentence has the signs' % (a, b), s == 'REGRESSION TO THE MEAN: ' + w and tw(s, 1) <= 312, (s, tw(s, 1)))
+print("HP's published examples (beta ver06, round 129)")
+def hpf(x, y): return dens((x + 1) / 1.5, (y - 1) / .5, .7) / .75
+MA = [70, 75, 80, 80, 97, 99, 101]; RD = [88, 70, 90, 81, 91, 95, 93]; mean = lambda v: sum(v) / len(v); sd = lambda v: (sum((x - mean(v)) ** 2 for x in v) / len(v)) ** .5
+rr = sum((x - mean(MA)) * (y - mean(RD)) for x, y in zip(MA, RD)) / 7 / sd(MA) / sd(RD); pr = mean(RD) + rr * sd(RD) / sd(MA) * (70 - mean(MA))
+C.ok("HP's own numbers once more: .0400399 and .2971487; r .6477, SDs 11.7352 and 8.0255, prediction 79.77; t .65 and z .64", fx(hpf(1, 2), 7) == '0.0400399' and fx(hpf(-1, 1), 7) == '0.2971487' and (fx(rr, 4), fx(sd(MA), 4), fx(sd(RD), 4), fx(mean(RD), 4), fx(pr, 2)) == ('0.6477', '11.7352', '8.0255', '86.8571', '79.77') and fx(.12 * 29 ** .5 / (1 - .0144) ** .5, 2) == '0.65' and fx(28 ** .5 * math.log(1.12 / .88) / 2, 2) == '0.64', (hpf(1, 2), hpf(-1, 1), rr, pr))
+for i, (bk, hp, mine, p, vw, tail) in enumerate((('program II-14, page 50; also for the HP-55 and the HP-65:', 'f(1, 2) = .0400399 and f(−1, 1) = .2971487', ['f(1, 2) = 0.0400399 and f(−1, 1) = 0.2971487'], .7, 1, ['cut at x₀ = 1.35', 'peak 0.223']),
+        ('00075-90067, pages 55 and 56: the scores of 7 students,', 'r = .6477; the math score 70 predicts the reading 79.77', ['math 70 is −1.36 SD from its mean; times r = −0.88 SD', 'reading = 86.8571 − 8.0255 × 0.88 = 79.77'], .65, 2, ['REGRESSION TO THE MEAN: x is at −1.35, average y only at −0.88.']),
+        ('pages 96 and 97: is a sample correlation r = 0.12 from', 't = .65, and z = .64 for a true correlation of 0', ['t = r√(n − 2)/√(1 − r²) = 0.651 with 29 df', 'z = √(n − 3) LN((1 + r)/(1 − r))/2 = 0.638'], .12, 2, ['The average y (magenta) rises only 0.12 when x rises 1'])), 1):
+    r = run([K(30), P(7), P(i), K(1)]); T = [mi(t) for t in last(r)]; c = next(([mi(t) for t in txt(r, j)] for j in pages(r) if any(t.startswith("HP's example: ") for t in txt(r, j))), [])
+    C.ok("HP's example %d: its book, HP's numbers and the same numbers here" % i, not r.err and not r.left and not r.msgs and all(mi(x) in c for x in [bk, hp] + mine), ([x for x in [bk, hp] + mine if mi(x) not in c], c))
+    C.ok('  then the picture with ρ = %s' % p, abs(r.G['BN_RHO'] - p) < 1e-12 and r.G['BNVIEW'] == vw and all(any(mi(x) in t for t in T) for x in tail), T[-9:])
+C.ok('  t must pass 2.05 with 29 df', abs(2.0452296 - 2.05) < .005); r = run([S(3), S(3), S(4), K(30), P(7), P(2), K(1)]); C.ok('  from the target view with shots: the view from above with the slice', not r.err and not r.left and r.G['BNVIEW'] == 2 and r.G['BNSLC'] == 1, r.err)
+r = run([K(30), P(7), P(0)]); C.ok('  Cancel in the list: the picture as it was', not r.err and not r.left and r.G['BN_RHO'] == .6 and r.G['BNVIEW'] == 1, r.err)
 layout(L); C.end()

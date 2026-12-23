@@ -1,7 +1,7 @@
 """test_TrendTest.py -- the four-point standard (verify/standard/README.md) for TrendTest. References: S and V with exact fractions; the tail of chi-square from the incomplete gamma series; Wilson and Woolf limits written out; R's prop.trend.test for the snoring data (72.65882 after the factor (N-1)/N)."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/TrendTest_beta_ver05.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/TrendTest_beta_ver06.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('trDrawView', counted)
 END = [E_, P(7)]
@@ -96,9 +96,9 @@ L.p.withstale = True; r = run(enter(*SN)); judge('a key still down after the for
 for nm, ev in (('results', [P(5), P(1)]), ('odds ratio plot', [P(5), P(1), D(2)])): n0 = run(ev) and DR['n']; r = run(ev + [K(33), K(1), K(42)]); C.ok('%s: keys without a job draw nothing' % nm, not bad(r) and DR['n'] == n0, (bad(r), DR['n'], n0))
 r = run([P(5), P(1), D(1), K(1)]); n0 = DR['n']; r = run([P(5), P(1), D(1), K(1), K(33), K(42)]); C.ok('proportions plot: the same', not bad(r) and DR['n'] == n0, DR)
 for nm, ev, pg in (('the menu at the start', [], 1), ('the results', [P(5), P(1), E_], 1), ('the odds ratios', [P(5), P(1), K(8), K(8), E_], 4), ('a plot', [P(5), P(1), D(2), E_], 2)):
-    r = run(ev + [P(6)] + [K(1)] * (6 - pg), end=[P(7)]); q = [m[1] for i in pages(r) for z in txt(r, i) for m in [re.match(r'TrendTest help (\d)/5', z)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 5' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 6)], (bad(r), q))
+    r = run(ev + [P(6)] + [K(1)] * (7 - pg), end=[P(7)]); q = [m[1] for i in pages(r) for z in txt(r, i) for m in [re.match(r'TrendTest help (\d)/6', z)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 6' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 7)], (bad(r), q))
 r = run([P(6), K(1), E_, P(5), P(1), K(8), K(8), E_, P(2)]); C.ok('Esc leaves the help; Results comes back to the page last seen', not bad(r) and any(z.startswith('3/4') for z in last(r)))
-r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver05')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
+r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'What to do: choose Examples in the menu, then Snoring and', 'TrendTest beta ver06')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 r = run(enter([1, 2, 3], [0, 300, 500], [1000] * 3) + [K(8)] * 5); q = []
 for x, a, n in (([1, 2, 3], [0, 300, 500], [1000] * 3), ([-1000, -500.125, -.001, .125, 500.5, 1000], [1, 50000, 99998, 0, 12345, 99999], [99999] * 6), ([1, 2, 3], [99999, 1, 99999], [99999] * 3), ([1, 2, 99999], [10, 20, 30], [100] * 3)):
@@ -120,4 +120,22 @@ for x in ([1, 2, 1000], [0, 1, 2, 3, 4, 1000], [1, 998, 999, 1000], [-1000, -999
         if x == [0, 1, 2, 3] and len(row) != 5: q.append(('all four', row))
     if bad(r) or seen < 2: q.append(('plots', x, seen, bad(r)))
 C.ok('scores close together: none is written on another, and the last one is always there', not q, q[:4])
+print("Round 129: HP's published examples")
+HPT = (([1, 2, 3], [232, 260, 197], [400, 500, 400], ('HP-55 Statistics Programs (1974), part no. 00055-90004,', 'χ² = 6.47, θ = .53', 'Pearson, 2 df: χ² = 6.473, p = 0.0393; θ = 0.5300', 'trend, 1 df: χ² = 6.142, p = 0.0132'), ("HP's three samples: HP-55 Statistics Programs (1974)", 'samples 1, 2, 3')),
+       ([1, 2, 3, 4], [42, 18, 170, 90], [50, 30, 220, 99], ('part no. 00075-90076, page 73 (George and Richard Rankin).', 'chi-square = 16.50082, df = 3, theta = .19799', 'Pearson, 3 df: χ² = 16.50082, p = 0.0009', 'trend, 1 df: χ² = 3.182, p = 0.0745; failed: 0.19799'), ('HP-75 Test Statistics, page 73: children who passed',)),
+       ([1, 2, 3], [2, 5, 4], [5, 13, 11], ('χ² = .02, C = .03', 'Pearson, 2 df: χ² = 0.0221, p = 0.9890; C = 0.0276'), ("HP's 2 by 3 table: HP-55 Statistics Programs (1974)", 'columns 1, 2, 3; cases = row A')))
+own = "The data and the printed answer are Hewlett-Packard's."
+for i, (x, a, n, says, lab) in enumerate(HPT, 1):
+    r = run([P(5), P(4), P(i), K(1)]); q = [txt(r, j) for j in pages(r)]; c = [z for z in q if any(t.startswith("HP's example: ") for t in z)]
+    C.ok("HP's example %d: the book, HP's answer and TrendTest's stand on its page" % i, not bad(r) and len(c) == 1 and all(w in c[0] for w in says + (own,)), (bad(r), c)); judge('  and its table, worked out again with exact fractions', r, T3(x, a, n)); C.ok('  the book stands on the page of results', all(w in q[-1] for w in lab), q[-1][:4])
+    r = run([P(5), P(4), P(i), ('tap', 100, 100), D(1), K(8), K(2), D(3), D(5), K(8), K(8), K(8), K(8)]); C.ok('  every page, the plots and the keys', not bad(r), bad(r))
+OV = []                                                                 # where the word "overall" stands: its dotted line, and the trend line under it
+for ev in ([P(5), P(1)], [P(5), P(2)], [P(5), P(3)]) + tuple([P(5), P(4), P(i), K(1)] for i in (1, 2, 3)):
+    r = run(ev + [S(1), K(8)]); G = r.G; o = next(z for z in visible(r.screens[pages(r)[-1]][1]) if z[1] == 'overall'); N_ = G['TRTOT']; X = G['TRX']; Y = [u / v for u, v in zip(G['TRA'], N_)]
+    mx = sum(n * v for n, v in zip(N_, X)) / sum(N_); my = sum(G['TRA']) / sum(N_); sl = sum(n * (v - mx) * (y - my) for n, v, y in zip(N_, X, Y)) / sum(n * (v - mx) ** 2 for n, v in zip(N_, X))
+    py = lambda v: 152 - v / G['TRYHI'] * 124; at = G['TRXHI'] - 26 / 260 * (G['TRXHI'] - G['TRXLO']); OV.append((round(py(my)) - o[3], round(py(my + sl * (at - mx))) - o[3]))
+C.ok('the word "overall" is not crossed by the trend line in any example', all(not bad(r) and d in (11, -1) and not 1 < l < 11 for d, l in OV), OV)
+a = T3(*HPT[0][:3]); b = T3(*HPT[1][:3]); c = T3(*HPT[2][:3]); C.ok("HP's own numbers: 6.47 and .53, 16.50082 and .19799, .02 and .03", (fx(a.p2, 2), fx(689 / 1300, 2), fx(b.p2, 5), fx(79 / 399, 5), fx(c.p2, 2), fx((c.p2 / (c.p2 + 29)) ** .5, 2)) == ('6.47', '0.53', '16.50082', '0.19799', '0.02', '0.03'), (a.p2, b.p2, c.p2))
+r = run([P(5), P(1), E_, P(5), P(4), P(0), P(2)]); judge("Cancel in the menu of HP's examples: the data stay", r, T3(*SN)); r = run([P(5), P(4), P(1), K(1), E_, P(5), P(1)]); q = sum(any(t.startswith("HP's example: ") for t in txt(r, j)) for j in pages(r)); C.ok("HP's page stands in front of HP's examples only", not bad(r) and q == 1, (bad(r), q))
+r = run([P(6)] + [K(1)] * 5); C.ok("help page 6 names HP's books", has(r, "TrendTest help 6/6: HP's examples", 'HP-55 Statistics Programs (1974), pages 103 and 117.', 'a program by George and Richard Rankin.'))
 layout(L); C.end()

@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver04.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver05.txt')
 W = [K(20)]; PLUS, MINUS, E, X, LEFT, RIGHT = K(50), K(45), K(30), K(4), K(7), K(8)
 TRIED = [0]
 def go(ev, C={}, **k):
@@ -306,4 +306,28 @@ for i in range(400):
     n_ += 1; e = max([abs(a - float(b_)) / max(1e-3, abs(float(b_))) for a, b_ in zip(G['RGBC'], r.b)] + [abs(a - b_) / max(1e-3, b_) for a, b_ in zip(G['RGSE'], r.se)] + [abs(a - float(b_)) for a, b_ in zip(G['RGLEV'], r.h)]); worst = max(worst, e)
     if e > 1e-6 or (G['RGPERF'] == 1) != r.perf or any((a == 0) != (b_ == 0) for a, b_ in zip(G['RGBC'], r.b)): per.append((i, e, cols, y))
 T('%d fits: coefficients, SEs and leverages within 1E-6, a 0 is 0, a perfect fit is found, a model that cannot be made is refused' % n_, not per and n_ > 200, per[:2] or 'worst %.1e' % worst)
+print("HP's published examples (round 129): the page of each names the book, its part number and page, and shows HP's answer beside this program's")
+def poly_(x, k): return [[Fr(str(v)) ** j for v in x] for j in range(1, k + 1)]
+def many_(*c): return [[Fr(str(v)) for v in z] for z in c]
+EX_ = [i / 4 for i in range(4, 13)]
+HP = [(poly_([3, 0, 5, 2, 1.5, 4, 1], 2), [29, 2, 67, 16, 11, 46, 7], ('part no. 09100-70800', 'program IV-8, page 31', 'y = 2 + 3x + 2x^2'), 'HP 9100A/B Stat-Pac, Vol. I, IV-8, page 31:  n = 7', None),
+      (poly_([0, 1, 1.5, 3, 5], 2), [2.1, 2, -5, -24.5, -80], ('part no. 00065-90212, page 63', 'y = 2.28 + 1.85x − 3.66x^2', '−48.83'), 'HP-65 Stat Pac 1 (1974), page 63:  n = 5', ((4, 16), 'At x = 4, ŷ = ', -48.83)),
+      (poly_(range(1, 8), 2), [5, 12, 34, 50, 75, 84, 128], ('part no. 00041-90030, page 49', 'y = −4.00 + 6.64x + 1.64x^2', 'R² = 0.98'), 'HP-41 Stat Pac (1984), page 49:  n = 7', None),
+      (poly_([.8, 1, 1.2, 1.4, 1.6], 3), [24, 20, 10, 13, 12], ('part no. 00041-90030, page 47', 'y = 47.94 − 9.76x − 41.07x^2 + 20.83x^3', 'R² = 0.87'), 'HP-41 Stat Pac (1984), page 47:  n = 5', None),
+      (poly_(EX_, 3), [2.72, 3.49, 4.48, 5.75, 7.39, 9.49, 12.18, 15.64, 20.09], ('HP-65 Stat Pac 2 (1975), page 39', 'part no. 00097-90021, page 14-04', 'y = −1.79 + 7.03x − 3.85x^2 + 1.31x^3'), 'HP-65 Stat Pac 2 (1975), page 39:  n = 9', ((0, 0, 0), 'At x = 0, ŷ = ', -1.79)),
+      (many_([1.5, .45, 1.8, 2.8], [.7, 2.3, 1.6, 4.5]), [2.1, 4, 4.1, 9.4], ('part no. 00065-90212, page 61', 'y = −0.10 + 0.79 x1 + 1.63 x2', 'R² = 0.998411259', 'y = 6.37'), 'HP-65 Stat Pac 1 (1974), page 61:  n = 4', ((2, 3), 'At x1 = 2 and x2 = 3, ŷ = ', 6.37)),
+      (many_([7, 1, 11, 11, 7], [25, 29, 56, 31, 52], [6, 15, 8, 8, 6]), [60, 52, 20, 47, 33], ('part no. 00041-90030, page 41', 'y = 103.4473 − 1.2841 x1 − 1.0369 x2 − 1.3395 x3', 'R² = 0.9989'), 'HP-41 Stat Pac (1984), page 41:  n = 5', None),
+      (many_([70, 90, 85, 40, 100], [70.8, 60, 90, 70, 60]), [101000, 82190, 170000, 100000, 90000], ('part no. 00041-90094, pages 14 and 15', 'value = −118,499.03 + 314.71 depth + 2,892.02 frontage', '$99,678.08'), 'HP-41 Business Stat, Marketing, Sales, page 14:  n = 5', ((50, 70), 'A lot 50 feet deep, 70 feet wide: $', 99678.08))]
+# HP's coefficients, as printed: constant first
+HPB = ['2 3 2', '2.28 1.85 -3.66', '-4.00 6.64 1.64', '47.94 -9.76 -41.07 20.83', '-1.79 7.03 -3.85 1.31', '-0.10 0.79 1.63', '103.4473 -1.2841 -1.0369 -1.3395', '-118499.03 314.71 2892.02']
+for i, (cols, y, says, src, at) in enumerate(HP, 1):
+    r = Ref(cols, y); p = go([E, P('Load an example'), P("HP's published examples"), P(i), K(20), X]); pg_ = [q for _, q, _ in p.pages if q and q[0].startswith("HP's example: ")]; q = ' | '.join(pg_[0]) if pg_ else ''; b = p.G['RGBC']
+    ok = p.err is None and len(pg_) == 1 and all(w in q for w in says) and "The data and the printed answer are Hewlett-Packard's." in q and p.scr and src in p.lastp() and not widths(p)
+    e = max(abs(a - float(c)) / max(1, abs(float(c))) for a, c in zip(b, r.b)); hp = HPB[i - 1].split(); near = len(hp) == r.p and all(abs(float(h) - float(c)) <= .5000001 * 10 ** -len(h.partition('.')[2]) for h, c in zip(hp, r.b))
+    line = [w for w in says if w.startswith('y = ' if i < 8 else 'value = ')][0].replace('− ', '-').replace('−', '-').replace('+ ', '').replace(',', ''); near = near and all(h in line for h in hp)       # and the page prints them so
+    T("HP's example %d: credit and HP's answer on its page; the program's coefficients are the exact ones (largest relative difference %.0e); HP's are these, rounded" % (i, e), ok and e < 1e-9 and near, '' if ok and near else (p.err, widths(p), hp, [float(c) for c in r.b], q))
+    if at: v = float(r.b[0] + sum(Fr(str(a)) * c for a, c in zip(at[0], r.b[1:]))); got = [z for z in pg_[0] if z.startswith(at[1])]; T("  and its prediction, %s, is the exact one, and HP's" % got, len(got) == 1 and got[0] == at[1] + (format(v, ',.2f')) and abs(v - at[2]) <= .00500001)
+# R 4.6.1: x <- 1:7; y <- c(5,12,34,50,75,84,128); summary(lm(y ~ x + I(x^2))): x^2 p = 0.0977 on 4 df, F p = 0.0003; the remarks on the pages use these p values
+R_ = rr('{f=function(m)summary(m)$coefficients[-1,4];y=c(2.1,2,-5,-24.5,-80);x=c(0,1,1.5,3,5);a=f(lm(y~x+I(x^2)))[2];y=c(5,12,34,50,75,84,128);x=1:7;b=f(lm(y~x+I(x^2)))[2];y=c(101000,82190,170000,100000,90000);d=c(70,90,85,40,100);w=c(70.8,60,90,70,60);c(a,b,f(lm(y~d+w)),summary(lm(c(29,2,67,16,11,46,7)~c(3,0,5,2,1.5,4,1)))$r.squared,summary(lm(c(5,12,34,50,75,84,128)~x))$r.squared)}')
+T("R: the p-values and the two straight lines' R² in the remarks", ['%.4f' % v for v in R_] == ['0.0068', '0.0977', '0.1510', '0.0082', '0.9518', '0.9629'], R_)
 print('entries tried: %d sessions on the screens and 400 direct fits' % TRIED[0]); end()
