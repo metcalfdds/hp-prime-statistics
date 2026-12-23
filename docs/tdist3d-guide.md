@@ -1,10 +1,10 @@
-# TDist3D beta ver05 — User's Guide
+# TDist3D beta ver06 — User's Guide
+
+beta ver06 (22 Dec 2026): a number of degrees of freedom below 1 (the key ν−, a tap on the lowest curve, or 0.5 typed) no longer stops the program. No other number changed.
 
 Student's t distribution as one surface on the HP Prime, turned with a finger: every t curve at once, from the heavy tails of one degree of freedom to the normal curve. It is the calculator's version of the Maple surface drawn for *Statisticles*, Figure 9.3. Pure PPL: the work per frame is drawing, not computing, so no MicroPython is needed.
 
 **Status:** written for the 2026-09-09 firmware (2.4.2). Run in the PC harness (`verify_TDist3D_beta1.py`, 85 checks, all passed; the monkey test, 1,000 runs of random keys, taps, drags, menu picks, and typed values) and on the HP Prime Virtual Calculator (Check: "No errors in the program"; the surface, the drag, both views, the form, the help pages, and the timing readout were all seen). **Not yet run on a G1 or a G2.** The first things to look at on the hardware are listed at the end.
-
-beta ver05 (22 Dec 2026): a number of degrees of freedom below 1 (the key ν−, a tap on the lowest curve, or 0.5 typed) no longer stops the program. No other number changed.
 
 beta ver04 (22 Dec 2026): the message for a number of degrees of freedom above 1,000 says that the curve looks like the normal curve. No number changed.
 
@@ -74,7 +74,7 @@ While a finger turns the surface it is drawn on a 13 × 6 grid (137 line segment
 ## The arithmetic
 
 - f(t; ν) = `STUDENT(ν, t)` = Γ((ν+1)/2) / (√(νπ) Γ(ν/2)) · (1 + t²/ν)^(−(ν+1)/2). The Prime's `STUDENT` takes any ν, fractions included.
-- t crit = `−STUDENT_ICDF(ν, 0.025)`, the mirrored form (never ICDF at 0.975, where the upper tail loses its digits).
+- t crit = `−STUDENT_ICDF(ν, 0.025)`, the mirrored form (never ICDF at 0.975, where the upper tail loses its digits). Below ν = 1 the program works it out itself (since beta ver05): `STUDENT_ICDF` and `STUDENT_CDF` stop there with "Error: Invalid input".
 - P(|T| > 2) = `2·STUDENT_CDF(ν, −2)`, a doubled lower tail (never 1 − CDF).
 - **Projection (orthographic):** with X = 11.5·t pixels across and Y = 11.5·(ν − 5) pixels away, screen x = 146 + X cos θ − Y sin θ and screen y = c − (X sin θ + Y cos θ) sin φ − k·f·cos φ, with k = 205 px per unit of density. The floor's centre c depends on φ alone, so the picture does not jump while θ changes.
 - **Caching.** The surface never changes (ν is an axis, not a setting), so the 275 fine and 78 coarse heights, every segment's colour, the normal ghost row, and the Curves view's eleven curves (about 1,500 `STUDENT` calls) are computed once at the start, while the opening page says "Working out the curves ..."; a drag only projects and draws. The Curves view keeps its eleven curves as a picture, so a new ν draws one curve. The slice's 49 heights and three numbers are recomputed when ν changes.
@@ -95,7 +95,7 @@ While a finger turns the surface it is drawn on a 13 × 6 grid (137 line segment
 ## Library check (D:\HP-Prime, 7 Nov 2026)
 
 - **The only 3-D surface in the routine pool** is BiNorm3D's (bnFrame, bnDraw3D, bnDrag3D); TDist3D's projection, drag, wait, drain, page, and comma routines are re-tagged copies of those, reworked for a rectangular floor and a surface whose peak moves with ν.
-- **`STUDENT(ν, t)` is the built-in density** and takes a fractional ν (Lessons Learned s3); `STUDENT_CDF` and `STUDENT_ICDF` likewise.
+- **`STUDENT(ν, t)` is the built-in density** and takes a fractional ν (Lessons Learned s3); `STUDENT_CDF` and `STUDENT_ICDF` do too, but only from ν = 1 up (found on the Virtual Calculator, 22 Dec 2026).
 - **The Graph 3D app** (User Guide ch. 9) would draw FZ1(X,Y) = STUDENT(Y, X) with its own drag-rotation; it has no slice, no readouts, and no help, and setting its variables from a program is unverified, so the program draws its own surface.
 
 ## Credit

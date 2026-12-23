@@ -36,7 +36,7 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 `programs/BenfordLab_beta_ver04.txt`; `docs/changes/BenfordLab_beta_ver04_CHANGES.md`
 
-1. Put 4, 4, 4 and 9 in D1, choose it, open the units page and press the right arrow ten times: the bars are the first digits of those four values times the factor that the title shows. Work them by hand.
+1. Put 4, 4, 4, 9, 4, 4, 4, 9, 4, 4, 4, 9 in D1 (the program needs at least 10 values), choose it, open the units page and press the right arrow ten times: the bars are the first digits of those four values times the factor that the title shows. Work them by hand.
 2. On the same page, with this few values, "(only a rough guide)" stands whole beside p.
 3. After the first check: Units: a tap on the printed 10 gives × 10.00.
 
@@ -150,7 +150,7 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 `extras/games/Roulette_beta_ver03.txt`; `extras/games/Roulette_beta_ver03_CHANGES.md`
 
-1. The histogram for 10 spins on red: its right end is +10.
+1. The histogram for 10 spins on red: its right end is +10 when a player won all ten spins, and otherwise the best result that came up, mostly +8.
 2. Help pages 2, 4, 5 and 6 are whole.
 3. After the first check: Many, 10 spins on one number: the ends of the picture are nets that can be had, such as −10 and +62.
 

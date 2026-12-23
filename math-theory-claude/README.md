@@ -130,7 +130,3 @@ more statements on its screens put right (`verify/round109/README.md` lists them
 with their causes). All twelve labs now pass the four-point standard in simulation.
 They are **not yet Checked on the Virtual Calculator in these versions**, so
 `MathLabs_hpprgm.zip` and the Prime Loader still hold the earlier ones.
-
-PrimeSpiralLab_Claude took version 1.03 the same evening. Prime-Rich Formulas gave a
-prediction for a formula that factors, such as n² + 2n + 1 ("about 50.8" beside 0
-primes found). It now says that the formula factors and gives none (`verify/round126/`).

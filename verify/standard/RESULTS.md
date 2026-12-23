@@ -11,12 +11,12 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
 | AgreeLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| AnovaLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 3 of 3 steps as listed, 22 Dec 2026 (beta ver06: 4 of 4 steps as listed) | not checked in this version |
+| AnovaLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: every step as listed, 22 Dec 2026 (beta ver05: every step as listed, but the Holm p in place of one Tukey p, 22 Dec 2026) | not checked in this version |
 | BayesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BayesTree | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 2 of 2 steps as listed, 22 Dec 2026 (beta ver06: 6 of 6) | not checked in this version |
-| BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026 | not checked in this version |
 | BiNorm3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| BurrLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| BurrLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
 | CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) | not checked in this version |
 | CheckLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ChiTable | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -30,13 +30,13 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DiceLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 1 of 1 step as listed, 22 Dec 2026 (beta ver06: 5 of 5) | not checked in this version |
 | DNAMixLR | beta ver08 | pass | pass | pass | pass | 2026-12-22 | 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
 | DrugSampLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| EpiStats | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| ErrorRate | beta ver06 | pass | pass | pass | pass | 2026-12-22 | 2 of 2 steps as listed, 22 Dec 2026 (beta ver05: 1 of 1 steps as listed) | not checked in this version |
+| EpiStats | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
+| ErrorRate | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 | not checked in this version |
 | FDAES | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| FinanceLab | beta ver15 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 (beta ver14: 5 of 5 steps as listed) | not checked in this version |
+| FinanceLab | beta ver15 | pass | pass | pass | pass | 2026-12-22 | beta ver15: every step as listed, 22 Dec 2026 (beta ver13: every step as listed, 22 Dec 2026) | not checked in this version |
 | FishLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| FitCheck | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| GaltonBoard | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 1 of 1 steps as listed, 22 Dec 2026 (beta ver04: 2 of 2 steps as listed) | not checked in this version |
+| FitCheck | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver06: every step as listed but one in part, 22 Dec 2026) | not checked in this version |
+| GaltonBoard | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: every step as listed, 22 Dec 2026 | not checked in this version |
 | GlassLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
 | GraphLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | HotSpotLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -49,26 +49,26 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | NetLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | NetworkLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | Norm3 | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| NormExplorer | beta ver04 | pass | pass | pass | pass | 2026-12-22 | step 4 as listed; the other steps in beta ver03, which differs in one line, 22 Dec 2026 (beta ver03: 4 of 4 steps as listed) | not checked in this version |
+| NormExplorer | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: the random start as listed; every other step as listed in a version that differs in that one line, 22 Dec 2026 (beta ver02: two serious drawing or key faults, 22 Dec 2026) | not checked in this version |
 | OCLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PowerViz | beta ver04 | pass | pass | pass | pass | 2026-12-22 | 3 of 3 steps as listed, 22 Dec 2026 (beta ver03: 5 of 6 steps as listed) | not checked in this version |
+| PowerViz | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed, 22 Dec 2026 (beta ver03: every step as listed but one, 22 Dec 2026) | not checked in this version |
 | ProfileLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RankLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 4 of 4 steps as listed, 22 Dec 2026) | not checked in this version |
 | RateLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| RegressLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 4 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| ResampLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | 2 of 2 steps as listed, 22 Dec 2026 (beta ver04: 4 of 4 steps as listed) | not checked in this version |
+| RegressLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed, 22 Dec 2026 | not checked in this version |
+| ResampLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: every step as listed, 22 Dec 2026 (beta ver04: the page BCa details stopped with "Error: Invalid input", 22 Dec 2026) | not checked in this version |
 | RiskLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RRLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RTMLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| SampDist | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| SampDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: passes Check, and every change is seen on the screen, 22 Dec 2026 | not checked in this version |
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
 | SeriesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| StatDist | beta ver06 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 (beta ver05: 3 of 3 steps as listed) | not checked in this version |
-| StudRange | beta ver06 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 (beta ver05: 4 of 4 steps as listed) | not checked in this version |
+| StatDist | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but an error for a Student t below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
+| StudRange | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but a wrong q crit with 40 means, 22 Dec 2026) | not checked in this version |
 | SurvLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| TDist3D | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 3 of 3 steps as listed, 22 Dec 2026 (beta ver04: 8 of 8 steps as listed) | not checked in this version |
+| TDist3D | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: stopped with "Error: Invalid input" below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
 | TestChooser | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 1 of 3 steps as listed and two in part, 22 Dec 2026) | not checked in this version |
 | TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TrendTest | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -130,7 +130,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **ScatterLab, not covered:** The calculus page with exact fractions needs the calculator's CAS, which does not run on the PC, so only its version with decimals was checked. Drags were tried with scripted finger positions, not with a finger.
 - **SeriesLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bachman and Schutt (2024) was not opened. How far the jump strays was found with 40,000 series in Python.
 - **StatDist, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known. The Formula page asks the calculator's algebra system, which cannot run on a PC: only its opening and its fallback were tested.
-- **StudRange, not covered:** The MicroPython part was run with ordinary Python for the critical values only; the simulation and the curve for two means were not run. Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
+- **StudRange, not covered:** The MicroPython engine, the simulation and the curve for two means were not run: every number checked here comes from the slower engine that answers when Python does not. Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **SurvLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. At most 500 rows; the times are worked out from the number of statements, not measured on a calculator.
 - **TankLab, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **TDist3D, not covered:** Everything ran in a simulation on a PC, not on a calculator. The times are worked out from the number of statements, not measured on a calculator.
@@ -147,15 +147,15 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | CollatzLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | EuclidLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | FirstDigitLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| GoldbachLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.01: all numbers right, 21 Dec 2026) | not checked in this version |
+| GoldbachLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | 1.02: every step as listed, 22 Dec 2026 | not checked in this version |
 | LogicLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: all numbers right, 21 Dec 2026) | not checked in this version |
+| PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
 | PiDigitsLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: all numbers right, 21 Dec 2026) | not checked in this version |
-| PrimeSpiralLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 3 of 3 steps as listed, 22 Dec 2026 (1.02: 4 of 4 steps as listed) | not checked in this version |
+| PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
+| PrimeSpiralLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
 | PvsNPLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RiemannLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TwinPrimeLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.01: all numbers right, 21 Dec 2026) | not checked in this version |
+| TwinPrimeLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
 
 - **CollatzLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
 - **EuclidLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
@@ -209,8 +209,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
 | Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 | not checked in this version |
-| Keno | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 3 of 3 steps as expected, 22 Dec 2026) | not checked in this version |
-| Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
+| Keno | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver03: every step as listed, 22 Dec 2026) | not checked in this version |
+| Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026 | not checked in this version |
 
 - **Blackjack, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **Keno, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
@@ -303,8 +303,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | AnovaLab | The Checks page sent the student to a Welch test that could not be made with such groups | The sentence did not look at the groups | 2026-12-22 |
 | AnovaLab | The help line of the form for alpha ended "0.05 is usua" | The line is wider than the screen | 2026-12-22 |
 | AnovaLab | The insect sprays were said to come from Biometrika volume 29; the paper is in volume 32 | Copied from the help page of R, which has the wrong volume; found by ChatGPT in its review of the book | 2026-12-22 |
-| AnovaLab | "Tukey p for this pair" worked the p out, but the page went on showing Holm's | The page did not change its method | 2026-12-22 |
-| AnovaLab | "Tukey p for this pair" asked about q crit before it showed its p | The page asks for q crit whenever Tukey is chosen | 2026-12-22 |
+| AnovaLab | "Tukey p for this pair" worked out the Tukey p and then showed the Holm p (0.6601 for 0.8985) | The page came back with the method it had before. No earlier test looked at the page after that menu item; found on the Virtual Calculator | 2026-12-22 |
 | BayesLab | Narrow curves were drawn far too low | A curve is drawn from 65 points, and its top can fall between two of them | 2026-12-22 |
 | BayesLab | Help said that each added case makes the curve narrower | True over many cases, but one surprising case makes it wider | 2026-12-22 |
 | BayesLab | The green curve was missing with a flat prior and nothing said why | It lies exactly under the blue one | 2026-12-22 |
@@ -346,6 +345,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | BurrLab | Back from the explorer, the results page showed the explorer's touch keys, which still did the work of its own | The names were set once, before the page was first drawn | 2026-12-22 |
 | BurrLab | In the explorer the words mode, median and mean lost letters to the lines beside them | Each word was drawn before the next line | 2026-12-22 |
 | BurrLab | With data in the millions the help line under "How rare is this?" was cut inside its limit | The line is put together while the program runs, and the check of the widths read only fixed texts; found by looking for the fault of EpiStats in every program | 2026-12-22 |
+| BurrLab | The last words of help pages 4 and 5 were half covered by the line at the bottom | The text was one line too long; found on the Virtual Calculator | 2026-12-22 |
 | CICatcher | Help 5 spoke of 90 % in a run for 95 % or 99 % of the population | The page was written for the first choice and not built from the setting | 2026-12-22 |
 | CICatcher | A line that holds a little less than the whole population was said to hold 100.0 % | Rounding to one decimal | 2026-12-22 |
 | CentralLimit | The square-root law drew a curve when there was no population | One of two plots had no test for an empty population | 2026-12-22 |
@@ -422,14 +422,13 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | EpiStats | On the page of PPV against prevalence, the numbers under the plot and the sentence below lay on top of each other | They were 7 pixels apart | 2026-12-22 |
 | EpiStats | Half of a heading stood out above the box of worked arithmetic | The box began below the top of the heading | 2026-12-22 |
 | EpiStats | The help line of the form for one cell was cut inside a number: "0 to 10" for 0 to 100,000 | The line is put together while the program runs, and the check of the widths read only fixed texts; found on the Virtual Calculator | 2026-12-22 |
+| EpiStats | On the forest plot two lines of text lay on each other, and in Fisher's test the box covered the student's own bar | Seen on the Virtual Calculator; the saved tests had not looked at these two places | 2026-12-22 |
 | ErrorRate | The simulation could run for half an hour | The number of examiners did not depend on how many errors each one makes | 2026-12-22 |
 | ErrorRate | 1 typed for 1% was taken as 100% | The form took both a proportion and a percent | 2026-12-22 |
 | ErrorRate | A typed rate was replaced when n grew | The plot's window was kept and the rate was moved into it | 2026-12-22 |
 | ErrorRate | "Expected random matches = 0.000", "0 %" for a small probability | A fixed number of decimals, and numbers below the calculator's smallest | 2026-12-22 |
 | ErrorRate | Python could cut a whole number to the next lower one | int() of a number that came through a hair too low | 2026-12-22 |
-| ErrorRate | The first simulated result was the same after every start of the calculator | MicroPython's random numbers begin at the same place each time | 2026-12-22 |
-| ErrorRate | The word "density" lay under the label of the upper bound | Its place was fixed | 2026-12-22 |
-| ErrorRate | The first random run was the same on every calculator that was new or reset | The calculator's own RANDOM begins at the same place there; the clock is added now | 2026-12-22 |
+| ErrorRate | The first simulation after the calculator is started was always the same | MicroPython's urandom starts with the same numbers each time; found by looking for the fault of NormExplorer in every program | 2026-12-22 |
 | FDAES | A Liversidge age that its own page rejects could still be pooled, and gave "probably < 18, P < 0.1%" | The page tested the estimate against the lower limit from the mature teeth; the pool's menu did not | 2026-12-22 |
 | FDAES | The same teeth could be counted twice in the pool with no warning | Only a help page said not to do it | 2026-12-22 |
 | FDAES | The forest plot said that the methods share root transparency, which is false when the methods are Willems and Liversidge | One reason was written for every pool | 2026-12-22 |
@@ -457,8 +456,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FinanceLab | TOTAL disappeared from the cash flows page when the numbers were long | No place was kept for it | 2026-12-22 |
 | FinanceLab | With a price below cost the page said that each unit earns -2.00 | The sentence was written with a gain in mind | 2026-12-22 |
 | FinanceLab | Just after the start, Amortization said that PMT is 0 where Classic 12C shows "?" | The test for 0 stood before the test for "?" | 2026-12-22 |
-| FinanceLab | A value with an empty name could stop the program | The same cause as in ResampLab, found by looking for it in all programs | 2026-12-22 |
-| FinanceLab | The break-even chart was drawn with a value below 0 in it | Only the value just worked out was looked at | 2026-12-22 |
+| FinanceLab | The break-even chart was drawn for fewer than 0 units after PROFIT was pressed, and refused before that | The check looked only at the key that was pressed last; found on the Virtual Calculator | 2026-12-22 |
+| FinanceLab | With x values too close together the menu of the forecast's models would stop the program | The calculator's INSTRING refuses an empty first text, and the test runner did not know that. It does now, for every program; found in the text of the program during the check on the Virtual Calculator | 2026-12-22 |
 | FishLab | Help said of every pond what holds up to 500 fish | The sentence was written for the ponds of the game, and Many takes larger ones | 2026-12-22 |
 | FishLab | Many changed the next ponds of a seeded game | One stream of random numbers served both | 2026-12-22 |
 | FishLab | With no tag in the second net the page said that the pond must be big; with two nets of 10 in a pond of 100 that happens with probability 0.33 | A reason that holds for large nets only; found by ChatGPT in its review of the book | 2026-12-22 |
@@ -474,14 +473,15 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | FitCheck | A probability just below 1 read 1.0000 | It was rounded to four decimals like any other number | 2026-12-22 |
 | FitCheck | The page said that points on a plot bend a certain way; they tend to | A tendency was written as a rule | 2026-12-22 |
 | FitCheck | With one value left out, a box said "1 of the values are below 10" | One sentence for every count | 2026-12-22 |
+| FitCheck | A merged bin was named by its middles as if these were its limits | The label did not say what the two numbers are; found on the Virtual Calculator | 2026-12-22 |
+| FitCheck | A sum on the Why page was parted by the turn of the page | The pages were cut by lines, whatever a line belonged to | 2026-12-22 |
 | GaltonBoard | An arrow key at the end of its range cleared all the balls | The board was cleared whether or not the number had changed | 2026-12-22 |
 | GaltonBoard | "There is no exact limit" over the limit itself | A p that the program cannot write as a fraction was taken for one without a limit | 2026-12-22 |
 | GaltonBoard | "Too many paths to draw" for one path | The rule looks at the number of rows, and the message spoke of the paths | 2026-12-22 |
 | GaltonBoard | The 0 key did nothing and the 1 key poured | The wrong key number | 2026-12-22 |
 | GaltonBoard | A finger still down after a menu dropped a ball | Only the keys were emptied, not the touch screen | 2026-12-22 |
 | GaltonBoard | The tallest bar's count was crossed by two dotted lines and a square | Inside a bar nothing kept its place free | 2026-12-22 |
-| GaltonBoard | The first run of balls was the same after every start of the calculator | MicroPython's random numbers begin at the same place each time | 2026-12-22 |
-| GaltonBoard | The first random run was the same on every calculator that was new or reset | The calculator's own RANDOM begins at the same place there; the clock is added now | 2026-12-22 |
+| GaltonBoard | The first "Drop 100,000" after the calculator is started was always the same | MicroPython's urandom starts with the same numbers each time; found by looking for the fault of NormExplorer in every program | 2026-12-22 |
 | GlassLab | "Extremely strong support for Hp" for two values that no window comes near | The words were read off the LR alone; whether the data reach that far was never asked | 2026-12-22 |
 | GlassLab | The found value ran over the next column, and the note over the twelfth element | Both were tried only with the ten elements of the example | 2026-12-22 |
 | GlassLab | A mean inside the form's range was refused without the limit | The refusal named the reason but not the number | 2026-12-22 |
@@ -529,10 +529,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | NormExplorer | The power picture used a second mean that the form did not show | It asked for α alone | 2026-12-22 |
 | NormExplorer | The standardize animation was a flat line and then a spike | The height and the window were made for N(0,1) only | 2026-12-22 |
 | NormExplorer | With the arrows μ and σ could pass the limits of the form | The limit was only in the form | 2026-12-22 |
-| NormExplorer | Lines ran through the numbers of the power picture, and x₀ = 124.67 read 24.67 | The numbers stood inside the box, where the cut line and the second curve are | 2026-12-22 |
-| NormExplorer | No key reached the Statistics 1Var app that the normal plot opened | The program's own menu came back over it | 2026-12-22 |
-| NormExplorer | The first sample was the same after every start of the calculator | MicroPython's random numbers begin at the same place each time | 2026-12-22 |
-| NormExplorer | The first random run was the same on every calculator that was new or reset | The calculator's own RANDOM begins at the same place there; the clock is added now | 2026-12-22 |
+| NormExplorer | In the power picture the red line ran through the first digit of x₀, so 124.67 could be read as 24.67 | The test runner measured texts against texts, not lines against texts; found on the Virtual Calculator | 2026-12-22 |
+| NormExplorer | After "Normal probability plot" the keys that the message named did nothing | The program stayed open over the Statistics app | 2026-12-22 |
+| NormExplorer | The first sample after the calculator is started was always the same | MicroPython's urandom starts with the same numbers each time | 2026-12-22 |
 | OCLab | A large sample's curve beside a small one was drawn many times too wide | Each curve had 33 points over the whole width of the chart, whatever its own width | 2026-12-22 |
 | OCLab | A small lot's curve could run out of the chart, over the numbers | The whole number of defective items was rounded up past the chart's end | 2026-12-22 |
 | OCLab | A typed marker was changed without a word | It was rounded to what one pixel is worth, which is right for a finger only | 2026-12-22 |
@@ -584,7 +583,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ResampLab | The bars at the two ends hold everything further out and did not say so | The label gave only the bar's own range | 2026-12-22 |
 | ResampLab | The median of values near 100,000,000 could be off in the last digit | The sum of the two middle values needs 13 digits | 2026-12-22 |
 | ResampLab | After Quit the end of the text was cut: the exact p or the interval | Six or seven lines in a box that shows five; found by looking for the fault of FDAES in every program | 2026-12-22 |
-| ResampLab | "BCa details" stopped the program | The calculator refuses to search in an empty text; the PC runner did not | 2026-12-22 |
+| ResampLab | The page "BCa details" stopped the program with "Error: Invalid input" | The calculator's INSTRING refuses an empty first text, and the test runner gave 0 there. It stops there now too, for every program; found on the Virtual Calculator | 2026-12-22 |
+| ResampLab | The page "BCa details" could show the z₀ of an earlier run | z₀ was set only when a could be worked out | 2026-12-22 |
 | RiskLab | Help said that the same risk at each score makes the PPV equal | Two kinds of fairness were taken for one | 2026-12-22 |
 | RiskLab | On the fairness pages the Right key lowered the cut-off | The key was tied to the place on the curve, and those pages have no curve | 2026-12-22 |
 | RiskLab | The Rossi ROC plot took about 7 s, again on every visit | Every point was worked out and drawn anew | 2026-12-22 |
@@ -595,6 +595,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | SampDist | An area too small for the calculator read exactly 0 | The rule for small numbers left out the 0 itself | 2026-12-22 |
 | SampDist | After a bound was moved, Tail could bring back its old value as the second bound | The second bound was not moved along | 2026-12-22 |
 | SampDist | A bound far from the curve shrank the curve to a line | The axis was stretched to any bound | 2026-12-22 |
+| SampDist | With a long σ the label of the population curve could lie on the words in the corner of the plot | Found by looking for texts that touch in every program in random use | 2026-12-22 |
 | SampleLab | The red curve of lab 4 did not show the count it was said to show | The curve is n times the bar's width times the density at one point; the count of a wide bar needs the area under the curve | 2026-12-22 |
 | SampleLab | Seed 0 after a seed gave the same samples on every calculator | Nothing was done for seed 0, so the numbers went on from the seed | 2026-12-22 |
 | SampleLab | Order threw the counts away | The key was written for the page of one sample | 2026-12-22 |
@@ -627,9 +628,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | StatDist | "Working ..." stayed on the screen behind the next form | Nothing wiped it off | 2026-12-22 |
 | StatDist | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number | 2026-12-22 |
 | StatDist | The touch keys "Numbers" and "Formula" lost their last letter; they are "Values" and "Math" now | The words are wider than a key | 2026-12-22 |
-| StatDist | Student's t with a df below 1 stopped the program | The calculator's STUDENT_CDF refuses fewer than 1; the PC runner did not | 2026-12-22 |
-| StatDist | A value very far from the curve left an empty picture | The plot stretched to reach it until the curve was thinner than a pixel | 2026-12-22 |
-| StatDist | A value far off the plot was left out without a word, and the arrows and the zoom lost the curve | They followed the far value | 2026-12-22 |
+| StatDist | A Student t with df below 1 stopped the program with "Error: Invalid input", though the form says "Above 0" | The calculator's STUDENT functions take 1 or more; found on the Virtual Calculator | 2026-12-22 |
+| StatDist | With x far from the curve the plot was empty | The window was stretched until the curve was narrower than a pixel | 2026-12-22 |
 | StudRange | A typed 100 was drawn and labeled as 60 | The plot's limit was applied without a word | 2026-12-22 |
 | StudRange | Without Python, the p-value for more than 10 means could be wrong in the fourth decimal: 0.00012 for a true 0.00001 | The grid was too coarse; it is finer there now | 2026-12-22 |
 | StudRange | A df typed with decimals was cut to a whole number without a word | The decimals were dropped after the check | 2026-12-22 |
@@ -641,10 +641,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | StudRange | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47. The runner on the PC had the same wrong number | 2026-12-22 |
 | StudRange | The simulation never ran where MicroPython answers | 2,000 reached Python a little too small, and the part after the point was cut off, which left 1,999 | 2026-12-22 |
 | StudRange | The labels .025 and .01 above the plot ran into each other | The room for a label was counted for three characters | 2026-12-22 |
-| StudRange | q crit and HSD were wrong with many means: from 36 at alpha 0.01, from 81 at alpha 0.05 (40 means, df 120, alpha 0.01: 7.0748 for 6.3156) | The search for q crit left the curve and gave back its last guess without a word; the PC tests had never run the MicroPython part | 2026-12-22 |
-| StudRange | The first simulated result was the same after every start of the calculator | MicroPython's random numbers begin at the same place each time | 2026-12-22 |
-| StudRange | The fifth decimal of p could be one off with more than 10 means | Too few intervals | 2026-12-22 |
-| StudRange | The first random run was the same on every calculator that was new or reset | The calculator's own RANDOM begins at the same place there; the clock is added now | 2026-12-22 |
+| StudRange | With about 36 means or more q crit and the Tukey HSD could be far too large (α = 0.01, k = 40, df = 120: 7.0748 for 6.3156) | The search could leave the answer, and gave its last guess after 30 rounds without a warning. The first tests tried up to 20 means; found on the Virtual Calculator | 2026-12-22 |
+| StudRange | With more than 10 means the last decimals of q crit and p could be off | The grid was the same for 2 means and for 100 | 2026-12-22 |
+| StudRange | The first simulation after the calculator is started was always the same | MicroPython's urandom starts with the same numbers each time | 2026-12-22 |
 | SurvLab | The life-table form named a rule that was not the whole rule | The lower limit follows from 100 intervals at most, and the message was older than that limit | 2026-12-22 |
 | SurvLab | Keys were thrown away for 4 s behind "Any key or tap = menu" | The page was drawn before the data was worked out | 2026-12-22 |
 | SurvLab | The CI key did nothing in the H(t) view and did not say so | Band and Zoom had such a message, CI was forgotten | 2026-12-22 |
@@ -654,7 +653,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TDist3D | Frame timing left the surface turned by 20° | The angle was not put back | 2026-12-22 |
 | TDist3D | The name of the normal curve ran off the left edge at some angles | Placed for the opening angle only | 2026-12-22 |
 | TDist3D | The message for more than 1,000 degrees of freedom said that the curve is the normal curve to three decimals; the 5% cut-offs are 1.962 and 1.960 | The height of the curve agrees to three decimals, the cut-off does not; found by ChatGPT in its review of the book | 2026-12-22 |
-| TDist3D | A number of degrees of freedom below 1 stopped the program | The calculator's STUDENT_CDF and STUDENT_ICDF refuse fewer than 1; the PC runner did not | 2026-12-22 |
+| TDist3D | Every ν below 1 stopped the program with "Error: Invalid input" | The calculator's STUDENT functions refuse fewer than 1 degree of freedom, and the test runner did not know that. It does now, for every program; found on the Virtual Calculator | 2026-12-22 |
 | TTestLabG | With long decimals step 4 showed another t than step 5 | Step 4 was written from rounded numbers | 2026-12-22 |
 | TTestLabG | Seven equal values such as 1/3 could give a t of about 400,000,000,000 | Rounding in the last of 12 digits was taken for a spread | 2026-12-22 |
 | TTestLabG | A typed N of 10.5 was used as 10 without a word | The number was cut to a whole one instead of being refused | 2026-12-22 |
@@ -721,7 +720,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PrimeSpiralLab_Claude | The number expected had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | PrimeSpiralLab_Claude | The formula of 1923 could predict 15.9 primes among 10 values with no comment | It is meant for many values, and nothing said so | 2026-12-22 |
 | PrimeSpiralLab_Claude | A touch key lost its last letter on the calculator: "Formula" | The word was wider than the key | 2026-12-22 |
-| PrimeSpiralLab_Claude | A formula that factors, such as n² + 2n + 1, got a prediction: about 50.8 primes, beside 0 found | Hardy and Littlewood leave these formulas out, and the program did not | 2026-12-22 |
+| PrimeSpiralLab_Claude | A formula that factors, such as n² + 2n + 1, got a prediction of about 50 primes though it can have none | The condition of the 1923 formula that b² − 4ac is not a square was not tested; found on the Virtual Calculator | 2026-12-22 |
 | PvsNPLab_Claude | Watch the Search said "No answer" at the end of a search that had found answers | The last sentence did not ask how many matches there had been | 2026-12-22 |
 | PvsNPLab_Claude | After a search without an answer the page still spoke of checking the answer | One text for both outcomes | 2026-12-22 |
 | PvsNPLab_Claude | The timed searches were said to take several seconds; they took about 52 s on the older calculator | The time had been guessed, not worked out | 2026-12-22 |
@@ -735,6 +734,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TwinPrimeLab_Claude | Number Grid expected 8.5 twin pairs from 1 to 100; the integral gives 13.5 | The density at the middle of the block was used for the whole block, and near 1 it changes too fast for that | 2026-12-22 |
 | TwinPrimeLab_Claude | The number predicted had too few digits to give the ratio shown beside it | It was rounded to one decimal, whatever its size | 2026-12-22 |
 | TwinPrimeLab_Claude | For a small N the page named one most common gap when two were equally common | The first of the largest counts was taken | 2026-12-22 |
+| TwinPrimeLab_Claude | When three gap sizes tied for the most common, only two were named (N = 179) | The sentence named the first and the last; found on the Virtual Calculator | 2026-12-22 |
 | CipherLab1_Claude | Length gave 5 for the keyword A, whose length is 1, on the built-in message | The rule took the shortest length near the tallest bar, and one bar of twelve is always the tallest | 2026-12-22 |
 | CipherLab1_Claude | Slide, Break and Enigma judged a message by the 5% line of chi-square, which the program's own page of caution says not to do | The line was drawn before that page was written | 2026-12-22 |
 | CipherLab1_Claude | After Set, the letters lit on the Enigma were still those of the old setting | Set changed the rotors and left the tape | 2026-12-22 |
@@ -777,6 +777,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Keno | "Half the players did worse" could stand beside the worst result possible | The median was described without looking for ties | 2026-12-22 |
 | Keno | The pay table called the return the sum of its column, but the rounded numbers of the column can add up to 0.0001 more or less | The sum is taken before rounding, and the page now says so | 2026-12-22 |
 | Keno | Help named only one of the three limits that decide where the chart stops, and not the gray bars or how the interval is made | No line said so | 2026-12-22 |
+| Keno | Help said that the gray bar was "for 0", though it could hold players who were behind | A bar holds several nets, and the text named only one; found on the Virtual Calculator | 2026-12-22 |
 | Roulette | "More spins: fewer players ahead" is false for bets on one number | True for even-money bets, written for all | 2026-12-22 |
 | Roulette | Help said that every bet loses 2.70% of its stake; on the American wheel it is 5.26% | The sentence was written for one wheel | 2026-12-22 |
 | Roulette | The page of many players said that over thousands of spins the edge wins; on one number 32% of players are still ahead after 10,000 spins | A bet on one number spreads the players far more | 2026-12-22 |

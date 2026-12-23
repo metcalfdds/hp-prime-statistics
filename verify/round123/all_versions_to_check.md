@@ -1,14 +1,29 @@
-# Every version that still needs the Virtual Calculator (22 December 2026, after the second look)
+# Every version that still needs the Virtual Calculator (22 December 2026, after the second batch)
 
-All 91 current versions pass the four-point standard in simulation. Rogers-HP is going through them on the Virtual Calculator in five batches. Seven programs are done in their current version. Four of the others were looked at twice and mended twice, and need one more look at what changed. For each program below: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
+All 91 current versions pass the four-point standard in simulation. Rogers-HP is going through them on the Virtual Calculator in five batches. Thirteen programs are done in their current version. Fifteen others were looked at and mended, and need one more look at what changed. For each program below: put the `.txt` in, press Check, open it from a freshly started calculator, and follow the steps in the file named above its table. Record the answer in the `virtual` field of `../standard/results.json`.
 
-**Eleven programs took one more version in round 126**, because of what the Virtual Calculator showed, and seven of them a second one, with what pull request 132 had and they had not. Their steps are in `verify/round126/calculator_check.md`, and their rows below have the new names.
+**Evening of 22 December:** the check of all 91 programs is finished, and its results are the comments on pull request #131. The versions that rounds 125 and 126 brought were played after that: the seventeen programs of `../round126/` and `../round126b/` have their result in their row below, and StudRange and AnovaLab are among them. The other rows were not brought up to date yet, so a row that says "none" does not mean that the program was not played.
 
-**Do these first:** GlassLab beta ver06 and FDAES beta ver06 (round 125). They are to stay out of class until this check is done.
+## `verify/round126/calculator_check.md` (10 programs)
+
+Six other programs in that file (ErrorRate, GaltonBoard, NormExplorer, ResampLab, SampDist, TDist3D) stand further down, where their older steps are.
+
+| Program file | Version | The version before on the Virtual Calculator |
+|---|---|---|
+| `programs/StudRange_beta_ver06.txt` | beta ver06 (steps in `../round126b/`) | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but a wrong q crit with 40 means, 22 Dec 2026) |
+| `programs/AnovaLab_beta_ver07.txt` | beta ver07 (steps in `../round126b/`) | beta ver07: every step as listed, 22 Dec 2026 (beta ver05: every step as listed, but the Holm p in place of one Tukey p, 22 Dec 2026) |
+| `programs/StatDist_beta_ver06.txt` | beta ver06 (steps in `../round126b/`) | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but an error for a Student t below 1 degree of freedom, 22 Dec 2026) |
+| `programs/EpiStats_beta_ver07.txt` | beta ver07 (one more step in `../round125/`) | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) |
+| `programs/BurrLab_beta_ver07.txt` | beta ver07 (one more step in `../round125/`) | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) |
+| `extras/games/Keno_beta_ver04.txt` | beta ver04 | beta ver04: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver03: every step as listed, 22 Dec 2026) |
+| `programs/FinanceLab_beta_ver15.txt` | beta ver15 (steps in `../round126b/`) | beta ver15: every step as listed, 22 Dec 2026 (beta ver13: every step as listed, 22 Dec 2026) |
+| `programs/FitCheck_beta_ver07.txt` | beta ver07 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver06: every step as listed but one in part, 22 Dec 2026) |
+| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.03 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) |
+| `math-theory-claude/TwinPrimeLab_Claude.txt` | 1.03 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) |
 
 ## `verify/round125/calculator_check.md` (4 programs)
 
-Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand further down, where their older steps are.
+Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand in the other tables.
 
 | Program file | Version | The version before on the Virtual Calculator |
 |---|---|---|
@@ -17,7 +32,7 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | `programs/RankLab_beta_ver07.txt` | beta ver07 | beta ver06: 4 of 4 steps as listed, 22 Dec 2026 |
 | `programs/TestChooser_beta_ver07.txt` | beta ver07 | beta ver06: 1 of 3 steps as listed and two in part, 22 Dec 2026 |
 
-## Done in the current version (7 programs)
+## Done in the current version (13 programs)
 
 | Program file | On the Virtual Calculator |
 |---|---|
@@ -28,32 +43,22 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | `programs/TTestLab_beta_ver05.txt` | beta ver05: 7 of 7 steps as listed, 22 Dec 2026 |
 | `programs/ScatterLab_beta_ver05.txt` | beta ver05: 6 of 6 steps as listed, 22 Dec 2026 |
 | `extras/games/Blackjack_beta_ver04.txt` | beta ver04: 4 of 4 steps as listed, 22 Dec 2026 |
+| `math-theory-claude/GoldbachLab_Claude.txt` | 1.02: every step as listed, 22 Dec 2026 |
+| `math-theory-claude/PrimeRaceLab_Claude.txt` | 1.03: every step as listed, 22 Dec 2026 |
+| `math-theory-claude/PerfectNumberLab_Claude.txt` | 1.03: every step as listed, 22 Dec 2026 |
+| `programs/RegressLab_beta_ver04.txt` | beta ver04: every step as listed, 22 Dec 2026 |
+| `programs/BenfordLab_beta_ver04.txt` | beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026 |
+| `extras/games/Roulette_beta_ver03.txt` | beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026 |
 
-## `verify/round107/calculator_check.md` (21 programs)
+## `verify/round107/calculator_check.md` (5 programs)
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
-| `programs/AnovaLab_beta_ver07.txt` | beta ver07 (steps in `../round126/`) | beta ver05: 3 of 3 steps as listed, 22 Dec 2026; beta ver06: 4 of 4 steps as listed; beta ver07: 3 of 3 steps as listed |
-| `programs/BenfordLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/BurrLab_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/DataLoad_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/EpiStats_beta_ver06.txt` | beta ver06 (one more step in `../round125/`) | beta ver04: 6 of 6 steps as expected, 22 Dec 2026 |
-| `programs/FinanceLab_beta_ver15.txt` | beta ver15 (steps in `../round126/`) | beta ver13: 4 of 4 steps as listed, 22 Dec 2026; beta ver14: 5 of 5 steps as listed; beta ver15: 4 of 4 steps as listed |
-| `programs/FitCheck_beta_ver06.txt` | beta ver06 | beta ver05: 5 of 5 steps as expected, 22 Dec 2026 |
-| `math-theory-claude/GoldbachLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
-| `extras/games/Keno_beta_ver03.txt` | beta ver03 | beta ver02: 3 of 3 steps as expected, 22 Dec 2026 |
 | `programs/Norm3_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
-| `math-theory-claude/PerfectNumberLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
-| `math-theory-claude/PrimeRaceLab_Claude.txt` | 1.03 | 1.02: all numbers right, 21 Dec 2026 |
-| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.03 (steps in `../round126/`) | 1.02: 4 of 4 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
-| `programs/RegressLab_beta_ver04.txt` | beta ver04 | beta ver03: 4 of 5 steps as expected, 22 Dec 2026 |
-| `programs/ResampLab_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 4 of 4 steps as listed, 22 Dec 2026; now 2 of 2 steps as listed |
-| `extras/games/Roulette_beta_ver03.txt` | beta ver03 | beta ver02: 5 of 5 steps as expected, 22 Dec 2026 |
-| `programs/StatDist_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 12 of 12 steps as listed, 22 Dec 2026; beta ver05: 3 of 3 steps as listed; beta ver06: 4 of 4 steps as listed |
-| `programs/StudRange_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 6 of 6 steps as listed, 22 Dec 2026; beta ver05: 4 of 4 steps as listed; beta ver06: 6 of 6 steps as listed |
+| `programs/ResampLab_beta_ver07.txt` | beta ver07 (steps in `../round126b/`) | beta ver07: every step as listed, 22 Dec 2026 (beta ver04: the page BCa details stopped with "Error: Invalid input", 22 Dec 2026) |
 | `programs/TankLab_beta_ver04.txt` | beta ver04 | beta ver03: 5 of 5 steps as expected, 22 Dec 2026 |
 | `programs/TTestLabG_beta_ver04.txt` | beta ver04 | beta ver03: 6 of 6 steps as expected, 22 Dec 2026 |
-| `math-theory-claude/TwinPrimeLab_Claude.txt` | 1.02 | 1.01: all numbers right, 21 Dec 2026 |
 
 ## `verify/round109/calculator_check.md` (7 programs)
 
@@ -72,9 +77,9 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
 | `programs/ChiTable_beta_ver03.txt` | beta ver03 | none |
-| `programs/NormExplorer_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver02: 8 of 8 steps as listed, 22 Dec 2026; beta ver03: 4 of 4 steps as listed; beta ver04: step 4 as listed; the other steps in beta ver03, which differs in one line |
-| `programs/PowerViz_beta_ver04.txt` | beta ver04 (steps in `../round126/`) | beta ver03: 5 of 6 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
-| `programs/SampDist_beta_ver02.txt` | beta ver02 | none |
+| `programs/NormExplorer_beta_ver04.txt` | beta ver04 (steps in `../round126b/`) | beta ver04: the random start as listed; every other step as listed in a version that differs in that one line, 22 Dec 2026 (beta ver02: two serious drawing or key faults, 22 Dec 2026) |
+| `programs/PowerViz_beta_ver04.txt` | beta ver04 (steps in `../round126b/`) | beta ver04: every step as listed, 22 Dec 2026 (beta ver03: every step as listed but one, 22 Dec 2026) |
+| `programs/SampDist_beta_ver03.txt` | beta ver03 (more steps in `../round126/`) | beta ver03: passes Check, and every change is seen on the screen, 22 Dec 2026 |
 
 ## `verify/round111/calculator_check.md` (4 programs)
 
@@ -83,7 +88,7 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 | `programs/DrugSampLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/RiskLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/SurvLab_beta_ver03.txt` | beta ver03 | none |
-| `programs/TDist3D_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver04: 8 of 8 steps as listed, 22 Dec 2026; now 3 of 3 steps as listed |
+| `programs/TDist3D_beta_ver06.txt` | beta ver06 (steps in `../round126b/`) | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: stopped with "Error: Invalid input" below 1 degree of freedom, 22 Dec 2026) |
 
 ## `verify/round112/calculator_check.md` (3 programs)
 
@@ -91,14 +96,14 @@ Four other programs in that file (EpiStats, ResampLab, TrendTest, BurrLab) stand
 |---|---|---|
 | `programs/BayesLab_beta_ver03.txt` | beta ver03 | none |
 | `programs/BiNorm3D_beta_ver04.txt` | beta ver04 | none |
-| `programs/ErrorRate_beta_ver06.txt` | beta ver06 (steps in `../round126/`) | beta ver04: 9 of 9 steps as listed, 22 Dec 2026; beta ver05: 1 of 1 steps as listed; beta ver06: 2 of 2 steps as listed |
+| `programs/ErrorRate_beta_ver06.txt` | beta ver06 (steps in `../round126b/`) | beta ver06: every step as listed, 22 Dec 2026 |
 
 ## `verify/round113/calculator_check.md` (4 programs)
 
 | Program file | Version | An earlier version on the Virtual Calculator |
 |---|---|---|
 | `programs/DescribeLab_beta_ver03.txt` | beta ver03 | none |
-| `programs/GaltonBoard_beta_ver05.txt` | beta ver05 (steps in `../round126/`) | beta ver03: 13 of 13 steps as listed, 22 Dec 2026; beta ver04: 2 of 2 steps as listed; beta ver05: 1 of 1 steps as listed |
+| `programs/GaltonBoard_beta_ver05.txt` | beta ver05 (steps in `../round126b/`) | beta ver05: every step as listed, 22 Dec 2026 |
 | `programs/LRLab_beta_ver05.txt` | beta ver05 | none |
 | `programs/TrendTest_beta_ver04.txt` | beta ver04 (one more step in `../round125/`) | none |
 

@@ -82,6 +82,7 @@ def P4(p): return '< 0.0001' if p < .0001 else '%.4f' % p
 def same(a, b, r=2e-6, z=1e-12): return a == b or abs(a - b) <= r * abs(b) or (abs(b) < z and abs(a) < z)
 def line(p, *w): return [x for x in p.scr if all(q in x for q in w)]
 MY = lambda n: [OK, P(6), P(n)]
+ENT = K(30); TUK9 = (.8985, .1746, .0717)
 fine = lambda p: not p.err and not p.overs
 g_ = random.Random(3000); BIG = [[round(g_.gauss(50 + j * .5, 10), 1) for _ in range(600)] for j in range(5)]      # the R numbers of BIGR are of these 3,000
 # ---- one-way: lists of the student's own
@@ -236,4 +237,12 @@ p = M.run([OK, P(5), P(4)]); s = [math.sqrt(v) for v in p.G['AVRV']]; t.ok('2 he
 p = M.run([OK, P(3)]); t.ok('2 help 7: the judges\' p is 0.048 with the blocks ignored', round(p.G['AVBOP'], 3) == .048 and p.G['AVBP'][0] < 1e-6, (p.G['AVBOP'], p.G['AVBP']))
 p = M.run([OK, P(8)] + [RT] * 6); t.ok('3 help 7 says that no correction for sphericity is made', line(p, 'sphericity: no correction is made'))
 p = M.run([OK, P(5), P(4)]); t.ok('2 the insect sprays name Biometrika volume 32, page 243 (beta ver05; R\'s help page says 29; found by ChatGPT)', line(p, 'Beall 1942 Biometrika 32:243') and not line(p, 'Biometrika 29'), p.scr[:4])
+# since beta ver06: the page after "Tukey p for this pair" (until then no test looked at that page). R: 1 - ptukey(q, 3, 111) = 0.898487, 0.174591, 0.071733
+M9 = Many('AnovaLab', mute=('av_BusyStep', 'av_DnAll', 'av_DnCritRun', 'av_TukeyCrit')); bad = []
+for i, (w, x) in enumerate((('Beaut - Avg', TUK9[0]), ('Beaut - Unatt', TUK9[1]), ('Avg - Unatt', TUK9[2]))):
+    for pre in ([], [PL], [MI], [PL, PL, P(2)]):
+        p = M9.run([OK, P(1), SOFT(4)] + pre + [RT] * (i + 1) + [ENT, P(9)]); q = M9.run([OK, P(1), SOFT(4)] + pre + [RT] * (i + 1) + [ENT, P(9), ENT, P(9)])
+        for r in (p, q):
+            if not fine(r) or not line(r, w + ':') or not line(r, 'Tukey p = %.4f' % x) or line(r, 'Holm') or line(r, 'Bonferroni') or line(r, 'Scheffe'): bad.append((w, pre, r.err, r.scr[-4:]))
+t.ok('2 "Tukey p for this pair" shows the Tukey p, whatever method stood there, also the second time (found on the Virtual Calculator)', not bad, bad[:2], 24)
 t.end()

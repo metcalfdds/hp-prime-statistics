@@ -1,6 +1,6 @@
 # PowerViz_beta_ver04: changes (22 December 2026)
 
-Round 126: found on the Virtual Calculator. Everything in the change notes of the older versions still holds, except where a line here says otherwise. `verify/round126/fix_PowerViz.py` builds this version from beta ver03.
+Round 126: found on the Virtual Calculator. Everything in the change notes of the older versions still holds, except where a line here says otherwise. `verify/round126b/fix_PowerViz.py` builds this version from beta ver03.
 
 ## What changed
 
