@@ -40,15 +40,18 @@ The two were compared fix by fix. The files here had been on the Virtual Calcula
 | StatDist | beta ver05 | **beta ver06** | "x is off the plot"; the arrows and the zoom keep the curve |
 | StudRange | beta ver05 | **beta ver06** | twice the intervals for p with more than 10 means; the clock in the random start |
 | TDist3D | beta ver05 | **beta ver06** | nothing was missing; the sentence in the help is only here |
+| PrimeSpiralLab_Claude | 1.03 | **1.04** | nothing was missing; "4 primes at most" is only here |
 
-PowerViz beta ver04 is only here. PrimeSpiralLab_Claude 1.03 was mended in both; the file on main stays.
+PowerViz beta ver04 is only here. PrimeSpiralLab_Claude 1.04 came one pull request later than the others; its file keeps its name.
+
+**132's own tests on the nine programs.** After the merge the tests that 132 had brought for the nine beta programs were run on the files here. Three things in them were adapted: the version numbers, the stand-in for MicroPython (it needs RANDOM now), and the way StudRange's F(q) is read. All pass but three checks, and none of the three is a missing fix; each looks for other words. NormExplorer's power picture has its three numbers above the box here too, in other words; its message before the Statistics app opens says "ends" and not "ends now"; and the box after Quit in StudRange no longer ends in "(engine: none)", which was shortened on purpose. PrimeSpiralLab's formulas from both tests are in one test now.
 
 ## On the Virtual Calculator
 
 22 December 2026. The ten programs here pass Check ("No errors in the program"), and the steps of `calculator_check.md` came out as listed. Only those steps were played in the newest versions, not every page again. NormExplorer's steps 1 to 3 were played in a version that differs in one line, the random start; ResampLab's step 3 was played in a version that differs in its number only.
 
-The programs that only 132 changed were played too, as they stand on main: EpiStats beta ver07, BurrLab beta ver07, Keno beta ver04, FitCheck beta ver07, SampDist beta ver03, TwinPrimeLab_Claude 1.03 and PrimeSpiralLab_Claude 1.03. All pass Check, and every change is seen on the screen. Two small things are left: in EpiStats two specks stand under the box with the worked arithmetic, and at a = 2 the box of Fisher's test hides the picked bar; in SampDist the red line can cross one letter of the population's label.
+The programs that only 132 changed were played too, as they stand on main: EpiStats beta ver07, BurrLab beta ver07, Keno beta ver04, FitCheck beta ver07, SampDist beta ver03, TwinPrimeLab_Claude 1.03 and PrimeSpiralLab_Claude 1.03 (now 1.04). All pass Check, and every change is seen on the screen. Two small things are left: in EpiStats two specks stand under the box with the worked arithmetic, and at a = 2 the box of Fisher's test hides the picked bar; in SampDist the red line can cross one letter of the population's label.
 
 Not tried: a real G1 or G2.
 
-Every saved test after these changes: 121 tests, 9,976 checks passed, 0 failed. This is a simulation, not the calculator.
+Every saved test after these changes: 121 tests, 9,981 checks passed, 0 failed. This is a simulation, not the calculator.

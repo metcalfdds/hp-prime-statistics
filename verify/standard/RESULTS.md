@@ -152,7 +152,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
 | PiDigitsLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
-| PrimeSpiralLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
+| PrimeSpiralLab_Claude | 1.04 | pass | pass | pass | pass | 2026-12-22 | 1.04: passes Check, and every step as listed, 22 Dec 2026 | not checked in this version |
 | PvsNPLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RiemannLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TwinPrimeLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |

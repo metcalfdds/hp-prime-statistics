@@ -18,7 +18,7 @@ Six other programs in that file (ErrorRate, GaltonBoard, NormExplorer, ResampLab
 | `extras/games/Keno_beta_ver04.txt` | beta ver04 | beta ver04: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver03: every step as listed, 22 Dec 2026) |
 | `programs/FinanceLab_beta_ver15.txt` | beta ver15 (steps in `../round126b/`) | beta ver15: every step as listed, 22 Dec 2026 (beta ver13: every step as listed, 22 Dec 2026) |
 | `programs/FitCheck_beta_ver07.txt` | beta ver07 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver06: every step as listed but one in part, 22 Dec 2026) |
-| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.03 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) |
+| `math-theory-claude/PrimeSpiralLab_Claude.txt` | 1.04 | 1.04: passes Check, and every step as listed, 22 Dec 2026 |
 | `math-theory-claude/TwinPrimeLab_Claude.txt` | 1.03 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) |
 
 ## `verify/round125/calculator_check.md` (4 programs)

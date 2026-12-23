@@ -2,6 +2,9 @@
 // PrimeSpiralLab_Claude -- explore the Ulam prime spiral
 // For the HP Prime (G1 and G2) and the HP Prime Virtual Calculator.
 // Home side only: no CAS calls.
+// Version 1.04, 22 Dec 2026, Roger D. Metcalf and Claude:
+//   the page of a formula that factors says how many primes there can be, 4 at most, and
+//     opens without working out the constant of the prediction it does not make.
 // Version 1.03, 22 Dec 2026, Roger D. Metcalf and Claude:
 //   a formula of your own that factors, such as n^2 + 2n + 1 = (n + 1)(n + 1), got a prediction
 //     of about 50 primes beside "0 of the 500 values are prime".  Hardy and Littlewood leave such
@@ -341,7 +344,7 @@ BEGIN
   TEXTOUT_P("What to do: tap Start, then pick The Ulam Spiral.",10,156,1,RGB(190,0,0));
   TEXTOUT_P("On every screen, Help explains what you are looking at.",10,170,1,RGB(190,0,0));
   TEXTOUT_P("Menu brings you back to the list of screens.",10,184,1,RGB(190,0,0));
-  TEXTOUT_P("PrimeSpiralLab version 1.03, December 2026",10,205,1,RGB(120,120,120));
+  TEXTOUT_P("PrimeSpiralLab version 1.04, December 2026",10,205,1,RGB(120,120,120));
   PSBar({"","","","","","Start"});
   REPEAT act:=PSWait(); UNTIL act==6 OR act==104 OR act==130;
 END;
@@ -790,13 +793,20 @@ BEGIN
         cumE(nn+1):=expN;
       END;
       IF varN>0 THEN zz:=(obsN-expN)/SQRT(varN); ELSE zz:=0; END;
-      TEXTOUT_P("Working: the Hardy-Littlewood constant...",8,125,1,RGB(0,0,0));
-      hlC:=PSHLConst(aa,bb,cc);
-      // b^2 - 4ac a square: the formula is a product of two others, and the
-      // prediction is not made for it
+      // b^2 - 4ac a square: the formula is a product of two linear ones,
+      // and is prime only where one of them is 1 or -1, so 4 times at most
       facT:=bb*bb-4*aa*cc;
-      IF facT>=0 THEN facT:=IFTE(ROUND(SQRT(facT),0)^2==facT,1,0); ELSE facT:=0; END;
-      IF facT==1 THEN hlC:=0; END;
+      IF facT>=0 THEN
+        IF ROUND(SQRT(facT),0)^2==facT THEN facT:=1; ELSE facT:=0; END;
+      ELSE
+        facT:=0;
+      END;
+      IF facT==1 THEN
+        hlC:=0;
+      ELSE
+        TEXTOUT_P("Working: the Hardy-Littlewood constant...",8,125,1,RGB(0,0,0));
+        hlC:=PSHLConst(aa,bb,cc);
+      END;
       PS_Poly:={aa,bb,cc};
       PS_Obs:=obsN;
       PS_Exp:=expN;
@@ -814,7 +824,7 @@ BEGIN
       TEXTOUT_P("No value is 2 or more, so none can be prime.",4,44,1,RGB(200,0,0));
     END;
     IF facT==1 THEN
-      TEXTOUT_P("This formula factors, so the 1923 formula leaves it out.   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
+      TEXTOUT_P("It factors: 4 primes at most, no prediction.   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
     ELSE
       TEXTOUT_P("The 1923 formula predicts about "+PSFmtD(hlC*expN,1)+IFTE(hlC*expN>kN," (n too small)","")+".   z = "+PSFmtD(zz,1),4,56,1,RGB(0,130,60));
     END;
@@ -840,7 +850,7 @@ BEGIN
         LINE_P(xb,ya,xb,yb,RGB(0,60,200));
       END;
       TEXTOUT_P("Top: "+PSFmtD(topV,1),8,71,1,RGB(90,90,90));
-      TEXTOUT_P("Blue: primes found.  Red: random numbers."+IFTE(facT==0,"  Green: predicted.",""),4,204,1,RGB(60,60,60));
+      TEXTOUT_P("Blue: primes found.  Red: random numbers."+IFTE(facT==1,"","  Green: predicted."),4,204,1,RGB(60,60,60));
       PSBar({"Choose","Values","List","","Help","Menu"});
     ELSE
       // list: n and the value; primes in blue, others gray with
