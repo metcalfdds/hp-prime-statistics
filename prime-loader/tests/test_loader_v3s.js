@@ -843,7 +843,7 @@ function check(name, ok, detail) {
     return { p, errs };
   };
   // the load is over when Send can be clicked again and one of the two panels shows, or the status is a final word
-  const usbEnd = (p, ms) => p.waitForFunction(() => !usbBusy && (!document.getElementById('usbdone').hidden || !document.getElementById('usbfail').hidden), null, { timeout: ms || 120000 });
+  const usbEnd = (p, ms) => p.waitForFunction(() => !usbBusy && (!document.getElementById('usbdone').hidden || !document.getElementById('usbfail').hidden), null, { timeout: ms || 300000 });
   const state = p => p.evaluate(() => ({ status: document.getElementById('usbstatus').textContent, cls: document.getElementById('usbstatus').className,
     list: [...document.querySelectorAll('#usblist li')].map(x => x.className + ':' + x.children[1].textContent), done: !document.getElementById('usbdone').hidden, fail: !document.getElementById('usbfail').hidden,
     failh: document.getElementById('usbfailh').textContent, failp: document.getElementById('usbfailp').textContent, todo: [...document.querySelectorAll('#usbfaildo li')].map(x => x.textContent),
@@ -1008,8 +1008,8 @@ function check(name, ok, detail) {
     groupsOk = groupsOk && ok; groupNotes.push(g.title + ': ' + (ok ? 'ok' : s.status + '|' + s.failh + '|' + Object.keys(m.programs).length));
     if (s.report.some(l => /^Not sent this way/.test(l)) || s.kitOpen) notSent.push(g.title);
   }
-  check('cable, the nine groups one after another onto one G2: after each, the calculator holds that group\'s programs, each the pack\'s source character for character, with the student\'s own program, and none of the book\'s others',
-        groupsOk && CATALOG.groups.length === 9, groupNotes.join('; '));
+  check('cable, the ten groups one after another onto one G2: after each, the calculator holds that group\'s programs, each the pack\'s source character for character, with the student\'s own program, and none of the book\'s others',
+        groupsOk && CATALOG.groups.length === 10, groupNotes.join('; '));
   check('... (v3i) every program of every Sample went by the cable, CentralLimit\'s Sample too: after none of them does the page say that something was not sent this way, or open the Kit\'s steps',
         notSent.length === 0, JSON.stringify(notSent));
   check('cable: no errors in the page', u.errs.length === 0, u.errs);

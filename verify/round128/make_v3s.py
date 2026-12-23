@@ -107,5 +107,9 @@ t = rep(t, '/* PrimeLoader v3r (21 Dec 2026):', '/* PrimeLoader v3s (22 Dec 2026
 t = rep(t, "const of = olderFiles(['CentralLimit']); put(", "const of = olderFiles(['CentralLimit']).filter(x => /\\.hpappdir$/.test(x)); put(", 'template, the example of an old folder')
 t = rep(t, "// which the cable asks the calculator to take off: none of CentralLimit's, which were apps).\n",
         "// which the cable asks the calculator to take off: none of CentralLimit's up to beta ver04, which were apps).\n", 'template, the comment on oldercable')
+# Taking the older copies off comes first, 0.3 s a name, the pace both calculators took on 17 Nov.  It was 22 names in the
+# logs of 19 Nov (eight programs: 41 s on the G2, 63 s on the G1) and is about 345 now, 104 s by itself.
+t = rep(t, 'so a part of the course takes a minute or so, and the bar shows',
+        'so, with making room first, a part of the course takes two or three minutes, and the bar shows', 'template, how long a load takes')
 wr('prime-loader/loader_template_v3s.html', t, crlf)
 print('wrote prime-loader/build_loader_v3s.py and prime-loader/loader_template_v3s.html')

@@ -107,6 +107,14 @@ rep("the 64 programs that travel by cable are 6,664,073 characters, which would 
 rep("charsCable === 6664073 && reportsOf(namesCable, 55, 63) === 211647 && reportsOf(namesCable, 1015, 1023) === 13065 && ROOM === 220 &&",
     "charsCable === 7117213 && reportsOf(namesCable, 55, 63) === 226033 && reportsOf(namesCable, 1015, 1023) === 13949 && ROOM === 358 &&", 'counts, numbers')
 
+rep("check('cable, the nine groups one after another onto one G2:", "check('cable, the ten groups one after another onto one G2:", 'the groups by cable, words')
+rep("groupsOk && CATALOG.groups.length === 9, groupNotes", "groupsOk && CATALOG.groups.length === 10, groupNotes", 'the groups by cable, the number')
+
+# ---- the wait for a load ----
+# taking 345 names off, 0.3 s apart, is 104 s before the first program goes; the wait of 120 s ran out in the step that
+# rests after each program, which took 100 s in v3r's test with 207 names
+rep("null, { timeout: ms || 120000 });", "null, { timeout: ms || 300000 });", 'the wait for a load')
+
 # ---- the Math Labs ----
 rep("check('v3o, the Math Labs: twelve, FirstDigitLab_Claude 1.02 among them,", "check('v3o, the Math Labs: twelve, FirstDigitLab_Claude 1.03 among them,", 'part 15, the words')
 rep("!('BenfordLab_Claude' in L) && FD.version === '1.02' &&", "!('BenfordLab_Claude' in L) && FD.version === '1.03' &&", 'part 15, the version')

@@ -92,6 +92,8 @@ V3S = ('### What v3s changes (22 December 2026): every program in its version of
        '| 7 | @S6@ |\n'
        '| 7. FDAES | 1 | @S7@ |\n| 8. FinanceLab | 1 | @S8@ |\n'
        '| 9. Volume IV: advanced statistics | 7 | @S9@ |\n| 10. EpiStats | 1 | @S10@ |\n\n'
+       '**A load by the cable takes two or three minutes now**, and the page says so where it said "a minute or so": it takes about '
+       '345 older names off first, 0.3 s apart (22 in November, 207 in v3r).\n\n'
        'The page\'s example of an old app folder names CentralLimit\'s folder again: with today\'s longer list of older copies it '
        'would have named a file. `verify/round128/make_v3s.py` made the build and the template from v3r\'s. '
        '`tests/test_loader_v3s.js`: %d PASS, 0 FAIL; the cable\'s test, with today\'s programs: %d PASS, 0 FAIL. **Not tried on a '
@@ -119,6 +121,7 @@ EDITS += [
      '(`prime-loader/`, v3s since 22 Dec 2026, which is v3r\'s page built from starter pack v48, with every program and Math Lab '
      'in its version of that day, and with Volume III in two Samples (`LATER_SAMPLES`), ten in all, because its programs had '
      'grown past 1,500,000 characters (round 128); v3r, of 21 Dec 2026, was v3q\'s page with six Math Labs', 1),
+    (L, '(Playwright; about twenty-five minutes, most of it the cable\'s waits)', '(Playwright; about forty-five minutes since v3s, most of it the cable\'s waits)', 1),
     (L, 'The page is one file, `PrimeLoader_v3r.html`, and', 'The page is one file, `PrimeLoader_v3s.html`, and', 1),
     (L, '**A Sample**, one of nine (since v3h; twelve from v3a to v3g, made from the old draft\'s chapters): Volume I in three, '
         'Volume II, Volume III, FDAES by itself,',
@@ -158,6 +161,7 @@ EDITS += [
     (D, '| `build_page_v11.py` |', '| `build_page_v12.py` |', 1),
     (D, 'together into `DataLoader_v11.html`', 'together into `DataLoader_v12.html`', 1),
     (D, '| `tests/page_check_v11.js` |', '| `tests/page_check_v12.js` |', 1),
+    (D, '`node tests/page_check_v11.js`', '`node tests/page_check_v12.js`', 1),
     ('verify/README.md', FAULTS, ROUND128 + FAULTS, 1),
 ]
 

@@ -24,14 +24,20 @@ A Sample may have 1,500,000 characters (Roger's limit for a G1). Volume III's fi
 
 FDAES, FinanceLab, Volume IV and EpiStats are Samples 7, 8, 9 and 10; they were 6, 7, 8 and 9. Samples 1 to 4 have the programs they had. The largest is Sample 1, 1,362,225. **How Volume III is divided, and the two names, are this round's choice, for Roger to change if another suits the book better.**
 
-Two smaller things in the page: it reads each Math Lab's version from the lab itself, where the build had a list to keep by hand; and its example of an old app folder is taken from folders only, because CentralLimit's list of older copies now has files in it too.
+## A load by the cable takes two or three minutes now
+
+Before a part of the course goes on, the page takes the older copies of every program off, one name every 0.3 seconds, the pace both of Roger's calculators took in November. There were 22 names then; eight programs took 41 seconds on the G2 and 63 on the G1. With every new version a name is added, so there are about 345 now (207 in v3r), 104 seconds before the first program goes. The page counts them ("Making room on the calculator (12 of 345) ..."). Its sentence that a part of the course "takes a minute or so" was no longer true and says "two or three minutes". The test's own wait for a load ran out at two minutes for the same reason and is five now. 74 of the names are versions between v47's and v48's, which were on GitHub as text and in no download. Leaving them out would save about 22 seconds; that is a choice for a later round.
+
+## Two smaller things in the page
+
+It reads each Math Lab's version from the lab itself, where the build had a list to keep by hand; and its example of an old app folder is taken from folders only, because CentralLimit's list of older copies now has files in it too.
 
 ## Tests
 
 | Test | Result |
 |---|---|
 | Every program in the five downloads against the repository's text (`compare_downloads.py`) | 8 PASS, 0 FAIL |
-| The Prime Loader in Chromium (`prime-loader/tests/test_loader_v3s.js`) | @LOADER@ PASS, 0 FAIL |
+| The Prime Loader in Chromium (`prime-loader/tests/test_loader_v3s.js`) | 200 PASS, 0 FAIL |
 | The cable's code with today's programs, against a pretend calculator (`prime-loader/usb/tests/test_usb_core_v3d.js`) | 95 PASS, 0 FAIL |
 | The Data Loader's page (`data-loader/tests/page_check_v12.js`) and its core | 50 PASS, 0 FAIL; 34 PASS, 0 FAIL |
 | Accessibility of the pages (`tools/pages_a11y_v1.js`) | 32 PASS, 0 FAIL |
