@@ -1,7 +1,7 @@
 """test_CheckLab.py -- the four-point standard (verify/standard/README.md) for CheckLab. Reference: tails of t, F, chi-square and z from the incomplete beta and gamma functions, in kit_dist.py, apart from the program."""
 from kit_number import *
 from kit_dist import *
-P = lambda n: ('pick', n); L = Lab('programs/CheckLab_beta_ver02.txt', 'CHECKLAB'); D = S; DR = {}
+P = lambda n: ('pick', n); L = Lab('programs/CheckLab_beta_ver03.txt', 'CHECKLAB'); D = S; DR = {}
 for k in ('kzDraw', 'kzTDraw', 'kzHlpPg'): L.wrap(k, (lambda k: lambda f, *a: DR.setdefault(k, []).append(a) or f(*a))(k))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 40), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -83,4 +83,7 @@ r = run([D(5), K(8), K(7), K(7), K(4)]); C.ok('Left goes back a page and stops a
 r = run([K(33), K(2), D(4), TAP(160, 80), K(33)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and len(DR['kzDraw']) == 1, (bad(r), DR)); r = run([D(3), K(33), TAP(50, 60)], end=(K(4), K(4))); C.ok('nor on the table page', not bad(r) and len(DR['kzTDraw']) == 1, DR)
 r = run([K(30), P(2), K(30), P(1), D(3), K(4)], end=(K(30), P(4))); C.ok('the menu changes the page, Esc goes back, Quit ends', not bad(r) and r.val is not None if hasattr(r, 'val') else not bad(r), bad(r))
 L.p.withstale = True; r = run([D(1), P(1), F(2.2, 20, .04, 2, 2), D(3)], end=(K(4), K(4))); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
+print('Round 127: the small faults of the Virtual Calculator check')
+V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
+for v, w in ((.05004, '0.05004'), (.04996, '0.04996'), (.05, '0.0500'), (.0500012, '0.050001'), (.0512, '0.0512'), (.04, '0.0400'), (.00001, 'below 0.0001')): s = L.f('kzP4', v); C.ok('p = %s is written %s' % (v, w), s == w, s)
 layout(L); C.end()

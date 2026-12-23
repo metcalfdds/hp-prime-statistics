@@ -1,11 +1,11 @@
 """test_TTestLab.py -- round 105: TTestLab beta ver03 against beta ver02, one check for each fault that was fixed.
-test_TTestLabG.py runs the same checks on TTestLabG (tests() below).  (Since round 107 the new file is beta ver04.)"""
+test_TTestLabG.py runs the same checks on TTestLabG (tests() below).  (Since round 107 the new file was beta ver04, since round 123 beta ver05, and since round 129 it is beta ver06.)"""
 from sess5 import *
 import math
 POOL = [P(1), P(1), SK(1), SK(1), SK(6), P(1)]; SEP = [P(1), P(1), SK(1), SK(2), SK(6), P(1)]
 TW = [P(1), P(3)]                                        # two-tailed, alpha 0.05
 def tests(nm, G):
-    V = old('programs/%s_beta_ver02.txt' % nm); N = new('programs/%s_beta_ver0%d.txt' % (nm, 4 if G else 5)); up = ('tz' if G else 'tt').upper(); tg = up.lower()
+    V = old('programs/%s_beta_ver02.txt' % nm); N = new('programs/%s_beta_ver0%d.txt' % (nm, 5 if G else 6)); up = ('tz' if G else 'tt').upper(); tg = up.lower()
     go = lambda f, ev, **k: S(f, ev, **k).go()
     print('1. "Pooled or separate?" with the form\'s own starting numbers')
     ev = POOL + [F()] + TW + [K(30), P(3), K(4)]
@@ -41,7 +41,7 @@ def tests(nm, G):
     o, n = go(V, ev), go(N, ev); c = lambda p: [round(z[2] * G1, 2) for z in p.pages[-9:]]
     O('seconds after 3, a dead key, 5, a dead key, a tap, 5 again, Right, Left', c(o)[1:]); cn = c(n)
     T('only a change of step draws', all(cn[i] < .06 for i in (2, 4, 5, 6, 7)) and cn[1] > .3 and cn[3] > .3 and cn[8] > .15, cn[1:]); T('Left goes to step 4', any('Step 4' in t for t in pg(n)))
-    ev = [P(4), SK(5), K(30), P(6), K(20), K(20), K(20), K(4)]; n = go(N, ev); T('after Help from the menu the step is drawn again', any('Step 5' in t for t in pg(n)), pg(n)[0])
+    ev = [P(4), SK(5), K(30), P(6), K(20), K(20), K(20), K(20), K(4)]; n = go(N, ev); T('after Help from the menu the step is drawn again', any('Step 5' in t for t in pg(n)), pg(n)[0])
     ev = [P(4), SK(5), K(30), P(2), P(2), P(3), K(4)]; n = go(N, ev); T('after new tails the step is drawn with them', any('one-tailed' in t for t in pg(n)))
     print('4. an SD too small to show')
     ev = SEP + [F(0.00003, 0.000002, 10, 0.00001, 0.000003, 10)] + TW + [SK(4), SK(5), K(4)]
@@ -87,7 +87,7 @@ def tests(nm, G):
         ev = POOL + [F(10, 2, 61, 9.283, 2, 61)] + TW + [SK(5), K(4)]; o, n = go(V, ev), go(N, ev); a = rr('2*pt(-(10-9.283)/(2*sqrt(2/61)),120)')[0]; O('means 10 and 9.283, SDs 2, N 61', g(o)); T('and where the table agrees', '(p = %.5f: just above α = 0.050.)' % a in g(n) and not widths(n), '%s | R %.7f' % (g(n), a))
         ev = [P(1), P(2), P(1), F(1.28, 2.0, 12, 0)] + TW + [SK(5), K(4)]; T('the one-sample page as before', g(go(V, ev)) == g(go(N, ev)))
         print('9. the row of the printed table'); p = Prog(N); T('df 73, 38, 100, 40, 119, 500: rows 60, 30, 60, 40, 60, 120, the next smaller (round 123)', [p.ns['f_TT_TABDF'](d) for d in (73, 38, 100, 40, 119, 500)] == [60, 30, 60, 40, 60, 120])
-        o, n = go(V, [P(6), K(20), K(20), K(20), P(0)]), go(N, [P(6), K(20), K(20), K(20), P(0)]); g = lambda p: [t for t in p.all() if 'the table lacks' in t or 'df it lacks' in t]; O('help page 2', g(o)); T('the help says so', g(n) == ['df it lacks takes the next smaller row: 39 takes 30, the safer rule)'] and not widths(n), g(n))
+        o, n = go(V, [P(6), K(20), K(20), K(20), P(0)]), go(N, [P(7), K(20), K(20), K(20), K(20), P(0)]); g = lambda p: [t for t in p.all() if 'the table lacks' in t or 'df it lacks' in t]; O('help page 2', g(o)); T('the help says so', g(n) == ['df it lacks takes the next smaller row: 39 takes 30, the safer rule)'] and not widths(n), g(n))
         a = rr('qt(.975,100),qt(.975,60)'); T('R: the t crit of the smaller row is never smaller, so the table is on the safe side', a[1] > a[0], a)
     print('10. everything else on the screens is as it was')
     bad = []; ok = 0

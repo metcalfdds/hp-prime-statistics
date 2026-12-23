@@ -9,8 +9,13 @@ from fin5 import *
 FILES = sorted(glob.glob(R + '/programs/*.txt') + glob.glob(R + '/math-theory-claude/*_Claude.txt') + glob.glob(R + '/extras/*/*_beta_ver[0-9][0-9].txt'))
 SRC = {re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(f)): open(f, encoding='utf-8').read() for f in FILES}
 CODE = {n: re.sub(r'(?m)//.*$', '', t) for n, t in SRC.items()}
-OPEN = {'the 0 key': (set() if os.path.exists(R + '/programs/GaltonBoard_beta_ver04.txt') else {'GaltonBoard'}) | (set() if os.path.exists(R + '/programs/TrendTest_beta_ver04.txt') else {'TrendTest'}) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver03.txt') else set()) | ({'PowerViz'} if not os.path.exists(R + '/programs/PowerViz_beta_ver03.txt') else set()),
-        'whole numbers for Python': (set() if os.path.exists(R + '/extras/showcase/MandelLab_beta_ver02.txt') else {'MandelLab'}) | (set() if os.path.exists(R + '/programs/GaltonBoard_beta_ver04.txt') else {'GaltonBoard'}) | ({'ErrorRate'} if not os.path.exists(R + '/programs/ErrorRate_beta_ver05.txt') else set()) | ({'NormExplorer'} if not os.path.exists(R + '/programs/NormExplorer_beta_ver03.txt') else set()), 'help lines': set(), 'touch keys': set() if os.path.exists(R + '/programs/DrugSampLab_beta_ver03.txt') else {'DrugSampLab'}}
+def before(name, v):
+    """{name} while its file is older than beta ver v, else nothing: so a later version never makes this test fail."""
+    k = [int(m[1]) for f in FILES for m in [re.search(r'[\\/]' + name + r'_beta_ver(\d+)\.txt$', f)] if m]
+    return {name} if not k or max(k) < v else set()
+OPEN = {'the 0 key': before('GaltonBoard', 5) | before('TrendTest', 4) | before('NormExplorer', 4) | before('PowerViz', 4),
+        'whole numbers for Python': before('MandelLab', 2) | before('GaltonBoard', 5) | before('ErrorRate', 6) | before('NormExplorer', 4),
+        'help lines': set(), 'touch keys': before('DrugSampLab', 3)}
 def same(what, found):
     f = set(found); T('%s: no program but those listed as open (%s)' % (what, ', '.join(sorted(OPEN[what])) or 'none'), f == OPEN[what], sorted(f ^ OPEN[what]))
 print('%d programs' % len(FILES)); print('1. 42 is the number of the 1 key; the 0 key is 47')
@@ -70,6 +75,7 @@ def bill(t):       # the MicroPython of StudRange, with numbers that arrive a ha
         if m: G[m[1]][int(m[2]) - 1] = float(m[3]); return 0
         m = re.match(r'(\w+):="?([^"]*)"?$', x)
         if m: G[m[1]] = m[2]; return 0
+        if x == 'TICKS': return 123456
         if x == 'RANDOM' or x.startswith('RAND'): import random; return random.random()
         v = G[x]; return v * (1 - 1e-13) if isinstance(v, (int, float)) else v
     hp = types.ModuleType('hpprime'); hp.eval = ev; u = types.ModuleType('urandom'); import random; r = random.Random(4); u.random = r.random; u.seed = r.seed; u.getrandbits = r.getrandbits; u.randint = r.randint

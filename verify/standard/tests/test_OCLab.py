@@ -2,7 +2,7 @@
 from kit_number import *
 from kit_dist import *
 import functools
-P = lambda n: ('pick', n); L = Lab('programs/OCLab_beta_ver03.txt', 'OCLAB'); D = S; DR = {}; RT = K(8)
+P = lambda n: ('pick', n); L = Lab('programs/OCLab_beta_ver05.txt', 'OCLAB'); D = S; DR = {}; RT = K(8)
 for k in ('ocDraw', 'ocHlpPg', 'ocEval', 'ocBusy'): L.wrap(k, (lambda k: lambda f, *a: DR.setdefault(k, []).append(a) or f(*a))(k))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -85,7 +85,7 @@ tails('Tails, two-sided z', [], Q()); tails('Tails, two-sided t', [D(1), P(2), P
 r = run([D(6), P(4), P(2)]); chart("Student's sleep data", r, Q(kn=0, M0=0, SD=1.23, ns=(5, 10, 20)), mk='\u03bc = 1.58')
 r = run([D(1), P(2), P(2)]); n0 = len(DR['ocEval']); r = run([D(1), P(2), P(2), D(3)]); C.ok('Power draws the kept curves again: only the marker is worked out', not bad(r) and len(DR['ocEval']) - n0 == 5, (bad(r), len(DR['ocEval']), n0))
 print('2. Sampling plans')
-B = [D(6), P(2)]; chart('the opening plan', run(B), Q(pl=((50, 2),))); chart('HP-65, a lot of 200', run([D(6), P(4), P(3)]), Q(lot=200, pl=((20, 0),))); chart('HP-65, a process', run([D(6), P(4), P(4)]), Q(pl=((200, 1),)))
+B = [D(6), P(2)]; chart('the opening plan', run(B), Q(pl=((50, 2),))); chart('HP-65, a lot of 200', run([D(6), P(4), P(3), K(1)]), Q(lot=200, pl=((20, 0),))); chart('HP-65, a process', run([D(6), P(4), P(4), K(1)]), Q(pl=((200, 1),)))
 chart('n = 5 beside n = 2,000', run(B + [D(2), F(5, 0, 2000, 1, 2000, 1000)]), Q(pl=((5, 0), (2000, 1), (2000, 1000)))); chart('a lot of 10: the curve ends inside the chart', run(B + [D(2), F(5, 0, 0, 0, 0, 0), D(1), P(1), F(10)]), Q(lot=10, pl=((5, 0),))); chart('and with a narrow chart', run(B + [D(2), F(5, 0, 0, 0, 0, 0), D(1), P(1), F(10), K(50), K(50)]), Q(lot=10, pl=((5, 0),)))
 for i in range(10):
     pl = tuple((lambda n: (n, R.randint(0, min(n - 1, R.choice([0, 2, 9, 60])))))(R.choice([1, 2, 5, 13, 50, 125, 400, 2000])) for _ in range(R.choice([1, 2, 3]))); lot = R.choice([0, 0, 1]) and R.choice([2000, 5000, 50000]); r = run(B + [D(2), F(*(sum(pl, ()) + (0,) * (6 - 2 * len(pl))))] + ([D(1), P(1), F(lot)] if lot else []) + [K(8)] * R.randint(0, 5), tmax=60); chart('random plans %d: %s, lot %d' % (i + 1, pl, lot), r, Q(lot=lot, pl=pl))
@@ -140,6 +140,21 @@ def hp(name, ev, p, n=0): r = run(ev + [K(4)] * (1 + n)); C.ok(name, not bad(r) 
 hp('Help opens at what an OC curve is', [D(6), P(5)], 1); hp('for a plan, at sampling plans', B + [D(6), P(5)], 4); hp('Right on Tails opens its page', [D(4), RT], 5, 1); hp('Right on Find n', [D(5), F(130, .8), RT], 5, 1); hp('Right on Find', B + [D(5), F(.01, .05, .06, .1), RT], 5, 1)
 r = run([D(6), P(5), K(7)] + [RT] * 6); C.ok('six pages, and left goes back', not bad(r) and [a[0] for a in DR['ocHlpPg']] == [1, 1, 2, 3, 4, 5, 6], (bad(r), DR['ocHlpPg'])); C.ok('help names the null hypothesis and z crit', has(r, 'H\u2080 is the null hypothesis', 'z crit (or t crit): how many standard errors'))
 r = run([K(33), D(3), K(33), TAP(210, 10), K(2)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and len(DR['ocDraw']) == 2, (bad(r), len(DR['ocDraw']))); r = run([K(8), K(7), K(7)]); C.ok('Left and Right move the marker', not bad(r) and len(DR['ocDraw']) == 4 and r.G['OCMK'] < 110, (bad(r), r.G['OCMK']))
-r = run([D(6), P(6)], end=()); C.ok('Quit returns a line in words', not bad(r) and r.ret == 'OCLab: two-sided z-test, 5 curves; OC_PA has the probability of not rejecting H\u2080 at the marker, one for each', r.ret); r = run(B + [D(6), P(6)], end=()); C.ok('and for a plan', r.ret == 'OCLab: sampling plans, 1 curve; OC_PA has the probability of accepting the lot at the marker, one for each', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version and the null hypothesis', 'beta ver03' in T and any('H\u2080 is the null hypothesis' in t for t in T), T)
+r = run([D(6), P(6)], end=()); C.ok('Quit returns a line in words', not bad(r) and r.ret == 'OCLab: two-sided z-test, 5 curves; OC_PA has the probability of not rejecting H\u2080 at the marker, one for each', r.ret); r = run(B + [D(6), P(6)], end=()); C.ok('and for a plan', r.ret == 'OCLab: sampling plans, 1 curve; OC_PA has the probability of accepting the lot at the marker, one for each', r.ret); T = txt(run([]), 0); C.ok('the opening page: the version and the null hypothesis', 'beta ver05' in T and any('H\u2080 is the null hypothesis' in t for t in T), T)
 L.p.withstale = True; r = run([D(1), P(1), F(50, 5, .05), D(3)]); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
+print('Round 127: the small faults of the Virtual Calculator check')
+r = run([D(5), F(200, .8), K(1)]); C.ok('Find n: "\u03b2 < 0.0001", without an equals sign before it', has(r, 'power > 0.9999, \u03b2 < 0.0001') and not has(r, '= <') and not has(r, '= >'), last(r))
+r = run([D(6), P(5)] + [K(8)] * 5 + [K(4)]); H6 = [' '.join(txt(r, i)) for i in pages(r) if '/6, ' in ' '.join(txt(r, i))]; C.ok('the last help page offers no next page', H6 and '6/6, the last page.' in H6[-1] and all('next page' in h for h in H6 if '6/6' not in h) and 'next page' not in H6[-1], [h[-90:] for h in H6])
+print("Round 129: HP's published examples")
+own = "The data and the printed answer are Hewlett-Packard's."; H1 = [plan(200, 20, 0, i / 50)[0] for i in range(8)]; H2 = [plan(0, 200, 1, i / 100)[0] for i in range(5)]; R3 = {(n, x): notrej(1, 1, .05, *m, n, x)[1] for n, x, m in ((5, 113, (100, 15)), (16, 1.85875, (2, 1)), (100, 1.85875, (2, 1)), (400, 1.85875, (2, 1)))}
+C.ok("HP's own numbers: both sampling plans, and the two values of z", [fx(p, 2) for p in H1] == ['1.00', '0.65', '0.42', '0.27', '0.17', '0.11', '0.07', '0.04'] and [fx(p, 2) for p in H2[:4]] + [fx(H2[4], 4)] == ['1.00', '0.40', '0.09', '0.02', '0.0027'] and round(13 / 15 * 5 ** .5, 4) == 1.9379 and abs(-.14125 * 4 + .565) < 1e-12, (H1, H2))
+HPT = ((3, 'HP-65, a lot of 200', Q(lot=200, pl=((20, 0),)), 'p = 0.020', ('HP-65 Stat Pac 2 (1975), program 28 (type A), page 110;', '1.00, 0.65, 0.42, 0.27, 0.17, 0.11, 0.07, 0.04', ', '.join(fx(p, 3) for p in H1))),
+       (4, 'HP-65, a process', Q(pl=((200, 1),)), 'p = 0.0100', ('HP-65 Stat Pac 2 (1975), program 29 (type B), page 113;', '1.00, 0.40, 0.09, 0.02, 0.0027', ', '.join(fx(p, 4) for p in H2))),
+       (5, 'HP-75, five IQ scores', Q(kn=1, M0=100, SD=15, ns=(5, 10, 20)), '\u03bc = 113.0', ('part no. 00075-90076, page 2 (George and Richard Rankin).', '109, 115, 125, 113, 103: is their mean 100, when \u03c3 is 15?', 'z = 1.9379, mean = 113', 'z = 1.9379; H\u2080 is rejected beyond 1.960', 'if \u03bc is 113, P(reject H\u2080) = %s with n = 5' % P4(R3[5, 113]))),
+       (6, 'HP-55, 16 values', Q(kn=1, M0=2, SD=1, ns=(16, 100, 400)), '\u03bc = 1.85875', ('page 95: 16 values with a mean of 1.85875.', 'z = -.57', 'z = -0.565; H\u2080 is rejected beyond 1.960', 'if \u03bc is 1.85875, P(reject H\u2080) = %s with n = 16' % P4(R3[16, 1.85875]), 'n = 400 find it with probability %s and %s.' % (P4(R3[100, 1.85875]), P4(R3[400, 1.85875])))))
+for i, nm, q_, mk, says in HPT:
+    r = run([D(6), P(4), P(i), K(1)]); q = [cl(txt(r, j)) for j in pages(r)]; c = [x for x in q if any(t.startswith("HP's example: ") for t in x)]
+    C.ok("%s: the book, HP's answer and OCLab's stand on its page" % nm, not bad(r) and len(c) == 1 and all(w in c[0] for w in says + (own,)), (bad(r), [w for w in says if not c or w not in c[0]], c)); chart('  ' + nm, r, q_, mk=mk)
+    r = run([D(6), P(4), P(i), K(1), D(3), D(4), RT, K(1), D(3), K(7), K(8)]); C.ok('  the keys after it', not bad(r), bad(r))
+r = run([D(6), P(4), P(1)]); C.ok("HP's page stands in front of HP's examples only", not bad(r) and not any("HP's example: " in t for j in pages(r) for t in txt(r, j)), bad(r))
 layout(L); C.end()

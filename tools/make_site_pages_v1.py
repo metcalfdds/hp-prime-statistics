@@ -18,8 +18,8 @@ import glob, html, json, os, re, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
-# The last commit that holds the text of every program in the Loader v3r (before round 105).
-LOADER_COMMIT = 'c0c778f5dff7885b16d20aa318718ab797e94436'
+# A commit that holds the text of every program in the Loader v3t (main when round 130 built it).
+LOADER_COMMIT = '82891e16e8536dc5018a4cdfde4cc5c4bc03eac6'
 
 def newest_loader():
     pages = glob.glob(os.path.join(ROOT, 'prime-loader', 'PrimeLoader_v*.html'))

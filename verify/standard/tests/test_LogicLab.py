@@ -118,7 +118,7 @@ def arg(pr, c, name=None, via=None):
     ls = letters(*pr, c); R = rows(ls); ok = [all(ev(parse(p), v) for p in pr) for v in R]; ct = [i + 1 for i, v in enumerate(R) if ok[i] and not ev(parse(c), v)]; r = run((via or [P(3), P(len(pr))] + sum(map(typed, pr), []) + typed(c)) + [S(2)] + [K(4)] + ([('pick', 0)] if via else []) + [P(8)]); q = []; name = name or ' ; '.join(pr) + ' / ' + c
     if r.err or r.left: return C.ok(name, False, (r.err, r.left))
     u = [txt(r, i) for i in pages(r)]; t, f = ' '.join(u[-2]), ' '.join(u[-1]); n = sum(ok)
-    if (r.G['LL_VALID'] == 1) != (not ct) or ('Not valid' in t) != bool(ct) or 'Premises all true in %d of %d rows.' % (n, len(R)) not in t or (ct and 'Counterexample rows: ' + nums(ct) not in t): q.append(('table', t[-200:]))
+    if (r.G['LL_VALID'] == 1) != (not ct) or ('Not valid' in t) != bool(ct) or 'Premises all true in %d of %d rows.' % (n, len(R)) not in t or (ct and 'Counterexample rows: ' + (nums(ct) if len(ct) < 9 else nums(ct[:8]) + ' and %d more (red rows)' % (len(ct) - 8)) not in t): q.append(('table', t[-200:]))
     if ct and 'Counterexample, row %d: %s.' % (ct[0], ', '.join('%s = %s' % (k, 'FT'[v]) for k, v in R[ct[0] - 1].items())) not in f: q.append(('facts', f))
     if not ct and ('never all be true at once' in f) != (n == 0) or 'only because' in f or (not ct and n == 1) != ('In the one row where' in f) or (not ct and n > 1 and 'In all %d rows where' % n not in f): q.append(('facts', f))
     return C.ok(name + (': not valid' if ct else ': valid'), not q, q[:2])
@@ -157,8 +157,8 @@ def show(ev_, st, name):
         for s in st[:2]:
             if s[0] > 2: c = {k for k in range(8) if REG[k][s[1]] and REG[k][s[2]] == (s[0] == 3)} - gray; (bx if len(c) == 1 else q).update(c)
         ix = {next(iter(c)) for c in ({k for k in range(8) if REG[k][t_]} - gray for t_ in (1, 2, 3)) if len(c) == 1} - bx if imp else set()
-        X = [(z[1], z[2], z[3], z[5]) for z in r.screens[u[-2]][1] if z[0] == 'T' and z[1] in ('X', 'x?')]; LY = [112, 82, 127, 87, 127, 87, 163, 198]; at = lambda x, y: min(range(8), key=lambda k: abs(LX[k] - x) + abs(LY[k] - y))
-        gx = {at(x + 4, y - 5) for a, x, y, c in X if a == 'X' and c == 0}; gi = {at(x + 4, y - 5) for a, x, y, c in X if a == 'X' and c}; gq = {at(x + 6, y - 5) for a, x, y, c in X if a == 'x?'}
+        X = [(z[1], z[2], z[3], z[5]) for z in r.screens[u[-2]][1] if z[0] == 'T' and z[1] in ('X', 'x?', 'y?')]; LY = [112, 82, 127, 87, 127, 87, 163, 198]; at = lambda x, y: min(range(8), key=lambda k: abs(LX[k] - x) + abs(LY[k] - y))
+        gx = {at(x + 4, y - 5) for a, x, y, c in X if a == 'X' and c == 0}; gi = {at(x + 4, y - 5) for a, x, y, c in X if a == 'X' and c}; gq = {at(x + 6, y - 5) for a, x, y, c in X if a in ('x?', 'y?')}
         if (gx, gi, gq) != (bx, ix, q): e.append(('marks', imp, gx, gi, gq, bx, ix, q))
         for _ in range(60):
             x, y = rng.uniform(9, 191), rng.randint(34, 212); d = [math.hypot(x - a, y - b) for a, b in ((72, 96), (128, 96), (100, 145))]
@@ -190,4 +190,14 @@ r = run([P(1), S(5), K(4), S(1), S(5), K(4), K(4), P(2), S(1), S(1), S(5), K(4),
 C.ok('Help on every screen; Contingent, AAA-1, Import and the limits are explained', not r.err and not r.left and has(r, 'row. Contingent: true in some rows and false in others.', 'AAA-1: A all, E no, I some, O some-not', 'Import: do All and No say that such things exist?', 'Limits: 5 letters (32 rows) and 40 pieces.', 'Limits: 3 sets and 40 pieces.', 'so any conclusion follows from them.'), r.err or r.left)
 r = run([P(7)] + [S(2)] * 9 + [S(1), K(4), P(8)]); C.ok('About: eight pages', not r.err and not r.left and has(r, 'About Logic (8 of 8)'))
 r = run([P(3), NOPICK, P(2), S(6), P(4), ('pick', 0), P(6), NOPICK, P(8)]); C.ok('Esc and Back in every first question go to the menu', not r.err and not r.left, r.err or r.left)
+print('Round 127: the small faults of the Virtual Calculator check')
+def lap(V):
+    "pairs of texts of one screen that stand on each other"
+    V = [t for t in V if t[1].strip()]; return [(a[1], b[1]) for i, a in enumerate(V) for b in V[i + 1:] if a[1] != b[1] and abs(a[3] - b[3]) < 9 and a[2] < b[2] + tw(b[1], b[4]) - 1 and b[2] < a[2] + tw(a[1], a[4]) - 1]
+def flat(r, i): return ' '.join(txt(r, i))
+A5, B5 = 'P & Q & R & S & T', '~(P & Q & R & S & T)'; equiv(A5, B5, '32 rows that differ: the numbers and the verdicts are all there'); r = run([P(2)] + typed(A5) + typed(B5) + [S(2)] + END); q = [lap(visible(r.screens[i][1])) for i in pages(r)]; i = pages(r)[-2]
+C.ok('32 rows that differ: the list says how many more there are, and nothing stands on anything', not r.err and '14 and 18 more (see Facts)' in flat(r, i) and not any(q), q)
+arg(['P | Q | R | S | T'], 'P & Q & R & S & T', '30 counterexample rows'); r = run([P(3), P(1)] + typed('P | Q | R | S | T') + typed('P & Q & R & S & T') + [S(2), K(4), P(8)]); i = pages(r)[-2]; V = visible(r.screens[i][1])
+C.ok('30 counterexample rows: "Page 1 of 2" stands above the touch keys', not r.err and any(t[1] == 'Page 1 of 2' and t[3] + 10 <= 220 for t in V) and not lap(V), [t[1:4] for t in V if t[1].startswith('Page')])
+r = run([P(1)] + typed('P Q')[:-1] + [S(5), K(4)] + [K(4)] * 3 + END); s = [flat(r, i) for i in pages(r)]; C.ok('a refused line is still refused after Help and Back', sum('Piece 2 needs an operator before it' in x for x in s) >= 2 and not any('Complete.' in x and 'PQ' in x for x in s), (r.err, r.left, s[-4:]))
 layout(L); C.end()

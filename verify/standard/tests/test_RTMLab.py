@@ -1,7 +1,7 @@
 """test_RTMLab.py -- the four-point standard (verify/standard/README.md) for RTMLab. References: the counts, the picked places and every average made again from the levels and the luck; what help says of groups by a simulation written here (NumPy)."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/RTMLab_beta_ver03.txt', 'RTMLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/RTMLab_beta_ver04.txt', 'RTMLAB'); D = S; E_ = K(4); DR = {}
 for k in ('qkDraw', 'qkMake', 'qkNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -42,4 +42,6 @@ for ev, p in (([], 1), ([D(2)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens 
 r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('help: at the start; the variance; more than luck would explain', has(r, 'At the start the magenta dots are the 10 places', 'of the variance of the', 'worked only if its half came back more than luck would explain.'))
 C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap New ten times', 'not validated for forensic or legal use')); r = run([]); C.ok('the plot has its numbers', last(r).count('100') == 2)
 r = run([D(6), P(5)], end=()); C.ok('Quit gives the words of the end', r.ended and re.fullmatch(r'RTMLab: the 10 picked places went from \d+\.\d to \d+\.\d crimes; see RM_VALS', r.ret) is not None, r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+N0 = 'New places, without a seed.'; N1 = 'New places with the new seed.'; a, b = (run([D(6), P(3), F(s)]) for s in (0, 5)); C.ok('seed 0 and seed 5: the note says which', has(a, N0) and not has(a, N1) and has(b, N1) and not has(b, N0), (last(a)[-3:], last(b)[-3:]))
 layout(L); C.end()

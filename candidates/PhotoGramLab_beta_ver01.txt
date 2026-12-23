@@ -1,0 +1,2283 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// PHOTOGRAMLAB - beta ver01
+// How tall is the person in the photo?  A height worked out from
+//   one photo, a thing of known size in it, and perspective, with
+//   its margin of error and with what it cannot tell.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the description that the
+// program was built from was written with ChatGPT (OpenAI); the code,
+// drafting and source-checking were done with Claude Opus 5.6
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.  A height does not identify anyone.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  What has and
+//   has not been tested is in the change note,
+//   docs/changes/PhotoGramLab_beta_ver01_CHANGES.md; it has not run on
+//   a G1 or a G2 yet.
+//
+// Run PhotoGramLab() from the Program Catalog.  The list PG_VALS stays
+//   in Home when the program ends: {the height of the photo in sight in
+//   cm, its SD, the height by pixels alone, the photos checked, their
+//   average error, the SD of the errors}; a value that there is not yet
+//   is 0.
+//
+// THE PHOTO
+//   A made scene: a room with a floor of square tiles, 24 in (60.96 cm)
+//   a side, and a door 80 in (203.2 cm) high in the wall 600 cm from the
+//   camera.  A person of 150 to 200 cm stands on the floor.  The program
+//   works out where every point falls in a photo 200 pixels wide and 160
+//   high, as a camera without lens errors would, and draws it.  The
+//   student marks the head, the feet and the reference, and Check shows
+//   the true height.
+//
+// THE FORMULAS (rows count down from the top of the photo)
+//   b, t      the rows of a thing's foot and top
+//   h         the row of the horizon: where the floor's parallel lines
+//             meet.  Everything on the floor is crossed by the horizon at
+//             the camera's height.
+//   V         the row where the uprights meet when the camera is tilted
+//   A height as a proportion of the camera's height:
+//             (b - t)/(b - h) x (V - h)/(V - t), and (b - t)/(b - h) when
+//             the uprights are parallel in the photo.
+//   This is equation (2) of Criminisi, Reid and Zisserman (2000), 1 -
+//   d(x',c) d(x,v) / (d(x,c) d(x',v)), written with rows; rows are enough
+//   because this camera is not rolled to a side.
+//   The camera's height = the door's height / the door's proportion, or,
+//             from tiles W wide that show w pixels wide at the row y,
+//             W (y - h)/w x cos(tilt), cos(tilt) = ((V - 80)/(V - h))^0.5;
+//             80 is the middle row, so the photo must not be cropped.
+//   The person's height = the camera's height x the person's proportion.
+//   Margin of error: each input is moved by its SD, and the changes c1 to
+//             c7 of the height give the SD (c1^2 + ... + c7^2)^0.5 (first
+//             order, as in the paper's section 4); 95% margin = 1.96 SD.
+//   Class study: errors e = estimate - real height; bias = the average of
+//             e; 95% t-interval for the bias, average +/- t s/n^0.5; for
+//             one more person, estimate - bias +/- t s (1 + 1/n)^0.5.
+//
+// SOURCES (all read for this program, December 2026)
+//   Criminisi, A., Reid, I., and Zisserman, A. (2000).  Single view
+//     metrology.  International Journal of Computer Vision 40, 123-148
+//     (the authors' copy, whose pages are numbered 1 to 27: the geometry
+//     on pp. 2-5, the margin of error on pp. 11-17, a person of 190 cm
+//     measured as 190.4 +/- 3.94 cm, three SDs, in its Figure 16).
+//   SWGDE Best Practices for the Forensic Use of Photogrammetry, version
+//     1.2 (January 13, 2022): head to toe in view, and a body at least 25%
+//     of the image (p. 2, an example of what an examiner may ask); bias
+//     and imprecision both to be estimated, footwear, headwear, gait and
+//     the time of day, and no word of a suspect's height beforehand (p. 5).
+//   Alberink, I., Hoogeboom, B., and Bolck, A. (2009), AAFS abstract B23,
+//     and Alberink, I., Edelman, G., and Hoogeboom, B. (2008), AAFS
+//     abstract D85 (Netherlands Forensic Institute): people of known
+//     height photographed at the same spot by the same camera; a
+//     systematic part and a random part; Student's t because they are few.
+//   Fryar, C. D., Carroll, M. D., Gu, Q., Afful, J., and Ogden, C. L.
+//     (2021).  Anthropometric reference data for children and adults:
+//     United States, 2015-2018.  Vital and Health Statistics 3(46):
+//     women 20 and over, average 161.3 cm, 5th and 95th percentiles 149.8
+//     and 172.5 (Table 9); men 175.3, 162.8 and 187.4 (Table 11).  The SDs
+//     6.9 and 7.5 are worked out from those percentiles, (P95 - P5)/3.29.
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (TankLab).
+//
+// beta ver01 (23 Dec 2026): first version.  Roger, 23 Dec 2026: "yes,
+//   build it now, for Volume III".
+// ============================================================
+
+EXPORT PG_VALS;
+
+// ---- the camera: which one (1 to 3), its height, the cosine and the
+//      sine of its tilt, the exact rows of the horizon and of the place
+//      where the uprights meet (0 = they are parallel) ----
+LOCAL hjCam, hjHC, hjCs, hjSn, hjHzE, hjVuE;
+// ---- the same two rows to a tenth of a pixel, as the page shows and
+//      uses them; the last point that hjProj worked out ----
+LOCAL hjHz, hjVu, hjXo, hjYo;
+// ---- the door: rows of its foot and top, left and right columns at
+//      the foot and at the top ----
+LOCAL hjDB, hjDT, hjDLb, hjDLt, hjDRb, hjDRt;
+// ---- the run of four tiles: its row, left and right columns ----
+LOCAL hjTR, hjTL, hjTT;
+// ---- the person: height, place, rows and columns of feet and head ----
+LOCAL hjTrue, hjPX, hjPY, hjFdR, hjHdR, hjFdX;
+LOCAL hjHdX;
+// ---- the marks (head, feet, door foot, door top, tiles left, tiles
+//      right), whether each was placed, the active one (1 to 4), the
+//      reference (1 door, 2 tiles), the state (1 open, 2 checked) and
+//      the number of the photo ----
+LOCAL hjM, hjMv, hjAct, hjRef, hjSt, hjNo;
+// ---- the answer: 1 when there is one, the proportions of reference and
+//      person, the camera's height, the person's height, by pixels ----
+LOCAL hjOK, hjSr, hjSp, hjHcE, hjE, hjNv;
+// ---- SDs: of this program's photos {marks, horizon, meeting row,
+//      reference in cm} and of the student's own photo; the budget: seven
+//      changes, the SD, the cosine of the tilt, the sum of squares ----
+LOCAL hjSD, hjOS, hjC, hjSH, hjCo, hjVT;
+// ---- the checked photos: estimates and true heights; the seed ----
+LOCAL hjLE, hjLM, hjSeed, hjSdOK, hjNSd;
+// ---- the student's own photo {head, feet, reference foot, reference
+//      top, horizon, meeting row, reference height}; 1 = the example ----
+LOCAL hjOwn, hjOwX;
+// ---- many repeats; the sources of error: on or off, sizes, errors ----
+LOCAL hjSm, hjOn, hjAm, hjEr;
+// ---- the class study: estimates, real heights, name, a new estimate ----
+LOCAL hjKE, hjKM, hjKN, hjKW;
+// ---- how many people fit: estimate, margin, people; pixel heights on
+//      the page Near and far ----
+LOCAL hjFE, hjFM, hjFP, hjWkR, hjWkN;
+// ---- the house colours ----
+LOCAL hjBLUE, hjMAG, hjRED, hjGRN, hjORNG, hjGRAY;
+LOCAL hjFOOT, hjGRID, hjWHT, hjBLK, hjLBLU, hjLMAG;
+// ---- the minus sign that STRING writes, plus-minus and times ----
+LOCAL hjMn, hjPm, hjTi;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL hjTX, hjTY, hjNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- hjCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+hjCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+hjF(fmV, fmD)
+BEGIN
+  RETURN hjCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number with as many decimals as it has, up to 2 ("769", "96.2").
+hjFs(fsV)
+BEGIN
+  IF FP(ROUND(fsV, 2)) == 0 THEN RETURN hjF(fsV, 0); END;
+  IF FP(10 * ROUND(fsV, 2)) == 0 THEN RETURN hjF(fsV, 1); END;
+  RETURN hjF(fsV, 2);
+END;
+
+// An error with its sign: "+0.8", "-1.2" (with the true minus sign),
+// and "0.0" for none.
+hjSg(sgV)
+BEGIN
+  IF ROUND(sgV, 1) > 0 THEN RETURN "+" + hjF(sgV, 1); END;
+  RETURN hjF(sgV, 1);
+END;
+
+// A height in feet and inches: "5 ft 10.1 in".  The inches are rounded
+// before they are split, so 12.0 in never shows.
+hjFt(ftC)
+BEGIN
+  LOCAL ftI, ftF;
+  ftI := ROUND(ftC / 2.54, 1);
+  ftF := IP(ftI / 12);
+  RETURN hjF(ftF, 0) + " ft " + hjF(ftI - 12 * ftF, 1) + " in";
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+hjTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == hjMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 photo", "23 photos".
+hjPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN hjF(plN, 0) + " " + plW + "s";
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+hjDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+hjAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  hjDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in hjTX, hjTY).
+hjWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  hjDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  hjTX := -1; hjTY := -1;
+  IF SIZE(wm1) > 0 THEN hjTX := wm1(1); hjTY := wm1(2); wk := -1; END;
+  hjDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in hjTX, hjTY; the finger may still be
+// down, so that a page can follow a drag), or the code of a key.
+hjGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  hjTX := -1; hjTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    hjTX := geM1(1); hjTY := geM1(2);
+    IF hjTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      hjDrain();
+      RETURN 100 + MIN(6, IP(hjTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+hjMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  hjAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+hjBusy(buS)
+BEGIN
+  RECT_P(G0, 2, 96, 317, 140, hjORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, hjBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, right-aligned cells, the footer
+// ------------------------------------------------------------
+
+hjPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+hjLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+hjSay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+hjRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := hjTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+hjPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, hjFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN hjWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// A normal random number, average 0 and SD 1: the polar method of
+// Marsaglia and Bray, which needs no sine or cosine and so works the
+// same in degrees and in radians.
+hjNorm()
+BEGIN
+  LOCAL nmU, nmV, nmS;
+  REPEAT
+    nmU := 2 * RANDOM - 1;
+    nmV := 2 * RANDOM - 1;
+    nmS := nmU ^ 2 + nmV ^ 2;
+  UNTIL nmS < 1 AND nmS > 0;
+  RETURN nmU * (-2 * LN(nmS) / nmS) ^ 0.5;
+END;
+
+// The average of a list, and its SD from a second pass (n - 1 below
+// the line); the SD of fewer than two numbers is 0.
+hjAvg(avL)
+BEGIN
+  LOCAL avI, avS;
+  avS := 0;
+  FOR avI FROM 1 TO SIZE(avL) DO avS := avS + avL(avI); END;
+  RETURN avS / SIZE(avL);
+END;
+
+hjSdv(pdL)
+BEGIN
+  LOCAL pdI, pdS, pdA;
+  IF SIZE(pdL) < 2 THEN RETURN 0; END;
+  pdA := hjAvg(pdL);
+  pdS := 0;
+  FOR pdI FROM 1 TO SIZE(pdL) DO pdS := pdS + (pdL(pdI) - pdA) ^ 2; END;
+  RETURN (pdS / (SIZE(pdL) - 1)) ^ 0.5;
+END;
+
+// The errors: estimates minus real heights.
+hjDif(dfE, dfM)
+BEGIN
+  LOCAL dfI, dfL;
+  dfL := {};
+  FOR dfI FROM 1 TO SIZE(dfE) DO dfL := CONCAT(dfL, {dfE(dfI) - dfM(dfI)}); END;
+  RETURN dfL;
+END;
+
+// Where the point X cm to the right, Y cm away along the floor, and Z cm
+// up falls in the photo: column hjXo, row hjYo.  The camera is hjHC cm
+// up; 170 is its focal length in pixels, and (100, 80) the middle.
+hjProj(prX, prY, prZ)
+BEGIN
+  LOCAL prD;
+  prD := prY * hjCs + (hjHC - prZ) * hjSn;
+  hjXo := 100 + 170 * prX / prD;
+  hjYo := 80 + 170 * ((hjHC - prZ) * hjCs - prY * hjSn) / prD;
+END;
+
+// How far away along the floor the row yrR shows, in cm.
+hjYofR(yrR)
+BEGIN
+  LOCAL yrQ;
+  yrQ := (yrR - 80) / 170;
+  RETURN hjHC * (hjCs - yrQ * hjSn) / (hjSn + yrQ * hjCs);
+END;
+
+// A height as a proportion of the camera's height, from the rows of its
+// foot and top, the horizon and the meeting row (0 = parallel).
+hjShr(shB, shT, shH, shV)
+BEGIN
+  IF shV == 0 THEN RETURN (shB - shT) / (shB - shH); END;
+  RETURN (shB - shT) / (shB - shH) * (shV - shH) / (shV - shT);
+END;
+
+// The cosine of the camera's tilt, from the horizon and the meeting row.
+hjTilt(tiH, tiV)
+BEGIN
+  IF tiV == 0 THEN RETURN 1; END;
+  RETURN ((tiV - 80) / (tiV - tiH)) ^ 0.5;
+END;
+
+// The person's height from seven inputs {head, feet, reference foot or
+// left, reference top or right, horizon, meeting row, reference size};
+// htR is 1 for an upright reference and 2 for the run of tiles.
+hjHt(htL, htR)
+BEGIN
+  LOCAL htC;
+  IF htR == 1 THEN
+    htC := htL(7) / hjShr(htL(3), htL(4), htL(5), htL(6));
+  ELSE
+    htC := htL(7) * (hjTR - htL(5)) / (htL(4) - htL(3)) * hjTilt(htL(5), htL(6));
+  END;
+  RETURN htC * hjShr(htL(2), htL(1), htL(5), htL(6));
+END;
+
+// The same in steps, each rounded as the page Math shows it, so that the
+// student's own arithmetic with the numbers on the screen gives the
+// height on the screen.
+hjChain(chL, chR)
+BEGIN
+  hjSp := ROUND(hjShr(chL(2), chL(1), chL(5), chL(6)), 4);
+  IF chR == 1 THEN
+    hjSr := ROUND(hjShr(chL(3), chL(4), chL(5), chL(6)), 4);
+    hjHcE := ROUND(chL(7) / hjSr, 1);
+    hjNv := ROUND(chL(7) * (chL(2) - chL(1)) / (chL(3) - chL(4)), 1);
+  ELSE
+    hjCo := ROUND(hjTilt(chL(5), chL(6)), 4);
+    hjHcE := ROUND(chL(7) * (hjTR - chL(5)) / (chL(4) - chL(3)) * hjCo, 1);
+    hjNv := ROUND(chL(7) * (chL(2) - chL(1)) / (chL(4) - chL(3)), 1);
+  END;
+  hjE := ROUND(hjHcE * hjSp, 1);
+END;
+
+// The budget of the margin of error: how far the height moves when each
+// input moves by its SD (half of the way from one SD-tenth below to one
+// above, times 10), rounded to 0.01 cm, and the SD of them all.
+hjBud(bgL, bgR, bgS)
+BEGIN
+  LOCAL bgI, bgE, bgD, bgA, bgB, bgT;
+  hjC := {0, 0, 0, 0, 0, 0, 0};
+  bgT := 0;
+  FOR bgI FROM 1 TO 7 DO
+    bgD := bgS(1);
+    IF bgI > 4 THEN bgD := bgS(bgI - 3); END;
+    IF bgI == 6 AND bgL(6) == 0 THEN bgD := 0; END;
+    IF bgD > 0 THEN
+      bgE := bgD / 10;
+      bgA := bgL; bgA(bgI) := bgL(bgI) - bgE;
+      bgB := bgL; bgB(bgI) := bgL(bgI) + bgE;
+      hjC(bgI) := ROUND(5 * ABS(hjHt(bgB, bgR) - hjHt(bgA, bgR)), 2);
+    END;
+    bgT := bgT + hjC(bgI) ^ 2;
+  END;
+  hjVT := bgT;
+  hjSH := ROUND(bgT ^ 0.5, 2);
+END;
+
+// The 95% margin that belongs to the SD in hjSH.
+hjMg()
+BEGIN
+  RETURN ROUND(1.96 * hjSH, 1);
+END;
+
+
+// ------------------------------------------------------------
+// THE SCENE AND THE PHOTO (200 x 160 pixels)
+// ------------------------------------------------------------
+
+// The size of the reference in cm: a door of 80 in, or 4 tiles of 24 in.
+hjSize()
+BEGIN
+  IF hjRef == 1 THEN RETURN 203.2; END;
+  RETURN 243.84;
+END;
+
+// The place in hjM of the mark number miA: 1 head, 2 feet, then the two
+// marks of the reference in use.
+hjMi(miA)
+BEGIN
+  IF miA <= 2 THEN RETURN miA; END;
+  RETURN miA + 2 * (hjRef - 1);
+END;
+
+// The seven inputs of the photo in sight, as the student marked them.
+hjIn()
+BEGIN
+  RETURN {hjM(1), hjM(2), hjM(hjMi(3)), hjM(hjMi(4)), hjHz, hjVu, hjSize()};
+END;
+
+// How many of the four marks still wait for a place.
+hjLeft()
+BEGIN
+  LOCAL leI, leN;
+  leN := 0;
+  FOR leI FROM 1 TO 4 DO
+    IF hjMv(hjMi(leI)) == 0 THEN leN := leN + 1; END;
+  END;
+  RETURN leN;
+END;
+
+// The answer and its margin, once the four marks have a place.
+hjCalc()
+BEGIN
+  hjOK := 0;
+  IF hjLeft() == 0 THEN
+    hjChain(hjIn(), hjRef);
+    hjBud(hjIn(), hjRef, hjSD);
+    hjOK := 1;
+  END;
+END;
+
+// A four-sided patch in G2, of one colour: two triangles.
+hjQuad(qdL, qdC)
+BEGIN
+  TRIANGLE_P(G2, qdL(1), qdL(2), qdL(3), qdL(4), qdL(5), qdL(6), qdC);
+  TRIANGLE_P(G2, qdL(1), qdL(2), qdL(5), qdL(6), qdL(7), qdL(8), qdC);
+END;
+
+// The room without the person: wall, floor, tile lines, door, horizon.
+// Drawn in G2 and kept in G3.
+hjBack()
+BEGIN
+  LOCAL bkI, bkW, bkX, bkY, bkR, bkA;
+  DIMGROB_P(G2, 200, 160, #EEF0E8h);
+  hjProj(0, 600, 0);
+  bkW := ROUND(hjYo, 0);
+  RECT_P(G2, 0, bkW, 199, 159, #EADFC8h, #EADFC8h);
+  // ---- the run of four tiles, when it is the reference ----
+  IF hjRef == 2 THEN
+    hjProj(-121.92, 417.12, 0);
+    bkA := {ROUND(hjXo, 0), ROUND(hjYo, 0), 0, 0, 0, 0, 0, 0};
+    hjProj(121.92, 417.12, 0);
+    bkA(3) := ROUND(hjXo, 0); bkA(4) := ROUND(hjYo, 0);
+    bkA(5) := ROUND(hjTT, 0); bkA(6) := ROUND(hjTR, 0);
+    bkA(7) := ROUND(hjTL, 0); bkA(8) := ROUND(hjTR, 0);
+    hjQuad(bkA, #FFD9A0h);
+  END;
+  // ---- the lines across: a tile is 60.96 cm ----
+  bkI := 0; bkR := bkW;
+  WHILE bkR <= 159 AND bkI < 10 DO
+    LINE_P(G2, 0, bkR, 199, bkR, #B8AC90h);
+    bkI := bkI + 1;
+    IF bkI < 10 THEN
+      hjProj(0, 600 - 60.96 * bkI, 0);
+      bkR := ROUND(hjYo, 0);
+    END;
+  END;
+  // ---- the lines away from the camera, which meet at the horizon ----
+  FOR bkI FROM -6 TO 6 DO
+    hjProj(60.96 * bkI, 600, 0);
+    bkX := hjXo;
+    bkY := 159;
+    bkR := 100 + (bkX - 100) * (159 - hjHzE) / (hjYo - hjHzE);
+    IF bkR > 199 THEN bkY := hjHzE + 99 * (hjYo - hjHzE) / (bkX - 100); bkR := 199; END;
+    IF bkR < 0 THEN bkY := hjHzE + 100 * (hjYo - hjHzE) / (100 - bkX); bkR := 0; END;
+    LINE_P(G2, ROUND(bkX, 0), bkW, ROUND(bkR, 0), ROUND(bkY, 0), #B8AC90h);
+  END;
+  // ---- the door, its frame and its knob ----
+  hjQuad({ROUND(hjDLt, 0), ROUND(hjDT, 0), ROUND(hjDRt, 0), ROUND(hjDT, 0),
+    ROUND(hjDRb, 0), ROUND(hjDB, 0), ROUND(hjDLb, 0), ROUND(hjDB, 0)}, #A9784Ah);
+  LINE_P(G2, ROUND(hjDLt, 0), ROUND(hjDT, 0), ROUND(hjDRt, 0), ROUND(hjDT, 0), #5A3C1Eh);
+  LINE_P(G2, ROUND(hjDLb, 0), ROUND(hjDB, 0), ROUND(hjDRb, 0), ROUND(hjDB, 0), #5A3C1Eh);
+  LINE_P(G2, ROUND(hjDLt, 0), ROUND(hjDT, 0), ROUND(hjDLb, 0), ROUND(hjDB, 0), #5A3C1Eh);
+  LINE_P(G2, ROUND(hjDRt, 0), ROUND(hjDT, 0), ROUND(hjDRb, 0), ROUND(hjDB, 0), #5A3C1Eh);
+  bkX := ROUND(hjDRb, 0) - 5; bkY := ROUND(0.45 * hjDT + 0.55 * hjDB, 0);
+  RECT_P(G2, bkX, bkY, bkX + 1, bkY + 1, #F0D060h, #F0D060h);
+  // ---- the horizon, a dotted line with its name ----
+  bkY := ROUND(hjHzE, 0);
+  FOR bkI FROM 0 TO 24 DO
+    LINE_P(G2, 8 * bkI, bkY, 8 * bkI + 3, bkY, #5A7896h);
+  END;
+  TEXTOUT_P("horizon", G2, 2, bkY - 11, 1, #5A7896h, 50);
+  DIMGROB_P(G3, 200, 160, hjWHT);
+  BLIT_P(G3, 0, 0, G2);
+END;
+
+// One part of the person, from bdU to bdW of the way from the head's top
+// (0) to the soles (1); the four edges are proportions of the height to
+// the left (-) and right (+) of the middle line.
+hjBody(bdU, bdW, bdL, bdC)
+BEGIN
+  LOCAL bdS, bdA, bdB, bdY, bdZ;
+  bdS := hjFdR - hjHdR;
+  bdA := hjHdX + (hjFdX - hjHdX) * bdU;
+  bdB := hjHdX + (hjFdX - hjHdX) * bdW;
+  bdY := ROUND(hjHdR + bdS * bdU, 0);
+  bdZ := ROUND(hjHdR + bdS * bdW, 0);
+  hjQuad({ROUND(bdA + bdS * bdL(1), 0), bdY, ROUND(bdA + bdS * bdL(2), 0), bdY,
+    ROUND(bdB + bdS * bdL(4), 0), bdZ, ROUND(bdB + bdS * bdL(3), 0), bdZ}, bdC);
+END;
+
+// The person in the photo G2: a flat figure whose top row is the row of
+// the head and whose lowest row is the row of the feet.
+hjMan()
+BEGIN
+  LOCAL hmI, hmS, hmT, hmH, hmW, hmB;
+  hmS := hjFdR - hjHdR;
+  hjBody(0.12, 0.18, {-0.022, 0.022, -0.022, 0.022}, #D8A078h);
+  hjBody(0.5, 0.97, {-0.09, -0.004, -0.075, -0.015}, #3C3C46h);
+  hjBody(0.5, 0.97, {0.004, 0.09, 0.015, 0.075}, #3C3C46h);
+  hjBody(0.16, 0.52, {-0.115, 0.115, -0.092, 0.092}, #3C64A0h);
+  // ---- the shoes: the lowest row is the row of the feet ----
+  hmB := ROUND(hjFdR, 0);
+  hmH := MAX(1, IP(0.035 * hmS));
+  RECT_P(G2, ROUND(hjFdX - 0.1 * hmS, 0), hmB - hmH, ROUND(hjFdX - 0.012 * hmS, 0), hmB, hjBLK, hjBLK);
+  RECT_P(G2, ROUND(hjFdX + 0.012 * hmS, 0), hmB - hmH, ROUND(hjFdX + 0.1 * hmS, 0), hmB, hjBLK, hjBLK);
+  // ---- the head: the first row is the row of its top ----
+  hmT := ROUND(hjHdR, 0);
+  hmH := MAX(4, ROUND(0.135 * hmS, 0));
+  FOR hmI FROM 0 TO hmH DO
+    hmW := MAX(1, ROUND(0.055 * hmS * (1 - ((hmI - hmH / 2) / (hmH / 2 + 0.5)) ^ 2) ^ 0.5, 0));
+    IF 3 * hmI < hmH + 1 THEN
+      LINE_P(G2, ROUND(hjHdX, 0) - hmW, hmT + hmI, ROUND(hjHdX, 0) + hmW, hmT + hmI, #4B3220h);
+    ELSE
+      LINE_P(G2, ROUND(hjHdX, 0) - hmW, hmT + hmI, ROUND(hjHdX, 0) + hmW, hmT + hmI, #D8A078h);
+    END;
+  END;
+END;
+
+// The person spH cm tall at the place (spX, spY): rows and columns.
+hjSetP(spX, spY, spH)
+BEGIN
+  hjPX := spX; hjPY := spY; hjTrue := spH;
+  hjProj(spX, spY, 0); hjFdX := hjXo; hjFdR := hjYo;
+  hjProj(spX, spY, spH); hjHdX := hjXo; hjHdR := hjYo;
+END;
+
+// The whole photo: the room from G3 and the person.
+hjPhoto()
+BEGIN
+  BLIT_P(G2, 0, 0, G3);
+  hjMan();
+END;
+
+// The camera caI: 1 a security camera, 2 a higher one, 3 one at eye level
+// that is not tilted.  The cosines and sines of 18 and 22 degrees are
+// written out, so no angle unit matters.
+hjCamera(caI)
+BEGIN
+  hjCam := caI;
+  hjHC := 260; hjCs := 0.951056516295; hjSn := 0.309016994375;
+  IF caI == 2 THEN hjHC := 300; hjCs := 0.927183854567; hjSn := 0.374606593416; END;
+  IF caI == 3 THEN hjHC := 150; hjCs := 1; hjSn := 0; END;
+  hjHzE := 80 - 170 * hjSn / hjCs;
+  hjVuE := 0;
+  IF hjSn > 0 THEN hjVuE := 80 + 170 * hjCs / hjSn; END;
+  hjHz := ROUND(hjHzE, 1); hjVu := ROUND(hjVuE, 1);
+  hjProj(60, 600, 0); hjDLb := hjXo; hjDB := hjYo;
+  hjProj(150, 600, 0); hjDRb := hjXo;
+  hjProj(60, 600, 203.2); hjDLt := hjXo; hjDT := hjYo;
+  hjProj(150, 600, 203.2); hjDRt := hjXo;
+  // the front edge of the fourth row of tiles from the wall
+  hjProj(-121.92, 356.16, 0); hjTL := hjXo; hjTR := ROUND(hjYo, 1);
+  hjProj(121.92, 356.16, 0); hjTT := hjXo;
+END;
+
+// A new photo: a person of 150.0 to 200.0 cm at a new place.  The marks
+// of the reference stay, because the camera has not moved; the head and
+// the feet wait for their places.  In a set with a seed every photo
+// starts from a seed of its own, which the photo before it drew.
+hjNew()
+BEGIN
+  LOCAL nwR, nwX, nwH, nwB;
+  IF hjSeed > 0 THEN
+    IFERR RANDSEED(hjNSd); THEN hjSdOK := 0; END;
+  END;
+  nwB := ROUND(hjDB, 0) + 9;
+  nwR := RANDINT(nwB, 151) + RANDINT(0, 9) / 10;
+  nwX := RANDINT(-100, 10);
+  nwH := RANDINT(1500, 2000) / 10;
+  hjSetP(nwX, hjYofR(nwR), nwH);
+  IF hjSeed > 0 THEN hjNSd := RANDINT(1, 999999); END;
+  hjM(1) := 4; hjM(2) := 158;
+  hjMv(1) := 0; hjMv(2) := 0;
+  hjAct := 1; hjSt := 1; hjNo := hjNo + 1;
+  hjPhoto();
+  hjCalc();
+END;
+
+// A new set of photos: all marks unplaced, nothing checked.  RANDOM starts
+// at the same place on every calculator that is new or was reset, so without
+// a seed the clock is mixed in; a whole class would see the same people.
+hjSet0()
+BEGIN
+  IF hjSeed == 0 THEN
+    IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN hjNSd := 0; END;
+  END;
+  hjM := {4, 158, 156, 6, 3, 196};
+  hjMv := {0, 0, 0, 0, 0, 0};
+  hjLE := {}; hjLM := {};
+  hjNo := 0; hjSdOK := 1; hjNSd := hjSeed;
+  hjBack();
+  hjNew();
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the photo, the marks, the height
+// ------------------------------------------------------------
+
+// The name of the mark number naA.
+hjName(naA)
+BEGIN
+  IF naA == 1 THEN RETURN "Head"; END;
+  IF naA == 2 THEN RETURN "Feet"; END;
+  IF hjRef == 1 THEN
+    IF naA == 3 THEN RETURN "Door foot"; END;
+    RETURN "Door top";
+  END;
+  IF naA == 3 THEN RETURN "Tiles left"; END;
+  RETURN "Tiles right";
+END;
+
+// The spot in the photo that the mark mkA is about: {column, row}.
+hjSpot(mkA)
+BEGIN
+  IF mkA == 1 THEN RETURN {hjHdX, hjM(1)}; END;
+  IF mkA == 2 THEN RETURN {hjFdX, hjM(2)}; END;
+  IF hjRef == 1 THEN
+    IF mkA == 3 THEN RETURN {hjDLb, hjM(3)}; END;
+    RETURN {hjDLt, hjM(4)};
+  END;
+  RETURN {hjM(mkA + 2), hjTR};
+END;
+
+// The four marks on the photo: short lines left and right of the thing
+// (above and below it for the tiles), so that the thing stays in view.
+hjMarks()
+BEGIN
+  LOCAL mrI, mrP, mrX, mrY, mrG, mrC;
+  FOR mrI FROM 1 TO 4 DO
+    mrC := hjBLUE;
+    IF mrI == hjAct AND hjSt == 1 THEN mrC := hjMAG; END;
+    mrP := hjSpot(mrI);
+    mrX := 4 + ROUND(mrP(1), 0); mrY := 18 + ROUND(mrP(2), 0);
+    IF mrI > 2 AND hjRef == 2 THEN
+      LINE_P(G1, mrX, mrY - 14, mrX, mrY - 4, mrC);
+      LINE_P(G1, mrX, mrY + 4, mrX, MIN(177, mrY + 14), mrC);
+    ELSE
+      mrG := 11;
+      IF mrI > 2 THEN mrG := 2; END;
+      LINE_P(G1, MAX(4, mrX - mrG - 12), mrY, mrX - mrG, mrY, mrC);
+      IF mrI > 2 THEN mrX := 4 + ROUND(hjDRb, 0); END;
+      LINE_P(G1, mrX + mrG, mrY, MIN(203, mrX + mrG + 12), mrY, mrC);
+    END;
+  END;
+  // ---- after Check: the right rows of the person, in green ----
+  IF hjSt == 2 THEN
+    mrX := 4 + ROUND(hjHdX, 0); mrY := 18 + ROUND(hjHdR, 0);
+    LINE_P(G1, mrX + 26, mrY, mrX + 40, mrY, hjGRN);
+    mrX := 4 + ROUND(hjFdX, 0); mrY := 18 + ROUND(hjFdR, 0);
+    LINE_P(G1, mrX + 26, mrY, mrX + 40, mrY, hjGRN);
+  END;
+END;
+
+// The magnifier: 25 x 15 pixels of the photo around the active mark, four
+// times as large, with a block at each side on the mark's own pixels.
+hjLoupe()
+BEGIN
+  LOCAL loP, loX, loY, loM;
+  loP := hjSpot(hjAct);
+  loX := MIN(175, MAX(0, ROUND(loP(1), 0) - 12));
+  loY := MIN(145, MAX(0, ROUND(loP(2), 0) - 7));
+  BLIT_P(G1, 212, 18, 312, 78, G2, loX, loY, loX + 25, loY + 15);
+  IF hjAct > 2 AND hjRef == 2 THEN
+    loM := 212 + 4 * (ROUND(loP(1), 0) - loX);
+    RECT_P(G1, loM, 18, loM + 3, 27, hjMAG, hjMAG);
+    RECT_P(G1, loM, 68, loM + 3, 77, hjMAG, hjMAG);
+  ELSE
+    loM := 18 + 4 * (ROUND(loP(2), 0) - loY);
+    RECT_P(G1, 212, loM, 223, loM + 3, hjMAG, hjMAG);
+    RECT_P(G1, 300, loM, 311, loM + 3, hjMAG, hjMAG);
+  END;
+  LINE_P(G1, 211, 17, 312, 17, hjGRAY); LINE_P(G1, 211, 78, 312, 78, hjGRAY);
+  LINE_P(G1, 211, 17, 211, 78, hjGRAY); LINE_P(G1, 312, 17, 312, 78, hjGRAY);
+END;
+
+// One line of the panel at the right: a mark and its row or column.
+hjCell(ceA, ceY)
+BEGIN
+  LOCAL ceS, ceC, ceI;
+  ceI := hjMi(ceA);
+  ceC := hjBLUE;
+  IF ceA == hjAct AND hjSt == 1 THEN
+    ceC := hjMAG;
+    RECT_P(G1, 208, ceY - 1, 317, ceY + 11, hjLMAG, hjLMAG);
+  END;
+  ceS := hjName(ceA) + ": row " + hjF(hjM(ceI), 0);
+  IF ceI > 4 THEN ceS := hjName(ceA) + ": " + hjF(hjM(ceI), 0); END;
+  IF hjMv(ceI) == 0 THEN ceS := hjName(ceA) + ": place it"; END;
+  TEXTOUT_P(ceS, G1, 212, ceY, 1, ceC, 106);
+END;
+
+// The main page.
+hjDraw()
+BEGIN
+  LOCAL dwI, dwS, dwN;
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("PhotoGramLab", G1, 6, 1, 2, hjBLUE, 140);
+  dwS := "Photo " + hjF(hjNo, 0) + "; checked " + hjF(SIZE(hjLE), 0);
+  hjRt(dwS, 314, 3, hjGRAY);
+  BLIT_P(G1, 4, 18, G2);
+  hjMarks();
+  hjLoupe();
+  FOR dwI FROM 1 TO 4 DO hjCell(dwI, 71 + 13 * dwI); END;
+  TEXTOUT_P("Horizon: row " + hjF(hjHz, 1), G1, 212, 138, 1, hjGRAY, 106);
+  IF hjVu == 0 THEN
+    TEXTOUT_P("Uprights: parallel", G1, 212, 151, 1, hjGRAY, 106);
+  ELSE
+    TEXTOUT_P("Uprights: " + hjF(hjVu, 1), G1, 212, 151, 1, hjGRAY, 106);
+  END;
+  TEXTOUT_P("Arrows: 1 pixel", G1, 212, 165, 1, hjGRAY, 106);
+  // ---- the answer, or what to do next ----
+  IF hjOK == 0 THEN
+    dwN := hjLeft();
+    TEXTOUT_P("How tall is this person?", G1, 6, 180, 2, hjBLUE, 310);
+    dwS := "Drag the magenta mark onto the photo; Mark goes to the next one.";
+    hjSay(dwS, 195, hjBLK);
+    dwS := hjPl(dwN, "mark") + " to place.  Then the height is worked out.";
+  ELSE
+    IF hjSt == 1 THEN
+      TEXTOUT_P("Height: " + hjF(hjE, 1) + " cm (" + hjFt(hjE) + ")", G1, 6, 180, 2, hjBLUE, 310);
+      hjSay(hjPm + " " + hjF(hjMg(), 1) + " cm, the 95% margin of the measuring alone", 195, hjBLK);
+      dwS := "By pixels alone, without perspective: " + hjF(hjNv, 1) + " cm";
+    ELSE
+      dwS := "Yours " + hjF(hjE, 1) + ", real height " + hjF(hjTrue, 1) + " cm: error " + hjSg(hjE - hjTrue) + " cm";
+      TEXTOUT_P(dwS, G1, 6, 181, 1, hjBLUE, 310);
+      hjSay("The green lines are at the right rows.  New: the next photo.", 194, hjGRN);
+      dwS := hjPl(SIZE(hjLE), "photo") + " checked; average error " + hjSg(hjAvg(hjDif(hjLE, hjLM))) + " cm";
+    END;
+  END;
+  IF DIM(hjNote) > 0 THEN
+    hjSay(hjNote, 207, hjORNG);
+  ELSE
+    hjSay(dwS, 207, hjGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Mark", "Check", "Math", "Help", "Menu"});
+END;
+
+// Puts the active mark at the row or column plV.  A top stays 5 rows or
+// more above its foot, a foot 5 rows or more below the horizon, and the
+// left mark of the tiles 10 columns or more from the right one; a note
+// says so when a mark stops there or at the photo's edge.
+hjPut(puV)
+BEGIN
+  LOCAL puI, puA, puB;
+  IF hjSt == 2 THEN
+    hjNote := "This photo is checked: tap New for the next one.";
+    RETURN 0;
+  END;
+  puI := hjMi(hjAct);
+  puA := 0; puB := 159;
+  IF puI == 1 THEN puB := hjM(2) - 5; END;
+  IF puI == 2 THEN puA := MAX(hjM(1) + 5, CEILING(hjHz) + 5); END;
+  IF puI == 3 THEN puA := MAX(hjM(4) + 5, CEILING(hjHz) + 5); END;
+  IF puI == 4 THEN puB := hjM(3) - 5; END;
+  IF puI == 5 THEN puB := hjM(6) - 10; END;
+  IF puI == 6 THEN puA := hjM(5) + 10; puB := 199; END;
+  IF puV < puA OR puV > puB THEN
+    hjNote := "No farther: tops stay above feet, feet below the horizon.";
+    IF puI > 4 THEN hjNote := "No farther: the left mark stays left of the right one."; END;
+  END;
+  hjM(puI) := MIN(puB, MAX(puA, ROUND(puV, 0)));
+  hjMv(puI) := 1;
+  hjCalc();
+  RETURN 1;
+END;
+
+// A finger in the photo: the active mark goes to its row (its column for
+// the tiles) and follows it until it lifts, or for 20 seconds at most,
+// because a MOUSE reading can stay "down" on some hardware.
+hjDrag()
+BEGIN
+  LOCAL dgM, dgM1, dgT, dgV, dgO;
+  dgT := TICKS; dgO := -1;
+  dgM1 := {hjTX, hjTY};
+  REPEAT
+    IF SIZE(dgM1) > 0 THEN
+      dgV := ROUND(dgM1(2) - 18, 0);
+      IF hjMi(hjAct) > 4 THEN dgV := ROUND(dgM1(1) - 4, 0); END;
+      IF dgV <> dgO THEN
+        dgO := dgV;
+        hjNote := "";
+        hjPut(dgV);
+        hjDraw();
+      END;
+    END;
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// An arrow key: up and down move a mark on a row by 1 pixel, left and
+// right a mark on a column; the other two arrows go to another mark.
+hjArrow(arK)
+BEGIN
+  LOCAL arI;
+  arI := hjMi(hjAct);
+  IF arI <= 4 THEN
+    IF arK == 2 THEN hjPut(hjM(arI) - 1); END;
+    IF arK == 12 THEN hjPut(hjM(arI) + 1); END;
+    IF arK == 7 THEN hjAct := (hjAct + 2) MOD 4 + 1; END;
+    IF arK == 8 THEN hjAct := hjAct MOD 4 + 1; END;
+  ELSE
+    IF arK == 7 THEN hjPut(hjM(arI) - 1); END;
+    IF arK == 8 THEN hjPut(hjM(arI) + 1); END;
+    IF arK == 2 THEN hjAct := (hjAct + 2) MOD 4 + 1; END;
+    IF arK == 12 THEN hjAct := hjAct MOD 4 + 1; END;
+  END;
+END;
+
+// Check: the real height, and the estimate joins the checked photos (the
+// first 100, which is as many as the class page takes).
+hjCheck()
+BEGIN
+  IF hjOK == 0 THEN
+    hjNote := "Place the marks first: " + hjF(hjLeft(), 0) + " still to place.";
+    RETURN 0;
+  END;
+  IF hjSt == 2 THEN
+    hjNote := "This photo is checked: tap New for the next one.";
+    RETURN 0;
+  END;
+  hjSt := 2;
+  IF SIZE(hjLE) < 100 THEN
+    hjLE := CONCAT(hjLE, {hjE}); hjLM := CONCAT(hjLM, {hjTrue});
+  ELSE
+    hjNote := "The list of checked photos is full: it keeps the first 100.";
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+hjHlpPg(hgI)
+BEGIN
+  LOCAL hgT;
+  hgT := "PhotoGramLab help " + hjF(hgI, 0) + "/10: ";
+  IF hgI == 1 THEN
+    hjPage(hgT + "Measuring", hjBLUE, hjLBLU);
+    hjLn("The photo is made up: a room, a door, a floor of tiles, and", 30, hjBLK);
+    hjLn("a person whose height only the program knows.  Place four", 43, hjBLK);
+    hjLn("marks, and it works out the height.", 56, hjBLK);
+    hjLn("Drag in the photo to bring the magenta mark close; then use", 74, hjGRN);
+    hjLn("the arrow keys, 1 pixel at a time, and watch the magnifier.", 87, hjGRN);
+    hjLn("The blocks at its sides must be level with the top row of", 100, hjGRN);
+    hjLn("the hair, or with the lowest row of the shoes.", 113, hjGRN);
+    hjLn("Mark goes to the next mark; so does a tap on its line.", 126, hjGRN);
+    hjLn("Check shows the real height, after your estimate and not", 144, hjBLUE);
+    hjLn("before it.  New brings the next person.  The camera does not", 157, hjBLUE);
+    hjLn("move, so the marks of the door stay, and an error in them", 170, hjBLUE);
+    hjLn("goes into every height in the same direction: a bias.", 183, hjBLUE);
+  END;
+  IF hgI == 2 THEN
+    hjPage(hgT + "Perspective", hjBLUE, hjWHT);
+    hjLn("A person near the camera looks taller than one far away, so", 30, hjBLK);
+    hjLn("pixels alone do not give a height.  The page Near and far", 43, hjBLK);
+    hjLn("shows how wrong they are.", 56, hjBLK);
+    hjLn("The lines of the floor that run away from you meet on the", 74, hjBLUE);
+    hjLn("horizon.  The horizon crosses everything that stands on the", 87, hjBLUE);
+    hjLn("floor at the height of the camera, near or far.  So it is a", 100, hjBLUE);
+    hjLn("measure that works at every distance.", 113, hjBLUE);
+    hjLn("A camera that looks down makes the uprights lean toward", 131, hjMAG);
+    hjLn("each other: they would meet at a row V far below the photo.", 144, hjMAG);
+    hjLn("The math needs V too.  The page Math has every step.", 157, hjMAG);
+    hjLn("This is the method of Criminisi, Reid, and Zisserman (2000).", 175, hjGRAY);
+  END;
+  IF hgI == 3 THEN
+    hjPage(hgT + "The reference", hjBLUE, hjWHT);
+    hjLn("Something of known size must be in the photo.  Here it is a", 30, hjBLK);
+    hjLn("door, 80 in (203.2 cm) high, or, from Settings, four floor", 43, hjBLK);
+    hjLn("tiles in a row, 24 in (60.96 cm) each.", 56, hjBLK);
+    hjLn("An upright reference must stand on the same floor as the", 74, hjBLUE);
+    hjLn("person, with its foot in view.", 87, hjBLUE);
+    hjLn("Tiles need one thing more: the tilt of the camera, which", 105, hjMAG);
+    hjLn("comes from the middle row of the photo, row 80 here.  In a", 118, hjMAG);
+    hjLn("cropped photo the middle is not known, so tiles then fail.", 131, hjMAG);
+    hjLn("Four tiles and not one: an error of 1 pixel is a quarter as", 149, hjGRN);
+    hjLn("large a part of four tiles as it is of one.", 162, hjGRN);
+    hjLn("SWGDE's example of a rule for a photo (2022, p. 2): head to", 180, hjGRAY);
+    hjLn("toe in view, and a body at least 25% of the image.", 193, hjGRAY);
+  END;
+  IF hgI == 4 THEN
+    hjPage(hgT + "The margin of error", hjBLUE, hjWHT);
+    hjLn("No mark is exact.  Each input gets an SD, how far it usually", 30, hjBLK);
+    hjLn("is off, and the page shows how far that moves the height.", 43, hjBLK);
+    hjLn("The squares of those moves add up to the variance, and", 56, hjBLK);
+    hjLn("1.96 SDs each way hold about 95%.", 69, hjBLK);
+    hjLn("At the start: 0.5 pixel for a mark, because marks go on whole", 87, hjBLUE);
+    hjLn("pixels; 0.5 for the horizon; 30 for the row V, which is far", 100, hjBLUE);
+    hjLn("off and hard to place; 0.5 cm for the door.  These are", 113, hjBLUE);
+    hjLn("choices, not measurements; SDs changes them.", 126, hjBLUE);
+    hjLn("Many measures the photo 500 times with random errors, to", 144, hjMAG);
+    hjLn("test the formula.  The program knows this room's horizon, so", 157, hjMAG);
+    hjLn("your own errors here will usually be inside the margin.", 170, hjMAG);
+    hjLn("Large SDs break the formula, so each one is limited to a", 188, hjGRAY);
+    hjLn("tenth of the length that it blurs.", 201, hjGRAY);
+  END;
+  IF hgI == 5 THEN
+    hjPage(hgT + "Sources of error", hjBLUE, hjWHT);
+    hjLn("Precision is how close together repeated estimates are.", 30, hjORNG);
+    hjLn("Bias is how far their average is from the real height.", 43, hjMAG);
+    hjLn("More photos make the average steadier.  They do not take", 61, hjBLK);
+    hjLn("a bias away.", 74, hjBLK);
+    hjLn("Shoes and a hat add height.  A bent knee, a step taken, or a", 92, hjBLUE);
+    hjLn("lowered head hides some.  A person on a platform is not on", 105, hjBLUE);
+    hjLn("the floor that the math uses.  A wrong size for the door", 118, hjBLUE);
+    hjLn("makes every height wrong by the same percent.  A wide lens", 131, hjBLUE);
+    hjLn("bends straight lines; here only the marks bend, and the", 144, hjBLUE);
+    hjLn("horizon is taken to be right.", 157, hjBLUE);
+    hjLn("The sizes are examples.  In casework such errors are several", 175, hjGRAY);
+    hjLn("cm and differ from case to case (Alberink and others, 2009).", 188, hjGRAY);
+  END;
+  IF hgI == 6 THEN
+    hjPage(hgT + "A class study", hjBLUE, hjWHT);
+    hjLn("For a crime scene class: photograph volunteers in one place", 30, hjBLK);
+    hjLn("with a camera that does not move, with a door or a pole of", 43, hjBLK);
+    hjLn("known height in view.  Measure each volunteer with a wall", 56, hjBLK);
+    hjLn("scale.  Others estimate from the photos, without knowing", 69, hjBLK);
+    hjLn("the real heights.", 82, hjBLK);
+    hjLn("Put the estimates in D1 and the real heights in D2, in cm, in", 100, hjGRN);
+    hjLn("the same order (or C1 and C2).", 113, hjGRN);
+    hjLn("The page gives the bias with its 95% t-interval, and the", 131, hjBLUE);
+    hjLn("range for one more person, which is wider: it holds one", 144, hjBLUE);
+    hjLn("person's error and the doubt about the average.  Both take", 157, hjBLUE);
+    hjLn("the errors to be roughly normal, and the new photo to be", 170, hjBLUE);
+    hjLn("like the class's: same camera, place, and pose.", 183, hjBLUE);
+    hjLn("Get your school's permission before you photograph people.", 201, hjGRAY);
+  END;
+  IF hgI == 7 THEN
+    hjPage(hgT + "What a height cannot say", hjBLUE, hjWHT);
+    hjLn("A height does not say who a person is.  Many people share", 30, hjRED);
+    hjLn("it.  The page How many people fit counts them.", 43, hjRED);
+    hjLn("It can help to rule a person out, but only when the margin", 61, hjBLK);
+    hjLn("counts every source of error, and not just the marks.", 74, hjBLK);
+    hjLn("The curves are normal curves with the averages of US men,", 92, hjBLUE);
+    hjLn("175.3 cm, and women, 161.3 cm, aged 20 and over (CDC,", 105, hjBLUE);
+    hjLn("2015" + hjMn + "2018).  Their SDs, 7.5 and 6.9, are worked out from the", 118, hjBLUE);
+    hjLn("5th and 95th percentiles.  Other countries and ages differ.", 131, hjBLUE);
+    hjLn("An examiner should not know a suspect's height before the", 149, hjGRN);
+    hjLn("estimate is reported, because knowing it can pull the marks", 162, hjGRN);
+    hjLn("toward it (SWGDE, 2022, p. 5).", 175, hjGRN);
+  END;
+  IF hgI == 8 THEN
+    hjPage(hgT + "Your own photo", hjBLUE, hjWHT);
+    hjLn("Open the photo on a computer, in a program that shows the", 30, hjBLK);
+    hjLn("column and row under the pointer.  Rows count down from", 43, hjBLK);
+    hjLn("the top.  Write down the four marks.", 56, hjBLK);
+    hjLn("Horizon: take two lines that are parallel on the floor and", 74, hjBLUE);
+    hjLn("run away from the camera, two points on each, and let Meet", 87, hjBLUE);
+    hjLn("find where they cross.  Uprights: the same with two door", 100, hjBLUE);
+    hjLn("or wall edges; type 0 if they are parallel.", 113, hjBLUE);
+    hjLn("It holds only if the camera was not rolled to a side, the", 131, hjMAG);
+    hjLn("lens keeps straight lines straight, and the person and the", 144, hjMAG);
+    hjLn("reference stand upright on the same level floor.", 157, hjMAG);
+    hjLn("SDs at the start: 3 rows for a mark, 5 for the horizon, 300", 175, hjGRAY);
+    hjLn("for the uprights, 0.5 cm for the reference: choices again,", 188, hjGRAY);
+    hjLn("for a photo of about 1,600 by 1,280 pixels.", 201, hjGRAY);
+  END;
+  IF hgI == 9 THEN
+    hjPage(hgT + "Settings and Home", hjBLUE, hjWHT);
+    hjLn("Settings has three cameras: 260 cm up and tilted 18 degrees;", 30, hjBLK);
+    hjLn("300 cm and 22 degrees; and 150 cm, level.  It also has the two", 43, hjBLK);
+    hjLn("references and the seed.  Each change starts a new set of", 56, hjBLK);
+    hjLn("photos with nothing checked.", 69, hjBLK);
+    hjLn("A seed from 1 to 9,999 gives the same people in the same", 87, hjBLUE);
+    hjLn("order every time, so that a class can measure the same", 100, hjBLUE);
+    hjLn("photos.  A seed of 0 gives new people.", 113, hjBLUE);
+    hjLn("On the main page, Esc quits and Enter opens Menu.  On the", 131, hjGRAY);
+    hjLn("page Sources of error, the keys 1 to 5 switch the sources.", 144, hjGRAY);
+    hjLn("PG_VALS in Home holds the height in cm, its SD, the height by", 162, hjGRN);
+    hjLn("pixels alone, the photos checked, their average error, and", 175, hjGRN);
+    hjLn("the SD of the errors.  0 means that there is none yet.", 188, hjGRN);
+  END;
+  IF hgI == 10 THEN
+    hjPage(hgT + "Sources", hjBLUE, hjWHT);
+    hjLn("Criminisi, A., Reid, I., and Zisserman, A. (2000).  Single view", 30, hjBLUE);
+    hjLn("metrology.  Int. J. of Computer Vision 40, 123" + hjMn + "148.", 43, hjBLUE);
+    hjLn("SWGDE Best Practices for the Forensic Use of", 59, hjBLK);
+    hjLn("Photogrammetry, version 1.2 (January 13, 2022).", 72, hjBLK);
+    hjLn("Alberink, I., Hoogeboom, B., and Bolck, A. (2009), abstract", 88, hjBLUE);
+    hjLn("B23, and Alberink, I., Edelman, G., and Hoogeboom, B. (2008),", 101, hjBLUE);
+    hjLn("abstract D85, American Academy of Forensic Sciences.", 114, hjBLUE);
+    hjLn("Fryar, C. D., and others (2021).  Anthropometric reference", 130, hjBLK);
+    hjLn("data, United States, 2015" + hjMn + "2018.  Vital and Health", 143, hjBLK);
+    hjLn("Statistics 3(46), Tables 9 and 11.", 156, hjBLK);
+    hjLn("Written for the HP Prime by Roger D. Metcalf, 2026, with", 174, hjGRAY);
+    hjLn("ChatGPT (OpenAI) and Claude (Anthropic).  A teaching aid: not", 187, hjGRAY);
+    hjLn("for casework.", 200, hjGRAY);
+  END;
+  IF hgI == 10 THEN RETURN hjPgEnd("10/10, tap or key = back"); END;
+  RETURN hjPgEnd(hjF(hgI, 0) + "/10, tap or key = next page, Esc = back");
+END;
+
+// The help from page hpS on; Esc goes back from any page.
+hjHelp(hpS)
+BEGIN
+  LOCAL hpI, hpK;
+  hjAfter();
+  FOR hpI FROM hpS TO 10 DO
+    hpK := hjHlpPg(hpI);
+    IF hpK == 4 THEN BREAK; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// MATH: the steps with this photo's numbers
+// ------------------------------------------------------------
+
+// One proportion with its numbers: "(146 - 69)/(146 - 24.8)", and with
+// tilted uprights " x (603.2 - 24.8)/(603.2 - 69)" after it.
+hjFrac(frB, frT)
+BEGIN
+  LOCAL frS;
+  frS := "(" + hjF(frB, 0) + " " + hjMn + " " + hjF(frT, 0) + ")/(" + hjF(frB, 0) + " " + hjMn + " " + hjF(hjHz, 1) + ")";
+  IF hjVu > 0 THEN
+    frS := frS + " " + hjTi + " (" + hjF(hjVu, 1) + " " + hjMn + " " + hjF(hjHz, 1) + ")/(" + hjF(hjVu, 1) + " " + hjMn + " " + hjF(frT, 0) + ")";
+  END;
+  RETURN frS;
+END;
+
+hjMath()
+BEGIN
+  LOCAL maL, maS;
+  IF hjOK == 0 THEN
+    hjNote := "Place the marks first: " + hjF(hjLeft(), 0) + " still to place.";
+    RETURN 0;
+  END;
+  maL := hjIn();
+  hjPage("The math of this photo", hjBLUE, hjWHT);
+  hjLn("The horizon crosses everything on the floor at the camera's", 28, hjBLK);
+  hjLn("height.  So the rows give a height as a proportion of it:", 41, hjBLK);
+  IF hjVu > 0 THEN
+    hjLn("(foot " + hjMn + " top)/(foot " + hjMn + " horizon) " + hjTi + " (V " + hjMn + " horizon)/(V " + hjMn + " top)", 56, hjBLUE);
+    hjLn("V = " + hjF(hjVu, 1) + " is the row where the uprights would meet.", 69, hjGRAY);
+  ELSE
+    hjLn("(foot " + hjMn + " top)/(foot " + hjMn + " horizon)", 56, hjBLUE);
+    hjLn("The camera is level, so the uprights are parallel.", 69, hjGRAY);
+  END;
+  hjLn("Person: " + hjFrac(maL(2), maL(1)), 86, hjBLK);
+  hjLn("= " + hjF(hjSp, 4), 99, hjBLK);
+  IF hjRef == 1 THEN
+    hjLn("Door: " + hjFrac(maL(3), maL(4)), 114, hjBLK);
+    hjLn("= " + hjF(hjSr, 4), 127, hjBLK);
+    hjLn("Camera's height = 203.2/" + hjF(hjSr, 4) + " = " + hjF(hjHcE, 1) + " cm", 144, hjGRN);
+  ELSE
+    hjLn("4 tiles of 60.96 cm are 243.84 cm: " + hjF(maL(4) - maL(3), 0) + " columns on row " + hjF(hjTR, 1), 114, hjBLK);
+    hjLn("Tilt: ((V " + hjMn + " 80)/(V " + hjMn + " horizon))^0.5 = " + hjF(hjCo, 4) + "; 80: middle row", 127, hjBLK);
+    hjLn("Camera: 243.84 " + hjTi + " (" + hjF(hjTR, 1) + " " + hjMn + " " + hjF(hjHz, 1) + ")/" + hjF(maL(4) - maL(3), 0) + " " + hjTi + " " + hjF(hjCo, 4) + " = " + hjF(hjHcE, 1) + " cm", 144, hjGRN);
+  END;
+  hjLn("Person's height = " + hjF(hjHcE, 1) + " " + hjTi + " " + hjF(hjSp, 4) + " = " + hjF(hjE, 1) + " cm", 157, hjGRN);
+  IF hjRef == 1 THEN
+    maS := "203.2 " + hjTi + " " + hjF(maL(2) - maL(1), 0) + "/" + hjF(maL(3) - maL(4), 0);
+  ELSE
+    maS := "243.84 " + hjTi + " " + hjF(maL(2) - maL(1), 0) + "/" + hjF(maL(4) - maL(3), 0);
+  END;
+  hjLn("By pixels alone: " + maS + " = " + hjF(hjNv, 1) + " cm", 174, hjORNG);
+  IF hjVu > 0 THEN
+    hjLn("That leaves out how far from the camera each one is and how", 187, hjORNG);
+    hjLn("much the camera is tilted.", 200, hjORNG);
+  ELSE
+    hjLn("That leaves out how far from the camera each one is.", 187, hjORNG);
+  END;
+  hjPgEnd("Tap or key = back");
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE MARGIN OF ERROR
+// ------------------------------------------------------------
+
+// The table of the seven inputs from row tbY down: value, SD, how far
+// the height moves when the input moves by its SD, and the percent of
+// the variance.  Uses hjC and hjSH, which hjBud has just worked out.
+hjTable(tbL, tbR, tbS, tbY)
+BEGIN
+  LOCAL tbN, tbI, tbQ, tbD, tbV, tbC;
+  tbN := {"Head, row", "Feet, row", "Door foot, row", "Door top, row", "Horizon, row", "Uprights meet, row", "Door height, cm"};
+  IF tbR == 2 THEN
+    tbN(3) := "Tiles left, column"; tbN(4) := "Tiles right, column"; tbN(7) := "4 tiles, cm";
+  END;
+  IF tbR == 3 THEN
+    tbN(3) := "Ref. foot, row"; tbN(4) := "Ref. top, row"; tbN(7) := "Reference, cm";
+  END;
+  hjSay("Input", tbY, hjGRAY);
+  hjRt("Value", 160, tbY, hjGRAY); hjRt("SD", 212, tbY, hjGRAY);
+  hjRt("Moves height", 284, tbY, hjGRAY); hjRt("%", 314, tbY, hjGRAY);
+  LINE_P(G1, 6, tbY + 12, 314, tbY + 12, hjGRID);
+  FOR tbI FROM 1 TO 7 DO
+    tbQ := tbY + 1 + 13 * tbI;
+    tbD := tbS(1);
+    IF tbI > 4 THEN tbD := tbS(tbI - 3); END;
+    tbC := hjBLK;
+    IF hjC(tbI) == MAX(hjC) AND hjSH > 0 THEN tbC := hjMAG; END;
+    hjSay(tbN(tbI), tbQ, tbC);
+    IF tbI == 6 AND tbL(6) == 0 THEN
+      hjRt("parallel", 160, tbQ, tbC);
+    ELSE
+      hjRt(hjFs(tbL(tbI)), 160, tbQ, tbC);
+      hjRt(hjFs(tbD), 212, tbQ, tbC);
+    END;
+    hjRt(hjF(hjC(tbI), 2) + " cm", 284, tbQ, tbC);
+    tbV := 0;
+    IF hjVT > 0 THEN tbV := 100 * hjC(tbI) ^ 2 / hjVT; END;
+    hjRt(hjF(tbV, 0), 314, tbQ, tbC);
+  END;
+END;
+
+// The largest SDs that suit the inputs slL: a tenth of the length that
+// each one blurs, rounded down to 0.1, because the budget takes the
+// height to change in a straight line over a few SDs, and that fails for
+// large SDs (Criminisi and others, 2000, section 4.5).  For parallel
+// uprights the third is not used, and 1,000 stands for no limit.
+hjSdMax(slL, slR)
+BEGIN
+  LOCAL slM, slI, slF;
+  slF := slL(3);
+  IF slR == 2 THEN slF := hjTR; END;
+  slM := {MIN(slL(2) - slL(1), ABS(slL(3) - slL(4))) / 10, (MIN(slL(2), slF) - slL(5)) / 10, 1000, slL(7) / 10};
+  IF slL(6) <> 0 THEN slM(3) := MIN(ABS(slL(6) - MAX(slL(2), slF)), ABS(slL(6) - slL(1))) / 10; END;
+  FOR slI FROM 1 TO 4 DO slM(slI) := FLOOR(10 * slM(slI)) / 10; END;
+  RETURN slM;
+END;
+
+// 1 when no SD in stS is larger than that.
+hjSdFit(stL, stR, stS)
+BEGIN
+  LOCAL stI, stM, stK;
+  stM := hjSdMax(stL, stR);
+  stK := 1;
+  FOR stI FROM 1 TO 4 DO
+    IF stS(stI) > stM(stI) THEN stK := 0; END;
+  END;
+  RETURN stK;
+END;
+
+// The form for the four SDs of the inputs sfL; returns the new list, or
+// the old one when nothing was changed.
+hjSDs(sfL, sfR, sfS)
+BEGIN
+  LOCAL sfA, sfB, sfC, sfD, sfO, sfM;
+  LOCAL sfI, sfV, sfN;
+  sfA := sfS(1); sfB := sfS(2); sfC := sfS(3); sfD := sfS(4);
+  sfM := hjSdMax(sfL, sfR);
+  sfO := INPUT({{sfA,[0]},{sfB,[0]},{sfC,[0]},{sfD,[0]}}, "SD of each input",
+    {"A mark, px:", "Horizon, px:", "Uprights, px:", "Size, cm:"},
+    {"From 0 to " + hjFs(sfM(1)) + ", a tenth of the shorter one", "From 0 to " + hjFs(sfM(2)) + ", a tenth of foot to horizon",
+     "From 0 to " + hjFs(sfM(3)) + "; the row where they meet", "From 0 to " + hjFs(sfM(4)) + ", a tenth of the reference"});
+  hjAfter();
+  IF sfO == 0 THEN RETURN sfS; END;
+  sfV := {sfA, sfB, sfC, sfD};
+  sfN := {"The SD of a mark", "The SD of the horizon", "The SD of the meeting row", "The SD of the reference's size"};
+  FOR sfI FROM 1 TO 4 DO
+    IF sfV(sfI) < 0 OR sfV(sfI) > sfM(sfI) THEN
+      hjMsg(sfN(sfI) + " must be from 0 to " + hjFs(sfM(sfI)) + " for these marks, so nothing was changed.");
+      RETURN sfS;
+    END;
+  END;
+  IF MAX(sfV) == 0 THEN
+    hjMsg("One SD at least must be above 0, because no measurement is exact.  Nothing was changed.");
+    RETURN sfS;
+  END;
+  RETURN sfV;
+END;
+
+// The photo measured 500 times, every input with a new random error; the
+// heights go into hjSm.  Esc is looked for after every 100.
+hjManyRun(myL, myR, myS)
+BEGIN
+  LOCAL myI, myJ, myX, myK;
+  hjBusy("Measuring the photo 500 times ...");
+  hjSm := {};
+  FOR myI FROM 1 TO 500 DO
+    myX := myL;
+    FOR myJ FROM 1 TO 4 DO myX(myJ) := myX(myJ) + myS(1) * hjNorm(); END;
+    myX(5) := myX(5) + myS(2) * hjNorm();
+    IF myL(6) <> 0 THEN myX(6) := myX(6) + myS(3) * hjNorm(); END;
+    myX(7) := myX(7) + myS(4) * hjNorm();
+    hjSm := CONCAT(hjSm, {hjHt(myX, myR)});
+    IF myI MOD 100 == 0 THEN
+      myK := GETKEY;
+      IF myK == 4 THEN BREAK; END;
+    END;
+  END;
+END;
+
+// Many repeats: the same photo measured 500 times, each time with new
+// random errors of the SDs in smS.  500 is a balance: about 5 s on a G1,
+// and an SD of the heights that is itself good to about 3%.
+hjMany(smL, smR, smS)
+BEGIN
+  LOCAL smI, smJ, smX, smA, smG, smK;
+  LOCAL smB, smT, smW, smN;
+  IF hjSdFit(smL, smR, smS) == 0 THEN
+    hjMsg("One SD is more than a tenth of the length that it blurs, so the repeats would not follow the formula.  Lower it with SDs.");
+    RETURN 0;
+  END;
+  IF hjSH < 0.1 THEN
+    hjMsg("These SDs give the height an SD below 0.1 cm, too small for this picture.  Raise one with SDs.");
+    RETURN 0;
+  END;
+  smG := 1;
+  WHILE smG == 1 DO
+    hjManyRun(smL, smR, smS);
+    smN := SIZE(hjSm);
+    smA := hjHt(smL, smR);
+    DIMGROB_P(G1, 320, 240, hjWHT);
+    TEXTOUT_P("The same photo, measured " + hjF(smN, 0) + " times", G1, 6, 2, 2, hjBLUE, 310);
+    hjSay("Each time, every input gets a new random error of its SD.", 20, hjGRAY);
+    // ---- 32 bars, a quarter of an SD wide, from 4 SDs below to 4 above ----
+    smB := MAKELIST(0, smI, 1, 32);
+    smW := 0;
+    FOR smI FROM 1 TO smN DO
+      smT := (hjSm(smI) - smA) / hjSH;
+      IF ABS(smT) <= 1.96 THEN smW := smW + 1; END;
+      smJ := MIN(32, MAX(1, FLOOR(4 * smT) + 17));
+      smB(smJ) := smB(smJ) + 1;
+    END;
+    smT := MAX(MAX(smB), 0.11 * smN);
+    FOR smI FROM 1 TO 32 DO
+      smX := 16 + 9 * (smI - 1);
+      IF smB(smI) > 0 THEN
+        RECT_P(G1, smX + 1, 140 - ROUND(100 * smB(smI) / smT, 0), smX + 8, 140, #A9BEE6h, #A9BEE6h);
+      END;
+    END;
+    LINE_P(G1, 16, 140, 304, 140, hjGRAY);
+    // ---- the normal curve of the budget's SD ----
+    smK := 140;
+    FOR smI FROM 0 TO 48 DO
+      smX := (smI - 24) / 6;
+      smJ := 140 - ROUND(100 * smN * 0.0997355701 * EXP(-smX ^ 2 / 2) / smT, 0);
+      IF smI > 0 THEN LINE_P(G1, 16 + 6 * (smI - 1), smK, 16 + 6 * smI, smJ, hjMAG); END;
+      smK := smJ;
+    END;
+    FOR smI FROM -4 TO 4 DO
+      smX := 160 + 36 * smI;
+      LINE_P(G1, smX, 140, smX, 143, hjBLK);
+      smK := hjF(smA + smI * hjSH, 1);
+      IF smI MOD 2 == 0 THEN TEXTOUT_P(smK, G1, MIN(314 - hjTW(smK), MAX(2, smX - IP(hjTW(smK) / 2))), 145, 1, hjGRAY, 44); END;
+    END;
+    hjSay("These heights: average " + hjF(hjAvg(hjSm), 1) + " cm, SD " + hjF(hjSdv(hjSm), 2) + " cm", 160, hjBLUE);
+    hjSay("The formula's SD (magenta curve): " + hjF(hjSH, 2) + " cm", 173, hjMAG);
+    hjSay("Within " + hjPm + " 1.96 of the formula's SDs: " + hjF(100 * smW / smN, 1) + "%; expected: about 95%", 186, hjBLK);
+    smK := "A bias, such as shoes, moves them all and does not show here.";
+    IF smN < 500 THEN smK := "Stopped by Esc after " + hjF(smN, 0) + " of 500."; END;
+    hjSay(smK, 203, hjGRAY);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Again", "", "", "", "", "Back"});
+    hjAfter();
+    REPEAT smK := hjGet(); hjAfter(); UNTIL smK == 101 OR smK == 30 OR smK == 106 OR smK == 4;
+    IF smK == 106 OR smK == 4 THEN smG := 0; END;
+  END;
+  hjSm := {};
+END;
+
+// The page Margin of error, for the photo in sight.
+hjMargin()
+BEGIN
+  LOCAL mgG, mgK;
+  IF hjOK == 0 THEN
+    hjNote := "Place the marks first: " + hjF(hjLeft(), 0) + " still to place.";
+    RETURN 0;
+  END;
+  mgG := 1;
+  WHILE mgG == 1 DO
+    hjAfter();
+    hjCalc();
+    DIMGROB_P(G1, 320, 240, hjWHT);
+    TEXTOUT_P("Margin of error: where it comes from", G1, 6, 2, 2, hjBLUE, 310);
+    hjTable(hjIn(), hjRef, hjSD, 20);
+    LINE_P(G1, 6, 126, 314, 126, hjGRID);
+    hjSay("SD of the height: root of the sum of squares", 131, hjBLK);
+    hjRt(hjF(hjSH, 2) + " cm", 314, 131, hjBLK);
+    TEXTOUT_P(hjF(hjE, 1) + " " + hjPm + " " + hjF(hjMg(), 1) + " cm", G1, 6, 146, 2, hjBLUE, 150);
+    TEXTOUT_P("1.96 " + hjTi + " " + hjF(hjSH, 2) + " = " + hjF(hjMg(), 1) + ", for 95%", G1, 157, 148, 1, hjBLUE, 160);
+    hjSay("Magenta: the input that adds the most.  %: its part of the", 165, hjMAG);
+    hjSay("variance (SD squared).  SDs changes the SDs.", 177, hjMAG);
+    hjSay("This is the measuring alone.  Shoes, posture, and a wrong", 193, hjGRAY);
+    hjSay("reference are not in it: see Sources of error.", 205, hjGRAY);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Many", "SDs", "", "", "Help", "Back"});
+    mgK := hjGet();
+    IF mgK == 101 THEN hjMany(hjIn(), hjRef, hjSD); END;
+    IF mgK == 102 THEN hjSD := hjSDs(hjIn(), hjRef, hjSD); END;
+    IF mgK == 105 THEN hjHelp(4); END;
+    IF mgK == 106 OR mgK == 4 THEN mgG := 0; END;
+  END;
+  hjCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// NEAR AND FAR: perspective, with a person of 178 cm who walks
+// ------------------------------------------------------------
+
+// The height by pixels alone for feet on the row wnR: exact rows.
+hjWalkN(wnR)
+BEGIN
+  hjSetP(-60, hjYofR(wnR), 178);
+  RETURN 203.2 * (hjFdR - hjHdR) / (hjDB - hjDT);
+END;
+
+hjWalk()
+BEGIN
+  LOCAL wkX, wkY, wkH, wkR, wkA, wkB;
+  LOCAL wkI, wkK, wkG, wkN, wkS, wkP;
+  LOCAL wkT;
+  // the person of the photo in sight comes back at the end
+  wkX := hjPX; wkY := hjPY; wkH := hjTrue;
+  wkA := ROUND(hjDB, 0) + 1; wkB := 156;
+  hjWkR := {}; hjWkN := {};
+  FOR wkI FROM 0 TO 16 DO
+    wkR := wkA + (wkB - wkA) * wkI / 16;
+    hjWkN := CONCAT(hjWkN, {hjWalkN(wkR)}); hjWkR := CONCAT(hjWkR, {hjPY});
+  END;
+  wkR := ROUND((wkA + wkB) / 2, 0);
+  wkG := 1;
+  WHILE wkG == 1 DO
+    REPEAT wkK := GETKEY; UNTIL wkK == -1;
+    wkN := hjWalkN(wkR);
+    hjPhoto();
+    DIMGROB_P(G1, 320, 240, hjWHT);
+    TEXTOUT_P("Near and far: a person 178 cm tall", G1, 6, 1, 2, hjBLUE, 310);
+    BLIT_P(G1, 4, 18, G2);
+    // ---- the person's picture height, beside the person ----
+    wkP := 4 + ROUND(hjHdX, 0) + 16;
+    LINE_P(G1, wkP, 18 + ROUND(hjHdR, 0), wkP, 18 + ROUND(hjFdR, 0), hjORNG);
+    LINE_P(G1, wkP - 2, 18 + ROUND(hjHdR, 0), wkP + 2, 18 + ROUND(hjHdR, 0), hjORNG);
+    LINE_P(G1, wkP - 2, 18 + ROUND(hjFdR, 0), wkP + 2, 18 + ROUND(hjFdR, 0), hjORNG);
+    TEXTOUT_P(hjF(hjPY / 100, 1) + " m away", G1, 212, 18, 1, hjBLK, 106);
+    TEXTOUT_P("Person: " + hjF(hjFdR - hjHdR, 1) + " px", G1, 212, 31, 1, hjORNG, 106);
+    TEXTOUT_P("Door: " + hjF(hjDB - hjDT, 1) + " px", G1, 212, 44, 1, hjGRAY, 106);
+    // ---- the chart: height worked out against distance ----
+    TEXTOUT_P("cm, by distance", G1, 212, 60, 1, hjGRAY, 106);
+    wkT := CEILING(MAX(hjWkN) / 50) * 50;
+    LINE_P(G1, 232, 76, 232, 160, hjGRAY); LINE_P(G1, 232, 160, 314, 160, hjGRAY);
+    wkS := hjF(wkT, 0);
+    TEXTOUT_P(wkS, G1, 230 - hjTW(wkS), 73, 1, hjGRAY, 24);
+    TEXTOUT_P("150", G1, 212, 151, 1, hjGRAY, 24);
+    LINE_P(G1, 232, 160 - ROUND(84 * 28 / (wkT - 150), 0), 314, 160 - ROUND(84 * 28 / (wkT - 150), 0), hjBLUE);
+    FOR wkI FROM 1 TO 16 DO
+      LINE_P(G1, 232 + ROUND(82 * (hjWkR(wkI) - 200) / 400, 0), 160 - ROUND(84 * (hjWkN(wkI) - 150) / (wkT - 150), 0),
+        232 + ROUND(82 * (hjWkR(wkI + 1) - 200) / 400, 0), 160 - ROUND(84 * (hjWkN(wkI + 1) - 150) / (wkT - 150), 0), hjORNG);
+    END;
+    wkI := 232 + ROUND(82 * (hjPY - 200) / 400, 0);
+    wkP := 160 - ROUND(84 * (wkN - 150) / (wkT - 150), 0);
+    RECT_P(G1, wkI - 2, wkP - 2, wkI + 2, wkP + 2, hjORNG, hjORNG);
+    TEXTOUT_P("2 m", G1, 226, 163, 1, hjGRAY, 24); TEXTOUT_P("6 m", G1, 300, 163, 1, hjGRAY, 20);
+    hjSay("By pixels alone: 203.2 " + hjTi + " person/door = " + hjF(wkN, 0) + " cm", 181, hjORNG);
+    hjSay("With perspective: " + hjF(203.2 * hjShr(hjFdR, hjHdR, hjHzE, hjVuE) / hjShr(hjDB, hjDT, hjHzE, hjVuE), 0) + " cm at every distance", 194, hjBLUE);
+    hjSay("Drag the person nearer or farther, or use the up and down arrows.", 207, hjGRAY);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"", "", "", "", "Help", "Back"});
+    wkK := hjGet();
+    IF wkK == -1 AND hjTX < 208 THEN wkR := MIN(wkB, MAX(wkA, ROUND(hjTY - 18, 0))); END;
+    IF wkK == 2 THEN wkR := MAX(wkA, wkR - 2); END;
+    IF wkK == 12 THEN wkR := MIN(wkB, wkR + 2); END;
+    IF wkK == 105 THEN hjAfter(); hjHelp(2); END;
+    IF wkK == 106 OR wkK == 4 THEN wkG := 0; END;
+  END;
+  hjWkR := {}; hjWkN := {};
+  hjSetP(wkX, wkY, wkH);
+  hjPhoto();
+END;
+
+
+// ------------------------------------------------------------
+// SOURCES OF ERROR: bias and precision, 40 photos at a time
+// ------------------------------------------------------------
+
+// The row that a wide-angle lens gives to the point {column, row}: the
+// point moves toward the middle, by leK of the way at the corner and
+// less near the middle, with the square of the distance (16,400 is the
+// square of the corner's distance, 100^2 + 80^2).
+hjLens(leX, leY, leK)
+BEGIN
+  RETURN 80 + (leY - 80) * (1 - leK * ((leX - 100) ^ 2 + (leY - 80) ^ 2) / 16400);
+END;
+
+// Forty people, each 150 to 200 cm tall and at a random place, measured
+// with the door, with random errors of the SDs in use and with the
+// sources that are on; the errors go to hjEr.
+hjSrcRun()
+BEGIN
+  LOCAL ruI, ruH, ruX, ruY, ruZ, ruK;
+  LOCAL ruL, ruT, ruD;
+  hjEr := {};
+  ruZ := hjOn(4) * hjAm(4);
+  ruT := hjOn(1) * hjAm(1) - hjOn(2) * hjAm(2);
+  ruD := 203.2 - hjOn(3) * hjAm(3);
+  ruK := hjOn(5) * hjAm(5) / 100;
+  FOR ruI FROM 1 TO 40 DO
+    ruH := RANDINT(1500, 2000) / 10;
+    ruX := RANDINT(-100, 10);
+    ruY := hjYofR(RANDINT(ROUND(hjDB, 0) + 9, 151));
+    ruL := {0, 0, 0, 0, 0, 0, 0};
+    hjProj(ruX, ruY, ruZ + ruH + ruT); ruL(1) := hjLens(hjXo, hjYo, ruK) + hjSD(1) * hjNorm();
+    hjProj(ruX, ruY, ruZ); ruL(2) := hjLens(hjXo, hjYo, ruK) + hjSD(1) * hjNorm();
+    ruL(3) := hjLens(hjDLb, hjDB, ruK) + hjSD(1) * hjNorm();
+    hjProj(60, 600, ruD); ruL(4) := hjLens(hjXo, hjYo, ruK) + hjSD(1) * hjNorm();
+    ruL(5) := hjHzE + hjSD(2) * hjNorm();
+    IF hjVuE > 0 THEN ruL(6) := hjVuE + hjSD(3) * hjNorm(); END;
+    ruL(7) := 203.2 + hjSD(4) * hjNorm();
+    hjEr := CONCAT(hjEr, {hjHt(ruL, 1) - ruH});
+  END;
+END;
+
+// One source with its box: on or off, and its size.
+hjSrcRow(sqI, sqS)
+BEGIN
+  LOCAL sqY, sqC;
+  sqY := 6 + 15 * sqI;
+  sqC := hjGRAY;
+  RECT_P(G1, 8, sqY, 18, sqY + 10, hjBLUE, hjWHT);
+  IF hjOn(sqI) == 1 THEN
+    sqC := hjBLUE;
+    RECT_P(G1, 10, sqY + 2, 16, sqY + 8, hjBLUE, hjBLUE);
+  END;
+  sqS := hjF(sqI, 0) + "  " + sqS;
+  TEXTOUT_P(sqS, G1, 24, sqY, 1, sqC, 290);
+END;
+
+hjSrcDraw()
+BEGIN
+  LOCAL sdI, sdM, sdX, sdJ, sdC, sdS;
+  LOCAL sdA, sdD;
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("Sources of error: 40 photos of 40 people", G1, 6, 2, 2, hjBLUE, 310);
+  hjSrcRow(1, "Shoes add " + hjFs(hjAm(1)) + " cm");
+  hjSrcRow(2, "Posture, or a step taken, hides " + hjFs(hjAm(2)) + " cm");
+  hjSrcRow(3, "The door is really " + hjFs(hjAm(3)) + " cm lower than 203.2 cm");
+  hjSrcRow(4, "The feet are on a platform " + hjFs(hjAm(4)) + " cm high");
+  hjSrcRow(5, "The lens bends lines: " + hjFs(hjAm(5)) + "% at the corners");
+  // ---- the dots: one for each photo, piled in bins ----
+  sdM := MAX(ABS(MAX(hjEr)), ABS(MIN(hjEr)));
+  sdS := 100;
+  IF sdM <= 50 THEN sdS := 50; END;
+  IF sdM <= 20 THEN sdS := 20; END;
+  IF sdM <= 10 THEN sdS := 10; END;
+  sdC := MAKELIST(0, sdI, 1, 49);
+  FOR sdI FROM 1 TO 40 DO
+    sdJ := MIN(49, MAX(1, ROUND(24 * hjEr(sdI) / sdS, 0) + 25));
+    sdC(sdJ) := sdC(sdJ) + 1;
+    IF sdC(sdJ) <= 12 THEN
+      sdX := 160 + 6 * (sdJ - 25);
+      RECT_P(G1, sdX - 2, 164 - 5 * sdC(sdJ), sdX + 1, 167 - 5 * sdC(sdJ), hjORNG, hjORNG);
+    END;
+  END;
+  sdA := hjAvg(hjEr); sdD := hjSdv(hjEr);
+  LINE_P(G1, 16, 165, 304, 165, hjGRAY);
+  LINE_P(G1, 160, 100, 160, 165, hjGRN);
+  sdX := MIN(304, MAX(16, 160 + ROUND(144 * sdA / sdS, 0)));
+  LINE_P(G1, sdX, 100, sdX, 165, hjMAG); LINE_P(G1, sdX + 1, 100, sdX + 1, 165, hjMAG);
+  FOR sdI FROM -2 TO 2 DO
+    sdJ := hjF(sdS * sdI / 2, 0);
+    IF sdI > 0 THEN sdJ := "+" + sdJ; END;
+    IF sdI == 0 THEN sdJ := "right"; END;
+    LINE_P(G1, 160 + 72 * sdI, 165, 160 + 72 * sdI, 168, hjGRAY);
+    TEXTOUT_P(sdJ, G1, 160 + 72 * sdI - IP(hjTW(sdJ) / 2), 169, 1, hjGRAY, 40);
+  END;
+  sdS := hjSg(sdA);
+  hjSay("Bias, the average error (magenta): " + sdS + " cm", 182, hjMAG);
+  hjSay("Precision, the SD of the errors: " + hjF(sdD, 1) + " cm", 194, hjORNG);
+  IF DIM(hjNote) > 0 THEN
+    hjSay(hjNote, 206, hjORNG);
+  ELSE
+    hjSay("Tap a source.  The sizes are examples, not measured ones.", 206, hjGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Again", "Sizes", "All off", "", "Help", "Back"});
+END;
+
+// The sizes of the five sources.
+hjSizes()
+BEGIN
+  LOCAL szA, szB, szC, szD, szE, szO;
+  LOCAL szV, szM, szN, szI;
+  szA := hjAm(1); szB := hjAm(2); szC := hjAm(3); szD := hjAm(4); szE := hjAm(5);
+  szO := INPUT({{szA,[0]},{szB,[0]},{szC,[0]},{szD,[0]},{szE,[0]}}, "Sizes of the sources",
+    {"Shoes, cm:", "Posture, cm:", "Door, cm:", "Platform, cm:", "Lens, %:"},
+    {"From 0 to 15: soles and heels", "From 0 to 30: a bent knee, a lowered head", "From 0 to 20: lower than you believe",
+     "From 0 to 50: a step or a curb", "From 0 to 15: how far the corners move in"});
+  hjAfter();
+  IF szO == 0 THEN RETURN 0; END;
+  szV := {szA, szB, szC, szD, szE};
+  szM := {15, 30, 20, 50, 15};
+  szN := {"The shoes", "The posture", "The door", "The platform", "The lens"};
+  FOR szI FROM 1 TO 5 DO
+    IF szV(szI) < 0 OR szV(szI) > szM(szI) THEN
+      hjMsg(szN(szI) + " must be from 0 to " + hjF(szM(szI), 0) + ", so nothing was changed.");
+      RETURN 0;
+    END;
+  END;
+  hjAm := szV;
+  RETURN 1;
+END;
+
+hjSources()
+BEGIN
+  LOCAL suG, suK, suI, suR;
+  suG := 1; suR := 1;
+  WHILE suG == 1 DO
+    hjAfter();
+    IF suR == 1 THEN hjBusy("Measuring 40 photos ..."); hjSrcRun(); END;
+    hjSrcDraw();
+    hjNote := "";
+    suR := 0; suI := 0;
+    suK := hjGet();
+    IF suK == -1 AND hjTY >= 19 AND hjTY < 94 THEN suI := IP((hjTY - 19) / 15) + 1; END;
+    // the number keys 1 to 5
+    IF suK == 42 THEN suI := 1; END;
+    IF suK == 43 THEN suI := 2; END;
+    IF suK == 44 THEN suI := 3; END;
+    IF suK == 37 THEN suI := 4; END;
+    IF suK == 38 THEN suI := 5; END;
+    IF suI > 0 THEN hjOn(suI) := 1 - hjOn(suI); suR := 1; END;
+    IF suK == 101 OR suK == 30 THEN suR := 1; END;
+    IF suK == 102 THEN suR := hjSizes(); END;
+    IF suK == 103 THEN hjOn := {0, 0, 0, 0, 0}; suR := 1; hjNote := "Only the random errors of the marks are left."; END;
+    IF suK == 105 THEN hjHelp(5); END;
+    IF suK == 106 OR suK == 4 THEN suG := 0; END;
+  END;
+  hjEr := {};
+END;
+
+
+// ------------------------------------------------------------
+// THE CLASS STUDY: estimates beside real heights
+// ------------------------------------------------------------
+
+// The made-up class: 12 people, estimates 1.7 cm too high on average.
+hjClassEx()
+BEGIN
+  hjKM := {158, 162.5, 165, 167.5, 170, 171.5, 174, 176.5, 179, 181.5, 185, 190};
+  hjKE := {161.1, 162.1, 167.2, 168.5, 174.6, 169.7, 176.7, 176.8, 180.9, 186.7, 184.1, 192.5};
+  hjKN := "a made-up class of 12"; hjKW := 0;
+END;
+
+// The student's two lists: estimates in rdI = 1 D1, 2 C1; real heights in
+// D2 or C2.  Each must hold 3 to 100 numbers from 50 to 250, and both the
+// same count.  3 is the fewest that show a spread around an average; 100
+// keeps the dots apart.
+hjRead(rdI)
+BEGIN
+  LOCAL rdE, rdM, rdA, rdB, rdJ, rdO;
+  rdA := "D1"; rdB := "D2";
+  IF rdI == 2 THEN rdA := "C1"; rdB := "C2"; END;
+  rdE := {}; rdM := {};
+  IFERR
+    IF rdI == 1 THEN rdE := D1; rdM := D2; ELSE rdE := C1; rdM := C2; END;
+  THEN
+    rdE := {}; rdM := {};
+  END;
+  IF TYPE(rdE) <> 6 THEN rdE := {}; END;
+  IF TYPE(rdM) <> 6 THEN rdM := {}; END;
+  IF SIZE(rdE) == 0 OR SIZE(rdM) == 0 THEN
+    hjMsg("Put the estimates in " + rdA + " and the real heights in " + rdB + ", in cm and in the same order.  One of the two lists is empty.");
+    RETURN 0;
+  END;
+  IF SIZE(rdE) <> SIZE(rdM) THEN
+    hjMsg(rdA + " has " + hjF(SIZE(rdE), 0) + " numbers and " + rdB + " has " + hjF(SIZE(rdM), 0) + ".  Each person needs one of each, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF SIZE(rdE) < 3 OR SIZE(rdE) > 100 THEN
+    hjMsg("The lists must hold 3 to 100 people; these hold " + hjF(SIZE(rdE), 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  rdO := 1;
+  FOR rdJ FROM 1 TO SIZE(rdE) DO
+    IF TYPE(rdE(rdJ)) > 1 OR TYPE(rdM(rdJ)) > 1 THEN
+      rdO := 0;
+    ELSE
+      IF rdE(rdJ) < 50 OR rdE(rdJ) > 250 OR rdM(rdJ) < 50 OR rdM(rdJ) > 250 THEN rdO := 0; END;
+    END;
+  END;
+  IF rdO == 0 THEN
+    hjMsg("Every height must be a number from 50 to 250 cm (inches " + hjTi + " 2.54), so nothing was changed.");
+    RETURN 0;
+  END;
+  hjKE := rdE; hjKM := rdM; hjKW := 0;
+  hjKN := "your lists " + rdA + " and " + rdB;
+  RETURN 1;
+END;
+
+// Which data the class page shows.
+hjClassDt()
+BEGIN
+  LOCAL cdI;
+  cdI := 0;
+  CHOOSE(cdI, "Whose heights?", {"A made-up class of 12", "Your checked photos", "Your lists D1 and D2", "Your lists C1 and C2"});
+  hjAfter();
+  IF cdI == 1 THEN hjClassEx(); END;
+  IF cdI == 2 THEN
+    IF SIZE(hjLE) < 3 THEN
+      hjMsg("At least 3 checked photos are needed; you have " + hjF(SIZE(hjLE), 0) + ".  On the main page, place the marks and tap Check.");
+    ELSE
+      hjKE := hjLE; hjKM := hjLM; hjKW := 0;
+      hjKN := "your " + hjF(SIZE(hjLE), 0) + " checked photos";
+    END;
+  END;
+  IF cdI == 3 THEN hjRead(1); END;
+  IF cdI == 4 THEN hjRead(2); END;
+END;
+
+// The class page: each person's error against the real height.
+hjClassDr()
+BEGIN
+  LOCAL cwD, cwN, cwA, cwS, cwT, cwP;
+  LOCAL cwH, cwL, cwU, cwI, cwX, cwY;
+  LOCAL cwM, cwQ, cwC;
+  cwD := hjDif(hjKE, hjKM);
+  cwN := SIZE(cwD);
+  cwA := hjAvg(cwD); cwS := hjSdv(cwD);
+  cwT := ROUND(-STUDENT_ICDF(cwN - 1, 0.025), 3);
+  cwC := cwT * cwS / cwN ^ 0.5;
+  cwP := cwT * cwS * (1 + 1 / cwN) ^ 0.5;
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("Class study: how good are the estimates?", G1, 6, 2, 2, hjBLUE, 310);
+  hjSay("Error = estimate " + hjMn + " real height, cm; " + hjKN, 19, hjGRAY);
+  // ---- the scales: errors up to cwH each way, heights cwL to cwU ----
+  cwM := MAX(ABS(MAX(cwD)), ABS(MIN(cwD)));
+  cwM := MAX(cwM, MAX(ABS(cwA - cwP), ABS(cwA + cwP)));
+  cwH := 5;
+  WHILE cwH < cwM DO cwH := IFTE(cwH < 20, cwH + 5, cwH + 20); END;
+  cwL := 10 * FLOOR(MIN(hjKM) / 10); cwU := 10 * CEILING(MAX(hjKM) / 10);
+  IF cwU == cwL THEN cwU := cwL + 10; END;
+  RECT_P(G1, 34, 34, 314, 134, hjGRID, hjWHT);
+  // ---- the band for one more person, and the bias ----
+  cwX := 84 - ROUND(50 * (cwA + cwP) / cwH, 0); cwY := 84 - ROUND(50 * (cwA - cwP) / cwH, 0);
+  RECT_P(G1, 35, cwX, 313, cwY, hjLMAG, hjLMAG);
+  LINE_P(G1, 34, 84, 314, 84, hjGRN);
+  cwQ := 84 - ROUND(50 * cwA / cwH, 0);
+  LINE_P(G1, 34, cwQ, 314, cwQ, hjMAG);
+  FOR cwI FROM 1 TO cwN DO
+    cwX := 34 + ROUND(280 * (hjKM(cwI) - cwL) / (cwU - cwL), 0);
+    cwY := 84 - ROUND(50 * cwD(cwI) / cwH, 0);
+    RECT_P(G1, MAX(32, cwX - 2), cwY - 2, MIN(316, cwX + 2), cwY + 2, hjBLUE, hjBLUE);
+  END;
+  hjRt("+" + hjF(cwH, 0), 31, 32, hjGRAY); hjRt("0", 31, 78, hjGRN); hjRt(hjF(-cwH, 0), 31, 124, hjGRAY);
+  TEXTOUT_P(hjF(cwL, 0), G1, 34, 136, 1, hjGRAY, 40);
+  hjRt(hjF(cwU, 0), 314, 136, hjGRAY);
+  TEXTOUT_P("real height, cm", G1, 134, 136, 1, hjGRAY, 100);
+  // ---- the results ----
+  cwX := hjF(cwA, 2);
+  IF ROUND(cwA, 2) > 0 THEN cwX := "+" + cwX; END;
+  hjSay(hjF(cwN, 0) + " people.  Bias, the average error: " + cwX + " cm.  SD: " + hjF(cwS, 2) + " cm", 150, hjMAG);
+  hjSay("95% t-interval for the bias: " + hjSg(cwA - cwC) + " to " + hjSg(cwA + cwC) + " cm (t = " + hjF(cwT, 3) + ")", 163, hjBLK);
+  IF cwA - cwC > 0 THEN cwQ := "0 is not in it: these estimates run too high."; END;
+  IF cwA + cwC < 0 THEN cwQ := "0 is not in it: these estimates run too low."; END;
+  IF cwA - cwC <= 0 AND cwA + cwC >= 0 THEN cwQ := "0 is in it: these people do not show a bias."; END;
+  // an end that prints as 0.0 is too close to call, on either side of 0
+  IF cwS > 0 AND (ROUND(cwA - cwC, 1) == 0 OR ROUND(cwA + cwC, 1) == 0) THEN cwQ := "0 is at the edge of it: too close to call a bias."; END;
+  hjSay(cwQ, 176, hjBLK);
+  IF hjKW == 0 THEN
+    cwX := hjMn;
+    IF ROUND(cwA, 2) < 0 THEN cwX := "+"; END;
+    hjSay("One more person: estimate " + cwX + " " + hjF(ABS(cwA), 2) + " " + hjPm + " " + hjF(cwP, 1) + " cm, 95% (the band)", 192, hjBLUE);
+    hjSay("New works out a new estimate with this bias and margin.", 205, hjGRAY);
+  ELSE
+    cwX := ROUND(hjKW - ROUND(cwA, 2), 1);
+    hjSay("Estimate " + hjFs(hjKW) + ", less the bias: " + hjF(cwX, 1) + " " + hjPm + " " + hjF(cwP, 1) + " cm, 95%", 192, hjBLUE);
+    hjSay("So from " + hjF(cwX - ROUND(cwP, 1), 1) + " to " + hjF(cwX + ROUND(cwP, 1), 1) + " cm, for a photo made in the same way", 205, hjBLUE);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "New", "", "", "Help", "Back"});
+END;
+
+hjClass()
+BEGIN
+  LOCAL csG, csK, csV, csO;
+  csG := 1;
+  WHILE csG == 1 DO
+    hjAfter();
+    hjClassDr();
+    csK := hjGet();
+    IF csK == 101 THEN hjAfter(); hjClassDt(); END;
+    IF csK == 102 THEN
+      csV := hjKW;
+      IF csV == 0 THEN csV := 180; END;
+      csO := INPUT({{csV,[0]}}, "A new estimate", {"Height, cm:"}, {"From 50 to 250, from the same kind of photo"});
+      hjAfter();
+      IF csO <> 0 THEN
+        IF csV < 50 OR csV > 250 THEN
+          hjMsg("The new estimate must be from 50 to 250 cm, so nothing was changed.");
+        ELSE
+          hjKW := csV;
+        END;
+      END;
+    END;
+    IF csK == 105 THEN hjHelp(6); END;
+    IF csK == 106 OR csK == 4 THEN csG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// HOW MANY PEOPLE FIT: why a height does not identify anyone
+// ------------------------------------------------------------
+
+hjFitDraw()
+BEGIN
+  LOCAL ftA, ftB, ftP, ftQ, ftI, ftX;
+  LOCAL ftY, ftZ, ftV, ftW, ftR;
+  ftA := hjFE - hjFM; ftB := hjFE + hjFM;
+  ftP := NORMALD_CDF(175.3, 7.5, ftB) - NORMALD_CDF(175.3, 7.5, ftA);
+  ftQ := NORMALD_CDF(161.3, 6.9, ftB) - NORMALD_CDF(161.3, 6.9, ftA);
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("How many people fit this height?", G1, 6, 2, 2, hjBLUE, 310);
+  hjSay("Heights of US adults 20 and over, 2015" + hjMn + "2018 (CDC)", 19, hjGRAY);
+  // ---- the interval's strip, then the two curves, 130 to 210 cm ----
+  ftX := 20 + ROUND(3.5 * (MIN(210, MAX(130, ftA)) - 130), 0);
+  ftY := 20 + ROUND(3.5 * (MIN(210, MAX(130, ftB)) - 130), 0);
+  RECT_P(G1, ftX, 36, ftY, 124, #FFE6C8h, #FFE6C8h);
+  ftV := 124; ftW := 124;
+  FOR ftI FROM 0 TO 56 DO
+    ftX := 130 + 80 * ftI / 56;
+    ftY := 124 - ROUND(80 * EXP(-((ftX - 175.3) / 7.5) ^ 2 / 2) * 6.9 / 7.5, 0);
+    ftZ := 124 - ROUND(80 * EXP(-((ftX - 161.3) / 6.9) ^ 2 / 2), 0);
+    IF ftI > 0 THEN
+      LINE_P(G1, 15 + 5 * ftI, ftV, 20 + 5 * ftI, ftY, hjBLUE);
+      LINE_P(G1, 15 + 5 * ftI, ftW, 20 + 5 * ftI, ftZ, hjMAG);
+    END;
+    ftV := ftY; ftW := ftZ;
+  END;
+  LINE_P(G1, 20, 124, 300, 124, hjGRAY);
+  FOR ftI FROM 0 TO 4 DO
+    ftX := 20 + 70 * ftI;
+    LINE_P(G1, ftX, 124, ftX, 127, hjGRAY);
+    TEXTOUT_P(hjF(130 + 20 * ftI, 0), G1, ftX - 9, 128, 1, hjGRAY, 30);
+  END;
+  TEXTOUT_P("women", G1, 66, 60, 1, hjMAG, 50); TEXTOUT_P("men", G1, 212, 60, 1, hjBLUE, 40);
+  hjSay("From " + hjFs(ftA) + " to " + hjFs(ftB) + " cm (" + hjFs(hjFE) + " " + hjPm + " " + hjFs(hjFM) + "):", 143, hjBLK);
+  hjSay("Men: " + hjF(100 * ftP, 1) + "%", 156, hjBLUE);
+  TEXTOUT_P("Women: " + hjF(100 * ftQ, 1) + "%", G1, 100, 156, 1, hjMAG, 110);
+  ftR := ROUND(hjFP * (ftP + ftQ) / 2, 0);
+  ftX := " fit.";
+  IF ftR == 1 THEN ftX := " fits."; END;
+  hjSay("Of " + hjF(hjFP, 0) + " adults, half of them women, " + hjF(ftR, 0) + ftX, 169, hjORNG);
+  hjSay("So a height does not say who a person is.  It can help to rule", 186, hjBLK);
+  hjSay("a person out, and only with every source of error counted.", 199, hjBLK);
+  IF DIM(hjNote) > 0 THEN hjRt(hjNote, 314, 156, hjORNG); END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Set", "Photo", "", "", "Help", "Back"});
+END;
+
+// The estimate, its margin, and the number of adults.
+hjFitSet()
+BEGIN
+  LOCAL fiA, fiB, fiC, fiO;
+  fiA := hjFE; fiB := hjFM; fiC := hjFP;
+  fiO := INPUT({{fiA,[0]},{fiB,[0]},{fiC,[0]}}, "A height and its margin", {"Height, cm:", "Margin, cm:", "Adults:"},
+    {"From 130 to 210", "From 0.1 to 40: with every source of error", "From 100 to 100,000,000: who could it be?"});
+  hjAfter();
+  IF fiO == 0 THEN RETURN 0; END;
+  IF fiA < 130 OR fiA > 210 THEN
+    hjMsg("The height must be from 130 to 210 cm, the range of the picture, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fiB < 0.1 OR fiB > 40 THEN
+    hjMsg("The margin must be from 0.1 to 40 cm, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF fiC < 100 OR fiC > 100000000 OR FP(fiC) <> 0 THEN
+    hjMsg("The number of adults must be a whole number from 100 to 100,000,000, so nothing was changed.");
+    RETURN 0;
+  END;
+  hjFE := fiA; hjFM := fiB; hjFP := fiC;
+  RETURN 1;
+END;
+
+hjFit()
+BEGIN
+  LOCAL fgG, fgK;
+  fgG := 1;
+  WHILE fgG == 1 DO
+    hjAfter();
+    hjFitDraw();
+    hjNote := "";
+    fgK := hjGet();
+    IF fgK == 101 THEN hjFitSet(); END;
+    IF fgK == 102 THEN
+      IF hjOK == 0 THEN
+        hjNote := "The photo has no height yet.";
+      ELSE
+        IF hjE < 130 OR hjE > 210 OR hjMg() < 0.1 OR hjMg() > 40 THEN
+          hjNote := "The photo's height is off this scale.";
+        ELSE
+          hjFE := hjE; hjFM := hjMg();
+          hjNote := "From the photo in sight.";
+        END;
+      END;
+    END;
+    IF fgK == 105 THEN hjHelp(7); END;
+    IF fgK == 106 OR fgK == 4 THEN fgG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// YOUR OWN PHOTO: rows read from a picture on a computer
+// ------------------------------------------------------------
+
+// What is wrong with seven inputs okL, as the start of a sentence, or "".
+// Ten rows is the least for every length that the math divides by: below
+// it one row more or less would change the height by 10% or more.
+hjOwnBad(okL)
+BEGIN
+  LOCAL okF, okT, okV;
+  okF := MAX(okL(2), okL(3)); okT := MIN(okL(1), okL(4)); okV := okL(6);
+  IF MAX({ABS(okL(1)), ABS(okL(2)), ABS(okL(3)), ABS(okL(4)), ABS(okL(5)), ABS(okV)}) > 1000000 THEN
+    RETURN "Every row must be from " + hjMn + "1,000,000 to 1,000,000";
+  END;
+  IF okL(7) < 10 OR okL(7) > 1000 THEN RETURN "The reference's height must be from 10 to 1,000 cm"; END;
+  IF okL(3) - okL(4) < 10 THEN RETURN "The reference's top must be 10 rows or more above its foot, so its row is the smaller one"; END;
+  IF okL(2) - okL(1) < 10 THEN RETURN "The head must be 10 rows or more above the feet, so its row is the smaller one"; END;
+  IF MIN(okL(2), okL(3)) - okL(5) < 10 THEN RETURN "The horizon must be 10 rows or more above both feet, so its row is the smaller one"; END;
+  IF okV <> 0 AND okV - okF < 10 AND MIN(okT, okL(5)) - okV < 10 THEN
+    RETURN "The uprights must meet 10 rows or more below both feet, or above both tops and the horizon (0 = parallel)";
+  END;
+  RETURN "";
+END;
+
+// Takes the seven inputs okL, or says why not.  SDs that are too large
+// for the new rows are lowered to fit, and a sentence says so.
+hjOwnTry(otL)
+BEGIN
+  LOCAL otS, otM, otI, otH;
+  otS := hjOwnBad(otL);
+  IF DIM(otS) > 0 THEN
+    hjMsg(otS + ".  Nothing was changed.");
+    RETURN 0;
+  END;
+  otH := 0;
+  otI := ROUND(hjShr(otL(3), otL(4), otL(5), otL(6)), 4);
+  IF otI > 0 THEN otH := otL(7) * ROUND(hjShr(otL(2), otL(1), otL(5), otL(6)), 4) / otI; END;
+  IF otH < 1 OR otH > 10000 THEN
+    hjMsg("These rows give a height below 1 cm or above 100 m, so at least one of them is wrong.  Nothing was changed.");
+    RETURN 0;
+  END;
+  hjOwn := otL; hjOwX := 0;
+  IF hjSdFit(otL, 1, hjOS) == 0 THEN
+    otM := hjSdMax(otL, 1);
+    FOR otI FROM 1 TO 4 DO hjOS(otI) := MIN(hjOS(otI), otM(otI)); END;
+    hjMsg("Some SDs were too large for these rows (more than a tenth of a length), so they were lowered.  SDs shows them.");
+  END;
+  RETURN 1;
+END;
+
+// Form 1: the horizon, the meeting row and the reference's height; then
+// form 2: the four marks.  All seven are checked together, so that a
+// refusal leaves the photo before it as it was.
+hjOwnSet()
+BEGIN
+  LOCAL owA, owB, owC, owD, owE, owF;
+  LOCAL owG, owO;
+  owA := hjOwn(5); owB := hjOwn(6); owC := hjOwn(7);
+  owO := INPUT({{owA,[0]},{owB,[0]},{owC,[0]}}, "Your photo, 1 of 2", {"Horizon row:", "Uprights meet:", "Reference, cm:"},
+    {"Rows count down from the top; Meet finds it", "Their row; 0 = parallel; Meet finds it", "Its real height, from 10 to 1,000"});
+  hjAfter();
+  IF owO == 0 THEN RETURN 0; END;
+  owD := hjOwn(3); owE := hjOwn(4); owF := hjOwn(2); owG := hjOwn(1);
+  owO := INPUT({{owD,[0]},{owE,[0]},{owF,[0]},{owG,[0]}}, "Your photo, 2 of 2", {"Ref. foot row:", "Ref. top row:", "Feet row:", "Head row:"},
+    {"Where the reference stands on the floor", "Its top, a smaller row than its foot", "Where the person stands, on the same floor", "The top of the head"});
+  hjAfter();
+  IF owO == 0 THEN RETURN 0; END;
+  RETURN hjOwnTry({owG, owF, owD, owE, owA, owB, owC});
+END;
+
+// Where two lines of the photo meet, each through two points: for two
+// lines of the floor that are parallel in the room, that is a point of
+// the horizon, and for two uprights, the row where they meet.
+hjMeet()
+BEGIN
+  LOCAL meA, meB, meC, meD, meE, meF;
+  LOCAL meG, meH, meQ, meR, meI, meS;
+  LOCAL meL, meO;
+  meA := 0; meB := 0; meC := 0; meD := 0; meE := 0; meF := 0; meG := 0; meH := 0;
+  meO := INPUT({{meA,[0]},{meB,[0]},{meC,[0]},{meD,[0]}}, "Line 1: two points", {"Column 1:", "Row 1:", "Column 2:", "Row 2:"},
+    {"Columns count from the left", "Rows count down from the top", "The other point, far from the first", "Its row"});
+  hjAfter();
+  IF meO == 0 THEN RETURN 0; END;
+  meO := INPUT({{meE,[0]},{meF,[0]},{meG,[0]},{meH,[0]}}, "Line 2: two points", {"Column 1:", "Row 1:", "Column 2:", "Row 2:"},
+    {"Columns count from the left", "Rows count down from the top", "The other point, far from the first", "Its row"});
+  hjAfter();
+  IF meO == 0 THEN RETURN 0; END;
+  IF MAX(MAX({ABS(meA), ABS(meB), ABS(meC), ABS(meD)}), MAX({ABS(meE), ABS(meF), ABS(meG), ABS(meH)})) > 1000000 THEN
+    hjMsg("Every column and row must be from " + hjMn + "1,000,000 to 1,000,000, so nothing was worked out.");
+    RETURN 0;
+  END;
+  IF (meA == meC AND meB == meD) OR (meE == meG AND meF == meH) THEN
+    hjMsg("The two points of a line must be different, so nothing was worked out.");
+    RETURN 0;
+  END;
+  meQ := (meC - meA) * (meH - meF) - (meD - meB) * (meG - meE);
+  meL := ((meC - meA) ^ 2 + (meD - meB) ^ 2) ^ 0.5 * ((meG - meE) ^ 2 + (meH - meF) ^ 2) ^ 0.5;
+  IF ABS(meQ) < 0.00001 * meL THEN
+    hjMsg("These two lines are parallel in the photo, so they do not meet.  For uprights, type 0 as their row.");
+    RETURN 0;
+  END;
+  meR := ((meE - meA) * (meH - meF) - (meF - meB) * (meG - meE)) / meQ;
+  meS := ROUND(meB + meR * (meD - meB), 1);
+  meR := ROUND(meA + meR * (meC - meA), 1);
+  IF ABS(meS) > 1000000 OR ABS(meR) > 1000000 THEN
+    hjMsg("They meet more than 1,000,000 pixels away, so far away that they count as parallel.  For uprights, type 0 as their row.");
+    RETURN 0;
+  END;
+  meI := 0;
+  CHOOSE(meI, "They meet at row " + hjF(meS, 1), {"No change; column " + hjF(meR, 1), "Use it as the horizon's row", "Use it as the uprights' row"});
+  hjAfter();
+  IF meI <= 1 THEN RETURN 0; END;
+  meL := hjOwn;
+  IF meI == 2 THEN meL(5) := meS; ELSE meL(6) := meS; END;
+  RETURN hjOwnTry(meL);
+END;
+
+hjOwnPg()
+BEGIN
+  LOCAL opG, opK, opA, opB, opH, opN;
+  opG := 1;
+  WHILE opG == 1 DO
+    hjAfter();
+    opA := ROUND(hjShr(hjOwn(3), hjOwn(4), hjOwn(5), hjOwn(6)), 4);
+    opB := ROUND(hjShr(hjOwn(2), hjOwn(1), hjOwn(5), hjOwn(6)), 4);
+    opN := hjOwn(7) * (hjOwn(2) - hjOwn(1)) / (hjOwn(3) - hjOwn(4));
+    hjBud(hjOwn, 1, hjOS);
+    DIMGROB_P(G1, 320, 240, hjWHT);
+    TEXTOUT_P("Your own photo", G1, 6, 2, 2, hjBLUE, 310);
+    hjTable(hjOwn, 3, hjOS, 20);
+    LINE_P(G1, 6, 126, 314, 126, hjGRID);
+    opH := ROUND(hjOwn(7) * opB / opA, 1);
+    hjSay("Of the camera's height: reference " + hjF(opA, 4) + ", person " + hjF(opB, 4), 131, hjBLK);
+    hjSay("Height = " + hjFs(hjOwn(7)) + " " + hjTi + " " + hjF(opB, 4) + "/" + hjF(opA, 4) + " = " + hjF(opH, 1) + " cm", 144, hjBLK);
+    TEXTOUT_P(hjF(opH, 1) + " " + hjPm + " " + hjF(hjMg(), 1) + " cm", G1, 6, 159, 2, hjBLUE, 150);
+    TEXTOUT_P("(" + hjFt(opH) + "), 95% margin", G1, 156, 161, 1, hjBLUE, 158);
+    hjSay("By pixels alone: " + hjF(opN, 1) + " cm", 178, hjGRAY);
+    IF hjOwX == 1 THEN
+      hjSay("An example is loaded: a made photo, 1,600 by 1,280 pixels, of", 193, hjMAG);
+      hjSay("a person 178.0 cm tall.  Set takes your own rows.", 206, hjMAG);
+    ELSE
+      hjSay("True only for a photo whose camera was not rolled to a side", 193, hjORNG);
+      hjSay("and whose straight lines are straight (Help).", 206, hjORNG);
+    END;
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Set", "Meet", "SDs", "Many", "Help", "Back"});
+    opK := hjGet();
+    IF opK == 101 THEN hjOwnSet(); END;
+    IF opK == 102 THEN hjMeet(); END;
+    IF opK == 103 THEN hjOS := hjSDs(hjOwn, 1, hjOS); END;
+    IF opK == 104 THEN hjMany(hjOwn, 1, hjOS); END;
+    IF opK == 105 THEN hjHelp(8); END;
+    IF opK == 106 OR opK == 4 THEN opG := 0; END;
+  END;
+  hjCalc();
+END;
+
+
+// ------------------------------------------------------------
+// SETTINGS, MENU, START
+// ------------------------------------------------------------
+
+// The camera, the reference, or the seed.  Each change starts a new set
+// of photos, because heights measured in two ways do not belong in one
+// average.
+hjSet()
+BEGIN
+  LOCAL seI, seS, seO;
+  seI := 0;
+  CHOOSE(seI, "Settings (new photos)", {"Camera 260 cm up, tilted 18", "Camera 300 cm up, tilted 22", "Camera 150 cm up, level",
+    "Reference: the door", "Reference: four floor tiles", "Seed: now " + hjF(hjSeed, 0)});
+  hjAfter();
+  IF seI < 1 OR seI > 6 THEN RETURN 0; END;
+  IF seI <= 3 THEN hjCamera(seI); END;
+  IF seI == 4 THEN hjRef := 1; END;
+  IF seI == 5 THEN hjRef := 2; END;
+  IF seI == 6 THEN
+    seS := hjSeed;
+    seO := INPUT({{seS,[0]}}, "The seed", {"Seed:"}, {"0 to 9,999; 0 gives new people every time"});
+    hjAfter();
+    IF seO == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      hjMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+      RETURN 0;
+    END;
+    hjSeed := seS;
+  END;
+  hjSet0();
+  hjNote := "A new set of photos: place all four marks.";
+  IF hjSdOK == 0 THEN hjNote := "The seed could not be set, so the people are new ones."; END;
+  RETURN 1;
+END;
+
+// PG_VALS: the numbers kept in Home; 0 where there is none yet.
+hjVals()
+BEGIN
+  LOCAL vaD;
+  vaD := hjDif(hjLE, hjLM);
+  PG_VALS := {0, 0, 0, SIZE(hjLE), 0, 0};
+  IF hjOK == 1 THEN PG_VALS(1) := hjE; PG_VALS(2) := hjSH; PG_VALS(3) := hjNv; END;
+  IF SIZE(vaD) > 0 THEN PG_VALS(5) := hjAvg(vaD); PG_VALS(6) := hjSdv(vaD); END;
+END;
+
+hjMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "PhotoGramLab", {"Near and far", "Margin of error", "Sources of error", "Class study",
+    "How many people fit", "Your own photo", "Settings", "Quit"});
+  hjAfter();
+  IF muI == 1 THEN hjWalk(); END;
+  IF muI == 2 THEN hjMargin(); END;
+  IF muI == 3 THEN hjSources(); END;
+  IF muI == 4 THEN hjClass(); END;
+  IF muI == 5 THEN hjFit(); END;
+  IF muI == 6 THEN hjOwnPg(); END;
+  IF muI == 7 THEN hjSet(); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+hjInit()
+BEGIN
+  // ---- house colours ----
+  hjBLUE := #003CC8h; hjMAG := #C800C8h; hjRED := #FF0000h;
+  hjGRN := #008C3Ch; hjORNG := #FF4500h; hjGRAY := #5A5A5Ah;
+  hjFOOT := #1E90FFh; hjGRID := #E1E4EBh; hjWHT := #FFFFFFh;
+  hjBLK := #000000h; hjLBLU := #DCE6FFh; hjLMAG := #FAE6FAh;
+  // ---- the minus sign that STRING writes, plus-minus, times ----
+  hjMn := CHAR(8722); hjPm := CHAR(177); hjTi := CHAR(215);
+  hjTX := -1; hjTY := -1;
+  hjNote := "";
+  // ---- the start: the security camera, the door, new people ----
+  hjRef := 1; hjSeed := 0; hjSdOK := 1; hjNSd := 0;
+  hjSD := {0.5, 0.5, 30, 0.5};
+  hjOS := {3, 5, 300, 0.5};
+  hjC := {0, 0, 0, 0, 0, 0, 0}; hjSH := 0; hjVT := 0; hjCo := 1;
+  hjOK := 0; hjSr := 0; hjSp := 0; hjHcE := 0; hjE := 0; hjNv := 0;
+  // the example of Your own photo: this program's first camera at eight
+  // times the size (1,600 x 1,280), a person of 178.0 cm 330 cm away,
+  // every row rounded to a whole one
+  hjOwn := {544, 1141, 769, 336, 198, 4826, 203.2}; hjOwX := 1;
+  hjOn := {1, 0, 0, 0, 0}; hjAm := {3, 4, 2, 10, 4}; hjEr := {};
+  hjSm := {}; hjWkR := {}; hjWkN := {};
+  hjFE := 178; hjFM := 4; hjFP := 100000;
+  hjClassEx();
+  hjCamera(1);
+  hjSet0();
+  PG_VALS := {0, 0, 0, 0, 0, 0};
+END;
+
+// The opening page: what the program is and how to begin.
+hjWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  RECT_P(G1, 4, 4, 315, 235, hjORNG, #FFF0DCh);
+  TEXTOUT_P("PhotoGramLab", G1, 14, 10, 3, hjBLUE, 220);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, hjGRAY, 64);
+  TEXTOUT_P("How tall is the person in the photo?", G1, 14, 36, 1, hjBLK, 292);
+  TEXTOUT_P("A security camera took a photo of a room.  You know how", G1, 14, 56, 1, hjBLK, 292);
+  TEXTOUT_P("high the door is.  Work out how tall the person is.", G1, 14, 69, 1, hjBLK, 292);
+  TEXTOUT_P("Place four marks: the head, the feet, and the foot and the", G1, 14, 89, 1, hjGRN, 292);
+  TEXTOUT_P("top of the door.  Then tap Check for the real height.", G1, 14, 102, 1, hjGRN, 292);
+  TEXTOUT_P("Menu shows perspective, the margin of error, bias and", G1, 14, 122, 1, hjMAG, 292);
+  TEXTOUT_P("precision, a class study, and a page for your own photo.", G1, 14, 135, 1, hjMAG, 292);
+  TEXTOUT_P("A height does not say who a person is.", G1, 14, 155, 1, hjRED, 292);
+  TEXTOUT_P("This is a teaching aid, not a tool for casework.", G1, 14, 168, 1, hjRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, hjFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  hjWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT PhotoGramLab()
+BEGIN
+  LOCAL mnK, mnGo, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  hjInit();
+  hjWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    hjAfter();
+    hjVals();
+    hjDraw();
+    hjNote := "";                      // a note lasts one frame
+    mnK := hjGet();
+    IF mnK == -1 THEN
+      IF hjTX >= 4 AND hjTX < 208 AND hjTY >= 18 AND hjTY < 178 THEN hjDrag(); END;
+      IF hjTX >= 208 AND hjTY >= 83 AND hjTY < 135 THEN hjAct := IP((hjTY - 83) / 13) + 1; END;
+    END;
+    IF mnK == 2 OR mnK == 12 OR mnK == 7 OR mnK == 8 THEN hjArrow(mnK); END;
+    IF mnK == 101 THEN hjNew(); END;
+    IF mnK == 102 THEN hjAct := hjAct MOD 4 + 1; END;
+    IF mnK == 103 THEN hjCheck(); END;
+    IF mnK == 104 THEN hjMath(); END;
+    IF mnK == 105 THEN hjHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := hjMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in PG_VALS.
+  hjVals();
+  hjKE := {}; hjKM := {};
+  mnS := "PhotoGramLab: " + hjPl(SIZE(hjLE), "photo") + " checked";
+  IF SIZE(hjLE) > 0 THEN mnS := mnS + ", average error " + hjSg(PG_VALS(5)) + " cm"; END;
+  mnS := mnS + "; see PG_VALS";
+  RETURN mnS;
+END;

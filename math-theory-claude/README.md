@@ -77,8 +77,7 @@ glyph widths, and none is wider than the screen. The same day each was
 Checked on the Virtual Calculator ("No errors in the program") and run there
 through every screen whose words changed, with no line cut off
 (`verify/round101/`);
-`MathLabs_hpprgm.zip` holds the checked files, and the Prime Loader v3r
-carries them. The web pages of
+`MathLabs_hpprgm.zip` and the Prime Loader v3r held the checked files. The web pages of
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude got the same words; their
 programs had none on their screens.
 
@@ -110,17 +109,14 @@ and PrimeRaceLab_Claude 1.02. Each now opens with a page that says what it is
 for, has a Help page for every working screen, says in each form which numbers
 are allowed, and does its slowest work in far fewer steps. TwinPrimeLab's Number
 Grid gave a wrong expected number of pairs for 1 to 100 (8.5; it is 13.5). They
-were tested in a runner on a PC only and are **not yet Checked on the Virtual
-Calculator in these versions**, so `MathLabs_hpprgm.zip`, the Prime Loader v3r
-and the web pages still hold or describe the earlier ones (`verify/round104/`).
+were tested in a runner on a PC only (`verify/round104/`).
 
 Later that day the same five labs took one more version each: GoldbachLab_Claude,
 PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.02, and PerfectNumberLab_Claude
 and PrimeRaceLab_Claude 1.03. The Virtual Calculator had passed the earlier ones
 (every number agreed) but showed three drawing faults: two touch keys that lost a
 letter, and a line through a label. Those are mended, with what the four-point
-standard found (`verify/standard/README.md`, `verify/round107/`). The new
-versions are **not yet Checked on the Virtual Calculator**.
+standard found (`verify/standard/README.md`, `verify/round107/`).
 
 The other seven labs followed the same day: EuclidLab_Claude 1.02, PvsNPLab_Claude
 1.01, CollatzLab_Claude 1.01, FirstDigitLab_Claude 1.03, RiemannLab_Claude 1.01,
@@ -128,5 +124,20 @@ PiDigitsLab_Claude 1.02 and LogicLab_Claude 1.03. Each has an opening page, a He
 page for every working screen, forms that say which numbers they take, and one or
 more statements on its screens put right (`verify/round109/README.md` lists them all
 with their causes). All twelve labs now pass the four-point standard in simulation.
-They are **not yet Checked on the Virtual Calculator in these versions**, so
-`MathLabs_hpprgm.zip` and the Prime Loader still hold the earlier ones.
+TwinPrimeLab_Claude 1.03 and PrimeSpiralLab_Claude 1.04 followed that evening
+(`verify/round126/`, `verify/round126b/`).
+
+The same night all twelve were Checked on the Virtual Calculator ("No errors in
+the program"), and `MathLabs_hpprgm.zip` and the Prime Loader v3s hold those
+files (`verify/round128/`): CollatzLab_Claude, PvsNPLab_Claude and
+RiemannLab_Claude 1.01; EuclidLab_Claude, GoldbachLab_Claude and
+PiDigitsLab_Claude 1.02; FirstDigitLab_Claude, LogicLab_Claude,
+PerfectNumberLab_Claude, PrimeRaceLab_Claude and TwinPrimeLab_Claude 1.03; and
+PrimeSpiralLab_Claude 1.04.
+
+Five labs then took one more version for small faults that the same check had
+found (`verify/round127/README.md`): FirstDigitLab_Claude, LogicLab_Claude and
+TwinPrimeLab_Claude 1.04, PiDigitsLab_Claude 1.03 and PvsNPLab_Claude 1.02.
+Each was Checked on the Virtual Calculator on 23 December 2026 ("No errors in the
+program"), and `MathLabs_hpprgm.zip` and the Prime Loader v3t hold the checked
+files (`verify/round130/`).

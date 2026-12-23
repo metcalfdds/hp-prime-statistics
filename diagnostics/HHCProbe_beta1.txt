@@ -1,0 +1,209 @@
+#pragma mode( separator(.,;) integer(h32) )
+// HHCProbe beta1 -- a diagnostic, 22 Dec 2026.  It puts to the
+// calculator the questions that the review of the HHC 2026 drive
+// raised (HHC_2026_Review_2026-12-22_v1.md, section 2.4), which the PC
+// harness cannot answer because its built-ins are SciPy's:
+//   - where BINOMIAL and BINOMIAL_CDF stop with "Numerical overflow"
+//     (a forum post: BINOMIAL(1900, 0.37, 712) does), and COMB beside
+//     them;
+//   - EXPR of "2 pi/3" without a * (a forum post: it fails from 2.4);
+//   - what VERSION, VERSION(1) and VERSION(2) give (VERSION(2) is said
+//     to be "Emu" on the Virtual Calculator and a letter on a G1 or G2);
+//   - whether a number such as 1/3 is kept as an exact fraction;
+//   - INSTRING's new third and fourth arguments and LEFT with a
+//     negative length (2.4.2's release notes);
+//   - whether RANDSEED gives the same numbers for every seed below 1;
+//   - how long BLIT_P takes with and without its colour-key argument;
+//   - how long STUDENT_CDF takes at a huge t (a program on the drive
+//     says it "can stall"; our rules cover only a huge df).  These
+//     come last, and every answer is kept in HQ_VALS as soon as it
+//     comes, so pressing On during one of them loses nothing before it.
+// Every question but the seeds and the BLIT_P timings goes to EXPR
+// inside IFERR, so a refused call shows "error" and stops nothing.
+// Four pages of answers (any key or tap turns the page), then two
+// message boxes that ask how many characters a box shows.
+// Not one of the Statisticles; it is run once and then deleted.
+//
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+// forensic, clinical or legal use; do not rely on its results for legal
+// purposes.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.5 (Anthropic),
+// December 2026.
+
+EXPORT HQ_VALS;                // the 32 answers, as text
+EXPORT HQ_MS;                  // the 32 times, in milliseconds
+
+// Milliseconds since hqT0 as a real (TICKS hands back an integer,
+// which STRING() would print in hex).
+hqDt(hqT0)
+BEGIN
+  LOCAL hqD;
+  hqD := (TICKS - hqT0) * 1.0;
+  IF hqD < 0 THEN hqD := hqD + 4294967296; END;
+  RETURN hqD;
+END;
+
+// The test now running, straight to the screen.
+hqShow(shT)
+BEGIN
+  RECT_P(G0, 0, 0, 319, 239, #FFFFFFh, #FFFFFFh);
+  TEXTOUT_P("HHCProbe beta1: running", G0, 4, 2, 2, #003CC8h, 312);
+  TEXTOUT_P(shT, G0, 4, 40, 2, #000000h, 312);
+  TEXTOUT_P("If this line stays for more than", G0, 4, 80, 2, #1E90FFh, 312);
+  TEXTOUT_P("a minute, press On.", G0, 4, 97, 2, #1E90FFh, 312);
+END;
+
+// One question as text to EXPR inside IFERR: its answer as text, or
+// "error", into HQ_VALS(akK), and its time into HQ_MS(akK).
+hqAsk(akK, akS, akL)
+BEGIN
+  LOCAL akR, akT0;
+  hqShow(STRING(akK, 1, 0) + ": " + akL);
+  akR := "error";
+  akT0 := TICKS;
+  IFERR
+    akR := STRING(EXPR(akS));
+  THEN
+    akR := "error";
+  END;
+  HQ_MS(akK) := hqDt(akT0);
+  HQ_VALS(akK) := akR;
+END;
+
+// Wait for a key or a tap (drain, wait, drain; the finger-lift drain
+// capped at one second).
+hqWait()
+BEGIN
+  LOCAL wK, wM, wT;
+  REPEAT wK := GETKEY; UNTIL wK == -1;
+  wT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - wT > 1000;
+  REPEAT
+    wK := GETKEY;
+    wM := MOUSE;
+  UNTIL wK > -1 OR SIZE(wM(1)) > 0;
+  IF wK == -1 THEN
+    wT := TICKS;
+    REPEAT UNTIL MOUSE(1) == -1 OR TICKS - wT > 1000;
+  END;
+  REPEAT UNTIL GETKEY == -1;
+END;
+
+// One page: for each answer, its number and label, then the answer
+// (at most 26 characters of it) and its time on the next line.
+hqPage(pgT, pgL, pgA, pgB)
+BEGIN
+  LOCAL pgK, pgY, pgV;
+  RECT_P(G0, 0, 0, 319, 239, #FFFFFFh, #FFFFFFh);
+  TEXTOUT_P(pgT, G0, 4, 2, 2, #003CC8h, 312);
+  pgY := 20;
+  FOR pgK FROM pgA TO pgB DO
+    pgV := HQ_VALS(pgK);
+    IF DIM(pgV) > 26 THEN pgV := LEFT(pgV, 26) + "..."; END;
+    TEXTOUT_P(STRING(pgK, 1, 0) + " " + pgL(pgK), G0, 4, pgY, 1, #5A5A5Ah, 314);
+    TEXTOUT_P("= " + pgV + "   (" + STRING(ROUND(HQ_MS(pgK), 0), 1, 0) + " ms)", G0, 14, pgY + 11, 1, #000000h, 304);
+    pgY := pgY + 25;
+  END;
+  TEXTOUT_P("Any key or tap: next.  All answers: HQ_VALS in Home.", G0, 4, 226, 1, #1E90FFh, 314);
+  hqWait();
+END;
+
+EXPORT HHCProbe()
+BEGIN
+  LOCAL hqQ, hqL, hqK, hqN, hqT0, hqI;
+  LOCAL hqA, hqB, hqC, hqD, hqP, hqTx;
+  // the questions, as the calculator reads them (19 to 24 are set below)
+  hqQ := {"BINOMIAL(1000,0.5,500)", "BINOMIAL(1600,0.5,800)",
+    "BINOMIAL(1700,0.5,850)", "BINOMIAL(1900,0.37,712)",
+    "BINOMIAL_CDF(1900,0.37,712)", "BINOMIAL_CDF(100000,0.5,50000)",
+    "BINOMIAL_CDF(9999999,0.001,10000)", "COMB(1700,850)",
+    "2" + CHAR(960) + "/3", "2*" + CHAR(960) + "/3",
+    "VERSION", "VERSION(1)", "VERSION(2)",
+    "TYPE(1/3,1)", "STRING(1/3,2,4)",
+    "INSTRING(" + CHAR(34) + "abcabc" + CHAR(34) + "," + CHAR(34) + "b" + CHAR(34) + ",3)",
+    "INSTRING(" + CHAR(34) + "abcabc" + CHAR(34) + "," + CHAR(34) + "b" + CHAR(34) + ",1,2)",
+    "LEFT(" + CHAR(34) + "abcdef" + CHAR(34) + ",-2)",
+    "", "", "", "", "", "",
+    "STUDENT_CDF(5,-50)", "STUDENT_CDF(5,-1000)", "STUDENT_CDF(5,1000)",
+    "STUDENT_CDF(5,-1000000)", "STUDENT_CDF(1,-1000000)",
+    "STUDENT_CDF(200,-1000000)", "STUDENT_CDF(5,-1E100)",
+    "STUDENT_CDF(1000000,-1000)"};
+  // the labels on the screen
+  hqL := {"BINOMIAL(1000,0.5,500)", "BINOMIAL(1600,0.5,800)",
+    "BINOMIAL(1700,0.5,850)", "BINOMIAL(1900,0.37,712)",
+    "BINOMIAL_CDF(1900,0.37,712)", "BINOMIAL_CDF(100000,0.5,50000)",
+    "BINOMIAL_CDF(9999999,0.001,10000)", "COMB(1700,850)",
+    "EXPR 2 pi/3, no *", "EXPR 2*pi/3",
+    "VERSION", "VERSION(1)", "VERSION(2)",
+    "TYPE(1/3,1)", "STRING(1/3,2,4)",
+    "INSTRING(abcabc,b,3)", "INSTRING(abcabc,b,1,2)", "LEFT(abcdef,-2)",
+    "RANDSEED(0.3), RANDOM", "RANDSEED(0.7), RANDOM",
+    "RANDSEED(1), RANDOM (0.731362440213?)", "RANDSEED(0.3) again, RANDOM",
+    "BLIT_P, plain, 20 times", "BLIT_P, colour key, 20 times",
+    "STUDENT_CDF(5,-50)", "STUDENT_CDF(5,-1000)", "STUDENT_CDF(5,1000)",
+    "STUDENT_CDF(5,-1000000)", "STUDENT_CDF(1,-1000000)",
+    "STUDENT_CDF(200,-1000000)", "STUDENT_CDF(5,-1E100)",
+    "STUDENT_CDF(1000000,-1000)"};
+  hqN := SIZE(hqQ);
+  HQ_VALS := MAKELIST(0, hqI, 1, hqN);
+  HQ_MS := MAKELIST(0, hqI, 1, hqN);
+  FOR hqK FROM 1 TO hqN DO HQ_VALS(hqK) := "not run"; END;
+  // 1 to 18: the questions for EXPR
+  FOR hqK FROM 1 TO 18 DO hqAsk(hqK, hqQ(hqK), hqL(hqK)); END;
+  // 19 to 22: the seeds, one IFERR for all four
+  hqShow("19 to 22: RANDSEED");
+  FOR hqK FROM 19 TO 22 DO HQ_VALS(hqK) := "error"; END;
+  hqT0 := TICKS;
+  IFERR
+    RANDSEED(0.3); hqA := RANDOM;
+    RANDSEED(0.7); hqB := RANDOM;
+    RANDSEED(1); hqC := RANDOM;
+    RANDSEED(0.3); hqD := RANDOM;
+    HQ_VALS(19) := STRING(hqA, 1, 12); HQ_VALS(20) := STRING(hqB, 1, 12);
+    HQ_VALS(21) := STRING(hqC, 1, 12); HQ_VALS(22) := STRING(hqD, 1, 12);
+  THEN
+    hqP := 0;
+  END;
+  HQ_MS(19) := hqDt(hqT0);
+  // new random numbers again for whatever the calculator runs next
+  IFERR RANDSEED(1 + ((TICKS MOD 9973) * 1.0)); THEN hqP := 0; END;
+  // 23 and 24: BLIT_P of a whole 320 x 240 picture into another, 20 times
+  hqShow("23 and 24: BLIT_P");
+  DIMGROB_P(G1, 320, 240, #FFFFFFh);
+  DIMGROB_P(G2, 320, 240, #FF4500h);
+  RECT_P(G2, 100, 80, 220, 160, #FFFFFFh, #FFFFFFh);
+  HQ_VALS(23) := "error";
+  hqT0 := TICKS;
+  IFERR
+    FOR hqI FROM 1 TO 20 DO BLIT_P(G1, G2); END;
+    HQ_VALS(23) := "done";
+  THEN
+    hqP := 0;
+  END;
+  HQ_MS(23) := hqDt(hqT0);
+  HQ_VALS(24) := "error";
+  hqT0 := TICKS;
+  IFERR
+    FOR hqI FROM 1 TO 20 DO BLIT_P(G1, 0, 0, 320, 240, G2, 0, 0, 320, 240, #FFFFFFh); END;
+    HQ_VALS(24) := "done";
+  THEN
+    hqP := 0;
+  END;
+  HQ_MS(24) := hqDt(hqT0);
+  // 25 to 32: STUDENT_CDF at a huge t, last
+  FOR hqK FROM 25 TO hqN DO hqAsk(hqK, hqQ(hqK), hqL(hqK)); END;
+  // the answers
+  hqPage("HHCProbe beta1: 1 of 4", hqL, 1, 8);
+  hqPage("HHCProbe beta1: 2 of 4", hqL, 9, 16);
+  hqPage("HHCProbe beta1: 3 of 4", hqL, 17, 24);
+  hqPage("HHCProbe beta1: 4 of 4", hqL, 25, hqN);
+  // how many characters a message box shows: each word ends with the
+  // number of characters up to its end, spaces counted
+  MSGBOX("Next: a box of 200 characters in 5 lines. Write down the last number you see in it.");
+  hqTx := "........10 .......20 .......30 .......40 .......50 .......60 .......70 .......80 .......90 ......100";
+  hqTx := hqTx + " ......110 ......120 ......130 ......140 ......150 ......160 ......170 ......180 ......190 ......200";
+  MSGBOX(hqTx);
+  RETURN "HHCProbe: 32 answers in HQ_VALS, times in HQ_MS";
+END;

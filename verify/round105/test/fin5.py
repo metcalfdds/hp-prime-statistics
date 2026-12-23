@@ -8,11 +8,15 @@ from ppl2 import *
 BASE = 'c0c778f'
 G1 = 0.00017     # seconds a statement takes on a G1, as the review of round 105 counted it
 def old(path):
-    d = '/tmp/fix_old'; os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(path))
+    d = os.path.join(__import__('tempfile').gettempdir(), 'fix_old'); os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(path))
     t = subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout
     # the older versions took 42, the number of the 1 key, for the 0 key; with 47 here too, the pictures can be compared
     open(f, 'wb').write(re.sub(rb'(K(?:ey)? ?== ?)42 THEN', rb'\g<1>47 THEN', t)); return f
-def new(path): return os.path.join(ROOT, path)
+def new(path):
+    """The file of today: the one named, or, when a later round has replaced it, the newest beta version of the same program."""
+    import glob, re
+    q = os.path.join(ROOT, path)
+    return q if os.path.exists(q) else (sorted(glob.glob(re.sub(r'_beta_ver\d+\.txt$', '_beta_ver[0-9][0-9].txt', q))) or [q])[-1]
 K = lambda n: ('key', n)
 T_ = lambda i: ('tap', int((i-1)*53.3+26), 230)     # soft key 1 to 6
 XY = lambda x, y: ('tap', x, y)

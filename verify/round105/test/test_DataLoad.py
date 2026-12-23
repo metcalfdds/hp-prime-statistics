@@ -40,7 +40,7 @@ print('5. columns of different lengths'); M = [[k, k + 1] for k in range(1, 10)]
 import ppl2
 src = lambda f: open(f, encoding='utf-8').read().replace('1E499', '1E299')     # the runner has no 1E499
 tmp = {}
-for f in (V, N): tmp[f] = '/tmp/fix_DataLoad_%s' % os.path.basename(f); open(tmp[f], 'w', encoding='utf-8').write(src(f))
+for f in (V, N): tmp[f] = os.path.join(__import__('tempfile').gettempdir(), 'fix_DataLoad_%s' % os.path.basename(f)); open(tmp[f], 'w', encoding='utf-8').write(src(f))
 o = S(tmp[V], [P(1), K(4), P(7)], pre=pre(M)).go(); n = S(tmp[N], [P(1), K(4), P(7)], pre=pre(M)).go()
 O('10 rows, the last "after" blank', o.said); T('a box says so', len(n.said) == 1 and n.said[0].startswith('D1 has 10 values and D2 has 9.') and n.err is None and [len(n.H['D1']), len(n.H['D2'])] == [10, 9], n.said)
 w = n.said[0].replace('D1 has 10', 'D1 has 10,000').replace('has 9.', 'has 9,999.'); T('the box takes 5 lines or fewer at its widest', len(box_lines(w)) <= 5, len(box_lines(w)))

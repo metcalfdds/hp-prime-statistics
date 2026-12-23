@@ -1,7 +1,7 @@
 """test_AnovaLab.py -- round 105: one check for each fault fixed in AnovaLab beta ver03, beside what beta ver02 did.
 The reference values are R's (pchisq, qchisq, pf, qf), for example 11*0.005^2/qchisq(c(.975,.025), 11).  (Since round 124 the new file is beta ver05.)"""
 from play_beta import *
-O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver06'); t = T()
+O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver08'); t = T()
 A = [K(30), P(4)]                                                      # the opening page, then Variances
 one = lambda s, n, s0, c, alt: [P(1), F(s, n), F(s0, c), P(alt)]
 first = A + one(2, 12, 3, .95, 1)                                     # s = 2, n = 12, sigma0 = 3, two-sided

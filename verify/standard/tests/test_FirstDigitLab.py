@@ -69,4 +69,6 @@ for q in ((1, 10), (1001, 10), (2.5, 10), (-2, 10), (2, 0), (2, 2001), (2, 1.5),
 L.fresh(); C.ok('a p that rounds to 0.0500 gets six decimals', L.f('BLPTxt', .04996) == 'p = 0.049960' and L.f('BLPTxt', .05004) == 'p = 0.050040' and L.f('BLPTxt', .0512) == 'p = 0.0512')
 r = L.run(GO + [P(1), F(2, 100), S(5), K(4), S(3), S(4), K(4)] + END); C.ok('the reasons are in the help: 1,000 numbers, 110, 2,000 terms, 10,000 values', not r.err and has(r, 'need 1,000 numbers or', 'so use 110 numbers or more.', 'Up to 2,000 terms, so that the wait stays short.', 'list can hold up to 10,000 numbers.'))
 r = L.run(GO + [P(6)] + [S(2)] * 6 + [S(1), K(4), P(7)]); C.ok('About: six pages; its numbers', not r.err and has(r, 'against 301.0 expected; chi-square 0.16.', 'chi-square 0.17.', 'chi-square 8.68,', 'p = 0.37') and abs(tail(8.6817) - .37) < .005)
+print('Round 127: the small faults of the Virtual Calculator check')
+r = L.run(GO + [P(4), P(11), P(7)], H={'STATISTICS_1VAR.D1': []}); C.ok('an empty D1: the box names the app where it is filled', not r.err and not r.left and r.msgs == ['D1 is empty. Enter your data in the Statistics 1Var app first.'], (r.err, r.msgs))
 layout(L); C.end()

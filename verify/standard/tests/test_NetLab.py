@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 from itertools import product
 from kit_number import *
-L = Lab('programs/NetLab_beta_ver04.txt', 'NETLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/NetLab_beta_ver05.txt', 'NETLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('nwDraw', lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -100,4 +100,12 @@ for ev, p in (([], 1), ([tap(CAB, 3, 2)], 4), ([D(6), P(1), P(2)], 7)): r = run(
 r = run([D(5)] + [K(8)] * 9 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d+)/10', ' '.join(txt(r, i)[0] for i in pages(r))) == '1 2 3 4 5 6 7 8 9 10 9'.split()); C.ok('the limits are on the screen', has(r, 'Each box has two states', 'validated for forensic, clinical or legal use.'))
 r = run([]); C.ok('the opening page says what to do', 'What to do: under Eye witness says, tap blue.' in txt(r, 0)); C.ok('the words of the end, nothing known', r.ret == 'NetLab: nothing is known, blue 38.0%; see NW_VALS', r.ret)
 r = run([tap(CAB, 3, 2), D(6), P(8)], end=()); C.ok('the words of the end, with the LR', r.ended and r.ret == 'NetLab: blue 68.2% now, 38.0% before, LR 3.5; see NW_VALS', r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools')); from msgbox_fit_v1 import box_lines
+r = run([tap(CAB, 3, 2), D(3), TAP(100, 100), F(1, 1), CANCEL, K(1)]); C.ok('the box of a refused table holds five lines, with what to do', len(r.msgs) == 1 and len(box_lines(r.msgs[0])) <= 5 and r.msgs[0].endswith('then type them again.'), r.msgs)
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'NetLab_beta_ver05.txt'), encoding='utf-8').read(); B = [b for b in re.findall(r'"([^"\n]*nothing was changed[^"\n]*)"', src)]; C.ok('%d boxes that say that nothing was changed: five lines at most' % len(B), len(B) > 1 and all(len(box_lines(b)) <= 5 for b in B), [b for b in B if len(box_lines(b)) > 5])
+q = []
+for ev in ([], [tap(CAB, 3, 2)], [D(5), K(4)]):
+    a, b = run(ev + [D(5), K(4)]), run(ev + [D(6), P(7), K(4)]); g = [[t for i in pages(r) for t in txt(r, i)[:1] if 'help' in t] for r in (a, b)]; q += [] if g[0] and g[0] == g[1] else [(ev, g, a.err, b.err)]
+C.ok('Help in the menu opens at the page that the touch key opens', not q, q[:2])
 layout(L); C.end()

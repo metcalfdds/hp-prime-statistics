@@ -1,6 +1,6 @@
 """test_RRLab.py -- the four-point standard (verify/standard/README.md) for RRLab. References: who has the trait and who says yes counted again from the people's own random numbers; estimate and margin with their formulas written here."""
 from kit_number import *
-L = Lab('programs/RRLab_beta_ver03.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/RRLab_beta_ver04.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
 for k in ('qyDraw', 'qyManyDraw', 'qyMany', 'qyNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -17,7 +17,7 @@ for s in range(1, 5):
         est = (yes / 200 - (1 - p / 100)) / (p / 100) * 100; Y = yes / 200; mar = 196 * (Y * (1 - Y) / 200) ** .5 / (p / 100); same = yes in (0, 200); lam = p * t / 100 + 100 - p
         ok = {'yes': 'Said yes: %d (%s%%)' % (yes, fx(yes / 2, 1)) in T, 'trait': 'Have the trait: %d' % sum(tr) in T, 'hidden': 'Have the trait: hidden' in A, 'est': has_(T, 'Estimate: ', est, 1, '%'), 'mar': 'Give or take: none, all agree' in T if same else has_(T, 'Give or take: ', mar, 1, ''), 'miss': has_(T, 'Missed the truth by ', abs(est - t), 1, ''),
               'who': {50: 'Heads: answer the real question.  Tails: say yes.', 100: 'Everyone answers the real question; no coin is flipped.'}.get(p, '%d people in 100 get the real question; the others say yes.' % p) in T,
-              'blue': ('Blue: said yes.  With no coin, a yes gives the person away.' if p == 100 else 'Blue: said yes.  Nobody can tell why a person said yes.') in A, 'red': ('Red: has the trait.  With no coin, each yes shows it.' if p == 100 else 'Red: has the trait.  The researcher never sees this.') in T,
+              'blue': ('Blue: said yes.  With no coin, a yes gives the person away.' if p == 100 else 'Blue: said yes.  All have the trait, so a yes hides nothing.' if t == 100 else 'Blue: said yes.  Nobody can tell why a person said yes.') in A, 'red': ('Red: has the trait.  With no coin, each yes shows it.' if p == 100 else 'Red: has the trait.  The researcher never sees this.') in T,
               'of yes': 'With these two settings nobody says yes.' in T if lam == 0 else has_(T, 'Of the people who say yes, about ', 100 * t / lam, 0, '% have the trait.'), 'sum': has_(T, 'Estimate: (%s%% \u2212 %d%%) / %d%% = ' % (fx(yes / 2, 1), 100 - p, p), est, 1, '%')}
         if not (p == 100 and any('Nobody can tell' in x for x in T)) and not all(ok.values()): q.append((s, t, p, [k for k, v in ok.items() if not v], T))
         v = [float(x) for x in G['RR_VALS']]
@@ -48,4 +48,6 @@ r = run([TAP(148, 132), TAP(148, 150)]); C.ok('the left ends of the sliders: 0% 
 for ev, p, e in (([], 1, 1), ([D(2)], 2, 1), ([D(3)], 3, 2)): r = run(ev + [D(5), E_], end=(E_,) * e); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/4' % p))
 r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('the opening page: what to do, and not validated; help 3: when the margin is rough', has(r, 'What to do: tap Truth', 'not validated for forensic or legal use', 'The margin is rough when nearly everyone says the same.'))
 r = run([D(6), P(6)], end=()); C.ok('Quit gives the words of the end', r.ended and re.fullmatch(r'RRLab: \d+ of 200 said yes; estimate -?\d+\.\d%, give or take \d+\.\d; see RR_VALS', r.ret) is not None, r.ret)
+print('Round 127: the small faults of the Virtual Calculator check')
+N0 = 'New people, without a seed.'; N1 = 'New people with the new seed.'; a, b = (run([D(6), P(4), F(s)]) for s in (0, 5)); C.ok('seed 0 and seed 5: the note says which', has(a, N0) and not has(a, N1) and has(b, N1) and not has(b, N0), (last(a)[-3:], last(b)[-3:]))
 layout(L); C.end()

@@ -1,6 +1,6 @@
-"""test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
+"""test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file was beta ver04, and since round 129 it is beta ver05.)"""
 from sess5 import *
-V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver04.txt')
+V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver05.txt')
 class S(S):
     "MOUSE says that the finger is up after a tap; the words put straight on the screen are kept"
     def __init__(s, *a, **k): super().__init__(*a, **k); s.w_ = []; s.up = False
@@ -12,7 +12,7 @@ W = [K(20)]; PLUS, MINUS, E, X = K(50), K(45), K(30), K(4)
 def secs(p): return [round(z[2] * G1, 2) for z in p.pages]
 print('1. the advice of help page 3')
 ev = W + [E, P('Help'), K(20), K(20), K(20), K(20), K(20), K(20), X]; o, n = go(V, ev), go(N, ev)
-hp = lambda p, k: [q for _, q, _ in p.pages if q and 'help %d/6' % k in q[0]][0]
+hp = lambda p, k: [q for _, q, _ in p.pages if q and 'help %d/' % k in q[0]][0]
 O('help 3', [t for t in hp(o, 3) if 'earned nothing' in t or 'is enough' in t]); T('it says to look at the next degree too', any('Look at the next' in t for t in hp(n, 3)) and not any('is enough' in t for t in hp(n, 3)) and not widths(n), hp(n, 3)[4:9])
 r = random.Random(1); xs = list(range(-6, 7)); ys = [round(x ** 3 / 20 - x / 2 + r.gauss(0, .1), 3) for x in xs]; pre = lambda s: s.H.update({'C1': [float(x) for x in xs], 'C2': ys})
 n = go(N, W + [SK(1), P(1), P('C2'), P('C1'), SK(2), K(20), X], pre=pre); md = [q for _, q, _ in n.pages if q and q[0].startswith('Which degree')][0]; ab = [t for t in md if t.startswith('above')]
@@ -40,7 +40,8 @@ print('5. View')
 ev = W + [PLUS] * 4 + [SK(5), SK(5), SK(5), SK(5), X]; o, n = go(V, ev), go(N, ev); O('degree 5: residuals, fit, residuals, fit (s)', secs(o)[-4:]); T('under half the time once the bands are known', all(a < .5 * b for a, b in zip(secs(n)[-4:], secs(o)[-4:])), secs(n)[-4:])
 # the words that the four-point standard changed, and y and the fit with a decimal more where the residual is small, are left out here;
 # verify/standard/tests/test_RegressLab.py compares those with the right answers
-NEWW = lambda t: re.match(r'(y|ŷ) -?[\d,.]+$|Each coefficient|Home keeps RG_B|Work with RG_B|equation shows four', str(t))
+# and so are the opening page's two lines about the examples and the help, which round 129 (HP's published examples) changed
+NEWW = lambda t: re.match(r'(y|ŷ) -?[\d,.]+$|Each coefficient|Home keeps RG_B|Work with RG_B|equation shows four|Data takes your own lists|and six pages of help|of them from HP', str(t))
 sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if not (i[0] == 'T' and (NEWW(i[1]) or 'R²' in str(i[1]) or 'beta ver' in str(i[1])))] for s in p.scr]
 T('every picture is the old one', sc(o) == sc(n))
 bad = []

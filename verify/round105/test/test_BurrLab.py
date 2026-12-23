@@ -2,7 +2,7 @@
 The runner has no MicroPython, so every fit here is the PPL engine's. R (optim on the 41 BJS values): C 10.84, K 0.898, S 150.1,
 P(X > 216) = 0.0284869; the starting shape C 2, K 1.5, S 10 gives 0.0000989.  (Since round 125 the new file is beta ver06.)"""
 from play_beta import *
-O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver07'); t = T()
+O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver09'); t = T()
 FIT = ('bu_Fit',)
 def both(ev, **k): return play(O, ev, mute=FIT, **k), play(N, ev, mute=FIT, **k)
 def line(p, *w): return [x for x in p.scr if all(q in str(x) for q in w)]
@@ -62,7 +62,8 @@ p = play(N, bjs + [SOFT(6), SOFT(3), SOFT(3), F(None)], mute=FIT); t.ok('8 the h
 a, b = fn(O), fn(N); f = lambda q, v: q.f('bu_OneIn', v); t.old('p = 0.62: ' + f(a, .62))
 t.ok('9 above one half is more likely than not, one half is 1 in 2', f(b, .62) == 'more likely than not' and f(b, .5) == '1 in 2' and all(f(a, v) == f(b, v) for v in (.7, .5, .0285, .0001)))
 # 10. Python only, no Python here: the engine's own message, and no word of Esc
-a, b = both(M + [P(3), P(7), P(3), P(3), P(1), K(30)]); t.old([x[:30] for x in a.boxes])
+a = play(O, M + [P(3), P(7), P(3), P(3), P(1), K(30)], mute=FIT); b = play(N, M + [P(3), P(8), P(3), P(3), P(1), K(30)], mute=FIT)   # since beta ver09 Engine is item 8
+t.old([x[:30] for x in a.boxes])
 t.ok('10 a failed engine is not called a stop by Esc', len(b.boxes) == 1 and 'Python engine failed' in b.boxes[0] and any('Esc' in x for x in a.boxes), [x[:30] for x in b.boxes])
 # 11. the keys after the box that refuses a seed
 import re as _re

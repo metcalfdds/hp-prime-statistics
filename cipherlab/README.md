@@ -8,11 +8,11 @@ the same work a second way, so the two answers can be compared.
 
 | Part | Program | Version | What it is |
 |---|---|---|---|
-| 1 | CipherLab1_Claude | 1.04 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.06 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
-| 3 | CipherLab3_Claude | 1.03 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
-| 4 | CipherLab4_Claude | 1.04 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
-| 5 | CipherLab5_Claude | 1.03 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
+| 1 | CipherLab1_Claude | 1.05 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
+| 2 | CipherLab2_Claude | 1.07 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
+| 3 | CipherLab3_Claude | 1.04 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
+| 4 | CipherLab4_Claude | 1.05 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
+| 5 | CipherLab5_Claude | 1.04 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
 ## PPL, the CAS and MicroPython together
 
@@ -209,7 +209,16 @@ On 22 December 2026 all five parts took their next versions (1.04, 1.06, 1.03,
 (`verify/standard/README.md`): unusual entries tried, the screen checked
 against numbers worked out elsewhere, choices explained on the screen, and
 saved tests. Each page has a Help key now, and a few results were wrong or
-could mislead; `verify/round122/README.md` lists them. **These versions were
-run in a simulation on a PC only. They are not yet Checked on the Virtual
-Calculator**, and `CipherLab_hpprgm.zip` still holds the versions before them.
+could mislead; `verify/round122/README.md` lists them. The same day each was
+Checked on the Virtual Calculator ("No errors in the program"), and
+`CipherLab_hpprgm.zip` holds the checked files (`verify/round128/`).
 The web pages were not changed.
+
+Later that day all five parts took one more version (1.05, 1.07, 1.04, 1.05 and
+1.04) for small faults that the check on the Virtual Calculator had found
+(`verify/round127/README.md`). Two touch keys of Part 1's Enigma have new names,
+Text and Lamps (they were Message and Machine), and one of Part 5's damage page
+is called Stats (it was Numbers): the old words were wider than their keys. The
+web pages were not changed. Each was Checked on the Virtual Calculator on
+23 December 2026 ("No errors in the program"), and `CipherLab_hpprgm.zip`
+holds the checked files (`verify/round130/`).

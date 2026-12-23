@@ -144,7 +144,46 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      reads != as "not equal" (Lessons Learned s14).  MODELLED: a file whose PPL code (outside strings, comments and
      #PYTHON blocks) holds != is refused at load as not covered, so that a verify script or the monkey sees it; write
      <> for "not equal".  (FOR i FROM 10 TO 1 STEP -1 makes no passes on the calculator, and none in the harness
-     either, so nothing is patched for it: count down with DOWNTO.)
+      either, so nothing is patched for it: count down with DOWNTO.)
+ 19. BINOMIAL_CDF IS WRONG, WITH NO ERROR, WHEN n IS VERY LARGE.  The Virtual Calculator 2.4.2, revision 15751, build
+     2026-09-09 (22 Dec 2026; diagnostics/HHCProbe_beta1.txt and 18 more values asked for in Home; the whole table is in
+     diagnostics/HHCProbe_beta1_NOTES.md, and verify/hhcprobe/check_hhcprobe_v1.py works out the exact values in 40
+     digits).  With p = 0.5 and k at or next to n/2: n = 200,000 gave 0.500892048023 (exact 0.500892060943); 1,000,000
+     gave 0.500388553668 (0.500398942181); 5,000,000 gave 0.494222839012 (0.500178412403); 9,999,999 gave
+     0.473181293467 (0.500252313246).  The error is smaller when p is farther from 0.5: at n = 9,999,999 and p = 0.001,
+     k = 10,000 gave 0.502664285983 (0.502663572938).  BINOMIAL, the chance of exactly k, kept about 6 digits at
+     n = 9,999,998, and did not overflow at (1900, 0.37, 712), where a forum post of October 2025 has "Numerical
+     overflow".  The harness gives SciPy's value, which is right at any n.
+     MODELLED: BINOMIAL_CDF is refused as not covered when n is above 200,000 and n p (1 - p) is above 50,000 (its value
+     at n = 200,000 and p = 0.5), so that a verify script or the monkey sees a program that goes there.  A larger n with p
+     close to 0 or 1 is let through, because the calculator is right there: StatDist's negative binomial takes n to
+     1,105,839 with a success chance of 0.001 or 0.999, and 12 questions of that kind (n from 250,000) differed from the
+     exact values by at most 2.2E-8 (verify/hhcprobe/check_statdist_binomial_v1.py, 22 Dec 2026, night).
+     (The form with four arguments was not tried at a large n; the same rule is used for it.)
+ 20. COMB GIVES 9.99999999999E499, WITH NO ERROR, WHEN THE TRUE NUMBER IS TOO LARGE.  Same calculator and day:
+     COMB(1700, 850), which is about 1.09E510, gave 9.99999999999E499, the Prime's largest number.  (An overflowing power
+     gives infinity, and 999! gives "Numerical overflow": Lessons Learned s3 and s5.)  The harness's own limit is written
+     9.99999999999e499, which is infinity in a double, so it took COMB(1700, 850) for a number that fits the Prime.
+     MODELLED: such a COMB is still refused as not covered, because a double cannot hold 9.99999999999E499, and the
+     message now says what the Prime does.  PERM was not tried.
+ 21. RANDSEED TAKES 0.3 AND 0.7 FOR THE SAME SEED.  Same calculator and day: RANDOM gave 0.430520770198 after each of them,
+     and 0.731362440213 after RANDSEED(1), as in fact 10.  A forum post of January 2025 says that every seed below 1 is
+     alike; only these two were tried.  MODELLED: every seed between 0 and 1 is one seed in the harness (0 itself is kept
+     apart: it was not tried).  Use a whole number of 1 or more.
+ 22. FORMS OF FOUR COMMANDS THAT THE HARNESS DOES NOT HAVE.  Same calculator and day.  INSTRING takes a third argument, the
+     place to start, and a fourth, which occurrence to find: INSTRING("abcabc", "b", 3) and INSTRING("abcabc", "b", 1, 2)
+     are both 5.  LEFT("abcdef", -2) is "abcdef".  HP's release notes give both as new in 2.4.2, so a program that uses
+     them would not run the same on an older calculator, and ours do not use them.  TYPE(1/3, 1), inside EXPR, is 0.2, the
+     value for an exact fraction.  VERSION(1) is 15751, the software revision, and VERSION(2) is "Emu" on the Virtual
+     Calculator; neither was tried on a G1 or a G2.
+     NOT PATCHED: the harness stops on INSTRING with more than two arguments, on LEFT with a negative length and on
+     VERSION, which is what we want it to do.  MODELLED: it answered 0 to TYPE(1/3, 1), leaving out the second argument;
+     TYPE with two arguments is now refused as not covered.
+ 23. ASKED ON THE SAME DAY, AND ALREADY RIGHT IN THE HARNESS OR ONLY RECORDED.  STUDENT_CDF gave all of 8 large values of t
+     right, from (5, -50) = 3.0238788133E-8 to (5, -1000000) = 9.49016724545E-30, each in under a millisecond, so it does
+     not stall there.  EXPR of 2 and pi written with no * between them is an error (the harness stops on it too).  A
+     MSGBOX showed 200 characters in five lines, so the limit is the lines (fact 12) and not a count of characters.
+     LOCAL red and LOCAL table pass Check and hold their values.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -188,7 +227,19 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'DIM of a flat list of numbers is a list of 1s, not the length (SIZE is); MOD(a, b) is "Syntax Error", '
          'a MOD b is right (Virtual Calculator, 9 Dec 2026, a manual\'s programs tried)',
          '!= is a factorial and a test on the Prime (3 != 4 is 0): a file with != in its PPL code is refused as '
-         'not covered (Virtual Calculator, 9 Dec 2026)']
+         'not covered (Virtual Calculator, 9 Dec 2026)',
+         'BINOMIAL_CDF is wrong, with no error, when n is very large (n = 5,000,000, p 0.5: 0.4942 for 0.5002): n above '
+         '200,000 with n p (1 - p) above 50,000 is refused as not covered (Virtual Calculator, HHCProbe beta 1, 22 Dec 2026)',
+         'COMB gives 9.99999999999E499, with no error, when the true number is 1E500 or more: refused as not covered '
+         '(Virtual Calculator, HHCProbe beta 1, 22 Dec 2026)',
+         'RANDSEED takes 0.3 and 0.7 for the same seed: every seed between 0 and 1 is one seed in the harness (Virtual '
+         'Calculator, HHCProbe beta 1, 22 Dec 2026)',
+         'INSTRING with a third and a fourth argument, LEFT with a negative length, VERSION(1) and VERSION(2): recorded, not '
+         'patched; TYPE with two arguments is refused as not covered (Virtual Calculator, HHCProbe beta 1, 22 Dec 2026)',
+         'STUDENT_CDF is right and quick at a very large t; EXPR needs its *; a MSGBOX shows 200 characters in five lines; '
+         'LOCAL red and LOCAL table are allowed: recorded (Virtual Calculator, 22 Dec 2026)']
+BINOM_CDF_NMAX = 200000
+BINOM_CDF_VMAX = 50000                  # n p (1 - p) at n = 200,000 and p = 0.5
 LIST_MAX = 10000
 TITLE_MAX = 31
 
@@ -483,6 +534,39 @@ def apply():
                                     '(prime_facts_v1, fact 18)' % (filename, no))
         return load17(self, text, filename)
     R.Harness.load_text = load_ne
+    # facts 19 to 22: BINOMIAL_CDF at a very large n, COMB past the Prime's range, RANDSEED below 1, TYPE's second argument
+    ob19 = R.Harness._build_table
+
+    def _build_table19(self):
+        import math as _m
+        t = ob19(self)
+        bcdf, comb, seed, typ = t['BINOMIAL_CDF'], t['COMB'], t['RANDSEED'], t['TYPE']
+
+        def binomial_cdf(a, site):
+            if len(a) > 2 and all(isinstance(x, float) for x in a[:2]) and a[0] > BINOM_CDF_NMAX \
+                    and a[0] * a[1] * (1 - a[1]) > BINOM_CDF_VMAX:
+                raise R.Unsupported('BINOMIAL_CDF with n = %d and p = %g: the Prime gives a wrong number, with no error, when '
+                                    'n is very large; keep n at 200,000 or less (prime_facts_v1, fact 19)' % (a[0], a[1]))
+            return bcdf(a, site)
+
+        def comb20(a, site):
+            if len(a) == 2 and all(isinstance(x, float) for x in a) and 0 <= a[1] <= a[0]:
+                n, k = a
+                if (_m.lgamma(n + 1) - _m.lgamma(k + 1) - _m.lgamma(n - k + 1)) / _m.log(10) >= 500:
+                    raise R.Unsupported('COMB(%d, %d) is 1E500 or more: the Prime gives 9.99999999999E499, with no error '
+                                        '(prime_facts_v1, fact 20)' % (n, k))
+            return comb(a, site)
+
+        def type22(a, site):
+            if len(a) > 1:
+                raise R.Unsupported('TYPE with two arguments is not covered (prime_facts_v1, fact 22)')
+            return typ(a, site)
+        t['BINOMIAL_CDF'] = binomial_cdf
+        t['COMB'] = comb20
+        t['RANDSEED'] = lambda a, site: seed([0.3] if a and isinstance(a[0], float) and 0 < a[0] < 1 else a, site)
+        t['TYPE'] = type22
+        return t
+    R.Harness._build_table = _build_table19
     R.Harness._prime_facts_v1 = True
     return R
 

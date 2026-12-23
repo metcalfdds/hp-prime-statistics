@@ -1,7 +1,7 @@
 """test_TrussLab.py -- the four-point standard (verify/standard/README.md) for TrussLab. Reference: every force again with numpy.linalg.solve on equations written here, and with the method of sections for four bars."""
 import numpy as np
 from kit_number import *
-L = Lab('extras/showcase/TrussLab_beta_ver02.txt', 'TRUSSLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('extras/showcase/TrussLab_beta_ver03.txt', 'TRUSSLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('jwDraw', lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -34,10 +34,10 @@ for t in (1, 2, 3):
         w = forces(t, P_, x); m = len(KD[t])
         for b in range(m):
             T = pose(t, P_, x, b); inf = [forces(t, P_, 4 * k)[b] for k in range(1, 6)] if (t, P_, b) not in hi else hi[t, P_, b]; hi[t, P_, b] = inf; s = max(map(abs, inf))
-            want = ['%s truss, 24 m: a load of %d kN, %s m from the left end' % (NM[t - 1], P_, fx(x, 1)), name(t, b) + ': ' + state(w[b]), fx(P_ * (1 - x / 24) + 1e-7, 2) + ' kN up', fx(P_ * x / 24 + 1e-7, 2) + ' kN up']
+            want = ['%s truss, 24 m: a load of %d kN, %s m from the left end' % (NM[t - 1], P_, fx(x, 1)), name(t, b) + ': ' + state(w[b]), fx(P_ * (1 - x / 24) + 1e-7, 2) + ' kN up', fx(P_ - round(P_ * (1 - x / 24) + 1e-7, 2), 2) + ' kN up']
             if s < .05: want.append('This bar has no force wherever the load stands.')
             else:
-                a, z = '+' + fx(s + 1e-7, 1), '\u2212' + fx(s + 1e-7, 1)
+                a, z = '+' + fx(max(inf) + 1e-7, 1), '\u2212' + fx(-min(inf) + 1e-7, 1)
                 if (a in T) != (max(inf) >= .05) or (z in T) != (min(inf) <= -.05): q.append((t, P_, b, 'scale', a, z))
             q += [(t, P_, x, b, y, T[:4]) for y in want if y not in T]
 C.ok('455 pages: the bar, its force, the two supports, the scale of the plot', not q, q[:2])
