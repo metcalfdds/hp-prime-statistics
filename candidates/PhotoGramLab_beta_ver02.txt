@@ -1,10 +1,12 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// PHOTOGRAMLAB - beta ver01
+// PHOTOGRAMLAB - beta ver02
 // How tall is the person in the photo?  A height worked out from
 //   one photo, a thing of known size in it, and perspective, with
-//   its margin of error and with what it cannot tell.
+//   its margin of error and with what it cannot tell.  And where was
+//   everything?  A scene map to scale, from a baseline or from two
+//   fixed points, with the margin of every place.
 // ============================================================
 // Author: Roger D. Metcalf, 2026.
 // Written with AI assistance. The concept, direction, decisions and all
@@ -23,14 +25,15 @@
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).  What has and
 //   has not been tested is in the change note,
-//   docs/changes/PhotoGramLab_beta_ver01_CHANGES.md; it has not run on
+//   docs/changes/PhotoGramLab_beta_ver02_CHANGES.md; it has not run on
 //   a G1 or a G2 yet.
 //
 // Run PhotoGramLab() from the Program Catalog.  The list PG_VALS stays
 //   in Home when the program ends: {the height of the photo in sight in
 //   cm, its SD, the height by pixels alone, the photos checked, their
 //   average error, the SD of the errors}; a value that there is not yet
-//   is 0.
+//   is 0.  PG_MAP, once the scene map has been open, holds {along, off,
+//   SD along, SD off} in cm for each of its markers.
 //
 // THE PHOTO
 //   A made scene: a room with a floor of square tiles, 24 in (60.96 cm)
@@ -65,6 +68,21 @@
 //             e; 95% t-interval for the bias, average +/- t s/n^0.5; for
 //             one more person, estimate - bias +/- t s (1 + 1/n)^0.5.
 //
+// THE SCENE MAP
+//   Two fixed points, A and B, are L cm apart.  A marker's place is how
+//   far it is along the line from A to B and how far off it.
+//   Baseline: both are read from tapes, the second at a right angle.
+//   Triangulation, from the distances a (from A) and b (from B):
+//             along = (a^2 - b^2 + L^2)/(2L), off = (a^2 - along^2)^0.5.
+//             The other place that fits lies as far on the other side of
+//             the line, so all markers must be on one known side.
+//   Margins: each reading is moved by its SD; the moves give the SDs of
+//             along and off, and the matrix U = C Ux C' (JCGM 102, eq. 3).
+//             95% margin of one number = 1.96 SD.  Both at once: the
+//             ellipse at (-2 LN(0.05))^0.5 = 2.45 SDs.
+//   The SDs at the start, 1 cm for a tape and 2 degrees for a right angle
+//             by eye, are choices and not measurements.
+//
 // SOURCES (all read for this program, December 2026)
 //   Criminisi, A., Reid, I., and Zisserman, A. (2000).  Single view
 //     metrology.  International Journal of Computer Vision 40, 123-148
@@ -87,15 +105,28 @@
 //     women 20 and over, average 161.3 cm, 5th and 95th percentiles 149.8
 //     and 172.5 (Table 9); men 175.3, 162.8 and 187.4 (Table 11).  The SDs
 //     6.9 and 7.5 are worked out from those percentiles, (P95 - P5)/3.29.
+//   OSAC 2023-N-0003, Standard for Diagramming Scenes, version 2.1 (May
+//     2025), a proposed standard of the Organization of Scientific Area
+//     Committees: baseline (3.2), triangulation (3.5), one kind of unit in
+//     a diagram (7.2.3), an example of each method on pp. 9 and 10, the
+//     legend, the key and the orientation (8.3).
+//   National Forensic Science Technology Center (2013).  Crime Scene
+//     Investigation: A Guide for Law Enforcement, chapter 3: a second
+//     person watches each reading; readings to within 1/4 inch.
+//   JCGM 102:2011, Extension to any number of output quantities (the
+//     GUM's Supplement 2): equation 3, and 2.45 for two numbers (6.5).
 //
 // CREDITS: written new.  The helpers for commas, text widths, keys and
 //   pages are the Statisticles' own (TankLab).
 //
 // beta ver01 (23 Dec 2026): first version.  Roger, 23 Dec 2026: "yes,
 //   build it now, for Volume III".
+// beta ver02 (23 Dec 2026): the scene map (Menu), four help pages more,
+//   PG_MAP; Quit is now in Settings and Quit.  Roger, 23 Dec 2026: "yes,
+//   add the scene-mapping page to PhotoGramLab".
 // ============================================================
 
-EXPORT PG_VALS;
+EXPORT PG_VALS, PG_MAP;
 
 // ---- the camera: which one (1 to 3), its height, the cosine and the
 //      sine of its tilt, the exact rows of the horizon and of the place
@@ -136,6 +167,17 @@ LOCAL hjKE, hjKM, hjKN, hjKW;
 // ---- how many people fit: estimate, margin, people; pixel heights on
 //      the page Near and far ----
 LOCAL hjFE, hjFM, hjFP, hjWkR, hjWkN;
+// ---- the scene map: A to B in cm; for each marker its method (1 baseline,
+//      2 triangulation), its two readings and its name; the active one ----
+LOCAL hjZL, hjZM, hjZU, hjZV, hjZN, hjZI;
+// ---- cm for a pixel, the column and row of A, the step of the grid, the
+//      SDs {tape in cm, right angle in degrees}, 1 = the made-up scene ----
+LOCAL hjZR, hjZX, hjZY, hjZG, hjZS, hjZE;
+// ---- the places, along and off; the active marker's moves; its {SD along,
+//      SD off, two variances, covariance}; 1 = no margin ----
+LOCAL hjZA, hjZO, hjZD, hjZC, hjZQ;
+// ---- 500 repeats, along and off; the place to plot ----
+LOCAL hjZP, hjZW, hjZH;
 // ---- the house colours ----
 LOCAL hjBLUE, hjMAG, hjRED, hjGRN, hjORNG, hjGRAY;
 LOCAL hjFOOT, hjGRID, hjWHT, hjBLK, hjLBLU, hjLMAG;
@@ -1001,7 +1043,7 @@ END;
 hjHlpPg(hgI)
 BEGIN
   LOCAL hgT;
-  hgT := "PhotoGramLab help " + hjF(hgI, 0) + "/10: ";
+  hgT := "PhotoGramLab help " + hjF(hgI, 0) + "/14: ";
   IF hgI == 1 THEN
     hjPage(hgT + "Measuring", hjBLUE, hjLBLU);
     hjLn("The photo is made up: a room, a door, a floor of tiles, and", 30, hjBLK);
@@ -1124,22 +1166,69 @@ BEGIN
     hjLn("for a photo of about 1,600 by 1,280 pixels.", 201, hjGRAY);
   END;
   IF hgI == 9 THEN
+    hjPage(hgT + "The scene map", hjBLUE, hjWHT);
+    hjLn("The map shows a scene from above.  A and B are two fixed", 30, hjBLK);
+    hjLn("points, such as the corners of a wall.  Two readings place", 43, hjBLK);
+    hjLn("each marker, and a drag shows what they would be elsewhere.", 56, hjBLK);
+    hjLn("Baseline: a tape lies from A to B.  Read how far along it", 74, hjBLUE);
+    hjLn("the thing is, and how far off it at a right angle.  Swing", 87, hjBLUE);
+    hjLn("the second tape: the shortest reading is the right angle.", 100, hjBLUE);
+    hjLn("Triangulation: measure to the thing from A and from B.  It", 118, hjGRN);
+    hjLn("needs no right angle and no straight wall.", 131, hjGRN);
+    hjLn("Measure to the same spot on the thing each time, and write", 149, hjMAG);
+    hjLn("down which spot.  Let a second person watch the readings", 162, hjMAG);
+    hjLn("(NFSTC, 2013).", 175, hjMAG);
+    hjLn("The keys 1 to 6 pick a marker, and Next goes to the next one.", 193, hjGRAY);
+  END;
+  IF hgI == 10 THEN
+    hjPage(hgT + "How sure is a place?", hjBLUE, hjWHT);
+    hjLn("At the start a tape reading has an SD of 1 cm and a right", 30, hjBLK);
+    hjLn("angle by eye an SD of 2 degrees.  These are choices, not", 43, hjBLK);
+    hjLn("measurements; More changes them.  NFSTC (2013) asks for", 56, hjBLK);
+    hjLn("readings to within 1/4 inch, which is 0.6 cm.", 69, hjBLK);
+    hjLn("The box at the right shows where the right place is, about", 87, hjMAG);
+    hjLn("95% of the time.  Two numbers must be right at once, so the", 100, hjMAG);
+    hjLn("ellipse is wider than the two margins of 1.96 SDs.", 113, hjMAG);
+    hjLn("Far off a baseline, a small lean of the angle moves a marker", 131, hjORNG);
+    hjLn("far.  So does a small error when two tapes cross flat; near", 144, hjORNG);
+    hjLn("90 degrees is best.  Where the formula fails, the page says", 157, hjORNG);
+    hjLn("so and gives no margin.", 170, hjORNG);
+    hjLn("The margins cover small random errors.  Swapped digits or a", 188, hjGRAY);
+    hjLn("wrong marker are mistakes: a taped distance can find them.", 201, hjGRAY);
+  END;
+  IF hgI == 11 THEN
+    hjPage(hgT + "Your own scene", hjBLUE, hjWHT);
+    hjLn("More, then Start over, takes your own A to B and one marker.", 30, hjBLK);
+    hjLn("Type gives it your readings; Add a marker adds up to six.", 43, hjBLK);
+    hjLn("All readings are in cm: 1 inch is 2.54 cm.  A diagram uses", 61, hjBLUE);
+    hjLn("one kind of unit only (OSAC, 2025).", 74, hjBLUE);
+    hjLn("All markers must be on the same side of the line from A to", 92, hjMAG);
+    hjLn("B.  Two tapes also meet at a second place, as far off on the", 105, hjMAG);
+    hjLn("other side, and the numbers cannot tell which it is.", 118, hjMAG);
+    hjLn("The scale is 1 pixel for a whole number of cm.  Plot one", 136, hjGRN);
+    hjLn("yourself gives you two readings and lets you place them.", 149, hjGRN);
+    hjLn("A finished diagram needs more than this map: a legend, a", 167, hjGRAY);
+    hjLn("key, which way it faces, and how things were measured", 180, hjGRAY);
+    hjLn("(OSAC, 2025).", 193, hjGRAY);
+  END;
+  IF hgI == 12 THEN
     hjPage(hgT + "Settings and Home", hjBLUE, hjWHT);
     hjLn("Settings has three cameras: 260 cm up and tilted 18 degrees;", 30, hjBLK);
     hjLn("300 cm and 22 degrees; and 150 cm, level.  It also has the two", 43, hjBLK);
     hjLn("references and the seed.  Each change starts a new set of", 56, hjBLK);
     hjLn("photos with nothing checked.", 69, hjBLK);
-    hjLn("A seed from 1 to 9,999 gives the same people in the same", 87, hjBLUE);
-    hjLn("order every time, so that a class can measure the same", 100, hjBLUE);
-    hjLn("photos.  A seed of 0 gives new people.", 113, hjBLUE);
-    hjLn("On the main page, Esc quits and Enter opens Menu.  On the", 131, hjGRAY);
-    hjLn("page Sources of error, the keys 1 to 5 switch the sources.", 144, hjGRAY);
-    hjLn("PG_VALS in Home holds the height in cm, its SD, the height by", 162, hjGRN);
-    hjLn("pixels alone, the photos checked, their average error, and", 175, hjGRN);
-    hjLn("the SD of the errors.  0 means that there is none yet.", 188, hjGRN);
+    hjLn("A seed from 1 to 9,999 gives the same people in the same", 85, hjBLUE);
+    hjLn("order every time, so that a class can measure the same", 98, hjBLUE);
+    hjLn("photos.  A seed of 0 gives new people.", 111, hjBLUE);
+    hjLn("On the main page, Esc quits and Enter opens Menu.  On the", 127, hjGRAY);
+    hjLn("page Sources of error, the keys 1 to 5 switch the sources.", 140, hjGRAY);
+    hjLn("PG_VALS in Home holds the height in cm, its SD, the height by", 156, hjGRN);
+    hjLn("pixels alone, the photos checked, their average error, and", 169, hjGRN);
+    hjLn("the SD of the errors.  PG_MAP holds, for each marker of the", 182, hjGRN);
+    hjLn("scene map, along, off, and their two SDs.  0 means none yet.", 195, hjGRN);
   END;
-  IF hgI == 10 THEN
-    hjPage(hgT + "Sources", hjBLUE, hjWHT);
+  IF hgI == 13 THEN
+    hjPage(hgT + "Sources, the photo", hjBLUE, hjWHT);
     hjLn("Criminisi, A., Reid, I., and Zisserman, A. (2000).  Single view", 30, hjBLUE);
     hjLn("metrology.  Int. J. of Computer Vision 40, 123" + hjMn + "148.", 43, hjBLUE);
     hjLn("SWGDE Best Practices for the Forensic Use of", 59, hjBLK);
@@ -1154,8 +1243,23 @@ BEGIN
     hjLn("ChatGPT (OpenAI) and Claude (Anthropic).  A teaching aid: not", 187, hjGRAY);
     hjLn("for casework.", 200, hjGRAY);
   END;
-  IF hgI == 10 THEN RETURN hjPgEnd("10/10, tap or key = back"); END;
-  RETURN hjPgEnd(hjF(hgI, 0) + "/10, tap or key = next page, Esc = back");
+  IF hgI == 14 THEN
+    hjPage(hgT + "Sources, the scene map", hjBLUE, hjWHT);
+    hjLn("OSAC 2023-N-0003, Standard for Diagramming Scenes, version", 30, hjBLUE);
+    hjLn("2.1 (May 2025), a proposed standard of the Organization of", 43, hjBLUE);
+    hjLn("Scientific Area Committees for Forensic Science: the two", 56, hjBLUE);
+    hjLn("methods, one kind of unit, legend, key, and orientation.", 69, hjBLUE);
+    hjLn("National Forensic Science Technology Center (2013).  Crime", 87, hjBLK);
+    hjLn("Scene Investigation: A Guide for Law Enforcement, chapter 3:", 100, hjBLK);
+    hjLn("sketching and measuring.", 113, hjBLK);
+    hjLn("JCGM 102:2011, Evaluation of measurement data, Supplement", 131, hjBLUE);
+    hjLn("2: the margin of two numbers that are found together.", 144, hjBLUE);
+    hjLn("The standard leaves the margin of a measurement out of its", 162, hjGRAY);
+    hjLn("scope.  The SDs here, the ellipse on the map, and the made-up", 175, hjGRAY);
+    hjLn("scene are this program's own.", 188, hjGRAY);
+  END;
+  IF hgI == 14 THEN RETURN hjPgEnd("14/14, tap or key = back"); END;
+  RETURN hjPgEnd(hjF(hgI, 0) + "/14, tap or key = next page, Esc = back");
 END;
 
 // The help from page hpS on; Esc goes back from any page.
@@ -1163,7 +1267,7 @@ hjHelp(hpS)
 BEGIN
   LOCAL hpI, hpK;
   hjAfter();
-  FOR hpI FROM hpS TO 10 DO
+  FOR hpI FROM hpS TO 14 DO
     hpK := hjHlpPg(hpI);
     IF hpK == 4 THEN BREAK; END;
   END;
@@ -2125,19 +2229,1161 @@ END;
 
 
 // ------------------------------------------------------------
+// THE SCENE MAP: places from a baseline or from two fixed points
+// ------------------------------------------------------------
+
+// The place, {cm along the line from A to B, cm off it}, that two tape
+// readings give.  Method 1, the baseline: jaU along the tape, jaV off it,
+// with a right angle that leans by the slope jaT (0 = a true one).
+// Method 2, triangulation: jaU from A and jaV from B.  An off of -1 says
+// that the two tapes cannot meet.
+hjMpAt(jaM, jaU, jaV, jaL, jaT)
+BEGIN
+  LOCAL jaR, jaX;
+  IF jaM == 1 THEN
+    jaR := (1 + jaT ^ 2) ^ 0.5;
+    RETURN {jaU + jaV * jaT / jaR, jaV / jaR};
+  END;
+  jaX := (jaU ^ 2 - jaV ^ 2 + jaL ^ 2) / (2 * jaL);
+  jaR := jaU ^ 2 - jaX ^ 2;
+  IF jaR <= 0 THEN RETURN {jaX, -1}; END;
+  RETURN {jaX, jaR ^ 0.5};
+END;
+
+// The same place by the rounded steps that the page Math shows: {along
+// and off to 0.1 cm, along to 0.01 cm, which the second step uses}.
+hjMpPl(jbM, jbU, jbV, jbL)
+BEGIN
+  LOCAL jbP, jbX, jbQ;
+  IF jbM == 1 THEN RETURN {ROUND(jbU, 1), ROUND(jbV, 1), jbU}; END;
+  jbP := hjMpAt(2, jbU, jbV, jbL, 0);
+  jbX := ROUND(jbP(1), 2);
+  jbQ := jbU ^ 2 - jbX ^ 2;
+  IF jbP(2) < 0 OR jbQ <= 0 THEN RETURN {jbX, -1, jbX}; END;
+  RETURN {ROUND(jbX, 1), ROUND(jbQ ^ 0.5, 1), jbX};
+END;
+
+// What is wrong with two readings, as the start of a sentence, or "".
+// Along a baseline nothing can be read past its ends.  Two tapes meet
+// only when together they are longer than A to B and differ by less.
+hjMpBad(jcM, jcU, jcV, jcL)
+BEGIN
+  LOCAL jcP;
+  IF jcM == 1 THEN
+    IF jcU < 0 OR jcU > jcL THEN RETURN "Along the tape must be from 0 to " + hjFs(jcL) + " cm, which is A to B"; END;
+    IF jcV < 0 OR jcV > 10000 THEN RETURN "Off the tape must be from 0 to 10,000 cm"; END;
+    RETURN "";
+  END;
+  IF MIN(jcU, jcV) < 1 OR MAX(jcU, jcV) > 10000 THEN RETURN "Each distance must be from 1 to 10,000 cm"; END;
+  jcP := hjMpPl(2, jcU, jcV, jcL);
+  IF jcU + jcV <= jcL OR ABS(jcU - jcV) >= jcL OR jcP(2) <= 0 THEN
+    RETURN "These two tapes cannot meet: they must add up to more than A to B, " + hjFs(jcL) + " cm, and differ by less";
+  END;
+  RETURN "";
+END;
+
+// The margin of the marker number jdI.  Each reading is moved by its SD
+// (a tenth of it each way, times 5, as in hjBud), and hjZD gets how far
+// that moves the place along and off.  hjZC gets the two SDs and the
+// matrix behind the ellipse: the variances and the covariance (JCGM 102,
+// 2011, equation 3).  hjZQ is 1 when the place does not change in a
+// straight line over one SD, so that the formula fails: two tapes that
+// cross too flat, or a right angle by eye too far off the tape.  jdH adds
+// up how far each reading bends the place, measured in the ellipse's own
+// SDs, so that a long, thin ellipse is judged by its thin side.  The
+// limits 0.10 and 0.25 keep the ellipse's part between 92% and 96% (600
+// cases with 200,000 repeats each, on a computer).
+hjMpErr(jdI)
+BEGIN
+  LOCAL jdJ, jdS, jdE, jdA, jdB, jdM;
+  LOCAL jdV, jdO, jdX, jdY, jdH, jdL;
+  LOCAL jdP, jdQ, jdR, jdT;
+  jdM := hjZM(jdI);
+  jdS := {hjZS(1), hjZS(1), 0, 0};
+  IF jdM == 1 THEN jdS(4) := hjZS(2) * 0.0174532925199; ELSE jdS(3) := hjZS(1); END;
+  jdV := {hjZU(jdI), hjZV(jdI), hjZL, 0};
+  jdO := hjMpAt(jdM, jdV(1), jdV(2), jdV(3), 0);
+  hjZD := {}; hjZC := {0, 0, 0, 0, 0};
+  jdH := 0; jdP := 0; jdQ := 0; jdR := {};
+  FOR jdJ FROM 1 TO 4 DO
+    IF jdS(jdJ) > 0 THEN
+      jdE := jdS(jdJ) / 10;
+      jdL := jdV; jdL(jdJ) := jdV(jdJ) + jdE;
+      jdA := hjMpAt(jdM, jdL(1), jdL(2), jdL(3), jdL(4));
+      jdL(jdJ) := jdV(jdJ) - jdE;
+      jdB := hjMpAt(jdM, jdL(1), jdL(2), jdL(3), jdL(4));
+      jdX := 5 * (jdA(1) - jdB(1)); jdY := 5 * (jdA(2) - jdB(2));
+      jdR := CONCAT(jdR, {50 * (jdA(1) + jdB(1) - 2 * jdO(1)), 50 * (jdA(2) + jdB(2) - 2 * jdO(2))});
+      IF jdM == 2 AND MIN(jdA(2), jdB(2)) < 0 THEN jdH := 1000000000; END;
+      hjZD := CONCAT(hjZD, {ROUND(jdX, 2), ROUND(jdY, 2)});
+      jdP := jdP + ROUND(jdX, 2) ^ 2; jdQ := jdQ + ROUND(jdY, 2) ^ 2;
+      hjZC(3) := hjZC(3) + jdX ^ 2; hjZC(4) := hjZC(4) + jdY ^ 2;
+      hjZC(5) := hjZC(5) + jdX * jdY;
+    END;
+  END;
+  hjZC(1) := ROUND(jdP ^ 0.5, 2); hjZC(2) := ROUND(jdQ ^ 0.5, 2);
+  jdT := hjZC(3) * hjZC(4) - hjZC(5) ^ 2;
+  IF jdT <= 0 THEN jdH := 1000000000; jdR := {}; END;
+  FOR jdJ FROM 1 TO SIZE(jdR) / 2 DO
+    jdX := jdR(2 * jdJ - 1); jdY := jdR(2 * jdJ);
+    jdH := jdH + MAX(0, (hjZC(4) * jdX ^ 2 - 2 * hjZC(5) * jdX * jdY + hjZC(3) * jdY ^ 2) / jdT) ^ 0.5;
+  END;
+  jdE := 0.25;
+  IF jdM == 2 THEN jdE := 0.1; END;
+  hjZQ := 0;
+  IF jdH > jdE THEN hjZQ := 1; END;
+END;
+
+// Where every marker is, and the margin of the active one.
+hjMpCalc()
+BEGIN
+  LOCAL jeI, jeP;
+  hjZA := {}; hjZO := {};
+  FOR jeI FROM 1 TO SIZE(hjZM) DO
+    jeP := hjMpPl(hjZM(jeI), hjZU(jeI), hjZV(jeI), hjZL);
+    hjZA := CONCAT(hjZA, {jeP(1)}); hjZO := CONCAT(hjZO, {jeP(2)});
+  END;
+  hjMpErr(hjZI);
+END;
+
+// The 95% margin that belongs to the SD of the along (1) or the off (2).
+hjMpMg(jfW)
+BEGIN
+  RETURN ROUND(1.96 * hjZC(jfW), 1);
+END;
+
+// The angle at which the tapes from A and B cross at a marker, in
+// degrees from 0 to 90, whatever angle unit Home is set to.
+hjMpX(jgU, jgV)
+BEGIN
+  LOCAL jgC;
+  jgC := ACOS((jgU ^ 2 + jgV ^ 2 - hjZL ^ 2) / (2 * jgU * jgV)) / ACOS(0) * 90;
+  RETURN ROUND(MIN(jgC, 180 - jgC), 0);
+END;
+
+// That angle in words: 1 degree, 65 degrees.
+hjMpDg(kwU, kwV)
+BEGIN
+  LOCAL kwA;
+  kwA := hjMpX(kwU, kwV);
+  RETURN hjF(kwA, 0) + IFTE(kwA == 1, " degree", " degrees");
+END;
+
+// The scale: the smallest whole number of cm for a pixel from a list
+// that lets A, B and every marker fit, and the step of the grid, 20
+// pixels or more.
+hjMpFit()
+BEGIN
+  LOCAL jhI, jhA, jhB, jhC, jhS, jhP;
+  jhA := 0; jhB := hjZL; jhC := 0;
+  FOR jhI FROM 1 TO SIZE(hjZM) DO
+    jhP := hjMpPl(hjZM(jhI), hjZU(jhI), hjZV(jhI), hjZL);
+    jhA := MIN(jhA, jhP(1)); jhB := MAX(jhB, jhP(1)); jhC := MAX(jhC, jhP(2));
+  END;
+  jhS := {1, 2, 3, 4, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000};
+  hjZR := 0;
+  FOR jhI FROM 1 TO 16 DO
+    IF hjZR == 0 AND (jhB - jhA) / jhS(jhI) <= 184 AND jhC / jhS(jhI) <= 126 THEN hjZR := jhS(jhI); END;
+  END;
+  IF hjZR == 0 THEN hjZR := 1000; END;
+  jhS := {50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000};
+  hjZG := 0;
+  FOR jhI FROM 1 TO 9 DO
+    IF hjZG == 0 AND jhS(jhI) / hjZR >= 20 THEN hjZG := jhS(jhI); END;
+  END;
+  hjZY := 36;
+  hjZX := ROUND(4 + (200 - (jhB - jhA) / hjZR) / 2 - jhA / hjZR, 0);
+END;
+
+// The column and the row on the screen of a place in cm.
+hjMpC(jiX)
+BEGIN
+  RETURN hjZX + ROUND(jiX / hjZR, 0);
+END;
+
+hjMpR(jjY)
+BEGIN
+  RETURN hjZY + ROUND(jjY / hjZR, 0);
+END;
+
+// A length of the scale in words: "50 cm", "1 m", "20 m".
+hjMpU(jkG)
+BEGIN
+  IF jkG < 100 THEN RETURN hjFs(jkG) + " cm"; END;
+  RETURN hjFs(jkG / 100) + " m";
+END;
+
+// The floor plan: the grid, the line from A to B, and the scale bar.
+hjMpPlan()
+BEGIN
+  LOCAL jlG, jlI, jlX, jlR;
+  RECT_P(G1, 4, 18, 203, 177, hjGRAY, #FCFCFCh);
+  jlG := hjZG / hjZR;
+  jlI := CEILING((6 - hjZX) / jlG);
+  WHILE hjZX + jlI * jlG < 202 DO
+    jlX := ROUND(hjZX + jlI * jlG, 0);
+    LINE_P(G1, jlX, hjZY, jlX, 162, hjGRID);
+    jlI := jlI + 1;
+  END;
+  jlI := 0;
+  WHILE jlI * jlG <= 126 DO
+    jlX := ROUND(hjZY + jlI * jlG, 0);
+    LINE_P(G1, 6, jlX, 201, jlX, hjGRID);
+    jlI := jlI + 1;
+  END;
+  // ---- the wall or the baseline, with the fixed points A and B ----
+  jlR := hjMpC(hjZL);
+  RECT_P(G1, hjZX, hjZY - 4, jlR, hjZY - 1, #BEBEBEh, #BEBEBEh);
+  LINE_P(G1, hjZX, hjZY, jlR, hjZY, hjBLUE);
+  RECT_P(G1, hjZX - 2, hjZY - 2, hjZX + 2, hjZY + 2, hjBLUE, hjBLUE);
+  RECT_P(G1, jlR - 2, hjZY - 2, jlR + 2, hjZY + 2, hjBLUE, hjBLUE);
+  IF jlR - hjZX > 12 THEN
+    TEXTOUT_P("A", G1, hjZX - 3, hjZY - 17, 1, hjBLUE, 10);
+    TEXTOUT_P("B", G1, jlR - 3, hjZY - 17, 1, hjBLUE, 10);
+  ELSE
+    // a marker is so far away that A and B fall together at this scale
+    TEXTOUT_P("A, B", G1, MIN(hjZX - 3, 178), hjZY - 17, 1, hjBLUE, 24);
+  END;
+  // ---- the scale bar: one step of the grid ----
+  jlX := 8 + ROUND(jlG, 0);
+  LINE_P(G1, 8, 171, jlX, 171, hjBLK);
+  LINE_P(G1, 8, 168, 8, 174, hjBLK); LINE_P(G1, jlX, 168, jlX, 174, hjBLK);
+  TEXTOUT_P(hjMpU(hjZG), G1, jlX + 5, 164, 1, hjBLK, 40);
+END;
+
+// A marker: a dot on the place itself and its number on a yellow card.
+hjMpTag(jmI, jmX, jmY, jmC)
+BEGIN
+  LOCAL jmT;
+  RECT_P(G1, jmX - 1, jmY - 1, jmX + 1, jmY + 1, jmC, jmC);
+  jmT := jmX + 4;
+  IF jmX > 188 THEN jmT := jmX - 13; END;
+  RECT_P(G1, jmT, jmY - 14, jmT + 9, jmY - 2, #FFDC32h, #FFDC32h);
+  TEXTOUT_P(hjF(jmI, 0), G1, jmT + 2, jmY - 14, 1, jmC, 8);
+END;
+
+// The tapes of the marker jnI, whose dot is at the column jnX and the
+// row jnY: along the baseline and off it with a right angle, or the two
+// lines from A and from B.
+hjMpTape(jnI, jnX, jnY)
+BEGIN
+  LOCAL jnS;
+  IF hjZM(jnI) == 2 THEN
+    LINE_P(G1, hjZX, hjZY, jnX, jnY, hjMAG);
+    LINE_P(G1, hjMpC(hjZL), hjZY, jnX, jnY, hjMAG);
+    RETURN 0;
+  END;
+  LINE_P(G1, hjZX, hjZY + 1, jnX, hjZY + 1, hjMAG);
+  LINE_P(G1, jnX, hjZY + 1, jnX, jnY, hjMAG);
+  IF jnY - hjZY > 9 THEN
+    jnS := -6;
+    IF jnX - hjZX < 9 THEN jnS := 6; END;
+    LINE_P(G1, jnX + jnS, hjZY + 1, jnX + jnS, hjZY + 7, hjMAG);
+    LINE_P(G1, jnX + jnS, hjZY + 7, jnX, hjZY + 7, hjMAG);
+  END;
+END;
+
+// The ellipse that holds the right place about 95% of the time, around
+// the column joX and the row joY at joZ pixels for a cm.  2.4477 SDs is
+// (-2 LN(0.05))^0.5, the 95% point for two numbers at once (JCGM 102,
+// 2011, table 1: 2.45).  24 steps of 15 degrees, turned by the cosine
+// and the sine of 15 degrees, so that no angle unit matters.
+hjMpEll(joX, joY, joZ, joC)
+BEGIN
+  LOCAL joA, joB, joD, joI, joP, joQ;
+  LOCAL joR, joH, joK, joU, joV;
+  joA := hjZC(3) ^ 0.5;
+  joB := hjZC(5) / joA;
+  joD := MAX(0, hjZC(4) - joB ^ 2) ^ 0.5;
+  joZ := 2.44774683 * joZ;
+  joP := 1; joQ := 0;
+  joH := joX + ROUND(joZ * joA, 0); joK := joY + ROUND(joZ * joB, 0);
+  FOR joI FROM 1 TO 24 DO
+    joR := joP * 0.965925826289 - joQ * 0.258819045103;
+    joQ := joQ * 0.965925826289 + joP * 0.258819045103;
+    joP := joR;
+    joU := joX + ROUND(joZ * joA * joP, 0);
+    joV := joY + ROUND(joZ * (joB * joP + joD * joQ), 0);
+    LINE_P(G1, joH, joK, joU, joV, joC);
+    joH := joU; joK := joV;
+  END;
+END;
+
+// A scale bar of at most jpW pixels at jpZ pixels for a cm, with its
+// length above it.
+hjMpBar(jpX, jpY, jpZ, jpW)
+BEGIN
+  LOCAL jpS, jpI, jpB;
+  jpS := {0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000};
+  jpB := 0.1;
+  FOR jpI FROM 1 TO 13 DO
+    IF jpS(jpI) * jpZ <= jpW THEN jpB := jpS(jpI); END;
+  END;
+  jpI := jpX + ROUND(jpB * jpZ, 0);
+  LINE_P(G1, jpX, jpY, jpI, jpY, hjBLK);
+  LINE_P(G1, jpX, jpY - 3, jpX, jpY, hjBLK); LINE_P(G1, jpI, jpY - 3, jpI, jpY, hjBLK);
+  TEXTOUT_P(hjFs(jpB) + " cm", G1, jpX, jpY - 16, 1, hjBLK, 50);
+END;
+
+// The box at the upper right: the active marker's 95% region, enlarged.
+hjMpLoupe()
+BEGIN
+  LOCAL jqZ;
+  RECT_P(G1, 211, 17, 312, 78, hjGRAY, hjWHT);
+  IF hjZQ == 1 THEN
+    TEXTOUT_P("No margin here:", G1, 216, 22, 1, hjRED, 94);
+    IF hjZM(hjZI) == 2 THEN
+      TEXTOUT_P("the two tapes", G1, 216, 38, 1, hjRED, 94);
+      TEXTOUT_P("cross too flat.", G1, 216, 51, 1, hjRED, 94);
+    ELSE
+      TEXTOUT_P("too far off for a", G1, 216, 38, 1, hjRED, 94);
+      TEXTOUT_P("right angle by eye.", G1, 216, 51, 1, hjRED, 94);
+    END;
+    RETURN 0;
+  END;
+  jqZ := MIN(14.7 / hjZC(3) ^ 0.5, 10.2 / hjZC(4) ^ 0.5);
+  hjMpEll(272, 48, jqZ, hjMAG);
+  LINE_P(G1, 269, 48, 275, 48, hjMAG); LINE_P(G1, 272, 45, 272, 51, hjMAG);
+  TEXTOUT_P("95%", G1, 214, 19, 1, hjMAG, 24);
+  hjMpBar(215, 75, jqZ, 22);
+END;
+
+// The page of the scene map.
+hjMpDraw()
+BEGIN
+  LOCAL jrI, jrM, jrX, jrY, jrE, jrS;
+  jrI := hjZI; jrM := hjZM(jrI);
+  jrX := hjMpC(hjZA(jrI)); jrY := hjMpR(hjZO(jrI));
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("Scene map", G1, 6, 1, 2, hjBLUE, 140);
+  IF hjZE == 1 THEN hjRt("a made-up scene", 314, 3, hjGRAY); ELSE hjRt("your own scene", 314, 3, hjGRAY); END;
+  hjMpPlan();
+  hjMpTape(jrI, jrX, jrY);
+  FOR jrE FROM 1 TO SIZE(hjZM) DO
+    IF jrE <> jrI THEN hjMpTag(jrE, hjMpC(hjZA(jrE)), hjMpR(hjZO(jrE)), hjBLK); END;
+  END;
+  // ---- the 95% region at the map's own scale, where it can be seen ----
+  IF hjZQ == 0 THEN
+    jrE := CEILING(2.45 * hjZC(1) / hjZR); jrS := CEILING(2.45 * hjZC(2) / hjZR);
+    IF MAX(jrE, jrS) > 3 AND jrX - jrE > 5 AND jrX + jrE < 202 AND jrY - jrS > 19 AND jrY + jrS < 176 THEN
+      hjMpEll(jrX, jrY, 1 / hjZR, hjMAG);
+    END;
+  END;
+  hjMpTag(jrI, jrX, jrY, hjMAG);
+  hjMpLoupe();
+  // ---- the panel: the active marker as it was measured ----
+  RECT_P(G1, 208, 83, 317, 95, hjLMAG, hjLMAG);
+  jrS := hjF(jrI, 0) + " of " + hjF(SIZE(hjZM), 0);
+  IF DIM(hjZN(jrI)) > 0 THEN jrS := jrS + ": " + hjZN(jrI); END;
+  TEXTOUT_P(jrS, G1, 212, 84, 1, hjMAG, 106);
+  IF jrM == 1 THEN
+    TEXTOUT_P("Baseline", G1, 212, 97, 1, hjBLUE, 106);
+    TEXTOUT_P("Along: " + hjFs(hjZU(jrI)) + " cm", G1, 212, 110, 1, hjBLUE, 106);
+    TEXTOUT_P("Off: " + hjFs(hjZV(jrI)) + " cm", G1, 212, 123, 1, hjBLUE, 106);
+  ELSE
+    TEXTOUT_P("Triangulation", G1, 212, 97, 1, hjBLUE, 106);
+    TEXTOUT_P("From A: " + hjFs(hjZU(jrI)) + " cm", G1, 212, 110, 1, hjBLUE, 106);
+    TEXTOUT_P("From B: " + hjFs(hjZV(jrI)) + " cm", G1, 212, 123, 1, hjBLUE, 106);
+    TEXTOUT_P("Cross at " + hjMpDg(hjZU(jrI), hjZV(jrI)), G1, 212, 136, 1, hjBLUE, 106);
+  END;
+  TEXTOUT_P("A to B: " + hjFs(hjZL) + " cm", G1, 212, 151, 1, hjGRAY, 106);
+  TEXTOUT_P("1 pixel = " + hjF(hjZR, 0) + " cm", G1, 212, 164, 1, hjGRAY, 106);
+  // ---- the answer ----
+  TEXTOUT_P("Marker " + hjF(jrI, 0) + ": " + hjF(hjZA(jrI), 1) + " cm along, " + hjF(hjZO(jrI), 1) + " cm off", G1, 6, 180, 2, hjBLUE, 310);
+  IF hjZQ == 0 THEN
+    hjSay(hjPm + " " + hjF(hjMpMg(1), 1) + " cm along, " + hjPm + " " + hjF(hjMpMg(2), 1) + " cm off: 95% margins of the measuring", 195, hjBLK);
+  ELSE
+    IF jrM == 2 THEN
+      hjSay("A small error would move this marker far: measure it another way.", 195, hjRED);
+    ELSE
+      hjSay("A small lean of the angle moves it far: triangulate it instead.", 195, hjRED);
+    END;
+  END;
+  IF DIM(hjNote) > 0 THEN
+    hjSay(hjNote, 207, hjORNG);
+  ELSE
+    hjSay("Drag a marker, use the arrows, or Type what the tapes say.", 207, hjGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Next", "Type", "Math", "More", "Help", "Back"});
+END;
+
+// Moves the active marker to a place in cm.  Its two numbers become what
+// the tapes would read there, to the nearest cm (jsD = 0) or to 0.1 cm
+// (jsD = 1), and the place follows from those numbers.  Returns 0 when it
+// cannot go there.
+hjMpPut(jsX, jsY, jsD)
+BEGIN
+  LOCAL jsI, jsU, jsV, jsA, jsB;
+  jsI := hjZI;
+  IF hjZM(jsI) == 1 THEN
+    IF jsX < 0 OR jsX > hjZL THEN hjNote := "The baseline ends at A and at B, so along stops there."; END;
+    jsU := MIN(hjZL, MAX(0, ROUND(jsX, jsD)));
+    jsV := MIN(10000, 126 * hjZR, MAX(0, ROUND(jsY, jsD)));
+  ELSE
+    jsA := MIN((201 - hjZX) * hjZR, MAX((6 - hjZX) * hjZR, jsX));
+    jsB := MIN(126 * hjZR, MAX(hjZR, jsY));
+    jsU := ROUND((jsA ^ 2 + jsB ^ 2) ^ 0.5, jsD);
+    jsV := ROUND(((hjZL - jsA) ^ 2 + jsB ^ 2) ^ 0.5, jsD);
+    IF DIM(hjMpBad(2, jsU, jsV, hjZL)) > 0 THEN
+      hjNote := "Too close to the line from A to B: these tapes would not meet.";
+      IF MAX(jsU, jsV) > 10000 THEN hjNote := "Too far away: the longest tape here is 10,000 cm."; END;
+      RETURN 0;
+    END;
+  END;
+  hjZU(jsI) := jsU; hjZV(jsI) := jsV;
+  RETURN 1;
+END;
+
+// A finger on the map.  On another marker it picks that one.  Elsewhere
+// the active marker goes to the finger.  A marker that was touched moves
+// only after 3 pixels, so that a tap picks it and leaves it in place.
+hjMpDrag()
+BEGIN
+  LOCAL jtI, jtB, jtD, jtE, jtT, jtX;
+  LOCAL jtY, jtM, jtM1, jtG;
+  jtB := 0; jtD := 11;
+  FOR jtI FROM 1 TO SIZE(hjZM) DO
+    jtE := MAX(ABS(hjMpC(hjZA(jtI)) - hjTX), ABS(hjMpR(hjZO(jtI)) - hjTY));
+    IF jtE < jtD OR (jtI == hjZI AND jtE < 11 AND jtE == jtD) THEN jtD := jtE; jtB := jtI; END;
+  END;
+  jtG := 1;
+  IF jtB > 0 THEN
+    jtG := 0;
+    IF jtB <> hjZI THEN hjZI := jtB; hjMpCalc(); hjMpDraw(); END;
+  END;
+  jtT := TICKS; jtX := hjTX; jtY := hjTY;
+  jtM1 := {hjTX, hjTY};
+  REPEAT
+    IF SIZE(jtM1) > 0 THEN
+      IF jtG == 0 AND MAX(ABS(jtM1(1) - jtX), ABS(jtM1(2) - jtY)) >= 3 THEN jtG := 1; END;
+      IF jtG == 1 OR (jtG == 2 AND (jtM1(1) <> jtX OR jtM1(2) <> jtY)) THEN
+        jtG := 2; jtX := jtM1(1); jtY := jtM1(2);
+        hjNote := "";
+        hjMpPut((jtX - hjZX) * hjZR, (jtY - hjZY) * hjZR, 0);
+        hjMpCalc(); hjMpDraw();
+      END;
+    END;
+    jtM := MOUSE;
+    jtM1 := jtM(1);
+  UNTIL SIZE(jtM1) == 0 OR TICKS - jtT > 20000;
+END;
+
+// An arrow key moves the active marker by one pixel of the map.  The
+// tapes are read to 0.1 cm here: to the nearest cm, a marker near the line
+// would stay where it is.
+hjMpArr(juK)
+BEGIN
+  LOCAL juC, juR;
+  juC := ROUND(hjZA(hjZI) / hjZR, 0); juR := ROUND(hjZO(hjZI) / hjZR, 0);
+  IF juK == 2 THEN juR := juR - 1; END;
+  IF juK == 12 THEN juR := juR + 1; END;
+  IF juK == 7 THEN juC := juC - 1; END;
+  IF juK == 8 THEN juC := juC + 1; END;
+  RETURN hjMpPut(juC * hjZR, juR * hjZR, 1);
+END;
+
+// The form for the two readings of the active marker, to 0.1 cm.
+hjMpType()
+BEGIN
+  LOCAL jvA, jvB, jvO, jvS;
+  jvA := hjZU(hjZI); jvB := hjZV(hjZI);
+  IF hjZM(hjZI) == 1 THEN
+    jvO := INPUT({{jvA,[0]},{jvB,[0]}}, "Marker " + hjF(hjZI, 0) + ": baseline", {"Along, cm:", "Off, cm:"},
+      {"Along the tape from A, from 0 to " + hjFs(hjZL), "Off it at a right angle, from 0 to 10,000"});
+  ELSE
+    jvO := INPUT({{jvA,[0]},{jvB,[0]}}, "Marker " + hjF(hjZI, 0) + ": triangulation", {"From A, cm:", "From B, cm:"},
+      {"The tape from A; A to B is " + hjFs(hjZL) + " cm", "The tape from B to the same spot"});
+  END;
+  hjAfter();
+  IF jvO == 0 THEN RETURN 0; END;
+  jvA := ROUND(jvA, 1); jvB := ROUND(jvB, 1);
+  jvS := hjMpBad(hjZM(hjZI), jvA, jvB, hjZL);
+  IF DIM(jvS) > 0 THEN
+    hjMsg(jvS + ".  Nothing was changed.");
+    RETURN 0;
+  END;
+  hjZU(hjZI) := jvA; hjZV(hjZI) := jvB;
+  hjMpFit();
+  RETURN 1;
+END;
+
+// The form for the length of A to B and the two SDs.  Every marker must
+// still fit the new length.
+hjMpSet()
+BEGIN
+  LOCAL jwL, jwT, jwD, jwO, jwI, jwS;
+  jwL := hjZL; jwT := hjZS(1); jwD := hjZS(2);
+  jwO := INPUT({{jwL,[0]},{jwT,[0]},{jwD,[0]}}, "A to B, and the SDs", {"A to B, cm:", "Tape SD, cm:", "Angle SD, deg:"},
+    {"Between the fixed points, 100 to 10,000", "Of every tape reading, from 0.1 to 10", "Of a right angle by eye, from 0.1 to 10"});
+  hjAfter();
+  IF jwO == 0 THEN RETURN 0; END;
+  jwL := ROUND(jwL, 1); jwT := ROUND(jwT, 1); jwD := ROUND(jwD, 1);
+  jwS := "";
+  IF jwL < 100 OR jwL > 10000 THEN jwS := "A to B must be from 100 to 10,000 cm"; END;
+  IF jwT < 0.1 OR jwT > 10 THEN jwS := "The SD of a tape must be from 0.1 to 10 cm"; END;
+  IF jwD < 0.1 OR jwD > 10 THEN jwS := "The SD of a right angle must be from 0.1 to 10 degrees"; END;
+  IF DIM(jwS) == 0 THEN
+    FOR jwI FROM 1 TO SIZE(hjZM) DO
+      IF DIM(jwS) == 0 AND DIM(hjMpBad(hjZM(jwI), hjZU(jwI), hjZV(jwI), jwL)) > 0 THEN
+        jwS := "Marker " + hjF(jwI, 0) + " does not fit an A to B of " + hjFs(jwL) + " cm";
+      END;
+    END;
+  END;
+  IF DIM(jwS) > 0 THEN
+    hjMsg(jwS + ".  Nothing was changed.");
+    RETURN 0;
+  END;
+  hjZL := jwL; hjZS := {jwT, jwD};
+  hjMpFit();
+  RETURN 1;
+END;
+
+// The example: four things in a made-up room of 500 cm from corner to
+// corner, two measured each way.
+hjMpEx()
+BEGIN
+  hjZL := 500; hjZE := 1; hjZI := 1;
+  hjZM := {1, 2, 1, 2};
+  hjZU := {120, 319, 390, 530};
+  hjZV := {85, 376, 160, 318};
+  hjZN := {"cup", "shoe print", "phone", "key"};
+  hjMpFit();
+END;
+
+// Starts over: the student's own scene, with one marker to begin with,
+// or the example.
+hjMpOver()
+BEGIN
+  LOCAL jxI, jxL, jxO;
+  jxI := 0;
+  CHOOSE(jxI, "Start over", {"My own scene: type A to B", "The made-up scene"});
+  hjAfter();
+  IF jxI == 2 THEN hjMpEx(); RETURN 1; END;
+  IF jxI <> 1 THEN RETURN 0; END;
+  jxL := hjZL;
+  jxO := INPUT({{jxL,[0]}}, "Your own scene", {"A to B, cm:"}, {"Between two fixed points, 100 to 10,000"});
+  hjAfter();
+  IF jxO == 0 THEN RETURN 0; END;
+  jxL := ROUND(jxL, 1);
+  IF jxL < 100 OR jxL > 10000 THEN
+    hjMsg("A to B must be from 100 to 10,000 cm.  Nothing was changed.");
+    RETURN 0;
+  END;
+  hjZL := jxL; hjZE := 0; hjZI := 1;
+  hjZM := {1}; hjZU := {ROUND(jxL / 2, 0)}; hjZV := {ROUND(0.3 * jxL, 0)}; hjZN := {""};
+  hjMpFit();
+  hjNote := "One marker to begin with: drag it or Type its numbers.";
+  RETURN 1;
+END;
+
+// One marker more, measured as the active one is; six at most.
+hjMpAdd()
+BEGIN
+  LOCAL jyN, jyM, jyX, jyY;
+  jyN := SIZE(hjZM) + 1; jyM := hjZM(hjZI);
+  IF jyN > 6 THEN
+    hjNote := "Six markers are the most that this map takes.";
+    RETURN 0;
+  END;
+  jyX := ROUND(hjZL * (0.1 + 0.13 * jyN), 0); jyY := ROUND(hjZR * (24 + 12 * jyN), 0);
+  hjZM := CONCAT(hjZM, {1}); hjZU := CONCAT(hjZU, {jyX}); hjZV := CONCAT(hjZV, {jyY});
+  hjZN := CONCAT(hjZN, {""});
+  hjZI := jyN;
+  IF jyM == 2 THEN
+    hjZM(jyN) := 2;
+    IF hjMpPut(jyX, jyY, 0) == 0 THEN hjZM(jyN) := 1; END;
+  END;
+  hjNote := "Marker " + hjF(jyN, 0) + " is new: drag it or Type its numbers.";
+  RETURN 1;
+END;
+
+// Takes the active marker out; the ones after it move up by one number.
+hjMpCut()
+BEGIN
+  LOCAL jzI, jzM, jzU, jzV, jzN;
+  IF SIZE(hjZM) == 1 THEN
+    hjNote := "The last marker stays: the map needs one.";
+    RETURN 0;
+  END;
+  jzM := {}; jzU := {}; jzV := {}; jzN := {};
+  FOR jzI FROM 1 TO SIZE(hjZM) DO
+    IF jzI <> hjZI THEN
+      jzM := CONCAT(jzM, {hjZM(jzI)}); jzU := CONCAT(jzU, {hjZU(jzI)});
+      jzV := CONCAT(jzV, {hjZV(jzI)}); jzN := CONCAT(jzN, {hjZN(jzI)});
+    END;
+  END;
+  hjZM := jzM; hjZU := jzU; hjZV := jzV; hjZN := jzN;
+  hjZI := MIN(hjZI, SIZE(hjZM));
+  hjMpFit();
+  hjNote := "Taken out.  The markers after it have moved up by one number.";
+  RETURN 1;
+END;
+
+// The same place by the other method, read to 1 cm.
+hjMpSw()
+BEGIN
+  LOCAL kaX, kaY, kaM;
+  kaX := hjZA(hjZI); kaY := hjZO(hjZI); kaM := hjZM(hjZI);
+  IF kaM == 2 AND (kaX < 0 OR kaX > hjZL) THEN
+    hjNote := "It lies past the end of the baseline: no right angle reaches it.";
+    RETURN 0;
+  END;
+  IF kaM == 1 AND kaY < hjZR THEN
+    hjNote := "Too close to the line from A to B: these tapes would not meet.";
+    RETURN 0;
+  END;
+  hjZM(hjZI) := 3 - kaM;
+  IF hjMpPut(kaX, kaY, 0) == 0 THEN hjZM(hjZI) := kaM; RETURN 0; END;
+  hjNote := "The same place, measured the other way, to 1 cm.";
+  RETURN 1;
+END;
+
+
+// ---- the distance between two markers ----
+
+// The distance that the seven readings kbW give: two and a lean for the
+// marker kbI, two and a lean for kbJ, and A to B.
+hjMpDs(kbI, kbJ, kbW)
+BEGIN
+  LOCAL kbA, kbB;
+  kbA := hjMpAt(hjZM(kbI), kbW(1), kbW(2), kbW(7), kbW(3));
+  kbB := hjMpAt(hjZM(kbJ), kbW(4), kbW(5), kbW(7), kbW(6));
+  RETURN ((kbA(1) - kbB(1)) ^ 2 + (kbA(2) - kbB(2)) ^ 2) ^ 0.5;
+END;
+
+// Its SD, from the SDs of those readings; A to B counts only once, and
+// only where a tape was measured from both ends.  The second number is 1
+// when the readings bend the distance by over 0.20 of that SD, so that
+// the formula fails: two markers one behind the other, far off a
+// baseline, move sideways when the right angle leans.  With this limit a
+// margin holds the right distance 93% to 96% of the time (4,453 pairs
+// with 60,000 repeats each, on a computer).
+hjMpDv(kcI, kcJ)
+BEGIN
+  LOCAL kcW, kcS, kcQ, kcT, kcA, kcB;
+  LOCAL kcD, kcH;
+  kcW := {hjZU(kcI), hjZV(kcI), 0, hjZU(kcJ), hjZV(kcJ), 0, hjZL};
+  kcA := hjZS(1); kcB := hjZS(2) * 0.0174532925199;
+  kcS := {kcA, kcA, 0, kcA, kcA, 0, 0};
+  IF hjZM(kcI) == 1 THEN kcS(3) := kcB; ELSE kcS(7) := kcA; END;
+  IF hjZM(kcJ) == 1 THEN kcS(6) := kcB; ELSE kcS(7) := kcA; END;
+  kcT := 0; kcH := 0;
+  kcD := hjMpDs(kcI, kcJ, kcW);
+  FOR kcQ FROM 1 TO 7 DO
+    IF kcS(kcQ) > 0 THEN
+      kcA := kcW; kcA(kcQ) := kcW(kcQ) + kcS(kcQ) / 10;
+      kcB := kcW; kcB(kcQ) := kcW(kcQ) - kcS(kcQ) / 10;
+      kcA := hjMpDs(kcI, kcJ, kcA); kcB := hjMpDs(kcI, kcJ, kcB);
+      kcT := kcT + (5 * (kcA - kcB)) ^ 2;
+      kcH := kcH + 50 * ABS(kcA + kcB - 2 * kcD);
+    END;
+  END;
+  kcA := 0;
+  IF kcH > 0.2 * kcT ^ 0.5 THEN kcA := 1; END;
+  RETURN {ROUND(kcT ^ 0.5, 2), kcA};
+END;
+
+// The page for the markers kdI and kdJ; kdT is the distance that was
+// taped directly, 0 for none.
+hjMpDsDr(kdI, kdJ, kdT)
+BEGIN
+  LOCAL kdA, kdB, kdD, kdS, kdU, kdE;
+  LOCAL kdQ, kdM, kdV, kdC, kdK;
+  kdA := ABS(hjZA(kdI) - hjZA(kdJ)); kdB := ABS(hjZO(kdI) - hjZO(kdJ));
+  kdD := ROUND((kdA ^ 2 + kdB ^ 2) ^ 0.5, 1);
+  hjMpErr(kdI); kdQ := hjZQ;
+  hjMpErr(kdJ); kdQ := MAX(kdQ, hjZQ);
+  hjMpErr(hjZI);
+  kdS := 0;
+  IF kdQ == 0 AND kdD > 0 THEN
+    kdV := hjMpDv(kdI, kdJ); kdS := kdV(1); kdQ := 2 * kdV(2);
+  END;
+  IF kdS > kdD / 10 OR kdD == 0 THEN kdQ := 2; END;
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("From marker " + hjF(kdI, 0) + " to marker " + hjF(kdJ, 0), G1, 6, 1, 2, hjBLUE, 310);
+  hjMpPlan();
+  LINE_P(G1, hjMpC(hjZA(kdI)), hjMpR(hjZO(kdI)), hjMpC(hjZA(kdJ)), hjMpR(hjZO(kdJ)), hjMAG);
+  FOR kdE FROM 1 TO SIZE(hjZM) DO
+    kdC := hjBLK;
+    IF kdE == kdI OR kdE == kdJ THEN kdC := hjMAG; END;
+    hjMpTag(kdE, hjMpC(hjZA(kdE)), hjMpR(hjZO(kdE)), kdC);
+  END;
+  TEXTOUT_P("Marker " + hjF(kdI, 0) + ", cm", G1, 212, 22, 1, hjMAG, 106);
+  TEXTOUT_P("Along: " + hjF(hjZA(kdI), 1), G1, 212, 35, 1, hjBLK, 106);
+  TEXTOUT_P("Off: " + hjF(hjZO(kdI), 1), G1, 212, 48, 1, hjBLK, 106);
+  TEXTOUT_P("Marker " + hjF(kdJ, 0) + ", cm", G1, 212, 65, 1, hjMAG, 106);
+  TEXTOUT_P("Along: " + hjF(hjZA(kdJ), 1), G1, 212, 78, 1, hjBLK, 106);
+  TEXTOUT_P("Off: " + hjF(hjZO(kdJ), 1), G1, 212, 91, 1, hjBLK, 106);
+  TEXTOUT_P("Differences", G1, 212, 108, 1, hjMAG, 106);
+  TEXTOUT_P("Along: " + hjF(kdA, 1), G1, 212, 121, 1, hjBLK, 106);
+  TEXTOUT_P("Off: " + hjF(kdB, 1), G1, 212, 134, 1, hjBLK, 106);
+  kdM := ROUND(1.96 * kdS, 1);
+  IF kdQ == 0 THEN
+    TEXTOUT_P("SD: " + hjF(kdS, 2), G1, 212, 151, 1, hjGRAY, 106);
+    TEXTOUT_P("1.96 SD: " + hjF(kdM, 1), G1, 212, 164, 1, hjGRAY, 106);
+    TEXTOUT_P("Distance: " + hjF(kdD, 1) + " " + hjPm + " " + hjF(kdM, 1) + " cm", G1, 6, 180, 2, hjBLUE, 310);
+  ELSE
+    TEXTOUT_P("Distance: " + hjF(kdD, 1) + " cm", G1, 6, 180, 2, hjBLUE, 310);
+  END;
+  kdU := "= (" + hjF(kdA, 1) + "^2 + " + hjF(kdB, 1) + "^2)^0.5 from the map; the margin is 95%";
+  IF kdQ == 1 THEN kdU := "No margin, because one of the two markers has none."; END;
+  IF kdQ == 2 THEN kdU := "No margin: too close together for places as uncertain as these."; END;
+  kdK := "Tape: measure it directly too, and see whether the two agree."; kdC := hjGRAY;
+  IF kdT > 0 THEN
+    kdB := ROUND(kdT - kdD, 1);
+    kdK := "Tape " + hjFs(kdT) + ": " + hjSg(kdB) + " cm.";
+    IF kdQ > 0 THEN kdK := kdK + "  No margin, so no test."; END;
+    IF kdQ == 0 THEN
+      // the taped distance has its own SD, a tape's
+      kdM := ROUND(1.96 * (kdS ^ 2 + hjZS(1) ^ 2) ^ 0.5, 1);
+      IF ABS(kdB) <= kdM THEN
+        kdK := kdK + "  95% of good ones are within " + hjF(kdM, 1) + ": it agrees."; kdC := hjGRN;
+      ELSE
+        kdK := kdK + "  Over " + hjF(kdM, 1) + ": a wrong digit or marker?"; kdC := hjRED;
+      END;
+    END;
+  END;
+  hjSay(kdU, 195, hjBLK);
+  hjSay(kdK, 207, kdC);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Tape", "", "", "", "Help", "Back"});
+END;
+
+// Picks another marker, shows the distance to it and checks it against a
+// tape that went straight from one to the other.
+hjMpDist()
+BEGIN
+  LOCAL keI, keJ, keL, keK, keG, keT;
+  LOCAL keV, keO;
+  IF SIZE(hjZM) == 1 THEN
+    hjNote := "There is only one marker: add another one first.";
+    RETURN 0;
+  END;
+  keL := {};
+  FOR keI FROM 1 TO SIZE(hjZM) DO
+    IF keI <> hjZI THEN
+      keO := "Marker " + hjF(keI, 0);
+      IF DIM(hjZN(keI)) > 0 THEN keO := keO + ": " + hjZN(keI); END;
+      keL := CONCAT(keL, {keO});
+    END;
+  END;
+  keI := 0;
+  CHOOSE(keI, "From marker " + hjF(hjZI, 0) + " to", keL);
+  hjAfter();
+  IF keI < 1 OR keI > SIZE(keL) THEN RETURN 0; END;
+  keJ := keI;
+  IF keI >= hjZI THEN keJ := keI + 1; END;
+  keG := 1; keT := 0;
+  WHILE keG == 1 DO
+    hjAfter();
+    hjMpDsDr(hjZI, keJ, keT);
+    keK := hjGet();
+    IF keK == 101 THEN
+      keV := keT;
+      keO := INPUT({{keV,[0]}}, "Taped directly", {"Distance, cm:"}, {"From one marker to the other, 1 to 20,000"});
+      hjAfter();
+      IF keO <> 0 THEN
+        IF keV < 1 OR keV > 20000 THEN
+          hjMsg("The distance must be from 1 to 20,000 cm.  Nothing was changed.");
+        ELSE
+          keT := ROUND(keV, 1);
+        END;
+      END;
+    END;
+    IF keK == 105 THEN hjHelp(10); END;
+    IF keK == 106 OR keK == 4 THEN keG := 0; END;
+  END;
+  RETURN 1;
+END;
+
+
+// ---- the same marker, measured 500 times ----
+
+// Every reading gets a new random error each time; the places go into
+// hjZP (along) and hjZW (off).  Esc is looked for after every 100.
+hjMpRun()
+BEGIN
+  LOCAL kgI, kgP, kgM, kgS, kgA, kgK;
+  hjBusy("Measuring it 500 times ...");
+  hjZP := {}; hjZW := {};
+  kgM := hjZM(hjZI); kgS := hjZS(1); kgA := hjZS(2) * 0.0174532925199;
+  FOR kgI FROM 1 TO 500 DO
+    IF kgM == 1 THEN
+      kgP := hjMpAt(1, hjZU(hjZI) + kgS * hjNorm(), hjZV(hjZI) + kgS * hjNorm(), hjZL, kgA * hjNorm());
+    ELSE
+      kgP := hjMpAt(2, hjZU(hjZI) + kgS * hjNorm(), hjZV(hjZI) + kgS * hjNorm(), hjZL + kgS * hjNorm(), 0);
+    END;
+    hjZP := CONCAT(hjZP, {kgP(1)}); hjZW := CONCAT(hjZW, {kgP(2)});
+    IF kgI MOD 100 == 0 THEN
+      kgK := GETKEY;
+      IF kgK == 4 THEN BREAK; END;
+    END;
+  END;
+END;
+
+hjMpMany()
+BEGIN
+  LOCAL khI, khN, khZ, khX, khY, khD;
+  LOCAL khW, khG, khK, khP, khA, khB;
+  hjMpErr(hjZI);
+  IF hjZQ == 1 THEN
+    hjNote := "The formula has no margin here, so there is nothing to test.";
+    RETURN 0;
+  END;
+  khG := 1;
+  WHILE khG == 1 DO
+    hjMpRun();
+    khN := SIZE(hjZP);
+    khP := hjMpAt(hjZM(hjZI), hjZU(hjZI), hjZV(hjZI), hjZL, 0);
+    khA := khP(1); khB := khP(2);
+    DIMGROB_P(G1, 320, 240, hjWHT);
+    TEXTOUT_P("Marker " + hjF(hjZI, 0) + ", measured " + hjF(khN, 0) + " times", G1, 6, 1, 2, hjBLUE, 310);
+    RECT_P(G1, 4, 18, 203, 177, hjGRAY, #FCFCFCh);
+    // ---- one dot for each time: blue inside the ellipse, orange outside ----
+    khZ := MIN(26 / hjZC(3) ^ 0.5, 19 / hjZC(4) ^ 0.5);
+    khD := hjZC(3) * hjZC(4) - hjZC(5) ^ 2;
+    khW := 0;
+    FOR khI FROM 1 TO khN DO
+      khX := hjZP(khI) - khA; khY := hjZW(khI) - khB;
+      khK := hjORNG;
+      IF (hjZC(4) * khX ^ 2 - 2 * hjZC(5) * khX * khY + hjZC(3) * khY ^ 2) / khD <= 5.99146454711 THEN khK := hjBLUE; khW := khW + 1; END;
+      khX := 104 + ROUND(khZ * khX, 0); khY := 92 + ROUND(khZ * khY, 0);
+      IF khX > 5 AND khX < 202 AND khY > 19 AND khY < 176 THEN RECT_P(G1, khX, khY, khX + 1, khY + 1, khK, khK); END;
+    END;
+    hjMpEll(104, 92, khZ, hjMAG);
+    hjMpBar(10, 173, khZ, 40);
+    TEXTOUT_P("Each dot is one", G1, 212, 22, 1, hjBLK, 106);
+    TEXTOUT_P("measuring, with a", G1, 212, 35, 1, hjBLK, 106);
+    TEXTOUT_P("new random error", G1, 212, 48, 1, hjBLK, 106);
+    TEXTOUT_P("in every reading.", G1, 212, 61, 1, hjBLK, 106);
+    TEXTOUT_P("Magenta: the 95%", G1, 212, 79, 1, hjMAG, 106);
+    TEXTOUT_P("ellipse, by the", G1, 212, 92, 1, hjMAG, 106);
+    TEXTOUT_P("formula.", G1, 212, 105, 1, hjMAG, 106);
+    TEXTOUT_P("Orange: outside it.", G1, 212, 123, 1, hjORNG, 106);
+    TEXTOUT_P("In the ellipse: " + hjF(100 * khW / khN, 1) + "%; expected: 95%, give or take " + hjF(196 * (0.0475 / khN) ^ 0.5, 0), G1, 6, 181, 1, hjBLUE, 310);
+    hjSay("SDs here: " + hjF(hjSdv(hjZP), 2) + " along, " + hjF(hjSdv(hjZW), 2) + " off; by the formula: " + hjF(hjZC(1), 2) + " and " + hjF(hjZC(2), 2), 194, hjBLK);
+    khK := "Swapped digits or a wrong marker would not show here.";
+    IF khN < 500 THEN khK := "Stopped by Esc after " + hjF(khN, 0) + " of 500."; END;
+    hjSay(khK, 207, hjGRAY);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Again", "", "", "", "", "Back"});
+    hjAfter();
+    REPEAT khK := hjGet(); hjAfter(); UNTIL khK == 101 OR khK == 30 OR khK == 106 OR khK == 4;
+    IF khK == 106 OR khK == 4 THEN khG := 0; END;
+  END;
+  hjZP := {}; hjZW := {};
+  RETURN 1;
+END;
+
+
+// ---- plot one yourself: from two readings to a place on the map ----
+
+// A new place to plot, never the student's own markers.  hjZH holds the
+// method, the two readings, the column and row of the student's mark, the
+// state (0 not placed, 1 placed, 2 checked), the guide (1 = drawn), the
+// number plotted, the sum of the misses and the last miss, in pixels.
+hjTyNew()
+BEGIN
+  LOCAL kiM, kiU, kiV, kiX, kiY;
+  REPEAT
+    kiM := 1 + IP(2 * RANDOM);
+    kiX := hjZL * (0.1 + 0.8 * RANDOM); kiY := hjZR * (25 + 95 * RANDOM);
+    kiU := ROUND(kiX, 0); kiV := ROUND(kiY, 0);
+    IF kiM == 2 THEN
+      kiU := ROUND((kiX ^ 2 + kiY ^ 2) ^ 0.5, 0);
+      kiV := ROUND(((hjZL - kiX) ^ 2 + kiY ^ 2) ^ 0.5, 0);
+    END;
+  UNTIL DIM(hjMpBad(kiM, kiU, kiV, hjZL)) == 0;
+  hjZH := {kiM, kiU, kiV, 104, hjZY + 20, 0, 0, hjZH(8), hjZH(9), 0};
+END;
+
+// Half a circle on the map around a fixed point at the column kjX, in 60
+// steps of 3 degrees; only the parts inside the map are drawn.
+hjTyArc(kjX, kjR, kjC)
+BEGIN
+  LOCAL kjI, kjP, kjQ, kjT, kjU, kjV;
+  LOCAL kjA, kjB;
+  kjP := 1; kjQ := 0;
+  kjU := kjX + ROUND(kjR, 0); kjV := hjZY;
+  FOR kjI FROM 1 TO 60 DO
+    kjT := kjP * 0.998629534755 - kjQ * 0.0523359562429;
+    kjQ := kjQ * 0.998629534755 + kjP * 0.0523359562429;
+    kjP := kjT;
+    kjA := kjX + ROUND(kjR * kjP, 0); kjB := hjZY + ROUND(kjR * kjQ, 0);
+    IF MIN(kjU, kjA) > 4 AND MAX(kjU, kjA) < 203 AND MAX(kjV, kjB) < 164 THEN LINE_P(G1, kjU, kjV, kjA, kjB, kjC); END;
+    kjU := kjA; kjV := kjB;
+  END;
+END;
+
+hjTyDraw()
+BEGIN
+  LOCAL kkM, kkU, kkV, kkX, kkY, kkP;
+  LOCAL kkS, kkT, kkC;
+  kkM := hjZH(1); kkU := hjZH(2); kkV := hjZH(3); kkX := hjZH(4); kkY := hjZH(5);
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  TEXTOUT_P("Plot it to scale", G1, 6, 1, 2, hjBLUE, 200);
+  hjRt("1 pixel = " + hjF(hjZR, 0) + " cm", 314, 3, hjGRAY);
+  hjMpPlan();
+  IF hjZH(7) == 1 OR hjZH(6) == 2 THEN
+    IF kkM == 1 THEN
+      LINE_P(G1, hjMpC(kkU), hjZY, hjMpC(kkU), 162, hjORNG);
+      LINE_P(G1, 6, hjMpR(kkV), 201, hjMpR(kkV), hjORNG);
+    ELSE
+      hjTyArc(hjZX, kkU / hjZR, hjORNG);
+      hjTyArc(hjMpC(hjZL), kkV / hjZR, hjORNG);
+    END;
+  END;
+  IF hjZH(6) == 2 THEN
+    kkP := hjMpPl(kkM, kkU, kkV, hjZL);
+    RECT_P(G1, hjMpC(kkP(1)) - 2, hjMpR(kkP(2)) - 2, hjMpC(kkP(1)) + 2, hjMpR(kkP(2)) + 2, hjGRN, hjGRN);
+  END;
+  LINE_P(G1, kkX - 5, kkY, kkX + 5, kkY, hjMAG); LINE_P(G1, kkX, kkY - 5, kkX, kkY + 5, hjMAG);
+  // ---- the panel: the readings, and the student's mark in pixels ----
+  TEXTOUT_P("What was measured", G1, 212, 22, 1, hjBLUE, 106);
+  IF kkM == 1 THEN
+    TEXTOUT_P("Along: " + hjF(kkU, 0) + " cm", G1, 212, 35, 1, hjBLUE, 106);
+    TEXTOUT_P("Off: " + hjF(kkV, 0) + " cm", G1, 212, 48, 1, hjBLUE, 106);
+  ELSE
+    TEXTOUT_P("From A: " + hjF(kkU, 0) + " cm", G1, 212, 35, 1, hjBLUE, 106);
+    TEXTOUT_P("From B: " + hjF(kkV, 0) + " cm", G1, 212, 48, 1, hjBLUE, 106);
+  END;
+  TEXTOUT_P("Your cross, pixels", G1, 212, 70, 1, hjMAG, 106);
+  kkT := kkX - hjZX; kkP := kkY - hjZY;
+  IF kkM == 1 THEN
+    TEXTOUT_P("Along: " + hjF(kkT, 0), G1, 212, 83, 1, hjMAG, 106);
+    TEXTOUT_P("Off: " + hjF(kkP, 0), G1, 212, 96, 1, hjMAG, 106);
+  ELSE
+    TEXTOUT_P("From A: " + hjF((kkT ^ 2 + kkP ^ 2) ^ 0.5, 0), G1, 212, 83, 1, hjMAG, 106);
+    kkT := hjMpC(hjZL) - kkX;
+    TEXTOUT_P("From B: " + hjF((kkT ^ 2 + kkP ^ 2) ^ 0.5, 0), G1, 212, 96, 1, hjMAG, 106);
+  END;
+  IF hjZR == 1 THEN
+    TEXTOUT_P("Here cm and pixels", G1, 212, 118, 1, hjGRAY, 106);
+    TEXTOUT_P("are the same.", G1, 212, 131, 1, hjGRAY, 106);
+  ELSE
+    TEXTOUT_P("Divide the cm by " + hjF(hjZR, 0), G1, 212, 118, 1, hjGRAY, 106);
+    TEXTOUT_P("to get the pixels.", G1, 212, 131, 1, hjGRAY, 106);
+  END;
+  // ---- what to do, or how near it is ----
+  IF hjZH(6) < 2 THEN
+    IF kkM == 1 THEN kkS := "Along the baseline from A, then off it"; ELSE kkS := "Where the tapes from A and B meet"; END;
+    TEXTOUT_P(kkS, G1, 6, 180, 2, hjBLUE, 310);
+    hjSay("Put the magenta cross where these two readings place it.", 195, hjBLK);
+    kkS := "Guide draws the lines that cross there.  Then tap Check."; kkC := hjGRAY;
+  ELSE
+    kkT := hjZH(10); kkC := hjORNG;
+    kkS := "Not yet: compare each pair of numbers, cm and pixels.";
+    IF kkT < 6.05 THEN kkS := "Close: a few steps with the arrows would do it."; END;
+    IF kkT < 2.05 THEN kkS := "Right: as near as this map can show it."; kkC := hjGRN; END;
+    TEXTOUT_P("Your cross is " + hjF(kkT, 1) + " pixels off: " + hjF(ROUND(kkT, 1) * hjZR, 0) + " cm", G1, 6, 180, 2, hjBLUE, 310);
+    hjSay(kkS, 195, kkC);
+    kkS := hjF(hjZH(8), 0) + " plotted; average miss " + hjF(hjZH(9) / hjZH(8), 1) + " pixels.  New: another one."; kkC := hjGRAY;
+  END;
+  IF DIM(hjNote) > 0 THEN kkS := hjNote; kkC := hjORNG; END;
+  hjSay(kkS, 207, kkC);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Guide", "Check", "", "Help", "Back"});
+END;
+
+// The student's cross at the column klX and the row klY, inside the map.
+hjTyPut(klX, klY)
+BEGIN
+  IF hjZH(6) == 2 THEN
+    hjNote := "This one is checked: tap New for another one.";
+    RETURN 0;
+  END;
+  hjZH(4) := MIN(201, MAX(6, ROUND(klX, 0)));
+  hjZH(5) := MIN(162, MAX(hjZY, ROUND(klY, 0)));
+  hjZH(6) := 1;
+  RETURN 1;
+END;
+
+hjTry()
+BEGIN
+  LOCAL kmG, kmK, kmT, kmM, kmM1, kmP;
+  hjZH := {1, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  hjTyNew();
+  hjNote := "";
+  kmG := 1;
+  WHILE kmG == 1 DO
+    hjAfter();
+    hjTyDraw();
+    hjNote := "";
+    kmK := hjGet();
+    IF kmK == -1 AND hjTX < 208 AND hjTY >= 18 AND hjTY < 178 THEN
+      kmT := TICKS; kmM1 := {hjTX, hjTY};
+      REPEAT
+        IF SIZE(kmM1) > 0 THEN
+          IF kmM1(1) <> hjZH(4) OR kmM1(2) <> hjZH(5) OR hjZH(6) <> 1 THEN
+            hjNote := "";
+            hjTyPut(kmM1(1), kmM1(2));
+            hjTyDraw();
+          END;
+        END;
+        kmM := MOUSE;
+        kmM1 := kmM(1);
+      UNTIL SIZE(kmM1) == 0 OR TICKS - kmT > 20000;
+    END;
+    IF kmK == 2 THEN hjTyPut(hjZH(4), hjZH(5) - 1); END;
+    IF kmK == 12 THEN hjTyPut(hjZH(4), hjZH(5) + 1); END;
+    IF kmK == 7 THEN hjTyPut(hjZH(4) - 1, hjZH(5)); END;
+    IF kmK == 8 THEN hjTyPut(hjZH(4) + 1, hjZH(5)); END;
+    IF kmK == 101 THEN hjTyNew(); END;
+    IF kmK == 102 THEN hjZH(7) := 1 - hjZH(7); END;
+    IF kmK == 103 THEN
+      IF hjZH(6) == 0 THEN hjNote := "Put your cross on the map first."; END;
+      IF hjZH(6) == 2 THEN hjNote := "This one is checked: tap New for another one."; END;
+      IF hjZH(6) == 1 THEN
+        kmP := hjMpPl(hjZH(1), hjZH(2), hjZH(3), hjZL);
+        hjZH(10) := ((hjMpC(kmP(1)) - hjZH(4)) ^ 2 + (hjMpR(kmP(2)) - hjZH(5)) ^ 2) ^ 0.5;
+        hjZH(8) := hjZH(8) + 1; hjZH(9) := hjZH(9) + hjZH(10); hjZH(6) := 2;
+      END;
+    END;
+    IF kmK == 105 THEN hjHelp(9); END;
+    IF kmK == 106 OR kmK == 4 THEN kmG := 0; END;
+  END;
+  hjNote := "";
+END;
+
+
+// ---- the math of the active marker ----
+
+hjMpMath()
+BEGIN
+  LOCAL knI, knU, knV, knP, knS, knR;
+  LOCAL knJ, knY, knL, knC;
+  knI := hjZI; knU := hjZU(knI); knV := hjZV(knI); knL := hjFs(hjZL);
+  hjMpErr(knI);
+  knP := hjMpPl(hjZM(knI), knU, knV, hjZL);
+  IF hjZM(knI) == 1 THEN
+    hjPage("The math of marker " + hjF(knI, 0) + ": baseline", hjBLUE, hjWHT);
+    hjLn("The tape from A to B is the baseline.  The marker is " + hjFs(knU) + " cm", 28, hjBLK);
+    hjLn("along it and " + hjFs(knV) + " cm off it, at a right angle.  These two", 41, hjBLK);
+    hjLn("numbers are its place; nothing has to be worked out.", 54, hjBLK);
+    knR := {"Along the tape, cm", "Off the tape, cm", "Right angle, degrees"};
+  ELSE
+    hjPage("The math of marker " + hjF(knI, 0) + ": triangulation", hjBLUE, hjWHT);
+    hjLn("a from A, b from B, L from A to B: along = (a^2 " + hjMn + " b^2 + L^2)/(2L)", 28, hjBLK);
+    hjLn("= (" + hjFs(knU) + "^2 " + hjMn + " " + hjFs(knV) + "^2 + " + knL + "^2)/" + hjFs(2 * hjZL) + " = " + hjF(knP(3), 2), 41, hjGRN);
+    hjLn("Pythagoras: off = (" + hjFs(knU) + "^2 " + hjMn + " " + hjF(ABS(knP(3)), 2) + "^2)^0.5 = " + hjF(knP(2), 1) + " cm", 54, hjGRN);
+    knR := {"From A, cm", "From B, cm", "A to B, cm"};
+  END;
+  hjLn("Pixels: " + hjF(knP(1), 1) + "/" + hjF(hjZR, 0) + " = " + hjF(knP(1) / hjZR, 1) + " along, " + hjF(knP(2), 1) + "/" + hjF(hjZR, 0) + " = " + hjF(knP(2) / hjZR, 1) + " off", 70, hjBLUE);
+  hjLn("Reading", 88, hjGRAY);
+  hjRt("Value", 158, 88, hjGRAY); hjRt("SD", 180, 88, hjGRAY);
+  hjRt("Moves along", 250, 88, hjGRAY); hjRt("off", 308, 88, hjGRAY);
+  LINE_P(G1, 12, 100, 308, 100, hjGRID);
+  knS := {hjZU(knI), hjZV(knI), hjZL};
+  IF hjZM(knI) == 1 THEN knS(3) := 90; END;
+  FOR knJ FROM 1 TO 3 DO
+    knY := 89 + 13 * knJ;
+    hjLn(knR(knJ), knY, hjBLK);
+    hjRt(hjFs(knS(knJ)), 158, knY, hjBLK);
+    knC := hjZS(1);
+    IF knJ == 3 AND hjZM(knI) == 1 THEN knC := hjZS(2); END;
+    hjRt(hjFs(knC), 180, knY, hjBLK);
+    hjRt(hjF(hjZD(2 * knJ - 1), 2), 250, knY, hjBLK);
+    hjRt(hjF(hjZD(2 * knJ), 2), 308, knY, hjBLK);
+  END;
+  LINE_P(G1, 12, 142, 308, 142, hjGRID);
+  hjLn("SD: root of the sum of squares", 145, hjBLK);
+  hjRt(hjF(hjZC(1), 2), 250, 145, hjBLK); hjRt(hjF(hjZC(2), 2), 308, 145, hjBLK);
+  IF hjZQ == 0 THEN
+    hjLn("95% margin: 1.96 " + hjTi + " SD, cm", 158, hjMAG);
+    hjRt(hjF(hjMpMg(1), 1), 250, 158, hjMAG); hjRt(hjF(hjMpMg(2), 1), 308, 158, hjMAG);
+    hjLn("Both numbers at once: the ellipse.  It reaches 2.45 SDs, not", 175, hjMAG);
+    hjLn("1.96, and holds the right place about 95% of the time.", 188, hjMAG);
+  ELSE
+    hjLn("No margin: over one SD this place does not move in a", 162, hjRED);
+    hjLn("straight line, so these SDs cannot be trusted.", 175, hjRED);
+  END;
+  IF hjZM(knI) == 1 THEN
+    hjLn("A lean of 1 degree moves it by 0.0175 " + hjTi + " off = " + hjF(0.0174532925199 * knV, 1) + " cm along.", 204, hjORNG);
+  ELSE
+    hjLn("The tapes cross at " + hjMpDg(knU, knV) + "; near 90 is best.", 204, hjORNG);
+  END;
+  hjPgEnd("Tap or key = back");
+END;
+
+
+// ---- the menu of the map, and the page itself ----
+
+hjMpMore()
+BEGIN
+  LOCAL koI;
+  koI := 0;
+  CHOOSE(koI, "Scene map", {"Measure it the other way", "Distance to another marker", "Measure it 500 times", "Plot one yourself",
+    "Add a marker", "Take this marker out", "A to B, and the SDs", "Start over"});
+  hjAfter();
+  IF koI == 1 THEN hjMpSw(); END;
+  IF koI == 2 THEN hjMpDist(); END;
+  IF koI == 3 THEN hjMpMany(); END;
+  IF koI == 4 THEN hjTry(); END;
+  IF koI == 5 THEN hjMpAdd(); END;
+  IF koI == 6 THEN hjMpCut(); END;
+  IF koI == 7 THEN hjMpSet(); END;
+  IF koI == 8 THEN hjMpOver(); END;
+END;
+
+// PG_MAP in Home: for every marker {along, off, SD along, SD off} in cm;
+// the SDs are 0 where the page gives no margin.
+hjMpHome()
+BEGIN
+  LOCAL kpI, kpL;
+  kpL := MAKELIST(0, kpI, 1, SIZE(hjZM));
+  FOR kpI FROM 1 TO SIZE(hjZM) DO
+    hjMpErr(kpI);
+    IF hjZQ == 1 THEN kpL(kpI) := {hjZA(kpI), hjZO(kpI), 0, 0};
+    ELSE kpL(kpI) := {hjZA(kpI), hjZO(kpI), hjZC(1), hjZC(2)}; END;
+  END;
+  PG_MAP := kpL;
+END;
+
+hjMap()
+BEGIN
+  LOCAL kqG, kqK, kqI;
+  kqG := 1; hjNote := "";
+  WHILE kqG == 1 DO
+    hjAfter();
+    hjMpCalc();
+    hjMpDraw();
+    hjNote := "";
+    kqK := hjGet();
+    IF kqK == -1 AND hjTX < 208 AND hjTY >= 18 AND hjTY < 178 THEN hjMpDrag(); END;
+    IF kqK == 2 OR kqK == 12 OR kqK == 7 OR kqK == 8 THEN hjMpArr(kqK); END;
+    // the number keys 1 to 6
+    kqI := 0;
+    IF kqK >= 42 AND kqK <= 44 THEN kqI := kqK - 41; END;
+    IF kqK >= 37 AND kqK <= 39 THEN kqI := kqK - 33; END;
+    IF kqI > 0 AND kqI <= SIZE(hjZM) THEN hjZI := kqI; END;
+    IF kqK == 101 THEN hjZI := hjZI MOD SIZE(hjZM) + 1; END;
+    IF kqK == 102 THEN hjMpType(); END;
+    IF kqK == 103 THEN hjMpMath(); END;
+    IF kqK == 104 OR kqK == 30 THEN hjMpMore(); END;
+    IF kqK == 105 THEN hjHelp(9); END;
+    IF kqK == 106 OR kqK == 4 THEN kqG := 0; END;
+  END;
+  hjMpHome();
+  hjNote := "";
+END;
+
+
+// ------------------------------------------------------------
 // SETTINGS, MENU, START
 // ------------------------------------------------------------
 
 // The camera, the reference, or the seed.  Each change starts a new set
 // of photos, because heights measured in two ways do not belong in one
-// average.
+// average.  Returns 2 for Quit.
 hjSet()
 BEGIN
   LOCAL seI, seS, seO;
   seI := 0;
   CHOOSE(seI, "Settings (new photos)", {"Camera 260 cm up, tilted 18", "Camera 300 cm up, tilted 22", "Camera 150 cm up, level",
-    "Reference: the door", "Reference: four floor tiles", "Seed: now " + hjF(hjSeed, 0)});
+    "Reference: the door", "Reference: four floor tiles", "Seed: now " + hjF(hjSeed, 0), "Quit PhotoGramLab"});
   hjAfter();
+  IF seI == 7 THEN RETURN 2; END;
   IF seI < 1 OR seI > 6 THEN RETURN 0; END;
   IF seI <= 3 THEN hjCamera(seI); END;
   IF seI == 4 THEN hjRef := 1; END;
@@ -2174,7 +3420,7 @@ BEGIN
   LOCAL muI;
   muI := 0;
   CHOOSE(muI, "PhotoGramLab", {"Near and far", "Margin of error", "Sources of error", "Class study",
-    "How many people fit", "Your own photo", "Settings", "Quit"});
+    "How many people fit", "Your own photo", "Scene map", "Settings and Quit"});
   hjAfter();
   IF muI == 1 THEN hjWalk(); END;
   IF muI == 2 THEN hjMargin(); END;
@@ -2182,8 +3428,10 @@ BEGIN
   IF muI == 4 THEN hjClass(); END;
   IF muI == 5 THEN hjFit(); END;
   IF muI == 6 THEN hjOwnPg(); END;
-  IF muI == 7 THEN hjSet(); END;
-  IF muI == 8 THEN RETURN 0; END;
+  IF muI == 7 THEN hjMap(); END;
+  IF muI == 8 THEN
+    IF hjSet() == 2 THEN RETURN 0; END;
+  END;
   RETURN 1;
 END;
 
@@ -2212,9 +3460,13 @@ BEGIN
   hjSm := {}; hjWkR := {}; hjWkN := {};
   hjFE := 178; hjFM := 4; hjFP := 100000;
   hjClassEx();
+  hjZS := {1, 2}; hjZD := {}; hjZC := {0, 0, 0, 0, 0}; hjZQ := 0;
+  hjZP := {}; hjZW := {}; hjZH := {};
+  hjMpEx();
+  hjMpCalc();
   hjCamera(1);
   hjSet0();
-  PG_VALS := {0, 0, 0, 0, 0, 0};
+  PG_VALS := {0, 0, 0, 0, 0, 0}; PG_MAP := {};
 END;
 
 // The opening page: what the program is and how to begin.
@@ -2223,14 +3475,14 @@ BEGIN
   DIMGROB_P(G1, 320, 240, hjWHT);
   RECT_P(G1, 4, 4, 315, 235, hjORNG, #FFF0DCh);
   TEXTOUT_P("PhotoGramLab", G1, 14, 10, 3, hjBLUE, 220);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, hjGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, hjGRAY, 64);
   TEXTOUT_P("How tall is the person in the photo?", G1, 14, 36, 1, hjBLK, 292);
   TEXTOUT_P("A security camera took a photo of a room.  You know how", G1, 14, 56, 1, hjBLK, 292);
   TEXTOUT_P("high the door is.  Work out how tall the person is.", G1, 14, 69, 1, hjBLK, 292);
   TEXTOUT_P("Place four marks: the head, the feet, and the foot and the", G1, 14, 89, 1, hjGRN, 292);
   TEXTOUT_P("top of the door.  Then tap Check for the real height.", G1, 14, 102, 1, hjGRN, 292);
-  TEXTOUT_P("Menu shows perspective, the margin of error, bias and", G1, 14, 122, 1, hjMAG, 292);
-  TEXTOUT_P("precision, a class study, and a page for your own photo.", G1, 14, 135, 1, hjMAG, 292);
+  TEXTOUT_P("Menu shows perspective, the margin of error, a class study,", G1, 14, 122, 1, hjMAG, 292);
+  TEXTOUT_P("your own photo, and a map of a scene, drawn to scale.", G1, 14, 135, 1, hjMAG, 292);
   TEXTOUT_P("A height does not say who a person is.", G1, 14, 155, 1, hjRED, 292);
   TEXTOUT_P("This is a teaching aid, not a tool for casework.", G1, 14, 168, 1, hjRED, 292);
   TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, hjFOOT, 292);
