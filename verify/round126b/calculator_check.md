@@ -84,3 +84,11 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 1. Two means, unequal σ and n: 100.5, 105.2, 10.5, 20.3, 37, 22, α 0.05. Menu, "Where n comes from": the line with the numbers goes on in a second line and ends in "^2/22". Touch Tails (2-sided): n₁ = 285.43 below it. The last line, "tiny extra power changes nothing here.", is there and clear of "any key or tap = back".
 2. The same with −9999.5, −9989.5, 999.9, 888.8, 4999, 4888, 1-sided and 2-sided: the green line has its end, "> 5,000", and all 18 lines can be read.
 3. First test, the numbers it opens with, touch key Pow-n: "formula: 55.6 → 56" stands under the dotted 0.80 line, clear of the curve.
+
+## PrimeSpiralLab_Claude 1.04
+
+`math-theory-claude/PrimeSpiralLab_Claude.txt`; `math-theory-claude/PrimeSpiralLab_Claude_notes.txt`
+
+1. Prime-Rich Formulas, Choose, your own 1, 2, 1: "0 of the 500 values are prime (0.0%).", "It factors: 4 primes at most, no prediction.   z = −7.6", no green line, and the line below the picture does not name Green.
+2. Your own 1, 1, 41, right after it: 326 of the 500 values are prime, "The 1923 formula predicts about 333.0.", with the green line, as on Euler's page.
+3. Your own 1, −1, −30: 0 primes, "It factors: 4 primes at most, no prediction.   z = −7.4".
