@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// GALTONBOARD - beta ver04
+// GALTONBOARD - beta ver05
 // Galton's quincunx (bean machine) for the HP Prime
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -38,9 +38,12 @@
 //   the emulator.  The MicroPython part still needs the G1 and G2,
 //   with the Terminal open (Lessons Learned section 9).
 //
-// beta ver04 (22 Dec 2026): Round 126: "DROP 100,000" starts from the clock.  The calculator's MicroPython starts with the
-//   same random numbers each time the calculator is started, so a class that had just switched on could all get the
-//   same board.  No formula changed.
+// beta ver05 (22 Dec 2026): Round 126, from pull request 132: THE FIRST RANDOM RUN WAS THE SAME ON EVERY NEW CALCULATOR.
+//   Beta ver04 began the random numbers from RANDOM, and RANDOM itself begins at the same place on a calculator that was
+//   never used or was reset.  The clock (TICKS) is added now, so two calculators differ too.
+// beta ver04 (22 Dec 2026): Round 126: "FILL TO 5,000" WAS THE SAME AFTER EVERY START.  MicroPython's urandom begins at the
+//   same place each time the calculator is switched on, so the nine bins came out the same three times out of three
+//   (Virtual Calculator, 22 Dec 2026).  It is now started from PPL's RANDOM, which differs, as the other drops do.
 // beta ver03 (22 Dec 2026): Round 113: THE FOUR-POINT STANDARD.  A sentence at the top of the board says what the
 //   pile means: "Right bounces per ball: 3.86 on average; theory says 4.00."  The opening page says what to do
 //   first.  Help has six pages, explains every letter, and opens at the page of the screen that asks for it; a
@@ -1770,16 +1773,12 @@ END;
 # NOT YET RUN ON HARDWARE.  MicroPython 1.9.4 has no 'random' module:
 # urandom is the one to import (Lessons Learned v7f section 8).
 from hpprime import eval as ppl
-from urandom import random, getrandbits
-
-# beta ver04: start from the clock (milliseconds), see the change note
-try:
-    from urandom import seed
-    seed(1 + int(round(float(ppl("TICKS")))) % 1000000007)
-except Exception:
-    pass
+from urandom import random, getrandbits, seed
 
 def main():
+    # beta ver04: urandom gives the same numbers after every start; RANDOM does not
+    # beta ver05: but RANDOM does on every new calculator, so the clock is added
+    seed(int(float(ppl("RANDOM")) * 1000000000) + int(float(ppl("TICKS")) + 0.5) % 1000000007)
     R = int(float(ppl("GB_R")) + 0.5)
     p = float(ppl("GB_P"))
     n = int(float(ppl("GB_PYN")) + 0.5)
@@ -2106,7 +2105,7 @@ BEGIN
     gbLn("The board: Francis Galton, 1873, who called it the quincunx.", 134, gbGRN);
     gbLn("The bell as the limit of the binomial: de Moivre and Laplace.", 147, gbGRN);
     gbLn("An older computer version came with Epi Info 6.", 160, gbGRN);
-    gbLn("GaltonBoard beta ver04, December 2026. Roger D. Metcalf.", 178, #000000h);
+    gbLn("GaltonBoard beta ver05, December 2026. Roger D. Metcalf.", 178, #000000h);
     gbLn("any key = back", 221, gbFOOT);
     BLIT_P(G0, 0, 0, G1);
     IF gbWaitAny() == 4 THEN RETURN; END;
@@ -2699,7 +2698,7 @@ BEGIN
   gbLn("a few times and read the sentence at the top. Then tap a bar.", 147, gbGRN);
   gbLn("Menu, Help has six pages.", 167, gbGRAY);
   TEXTOUT_P("Any key or tap = start", G1, 12, 188, 2, gbFOOT, 292);
-  gbLn("GaltonBoard beta ver04", 214, gbGRAY);
+  gbLn("GaltonBoard beta ver05", 214, gbGRAY);
   BLIT_P(G0, 0, 0, G1);
   gbWaitAny();
 END;

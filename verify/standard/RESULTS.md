@@ -11,12 +11,12 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
 | AgreeLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| AnovaLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: every step as listed, but the Holm p in place of one Tukey p, 22 Dec 2026) | not checked in this version |
+| AnovaLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: every step as listed, 22 Dec 2026 (beta ver05: every step as listed, but the Holm p in place of one Tukey p, 22 Dec 2026) | not checked in this version |
 | BayesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | BayesTree | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 2 of 2 steps as listed, 22 Dec 2026 (beta ver06: 6 of 6) | not checked in this version |
 | BenfordLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026 | not checked in this version |
 | BiNorm3D | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| BurrLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
+| BurrLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
 | CentralLimit | beta ver08 | pass | pass | pass | pass | 2026-12-22 | right on every page looked at, 22 Dec 2026 (3 of 7 steps as listed; the other four asked for something that the program or the calculator does not have) | not checked in this version |
 | CheckLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ChiTable | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -30,13 +30,13 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DiceLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | 1 of 1 step as listed, 22 Dec 2026 (beta ver06: 5 of 5) | not checked in this version |
 | DNAMixLR | beta ver08 | pass | pass | pass | pass | 2026-12-22 | 7 of 7 steps as listed, 22 Dec 2026 | not checked in this version |
 | DrugSampLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| EpiStats | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
-| ErrorRate | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| EpiStats | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver05: every step as listed, 22 Dec 2026) | not checked in this version |
+| ErrorRate | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 | not checked in this version |
 | FDAES | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 5 of 5 steps as listed, 22 Dec 2026) | not checked in this version |
-| FinanceLab | beta ver14 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver13: every step as listed, 22 Dec 2026) | not checked in this version |
+| FinanceLab | beta ver15 | pass | pass | pass | pass | 2026-12-22 | beta ver15: every step as listed, 22 Dec 2026 (beta ver13: every step as listed, 22 Dec 2026) | not checked in this version |
 | FishLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| FitCheck | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: every step as listed but one in part, 22 Dec 2026) | not checked in this version |
-| GaltonBoard | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| FitCheck | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver06: every step as listed but one in part, 22 Dec 2026) | not checked in this version |
+| GaltonBoard | beta ver05 | pass | pass | pass | pass | 2026-12-22 | beta ver05: every step as listed, 22 Dec 2026 | not checked in this version |
 | GlassLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver05: 6 of 6 steps as listed, 22 Dec 2026) | not checked in this version |
 | GraphLab | beta ver02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | HotSpotLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -49,26 +49,26 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | NetLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | NetworkLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | Norm3 | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 6 of 6 steps as expected, 22 Dec 2026) | not checked in this version |
-| NormExplorer | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver02: two serious drawing or key faults, 22 Dec 2026) | not checked in this version |
+| NormExplorer | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: the random start as listed; every other step as listed in a version that differs in that one line, 22 Dec 2026 (beta ver02: two serious drawing or key faults, 22 Dec 2026) | not checked in this version |
 | OCLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| PowerViz | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| PowerViz | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed, 22 Dec 2026 (beta ver03: every step as listed but one, 22 Dec 2026) | not checked in this version |
 | ProfileLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RankLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 4 of 4 steps as listed, 22 Dec 2026) | not checked in this version |
 | RateLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RegressLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: every step as listed, 22 Dec 2026 | not checked in this version |
-| ResampLab | beta ver06 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: the page BCa details stopped with "Error: Invalid input", 22 Dec 2026) | not checked in this version |
+| ResampLab | beta ver07 | pass | pass | pass | pass | 2026-12-22 | beta ver07: every step as listed, 22 Dec 2026 (beta ver04: the page BCa details stopped with "Error: Invalid input", 22 Dec 2026) | not checked in this version |
 | RiskLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RRLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RTMLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| SampDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
+| SampDist | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: passes Check, and every change is seen on the screen, 22 Dec 2026 | not checked in this version |
 | SampleLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | ScatterLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | 6 of 6 steps as listed, 22 Dec 2026 | not checked in this version |
 | SeriesLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| StatDist | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: every step as listed, but an error for a Student t below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
-| StudRange | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: every step as listed, but a wrong q crit with 40 means, 22 Dec 2026) | not checked in this version |
+| StatDist | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but an error for a Student t below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
+| StudRange | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: every step as listed, but a wrong q crit with 40 means, 22 Dec 2026) | not checked in this version |
 | SurvLab | beta ver03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TankLab | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
-| TDist3D | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver04: stopped with "Error: Invalid input" below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
+| TDist3D | beta ver06 | pass | pass | pass | pass | 2026-12-22 | beta ver06: every step as listed, 22 Dec 2026 (beta ver04: stopped with "Error: Invalid input" below 1 degree of freedom, 22 Dec 2026) | not checked in this version |
 | TestChooser | beta ver07 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver06: 1 of 3 steps as listed and two in part, 22 Dec 2026) | not checked in this version |
 | TippettLab | beta ver05 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | TrendTest | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
@@ -152,10 +152,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PerfectNumberLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
 | PiDigitsLab_Claude | 1.02 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | PrimeRaceLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: every step as listed, 22 Dec 2026 | not checked in this version |
-| PrimeSpiralLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
+| PrimeSpiralLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
 | PvsNPLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
 | RiemannLab_Claude | 1.01 | pass | pass | pass | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| TwinPrimeLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
+| TwinPrimeLab_Claude | 1.03 | pass | pass | pass | pass | 2026-12-22 | 1.03: passes Check, and every change is seen on the screen, 22 Dec 2026 (1.02: every step as listed, 22 Dec 2026) | not checked in this version |
 
 - **CollatzLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
 - **EuclidLab_Claude, not covered:** Everything ran in a simulation on a PC, not on a calculator: true text widths and true speed were not tried.
@@ -209,7 +209,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
 | Blackjack | beta ver04 | pass | pass | pass | pass | 2026-12-22 | 4 of 4 steps as listed, 22 Dec 2026 | not checked in this version |
-| Keno | beta ver04 | pass | pass | pass | pass | 2026-12-22 | not checked in this version (beta ver03: every step as listed, 22 Dec 2026) | not checked in this version |
+| Keno | beta ver04 | pass | pass | pass | pass | 2026-12-22 | beta ver04: passes Check, and every change is seen on the screen, 22 Dec 2026 (beta ver03: every step as listed, 22 Dec 2026) | not checked in this version |
 | Roulette | beta ver03 | pass | pass | pass | pass | 2026-12-22 | beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026 | not checked in this version |
 
 - **Blackjack, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
@@ -540,6 +540,8 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | PowerViz | Dragging the critical line could take α to 0.5, which the form does not take | The drag had a limit of its own | 2026-12-22 |
 | PowerViz | A simulated power read 1.00 ± 0.00 | The margin of an estimate of 1 is not 0 | 2026-12-22 |
 | PowerViz | The effect page of two proportions named p₀ for p₁ | One label for two tests | 2026-12-22 |
+| PowerViz | On "Where n comes from" a formula lost its last digit at the edge: ^2/2 for ^2/22 | The width was measured before the thousands commas went in | 2026-12-22 |
+| PowerViz | The curve ran through the word "formula:" on Power vs sample size | The label stood where the curve is | 2026-12-22 |
 | ProfileLab | A profile of one locus that everyone shares stopped the program | ln(1 - p) with p = 1 is ln(0) | 2026-12-22 |
 | ProfileLab | OK in the form "1 in", with nothing typed, made a very rare profile a million times more common, or worse | The form could not hold the number, so it offered 1,000,000 | 2026-12-22 |
 | RRLab | "Nobody can tell why a person said yes" when everyone got the real question | The line was fixed text, and the slider goes to 100% | 2026-12-22 |
@@ -582,6 +584,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ResampLab | The median of values near 100,000,000 could be off in the last digit | The sum of the two middle values needs 13 digits | 2026-12-22 |
 | ResampLab | After Quit the end of the text was cut: the exact p or the interval | Six or seven lines in a box that shows five; found by looking for the fault of FDAES in every program | 2026-12-22 |
 | ResampLab | The page "BCa details" stopped the program with "Error: Invalid input" | The calculator's INSTRING refuses an empty first text, and the test runner gave 0 there. It stops there now too, for every program; found on the Virtual Calculator | 2026-12-22 |
+| ResampLab | The page "BCa details" could show the z₀ of an earlier run | z₀ was set only when a could be worked out | 2026-12-22 |
 | RiskLab | Help said that the same risk at each score makes the PPV equal | Two kinds of fairness were taken for one | 2026-12-22 |
 | RiskLab | On the fairness pages the Right key lowered the cut-off | The key was tied to the place on the curve, and those pages have no curve | 2026-12-22 |
 | RiskLab | The Rossi ROC plot took about 7 s, again on every visit | Every point was worked out and drawn anew | 2026-12-22 |

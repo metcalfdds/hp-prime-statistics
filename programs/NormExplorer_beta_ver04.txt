@@ -1,6 +1,6 @@
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// NORM EXPLORER - beta ver03
+// NORM EXPLORER - beta ver04
 // Normal distribution workbench for the HP Prime
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -97,13 +97,20 @@
 // NORMAL DISTRIBUTION WORKBENCH
 // HP Prime (PPL + optional MicroPython sampler)
 // =====================================================
-// beta ver03 (22 Dec 2026): Round 126: Found on the Virtual Calculator.
-//   - THE POWER PICTURE: the red line ran through the first digit of x₀ (124.67 read 24.67) and three lines of numbers
-//     lay on the second curve.  They stand above the plot now.  Every number beside the curves has a white ground.
-//   - NORMAL PROBABILITY PLOT: the program stayed open over the Statistics app and its menu took the keys.  It ends
-//     now when it opens the app, and the message says so.
-//   - SAMPLES: the first sample after the calculator was started was always the same (x-bar 99.91, s 15.16), because
-//     its MicroPython starts with the same random numbers.  They start from the clock now.
+// beta ver04 (22 Dec 2026): Round 126, from pull request 132: THE FIRST RANDOM RUN WAS THE SAME ON EVERY NEW CALCULATOR.
+//   Beta ver03 began the random numbers from RANDOM, and RANDOM itself begins at the same place on a calculator that was
+//   never used or was reset.  The clock (TICKS) is added now, so two calculators differ too.
+// beta ver03 (22 Dec 2026): Round 126: THREE FAULTS SEEN ON THE VIRTUAL CALCULATOR (22 Dec 2026).
+//   * THE POWER PICTURE.  The red cut line ran through the first digit of "x0 = 124.67", so it read 24.67, and the three
+//     lines of numbers lay on the second curve.  In a result picture with two curves the numbers stand in two rows
+//     between the title and the box now, clear of every line.  So they do with the S-curve on, which ran through the
+//     first of them, also in the Explorer; a hint stands in the place of the title there.  Without the S-curve the
+//     first line of the column, in the Explorer the first three, has a white ground, for the cut line.
+//   * THE NORMAL PROBABILITY PLOT.  The box said what to press in Statistics 1Var, but this program's menu came back over
+//     the app and no key reached it.  The program now ends when it opens the app, and the box says so.
+//   * THE FIRST SAMPLE WAS THE SAME AFTER EVERY START.  MicroPython's urandom begins at the same place each time the
+//     calculator is switched on (N(100, 15), n = 5,000: 99.91 and 15.16 three times out of three).  It is now started
+//     from PPL's RANDOM, which differs.
 // beta ver02 (22 Dec 2026): Round 110: the four-point standard.  An area just below 1 prints "> 0.9999", never
 //   1.0000 (ne_Pr), and a percent just below 100 the same way; a small sigma gets the decimals it needs and a
 //   typed value prints as typed (ne_V, ne_Sh), so sigma = 0.125 is no longer 0.13; the worked line of the
@@ -643,7 +650,6 @@ ne_TwoGroups();
 ne_ResidLoad();
 ne_ZtoD2();
 ne_NormPlot();
-LOCAL neLeave;                  // ver03: 1 = leave the program (the Statistics app is open)
 ne_AnimStd();
 ne_HelpPages();
 ne_ZPanel();
@@ -817,9 +823,11 @@ LOCAL neCdf, neCdfOK;
 //                        3 the mean, 4 sigma (drawn thicker)
 //   neHint ............. one line under the title (Explorer)
 //   neSweep ............ 1 = animate the shading on the next view
+//   neEnd .............. 1 = Statistics 1Var was opened: leave (ver03)
+//   neHalo ............. 1 = the S-curve is on: see ne_RTxt (ver03)
 LOCAL neTX, neTY, neMuPX, neSgL, neSgR, neAPX;
 LOCAL neBPX, neHX1, neHX2, neHY1, neBarsOK, neSelBin;
-LOCAL neGrab, neHint, neSweep;
+LOCAL neGrab, neHint, neSweep, neEnd, neHalo;
 
 // ---- beta 42: the house palette for the new elements ----
 // (Lessons Learned section 13.)  Set in ne_ResetAll, which runs at
@@ -1256,19 +1264,17 @@ from hpprime import eval as ppl
 # ImportError fired on EVERY run and the xorshift fallback below was
 # the only generator that ever ran — three bridge crossings to seed
 # it, every histogram.  urandom's random() is the real thing: a
-# float in [0, 1).
+# float in [0, 1).  ver03: it does need a seed, one bridge crossing:
+# without one it gives the same numbers after every start of the
+# calculator (seen on the Virtual Calculator, 22 Dec 2026).
 # The xorshift32 fallback stays for a firmware without urandom: it is
 # seeded from PPL's own RANDOM so successive samples differ, and it
 # is plenty of quality for a classroom histogram.
-# beta ver03: urandom starts with the same numbers each time the
-# calculator is started, so it is given the clock (milliseconds) first.
 try:
-    from urandom import random as _rand
-    try:
-        from urandom import seed
-        seed(1 + int(round(float(ppl("TICKS")))) % 1000000007)
-    except Exception:
-        pass
+    from urandom import random as _rand, seed as _start
+    # beta ver04: RANDOM begins at the same place on every new
+    # calculator, so the clock is added
+    _start(int(float(ppl("RANDOM")) * 1000000000) + int(float(ppl("TICKS")) + 0.5) % 1000000007)
 except ImportError:
     _state = [0]
 
@@ -3174,6 +3180,8 @@ END;
 //  NORMAL PROBABILITY PLOT — hand off to Statistics 1Var
 //
 //  This LEAVES the program: control passes to the Statistics app.
+//  ver03: and the program ends, or its menu would lie over the app
+//  and no key would reach it: neEnd = 1 ends the menu loop.
 //  The User Guide's DiceSimulation example binds the plot with
 //  SetSample and sets H1Type, but it is itself a Statistics-
 //  derived app; from outside, those names do not resolve.
@@ -3192,9 +3200,9 @@ BEGIN
   // standalone program — referencing them is a syntax error at
   // paste time, not something IFERR can catch at run time.
   // D1 is global, so the app opens with the data already in it.
-  MSGBOX("NormExplorer ends now, and Statistics 1Var opens. Press Symb and set Plot1 to Normal Probability. Then press Plot, View, and pick Autoscale.");
-  neLeave := 1;                      // ver03: the menu loop ends, so the app has the keys
+  MSGBOX("NormExplorer ends and Statistics 1Var opens. There: press Symb, set Plot1 to Normal Probability, press Plot, then View and choose Autoscale.");
   STARTAPP("Statistics 1Var");
+  neEnd := 1;
 END;
 
 
@@ -3402,7 +3410,7 @@ BEGIN
   TEXTOUT_P("A teaching aid, not checked for casework.", G1, 12, 136, 1, NGRAY, 298);
   TEXTOUT_P("What to do: press any key. Pick Set μ and σ, type 100 and 15.", G1, 12, 154, 1, NRED, 298);
   TEXTOUT_P("Then pick Probability from x, the first line, and type 130.", G1, 12, 167, 1, NRED, 298);
-  TEXTOUT_P("Any key or tap = start     NormExplorer beta ver03, Dec 2026", G1, 12, 222, 1, neFOOT, 296);
+  TEXTOUT_P("Any key or tap = start     NormExplorer beta ver04, Dec 2026", G1, 12, 222, 1, neFOOT, 296);
   BLIT_P(G0, 0, 0, G1);
   hlK := ne_WaitAny();
 END;
@@ -3523,7 +3531,7 @@ BEGIN
       {"d: Cohen, Statistical Power Analysis for the Behavioral", 12, 143, NBLACK},
       {"Sciences, 2nd edition, 1988.", 20, 156, NBLACK},
       {"Random samples: Marsaglia and Bray, SIAM Review, 1964.", 12, 173, NBLACK},
-      {"NormExplorer beta ver03, December 2026", 12, 196, NGRAY}}); END;
+      {"NormExplorer beta ver04, December 2026", 12, 196, NGRAY}}); END;
     hpN := hpN + 1;
     IF hpK == 4 THEN hpN := 8; END;        // Esc
   END;
@@ -3606,7 +3614,7 @@ BEGIN
   // The Prime numbers the menu itself: 1 to 9, then A for item 10
   // (Help) and B for item 11 (Quit).  The strings must not carry
   // their own numbers or each line shows two (beta 41).
-  mnRun := 1; neLeave := 0;
+  mnRun := 1; neEnd := 0;
   WHILE mnRun == 1 DO
     mnPick := 0;
     // ver02: no key or finger left over from the last item
@@ -3641,13 +3649,15 @@ BEGIN
       IF mnPick == 9 THEN ne_SetWin(); END;
       IF mnPick == 10 THEN ne_HelpPages(1); END;               // Help (A)
     END;
-    IF neLeave == 1 THEN mnRun := 0; END;                      // ver03
+    IF neEnd == 1 THEN mnRun := 0; END;        // ver03: the app is open
   END;
   ne_ResetAll();                             // leave a clean N(0,1) behind
   // ...but hand the last result to Home: it appears in the history
   // and NE_Z / NE_X / NE_P stay readable, as the help page says.
   // beta 42a (D-NE-1): "p < 0.0001" for a positive p below the last
   // digit; NE_P itself keeps every digit for Home
+  // ver03: this box lies over the app that was opened: it says what to do there
+  IF neEnd == 1 THEN RETURN "Close this box. Press Symb, Plot1 = Normal Probability, Plot, View, Autoscale."; END;
   IF NE_Z == 0 AND NE_X == 0 AND NE_P == 0 THEN RETURN "NormExp: no result this time"; END;
   RETURN "NormExp: z = " + ne_Cm(ne_Fx(NE_Z, 4)) + ", x = " + ne_Cm(ne_Fx(NE_X, 4))
     + ", p" + ne_Eq(ne_Pr(NE_P));
@@ -3675,11 +3685,39 @@ END;
 // starts at x = 186 as it always has; a longer one starts further
 // left so that it still ends inside the screen (about 6 px a
 // character in the small font).
+// ver03: rtY below 0 stands for a place above the box, where a result
+// picture with two curves, and every picture with the S-curve, has its
+// numbers: -52, -39, -26, -13 are the
+// left and right halves of the two rows at y = 17 and y = 28.
+// In the column the first line, and in the Explorer the first three,
+// stand on a white ground, because the cut line crosses them.  Not
+// with the S-curve on (neHalo = 1), when only the three lines of the
+// bands stand there: the ground would wipe the top of the curve out.
+// They stand 4 px lower, below its flat top, and the letters have a
+// white edge of 1 px.
 ne_RTxt(rtS, rtY, rtC)
 BEGIN
-  // ver03: on a white ground, so no curve or line runs through a number
-  RECT_P(G1, MIN(186, 314 - 6 * DIM(rtS)) - 2, rtY, MIN(316, MIN(186, 314 - 6 * DIM(rtS)) + 6 * DIM(rtS)), rtY + 11, #FFFFFFh, #FFFFFFh);
-  TEXTOUT_P(rtS, G1, MIN(186, 314 - 6 * DIM(rtS)), rtY, 1, rtC);
+  LOCAL rtX, rtK;
+  rtX := MIN(186, 314 - 6 * DIM(rtS));
+  IF rtY < 0 THEN
+    rtK := 4 + ROUND(rtY / 13, 0);
+    IF rtK == 0 OR rtK == 2 THEN rtX := 4; END;
+    TEXTOUT_P(rtS, G1, rtX, 17 + 11 * IP(rtK / 2), 1, rtC);
+    RETURN;
+  END;
+  IF neHalo == 1 THEN
+    rtY := rtY + 4;
+    TEXTOUT_P(rtS, G1, rtX - 1, rtY, 1, NWHITE);
+    TEXTOUT_P(rtS, G1, rtX + 1, rtY, 1, NWHITE);
+    TEXTOUT_P(rtS, G1, rtX, rtY - 1, 1, NWHITE);
+    TEXTOUT_P(rtS, G1, rtX, rtY + 1, 1, NWHITE);
+    TEXTOUT_P(rtS, G1, rtX, rtY, 1, rtC);
+    RETURN;
+  END;
+  IF rtY == 44 OR (NE_KH == 1 AND rtY <= 70) THEN
+    RECT_P(G1, rtX - 2, rtY, 309, rtY + 11, NWHITE, NWHITE);
+  END;
+  TEXTOUT_P(rtS, G1, rtX, rtY, 1, rtC);
 END;
 
 // The probability that RIDES the shaded region: the value in a
@@ -4242,7 +4280,12 @@ BEGIN
   END;
 
   // ---- title + readouts ----
-  TEXTOUT_P("Normal PDF Explorer", G1, 90, 4, 2, NBLUE);
+  // ver03: with the S-curve on, the numbers of a shaded area stand
+  // under the title, and a hint takes the place of the title
+  neHalo := IFTE(ndRef == 2, 1, 0);
+  IF neHalo == 0 OR ndMode == 0 OR DIM(neHint) == 0 THEN
+    TEXTOUT_P("Normal PDF Explorer", G1, 90, 4, 2, NBLUE);
+  END;
   // beta 42a (D-NE-1): every number below prints through ne_Fx
   // (rounded before STRING, so never scientific); what cannot be
   // negative -- sigma, s, an area, a density, an expected count --
@@ -4308,22 +4351,16 @@ BEGIN
   // line left so it still fits on the screen.  In the Explorer, with
   // no bands block above it, the column starts at the top of the box
   // instead, clear of the curves and the mu labels on their peaks.
+  // ver03: a result picture with two curves, and every picture with
+  // the S-curve, has them above the box
   ndRY := 86;
-  IF ndFlag == 0 AND (NE_KH == 1 OR ndC2 == 0) THEN ndRY := 44; END;
+  IF ndFlag == 0 THEN ndRY := IFTE(neHalo == 1 OR (NE_KH <> 1 AND ndC2 == 1), -52, 44); END;
   IF ndMode == 1 OR ndMode == 2 THEN
     ndPV := NORMALD_CDF(ndMU, ndSG, ndLoB);
     // beta 42a (D-NE-2): a right tail as the mirror-image LOWER tail,
     // P(X > x0) = P(X < 2 mu - x0).  1 - CDF is exactly 0 on the
     // Prime once the tail is below about 5E-13 (12-digit reals).
     IF ndMode == 2 THEN ndPV := NORMALD_CDF(ndMU, ndSG, 2*ndMU - ndLoB); END;
-    // ver03: the power picture's numbers stand above the plot, clear of
-    // both curves and of the cut (in the Explorer the hint line is there)
-    IF ndC2 == 1 AND ndMode == 2 AND NE_KH <> 1 THEN
-      TEXTOUT_P("x₀ = " + ne_V(ndLoB, ndSG) + ",  z = " + ne_Cm(ne_Fx((ndLoB-ndMU)/ndSG, 2))
-        + ",  P(X > x₀)" + ne_Eq(ne_Pr(ndPV)), G1, 42, 17, 1, NRED, 276);
-      ndQ := NORMALD_CDF(ndMU2, ndSG, 2*ndMU2 - ndLoB);
-      TEXTOUT_P("power" + ne_Eq(ne_Pr(ndQ)) + ": the area of curve 2 right of x₀", G1, 42, 28, 1, NGRN, 276);
-    ELSE
     ne_RTxt("x₀ = " + ne_V(ndLoB, ndSG) + "  z = "
       + ne_Cm(ne_Fx((ndLoB-ndMU)/ndSG, 2)), ndRY, NRED);
     ndRY := ndRY + 13;
@@ -4347,9 +4384,13 @@ BEGIN
         IF ndYW > 0.000001 THEN
           ndHD := MIN(6, MAX(3, 2 - FLOOR(LOG(ndYW))));
         END;
-        ne_RTxt("height " + ne_PStr(ndYW, ndHD) + " (density,", ndRY, NBLUE);
-        ndRY := ndRY + 13;
-        ne_RTxt("not a probability)", ndRY, NBLUE);
+        IF neHalo == 1 THEN                      // ver03: one place above the box
+          ne_RTxt("height " + ne_PStr(ndYW, ndHD) + ", not a probability", ndRY, NBLUE);
+        ELSE
+          ne_RTxt("height " + ne_PStr(ndYW, ndHD) + " (density,", ndRY, NBLUE);
+          ndRY := ndRY + 13;
+          ne_RTxt("not a probability)", ndRY, NBLUE);
+        END;
         ndRY := ndRY + 13;
       END;
     ELSE
@@ -4360,7 +4401,6 @@ BEGIN
       END;
       ne_RTxt(ndLbl + ne_Eq(ne_Pr(ndPV)), ndRY, NRED);
       ndRY := ndRY + 13;
-    END;
     END;
   END;
   IF ndMode >= 3 THEN
@@ -4400,7 +4440,7 @@ BEGIN
     END;
   END;
   // the power picture's number: the whole area under curve 2 past x*
-  IF ndC2 == 1 AND ndMode == 2 AND NE_KH == 1 THEN
+  IF ndC2 == 1 AND ndMode == 2 THEN
     // beta 42a (D-NE-2): curve 2's right tail as its mirror-image
     // lower tail about mu2, never 1 - CDF
     ndQ := NORMALD_CDF(ndMU2, ndSG, 2*ndMU2 - ndLoB);
@@ -4470,7 +4510,7 @@ BEGIN
 
   // ---- the hint line under the title (the Explorer, beta 42) ----
   IF DIM(neHint) > 0 THEN
-    TEXTOUT_P(neHint, G1, 6, 24, 1, neZG);
+    TEXTOUT_P(neHint, G1, 6, IFTE(neHalo == 1 AND ndMode > 0, 4, 24), 1, neZG);
   END;
 
   // ---- key help ----

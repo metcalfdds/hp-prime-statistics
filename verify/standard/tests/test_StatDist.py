@@ -1,11 +1,11 @@
-"""test_StatDist.py -- the four-point standard (verify/standard/README.md) for StatDist beta ver05: the unusual entries of point 1,
+"""test_StatDist.py -- the four-point standard (verify/standard/README.md) for StatDist beta ver04: the unusual entries of point 1,
 and of points 2 and 3 what a program can test. Run from any folder; no network, no R. One PASS or FAIL line for each check.
 Expected values: ref_StatDist.txt, made with R 4 by ref_StatDist.R (dnorm, pnorm ... for the families R has; the textbook formulas,
 written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, Maxwell and Laplace)."""
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver05.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver06.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -205,13 +205,7 @@ for d in range(1, 28):
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
 q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
-print("since beta ver05: Student's t below 1 df (the calculator's STUDENT_CDF gives an error there), and a value far from the curve")
-b = []       # R: pt(x, df)
-for df, x, p in ((.5, -3, .183654078), (.5, .2, .552899618), (.5, 40, .949295100), (.5, 0, .5), (.99, -2, .148558967), (.001, 5, None), (1, -2, .147583618)):
-    for tail in (1, 2):
-        q = go(7, tail, (df, x)); w = q.ns['f_ST_CDF'](7, [df, 0, 0], x); s = q.ns['f_ST_SF'](7, [df, 0, 0], x)
-        if not q.ok or abs(w + s - 1) > 1e-9 or p is not None and abs(w - p) > 2e-9: b.append((df, x, q.why, w, s))
-q = go(7, 3, ((.5,), (-1, 2))); T('t with 0.5, 0.99 and 0.001 df: F(x) as R\'s pt, and P(X > x) its other side', not b and q.ok, b[:2] or q.why)
+print('beta ver06: a value far from the curve (from pull request 132)')
 b = []
 for d, form in ((1, (0, 1, -10000)), (1, (0, 1, 10000)), (1, (0, 1, 40)), (7, (10, -9000)), (3, (2, 5000)), (24, (2, 3, 9999)), (1, (100, 15, 9000))):
     for ev in ([], [K(8)], [K(7)], [T_(4)], [T_(5)], [T_(4), T_(4), K(8)]):

@@ -1,8 +1,8 @@
 """test_StudRange.py -- round 105: beta ver02 beside beta ver03, one check or more for each fault that was fixed.  Run: python3 test_StudRange.py
-The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04.)"""
+The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04, since round 126 beta ver05.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver05.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver06.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"
@@ -44,7 +44,7 @@ v = float(Q(NEW, crit(.01, 87, 3)).go().find('q crit = ')[0].split('=')[1]); T.o
 v = float(Q(NEW, crit(.05, 3, 12)).go().find('q crit = ')[0].split('=')[1]); T.ok('k 3, df 12: %.4f, R %.4f' % (v, r[4]), abs(v - r[4]) < 1e-4)
 hs = lambda *a: [P('Tukey HSD'), F(*a)]
 o, n = both(hs(.01, 100, 8, 1, 3) + [X, P('Quit')]); print('  HSD page:', n.find('PPL fallback'), n.find('may be off')); T.ok('the HSD page warns too, the same HSD', not o.has('PPL fallback') and n.has('q crit, HSD may be off by up to 1 %') and o.find('HSD = q')[0] == n.find('HSD = q')[0])
-o, n = both(hs(.05, 4, 8, 1, 0) + [X, P('Quit')]); v = float(n.find('HSD = q')[0].split('= ')[-1]); T.ok('HSD, k 4, m 8, MSE 1: %.4f = R %.4f / sqrt(8) = %.4f' % (v, r[5], r[5] / 8 ** .5), abs(v - r[5] / 8 ** .5) < 1e-4 and o.ret == n.ret)
+o, n = both(hs(.05, 4, 8, 1, 0) + [X, P('Quit')]); v = float(n.find('HSD = q')[0].split('= ')[-1]); T.ok('HSD, k 4, m 8, MSE 1: %.4f = R %.4f / sqrt(8) = %.4f' % (v, r[5], r[5] / 8 ** .5), abs(v - r[5] / 8 ** .5) < 1e-4 and n.ret == o.ret.replace('(engine: ', '('))
 print('\n4. HSD with df = -5')
 o, n = both(hs(.05, 4, 8, 1, -5) + ([X, P('Quit')])); n = Q(NEW, hs(.05, 4, 8, 1, -5) + hs(.05, 4, 8, 1, .5) + [P('Quit')]).go(); print('  old:', o.err, o.msgs, o.find('ν =')[:1]); print('  new:', n.err, n.msgs)
 T.ok('old took it as auto (ν = 28); new refuses, -5 and 0.5', any('ν = 28' in t for t in o.find('ν =')) and n.err is None and len(n.msgs) == 2)
@@ -58,9 +58,9 @@ hd = lambda z: [t for t in z.find('k = ') if 'ν' in t]
 print('  old:', o.err, hd(o), ' looks at the keys while it builds:', o.looks); print('  new:', n.err, hd(n), n.ret); print('  new, not stopped:', full.err, hd(full))
 T.ok('old never looks at a key; new stops and shows k = 3 again, the same screen as before', o.looks == 0 and n.err is None and [l for e, l in n.shots if e[0] == 'key'][0] == [l for e, l in n.shots if e[0] == 'key'][1] and hd(n)[-1].startswith('k = 3'))
 NL = lambda sh: [[t for t in l if t not in ('.10', '.05', '.025', '.01', '.005')] for l in sh]     # the labels of the ladder of alphas keep clear of each other now
-T.ok('not stopped: k = 4, and the old and new screens are the same', hd(full)[-1].startswith('k = 4') and NL([l for e, l in full.shots if e[0] == 'key']) == NL([l for e, l in o.shots if e[0] == 'key']) and full.ret == o.ret)
-n = Q(NEW, one + [P('Quit')], esc=(5,)).go(); print('  stopped at the first build:', n.err, n.ret); T.ok('stopped at the first build: the menu, and nothing is claimed', n.err is None and n.ret == 'StudRange: q crit not computed, p not computed, HSD not computed (engine: none)')
-n = Q(NEW, crit(.05, 3, 12)[:-1] + one + [P('Quit')], esc=(5,)).go(); T.ok('a q crit before it keeps its engine: ' + str(n.ret), n.err is None and n.ret.endswith('(engine: PPL)'))
+T.ok('not stopped: k = 4, and the old and new screens are the same', hd(full)[-1].startswith('k = 4') and NL([l for e, l in full.shots if e[0] == 'key']) == NL([l for e, l in o.shots if e[0] == 'key']) and full.ret == o.ret.replace('(engine: ', '('))
+n = Q(NEW, one + [P('Quit')], esc=(5,)).go(); print('  stopped at the first build:', n.err, n.ret); T.ok('stopped at the first build: the menu, and nothing is claimed', n.err is None and n.ret == 'StudRange: q crit not computed, p not computed, HSD not computed')
+n = Q(NEW, crit(.05, 3, 12)[:-1] + one + [P('Quit')], esc=(5,)).go(); T.ok('a q crit before it keeps its engine: ' + str(n.ret), n.err is None and n.ret.endswith('(PPL)'))
 class C(Q):
     def getkey(s):
         g = super().getkey()
@@ -72,7 +72,9 @@ def kk(f):
     z = Q(f, one + [X, P('Quit')]); z.H['K'] = 7.5; s = z.src; return re.findall(r'MAKELIST\([^,]*,K,[^)]*\)', s)
 print('  old:', kk(OLD), ' new:', kk(NEW)); T.ok('no MAKELIST counts with Home\'s K', len(kk(OLD)) == 4 and not kk(NEW))
 src_ = lambda f: re.search(r'(?ms)^#PYTHON.*?^#END', open(src(f), encoding='utf-8').read()).group(0)
-# beta ver05 (round 126) changed the search for q crit, the grids for more than 10 means and the start of the random numbers; the integrals are the old ones
-part = lambda s: s[s.index('def Phi'):s.index('def qsolve')] + s[s.index('def outer2('):s.index('# ---------- beta 15: the bridge')]
-T.ok('the integrals of the MicroPython block are the same, and whole numbers are rounded and not cut', part(src_(OLD)) == part(src_(NEW)) and src_(NEW).count(') + 0.5)') == 4)
+# round 126 rewrote the search for q crit and starts the random numbers from RANDOM; those lines are compared as they were
+import subprocess as _s; V4 = _s.run(['git', '-C', ROOT, 'show', 'feeadc9:programs/StudRange_beta_ver04.txt'], capture_output=True, check=True).stdout.decode('utf-8').replace('\r\n', '\n')
+v4 = re.search(r'(?ms)^#PYTHON.*?^#END', V4).group(0); df = lambda s, n: re.search(r'(?ms)^def %s\(.*?(?=^def |^# ----|^#END)' % n, s).group(0)
+T.ok('round 126 changed qsolve, qcrit, simulate and (ver06) main, and no other routine of the MicroPython block', {n for n in re.findall(r'(?m)^def (\w+)', v4) if df(v4, n) != df(src_(NEW), n)} == {'qsolve', 'qcrit', 'simulate', 'main'})
+T.ok('the MicroPython block is the same, but for the whole numbers, which are rounded and not cut', src_(OLD) == v4.replace(') + 0.5)', '))') and v4.count(') + 0.5)') == 4)
 T.end()

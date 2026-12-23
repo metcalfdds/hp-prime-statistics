@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// ERRORRATE LAB - beta ver05
+// ERRORRATE LAB - beta ver06
 // "Zero errors in 30 proficiency tests: how good is the examiner?"
 // ============================================================
 // Author: Roger Metcalf, 2026.
@@ -47,9 +47,13 @@
 //   errorrate-guide_beta1.md (the user's guide; its Engines-page
 //   lines about CASProbe are out of date, see the CHANGES file).
 //
-// beta ver05 (22 Dec 2026): Round 126: THE SIMULATION starts from the clock.  The calculator's MicroPython starts with the
-//   same random numbers each time the calculator is started, so a class that had just switched on could all get the
-//   same examiners.  And the word "density" is left out where it lay under the label of the bound.  No formula changed.
+// beta ver06 (22 Dec 2026): Round 126, from pull request 132: the word "density" is left out where it lay under the label
+//   of the upper bound.  And THE FIRST SIMULATION WAS THE SAME ON EVERY NEW CALCULATOR: beta ver05 began the random numbers
+//   from RANDOM, and RANDOM itself begins at the same place on a calculator that was never used or was reset.  The clock
+//   (TICKS) is added now.  No formula changed.
+// beta ver05 (22 Dec 2026): Round 126: THE FIRST SIMULATION WAS THE SAME AFTER EVERY START.  MicroPython's urandom begins at
+//   the same place each time the calculator is switched on: 2,109 of 10,000 came three times out of three (Virtual
+//   Calculator, 22 Dec 2026), so a class could all get one result.  It is now started from PPL's RANDOM, which differs.
 // beta ver04 (22 Dec 2026): Round 112: THE FOUR-POINT STANDARD.  The simulation takes fewer examiners when n x rate is
 //   large, and without Python it stops after 10 seconds; at n = 10,000 it could run for half an hour.  The rate form
 //   asks for a percent, so 1 is 1 %.  A rate that you typed stays when n grows.  A small expected number of matches is
@@ -1756,7 +1760,7 @@ BEGIN
   END;
   LINE_P(G1, erlPL, erlPB, erlPR, erlPB, erlBLK);
   LINE_P(G1, erlPL, erlPT, erlPL, erlPB, erlBLK);
-  // beta ver05: left out where the label of the upper bound stands
+  // beta ver06: left out where the label of the upper bound stands
   IF erlBX(erlBUp) > erlPL + 80 THEN TEXTOUT_P("density", G1, erlPL + 3, erlPT + 2, 1, erlGRAY, 50); END;
   // the prior: grey dots
   FOR bwI FROM 0 TO erlPW STEP 2 DO
@@ -1907,15 +1911,8 @@ END;
 # NOT YET RUN ON HARDWARE.  MicroPython 1.9.4 has no 'random' module:
 # urandom is the one to import (Lessons Learned v7f section 8).
 from hpprime import eval as ppl
-from urandom import random
+from urandom import random, seed
 import math
-
-# beta ver05: start from the clock (milliseconds), see the change note
-try:
-    from urandom import seed
-    seed(1 + int(round(float(ppl("TICKS")))) % 1000000007)
-except Exception:
-    pass
 
 def mark(s):
     # how far the script got, readable from Home as ER_PYZ
@@ -1923,6 +1920,9 @@ def mark(s):
 
 def main():
     mark(1)
+    # beta ver05: urandom gives the same numbers after every start; RANDOM does not
+    # beta ver06: but RANDOM does on every new calculator, so the clock is added
+    seed(int(float(ppl("RANDOM")) * 1000000000) + int(float(ppl("TICKS")) + 0.5) % 1000000007)
     n = int(float(ppl("ER_PYN")) + 0.5)
     p = float(ppl("ER_PYP"))
     m = int(float(ppl("ER_PYM")) + 0.5)
@@ -2767,7 +2767,7 @@ BEGIN
     "C. J. Clopper, E. S. Pearson, Biometrika 26 (1934), 404-413.",
     "Rule of three: J. A. Hanley and A. Lippman-Hand, JAMA 249",
     "(1983), 1743-1745.",
-    "ErrorRate beta ver05, December 2026. Roger D. Metcalf, written",
+    "ErrorRate beta ver06, December 2026. Roger D. Metcalf, written",
     "with AI assistance (Anthropic Claude)."},
     {hpN, hpR, hpN, hpN, hpM, hpY, hpO, hpR, hpB, hpB, hpB, hpB, hpG, hpG},
     "any key or tap = back", "");
@@ -2882,7 +2882,7 @@ BEGIN
   TEXTOUT_P("the right edge = n.  More = the other soft keys.", G1, 14, 173, 1, erlGRAY, 296);
   TEXTOUT_P("First: press + a few times. n grows, and the red bound falls.", G1, 14, 189, 1, erlBLUE, 298);
   TEXTOUT_P("Any key or tap to start", G1, 14, 206, 2, erlFOOT, 296);
-  TEXTOUT_P("ErrorRate beta ver05, December 2026", G1, 14, 223, 1, erlGRAY, 296);
+  TEXTOUT_P("ErrorRate beta ver06, December 2026", G1, 14, 223, 1, erlGRAY, 296);
   BLIT_P(G0, 0, 0, G1);
   erlWaitAny();
 END;
