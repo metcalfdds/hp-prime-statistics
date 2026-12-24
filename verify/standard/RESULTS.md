@@ -2,11 +2,11 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**91 of 91 programs have passed all four points.**
+**92 of 92 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
-## The 64 main programs
+## The 65 main programs
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
@@ -51,6 +51,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Norm3 | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the page at the start with its new sentence, and the first page of Help with its new words, 23 Dec 2026 (beta ver05: Check, the form, the page at the start, and Norm3(100,15,115) from Home, which draws at once, 23 Dec 2026) | not checked in this version |
 | NormExplorer | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver05: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | OCLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
+| PhotoGramLab | beta ver02 | pass | pass | pass | pass | 2026-12-24 | beta ver02: Check, every page of the scene map and Help pages 9 to 14, 23 Dec 2026 (beta ver01: Check, and every page, 23 Dec 2026) | not checked in this version |
 | PowerViz | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver05: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | ProfileLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: 6 of 7 steps as listed, 22 Dec 2026) | not checked in this version |
 | RankLab | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver09: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
@@ -116,6 +117,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **Norm3, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. The Virtual Calculator, a G1 and a G2 have not run this version, so true text width and true speed are not known.
 - **NormExplorer, not covered:** Everything ran in a simulation on a PC, not on a calculator. The MicroPython sampler did not run here; the slower one of the program did. A drag was tried by sending positions, not with a finger.
 - **OCLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. With a lot of 1,000,000 and plans near n = 2,000 the chart takes over a minute on a G1 by the count of steps, with "Working" on the screen, and a move of the marker 1 to 2 s. The HP manuals were not opened again: the credits rest on the program's own notes.
+- **PhotoGramLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The margins cover small random errors, not swapped digits or a wrong marker. A real photograph was not tried; the photos are made up by the program.
 - **PowerViz, not covered:** Everything ran in a simulation on a PC, not on a calculator. The times are worked out from the number of statements, not measured on a calculator. A drag was tried by sending positions, not with a finger.
 - **ProfileLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The books were not opened again: Lucy, Aitken and Taroni, Weir and the NRC stand as they were checked for beta ver01. The times were worked out from the number of steps, not measured.
 - **RankLab, not covered:** Everything ran in the runner on a PC, a simulation with every step rounded to 12 digits; nothing was run on the Virtual Calculator or on a calculator, so true speed and true text width are not covered. The 1970 draft numbers were not compared with an outside source, only with themselves (1 to 366, once each) and with R's results for the same list.
@@ -543,6 +545,19 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | OCLab | A small lot's curve could run out of the chart, over the numbers | The whole number of defective items was rounded up past the chart's end | 2026-12-22 |
 | OCLab | A typed marker was changed without a word | It was rounded to what one pixel is worth, which is right for a finger only | 2026-12-22 |
 | OCLab | The small faults left over from the check on the Virtual Calculator; verify/round127/README.md names them | Seen on the Virtual Calculator, and too small to hold up the rounds before | 2026-12-23 |
+| PhotoGramLab | A 95% ellipse for a marker far off to one side held the right place only 69% to 85% of the time | The ellipse was judged along the two axes and not along its own thin side | 2026-12-23 |
+| PhotoGramLab | A 95% margin for the distance between two markers, one behind the other, held the right distance 31% of the time in the worst case | The formula does not see an error at a right angle to the line between them | 2026-12-23 |
+| PhotoGramLab | Without a seed, every new calculator showed the same made-up person | The calculator's random numbers start at the same place on a new calculator | 2026-12-23 |
+| PhotoGramLab | Many divided by zero when the SDs were very small | The SD of the height was rounded to 0 | 2026-12-23 |
+| PhotoGramLab | A list with a word in it stopped the class study | Nothing checked that every value was a number | 2026-12-23 |
+| PhotoGramLab | An interval that ended at 0.0 was called a bias | The end was compared after rounding, with no word for a tie | 2026-12-23 |
+| PhotoGramLab | A typed height of 178.25 became 178.3 on How many people fit | The entry was rounded before it was used | 2026-12-23 |
+| PhotoGramLab | An impossible height from a student's own rows was shown with a warning | It was not refused when it was typed | 2026-12-23 |
+| PhotoGramLab | The numbers on the class page did not add up | They were rounded in different places | 2026-12-23 |
+| PhotoGramLab | An arrow key did nothing near the line from A to B | The tapes were rounded to a whole centimeter | 2026-12-23 |
+| PhotoGramLab | Lines were cut off at the largest numbers on the pages Math and Distance | They were too long for the page | 2026-12-23 |
+| PhotoGramLab | The letters A and B lay on top of each other when a marker was very far away | Nothing kept them apart | 2026-12-23 |
+| PhotoGramLab | "1 degrees" stood on a page | The word did not follow the number | 2026-12-23 |
 | PowerViz | The 0 key did nothing, and the 1 key did its work | The program asked for key 42, which is the 1 key; the 0 key is 47 | 2026-12-22 |
 | PowerViz | A small p was called "likely to be real" | The usual misreading of a p-value | 2026-12-22 |
 | PowerViz | Dragging the critical line could take α to 0.5, which the form does not take | The drag had a limit of its own | 2026-12-22 |

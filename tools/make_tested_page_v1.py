@@ -12,7 +12,7 @@ D = json.load(open(os.path.join(ROOT, 'verify/standard/results.json'), encoding=
 src = open(os.path.join(ROOT, 'tools/make_site_pages_v1.py'), encoding='utf-8').read()
 HEAD = re.search(r"HEAD = '''(.*?)'''", src, re.S).group(1); FOOT = re.search(r"FOOT = '''(.*?)'''", src, re.S).group(1)
 e = lambda s: html.escape(str(s), quote=True)
-GROUPS = [('programs', 'The %d programs of the book'), ('math-theory-claude', 'The %d Math Labs'), ('cipherlab', 'The %d parts of CipherLab'), ('games', 'The %d games'),
+GROUPS = [('programs', 'The %d main programs'), ('math-theory-claude', 'The %d Math Labs'), ('cipherlab', 'The %d parts of CipherLab'), ('games', 'The %d games'),
           ('sudoku', 'Sudoku'), ('showcase', 'The %d showcase programs'), ('number-theory-chatgpt', "ChatGPT's %d Labs"), ('templates', 'The %d templates for programmers')]
 NOT_OURS = ('number-theory-chatgpt', 'templates')
 POINTS = (('1', 'Unusual entries'), ('2', 'Screen matches the math'), ('3', 'Choices explained'), ('4', 'Saved tests'))
@@ -113,9 +113,9 @@ b = ['''  <h1>What we tested</h1>
 ''']
 last = max(d['date'] for d in D if d['date'])
 o, u = [d for d in begun if d not in done], len(ours) - len(begun); vc = sum(not d['virtual'].startswith('not checked') for d in ours); hp = sum(not d['prime'].startswith('not checked') for d in ours); few = lambda n: 'None' if n == 0 else str(n)
-b.append('    <p class="big">%d of %d programs have passed all four points in the simulation.</p>\n%s    <p>%s of these versions %s been checked on the Virtual Calculator so far, and %s on a real HP Prime.</p>\n    <p>Last change: %s.</p>\n  </section>\n'
-         % (len(done), len(ours), '    <p>%s%s</p>\n' % ('%s %s a fault that is still open. ' % (' and '.join(map(nm, o)) if len(o) < 3 else '%d others' % len(o), 'has' if len(o) == 1 else 'have') if o else '', '%d %s been checked against this standard yet.' % (u, "hasn't" if u == 1 else "haven't") if u else '') if o or u else '', few(vc), 'has' if vc < 2 else 'have', few(hp).lower(), day(last)))
-b.append('\n  <h2>Every program</h2>\n  <p class="note">"Pass" means that the version named in the row passed that point on the date shown. "Not checked yet" means just that: it says nothing good or bad about the program.</p>\n')
+b.append('    <p class="big">%d of %d programs have passed all four points in the simulation.</p>\n%s    <p>%s of these versions %s passed the Virtual Calculator\'s own check for errors. In each of them we also read some of the pages there, usually the ones that changed last. %s of them %s been run on a real HP Prime.</p>\n    <p>Last change: %s.</p>\n  </section>\n'
+         % (len(done), len(ours), '    <p>%s%s</p>\n' % ('%s %s a fault that is still open. ' % (' and '.join(map(nm, o)) if len(o) < 3 else '%d others' % len(o), 'has' if len(o) == 1 else 'have') if o else '', '%d %s been checked against this standard yet.' % (u, "hasn't" if u == 1 else "haven't") if u else '') if o or u else '', few(vc), 'has' if vc < 2 else 'have', few(hp), 'has' if hp < 2 else 'have', day(last)))
+b.append('\n  <h2>Every program</h2>\n  <p class="note">"Pass" means that the version named in the row passed that point on the date shown. "Not checked yet" means just that: it says nothing good or bad about the program. "Check" in the Virtual Calculator column is the calculator\'s own search for mistakes in a program\'s code. The words after it name the pages we read.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
 b.append('  <p class="jump">Jump to: ' + ' <span aria-hidden="true">&middot;</span> '.join('<a href="#%s">%s</a>' % (g, e(w[:1].lower() + w[1:] if w.startswith('The ') else w)) for g, w in have) + '</p>\n')
 for g, title in GROUPS:
