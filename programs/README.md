@@ -1,4 +1,4 @@
-# programs/: the 64 Statisticles, as text
+# programs/: the 65 Statisticles, as text
 
 Each file here is one program's source text (HP PPL), named as the program is named on the calculator.
 
