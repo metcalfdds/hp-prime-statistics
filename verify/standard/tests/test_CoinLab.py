@@ -1,7 +1,7 @@
 """test_CoinLab.py -- the four-point standard (verify/standard/README.md) for CoinLab. References: runs and switches counted again from the lists; the probability of a run of 6 or more with exact fractions; the two clues of help page 3 from the joint distribution of the longest run and the switches; the rest counted again pair by pair."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/CoinLab_beta_ver04.txt', 'COINLAB'); D = S; E_ = K(4); DR = {}; ST = []
+L = Lab('programs/CoinLab_beta_ver05.txt', 'COINLAB'); D = S; E_ = K(4); DR = {}; ST = []
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('xqDraw', 'xqManyDraw', 'xqExact', 'xqNew'): L.wrap(k, tick(k))
 def st_(f, *a): v = f(*a); ST.append((a, list(v))); return v
@@ -74,7 +74,7 @@ C.ok('round 1 and round 2 are different lists', AB(run(SET(2, 5))) != AB(a)); C.
 r = run(SET(2, 5) + MN + [E_]); x = list(r.G['XQMHR']); r = run(SET(2, 5) + MN + [D(1), K(33), E_]); C.ok('Again on Many makes other lists', x != list(r.G['XQMHR']), bad(r))
 q = {str(AB(run(SET(2, s)))) for s in (1, 2, 9998, 9999)}; C.ok('seeds 1, 2, 9,998 and 9,999 are four different games', len(q) == 4)
 r = run(SET(2, 5) + SET(2, 0), seed=1); L.p.H; z = run(SET(2, 7) + SET(2, 0), seed=1); C.ok('seed 0 after a seed is no longer seeded', r.G['XQSEED'] == 0 and AB(r) != AB(run(SET(2, 5))), bad(r))
-s = open(REPO + 'programs/CoinLab_beta_ver04.txt', encoding='utf-8').read(); C.ok('  the clock starts the numbers', 'RANDSEED(1 + TICKS MOD 1000000)' in s)
+s = open(REPO + 'programs/CoinLab_beta_ver05.txt', encoding='utf-8').read(); C.ok('  the clock starts the numbers', 'RANDSEED(1 + TICKS MOD 1000000)' in s)
 print('4. Unusual entries')
 def refuse(name, op, base, i, v, want, state):
     q = list(base); q[i] = v; r = run(op + [F(*q), ('form', [None] * len(q)), CANCEL]); C.ok('%s typed %s: refused, and the form comes back with it' % (name, v), not bad(r) and len(r.msgs) == 2 and all(want in m for m in r.msgs) and state(r), (bad(r), r.msgs))
@@ -103,8 +103,8 @@ C.ok('seven help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H
 C.ok('help 3: 71 in 100 careful fakes have a run of 6 (%.4f)' % X[6:].sum(), round(100 * X[6:].sum()) == 71 and '71 in 100 such lists still have a run of 6' in A); C.ok('help 3: the rule is right in about 84 of 100 (%.4f)' % ru, round(100 * ru) == 84 and 'right in about 84 of 100 pairs' in A); C.ok('help 3: fewer switches in about 98 of 100 (%.4f)' % fs, round(100 * fs) == 98 and 'fewer switches in about 98 of 100' in A)
 C.ok('help 2: 96.5%', fx(100 * float(P6(200)), 1) == '96.5' and 'more is 96.5%' in A); C.ok('help 4: 54.4% for 50 flips', fx(100 * float(P6(50)), 1) == '54.4' and 'more is only 54.4%' in A)
 b = sum(Q(math.comb(199, k), 2 ** 199) for k in range(86, 114)); C.ok('help 2: 19 times in 20 from 86 to 113 switches (%.4f)' % float(b), .95 <= b < .96); C.ok('help 7: 3 or 4 in 100 real lists have no run of 6 (%.4f)' % float(1 - P6(200)), .03 < 1 - P6(200) < .04 and '3 or 4 in 100 real lists' in A)
-for w in ('switches sides too often', 'not proof that a person made', 'only switches too often', 'not validated for forensic', 'beta ver04', 'Hill, T. P. (1999)'): C.ok('help says: ' + w, w in A)
+for w in ('switches sides too often', 'not proof that a person made', 'only switches too often', 'not validated for forensic', 'beta ver05', 'Hill, T. P. (1999)'): C.ok('help says: ' + w, w in A)
 r = run([D(5)]); C.ok('Help before a pick opens page 1', 'help 1/7' in ' '.join(txt(r, pages(r)[-2])), bad(r)); r = run([D(1), D(5)] + [K(7)] + [E_]); t = [txt(r, i)[0] for i in pages(r)]; C.ok('Help after a pick opens page 2, and left goes back to 1', [x[:16] for x in t if 'help' in x] == ['CoinLab help 2/7', 'CoinLab help 1/7'], t)
 r = run(MN + [D(5), E_, E_]); t = [txt(r, i)[0] for i in pages(r)]; C.ok('Help on Many opens page 4', any('help 4/7' in x for x in t), t)
-T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: the version and the warning', 'beta ver04' in T and 'A teaching aid: not validated for forensic use.' in T, T)
+T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: the version and the warning', 'beta ver05' in T and 'A teaching aid: not validated for forensic use.' in T, T)
 layout(L); C.end()

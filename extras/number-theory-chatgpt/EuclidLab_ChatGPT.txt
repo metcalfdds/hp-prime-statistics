@@ -1,11 +1,20 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select EuclidLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
+// Round 138 (23 Dec 2026): code mended, and no calculation changed: modular exponentiation refused a number with
+//   "Values outside allowed range." and named no range; the message now names the three ranges of the form. "Fermat
+//   tests can be fooled by composites." stood under every answer; it now stands only where the exponent is the
+//   modulus less 1, which is the case that is a Fermat test (the example of the form, 7^560 mod 561, is one).
 // EuclidLab - greatest common divisors, Bezout coefficients,
 // modular inverses and square-and-multiply modular powers.
 // EUSteps rows: {dividend, divisor, quotient, remainder}.
 // EUPower: {base, exponent, modulus, answer, multiplications}.
 EXPORT EUSteps;
 EXPORT EUPower;
+
+// nteuFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL nteuFrAsk;
 
 nteuEUHead(nteuv1txt)
 BEGIN
@@ -33,6 +42,39 @@ BEGIN
   THEN nteuv3ok:=0; END;
   RETURN nteuv3ok;
 END;
+
+// --- first-run pages: begin (round 133) ---
+// nteuFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+nteuFrNote(nteuv90ttl,nteuv90rows,nteuv90foot)
+BEGIN
+  LOCAL nteuv90i,nteuv90key;
+  nteuEUHead(nteuv90ttl);
+  FOR nteuv90i FROM 1 TO SIZE(nteuv90rows) DO
+    TEXTOUT_P(nteuv90rows(nteuv90i),G1,7,18+18*nteuv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(nteuv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT nteuv90key:=GETKEY; UNTIL nteuv90key==-1;
+  nteuv90key:=WAIT(-1);
+  REPEAT nteuv90key:=GETKEY; UNTIL nteuv90key==-1;
+END;
+
+// nteuFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+nteuFrOpen()
+BEGIN
+  nteuFrNote("EuclidLab: try this first",{"Choose Extended GCD + inverse and enter 24 and 18.",
+    "Start by reading their greatest common divisor."},"Press a key to start");
+END;
+
+// nteuFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+nteuFrRead()
+BEGIN
+  nteuFrNote("For 24 and 18",{"Six divides both 24 and 18 without a remainder, and no",
+    "larger positive integer does. The greatest common divisor",
+    "is a number, not the number of divisions the",
+    "demonstration took."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
 
 nteuEUGCD()
 BEGIN
@@ -95,6 +137,7 @@ BEGIN
       IF nteuv4key==8 AND nteuv4last<nteuv4count THEN nteuv4first:=nteuv4first+6; END;
     END;
   UNTIL nteuv4key==4;
+  IF nteuFrAsk==1 THEN nteuFrAsk:=0; nteuFrRead(); END;   // first-run page (round 133)
   RETURN {nteuv4oldr,nteuv4olds,nteuv4oldt};
 END;
 
@@ -108,7 +151,7 @@ BEGIN
     {"0 to 1000000","0 to 1000000000","2 to 1000000"},
     {7,560,561})==0 THEN RETURN 0; END;
   IF (nteuEUValid(nteuv5base,0,1000000)==0) OR (nteuEUValid(nteuv5ex,0,1000000000)==0)
-    OR (nteuEUValid(nteuv5md,2,1000000)==0) THEN MSGBOX("Values outside allowed range."); RETURN 0; END;
+    OR (nteuEUValid(nteuv5md,2,1000000)==0) THEN MSGBOX("Use whole numbers: base 0 to 1000000, exponent 0 to 1000000000 and modulus 2 to 1000000."); RETURN 0; END;
   nteuv5acc:=1; nteuv5cur:=(nteuv5base MOD nteuv5md); nteuv5ee:=nteuv5ex; nteuv5nn:=0;
   WHILE nteuv5ee>0 DO
     IF (nteuv5ee MOD 2)==1 THEN nteuv5acc:=(nteuv5acc*nteuv5cur MOD nteuv5md); nteuv5nn:=nteuv5nn+1; END;
@@ -123,13 +166,17 @@ BEGIN
   TEXTOUT_P("Remainder: "+STRING(nteuv5acc,2,0),G1,7,103,2,RGB(0,126,135));
   TEXTOUT_P("Modular multiplications: "+STRING(nteuv5nn,2,0),G1,7,137,1,RGB(23,59,85));
   TEXTOUT_P("A direct method takes up to the exponent.",G1,7,169,1,RGB(23,59,85));
-  TEXTOUT_P("Fermat tests can be fooled by composites.",G1,7,188,1,RGB(23,59,85));
+  // round 138: only where the calculation is a Fermat test, a^(n-1) mod n (it stood under every answer)
+  IF nteuv5ex==nteuv5md-1 THEN
+    TEXTOUT_P("Fermat tests can be fooled by composites.",G1,7,188,1,RGB(23,59,85));
+  END;
   nteuEUHold(); RETURN nteuv5acc;
 END;
 
 nteuSession()
 BEGIN
   LOCAL nteuv6menu;
+  nteuFrAsk:=1; nteuFrOpen();   // first-run page (round 133)
   REPEAT
     nteuv6menu:=0;
     CHOOSE(nteuv6menu,"EuclidLab","Extended GCD + inverse","Modular exponentiation","Exit");

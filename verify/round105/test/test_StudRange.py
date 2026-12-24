@@ -2,7 +2,7 @@
 The runner has no MicroPython, so every number here is the PPL engine's.  Python's part of the file is checked to be unchanged.  (Since round 107 the new file is beta ver04, since round 126 beta ver05.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver07.txt'
+OLD = 'programs/StudRange_beta_ver02.txt'; NEW = 'programs/StudRange_beta_ver08.txt'
 E = K(30); X = K(4)
 class Q(S):
     "keys are given to the screens; while the PPL engine builds the plot, GETKEY answers -1, or Esc after `esc` looks"

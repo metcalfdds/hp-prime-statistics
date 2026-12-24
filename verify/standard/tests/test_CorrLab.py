@@ -1,7 +1,7 @@
 """test_CorrLab.py -- the four-point standard (verify/standard/README.md) for CorrLab. References: every r and every line of best fit with NumPy from the points in the lists; Fisher's limits with math.atanh; the words from the r."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/CorrLab_beta_ver04.txt', 'CORRLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/CorrLab_beta_ver05.txt', 'CORRLAB'); D = S; E_ = K(4); DR = {}
 for k in ('gqDraw', 'gqManyDraw', 'gqManyRun', 'gqNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None

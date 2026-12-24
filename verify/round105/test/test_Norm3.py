@@ -1,7 +1,7 @@
 """test_Norm3.py -- round 105: Norm3 beta ver03 against beta ver02. One check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from fin5 import *
 import subprocess, json
-N = new('programs/Norm3_beta_ver04.txt'); V = old('programs/Norm3_beta_ver02.txt')
+N = new('programs/Norm3_beta_ver06.txt'); V = old('programs/Norm3_beta_ver02.txt')
 Rr = lambda e: float(subprocess.run(['Rscript', '-e', 'cat(sprintf("%.12f",' + e + '))'], capture_output=True, text=True).stdout)
 def fr(f, a, ev=()): return S(f, list(ev) + [K(4)], args=a).go()
 def nums(t): return [float(z.replace(',', '')) for z in re.findall(r'= (-?[\d.,]+\d)', t)]

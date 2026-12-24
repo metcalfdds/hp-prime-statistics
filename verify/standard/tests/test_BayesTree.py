@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver07.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver10.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]
@@ -104,6 +104,14 @@ ok('PPV view: 29 arrows, the ends 0.001 and 0.99, every PPV and NPV right', z.er
 z = views('PPV vs', [RAW(0, 100, 100), RAW(1, 0, 100), RAW(1, 320, 100), RAW(1, 9999, 50), RAW(1, 165, 100), RAW(2, 165, 100)]); L = [l for e, l in z.shots if l and l[0].startswith('PPV & NPV')]
 ok('PPV view: a drag to both edges and off the glass: 0.001, 0.999, 0.5', z.err is None and [one(l, 'prior') for l in L][2:7] == ['prior = 0.001:', 'prior = 0.999:', 'prior = 0.999:', 'prior = 0.500:', 'prior = 0.500:'] and rel('PPV', bayes(.5, .9, .95)[0]) in L[-1], 5)
 z = views('ROC', []); l = next(l for e, l in z.shots if l and l[0].startswith('ROC')); ok("ROC of 0.9 / 0.95: d' 2.926, AUC 0.981 (R: 2.926405, 0.9807401)", "d' = 2.926,  AUC = 0.981" in l)
+ok('beta ver10: the axes of the ROC picture are named in words', 'True positive rate (sens)' in l and 'False positive rate (1 - spec)' in l and 'TPR' not in l and not any(str(q).startswith('FPR') for q in l))
+import kit_lab as KL
+from kit_touch import touching
+LB = KL.Lab(FILE, 'BAYESTREE'); bad = []
+for vals in (None, (.1, .999, .95, 1000), (.5, .01, .01, 1000), (.001, .999, .999, 1000)):      # the first try of ver10 put the name of the upright axis on its "1.0"
+    r = LB.run(([KL.P(1), KL.F(*vals), KL.K(30)] if vals else []) + [KL.P(3)]); t = touching(r.screens[-1][1]); at = [(i[2], i[3]) for i in KL.visible(r.screens[-1][1]) if i[1] == 'True positive rate (sens)']
+    if r.err or t or at != [(44, 19)]: bad.append((vals, r.err, t, at))
+ok('beta ver10: on the ROC picture no text lies on another, at ordinary numbers and at three sets of extreme ones', not bad, 4) if not bad else T.ok('beta ver10: on the ROC picture no text lies on another: %s' % (bad[:2],), False)
 z = views('ROC', [K(7), K(8), K(8)]); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; ok('ROC: Left to spec 0.96 has sens 0.880, Right twice to 0.94 has 0.915 (R: pnorm(d - qnorm(spec)) = 0.8801, 0.9149)', 'sens = 0.880' in L[1] and 'spec = 0.960' in L[1] and 'sens = 0.915' in L[3] and 'spec = 0.940' in L[3], 3)
 for b, t in (((.1, .01, .01, 1000), "d' = -4.653,  AUC < 0.001"), ((.1, .999, .999, 1000), "d' = 6.180,  AUC > 0.999"), ((.1, .5, .5, 1000), "d' = 0.000,  AUC = 0.500")):
     z = views('ROC', [RAW(0, 40, 100), RAW(1, 290, 100), RAW(1, 165, 100), RAW(2, 165, 100)], b); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; g = [(num(one(l, 'sens')), num(one(l, 'spec')), l) for l in L]
@@ -124,9 +132,9 @@ for b in ((.1, .9, .95, 1000), (.01, .95, .95, 1000), (.0001, .9, .95, 1000), (.
     ok('icons %s: 1,000 in all, each within 1; %s' % (b, s), sum(k) == 1000 and all(abs(a - float(m)) < 1 for a, m in zip(k, w)) and (exact or s.endswith('(before rounding' + rel('', pp) + ')')) and (exact or s2.endswith('(before rounding' + rel('', 1 - pp) + ')')), 2)
     th = by('Same test, three prevalences')[0]; ok('three prevalences %s' % (b[1:3],), [t for t in th if t.startswith('PPV') and 'green' not in t] == [rel('PPV', bayes(q, c[1], c[2])[0]) for q in ('0.001', '0.01', '0.1')], 3)
 z = run([P('Enter counts'), F(2, 1, 5, 95), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag'))
-ok('Diagnostics of 2, 1, 5, 95 as R has them: 0.942, 0.808, J 0.61667, NND 1.622, OR 38.000, F1 0.400, MCC 0.412, kappa 0.374; 1/J shown is the NND shown', all(any(t.startswith(w) for t in l) for w in ('accuracy = 0.942', 'balanced accuracy = 0.808', 'Youden J = 0.61667', 'NND = 1.622', 'diagnostic OR = 38.000', 'F1 = 0.400', 'MCC = 0.412', 'Cohen κ = 0.374')) and rnd(1 / .61667, 3) == '1.622', 8)
+ok('Diagnostics of 2, 1, 5, 95 as R has them: 0.942, 0.808, J 0.61667, NND 1.622, OR 38.000, F1 0.400, MCC 0.412, kappa 0.374; 1/J shown is the NND shown', all(any(t.startswith(w) for t in l) for w in ('accuracy = 0.942', 'balanced accuracy = 0.808   (the mean of sens and spec)', 'Youden J = 0.61667', 'NND (number needed to diagnose, 1/J) = 1.622', 'diagnostic odds ratio = 38.000', 'F1 = 0.400   (harmonic mean of PPV and sens)', 'MCC (Matthews correlation coefficient) = 0.412', 'Cohen κ = 0.374   (agreement beyond chance)')) and rnd(1 / .61667, 3) == '1.622', 8)
 for b, j, d in (((.1, .5, .5, 1000), 'undef (J ≤ 0)', '1.000   (LR+'), ((.1, .5003, .5, 1000), '2,000 or more (J near 0)', '1.001   (LR+'), ((.1, .501, .5, 1000), '1,000.000', '1.004   (LR+'), ((.1, .4, .5, 1000), 'undef (J ≤ 0)', '0.667   (LR+'), ((.1, .999, .5, 1000), '2.004', '999.000   (at the 0.999 cap)'), ((.1, .9987, .5, 1000), '2.005', '768.231   (LR+'), ((.1, .999, .999, 1000), '1.002', '998,001   (at')):
-    z = run([P('Enter values'), F(*b), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag')); ok('Diagnostics sens %s, spec %s: NND %s, OR %s)' % (b[1], b[2], one(l, 'NND'), one(l, 'diagnostic OR')), z.err is None and j in one(l, 'NND') and d in one(l, 'diagnostic OR'), 2)
+    z = run([P('Enter values'), F(*b), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag')); ok('Diagnostics sens %s, spec %s: NND %s, OR %s)' % (b[1], b[2], one(l, 'NND'), one(l, 'diagnostic odds ratio')), z.err is None and j in one(l, 'NND') and d in one(l, 'diagnostic odds ratio'), 2)
 bad = []; rr = random.Random(7); q = run([X]); q.ends = 0
 for _ in range(20000):
     p, a, b = rr.randrange(1, 1000), rr.randrange(10, 1000), rr.randrange(10, 1000); be = q.ns['f_BT_BEP'](a / 1000, b / 1000); s = q.ns['f_BT_PCT'](be); pp = bayes(Q(p, 1000), Q(a, 1000), Q(b, 1000))[0]

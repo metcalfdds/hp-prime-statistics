@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import random
 from kit_number import *
-L = Lab('programs/DescribeLab_beta_ver04.txt', 'DESCRIBELAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/DescribeLab_beta_ver05.txt', 'DESCRIBELAB'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('dscDraw', counted)
 def steps(f, *a): DR['s'] = DR.get('s', 0) + 1; return f(*a)
@@ -10,7 +10,7 @@ L.wrap('dscSteps', steps)
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
 def M(i): return [D(6), P(i)]
-src = open(REPO + 'programs/DescribeLab_beta_ver04.txt', encoding='utf-8').read()
+src = open(REPO + 'programs/DescribeLab_beta_ver05.txt', encoding='utf-8').read()
 RA, RP, RW = ([int(x) for x in re.search(r'%s := \{([^}]*)\}' % n, src)[1].split(',')] for n in ('dscRA', 'dscRP', 'dscRW'))
 class G:
     "a grouped table and its statistics, exactly"
@@ -108,8 +108,8 @@ L.p.withstale = True; r = run(M(1) + [F(15, 5)] + M(3) + [F(20)]); C.ok('a key s
 BU = []; L.wrap('dscBusy', lambda f, *a: BU.append(a[0]) or f(*a)); r = run([D(5), P(4), P(1), D(4), K(30), K(1)], H={'C1': list(range(1, 1502))}); C.ok('a box says so while it counts and works', not bad(r) and any('1,501 values' in b for b in BU) and any('Working' in b for b in BU), (bad(r), BU))
 for v, p in ((1, 3), (2, 4), (3, 5), (4, 6)): r = run([D(v)] + M(4) + [E_]); C.ok('Help on page %d opens help page %d' % (v, p), not bad(r) and any('help %d/9' % p in t for i in pages(r) for t in txt(r, i)) and not any('help %d/9' % (p - 1) in t for i in pages(r) for t in txt(r, i)), bad(r))
 r = run(M(5) + [K(1)] * 9); H = [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i))]; A = ' '.join(t for h in H for t in h); C.ok('nine help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['DescribeLab help %d/9' % i for i in range(1, 10)], bad(r))
-for w in ('standard deviation', 'IQR, the interquartile', '40 classes at most', '10,000 values', 'Sturges HA (1926)', 'beta ver04'): C.ok('help says: ' + w, w in A)
-T = txt(r, 0); g = G(RA, 3, 15); C.ok('the opening page: what to do, the version, and a true example', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T and g.f[1:3] == [121, 114] and '121 men aged 18 to 20, 114' in ' '.join(T), T)
+for w in ('standard deviation', 'IQR, the interquartile', '40 classes at most', '10,000 values', 'Sturges HA (1926)', 'beta ver05'): C.ok('help says: ' + w, w in A)
+T = txt(r, 0); g = G(RA, 3, 15); C.ok('the opening page: what to do, the version, and an example that the Data menu has', 'How many men in the example had each number of' in T and 'beta ver05' in T and 'Tap Data and choose Rossi: prior convictions.' in T, T)
 for i in (1, 7, 10, 11): r = run([D(4)] + [K(2)] * ((2 - i) % 11) + [K(30)]); C.ok('row %d: its box' % i, not bad(r) and r.msgs, bad(r))
 for i in (2, 3, 4, 5, 6, 8, 9): r = run([D(4)] + [K(12)] * (i - 2) + [K(30), K(1)]); T = [t for j in pages(r) for t in txt(r, j)]; C.ok('row %d: its work ends in the number shown' % i, not bad(r) and any(t.endswith(r.G['DSCST'][3 * i - 3]) and '=' in t for t in T), bad(r))
 print('Round 127: the small faults of the Virtual Calculator check')

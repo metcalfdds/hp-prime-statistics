@@ -3,7 +3,7 @@ from fin5 import *
 import subprocess
 sys.path.insert(0, ROOT + 'tools')
 from msgbox_fit_v1 import box_lines
-N = new('programs/FinanceLab_beta_ver15.txt'); V = old('programs/FinanceLab_beta_ver11.txt'); BOX = set()
+N = new('programs/FinanceLab_beta_ver18.txt'); V = old('programs/FinanceLab_beta_ver11.txt'); BOX = set()
 class S(S):
     def b_RECT_P(s, *a): return Prog.b_RECT_P(s, *a)
     def b_TEXTOUT_P(s, t, *a):
@@ -52,7 +52,7 @@ for nm, st_ in (('6 pairs', None), ('50 pairs', many)):
 print('6. Amortization while PMT is ?')
 def am(f, ev, s): return run(f, ev + [K(4)], s, call='fyAmrt')
 def stale(p): p.ns['f_FYEXSET']([360, .4375, 250000, 0, 0], 0, 12, 0, 4); p.ns['f_FYSOLVE'](); p.G['FYR'][1] = .7; p.ns['f_FYSTALE']()   # as typing a new rate does
-o, n = [am(f, [], stale) for f in (V, N)]; assert o.G['FYLIT'] == 4 and o.G['FYST'] == 0; O('rate now 0.70, PMT ?', line(o, 0, 'nterest ')[-1:] + line(o, 0, 'balance after')); T('says to solve it first', line(n, 0, 'PMT is ?') == ['PMT is ? on the Classic 12C page: not worked out yet.'] and n.has('Tap Solve there first') and not n.G['FIN_AMRT'] and not widths(n), n.pages[0][1])
+o, n = [am(f, [], stale) for f in (V, N)]; assert o.G['FYLIT'] == 4 and o.G['FYST'] == 0; O('rate now 0.70, PMT ?', line(o, 0, 'nterest ')[-1:] + line(o, 0, 'balance after')); T('says which register is missing and where a complete loan is (the words are ChatGPT\'s since round 133)', line(n, 0, 'still shows ?') == ['Classic 12C still shows ? for PMT.'] and n.has('Press Enter, then Examples, to use a complete loan.') and not n.G['FIN_AMRT'] and not widths(n), n.pages[0][1])
 def solved(p): p.ns['f_FYEXSET']([360, .4375, 250000, 0, 0], 0, 12, 0, 4); p.ns['f_FYSOLVE']()
 o, n = [am(f, [], solved) for f in (V, N)]; T('solved: the same schedule, with its i and PMT', o.G['FIN_AMRT'] == n.G['FIN_AMRT'] and n.has('i 0.4375%, PMT -1,380.51'), line(n, 0, 'PMT'))
 print('7. the last payment')
@@ -63,7 +63,7 @@ for k in range(328): bal = round(bal + round(bal * .00875 + 1e-9, 2) - 325, 2)
 T('the balance by a schedule in Python', '%.2f' % bal in m[0].replace('−', '-').replace(',', ''), bal)
 def big(p): p.ns['f_FYEXSET']([360, .4375, 250000, -3000, 0], 0, 12, 0, 5); p.ns['f_FYSOLVE']()
 n = am(N, [T_(5), T_(4)], big); T('paid off years before: the loan ends sooner; the first bar as before', line(n, 1, 'alance after')[0].endswith('; the loan ends sooner') and line(n, 2, 'balance after')[0].startswith('so the balance') and not widths(n), line(n, 1, 'alance after'))
-print('8. help 2/3'); h = run(N, [K(30)] * 3, call='fyCfHelp'); t = ' '.join(h.pages[1][1]); O('for a loan (receive 1,000, pay 1,200) at 25%', 'NPV +40, though the flows cost 20%'); T('when, and on the page', 'When you pay first and receive later, a positive NPV means that the flows earn more than I%.' in t and not widths(h) and h.err is None)
+print('8. help 2/3'); h = run(N, [K(30)] * 3, call='fyCfHelp'); t = ' '.join(h.pages[1][1]); O('for a loan (receive 1,000, pay 1,200) at 25%', 'NPV +40, though the flows cost 20%'); T('no rule on the sign without its condition (since round 133 the page gives none, and its example is an investment)', 'positive NPV' not in t and 'so it earns more than 10.5%' in t and not widths(h) and h.err is None)
 print('9. linear programming')
 def lp(f, g, c, s, mx): return run(f, [T_(6)] + [K(12)] * 45 + [K(4), K(4)], lambda p: p.ns['f_FYOPEXSET'](mx, g, c, s, ['', '', '', '']), call='fyOpPage')
 o, n = [lp(f, [0, 1], [1, 0, 5, 1, 1, 1, 1, 1, 1], [2, 0, 0], 0) for f in (V, N)]; O('MIN P = y, x at least 5', line(o, 0, 'Best')); T('the edge of ties, on the page and on the plot', n.has('From there an edge goes on forever: each mix on it has this P.') and any('along its best edge' in t for t in n.all()) and any('at its best corner' in t for t in o.all()) and not widths(n), line(n, 0, 'Best') + line(n, 0, 'From there'))
@@ -83,7 +83,7 @@ for i in range(3000):
 T('3,000 random problems: the sentence shows exactly when such an edge exists', bad == 0 and cnt[1] > 50, 'with a best mix: %d without, %d with' % tuple(cnt))
 print('10. break-even'); be = lambda f, v: run(f, [K(4)], lambda p: (p.G.__setitem__('FYBEV', v), p.G.__setitem__('FYBELIT', 1), p.ns['f_FYBECALC']()), call='fyBrkev')
 o, n = [be(f, [0, 299, 250, 150000, 10000]) for f in (V, N)]; O('PRICE 299', line(o, 0, 'Solved')); T('so sell 3,266', line(n, 0, 'Solved') == ['Solved: UNITS = 3,265.3061, so sell 3,266 (round up)'] and 3266 * 49 - 150000 >= 10000 > 3265 * 49 - 150000, line(n, 0, 'Solved'))
-n = be(N, [0, 300, 250, 150000, 10000]); T('a whole number: as before', n.pages[0][1] == be(V, [0, 300, 250, 150000, 10000]).pages[0][1], line(n, 0, 'Solved')); n = be(N, [0, 1.07, 1, 864197.5, 0]); T('a long one fits', 'round up' in line(n, 0, 'Solved')[0] and not widths(n), line(n, 0, 'Solved')); n = be(N, [0, 1.0007, 1, 86419.7531, 0]); T('no advice beside a whole number (12 digits do not decide its decimals)', 'round up' not in line(n, 0, 'Solved')[0], line(n, 0, 'Solved'))
+n = be(N, [0, 300, 250, 150000, 10000]); T('a whole number: as before, under the new top line', n.pages[0][1][1:] == be(V, [0, 300, 250, 150000, 10000]).pages[0][1][1:] and n.pages[0][1][0] == 'Set the PROFIT row to 0. Tap UNITS for break-even.', line(n, 0, 'Solved')); n = be(N, [0, 1.07, 1, 864197.5, 0]); T('a long one fits', 'round up' in line(n, 0, 'Solved')[0] and not widths(n), line(n, 0, 'Solved')); n = be(N, [0, 1.0007, 1, 86419.7531, 0]); T('no advice beside a whole number (12 digits do not decide its decimals)', 'round up' not in line(n, 0, 'Solved')[0], line(n, 0, 'Solved'))
 print('11. depreciation'); de = lambda f: run(f, [K(4)], lambda p: p.ns['f_FYDPEXSET'](999999999.99, 0, 50, 200, 1), call='fyDeprc'); o, n = de(V), de(N); O('the table', [t for t in o.pages[0][1] if t[:2] in ('DB', 'SO', 'SL')][-3:]); T('the names, clear of the numbers', n.has('DB, declining balance, 200%') and n.has("SOYD, sum of years' digits") and n.has('SL, straight line') and not widths(n) and all(i[2] + tw(i[1], 1) + 4 < min(j[2] for j in n.scr[0] if j[0] == 'T' and j[3] == i[3] and j[2] > 100) for i in n.scr[0] if i[0] == 'T' and i[1][:4] in ('DB, ', 'SOYD', 'SL, ')))
 T('every message box of these tests takes 5 lines or fewer', all(len(box_lines(m)) <= 5 for m in BOX), len(BOX))
 print('random use, plain and with lists typed')

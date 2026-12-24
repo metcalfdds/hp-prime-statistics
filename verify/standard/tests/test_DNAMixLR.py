@@ -8,7 +8,7 @@ from fractions import Fraction as Q
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/DNAMixLR_beta_ver08.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
+FILE = 'programs/DNAMixLR_beta_ver10.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 def run(ev): return S(FILE, ev).go()
 def fr(v): return v if isinstance(v, Q) else Q(str(v))

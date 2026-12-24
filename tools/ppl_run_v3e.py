@@ -115,6 +115,15 @@ already did before a negative mantissa.  home_minus stays False by default (flee
 screen text with hyphens; only verify_CASProbe sets it), so for every other script nothing changes.
 h.sci_strings and the one-per-run warning keep the hyphen form, as in v3d.  Not changed, not measured:
 STRING's Standard (mode 1) and Scientific (mode 3) forms still write an ASCII E and hyphen.
+Mended in place, 23 Dec 2026 (round 138; the file keeps its name, because some 490 files name it):
+POS.  Since v3a, POS turned its first argument into text and searched that text, so
+POS({2,4,7,8,12,30,45,50}, 5) answered 17 (the 5 of 45) and POS(leadL, -1) a place in the text.
+The Virtual Calculator (2.4, build 2026-09-09; verify/round138/probe/) answers the place of the
+first element that EQUALS the value, 0 when there is none: POS({2,4,7,8,12,30,45,50}, 5) = 0,
+POS({3,-1,-1}, -1) = 2, POS({"a","bc"}, "bc") = 2, POS({"a","bc"}, "b") = 0,
+POS({1,{2,3}}, {2,3}) = 2, POS({"12","2"}, 2) = 0, POS({}, 1) = 0.  With a string, a number, a
+vector or a matrix in the first place it is an error there (POS("hello", "l") too: the search
+in text is INSTRING), and so it is here now.
 """
 from __future__ import print_function
 
@@ -1356,8 +1365,7 @@ class Harness(interp.Machine):
             'STRING': lambda a, site: self._string_home(a),
             'CAS': lambda a, site: self._cas(a),
             'EXPR': lambda a, site: self._expr(a),
-            'POS': lambda a, site: float((_string([a[0]]) if not isinstance(a[0], str) else a[0]).find(
-                a[1] if isinstance(a[1], str) else _string([a[1]])) + 1),
+            'POS': lambda a, site: self._pos(a),
             'INSTRING': lambda a, site: self._instring(a),
             'CHAR': lambda a, site: (''.join(chr(int(c)) for c in a[0])
                                      if isinstance(a[0], list) else chr(int(a[0]))),
@@ -1450,6 +1458,25 @@ class Harness(interp.Machine):
         if len(a) != 1 or not isinstance(a[0], str):
             raise Unsupported('the harness covers CAS("expression text") only')
         return self._cas_eval(a[0])
+
+    def _pos(self, a):
+        """POS(list, value): the 1-based place of the first element equal to value, 0 when
+        there is none.  Measured on the Virtual Calculator, 23 Dec 2026 (verify/round138/probe/):
+        an element must equal the value whole (a string is not searched, a number is never equal
+        to a string, a list inside the list is compared as a list); anything but a list in the
+        first place is an error on the calculator."""
+        if len(a) != 2:
+            raise Unsupported('POS is covered with two arguments only')
+        if not isinstance(a[0], list):
+            raise PPLError('POS: the first argument is %s, and the calculator takes a list only '
+                           '(Virtual Calculator, 23 Dec 2026; INSTRING searches a string)'
+                           % interp._kind(a[0]))
+        for i, e in enumerate(a[0]):
+            if isinstance(e, str) != isinstance(a[1], str) or isinstance(e, list) != isinstance(a[1], list):
+                continue
+            if e == a[1]:
+                return float(i + 1)
+        return 0.0
 
     def _instring(self, a):
         """v3d: INSTRING(s, sub).  On the Prime INSTRING("", sub) is "Invalid input" (Home,

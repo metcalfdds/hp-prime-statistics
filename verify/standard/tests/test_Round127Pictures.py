@@ -4,7 +4,7 @@ Reference: Fisher's bars are worked out here from the hypergeometric formula.  T
 from kit_lab import *
 import random
 PLUS = K(50); RT = K(8); RED = None
-E = Lab('programs/EpiStats_beta_ver08.txt', 'EPISTATS')
+E = Lab('programs/EpiStats_beta_ver09.txt', 'EPISTATS')
 def rects(V): return [z for z in V if z[0] == 'R']
 print("1. Fisher's page: the box never covers the bar of your own table")
 rng = random.Random(127); q = []; n = near = 0
@@ -20,7 +20,7 @@ for a, b, c, d in T4:
     if h > 40: near += 1; q += [(a, b, c, d, round(x), round(h), box[-1][1:5])] if box[-1][1] <= x <= box[-1][3] else []
 C.ok('%d tables, %d with a tall bar of their own: the box stands beside it' % (n, near), n > 50 and near > 10 and not q, q[:4])
 print('2. BurrLab, How rare is this?: the red line and its label')
-B = Lab('programs/BurrLab_beta_ver09.txt', 'BURRLAB', quiet=('bu_Fit',)); q = []; n = 0
+B = Lab('programs/BurrLab_beta_ver10.txt', 'BURRLAB', quiet=('bu_Fit',)); q = []; n = 0
 for v in (.001, 1, 3.5, 7.664, 25, 60, 99, 300, 1234.5, 9999, 10000):
     r = B.run([K(30), P(5), S(3), F(v), K(4), P(0)], tmax=60)
     for i in range(len(r.screens)):

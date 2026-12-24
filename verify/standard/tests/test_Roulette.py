@@ -3,7 +3,7 @@ Independent numbers: the pockets each bet covers, written out below; exact binom
 from kit_lab import *
 from fractions import Fraction as Q
 import statistics as ST, random, re, numpy as np
-L = Lab('extras/games/Roulette_beta_ver03.txt', 'ROULETTE', quiet=('rwManyRun',))
+L = Lab('extras/games/Roulette_beta_ver04.txt', 'ROULETTE', quiet=('rwManyRun',))
 RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}; EU = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
 US = [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, 37, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2]
 N36 = set(range(1, 37)); nm = lambda p: '00' if p == 37 else str(p); col = lambda p: 'green' if p in (0, 37) else 'red' if p in RED else 'black'

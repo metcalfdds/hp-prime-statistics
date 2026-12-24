@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import random
 from kit_number import *
-L = Lab('programs/LineupLab_beta_ver04.txt', 'LINEUPLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/LineupLab_beta_ver05.txt', 'LINEUPLAB'); D = S; E_ = K(4); DR = {}
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('luDraw', 'luBuild1', 'luBuild2'): L.wrap(k, tick(k))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -98,9 +98,9 @@ L.p.withstale = True; r = run([D(2), D(4), P(2), F(20)]); C.ok('a key still down
 def helps(r): return [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i)[:3])]
 for ev, p in (([D(5)], 4), ([D(2), D(5)], 6)): r = run(ev + [E_]); h = helps(r); C.ok('Help opens page %d' % p, not bad(r) and len(h) == 1 and 'help %d/9' % p in h[0][0], bad(r))
 r = run([K(30), P(6)] + [K(1)] * 9); h = helps(r); A = ' '.join(t for x in h for t in x); C.ok('nine help pages, in order', not bad(r) and [x[0].split(':')[0] for x in h] == ['LineupLab help %d/9' % i for i in range(1, 10)], bad(r))
-for w in ('A correct ID is a choice of the culprit', 'can be luck', 'cannot say whether one', '2 to 11 levels', 'Seale-Carlisle and Mickes, Royal', 'beta ver04', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
+for w in ('A correct ID is a choice of the culprit', 'can be luck', 'cannot say whether one', '2 to 11 levels', 'Seale-Carlisle and Mickes, Royal', 'beta ver05', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
 C.ok('help 7: 90.4% and 75.9%', [pct(S1[1].right(9, 10, Q(1, k))) for k in (2, 4)] == ['90.4%', '75.9%'] and '90.4%' in A and '75.9%' in A)
-r = L.run([K(1), E_]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', any(t.startswith('What to do:') for t in T) and 'beta ver04' in T and any('not validated for forensic use' in t for t in T), T)
+r = L.run([K(1), E_]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'When a witness makes an identification, how often is it' in T and 'beta ver05' in T and any('not validated for forensic use' in t for t in T), T)
 C.ok('Home gets the numbers', len(r.G['LU_VALS']) == 10 and abs(r.G['LU_VALS'][1] - 220 / 571) < 1e-9 and r.ret == 'LineupLab, 0 or more: US lineups 38.5% and 9.1%, UK lineups 19.9% and 7.8%; see LU_VALS', r.ret)
 C.ok('no line is cut and no text runs into another on any screen of this test', not L.lay, L.lay)
 C.end()

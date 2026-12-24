@@ -1,10 +1,18 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select PerfectLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
+// Round 138 (23 Dec 2026): code mended, and no calculation changed: the search of odd integers showed no count of
+//   its progress (about 16 minutes near 1,000,000 on the older calculator, by the simulation). The page now says
+//   "Checked 250 of 5000" after every 250 integers.
 // PerfectLab - proper divisor sums and perfect numbers.
 // PFData matrix (n, proper divisor sum, difference).
 // PFList: even perfect numbers generated for Mersenne exponents <=19.
 EXPORT PFData;
 EXPORT PFList;
+
+// ntpfFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntpfFrAsk;
 
 ntpfPFHead(ntpfv1txt)
 BEGIN
@@ -66,6 +74,38 @@ BEGIN
   RETURN 1;
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntpfFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntpfFrNote(ntpfv90ttl,ntpfv90rows,ntpfv90foot)
+BEGIN
+  LOCAL ntpfv90i,ntpfv90key;
+  ntpfPFHead(ntpfv90ttl);
+  FOR ntpfv90i FROM 1 TO SIZE(ntpfv90rows) DO
+    TEXTOUT_P(ntpfv90rows(ntpfv90i),G1,7,18+18*ntpfv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntpfv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntpfv90key:=GETKEY; UNTIL ntpfv90key==-1;
+  ntpfv90key:=WAIT(-1);
+  REPEAT ntpfv90key:=GETKEY; UNTIL ntpfv90key==-1;
+END;
+
+// ntpfFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntpfFrOpen()
+BEGIN
+  ntpfFrNote("PerfectLab: try this first",{"Choose Classify one integer and enter 6. Read the divisor",
+    "sum and the classification."},"Press a key to start");
+END;
+
+// ntpfFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntpfFrRead()
+BEGIN
+  ntpfFrNote("For the integer 6",{"The proper divisors of 6 are 1, 2 and 3. Their sum equals",
+    "6, so 6 is perfect. The number itself is excluded from the",
+    "sum."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntpfPFSingle()
 BEGIN
   LOCAL ntpfv6n,ntpfv6proper,ntpfv6txt;
@@ -84,7 +124,9 @@ BEGIN
   TEXTOUT_P("Exact gap  s(n) - n = "+STRING(ntpfv6proper-ntpfv6n,2,0),G1,7,130,1,RGB(23,59,85));
   TEXTOUT_P("s(n)/n (rounded) = "+STRING(ROUND(ntpfv6proper/ntpfv6n,6),2,6),G1,7,151,1,RGB(23,59,85));
   TEXTOUT_P("A perfect number has an exact gap of 0.",G1,7,178,1,RGB(23,59,85));
-  ntpfPFHold(); RETURN {ntpfv6n,ntpfv6proper};
+  ntpfPFHold();
+  IF ntpfFrAsk==1 THEN ntpfFrAsk:=0; ntpfFrRead(); END;   // first-run page (round 133)
+  RETURN {ntpfv6n,ntpfv6proper};
 END;
 
 ntpfPFOddScan()
@@ -112,6 +154,12 @@ BEGIN
     // Relative gaps let students compare numbers of different sizes.
     ntpfv7rel:=ABS(ntpfv7delta)/ntpfv7n;
     IF ntpfv7rel<ntpfv7best THEN ntpfv7best:=ntpfv7rel; ntpfv7at:=ntpfv7n; END;
+    // round 138: a count of the progress
+    IF (ntpfv7i MOD 250)==0 THEN
+      RECT_P(G1,7,59,311,79,RGB(255,255,255),RGB(255,255,255));
+      TEXTOUT_P("Checked "+STRING(ntpfv7i,2,0)+" of "+STRING(ntpfv7nn,2,0),G1,7,60,1,RGB(23,59,85));
+      BLIT_P(G0,0,0,G1); WAIT(0.001);
+    END;
   END;
   PFData:=ntpfv7mat;
   ntpfPFHead("Odd perfect number search");
@@ -149,6 +197,7 @@ END;
 ntpfSession()
 BEGIN
   LOCAL ntpfv9menu;
+  ntpfFrAsk:=1; ntpfFrOpen();   // first-run page (round 133)
   REPEAT
     ntpfv9menu:=0;
     CHOOSE(ntpfv9menu,"PerfectLab","Classify one integer","Search odd integers",

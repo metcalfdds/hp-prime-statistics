@@ -141,3 +141,17 @@ TwinPrimeLab_Claude 1.04, PiDigitsLab_Claude 1.03 and PvsNPLab_Claude 1.02.
 Each was Checked on the Virtual Calculator on 23 December 2026 ("No errors in the
 program"), and `MathLabs_hpprgm.zip` and the Prime Loader v3t hold the checked
 files (`verify/round130/`).
+
+On 23 December 2026 eleven labs took their next versions (round 133,
+`verify/round133/README.md`): CollatzLab_Claude and RiemannLab_Claude 1.02,
+EuclidLab_Claude and GoldbachLab_Claude 1.03, PerfectNumberLab_Claude,
+PiDigitsLab_Claude and PrimeRaceLab_Claude 1.04, and FirstDigitLab_Claude,
+LogicLab_Claude, PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.05. The opening
+page of each now gives a first activity, one thing to try with the keys to press,
+and Help begins with a new page on how to read the result. The words are
+ChatGPT's (`verify/round133/wording.json`), and no calculation was changed.
+PvsNPLab_Claude is as it was (1.02). Each of the eleven was Checked on the Virtual
+Calculator on 23 December 2026 ("No errors in the program"), and
+`MathLabs_hpprgm.zip` and the Prime Loader (v3u and later) hold the checked files
+(`verify/round134/`). The web pages and the PDF of the notes hold the versions
+before these.

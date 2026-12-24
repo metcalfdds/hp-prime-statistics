@@ -1,7 +1,7 @@
 """test_RiskLab.py -- the four-point standard (verify/standard/README.md) for RiskLab. Reference: a Newton fit of the likelihood written here, the AUC and DeLong's SE by counting every pair, Hosmer-Lemeshow and the 2 x 2 tables from the people one by one."""
 import csv
 from kit_number import *
-L = Lab('programs/RiskLab_beta_ver04.txt', 'RISKLAB', quiet=('rl_Pass',)); rng = random.Random(8); CT = [0]
+L = Lab('programs/RiskLab_beta_ver06.txt', 'RISKLAB', quiet=('rl_Pass',)); rng = random.Random(8); CT = [0]
 def counted(f, *a): CT[0] += 1; return f(*a)
 L.wrap('rl_RocCurve', counted); sg = lambda t: t.replace('\u2212', '-')
 def run(ev, **k): CT[0] = 0; return L.run([K(1)] + ev, tmax=k.pop('tmax', 60), **k)
@@ -127,7 +127,7 @@ for w, m, H, words in (('nothing in D1', 1, {}, 'at least 10 rows'), ('9 rows', 
 # Home, help, opening page
 r = run([P(1), K(4), P(8)]); C.ok('Home gets the summary', r.ret == 'RiskLab: COMPAS, AUC = 0.711, ≥ 5: sens 0.645, spec 0.670', r.ret)
 for w, ev, n in (('table', [P(1)], 1), ('fitted curve', [P(1), S(1)], 1), ('ROC', [P(2)], 4), ('calibration', [P(3)], 6)): r = run(ev + [S(6), K(4), K(4), P(8)]); C.ok('Help on the %s page opens page %d' % (w, n), not r.err and not r.left and has(r, 'help %d/10' % n))
-r = run([P(7)] + [K(1)] * 10 + [P(8)]); C.ok('help: ten pages, the version, the sources', not r.err and not r.left and has(r, 'help 10/10', 'RiskLab beta ver04', 'DeLong et al., Biometrics 44 (1988)', 'OR, the odds ratio') and has(r, 'What to do: press any key and pick ROC and cut-off.'), (r.err, r.left))
+r = run([P(7)] + [K(1)] * 10 + [P(8)]); C.ok('help: ten pages, the version, the sources', not r.err and not r.left and has(r, 'help 10/10', 'RiskLab beta ver06', 'DeLong et al., Biometrics 44 (1988)', 'OR, the odds ratio') and has(r, "How well do the model's estimated probabilities"), (r.err, r.left))
 r = run([P(1), S(1), K(7), K(7), K(4), P(8)]); C.ok('fitted curve in a sentence', has(r, 'decile = 5: model expects 49.5% to be re-arrested', 'at decile = 5: 249 of 523 were re-arrested, 47.6%'))
 print('Round 127: the small faults of the Virtual Calculator check')
 X3 = [x[:3] for x in XR]; B3 = fit(X3, yR); B3 = [float(v) for v in (B3[0] if isinstance(B3[0], (list, tuple)) or hasattr(B3[0], '__len__') else B3)]; M3 = [sum(x[j] for x in X3) / len(X3) for j in range(2)]
@@ -135,7 +135,7 @@ EX = {f: 100 / (1 + math.exp(-(B3[0] + B3[1] * M3[0] + B3[2] * M3[1] + B3[3] * f
 for k in ((), (8,), (8, 8), (8, 7), (7,), (7, 7), (7, 8)):
     r = run(GO3 + [P(1), S(1), S(2), S(2)] + [K(x) for x in k] + [K(4), P(8)], tmax=120); i = [i for i in pages(r) if any('fin = ' in t and 'model expects' in t for t in txt(r, i))]; t = ' '.join(txt(r, i[-1])) if i else ''; m = re.search(r'fin = (\S+): model expects ([\d.]+)%', t)
     C.ok('Rossi, aid 0 or 1, keys %s: the red line stands at 0 or 1' % (k,), not r.err and m and m[1] in ('0', '1', '0.00', '1.00') and abs(float(m[2]) - EX[float(m[1])]) < .0501, (r.err, r.left, m and m[0], t[-200:]))
-PS = []; L.wrap('rl_Prog', lambda f, *a: PS.append(int(a[0])) or f(*a)); SR = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'RiskLab_beta_ver04.txt'), encoding='utf-8').read()
+PS = []; L.wrap('rl_Prog', lambda f, *a: PS.append(int(a[0])) or f(*a)); SR = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'RiskLab_beta_ver06.txt'), encoding='utf-8').read()
 for go in (GO3, GO4):
     PS.clear(); r = run(go + [P(1), K(4), P(8)], tmax=120); A = [x for i in range(len(r.screens)) for x in txt(r, i)]
     C.ok("Rossi's fit: seven passes, which are the 6 steps and the last look that the page names, and the table says 6 steps", not r.err and PS == list(range(1, 8)) and int(r.G['RLIT']) == 6 and "Rossi's fit takes 6 steps and a last look.  Esc = stop" in SR and 'Newton-Raphson converged in 6 steps' in A, (r.err, r.left, PS, r.G['RLIT']))

@@ -1,11 +1,13 @@
 """test_AllPrograms.py -- every current program (but the five parts of CipherLab, which have their own tests) used at random by the walking student of verify/round105/test/ppl2.py:
 two sessions of up to 150 menus, forms, keys and taps each.  Four faults that the Virtual Calculator found in one program on 22 December
 2026 are looked for in all: a stop (a STUDENT function with fewer than 1 degree of freedom among them), a form's help line past the edge
-(the runner stops there), two texts on top of each other, and an answer of more than five lines in the box after the program ends."""
+(the runner stops there), two texts on top of each other, and an answer of more than five lines in the box after the program ends.
+Round 133 (23 December 2026): the walks run with the new first pages on (ppl.FIRST_RUN), as a student meets them."""
 import glob, os, re, sys
 from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, '..', '..', '..') + os.sep; sys.path[:0] = [HERE, os.path.join(R, 'verify', 'round105', 'test')]
-import ppl2
+import ppl, ppl2
+ppl.FIRST_RUN = True
 from kit_touch import touching
 from kit_box import box
 # known and left: two labels at one place because their numbers are the same; a message on its own ground; a label beside a moving line

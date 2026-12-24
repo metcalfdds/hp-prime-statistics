@@ -403,5 +403,5 @@ for t, w in (('exact p of the signed-rank test for n up to 50', 'n ≤ 50'), ('o
     A('3 in help: ' + t, re.search(w, h) is not None)
 A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
 A('1 2 no stop and no text cut or past an edge in %d sessions' % L.n, not L.bad, '%d: %s' % (len(L.bad), [(b[0], b[1], str(b[2])[:260]) for b in L.bad[:4]]) if L.bad else '')
-long_ = too_long('RankLab_beta_ver08', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver07)' % len(RETS), len(RETS) > 40 and not long_ and len(box('RankLab_beta_ver08', 'RankLab: n = 1,000, rs = -0.2257, tau-b = -0.1489, Kendall normal p < 0.0001 (two-sided)')) == 5, long_[:3] or '')
+long_ = too_long('RankLab_beta_ver10', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver07)' % len(RETS), len(RETS) > 40 and not long_ and len(box('RankLab_beta_ver10', 'RankLab: n = 1,000, rs = -0.2257, tau-b = -0.1489, Kendall normal p < 0.0001 (two-sided)')) == 5, long_[:3] or '')
 T.end()

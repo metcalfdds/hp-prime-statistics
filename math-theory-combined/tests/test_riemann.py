@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 import prime_facts_v1
 from ppl_run_v3e import Harness, KEY, CANCEL
+from first_pages_off import Harness      # round 133: the two new pages off (test_first_pages.py runs them on)
 
 prime_facts_v1.apply()
 ROOT = Path(__file__).resolve().parents[1]

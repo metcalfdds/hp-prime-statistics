@@ -2,7 +2,7 @@
 from kit_number import *
 from kit_dist import *
 import functools
-P = lambda n: ('pick', n); L = Lab('programs/CICatcher_beta_ver04.txt', 'CICATCHER'); D = S; DR = {}
+P = lambda n: ('pick', n); L = Lab('programs/CICatcher_beta_ver06.txt', 'CICATCHER'); D = S; DR = {}
 L.wrap('cqDraw', lambda f, *a: DR.__setitem__('d', DR.get('d', 0) + 1) or f(*a))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -102,7 +102,7 @@ for nm, ev in (('Conf', [D(4), P(0)]), ('n', [D(5), CANCEL]), ('the menu', [D(6)
 print('4. Keys, taps and pages')
 A = setup(2, 100, 15, 10, .95); r = run(A + [D(3)]); n0 = DR['d']; r = run(A + [D(3), K(33), TAP(100, 5), K(33), TAP(300, 205)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['d'] == n0, (DR['d'], n0)); r = run(A + [D(3)] + [K(2)] * 6); n1 = DR['d']; r = run(A + [D(3)] + [K(2)] * 9); C.ok('nor does Up at 99.9 %', DR['d'] == n1 or DR['d'] - n1 <= 1, (DR['d'], n1))
 r = run(A + [D(3), TAP(150, 60)]); look('a tap on a line picks it', r, 2, 100, 15, 10, .95); C.ok('its row', r.G['CQSEL'] == 50 - 10, r.G['CQSEL']); r = run(A + [D(3), TAP(150, 60), K(33), TAP(150, 205)]); C.ok('a tap on the panel closes it', not bad(r) and r.G['CQSEL'] == 0, r.G['CQSEL']); r = run(A + [D(3), TAP(315, 40)]); C.ok('a tap on the right edge sets the level', not bad(r) and r.G['CQL'] > 990, r.G['CQL'])
-r = run(A + [D(3), D(6), P(2)]); C.ok('Reset empties the counts', not bad(r) and r.G['CQTOT'] == 0 and any('no intervals yet' in t for t in last(r)), bad(r)); r = run(A + [D(6), P(4)], end=()); C.ok('Quit with nothing drawn', r.ret.startswith('CICatcher: no intervals drawn'), r.ret); r = run(A + [D(3), D(6), P(4)], end=()); C.ok('Quit gives the count', re.fullmatch(r'CICatcher: \d+ of 50 caught the truth \([\d.]+ %\) at 95 %, t, \u03bc = 100, \u03c3 = 15, n = 10; see CQ_COVER', r.ret) is not None, r.ret); T = txt(run(A), 0); C.ok('the opening page: the version and what to do first', 'beta ver04' in T and any('First tap +50' in t for t in T), T)
+r = run(A + [D(3), D(6), P(2)]); C.ok('Reset empties the counts', not bad(r) and r.G['CQTOT'] == 0 and any('no intervals yet' in t for t in last(r)), bad(r)); r = run(A + [D(6), P(4)], end=()); C.ok('Quit with nothing drawn', r.ret.startswith('CICatcher: no intervals drawn'), r.ret); r = run(A + [D(3), D(6), P(4)], end=()); C.ok('Quit gives the count', re.fullmatch(r'CICatcher: \d+ of 50 caught the truth \([\d.]+ %\) at 95 %, t, \u03bc = 100, \u03c3 = 15, n = 10; see CQ_COVER', r.ret) is not None, r.ret); T = txt(run(A), 0); C.ok('the opening page: the version and what to do first', 'beta ver06' in T and 'Tap +50 to draw 50 samples.' in T, T)
 r = run(setup(5, .01, 0, 5, .95) + [D(3)] + [K(8)]); look('Exact, a line with 0 yes: its numbers', r, 5, .01, 0, 5, .95)
 L.p.withstale = True; r = run(A + [D(5), F(20), D(2)]); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
 print('Round 127: the small faults of the Virtual Calculator check')

@@ -1,7 +1,7 @@
 """test_CheckLab.py -- the four-point standard (verify/standard/README.md) for CheckLab. Reference: tails of t, F, chi-square and z from the incomplete beta and gamma functions, in kit_dist.py, apart from the program."""
 from kit_number import *
 from kit_dist import *
-P = lambda n: ('pick', n); L = Lab('programs/CheckLab_beta_ver03.txt', 'CHECKLAB'); D = S; DR = {}
+P = lambda n: ('pick', n); L = Lab('programs/CheckLab_beta_ver04.txt', 'CHECKLAB'); D = S; DR = {}
 for k in ('kzDraw', 'kzTDraw', 'kzHlpPg'): L.wrap(k, (lambda k: lambda f, *a: DR.setdefault(k, []).append(a) or f(*a))(k))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 40), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

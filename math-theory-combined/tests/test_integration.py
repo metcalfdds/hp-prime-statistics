@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 import re
 import prime_facts_v1
 from ppl_run_v3e import Harness, KEY
+from first_pages_off import Harness      # round 133: the two new pages off (test_first_pages.py runs them on)
 
 prime_facts_v1.apply()
 BASE = Path(__file__).resolve().parents[1] / 'programs'

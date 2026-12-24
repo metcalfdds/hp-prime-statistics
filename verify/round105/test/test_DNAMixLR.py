@@ -1,7 +1,7 @@
 """test_DNAMixLR.py -- round 105: beta ver04 beside beta ver05, one check or more for each fault that was fixed.  Run: python3 test_DNAMixLR.py  (Since round 107 the new file is beta ver06.)"""
 import subprocess, math
 from oldnew import *
-OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver08.txt'
+OLD = 'programs/DNAMixLR_beta_ver04.txt'; NEW = 'programs/DNAMixLR_beta_ver10.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 # an independent calculation, in R: every ordered draw of the unknown alleles, one after another (NRC II 4.2)
 R = r'''

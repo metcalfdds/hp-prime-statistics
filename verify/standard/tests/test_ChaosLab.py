@@ -1,6 +1,6 @@
 """test_ChaosLab.py -- the four-point standard (verify/standard/README.md) for ChaosLab. References: every move made again from the places before and after it; where points can land worked out here; the long run counted."""
 from kit_number import *
-L = Lab('extras/showcase/ChaosLab_beta_ver04.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('extras/showcase/ChaosLab_beta_ver05.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('kgDraw', lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -45,6 +45,6 @@ for ev, w in (([TAP(160, 120)], 'Put a finger on a corner, a disc with a letter,
 r = run([TAP(165, 30)]); C.ok('a finger near corner A moves it and marks 1,000 points', [int(r.G[k][0]) for k in ('KGCX', 'KGCY')] == [165, 30] and r.G['KGN'] == 1000, r.err); r = run([K(33), K(47), TAP(100, 5), D(4), TAP(100, 100)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR[0] == 2, DR)
 print('4. Help, the end and the words')
 for ev, p in (([], 1), ([D(4)], 3), (RULE(7), 4), (RULE(7) + [D(4)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/5' % p))
-r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap Step five times', 'not validated for forensic or legal use'))
+r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('the opening page: what to do, and not validated', has(r, 'Watch a point repeatedly move toward a randomly', 'not validated for forensic or legal use'))
 r = run([D(1), D(6), P(6)], end=()); C.ok('Quit gives the words of the end, and KG_VALS', r.ended and r.ret == 'ChaosLab: Triangle, 1 point; see KG_VALS' and [float(x) for x in r.G['KG_VALS'][:4]] == [1, 3, .5, 1] and sum(r.G['KG_VALS'][4]) == 1, r.ret)
 layout(L); C.end()

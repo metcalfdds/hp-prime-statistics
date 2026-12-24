@@ -1,7 +1,7 @@
 """test_GaltonBoard.py -- the four-point standard (verify/standard/README.md) for GaltonBoard. References: the binomial with exact fractions; the normal area from math.erf; the Poisson from math.exp; every count of a board added up again from the pegs it passed."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/GaltonBoard_beta_ver05.txt', 'GALTONBOARD', quiet=('gbDropAnim', 'gbPour')); D = S; E_ = K(4); DR = {}
+L = Lab('programs/GaltonBoard_beta_ver07.txt', 'GALTONBOARD', quiet=('gbDropAnim', 'gbPour')); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('gbScene', counted)
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -80,7 +80,7 @@ for i, v, w in ((6, 2, 'R must be a whole number from 3 to 12.'), (6, 13, 'R mus
 for i, v in ((6, 3), (6, 12), (7, .05), (7, .95)): r = run(M(i) + [F(v)]); C.ok('%s = %s is taken' % ('R' if i == 6 else 'p', v), not bad(r) and not r.msgs and abs(r.G['GBR' if i == 6 else 'GBP'] - v) < 1e-9, bad(r))
 r = run([K(50)] + M(6) + [F(8)] + M(7) + [F(.5)]); C.ok('the same R and p again: the balls stay', r.G['GBN'] == 100, bad(r)); r = run(M(6) + [('form', [[1, 2]])]); C.ok('a list is not taken by the number field', not r.err and r.G['GBR'] == 8, r.err)
 print('6. Keys')
-L2 = Lab('programs/GaltonBoard_beta_ver05.txt', 'GALTONBOARD', quiet=('gbDropAnim',)); PO = []; L2.wrap('gbPour', lambda f, *a: PO.append(a) or 0)
+L2 = Lab('programs/GaltonBoard_beta_ver07.txt', 'GALTONBOARD', quiet=('gbDropAnim',)); PO = []; L2.wrap('gbPour', lambda f, *a: PO.append(a) or 0)
 r = L2.run([K(1), K(47), K(42), D(4), D(2), E_], tmax=30); C.ok('0 pours (key 47), the 1 key does not; Pour and x10 as before', not bad(r) and PO == [(2, 0), (2, 0), (3, 10)], (bad(r), PO))
 r = run([K(33), K(42), TAP(5, 100), K(33)]); C.ok('keys and taps without a job draw nothing', not bad(r) and DR['n'] == 1, (bad(r), DR))
 L.p.withstale = True
@@ -99,11 +99,11 @@ clear('200 balls with the normal curve', run(M(8) + [K(50), K(50)])); clear('1,0
 print('8. Help, the opening page and the layout')
 r = run(M(15) + [K(1)] * 6); H = [txt(r, i) for i in pages(r) if any('help' in t for t in txt(r, i))]; C.ok('six help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['GaltonBoard help %d/6' % i for i in range(1, 7)], (bad(r), [h[0] for h in H]))
 A = ' '.join(t for h in H for t in h)
-for w in ('n: how many balls', 's: their standard deviation', 'Rp: the average', 'P(k): the probability', 'C(R,k): how many paths', 'continuity correction', 'k! is 1 times 2', '3 to 12 rows', '5,000 at most', 'Francis Galton', 'beta ver05'): C.ok('help explains: ' + w, w in A)
+for w in ('n: how many balls', 's: their standard deviation', 'Rp: the average', 'P(k): the probability', 'C(R,k): how many paths', 'continuity correction', 'k! is 1 times 2', '3 to 12 rows', '5,000 at most', 'Francis Galton', 'beta ver07'): C.ok('help explains: ' + w, w in A)
 r = run([TAP(160, 170), D(5), E_, E_]); C.ok("Help from a bar's numbers opens page 4", 'help 4/6' in ' '.join(txt(r, pages(r)[-3])), bad(r)); r = run(M(14) + [D(5), E_, E_]); C.ok('Help from the Poisson page opens page 5', any('help 5/6' in t for t in txt(r, pages(r)[-3])), bad(r))
-r = L.run([K(1), E_], tmax=20); T = txt(r, 0); C.ok('the opening page: what to do first, and the version', any(t.startswith('What to do:') for t in T) and 'GaltonBoard beta ver05' in T, T)
+r = L.run([K(1), E_], tmax=20); T = txt(r, 0); C.ok('the opening page: what to do first, and the version', 'Where will the balls land?' in T and 'GaltonBoard beta ver07' in T, T)
 C.ok('no line is cut and no text runs into another on any screen of this test', not L.lay, L.lay)
-s = open(REPO + 'programs/GaltonBoard_beta_ver05.txt', encoding='utf-8').read(); C.ok('MicroPython rounds what it reads', 'ppl("GB_R")) + 0.5)' in s and 'ppl("GB_PYN")) + 0.5)' in s)
-s = open(REPO + 'programs/GaltonBoard_beta_ver05.txt', encoding='utf-8').read(); g = [l.strip()[5:-1] for l in s.split('\n') if l.strip().startswith('seed(int(')]; sd_ = lambda rn, tk: eval(g[0], {'ppl': lambda n: {'RANDOM': rn, 'TICKS': tk}[n]})
+s = open(REPO + 'programs/GaltonBoard_beta_ver07.txt', encoding='utf-8').read(); C.ok('MicroPython rounds what it reads', 'ppl("GB_R")) + 0.5)' in s and 'ppl("GB_PYN")) + 0.5)' in s)
+s = open(REPO + 'programs/GaltonBoard_beta_ver07.txt', encoding='utf-8').read(); g = [l.strip()[5:-1] for l in s.split('\n') if l.strip().startswith('seed(int(')]; sd_ = lambda rn, tk: eval(g[0], {'ppl': lambda n: {'RANDOM': rn, 'TICKS': tk}[n]})
 C.ok('the random numbers start from RANDOM and the clock (round 126: the same first sample after every start, and on every new calculator)', len(g) == 1 and len({sd_('.5', '1000'), sd_('.5', '1001'), sd_('.6', '1000')}) == 3, g)
 C.end()

@@ -1,7 +1,7 @@
 """test_SeriesLab.py -- the four-point standard (verify/standard/README.md) for SeriesLab. References: the counts made again from the random numbers; the fit by numpy.linalg.lstsq; how far the jump strays by 20,000 series in NumPy."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/SeriesLab_beta_ver04.txt', 'SERIESLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/SeriesLab_beta_ver05.txt', 'SERIESLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('jqDraw', lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -34,7 +34,7 @@ q = [(x, run([TAP(x, 80)]).G['JQM']) for x in (9, 55, 151, 200, 312)]; C.ok('a f
 r = run([K(33), K(47), D(2), D(3), D(4), TAP(60, 132), TAP(200, 210)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR[0] == 1, DR)
 print('4. Help, the end and the words')
 r = run([D(5), K(8), K(8), K(8), K(7), E_]); C.ok('help: right goes on, left goes back', not bad(r) and re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343')); C.ok('help: at the start; both parts are estimates; a finger', has(r, 'At the start the second slider is at 0', 'Both parts are estimates, because', 'All three need a finger.', 'are usually within 4 of each other.'))
-C.ok('the opening page: what to do, and not validated', has(r, 'What to do: tap New ten times', 'not validated for forensic or legal use')); r = run([D(6), P(5)], end=()); v = [float(x) for x in r.G['IT_VALS']]; C.ok('Quit gives the words of the end, and IT_VALS', r.ended and mi(r.ret) == 'SeriesLab: change %s, of which trend %s and jump %s; see IT_VALS' % tuple(sg(x) for x in v[5:]) and abs(v[5] - v[6] - v[7]) < 1e-9, r.ret)
+C.ok('the opening page: what to do, and not validated', has(r, 'Did an event change a monthly count, or was the', 'not validated for forensic or legal use')); r = run([D(6), P(5)], end=()); v = [float(x) for x in r.G['IT_VALS']]; C.ok('Quit gives the words of the end, and IT_VALS', r.ended and mi(r.ret) == 'SeriesLab: change %s, of which trend %s and jump %s; see IT_VALS' % tuple(sg(x) for x in v[5:]) and abs(v[5] - v[6] - v[7]) < 1e-9, r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 N0 = 'New counts, without a seed.'; N1 = 'New counts with the new seed.'; a, b = (run([D(6), P(3), F(s)]) for s in (0, 5)); C.ok('seed 0 and seed 5: the note says which', has(a, N0) and not has(a, N1) and has(b, N1) and not has(b, N0), (last(a)[-3:], last(b)[-3:]))
 layout(L); C.end()

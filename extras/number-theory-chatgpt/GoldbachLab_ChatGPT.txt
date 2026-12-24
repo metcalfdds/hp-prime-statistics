@@ -1,9 +1,17 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select GoldbachLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
+// Round 138 (23 Dec 2026): code mended, and no calculation changed: one even integer showed nothing while the
+//   primes were found (about 42 seconds for 50,000 on the older calculator, by the simulation): the page "Please
+//   wait; ON aborts." now stands there. In a batch that page came after the primes were found; it now comes before.
 // GoldbachLab - list and count unordered p+q=n
 // GBPairs: list of pairs; GBData: matrix (even n, pair count).
 EXPORT GBPairs;
 EXPORT GBData;
+
+// ntgbFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntgbFrAsk;
 
 ntgbGBHead(ntgbv1txt)
 BEGIN
@@ -89,6 +97,39 @@ BEGIN
   RETURN ntgbv5nn;
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntgbFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntgbFrNote(ntgbv90ttl,ntgbv90rows,ntgbv90foot)
+BEGIN
+  LOCAL ntgbv90i,ntgbv90key;
+  ntgbGBHead(ntgbv90ttl);
+  FOR ntgbv90i FROM 1 TO SIZE(ntgbv90rows) DO
+    TEXTOUT_P(ntgbv90rows(ntgbv90i),G1,7,18+18*ntgbv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntgbv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntgbv90key:=GETKEY; UNTIL ntgbv90key==-1;
+  ntgbv90key:=WAIT(-1);
+  REPEAT ntgbv90key:=GETKEY; UNTIL ntgbv90key==-1;
+END;
+
+// ntgbFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntgbFrOpen()
+BEGIN
+  ntgbFrNote("GoldbachLab: try this first",{"Choose One even integer and enter 10. Read the number",
+    "of prime pairs whose sum is 10."},"Press a key to start");
+END;
+
+// ntgbFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntgbFrRead()
+BEGIN
+  ntgbFrNote("For the even number 10",{"For 10 the unordered pairs are 3 + 7 and 5 + 5. Reversing",
+    "3 and 7 does not produce another unordered pair.",
+    "Checking displayed even numbers illustrates the",
+    "conjecture; it does not prove it."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntgbGBSingle()
 BEGIN
   LOCAL ntgbv6n,ntgbv6primes,ntgbv6nn,ntgbv6pp,ntgbv6i;
@@ -98,6 +139,9 @@ BEGIN
     MSGBOX("Use a whole number from 4 to 50000."); RETURN 0;
   END;
   IF (ntgbv6n MOD 2)>0 THEN MSGBOX("n must be even."); RETURN 0; END;
+  // round 138: a page while the primes are found (the screen showed nothing)
+  ntgbGBHead("Goldbach partitions");
+  TEXTOUT_P("Please wait; ON aborts.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
   ntgbv6primes:=ntgbGBSieve(ntgbv6n); ntgbv6nn:=ntgbGBCount(ntgbv6n,ntgbv6primes,1);
   ntgbGBHead("Goldbach partitions");
   TEXTOUT_P("n = "+STRING(ntgbv6n,2,0),G1,7,31,1,RGB(23,59,85));
@@ -110,6 +154,7 @@ BEGIN
   END;
   IF ntgbv6nn>8 THEN TEXTOUT_P("All pairs saved in GBPairs",G1,7,204,1,RGB(23,59,85)); END;
   ntgbGBHold();
+  IF ntgbFrAsk==1 THEN ntgbFrAsk:=0; ntgbFrRead(); END;   // first-run page (round 133)
   RETURN ntgbv6nn;
 END;
 
@@ -124,10 +169,11 @@ BEGIN
   IF (ntgbGBValid(ntgbv7lo,4,50000)==0) OR (ntgbGBValid(ntgbv7hi,4,50000)==0) THEN
     MSGBOX("Enter whole numbers 4 to 50000."); RETURN 0; END;
   IF ((ntgbv7lo MOD 2)>0) OR ((ntgbv7hi MOD 2)>0) OR (ntgbv7hi<=ntgbv7lo) OR (ntgbv7hi-ntgbv7lo>998) THEN MSGBOX("Use 2 to 500 ascending even integers."); RETURN 0; END;
-  ntgbv7nn:=(ntgbv7hi-ntgbv7lo)/2+1; ntgbv7mat:=MAKEMAT(0,ntgbv7nn,2); ntgbv7primes:=ntgbGBSieve(ntgbv7hi);
-  ntgbv7top:=0; ntgbv7minc:=ntgbv7hi; ntgbv7zeros:=0; ntgbv7maxn:=ntgbv7lo;
+  // round 138: this page now comes before the primes are found, not after
   ntgbGBHead("Counting prime pairs");
   TEXTOUT_P("Please wait; ON aborts.",G1,7,42,1,RGB(23,59,85)); BLIT_P(G0,0,0,G1); WAIT(0.05);
+  ntgbv7nn:=(ntgbv7hi-ntgbv7lo)/2+1; ntgbv7mat:=MAKEMAT(0,ntgbv7nn,2); ntgbv7primes:=ntgbGBSieve(ntgbv7hi);
+  ntgbv7top:=0; ntgbv7minc:=ntgbv7hi; ntgbv7zeros:=0; ntgbv7maxn:=ntgbv7lo;
   FOR ntgbv7i FROM 1 TO ntgbv7nn DO
     ntgbv7n:=ntgbv7lo+2*(ntgbv7i-1); ntgbv7c:=ntgbGBCount(ntgbv7n,ntgbv7primes,0);
     ntgbv7mat(ntgbv7i,1):=ntgbv7n; ntgbv7mat(ntgbv7i,2):=ntgbv7c;
@@ -154,6 +200,7 @@ END;
 ntgbSession()
 BEGIN
   LOCAL ntgbv8menu;
+  ntgbFrAsk:=1; ntgbFrOpen();   // first-run page (round 133)
   REPEAT
     ntgbv8menu:=0;
     CHOOSE(ntgbv8menu,"GoldbachLab","One even integer","Batch + scatterplot","Exit");

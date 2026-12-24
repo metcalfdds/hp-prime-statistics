@@ -8,7 +8,7 @@ It keeps 24 puzzles, six for each of four levels, and shows each one in a new di
 
 - **The Prime Loader** (`prime-loader/`, from v2p): under **More choices**, tick the box **Add Sudoku, just for fun**, and it goes onto the calculator with whatever else you choose; the page never takes it off a calculator.
 - **The Virtual Calculator, by hand**: the starter pack (`starter-pack/`, from v26) holds it in its folder `Bonus (optional)`, checked on the Virtual Calculator; copy `Sudoku.hpprgm` into the calculator's folder with the rest.
-- **HP's Connectivity Kit**: drag `Sudoku_beta_ver01.hpprgm` from the starter pack onto the calculator's name, or paste `Sudoku_beta_ver02.txt` into a new program named Sudoku_beta_ver02 and Check it. (The Prime Loader and the starter pack still hold beta ver01; beta ver02, of 22 December 2026, has not been on the Virtual Calculator yet.) (Since 28 November 2026 the program carries the fleet's label: `Sudoku_beta_ver01` is beta 2a under a new name, `Sudoku_beta_ver01_CHANGES.md`. If an older copy named Sudoku is on the calculator, take it off first, because two copies of one program can get in each other's way.)
+- **HP's Connectivity Kit**: drag `Sudoku_beta_ver03.hpprgm` from the starter pack onto the calculator's name, or paste `Sudoku_beta_ver03.txt` into a new program named Sudoku_beta_ver03 and Check it. (The starter pack since v50 and the Prime Loader since v3u hold beta ver03, Checked on the Virtual Calculator; `verify/round133/calculator_check.md` says what was seen of it there.) (Since 28 November 2026 the program carries the fleet's label: `Sudoku_beta_ver01` is beta 2a under a new name, `Sudoku_beta_ver01_CHANGES.md`. If an older copy named Sudoku is on the calculator, take it off first, because two copies of one program can get in each other's way.)
 
 Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in Home and press Enter.
 
@@ -23,7 +23,8 @@ Then run it from the Program Catalog (Shift, then Program), or type `Sudoku` in 
 
 | File | What it is |
 |---|---|
-| `Sudoku_beta_ver02.txt` | The program (2,081 lines of PPL), made from beta ver01 by `verify/round117/fix_Sudoku.py` |
+| `Sudoku_beta_ver03.txt` | The program, made from beta ver02 by `verify/round133/build.py` (beta ver02 was made from beta ver01 by `verify/round117/fix_Sudoku.py`) |
+| `Sudoku_beta_ver03_CHANGES.md` | What beta ver03 changed (23 December 2026, round 133: the first activity on the opening page, and a new first page of Help, in ChatGPT's words) and its checks |
 | `Sudoku_beta_ver02_CHANGES.md` | What beta ver02 changed (22 December 2026, round 117) and its checks |
 | `Sudoku_beta_ver01_CHANGES.md` | The label, and nothing else (28 November 2026, round 23) |
 | `Sudoku_beta2a_CHANGES.md` | What beta 2a changed (My games, and the clock), with the line numbers, the checks and the device checklist; `Sudoku_beta2_CHANGES.md` and `Sudoku_beta1_CHANGES.md` are the versions before |

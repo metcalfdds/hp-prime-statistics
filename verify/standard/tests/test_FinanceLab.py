@@ -14,7 +14,7 @@ from itertools import combinations
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from fin5 import *
 getcontext().prec = 50
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver15.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver18.txt')
 E, X, UP, DN, LEFT, RIGHT = K(30), K(4), K(2), K(12), K(7), K(8); MI = chr(8722)
 TRIED = [0]; RUN = {}; WIDE = set(); ERR = []
 class S(S):
@@ -413,8 +413,10 @@ for call, forms, menus in [('fyClassic', [[T_(4)], [E, P(2)], [E, P(3)], [E, P(4
 T('Cancel at %d forms and menus: the page and its numbers stay as they were' % n_, not bad, bad[:3] if bad else '')
 H = {}
 for h, call in (('fyHelp', 6), ('fyBdHelp', 3), ('fyCfHelp', 3), ('fyAmHelp', 2), ('fyIcHelp', 2), ('fyDpHelp', 2), ('fyFcHelp', 2), ('fyEqHelp', 2), ('fyBeHelp', 2), ('fyOpHelp', 3)): p = go(h, [K(20)] * call, stay=True); H[h] = re.sub(r'\s+', ' ', ' '.join(p.all()))
-for h, w in [('fyHelp', ['down only when the fraction is below 0.005', 'from ' + MI + '10% to 100% a period', 'uses all the digits', 'keeps the lower one']), ('fyBdHelp', ['simple interest', '0% to 50%', '181 or 182 days', 'Treasury bonds']), ('fyCfHelp', ['lowest three', MI + '10% to 100%']), ('fyAmHelp', ['rounded to the cent', 'FV is not used', '1,200 payments', '260 bars']),
-             ('fyIcHelp', ['1 to 10,000']), ('fyDpHelp', ['last year takes what is left', 'rounded to the cent']), ('fyFcHelp', ['first of LIN, LOG, EXP, PWR', 'farthest from 0', 'says nothing', '12 digits keep none']), ('fyEqHelp', ['365 days', 'half an order', 'whole number of units']), ('fyBeHelp', ['FIXED / (PRICE - COST)']), ('fyOpHelp', ['too near a limit'])]:
+# round 133: ChatGPT's paragraphs say six of these rules in other words (cents, the best fit, two pairs, the ?); three that they no longer
+# stated in general (the lower of two rates, half an order, FIXED / (PRICE - COST)) are kept as gray lines (verify/round133/finance.py, RULES)
+for h, w in [('fyHelp', ['down only when the fraction is below 0.005', 'from ' + MI + '10% to 100% a period', 'uses all the digits', 'keeps the lower one']), ('fyBdHelp', ['simple interest', '0% to 50%', '181 or 182 days', 'Treasury bonds']), ('fyCfHelp', ['lowest three', MI + '10% to 100%']), ('fyAmHelp', ['interest to cents', 'FV is not used', '1,200 payments', '260 bars']),
+             ('fyIcHelp', ['1 to 10,000']), ('fyDpHelp', ['last year takes what is left', 'rounds RDV to cents']), ('fyFcHelp', ['first model in the order LIN, LOG, EXP, PWR', 'largest absolute CORR', 'tells you little', 'cannot resolve', "CORR, the correlation coefficient, describes the fitted relationship on the model's scale."]), ('fyEqHelp', ['365 days', 'half an order', 'whole number of units']), ('fyBeHelp', ['FIXED / (PRICE - COST)']), ('fyOpHelp', ['too near a limit'])]:
     m = [z for z in w if z not in H[h]]; T('help states the rules that can change an answer: ' + h[2:], not m, m if m else '')
 # ---- the plots: every number in words after arrows, taps and drags
 def dg(): x, y = q.randint(20, 310), q.randint(34, 174); return [(x + 4 * k, y - 3 * k) for k in range(q.randint(1, 4))]

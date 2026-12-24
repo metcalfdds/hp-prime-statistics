@@ -1,5 +1,11 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select RiemannLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
+// Round 138 (23 Dec 2026): code mended, and no calculation changed: two labels of the forms were cut on the
+//   calculator ("Real part sig...", "Imaginary par..."); they are now "sigma (real):" and "t (imaginary):". A
+//   refused entry got "Invalid range." or "Outside supported domain. Avoid sigma near 1."; each of the three forms
+//   now names its ranges, with 50 as the largest t.
 // RiemannLab_ChatGPT 1.1 - numerical zeta exploration
 // Uses the Euler-accelerated alternating eta series, NOT
 // the original zeta Dirichlet series in the critical strip.
@@ -13,6 +19,9 @@
 EXPORT RLData;
 EXPORT RLCompareData;
 EXPORT RLMinima;
+
+// ntrzFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntrzFrAsk;
 
 ntrzRLHead(ntrzv1txt)
 BEGIN
@@ -110,11 +119,11 @@ BEGIN
   LOCAL ntrzv6sigma,ntrzv6tt,ntrzv6z;
   ntrzv6sigma:=0.5; ntrzv6tt:=14.134725;
   IF INPUT({{ntrzv6sigma,[0]},{ntrzv6tt,[0]}},"Evaluate zeta",
-    {"Real part sigma:","Imaginary part t:"},
+    {"sigma (real):","t (imaginary):"},
     {"0.1 to 0.9 or 1.1 to 3","0 through 50"},
     {0.5,14.134725})==0 THEN RETURN 0; END;
   IF ntrzRLValid(ntrzv6sigma,ntrzv6tt)==0 THEN
-    MSGBOX("Outside supported domain. Avoid sigma near 1.");
+    MSGBOX("Use sigma from 0.1 to 0.9 or from 1.1 to 3, and t from 0 to 50.");
     RETURN 0;
   END;
   ntrzv6z:=ntrzRLZ(ntrzv6sigma,ntrzv6tt,ntrzv6cache);
@@ -130,17 +139,51 @@ BEGIN
   RETURN ntrzv6z;
 END;
 
+// --- first-run pages: begin (round 133) ---
+// ntrzFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntrzFrNote(ntrzv90ttl,ntrzv90rows,ntrzv90foot)
+BEGIN
+  LOCAL ntrzv90i,ntrzv90key;
+  ntrzRLHead(ntrzv90ttl);
+  FOR ntrzv90i FROM 1 TO SIZE(ntrzv90rows) DO
+    TEXTOUT_P(ntrzv90rows(ntrzv90i),G1,7,18+18*ntrzv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntrzv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntrzv90key:=GETKEY; UNTIL ntrzv90key==-1;
+  ntrzv90key:=WAIT(-1);
+  REPEAT ntrzv90key:=GETKEY; UNTIL ntrzv90key==-1;
+END;
+
+// ntrzFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntrzFrOpen()
+BEGIN
+  ntrzFrNote("RiemannLab: try this first",{"Choose Plot |zeta| on a vertical line. Keep the starting",
+    "settings and inspect the low points on the graph."},"Press a key to start");
+END;
+
+// ntrzFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntrzFrRead()
+BEGIN
+  ntrzFrNote("Reading the result",{"The horizontal position represents the height being",
+    "examined. A value close to zero is a numerical",
+    "observation at that position. The plot covers only the",
+    "displayed range and cannot establish a claim about every",
+    "zero."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
+
 ntrzRLSinglePlot(ntrzv7cache)
 BEGIN
   LOCAL ntrzv7sigma,ntrzv7lo,ntrzv7hi,ntrzv7i,ntrzv7tt,ntrzv7z;
   LOCAL ntrzv7mat,ntrzv7top,ntrzv7xp,ntrzv7yp,ntrzv7xn,ntrzv7yn;
   ntrzv7sigma:=0.5; ntrzv7lo:=10; ntrzv7hi:=30;
   IF INPUT({{ntrzv7sigma,[0]},{ntrzv7lo,[0]},{ntrzv7hi,[0]}},"Plot magnitude",
-    {"Real part sigma:","Start t:","End t:"},
+    {"sigma (real):","Start t:","End t:"},
     {"0.1 to 0.9 or 1.1 to 3","0 to 50","Above start, up to 50"},
     {0.5,10,30})==0 THEN RETURN 0; END;
   IF (ntrzRLValid(ntrzv7sigma,ntrzv7lo)==0) OR (ntrzRLValid(ntrzv7sigma,ntrzv7hi)==0)
-    OR (ntrzv7hi<=ntrzv7lo) THEN MSGBOX("Invalid range."); RETURN 0; END;
+    OR (ntrzv7hi<=ntrzv7lo) THEN MSGBOX("Use sigma from 0.1 to 0.9 or from 1.1 to 3, and t from 0 to 50 with the end above the start."); RETURN 0; END;
   ntrzv7mat:=MAKEMAT(0,201,4);
   ntrzv7top:=0;
   ntrzRLHead("Calculating zeta");
@@ -172,6 +215,7 @@ BEGIN
   TEXTOUT_P("To "+ntrzRLCoord(ntrzv7hi),G1,170,191,1,RGB(23,59,85));
   TEXTOUT_P("Imaginary part t",G1,110,205,1,RGB(23,59,85));
   ntrzRLHold();
+  IF ntrzFrAsk==1 THEN ntrzFrAsk:=0; ntrzFrRead(); END;   // first-run page (round 133)
   RETURN 1;
 END;
 
@@ -185,7 +229,7 @@ BEGIN
     {"Start t:","End t:"},{"0 to 50","Greater than start"},
     {12,26})==0 THEN RETURN 0; END;
   IF (ntrzRLValid(0.5,ntrzv8lo)==0) OR (ntrzRLValid(0.5,ntrzv8hi)==0)
-    OR (ntrzv8hi<=ntrzv8lo) THEN MSGBOX("Invalid range."); RETURN 0; END;
+    OR (ntrzv8hi<=ntrzv8lo) THEN MSGBOX("Use t from 0 to 50, with the end above the start."); RETURN 0; END;
   ntrzv8ss:={0.3,0.5,0.7};
   ntrzv8colors:={RGB(181,77,36),RGB(0,126,135),RGB(90,88,166)};
   ntrzv8mat:=MAKEMAT(0,201,4); ntrzv8top:=0;
@@ -286,6 +330,7 @@ END;
 ntrzSession()
 BEGIN
   LOCAL ntrzv11menu,ntrzv11cache;
+  ntrzFrAsk:=1; ntrzFrOpen();   // first-run page (round 133)
   ntrzv11cache:=ntrzRLInit();
   ntrzv11menu:=1;
   REPEAT

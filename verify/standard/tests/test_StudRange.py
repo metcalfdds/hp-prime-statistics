@@ -5,7 +5,7 @@ The runner has no MicroPython, so every number on the pages here is the PPL engi
 MicroPython part by itself with the PC's Python."""
 from kit_lab import *
 import numpy as np, random
-L = Lab('programs/StudRange_beta_ver07.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
+L = Lab('programs/StudRange_beta_ver08.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
 _e = np.frompyfunc(lambda v: .5 * math.erfc(-v / 2 ** .5), 1, 1); Ph = lambda x: _e(x).astype(float)
 z, w = np.polynomial.legendre.leggauss(160); z = z * 9; w = w * 9 * np.exp(-z * z / 2) / (2 * math.pi) ** .5; P0 = Ph(z); lg, lw = np.polynomial.legendre.leggauss(240)
 def rngk(x, k): return k * ((Ph(z + np.asarray(x, float)[:, None]) - P0).clip(0, 1) ** (k - 1) * w).sum(1)
@@ -123,7 +123,7 @@ r = L.run([P(3), F(.05, 4, 8, 1, 0), K(30), F(1, 2, 3, 4), K(4), P(5), P(2), K(4
 r = L.run([P(5), P(0), P(8)]); C.ok('  Cancel in the list of examples: back to the menu', not r.err and 'HSD not computed' in r.ret, r.err)
 # ---- the MicroPython part, run by the PC's Python (round 126: q crit was wrong with many means) ----
 import types
-src = open(REPO + 'programs/StudRange_beta_ver07.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
+src = open(REPO + 'programs/StudRange_beta_ver08.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
 hp = types.ModuleType('hpprime'); hp.eval = lambda s: .6180339887 if s == 'RANDOM' else 0.0; sys.modules['hpprime'] = hp
 class UR(types.ModuleType):
     g = random.Random(0); seeds = []

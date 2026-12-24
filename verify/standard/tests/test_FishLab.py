@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 from math import comb
 from kit_number import *
-L = Lab('programs/FishLab_beta_ver06.txt', 'FISHLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/FishLab_beta_ver07.txt', 'FISHLAB'); D = S; E_ = K(4); DR = {}
 for k in ('fjDraw', 'fjManyDraw', 'fjManyRun', 'fjNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 RUN = []; real = L.p.ns['f_FJCATCH']
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -79,5 +79,5 @@ r = run([D(4)] + W8 + [D(5), E_]); C.ok('Help on Many opens at page 4', not bad(
 r = run([D(5), K(8), K(8), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/6', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1234565'))
 r = run(SET(3, 25, 35, 1) + [D(5), E_]); C.ok('help page 1 gives the nets and the pond that are set', has(r, 'from 100 to 1,000 of them', 'Net 1 catches 25 fish.  Each one gets a tag, and all 25', 'Net 2 catches 35 fish again.'), pg(r, 'help 1/6'))
 r = run([D(5), K(8), K(8), K(8), K(8), K(8), E_]); C.ok('the words of the limits are on the screen', has(r, 'in ponds of up to 500 fish', 'Not validated for research or legal', 'nets of 10 and 10 never give a guess above 120.') and has(run([]), 'not validated for research or legal use'))
-r = run([D(6), P(7)], end=()); C.ok('Quit gives the words of the end', r.ended and r.ret == 'FishLab: 0 ponds; points: you 0, the rule 0; see FL_VALS', r.ret); C.ok('no word "chance" on the screen', not re.search(r'"[^"\n]*\bchances?\b', re.sub(r'(?m)//.*$', '', open(REPO + 'programs/FishLab_beta_ver06.txt', encoding='utf-8').read())))
+r = run([D(6), P(7)], end=()); C.ok('Quit gives the words of the end', r.ended and r.ret == 'FishLab: 0 ponds; points: you 0, the rule 0; see FL_VALS', r.ret); C.ok('no word "chance" on the screen', not re.search(r'"[^"\n]*\bchances?\b', re.sub(r'(?m)//.*$', '', open(REPO + 'programs/FishLab_beta_ver07.txt', encoding='utf-8').read())))
 layout(L); C.end()

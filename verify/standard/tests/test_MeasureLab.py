@@ -1,7 +1,7 @@
 """test_MeasureLab.py -- the four-point standard (verify/standard/README.md) for MeasureLab. References: the middle, the spread and every r worked out again from the points that the program keeps; reliability as a proportion of the variance from the two lists; the rule r = true r x reliability."""
 import statistics as st
 from kit_number import *
-L = Lab('programs/MeasureLab_beta_ver03.txt', 'MEASURELAB'); D = S; E_ = K(4); DR = {}; ORD = []
+L = Lab('programs/MeasureLab_beta_ver04.txt', 'MEASURELAB'); D = S; E_ = K(4); DR = {}; ORD = []
 def tick(k): return lambda f, *a: (DR.__setitem__(k, DR.get(k, 0) + 1), ORD.append((k,) + a), f(*a))[2]
 for k in ('zqDraw', 'zqNoiseDraw', 'zqStart', 'zqBusy', 'zqWelcome'): L.wrap(k, tick(k))
 def run(ev, end=(E_,), **k): DR.clear(); ORD.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -47,7 +47,7 @@ C.ok('at 0.60 the true part of the standard deviation is 0.77, not 0.60', fx(mat
 print('3. The order at the start, the seed, and unusual entries')
 r = run([]); C.ok('the opening page stands before the numbers are made, and a box says so', [o[0] for o in ORD][:3] == ['zqWelcome', 'zqBusy', 'zqStart'], ORD[:4]); r = run([D(2), D(2), D(6)]); C.ok('New on the page of noise shows a box', DR['zqBusy'] == 2, DR)
 SE = lambda v: [D(6), P(3), F(v)]; key = lambda r: (fl(r.G['ZQSX']), fl(r.G['ZQBX']))
-a, b, c = run(SE(5)), run(SE(5), seed=9), run(SE(6)); target('seed 5', a, 15, 5, 'New shots and new people with the seed 5.'); C.ok('the same seed: the same shots and people; seed 6: others', key(a) == key(b) != key(c)); r = run(SE(5) + SE(0)); target('seed 0', r, 15, 5, 'New shots and new people, without a seed.'); C.ok('  seed 0 after a seed: other shots, not those that follow the seed', key(r) != key(a) and key(r) != key(run(SE(5) + SE(5))) and 'RANDSEED(1 + TICKS MOD 1000000)' in open(REPO + 'programs/MeasureLab_beta_ver03.txt', encoding='utf-8').read())
+a, b, c = run(SE(5)), run(SE(5), seed=9), run(SE(6)); target('seed 5', a, 15, 5, 'New shots and new people with the seed 5.'); C.ok('the same seed: the same shots and people; seed 6: others', key(a) == key(b) != key(c)); r = run(SE(5) + SE(0)); target('seed 0', r, 15, 5, 'New shots and new people, without a seed.'); C.ok('  seed 0 after a seed: other shots, not those that follow the seed', key(r) != key(a) and key(r) != key(run(SE(5) + SE(5))) and 'RANDSEED(1 + TICKS MOD 1000000)' in open(REPO + 'programs/MeasureLab_beta_ver04.txt', encoding='utf-8').read())
 for v in (-1, 10000, 2.5, 1e12): r = run(SE(v) + [('form', [None]), CANCEL]); C.ok('the seed typed %s: refused, and the form comes back with it' % v, not bad(r) and len(r.msgs) == 2 and all('whole number from 0 to 9,999' in m for m in r.msgs) and r.G['ZQSEED'] == 0, (bad(r), r.msgs))
 for v in (1, 9999): r = run(SE(v)); C.ok('the seed %d is taken' % v, not bad(r) and not r.msgs and r.G['ZQSEED'] == v)
 r = run([D(6), P(3), ('form', [[1, 2]])]); C.ok('a list is not taken by the number field', not r.err, r.err); r = run([D(6), P(3), CANCEL]); C.ok('Cancel changes nothing', DR['zqStart'] == 1, bad(r))
@@ -59,5 +59,5 @@ C.ok('four help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H]
 for w in ('the proportion of the variance of the measured scores that comes from the true scores', 'standard deviation squared', 'Valid: only on average', "only this program's choice", 'for both measures, the r as measured is 0.36', 'does not test a real measure', 'Not validated for forensic', 'The circles are 1, 2, and 3 rings'): C.ok('help says: ' + w, w in A_)
 C.ok('help no longer calls reliability a proportion of the spread', 'proportion of the spread' not in A_)
 r = run([D(2), D(5), K(7), E_, D(6)]); t = [txt(r, j)[0] for j in pages(r)]; C.ok('Help on the page of noise opens page 3, left goes back to 2', [x.split(':')[0] for x in t if 'help' in x] == ['MeasureLab help 3/4', 'MeasureLab help 2/4'], (bad(r), t)); r = run([D(5), E_]); C.ok('Help on the target opens page 1', any('help 1/4' in txt(r, j)[0] for j in pages(r)), bad(r))
-T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', any(t.startswith('What to do:') for t in T) and 'beta ver03' in T, T)
+T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', 'Can measurements agree closely and still miss the' in T and 'beta ver04' in T, T)
 layout(L); C.end()

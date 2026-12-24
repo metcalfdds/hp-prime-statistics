@@ -1,7 +1,7 @@
 """test_LRLab.py -- the four-point standard (verify/standard/README.md) for LRLab. References: the normal heights and the counts written out, with logarithms and with fractions; the odds after = LR times the odds before; Lucy's printed answers."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/LRLab_beta_ver05.txt', 'LRLAB'); D = S; E_ = K(4); DR = {}; LN10 = math.log(10)
+L = Lab('programs/LRLab_beta_ver06.txt', 'LRLAB'); D = S; E_ = K(4); DR = {}; LN10 = math.log(10)
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -103,5 +103,5 @@ for nm, ev, d, end in (('two curves', [K(33), K(50), TAP(250, 150)], 'lrDrawM', 
 for nm, ev, pg, end in (('two curves', [K(30), P(7)], 1, [E_]), ('counted evidence', EX(2) + [D(3)], 3, [E_]), ('the odds', [D(4), D(3)], 4, [E_, E_])):
     r = run(ev + [K(1)] * (10 - pg), end=end); q = [m[1] for i in pages(r) for t in txt(r, i) for m in [re.match(r'LRLab help (\d)/9', t)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 9' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 10)], (bad(r), q))
 r = run([K(30), P(7), K(1), K(4), TAP(230, 34), F(180), K(30), P(2), TAP(230, 60), F(1, 2), TAP(230, 100), F(1, 7, 1, 1), K(30), P(3), TAP(230, 50), F(2, 3), K(30), P(4), K(1), K(30), P(8)], end=[]); C.ok('Esc leaves the help; taps on the panel open the forms; Quit', not bad(r) and r.ended and st(r)[4:9] == (180, 1, 2, 1, 7) and abs(r.G['LRPO'] - 2 / 3) < 1e-11, (bad(r), st(r)))
-r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'What to do: drag the red line along the two curves and', 'A teaching aid: not validated for forensic use.', 'beta ver05')); C.ok('Home gets the summary', r.ret == 'LRLab: LR = 1.947, weak support for Hp; see LR_VALS', r.ret)
+r = L.run([K(1), E_]); C.ok('the opening page: what to do, the limit, the version', has(r, 'Which account better predicts the observed', 'A teaching aid: not validated for forensic use.', 'beta ver06')); C.ok('Home gets the summary', r.ret == 'LRLab: LR = 1.947, weak support for Hp; see LR_VALS', r.ret)
 layout(L); C.end()

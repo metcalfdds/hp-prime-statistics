@@ -1,7 +1,7 @@
 """test_ResampLab.py -- round 105: ResampLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver07.txt')
+V = old('programs/ResampLab_beta_ver02.txt'); N = new('programs/ResampLab_beta_ver09.txt')
 class S(S):
     "the keys that a long count reads for Esc do not take the events of the session"
     hold = False
@@ -28,7 +28,8 @@ print('2. the margin of a count of 0'); T('no "give or take ... = 0"', 'give or 
 q = lambda p: para(p, 1); s2 = next(s for s in range(1, 60) if ' 0 of 10 ' not in q(info(V, s, 1))); a1, b1 = q(info(V, s2, 1)), q(info(N, s2, 1)); f = lambda t: t[t.index('Random:'):t.index('Exact')]
 T('with a count above 0 the line is the old one', f(a1) == f(b1), f(b1))
 print('3. the last words of the Details page')
-sc_ = lambda p: [[t for t in q if 'Metcalf' not in t] for _, q, _ in p.pages]
+# round 133: the opening page has ChatGPT's first activity where its explanation stood, so it is left out here
+sc_ = lambda p: [[t for t in q if 'Metcalf' not in t] for _, q, _ in p.pages if 'ResampLab: shuffle and resample' not in q]
 def swp(path):
     "every line of the page that rs_Para cannot place, for presets, Ha, statistic, exact or not, and B from 0 to 111,110"
     p = Prog(path); g = p.ns; lost = []; n = 0; p.cur = {}; p.stale = []; full = []

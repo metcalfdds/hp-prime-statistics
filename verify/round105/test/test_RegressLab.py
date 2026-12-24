@@ -1,6 +1,6 @@
 """test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file was beta ver04, and since round 129 it is beta ver05.)"""
 from sess5 import *
-V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver05.txt')
+V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver06.txt')
 class S(S):
     "MOUSE says that the finger is up after a tap; the words put straight on the screen are kept"
     def __init__(s, *a, **k): super().__init__(*a, **k); s.w_ = []; s.up = False
@@ -42,7 +42,8 @@ ev = W + [PLUS] * 4 + [SK(5), SK(5), SK(5), SK(5), X]; o, n = go(V, ev), go(N, e
 # verify/standard/tests/test_RegressLab.py compares those with the right answers
 # and so are the opening page's two lines about the examples and the help, which round 129 (HP's published examples) changed
 NEWW = lambda t: re.match(r'(y|ŷ) -?[\d,.]+$|Each coefficient|Home keeps RG_B|Work with RG_B|equation shows four|Data takes your own lists|and six pages of help|of them from HP', str(t))
-sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if not (i[0] == 'T' and (NEWW(i[1]) or 'R²' in str(i[1]) or 'beta ver' in str(i[1])))] for s in p.scr]
+# round 133: the opening page has ChatGPT's first activity where its explanation stood, so that page is left out
+sc = lambda p: [[i[:-1] if i[0] == 'T' else i for i in s if not (i[0] == 'T' and (NEWW(i[1]) or 'R²' in str(i[1]) or 'beta ver' in str(i[1])))] for s in p.scr if not any(i[0] == 'T' and i[1] == 'Any key or tap to begin' for i in s)]
 T('every picture is the old one', sc(o) == sc(n))
 bad = []
 for sd in range(1, 9):

@@ -8,7 +8,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 
 ## What this is
 
-**64 teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the touch screen: drag a bound on a distribution curve and the shading follows, pour balls through a Galton board with a finger, rotate a 3-D normal surface, slide a cut-off along an ROC curve. They go with the four-volume book *Statisticles*:
+**65 teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the touch screen: drag a bound on a distribution curve and the shading follows, pour balls through a Galton board with a finger, rotate a 3-D normal surface, slide a cut-off along an ROC curve. They go with the four-volume book *Statisticles*:
 
 | Volume | Topic |
 |---|---|
@@ -29,8 +29,8 @@ This repository is for **instructors, programmers and the very curious**. It hol
 
 | Folder | What is in it |
 |---|---|
-| [programs/](programs/) | The 64 programs, as plain text (PPL source) |
-| [starter-pack/](starter-pack/) | All 64 as ready-to-run calculator files, in one zip |
+| [programs/](programs/) | The 65 programs, as plain text (PPL source) |
+| [starter-pack/](starter-pack/) | All 65 as ready-to-run calculator files, in one zip |
 | [prime-loader/](prime-loader/) | The HP Prime Loader web page and how it is built |
 | [data-loader/](data-loader/) | The Data Loader: a spreadsheet into a calculator data file |
 | [docs/](docs/) | User's guides, the book's notes, and how the Prime really behaves |
@@ -53,7 +53,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [verify/](verify/) | Testing records, round by round, with the checked files |
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
-| [candidates/](candidates/) | Where a new program waits before it joins the 64 (now PhotoGramLab, for Volume III) |
+| [candidates/](candidates/) | Where a new program waits before it joins the 65 (none waits now) |
 | [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v1.py` |
 
 ## Credits and thanks

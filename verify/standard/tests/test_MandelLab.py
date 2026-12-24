@@ -2,7 +2,7 @@
 import types
 import numpy as np
 from kit_number import *
-FILE = REPO + 'extras/showcase/MandelLab_beta_ver02.txt'; SRC = open(FILE, encoding='utf-8').read(); L = Lab(FILE, 'MANDELLAB'); D = S; E_ = K(4); G = lambda: L.p.G
+FILE = REPO + 'extras/showcase/MandelLab_beta_ver03.txt'; SRC = open(FILE, encoding='utf-8').read(); L = Lab(FILE, 'MANDELLAB'); D = S; E_ = K(4); G = lambda: L.p.G
 START = 'Black points never run away.  Tap a place to look closer.'
 def steps(cx, cy, w, it):
     x = cx + (np.arange(320) - 159.5) * (w / 320); y = cy - (np.arange(192) - 95.5) * (w / 320); c = x[None, :] + 1j * y[:, None]; z = np.zeros_like(c); n = np.full(c.shape, it); live = np.ones(c.shape, bool)
@@ -119,5 +119,5 @@ for ev, p in (([], 1), ([K(8)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens 
 r = run([D(5), K(8), K(8), K(8), K(7), K(7), K(7), K(7), E_]); C.ok('right goes on, left goes back, and stays on page 1', not bad(r) and re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343211'), re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))))
 r = run([D(6), P(1), P(6)]); v = r.G['MB_VALS']; C.ok('MB_VALS: middle, width, steps, engine, ms', near(v[:4], PL[5]) and v[4] == 1 and v[5] >= 1500, v); C.ok('the words of the end', r.ret == 'MandelLab: magnified 192 times, 256 steps; see MB_VALS', r.ret)
 r = run([D(6), P(5)], end=()); C.ok('Quit in the menu', not bad(r) and r.ended)
-r = run([]); C.ok('the opening page says what to do', 'to do: tap the picture' in ' '.join(txt(r, 0)) and 'beta ver02' in txt(r, 0))
+r = run([]); C.ok('the opening page says what to do', 'Tap a spot near the edge of the colored picture.' in ' '.join(txt(r, 0)) and 'beta ver03' in txt(r, 0))
 layout(L); C.end()

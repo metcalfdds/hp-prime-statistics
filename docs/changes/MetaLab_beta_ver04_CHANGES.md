@@ -1,0 +1,18 @@
+# MetaLab_beta_ver04: changes (23 December 2026)
+
+Round 133: the first screen and Help in ChatGPT's words. Everything in the note of beta ver03 still holds, except where a line here says otherwise. `python3 verify/round133/build.py MetaLab` builds this version from beta ver03.
+
+## What changed
+
+The opening page now gives a first activity where its explanation stood; Help opens with a new page that says how to read the result. The wording is ChatGPT's (verify/round133/wording.json). The lines on how to get about, the notices, the limits, the credits and every Help page that was there are kept, and no calculation was changed.
+
+The first activity: "How much does one study affect a combined result? Tap a study in the forest plot and use Drop. Compare the combined result before and after leaving it out."
+
+The new first page of Help: "Each study contributes an estimated effect and an interval. The combined estimate gives more weight to more precise results under the chosen model. A large change after dropping one study shows that the summary depends heavily on it."
+
+## Checks
+
+- `verify/standard/tests/test_FirstRun.py`: 10 checks of this program, 0 failed. It runs the program with the new pages on.
+- `verify/standard/tests/test_MetaLab.py`: 282 checks, 0 failed.
+- `verify/standard/tests/test_AllPrograms.py`: used at random with the new pages on; no stop, no form line past an edge, no two texts on each other.
+- `verify/round133/calculator_check.md` says what was seen on the Virtual Calculator. Not tried on a G1 or a G2.

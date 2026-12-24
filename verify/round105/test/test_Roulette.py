@@ -2,7 +2,7 @@
 from kit_games import *
 import kit_games, random
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('rwManyRun',), **k)
-NEW = ROOT + 'extras/games/Roulette_beta_ver03.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
+NEW = ROOT + 'extras/games/Roulette_beta_ver04.txt'; OLD = old('extras/games/Roulette_beta_ver01.txt')
 def ahead(cover, n):
     w = 36 / cover; p = cover / 37; return sum(math.exp(math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * math.log(p) + (n - k) * math.log1p(-p)) for k in range(n + 1) if w * k > n)
 A = {(c, n): ahead(c, n) for c in (1, 18) for n in (10, 100, 1000, 10000)}

@@ -2,7 +2,7 @@
 
 *HP Prime statistics: a one-page guide for first-time visitors. Version 2, 27 October 2026. Prepared for HHC 2026: welcome!*
 
-This repository holds **64 teaching programs** for the HP Prime, written in PPL with MicroPython where it helps. It also holds **a set of notes on how the Prime actually behaves**, found by testing and not by reading the manual. The programs were written for university statistics and forensic science courses. The notes are useful to anyone who writes PPL.
+This repository holds **65 teaching programs** for the HP Prime, written in PPL with MicroPython where it helps. It also holds **a set of notes on how the Prime actually behaves**, found by testing and not by reading the manual. The programs were written for university statistics and forensic science courses. The notes are useful to anyone who writes PPL.
 
 Everything here is free for educational and personal use ([LICENSE](LICENSE.txt)).
 
@@ -20,7 +20,7 @@ The notes are written so they can also be given to an AI coding assistant as bac
 
 ## If you have a calculator: try these first
 
-No calculator? The [starter pack](starter-pack/README.md) puts all 64 on HP's free Virtual Calculator for Windows in one copy, with no Connectivity Kit. Your own data goes in through the [Data Loader](data-loader/README.md) page and DataLoad, not by typing. Neither shortcut is in HP's manuals: [docs/two-shortcuts.md](docs/two-shortcuts.md) says how they work and who found them. Newest: the [Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/) page ([how it works](prime-loader/README.md)) puts one chapter's programs on the Virtual Calculator: one click in Edge or Chrome, a few in Firefox, and nothing to check afterwards.
+No calculator? The [starter pack](starter-pack/README.md) puts all 65 on HP's free Virtual Calculator for Windows in one copy, with no Connectivity Kit. Your own data goes in through the [Data Loader](data-loader/README.md) page and DataLoad, not by typing. Neither shortcut is in HP's manuals: [docs/two-shortcuts.md](docs/two-shortcuts.md) says how they work and who found them. Newest: the [Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/) page ([how it works](prime-loader/README.md)) puts one chapter's programs on the Virtual Calculator: one click in Edge or Chrome, a few in Firefox, and nothing to check afterwards.
 
 Install by pasting the `.txt` file into a new program in the HP Connectivity Kit ([full steps](README.md#three-ways-to-put-a-program-on-a-calculator)). Do not rename a `.txt` to `.hpprgm`. Each of these shows off the touch screen:
 
@@ -55,7 +55,7 @@ The full list of programs, with what each one does, is in the [program index](pr
 - **Run a checklist on real hardware.** Pick any program, follow its checklist in `docs/changes/`, and report what you see. A G1 result is especially welcome.
 - **Run the diagnostics on your own calculator.** `GfxProbe` and `CASProbe` (in [diagnostics/](diagnostics/)) test features the manuals describe but that have not been confirmed here. Each writes its results to a variable you can send back.
 - **Correct the notes.** If a finding in the Lessons Learned is wrong on your firmware, or you know something it does not, that is the most valuable report of all.
-- **Build on the code.** [templates/TouchKit_template_v3.txt](templates/TouchKit_template_v3.txt) is a starting point for a new touch program, and [tools/](tools/) has the checks every program here passes, in plain Python 3.
+- **Build on the code.** [templates/TouchKit_template_v4.txt](templates/TouchKit_template_v4.txt) is a starting point for a new touch program, and [tools/](tools/) has the checks every program here passes, in plain Python 3.
 
 Reports and corrections are welcome through [GitHub issues](https://github.com/metcalfdds/hp-prime-statistics/issues). Where a claim here is unverified, it says so.
 

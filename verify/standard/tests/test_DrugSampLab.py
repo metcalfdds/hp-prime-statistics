@@ -1,7 +1,7 @@
 """test_DrugSampLab.py -- the four-point standard (verify/standard/README.md) for DrugSampLab.  Reference: exact counting with whole numbers for the hypergeometric and binomial sums, the beta-binomial from log-gammas, and t quantiles from Simpson's rule, all written here."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/DrugSampLab_beta_ver04.txt', 'DRUGSAMPLAB', quiet=('sz_EscHit',)); SK = S; DR = {}; rng = random.Random(7)
+L = Lab('programs/DrugSampLab_beta_ver05.txt', 'DRUGSAMPLAB', quiet=('sz_EscHit',)); SK = S; DR = {}; rng = random.Random(7)
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -134,8 +134,8 @@ r = run([P(3), K(2), K(2), K(2), K(12), K(8), K(7), SK(1), SK(2), SK(3), SK(4), 
 r = run([P(2), K(45)] + [K(12)] * 4 + [K(7), K(4)] + setup(20, .95, .9, 20) + [P(2), K(7), K(7), K(7), SK(5), K(4)]); C.ok('least n when none exists: said', not bad(r) and 'No n works' in str(r.msgs), (bad(r), r.msgs))
 for w, ev, n in (('hypergeometric', [P(2), K(30), P(4)], 1), ('binomial menu', [P(3), K(30), P(4)], 4), ('binomial key', [P(3), SK(5)], 4), ('Bayesian', [P(4), K(30), P(3)], 3), ('OC', [P(5), K(30), P(4)], 5), ('weight menu', [P(6), P(3), K(30), P(5)], 7), ('weight key', [P(6), P(3), SK(5)], 7), ('tables menu', [P(7), K(30), P(3)], 4), ('tables key', [P(7), SK(5)], 4)):
     r = run(ev + [K(4), K(4)]); C.ok('Help from the %s opens help page %d, and Esc comes back' % (w, n), not bad(r) and has(r, 'Help %d of 10' % n), bad(r))
-r = run([P(9)] + [K(1)] * 10); C.ok('help: ten pages with the words, the limits, the sources and the version', not bad(r) and has(r, 'Help 10 of 10', 'OC = operating characteristic', 'SE: standard error', 'the European network', 'N 1 to 10,000, c 0.5 to 0.9999', 'DrugSampLab beta ver04', 'Named for the methods, but not read'), bad(r))
-T = ' '.join(txt(r, 0)); C.ok('the opening page says what the picture shows and what to do first', all(w in T for w in ('test 23, picked at random (red)', 'First: Set up (your N)', 'Not validated', 'beta ver04')), T)
+r = run([P(9)] + [K(1)] * 10); C.ok('help: ten pages with the words, the limits, the sources and the version', not bad(r) and has(r, 'Help 10 of 10', 'OC = operating characteristic', 'SE: standard error', 'the European network', 'N 1 to 10,000, c 0.5 to 0.9999', 'DrugSampLab beta ver05', 'Named for the methods, but not read'), bad(r))
+T = ' '.join(txt(r, 0)); C.ok('the opening page says what the picture shows and what to do first', all(w in T for w in ('test 23, picked at random (red)', 'Start with the total number of items and the target fraction.', 'Not validated', 'beta ver05')), T)
 C.ok('Home gets the summary', r.ret == 'DrugSampLab: N = 100, p₀ = 0.90, c = 0.95: test 23 (all positive; Bayes 22)', r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

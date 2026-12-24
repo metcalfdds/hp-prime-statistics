@@ -3,7 +3,7 @@ from kit_games import *
 from collections import Counter
 import kit_games
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('dzManyRun',), **k)
-NEW = ROOT + 'programs/DiceLab_beta_ver07.txt'; OLD = old('programs/DiceLab_beta_ver03.txt')
+NEW = ROOT + 'programs/DiceLab_beta_ver09.txt'; OLD = old('programs/DiceLab_beta_ver03.txt')
 def parts(n, k, mx):
     if k == 0:
         if n == 0: yield ()

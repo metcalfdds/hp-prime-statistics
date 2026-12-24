@@ -1,5 +1,11 @@
 #pragma mode( separator(.,;) integer(h32) )
 // Revision 2 for review. Select CollatzLab_ChatGPT in the Program Catalog and press Run.
+// Round 133 (23 Dec 2026): a page at the start gives a first activity, and a page after the first result says how to
+//   read it; the wording of both is ChatGPT's (verify/round133/wording.json). No calculation was changed.
+// Round 138 (23 Dec 2026): code mended, and no calculation changed: 999,995,001 was written as "10.000E8": a number
+//   is now rounded first and its power of ten chosen after, so it reads "1.000E9". The two shapes and the scale of
+//   the Burr XII fit are shown to three significant figures (they were shown to four decimals): the search ends
+//   with steps of 0.1%, so further figures are not settled. CL2Fit keeps every figure.
 // CollatzLab 2.1 - Single trajectories, batch exploration,
 // and exploratory Burr XII maximum-likelihood fitting.
 // HP Prime PPL source. Install as program CollatzLab_ChatGPT.
@@ -20,6 +26,9 @@ EXPORT CL2Rows:=0;
 
 // ---------- Display and validation helpers ----------
 
+// ntclFrAsk: 1 from the start of a session until the page on reading the first result was shown (round 133)
+LOCAL ntclFrAsk;
+
 ntclCL2Head(ntclv1hdr)
 BEGIN
   DIMGROB_P(G1,320,240,RGB(255,255,255));
@@ -39,13 +48,32 @@ END;
 
 ntclCL2Fmt(ntclv3v)
 BEGIN
-  LOCAL ntclv3ex;
+  LOCAL ntclv3ex,ntclv3man;
   IF ntclv3v==0 THEN RETURN "0"; END;
   IF (ABS(ntclv3v)>=10000000) OR (ABS(ntclv3v)<0.001) THEN
     ntclv3ex:=FLOOR(LOG(ABS(ntclv3v)));
-    RETURN STRING(ROUND(ntclv3v/10^ntclv3ex,3),2,3)+"E"+STRING(ntclv3ex,2,0);
+    ntclv3man:=ROUND(ntclv3v/10^ntclv3ex,3);
+    // round 138: 999,995,001 rounds to 10.000 here, which is 1.000 with the next power of ten
+    IF ABS(ntclv3man)>=10 THEN ntclv3man:=ntclv3man/10; ntclv3ex:=ntclv3ex+1; END;
+    RETURN STRING(ntclv3man,2,3)+"E"+STRING(ntclv3ex,2,0);
   END;
   RETURN STRING(ROUND(ntclv3v,4),2,4);
+END;
+
+// round 138: three significant figures, for the shapes and the scale of the Burr XII fit. The pattern
+// search of ntclCL2Estimate ends with steps of 0.1%, so further figures are not settled.
+ntclCL2Sig(ntclv26v)
+BEGIN
+  LOCAL ntclv26ex,ntclv26man,ntclv26dec;
+  IF ntclv26v==0 THEN RETURN "0"; END;
+  ntclv26ex:=FLOOR(LOG(ABS(ntclv26v)));
+  ntclv26man:=ROUND(ntclv26v/10^ntclv26ex,2);
+  IF ABS(ntclv26man)>=10 THEN ntclv26man:=ntclv26man/10; ntclv26ex:=ntclv26ex+1; END;
+  IF (ntclv26ex>=7) OR (ntclv26ex<-3) THEN
+    RETURN STRING(ntclv26man,2,2)+"E"+STRING(ntclv26ex,2,0);
+  END;
+  ntclv26dec:=MAX(0,2-ntclv26ex);
+  RETURN STRING(ROUND(ntclv26man*10^ntclv26ex,ntclv26dec),2,ntclv26dec);
 END;
 
 ntclCL2Valid(ntclv4v)
@@ -105,6 +133,40 @@ BEGIN
   IF ntclv5keeptrace==1 THEN CL2Trace:=ntclv5seq; END;
   RETURN {ntclv5steps,ntclv5peak,ntclv5pkstep,ntclv5v,ntclv5code};
 END;
+
+// --- first-run pages: begin (round 133) ---
+// ntclFrNote: a page of plain sentences under the title band; it waits for a key (round 133).
+ntclFrNote(ntclv90ttl,ntclv90rows,ntclv90foot)
+BEGIN
+  LOCAL ntclv90i,ntclv90key;
+  ntclCL2Head(ntclv90ttl);
+  FOR ntclv90i FROM 1 TO SIZE(ntclv90rows) DO
+    TEXTOUT_P(ntclv90rows(ntclv90i),G1,7,18+18*ntclv90i,2,RGB(0,0,0));
+  END;
+  TEXTOUT_P(ntclv90foot,G1,7,222,1,RGB(23,59,85));
+  BLIT_P(G0,0,0,G1);
+  REPEAT ntclv90key:=GETKEY; UNTIL ntclv90key==-1;
+  ntclv90key:=WAIT(-1);
+  REPEAT ntclv90key:=GETKEY; UNTIL ntclv90key==-1;
+END;
+
+// ntclFrOpen: the page at the start: a first activity (the wording is ChatGPT's).
+ntclFrOpen()
+BEGIN
+  ntclFrNote("CollatzLab: try this first",{"Choose Single trajectory. Try one positive whole number.",
+    "Compare the number of steps with the highest value",
+    "reached."},"Press a key to start");
+END;
+
+// ntclFrRead: the page after the first result: how to read it (the wording is ChatGPT's).
+ntclFrRead()
+BEGIN
+  ntclFrNote("Reading the result",{"The starting number, number of steps, and highest value",
+    "are three different quantities. Reaching 1 for a particular",
+    "starting number verifies that example; it does not settle",
+    "the conjecture for all positive integers."},"Press a key to go on");
+END;
+// --- first-run pages: end ---
 
 ntclCL2Single()
 BEGIN
@@ -172,6 +234,7 @@ BEGIN
   TEXTOUT_P("Iteration",G1,133,192,1,RGB(23,59,85));
   TEXTOUT_P(STRING(ntclv6res(1),2,0),G1,272,192,1,RGB(23,59,85));
   ntclCL2Hold();
+  IF ntclFrAsk==1 THEN ntclFrAsk:=0; ntclFrRead(); END;   // first-run page (round 133)
   RETURN 1;
 END;
 
@@ -695,9 +758,9 @@ BEGIN
   TEXTOUT_P(ntclCL2Name(ntclv23kind),G1,7,31,1,RGB(23,59,85));
   TEXTOUT_P("Eligible n: "+STRING(ntclv23nn,2,0),G1,7,48,1,RGB(23,59,85));
   TEXTOUT_P("Not fitted: "+STRING(CL2Rows-ntclv23nn,2,0),G1,173,48,1,RGB(23,59,85));
-  TEXTOUT_P("Shape c = "+ntclCL2Fmt(ntclv23fit(1)),G1,7,69,1,RGB(23,59,85));
-  TEXTOUT_P("Shape k = "+ntclCL2Fmt(ntclv23fit(2)),G1,7,88,1,RGB(23,59,85));
-  TEXTOUT_P("Scale = "+ntclCL2Fmt(ntclv23fit(3)),G1,7,107,1,RGB(23,59,85));
+  TEXTOUT_P("Shape c = "+ntclCL2Sig(ntclv23fit(1)),G1,7,69,1,RGB(23,59,85));
+  TEXTOUT_P("Shape k = "+ntclCL2Sig(ntclv23fit(2)),G1,7,88,1,RGB(23,59,85));
+  TEXTOUT_P("Scale = "+ntclCL2Sig(ntclv23fit(3)),G1,7,107,1,RGB(23,59,85));
   TEXTOUT_P("Log likelihood = "+ntclCL2Fmt(ntclv23fit(4)),G1,7,126,1,RGB(23,59,85));
   IF ntclv23fit(5)==1 THEN
     TEXTOUT_P("Warning: search or boundary limit.",G1,7,148,1,RGB(181,77,36));
@@ -739,6 +802,7 @@ END;
 ntclSession()
 BEGIN
   LOCAL ntclv25menu;
+  ntclFrAsk:=1; ntclFrOpen();   // first-run page (round 133)
   ntclv25menu:=1;
   REPEAT
     ntclv25menu:=0;
