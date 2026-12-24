@@ -10,7 +10,7 @@ What the program does, its sources and what has not been run: [the change note](
 | `check.R`, `check_R_output.txt`, `ref_BloodLab.csv` | the math in R: 416 marks, and simulations of the margin |
 | `gate_output.txt` | the gate and the name checks |
 | `screens_simulation.png` | nine pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | the steps for the Virtual Calculator, not done yet |
+| `calculator_check.md` | the 16 steps on the Virtual Calculator, and what each one showed (24 December 2026) |
 
 Run the checks again:
 
