@@ -1,0 +1,668 @@
+%%HP: T(3)A(R)F(.);
+@ PCTILE  beta 1 (24 December 2026)
+@ Percentiles by nine definitions, for the HP 49g+, 50g and 48gII.
+@ It is written to run on the HP 48G, 48GX and 48G+ as well, but
+@ beta 1 has been run only on the HP 50g emulator.
+@
+@ A percentile is the value below which a given percent of the data
+@ falls: percentile 75 is the value with about 75 percent of the data
+@ below it. "About" is the problem. When the percent wanted falls
+@ between two of the sorted values, there is more than one sensible
+@ way to pick the answer, and statistics programs do not all pick the
+@ same way. Hyndman and Fan (1996) listed the nine definitions that
+@ statistics programs use. This program works out all nine for your
+@ data, so you can see how far apart they are and which one matches
+@ the software you use. It shows:
+@   1. a table of the nine answers for the percentile you asked for;
+@   2. a picture of where the nine answers fall between the two data
+@      values on either side of them;
+@   3. the first quartile (percentile 25), the median (percentile
+@      50) and the third quartile (percentile 75) by all nine;
+@   4. what it means, in plain words.
+@
+@ THE NINE DEFINITIONS (n = how many values, p = percent / 100,
+@ x(1) to x(n) = the values sorted from smallest to largest)
+@ 1 Inverse CDF: the value at position n p, rounded up to a whole
+@   position. (CDF = cumulative distribution function, the share of
+@   the data at or below a value.)
+@ 2 Averaged steps: as 1, but when n p is a whole number, the average
+@   of that value and the next one.
+@ 3 Nearest even: the value at the whole position nearest to n p;
+@   a tie goes to the even position.
+@ 4 to 9 draw a straight line between two neighbouring values. They
+@   differ in the position h they aim at:
+@   4 Linear, n p:      h = n p
+@   5 Hazen:            h = n p + 1/2
+@   6 Weibull:          h = (n + 1) p
+@   7 R default:        h = (n - 1) p + 1
+@   8 Median-unbiased:  h = (n + 1/3) p + 1/3
+@   9 Normal-unbiased:  h = (n + 1/4) p + 3/8
+@ The statistics language R and Excel's PERCENTILE.INC use 7.
+@ Excel's PERCENTILE.EXC and Minitab use 6. Hyndman and Fan
+@ recommend 8.
+@ Source: R. J. Hyndman and Y. Fan, "Sample Quantiles in Statistical
+@ Packages", The American Statistician 50 (4), 1996, pages 361-365.
+@
+@ HP'S EXAMPLE. The list offered as "HP's example" is Hewlett-
+@ Packard's own: HP 50g graphing calculator user's guide, Edition 1,
+@ April 2006, HP part number F2229AA-90006, pages 18-14 and 18-15.
+@ HP asks for percentile 27 of { 2 1 0 1 3 5 1 2 3 6 7 9 } and prints
+@ the answer 1. All nine definitions give 1 there. The program starts
+@ at percentile 75 of the same list, where the nine answers run from
+@ 5 to 5.75.
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ source-checking were done with Claude Fable 5.2 (Anthropic),
+@ December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for PCTILE, or type PCTILE
+@ and press ENTER. If a list of numbers is on level 1 of the stack
+@ when you start, the program offers it as the data and leaves it
+@ where it is. To finish, press EXIT (the F6 key) on any picture or
+@ page, or choose Exit from the menu. Either way the program then
+@ puts every setting it changed back the way it found it, and leaves
+@ the nine answers on the stack as a list with a label, such as
+@ P75: { 5. 5.5 5. 5. 5.5 5.75 5.25 5.58333333333 5.5625 }.
+@
+@ LIMITS: 2 to 500 numbers, each from -999,999 to 999,999, and a
+@ percentile from 0 to 100. Sorting the numbers is the slow step: on
+@ the 50g emulator set to the real calculator's speed, the first page
+@ came after about 2 seconds for 12 numbers, 4 seconds for 100 and 17
+@ seconds for 500. The program shows "Working..." while it works.
+@
+@ Every number below is written with a decimal point ("2." not "2"),
+@ so that a 49g+ or 50g in exact mode still treats it as an ordinary
+@ decimal number.
+
+\<<
+  { }                          @ a list left on level 1 of the stack, if any
+  IF DEPTH 1. > THEN
+    IF OVER TYPE 5. == THEN DROP DUP END
+  END
+  RCLF                         @ remember all the calculator's settings (flags)
+  { } 75. .75 { } 0. { } 0. 0. { } { }
+  64. 7. 32. 1875746.
+  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+  1.
+  \-> stk oldf dat pk p xs n q lo hi qq pend H lh w cap
+     fmt trim fit pad wrap keys busy show chk xv q9 nm st
+  @ stk = the list found on the stack ({ } if none)
+  @ oldf = saved settings   dat = the data as given
+  @ pk = the percentile, 0 to 100   p = pk / 100
+  @ xs = the data sorted   n = how many values
+  @ q = the nine answers   lo hi = the smallest and largest of them
+  @ qq = the nine answers for percentiles 25, 50 and 75
+  @ pend = what was typed into the form, kept while the form has
+  @        refused it, so that it does not have to be typed again
+  @ H = screen height in dots   lh = height of a line of small text
+  @ w = how many small characters fit across the screen
+  @ fmt trim fit pad wrap keys busy show chk xv q9 = helpers
+  @ nm = the names of the nine definitions
+  @ st = what to do next (1 where the data is, 2 the form, 3 table,
+  @      4 picture, 5 quartiles, 6 words and menu, 0 stop)
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      DEPTH \-> dp
+      \<< IFERR -105. SF THEN DEPTH dp - DROPN END \>>
+      -3. SF                   @ always give numbers, not formulas
+      -51. CF                  @ use a period as the decimal point
+      -40. CF                  @ hide the clock while the program runs: a
+                               @ ticking clock draws over the pictures.
+                               @ STOF at the end puts it back if it was on.
+      LCD\-> SIZE SWAP DROP B\->R 'H' STO
+                               @ screen height: 64 on a 48, 80 on a 50g
+      IF H 80. \>= THEN 8. 'lh' STO END
+                               @ a line of small text is 8 dots high on a
+                               @ 50g and 7 on a 48; 32 characters fit across
+
+      { "1 Inverse CDF    " "2 Averaged steps " "3 Nearest even   "
+        "4 Linear, n p    " "5 Hazen          " "6 Weibull        "
+        "7 R default      " "8 Median-unbiased" "9 Normal-unbiased" }
+      'nm' STO
+
+      @ ---- helper fmt:  ( x d -> "text" ) ---------------------------
+      @ x with exactly d decimals, a leading 0, and commas in big numbers
+      \<< \-> x d
+        \<< d FIX x d RND \->STR
+          DUP "." POS \-> s q
+          \<< IF q 0. == THEN s SIZE 1. + 'q' STO END
+            s 1. q 1. - SUB          @ the whole-number part
+            s q s SIZE SUB           @ the decimal point and decimals
+            ""                        @ the minus sign, if any
+            \-> w f neg
+            \<< IF d 0. == THEN "" 'f' STO END   @ no lone "." at the end
+                IF w SIZE 0. > THEN
+                  IF w 1. 1. SUB "-" == THEN
+                    "-" 'neg' STO w 2. w SIZE SUB 'w' STO
+                  END
+                END
+                IF w SIZE 0. == THEN "0" 'w' STO END
+                ""                    @ commas are added from the right
+                WHILE w SIZE 3. > REPEAT
+                  "," w w SIZE 2. - w SIZE SUB + SWAP +
+                  w 1. w SIZE 3. - SUB 'w' STO
+                END
+                w SWAP + neg SWAP + f +
+            \>>
+          \>>
+        \>>
+      \>> 'fmt' STO
+
+      @ ---- helper trim:  ( x -> "text" ) ----------------------------
+      @ x with up to 4 decimals and no zeros left over at the end.
+      @ A very large or very small number is shown with a power of ten
+      @ instead, such as 1.235E-4 for 0.0001235.
+      \<< \-> x
+        \<< CASE
+            x ABS 10000000. \>= x 0. \=/ x ABS .001 < AND OR THEN
+              3. SCI x \->STR END
+            x 4. RND ABS 1000. < THEN
+              @ below 1,000 no commas are needed, so the calculator's
+              @ own plain format does the work (about 3 times as fast):
+              @ then no "." at the end, and 0.5 and -0.5, not .5 and -.5
+              STD x 4. RND \->STR
+              IF DUP DUP SIZE DUP SUB "." == THEN 1. OVER SIZE 1. - SUB END
+              IF DUP 1. 1. SUB "." == THEN "0" SWAP + END
+              IF DUP 1. 2. SUB "-." == THEN 3. OVER SIZE SUB "-0." SWAP + END
+            END
+            x 4. fmt EVAL
+            IF DUP "." POS 0. > THEN
+              WHILE DUP DUP SIZE DUP SUB "0" == REPEAT
+                1. OVER SIZE 1. - SUB
+              END
+              IF DUP DUP SIZE DUP SUB "." == THEN
+                1. OVER SIZE 1. - SUB
+              END
+            END
+          END
+        \>>
+      \>> 'trim' STO
+
+      @ ---- helper fit:  ( x k -> "text" ) ---------------------------
+      @ x as trim writes it, if that is at most k characters long;
+      @ if not, x with fewer decimals, until it is short enough
+      \<< \-> x k
+        \<< x trim EVAL
+          IF DUP SIZE k > THEN
+            DROP
+            IF x ABS 10000000. \>= x 0. \=/ x ABS .001 < AND OR THEN
+              2. SCI x \->STR
+            ELSE
+              3. \-> d
+              \<< WHILE x d fmt EVAL DUP SIZE k > d 0. > AND REPEAT
+                  DROP d 1. - 'd' STO
+                END
+              \>>
+            END
+          END
+        \>>
+      \>> 'fit' STO
+
+      @ ---- helper pad:  ( "text" k -> "text" ) ----------------------
+      @ makes the text exactly k characters long (k up to 10): spaces
+      @ are added at the end, and a longer text is cut
+      \<< \-> k
+        \<< "          " + 1. k SUB \>>
+      \>> 'pad' STO
+
+      @ ---- helper wrap:  ( "text" w -> { lines } ) -------------------
+      @ Breaks a long text into lines of at most w characters, at the
+      @ spaces between words. The word "~" starts a new line.
+      \<< \-> s w
+        \<< s " " + "" 0. \-> r cur n
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> q
+              \<< r 1. q 1. - SUB
+                r q 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    wd "~" == THEN cur n 1. + 'n' STO "" 'cur' STO END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    @ the word does not fit: the line is finished
+                    cur n 1. + 'n' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            @ the last line, unless it is empty
+            IF cur SIZE 0. > THEN cur n 1. + ELSE n END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+      @ ---- helper keys:  ( "label" "note" -> e ) -----------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ given label over the F1 key (none if the label is "") and EXIT
+      @ over the F6 key, with the note as plain text between them.
+      @ Then shows the picture and waits for a key.
+      @ Returns 1 when F6 (EXIT) was pressed, and 0 for any other key.
+      @ (WAIT gives a key's row and column: F6 is row 1, column 6, 16.1.)
+      \<< \-> s nt
+        \<<
+          @ lab: ( "text" k -> ) draws one label in slot k (1 to 6):
+          @ a box 21 dots wide, with the text turned white on black
+          \<< \-> t k
+            \<< t 1. \->GROB \-> g
+              \<< # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG
+                PICT SWAP k 1. - 22. * R\->B H lh - R\->B 2. \->LIST SWAP REPL
+              \>>
+            \>>
+          \>>
+          \-> lab
+          \<< IF nt SIZE 0. > THEN
+              PICT # 24d H lh - 1. + R\->B 2. \->LIST nt 1. \->GROB REPL
+            END
+            IF s SIZE 0. > THEN s 1. lab EVAL END
+            "EXIT" 6. lab EVAL
+            # 0d # 0d 2. \->LIST PVIEW
+            IF 0. WAIT IP 16. == THEN 1. ELSE 0. END
+          \>>
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper busy:  ( -> ) -------------------------------------
+      @ Writes "Working..." in the bottom row of the picture that is
+      @ on the screen, between the soft keys, while the next page is
+      @ worked out.
+      \<< PICT # 24d H lh - 1. + R\->B 2. \->LIST
+        "Working...           " 1. \->GROB REPL
+      \>> 'busy' STO
+
+      @ ---- helper show:  ( { lines } "label" "note" -> e ) --------------
+      @ Shows lines of text a screen at a time, with the soft keys on
+      @ the bottom row (see keys). When the lines do not all fit, each
+      @ screen but the last has MORE over F1; the last screen has the
+      @ given label. Returns 1 if EXIT was pressed.
+      \<< \-> L fl nt
+        \<< H lh / IP 1. - 1. 0.
+          \-> m i e
+          \<< WHILE i L SIZE \<= e NOT AND REPEAT
+              # 131d H R\->B BLANK PICT STO
+              IF L SIZE i - 1. + m \<= THEN
+                L i L SIZE SUB  L SIZE 1. + 'i' STO  fl
+              ELSE
+                L i i m + 1. - SUB  i m + 'i' STO  "MORE"
+              END
+              \-> pg lb
+              \<< 1. pg SIZE FOR j
+                  PICT # 0d j 1. - lh * R\->B 2. \->LIST
+                  pg j GET 1. \->GROB REPL
+                NEXT
+                lb nt keys EVAL 'e' STO
+              \>>
+            END
+            e
+          \>>
+        \>>
+      \>> 'show' STO
+
+      @ ---- helper chk:  ( list -> list ok ) -------------------------
+      @ Turns every whole number in the list into an ordinary decimal
+      @ number (times 1. does that), and gives ok = 1 when every item
+      @ is then an ordinary number, 0 if not. The test is on the sum
+      @ of the list: the sum is an ordinary number only when every
+      @ item is. That is much faster than looking at 500 items in turn.
+      \<< DEPTH 1. - 1. 1875746. \-> L dp ok nmx
+        \<< IFERR
+            L 1. * 'L' STO
+            IF L SIZE 1. > THEN
+              IF L \GSLIST TYPE 0. \=/ THEN 0. 'ok' STO END
+            ELSE
+              IF L SIZE 1. == THEN
+                IF L 1. GET TYPE 0. \=/ THEN 0. 'ok' STO END
+              END
+            END
+          THEN
+            DEPTH dp - DROPN 0. 'ok' STO
+          END
+          L ok
+        \>>
+      \>> 'chk' STO
+
+      @ ---- helper xv:  ( i -> x ) -----------------------------------
+      @ the i-th sorted value; a position below 1 gives the first
+      @ value and a position above n gives the last value
+      \<< 1. MAX n MIN xs SWAP GET \>> 'xv' STO
+
+      @ ---- helper q9:  ( p -> { nine answers } ) --------------------
+      @ The nine definitions of Hyndman and Fan (1996) for the share p
+      @ (0 to 1). Each one aims at a position in the sorted data.
+      @ a = n p.  h = a rounded to 11 digits, so that a position such
+      @ as 2.99999999999 counts as the whole number 3 (the calculator
+      @ keeps 12 digits).  j = h rounded down to a whole position.
+      \<< \-> p
+        \<< n p * DUP -11. RND DUP FLOOR \-> a h j
+          \<< @ 1: the next value up, unless h is a whole number
+            IF h j > THEN j 1. + ELSE j END xv EVAL
+            @ 2: the same, but a whole h gives the average of two values
+            IF h j > THEN j 1. + xv EVAL
+            ELSE j xv EVAL j 1. + xv EVAL + 2. / END
+            @ 3: the position nearest to h; a tie goes to the even one
+            h .5 - DUP FLOOR \-> h3 j3
+            \<< IF h3 j3 == j3 2. MOD 0. == AND THEN j3 ELSE j3 1. + END
+              xv EVAL
+            \>>
+            @ 4 to 9 aim at the position n p + m, and the answer lies
+            @ on the straight line from the value at that position
+            @ rounded down to the next value. m is mn / md, listed here
+            @ for each one (only 8 has a divisor, 3). fa = the part of
+            @ n p after the whole number. Working from fa, and dividing
+            @ by 3 last of all, keeps all 12 digits.
+            a j - 0. MAX
+            0. .5 p 1. p - p 1. + p 4. / .375 + 6. \->LIST
+            { 1. 1. 1. 1. 3. 1. }
+            \-> fa ms ds
+            \<< 1. 6. FOR t
+                ms t GET ds t GET \-> mn md
+                \<< fa mn md / + -11. RND FLOOR \-> k
+                  \<< j k + xv EVAL j k + 1. + xv EVAL OVER -
+                    fa k - md * mn + 0. MAX * md / +
+                  \>>
+                \>>
+              NEXT
+            \>>
+          \>>
+          9. \->LIST
+        \>>
+      \>> 'q9' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: where the numbers come from
+          st 1. == THEN
+            "Where are the numbers?"
+            { { "HP's example" 1. }
+              { "Type a list" 2. }
+              { "\GSDAT column" 3. } }
+            IF stk SIZE 0. > THEN { { "List on stack" 4. } } SWAP + END
+            1. CHOOSE
+            IF THEN
+              { } 'xs' STO     @ new data: the old sorted copy is not used again
+              \-> c
+              \<< CASE
+                  c 1. == THEN
+                    { 2. 1. 0. 1. 3. 5. 1. 2. 3. 6. 7. 9. } 'dat' STO
+                    2. 'st' STO END
+                  c 2. == THEN 2. 'st' STO END
+                  c 4. == THEN stk 'dat' STO 2. 'st' STO END
+                  @ c = 3: one column of the statistics matrix
+                  IFERR RCL\GS THEN
+                    "There is no statistics data (\GSDAT) in this directory."
+                    MSGBOX
+                  ELSE
+                    \-> m
+                    \<< m SIZE \-> d
+                      \<< IF d SIZE 1. == THEN
+                          @ a plain row of numbers
+                          m OBJ\-> OBJ\-> DROP \->LIST 'dat' STO 2. 'st' STO
+                        ELSE
+                          d 2. GET 8. MIN \-> k
+                          \<< 1.
+                            IF k 1. > THEN
+                              DROP "Which column?"
+                              1. k FOR i
+                                "Column " i 0. fmt EVAL + i 2. \->LIST
+                              NEXT
+                              k \->LIST 1. CHOOSE
+                              IF NOT THEN 0. END
+                            END
+                            \-> c2
+                            \<< IF c2 0. > THEN
+                                m \->COL \->LIST c2 GET
+                                OBJ\-> OBJ\-> DROP \->LIST 'dat' STO
+                                2. 'st' STO
+                              END
+                            \>>
+                          \>>
+                        END
+                      \>>
+                    \>>
+                  END
+                END
+              \>>
+            ELSE 0. 'st' STO END
+          END
+
+          @ step 2: the data and the percentile
+          st 2. == THEN
+            "Percentile: data and percent"
+            { { "Data:" "Numbers in { }, spaces between" 5. }
+              { "Pct:" "Which percentile, 0 to 100" 0. } }
+            1. { }
+            IF pend SIZE 0. > THEN pend
+            ELSE IF dat SIZE 0. > THEN dat ELSE NOVAL END pk 2. \->LIST
+            END                @ after a refusal the form comes back with
+                               @ what was typed still in its boxes
+            STD                @ the form shows numbers as they were typed
+            INFORM
+            IF THEN
+              DUP 'pend' STO
+              IF DUP NOVAL POS 0. > THEN
+                DROP "Please fill in both boxes." MSGBOX
+              ELSE
+                OBJ\-> DROP \->NUM SWAP chk EVAL ROT
+                \-> L ok k
+                \<< CASE
+                    ok NOT THEN
+                      "The data must be a list of ordinary numbers, like { 2 1 0 1 }."
+                      MSGBOX END
+                    L SIZE 2. < THEN
+                      "Please give at least 2 numbers." MSGBOX END
+                    L SIZE 500. > THEN
+                      "Please give 500 numbers or fewer." MSGBOX END
+                    k 0. < k 100. > OR THEN
+                      "The percentile must be from 0 to 100." MSGBOX END
+                    @ All good so far. Sorting is the slow step (about
+                    @ 11 seconds for 500 numbers), so a message is shown,
+                    @ and data that has not changed is not sorted again.
+                    CLLCD "Working..." 1. DISP
+                    IF L dat SAME xs SIZE L SIZE == AND THEN xs ELSE L SORT END
+                    \-> srt
+                    \<< IF srt 1. GET -999999. < srt L SIZE GET 999999. > OR
+                      THEN
+                        "Please keep every number between -999,999 and 999,999."
+                        MSGBOX
+                      ELSE
+                        @ work out the nine answers
+                        L 'dat' STO k 'pk' STO k 100. / 'p' STO
+                        srt 'xs' STO L SIZE 'n' STO
+                        p q9 EVAL 'q' STO
+                        q SORT DUP 1. GET 'lo' STO 9. GET 'hi' STO
+                        { } 'qq' STO
+                        { } 'pend' STO
+                        3. 'st' STO
+                      END
+                    \>>
+                  END
+                \>>
+              END
+            ELSE 0. 'st' STO END
+          END
+
+          @ step 3: the table of the nine answers
+          st 3. == THEN
+            1. 9. FOR t
+              nm t GET " " + q t GET trim EVAL +
+            NEXT 9. \->LIST
+            "NEXT"
+            "P" pk trim EVAL + ", n = " + n 0. fmt EVAL +
+            show EVAL
+            IF THEN 0. ELSE 4. END 'st' STO
+          END
+
+          @ step 4: a picture of where the nine answers fall
+          st 4. == THEN
+            # 131d H R\->B BLANK PICT STO
+            @ top = rows kept for the line of text at the top (50g only)
+            IF H 80. \>= THEN lh ELSE 0. END
+            @ rh = rows for each of the nine definitions
+            DUP H SWAP - lh - 9. / IP
+            @ a, b = the first and last sorted positions that the nine
+            @ definitions can reach for this percentile
+            n p * .5 - FLOOR 1. MAX n MIN
+            n p * CEIL 1. + 1. MAX n MIN
+            0. 0. 0.
+            GROB 1 64 10001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000
+            \-> top rh a b vl vr px gd
+            @ vl = the largest data value that is not above any answer
+            @ vr = the smallest data value that is not below any answer
+            @ px = helper: the screen column for a value   gd = dots
+            \<<
+              a xv EVAL 'vl' STO  b xv EVAL 'vr' STO
+              a b FOR i
+                i xv EVAL IF DUP lo \<= THEN 'vl' STO ELSE DROP END
+              NEXT
+              b a FOR i
+                i xv EVAL IF DUP hi \>= THEN 'vr' STO ELSE DROP END
+              -1. STEP
+              @ px: ( value -> column ). vl is drawn at column 12 and vr
+              @ at column 126; if they are equal, everything is at 69.
+              \<< IF vr vl > THEN
+                  vl - vr vl - / 114. * 12. + .5 + IP
+                ELSE DROP 69. END
+              \>> 'px' STO
+              @ a dotted line down the screen at each data value from
+              @ vl to vr
+              a b FOR i
+                i xv EVAL
+                IF DUP vl \>= OVER vr \<= AND THEN
+                  px EVAL R\->B top R\->B 2. \->LIST PICT SWAP
+                  gd # 0d # 0d 2. \->LIST
+                  # 0d 9. rh * 1. - R\->B 2. \->LIST SUB GOR
+                ELSE DROP END
+              NEXT
+              @ one row for each definition: its number at the left and
+              @ a small black block at its answer
+              1. 9. FOR t
+                top t 1. - rh * + \-> y
+                \<< PICT # 0d y R\->B 2. \->LIST
+                  "123456789" t t SUB 1. \->GROB REPL
+                  PICT q t GET px EVAL 1. - R\->B y 1. + R\->B 2. \->LIST
+                  # 3d rh 2. - R\->B BLANK NEG REPL
+                \>>
+              NEXT
+              @ on a 50g: the data values vl and vr, written above their
+              @ dotted lines
+              IF top 0. > THEN
+                IF vr vl > THEN
+                  vl trim EVAL 1. \->GROB \-> g
+                  \<< PICT 12. g SIZE DROP B\->R 2. / IP - 0. MAX R\->B
+                    # 0d 2. \->LIST g REPL \>>
+                  vr trim EVAL 1. \->GROB \-> g
+                  \<< PICT 126. g SIZE DROP B\->R 2. / IP -
+                    131. g SIZE DROP B\->R - MIN 0. MAX R\->B
+                    # 0d 2. \->LIST g REPL \>>
+                ELSE
+                  vl trim EVAL 1. \->GROB \-> g
+                  \<< PICT 69. g SIZE DROP B\->R 2. / IP - 0. MAX R\->B
+                    # 0d 2. \->LIST g REPL \>>
+                END
+              END
+              "NEXT"
+              IF top 0. > THEN
+                "P" pk trim EVAL + ", n = " + n 0. fmt EVAL +
+              ELSE
+                vl trim EVAL " to " + vr trim EVAL +
+              END
+              keys EVAL
+              IF THEN 0. ELSE busy EVAL 5. END 'st' STO
+            \>>
+          END
+
+          @ step 5: the quartiles and the median by all nine definitions
+          st 5. == THEN
+            IF qq SIZE 0. == THEN
+              .25 q9 EVAL .5 q9 EVAL .75 q9 EVAL 3. \->LIST 'qq' STO
+            END
+            @ each line: the definition's number and a colon, then Q1,
+            @ the median and Q3 in three columns of 10 characters
+            1. 9. FOR t
+              "123456789" t t SUB ": " +
+              qq 1. GET t GET 9. fit EVAL 10. pad EVAL +
+              qq 2. GET t GET 9. fit EVAL 10. pad EVAL +
+              qq 3. GET t GET 9. fit EVAL +
+            NEXT 9. \->LIST
+            "NEXT" "Q1, median, Q3" show EVAL
+            IF THEN 0. ELSE busy EVAL 6. END 'st' STO
+          END
+
+          @ step 6: what it means, in plain words, and then the menu
+          st 6. == THEN
+            @ The first lines hold this run's numbers, so their line
+            @ breaks are worked out here. The rest are ready-made lines
+            @ of at most 32 characters: working out the line breaks of
+            @ all of them took the calculator about 8 seconds. With
+            @ 9 lines to a screen, the page is 3 screens long.
+            "Percentile " pk trim EVAL + " of " + n 0. fmt EVAL +
+            IF lo hi == THEN
+              " values: all nine definitions give the same answer, " +
+              lo trim EVAL + "." +
+              w wrap EVAL
+              { "For another percentile or other"
+                "data the nine can differ." }
+              +
+            ELSE
+              " values: the nine answers run from " +
+              lo trim EVAL + " to " + hi trim EVAL + "." +
+              w wrap EVAL
+              { "They differ because a percentile"
+                "often falls between two of the"
+                "sorted values, and each"
+                "definition picks its own point"
+                "there." }
+              +
+            END
+            { "Definitions 1, 2 and 3 pick one"
+              "of the data values, or the"
+              "middle of two of them."
+              "Definitions 4 to 9 draw a"
+              "straight line between two"
+              "neighbouring values and pick a"
+              "point on that line."
+              "In the picture a block marks"
+              "each definition's answer and"
+              "dotted lines mark data values."
+              "The statistics language R and"
+              "Excel's PERCENTILE.INC use"
+              "definition 7. Excel's"
+              "PERCENTILE.EXC and Minitab use"
+              "definition 6. Hyndman and Fan,"
+              "who listed the nine, recommend"
+              "definition 8."
+              "With more data the nine answers"
+              "move closer together." }
+            +
+            "MENU" "" show EVAL
+            IF THEN 0. 'st' STO ELSE
+              "What next?"
+              { { "New percentile" 2. }
+                { "New data" 1. }
+                { "See the table" 3. }
+                { "Exit" 0. } }
+              1. CHOOSE
+              IF THEN 'st' STO ELSE 0. 'st' STO END
+            END
+          END
+
+        END
+      END
+      @ leave the nine answers on the stack, with a label such as P75
+      IF q SIZE 0. > THEN q "P" pk trim EVAL + \->TAG END
+      oldf STOF                @ last of all, put every setting back
+    THEN
+      oldf STOF ERRN DOERR     @ on an error: settings back, then report it
+    END
+  \>>
+\>>
