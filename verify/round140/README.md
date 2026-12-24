@@ -30,6 +30,7 @@ Every file of `programs/`, `extras/`, `math-labs/`, `math-theory-claude/` and `c
 | `../../candidates/BetaDistLab_beta_ver01.txt` | the program |
 | `source_facts.json` | what was read in the sources, and what was not. The verify script checks the help pages, the header and the presets against it. |
 | `screen_wording.md`, `make_wording.py` | every text of the program's screens, routine by routine, for ChatGPT's copyedit, and the script that wrote the list |
+| `screens_simulation.png`, `make_screens.py` | nine pages as one picture, painted by `tools/page_render_v1.py` from what the PC harness recorded, and the script that made it. They are not pictures of a calculator: the letters are not the Prime's own. |
 | `gate_output.txt` | the gate (PASS), the case scan, and the name check over all programs |
 | `../verify_BetaDistLab_beta_ver01.py`, `..._output.txt` | the verify script and its saved output |
 | `../standard/tests/test_BetaDistLab.py` | the four-point standard in the second runner. `python3 verify/standard/run_all.py BetaDistLab` runs it. |
