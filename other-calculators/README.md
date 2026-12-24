@@ -2,7 +2,7 @@
 
 *15 December 2026. Roger D. Metcalf, DDS, JD, DFSc. Written with AI assistance: the questions, the direction and the decisions are the author's; the drafting and the checking were done with Claude Opus 5.5 (Anthropic).*
 
-The 64 *Statisticles* in `programs/` are for the HP Prime, and they are the heart of the books. This folder holds smaller companions for two other calculators, so that a student who has one of them can still see a few of the same ideas move on the screen:
+The 65 *Statisticles* in `programs/` are for the HP Prime, and they are the heart of the books. This folder holds smaller companions for two other calculators, so that a student who has one of them can still see a few of the same ideas move on the screen:
 
 | Folder | Calculator | Programs | Download everything at once |
 |---|---|---|---|

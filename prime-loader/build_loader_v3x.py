@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""build_loader_v3w.py -- assembles PrimeLoader_v3w.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v3x.py -- assembles PrimeLoader_v3x.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3w.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v3x.py PACK.zip [OUT.html] [--kit PATH]
+v3x (23 Dec 2026, round 139): v3w's page built from starter pack v53, with one more program, PhotoGramLab, in
+Volume III and in its first Sample (verify/round139/make_v3x.py).
 v3w (23 Dec 2026, round 138): v3v's page built from starter pack v52, with the five programs of round 138
 (verify/round138/make_v3w.py).
 v3v (23 Dec 2026, round 136): v3u's page built from starter pack v51, with the 27 programs of round 135
@@ -299,7 +301,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3w.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3x.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -325,6 +327,7 @@ PROGRAMS = {
   'Norm3':        ('Norm3.hpprgm', 'v2.4g', 'Drag x and watch the normal area', 'Norm3'),
   'NormExplorer': ('NormExplorer.hpprgm', 'beta 42j', 'The normal curve: areas, z-scores, your own data', 'NormExp'),
   'OCLab':        ('OCLab.hpprgm', 'beta ver01', 'Operating characteristic and power curves, one for each sample size', 'OCLab'),
+  'PhotoGramLab': ('PhotoGramLab.hpprgm', 'beta ver02', "Estimate a person's height from a security camera photo, and map a scene to scale, each with a margin of error", 'PhotoGramLab'),
   'PowerViz':     ('PowerViz.hpprgm', 'v2.5r', 'Power: drag the curves and watch alpha, beta and power', 'POWERVIZ'),
   'RankLab':      ('RankLab.hpprgm', 'beta 1g', 'Rank tests: sign, Wilcoxon, Mann-Whitney, Kruskal-Wallis', 'RankLab'),
   'RegressLab':   ('RegressLab.hpprgm', 'beta ver01', 'Multiple and polynomial regression, with a test for every coefficient', 'RegressLab'),
@@ -445,8 +448,8 @@ VOLUMES = [
   ('II',  'research methods', ['AgreeLab', 'CheckLab', 'ConfoundLab', 'DesignChooser', 'GraphLab', 'HotSpotLab', 'MeasureLab',
                                'NetworkLab', 'RateLab', 'RRLab', 'RTMLab', 'SeriesLab']),
   ('III', 'applied statistics', ['BenfordLab', 'DNAMixLR', 'DrugSampLab', 'ErrorRate', 'FDAES', 'FinanceLab', 'GlassLab',
-                                 'IDLab', 'LineupLab', 'LRLab', 'MetaLab', 'NetLab', 'ProfileLab', 'RiskLab', 'SurvLab',
-                                 'TippettLab', 'TTestLab']),
+                                 'IDLab', 'LineupLab', 'LRLab', 'MetaLab', 'NetLab', 'PhotoGramLab', 'ProfileLab',
+                                 'RiskLab', 'SurvLab', 'TippettLab', 'TTestLab']),
   ('IV',  'advanced statistics', ['BayesLab', 'BiNorm3D', 'BurrLab', 'EpiStats', 'OCLab', 'RegressLab', 'StudRange',
                                   'TrendTest']),
 ]
@@ -464,8 +467,9 @@ ALWAYS_OFFERED = 'TestChooser'      # the flowchart fits every Sample of Volume 
 # v3s (round 128): a later volume whose programs, less those that go alone, no longer fit in one Sample goes in more
 # than one, by topic, as Volume I does.  Volume III's 15 were 1,460,572 characters in v3r and are 1,565,931 now.
 LATER_SAMPLES = {
+  # v3x (round 139): PhotoGramLab, taken in from candidates/, joins the first of the two.
   'III': [('evidence and likelihood ratios', ['DNAMixLR', 'GlassLab', 'IDLab', 'LineupLab', 'LRLab', 'NetLab',
-                                              'ProfileLab', 'TippettLab']),
+                                              'PhotoGramLab', 'ProfileLab', 'TippettLab']),
           ('data, error rates, and risk', ['BenfordLab', 'DrugSampLab', 'ErrorRate', 'MetaLab', 'RiskLab', 'SurvLab',
                                            'TTestLab'])],
 }
@@ -698,11 +702,11 @@ catalog = {
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v3w',
+  'loader': 'v3x',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3w.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v3x.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -741,7 +745,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3w.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v3x.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

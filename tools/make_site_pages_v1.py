@@ -5,7 +5,7 @@ always name what the Loader carries (18 Dec 2026):
   math-labs/index.html       the Math Labs of math-theory-claude/: a line on each, its web version running on
                              the site (open it in place or on its own page), its program, notes and calculator file,
                              and the Loader's link with the Math Labs already chosen (prime-loader/?labs=1)
-  program-index/index.html   the 64 Statisticles as the book groups them: Volume I in its three parts (the Loader's
+  program-index/index.html   the Statisticles as the book groups them: Volume I in its three parts (the Loader's
                              Samples) and Volumes II, III and IV, each program with its name on the calculator, what it
                              does, and its text on GitHub
 
@@ -19,9 +19,9 @@ import glob, html, json, os, re, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 # A commit that holds the text of every program in the Loader v3u (main when round 134 built it).  It is used only for
-# a program whose text is no longer in programs/.  The Loader v3w (round 138) holds today's programs, so every link goes
+# a program whose text is no longer in programs/.  The Loader v3x (round 139) holds today's programs, so every link goes
 # to main; when a later round moves a program on before the Loader is built again, put here the commit of main that
-# holds the programs of round 138.
+# holds the programs of round 139.
 LOADER_COMMIT = '36fc23150b0b99eabca63f8009e96ea785bc41ac'
 
 def newest_loader():
@@ -177,11 +177,11 @@ b.append('''
     <tr><td class="n"><a href="https://github.com/metcalfdds/hp-prime-statistics/blob/main/extras/number-theory-chatgpt/RiemannLab_ChatGPT.txt">RiemannLab_ChatGPT</a></td><td>The Riemann zeta function, explored numerically</td></tr>
     <tr><td class="n"><a href="https://github.com/metcalfdds/hp-prime-statistics/blob/main/extras/number-theory-chatgpt/TwinPrimeLab_ChatGPT.txt">TwinPrimeLab_ChatGPT</a></td><td>Twin primes: count the prime pairs two apart</td></tr>
   </table>
-  <p class="note">The Math Labs are not among the book's 64 statistics programs; <a href="../program-index/">those are listed here</a>. Their source is in <a href="%s/tree/main/%s">%s/ on GitHub</a>.</p>
-''' % (n, REPO, LD, LD))
+  <p class="note">The Math Labs are not among the book's %d statistics programs; <a href="../program-index/">those are listed here</a>. Their source is in <a href="%s/tree/main/%s">%s/ on GitHub</a>.</p>
+''' % (n, len(CAT['programs']), REPO, LD, LD))      # round 139: the count is read, not typed
 write('math-labs/index.html', ''.join(b), 'Math Labs: HP Prime Statistics')
 
-# ---------------------------------------------------------------- the 64 programs
+# ---------------------------------------------------------------- the programs
 P = CAT['programs']
 always = CAT.get('always')
 parts = [g for g in CAT['groups'] if g['title'].startswith('Volume I (')]

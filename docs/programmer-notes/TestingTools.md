@@ -13,7 +13,7 @@ There are four layers. Each one finds what the layer before it cannot.
 | 3. Use it at random | Does anything stop it? Does any text fall off the screen or onto other text? | `tools/monkey_v1b.py` and its kin; the walking student of `ppl2.py`; `text_overlap_v1.py`, `label_fit_v1.py`, `msgbox_fit_v1.py` |
 | 4. Ask the calculator | What does the firmware really do? | The probes in `diagnostics/`; Check and a walk on the Virtual Calculator (`tools/vc_cloud_v2/` in a cloud workspace); a real G1 and G2 |
 
-Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v3w.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
+Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v3x.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
 
 ## How they are built
 
@@ -28,7 +28,7 @@ Beside these stand the tests of what a student downloads: the Prime Loader in Ch
 ## Decisions, and why
 
 - **The four-point standard** (`verify/standard/README.md`) was written on 21 December 2026, at Roger's request, after a reading of every program by hand found faults that the earlier rounds of testing had missed. Those rounds had mostly checked that a program runs, that its screens fit, and that ordinary examples agree with R. The standard also asks about the entries nobody types in a demonstration: 0, 1, an empty list, a list in a number field, Cancel everywhere.
-- **Every fault found gets a saved test,** run with the entries that showed it. All of them run with one command (`python3 verify/standard/run_all.py`): 125 tests and 11,489 checks in the saved run of 23 December 2026 (round 138).
+- **Every fault found gets a saved test,** run with the entries that showed it. All of them run with one command (`python3 verify/standard/run_all.py`): 125 tests and 11,490 checks in the saved run of 23 December 2026 (round 139).
 - **A fault that the calculator showed in one program is then looked for in all.** `test_VCCheck.py` holds the faults that only the Virtual Calculator showed, and `test_AllPrograms.py` walks every program at random looking for four of them: a stop, a form's help line past the edge, two texts on top of each other, and an answer of more than five lines.
 - **"Not checked" stands wherever nothing was run.** A score from another check, or a result of an earlier round, never counts as a pass. A new version starts again at "not checked".
 - **When the calculator disagrees with a tool, the calculator wins,** and the tool's rule is fixed. `tools/prime_facts_v1.py` is the list of what the Prime does that a runner did not model, each fact with where and when it was seen.
