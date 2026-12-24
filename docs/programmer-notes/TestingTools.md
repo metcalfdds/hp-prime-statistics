@@ -13,7 +13,7 @@ There are four layers. Each one finds what the layer before it cannot.
 | 3. Use it at random | Does anything stop it? Does any text fall off the screen or onto other text? | `tools/monkey_v1b.py` and its kin; the walking student of `ppl2.py`; `text_overlap_v1.py`, `label_fit_v1.py`, `msgbox_fit_v1.py` |
 | 4. Ask the calculator | What does the firmware really do? | The probes in `diagnostics/`; Check and a walk on the Virtual Calculator (`tools/vc_cloud_v2/` in a cloud workspace); a real G1 and G2 |
 
-Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v3v.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
+Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v3w.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
 
 ## How they are built
 
@@ -28,7 +28,7 @@ Beside these stand the tests of what a student downloads: the Prime Loader in Ch
 ## Decisions, and why
 
 - **The four-point standard** (`verify/standard/README.md`) was written on 21 December 2026, at Roger's request, after a reading of every program by hand found faults that the earlier rounds of testing had missed. Those rounds had mostly checked that a program runs, that its screens fit, and that ordinary examples agree with R. The standard also asks about the entries nobody types in a demonstration: 0, 1, an empty list, a list in a number field, Cancel everywhere.
-- **Every fault found gets a saved test,** run with the entries that showed it. All of them run with one command (`python3 verify/standard/run_all.py`): 124 tests and 11,457 checks in the saved run of 23 December 2026.
+- **Every fault found gets a saved test,** run with the entries that showed it. All of them run with one command (`python3 verify/standard/run_all.py`): 125 tests and 11,489 checks in the saved run of 23 December 2026 (round 138).
 - **A fault that the calculator showed in one program is then looked for in all.** `test_VCCheck.py` holds the faults that only the Virtual Calculator showed, and `test_AllPrograms.py` walks every program at random looking for four of them: a stop, a form's help line past the edge, two texts on top of each other, and an answer of more than five lines.
 - **"Not checked" stands wherever nothing was run.** A score from another check, or a result of an earlier round, never counts as a pass. A new version starts again at "not checked".
 - **When the calculator disagrees with a tool, the calculator wins,** and the tool's rule is fixed. `tools/prime_facts_v1.py` is the list of what the Prime does that a runner did not model, each fact with where and when it was seen.
@@ -52,12 +52,13 @@ Beside these stand the tests of what a student downloads: the Prime Loader in Ch
 ## How long they took, and how long they run
 
 - Nobody recorded the hours of work on any tool. The repository shows when each arrived: a first runner was there on 17 October 2026 (`ppl_run_v3e.py` on 19 October), `text_overlap_v1.py` on 28 October, the monkey on 2 November, the gate in its present form on 7 November, `screen_text_v1.py` on 17 November, `case_scan_v3.py` on 30 November, and the small runner, the kits and the standard on 22 December.
-- Running times that were written down: the Prime Loader's test in Chromium took 57 minutes on 23 December 2026 (`verify/round136/README.md`). No time was written down for the 124 saved tests.
+- Running times that were written down: the Prime Loader's test in Chromium took 57 minutes on 23 December 2026 (`verify/round136/README.md`). The 125 saved tests took about 5 minutes, eight at a time (round 138).
 
 ## Limits, and what is not done
 
 - Both runners are simulations. Text widths are estimates, and times are counts of steps. Nothing here is evidence of what a real calculator does; the Virtual Calculator and a real HP Prime have their own columns in the results, filled in only from a run there.
 - The small runner does not run the CAS or MicroPython. CipherLab's tests use stand-ins for both.
-- One fault of the first runner is known and not yet mended: `POS` on a list, which it treats as a string.
+- One fault of the first runner was found by the programs and mended in round 138: `POS` on a list, which it treated as a string (it answered 17 for `POS({2,4,7,8,12,30,45,50},5)`, where the calculator answers 0). The mend began with a probe program on the Virtual Calculator: 18 calls of `POS`, each answer written to a note (`verify/round138/probe/`). `POS` takes a list only; a string, a vector or a matrix is an error there, and a string never equals a number. A saved test holds the runner to the 18 answers (`verify/standard/tests/test_RunnerPOS.py`).
+- Two faults of the gate were found the same day, by running it twelve at a time. Every run wrote the same small file in the temp folder, and a checker that read it while another run was writing it stopped with an error; the gate found no error code in what the checker had printed and said "tally: clean". And on Windows the checker stopped by itself in three programs, at the first finding that quotes a character the console cannot print (a √ or a ₀), with the same result: the gate counted what came before. Neither hid a hard error in any program of today, but either could have. Each run now has a file of its own, a tool that stops is "DID NOT RUN" and fails the gate, and the tools print UTF-8 (`verify/round138/gate_race.py` and `verify/round138/gate_fleet_output.txt`). The lesson is the one of the first runner: a tool that says nothing must not count as a tool that found nothing.
 - The scripts that press the keys of the Virtual Calculator on Roger's PC and film its screen are in the author's working folder, not in this repository. `tools/vc_cloud_v2/` is the one for a cloud workspace.
 - The reading and the testing were done by an AI assistant. A person has not checked the results line by line.

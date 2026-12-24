@@ -1,7 +1,7 @@
 """test_ScatterLab.py -- round 105: ScatterLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from sess5 import *
 from itertools import combinations
-V = old('programs/ScatterLab_beta_ver02.txt'); N = new('programs/ScatterLab_beta_ver07.txt')
+V = old('programs/ScatterLab_beta_ver02.txt'); N = new('programs/ScatterLab_beta_ver08.txt')
 class S(S):
     "a tap is one MOUSE reading; the next readings say that the finger is up, or give the places in s.drag"
     def __init__(s, *a, drag=None, **k): super().__init__(*a, **k); s.dr = list(drag or []); s.inh = None
@@ -58,7 +58,8 @@ tx = lambda i: ('T', nt([i[1]])[0]) + tuple(i[2:-1]) if i[0] == 'T' else i
 eq = lambda a, b: [tx(i) for i in a if not (i[0] == 'T' and 'changed' in str(i[1]))] == [tx(i) for i in b if not (i[0] == 'T' and 'SYNTHETIC' in str(i[1]))]
 T('the frame that stays is the old one, but for its label', eq(n.scr[-1], o.scr[-1]))
 dr = [[(151, 60), (152, 80), (153, 100), (153, 100)]]; ev = ex + [XY(150, 40), K(20), K(4)]; o, n = go(V, ev, drag=dr), go(N, ev, drag=dr); T('a drag: the point ends where it ended, the bands are back', o.G['SLY'][:17] == n.G['SLY'][:17] and bl(n) == bl(o) and n.G['SLN'] == 17, n.G['SLY'][16]); O('and its seconds', round(o.pages[-2][2] * G1, 1)); T('take less than half', n.pages[-2][2] < .5 * o.pages[-2][2], round(n.pages[-2][2] * G1, 1))
-ev = [SK(5), P(1), SK(4), XY(68, 70), K(20), K(4), K(4)]; o, n = go(V, ev), go(N, ev); T('Guess and its handles as before', n.err is None and [q for _, q, _ in o.pages] == [q for _, q, _ in n.pages])
+ev = [SK(5), P(1), SK(4), XY(68, 70), K(20), K(4), K(4)]; o, n = go(V, ev), go(N, ev); LS = {'Reveal LS': 'Reveal least-sq', 'Hide LS': 'Hide least-sq'}   # round 138: the button says the words; every other text of the page is as before
+T('Guess and its handles as before, but for the words on its button', n.err is None and [[LS.get(i, i) for i in q] for _, q, _ in o.pages] == [q for _, q, _ in n.pages] and any('Reveal least-sq' in q for _, q, _ in n.pages) and not any('Reveal LS' in q or 'Hide LS' in q for _, q, _ in n.pages))
 print('5. the label')
 lb = lambda p, i=-1: [t for t in pg(p, i) if t.startswith(('Ans', 'SYN', 'Your', 'From'))]
 ev = an(2) + [XY(150, 40), K(4)]; o, n = go(V, ev), go(N, ev); O('Anscombe 2 with 12 points', lb(o)); T('added', lb(n) == ['Anscombe (1973), set 2 of 4, changed'], lb(n))

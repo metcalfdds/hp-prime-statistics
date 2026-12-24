@@ -30,6 +30,7 @@ import fr
 
 W = fr.words(); BUILT = json.load(open(R + 'verify/round133/built.json', encoding='utf-8')); LABELS = json.load(open(R + 'verify/round133/labels.json', encoding='utf-8'))
 W135 = json.load(open(R + 'verify/round135/words.json', encoding='utf-8'))['programs']     # round 135: the short forms said in words
+W138 = json.load(open(R + 'verify/round138/words.json', encoding='utf-8'))['programs']     # round 138: a Help paragraph that says a short form in words
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),
@@ -157,7 +158,9 @@ def one(n):
             pages += [s[1] for s in L.p.screens]
         txt = [[norm(t[1]) for t in sorted(visible(s), key=lambda q: q[3]) if norm(t[1])] for s in pages]
         def para(new): return any(any(t[j:j + len(new)] == new for j in range(len(t))) for t in txt)
-        hb = [x for x in e['blocks'] if ' help ' in x['kind']]; miss = [x['kind'] for x in hb if not para([norm(t) for t in x['text']])]
+        w8 = W138.get(n, {}).get('blocks', {})
+        hb = [x for x in e['blocks'] if ' help ' in x['kind']]; miss = [x['kind'] for x in hb if not para([norm(t) for t in w8.get(x['kind'], x['text'])])]
+        ok('round 138: the paragraph on CORR is the one that says "the correlation coefficient"', list(w8) == ['Forecasting help 1/2: Curve fits'] and para([norm(t) for t in w8['Forecasting help 1/2: Curve fits']]) and not para([norm(t) for t in next(x['text'] for x in hb if x['kind'] == 'Forecasting help 1/2: Curve fits')]), list(w8))
         ok('the 27 new paragraphs of Help are on their pages, line under line', len(hb) == 27 and not miss, miss[:3])
         ok('no page of Help has a line past an edge or on another line (%d pages)' % len(pages), len(pages) >= 27 and not any(fit(s) for s in pages), [fit(s)[:2] for s in pages if fit(s)][:2])
         allp = ' '.join(' '.join(t) for t in txt); cr = [c for c in b.get('credits', [])]

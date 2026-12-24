@@ -2,7 +2,7 @@
 """make_table.py -- writes verify/standard/RESULTS.md from results.json.  python3 verify/standard/make_table.py"""
 import json, os
 H = os.path.dirname(os.path.abspath(__file__)); D = json.load(open(H + '/results.json', encoding='utf-8'))
-G = [('programs', 'The 64 main programs'), ('math-theory-claude', 'The 12 Math Labs'), ('cipherlab', 'The 5 parts of CipherLab'), ('showcase', 'The 6 showcase programs'), ('games', 'The 3 games'), ('sudoku', 'Sudoku'), ('number-theory-chatgpt', "ChatGPT's 8 Labs (tested and listed, not changed)"), ('templates', 'The 2 templates (tested and listed, not changed)')]
+G = [('programs', 'The 64 main programs'), ('math-theory-claude', 'The 12 Math Labs'), ('cipherlab', 'The 5 parts of CipherLab'), ('showcase', 'The 6 showcase programs'), ('games', 'The 3 games'), ('sudoku', 'Sudoku'), ('number-theory-chatgpt', "ChatGPT's 8 Labs (tested and listed; the code faults of seven were mended in round 138, their words are ChatGPT's)"), ('templates', 'The 2 templates (tested and listed; a comment of HelloDice was mended in round 138)')]
 ours = [d for d in D if d['group'] not in ('number-theory-chatgpt', 'templates')]
 def passed(d): return all(v == 'pass' for v in d['points'].values())
 o = ['# What each program has passed', '', 'Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.', '',

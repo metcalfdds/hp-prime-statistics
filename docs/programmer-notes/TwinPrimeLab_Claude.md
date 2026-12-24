@@ -25,7 +25,7 @@ The twin prime conjecture: there are infinitely many pairs of primes that differ
 - **"The first and the last" is not "all".** With N = 179, three gap sizes (2, 4 and 6) tie for the most common, and the sentence named two. Found on the Virtual Calculator, after the two-way tie had already been mended.
 - **One is not many:** "1 twin pairs".
 - **Numbers on one screen must agree.** For N = 10 the page read 2 / 4.8 = 0.414. The prediction was rounded to one decimal whatever its size.
-- **A fault that only the PC runner has.** As in PrimeRaceLab, this lab calls `POS` on a list. That works on the calculator; `tools/ppl_run_v3e.py` treats the list as a string.
+- **A fault that only the PC runner had.** As in PrimeRaceLab, this lab calls `POS` on a list. That works on the calculator; `tools/ppl_run_v3e.py` treated the list as a string until round 138 mended it (`verify/round138/probe/`).
 
 ## Limits, and what is not done
 

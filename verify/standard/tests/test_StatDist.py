@@ -5,7 +5,7 @@ written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, 
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver08.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver09.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -65,10 +65,10 @@ def shown(d, par, p, x, R, tail, b):
         if not fits(m[2], m[3], den, 6): b.append('bar %s, R gives %.7g' % (m[0], den))
     m = [z for t in n for z in [re.match(r'  CDF: (< |> |)([\d.]+)', t)] if z][0]
     if not prob(m[1].strip() or '=', m[2], lo, hi): b.append('%s, R gives %.9g' % (m[0], lo))
-    for t, v, pre in [(w, mu, 'mean'), (n, mu, 'mean'), (n, var, 'variance')] + [(z, math.sqrt(var) if var == var else NAN, 'sd') for z in (w, n)]:
-        t = [z for z in t if re.match(pre, z) or pre == 'sd' and z.startswith('mean')]; t = t[0] if t else ''
+    for t, v, pre in [(w, mu, 'mean'), (n, mu, 'mean'), (n, var, 'variance')] + [(z, math.sqrt(var) if var == var else NAN, 'std dev') for z in (w, n)]:
+        t = [z for z in t if re.match(pre, z) or pre == 'std dev' and z.startswith('mean')]; t = t[0] if t else ''
         m = re.search(pre + r' (=|<|>) (undef|' + NUM + ')', t)
-        if m is None: b += [] if v != v and ('undef' in t or pre == 'sd') else ['%s: no number (%s)' % (pre, t)]
+        if m is None: b += [] if v != v and ('undef' in t or pre == 'std dev') else ['%s: no number (%s)' % (pre, t)]
         elif m[2] == 'undef': b += [] if v != v else ['%s undefined, R gives %g' % (pre, v)]
         elif v != v: b.append('%s = %s, it does not exist' % (pre, m[2]))
         elif not (fits(m[1], m[2], v, 4) or abs(num(m[2]) - v) <= 1e-9 * abs(v) + 1e-12): b.append('%s %s %s, R gives %.12g' % (pre, m[1], m[2], v))
@@ -204,6 +204,8 @@ for d in range(1, 28):
     q = go(d, 1, DEF[d]); hints = q.forms2[0][1][1]
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
+sd = [NAME[d] for d in range(1, 28) for z in (1, 2, 3) if re.search(r'\bsd\b', str(go(d, z, DEF[d]).forms2))]   # round 138
+T('beta ver09: no form says "sd"; the log-normal asks for "σ (log std dev):", the Maxwell says "the std dev of each axis"', not sd and 'σ (log std dev):' in str(go(5, 1, DEF[5]).forms2) and 'the std dev of each axis' in str(go(NAME.index('Maxwell'), 1, DEF[NAME.index('Maxwell')]).forms2), sd)
 q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
 print('beta ver06: a value far from the curve (from pull request 132)')
 b = []

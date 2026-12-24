@@ -25,6 +25,18 @@ Then fleet_names_v2.py over every *.txt beside NEW, so a new helper name cannot 
 another program's (all programs share ONE pool of routine names on the calculator).
 
 Python 3 standard library only.  Roger Metcalf / Claude, 16 Oct 2026.
+23 Dec 2026 (round 138), mended in place, the name stays v1e: two gates run at the same time could give a
+  wrong step 2.  Every run wrote the same file, ppl_gate_empty.json in the temp folder, and a checker that
+  read it while another run was writing it stopped with an error; the gate found no code in that output and
+  printed 'tally: clean', so a hard error could have been passed.  Now each run writes a file of its own and
+  removes it, and a checker that stops with an error is 'DID NOT RUN' and FAILS the gate, as a silent
+  lint_ppl run has since v1a.  The same holds for the kit's linter (step 1) and fleet_names_v2 (step 5): one
+  that stops with an error of its own FAILS the gate, where it read as '0 error(s)' or as no collision.
+  And every tool is now run with -X utf8.  On Windows ppl_check_v5 stopped at the first finding that quotes a
+  character the console's code page lacks (the square-root sign in BayesTree and NormExplorer, the small 0 in Norm3),
+  and the gate counted only what had been printed before: '1 E4' for BayesTree, 'clean' for the other two, where
+  the checker has 7, 6 and 8 E findings and 4, 17 and 9 warnings (none of them hard).  On Linux nothing changes.  A run by itself gives what
+  it gave, but for those three tallies on Windows (verify/round138/gate_race.py and gate_fleet_output.txt).
 v1e (7 Nov 2026): step 3 runs lint_ppl.py version 4, whose check 13 reports a one-colour RECT_P shaped
   like a frame (40 px or more each way, not white): a one-colour RECT_P FILLS, and BurrLab beta 1o's
   (C, K) map was a solid gray box on Roger's G1 for that reason.  The label says (v4).  Nothing else changed.
@@ -124,17 +136,30 @@ def strip_for_parse(src):
 
 
 def run(cmd):
+    if cmd and cmd[0] == sys.executable:      # 23 Dec 2026: a tool prints UTF-8 whatever the console's code page is
+        cmd = [cmd[0], '-X', 'utf8'] + list(cmd[1:])
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
     return r.stdout + r.stderr
 
 
+def stopped_line(out):
+    """The last line of a tool's output when the tool stopped with an error of its own, else None."""
+    if 'Traceback (most recent call last)' in out:
+        return (out.strip().split('\n') or ['?'])[-1][:120]
+    return None
+
+
 def tally(path, checker, lists):
+    """(counts by code, the lines with a hard code, None) -- or (None, None, the last line) when the checker
+    stopped with an error of its own (23 Dec 2026: such a run used to read as 'clean')."""
     out = run([sys.executable, '-I', checker, lists, path])
+    if stopped_line(out):
+        return None, None, stopped_line(out)
     codes = re.findall(r'\b(E\d+|W\d+)\b', out)
     counts = {}
     for c in codes: counts[c] = counts.get(c, 0) + 1
     hard = [ln for ln in out.split('\n') if re.search(r'\b(%s)\b' % '|'.join(HARD), ln)]
-    return counts, hard
+    return counts, hard, None
 
 
 def parse(path, kit):
@@ -166,26 +191,38 @@ def gate(new, orig=None):
         out = run([sys.executable, os.path.join(kit, 'hpprime.py'), 'lint', kp])
         shutil.rmtree(os.path.dirname(kp), ignore_errors=True)       # the copy is done with
         errs = [ln for ln in out.split('\n') if 'ERROR' in ln]
-        print('1. hp-prime-kit lint: %d error(s)%s' % (len(errs), (' (on a copy, %d #PYTHON lines blanked)' % nblank)
-                                                       if nblank else ''))
-        for ln in errs[:10]: print('     ' + ln.strip())
-        if errs: bad += 1
+        if stopped_line(out):                                        # 23 Dec 2026: it did not lint
+            print('1. hp-prime-kit lint: DID NOT RUN -- ' + stopped_line(out))
+            bad += 1
+        else:
+            print('1. hp-prime-kit lint: %d error(s)%s' % (len(errs), (' (on a copy, %d #PYTHON lines blanked)' % nblank)
+                                                           if nblank else ''))
+            for ln in errs[:10]: print('     ' + ln.strip())
+            if errs: bad += 1
     else:
         print('1. hp-prime-kit lint: skipped (zip not found)')
     # 2. ppl_check_v5
     checker = find('ppl_check_v5.py'); names = find('HP_Prime_Builtin_Names.txt')
     if checker and names:
-        empty = os.path.join(tempfile.gettempdir(), 'ppl_gate_empty.json')
-        open(empty, 'w').write('[]')
+        fd, empty = tempfile.mkstemp(prefix='ppl_gate_empty_', suffix='.json')      # this run's own file (23 Dec 2026)
+        os.write(fd, b'[]'); os.close(fd)
         lists = empty + ',' + names
-        c, hard = tally(new, checker, lists)
-        print('2. ppl_check_v5 tally: ' + (', '.join('%d %s' % (v, k) for k, v in sorted(c.items())) or 'clean'))
+        c, hard, stopped = tally(new, checker, lists)
+        c0, _, stopped0 = tally(orig, checker, lists) if orig else (None, None, None)
+        try: os.remove(empty)
+        except OSError: pass
+        show = lambda d: ', '.join('%d %s' % (v, k) for k, v in sorted(d.items())) or 'clean'
+        if stopped:
+            print('2. ppl_check_v5: DID NOT RUN -- ' + stopped)
+            bad += 1
+        else:
+            print('2. ppl_check_v5 tally: ' + show(c))
         if orig:
-            c0, _ = tally(orig, checker, lists)
-            print('   original:          ' + (', '.join('%d %s' % (v, k) for k, v in sorted(c0.items())) or 'clean'))
-        print('   hard errors (%s): %s' % ('/'.join(HARD), 'none' if not hard else ''))
-        for ln in hard: print('     ' + ln.strip())
-        if hard: bad += 1
+            print('   original:          ' + ('DID NOT RUN -- ' + stopped0 if stopped0 else show(c0)))
+        if not stopped:
+            print('   hard errors (%s): %s' % ('/'.join(HARD), 'none' if not hard else ''))
+            for ln in hard: print('     ' + ln.strip())
+            if hard: bad += 1
     else:
         print('2. ppl_check_v5: skipped (ppl_check_v5.py or HP_Prime_Builtin_Names.txt not found)')
     # 3. lint_ppl -- v1c: lint_ppl.py
@@ -228,9 +265,13 @@ def gate(new, orig=None):
         out = run([sys.executable, '-I', fn] + files)
         lines = [ln for ln in out.split('\n') if ln.strip()]
         mine = [ln for ln in lines if os.path.basename(new) in ln]
-        print('5. fleet_names_v2 over %d files (newest of each program): %s' % (len(files), lines[-1] if lines else '?'))
-        for ln in mine: print('     ' + ln)
-        if mine: bad += 1
+        if stopped_line(out):                                        # 23 Dec 2026: it did not compare the names
+            print('5. fleet_names_v2 over %d files (newest of each program): DID NOT RUN -- %s' % (len(files), stopped_line(out)))
+            bad += 1
+        else:
+            print('5. fleet_names_v2 over %d files (newest of each program): %s' % (len(files), lines[-1] if lines else '?'))
+            for ln in mine: print('     ' + ln)
+            if mine: bad += 1
     print('RESULT: ' + ('PASS' if bad == 0 else 'LOOK AT THE LINES ABOVE'))
     return bad
 

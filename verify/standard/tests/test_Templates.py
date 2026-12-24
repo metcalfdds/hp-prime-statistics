@@ -1,7 +1,7 @@
 """test_Templates.py -- the 2 templates (templates/), HelloDice in both of its versions, tested and listed, not changed. A template has no forms and no results of its own; what it shows a beginner is checked here."""
 from kit_number import *
 D = S
-for hv in ('v1', 'v2'):      # v1 is the listing of the book's Appendix F, which names that file; v2 has the three message boxes of round 133
+for hv in ('v1', 'v3'):      # v1 is the listing of the book's Appendix F, which names that file; v3 has the three message boxes of round 133 and the mended comment of round 138
     print('1. HelloDice ' + hv); L = Lab('templates/HelloDice_%s.txt' % hv, 'HELLODICE'); q = []; tot = [0] * 12
     for sd in range(1, 41): r = L.run([K(30)], seed=sd); n = [int(x) for x in r.ret]; tot = [a + b for a, b in zip(tot, n)]; q += [(sd, n)] if r.err or sum(n) != 600 or n[0] or len(n) != 12 else []
     C.ok(hv + ': ' + '40 runs: 600 rolls each, the first of the 12 counts always 0', not q, q[:1]); e = [24000 * (6 - abs(k - 7)) / 36 for k in range(2, 13)]; x = sum((a - b) ** 2 / b for a, b in zip(tot[1:], e)); C.ok(hv + ': ' + '24,000 rolls: chi-square against two fair dice, 10 degrees of freedom, under 29.6 (P = 0.001)', x < 29.6, x)

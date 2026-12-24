@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver09.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver10.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]
@@ -104,6 +104,14 @@ ok('PPV view: 29 arrows, the ends 0.001 and 0.99, every PPV and NPV right', z.er
 z = views('PPV vs', [RAW(0, 100, 100), RAW(1, 0, 100), RAW(1, 320, 100), RAW(1, 9999, 50), RAW(1, 165, 100), RAW(2, 165, 100)]); L = [l for e, l in z.shots if l and l[0].startswith('PPV & NPV')]
 ok('PPV view: a drag to both edges and off the glass: 0.001, 0.999, 0.5', z.err is None and [one(l, 'prior') for l in L][2:7] == ['prior = 0.001:', 'prior = 0.999:', 'prior = 0.999:', 'prior = 0.500:', 'prior = 0.500:'] and rel('PPV', bayes(.5, .9, .95)[0]) in L[-1], 5)
 z = views('ROC', []); l = next(l for e, l in z.shots if l and l[0].startswith('ROC')); ok("ROC of 0.9 / 0.95: d' 2.926, AUC 0.981 (R: 2.926405, 0.9807401)", "d' = 2.926,  AUC = 0.981" in l)
+ok('beta ver10: the axes of the ROC picture are named in words', 'True positive rate (sens)' in l and 'False positive rate (1 - spec)' in l and 'TPR' not in l and not any(str(q).startswith('FPR') for q in l))
+import kit_lab as KL
+from kit_touch import touching
+LB = KL.Lab(FILE, 'BAYESTREE'); bad = []
+for vals in (None, (.1, .999, .95, 1000), (.5, .01, .01, 1000), (.001, .999, .999, 1000)):      # the first try of ver10 put the name of the upright axis on its "1.0"
+    r = LB.run(([KL.P(1), KL.F(*vals), KL.K(30)] if vals else []) + [KL.P(3)]); t = touching(r.screens[-1][1]); at = [(i[2], i[3]) for i in KL.visible(r.screens[-1][1]) if i[1] == 'True positive rate (sens)']
+    if r.err or t or at != [(44, 19)]: bad.append((vals, r.err, t, at))
+ok('beta ver10: on the ROC picture no text lies on another, at ordinary numbers and at three sets of extreme ones', not bad, 4) if not bad else T.ok('beta ver10: on the ROC picture no text lies on another: %s' % (bad[:2],), False)
 z = views('ROC', [K(7), K(8), K(8)]); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; ok('ROC: Left to spec 0.96 has sens 0.880, Right twice to 0.94 has 0.915 (R: pnorm(d - qnorm(spec)) = 0.8801, 0.9149)', 'sens = 0.880' in L[1] and 'spec = 0.960' in L[1] and 'sens = 0.915' in L[3] and 'spec = 0.940' in L[3], 3)
 for b, t in (((.1, .01, .01, 1000), "d' = -4.653,  AUC < 0.001"), ((.1, .999, .999, 1000), "d' = 6.180,  AUC > 0.999"), ((.1, .5, .5, 1000), "d' = 0.000,  AUC = 0.500")):
     z = views('ROC', [RAW(0, 40, 100), RAW(1, 290, 100), RAW(1, 165, 100), RAW(2, 165, 100)], b); L = [l for e, l in z.shots if l and l[0].startswith('ROC')]; g = [(num(one(l, 'sens')), num(one(l, 'spec')), l) for l in L]

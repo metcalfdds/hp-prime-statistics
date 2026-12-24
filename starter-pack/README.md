@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v51, 2026-12-23. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v52, 2026-12-23. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v51.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v51.zip)** (one file).
+All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v52.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v52.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v51_NOTES.md](../docs/changes/StarterPack_v51_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v52_NOTES.md](../docs/changes/StarterPack_v52_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -39,10 +39,10 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 | Program | Version | In the Program Catalog | Lines | In Home, type | Notes | Source checksum |
 |---|---|---|---|---|---|---|
-| AgreeLab | beta ver07 | `AgreeLab_beta_ver07` | 3,258 | `AgreeLab` |  | `89538a8635c6` |
+| AgreeLab | beta ver08 | `AgreeLab_beta_ver08` | 3,262 | `AgreeLab` |  | `4762b8c32a5b` |
 | AnovaLab | beta ver10 | `AnovaLab_beta_ver10` | 5,202 | `AnovaLab` |  | `275ed162a902` |
 | BayesLab | beta ver06 | `BayesLab_beta_ver06` | 2,170 | `BayesLab` |  | `390ee9d6bae5` |
-| BayesTree | beta ver09 | `BayesTree_beta_ver09` | 3,739 | `BayesTree` |  | `305f5e47650a` |
+| BayesTree | beta ver10 | `BayesTree_beta_ver10` | 3,743 | `BayesTree` |  | `fba0b369ae45` |
 | BenfordLab | beta ver05 | `BenfordLab_beta_ver05` | 1,343 | `BenfordLab` |  | `5ca65b60d8be` |
 | BiNorm3D | beta ver07 | `BiNorm3D_beta_ver07` | 1,897 | `BiNorm3D` |  | `f7d64011ef87` |
 | BurrLab | beta ver10 | `BurrLab_beta_ver10` | 5,023 | `BurrLab` | MicroPython | `8274813f0349` |
@@ -62,7 +62,7 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | EpiStats | beta ver09 | `EpiStats_beta_ver09` | 6,800 | `EpiStats` |  | `21aa46a787ca` |
 | ErrorRate | beta ver08 | `ErrorRate_beta_ver08` | 3,064 | `ErrorRate` | MicroPython | `ec727571717a` |
 | FDAES | beta ver08 | `FDAES_beta_ver08` | 5,979 | `FDAES` |  | `e2124cd1f23f` |
-| FinanceLab | beta ver17 | `FinanceLab_beta_ver17` | 7,819 | `FinanceLab` |  | `407f178f9563` |
+| FinanceLab | beta ver18 | `FinanceLab_beta_ver18` | 7,824 | `FinanceLab` |  | `8dbb28ecdf21` |
 | FishLab | beta ver07 | `FishLab_beta_ver07` | 1,143 | `FishLab` |  | `eb6c4f5b0ab0` |
 | FitCheck | beta ver10 | `FitCheck_beta_ver10` | 4,645 | `FitCheck` |  | `db38f4311fb9` |
 | GaltonBoard | beta ver07 | `GaltonBoard_beta_ver07` | 2,816 | `GaltonBoard` | MicroPython | `097c26b973cf` |
@@ -91,9 +91,9 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | RiskLab | beta ver06 | `RiskLab_beta_ver06` | 3,407 | `RiskLab` |  | `f9c8d6f46218` |
 | SampDist | beta ver05 | `SampDist_beta_ver05` | 2,123 | `SampDist` |  | `cd1ee792c906` |
 | SampleLab | beta ver05 | `SampleLab_beta_ver05` | 2,735 | `SampleLab` |  | `69a4f25728be` |
-| ScatterLab | beta ver07 | `ScatterLab_beta_ver07` | 2,973 | `ScatterLab` |  | `63f149a47ff4` |
+| ScatterLab | beta ver08 | `ScatterLab_beta_ver08` | 2,976 | `ScatterLab` |  | `5fbce274d61e` |
 | SeriesLab | beta ver05 | `SeriesLab_beta_ver05` | 811 | `SeriesLab` |  | `ff8f3ff9fe71` |
-| StatDist | beta ver08 | `StatDist_beta_ver08` | 5,542 | `StatDist` |  | `db3c245b9c13` |
+| StatDist | beta ver09 | `StatDist_beta_ver09` | 5,546 | `StatDist` |  | `19e60288d3af` |
 | StudRange | beta ver08 | `StudRange_beta_ver08` | 3,114 | `StudRange` | MicroPython | `c094d574db42` |
 | SurvLab | beta ver06 | `SurvLab_beta_ver06` | 2,924 | `SurvLab` |  | `47995210537c` |
 | TDist3D | beta ver08 | `TDist3D_beta_ver08` | 1,377 | `TDist3D` |  | `c4ca9208a9a0` |
@@ -109,6 +109,6 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v52 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v53 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

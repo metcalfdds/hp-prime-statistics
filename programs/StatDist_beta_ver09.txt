@@ -1,7 +1,7 @@
 #pragma mode(separator(.,;) integer(h32))
 
 // ============================================================
-// STATDIST - beta ver08
+// STATDIST - beta ver09
 // Probabilities, densities and moments for 27 distributions,
 // each drawn as a plot you can touch
 // ============================================================
@@ -42,6 +42,10 @@
 //   Written for the 2026-09-09 firmware (2.4.2); none of its commands
 //   is new in 2.4.x, so older firmware should also work.
 //
+// beta ver09 (23 Dec 2026): Round 138: A SHORT FORM SAID IN WORDS. "sd" stood in eight places and was never said in
+//   words. Each now reads "std dev", the form's own word ("Std Dev"): the help lines of two Between forms, the two
+//   labels and the two forms of the log-normal, the two help lines of the Maxwell, the line under the picture and the
+//   line of the Numbers page. No calculation, key or other page was changed.
 // beta ver08 (23 Dec 2026): Round 135: EVERY SHORT FORM SAID IN WORDS. The first page of Help ("Help: reading the
 //   result") now says, under its sentences, what the short forms on the screens stand for: "Words: PDF = probability
 //   density function: the height of a curve. PMF = probability mass function: the probability of one count. CDF =
@@ -2416,9 +2420,9 @@ BEGIN
     IF dId == 18 THEN RETURN {"Lower (default = min)", "Upper > a (default = mode)"}; END;
     IF dId == 19 THEN RETURN {"Lower (default = x₀ - scale)", "Upper (default = x₀ + scale)"}; END;
     IF dId == 20 THEN RETURN {"Lower ≥ m (default = m)", "Upper > a (default = m + 2s)"}; END;
-    IF dId == 21 THEN RETURN {"Lower ≥ 0 (default = mean - sd)", "Upper (default = mean + sd)"}; END;
+    IF dId == 21 THEN RETURN {"Lower ≥ 0 (default = mean - std dev)", "Upper (default = mean + std dev)"}; END;
     IF dId == 22 OR dId == 23 OR dId == 24 THEN RETURN {"Lower ≥ 0 (default = 0)", "Upper > a (default = mean)"}; END;
-    IF dId == 25 THEN RETURN {"Lower ≥ 0 (default = mean - sd)", "Upper ≤ 1 (default = mean + sd)"}; END;
+    IF dId == 25 THEN RETURN {"Lower ≥ 0 (default = mean - std dev)", "Upper ≤ 1 (default = mean + std dev)"}; END;
     IF dId == 26 THEN RETURN {"Lower int ≥ 0 (default = 0)", "Upper int (default = mean)"}; END;
     IF dId == 27 THEN RETURN {"Lower int (default = smallest k)", "Upper int (default = mean)"}; END;
   END;
@@ -2804,12 +2808,12 @@ BEGIN
   mu := aCur(1); sg := aCur(2); x_val := aCur(4);
   IF aTl == 3 THEN
     okI := INPUT({{mu,[0]}, {sg,[0]}}, "LogNormal: sentence lengths",
-      {"μ (log-mean):", "σ (log-sd):"},
+      {"μ (log-mean):", "σ (log std dev):"},
       {"-15 to 100", "Above 0, at most 10"}, {0, 1});
     IF okI == 0 THEN RETURN 0; END;
   ELSE
     okI := INPUT({{mu,[0]}, {sg,[0]}, {x_val,[0]}}, "LogNormal: sentence lengths",
-      {"μ (log-mean):", "σ (log-sd):", "X value:"},
+      {"μ (log-mean):", "σ (log std dev):", "X value:"},
       {"-15 to 100", "Above 0, at most 10", "Above 0, at most 10,000"}, {0, 1, 1});
     IF okI == 0 THEN RETURN 0; END;
     IF x_val <= 0 THEN MSGBOX("Error: x must be > 0"); RETURN 0; END;
@@ -3197,11 +3201,11 @@ BEGIN
   mxA := aCur(1); x_val := aCur(4);
   IF aTl == 3 THEN
     okI := INPUT({{mxA,[0]}}, "Maxwell: 3-D miss distance",
-      {"Scale (a):"}, {"Up to 1,000 (the sd of each axis)"}, {1});
+      {"Scale (a):"}, {"Up to 1,000 (the std dev of each axis)"}, {1});
     IF okI == 0 THEN RETURN 0; END;
   ELSE
     okI := INPUT({{mxA,[0]}, {x_val,[0]}}, "Maxwell: 3-D miss distance",
-      {"Scale (a):", "X value:"}, {"Up to 1,000 (the sd of each axis)", "0 to 10,000"},
+      {"Scale (a):", "X value:"}, {"Up to 1,000 (the std dev of each axis)", "0 to 10,000"},
       {1, 1.5});
     IF okI == 0 THEN RETURN 0; END;
     IF x_val < 0 THEN MSGBOX("Error: x must be ≥ 0"); RETURN 0; END;
@@ -3999,7 +4003,7 @@ BEGIN
   // line 2: mean and sd, green like the dotted mean line
   IF TYPE(stVr) == 0 THEN pnSd := MAX(0, stVr)^0.5; pnSd := st_Cm(st_fmtx(ROUND(pnSd, st_VDg(pnSd)))); ELSE pnSd := "undef"; END;
   // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
-  TEXTOUT_P("mean" + st_Eq(st_Cm(st_fmtx(stMu))) + ", sd" + st_Cm(st_Eq(pnSd)), G1, 6, 167, 1, stGRN, 308);
+  TEXTOUT_P("mean" + st_Eq(st_Cm(st_fmtx(stMu))) + ", std dev" + st_Cm(st_Eq(pnSd)), G1, 6, 167, 1, stGRN, 308);
   // line 3: the height of the curve -- a density is NOT a probability
   // (it can be bigger than 1); a bar's height IS one
   IF stDisc == 1 THEN
@@ -4444,7 +4448,7 @@ BEGIN
   IF TYPE(stVr) == 0 THEN
     nuSd := MAX(0, stVr)^0.5; nuSd := st_fmtv(nuSd, MIN(4, st_VDg(nuSd)));
     // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
-    nuL := CONCAT(nuL, {"mean" + st_Eq(nuM) + ",  sd" + st_Eq(nuSd), "variance" + st_Eq(st_fmtv(stVr, MIN(4, st_VDg(stVr))))});
+    nuL := CONCAT(nuL, {"mean" + st_Eq(nuM) + ",  std dev" + st_Eq(nuSd), "variance" + st_Eq(st_fmtv(stVr, MIN(4, st_VDg(stVr))))});
   ELSE
     // v2.7d: st_Eq -- the relation without "=" ("P(X <= -6) < 0.000001")
     nuL := CONCAT(nuL, {"mean" + st_Eq(nuM), "variance = " + stVr});

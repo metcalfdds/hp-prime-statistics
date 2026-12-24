@@ -19,9 +19,9 @@ import glob, html, json, os, re, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 # A commit that holds the text of every program in the Loader v3u (main when round 134 built it).  It is used only for
-# a program whose text is no longer in programs/.  The Loader v3v (round 136) holds today's programs, so every link goes
+# a program whose text is no longer in programs/.  The Loader v3w (round 138) holds today's programs, so every link goes
 # to main; when a later round moves a program on before the Loader is built again, put here the commit of main that
-# holds the programs of round 135.
+# holds the programs of round 138.
 LOADER_COMMIT = '36fc23150b0b99eabca63f8009e96ea785bc41ac'
 
 def newest_loader():
