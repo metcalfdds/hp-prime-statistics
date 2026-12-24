@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the program, the reading of the sources and the checks were done with Claude (Anthropic).*
 
-BloodLab is a candidate for Volume III (`candidates/README.md`). It is not one of the *Statisticles*, it is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. **It has run in the PC simulation only.** It has not been on the Virtual Calculator, a G1 or a G2. The steps for the Virtual Calculator are in [`verify/bloodlab_ver01/calculator_check.md`](../../verify/bloodlab_ver01/calculator_check.md).
+BloodLab is a candidate for Volume III (`candidates/README.md`). It is not one of the *Statisticles*, it is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. **It has run in simulation and on the Virtual Calculator, and not on a real Prime** (a G1 or a G2). What the Virtual Calculator showed is in [`verify/bloodlab_ver01/calculator_check.md`](../../verify/bloodlab_ver01/calculator_check.md).
 
 ## What it teaches
 
@@ -64,10 +64,14 @@ The help marks the four that were read as abstracts.
 - **The four-point standard**, `verify/standard/tests/test_BloodLab.py`: 141 checks, 0 failed, in the second runner. It works every page out again from the numbers that the page shows.
 - **The monkey test**: 1,000 runs of random keys, taps and entries, all OK.
 - **The gate**: PASS. No name clashes with another program.
-- **Time**: by a count of its statements, the longest job, 500 repeats, takes about 1.5 seconds on a G1 at least. No calculator has timed it.
+- **Time**: by a count of its statements, the longest job, 500 repeats, takes about 1.5 seconds on a G1 at least. On the Virtual Calculator, which is much faster, they took about 0.2 seconds. No real Prime has timed it.
 - **The pictures** in `verify/bloodlab_ver01/screens_simulation.png` are drawn by the simulation, and its letters are not the calculator's.
 
-**Not run:** the Virtual Calculator (so nobody has seen "No errors in the program" yet), a G1, a G2, an iPhone or an iPad. There is no checked zip.
+- **The Virtual Calculator** (24 December 2026, by another Claude session on the author's PC): Check says "No errors in the program". Of the 16 steps, 15 came out as written. The other had a fault in the step's own words, not in the program: in Home, `BloodLab()` with its parentheses gives "Syntax Error", and `BloodLab` without them runs. With the current app in degrees, the same four marks gave the same angle.
+
+**Not run:** a G1, a G2, an iPhone or an iPad. So the time of the 500 repeats, the line "Stopped by Esc" on the page Many (the Virtual Calculator is done before Esc arrives), and the marks under a real finger are not checked yet.
+
+**The program's own first lines are out of date.** They still say that it has run in the PC simulation only. They were left alone, because the text that was tested has to stay the text that is here. The next version changes them. The checked file is on the author's PC and not in the repository.
 
 ## Faults that the checks found, mended before this version
 
