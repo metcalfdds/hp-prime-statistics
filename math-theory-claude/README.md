@@ -150,5 +150,8 @@ LogicLab_Claude, PrimeSpiralLab_Claude and TwinPrimeLab_Claude 1.05. The opening
 page of each now gives a first activity, one thing to try with the keys to press,
 and Help begins with a new page on how to read the result. The words are
 ChatGPT's (`verify/round133/wording.json`), and no calculation was changed.
-PvsNPLab_Claude is as it was (1.02). `MathLabs_hpprgm.zip`, the Prime Loader, the
-web pages and the PDF of the notes hold the versions before these.
+PvsNPLab_Claude is as it was (1.02). Each of the eleven was Checked on the Virtual
+Calculator on 23 December 2026 ("No errors in the program"), and
+`MathLabs_hpprgm.zip` and the Prime Loader v3u hold the checked files
+(`verify/round134/`). The web pages and the PDF of the notes hold the versions
+before these.
