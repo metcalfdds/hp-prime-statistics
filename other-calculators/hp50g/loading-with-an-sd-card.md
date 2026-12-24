@@ -1,6 +1,6 @@
-# Putting the *Statisticles* on an HP 50g with an SD card (version 4, 3 December 2026)
+# Putting the *Statisticles* on an HP 50g with an SD card (version 5, 24 December 2026)
 
-*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 and Claude Fable 5.2 (Anthropic) in December 2026.*
 
 These steps copy a *Statisticle* program from a Windows computer to an HP 50g, using the 50g's SD card slot. They also work on an HP 49g+. You do not need a USB cable, HP's Connectivity Kit, or any driver.
 
@@ -13,12 +13,13 @@ The example program is **NormExp**, the normal-curve explorer. The steps are the
 | CHITAB | Chi-square test for a table with 2 rows and 2 columns, with bars for the two rows | about 8 KB |
 | BAYES | Tree of people for a test result: how likely a positive result is to be right | about 7 KB |
 | STATDIST | Probabilities, percentiles, mean and SD for 27 distributions, with a small picture | about 31 KB |
+| PCTILE | One percentile of a list of numbers by the nine definitions that statistics programs use, side by side (new on 24 December 2026; not yet copied from a real card) | about 10 KB |
 
 Several files can go on the card at once, and each can be copied into the calculator the same way. **When the calculator already has an older version of a program**, remove the older one before you copy the new one. In RPN mode: press VAR; press the apostrophe key (') and then the program's soft key, which types its name between quote marks (for example 'TTEST'); press ENTER. Then press ALPHA twice, type PURGE, press ALPHA once more, and press ENTER. The old program's soft key is gone from the VAR menu, and the new version can be copied in as described below.
 
 The pictures below were made with NormExp beta 2. NormExp beta 3 is 5,785 bytes, and its picture has soft keys (MENU and EXIT) along the bottom.
 
-**How these steps were checked:** every calculator step below was done on an emulated HP 50g (Emu48+ 1.68 with HP's ROM 2.10) with an emulated SD card, and the pictures are from that emulator. Roger then did the same steps on his own HP 50g on 3 December 2026, with NORMEXP, TTEST, CHITAB and BAYES on one card, and all four programs ran.
+**How these steps were checked:** every calculator step below was done on an emulated HP 50g (Emu48+ 1.68 with HP's ROM 2.10) with an emulated SD card, and the pictures are from that emulator. Roger then did the same steps on his own HP 50g on 3 December 2026, with NORMEXP, TTEST, CHITAB and BAYES on one card, and all four programs ran. PCTILE, added on 24 December 2026, has so far only been sent straight into the emulated calculator's memory and run there; it has not yet been copied from a card.
 
 ## What you need
 
