@@ -23,6 +23,7 @@ Each game was written new, in PPL, from the rules of the game, which are centuri
 | File | What it is |
 |---|---|
 | `Roulette_beta_ver04.txt`, `Blackjack_beta_ver05.txt`, `Keno_beta_ver06.txt` | The programs: paste each into a new program in HP's Connectivity Kit, named as the file is. |
+| `Roulette_beta_ver04_checked.zip`, `Blackjack_beta_ver05_checked.zip`, `Keno_beta_ver06_checked.zip` | Each program as the Virtual Calculator wrote it back after Check on 23 December 2026, collected before anything ran, with a note on how to load it (round 134). It runs with no Check. |
 | `build/make_blackjack.py`, `build/make_keno.py` | Build Blackjack and Keno from their templates; their helpers are Roulette's, word for word, with their own prefix. |
 | `build/blackjack_model.py`, `build/keno_model.py`, `build/page_origins.py` | The exact models, and help pages 8 and 9. |
 | `verify_<Name>_beta_ver01.py` and its output | The verify scripts (see below). |
