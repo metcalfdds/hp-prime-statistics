@@ -10,10 +10,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| AgreeLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver06: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
+| AgreeLab | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and the intraclass correlations page with its two changed lines, 23 Dec 2026 (beta ver07: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | AnovaLab | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver09: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | BayesLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
-| BayesTree | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page of Help with its new words, and the 2×2 Diagnostics page with its six new labels, 23 Dec 2026 (beta ver08: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| BayesTree | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, and the ROC picture with its two axis names, at the start and with the marker moved 22 steps, 23 Dec 2026 (beta ver09: Check, the first page of Help with its new words, and the 2×2 Diagnostics page with its six new labels, 23 Dec 2026) | not checked in this version |
 | BenfordLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page and the page after it, 23 Dec 2026 (beta ver04: every step as listed but one, which asked for fewer values than the program takes, 22 Dec 2026) | not checked in this version |
 | BiNorm3D | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page and the page after it, 23 Dec 2026 (beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
 | BurrLab | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver09: Check, and HP's published example as listed, 23 Dec 2026) | not checked in this version |
@@ -33,7 +33,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | EpiStats | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: Check, and all 5 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
 | ErrorRate | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver07: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | FDAES | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver07: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
-| FinanceLab | beta ver17 | pass | pass | pass | pass | 2026-12-23 | beta ver17: Check, and the three Help pages of Cash flows, with the two new lines on page 2, 23 Dec 2026 (beta ver16: Check, the opening page, the page after it, the Classic 12C page and four Help pages, 23 Dec 2026) | not checked in this version |
+| FinanceLab | beta ver18 | pass | pass | pass | pass | 2026-12-23 | beta ver18: Check, and Forecasting's Help page 1/2 with its changed paragraph, 23 Dec 2026 (beta ver17: Check, and the three Help pages of Cash flows, with the two new lines on page 2, 23 Dec 2026) | not checked in this version |
 | FishLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: not checked) | not checked in this version |
 | FitCheck | beta ver10 | pass | pass | pass | pass | 2026-12-23 | beta ver10: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver09: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | GaltonBoard | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver06: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
@@ -62,9 +62,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | RTMLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
 | SampDist | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
 | SampleLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| ScatterLab | beta ver07 | pass | pass | pass | pass | 2026-12-23 | beta ver07: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver06: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| ScatterLab | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and the guessing page: the button says "Reveal least-sq" and, after a tap, "Hide least-sq", 23 Dec 2026 (beta ver07: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | SeriesLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: passes Check, and every change is seen on the screen, 23 Dec 2026) | not checked in this version |
-| StatDist | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
+| StatDist | beta ver09 | pass | pass | pass | pass | 2026-12-23 | beta ver09: Check, and the pages with the changed words: the log-normal form, the line under its plot, the Numbers page, the Between forms of Beta and Gompertz, and the Maxwell form, 23 Dec 2026 (beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | StudRange | beta ver08 | pass | pass | pass | pass | 2026-12-23 | beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: Check, and all 3 of HP's published examples as listed, 23 Dec 2026) | not checked in this version |
 | SurvLab | beta ver06 | pass | pass | pass | pass | 2026-12-23 | beta ver06: Check, and the first page of Help with its new words, 23 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | TankLab | beta ver05 | pass | pass | pass | pass | 2026-12-23 | beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 5 of 5 steps as expected, 22 Dec 2026) | not checked in this version |
@@ -224,58 +224,51 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 
 - **Sudoku, not covered:** Everything ran in a simulation on a PC, not on a calculator. The 24 puzzles were checked for one answer each again. The times were worked out from the number of steps, not measured. `build/` still makes beta 2a.
 
-## ChatGPT's 8 Labs (tested and listed, not changed)
+## ChatGPT's 8 Labs (tested and listed; the code faults of seven were mended in round 138, their words are ChatGPT's)
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| CollatzLab_ChatGPT | Revision 2 (2.1) | pass | fail | fail | pass | 2026-12-23 | Revision 2 (2.1), round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2 (2.1): not checked) | not checked in this version |
-| EllipticLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-22 | not checked in this version | not checked in this version |
-| EuclidLab_ChatGPT | Revision 2 | fail | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
-| GoldbachLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the page at the start, the result for 100 and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
-| PerfectLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
-| PrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the page at the start, the plot to 10,000 and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
-| RiemannLab_ChatGPT | Revision 2 (1.1) | fail | pass | fail | pass | 2026-12-23 | Revision 2 (1.1), round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2 (1.1): not checked) | not checked in this version |
+| CollatzLab_ChatGPT | Revision 2 (2.1) | pass | pass | fail | pass | 2026-12-23 | Revision 2 (2.1), round 138: Check, and the Burr XII fit of the peaks of 1 to 300, with c, k and the scale to three figures, 23 Dec 2026 (Revision 2) | not checked in this version |
+| EllipticLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 138: Check, and p = 199, a = 2, b = 3: the wait page, then the answer, 23 Dec 2026 (before: not checked) | not checked in this version |
+| EuclidLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 138: Check, and modular exponentiation: the Fermat line under 7^560 mod 561 and not under 3^5 mod 7, and the message for a modulus of 1, 23 Dec 2026 (Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| GoldbachLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 138: Check, and the wait page for 50,000 and for the batch 49,002 to 50,000, 23 Dec 2026 (Revision 2, round 133: Check, the page at the start, the result for 100 and the page after it, 23 Dec 2026) | not checked in this version |
+| PerfectLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 138: Check, and the count of progress in a search of 5,000 odd integers, 23 Dec 2026 (Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| PrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 138: Check, and the plot to 10,000 with its line "Exact (teal); asymptotic (orange)", 23 Dec 2026 (Revision 2, round 133: Check, the page at the start, the plot to 10,000 and the page after it, 23 Dec 2026) | not checked in this version |
+| RiemannLab_ChatGPT | Revision 2 (1.1) | pass | pass | fail | pass | 2026-12-23 | Revision 2 (1.1), round 138: Check, the three forms with their labels in full, and the three messages for a refused entry, 23 Dec 2026 (Revision 2) | not checked in this version |
 | TwinPrimeLab_ChatGPT | Revision 2 | pass | pass | fail | pass | 2026-12-23 | Revision 2, round 133: Check, the first page and the page after it, 23 Dec 2026 (Revision 2: not checked) | not checked in this version |
 
-- **CollatzLab_ChatGPT, open:** 999,995,001 is written as "10.000E8"; it is 1.000E9. The number is rounded after its power of ten was chosen.
-- **CollatzLab_ChatGPT, open:** The k and the scale of the Burr XII fit are shown to 4 decimals, though only 2 or 3 of their figures are settled (R: k 9.318, screen 9.330, the same likelihood).
 - **CollatzLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
 - **CollatzLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the first batch (1 to 1000) takes about 80 seconds, a fit 3 to 6 minutes.
-- **CollatzLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator. The statistics page, the graphs and the Burr fit were compared with R when the program was read; the saved test repeats only the paths.
+- **CollatzLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says. The statistics page, the graphs and the Burr fit were compared with R when the program was read; the saved test repeats only the paths.
 - **EllipticLab_ChatGPT, open:** "#E", "Fp" and "Hasse bound" are not explained.
-- **EllipticLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the screen stays empty for 5 to 21 seconds after the form.
-- **EllipticLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
-- **EuclidLab_ChatGPT, open:** Modular exponentiation refuses a number with "Values outside allowed range." and does not name the range.
-- **EuclidLab_ChatGPT, open:** "Fermat tests can be fooled by composites." stands under every answer, though no Fermat test was mentioned.
-- **EuclidLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
-- **EuclidLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **EllipticLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the points take 5 to 21 seconds to count.
+- **EllipticLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says.
+- **EuclidLab_ChatGPT, open:** No page explains the words (a Fermat test among them), the limits or their reasons; the limits stand on the forms and in the messages only.
+- **EuclidLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says.
 - **GoldbachLab_ChatGPT, open:** No page explains the words, the limits or their reasons; the limits stand on the forms only.
-- **GoldbachLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 shows nothing for about 42 seconds.
-- **GoldbachLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
+- **GoldbachLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the primes to 50,000 take about 42 seconds.
+- **GoldbachLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says.
 - **PerfectLab_ChatGPT, open:** Every search that starts at 1 answers "Smallest: 1 at n = 1", which tells the student nothing.
 - **PerfectLab_ChatGPT, open:** "Deficient" and "Abundant" are not explained.
-- **PerfectLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the odd numbers near 1,000,000 take about 16 minutes, with no count of the progress.
-- **PerfectLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
-- **PrimeLab_ChatGPT, open:** The line called blue is drawn in teal, and "asymptotic" is not explained.
+- **PerfectLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the odd numbers near 1,000,000 take about 16 minutes.
+- **PerfectLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says.
 - **PrimeLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 takes about 39 seconds.
-- **PrimeLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
-- **RiemannLab_ChatGPT, open:** A range that is refused gets "Invalid range."; that 50 is the largest t is not said.
-- **RiemannLab_ChatGPT, open:** Two labels of a form are cut on the calculator ("Real part sig...", "Imaginary par..."; seen on the Virtual Calculator in round 100).
+- **PrimeLab_ChatGPT, open:** "asymptotic" is not explained.
+- **PrimeLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says.
 - **RiemannLab_ChatGPT, open:** sigma, Re, Im and eta are not explained.
 - **RiemannLab_ChatGPT, open:** By the simulation, on the older calculator (G1): the graphs take 18 to 101 seconds.
-- **RiemannLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator. Eight values of zeta were compared; the values between them, and the list of near zeros, only when the program was read.
+- **RiemannLab_ChatGPT, not covered:** The four points ran in a simulation on a PC; of the calculator, only what the column says. Eight values of zeta were compared; the values between them, and the list of near zeros, only when the program was read.
 - **TwinPrimeLab_ChatGPT, open:** What a twin pair is, is never said.
 - **TwinPrimeLab_ChatGPT, open:** By the simulation, on the older calculator (G1): 50,000 takes about 44 seconds.
 - **TwinPrimeLab_ChatGPT, not covered:** Everything ran in a simulation on a PC, not on a calculator.
 
-## The 2 templates (tested and listed, not changed)
+## The 2 templates (tested and listed; a comment of HelloDice was mended in round 138)
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
-| HelloDice | v2 | pass | pass | pass | pass | 2026-12-23 | v2: Check, the three message boxes, the chart and the list it returns, 23 Dec 2026 (v1: not checked) | not checked in this version |
+| HelloDice | v3 | pass | pass | pass | pass | 2026-12-23 | v3: Check, and a run started (the first message box), 23 Dec 2026 (v2: Check, the three message boxes, the chart and the list it returns, 23 Dec 2026) | not checked in this version |
 | TouchKit_template | v4 | pass | pass | pass | pass | 2026-12-23 | v4: Check, the page at the start, the bars and the page at the end, 23 Dec 2026 (v3: not checked) | not checked in this version |
 
-- **HelloDice, open:** A comment says "a list of 12 zeros, one for each sum"; there are 11 sums (2 to 12), and place 1 always stays 0.
 - **HelloDice, not covered:** Everything ran in a simulation on a PC, not on a calculator. A template for beginners: it has no form and no help, so points 1 and 3 have little to test.
 - **TouchKit_template, open:** It does not set the four Home settings that the book uses, so a program started from it lacks them.
 - **TouchKit_template, open:** Its comments name two checking tools by old names (ppl_gate_v1.py, ppl_check_v3.py).
@@ -825,3 +818,14 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | Sudoku | The panel named a key that was not on the screen | More had turned the soft keys over to Watch and Solve, and nothing turned them back | 2026-12-22 |
 | Sudoku | Undo made a hole in a finished puzzle that could not be filled again | The list of changes was not closed when the puzzle was finished | 2026-12-22 |
 | Sudoku | Hint and Check were silent after a finished game | They only asked whether a game is on | 2026-12-22 |
+| CollatzLab_ChatGPT | 999,995,001 was written as "10.000E8" | The number was rounded after its power of ten was chosen; it is now rounded first, and reads 1.000E9 | 2026-12-23 |
+| CollatzLab_ChatGPT | The shapes and the scale of the Burr XII fit were shown to 4 decimals, though only 2 or 3 of their figures are settled | The page printed every number alike; c, k and the scale now show three significant figures, and the list CL2Fit keeps every figure | 2026-12-23 |
+| EllipticLab_ChatGPT | The screen stayed empty while the points were counted (5 to 21 seconds on a G1, by the simulation) | Nothing was drawn between the form and the answer; a page now says "Please wait; ON aborts." | 2026-12-23 |
+| EuclidLab_ChatGPT | Modular exponentiation refused a number with "Values outside allowed range." and did not name the range | The message was written without the limits; it now gives all three | 2026-12-23 |
+| EuclidLab_ChatGPT | "Fermat tests can be fooled by composites." stood under every answer | The line was drawn each time; it is now drawn only when the exponent is the modulus less 1, which is the case that is a Fermat test | 2026-12-23 |
+| GoldbachLab_ChatGPT | For one number, nothing was shown while the primes were found (about 42 seconds for 50,000 on a G1, by the simulation); for a batch the page came only after them | The page that asks to wait was drawn after the primes were found, or not at all; it is now drawn first | 2026-12-23 |
+| PerfectLab_ChatGPT | A long search showed no sign of progress (about 16 minutes for the odd numbers near 1,000,000 on a G1, by the simulation) | Nothing was drawn during the search; the page now counts the integers checked, every 250 | 2026-12-23 |
+| PrimeLab_ChatGPT | The line under the plot called the exact count blue; it is drawn in teal | The words were not changed when the color was | 2026-12-23 |
+| RiemannLab_ChatGPT | An entry that was refused got "Invalid range." or "Outside supported domain. Avoid sigma near 1."; that 50 is the largest t was not said | The messages were written without the limits; each of the three now gives them | 2026-12-23 |
+| RiemannLab_ChatGPT | Two labels of a form were cut on the calculator ("Real part sig...", "Imaginary par...") | A form shows about 98 pixels of a label, and these were 102 and 107; they now read "sigma (real):" and "t (imaginary):" | 2026-12-23 |
+| HelloDice | A comment said "a list of 12 zeros, one for each sum"; there are 11 sums | The list has 12 places so that a sum can be its own place number; place 1 is never used. The comment now says so | 2026-12-23 |

@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver07.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver08.txt')
 E, X, PLUS, MINUS, UP, DOWN, LEFT, RIGHT, ZERO = K(30), K(4), K(50), K(45), K(2), K(12), K(7), K(8), K(47)
 XB = chr(57344); QU = [E, P('Quit')]; TRIED = [0]
 class S(S):

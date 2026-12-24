@@ -25,7 +25,7 @@ Prime number races and Chebyshev's bias. Sort the primes into classes: 4k + 1 ag
 - **A p-value without its warning.** Neighbor Pairs gave a p for N = 100 without saying that it is only rough: some cells expect fewer than 5. It now says "(rough: under 5 a cell)".
 - **What is left out must be said.** Neighbor Pairs said "a prime and the next one" and did not say that 2 and 5 are left out, though no other prime ends in 2 or 5.
 - **A key that does nothing still cost time.** Before the race was kept, even a key without a job counted the whole race again.
-- **A fault that only the PC runner has.** This lab and TwinPrimeLab call `POS` on a list. That works on the calculator; the PC runner (`tools/ppl_run_v3e.py`) treats the list as a string. It is the runner that is wrong, and the mend is still to do.
+- **A fault that only the PC runner had.** This lab and TwinPrimeLab call `POS` on a list. That works on the calculator; the PC runner (`tools/ppl_run_v3e.py`) treated the list as a string, so random use of this lab stopped with "index out of range". Round 138 measured `POS` on the Virtual Calculator with 18 cases (`verify/round138/probe/`) and mended the runner to match all 18.
 
 ## Limits, and what is not done
 
