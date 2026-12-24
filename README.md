@@ -53,7 +53,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [verify/](verify/) | Testing records, round by round, with the checked files |
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
-| [candidates/](candidates/) | Where a new program waits before it joins the 65 (none waits now) |
+| [candidates/](candidates/) | Where a new program waits before it joins the 65 (BetaDistLab, for Volume IV, waits now) |
 | [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v1.py` |
 
 ## Credits and thanks
