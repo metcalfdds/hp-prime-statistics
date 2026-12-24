@@ -72,7 +72,7 @@ For each: put the `.txt` into the calculator, press Check ("No errors in the pro
 
 `programs/FishLab_beta_ver06.txt`; `docs/changes/FishLab_beta_ver06_CHANGES.md`
 
-1. Settings: 100 fish, nets of 10 and 10. Net 1, Net 2, and again with new ponds until no fish has a tag (about one time in three): the page says "Small nets can miss the tagged fish, even in a small pond.", and the line is whole.
+1. Settings: the largest pond 250 fish, nets of 10 and 10. (Corrected 24 December 2026: this step asked for 100 fish, which Settings does not offer. A pond then holds from 100 to 250 fish.) Net 1, Net 2, and again with new ponds until no fish has a tag (from about one time in three to two in three, by the size of the pond): the page says "Small nets can miss the tagged fish, even in a small pond.", and the line is whole.
 
 ## TDist3D_beta_ver04
 
