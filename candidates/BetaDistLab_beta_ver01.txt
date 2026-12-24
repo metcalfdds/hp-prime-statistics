@@ -1,0 +1,2086 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BETADISTLAB - beta ver01
+// Scores have a lowest and a highest value.  Is the normal curve the
+//   right model for them?  A beta curve fitted to the same mean and SD
+//   stays inside the scale; the two give different answers in the
+//   tails.  With number-correct scores (binomial and beta-binomial),
+//   and a test's floor and ceiling (censoring and truncation).
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the teaching design that the
+// program was built from was written with ChatGPT (OpenAI); the code,
+// drafting and source-checking were done with Claude Fable 5.2
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid.  Every probability
+//   and percentile it shows is a model's estimate, not a published
+//   norm of any test; do not use it to interpret a person's score.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  What has and
+//   has not been tested is in the change note,
+//   docs/changes/BetaDistLab_beta_ver01_CHANGES.md; it has not run on
+//   a G1 or a G2 yet.
+//
+// Run BetaDistLab() from the Program Catalog.  The list BD_VALS stays
+//   in Home when the program ends: {a, b, P(X <= c) by the normal curve,
+//   P(X <= c) by the beta curve, the proportion that the normal curve
+//   puts outside the scale}.
+//
+// THE FORMULAS
+//   The scale runs from L (lowest) to U (highest); m is the mean, s the
+//   SD and c the cutoff.
+//   Beta curve by the method of moments (the mean and the variance of
+//   the curve are set equal to m and s^2):
+//             t = (m - L)(U - m)/s^2 - 1
+//             a = t (m - L)/(U - L),  b = t (U - m)/(U - L)
+//             A beta curve exists only when s^2 < (m - L)(U - m).
+//   P(X <= c) by the beta curve = I_u(a, b), u = (c - L)/(U - L): the
+//             regularized incomplete beta function, by the continued
+//             fraction of Numerical Recipes 6.4 (modified Lentz), with
+//             the log-gamma of Lanczos (g = 7).
+//   P(X <= c) by the normal curve = NORMALD_CDF(m, s, c); an upper tail
+//             is NORMALD_CDF(m, s, 2m - c), never 1 - a lower tail.
+//   Number-correct scores, n questions, mean M and SD S:
+//             binomial: p = M/n, SD (n p (1 - p))^0.5
+//             beta-binomial: r = (S^2/(n p (1 - p)) - 1)/(n - 1),
+//             a + b = 1/r - 1, a = p (a + b), b = (1 - p)(a + b);
+//             P(0) = the product of (b + j)/(a + b + j), j = 0 to n - 1;
+//             P(k + 1) = P(k) (n - k)(k + a)/((k + 1)(n - k - 1 + b)).
+//   Floor F and ceiling C on a normal model, in SDs from the mean:
+//             f = (F - m)/s, g = (C - m)/s, Z = P(f < z < g)
+//             truncated mean (in SDs) mT = (phi(f) - phi(g))/Z
+//             truncated variance vT = 1 + (f phi(f) - g phi(g))/Z - mT^2
+//             censored mean e = f P(z < f) + g P(z > g) + Z mT
+//             censored variance = (f - e)^2 P(z < f) + (g - e)^2 P(z > g)
+//               + Z (vT + (mT - e)^2)
+//   Your own scores: mean, then the SD from the deviations with (n - 1);
+//             the largest gap between the scores' own CDF and a model's
+//             CDF, taken at each score just before and just after it.
+//
+// SOURCES (read for this program, December 2026)
+//   National Center for Education Statistics, Digest of Education
+//     Statistics 2021, Table 327.10: GRE general test, academic year
+//     ending 1976, 299,292 takers, verbal 492 (SD 127), quantitative
+//     510 (SD 138); before 2011 the two sections ran from 200 to 800 in
+//     steps of 10.
+//   Lord, F. M. (1964).  True-score theory: the four-parameter beta
+//     model with binomial errors.  ETS Research Bulletin RB-64-06 (its
+//     abstract only): a binomial around each true score, and a beta
+//     curve for the true scores.  This program uses the plain beta
+//     from 0 to 1, which is simpler than Lord's model.
+//   National Institutes of Health, Parkinson's Disease Biomarkers
+//     Program, data dictionary, WAIS-IV full scale composite score
+//     (version 1.2): mean 100, SD 15, minimum value 40, maximum 160.
+//   The combined GRE scale (400 to 1,600, mean 1,002, SD 233.35) is not
+//     from a source: the SD is (127^2 + 138^2 + 2 x 0.55 x 127 x 138)^0.5
+//     with an assumed correlation of 0.55 between the two sections.
+//   The 40-question test and the quiz of 30 students are made up.
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (TankLab, PhotoGramLab); the
+//   log-gamma and the incomplete beta are StatDist's, as AnovaLab
+//   carries them.
+//
+// beta ver01 (24 Dec 2026): first version.  Roger, 24 Dec 2026: "Yes",
+//   to building BetaDistLab for Volume IV from ChatGPT's note.
+// ============================================================
+
+EXPORT BD_VALS;
+
+// ---- the scale and the scores: lowest, highest, mean, SD, cutoff, and
+//      the name of the scores ----
+LOCAL bdLo, bdHi, bdMu, bdSd, bdCt, bdTtl;
+// ---- the fitted beta curve: a, b, the log of its constant; the view
+//      of the main page (1 curves, 2 CDFs); what the plot kept in G2
+//      was drawn for ----
+LOCAL bdPa, bdPb, bdLg, bdVw, bdKey;
+// ---- the percentiles of the two models, and what they were worked
+//      out for ----
+LOCAL bdQN, bdQB, bdQKey;
+// ---- number-correct scores: questions, mean, SD, cutoff; the fitted
+//      a and b; the two lists of probabilities ----
+LOCAL bdNI, bdNM, bdNS, bdNK, bdNA, bdNB;
+LOCAL bdNP, bdNX, bdNMax;
+// ---- floor and ceiling: the model's mean and SD, the floor, the
+//      ceiling, the view (1 no limits, 2 censored, 3 truncated), and
+//      the results {below, above, between, censored mean and SD,
+//      truncated mean and SD} ----
+LOCAL bdZM, bdZS, bdZF, bdZC, bdZV, bdZR;
+// ---- your own scores: values, counts, their name, the scale they
+//      are on, {n, mean, SD, a, b, log constant, gap normal, gap beta},
+//      the different scores and the proportion at or below each ----
+LOCAL bdDV, bdDW, bdDN, bdDL, bdDU, bdDS;
+LOCAL bdDX, bdDE;
+// ---- house colours ----
+LOCAL bdBLUE, bdMAG, bdRED, bdGRN, bdORNG, bdGRAY;
+LOCAL bdFOOT, bdGRID, bdWHT, bdBLK, bdLBLU, bdLMAG;
+LOCAL bdLRED, bdLGRY, bdEDGE;
+// ---- the minus sign that STRING writes, at most, at least, times ----
+LOCAL bdMn, bdLe, bdGe, bdTi;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL bdTX, bdTY, bdNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- bdCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+bdCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+bdF(fmV, fmD)
+BEGIN
+  RETURN bdCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A number with as many decimals as it has, up to fdD: "492", "0.65",
+// "233.35".  The zeros at the end go, and the point with them.
+bdFd(fdV, fdD)
+BEGIN
+  LOCAL fdK;
+  FOR fdK FROM 0 TO fdD - 1 DO
+    IF ROUND(fdV, fdK) == ROUND(fdV, fdD) THEN RETURN bdF(fdV, fdK); END;
+  END;
+  RETURN bdF(fdV, fdD);
+END;
+
+// A score: up to 2 decimals.
+bdFs(fsV)
+BEGIN
+  RETURN bdFd(fsV, 2);
+END;
+
+// A probability with four decimals.  One that is not 0 or 1 never
+// shows as 0 or 1: "< 0.0001" and "> 0.9999" stand for those.  Exactly
+// 0 and exactly 1 (below the lowest score, at the highest) show so.
+bdPr(prP)
+BEGIN
+  LOCAL prR;
+  IF prP <= 0 THEN RETURN "0"; END;
+  IF prP >= 1 THEN RETURN "1"; END;
+  prR := ROUND(prP, 4);
+  IF prR <= 0 THEN RETURN "< 0.0001"; END;
+  IF prR >= 1 THEN RETURN "> 0.9999"; END;
+  RETURN STRING(prR, 2, 4);
+END;
+
+// The two parts of one whole as a row of a table shows them, {the
+// first, the second}.  Each is rounded on its own, except where both
+// are plain numbers: there the second is 1 minus the first as written,
+// so that the two add up to 1 on the screen even when both end on a
+// half (0.56575 and 0.43425 read 0.5658 and 0.4342).
+bdPr2(pqA, pqB)
+BEGIN
+  LOCAL pqR;
+  pqR := ROUND(pqA, 4);
+  IF pqA > 0 AND pqA < 1 AND pqB > 0 AND pqB < 1 AND pqR > 0 AND pqR < 1 THEN
+    RETURN {STRING(pqR, 2, 4), STRING(ROUND(1 - pqR, 4), 2, 4)};
+  END;
+  RETURN {bdPr(pqA), bdPr(pqB)};
+END;
+
+// The same proportion as people out of 10,000, in words where the
+// number would be 0 or all of them.
+bdOf(ofP)
+BEGIN
+  LOCAL ofR;
+  IF ofP <= 0 THEN RETURN "none"; END;
+  IF ofP >= 1 THEN RETURN "all"; END;
+  ofR := ROUND(ofP, 4);
+  IF ofR <= 0 THEN RETURN "fewer than 1"; END;
+  IF ofR >= 1 THEN RETURN "nearly all"; END;
+  RETURN bdF(10000 * ofR, 0);
+END;
+
+// One of the beta curve's two numbers: three decimals while it is
+// small, fewer as it grows.  A very small one (down to 0.0001, where
+// the mean is 1% from an end and the SD is the largest allowed) gets
+// more decimals, until two digits that count show: 0.0002 is written
+// 0.00020 and never 0.000, which no beta curve can have.
+bdSh(shV)
+BEGIN
+  LOCAL shD;
+  IF shV >= 10000 THEN RETURN bdF(shV, 0); END;
+  IF shV >= 100 THEN RETURN bdF(shV, 1); END;
+  shD := 3;
+  WHILE shD < 6 AND ROUND(shV, shD) < 10^(1 - shD) DO
+    shD := shD + 1;
+  END;
+  RETURN bdF(shV, shD);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, a percent sign 8, an m 9).  A character that is
+// not in one of the short lists counts as 6.  Used to center and to
+// place labels.
+bdTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == bdMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN
+              twW := twW + 9;
+            ELSE
+              IF twC == "%" THEN twW := twW + 8; ELSE twW := twW + 6; END;
+            END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+bdDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+bdAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  bdDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in bdTX, bdTY).
+bdWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  bdDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  bdTX := -1; bdTY := -1;
+  IF SIZE(wm1) > 0 THEN bdTX := wm1(1); bdTY := wm1(2); wk := -1; END;
+  bdDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in bdTX, bdTY), or the code of a key.
+bdGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  bdTX := -1; bdTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    bdTX := geM1(1); bdTY := geM1(2);
+    bdDrain();
+    IF bdTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      RETURN 100 + MIN(6, IP(bdTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+bdMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  bdAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+bdBusy(buS)
+BEGIN
+  RECT_P(G0, 2, 96, 317, 140, bdORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, bdBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, right-aligned cells, the footer
+// ------------------------------------------------------------
+
+bdPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+bdLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+bdSay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+bdRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := bdTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// A text with its middle at x = ctX, kept inside the screen.
+bdCtr(ctS, ctX, ctY, ctC)
+BEGIN
+  LOCAL ctW, ctL;
+  ctW := bdTW(ctS);
+  ctL := MAX(2, MIN(317 - ctW, ROUND(ctX - ctW / 2, 0)));
+  TEXTOUT_P(ctS, G1, ctL, ctY, 1, ctC, ctW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+bdPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, bdFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN bdWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// Log-gamma, Lanczos g = 7 (LNGAMMA is CAS-only).  StudRange beta 15d's
+// sr_LGAM, as AnovaLab carries it: accurate to about 1E-13 for x >= 0.5.
+// Below 0.5 the number is worked out one step higher and LN(x) taken
+// off, because Gamma(x + 1) = x Gamma(x).  0.918938533204673 is
+// 0.5*LN(2*pi).
+bdLGam(lgX)
+BEGIN
+  LOCAL lgC, lgA, lgT, lgJ, lgY, lgS;
+  lgC := {676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059,
+      12.507343278686905, -0.13857109526572012,
+      9.9843695780195716E-6, 1.5056327351493116E-7};
+  lgS := 0; lgY := lgX;
+  IF lgY < 0.5 THEN lgS := LN(lgY); lgY := lgY + 1; END;
+  lgY := lgY - 1; lgA := 0.99999999999980993;
+  FOR lgJ FROM 1 TO 8 DO
+    lgA := lgA + lgC(lgJ)/(lgY + lgJ);
+  END;
+  lgT := lgY + 7.5;
+  RETURN 0.918938533204673 + (lgY + 0.5)*LN(lgT) - lgT + LN(lgA) - lgS;
+END;
+
+// The continued fraction inside the incomplete beta (Numerical Recipes
+// 6.4, modified Lentz): StatDist v2.7f's st_betacf.
+bdBCF(bcA, bcB, bcX)
+BEGIN
+  LOCAL bcQab, bcQap, bcQam, bcC, bcD, bcH;
+  LOCAL bcM, bcM2, bcAa, bcDel, bcGo;
+  bcQab := bcA + bcB; bcQap := bcA + 1; bcQam := bcA - 1;
+  bcC := 1; bcD := 1 - bcQab*bcX/bcQap;
+  IF ABS(bcD) < 1E-300 THEN bcD := 1E-300; END;
+  bcD := 1/bcD; bcH := bcD;
+  bcM := 0; bcGo := 1;
+  WHILE bcGo == 1 AND bcM < 300 DO
+    bcM := bcM + 1; bcM2 := 2*bcM;
+    bcAa := bcM*(bcB - bcM)*bcX/((bcQam + bcM2)*(bcA + bcM2));
+    bcD := 1 + bcAa*bcD;
+    IF ABS(bcD) < 1E-300 THEN bcD := 1E-300; END;
+    bcC := 1 + bcAa/bcC;
+    IF ABS(bcC) < 1E-300 THEN bcC := 1E-300; END;
+    bcD := 1/bcD; bcH := bcH*bcD*bcC;
+    bcAa := -(bcA + bcM)*(bcQab + bcM)*bcX/((bcA + bcM2)*(bcQap + bcM2));
+    bcD := 1 + bcAa*bcD;
+    IF ABS(bcD) < 1E-300 THEN bcD := 1E-300; END;
+    bcC := 1 + bcAa/bcC;
+    IF ABS(bcC) < 1E-300 THEN bcC := 1E-300; END;
+    bcD := 1/bcD; bcDel := bcD*bcC; bcH := bcH*bcDel;
+    IF ABS(bcDel - 1) < 0.00000000001 THEN bcGo := 0; END;
+  END;
+  RETURN bcH;
+END;
+
+// Regularized incomplete beta I_x(a, b) (StatDist's st_betaI), with the
+// symmetry I_x(a,b) = 1 - I_(1-x)(b,a) where the fraction is slow.
+// biY is 1 - x.  The caller hands it in, because it can work it out
+// from the other end of the scale: 1 - x, taken from an x that is very
+// close to 0 or to 1, has lost digits that a curve with a small a or b
+// needs.
+bdBInc(biA, biB, biX, biY)
+BEGIN
+  LOCAL biL;
+  IF biX <= 0 THEN RETURN 0; END;
+  IF biY <= 0 THEN RETURN 1; END;
+  biL := bdLGam(biA + biB) - bdLGam(biA) - bdLGam(biB) + biA*LN(biX) + biB*LN(biY);
+  IF biX < (biA + 1)/(biA + biB + 2) THEN
+    RETURN EXP(biL)*bdBCF(biA, biB, biX)/biA;
+  END;
+  RETURN 1 - EXP(biL)*bdBCF(biB, biA, biY)/biB;
+END;
+
+// The height of the beta curve a, b at the point bnU of the 0-to-1
+// scale; bnG is the log of the curve's constant.  0 outside the scale.
+bdBDen(bnU, bnA, bnB, bnG)
+BEGIN
+  LOCAL bnE;
+  IF bnU <= 0 OR bnU >= 1 THEN RETURN 0; END;
+  bnE := bnG + (bnA - 1)*LN(bnU) + (bnB - 1)*LN(1 - bnU);
+  IF bnE < -1000 THEN RETURN 0; END;
+  RETURN EXP(bnE);
+END;
+
+// P(X <= x) by the beta curve a, b on the scale from blL to blU.  Exactly
+// 0 at or below the lowest score and exactly 1 at or above the highest;
+// between them never 0 or 1, however small a tail is.
+bdBLow(blX, blL, blU, blA, blB)
+BEGIN
+  IF blX <= blL THEN RETURN 0; END;
+  IF blX >= blU THEN RETURN 1; END;
+  RETURN MAX(1E-99, MIN(0.999999999999, bdBInc(blA, blB, (blX - blL)/(blU - blL), (blU - blX)/(blU - blL))));
+END;
+
+// P(X > x) by the same curve, worked out from the other end of the
+// scale and not as 1 minus the lower tail, so that a small tail keeps
+// its digits.  The two tails of one cutoff add up to 1.
+bdBUp(buX, buL, buU, buA, buB)
+BEGIN
+  IF buX <= buL THEN RETURN 1; END;
+  IF buX >= buU THEN RETURN 0; END;
+  RETURN MAX(1E-99, MIN(0.999999999999, bdBInc(buB, buA, (buU - buX)/(buU - buL), (buX - buL)/(buU - buL))));
+END;
+
+// The beta curve with the mean faM and the SD faS on the scale from faL
+// to faU, by the method of moments: {a, b, the log of its constant}.
+bdFitAB(faL, faU, faM, faS)
+BEGIN
+  LOCAL faT, faA, faB;
+  faT := (faM - faL)*(faU - faM)/faS^2 - 1;
+  faA := faT*(faM - faL)/(faU - faL);
+  faB := faT*(faU - faM)/(faU - faL);
+  RETURN {faA, faB, bdLGam(faA + faB) - bdLGam(faA) - bdLGam(faB)};
+END;
+
+// The means that the program takes on a scale: at least 1% of the
+// range away from each end, to two decimals, {lowest, highest}.
+bdMuLim(mlL, mlU)
+BEGIN
+  LOCAL mlR;
+  mlR := mlU - mlL;
+  RETURN {CEILING(ROUND(100*(mlL + 0.01*mlR), 6))/100, FLOOR(ROUND(100*(mlU - 0.01*mlR), 6))/100};
+END;
+
+// The SDs that the program takes for a mean on a scale, to two
+// decimals, {lowest, highest}.  The lowest is 1% of the range: below it
+// the curve's two numbers pass 2,500 and its arithmetic gets slow.  The
+// highest is the largest SD that any beta curve can have there,
+// ((m - L)(U - m))^0.5, divided by 1.01^0.5, which keeps a + b at 0.01
+// or more.
+bdSdLim(slL, slU, slM)
+BEGIN
+  RETURN {CEILING(ROUND(slU - slL, 6))/100, FLOOR(ROUND(100*((slM - slL)*(slU - slM)/1.01)^0.5, 6))/100};
+END;
+
+// The step of the arrow keys: 1, 2 or 5 times a power of ten, the
+// smallest such number that is at least a 60th of stR.
+bdStepOf(stR)
+BEGIN
+  LOCAL stE, stQ;
+  stE := 10^FLOOR(ROUND(LOG(stR/60), 9));
+  stQ := stR/60/stE;
+  IF stQ <= 1 THEN RETURN stE; END;
+  IF stQ <= 2 THEN RETURN 2*stE; END;
+  IF stQ <= 5 THEN RETURN 5*stE; END;
+  RETURN 10*stE;
+END;
+
+// The point of the 0-to-1 scale below which the beta curve a, b has the
+// proportion bqQ.  Newton's steps from bqS, kept inside a bracket: a
+// step that would leave the bracket goes to its middle instead.
+bdBQ(bqQ, bqA, bqB, bqG, bqS)
+BEGIN
+  LOCAL bqLo, bqHi, bqX, bqF, bqD, bqN;
+  LOCAL bqI, bqGo;
+  bqLo := 0; bqHi := 1;
+  bqX := MAX(0.001, MIN(0.999, bqS));
+  bqI := 0; bqGo := 1;
+  WHILE bqGo == 1 AND bqI < 80 DO
+    bqI := bqI + 1;
+    bqF := bdBInc(bqA, bqB, bqX, 1 - bqX) - bqQ;
+    IF bqF < 0 THEN bqLo := bqX; ELSE bqHi := bqX; END;
+    bqD := bdBDen(bqX, bqA, bqB, bqG);
+    bqN := (bqLo + bqHi)/2;
+    IF bqD > 0 THEN
+      bqN := bqX - bqF/bqD;
+      IF bqN <= bqLo OR bqN >= bqHi THEN bqN := (bqLo + bqHi)/2; END;
+    END;
+    IF ABS(bqN - bqX) < 0.0000000001 OR bqHi - bqLo < 0.0000000001 THEN bqGo := 0; END;
+    bqX := bqN;
+  END;
+  RETURN bqX;
+END;
+
+// The main model's numbers after any change of the scale or the scores.
+bdFit()
+BEGIN
+  LOCAL fiR;
+  fiR := bdFitAB(bdLo, bdHi, bdMu, bdSd);
+  bdPa := fiR(1); bdPb := fiR(2); bdLg := fiR(3);
+END;
+
+// The two tails of the normal curve at a score.  No normal probability
+// is 0 or 1, so a tail that the arithmetic rounds to 0 or to 1 is kept
+// just inside.  The upper tail is the lower tail of the mirror point,
+// not 1 minus the lower tail.
+bdNLow(tlX)
+BEGIN
+  RETURN MAX(1E-99, MIN(0.999999999999, NORMALD_CDF(bdMu, bdSd, tlX)));
+END;
+
+bdNUp(tuX)
+BEGIN
+  RETURN MAX(1E-99, MIN(0.999999999999, NORMALD_CDF(bdMu, bdSd, 2*bdMu - tuX)));
+END;
+
+// The proportion that the normal curve puts outside the scale: below
+// the lowest score plus above the highest.
+bdOut()
+BEGIN
+  RETURN MAX(1E-99, MIN(0.999999999999, NORMALD_CDF(bdMu, bdSd, bdLo) + NORMALD_CDF(bdMu, bdSd, 2*bdMu - bdHi)));
+END;
+
+// The decimals of a score that the program works out, such as a
+// percentile: one on a wide scale, more on a narrow one.
+bdDec(dcR)
+BEGIN
+  IF dcR >= 100 THEN RETURN 1; END;
+  IF dcR >= 10 THEN RETURN 2; END;
+  RETURN 3;
+END;
+
+// 1 when two lists of numbers are the same.
+bdSame(smA, smB)
+BEGIN
+  LOCAL smI;
+  IF SIZE(smA) <> SIZE(smB) THEN RETURN 0; END;
+  FOR smI FROM 1 TO SIZE(smA) DO
+    IF smA(smI) <> smB(smI) THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// ---- number-correct scores ----
+
+// The SDs that the beta-binomial can fit for nlN questions and the
+// mean nlM, to two decimals, {lowest, highest}: r, the part of the
+// spread that comes from students differing, from 0.001 to 0.99.
+bdNcLim(nlN, nlM)
+BEGIN
+  LOCAL nlV;
+  nlV := nlM*(1 - nlM/nlN);
+  RETURN {CEILING(ROUND(100*(nlV*(1 + (nlN - 1)*0.001))^0.5, 6))/100, FLOOR(ROUND(100*(nlV*(1 + (nlN - 1)*0.99))^0.5, 6))/100};
+END;
+
+// Fits the beta-binomial to the mean and the SD and fills the two
+// lists: element k + 1 is P(X = k).  Every term is positive.
+bdNcFit()
+BEGIN
+  LOCAL nfP, nfV, nfR, nfT, nfK, nfQ;
+  nfP := bdNM/bdNI;
+  nfV := bdNI*nfP*(1 - nfP);
+  nfR := (bdNS^2/nfV - 1)/(bdNI - 1);
+  nfT := 1/nfR - 1;
+  bdNA := nfP*nfT; bdNB := (1 - nfP)*nfT;
+  bdNP := MAKELIST(0, nfK, 0, bdNI);
+  bdNX := MAKELIST(0, nfK, 0, bdNI);
+  FOR nfK FROM 0 TO bdNI DO
+    bdNP(nfK + 1) := BINOMIAL(bdNI, nfP, nfK);
+  END;
+  nfQ := 1;
+  FOR nfK FROM 0 TO bdNI - 1 DO
+    nfQ := nfQ*(bdNB + nfK)/(bdNA + bdNB + nfK);
+  END;
+  bdNX(1) := nfQ;
+  FOR nfK FROM 0 TO bdNI - 1 DO
+    nfQ := nfQ*(bdNI - nfK)*(nfK + bdNA)/((nfK + 1)*(bdNI - nfK - 1 + bdNB));
+    bdNX(nfK + 2) := nfQ;
+  END;
+END;
+
+// P(X >= k) from a list of probabilities: the terms from k up, added.
+// Exactly 1 for k = 0.
+bdNcUp(nuL, nuK)
+BEGIN
+  LOCAL nuS, nuJ;
+  IF nuK <= 0 THEN RETURN 1; END;
+  nuS := 0;
+  FOR nuJ FROM nuK TO SIZE(nuL) - 1 DO
+    nuS := nuS + nuL(nuJ + 1);
+  END;
+  RETURN MAX(1E-99, MIN(0.999999999999, nuS));
+END;
+
+// P(X < k) from the same list: the terms below k, added, and not 1
+// minus the others.  Exactly 0 for k = 0.
+bdNcLo(noL, noK)
+BEGIN
+  LOCAL noS, noJ;
+  IF noK <= 0 THEN RETURN 0; END;
+  noS := 0;
+  FOR noJ FROM 0 TO noK - 1 DO
+    noS := noS + noL(noJ + 1);
+  END;
+  RETURN MAX(1E-99, MIN(0.999999999999, noS));
+END;
+
+// {mean, SD} of a list of probabilities, the SD from the deviations.
+bdNcMS(nmL)
+BEGIN
+  LOCAL nmM, nmV, nmJ;
+  nmM := 0; nmV := 0;
+  FOR nmJ FROM 0 TO SIZE(nmL) - 1 DO nmM := nmM + nmJ*nmL(nmJ + 1); END;
+  FOR nmJ FROM 0 TO SIZE(nmL) - 1 DO nmV := nmV + (nmJ - nmM)^2*nmL(nmJ + 1); END;
+  RETURN {nmM, MAX(0, nmV)^0.5};
+END;
+
+// ---- floor and ceiling ----
+
+// What a floor and a ceiling do to a normal model, worked out in SDs
+// from the mean and then put back on the scale.  bdZR becomes {P below
+// the floor, P above the ceiling, P between, censored mean, censored
+// SD, truncated mean, truncated SD}.  The proportion between the limits
+// is a difference of two small tails where both limits lie on one side
+// of the mean, so that it keeps its digits there.  The censored
+// variance is a sum of squares around the censored mean, with no
+// subtraction, for the same reason.
+bdZCalc()
+BEGIN
+  LOCAL zcF, zcG, zcPF, zcPG, zcZ, zcA;
+  LOCAL zcB, zcM, zcV, zcE, zcE2;
+  zcF := (bdZF - bdZM)/bdZS; zcG := (bdZC - bdZM)/bdZS;
+  zcPF := NORMALD_CDF(0, 1, zcF); zcPG := NORMALD_CDF(0, 1, -zcG);
+  IF zcF >= 0 THEN
+    zcZ := NORMALD_CDF(0, 1, -zcF) - zcPG;
+  ELSE
+    IF zcG <= 0 THEN zcZ := NORMALD_CDF(0, 1, zcG) - zcPF; ELSE zcZ := 1 - zcPF - zcPG; END;
+  END;
+  zcZ := MAX(1E-99, zcZ);
+  zcA := NORMALD(0, 1, zcF); zcB := NORMALD(0, 1, zcG);
+  zcM := (zcA - zcB)/zcZ;
+  zcM := MAX(zcF, MIN(zcG, zcM));
+  zcV := MAX(0, 1 + (zcF*zcA - zcG*zcB)/zcZ - zcM^2);
+  zcE := zcF*zcPF + zcG*zcPG + zcZ*zcM;
+  zcE2 := (zcF - zcE)^2*zcPF + (zcG - zcE)^2*zcPG + zcZ*(zcV + (zcM - zcE)^2);
+  bdZR := {zcPF, zcPG, zcZ, bdZM + bdZS*zcE, bdZS*zcE2^0.5,
+           bdZM + bdZS*zcM, bdZS*zcV^0.5};
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the two curves on one scale
+// ------------------------------------------------------------
+
+// The x of the screen for a score.  A quarter of the range is shown
+// on each side of the scale, so the lowest score is at x = 60 and the
+// highest at x = 260.
+bdPx(pxV)
+BEGIN
+  RETURN 60 + 200*(pxV - bdLo)/(bdHi - bdLo);
+END;
+
+// The two curves, drawn once into G2 and kept until the scale or the
+// scores change.  The baseline is y = 112 and the tallest point 94
+// pixels above it.  Where a or b is below 1 the beta curve climbs
+// without limit at that end: it is cut at 2.5 times the height of the
+// normal curve, and the picture's top.
+bdMkCurve()
+BEGIN
+  LOCAL mcI, mcR, mcN, mcB, mcM, mcT;
+  mcR := bdHi - bdLo;
+  DIMGROB_P(G2, 320, 130, bdWHT);
+  // the normal curve at x = 10 to 310, the beta curve at x = 60 to 260
+  mcN := MAKELIST(0, mcI, 1, 301);
+  FOR mcI FROM 0 TO 300 DO
+    mcN(mcI + 1) := NORMALD(bdMu, bdSd, bdLo + (mcI - 50)*mcR/200);
+  END;
+  mcB := MAKELIST(0, mcI, 1, 201);
+  mcT := 0;
+  FOR mcI FROM 0 TO 200 DO
+    mcB(mcI + 1) := bdBDen(MAX(0.001, MIN(0.999, mcI/200)), bdPa, bdPb, bdLg)/mcR;
+    IF mcI > 0 AND mcI < 200 THEN mcT := MAX(mcT, mcB(mcI + 1)); END;
+  END;
+  mcM := NORMALD(bdMu, bdSd, bdMu);
+  mcM := 1.08*MAX(mcM, MIN(mcT, 2.5*mcM));
+  FOR mcI FROM 1 TO 301 DO mcN(mcI) := MIN(94, ROUND(94*mcN(mcI)/mcM, 0)); END;
+  FOR mcI FROM 1 TO 201 DO mcB(mcI) := MIN(94, ROUND(94*mcB(mcI)/mcM, 0)); END;
+  // the part of the normal curve that lies off the scale: light red
+  FOR mcI FROM 1 TO 301 DO
+    IF (mcI < 51 OR mcI > 251) AND mcN(mcI) >= 1 THEN
+      LINE_P(G2, 9 + mcI, 112 - mcN(mcI), 9 + mcI, 111, bdLRED);
+    END;
+  END;
+  LINE_P(G2, 60, 16, 60, 112, bdLGRY);
+  LINE_P(G2, 260, 16, 260, 112, bdLGRY);
+  LINE_P(G2, 10, 112, 310, 112, bdBLK);
+  FOR mcI FROM 1 TO 300 DO
+    LINE_P(G2, 9 + mcI, 112 - mcN(mcI), 10 + mcI, 112 - mcN(mcI + 1), bdBLUE);
+  END;
+  LINE_P(G2, 60, 112, 60, 112 - mcB(1), bdMAG);
+  FOR mcI FROM 1 TO 200 DO
+    LINE_P(G2, 59 + mcI, 112 - mcB(mcI), 60 + mcI, 112 - mcB(mcI + 1), bdMAG);
+  END;
+  LINE_P(G2, 260, 112 - mcB(201), 260, 112, bdMAG);
+END;
+
+// The two CDFs, into G2.  The normal curve every 2 pixels, the beta
+// curve every 4 (50 incomplete betas: about 4 seconds on a G1 by the
+// count of steps, so the caller shows a box first).  The red bars are
+// what the normal curve has used up below the scale and what it still
+// has left above it.
+bdMkCdf()
+BEGIN
+  LOCAL mdI, mdR, mdA, mdB, mdY;
+  mdR := bdHi - bdLo;
+  DIMGROB_P(G2, 320, 130, bdWHT);
+  LINE_P(G2, 10, 18, 310, 18, bdLGRY);
+  LINE_P(G2, 60, 16, 60, 112, bdLGRY);
+  LINE_P(G2, 260, 16, 260, 112, bdLGRY);
+  LINE_P(G2, 10, 112, 310, 112, bdBLK);
+  TEXTOUT_P("1", G2, 13, 20, 1, bdGRAY, 8);
+  TEXTOUT_P("0", G2, 13, 99, 1, bdGRAY, 8);
+  mdY := 112 - ROUND(94*bdNLow(bdLo), 0);
+  IF mdY < 112 THEN RECT_P(G2, 57, mdY, 59, 111, bdRED, bdRED); END;
+  mdY := 112 - ROUND(94*bdNLow(bdHi), 0);
+  IF mdY > 18 THEN RECT_P(G2, 261, 18, 263, mdY - 1, bdRED, bdRED); END;
+  mdA := 112 - ROUND(94*bdNLow(bdLo - mdR/4), 0);
+  FOR mdI FROM 1 TO 150 DO
+    mdB := 112 - ROUND(94*bdNLow(bdLo + (2*mdI - 50)*mdR/200), 0);
+    LINE_P(G2, 8 + 2*mdI, mdA, 10 + 2*mdI, mdB, bdBLUE);
+    mdA := mdB;
+  END;
+  // the beta curve: 0 below the scale, 1 above it
+  LINE_P(G2, 10, 112, 60, 112, bdMAG);
+  mdA := 112;
+  FOR mdI FROM 1 TO 50 DO
+    mdB := 112 - ROUND(94*bdBLow(bdLo + mdI*mdR/50, bdLo, bdHi, bdPa, bdPb), 0);
+    LINE_P(G2, 56 + 4*mdI, mdA, 60 + 4*mdI, mdB, bdMAG);
+    mdA := mdB;
+  END;
+  LINE_P(G2, 260, 18, 310, 18, bdMAG);
+END;
+
+// What stays in Home.
+bdVals()
+BEGIN
+  BD_VALS := {bdPa, bdPb, bdNLow(bdCt), bdBLow(bdCt, bdLo, bdHi, bdPa, bdPb), bdOut()};
+END;
+
+// The main page.
+bdDraw()
+BEGIN
+  LOCAL drK, drX, drS, drY, drU, drV;
+  LOCAL drM, drP;
+  drK := {bdLo, bdHi, bdMu, bdSd, bdVw};
+  IF bdSame(drK, bdKey) == 0 THEN
+    IF bdVw == 2 THEN
+      bdBusy("Working out the two curves");
+      bdMkCdf();
+    ELSE
+      bdMkCurve();
+    END;
+    bdKey := drK;
+  END;
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  BLIT_P(G1, 0, 0, G2);
+  bdSay(bdTtl + ": mean " + bdFs(bdMu) + ", SD " + bdFs(bdSd), 2, bdBLK);
+  // the cutoff: a green line, and in the CDF view a square on each curve
+  drX := ROUND(bdPx(bdCt), 0);
+  LINE_P(G1, drX, 17, drX, 112, bdGRN);
+  IF bdVw == 2 THEN
+    drY := 112 - ROUND(94*bdNLow(bdCt), 0);
+    RECT_P(G1, drX - 2, drY - 2, drX + 2, drY + 2, bdBLUE, bdBLUE);
+    drY := 112 - ROUND(94*bdBLow(bdCt, bdLo, bdHi, bdPa, bdPb), 0);
+    RECT_P(G1, drX - 2, drY - 2, drX + 2, drY + 2, bdMAG, bdMAG);
+  END;
+  // the ends of the scale under the axis, and the cutoff where it
+  // has room between them
+  drS := bdFs(bdCt);
+  bdCtr(bdFs(bdLo), 60, 115, bdGRAY);
+  bdCtr(bdFs(bdHi), 260, 115, bdGRAY);
+  drU := (bdTW(bdFs(bdLo)) + bdTW(drS))/2 + 6;
+  drV := (bdTW(bdFs(bdHi)) + bdTW(drS))/2 + 6;
+  IF drX - 60 >= drU AND 260 - drX >= drV THEN bdCtr(drS, drX, 115, bdGRN); END;
+  // the table.  Its first two columns end at x = 170 and 244; a cutoff
+  // with many digits makes their headings wide, and then they end at
+  // 161 and 252, where the widest headings still stand apart
+  drU := 170; drV := 244;
+  IF bdTW("P(X > " + drS + ")") > 68 THEN drU := 161; drV := 252; END;
+  bdRt("P(X " + bdLe + " " + drS + ")", drU, 130, bdBLK);
+  bdRt("P(X > " + drS + ")", drV, 130, bdBLK);
+  bdRt("off the scale", 314, 130, bdRED);
+  bdSay("Normal curve", 143, bdBLUE);
+  drP := bdPr2(bdNLow(bdCt), bdNUp(bdCt));
+  bdRt(drP(1), drU, 143, bdBLUE);
+  bdRt(drP(2), drV, 143, bdBLUE);
+  bdRt(bdPr(bdOut()), 314, 143, bdRED);
+  bdSay("Beta curve", 156, bdMAG);
+  drP := bdPr2(bdBLow(bdCt, bdLo, bdHi, bdPa, bdPb), bdBUp(bdCt, bdLo, bdHi, bdPa, bdPb));
+  bdRt(drP(1), drU, 156, bdMAG);
+  bdRt(drP(2), drV, 156, bdMAG);
+  bdRt("0", 314, 156, bdMAG);
+  bdSay("The normal curve puts " + bdOf(bdOut()) + " of 10,000 people off the scale.", 171, bdRED);
+  drM := "Beta curve: a = " + bdSh(bdPa) + ", b = " + bdSh(bdPb);
+  // by the numbers as the line shows them, so that it never says
+  // "below 1" beside a 1.000.  With both below 1 the shorter words
+  // leave room for the decimals of two very small numbers.
+  IF ROUND(bdPa, 3) < 1 AND ROUND(bdPb, 3) < 1 THEN
+    drM := drM + "; it climbs at both ends.";
+  ELSE
+    IF ROUND(bdPa, 3) < 1 OR ROUND(bdPb, 3) < 1 THEN
+      drM := drM + "; below 1, so it climbs at an end.";
+    ELSE
+      drM := drM + "; all of it is on the scale.";
+    END;
+  END;
+  bdSay(drM, 184, bdMAG);
+  IF DIM(bdNote) > 0 THEN
+    bdSay(bdNote, 199, bdORNG);
+  ELSE
+    bdSay("Estimates from two models, not norms.  Arrows move the cutoff.", 199, bdGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  drM := "CDF";
+  IF bdVw == 2 THEN drM := "Curve"; END;
+  DRAWMENU({"Preset", "Set", drM, "Math", "Help", "Menu"});
+END;
+
+// The cutoff mvD steps to the right, or to the left when mvD is
+// negative.  A step is 1, 2 or 5 times a power of ten, about a 60th
+// of the range; a cutoff between two steps goes to the next one.
+bdMove(mvD)
+BEGIN
+  LOCAL mvS, mvQ, mvC;
+  mvS := bdStepOf(bdHi - bdLo);
+  mvQ := ROUND((bdCt - bdLo)/mvS, 6);
+  IF mvD > 0 THEN
+    mvC := bdLo + mvS*(FLOOR(mvQ) + mvD);
+  ELSE
+    mvC := bdLo + mvS*(CEILING(mvQ) + mvD);
+  END;
+  mvC := ROUND(MAX(bdLo, MIN(bdHi, mvC)), 6);
+  IF mvC == bdCt THEN bdNote := "The cutoff is at the end of the scale."; END;
+  bdCt := mvC;
+END;
+
+// A tap in the picture puts the cutoff there, at the nearest step.
+bdTap()
+BEGIN
+  LOCAL tpS, tpC;
+  IF bdTY < 16 OR bdTY > 128 OR bdTX < 10 OR bdTX > 310 THEN RETURN 0; END;
+  tpS := bdStepOf(bdHi - bdLo);
+  tpC := bdLo + (bdTX - 60)*(bdHi - bdLo)/200;
+  tpC := bdLo + tpS*ROUND((tpC - bdLo)/tpS, 0);
+  bdCt := ROUND(MAX(bdLo, MIN(bdHi, tpC)), 6);
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE SCALE AND THE SCORES: the examples and the form
+// ------------------------------------------------------------
+
+// The five examples.  1 and 2: the GRE general test of the academic
+// year 1975-76 (NCES, Digest 2021, Table 327.10).  3: the two sections
+// added, which no source gives: its SD assumes a correlation of 0.55.
+// 4: the limits of one IQ test's scores (NIH, WAIS-IV full scale), on a
+// normal model with mean 100 and SD 15.  5: the made-up quiz of the
+// page Your own scores, with its mean and SD.
+bdPreset(pvI)
+BEGIN
+  IF pvI == 1 THEN
+    bdLo := 200; bdHi := 800; bdMu := 492; bdSd := 127; bdCt := 700;
+    bdTtl := "GRE verbal 1975-76";
+  END;
+  IF pvI == 2 THEN
+    bdLo := 200; bdHi := 800; bdMu := 510; bdSd := 138; bdCt := 660;
+    bdTtl := "GRE quantitative 1975-76";
+  END;
+  IF pvI == 3 THEN
+    bdLo := 400; bdHi := 1600; bdMu := 1002; bdSd := 233.35; bdCt := 1360;
+    bdTtl := "GRE combined (r = 0.55 assumed)";
+  END;
+  IF pvI == 4 THEN
+    bdLo := 40; bdHi := 160; bdMu := 100; bdSd := 15; bdCt := 130;
+    bdTtl := "An IQ test, 40 to 160";
+  END;
+  IF pvI == 5 THEN
+    bdLo := 0; bdHi := 20; bdMu := 15.57; bdSd := 4; bdCt := 18;
+    bdTtl := "A made-up quiz";
+  END;
+  bdFit();
+END;
+
+// The form.  Each number is kept to two decimals, as the screen shows
+// it.  A value out of its range is refused with a sentence and nothing
+// is changed.  Returns 1 when the numbers were taken.
+bdSet()
+BEGIN
+  LOCAL ezL, ezU, ezM, ezS, ezC, ezO;
+  LOCAL ezA, ezB;
+  ezL := bdLo; ezU := bdHi; ezM := bdMu; ezS := bdSd; ezC := bdCt;
+  ezO := INPUT({{ezL,[0]},{ezU,[0]},{ezM,[0]},{ezS,[0]},{ezC,[0]}}, "The scale and the scores",
+    {"Lowest score:", "Highest score:", "Mean:", "SD:", "Cutoff:"},
+    {"The lowest score the test can give", "The highest score the test can give", "The mean of the scores, between the two", "The standard deviation of the scores", "A score: what proportion is at or below it?"});
+  bdAfter();
+  IF ezO == 0 THEN RETURN 0; END;
+  ezL := ROUND(ezL, 2); ezU := ROUND(ezU, 2); ezM := ROUND(ezM, 2);
+  ezS := ROUND(ezS, 2); ezC := ROUND(ezC, 2);
+  IF ezL < -99999 OR ezU > 99999 OR ezU - ezL < 1 THEN
+    bdMsg("The lowest score must be " + bdF(-99999, 0) + " or more, and the highest at least 1 above it and 99,999 or less, so nothing was changed.");
+    RETURN 0;
+  END;
+  ezA := bdMuLim(ezL, ezU);
+  IF ezM < ezA(1) OR ezM > ezA(2) THEN
+    bdMsg("The mean must be from " + bdFs(ezA(1)) + " to " + bdFs(ezA(2)) + ": at least 1% of the range inside each end, so nothing was changed.");
+    RETURN 0;
+  END;
+  ezB := bdSdLim(ezL, ezU, ezM);
+  IF ezS < ezB(1) OR ezS > ezB(2) THEN
+    bdMsg("The SD must be from " + bdFs(ezB(1)) + " to " + bdFs(ezB(2)) + ": with this mean no beta curve on this scale has a larger one, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ezC < ezL OR ezC > ezU THEN
+    bdMsg("The cutoff must be a score from " + bdFs(ezL) + " to " + bdFs(ezU) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF ezL <> bdLo OR ezU <> bdHi OR ezM <> bdMu OR ezS <> bdSd THEN bdTtl := "Your numbers"; END;
+  bdLo := ezL; bdHi := ezU; bdMu := ezM; bdSd := ezS; bdCt := ezC;
+  bdFit();
+  RETURN 1;
+END;
+
+// The list of examples.
+bdPick()
+BEGIN
+  LOCAL pkI;
+  pkI := 0;
+  CHOOSE(pkI, "Which scores?", {"GRE verbal, 1975-76", "GRE quantitative, 1975-76", "GRE combined, r = 0.55 assumed",
+    "An IQ test, 40 to 160", "A made-up quiz, 0 to 20", "Your own numbers"});
+  bdAfter();
+  IF pkI >= 1 AND pkI <= 5 THEN bdPreset(pkI); END;
+  IF pkI == 6 THEN bdSet(); END;
+END;
+
+
+// ------------------------------------------------------------
+// PERCENTILES OF THE TWO MODELS
+// ------------------------------------------------------------
+
+// Nine percentiles of each model.  The beta ones are found by Newton's
+// steps from the normal one (about six incomplete betas each: 3 to 15
+// seconds on a G1 by the count of steps, so a box is shown first), and
+// kept until the scale or the scores change.
+bdPctl()
+BEGIN
+  LOCAL pcP, pcI, pcK, pcR, pcD, pcC;
+  LOCAL pcN, pcT, pcV;
+  pcP := {0.001, 0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 0.999};
+  pcT := {"0.1%", "1%", "5%", "25%", "50%, the median", "75%", "95%", "99%", "99.9%"};
+  pcK := {bdLo, bdHi, bdMu, bdSd};
+  pcR := bdHi - bdLo;
+  IF bdSame(pcK, bdQKey) == 0 THEN
+    bdBusy("Working out the percentiles");
+    bdQN := MAKELIST(0, pcI, 1, 9);
+    bdQB := MAKELIST(0, pcI, 1, 9);
+    FOR pcI FROM 1 TO 9 DO
+      bdQN(pcI) := NORMALD_ICDF(bdMu, bdSd, pcP(pcI));
+      bdQB(pcI) := bdLo + pcR*bdBQ(pcP(pcI), bdPa, bdPb, bdLg, (bdQN(pcI) - bdLo)/pcR);
+    END;
+    bdQKey := pcK;
+  END;
+  // one decimal on a wide scale; two where an end of the scale has two,
+  // so that no percentile reads as a score beyond that end
+  pcD := bdDec(pcR);
+  IF pcD < 2 AND (ROUND(bdLo, pcD) <> bdLo OR ROUND(bdHi, pcD) <> bdHi) THEN pcD := 2; END;
+  bdPage("Percentiles: estimates from the two models", bdBLUE, bdWHT);
+  bdLn("At or below it", 30, bdBLK);
+  bdRt("Normal curve", 200, 30, bdBLUE);
+  bdRt("Beta curve", 290, 30, bdMAG);
+  pcN := 0;
+  FOR pcI FROM 1 TO 9 DO
+    bdLn(pcT(pcI), 33 + 13*pcI, bdBLK);
+    pcC := bdBLUE;
+    // the star goes by the number as the line shows it: a percentile
+    // of 800.04 reads 800.0, a score that the test can give
+    pcV := ROUND(bdQN(pcI), pcD);
+    IF pcV < bdLo OR pcV > bdHi THEN
+      pcC := bdRED; pcN := pcN + 1;
+      TEXTOUT_P("*", G1, 204, 33 + 13*pcI, 1, bdRED, 10);
+    END;
+    bdRt(bdF(bdQN(pcI), pcD), 200, 33 + 13*pcI, pcC);
+    bdRt(bdF(bdQB(pcI), pcD), 290, 33 + 13*pcI, bdMAG);
+  END;
+  IF pcN > 0 THEN
+    bdLn("* a score that the test cannot give: the normal curve does", 168, bdRED);
+    bdLn("not know where the scale ends.", 181, bdRED);
+  ELSE
+    bdLn("Here every percentile of the normal curve is a score that", 168, bdBLUE);
+    bdLn("the test can give.  The two models differ most in the tails.", 181, bdBLUE);
+  END;
+  bdLn(bdTtl + ": model estimates, not norms.", 199, bdGRAY);
+  RETURN bdPgEnd("tap or key = back");
+END;
+
+
+// ------------------------------------------------------------
+// THE MATH: the method of moments with these numbers
+// ------------------------------------------------------------
+
+// The decimals that the page Math shows, {of a and b, of t}: the
+// fewest with which the page's own arithmetic comes out as shown.  The
+// mean and the SD of its check, worked out from a and b as shown, must
+// be the ones that were entered; a and b, worked out from t as shown,
+// must be the a and b shown; and a and b as shown must lie on the same
+// side of 1 as they do unrounded.  Three decimals do for the GRE
+// verbal scores and four for the quantitative; a scale 100,000 wide
+// can need nine or ten.  At most 10 and 11, and no more than the
+// calculator's 12 digits hold.
+bdMDig()
+BEGIN
+  LOCAL mdA, mdB, mdR, mdT, mdE, mdD;
+  LOCAL mdP, mdQ, mdW, mdO, mdC, mdK;
+  LOCAL mdM, mdS;
+  mdA := bdMu - bdLo; mdB := bdHi - bdMu; mdR := bdHi - bdLo;
+  mdT := mdA*mdB/bdSd^2 - 1;
+  mdE := 1;
+  IF MIN(bdPa, bdPb) < 100 THEN mdE := 3; END;
+  mdC := MIN(10, 10 - FLOOR(ROUND(LOG(MAX(bdPa, bdPb)), 9)));
+  mdK := MIN(11, 11 - FLOOR(ROUND(LOG(mdT), 9)));
+  mdO := 0;
+  WHILE mdO == 0 AND mdE <= mdC DO
+    mdP := ROUND(bdPa, mdE); mdQ := ROUND(bdPb, mdE);
+    mdD := MAX(4, mdE);
+    IF mdP > 0 AND mdQ > 0 AND (mdP > 1) == (bdPa > 1) AND (mdQ > 1) == (bdPb > 1) THEN
+      mdM := bdLo + mdR*mdP/(mdP + mdQ);
+      mdS := mdR*(mdP*mdQ/((mdP + mdQ)^2*(mdP + mdQ + 1)))^0.5;
+      IF ROUND(mdM, 2) == bdMu AND ROUND(mdS, 2) == bdSd THEN
+        WHILE mdO == 0 AND mdD <= mdK DO
+          mdW := ROUND(mdT, mdD);
+          IF ROUND(mdW*mdA/mdR, mdE) == mdP AND ROUND(mdW*mdB/mdR, mdE) == mdQ THEN
+            mdO := 1;
+          ELSE
+            mdD := mdD + 1;
+          END;
+        END;
+      END;
+    END;
+    IF mdO == 0 THEN mdE := mdE + 1; END;
+  END;
+  IF mdO == 0 THEN RETURN {mdC, mdK}; END;
+  RETURN {mdE, mdD};
+END;
+
+bdMath()
+BEGIN
+  LOCAL maA, maB, maR, maT, maS, maG;
+  LOCAL maI, maJ;
+  maA := bdMu - bdLo; maB := bdHi - bdMu; maR := bdHi - bdLo;
+  maT := maA*maB/bdSd^2 - 1;
+  maG := bdMDig();
+  maI := ROUND(bdPa, maG(1)); maJ := ROUND(bdPb, maG(1));
+  bdPage("The beta curve, step by step", bdBLUE, bdLBLU);
+  bdLn("The scale: " + bdFs(bdLo) + " to " + bdFs(bdHi) + ", a range of " + bdFs(maR) + ".", 30, bdBLK);
+  bdLn("The mean, " + bdFs(bdMu) + ", is " + bdFs(maA) + " above the lowest score", 43, bdBLK);
+  bdLn("and " + bdFs(maB) + " below the highest.  The SD is " + bdFs(bdSd) + ".", 56, bdBLK);
+  bdLn("t = " + bdFs(maA) + " " + bdTi + " " + bdFs(maB) + "/" + bdFs(bdSd) + "^2 " + bdMn + " 1 = " + bdF(maT, maG(2)), 74, bdBLUE);
+  bdLn("a = t " + bdTi + " " + bdFs(maA) + "/" + bdFs(maR) + " = " + bdF(maI, maG(1)), 87, bdMAG);
+  bdLn("b = t " + bdTi + " " + bdFs(maB) + "/" + bdFs(maR) + " = " + bdF(maJ, maG(1)), 100, bdMAG);
+  // the check is worked out from a and b as the page shows them, not
+  // copied from the form
+  maS := maR*(maI*maJ/((maI + maJ)^2*(maI + maJ + 1)))^0.5;
+  bdLn("Check, with a and b as shown: the curve's mean is", 118, bdBLK);
+  bdLn("L + (U " + bdMn + " L) a/(a + b) = " + bdFs(bdLo + maR*maI/(maI + maJ)) + ", and its SD is", 131, bdBLK);
+  bdLn("(U " + bdMn + " L) (ab/((a + b)^2 (a + b + 1)))^0.5 = " + bdFs(maS) + ".", 144, bdBLK);
+  bdLn("No curve on this scale with this mean has an SD above", 162, bdGRN);
+  bdLn("(" + bdFs(maA) + " " + bdTi + " " + bdFs(maB) + ")^0.5 = " + bdF((maA*maB)^0.5, 2) + ".", 175, bdGRN);
+  bdLn("A beta curve needs a smaller SD than that.", 188, bdGRN);
+  IF bdPa > 1 AND bdPb > 1 THEN
+    bdLn("a and b are both above 1, so the curve has one peak.", 206, bdBLUE);
+  ELSE
+    bdLn("a or b is 1 or below, so the curve has no peak inside.", 206, bdBLUE);
+  END;
+  RETURN bdPgEnd("t is a + b, before rounding.  tap or key = back");
+END;
+
+
+// ------------------------------------------------------------
+// NUMBER-CORRECT SCORES: binomial and beta-binomial
+// ------------------------------------------------------------
+
+// The made-up test: 40 questions, mean 26 right, SD 7.5.
+bdNcEx()
+BEGIN
+  bdNI := 40; bdNM := 26; bdNS := 7.5; bdNK := 32;
+  bdNcFit();
+END;
+
+bdNcDraw()
+BEGIN
+  LOCAL ncI, ncW, ncM, ncX, ncY, ncH;
+  LOCAL ncA, ncB, ncS, ncC, ncU, ncV;
+  LOCAL ncP;
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  bdSay("Number right: " + bdF(bdNI, 0) + " questions, mean " + bdFs(bdNM) + ", SD " + bdFs(bdNS), 2, bdBLK);
+  // one slot for each number right, 0 to n, across 300 pixels
+  ncW := 300/(bdNI + 1);
+  ncM := 0;
+  FOR ncI FROM 1 TO bdNI + 1 DO ncM := MAX(ncM, MAX(bdNP(ncI), bdNX(ncI))); END;
+  // the beta-binomial: bars, filled from the cutoff up
+  FOR ncI FROM 0 TO bdNI DO
+    ncX := 10 + ROUND(ncI*ncW, 0);
+    ncY := MAX(ncX, 8 + ROUND((ncI + 1)*ncW, 0));
+    ncH := ROUND(92*bdNX(ncI + 1)/ncM, 0);
+    ncC := bdLMAG;
+    IF ncI >= bdNK THEN ncC := bdMAG; END;
+    IF ncH >= 1 THEN RECT_P(G1, ncX, 112 - ncH, ncY, 111, bdMAG, ncC); END;
+  END;
+  LINE_P(G1, 10, 112, 310, 112, bdBLK);
+  // the binomial: a line through the middle of each slot
+  ncA := 112 - ROUND(92*bdNP(1)/ncM, 0);
+  FOR ncI FROM 1 TO bdNI DO
+    ncB := 112 - ROUND(92*bdNP(ncI + 1)/ncM, 0);
+    LINE_P(G1, 10 + ROUND((ncI - 0.5)*ncW, 0), ncA, 10 + ROUND((ncI + 0.5)*ncW, 0), ncB, bdBLUE);
+    ncA := ncB;
+  END;
+  // the cutoff: a green line at the left edge of its slot
+  ncX := 9 + ROUND(bdNK*ncW, 0);
+  LINE_P(G1, ncX, 17, ncX, 112, bdGRN);
+  ncS := bdF(bdNK, 0);
+  TEXTOUT_P("0", G1, 10, 115, 1, bdGRAY, 10);
+  bdRt(bdF(bdNI, 0), 310, 115, bdGRAY);
+  ncU := bdTW(ncS)/2 + 12;
+  ncV := (bdTW(bdF(bdNI, 0)) + bdTW(ncS)/2) + 6;
+  IF ncX - 10 >= ncU AND 310 - ncX >= ncV THEN bdCtr(ncS, ncX, 115, bdGRN); END;
+  // the table
+  bdRt("P(X " + bdGe + " " + ncS + ")", 170, 130, bdBLK);
+  bdRt("P(X < " + ncS + ")", 244, 130, bdBLK);
+  bdRt("SD", 314, 130, bdBLK);
+  bdSay("Binomial", 143, bdBLUE);
+  ncP := bdPr2(bdNcUp(bdNP, bdNK), bdNcLo(bdNP, bdNK));
+  bdRt(ncP(1), 170, 143, bdBLUE);
+  bdRt(ncP(2), 244, 143, bdBLUE);
+  ncA := bdNcMS(bdNP);
+  bdRt(bdF(ncA(2), 2), 314, 143, bdBLUE);
+  bdSay("Beta-binomial", 156, bdMAG);
+  ncP := bdPr2(bdNcUp(bdNX, bdNK), bdNcLo(bdNX, bdNK));
+  bdRt(ncP(1), 170, 156, bdMAG);
+  bdRt(ncP(2), 244, 156, bdMAG);
+  ncA := bdNcMS(bdNX);
+  bdRt(bdF(ncA(2), 2), 314, 156, bdMAG);
+  bdSay("Binomial: every student has the same p, " + bdFd(bdNM/bdNI, 4) + ".", 171, bdBLUE);
+  bdSay("Beta-binomial: p differs by student, as Beta(" + bdSh(bdNA) + ", " + bdSh(bdNB) + ").", 184, bdMAG);
+  IF DIM(bdNote) > 0 THEN
+    bdSay(bdNote, 199, bdORNG);
+  ELSE
+    IF bdNI == 40 AND bdNM == 26 AND bdNS == 7.5 THEN
+      bdSay("A made-up test.  p: the probability of a right answer.", 199, bdGRAY);
+    ELSE
+      bdSay("p: the probability of a right answer.  Arrows move the cutoff.", 199, bdGRAY);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Set", "Reset", "", "", "Help", "Back"});
+END;
+
+// The form of the number-correct page.
+bdNcSet()
+BEGIN
+  LOCAL nsN, nsM, nsS, nsK, nsO, nsL;
+  nsN := bdNI; nsM := bdNM; nsS := bdNS; nsK := bdNK;
+  nsO := INPUT({{nsN,[0]},{nsM,[0]},{nsS,[0]},{nsK,[0]}}, "Number-correct scores",
+    {"Questions:", "Mean right:", "SD:", "Cutoff:"},
+    {"A whole number from 2 to 100", "The mean number of right answers", "More than the binomial's own SD", "A whole number of right answers"});
+  bdAfter();
+  IF nsO == 0 THEN RETURN 0; END;
+  nsM := ROUND(nsM, 2); nsS := ROUND(nsS, 2);
+  IF nsN < 2 OR nsN > 100 OR FP(nsN) <> 0 THEN
+    bdMsg("The number of questions must be a whole number from 2 to 100, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF nsM < nsN/100 OR nsM > 99*nsN/100 THEN
+    bdMsg("The mean must be from " + bdFs(nsN/100) + " to " + bdFs(99*nsN/100) + ", 1% to 99% of the questions, so nothing was changed.");
+    RETURN 0;
+  END;
+  nsL := bdNcLim(nsN, nsM);
+  IF nsS < nsL(1) OR nsS > nsL(2) THEN
+    bdMsg("The SD must be from " + bdFs(nsL(1)) + " to " + bdFs(nsL(2)) + ".  The binomial's own SD here is " + bdF((nsM*(1 - nsM/nsN))^0.5, 2) + ", and the beta-binomial needs more.  Nothing was changed.");
+    RETURN 0;
+  END;
+  IF nsK < 0 OR nsK > nsN OR FP(nsK) <> 0 THEN
+    bdMsg("The cutoff must be a whole number from 0 to " + bdF(nsN, 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  bdNI := nsN; bdNM := nsM; bdNS := nsS; bdNK := nsK;
+  bdNcFit();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// FLOOR AND CEILING: censoring and truncation
+// ------------------------------------------------------------
+
+// A proportion as a percent, with more decimals the smaller it is.
+bdPc(qcV)
+BEGIN
+  LOCAL qcQ;
+  qcQ := 100*qcV;
+  IF qcQ >= 9.95 THEN RETURN bdF(qcQ, 1) + "%"; END;
+  IF qcQ >= 0.995 THEN RETURN bdF(qcQ, 2) + "%"; END;
+  IF qcQ >= 0.0995 THEN RETURN bdF(qcQ, 3) + "%"; END;
+  IF qcQ >= 0.00005 THEN RETURN bdF(qcQ, 4) + "%"; END;
+  RETURN "under 0.0001%";
+END;
+
+// A bar for the people piled up at a limit.  Its area is their
+// proportion, on the scale of the curve: 7 pixels wide, and wider when
+// it would pass the top of the picture.
+bdZBar(zbX, zbP, zbK)
+BEGIN
+  LOCAL zbA, zbW, zbH, zbL;
+  zbA := zbK*zbP*100/3;
+  zbW := MAX(7, CEILING(zbA/92));
+  zbH := ROUND(zbA/zbW, 0);
+  zbL := zbX - IP(zbW/2);
+  IF zbH >= 1 THEN RECT_P(G1, zbL, 112 - zbH, zbL + zbW - 1, 111, bdORNG, bdORNG); END;
+END;
+
+bdZDraw()
+BEGIN
+  LOCAL zdI, zdF, zdG, zdK, zdA, zdB;
+  LOCAL zdC, zdX, zdY, zdZ;
+  zdF := (bdZF - bdZM)/bdZS; zdG := (bdZC - bdZM)/bdZS;
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  bdSay("Floor and ceiling: a normal model, mean " + bdFs(bdZM) + ", SD " + bdFs(bdZS), 2, bdBLK);
+  // 4.5 SDs on each side of the mean; the tallest thing drawn is 92
+  // pixels high.  The truncated curve is taller than the model's own:
+  // it is divided by the proportion between the limits.
+  zdK := NORMALD(0, 1, 0);
+  IF bdZV == 3 THEN zdK := MAX(zdK, NORMALD(0, 1, MAX(zdF, MIN(zdG, 0)))/bdZR(3)); END;
+  zdK := 92/zdK;
+  zdX := ROUND(160 + zdF*100/3, 0); zdY := ROUND(160 + zdG*100/3, 0);
+  // the model's own curve: blue; gray where a view does not use it
+  zdA := 112 - ROUND(zdK*NORMALD(0, 1, -4.5), 0);
+  FOR zdI FROM 11 TO 310 DO
+    zdZ := (zdI - 160)*0.03;
+    zdB := 112 - ROUND(zdK*NORMALD(0, 1, zdZ), 0);
+    zdC := bdBLUE;
+    IF bdZV == 3 THEN zdC := bdLGRY; END;
+    IF bdZV == 2 AND (zdI <= zdX OR zdI > zdY) THEN zdC := bdLGRY; END;
+    LINE_P(G1, zdI - 1, zdA, zdI, zdB, zdC);
+    zdA := zdB;
+  END;
+  LINE_P(G1, 10, 112, 310, 112, bdBLK);
+  LINE_P(G1, zdX, 17, zdX, 112, bdGRN);
+  LINE_P(G1, zdY, 17, zdY, 112, bdGRN);
+  IF bdZV == 2 THEN
+    bdZBar(zdX, bdZR(1), zdK);
+    bdZBar(zdY, bdZR(2), zdK);
+  END;
+  IF bdZV == 3 THEN
+    zdA := 112;
+    FOR zdI FROM zdX TO zdY DO
+      // the pixel of a limit can lie a little past the limit itself
+      zdZ := MAX(zdF, MIN(zdG, (zdI - 160)*0.03));
+      zdB := 112 - ROUND(zdK*NORMALD(0, 1, zdZ)/bdZR(3), 0);
+      LINE_P(G1, MAX(zdX, zdI - 1), zdA, zdI, zdB, bdBLUE);
+      zdA := zdB;
+    END;
+    LINE_P(G1, zdY, zdA, zdY, 112, bdBLUE);
+  END;
+  // the axis: the mean, and 3 SDs to each side
+  bdCtr(bdFs(bdZM - 3*bdZS), 60, 115, bdGRAY);
+  bdCtr(bdFs(bdZM), 160, 115, bdGRAY);
+  bdCtr(bdFs(bdZM + 3*bdZS), 260, 115, bdGRAY);
+  // the table: the three ways to treat a score past a limit
+  bdRt("mean", 150, 128, bdBLK);
+  bdRt("SD", 204, 128, bdBLK);
+  TEXTOUT_P("scores past a limit", G1, 214, 128, 1, bdBLK, 104);
+  zdC := bdGRAY;
+  IF bdZV == 1 THEN zdC := bdBLUE; END;
+  bdSay("No limits", 141, zdC);
+  bdRt(bdF(bdZM, 2), 150, 141, zdC);
+  bdRt(bdF(bdZS, 2), 204, 141, zdC);
+  TEXTOUT_P("are all kept", G1, 214, 141, 1, zdC, 104);
+  zdC := bdGRAY;
+  IF bdZV == 2 THEN zdC := bdBLUE; END;
+  bdSay("Censored", 154, zdC);
+  bdRt(bdF(bdZR(4), 2), 150, 154, zdC);
+  bdRt(bdF(bdZR(5), 2), 204, 154, zdC);
+  TEXTOUT_P("count as the limit", G1, 214, 154, 1, zdC, 104);
+  zdC := bdGRAY;
+  IF bdZV == 3 THEN zdC := bdBLUE; END;
+  bdSay("Truncated", 167, zdC);
+  bdRt(bdF(bdZR(6), 2), 150, 167, zdC);
+  bdRt(bdF(bdZR(7), 2), 204, 167, zdC);
+  TEXTOUT_P("are left out", G1, 214, 167, 1, zdC, 104);
+  bdSay("Floor " + bdFs(bdZF) + ": the model puts " + bdPc(bdZR(1)) + " below it.", 181, bdGRN);
+  bdSay("Ceiling " + bdFs(bdZC) + ": the model puts " + bdPc(bdZR(2)) + " above it.", 194, bdGRN);
+  IF DIM(bdNote) > 0 THEN
+    bdSay(bdNote, 207, bdORNG);
+  ELSE
+    bdSay("A test's limits are not the limits of ability.", 207, bdRED);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"View", "Set", "Narrow", "Widen", "Help", "Back"});
+END;
+
+// The limits can lie as far as 4.5 SDs from the mean, the edge of the
+// picture: the two ends of that range, rounded inward to two decimals,
+// so that a limit which the screen shows at the edge is not past it.
+bdZLim(zlM, zlS)
+BEGIN
+  RETURN {CEILING(ROUND(100*(zlM - 4.5*zlS), 6))/100, FLOOR(ROUND(100*(zlM + 4.5*zlS), 6))/100};
+END;
+
+// Narrow (zmD = 1) brings each limit a third of an SD toward the other;
+// Widen (zmD = -1) takes each a third of an SD outward, as far as 4.5
+// SDs from the mean.  The limits stay half an SD apart.  The new limits
+// are rounded to two decimals first, so that the form, which shows
+// them so, takes them as they are.
+bdZMove(zmD)
+BEGIN
+  LOCAL zmS, zmF, zmC, zmL;
+  zmS := bdZS/3;
+  zmL := bdZLim(bdZM, bdZS);
+  zmF := MAX(zmL(1), ROUND(bdZF + zmD*zmS, 2));
+  zmC := MIN(zmL(2), ROUND(bdZC - zmD*zmS, 2));
+  IF zmD > 0 AND zmC - zmF < bdZS/2 - 0.000001 THEN
+    bdNote := "The limits stay at least half an SD apart.";
+    RETURN 0;
+  END;
+  IF zmF == bdZF AND zmC == bdZC THEN
+    bdNote := "The limits are 4.5 SDs from the mean, the edge of the picture.";
+    RETURN 0;
+  END;
+  bdZF := zmF; bdZC := zmC;
+  bdZCalc();
+  RETURN 1;
+END;
+
+// The form of the floor-and-ceiling page.
+bdZSet()
+BEGIN
+  LOCAL zsM, zsS, zsF, zsC, zsO, zsL;
+  zsM := bdZM; zsS := bdZS; zsF := bdZF; zsC := bdZC;
+  zsO := INPUT({{zsM,[0]},{zsS,[0]},{zsF,[0]},{zsC,[0]}}, "The model and the test's limits",
+    {"Mean:", "SD:", "Floor:", "Ceiling:"},
+    {"The mean of the normal model", "The SD of the normal model", "The lowest score the test can record", "The highest score the test can record"});
+  bdAfter();
+  IF zsO == 0 THEN RETURN 0; END;
+  zsM := ROUND(zsM, 2); zsS := ROUND(zsS, 2); zsF := ROUND(zsF, 2); zsC := ROUND(zsC, 2);
+  IF zsM < -9999 OR zsM > 9999 THEN
+    bdMsg("The mean must be from " + bdF(-9999, 0) + " to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  IF zsS < 0.1 OR zsS > 999 THEN
+    bdMsg("The SD must be from 0.1 to 999, so nothing was changed.");
+    RETURN 0;
+  END;
+  zsL := bdZLim(zsM, zsS);
+  IF zsF < zsL(1) OR zsC > zsL(2) THEN
+    bdMsg("The floor and the ceiling must lie within 4.5 SDs of the mean, from " + bdFs(zsL(1)) + " to " + bdFs(zsL(2)) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF zsC - zsF < zsS/2 - 0.000001 THEN
+    bdMsg("The ceiling must be at least half an SD, " + bdFs(zsS/2) + ", above the floor, so nothing was changed.");
+    RETURN 0;
+  END;
+  bdZM := zsM; bdZS := zsS; bdZF := zsF; bdZC := zsC;
+  bdZCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// YOUR OWN SCORES: their CDF against the two curves
+// ------------------------------------------------------------
+
+// {n, mean, SD} of the scores dtV, each counted dtW times (once each
+// when dtW is empty).  The mean first, then the SD from the deviations,
+// with (n - 1).
+bdDStat(dtV, dtW)
+BEGIN
+  LOCAL dtI, dtN, dtM, dtS, dtC;
+  dtN := 0; dtM := 0;
+  FOR dtI FROM 1 TO SIZE(dtV) DO
+    dtC := 1;
+    IF SIZE(dtW) > 0 THEN dtC := dtW(dtI); END;
+    dtN := dtN + dtC; dtM := dtM + dtC*dtV(dtI);
+  END;
+  dtM := dtM/dtN;
+  dtS := 0;
+  FOR dtI FROM 1 TO SIZE(dtV) DO
+    dtC := 1;
+    IF SIZE(dtW) > 0 THEN dtC := dtW(dtI); END;
+    dtS := dtS + dtC*(dtV(dtI) - dtM)^2;
+  END;
+  RETURN {dtN, dtM, (dtS/(dtN - 1))^0.5};
+END;
+
+// The picture of the page, into G3: the scores' own CDF in black
+// steps, the normal CDF, and the beta CDF when there is one.
+bdDPlot()
+BEGIN
+  LOCAL dpI, dpR, dpA, dpB, dpX, dpY;
+  dpR := bdDU - bdDL;
+  DIMGROB_P(G3, 320, 130, bdWHT);
+  LINE_P(G3, 10, 18, 310, 18, bdLGRY);
+  LINE_P(G3, 60, 16, 60, 112, bdLGRY);
+  LINE_P(G3, 260, 16, 260, 112, bdLGRY);
+  LINE_P(G3, 10, 112, 310, 112, bdBLK);
+  TEXTOUT_P("1", G3, 13, 20, 1, bdGRAY, 8);
+  TEXTOUT_P("0", G3, 13, 99, 1, bdGRAY, 8);
+  dpA := 112 - ROUND(94*NORMALD_CDF(bdDS(2), bdDS(3), bdDL - dpR/4), 0);
+  FOR dpI FROM 1 TO 150 DO
+    dpB := 112 - ROUND(94*NORMALD_CDF(bdDS(2), bdDS(3), bdDL + (2*dpI - 50)*dpR/200), 0);
+    LINE_P(G3, 8 + 2*dpI, dpA, 10 + 2*dpI, dpB, bdBLUE);
+    dpA := dpB;
+  END;
+  IF bdDS(4) == 1 THEN
+    LINE_P(G3, 10, 112, 60, 112, bdMAG);
+    dpA := 112;
+    FOR dpI FROM 1 TO 50 DO
+      dpB := 112 - ROUND(94*bdBLow(bdDL + dpI*dpR/50, bdDL, bdDU, bdDS(5), bdDS(6)), 0);
+      LINE_P(G3, 56 + 4*dpI, dpA, 60 + 4*dpI, dpB, bdMAG);
+      dpA := dpB;
+    END;
+    LINE_P(G3, 260, 18, 310, 18, bdMAG);
+  END;
+  dpX := 10; dpY := 112;
+  FOR dpI FROM 1 TO SIZE(bdDX) DO
+    dpA := ROUND(60 + 200*(bdDX(dpI) - bdDL)/dpR, 0);
+    dpB := 112 - ROUND(94*bdDE(dpI), 0);
+    LINE_P(G3, dpX, dpY, dpA, dpY, bdBLK);
+    LINE_P(G3, dpA, dpY, dpA, dpB, bdBLK);
+    dpX := dpA; dpY := dpB;
+  END;
+  LINE_P(G3, dpX, dpY, 310, dpY, bdBLK);
+END;
+
+// Everything the page shows, from bdDV, bdDW and the scale bdDL to
+// bdDU.  The two curves are fitted to the mean and the SD as the page
+// shows them, to two decimals.  bdDS becomes {n, mean, SD, 1 when a
+// beta curve fits, a, b, the log of its constant, the largest gap of
+// the normal curve, the largest gap of the beta curve}.  A gap is taken
+// at each score, just before its step and on it.
+bdDFit()
+BEGIN
+  LOCAL dvI, dvX, dvC, dvP, dvT, dvS;
+  LOCAL dvR, dvA, dvG, dvH, dvE, dvL;
+  bdBusy("Working out the curves");
+  // the different scores in order, and how many students had each
+  dvX := SORT(bdDV);
+  bdDX := {dvX(1)};
+  FOR dvI FROM 2 TO SIZE(dvX) DO
+    IF dvX(dvI) <> dvX(dvI - 1) THEN bdDX := CONCAT(bdDX, {dvX(dvI)}); END;
+  END;
+  dvC := MAKELIST(0, dvI, 1, SIZE(bdDX));
+  FOR dvI FROM 1 TO SIZE(bdDV) DO
+    dvP := POS(bdDX, bdDV(dvI));
+    dvT := 1;
+    IF SIZE(bdDW) > 0 THEN dvT := bdDW(dvI); END;
+    dvC(dvP) := dvC(dvP) + dvT;
+  END;
+  dvS := bdDStat(bdDV, bdDW);
+  dvS(2) := ROUND(dvS(2), 2); dvS(3) := ROUND(dvS(3), 2);
+  // the proportion at or below each score
+  bdDE := MAKELIST(0, dvI, 1, SIZE(bdDX));
+  dvT := 0;
+  FOR dvI FROM 1 TO SIZE(bdDX) DO
+    dvT := dvT + dvC(dvI);
+    bdDE(dvI) := dvT/dvS(1);
+  END;
+  // a beta curve, when the mean and the SD allow one
+  dvA := 0; dvR := {0, 0, 0};
+  dvL := bdMuLim(bdDL, bdDU);
+  IF dvS(2) >= dvL(1) AND dvS(2) <= dvL(2) THEN
+    dvL := bdSdLim(bdDL, bdDU, dvS(2));
+    IF dvS(3) >= dvL(1) AND dvS(3) <= dvL(2) THEN
+      dvR := bdFitAB(bdDL, bdDU, dvS(2), dvS(3));
+      dvA := 1;
+    END;
+  END;
+  dvG := 0; dvH := 0; dvE := 0;
+  FOR dvI FROM 1 TO SIZE(bdDX) DO
+    dvP := NORMALD_CDF(dvS(2), dvS(3), bdDX(dvI));
+    dvG := MAX(dvG, MAX(ABS(dvP - dvE), ABS(dvP - bdDE(dvI))));
+    IF dvA == 1 THEN
+      dvP := bdBLow(bdDX(dvI), bdDL, bdDU, dvR(1), dvR(2));
+      dvH := MAX(dvH, MAX(ABS(dvP - dvE), ABS(dvP - bdDE(dvI))));
+    END;
+    dvE := bdDE(dvI);
+  END;
+  bdDS := {dvS(1), dvS(2), dvS(3), dvA, dvR(1), dvR(2), dvR(3), dvG, dvH};
+  bdDPlot();
+END;
+
+// The made-up quiz: 30 students, scores from 0 to 20.
+bdDEx()
+BEGIN
+  bdDV := {20, 20, 20, 19, 19, 19, 19, 18, 18, 18, 18, 18, 17, 17, 17, 17, 16, 16, 16,
+           15, 15, 14, 14, 13, 12, 12, 10, 9, 7, 4};
+  bdDW := {};
+  bdDN := "a made-up quiz";
+  bdDL := 0; bdDU := 20;
+  bdDFit();
+END;
+
+// The student's lists: scores in rdI = 1 D1, 2 C1; how many students
+// had each score in D2 or C2, or that list empty for one student each.
+// 3 to 100 scores, each on the scale of the main page; counts whole,
+// from 1 to 9,999.  Returns 1 when the lists were taken.
+bdRead(rdI)
+BEGIN
+  LOCAL rdV, rdW, rdA, rdB, rdJ, rdO;
+  LOCAL rdS;
+  rdA := "D1"; rdB := "D2";
+  IF rdI == 2 THEN rdA := "C1"; rdB := "C2"; END;
+  rdV := {}; rdW := {};
+  IFERR
+    IF rdI == 1 THEN rdV := D1; rdW := D2; ELSE rdV := C1; rdW := C2; END;
+  THEN
+    rdV := {}; rdW := {};
+  END;
+  IF TYPE(rdV) <> 6 THEN rdV := {}; END;
+  IF TYPE(rdW) <> 6 THEN rdW := {}; END;
+  IF SIZE(rdV) < 3 OR SIZE(rdV) > 100 THEN
+    bdMsg("Put 3 to 100 scores in " + rdA + ".  " + rdB + " can hold how many students had each score, or stay empty.  " + rdA + " holds " + bdF(SIZE(rdV), 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  IF SIZE(rdW) > 0 AND SIZE(rdW) <> SIZE(rdV) THEN
+    bdMsg(rdA + " has " + bdF(SIZE(rdV), 0) + " scores and " + rdB + " has " + bdF(SIZE(rdW), 0) + " counts.  Each score needs one count, or empty " + rdB + ".  Nothing was changed.");
+    RETURN 0;
+  END;
+  rdO := 1;
+  FOR rdJ FROM 1 TO SIZE(rdV) DO
+    IF TYPE(rdV(rdJ)) > 1 THEN
+      rdO := 0;
+    ELSE
+      IF rdV(rdJ) < bdLo OR rdV(rdJ) > bdHi THEN rdO := 0; END;
+    END;
+  END;
+  IF rdO == 0 THEN
+    bdMsg("Every score in " + rdA + " must be a number on the scale of the main page, " + bdFs(bdLo) + " to " + bdFs(bdHi) + " (Set changes it), so nothing was changed.");
+    RETURN 0;
+  END;
+  FOR rdJ FROM 1 TO SIZE(rdW) DO
+    IF TYPE(rdW(rdJ)) > 1 THEN
+      rdO := 0;
+    ELSE
+      IF rdW(rdJ) < 1 OR rdW(rdJ) > 9999 OR FP(rdW(rdJ)) <> 0 THEN rdO := 0; END;
+    END;
+  END;
+  IF rdO == 0 THEN
+    bdMsg("Every count in " + rdB + " must be a whole number from 1 to 9,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  rdS := bdDStat(rdV, rdW);
+  IF ROUND(rdS(3), 2) < 0.01 THEN
+    bdMsg("The scores have next to no spread (their SD rounds to 0.00), so no curve can be fitted and nothing was changed.");
+    RETURN 0;
+  END;
+  bdDV := rdV; bdDW := rdW;
+  bdDN := "your lists " + rdA + " and " + rdB;
+  IF SIZE(rdW) == 0 THEN bdDN := "your list " + rdA; END;
+  bdDL := bdLo; bdDU := bdHi;
+  bdDFit();
+  RETURN 1;
+END;
+
+// Which scores the page shows.
+bdDPick()
+BEGIN
+  LOCAL dkI;
+  dkI := 0;
+  CHOOSE(dkI, "Whose scores?", {"A made-up quiz of 30 students", "Your lists D1 and D2", "Your lists C1 and C2"});
+  bdAfter();
+  IF dkI == 1 THEN bdDEx(); END;
+  IF dkI == 2 THEN bdRead(1); END;
+  IF dkI == 3 THEN bdRead(2); END;
+END;
+
+bdDDraw()
+BEGIN
+  LOCAL ddO;
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  BLIT_P(G1, 0, 0, G3);
+  bdSay("Scores: " + bdDN + ", n = " + bdF(bdDS(1), 0), 2, bdBLK);
+  bdCtr(bdFs(bdDL), 60, 115, bdGRAY);
+  bdCtr(bdFs(bdDU), 260, 115, bdGRAY);
+  bdSay("Mean " + bdF(bdDS(2), 2) + ", SD " + bdF(bdDS(3), 2) + "; scale " + bdFs(bdDL) + " to " + bdFs(bdDU), 128, bdBLK);
+  bdRt("largest gap", 244, 141, bdBLK);
+  bdRt("off the scale", 314, 141, bdRED);
+  ddO := NORMALD_CDF(bdDS(2), bdDS(3), bdDL) + NORMALD_CDF(bdDS(2), bdDS(3), 2*bdDS(2) - bdDU);
+  bdSay("Normal curve", 154, bdBLUE);
+  bdRt(bdF(bdDS(8), 3), 244, 154, bdBLUE);
+  bdRt(bdPr(MAX(1E-99, MIN(0.999999999999, ddO))), 314, 154, bdRED);
+  IF bdDS(4) == 1 THEN
+    bdSay("Beta curve, a = " + bdSh(bdDS(5)) + ", b = " + bdSh(bdDS(6)), 167, bdMAG);
+    bdRt(bdF(bdDS(9), 3), 244, 167, bdMAG);
+    bdRt("0", 314, 167, bdMAG);
+  ELSE
+    bdSay("No beta curve has this mean and SD on this scale.", 167, bdMAG);
+  END;
+  bdSay("Black steps: the scores' own CDF.  A gap is the most that", 181, bdGRAY);
+  bdSay("a curve's CDF differs from the steps.  It describes the fit;", 194, bdGRAY);
+  bdSay("it is not a test.", 207, bdGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "", "", "", "Help", "Back"});
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+bdHlpPg(hgI)
+BEGIN
+  LOCAL hgT;
+  hgT := "BetaDistLab help " + bdF(hgI, 0) + "/11: ";
+  IF hgI == 1 THEN
+    bdPage(hgT + "What it does", bdBLUE, bdLBLU);
+    bdLn("Test scores have a lowest and a highest value.  The normal", 30, bdBLK);
+    bdLn("curve has neither: it runs on for ever in both directions,", 43, bdBLK);
+    bdLn("so it puts some people at scores that the test cannot give.", 56, bdBLK);
+    bdLn("A beta curve ends where the scale ends.  This program fits", 74, bdBLUE);
+    bdLn("one to the same mean and SD, draws both, and shows how the", 87, bdBLUE);
+    bdLn("choice of model changes the answer to one question: what", 100, bdBLUE);
+    bdLn("proportion of people score at or below a cutoff?", 113, bdBLUE);
+    bdLn("Blue is the normal curve, magenta the beta curve, green the", 131, bdGRN);
+    bdLn("cutoff, and light red the part of the normal curve that", 144, bdGRN);
+    bdLn("lies off the scale.", 157, bdGRN);
+    bdLn("Every number here is an estimate from a model.  None is a", 175, bdRED);
+    bdLn("published norm of any test.", 188, bdRED);
+  END;
+  IF hgI == 2 THEN
+    bdPage(hgT + "What you enter", bdBLUE, bdWHT);
+    bdLn("Preset brings an example.  Set opens a form:", 30, bdBLK);
+    bdLn("Lowest and highest score: the two ends of the scale, at", 48, bdBLUE);
+    bdLn("least 1 apart.", 61, bdBLUE);
+    bdLn("Mean: at least 1% of the range inside each end.", 74, bdBLUE);
+    bdLn("SD: from 1% of the range up to a limit that depends on the", 87, bdBLUE);
+    bdLn("mean; the form names it.  No curve between two ends can", 100, bdBLUE);
+    bdLn("spread more than that.", 113, bdBLUE);
+    bdLn("Cutoff: any score on the scale.", 126, bdBLUE);
+    bdLn("Numbers are kept to two decimals.  A number out of its", 144, bdBLK);
+    bdLn("range is refused with a sentence, and nothing changes.", 157, bdBLK);
+    bdLn("Left and Right move the cutoff one step, about a 60th of", 175, bdGRN);
+    bdLn("the scale; Up and Down move it five steps.  A tap in the", 188, bdGRN);
+    bdLn("picture puts the cutoff there, at the nearest step.", 201, bdGRN);
+  END;
+  IF hgI == 3 THEN
+    bdPage(hgT + "Reading the main page", bdBLUE, bdWHT);
+    bdLn("P(X " + bdLe + " c) is the proportion at or below the cutoff c, and", 30, bdBLK);
+    bdLn("P(X > c) the proportion above it, under each model.  As a", 43, bdBLK);
+    bdLn("percentile: 0.9477 at or below c is the 94.77th percentile.", 56, bdBLK);
+    bdLn("Off the scale: the proportion that the normal curve puts", 74, bdRED);
+    bdLn("below the lowest score or above the highest.  For the beta", 87, bdRED);
+    bdLn("curve it is 0.", 100, bdRED);
+    bdLn("A value that would round to 0 or 1 is written < 0.0001 or", 118, bdBLK);
+    bdLn("> 0.9999.  Only at the very ends of the scale is a", 131, bdBLK);
+    bdLn("proportion exactly 0 or 1.", 144, bdBLK);
+    bdLn("CDF draws both curves of P(X " + bdLe + " x).  Its red bars show what", 162, bdBLUE);
+    bdLn("the normal curve has used up before the scale starts, and", 175, bdBLUE);
+    bdLn("what it still has left when the scale ends.", 188, bdBLUE);
+  END;
+  IF hgI == 4 THEN
+    bdPage(hgT + "Why not the normal curve", bdBLUE, bdWHT);
+    bdLn("For scores far from both ends of a scale the normal curve", 30, bdBLK);
+    bdLn("is a good model, and the beta curve agrees with it.", 43, bdBLK);
+    bdLn("It fails when the mean is near an end, or the SD is large", 61, bdRED);
+    bdLn("for the scale.  Then it puts people where there are no", 74, bdRED);
+    bdLn("scores, and its percentiles near that end are off; a high", 87, bdRED);
+    bdLn("one can even pass the top of the scale (see Percentiles).", 100, bdRED);
+    bdLn("The beta curve is one model that keeps to the scale.  It is", 118, bdBLUE);
+    bdLn("not the truth either: two numbers set its shape, and it", 131, bdBLUE);
+    bdLn("cannot show two peaks or a pile of scores at one value.", 144, bdBLUE);
+    bdLn("The lesson is not that the beta curve is right.  It is that", 162, bdGRN);
+    bdLn("the model you choose changes the tails, and the cutoffs", 175, bdGRN);
+    bdLn("that matter are in the tails.", 188, bdGRN);
+  END;
+  IF hgI == 5 THEN
+    bdPage(hgT + "The beta curve", bdBLUE, bdWHT);
+    bdLn("On a scale from 0 to 1, the beta curve's height at u is in", 30, bdBLK);
+    bdLn("proportion to u^(a " + bdMn + " 1) (1 " + bdMn + " u)^(b " + bdMn + " 1).  Its mean is", 43, bdBLK);
+    bdLn("a/(a + b); the larger a + b is, the narrower the curve.", 56, bdBLK);
+    bdLn("The method of moments: choose a and b so that the curve's", 74, bdBLUE);
+    bdLn("mean and SD are the ones you entered.  Math shows the", 87, bdBLUE);
+    bdLn("steps, with as many decimals as its check needs.", 100, bdBLUE);
+    bdLn("With a and b above 1 the curve has one peak.  With a or b", 118, bdMAG);
+    bdLn("below 1 it climbs without limit at that end: scores crowd", 131, bdMAG);
+    bdLn("against the end of the scale.  The picture cuts such a", 144, bdMAG);
+    bdLn("curve off at the top.", 157, bdMAG);
+    bdLn("There are other ways to fit a beta curve, such as maximum", 175, bdGRAY);
+    bdLn("likelihood.  This program uses the method of moments only.", 188, bdGRAY);
+  END;
+  IF hgI == 6 THEN
+    bdPage(hgT + "Percentiles", bdBLUE, bdWHT);
+    bdLn("Menu, Percentiles: nine percentiles under each model, from", 30, bdBLK);
+    bdLn("0.1% to 99.9%.  The line 95% gives the score that has 95%", 43, bdBLK);
+    bdLn("of the people at or below it.", 56, bdBLK);
+    bdLn("A red star marks a percentile of the normal curve that is", 74, bdRED);
+    bdLn("not a score the test can give.  The beta curve's", 87, bdRED);
+    bdLn("percentiles always stay on the scale.", 100, bdRED);
+    bdLn("The two columns are close in the middle and differ in the", 118, bdBLUE);
+    bdLn("tails: that is where the choice of model matters.", 131, bdBLUE);
+    bdLn("A real test reports whole steps (the GRE used steps of 10),", 149, bdGRAY);
+    bdLn("and its published percentile ranks come from counts of", 162, bdGRAY);
+    bdLn("real test takers.  These are estimates from models.", 175, bdGRAY);
+  END;
+  IF hgI == 7 THEN
+    bdPage(hgT + "Number-correct scores", bdBLUE, bdWHT);
+    bdLn("A test of n questions, each right or wrong.  If every", 30, bdBLK);
+    bdLn("student had the same probability p of a right answer, the", 43, bdBLK);
+    bdLn("number right would be binomial, with SD (n p (1 " + bdMn + " p))^0.5.", 56, bdBLK);
+    bdLn("Real classes spread more than that, because students", 74, bdMAG);
+    bdLn("differ.  The beta-binomial lets p differ from student to", 87, bdMAG);
+    bdLn("student along a beta curve, so it can match the SD as well", 100, bdMAG);
+    bdLn("as the mean.", 113, bdMAG);
+    bdLn("Bars: the beta-binomial, filled from the cutoff up.  Blue", 131, bdBLUE);
+    bdLn("line: the binomial.  Set opens the form; the SD must be", 144, bdBLUE);
+    bdLn("above the binomial's own, and the form names the range.", 157, bdBLUE);
+    bdLn("Reset brings the made-up test back.", 170, bdBLUE);
+    bdLn("Lord (1964) used a beta curve between two limits for the", 188, bdGRAY);
+    bdLn("true scores.  This page uses the plain one, from 0 to 1.", 201, bdGRAY);
+  END;
+  IF hgI == 8 THEN
+    bdPage(hgT + "Floor and ceiling", bdBLUE, bdWHT);
+    bdLn("A test cannot record a score below its floor or above its", 30, bdBLK);
+    bdLn("ceiling.  What happens to a person beyond a limit?", 43, bdBLK);
+    bdLn("Censored: the person is in the data, with the limit as the", 61, bdORNG);
+    bdLn("score.  Scores pile up at the limit: the orange bars.  A", 74, bdORNG);
+    bdLn("bar's area is the proportion piled up there.", 87, bdORNG);
+    bdLn("Truncated: the person is not in the data at all.  The rest", 105, bdBLUE);
+    bdLn("of the curve is scaled up to hold everyone who is left.", 118, bdBLUE);
+    bdLn("Both change the mean and the SD, each in its own way; the", 136, bdBLK);
+    bdLn("table shows all three.  View changes the picture.  Narrow", 149, bdBLK);
+    bdLn("and Widen move both limits by a third of an SD.", 162, bdBLK);
+    bdLn("The model's far tails are an extrapolation, not a count of", 180, bdRED);
+    bdLn("people; and a test's limits are not the limits of ability.", 193, bdRED);
+  END;
+  IF hgI == 9 THEN
+    bdPage(hgT + "Your own scores", bdBLUE, bdWHT);
+    bdLn("Menu, Your own scores: the scores' own CDF in black steps,", 30, bdBLK);
+    bdLn("with the CDFs of the two fitted curves.", 43, bdBLK);
+    bdLn("Put 3 to 100 scores in the list D1 (Statistics 1Var) or C1", 61, bdBLUE);
+    bdLn("(Statistics 2Var).  D2 or C2 can hold how many students", 74, bdBLUE);
+    bdLn("had each score; leave it empty for one student each.", 87, bdBLUE);
+    bdLn("Every score must lie on the scale of the main page, so set", 105, bdGRN);
+    bdLn("the scale first.  The lists are read and never changed.", 118, bdGRN);
+    bdLn("The curves are fitted to the mean and the SD as shown, to", 136, bdBLK);
+    bdLn("two decimals.  The SD divides by (n " + bdMn + " 1).", 149, bdBLK);
+    bdLn("Largest gap: the most that a curve's CDF differs from the", 167, bdMAG);
+    bdLn("steps, at any score.  Smaller is closer.  It describes the", 180, bdMAG);
+    bdLn("fit and is not a test of it.", 193, bdMAG);
+  END;
+  IF hgI == 10 THEN
+    bdPage(hgT + "The examples", bdBLUE, bdWHT);
+    bdLn("GRE verbal and quantitative, 1975-76: scale 200 to 800,", 30, bdBLK);
+    bdLn("means 492 and 510, SDs 127 and 138, from 299,292 test", 43, bdBLK);
+    bdLn("takers (NCES, Digest of Education Statistics 2021, Table", 56, bdBLK);
+    bdLn("327.10).  The cutoffs 700 and 660 are examples only.", 69, bdBLK);
+    bdLn("GRE combined: no source gives its SD.  233.35 assumes a", 87, bdMAG);
+    bdLn("correlation of 0.55 between the two sections.", 100, bdMAG);
+    bdLn("IQ test: 40 and 160 are the limits of one test's reported", 118, bdBLUE);
+    bdLn("scores (NIH, WAIS-IV full scale), on a normal model with", 131, bdBLUE);
+    bdLn("mean 100 and SD 15.  Ability has no such limits.", 144, bdBLUE);
+    bdLn("The quiz of 30 students and the test of 40 questions are", 162, bdGRN);
+    bdLn("made up.", 175, bdGRN);
+    bdLn("The program's header lists the sources in full.", 193, bdGRAY);
+  END;
+  IF hgI == 11 THEN
+    bdPage(hgT + "What it cannot tell you", bdBLUE, bdWHT);
+    bdLn("It cannot tell which model is right.  Both are fitted to", 30, bdBLK);
+    bdLn("two numbers, the mean and the SD, and the real scores may", 43, bdBLK);
+    bdLn("have a shape that neither curve has.", 56, bdBLK);
+    bdLn("It does not give a test's real percentile ranks.  Those", 74, bdRED);
+    bdLn("come from the publisher's tables.  It is not for judging", 87, bdRED);
+    bdLn("one person's score.", 100, bdRED);
+    bdLn("Limits: scores from " + bdF(-99999, 0) + " to 99,999; an SD of at least", 118, bdBLUE);
+    bdLn("1% of the range; 2 to 100 questions; 3 to 100 scores in a", 131, bdBLUE);
+    bdLn("list.", 144, bdBLUE);
+    bdLn("Checked against SciPy on a PC, and run on the Virtual", 162, bdGRAY);
+    bdLn("Calculator, in December 2026.  Not yet run on a G1 or G2:", 175, bdGRAY);
+    bdLn("there the CDF and the percentiles will take some seconds.", 188, bdGRAY);
+    RETURN bdPgEnd("11/11, tap or key = back");
+  END;
+  RETURN bdPgEnd(bdF(hgI, 0) + "/11, tap or key = next page, Esc = back");
+END;
+
+// The help from page hpS on; Esc goes back from any page.
+bdHelp(hpS)
+BEGIN
+  LOCAL hpI, hpK;
+  bdAfter();
+  FOR hpI FROM hpS TO 11 DO
+    hpK := bdHlpPg(hpI);
+    IF hpK == 4 THEN BREAK; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE THREE WORKING PAGES OF THE MENU
+// ------------------------------------------------------------
+
+// Number-correct scores.
+bdNc()
+BEGIN
+  LOCAL nqG, nqK;
+  nqG := 1;
+  WHILE nqG == 1 DO
+    bdAfter();
+    bdNcDraw();
+    bdNote := "";
+    nqK := bdGet();
+    IF nqK == -1 AND bdTY >= 16 AND bdTY <= 128 AND bdTX >= 10 AND bdTX <= 310 THEN
+      bdNK := MAX(0, MIN(bdNI, IP((bdTX - 10)*(bdNI + 1)/300)));
+    END;
+    IF nqK == 8 THEN
+      IF bdNK >= bdNI THEN bdNote := "The cutoff is at the last question."; ELSE bdNK := bdNK + 1; END;
+    END;
+    IF nqK == 7 THEN
+      IF bdNK <= 0 THEN bdNote := "The cutoff is at 0."; ELSE bdNK := bdNK - 1; END;
+    END;
+    IF nqK == 101 THEN bdNcSet(); END;
+    IF nqK == 102 THEN bdNcEx(); END;
+    IF nqK == 105 THEN bdHelp(7); END;
+    IF nqK == 106 OR nqK == 4 THEN nqG := 0; END;
+  END;
+END;
+
+// Floor and ceiling.
+bdZPage()
+BEGIN
+  LOCAL zqG, zqK;
+  zqG := 1;
+  WHILE zqG == 1 DO
+    bdAfter();
+    bdZDraw();
+    bdNote := "";
+    zqK := bdGet();
+    IF zqK == 101 THEN bdZV := bdZV MOD 3 + 1; END;
+    IF zqK == 102 THEN bdZSet(); END;
+    IF zqK == 103 THEN bdZMove(1); END;
+    IF zqK == 104 THEN bdZMove(-1); END;
+    IF zqK == 105 THEN bdHelp(8); END;
+    IF zqK == 106 OR zqK == 4 THEN zqG := 0; END;
+  END;
+END;
+
+// Your own scores.  The made-up quiz is worked out when the page is
+// first opened.
+bdData()
+BEGIN
+  LOCAL dqG, dqK;
+  IF SIZE(bdDV) == 0 THEN bdDEx(); END;
+  dqG := 1;
+  WHILE dqG == 1 DO
+    bdAfter();
+    bdDDraw();
+    dqK := bdGet();
+    IF dqK == 101 THEN bdDPick(); END;
+    IF dqK == 105 THEN bdHelp(9); END;
+    IF dqK == 106 OR dqK == 4 THEN dqG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// Returns 0 for Quit.
+bdMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "BetaDistLab", {"Percentiles", "Number-correct scores", "Floor and ceiling", "Your own scores",
+    "The math, step by step", "Help", "Quit"});
+  bdAfter();
+  IF muI == 1 THEN bdPctl(); END;
+  IF muI == 2 THEN bdNc(); END;
+  IF muI == 3 THEN bdZPage(); END;
+  IF muI == 4 THEN bdData(); END;
+  IF muI == 5 THEN bdMath(); END;
+  IF muI == 6 THEN bdHelp(1); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// Every run starts the same way: file-level variables keep their
+// values between runs, so each is set here.
+bdInit()
+BEGIN
+  // ---- house colours ----
+  bdBLUE := #003CC8h; bdMAG := #C800C8h; bdRED := #FF0000h;
+  bdGRN := #008C3Ch; bdORNG := #FF4500h; bdGRAY := #5A5A5Ah;
+  bdFOOT := #1E90FFh; bdGRID := #E1E4EBh; bdWHT := #FFFFFFh;
+  bdBLK := #000000h; bdLBLU := #DCE6FFh; bdLMAG := #FAE6FAh;
+  bdLRED := #FF9090h; bdLGRY := #B4B4B4h; bdEDGE := #195274h;
+  // ---- the minus sign that STRING writes, at most, at least, times ----
+  bdMn := CHAR(8722); bdLe := CHAR(8804); bdGe := CHAR(8805); bdTi := CHAR(215);
+  bdTX := -1; bdTY := -1;
+  bdNote := "";
+  // ---- the start: the GRE verbal scores, the curves ----
+  bdVw := 1; bdKey := {}; bdQKey := {}; bdQN := {}; bdQB := {};
+  bdPreset(1);
+  bdNMax := 1659508;
+  bdNcEx();
+  bdZM := 100; bdZS := 15; bdZF := 40; bdZC := 160; bdZV := 1;
+  bdZCalc();
+  bdDV := {}; bdDW := {}; bdDN := ""; bdDL := 0; bdDU := 1;
+  bdDS := {}; bdDX := {}; bdDE := {};
+  BD_VALS := {0, 0, 0, 0, 0};
+END;
+
+// The opening page: what the program is and how to begin.
+bdWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, bdWHT);
+  RECT_P(G1, 4, 4, 315, 235, bdORNG, #FFF0DCh);
+  TEXTOUT_P("BetaDistLab", G1, 14, 10, 3, bdBLUE, 220);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, bdGRAY, 64);
+  TEXTOUT_P("Is the normal curve the right model for test scores?", G1, 14, 36, 1, bdBLK, 292);
+  TEXTOUT_P("A test's scores have a lowest and a highest value.  The", G1, 14, 56, 1, bdBLK, 292);
+  TEXTOUT_P("normal curve has neither.  A beta curve keeps to the scale.", G1, 14, 69, 1, bdBLK, 292);
+  TEXTOUT_P("The first page shows both for the GRE verbal scores of", G1, 14, 89, 1, bdGRN, 292);
+  TEXTOUT_P("1975-76.  Move the cutoff with the arrow keys and compare.", G1, 14, 102, 1, bdGRN, 292);
+  TEXTOUT_P("Preset has more examples; Set takes your own numbers.  Menu", G1, 14, 122, 1, bdMAG, 292);
+  TEXTOUT_P("has percentiles, number-correct scores, floor and ceiling.", G1, 14, 135, 1, bdMAG, 292);
+  TEXTOUT_P("Every number is an estimate from a model, not a published", G1, 14, 155, 1, bdRED, 292);
+  TEXTOUT_P("norm.  A teaching aid, not for judging a person's score.", G1, 14, 168, 1, bdRED, 292);
+  TEXTOUT_P("Any key or tap to begin", G1, 14, 205, 2, bdFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  bdWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT BetaDistLab()
+BEGIN
+  LOCAL mnK, mnGo, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  bdInit();
+  bdWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    bdAfter();
+    bdVals();
+    bdDraw();
+    bdNote := "";                      // a note lasts one frame
+    mnK := bdGet();
+    IF mnK == -1 THEN bdTap(); END;
+    IF mnK == 8 THEN bdMove(1); END;
+    IF mnK == 7 THEN bdMove(-1); END;
+    IF mnK == 2 THEN bdMove(5); END;
+    IF mnK == 12 THEN bdMove(-5); END;
+    IF mnK == 101 THEN bdPick(); END;
+    IF mnK == 102 THEN bdSet(); END;
+    IF mnK == 103 THEN bdVw := 3 - bdVw; END;
+    IF mnK == 104 THEN bdMath(); END;
+    IF mnK == 105 THEN bdHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := bdMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in BD_VALS.
+  bdVals();
+  mnS := "BetaDistLab: at or below " + bdFs(bdCt) + ", normal " + bdPr(BD_VALS(3)) + ", beta " + bdPr(BD_VALS(4)) + "; see BD_VALS";
+  // the lists are not needed after the run
+  bdDV := {}; bdDW := {}; bdDX := {}; bdDE := {}; bdNP := {}; bdNX := {};
+  bdQN := {}; bdQB := {}; bdQKey := {};
+  RETURN mnS;
+END;

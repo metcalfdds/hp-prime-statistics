@@ -73,6 +73,14 @@ Hours of work were written down for two things only, and both are told on their 
 | [Keno](Keno.md) | Keno, with the hypergeometric distribution of the catches |
 | [Sudoku](Sudoku.md) | Sudoku with a solver that shows its work |
 
+**A candidate for Volume IV** (`candidates/`)
+
+| Page | The program in one line |
+|---|---|
+| [BetaDistLab](BetaDistLab.md) | A normal curve and a beta curve fitted to the same test scores, and what the choice does to the tails |
+
+Its history and its tests are written by hand on its page until it is in `programs/`.
+
 **The testing programs**
 
 | Page | What it covers |
