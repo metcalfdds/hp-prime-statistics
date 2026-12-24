@@ -152,6 +152,6 @@ and Help begins with a new page on how to read the result. The words are
 ChatGPT's (`verify/round133/wording.json`), and no calculation was changed.
 PvsNPLab_Claude is as it was (1.02). Each of the eleven was Checked on the Virtual
 Calculator on 23 December 2026 ("No errors in the program"), and
-`MathLabs_hpprgm.zip` and the Prime Loader v3u hold the checked files
+`MathLabs_hpprgm.zip` and the Prime Loader (v3u and later) hold the checked files
 (`verify/round134/`). The web pages and the PDF of the notes hold the versions
 before these.

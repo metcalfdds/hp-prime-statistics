@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/BayesTree_beta_ver08.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
+FILE = 'programs/BayesTree_beta_ver09.txt'; E, X, CL = K(30), K(4), P('Close'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, c)
 def run(ev): return S(FILE, ev).go()
 def trees(z): return [l for e, l in z.shots if e[0] in ('key', 'raw') and any('× LR+' in t for t in l)]
@@ -124,9 +124,9 @@ for b in ((.1, .9, .95, 1000), (.01, .95, .95, 1000), (.0001, .9, .95, 1000), (.
     ok('icons %s: 1,000 in all, each within 1; %s' % (b, s), sum(k) == 1000 and all(abs(a - float(m)) < 1 for a, m in zip(k, w)) and (exact or s.endswith('(before rounding' + rel('', pp) + ')')) and (exact or s2.endswith('(before rounding' + rel('', 1 - pp) + ')')), 2)
     th = by('Same test, three prevalences')[0]; ok('three prevalences %s' % (b[1:3],), [t for t in th if t.startswith('PPV') and 'green' not in t] == [rel('PPV', bayes(q, c[1], c[2])[0]) for q in ('0.001', '0.01', '0.1')], 3)
 z = run([P('Enter counts'), F(2, 1, 5, 95), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag'))
-ok('Diagnostics of 2, 1, 5, 95 as R has them: 0.942, 0.808, J 0.61667, NND 1.622, OR 38.000, F1 0.400, MCC 0.412, kappa 0.374; 1/J shown is the NND shown', all(any(t.startswith(w) for t in l) for w in ('accuracy = 0.942', 'balanced accuracy = 0.808', 'Youden J = 0.61667', 'NND = 1.622', 'diagnostic OR = 38.000', 'F1 = 0.400', 'MCC = 0.412', 'Cohen κ = 0.374')) and rnd(1 / .61667, 3) == '1.622', 8)
+ok('Diagnostics of 2, 1, 5, 95 as R has them: 0.942, 0.808, J 0.61667, NND 1.622, OR 38.000, F1 0.400, MCC 0.412, kappa 0.374; 1/J shown is the NND shown', all(any(t.startswith(w) for t in l) for w in ('accuracy = 0.942', 'balanced accuracy = 0.808   (the mean of sens and spec)', 'Youden J = 0.61667', 'NND (number needed to diagnose, 1/J) = 1.622', 'diagnostic odds ratio = 38.000', 'F1 = 0.400   (harmonic mean of PPV and sens)', 'MCC (Matthews correlation coefficient) = 0.412', 'Cohen κ = 0.374   (agreement beyond chance)')) and rnd(1 / .61667, 3) == '1.622', 8)
 for b, j, d in (((.1, .5, .5, 1000), 'undef (J ≤ 0)', '1.000   (LR+'), ((.1, .5003, .5, 1000), '2,000 or more (J near 0)', '1.001   (LR+'), ((.1, .501, .5, 1000), '1,000.000', '1.004   (LR+'), ((.1, .4, .5, 1000), 'undef (J ≤ 0)', '0.667   (LR+'), ((.1, .999, .5, 1000), '2.004', '999.000   (at the 0.999 cap)'), ((.1, .9987, .5, 1000), '2.005', '768.231   (LR+'), ((.1, .999, .999, 1000), '1.002', '998,001   (at')):
-    z = run([P('Enter values'), F(*b), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag')); ok('Diagnostics sens %s, spec %s: NND %s, OR %s)' % (b[1], b[2], one(l, 'NND'), one(l, 'diagnostic OR')), z.err is None and j in one(l, 'NND') and d in one(l, 'diagnostic OR'), 2)
+    z = run([P('Enter values'), F(*b), E, P('Diagnostics'), E, X]); l = next(l for e, l in z.shots if l and l[0].startswith('2×2 Diag')); ok('Diagnostics sens %s, spec %s: NND %s, OR %s)' % (b[1], b[2], one(l, 'NND'), one(l, 'diagnostic odds ratio')), z.err is None and j in one(l, 'NND') and d in one(l, 'diagnostic odds ratio'), 2)
 bad = []; rr = random.Random(7); q = run([X]); q.ends = 0
 for _ in range(20000):
     p, a, b = rr.randrange(1, 1000), rr.randrange(10, 1000), rr.randrange(10, 1000); be = q.ns['f_BT_BEP'](a / 1000, b / 1000); s = q.ns['f_BT_PCT'](be); pp = bayes(Q(p, 1000), Q(a, 1000), Q(b, 1000))[0]

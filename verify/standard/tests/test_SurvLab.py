@@ -1,7 +1,7 @@
 """test_SurvLab.py -- the four-point standard (verify/standard/README.md) for SurvLab. Reference: Kaplan-Meier, Greenwood, the log-rank and Gehan-Breslow tests, both hazard ratios, Brookmeyer-Crowley and the actuarial table, each written here from the people one by one."""
 import csv
 from kit_number import *
-L = Lab('programs/SurvLab_beta_ver05.txt', 'SURVLAB'); rng = random.Random(12); CT = [0]; SK = S; Z = 1.9599639845400545
+L = Lab('programs/SurvLab_beta_ver06.txt', 'SURVLAB'); rng = random.Random(12); CT = [0]; SK = S; Z = 1.9599639845400545
 def counted(f, *a): CT[0] += 1; return f(*a)
 L.wrap('sv_QDraw', counted)
 def run(ev, **k): CT[0] = 0; return L.run([K(1)] + ev, tmax=k.pop('tmax', 60), **k)
@@ -118,7 +118,7 @@ r = run([P(5), P(2), K(1), P(4), F(), K(30), P(3), K(4), P(8)]); C.ok('one group
 r = run([P(4), F(1), K(12), S(5), S(4), K(8), S(2), K(8), TAP(200, 150), S(4), K(4), S(1), S(1), K(4), P(8)]); C.ok('life table: scroll, tap, plot, its Help key, the groups', not r.err and not r.left and has(r, 'help 5/7', 'Life table vs Kaplan-Meier'), (r.err, r.left))
 r = run([P(3), TAP(195, 60), K(8), TAP(100, 60), K(8), TAP(100, 60), TAP(100, 130), K(4), P(8)]); C.ok('test pages: taps say what a bar or line is', not r.err and not r.left and has(r, 'expected if one curve') or has(r, '(observed)'), (r.err, r.left))
 for w, ev, n in (('Kaplan-Meier', [P(1), S(6), S(5)], 2), ('Kaplan-Meier menu', [P(1), K(30), P(9)], 2), ('median', [P(2), K(30), P(5)], 3), ('test', [P(3), S(5)], 4), ('life table', [P(4), F(), K(30), P(5)], 5)): r = run(ev + [K(4), K(4), P(8)]); C.ok('Help from the %s page opens page %d' % (w, n), not r.err and not r.left and has(r, 'help %d/7' % n), (r.err, r.left))
-r = run([P(7)] + [K(1)] * 7 + [P(8)]); C.ok('help: seven pages, the version, the sources', not r.err and not r.left and has(r, 'help 7/7', 'SurvLab beta ver05', 'S(t): the proportion still without the event at time t.', 'J Am Stat Assoc 53 (1958)'), (r.err, r.left)); C.ok('the opening page says what to do first', has(r, 'What fraction of participants have gone this long without', 'Any key or tap = menu'))
+r = run([P(7)] + [K(1)] * 7 + [P(8)]); C.ok('help: seven pages, the version, the sources', not r.err and not r.left and has(r, 'help 7/7', 'SurvLab beta ver06', 'S(t): the proportion still without the event at time t.', 'J Am Stat Assoc 53 (1958)'), (r.err, r.left)); C.ok('the opening page says what to do first', has(r, 'What fraction of participants have gone this long without', 'Any key or tap = menu'))
 print('Round 127: the small faults of the Virtual Calculator check')
 w = 0; q = []
 for go in ([P(5), P(1), K(1)], [P(5), P(2), K(1)]):

@@ -9,6 +9,8 @@ still land where they did); this one runs all 100 programs with the pages on and
   what a page names     the keys and the menu items that a first activity names stand in the program (verify/round133/labels.json)
   the page after a      ChatGPT's seven labs and TouchKit have no Help: their second text follows the first result
   result
+  round 135             the short forms that the screens use are said in words under ChatGPT's sentences on the first page of
+                        Help (verify/round135/words.json), and the lines that round 135 changed are in the program
   CentralLimit and      their lines were replaced one for one or paragraph by paragraph: every new line is on its page, and no
   FinanceLab            page of FinanceLab's Help has two lines on each other
 
@@ -27,6 +29,7 @@ import msgbox_fit_v1 as mb
 import fr
 
 W = fr.words(); BUILT = json.load(open(R + 'verify/round133/built.json', encoding='utf-8')); LABELS = json.load(open(R + 'verify/round133/labels.json', encoding='utf-8'))
+W135 = json.load(open(R + 'verify/round135/words.json', encoding='utf-8'))['programs']     # round 135: the short forms said in words
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),
@@ -77,6 +80,8 @@ def one(n):
     L = Lab(f, 'EPISTATS' if n == 'EpiStats' else None, quiet=QUIET.get(n, ()))
     if n == 'Norm3': L.wrap('Norm3', lambda g, *a: g(0, 0, 0))          # as the catalog's form sends it when nothing was typed
     marks = [l for l in lines if fr.MARK in l]
+    for x in W135.get(n, {}).get('edits', []): ok('round 135: the line that now reads %s' % x[1][:60], code.count(x[1]) == 1 and x[0] not in code.replace(x[1], ''), (code.count(x[1]), x[0] in code.replace(x[1], '')))
+    for x in W135.get(n, {}).get('inserts', []): ok('round 135: %d new lines of a Help page' % len(x[1]), all(code.count(l.strip()) == 1 for l in x[1]), x[4])
     ok('every key and menu item that the first activity names is in the program', all(x in code for x in LABELS.get(n, [])), [x for x in LABELS.get(n, []) if x not in code])
     # ---- the first activity
     first = e.get('opening') or e.get('first')
@@ -89,6 +94,7 @@ def one(n):
         r, k, ev = walk(L, first, [], n=4)
         if ok('the first activity stands on a screen at the start, in ChatGPT\'s words', k >= 0 and not r.err and len(ev) <= 2, (r.err, len(ev), [said(s[1])[:90] for s in r.screens[:3]])):
             ok('that screen: nothing past an edge, no text on another', not fit(r.screens[k][1]), fit(r.screens[k][1])[:3])
+            if 'open_words' in W135.get(n, {}): ok('round 135: that screen also says what the numbers to enter are', norm(W135[n]['open_words']) in said(r.screens[k][1]), said(r.screens[k][1])[:300])
             a = L.run(ev + [S(6)]); c = L.run(ev + [K(30)])
             on = lambda x: not x.err and len(x.screens) > k + 1 and (x.ended or x.screens[-1][0] != 'end' or norm(first) not in said(x.screens[-1][1]))
             ok('a tap and a key lead on from it', on(a) and on(c), (a.err, c.err, len(a.screens), len(c.screens), a.screens[-1][0][:40]))
@@ -105,6 +111,7 @@ def one(n):
         st, v = call(L, h, args, [K(4)]); s1 = list(L.p.screens)
         if ok('Help opens with ChatGPT\'s page on how to read the result', s1 and norm(e['help']) in said(s1[0][1]) and 'reading the result' in said(s1[0][1]), (st, v, [said(s[1])[:120] for s in s1[:2]])):
             ok('that page: nothing past an edge, no text on another', not fit(s1[0][1]), fit(s1[0][1])[:3])
+            if 'words' in W135.get(n, {}): ok('round 135: under them the page says the short forms in words, in full', norm(W135[n]['words']) in said(s1[0][1]), said(s1[0][1])[:400])
             if leaves: ok('Esc on it leaves Help, as on the other pages', st == 'ret' and len(s1) == 1, (st, len(s1)))
             else: ok('this program\'s Help has no Esc, so Esc leads on like any key', st != 'err' and len(s1) >= 2, (st, v, len(s1)))
             keep = {k: g for k, g in L.p.ns.items() if k.startswith('f_') and k.endswith('FRNOTE')}

@@ -4,7 +4,7 @@ Expected probabilities: R 4, pnorm(x, m, s), both tails, printed to 10 digits an
 import os, sys, re, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round105', 'test'))
 from fin5 import *
-N = new('programs/Norm3_beta_ver05.txt'); E = [0]
+N = new('programs/Norm3_beta_ver06.txt'); E = [0]
 def run(a, ev=(), **k): E[0] += 1; return S(N, list(ev) + [K(4)], args=a, prec=True, **k).go()
 num = lambda t: float(t.replace(',', '').replace('−', '-'))
 def rd(tx):

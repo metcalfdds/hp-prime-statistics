@@ -3,7 +3,7 @@ from fin5 import *
 import subprocess
 sys.path.insert(0, ROOT + 'tools')
 from msgbox_fit_v1 import box_lines
-N = new('programs/FinanceLab_beta_ver16.txt'); V = old('programs/FinanceLab_beta_ver11.txt'); BOX = set()
+N = new('programs/FinanceLab_beta_ver17.txt'); V = old('programs/FinanceLab_beta_ver11.txt'); BOX = set()
 class S(S):
     def b_RECT_P(s, *a): return Prog.b_RECT_P(s, *a)
     def b_TEXTOUT_P(s, t, *a):

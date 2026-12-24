@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v50, 2026-12-23. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v51, 2026-12-23. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v50.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v50.zip)** (one file).
+All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v51.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v51.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v50_NOTES.md](../docs/changes/StarterPack_v50_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v51_NOTES.md](../docs/changes/StarterPack_v51_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -39,33 +39,33 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 | Program | Version | In the Program Catalog | Lines | In Home, type | Notes | Source checksum |
 |---|---|---|---|---|---|---|
-| AgreeLab | beta ver06 | `AgreeLab_beta_ver06` | 3,248 | `AgreeLab` |  | `6f393650555c` |
-| AnovaLab | beta ver09 | `AnovaLab_beta_ver09` | 5,192 | `AnovaLab` |  | `f0b71b0ff925` |
+| AgreeLab | beta ver07 | `AgreeLab_beta_ver07` | 3,258 | `AgreeLab` |  | `89538a8635c6` |
+| AnovaLab | beta ver10 | `AnovaLab_beta_ver10` | 5,202 | `AnovaLab` |  | `275ed162a902` |
 | BayesLab | beta ver06 | `BayesLab_beta_ver06` | 2,170 | `BayesLab` |  | `390ee9d6bae5` |
-| BayesTree | beta ver08 | `BayesTree_beta_ver08` | 3,729 | `BayesTree` |  | `ff2518533276` |
+| BayesTree | beta ver09 | `BayesTree_beta_ver09` | 3,739 | `BayesTree` |  | `305f5e47650a` |
 | BenfordLab | beta ver05 | `BenfordLab_beta_ver05` | 1,343 | `BenfordLab` |  | `5ca65b60d8be` |
 | BiNorm3D | beta ver07 | `BiNorm3D_beta_ver07` | 1,897 | `BiNorm3D` |  | `f7d64011ef87` |
 | BurrLab | beta ver10 | `BurrLab_beta_ver10` | 5,023 | `BurrLab` | MicroPython | `8274813f0349` |
-| CICatcher | beta ver05 | `CICatcher_beta_ver05` | 2,605 | `CICatcher` |  | `ed57c6d3a90f` |
-| CentralLimit | beta ver09 | `CentralLimit_beta_ver09` | 3,171 | `CentralLimit` |  | `f581b14b1973` |
+| CICatcher | beta ver06 | `CICatcher_beta_ver06` | 2,612 | `CICatcher` |  | `206dad5a5b8a` |
+| CentralLimit | beta ver10 | `CentralLimit_beta_ver10` | 3,174 | `CentralLimit` |  | `8c3acb0ddc68` |
 | CheckLab | beta ver04 | `CheckLab_beta_ver04` | 1,030 | `CheckLab` |  | `c6099ec2155e` |
-| ChiTable | beta ver05 | `ChiTable_beta_ver05` | 4,117 | `ChiTable` |  | `61ea86e6fed0` |
+| ChiTable | beta ver06 | `ChiTable_beta_ver06` | 4,125 | `ChiTable` |  | `b30b72d13ca7` |
 | CoinLab | beta ver05 | `CoinLab_beta_ver05` | 1,164 | `CoinLab` |  | `7b90dbee604b` |
 | ConfoundLab | beta ver05 | `ConfoundLab_beta_ver05` | 1,131 | `ConfoundLab` |  | `f24a74a2b3c3` |
 | CorrLab | beta ver05 | `CorrLab_beta_ver05` | 1,300 | `CorrLab` |  | `c96adeaa8c7b` |
-| DNAMixLR | beta ver09 | `DNAMixLR_beta_ver09` | 3,883 | `DNAMixLR` |  | `d8cdcbdbc8c8` |
-| DataLoad | beta ver05 | `DataLoad_beta_ver05` | 1,412 | `DATALOAD` |  | `7d9310e100d3` |
+| DNAMixLR | beta ver10 | `DNAMixLR_beta_ver10` | 3,891 | `DNAMixLR` |  | `0021a113e464` |
+| DataLoad | beta ver06 | `DataLoad_beta_ver06` | 1,415 | `DATALOAD` |  | `c560288d1d2d` |
 | DescribeLab | beta ver05 | `DescribeLab_beta_ver05` | 2,633 | `DescribeLab` |  | `81fbb2d5dd42` |
 | DesignChooser | beta ver04 | `DesignChooser_beta_ver04` | 978 | `DesignChooser` |  | `da06c0d84069` |
-| DiceLab | beta ver08 | `DiceLab_beta_ver08` | 1,124 | `DiceLab` |  | `45be2372be28` |
+| DiceLab | beta ver09 | `DiceLab_beta_ver09` | 1,127 | `DiceLab` |  | `caf95871599c` |
 | DrugSampLab | beta ver05 | `DrugSampLab_beta_ver05` | 3,124 | `DrugSampLab` |  | `65e5365b1dab` |
 | EpiStats | beta ver09 | `EpiStats_beta_ver09` | 6,800 | `EpiStats` |  | `21aa46a787ca` |
-| ErrorRate | beta ver07 | `ErrorRate_beta_ver07` | 3,055 | `ErrorRate` | MicroPython | `eb91a2ff4649` |
-| FDAES | beta ver07 | `FDAES_beta_ver07` | 5,971 | `FDAES` |  | `849840aa76ee` |
-| FinanceLab | beta ver16 | `FinanceLab_beta_ver16` | 7,815 | `FinanceLab` |  | `e8fd3c2fe9f0` |
+| ErrorRate | beta ver08 | `ErrorRate_beta_ver08` | 3,064 | `ErrorRate` | MicroPython | `ec727571717a` |
+| FDAES | beta ver08 | `FDAES_beta_ver08` | 5,979 | `FDAES` |  | `e2124cd1f23f` |
+| FinanceLab | beta ver17 | `FinanceLab_beta_ver17` | 7,819 | `FinanceLab` |  | `407f178f9563` |
 | FishLab | beta ver07 | `FishLab_beta_ver07` | 1,143 | `FishLab` |  | `eb6c4f5b0ab0` |
-| FitCheck | beta ver09 | `FitCheck_beta_ver09` | 4,635 | `FitCheck` |  | `9c1f55a71a32` |
-| GaltonBoard | beta ver06 | `GaltonBoard_beta_ver06` | 2,808 | `GaltonBoard` | MicroPython | `3969770a0236` |
+| FitCheck | beta ver10 | `FitCheck_beta_ver10` | 4,645 | `FitCheck` |  | `db38f4311fb9` |
+| GaltonBoard | beta ver07 | `GaltonBoard_beta_ver07` | 2,816 | `GaltonBoard` | MicroPython | `097c26b973cf` |
 | GlassLab | beta ver07 | `GlassLab_beta_ver07` | 2,795 | `GlassLab` |  | `c6cbcdf87109` |
 | GraphLab | beta ver04 | `GraphLab_beta_ver04` | 774 | `GraphLab` |  | `b297fdc2c717` |
 | HotSpotLab | beta ver05 | `HotSpotLab_beta_ver05` | 959 | `HotSpotLab` |  | `1150d4abd7b2` |
@@ -77,30 +77,30 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | MontyLab | beta ver04 | `MontyLab_beta_ver04` | 1,145 | `MontyLab` |  | `ef83a43a2abf` |
 | NetLab | beta ver06 | `NetLab_beta_ver06` | 1,521 | `NetLab` |  | `f38d46c16d52` |
 | NetworkLab | beta ver04 | `NetworkLab_beta_ver04` | 930 | `NetworkLab` |  | `960166959253` |
-| Norm3 | beta ver05 | `Norm3_beta_ver05` | 1,279 | `Norm3` |  | `9b2691bbe340` |
-| NormExplorer | beta ver05 | `NormExplorer_beta_ver05` | 4,580 | `NormExp` | MicroPython | `d4ad6714e19e` |
+| Norm3 | beta ver06 | `Norm3_beta_ver06` | 1,293 | `Norm3` |  | `16ba1b228c14` |
+| NormExplorer | beta ver06 | `NormExplorer_beta_ver06` | 4,588 | `NormExp` | MicroPython | `d23650086653` |
 | OCLab | beta ver06 | `OCLab_beta_ver06` | 2,227 | `OCLab` |  | `b0ffb54884bb` |
-| PowerViz | beta ver05 | `PowerViz_beta_ver05` | 4,457 | `POWERVIZ` |  | `561484bbc8a5` |
+| PowerViz | beta ver06 | `PowerViz_beta_ver06` | 4,465 | `POWERVIZ` |  | `047d10117619` |
 | ProfileLab | beta ver05 | `ProfileLab_beta_ver05` | 2,439 | `ProfileLab` |  | `62ce2c58e647` |
 | RRLab | beta ver05 | `RRLab_beta_ver05` | 917 | `RRLab` |  | `0cf0997ea510` |
 | RTMLab | beta ver05 | `RTMLab_beta_ver05` | 863 | `RTMLab` |  | `8a2189926cd7` |
-| RankLab | beta ver09 | `RankLab_beta_ver09` | 5,579 | `RankLab` |  | `323e1df03deb` |
+| RankLab | beta ver10 | `RankLab_beta_ver10` | 5,586 | `RankLab` |  | `5c04ab2b01cc` |
 | RateLab | beta ver05 | `RateLab_beta_ver05` | 937 | `RateLab` |  | `8ef15f5d9880` |
 | RegressLab | beta ver06 | `RegressLab_beta_ver06` | 2,494 | `RegressLab` |  | `fc051ebf2a3a` |
-| ResampLab | beta ver08 | `ResampLab_beta_ver08` | 3,284 | `ResampLab` |  | `058fadad8b70` |
-| RiskLab | beta ver05 | `RiskLab_beta_ver05` | 3,397 | `RiskLab` |  | `837ffe83a1b6` |
+| ResampLab | beta ver09 | `ResampLab_beta_ver09` | 3,292 | `ResampLab` |  | `0fa01aa46cb3` |
+| RiskLab | beta ver06 | `RiskLab_beta_ver06` | 3,407 | `RiskLab` |  | `f9c8d6f46218` |
 | SampDist | beta ver05 | `SampDist_beta_ver05` | 2,123 | `SampDist` |  | `cd1ee792c906` |
 | SampleLab | beta ver05 | `SampleLab_beta_ver05` | 2,735 | `SampleLab` |  | `69a4f25728be` |
-| ScatterLab | beta ver06 | `ScatterLab_beta_ver06` | 2,966 | `ScatterLab` |  | `37dacaa44941` |
+| ScatterLab | beta ver07 | `ScatterLab_beta_ver07` | 2,973 | `ScatterLab` |  | `63f149a47ff4` |
 | SeriesLab | beta ver05 | `SeriesLab_beta_ver05` | 811 | `SeriesLab` |  | `ff8f3ff9fe71` |
-| StatDist | beta ver07 | `StatDist_beta_ver07` | 5,532 | `StatDist` |  | `a4f28a90b3fe` |
+| StatDist | beta ver08 | `StatDist_beta_ver08` | 5,542 | `StatDist` |  | `db3c245b9c13` |
 | StudRange | beta ver08 | `StudRange_beta_ver08` | 3,114 | `StudRange` | MicroPython | `c094d574db42` |
-| SurvLab | beta ver05 | `SurvLab_beta_ver05` | 2,917 | `SurvLab` |  | `3eb0f8dc2d0a` |
-| TDist3D | beta ver07 | `TDist3D_beta_ver07` | 1,374 | `TDist3D` |  | `fba25ead8c6d` |
-| TTestLabG | beta ver06 | `TTestLabG_beta_ver06` | 2,847 | `TTESTLABG` |  | `779e685569f9` |
-| TTestLab | beta ver07 | `TTestLab_beta_ver07` | 2,904 | `TTESTLAB` |  | `802a97141594` |
+| SurvLab | beta ver06 | `SurvLab_beta_ver06` | 2,924 | `SurvLab` |  | `47995210537c` |
+| TDist3D | beta ver08 | `TDist3D_beta_ver08` | 1,377 | `TDist3D` |  | `c4ca9208a9a0` |
+| TTestLabG | beta ver07 | `TTestLabG_beta_ver07` | 2,855 | `TTESTLABG` |  | `330eaf68012b` |
+| TTestLab | beta ver08 | `TTestLab_beta_ver08` | 2,912 | `TTESTLAB` |  | `42e9b7b4e036` |
 | TankLab | beta ver05 | `TankLab_beta_ver05` | 1,246 | `TankLab` |  | `fad9f2902cec` |
-| TestChooser | beta ver08 | `TestChooser_beta_ver08` | 2,047 | `TestChooser` |  | `0f3be6543804` |
+| TestChooser | beta ver09 | `TestChooser_beta_ver09` | 2,056 | `TestChooser` |  | `2724d5cb3b3c` |
 | TippettLab | beta ver06 | `TippettLab_beta_ver06` | 1,905 | `TippettLab` |  | `dd3747e9160d` |
 | TrendTest | beta ver07 | `TrendTest_beta_ver07` | 2,667 | `TrendTest` |  | `9ea94239a439` |
 | Sudoku | beta ver03 | `Sudoku_beta_ver03` | 2,112 | `Sudoku` | bonus, in `Bonus (optional)` (not one of the *Statisticles*) | `e4b0e44293a0` |
@@ -109,6 +109,6 @@ All 64 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v51 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v52 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

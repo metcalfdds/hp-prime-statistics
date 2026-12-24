@@ -1,6 +1,6 @@
 """test_TestChooser.py -- round 105: one check for each fault fixed in TestChooser beta ver03, beside what beta ver02 did.  (Since round 107 the new file is beta ver04.)"""
 from play_beta import *
-O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver08'); t = T()
+O, N = old('TestChooser_beta_ver02'), new('TestChooser_beta_ver09'); t = T()
 # 1. the one-sample column (menu 2, then a tap on the corner key)
 ev = [P(2), TAP(20, 20)]
 a, b = play(O, ev), play(N, ev)
@@ -27,7 +27,7 @@ print('     old: tests whose "Afterwards:" named a program or app instead:', [i 
 # 3. not on the Prime
 on = {4: ('AnovaLab', 'Randomized blocks'), 11: ('RankLab', 'Mann-Whitney'), 12: ('RankLab', 'Kruskal-Wallis + Dunn'), 13: ('RankLab', 'Wilcoxon signed-rank'), 14: ('RankLab', "Friedman + Kendall's W"), 16: ('SurvLab', 'Compare groups: log-rank'), 23: ('RankLab', 'One sample')}
 import glob
-srcs = {n: open(sorted(glob.glob(new(n + '_beta_ver0*')))[-1], encoding='utf-8').read() for n in ('AnovaLab', 'RankLab', 'SurvLab')}
+srcs = {n: open(sorted(glob.glob(new(n + '_beta_ver??*')))[-1], encoding='utf-8').read() for n in ('AnovaLab', 'RankLab', 'SurvLab')}
 for i, (pr, it) in on.items():
     if i in (4, 11): t.old('test %d: %s' % (i, po[i][0]['On the Prime:']))
     t.ok('3 test %d names %s and a menu item that %s has' % (i, pr, pr), pr in pn[i][0]['On the Prime:'] and it in pn[i][0]['On the Prime:'] and ('"' + it) in srcs[pr], pn[i][0]['On the Prime:'])
