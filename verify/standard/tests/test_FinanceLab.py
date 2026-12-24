@@ -14,7 +14,7 @@ from itertools import combinations
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from fin5 import *
 getcontext().prec = 50
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver16.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver17.txt')
 E, X, UP, DN, LEFT, RIGHT = K(30), K(4), K(2), K(12), K(7), K(8); MI = chr(8722)
 TRIED = [0]; RUN = {}; WIDE = set(); ERR = []
 class S(S):

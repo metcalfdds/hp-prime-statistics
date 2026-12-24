@@ -1,6 +1,6 @@
 """test_PowerViz.py -- the four-point standard (verify/standard/README.md) for PowerViz. Reference: power from the normal curve by erfc, n80 by trying n = 2, 3, ..., the t-tests and Levene's F worked out apart from the program."""
 from kit_number import *
-P = lambda n: ('pick', n); L = Lab('programs/PowerViz_beta_ver05.txt', 'POWERVIZ', quiet=('pv_LvSim',)); GO = [K(1)]; END = [K(4)]; W1 = K(1)
+P = lambda n: ('pick', n); L = Lab('programs/PowerViz_beta_ver06.txt', 'POWERVIZ', quiet=('pv_LvSim',)); GO = [K(1)]; END = [K(4)]; W1 = K(1)
 run = lambda ev, **k: L.run(GO + ev, tmax=k.pop('tmax', 40), **k)
 num = lambda s: float(s.replace(',', '').replace('\u2212', '-'))
 Phi = lambda z: math.erfc(-z / 2 ** .5) / 2
@@ -104,7 +104,7 @@ for a_, N, D_, c_ in [(418, 4862349399358, 42636, 279), (115, 1468799205, 16790,
 C.ok('"Where n comes from", 1,502 formulas of long numbers: every one is whole, no line passes the edge', not bad, (len(bad), bad[:2]))
 L.p.ns.update(sv)
 r = run([P(1), F(), K(30), P(4), W1] + END); S_ = next(visible(r.screens[i][1]) for i in pages(r) if 'Power vs sample size' in txt(r, i)); y = {z[1][:7]: z[3] for z in S_}; C.ok('Power vs sample size: the label of the formula stands under the 0.80 line', y['formula'] > y['0.80'] + 12, y)
-r = run([P(1), F(), K(30), P(10)] + [K(1)] * 9 + [K(30), P(10), K(1), K(4), K(30), P(12)]); C.ok('help: nine pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 9/9', 'PowerViz beta ver05', 'Power = 1 − β', 'β: how often a study misses', '0.555 and not 0.572', 'Brown and Forsythe 1974'), (r.err, r.left))
+r = run([P(1), F(), K(30), P(10)] + [K(1)] * 9 + [K(30), P(10), K(1), K(4), K(30), P(12)]); C.ok('help: nine pages, Esc leaves, Quit ends', not r.err and not r.left and r.ended and has(r, 'help 9/9', 'PowerViz beta ver06', 'Power = 1 − β', 'β: how often a study misses', '0.555 and not 0.572', 'Brown and Forsythe 1974'), (r.err, r.left))
 r = run([P(1), F(), S(6), P(12)]); C.ok('Quit from the soft key', not r.err and not r.left and r.ended)
 r = run([P(0)]); C.ok('no test picked: the program ends', not r.err and r.ended)
 layout(L); C.end()

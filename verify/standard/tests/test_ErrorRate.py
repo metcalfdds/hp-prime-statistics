@@ -2,7 +2,7 @@
 import types
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/ErrorRate_beta_ver07.txt', 'ERRORRATE'); D = S; DR = {}; E_ = K(4)
+L = Lab('programs/ErrorRate_beta_ver08.txt', 'ERRORRATE'); D = S; DR = {}; E_ = K(4)
 def count(n):
     def g(f, *a): DR[n] = DR.get(n, 0) + 1; return f(*a)
     L.wrap(n, g)
@@ -81,7 +81,7 @@ for n, rate, k in ((30, 5, 0), (30, 0, 0), (30, 100, 0), (75, 15, 2), (40, 85, 3
     r = run([D(1), F(n, k, .05), D(2), F(rate), D(5), E_]); B = r.G['ERLSMB']; M = r.G['ERLSMM']; tot = r.G['ERLSMTOT']; m = tot / M; sd = (n * rate / 100 * (1 - rate / 100) / M) ** .5
     C.ok('Sim, n = %s at %s %%, no Python: %s examiners, average %.2f errors, expected %.2f' % (n, rate, M, m, n * rate / 100), not bad(r) and sum(B) == M and abs(m - n * rate / 100) <= 5 * sd + 1e-9 and r.G['ERLSMMS'] < 26000 and (M == 1000 or has(r, 'fewer examiners')), (bad(r), r.G['ERLSMMS']))
 how = lambda n, p: 10000 if n * min(p, 1 - p) + 1 <= 21 else max(100, 100 * math.floor(2100 / (n * min(p, 1 - p) + 1) + .5))
-src = open(REPO + 'programs/ErrorRate_beta_ver07.txt', encoding='utf-8').read(); py = re.search(r'(?ms)^#PYTHON erlPySim\n(.*?)^#END', src)[1]
+src = open(REPO + 'programs/ErrorRate_beta_ver08.txt', encoding='utf-8').read(); py = re.search(r'(?ms)^#PYTHON erlPySim\n(.*?)^#END', src)[1]
 SD = []; TK = [1000]
 def python(n, p, m, k, w, cut=0.):
     "the Python block, with the calculator's eval replaced; cut = a real that came through a hair too low"
@@ -115,7 +115,7 @@ refusals(L, 'the database', [K(1), MORE, D(1), D(2)], [1000], {0: ((0, 1.5, -1, 
 r = run([K(33), K(33), TAP(100, 5)]); C.ok('main page: keys without a job draw nothing', not bad(r) and DR == {'erlDrawMain': 1}, DR)
 r = run([D(4), K(33), K(33), D(4), E_, K(7), K(8), D(1), D(2), TAP(150, 100), E_]); C.ok('Bayes: Help opens page 5, keys, both priors, a tap', not bad(r) and has(r, 'help 5/11', 'uniform', 'Jeffreys') and DR['erlBayesDraw'] == 7, (bad(r), DR))
 L.p.withstale = True; r = run([D(1), F(40, 1, .05)]); C.ok('a key still down after the form opens no menu', not bad(r) and r.G['ERLN'] == 40, bad(r)); L.p.withstale = False
-r = run([MORE, D(4), P(9), K(1), D(2), D(2), D(3)] + [K(1)] * 11 + [D(1), E_]); C.ok('Menu key, Engines, log scale, eleven help pages', not bad(r) and has(r, 'help 11/11', 'Biometrika 26 (1934)', 'ErrorRate beta ver07', 'CP: Clopper-Pearson', 'Something did not answer.'), bad(r))
+r = run([MORE, D(4), P(9), K(1), D(2), D(2), D(3)] + [K(1)] * 11 + [D(1), E_]); C.ok('Menu key, Engines, log scale, eleven help pages', not bad(r) and has(r, 'help 11/11', 'Biometrika 26 (1934)', 'ErrorRate beta ver08', 'CP: Clopper-Pearson', 'Something did not answer.'), bad(r))
 from kit_touch import touching      # from pull request 132
 r = run([D(1), F(1, 0, .05), D(4), D(3), F(1, 99), E_]); C.ok('Bayes with the bound far to the left: "density" does not lie under "95 %" (beta ver06; found in random use)', not bad(r) and not [x for i in pages(r) for x in touching(r.screens[i][1])] and has(r, 'prior Beta(1, 99)'), [x for i in pages(r) for x in touching(r.screens[i][1])])
 r = run([D(1), F(30, 0, .05), D(4), E_]); C.ok('Bayes on other days: "density" is there', not bad(r) and 'density' in page(r, 'Bayes: prior'), page(r, 'Bayes: prior')[:6])

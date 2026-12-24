@@ -3,7 +3,7 @@ Independent numbers: every outcome of n rolls counted exactly (multinomial), and
 P(X > x) = erfc(sqrt(x/2)) + sqrt(2x/pi) e^(-x/2) (1 + x/3)   (R: pchisq(5, 5, lower = FALSE) = 0.41588, pchisq(11.0705, 5, lower = FALSE) = 0.05)."""
 from kit_lab import *
 from collections import Counter
-L = Lab('programs/DiceLab_beta_ver08.txt', 'DICELAB', quiet=('dzManyRun',))
+L = Lab('programs/DiceLab_beta_ver09.txt', 'DICELAB', quiet=('dzManyRun',))
 q5 = lambda x: math.erfc(math.sqrt(x / 2)) + math.sqrt(2 * x / math.pi) * math.exp(-x / 2) * (1 + x / 3)
 C.ok('the reference itself: p of 5 and 11.0705 with 5 df as in R', abs(q5(5) - .4158802) < 1e-6 and abs(q5(11.0705) - .05) < 1e-6)
 chi = lambda c: sum((a - sum(c) / 6) ** 2 for a in c) * 6 / sum(c)

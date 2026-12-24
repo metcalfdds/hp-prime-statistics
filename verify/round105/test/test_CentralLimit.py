@@ -1,7 +1,7 @@
 """test_CentralLimit.py: beta ver05 (from git) beside beta ver06, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver07.)"""
 from kit_games import *
 import kit_games, statistics
-NEW = ROOT + 'programs/CentralLimit_beta_ver09.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
+NEW = ROOT + 'programs/CentralLimit_beta_ver10.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('cltSample',), **k)
 U = [K(30), P(1), F(0, 10, 200)]            # the opening page, a uniform population of 200
 sec = lambda p, i: round(p.screens[i][2] * .00017, 1)

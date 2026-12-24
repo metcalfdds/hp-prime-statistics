@@ -2,7 +2,7 @@
 import re
 from sess5 import *
 from itertools import permutations
-V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver09.txt')
+V = old('programs/RankLab_beta_ver02.txt'); N = new('programs/RankLab_beta_ver10.txt')
 class S(S):
     "the keys that the ranking reads for Esc do not take the events of the session; late = an Enter left over when a message closes"
     late = False; hold = False
