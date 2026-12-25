@@ -10,11 +10,11 @@ The overlap review came first, as the note asked. None of the 65 programs fits a
 
 | File | What it is |
 | --- | --- |
-| `../../candidates/BetaDistLab_beta_ver01.txt`, `../../candidates/BetaDistLab_beta_ver01_checked.zip` | the program, and the file that the Virtual Calculator wrote back after Check, collected before anything ran |
+| `BetaDistLab_beta_ver01.txt`, `BetaDistLab_beta_ver01_checked.zip` | the program, and the file that the Virtual Calculator wrote back after Check, collected before anything ran. Both stood in `candidates/` until beta ver02 (25 December 2026, `../betadistlab_ver02/`) took their place there. |
 | `source_facts.json` | what was read in the sources, and the benchmarks of the note in the BUS. The verify script checks the program against it. |
 | `gate_output.txt` | the gate (PASS), the case scan, the name check over all programs, and the scan of screen texts |
 | `../verify_BetaDistLab_beta_ver01.py`, `..._output.txt` | 79 checks, 0 failed |
-| `../standard/tests/test_BetaDistLab.py` | the four-point standard in the second runner: 178 checks, 0 failed. `python3 verify/standard/run_all.py BetaDistLab` runs it. |
+| `../standard/tests/test_BetaDistLab.py` | the four-point standard in the second runner: 178 checks, 0 failed. `python3 verify/standard/run_all.py BetaDistLab` runs it. Since 25 December 2026 it tests beta ver02. |
 | `../monkey_BetaDistLab_beta_ver01_output.txt` | 1,000 runs, 1,000 OK |
 | `prototype_12_digits.py`, `..._output.txt` | the incomplete beta in a model of the calculator's 12 digits, against SciPy, run before the PPL was written: worst error 6.8E-08 in 4,000 cases |
 | `digits12.py`, `..._output.txt` | the decimals of the page Math over 20,005 scales, in 12 digits and in 16: the page's arithmetic comes out every time |

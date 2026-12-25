@@ -8,8 +8,7 @@ import io, os, re, sys
 REPO = sys.argv[1] if len(sys.argv) > 1 else '.'; os.chdir(REPO); sys.path.insert(0, os.path.join(os.getcwd(), 'tools')); sys.setrecursionlimit(20000)
 from ppl_run_v3e import Harness, CANCEL
 import prime_facts_v1; prime_facts_v1.apply()
-PROG = os.path.join('candidates', 'BetaDistLab_beta_ver01.txt')
-if not os.path.exists(PROG): PROG = os.path.join('programs', 'BetaDistLab_beta_ver01.txt')
+PROG = os.path.join('verify', 'round140', 'BetaDistLab_beta_ver01.txt')
 SRC = io.open(PROG, encoding='utf-8').read()
 def K(i): return ('tap', 26 + 53 * (i - 1), 228)          # soft key i of 6
 def M(i): return [K(6), ('pick', i)]                      # item i of the menu
