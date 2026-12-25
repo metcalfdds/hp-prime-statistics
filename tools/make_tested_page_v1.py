@@ -3,7 +3,8 @@
 so that the page and the table in the repo cannot differ.      python3 tools/make_tested_page_v1.py
 
 Run it again after every change of results.json. The look comes from tools/make_site_pages_v1.py (its HEAD and FOOT), so the page has the colours, fonts and footer of the others.
-PAGE holds what results.json has no short form of: the limits in a student's words, and which faults stand in the short list."""
+The words of the lists come from tools/tested_page_copy.json (ChatGPT's copyedit of 25 December 2026). Each stands beside the text of results.json that it was written for;
+when that text has changed, or when a program no longer passes, this script stops: the words on the page would no longer be true."""
 import html, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,48 +12,34 @@ REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 D = json.load(open(os.path.join(ROOT, 'verify/standard/results.json'), encoding='utf-8'))
 src = open(os.path.join(ROOT, 'tools/make_site_pages_v1.py'), encoding='utf-8').read()
 HEAD = re.search(r"HEAD = '''(.*?)'''", src, re.S).group(1); FOOT = re.search(r"FOOT = '''(.*?)'''", src, re.S).group(1)
+COPY = json.load(open(os.path.join(ROOT, 'tools/tested_page_copy.json'), encoding='utf-8'))
 e = lambda s: html.escape(str(s), quote=True)
-GROUPS = [('programs', 'The %d main programs'), ('math-theory-claude', 'The %d Math Labs'), ('cipherlab', 'The %d parts of CipherLab'), ('games', 'The %d games'),
-          ('sudoku', 'Sudoku'), ('showcase', 'The %d showcase programs'), ('number-theory-chatgpt', "ChatGPT's %d Labs"), ('templates', 'The %d templates for programmers')]
+GROUPS = [('programs', 'The %d Main Programs'), ('math-theory-claude', 'The %d Math Labs'), ('cipherlab', 'The %d Parts Of CipherLab'), ('games', 'The %d Games'),
+          ('sudoku', 'Sudoku'), ('showcase', 'The %d Showcase Programs'), ('number-theory-chatgpt', "ChatGPT's %d Labs"), ('templates', 'The %d Templates For Programmers')]
 NOT_OURS = ('number-theory-chatgpt', 'templates')
 POINTS = (('1', 'Unusual entries'), ('2', 'Screen matches the math'), ('3', 'Choices explained'), ('4', 'Saved tests'))
 SAY = {'pass': ('ok', 'Pass'), 'fail': ('open', 'Not passed'), 'not checked': ('none', 'Not checked yet')}
-CAS = 'The exact fractions made by the calculator\'s algebra system were not run; the decimals were.'
-DRAFT = 'The 1970 draft numbers were compared with themselves and with R\'s result for the same list, not with an outside source.'
-# What the testing of one program leaves out, beyond what holds for all of them. A program that is not named here gets the sentences of its "limits" in results.json, without the ones that say the same of every program.
-LIMITS = {
-    'AnovaLab': 'The Tukey and Dunnett probabilities were compared with R at selected points only.',
-    'BayesTree': CAS, 'CentralLimit': CAS, 'DNAMixLR': CAS, 'EpiStats': CAS, 'ScatterLab': CAS,
-    'BenfordLab': 'Numbers larger than 1E299 or smaller than 1E-299 were not tried.',
-    'BurrLab': 'The part written in Python was run on a PC, not by the calculator\'s own Python.',
-    'DataLoad': 'A real file from the Data Loader page was not tried.',
-    'FDAES': 'The numbers from the published papers were compared with a second typed copy, not with the papers again. The Bang and Ramm numbers have no second copy.',
-    'FinanceLab': 'Typing a date in the calculator\'s own form was not tried.',
-    'RankLab': DRAFT, 'TTestLabG': DRAFT,
-    'RegressLab': 'Numbers of 10,000,000 or more are refused, so nothing was worked out with them.',
-    'ResampLab': 'Random results were checked against exact counts, with the PC\'s random numbers and not the calculator\'s.',
-    'StatDist': 'The Formula page uses the calculator\'s algebra system, so only its opening was tried.',
-    'StudRange': 'The faster part, written in Python, was not run. Every number checked comes from the slower part that answers when Python does not.',
-    'TestChooser': 'Whether the suggested test is the best one for a real study was judged by reading, not by a calculation.',
-}
+# What the testing of one program leaves out, beyond what holds for all of them. GENERIC: the sentences that say the same of every program.
 GENERIC = re.compile(r'^(Everything ran|Checked in a runner|Text widths and times|(The )?times? (are|were|was) (estimates|worked)|How long .* (measured|worked out)|The speed on|The true speed|True speed|.*(true (speed|text width)|Virtual Calculator, a G1)|Dragging a finger is not used|A drag was tried|Drags were tried|The way a finger drags|Dragging was tried|The touch was tested|`build/`|`|The CAS and the calculator.s MicroPython were replaced by Python on the PC\\.$|Times are)', re.I)
 def rest(d):
-    if d['name'] in LIMITS: return LIMITS[d['name']]
-    s = [x for x in re.split(r'(?<=[.!?])\s+(?=[A-Z"`])', d['limits']) if x and not GENERIC.match(x)]
-    s = ' '.join(s).replace(' in verify/round43/source_numbers.json', '').replace('MicroPython', 'Python').replace(' on a G1', ' on the older calculator').replace('the runner', 'the simulation')
-    for x, y in ((' for this round', ''), ('the record of round 38', 'an earlier check'), ('with my own fit', 'with a second fit written for the test'), (' is from memory', ' was not looked up'), ('the new help page', 'its help page'), (', as the notes at the top of the program say', ''), ('beta ver01', 'its first version'), ('The CAS lines', "The lines from the calculator's algebra system"), (' They did not change, apart from the rounding of two numbers.', ''), ('In the the', 'In the')): s = s.replace(x, y)
-    return s
-# The short list: the faults that could have misled a student most (program, start of the text in results.json).
-SHORT = [('StudRange', 'With about 36 means or more'), ('AnovaLab', '"Tukey p for this pair" worked out'), ('FDAES', 'A Liversidge age that its own page rejects'), ('DNAMixLR', 'The same allele could be entered twice'), ('DNAMixLR', 'With hypotheses of one'), ('DNAMixLR', 'A locus that is impossible under both'), ('DNAMixLR', 'When only the number of contributors did not fit'),
-         ('BayesTree', 'The sentence "if prior < 36 %"'), ('AnovaLab', 'A one-sided test said'), ('StatDist', 'A count that cannot happen was moved'), ('TTestLab', 'Seven equal values such as 1/3'),
-         ('Norm3', 'x was shown with two decimals'), ('BurrLab', 'How rare is this? used the shape'), ('BenfordLab', 'Small sets that follow'), ('StudRange', 'Without Python, the p-value'),
-         ('EpiStats', '"Significant" stood on the tests page'), ('GlassLab', '"Extremely strong support for Hp"'), ('LRLab', 'A value far from both curves'), ('CipherLab1_Claude', 'Length gave 5 for the keyword A'), ('TwinPrimeLab_Claude', 'Number Grid expected 8.5'), ('Blackjack', 'Hint said to stand on two aces')]
+    c = COPY['limits'].get(d['name'])
+    if c is None:
+        left = [x for x in re.split(r'(?<=[.!?])\s+(?=[A-Z"`])', d['limits']) if x and not GENERIC.match(x)]
+        if left and d['date']: NEW.append('%s has a limit without words for the page: %s' % (d['name'], ' '.join(left)))
+        return ''
+    if c['source'] != d['limits']: NEW.append('%s: its limits have changed: %s' % (d['name'], d['limits']))
+    return c['text']
+def still(d):
+    c = COPY['open'].get(d['name'], [])
+    if [x['source'] for x in c] != d['open']: NEW.append('%s: its open problems have changed' % d['name'])
+    return [x['text'] for x in c]
+NEW = []
 
 ours = [d for d in D if d['group'] not in NOT_OURS]
 done = [d for d in ours if all(v == 'pass' for v in d['points'].values())]
 begun = [d for d in ours if any(v != 'not checked' for v in d['points'].values())]
 names = {d['name'] for d in D}
-for k in list(LIMITS) + [a for a, _ in SHORT]:
+for k in list(COPY['limits']) + list(COPY['open']) + [f['program'] for f in COPY['fixed']]:
     if k not in names: sys.exit('STOP: no program called ' + k)
 def nm(d): return re.sub(r'(?<=[a-z])(?=[1-5]$)', ' ', d['name'].replace('_Claude', '')) if d['group'] == 'cipherlab' else d['name'].replace('_Claude', '').replace('_ChatGPT', '').replace('_', ' ')
 def brk(s): return e(s).replace('_', '_<wbr>')
@@ -84,45 +71,45 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 10px; } dd { margin: 0; max
   td::before { content: attr(data-l) ': '; color: var(--muted); font-weight: 400; }
 }
 '''
-b = ['''  <h1>What we tested</h1>
-  <p class="lead">We hold every program on this site to the same standard. This page shows what each one has passed, what is still open, what was not tried, and the date it was checked.</p>
+last = max(d['date'] for d in D if d['date'])
+vc = sum(not d['virtual'].startswith('not checked') for d in ours); hp = sum(not d['prime'].startswith('not checked') for d in ours)
+if not len(done) == vc == len(ours) or hp: sys.exit('STOP: the page says that every program passed, that all passed Check on the Virtual Calculator, and that none was run on an HP Prime. Now %d of %d passed, %d passed Check, %d were run on an HP Prime: ask ChatGPT for new words.' % (len(done), len(ours), vc, hp))
+b = ['''  <h1>What We Tested</h1>
+  <p class="lead">Start with the Program Catalog on your calculator. Find your program’s name and version, then look for that same version in the tables below. The row tells you what we checked, where we ran the tests and when. Read the notes below each table for the limits of those tests.</p>
 
-  <h2>The standard</h2>
+  <h2>What Counts As A Pass?</h2>
   <section class="box">
-    <p>A program passes only when it passes all four points.</p>
+    <p>We use the same four checks for every program. To pass, a version has to meet all four.</p>
     <ol>
-      <li><b>Unusual entries.</b> We type in the numbers that cause trouble, such as zeros, ties, very small samples and numbers that make no sense. The program must give the right answer, or say in plain words what it can take.</li>
-      <li><b>The screen matches the math.</b> The numbers you see are the numbers the program used. If you work the problem yourself with them, you get the same answer.</li>
-      <li><b>Choices are explained.</b> Sometimes a program has to choose a limit or a rule. The screen says what it chose and why.</li>
-      <li><b>Saved tests.</b> Each error we find gets its own test. We run all the tests again after every change, so we notice if an old error comes back.</li>
+      <li><b>Unusual entries.</b> We try zeros, tied values, very small samples and entries that don’t make sense for the problem. The program must give the right answer or explain what you can enter.</li>
+      <li><b>The screen matches the math.</b> You should be able to check the calculation using the values on the screen. Your answer should match the program’s, to the number of digits it shows.</li>
+      <li><b>Choices are explained.</b> When a program chooses a rule or sets a limit, the screen should tell you what it chose and why.</li>
+      <li><b>Saved tests.</b> Each time we find an error, we save a test that catches it. We rerun the tests after each change so we can tell if an old error comes back.</li>
     </ol>
   </section>
 
-  <h2>What this testing doesn't tell you</h2>
+  <h2>What The Tests Can’t Tell You</h2>
   <section class="box">
     <ul>
-      <li><b>It doesn't prove that a program has no errors.</b> No testing can do that. It shows only what was tried.</li>
-      <li><b>The four points were checked in a simulation.</b> The programs ran on a PC that imitates the calculator, not on an HP Prime. The table has separate columns for HP's Virtual Calculator and for a real HP Prime.</li>
-      <li><b>An AI did the testing.</b> Claude, made by Anthropic, ran the tests, and compared many of the answers with R, a statistics program. No person has checked the results line by line.</li>
-      <li><b>A result is for one version only.</b> A new version starts again at "Not checked yet". Your calculator's Program Catalog shows which version you have. If it isn't the version in the table, the result isn't about yours.</li>
+      <li><b>A program can pass and still have errors.</b> A pass covers only the cases we tried. Your example may uncover a problem we missed.</li>
+      <li><b>We ran the four checks in a PC simulation.</b> The PC imitated an HP Prime. Look in the separate columns for HP’s Virtual Calculator and for a physical HP Prime to see what we tried on each.</li>
+      <li><b>An AI did the testing.</b> Claude, an AI made by Anthropic, ran the tests and compared many of the answers with R, a statistics program. No person has checked the results line by line.</li>
+      <li><b>Check your version.</b> Each new version starts at “Not checked yet.” If the version in your Program Catalog differs from the one in the table, the result doesn’t tell you how your copy performed.</li>
     </ul>
   </section>
 
-  <h2>Where we are now</h2>
+  <h2>Where Things Stand</h2>
   <section class="box">
 ''']
-last = max(d['date'] for d in D if d['date'])
-o, u = [d for d in begun if d not in done], len(ours) - len(begun); vc = sum(not d['virtual'].startswith('not checked') for d in ours); hp = sum(not d['prime'].startswith('not checked') for d in ours); few = lambda n: 'None' if n == 0 else str(n)
-b.append('    <p class="big">%d of %d programs have passed all four points in the simulation.</p>\n%s    <p>%s of these versions %s passed the Virtual Calculator\'s own check for errors. In each of them we also read some of the pages there, usually the ones that changed last. %s of them %s been run on a real HP Prime.</p>\n    <p>Last change: %s.</p>\n  </section>\n'
-         % (len(done), len(ours), '    <p>%s%s</p>\n' % ('%s %s a fault that is still open. ' % (' and '.join(map(nm, o)) if len(o) < 3 else '%d others' % len(o), 'has' if len(o) == 1 else 'have') if o else '', '%d %s been checked against this standard yet.' % (u, "hasn't" if u == 1 else "haven't") if u else '') if o or u else '', few(vc), 'has' if vc < 2 else 'have', few(hp), 'has' if hp < 2 else 'have', day(last)))
-b.append('\n  <h2>Every program</h2>\n  <p class="note">"Pass" means that the version named in the row passed that point on the date shown. "Not checked yet" means just that: it says nothing good or bad about the program. "Check" in the Virtual Calculator column is the calculator\'s own search for mistakes in a program\'s code. The words after it name the pages we read.</p>\n')
+b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n  </section>\n' % (len(done), len(ours), vc, day(last)))
+b.append('\n  <h2>How To Read The Tables</h2>\n  <p class="note">“Pass” applies to that check, version and date. “Not checked yet” means there’s no result to report. In the Virtual Calculator column, “Check” means the calculator checked the code for errors. The words that follow tell you which screens Claude examined. Where we mention the calculator’s computer algebra system, we call it the CAS.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
 b.append('  <p class="jump">Jump to: ' + ' <span aria-hidden="true">&middot;</span> '.join('<a href="#%s">%s</a>' % (g, e(w[:1].lower() + w[1:] if w.startswith('The ') else w)) for g, w in have) + '</p>\n')
 for g, title in GROUPS:
     L = sorted((d for d in D if d['group'] == g), key=lambda d: d['name'].lower())
     if not L: continue
     t = title % len(L) if '%d' in title else title; p = sum(all(v == 'pass' for v in d['points'].values()) for d in L)
-    cap = "Made by ChatGPT. We test and list them, but we don't change them." if g == 'number-theory-chatgpt' else "Starting points for writing your own program. They aren't counted above." if g == 'templates' else '%d of %d %s passed all four points.' % (p, len(L), 'has' if p == 1 else 'have')
+    cap = "Made by ChatGPT. We test and list them, but we don't change them." if g == 'number-theory-chatgpt' else "Starting points for writing your own program. They aren't counted above." if g == 'templates' else '%d of %d %s passed all four checks.' % (p, len(L), 'has' if p == 1 else 'have')
     b.append('\n  <h3 id="%s">%s</h3>\n  <table>\n    <caption>%s</caption>\n    <thead><tr><th scope="col">Program</th><th scope="col">Version</th><th scope="col">Checked</th>%s<th scope="col">Virtual Calculator</th><th scope="col">Real HP Prime</th></tr></thead>\n    <tbody>\n'
              % (g, e(t), e(cap), ''.join('<th scope="col">%s</th>' % e(w) for _, w in POINTS)))
     for d in L:
@@ -131,20 +118,24 @@ for g, title in GROUPS:
         b.append('      <tr><th scope="row">%s</th><td data-l="Version">%s</td><td data-l="Checked">%s</td>%s%s%s</tr>\n' % (brk(nm(d)), e(d['version'] or 'none given'), day(d['date']) if d['date'] else 'Not yet',
                  ''.join(cell(d['points'][k], w) for k, w in POINTS), machine(d['virtual'], 'Virtual Calculator'), machine(d['prime'], 'Real HP Prime')))
     b.append('    </tbody>\n  </table>\n')
-    n = ['    <li><b>%s, still open.</b> %s</li>\n' % (e(nm(d)), e(x)) for d in L for x in d['open']] 
-    if n: b.append('  <p class="note">Faults that are still open:</p>\n  <ul class="after">\n' + ''.join(n).replace(', still open.</b>', '.</b>') + '  </ul>\n')
+    n = ['    <li><b>%s, still open.</b> %s</li>\n' % (e(nm(d)), e(x)) for d in L for x in still(d)] 
+    if n: b.append('  <p class="note">Problems Still Open</p>\n  <ul class="after">\n' + ''.join(n).replace(', still open.</b>', '.</b>') + '  </ul>\n')
     n = ['      <li><b>%s.</b> %s</li>\n' % (e(nm(d)), e(rest(d))) for d in L if d['date'] and rest(d)]
-    if n: b.append('  <details class="not">\n    <summary>What was not tried, program by program (%d)</summary>\n    <ul class="after">\n' % len(n) + ''.join(n) + '    </ul>\n  </details>\n')
+    if n: b.append('  <details class="not">\n    <summary>%s (%d)</summary>\n    <ul class="after">\n' % ('What We Checked' if g == 'sudoku' else 'Test Limits By Program', len(n)) + ''.join(n) + '    </ul>\n  </details>\n')
 tot = sum(len(d['fixed']) for d in D)
-b.append('\n  <h2>Faults we found and fixed</h2>\n  <p class="note">So far %d faults are fixed, most of them small. These are the ones that could have misled you most. <a href="%s/blob/main/verify/standard/RESULTS.md">The full list</a> is on GitHub.</p>\n  <section class="box">\n  <dl>\n' % (tot, REPO))
-for a, s in SHORT:
-    d = next(d for d in D if d['name'] == a); f = [x for x in d['fixed'] if x['what'].startswith(s)]
-    if len(f) != 1: sys.exit('STOP: %s: %d faults start with "%s"' % (a, len(f), s))
-    b.append('    <dt>%s</dt>\n    <dd>%s. Why: %s. Fixed %s.</dd>\n' % (e(nm(d)), e(f[0]['what'].rstrip('.')), e((f[0]['cause'][:1].lower() + f[0]['cause'][1:]).rstrip('.')), day(f[0]['date'])))
+b.append('\n  <h2>Problems We Found And Fixed</h2>\n  <p class="note">We’ve fixed %d problems so far. Most were small. Here are the ones most likely to have misled you. <a href="%s/blob/main/verify/standard/RESULTS.md">The full list</a> is on GitHub.</p>\n  <section class="box">\n  <dl>\n' % (tot, REPO))
+for c in COPY['fixed']:
+    d = next(d for d in D if d['name'] == c['program']); f = [x for x in d['fixed'] if x['what'] == c['source']]
+    if len(f) != 1: NEW.append('%s: the fault "%s" has changed' % (c['program'], c['source'][:60])); continue
+    b.append('    <dt>%s</dt>\n    <dd>%s Fixed %s.</dd>\n' % (e(nm(d)), e(c['text']), day(f[0]['date'])))
 b.append('  </dl>\n  </section>\n')
-b.append('\n  <h2>Did you find a mistake?</h2>\n  <section class="box">\n    <p><a href="%s/issues/new">Tell us on GitHub.</a> Name the program and its version, the numbers you typed, and what the screen said. You need a free GitHub account, and what you write there is public.</p>\n  </section>\n' % REPO)
+b.append('\n  <h2>Did You Find A Mistake?</h2>\n  <section class="box">\n    <p><a href="%s/issues/new">Tell us on GitHub.</a> Include the program name and version, what you entered, what you expected and what you saw. You’ll need a free GitHub account. Reports are public, so leave out personal details and class information. For an extra-credit report, follow your instructor’s directions in Canvas.</p>\n  </section>\n' % REPO)
+if NEW: sys.exit('STOP: these need new words in tools/tested_page_copy.json:\n  ' + '\n  '.join(NEW))
+OLD = 'Teaching and demonstration aids, provided as-is: not validated for forensic, clinical or legal use.'
+if FOOT.count(OLD) != 1: sys.exit('STOP: the footer of the site has changed')
+FOOT = FOOT.replace(OLD, 'Teaching aid only. Not validated for clinical, forensic or legal use. These programs are provided as-is.')
 css = CSS + '</style>'
-head = HEAD % {'title': 'What we tested: HP Prime Statistics', 'loader': ''}
+head = HEAD % {'title': 'What We Tested: HP Prime Statistics', 'loader': ''}
 head = re.sub(r'<!-- Written by .*? -->', '<!-- Written by tools/make_tested_page_v1.py from verify/standard/results.json: edit those, not this file. -->', head).replace('</style>', css, 1)
 os.makedirs(os.path.join(ROOT, 'what-we-tested'), exist_ok=True)
 body = ''.join(b)
@@ -152,4 +143,4 @@ body = ''.join(b)
 for a, r in (('<table>', 'table'), ('<thead>', 'rowgroup'), ('<tbody>', 'rowgroup'), ('<tr>', 'row')): body = body.replace(a, a[:-1] + ' role="%s">' % r)
 body = body.replace('<th scope="col">', '<th role="columnheader" scope="col">').replace('<th scope="row">', '<th role="rowheader" scope="row">').replace('<td ', '<td role="cell" ')
 open(os.path.join(ROOT, 'what-we-tested/index.html'), 'w', encoding='utf-8', newline='\n').write(head + body + FOOT.replace('%%', '%'))
-print('%d rows; %d of %d passed; %d faults in all, %d in the short list' % (len(D), len(done), len(ours), tot, len(SHORT)))
+print('%d rows; %d of %d passed; %d faults in all, %d in the short list' % (len(D), len(done), len(ours), tot, len(COPY['fixed'])))

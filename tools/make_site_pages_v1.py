@@ -200,7 +200,7 @@ b.append('''
   </a>
   <a class="card" href="../what-we-tested/">
     <span class="k">How each one was checked</span>
-    <span class="t">What we tested</span>
+    <span class="t">What We Tested</span>
     <span class="d">What each program has passed, what is still open, what was not tried, and the date.</span>
   </a>
 ''')
