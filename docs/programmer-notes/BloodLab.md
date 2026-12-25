@@ -1,8 +1,8 @@
 # BloodLab: notes for programmers
 
-`candidates/BloodLab_beta_ver02.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
+`candidates/BloodLab_beta_ver03.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
 
-It is a candidate for Volume III, written on 24 December 2026, and it waits in `candidates/`. It was made and tested in the PC simulation, and the same afternoon the 16 steps were run on the Virtual Calculator on Roger's PC with beta ver01. Beta ver02, of 25 December, has the same math and ChatGPT's wording, and has run in simulation only. Neither has been on a real HP Prime. Its page stands here because the way it is built belongs to the same story as the others. The last parts, its history and its tests, are written by hand until it is in `programs/`.
+It is a candidate for Volume III, written on 24 December 2026, and it waits in `candidates/`. It was made and tested in the PC simulation, and the same afternoon the 16 steps were run on the Virtual Calculator on Roger's PC with beta ver01. Beta ver02 and beta ver03, of 25 December, have the same math and ChatGPT's wording, and have run in simulation only. None has been on a real HP Prime. Its page stands here because the way it is built belongs to the same story as the others. The last parts, its history and its tests, are written by hand until it is in `programs/`.
 
 ## What it does
 
@@ -17,7 +17,7 @@ A drop of blood that falls straight down leaves a round stain. One that lands at
 
 ## How it is built
 
-- **The file is written by a script.** `verify/bloodlab_ver02/make_bloodlab.py` puts it together from a template with the routines, a file with the help text, and 20 small helpers taken from PhotoGramLab and renamed. The script wraps the help pages. With `--check` it compares, so a change made by hand in the program is noticed.
+- **The file is written by a script.** `verify/bloodlab_ver03/make_bloodlab.py` puts it together from a template with the routines, a file with the help text, and 20 small helpers taken from PhotoGramLab and renamed. The script wraps the help pages. With `--check` it compares, so a change made by hand in the program is noticed.
 - **The formula:** A = arcsin(W/L), the angle with the surface. `wbGo` works out the ratio, the two parts of its SD, the margin and the angle.
 - **The margin goes through the formula.** The two ends of W/L ± 1.96 SDs are each turned into an angle. The angle does not change in a straight line near 90°, so a margin of the form "angle ± something" would be wrong there, and it could pass 90°.
 - **Each step uses the rounded number that the page shows.** A student who repeats the lines on Math gets the numbers on Math.
@@ -56,24 +56,24 @@ The first four were found by the checks on the PC, before the first version.
 
 - **It has not been on a G1, a G2, an iPhone or an iPad.** How fast it is there, "Stopped by Esc", and a finger on the glass are still to be tried. There is no checked file in the repository.
 - By a count of its statements, the 500 repeats take at least 1.5 seconds on a G1. No real calculator has timed them.
-- A person should hold the two published tables against the papers before a class relies on them (Kowalske and others, 2025, Table 2; Drazdik and others, 2024). They were read through a tool that gives text and not the printed page. Four other sources were read as abstracts only, and the help marks them.
+- The two published tables (Kowalske and others, 2025, Table 2; Drazdik and others, 2024) were held against the papers by ChatGPT on 25 December, and they agree. A person has not done that. The three papers on bullet holes were read as abstracts only, and the help marks them.
 - One stain, one flat surface. No curve of flight, no origin, no cause.
 
 ## Its history in the repository
 
 - **First there:** 24 December 2026 (commit `1010543`), from a design suggestion of 23 December in the shared log. It came to the main branch the same day with pull request 150.
-- **Now:** beta ver02 (25 December 2026), 2,109 lines, 87,337 characters, 83 PPL routines. It changes the words of beta ver01 and no line of its math (`verify/bloodlab_ver02/only_words.py`).
-- **Its notes:** `docs/changes/BloodLab_beta_ver01_CHANGES.md` and `docs/changes/BloodLab_beta_ver02_CHANGES.md`.
+- **Now:** beta ver03 (25 December 2026), 2,122 lines, 88,335 characters, 83 PPL routines. Beta ver02 and beta ver03 change the words of beta ver01 and no line of its math (`verify/bloodlab_ver03/only_words.py`).
+- **Its notes:** `docs/changes/BloodLab_beta_ver01_CHANGES.md`, `..._ver02_CHANGES.md` and `..._ver03_CHANGES.md`.
 - Nobody recorded how long the work took, so no such number is given here.
 
 ## Its tests
 
-All but the last two ran in a simulation on a PC, and all of these ran again on beta ver02.
+All but the last two ran in a simulation on a PC, and all of these ran again on beta ver03.
 
-- **`verify/bloodlab_ver02/check.R`:** R works out the angle, the SD of W/L and the margin for 416 marks, unusual ones among them. The program gives the same numbers in all of them, in radians and in degrees. In R's simulations the margin holds the true angle 94.7% to 95.3% of the time.
-- **`verify/verify_BloodLab_beta_ver02.py`:** 63 checks, 0 failed.
+- **`verify/bloodlab_ver03/check.R`:** R works out the angle, the SD of W/L and the margin for 416 marks, unusual ones among them. The program gives the same numbers in all of them, in radians and in degrees. In R's simulations the margin holds the true angle 94.7% to 95.3% of the time.
+- **`verify/verify_BloodLab_beta_ver03.py`:** 63 checks, 0 failed.
 - **`verify/standard/tests/test_BloodLab.py`:** 141 checks, 0 failed, in the second runner. It works out every page again from the numbers that the page shows.
 - **Random use:** 1,000 runs of keys, taps and typed values chosen by chance, all OK.
-- **The gate:** PASS, and no name clashes with another program (`verify/bloodlab_ver02/gate_output.txt`).
-- **On the Virtual Calculator, with beta ver01:** Check says "No errors in the program", and 15 of the 16 steps of `verify/bloodlab_ver01/calculator_check.md` came out as listed (24 December 2026). The other had a fault in its own wording, told above. The angle and the margin of the measured stain were worked out again on the PC and agree. Beta ver02 has not been there yet.
+- **The gate:** PASS, and no name clashes with another program (`verify/bloodlab_ver03/gate_output.txt`).
+- **On the Virtual Calculator, with beta ver01:** Check says "No errors in the program", and 15 of the 16 steps of `verify/bloodlab_ver01/calculator_check.md` came out as listed (24 December 2026). The other had a fault in its own wording, told above. The angle and the margin of the measured stain were worked out again on the PC and agree. Beta ver02 and beta ver03 have not been there yet.
 - **On a real HP Prime:** not run yet.

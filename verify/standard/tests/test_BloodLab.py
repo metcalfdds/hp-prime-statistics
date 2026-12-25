@@ -1,7 +1,7 @@
-"""test_BloodLab.py: BloodLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_BloodLab.py: BloodLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the angle, its margin and every line of the pages are worked out again here from the numbers that the page itself shows."""
 from kit_lab import *
-FILE = next(p for p in ('candidates/BloodLab_beta_ver02.txt', 'programs/BloodLab_beta_ver02.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/BloodLab_beta_ver03.txt', 'programs/BloodLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'BLOODLAB', quiet=('wbManyR',))
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; PM, TI, MN, DG = '\u00b1', '\u00d7', '\u2212', '\u00b0'
 num = lambda t: float(t.replace(',', '').replace(MN, '-'))

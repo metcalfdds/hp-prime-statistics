@@ -1,6 +1,6 @@
 # BloodLab beta ver02 on the Virtual Calculator: the steps
 
-**Not done yet.** These are the 16 steps that beta ver01 went through on 24 December 2026 ([its results](../bloodlab_ver01/calculator_check.md)), with the words of beta ver02. Write what each step showed in the last column.
+**Not done, and not needed any more:** beta ver03 took the place of this version on 25 December 2026, and [its list](../bloodlab_ver03/calculator_check.md) is the one to use. These are the 16 steps that beta ver01 went through on 24 December 2026 ([its results](../bloodlab_ver01/calculator_check.md)), with the words of beta ver02. Write what each step showed in the last column.
 
 **Before you start:** use a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was.
 
