@@ -13,6 +13,6 @@ These are some of the ports, and others will be uploaded as we get to them.
 
 The same downloads are on Statisticles.com/download, which is the place we send students; this repository is the backup, and the place that programmers will probably like better, because the commented source of every program is here too.
 
-**What has been tested:** four of the six 50g programs ran on Roger's own HP 50g on 3 December 2026, and the other two, STATDIST and PCTILE, have run only on an emulated 50g. The NumWorks programs have run only on NumWorks's own simulator (software version 26.1.0) and have not yet run on a real NumWorks. Each folder's README says more.
+**What has been tested:** four of the six 50g programs ran on Roger's own HP 50g on 3 December 2026, and the other two, STATDIST and PCTILE, have run only on emulated calculators. The NumWorks programs have run only on NumWorks's own simulator (software version 26.1.0) and have not yet run on a real NumWorks. Each folder's README says more.
 
 **DISCLAIMER: these programs are teaching and demonstration aids. They are not validated for forensic, clinical or legal use; do not rely on their results for legal purposes.**
