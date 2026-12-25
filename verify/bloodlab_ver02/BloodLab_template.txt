@@ -1,0 +1,1650 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BLOODLAB - beta ver02
+// At what angle did it land?  One bloodstain, or one bullet hole,
+//   measured with four marks: width over length, the angle of impact,
+//   its 95% margin, and what one mark cannot tell.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the description that the
+// program was built from was written with ChatGPT (OpenAI); the code,
+// drafting and source-checking were done with Claude (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.  It is not a method of reconstruction.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   BloodLab beta ver01 ran in PC simulation and on the HP Prime Virtual
+//   Calculator.  Beta ver02 has the same math and new wording.  Physical
+//   G1/G2 and iOS testing remain open.  See the change note for results
+//   by version: docs/changes/BloodLab_beta_ver02_CHANGES.md.
+//
+// Select BloodLab in the Program Catalog and choose Run.  In Home, enter
+//   BloodLab without parentheses.  The list BL_VALS stays in
+//   Home when the program ends: {W in mm, L in mm, the angle, the low and
+//   the high end of its 95% margin in degrees, the stains checked, their
+//   average error, the SD of the errors}; a value that there is not yet
+//   is 0.
+//
+// THE STAIN
+//   Made up by the program: a drop lands at an angle A from 12 to 88
+//   degrees with the surface and leaves an oval W wide and L long, with
+//   W/L = sin A.  Below 60 degrees it gets a tail, which points the way
+//   the drop was moving.  One pixel is 0.1 mm.  W is a whole number of
+//   pixels; L is rounded to one, so the right marks can miss the angle a
+//   little, and most when it is steep.
+//
+// THE FORMULAS
+//   A = arcsin(W/L), measured from the surface.  At 90 degrees the path
+//             is perpendicular to that surface.
+//   Margin: W and L have SDs sW and sL.  They move the ratio r = W/L by
+//             c1 = sW/L and c2 = r sL/L, and SD(r) = (c1^2 + c2^2)^0.5.
+//             The 95% margin of r is r +/- 1.96 SD(r); the arcsine of its
+//             two ends gives the margin of A.  The ends are taken through
+//             the formula, because A does not change in a straight line
+//             near 90 degrees, and nothing lies above 90.
+//   Bullet hole: a bullet D wide leaves a hole D wide and D/sin A long in
+//             a thin flat panel.  At the distance d back along the path the
+//             ends lo and hi of the margin are 2 d sin((hi - lo)/2) apart.
+//   Each number is worked out from the rounded ones that the page shows.
+//
+// SOURCES (each read for this program, December 2026; the change note
+//   says which were read whole and which as an abstract)
+//   Kowalske, Z., Snively, D. T., Oleiwi, A., and Williams, G. (2025).
+//     Parameters of bloodstain pattern spatial reconstruction in manual
+//     vs. computer-aided data acquisition.  Forensic Science
+//     International: Reports 11, 100418: the formula, and Table 2, ten
+//     examiners at five known angles.
+//   Drazdik, D. J., Hammond, D. M., Worst, T. J., and Oechsle, C. M.
+//     (2024).  Determination of angle of impact and directionality of
+//     drip stains on various fabrics.  Forensic Science International
+//     361, 112096: means and SDs on six fabrics and glass.
+//   Liscio, E., and Moore, C. C.  A large-scale study of bloodstain
+//     ellipse marking: 454 people, 18 pictures (abstract).
+//   ASB Technical Report 033, first edition (2017).  Terms and
+//     Definitions in Bloodstain Pattern Analysis: angle of impact,
+//     directionality, satellite stain.
+//   Mattijssen, E. J. A. T., and Kerkhoff, W. (2016).  Bullet trajectory
+//     reconstruction.  Forensic Science International 262, 204-211
+//     (abstract).
+//   Walters, M., and Liscio, E. (2020).  The accuracy and repeatability of
+//     reconstructing single bullet impacts using the 2D ellipse method.
+//     Journal of Forensic Sciences 65, 1120-1127 (abstract).
+//   Liscio, E., and Imran, R. (2020).  Angle of impact determination from
+//     bullet holes in a metal surface.  Forensic Science International
+//     317, 110504 (abstract).
+//   Hicklin, R. A., and others.  Black Box Evaluation of Bloodstain
+//     Pattern Analysis Conclusions (report 304645 to the National
+//     Institute of Justice): 75 analysts, 192 patterns, 11.2% of the
+//     responses wrong where the cause was known.
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab).  SpatterLab, one of the
+//   showcase programs, goes on from here: many stains, the place where
+//   their lines cross, and strings.
+//
+// beta ver01 (24 Dec 2026): first version.
+// beta ver02 (25 Dec 2026): the words of the screens, the forms and Help,
+//   edited by ChatGPT.  No calculation, number, key or color changed.
+// ============================================================
+
+EXPORT BL_VALS;
+
+// ---- the stain in sight: its angle in degrees, W and L in pixels, the
+//      first column and row of the oval, the way of the tail (1 right,
+//      -1 left, 0 none) and its length, 1 = a rough surface, its number ----
+LOCAL wbTr, wbPxW, wbPxL, wbX0, wbY0, wbDir;
+LOCAL wbTl, wbRo, wbNo;
+// ---- the marks {left end, right end, top edge, bottom edge}, whether each
+//      was placed, the active one, the state (1 open, 2 checked) ----
+LOCAL wbM, wbMv, wbAct, wbSt;
+// ---- the answer: 1 when there is one, 2 when W is too long for any angle;
+//      W and L in mm ----
+LOCAL wbOK, wbW, wbL;
+// ---- what wbGo works out: W/L, the moves of W/L by the two SDs, its SD,
+//      1.96 SDs, the angle, the two ends of the margin ----
+LOCAL wbR, wbC1, wbC2, wbSR, wbMg, wbA;
+LOCAL wbLo, wbHi;
+// ---- the SDs in mm {W, L on a smooth surface, W, L on a rough one} ----
+LOCAL wbSD;
+// ---- the checked stains: angles read, true angles; the surface setting
+//      (1 smooth, 2 rough, 3 both); the seed ----
+LOCAL wbLE, wbLT, wbSf, wbSeed, wbSdOK, wbNSd;
+// ---- the curve: W/L and its SD; many repeats ----
+LOCAL wbCv, wbCs, wbSm;
+// ---- what goes wrong: on or off, sizes, the true angle ----
+LOCAL wbOn, wbAm, wbGA;
+// ---- the studies: the angles, means and SDs; the fabrics; the chart ----
+LOCAL wbKA, wbKM, wbKS, wbFN, wbFM, wbFV;
+LOCAL wbKc;
+// ---- the bullet hole: width in mm, true angle, edge (0 clean, 1 torn, 2
+//      crushed), SDs in mm, distance in m ----
+LOCAL wbHD, wbHA, wbHE, wbHS, wbHM;
+// ---- what one mark can show: the statements, the groups they belong to,
+//      the reasons, the order, the place, the answer, right ones ----
+LOCAL wbQT, wbQG, wbQW, wbQO, wbQI, wbQA;
+LOCAL wbQR;
+// ---- your own numbers {W, L, SD of W, SD of L}, 1 stain or 2 hole, 1 =
+//      the example ----
+LOCAL wbOw, wbOk1, wbOx;
+// ---- one degree in the unit that ASIN gives (the current app may set it) ----
+LOCAL wbUn;
+// ---- the house colours ----
+LOCAL wbBLUE, wbMAG, wbRED, wbGRN, wbORNG, wbGRAY;
+LOCAL wbFOOT, wbGRID, wbWHT, wbBLK, wbLBLU, wbLMAG;
+LOCAL wbBLD, wbPAP;
+// ---- the minus sign that STRING writes, plus-minus, times, degree ----
+LOCAL wbMn, wbPm, wbTi, wbDg;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL wbTX, wbTY, wbNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+@@HELPERS1
+
+// A number with as many decimals as it has, up to 3 ("8", "9.5").
+wbFs(fsV)
+BEGIN
+  IF FP(ROUND(fsV, 3)) == 0 THEN RETURN wbF(fsV, 0); END;
+  IF FP(10 * ROUND(fsV, 3)) == 0 THEN RETURN wbF(fsV, 1); END;
+  IF FP(100 * ROUND(fsV, 3)) == 0 THEN RETURN wbF(fsV, 2); END;
+  RETURN wbF(fsV, 3);
+END;
+
+// An angle with its sign for degrees: "31.2" and the raised ring.
+wbDeg(dgV)
+BEGIN
+  RETURN wbF(dgV, 1) + wbDg;
+END;
+
+@@HELPERS2
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+@@HELPERS3
+
+// The angle in degrees whose sine is asR; below 0 counts as 0 and above
+// 1 as 1.  wbUn makes it degrees whatever the calculator's unit is.
+wbAsn(asR)
+BEGIN
+  RETURN ASIN(MIN(1, MAX(0, asR))) / wbUn;
+END;
+
+// The sine of an angle in degrees.
+wbSn(snD)
+BEGIN
+  RETURN SIN(snD * wbUn);
+END;
+
+// The angle and its margin from W and L with their SDs, all in mm.  Each
+// step uses the rounded number that the pages show.  Returns 1, or 0 when
+// W is so much longer than L that no angle fits even with the margin.
+wbGo(goW, goL, goS, goT)
+BEGIN
+  wbR := ROUND(goW / goL, 4);
+  wbC1 := ROUND(goS / goL, 4);
+  wbC2 := ROUND(wbR * goT / goL, 4);
+  wbSR := ROUND((wbC1 ^ 2 + wbC2 ^ 2) ^ 0.5, 4);
+  wbMg := ROUND(1.96 * wbSR, 4);
+  wbA := ROUND(wbAsn(wbR), 1);
+  wbLo := ROUND(wbAsn(wbR - wbMg), 1);
+  wbHi := ROUND(wbAsn(wbR + wbMg), 1);
+  IF wbR - wbMg > 1 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// "28.4 to 34.1 degrees", with the ring after each number.
+wbRng()
+BEGIN
+  RETURN wbDeg(wbLo) + " to " + wbDeg(wbHi);
+END;
+
+// How many of the four marks still wait for a place.
+wbLeft()
+BEGIN
+  LOCAL leI, leN;
+  leN := 0;
+  FOR leI FROM 1 TO 4 DO
+    IF wbMv(leI) == 0 THEN leN := leN + 1; END;
+  END;
+  RETURN leN;
+END;
+
+// The SDs {W, L} for the surface of the stain in sight.
+wbSds()
+BEGIN
+  RETURN {wbSD(1 + 2 * wbRo), wbSD(2 + 2 * wbRo)};
+END;
+
+// The answer, once the four marks have a place.
+wbCalc()
+BEGIN
+  LOCAL cdS;
+  wbOK := 0;
+  wbL := ROUND((wbM(2) - wbM(1) + 1) / 10, 1);
+  wbW := ROUND((wbM(4) - wbM(3) + 1) / 10, 1);
+  IF wbLeft() == 0 THEN
+    cdS := wbSds();
+    IF wbGo(wbW, wbL, cdS(1), cdS(2)) == 1 THEN wbOK := 1; ELSE wbOK := 2; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE STAIN (a picture of 200 x 160 pixels, 0.1 mm each)
+// ------------------------------------------------------------
+
+// The stain, drawn in G2 column by column: the oval, on a rough surface
+// with bumps up to 3 pixels at its edges, then the tail and one small
+// drop.  The bumps come from the random numbers, so a seed gives them back.
+wbDrwS()
+BEGIN
+  LOCAL dsI, dsH, dsU, dsX, dsC, dsT;
+  LOCAL dsB, dsK, dsP, dsQ, dsJ, dsE;
+  DIMGROB_P(G2, 200, 160, wbPAP);
+  dsT := {}; dsB := {};
+  IF wbRo == 1 THEN
+    FOR dsI FROM 0 TO 26 DO LINE_P(G2, 0, 6 * dsI + 2, 199, 6 * dsI + 2, #E2D8C4h); END;
+    FOR dsI FROM 0 TO 32 DO LINE_P(G2, 6 * dsI + 3, 0, 6 * dsI + 3, 159, #E8DFCEh); END;
+    dsT := MAKELIST(RANDINT(-3, 3), dsJ, 1, 30);
+    dsB := MAKELIST(RANDINT(-3, 3), dsJ, 1, 30);
+  END;
+  dsX := wbX0 + wbPxL / 2;
+  dsC := wbY0 + wbPxW / 2;
+  FOR dsI FROM wbX0 TO ROUND(wbX0 + wbPxL, 0) - 1 DO
+    dsU := 2 * (dsI + 0.5 - dsX) / wbPxL;
+    dsH := (MAX(0, 1 - dsU ^ 2)) ^ 0.5;
+    dsP := dsC - dsH * wbPxW / 2;
+    dsQ := dsC + dsH * wbPxW / 2 - 1;
+    IF wbRo == 1 THEN
+      dsK := IP((dsI - wbX0) / 5) + 1;
+      dsE := FP((dsI - wbX0) / 5);
+      dsP := dsP - dsH * (dsT(dsK) * (1 - dsE) + dsT(dsK + 1) * dsE);
+      dsQ := dsQ + dsH * (dsB(dsK) * (1 - dsE) + dsB(dsK + 1) * dsE);
+    END;
+    IF ROUND(dsQ, 0) >= ROUND(dsP, 0) THEN LINE_P(G2, dsI, ROUND(dsP, 0), dsI, ROUND(dsQ, 0), wbBLD); END;
+  END;
+  // ---- the tail: it starts inside the oval and thins out to 2 pixels ----
+  IF wbDir <> 0 THEN
+    dsK := IP(0.1 * wbPxL) + 1;
+    dsX := wbX0 + ROUND(wbPxL, 0) - 1;
+    IF wbDir < 0 THEN dsX := wbX0; END;
+    dsE := 0.3 * wbPxW;
+    FOR dsI FROM -dsK TO wbTl DO
+      dsU := (dsI + dsK) / (dsK + wbTl);
+      dsH := MAX(1, dsE * (1 - dsU) ^ 1.5);
+      dsJ := dsX + wbDir * dsI;
+      LINE_P(G2, dsJ, ROUND(dsC - dsH, 0), dsJ, ROUND(dsC + dsH - 1, 0), wbBLD);
+    END;
+    dsJ := dsX + wbDir * (wbTl + 5);
+    RECT_P(G2, dsJ - 1, ROUND(dsC, 0) - 2, dsJ + 1, ROUND(dsC, 0) + 1, wbBLD, wbBLD);
+  END;
+  // ---- the ruler: 5 mm ----
+  LINE_P(G2, 8, 153, 57, 153, wbBLK);
+  LINE_P(G2, 8, 149, 8, 156, wbBLK); LINE_P(G2, 57, 149, 57, 156, wbBLK);
+  TEXTOUT_P("5 mm", G2, 59, 147, 1, wbBLK, 40);
+END;
+
+// A new stain at a new angle, 12 to 88 degrees.  In a set with a seed every
+// stain starts from a seed of its own, which the stain before it drew.
+wbNew()
+BEGIN
+  LOCAL nwM;
+  IF wbSeed > 0 THEN
+    IFERR RANDSEED(wbNSd); THEN wbSdOK := 0; END;
+  END;
+  wbTr := RANDINT(12, 88);
+  nwM := MIN(110, 130 * wbSn(wbTr));
+  wbPxW := ROUND(nwM * RANDINT(75, 100) / 100, 0);
+  wbPxL := wbPxW / wbSn(wbTr);
+  wbDir := 2 * RANDINT(0, 1) - 1;
+  wbTl := 0;
+  IF wbTr >= 60 THEN
+    wbDir := 0;
+  ELSE
+    wbTl := ROUND(MIN(40, 0.35 * wbPxW * (1 / wbSn(wbTr) ^ 2 - 1) ^ 0.5), 0);
+  END;
+  wbX0 := IP((200 - wbPxL - ABS(wbDir) * (wbTl + 8)) / 2) + RANDINT(-5, 5);
+  IF wbDir < 0 THEN wbX0 := wbX0 + wbTl + 8; END;
+  wbY0 := IP(74 - wbPxW / 2) + RANDINT(-6, 6);
+  wbRo := wbSf - 1;
+  IF wbSf == 3 THEN wbRo := RANDINT(0, 1); END;
+  wbDrwS();
+  IF wbSeed > 0 THEN wbNSd := RANDINT(1, 999999); END;
+  wbM := {3, 196, 3, 156};
+  wbMv := {0, 0, 0, 0};
+  wbAct := 1; wbSt := 1; wbNo := wbNo + 1;
+  wbCalc();
+END;
+
+// A new set of stains with nothing checked.  RANDOM starts at the same
+// place on every calculator that is new or was reset, so without a seed the
+// clock is mixed in; a whole class would see the same stains.
+wbSet0()
+BEGIN
+  IF wbSeed == 0 THEN
+    IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN wbNSd := 0; END;
+  END;
+  wbLE := {}; wbLT := {};
+  wbNo := 0; wbSdOK := 1; wbNSd := wbSeed;
+  wbNew();
+END;
+
+
+// ------------------------------------------------------------
+// THE MAIN PAGE: the stain, the four marks, the angle
+// ------------------------------------------------------------
+
+// The name of the mark naA.
+wbName(naA)
+BEGIN
+  IF naA == 1 THEN RETURN "Left end"; END;
+  IF naA == 2 THEN RETURN "Right end"; END;
+  IF naA == 3 THEN RETURN "Top edge"; END;
+  RETURN "Bottom edge";
+END;
+
+// The spot of the picture that the mark mkA is about: {column, row}.  The
+// ends lie on the middle row of the oval, the edges on its middle column.
+wbSpot(mkA)
+BEGIN
+  IF mkA <= 2 THEN RETURN {wbM(mkA), wbY0 + IP(wbPxW / 2)}; END;
+  RETURN {wbX0 + IP(wbPxL / 2), wbM(mkA)};
+END;
+
+// The four marks: two short lines each, with a gap where the edge is.
+wbMarks()
+BEGIN
+  LOCAL mrI, mrP, mrX, mrY, mrC;
+  FOR mrI FROM 1 TO 4 DO
+    mrC := wbBLUE;
+    IF mrI == wbAct AND wbSt == 1 THEN mrC := wbMAG; END;
+    mrP := wbSpot(mrI);
+    mrX := 4 + mrP(1); mrY := 18 + mrP(2);
+    IF mrI <= 2 THEN
+      LINE_P(G1, mrX, MAX(18, mrY - 26), mrX, mrY - 5, mrC);
+      LINE_P(G1, mrX, mrY + 5, mrX, MIN(177, mrY + 26), mrC);
+    ELSE
+      LINE_P(G1, mrX - 26, mrY, mrX - 5, mrY, mrC);
+      LINE_P(G1, mrX + 5, mrY, mrX + 26, mrY, mrC);
+    END;
+  END;
+END;
+
+// An oval's outline in G1: its middle, half its length, half its width.
+wbOval(ovX, ovY, ovA, ovB, ovC)
+BEGIN
+  LOCAL ovI, ovP, ovQ, ovR, ovS;
+  ovP := ROUND(ovX + ovA, 0); ovQ := ROUND(ovY, 0);
+  FOR ovI FROM 1 TO 36 DO
+    ovR := ROUND(ovX + ovA * wbSn(90 + 10 * ovI), 0);
+    ovS := ROUND(ovY + ovB * wbSn(10 * ovI), 0);
+    LINE_P(G1, ovP, ovQ, ovR, ovS, ovC);
+    ovP := ovR; ovQ := ovS;
+  END;
+END;
+
+// The magnifier: 25 x 15 pixels of the picture around the active mark, four
+// times as large, with a block at each side on the mark's own pixels.
+wbLoupe()
+BEGIN
+  LOCAL loP, loX, loY, loM;
+  loP := wbSpot(wbAct);
+  loX := MIN(175, MAX(0, loP(1) - 12));
+  loY := MIN(145, MAX(0, loP(2) - 7));
+  BLIT_P(G1, 212, 18, 312, 78, G2, loX, loY, loX + 25, loY + 15);
+  IF wbAct <= 2 THEN
+    loM := 212 + 4 * (loP(1) - loX);
+    RECT_P(G1, loM, 18, loM + 3, 27, wbMAG, wbMAG);
+    RECT_P(G1, loM, 68, loM + 3, 77, wbMAG, wbMAG);
+  ELSE
+    loM := 18 + 4 * (loP(2) - loY);
+    RECT_P(G1, 212, loM, 223, loM + 3, wbMAG, wbMAG);
+    RECT_P(G1, 300, loM, 311, loM + 3, wbMAG, wbMAG);
+  END;
+  LINE_P(G1, 211, 17, 312, 17, wbGRAY); LINE_P(G1, 211, 78, 312, 78, wbGRAY);
+  LINE_P(G1, 211, 17, 211, 78, wbGRAY); LINE_P(G1, 312, 17, 312, 78, wbGRAY);
+END;
+
+// One line of the panel at the right: a mark and its column or row.
+wbCell(ceA, ceY)
+BEGIN
+  LOCAL ceS, ceC;
+  ceC := wbBLUE;
+  IF ceA == wbAct AND wbSt == 1 THEN
+    ceC := wbMAG;
+    RECT_P(G1, 208, ceY - 1, 317, ceY + 11, wbLMAG, wbLMAG);
+  END;
+  ceS := wbName(ceA) + ": " + wbF(wbM(ceA), 0);
+  IF wbMv(ceA) == 0 THEN ceS := wbName(ceA) + ": place it"; END;
+  TEXTOUT_P(ceS, G1, 212, ceY, 1, ceC, 106);
+END;
+
+// What the tail says about the direction, after Check.
+wbWay()
+BEGIN
+  IF wbDir > 0 THEN RETURN "In this example, the drop moved right, toward the tail."; END;
+  IF wbDir < 0 THEN RETURN "In this example, the drop moved left, toward the tail."; END;
+  RETURN "No tail here. The oval alone gives no direction of travel.";
+END;
+
+// The main page.
+wbDraw()
+BEGIN
+  LOCAL dwI, dwS, dwT;
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("BloodLab", G1, 6, 1, 2, wbBLUE, 140);
+  dwS := "Stain " + wbF(wbNo, 0) + "    Saved " + wbF(SIZE(wbLE), 0);
+  wbRt(dwS, 314, 3, wbGRAY);
+  BLIT_P(G1, 4, 18, G2);
+  IF wbSt == 2 THEN wbOval(3.5 + wbX0 + wbPxL / 2, 17.5 + wbY0 + wbPxW / 2, wbPxL / 2, wbPxW / 2, #00E060h); END;
+  wbMarks();
+  wbLoupe();
+  FOR dwI FROM 1 TO 4 DO wbCell(dwI, 71 + 13 * dwI); END;
+  dwS := "Length L: "; dwT := "Width W: ";
+  IF wbMv(1) * wbMv(2) == 1 THEN dwS := dwS + wbF(wbL, 1) + " mm"; ELSE dwS := dwS + "?"; END;
+  IF wbMv(3) * wbMv(4) == 1 THEN dwT := dwT + wbF(wbW, 1) + " mm"; ELSE dwT := dwT + "?"; END;
+  TEXTOUT_P(dwT, G1, 212, 137, 1, wbBLK, 106);
+  TEXTOUT_P(dwS, G1, 212, 150, 1, wbBLK, 106);
+  TEXTOUT_P("1 pixel = 0.1 mm", G1, 212, 165, 1, wbGRAY, 106);
+  // ---- the answer, or what to do next ----
+  IF wbOK == 0 THEN
+    TEXTOUT_P("At what angle did the drop hit the surface?", G1, 6, 180, 2, wbBLUE, 310);
+    wbSay("Drag the magenta mark to the oval's edge. Skip the tail.", 195, wbBLK);
+    dwS := wbPl(wbLeft(), "mark") + " left to place. Tap Mark to select the next one.";
+  END;
+  IF wbOK == 2 THEN
+    TEXTOUT_P("Check the width and length", G1, 6, 180, 2, wbORNG, 310);
+    wbSay("W exceeds L even after allowing for measurement error.", 195, wbBLK);
+    dwS := "Adjust the marks. Measure L from left to right.";
+  END;
+  IF wbOK == 1 AND wbSt == 1 THEN
+    TEXTOUT_P("Estimated angle " + wbDeg(wbA), G1, 6, 180, 2, wbBLUE, 200);
+    dwS := "W/L = " + wbF(wbR, 4);
+    wbRt(dwS, 314, 182, wbBLUE);
+    wbSay("Approx. 95% range " + wbRng() + ". Random error only.", 195, wbBLK);
+    dwS := "Tap Check to compare with the simulated angle.";
+    IF wbR >= 1 THEN dwS := "W is at least L. The model caps the angle at 90°."; END;
+  END;
+  IF wbOK == 1 AND wbSt == 2 THEN
+    dwS := "Yours " + wbDeg(wbA) + ", true " + wbF(wbTr, 0) + "°, error " + wbSg(wbA - wbTr) + "°";
+    TEXTOUT_P(dwS, G1, 6, 181, 1, wbBLUE, 310);
+    dwS := "The true angle is within your range of " + wbRng() + ".";
+    IF wbTr < wbLo OR wbTr > wbHi THEN dwS := "The true angle falls outside your range of " + wbRng() + "."; END;
+    wbSay(dwS, 194, wbBLK);
+    dwS := wbWay();
+  END;
+  IF DIM(wbNote) > 0 THEN
+    wbSay(wbNote, 207, wbORNG);
+  ELSE
+    wbSay(dwS, 207, wbGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Mark", "Check", "Math", "Help", "Menu"});
+END;
+
+// Puts the active mark at the column or row puV.  The two marks of a pair
+// stay 5 pixels or more apart, and a note says so when one stops there or
+// at the picture's edge.
+wbPut(puV)
+BEGIN
+  LOCAL puA, puB;
+  IF wbSt == 2 THEN
+    wbNote := "Already checked. Tap New for another stain.";
+    RETURN 0;
+  END;
+  puA := 0; puB := 199;
+  IF wbAct > 2 THEN puB := 159; END;
+  IF wbAct == 1 THEN puB := wbM(2) - 5; END;
+  IF wbAct == 2 THEN puA := wbM(1) + 5; END;
+  IF wbAct == 3 THEN puB := wbM(4) - 5; END;
+  IF wbAct == 4 THEN puA := wbM(3) + 5; END;
+  IF puV < puA OR puV > puB THEN
+    wbNote := "Stay in the frame. Keep marks at least 5 pixels apart.";
+  END;
+  wbM(wbAct) := MIN(puB, MAX(puA, ROUND(puV, 0)));
+  wbMv(wbAct) := 1;
+  wbCalc();
+  RETURN 1;
+END;
+
+// A finger in the picture: the active mark goes to its column or row and
+// follows it until it lifts, or for 20 seconds at most, because a MOUSE
+// reading can stay "down" on some hardware.
+wbDrag()
+BEGIN
+  LOCAL dgM, dgM1, dgT, dgV, dgO;
+  dgT := TICKS; dgO := -1;
+  dgM1 := {wbTX, wbTY};
+  REPEAT
+    IF SIZE(dgM1) > 0 THEN
+      dgV := ROUND(dgM1(1) - 4, 0);
+      IF wbAct > 2 THEN dgV := ROUND(dgM1(2) - 18, 0); END;
+      IF dgV <> dgO THEN
+        dgO := dgV;
+        wbNote := "";
+        wbPut(dgV);
+        wbDraw();
+      END;
+    END;
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// An arrow key: left and right move an end by 1 pixel, up and down an
+// edge; the other two arrows go to another mark.
+wbArrow(arK)
+BEGIN
+  IF wbAct <= 2 THEN
+    IF arK == 7 THEN wbPut(wbM(wbAct) - 1); END;
+    IF arK == 8 THEN wbPut(wbM(wbAct) + 1); END;
+    IF arK == 2 THEN wbAct := (wbAct + 2) MOD 4 + 1; END;
+    IF arK == 12 THEN wbAct := wbAct MOD 4 + 1; END;
+  ELSE
+    IF arK == 2 THEN wbPut(wbM(wbAct) - 1); END;
+    IF arK == 12 THEN wbPut(wbM(wbAct) + 1); END;
+    IF arK == 7 THEN wbAct := (wbAct + 2) MOD 4 + 1; END;
+    IF arK == 8 THEN wbAct := wbAct MOD 4 + 1; END;
+  END;
+END;
+
+// Why there is no answer yet, as the note of the next frame.
+wbWait()
+BEGIN
+  wbNote := "Place all four marks first. You have " + wbF(wbLeft(), 0) + " left.";
+  IF wbOK == 2 THEN wbNote := "Recheck the marks. The width is too large for this length."; END;
+END;
+
+// Check: the true angle, and the reading joins the checked stains (the
+// first 100, which is as many as the page of the studies takes).
+wbCheck()
+BEGIN
+  IF wbSt == 2 THEN
+    wbNote := "Already checked. Tap New for another stain.";
+    RETURN 0;
+  END;
+  IF wbOK <> 1 THEN wbWait(); RETURN 0; END;
+  wbSt := 2;
+  IF SIZE(wbLE) < 100 THEN
+    wbLE := CONCAT(wbLE, {wbA}); wbLT := CONCAT(wbLT, {wbTr});
+  ELSE
+    wbNote := "Only the first 100 checked stains are saved.";
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+@@HELP
+
+
+// ------------------------------------------------------------
+// MATH: the steps with this stain's numbers
+// ------------------------------------------------------------
+
+wbMath()
+BEGIN
+  IF wbOK <> 1 THEN wbWait(); RETURN 0; END;
+  wbPage("From Pixels to the Impact Angle", wbBLUE, wbWHT);
+  wbLn("Count both end pixels. Each pixel represents 0.1 mm.", 28, wbBLK);
+  wbLn("L = " + wbF(wbM(2), 0) + " − " + wbF(wbM(1), 0) + " + 1 = " + wbF(wbM(2) - wbM(1) + 1, 0) + " pixels = " + wbF(wbL, 1) + " mm", 41, wbBLK);
+  wbLn("W = " + wbF(wbM(4), 0) + " − " + wbF(wbM(3), 0) + " + 1 = " + wbF(wbM(4) - wbM(3) + 1, 0) + " pixels = " + wbF(wbW, 1) + " mm", 54, wbBLK);
+  wbLn("Divide width by length. W/L = " + wbF(wbW, 1) + "/" + wbF(wbL, 1) + " = " + wbF(wbR, 4), 72, wbBLUE);
+  IF wbR > 1 THEN
+    wbLn("W/L exceeds 1. The lab uses 1, giving 90.0°.", 85, wbBLUE);
+  ELSE
+    wbLn("Angle = arcsin(" + wbF(wbR, 4) + ") = " + wbDeg(wbA), 85, wbBLUE);
+  END;
+  wbLn("Arcsine finds the angle with this sine. To check in", 103, wbGRAY);
+  wbLn("Home, set degrees and enter ASIN(" + wbF(MIN(1, wbR), 4) + ").", 116, wbGRAY);
+  wbLn("Picture a round drop moving along a straight path.", 134, wbGRN);
+  wbLn("A slanted surface cuts across that path at an angle.", 147, wbGRN);
+  wbLn("In this model, L = W/sin(angle), so sin(angle) = W/L.", 160, wbGRN);
+  wbLn("Double both dimensions. W/L stays the same, so the", 178, wbGRN);
+  wbLn("estimated angle stays the same, too.", 191, wbGRN);
+  wbPgEnd("Tap or press a key to return.");
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// STEEP STAINS: the curve of the arcsine
+// ------------------------------------------------------------
+
+wbCurve()
+BEGIN
+  LOCAL cuG, cuK, cuA, cuB, cuM, cuI;
+  LOCAL cuX, cuY, cuP, cuQ, cuS;
+  cuG := 1;
+  WHILE cuG == 1 DO
+    REPEAT cuK := GETKEY; UNTIL cuK == -1;
+    cuM := ROUND(1.96 * wbCs, 3);
+    cuA := ROUND(wbAsn(wbCv - cuM), 1); cuB := ROUND(wbAsn(wbCv + cuM), 1);
+    DIMGROB_P(G1, 320, 240, wbWHT);
+    TEXTOUT_P("Why Are Steep Angles Hard to Measure?", G1, 6, 2, 2, wbBLUE, 310);
+    // ---- the plot: W/L from 0 to 1 is 180 pixels, 90 degrees are 135 ----
+    RECT_P(G1, 26, 22, 206, 157, wbGRID, wbWHT);
+    cuX := 26 + ROUND(180 * MAX(0, wbCv - cuM), 0); cuY := 26 + ROUND(180 * MIN(1, wbCv + cuM), 0);
+    RECT_P(G1, cuX, 22, cuY, 157, wbLMAG, wbLMAG);
+    RECT_P(G1, 26, 157 - ROUND(1.5 * cuB, 0), cuY, 157 - ROUND(1.5 * cuA, 0), wbLBLU, wbLBLU);
+    cuP := 26; cuQ := 157;
+    FOR cuI FROM 1 TO 30 DO
+      cuX := 26 + ROUND(180 * wbSn(3 * cuI), 0); cuY := 157 - ROUND(4.5 * cuI, 0);
+      LINE_P(G1, cuP, cuQ, cuX, cuY, wbBLUE);
+      cuP := cuX; cuQ := cuY;
+    END;
+    cuX := 26 + ROUND(180 * wbCv, 0); cuY := 157 - ROUND(1.5 * wbAsn(wbCv), 0);
+    LINE_P(G1, cuX, cuY, cuX, 157, wbMAG); LINE_P(G1, 26, cuY, cuX, cuY, wbBLUE);
+    RECT_P(G1, cuX - 2, cuY - 2, cuX + 2, cuY + 2, wbMAG, wbMAG);
+    wbRt("90°", 24, 20, wbGRAY); wbRt("45°", 24, 84, wbGRAY); wbRt("0°", 24, 147, wbGRAY);
+    TEXTOUT_P("0", G1, 24, 160, 1, wbGRAY, 10); TEXTOUT_P("W/L", G1, 107, 160, 1, wbGRAY, 30); TEXTOUT_P("1", G1, 203, 160, 1, wbGRAY, 10);
+    // ---- the numbers ----
+    TEXTOUT_P("W/L = " + wbF(wbCv, 2), G1, 214, 24, 1, wbMAG, 104);
+    TEXTOUT_P("SD of W/L: " + wbF(wbCs, 2), G1, 214, 37, 1, wbMAG, 104);
+    TEXTOUT_P("± " + wbF(cuM, 3) + " (1.96 SD)", G1, 214, 50, 1, wbMAG, 104);
+    TEXTOUT_P("Angle " + wbDeg(wbAsn(wbCv)), G1, 214, 68, 2, wbBLUE, 104);
+    TEXTOUT_P("from " + wbDeg(cuA), G1, 214, 85, 1, wbBLUE, 104);
+    TEXTOUT_P("to " + wbDeg(cuB), G1, 214, 98, 1, wbBLUE, 104);
+    TEXTOUT_P(wbF(cuB - cuA, 1) + "° wide", G1, 214, 114, 2, wbORNG, 104);
+    IF cuB == 90 THEN
+      TEXTOUT_P("The range", G1, 214, 132, 1, wbGRAY, 104);
+      TEXTOUT_P("stops at 90°,", G1, 214, 145, 1, wbGRAY, 104);
+      TEXTOUT_P("a right angle.", G1, 214, 158, 1, wbGRAY, 104);
+    END;
+    wbSay("Drag along the curve or use Left and Right. Pink shows", 175, wbBLK);
+    wbSay("the range of W/L. Blue shows the angle range. Near 90°,", 188, wbBLK);
+    wbSay("a small change in W/L can mean many degrees.", 201, wbBLK);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"SD", "", "", "", "Help", "Back"});
+    cuK := wbGet();
+    IF cuK == -1 AND wbTY >= 18 AND wbTY < 172 AND wbTX < 212 THEN wbCv := MIN(1, MAX(0.05, ROUND((wbTX - 26) / 180, 2))); END;
+    IF cuK == 7 THEN wbCv := MAX(0.05, ROUND(wbCv - 0.01, 2)); END;
+    IF cuK == 8 THEN wbCv := MIN(1, ROUND(wbCv + 0.01, 2)); END;
+    IF cuK == 101 THEN
+      cuS := 0.01;
+      IF wbCs == 0.01 THEN cuS := 0.02; END;
+      IF wbCs == 0.02 THEN cuS := 0.05; END;
+      wbCs := cuS;
+    END;
+    IF cuK == 105 THEN wbAfter(); wbHelp(5); END;
+    IF cuK == 106 OR cuK == 4 THEN cuG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE MARGIN OF ERROR
+// ------------------------------------------------------------
+
+// The numbers W and L with their SDs, how far each moves W/L, and the
+// steps from there to the margin, from row tbY down.  Uses what wbGo has
+// just worked out.
+wbTable(tbW, tbL, tbS, tbT, tbY)
+BEGIN
+  LOCAL tbV, tbP;
+  wbSay("Input", tbY, wbGRAY);
+  wbRt("Value", 120, tbY, wbGRAY); wbRt("SD", 186, tbY, wbGRAY);
+  wbRt("Effect on W/L", 280, tbY, wbGRAY); wbRt("%", 314, tbY, wbGRAY);
+  LINE_P(G1, 6, tbY + 12, 314, tbY + 12, wbGRID);
+  tbV := wbC1 ^ 2 + wbC2 ^ 2; tbP := 0;
+  IF tbV > 0 THEN tbP := ROUND(100 * wbC1 ^ 2 / tbV, 0); END;
+  wbSay("Width W", tbY + 14, wbBLK);
+  wbRt(wbFs(tbW) + " mm", 120, tbY + 14, wbBLK); wbRt(wbFs(tbS) + " mm", 186, tbY + 14, wbBLK);
+  wbRt(wbF(wbC1, 4), 280, tbY + 14, wbBLK); wbRt(wbF(tbP, 0), 314, tbY + 14, wbBLK);
+  wbSay("Length L", tbY + 27, wbBLK);
+  wbRt(wbFs(tbL) + " mm", 120, tbY + 27, wbBLK); wbRt(wbFs(tbT) + " mm", 186, tbY + 27, wbBLK);
+  wbRt(wbF(wbC2, 4), 280, tbY + 27, wbBLK);
+  IF tbV > 0 THEN tbP := 100 - tbP; END;
+  wbRt(wbF(tbP, 0), 314, tbY + 27, wbBLK);
+  LINE_P(G1, 6, tbY + 41, 314, tbY + 41, wbGRID);
+  wbSay("SD of W/L = square root of the sum of squared effects", tbY + 45, wbBLK);
+  wbRt(wbF(wbSR, 4), 314, tbY + 45, wbBLK);
+  wbSay("W/L = " + wbF(wbR, 4) + " ± 1.96 × " + wbF(wbSR, 4) + "   " + wbF(wbR - wbMg, 4) + " to " + wbF(wbR + wbMg, 4), tbY + 58, wbMAG);
+  wbSay("Arcsine gives an angle range of " + wbRng() + ".", tbY + 71, wbBLUE);
+END;
+
+// Measures 500 times, W and L each with a new random error; the angles go
+// into wbSm.  A ratio above 1 counts as 90 degrees.  Esc is looked for
+// after every 100.
+wbManyR(myW, myL, myS, myT)
+BEGIN
+  LOCAL myI, myK, myR;
+  wbBusy("Simulating 500 measurements...");
+  wbSm := {};
+  FOR myI FROM 1 TO 500 DO
+    myR := (myW + myS * wbNorm()) / (myL + myT * wbNorm());
+    wbSm := CONCAT(wbSm, {wbAsn(myR)});
+    IF myI MOD 100 == 0 THEN
+      myK := GETKEY;
+      IF myK == 4 THEN BREAK; END;
+    END;
+  END;
+END;
+
+// The page Many: 500 angles as bars, and how many fall inside the margin.
+wbMany(smW, smL, smS, smT)
+BEGIN
+  LOCAL smG, smK, smA, smB, smC, smI;
+  LOCAL smJ, smN, smH, smX, smP, smQ;
+  IF wbGo(smW, smL, smS, smT) == 0 OR wbSR < 0.001 THEN
+    wbMsg("Many needs an SD of at least 0.001 for W/L and a valid angle. Check your marks or use SDs.");
+    RETURN 0;
+  END;
+  smG := 1;
+  WHILE smG == 1 DO
+    wbManyR(smW, smL, smS, smT);
+    smN := SIZE(wbSm);
+    smA := IP(wbAsn(wbR - 3.5 * wbSR)); smB := MIN(90, IP(wbAsn(wbR + 3.5 * wbSR)) + 1);
+    smC := MAKELIST(0, smI, 1, 32);
+    smP := 0; smQ := 0;
+    FOR smI FROM 1 TO smN DO
+      smX := wbSm(smI);
+      IF ROUND(smX, 1) >= wbLo AND ROUND(smX, 1) <= wbHi THEN smP := smP + 1; END;
+      IF smX == 90 THEN smQ := smQ + 1; END;
+      smJ := MIN(32, MAX(1, IP(32 * (smX - smA) / (smB - smA)) + 1));
+      smC(smJ) := smC(smJ) + 1;
+    END;
+    DIMGROB_P(G1, 320, 240, wbWHT);
+    TEXTOUT_P(wbF(smN, 0) + " Simulated Measurements", G1, 6, 2, 2, wbBLUE, 310);
+    wbSay("Each trial adds random errors to W and L using the SDs.", 20, wbGRAY);
+    // ---- the margin as a strip, then the bars ----
+    smX := 16 + ROUND(288 * (MAX(smA, wbLo) - smA) / (smB - smA), 0); smK := 16 + ROUND(288 * (MIN(smB, wbHi) - smA) / (smB - smA), 0);
+    RECT_P(G1, smX, 36, smK, 140, wbLMAG, wbLMAG);
+    smH := MAX(smC);
+    FOR smI FROM 1 TO 32 DO
+      smX := 16 + 9 * (smI - 1);
+      IF smC(smI) > 0 THEN
+        RECT_P(G1, smX + 1, 140 - ROUND(100 * smC(smI) / smH, 0), smX + 8, 140, #8CA8DCh, #8CA8DCh);
+      END;
+    END;
+    LINE_P(G1, 16, 140, 304, 140, wbGRAY);
+    TEXTOUT_P(wbF(smA, 0) + "°", G1, 14, 144, 1, wbGRAY, 40);
+    wbRt(wbF(smB, 0) + "°", 306, 144, wbGRAY);
+    TEXTOUT_P("Angle", G1, 148, 144, 1, wbGRAY, 40);
+    wbSay("Pink marks the original range of " + wbRng() + ".", 160, wbMAG);
+    smJ := 95;
+    IF wbHi == 90 THEN smJ := smJ + 2.5; END;
+    IF wbLo == 0 THEN smJ := smJ + 2.5; END;
+    smX := "about 95%";
+    IF smJ > 95 THEN smX := wbFs(smJ) + "% or more"; END;
+    IF smJ == 100 THEN smX := "100%"; END;
+    wbSay(wbF(100 * smP / smN, 1) + "% fell inside. Compare with " + smX + ".", 173, wbBLK);
+    IF smQ > 0 THEN
+      wbSay(wbF(smQ, 0) + " reached 90°. Ratios of 1 or more give 90°.", 186, wbORNG);
+    ELSE
+      wbSay("These trials omit bias, such as including a tail.", 186, wbGRAY);
+    END;
+    IF smN < 500 THEN wbSay("Stopped by Esc after " + wbF(smN, 0) + " of 500.", 201, wbORNG); END;
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Again", "", "", "", "", "Back"});
+    wbAfter();
+    REPEAT smK := wbGet(); wbAfter(); UNTIL smK == 101 OR smK == 30 OR smK == 106 OR smK == 4;
+    IF smK == 106 OR smK == 4 THEN smG := 0; END;
+  END;
+  wbSm := {};
+  RETURN 1;
+END;
+
+// Typed numbers are kept to 0.001, which is what the pages show.  wbR3
+// rounds a list of them, and wbTold says so if that changed one.
+wbR3(rtL)
+BEGIN
+  LOCAL rtI;
+  RETURN MAKELIST(ROUND(rtL(rtI), 3), rtI, 1, SIZE(rtL));
+END;
+
+wbTold(tlA, tlB)
+BEGIN
+  LOCAL tlI, tlN;
+  tlN := 0;
+  FOR tlI FROM 1 TO SIZE(tlA) DO
+    IF tlA(tlI) <> tlB(tlI) THEN tlN := 1; END;
+  END;
+  IF tlN == 1 THEN wbMsg("The lab rounded your entries to three decimal places."); END;
+END;
+
+// The SDs of W and L for the surface in sight: 0 to 0.5 mm, which is at
+// most a quarter of the narrowest stain that the program makes.
+wbSdF()
+BEGIN
+  LOCAL sfA, sfB, sfO, sfT;
+  sfT := wbSds();
+  sfA := sfT(1); sfB := sfT(2);
+  sfO := INPUT({{sfA,[0]},{sfB,[0]}}, IFTE(wbRo == 1, "SDs for a Rough Surface", "SDs for a Smooth Surface"), {"SD of W, mm:", "SD of L, mm:"},
+    {"Width error SD from 0 to 0.5 mm", "Length error SD from 0 to 0.5 mm"});
+  wbAfter();
+  IF sfO == 0 THEN RETURN 0; END;
+  IF sfA < 0 OR sfA > 0.5 THEN
+    wbMsg("Enter an SD for W from 0 to 0.5 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF sfB < 0 OR sfB > 0.5 THEN
+    wbMsg("Enter an SD for L from 0 to 0.5 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  sfT := wbR3({sfA, sfB});
+  IF sfT(1) + sfT(2) == 0 THEN
+    wbMsg("After rounding, at least one SD must be 0.001 mm or more. Nothing was changed.");
+    RETURN 0;
+  END;
+  wbSD(1 + 2 * wbRo) := sfT(1); wbSD(2 + 2 * wbRo) := sfT(2);
+  wbTold({sfA, sfB}, sfT);
+  RETURN 1;
+END;
+
+wbMargin()
+BEGIN
+  LOCAL mgG, mgK, mgS;
+  IF wbOK <> 1 THEN wbWait(); RETURN 0; END;
+  mgG := 1;
+  WHILE mgG == 1 DO
+    wbAfter();
+    wbCalc();
+    mgS := wbSds();
+    DIMGROB_P(G1, 320, 240, wbWHT);
+    TEXTOUT_P("Margin of Error for This Stain", G1, 6, 2, 2, wbBLUE, 310);
+    wbTable(wbW, wbL, mgS(1), mgS(2), 20);
+    TEXTOUT_P(wbDeg(wbA) + "   Approx. 95% range " + wbRng(), G1, 6, 107, 2, wbBLUE, 310);
+    IF wbHi == 90 THEN
+      wbSay("The upper limit stops at 90°, a right angle.", 128, wbORNG);
+    ELSE
+      mgK := wbF(wbA - wbLo, 1) + "° below and " + wbF(wbHi - wbA, 1) + "° above. The two sides can differ.";
+      IF ROUND(wbA - wbLo, 1) == ROUND(wbHi - wbA, 1) THEN mgK := wbF(wbA - wbLo, 1) + "° each way at the precision shown."; END;
+      IF wbLo == 0 THEN mgK := "The lower limit stops at 0°."; END;
+      wbSay(mgK, 128, wbORNG);
+    END;
+    wbSay("% gives each input's part of the variance of W/L.", 146, wbGRAY);
+    IF wbRo == 1 THEN
+      wbSay("Rough surface. The default SDs allow for a rough edge.", 159, wbGRAY);
+    ELSE
+      wbSay("Smooth surface. The default SDs are smaller here.", 159, wbGRAY);
+    END;
+    wbSay("These SDs are assumptions. The range covers small", 177, wbBLK);
+    wbSay("random errors only. See What goes wrong in Menu.", 190, wbBLK);
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Many", "SDs", "", "", "Help", "Back"});
+    mgK := wbGet();
+    IF mgK == 101 THEN wbMany(wbW, wbL, mgS(1), mgS(2)); END;
+    IF mgK == 102 THEN wbSdF(); END;
+    IF mgK == 105 THEN wbHelp(4); END;
+    IF mgK == 106 OR mgK == 4 THEN mgG := 0; END;
+  END;
+  wbCalc();
+  IF wbOK == 2 THEN wbNote := "With these SDs, the marks no longer give a valid angle."; END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// WHAT GOES WRONG: five mistakes, one stain
+// ------------------------------------------------------------
+
+// The oval as it is read, {W, L} in mm: the blood spreads first, then the
+// tail and the bumps are counted, then the camera and the ruler act.
+wbBad()
+BEGIN
+  LOCAL baW, baL;
+  baW := 5; baL := ROUND(5 / wbSn(wbGA), 3);
+  baW := baW + wbOn(2) * wbAm(2) + wbOn(4) * wbAm(4);
+  baL := baL + wbOn(2) * wbAm(2) + wbOn(1) * wbAm(1);
+  IF wbOn(3) == 1 THEN baL := baL * wbSn(90 - wbAm(3)); END;
+  IF wbOn(5) == 1 THEN baW := baW * (1 + wbAm(5) / 100); baL := baL * (1 + wbAm(5) / 100); END;
+  RETURN {ROUND(baW, 3), ROUND(baL, 3)};
+END;
+
+// One mistake with its box: on or off, and its size.
+wbRow(sqI, sqS)
+BEGIN
+  LOCAL sqY, sqC;
+  sqY := 6 + 14 * sqI;
+  sqC := wbGRAY;
+  RECT_P(G1, 8, sqY, 18, sqY + 10, wbBLUE, wbWHT);
+  IF wbOn(sqI) == 1 THEN
+    sqC := wbBLUE;
+    RECT_P(G1, 10, sqY + 2, 16, sqY + 8, wbBLUE, wbBLUE);
+  END;
+  sqS := wbF(sqI, 0) + "  " + sqS;
+  TEXTOUT_P(sqS, G1, 24, sqY, 1, sqC, 290);
+END;
+
+wbBadDr()
+BEGIN
+  LOCAL gdL, gdT, gdS, gdR, gdE, gdA;
+  gdT := ROUND(5 / wbSn(wbGA), 3);
+  gdL := wbBad();
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("What Goes Wrong at " + wbF(wbGA, 0) + "°?", G1, 6, 2, 2, wbBLUE, 310);
+  wbRow(1, "Include the tail. L increases by " + wbFs(wbAm(1)) + " mm.");
+  wbRow(2, "Spread adds " + wbFs(wbAm(2)) + " mm to both W and L.");
+  wbRow(3, "Tilt camera by " + wbFs(wbAm(3)) + "° along L. Use L × " + wbF(wbSn(90 - wbAm(3)), 4) + ".");
+  wbRow(4, "Include bumps. W increases by " + wbFs(wbAm(4)) + " mm.");
+  wbRow(5, "Ruler reads " + wbFs(wbAm(5)) + "% high. Multiply W and L by " + wbFs(1 + wbAm(5) / 100) + ".");
+  // ---- the two ovals, both from the same left end ----
+  gdS := MIN(190 / MAX(gdT, gdL(2)), 66 / MAX(5, gdL(1)));
+  wbOval(8 + gdS * gdT / 2, 128, gdS * gdT / 2, gdS * 2.5, wbGRN);
+  wbOval(8 + gdS * gdL(2) / 2, 128, gdS * gdL(2) / 2, gdS * gdL(1) / 2, wbMAG);
+  TEXTOUT_P("Original oval", G1, 208, 94, 1, wbGRN, 108);
+  TEXTOUT_P("W 5, L " + wbFs(gdT) + " mm", G1, 208, 106, 1, wbGRN, 108);
+  TEXTOUT_P("Measured oval", G1, 208, 122, 1, wbMAG, 108);
+  TEXTOUT_P("W " + wbFs(gdL(1)) + " mm", G1, 208, 134, 1, wbMAG, 108);
+  TEXTOUT_P("L " + wbFs(gdL(2)) + " mm", G1, 208, 146, 1, wbMAG, 108);
+  // ---- the answer ----
+  gdR := ROUND(gdL(1) / gdL(2), 4);
+  IF gdR > 1 THEN
+    wbSay("W/L = " + wbF(gdR, 4) + ". No angle has a sine above 1.", 168, wbMAG);
+    gdA := "Here the altered width exceeds the length.";
+  ELSE
+    gdE := ROUND(ROUND(wbAsn(gdR), 1) - wbGA, 1);
+    wbSay("W/L = " + wbF(gdR, 4) + ". Estimate " + wbDeg(wbAsn(gdR)) + ", error " + wbSg(gdE) + "°", 168, wbMAG);
+    gdA := "The estimate matches the angle shown.";
+    IF gdE > 0 THEN gdA := "The estimated angle is too steep."; END;
+    IF gdE < 0 THEN gdA := "The estimated angle is too shallow."; END;
+    IF gdE == 0 AND wbOn(5) == 1 AND wbOn(1) + wbOn(2) + wbOn(3) + wbOn(4) == 0 THEN gdA := "Scaling both lengths by the same factor preserves W/L."; END;
+  END;
+  wbSay(gdA, 181, wbBLK);
+  IF DIM(wbNote) > 0 THEN
+    wbSay(wbNote, 206, wbORNG);
+  ELSE
+    wbSay("These sizes are examples. Repeating cannot remove bias.", 194, wbGRAY);
+    wbSay("Tap a row or press 1 to 5. Left and Right change the angle.", 206, wbGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Angle", "Sizes", "All off", "", "Help", "Back"});
+END;
+
+// The sizes of the five mistakes.
+wbSizes()
+BEGIN
+  LOCAL szA, szB, szC, szD, szE, szO;
+  LOCAL szV, szM, szN, szI;
+  szA := wbAm(1); szB := wbAm(2); szC := wbAm(3); szD := wbAm(4); szE := wbAm(5);
+  szO := INPUT({{szA,[0]},{szB,[0]},{szC,[0]},{szD,[0]},{szE,[0]}}, "Size of Each Effect",
+    {"Tail, mm:", "Spread, mm:", "Tilt, deg.:", "Bumps, mm:", "Ruler, %:"},
+    {"Add 0 to 10 mm to L", "Add 0 to 5 mm to both W and L", "Tilt from 0 to 60 degrees along L", "Add 0 to 3 mm to W", "Increase both readings by 0 to 50%"});
+  wbAfter();
+  IF szO == 0 THEN RETURN 0; END;
+  szV := {szA, szB, szC, szD, szE};
+  szM := {10, 5, 60, 3, 50};
+  szN := {"Enter a tail length from 0 to 10 mm", "Enter a spread from 0 to 5 mm", "Enter a camera tilt from 0 to 60 degrees",
+    "Enter a bump size from 0 to 3 mm", "Enter a ruler error from 0 to 50%"};
+  FOR szI FROM 1 TO 5 DO
+    IF szV(szI) < 0 OR szV(szI) > szM(szI) THEN
+      wbMsg(szN(szI) + ". Nothing was changed.");
+      RETURN 0;
+    END;
+  END;
+  wbAm := wbR3(szV);
+  wbTold(szV, wbAm);
+  RETURN 1;
+END;
+
+wbWrong()
+BEGIN
+  LOCAL suG, suK, suI, suA, suO;
+  suG := 1;
+  WHILE suG == 1 DO
+    wbAfter();
+    wbBadDr();
+    wbNote := "";
+    suI := 0;
+    suK := wbGet();
+    IF suK == -1 AND wbTY >= 19 AND wbTY < 89 THEN suI := IP((wbTY - 19) / 14) + 1; END;
+    // the number keys 1 to 5
+    IF suK == 42 THEN suI := 1; END;
+    IF suK == 43 THEN suI := 2; END;
+    IF suK == 44 THEN suI := 3; END;
+    IF suK == 37 THEN suI := 4; END;
+    IF suK == 38 THEN suI := 5; END;
+    IF suI > 0 THEN wbOn(suI) := 1 - wbOn(suI); END;
+    IF suK == 7 THEN wbGA := MAX(10, wbGA - 5); END;
+    IF suK == 8 THEN wbGA := MIN(85, wbGA + 5); END;
+    IF suK == 101 THEN
+      suA := wbGA;
+      suO := INPUT({{suA,[0]}}, "Known Angle", {"Degrees:"}, {"Whole number from 10 to 85"});
+      wbAfter();
+      IF suO <> 0 THEN
+        IF suA < 10 OR suA > 85 OR FP(suA) <> 0 THEN
+          wbMsg("Enter a whole number of degrees from 10 to 85. Nothing was changed.");
+        ELSE
+          wbGA := suA;
+        END;
+      END;
+    END;
+    IF suK == 102 THEN wbSizes(); END;
+    IF suK == 103 THEN wbOn := {0, 0, 0, 0, 0}; wbNote := "All effects are off. The ovals match."; END;
+    IF suK == 105 THEN wbHelp(6); END;
+    IF suK == 106 OR suK == 4 THEN suG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// WHAT STUDIES FOUND: ten examiners, and seven surfaces
+// ------------------------------------------------------------
+
+// The errors of ten examiners at five known angles, one SD each way, and
+// the student's own checked stains.
+wbStuA()
+BEGIN
+  LOCAL saI, saX, saY, saE, saP, saD;
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("Ten Examiners and Your Results", G1, 6, 2, 2, wbBLUE, 310);
+  wbSay("Error = estimated angle − known angle, in degrees.", 19, wbGRAY);
+  // ---- 10 to 90 degrees are 264 pixels, 20 degrees of error 50 ----
+  RECT_P(G1, 36, 33, 314, 135, wbGRID, wbWHT);
+  LINE_P(G1, 36, 84, 314, 84, wbGRN);
+  // ---- the gray lines: one SD of W/L of 0.055, turned into degrees ----
+  FOR saI FROM 10 TO 78 STEP 4 DO
+    saX := 42 + ROUND(3.3 * (saI - 10), 0);
+    saY := ROUND(2.5 * 3.151 / wbSn(90 - saI), 0);
+    IF saY <= 50 THEN
+      LINE_P(G1, saX, 84 - saY, saX + 6, 84 - saY, #A0A0A0h);
+      LINE_P(G1, saX, 84 + saY, saX + 6, 84 + saY, #A0A0A0h);
+    END;
+  END;
+  FOR saI FROM 1 TO SIZE(wbKA) DO
+    saX := 42 + ROUND(3.3 * (wbKA(saI) - 10), 0);
+    saE := wbKM(saI) - wbKA(saI);
+    saY := 84 - ROUND(2.5 * saE, 0);
+    saP := MAX(34, 84 - ROUND(2.5 * (saE + wbKS(saI)), 0)); saD := MIN(134, 84 - ROUND(2.5 * (saE - wbKS(saI)), 0));
+    LINE_P(G1, saX, saP, saX, saD, wbMAG); LINE_P(G1, saX + 1, saP, saX + 1, saD, wbMAG);
+    LINE_P(G1, saX - 3, saP, saX + 4, saP, wbMAG); LINE_P(G1, saX - 3, saD, saX + 4, saD, wbMAG);
+    RECT_P(G1, saX - 3, saY - 3, saX + 4, saY + 3, wbMAG, wbMAG);
+    saE := wbF(wbKA(saI), 0) + "°";
+    TEXTOUT_P(saE, G1, MIN(300, saX - 7), 137, 1, wbGRAY, 24);
+  END;
+  FOR saI FROM 1 TO SIZE(wbLE) DO
+    saX := 42 + ROUND(3.3 * (wbLT(saI) - 10), 0);
+    saY := 84 - ROUND(2.5 * MAX(-20, MIN(20, wbLE(saI) - wbLT(saI))), 0);
+    RECT_P(G1, saX - 2, saY - 2, saX + 2, saY + 2, wbBLUE, wbBLUE);
+  END;
+  wbRt("+20", 33, 33, wbGRAY); wbRt("0", 33, 79, wbGRN); wbRt(wbF(-20, 0), 33, 126, wbGRAY);
+  wbSay("Magenta shows the mean error and one SD on either side.", 152, wbMAG);
+  wbSay("SD rose from 3° at 30° to 13° at 75° (Kowalske et al.).", 165, wbMAG);
+  wbSay("Gray shows our model with an SD of 0.055 for W/L.", 178, wbGRAY);
+  IF SIZE(wbLE) == 0 THEN
+    wbSay("Tap Check on a stain to add a blue dot here.", 194, wbBLUE);
+  ELSE
+    saD := wbDif(wbLE, wbLT);
+    saE := "Blue dots for " + wbPl(SIZE(wbLE), "stain") + ". Mean error " + wbSg(wbAvg(saD)) + "°";
+    IF SIZE(wbLE) > 1 THEN saE := saE + ", SD " + wbF(wbSdv(saD), 1) + "°"; END;
+    wbSay(saE, 194, wbBLUE);
+    wbSay("Dots at either edge may hide errors larger than 20°.", 206, wbGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Fabrics", "", "", "", "Help", "Back"});
+END;
+
+// Stains made at 30 degrees on six fabrics and on glass: mean and SD.
+wbStuB()
+BEGIN
+  LOCAL sbI, sbY, sbX, sbP, sbD, sbC;
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("All Drops Hit at 30°", G1, 6, 2, 2, wbBLUE, 310);
+  wbSay("Each square marks a mean angle. Bars extend one SD each way.", 19, wbGRAY);
+  // ---- 10 to 45 degrees are 175 pixels ----
+  LINE_P(G1, 220, 34, 220, 132, wbGRN);
+  FOR sbI FROM 1 TO SIZE(wbFN) DO
+    sbY := 24 + 14 * sbI;
+    sbC := wbMAG;
+    IF sbI <= 3 THEN sbC := wbBLUE; END;
+    TEXTOUT_P(wbFN(sbI), G1, 6, sbY - 5, 1, sbC, 110);
+    sbP := 120 + ROUND(5 * (wbFM(sbI) - wbFV(sbI) - 10), 0); sbD := 120 + ROUND(5 * (wbFM(sbI) + wbFV(sbI) - 10), 0);
+    sbX := 120 + ROUND(5 * (wbFM(sbI) - 10), 0);
+    LINE_P(G1, sbP, sbY, sbD, sbY, sbC); LINE_P(G1, sbP, sbY + 1, sbD, sbY + 1, sbC);
+    RECT_P(G1, sbX - 2, sbY - 2, sbX + 2, sbY + 3, sbC, sbC);
+  END;
+  LINE_P(G1, 120, 134, 295, 134, wbGRAY);
+  FOR sbI FROM 1 TO 4 DO
+    TEXTOUT_P(wbF(10 * sbI, 0) + "°", G1, 63 + 50 * sbI, 137, 1, wbGRAY, 24);
+  END;
+  wbSay("The four means in magenta were significantly below", 153, wbMAG);
+  wbSay("the known angle of 30° (Drazdik et al., 2024).", 166, wbMAG);
+  wbSay("Blood can spread along threads and change the shape.", 181, wbBLK);
+  wbSay("For many stains, the analyst could not tell which", 193, wbBLK);
+  wbSay("way the drop had traveled.", 205, wbBLK);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"People", "", "", "", "Help", "Back"});
+END;
+
+wbStudy()
+BEGIN
+  LOCAL stG, stK;
+  stG := 1;
+  WHILE stG == 1 DO
+    wbAfter();
+    IF wbKc == 1 THEN wbStuA(); ELSE wbStuB(); END;
+    stK := wbGet();
+    IF stK == 101 OR stK == 7 OR stK == 8 THEN wbKc := 3 - wbKc; END;
+    IF stK == 105 THEN wbHelp(7); END;
+    IF stK == 106 OR stK == 4 THEN stG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// A BULLET HOLE: the same formula in a thin flat wall
+// ------------------------------------------------------------
+
+// The hole as it is measured, {W, L} in mm.
+wbHol()
+BEGIN
+  LOCAL hoW, hoL;
+  hoW := wbHD; hoL := ROUND(wbHD / wbSn(wbHA), 1);
+  IF wbHE == 1 THEN hoL := hoL + 1.5; END;
+  IF wbHE == 2 THEN hoW := hoW + 1; END;
+  RETURN {hoW, hoL};
+END;
+
+// A line from the hole at the angle hlA with the wall, hlR pixels long.
+wbRay(hlA, hlR, hlC)
+BEGIN
+  LINE_P(G1, 20, 136, 20 + ROUND(hlR * wbSn(hlA), 0), 136 - ROUND(hlR * wbSn(90 - hlA), 0), hlC);
+END;
+
+wbHoleD()
+BEGIN
+  LOCAL hdL, hdO, hdI, hdS, hdX, hdT;
+  hdL := wbHol();
+  hdO := wbGo(hdL(1), hdL(2), wbHS(1), wbHS(2));
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("A Model Bullet Hole in a Thin Wall", G1, 6, 2, 2, wbBLUE, 310);
+  // ---- the wall from the side, and the paths that fit the margin ----
+  RECT_P(G1, 12, 22, 19, 160, #B4B4BEh, #B4B4BEh);
+  RECT_P(G1, 12, 134, 19, 138, wbWHT, wbWHT);
+  IF hdO == 1 THEN
+    hdX := {{20, 136}};
+    FOR hdI FROM 0 TO 6 DO
+      hdT := wbLo + (wbHi - wbLo) * hdI / 6;
+      hdX := CONCAT(hdX, {{20 + ROUND(110 * wbSn(hdT), 0), 136 - ROUND(110 * wbSn(90 - hdT), 0)}});
+    END;
+    FILLPOLY_P(G1, hdX, #FFDCB4h);
+    wbRay(wbA, 110, wbBLUE);
+  END;
+  wbRay(wbHA, 110, wbGRN);
+  TEXTOUT_P("wall", G1, 2, 164, 1, wbGRAY, 30);
+  TEXTOUT_P("Path length " + wbFs(wbHM) + " m", G1, 40, 164, 1, wbGRAY, 112);
+  // ---- the hole from the front, its long side drawn level ----
+  hdS := MIN(4, 120 / MAX(hdL(1), hdL(2)));
+  RECT_P(G1, 160, 20, 314, 84, #D2D2DAh, #D2D2DAh);
+  hdT := MAX(1, ROUND(hdS * hdL(2) / 2, 0));
+  FOR hdI FROM -hdT TO hdT DO
+    hdX := ROUND(MIN(30, hdS * hdL(1) / 2) * (1 - (hdI / (hdT + 0.5)) ^ 2) ^ 0.5, 0);
+    LINE_P(G1, 237 + hdI, 52 - hdX, 237 + hdI, 52 + hdX, wbBLK);
+  END;
+  TEXTOUT_P("Bullet width " + wbFs(wbHD) + " mm", G1, 160, 90, 1, wbGRAY, 156);
+  TEXTOUT_P("Hole W " + wbF(hdL(1), 1) + " mm, L " + wbF(hdL(2), 1) + " mm", G1, 160, 103, 1, wbBLK, 156);
+  TEXTOUT_P("W/L = " + wbF(wbR, 4), G1, 160, 116, 1, wbBLK, 156);
+  hdT := "Clean edge";
+  IF wbHE == 1 THEN hdT := "Torn edge adds 1.5 mm to L"; END;
+  IF wbHE == 2 THEN hdT := "Crushed edge adds 1 mm to W"; END;
+  TEXTOUT_P(hdT, G1, 160, 129, 1, wbORNG, 156);
+  TEXTOUT_P("Green path at " + wbF(wbHA, 0) + "°", G1, 160, 145, 1, wbGRN, 156);
+  // ---- the answer ----
+  IF hdO == 0 THEN
+    wbSay("W exceeds L even with the allowed measurement error.", 180, wbORNG);
+    wbSay("The distorted edge makes this estimate unusable.", 193, wbBLK);
+  ELSE
+    wbSay("Angle to wall " + wbDeg(wbA) + ". Approx. 95% range " + wbRng(), 180, wbBLUE);
+    hdX := 2 * wbHM * wbSn((wbHi - wbLo) / 2);
+    wbSay("At " + wbFs(wbHM) + " m, the orange endpoints are " + wbF(hdX, 2) + " m apart.", 193, wbORNG);
+  END;
+  hdT := "One hole cannot tell you how far away the shooter was.";
+  IF hdO == 1 AND (wbHA < wbLo OR wbHA > wbHi) THEN hdT := "The known angle falls outside the range. Check the edge."; END;
+  wbSay(hdT, 206, wbBLK);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Edge", "Sizes", "", "", "Help", "Back"});
+END;
+
+// The bullet's width, the two SDs, and the distance.
+wbHolSt()
+BEGIN
+  LOCAL hsA, hsB, hsC, hsD, hsE, hsO;
+  hsA := wbHD; hsB := wbHA; hsC := wbHS(1); hsD := wbHS(2); hsE := wbHM;
+  hsO := INPUT({{hsA,[0]},{hsB,[0]},{hsC,[0]},{hsD,[0]},{hsE,[0]}}, "Model Bullet Hole", {"Bullet, mm:", "Angle, deg.:", "SD of W, mm:", "SD of L, mm:", "Distance, m:"},
+    {"Bullet width from 4 to 20 mm", "Angle to wall, whole degrees from 10 to 90", "Width error SD from 0.1 to 1 mm", "Length error SD from 0.1 to 1 mm", "Distance along the path from 1 to 50 m"});
+  wbAfter();
+  IF hsO == 0 THEN RETURN 0; END;
+  IF hsA < 4 OR hsA > 20 THEN
+    wbMsg("Enter a bullet width from 4 to 20 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF hsB < 10 OR hsB > 90 OR FP(hsB) <> 0 THEN
+    wbMsg("Enter the angle to the wall in whole degrees from 10 to 90. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF MIN(hsC, hsD) < 0.1 OR MAX(hsC, hsD) > 1 THEN
+    wbMsg("Enter both SDs from 0.1 to 1 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF hsE < 1 OR hsE > 50 THEN
+    wbMsg("Enter a distance from 1 to 50 m. Nothing was changed.");
+    RETURN 0;
+  END;
+  hsO := wbR3({hsC, hsD, hsE});
+  wbHD := ROUND(hsA, 1); wbHA := hsB; wbHS := {hsO(1), hsO(2)}; wbHM := hsO(3);
+  wbTold({hsC, hsD, hsE}, hsO);
+  IF wbHD <> hsA THEN wbMsg("The lab rounded the bullet width to " + wbFs(wbHD) + " mm, the nearest 0.1 mm."); END;
+  RETURN 1;
+END;
+
+wbHole()
+BEGIN
+  LOCAL hhG, hhK, hhX, hhY;
+  hhG := 1;
+  WHILE hhG == 1 DO
+    REPEAT hhK := GETKEY; UNTIL hhK == -1;
+    wbHoleD();
+    hhK := wbGet();
+    IF hhK == -1 AND wbTX < 156 AND wbTY >= 18 AND wbTY < 176 THEN
+      // the finger's place seen from the hole: an angle with the wall
+      hhX := MAX(0, wbTX - 20); hhY := MAX(0, 136 - wbTY);
+      IF hhX + hhY > 8 THEN wbHA := MAX(10, ROUND(wbAsn(hhX / (hhX ^ 2 + hhY ^ 2) ^ 0.5), 0)); END;
+    END;
+    IF hhK == 7 OR hhK == 2 THEN wbHA := MAX(10, wbHA - 1); END;
+    IF hhK == 8 OR hhK == 12 THEN wbHA := MIN(90, wbHA + 1); END;
+    IF hhK > 0 THEN wbAfter(); END;
+    IF hhK == 101 THEN wbHE := (wbHE + 1) MOD 3; END;
+    IF hhK == 102 THEN wbHolSt(); END;
+    IF hhK == 105 THEN wbHelp(8); END;
+    IF hhK == 106 OR hhK == 4 THEN hhG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// WHAT CAN ONE MARK SHOW?  Twelve statements in three groups
+// ------------------------------------------------------------
+
+// The statements, two lines each, with their groups (1 on the mark, 2 by
+// the formula, 3 not in one mark) and the reasons, two lines each.
+wbQSet()
+BEGIN
+  wbQT := {{"The stain is 4.2 mm wide.", ""}, {"The hole is 14 mm long.", ""},
+    {"The stain's tail points right.", ""}, {"The estimated angle is 31°,", "with a range of 28° to 35°."},
+    {"The estimated angle to", "the wall is about 40°."}, {"The ratio W/L is 0.52.", ""},
+    {"A hammer caused this stain.", ""}, {"The shooter stood 3 m", "from the wall."},
+    {"This is the victim's blood.", ""}, {"The drop fell from 1.5 m.", ""},
+    {"The person by the door", "fired the gun."}, {"The stain is two days old.", ""}};
+  wbQG := {1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3};
+  wbQW := {{"Measure across the short axis.", "Where you place the edges matters."}, {"Measure the long axis. A torn edge can", "make the endpoints hard to place."},
+    {"You can see the tail. What caused it", "is a separate question."}, {"Use arcsine of W/L for the angle.", "The range also needs assumed SDs."},
+    {"Use arcsine of W/L if the hole fits", "the model of an undistorted oval."}, {"Divide width by length. Errors in either", "measurement can affect the ratio."},
+    {"Different events can leave similar marks.", "An angle cannot identify a weapon."}, {"The hole alone cannot establish how far", "the shooter was from the wall."},
+    {"Shape alone cannot establish that this is", "blood or identify whose it is."}, {"Different paths can end at the same angle.", "That angle alone gives no starting height."},
+    {"An angle cannot identify the person", "who fired a gun."}, {"Width, length and tail shape cannot", "tell you when this stain formed."}};
+END;
+
+// The statements in a new order, nothing answered.
+wbQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  wbQO := MAKELIST(qnI, qnI, 1, 12);
+  FOR qnI FROM 12 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := wbQO(qnI); wbQO(qnI) := wbQO(qnJ); wbQO(qnJ) := qnT;
+  END;
+  wbQI := 1; wbQA := 0; wbQR := 0;
+END;
+
+wbQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdW, qdG, qdS;
+  qdN := wbQO(wbQI);
+  qdT := wbQT(qdN); qdW := wbQW(qdN);
+  qdG := {"You can observe or measure it.", "It takes a calculation using W and L.", "One mark alone cannot show that."};
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  TEXTOUT_P("What Can One Mark Show?", G1, 6, 2, 2, wbBLUE, 200);
+  qdS := wbF(wbQI, 0) + " of 12    " + wbF(wbQR, 0) + " right";
+  wbRt(qdS, 314, 4, wbGRAY);
+  RECT_P(G1, 6, 24, 313, 72, wbBLUE, wbLBLU);
+  TEXTOUT_P(qdT(1), G1, 16, 30, 3, wbBLK, 292);
+  TEXTOUT_P(qdT(2), G1, 16, 50, 3, wbBLK, 292);
+  wbSay("Which key fits the statement?", 82, wbBLK);
+  wbSay("Look means you can see or measure it directly.", 97, wbGRN);
+  wbSay("Math means you use W and L in a calculation.", 110, wbBLUE);
+  wbSay("Cannot means one mark does not give enough evidence.", 123, wbMAG);
+  IF wbQA > 0 THEN
+    IF wbQA == wbQG(qdN) THEN
+      TEXTOUT_P("Correct. " + qdG(wbQG(qdN)), G1, 6, 143, 2, wbGRN, 310);
+    ELSE
+      TEXTOUT_P("Not quite. " + qdG(wbQG(qdN)), G1, 6, 143, 2, wbORNG, 310);
+    END;
+    TEXTOUT_P(qdW(1), G1, 6, 161, 2, wbBLK, 312);
+    TEXTOUT_P(qdW(2), G1, 6, 176, 2, wbBLK, 312);
+    IF wbQI == 12 THEN
+      wbSay("You got " + wbF(wbQR, 0) + " of 12 right. Tap Next to start over.", 198, wbBLUE);
+    ELSE
+      wbSay("Tap Next for another statement.", 198, wbGRAY);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF wbQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"Look", "Math", "Cannot", "", "Help", "Back"});
+  END;
+END;
+
+wbQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    wbAfter();
+    wbQDraw();
+    qzK := wbGet();
+    qzA := 0;
+    IF qzK >= 101 AND qzK <= 103 THEN qzA := qzK - 100; END;
+    IF qzK >= 42 AND qzK <= 44 THEN qzA := qzK - 41; END;
+    IF wbQA == 0 THEN
+      IF qzA > 0 THEN
+        wbQA := qzA;
+        IF qzA == wbQG(wbQO(wbQI)) THEN wbQR := wbQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF wbQI == 12 THEN wbQNew(); ELSE wbQI := wbQI + 1; wbQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN wbHelp(9); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// YOUR OWN NUMBERS: W and L that you measured yourself
+// ------------------------------------------------------------
+
+// The largest SDs that suit W and L: a quarter of W, and a tenth of L,
+// because W/L does not move in a straight line with L.  Rounded down to
+// 0.001, and never below that.
+wbOwMax(omW, omL)
+BEGIN
+  RETURN {MAX(0.001, FLOOR(250 * omW) / 1000), MAX(0.001, FLOOR(100 * omL) / 1000)};
+END;
+
+// W and L.  SDs that are too large for them are lowered, with a sentence.
+wbOwTyp()
+BEGIN
+  LOCAL otW, otL, otO, otM;
+  otW := wbOw(1); otL := wbOw(2);
+  otO := INPUT({{otW,[0]},{otL,[0]}}, "Your Measurements", {"Width W, mm:", "Length L, mm:"},
+    {"Short axis from 0.1 to 500 mm", "Long axis from W to 5,000 mm. Exclude tail."});
+  wbAfter();
+  IF otO == 0 THEN RETURN 0; END;
+  IF otW < 0.1 OR otW > 500 THEN
+    wbMsg("Enter a width from 0.1 to 500 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF otL < otW THEN
+    wbMsg("Length L must be at least as large as width W. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF otL > 5000 THEN
+    wbMsg("Enter a length no greater than 5,000 mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF ROUND(otW, 3) <> otW OR ROUND(otL, 3) <> otL THEN
+    otW := ROUND(otW, 3); otL := ROUND(otL, 3);
+    wbMsg("The lab rounded W and L to the nearest 0.001 mm.");
+  END;
+  wbOw(1) := otW; wbOw(2) := otL; wbOx := 0;
+  otM := wbOwMax(otW, otL);
+  IF wbOw(3) > otM(1) OR wbOw(4) > otM(2) THEN
+    wbOw(3) := MIN(wbOw(3), otM(1)); wbOw(4) := MIN(wbOw(4), otM(2));
+    wbMsg("The lab reduced one or both SDs to fit the new measurements. Tap SDs to check the values.");
+  END;
+  RETURN 1;
+END;
+
+wbOwSD()
+BEGIN
+  LOCAL oaW, oaL, oaO, oaM;
+  oaW := wbOw(3); oaL := wbOw(4);
+  oaM := wbOwMax(wbOw(1), wbOw(2));
+  oaO := INPUT({{oaW,[0]},{oaL,[0]}}, "Measurement Error SDs", {"SD of W, mm:", "SD of L, mm:"},
+    {"0 to " + wbFs(oaM(1)) + " mm, up to 25% of W", "0 to " + wbFs(oaM(2)) + " mm, up to 10% of L"});
+  wbAfter();
+  IF oaO == 0 THEN RETURN 0; END;
+  IF oaW < 0 OR oaW > oaM(1) THEN
+    wbMsg("Enter an SD for W from 0 to " + wbFs(oaM(1)) + " mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  IF oaL < 0 OR oaL > oaM(2) THEN
+    wbMsg("Enter an SD for L from 0 to " + wbFs(oaM(2)) + " mm. Nothing was changed.");
+    RETURN 0;
+  END;
+  oaM := wbR3({oaW, oaL});
+  IF oaM(1) + oaM(2) == 0 THEN
+    wbMsg("After rounding, at least one SD must be 0.001 mm or more. Nothing was changed.");
+    RETURN 0;
+  END;
+  wbOw(3) := oaM(1); wbOw(4) := oaM(2);
+  wbTold({oaW, oaL}, oaM);
+  RETURN 1;
+END;
+
+wbOwn()
+BEGIN
+  LOCAL opG, opK;
+  opG := 1;
+  WHILE opG == 1 DO
+    wbAfter();
+    wbGo(wbOw(1), wbOw(2), wbOw(3), wbOw(4));
+    DIMGROB_P(G1, 320, 240, wbWHT);
+    TEXTOUT_P(IFTE(wbOk1 == 1, "Your Measurements of a Stain", "Your Measurements of a Bullet Hole"), G1, 6, 2, 2, wbBLUE, 310);
+    wbTable(wbOw(1), wbOw(2), wbOw(3), wbOw(4), 20);
+    TEXTOUT_P(wbDeg(wbA) + "   Approx. 95% range " + wbRng(), G1, 6, 107, 2, wbBLUE, 310);
+    wbSay("Rounded to whole degrees, " + wbF(wbA, 0) + "°, range " + wbF(wbLo, 0) + "° to " + wbF(wbHi, 0) + "°", 128, wbBLUE);
+    IF wbOk1 == 1 THEN
+      wbSay("This estimates the drop's angle to the surface at impact.", 146, wbBLK);
+      wbSay("The model assumes a clean oval on a smooth, hard, flat", 159, wbBLK);
+      wbSay("surface. Exclude the tail and any spikes.", 172, wbBLK);
+    ELSE
+      wbSay("This estimates the angle between the path and the wall.", 146, wbBLK);
+      wbSay("Assume a thin, flat wall with no tearing or bending", 159, wbBLK);
+      wbSay("and a straight path with no earlier impact.", 172, wbBLK);
+    END;
+    IF wbOx == 1 THEN
+      wbSay("Try the example. W = 4 mm and L = 8 mm give 30°.", 190, wbMAG);
+      wbSay("Tap Type to enter your own measurements in mm.", 203, wbMAG);
+    ELSE
+      wbSay("Use this model for practice only. Keep it out of casework.", 190, wbORNG);
+      wbSay("Kind switches between a stain and a hole. Both use W/L.", 203, wbORNG);
+    END;
+    BLIT_P(G0, 0, 0, G1);
+    DRAWMENU({"Type", "SDs", "Many", "Kind", "Help", "Back"});
+    opK := wbGet();
+    IF opK == 101 THEN wbOwTyp(); END;
+    IF opK == 102 THEN wbOwSD(); END;
+    IF opK == 103 THEN wbMany(wbOw(1), wbOw(2), wbOw(3), wbOw(4)); END;
+    IF opK == 104 THEN wbOk1 := 3 - wbOk1; END;
+    IF opK == 105 THEN wbHelp(10); END;
+    IF opK == 106 OR opK == 4 THEN opG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// SETTINGS, MENU, START
+// ------------------------------------------------------------
+
+// The surface or the seed.  Each change starts a new set of stains.
+// Returns 2 for Quit.
+wbSet()
+BEGIN
+  LOCAL seI, seS, seO;
+  seI := 0;
+  CHOOSE(seI, "Settings (new set clears list)", {"Smooth surface", "Rough surface", "Random surface",
+    "Seed now " + wbF(wbSeed, 0), "Quit BloodLab"});
+  wbAfter();
+  IF seI == 5 THEN RETURN 2; END;
+  IF seI < 1 OR seI > 5 THEN RETURN 0; END;
+  IF seI <= 3 THEN wbSf := seI; END;
+  IF seI == 4 THEN
+    seS := wbSeed;
+    seO := INPUT({{seS,[0]}}, "Repeat a Set of Stains", {"Seed:"}, {"1 to 9,999 repeats a set. 0 starts a new one."});
+    wbAfter();
+    IF seO == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      wbMsg("Enter a whole number from 0 to 9,999 for the seed. Nothing was changed.");
+      RETURN 0;
+    END;
+    wbSeed := seS;
+  END;
+  wbSet0();
+  wbNote := "New set. The checked list is empty. Place all four marks.";
+  IF wbSdOK == 0 THEN wbNote := "Seed unavailable. This set may differ from the last one."; END;
+  RETURN 1;
+END;
+
+// BL_VALS: the numbers kept in Home; 0 where there is none yet.
+wbVals()
+BEGIN
+  LOCAL vaD;
+  wbCalc();
+  vaD := wbDif(wbLE, wbLT);
+  BL_VALS := {0, 0, 0, 0, 0, SIZE(wbLE), 0, 0};
+  IF wbOK == 1 THEN
+    BL_VALS(1) := wbW; BL_VALS(2) := wbL; BL_VALS(3) := wbA; BL_VALS(4) := wbLo; BL_VALS(5) := wbHi;
+  END;
+  IF SIZE(vaD) > 0 THEN BL_VALS(7) := wbAvg(vaD); BL_VALS(8) := wbSdv(vaD); END;
+END;
+
+wbMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "BloodLab", {"Steep stains", "Margin of error", "What goes wrong", "What studies found",
+    "A bullet hole", "What can one mark show?", "Your own numbers", "Settings and Quit"});
+  wbAfter();
+  IF muI == 1 THEN wbCurve(); END;
+  IF muI == 2 THEN wbMargin(); END;
+  IF muI == 3 THEN wbWrong(); END;
+  IF muI == 4 THEN wbStudy(); END;
+  IF muI == 5 THEN wbHole(); END;
+  IF muI == 6 THEN wbQuiz(); END;
+  IF muI == 7 THEN wbOwn(); END;
+  IF muI == 8 THEN
+    IF wbSet() == 2 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+wbInit()
+BEGIN
+  // ---- house colours ----
+  wbBLUE := #003CC8h; wbMAG := #C800C8h; wbRED := #FF0000h;
+  wbGRN := #008C3Ch; wbORNG := #FF4500h; wbGRAY := #5A5A5Ah;
+  wbFOOT := #1E90FFh; wbGRID := #E1E4EBh; wbWHT := #FFFFFFh;
+  wbBLK := #000000h; wbLBLU := #DCE6FFh; wbLMAG := #FAE6FAh;
+  wbBLD := #8C1414h; wbPAP := #F4F0E6h;
+  // ---- the minus sign that STRING writes, plus-minus, times, degree ----
+  wbMn := CHAR(8722); wbPm := CHAR(177); wbTi := CHAR(215); wbDg := CHAR(176);
+  // ---- one degree, whatever unit the current app has set ----
+  wbUn := ASIN(1) / 90;
+  wbTX := -1; wbTY := -1;
+  wbNote := "";
+  wbSD := {0.1, 0.2, 0.3, 0.4};
+  wbSf := 1; wbSeed := 0; wbSdOK := 1; wbNSd := 0;
+  wbCv := 0.5; wbCs := 0.02; wbSm := {};
+  wbOn := {1, 0, 0, 0, 0}; wbAm := {2, 1, 20, 0.5, 10}; wbGA := 30;
+  // Kowalske and others (2025), Table 2, ten examiners: true angle, mean, SD
+  wbKA := {30, 45, 60, 75, 90}; wbKM := {26.6, 49.2, 59.6, 71.7, 85}; wbKS := {3, 5, 6.3, 13, 10.3};
+  // Drazdik and others (2024), stains at 30 degrees: mean, SD
+  wbFN := {"Glass", "Cotton", "Polyester", "Rayon", "Nylon, spandex", "Modal blend", "Polyester, spandex"};
+  wbFM := {28.4, 29.6, 26.4, 26.5, 23.5, 22.1, 19.8}; wbFV := {3, 4.4, 9.8, 1.5, 2.2, 2, 1.9};
+  wbKc := 1;
+  wbHD := 9; wbHA := 40; wbHE := 0; wbHS := {0.3, 0.3}; wbHM := 5;
+  wbOw := {4, 8, 0.1, 0.2}; wbOk1 := 1; wbOx := 1;
+  wbQSet();
+  wbSet0();
+  wbQNew();
+  BL_VALS := {0, 0, 0, 0, 0, 0, 0, 0};
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+wbWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, wbWHT);
+  RECT_P(G1, 4, 4, 315, 235, wbORNG, #FFF0DCh);
+  TEXTOUT_P("BloodLab", G1, 14, 10, 3, wbBLUE, 220);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, wbGRAY, 64);
+  TEXTOUT_P("At what angle did the drop hit the surface?", G1, 14, 34, 2, wbBLK, 292);
+  TEXTOUT_P("The stain is simulated. Measure the angle from the", G1, 14, 54, 1, wbBLK, 292);
+  TEXTOUT_P("surface. In this model, a 90° impact leaves a circle.", G1, 14, 67, 1, wbBLK, 292);
+  TEXTOUT_P("A lower angle leaves a longer, narrower oval.", G1, 14, 80, 1, wbBLK, 292);
+  TEXTOUT_P("Drag the magenta mark to the left end of the oval.", G1, 14, 98, 1, wbGRN, 292);
+  TEXTOUT_P("Tap Mark for the right end, top and bottom. Skip the tail.", G1, 14, 111, 1, wbGRN, 292);
+  TEXTOUT_P("Read the angle in degrees. Tap Check for the true angle.", G1, 14, 124, 1, wbGRN, 292);
+  TEXTOUT_P("Menu lets you explore errors and a model bullet hole.", G1, 14, 142, 1, wbMAG, 292);
+  TEXTOUT_P("One angle cannot tell you who was there or what happened.", G1, 14, 155, 1, wbMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 173, 1, wbRED, 292);
+  TEXTOUT_P("forensic or legal use. Do not use for casework.", G1, 14, 186, 1, wbRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 210, 2, wbFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  wbWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT BloodLab()
+BEGIN
+  LOCAL mnK, mnGo, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  wbInit();
+  wbWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    wbAfter();
+    wbVals();
+    wbDraw();
+    wbNote := "";                      // a note lasts one frame
+    mnK := wbGet();
+    IF mnK == -1 THEN
+      IF wbTX >= 4 AND wbTX < 208 AND wbTY >= 18 AND wbTY < 178 THEN wbDrag(); END;
+      IF wbTX >= 208 AND wbTY >= 83 AND wbTY < 135 THEN wbAct := IP((wbTY - 83) / 13) + 1; END;
+    END;
+    IF mnK == 2 OR mnK == 12 OR mnK == 7 OR mnK == 8 THEN wbArrow(mnK); END;
+    IF mnK == 101 THEN wbNew(); END;
+    IF mnK == 102 THEN wbAct := wbAct MOD 4 + 1; END;
+    IF mnK == 103 THEN wbCheck(); END;
+    IF mnK == 104 THEN wbMath(); END;
+    IF mnK == 105 THEN wbHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := wbMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in BL_VALS.
+  wbVals();
+  wbQT := {}; wbQW := {};
+  mnS := "BloodLab. " + wbPl(SIZE(wbLE), "stain") + " checked";
+  IF SIZE(wbLE) > 0 THEN mnS := mnS + ", mean error " + wbSg(BL_VALS(7)) + " degrees"; END;
+  mnS := mnS + ". See BL_VALS";
+  RETURN mnS;
+END;

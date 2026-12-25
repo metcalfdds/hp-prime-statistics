@@ -33,7 +33,7 @@ prime_facts_v1.apply()
 from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 
 NAME = 'BloodLab_beta_ver01'
-PROG = next(p for p in (os.path.join(d, NAME + '.txt') for d in ('candidates', 'programs')) if os.path.exists(p))
+PROG = next(p for p in (os.path.join(d, NAME + '.txt') for d in ('candidates', 'programs', BL)) if os.path.exists(p))
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
 FACTS = json.load(open(os.path.join(BL, 'source_facts.json'), encoding='utf-8'))
