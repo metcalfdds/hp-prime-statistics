@@ -1,0 +1,253 @@
+// ---- hjCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+hjCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+hjF(fmV, fmD)
+BEGIN
+  RETURN hjCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// An error with its sign: "+0.8", "-1.2" (with the true minus sign),
+// and "0.0" for none.
+hjSg(sgV)
+BEGIN
+  IF ROUND(sgV, 1) > 0 THEN RETURN "+" + hjF(sgV, 1); END;
+  RETURN hjF(sgV, 1);
+END;
+@@@
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+hjTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == hjMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A count's noun is singular for 1: "1 photo", "23 photos".
+hjPl(plN, plW)
+BEGIN
+  IF plN == 1 THEN RETURN "1 " + plW; END;
+  RETURN hjF(plN, 0) + " " + plW + "s";
+END;
+
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+hjDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+hjAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  hjDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in hjTX, hjTY).
+hjWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  hjDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  hjTX := -1; hjTY := -1;
+  IF SIZE(wm1) > 0 THEN hjTX := wm1(1); hjTY := wm1(2); wk := -1; END;
+  hjDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in hjTX, hjTY; the finger may still be
+// down, so that a page can follow a drag), or the code of a key.
+hjGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  hjTX := -1; hjTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    hjTX := geM1(1); hjTY := geM1(2);
+    IF hjTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      hjDrain();
+      RETURN 100 + MIN(6, IP(hjTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+hjMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  hjAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+hjBusy(buS)
+BEGIN
+  RECT_P(G0, 2, 96, 317, 140, hjORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, hjBLK, 240);
+END;
+
+
+// ------------------------------------------------------------
+// PAGES: a frame, lines of text, right-aligned cells, the footer
+// ------------------------------------------------------------
+
+hjPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, hjWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+hjLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+hjSay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+hjRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := hjTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+hjPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, hjFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN hjWaitAny();
+END;
+@@@
+// A normal random number, average 0 and SD 1: the polar method of
+// Marsaglia and Bray, which needs no sine or cosine and so works the
+// same in degrees and in radians.
+hjNorm()
+BEGIN
+  LOCAL nmU, nmV, nmS;
+  REPEAT
+    nmU := 2 * RANDOM - 1;
+    nmV := 2 * RANDOM - 1;
+    nmS := nmU ^ 2 + nmV ^ 2;
+  UNTIL nmS < 1 AND nmS > 0;
+  RETURN nmU * (-2 * LN(nmS) / nmS) ^ 0.5;
+END;
+
+// The average of a list, and its SD from a second pass (n - 1 below
+// the line); the SD of fewer than two numbers is 0.
+hjAvg(avL)
+BEGIN
+  LOCAL avI, avS;
+  avS := 0;
+  FOR avI FROM 1 TO SIZE(avL) DO avS := avS + avL(avI); END;
+  RETURN avS / SIZE(avL);
+END;
+
+hjSdv(pdL)
+BEGIN
+  LOCAL pdI, pdS, pdA;
+  IF SIZE(pdL) < 2 THEN RETURN 0; END;
+  pdA := hjAvg(pdL);
+  pdS := 0;
+  FOR pdI FROM 1 TO SIZE(pdL) DO pdS := pdS + (pdL(pdI) - pdA) ^ 2; END;
+  RETURN (pdS / (SIZE(pdL) - 1)) ^ 0.5;
+END;
+
+// The errors: estimates minus real heights.
+hjDif(dfE, dfM)
+BEGIN
+  LOCAL dfI, dfL;
+  dfL := {};
+  FOR dfI FROM 1 TO SIZE(dfE) DO dfL := CONCAT(dfL, {dfE(dfI) - dfM(dfI)}); END;
+  RETURN dfL;
+END;
