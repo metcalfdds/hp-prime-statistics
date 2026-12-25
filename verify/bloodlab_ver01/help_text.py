@@ -1,0 +1,91 @@
+"""The Help pages of BloodLab: (title, [(colour, paragraph), ...]).  make_bloodlab.py wraps them at the glyph widths that were
+measured on the Virtual Calculator."""
+HELP = [
+ ("Reading the result", [
+  ("BLK", "The angle is between the drop's path and the surface. 90° is straight down; a small angle is a long, flat slant."),
+  ("BLUE", "\"41.8°, margin 39.8° to 43.9°\" means: the marks give 41.8°, and with errors of the usual size the true angle is in the margin about 95 times in 100."),
+  ("GRN", "Check compares your angle with the true one, which only the program knows. The green oval is the drop's own oval."),
+  ("MAG", "Drag to bring the magenta mark close. Then use the arrow keys, 1 pixel at a time, and watch the magnifier: its two blocks must be level with the last dark pixel."),
+  ("GRAY", "Mark goes to the next mark; so does a tap on its line."),
+ ]),
+ ("Where the formula comes from", [
+  ("BLK", "Think of the drop as a ball W wide that comes down at a slant. The surface cuts its path at a slant too, so the stain is as wide as the ball and longer than it: L = W/sin(angle)."),
+  ("BLUE", "Turned around: sin(angle) = W/L, and the angle is the arcsine of W/L. Half as wide as it is long is 30°. As wide as it is long is 90°."),
+  ("GRN", "Only the shape counts. A large drop and a small one that land at the same angle leave the same W/L."),
+  ("GRAY", "A real drop is a liquid that spreads and splashes, so this is a model. What studies found shows how it did."),
+  ("GRAY", "The angle of impact is the angle with the plane of the surface (ASB Technical Report 033, 2017)."),
+ ]),
+ ("What to leave out", [
+  ("BLK", "Measure the oval that the drop itself left. Leave out the tail, the spines at the edge, and small drops nearby."),
+  ("MAG", "The tail hides one end of the oval. Follow the curve of the sides, and put the mark where they would close. If you count the tail, L is too long and the angle too flat."),
+  ("BLUE", "The tail is useful for something else: it points the way the drop was moving."),
+  ("GRN", "Settings has a rough surface, whose bumps hide the edge. Put the mark through the middle of the bumps, not at the tip of the largest one."),
+  ("GRAY", "In this program a stain below 60° gets a tail and a steeper one does not. Real stains are less tidy."),
+ ]),
+ ("The margin of error", [
+  ("BLK", "No mark is exact. W and L each get an SD, how far they are usually off. The page shows how far that moves W/L."),
+  ("BLUE", "The squares of the two moves add up to the variance of W/L, and 1.96 SDs each way hold about 95%. The arcsine then turns the two ends into angles."),
+  ("BLUE", "So the margin can be longer above the angle than below it, and it stops at 90°."),
+  ("MAG", "At the start: 0.1 mm for W and 0.2 mm for L on a smooth surface, 0.3 and 0.4 mm on a rough one. These are choices, not measurements; SDs changes them."),
+  ("GRN", "Many measures the stain 500 times with random errors, to test the margin."),
+ ]),
+ ("Steep stains", [
+  ("BLK", "At 30° the width is half the length. At 80° it is already 98% of the length, and at 90° it is 100%. So near 90° a tiny error in W or L is many degrees."),
+  ("MAG", "The page draws the curve. Drag to a small W/L and then to a large one, and compare how wide the blue strip is. SD changes the error in W/L."),
+  ("BLUE", "In one study 454 people marked the ovals on 18 pictures. For stains made at 90° their average error was close to 8° (Liscio and Moore)."),
+  ("GRN", "So \"nearly round\" is a sound result, and \"exactly 84°\" is not."),
+ ]),
+ ("What goes wrong", [
+  ("BLK", "The margin covers small random errors. A mistake moves every reading the same way, and measuring again does not help."),
+  ("MAG", "Counting the tail makes L too long, and the angle too flat. A camera that leans makes L look short, and the angle too steep. Blood that spreads evenly all around makes the oval rounder, and the angle too steep."),
+  ("GRN", "A wrong ruler changes W and L by the same percent, so the angle stays right."),
+  ("BLUE", "On a curved, folded or soft surface the oval is not a flat oval at all, and the formula does not hold."),
+  ("GRAY", "The sizes on this page are examples, not measurements."),
+ ]),
+ ("What studies found", [
+  ("BLK", "Ten examiners measured stains made at known angles. On average they were within 5°, but their readings of 75° stains had an SD of 13°."),
+  ("MAG", "The formula predicts that pattern. If W/L is off by an SD of 0.055 at every angle, the gray lines follow. The 0.055 is this program's fit to their SDs, not a number from the paper."),
+  ("BLUE", "On cloth the answer depended on the cloth. For stains made at 30°, cotton gave 29.6° on average and a polyester and spandex blend gave 19.8°."),
+  ("GRN", "Your checked stains are the blue dots. This program's stains are true ovals, which an examiner cannot know."),
+ ]),
+ ("A bullet hole", [
+  ("BLK", "A bullet that goes through a thin flat wall at a slant leaves a long hole, and the same formula gives its angle with the wall."),
+  ("BLUE", "The hole gives a line, not a place. The orange fan shows the paths that fit the margin: the farther back, the wider it gets."),
+  ("MAG", "Walls tear and bend. Studies found errors that differ with the angle, the wall and the bullet. In drywall the oval did better below 64°; in sheet metal it could be far off."),
+  ("GRN", "In one study a rod put through the hole did better than the oval in most cases. At the lowest angles the shape of the hole did better (Mattijssen and Kerkhoff)."),
+  ("GRAY", "The holes here are drawings. The torn and the crushed edge are made-up sizes."),
+ ]),
+ ("What one mark cannot show", [
+  ("RED", "An angle is geometry. It does not say what caused the mark, who was there, or whose blood it is."),
+  ("BLK", "A cause is a judgment about a whole pattern, and it can be wrong. In a test with 75 analysts and 192 patterns, 11.2% of the answers were wrong where the cause was known (Hicklin and others)."),
+  ("BLUE", "Many paths end at the same angle, so one stain does not give the height or the speed of the drop."),
+  ("GRN", "The page asks you to sort twelve statements: measured on the mark, worked out from W and L, or not in the mark at all."),
+ ]),
+ ("Your own numbers", [
+  ("BLK", "Let a drop of colored water fall on paper that leans at a known angle. Let it dry, and lay a ruler beside it."),
+  ("BLUE", "Measure from straight above. W is the short way across and L the long way, without the tail. Type them in mm."),
+  ("MAG", "The SDs: let five people measure the same stain, and use the SD of their widths and of their lengths."),
+  ("GRN", "Then compare the angle with the one that you set."),
+  ("GRAY", "An SD may be up to a quarter of W or a tenth of L. With more than that, the formula for the margin does not hold."),
+ ]),
+ ("Settings and Home", [
+  ("BLK", "Settings has a smooth surface, a rough one, or either at random, and the seed. Each change starts a new set of stains."),
+  ("BLUE", "A seed from 1 to 9,999 gives the same stains every time, so that a class can measure the same ones. A seed of 0 gives new ones."),
+  ("GRAY", "On the main page, Esc quits and Enter opens Menu."),
+  ("GRN", "BL_VALS in Home holds W and L in mm, the angle, the two ends of its margin, the stains checked, their average error, and the SD of the errors. 0 means none yet."),
+  ("BLUE", "SpatterLab, another program, goes on from here: many stains, and the place where their lines cross."),
+ ]),
+ ("Sources, the stains", [
+  ("BLUE", "Kowalske, Z., Snively, D. T., Oleiwi, A., and Williams, G. (2025). Forensic Science International: Reports 11, 100418. Table 2: ten examiners."),
+  ("BLK", "Drazdik, D. J., Hammond, D. M., Worst, T. J., and Oechsle, C. M. (2024). Forensic Science International 361, 112096. Stains on fabrics."),
+  ("BLUE", "Liscio, E., and Moore, C. C. A large-scale study of bloodstain ellipse marking (abstract)."),
+  ("BLK", "ASB Technical Report 033 (2017). Terms and Definitions in Bloodstain Pattern Analysis."),
+  ("BLUE", "Hicklin, R. A., and others. Black Box Evaluation of Bloodstain Pattern Analysis Conclusions. Report 304645, National Institute of Justice."),
+ ]),
+ ("Sources, the bullet holes", [
+  ("BLUE", "Mattijssen, E. J. A. T., and Kerkhoff, W. (2016). Bullet trajectory reconstruction. Forensic Science International 262, 204−211 (abstract)."),
+  ("BLK", "Walters, M., and Liscio, E. (2020). Single bullet impacts and the 2D ellipse method. Journal of Forensic Sciences 65, 1120−1127 (abstract)."),
+  ("BLUE", "Liscio, E., and Imran, R. (2020). Bullet holes in a metal surface. Forensic Science International 317, 110504 (abstract)."),
+  ("GRAY", "Written for the HP Prime by Roger D. Metcalf, 2026, with ChatGPT (OpenAI) and Claude (Anthropic). A teaching aid: not for casework."),
+ ]),
+]

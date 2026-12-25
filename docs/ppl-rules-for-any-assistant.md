@@ -94,7 +94,7 @@
 
 ## 7. Waiting for a key or a touch
 
-- `GETKEY` returns -1 when no key is down. Reliable codes: Esc 4, Up 2, Down 12, Left 7, Right 8, Enter 30, Plus 50, Minus 45, 0 42. Route anything else through a `CHOOSE` menu.
+- `GETKEY` returns -1 when no key is down. Reliable codes: Esc 4, Up 2, Down 12, Left 7, Right 8, Enter 30, Plus 50, Minus 45, 0 47 (corrected 24 Dec 2026; it said 42, which is the 1 key). Route anything else through a `CHOOSE` menu.
 - `UNTIL k == -1` drains; `UNTIL k > -1` waits. They look alike and do opposite things.
 - **Drain, wait, drain**, because the key that closed an `INPUT` or `CHOOSE` is still in the buffer and would skip the screen you just drew:
   ```

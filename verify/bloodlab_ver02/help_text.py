@@ -1,0 +1,91 @@
+"""The Help pages of BloodLab: (title, [(colour, paragraph), ...]).  The words are ChatGPT's, from the shared log, 24 December 2026.
+make_bloodlab.py wraps them at the glyph widths that were measured on the Virtual Calculator."""
+HELP = [
+ ('Reading Your Result', [
+  ("BLK", "The impact angle is measured from the surface. A drop hitting at 90° travels perpendicular to it. A lower angle gives a longer oval in this model."),
+  ("BLUE", "An estimate of 52.1° with a range of 49.1° to 55.4° allows for small random errors in measuring the oval. Bias can put the true angle outside that range."),
+  ("GRN", "Tap Check. Green outlines the simulated oval. Error is your angle minus the true angle. A positive error means your estimate is too high."),
+  ("MAG", "Drag the magenta mark. Use Left or Right for the ends and Up or Down for the edges. Each step is one pixel. Line up the magnifier's blocks with the oval's last dark pixel."),
+  ("GRAY", "Tap Mark for the next mark or tap its name to select it."),
+ ]),
+ ('Why Use Arcsine?', [
+  ("BLK", "Picture a round drop moving in a straight line. In this model its path meets a flat surface and forms an oval. W is its width and L its length."),
+  ("BLUE", "The geometry gives L = W/sin(angle). So sin(angle) = W/L. Arcsine tells us which angle has that sine."),
+  ("GRN", "If W is 4 mm and L is 8 mm, W/L is 0.5 and the angle is 30°. Double both measurements. What happens to the angle?"),
+  ("GRAY", "Only the ratio matters in this model. Real drops can spread or splash. See What studies found in Menu."),
+  ("GRAY", "Measure the angle from the plane of the surface (ASB Technical Report 033, 2017)."),
+ ]),
+ ('Where Does the Oval End?', [
+  ("BLK", "Measure the main oval. Leave out the tail, spikes along the edge and small stains nearby."),
+  ("MAG", "If a tail hides one end, follow the curved sides to where they would meet. Including the tail makes L too large and the estimated angle too low."),
+  ("BLUE", "In this simulation the tail points in the direction of travel along the surface. A real stain may be ambiguous."),
+  ("GRN", "Try a rough surface in Settings and Quit. Follow the middle of the uneven edge instead of the longest spike."),
+  ("GRAY", "The lab draws a tail only below 60°. That cutoff is a rule for these drawings. Real stains vary."),
+ ]),
+ ('Margin of Error', [
+  ("BLK", "SD means standard deviation. It measures spread."),
+  ("BLUE", "Assume small, independent errors. Square the two effects on W/L, add them and take the square root to estimate the SD of W/L."),
+  ("BLUE", "For normal errors, use W/L ± 1.96 SDs for an approximate 95% range. Keep the limits between 0 and 1 before taking each arcsine."),
+  ("MAG", "Tap SDs to change the assumed SDs for W and L. They start at 0.1 and 0.2 mm on smooth surfaces, 0.3 and 0.4 mm on rough ones."),
+  ("GRN", "Many adds random errors up to 500 times. It counts angles inside the original range. The cap at 90° can raise that percentage."),
+ ]),
+ ('Nearly Round Stains', [
+  ("BLK", "At 30°, W is half of L. At 80°, W is about 98% of L. At 90°, W equals L. Near 90°, a tiny change in W/L can move the angle several degrees."),
+  ("MAG", "Keep the SD fixed. Drag from a low ratio toward 1. Compare the pink band for W/L with the blue band for the angle. Tap SD to change the assumed spread."),
+  ("BLUE", "In a study of 18 images, 454 participants marked stain outlines. For impacts at 90°, the average error was about 8° (Liscio and Moore)."),
+  ("GRN", "A nearly round stain can support a range of steep angles. A result of 84.0° can still be off by several degrees."),
+ ]),
+ ('What Goes Wrong?', [
+  ("BLK", "Bias can shift many readings in the same direction. Repeating a biased measurement does not remove the bias. The range models random error only."),
+  ("MAG", "In these examples a tail lengthens L. Counting bumps widens W. Camera tilt shortens the image of L. Adding the same distance to W and L makes the oval rounder."),
+  ("GRN", "Switch all effects off. Turn on just the ruler error. Why does W/L stay the same when both lengths increase by the same percent?"),
+  ("BLUE", "A folded, curved or absorbent surface can distort the outline. The flat oval model may fail."),
+  ("GRAY", "The sizes of the effects are made up. Tap Sizes to change them."),
+ ]),
+ ('What the Studies Found', [
+  ("BLK", "Ten examiners tested five angles. Each group mean was within 5° of the known angle. At 75° the mean was 71.7° with an SD of 13°. Individual estimates varied."),
+  ("MAG", "Magenta shows mean error ± one SD. The gray lines use an SD of 0.055 for W/L. We chose that value to approximate the pattern in the study."),
+  ("BLUE", "Tap Fabrics. For impacts at 30°, the mean estimate was 29.6° on cotton and 19.8° on a polyester and spandex blend. Compare both with the green line."),
+  ("GRN", "Tap People to return. Blue dots show your errors. You measured simulated ovals. The examiners measured real stains."),
+ ]),
+ ('A Model Bullet Hole', [
+  ("BLK", "For a clean oval in a thin, flat wall, arcsine of W/L estimates the angle to the wall. Drag the green path. Edge changes the shape of the hole."),
+  ("BLUE", "Blue shows the estimate. Orange shows the angle range. Increase the distance in Sizes. The endpoints move farther apart. The hole gives no firing distance."),
+  ("MAG", "In one drywall study the method performed better below 64°. In sheet metal, bending could cause large errors. Results depend on the material and impact."),
+  ("GRN", "Mattijssen and Kerkhoff found that a probe usually did better. At the lowest angles, the ellipse or lead-in method did better."),
+  ("GRAY", "The edge distortions are made up. Never use this lab for casework."),
+ ]),
+ ('What Can One Mark Show?', [
+  ("RED", "One angle cannot establish what happened, who was there or whose blood it was. A stain's shape alone cannot establish that it is blood."),
+  ("BLK", "Hicklin and colleagues studied 75 analysts using a pool of 192 patterns. For prompts with a known cause, 11.2% of responses were wrong. That figure applies to pattern interpretation. It does not measure angle accuracy."),
+  ("BLUE", "Different paths can end at the same angle. A single oval cannot tell you the drop's starting height or speed."),
+  ("GRN", "Sort 12 statements. Use Look for direct observations or measurements, Math for calculations and Cannot when the mark alone is insufficient."),
+ ]),
+ ('Your Own Numbers', [
+  ("BLK", "Try Type with W = 4 mm and L = 8 mm. You should get 30°. Kind switches between a stain and a hole."),
+  ("BLUE", "For practice, drop colored water vertically onto tilted paper. If the paper is 30° above horizontal, the impact angle is 60°. Let the stain dry."),
+  ("MAG", "View the paper straight on. Measure the short and long axes in mm. Exclude the tail. Compare your estimate with 60°."),
+  ("GRN", "Have five people measure the same oval. Find the sample SD of their widths and of their lengths. Enter both with SDs."),
+  ("GRAY", "The lab limits the SDs to 25% of W and 10% of L. The approximation works best for small errors."),
+ ]),
+ ('Settings and Home', [
+  ("BLK", "In Settings and Quit, choose smooth, rough or random. Selecting a surface or setting a seed clears saved checks and starts a new set."),
+  ("BLUE", "Use the same surface and seed (1 to 9,999) to repeat a set on the same calculator. Use 0 for a new set."),
+  ("GRAY", "On the main screen Enter opens Menu and Esc quits. To start from Home, type BloodLab without parentheses."),
+  ("GRN", "BL_VALS stores the main stain's W and L in mm, angle and both limits in degrees, number saved, mean signed error and SD of errors. Missing values show 0. The error SD needs two checks."),
+  ("BLUE", "SpatterLab explores where lines from several stains meet."),
+ ]),
+ ('Sources for Stains', [
+  ("BLUE", "Kowalske Z, Snively DT, Oleiwi A, Williams G. Forensic Sci Int Rep. 2025, 11, 100418. Table 2, ten examiners."),
+  ("BLK", "Drazdik DJ, Hammond DM, Worst TJ, Oechsle CM. Forensic Sci Int. 2024, 361, 112096. Fabric study."),
+  ("BLUE", "Liscio E, Moore CC. A large-scale study of bloodstain ellipse marking. Abstract only."),
+  ("BLK", "ASB Technical Report 033. Terms and Definitions in Bloodstain Pattern Analysis. 2017."),
+  ("BLUE", "Hicklin RA et al. Black Box Evaluation of Bloodstain Pattern Analysis Conclusions. National Institute of Justice report 304645."),
+ ]),
+ ('Sources for Bullet Holes', [
+  ("BLUE", "Mattijssen EJAT, Kerkhoff W. Bullet trajectory reconstruction. Forensic Sci Int. 2016, 262, 204-211. Abstract only."),
+  ("BLK", "Walters M, Liscio E. Single bullet impacts and the 2D ellipse method. J Forensic Sci. 2020, 65, 1120-1127. Abstract only."),
+  ("BLUE", "Liscio E, Imran R. Bullet holes in sheet metal. Forensic Sci Int. 2020, 317, 110504. Abstract only."),
+  ("GRAY", "Written for the HP Prime by Roger D. Metcalf, 2026, with ChatGPT (OpenAI) and Claude (Anthropic). For teaching only. Do not use for casework."),
+ ]),
+]

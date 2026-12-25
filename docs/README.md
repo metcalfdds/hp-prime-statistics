@@ -2,13 +2,13 @@
 
 | File | What it is |
 | --- | --- |
-| `lessons-learned_v7zzzz.md` | The main reference: PPL, CAS and MicroPython behaviour found on hardware, and the house rules that came out of it. Start here. |
+| `lessons-learned_v7zzzza.md` | The main reference: PPL, CAS and MicroPython behaviour found on hardware, and the house rules that came out of it. Start here. |
 | `book/` | **From the book.** Draft 105's Appendix F, "For HP programmers", as Draft 105 printed it, with its references: in Draft 106 (26 Nov 2026, the refocus) it left the book for this repository and the book's future website. |
 | `test-status.md` | The dated record of what has been tested, on what, and what each round found (moved from the top of the README, 27 Oct 2026). |
 | `two-shortcuts.md` | Loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file: how each works, what we found, and who found what (1 Nov 2026). HP's manuals describe neither. |
 | `data/` | The sources of every preset in the October 2026 programs, and the checks made on them. |
 | `micropython-on-the-prime.md` | Field notes on the Python side: what the interpreter is, how the bridge fails, and when it is worth using. |
-| `programmer-notes/` | **For programmers, the programs of Volume IV** (23 December 2026, round 137): one page for each program, and one for the testing tools. What it does, how it is built, which choices were made and why, what was learned, and its tests. Its own README is the index. |
+| `programmer-notes/` | **For programmers, the programs of Volume IV** (23 December 2026, round 137): one page for each program, and one for the testing tools. What it does, how it is built, which choices were made and why, what was learned, and its tests. Since 24 December 2026 also **how the programs were tested**, the faults that taught the most, and the candidate BloodLab. Its own README is the index. |
 | `implementation-notes.md` | Why the code looks the way it does. Annotated excerpts, for people who write PPL. |
 | `historical-cross-checks.md` | Worked examples from HP's own statistics programs of 1974 to 1988, used as a second check on NormExplorer, BayesTree and twelve other programs, plus reference cases for testing your own programs. |
 | `ppl-rules-for-any-assistant.md` | The Lessons Learned condensed to about 6,200 words of flat rules and testing steps for an AI assistant with a small context window (a local model in LM Studio, say), with a 2 × 2 table analyzer that passes the gate, the case scan, the harness and the monkey test as the example to imitate. Version 5 (16 December 2026) follows Lessons Learned v7zzzw, whose section 17 gives the testing steps in full. |
