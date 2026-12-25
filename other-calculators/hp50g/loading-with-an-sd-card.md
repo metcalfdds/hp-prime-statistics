@@ -1,4 +1,4 @@
-# Putting the *Statisticles* on an HP 50g with an SD card (version 5, 24 December 2026)
+# Putting the *Statisticles* on an HP 50g with an SD card (version 6, 24 December 2026)
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 and Claude Fable 5.2 (Anthropic) in December 2026.*
 
@@ -17,9 +17,9 @@ The example program is **NormExp**, the normal-curve explorer. The steps are the
 
 Several files can go on the card at once, and each can be copied into the calculator the same way. **When the calculator already has an older version of a program**, remove the older one before you copy the new one. In RPN mode: press VAR; press the apostrophe key (') and then the program's soft key, which types its name between quote marks (for example 'TTEST'); press ENTER. Then press ALPHA twice, type PURGE, press ALPHA once more, and press ENTER. The old program's soft key is gone from the VAR menu, and the new version can be copied in as described below.
 
-The pictures below were made with NormExp beta 2. NormExp beta 3 is 5,785 bytes, and its picture has soft keys (MENU and EXIT) along the bottom.
+The pictures below were made on 24 December 2026 with NormExp beta 3b, the version that is in this folder now. Its file, NORMEXP, is 5,828 bytes.
 
-**How these steps were checked:** every calculator step below was done on an emulated HP 50g (Emu48+ 1.68 with HP's ROM 2.10) with an emulated SD card, and the pictures are from that emulator. Roger then did the same steps on his own HP 50g on 3 December 2026, with NORMEXP, TTEST, CHITAB and BAYES on one card, and all four programs ran. PCTILE, added on 24 December 2026, has so far only been sent straight into the emulated calculator's memory and run there; it has not yet been copied from a card.
+**How these steps were checked:** every calculator step below was done on an emulated HP 50g (Emu48+ 1.68 with HP's ROM 2.10) with an emulated SD card, and the pictures are from that emulator. An emulator is a computer program that runs the calculator's own built-in software, so the screens are the screens of the calculator. The steps were first done on 2 December 2026, and they were done again on 24 December 2026 with the NORMEXP file of that day, which is when the pictures were made. After the copy, the program in the calculator's memory was compared with the file, and the two are the same, byte for byte. Roger did the same steps on his own HP 50g on 3 December 2026, with the NORMEXP, TTEST, CHITAB and BAYES of that day on one card, and all four programs ran. PCTILE, added on 24 December 2026, has so far only been sent straight into the emulated calculator's memory and run there; it has not yet been copied from a card.
 
 ## What you need
 
@@ -53,9 +53,9 @@ Keep the name **NORMEXP** exactly as it is. The 50g uses the file's name as the 
 
    ![The File Manager, with 3:SD highlighted](images/2_sd_highlighted.png)
 
-8. The screen now lists what is on the card. **NORMEXP** is shown as a PROG (a program) of 5,446 bytes, and it is already highlighted. Press **COPY** (the F2 key).
+8. The screen now lists what is on the card. **NORMEXP** is shown as a PROG (a program), and it is already highlighted. The number at the right end of its line, 5828, is the size of the file in bytes. A later version of the program will show a different number. Press **COPY** (the F2 key).
 
-   ![The card's contents: NORMEXP, a program of 5,446 bytes](images/3_card_contents.png)
+   ![The card's contents: NORMEXP, a program of 5,828 bytes](images/3_card_contents.png)
 
 9. The calculator asks where to copy the program: **PICK DESTINATION**.
 
@@ -67,7 +67,7 @@ Keep the name **NORMEXP** exactly as it is. The 50g uses the file's name as the 
 
    The calculator copies the program and goes back to the list of what is on the card.
 
-10. Press **ON** twice to leave the File Manager. Then press **VAR**. The program now has a soft key at the bottom of the screen; on a 50g its name is cut short to **NORME**.
+10. Press **ON** to leave the File Manager. (If the File Manager is still on the screen, press ON once more. An extra press of ON does no harm.) Then press **VAR**. The program now has a soft key at the bottom of the screen; on a 50g its name is cut short to **NORME**.
 
     ![The VAR menu, with NORME as the first soft key](images/6_var_menu.png)
 
@@ -75,7 +75,23 @@ Keep the name **NORMEXP** exactly as it is. The 50g uses the file's name as the 
     - In **RPN mode**, press the **NORME** soft key.
     - In **Algebraic mode** (the 50g's mode when it comes from the factory, shown by ALG at the top of the screen), press the **NORME** soft key, then press **ENTER**.
 
-    ![NormExp's picture: P(X > 130) = 0.0228 for a mean of 100 and an SD of 15](images/7_normexp_result.png)
+    NormExp starts by asking which area under the curve you want.
+
+    ![NormExp's first screen: the menu "Which area?" with Left tail, Right tail, and Between a and b](images/7_which_area.png)
+
+12. **Try an example:** the chance that a value is above 130, when the mean is 100 and the SD (the standard deviation) is 15.
+    - Press the **down arrow** once, so that **Right tail** is highlighted, and press **ENTER**. NormExp asks for three numbers.
+    - Type **100** and press **ENTER**. This is the mean.
+    - Type **15** and press **ENTER**. This is the SD.
+    - Type **130** and press **ENTER**. This is the cut-off value, which the form calls a.
+
+    ![NormExp's form with the three numbers typed in: Mean 100, SD 15, a 130](images/8_the_numbers.png)
+
+    - Press **ENTER** once more (or **OK**, the F6 key). NormExp draws the curve and shades the area to the right of 130.
+
+    ![NormExp's picture: P(X > 130) = 0.0228 for a mean of 100 and an SD of 15](images/9_normexp_result.png)
+
+    The top of the screen gives the answer: P(X > 130) = 0.0228, which is 2.28%, and z = 2, because 130 is 2 SDs above the mean. Press **MENU** (the F1 key) to change the numbers or to choose another area, or **EXIT** (the F6 key) to end the program.
 
 The program is now in the calculator's memory, so the card can be taken out. The copy on the card stays there as a backup.
 
