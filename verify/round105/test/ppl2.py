@@ -132,6 +132,12 @@ def df1(s,f,n):
     return n
 P.b_STUDENT_CDF=lambda s,n,*a: df1(s,'STUDENT_CDF',n) and rngcdf(lambda x:tcdf(n,x),nn(s,*a))
 P.b_STUDENT_ICDF=lambda s,n,p: df1(s,'STUDENT_ICDF',n) and solve(lambda x:tcdf(n,x),s.num(p),-1e6 if n<3 else -1e4,1e6 if n<3 else 1e4)
+def rd12(s,a,n,rd=P.b_ROUND):
+    """The calculator's ROUND takes at most 12 decimals: "Invalid input" for 13 or more, and for -13 or less, whatever the number is (Virtual Calculator,
+    25 Dec 2026, diagnostics/RoundLimit_beta1.txt: it stopped JuryLab beta ver01, and no simulation had seen it)."""
+    if abs(s.num(n))>12: raise PPLError('line %d: Invalid input (ROUND to %r decimals; 12 is the most)'%(s.ln,n))
+    return rd(s,a,n)
+P.b_ROUND=rd12
 P.b_CHISQUARE=lambda s,k,x: math.exp((k/2-1)*math.log(x)-x/2-k/2*math.log(2)-math.lgamma(k/2)) if x>0 else 0
 P.b_CHISQUARE_CDF=lambda s,k,*a: rngcdf(lambda x:ccdf(k,x),nn(s,*a))
 P.b_CHISQUARE_ICDF=lambda s,k,p: solve(lambda x:ccdf(k,x),s.num(p),0,1e5)

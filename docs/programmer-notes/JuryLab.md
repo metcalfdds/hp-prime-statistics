@@ -1,16 +1,16 @@
 # JuryLab: notes for programmers
 
-`candidates/JuryLab_beta_ver02.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 62 private routines, all named `jb...`.
+`candidates/JuryLab_beta_ver03.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 63 private routines, all named `jb...`.
 
-It is a candidate for Volume III, written on 25 December 2026. Beta ver02 has ChatGPT's wording and two repairs of the page of deals. It has run in simulation on a PC only.
+It is a candidate for Volume III, written on 25 December 2026. Beta ver02 has ChatGPT's wording and two repairs of the page of deals, and beta ver03 a repair that the Virtual Calculator asked for. It has run on a PC and on the Virtual Calculator, and not on a real Prime.
 
 ## What it does
 
-It follows a jury through three steps (the pool, the strikes, the jury) and asks at each one how often random picking would do what really happened. A student can change the numbers, open five real cases, and deal up to 5,000 times at random. [Beta ver01's change note](../changes/JuryLab_beta_ver01_CHANGES.md) has the pages, the math and the sources, and [beta ver02's](../changes/JuryLab_beta_ver02_CHANGES.md) what changed since.
+It follows a jury through three steps (the pool, the strikes, the jury) and asks at each one how often random picking would do what really happened. A student can change the numbers, open five real cases, and deal up to 5,000 times at random. [Beta ver01's change note](../changes/JuryLab_beta_ver01_CHANGES.md) has the pages, the math and the sources, and [beta ver02's](../changes/JuryLab_beta_ver02_CHANGES.md) and [beta ver03's](../changes/JuryLab_beta_ver03_CHANGES.md) what changed since.
 
 ## How it is built
 
-- **A script writes the file.** `verify/jurylab_ver02/make_jurylab.py` puts it together from a template, a file of words (Help, the cases and the quiz), and 13 small helpers taken from PhotoGramLab and renamed.
+- **A script writes the file.** `verify/jurylab_ver02/make_jurylab.py` puts it together from a template, a file of words (Help, the cases and the quiz), and 13 small helpers taken from PhotoGramLab and renamed. `verify/jurylab_ver03/make_jurylab_ver03.py` then makes the changes of beta ver03.
 - **Three steps, one set of routines.** Every number of a step stands at its place in a list (`jbPa(1)` for the pool, `jbPa(2)` for the strikes, `jbPa(3)` for the jury), so one page, one form and one deal page serve all three.
 - **One recursion for two distributions.** `jbCalc` starts at the most probable number, calls it 1, and works out each neighbour from the last one. Then it divides by the sum. Every term is positive, nothing overflows, and no factorial is needed. The binomial and the hypergeometric differ only in the ratio of two neighbours.
 - **The dealing is real dealing.** Strikes and juries are picked person by person. A pool jumps from one member of the smaller side to the next (`1 + IP(LN(RANDOM)/LN(1 − p))`), which gives the same result as asking for each person in turn, with far fewer steps.
@@ -24,6 +24,7 @@ It follows a jury through three steps (the pool, the strikes, the jury) and asks
 
 ## What we learned
 
+- **A simulation knows only what somebody has asked the calculator.** Beta ver01 and beta ver02 passed every test on the PC and stopped on the Virtual Calculator after 16 presses of Down. `ROUND(p, 1 - FLOOR(LOG(p)))` keeps two digits of any p, but the Prime rounds to at most 12 decimals. Write `MIN(12, ...)` around decimals that are worked out.
 - **Test the sentences, too.** The first draft of a case page said "about 7% of the time". The exact number is 6.1%. A saved test now works out every number that the words quote.
 - **A local variable can clash with a CAS command.** `caS`, `caT`, `deT` and `inV` look harmless, but the calculator reads CAS, CAT, DET and INV. The gate found all four.
 - **A rare bar is not always a fault.** One run of 500 deals showed a bar far from the others. We checked 400,000 deals against the exact numbers, and the far ends were right. A smaller check of the ends is now a saved test.
@@ -33,6 +34,5 @@ It follows a jury through three steps (the pool, the strikes, the jury) and asks
 
 ## Limits, and what is not done
 
-- Not Checked and not run on the Virtual Calculator or on a real Prime. The times for dealing are counts of statements, not measurements.
-- Two steps of the gate need hp-prime-kit and have not been run.
+- Not run on a real Prime. The times for dealing are counts of statements, not measurements.
 - Every eligible person is treated as equally likely to be struck. Real strikes come one at a time. A help page says so.

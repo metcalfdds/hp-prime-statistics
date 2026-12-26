@@ -2,7 +2,7 @@
 
 `candidates/MatchLab_beta_ver02.txt`. PPL only. One exported routine, `MatchLab()`, one exported list, `MK_VALS`, and 51 private routines, all named `mk...`.
 
-It is a candidate for Volume III, written on 25 December 2026 from a design by Gemini. It has run in simulation on a PC only.
+It is a candidate for Volume III, written on 25 December 2026 from a design by Gemini. It has run on a PC and on the Virtual Calculator, and not on a real Prime.
 
 ## What it does
 
@@ -34,6 +34,5 @@ It takes one city and one match rate and shows three statements about the same m
 
 ## Limits, and what is not done
 
-- Not Checked and not run on the Virtual Calculator or on a real Prime. The wrapping rests on `TEXTOUT_P` returning the end of its text, which other programs of ours use, but none for whole paragraphs.
-- Two steps of the gate need hp-prime-kit and have not been run.
+- Not run on a real Prime. The wrapping rests on `TEXTOUT_P` returning the end of its text, which other programs of ours use, but none for whole paragraphs. On the Virtual Calculator every wrapped line stayed inside its page.
 - The model leaves out laboratory mistakes, relatives, tests that miss, and people who could not have been there. A help page says so.

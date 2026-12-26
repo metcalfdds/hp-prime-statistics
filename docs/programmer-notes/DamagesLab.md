@@ -2,7 +2,7 @@
 
 `candidates/DamagesLab_beta_ver02.txt`. PPL only. One exported routine, `DamagesLab()`, one exported list, `DMG_VALS`, and 61 private routines, all named `dj...`.
 
-It is a candidate for Volume III, written on 25 December 2026; beta ver02 has the wording of ChatGPT's copyedit. It has run in simulation on a PC only.
+It is a candidate for Volume III, written on 25 December 2026; beta ver02 has the wording of ChatGPT's copyedit. It has run on a PC and on the Virtual Calculator, and not on a real Prime.
 
 ## What it does
 
@@ -31,6 +31,5 @@ It turns years of lost pay into one lump sum today, from two rates: pay growth a
 
 ## Limits, and what is not done
 
-- Not Checked and not run on the Virtual Calculator or on a real Prime.
-- Two steps of the gate need hp-prime-kit and have not been run.
+- Not run on a real Prime.
 - One payment a year, one steady rate of growth, one steady discount rate. A help page lists what else is left out.

@@ -10,9 +10,11 @@ Beta ver02 is beta ver01 with the wording that ChatGPT edited. What changed: [it
 | `source_facts.json` | what was taken from each source, and how much of it was read |
 | `only_words.py`, `only_words_output.txt` | compares beta ver02 with beta ver01: the code without its texts, and the same 30 random students on both |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
-| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run: they need hp-prime-kit. |
+| `gate_output.txt` | the gate, all five steps, and the name checks |
+| `monkey_output.txt` | the monkey test: 1,000 random sessions, no failure |
 | `screens_simulation.png` | nine pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | 15 steps for the Virtual Calculator. **Not done yet.** |
+| `calculator_check.md` | 15 steps on the Virtual Calculator, and what each one showed |
+| `vc/` | the pictures of those steps, nine on a sheet, and the steps themselves; `verify/court_vc/tour.py` plays them |
 
 Run the checks again. They need only Python (about 40 seconds):
 

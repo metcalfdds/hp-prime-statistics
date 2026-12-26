@@ -2,7 +2,7 @@
 
 `candidates/DisparityLab_beta_ver02.txt`. PPL only. One exported routine, `DisparityLab()`, one exported list, `DY_VALS`, and 62 private routines, all named `dy...`.
 
-It is a candidate for Volume III, written on 25 December 2026 from one line of a plan by Gemini. Beta ver02 has the same code with ChatGPT's wording ([its change note](../changes/DisparityLab_beta_ver02_CHANGES.md)). It has run in simulation on a PC only.
+It is a candidate for Volume III, written on 25 December 2026 from one line of a plan by Gemini. Beta ver02 has the same code with ChatGPT's wording ([its change note](../changes/DisparityLab_beta_ver02_CHANGES.md)). It has run on a PC and on the Virtual Calculator, and not on a real Prime.
 
 ## What it does
 
@@ -31,6 +31,5 @@ It takes two groups, some of whom were picked, and shows what three checks say a
 
 ## Limits, and what is not done
 
-- Not Checked and not run on the Virtual Calculator or on a real Prime. The wrapping rests on `TEXTOUT_P` returning the end of its text, as in MatchLab.
-- Two steps of the gate need hp-prime-kit and have not been run.
+- Not run on a real Prime. The wrapping rests on `TEXTOUT_P` returning the end of its text, as in MatchLab. On the Virtual Calculator every wrapped line stayed inside its page.
 - The lab treats every person as a separate pick, looks at two groups and one step, and does not ask who was qualified. A help page says so.

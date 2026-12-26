@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the wording was copyedited by ChatGPT (OpenAI); it was put in and tested with Claude (Anthropic).*
 
-DamagesLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **It has run in simulation on a PC only.** What it teaches, the math and the choices are in [the note of beta ver01](DamagesLab_beta_ver01_CHANGES.md), and they stand.
+DamagesLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **It has run on a PC and on the Virtual Calculator, and not on a real Prime.** What it teaches, the math and the choices are in [the note of beta ver01](DamagesLab_beta_ver01_CHANGES.md), and they stand.
 
 ## The wording
 
@@ -31,15 +31,16 @@ The order, the colors, the answers of the quiz, the numbers, the limits, the key
 
 Beta ver01 said that the state's own site did not show Section 18.091. ChatGPT pointed to the official text. It was read whole on 26 December 2026, on the site of the Texas Legislature: evidence of lost earnings "must be presented in the form of a net loss after reduction for income tax payments or unpaid tax liability pursuant to any federal income tax law". Help 7 says the same and now names the section. Subsection (b) is about what the jury is told on taxes, and the program does not use it. `verify/damageslab_ver02/source_facts.json` is brought up to date. The other sources stand as they were read, in passages.
 
-## Checks, all in simulation on a PC
+## Checks
 
 - **Old and new side by side**, `verify/damageslab_ver02/old_and_new.py`: 7 checks, 0 failed. The code of the two versions is the same, apart from the texts, the lines of Help and the quiz, and the one line in `djChg`. The same keys and numbers go into both: 53 cases, with ChatGPT's list among them (one year, equal rates, falling pay, 0% interest, the three times of payment), 12 quizzes and 7 entries in the forms. They give the same dollars, bars, scores and the same `DMG_VALS`.
 - **The four-point standard**, `verify/standard/tests/test_DamagesLab.py`: 109 checks, 0 failed. Two are new, for "no change", and one for a sentence of Help. No check of a number was dropped.
 - **`verify/verify_DamagesLab_beta_ver02.py`**: 23 checks, 0 failed, with 60 random students.
-- **The gate**: steps 2, 3 and 5 pass. **Steps 1 and 4 and the monkey test have not been run**: they need hp-prime-kit.
+- **The gate**: PASS, all five steps, with hp-prime-kit, and no name clashes with another program. **The monkey test**: 1,000 random sessions, no failure.
+- **The Virtual Calculator**: Check says "No errors in the program". All 16 steps of [`verify/damageslab_ver02/calculator_check.md`](../../verify/damageslab_ver02/calculator_check.md) were played with the checked file, and each showed what it should.
 - **All 10 Help pages, all six questions and every other page were looked at** as pictures.
 
-**Not run:** the Virtual Calculator, a G1, a G2, an iPhone or an iPad. The 16 steps in [`verify/damageslab_ver02/calculator_check.md`](../../verify/damageslab_ver02/calculator_check.md) are for this version, and one run covers both.
+**Not run:** a G1, a G2, an iPhone or an iPad.
 
 ## Files
 

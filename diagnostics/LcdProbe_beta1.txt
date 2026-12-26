@@ -1,0 +1,49 @@
+#pragma mode( separator(.,;) integer(h32) )
+// LcdProbe beta 1 (25 December 2026), for the old-time RPN calculator.
+// 1. BLIT_P of a part of a grob, with a color that is left out.
+// 2. The clock, an overflow, ROUND to 11 significant digits, and the
+//    characters that STRING writes.
+EXPORT LP_L := {};
+EXPORT LcdProbe()
+BEGIN
+  LOCAL lpT, lpH, lpI;
+  DIMGROB_P(G1, 320, 240, #BAC6A2h);
+  FOR lpI FROM 0 TO 239 STEP 8 DO RECT_P(G1, 0, lpI, 319, lpI + 3, #A0B080h); END;
+  DIMGROB_P(G4, 40, 40, #FF00FFh);
+  RECT_P(G4, 0, 0, 9, 9, #202020h);
+  RECT_P(G4, 10, 10, 19, 19, #C02020h);
+  RECT_P(G4, 20, 20, 29, 29, #2020C0h);
+  // a: 20 by 20 with the magenta left out, at 10, 10
+  BLIT_P(G1, 10, 10, 30, 30, G4, 0, 0, 20, 20, #FF00FFh);
+  // b: the same with every pixel, at 50, 10
+  BLIT_P(G1, 50, 10, 70, 30, G4, 0, 0, 20, 20);
+  // c: 9 by 9 from 10, 10, at 90, 10: does the last row belong to it?
+  BLIT_P(G1, 90, 10, 99, 19, G4, 10, 10, 19, 19, #FF00FFh);
+  // d: 10 by 10 from 10, 10, at 110, 10
+  BLIT_P(G1, 110, 10, 120, 20, G4, 10, 10, 20, 20, #FF00FFh);
+  // e: 10 by 10 from 20, 20, at 130, 10, over the lower edge of a line
+  BLIT_P(G1, 130, 10, 140, 20, G4, 20, 20, 30, 30, #FF00FFh);
+  BLIT_P(G0, 0, 0, G1);
+  WAIT(-1);
+  LP_L := {};
+  lpT := Time;
+  LP_L(0) := TYPE(lpT);
+  LP_L(0) := STRING(lpT);
+  lpH := IP(lpT);
+  LP_L(0) := STRING(lpH);
+  LP_L(0) := STRING(IP(lpT + 0.0), 2, 0);
+  LP_L(0) := STRING(IP((lpT - lpH) * 60), 2, 0);
+  IFERR LP_L(0) := STRING(1E300 * 1E300); THEN LP_L(0) := "error"; END;
+  IFERR LP_L(0) := STRING(1E-300 * 1E-300); THEN LP_L(0) := "error"; END;
+  LP_L(0) := STRING(ROUND(SIN(0.523598775598), -11));
+  LP_L(0) := ASC(STRING(-1.6E-19));
+  LP_L(0) := STRING(123456789012, 1);
+  LP_L(0) := STRING(1234.5, 4, 3);
+  LP_L(0) := STRING(COMB(52, 5));
+  LP_L(0) := STRING(PERM(5, 2));
+  LP_L(0) := STRING(5!);
+  IFERR LP_L(0) := STRING(EXPR("1E")); THEN LP_L(0) := "1E error"; END;
+  IFERR LP_L(0) := STRING(EXPR("-2.5E-3")); THEN LP_L(0) := "-2.5E-3 error"; END;
+  IFERR LP_L(0) := STRING(EXPR("9E500")); THEN LP_L(0) := "9E500 error"; END;
+  RETURN SIZE(LP_L);
+END;

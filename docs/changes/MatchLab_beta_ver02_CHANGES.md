@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the design was written with Gemini (Google); the wording was edited by ChatGPT (OpenAI); it was put in and tested with Claude (Anthropic).*
 
-MatchLab is still a candidate for Volume III (`candidates/README.md`). It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **It has run in simulation on a PC only.** What the program teaches, its math, its sources and its choices are in [the note of beta ver01](MatchLab_beta_ver01_CHANGES.md).
+MatchLab is still a candidate for Volume III (`candidates/README.md`). It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **It has run on a PC and on the Virtual Calculator, and not on a real Prime.** What the program teaches, its math, its sources and its choices are in [the note of beta ver01](MatchLab_beta_ver01_CHANGES.md).
 
 ## The words
 
@@ -30,17 +30,18 @@ On the page about the defender's fallacy, the new sentence says how many other m
 - **Its source for the prosecutor's fallacy**, *McDaniel v. Brown*, was looked up again, in the copy that it names: the passage that defines the fallacy, through a web reading tool. It says what Help page 9 says: the mistake is about who was the source of the DNA.
 - **Its list of things to test** was run: 10 other matches and 1 in 11 with the match alone; 1 to 10 becoming 10 to 1 with Moderate; Points away; the student's own number on both sides of 1; fewer than 1 other match; the picture that stops at 59 figures; the three reasons; the fixed city of the quiz.
 
-## Checks, all in simulation on a PC
+## Checks
 
 - **The four-point standard**, `verify/standard/tests/test_MatchLab.py`: 63 checks, 0 failed. One is new, for "1 other match". All numbers are compared as before; only the texts that it looks for are new.
 - **`verify/verify_MatchLab_beta_ver02.py`**: 26 checks, 0 failed. Three are new. The code is compared with beta ver01, the 103 texts are looked up, and 16 sessions run in both versions with the same keys, entries and random numbers. Both give the same `MK_VALS`, returned line, order and score of the quiz, refusals, figures and bars.
 - **All the programs**, `verify/standard/tests/test_AllPrograms.py`: 87 checks, 0 failed.
-- **The gate**: steps 2, 3 and 5 pass, and no name clashes with another program. **Steps 1 and 4 and the monkey test have not been run.** They need hp-prime-kit, which was not on the computer.
+- **The gate**: PASS, all five steps, with hp-prime-kit, and no name clashes with another program. **The monkey test**: 1,000 random sessions, no failure.
+- **The Virtual Calculator**: Check says "No errors in the program". All 14 steps of [`verify/matchlab_ver02/calculator_check.md`](../../verify/matchlab_ver02/calculator_check.md) were played with the checked file, and each showed what it should.
 - **The pages were looked at** as pictures: every kind of page and all 9 Help pages with the first city, three of the quiz's six reasons, and the pages with a city in them at the smallest, the largest and exactly one other match.
 
 Two rules in the layout check were made narrower, because the new words are right and the rules were not meant for them. The rule against the idiom "the odds are" lets "the odds are 1 to 10" and "10 to 1" pass, and the rule about commas in numbers knows "2015)" as a year.
 
-**Not run:** the Virtual Calculator with beta ver01 or beta ver02, a G1, a G2, an iPhone or an iPad. The 14 steps in [`verify/matchlab_ver02/calculator_check.md`](../../verify/matchlab_ver02/calculator_check.md) have the new words, and one run covers both versions.
+**Not run:** a G1, a G2, an iPhone or an iPad.
 
 ## For ChatGPT, if it wants to look again
 

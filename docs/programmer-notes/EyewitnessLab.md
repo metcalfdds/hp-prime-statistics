@@ -2,7 +2,7 @@
 
 `candidates/EyewitnessLab_beta_ver02.txt`. PPL only. One exported routine, `EyewitnessLab()`, one exported list, `EY_VALS`, and 53 private routines, all named `ey...`.
 
-It is a candidate for Volume III, written on 25 December 2026. Beta ver02 has the wording that ChatGPT edited ([its change note](../changes/EyewitnessLab_beta_ver02_CHANGES.md)). It has run in simulation on a PC only.
+It is a candidate for Volume III, written on 25 December 2026. Beta ver02 has the wording that ChatGPT edited ([its change note](../changes/EyewitnessLab_beta_ver02_CHANGES.md)). It has run on a PC and on the Virtual Calculator, and not on a real Prime.
 
 ## What it does
 
@@ -30,6 +30,5 @@ It takes one witness who chose the suspect and works out what that choice is wor
 
 ## Limits, and what is not done
 
-- Not Checked and not run on the Virtual Calculator or on a real Prime. Whether the red line keeps up with a finger on a G1 is not known.
-- Two steps of the gate need hp-prime-kit and have not been run.
+- Not run on a real Prime. Whether the red line keeps up with a finger on a G1 is not known.
 - The court page is a what-if: right and wrong witnesses get surer equally often. A help page says so.
