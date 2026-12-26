@@ -11,7 +11,7 @@ Beta ver04 is beta ver03 with 15 texts corrected after ChatGPT's source audit. W
 | `source_facts.json` | what was taken from each opinion, and how much of it was read |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
 | `screens_simulation.png`, `help_simulation.png` | the changed pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | 5 steps for the Virtual Calculator, on the changed pages. **Not done yet.** |
+| `calculator_check.md` | 9 steps for the Virtual Calculator: the changed pages, and the places where an earlier version stopped. **Not done yet.** |
 
 Run the checks again. They need only Python (each takes about two minutes, and they can run side by side):
 

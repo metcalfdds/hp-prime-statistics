@@ -31,7 +31,7 @@ Each one word for word, with what it was held against: [`source_corrections.json
 
 The passages behind each correction were read again in *Whitus*, *J.E.B.*, *Berghuis*, *Duren*, *Castaneda* and *Flowers*, through a web reading tool that returns passages and not the printed page. The two *Whitus* numbers and Berghuis's 6.1% were worked out again with exact fractions.
 
-- **Not found by us:** the audit says that the dissent in *Flowers* disputes the 41 of 42. We did not find that passage in what the tool returned. The page does not say it.
+- **The dissent in *Flowers* disputes the majority's 41 of 42.** Justice Thomas writes, "First, the majority is wrong on the numbers." The dissent gives three reasons. In the fourth trial the State did not use the strikes it had left on at least three Black jurors. The majority does not know the race of the people struck in the fifth trial. In the sixth trial the State accepted two Black jurors, one of them an alternate. (*Flowers v. Mississippi*, 588 U.S. 284 (2019), Thomas, J., dissenting, slip opinion pp. 30–31 and n. 11; [PDF pp. 66–67](https://www.supremecourt.gov/opinions/18pdf/17-9572_k536.pdf#page=66).) The page gives the 41 of 42 as the majority's count, and the exercise uses the sixth trial's 5 of 6, so the program does not change. *Corrected on 26 December 2026: this note first said that we had not found the passage. The reading tool stops at page 23 of the dissent. ChatGPT gave the pages, and we read them in the Court's own PDF.*
 - **Still open:** how the Court got .000006 in *Whitus*. The article that it cites could not be opened.
 
 ## Checks, all in simulation on a PC
@@ -40,9 +40,9 @@ The passages behind each correction were read again in *Whitus*, *J.E.B.*, *Berg
 - **`verify/verify_JuryLab_beta_ver04.py`**: 31 checks, 0 failed, with 60 random students. New: each of the 15 texts stands on its page, and the old ones nowhere.
 - **`verify/jurylab_ver04/only_words.py`**: one line of 899 differs besides the words, the sentence on a step without numbers. 400 random sessions give the same numbers, deals, quiz scores and `JB_VALS` as beta ver03.
 - **Every changed page was looked at** as the simulation draws it.
-- **Not run on this version: the gate, the monkey test, and the Virtual Calculator.** Beta ver03 passed all three. The 5 steps for the changed pages are in [`verify/jurylab_ver04/calculator_check.md`](../../verify/jurylab_ver04/calculator_check.md).
+- **Not run on this version: the gate, the monkey test, and the Virtual Calculator.** Beta ver03 passed all three. The 9 steps are in [`verify/jurylab_ver04/calculator_check.md`](../../verify/jurylab_ver04/calculator_check.md).
 - **A G1, a G2, an iPhone or iPad: not run.**
 
 ## Files
 
-`candidates/` holds beta ver04. Beta ver03 and its checked calculator file have moved, unchanged, to `verify/jurylab_ver03/`, and its scripts look for it there. There is no checked file of beta ver04 yet. `programs/`, the starter pack, the Prime Loader and the shared lists were left alone, because round 141 has them locked. `verify/court_vc/README.md` still names the old place of beta ver03 in its example.
+`candidates/` holds beta ver04. Beta ver03 and its checked calculator file have moved, unchanged, to `verify/jurylab_ver03/`, and its scripts look for it there. There is no checked file of beta ver04 yet. `programs/`, the starter pack, the Prime Loader and the shared lists were left alone, because round 141 has them locked.

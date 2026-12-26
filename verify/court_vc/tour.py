@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tour.py -- plays a list of steps on the cloud Virtual Calculator and keeps its screens (written for the five court programs, 25 December 2026).
 
-    python3 verify/court_vc/tour.py candidates/JuryLab_beta_ver03.txt verify/jurylab_ver03/vc/tour_steps.txt OUTDIR [FROM_LINE]
+    python3 verify/court_vc/tour.py verify/jurylab_ver03/JuryLab_beta_ver03.txt verify/jurylab_ver03/vc/tour_steps.txt OUTDIR [FROM_LINE]
 
 The calculator stands ready with its Program Catalog in front (tools/vc_cloud_v2/README.md), and $VC names its folder.  A step is one line:
 

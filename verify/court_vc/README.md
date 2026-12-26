@@ -22,7 +22,7 @@ None of the five has run on a G1, a G2, an iPhone or an iPad.
 
 ```
 . /tmp/vc/env.sh                 # the workspace's calculator
-python3 verify/court_vc/tour.py candidates/JuryLab_beta_ver03.txt verify/jurylab_ver03/vc/tour_steps.txt OUTDIR
+python3 verify/court_vc/tour.py verify/jurylab_ver03/JuryLab_beta_ver03.txt verify/jurylab_ver03/vc/tour_steps.txt OUTDIR
 ```
 
 A list takes 8 to 20 minutes. The calculator stands ready, with its Program Catalog in front.
