@@ -1,16 +1,16 @@
-"""test_EyewitnessLab.py: EyewitnessLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_EyewitnessLab.py: EyewitnessLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions worked out here from the articles' own tables (typed here again, or read from round 37's
 records of the 2016 and 2012 articles), LineupLab's own arithmetic, and a simulation of the lineups themselves."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import json, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver02.txt', 'programs/EyewitnessLab_beta_ver02.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver03.txt', 'programs/EyewitnessLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'EYEWITNESSLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 M = lambda n: [S(6), P(n)]; PCT = lambda p: M(5) + [F(p)]
 STEPS = [1] + list(range(5, 100, 5)) + [99]; WS = [0, 25, 50, 75, 100]
-SURE = ('Sure', 'Fairly sure', 'Not sure'); LEV = ('90 to 100', '70 to 80', '0 to 60'); NAME = ('Fair lineup, 2025', 'Fair lineup, 2016', 'Look-alike suspect, 2012')
+SURE = ('Sure', 'Fairly sure', 'Not sure'); LEV = lambda s, k: ('90 to 100', '70 to 80', '10 to 60' if s == 2 else '0 to 60')[k]; NAME = ('Fair lineup, 2025', 'Fair lineup, 2016', 'Look-alike suspect, 2012')
 def sig(v, n):
     "an exact fraction kept to n significant digits, halves up"
     e = 0
@@ -92,10 +92,10 @@ def case(s, k, p, w=100, prec=False):
     i0 = next(i for i, t in enumerate(pg) if t.startswith('Where ')); mn, wh, ch, co = pg[i0 - 1], pg[i0], pg[i0 + 2], pg[-2]
     def want(t, *z): bad.extend([(w_, t[:700]) for w_ in z if w_ not in t])
     pr = prob(x); n = int(rd(100 * pr, 0))
-    want(mn, '%d%%' % p, '%s (%s)' % (SURE[k], LEV[k]), '%s. Multiply the odds by %s.' % (NAME[s], tx(lr)), 'Probability the witness picked correctly = ' + pct(x))
+    want(mn, '%d%%' % p, '%s (%s)' % (SURE[k], LEV(s, k)), '%s. Multiply the odds by %s.' % (NAME[s], tx(lr)), 'Probability the witness picked correctly = ' + pct(x))
     want(mn, *(['In nearly all 100, the suspect is the person seen.'] if n == 100 else ['In %d, the witness was right.' % n, 'In %d, the witness was wrong.' % (100 - n)]))
     man = [z for z in raw[i0 - 1] if z[0] == 'R' and z[3] - z[1] == 8 and z[4] - z[2] == 5 and z[2] >= 100]; cols = [z[-1] for z in man]; bad += [] if len(man) == 100 and len(set(cols[:n])) <= 1 and len(set(cols[n:])) <= 1 and (n in (0, 100) or cols[n - 1] != cols[n]) else [('figures', len(man), n)]
-    want(wh, 'Where %s Comes From' % tx(lr), 'rated their confidence at %s out of 100.' % LEV[k], 'Right person present. %d of %s chose that person at this confidence level, or %s%%.' % (d[0][k], '{:,}'.format(d[2]), tx(h)), 'Right person absent. %d of %s picked %s at this level' % (d[1][k], '{:,}'.format(d[3]), 'someone' if d[4] > 1 else 'the innocent suspect'), ('That gives' if d[4] > 1 else 'at this level, or') + ' %s%%. %s %s %s = %s.' % (tx(f), tx(h), DV, tx(f), tx(lr)), 'moderate support' if lr > 10 else 'weak support')
+    want(wh, 'Where %s Comes From' % tx(lr), 'rated their confidence at %s out of 100.' % LEV(s, k), 'Right person present. %d of %s chose that person at this confidence level, or %s%%.' % (d[0][k], '{:,}'.format(d[2]), tx(h)), 'Right person absent. %d of %s picked %s at this level' % (d[1][k], '{:,}'.format(d[3]), 'someone' if d[4] > 1 else 'the innocent suspect'), ('That gives' if d[4] > 1 else 'at this level, or') + ' %s%%. %s %s %s = %s.' % (tx(f), tx(h), DV, tx(f), tx(lr)), 'moderate support' if lr > 10 else 'weak support')
     want(wh, 'Odds before: %s. Multiply by %s. Odds after: %s. That is %s.' % (ot(odds(p, Fr(1))), tx(lr), ot(x), pct(x)))
     g = math.exp(1.959963984540054 * math.sqrt(1 / d[0][k] - 1 / d[2] + 1 / d[1][k] - 1 / d[3])); v = float(h / f); lo, hi = sig(Fr(v / g), 3), sig(Fr(v * g), 3)
     want(wh, 'Approx. 95%% confidence interval for the LR = %s to %s. A hit covers the true LR. Target batting average = 95%%.' % (tx(lo), tx(hi))); bad += [] if ('An LR of 1 (no change) also fits.' in wh) == (v / g < 1) else [('includes 1', wh)]
@@ -116,6 +116,20 @@ b = [(s, k, p, z) for s, k, p in [(p % 3, p // 3 % 3, p) for p in range(1, 100) 
 # (in the PC's binary numbers 84 x 9.54 / 16 = 50.085 falls a hair below the half and rounds down; in the calculator's decimal ones it does not)
 b = [(s, k, p, z) for s in range(3) for k in range(3) for p in (1, 7, 35, 50, 66, 99) for z in [case(s, k, p, 25, prec=True)] if z]; C.ok('  and so do 54 of the cases above', not b, b[:1] or '')
 r = L.run(E1 + END); t = one(txt(r, pages(r)[1])); C.ok('the first page after the opening one: 50%, a sure witness, 47.5, and 97.9%', all(z in t for z in ('50%', 'Sure (90 to 100)', 'odds by 47.5.', 'correctly = 97.9%')), t[:200])
+
+# ---- the lowest group's range belongs to the study ----
+b = []
+for o in ((1, 3, 2), (2, 3, 1), (3, 1, 3), (3, 2, 3), (1, 2, 1)):
+    ev = E1 + [K(7), K(7)]
+    for n in o: ev += [S(3), S(n), K(4)] + M(4) + [K(30)]
+    r = L.run(ev + END); pg = [one(txt(r, i)) for i in pages(r)]; wh = [i for i, t in enumerate(pg) if t.startswith('Where ')]
+    if len(wh) != 3 or r.err or r.left: b.append((o, len(wh), r.err, r.left)); continue
+    for i, n in zip(wh, o):
+        if NAME[n - 1] not in pg[i] or 'confidence at %s out of 100.' % LEV(n - 1, 2) not in pg[i] or any('Not sure (%s)' % LEV(n - 1, 2) not in pg[q] for q in (i - 1, i + 1)): b.append((o, n, pg[i][:120], pg[i - 1][:200]))
+r = L.run(E1 + [K(7), K(7), S(3), S(3), K(4), K(8)] + M(4) + [K(30), K(8)] + END); t = ' '.join(one(txt(r, i)) for i in pages(r)[-4:])
+C.ok('switching studies on Not sure, in five orders: 10 to 60 for 2012 and 0 to 60 for the others, on the first page and the counts page', not b, b[:1] or '')
+C.ok('  and the two surer groups keep their ranges in 2012', 'Fairly sure (70 to 80)' in t and 'confidence at 70 to 80 out of 100.' in t and 'Sure (90 to 100)' in t, t[:300])
+C.ok("the court page's likelihood ratios at 0, 25, 50, 75 and 100% are those of ChatGPT's audit of 26 December 2026", [[tx(LC(s, w_)) for w_ in WS] for s in range(3)] == [['47.5', '17.8', '12.8', '10.7', '9.54'], ['9.46', '5.24', '4.62', '4.37', '4.23'], ['2.87', '2.38', '2.13', '1.99', '1.89']], [[tx(LC(s, w_)) for w_ in WS] for s in range(3)])
 
 # ---- the curves: each point of the chart ----
 b = []
@@ -149,7 +163,7 @@ refusals(L, 'Percent before', E1 + M(5), [50], {0: ([0, 100, -5, 1000, 1e300, 35
 C.ok('the ends 1 and 99 are taken, from the menu and from the chart', [w(L.run(E1 + PCT(p) + END))[0] for p in (1, 99)] + [w(L.run(E1 + [S(1), S(1), F(p)] + OUT))[0] for p in (1, 99)] == [1, 99, 1, 99])
 
 # ---- the quiz ----
-sys.path.insert(0, REPO + 'verify/eyewitnesslab_ver02'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/eyewitnesslab_ver03'); from words import QUIZ, HELP
 W_ = {'@LR1': tx(LR(0, 0)), '@LR2': tx(LR(0, 2)), '@LR3': tx(LR(2, 0))}
 def full(s):
     for k_, v_ in W_.items(): s = s.replace(k_, v_)
@@ -186,7 +200,7 @@ r = L.run(E1 + [S(1), S(3), S(3), K(4)] + OUT); C.ok('a study chosen from the ch
 # ---- point 3: what is chosen and not measured is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * len(HELP) + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 C.ok('the help has %d pages, each with its words' % len(HELP), len(H_) == len(HELP) == 12 and all('help %d/12: ' % (i + 1) + ti in h and all(full(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
-for z in ('This lab never calculates the probability of guilt.', 'We use three labels for confidence ratings out of 100. Sure means 90 to 100. Fairly sure means 70 to 80. Not sure means 0 to 60.', 'Court is a what-if based on the study counts.', 'The researchers did not follow these witnesses to trial.', 'We assume confidence rises at the same rate after a wrong choice as after a right one.', 'Their model estimated that 35% of those lineups included the right person. No one could check each ID.', 'recommend using the confidence stated at the first identification', 'These rates describe groups. They cannot tell you whether any one witness is right.', 'Choosing nobody or picking someone else in the lineup can point away from the suspect.', 'How often those few are right remains unsettled.', 'The quotes in the quiz are made up.'): C.ok('the help says "%s"' % z, z in every)
+for z in ('This lab never calculates the probability of guilt.', 'Not sure means 0 to 60 in the 2025 and 2016 studies. In 2012 it means 10 to 60.', 'Court is a what-if based on the study counts.', 'The researchers did not follow these witnesses to trial.', 'We assume confidence rises at the same rate after a wrong choice as after a right one.', 'One model estimated that 35% included the right person. The true percentage was unknown.', 'recommend using the confidence stated at the first identification', 'These rates describe groups. They cannot tell you whether any one witness is right.', 'Choosing nobody or picking someone else in the lineup can point away from the suspect.', 'How often those few are right remains unsettled.', 'The quotes in the quiz are made up.'): C.ok('the help says "%s"' % z, z in every)
 t = one(txt(L.run(E1 + [S(2)] + OUT), 2)); C.ok('the court page says who sets its percent and gives the experiment with its year and its numbers', all(z in t for z in ('You set this percentage. Tap Why for the assumptions.', 'In a 2003 experiment, all 253 witnesses picked the wrong person.', '23% recalled being at least 90% sure at the lineup.', 'Only 2% of those given no feedback said so.', 'Ask what the witness said at the lineup.')), t[-300:])
 t = one(txt(L.run(E1 + END), 0)); C.ok('the opening page asks the question, gives the first steps and carries the approved warning', all(z in t for z in ('"I am sure." How much weight does that carry?', 'Tap Court.', 'This lab does not say who is guilty.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
