@@ -274,13 +274,34 @@ for it, mean, var in (('With an outlier', 12, F(65, 2)), ('Outlier left out', F(
     c = run(PROG, [it, ['keep', 'keep']] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); check('outlier pair', [q.o if type(q.o) is int else q.o.f for q in c.st[1:3]] == [mean, var], c.st)
 walk([F(8), F(9), F(10), F(11), F(22)], F(0)); walk([F(8), F(9), F(10), F(11)], F(0))
 
+# the checks that ChatGPT's copy of 26 December asks for
+for mu, steps, t2, tline, pline, tleft in ((F(3), 33, F(98, 33), '1.7233 (decimal)', '0.1599 (decimal)', D('1.72328087371')), (F(29, 5), 34, F(98, 33), '-1.7233 (decimal)', '0.1599 (decimal)', D('-1.72328087371')),
+                                       (F(22, 5), 33, F(0), '0', '1.0000 (decimal)', D(0))):
+    c, P = walk(ex, mu); R = sum((body(g)[0] for g in P[steps:]), []); check('its example', len(P) == steps + 2 and 'df = 4' in R[0] and R[6] == 't         ' + tline and R[7] == 'p         ' + pline, R)
+    check('its values left on the stack', c.st[4].t == 't' and c.st[4].o == tleft and expect(ex, mu)[3] == t2, c.st)
+    check('its p-value sentence is whole on one page', ' '.join(' '.join(body(P[-1])[0]).split()) == 'The p-value is always a decimal on this screen. If the test assumptions hold and the population mean is ' + f'{float(mu):g}' + ', p is the probability of a t this far from zero or farther, in either direction.', body(P[-1])[0])
+worst = max(len(body(g)[0]) for m in ('-999', '-998.99', '0', '-0.01', '12.5') for g in pages(run(PROG, ['Type a list', [[D(1), D(3)], D(m)]] + ['F3'] * 4 + ['F1', 'F1', 'Exit'])))
+check('nine rows at most', worst <= 9, worst)
+c = Calc(['Type a list', [[D(4)] * 3, D(1)], None, None]); c.run(PROG.body); check('SD 0', ('msg', 'All the values are equal. SD is 0, so t is undefined.') in c.screens)
+def f4(at):
+    "HELP from step `at`: read every page of it and come back"
+    def go(s):
+        k, g = s.screens[-1]
+        if k == 'menu': return 'Example, 5 values'
+        if k == 'form': return ['keep', 'keep']
+        L, keys = body(g); s.log.append((L, keys)); n = len(s.log)
+        return 'F1' if n <= at else 'F4' if n == at + 1 else 'F1' if 'HELP' not in keys else 'F6'
+    c = run(PROG, go); H = [L for L, K in c.log[at + 1:-1]]
+    check('F4 and back to the same step', c.log[at] == c.log[-1] and len(H) == 5 and H[0][0] == 'HOW THE STACK WORKS' and c.log[-2][1] == ['BACK', 'EXIT'], (at, len(H)))
+for at in (0, 7, 20, 32): f4(at)
+
 # H. TTEST beta 2a, our program that ran on the emulator and as beta 1 on a real 50g, given the mean and the SD
 tt, _ = compile_rpl(open(os.path.join(HERE, '..', 'source', 'TTEST_beta2a.txt')).read())
 c = run(tt, ['One sample', 'Not equal to mu', [D('4.4'), D('1.81659021246'), D(5), D(3), D('.05')], 'F1', 'F1', 'Exit']); check('TTEST agrees', c.st == ['t = 1.723,  df = 4, p = 0.1599'], c.st)
 # I. the model itself, on a program whose answers on the emulator are on record (PCTILE_beta1_CHANGES_v2.md)
 pc, _ = compile_rpl(open(os.path.join(HERE, '..', 'source', 'PCTILE_beta1.txt')).read())
 c = run(pc, ["HP's example", ['keep', 'keep']] + ['F1'] * 6 + ['Exit']); check('PCTILE as on the emulator', repr(c.st[0]) == ':P75:{ 5. 5.5 5. 5. 5.5 5.75 5.25 5.58333333333 5.5625 }', c.st)
-print('G to I. a list on the stack, 30 values, TTEST beta 2a, and PCTILE beta 1 as on the emulator')
+print('G to I. a list on the stack, 30 values, TTEST beta 2a, PCTILE beta 1 as on the emulator, and the checks in ChatGPT\'s copy')
 
 if '--pictures' in sys.argv:
     from PIL import Image

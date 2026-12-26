@@ -358,7 +358,7 @@
                 ps k GET dz
               ELSE
                 "Type " n 0. fmt EVAL + ", press / (divide)" + 'ac' STO
-                "The sum over how many: the MEAN." 'wy' STO
+                "Mean = sum divided by n." 'wy' STO
                 sm ndz
               END
               fs EVAL 1. \->LIST 'sk' STO
@@ -372,7 +372,7 @@
                 IF r 4. n * == THEN
                   "Type " n 1. - 0. fmt EVAL + ", press / (divide)" +
                   'ac' STO
-                  "One less than n: the VARIANCE." 'wy' STO
+                  "Divide by n-1 for the variance." 'wy' STO
                   es n GET nz z1 - ndz SQ * fs EVAL 1. \->LIST 'sk' STO
                 ELSE
                   @ r + 1 counts as if value 1 had 4 steps as well:
@@ -393,16 +393,16 @@
                       END
                       j 2. == THEN
                         "Type " sm ndz fs EVAL + ", press -" + 'ac' STO
-                        "Its distance from the mean." 'wy' STO
+                        "Value minus the sample mean." 'wy' STO
                         d ndz fs EVAL
                       END
                       j 3. == THEN
                         "Press the x^2 key" 'ac' STO
-                        "Squared, it is never below 0." 'wy' STO
+                        "Square this difference." 'wy' STO
                         d SQ ndz SQ fs EVAL
                       END
                       "Press +" 'ac' STO
-                      "Adds it to the squares so far." 'wy' STO
+                      "Add to the sum of squares." 'wy' STO
                       es i GET ndz SQ fs EVAL
                     END
                     + 'sk' STO
@@ -417,17 +417,17 @@
               CASE
                 r 1. == THEN
                   sm ndz fs EVAL DUP "Type " SWAP + 'ac' STO
-                  "This is the mean, from part 1." 'wy' STO
+                  "Start with the sample mean." 'wy' STO
                   1. \->LIST
                 END
                 r 2. == THEN
                   "Type " ms dz fs EVAL + ", press -" + 'ac' STO
-                  "This is mu, the mean you test." 'wy' STO
+                  "Sample mean minus mu." 'wy' STO
                   am ndz fs EVAL 1. \->LIST
                 END
                 r 3. == THEN
                   "Press the x^2 key" 'ac' STO
-                  "Squares keep it a fraction." 'wy' STO
+                  "Square the difference." 'wy' STO
                   am SQ ndz SQ fs EVAL 1. \->LIST
                 END
                 r 5. \<= THEN
@@ -435,17 +435,17 @@
                   IF r 4. == THEN
                     es n GET nz z1 - ndz SQ * fs EVAL
                     DUP "Type " SWAP + 'ac' STO
-                    "The variance, from part 2." 'wy' STO
+                    "Use the sample variance." 'wy' STO
                   ELSE
                     "Type " n 0. fmt EVAL + ", press / (divide)" + 'ac' STO
-                    "The standard error, squared." 'wy' STO
+                    "Sample variance / n = SE^2." 'wy' STO
                     es n GET nz z1 - nz * ndz SQ * fs EVAL
                   END
                   2. \->LIST
                 END
                 r 6. == THEN
                   "Press / (divide)" 'ac' STO
-                  "This is t squared, exactly." 'wy' STO
+                  "This gives t^2 exactly." 'wy' STO
                   am SQ nz * nz z1 - * es n GET fs EVAL 1. \->LIST
                 END
                 @ the root, and then the sign
@@ -454,18 +454,18 @@
                   IF r 7. == THEN
                     IF e THEN
                       "Press the square root key" 'ac' STO
-                      "This root is exact too." 'wy' STO
-                      "An exact fraction"
+                      "The root gives the size of t." 'wy' STO
+                      "Exact value"
                     ELSE
                       "Press root key, then ->NUM" 'ac' STO
-                      "No fraction equals this root." 'wy' STO
+                      "This root needs rounding." 'wy' STO
                       "A decimal, rounded"
                     END 'nt' STO
                   ELSE
                     "-" SWAP +
                     "Press the +/- key" 'ac' STO
-                    "Mean below mu: t is below 0." 'wy' STO
-                    IF e THEN "An exact fraction" ELSE "A decimal, rounded" END
+                    "Mean below mu. Make t negative." 'wy' STO
+                    IF e THEN "Exact value" ELSE "A decimal, rounded" END
                     'nt' STO
                   END
                   1. \->LIST
@@ -526,7 +526,7 @@
 
           @ step 1: where the numbers come from
           st 1. == THEN
-            "Where are the numbers?"
+            "Where is your sample?"
             { { "Example, 5 values" 1. }
               { "With an outlier" 4. }
               { "Outlier left out" 5. }
@@ -556,9 +556,9 @@
           @ where a whole number typed into it is an ordinary number.
           st 2. == THEN
             -105. SF STD
-            "TSTEPS: your numbers"
-            { { "Data:" "Numbers in { }, spaces between" 5. }
-              { "mu:" "Population mean to test" 0. } }
+            "One-sample t test"
+            { { "Data:" "2 to 30 values, e.g. { 2 4 7 }" 5. }
+              { "mu:" "Mean to test against" 0. } }
             1. { }
             IF pend SIZE 0. > THEN pend
             ELSE dat mu 2. \->LIST END
@@ -587,7 +587,7 @@
                       "Each number must be from -999 to 999, with at most 2 decimals."
                       MSGBOX END
                     L SORT DUP 1. GET SWAP DUP SIZE GET == THEN
-                      "All the values are equal. The variance is 0, so there is no t."
+                      "All the values are equal. SD is 0, so t is undefined."
                       MSGBOX END
                     @ all good
                     CLLCD "Working..." 1. DISP
@@ -654,41 +654,46 @@
                 s 4. == THEN
                   @ (an empty line is skipped when the page is drawn)
                   { "HOW THE STACK WORKS"
-                    "Type the numbers first, then the"
-                    "operation: 3 ENTER 4 + gives 7."
-                    "Level 1 is the lowest line. Most"
-                    "keys work on levels 2 and 1 and"
-                    "put the answer on level 1."
-                    "- is level 2 minus level 1."
-                    "/ is level 2 over level 1."
+                    "Follow a one-sample t test."
+                    "Press NEXT to see each step."
+                    "Watch now. Try the keys later."
+                    "RPN puts the numbers first."
+                    "Example: 3 ENTER 4 + gives 7."
+                    "Level 1 holds the result."
+                    "Read the stack from the bottom."
+                    "- means level 2 minus level 1."
+                    "/ means level 2 over level 1."
                     ""
                     "TRY IT ON YOUR OWN 50g"
-                    "Use exact mode, where 22/5 stays"
-                    "a fraction: the top line shows ="
-                    "and not ~. To change it, hold"
-                    "right-shift and press ENTER."
-                    "For 22/5 press 22 ENTER 5 and"
-                    "then the divide key."
-                    "If you see 22/5-3, press EVAL to"
-                    "make it one fraction, 7/5."
-                    "x^2 is left-shift, root key."
-                    "->NUM is right-shift, ENTER."
-                    "It turns a root into a decimal."
+                    "Use RPN entry and exact mode."
+                    "Look for R= at the top."
+                    "To get R= from R~, hold right"
+                    "shift and press ENTER."
+                    "For 22/5, press 22 ENTER 5 /."
+                    "If you see 22/5-3, press EVAL."
+                    "The result is 7/5."
+                    "For x^2, press left shift,"
+                    "then the square root key."
+                    "For ->NUM, tap right shift,"
+                    "then ENTER for a decimal."
                     ""
-                    "THE SOFT KEYS HERE"
-                    "NEXT, BACK: one step on or back."
-                    "SKIP: to the end of this part."
-                    "EXIT: stop. Settings go back."
-                    ""
-                    "WORDS USED HERE"
-                    "n: how many values there are."
-                    "mean: the average."
-                    "variance: how spread out the"
-                    "values are around the mean."
-                    "mu: the population mean to test."
-                    "t: how far the mean is from mu,"
-                    "counted in standard errors."
-                    ""
+                    "IN THIS LESSON"
+                    "NEXT and BACK move one step."
+                    "SKIP jumps to each part's end."
+                    "HELP opens these pages."
+                    "EXIT restores your settings."
+                    "n counts the sample values."
+                    "mu is the mean you are testing."
+                    "SD measures the sample spread."
+                    "Variance is SD squared."
+                    "SE = SD divided by sqrt(n)."
+                    "t = (sample mean - mu) / SE."
+                    "If t is negative, the sample"
+                    "mean is below mu."
+                    "df = n - 1 for this test."
+                    "To use a list from the stack,"
+                    "put mu on level 2 and the list"
+                    "on level 1 before you start."
                     "Teaching aid only. Not validated"
                     "for clinical, forensic or legal"
                     "use." }
@@ -737,9 +742,9 @@
               IF pv .00005 < THEN "< 0.0001" ELSE pv 4. fmt EVAL END
               " (decimal)" + ln EVAL
               "" +             @ so the words below start on a new page
-              "The p-value is always a decimal here: it is an area under the t curve, not a fraction of whole numbers. ~ ~ "
-              "p (two-sided) is the probability of a t at least this far from 0, above or below, if the population mean really is " +
-              mu nu EVAL + "." +
+              "The p-value is always a decimal on this screen. ~ ~ If the test assumptions hold and the population mean is "
+              mu nu EVAL +
+              ", p is the probability of a t this far from zero or farther, in either direction." +
               32. wrap EVAL +
               "MENU" show EVAL
             \>>
