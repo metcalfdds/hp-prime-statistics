@@ -1,0 +1,746 @@
+%%HP: T(3)A(R)F(.);
+@ RPNSTACK  beta 1 (26 December 2026)
+@ A mean, a variance and a t statistic, one stack step at a time, in
+@ exact fractions. For the HP 50g. Part of Statisticles Classic.
+@ Beta 1 has NOT yet run on any calculator, real or emulated. It has
+@ run only in a model of the calculator on a PC (see the change note).
+@
+@ The student gives a short list of numbers and a population mean mu.
+@ The program then shows, one key press at a time, what to type, why,
+@ and what the stack looks like after it:
+@   1. MEAN: add the values, then divide by how many there are;
+@   2. VARIANCE: each value's distance from the mean, squared, added
+@      up and divided by n - 1;
+@   3. t STATISTIC: t squared as an exact fraction, then its root.
+@ Every number on the way is a fraction with no rounding, such as
+@ 22/5 or 98/33. Rounding starts only at the square root (unless the
+@ root is itself a fraction) and at the p-value, and the screen says
+@ so.
+@
+@ THE EXAMPLE: 2, 4, 4, 5, 7 against mu = 3 gives the mean 22/5, the
+@ variance 33/10, t squared 98/33, t = 1.7233 with 4 degrees of
+@ freedom, and a two-sided p-value of 0.1599.
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ checking were done with Claude (Anthropic), December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for RPNSTACK, or type
+@ RPNSTACK and press ENTER. If a list of numbers is on level 1 of the
+@ stack when you start, the program offers it as the data and leaves
+@ it where it is. The soft keys on a step are NEXT, BACK, SKIP (to the
+@ end of this part), HELP and EXIT. EXIT (the F6 key) works on every
+@ page. The program then puts back every setting it changed. If the
+@ results page was reached, it leaves five labelled answers on the
+@ stack: Mean, Var, t^2 (exact), then t and p.
+@
+@ LIMITS: 2 to 30 numbers, each from -999 to 999 with at most 2
+@ decimals, and mu the same. The values must not all be equal.
+@
+@ HOW THE EXACT ARITHMETIC WORKS
+@ This is the first of our 50g programs to need EXACT mode (flag -105
+@ clear), where a whole number keeps all of its digits. The commands
+@ for that (R\->I, I\->R, GCD) are not on the HP 48G series, so this
+@ program does not run there.
+@ Every number below is still written with a decimal point, as in the
+@ other programs: an exact whole number is made only by R\->I. So the
+@ text compiles to the same program in either mode.
+@ A decimal such as 2.5 is first multiplied by dz = 10 or 100, so
+@ that all the data become whole numbers. With S = the sum of those
+@ whole numbers xs, and n values:
+@   mean            = S / (n dz)
+@   distance i      = (n xs(i) - S) / (n dz)
+@   variance        = E / ((n - 1) (n dz)^2)
+@                     where E = the sum of (n xs(i) - S)^2
+@   t squared       = n (n - 1) (S - n ms)^2 / E   (ms = mu dz)
+@ GCD then brings each fraction to its lowest terms. The running sums
+@ are worked out once and kept in lists, so NEXT and BACK are quick.
+
+\<<
+  { }                          @ a list left on level 1 of the stack, if any
+  IF DEPTH 1. > THEN
+    IF OVER TYPE 5. == THEN DROP DUP END
+  END
+  RCLF                         @ remember all the calculator's settings (flags)
+  { } 0. 0. 0. 0. 0. 0. { } { } { } 0. 0. 0.
+  0. 0. 0. 64. 7.
+  0. 0. 0. 0. 0. 0.
+  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+  { } 1. 1. 0.
+  \-> stk oldf dat mu n z1 nz dz ndz xs ps es ms sm am
+     t1 t2 tt hh lh
+     dv wh ex tv tx pv
+     fmt nu trim wrap red fs rt vl keys show hdr rj page chk
+     pend k st rs
+  @ stk = the list found on the stack ({ } if none)
+  @ oldf = saved settings   dat = the data as given   mu = as given
+  @ n = how many values
+  @ The next ones are exact whole numbers, made by R\->I:
+  @   z1 = 1   nz = n   dz = 1, 10 or 100 (see above)   ndz = n dz
+  @   xs = the data times dz   ps = running sums of xs
+  @   es = running sums of (n xs(i) - S)^2
+  @   ms = mu dz   sm = S   am = S - n ms
+  @ t1 t2 tt = the last step of part 1, of part 2, and of all
+  @ hh = screen height in dots   lh = height of a line of small text
+  @ dv = the last fraction shown, as a decimal   wh = 1 if it was whole
+  @ ex = 1 if trim shows that decimal with nothing rounded off
+  @ tv = t as a decimal   tx = 1 if t is an exact fraction   pv = p
+  @ fmt ... chk = helpers
+  @ pend = what was typed into the form, kept while the form has
+  @        refused it, so that it does not have to be typed again
+  @ k = the step on the screen
+  @ st = what to do next (1 where the data is, 2 the form, 3 the
+  @      steps, 4 results, 5 menu, 0 stop)   rs = 1 after the results
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      -105. CF                 @ exact mode: whole numbers keep all digits
+      -3. CF                   @ leave a fraction as a fraction
+      -102. CF                 @ allow GCD
+      -103. CF                 @ real numbers only
+      RAD                      @ the mode that the exact commands expect
+      -120. SF                 @ never stop to ask about changing a mode
+      -51. CF                  @ use a period as the decimal point
+      -40. CF                  @ hide the clock while the program runs: a
+                               @ ticking clock draws over the pictures.
+                               @ STOF at the end puts all of these back.
+      LCD\-> SIZE SWAP DROP B\->R 'hh' STO
+                               @ screen height: 80 on a 50g, 64 on some others
+      IF hh 80. \>= THEN 8. 'lh' STO END
+                               @ a line of small text is 8 dots high on a
+                               @ 50g; 32 characters fit across
+      1. R\->I 'z1' STO
+
+      @ ---- helper fmt:  ( x d -> "text" ) ---------------------------
+      @ x with exactly d decimals, a leading 0, and commas in big numbers
+      \<< \-> x d
+        \<< d FIX x d RND \->STR
+          DUP "." POS \-> s q
+          \<< IF q 0. == THEN s SIZE 1. + 'q' STO END
+            s 1. q 1. - SUB          @ the whole-number part
+            s q s SIZE SUB           @ the decimal point and decimals
+            ""                        @ the minus sign, if any
+            \-> w f neg
+            \<< IF d 0. == THEN "" 'f' STO END   @ no lone "." at the end
+                IF w SIZE 0. > THEN
+                  IF w 1. 1. SUB "-" == THEN
+                    "-" 'neg' STO w 2. w SIZE SUB 'w' STO
+                  END
+                END
+                IF w SIZE 0. == THEN "0" 'w' STO END
+                ""                    @ commas are added from the right
+                WHILE w SIZE 3. > REPEAT
+                  "," w w SIZE 2. - w SIZE SUB + SWAP +
+                  w 1. w SIZE 3. - SUB 'w' STO
+                END
+                w SWAP + neg SWAP + f +
+            \>>
+          \>>
+        \>>
+      \>> 'fmt' STO
+
+      @ ---- helper nu:  ( x -> "text" ) ------------------------------
+      @ x with all its digits, no "." at the end, and 0.5 and -0.5 in
+      @ place of .5 and -.5
+      \<< STD \->STR
+        IF DUP DUP SIZE DUP SUB "." == THEN 1. OVER SIZE 1. - SUB END
+        IF DUP 1. 1. SUB "." == THEN "0" SWAP + END
+        IF DUP 1. 2. SUB "-." == THEN 3. OVER SIZE SUB "-0." SWAP + END
+      \>> 'nu' STO
+
+      @ ---- helper trim:  ( x -> "text" ) ----------------------------
+      @ x with up to 4 decimals (2 from 1,000 up) and no zeros left over
+      @ at the end.
+      @ A very small or very large number is shown with a power of ten
+      @ instead, such as 1.235E-4 for 0.0001235.
+      \<< \-> x
+        \<< CASE
+            x ABS 1.E9 \>= x 0. \=/ x ABS .001 < AND OR THEN
+              3. SCI x \->STR END
+            x 4. RND ABS 1000. < THEN x 4. RND nu EVAL END
+            x 2. fmt EVAL
+            WHILE DUP DUP SIZE DUP SUB "0" == REPEAT
+              1. OVER SIZE 1. - SUB
+            END
+            IF DUP DUP SIZE DUP SUB "." == THEN
+              1. OVER SIZE 1. - SUB
+            END
+          END
+        \>>
+      \>> 'trim' STO
+
+      @ ---- helper wrap:  ( "text" w -> { lines } ) -------------------
+      @ Breaks a long text into lines of at most w characters, at the
+      @ spaces between words. The word "~" starts a new line.
+      \<< \-> s w
+        \<< s " " + "" 0. \-> r cur m
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> q
+              \<< r 1. q 1. - SUB
+                r q 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    wd "~" == THEN cur m 1. + 'm' STO "" 'cur' STO END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    @ the word does not fit: the line is finished
+                    cur m 1. + 'm' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            @ the last line, unless it is empty
+            IF cur SIZE 0. > THEN cur m 1. + ELSE m END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+      @ ---- helper red:  ( a b -> a b ) ------------------------------
+      @ the fraction a/b in its lowest terms. a and b are exact whole
+      @ numbers and b is more than 0; the sign stays with a.
+      \<< \-> a b
+        \<< IF a 0. == THEN a z1
+          ELSE a ABS b GCD \-> g \<< a g / b g / \>> END
+        \>>
+      \>> 'red' STO
+
+      @ ---- helper fs:  ( a b -> "text" ) ----------------------------
+      @ the fraction a/b as text, such as 22/5, or 4 when it is whole.
+      @ It also keeps the decimal value in dv, wh = 1 if whole, and
+      @ ex = 1 if its decimal ends within the 4 (or 2) places shown,
+      @ which is so when the bottom divides 10,000 (or 100).
+      \<< red EVAL \-> a b
+        \<< a I\->R b I\->R / 'dv' STO
+          IF dv ABS 1000. < THEN 10000. ELSE 100. END R\->I b MOD 0. == 'ex' STO
+          STD a \->STR
+          IF b 1. == THEN 1. ELSE "/" + b \->STR + 0. END 'wh' STO
+        \>>
+      \>> 'fs' STO
+
+      @ ---- helper rt:  ( a b -> "text" e ) --------------------------
+      @ the square root of the fraction a/b. If the top and the bottom
+      @ are both perfect squares, the root is a fraction and e = 1;
+      @ if not, it is a decimal and e = 0. dv = the root as a decimal.
+      \<< red EVAL \-> a b
+        \<< a I\->R \v/ 0. RND R\->I b I\->R \v/ 0. RND R\->I \-> u v
+          \<< IF u SQ a == v SQ b == AND THEN
+              u v fs EVAL 1.
+            ELSE
+              a I\->R b I\->R / \v/ DUP 'dv' STO nu EVAL 0.
+            END
+          \>>
+        \>>
+      \>> 'rt' STO
+
+      @ ---- helper vl:  ( i -> "text" ) ------------------------------
+      @ value number i as a fraction
+      \<< xs SWAP GET dz fs EVAL \>> 'vl' STO
+
+      @ ---- helper keys:  ( { labels } -> slot ) ------------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ first label over the F1 key, and so on ("" leaves a gap). Then
+      @ shows the picture and waits for a key. Returns 1 to 6 for F1 to
+      @ F6; every other key, and a key with no label, counts as F1.
+      @ (WAIT gives a key's row and column: F6 is row 1, column 6, 16.1.)
+      \<< \-> L
+        \<< 1. L SIZE FOR j
+            IF L j GET SIZE 0. > THEN
+              @ a box 21 dots wide, the text turned white on black
+              L j GET 1. \->GROB \-> g
+              \<< PICT j 1. - 22. * R\->B hh lh - R\->B 2. \->LIST
+                # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG REPL
+              \>>
+            END
+          NEXT
+          # 0d # 0d 2. \->LIST PVIEW
+          0. WAIT IP 10. -
+          IF DUP 1. < OVER L SIZE > OR THEN DROP 1. END
+          IF L OVER GET SIZE 0. == THEN DROP 1. END
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper show:  ( { lines } "label" -> e ) --------------------
+      @ Shows lines of text a screen at a time, with the soft keys on
+      @ the bottom row (see keys). When the lines do not all fit, each
+      @ screen but the last has MORE over F1; the last screen has the
+      @ given label. Returns 1 if EXIT was pressed.
+      \<< \-> L fl
+        \<< hh lh / IP 1. - 1. 0.
+          \-> m i e
+          \<< WHILE i L SIZE \<= e NOT AND REPEAT
+              # 131d hh R\->B BLANK PICT STO
+              IF L SIZE i - 1. + m \<= THEN
+                L i L SIZE SUB  L SIZE 1. + 'i' STO  fl
+              ELSE
+                L i i m + 1. - SUB  i m + 'i' STO  "MORE"
+              END
+              \-> pg lb
+              \<< 1. pg SIZE FOR j
+                  IF pg j GET SIZE 0. > THEN
+                    PICT # 0d j 1. - lh * R\->B 2. \->LIST
+                    pg j GET 1. \->GROB REPL
+                  END
+                NEXT
+                lb "" "" "" "" "EXIT" 6. \->LIST keys EVAL
+                6. == 'e' STO
+              \>>
+            END
+            e
+          \>>
+        \>>
+      \>> 'show' STO
+
+      @ ---- helper hdr:  ( "part" i m -> "text" ) ----------------------
+      @ the top line of a step, such as "MEAN: step 2 of 6"
+      \<< \-> i m
+        \<< ": step " + i 0. fmt EVAL + " of " + m 0. fmt EVAL + \>>
+      \>> 'hdr' STO
+
+      @ ---- helper rj:  ( "label" "text" -> "line" ) --------------------
+      @ a line of 32 characters: a label of 2 characters at the left and
+      @ the text at the right, as on the stack. There is room for 30
+      @ characters. With the limits above, the longest fraction (a t
+      @ squared from 30 numbers) has at most 29.
+      \<< "                              " SWAP +
+        DUP SIZE 29. - OVER SIZE SUB +
+      \>> 'rj' STO
+
+      @ ---- helper page:  ( -> slot ) --------------------------------
+      @ Works out step k and draws it: the part and the step number,
+      @ what to press, why, and the stack after it.
+      @ Returns the soft key pressed (see keys).
+      \<< "" "" "" { } "" \-> hd ac wy sk nt
+        \<<
+          CASE
+
+            @ part 1, the mean: steps 1 to n + 1
+            k t1 \<= THEN
+              "MEAN" k t1 hdr EVAL 'hd' STO
+              IF k n \<= THEN
+                "Type " k vl EVAL +
+                IF k 1. > THEN ", press +" + END 'ac' STO
+                CASE
+                  wh NOT THEN
+                    "Value " k 0. fmt EVAL + " is " +
+                    dat k GET nu EVAL + "." + END
+                  k 1. == THEN "Start with the first value." END
+                  "Value " k 0. fmt EVAL + " goes into the sum." +
+                END 'wy' STO
+                ps k GET dz
+              ELSE
+                "Type " n 0. fmt EVAL + ", press / (divide)" + 'ac' STO
+                "The sum over how many: the MEAN." 'wy' STO
+                sm ndz
+              END
+              fs EVAL 1. \->LIST 'sk' STO
+            END
+
+            @ part 2, the variance: 3 steps for value 1, 4 for each
+            @ other value, and the division at the end
+            k t2 \<= THEN
+              k t1 - \-> r
+              \<< "VARIANCE" r t2 t1 - hdr EVAL 'hd' STO
+                IF r 4. n * == THEN
+                  "Type " n 1. - 0. fmt EVAL + ", press / (divide)" +
+                  'ac' STO
+                  "One less than n: the VARIANCE." 'wy' STO
+                  es n GET nz z1 - ndz SQ * fs EVAL 1. \->LIST 'sk' STO
+                ELSE
+                  @ r + 1 counts as if value 1 had 4 steps as well:
+                  @ i = the value, j = 1 to 4 = the step for that value
+                  IF r 3. \<= THEN 1. r
+                  ELSE r 4. / IP 1. + r 4. MOD 1. + END
+                  0. \-> i j d
+                  \<< nz xs i GET * sm - 'd' STO
+                    @ the sum so far waits on level 2 (from value 2 on)
+                    IF i 1. > j 4. < AND THEN
+                      es i 1. - GET ndz SQ fs EVAL 1. \->LIST
+                    ELSE { } END
+                    CASE
+                      j 1. == THEN
+                        i vl EVAL DUP "Type " SWAP + 'ac' STO
+                        "Value " i 0. fmt EVAL + " of " + n 0. fmt EVAL +
+                        "." + 'wy' STO
+                      END
+                      j 2. == THEN
+                        "Type " sm ndz fs EVAL + ", press -" + 'ac' STO
+                        "Its distance from the mean." 'wy' STO
+                        d ndz fs EVAL
+                      END
+                      j 3. == THEN
+                        "Press the x^2 key" 'ac' STO
+                        "Squared, it is never below 0." 'wy' STO
+                        d SQ ndz SQ fs EVAL
+                      END
+                      "Press +" 'ac' STO
+                      "Adds it to the squares so far." 'wy' STO
+                      es i GET ndz SQ fs EVAL
+                    END
+                    + 'sk' STO
+                  \>>
+                END
+              \>>
+            END
+
+            @ part 3, the t statistic: 7 steps, or 8 when t is below 0
+            k t2 - \-> r
+            \<< "t STATISTIC" r tt t2 - hdr EVAL 'hd' STO
+              CASE
+                r 1. == THEN
+                  sm ndz fs EVAL DUP "Type " SWAP + 'ac' STO
+                  "This is the mean, from part 1." 'wy' STO
+                  1. \->LIST
+                END
+                r 2. == THEN
+                  "Type " ms dz fs EVAL + ", press -" + 'ac' STO
+                  "This is mu, the mean you test." 'wy' STO
+                  am ndz fs EVAL 1. \->LIST
+                END
+                r 3. == THEN
+                  "Press the x^2 key" 'ac' STO
+                  "Squares keep it a fraction." 'wy' STO
+                  am SQ ndz SQ fs EVAL 1. \->LIST
+                END
+                r 5. \<= THEN
+                  am SQ ndz SQ fs EVAL
+                  IF r 4. == THEN
+                    es n GET nz z1 - ndz SQ * fs EVAL
+                    DUP "Type " SWAP + 'ac' STO
+                    "The variance, from part 2." 'wy' STO
+                  ELSE
+                    "Type " n 0. fmt EVAL + ", press / (divide)" + 'ac' STO
+                    "The standard error, squared." 'wy' STO
+                    es n GET nz z1 - nz * ndz SQ * fs EVAL
+                  END
+                  2. \->LIST
+                END
+                r 6. == THEN
+                  "Press / (divide)" 'ac' STO
+                  "This is t squared, exactly." 'wy' STO
+                  am SQ nz * nz z1 - * es n GET fs EVAL 1. \->LIST
+                END
+                @ the root, and then the sign
+                am SQ nz * nz z1 - * es n GET rt EVAL \-> e
+                \<< 1. 'wh' STO    @ no line "is about": it says it itself
+                  IF r 7. == THEN
+                    IF e THEN
+                      "Press the square root key" 'ac' STO
+                      "This root is exact too." 'wy' STO
+                      "An exact fraction"
+                    ELSE
+                      "Press root key, then ->NUM" 'ac' STO
+                      "No fraction equals this root." 'wy' STO
+                      "A decimal, rounded"
+                    END 'nt' STO
+                  ELSE
+                    "-" SWAP +
+                    "Press the +/- key" 'ac' STO
+                    "Mean below mu: t is below 0." 'wy' STO
+                    IF e THEN "An exact fraction" ELSE "A decimal, rounded" END
+                    'nt' STO
+                  END
+                  1. \->LIST
+                \>>
+              END 'sk' STO
+            \>>
+          END
+          IF wh NOT THEN
+            IF ex THEN "Level 1 is " ELSE "Level 1 is about " END
+            dv trim EVAL + 'nt' STO
+          END
+
+          @ ---- draw it ----
+          # 131d hh R\->B BLANK PICT STO
+          PICT # 0d # 0d 2. \->LIST
+          # 131d lh R\->B BLANK # 1d # 1d 2. \->LIST
+          hd 1. \->GROB REPL NEG REPL
+          @ the other lines, from the second row down
+          ac wy ""
+          @ nr = how many stack levels fit on the screen
+          IF hh 80. \>= THEN 4. ELSE 3. END
+          \-> nr
+          \<< nr 1. FOR v
+              v 0. fmt EVAL ":" +
+              IF v sk SIZE \<= THEN
+                sk sk SIZE v - 1. + GET rj EVAL
+              END
+            -1. STEP
+            nt nr 4. + \->LIST
+          \>>
+          1. OVER SIZE FOR j
+            IF DUP j GET SIZE 0. > THEN
+              PICT # 0d j lh * R\->B 2. \->LIST
+              3. PICK j GET 1. \->GROB REPL
+            END
+          NEXT DROP
+          @ a line between the words and the stack
+          # 0d lh 3.5 * R\->B 2. \->LIST # 130d lh 3.5 * R\->B 2. \->LIST LINE
+          { "NEXT" "BACK" "SKIP" "HELP" "" "EXIT" } keys EVAL
+        \>>
+      \>> 'page' STO
+
+      @ ---- helper chk:  ( x -> x ok ) -------------------------------
+      @ Turns an exact whole number into an ordinary decimal number.
+      @ ok = 0 if x is not a number at all, 1 if it is outside -999 to
+      @ 999 or has more than 2 decimals, and 2 if it can be used.
+      \<< IF DUP TYPE 28. == THEN I\->R END
+        CASE
+          DUP TYPE 0. \=/ THEN 0. END
+          DUP ABS 999. > OVER 100. * FP 0. \=/ OR THEN 1. END
+          2.
+        END
+      \>> 'chk' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: where the numbers come from
+          st 1. == THEN
+            "Where are the numbers?"
+            { { "Example, 5 values" 1. }
+              { "Type a list" 2. } }
+            IF stk SIZE 0. > THEN { { "List on the stack" 3. } } SWAP + END
+            1. CHOOSE
+            IF THEN
+              \-> c
+              \<< CASE
+                  c 1. == THEN { 2. 4. 4. 5. 7. } 3. END
+                  c 2. == THEN NOVAL NOVAL END
+                  stk NOVAL
+                END
+              \>>
+              2. \->LIST 'pend' STO    @ what the form will show
+              0. 'rs' STO
+              2. 'st' STO
+            ELSE 0. 'st' STO END
+          END
+
+          @ step 2: the data and mu. The form runs in approximate mode,
+          @ where a whole number typed into it is an ordinary number.
+          st 2. == THEN
+            -105. SF STD
+            "RPNSTACK: your numbers"
+            { { "Data:" "Numbers in { }, spaces between" 5. }
+              { "mu:" "Population mean to test" 0. } }
+            1. { }
+            IF pend SIZE 0. > THEN pend
+            ELSE dat mu 2. \->LIST END
+                               @ after a refusal the form comes back with
+                               @ what was typed still in its boxes
+            INFORM
+            IF THEN
+              DUP 'pend' STO
+              IF DUP NOVAL POS 0. > THEN
+                DROP "Please fill in both boxes." MSGBOX
+              ELSE
+                OBJ\-> DROP chk EVAL \-> L u ok
+                \<< CASE
+                    L SIZE 2. < THEN
+                      "Please give at least 2 numbers." MSGBOX END
+                    L SIZE 30. > THEN
+                      "Please give 30 numbers or fewer." MSGBOX END
+                    @ look at every number in the list
+                    1. L SIZE FOR i
+                      L i GET chk EVAL ok MIN 'ok' STO
+                    NEXT L SIZE \->LIST 'L' STO
+                    ok 0. == THEN
+                      "Use ordinary numbers only, like { 2 4 4.5 }."
+                      MSGBOX END
+                    ok 1. == THEN
+                      "Each number must be from -999 to 999, with at most 2 decimals."
+                      MSGBOX END
+                    L SORT DUP 1. GET SWAP DUP SIZE GET == THEN
+                      "All the values are equal. The variance is 0, so there is no t."
+                      MSGBOX END
+                    @ all good
+                    CLLCD "Working..." 1. DISP
+                    0. 'rs' STO
+                    L 'dat' STO u 'mu' STO L SIZE 'n' STO
+                    { } 'pend' STO
+                    @ from here on, exact whole numbers
+                    -105. CF
+                    n R\->I 'nz' STO
+                    @ 1, 10 or 100, whichever makes them all whole
+                    1. 1. n 1. + FOR i
+                      IF i n > THEN mu ELSE dat i GET END
+                      IF DUP FP 0. == THEN DROP 1.
+                      ELSE IF 10. * FP 0. == THEN 10. ELSE 100. END END
+                      MAX
+                    NEXT
+                    \-> dr
+                    \<< dr R\->I 'dz' STO
+                      mu dr * R\->I 'ms' STO
+                      1. n FOR i dat i GET dr * R\->I NEXT
+                      n \->LIST 'xs' STO
+                    \>>
+                    nz dz * 'ndz' STO
+                    @ the running sums of the values
+                    xs 1. GET
+                    2. n FOR i DUP xs i GET + NEXT
+                    DUP 'sm' STO n \->LIST 'ps' STO
+                    @ the running sums of the squared distances
+                    nz xs 1. GET * sm - SQ
+                    2. n FOR i DUP nz xs i GET * sm - SQ + NEXT
+                    n \->LIST 'es' STO
+                    sm nz ms * - 'am' STO
+                    @ how many steps each part has
+                    n 1. + DUP 't1' STO 4. n * + DUP 't2' STO
+                    7. + IF am 0. < THEN 1. + END 'tt' STO
+                    @ t and the p-value
+                    am SQ nz * nz z1 - * es n GET rt EVAL 'tx' STO DROP
+                    dv IF am 0. < THEN NEG END 'tv' STO
+                    n 1. - tv ABS UTPT 2. * 1. MIN 'pv' STO
+                    1. 'k' STO
+                    3. 'st' STO
+                  END
+                \>>
+              END
+            ELSE 1. 'st' STO END
+            -105. CF
+          END
+
+          @ step 3: the steps, one screen each
+          st 3. == THEN
+            page EVAL \-> s
+            \<< CASE
+                s 1. == THEN
+                  IF k tt < THEN k 1. + 'k' STO ELSE 4. 'st' STO END END
+                s 2. == THEN
+                  IF k 1. > THEN k 1. - 'k' STO ELSE 2. 'st' STO END END
+                s 3. == THEN
+                  CASE
+                    k t1 < THEN t1 'k' STO END
+                    k t2 < THEN t2 'k' STO END
+                    k tt < THEN tt 'k' STO END
+                    4. 'st' STO
+                  END END
+                s 4. == THEN
+                  @ (an empty line is skipped when the page is drawn)
+                  { "HOW THE STACK WORKS"
+                    "Type the numbers first, then the"
+                    "operation: 3 ENTER 4 + gives 7."
+                    "Level 1 is the lowest line. Most"
+                    "keys work on levels 2 and 1 and"
+                    "put the answer on level 1."
+                    "- is level 2 minus level 1."
+                    "/ is level 2 over level 1."
+                    ""
+                    "TRY IT ON YOUR OWN 50g"
+                    "Use exact mode, where 22/5 stays"
+                    "a fraction: the top line shows ="
+                    "and not ~. To change it, hold"
+                    "right-shift and press ENTER."
+                    "For 22/5 press 22 ENTER 5 and"
+                    "then the divide key."
+                    "If you see 22/5-3, press EVAL to"
+                    "make it one fraction, 7/5."
+                    "x^2 is left-shift, root key."
+                    "->NUM is right-shift, ENTER."
+                    "It turns a root into a decimal."
+                    ""
+                    "THE SOFT KEYS HERE"
+                    "NEXT, BACK: one step on or back."
+                    "SKIP: to the end of this part."
+                    "EXIT: stop. Settings go back."
+                    ""
+                    "WORDS USED HERE"
+                    "n: how many values there are."
+                    "mean: the average."
+                    "variance: how spread out the"
+                    "values are around the mean."
+                    "mu: the population mean to test."
+                    "t: how far the mean is from mu,"
+                    "counted in standard errors."
+                    ""
+                    "Teaching aid only. Not for"
+                    "forensic, clinical or legal use." }
+                  "BACK" show EVAL
+                  IF THEN 0. 'st' STO END
+                END
+                0. 'st' STO
+              END
+            \>>
+          END
+
+          @ step 4: the results
+          st 4. == THEN
+            1. 'rs' STO
+            "RESULTS: n = " n 0. fmt EVAL + ", df = " +
+            n 1. - 0. fmt EVAL + 1. \->LIST
+            @ ln: ( { lines } "label" "text" -> { lines } ) adds a line,
+            @ or two when label and text do not fit on one
+            \<< \-> lb tx2
+              \<< IF tx2 SIZE 22. \<= THEN lb tx2 + +
+                ELSE
+                  lb + "  " tx2 rj EVAL +
+                END
+              \>>
+            \>>
+            \-> ln
+            \<<
+              "Mean      " sm ndz fs EVAL ln EVAL
+              "Variance  " es n GET nz z1 - ndz SQ * fs EVAL ln EVAL
+              "t squared " am SQ nz * nz z1 - * es n GET fs EVAL ln EVAL
+              "These three are exact." +
+              "SD        " es n GET nz z1 - ndz SQ * rt EVAL
+              IF THEN " (exact)" ELSE DROP dv trim EVAL " (decimal)" END +
+              ln EVAL
+              "t         "
+              IF tx THEN
+                am SQ nz * nz z1 - * es n GET rt EVAL DROP
+                IF tv 0. < THEN "-" SWAP + END " (exact)"
+              ELSE tv trim EVAL " (decimal)" END +
+              ln EVAL
+              "p         "
+              @ a p-value that would round to 0 is shown as below 0.0001,
+              @ because it is never exactly 0
+              IF pv .00005 < THEN "< 0.0001" ELSE pv 4. fmt EVAL END
+              " (decimal)" + ln EVAL
+              "" +             @ so the words below start on a new page
+              "The p-value is always a decimal here: it is an area under the t curve, not a fraction of whole numbers. ~ ~ "
+              "p (two-sided) is the probability of a t at least this far from 0, above or below, if the population mean really is " +
+              mu nu EVAL + "." +
+              32. wrap EVAL +
+              "MENU" show EVAL
+            \>>
+            IF THEN 0. ELSE 5. END 'st' STO
+          END
+
+          @ step 5: what next?
+          st 5. == THEN
+            "What next?"
+            { { "Steps again" 1. }
+              { "Results again" 4. }
+              { "Change numbers" 2. }
+              { "Exit" 0. } }
+            1. CHOOSE
+            IF THEN
+              IF DUP 1. == THEN DROP 1. 'k' STO 3. END
+              'st' STO
+            ELSE 0. 'st' STO END
+          END
+
+        END
+      END
+      @ leave the answers on the stack, each with a label
+      IF rs THEN
+        sm ndz red EVAL / "Mean" \->TAG
+        es n GET nz z1 - ndz SQ * red EVAL / "Var" \->TAG
+        am SQ nz * nz z1 - * es n GET red EVAL / "t^2" \->TAG
+        tv "t" \->TAG
+        pv "p" \->TAG
+      END
+      oldf STOF                @ last of all, put every setting back
+    THEN
+      oldf STOF ERRN DOERR     @ on an error: settings back, then report it
+    END
+  \>>
+\>>

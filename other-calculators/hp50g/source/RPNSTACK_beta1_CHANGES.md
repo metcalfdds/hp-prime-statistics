@@ -1,0 +1,181 @@
+# RPNSTACK beta 1: a new program (26 December 2026)
+
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the code, the drafting and the checking were done with Claude (Anthropic) in December 2026.*
+
+DISCLAIMER: a teaching and demonstration aid. Not validated for forensic, clinical or legal use; do not rely on its results for legal purposes.
+
+**Status: a draft. It has NOT run on any HP 50g, real or emulated.** It has run only in a model of the calculator on a PC. It is not in the download, not in the README's table and not on the website, and there is no file for the SD card yet.
+
+## What the program is
+
+RPNSTACK is one of the two showcases of *Statisticles Classic*, the HP 50g collection. The student gives a short list of numbers and a population mean, mu. The program then works out the mean, the variance and the one-sample t statistic, one key press at a time. Each screen says what to press, why, and what the stack looks like after it.
+
+Every number on the way is an exact fraction, such as 22/5 or 98/33. Nothing is rounded until the square root at the very end (and not even then, when the root is itself a fraction). The p-value is a decimal, and the results page says so in words.
+
+## What it shows
+
+1. A menu, "Where are the numbers?": the example, a typed list, or a list of numbers that is already on the stack.
+2. A form with two boxes: the data and mu.
+3. **MEAN**: n + 1 steps. Add the values, then divide by n.
+4. **VARIANCE**: 4n steps. Each value's distance from the mean, squared, is added to a sum that waits on level 2; the sum is divided by n - 1.
+5. **t STATISTIC**: 7 steps, or 8 when the mean is below mu. t squared as an exact fraction, then its square root, then the sign.
+6. The results: n, df, mean, variance, t squared, SD, t and the two-sided p-value, each marked as exact or as a decimal, with what p means in plain words.
+7. A menu: Steps again, Results again, Change numbers, Exit.
+
+The soft keys on a step are NEXT, BACK, SKIP (to the end of this part), HELP and EXIT. Help says how the stack works, how to do the same steps on your own 50g, and what the words mean.
+
+At the end the program puts back every setting that it changed. If the results page was reached, it leaves five labelled answers on the stack: `Mean`, `Var` and `t^2` as exact numbers, then `t` and `p`.
+
+## Limits
+
+2 to 30 numbers, each from -999 to 999 with at most 2 decimals, and mu the same. If all the values are equal, the variance is 0 and the program says why there is no t. A decimal such as 2.5 is shown as the fraction 5/2.
+
+With these limits no fraction is longer than 29 characters, and a stack line has room for 30.
+
+## The example
+
+2, 4, 4, 5, 7 against mu = 3: mean 22/5, variance 33/10, t squared 98/33, t = 1.72328087371, df = 4, two-sided p = 0.1599.
+
+## How the exact arithmetic is done
+
+- This is the first of our 50g programs that needs exact mode (flag -105 clear). Every number in the text is still written with a decimal point, and an exact whole number is made only by `R→I`, so the text compiles to the same program in exact or in approximate mode.
+- The data are multiplied by 1, 10 or 100, so that everything is done in exact whole numbers; `GCD` brings each fraction to its lowest terms. No algebraic object is used on the way, because the 50g can leave a sum such as `22/5-3` as it is until EVAL is pressed. Help tells the student that.
+- The input form runs in approximate mode (our Lessons Learned, rule 6), and exact mode is set again after it.
+- Flags changed and put back: -3, -17, -40, -51, -102, -103, -105, -120 and the number format, also after an error or the ON key.
+- `R→I`, `I→R` and `GCD` are not on the HP 48G series, so the program does not run there.
+
+## How it was checked
+
+All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is beside it).
+
+**The model.** `verify/rpl_model_v1.py` reads the program's own text and runs it. It was written from HP's *Advanced User's Reference* and our Lessons Learned. It holds no HP ROM or code, and it stops at any command or any kind of argument that it does not know. As a test of the model, PCTILE beta 1 gives in it the same nine answers, digit for digit, that are on record from the emulator, and TTEST beta 2a gives its usual result line.
+
+**The checks** (39,853, none failed):
+
+- 170 whole lessons, step by step: the example, whole numbers, decimals, numbers below 0, 30 values at the ends of the range, exact roots, t = 0. A small RPN machine follows the words on the screen ("Type 22/5, press -") in Python's own exact fractions and must end each step with the stack that the screen shows. The results are compared with Python's fractions and, for p, with mpmath.
+- TTEST beta 2a, given the mean 4.4 and the SD 1.81659021246, agrees: t = 1.723, df = 4, p = 0.1599.
+- BACK shows the same pages as NEXT did; SKIP, HELP and the menus go where they say.
+- 88 stops by EXIT and by the ON key, from four different sets of settings: every setting came back and the stack below was not touched.
+- 12 kinds of wrong input: each is refused with a sentence, and the form keeps what was typed.
+- No text is wider than the screen or lies on another, on the 80-row screen and on a 64-row screen.
+- Nine faults were put into copies of the program on purpose. The checks caught eight. The ninth took out a second `-105. CF` that is there only for safety and changes nothing.
+
+`verify/RPNSTACK_beta1_model_screens.png` shows eight screens as the model draws them. The letters are a PC font, not HP's.
+
+## What has NOT been tested
+
+- **Any HP 50g, real or emulated.** So these are open: whether the text compiles there; how long a step takes to draw and how long 30 values take to work out; how the small font, the menus and the form look; whether `GCD`, `R→I` and the ON key behave as the manual says; and whether the lines in Help about EVAL and the = and ~ signs match what the calculator shows.
+- **The file for the SD card** (`programs/RPNSTACK`) must be made on the emulator from the source.
+- **The HP 49G, 49g+ and 48gII.** The program allows for a 64-row screen, but that was tried only in the model.
+- **Overlap with the HHC 2026 programs** and with RPL Lessons Learned v10a, which are only on Roger's PC.
+
+## First run on the emulator or a real HP 50g
+
+1. Load the source and compile it. Note its size and checksum.
+2. Put the calculator in approximate mode, 3 FIX, with the clock on. Run RPNSTACK and choose "Example, 5 values", then OK.
+3. NEXT through the 33 steps. Step 6 of MEAN should show 22/5, step 20 of VARIANCE 33/10, and step 6 of t STATISTIC 98/33. Time one step from key to picture.
+4. Results: mean 22/5, variance 33/10, t squared 98/33, SD 1.8166, t 1.7233, p 0.1599.
+5. Exit. The stack should hold the five answers, and approximate mode, 3 FIX and the clock should be back.
+6. Run it again and press ON in the middle of a step. The settings should be back.
+7. Run it from exact mode with { 2 4 4 5 7 } on the stack and choose "List on the stack".
+8. Type 30 values with 2 decimals, and time "Working...".
+9. Do the steps by hand on the stack in exact mode, as Help says, and compare each one with the screen.
+
+## The name
+
+Roger approved RPNSTACK. A 1999 program called RPNStat is on hpcalc.org, so another name may avoid confusion before anything is released. That choice is open.
+
+## Text on the screens, for ChatGPT's copyedit
+
+A line holds 32 characters, a menu line 21, and a message box 6 lines of 15. A number in angle brackets is filled in by the program.
+
+**Steps.** Top lines: `MEAN: step <i> of <m>`, `VARIANCE: step <i> of <m>`, `t STATISTIC: step <i> of <m>`
+
+| What to press | Why |
+|---|---|
+| Type <value> | Start with the first value. |
+| Type <value>, press + | Value <i> goes into the sum. |
+| (the same, for a decimal) | Value <i> is <2.5>. |
+| Type <n>, press / (divide) | The sum over how many: the MEAN. |
+| Type <value> | Value <i> of <n>. |
+| Type <mean>, press - | Its distance from the mean. |
+| Press the x^2 key | Squared, it is never below 0. |
+| Press + | Adds it to the squares so far. |
+| Type <n - 1>, press / (divide) | One less than n: the VARIANCE. |
+| Type <mean> | This is the mean, from part 1. |
+| Type <mu>, press - | This is mu, the mean you test. |
+| Press the x^2 key | Squares keep it a fraction. |
+| Type <variance> | The variance, from part 2. |
+| Type <n>, press / (divide) | The standard error, squared. |
+| Press / (divide) | This is t squared, exactly. |
+| Press root key, then ->NUM | No fraction equals this root. |
+| Press the square root key | This root is exact too. |
+| Press the +/- key | Mean below mu: t is below 0. |
+
+Under the stack: `Level 1 is <4.4>`, `Level 1 is about <2.9697>`, `A decimal, rounded`, `An exact fraction`.
+
+**Results.** `RESULTS: n = <5>, df = <4>`, `Mean`, `Variance`, `t squared`, `These three are exact.`, `SD`, `t`, `p`, `(exact)`, `(decimal)`, `< 0.0001`, then:
+
+> The p-value is always a decimal here: it is an area under the t curve, not a fraction of whole numbers.
+>
+> p (two-sided) is the probability of a t at least this far from 0, above or below, if the population mean really is <3>.
+
+**Menus and form.** `Where are the numbers?`, `What next?`, `RPNSTACK: your numbers`, `Data:` (Numbers in { }, spaces between), `mu:` (Population mean to test), `Working...`; choices: `Example, 5 values`, `Type a list`, `List on the stack`, `Steps again`, `Results again`, `Change numbers`, `Exit`
+
+**Message boxes.**
+
+- Please fill in both boxes.
+- Please give at least 2 numbers.
+- Please give 30 numbers or fewer.
+- Use ordinary numbers only, like { 2 4 4.5 }.
+- Each number must be from -999 to 999, with at most 2 decimals.
+- All the values are equal. The variance is 0, so there is no t.
+
+**Help.**
+
+```
+HOW THE STACK WORKS
+Type the numbers first, then the
+operation: 3 ENTER 4 + gives 7.
+Level 1 is the lowest line. Most
+keys work on levels 2 and 1 and
+put the answer on level 1.
+- is level 2 minus level 1.
+/ is level 2 over level 1.
+
+TRY IT ON YOUR OWN 50g
+Use exact mode, where 22/5 stays
+a fraction: the top line shows =
+and not ~. To change it, hold
+right-shift and press ENTER.
+For 22/5 press 22 ENTER 5 and
+then the divide key.
+If you see 22/5-3, press EVAL to
+make it one fraction, 7/5.
+x^2 is left-shift, root key.
+->NUM is right-shift, ENTER.
+It turns a root into a decimal.
+
+THE SOFT KEYS HERE
+NEXT, BACK: one step on or back.
+SKIP: to the end of this part.
+EXIT: stop. Settings go back.
+
+WORDS USED HERE
+n: how many values there are.
+mean: the average.
+variance: how spread out the
+values are around the mean.
+mu: the population mean to test.
+t: how far the mean is from mu,
+counted in standard errors.
+
+Teaching aid only. Not for
+forensic, clinical or legal use.
+```
+
+## Files
+
+- `source/RPNSTACK_beta1.txt`: the program text. `source/RPNSTACK_beta1_CHANGES.md`: this note.
+- `verify/rpl_model_v1.py`, `verify/verify_RPNSTACK_beta1.py`, `verify/verify_RPNSTACK_beta1_output.txt`: the model, the checks and their output.
+- `verify/RPNSTACK_beta1_model_screens.png`: sample screens from the model.
