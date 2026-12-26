@@ -22,7 +22,7 @@ from ppl2 import Walker  # noqa: E402
 from msgbox_fit_v1 import box_lines, returned_lines  # noqa: E402
 import make_eyewitnesslab as MB  # noqa: E402
 NAME = 'EyewitnessLab_beta_ver01'
-PROG = next(p for p in ('candidates/%s.txt' % NAME, 'programs/%s.txt' % NAME) if os.path.exists(p))
+PROG = next(p for p in ('candidates/%s.txt' % NAME, 'programs/%s.txt' % NAME, 'verify/eyewitnesslab_ver01/%s.txt' % NAME) if os.path.exists(p))
 SRC = io.open(PROG, encoding='utf-8').read(); lines = SRC.split('\n'); code = '\n'.join(re.sub(r'"[^"\n]*"', '""', l.split('//')[0]) for l in lines)
 GW = json.load(open('verify/round11/glyph_widths_vc.json')); FAIL, N = [], [0]
 def px(t, f=1): return sum(GW.get(str(ord(c)), [6, 7, 8])[min(3, int(f)) - 1] for c in t)
@@ -41,7 +41,7 @@ check('S4 every one of the %d LOCAL lines names at most 6 variables, at the top 
 forms = re.findall(r'INPUT\(\{(.*?)\}, ', SRC); check('S5 every field of the %d forms takes numbers only' % len(forms), len(forms) == code.count('INPUT(') and all(f.count('{') == f.count(',[0]}') for f in forms))
 heads = re.findall(r'^(?:EXPORT )?([A-Za-z]\w*)\(', SRC, re.M); own = [h for h in heads if h != 'EyewitnessLab']
 run = lambda *a: subprocess.run([sys.executable] + list(a), capture_output=True, text=True)
-others = [p for p in sorted(sum((glob.glob(g) for g in ('programs/*.txt', 'candidates/*.txt', 'extras/showcase/*.txt', 'extras/games/*.txt', 'extras/sudoku/*.txt', 'math-theory-claude/*.txt', 'math-labs/**/*.txt')), [])) if NAME not in p]
+others = [p for p in sorted(sum((glob.glob(g) for g in ('programs/*.txt', 'candidates/*.txt', 'extras/showcase/*.txt', 'extras/games/*.txt', 'extras/sudoku/*.txt', 'math-theory-claude/*.txt', 'math-labs/**/*.txt')), [])) if 'EyewitnessLab' not in p]
 cs, fn = run('tools/case_scan_v3.py', '--strict', PROG), run('tools/fleet_names_v2.py', *others, PROG)
 check('S6 only EyewitnessLab() and EY_VALS are EXPORTed; the other %d routines begin with ey; case_scan_v3 --strict finds nothing; no clash with %d other files names EyewitnessLab' % (len(own), len(others)), re.findall(r'^EXPORT (\w+)', SRC, re.M) == ['EY_VALS', 'EyewitnessLab'] and all(h.startswith('ey') for h in own) and cs.returncode == 0 and NAME not in fn.stdout.split('RESULT')[0].replace(PROG, ''), (cs.stdout[-300:], [l for l in fn.stdout.split('\n') if 'EyewitnessLab' in l][:4]))
 used = [os.path.basename(p) for p in others if re.search(r'(?m)^(?:EXPORT )?ey\w*\(|\bEY_VALS\b', io.open(p, encoding='utf-8', errors='ignore').read())]

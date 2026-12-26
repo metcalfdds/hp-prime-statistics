@@ -1,5 +1,7 @@
 # EyewitnessLab beta ver01: how it was made and checked (25 December 2026)
 
+**Beta ver02 has taken its place** (`verify/eyewitnesslab_ver02/`). `EyewitnessLab_beta_ver01.txt` has moved, unchanged, from `candidates/` to this folder.
+
 What the program does, its sources and what has not been run: [the change note](../../docs/changes/EyewitnessLab_beta_ver01_CHANGES.md).
 
 | File | What it is |

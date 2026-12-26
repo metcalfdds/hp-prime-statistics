@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 from words import HELP, QUIZ
 OUT = os.path.join(REPO, 'candidates', 'EyewitnessLab_beta_ver01.txt')
 if not os.path.exists(OUT) and os.path.exists(OUT.replace('candidates', 'programs')): OUT = OUT.replace('candidates', 'programs')
+if os.path.exists(os.path.join(HERE, os.path.basename(OUT))): OUT = os.path.join(HERE, os.path.basename(OUT))  # since ver02 took its place in candidates/
 GW = json.load(open(os.path.join(REPO, 'verify', 'round11', 'glyph_widths_vc.json')))
 ST = json.load(open(os.path.join(HERE, 'studies.json')))['studies']
 WIDTH, FIRST, LAST, STEP = 292, 28, 206, 13
