@@ -8,6 +8,7 @@ not). No HP 50g, real or emulated, takes part. It ends with a count of the check
 """
 import os, sys, re
 from multiprocessing import Pool
+from decimal import localcontext
 from fractions import Fraction as F
 from math import isqrt, gcd
 from sympy.solvers.diophantine.diophantine import diop_DN
@@ -73,7 +74,7 @@ check("B4 no text on the screen says chance or share", not re.search(r"\b(chance
 print("     commands used:", " ".join(sorted(p.used)))
 
 print("== C. Every D from 1 to 1,000: the answer, its test numbers and its terms")
-wrong = []; longest = (0, 0); mxd = (0, 0); most = 0; dec1 = []; big = 0; ends = []; warn = []; mir = []; steps = {}
+wrong = []; longest = (0, 0); mxd = (0, 0); most = 0; dec1 = []; big = 0; ends = []; warn = []; rnd = []; dshow = {}; mir = []; steps = {}
 def runC(d): return slim(go(D(d) + [("key", 1), ("key", 1), ("key", 6)] if d in good else D(d) + [("key", 1), ("key", 1), ("inform", None), ("choose", None)]))
 with Pool() as pool: runs = pool.map(runC, range(1, 1001), 25)
 for d, m in enumerate(runs, 1):
@@ -102,7 +103,15 @@ for d, m in enumerate(runs, 1):
     j = " ".join(t)
     ex = f"Exactly: x^2 - {comma(d)}*y^2 = 1"
     if ex not in j: wrong.append(("check page", d))
-    if "They give 1 here too" in j:
+    # the 12-digit result, worked out here with Python's own decimals
+    with localcontext(CTX): dc = CTX.subtract(CTX.multiply(+Decimal(x), +Decimal(x)), CTX.multiply(Decimal(d), CTX.multiply(+Decimal(y), +Decimal(y))))
+    dec_ = std(dc) if abs(dc) >= 10 ** 12 else ("-" if dc < 0 else "") + comma(abs(int(dc)))
+    if dc != 1 and f"with 12-digit decimals gives {dec_}. Compare it with the exact answer, 1." not in j: wrong.append(("decimal", d, dec_))
+    if (dc == 1) != ("also gives 1 in this case." in j): wrong.append(("which wording", d))
+    v = (d ** .5 + a0) / (d - a0 * a0)
+    if int(float(f"{v:.4f}")) != int(v): rnd.append(d)
+    if d in (60, 61): dshow[d] = dec_
+    if "also gives 1 in this case." in j:
         dec1.append(d)
         if x * x >= 10 ** 12: big += 1
     elif x * x < 10 ** 12: big += 1
@@ -112,7 +121,9 @@ check("C3 the longest case is D = 661 with 77 steps after the first term", longe
 check("C4 the most digits: 38, for D = 661", mxd == (38, 661), mxd)
 check("C5 m, d and a stay at 63 or less, as the header says", most <= 63, most)
 check("C6 the pattern shown on the picture page holds for all 969", not mir, mir[:3])
-check("C7 the page says that decimals give 1 exactly when x^2 has 12 digits or fewer", big == 0, f"{len(dec1)} of 969")
+check("C7 the 12-digit check gives 1 exactly when x^2 has 12 digits or fewer", big == 0, f"{len(dec1)} of 969")
+check("C7b the first step never shows a rounded value whose whole part differs from the term named beside it", not rnd, rnd[:5])
+print("     12-digit check in the model:", dshow)
 check("C8 no text is cut or covered on the answer, check and refusal pages", not warn, warn[:3])
 def brute(d):
     y = 1
@@ -126,10 +137,15 @@ check("C9 for small D, trying y = 1, 2, 3 ... finds the same smallest pair", all
 
 print("== D. The numbers named in the request")
 check("D1 D = 61", ans(61) == (1766319049, 226153980))
+check("D1b D = 60 gives 31 and 4, with 961 and 960 on the check page", ans(60) == (31, 4) and "x^2 = 961 60*y^2 = 960  Exactly: x^2 - 60*y^2 = 1" in " ".join(body(go(D(60) + [("key", 1), ("key", 6)]))))
 check("D2 D = 661", ans(661) == (16421658242965910275055840472270471049, 638728478116949861246791167518480580))
 m = go(D(4) + [("key", 6)]); check("D3 D = 4 is refused with a reason", not m.stack and "D = 4 is a perfect square: 2" in body(m)[0], body(m)[:1])
 m = go(Fr(355, 113) + [("key", 6)]); check("D4 355/113 gives 3, 7, 16", [q.v for q in tags(m)["CF"]] == [3, 7, 16])
 m = go(Fr(103993, 33102) + [("key", 6)]); check("D5 103993/33102 gives 3, 7, 15, 1, 292", [q.v for q in tags(m)["CF"]] == [3, 7, 15, 1, 292])
+
+check("D6 22/7 is 1/791 above 355/113, as the words say", F(22, 7) - F(355, 113) == F(1, 791))
+def terms(a, b): m = go(Fr(a, b) + [("key", 6)], stack=[]); return [q.v for q in tags(m)["CF"]], sorted(tags(m))
+check("D7 6/4, 6/3 and 113/355; a session of fractions alone leaves CF and not x or y", [terms(6, 4), terms(6, 3), terms(113, 355)] == [([1, 2], ["CF"]), ([2], ["CF"]), ([0, 3, 7, 16], ["CF"])])
 
 print("== E. Every page, read back")
 warn = []; wide = []; pg = 0; tbad = []; edge = []
@@ -183,7 +199,7 @@ check("E5 the menu's choices fit a choose box (21 letters)", max(map(len, ch)) <
 print("== F. Fractions")
 import random
 rng = random.Random(50); fb = []; warn = []; worst = 0
-cases = [(1, 1), (5, 1), (6, 4), (113, 355), (1, 999999), (999999, 1), (999999, 999998), (832040, 514229), (514229, 832040), (99999, 999998), (999998, 333333)] + [(rng.randint(1, 999999), rng.randint(1, 999999)) for _ in range(250)] + [(rng.randint(1, 60), rng.randint(1, 60)) for _ in range(100)]
+cases = [(1, 1), (5, 1), (6, 4), (113, 355), (1, 999999), (999999, 1), (999999, 999998), (6, 3), (832040, 514229), (514229, 832040), (99999, 999998), (999998, 333333)] + [(rng.randint(1, 999999), rng.randint(1, 999999)) for _ in range(250)] + [(rng.randint(1, 60), rng.randint(1, 60)) for _ in range(100)]
 def runF(c): return slim(through(Fr(*c)))
 with Pool() as pool: runs = pool.map(runF, cases, 10)
 for (a, b), m in zip(cases, runs):
