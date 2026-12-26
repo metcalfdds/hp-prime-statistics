@@ -184,6 +184,19 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      not stall there.  EXPR of 2 and pi written with no * between them is an error (the harness stops on it too).  A
      MSGBOX showed 200 characters in five lines, so the limit is the lines (fact 12) and not a count of characters.
      LOCAL red and LOCAL table pass Check and hold their values.
+ 24. ROUND AND TRUNCATE TAKE AT MOST 12 DECIMALS.  Same calculator, 25 Dec 2026 (diagnostics/RoundLimit_beta1.txt):
+     ROUND(x, d) with d of 13, 14, 15 or 16 is "Invalid input" for x = 1E-30, 1234.5678 and 0 alike, and so is d of -13 to
+     -16; d of 9 to 12 and of -9 to -12 is taken.  TRUNCATE(1234.5678, d) stops at 13 too (its negative d was not tried).
+     JuryLab beta ver01 kept 2 significant digits of a probability p with ROUND(p, 1 - FLOOR(LOG(p))) and stopped with
+     "Error: Invalid input" when p was below 1E-11: on its first page, after 16 presses of Down.  The harness rounded to
+     any number of decimals, so 1,000 random sessions did not see it.  Write MIN(12, ...) around decimals that are worked
+     out.  MODELLED: ROUND and TRUNCATE with d above 12 or below -12 raise "Invalid input".
+ 25. A LIST OF LISTS TAKES TWO PLACES IN ONE PAIR OF PARENTHESES.  Same probe: with L = {{"a","b"},{"c","d",7}}, L(2,1) is
+     "c", L(1,2) is "b" and L(2,3) is 7; M(2,1) := 9 turns {{1,2},{3,4}} into {{1,2},{9,4}}; and M(2,3), which is not
+     there, is an error.  The kit stopped on reading one ("is indexed with a single index", 77 of the 1,000 random sessions
+     of JuryLab beta ver01) and, in writing one, left out the second place without a word.
+     MODELLED: reading and writing with two places when the first one holds a list.  A place of 0, three places, and a
+     string in the first place were not tried, and are refused as not covered.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -237,10 +250,30 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'INSTRING with a third and a fourth argument, LEFT with a negative length, VERSION(1) and VERSION(2): recorded, not '
          'patched; TYPE with two arguments is refused as not covered (Virtual Calculator, HHCProbe beta 1, 22 Dec 2026)',
          'STUDENT_CDF is right and quick at a very large t; EXPR needs its *; a MSGBOX shows 200 characters in five lines; '
-         'LOCAL red and LOCAL table are allowed: recorded (Virtual Calculator, 22 Dec 2026)']
+         'LOCAL red and LOCAL table are allowed: recorded (Virtual Calculator, 22 Dec 2026)',
+         'ROUND(x, d) and TRUNCATE(x, d): "Invalid input" for d of 13 or more, and for ROUND of -13 or less, whatever x is '
+         '(Virtual Calculator, RoundLimit beta 1, 25 Dec 2026)',
+         'a list of lists takes two places in one pair of parentheses, L(2,1), in reading and in writing (Virtual Calculator, '
+         'RoundLimit beta 1, 25 Dec 2026)',
+         'Time is the hour as degrees, minutes and seconds: STRING(Time) is 21\u00b045\u203246\u2033, and IP(Time) keeps the form '
+         '(21\u00b000\u203200\u2033), though the arithmetic is on the hour as a number (IP((Time - IP(Time)) * 60) is the minutes): '
+         'modelled as 21:45:46, whatever the hour is; STRING(x, 1, d) is STRING(x, 1) for d of 0, 4 and 12 (Virtual Calculator, '
+         'LcdProbe beta 1 and StrProbe beta 1, 25 Dec 2026)',
+         'a graphic G1 to G9 has no size until DIMGROB_P gives it one, and a BLIT_P into it copies nothing and says nothing: '
+         'recorded in Harness.unsized and in the warnings (Virtual Calculator, RetroRPN\'s first file, 25 Dec 2026)',
+         'STRING(x, 4, d), the engineering form: d + 1 digits, filled up with zeros before the point where there are fewer, and a '
+         'power of ten that is a multiple of 3 (12345.678 is 10E3, 12E3, 12.3E3, 12.35E3 for d = 0 to 3; 0 is 0E0, 0.0E0); '
+         'COMB and PERM are quick and right with n = 1,000,000, and COMB(0,0) and PERM(5,0) are 1; CONCAT and SORT take an '
+         'empty or a one-element list; INSTRING tells "a" from "A"; LEFT("abc", 0) is the whole text (Virtual Calculator, '
+         'EngProbe beta 1, 25 Dec 2026)',
+         'STRING in standard form writes a number out when it is below 1E12 and needs no more than 12 decimals (2.3E-9 is '
+         '0.0000000023, 5E-12 is 0.000000000005, 999999999999 as it is), and otherwise with a power of ten and the small '
+         'capital E (4.9E-12, 1.2E-12, 1.23456789012E-5, 1.00000000001E-3, 1E12): modelled only when Harness.std_device is '
+         'set, because the fleet\'s verify scripts read the runner\'s own form (Virtual Calculator, StdProbe beta 1, 25 Dec 2026)']
 BINOM_CDF_NMAX = 200000
 BINOM_CDF_VMAX = 50000                  # n p (1 - p) at n = 200,000 and p = 0.5
 LIST_MAX = 10000
+DEC_MAX = 12
 TITLE_MAX = 31
 
 
@@ -268,6 +301,39 @@ def icon_info(hexdigits):
     return {'w': w, 'h': h, 'bytes': len(data), 'drawn': drawn}
 
 
+def _eng(x, d):
+    """fact 28: x with d + 1 digits and a power of ten that is a multiple of 3"""
+    import decimal
+    v = decimal.Decimal('%.11e' % x)
+    if v == 0:
+        return '0' + ('.' + '0' * d if d else '') + u'\u1d070'
+    v = v.quantize(decimal.Decimal(1).scaleb(v.adjusted() - d), rounding=decimal.ROUND_HALF_UP)
+    e = v.adjusted() // 3 * 3
+    k = max(0, d - (v.adjusted() - e))
+    return '%.*f%s%d' % (k, v.scaleb(-e), u'\u1d07', e)
+
+
+def _std(x):
+    """fact 29: x as STRING writes it in standard form"""
+    import decimal
+    if x != x or x in (float('inf'), float('-inf')):
+        return str(x)
+    v = decimal.Decimal('%.11e' % x).normalize()
+    if v == 0:
+        return '0'
+    if abs(v) < decimal.Decimal(10) ** 12 and v.as_tuple().exponent >= -12:
+        return format(v, 'f')
+    m = v.scaleb(-v.adjusted()).normalize()
+    return format(m, 'f') + u'\u1d07' + str(v.adjusted())
+
+
+class _Hms(float):
+    """fact 26: a time as the Prime's variable Time holds it"""
+    def parts(self):
+        n = int(round(self * 3600))
+        return n // 3600, n // 60 % 60, n % 60
+
+
 def apply():
     import ppl_run_v3e as R
     if getattr(R.Harness, '_prime_facts_v1', False):
@@ -275,6 +341,14 @@ def apply():
     orig = R.Harness._string_home
 
     def _string_home(self, a):
+        if a and isinstance(a[0], _Hms):                           # fact 26
+            return u'%d\u00b0%02d\u2032%02d\u2033' % a[0].parts()
+        if getattr(self, 'std_device', False) and a and type(a[0]) is float and (len(a) == 1 or a[1] == 1):   # fact 29
+            r = _std(a[0])
+            return r.replace('-', u'\u2212') if getattr(self, 'home_minus', False) else r
+        if len(a) >= 3 and a[1] == 4 and isinstance(a[0], float) and isinstance(a[2], float):   # fact 28
+            r = _eng(a[0], int(a[2]))
+            return r.replace('-', u'\u2212') if getattr(self, 'home_minus', False) else r
         # fact 1: fixed format takes at most 12 decimals
         if len(a) >= 3 and not isinstance(a[1], str) and not isinstance(a[2], str):
             try:
@@ -460,8 +534,21 @@ def apply():
         return arith0(self, op, a, b)
     R.Harness._arith = _arith
     blit0 = R.Harness._blit
+    dim0 = R.Harness._dimgrob
+
+    def _dimgrob(self, a):                                         # fact 27
+        out = dim0(self, a)
+        self.__dict__.setdefault('_sized', set()).add(a[0].name)
+        return out
+    R.Harness._dimgrob = _dimgrob
 
     def _blit(self, a):
+        gs27 = [v for v in a if isinstance(v, R.Grob)]
+        if len(gs27) == 2 and gs27[0].name != 'G0' and gs27[0].name not in self.__dict__.get('_sized', ()):
+            un = self.__dict__.setdefault('unsized', [])
+            if gs27[0].name not in un:
+                un.append(gs27[0].name)
+                self.warnings.append('BLIT_P into %s, which DIMGROB_P has given no size: the Prime copies nothing (prime_facts_v1, fact 27)' % gs27[0].name)
         names = [v for v in a if isinstance(v, str)]
         if not names:
             return blit0(self, a)
@@ -484,7 +571,7 @@ def apply():
 
     def __init__(self, *a, **k):
         oinit(self, *a, **k)
-        for n_, v_ in (('HSeparator', 0.0), ('HFormat', 0.0), ('HDigits', 4.0), ('Entry', 0.0)):
+        for n_, v_ in (('HSeparator', 0.0), ('HFormat', 0.0), ('HDigits', 4.0), ('Entry', 0.0), ('Time', _Hms(21 + 45 / 60.0 + 46 / 3600.0))):
             self.globals_.setdefault(n_, v_)
         # fact 15: GROBW_P and GROBH_P of a picture's name (IconProbe: 72 and 54)
         for key_, dim_ in (('GROBW_P', 'w'), ('GROBH_P', 'h')):
@@ -567,6 +654,50 @@ def apply():
         t['TYPE'] = type22
         return t
     R.Harness._build_table = _build_table19
+    # fact 24: ROUND and TRUNCATE take at most 12 decimals
+    ob24 = R.Harness._build_table
+
+    def _build_table24(self):
+        t = ob24(self)
+        for nm_ in ('ROUND', 'TRUNCATE'):
+            def limited(a, site, old_=t[nm_], nm_=nm_):
+                if len(a) > 1 and isinstance(a[1], float) and abs(a[1]) > DEC_MAX:
+                    raise R.PPLError('Invalid input: %s(x, %g) -- the Prime takes at most 12 decimals (Virtual Calculator, '
+                                     'RoundLimit beta 1, 25 Dec 2026; prime_facts_v1, fact 24)' % (nm_, a[1]))
+                return old_(a, site)
+            t[nm_] = limited
+        return t
+    R.Harness._build_table = _build_table24
+    # fact 25: a list of lists takes two places in one pair of parentheses
+    index0, assign0 = R.Harness._index, R.Harness._assign
+
+    def _two(self, lst, idx, name):
+        # the inner list that a list and its first place name, once both places have been looked at
+        if len(idx) > 2 or 0 in idx or not isinstance(lst[min(max(idx[0], 1), len(lst)) - 1] if lst else None, list):
+            raise R.Unsupported('%s(%s): only two places, neither of them 0, in a list of lists are covered (prime_facts_v1, '
+                                'fact 25)' % (name, ', '.join(str(i) for i in idx)))
+        self._check_range(idx[0], 1, len(lst), name)
+        self._check_range(idx[1], 1, len(lst[idx[0] - 1]), name)
+        return lst[idx[0] - 1]
+
+    def _index25(self, container, idx, name):
+        if isinstance(container, list) and len(idx) > 1:
+            ie = [int(round(x)) for x in idx]
+            return _two(self, container, ie, name)[ie[1] - 1]
+        return index0(self, container, idx, name)
+
+    def _assign25(self, target, value, frame):
+        if target[0] == 'call' and target[1][0] == 'var' and len(target[2]) > 1:
+            name = target[1][1]
+            c = frame[name] if name in frame else self.globals_.get(name)
+            if isinstance(c, list):
+                import copy as _copy
+                ie = [int(self.evaluate(a, frame)) for a in target[2]]
+                _two(self, c, ie, name)[ie[1] - 1] = _copy.deepcopy(value) if isinstance(value, list) else value
+                return
+        return assign0(self, target, value, frame)
+    R.Harness._index = _index25
+    R.Harness._assign = _assign25
     R.Harness._prime_facts_v1 = True
     return R
 

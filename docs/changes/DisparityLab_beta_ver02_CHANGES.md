@@ -33,13 +33,14 @@ There was one, on Help page 5: keep the date of the EEOC's vote apart from the d
 
 **No change.** ChatGPT reported no fault in this program's code, and the checks found none. `verify/disparitylab_ver02/only_words.py` shows it in three ways: the 138 replacements turn the old inputs into the new ones; 797 lines of code are the same with their texts taken out; and 300 random sessions in both programs, with 495 quiz answers and 36 refused entries, end the same.
 
-## Checks, all in simulation on a PC
+## Checks
 
 - **The four-point standard**, `verify/standard/tests/test_DisparityLab.py`: 74 checks, 0 failed. The checks of the numbers are those of beta ver01; the texts that they look for are the new ones. It runs on this version now.
 - **Do the tests notice a fault?** The same six faults were put into copies of this version, one at a time. The standard test failed on each.
 - **`verify/verify_DisparityLab_beta_ver02.py`**: 25 checks, 0 failed. Names, layout at the calculator's measured letter widths on 306 pages, message boxes, contrast, and 60 random students with 24,060 taps, keys and typed numbers.
-- **The gate**: steps 2, 3 and 5 pass. **Steps 1 and 4 have not been run**, and neither has the usual monkey test of 1,000 runs. They need hp-prime-kit, which was not on the computer.
-- **The Virtual Calculator, a G1, a G2, an iPhone or iPad: not run.** The steps are in [`verify/disparitylab_ver02/calculator_check.md`](../../verify/disparitylab_ver02/calculator_check.md). One run covers this version, and beta ver01 needs none. So there is no checked file yet.
+- **The gate**: PASS, all five steps, with hp-prime-kit, and no name clashes with another program. **The monkey test**: 1,000 random sessions, no failure.
+- **The Virtual Calculator**: Check says "No errors in the program". All 14 steps of [`verify/disparitylab_ver02/calculator_check.md`](../../verify/disparitylab_ver02/calculator_check.md) were played with the checked file, and each showed what it should.
+- **A G1, a G2, an iPhone or iPad: not run.**
 
 ## Files
 

@@ -1,0 +1,1267 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// RETRORPN - beta ver01
+// Just for fun: a calculator from the old days inside the HP Prime,
+//   with a gray-green LCD, dot-matrix letters, a stack, and reverse
+//   Polish notation (RPN).  It really calculates, statistics too.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the code, drafting and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty.  A teaching aid: do not rely on its results in a case,
+//   in a clinic, or in court.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver01 has run in the PC harness (ppl_run_v3e) and on the Virtual
+//   Calculator, and not yet on a G1, a G2, an iPhone or an iPad.
+//
+// Run RetroRPN() from the Program Catalog.  It is a bonus, just for
+//   fun, and not one of the Statisticles.
+//
+// WHAT IT IS
+//   Roger, 25 Dec 2026, 19:29 (Pacific), after the question whether an
+//   emulator of the HP 48, 49 or 50 could run on the Prime: "Oh oh how
+//   about this-- a little app that does run under PPL but we make the
+//   screen look old timey with monochrome LCD look, the old dot matrix
+//   looking typeface, a stack and so forth".
+//   It is not an emulator: no ROM, no code and no picture of any other
+//   calculator is in it.  The typeface was drawn for this program, 5 by
+//   7 dots to a letter, and stands below as numbers.
+//
+// HOW IT WORKS
+//   Type the numbers first and then the operation: 3 Enter 4 + leaves 7.
+//   Four levels of the stack show; it holds 99 numbers.  Level 1 is the
+//   lowest.  The stack, the data and the settings are still there the
+//   next time (until the program is Checked again), and level 1 is what
+//   the program returns to Home; the whole stack is left in RPN_STK.
+//   The keys do what is printed on them, Shift included, and a key that an
+//   old calculator would not know says "Not a valid RetroRPN input."  The
+//   soft keys
+//   hold the rest: the stack, percents, counting, the area in a tail, the
+//   mean and the standard deviation, and the number of digits.
+//
+// THE NUMBERS
+//   12 digits, as the Prime keeps them.  In degrees an answer is rounded
+//   to 11 digits, so that the sine of 30 is 0.5.
+//   SDEV divides by (n - 1) and adds up squared deviations from the
+//   mean in a second pass, never the squares of the values.
+//   The areas in a tail are upper tails, each worked out as a lower tail
+//   (z, t, F) or as a sum of positive terms (chi-square), never as 1
+//   minus something, so a small one keeps its digits.
+//
+// beta ver01 (25 Dec 2026): first version.
+// ============================================================
+
+EXPORT RPN_STK := {};                 // the stack, level 1 first, for Home
+
+// ---- kept from one run to the next: the stack (level 1 first), the
+//      stack before the last operation, the last level 1 that an
+//      operation used, the data of the STAT keys; on after the first run ----
+LOCAL rtS, rtU, rtL, rtX;
+LOCAL rtOn := 0;
+// ---- the number being typed and whether one is; the page of soft keys;
+//      Shift; the inverse of the tails; CLR pressed once ----
+LOCAL rtE, rtEd, rtM, rtSh, rtIv, rtCl;
+// ---- the display: 1 STD, 2 FIX, 3 SCI, 4 ENG, and its digits; 1 when
+//      angles are in degrees; which LCD; the two lines of a message ----
+LOCAL rtF, rtD, rtA, rtLk, rtN1, rtN2;
+// ---- the typeface: its letters, the runs of dots of each, the letters
+//      that have a large size, and which are drawn on their sheets ----
+LOCAL rtCh, rtGl, rtBig, rtH0, rtH1, rtH2;
+// ---- the names on the soft keys; 1 when more than the typed number has
+//      to be drawn again ----
+LOCAL rtLb, rtNew;
+// ---- the colors of the LCD ----
+LOCAL rtBAK, rtINK, rtSHD, rtSFT;
+LOCAL rtBEZ, rtBRD, rtRUL, rtNON;
+
+
+// ------------------------------------------------------------
+// THE TYPEFACE
+// ------------------------------------------------------------
+
+// Each letter is 5 dots wide and 7 high, kept as its runs of dots: 612 is
+// row 6 (from 0), from dot 1 (from 0), 2 dots long.  build/font57.py holds
+// the drawing, and make_retrorpn.py writes these two tables from it.
+rtFont()
+BEGIN
+  rtCh := " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-−=*/.,:;()%!?^'ᴇΣχ²↰";
+  rtBig := "0123456789-−.,Eᴇ";
+  rtGl := {{0}, {13, 101, 141, 201, 241, 301, 341, 401, 441, 501, 541, 613},
+    {21, 112, 221, 321, 421, 521, 613}, {13, 101, 141, 241, 331, 421, 511, 605},
+    {13, 101, 141, 241, 322, 441, 501, 541, 613}, {31, 122, 211, 231, 301, 331, 405, 531, 631},
+    {5, 101, 204, 341, 441, 501, 541, 613}, {22, 111, 201, 304, 401, 441, 501, 541, 613},
+    {5, 141, 231, 321, 411, 511, 611}, {13, 101, 141, 201, 241, 313, 401, 441, 501, 541, 613},
+    {13, 101, 141, 201, 241, 314, 441, 531, 612},
+    {21, 111, 131, 201, 241, 301, 341, 405, 501, 541, 601, 641},
+    {4, 101, 141, 201, 241, 304, 401, 441, 501, 541, 604},
+    {13, 101, 141, 201, 301, 401, 501, 541, 613},
+    {3, 101, 131, 201, 241, 301, 341, 401, 441, 501, 531, 603}, {5, 101, 201, 304, 401, 501, 605},
+    {5, 101, 201, 304, 401, 501, 601}, {13, 101, 141, 201, 301, 323, 401, 441, 501, 541, 614},
+    {1, 41, 101, 141, 201, 241, 305, 401, 441, 501, 541, 601, 641},
+    {13, 121, 221, 321, 421, 521, 613}, {23, 131, 231, 331, 431, 501, 531, 612},
+    {1, 41, 101, 131, 201, 221, 302, 401, 421, 501, 531, 601, 641},
+    {1, 101, 201, 301, 401, 501, 605},
+    {1, 41, 102, 132, 201, 221, 241, 301, 321, 341, 401, 441, 501, 541, 601, 641},
+    {1, 41, 101, 141, 202, 241, 301, 321, 341, 401, 432, 501, 541, 601, 641},
+    {13, 101, 141, 201, 241, 301, 341, 401, 441, 501, 541, 613},
+    {4, 101, 141, 201, 241, 304, 401, 501, 601},
+    {13, 101, 141, 201, 241, 301, 341, 401, 421, 441, 501, 531, 612, 641},
+    {4, 101, 141, 201, 241, 304, 401, 421, 501, 531, 601, 641}, {14, 101, 201, 313, 441, 541, 604},
+    {5, 121, 221, 321, 421, 521, 621},
+    {1, 41, 101, 141, 201, 241, 301, 341, 401, 441, 501, 541, 613},
+    {1, 41, 101, 141, 201, 241, 301, 341, 401, 441, 511, 531, 621},
+    {1, 41, 101, 141, 201, 241, 301, 321, 341, 401, 421, 441, 502, 532, 601, 641},
+    {1, 41, 101, 141, 211, 231, 321, 411, 431, 501, 541, 601, 641},
+    {1, 41, 101, 141, 211, 231, 321, 421, 521, 621}, {5, 141, 231, 321, 411, 501, 605},
+    {213, 341, 414, 501, 541, 614}, {1, 101, 204, 301, 341, 401, 441, 501, 541, 604},
+    {214, 301, 401, 501, 614}, {41, 141, 214, 301, 341, 401, 441, 501, 541, 614},
+    {213, 301, 341, 405, 501, 613}, {22, 111, 141, 211, 303, 411, 511, 611},
+    {114, 201, 241, 301, 341, 414, 541, 613}, {1, 101, 204, 301, 341, 401, 441, 501, 541, 601, 641},
+    {21, 212, 321, 421, 521, 613}, {31, 222, 331, 431, 501, 531, 612},
+    {1, 101, 201, 231, 301, 321, 402, 501, 521, 601, 631}, {12, 121, 221, 321, 421, 521, 613},
+    {202, 231, 301, 321, 341, 401, 421, 441, 501, 521, 541, 601, 621, 641},
+    {204, 301, 341, 401, 441, 501, 541, 601, 641}, {213, 301, 341, 401, 441, 501, 541, 613},
+    {204, 301, 341, 401, 441, 504, 601}, {214, 301, 341, 401, 441, 514, 641},
+    {201, 223, 302, 341, 401, 501, 601}, {214, 301, 413, 541, 604},
+    {11, 111, 203, 311, 411, 511, 541, 622}, {201, 241, 301, 341, 401, 441, 501, 532, 612, 641},
+    {201, 241, 301, 341, 401, 441, 511, 531, 621},
+    {201, 241, 301, 341, 401, 421, 441, 502, 532, 601, 641},
+    {201, 241, 311, 331, 421, 511, 531, 601, 641}, {201, 241, 301, 341, 414, 541, 613},
+    {205, 331, 421, 511, 605}, {121, 221, 305, 421, 521}, {305}, {305}, {205, 405},
+    {121, 201, 221, 241, 313, 401, 421, 441, 521}, {141, 231, 321, 411, 501}, {512, 612},
+    {412, 521, 611}, {112, 212, 412, 512}, {112, 212, 412, 521, 611},
+    {31, 121, 211, 311, 411, 521, 631}, {11, 121, 231, 331, 431, 521, 611},
+    {2, 102, 141, 231, 321, 411, 501, 532, 632}, {21, 121, 221, 321, 621},
+    {13, 101, 141, 241, 331, 421, 621}, {21, 111, 131, 201, 241}, {22, 121, 211},
+    {5, 101, 201, 304, 401, 501, 605}, {5, 101, 141, 211, 321, 411, 501, 541, 605},
+    {102, 141, 211, 231, 321, 421, 511, 531, 601, 632}, {12, 101, 131, 221, 311, 404},
+    {21, 112, 205, 312, 341, 421, 441, 541, 641}};
+END;
+
+// Draws letter glI on its sheet the first time that it is needed: glV 0
+// is a small letter in ink (2 pixels to a dot, sheet G4), 1 a small one
+// in the color of the LCD, for the dark keys (G5), and 2 a large one
+// (3 pixels to a dot, G6; glP is its place there).  A small shadow makes
+// the ink float above the glass, as it did.
+rtMake(glV, glI, glP)
+BEGIN
+  LOCAL glR, glK, glN, glX;
+  LOCAL glY, glC, glJ;
+  glR := rtGl(glI);
+  IF glV < 2 THEN
+    IF glV == 0 THEN
+      FOR glK FROM 1 TO SIZE(glR) DO
+        glN := glR(glK);
+        glY := 16 * IP((glI - 1) / 26) + 2 * IP(glN / 100);
+        glX := 12 * ((glI - 1) MOD 26) + 2 * IP((glN MOD 100) / 10);
+        glC := 2 * (glN MOD 10);
+        RECT_P(G4, glX + 1, glY + 1, glX + glC, glY + 2, rtSHD);
+      END;
+    END;
+    FOR glK FROM 1 TO SIZE(glR) DO
+      glN := glR(glK);
+      glY := 16 * IP((glI - 1) / 26) + 2 * IP(glN / 100);
+      glX := 12 * ((glI - 1) MOD 26) + 2 * IP((glN MOD 100) / 10);
+      glC := 2 * (glN MOD 10);
+      IF glV == 0 THEN
+        RECT_P(G4, glX, glY, glX + glC - 1, glY + 1, rtINK);
+      ELSE
+        RECT_P(G5, glX, glY, glX + glC - 1, glY + 1, rtBAK);
+      END;
+    END;
+    IF glV == 0 THEN rtH0(glI) := 1; ELSE rtH1(glI) := 1; END;
+    RETURN 1;
+  END;
+  FOR glK FROM 1 TO SIZE(glR) DO
+    glN := glR(glK);
+    glY := 3 * IP(glN / 100);
+    glX := 18 * (glP - 1) + 3 * IP((glN MOD 100) / 10);
+    RECT_P(G6, glX + 1, glY + 1, glX + 3 * (glN MOD 10), glY + 3, rtSHD);
+  END;
+  FOR glK FROM 1 TO SIZE(glR) DO
+    glN := glR(glK);
+    glY := 3 * IP(glN / 100);
+    glX := 18 * (glP - 1) + 3 * IP((glN MOD 100) / 10);
+    RECT_P(G6, glX, glY, glX + 3 * (glN MOD 10) - 1, glY + 2, rtSFT);
+    FOR glJ FROM 0 TO (glN MOD 10) - 1 DO
+      RECT_P(G6, glX + 3 * glJ, glY, glX + 3 * glJ + 1, glY + 1, rtINK);
+    END;
+  END;
+  rtH2(glP) := 1;
+  RETURN 1;
+END;
+
+// Writes a text in small letters, 12 pixels to a letter: txV 0 in ink, 1
+// on a dark key.
+rtTx(txS, txX, txY, txV)
+BEGIN
+  LOCAL txI, txK, txA, txB, txP;
+  txP := txX;
+  FOR txI FROM 1 TO DIM(txS) DO
+    txK := INSTRING(rtCh, MID(txS, txI, 1));
+    IF txK > 1 THEN
+      txA := 12 * ((txK - 1) MOD 26); txB := 16 * IP((txK - 1) / 26);
+      IF txV == 0 THEN
+        IF rtH0(txK) == 0 THEN rtMake(0, txK, 0); END;
+        BLIT_P(G1, txP, txY, txP + 12, txY + 16, G4, txA, txB, txA + 12, txB + 16, rtNON);
+      ELSE
+        IF rtH1(txK) == 0 THEN rtMake(1, txK, 0); END;
+        BLIT_P(G1, txP, txY, txP + 12, txY + 16, G5, txA, txB, txA + 12, txB + 16, rtNON);
+      END;
+    END;
+    txP := txP + 12;
+  END;
+END;
+
+// The width of a number in large letters: 18 pixels to a letter, and 9 to
+// a point or a comma.
+rtWd(wdS)
+BEGIN
+  LOCAL wdI, wdW;
+  wdW := 0;
+  FOR wdI FROM 1 TO DIM(wdS) DO
+    IF INSTRING(".,", MID(wdS, wdI, 1)) > 0 THEN wdW := wdW + 9; ELSE wdW := wdW + 18; END;
+  END;
+  RETURN wdW;
+END;
+
+// Writes a number in large letters.
+rtBigTx(bgS, bgX, bgY)
+BEGIN
+  LOCAL bgI, bgC, bgP, bgK;
+  bgP := bgX;
+  FOR bgI FROM 1 TO DIM(bgS) DO
+    bgC := MID(bgS, bgI, 1);
+    bgK := INSTRING(rtBig, bgC);
+    IF bgK > 0 THEN
+      IF rtH2(bgK) == 0 THEN rtMake(2, INSTRING(rtCh, bgC), bgK); END;
+      IF bgC == "." OR bgC == "," THEN
+        BLIT_P(G1, bgP - 3, bgY, bgP + 9, bgY + 24, G6, 18 * (bgK - 1), 0, 18 * (bgK - 1) + 12, 24, rtNON);
+        bgP := bgP + 9;
+      ELSE
+        BLIT_P(G1, bgP, bgY, bgP + 18, bgY + 24, G6, 18 * (bgK - 1), 0, 18 * bgK, 24, rtNON);
+        bgP := bgP + 18;
+      END;
+    END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE LCD AND ITS FRAME
+// ------------------------------------------------------------
+
+// The colors of the three LCDs, and empty sheets for the letters.
+rtLook()
+BEGIN
+  LOCAL lkR, lkG, lkB, lkY;
+  LOCAL lkT, lkS, lkI, lkN;
+  rtNON := #FF00FFh;
+  rtBRD := #E9B44Ch;
+  IF rtLk == 1 THEN
+    lkR := 186; lkG := 198; lkB := 162;
+    rtINK := #1F2C1Bh; rtSHD := #919A7Eh; rtSFT := #657157h; rtRUL := #545949h; rtBEZ := #26241Fh;
+  END;
+  IF rtLk == 2 THEN
+    lkR := 175; lkG := 187; lkB := 160;
+    rtINK := #232C57h; rtSHD := #88927Dh; rtSFT := #626D78h; rtRUL := #4F5448h; rtBEZ := #3A3330h;
+  END;
+  IF rtLk == 3 THEN
+    lkR := 232; lkG := 163; lkB := 59;
+    rtINK := #3A1E05h; rtSHD := #B57F2Eh; rtSFT := #885A1Dh; rtRUL := #684A1Bh; rtBEZ := #1D1A18h;
+  END;
+  rtBAK := RGB(lkR, lkG, lkB);
+  lkN := DIM(rtCh);
+  rtH0 := MAKELIST(0, lkI, 1, lkN); rtH1 := rtH0; rtH2 := MAKELIST(0, lkI, 1, DIM(rtBig));
+  // a graphic has no size until it is given one, and nothing can be
+  // copied into it before
+  DIMGROB_P(G1, 320, 240, rtBEZ); DIMGROB_P(G2, 320, 240, rtBEZ);
+  DIMGROB_P(G4, 312, 80, rtNON); DIMGROB_P(G5, 312, 80, rtNON); DIMGROB_P(G6, 18 * DIM(rtBig), 24, rtNON);
+  // the frame, and the glass: a little lighter at the top
+  DIMGROB_P(G3, 320, 240, rtBEZ);
+  RECT_P(G3, 4, 16, 315, 237, #0E0D0Bh, #0E0D0Bh);
+  LINE_P(G3, 4, 237, 315, 237, #5C5A56h); LINE_P(G3, 315, 16, 315, 237, #4E4C48h);
+  FOR lkY FROM 18 TO 235 DO
+    lkT := (lkY - 18) / 217;
+    lkS := 0.1 * (1 - lkT);
+    lkT := 1 - 0.06 * lkT;
+    LINE_P(G3, 6, lkY, 313, lkY, RGB(IP((lkR + (255 - lkR) * lkS) * lkT), IP((lkG + (255 - lkG) * lkS) * lkT), IP((lkB + (255 - lkB) * lkS) * lkT)));
+  END;
+  LINE_P(G3, 6, 18, 313, 18, rtRUL); LINE_P(G3, 6, 19, 313, 19, rtSHD); LINE_P(G3, 6, 18, 6, 235, rtSHD);
+  rtName("STATISTICLES", 9, rtBRD);
+  rtName("RPN", 87, #D8D2C0h);
+END;
+
+// The name on the frame, 1 pixel to a dot.
+rtName(naS, naX, naC)
+BEGIN
+  LOCAL naI, naK, naR, naN, naA, naB;
+  FOR naI FROM 1 TO DIM(naS) DO
+    naR := rtGl(INSTRING(rtCh, MID(naS, naI, 1)));
+    FOR naK FROM 1 TO SIZE(naR) DO
+      naN := naR(naK);
+      naA := naX + 6 * (naI - 1) + IP((naN MOD 100) / 10); naB := 4 + IP(naN / 100);
+      RECT_P(G3, naA, naB, naA + (naN MOD 10) - 1, naB, naC);
+    END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// NUMBERS AS TEXT
+// ------------------------------------------------------------
+
+// ---- rtCm: commas in big numbers (the fleet's routine, round 5) ----
+rtCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number in a mode: 1 all its digits, 2 fixed, 3 scientific, 4
+// engineering.  A number too small for its fixed decimals is written
+// with a power of ten, so that it never shows as 0.
+rtRaw(raV, raF, raD)
+BEGIN
+  LOCAL raR;
+  IF raF == 1 THEN RETURN rtCm(STRING(raV, 1, 12)); END;
+  IF raF == 2 AND ABS(raV) < 1E12 THEN
+    raR := ROUND(raV, raD);
+    IF raR <> 0 OR raV == 0 THEN RETURN rtCm(STRING(raR, 2, raD)); END;
+  END;
+  RETURN STRING(raV, MAX(3, raF), raD);
+END;
+
+// A number for the display, with fewer digits when it would be wider
+// than nuW pixels of large letters.
+rtNum(nuV, nuW)
+BEGIN
+  LOCAL nuS, nuK, nuT;
+  nuS := rtRaw(nuV, rtF, rtD);
+  IF rtWd(nuS) <= nuW THEN RETURN nuS; END;
+  nuT := 9;
+  IF rtF == 1 THEN
+    FOR nuK FROM 11 DOWNTO 6 DO
+      nuS := rtRaw(ROUND(nuV, -nuK), 1, 0);
+      IF rtWd(nuS) <= nuW THEN RETURN nuS; END;
+    END;
+  END;
+  IF rtF == 2 THEN
+    FOR nuK FROM rtD - 1 DOWNTO 0 DO
+      nuS := rtRaw(nuV, 2, nuK);
+      IF rtWd(nuS) <= nuW THEN RETURN nuS; END;
+    END;
+  END;
+  IF rtF > 2 THEN nuT := rtD - 1; END;
+  FOR nuK FROM nuT DOWNTO 0 DO
+    nuS := STRING(nuV, MAX(3, rtF), nuK);
+    IF rtWd(nuS) <= nuW THEN RETURN nuS; END;
+  END;
+  RETURN nuS;
+END;
+
+// A number inside a message: 6 digits at the most.
+rtSn(snV)
+BEGIN
+  IF snV == 0 THEN RETURN "0"; END;
+  RETURN rtCm(STRING(ROUND(snV, -6), 1, 12));
+END;
+
+// The time, "9:42 PM".  The Prime's Time is the hour, with the minutes
+// and seconds as its fraction; STRING writes it, and anything worked out
+// from it, as degrees, minutes and seconds, so each digit is looked up.
+// Nothing where there is no clock to read.
+rtClk()
+BEGIN
+  LOCAL ckT, ckH, ckM, ckP, ckD;
+  ckD := "0123456789";
+  ckT := -1;
+  IFERR ckT := Time; THEN ckT := -1; END;
+  IF ckT < 0 OR ckT >= 24 THEN RETURN ""; END;
+  ckH := IP(ckT);
+  ckM := IP((ckT - ckH) * 60);
+  ckP := " AM";
+  IF ckH >= 12 THEN ckP := " PM"; END;
+  ckH := ckH MOD 12;
+  IF ckH == 0 THEN ckH := 12; END;
+  RETURN IFTE(ckH >= 10, "1", "") + MID(ckD, ckH MOD 10 + 1, 1) + ":" + MID(ckD, IP(ckM / 10) + 1, 1) + MID(ckD, ckM MOD 10 + 1, 1) + ckP;
+END;
+
+
+// ------------------------------------------------------------
+// THE SCREEN
+// ------------------------------------------------------------
+
+// The keys along the bottom, dark with light letters.
+rtKeys(keL)
+BEGIN
+  LOCAL keI, keX;
+  FOR keI FROM 1 TO 6 DO
+    IF DIM(keL(keI)) > 0 THEN
+      keX := 8 + 51 * (keI - 1);
+      RECT_P(G1, keX, 213, keX + 48, 231, rtINK);
+      rtTx(keL(keI), keX + 25 - 6 * DIM(keL(keI)), 216, 1);
+    END;
+  END;
+END;
+
+// The top line: Shift, the angle mode, the digits, how many values the
+// STAT keys hold, and the time.
+rtTop()
+BEGIN
+  LOCAL toS, toL;
+  toL := {"STD", "FIX", "SCI", "ENG"};
+  toS := "RAD ";
+  IF rtA == 1 THEN toS := "DEG "; END;
+  IF rtSh == 1 THEN toS := "↰SHIFT "; END;
+  toS := toS + toL(rtF);
+  IF rtF > 1 THEN toS := toS + " " + STRING(rtD, 2, 0); END;
+  IF SIZE(rtX) > 0 AND rtSh == 0 THEN toS := toS + " n=" + STRING(SIZE(rtX), 2, 0); END;
+  rtTx(toS, 12, 22, 0);
+  toS := rtClk();
+  rtTx(toS, 312 - 12 * DIM(toS), 22, 0);
+  LINE_P(G1, 10, 40, 309, 40, rtRUL);
+END;
+
+// The top line, the stack and the soft keys, on a page of their own (G2).
+// A digit changes none of them, so while a number is typed only the number
+// is drawn, and the keys feel quick on a G1.
+rtBase()
+BEGIN
+  LOCAL drI, drY, drS, drL;
+  BLIT_P(G1, 0, 0, G3);
+  rtTop();
+  FOR drI FROM 1 TO 4 DO
+    drY := 168 - 30 * drI;
+    rtTx(STRING(drI, 2, 0) + ":", 12, drY + 5, 0);
+    IF drI <= SIZE(rtS) THEN
+      drS := rtNum(rtS(drI), 270);
+      rtBigTx(drS, 310 - rtWd(drS), drY);
+    END;
+  END;
+  drL := rtLb(rtM);
+  IF rtM == 7 AND rtA == 1 THEN drL(5) := "RAD"; END;
+  rtKeys(drL);
+  // a light corner on the mode that is on
+  IF rtM == 7 THEN RECT_P(G1, 8 + 51 * (rtF - 1) + 44, 214, 8 + 51 * (rtF - 1) + 47, 217, rtBAK); END;
+  BLIT_P(G2, 0, 0, G1);
+  rtNew := 0;
+END;
+
+// The whole screen.
+rtDraw()
+BEGIN
+  LOCAL drS, drW;
+  IF rtNew == 1 THEN rtBase(); ELSE BLIT_P(G1, 0, 0, G2); END;
+  IF rtN1 <> "" THEN
+    // a message, in the place of the number being typed
+    IF rtN2 == "" THEN rtTx(rtN1, 12, 179, 0); ELSE rtTx(rtN1, 12, 171, 0); rtTx(rtN2, 12, 189, 0); END;
+  ELSE
+    IF rtEd == 1 THEN
+      drS := rtCm(rtE);
+      drW := rtWd(drS);
+      IF drW <= 285 THEN rtBigTx(drS, 12, 174); ELSE drW := 12 * DIM(drS); rtTx(drS, 12, 178, 0); END;
+      RECT_P(G1, 13 + drW, 174, 16 + drW, 194, rtINK);
+    END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+END;
+
+// A message of one or two lines, 25 letters at the most in each.
+rtSay(saA, saB)
+BEGIN
+  rtN1 := saA; rtN2 := saB;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE STACK AND THE NUMBER BEING TYPED
+// ------------------------------------------------------------
+
+// The stack without its lowest reK levels.
+rtRest(reK)
+BEGIN
+  IF reK >= SIZE(rtS) THEN RETURN {}; END;
+  IF reK == 0 THEN RETURN rtS; END;
+  RETURN SUB(rtS, reK + 1, SIZE(rtS));
+END;
+
+// The digits of a typed number that count toward the 12: from the first
+// that is not 0, up to the E.
+rtDig(dgS)
+BEGIN
+  LOCAL dgI, dgN, dgC;
+  dgN := 0;
+  FOR dgI FROM 1 TO DIM(dgS) DO
+    dgC := MID(dgS, dgI, 1);
+    IF dgC == "E" THEN RETURN dgN; END;
+    IF INSTRING("123456789", dgC) > 0 OR (dgC == "0" AND dgN > 0) THEN dgN := dgN + 1; END;
+  END;
+  RETURN dgN;
+END;
+
+// The place of a letter in a text, and 0 in an empty one, where INSTRING
+// stops with an error.
+rtIn(inS, inC)
+BEGIN
+  IF inS == "" THEN RETURN 0; END;
+  RETURN INSTRING(inS, inC);
+END;
+
+// A text without its first cuK letters.
+rtCut(cuS, cuK)
+BEGIN
+  IF cuK >= DIM(cuS) THEN RETURN ""; END;
+  RETURN RIGHT(cuS, DIM(cuS) - cuK);
+END;
+
+// A key that builds a number: a digit, the point, E, or "-" for the sign.
+rtType(tyC)
+BEGIN
+  LOCAL tyP;
+  IF rtEd == 0 THEN rtEd := 1; rtE := ""; END;
+  tyP := rtIn(rtE, "E");
+  IF tyC == "-" THEN
+    IF tyP == 0 THEN
+      IF rtE == "" THEN RETURN 0; END;
+      IF LEFT(rtE, 1) == "-" THEN rtE := rtCut(rtE, 1); ELSE rtE := "-" + rtE; END;
+    ELSE
+      IF MID(rtE, tyP + 1, 1) == "-" THEN
+        rtE := LEFT(rtE, tyP) + rtCut(rtE, tyP + 1);
+      ELSE
+        rtE := LEFT(rtE, tyP) + "-" + rtCut(rtE, tyP);
+      END;
+    END;
+    RETURN 1;
+  END;
+  IF tyC == "E" THEN
+    IF tyP > 0 THEN RETURN 0; END;
+    IF rtE == "" OR rtE == "-" THEN rtE := rtE + "1"; END;
+    rtE := rtE + "E";
+    RETURN 1;
+  END;
+  IF tyC == "." THEN
+    IF tyP > 0 OR rtIn(rtE, ".") > 0 THEN RETURN 0; END;
+    IF rtE == "" OR rtE == "-" THEN rtE := rtE + "0"; END;
+    rtE := rtE + ".";
+    RETURN 1;
+  END;
+  IF tyP > 0 THEN
+    IF DIM(rtE) - tyP - IFTE(MID(rtE, tyP + 1, 1) == "-", 1, 0) >= 3 THEN RETURN rtSay("A power of ten has", "3 digits at the most."); END;
+  ELSE
+    IF rtDig(rtE) >= 12 THEN RETURN rtSay("12 digits are all that", "it holds."); END;
+    IF DIM(rtE) >= 20 THEN RETURN rtSay("For a number this small,", "use the EEX key."); END;
+    IF rtE == "0" THEN rtE := ""; END;
+    IF rtE == "-0" THEN rtE := "-"; END;
+  END;
+  rtE := rtE + tyC;
+  RETURN 1;
+END;
+
+// The stack and the data as they are now, for UNDO.
+rtKeep()
+BEGIN
+  rtU := {rtS, rtX};
+END;
+
+// Puts a typed number on the stack.  Returns 0 when it cannot.
+rtEnd()
+BEGIN
+  LOCAL enT, enV;
+  IF rtEd == 0 THEN RETURN 1; END;
+  enT := rtE;
+  IF enT == "" OR enT == "-" THEN rtEd := 0; rtE := ""; RETURN 1; END;
+  IF RIGHT(enT, 1) == "E" OR RIGHT(enT, 1) == "-" THEN enT := enT + "0"; END;
+  IF SIZE(rtS) >= 99 THEN RETURN rtSay("The stack is full:", "it holds 99 numbers."); END;
+  enV := EXPR(enT);
+  IF ABS(enV) >= 9.99999999999E499 THEN RETURN rtSay("The largest power of ten", "is 499."); END;
+  rtKeep();
+  rtS := CONCAT({enV}, rtS);
+  rtEd := 0; rtE := "";
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE ARITHMETIC: every routine returns {1, the answer, ""} or
+// {0, why there is none, in two lines}
+// ------------------------------------------------------------
+
+rtBigE()
+BEGIN
+  RETURN {0, "The answer is too big:", "over 9.99E499."};
+END;
+
+// An answer, once it is a real number within the Prime's range.
+rtOut(ouV)
+BEGIN
+  IF TYPE(ouV) <> 0 THEN RETURN {0, "The answer is not", "a real number."}; END;
+  IF ABS(ouV) >= 9.99999999999E499 THEN RETURN rtBigE(); END;
+  RETURN {1, ouV, ""};
+END;
+
+// 1 when a number is whole and from whA to whB.
+rtWhole(whV, whA, whB)
+BEGIN
+  IF whV < whA OR whV > whB THEN RETURN 0; END;
+  IF whV <> IP(whV) THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+// poY to the power poX.
+rtPow(poY, poX)
+BEGIN
+  LOCAL poL;
+  IF poY == 0 THEN
+    IF poX > 0 THEN RETURN {1, 0, ""}; END;
+    RETURN {0, "0 to that power has", "no value."};
+  END;
+  IF poY < 0 AND poX <> IP(poX) THEN RETURN {0, "That power of a negative", "number is not real."}; END;
+  poL := poX * LOG(ABS(poY));
+  IF poL >= 499.9999 THEN RETURN rtBigE(); END;
+  IF poL <= -499 THEN RETURN {1, 0, ""}; END;
+  RETURN rtOut(poY ^ poX);
+END;
+
+// The sine (9), cosine (10), or tangent (11) of an angle.  tgW is a right
+// angle in the unit of the current app over a right angle in radians,
+// because an app can have an Angle Measure of its own.
+rtTrig(tgN, tgX)
+BEGIN
+  LOCAL tgA, tgW, tgV;
+  tgW := ASIN(1) / 1.5707963267949;
+  tgA := tgX;
+  IF rtA == 1 THEN
+    tgA := tgX - 360 * FLOOR(tgX / 360);
+    IF tgN <> 10 AND (tgA == 0 OR tgA == 180) THEN RETURN {1, 0, ""}; END;
+    IF tgA == 90 OR tgA == 270 THEN
+      IF tgN == 10 THEN RETURN {1, 0, ""}; END;
+      IF tgN == 11 THEN RETURN {0, "TAN of " + rtSn(tgX) + " degrees", "has no value."}; END;
+    END;
+    tgA := tgA * 3.14159265359 / 180;
+  END;
+  IF tgN == 9 THEN tgV := SIN(tgA * tgW); END;
+  IF tgN == 10 THEN tgV := COS(tgA * tgW); END;
+  IF tgN == 11 THEN tgV := TAN(tgA * tgW); END;
+  IF rtA == 1 AND tgV <> 0 THEN tgV := ROUND(tgV, -11); END;
+  RETURN rtOut(tgV);
+END;
+
+// The angle whose sine (12), cosine (13), or tangent (14) is given.
+rtArc(acN, acX)
+BEGIN
+  LOCAL acV, acW;
+  acW := ASIN(1) / 1.5707963267949;
+  IF acN < 14 AND ABS(acX) > 1 THEN RETURN {0, IFTE(acN == 12, "ASIN", "ACOS") + " takes a number", "from -1 to 1."}; END;
+  IF acN == 12 THEN acV := ASIN(acX) / acW; END;
+  IF acN == 13 THEN acV := ACOS(acX) / acW; END;
+  IF acN == 14 THEN acV := ATAN(acX) / acW; END;
+  IF rtA == 1 AND acV <> 0 THEN acV := ROUND(acV * 180 / 3.14159265359, -11); END;
+  RETURN rtOut(acV);
+END;
+
+// The area above upX under chi-square with upDF df, as a finite sum of
+// positive terms, so that a small one keeps its digits (DiceLab's
+// dzUpper).  Even df: the Poisson sum; odd df: the normal tail for 1 df
+// and then the terms of the odd series.
+rtUpper(upDF, upX)
+BEGIN
+  LOCAL upH, upT, upS, upJ, upM;
+  IF upX <= 0 THEN RETURN 1; END;
+  upH := upX / 2;
+  IF upDF MOD 2 == 0 THEN
+    upM := upDF / 2;
+    upT := EXP(-upH); upS := upT;
+    FOR upJ FROM 1 TO upM - 1 DO
+      upT := upT * upH / upJ; upS := upS + upT;
+    END;
+    RETURN MIN(1, upS);
+  END;
+  upM := (upDF - 1) / 2;
+  upS := 2 * NORMALD_CDF(0, 1, -(upX^0.5));
+  IF upM >= 1 THEN
+    upT := (2 * upX / 3.14159265359)^0.5 * EXP(-upH); upS := upS + upT;
+    FOR upJ FROM 2 TO upM DO
+      upT := upT * upX / (2 * upJ - 1); upS := upS + upT;
+    END;
+  END;
+  RETURN MIN(1, upS);
+END;
+
+// The area above a value, and the value with an area above it: 81 z, 82 t,
+// 83 chi-square, 84 F, and 85 to 88 the inverses.  tlX is on level 1; the
+// df, or both, are above it.
+rtTail(tlN, tlX, tlY, tlW)
+BEGIN
+  LOCAL tlK, tlP, tlV, tlI;
+  tlK := tlN; tlP := 0;
+  IF tlN > 84 THEN tlK := tlN - 4; tlP := 1; END;
+  IF tlK == 82 AND rtWhole(tlY, 1, 100000) == 0 THEN RETURN {0, "Level 2 holds the df,", "a whole number from 1."}; END;
+  IF tlK == 83 AND rtWhole(tlY, 1, 1000) == 0 THEN RETURN {0, "Level 2 holds the df,", "from 1 to 1,000."}; END;
+  IF tlK == 84 THEN
+    IF rtWhole(tlW, 1, 100000) == 0 OR rtWhole(tlY, 1, 100000) == 0 THEN RETURN {0, "Levels 3 and 2 hold the", "two df, whole, from 1."}; END;
+  END;
+  IF tlP == 1 THEN
+    IF tlX < 0.000001 OR tlX > 0.999999 THEN RETURN {0, "Level 1 holds an area,", "0.000001 to 0.999999."}; END;
+    IF tlK == 81 THEN tlV := -NORMALD_ICDF(0, 1, tlX); END;
+    IF tlK == 82 THEN tlV := -STUDENT_ICDF(tlY, tlX); END;
+    IF tlK == 83 THEN
+      tlV := CHISQUARE_ICDF(tlY, 1 - tlX);
+      FOR tlI FROM 1 TO 2 DO
+        IF CHISQUARE(tlY, tlV) > 0 THEN tlV := tlV + (rtUpper(tlY, tlV) - tlX) / CHISQUARE(tlY, tlV); END;
+      END;
+    END;
+    IF tlK == 84 THEN tlV := 1 / FISHER_ICDF(tlY, tlW, tlX); END;
+    rtSay(IFTE(tlK == 81, "z", IFTE(tlK == 82, "t", IFTE(tlK == 83, "χ²", "F"))) + " with " + rtSn(tlX) + " above", "");
+  ELSE
+    // beyond 2,200 the sum would start from a number that the Prime calls 0
+    IF tlK == 83 AND (tlX < 0 OR tlX > 2200) THEN RETURN {0, "χ² goes from 0 to 2,200.", ""}; END;
+    IF tlK == 84 AND tlX < 0 THEN RETURN {0, "F is never negative.", ""}; END;
+    IF tlK == 81 THEN tlV := NORMALD_CDF(0, 1, -tlX); END;
+    IF tlK == 82 THEN tlV := STUDENT_CDF(tlY, -tlX); END;
+    IF tlK == 83 THEN tlV := rtUpper(tlY, tlX); END;
+    IF tlK == 84 THEN
+      IF tlX == 0 THEN tlV := 1; ELSE tlV := FISHER_CDF(tlY, tlW, 1 / tlX); END;
+    END;
+    rtSay("Area above " + IFTE(tlK == 81, "z", IFTE(tlK == 82, "t", IFTE(tlK == 83, "χ²", "F"))) + "=" + rtSn(tlX), "");
+  END;
+  IF tlK == 82 OR tlK == 83 THEN rtN2 := "with " + rtSn(tlY) + " df"; END;
+  IF tlK == 84 THEN rtN2 := "with " + rtSn(tlW) + " and " + rtSn(tlY) + " df"; END;
+  RETURN rtOut(tlV);
+END;
+
+// The natural logarithm of lfN factorial by Stirling's series: enough to
+// know beforehand whether a count fits, because COMB past the Prime's
+// range answers 9.99999999999E499 and says nothing.
+rtLnF(lfN)
+BEGIN
+  IF lfN < 2 THEN RETURN 0; END;
+  RETURN lfN * LN(lfN) - lfN + LN(6.28318530718 * lfN) / 2 + 1 / (12 * lfN);
+END;
+
+// The answer of operation caN from the numbers on the lowest levels.
+rtCalc(caN)
+BEGIN
+  LOCAL caX, caY, caW, caV, caI;
+  caX := 0; caY := 0; caW := 0;
+  IF SIZE(rtS) > 0 THEN caX := rtS(1); END;
+  IF SIZE(rtS) > 1 THEN caY := rtS(2); END;
+  IF SIZE(rtS) > 2 THEN caW := rtS(3); END;
+  IF caN == 1 THEN RETURN rtOut(caY + caX); END;
+  IF caN == 2 THEN RETURN rtOut(caY - caX); END;
+  IF caN == 3 OR caN == 41 THEN
+    IF caN == 41 THEN caX := caX / 100; END;
+    IF caX <> 0 AND caY <> 0 THEN
+      IF LOG(ABS(caX)) + LOG(ABS(caY)) >= 499.9999 THEN RETURN rtBigE(); END;
+    END;
+    RETURN rtOut(caY * caX);
+  END;
+  IF caN == 4 THEN
+    IF caX == 0 THEN RETURN {0, "Nothing can be divided", "by 0."}; END;
+    IF caY <> 0 THEN
+      IF LOG(ABS(caY)) - LOG(ABS(caX)) >= 499.9999 THEN RETURN rtBigE(); END;
+    END;
+    RETURN rtOut(caY / caX);
+  END;
+  IF caN == 5 THEN RETURN rtPow(caY, caX); END;
+  IF caN == 6 THEN
+    IF caX == 0 THEN RETURN {0, "1 divided by 0 has", "no value."}; END;
+    RETURN rtOut(1 / caX);
+  END;
+  IF caN == 7 THEN
+    IF caX < 0 THEN RETURN {0, "A negative number has", "no real square root."}; END;
+    RETURN rtOut(caX ^ 0.5);
+  END;
+  IF caN == 8 THEN
+    IF ABS(caX) >= 9.9999E249 THEN RETURN rtBigE(); END;
+    RETURN rtOut(caX * caX);
+  END;
+  IF caN >= 9 AND caN <= 11 THEN RETURN rtTrig(caN, caX); END;
+  IF caN >= 12 AND caN <= 14 THEN RETURN rtArc(caN, caX); END;
+  IF caN == 15 OR caN == 17 THEN
+    IF caX <= 0 THEN RETURN {0, IFTE(caN == 15, "LN", "LOG") + " takes a number", "above 0."}; END;
+    RETURN rtOut(IFTE(caN == 15, LN(caX), LOG(caX)));
+  END;
+  IF caN == 16 THEN
+    IF caX > 1151.2 THEN RETURN rtBigE(); END;
+    IF caX < -1140 THEN RETURN {1, 0, ""}; END;
+    RETURN rtOut(EXP(caX));
+  END;
+  IF caN == 18 THEN RETURN rtPow(10, caX); END;
+  IF caN == 19 THEN RETURN rtOut(-caX); END;
+  IF caN == 20 THEN RETURN rtOut(ABS(caX)); END;
+  IF caN == 21 THEN RETURN {1, 3.14159265359, ""}; END;
+  IF caN == 22 THEN
+    // level 1 says which root of level 2
+    IF caX == 0 THEN RETURN {0, "There is no 0th root.", ""}; END;
+    IF caY < 0 AND caX == IP(caX) AND ABS(caX) < 1E11 THEN
+      IF caX MOD 2 == 1 THEN
+        caV := rtPow(-caY, 1 / caX);
+        IF caV(1) == 1 THEN caV(2) := -caV(2); END;
+        RETURN caV;
+      END;
+    END;
+    RETURN rtPow(caY, 1 / caX);
+  END;
+  IF caN == 42 THEN
+    IF caY == 0 THEN RETURN {0, "A change from 0 has", "no percent."}; END;
+    RETURN rtOut(100 * (caX - caY) / caY);
+  END;
+  IF caN == 43 THEN
+    IF caX == 0 THEN RETURN {0, "Nothing can be divided", "by 0."}; END;
+    RETURN rtOut(caY - caX * FLOOR(caY / caX));
+  END;
+  IF caN == 44 THEN RETURN rtOut(IP(caX)); END;
+  IF caN == 45 THEN
+    IF rtF == 1 OR caX == 0 THEN RETURN {1, caX, ""}; END;
+    IF rtF == 2 THEN RETURN rtOut(ROUND(caX, rtD)); END;
+    RETURN rtOut(ROUND(caX, -(rtD + 1)));
+  END;
+  IF caN == 51 OR caN == 52 THEN
+    IF rtWhole(caY, 0, 1000000) == 0 THEN RETURN {0, "Level 2 holds n: whole,", "from 0 to 1,000,000."}; END;
+    IF rtWhole(caX, 0, caY) == 0 THEN RETURN {0, "Level 1 holds r: whole,", "from 0 to n."}; END;
+    caV := rtLnF(caY) - rtLnF(caY - caX);
+    IF caN == 51 THEN caV := caV - rtLnF(caX); END;
+    IF caV >= 1151 THEN RETURN rtBigE(); END;
+    IF caN == 51 THEN RETURN rtOut(COMB(caY, caX)); END;
+    RETURN rtOut(PERM(caY, caX));
+  END;
+  IF caN == 53 THEN
+    IF rtWhole(caX, 0, 253) == 0 THEN RETURN {0, "x! takes a whole number", "from 0 to 253."}; END;
+    caV := 1;
+    FOR caI FROM 2 TO caX DO caV := caV * caI; END;
+    RETURN rtOut(caV);
+  END;
+  IF caN == 54 THEN RETURN {1, RANDOM, ""}; END;
+  RETURN rtTail(caN, caX, caY, caW);
+END;
+
+
+// ------------------------------------------------------------
+// THE KEYS
+// ------------------------------------------------------------
+
+// The values of the STAT keys: their total 65, mean 63, SD 64, median 66,
+// smallest 67, or largest 68.
+rtStat(stN)
+BEGIN
+  LOCAL stI, stC, stM, stQ, stL;
+  stC := SIZE(rtX);
+  IF stC == 0 THEN RETURN {0, "No data yet: type a", "value and tap Σ+."}; END;
+  stM := 0;
+  FOR stI FROM 1 TO stC DO stM := stM + rtX(stI); END;
+  IF stN == 65 THEN rtSay("Total of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM); END;
+  stM := stM / stC;
+  IF stN == 63 THEN rtSay("Mean of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM); END;
+  IF stN == 64 THEN
+    IF stC < 2 THEN RETURN {0, "An SD needs 2 values", "or more."}; END;
+    stQ := 0;
+    FOR stI FROM 1 TO stC DO stQ := stQ + (rtX(stI) - stM) ^ 2; END;
+    rtSay("SD of " + STRING(stC, 2, 0) + " values,", "divided by (n - 1)");
+    RETURN rtOut((stQ / (stC - 1)) ^ 0.5);
+  END;
+  stL := SORT(rtX);
+  IF stN == 67 THEN rtSay("The smallest value", ""); RETURN rtOut(stL(1)); END;
+  IF stN == 68 THEN rtSay("The largest value", ""); RETURN rtOut(stL(stC)); END;
+  rtSay("Median of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), "");
+  IF stC MOD 2 == 1 THEN RETURN rtOut(stL((stC + 1) / 2)); END;
+  RETURN rtOut((stL(stC / 2) + stL(stC / 2 + 1)) / 2);
+END;
+
+// How many numbers operation neN takes from the stack.
+rtNeed(neN)
+BEGIN
+  IF neN == 21 OR neN == 54 OR (neN >= 63 AND neN <= 68) THEN RETURN 0; END;
+  IF neN <= 5 OR neN == 22 OR (neN >= 41 AND neN <= 43) OR neN == 51 OR neN == 52 THEN RETURN 2; END;
+  IF neN == 82 OR neN == 83 OR neN == 86 OR neN == 87 THEN RETURN 2; END;
+  IF neN == 84 OR neN == 88 THEN RETURN 3; END;
+  RETURN 1;
+END;
+
+// Does an operation that leaves one answer on level 1.
+rtDo(doN)
+BEGIN
+  LOCAL doR, doK;
+  IF rtEnd() == 0 THEN RETURN 0; END;
+  doK := rtNeed(doN);
+  IF SIZE(rtS) < doK THEN
+    IF doK == 1 THEN RETURN rtSay("That key needs a number", "on the stack."); END;
+    RETURN rtSay("That key needs " + STRING(doK, 2, 0), "numbers on the stack.");
+  END;
+  IF doK == 0 AND SIZE(rtS) >= 99 THEN RETURN rtSay("The stack is full:", "it holds 99 numbers."); END;
+  IF doN >= 63 AND doN <= 68 THEN doR := rtStat(doN); ELSE doR := rtCalc(doN); END;
+  IF doR(1) == 0 THEN RETURN rtSay(doR(2), doR(3)); END;
+  rtKeep();
+  IF doK > 0 THEN rtL := {rtS(1)}; END;
+  rtS := CONCAT({doR(2)}, rtRest(doK));
+  RETURN 1;
+END;
+
+// Moves the stack: 31 swap, 32 drop, 33 roll (level 1 goes to the top),
+// 34 over, 35 undo, 36 the last number, 37 clear, 38 roll the other way,
+// 39 a copy of level 1.
+rtMove(moN)
+BEGIN
+  LOCAL moC, moO;
+  IF moN <> 35 THEN
+    IF rtEnd() == 0 THEN RETURN 0; END;
+  ELSE
+    rtEd := 0; rtE := "";
+    IF SIZE(rtU) == 0 THEN RETURN rtSay("Nothing to undo.", ""); END;
+    moO := rtU;
+    rtKeep();
+    rtS := moO(1); rtX := moO(2);
+    RETURN 1;
+  END;
+  moC := SIZE(rtS);
+  IF moN == 36 THEN
+    IF SIZE(rtL) == 0 THEN RETURN rtSay("No key has used a", "number yet."); END;
+    IF moC >= 99 THEN RETURN rtSay("The stack is full:", "it holds 99 numbers."); END;
+    rtKeep(); rtS := CONCAT(rtL, rtS);
+    RETURN 1;
+  END;
+  IF moC == 0 THEN RETURN rtSay("The stack is empty.", ""); END;
+  IF moC < 2 AND (moN == 31 OR moN == 33 OR moN == 34 OR moN == 38) THEN
+    RETURN rtSay("That key needs 2", "numbers on the stack.");
+  END;
+  IF moC >= 99 AND (moN == 34 OR moN == 39) THEN RETURN rtSay("The stack is full:", "it holds 99 numbers."); END;
+  rtKeep();
+  IF moN == 31 THEN rtS := CONCAT({rtS(2), rtS(1)}, rtRest(2)); END;
+  IF moN == 32 THEN rtS := rtRest(1); END;
+  IF moN == 33 THEN rtS := CONCAT(rtRest(1), {rtS(1)}); END;
+  IF moN == 34 THEN rtS := CONCAT({rtS(2)}, rtS); END;
+  IF moN == 37 THEN rtS := {}; rtSay("The stack is clear.", "UNDO brings it back."); END;
+  IF moN == 38 THEN rtS := CONCAT({rtS(moC)}, SUB(rtS, 1, moC - 1)); END;
+  IF moN == 39 THEN rtS := CONCAT({rtS(1)}, rtS); END;
+  RETURN 1;
+END;
+
+// The data of the STAT keys: 61 takes level 1 as a value, 62 gives the
+// last value back, 69 forgets them all when it is pressed twice.
+rtData(daN, daAgain)
+BEGIN
+  LOCAL daC, daV;
+  IF rtEnd() == 0 THEN RETURN 0; END;
+  daC := SIZE(rtX);
+  IF daN == 61 THEN
+    IF SIZE(rtS) == 0 THEN RETURN rtSay("Type a value first,", "then tap Σ+."); END;
+    IF daC >= 999 THEN RETURN rtSay("The data are full:", "999 values."); END;
+    rtKeep();
+    daV := rtS(1);
+    rtX := CONCAT(rtX, {daV}); rtS := rtRest(1);
+    RETURN rtSay("Value " + STRING(daC + 1, 2, 0) + ": " + rtSn(daV), "");
+  END;
+  IF daC == 0 THEN RETURN rtSay("No data yet: type a", "value and tap Σ+."); END;
+  IF daN == 62 THEN
+    IF SIZE(rtS) >= 99 THEN RETURN rtSay("The stack is full:", "it holds 99 numbers."); END;
+    rtKeep();
+    daV := rtX(daC);
+    rtS := CONCAT({daV}, rtS);
+    IF daC == 1 THEN rtX := {}; ELSE rtX := SUB(rtX, 1, daC - 1); END;
+    RETURN rtSay("Value " + STRING(daC, 2, 0) + " is out of", "the data.");
+  END;
+  IF daAgain == 0 THEN
+    rtCl := 1;
+    RETURN rtSay("Tap CLR again to forget", IFTE(daC == 1, "the value.", "all " + STRING(daC, 2, 0) + " values."));
+  END;
+  rtKeep();
+  rtX := {};
+  RETURN rtSay("The data are clear.", "UNDO brings them back.");
+END;
+
+// The MODE keys: 71 STD, 72 FIX, 73 SCI, 74 ENG, 75 degrees or radians.
+// FIX, SCI and ENG take the number of digits that is being typed.
+rtMode(mdN)
+BEGIN
+  LOCAL mdV;
+  IF mdN == 71 THEN rtF := 1; RETURN 1; END;
+  IF mdN == 75 THEN
+    rtA := 1 - rtA;
+    RETURN rtSay("Angles are in " + IFTE(rtA == 1, "degrees.", "radians."), "");
+  END;
+  IF rtEd == 0 OR rtE == "" THEN RETURN rtSay("Type 0 to 11 first, then", "tap the key: 4 FIX."); END;
+  mdV := -1;
+  IF INSTRING(rtE, "E") == 0 AND rtE <> "-" THEN mdV := EXPR(rtE); END;
+  IF rtWhole(mdV, 0, 11) == 0 THEN RETURN rtSay("The digits go from 0", "to 11."); END;
+  rtF := mdN - 70; rtD := mdV;
+  rtEd := 0; rtE := "";
+  RETURN 1;
+END;
+
+
+// Waits for a key, 0 to 50, or for a tap on soft key 1 to 6, which comes
+// back as 101 to 106; -1 after a minute with neither.  A finger that goes
+// down, moves, or comes up is not a tap yet, and a tap elsewhere does
+// nothing.  The keys are 51 pixels apart, from 8, as rtKeys draws them.
+rtWait()
+BEGIN
+  LOCAL waK, waR;
+  waR := -2;
+  WHILE waR == -2 DO
+    waK := WAIT(-1);
+    IF TYPE(waK) == 6 THEN
+      IF SIZE(waK) >= 3 THEN
+        IF waK(1) == 3 AND waK(3) >= 212 THEN waR := 101 + MAX(0, MIN(5, IP((waK(2) - 7) / 51))); END;
+      END;
+    ELSE
+      waR := waK;
+    END;
+  END;
+  RETURN waR;
+END;
+
+
+// ------------------------------------------------------------
+// HELP, IN THE SAME LETTERS
+// ------------------------------------------------------------
+
+// One page: ten lines of 25 letters.
+rtPage(pgN)
+BEGIN
+  LOCAL pgI, pgT, pgL;
+  IF pgN == 1 THEN
+    pgT := "RPN IN A MINUTE";
+    pgL := {"Type the numbers first,", "then the operation.", "", "To add 3 and 4, press", "3  Enter  4  +", "", "Level 1 is the lowest.", "+ takes levels 2 and 1", "and leaves 7 there.", "Enter copies level 1."};
+  END;
+  IF pgN == 2 THEN
+    pgT := "THE KEYS";
+    pgL := {"Backspace  erase or drop", "Left   swap 1 and 2", "Up, Down  roll the stack", "+/-    change the sign", "Shift  the blue names", "Shift +    last number", "Shift Esc  clear stack", "Menu   the first keys", "View   another LCD", "Esc    go back, or leave"};
+  END;
+  IF pgN == 3 THEN
+    pgT := "THE SOFT KEYS";
+    pgL := {"STK   swap, drop, undo", "MATH  percents, rounding", "PROB  nCr, nPr, x!", "STAT  mean, SD, median", "MODE  digits, angles", "", "Two decimals:", "type 2, tap FIX.", "%CH: from level 2 to", "level 1, in percent."};
+  END;
+  IF pgN == 4 THEN
+    pgT := "STATISTICS";
+    pgL := {"Type a value, tap Σ+.", "MEAN and SDEV use them", "all.  SDEV divides by", "(n - 1).", "TAIL finds the area", "above z, t, χ² or F.", "Type the df first:", "9 Enter 2.262, tap t.", "INV goes back, from an", "area to the value."};
+  END;
+  IF pgN == 5 THEN
+    pgT := "ABOUT";
+    pgL := {"RetroRPN beta ver01", "Roger D. Metcalf, 2026", "A bonus, just for fun:", "a salute to the LCD", "calculators of the", "1980s.  It is not one", "of them, and holds no", "code of theirs.", "A teaching aid, not for", "casework."};
+  END;
+  BLIT_P(G1, 0, 0, G3);
+  rtTx(pgT, 12, 22, 0);
+  rtTx(STRING(pgN, 2, 0) + "/5", 276, 22, 0);
+  LINE_P(G1, 10, 40, 309, 40, rtRUL);
+  FOR pgI FROM 1 TO 10 DO rtTx(pgL(pgI), 12, 28 + 16 * pgI, 0); END;
+  rtKeys({"PREV", "NEXT", "", "", "", "BACK"});
+  BLIT_P(G0, 0, 0, G1);
+END;
+
+// Help: right, Enter or NEXT turns the page, left or PREV turns back, and
+// Esc, Help or BACK leaves.
+rtHelp()
+BEGIN
+  LOCAL hpP, hpK;
+  hpP := 1;
+  WHILE hpP > 0 DO
+    rtPage(hpP);
+    hpK := rtWait();
+    IF hpK == 8 OR hpK == 12 OR hpK == 30 OR hpK == 102 THEN hpP := hpP MOD 5 + 1; END;
+    IF hpK == 7 OR hpK == 2 OR hpK == 101 THEN hpP := IFTE(hpP == 1, 5, hpP - 1); END;
+    IF hpK == 4 OR hpK == 3 OR hpK == 106 THEN hpP := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// WHAT A KEY DOES
+// ------------------------------------------------------------
+
+// Soft key skK, 1 to 6, on the page that shows.
+rtSoft(skK, skAgain)
+BEGIN
+  LOCAL skT;
+  IF rtM == 1 THEN
+    IF skK == 6 THEN rtHelp(); ELSE rtM := IFTE(skK == 5, 7, skK + 1); END;
+    RETURN 1;
+  END;
+  IF skK == 6 THEN
+    rtM := IFTE(rtM == 6, 5, IFTE(rtM > 7, 4, 1));
+    RETURN 1;
+  END;
+  IF rtM == 2 THEN RETURN rtMove(30 + skK); END;
+  IF rtM == 3 THEN RETURN rtDo(40 + skK); END;
+  IF rtM == 4 THEN
+    IF skK == 5 THEN rtM := 8; RETURN 1; END;
+    RETURN rtDo(50 + skK);
+  END;
+  IF rtM == 5 THEN
+    IF skK == 5 THEN rtM := 6; RETURN 1; END;
+    IF skK < 3 THEN RETURN rtData(60 + skK, 0); END;
+    RETURN rtDo(60 + skK);
+  END;
+  IF rtM == 6 THEN
+    IF skK == 5 THEN RETURN rtData(69, skAgain); END;
+    RETURN rtDo(64 + skK);
+  END;
+  IF rtM == 7 THEN RETURN rtMode(70 + skK); END;
+  IF skK == 5 THEN rtM := 17 - rtM; RETURN 1; END;
+  IF rtM == 8 THEN RETURN rtDo(80 + skK); END;
+  RETURN rtDo(84 + skK);
+END;
+
+// A key of the keyboard.  Returns 0 when the program is to end.
+rtKey(kyK)
+BEGIN
+  LOCAL kyS, kyP, kyN;
+  kyS := rtSh; rtSh := 0;
+  kyN := rtNew; rtNew := 1;
+  IF kyK == 41 THEN rtSh := 1 - kyS; RETURN 1; END;
+  IF kyS == 0 THEN
+    kyP := POS({47, 42, 43, 44, 37, 38, 39, 32, 33, 34}, kyK);
+    IF kyP > 0 THEN rtNew := kyN; rtType(STRING(kyP - 1, 2, 0)); RETURN 1; END;
+    IF kyK == 48 THEN rtNew := kyN; rtType("."); RETURN 1; END;
+    IF kyK == 31 THEN rtNew := kyN; rtType("E"); RETURN 1; END;
+    IF kyK == 27 THEN
+      IF rtEd == 1 AND rtE <> "" THEN rtType("-"); ELSE rtDo(19); END;
+      RETURN 1;
+    END;
+    // +, -, times, over, the power, sine, cosine, tangent, LN, LOG, square
+    kyP := POS({50, 45, 40, 35, 20, 21, 22, 23, 24, 25, 26}, kyK);
+    kyN := {1, 2, 3, 4, 5, 9, 10, 11, 15, 17, 8};
+    IF kyP > 0 THEN rtDo(kyN(kyP)); RETURN 1; END;
+    IF kyK == 4 THEN
+      IF rtEd == 1 THEN rtEd := 0; rtE := ""; RETURN 1; END;
+      IF rtM > 1 THEN rtM := IFTE(rtM == 6, 5, IFTE(rtM > 7, 4, 1)); RETURN 1; END;
+      RETURN 0;
+    END;
+  ELSE
+    // Shift: 1/x, the root, the inverse functions, e^x, 10^x, the square
+    // root, the absolute value, pi, x!
+    kyP := POS({35, 20, 21, 22, 23, 24, 25, 26, 27, 44, 34}, kyK);
+    kyN := {6, 22, 12, 13, 14, 16, 18, 7, 20, 21, 53};
+    IF kyP > 0 THEN rtDo(kyN(kyP)); RETURN 1; END;
+    IF kyK == 50 THEN rtMove(36); RETURN 1; END;
+    IF kyK == 4 THEN rtEd := 0; rtE := ""; rtMove(37); RETURN 1; END;
+    // after Shift, a key without a blue job of its own here is no input
+    RETURN rtSay("Not a valid RetroRPN", "input. Help has the keys.") + 1;
+  END;
+  IF kyK == 30 OR kyK == 49 OR kyK == 29 THEN
+    IF rtEd == 1 AND rtE <> "" THEN rtEnd(); ELSE IF kyK == 30 THEN rtMove(39); END; END;
+    RETURN 1;
+  END;
+  IF kyK == 19 THEN
+    IF rtEd == 1 THEN
+      IF DIM(rtE) > 1 THEN rtE := LEFT(rtE, DIM(rtE) - 1); ELSE rtEd := 0; rtE := ""; END;
+      IF rtE == "-" THEN rtEd := 0; rtE := ""; END;
+    ELSE
+      rtMove(32);
+    END;
+    RETURN 1;
+  END;
+  IF kyK == 7 OR kyK == 8 THEN rtMove(31); RETURN 1; END;
+  IF kyK == 12 THEN rtMove(33); RETURN 1; END;
+  IF kyK == 2 THEN rtMove(38); RETURN 1; END;
+  IF kyK == 13 THEN rtM := 1; RETURN 1; END;
+  IF kyK == 3 THEN rtHelp(); RETURN 1; END;
+  IF kyK == 9 THEN rtLk := rtLk MOD 3 + 1; rtLook(); RETURN 1; END;
+  // Roger, 25 Dec 2026, 20:25: "the RetroRPN does not have to accept every
+  // key press from the Primes keyboard--just the ones that an old
+  // calculator would recognize--others could display 'Not a valid RetroRPN
+  // input' or similar".  Apps, Symb, Plot, Num, Home, CAS, Vars, the
+  // Toolbox, the template key, the letter keys, the parentheses, ALPHA.
+  RETURN rtSay("Not a valid RetroRPN", "input. Help has the keys.") + 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE PROGRAM
+// ------------------------------------------------------------
+
+// The first run after a Check sets everything; a later run keeps it.
+rtInit()
+BEGIN
+  rtFont();
+  rtLb := {{"STK", "MATH", "PROB", "STAT", "MODE", "HELP"},
+    {"SWAP", "DROP", "ROLL", "OVER", "UNDO", "BACK"},
+    {"%", "%CH", "MOD", "INT", "RND", "BACK"},
+    {"nCr", "nPr", "x!", "RAND", "TAIL", "BACK"},
+    {"Σ+", "Σ-", "MEAN", "SDEV", "MORE", "BACK"},
+    {"TOT", "MED", "MIN", "MAX", "CLR", "BACK"},
+    {"STD", "FIX", "SCI", "ENG", "DEG", "BACK"},
+    {"z", "t", "χ²", "F", "INV", "BACK"},
+    {"z*", "t*", "χ²*", "F*", "TAIL", "BACK"}};
+  rtE := ""; rtEd := 0; rtM := 1; rtSh := 0; rtCl := 0; rtNew := 1;
+  rtN1 := ""; rtN2 := "";
+  IF rtOn == 0 THEN
+    rtS := {}; rtU := {}; rtL := {}; rtX := {};
+    rtF := 1; rtD := 4; rtA := 1; rtLk := 1;
+    rtOn := 1;
+    rtSay("Press 3 Enter 4 +", "or tap HELP.");
+  ELSE
+    IF SIZE(rtS) > 0 THEN rtSay("Your stack is still here.", ""); END;
+  END;
+  rtLook();
+END;
+
+// As calculators did when they were switched on for a test: every dot
+// that a number can light, for half a second.
+rtTest()
+BEGIN
+  LOCAL teI;
+  BLIT_P(G1, 0, 0, G3);
+  FOR teI FROM 1 TO 5 DO rtBigTx("-8,888,888,888,888", 19, 18 + 30 * teI); END;
+  rtTx("DEG RAD STD FIX SCI ENG", 12, 22, 0);
+  BLIT_P(G0, 0, 0, G1);
+  WAIT(0.5);
+END;
+
+EXPORT RetroRPN()
+BEGIN
+  LOCAL mnK, mnGo, mnC;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  rtInit();
+  rtTest();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    rtDraw();
+    mnK := rtWait();
+    // a minute without a key draws the screen again, so the clock moves on
+    IF mnK < 0 THEN rtNew := 1; END;
+    IF mnK >= 0 THEN
+      rtN1 := ""; rtN2 := "";
+      mnC := rtCl; rtCl := 0;
+      IF mnK > 100 THEN rtSh := 0; rtNew := 1; rtSoft(mnK - 100, mnC); ELSE mnGo := rtKey(mnK); END;
+    END;
+  END;
+  RPN_STK := rtS;
+  IF SIZE(rtS) == 0 THEN RETURN "RetroRPN: the stack is empty"; END;
+  RETURN rtS(1);
+END;

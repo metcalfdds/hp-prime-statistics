@@ -22,7 +22,7 @@ from ppl2 import Walker  # noqa: E402
 from msgbox_fit_v1 import box_lines, returned_lines  # noqa: E402
 import make_jurylab as MB  # noqa: E402
 NAME = 'JuryLab_beta_ver02'
-PROG = next(p for p in ('candidates/%s.txt' % NAME, 'programs/%s.txt' % NAME) if os.path.exists(p))
+PROG = next(p for p in ('candidates/%s.txt' % NAME, 'programs/%s.txt' % NAME, 'verify/jurylab_ver02/%s.txt' % NAME) if os.path.exists(p))
 SRC = io.open(PROG, encoding='utf-8').read(); lines = SRC.split('\n'); code = '\n'.join(re.sub(r'"[^"\n]*"', '""', l.split('//')[0]) for l in lines)
 GW = json.load(open('verify/round11/glyph_widths_vc.json')); FAIL, N = [], [0]
 def px(t, f=1): return sum(GW.get(str(ord(c)), [6, 7, 8])[min(3, int(f)) - 1] for c in t)

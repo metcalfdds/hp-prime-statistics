@@ -1,5 +1,7 @@
 # JuryLab beta ver01: how it was made and checked (25 December 2026)
 
+`verify_JuryLab_beta_ver01.py` ends with one failure now, D1, as it should: this version has the same fault that stopped beta ver02 on the Virtual Calculator ([beta ver03's note](../../docs/changes/JuryLab_beta_ver03_CHANGES.md)).
+
 **Beta ver02 has taken its place** ([`verify/jurylab_ver02/`](../jurylab_ver02/)). `JuryLab_beta_ver01.txt` moved here from `candidates/`, unchanged. The steps for the Virtual Calculator are now beta ver02's.
 
 What the program does, its sources and what has not been run: [the change note](../../docs/changes/JuryLab_beta_ver01_CHANGES.md).

@@ -2,7 +2,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the wording of the screens was edited with ChatGPT (OpenAI); the program and the checks were done with Claude (Anthropic).*
 
-JuryLab is still a candidate for Volume III. It is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. **It has run in simulation on a PC only.** What it teaches, the math and the sources are in [the note of beta ver01](JuryLab_beta_ver01_CHANGES.md).
+JuryLab is still a candidate for Volume III. It is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. **Beta ver03 has taken its place** ([its note](JuryLab_beta_ver03_CHANGES.md)), because the Virtual Calculator stopped this version with an error on 25 December 2026. What follows is as it was written before that. What it teaches, the math and the sources are in [the note of beta ver01](JuryLab_beta_ver01_CHANGES.md).
 
 ## 1. The wording
 

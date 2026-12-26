@@ -1,8 +1,6 @@
 # JuryLab beta ver02 on the Virtual Calculator
 
-**Not done yet.** It needs Roger's PC. One run of these steps covers the newest version, so beta ver01's list need not be run. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
-
-**Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
+**Stopped on 25 December 2026.** On HP's Virtual Calculator 2.4.2, in a cloud workspace, Check said "No errors in the program". Then 16 presses of Down on the first page ended the program with "Error: Invalid input" ([picture](vc/stopped.png): after 15 presses and after 16). [Beta ver03](../jurylab_ver03/calculator_check.md) repairs it, and all the steps below were played with that version.
 
 | Step | Do | It should show | It showed |
 |---|---|---|---|

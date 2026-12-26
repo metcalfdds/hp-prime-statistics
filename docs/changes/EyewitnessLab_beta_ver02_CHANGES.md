@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the wording was edited by ChatGPT (OpenAI); it was checked against the sources, put in and tested with Claude (Anthropic).*
 
-EyewitnessLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What it teaches, its studies and its choices are in [the note of beta ver01](EyewitnessLab_beta_ver01_CHANGES.md). **It has run in simulation on a PC only.**
+EyewitnessLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What it teaches, its studies and its choices are in [the note of beta ver01](EyewitnessLab_beta_ver01_CHANGES.md). **It has run on a PC and on the Virtual Calculator, and not on a real Prime.**
 
 ## The wording
 
@@ -41,15 +41,16 @@ Both are true and both are in. A student may stumble over them.
 1. **First page:** "Before the lineup, was this the right person?" is 20 pixels longer than the old question and ran into the words "Up, Down". These two words stand 6 pixels lower now.
 2. **Help 5:** "(sec. 5(c))" had two spaces after "sec." since beta ver01. It has one.
 
-## Checks, all in simulation on a PC
+## Checks
 
 - **`verify/eyewitnesslab_ver02/only_words.py`** (new): with every text and comment taken out, and the Help pages apart, 797 lines of code, and one differs: the place of "Up, Down". The same 30 random students used both versions, 7,530 keys, taps and numbers in each. Every number that the program holds and everything drawn that is not text was the same.
 - **The four-point standard**, `verify/standard/tests/test_EyewitnessLab.py`: 63 checks, 0 failed. It covers what ChatGPT's entry asks to try: each study and confidence level, the starting percents 1, 35, 50 and 99, the court page from 0% to 100% by 25s, the interval that contains 1, the 100 figures and the counts page, and the quiz. Only the expected texts were changed.
 - **`verify/verify_EyewitnessLab_beta_ver02.py`**: 24 checks, 0 failed. It found the overlap on the first page.
-- **The gate**: steps 2, 3 and 5 pass. **Steps 1 and 4 and the monkey test have not been run.** They need hp-prime-kit.
+- **The gate**: PASS, all five steps, with hp-prime-kit, and no name clashes with another program. **The monkey test**: 1,000 random sessions, no failure.
+- **The Virtual Calculator**: Check says "No errors in the program". All 15 steps of [`verify/eyewitnesslab_ver02/calculator_check.md`](../../verify/eyewitnesslab_ver02/calculator_check.md) were played with the checked file, and each showed what it should.
 - **All 12 Help pages and the other pages were looked at** as pictures.
 
-**Not run:** the Virtual Calculator with beta ver01 or beta ver02, a G1, a G2, an iPhone or iPad. The 15 steps in [`verify/eyewitnesslab_ver02/calculator_check.md`](../../verify/eyewitnesslab_ver02/calculator_check.md) are for this version, and one run covers both.
+**Not run:** a G1, a G2, an iPhone or an iPad.
 
 ## Files
 

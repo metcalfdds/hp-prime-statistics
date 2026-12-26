@@ -9,9 +9,11 @@ What the program does, its sources and what has not been run: [the change note](
 | `old_and_new.py`, `old_and_new_output.txt` | gives beta ver01 and beta ver02 the same keys and numbers, and compares what they work out, draw, score and keep |
 | `source_facts.json` | what was taken from each source, and how much of it was read |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
-| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run: they need hp-prime-kit. |
+| `gate_output.txt` | the gate, all five steps, and the name checks |
+| `monkey_output.txt` | the monkey test: 1,000 random sessions, no failure |
 | `screens_simulation.png` | nine pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | 16 steps for the Virtual Calculator. **Not done yet.** |
+| `calculator_check.md` | 16 steps on the Virtual Calculator, and what each one showed |
+| `vc/` | the pictures of those steps, nine on a sheet, and the steps themselves; `verify/court_vc/tour.py` plays them |
 
 Run the checks again. They need only Python (less than a minute):
 

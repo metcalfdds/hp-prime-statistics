@@ -1,11 +1,12 @@
-"""test_JuryLab.py: JuryLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_JuryLab.py: JuryLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the binomial and the hypergeometric worked out here with whole numbers and exact fractions, never with the program's own recursion."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 from math import comb
 import itertools, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/JuryLab_beta_ver02.txt', 'programs/JuryLab_beta_ver02.txt') if os.path.exists(REPO + p))
+from ppl2 import PPLError
+FILE = next(p for p in ('candidates/JuryLab_beta_ver03.txt', 'programs/JuryLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'JURYLAB', quiet=('jbMany',))
 E1 = [K(30)]; END = [K(4)]; TI, DV, MN, Q = '\u00d7', '\u00f7', '\u2212', '"'
 M = lambda n: [S(6), P(n)]; CASE = lambda n: M(1) + [P(n), K(30)]; STEP = lambda s: [S(s)]; TYPE = lambda *a: M(3) + [F(*a)]
@@ -92,12 +93,12 @@ NAMES = {1: ('women', 'men'), 2: ('Black people', 'others'), 3: ('men', 'women')
 def page(ev, st, a, c, n, x, who, prec=False):
     lo, hi, e, d, o, t, up = exact(st, a, c, n, x); r = L.run(E1 + ev + [TAP(100, 165), K(30)] + END, prec=prec); bad = []
     if r.err or r.left: return [(r.err, r.left, r.msgs)]
-    pg = pages(r); m, h = one(txt(r, pg[-3])), one(txt(r, pg[-2])); gr, ot = NAMES[who]; N = a + c if st > 1 else 0; A = Fr(str(a))
+    pg = pages(r); m, h = one(txt(r, pg[-3])), one(txt(r, pg[-2])); gr, ot = NAMES[who]; N = a + c if st > 1 else 0; A = Fr(str(a)); gi = 'in the group' if gr == 'the group' else gr
     def want(t, *z): bad.extend([(w, t[:900]) for w in z if w not in t])
     orf = '{:,}'.format(x) + (' or more' if up and x < hi else ' or fewer' if not up and x > lo else ''); E_ = rd(e, 1); df = rd(x - E_, 1); shown = sig(o, 2)
     want(m, 'Step %d.' % st, 'Magenta: %s. Gray: %s.' % (gr, ot), '%d of %d %s: %s' % (x, n, ('in the pool', 'strikes', 'on the jury')[st - 1], gr), 'Expect %s%s (%d %s %s). ' % ('' if E_ == e else 'about ', tx(E_), n, TI, tx(A) + '%' if st == 1 else '%d %s %d' % (a, DV, N)) + ('Counts agree as shown.' if df == 0 else 'The count is %s %s.' % (tx(abs(df)), 'higher' if df > 0 else 'lower')))
     pt = lambda u, v: tx(rd(Fr(100 * u, v), 1)) + '%'
-    want(m, 'The community: %s%% %s. The pool: %s.' % (tx(A), gr, pt(x, n)) if st == 1 else 'Struck: %s of %s, %s of %s.' % (pt(x, a), gr, pt(n - x, c), ot) if st == 2 else 'The %d eligible: %s %s. The jury: %s.' % (N, pt(a, N), gr, pt(x, n)))
+    want(m, 'The community: %s%% %s. The pool: %s.' % (tx(A), gi, pt(x, n)) if st == 1 else 'Struck: %s of %s, %s of %s.' % (pt(x, a), gr, pt(n - x, c), ot) if st == 2 else 'The %d eligible: %s %s. The jury: %s.' % (N, pt(a, N), gi, pt(x, n)))
     want(m, '%s, the probability of %s would be %s%s.' % (('If the pool were drawn at random', 'If the strikes were random', 'If the jury were chosen at random')[st - 1], orf, pc(o), onein(o)), 'Very unusual if random: below 1%' if shown < Fr(1, 100) else 'Unusual if random: below 5%' if shown < Fr(1, 20) else 'Not unusual if random: 5% or more')
     men = [q for q in r.screens[pg[-3]][1] if q[0] == 'R' and q[2] >= 33 and q[4] <= 98 and q[5] in (0xC800C8, 0x96A0AF)]; per = 1 if (N if st == 2 else n) > 100 else 3
     if len(men) != per * (N if st == 2 else n) or sum(q[5] == 0xC800C8 for q in men) != per * (a if st == 2 else x): bad.append(('people', len(men)))
@@ -108,7 +109,7 @@ def page(ev, st, a, c, n, x, who, prec=False):
         want(h, *(['Both percentages round to %s%%. No gap shows.' % tx(A)] if g == 0 else ['%s%% %s %s%% = %s percentage points.' % ((tx(A), MN, tx(P_), tx(g)) if g > 0 else (tx(P_), MN, tx(A), tx(-g))), '%s %s %s = %s%%.' % (tx(abs(g)), DV, tx(A), w)]))
         if ('Absolute disparity = ' in h and 'Comparative disparity = ' in h) != (g > 0): bad.append(('names of the gap', h))
     else:
-        R1, R2 = rd(Fr(100 * x, a), 2), rd(Fr(100 * (n - x), c), 2); want(h, 'Draw %d of %d people without replacement.' % (n, N), 'Expected count = %d %s %d %s %d = %s%s.' % (n, TI, a, DV, N, '' if rd(e, 2) == e else 'about ', tx(rd(e, 2))), '%s: %d of %d %s, or %s%%, and %d of %d %s, or %s%%.' % ('Struck' if st == 2 else 'Seated', x, a, gr, tx(R1), n - x, c, ot, tx(R2)), 'hypergeometric distribution', "Fisher's exact test")
+        R1, R2 = rd(Fr(100 * x, a), 2), rd(Fr(100 * (n - x), c), 2); want(h, 'Draw %d of %d people without replacement.' % (n, N), 'Expected count = %d %s %d %s %d = %s%s.' % (n, TI, a, DV, N, '' if rd(e, 2) == e else 'about ', tx(rd(e, 2))), '%s: %d of %d %s, or %s%%, and %d of %d %s, or %s%%.' % ('Struck' if st == 2 else 'Seated', x, a, gi, tx(R1), n - x, c, ot, tx(R2)), 'hypergeometric distribution', "Fisher's exact test")
         want(h, 'We cannot divide by a rate of zero. The ratio is undefined.' if R2 == 0 else '%s %s %s = %s.' % (tx(R1), DV, tx(R2), tx(rd(R1 / R2, 2))))
     V = r.G['JB_VALS']; good = V[:3] == [st, x, n] and near(V[3], e) and near(V[4], o, 1e-8) and V[5:] == [0, 0, 0, 0]
     return bad + ([] if good and r.ret == 'JuryLab. %d of %d %s, probability %s. See JB_VALS' % (x, n, ('in the pool', 'strikes', 'on the jury')[st - 1], pc(o)) else [('kept', V, r.ret)])
@@ -125,6 +126,10 @@ for x in range(0, 61):
 for x in range(0, 11):
     k = [K(2)] * (x - 7) if x > 7 else [K(12)] * (7 - x); w = page([S(2)] + k, 2, 14, 22, 10, x, 1); b += [(x, w)] if w else []
 C.ok('Up and Down through every number of the first pool (0 to 60) and the first strikes (0 to 10): the same', not b, b[:1] or '')
+def stops(d):
+    try: L.p.b_ROUND(1e-30, d); return False
+    except PPLError: return True
+C.ok('  ROUND to more than 12 decimals stops this runner, as it stops the calculator, and very small probabilities were among those numbers (beta ver01 and ver02 stopped at 5 of 60)', stops(13) and stops(-13) and not stops(12) and exact(1, 50, 0, 60, 0)[4] < Fr(1, 10 ** 11))
 
 # ---- point 2: the cases against the numbers of the opinions ----
 FACT = {2: ({1: (27, 0, 90, 7)}, ('90 people', 'At least 7', '27.1%', 'The Court used 27%', '0.000006 for 7.', 'For 7 or fewer, we get 0.0000045.', '385 U.S. 545, footnote 2')), 3: ({2: (10, 23, 10, 9)}, ('10 men and 23 women remained eligible', '9 of 10 strikes on men', 'all but one strike on women', '511 U.S. 127', 'gives no jury size')),
@@ -189,7 +194,7 @@ r = L.run(E1 + M(5) + [K(42), K(43), K(30), K(43), K(50), K(8), S(5), K(4), K(4)
 
 # ---- point 3: what is chosen, and what the numbers cannot show, is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * 10 + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
-C.ok('the help has 10 pages, each with its words', len(H_) == 10 and all(norm(ti) in h and all(norm(p) in h for _, p in ps) for h, (ti, ps) in zip(H_, HELP)), len(H_))
+C.ok('the help has 10 pages, each with its words', len(H_) == 10 and all(norm(ti) in h and all(norm(p.replace('beta ver02', 'beta ver03')) in h for _, p in ps) for h, (ti, ps) in zip(H_, HELP)), len(H_))
 for z in ('We say "unusual" below 5% and "very unusual" below 1%. We chose these two limits.', 'If the count is below the expected count, we add the probabilities for that count and all lower counts. At or above the expected count, we include it and all higher counts.', 'The number alone cannot explain why it happened.', 'We did not find the probability that it was random.', 'A result that looks ordinary cannot prove the process was fair.', 'The model gives every eligible person the same probability of being struck.', 'The first county is made up.', 'It is not legal advice.', 'The page keeps up to 5,000 deals.'): C.ok('the help says "%s"' % z, z in every)
 b = []
 for ev in ([S(1)], [S(2)], [S(3)], CASE(4), CASE(4) + [S(3)], TYPE(30, 40, 9)):
