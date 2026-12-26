@@ -1,4 +1,4 @@
-# RPNSTACK beta 1: a new program (26 December 2026)
+# TSTEPS beta 1: a new program (26 December 2026)
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the code, the drafting and the checking were done with Claude (Anthropic) in December 2026.*
 
@@ -8,7 +8,7 @@ DISCLAIMER: a teaching and demonstration aid. Not validated for forensic, clinic
 
 ## What the program is
 
-RPNSTACK is one of the two showcases of *Statisticles Classic*, the HP 50g collection. The student gives a short list of numbers and a population mean, mu. The program then works out the mean, the variance and the one-sample t statistic, one key press at a time. Each screen says what to press, why, and what the stack looks like after it.
+TSTEPS is one of the two showcases of *Statisticles Classic*, the HP 50g collection. The student gives a short list of numbers and a population mean, mu. The program then works out the mean, the variance and the one-sample t statistic, one key press at a time. Each screen says what to press, why, and what the stack looks like after it.
 
 Every number on the way is an exact fraction, such as 22/5 or 98/33. Nothing is rounded until the square root at the very end (and not even then, when the root is itself a fraction). The p-value is a decimal, and the results page says so in words.
 
@@ -58,7 +58,7 @@ Kept as they were, for Roger to decide:
 
 ## How it was checked
 
-All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is beside it).
+All of this was on a PC, by `verify/verify_TSTEPS_beta1.py` (its output is beside it).
 
 **The model.** `verify/rpl_model_v1.py` reads the program's own text and runs it. It was written from HP's *Advanced User's Reference* and our Lessons Learned. It holds no HP ROM or code, and it stops at any command or any kind of argument that it does not know. As a test of the model, PCTILE beta 1 gives in it the same nine answers, digit for digit, that are on record from the emulator, and TTEST beta 2a gives its usual result line.
 
@@ -72,19 +72,19 @@ All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is bes
 - No text is wider than the screen or lies on another, on the 80-row screen and on a 64-row screen.
 - Ten faults were put into copies of the program on purpose. The checks caught all ten.
 
-`verify/RPNSTACK_beta1_model_screens.png` shows eight screens as the model draws them. The letters are a PC font, not HP's.
+`verify/TSTEPS_beta1_model_screens.png` shows eight screens as the model draws them. The letters are a PC font, not HP's.
 
 ## What has NOT been tested
 
 - **Any HP 50g, real or emulated.** So these are open: whether the text compiles there; how long a step takes to draw and how long 30 values take to work out; how the small font, the menus and the form look; whether `GCD`, `R→I` and the ON key behave as the manual says; and whether the lines in Help about EVAL and the = and ~ signs match what the calculator shows.
-- **The file for the SD card** (`programs/RPNSTACK`) must be made on the emulator from the source.
+- **The file for the SD card** (`programs/TSTEPS`) must be made on the emulator from the source.
 - **The HP 49G, 49g+ and 48gII.** The program allows for a 64-row screen, but that was tried only in the model.
 - **Overlap with the HHC 2026 programs** and with RPL Lessons Learned v10a, which are only on Roger's PC.
 
 ## First run on the emulator or a real HP 50g
 
 1. Load the source and compile it. Note its size and checksum.
-2. Put the calculator in approximate mode, 3 FIX, with the clock on. Run RPNSTACK and choose "Example, 5 values", then OK.
+2. Put the calculator in approximate mode, 3 FIX, with the clock on. Run TSTEPS and choose "Example, 5 values", then OK.
 3. NEXT through the 33 steps. Step 6 of MEAN should show 22/5, step 20 of VARIANCE 33/10, and step 6 of t STATISTIC 98/33. Time one step from key to picture.
 4. Results: mean 22/5 = 4.4, variance 33/10 = 3.3, t squared 98/33, about 2.9697, SD 1.8166, t 1.7233, p 0.1599.
 5. Exit. The stack should hold the six answers, and approximate mode, 3 FIX and the clock should be back.
@@ -95,7 +95,7 @@ All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is bes
 
 ## The name
 
-Roger approved RPNSTACK. A 1999 program called RPNStat is on hpcalc.org, and a small HP Prime program called rpnstack was posted on the HP Museum forum in 2018, so another name may avoid confusion before anything is released. That choice is open.
+TSTEPS is Roger's choice (26 December 2026). The program was drafted as RPNSTACK, and Gemini's design still uses that name. TSTEPS is not a word in HP's *Advanced User's Reference* or *User's Guide*, so it is not one of the 50g's own commands.
 
 ## Text on the screens, for ChatGPT's copyedit
 
@@ -132,7 +132,7 @@ Under the stack: `Level 1 is <4.4>`, `Level 1 is about <2.9697>`, `A decimal, ro
 >
 > p (two-sided) is the probability of a t at least this far from 0, above or below, if the population mean really is <3>.
 
-**Menus and form.** `Where are the numbers?`, `What next?`, `RPNSTACK: your numbers`, `Data:` (Numbers in { }, spaces between), `mu:` (Population mean to test), `Working...`; choices: `Example, 5 values`, `With an outlier`, `Outlier left out`, `Type a list`, `List on the stack`, `Steps again`, `Results again`, `Change numbers`, `Exit`
+**Menus and form.** `Where are the numbers?`, `What next?`, `TSTEPS: your numbers`, `Data:` (Numbers in { }, spaces between), `mu:` (Population mean to test), `Working...`; choices: `Example, 5 values`, `With an outlier`, `Outlier left out`, `Type a list`, `List on the stack`, `Steps again`, `Results again`, `Change numbers`, `Exit`
 
 **Message boxes.**
 
@@ -189,6 +189,6 @@ use.
 
 ## Files
 
-- `source/RPNSTACK_beta1.txt`: the program text. `source/RPNSTACK_beta1_CHANGES.md`: this note.
-- `verify/rpl_model_v1.py`, `verify/verify_RPNSTACK_beta1.py`, `verify/verify_RPNSTACK_beta1_output.txt`: the model, the checks and their output.
-- `verify/RPNSTACK_beta1_model_screens.png`: sample screens from the model.
+- `source/TSTEPS_beta1.txt`: the program text. `source/TSTEPS_beta1_CHANGES.md`: this note.
+- `verify/rpl_model_v1.py`, `verify/verify_TSTEPS_beta1.py`, `verify/verify_TSTEPS_beta1_output.txt`: the model, the checks and their output.
+- `verify/TSTEPS_beta1_model_screens.png`: sample screens from the model.

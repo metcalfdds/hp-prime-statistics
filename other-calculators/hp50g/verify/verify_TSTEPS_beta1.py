@@ -1,7 +1,7 @@
-"""Checks of RPNSTACK beta 1 (HP 50g) in the PC model rpl_model_v1.py.
+"""Checks of TSTEPS beta 1 (HP 50g) in the PC model rpl_model_v1.py.
 
-    python3 verify_RPNSTACK_beta1.py            (about a minute; needs mpmath)
-    python3 verify_RPNSTACK_beta1.py --pictures (also draws the sample screens; needs Pillow)
+    python3 verify_TSTEPS_beta1.py            (about a minute; needs mpmath)
+    python3 verify_TSTEPS_beta1.py --pictures (also draws the sample screens; needs Pillow)
 
 This is a test on a PC. No 50g, real or emulated, takes part in it.
 
@@ -18,7 +18,7 @@ import mpmath
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from rpl_model_v1 import *
 
-SRC = os.path.join(HERE, '..', 'source', 'RPNSTACK_beta1.txt')
+SRC = os.path.join(HERE, '..', 'source', 'TSTEPS_beta1.txt')
 TEXT = open(sys.argv[sys.argv.index('--file') + 1] if '--file' in sys.argv else SRC, encoding='ascii').read()
 ok = bad = 0
 
@@ -287,5 +287,5 @@ if '--pictures' in sys.argv:
     c = play(['F1'] * 35 + ['Exit']); P = pages(c); pick = [P[i] for i in (1, 5, 11, 25, 31, 32)] + [P[33], P[34]]
     ims = [picture(g, 3) for g in pick]; w, h = ims[0].size; sheet = Image.new('RGB', (4 * (w + 16) + 16, 2 * (h + 16) + 16), (150, 160, 140))
     for i, im in enumerate(ims): sheet.paste(im, (16 + (i % 4) * (w + 16), 16 + (i // 4) * (h + 16)))
-    sheet.save(os.path.join(HERE, 'RPNSTACK_beta1_model_screens.png'))
+    sheet.save(os.path.join(HERE, 'TSTEPS_beta1_model_screens.png'))
 print(f'{ok} checks passed, {bad} failed'); sys.exit(bad > 0)
