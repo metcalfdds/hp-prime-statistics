@@ -57,7 +57,7 @@ In *Miller-El* and *Flowers* the jury alone is not unusual, but the strikes are.
 ## Four places for Roger to look at
 
 1. **The Court's number in *Whitus*.** Footnote 2 gives .000006 for 7 of 90 at 27%. The exact binomial gives .0000045 for 7 or fewer and .0000035 for exactly 7. The case page says that the two differ and that we cannot say why. The article that the footnote cites (Finkelstein, 1966) could not be opened.
-2. **Berghuis.** The opinion gives a panel of "between 60 and 100" people with "at most" 3 African Americans. The lab uses 3 of 100, the widest gap that this allows, and says so.
+2. **Berghuis.** The opinion gives a panel of "between 60 and 100" people with "at most" 3 African Americans. The lab uses 3 of 100 and says so. *Corrected on 25 December 2026, after ChatGPT's review: this note and the case page of beta ver01 called it "the widest gap" that the numbers allow. It is not, because "at most 3" also allows fewer than 3. Beta ver02 calls it one example.*
 3. **Miller-El.** The sum of 42 eligible people (11 and 31) and the jury of 12 are ours. The case page says that we take a jury of 12.
 4. **J.E.B.** No opinion says how many people sat on the jury, so that step has no numbers.
 

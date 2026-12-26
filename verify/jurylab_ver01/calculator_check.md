@@ -1,12 +1,12 @@
 # JuryLab beta ver01 on the Virtual Calculator
 
-**Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
+**Not done, and not needed any more:** run [beta ver02's steps](../jurylab_ver02/calculator_check.md) instead. It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
 
 **Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
 
 | Step | Do | It should show | It showed |
 |---|---|---|---|
-| 1 | Paste `candidates/JuryLab_beta_ver01.txt` into a new program named `JuryLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
+| 1 | Paste `verify/jurylab_ver01/JuryLab_beta_ver01.txt` into a new program named `JuryLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
 | 2 | Run it from the Program Catalog. Then Esc twice, and run it by typing `JuryLab` in Home, without parentheses. | The opening page both times, no line cut, with "Teaching aid only. Not validated for clinical, forensic or legal use." | |
 | 3 | Any key. | Step 1. The Pool: 60 small people, 21 of them magenta. "Expect 30 (60 × 50%). The real one is 9 lower." 1.4%, about 1 in 71. "Unusual if random: below 5%". The signs × and ÷ are whole. | |
 | 4 | **Strikes**, then **Jury**. | 36 people, 10 with a red X, 2.4%, about 1 in 42. Then 12 people, 3 magenta, 20%, "Not unusual if random: 5% or more". | |
