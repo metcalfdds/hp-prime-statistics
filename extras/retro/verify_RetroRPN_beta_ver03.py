@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""verify_RetroRPN_beta_ver02.py -- checks of RetroRPN beta ver02 in the PC runner (tools/ppl_run_v3e.py with the device facts of prime_facts_v1.py).
+"""verify_RetroRPN_beta_ver03.py -- checks of RetroRPN beta ver03 in the PC runner (tools/ppl_run_v3e.py with the device facts of prime_facts_v1.py).
 
-    HPKIT=/path/to/hp-prime-kit python3 extras/retro/verify_RetroRPN_beta_ver02.py
+    HPKIT=/path/to/hp-prime-kit python3 extras/retro/verify_RetroRPN_beta_ver03.py
 
 A  the numbers, against mpmath, exact whole numbers and round trips        D  numbers as text: they fit, they read back, a small one never shows as 0
 B  the stack, UNDO and the data, against a calculator written in Python    E  every screen of the random sessions: inside the glass, no letter without dots
@@ -11,7 +11,7 @@ import mpmath as mp
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '..', '..')); sys.path[:0] = [os.path.join(REPO, 'tools'), os.path.join(HERE, 'build')]
 import ppl_run_v3e as R, prime_facts_v1 as PF, font57 as T
 PF.apply(); mp.mp.dps = 40
-FILE = os.path.join(HERE, 'RetroRPN_beta_ver02.txt'); SRC = open(FILE, encoding='utf-8').read()
+FILE = os.path.join(HERE, 'RetroRPN_beta_ver03.txt'); SRC = open(FILE, encoding='utf-8').read()
 good = bad = 0
 
 
@@ -70,6 +70,8 @@ b = [(y, x) for y, x in [(1e15, 7), (1e12, 7), (-1e15, 7), (1e22, 9), (1e22, 360
 b = [(y, x) for y, x, w in [(.3, .1, 0), (1e20, .7, .6), (.0375, .0125, 0), (-.3, .2, .1), (.7, -.2, -.1)] if do(43, y, x) != ('v', float(w))]; ok('MOD of numbers with decimals, as on the calculator: 5 cases', not b, b)
 b = [(d, dev(64, d)) for d in [(1e-300, 2e-300), (3e-299, 5e-299, 9e-299), (1e300, 2e300), (-4e299, 8e299, 1e298), (1e-170, 1.5e-170)] if not (lambda r: r[0] == 'v' and near(r[1] * 10 ** -math.floor(math.log10(max(map(abs, d)))), mp.sqrt(sum((M(v) - sum(map(M, d)) / len(d)) ** 2 for v in d) / (len(d) - 1)) * mp.mpf(10) ** -math.floor(math.log10(max(map(abs, d)))), 1e-9))(dev(64, d))]
 ok('SD of very small and of very large data (beta ver01 gave 0, or a wrong number): 5 cases', not b, b)
+import stat12_model as S12
+b, back = S12.compare(4000, 7); ok('total, mean, SD and median of 4,000 random sets over the whole range, in a model of the Prime\'s 12 digits: beta ver03 is never wrong, and never farther off than beta ver01 was', not b and not back, (b, back[:2]))
 many('powers, whole and broken, of positive numbers', [(5, (y, x), M(y) ** M(x)) for _ in range(300) for y, x in [(abs(U(500)) or 1, U(30))] if abs(x * math.log10(y)) < 290])
 many('powers of negative numbers', [(5, (-y, n), M(-y) ** n) for y in (2, 3.5, 10, 0.25) for n in range(-9, 10)])
 many('roots: the x-th root of y, and odd roots of negative numbers', [(22, (y, n), mp.root(M(y), n)) for y in (2, 27, 1000, 0.5) for n in (1, 2, 3, 5, 10)] + [(22, (-y, n), -mp.root(M(y), n)) for y in (8, 27, 1000) for n in (1, 3, 5)])

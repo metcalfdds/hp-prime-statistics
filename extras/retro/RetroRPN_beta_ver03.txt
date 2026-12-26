@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// RETRORPN - beta ver02
+// RETRORPN - beta ver03
 // Just for fun: a calculator from the old days inside the HP Prime,
 //   with a gray-green LCD, dot-matrix letters, a stack, and reverse
 //   Polish notation (RPN).  It really calculates, statistics too.
@@ -19,7 +19,7 @@
 //   in a clinic, or in court.
 //
 // Firmware: written for the 2026-09-09 firmware (2.4.2).
-//   Beta ver02 has run in the PC harness (ppl_run_v3e) and on the Virtual
+//   Beta ver03 has run in the PC harness (ppl_run_v3e) and on the Virtual
 //   Calculator, and not yet on a G1, a G2, an iPhone or an iPad.
 //
 // Run RetroRPN() from the Program Catalog.  It is a bonus, just for
@@ -56,6 +56,10 @@
 //   (z, t, F) or as a sum of positive terms (chi-square), never as 1
 //   minus something, so a small one keeps its digits.
 //
+// beta ver03 (26 Dec 2026): the median of very small data with one very
+//   large value, like 1E-499, 2E-499, 3E-499 and 1E499, was 0 in beta
+//   ver02 and is 2.5E-499 again.  A total or a mean is counted in larger
+//   units only when it would run over.
 // beta ver02 (26 Dec 2026): answers at the two ends of the Prime's range.
 //   e^x and y^x gave 0 for answers from 1E-499 to about 1E-495, SD gave 0
 //   for very small data and a wrong number for very large data, and a
@@ -889,6 +893,15 @@ END;
 
 // The values of the STAT keys: their total 65, mean 63, SD 64, median 66,
 // smallest 67, or largest 68.
+rtSum(smK)
+BEGIN
+  // the data added up in units of smK, and the largest sum on the way
+  LOCAL smI, smT, smB;
+  smT := 0; smB := 0;
+  FOR smI FROM 1 TO SIZE(rtX) DO smT := smT + rtX(smI) / smK; smB := MAX(smB, ABS(smT)); END;
+  RETURN {smT, smB};
+END;
+
 rtStat(stN)
 BEGIN
   LOCAL stI, stC, stM, stQ, stL;
@@ -899,10 +912,12 @@ BEGIN
   // an end of the Prime's range
   stD := 0; stK := 1;
   FOR stI FROM 1 TO stC DO stD := MAX(stD, ABS(rtX(stI))); END;
-  IF stD > 1E400 THEN stK := 100000; END;
   IF stD > 0 AND stD < 1E-400 THEN stK := 1E-100; END;
-  stM := 0;
-  FOR stI FROM 1 TO stC DO stM := stM + rtX(stI) / stK; END;
+  IF stN == 64 AND stD > 1E400 THEN stK := 100000; END;
+  stL := rtSum(stK);
+  // a sum that ran over is taken again in larger units
+  IF stL(2) >= 9.99E499 THEN stK := 100000; stL := rtSum(stK); END;
+  stM := stL(1);
   IF stN == 65 THEN rtSay("Total of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM * stK); END;
   stM := stM / stC;
   IF stN == 63 THEN rtSay("Mean of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM * stK); END;
@@ -923,7 +938,10 @@ BEGIN
   IF stN == 68 THEN rtSay("The largest value", ""); RETURN rtOut(stL(stC)); END;
   rtSay("Median of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), "");
   IF stC MOD 2 == 1 THEN RETURN rtOut(stL((stC + 1) / 2)); END;
-  RETURN rtOut((stL(stC / 2) / stK + stL(stC / 2 + 1) / stK) / 2 * stK);
+  // only the two middle values say in which units the median is counted
+  stM := stL(stC / 2); stQ := stL(stC / 2 + 1);
+  stK := IFTE(MAX(ABS(stM), ABS(stQ)) > 1E400, 100000, 1);
+  RETURN rtOut((stM / stK + stQ / stK) / 2 * stK);
 END;
 
 // How many numbers operation neN takes from the stack.
@@ -1095,7 +1113,7 @@ BEGIN
   END;
   IF pgN == 5 THEN
     pgT := "ABOUT";
-    pgL := {"RetroRPN beta ver02", "Roger D. Metcalf, 2026", "A bonus, just for fun:", "a salute to the LCD", "calculators of the", "1980s.  It is not one", "of them, and holds no", "code of theirs.", "A teaching aid, not for", "casework."};
+    pgL := {"RetroRPN beta ver03", "Roger D. Metcalf, 2026", "A bonus, just for fun:", "a salute to the LCD", "calculators of the", "1980s.  It is not one", "of them, and holds no", "code of theirs.", "A teaching aid, not for", "casework."};
   END;
   BLIT_P(G1, 0, 0, G3);
   rtTx(pgT, 12, 22, 0);
