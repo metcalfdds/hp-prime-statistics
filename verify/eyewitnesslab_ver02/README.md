@@ -2,6 +2,8 @@
 
 Beta ver02 is beta ver01 with the wording that ChatGPT edited. What changed: [its change note](../../docs/changes/EyewitnessLab_beta_ver02_CHANGES.md). What the program does, and its sources: [the note of beta ver01](../../docs/changes/EyewitnessLab_beta_ver01_CHANGES.md).
 
+**Beta ver03 has taken its place** ([`verify/eyewitnesslab_ver03/`](../eyewitnesslab_ver03/README.md)). `EyewitnessLab_beta_ver02.txt` and its checked file have moved, unchanged, from `candidates/` to this folder.
+
 | File | What it is |
 |---|---|
 | `EyewitnessLab_template.txt`, `words.py`, `helpers_PhotoGramLab_beta_ver02.txt` | the parts of the program: its routines, the words of Help and the quiz, and the helpers taken from PhotoGramLab |
