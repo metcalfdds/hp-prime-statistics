@@ -1,4 +1,4 @@
-"""test_JuryLab.py: JuryLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_JuryLab.py: JuryLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the binomial and the hypergeometric worked out here with whole numbers and exact fractions, never with the program's own recursion."""
 from fractions import Fraction as Fr
 from decimal import Decimal
@@ -6,7 +6,7 @@ from math import comb
 import itertools, random
 from kit_lab import *
 from ppl2 import PPLError
-FILE = next(p for p in ('candidates/JuryLab_beta_ver03.txt', 'programs/JuryLab_beta_ver03.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/JuryLab_beta_ver04.txt', 'programs/JuryLab_beta_ver04.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'JURYLAB', quiet=('jbMany',))
 E1 = [K(30)]; END = [K(4)]; TI, DV, MN, Q = '\u00d7', '\u00f7', '\u2212', '"'
 M = lambda n: [S(6), P(n)]; CASE = lambda n: M(1) + [P(n), K(30)]; STEP = lambda s: [S(s)]; TYPE = lambda *a: M(3) + [F(*a)]
@@ -132,20 +132,20 @@ def stops(d):
 C.ok('  ROUND to more than 12 decimals stops this runner, as it stops the calculator, and very small probabilities were among those numbers (beta ver01 and ver02 stopped at 5 of 60)', stops(13) and stops(-13) and not stops(12) and exact(1, 50, 0, 60, 0)[4] < Fr(1, 10 ** 11))
 
 # ---- point 2: the cases against the numbers of the opinions ----
-FACT = {2: ({1: (27, 0, 90, 7)}, ('90 people', 'At least 7', '27.1%', 'The Court used 27%', '0.000006 for 7.', 'For 7 or fewer, we get 0.0000045.', '385 U.S. 545, footnote 2')), 3: ({2: (10, 23, 10, 9)}, ('10 men and 23 women remained eligible', '9 of 10 strikes on men', 'all but one strike on women', '511 U.S. 127', 'gives no jury size')),
+FACT = {2: ({1: (27, 0, 90, 7)}, ('At least 7 of 90 people called were Black.', '27.1%', 'The Court assumed 27% of the list was Black.', 'We use 7 as an example.', '0.000006 for 7.', 'about 0.0000035 for exactly 7 and 0.0000045 for 7 or fewer.', '385 U.S. 545, footnote 2')), 3: ({2: (10, 23, 10, 9)}, ('10 men and 23 women remained eligible', '9 of 10 strikes on men', 'all but one strike on women', '511 U.S. 127', 'gives no jury size', 'neither side may strike a prospective juror solely because of gender')),
         4: ({2: (11, 31, 14, 10), 3: (11, 31, 12, 1)}, ('11 Black people and 31 others were eligible', '10 of their 14 strikes on Black people and 4 on the others', 'One Black juror served.', 'Happenstance is unlikely to produce this disparity.', '545 U.S. 231', '537 U.S. 322 (2003)', 'We assume a jury of 12.')),
-        5: ({1: (7.28, 0, 100, 3)}, ('7.28%', '60 to 100 people', 'At most 3', 'We use 3 of 100 as one example.', '3 or fewer would occur about 6% of the time', '559 U.S. 314')), 6: ({2: (6, 20, 6, 5), 3: (6, 20, 12, 1)}, ('6 Black and 20 white people were eligible', '5 of 6 strikes on Black people', 'One Black juror and 11 white jurors', '41 of the 42', '588 U.S. 284'))}
+        5: ({1: (7.28, 0, 100, 3)}, ('7.28%', '60 to 100 people', 'At most 3', 'We use 3 of 100 as one example.', 'In 100 random draws at 7.28%, the probability of 3 or fewer is about 6.1%.', '559 U.S. 314')), 6: ({2: (6, 20, 6, 5), 3: (6, 20, 12, 1)}, ('26 prospective jurors, 6 Black and 20 white.', '5 of its 6 strikes on Black prospective jurors', 'One Black juror and 11 white jurors', 'The majority said the State tried to strike 41 of the 42', 'lacks race data on prospective jurors in trial 5', '588 U.S. 284'))}
 b = []
 for n, (g, w) in FACT.items():
     r = L.run(E1 + CASE(n) + END); t = one(txt(r, pages(r)[2])); has = [s for s in (1, 2, 3) if G(r, 'HAS')[s - 1]]
     if has != sorted(g) or any([G(r, v)[s - 1] for v in ('PA', 'PB', 'PN', 'PX')] != list(g[s]) for s in g) or not all(z.replace('\u201c', Q) in t for z in w): b.append((n, has, t))
 C.ok('each case holds the counts of its opinion and shows them on its page', not b, b[:1])
 f = lambda st, a, c, n, x: exact(st, a, c, n, x)[4]
-C.ok('the numbers that the words quote: Whitus .0000045, Berghuis about 6%, Flowers 1 in 1,900 and 12%, two of 36 about 7%, the quiz 2.4% and 20%', tx(sig(f(1, 27, 0, 90, 7), 2)) == '0.0000045' and rd(100 * f(1, 7.28, 0, 100, 3), 0) == 6 and rd(sig(1 / f(2, 6, 20, 6, 5), 2), 0) == 1900 and rd(100 * f(3, 6, 20, 12, 1), 0) == 12 and rd(100 * f(2, 2, 34, 10, 2), 0) == 7 and pc(f(2, 14, 22, 10, 7)) == '2.4%' and pc(f(3, 14, 22, 12, 3)) == '20%')
+C.ok('the numbers that the words quote: Whitus .0000045 and .0000035, Berghuis 6.1%, Flowers 1 in 1,900 and 12%, two of 36 about 7%, the quiz 2.4% and 20%', tx(sig(f(1, 27, 0, 90, 7), 2)) == '0.0000045' and tx(sig(exact(1, 27, 0, 90, 7)[3][7], 2)) == '0.0000035' and rd(100 * f(1, 7.28, 0, 100, 3), 1) == Fr(61, 10) and rd(sig(1 / f(2, 6, 20, 6, 5), 2), 0) == 1900 and rd(100 * f(3, 6, 20, 12, 1), 0) == 12 and rd(100 * f(2, 2, 34, 10, 2), 0) == 7 and pc(f(2, 14, 22, 10, 7)) == '2.4%' and pc(f(3, 14, 22, 12, 3)) == '20%')
 b = []
 for n, s in ((2, 2), (2, 3), (3, 1), (3, 3), (4, 1), (5, 2), (5, 3), (6, 1)):
     r = L.run(E1 + CASE(n) + [S(s), K(2), K(12), TAP(300, 107), TAP(100, 165), S(4)] + M(4) + END); t = one(txt(r, pages(r)[-1]))
-    if 'has no data for ' + ('the pool', 'the strikes', 'the jury')[s - 1] not in t or r.err or r.left or r.G['JB_VALS'] != [s, 0, 0, 0, 0, 0, 0, 0, 0] or r.ret != 'JuryLab. See JB_VALS' or any('Deal at Random' in txt(r, i) for i in pages(r)): b.append((n, s, t, r.err, r.ret))
+    if 'This example skips ' + ('the pool.', 'the strikes.', 'the jury.')[s - 1] not in t or r.err or r.left or r.G['JB_VALS'] != [s, 0, 0, 0, 0, 0, 0, 0, 0] or r.ret != 'JuryLab. See JB_VALS' or any('Deal at Random' in txt(r, i) for i in pages(r)): b.append((n, s, t, r.err, r.ret))
 C.ok('the 8 steps that a case does not give: the page says so, and no key, tap, deal or menu line shows a number there', not b, b[:1])
 r = L.run(E1 + CASE(3) + [S(3)] + TYPE(10, 23, 12, 0) + END); C.ok('  the student can type numbers for such a step', r.G['JB_VALS'][:3] == [3, 0, 12] and find(r, 'My own numbers') != [])
 
@@ -178,7 +178,7 @@ C.ok('each line of the menu opens its page', all(seen), seen)
 C.ok('Help opens at the page that belongs to the screen', [one(txt(r_, pages(r_)[3]))[:16] for r_ in (L.run(E1 + [S(4), S(5), K(4), K(4)] + END), L.run(E1 + M(5) + [S(5), K(4), K(4)] + END))] == ['JuryLab help 6/1', 'JuryLab help 4/1'])
 
 # ---- the quiz ----
-sys.path.insert(0, REPO + 'verify/jurylab_ver02'); from words import QUIZ, HELP, CASES
+sys.path.insert(0, REPO + 'verify/jurylab_ver04'); from words import QUIZ, HELP, CASES
 C.ok('the quiz has six statements, three of each kind', sorted(g for g, _, _ in QUIZ) == [1, 1, 1, 2, 2, 2])
 norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q)); b = []; orders = set()
 for sd in range(1, 22):
@@ -194,8 +194,8 @@ r = L.run(E1 + M(5) + [K(42), K(43), K(30), K(43), K(50), K(8), S(5), K(4), K(4)
 
 # ---- point 3: what is chosen, and what the numbers cannot show, is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * 10 + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
-C.ok('the help has 10 pages, each with its words', len(H_) == 10 and all(norm(ti) in h and all(norm(p.replace('beta ver02', 'beta ver03')) in h for _, p in ps) for h, (ti, ps) in zip(H_, HELP)), len(H_))
-for z in ('We say "unusual" below 5% and "very unusual" below 1%. We chose these two limits.', 'If the count is below the expected count, we add the probabilities for that count and all lower counts. At or above the expected count, we include it and all higher counts.', 'The number alone cannot explain why it happened.', 'We did not find the probability that it was random.', 'A result that looks ordinary cannot prove the process was fair.', 'The model gives every eligible person the same probability of being struck.', 'The first county is made up.', 'It is not legal advice.', 'The page keeps up to 5,000 deals.'): C.ok('the help says "%s"' % z, z in every)
+C.ok('the help has 10 pages, each with its words', len(H_) == 10 and all(norm(ti) in h and all(norm(p) in h for _, p in ps) for h, (ti, ps) in zip(H_, HELP)), len(H_))
+for z in ('We flag rounded results below 5% as "unusual" and below 1% as "very unusual." These are classroom choices.', 'For a one-sided test, choose the side before seeing the count.', 'If the count is below the expected count, we add the probabilities for that count and all lower counts. At or above the expected count, we include it and all higher counts.', 'The number alone cannot explain why it happened.', 'We did not find the probability that it was random.', 'A result that looks ordinary cannot prove the process was fair.', 'We give each set of the same size an equal probability.', 'The first county is made up.', 'It is not legal advice.', 'The page keeps up to 5,000 deals.'): C.ok('the help says "%s"' % z, z in every)
 b = []
 for ev in ([S(1)], [S(2)], [S(3)], CASE(4), CASE(4) + [S(3)], TYPE(30, 40, 9)):
     r = L.run(E1 + ev + END); t = one(txt(r, pages(r)[-1])); s = int(r.G['JBST'])

@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); V2 = os.path.join(REPO, 'verify', 'jurylab_ver02')
 sys.path.insert(0, V2); spec = importlib.util.spec_from_file_location('make_jurylab_two', os.path.join(V2, 'make_jurylab.py')); TWO = importlib.util.module_from_spec(spec); spec.loader.exec_module(TWO); sys.path.remove(V2)
 OUT = os.path.join(REPO, 'candidates', 'JuryLab_beta_ver03.txt')
-if not os.path.exists(OUT) and os.path.exists(OUT.replace('candidates', 'programs')): OUT = OUT.replace('candidates', 'programs')
+if not os.path.exists(OUT): OUT = os.path.join(HERE, 'JuryLab_beta_ver03.txt')      # it lies here since beta ver04 took its place in candidates/
 CHANGES = [
     # ---- the repair: ROUND takes at most 12 decimals on the Prime, and 13 or more is "Invalid input", which ends the program
     ('  IF rdD >= 0 THEN RETURN ROUND(rdV, rdD); END;\n',
