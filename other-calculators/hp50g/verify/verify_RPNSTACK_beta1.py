@@ -127,6 +127,7 @@ def walk(xs, mu, H=80, tag='', **kw):
         top = u.st[-1]
         if L[-1].startswith('Level 1 is'):
             w = L[-1].split()[-1]; exact = 'about' not in L[-1]
+            check('about only when rounded', exact or 'E' in w or F(w.replace(',', '')) != top, (L[-1], top))
             if 'E' in w: check('decimal', abs(F(w) / top - 1) < F(1, 1900), (L[-1], top))
             else: check('decimal', abs(F(w.replace(',', '')) - top) <= (0 if exact else F(1, 19999) if abs(top) < 1000 else F(1, 199)), (L[-1], top))
         else: check('no decimal line only for whole numbers and roots', not isinstance(top, F) or top.denominator == 1 or 'root' in L[1] or '+/-' in L[1], L)
@@ -145,15 +146,23 @@ def walk(xs, mu, H=80, tag='', **kw):
         if not s: s = R[i + 1].strip()
         return s
     fr = lambda f: str(f.numerator) if f.denominator == 1 else f'{f.numerator}/{f.denominator}'
-    check('results', (val('Mean'), val('Variance'), val('t squared')) == (fr(m), fr(v), fr(t2)), (tag, R))
+    def shown(s, f):
+        "the fraction f, and after it its decimal value unless there is no room"
+        if f.denominator == 1: return s == fr(f)
+        m1 = re.match(r'^(-?[\d/]+)(?: = |, about )(\S+)$', s)
+        if not m1: return s == fr(f) and len(fr(f)) + 8 + len(f'{float(f):,.4f}' if abs(f) < 1000 else f'{float(f):,.2f}') > 30
+        w = m1.group(2); tol = 0 if ' = ' in s else abs(f) / 1900 if 'E' in w else F(1, 19999) if abs(f) < 1000 else F(1, 199)
+        return m1.group(1) == fr(f) and abs(F(w.replace(',', '')) - f) <= tol
+    check('results', shown(val('Mean'), m) and shown(val('Variance'), v) and shown(val('t squared'), t2), (tag, R))
     def near(s, x):
         w = s.replace(' (decimal)', '').replace(',', ''); return abs(mpmath.mpf(w) - x) <= max(abs(x) * (.0006 if 'E' in w else 0), (.0000501 if abs(x) < 1000 else .00501) if 'E' not in w else 0)
-    sd = root(v); s = val('SD'); check('SD', s == fr(sd) + ' (exact)' if sd is not None else s.endswith('(decimal)') and near(s, mpmath.sqrt(mpmath.mpf(v.numerator) / v.denominator)), (s, v))
-    s = val('t   '); check('t line', s == fr(t) + ' (exact)' if r is not None else s.endswith('(decimal)') and near(s, t), (s, t))
+    sd = root(v); s = val('SD'); check('SD', shown(s, sd) if sd is not None else s.endswith('(decimal)') and near(s, mpmath.sqrt(mpmath.mpf(v.numerator) / v.denominator)), (s, v))
+    s = val('t   '); check('t line', shown(s, t) if r is not None else s.endswith('(decimal)') and near(s, t), (s, t))
     p = pval(t2, n - 1); s = val('p   '); check('p line', s == '< 0.0001 (decimal)' if p < .00005 else near(s, p), (s, p))
     check('p is said to be a decimal', 'The p-value is always a decimal' in ' '.join(R))
     # what is left on the stack
-    z = c.st[-5:]; check('labels', [q.t for q in z] == ['Mean', 'Var', 't^2', 't', 'p'], z)
+    z = c.st[-6:]; check('labels', [q.t for q in z] == ['n', 'Mean', 'Var', 't^2', 't', 'p'], z)
+    check('n on the stack', type(z[0].o) is int and z[0].o == n, z); z = z[1:]
     for q, f in zip(z, (m, v, t2)): check('exact on the stack', (q.o if type(q.o) is int else q.o.f) == f, z)
     check('t left', abs(mpmath.mpf(str(z[3].o)) - mpmath.mpf(t.numerator) / t.denominator if isinstance(t, F) else mpmath.mpf(str(z[3].o)) - t) <= 3e-11 * max(1, abs(t)), z)
     check('p left', abs(mpmath.mpf(str(z[4].o)) - p) < 1e-9 * max(p, 1e-4) * 100, (z, p))
@@ -176,7 +185,7 @@ used = PARSER.cmds; print('A. text: compiles in the model;', len(used), 'differe
 # B. the example, against the published numbers
 c, P = walk(ex, F(3)); n, m, v, t2 = expect(ex, F(3))
 check('example', (m, v, t2) == (F(22, 5), F(33, 10), F(98, 33)))
-R = body(P[33])[0]; check('example p', any('0.1599' in l for l in R)); check('example t', any('1.7233' in l for l in R)); check('33 steps', len(P) == 35, len(P))
+R = body(P[33])[0]; check('example p', any('0.1599' in l for l in R)); check('example t', any('1.7233' in l for l in R)); check('33 steps', len(P) == 35, len(P)); check('decimals beside the fractions', R[1:4] == ['Mean      22/5 = 4.4', 'Variance  33/10 = 3.3', 't squared 98/33, about 2.9697'], R)
 print('B. example: 22/5, 33/10, 98/33, t 1.7233, p 0.1599;', len(P), 'pages')
 
 # C. other data: random, decimals, the ends of the range, exact roots, t = 0
@@ -219,7 +228,7 @@ def helper(s):
     return 'F1'
 for H in (80, 64):
     c = run(PROG, helper, height=H); check('HELP comes back to the same step', c.log[0] == c.log[-1] or len(c.log) > 3, c.log[-1])
-    alltext = ' '.join(' '.join(p) for p in c.log); check('HELP is read whole', 'HOW THE STACK WORKS' in alltext and 'forensic, clinical or legal use.' in alltext)
+    alltext = ' '.join(' '.join(p) for p in c.log); check('HELP is read whole', 'HOW THE STACK WORKS' in alltext and 'Teaching aid only. Not validated for clinical, forensic or legal use.' in alltext)
 c = play(['F2', ['keep', 'keep'], 'F6']); check('BACK from step 1 goes to the form', [k for k, _ in c.screens].count('form') == 2)
 print('D. moving about: NEXT, BACK, SKIP, HELP, EXIT and the menu')
 
@@ -235,8 +244,8 @@ for kw in starts:
             except RPLError as e: stopped = True; check('the ON key is passed on', e.msg == 'Interrupted' and end == 'ON', e.msg)
             check('ON stops it', stopped == (end == 'ON')); W += 1
             check('settings back', c.flags == want and c.fmt == kw['fmt'], (end, cut, c.flags, c.fmt))
-            check('stack below untouched', c.st[:2] == under and (end == 'ON' or len(c.st) == (7 if cut >= 33 else 2)), c.st)
-    c = play(full, stack=under, **kw); check('settings back', c.flags == want and c.fmt == kw['fmt']); check('five answers', len(c.st) == 7)
+            check('stack below untouched', c.st[:2] == under and (end == 'ON' or len(c.st) == (8 if cut >= 33 else 2)), c.st)
+    c = play(full, stack=under, **kw); check('settings back', c.flags == want and c.fmt == kw['fmt']); check('six answers', len(c.st) == 8)
     for scr in ([None], ['Type a list', None, None], ['Example, 5 values', None, None]):
         c = Calc(list(scr), **kw); c.st = list(under); c.run(PROG.body); check('cancel leaves all as it was', c.st == under and c.flags == want and c.fmt == kw['fmt'])
 print('E. settings and stack restored at EXIT and at the ON key:', W, 'stops, from', len(starts), 'different settings')
@@ -253,8 +262,17 @@ print('F. wrong input: 12 kinds refused with a sentence')
 
 # G. a list on the stack, exact whole numbers in it, and the 30-value limit
 for L, good in (([2, 4, 4, 5, 7], True), ([D(2), 4, D('4'), 5, 7], True)):
-    c = Calc(['List on the stack', ['keep', D(3)]] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); c.st = [L]; c.run(PROG.body); check('list on the stack', c.st[0] == L and str(c.st[1]) == ":Mean:'22/5'", c.st)
-c = run(PROG, ['Type a list', [[D(i) for i in range(1, 31)], D(10)]] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); check('30 values', c.st[0].o.f == F(31, 2) and c.st[1].o.f == F(155, 2), c.st)
+    c = Calc(['List on the stack', ['keep', D(3)]] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); c.st = [L]; c.run(PROG.body); check('list on the stack', c.st[0] == L and str(c.st[2]) == ":Mean:'22/5'", c.st)
+c = run(PROG, ['Type a list', [[D(i) for i in range(1, 31)], D(10)]] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); check('30 values', c.st[1].o.f == F(31, 2) and c.st[2].o.f == F(155, 2), c.st)
+
+for under2 in (3, D(3), D('2.5')):      # mu waits on level 2 above the list
+    c = Calc(['List on the stack', ['keep', 'keep']] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); c.st = ['x', under2, [2, 4, 4, 5, 7]]; c.run(PROG.body)
+    check('mu from level 2', c.st[:3] == ['x', under2, [2, 4, 4, 5, 7]] and c.st[6].o.f == expect(ex, F(str(under2)))[3], c.st)
+for st0, want in ((['x', [2, 4, 4, 5, 7]], NOVAL), ([[2, 4, 4, 5, 7]], NOVAL), ([[], [2, 4, 5]], NOVAL)):
+    c = Calc(['List on the stack', None, None]); c.st = list(st0); c.run(PROG.body); check('no number on level 2', [g for k, g in c.screens if k == 'form'][0][2][1] is want and c.st == st0, c.screens)
+for it, mean, var in (('With an outlier', 12, F(65, 2)), ('Outlier left out', F(19, 2), F(5, 3))):
+    c = run(PROG, [it, ['keep', 'keep']] + ['F3'] * 4 + ['F1', 'F1', 'Exit']); check('outlier pair', [q.o if type(q.o) is int else q.o.f for q in c.st[1:3]] == [mean, var], c.st)
+walk([F(8), F(9), F(10), F(11), F(22)], F(0)); walk([F(8), F(9), F(10), F(11)], F(0))
 
 # H. TTEST beta 2a, our program that ran on the emulator and as beta 1 on a real 50g, given the mean and the SD
 tt, _ = compile_rpl(open(os.path.join(HERE, '..', 'source', 'TTEST_beta2a.txt')).read())

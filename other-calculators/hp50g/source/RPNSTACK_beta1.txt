@@ -20,7 +20,11 @@
 @ THE EXAMPLE: 2, 4, 4, 5, 7 against mu = 3 gives the mean 22/5, the
 @ variance 33/10, t squared 98/33, t = 1.7233 with 4 degrees of
 @ freedom, and a two-sided p-value of 0.1599.
+@ TWO MORE show what one outlier does (from Gemini's design for this
+@ program): 8, 9, 10, 11, 22 has the mean 12, and without the 22 the
+@ mean is 19/2. The outlier moves it by 5/2.
 @
+@ Teaching aid only. Not validated for clinical, forensic or legal use.
 @ DISCLAIMER: a teaching and demonstration aid. Not validated for
 @ forensic, clinical or legal use; do not rely on its results for
 @ legal purposes.
@@ -30,12 +34,12 @@
 @
 @ HOW TO RUN: press VAR, then the soft key for RPNSTACK, or type
 @ RPNSTACK and press ENTER. If a list of numbers is on level 1 of the
-@ stack when you start, the program offers it as the data and leaves
-@ it where it is. The soft keys on a step are NEXT, BACK, SKIP (to the
+@ stack when you start, the program offers it as the data; a number on
+@ level 2 is then offered as mu. Both stay where they are. The soft keys on a step are NEXT, BACK, SKIP (to the
 @ end of this part), HELP and EXIT. EXIT (the F6 key) works on every
 @ page. The program then puts back every setting it changed. If the
-@ results page was reached, it leaves five labelled answers on the
-@ stack: Mean, Var, t^2 (exact), then t and p.
+@ results page was reached, it leaves six labelled answers on the
+@ stack: n, Mean, Var, t^2 (exact), then t and p.
 @
 @ LIMITS: 2 to 30 numbers, each from -999 to 999 with at most 2
 @ decimals, and mu the same. The values must not all be equal.
@@ -64,18 +68,23 @@
   IF DEPTH 1. > THEN
     IF OVER TYPE 5. == THEN DROP DUP END
   END
+  { }                          @ and a number on level 2 above it, as mu
+  IF DEPTH 3. > THEN IF OVER SIZE 0. > THEN
+    IF 4. PICK TYPE DUP 0. == SWAP 28. == OR THEN 4. PICK + END
+  END END
   RCLF                         @ remember all the calculator's settings (flags)
   { } 0. 0. 0. 0. 0. 0. { } { } { } 0. 0. 0.
   0. 0. 0. 64. 7.
   0. 0. 0. 0. 0. 0.
-  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
   { } 1. 1. 0.
-  \-> stk oldf dat mu n z1 nz dz ndz xs ps es ms sm am
+  \-> stk smu oldf dat mu n z1 nz dz ndz xs ps es ms sm am
      t1 t2 tt hh lh
      dv wh ex tv tx pv
-     fmt nu trim wrap red fs rt vl keys show hdr rj page chk
+     fmt nu trim wrap red fs ad rt vl keys show hdr rj page chk
      pend k st rs
   @ stk = the list found on the stack ({ } if none)
+  @ smu = { mu } when a number was on level 2 above it, else { }
   @ oldf = saved settings   dat = the data as given   mu = as given
   @ n = how many values
   @ The next ones are exact whole numbers, made by R\->I:
@@ -221,6 +230,19 @@
           IF b 1. == THEN 1. ELSE "/" + b \->STR + 0. END 'wh' STO
         \>>
       \>> 'fs' STO
+
+      @ ---- helper ad:  ( "text" -> "text" ) -------------------------
+      @ puts the decimal value after the fraction that fs has just made,
+      @ such as 22/5 = 4.4 or 98/33, about 2.9697; a whole number, or a
+      @ fraction too long for that, stays as it is
+      \<< \-> s
+        \<< s
+          IF wh NOT THEN
+            IF ex THEN " = " ELSE ", about " END + dv trim EVAL +
+            IF DUP SIZE 30. > THEN DROP s END
+          END
+        \>>
+      \>> 'ad' STO
 
       @ ---- helper rt:  ( a b -> "text" e ) --------------------------
       @ the square root of the fraction a/b. If the top and the bottom
@@ -506,6 +528,8 @@
           st 1. == THEN
             "Where are the numbers?"
             { { "Example, 5 values" 1. }
+              { "With an outlier" 4. }
+              { "Outlier left out" 5. }
               { "Type a list" 2. } }
             IF stk SIZE 0. > THEN { { "List on the stack" 3. } } SWAP + END
             1. CHOOSE
@@ -513,8 +537,13 @@
               \-> c
               \<< CASE
                   c 1. == THEN { 2. 4. 4. 5. 7. } 3. END
+                  c 4. == THEN { 8. 9. 10. 11. 22. } 0. END
+                  c 5. == THEN { 8. 9. 10. 11. } 0. END
                   c 2. == THEN NOVAL NOVAL END
-                  stk NOVAL
+                  stk
+                  IF smu SIZE 0. > THEN
+                    smu 1. GET IF DUP TYPE 28. == THEN I\->R END
+                  ELSE NOVAL END
                 END
               \>>
               2. \->LIST 'pend' STO    @ what the form will show
@@ -660,8 +689,9 @@
                     "t: how far the mean is from mu,"
                     "counted in standard errors."
                     ""
-                    "Teaching aid only. Not for"
-                    "forensic, clinical or legal use." }
+                    "Teaching aid only. Not validated"
+                    "for clinical, forensic or legal"
+                    "use." }
                   "BACK" show EVAL
                   IF THEN 0. 'st' STO END
                 END
@@ -686,18 +716,20 @@
             \>>
             \-> ln
             \<<
-              "Mean      " sm ndz fs EVAL ln EVAL
-              "Variance  " es n GET nz z1 - ndz SQ * fs EVAL ln EVAL
-              "t squared " am SQ nz * nz z1 - * es n GET fs EVAL ln EVAL
-              "These three are exact." +
+              "Mean      " sm ndz fs EVAL ad EVAL ln EVAL
+              "Variance  " es n GET nz z1 - ndz SQ * fs EVAL ad EVAL
+              ln EVAL
+              "t squared " am SQ nz * nz z1 - * es n GET fs EVAL ad EVAL
+              ln EVAL
+              "The fractions are exact." +
               "SD        " es n GET nz z1 - ndz SQ * rt EVAL
-              IF THEN " (exact)" ELSE DROP dv trim EVAL " (decimal)" END +
+              IF THEN ad EVAL ELSE DROP dv trim EVAL " (decimal)" + END
               ln EVAL
               "t         "
               IF tx THEN
                 am SQ nz * nz z1 - * es n GET rt EVAL DROP
-                IF tv 0. < THEN "-" SWAP + END " (exact)"
-              ELSE tv trim EVAL " (decimal)" END +
+                IF tv 0. < THEN "-" SWAP + dv NEG 'dv' STO END ad EVAL
+              ELSE tv trim EVAL " (decimal)" + END
               ln EVAL
               "p         "
               @ a p-value that would round to 0 is shown as below 0.0001,
@@ -732,6 +764,7 @@
       END
       @ leave the answers on the stack, each with a label
       IF rs THEN
+        nz "n" \->TAG
         sm ndz red EVAL / "Mean" \->TAG
         es n GET nz z1 - ndz SQ * red EVAL / "Var" \->TAG
         am SQ nz * nz z1 - * es n GET red EVAL / "t^2" \->TAG

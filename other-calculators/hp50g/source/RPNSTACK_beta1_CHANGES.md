@@ -14,17 +14,17 @@ Every number on the way is an exact fraction, such as 22/5 or 98/33. Nothing is 
 
 ## What it shows
 
-1. A menu, "Where are the numbers?": the example, a typed list, or a list of numbers that is already on the stack.
+1. A menu, "Where are the numbers?": the example, a pair of lists with and without an outlier, a typed list, or a list of numbers that is already on level 1 of the stack. A number on level 2 above that list is offered as mu.
 2. A form with two boxes: the data and mu.
 3. **MEAN**: n + 1 steps. Add the values, then divide by n.
 4. **VARIANCE**: 4n steps. Each value's distance from the mean, squared, is added to a sum that waits on level 2; the sum is divided by n - 1.
 5. **t STATISTIC**: 7 steps, or 8 when the mean is below mu. t squared as an exact fraction, then its square root, then the sign.
-6. The results: n, df, mean, variance, t squared, SD, t and the two-sided p-value, each marked as exact or as a decimal, with what p means in plain words.
+6. The results: n, df, mean, variance, t squared, SD, t and the two-sided p-value. An exact answer is shown as a fraction with its decimal value after it (22/5 = 4.4), when there is room; the others are marked "(decimal)". Then what p means, in plain words.
 7. A menu: Steps again, Results again, Change numbers, Exit.
 
 The soft keys on a step are NEXT, BACK, SKIP (to the end of this part), HELP and EXIT. Help says how the stack works, how to do the same steps on your own 50g, and what the words mean.
 
-At the end the program puts back every setting that it changed. If the results page was reached, it leaves five labelled answers on the stack: `Mean`, `Var` and `t^2` as exact numbers, then `t` and `p`.
+At the end the program puts back every setting that it changed. If the results page was reached, it leaves six labelled answers on the stack: `n`, `Mean`, `Var` and `t^2` as exact numbers, then `t` and `p`.
 
 ## Limits
 
@@ -35,6 +35,18 @@ With these limits no fraction is longer than 29 characters, and a stack line has
 ## The example
 
 2, 4, 4, 5, 7 against mu = 3: mean 22/5, variance 33/10, t squared 98/33, t = 1.72328087371, df = 4, two-sided p = 0.1599.
+
+**An outlier, in two lists** (from Gemini's design): 8, 9, 10, 11, 22 has the mean 12 and the variance 65/2. Without the 22 the mean is 19/2 and the variance 5/3. One value moves the mean by 5/2. The form starts these two with mu = 0, which the student can change.
+
+## What came from Gemini's design of 26 December
+
+Gemini's "HP 50g Showcase Extras" spec was read after the first draft. Taken into it: the two outlier lists, mu from level 2 of the stack, `n` among the answers left on the stack, the decimal value beside each fraction on the results page, and the approved wording of the teaching-aid line. Its numbers were checked and are right (12, 19/2, a shift of 2.5).
+
+Kept as they were, for Roger to decide:
+
+- **mu when none is given:** the spec uses 0. The draft leaves the box empty and asks, so that nobody tests against 0 without knowing it.
+- **t:** the spec shows a root sign where the root is clean. The draft shows t squared as a fraction, and t as a fraction when the root is exact.
+- **Folder:** the spec wants an "HP 50g Showcase" folder of its own. The draft sits beside the other 50g programs, outside the download, as ExactLab does.
 
 ## How the exact arithmetic is done
 
@@ -50,15 +62,15 @@ All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is bes
 
 **The model.** `verify/rpl_model_v1.py` reads the program's own text and runs it. It was written from HP's *Advanced User's Reference* and our Lessons Learned. It holds no HP ROM or code, and it stops at any command or any kind of argument that it does not know. As a test of the model, PCTILE beta 1 gives in it the same nine answers, digit for digit, that are on record from the emulator, and TTEST beta 2a gives its usual result line.
 
-**The checks** (39,853, none failed):
+**The checks** (47,255, none failed):
 
-- 170 whole lessons, step by step: the example, whole numbers, decimals, numbers below 0, 30 values at the ends of the range, exact roots, t = 0. A small RPN machine follows the words on the screen ("Type 22/5, press -") in Python's own exact fractions and must end each step with the stack that the screen shows. The results are compared with Python's fractions and, for p, with mpmath.
+- More than 170 whole lessons, step by step: the example, whole numbers, decimals, numbers below 0, 30 values at the ends of the range, exact roots, t = 0. A small RPN machine follows the words on the screen ("Type 22/5, press -") in Python's own exact fractions and must end each step with the stack that the screen shows. The results are compared with Python's fractions and, for p, with mpmath.
 - TTEST beta 2a, given the mean 4.4 and the SD 1.81659021246, agrees: t = 1.723, df = 4, p = 0.1599.
 - BACK shows the same pages as NEXT did; SKIP, HELP and the menus go where they say.
 - 88 stops by EXIT and by the ON key, from four different sets of settings: every setting came back and the stack below was not touched.
 - 12 kinds of wrong input: each is refused with a sentence, and the form keeps what was typed.
 - No text is wider than the screen or lies on another, on the 80-row screen and on a 64-row screen.
-- Nine faults were put into copies of the program on purpose. The checks caught eight. The ninth took out a second `-105. CF` that is there only for safety and changes nothing.
+- Ten faults were put into copies of the program on purpose. The checks caught all ten.
 
 `verify/RPNSTACK_beta1_model_screens.png` shows eight screens as the model draws them. The letters are a PC font, not HP's.
 
@@ -74,16 +86,16 @@ All of this was on a PC, by `verify/verify_RPNSTACK_beta1.py` (its output is bes
 1. Load the source and compile it. Note its size and checksum.
 2. Put the calculator in approximate mode, 3 FIX, with the clock on. Run RPNSTACK and choose "Example, 5 values", then OK.
 3. NEXT through the 33 steps. Step 6 of MEAN should show 22/5, step 20 of VARIANCE 33/10, and step 6 of t STATISTIC 98/33. Time one step from key to picture.
-4. Results: mean 22/5, variance 33/10, t squared 98/33, SD 1.8166, t 1.7233, p 0.1599.
-5. Exit. The stack should hold the five answers, and approximate mode, 3 FIX and the clock should be back.
+4. Results: mean 22/5 = 4.4, variance 33/10 = 3.3, t squared 98/33, about 2.9697, SD 1.8166, t 1.7233, p 0.1599.
+5. Exit. The stack should hold the six answers, and approximate mode, 3 FIX and the clock should be back.
 6. Run it again and press ON in the middle of a step. The settings should be back.
-7. Run it from exact mode with { 2 4 4 5 7 } on the stack and choose "List on the stack".
+7. Run it from exact mode with 3 on level 2 and { 2 4 4 5 7 } on level 1, and choose "List on the stack".
 8. Type 30 values with 2 decimals, and time "Working...".
 9. Do the steps by hand on the stack in exact mode, as Help says, and compare each one with the screen.
 
 ## The name
 
-Roger approved RPNSTACK. A 1999 program called RPNStat is on hpcalc.org, so another name may avoid confusion before anything is released. That choice is open.
+Roger approved RPNSTACK. A 1999 program called RPNStat is on hpcalc.org, and a small HP Prime program called rpnstack was posted on the HP Museum forum in 2018, so another name may avoid confusion before anything is released. That choice is open.
 
 ## Text on the screens, for ChatGPT's copyedit
 
@@ -114,13 +126,13 @@ A line holds 32 characters, a menu line 21, and a message box 6 lines of 15. A n
 
 Under the stack: `Level 1 is <4.4>`, `Level 1 is about <2.9697>`, `A decimal, rounded`, `An exact fraction`.
 
-**Results.** `RESULTS: n = <5>, df = <4>`, `Mean`, `Variance`, `t squared`, `These three are exact.`, `SD`, `t`, `p`, `(exact)`, `(decimal)`, `< 0.0001`, then:
+**Results.** `RESULTS: n = <5>, df = <4>`, `Mean`, `Variance`, `t squared`, `The fractions are exact.`, `SD`, `t`, `p`, `<22/5> = <4.4>`, `<98/33>, about <2.9697>`, `(decimal)`, `< 0.0001`, then:
 
 > The p-value is always a decimal here: it is an area under the t curve, not a fraction of whole numbers.
 >
 > p (two-sided) is the probability of a t at least this far from 0, above or below, if the population mean really is <3>.
 
-**Menus and form.** `Where are the numbers?`, `What next?`, `RPNSTACK: your numbers`, `Data:` (Numbers in { }, spaces between), `mu:` (Population mean to test), `Working...`; choices: `Example, 5 values`, `Type a list`, `List on the stack`, `Steps again`, `Results again`, `Change numbers`, `Exit`
+**Menus and form.** `Where are the numbers?`, `What next?`, `RPNSTACK: your numbers`, `Data:` (Numbers in { }, spaces between), `mu:` (Population mean to test), `Working...`; choices: `Example, 5 values`, `With an outlier`, `Outlier left out`, `Type a list`, `List on the stack`, `Steps again`, `Results again`, `Change numbers`, `Exit`
 
 **Message boxes.**
 
@@ -170,8 +182,9 @@ mu: the population mean to test.
 t: how far the mean is from mu,
 counted in standard errors.
 
-Teaching aid only. Not for
-forensic, clinical or legal use.
+Teaching aid only. Not validated
+for clinical, forensic or legal
+use.
 ```
 
 ## Files
