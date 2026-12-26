@@ -1,0 +1,734 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// EYEWITNESSLAB - beta ver01
+// A witness chose the suspect and says "I am sure."  How much does that
+//   count?  High and low confidence, under any percent before the
+//   lineup, from the counts of three published lineup studies.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the idea of the program is
+// from the plan for Volume III, written with Gemini (Google); the
+// design, code, drafting and source-checking were done with Claude
+// (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver01 has run in PC simulation only.  The Virtual Calculator
+//   and physical G1/G2 and iOS testing remain open.  See the change
+//   note: docs/changes/EyewitnessLab_beta_ver01_CHANGES.md.
+//
+// Select EyewitnessLab in the Program Catalog and choose Run.  In Home,
+//   enter EyewitnessLab without parentheses.  The list EY_VALS stays in
+//   Home when the program ends: {percent before the lineup, how sure (1
+//   sure, 2 fairly sure, 3 not sure), study (1, 2, 3), likelihood ratio
+//   of the choice, percent after it, percent of the less sure witnesses
+//   who are sure in court, percent after "I am sure" in court, quiz
+//   answers that were right, quiz answers given}.
+//
+// THE MODEL
+//   "The right person" is the person whom the witness saw.  A lineup
+//   holds the right person with probability p, or an innocent suspect.
+//   h = witnesses who chose the right person and were this sure, as a
+//             percent of the lineups that held that person
+//   f = the same for the innocent suspect, as a percent of the lineups
+//             without the right person.  In the two fair lineups nobody
+//             was named as the innocent suspect, so the choices of
+//             anyone are divided by the number of people in the lineup,
+//             as the articles do.
+//   LR = h/f;  odds after = odds before x LR.
+//   In court: a percent w of the witnesses who were less sure at the
+//             lineup now say "I am sure," right and wrong ones alike.
+//             The LR of "I am sure" then comes from the counts of the
+//             sure witnesses plus w of the others.  A what-if of ours.
+//   h and f keep 4 significant digits and the LR keeps 3, and each is
+//             worked out from the rounded ones that the page shows.
+//
+// CHOICES, each said on the screen or in Help
+//   The three groups (0 to 60, 70 to 80, 90 to 100) are the articles'.
+//             The words sure, fairly sure and not sure are ours.
+//   The program asks whether the witness chose the person they saw, and
+//             not who is guilty.
+//   The page starts at 50%, about the studies' own percent.
+//
+// SOURCES (read for this program on 25 December 2026; the change note
+//   says how much of each)
+//   1. Ayala, N. T., Smith, A. M., and Wells, G. L. (2025).  Beyond the
+//      confidence-accuracy relation.  Journal of Experimental
+//      Psychology: Applied 31(3), 204-227.  The counts are from Table 3
+//      of Wixted, J. T., and Mickes, L. (2025).  Suspect identification
+//      accuracy from lineups, in the lab and in the field.  Cognitive
+//      Research: Principles and Implications 10, 60.
+//   2. Seale-Carlisle, T. M., and Mickes, L. (2016).  US line-ups
+//      outperform UK line-ups.  Royal Society Open Science 3, 160300.
+//      Table 1, US lineups, Experiments 1a and 1b together.
+//   3. Mickes, L., Flowe, H. D., and Wixted, J. T. (2012).  Journal of
+//      Experimental Psychology: Applied 18, 361-376, Experiment 2,
+//      simultaneous lineups: the counts that LineupLab uses.
+//   Wixted, J. T., and Wells, G. L. (2017).  The relationship between
+//      eyewitness confidence and identification accuracy.  Psychological
+//      Science in the Public Interest 18(1), 10-65.
+//   Wixted, J. T., and others (2016).  Estimating the reliability of
+//      eyewitness identifications from police lineups.  PNAS 113(2),
+//      304-309: Houston.
+//   Wells, G. L., Olson, E. A., and Charman, S. D. (2003).  Journal of
+//      Experimental Psychology: Applied 9(1), 42-52: feedback.
+//   Texas Code of Criminal Procedure, art. 38.20, sections 3(d), 5(c).
+//   Neil v. Biggers, 409 U.S. 188 (1972); Manson v. Brathwaite, 432 U.S.
+//      98 (1977); Perry v. New Hampshire, 565 U.S. 228 (2012).
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab), and those for wrapped
+//   text, percents, steps and boxes are MatchLab's.
+//
+// beta ver01 (25 Dec 2026): first version.
+// ============================================================
+
+EXPORT EY_VALS;
+
+// ---- percent before the lineup, how sure (1 to 3), the study (1 to 3),
+//      percent of the less sure witnesses who are sure in court ----
+LOCAL eyP, eyC, eyS, eyW;
+// ---- the study: choices of the right person and of anyone (or of the
+//      innocent suspect), sure, fairly sure, not sure; lineups with and
+//      without the right person; people that the choices are divided by ----
+LOCAL eyR, eyX, eyN, eyO, eyM;
+// ---- odds: "1 to eyK" when eySd is 0, "eyK to 1" when it is 1 ----
+LOCAL eyK, eySd;
+// ---- the quiz: the quotes, the answers, why, the order, the place, the
+//      answer given, right ones, given ones ----
+LOCAL eyQT, eyQG, eyQY, eyQO, eyQI, eyQA;
+LOCAL eyQR, eyQN;
+// ---- the steps of the arrow keys ----
+LOCAL eyPSt, eyWSt;
+// ---- the words for how sure, the levels, the studies ----
+LOCAL eySur, eyLev, eyNm;
+// ---- the house colours ----
+LOCAL eyBLUE, eyMAG, eyRED, eyGRN, eyORNG, eyGRAY;
+LOCAL eyFOOT, eyGRID, eyWHT, eyBLK, eyLBLU, eyLMAG;
+LOCAL eyLGRN, eyLORN;
+// ---- darker ones for small text on a tinted box (5 to 1 or more) ----
+LOCAL eyDGRN, eyDMAG, eyDORN;
+// ---- the minus sign that STRING writes, times, divided by, quotes ----
+LOCAL eyMn, eyTi, eyDv, eyQu;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL eyTX, eyTY, eyNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text, keys, pages
+// ------------------------------------------------------------
+
+@@HELPERS
+
+@@MATCHLAB
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+@@STUDIES
+
+// h (thW = 1) or f (thW = 0) of the witnesses who say "I am sure" when
+// thA of the sure, thB of the fairly sure and thD of the not sure ones
+// do, as a percent with 4 significant digits.
+eyRate(thW, thA, thB, thD)
+BEGIN
+  IF thW == 1 THEN RETURN eyRd(100 * (thA * eyR(1) + thB * eyR(2) + thD * eyR(3)) / eyN, 4); END;
+  RETURN eyRd(100 * (thA * eyX(1) + thB * eyX(2) + thD * eyX(3)) / (eyM * eyO), 4);
+END;
+
+// The likelihood ratio of a choice by a witness of group lgC.
+eyLR(lgC)
+BEGIN
+  LOCAL lgA, lgB, lgD;
+  lgA := IFTE(lgC == 1, 1, 0); lgB := IFTE(lgC == 2, 1, 0); lgD := IFTE(lgC == 3, 1, 0);
+  RETURN eyRd(eyRate(1, lgA, lgB, lgD) / eyRate(0, lgA, lgB, lgD), 3);
+END;
+
+// The likelihood ratio of "I am sure" in court.
+eyLC()
+BEGIN
+  LOCAL lcW;
+  lcW := eyW / 100;
+  RETURN eyRd(eyRate(1, 1, lcW, lcW) / eyRate(0, 1, lcW, lcW), 3);
+END;
+
+// The odds that the suspect is the right person, after evidence worth odL,
+// when they were odP to 100 - odP before: eyK and eySd.
+eyOdds(odP, odL)
+BEGIN
+  LOCAL odR;
+  odR := odP * odL / (100 - odP);
+  IF odR >= 1 THEN eySd := 1; eyK := eyRd(odR, 4); ELSE eySd := 0; eyK := eyRd(1 / odR, 4); END;
+END;
+
+// The percent after evidence worth avL, as text.
+eyAft(avL)
+BEGIN
+  eyOdds(eyP, avL);
+  RETURN eyPc(1);
+END;
+
+// "weak support" and so on: LRLab's words (ENFSI, 2015).
+eyWord(wdL)
+BEGIN
+  IF wdL <= 10 THEN RETURN "weak support"; END;
+  RETURN "moderate support";
+END;
+
+
+// ------------------------------------------------------------
+// THE FIRST PAGE: one choice, and 100 cases like it
+// ------------------------------------------------------------
+
+eyDraw()
+BEGIN
+  LOCAL dwI, dwN, dwS, dwC, dwL;
+  dwL := eyLR(eyC);
+  dwS := eyAft(dwL);
+  dwN := ROUND(100 * eyPr(), 0);
+  DIMGROB_P(G1, 320, 240, eyWHT);
+  TEXTOUT_P("EyewitnessLab", G1, 6, 1, 2, eyBLUE, 120);
+  eyRt("The witness chose the suspect. Now what?", 314, 3, eyGRAY);
+  TEXTOUT_P("Before the lineup: is it the right person?", G1, 6, 19, 1, eyGRAY, 240);
+  TEXTOUT_P(eyF(eyP, 0) + "%", G1, 6, 31, 2, eyBLK, 120);
+  eyStep(22);
+  eyRt("Up, Down", 246, 25, eyGRAY);
+  TEXTOUT_P("How sure was the witness, right after choosing?", G1, 6, 48, 1, eyGRAY, 240);
+  TEXTOUT_P(eySur(eyC) + " (" + eyLev(eyC) + ")", G1, 6, 60, 2, eyBLK, 180);
+  eyStep(59);
+  eyRt("Left, Right", 246, 62, eyGRAY);
+  eySay(eyNm(eyS) + ": this choice multiplies the odds by " + eyFx(dwL) + ".", 80, eyDGRN);
+  eySay("Picture 100 cases like this one. Each witness chose the suspect.", 93, eyBLK);
+  FOR dwI FROM 0 TO 99 DO
+    dwC := eyBLUE;
+    IF dwI >= dwN THEN dwC := eyMAG; END;
+    eyMan(11 + 12 * (dwI MOD 25), 107 + 17 * IP(dwI / 25), dwC);
+  END;
+  IF dwN == 100 THEN
+    TEXTOUT_P("In nearly all 100, the suspect is the right person.", G1, 6, 176, 1, eyBLUE, 290);
+  ELSE
+    TEXTOUT_P("In " + eyF(dwN, 0) + ", the suspect is the right person.", G1, 6, 176, 1, eyBLUE, 200);
+    eyRt("In " + eyF(100 - dwN, 0) + ", someone else.", 314, 176, eyMAG);
+  END;
+  dwS := "After the choice: the right person, " + dwS;
+  TEXTOUT_P(dwS, G1, 6, 189, 2, eyBLUE, 312);
+  IF DIM(eyNote) > 0 THEN
+    eySay(eyNote, 206, eyORNG);
+  ELSE
+    eySay("Tap Court. What if the witness gets surer later?", 206, eyBLK);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Chart", "Court", "Study", "Quiz", "Help", "Menu"});
+END;
+
+// One step of the percent before (mvA = 1) or of how sure (2), up or down.
+eyMove(mvA, mvW)
+BEGIN
+  LOCAL mvO;
+  IF mvA == 1 THEN
+    mvO := eyP; eyP := eyNext(eyPSt, eyP, mvW);
+    IF eyP == mvO THEN eyNote := "This lab takes from 1% to 99% before the lineup."; END;
+  ELSE
+    mvO := eyC; eyC := MAX(1, MIN(3, eyC - mvW));
+    IF eyC == mvO THEN
+      eyNote := "This is the surest group in the studies.";
+      IF mvW < 0 THEN eyNote := "This is the least sure group in the studies."; END;
+    END;
+  END;
+END;
+
+// The form for the student's own percent.
+eyForm()
+BEGIN
+  LOCAL fmA, fmO;
+  fmA := eyP;
+  fmO := INPUT({{fmA,[0]}}, "Before the Lineup", {"Percent:"}, {"Is it the right person? 1 to 99"});
+  eyAfter();
+  IF fmO == 0 THEN RETURN 0; END;
+  IF fmA < 1 OR fmA > 99 OR FP(fmA) <> 0 THEN
+    eyMsg("For the percent before the lineup, enter a whole number from 1 to 99. No changes made.");
+    RETURN 0;
+  END;
+  eyP := fmA;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+@@HELP
+
+
+// ------------------------------------------------------------
+// WHERE THE NUMBER COMES FROM: counts, likelihood ratio, odds
+// ------------------------------------------------------------
+
+eyWhere()
+BEGIN
+  LOCAL whY, whH, whF, whL, whS, whE;
+  LOCAL whT, whA;
+  whH := eyRate(1, IFTE(eyC == 1, 1, 0), IFTE(eyC == 2, 1, 0), IFTE(eyC == 3, 1, 0));
+  whF := eyRate(0, IFTE(eyC == 1, 1, 0), IFTE(eyC == 2, 1, 0), IFTE(eyC == 3, 1, 0));
+  whL := eyLR(eyC);
+  eyPage("Where " + eyFx(whL) + " Comes From", eyBLUE, eyWHT);
+  whY := eyWr(eyNm(eyS) + ". These witnesses said " + eyLev(eyC) + " out of 100 when they were asked how sure they were.", 12, 28, 288, eyBLK);
+  whY := eyWr("Lineups with the right person: " + eyF(eyR(eyC), 0) + " of " + eyF(eyN, 0) + " witnesses chose that person and were this sure. That is " + eyFx(whH) + "%.", 12, whY + 4, 288, eyBLUE);
+  whS := " chose the innocent suspect and were this sure. That is ";
+  IF eyM > 1 THEN whS := " chose anyone and were this sure. Each lineup had " + eyF(eyM, 0) + " people, and any one of them could be the suspect, so divide by " + eyF(eyM, 0) + ". That is "; END;
+  whY := eyWr("Lineups without that person: " + eyF(eyX(eyC), 0) + " of " + eyF(eyO, 0) + whS + eyFx(whF) + "%.", 12, whY + 4, 288, eyDMAG);
+  whY := eyWr(eyFx(whH) + " ÷ " + eyFx(whF) + " = " + eyFx(whL) + ". This is the likelihood ratio (LR). LRLab's scale calls it " + eyWord(whL) + ".", 12, whY + 4, 288, eyDGRN);
+  eyOdds(eyP, 1); whS := eyOd();
+  eyOdds(eyP, whL);
+  whY := eyWr("Odds before: " + whS + ". Multiply by " + eyFx(whL) + ". Odds after: " + eyOd() + ". That is " + eyPc(1) + ".", 12, whY + 4, 288, eyBLK);
+  // a 95% interval for a ratio of two proportions, by its logarithm
+  whE := EXP(1.95996398454 * (1 / eyR(eyC) - 1 / eyN + 1 / eyX(eyC) - 1 / eyO) ^ 0.5);
+  whA := whH / whF;
+  whT := "Other volunteers would give other counts. A 95% interval for this LR is " + eyFx(eyRd(whA / whE, 3)) + " to " + eyFx(eyRd(whA * whE, 3)) + ".";
+  IF whA / whE < 1 THEN whT := whT + " It includes 1, so this choice may tell us nothing."; END;
+  eyWr(whT, 12, whY + 4, 288, eyGRAY);
+  eyPgEnd("Tap or press a key to return.");
+END;
+
+
+// ------------------------------------------------------------
+// THE STUDIES
+// ------------------------------------------------------------
+
+eyStuDr()
+BEGIN
+  LOCAL sdI, sdO, sdY, sdT, sdC, sdF;
+  LOCAL sdV;
+  sdO := eyS;
+  sdT := @@CONDITIONS;
+  sdC := {eyDGRN, eyBLUE, eyDORN}; sdF := {eyLGRN, eyLBLU, eyLORN};
+  DIMGROB_P(G1, 320, 240, eyWHT);
+  TEXTOUT_P("Was the Lineup Fair?", G1, 6, 2, 2, eyBLUE, 180);
+  eyRt("Tap a study, or Up, Down", 314, 4, eyGRAY);
+  FOR sdI FROM 1 TO 3 DO
+    eyStudy(sdI);
+    sdY := 20 + 66 * (sdI - 1);
+    sdV := IFTE(sdI == 3, "Not fair", "Fair");
+    IF sdI == sdO THEN
+      sdV := sdV + ", in use now";
+      RECT_P(G1, 1, sdY - 2, 318, sdY + 64, sdC(sdI), sdC(sdI));
+    END;
+    eyCard(sdY, sdC(sdI), sdF(sdI), eyNm(sdI), sdV, {sdT(sdI),
+      "Sure × " + eyFx(eyLR(1)) + ", fairly sure × " + eyFx(eyLR(2)) + ", not sure × " + eyFx(eyLR(3)) + "."});
+  END;
+  eyStudy(sdO);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"2025", "2016", "2012", "", "Help", "Back"});
+END;
+
+eyStud()
+BEGIN
+  LOCAL suG, suK, suN;
+  suG := 1;
+  WHILE suG == 1 DO
+    eyAfter();
+    eyStuDr();
+    suK := eyGet();
+    suN := eyS;
+    IF suK >= 101 AND suK <= 103 THEN suN := suK - 100; END;
+    IF suK >= 42 AND suK <= 44 THEN suN := suK - 41; END;
+    IF suK == -1 AND eyTY >= 20 THEN suN := MIN(3, IP((eyTY - 20) / 66) + 1); END;
+    IF suK == 2 THEN suN := MAX(1, eyS - 1); END;
+    IF suK == 12 THEN suN := MIN(3, eyS + 1); END;
+    IF suN <> eyS THEN eyStudy(suN); END;
+    IF suK == 105 THEN eyHelp(7); END;
+    IF suK == 106 OR suK == 4 THEN suG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE QUIZ: too much, too little, or fair?
+// ------------------------------------------------------------
+
+@@QUIZ
+
+// The quotes in a new order, nothing answered.
+eyQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  eyQO := MAKELIST(qnI, qnI, 1, 6);
+  FOR qnI FROM 6 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := eyQO(qnI); eyQO(qnI) := eyQO(qnJ); eyQO(qnJ) := qnT;
+  END;
+  eyQI := 1; eyQA := 0; eyQR := 0; eyQN := 0;
+END;
+
+eyQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdI, qdG, qdS, qdC;
+  qdN := eyQO(eyQI);
+  qdT := eyQT(qdN);
+  qdG := {"It is fair.", "It is too much.", "It is too little."};
+  DIMGROB_P(G1, 320, 240, eyWHT);
+  TEXTOUT_P("Too Much, Too Little, or Fair?", G1, 6, 2, 2, eyBLUE, 210);
+  eyRt("Quote " + eyF(eyQI, 0) + " of 6, " + eyF(eyQR, 0) + " right", 314, 4, eyGRAY);
+  eySay("A fair lineup, as in the 2025 study. The witness chose the suspect.", 19, eyGRAY);
+  RECT_P(G1, 4, 34, 315, 92, eyBLUE, eyLBLU);
+  FOR qdI FROM 1 TO SIZE(qdT) DO TEXTOUT_P(qdT(qdI), G1, 11, 24 + 14 * qdI, 2, eyBLK, 300); END;
+  eySay("How much weight does the quote give the witness?", 98, eyBLK);
+  eySay("Fair: about what the studies can support.", 111, eyDGRN);
+  eySay("Much: too much. It trusts the witness more than the studies do.", 124, eyDMAG);
+  eySay("Little: too little. It throws away what the witness can tell.", 137, eyDORN);
+  IF eyQA > 0 THEN
+    qdS := "Not quite. "; qdC := eyORNG;
+    IF eyQA == eyQG(qdN) THEN qdS := "Right. "; qdC := eyDGRN; END;
+    TEXTOUT_P(qdS + qdG(eyQG(qdN)), G1, 6, 152, 2, qdC, 310);
+    eyWr(eyQY(qdN), 6, 169, 306, eyBLK);
+    IF eyQI == 6 THEN
+      eySay("You got " + eyF(eyQR, 0) + " of 6 right. Tap Next to start over.", 204, eyBLUE);
+    ELSE
+      eySay("Tap Next for another quote.", 204, eyGRAY);
+    END;
+  ELSE
+    TEXTOUT_P("Tap Fair, Much or Little.", G1, 6, 152, 2, eyBLUE, 310);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF eyQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"Fair", "Much", "Little", "", "Help", "Back"});
+  END;
+END;
+
+eyQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    eyAfter();
+    eyQDraw();
+    qzK := eyGet();
+    qzA := 0;
+    IF qzK >= 101 AND qzK <= 103 THEN qzA := qzK - 100; END;
+    IF qzK >= 42 AND qzK <= 44 THEN qzA := qzK - 41; END;
+    IF eyQA == 0 THEN
+      IF qzA > 0 THEN
+        eyQA := qzA; eyQN := eyQN + 1;
+        IF qzA == eyQG(eyQO(eyQI)) THEN eyQR := eyQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF eyQI == 6 THEN eyQNew(); ELSE eyQI := eyQI + 1; eyQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN eyHelp(3); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// SURE IN COURT: the first words and the last words
+// ------------------------------------------------------------
+
+eyCrtDr()
+BEGIN
+  LOCAL ctA, ctB, ctY, ctS;
+  ctA := eyLR(1); ctB := eyLC();
+  DIMGROB_P(G1, 320, 240, eyWHT);
+  TEXTOUT_P("Sure in Court", G1, 6, 2, 2, eyBLUE, 110);
+  eyRt("Before the lineup: " + eyF(eyP, 0) + "%. " + eyNm(eyS), 314, 4, eyGRAY);
+  TEXTOUT_P("“I am sure,” said right after choosing", G1, 6, 19, 1, eyDGRN, 220);
+  TEXTOUT_P("× " + eyFx(ctA), G1, 6, 31, 2, eyDGRN, 100);
+  ctS := eyAft(ctA);
+  eyRt(ctS, 311, 20, eyDGRN);
+  eyBar(35, eyDGRN);
+  TEXTOUT_P("“I am sure,” said in court months later", G1, 6, 50, 1, eyDORN, 220);
+  TEXTOUT_P("× " + eyFx(ctB), G1, 6, 62, 2, eyDORN, 100);
+  ctS := eyAft(ctB);
+  eyRt(ctS, 311, 51, eyDORN);
+  eyBar(66, eyDORN);
+  TEXTOUT_P("Of the less sure witnesses, how many", G1, 6, 81, 1, eyBLK, 190);
+  TEXTOUT_P("say “I am sure” in court?", G1, 6, 94, 1, eyBLK, 140);
+  eyRt(eyF(eyW, 0) + "%", 194, 94, eyBLUE);
+  eyStep(84);
+  eyRt("Left, Right", 246, 87, eyGRAY);
+  ctS := "The words are the same, but they count for less. In court you cannot tell who was sure at the start. Ask what the witness said first.";
+  IF eyW == 0 THEN ctS := "Here nobody got surer, so the words count the same. Press Right to let some of the less sure witnesses get surer."; END;
+  ctY := eyWr(ctS, 6, 113, 306, eyBLUE);
+  ctY := eyWr("It happens. In a 2003 experiment, 253 witnesses all chose the wrong person. Some were told, “Good, you identified the actual suspect.” Of those, 23% said they had been 90% sure or more. Of the witnesses who were told nothing, 2% said so.", 6, ctY + 3, 306, eyDMAG);
+  IF DIM(eyNote) > 0 THEN eySay(eyNote, 206, eyORNG); ELSE eySay("The percent who get surer is a what-if. Help says how we use it.", 206, eyGRAY); END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Study", "Why", "", "Quiz", "Help", "Back"});
+END;
+
+// One step of the percent who get surer in court.
+eyMovW(mwW)
+BEGIN
+  LOCAL mwO;
+  mwO := eyW; eyW := eyNext(eyWSt, eyW, mwW);
+  IF eyW == mwO THEN eyNote := IFTE(mwW > 0, "That is all of them.", "That is none of them."); END;
+END;
+
+eyCourt()
+BEGIN
+  LOCAL coG, coK;
+  coG := 1;
+  eyNote := "";
+  WHILE coG == 1 DO
+    eyAfter();
+    eyCrtDr();
+    eyNote := "";
+    coK := eyGet();
+    IF coK == -1 AND eyTX >= 250 AND eyTY >= 78 AND eyTY < 108 THEN eyMovW(IFTE(eyTX >= 283, 1, -1)); END;
+    IF coK == 8 THEN eyMovW(1); END;
+    IF coK == 7 THEN eyMovW(-1); END;
+    IF coK == 2 THEN eyP := eyNext(eyPSt, eyP, 1); END;
+    IF coK == 12 THEN eyP := eyNext(eyPSt, eyP, -1); END;
+    IF coK == 101 THEN eyStud(); END;
+    IF coK == 102 THEN eyHelp(6); END;
+    IF coK == 104 THEN eyQuiz(); END;
+    IF coK == 105 THEN eyHelp(5); END;
+    IF coK == 106 OR coK == 4 THEN coG := 0; END;
+  END;
+  eyNote := "";
+END;
+
+
+// ------------------------------------------------------------
+// THE CHART: before and after, for each group of witnesses
+// ------------------------------------------------------------
+
+// The parts of the chart that stay while the red line moves, in G2.
+eyChBk()
+BEGIN
+  LOCAL cbI, cbJ, cbL, cbA, cbB, cbC;
+  cbC := {eyDGRN, eyDORN, eyGRAY};
+  DIMGROB_P(G2, 320, 240, eyWHT);
+  TEXTOUT_P("Before and After the Choice", G2, 6, 2, 2, eyBLUE, 220);
+  TEXTOUT_P("After", G2, 42, 19, 1, eyGRAY, 60);
+  FOR cbI FROM 0 TO 4 DO
+    LINE_P(G2, 40, 182 - ROUND(37.5 * cbI, 0), 190, 182 - ROUND(37.5 * cbI, 0), eyGRID);
+    LINE_P(G2, 40 + ROUND(37.5 * cbI, 0), 32, 40 + ROUND(37.5 * cbI, 0), 182, eyGRID);
+  END;
+  TEXTOUT_P("100%", G2, 9, 27, 1, eyGRAY, 30);
+  TEXTOUT_P("50%", G2, 15, 101, 1, eyGRAY, 24);
+  TEXTOUT_P("0%", G2, 21, 176, 1, eyGRAY, 18);
+  TEXTOUT_P("0%", G2, 36, 185, 1, eyGRAY, 24);
+  TEXTOUT_P("50%", G2, 106, 185, 1, eyGRAY, 24);
+  TEXTOUT_P("100%", G2, 167, 185, 1, eyGRAY, 30);
+  TEXTOUT_P("Before", G2, 129, 185, 1, eyGRAY, 40);
+  // the dotted line: the choice counts for nothing
+  FOR cbI FROM 0 TO 50 DO RECT_P(G2, 40 + 3 * cbI, 182 - 3 * cbI, 40 + 3 * cbI, 182 - 3 * cbI, eyBLK, eyBLK); END;
+  FOR cbJ FROM 3 DOWNTO 1 DO
+    cbL := eyLR(cbJ); cbA := 182;
+    FOR cbI FROM 1 TO 50 DO
+      cbB := 182 - ROUND(150 * 2 * cbI * cbL / (2 * cbI * cbL + 100 - 2 * cbI), 0);
+      LINE_P(G2, 40 + 3 * (cbI - 1), cbA, 40 + 3 * cbI, cbB, cbC(cbJ));
+      cbA := cbB;
+    END;
+  END;
+  // Houston's estimate, 35%
+  RECT_P(G2, 92, 176, 93, 188, eyBLK, eyBLK);
+  TEXTOUT_P(eyNm(eyS), G2, 200, 32, 1, eyBLK, 118);
+END;
+
+eyChDr()
+BEGIN
+  LOCAL cdI, cdL, cdC, cdY, cdX;
+  cdC := {eyDGRN, eyDORN, eyGRAY};
+  BLIT_P(G1, 0, 0, G2);
+  cdX := 40 + ROUND(1.5 * eyP, 0);
+  LINE_P(G1, cdX, 32, cdX, 182, eyRED);
+  TEXTOUT_P("Before: " + eyF(eyP, 0) + "%", G1, 200, 48, 2, eyRED, 116);
+  TEXTOUT_P("After, if the witness was", G1, 200, 68, 1, eyGRAY, 116);
+  FOR cdI FROM 1 TO 3 DO
+    cdL := eyAft(eyLR(cdI));
+    cdY := 182 - ROUND(150 * eyPr(), 0);
+    RECT_P(G1, cdX - 2, cdY - 2, cdX + 2, cdY + 2, cdC(cdI), eyWHT);
+    TEXTOUT_P(eySur(cdI), G1, 200, 69 + 15 * cdI, 1, cdC(cdI), 62);
+    eyRt(cdL, 314, 69 + 15 * cdI, cdC(cdI));
+  END;
+  TEXTOUT_P("The dotted line: a choice", G1, 200, 133, 1, eyBLK, 116);
+  TEXTOUT_P("that counts for nothing.", G1, 200, 146, 1, eyBLK, 116);
+  TEXTOUT_P("The black mark: 35%, a", G1, 200, 163, 1, eyBLK, 116);
+  TEXTOUT_P("model's estimate for", G1, 200, 176, 1, eyBLK, 116);
+  TEXTOUT_P("Houston police lineups.", G1, 200, 189, 1, eyBLK, 116);
+  eySay("Move the red line with a finger, or press Left or Right.", 205, eyRED);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Type", "Court", "Study", "Why", "Help", "Back"});
+END;
+
+eyChart()
+BEGIN
+  LOCAL chG, chK, chN;
+  chG := 1;
+  eyAfter();
+  eyChBk();
+  WHILE chG == 1 DO
+    eyChDr();
+    chK := eyGet();
+    IF chK == -1 THEN
+      // a finger on the chart moves the line, and may stay down
+      IF eyTX >= 32 AND eyTX <= 198 AND eyTY >= 24 AND eyTY <= 198 THEN
+        chN := MAX(1, MIN(99, ROUND((eyTX - 40) / 1.5, 0)));
+        eyP := chN;
+      ELSE
+        eyDrain();
+      END;
+    ELSE
+      IF chK == 7 THEN eyP := MAX(1, eyP - 1); END;
+      IF chK == 8 THEN eyP := MIN(99, eyP + 1); END;
+      IF chK == 12 THEN eyP := eyNext(eyPSt, eyP, -1); END;
+      IF chK == 2 THEN eyP := eyNext(eyPSt, eyP, 1); END;
+      IF chK == 101 THEN eyForm(); END;
+      IF chK == 102 THEN eyCourt(); eyChBk(); END;
+      IF chK == 103 THEN eyStud(); eyChBk(); END;
+      IF chK == 104 THEN eyWhere(); eyChBk(); END;
+      IF chK == 105 THEN eyHelp(4); eyChBk(); END;
+      IF chK == 106 OR chK == 4 THEN chG := 0; END;
+      eyDrain();
+    END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// EY_VALS: the numbers kept in Home.
+eyVals()
+BEGIN
+  LOCAL vaA, vaB;
+  eyOdds(eyP, eyLR(eyC)); vaA := 100 * eyPr();
+  eyOdds(eyP, eyLC()); vaB := 100 * eyPr();
+  EY_VALS := {eyP, eyC, eyS, eyLR(eyC), vaA, eyW, vaB, eyQR, eyQN};
+END;
+
+eyMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "EyewitnessLab", {"Chart: before and after", "Sure in court", "Choose a study",
+    "Where the number comes from", "Set the percent before", "Quiz: too much, too little?", "Help", "Quit EyewitnessLab"});
+  eyAfter();
+  IF muI == 1 THEN eyChart(); END;
+  IF muI == 2 THEN eyCourt(); END;
+  IF muI == 3 THEN eyStud(); END;
+  IF muI == 4 THEN eyWhere(); END;
+  IF muI == 5 THEN eyForm(); END;
+  IF muI == 6 THEN eyQuiz(); END;
+  IF muI == 7 THEN eyHelp(1); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+eyInit()
+BEGIN
+  // ---- house colours ----
+  eyBLUE := #003CC8h; eyMAG := #C800C8h; eyRED := #FF0000h;
+  eyGRN := #008C3Ch; eyORNG := #FF4500h; eyGRAY := #5A5A5Ah;
+  eyFOOT := #1E90FFh; eyGRID := #E1E4EBh; eyWHT := #FFFFFFh;
+  eyBLK := #000000h; eyLBLU := #DCE6FFh; eyLMAG := #FAE6FAh;
+  eyLGRN := #E1F5E6h; eyLORN := #FFF0DCh;
+  eyDGRN := #00691Eh; eyDMAG := #A000A0h; eyDORN := #AF3200h;
+  // ---- the minus sign that STRING writes, times, divided by, quotes ----
+  eyMn := CHAR(8722); eyTi := CHAR(215); eyDv := CHAR(247); eyQu := CHAR(34);
+  eyTX := -1; eyTY := -1;
+  eyNote := "";
+  eyPSt := {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99};
+  eyWSt := {0, 25, 50, 75, 100};
+  eySur := {"Sure", "Fairly sure", "Not sure"};
+  eyLev := {"90 to 100", "70 to 80", "0 to 60"};
+  eyNm := @@NAMES;
+  // RANDOM starts at the same place on every calculator that is new or was
+  // reset, so the clock is mixed in: the order of the quotes differs.
+  IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN eyNote := ""; END;
+  eyQSet();
+  eyP := 50; eyC := 1; eyW := 100;
+  eyStudy(1);
+  eyQNew();
+  eyVals();
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+eyWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, eyWHT);
+  RECT_P(G1, 4, 4, 315, 235, eyORNG, eyLORN);
+  TEXTOUT_P("EyewitnessLab", G1, 14, 10, 3, eyBLUE, 220);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, eyGRAY, 64);
+  TEXTOUT_P("“I am sure.” How much does that count?", G1, 14, 34, 2, eyBLK, 296);
+  TEXTOUT_P("The police show a witness a lineup. The witness", G1, 14, 54, 1, eyBLK, 292);
+  TEXTOUT_P("chooses the suspect and says, “I am sure.”", G1, 14, 67, 1, eyBLK, 292);
+  TEXTOUT_P("Is the suspect the person whom the witness saw?", G1, 14, 80, 1, eyBLK, 292);
+  TEXTOUT_P("First, see how many of 100 sure witnesses are right.", G1, 14, 98, 1, eyDGRN, 292);
+  TEXTOUT_P("Press Left. Now the witness is less sure.", G1, 14, 111, 1, eyDGRN, 292);
+  TEXTOUT_P("Press Down. Now the police had a weaker case before.", G1, 14, 124, 1, eyDGRN, 292);
+  TEXTOUT_P("Then tap Court. What if the witness gets surer later?", G1, 14, 137, 1, eyDGRN, 292);
+  TEXTOUT_P("A witness can help tell who was there.", G1, 14, 155, 1, eyDMAG, 292);
+  TEXTOUT_P("This lab does not say who is guilty.", G1, 14, 168, 1, eyDMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 184, 1, eyRED, 292);
+  TEXTOUT_P("forensic or legal use.", G1, 14, 197, 1, eyRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 214, 2, eyFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  eyWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT EyewitnessLab()
+BEGIN
+  LOCAL mnK, mnGo, mnW, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  eyInit();
+  eyWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    eyAfter();
+    eyVals();
+    eyDraw();
+    eyNote := "";                      // a note lasts one frame
+    mnK := eyGet();
+    IF mnK == -1 AND eyTX >= 250 THEN
+      mnW := IFTE(eyTX >= 283, 1, -1);
+      IF eyTY >= 18 AND eyTY < 46 THEN eyMove(1, mnW); END;
+      IF eyTY >= 52 AND eyTY < 78 THEN eyMove(2, mnW); END;
+    END;
+    IF mnK == 2 THEN eyMove(1, 1); END;
+    IF mnK == 12 THEN eyMove(1, -1); END;
+    IF mnK == 8 THEN eyMove(2, 1); END;
+    IF mnK == 7 THEN eyMove(2, -1); END;
+    IF mnK == 101 THEN eyChart(); END;
+    IF mnK == 102 THEN eyCourt(); END;
+    IF mnK == 103 THEN eyStud(); END;
+    IF mnK == 104 THEN eyQuiz(); END;
+    IF mnK == 105 THEN eyHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := eyMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in EY_VALS.
+  eyVals();
+  eyQT := {}; eyQY := {};
+  mnS := "EyewitnessLab. Before " + eyF(eyP, 0) + "%, after " + eyAft(eyLR(eyC));
+  IF eyQN > 0 THEN mnS := mnS + ", quiz " + eyF(eyQR, 0) + " of " + eyF(eyQN, 0) + " right"; END;
+  mnS := mnS + ". See EY_VALS";
+  RETURN mnS;
+END;
