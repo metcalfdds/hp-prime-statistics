@@ -1,10 +1,10 @@
-"""test_MatchLab.py: MatchLab beta ver01 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_MatchLab.py: MatchLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions, worked out here from the city and the match rate, and a simulation of the model itself."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import itertools, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/MatchLab_beta_ver01.txt', 'programs/MatchLab_beta_ver01.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/MatchLab_beta_ver02.txt', 'programs/MatchLab_beta_ver02.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'MATCHLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 CITY = lambda n, x: [S(2), F(n, x)]; M = lambda n: [S(6), P(n)]
@@ -58,17 +58,17 @@ def city(N, X, own=None, prec=False):
     def want(t, *z): bad.extend([(w, t[:900]) for w in z if w not in t])
     want(mn, '{:,}'.format(N), '1 in {:,}'.format(X), '{:,} {} {:,} = {}{}'.format(N, DV, X, '' if exact else 'about ', oth(m)))
     shown = min(59, int(rd(m, 0))); men = sum(1 for z in r.screens[pages(r)[i0]][1] if z[0] == 'R' and z[3] - z[1] == 8 and z[4] - z[2] == 5 and z[2] >= 90); bad += [] if men == shown + 1 else [('figures', men, shown)]
-    want(mn, *(['About {} people match. Which is the defendant?'.format(tx(rd(1 + m, 0)))] if m >= Fr(1, 2) else ['Did the defendant leave the sample?', 'fewer than 1 other person matches']))
-    if rd(m, 0) > 59: want(mn, '59 of about {} who match'.format(tx(rd(m, 0))))
+    want(mn, *(['About {} people match. Which is the defendant?'.format(tx(rd(1 + m, 0)))] if m >= Fr(1, 2) else ['Did the defendant leave the sample?', 'Expect fewer than 1 other match on average.']))
+    if rd(m, 0) > 59: want(mn, 'Magenta shows 59 of about {} expected other matches.'.format(tx(rd(m, 0))))
     cl, wl, wp, wd = al[i0 + 1], al[i0 + 2], al[i0 + 4], al[i0 + 6]
-    want(cl, 'would match is 1 in {:,}.'.format(X), 'someone else left the sample is 1 in {:,}.'.format(X), 'It rules out most of the city'); want(cl, *(['About {} others match, too.'.format(tx(rd(m, 0)))] if m >= Fr(3, 2) else ['leaves out the rest of the city']))
+    want(cl, 'would match is 1 in {:,}.'.format(X), 'someone else left the sample is 1 in {:,}.'.format(X), 'A match narrows the field.'); want(cl, *(['It flips the question. Expect about {} other matches.'.format(tx(rd(m, 0)))] if m >= Fr(3, 2) else ['This reverses the question and ignores the city size.']))
     want(cl, *(['About {} people match, so the match is worth nothing.'.format(tx(rd(1 + m, 0)))] if m >= 1 else ['Other people could match, too.']))
-    want(wl, '{:,} other people {} {:,} = {}{}, on average.'.format(N, DV, X, '' if exact else 'about ', oth(m)), 'the match is {:,} times more probable'.format(X))
-    c = tx(sig(Fr(100, X), 4)) + '%'; want(wp, '1 in {:,} is {}'.format(X, c), 'Expect ' + oth(m), 'someone else left it is {} {} {} = {}.'.format(tx(m), DV, tx(1 + m), pct(sd, k, 0)), 'The claim was {}. The count gives {}.'.format(c, pct(sd, k, 0)))
-    want(wd, 'the defendant left the sample is 1 {} {} = {}.'.format(DV, tx(1 + m), pct(sd, k, 1)), 'the defendant was 1 of {:,} people'.format(N + 1)); want(wd, *(['1 of about {}. The match ruled out all but about {} of the other {:,}.'.format(tx(1 + m), tx(m), N)] if m >= 1 else ['hardly anyone else is left. Expect fewer than 1 other match among {:,} people.'.format(N)]))
+    want(wl, 'For your city, {:,} other people {} {:,} = {}{}, on average.'.format(N, DV, X, '' if exact else 'about ', oth(m)), 'A match is {:,} times as likely if the defendant left it as if someone else did.'.format(X))
+    c = tx(sig(Fr(100, X), 4)) + '%'; want(wp, '1 in {:,} is {}'.format(X, c), 'Expect ' + oth(m) + ' plus the person who left the sample.', 'someone else left it is {} {} {} = {}.'.format(tx(m), DV, tx(1 + m), pct(sd, k, 0)), 'The claim was {}. This model gives {}.'.format(c, pct(sd, k, 0)))
+    want(wd, 'the probability the defendant left the sample is 1 {} {} = {}.'.format(DV, tx(1 + m), pct(sd, k, 1)), 'The defendant started with a probability of 1 in {:,}. After the match, '.format(N + 1)); want(wd, *(['it rose to 1 in about {}. Expect about {} among {:,}.'.format(tx(1 + m), oth(m), N)] if m >= 1 else ['we expect fewer than 1 other match among {:,} people.'.format(N)]))
     lrs = [Fr(1), Fr(10), Fr(100), Fr(10000), Fr(1, 100)] + ([sig(Fr(str(own)), 4)] if own is not None else [])
     for j, lr in enumerate(lrs):
-        t = pg[i0 + 9 + j]; s2, k2, o2 = odds(m, lr); a, z = t.index('The match alone'), t.index('Both together')
+        t = pg[i0 + 9 + j]; s2, k2, o2 = odds(m, lr); a, z = t.index('The match alone'), t.index('With both pieces of evidence')
         by = DV + ' 100' if j == 4 else TI + ' ' + tx(lr)
         if t[a + 1:a + 3] != [od, pct(sd, k, 1)] or t[z + 1:z + 3] != [o2, pct(s2, k2, 1)] or t[z - 1] != by: bad.append(('evidence', j, t[a:z + 3], od, o2, by))
         bars = [q for q in r.screens[pages(r)[i0 + 9 + j]][1] if q[0] == 'R' and q[1] == 115]; pr = float(k2 / (1 + k2) if s2 else 1 / (1 + k2)); w = math.floor(195 * pr + .5)
@@ -80,6 +80,7 @@ b = [(n, x, z) for n in STEPN for x in STEPX for z in [city(n, x)] if z]; C.ok('
 odd = [(10000, 999999, .0001), (9999999, 100, .0001234), (10 ** 7, 777777, 3.7), (9999999, 123457, 999999), (12345, 6789, .5), (10001, 10000, 1), (10000, 10001, 12.34567), (33333, 100, 333.3), (99999, 66667, 1e6), (59000, 1000, 59), (59499, 1000, 2), (59501, 1000, .02), (14999, 10000, 1.5), (15001, 10000, 7), (4999999, 1000000, .3333), (10 ** 7, 100, 1e6), (10000, 1000000, 1e6)]
 b = [(q, z) for q in odd for z in [city(*q)] if z]; C.ok('%d typed cities and match rates, and own evidence from 0.0001 to 1,000,000: the same' % len(odd), not b, b[:1] or '')
 b = [(q, z) for q in odd + [(n, x, 7.7) for n in STEPN[::3] for x in STEPX[::3]] for z in [city(*q, prec=True)] if z]; C.ok('  and with every result rounded to the 12 digits that the calculator keeps', not b, b[:1] or '')
+r = L.run(E1 + CITY(10 ** 6, 10 ** 6) + [S(1), S(3)] + OUT); t = one(txt(r, pages(r)[-3])); C.ok('with 1 in 1,000,000 the page on the defender\'s fallacy says "1 other match", not "1 other matches"', 'it rose to 1 in about 2. Expect about 1 other match among 1,000,000.' in t, t)
 r = L.run(E1 + [S(3), K(12), K(12)] + OUT); t = one(txt(r, pages(r)[-2])); C.ok('the first city with Moderate evidence: 1 to 10, then 10 to 1 and 90.9%', '1 to 10 9.1%' in t and '10 to 1 90.9%' in t, t[:200])
 
 # ---- the arrow keys and the boxes ----
@@ -87,21 +88,21 @@ w = lambda r: (r.G['MKN'], r.G['MKX'])
 def walk(k, n): return [w(L.run(E1 + [K(k)] * j + END)) for j in range(n)]
 up, dn, le, ri = walk(2, 6), walk(12, 9), walk(7, 12), walk(8, 6)
 C.ok('Up and Down step the city, Left and Right the match rate, and each stops at its end', [a for a, _ in up] == [10 ** 6, 2 * 10 ** 6, 5 * 10 ** 6, 10 ** 7, 10 ** 7, 10 ** 7] and [a for a, _ in dn] == STEPN[6::-1] + [10000] * 2 and [x for _, x in le] == STEPX[9::-1] + [100] * 2 and [x for _, x in ri] == [10 ** 5, 2 * 10 ** 5, 5 * 10 ** 5, 10 ** 6, 10 ** 6, 10 ** 6], (up, dn))
-r = L.run(E1 + [K(2)] * 4 + [K(8)] * 4 + END); C.ok('  with a note on the page at the end', find(r, 'from 10,000 to 10,000,000 other people') != [] and find(r, 'from 1 in 100 to 1 in 1,000,000') != [])
+r = L.run(E1 + [K(2)] * 4 + [K(8)] * 4 + END); C.ok('  with a note on the page at the end', find(r, 'Use 10,000 to 10,000,000 other people.') != [] and find(r, 'Use a match rate from 1 in 100 to 1 in 1,000,000.') != [])
 C.ok('  the boxes with a minus and a plus do the same', [w(L.run(E1 + [TAP(x, y)] + END)) for x, y in ((266, 30), (300, 30), (266, 67), (300, 67))] == [(5 * 10 ** 5, 10 ** 5), (2 * 10 ** 6, 10 ** 5), (10 ** 6, 5 * 10 ** 4), (10 ** 6, 2 * 10 ** 5)])
 C.ok('  a tap anywhere else on the page changes nothing', all(w(L.run(E1 + [TAP(x, y)] + END)) == (10 ** 6, 10 ** 5) for x, y in ((10, 30), (200, 30), (300, 49), (300, 100), (160, 200))))
 C.ok('  from a typed 1,234,567 people and 1 in 77,777 an arrow goes to the next step', [w(L.run(E1 + CITY(1234567, 77777) + [K(k)] + END)) for k in (2, 12, 8, 7)] == [(2 * 10 ** 6, 77777), (10 ** 6, 77777), (1234567, 10 ** 5), (1234567, 5 * 10 ** 4)])
 
 # ---- point 1: the forms ----
-refusals(L, 'City and match rate', E1 + [S(2)], [10 ** 6, 10 ** 5], {0: ([9999, 0, -5, 10000001, 1e300, 10000.5], ('from 10,000 to 10,000,000', 'whole number', 'Nothing was changed')), 1: ([99, 0, -100, 1000001, 1e300, 0.00001, 100.5], ('from 100 to 1,000,000', 'whole number', 'Nothing was changed'))}, '', w, END)
-refusals(L, 'My own evidence', E1 + [S(3), S(1)], [1], {0: ([0, -1, .00009999, 1000001, 1e300], ('from 0.0001 to 1,000,000', 'Nothing was changed'))}, '', lambda r: (r.G['MKOW'], r.G['MKEV']), OUT)
-r = L.run(E1 + [S(3), S(1), F(12.34567)] + OUT); C.ok('own evidence of 12.34567 is kept to four digits, with a sentence', r.G['MKOW'] == 12.35 and r.G['MKEV'] == 6 and r.msgs == ['The lab rounded your number to 12.35, four significant digits.'], r.msgs)
+refusals(L, 'City and match rate', E1 + [S(2)], [10 ** 6, 10 ** 5], {0: ([9999, 0, -5, 10000001, 1e300, 10000.5], ('from 10,000 to 10,000,000', 'whole number', 'Settings unchanged.')), 1: ([99, 0, -100, 1000001, 1e300, 0.00001, 100.5], ('from 100 to 1,000,000', 'whole number', 'Settings unchanged.'))}, '', w, END)
+refusals(L, 'My own evidence', E1 + [S(3), S(1)], [1], {0: ([0, -1, .00009999, 1000001, 1e300], ('from 0.0001 to 1,000,000', 'Settings unchanged.'))}, '', lambda r: (r.G['MKOW'], r.G['MKEV']), OUT)
+r = L.run(E1 + [S(3), S(1), F(12.34567)] + OUT); C.ok('own evidence of 12.34567 is kept to four digits, with a sentence', r.G['MKOW'] == 12.35 and r.G['MKEV'] == 6 and r.msgs == ['Rounded to 12.35 (four significant digits).'], r.msgs)
 r = L.run(E1 + CITY(50000, 1000) + [S(3), K(12), S(1), CANCEL] + OUT); C.ok('Cancel in the form of the evidence keeps the line that was chosen', r.G['MKEV'] == 2 and w(r) == (50000, 1000) and not r.msgs)
 C.ok('a tap picks each of the six lines of evidence, and one beside them picks none', [L.run(E1 + [S(3), TAP(50, 32 + 25 * i)] + OUT).G['MKEV'] for i in range(6)] == [1, 2, 3, 4, 5, 6] and L.run(E1 + [S(3), TAP(200, 82)] + OUT).G['MKEV'] == 1)
 
 # ---- the quiz ----
 KEY = {}; b = []
-sys.path.insert(0, REPO + 'verify/matchlab_ver01'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/matchlab_ver02'); from words import QUIZ, HELP
 C.ok('the quiz has six quotes, two of each kind', sorted(g for g, _, _ in QUIZ) == [1, 1, 2, 2, 3, 3])
 norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q))
 orders = set()
@@ -123,7 +124,7 @@ for tk in (1000, 1001, 5317, 98765): L.p.ticks = tk; o.add(tuple(L.run(E1 + END)
 L.p.ticks = 0; C.ok('calculators whose RANDOM starts at the same place show the quotes in different orders, because the clock is mixed in', len(o) > 1, o)
 
 # ---- the ways through ----
-r = L.run(E1 + CITY(50000, 1000) + [S(3), K(12), K(4), S(4), S(1), K(4)] + M(5) + END); C.ok('Start over brings back the first city, no other evidence and a new quiz, and says so', w(r) == (10 ** 6, 10 ** 5) and r.G['MKEV'] == 1 and r.G['MKQN'] == 0 and find(r, 'Back to the first city.') != [])
+r = L.run(E1 + CITY(50000, 1000) + [S(3), K(12), K(4), S(4), S(1), K(4)] + M(5) + END); C.ok('Start over brings back the first city, no other evidence and a new quiz, and says so', w(r) == (10 ** 6, 10 ** 5) and r.G['MKEV'] == 1 and r.G['MKQN'] == 0 and find(r, 'Original city restored. The quiz starts over.') != [])
 r = L.run(E1 + M(7)); C.ok('Quit ends the program', r.ended and not r.left and r.ret == 'MatchLab. 10 other matches to expect. See MK_VALS', r.ret)
 seen = []
 for i, ti in enumerate(('Three Claims About One Match', 'Add the Other Evidence', None, 'Who Got It Right?', None, 'MatchLab help 1/9: Start Here'), 1):
@@ -136,9 +137,9 @@ C.ok('Help opens at the page that belongs to the screen', [txt(r_, pages(r_)[3])
 # ---- point 3: what is chosen and not measured is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * 9 + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 C.ok('the help has 9 pages, each with its words', len(H_) == 9 and all('help %d/9: ' % (i + 1) + ti in h and all(norm(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
-for z in ('We chose 10 for Weak, 100 for Moderate and 10,000 for Strong.', "Each is the top of the word's range on LRLab's scale (ENFSI, 2015)", 'Points away divides by 100, as an alibi might. We chose that number, too.', 'No. If you expect 10 other matches and there is no other evidence, the probability that the defendant left the sample is 1 in 11.', 'The person who left the sample always matches here.', 'Before the match, everyone in the city is equally likely.', 'Relatives match more often than strangers do.', 'Laboratories make mistakes.', 'None of them is about guilt.', 'The city, the match rate and the quotes are made up.', 'Ten is an average.'): C.ok('the help says "%s"' % z, z in every)
-r = L.run(E1 + [S(3)] + OUT); t = one(txt(r, pages(r)[-2])); C.ok('the page of evidence says who chose its numbers, that the evidence must be separate from the match, and that no percent is a probability of guilt', all(z in t for z in ("We chose 10, 100 and 10,000, the top of each word's range on LRLab's scale.", 'The words themselves do not come with a number.', 'Multiply only if this evidence has nothing to do with the match.', 'It is not a probability of guilt.')))
-r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step and carries the approved warning', all(z in t for z in ('What does a "1 in 100,000" match mean?', 'Then tap Claims.', 'It cannot tell who is guilty.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
-r = L.run(E1 + [S(1), S(3), K(4)] + OUT); t = one(txt(r, pages(r)[3])); C.ok("the page on the defender's fallacy calls 1 in 11 right when nothing else is known, and names the two mistakes", 'Here is what is right.' in t and '= 9.1%.' in t and 'Mistake 1. "The match is worth nothing."' in t and 'That holds only when nothing else is known.' in t)
+for z in ('We chose 10 for Weak, 100 for Moderate and 10,000 for Strong.', "Each is the top of its range on LRLab's scale (ENFSI, 2015).", 'Points away divides the odds by 100, as an alibi might. We picked 100 for this example.', 'No. We expect 10 other matches. If everyone starts equally likely, the probability that the defendant left the sample is 1 in 11 with the match alone.', 'In this model the person who left the sample always matches.', 'This model starts with equal probabilities.', 'Close relatives may match more often than strangers.', 'A lab can mix up two samples.', 'It never calculates a probability of guilt.', 'The city, the match rate and the quotes are made up.', 'Ten is an average.'): C.ok('the help says "%s"' % z, z in every)
+r = L.run(E1 + [S(3)] + OUT); t = one(txt(r, pages(r)[-2])); C.ok('the page of evidence says who chose its numbers, that the evidence must be separate from the match, and that no percent is a probability of guilt', all(z in t for z in ("We chose the upper ends of LRLab's ranges for Weak, Moderate and Strong (10, 100 and 10,000). Values can vary.", 'Use the multiplier only for independent evidence.', 'Neither gives a probability of guilt.')))
+r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step and carries the approved warning', all(z in t for z in ('What does a "1 in 100,000" match mean?', 'Tap Claims to compare three statements.', 'It cannot tell us who is guilty.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
+r = L.run(E1 + [S(1), S(3), K(4)] + OUT); t = one(txt(r, pages(r)[3])); C.ok("the page on the defender's fallacy calls 1 in 11 right when nothing else is known, and names the two mistakes", 'Everyone starts equally likely here. With the match alone,' in t and '= 9.1%.' in t and 'Mistake 1. "The match is worth nothing."' in t and 'Mistake 2. Ignoring other evidence.' in t)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()
