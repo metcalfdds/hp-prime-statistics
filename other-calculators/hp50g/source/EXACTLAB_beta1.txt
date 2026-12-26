@@ -1,0 +1,750 @@
+%%HP: T(3)A(R)F(.);
+@ EXACTLAB  beta 1 (26 December 2026)
+@ ExactLab: whole numbers with nothing rounded, for the HP 50g.
+@ Part of Statisticles Classic. Written for the HP 49G, 49g+, 48gII
+@ and 50g, which can keep a whole number of any size exactly. It cannot
+@ run on the HP 48G series, which has no numbers of that kind.
+@ beta 1 has been run only in a PC model of the calculator (see the
+@ change note). It has not yet run on an emulator or a real calculator.
+@
+@ WHAT IT DOES
+@ 1. Pick a whole number D. The program finds the smallest whole
+@    numbers x and y (y not 0) that make  x^2 - D*y^2 = 1  true. For
+@    D = 661, x has 38 digits. The program checks the answer exactly,
+@    and then does the same check in ordinary 12-digit decimals so that
+@    you can see what rounding does to it.
+@ 2. It shows how the answer was found: the square root of D is
+@    unfolded into a continued fraction, one term at a time, and the
+@    terms are built back up into fractions p/q until p^2 - D*q^2 is 1.
+@ 3. It unfolds an ordinary fraction such as 355/113 in the same way
+@    (its terms are 3, 7 and 16).
+@
+@ THE METHOD (whole numbers all the way; r = the square root of D)
+@   every value to be unfolded has the form (r + m) / d
+@   first:  m = 0, d = 1, term a = the whole part of r
+@   next:   m = d*a - m     d = (D - m^2) / d
+@           a = the whole part of (a0 + m) / d   (a0 = the first term)
+@   next p = a * (last p) + (the p before it), and the same for q
+@   stop the first time that p^2 - D*q^2 is exactly 1.
+@ m, d and a stay below 63 for D up to 1,000, so they are kept as
+@ ordinary numbers. p and q grow without limit, so they are kept as
+@ exact whole numbers.
+@
+@ HISTORY. Brahmagupta worked on such equations in 628. Bhaskara II
+@ worked D = 61 in a book of 1150, and Fermat set it as a challenge in
+@ 1657. Lagrange proved that the method always works. It is called
+@ Pell's equation, but probably only because Euler mixed up two names.
+@ Source: J. J. O'Connor and E. F. Robertson, "Pell's equation",
+@ MacTutor History of Mathematics Archive, University of St Andrews.
+@
+@ OTHER FREE PROGRAMS. John Keith's Pellian Equations and Convergents
+@ of Continued Fraction, and Joseph K. Horn's Ratio to Continued
+@ Fraction (all at hpcalc.org), also do parts of this work. None of
+@ their code was used or read. ExactLab adds the steps and the
+@ explanation, and needs no library.
+@
+@ DISCLAIMER: a teaching and demonstration aid. Not validated for
+@ forensic, clinical or legal use; do not rely on its results for
+@ legal purposes.
+@ Written with AI assistance. The concept, direction, decisions and all
+@ hardware testing are Roger D. Metcalf's; the code, drafting and
+@ source-checking were done with Claude (Anthropic), December 2026.
+@
+@ HOW TO RUN: press VAR, then the soft key for EXACTLAB, or type
+@ EXACTLAB and press ENTER. EXIT (the F6 key) on any page, or Exit on
+@ the menu, ends the program. SKIP (the F5 key) leaves a long set of
+@ steps. The program then puts back every setting that it changed, and
+@ leaves its results on the stack with labels: x and y, and CF (the
+@ terms of the last fraction that was unfolded).
+@
+@ LIMITS: D is a whole number from 2 to 1,000 that is not a perfect
+@ square. In that range the longest case is D = 661, with 77 steps
+@ after the first term. A fraction's two numbers are whole, from 1 to
+@ 999,999.
+@
+@ EXACT AND ORDINARY NUMBERS. Every number below is written with a
+@ decimal point ("2." not "2"), so the program compiles to the same
+@ thing whichever mode the calculator is in. Exact whole numbers are
+@ made only by R\->I.
+
+\<<
+  RCLF DEPTH 1. -              @ the settings (flags), and how many
+                               @ things were on the stack before
+  61. 0. 0. 0. 0. 0. { } 0.
+  355. 113. { } 0.
+  64. 7. 32.
+  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+  1.
+  \-> oldf dp dd zd rt rv x y L n
+      fa fb FL fn
+      H lh w
+      cm nz nl wrap fill keys pages show busy ask row1 row2 row3
+      st
+  @ oldf dp = saved settings, and the number of things on the stack
+  @ dd = D   zd = D as an exact whole number
+  @ rv = the square root of D   rt = its whole part
+  @ x y = the answer (exact)
+  @ L = one list { a m d p q test } for each term   n = how many terms
+  @ fa fb = the fraction to unfold   FL = one list { a b q r } for each
+  @        of its divisions, a = q*b + r   fn = how many divisions
+  @ H = screen height in dots   lh = height of a line of small text
+  @ w = how many small characters fit across the screen
+  @ cm nz nl wrap fill keys pages show busy ask row1 row2 row3 =
+  @        helpers
+  @ st = what to do next: 1 menu, 2 ask for D, 3 answer, 4 check,
+  @      5 terms, 6 picture, 7 fractions p/q, 8 what it means,
+  @      10 ask for a fraction, 11 its divisions, 12 its fractions,
+  @      13 what they mean, 15 Help, 0 stop
+  \<<
+    IFERR
+      @ ---- settings this program needs while it runs ----------------
+      -105. CF                 @ exact mode: whole numbers stay whole
+      -3. CF                   @ R\->I needs this one clear
+      -51. CF                  @ a period is the decimal point
+      -40. CF                  @ no clock drawn over the pictures
+      STD
+      LCD\-> SIZE SWAP DROP B\->R 'H' STO
+                               @ 80 rows on a 50g, 64 on a 49G or 48gII
+      IF H 80. \>= THEN 8. 'lh' STO END
+
+      @ ---- helper cm:  ( "digits" -> "text" ) -----------------------
+      @ puts commas into a string of digits: "1234567" -> "1,234,567"
+      \<< "" \-> s u
+        \<< WHILE s SIZE 3. > REPEAT
+            "," s s SIZE 2. - s SIZE SUB + u + 'u' STO
+            s 1. s SIZE 3. - SUB 's' STO
+          END
+          s u +
+        \>>
+      \>> 'cm' STO
+
+      @ ---- helper nz:  ( x -> "text" ) ------------------------------
+      @ an ordinary number that is whole and not negative, with commas
+      \<< R\->I \->STR cm EVAL \>> 'nz' STO
+
+      @ ---- helper nl:  ( "label" "digits" -> line1 ... linek k ) ----
+      @ writes a long whole number after its label, on as many lines as
+      @ it needs. Lines end at a comma, and later lines start with
+      @ 3 spaces.
+      \<< cm EVAL + 0. \-> s c
+        \<< WHILE s SIZE w > REPEAT
+            w \-> k
+            \<< WHILE s k k SUB "," \=/ REPEAT k 1. - 'k' STO END
+              s 1. k SUB
+              "   " s k 1. + s SIZE SUB + 's' STO
+            \>>
+            c 1. + 'c' STO
+          END
+          s c 1. +
+        \>>
+      \>> 'nl' STO
+
+      @ ---- helper wrap:  ( "text" -> { lines } ) --------------------
+      @ Breaks a text into lines of at most w characters, at the spaces
+      @ between words. (The same helper as in PCTILE.)
+      \<< \-> s
+        \<< s " " + "" 0. \-> r cur k
+          \<< WHILE r SIZE 0. > REPEAT
+              r " " POS \-> g
+              \<< r 1. g 1. - SUB
+                r g 1. + r SIZE SUB 'r' STO
+                \-> wd
+                \<< CASE
+                    wd SIZE 0. == THEN END
+                    cur SIZE 0. == THEN wd 'cur' STO END
+                    cur SIZE wd SIZE + 1. + w \<= THEN
+                      cur " " + wd + 'cur' STO END
+                    cur k 1. + 'k' STO wd 'cur' STO
+                  END
+                \>>
+              \>>
+            END
+            IF cur SIZE 0. > THEN cur k 1. + ELSE k END \->LIST
+          \>>
+        \>>
+      \>> 'wrap' STO
+
+      @ ---- helper fill:  ( { lines } -> { lines } ) -----------------
+      @ adds empty lines up to the end of the screen, so that what is
+      @ added after them starts on a new one
+      \<< H lh / IP 1. - \-> f rr
+        \<< WHILE f SIZE rr MOD 0. \=/ REPEAT f "" + 'f' STO END
+          f
+        \>>
+      \>> 'fill' STO
+
+      @ ---- helper keys:  ( "F1" "F5" "note" -> k ) ------------------
+      @ Draws soft-key labels on the bottom row of the picture: the
+      @ first label over F1, the second over F5 (none if it is "") and
+      @ EXIT over F6, with the note as plain text after F1. Shows the
+      @ picture and waits for a key. Returns 1 for EXIT, 2 for a SKIP
+      @ that was offered, and 0 for any other key, which means go on.
+      \<< \-> s1 s5 nt
+        \<<
+          \<< \-> u k
+            \<< u 1. \->GROB \-> g
+              \<< # 21d lh R\->B BLANK
+                21. g SIZE DROP B\->R - 2. / IP 0. MAX R\->B # 1d 2. \->LIST
+                g REPL NEG
+                PICT SWAP k 1. - 22. * R\->B H lh - R\->B 2. \->LIST SWAP REPL
+              \>>
+            \>>
+          \>>
+          \-> lab
+          \<< IF nt SIZE 0. > THEN
+              PICT # 24d H lh - 1. + R\->B 2. \->LIST nt 1. \->GROB REPL
+            END
+            s1 1. lab EVAL
+            IF s5 SIZE 0. > THEN s5 5. lab EVAL END
+            "EXIT" 6. lab EVAL
+            # 0d # 0d 2. \->LIST PVIEW
+            0. WAIT IP \-> kc
+            \<< CASE
+                kc 16. == THEN 1. END
+                kc 15. == s5 SIZE 0. > AND THEN 2. END
+                0.
+              END
+            \>>
+          \>>
+        \>>
+      \>> 'keys' STO
+
+      @ ---- helper pages:  ( cnt prog "last" "F5" "note" -> k ) ------
+      @ Shows cnt lines of text a screen at a time. The program prog
+      @ turns a line's number into its text, so a line is worked out
+      @ only when its screen is reached. F1 says MORE until the last
+      @ screen, which has the label "last". Returns k as keys does.
+      \<< \-> cnt lnp fl sk ptx
+        \<< H lh / IP 1. - 1. 0. \-> rows at kk
+          \<< WHILE at cnt \<= kk 0. == AND REPEAT
+              # 131d H R\->B BLANK PICT STO
+              at rows + 1. - cnt MIN \-> z
+              \<< at z FOR j
+                  PICT # 0d j at - lh * R\->B 2. \->LIST
+                  j lnp EVAL 1. \->GROB REPL
+                NEXT
+                z 1. + 'at' STO
+                IF z cnt == THEN fl ELSE "MORE" END
+                sk ptx keys EVAL 'kk' STO
+              \>>
+            END
+            kk
+          \>>
+        \>>
+      \>> 'pages' STO
+
+      @ ---- helper show:  ( { lines } "last" "F5" "note" -> k ) ------
+      @ the same for a list of ready-made lines
+      \<< \-> tl a1 a2 a3
+        \<< tl SIZE \<< tl SWAP GET \>> a1 a2 a3 pages EVAL \>>
+      \>> 'show' STO
+
+      @ ---- helper busy:  ( -> ) -------------------------------------
+      @ writes "Working..." beside the soft keys while a page is made
+      \<< PICT # 24d H lh - 1. + R\->B 2. \->LIST
+        "Working...      " 1. \->GROB REPL
+      \>> 'busy' STO
+
+      @ ---- helper ask:  ( what INFORM needs -> what it returns ) ----
+      @ An input form gives an ordinary number only in approximate mode,
+      @ so that mode is on while the form is on the screen.
+      \<< -105. SF INFORM -105. CF \>> 'ask' STO
+
+      @ ---- helper row1:  ( t -> "text" ) ----------------------------
+      @ one term of the square root:  1 (r+7)/12 = 1.2342 term 1
+      \<< \-> t
+        \<< L t GET OBJ\-> DROP \-> a m d p q v
+          \<< IF t 1. - 10. < THEN " " ELSE "" END
+            t 1. - nz EVAL + " (r+" + m nz EVAL + ")/" + d nz EVAL +
+            " = " + rv m + d / 4. FIX \->STR STD +
+            " term " + a nz EVAL +
+          \>>
+        \>>
+      \>> 'row1' STO
+
+      @ ---- helper row2:  ( t -> "text" ) ----------------------------
+      @ one fraction p/q built from the terms, with its test number
+      @ p^2 - D*q^2 in the last 4 columns:  1 8/1                    3
+      \<< \-> t
+        \<< L t GET OBJ\-> DROP \-> a m d p q v
+          \<< p \->STR q \->STR \-> ps qs
+            \<< IF t 1. - 10. < THEN " " ELSE "" END
+              t 1. - nz EVAL + " " +
+              ps cm EVAL "/" + qs cm EVAL +
+              IF DUP SIZE 25. > THEN
+                DROP ps SIZE nz EVAL " digits/" + qs SIZE nz EVAL +
+                " digits" +
+              END
+              + "                          " + 1. 28. SUB
+              v R\->I \->STR \-> vs
+              \<< "    " vs + vs SIZE 1. + vs SIZE 4. + SUB + \>>
+            \>>
+          \>>
+        \>>
+      \>> 'row2' STO
+
+      @ ---- helper row3:  ( t -> "text" ) ----------------------------
+      @ one division of the fraction:  355 = 3*113 + 16
+      \<< \-> t
+        \<< FL t GET OBJ\-> DROP \-> a b q r
+          \<< a nz EVAL " = " + q nz EVAL + "*" + b nz EVAL +
+            " + " + r nz EVAL +
+          \>>
+        \>>
+      \>> 'row3' STO
+
+      @ ---- the main loop ------------------------------------------
+      WHILE st 0. > REPEAT
+        CASE
+
+          @ step 1: the menu
+          st 1. == THEN
+            "ExactLab"
+            { { "Solve for a D" 2. }
+              { "Unfold a fraction" 10. }
+              { "Help" 15. }
+              { "Exit" 0. } }
+            IF n 0. > THEN
+              { { "See the answer" 3. } { "See the steps" 5. } } SWAP +
+            END
+            1. CHOOSE
+            IF THEN 'st' STO ELSE 0. 'st' STO END
+          END
+
+          @ step 2: ask for D, then find x and y
+          st 2. == THEN
+            "Solve x^2 - D*y^2 = 1"
+            { { "D:" "A whole number, 2 to 1,000" 0. } }
+            1. { } dd 1. \->LIST ask EVAL
+            IF THEN
+              1. GET \-> v
+              \<< CASE
+                  v TYPE 0. \=/ THEN
+                    "Please type a number for D." MSGBOX END
+                  v FP 0. \=/ v 1. < OR v 1000. > OR THEN
+                    "D must be a whole number from 2 to 1,000." MSGBOX END
+                  @ a perfect square is refused, with the reason
+                  v \v/ FP 0. == THEN
+                    v nz EVAL v \v/ nz EVAL \-> vt sq
+                    \<<
+                      "D = " vt + " is a perfect square: " + sq + " times "
+                      + sq + "." + wrap EVAL
+                      { "" } +
+                      "So x^2 - " vt + "*y^2 is the same as (x - " + sq +
+                      "*y) times (x + " + sq + "*y)." + wrap EVAL + fill EVAL
+                      { "Two whole numbers that multiply"
+                        "to 1 are both 1 or both -1, so"
+                        "the two brackets must be equal."
+                        "That happens only when y is 0,"
+                        "and y = 0 solves every D, so"
+                        "there is nothing to find."
+                        ""
+                        "Pick a D that is not 1, 4, 9,"
+                        "16, 25 or another square." }
+                      + "NEW D" "" "No answer" show EVAL
+                    \>>
+                    IF 1. == THEN 0. ELSE 2. END 'st' STO
+                  END
+                  CLLCD "Working..." 1. DISP
+                  v 'dd' STO v R\->I 'zd' STO
+                  v \v/ 'rv' STO rv FLOOR 'rt' STO
+                  0. 1. rt                       @ m, d and the term a
+                  rt R\->I 1. R\->I              @ p and q
+                  1. R\->I 0. R\->I              @ the p and q before them
+                  rt SQ v - 1.                   @ the test, and the count
+                  \-> m d a p q p0 q0 t c
+                  \<< a m d p q t 6. \->LIST
+                    WHILE t 1. \=/ REPEAT
+                      d a * m - 'm' STO
+                      v m SQ - d / 'd' STO
+                      rt m + d / FLOOR 'a' STO
+                      a R\->I \-> za
+                      \<< za p * p0 +  p 'p0' STO  'p' STO
+                        za q * q0 +  q 'q0' STO  'q' STO
+                      \>>
+                      p p * zd q q * * - I\->R 't' STO
+                      a m d p q t 6. \->LIST
+                      c 1. + 'c' STO
+                    END
+                    c \->LIST 'L' STO c 'n' STO
+                    p 'x' STO q 'y' STO
+                  \>>
+                  3. 'st' STO
+                END
+              \>>
+            ELSE 1. 'st' STO END
+          END
+
+          @ step 3: the answer
+          st 3. == THEN
+            "Smallest answer for D = " dd nz EVAL + ":" + ""
+            "x = " x \->STR nl EVAL \->LIST
+            "y = " y \->STR nl EVAL \->LIST +
+            \-> h1 h2 body
+            \<< h1 h2 2. \->LIST body +
+              ""
+              "Digits: x has " x \->STR SIZE nz EVAL + ", y has " +
+              y \->STR SIZE nz EVAL + "." +
+              2. \->LIST +
+            \>>
+            "CHECK" "" "Nothing rounded" show EVAL
+            IF THEN 0. ELSE busy EVAL 4. END 'st' STO
+          END
+
+          @ step 4: the check, exactly and then in 12-digit decimals
+          st 4. == THEN
+            x x * zd y y * *
+            x I\->R SQ dd y I\->R SQ * -
+            dd nz EVAL
+            \-> xx yy dv dt
+            \<<
+              "x^2 = " xx \->STR nl EVAL \->LIST
+              dt "*y^2 = " + yy \->STR nl EVAL \->LIST +
+              { "" } +
+              "Exactly: x^2 - " dt + "*y^2 = " + xx yy - \->STR +
+              wrap EVAL +
+              { "" } +
+              IF dv 1. == THEN
+                { "Ordinary numbers keep 12 digits."
+                  "They give 1 here too, because"
+                  "x^2 still fits. Try D = 61." }
+              ELSE
+                "Ordinary numbers keep 12 digits. With them, the same "
+                "check gives " +
+                IF dv ABS 1000000000000. < THEN
+                  IF dv 0. < THEN "-" ELSE "" END dv ABS nz EVAL +
+                ELSE dv \->STR END
+                + ", not 1." + wrap EVAL
+              END
+              +
+            \>>
+            "STEPS" "" "The check" show EVAL
+            IF THEN 0. ELSE busy EVAL 5. END 'st' STO
+          END
+
+          @ step 5: the terms of the square root
+          st 5. == THEN
+            "How it is done. Let r be the square root of "
+            dd nz EVAL + ", about " + rv \->STR + "." + wrap EVAL
+            { "" } +
+            "Take off the whole part, " rt nz EVAL +
+            ". That is term 0. Turn the rest upside down: 1/(r - " +
+            rt nz EVAL + ") is about " + rv rt - INV 4. FIX \->STR STD +
+            ". Take off its whole part, " + rv rt - INV FLOOR nz EVAL +
+            ", and so on." + wrap EVAL + fill EVAL
+            { "To round nothing, each value is"
+              "kept as (r+m)/d, where m and d"
+              "are whole numbers. The next"
+              "pages list every one. SKIP goes"
+              "to the menu." }
+            + "NEXT" "SKIP" "Terms" show EVAL
+            IF DUP 0. == THEN
+              DROP busy EVAL n row1 "NEXT" "SKIP" "To 4 decimals" pages EVAL
+            END
+            \-> k
+            \<< CASE
+                k 1. == THEN 0. END
+                k 2. == THEN 1. END
+                busy EVAL 6.
+              END
+              'st' STO
+            \>>
+          END
+
+          @ step 6: a picture of the terms, and what it shows
+          st 6. == THEN
+            # 131d H R\->B BLANK PICT STO
+            @ nb = how many bars: terms 1 to n - 1, and one more, which
+            @ is always 2*rt and ends the pattern
+            n  rt 2. *  H lh 2. * - 6. -  H lh - 3. -
+            \-> nb tall hh base
+            \<< 124. nb / IP 12. MIN 1. MAX
+              \-> bw
+              \<<
+                PICT # 0d # 0d 2. \->LIST
+                "Terms 1 to " nb nz EVAL + ", tallest " + tall nz EVAL +
+                1. \->GROB REPL
+                PICT # 3d base R\->B 2. \->LIST
+                bw nb * R\->B # 1d BLANK NEG REPL
+                1. nb FOR j
+                  IF j nb == THEN tall ELSE L j 1. + GET 1. GET END
+                  tall / hh * .5 + IP 1. MAX \-> bh
+                  \<< PICT
+                    j 1. - bw * 3. + R\->B base bh - R\->B 2. \->LIST
+                    bw 1. - 1. MAX R\->B bh R\->B BLANK NEG REPL
+                  \>>
+                NEXT
+              \>>
+            \>>
+            "NEXT" "SKIP" "Tall = the end" keys EVAL
+            IF DUP 0. == THEN
+              DROP busy EVAL
+              @ pd = how long one pass is: the place of the first 2*rt
+              1. n 1. - FOR j L j 1. + GET 1. GET NEXT
+              rt 2. * n \->LIST rt 2. * POS \-> pd
+              \<< "The terms after term 0 repeat forever. One pass has " pd
+                nz EVAL + IF pd 1. == THEN " term." ELSE " terms." END +
+                wrap EVAL
+                { "" } +
+                "A pass always ends with twice term 0: 2 * " rt nz EVAL +
+                " = " + rt 2. * nz EVAL + "." + wrap EVAL +
+                IF pd 2. > THEN
+                  { ""
+                    "The rest of the pass reads the"
+                    "same from both ends, like a"
+                    "mirror." }
+                  +
+                END
+                "NEXT" "SKIP" "The pattern" show EVAL
+              \>>
+            END
+            \-> k
+            \<< CASE
+                k 1. == THEN 0. END
+                k 2. == THEN 1. END
+                busy EVAL 7.
+              END
+              'st' STO
+            \>>
+          END
+
+          @ step 7: the fractions p/q that the terms build
+          st 7. == THEN
+            { "Now build the terms back up."
+              "Each term gives a fraction p/q,"
+              "closer to r than the last one:"
+              ""
+              "new p = term * last p"
+              "        + the p before it"
+              "new q = term * last q"
+              "        + the q before it" }
+            fill EVAL
+            "Test each one: p^2 - " dd nz EVAL +
+            "*q^2. Stop when the test is 1. That p is x, and that q is y."
+            + wrap EVAL +
+            { ""
+              "On the next pages each line is"
+              "the term's number, p/q, and the"
+              "test at the right." }
+            + "NEXT" "SKIP" "Fractions" show EVAL
+            IF DUP 0. == THEN
+              DROP busy EVAL n row2 "NEXT" "SKIP" "p/q, then test"
+              pages EVAL
+            END
+            \-> k
+            \<< CASE
+                k 1. == THEN 0. END
+                k 2. == THEN 1. END
+                busy EVAL 8.
+              END
+              'st' STO
+            \>>
+          END
+
+          @ step 8: what it means
+          st 8. == THEN
+            x I\->R y I\->R / \-> xy
+            \<< "x/y is very close to the square root of "
+              dd nz EVAL + ". To 12 digits:" + wrap EVAL
+              "x/y  = " xy \->STR +
+              "root = " rv \->STR +
+              2. \->LIST +
+              IF xy rv == THEN { "All 12 digits agree." } + END
+              { ""
+                "x and y are the smallest pair,"
+                "but not the only one. There are"
+                "pairs without end." }
+              + fill EVAL
+              { "Brahmagupta worked on this in"
+                "628. Bhaskara II solved D = 61"
+                "in a book of 1150, and Fermat"
+                "set it as a challenge in 1657."
+                "It is called Pell's equation."
+                ""
+                "Try 13, 61, 109, 661 and 991."
+                "Their neighbors 14, 60 and 110"
+                "have very small answers."
+                "On the HP Prime, EuclidLab"
+                "uses the same kind of steps on"
+                "two whole numbers." }
+              + "MENU" "" "What it means" show EVAL
+            \>>
+            IF THEN 0. ELSE 1. END 'st' STO
+          END
+
+          @ step 10: ask for a fraction, then unfold it
+          st 10. == THEN
+            "Unfold a fraction"
+            { { "Top:" "A whole number, 1 to 999,999" 0. }
+              { "Bottom:" "A whole number, 1 to 999,999" 0. } }
+            1. { } fa fb 2. \->LIST ask EVAL
+            IF THEN
+              OBJ\-> DROP \-> a b
+              \<< CASE
+                  a TYPE 0. \=/ b TYPE 0. \=/ OR THEN
+                    "Please fill in both boxes." MSGBOX END
+                  a FP 0. \=/ b FP 0. \=/ OR a 1. < OR b 1. < OR
+                  a 999999. > OR b 999999. > OR THEN
+                    "Use whole numbers from 1 to 999,999." MSGBOX END
+                  a 'fa' STO b 'fb' STO
+                  0. \-> c
+                  \<< WHILE b 0. \=/ REPEAT
+                      a b MOD \-> r
+                      \<< a b a r - b / r 4. \->LIST
+                        b 'a' STO r 'b' STO
+                      \>>
+                      c 1. + 'c' STO
+                    END
+                    c \->LIST 'FL' STO c 'fn' STO
+                  \>>
+                  11. 'st' STO
+                END
+              \>>
+            ELSE 1. 'st' STO END
+          END
+
+          @ step 11: the divisions
+          st 11. == THEN
+            { "Divide. Then divide the last"
+              "divisor by the remainder. Stop"
+              "when the remainder is 0:"
+              "" }
+            1. fn FOR j j row3 EVAL NEXT fn \->LIST +
+            "NEXT" "" "Divisions" show EVAL
+            IF THEN 0. ELSE busy EVAL 12. END 'st' STO
+          END
+
+          @ step 12: the terms, and the fractions that they build
+          st 12. == THEN
+            fa nz EVAL "/" + fb nz EVAL +
+            " unfolds to these terms, the whole parts of the divisions: "
+            +
+            1. fn FOR j
+              FL j GET 3. GET nz EVAL +
+              IF j fn < THEN ", " ELSE "." END +
+            NEXT
+            wrap EVAL
+            @ up to 5 terms are also written out as one long fraction
+            IF fn 1. > fn 5. \<= AND THEN
+              FL fn GET 3. GET nz EVAL
+              fn 1. - 1. FOR j
+                IF j fn 1. - < THEN "(" SWAP + ")" + END
+                FL j GET 3. GET nz EVAL " + 1/" + SWAP +
+              -1. STEP
+              fa nz EVAL "/" + fb nz EVAL + " = " + SWAP + wrap EVAL
+              { "" } SWAP + +
+            END
+            fill EVAL
+            { "Stop early and you get simpler"
+              "fractions. To 9 digits they are:" } +
+            0. 1. 1. 0.
+            \-> p0 q0 p q                 @ q0 p0 = the pair before p q
+            \<< 1. fn FOR j
+                FL j GET 3. GET \-> a
+                \<< a p * p0 +  p 'p0' STO  'p' STO
+                  a q * q0 +  q 'q0' STO  'q' STO
+                \>>
+                p nz EVAL "/" + q nz EVAL + " = " +
+                p q / -9. RND \->STR
+                IF DUP 1. 1. SUB "." == THEN "0" SWAP + END
+                IF DUP DUP SIZE DUP SUB "." == THEN
+                  1. OVER SIZE 1. - SUB
+                END
+                +
+              NEXT
+            \>>
+            fn \->LIST +
+            "NEXT" "" "Terms" show EVAL
+            IF THEN 0. ELSE busy EVAL 13. END 'st' STO
+          END
+
+          @ step 13: what the fraction's terms mean
+          st 13. == THEN
+            FL fn GET 2. GET \-> g            @ the last divisor
+            \<< "The last divisor, " g nz EVAL +
+              ", is the largest whole number that divides both " +
+              fa nz EVAL + " and " + fb nz EVAL + "." +
+              IF g 1. > THEN
+                " In lowest terms the fraction is " +
+                fa g / nz EVAL + "/" + fb g / nz EVAL + "." +
+              END
+              wrap EVAL
+            \>>
+            { ""
+              "A fraction's terms come to an"
+              "end. A square root's terms never"
+              "do, unless it is whole." }
+            + fill EVAL
+            { "A big term means that stopping"
+              "just before it gives a very"
+              "good simple fraction. 355/113"
+              "is close to pi, and its term 16"
+              "is why 22/7 is close as well."
+              ""
+              "On the HP Prime, EuclidLab"
+              "shows the same divisions." }
+            + "MENU" "" "What it means" show EVAL
+            IF THEN 0. ELSE 1. END 'st' STO
+          END
+
+          @ step 15: Help
+          st 15. == THEN
+            { "ExactLab beta 1"
+              "Statisticles Classic"
+              ""
+              "Most calculators keep 12 digits"
+              "and round off the rest. This"
+              "one can keep every digit of a"
+              "whole number. ExactLab shows"
+              "what that is good for."
+              ""
+              "SOLVE FOR A D"
+              "1. Choose Solve for a D."
+              "2. Type a whole number from 2"
+              "   to 1,000. Press OK (F6)."
+              "3. Read x and y. They make"
+              "   x^2 - D*y^2 = 1 true."
+              "4. Press F1 for the check, and"
+              "   again for the steps."
+              "Start with D = 61. Then try 60."
+              ""
+              "UNFOLD A FRACTION"
+              "1. Choose Unfold a fraction."
+              "2. Type the top and the bottom."
+              "3. Press OK (F6). Press F1 for"
+              "   each next page."
+              "Start with 355 over 113."
+              ""
+              "KEYS"
+              "F1 goes on to the next page."
+              "F5 (SKIP) leaves the steps and"
+              "   goes to the menu."
+              "F6 (EXIT) ends the program."
+              ""
+              "When you leave, x and y are on"
+              "the stack with every digit."
+              ""
+              "This is a teaching aid. Do not"
+              "use it for legal, clinical or"
+              "forensic work." }
+            "MENU" "" "Help" show EVAL
+            IF THEN 0. ELSE 1. END 'st' STO
+          END
+
+        END
+      END
+      @ leave the results on the stack, with labels
+      IF fn 0. > THEN
+        1. fn FOR j FL j GET 3. GET R\->I NEXT fn \->LIST "CF" \->TAG
+      END
+      IF n 0. > THEN x "x" \->TAG y "y" \->TAG END
+      oldf STOF                @ last of all, put every setting back
+    THEN
+      ERRN \-> en              @ on an error or the ON key: clear what
+      \<<                      @ was left on the stack, settings back,
+        IF DEPTH dp > THEN DEPTH dp - DROPN END
+        oldf STOF en DOERR     @ and then report the error
+      \>>
+    END
+  \>>
+\>>
