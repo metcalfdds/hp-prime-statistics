@@ -1,0 +1,22 @@
+# MatchLab beta ver01 on the Virtual Calculator
+
+**Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
+
+| Step | Do | It should show | It showed |
+|---|---|---|---|
+| 1 | Paste `candidates/MatchLab_beta_ver01.txt` into a new program named `MatchLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
+| 2 | Run it from the Program Catalog. Then Esc twice, and run it by typing `MatchLab` in Home, without parentheses. | The opening page both times, no line cut, with "Teaching aid only. Not validated for clinical, forensic or legal use." | |
+| 3 | Any key. | 1,000,000 other people, 1 in 100,000. "1,000,000 ÷ 100,000 = 10 other matches", one green figure and 10 magenta ones, "About 11 people match. Which is the defendant?" The signs ÷ and the quotation marks are whole. | |
+| 4 | Up four times, then Down ten times. Right four times, then Left thirteen times. | The city stops at 10,000,000 and at 10,000, the match rate at 1 in 1,000,000 and at 1 in 100, each with an orange note. | |
+| 5 | Tap each of the four boxes with a minus or a plus once. | The same steps, one for each tap. | |
+| 6 | Menu, **Start over**. **Claims**. | Three boxes: The lab, Correct; Prosecutor's fallacy, Wrong; Defender's fallacy, Wrong. The soft keys Lab, **Prosec.** and **Defend** are whole. These two labels are 1 pixel wider than any label tried before. | |
+| 7 | Tap each box, and return each time. | Lab: 10 other matches. Prosecutor: 10 ÷ 11 = 90.9%, the claim was 0.001%. Defender: 1 ÷ 11 = 9.1%, then Mistake 1 and Mistake 2. No line runs out of its page: the program wraps these lines itself. | |
+| 8 | **Other**. Tap Weak, Moderate, Strong and Points away. | 1 to 1, 50%. 10 to 1, 90.9%. 1,000 to 1, 99.9%. 1 to 1,000, 0.1%. | |
+| 9 | **Type**: 0; then 12.34567; then 0.0001. | 0 is refused with the range. 12.35, with a sentence that it was rounded: 1.235 to 1, 55.3%. Then 1 to 100,000, 0.001%. | |
+| 10 | Back, **City**: 9999999 and 999999. Then **Claims** and its three pages. Then **City**: 10000.5 and 100. | 10 other matches, "about". Every line fits. The last entry is refused, and the city stays. | |
+| 11 | **Quiz**. Answer all six, two of them wrong on purpose. | Each answer has its reason. "You got 4 of 6 right." | |
+| 12 | Leave, run the program again, and open the quiz. | The quotes are in another order. | |
+| 13 | **Help** from the first page: all 9 pages with the right arrow, one step back with the left arrow, then Esc. | Every line is inside its page. | |
+| 14 | Menu, **Quit MatchLab**. Type `MK_VALS` in Home. | The returned line, "MatchLab. 10 other matches to expect...", in a box of at most five lines. Eight numbers in `MK_VALS`. | |
+
+**On a G1 and a G2, later:** is a change of page quick? By a count of its statements the slowest page takes about 0.3 seconds on a G1. Can a finger tell the minus box from the plus box?
