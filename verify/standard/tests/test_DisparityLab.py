@@ -1,15 +1,15 @@
-"""test_DisparityLab.py: DisparityLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_DisparityLab.py: DisparityLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions and whole-number binomial coefficients, worked out here from the four counts; for groups of
 thousands, sums of logarithms.  Nothing is taken from the program but its screens."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import random
 from kit_lab import *
-FILE = next(p for p in ('candidates/DisparityLab_beta_ver02.txt', 'programs/DisparityLab_beta_ver02.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/DisparityLab_beta_ver03.txt', 'programs/DisparityLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'DISPARITYLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 CT = lambda *t: [S(2), F(*t)]; M = lambda n: [S(6), P(n)]; CASE = lambda i: [S(3), P(i), K(4)]
-sys.path.insert(0, REPO + 'verify/disparitylab_ver02'); from words import QUIZ, HELP, CASES
+sys.path.insert(0, REPO + 'verify/disparitylab_ver03'); from words import QUIZ, HELP, CASES
 one = lambda t: re.sub(' +', ' ', ' '.join(t)); norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q))
 def rd(v, d): q = 10 ** d; return Fr(math.floor(v * q + Fr(1, 2)), q)
 def tx(v):
@@ -105,11 +105,15 @@ ex2 = [(a, n, c, m) for n in range(2, 60) for m in (n,) for a in range(1, n) for
 b = [q for q in ex2 for z in [pages_of(*q)] if z or truth(*q).fl[1]]; C.ok('%d tables whose gap is exactly 2 SDs get no flag from Castaneda\'s SDs' % len(ex2), not b and ex2 != [], b[:1] or ex2[:3])
 
 # the numbers of the courts
+every_src = open(REPO + FILE, encoding='utf-8').read()
 CS = {c[1]: c[5:9] for c in CASES}; t = truth(*CS['Waisome, 1991']); C.ok('Waisome: 87.23% and 2.68 SDs, as the court wrote', '%.2f' % float(t.r) == '87.23' and '%.2f' % float(t.z) == '2.68', (float(t.r), float(t.z)))
 u = truth(455, 508, 52, 64); C.ok('  with two more Black candidates passing, the gap is under 2 SDs and p is over 0.05, as the court wrote', u.fl == [0, 0, 0], (float(u.z), float(u.p)))
 r = L.run(E1 + CASE(4) + [K(2), K(2)] + END); s = one(txt(r, pages(r)[-1])); C.ok('  and Up twice shows that, with "Your numbers" where the case\'s name stood', 'No check flags this gap.' in s and 'Your numbers' in s and 'Group 2: 52 of 64 picked' in s and 'Black' not in s, s[:300])
 t = truth(*CS['Connecticut v. Teal']); C.ok('Teal: 79.54%, 54.17% and about 68 percent, as the Court wrote', (round(100 * 206 / 259, 2), round(100 * 26 / 48, 2), round(float(t.r))) == (79.54, 54.17, 68) and t.fl == [1, 1, 1])
 t = truth(*CS['Jones v. Boston, 2014']); C.ok('Jones: more than 7 SDs, 99%, and those who did not pass 4.7 times as large a part', t.z > 7 and round(float(t.r)) == 99 and '%.1f' % (55 / 4222 / (30 / 10835)) == '4.7', float(t.z))
+JY = [(521, 15, 1491, 10), (537, 4, 1467, 3), (530, 3, 1404, 3), (532, 15, 1375, 4), (529, 6, 1260, 3), (522, 4, 1260, 4), (529, 3, 1289, 1), (522, 5, 1289, 2)]      # the court's table, 1999 to 2006: tested and positive
+C.ok("Jones: the eight years of the court's table add up to the example, and the lab's gap is 7.55 SDs, which is not the court's 7.14", [sum(z) for z in zip(*JY)] == [4222, 55, 10835, 30] and CS['Jones v. Boston, 2014'] == (10835 - 30, 10835, 4222 - 55, 4222) and '%.2f' % float(t.z) == '7.55', float(t.z))
+r = L.run(E1 + [S(3), P(5)] + [K(4)] * 2 + END); s = ' '.join(one(txt(r, i)) for i in pages(r)); C.ok("  its page gives both numbers, each with its owner, and says officers and cadets; the first page says 7.55", all(z in s for z in ('The court reported 7.14 SDs. Our two-group calculation gives 7.55.', "Boston police tested officers' and cadets' hair for drugs.", 'White group: 10,805 of 10,835 passed', 'Black group: 4,167 of 4,222 passed', 'Gap = 7.55 SDs.')) and '7.148' not in every_src and 'White officers' not in every_src, s[:900])
 t = truth(*CS['Four people hired']); C.ok("the agencies' example: 66.7%, and one more woman gives the women the higher rate", '%.1f' % float(t.r) == '66.7' and t.fl == [1, 0, 0] and Fr(2, 10) > Fr(3, 20))
 b = []
 for i, c in enumerate(CASES, 1):
@@ -171,7 +175,7 @@ C.ok('Help opens at the page that belongs to the screen', [txt(r_, pages(r_)[3])
 # ---- point 3: what is chosen and not measured is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * len(HELP) + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 C.ok('the help has %d pages, each with its words' % len(HELP), len(H_) == len(HELP) and all('help %d/%d: ' % (i + 1, len(HELP)) + ti in h and all(norm(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
-for z in ('We chose 2 as the cutoff for this lab. The Court did not set a single cutoff for every case.', 'We use 0.05 by convention.', 'On Dec. 8, 2026, the Equal Employment Opportunity Commission (EEOC) voted to rescind its selection standards, effective 30 days after publication in the Federal Register. Check the current status.', 'A flag does not prove discrimination.', 'A process can be unfair even if no check flags it.', 'It treats each entry as a different person.', 'The 1978 federal hiring guidelines included this rule of thumb', 'It cannot tell you the probability that the process was fair.'): C.ok('  Help says: ' + z, z in every)
+for z in ('We chose 2 as the cutoff for this lab. The Court did not set a single cutoff for every case.', 'We use 0.05 by convention.', 'On Dec. 8, 2026, the Equal Employment Opportunity Commission (EEOC) voted to rescind its selection standards, effective 30 days after publication in the Federal Register. Check the current status.', 'A flag does not prove discrimination.', 'A process can be unfair even if no check flags it.', 'It treats each entry as a different person.', 'The 1978 federal hiring guidelines included this rule of thumb', 'It cannot tell you the probability that the process was fair.', 'Smaller gaps could matter if statistically and practically significant.', "EpiStats graphs Fisher's test for totals up to 2,000."): C.ok('  Help says: ' + z, z in every)
 r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step, says what a flag is not, and carries the approved warning', all(z in t for z in ('Two hiring rates. What does the gap tell us?', 'Press Right to try larger groups at the same rates.', 'A flag does not prove discrimination.', 'A process can be unfair even without a flag.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()
