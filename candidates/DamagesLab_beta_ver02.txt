@@ -1,0 +1,1323 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// DAMAGESLAB - beta ver02
+// How much money today replaces years of lost pay?  One worker, two
+//   rates (pay growth and the discount rate), and one lump sum; two
+//   honest experts with different rates; and the lump sum put in the
+//   bank and paid out, year by year.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the idea of this program is
+// from the plan written with Gemini (Google); the design, code, drafting
+// and source-checking were done with Claude (Anthropic); the screens, the
+// Help and the quiz were copyedited by ChatGPT (OpenAI); December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.  Not financial or legal advice.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver02 has run in PC simulation only.  The Virtual Calculator
+//   and physical G1/G2 and iOS testing remain open.  See the change
+//   note: docs/changes/DamagesLab_beta_ver02_CHANGES.md.
+//
+// Select DamagesLab in the Program Catalog and choose Run.  In Home,
+//   enter DamagesLab without parentheses.  The list DMG_VALS stays in
+//   Home when the program ends: {the pay a year today, years, pay growth
+//   in %, discount rate in %, how many years after the start of its year
+//   each payment falls (1, 0.5 or 0), the pay added up, the lump sum, the
+//   net discount rate in %, Expert A's lump sum, Expert B's lump sum,
+//   quiz answers that were right, quiz answers given}.
+//
+// THE MODEL
+//   W  the pay a year at today's rate of pay        N  years of lost pay
+//   g  pay growth a year      r  discount rate a year, both as decimals
+//   One payment a year.  Payment k falls t years from today: t = k at the
+//   end of year k, k - 1/2 in the middle, k - 1 at the start.
+//   The payment is      W (1 + g)^t
+//   It is worth today   W (1 + g)^t / (1 + r)^t = W q^t,
+//                       with q = (1 + g) / (1 + r).
+//   Lump sum = the sum of W q^t over the N payments.
+//   Net discount rate j = (1 + r) / (1 + g) - 1 = 1 / q - 1.  So the lump
+//             sum is the present value of N equal payments of W at the
+//             rate j: FinanceLab's Classic 12C gives it with n = N, i = j
+//             in %, PMT = W, FV = 0, in End or Begin mode.
+//   After year k the bank still holds what the payments to come are worth
+//             then: W (1 + g)^k times the sum for N - k payments.
+//
+// CHOICES, each said on the screen or in Help
+//   A payment has grown for as many years as it is away.  So a payment
+//             made today is today's pay, and with equal rates the lump
+//             sum is N times W, whenever in the year a payment falls.
+//   Both rates include inflation.  (Economists call them nominal rates.)
+//   The program starts with payments at the end of each year, which is
+//             FinanceLab's End mode and its Cash flows page.
+//   Left out: taxes, benefits, work-life expectancy, pay from another
+//             job, and more; Help has a page on them.
+//
+// SOURCES (read for this program on 25 December 2026 in passages; the
+//   change notes say how much of each; the Texas section was read whole
+//   on 26 December, on the site of the Texas Legislature)
+//   Jones & Laughlin Steel Corp. v. Pfeifer, 462 U.S. 523 (1983).
+//   Monessen Southwestern Ry. Co. v. Morgan, 486 U.S. 330 (1988).
+//   Kaczkowski v. Bolubasz, 491 Pa. 561, 421 A.2d 1027 (1980), and
+//     40 P.S. 1303.510 (medical professional liability).
+//   Texas Civil Practice and Remedies Code, Section 18.091.
+//   Allen, M. A., Hall, R. E., and Lazear, V. A. (2011).  Reference Guide
+//     on Estimation of Economic Damages.  Reference Manual on Scientific
+//     Evidence, 3rd ed., 425-502.
+//   Applied Statisticles, Volume III, the business chapters: the terms.
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab, MatchLab).
+//
+// beta ver02 (26 Dec 2026): ChatGPT's copyedit of the screens, the Help
+//   and the quiz.  Rates says "no change" where one point more changes
+//   nothing: one payment, at the start of its year.
+// beta ver01 (25 Dec 2026): first version.
+// ============================================================
+
+EXPORT DMG_VALS;
+
+// ---- the case: pay a year today, years, growth %, discount % ----
+LOCAL djW, djN, djG, djR;
+// ---- when a payment falls: 0 end, 1 middle, 2 start of its year ----
+LOCAL djT;
+// ---- the lump sum, the pay added up, the year picked on the bars ----
+LOCAL djL, djA, djY;
+// ---- the two experts: growth and discount rate of each ----
+LOCAL djEA, djEB;
+// ---- the bank: what is left after each year, the first is today ----
+LOCAL djBk;
+// ---- the quiz: questions, answers, reasons, order, place, answer,
+//      right ones, given ones ----
+LOCAL djQT, djQG, djQW, djQO, djQI, djQA;
+LOCAL djQR, djQN;
+// ---- the house colours ----
+LOCAL djBLUE, djMAG, djGRN, djORNG, djGRAY;
+LOCAL djFOOT, djGRID, djWHT, djBLK, djLBLU, djLMAG;
+LOCAL djLORN;
+// ---- darker ones for text (5 to 1 or more, on white or a tinted box) ----
+LOCAL djDGRN, djDMAG, djDORN, djDRED;
+// ---- the minus sign that STRING writes, times, divided by ----
+LOCAL djMn, djTi, djDv;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL djTX, djTY, djNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text, keys, pages
+// ------------------------------------------------------------
+
+// ---- djCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+djCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+djF(fmV, fmD)
+BEGIN
+  RETURN djCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+djTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == djMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+djDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+djAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  djDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in djTX, djTY).
+djWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  djDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  djTX := -1; djTY := -1;
+  IF SIZE(wm1) > 0 THEN djTX := wm1(1); djTY := wm1(2); wk := -1; END;
+  djDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in djTX, djTY; the finger may still be
+// down, so that a page can follow a drag), or the code of a key.
+djGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  djTX := -1; djTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    djTX := geM1(1); djTY := geM1(2);
+    IF djTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      djDrain();
+      RETURN 100 + MIN(6, IP(djTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+djMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  djAfter();
+END;
+
+djPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, djWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+djLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+djSay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+djRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := djTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+djPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, djFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN djWaitAny();
+END;
+
+// A number with as many decimals as it has, up to 9 ("10", "0.05").
+djFx(xfV)
+BEGIN
+  LOCAL xfD, xfR;
+  xfR := ROUND(xfV, 9);
+  xfD := 0;
+  WHILE xfD < 9 AND ROUND(xfR, xfD) <> xfR DO xfD := xfD + 1; END;
+  RETURN djF(xfR, xfD);
+END;
+
+// Dollars, rounded to a whole number: "$822,186".
+djD(doV)
+BEGIN
+  RETURN "$" + djF(doV, 0);
+END;
+
+// Writes wrS in G1 from (wrX, wrY) on lines no wider than wrW, broken at
+// spaces, 13 pixels apart.  Each word is measured by drawing it in G3,
+// because TEXTOUT_P returns the x where its text ends.  Returns the y of
+// the line after the last one.
+djWr(wrS, wrX, wrY, wrW, wrC)
+BEGIN
+  LOCAL wrR, wrL, wrP, wrH, wrT, wrV;
+  DIMGROB_P(G3, 320, 16, djWHT);
+  wrR := wrS + " "; wrL := ""; wrT := 0;
+  WHILE DIM(wrR) > 0 DO
+    wrP := INSTRING(wrR, " ");
+    wrH := MID(wrR, 1, wrP);
+    wrV := TEXTOUT_P(wrH, G3, 0, 0, 1, djBLK);
+    IF wrT > 0 AND wrT + wrV - 3 > wrW THEN
+      TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+      wrY := wrY + 13;
+      wrL := ""; wrT := 0;
+    END;
+    wrL := wrL + wrH; wrT := wrT + wrV;
+    IF wrP < DIM(wrR) THEN wrR := MID(wrR, wrP + 1, DIM(wrR) - wrP); ELSE wrR := ""; END;
+  END;
+  TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+  RETURN wrY + 13;
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// The sum of suQ^t over suN payments: t = k, k - 1/2 or k - 1 (djT).
+// Added up one payment at a time, so equal rates give suN exactly.
+djSum(suQ, suN)
+BEGIN
+  LOCAL suI, suS;
+  suS := 0;
+  IF djT == 2 THEN
+    FOR suI FROM 1 TO suN DO suS := suS * suQ + 1; END;
+  ELSE
+    FOR suI FROM 1 TO suN DO suS := (suS + 1) * suQ; END;
+    IF djT == 1 THEN suS := suS / suQ ^ 0.5; END;
+  END;
+  RETURN suS;
+END;
+
+// (1 + growth) / (1 + discount rate), from the two percents.
+djQ(qgG, qgR)
+BEGIN
+  RETURN (100 + qgG) / (100 + qgR);
+END;
+
+// The lump sum for a growth and a discount rate, in whole dollars, as
+// every page shows it.
+djLump(luG, luR)
+BEGIN
+  RETURN ROUND(djW * djSum(djQ(luG, luR), djN), 0);
+END;
+
+// The same from a formula, for the points of the graph.
+djFast(faG, faR)
+BEGIN
+  LOCAL faQ, faS;
+  faQ := djQ(faG, faR);
+  IF ABS(faQ - 1) < 0.002 THEN RETURN djW * djSum(faQ, djN); END;
+  faS := faQ * (1 - faQ ^ djN) / (1 - faQ);
+  RETURN djW * faS / faQ ^ (djT / 2);
+END;
+
+// The net discount rate in percent, with 9 decimals at most.
+djNet()
+BEGIN
+  RETURN ROUND(100 * (djR - djG) / (100 + djG), 9);
+END;
+
+// Years from today to payment k.
+djWhen(whK)
+BEGIN
+  RETURN whK - djT / 2;
+END;
+
+// The pay of year k, in dollars of that year.
+djPay(pyK)
+BEGIN
+  RETURN djW * (1 + djG / 100) ^ djWhen(pyK);
+END;
+
+// What the pay of year k is worth today.
+djNow(nwK)
+BEGIN
+  RETURN djW * djQ(djG, djR) ^ djWhen(nwK);
+END;
+
+djCalc()
+BEGIN
+  djL := djLump(djG, djR);
+  djA := ROUND(djW * djSum(1 + djG / 100, djN), 0);
+END;
+
+// "20 years", "1 year".
+djYrs()
+BEGIN
+  IF djN == 1 THEN RETURN "1 year"; END;
+  RETURN djF(djN, 0) + " years";
+END;
+
+// "at the end of", "in the middle of", "at the start of".
+djTim()
+BEGIN
+  LOCAL tmL;
+  tmL := {"at the end of", "in the middle of", "at the start of"};
+  RETURN tmL(djT + 1);
+END;
+
+
+// ------------------------------------------------------------
+// THE FIRST PAGE: two rates, the pay year by year, one lump sum
+// ------------------------------------------------------------
+
+// The two boxes at the right of a line that step it down and up.
+djStep(spY)
+BEGIN
+  RECT_P(G1, 252, spY, 280, spY + 16, djBLUE, djLBLU);
+  RECT_P(G1, 286, spY, 314, spY + 16, djBLUE, djLBLU);
+  RECT_P(G1, 262, spY + 8, 270, spY + 8, djBLUE, djBLUE);
+  RECT_P(G1, 296, spY + 8, 304, spY + 8, djBLUE, djBLUE);
+  RECT_P(G1, 300, spY + 4, 300, spY + 12, djBLUE, djBLUE);
+END;
+
+// Pixels from one bar to the next, for baN bars in 304 pixels.
+djSlot(slN)
+BEGIN
+  RETURN MIN(30, IP(304 / slN));
+END;
+
+djDraw()
+BEGIN
+  LOCAL dwI, dwM, dwS, dwX, dwH, dwP;
+  LOCAL dwW, dwU, dwV;
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("DamagesLab", G1, 6, 1, 2, djBLUE, 100);
+  djRt("One lump sum for years of lost pay", 314, 3, djGRAY);
+  TEXTOUT_P("Pay growth = yearly change in pay", G1, 6, 18, 1, djGRAY, 190);
+  TEXTOUT_P(djFx(djG) + "%", G1, 6, 29, 2, djBLK, 120);
+  djStep(21);
+  djRt("Up, Down", 246, 24, djGRAY);
+  TEXTOUT_P("Discount rate = assumed annual interest rate", G1, 6, 45, 1, djGRAY, 240);
+  TEXTOUT_P(djFx(djR) + "%", G1, 6, 56, 2, djBLK, 120);
+  djStep(56);
+  djRt("Left, Right", 246, 59, djGRAY);
+  djSay(djD(djW) + " a year today. " + djYrs() + ". Paid " + djTim() + " each year.", 74, djBLK);
+  TEXTOUT_P("Total lost pay = " + djD(djA), G1, 6, 86, 1, djMAG, 310);
+  TEXTOUT_P("Lump sum today = " + djD(djL), G1, 6, 97, 2, djDGRN, 310);
+  // ---- a bar for each year: the pay, and the part it is worth today ----
+  dwS := djSlot(djN);
+  dwW := dwS - 2;
+  IF dwS > 12 THEN dwW := dwS - 4; END;
+  dwM := MAX(djPay(1), djPay(djN), djNow(1), djNow(djN));
+  FOR dwI FROM 1 TO djN DO
+    dwX := 8 + dwS * (dwI - 1);
+    dwU := djPay(dwI); dwV := djNow(dwI);
+    dwH := ROUND(62 * dwU / dwM, 0);
+    IF dwH > 0 THEN RECT_P(G1, dwX, 179 - dwH, dwX + dwW, 178, djMAG, djLMAG); END;
+    dwH := ROUND(62 * dwV / dwM, 0);
+    IF dwH > 0 THEN RECT_P(G1, dwX, 179 - dwH, dwX + dwW, 178, djGRN, djGRN); END;
+    IF dwI == djY THEN RECT_P(G1, dwX, 180, dwX + dwW, 182, djBLUE, djBLUE); END;
+  END;
+  dwP := "Year " + djF(djY, 0) + ": the pay is ";
+  djSay(dwP + djD(djPay(djY)) + ". It is worth " + djD(djNow(djY)) + " today.", 184, djBLUE);
+  IF DIM(djNote) > 0 THEN
+    djSay(djNote, 197, djDORN);
+  ELSE
+    djSay("Full bar = lost pay. Green = value today. Tap a bar.", 197, djBLK);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Experts", "Case", "Rates", "Bank", "Help", "Menu"});
+END;
+
+// The next half percent above (nxW = 1) or below (-1) the rate nxV, kept
+// from nxA to nxB.
+djNext(nxV, nxW, nxA, nxB)
+BEGIN
+  LOCAL nxR;
+  IF nxW > 0 THEN nxR := (FLOOR(2 * nxV) + 1) / 2; ELSE nxR := (CEILING(2 * nxV) - 1) / 2; END;
+  RETURN MAX(nxA, MIN(nxB, nxR));
+END;
+
+// One step of the pay growth (mvA = 1) or the discount rate (2).
+djMove(mvA, mvW)
+BEGIN
+  LOCAL mvO;
+  IF mvA == 1 THEN
+    mvO := djG; djG := djNext(djG, mvW, -5, 10);
+    IF djG == mvO THEN djNote := "Choose yearly pay growth from " + djMn + "5% to 10% a year."; END;
+  ELSE
+    mvO := djR; djR := djNext(djR, mvW, 0, 15);
+    IF djR == mvO THEN djNote := "Choose a yearly discount rate from 0% to 15%."; END;
+  END;
+  djCalc();
+END;
+
+// A typed rate, kept to 3 decimals; roT names it in the message.
+djRnd(roV, roT)
+BEGIN
+  LOCAL roR;
+  roR := ROUND(roV, 3);
+  IF roR <> roV THEN djMsg("The lab rounded the " + roT + " to " + djFx(roR) + "% (up to 3 decimal places)."); END;
+  RETURN roR;
+END;
+
+// 1 when both typed rates can be used; else says which one cannot.
+djOK(okG, okR)
+BEGIN
+  IF okG < -5 OR okG > 10 THEN
+    djMsg("Enter pay growth from " + djMn + "5% to 10%. For 3%, enter 3. Settings unchanged.");
+    RETURN 0;
+  END;
+  IF okR < 0 OR okR > 15 THEN
+    djMsg("Enter a discount rate from 0% to 15%. For 5%, enter 5. Settings unchanged.");
+    RETURN 0;
+  END;
+  RETURN 1;
+END;
+
+// The form for the student's own case.
+djForm()
+BEGIN
+  LOCAL fmW, fmN, fmG, fmR, fmO;
+  fmW := djW; fmN := djN; fmG := djG; fmR := djR;
+  fmO := INPUT({{fmW,[0]},{fmN,[0]},{fmG,[0]},{fmR,[0]}}, "The Case", {"Annual pay:", "Years:", "Growth %:", "Discount %:"},
+    {"Current annual pay, $1,000 to $500,000", "Years of lost pay, 1 to 50", "Yearly pay growth, -5 to 10 percent", "Yearly discount rate, 0 to 15 percent"});
+  djAfter();
+  IF fmO == 0 THEN RETURN 0; END;
+  IF fmW < 1000 OR fmW > 500000 OR FP(fmW) <> 0 THEN
+    djMsg("Enter annual pay in whole dollars from 1,000 to 500,000. Settings unchanged.");
+    RETURN 0;
+  END;
+  IF fmN < 1 OR fmN > 50 OR FP(fmN) <> 0 THEN
+    djMsg("Enter 1 to 50 whole years. Settings unchanged.");
+    RETURN 0;
+  END;
+  IF djOK(fmG, fmR) == 0 THEN RETURN 0; END;
+  djW := fmW; djN := fmN;
+  djG := djRnd(fmG, "pay growth"); djR := djRnd(fmR, "discount rate");
+  djY := djN;
+  djCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+djHlpPg(hgI)
+BEGIN
+  LOCAL hgT;
+  hgT := "DamagesLab help " + djF(hgI, 0) + "/10: ";
+  IF hgI == 1 THEN
+    djPage(hgT + "Start Here", djBLUE, djLBLU);
+    djLn("An injury or death can mean years of lost pay.  A court may", 28, djBLK);
+    djLn("award a single payment called a lump sum.  How much would", 41, djBLK);
+    djLn("replace that pay?", 54, djBLK);
+    djLn("1. Press Up or Down to change pay growth.  Press Left or Right", 73, djBLUE);
+    djLn("to change the discount rate.  You can also tap the minus or", 86, djBLUE);
+    djLn("plus box.  Tap Case to enter your own figures.", 99, djBLUE);
+    djLn("2. Tap Experts.  Two experts get different answers for the same", 118, djBLUE);
+    djLn("worker.  How much does each rate matter?", 131, djBLUE);
+    djLn("3. Tap Rates for a graph.  Tap Bank to see how the balance", 150, djBLUE);
+    djLn("changes as payments come out each year.", 163, djBLUE);
+    djLn("Esc goes back.  On the first screen, Esc ends the program.", 182, djGRAY);
+  END;
+  IF hgI == 2 THEN
+    djPage(hgT + "Why Not Add Up the Pay?", djBLUE, djWHT);
+    djLn("In the opening example, lost pay totals $1,383,824 over 20", 28, djBLK);
+    djLn("years.  Why is the lump sum only $822,186?", 41, djBLK);
+    djLn("The lump sum earns interest.  At 5% a year, $100 today grows", 60, djDGRN);
+    djLn("to $105 in a year.  So $105 a year from now is worth $100", 73, djDGRN);
+    djLn("today.", 86, djDGRN);
+    djLn("Discounting tells you what a future payment is worth today.  We", 105, djBLUE);
+    djLn("call that amount its present value.  Add the present values of all", 118, djBLUE);
+    djLn("the payments to get the lump sum.", 131, djBLUE);
+    djLn("Tap Bank.  The account earns interest.  Each year the worker", 150, djMAG);
+    djLn("withdraws that year's pay.  The final balance is $0.", 163, djMAG);
+  END;
+  IF hgI == 3 THEN
+    djPage(hgT + "One Year at a Time", djBLUE, djWHT);
+    djLn("Start with $50,000 a year.  Pay grows by 3% a year and the", 28, djBLK);
+    djLn("discount rate is 5%.  With year-end payments, the first", 41, djBLK);
+    djLn("payment includes a full year of growth.", 54, djBLK);
+    djLn("Year 1.  The pay is $50,000 " + djTi + " 1.03 = $51,500.  It is worth", 73, djMAG);
+    djLn("$51,500 " + djDv + " 1.05 = $49,048 today.", 86, djMAG);
+    djLn("Year 2.  The pay is $51,500 " + djTi + " 1.03 = $53,045.  It is worth", 105, djMAG);
+    djLn("$53,045 " + djDv + " 1.05 " + djDv + " 1.05 = $48,113 today.", 118, djMAG);
+    djLn("Repeat for all 20 years.  Add the present values before rounding", 137, djDGRN);
+    djLn("to get a lump sum of $822,186.", 150, djDGRN);
+    djLn("The net discount rate compares the two rates.  Here it is 1.05 " + djDv, 169, djBLUE);
+    djLn("1.03 " + djMn + " 1, or about 1.94%.  If the two rates are equal, it is 0%,", 182, djBLUE);
+    djLn("and the lump sum is 20 " + djTi + " $50,000 = $1,000,000.", 195, djBLUE);
+  END;
+  IF hgI == 4 THEN
+    djPage(hgT + "When Each Payment Falls", djBLUE, djWHT);
+    djLn("Workers often get paid more than once a month.  The lab uses", 28, djBLK);
+    djLn("one payment a year.  To choose when, tap Menu and select", 41, djBLK);
+    djLn("When each payment falls.", 54, djBLK);
+    djLn("The lab starts with year-end payments.  The first is a year from", 73, djBLUE);
+    djLn("today and includes a year of pay growth.", 86, djBLUE);
+    djLn("At midyear, the first payment includes half a year of growth.  At", 105, djBLUE);
+    djLn("the start, it comes today with no growth.", 118, djBLUE);
+    djLn("If the discount rate exceeds pay growth, earlier payments", 137, djDGRN);
+    djLn("require a larger lump sum.  If pay grows faster than the money", 150, djDGRN);
+    djLn("earns interest, you need less.", 163, djDGRN);
+    djLn("In FinanceLab, End means year-end.  Begin means the start.", 182, djGRAY);
+  END;
+  IF hgI == 5 THEN
+    djPage(hgT + "Inflation: Treat Both Rates Alike", djBLUE, djWHT);
+    djLn("Inflation is a rise in the general level of prices.  Both rates here", 28, djBLK);
+    djLn("include inflation.  We call them nominal rates.  A real rate", 41, djBLK);
+    djLn("leaves inflation out.", 54, djBLK);
+    djLn("To remove 2% inflation from both rates, use 1.03 " + djDv + " 1.02 and", 73, djDGRN);
+    djLn("1.05 " + djDv + " 1.02.  The lump sum stays at $822,186.", 86, djDGRN);
+    djLn("What if you mix 3% nominal pay growth with a real discount", 105, djDRED);
+    djLn("rate of about 2.94%?  The lump sum jumps to about", 118, djDRED);
+    djLn("$1,006,000.  That mix overstates the lump sum.", 131, djDRED);
+    djLn("Ask each expert whether both rates include inflation or both", 150, djBLUE);
+    djLn("leave it out.", 163, djBLUE);
+    djLn("On FinanceLab's Interest rates page, nominal means the stated", 182, djGRAY);
+    djLn("annual rate before compounding.", 195, djGRAY);
+  END;
+  IF hgI == 6 THEN
+    djPage(hgT + "Why Honest Experts Disagree", djBLUE, djWHT);
+    djLn("Two experts can make reasonable assumptions about future", 28, djBLK);
+    djLn("rates and still disagree.", 41, djBLK);
+    djLn("Pay growth.  Should you look at this worker's raises, industry", 60, djBLUE);
+    djLn("trends or an average over several years?", 73, djBLUE);
+    djLn("Discount rate.  Which safe investment would you use as a", 92, djBLUE);
+    djLn("guide?  Would you use today's rate or a past average?", 105, djBLUE);
+    djLn("Time matters.  In the opening example, raising the discount rate", 124, djMAG);
+    djLn("by one percentage point cuts the lump sum by 8.8% over 20", 137, djMAG);
+    djLn("years and 15.2% over 40 years.", 150, djMAG);
+    djLn("Ask each expert two questions.  Which rates did you use?  Why", 169, djDGRN);
+    djLn("did you choose them?", 182, djDGRN);
+  END;
+  IF hgI == 7 THEN
+    djPage(hgT + "The Rules Differ by Court", djBLUE, djWHT);
+    djLn("Rules vary by court.  These examples illustrate the differences.", 28, djBLK);
+    djLn("They offer no legal advice.", 41, djBLK);
+    djLn("In Pfeifer (1983), the U.S. Supreme Court considered several", 58, djBLUE);
+    djLn("ways to handle inflation.  It chose no universal rule.", 71, djBLUE);
+    djLn("In Morgan (1988), a judge told the jury in a railroad worker's", 88, djBLUE);
+    djLn("case it could skip discounting future losses.  The U.S. Supreme", 101, djBLUE);
+    djLn("Court held that instruction was an error.", 114, djBLUE);
+    djLn("Kaczkowski (1980) told Pennsylvania courts to assume that", 131, djMAG);
+    djLn("interest and inflation cancel out.  A 2002 law sets a different", 144, djMAG);
+    djLn("rule for medical malpractice.", 157, djMAG);
+    djLn("In Texas, evidence of lost earnings must show the loss after", 174, djDGRN);
+    djLn("federal income tax (Sec. 18.091).", 187, djDGRN);
+    djLn("Rules change.  Look up the rule for your court.", 204, djGRAY);
+  END;
+  IF hgI == 8 THEN
+    djPage(hgT + "What This Lab Leaves Out", djBLUE, djWHT);
+    djLn("Taxes.  The lab uses the pay you enter.  It does not deduct", 28, djBLK);
+    djLn("taxes.  Some courts require after-tax pay.", 41, djBLK);
+    djLn("Benefits.  Health insurance and a pension can be worth a lot.", 60, djBLK);
+    djLn("Work-life expectancy.  The lab assumes the worker works every", 79, djBLUE);
+    djLn("year you enter.  Economists use tables to account for illness,", 92, djBLUE);
+    djLn("job loss and early retirement.", 105, djBLUE);
+    djLn("Other work.  Pay from a new job makes the loss smaller.", 124, djBLUE);
+    djLn("Personal spending.  After a death, the part of the pay that the", 143, djBLUE);
+    djLn("person would have spent on their own needs may be left out.", 156, djBLUE);
+    djLn("Pay growth and interest rates can change each year.  This lab", 175, djDGRN);
+    djLn("holds both rates constant.", 188, djDGRN);
+  END;
+  IF hgI == 9 THEN
+    djPage(hgT + "Where to Go Next", djBLUE, djWHT);
+    djLn("Tap Menu, then Check it in FinanceLab.  Follow the steps for the", 28, djBLUE);
+    djLn("payment timing you chose.", 41, djBLUE);
+    djLn("Use FinanceLab's Cash flows page to enter a different amount", 60, djBLUE);
+    djLn("each year if pay growth varies.", 73, djBLUE);
+    djLn("FinanceLab's Amortization page tracks a loan balance much as", 92, djBLUE);
+    djLn("Bank tracks the lump sum.", 105, djBLUE);
+    djLn("The business part of Volume III explains present value in its", 124, djDGRN);
+    djLn("chapters on the time value of money and on cash flows.", 137, djDGRN);
+    djLn("On exit, DMG_VALS in Home saves your case, total lost pay, the", 156, djDGRN);
+    djLn("lump sum, the net discount rate, both experts' lump sums and", 169, djDGRN);
+    djLn("your quiz score.", 182, djDGRN);
+  END;
+  IF hgI == 10 THEN
+    djPage(hgT + "Sources", djBLUE, djWHT);
+    djLn("Jones & Laughlin Steel Corp. v. Pfeifer, 462 U.S. 523 (1983).", 28, djBLK);
+    djLn("Monessen Southwestern Ry. Co. v. Morgan, 486 U.S. 330", 41, djBLK);
+    djLn("(1988).", 54, djBLK);
+    djLn("Kaczkowski v. Bolubasz, 491 Pa. 561, 421 A.2d 1027 (1980).", 73, djBLK);
+    djLn("40 P.S. Section 1303.510.  Texas Civil Practice and Remedies", 86, djBLK);
+    djLn("Code Section 18.091.", 99, djBLK);
+    djLn("M. A. Allen, R. E. Hall and V. A. Lazear (2011).  Reference Guide", 118, djBLK);
+    djLn("on Estimation of Economic Damages.  Reference Manual on", 131, djBLK);
+    djLn("Scientific Evidence, 3rd ed., pages 425 to 502.  A 4th edition", 144, djBLK);
+    djLn("came out in 2025.", 157, djBLK);
+    djLn("The workers, the pay and the rates are made up.  DamagesLab", 176, djGRAY);
+    djLn("beta ver02, December 2026.  Roger D. Metcalf.", 189, djGRAY);
+  END;
+  IF hgI == 10 THEN RETURN djPgEnd("10/10  Tap or press Right to exit. Left goes back."); END;
+  RETURN djPgEnd(djF(hgI, 0) + "/10  Tap or press Right for next. Left goes back. Esc exits.");
+END;
+
+// The help from page hpS on; the left arrow goes a page back, Esc leaves.
+djHelp(hpS)
+BEGIN
+  LOCAL hpI, hpK;
+  djAfter();
+  hpI := hpS;
+  WHILE hpI >= 1 AND hpI <= 10 DO
+    hpK := djHlpPg(hpI);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpI := MAX(1, hpI - 1); ELSE hpI := hpI + 1; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE QUIZ: up, down or the same?
+// ------------------------------------------------------------
+
+// The questions in lines, the answers (1 up, 2 the same, 3 down), and why.
+djQSet()
+BEGIN
+  djQT := {};
+  djQT := CONCAT(djQT, {{"The worker loses 25 years of pay instead of 20."}});
+  djQT := CONCAT(djQT, {{"An expert removes inflation from the discount rate", "alone."}});
+  djQT := CONCAT(djQT, {{"This time both rates rise together from 3% to 5%."}});
+  djQT := CONCAT(djQT, {{"An expert removes 2% inflation from both rates in the", "same way."}});
+  djQT := CONCAT(djQT, {{"The discount rate goes from 5% to 6%."}});
+  djQT := CONCAT(djQT, {{"Pay growth falls from 3% to 0%."}});
+  djQG := {1, 1, 2, 2, 3, 3};
+  djQW := {};
+  djQW := CONCAT(djQW, {"Five more years of lost pay raise the lump sum from $822,186 to $982,882."});
+  djQW := CONCAT(djQW, {"Only the discount rate falls. The estimate is too high because pay growth still includes inflation. Treat both rates alike."});
+  djQW := CONCAT(djQW, {"When rates match, growth and discounting cancel out. At either rate the lump sum is 20 " + djTi + " $50,000 = $1,000,000."});
+  djQW := CONCAT(djQW, {"Removing inflation from both rates leaves the net discount rate unchanged. The lump sum stays at $822,186."});
+  djQW := CONCAT(djQW, {"At 6%, the money earns more interest. You need less today. The lump sum falls to $749,919."});
+  djQW := CONCAT(djQW, {"With no raises, there is less pay to replace. The lump sum falls to $623,111."});
+END;
+
+// The questions in a new order, nothing answered.
+djQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  djQO := MAKELIST(qnI, qnI, 1, 6);
+  FOR qnI FROM 6 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := djQO(qnI); djQO(qnI) := djQO(qnJ); djQO(qnJ) := qnT;
+  END;
+  djQI := 1; djQA := 0; djQR := 0; djQN := 0;
+END;
+
+djQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdI, qdG, qdS, qdC;
+  qdN := djQO(djQI);
+  qdT := djQT(qdN);
+  qdG := {"It goes up.", "It stays the same.", "It goes down."};
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("What Happens to the Lump Sum?", G1, 6, 2, 2, djBLUE, 230);
+  djRt(djF(djQI, 0) + " of 6    " + djF(djQR, 0) + " right", 314, 4, djGRAY);
+  djSay("Pay today is $50,000 a year. The worker loses 20 years of pay.", 20, djGRAY);
+  djSay("Year-end pay. Default rates are 3% growth and 5% discount.", 33, djGRAY);
+  RECT_P(G1, 4, 50, 315, 108, djBLUE, djLBLU);
+  FOR qdI FROM 1 TO SIZE(qdT) DO TEXTOUT_P(qdT(qdI), G1, 11, 40 + 14 * qdI, 2, djBLK, 300); END;
+  IF djQA > 0 THEN
+    qdS := "Not quite. "; qdC := djDORN;
+    IF djQA == djQG(qdN) THEN qdS := "Right. "; qdC := djDGRN; END;
+    TEXTOUT_P(qdS + qdG(djQG(qdN)), G1, 6, 118, 2, qdC, 310);
+    djWr(djQW(qdN), 6, 137, 306, djBLK);
+    IF djQI == 6 THEN
+      djSay("You got " + djF(djQR, 0) + " of 6 right. Tap Next to start over.", 201, djBLUE);
+    ELSE
+      djSay("Tap Next for another question.", 201, djGRAY);
+    END;
+  ELSE
+    TEXTOUT_P("Tap Up, Same or Down.", G1, 6, 118, 2, djBLUE, 310);
+    djSay("Make a prediction, then read the explanation.", 137, djGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF djQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"Up", "Same", "Down", "", "Help", "Back"});
+  END;
+END;
+
+djQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    djAfter();
+    djQDraw();
+    qzK := djGet();
+    qzA := 0;
+    IF qzK >= 101 AND qzK <= 103 THEN qzA := qzK - 100; END;
+    IF qzK >= 42 AND qzK <= 44 THEN qzA := qzK - 41; END;
+    IF djQA == 0 THEN
+      IF qzA > 0 THEN
+        djQA := qzA; djQN := djQN + 1;
+        IF qzA == djQG(djQO(djQI)) THEN djQR := djQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF djQI == 6 THEN djQNew(); ELSE djQI := djQI + 1; djQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN djHelp(3); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// TWO HONEST EXPERTS
+// ------------------------------------------------------------
+
+// One cell of the table: its corner, colours, small line and lump sum.
+djCell(ceX, ceY, ceC, ceF, ceS, ceV)
+BEGIN
+  RECT_P(G1, ceX, ceY, ceX + 101, ceY + 30, ceC, ceF);
+  TEXTOUT_P(ceS, G1, ceX + 5, ceY + 2, 1, ceC, 94);
+  TEXTOUT_P(djD(ceV), G1, ceX + 5, ceY + 14, 2, djBLK, 95);
+END;
+
+// "falls by $141,234", "rises by ...", "does not change".
+djHow(hoA, hoB)
+BEGIN
+  IF hoB < hoA THEN RETURN "falls by " + djD(hoA - hoB) + "."; END;
+  IF hoB > hoA THEN RETURN "rises by " + djD(hoB - hoA) + "."; END;
+  RETURN "does not change.";
+END;
+
+djExDr()
+BEGIN
+  LOCAL exA, exB, exG, exR, exS;
+  exA := djLump(djEA(1), djEA(2)); exB := djLump(djEB(1), djEB(2));
+  exG := djLump(djEB(1), djEA(2)); exR := djLump(djEA(1), djEB(2));
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("Two Honest Experts", G1, 6, 2, 2, djBLUE, 200);
+  djSay("One worker: " + djD(djW) + " a year today, " + djYrs() + " of lost pay.", 19, djGRAY);
+  TEXTOUT_P("Discount", G1, 112, 34, 1, djGRAY, 90);
+  TEXTOUT_P("A: " + djFx(djEA(2)) + "%", G1, 156, 34, 1, djBLUE, 56);
+  TEXTOUT_P("Discount", G1, 218, 34, 1, djGRAY, 90);
+  TEXTOUT_P("B: " + djFx(djEB(2)) + "%", G1, 262, 34, 1, djDORN, 56);
+  TEXTOUT_P("Pay growth", G1, 6, 50, 1, djGRAY, 96);
+  TEXTOUT_P("A: " + djFx(djEA(1)) + "%", G1, 6, 62, 1, djBLUE, 96);
+  TEXTOUT_P("Pay growth", G1, 6, 84, 1, djGRAY, 96);
+  TEXTOUT_P("B: " + djFx(djEB(1)) + "%", G1, 6, 96, 1, djDORN, 96);
+  djCell(107, 47, djBLUE, djLBLU, "Expert A", exA);
+  djCell(213, 47, djGRAY, djWHT, "A with B's discount", exR);
+  djCell(107, 81, djGRAY, djWHT, "A with B's growth", exG);
+  djCell(213, 81, djDORN, djLORN, "Expert B", exB);
+  exS := "The estimates are " + djD(ABS(exA - exB)) + " apart.";
+  IF exA == exB THEN exS := "The estimates agree."; END;
+  TEXTOUT_P(exS, G1, 6, 118, 2, djDRED, 310);
+  exS := "Both got the math right. They chose different rates.";
+  IF djEA(1) == djEB(1) AND djEA(2) == djEB(2) THEN exS := "They chose the same rates. Tap Set B to change one."; END;
+  djSay(exS, 135, djBLK);
+  djSay("Change only A's pay growth to B's. A's estimate", 151, djDMAG);
+  djSay(djHow(exA, exG), 164, djDMAG);
+  djSay("Change only A's discount rate to B's. A's estimate", 177, djDGRN);
+  djSay(djHow(exA, exR), 190, djDGRN);
+  djSay("The two changes need not add up to the full difference.", 204, djGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Set A", "Set B", "", "Quiz", "Help", "Back"});
+END;
+
+// The form for one expert's two rates; esW = "A" or "B".  Returns them.
+djExSet(esL, esW)
+BEGIN
+  LOCAL esG, esR, esO;
+  esG := esL(1); esR := esL(2);
+  esO := INPUT({{esG,[0]},{esR,[0]}}, "Expert " + esW, {"Growth %:", "Discount %:"},
+    {"Yearly pay growth, -5 to 10 percent", "Yearly discount rate, 0 to 15 percent"});
+  djAfter();
+  IF esO == 0 THEN RETURN esL; END;
+  IF djOK(esG, esR) == 0 THEN RETURN esL; END;
+  esG := djRnd(esG, "pay growth"); esR := djRnd(esR, "discount rate");
+  RETURN {esG, esR};
+END;
+
+djExp()
+BEGIN
+  LOCAL epG, epK;
+  epG := 1;
+  WHILE epG == 1 DO
+    djAfter();
+    djExDr();
+    epK := djGet();
+    IF epK == 101 OR epK == 42 THEN djEA := djExSet(djEA, "A"); END;
+    IF epK == 102 OR epK == 43 THEN djEB := djExSet(djEB, "B"); END;
+    IF epK == 104 THEN djQuiz(); END;
+    IF epK == 105 THEN djHelp(6); END;
+    IF epK == 106 OR epK == 4 THEN epG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE LUMP SUM IN THE BANK
+// ------------------------------------------------------------
+
+// djBk(k + 1) is what the bank holds k years from today: the payments
+// still to come, worked out as a lump sum at that date.  So the last one
+// is 0, with no error carried from year to year.
+djBkSet()
+BEGIN
+  LOCAL bsK, bsS, bsQ, bsF;
+  bsQ := djQ(djG, djR); bsS := 0;
+  bsF := 1;
+  IF djT == 1 THEN bsF := 1 / bsQ ^ 0.5; END;
+  djBk := MAKELIST(0, bsK, 0, djN);
+  FOR bsK FROM djN - 1 DOWNTO 0 DO
+    IF djT == 2 THEN bsS := bsS * bsQ + 1; ELSE bsS := (bsS + 1) * bsQ; END;
+    djBk(bsK + 1) := djW * (1 + djG / 100) ^ bsK * bsS * bsF;
+  END;
+END;
+
+djBkDr(bdY)
+BEGIN
+  LOCAL bdI, bdS, bdX, bdH, bdM, bdW;
+  LOCAL bdA, bdB, bdP, bdC;
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("Put the Lump Sum in the Bank", G1, 6, 2, 2, djBLUE, 230);
+  djSay(djD(djL) + " earns " + djFx(djR) + "% a year. The worker withdraws pay", 19, djGRAY);
+  djSay(djTim() + " each year. Amounts are in whole dollars.", 32, djGRAY);
+  // ---- a bar for today and one for the end of each year ----
+  bdM := 1;
+  FOR bdI FROM 1 TO djN DO bdM := MAX(bdM, djBk(bdI)); END;
+  bdS := djSlot(djN + 1);
+  bdW := bdS - 2;
+  IF bdS > 12 THEN bdW := bdS - 4; END;
+  FOR bdI FROM 0 TO djN DO
+    bdX := 8 + bdS * bdI;
+    bdH := ROUND(68 * djBk(bdI + 1) / bdM, 0);
+    bdC := djGRN; IF bdI == bdY THEN bdC := djBLUE; END;
+    IF bdH > 0 THEN RECT_P(G1, bdX, 119 - bdH, bdX + bdW, 118, bdC, bdC); END;
+    RECT_P(G1, bdX, 119, bdX + bdW, 119, bdC, bdC);
+    IF bdI == bdY THEN RECT_P(G1, bdX, 121, bdX + bdW, 123, djBLUE, djBLUE); END;
+  END;
+  // ---- one year as an account: whole dollars that add up ----
+  bdA := ROUND(djBk(bdY), 0); bdB := ROUND(djBk(bdY + 1), 0);
+  bdP := ROUND(djPay(bdY), 0);
+  // the interest is the difference, so that the lines add up; where that
+  // is below 0 (a rate of 0% or near it), the odd dollar goes to the pay
+  bdM := bdB + bdP - bdA;
+  IF bdM < 0 THEN bdM := 0; bdP := bdA - bdB; END;
+  TEXTOUT_P("Year " + djF(bdY, 0) + " of " + djF(djN, 0), G1, 6, 127, 2, djBLUE, 150);
+  djSay("Starting balance", 143, djBLK); djRt(djD(bdA), 306, 143, djBLK);
+  djSay("Plus interest earned", 155, djDGRN); djRt(djD(bdM), 306, 155, djDGRN);
+  djSay("Minus lost pay withdrawn", 167, djMAG); djRt(djD(bdP), 306, 167, djMAG);
+  LINE_P(G1, 220, 180, 306, 180, djGRAY);
+  djSay("Ending balance", 182, djBLUE); djRt(djD(bdB), 306, 182, djBLUE);
+  IF bdY == djN THEN
+    djSay("The last payment leaves $0. The lump sum was just enough.", 201, djDORN);
+  ELSE
+    djSay("Bars show balances. Tap a bar or press Left or Right.", 201, djGRAY);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Prev", "Next", "First", "Last", "Help", "Back"});
+END;
+
+djBank()
+BEGIN
+  LOCAL bkG, bkK, bkY;
+  djBkSet();
+  bkG := 1; bkY := 1;
+  WHILE bkG == 1 DO
+    djAfter();
+    djBkDr(bkY);
+    bkK := djGet();
+    IF bkK == -1 AND djTY >= 45 AND djTY < 126 THEN
+      bkY := MAX(1, MIN(djN, IP((djTX - 6) / djSlot(djN + 1))));
+    END;
+    IF bkK == 101 OR bkK == 7 THEN bkY := MAX(1, bkY - 1); END;
+    IF bkK == 102 OR bkK == 8 THEN bkY := MIN(djN, bkY + 1); END;
+    IF bkK == 103 THEN bkY := 1; END;
+    IF bkK == 104 THEN bkY := djN; END;
+    IF bkK == 105 THEN djHelp(2); END;
+    IF bkK == 106 OR bkK == 4 THEN bkG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// HOW MUCH DO THE RATES MATTER?  The lump sum against the discount rate
+// ------------------------------------------------------------
+
+// A round step for an axis that goes up to at least axM in 4 steps or
+// fewer: 1, 2 or 5 times a power of ten.
+djAxis(axM)
+BEGIN
+  LOCAL axP;
+  axP := 10 ^ FLOOR(LOG(axM / 4));
+  IF 4 * axP >= axM THEN RETURN axP; END;
+  IF 8 * axP >= axM THEN RETURN 2 * axP; END;
+  IF 20 * axP >= axM THEN RETURN 5 * axP; END;
+  RETURN 10 * axP;
+END;
+
+// "up 10.2%" or "down 8.8%", from the lump sum on the page to chB, or "no
+// change": one payment made today is today's pay at any rate.  With any
+// other case one point changes the lump sum by 0.3% or more.
+djChg(chB)
+BEGIN
+  LOCAL chP;
+  IF chB == djL THEN RETURN "no change"; END;
+  chP := ROUND(100 * (chB - djL) / djL, 1);
+  IF chP < 0 THEN RETURN "down " + djF(-chP, 1) + "%"; END;
+  RETURN "up " + djF(chP, 1) + "%";
+END;
+
+djRtDr()
+BEGIN
+  LOCAL rgM, rgS, rgI, rgX, rgY, rgT;
+  LOCAL rgU, rgE, rgL;
+  rgE := djN * djW;
+  rgM := MAX(djFast(djG, 0), rgE);
+  rgS := djAxis(rgM);
+  rgT := rgS * CEILING(rgM / rgS);
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("How Much Do the Rates Matter?", G1, 6, 2, 2, djBLUE, 250);
+  djSay(djD(djW) + " a year today, " + djYrs() + ", pay growth " + djFx(djG) + "%.", 19, djGRAY);
+  // ---- the axes: dollars up the side, the discount rate along the bottom ----
+  FOR rgI FROM 0 TO rgT / rgS DO
+    rgY := 142 - ROUND(104 * rgI * rgS / rgT, 0);
+    LINE_P(G1, 70, rgY, 310, rgY, djGRID);
+    IF rgS >= 1000000 AND rgI > 0 THEN rgL := "$" + djF(rgI * rgS / 1000000, 0) + " million"; ELSE rgL := djD(rgI * rgS); END;
+    djRt(rgL, 66, rgY - 6, djGRAY);
+  END;
+  FOR rgI FROM 0 TO 3 DO
+    rgX := 70 + 80 * rgI;
+    LINE_P(G1, rgX, 142, rgX, 145, djGRAY);
+    djRt(djF(5 * rgI, 0), rgX + 6, 146, djGRAY);
+  END;
+  TEXTOUT_P("Discount %", G1, 164, 146, 1, djGRAY, 60);
+  // ---- where both rates are equal: years times pay ----
+  rgY := 142 - ROUND(104 * rgE / rgT, 0);
+  FOR rgI FROM 0 TO 29 DO LINE_P(G1, 70 + 8 * rgI, rgY, 74 + 8 * rgI, rgY, djMAG); END;
+  // ---- the curve, a point every 4 pixels, and the rate chosen ----
+  rgU := 142 - ROUND(104 * djFast(djG, 0) / rgT, 0);
+  FOR rgI FROM 1 TO 60 DO
+    rgY := 142 - ROUND(104 * djFast(djG, rgI / 4) / rgT, 0);
+    LINE_P(G1, 66 + 4 * rgI, rgU, 70 + 4 * rgI, rgY, djBLUE);
+    LINE_P(G1, 66 + 4 * rgI, rgU + 1, 70 + 4 * rgI, rgY + 1, djBLUE);
+    rgU := rgY;
+  END;
+  rgX := 70 + ROUND(16 * djR, 0);
+  rgY := 142 - ROUND(104 * djL / rgT, 0);
+  LINE_P(G1, rgX, rgY, rgX, 142, djDGRN);
+  RECT_P(G1, rgX - 3, rgY - 3, rgX + 3, rgY + 3, djGRN, djGRN);
+  TEXTOUT_P("At " + djFx(djR) + "%, the lump sum is " + djD(djL) + ".", G1, 6, 159, 2, djDGRN, 310);
+  rgM := djLump(djG, djR + 1);
+  djSay("Discount rate +1 percentage point = " + djD(rgM) + ", " + djChg(rgM) + ".", 175, djBLUE);
+  rgM := djLump(djG + 1, djR);
+  djSay("Pay growth +1 percentage point = " + djD(rgM) + ", " + djChg(rgM) + ".", 187, djBLUE);
+  IF DIM(djNote) > 0 THEN
+    djSay(djNote, 203, djDORN);
+  ELSE
+    djSay("Dashes: equal rates, " + djF(djN, 0) + " " + djTi + " " + djD(djW) + ". Tap the graph, or use arrows.", 203, djMAG);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Case", "", "", "Bank", "Help", "Back"});
+END;
+
+djRates()
+BEGIN
+  LOCAL raG, raK;
+  raG := 1;
+  WHILE raG == 1 DO
+    djAfter();
+    djRtDr();
+    djNote := "";
+    raK := djGet();
+    IF raK == -1 AND djTX >= 62 AND djTY >= 30 AND djTY < 156 THEN
+      djR := MAX(0, MIN(15, ROUND((djTX - 70) / 8, 0) / 2));
+      djCalc();
+    END;
+    IF raK == 2 THEN djMove(1, 1); END;
+    IF raK == 12 THEN djMove(1, -1); END;
+    IF raK == 8 THEN djMove(2, 1); END;
+    IF raK == 7 THEN djMove(2, -1); END;
+    IF raK == 101 THEN djForm(); END;
+    IF raK == 104 THEN djBank(); END;
+    IF raK == 105 THEN djHelp(3); END;
+    IF raK == 106 OR raK == 4 THEN raG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// WHEN EACH PAYMENT FALLS, AND FINANCELAB
+// ------------------------------------------------------------
+
+djTmDr()
+BEGIN
+  LOCAL tdI, tdY, tdO, tdN, tdS;
+  tdO := djT;
+  tdN := {"The end of each year", "The middle of each year", "The start of each year"};
+  tdS := {"The first payment is a year away. FinanceLab says End.",
+    "The first payment is half a year away.", "The first payment is today. FinanceLab says Begin."};
+  DIMGROB_P(G1, 320, 240, djWHT);
+  TEXTOUT_P("When Does Each Payment Fall?", G1, 6, 2, 2, djBLUE, 230);
+  djSay("Tap a row or use Up or Down. Blue marks your choice.", 20, djGRAY);
+  FOR tdI FROM 0 TO 2 DO
+    tdY := 36 + 38 * tdI;
+    djT := tdI;
+    RECT_P(G1, 4, tdY, 315, tdY + 34, IFTE(tdI == tdO, djBLUE, djGRID), IFTE(tdI == tdO, djLBLU, djWHT));
+    TEXTOUT_P(tdN(tdI + 1), G1, 10, tdY + 3, 2, djBLK, 170);
+    TEXTOUT_P(djD(djLump(djG, djR)), G1, 214, tdY + 3, 2, djDGRN, 98);
+    TEXTOUT_P(tdS(tdI + 1), G1, 10, tdY + 19, 1, djBLK, 300);
+  END;
+  djT := tdO;
+  tdS := "Both rates are equal, so the timing does not matter.";
+  IF djR > djG THEN tdS := "The discount rate exceeds pay growth. With earlier payments, the money earns less interest, so you need a larger lump sum."; END;
+  IF djR < djG THEN tdS := "Pay grows faster than the money earns interest. Earlier payments include less pay growth, so you need a smaller lump sum."; END;
+  tdY := djWr(tdS, 6, 156, 306, djMAG);
+  djSay("This lab combines each year's pay into one payment.", tdY + 3, djGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"End", "Middle", "Start", "", "Help", "Back"});
+END;
+
+djTime()
+BEGIN
+  LOCAL tiG, tiK;
+  tiG := 1;
+  WHILE tiG == 1 DO
+    djAfter();
+    djTmDr();
+    tiK := djGet();
+    IF tiK >= 101 AND tiK <= 103 THEN djT := tiK - 101; END;
+    IF tiK >= 42 AND tiK <= 44 THEN djT := tiK - 42; END;
+    IF tiK == -1 AND djTY >= 36 AND djTY < 150 THEN djT := IP((djTY - 36) / 38); END;
+    IF tiK == 2 THEN djT := MAX(0, djT - 1); END;
+    IF tiK == 12 THEN djT := MIN(2, djT + 1); END;
+    IF tiK == 105 THEN djHelp(4); END;
+    IF tiK == 106 OR tiK == 4 OR tiK == 30 THEN tiG := 0; END;
+  END;
+  djCalc();
+END;
+
+// The five numbers that give the same lump sum in FinanceLab.
+djFinL()
+BEGIN
+  LOCAL flY, flJ, flP, flT;
+  flJ := djNet();
+  flP := djW * djSum(djQ(djG, djR), djN);
+  flT := djT;
+  IF flT == 1 THEN djT := 0; flP := djW * djSum(djQ(djG, djR), djN); djT := 1; END;
+  djPage("The Same Answer in FinanceLab", djBLUE, djWHT);
+  flY := djWr("Open FinanceLab and choose Classic 12C. Tap a row to select it. Tap again to enter its value.", 12, 28, 288, djBLK);
+  flY := flY + 4;
+  djLn("n", flY, djBLUE); TEXTOUT_P(djF(djN, 0), G1, 52, flY, 1, djBLK, 100); TEXTOUT_P("years of lost pay", G1, 170, flY, 1, djGRAY, 138);
+  flY := flY + 13;
+  djLn("i", flY, djBLUE); TEXTOUT_P(djFx(flJ), G1, 52, flY, 1, djBLK, 110); TEXTOUT_P("net discount rate (%)", G1, 170, flY, 1, djGRAY, 138);
+  flY := flY + 13;
+  djLn("PMT", flY, djBLUE); TEXTOUT_P(djF(djW, 0), G1, 52, flY, 1, djBLK, 100); TEXTOUT_P("current annual pay", G1, 170, flY, 1, djGRAY, 138);
+  flY := flY + 13;
+  djLn("FV", flY, djBLUE); TEXTOUT_P("0", G1, 52, flY, 1, djBLK, 100); TEXTOUT_P("nothing is left at the end", G1, 170, flY, 1, djGRAY, 138);
+  flY := flY + 17;
+  flY := djWr("Press Enter for the menu. Tap Settings and choose " + IFTE(flT == 2, "Begin", "End") + ". Tap PV, then Solve.", 12, flY, 288, djBLK);
+  flY := djWr("PV to the nearest dollar = " + djMn + djF(flP, 0) + ". The minus sign marks the deposit."
+    + IFTE(flP >= 10000000, " Large amounts may use E.", ""), 12, flY + 4, 288, djDGRN);
+  IF flT == 1 THEN
+    flY := djWr("For midyear, multiply the deposit by " + djFx(ROUND((1 + flJ / 100) ^ 0.5, 9)) + ", the square root of (1 + i " + djDv + " 100), to get " + djD(djL) + ".", 12, flY + 4, 288, djMAG);
+  ELSE
+    djWr("The net discount rate combines both rates. Here i = 100 " + djTi + " (" + djFx(1 + djR / 100) + " " + djDv + " " + djFx(1 + djG / 100) + " " + djMn + " 1).", 12, flY + 4, 288, djBLUE);
+  END;
+  djPgEnd("Tap or press a key to return.");
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// DMG_VALS: the numbers kept in Home.
+djVals()
+BEGIN
+  DMG_VALS := {djW, djN, djG, djR, 1 - djT / 2, djA, djL, djNet(),
+    djLump(djEA(1), djEA(2)), djLump(djEB(1), djEB(2)), djQR, djQN};
+END;
+
+// The worker, the rates and the two experts of the first run.
+djBase()
+BEGIN
+  djW := 50000; djN := 20; djG := 3; djR := 5;
+  djT := 0; djY := 20;
+  djEA := {4, 4}; djEB := {2.5, 5.5};
+  djCalc();
+  djQNew();
+END;
+
+djMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "DamagesLab", {"The case: pay, years, rates", "When each payment falls", "Check it in FinanceLab",
+    "Quiz: up, down or the same?", "Start over", "Help", "Quit DamagesLab"});
+  djAfter();
+  IF muI == 1 THEN djForm(); END;
+  IF muI == 2 THEN djTime(); END;
+  IF muI == 3 THEN djFinL(); END;
+  IF muI == 4 THEN djQuiz(); END;
+  IF muI == 5 THEN djBase(); djNote := "Original case restored. Quiz reset."; END;
+  IF muI == 6 THEN djHelp(1); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+djInit()
+BEGIN
+  // ---- house colours ----
+  djBLUE := #003CC8h; djMAG := #C800C8h;
+  djGRN := #008C3Ch; djORNG := #FF4500h; djGRAY := #5A5A5Ah;
+  djFOOT := #1E90FFh; djGRID := #E1E4EBh; djWHT := #FFFFFFh;
+  djBLK := #000000h; djLBLU := #DCE6FFh; djLMAG := #FAE6FAh;
+  djLORN := #FFF0DCh;
+  djDGRN := #00691Eh; djDMAG := #A000A0h; djDORN := #AF3200h; djDRED := #C80000h;
+  // ---- the minus sign that STRING writes, times, divided by ----
+  djMn := CHAR(8722); djTi := CHAR(215); djDv := CHAR(247);
+  djTX := -1; djTY := -1;
+  djNote := "";
+  // RANDOM starts at the same place on every calculator that is new or was
+  // reset, so the clock is mixed in: the order of the questions differs.
+  IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN djNote := ""; END;
+  djQSet();
+  djBase();
+  djVals();
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+djWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, djWHT);
+  RECT_P(G1, 4, 4, 315, 235, djORNG, djLORN);
+  TEXTOUT_P("DamagesLab", G1, 14, 10, 3, djBLUE, 220);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, djGRAY, 64);
+  TEXTOUT_P("How much money today replaces lost pay?", G1, 14, 34, 2, djBLK, 296);
+  TEXTOUT_P("An injury ends a worker's $50,000-a-year job.", G1, 14, 54, 1, djBLK, 292);
+  TEXTOUT_P("The worker loses 20 years of pay. A court may", G1, 14, 67, 1, djBLK, 292);
+  TEXTOUT_P("award a lump sum today to replace that pay.", G1, 14, 80, 1, djBLK, 292);
+  TEXTOUT_P("Use Up or Down for pay growth and Left or Right", G1, 14, 98, 1, djDGRN, 292);
+  TEXTOUT_P("for the discount rate. Watch the lump sum change.", G1, 14, 111, 1, djDGRN, 292);
+  TEXTOUT_P("Tap Experts. Two experts study the same worker.", G1, 14, 129, 1, djDMAG, 292);
+  TEXTOUT_P("Their answers differ by $251,069. Both got the math", G1, 14, 142, 1, djDMAG, 292);
+  TEXTOUT_P("right. What did they do differently?", G1, 14, 155, 1, djDMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 176, 1, djDRED, 292);
+  TEXTOUT_P("forensic or legal use. Not financial or legal advice.", G1, 14, 189, 1, djDRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 212, 2, djFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  djWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT DamagesLab()
+BEGIN
+  LOCAL mnK, mnGo, mnW, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  djInit();
+  djWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    djAfter();
+    djVals();
+    djDraw();
+    djNote := "";                      // a note lasts one frame
+    mnK := djGet();
+    IF mnK == -1 THEN
+      IF djTX >= 250 AND djTY < 80 THEN
+        mnW := IFTE(djTX >= 283, 1, -1);
+        IF djTY >= 17 AND djTY < 44 THEN djMove(1, mnW); END;
+        IF djTY >= 50 AND djTY < 78 THEN djMove(2, mnW); END;
+      END;
+      IF djTY >= 112 AND djTY < 186 THEN djY := MAX(1, MIN(djN, IP((djTX - 7) / djSlot(djN)) + 1)); END;
+    END;
+    IF mnK == 2 THEN djMove(1, 1); END;
+    IF mnK == 12 THEN djMove(1, -1); END;
+    IF mnK == 8 THEN djMove(2, 1); END;
+    IF mnK == 7 THEN djMove(2, -1); END;
+    IF mnK == 101 THEN djExp(); END;
+    IF mnK == 102 THEN djForm(); END;
+    IF mnK == 103 THEN djRates(); END;
+    IF mnK == 104 THEN djBank(); END;
+    IF mnK == 105 THEN djHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := djMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in DMG_VALS.
+  djVals();
+  djQT := {}; djQW := {}; djBk := {};
+  mnS := "DamagesLab. The lump sum is " + djD(djL);
+  IF djQN > 0 THEN mnS := mnS + ", quiz " + djF(djQR, 0) + " of " + djF(djQN, 0) + " right"; END;
+  mnS := mnS + ". See DMG_VALS";
+  RETURN mnS;
+END;

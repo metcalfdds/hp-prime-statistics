@@ -1,6 +1,6 @@
 # DamagesLab beta ver01 on the Virtual Calculator
 
-**Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program and, for step 10, FinanceLab beta ver18. Keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
+**Not done, and no longer needed: beta ver02 has its own steps in `verify/damageslab_ver02/calculator_check.md`.** It needs Roger's PC. Start with a clean calculator that holds only this program and, for step 10, FinanceLab beta ver18. Keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
 
 **Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
 

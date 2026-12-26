@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.pat
 sys.path.insert(0, HERE)
 from words import HELP, QUIZ
 OUT = os.path.join(REPO, 'candidates', 'DamagesLab_beta_ver01.txt')
+if os.path.exists(os.path.join(HERE, os.path.basename(OUT))): OUT = os.path.join(HERE, os.path.basename(OUT))  # since ver02 took its place in candidates/
 if not os.path.exists(OUT) and os.path.exists(OUT.replace('candidates', 'programs')): OUT = OUT.replace('candidates', 'programs')
 GW = json.load(open(os.path.join(REPO, 'verify', 'round11', 'glyph_widths_vc.json')))
 WIDTH, FIRST, LAST, STEP = 292, 28, 206, 13
