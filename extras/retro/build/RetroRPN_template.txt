@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// RETRORPN - beta ver01
+// RETRORPN - beta ver02
 // Just for fun: a calculator from the old days inside the HP Prime,
 //   with a gray-green LCD, dot-matrix letters, a stack, and reverse
 //   Polish notation (RPN).  It really calculates, statistics too.
@@ -55,6 +55,12 @@
 //   (z, t, F) or as a sum of positive terms (chi-square), never as 1
 //   minus something, so a small one keeps its digits.
 //
+// beta ver02 (26 Dec 2026): answers at the two ends of the Prime's range.
+//   e^x and y^x gave 0 for answers from 1E-499 to about 1E-495, SD gave 0
+//   for very small data and a wrong number for very large data, and a
+//   total, mean, median, percent or percent change could run over on the
+//   way to an answer that fits.  MOD and the angles in degrees use the
+//   Prime's own MOD, which is exact: 1E30 MOD 7 is 1, and was 1E18.
 // beta ver01 (25 Dec 2026): first version.
 // ============================================================
 
@@ -572,7 +578,6 @@ BEGIN
   IF poY < 0 AND poX <> IP(poX) THEN RETURN {0, "That power of a negative", "number is not real."}; END;
   poL := poX * LOG(ABS(poY));
   IF poL >= 499.9999 THEN RETURN rtBigE(); END;
-  IF poL <= -499 THEN RETURN {1, 0, ""}; END;
   RETURN rtOut(poY ^ poX);
 END;
 
@@ -585,7 +590,7 @@ BEGIN
   tgW := ASIN(1) / 1.5707963267949;
   tgA := tgX;
   IF rtA == 1 THEN
-    tgA := tgX - 360 * FLOOR(tgX / 360);
+    tgA := tgX MOD 360;
     IF tgN <> 10 AND (tgA == 0 OR tgA == 180) THEN RETURN {1, 0, ""}; END;
     IF tgA == 90 OR tgA == 270 THEN
       IF tgN == 10 THEN RETURN {1, 0, ""}; END;
@@ -703,7 +708,10 @@ BEGIN
   IF caN == 1 THEN RETURN rtOut(caY + caX); END;
   IF caN == 2 THEN RETURN rtOut(caY - caX); END;
   IF caN == 3 OR caN == 41 THEN
-    IF caN == 41 THEN caX := caX / 100; END;
+    IF caN == 41 THEN
+      // the hundredth of the larger kind, so that it does not fall to 0
+      IF ABS(caX) < 1 THEN caY := caY / 100; ELSE caX := caX / 100; END;
+    END;
     IF caX <> 0 AND caY <> 0 THEN
       IF LOG(ABS(caX)) + LOG(ABS(caY)) >= 499.9999 THEN RETURN rtBigE(); END;
     END;
@@ -737,7 +745,6 @@ BEGIN
   END;
   IF caN == 16 THEN
     IF caX > 1151.2 THEN RETURN rtBigE(); END;
-    IF caX < -1140 THEN RETURN {1, 0, ""}; END;
     RETURN rtOut(EXP(caX));
   END;
   IF caN == 18 THEN RETURN rtPow(10, caX); END;
@@ -758,11 +765,14 @@ BEGIN
   END;
   IF caN == 42 THEN
     IF caY == 0 THEN RETURN {0, "A change from 0 has", "no percent."}; END;
+    // both numbers are moved away from the ends of the range
+    IF MAX(ABS(caX), ABS(caY)) > 1E400 AND ABS(caY) > 1E-400 THEN caX := caX / 100000; caY := caY / 100000; END;
+    IF MAX(ABS(caX), ABS(caY)) < 1E-400 THEN caX := caX * 1E100; caY := caY * 1E100; END;
     RETURN rtOut(100 * (caX - caY) / caY);
   END;
   IF caN == 43 THEN
     IF caX == 0 THEN RETURN {0, "Nothing can be divided", "by 0."}; END;
-    RETURN rtOut(caY - caX * FLOOR(caY / caX));
+    RETURN rtOut(caY MOD caX);
   END;
   IF caN == 44 THEN RETURN rtOut(IP(caX)); END;
   IF caN == 45 THEN
@@ -799,26 +809,38 @@ END;
 rtStat(stN)
 BEGIN
   LOCAL stI, stC, stM, stQ, stL;
+  LOCAL stK, stD;
   stC := SIZE(rtX);
   IF stC == 0 THEN RETURN {0, "No data yet: type a", "value and tap Σ+."}; END;
+  // the data are counted in units of stK, which is 1 unless they are near
+  // an end of the Prime's range
+  stD := 0; stK := 1;
+  FOR stI FROM 1 TO stC DO stD := MAX(stD, ABS(rtX(stI))); END;
+  IF stD > 1E400 THEN stK := 100000; END;
+  IF stD > 0 AND stD < 1E-400 THEN stK := 1E-100; END;
   stM := 0;
-  FOR stI FROM 1 TO stC DO stM := stM + rtX(stI); END;
-  IF stN == 65 THEN rtSay("Total of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM); END;
+  FOR stI FROM 1 TO stC DO stM := stM + rtX(stI) / stK; END;
+  IF stN == 65 THEN rtSay("Total of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM * stK); END;
   stM := stM / stC;
-  IF stN == 63 THEN rtSay("Mean of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM); END;
+  IF stN == 63 THEN rtSay("Mean of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), ""); RETURN rtOut(stM * stK); END;
   IF stN == 64 THEN
     IF stC < 2 THEN RETURN {0, "An SD needs 2 values", "or more."}; END;
+    // stD: 1, or a power of ten near the largest deviation when its square
+    // would leave the range
+    stD := 0;
+    FOR stI FROM 1 TO stC DO stD := MAX(stD, ABS(rtX(stI) / stK - stM)); END;
+    IF stD > 1E150 OR (stD > 0 AND stD < 1E-150) THEN stD := 10 ^ FLOOR(LOG(stD)); ELSE stD := 1; END;
     stQ := 0;
-    FOR stI FROM 1 TO stC DO stQ := stQ + (rtX(stI) - stM) ^ 2; END;
+    FOR stI FROM 1 TO stC DO stQ := stQ + ((rtX(stI) / stK - stM) / stD) ^ 2; END;
     rtSay("SD of " + STRING(stC, 2, 0) + " values,", "divided by (n - 1)");
-    RETURN rtOut((stQ / (stC - 1)) ^ 0.5);
+    RETURN rtOut((stQ / (stC - 1)) ^ 0.5 * stD * stK);
   END;
   stL := SORT(rtX);
   IF stN == 67 THEN rtSay("The smallest value", ""); RETURN rtOut(stL(1)); END;
   IF stN == 68 THEN rtSay("The largest value", ""); RETURN rtOut(stL(stC)); END;
   rtSay("Median of " + STRING(stC, 2, 0) + IFTE(stC == 1, " value", " values"), "");
   IF stC MOD 2 == 1 THEN RETURN rtOut(stL((stC + 1) / 2)); END;
-  RETURN rtOut((stL(stC / 2) + stL(stC / 2 + 1)) / 2);
+  RETURN rtOut((stL(stC / 2) / stK + stL(stC / 2 + 1) / stK) / 2 * stK);
 END;
 
 // How many numbers operation neN takes from the stack.
@@ -990,7 +1012,7 @@ BEGIN
   END;
   IF pgN == 5 THEN
     pgT := "ABOUT";
-    pgL := {"RetroRPN beta ver01", "Roger D. Metcalf, 2026", "A bonus, just for fun:", "a salute to the LCD", "calculators of the", "1980s.  It is not one", "of them, and holds no", "code of theirs.", "A teaching aid, not for", "casework."};
+    pgL := {"RetroRPN beta ver02", "Roger D. Metcalf, 2026", "A bonus, just for fun:", "a salute to the LCD", "calculators of the", "1980s.  It is not one", "of them, and holds no", "code of theirs.", "A teaching aid, not for", "casework."};
   END;
   BLIT_P(G1, 0, 0, G3);
   rtTx(pgT, 12, 22, 0);

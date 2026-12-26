@@ -269,7 +269,10 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'STRING in standard form writes a number out when it is below 1E12 and needs no more than 12 decimals (2.3E-9 is '
          '0.0000000023, 5E-12 is 0.000000000005, 999999999999 as it is), and otherwise with a power of ten and the small '
          'capital E (4.9E-12, 1.2E-12, 1.23456789012E-5, 1.00000000001E-3, 1E12): modelled only when Harness.std_device is '
-         'set, because the fleet\'s verify scripts read the runner\'s own form (Virtual Calculator, StdProbe beta 1, 25 Dec 2026)']
+         'set, because the fleet\'s verify scripts read the runner\'s own form (Virtual Calculator, StdProbe beta 1, 25 Dec 2026)',
+         'MOD is worked out on the 12 decimal digits that the calculator holds, and exactly: 0.3 MOD 0.1 is 0, 1E20 MOD 0.7 is '
+         '0.6, 1E30 MOD 7 and 1E300 MOD 7 are 1: modelled for numbers with decimals and for whole ones from 1E15 on (the harness had 0.3 MOD 0.1 = 0.1); '
+         'e^x and y^x answer 0 below 1E-499 and are right above it (Virtual Calculator, EdgeProbe beta 1, 26 Dec 2026)']
 BINOM_CDF_NMAX = 200000
 BINOM_CDF_VMAX = 50000                  # n p (1 - p) at n = 200,000 and p = 0.5
 LIST_MAX = 10000
@@ -668,6 +671,19 @@ def apply():
             t[nm_] = limited
         return t
     R.Harness._build_table = _build_table24
+    # fact 30: MOD is worked out on the decimals that the calculator holds
+    import hpkit.interp as _HI
+    from fractions import Fraction as _Fr
+    mod0 = _HI.BUILTINS['MOD']
+
+    def mod30(m, a):
+        x, b = a[0], a[1]
+        if isinstance(x, float) and isinstance(b, float) and b and abs(x) < 1e308 and not (x.is_integer() and b.is_integer() and abs(x) < 1e15):
+            X, B = _Fr('%.12g' % x), _Fr('%.12g' % b)
+            if B:
+                return float(X - B * (X // B))
+        return mod0(m, a)
+    _HI.BUILTINS['MOD'] = mod30
     # fact 25: a list of lists takes two places in one pair of parentheses
     index0, assign0 = R.Harness._index, R.Harness._assign
 
