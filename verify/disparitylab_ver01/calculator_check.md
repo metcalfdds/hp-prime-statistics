@@ -1,12 +1,14 @@
 # DisparityLab beta ver01 on the Virtual Calculator
 
-**Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
+**Use [the steps for beta ver02](../disparitylab_ver02/calculator_check.md).** That version took this one's place before these steps were done.
+
+It was not done. It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
 
 **Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
 
 | Step | Do | It should show | It showed |
 |---|---|---|---|
-| 1 | Paste `candidates/DisparityLab_beta_ver01.txt` into a new program named `DisparityLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
+| 1 | Paste `DisparityLab_beta_ver01.txt` into a new program named `DisparityLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
 | 2 | Run it from the Program Catalog. Then Esc twice, and run it by typing `DisparityLab` in Home, without parentheses. | The opening page both times, no line cut, with "Teaching aid only. Not validated for clinical, forensic or legal use." | |
 | 3 | Any key. | 10 of 20, 50%; 7 of 20, 35%. Four-fifths 70%, **Flag**. 0.96 SDs, No flag. p = 0.5231, No flag. "They disagree: 1 of 3 flags this gap." Both red sentences are whole. | |
 | 4 | Right three times, one press at a time. | 40 people each: 1.36 SDs, p = 0.2580. 100 each: 2.15 SDs, p = 0.0449, all three flag. 200 each: 3.03 SDs, p = 0.0033. The 70% never changes. | |
