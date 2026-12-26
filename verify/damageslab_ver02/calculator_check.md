@@ -4,7 +4,7 @@
 
 **Before step 1:** the whole gate passed, with hp-prime-kit (`gate_output.txt`), and the monkey test had 1,000 random sessions with no failure (`monkey_output.txt`).
 
-**The order.** Check, then the calculator was closed and its file was collected for `candidates/DamagesLab_beta_ver02_checked.zip`, with nothing run. The steps from 2 on were played with that checked file. The calculator also held the other court programs and FinanceLab.
+**The order.** Check, then the calculator was closed and its file was collected for `candidates/DamagesLab_beta_ver02_checked.zip` (now in this folder, since beta ver03), with nothing run. The steps from 2 on were played with that checked file. The calculator also held the other court programs and FinanceLab.
 
 | Step | Do | It should show | It showed |
 |---|---|---|---|
