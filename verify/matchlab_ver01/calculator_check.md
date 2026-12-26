@@ -2,6 +2,8 @@
 
 **Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program, and keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
 
+**Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
+
 | Step | Do | It should show | It showed |
 |---|---|---|---|
 | 1 | Paste `candidates/MatchLab_beta_ver01.txt` into a new program named `MatchLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
