@@ -1,10 +1,10 @@
-"""test_MatchLab.py: MatchLab beta ver02 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_MatchLab.py: MatchLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions, worked out here from the city and the match rate, and a simulation of the model itself."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import itertools, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/MatchLab_beta_ver02.txt', 'programs/MatchLab_beta_ver02.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/MatchLab_beta_ver03.txt', 'programs/MatchLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'MATCHLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 CITY = lambda n, x: [S(2), F(n, x)]; M = lambda n: [S(6), P(n)]
@@ -42,6 +42,19 @@ for N, X in ((40, 10), (20, 20), (60, 6), (30, 100)):
     p, q = left / seen, 1 / (1 + N / X)
     if abs(p - q) > 4.5 * math.sqrt(q * (1 - q) / seen): b.append((N, X, p, q))
 C.ok('the model played out 400,000 times for each of 4 small cities: among the times that the defendant matches, the defendant left the sample 1/(1 + N/X) of the time', not b, b)
+# the same with a second piece of evidence that is independent of the match under each hypothesis (LR 5), and with one that is not
+b = []; q1, q0 = .5, .1
+for N, X in ((40, 10), (20, 20), (60, 6)):
+    got = []
+    for free in (1, 0):
+        left = seen = 0
+        for _ in range(400000):
+            if rng.randrange(N + 1) == 0: hit = rng.random() < q1; seen += hit; left += hit
+            elif rng.random() < 1 / X: seen += rng.random() < (q0 if free else q1)     # not free: the same trait gives the match and the evidence
+        got.append((left / seen, seen))
+    q = 5 / (5 + N / X); p, n_ = got[0]
+    if abs(p - q) > 4.5 * math.sqrt(q * (1 - q) / n_) or got[1][0] > q - .05: b.append((N, X, got, q))
+C.ok('played out with other evidence that has an LR of 5: LR/(LR + N/X) when it is independent of the match under both hypotheses, and too high when it is not', not b, b)
 b = []
 for N, X, lr in itertools.product(STEPN, STEPX, (Fr(1), Fr(10), Fr(100), Fr(10000), Fr(1, 100))):
     prior, like = Fr(1, N + 1), Fr(1, X); post = prior * lr / (prior * lr + (1 - prior) * like)
@@ -102,7 +115,7 @@ C.ok('a tap picks each of the six lines of evidence, and one beside them picks n
 
 # ---- the quiz ----
 KEY = {}; b = []
-sys.path.insert(0, REPO + 'verify/matchlab_ver02'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/matchlab_ver03'); from words import QUIZ, HELP
 C.ok('the quiz has six quotes, two of each kind', sorted(g for g, _, _ in QUIZ) == [1, 1, 2, 2, 3, 3])
 norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q))
 orders = set()
@@ -137,7 +150,7 @@ C.ok('Help opens at the page that belongs to the screen', [txt(r_, pages(r_)[3])
 # ---- point 3: what is chosen and not measured is said ----
 r = L.run(E1 + [S(5)] + [K(8)] * 9 + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 C.ok('the help has 9 pages, each with its words', len(H_) == 9 and all('help %d/9: ' % (i + 1) + ti in h and all(norm(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
-for z in ('We chose 10 for Weak, 100 for Moderate and 10,000 for Strong.', "Each is the top of its range on LRLab's scale (ENFSI, 2015).", 'Points away divides the odds by 100, as an alibi might. We picked 100 for this example.', 'No. We expect 10 other matches. If everyone starts equally likely, the probability that the defendant left the sample is 1 in 11 with the match alone.', 'In this model the person who left the sample always matches.', 'This model starts with equal probabilities.', 'Close relatives may match more often than strangers.', 'A lab can mix up two samples.', 'It never calculates a probability of guilt.', 'The city, the match rate and the quotes are made up.', 'Ten is an average.'): C.ok('the help says "%s"' % z, z in every)
+for z in ('We chose 10 for Weak, 100 for Moderate and 10,000 for Strong.', "These examples use LRLab's ranges. Each label covers many values.", 'Find the LR first. Then choose a label.', 'Anyone else matches with a probability of 1 in 100,000. Multiply the starting odds by 100,000.', 'We assume the match and other evidence are independent whether the defendant or someone else left the sample.', 'pp. 17 to 18. LRLab adapts the labels.', 'Points away divides the odds by 100, as an alibi might. We picked 100 for this example.', 'No. We expect 10 other matches. If everyone starts equally likely, the probability that the defendant left the sample is 1 in 11 with the match alone.', 'In this model the person who left the sample always matches.', 'Everyone starts equally likely. In real cases some people could not have been there.', 'Close relatives may match more often than strangers.', 'A lab can mix up two samples.', 'It never calculates a probability of guilt.', 'The city, the match rate and the quotes are made up.', 'Ten is an average.'): C.ok('the help says "%s"' % z, z in every)
 r = L.run(E1 + [S(3)] + OUT); t = one(txt(r, pages(r)[-2])); C.ok('the page of evidence says who chose its numbers, that the evidence must be separate from the match, and that no percent is a probability of guilt', all(z in t for z in ("We chose the upper ends of LRLab's ranges for Weak, Moderate and Strong (10, 100 and 10,000). Values can vary.", 'Use the multiplier only for independent evidence.', 'Neither gives a probability of guilt.')))
 r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step and carries the approved warning', all(z in t for z in ('What does a "1 in 100,000" match mean?', 'Tap Claims to compare three statements.', 'It cannot tell us who is guilty.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
 r = L.run(E1 + [S(1), S(3), K(4)] + OUT); t = one(txt(r, pages(r)[3])); C.ok("the page on the defender's fallacy calls 1 in 11 right when nothing else is known, and names the two mistakes", 'Everyone starts equally likely here. With the match alone,' in t and '= 9.1%.' in t and 'Mistake 1. "The match is worth nothing."' in t and 'Mistake 2. Ignoring other evidence.' in t)
