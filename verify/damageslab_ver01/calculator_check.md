@@ -1,0 +1,25 @@
+# DamagesLab beta ver01 on the Virtual Calculator
+
+**Not done yet.** It needs Roger's PC. Start with a clean calculator that holds only this program and, for step 10, FinanceLab beta ver18. Keep a picture of each step. Afterwards put the calculator's folder back as it was. Write what each step showed in the last column.
+
+**Before step 1, on a computer that has hp-prime-kit:** run the whole gate and the monkey test (the two commands at the end of `README.md` in this folder), because two of the gate's five steps have not been run yet. Mend what they find first.
+
+| Step | Do | It should show | It showed |
+|---|---|---|---|
+| 1 | Paste `candidates/DamagesLab_beta_ver01.txt` into a new program named `DamagesLab_beta_ver01`. Edit, **Check**. Close, and collect the `.hpprgm` before anything is run. | "No errors in the program" | |
+| 2 | Run it from the Program Catalog. Then Esc twice, and run it by typing `DamagesLab` in Home, without parentheses. | The opening page both times, no line cut, with "Teaching aid only. Not validated for clinical, forensic or legal use. Not financial or legal advice." | |
+| 3 | Any key. | 3% and 5%. "The pay, added up: $1,383,824". "Lump sum today: $822,186". 20 bars. "Year 20: the pay is $90,306. It is worth $34,035 today." | |
+| 4 | Tap the first bar, then the tenth. | "Year 1: the pay is $51,500. It is worth $49,048 today." Then year 10. | |
+| 5 | Up 15 times, Down 31 times, Left 11 times, Right 31 times. Then each of the four boxes with a minus or a plus once. | Pay growth stops at 10% and at −5%, the discount rate at 0% and at 15%, each with an orange note. The minus sign before 5 is whole. | |
+| 6 | Menu, **Start over**. **Experts**. | $1,000,000, $863,334, $861,536 and $748,931. "They are $251,069 apart." The soft key **Experts** is whole: it is 1 pixel wider than "Chance". | |
+| 7 | **Set A**: 3 and 3. **Set B**: 6 and 6. Then **Set B**: −1.23456 and 20; then −1.23456 and 4. | "Their answers are the same", with $1,000,000 twice. 20 is refused with the range. The last one is taken, with a sentence that the growth was rounded to −1.235%. | |
+| 8 | Back, **Rates**. Tap the graph at three places. Up, Down, Left, Right. | A smooth curve, a green mark on it, magenta dashes at $1,000,000. The labels up the side and along the bottom are whole. | |
+| 9 | **Case**: 500000, 50, 10, 0. Look at every page. | $640,149,691 and no line cut. On Rates the labels say "million". | |
+| 10 | **Start over**. Menu, **Check it in FinanceLab**. Then type the five numbers in FinanceLab as the page says. | i = 1.941747573. FinanceLab gives −822,186.35. | |
+| 11 | Menu, **When each payment falls**: tap each line. After **Middle** and after **Start** open **Check it in FinanceLab** and **Bank**. | $822,186, $830,130, $838,151. | |
+| 12 | **Bank**: Next, Last, First, a tap on a bar. | Year 1: $822,186 + $41,110 − $51,500 = $811,796 (with payments at the end of the year). Year 20 ends with $0. | |
+| 13 | Menu, **Quiz**. Answer all six, two of them wrong on purpose. Leave, run the program again, open the quiz. | Each answer has its reason. "You got 4 of 6 right." Another order the second time. | |
+| 14 | **Help** from the first page: all 10 pages with the right arrow, one step back with the left arrow, then Esc. | Every line is inside its page. | |
+| 15 | Menu, **Quit DamagesLab**. Type `DMG_VALS` in Home. | The returned line, "DamagesLab. The lump sum is $822,186...", in a box of at most five lines. Twelve numbers in `DMG_VALS`. | |
+
+**On a G1 and a G2, later:** is a change of page quick? By a count of its statements the slowest page takes about 0.4 seconds on a G1. Can a finger pick one bar of 50? They are 6 pixels apart.
