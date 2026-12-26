@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""make_retrorpn.py -- builds extras/retro/RetroRPN_beta_ver01.txt from RetroRPN_template.txt: the typeface of font57.py as two tables, and the
+"""make_retrorpn.py -- builds extras/retro/RetroRPN_beta_ver02.txt from RetroRPN_template.txt: the typeface of font57.py as two tables, and the
 fleet's comma routine, word for word from tools/comma_helper_reference_v1.txt under this program's prefix.
 
     python3 extras/retro/build/make_retrorpn.py"""
 import os, re, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'RetroRPN_beta_ver01.txt'); TOOLS = os.path.join(HERE, '..', '..', '..', 'tools')
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'RetroRPN_beta_ver02.txt'); TOOLS = os.path.join(HERE, '..', '..', '..', 'tools')
 sys.path.insert(0, HERE)
 import font57 as T
 
-TESTED = '''//   Beta ver01 has run in the PC harness (ppl_run_v3e) and on the Virtual
+TESTED = '''//   Beta ver02 has run in the PC harness (ppl_run_v3e) and on the Virtual
 //   Calculator, and not yet on a G1, a G2, an iPhone or an iPad.'''
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""verify_RetroRPN_beta_ver01.py -- checks of RetroRPN beta ver01 in the PC runner (tools/ppl_run_v3e.py with the device facts of prime_facts_v1.py).
+"""verify_RetroRPN_beta_ver02.py -- checks of RetroRPN beta ver02 in the PC runner (tools/ppl_run_v3e.py with the device facts of prime_facts_v1.py).
 
-    HPKIT=/path/to/hp-prime-kit python3 extras/retro/verify_RetroRPN_beta_ver01.py
+    HPKIT=/path/to/hp-prime-kit python3 extras/retro/verify_RetroRPN_beta_ver02.py
 
 A  the numbers, against mpmath, exact whole numbers and round trips        D  numbers as text: they fit, they read back, a small one never shows as 0
 B  the stack, UNDO and the data, against a calculator written in Python    E  every screen of the random sessions: inside the glass, no letter without dots
@@ -11,7 +11,7 @@ import mpmath as mp
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '..', '..')); sys.path[:0] = [os.path.join(REPO, 'tools'), os.path.join(HERE, 'build')]
 import ppl_run_v3e as R, prime_facts_v1 as PF, font57 as T
 PF.apply(); mp.mp.dps = 40
-FILE = os.path.join(HERE, 'RetroRPN_beta_ver01.txt'); SRC = open(FILE, encoding='utf-8').read()
+FILE = os.path.join(HERE, 'RetroRPN_beta_ver02.txt'); SRC = open(FILE, encoding='utf-8').read()
 good = bad = 0
 
 
@@ -64,6 +64,12 @@ many('+, -, x, /, percent, percent change, MOD, square, 1/x, change of sign, abs
     (1, lambda y, x: y + x), (2, lambda y, x: y - x), (3, lambda y, x: y * x), (4, lambda y, x: y / x), (41, lambda y, x: y * x / 100), (42, lambda y, x: 100 * (x - y) / y), (8, lambda y, x: x * x), (6, lambda y, x: 1 / x),
     (19, lambda y, x: -x), (20, lambda y, x: abs(x)), (44, lambda y, x: mp.floor(x) if x >= 0 else mp.ceil(x)))], 1e-9)
 b = [(y, x) for y, x in [(17, 5), (-17, 5), (17, -5), (5.5, 2), (-0.5, 3), (10, 2.5)] if do(43, y, x) != ('v', float(M(y) - M(x) * mp.floor(M(y) / M(x))))]; ok('MOD takes the sign of its divisor: 6 cases', not b, b)
+def dev(n, data):
+    G['rtX'] = [float(v) for v in data]; r = h.call('rtStat', float(n)); G['rtX'] = []; return ('v', r[1]) if r[0] == 1 else ('no', r[1] + ' ' + r[2])
+b = [(y, x) for y, x in [(1e15, 7), (1e12, 7), (-1e15, 7), (1e22, 9), (1e22, 360)] if do(43, y, x) != ('v', float(int(y) % x))]; ok('MOD of large whole numbers is exact: 5 cases', not b, b)
+b = [(y, x) for y, x, w in [(.3, .1, 0), (1e20, .7, .6), (.0375, .0125, 0), (-.3, .2, .1), (.7, -.2, -.1)] if do(43, y, x) != ('v', float(w))]; ok('MOD of numbers with decimals, as on the calculator: 5 cases', not b, b)
+b = [(d, dev(64, d)) for d in [(1e-300, 2e-300), (3e-299, 5e-299, 9e-299), (1e300, 2e300), (-4e299, 8e299, 1e298), (1e-170, 1.5e-170)] if not (lambda r: r[0] == 'v' and near(r[1] * 10 ** -math.floor(math.log10(max(map(abs, d)))), mp.sqrt(sum((M(v) - sum(map(M, d)) / len(d)) ** 2 for v in d) / (len(d) - 1)) * mp.mpf(10) ** -math.floor(math.log10(max(map(abs, d)))), 1e-9))(dev(64, d))]
+ok('SD of very small and of very large data (beta ver01 gave 0, or a wrong number): 5 cases', not b, b)
 many('powers, whole and broken, of positive numbers', [(5, (y, x), M(y) ** M(x)) for _ in range(300) for y, x in [(abs(U(500)) or 1, U(30))] if abs(x * math.log10(y)) < 290])
 many('powers of negative numbers', [(5, (-y, n), M(-y) ** n) for y in (2, 3.5, 10, 0.25) for n in range(-9, 10)])
 many('roots: the x-th root of y, and odd roots of negative numbers', [(22, (y, n), mp.root(M(y), n)) for y in (2, 27, 1000, 0.5) for n in (1, 2, 3, 5, 10)] + [(22, (-y, n), -mp.root(M(y), n)) for y in (8, 27, 1000) for n in (1, 3, 5)])
@@ -195,12 +201,20 @@ def trig(f):
     def g(c):
         def k(x):
             if not c.deg: return f(x)
-            d = x - 360 * math.floor(x / 360)
+            d = dmod(x, 360)
             if f is math.tan and d in (90, 270): raise ValueError
             if (f is math.cos and d in (90, 270)) or (f is not math.cos and d in (0, 180)): return 0.0
             v = f(math.radians(d)); return float('%.10e' % v)
         return k
     return g
+
+
+def dmod(y, x):
+    "y MOD x on 12 decimal digits, as the calculator does it (EdgeProbe beta 1, 26 Dec 2026)"
+    if not x: raise ZeroDivisionError
+    with decimal.localcontext() as z:
+        z.prec = 400; y, x = decimal.Decimal('%.11e' % y), decimal.Decimal('%.11e' % x); r = y % x        # the sign of y; the calculator has the sign of x
+        return float(r + x if r and (r < 0) != (x < 0) else r)
 
 
 def press(c, k):
@@ -211,7 +225,7 @@ def press(c, k):
         if p == 'main': c.p = ('stk', 'math', 'prob', 'stat', 'mode', 'help')[n - 1]
         elif n == 6: c.p = {'more': 'stat', 'tail': 'prob', 'inv': 'prob'}.get(p, 'main')
         elif p == 'stk': c.move(('swap', 'drop', 'roll', 'over', 'undo')[n - 1])
-        elif p == 'math': (lambda: c.op(2, lambda y, x: y * x / 100), lambda: c.op(2, lambda y, x: 100 * (x - y) / y), lambda: c.op(2, lambda y, x: y - x * math.floor(y / x)), lambda: c.op(1, lambda x: float(math.trunc(x))),
+        elif p == 'math': (lambda: c.op(2, lambda y, x: y * x / 100), lambda: c.op(2, lambda y, x: 100 * (x - y) / y), lambda: c.op(2, dmod), lambda: c.op(1, lambda x: float(math.trunc(x))),
                            lambda: c.op(1, lambda x: x if c.f == 1 or x == 0 else round(x, c.d) if c.f == 2 else float('%.*e' % (c.d, x))))[n - 1]()
         elif p == 'prob':
             if n == 5: c.p = 'tail'
