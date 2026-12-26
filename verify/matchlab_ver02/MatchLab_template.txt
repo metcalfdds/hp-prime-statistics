@@ -1,0 +1,767 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// MATCHLAB - beta ver02
+// What does a "1 in 100,000" match actually mean?  One city, one
+//   match rate, and three statements side by side: the lab's, the
+//   prosecutor's fallacy and the defender's fallacy.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the design that the program
+// was built from was written with Gemini (Google); the wording was edited
+// by ChatGPT (OpenAI); the code, drafting and source-checking were done
+// with Claude (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver02 has run in PC simulation only.  The Virtual Calculator
+//   and physical G1/G2 and iOS testing remain open.  See the change
+//   note: docs/changes/MatchLab_beta_ver02_CHANGES.md.
+//
+// Select MatchLab in the Program Catalog and choose Run.  In Home, enter
+//   MatchLab without parentheses.  The list MK_VALS stays in Home when
+//   the program ends: {other people in the city, X of the match rate
+//   "1 in X", other matches to expect, the probability that the
+//   defendant left the sample with no other evidence, how many times
+//   the other evidence multiplies the odds, the probability with that
+//   evidence, quiz answers that were right, quiz answers given}.
+//
+// THE MODEL
+//   One person left a sample.  The defendant matches it.  N OTHER people
+//   in the city could have left it, too.  The person who left it always
+//   matches.  Each person who did not leave it matches with probability
+//   1/X, each apart from the others.
+//   Before the match everyone is equally likely, so the odds that the
+//   defendant left it are 1 to N.  The match multiplies them by X.
+//   m = N/X   other matches to expect
+//   Odds after the match = 1 to m, so the probability is 1/(1 + m).
+//             This is exact in the model, and not only near.
+//   Other evidence, independent of the match, multiplies the odds by its
+//             likelihood ratio.
+//   Each number is worked out from the rounded ones that the page shows:
+//             m and the odds keep 4 significant digits.
+//
+// CHOICES, each said on the screen or in Help
+//   The program asks who LEFT THE SAMPLE, and not who is guilty.
+//   "1 in 11" is right when there is no other evidence.  The defender's
+//             fallacy is to call the match worthless and to skip the
+//             other evidence.
+//   Weak, Moderate and Strong evidence multiply the odds by 10, 100 and
+//             10,000: the top of each word's range on LRLab's scale
+//             (ENFSI, 2015).  Points away divides them by 100.  The
+//             words themselves have no one number.
+//
+// SOURCES (read for this program on 25 December 2026; the change note
+//   says how much of each)
+//   Thompson, W. C., and Schumann, E. L. (1987).  Interpretation of
+//     statistical evidence in criminal trials: The prosecutor's fallacy
+//     and the defense attorney's fallacy.  Law and Human Behavior
+//     11(3), 167-187: the two names.
+//   McDaniel v. Brown, 558 U.S. 120 (2010): the prosecutor's fallacy,
+//     told of who left a DNA sample, and not of guilt.
+//   ENFSI (2015).  Guideline for Evaluative Reporting in Forensic
+//     Science, page 17: the words for a likelihood ratio.
+//   Applied Statisticles, Volume III, Draft 28a, Chapters 2, 3 and 9:
+//     the terms, among them "the defender's fallacy".
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab).
+//
+// beta ver01 (25 Dec 2026): first version.
+// beta ver02 (26 Dec 2026): the words of the screens, the messages and
+//   Help, edited by ChatGPT; "1 other match" on the page about the
+//   defender's fallacy.  The math is the same.
+// ============================================================
+
+EXPORT MK_VALS;
+
+// ---- other people in the city, X of "1 in X", other matches ----
+LOCAL mkN, mkX, mkM;
+// ---- the other evidence: its line 1 to 6, the student's own LR ----
+LOCAL mkEv, mkOw;
+// ---- odds: "1 to mkK" when mkSd is 0, "mkK to 1" when it is 1 ----
+LOCAL mkK, mkSd;
+// ---- the quiz: the quotes, who is right, why, the order, the place,
+//      the answer, right ones, given ones ----
+LOCAL mkQT, mkQG, mkQW, mkQO, mkQI, mkQA;
+LOCAL mkQR, mkQN;
+// ---- the steps of the arrow keys ----
+LOCAL mkCSt, mkRSt;
+// ---- the house colours ----
+LOCAL mkBLUE, mkMAG, mkRED, mkGRN, mkORNG, mkGRAY;
+LOCAL mkFOOT, mkGRID, mkWHT, mkBLK, mkLBLU, mkLMAG;
+LOCAL mkLGRN, mkLORN;
+// ---- darker ones for small text on a tinted box (5 to 1 or more) ----
+LOCAL mkDGRN, mkDMAG, mkDORN;
+// ---- the minus sign that STRING writes, times, divided by, quotes ----
+LOCAL mkMn, mkTi, mkDv, mkQu;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL mkTX, mkTY, mkNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text, keys, pages
+// ------------------------------------------------------------
+
+@@HELPERS
+
+// A number with as many decimals as it has, up to 9 ("10", "0.05").
+mkFx(xfV)
+BEGIN
+  LOCAL xfD, xfR;
+  xfR := ROUND(xfV, 9);
+  xfD := 0;
+  WHILE xfD < 9 AND ROUND(xfR, xfD) <> xfR DO xfD := xfD + 1; END;
+  RETURN mkF(xfR, xfD);
+END;
+
+// A number above 0, kept to rdS significant digits.
+mkRd(rdV, rdS)
+BEGIN
+  LOCAL rdD;
+  rdD := rdS - 1 - FLOOR(LOG(rdV));
+  IF rdD >= 0 THEN RETURN ROUND(rdV, rdD); END;
+  RETURN ROUND(rdV / 10 ^ (-rdD), 0) * 10 ^ (-rdD);
+END;
+
+// Writes wrS in G1 from (wrX, wrY) on lines no wider than wrW, broken at
+// spaces, 13 pixels apart.  Each word is measured by drawing it in G3,
+// because TEXTOUT_P returns the x where its text ends.  Returns the y of
+// the line after the last one.
+mkWr(wrS, wrX, wrY, wrW, wrC)
+BEGIN
+  LOCAL wrR, wrL, wrP, wrH, wrT, wrV;
+  DIMGROB_P(G3, 320, 16, mkWHT);
+  wrR := wrS + " "; wrL := ""; wrT := 0;
+  WHILE DIM(wrR) > 0 DO
+    wrP := INSTRING(wrR, " ");
+    wrH := MID(wrR, 1, wrP);
+    wrV := TEXTOUT_P(wrH, G3, 0, 0, 1, mkBLK);
+    IF wrT > 0 AND wrT + wrV - 3 > wrW THEN
+      TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+      wrY := wrY + 13;
+      wrL := ""; wrT := 0;
+    END;
+    wrL := wrL + wrH; wrT := wrT + wrV;
+    IF wrP < DIM(wrR) THEN wrR := MID(wrR, wrP + 1, DIM(wrR) - wrP); ELSE wrR := ""; END;
+  END;
+  TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+  RETURN wrY + 13;
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// The other matches to expect, from the city and the match rate.
+mkCalc()
+BEGIN
+  mkM := mkRd(mkN / mkX, 4);
+END;
+
+// How many times the other evidence multiplies the odds.
+mkLR(lvI)
+BEGIN
+  LOCAL lvL;
+  lvL := {1, 10, 100, 10000, 0.01, 1};
+  IF lvI == 6 THEN RETURN mkOw; END;
+  RETURN lvL(lvI);
+END;
+
+// The odds that the defendant left the sample, after the match and after
+// other evidence worth odL: mkK and mkSd.
+mkOdds(odL)
+BEGIN
+  IF mkM >= odL THEN
+    mkSd := 0; mkK := mkRd(mkM / odL, 4);
+  ELSE
+    mkSd := 1; mkK := mkRd(odL / mkM, 4);
+  END;
+END;
+
+// The odds as text: "1 to 10", "1,000 to 1".
+mkOd()
+BEGIN
+  IF mkSd == 0 THEN RETURN "1 to " + mkFx(mkK); END;
+  RETURN mkFx(mkK) + " to 1";
+END;
+
+// The probability, from 0 to 1, that the defendant left the sample.
+mkPr()
+BEGIN
+  IF mkSd == 0 THEN RETURN 1 / (1 + mkK); END;
+  RETURN mkK / (1 + mkK);
+END;
+
+// The same as a percent; pcW = 1 for the defendant, 0 for anyone else.
+// The smaller of the two is worked out and the other is 100 less it, so
+// that the two always add up to 100.  Neither is ever shown as 0 or 100.
+mkPc(pcW)
+BEGIN
+  LOCAL pcS, pcL;
+  pcS := 100 / (1 + mkK);
+  pcL := 0;
+  IF pcW == mkSd AND mkK <> 1 THEN pcL := 1; END;       // 1: the larger one
+  IF pcS < 0.0001 THEN
+    IF pcL == 1 THEN RETURN "over 99.9999%"; END;
+    RETURN "under 0.0001%";
+  END;
+  IF pcS >= 10 THEN pcS := ROUND(pcS, 1); ELSE pcS := mkRd(pcS, 2); END;
+  IF pcL == 1 THEN pcS := 100 - pcS; END;
+  RETURN mkFx(pcS) + "%";
+END;
+
+// "10 other people match", for one and for less than one.
+mkOth()
+BEGIN
+  IF mkM == 1 THEN RETURN "1 other match"; END;
+  RETURN mkFx(mkM) + " other matches";
+END;
+
+
+// ------------------------------------------------------------
+// THE FIRST PAGE: the city and everyone who matches
+// ------------------------------------------------------------
+
+// A small person at (hmX, hmY), 11 pixels wide and 16 high.
+mkMan(hmX, hmY, hmC)
+BEGIN
+  RECT_P(G1, hmX + 3, hmY, hmX + 7, hmY + 4, hmC, hmC);
+  RECT_P(G1, hmX + 1, hmY + 6, hmX + 9, hmY + 11, hmC, hmC);
+  RECT_P(G1, hmX + 3, hmY + 12, hmX + 7, hmY + 15, hmC, hmC);
+END;
+
+// The two boxes at the right of a line that step it down and up.
+mkStep(spY)
+BEGIN
+  RECT_P(G1, 252, spY, 280, spY + 16, mkBLUE, mkLBLU);
+  RECT_P(G1, 286, spY, 314, spY + 16, mkBLUE, mkLBLU);
+  RECT_P(G1, 262, spY + 8, 270, spY + 8, mkBLUE, mkBLUE);
+  RECT_P(G1, 296, spY + 8, 304, spY + 8, mkBLUE, mkBLUE);
+  RECT_P(G1, 300, spY + 4, 300, spY + 12, mkBLUE, mkBLUE);
+END;
+
+mkDraw()
+BEGIN
+  LOCAL dwI, dwN, dwS, dwC;
+  DIMGROB_P(G1, 320, 240, mkWHT);
+  TEXTOUT_P("MatchLab", G1, 6, 1, 2, mkBLUE, 80);
+  mkRt("The defendant matches. Who else might?", 314, 3, mkGRAY);
+  TEXTOUT_P("Others who could have left the sample", G1, 6, 19, 1, mkGRAY, 190);
+  TEXTOUT_P(mkF(mkN, 0), G1, 6, 31, 2, mkBLK, 120);
+  mkStep(22);
+  mkRt("Up, Down", 246, 25, mkGRAY);
+  TEXTOUT_P("Match rate if someone else left it", G1, 6, 48, 1, mkGRAY, 240);
+  TEXTOUT_P("1 in " + mkF(mkX, 0), G1, 6, 60, 2, mkBLK, 120);
+  mkStep(59);
+  mkRt("Left, Right", 246, 62, mkGRAY);
+  dwS := " = ";
+  IF mkM * mkX <> mkN THEN dwS := " = about "; END;
+  TEXTOUT_P(mkF(mkN, 0) + " ÷ " + mkF(mkX, 0) + dwS + mkOth(), G1, 6, 80, 1, mkMAG, 310);
+  // ---- the people who match: the one who left it, then the others ----
+  dwN := MIN(59, ROUND(mkM, 0));
+  FOR dwI FROM 0 TO dwN DO
+    dwC := mkMAG;
+    IF dwI == 0 THEN dwC := mkGRN; END;
+    mkMan(8 + 15 * (dwI MOD 20), 96 + 19 * IP(dwI / 20), dwC);
+  END;
+  mkSay("Green marks the source, who always matches here.", 154, mkGRN);
+  dwS := "Magenta marks expected matches by coincidence.";
+  IF dwN == 0 THEN dwS := "Expect fewer than 1 other match on average."; END;
+  IF ROUND(mkM, 0) > 59 THEN dwS := "Magenta shows 59 of about " + mkF(mkM, 0) + " expected other matches."; END;
+  mkSay(dwS, 167, mkMAG);
+  dwS := "Did the defendant leave the sample?";
+  IF mkM >= 0.5 THEN dwS := "About " + mkF(1 + mkM, 0) + " people match. Which is the defendant?"; END;
+  TEXTOUT_P(dwS, G1, 6, 182, 2, mkBLUE, 312);
+  IF DIM(mkNote) > 0 THEN
+    mkSay(mkNote, 200, mkORNG);
+  ELSE
+    mkSay("Tap Claims. Which statement about the match is right?", 200, mkBLK);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Claims", "City", "Other", "Quiz", "Help", "Menu"});
+END;
+
+// The next step of a list above (nxW = 1) or below (-1) the value nxV; the
+// value itself at the end of the list.
+mkNext(nxL, nxV, nxW)
+BEGIN
+  LOCAL nxI, nxR;
+  nxR := nxV;
+  IF nxW > 0 THEN
+    FOR nxI FROM SIZE(nxL) DOWNTO 1 DO
+      IF nxL(nxI) > nxV THEN nxR := nxL(nxI); END;
+    END;
+  ELSE
+    FOR nxI FROM 1 TO SIZE(nxL) DO
+      IF nxL(nxI) < nxV THEN nxR := nxL(nxI); END;
+    END;
+  END;
+  RETURN nxR;
+END;
+
+// One step of the city (mvA = 1) or the match rate (2), up or down.
+mkMove(mvA, mvW)
+BEGIN
+  LOCAL mvO;
+  IF mvA == 1 THEN
+    mvO := mkN; mkN := mkNext(mkCSt, mkN, mvW);
+    IF mkN == mvO THEN mkNote := "Use 10,000 to 10,000,000 other people."; END;
+  ELSE
+    mvO := mkX; mkX := mkNext(mkRSt, mkX, mvW);
+    IF mkX == mvO THEN mkNote := "Use a match rate from 1 in 100 to 1 in 1,000,000."; END;
+  END;
+  mkCalc();
+END;
+
+// The form for the student's own city and match rate.
+mkForm()
+BEGIN
+  LOCAL fmA, fmB, fmO;
+  fmA := mkN; fmB := mkX;
+  fmO := INPUT({{fmA,[0]},{fmB,[0]}}, "City and Match Rate", {"Others:", "1 in:"},
+    {"Other people, 10,000 to 10,000,000", "Match rate, 1 in 100 to 1 in 1,000,000"});
+  mkAfter();
+  IF fmO == 0 THEN RETURN 0; END;
+  IF fmA < 10000 OR fmA > 10000000 OR FP(fmA) <> 0 THEN
+    mkMsg("Enter a whole number from 10,000 to 10,000,000 for Others. Settings unchanged.");
+    RETURN 0;
+  END;
+  IF fmB < 100 OR fmB > 1000000 OR FP(fmB) <> 0 THEN
+    mkMsg("Enter a whole number from 100 to 1,000,000. For 1 in 500, enter 500. Settings unchanged.");
+    RETURN 0;
+  END;
+  mkN := fmA; mkX := fmB;
+  mkCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+@@HELP
+
+
+// ------------------------------------------------------------
+// THE QUIZ: six quotes from a courtroom
+// ------------------------------------------------------------
+
+@@QUIZ
+
+// The quotes in a new order, nothing answered.
+mkQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  mkQO := MAKELIST(qnI, qnI, 1, 6);
+  FOR qnI FROM 6 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := mkQO(qnI); mkQO(qnI) := mkQO(qnJ); mkQO(qnJ) := qnT;
+  END;
+  mkQI := 1; mkQA := 0; mkQR := 0; mkQN := 0;
+END;
+
+mkQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdI, qdG, qdS, qdC;
+  qdN := mkQO(mkQI);
+  qdT := mkQT(qdN);
+  qdG := {"It is valid.", "It is the prosecutor's fallacy.", "It is the defender's fallacy."};
+  DIMGROB_P(G1, 320, 240, mkWHT);
+  TEXTOUT_P("Who Got It Right?", G1, 6, 2, 2, mkBLUE, 180);
+  mkRt("Quote " + mkF(mkQI, 0) + " of 6    " + mkF(mkQR, 0) + " right", 314, 4, mkGRAY);
+  mkSay("Use 1,000,000 others and a match rate of 1 in 100,000.", 19, mkGRAY);
+  RECT_P(G1, 4, 34, 315, 92, mkBLUE, mkLBLU);
+  FOR qdI FROM 1 TO SIZE(qdT) DO TEXTOUT_P(qdT(qdI), G1, 11, 24 + 14 * qdI, 2, mkBLK, 300); END;
+  mkSay("Valid means the evidence supports the statement.", 98, mkGRN);
+  mkSay("Prosec. swaps “a match if someone else left it” with", 111, mkMAG);
+  mkSay("“someone else left it if there is a match.”", 124, mkMAG);
+  mkSay("Defend dismisses the match or ignores other evidence.", 137, mkORNG);
+  IF mkQA > 0 THEN
+    qdS := "Not quite. "; qdC := mkORNG;
+    IF mkQA == mkQG(qdN) THEN qdS := "Right. "; qdC := mkGRN; END;
+    TEXTOUT_P(qdS + qdG(mkQG(qdN)), G1, 6, 152, 2, qdC, 310);
+    mkWr(mkQW(qdN), 6, 169, 306, mkBLK);
+    IF mkQI == 6 THEN
+      mkSay("You got " + mkF(mkQR, 0) + " of 6 right. Tap Next to start over.", 201, mkBLUE);
+    ELSE
+      mkSay("Tap Next for another quote.", 201, mkGRAY);
+    END;
+  ELSE
+    TEXTOUT_P("Tap Valid, Prosec. or Defend.", G1, 6, 152, 2, mkBLUE, 310);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF mkQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"Valid", "Prosec.", "Defend", "", "Help", "Back"});
+  END;
+END;
+
+mkQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    mkAfter();
+    mkQDraw();
+    qzK := mkGet();
+    qzA := 0;
+    IF qzK >= 101 AND qzK <= 103 THEN qzA := qzK - 100; END;
+    IF qzK >= 42 AND qzK <= 44 THEN qzA := qzK - 41; END;
+    IF mkQA == 0 THEN
+      IF qzA > 0 THEN
+        mkQA := qzA; mkQN := mkQN + 1;
+        IF qzA == mkQG(mkQO(mkQI)) THEN mkQR := mkQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF mkQI == 6 THEN mkQNew(); ELSE mkQI := mkQI + 1; mkQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN mkHelp(4); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE OTHER EVIDENCE
+// ------------------------------------------------------------
+
+// A bar from 0% to 100%, 196 pixels long, filled up to the probability.
+mkBar(baY, baC)
+BEGIN
+  LOCAL baW;
+  RECT_P(G1, 114, baY, 311, baY + 8, mkGRAY, mkWHT);
+  baW := ROUND(195 * mkPr(), 0);
+  IF baW > 0 THEN RECT_P(G1, 115, baY + 1, 114 + baW, baY + 7, baC, baC); END;
+END;
+
+// "× 100", "÷ 100" for the line evI of the list.
+mkBy(byI)
+BEGIN
+  LOCAL byV;
+  IF byI == 5 THEN RETURN "÷ 100"; END;
+  byV := mkLR(byI);
+  RETURN "× " + mkFx(byV);
+END;
+
+mkOthDr()
+BEGIN
+  LOCAL ohI, ohN, ohY, ohF;
+  ohN := {"None", "Weak", "Moderate", "Strong", "Points away", "My own"};
+  DIMGROB_P(G1, 320, 240, mkWHT);
+  TEXTOUT_P("Add the Other Evidence", G1, 6, 2, 2, mkBLUE, 200);
+  mkRt("Tap or use Up or Down", 314, 4, mkGRAY);
+  FOR ohI FROM 1 TO 6 DO
+    ohY := 20 + 25 * (ohI - 1);
+    ohF := mkWHT;
+    IF ohI == mkEv THEN ohF := mkLBLU; END;
+    RECT_P(G1, 4, ohY, 104, ohY + 23, IFTE(ohI == mkEv, mkBLUE, mkGRID), ohF);
+    TEXTOUT_P(ohN(ohI), G1, 9, ohY + 1, 1, mkBLK, 94);
+    TEXTOUT_P(mkBy(ohI), G1, 9, ohY + 12, 1, mkGRAY, 94);
+  END;
+  mkOdds(1);
+  TEXTOUT_P("The match alone", G1, 114, 20, 1, mkGRAY, 196);
+  TEXTOUT_P(mkOd(), G1, 114, 32, 2, mkORNG, 120);
+  mkRt(mkPc(1), 311, 34, mkORNG);
+  mkBar(48, mkORNG);
+  TEXTOUT_P("Factor for other evidence", G1, 114, 63, 1, mkGRAY, 202);
+  TEXTOUT_P(mkBy(mkEv), G1, 114, 75, 2, mkBLUE, 196);
+  mkOdds(mkLR(mkEv));
+  TEXTOUT_P("With both pieces of evidence", G1, 114, 95, 1, mkGRAY, 196);
+  TEXTOUT_P(mkOd(), G1, 114, 107, 2, mkGRN, 120);
+  mkRt(mkPc(1), 311, 109, mkGRN);
+  mkBar(123, mkGRN);
+  mkWr("Both percentages refer to who left the sample. Neither gives a probability of guilt.", 114, 137, 194, mkRED);
+  mkSay("We chose the upper ends of LRLab's ranges for Weak,", 177, mkBLK);
+  mkSay("Moderate and Strong (10, 100 and 10,000). Values can vary.", 190, mkBLK);
+  mkSay("Use the multiplier only for independent evidence.", 203, mkGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Type", "", "", "Quiz", "Help", "Back"});
+END;
+
+// The student's own likelihood ratio.
+mkOwn()
+BEGIN
+  LOCAL owV, owO;
+  owV := mkOw;
+  owO := INPUT({{owV,[0]}}, "My Own Evidence", {"Times:"}, {"0.0001 to 1,000,000. Below 1 points away."});
+  mkAfter();
+  IF owO == 0 THEN RETURN 0; END;
+  IF owV < 0.0001 OR owV > 1000000 THEN
+    mkMsg("Enter a multiplier from 0.0001 to 1,000,000. Values below 1 reduce the odds. Settings unchanged.");
+    RETURN 0;
+  END;
+  mkOw := mkRd(owV, 4); mkEv := 6;
+  IF mkOw <> owV THEN mkMsg("Rounded to " + mkFx(mkOw) + " (four significant digits)."); END;
+  RETURN 1;
+END;
+
+mkOther()
+BEGIN
+  LOCAL otG, otK;
+  otG := 1;
+  WHILE otG == 1 DO
+    mkAfter();
+    mkOthDr();
+    otK := mkGet();
+    IF otK == -1 AND mkTX < 108 AND mkTY >= 20 AND mkTY < 170 THEN
+      mkEv := IP((mkTY - 20) / 25) + 1;
+    END;
+    IF otK == 2 THEN mkEv := MAX(1, mkEv - 1); END;
+    IF otK == 12 THEN mkEv := MIN(6, mkEv + 1); END;
+    IF otK == 101 OR otK == 30 THEN mkOwn(); END;
+    IF otK == 104 THEN mkQuiz(); END;
+    IF otK == 105 THEN mkHelp(6); END;
+    IF otK == 106 OR otK == 4 THEN otG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THREE CLAIMS ABOUT ONE MATCH
+// ------------------------------------------------------------
+
+// One of the three boxes: its top, colours, name, verdict and texts.
+mkCard(cdY, cdC, cdF, cdT, cdV, cdS)
+BEGIN
+  LOCAL cdH;
+  RECT_P(G1, 4, cdY, 315, cdY + 63, cdC, cdF);
+  TEXTOUT_P(cdT, G1, 10, cdY + 2, 2, cdC, 200);
+  mkRt(cdV, 309, cdY + 4, cdC);
+  cdH := mkWr(cdS(1), 10, cdY + 19, 298, mkBLK);
+  mkWr(cdS(2), 10, cdH, 298, cdC);
+END;
+
+mkCmpDr()
+BEGIN
+  LOCAL cmA, cmB, cmC;
+  DIMGROB_P(G1, 320, 240, mkWHT);
+  TEXTOUT_P("Three Claims About One Match", G1, 6, 2, 2, mkBLUE, 220);
+  mkRt("Tap to explore", 314, 4, mkGRAY);
+  mkCard(20, mkDGRN, mkLGRN, "The lab", "Correct",
+    {"“If someone else left the sample, the probability that the defendant would match is 1 in " + mkF(mkX, 0) + ".”",
+    "The lab gives a match rate. It cannot identify the source."});
+  cmA := "This reverses the question and ignores the city size.";
+  IF mkM >= 1.5 THEN cmA := "It flips the question. Expect about " + mkF(mkM, 0) + " other matches."; END;
+  mkCard(86, mkDMAG, mkLMAG, "Prosecutor's fallacy", "Wrong",
+    {"“The defendant matches, so the probability that someone else left the sample is 1 in " + mkF(mkX, 0) + ".”", cmA});
+  cmB := "“Other people could match, too. The match is worth nothing.”";
+  IF mkM >= 1 THEN cmB := "“About " + mkF(1 + mkM, 0) + " people match, so the match is worth nothing.”"; END;
+  cmC := "A match narrows the field. Other evidence can help distinguish among those who match.";
+  mkCard(152, mkDORN, mkLORN, "Defender's fallacy", "Wrong", {cmB, cmC});
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Lab", "Prosec.", "Defend", "Other", "Help", "Back"});
+END;
+
+// Why the lab's statement is right.
+mkWhyL()
+BEGIN
+  LOCAL wlY;
+  mkPage("The Lab: Correct", mkGRN, mkWHT);
+  wlY := mkWr("“If someone else left the sample, the probability that the defendant would match is 1 in " + mkF(mkX, 0) + ".”", 12, 28, 288, mkGRN);
+  wlY := mkWr("Focus on “if” first. Suppose someone else left the sample. How likely is a match? That is the random match probability.", 12, wlY + 5, 288, mkBLK);
+  wlY := mkWr("For your city, " + mkF(mkN, 0) + " other people ÷ " + mkF(mkX, 0) + " = " + IFTE(mkM * mkX == mkN, "", "about ") + mkOth() + ", on average.", 12, wlY + 5, 288, mkMAG);
+  wlY := mkWr("In this model the person who left the sample always matches. A match is " + mkF(mkX, 0) + " times as likely if the defendant left it as if someone else did. This factor is the likelihood ratio (LR). See LRLab.", 12, wlY + 5, 288, mkBLUE);
+  mkWr("The match alone cannot identify the source.", 12, wlY + 5, 288, mkBLK);
+  mkPgEnd("Tap or press a key to return.");
+END;
+
+// Why the prosecutor's statement is wrong.
+mkWhyP()
+BEGIN
+  LOCAL wpY;
+  mkOdds(1);
+  mkPage("Prosecutor's Fallacy: Wrong", mkMAG, mkWHT);
+  wpY := mkWr("“The defendant matches, so the probability that someone else left the sample is 1 in " + mkF(mkX, 0) + ".”", 12, 28, 288, mkMAG);
+  wpY := mkWr("1 in " + mkF(mkX, 0) + " is " + mkFx(mkRd(100 / mkX, 4)) + "%. That is the probability of a match if someone else left the sample. The claim reverses the question.", 12, wpY + 5, 288, mkBLK);
+  wpY := mkWr("A cow usually has four legs. If an animal has four legs, does that make it a cow?", 12, wpY + 5, 288, mkGRN);
+  wpY := mkWr("Expect " + mkOth() + " plus the person who left the sample. With no other evidence, the probability that someone else left it is " + mkFx(mkM) + " ÷ " + mkFx(1 + mkM) + " = " + mkPc(0) + ".", 12, wpY + 5, 288, mkBLUE);
+  mkWr("The claim was " + mkFx(mkRd(100 / mkX, 4)) + "%. This model gives " + mkPc(0) + ".", 12, wpY + 5, 288, mkRED);
+  mkPgEnd("Tap or press a key to return.");
+END;
+
+// Why the defense's statement is wrong, and what is right in it.
+mkWhyD()
+BEGIN
+  LOCAL wdY, wdT, wdS;
+  mkOdds(1);
+  mkPage("Defender's Fallacy: Wrong", mkDORN, mkWHT);
+  wdT := mkFx(1 + mkM);
+  wdS := "it rose to 1 in about " + mkFx(1 + mkM) + ". Expect about " + mkOth() + " among " + mkF(mkN, 0) + ".";
+  IF mkM < 1 THEN wdS := "we expect fewer than 1 other match among " + mkF(mkN, 0) + " people."; END;
+  wdY := mkWr("Everyone starts equally likely here. With the match alone, the probability the defendant left the sample is 1 ÷ " + wdT + " = " + mkPc(1) + ".", 12, 28, 288, mkGRN);
+  wdY := mkWr("Mistake 1. “The match is worth nothing.” The defendant started with a probability of 1 in " + mkF(mkN + 1, 0) + ". After the match, " + wdS, 12, wdY + 6, 288, mkDORN);
+  wdY := mkWr("Mistake 2. Ignoring other evidence. A witness or an alibi can change the odds even when several people match.", 12, wdY + 6, 288, mkDORN);
+  mkWr("Go back and tap Other to see how the odds change.", 12, wdY + 6, 288, mkBLUE);
+  mkPgEnd("Tap or press a key to return.");
+END;
+
+mkClaims()
+BEGIN
+  LOCAL clG, clK, clW;
+  clG := 1;
+  WHILE clG == 1 DO
+    mkAfter();
+    mkCmpDr();
+    clK := mkGet();
+    clW := 0;
+    IF clK >= 101 AND clK <= 103 THEN clW := clK - 100; END;
+    IF clK >= 42 AND clK <= 44 THEN clW := clK - 41; END;
+    IF clK == -1 AND mkTY >= 20 THEN clW := MIN(3, IP((mkTY - 20) / 66) + 1); END;
+    IF clW == 1 THEN mkWhyL(); END;
+    IF clW == 2 THEN mkWhyP(); END;
+    IF clW == 3 THEN mkWhyD(); END;
+    IF clK == 104 THEN mkOther(); END;
+    IF clK == 105 THEN mkHelp(3); END;
+    IF clK == 106 OR clK == 4 THEN clG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// MK_VALS: the numbers kept in Home.
+mkVals()
+BEGIN
+  LOCAL vaP;
+  mkOdds(1);
+  vaP := mkPr();
+  mkOdds(mkLR(mkEv));
+  MK_VALS := {mkN, mkX, mkM, vaP, mkLR(mkEv), mkPr(), mkQR, mkQN};
+END;
+
+// The city, the match rate and the other evidence of the first run.
+mkBase()
+BEGIN
+  mkN := 1000000; mkX := 100000;
+  mkEv := 1; mkOw := 1;
+  mkCalc();
+  mkQNew();
+END;
+
+mkMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "MatchLab", {"Three claims, side by side", "Add the other evidence", "Set the city and match rate",
+    "Quiz: who got it right?", "Start over", "Help", "Quit MatchLab"});
+  mkAfter();
+  IF muI == 1 THEN mkClaims(); END;
+  IF muI == 2 THEN mkOther(); END;
+  IF muI == 3 THEN mkForm(); END;
+  IF muI == 4 THEN mkQuiz(); END;
+  IF muI == 5 THEN mkBase(); mkNote := "Original city restored. The quiz starts over."; END;
+  IF muI == 6 THEN mkHelp(1); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+mkInit()
+BEGIN
+  // ---- house colours ----
+  mkBLUE := #003CC8h; mkMAG := #C800C8h; mkRED := #FF0000h;
+  mkGRN := #008C3Ch; mkORNG := #FF4500h; mkGRAY := #5A5A5Ah;
+  mkFOOT := #1E90FFh; mkGRID := #E1E4EBh; mkWHT := #FFFFFFh;
+  mkBLK := #000000h; mkLBLU := #DCE6FFh; mkLMAG := #FAE6FAh;
+  mkLGRN := #E1F5E6h; mkLORN := #FFF0DCh;
+  mkDGRN := #00691Eh; mkDMAG := #A000A0h; mkDORN := #AF3200h;
+  // ---- the minus sign that STRING writes, times, divided by, quotes ----
+  mkMn := CHAR(8722); mkTi := CHAR(215); mkDv := CHAR(247); mkQu := CHAR(34);
+  mkTX := -1; mkTY := -1;
+  mkNote := "";
+  mkCSt := {10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000, 10000000};
+  mkRSt := {100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000};
+  // RANDOM starts at the same place on every calculator that is new or was
+  // reset, so the clock is mixed in: the order of the quotes differs.
+  IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN mkNote := ""; END;
+  mkQSet();
+  mkBase();
+  mkVals();
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+mkWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, mkWHT);
+  RECT_P(G1, 4, 4, 315, 235, mkORNG, mkLORN);
+  TEXTOUT_P("MatchLab", G1, 14, 10, 3, mkBLUE, 220);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, mkGRAY, 64);
+  TEXTOUT_P("What does a “1 in 100,000” match mean?", G1, 14, 34, 2, mkBLK, 296);
+  TEXTOUT_P("A crime lab reports a match. If someone else left", G1, 14, 54, 1, mkBLK, 292);
+  TEXTOUT_P("the sample, the probability that the defendant", G1, 14, 67, 1, mkBLK, 292);
+  TEXTOUT_P("would match it is 1 in 100,000.", G1, 14, 80, 1, mkBLK, 292);
+  TEXTOUT_P("Suppose 1,000,000 other people could have left it.", G1, 14, 98, 1, mkDGRN, 292);
+  TEXTOUT_P("How many other matches would you expect? About 10.", G1, 14, 111, 1, mkDGRN, 292);
+  TEXTOUT_P("Tap Claims to compare three statements.", G1, 14, 124, 1, mkDGRN, 292);
+  TEXTOUT_P("Which one gets it right?", G1, 14, 137, 1, mkDGRN, 292);
+  TEXTOUT_P("A match can help us decide who left the sample.", G1, 14, 155, 1, mkDMAG, 292);
+  TEXTOUT_P("It cannot tell us who is guilty.", G1, 14, 168, 1, mkDMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 184, 1, mkRED, 292);
+  TEXTOUT_P("forensic or legal use.", G1, 14, 197, 1, mkRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 214, 2, mkFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  mkWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT MatchLab()
+BEGIN
+  LOCAL mnK, mnGo, mnW, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  mkInit();
+  mkWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    mkAfter();
+    mkVals();
+    mkDraw();
+    mkNote := "";                      // a note lasts one frame
+    mnK := mkGet();
+    IF mnK == -1 AND mkTX >= 250 THEN
+      mnW := IFTE(mkTX >= 283, 1, -1);
+      IF mkTY >= 18 AND mkTY < 46 THEN mkMove(1, mnW); END;
+      IF mkTY >= 52 AND mkTY < 80 THEN mkMove(2, mnW); END;
+    END;
+    IF mnK == 2 THEN mkMove(1, 1); END;
+    IF mnK == 12 THEN mkMove(1, -1); END;
+    IF mnK == 8 THEN mkMove(2, 1); END;
+    IF mnK == 7 THEN mkMove(2, -1); END;
+    IF mnK == 101 THEN mkClaims(); END;
+    IF mnK == 102 THEN mkForm(); END;
+    IF mnK == 103 THEN mkOther(); END;
+    IF mnK == 104 THEN mkQuiz(); END;
+    IF mnK == 105 THEN mkHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := mkMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in MK_VALS.
+  mkVals();
+  mkQT := {}; mkQW := {};
+  mnS := "MatchLab. " + mkOth() + " to expect";
+  IF mkQN > 0 THEN mnS := mnS + ", quiz " + mkF(mkQR, 0) + " of " + mkF(mkQN, 0) + " right"; END;
+  mnS := mnS + ". See MK_VALS";
+  RETURN mnS;
+END;
