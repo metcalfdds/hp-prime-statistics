@@ -1,6 +1,6 @@
 """test_RegressLab.py -- round 105: RegressLab beta ver03 against beta ver02, one check for each fault that was fixed.  (Since round 107 the new file was beta ver04, and since round 129 it is beta ver05.)"""
 from sess5 import *
-V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver06.txt')
+V = old('programs/RegressLab_beta_ver02.txt'); N = new('programs/RegressLab_beta_ver07.txt')
 class S(S):
     "MOUSE says that the finger is up after a tap; the words put straight on the screen are kept"
     def __init__(s, *a, **k): super().__init__(*a, **k); s.w_ = []; s.up = False
