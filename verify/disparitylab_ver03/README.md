@@ -10,9 +10,10 @@ What changed since beta ver02: [the change note](../../docs/changes/DisparityLab
 | `only_words.py`, `only_words_output.txt` | shows that beta ver03 differs from beta ver02 in those texts only |
 | `source_facts.json` | the sources, with the corrections and what was found about the EEOC's rule |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
-| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run on this version: they need hp-prime-kit. |
+| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run on this version: they need hp-prime-kit. (They were on 28 December 2026: `gate_output_with_kit.txt`.) |
 | `screens_simulation.png` | nine pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md`, `vc/tour_steps.txt` | the steps for the Virtual Calculator. **Not done yet for this version.** |
+| `calculator_check.md`, `vc/tour_steps.txt` | the steps for the Virtual Calculator. **Done on 28 December 2026 on Roger's PC: 10 of 10 as listed.** The pictures are in `vc/`. |
+| `gate_output_with_kit.txt`, `monkey_output.txt` | from 28 December 2026, on Roger's PC: the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions (no failure) |
 
 Run the checks again. They need only Python (each takes about half a minute, and they can run side by side):
 

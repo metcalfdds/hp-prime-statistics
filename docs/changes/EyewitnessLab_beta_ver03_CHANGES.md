@@ -63,7 +63,7 @@ All of these ran in simulation on a PC.
 
 **Not run on this version:**
 
-- **The Virtual Calculator.** Beta ver02 passed all 15 of its steps on it. The nine steps for what changed are in [`verify/eyewitnesslab_ver03/calculator_check.md`](../../verify/eyewitnesslab_ver03/calculator_check.md). The calculator's files were not in the workspace that made this version.
+- **The Virtual Calculator.** Beta ver02 passed all 15 of its steps on it. The nine steps for what changed are in [`verify/eyewitnesslab_ver03/calculator_check.md`](../../verify/eyewitnesslab_ver03/calculator_check.md). The calculator's files were not in the workspace that made this version. **Run since, on 28 December 2026:** EyewitnessLab beta ver03 on the Virtual Calculator on Roger's PC, all 9 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure. Its checked file is `candidates/EyewitnessLab_beta_ver03_checked.zip`.
 - **Two of the gate's five steps and the monkey test.** They need hp-prime-kit. Beta ver02 passed them.
 - **A G1, a G2, an iPhone or an iPad.** No version has run on one.
 

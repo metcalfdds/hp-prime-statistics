@@ -40,7 +40,7 @@ The passages behind each correction were read again in *Whitus*, *J.E.B.*, *Berg
 - **`verify/verify_JuryLab_beta_ver04.py`**: 31 checks, 0 failed, with 60 random students. New: each of the 15 texts stands on its page, and the old ones nowhere.
 - **`verify/jurylab_ver04/only_words.py`**: one line of 899 differs besides the words, the sentence on a step without numbers. 400 random sessions give the same numbers, deals, quiz scores and `JB_VALS` as beta ver03.
 - **Every changed page was looked at** as the simulation draws it.
-- **Not run on this version: the gate, the monkey test, and the Virtual Calculator.** Beta ver03 passed all three. The 9 steps are in [`verify/jurylab_ver04/calculator_check.md`](../../verify/jurylab_ver04/calculator_check.md).
+- **Not run on this version: the gate, the monkey test, and the Virtual Calculator.** Beta ver03 passed all three. The 9 steps are in [`verify/jurylab_ver04/calculator_check.md`](../../verify/jurylab_ver04/calculator_check.md). **Run since, on 28 December 2026:** JuryLab beta ver04 on the Virtual Calculator on Roger's PC, all 9 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure. Its checked file is `candidates/JuryLab_beta_ver04_checked.zip`.
 - **A G1, a G2, an iPhone or iPad: not run.**
 
 ## Files

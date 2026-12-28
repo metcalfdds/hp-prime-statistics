@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the sources were checked and the new wording was written by ChatGPT (OpenAI); it was checked again, put in and tested with Claude (Anthropic).*
 
-DamagesLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **Beta ver02 passed all its steps on the Virtual Calculator. Beta ver03 has run in simulation on a PC only.** What it teaches, the math and the choices are in [the note of beta ver01](DamagesLab_beta_ver01_CHANGES.md), and the wording of the other pages is in [that of beta ver02](DamagesLab_beta_ver02_CHANGES.md).
+DamagesLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. **Beta ver02 passed all its steps on the Virtual Calculator. Beta ver03 had run in simulation on a PC only when this note was written, and passed all 16 steps on the Virtual Calculator on 28 December 2026.** What it teaches, the math and the choices are in [the note of beta ver01](DamagesLab_beta_ver01_CHANGES.md), and the wording of the other pages is in [that of beta ver02](DamagesLab_beta_ver02_CHANGES.md).
 
 ## What the check found
 
@@ -48,7 +48,7 @@ They were read on 26 December 2026 through a web reading tool, which returns pas
 - **The gate**: steps 2, 3 and 5 pass. **Steps 1 and 4 and the monkey test have not been run on this version**: they need hp-prime-kit.
 - **The changed pages were looked at** as pictures (`verify/damageslab_ver03/screens_simulation.png`). Every line fits.
 
-**Not run on this version:** the Virtual Calculator. HP's installer was not in this workspace. The changed pages are listed in [`verify/damageslab_ver03/calculator_check.md`](../../verify/damageslab_ver03/calculator_check.md). No version has run on a G1, a G2, an iPhone or an iPad.
+**Not run on this version:** the Virtual Calculator. HP's installer was not in this workspace. The changed pages are listed in [`verify/damageslab_ver03/calculator_check.md`](../../verify/damageslab_ver03/calculator_check.md). No version has run on a G1, a G2, an iPhone or an iPad. **Run since, on 28 December 2026:** DamagesLab beta ver03 on the Virtual Calculator on Roger's PC, all 16 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure, and with step 10 typed into FinanceLab beta ver18. Its checked file is `candidates/DamagesLab_beta_ver03_checked.zip`.
 
 ## Files
 
