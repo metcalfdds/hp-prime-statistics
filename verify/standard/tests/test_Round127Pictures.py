@@ -4,7 +4,7 @@ Reference: Fisher's bars are worked out here from the hypergeometric formula.  T
 from kit_lab import *
 import random
 PLUS = K(50); RT = K(8); RED = None
-E = Lab('programs/EpiStats_beta_ver10.txt', 'EPISTATS')
+E = Lab('programs/EpiStats_beta_ver11.txt', 'EPISTATS')
 def rects(V): return [z for z in V if z[0] == 'R']
 print("1. Fisher's page: the box never covers the bar of your own table")
 rng = random.Random(127); q = []; n = near = 0
