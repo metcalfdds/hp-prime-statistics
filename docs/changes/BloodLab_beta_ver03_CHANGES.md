@@ -36,11 +36,16 @@ BloodLab is still a candidate for Volume III (`candidates/README.md`). It is in 
 
 Read again here on 25 December, through a web reading tool: Liscio and Moore (the article), Kowalske and others (the part on the blood, the paper and the photos, and the table), Drazdik and others (section 3.3, section 3.5, Tables 2 and 3), Hicklin and others (the report's abstract and the numbers of prompts), and section 4.4.3 of Standard 196. They say what ChatGPT's entry says. One number was not found again: its count of 1,540 wrong responses. The program does not use it.
 
+**Added on 28 December 2026,** from ChatGPT's second look of 26 December (`BloodLab_Source_Audit_Dec26.md` on the project's Drive). Both points were read at the source, and neither changes the program:
+
+- **The count of 1,540 is there.** It is in Table 14 of the Hicklin report, on printed page 24, written without a comma: 1540 of 13,797 responses with a known cause, or 11.2%. With the indeterminate responses left out it is 1540 of 9,084, or 17.0%. Both are about naming patterns and not about angles.
+- **Drazdik and others disagree with themselves once more.** Section 3.4 gives the average relative SD as 7.1% at 10° and 13.7% at 30°, and calls the first one the higher. The entries of their Table 2 average 17.2% and 13.8%. So the 7.1% cannot be right, and no text for students should use it. BloodLab does not.
+
 ## Checks
 
 All of them ran in simulation on a PC.
 
-- **`verify/verify_BloodLab_beta_ver03.py`**: 63 checks, 0 failed. Its lists of years and article numbers have two more entries, for the new citations.
+- **`verify/verify_BloodLab_beta_ver03.py`**: 63 checks, 0 failed. Its lists of years and article numbers have two more entries, for the new citations. (Since 28 December there are 64: the last one compares the source with the checked file from the Virtual Calculator.)
 - **The four-point standard**, `verify/standard/tests/test_BloodLab.py`: 141 checks, 0 failed.
 - **R**: the same output as before for its 416 marks.
 - **The monkey test**: 1,000 runs, all OK. **The gate**: PASS, and no name clashes.
