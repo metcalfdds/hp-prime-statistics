@@ -11,7 +11,8 @@ Beta ver03 is beta ver02 with four Help pages and the source notes changed. What
 | `check.R`, `check_R_output.txt`, `ref_BloodLab.csv` | the math in R: 416 marks, and simulations of the margin (as in ver01, run again) |
 | `gate_output.txt` | the gate and the name checks |
 | `screens_simulation.png` | nine pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | the 16 steps for the Virtual Calculator with the new words. **Not done yet for this version.** |
+| `calculator_check.md` | the 16 steps for the Virtual Calculator with the new words. **Done on 28 December 2026 on Roger's PC: 16 of 16 as listed.** The pictures are in `vc/`. |
+| `gate_output_with_kit.txt`, `monkey_output.txt` | from 28 December 2026, on Roger's PC: the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions (no failure) |
 
 Run the checks again:
 

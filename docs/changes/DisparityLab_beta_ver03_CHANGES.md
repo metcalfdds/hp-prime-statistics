@@ -46,7 +46,7 @@ With the new names, two lines of the pages of checks read "For Black group expec
 - **Do the tests notice a fault?** The same six faults were put into copies of this version, one at a time. The standard test failed on each.
 - **`verify/verify_DisparityLab_beta_ver03.py`**: 25 checks, 0 failed, with layout on 306 pages and 60 random students.
 - **The gate**: steps 2, 3 and 5 pass. **Steps 1 and 4 and the monkey test have not been run on this version.** They need hp-prime-kit. All passed on beta ver02.
-- **The Virtual Calculator: not run on this version.** Beta ver02 passed all 14 steps. The ten steps for the changed pages are in [`verify/disparitylab_ver03/calculator_check.md`](../../verify/disparitylab_ver03/calculator_check.md). So there is no checked file yet.
+- **The Virtual Calculator: not run on this version.** Beta ver02 passed all 14 steps. The ten steps for the changed pages are in [`verify/disparitylab_ver03/calculator_check.md`](../../verify/disparitylab_ver03/calculator_check.md). So there was no checked file then. **Run since, on 28 December 2026:** DisparityLab beta ver03 on the Virtual Calculator on Roger's PC, all 10 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure. Its checked file is `candidates/DisparityLab_beta_ver03_checked.zip`.
 - **A G1, a G2, an iPhone or iPad: not run.**
 
 ## Files

@@ -45,7 +45,7 @@ The assumptions, a suspect who was chosen before the test among them, are writte
 - **The gate**: steps 2, 3 and 5 pass, and no name clashes. Steps 1 and 4 and the monkey test need hp-prime-kit, which was not on this computer. Beta ver02, with the same code, passed them.
 - **The three pages were looked at**: `verify/matchlab_ver03/help_before_after.png`.
 
-**Not run with this version:** the Virtual Calculator. Beta ver02 passed all 14 of its steps there. The six steps for the new pages are in [`verify/matchlab_ver03/calculator_check.md`](../../verify/matchlab_ver03/calculator_check.md). A G1, a G2, an iPhone and an iPad have run no version.
+**Not run with this version:** the Virtual Calculator. Beta ver02 passed all 14 of its steps there. The six steps for the new pages are in [`verify/matchlab_ver03/calculator_check.md`](../../verify/matchlab_ver03/calculator_check.md). A G1, a G2, an iPhone and an iPad have run no version. **Run since, on 28 December 2026:** MatchLab beta ver03 on the Virtual Calculator on Roger's PC, all 6 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure. Its checked file is `candidates/MatchLab_beta_ver03_checked.zip`.
 
 ## For ChatGPT, if it wants to look again
 

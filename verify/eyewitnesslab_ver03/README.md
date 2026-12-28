@@ -10,9 +10,10 @@ Beta ver03 is beta ver02 with ChatGPT's source corrections. What changed, and wh
 | `source_facts.json` | what was taken from each source, and how much of it was read |
 | `only_label.py`, `only_label_output.txt` | compares beta ver03 with beta ver02: the code without its texts, and the same 30 random students on both |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
-| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run on this version: they need hp-prime-kit. |
+| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run on this version: they need hp-prime-kit. (They were on 28 December 2026: `gate_output_with_kit.txt`.) |
 | `screens_simulation.png` | nine changed pages, drawn by the simulation and not by a calculator |
-| `calculator_check.md`, `vc/tour_steps.txt` | the Virtual Calculator steps for what changed. **Not done yet.** |
+| `calculator_check.md`, `vc/tour_steps.txt` | the Virtual Calculator steps for what changed. **Done on 28 December 2026 on Roger's PC: 9 of 9 as listed.** The pictures are in `vc/`. |
+| `gate_output_with_kit.txt`, `monkey_output.txt` | from 28 December 2026, on Roger's PC: the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions (no failure) |
 
 Run the checks again. They need only Python (about 40 seconds):
 

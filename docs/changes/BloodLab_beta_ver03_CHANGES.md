@@ -46,7 +46,7 @@ All of them ran in simulation on a PC.
 - **The monkey test**: 1,000 runs, all OK. **The gate**: PASS, and no name clashes.
 - **All 13 Help pages were looked at** as pictures. Every line fits.
 
-**Not run:** the Virtual Calculator with beta ver02 or beta ver03, a G1, a G2, an iPhone or an iPad. The 16 steps in [`verify/bloodlab_ver03/calculator_check.md`](../../verify/bloodlab_ver03/calculator_check.md) are for this version, and one run covers the wording of both.
+**Not run:** the Virtual Calculator with beta ver02 or beta ver03, a G1, a G2, an iPhone or an iPad. The 16 steps in [`verify/bloodlab_ver03/calculator_check.md`](../../verify/bloodlab_ver03/calculator_check.md) are for this version, and one run covers the wording of both. **Run since, on 28 December 2026:** BloodLab beta ver03 on the Virtual Calculator on Roger's PC, all 16 steps as listed, after the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions with no failure. Its checked file is `candidates/BloodLab_beta_ver03_checked.zip`. A G1, a G2, an iPhone and an iPad are still open.
 
 ## Files
 

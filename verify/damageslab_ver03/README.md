@@ -9,9 +9,10 @@ What the program does, its sources and what has not been run: [the change note](
 | `old_and_new.py`, `old_and_new_output.txt` | gives beta ver02 and beta ver03 the same keys and numbers, and compares what they work out, draw, score and keep |
 | `source_facts.json` | what was taken from each source, and how much of it was read |
 | `standard_test_output.txt`, `verify_output.txt` | the two saved tests as they ended on this version |
-| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run: they need hp-prime-kit. |
+| `gate_output.txt` | the gate and the name checks. Two of the gate's five steps have not been run: they need hp-prime-kit. (They were on 28 December 2026: `gate_output_with_kit.txt`.) |
 | `screens_simulation.png` | the three changed Help pages and the changed question, drawn by the simulation and not by a calculator |
-| `calculator_check.md` | 16 steps for the Virtual Calculator. **Not done yet for this version.** |
+| `calculator_check.md` | 16 steps for the Virtual Calculator. **Done on 28 December 2026 on Roger's PC: 16 of 16 as listed.** The pictures are in `vc/`. |
+| `gate_output_with_kit.txt`, `monkey_output.txt` | from 28 December 2026, on Roger's PC: the whole gate with hp-prime-kit (RESULT PASS) and 1,000 random sessions (no failure) |
 | `vc/changed_steps.txt`, `vc/tour_steps.txt` | the changed pages, and all 16 steps, for `verify/court_vc/tour.py` |
 
 Run the checks again. They need only Python (less than a minute):
