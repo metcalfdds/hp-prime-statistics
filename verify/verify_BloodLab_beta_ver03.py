@@ -15,7 +15,7 @@ What this script checks, in the PC harness (ppl_run_v3e; nothing here is device 
 
     python3 verify/verify_BloodLab_beta_ver03.py            (about two minutes)
 
-There is no checked file (a zip from the Virtual Calculator) yet: part Z says so and does not count as a check."""
+  Z  the checked file from the Virtual Calculator (28 December 2026) holds this source."""
 import os, sys, io, re, json, csv, math, time, random, warnings, subprocess, glob
 from decimal import Decimal, ROUND_HALF_UP
 warnings.filterwarnings('ignore')
@@ -411,6 +411,12 @@ def job(nm, *calls):
     cost[nm] = max(n_)
 job('a new stain', 'wbNew()', 'wbDraw()'); job('the main page', 'wbDraw()'); job('500 repeats', 'wbManyR(4,8,0.1,0.2)'); job('the bullet hole', 'wbHoleD()'); job('What goes wrong', 'wbBadDr()'); job('the examiners', 'wbStuA()')
 check('T1 the longest jobs, in PPL statements: %s; at 0.17 ms a statement (a G1, measured by SpeedProbe; drawing costs more, so this is a floor) the longest is %.1f s' % ('; '.join('%s %s' % (k, format(v, ',')) for k, v in cost.items()), max(cost.values()) * .00017), max(cost.values()) * .00017 < 5, cost)
-print('NOT RUN  Z: there is no file from the Virtual Calculator yet, so nothing here says that Check passes on a calculator')
+# ================================================================ Z. the file that the Virtual Calculator wrote back after Check
+print('=== Z. the checked file')
+import zipfile  # noqa: E402
+sys.path.insert(0, os.environ['HPKIT'])
+from hpkit import program as kitprog  # noqa: E402
+zdata = zipfile.ZipFile(PROG.replace('.txt', '_checked.zip')).read(NAME + '.hpprgm'); ztext, _, zstart, zend = kitprog.read(zdata)
+check('Z1 the checked file in its zip (%s bytes) holds this source character for character, and a compiled block' % format(len(zdata), ','), kitprog.normalize_source(ztext).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(zdata, zstart))
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)
