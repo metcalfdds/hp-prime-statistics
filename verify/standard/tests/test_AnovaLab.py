@@ -280,4 +280,10 @@ t.ok("1 every page and key of HP's eight examples", not bad, bad, 80)
 p = M.run([OK, P(5), P(6), P(1), OK, ESC, P(5), P(1)]); q = M.run([OK, P(5), P(1)]); t.ok("2 HP's page stands in front of HP's examples only, and the jury's page is as before", len(pages(p)) == 1 and p.scr == q.scr and not pages(q) and fine(p), p.err)
 p = M.run([OK, P(5), P(6), P(0), P(1)]); q = M.run([OK, P(1)]); t.ok("1 Cancel in the menu of HP's examples: the data stay as they were", p.scr == q.scr and fine(p) and not pages(p), p.err)
 p = M.run([OK, P(5), P(6), P(8), OK, SOFT(3)]); s = ' '.join(map(str, p.scr)); t.ok('2 the plot of example 8 names its lines and its axis', 'RPN' in s and 'Standard' in s and 'Cond. 1' in s, p.scr[:8])
+# round 142: the third sentence of the first activity (ChatGPT, 25 Dec 2026), and what it tells the reader to do
+W142 = 'Teaching aid only. Not validated for clinical, forensic or legal use.'
+p = M.run([]); s0 = p.shots[0] if p.shots else []
+t.ok('1 the first screen: the three sentences in their order, the third in two lines, then the approved line', s0[1:6] == ['Which spray left the fewest insects per plot?', 'Choose Load a preset, then Insect sprays (6).', 'When the table opens, tap Dots to compare', 'the insect counts for the six sprays.', W142] and fine(p), s0[:7])
+p = M.run([OK, P(5), P(4)]); q = M.run([OK, P(5), P(4), SOFT(4)]); mn = [m[:1] + [m[k]] for m, k in zip(p.menusq, (5, 4))]
+t.ok('1 Load a preset, Insect sprays (6): the table opens, and a tap on Dots shows the counts of the six sprays', fine(p) and fine(q) and mn == [['AnovaLab: analysis of variance', 'Load a preset'], ['Load a preset', 'Insect sprays (6)']] and p.scr[:2] == ['One-way ANOVA: N = 72, k = 6', 'Insect counts by spray'] and all(x in p.scr for x in ('Source', 'SS', 'df')) and q.scr[0] == 'Dots: Insect counts by spray' and all(x in q.scr for x in 'ABCDEF'), (mn, p.scr[:3], q.scr))
 t.end()

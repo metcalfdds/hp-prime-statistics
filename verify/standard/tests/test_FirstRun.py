@@ -31,6 +31,10 @@ import fr
 W = fr.words(); BUILT = json.load(open(R + 'verify/round133/built.json', encoding='utf-8')); LABELS = json.load(open(R + 'verify/round133/labels.json', encoding='utf-8'))
 W135 = json.load(open(R + 'verify/round135/words.json', encoding='utf-8'))['programs']     # round 135: the short forms said in words
 W138 = json.load(open(R + 'verify/round138/words.json', encoding='utf-8'))['programs']     # round 138: a Help paragraph that says a short form in words
+W142 = json.load(open(R + 'verify/round142/words.json', encoding='utf-8'))['programs']     # round 142: ChatGPT's later words for two pages
+for n142, d142 in W142.items():
+    W[n142].update({k: d142[k] for k in ('opening', 'help') if k in d142})
+    if 'words' in d142: W135[n142]['words'] = d142['words']          # that page now says the short forms in ChatGPT's sentences
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),
@@ -84,6 +88,7 @@ def one(n):
     for x in W135.get(n, {}).get('edits', []): ok('round 135: the line that now reads %s' % x[1][:60], code.count(x[1]) == 1 and x[0] not in code.replace(x[1], ''), (code.count(x[1]), x[0] in code.replace(x[1], '')))
     for x in W135.get(n, {}).get('inserts', []): ok('round 135: %d new lines of a Help page' % len(x[1]), all(code.count(l.strip()) == 1 for l in x[1]), x[4])
     ok('every key and menu item that the first activity names is in the program', all(x in code for x in LABELS.get(n, [])), [x for x in LABELS.get(n, []) if x not in code])
+    for x in W142.get(n, {}).get('labels', []): ok('round 142: the first activity names the key %s, and the program has a key of that name' % x, '"%s"' % x in code and x in norm(e['opening']))
     # ---- the first activity
     first = e.get('opening') or e.get('first')
     if n.startswith('HelloDice'):

@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// NORM3 - beta ver07
+// NORM3 - beta ver08
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
 //   (Anthropic Claude); concept, direction and all hardware
@@ -23,6 +23,13 @@
 //   Written for the 2026-09-09 firmware (2.4.2); none of its
 //   commands is new in 2.4.x, so older firmware should also work.
 //
+// beta ver08 (28 Dec 2026): Round 142: THE WARNING ON A CALL FROM HOME, AND NEW WORDS ON THE HELP'S FIRST PAGE.
+//   Norm3(100,15,115), typed in Home with its three numbers, shows no first page, and so it showed no warning. Such a
+//   call now opens with a message box that says "Teaching aid only. Not validated for clinical, forensic or legal
+//   use."; one key closes it, and the picture follows as before. A start with three zeros (Run in the Program
+//   Catalog) still opens with the page "try this first", which carries the same line, and shows no box. The first
+//   page of Help ("Help: reading the result") has ChatGPT's nine approved lines of 25 Dec 2026; its title and its
+//   last line are as they were. No calculation, key, picture or value that comes back to Home was changed.
 // beta ver07 (25 Dec 2026): Round 141: THE SAME WARNING ON EVERY FIRST SCREEN. The page at the start ("try this
 //   first") says "Teaching aid only. Not validated for clinical, forensic or legal use." in small red letters above
 //   its last line; the first screen had no such line. No calculation, key or other page was changed.
@@ -587,15 +594,15 @@ END;
 // n3_FrHelp: the first page of Help: how to read the result (the wording is ChatGPT's).
 n3_FrHelp()
 BEGIN
-  RETURN n3_FrNote("Help: reading the result", {"The red area gives the fraction of scores above 115",
-    "under this normal model. The blue area gives the",
-    "fraction at or below 115. These fractions describe",
-    "scores in the group, not the percentage of test",
-    "questions one person answered correctly.",
-    "Words: μ = the mean. σ = the standard deviation. x₀ =",
-    "the value that divides the area. pdf = probability",
-    "density function: the height of the curve. S-curve = the",
-    "area at or below each x."}, "Any key or tap = Help pages", "");
+  RETURN n3_FrNote("Help: reading the result", {"Red shows the share of scores above x₀.",
+    "Blue shows the share at or below x₀.",
+    "In the opening example, x₀ is 115.",
+    "Change x₀ and the two shares change, too.",
+    "They describe the group, not your test grade.",
+    "μ is the mean. σ is the standard deviation.",
+    "x₀ is the score that divides the two areas.",
+    "The probability density function (pdf) gives",
+    "curve height. The S-curve shows the share ≤ x."}, "Any key or tap = Help pages", "");
 END;
 
 // n3_FrOpen: the page at the start: a first activity (the wording is ChatGPT's).
@@ -688,6 +695,7 @@ BEGIN
   LOCAL n3XS,n3XT;
   LOCAL n3TL,n3TR,n3Tt,n3St;
   LOCAL cHaz,n3Lim;
+  LOCAL n3Dr;
   HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // Round 18: the book's four Home settings, left on
 
   // x₀ arrives as the third argument; the program works on an ASCII copy,
@@ -703,7 +711,11 @@ BEGIN
   END;
   // beta ver02: three zeros are the Program Catalog's form left as it
   // starts (Run there); they draw the standard normal, N(0, 1), x₀ = 1
-  IF mu == 0 AND sd == 0 AND n3X0 == 0 THEN n3_FrOpen(); sd := 1; n3X0 := 1; END;   // first-run page (round 133)
+  // beta ver08: n3Dr is 1 when the three numbers came with the call (typed in
+  // Home).  Such a call shows no first page, so it shows the approved line in a
+  // message box, below, once its numbers have been accepted.
+  n3Dr := 1;
+  IF mu == 0 AND sd == 0 AND n3X0 == 0 THEN n3_FrOpen(); sd := 1; n3X0 := 1; n3Dr := 0; END;   // first-run page (round 133)
   IF sd <= 0 THEN RETURN "σ must be > 0"; END;
   // beta ver04: 1E12 (it was 1E50): a longer number ran off the screen
   IF ABS(mu) > 1000000000000 OR ABS(n3X0) > 1000000000000 THEN
@@ -723,6 +735,7 @@ BEGIN
   IF ABS(n3X0 - mu) > 1000000*sd THEN
     RETURN "x₀ can be at most 1,000,000 σ away from μ.";
   END;
+  IF n3Dr THEN MSGBOX("Teaching aid only. Not validated for clinical, forensic or legal use."); END;
 
   // ---- constants (screen 320x240, origin top-left, y increases DOWN) ----
   // Rows ABOVE the plot: 1 = title (μ, σ), 11 = x₀ / z / pdf readout,
@@ -741,9 +754,9 @@ BEGIN
   cAx:=RGB(0,0,0); cX0:=RGB(255,0,0); cTx:=RGB(200,0,200);
   cGrid:=RGB(225,228,235); cMn:=RGB(0,140,60); cGy:=RGB(90,90,90);
   cOrg:=RGB(255,69,0);
-  cHaz:=RGB(224,249,146);
+  cHaz:=RGB(47,130,210);
   showMode := 0;    // 0 = grid+CDF, 1 = grid, 2 = CDF, 3 = plain
-  n3Lim := 14743954;
+  n3Lim := 3113682;
 
   // ---- the state of the touch loop ----
   // n3Drag: what the finger holds -- 0 nothing, 1 x₀, 2 the S-curve

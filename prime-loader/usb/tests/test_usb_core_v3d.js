@@ -110,6 +110,11 @@
 // before: ScatterLab and TTestLabG take 256 now).  E4's wait for an answer to begin is 3 s and 0.04 ms a character, so
 // 5.355 s for DataLoad now, which the log writes as 5.4 s (5.3 s before).  No check of the cable's own behaviour changed
 // (verify/round141/make_usbtest_r141.py).
+// 28 Dec 2026 (round 142): EpiStats, Norm3 and AnovaLab have a new version.  The test sends EpiStats_beta_ver11
+// (323,544 characters: 10,273 reports of a G1, with 134 acknowledgements, the last numbered C1, and 633 reports of a
+// G2).  The 65 programs are 7,522,801 characters, 238,912 reports of a G1 and 14,742 of a G2; the longest is still
+// FinanceLab_beta_ver19, 324,929 characters.  No check of the cable's own behaviour changed
+// (verify/round142/make_usbtest_r142.py).
 //
 // NOTHING HERE TOUCHES A CALCULATOR.  A pass says this and no more:
 //   A  the messages are, byte for byte, the ones hp-prime-kit builds and hp-prime-web's tests expect, and the requests
@@ -213,8 +218,8 @@ const G1 = 0x1541;
   const biggest = rawAll.reduce((m, x) => x.chars > m.chars ? x : m), smallest = rawAll.reduce((m, x) => x.chars < m.chars ? x : m);
   console.log('     the ' + rawAll.length + ' programs: ' + num(chars) + ' characters; not compressed in the newer framing ' + num(g1Reports) + ' reports of a G1 and ' + num(g2Reports) + ' of a G2; the largest is ' +
               biggest.name + ' (' + num(biggest.chars) + ' characters, ' + num(reportsOf(biggest, 63)) + ' and ' + num(reportsOf(biggest, 1023)) + ' reports), the smallest ' + smallest.name + ' (' + num(smallest.chars) + ')');
-  check('A18 the book\'s ' + rawAll.length + ' programs are 7,520,306 characters: 238,832 reports of a G1 and 14,738 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver19, is 324,929 characters (10,317 and 636 reports)',
-        rawAll.length === 65 && chars === 7520306 && g1Reports === 238832 && g2Reports === 14738 && biggest.name === 'FinanceLab_beta_ver19' && biggest.chars === 324929 && reportsOf(biggest, 63) === 10317 && reportsOf(biggest, 1023) === 636,
+  check('A18 the book\'s ' + rawAll.length + ' programs are 7,522,801 characters: 238,912 reports of a G1 and 14,742 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver19, is 324,929 characters (10,317 and 636 reports)',
+        rawAll.length === 65 && chars === 7522801 && g1Reports === 238912 && g2Reports === 14742 && biggest.name === 'FinanceLab_beta_ver19' && biggest.chars === 324929 && reportsOf(biggest, 63) === 10317 && reportsOf(biggest, 1023) === 636,
         [rawAll.length, chars, g1Reports, g2Reports, biggest.name, biggest.chars].join(' '));
 
   // ---------------------------------------------------------------- B. the framing
@@ -264,7 +269,7 @@ const G1 = 0x1541;
     return { mock, link };
   };
   const tiny = 'EXPORT ZZT()\nBEGIN\n RETURN 1;\nEND;';
-  const dl = progs.find(r => r.name === 'DataLoad_beta_ver07'), epi = progs.find(r => r.name === 'EpiStats_beta_ver10');
+  const dl = progs.find(r => r.name === 'DataLoad_beta_ver07'), epi = progs.find(r => r.name === 'EpiStats_beta_ver11');
   const DL = src(dl), EPI = src(epi);
   // a program whose "F7 01" message fills exactly so many reports of the newer framing
   const fill = (name, reports, cap) => 'x'.repeat(Math.floor(((cap - 8) + (reports - 1) * cap - 10 - 2 * name.length) / 2));
@@ -328,12 +333,12 @@ const G1 = 0x1541;
   await link.begin(1000);
   const seenG1 = [];
   link.progress = (have, of) => seenG1.push(have + '/' + of);
-  out = await link.sendProgram('EpiStats_beta_ver10', EPI);
-  f = await link.readProgram('EpiStats_beta_ver10', { ver: 3 });
+  out = await link.sendProgram('EpiStats_beta_ver11', EPI);
+  f = await link.readProgram('EpiStats_beta_ver11', { ver: 3 });
   const ha = mock.hostAcks.filter(a => a.id === f.id);
-  check('C10 EpiStats_beta_ver10 to a G1: 10,247 reports, the last numbered A7; 134 acknowledgements (133 at every 77th report, and the whole); no report twice; progress is told at each',
-        out.reports === 10247 && out.acks.length === 134 && multiples(out.acks, 63, 10247) && out.acks[133].seq === 0xA7 && out.acks[133].pos === 645553 && out.backs === 0 && mock.outOfTurn === 0 &&
-        mock.programs.EpiStats_beta_ver10 === EPI && seenG1.filter(x => /\/10247$/.test(x)).length === 134 && seenG1[0] === '77/10247' && seenG1[133] === '10247/10247', JSON.stringify([out.reports, out.acks.length, out.acks[133], seenG1.length]));
+  check('C10 EpiStats_beta_ver11 to a G1: 10,273 reports, the last numbered C1; 134 acknowledgements (133 at every 77th report, and the whole); no report twice; progress is told at each',
+        out.reports === 10273 && out.acks.length === 134 && multiples(out.acks, 63, 10273) && out.acks[133].seq === 0xC1 && out.acks[133].pos === 647191 && out.backs === 0 && mock.outOfTurn === 0 &&
+        mock.programs.EpiStats_beta_ver11 === EPI && seenG1.filter(x => /\/10273$/.test(x)).length === 134 && seenG1[0] === '77/10273' && seenG1[133] === '10273/10273', JSON.stringify([out.reports, out.acks.length, out.acks[133], seenG1.length]));
   const at = ha.map(a => P.reportsAt(a.pos, 63));
   check('C11 ... and it comes back the same in ' + num(f.reports) + ' reports: the Link acknowledges at 241 reports and every 240 after, with the number of the last report that came, and the whole, ' +
         'so the calculator, which stands at 240 reports\' worth unacknowledged, never stood for longer than a moment',
@@ -347,11 +352,11 @@ const G1 = 0x1541;
                    { product: G1, tickOnReport: 1, tickNack: true }, { product: G1, tickOnReport: 30, tickLate: 4 }, { product: G1, tickOnReport: 77, tickLate: 1 }]) {
     ({ mock, link } = session(Object.assign({ tickMs: 0 }, o)));
     await link.begin(1000);
-    out = await link.sendProgram('EpiStats_beta_ver10', EPI);
+    out = await link.sendProgram('EpiStats_beta_ver11', EPI);
     // a "send again" that is out of date costs one report sent twice; an acknowledgement, or a word that is up to date, costs nothing
     const stale = mock.o.tickNack && mock.o.tickLate > 0 && mock.o.tickOnReport < 77, twice = stale ? 1 : 0;
-    if (!(mock.programs.EpiStats_beta_ver10 === EPI && mock.statuses === 1 && mock.outOfTurn === twice && out.backs === twice && out.again === twice && mock.nacks === twice))
-      clock.push(JSON.stringify(o) + ': ' + JSON.stringify([mock.programs.EpiStats_beta_ver10 === EPI, mock.statuses, mock.outOfTurn, out.backs, out.again, mock.nacks]));
+    if (!(mock.programs.EpiStats_beta_ver11 === EPI && mock.statuses === 1 && mock.outOfTurn === twice && out.backs === twice && out.again === twice && mock.nacks === twice))
+      clock.push(JSON.stringify(o) + ': ' + JSON.stringify([mock.programs.EpiStats_beta_ver11 === EPI, mock.statuses, mock.outOfTurn, out.backs, out.again, mock.nacks]));
     mock.stop();
   }
   check('C12 the calculator\'s clock says "send again" for a report that is on its way, as the G2\'s did after the first report of its longest message: ONE report is sent a second time, the calculator ' +
@@ -380,10 +385,10 @@ const G1 = 0x1541;
     stray.set(P.ackV2(0xFF, 1000000, link.id, true));             // "all of message N is here", said of another message N
     let k = 0;
     port.send = function (fr) { if (++k === 3) mock.onreport(stray); return send0.call(port, fr); };
-    out = await link.sendProgram('EpiStats_beta_ver10', EPI);
+    out = await link.sendProgram('EpiStats_beta_ver11', EPI);
     port.send = send0;
   }
-  check('C14 a stray acknowledgement that claims more reports than have been sent is passed over: the message is not taken for finished, and arrives whole', out.reports === 632 && mock.programs.EpiStats_beta_ver10 === EPI && mock.outOfTurn === 0 && out.acks.length === 9, out.acks.length);
+  check('C14 a stray acknowledgement that claims more reports than have been sent is passed over: the message is not taken for finished, and arrives whole', out.reports === 633 && mock.programs.EpiStats_beta_ver11 === EPI && mock.outOfTurn === 0 && out.acks.length === 9, out.acks.length);
   mock.stop();
 
   // an answer that takes its time (a G1 took 3.1 s to begin sending 289,813 characters back; v2 waited 3.0)
@@ -398,8 +403,8 @@ const G1 = 0x1541;
   // an answer that comes after the reader has given up must not be left standing
   ({ mock, link } = session({ product: G1, lagMs: 250 }));
   await link.begin(1000);
-  await link.sendProgram('EpiStats_beta_ver10', EPI);
-  f = await link.readProgram('EpiStats_beta_ver10', { ver: 3, first: 100 });
+  await link.sendProgram('EpiStats_beta_ver11', EPI);
+  f = await link.readProgram('EpiStats_beta_ver11', { ver: 3, first: 100 });
   const gaveUp = f === null;
   await P.sleep(400);                                             // by now the calculator has sent 241 reports and stands
   const stood = !!mock.standing && mock.standing.at === 241;
@@ -407,15 +412,15 @@ const G1 = 0x1541;
   check('C16 the reader gives up, the answer comes late and the calculator stands after 241 reports; before the next request the Link takes the answer to its end and acknowledges it, so the calculator ' +
         'answers again (on 17 Nov the G1\'s answer was thrown away, and it answered nothing more)',
         gaveUp && stood && i3.build === 15751 && !mock.standing && mock.flushed === 0 && mock.hostAcks.filter(a => P.reportsAt(a.pos, 63) >= 241).length >= 2, JSON.stringify([gaveUp, stood, !!mock.standing, mock.hostAcks.length]));
-  f = await link.readProgram('EpiStats_beta_ver10', { ver: 3 });
+  f = await link.readProgram('EpiStats_beta_ver11', { ver: 3 });
   check('C17 ... and the program is then read back the same', !!f && f.text === EPI);
   mock.stop();
 
   // a calculator left standing by a page that is gone: the next page's first question, in the old framing, frees it
   ({ mock, link } = session({ product: G1 }));
   await link.begin(1000);
-  await link.sendProgram('EpiStats_beta_ver10', EPI);
-  await link.send(P.requestMessage('EpiStats_beta_ver10', 3, true));         // asked for, and then the page goes away without reading
+  await link.sendProgram('EpiStats_beta_ver11', EPI);
+  await link.send(P.requestMessage('EpiStats_beta_ver11', 3, true));         // asked for, and then the page goes away without reading
   await P.sleep(150);
   const stood2 = !!mock.standing;
   link.port.drain();
@@ -639,12 +644,12 @@ const G1 = 0x1541;
   check('E11 a calculator that hands a program back with CRLF and a last line end: still the same program', L.res.ok && L.res.done.length === 3);
   L = await run({}, [{ name: 'bad name', source: tiny }]);
   check('E12 a name the calculator would not take is refused before anything of it is sent: "unsent", with the name', L.res.failed.why === 'unsent' && /"bad name" is not a name the calculator takes/.test(L.res.failed.text) && L.mock.arrived.length === 0);
-  L = await run({ product: G1, loseAt: 9 }, [{ name: 'EpiStats_beta_ver10', source: EPI }, { name: 'ZZZ', source: tiny }]);
+  L = await run({ product: G1, loseAt: 9 }, [{ name: 'EpiStats_beta_ver11', source: EPI }, { name: 'ZZZ', source: tiny }]);
   check('E13 the log of a load: a "send again" is always in it, however long the message; the ordinary lines beyond the first forty are counted and left out',
         L.res.ok && /"SEND AGAIN": report 09, position 496, message 2/.test(L.text) && /1 time a report was sent again/.test(L.text) && /\(\d+ more lines of this kind left out\)/.test(L.text) && L.log.length < 200, L.log.length);
-  L = await run({ product: G1, muteAt: 5000, tickMs: 0 }, [{ name: 'EpiStats_beta_ver10', source: EPI }, { name: 'ZZZ', source: tiny }]);
+  L = await run({ product: G1, muteAt: 5000, tickMs: 0 }, [{ name: 'EpiStats_beta_ver11', source: EPI }, { name: 'ZZZ', source: tiny }]);
   check('E14 ... and when a load fails, the last reports that the log had left out are written after the failure, since those are the ones wanted',
-        L.res.failed.why === 'unsent' && /\(\d+ more lines of this kind left out\)\n  NOT SENT: message 2 stood for 0\.5 s with 4,\d\d\d of its 10,247 reports acknowledged[^\n]*\n  The last reports before that, which the log had left out:\n(    \. [<>] [^\n]*\n){29}    \. [<>] [^\n]*$/.test(L.text), L.text.slice(-900));
+        L.res.failed.why === 'unsent' && /\(\d+ more lines of this kind left out\)\n  NOT SENT: message 2 stood for 0\.5 s with 4,\d\d\d of its 10,273 reports acknowledged[^\n]*\n  The last reports before that, which the log had left out:\n(    \. [<>] [^\n]*\n){29}    \. [<>] [^\n]*$/.test(L.text), L.text.slice(-900));
 
   // ---------------------------------------------------------------- F. the book's programs, every one
   const fleet = progs.map(r => ({ name: r.name, source: src(r) }));
@@ -654,7 +659,7 @@ const G1 = 0x1541;
     link.progress = () => { have++; };
     const t = Date.now(), res = await P.load(link, fleet, {}, { settle: 0, lull: 0 });
     mock.stop();
-    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 238832 : 14738;
+    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 238912 : 14742;
     check('F' + (product === G1 ? 1 : 2) + ' all ' + fleet.length + ' programs onto a pretend ' + (product === G1 ? 'G1' : 'G2') + ': each read back the same; ' + num(sent) + ' reports of programs, none sent twice, no word of the clock needed (' +
           ((Date.now() - t) / 1000).toFixed(1) + ' s against the mock, which takes a report at once)',
           res.ok && res.done.length === 65 && whole && sent === want && mock.outOfTurn === 0 && mock.nacks === 0 && mock.arrived.every(a => a.kept && a.layout === 'v1' && a.framing === 'new') &&

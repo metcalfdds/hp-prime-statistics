@@ -144,6 +144,25 @@ for args, w in (((-1, 2, 3, 4), 'every count must be 0 or more'), ((1.5, 2, 3, 4
     except PPLError as e: r = str(e)
     if r != -1 or not z.boxes or w not in z.boxes[-1]: bad.append((args, r, z.boxes))
 t.ok('1 EpiStats2x2 from Home: a negative, a decimal, zeros, a list, a text, 100,001: refused in words', not bad, bad, 6)
+# round 142: a call from Home that is accepted shows the approved line in a box, once, before any page; its value is R's
+W142 = 'Teaching aid only. Not validated for clinical, forensic or legal use.'; bad = []; at = []; keep = play_beta.Play.b_MSGBOX
+play_beta.Play.b_MSGBOX = lambda s, t, *a: (at.append(len(s.shots)), keep(s, t, *a))[1]
+for args, fp in [(tb, R['F'][0]) for tb, R in TAB.items() if 0 < sum(tb) <= 2000][:8] + [((20, 80, 10, 90), 0.0734275897)]:          # fisher.test(matrix(c(20, 10, 80, 90), 2))$p.value
+    z = M.p; z.G.update({a: z.cp(v) for a, v in M.G0.items()}); z.H = dict(M.H0); z.nst = z.ticks = z.pol = z.last = 0; z.pend = None; z.down = False; z.overs = {}; z.hush = 0   # as Many.run starts a session
+    z.setup([K(4)]); z.cur = {}; del at[:]          # Esc leaves the results
+    try: r = z.ns['f_EPISTATS2X2'](*args)
+    except (PPLError, Done) as e: r = type(e).__name__ + ' ' + str(e)
+    if z.boxes != [W142] or at != [0] or not z.shots or isinstance(r, str) or not same(r, fp, 1e-6): bad.append((args, r, fp, z.boxes, at, len(z.shots)))
+play_beta.Play.b_MSGBOX = keep
+t.ok('1 EpiStats2x2 from Home, nine tables: one box with the approved line before the first page, and the value that comes back is R\'s Fisher p', not bad, bad[:3], 9)
+bad = []
+for args in ((-1, 2, 3, 4), (1.5, 2, 3, 4), (0, 0, 0, 0), ([1, 2], 2, 3, 4), (1, 2, 3, 100001)):
+    z = M.p; z.G.update({a: z.cp(v) for a, v in M.G0.items()}); z.setup([]); z.cur = {}
+    try: r = z.ns['f_EPISTATS2X2'](*args)
+    except PPLError as e: r = str(e)
+    if r != -1 or len(z.boxes) != 1 or W142 in z.boxes or z.shots: bad.append((args, r, z.boxes))
+t.ok('1 EpiStats2x2 from Home, refused: the one box is the refusal, and no page is shown', not bad, bad, 5)
+p = M.run([P(1), K(4)]); t.ok('1 EpiStats from the Program Catalog (its first page carries the line): no box comes', fine(p) and W142 not in p.boxes, p.boxes)
 # ---- incidence rates
 def ir(*v): return [P(4), F(*v)]
 bad = []; k = 0
@@ -281,7 +300,7 @@ t.ok("3 Fisher's test: the box with the picked table never covers the red bar of
 import random
 from kit_lab import Lab
 from kit_touch import touching
-LW = Lab('programs/EpiStats_beta_ver10.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+LW = Lab('programs/EpiStats_beta_ver11.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
 for tb in T:
     for k in (1, 2, 3):
         LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])

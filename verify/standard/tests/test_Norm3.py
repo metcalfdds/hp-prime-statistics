@@ -4,7 +4,7 @@ Expected probabilities: R 4, pnorm(x, m, s), both tails, printed to 10 digits an
 import os, sys, re, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round105', 'test'))
 from fin5 import *
-N = new('programs/Norm3_beta_ver07.txt'); E = [0]
+N = new('programs/Norm3_beta_ver08.txt'); E = [0]
 def run(a, ev=(), **k): E[0] += 1; return S(N, list(ev) + [K(4)], args=a, prec=True, **k).go()
 num = lambda t: float(t.replace(',', '').replace('−', '-'))
 def rd(tx):
@@ -106,4 +106,25 @@ print('POINT 3. what the program chooses is said on the help')
 hp = ' '.join(hp)
 for w in ('μ by σ/4', '1/40 of the window', 'σ/1.25 or 1.25σ', '1/100 of the window', '0.005 to 0.995 in steps of 0.01', '0.025 and 0.975', '0.000000001 to 1E10', '|μ|/100,000,000', 'stops at 0.0001', '-1E12 to 1E12', 'at most 1,000,000 σ', '0, 0, 0 typed', 'rounds only what it shows', '< 0.0001 and > 0.9999', 'nearer 0 than 0.0005'):
     T('said: ' + w, w in hp)
+print('ROUND 142. the approved line on a call from Home, and the first page of Help')
+W142 = 'Teaching aid only. Not validated for clinical, forensic or legal use.'
+class S142(S):
+    "notes how many screens had been shown when each message box came"
+    def b_MSGBOX(s, t, *a): s.at = getattr(s, 'at', []) + [len(s.pages)]; return S.b_MSGBOX(s, t, *a)
+p = S142(N, [K(4)], args=(100, 15, 115), prec=True).go(); E[0] += 1
+T('Norm3(100,15,115) from Home: one box with the approved line, and it comes before the picture', p.said == [W142] and p.at == [0] and p.err is None and len(p.pages) >= 1 and 'P(X ≤ 115.00) = 0.8413' in str(p.ret), (p.said, getattr(p, 'at', None), p.ret))
+b = [r[:3] for r in R if run(r[:3]).said != [W142]]; T('each of the %d calls of point 1: the same one box' % len(R), not b, b[:3])
+p = run((0, 1, 1), [K(8)] * 5 + [K(45)] * 3 + [XY(100, 100), K(30), P(1), K(30), XY(100, 100), K(30), P(2)]); T('keys, a touch, Help and a view after it: the box is not shown again', p.said == [W142] and not every(p), every(p) or p.said)
+b = [(a, p.said) for a in ((5, 0, 1), (0, 1, 1000001), (0, 1.0001e10, 0), (0, 1, 1e49), (0, 9.99e-10, 0)) for p in [run(a)] if p.said or p.pages]; T('a call that is refused: its sentence comes back, with no box and no picture', not b, b[:2])
+import ppl as ppl142
+ppl142.FIRST_RUN = True          # the pages of the first run are shown from here on (the checks above run without them, as before round 133)
+p = run((0, 0, 0), [K(30)]); T('three zeros (Run in the Program Catalog): the first page carries the line, and no box comes', p.said == [] and len(p.pages) > 1 and W142 in p.pages[0][1] and 'Norm3: try this first' in p.pages[0][1] and 'N(0.000, 1.000), P(X ≤ 1.00) = 0.8413' in str(p.ret), (p.said, p.pages[0][1][:2] if p.pages else '', p.ret))
+p = run(('a', 1, 1), [K(30)]); T('a text where a number belongs: the first page with the line, then the sentence, and no box', p.said == [] and p.pages and W142 in p.pages[0][1] and 'three numbers' in str(p.ret), (p.said, p.ret))
+H9 = ['Red shows the share of scores above x₀.', 'Blue shows the share at or below x₀.', 'In the opening example, x₀ is 115.', 'Change x₀ and the two shares change, too.', 'They describe the group, not your test grade.',
+      'μ is the mean. σ is the standard deviation.', 'x₀ is the score that divides the two areas.', 'The probability density function (pdf) gives', 'curve height. The S-curve shows the share ≤ x.']
+p = run((100, 15, 115), [K(30), P(1), K(30), K(30), XY(100, 100)]); h1 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
+T('the first page of Help: its title, the nine approved lines in their order, and the way on', h1[:1] == ['Help: reading the result'] and h1[1:10] == H9 and 'Any key or tap = Help pages' in h1 and p.err is None and p.said == [W142], h1 or [t[:2] for _, t, _ in p.pages])
+p = run((100, 15, 115), [K(50)] * 3 + [K(30), P(1), K(30), K(30), XY(100, 100)]); h2 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
+T('the dividing value changed (three steps up, 115 to 124), Help opened again: the same page', h2 == h1 and abs(p.G['EP_NORM_X0'] - 124) < 1e-9 and p.err is None, (h2[:3], p.G['EP_NORM_X0']))
+ppl142.FIRST_RUN = False
 print('entries tried: %d' % E[0]); end()
