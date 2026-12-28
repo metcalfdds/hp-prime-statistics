@@ -5,7 +5,7 @@ written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, 
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver09.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver10.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -205,7 +205,7 @@ for d in range(1, 28):
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
 sd = [NAME[d] for d in range(1, 28) for z in (1, 2, 3) if re.search(r'\bsd\b', str(go(d, z, DEF[d]).forms2))]   # round 138
-T('beta ver09: no form says "sd"; the log-normal asks for "σ (log std dev):", the Maxwell says "the std dev of each axis"', not sd and 'σ (log std dev):' in str(go(5, 1, DEF[5]).forms2) and 'the std dev of each axis' in str(go(NAME.index('Maxwell'), 1, DEF[NAME.index('Maxwell')]).forms2), sd)
+T('beta ver10: no form says "sd"; the log-normal asks for "σ (log std dev):", the Maxwell says "the std dev of each axis"', not sd and 'σ (log std dev):' in str(go(5, 1, DEF[5]).forms2) and 'the std dev of each axis' in str(go(NAME.index('Maxwell'), 1, DEF[NAME.index('Maxwell')]).forms2), sd)
 q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
 print('beta ver06: a value far from the curve (from pull request 132)')
 b = []

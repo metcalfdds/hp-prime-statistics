@@ -2,7 +2,7 @@
 import numpy as np
 from decimal import Decimal, ROUND_HALF_UP
 from kit_number import *
-L = Lab('programs/RateLab_beta_ver05.txt', 'RATELAB'); D = S; PICK = P; E_ = K(4); DR = [0]
+L = Lab('programs/RateLab_beta_ver06.txt', 'RATELAB'); D = S; PICK = P; E_ = K(4); DR = [0]
 for k in ('qjDraw', 'qjChDraw'): L.wrap(k, lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_, E_), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or [e for e in r.left if e != E_] or r.msgs else None     # one of the two last Esc is for the towns
