@@ -19,4 +19,4 @@ The flower with a bell curve at its centre is the icon of the *Statisticles*. Th
 
 ## What was checked, and what was not
 
-Checked on a PC: each PNG file has the size its name gives; `apple-touch-icon.png` and `android-icon-maskable-512.png` have no clear pixel; the others have clear corners; `favicon.ico` holds seven sizes. Checked on the live site on 28 December 2026: all 16 pages of statisticles.com carry the lines, and a browser loads each picture at the size its line gives. Not checked: no file here has been seen on a real iPhone, iPad, Android phone or Mac yet.
+Checked on a PC: each PNG file has the size its name gives; `apple-touch-icon.png` and `android-icon-maskable-512.png` have no clear pixel; the others have clear corners; `favicon.ico` holds seven sizes. Checked on the live site on 28 December 2026: all 16 pages of statisticles.com carry the lines, and a browser loads each picture at the size its line gives. Tested by Roger on his iPhone, 28 December 2026: "the icon looks great on my iPhone" (the Home Screen icon of statisticles.com). Not checked: no file here has been seen on a real iPad, Android phone or Mac yet.
