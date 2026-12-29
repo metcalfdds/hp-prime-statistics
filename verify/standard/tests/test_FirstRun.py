@@ -35,6 +35,7 @@ W142 = json.load(open(R + 'verify/round142/words.json', encoding='utf-8'))['prog
 for n142, d142 in W142.items():
     W[n142].update({k: d142[k] for k in ('opening', 'help') if k in d142})
     if 'words' in d142: W135[n142]['words'] = d142['words']          # that page now says the short forms in ChatGPT's sentences
+for n146, d146 in json.load(open(R + 'verify/round146/words.json', encoding='utf-8'))['programs'].items(): W[n146]['help'], W135[n146]['words'] = d146['help'], d146['words']     # round 146: "Light red" and "proportion" on the first page of Norm3's Help
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),

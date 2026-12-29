@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v57, 2026-12-28. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v58, 2026-12-29. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v57.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v57.zip)** (one file).
+All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v58.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v58.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v57_NOTES.md](../docs/changes/StarterPack_v57_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v58_NOTES.md](../docs/changes/StarterPack_v58_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -83,7 +83,7 @@ All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | MontyLab | beta ver05 | `MontyLab_beta_ver05` | 1,151 | `MontyLab` |  | `08a953c0efbe` |
 | NetLab | beta ver07 | `NetLab_beta_ver07` | 1,527 | `NetLab` |  | `950276faea23` |
 | NetworkLab | beta ver05 | `NetworkLab_beta_ver05` | 936 | `NetworkLab` |  | `93d8c071a342` |
-| Norm3 | beta ver08 | `Norm3_beta_ver08` | 1,314 | `Norm3` |  | `92f30fcb4c99` |
+| Norm3 | beta ver09 | `Norm3_beta_ver09` | 1,320 | `Norm3` |  | `a13505d35d40` |
 | NormExplorer | beta ver07 | `NormExplorer_beta_ver07` | 4,594 | `NormExp` | MicroPython | `71f418a16e0f` |
 | OCLab | beta ver07 | `OCLab_beta_ver07` | 2,231 | `OCLab` |  | `732e4fef61e9` |
 | PhotoGramLab | beta ver03 | `PhotoGramLab_beta_ver03` | 3,543 | `PhotoGramLab` |  | `6145cd2967fe` |
@@ -116,6 +116,6 @@ All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v58 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v59 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*
