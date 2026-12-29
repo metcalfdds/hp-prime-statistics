@@ -2,7 +2,7 @@
 """make_tested_page_v1.py -- writes what-we-tested/index.html, the page "What we tested", from verify/standard/results.json,
 so that the page and the table in the repo cannot differ.      python3 tools/make_tested_page_v1.py
 
-Run it again after every change of results.json. The look comes from tools/make_site_pages_v1.py (its HEAD and FOOT), so the page has the colours, fonts and footer of the others.
+Run it again after every change of results.json. The look comes from tools/make_site_pages_v2.py (its HEAD and FOOT), so the page has the colours, fonts and footer of the others.
 The words of the lists come from tools/tested_page_copy.json (ChatGPT's copyedit of 25 December 2026). Each stands beside the text of results.json that it was written for;
 when that text has changed, or when a program no longer passes, this script stops: the words on the page would no longer be true."""
 import html, json, os, re, sys
@@ -10,7 +10,7 @@ import html, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 D = json.load(open(os.path.join(ROOT, 'verify/standard/results.json'), encoding='utf-8'))
-src = open(os.path.join(ROOT, 'tools/make_site_pages_v1.py'), encoding='utf-8').read()
+src = open(os.path.join(ROOT, 'tools/make_site_pages_v2.py'), encoding='utf-8').read()
 HEAD = re.search(r"HEAD = '''(.*?)'''", src, re.S).group(1); FOOT = re.search(r"FOOT = '''(.*?)'''", src, re.S).group(1)
 COPY = json.load(open(os.path.join(ROOT, 'tools/tested_page_copy.json'), encoding='utf-8'))
 e = lambda s: html.escape(str(s), quote=True)
@@ -103,7 +103,7 @@ b = ['''  <h1>What We Tested</h1>
   <h2>Where Things Stand</h2>
   <section class="box">
 ''']
-b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>The %d main programs are the ones in <b>Beta Bundle 1</b>, our current download. The table lists the same versions you’ll find in the bundle. Six of them are new: BetaDistLab, BloodLab, DamagesLab, EyewitnessLab, JuryLab and MatchLab.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n    <p class="tech">Beta Bundle 1 holds Starter Pack v57 and Prime Loader v4b.</p>\n  </section>\n' % (len(done), len(ours), sum(d['group'] == 'programs' for d in D), vc, day(last)))
+b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>The %d main programs are the ones in <b>Beta Bundle 2</b>, our current download. The table lists the same versions you’ll find in the bundle. Six of them are new: BetaDistLab, BloodLab, DamagesLab, EyewitnessLab, JuryLab and MatchLab.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n    <p class="tech">Beta Bundle 2 holds Starter Pack v58 and Prime Loader v4d.</p>\n  </section>\n' % (len(done), len(ours), sum(d['group'] == 'programs' for d in D), vc, day(last)))
 b.append('\n  <h2>How To Read The Tables</h2>\n  <p class="note">“Pass” applies to that check, version and date. “Not checked yet” means there’s no result to report. In the Virtual Calculator column, “Check” means the calculator checked the code for errors. The words that follow tell you which screens Claude examined. Where we mention the calculator’s computer algebra system, we call it the CAS.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
 b.append('  <p class="jump">Jump to: ' + ' <span aria-hidden="true">&middot;</span> '.join('<a href="#%s">%s</a>' % (g, e(w[:1].lower() + w[1:] if w.startswith('The ') else w)) for g, w in have) + '</p>\n')
