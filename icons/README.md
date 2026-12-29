@@ -1,0 +1,22 @@
+# The *Statisticles* icon
+
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the drawing, the drafting and the checking were done with Claude Fable 5.2 (Anthropic) in December 2026.*
+
+The flower with a bell curve at its centre is the icon of the *Statisticles*. This folder holds it in the shapes that a browser, a phone and a tablet ask for. `make_icon_v2.py` draws every file here (`python3 -I make_icon_v2.py OUTDIR`; it needs `cairocffi` and Pillow), so a file is never edited by hand.
+
+| File | Shape | Who uses it |
+|---|---|---|
+| `favicon.ico` (16 to 256 pixels), `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `favicon-96.png` | rounded square, clear corners | the tab and the bookmarks of Safari, Firefox, Chrome and Edge; a Windows shortcut |
+| `apple-touch-icon.png` (180 pixels) | purple to every edge, no clear pixel | the Home Screen of an iPhone or iPad, which rounds the corners itself |
+| `android-icon-192.png`, `android-icon-512.png` | rounded square, clear corners | the Home screen of an Android phone |
+| `android-icon-maskable-512.png` | purple to every edge, the flower inside the middle four fifths | an Android phone that cuts icons to its own shape; it is named by a web app manifest |
+| `statisticles-icon.svg` | rounded square | print, or any size |
+
+## Where the icon is in use
+
+- **statisticles.com**: the site's own icon line names the 256-pixel flower (since 16 December 2026).
+- **The pages of this repository** (the front page, the Prime Loader, the Data Loader and the starter-pack address): not yet. They are built by scripts and have tests of their own, so the icon lines go in with a round that builds those pages.
+
+## What was checked, and what was not
+
+Checked on a PC: each PNG file has the size its name gives; `apple-touch-icon.png` and `android-icon-maskable-512.png` have no clear pixel; the others have clear corners; `favicon.ico` holds seven sizes. Not checked: no file here has been seen on a real iPhone, iPad, Android phone or Mac yet.
