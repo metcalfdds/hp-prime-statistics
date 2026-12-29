@@ -4,7 +4,7 @@ Expected probabilities: R 4, pnorm(x, m, s), both tails, printed to 10 digits an
 import os, sys, re, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round105', 'test'))
 from fin5 import *
-N = new('programs/Norm3_beta_ver08.txt'); E = [0]
+N = new('programs/Norm3_beta_ver09.txt'); E = [0]
 def run(a, ev=(), **k): E[0] += 1; return S(N, list(ev) + [K(4)], args=a, prec=True, **k).go()
 num = lambda t: float(t.replace(',', '').replace('−', '-'))
 def rd(tx):
@@ -120,8 +120,8 @@ import ppl as ppl142
 ppl142.FIRST_RUN = True          # the pages of the first run are shown from here on (the checks above run without them, as before round 133)
 p = run((0, 0, 0), [K(30)]); T('three zeros (Run in the Program Catalog): the first page carries the line, and no box comes', p.said == [] and len(p.pages) > 1 and W142 in p.pages[0][1] and 'Norm3: try this first' in p.pages[0][1] and 'N(0.000, 1.000), P(X ≤ 1.00) = 0.8413' in str(p.ret), (p.said, p.pages[0][1][:2] if p.pages else '', p.ret))
 p = run(('a', 1, 1), [K(30)]); T('a text where a number belongs: the first page with the line, then the sentence, and no box', p.said == [] and p.pages and W142 in p.pages[0][1] and 'three numbers' in str(p.ret), (p.said, p.ret))
-H9 = ['Red shows the share of scores above x₀.', 'Blue shows the share at or below x₀.', 'In the opening example, x₀ is 115.', 'Change x₀ and the two shares change, too.', 'They describe the group, not your test grade.',
-      'μ is the mean. σ is the standard deviation.', 'x₀ is the score that divides the two areas.', 'The probability density function (pdf) gives', 'curve height. The S-curve shows the share ≤ x.']
+H9 = ['Light red shows the proportion of scores above x₀.', 'Blue shows the proportion at or below x₀.', 'In the opening example, x₀ is 115.', 'Change x₀ and the two proportions change, too.', 'They describe the group, not your test grade.',
+      'μ is the mean. σ is the standard deviation.', 'x₀ is the score that divides the two areas.', 'The probability density function (pdf) gives', 'curve height. The S-curve shows the proportion ≤ x.']
 p = run((100, 15, 115), [K(30), P(1), K(30), K(30), XY(100, 100)]); h1 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
 T('the first page of Help: its title, the nine approved lines in their order, and the way on', h1[:1] == ['Help: reading the result'] and h1[1:10] == H9 and 'Any key or tap = Help pages' in h1 and p.err is None and p.said == [W142], h1 or [t[:2] for _, t, _ in p.pages])
 p = run((100, 15, 115), [K(50)] * 3 + [K(30), P(1), K(30), K(30), XY(100, 100)]); h2 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
