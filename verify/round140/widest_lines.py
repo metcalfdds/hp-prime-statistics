@@ -14,7 +14,7 @@ import prime_facts_v1; prime_facts_v1.apply()
 OV.install()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
 def px(text, font=1): return sum(GW.get(str(ord(c)), [6.0, 7.0, 8.0])[int(font) - 1] for c in text)
-PROG = os.path.join('candidates', 'BetaDistLab_beta_ver01.txt')
+PROG = os.path.join('verify', 'round140', 'BetaDistLab_beta_ver01.txt')
 def K(i): return ('tap', 26 + 53 * (i - 1), 228)
 def M(i): return [K(6), ('pick', i)]
 def run(ev, app=None):

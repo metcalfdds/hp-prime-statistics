@@ -4,7 +4,7 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the idea, the direction and the decisions are the author's; the teaching design was written with ChatGPT (OpenAI); the program, the reading of the sources and the checks were done with Claude (Anthropic).*
 
-BetaDistLab is a candidate (`candidates/README.md`). It is not one of the 65 *Statisticles*, it is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so.
+BetaDistLab is a candidate (`candidates/README.md`). It is not one of the 65 *Statisticles*, it is in no starter pack and in no Sample of the Prime Loader, and it is not on the website. It goes into `programs/` in a round of its own after Roger has run it on a calculator and says so. Since 25 December 2026 [beta ver02](BetaDistLab_beta_ver02_CHANGES.md), the same math in other words, stands in its place there, and beta ver01 is kept in `verify/round140/`.
 
 ## What it is
 

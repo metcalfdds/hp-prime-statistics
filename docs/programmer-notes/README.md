@@ -19,7 +19,7 @@ Hours of work were written down for two things only, and both are told on their 
 
 **The testing story** (24 December 2026)
 
-Roger asked for it on 24 December 2026: "And of course we need to put info in the Vol 4 and and lessons learned". The general rules that came out of it are in `docs/lessons-learned_v7zzzza.md`.
+Roger asked for it on 24 December 2026: "And of course we need to put info in the Vol 4 and and lessons learned". The general rules that came out of it are in `docs/lessons-learned_v7zzzzb.md`.
 
 | Page | What it tells |
 |---|---|
@@ -82,19 +82,19 @@ Roger asked for it on 24 December 2026: "And of course we need to put info in th
 | [Keno](Keno.md) | Keno, with the hypergeometric distribution of the catches |
 | [Sudoku](Sudoku.md) | Sudoku with a solver that shows its work |
 
-**A candidate for Volume IV** (`candidates/`)
+**A program of Volume IV that was a candidate until round 143** (`programs/`)
 
 | Page | The program in one line |
 |---|---|
 | [BetaDistLab](BetaDistLab.md) | A normal curve and a beta curve fitted to the same test scores, and what the choice does to the tails |
 
-**A candidate for Volume III** (`candidates/`), here because it is new and its design belongs to the same story
+**A program of Volume III that was a candidate until round 143** (`programs/`), here because it is new and its design belongs to the same story
 
 | Page | The program in one line |
 |---|---|
 | [BloodLab](BloodLab.md) | The angle at which one drop of blood landed, from four marks on its stain, with a margin of error |
 
-The history and the tests of these two are written by hand on their pages until they are in `programs/`.
+The history and the tests of these two were written by hand on their pages while they were candidates.
 
 **The testing programs**
 
@@ -107,4 +107,4 @@ The history and the tests of these two are written by hand on their pages until 
 - **ChatGPT's eight number-theory labs** (`extras/number-theory-chatgpt/`: CollatzLab, EllipticLab, EuclidLab, GoldbachLab, PerfectLab, PrimeLab, RiemannLab and TwinPrimeLab, each `_ChatGPT`). Their design is ChatGPT's, and so is the account of it: `NumberTheory_ChatGPT_HANDOFF.md` in that folder. What Claude's tests found in them is in `verify/standard/RESULTS.md`.
 - **The six combined labs** (`math-theory-combined/`), which have their own README.
 - **The two templates** (`templates/`: HelloDice and TouchKit), which are starting points to copy and are explained in their own comments and in `templates/README.md`.
-- **Older and longer accounts** that these pages lean on: `docs/implementation-notes.md` (why the code looks the way it does, with excerpts), `docs/lessons-learned_v7zzzza.md` (how the Prime really behaves), `docs/micropython-on-the-prime.md`, and `docs/book/Appendix_F_For_HP_programmers_Draft105.md`.
+- **Older and longer accounts** that these pages lean on: `docs/implementation-notes.md` (why the code looks the way it does, with excerpts), `docs/lessons-learned_v7zzzzb.md` (how the Prime really behaves), `docs/micropython-on-the-prime.md`, and `docs/book/Appendix_F_For_HP_programmers_Draft105.md`.

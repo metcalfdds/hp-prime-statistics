@@ -1,0 +1,1444 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// JURYLAB - beta ver03
+// Would random picking do this?  A jury pool against its community,
+//   a lawyer's strikes against the eligible people, and a jury against
+//   the people it was drawn from; and up to 5,000 deals at random.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the plan for a program on
+// jury pools and strikes was written with Gemini (Google); the design of
+// the pages, the code, drafting and source-checking were done with
+// Claude (Anthropic), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver03 has run on the Virtual Calculator (25 December 2026).
+//   Physical G1/G2 and iOS testing remain open.  See the change
+//   note: docs/changes/JuryLab_beta_ver03_CHANGES.md.
+//
+// Select JuryLab in the Program Catalog and choose Run.  In Home, enter
+//   JuryLab without parentheses.  The list JB_VALS stays in Home when
+//   the program ends: {the step (1 pool, 2 strikes, 3 jury), the real
+//   number, how many were picked, the number to expect, the probability
+//   on the side of the real number, the deals, the deals as far out as
+//   the real number, quiz answers that were right, quiz answers given}.
+//
+// THE MODEL
+//   Pool: n people from a community of which the group is P percent.
+//             The number of the group is binomial(n, P/100).
+//   Strikes: n of the N eligible people, K of whom are of the group.
+//             The number struck is hypergeometric(N, K, n).
+//   Jury: n seats filled from the same N eligible people: the same.
+//   The probability is of the real number and every number farther out
+//             on the same side of the expected one: one side of the
+//             exact test (Fisher's, for the strikes and the jury).
+//   Both sides together add every number that is no more probable than
+//             the real one, as R's binom.test and fisher.test do.
+//
+// CHOICES, each said on the screen or in Help
+//   "Unusual" is below 5% and "very unusual" below 1%.
+//   One side is shown first; both sides stand on the page of the math.
+//   Every eligible person is equally likely to be struck or seated.
+//   Berghuis v. Smith gives 60 to 100 people and at most 3: 3 of 100.
+//   J.E.B. v. Alabama does not say how many jurors sat: no numbers for
+//             that step.  Miller-El: a jury of 12.
+//
+// SOURCES (read for this program on 25 December 2026; the change note
+//   says how much of each)
+//   Whitus v. Georgia, 385 U.S. 545 (1967).  Taylor v. Louisiana, 419
+//     U.S. 522 (1975).  Duren v. Missouri, 439 U.S. 357 (1979).  Batson
+//     v. Kentucky, 476 U.S. 79 (1986).  J.E.B. v. Alabama ex rel. T.B.,
+//     511 U.S. 127 (1994).  Miller-El v. Cockrell, 537 U.S. 322 (2003).
+//     Miller-El v. Dretke, 545 U.S. 231 (2005).  Berghuis v. Smith, 559
+//     U.S. 314 (2010).  Flowers v. Mississippi, 588 U.S. 284 (2019).
+//   Applied Statisticles, Volume III, Draft 28a, Chapter 11: the terms.
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab, MatchLab).
+//
+// beta ver03 (25 Dec 2026): a very small probability no longer stops
+//   the program.  jbRd asked ROUND for 13 decimals or more when a
+//   probability was below 0.00000000001, and the Prime takes 12.
+//   With typed numbers the pages say "33.33% in the group".
+// beta ver02 (25 Dec 2026): ChatGPT's wording for the screens, Help, the
+//   cases and the quiz.  Bars of the deals that stood on one spot when
+//   the plot has more than 290 numbers, and the notes under the plot.
+// beta ver01 (25 Dec 2026): first version.
+// ============================================================
+
+EXPORT JB_VALS;
+
+// ---- the step on the screen: 1 the pool, 2 the strikes, 3 the jury ----
+LOCAL jbSt;
+// ---- for each step: is it given, the percent or the group's eligible
+//      people, the other eligible people, how many picked, the real
+//      number, the case (0 typed) ----
+LOCAL jbHas, jbPa, jbPb, jbPn, jbPx, jbCi;
+// ---- for each step: the names of the case, the group and the others,
+//      and the real number that the case gives ----
+LOCAL jbNm, jbGr, jbOt, jbXo;
+// ---- the exact answer: the probability of each number from jbLo on, the
+//      expected number, one side, both sides, 1 when the side is high ----
+LOCAL jbPr, jbLo, jbEx, jbP1, jbP2, jbUp;
+// ---- the deals: the count of each number, how many, the last one ----
+LOCAL jbTl, jbNd, jbLs;
+// ---- the quiz: the statements, who is right, why, the order, the
+//      place, the answer, right ones, given ones ----
+LOCAL jbQT, jbQG, jbQW, jbQO, jbQI, jbQA;
+LOCAL jbQR, jbQN;
+// ---- the house colours ----
+LOCAL jbBLUE, jbMAG, jbRED, jbGRN, jbORNG, jbGRAY;
+LOCAL jbFOOT, jbGRID, jbWHT, jbBLK, jbLBLU, jbLMAG;
+LOCAL jbLGRN, jbLORN, jbPALE;
+// ---- darker ones for small text on a tinted box (5 to 1 or more) ----
+LOCAL jbDGRN, jbDMAG, jbDORN;
+// ---- the minus sign that STRING writes, times, divided by, quotes ----
+LOCAL jbMn, jbTi, jbDv, jbQu;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL jbTX, jbTY, jbNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text, keys, pages
+// ------------------------------------------------------------
+
+// ---- jbCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+jbCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+jbF(fmV, fmD)
+BEGIN
+  RETURN jbCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+jbTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == jbMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+jbDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+jbAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  jbDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in jbTX, jbTY).
+jbWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  jbDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  jbTX := -1; jbTY := -1;
+  IF SIZE(wm1) > 0 THEN jbTX := wm1(1); jbTY := wm1(2); wk := -1; END;
+  jbDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in jbTX, jbTY; the finger may still be
+// down, so that a page can follow a drag), or the code of a key.
+jbGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  jbTX := -1; jbTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    jbTX := geM1(1); jbTY := geM1(2);
+    IF jbTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      jbDrain();
+      RETURN 100 + MIN(6, IP(jbTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+jbMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  jbAfter();
+END;
+
+jbPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, jbWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+jbLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+jbSay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+jbRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := jbTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+jbPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, jbFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN jbWaitAny();
+END;
+
+// A number with as many decimals as it has, up to 9 ("10", "0.05").
+jbFx(xfV)
+BEGIN
+  LOCAL xfD, xfR;
+  xfR := ROUND(xfV, 9);
+  xfD := 0;
+  WHILE xfD < 9 AND ROUND(xfR, xfD) <> xfR DO xfD := xfD + 1; END;
+  RETURN jbF(xfR, xfD);
+END;
+
+// A number above 0, kept to rdS significant digits.
+jbRd(rdV, rdS)
+BEGIN
+  LOCAL rdD;
+  rdD := rdS - 1 - FLOOR(LOG(rdV));
+  IF rdD >= 0 THEN RETURN ROUND(rdV, MIN(12, rdD)); END;    // 12 is the most that ROUND takes
+  RETURN ROUND(rdV / 10 ^ (-rdD), 0) * 10 ^ (-rdD);
+END;
+
+// Writes wrS in G1 from (wrX, wrY) on lines no wider than wrW, broken at
+// spaces, 13 pixels apart.  Each word is measured by drawing it in G3,
+// because TEXTOUT_P returns the x where its text ends.  Returns the y of
+// the line after the last one.
+jbWr(wrS, wrX, wrY, wrW, wrC)
+BEGIN
+  LOCAL wrR, wrL, wrP, wrH, wrT, wrV;
+  DIMGROB_P(G3, 320, 16, jbWHT);
+  wrR := wrS + " "; wrL := ""; wrT := 0;
+  WHILE DIM(wrR) > 0 DO
+    wrP := INSTRING(wrR, " ");
+    wrH := MID(wrR, 1, wrP);
+    wrV := TEXTOUT_P(wrH, G3, 0, 0, 1, jbBLK);
+    IF wrT > 0 AND wrT + wrV - 3 > wrW THEN
+      TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+      wrY := wrY + 13;
+      wrL := ""; wrT := 0;
+    END;
+    wrL := wrL + wrH; wrT := wrT + wrV;
+    IF wrP < DIM(wrR) THEN wrR := MID(wrR, wrP + 1, DIM(wrR) - wrP); ELSE wrR := ""; END;
+  END;
+  TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+  RETURN wrY + 13;
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// All eligible people of step enS (2 or 3).
+jbElig(enS)
+BEGIN
+  RETURN jbPa(enS) + jbPb(enS);
+END;
+
+// The smallest (raW = 0) and the largest (1) number that can happen.
+jbRange(raW)
+BEGIN
+  IF jbSt == 1 THEN
+    IF raW == 0 THEN RETURN 0; END;
+    RETURN jbPn(1);
+  END;
+  IF raW == 0 THEN RETURN MAX(0, jbPn(jbSt) - jbPb(jbSt)); END;
+  RETURN MIN(jbPn(jbSt), jbPa(jbSt));
+END;
+
+// The probability on the side of the real number, and of both sides.
+jbTail()
+BEGIN
+  LOCAL taX, taK, taA, taB, taW;
+  taX := jbPx(jbSt) - jbLo + 1;
+  jbUp := 0;
+  IF jbPx(jbSt) >= jbEx THEN jbUp := 1; END;
+  taA := 0; taB := 0; taW := jbPr(taX) * 1.0000001;
+  FOR taK FROM 1 TO SIZE(jbPr) DO
+    IF (jbUp == 1 AND taK >= taX) OR (jbUp == 0 AND taK <= taX) THEN taA := taA + jbPr(taK); END;
+    IF jbPr(taK) <= taW THEN taB := taB + jbPr(taK); END;
+  END;
+  jbP1 := MIN(1, taA); jbP2 := MIN(1, taB);
+END;
+
+// The exact probability of every number that can happen.  Each one is
+// worked out from its neighbour, from the most probable number outward,
+// and divided by their sum: only positive terms and no factorial.
+jbCalc()
+BEGIN
+  LOCAL caN, caA, caH, caM, caK, caG;
+  LOCAL caB, caQ, caW;
+  jbTl := {}; jbNd := 0; jbLs := -1;
+  jbPr := {}; jbLo := 0; jbEx := 0; jbP1 := 1; jbP2 := 1; jbUp := 0;
+  IF jbHas(jbSt) == 0 THEN RETURN 0; END;
+  caN := jbPn(jbSt); caA := jbPa(jbSt); caB := jbPb(jbSt);
+  jbLo := jbRange(0); caH := jbRange(1);
+  IF jbSt == 1 THEN
+    caQ := caA / (100 - caA);
+    jbEx := caN * caA / 100;
+    caM := FLOOR((caN + 1) * caA / 100);
+  ELSE
+    jbEx := caN * caA / (caA + caB);
+    caM := FLOOR((caN + 1) * (caA + 1) / (caA + caB + 2));
+  END;
+  caM := MAX(jbLo, MIN(caH, caM));
+  jbPr := MAKELIST(0, caK, jbLo, caH);
+  jbTl := jbPr;
+  jbPr(caM - jbLo + 1) := 1; caG := 1; caW := 1;
+  FOR caK FROM caM + 1 TO caH DO
+    IF jbSt == 1 THEN
+      caW := caW * (caN - caK + 1) / caK * caQ;
+    ELSE
+      caW := caW * (caA - caK + 1) * (caN - caK + 1) / (caK * (caB - caN + caK));
+    END;
+    jbPr(caK - jbLo + 1) := caW; caG := caG + caW;
+  END;
+  caW := 1;
+  FOR caK FROM caM DOWNTO jbLo + 1 DO
+    IF jbSt == 1 THEN
+      caW := caW * caK / (caN - caK + 1) / caQ;
+    ELSE
+      caW := caW * caK * (caB - caN + caK) / ((caA - caK + 1) * (caN - caK + 1));
+    END;
+    jbPr(caK - jbLo) := caW; caG := caG + caW;
+  END;
+  jbPr := jbPr / caG;
+  jbTail();
+  RETURN 1;
+END;
+
+// A probability as a percent, never 0% and never 100% unless it is sure.
+jbPc(pcV)
+BEGIN
+  LOCAL pcS;
+  pcS := 100 * pcV;
+  IF pcS < 0.00000001 THEN RETURN "under 0.00000001%"; END;
+  IF pcS > 99.9 THEN
+    IF pcV >= 0.99999999999 THEN RETURN "100%"; END;
+    RETURN "over 99.9%";
+  END;
+  IF pcS >= 10 THEN RETURN jbFx(ROUND(pcS, 1)) + "%"; END;
+  RETURN jbFx(jbRd(pcS, 2)) + "%";
+END;
+
+// ", about 1 in 42" for a probability below 5%, or nothing.  It is worked
+// out from the percent that the page shows.
+jbOneIn(ioV)
+BEGIN
+  IF ioV < 0.0000000001 THEN RETURN ", under 1 in 10 billion"; END;
+  IF jbRd(ioV, 2) >= 0.05 THEN RETURN ""; END;
+  RETURN ", about 1 in " + jbF(jbRd(1 / jbRd(ioV, 2), 2), 0);
+END;
+
+// "21 or fewer", "7 or more"; at an end of the scale the number alone.
+jbOrF()
+BEGIN
+  LOCAL ofX;
+  ofX := jbPx(jbSt);
+  IF jbUp == 1 AND ofX < jbRange(1) THEN RETURN jbF(ofX, 0) + " or more"; END;
+  IF jbUp == 0 AND ofX > jbLo THEN RETURN jbF(ofX, 0) + " or fewer"; END;
+  RETURN jbF(ofX, 0);
+END;
+
+// A percent of a count, with 1 decimal at most.
+jbPt(ptA, ptB)
+BEGIN
+  RETURN jbFx(ROUND(100 * ptA / ptB, 1)) + "%";
+END;
+
+
+// ------------------------------------------------------------
+// THE CASES
+// ------------------------------------------------------------
+
+// One step of a case: its place, the four numbers, the case.
+jbPut(puS, puA, puB, puN, puX, puC)
+BEGIN
+  jbHas(puS) := 1;
+  jbPa(puS) := puA; jbPb(puS) := puB;
+  jbPn(puS) := puN; jbPx(puS) := puX; jbXo(puS) := puX;
+  jbCi(puS) := puC;
+END;
+
+// Case ldC with the steps that it gives, and the first of them on the
+// screen.
+jbLoad(ldC)
+BEGIN
+  LOCAL ldN, ldG, ldO;
+  ldN := {"Made-up county", "Whitus v. Georgia", "J.E.B. v. Alabama", "Miller-El v. Dretke", "Berghuis v. Smith", "Flowers v. Mississippi"};
+  ldG := {"women", "Black people", "men", "Black people", "Black people", "Black people"};
+  ldO := {"men", "others", "women", "others", "others", "white people"};
+  jbHas := {0, 0, 0}; jbCi := {ldC, ldC, ldC};
+  jbNm := {ldN(ldC), ldN(ldC), ldN(ldC)};
+  jbGr := {ldG(ldC), ldG(ldC), ldG(ldC)};
+  jbOt := {ldO(ldC), ldO(ldC), ldO(ldC)};
+  jbSt := 2;
+  IF ldC == 1 THEN jbPut(1, 50, 0, 60, 21, 1); jbPut(2, 14, 22, 10, 7, 1); jbPut(3, 14, 22, 12, 3, 1); jbSt := 1; END;
+  IF ldC == 2 THEN jbPut(1, 27, 0, 90, 7, 2); jbSt := 1; END;
+  IF ldC == 3 THEN jbPut(2, 10, 23, 10, 9, 3); END;
+  IF ldC == 4 THEN jbPut(2, 11, 31, 14, 10, 4); jbPut(3, 11, 31, 12, 1, 4); END;
+  IF ldC == 5 THEN jbPut(1, 7.28, 0, 100, 3, 5); jbSt := 1; END;
+  IF ldC == 6 THEN jbPut(2, 6, 20, 6, 5, 6); jbPut(3, 6, 20, 12, 1, 6); END;
+  jbCalc();
+END;
+
+
+// ------------------------------------------------------------
+// THE THREE MAIN PAGES
+// ------------------------------------------------------------
+
+// A small person at (hmX, hmY), 9 pixels wide and 14 high; hmS = 1 with a
+// red cross over it.
+jbMan(hmX, hmY, hmC, hmS)
+BEGIN
+  RECT_P(G1, hmX + 3, hmY, hmX + 6, hmY + 3, hmC, hmC);
+  RECT_P(G1, hmX + 1, hmY + 5, hmX + 8, hmY + 9, hmC, hmC);
+  RECT_P(G1, hmX + 3, hmY + 10, hmX + 6, hmY + 13, hmC, hmC);
+  IF hmS == 1 THEN
+    LINE_P(G1, hmX, hmY + 1, hmX + 9, hmY + 12, jbRED);
+    LINE_P(G1, hmX + 1, hmY + 1, hmX + 10, hmY + 12, jbRED);
+    LINE_P(G1, hmX + 9, hmY + 1, hmX, hmY + 12, jbRED);
+    LINE_P(G1, hmX + 10, hmY + 1, hmX + 1, hmY + 12, jbRED);
+  END;
+END;
+
+// The people of the step from y = 33 on: the group in magenta, the others
+// in gray, those struck with a cross.  More than 100 are small squares.
+jbCrowd()
+BEGIN
+  LOCAL cwN, cwI, cwC, cwS, cwX, cwG;
+  cwX := jbPx(jbSt); cwG := cwX; cwN := jbPn(jbSt);
+  IF jbSt == 2 THEN cwG := jbPa(2); cwN := jbElig(2); END;
+  FOR cwI FROM 0 TO cwN - 1 DO
+    cwC := jbPALE; cwS := 0;
+    IF cwI < cwG THEN cwC := jbMAG; END;
+    IF jbSt == 2 THEN
+      IF cwI < cwX OR (cwI >= cwG AND cwI < cwG + jbPn(2) - cwX) THEN cwS := 1; END;
+    END;
+    IF cwN > 100 THEN
+      RECT_P(G1, 10 + 6 * (cwI MOD 50), 34 + 7 * IP(cwI / 50), 14 + 6 * (cwI MOD 50), 39 + 7 * IP(cwI / 50), cwC, cwC);
+    ELSE
+      jbMan(10 + 12 * (cwI MOD 25), 33 + 16 * IP(cwI / 25), cwC, cwS);
+    END;
+  END;
+END;
+
+// The two boxes at the right of the real number that step it.
+jbStep()
+BEGIN
+  RECT_P(G1, 252, 99, 280, 115, jbBLUE, jbLBLU);
+  RECT_P(G1, 286, 99, 314, 115, jbBLUE, jbLBLU);
+  RECT_P(G1, 262, 107, 270, 107, jbBLUE, jbBLUE);
+  RECT_P(G1, 296, 107, 304, 107, jbBLUE, jbBLUE);
+  RECT_P(G1, 300, 103, 300, 111, jbBLUE, jbBLUE);
+END;
+
+// The name of the case, or that the student changed its number.
+jbWho()
+BEGIN
+  IF jbPx(jbSt) <> jbXo(jbSt) AND jbHas(jbSt) == 1 THEN RETURN "Changed. Original = " + jbF(jbXo(jbSt), 0); END;
+  RETURN jbNm(jbSt);
+END;
+
+// The title of the step.
+jbTitle(tiS)
+BEGIN
+  LOCAL tiL;
+  tiL := {"Step 1. The Pool", "Step 2. The Strikes", "Step 3. The Jury"};
+  RETURN tiL(tiS);
+END;
+
+// What the step looks at, in one line above the people.
+jbLine()
+BEGIN
+  LOCAL liE;
+  liE := "Magenta: " + jbGr(jbSt) + ". Gray: " + jbOt(jbSt) + ".";
+  IF jbSt == 1 THEN RETURN jbF(jbPn(1), 0) + " people in the pool. " + liE; END;
+  IF jbSt == 2 THEN RETURN jbF(jbElig(2), 0) + " eligible. " + liE + " X: struck."; END;
+  RETURN jbF(jbPn(3), 0) + " people on the jury. " + liE;
+END;
+
+// The real number in words: "7 of 10 strikes: women".
+jbReal()
+BEGIN
+  LOCAL rlS;
+  rlS := {" in the pool: ", " strikes: ", " on the jury: "};
+  RETURN jbF(jbPx(jbSt), 0) + " of " + jbF(jbPn(jbSt), 0) + rlS(jbSt) + jbGr(jbSt);
+END;
+
+// The number to expect and how it is worked out.
+jbExp()
+BEGIN
+  LOCAL exE, exD, exS;
+  exE := ROUND(jbEx, 1);
+  exS := "Expect " + IFTE(exE == jbEx, "", "about ") + jbFx(exE) + " (" + jbF(jbPn(jbSt), 0) + " " + jbTi + " ";
+  IF jbSt == 1 THEN
+    exS := exS + jbFx(jbPa(1)) + "%). ";
+  ELSE
+    exS := exS + jbF(jbPa(jbSt), 0) + " " + jbDv + " " + jbF(jbElig(jbSt), 0) + "). ";
+  END;
+  exD := ROUND(jbPx(jbSt) - exE, 1);
+  IF exD == 0 THEN RETURN exS + "Counts agree as shown."; END;
+  IF exD > 0 THEN RETURN exS + "The count is " + jbFx(exD) + " higher."; END;
+  RETURN exS + "The count is " + jbFx(-exD) + " lower.";
+END;
+
+// The group after a number.  Typed numbers have no name for it, and
+// then it reads "33.33% in the group".
+jbGrp(gpS)
+BEGIN
+  RETURN IFTE(jbGr(gpS) == "the group", "in ", "") + jbGr(gpS);
+END;
+
+// The percents side by side.
+jbRates()
+BEGIN
+  LOCAL rtO;
+  IF jbSt == 1 THEN RETURN "The community: " + jbFx(jbPa(1)) + "% " + jbGrp(1) + ". The pool: " + jbPt(jbPx(1), jbPn(1)) + "."; END;
+  IF jbSt == 2 THEN
+    rtO := jbPn(2) - jbPx(2);
+    RETURN "Struck: " + jbPt(jbPx(2), jbPa(2)) + " of " + jbGr(2) + ", " + jbPt(rtO, jbPb(2)) + " of " + jbOt(2) + ".";
+  END;
+  RETURN "The " + jbF(jbElig(3), 0) + " eligible: " + jbPt(jbPa(3), jbElig(3)) + " " + jbGrp(3) + ". The jury: " + jbPt(jbPx(3), jbPn(3)) + ".";
+END;
+
+// The box with the answer: the probability and what we call it.
+jbBox()
+BEGIN
+  LOCAL bxS, bxC, bxF, bxV, bxY, bxP;
+  bxP := jbRd(MAX(jbP1, 1E-99), 2);    // the words go by the percent that is shown
+  bxS := {"If the pool were drawn at random", "If the strikes were random", "If the jury were chosen at random"};
+  bxC := jbDGRN; bxF := jbLGRN; bxV := "Not unusual if random: 5% or more";
+  IF bxP < 0.05 THEN bxC := jbDORN; bxF := jbLORN; bxV := "Unusual if random: below 5%"; END;
+  IF bxP < 0.01 THEN bxC := jbDMAG; bxF := jbLMAG; bxV := "Very unusual if random: below 1%"; END;
+  RECT_P(G1, 4, 144, 315, 188, bxC, bxF);
+  bxY := jbWr(bxS(jbSt) + ", the probability of " + jbOrF() + " would be " + jbPc(jbP1) + jbOneIn(jbP1) + ".", 10, 146, 298, jbBLK);
+  TEXTOUT_P(bxV, G1, 10, 172, 2, bxC, 240);
+  jbRt("Tap for math", 309, 174, jbBLUE);
+END;
+
+jbDraw()
+BEGIN
+  LOCAL dwS;
+  DIMGROB_P(G1, 320, 240, jbWHT);
+  TEXTOUT_P(jbTitle(jbSt), G1, 6, 1, 2, jbBLUE, 160);
+  jbRt(jbWho(), 314, 3, jbGRAY);
+  IF jbHas(jbSt) == 0 THEN
+    dwS := {"the pool", "the strikes", "the jury"};
+    jbWr(jbNm(jbSt) + " has no data for " + dwS(jbSt) + ".", 6, 40, 300, jbBLK);
+    jbWr("Choose another step or tap Menu to enter your own numbers for this step.", 6, 72, 300, jbBLUE);
+  ELSE
+    jbSay(jbLine(), 17, jbGRAY);
+    jbCrowd();
+    jbStep();
+    TEXTOUT_P(jbReal(), G1, 6, 99, 2, jbMAG, 242);
+    jbSay(jbExp(), 117, jbBLK);
+    jbSay(jbRates(), 130, jbBLK);
+    jbBox();
+    dwS := {"A count cannot tell us why. How were the names chosen?", "This cannot show why anyone was struck. Ask for the reasons.", "A jury need not mirror its community. Check the strikes."};
+    jbSay(dwS(jbSt), 190, jbRED);
+  END;
+  IF DIM(jbNote) > 0 THEN
+    jbSay(jbNote, 203, jbORNG);
+  ELSE
+    IF jbHas(jbSt) == 1 THEN jbSay("Use Up or Down to change the count. Tap Deal to simulate.", 203, jbGRAY); END;
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Pool", "Strikes", "Jury", "Deal", "Help", "Menu"});
+END;
+
+// The real number one higher (mvW = 1) or lower (-1).
+jbMove(mvW)
+BEGIN
+  LOCAL mvX;
+  IF jbHas(jbSt) == 0 THEN RETURN 0; END;
+  mvX := jbPx(jbSt) + mvW;
+  IF mvX < jbRange(0) OR mvX > jbRange(1) THEN
+    jbNote := "The count can range from " + jbF(jbRange(0), 0) + " to " + jbF(jbRange(1), 0) + ".";
+    RETURN 0;
+  END;
+  jbPx(jbSt) := mvX;
+  jbTail();
+  RETURN 1;
+END;
+
+// Goes to step gsS.
+jbGoSt(gsS)
+BEGIN
+  IF gsS <> jbSt THEN jbSt := gsS; jbCalc(); END;
+END;
+
+// The form for the student's own numbers on this step.
+jbForm()
+BEGIN
+  LOCAL fmA, fmB, fmN, fmX, fmO, fmH;
+  LOCAL fmL;
+  fmA := 50; fmB := 22; fmN := 60; fmX := 21;
+  IF jbSt > 1 THEN fmA := 14; fmN := 10; fmX := 7; END;
+  IF jbSt == 3 THEN fmN := 12; fmX := 3; END;
+  IF jbHas(jbSt) == 1 THEN
+    fmA := jbPa(jbSt); fmN := jbPn(jbSt); fmX := jbPx(jbSt);
+    IF jbSt > 1 THEN fmB := jbPb(jbSt); END;
+  END;
+  IF jbSt == 1 THEN
+    fmO := INPUT({{fmA,[0]},{fmN,[0]},{fmX,[0]}}, "My Own Pool", {"Group %:", "Pool:", "From group:"},
+      {"Group as a percent of all, 0.1 to 99.9", "People in the pool, 10 to 300", "Group members in the pool"});
+  ELSE
+    fmL := {"", "My Own Strikes", "My Own Jury"};
+    fmH := {{"", ""}, {"Strikes:", "On group:"}, {"Seats:", "From group:"}};
+    fmO := INPUT({{fmA,[0]},{fmB,[0]},{fmN,[0]},{fmX,[0]}}, fmL(jbSt), {"Group:", "Others:", fmH(jbSt,1), fmH(jbSt,2)},
+      {"Eligible group members, 1 to 99", "Other eligible people, 1 to 99", "Total, fewer than all eligible people", "How many are from the group?"});
+  END;
+  jbAfter();
+  IF fmO == 0 THEN RETURN 0; END;
+  IF jbSt == 1 THEN
+    IF fmA < 0.1 OR fmA > 99.9 OR ROUND(fmA, 2) <> fmA THEN
+      jbMsg("Enter the group's percentage in the community, 0.1 to 99.9. Use up to 2 decimal places. For half, enter 50. No change.");
+      RETURN 0;
+    END;
+    IF fmN < 10 OR fmN > 300 OR FP(fmN) <> 0 THEN
+      jbMsg("Enter a whole number from 10 to 300 for the pool size. No change.");
+      RETURN 0;
+    END;
+    fmB := 0; fmH := 0; fmO := fmN;
+  ELSE
+    IF fmA < 1 OR fmA > 99 OR FP(fmA) <> 0 OR fmB < 1 OR fmB > 99 OR FP(fmB) <> 0 THEN
+      jbMsg("Enter whole numbers from 1 to 99 for Group and Others. No change.");
+      RETURN 0;
+    END;
+    IF fmA + fmB > 100 THEN
+      jbMsg("Group and Others total " + jbF(fmA + fmB, 0) + ". The limit is 100 eligible people. No change.");
+      RETURN 0;
+    END;
+    IF fmN < 1 OR fmN >= fmA + fmB OR FP(fmN) <> 0 THEN
+      jbMsg("With " + jbF(fmA + fmB, 0) + " eligible people, enter a whole number from 1 to " + jbF(fmA + fmB - 1, 0) + IFTE(jbSt == 2, " for strikes.", " for seats.") + " No change.");
+      RETURN 0;
+    END;
+    fmH := MAX(0, fmN - fmB); fmO := MIN(fmN, fmA);
+  END;
+  IF fmX < fmH OR fmX > fmO OR FP(fmX) <> 0 THEN
+    jbMsg("Enter a whole number of group members from " + jbF(fmH, 0) + " to " + jbF(fmO, 0) + ". No change.");
+    RETURN 0;
+  END;
+  jbPut(jbSt, fmA, fmB, fmN, fmX, 0);
+  jbNm(jbSt) := "My own numbers"; jbGr(jbSt) := "the group"; jbOt(jbSt) := "others";
+  jbCalc();
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP, AND THE PAGES ABOUT THE CASES
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+jbHlpPg(hgI)
+BEGIN
+  LOCAL hgT;
+  hgT := "JuryLab help " + jbF(hgI, 0) + "/10: ";
+  IF hgI == 1 THEN
+    jbPage(hgT + "Start Here", jbBLUE, jbLBLU);
+    jbLn("Does the jury pool resemble the community?  Did a lawyer", 28, jbBLK);
+    jbLn("strike one group at a higher rate?  Compare the counts with", 41, jbBLK);
+    jbLn("what you would expect from random selection.", 54, jbBLK);
+    jbLn("1. Tap Pool, Strikes or Jury to see each step in jury selection.", 73, jbBLUE);
+    jbLn("You can also use Left and Right.", 86, jbBLUE);
+    jbLn("2. Change the observed count with Up and Down or tap the", 105, jbBLUE);
+    jbLn("minus or plus box.  Watch the probability change.", 118, jbBLUE);
+    jbLn("3. Tap Deal, then 500.  How often does a random draw give the", 137, jbBLUE);
+    jbLn("observed count or one farther out on that side?", 150, jbBLUE);
+    jbLn("4. Tap Menu to explore court cases, enter your own numbers", 169, jbBLUE);
+    jbLn("or take the quiz.", 182, jbBLUE);
+    jbLn("Esc goes back one step.  On a main page it ends the program.", 201, jbGRAY);
+  END;
+  IF hgI == 2 THEN
+    jbPage(hgT + "Three Steps to a Jury", jbBLUE, jbWHT);
+    jbLn("The pool.  The court calls people from the community.  Another", 28, jbBLUE);
+    jbLn("name for this group is the venire.", 41, jbBLUE);
+    jbLn("A judge may excuse people who cannot be impartial.  The lab", 60, jbGRAY);
+    jbLn("calls those who remain eligible.", 73, jbGRAY);
+    jbLn("The strikes.  Each side can remove some eligible people without", 92, jbMAG);
+    jbLn("first giving a reason.  These are peremptory strikes.", 105, jbMAG);
+    jbLn("The jury.  The people who are seated decide the case.", 124, jbGRN);
+    jbLn("A group's representation can change at each step.  Look at all", 143, jbBLK);
+    jbLn("three steps separately.", 156, jbBLK);
+  END;
+  IF hgI == 3 THEN
+    jbPage(hgT + "What " + jbQu + "If Random" + jbQu + " Means", jbBLUE, jbWHT);
+    jbLn("Imagine mixing the names in a box and drawing them without", 28, jbBLK);
+    jbLn("looking.  Each name has an equal probability.", 41, jbBLK);
+    jbLn("The observed count is the number you saw.  How often would a", 60, jbBLUE);
+    jbLn("random draw give that count or one farther out?", 73, jbBLUE);
+    jbLn("If the count is below the expected count, we add the", 92, jbBLUE);
+    jbLn("probabilities for that count and all lower counts.  At or above", 105, jbBLUE);
+    jbLn("the expected count, we include it and all higher counts.  Tap the", 118, jbBLUE);
+    jbLn("probability box for the two-sided result.", 131, jbBLUE);
+    jbLn("We say " + jbQu + "unusual" + jbQu + " below 5% and " + jbQu + "very unusual" + jbQu + " below 1%.  We", 150, jbMAG);
+    jbLn("chose these two limits.  A judge does not have to use them.", 163, jbMAG);
+  END;
+  IF hgI == 4 THEN
+    jbPage(hgT + "What It Cannot Show", jbBLUE, jbWHT);
+    jbLn("A small probability means a result this far out on this side", 28, jbRED);
+    jbLn("would be unusual in a random draw.  The number alone cannot", 41, jbRED);
+    jbLn("explain why it happened.", 54, jbRED);
+    jbLn("We assumed the draw was random.  We did not find the", 73, jbBLK);
+    jbLn("probability that it was random.  MatchLab shows how easy it is", 86, jbBLK);
+    jbLn("to reverse a probability with DNA evidence.", 99, jbBLK);
+    jbLn("A result that looks ordinary cannot prove the process was fair.", 118, jbBLK);
+    jbLn("An unfair selection process can also produce a count close to", 131, jbBLK);
+    jbLn("what you would expect.", 144, jbBLK);
+    jbLn("Use the result to decide what to ask next.  Who was eligible?", 163, jbGRN);
+    jbLn("Who was struck?  What do the records and the lawyers'", 176, jbGRN);
+    jbLn("explanations tell you?", 189, jbGRN);
+  END;
+  IF hgI == 5 THEN
+    jbPage(hgT + "Look at the Strikes, Too", jbBLUE, jbWHT);
+    jbLn("Choose Menu, Cases, Flowers and then Jury.  Only 1 of 12", 28, jbBLK);
+    jbLn("jurors was Black.  Drawing 12 at random from 26 gives 0 or 1", 41, jbBLK);
+    jbLn("Black juror about 12% of the time.", 54, jbBLK);
+    jbLn("Tap Strikes.  The State struck 5 Black people in 6 strikes.  About", 73, jbMAG);
+    jbLn("1 in 1,900 random sets of strikes would remove 5 or 6.", 86, jbMAG);
+    jbLn("A jury is small, and both sides help select it.  The jury alone", 105, jbBLK);
+    jbLn("can hide a pattern in one side's strikes.", 118, jbBLK);
+    jbLn("Try 10 random strikes among 36 people.  If only 2 are in the", 137, jbGRN);
+    jbLn("group, both are struck about 7% of the time.", 150, jbGRN);
+  END;
+  IF hgI == 6 THEN
+    jbPage(hgT + "Dealing at Random", jbBLUE, jbWHT);
+    jbLn("For Strikes and Jury, imagine drawing names from a box", 28, jbBLK);
+    jbLn("without putting any back.  For Pool, the probability of drawing a", 41, jbBLK);
+    jbLn("group member stays the same on each draw.", 54, jbBLK);
+    jbLn("Each bar shows how many deals gave that count.  Magenta", 73, jbBLUE);
+    jbLn("marks the counts in the one-sided result.  The green lines", 86, jbBLUE);
+    jbLn("show how many deals to expect at each count.", 99, jbBLUE);
+    jbLn("Tap 500 several times.  The percentage tends toward the exact", 118, jbBLUE);
+    jbLn("probability, but it can move away on any one tap.", 131, jbBLUE);
+    jbLn("The page keeps up to 5,000 deals.  A large pool takes longer.", 150, jbGRAY);
+    jbLn("Esc stops a long deal.", 163, jbGRAY);
+  END;
+  IF hgI == 7 THEN
+    jbPage(hgT + "What Judges Do With It", jbBLUE, jbWHT);
+    jbLn("For jury pools, a defendant must show that the selection", 28, jbBLK);
+    jbLn("process systematically underrepresents a distinctive group", 41, jbBLK);
+    jbLn("(Duren v. Missouri, 1979, and Berghuis v. Smith, 2010).", 54, jbBLK);
+    jbLn("Batson v. Kentucky (1986) gives three steps for strikes.  First,", 73, jbBLK);
+    jbLn("do the facts suggest racial discrimination?  If so, the prosecutor", 86, jbBLK);
+    jbLn("must give a race-neutral reason.  Then the judge decides if", 99, jbBLK);
+    jbLn("there was intentional discrimination.", 112, jbBLK);
+    jbLn("The jury itself need not mirror the community (Taylor v.", 131, jbBLK);
+    jbLn("Louisiana, 1975).", 144, jbBLK);
+    jbLn("This page is a short summary for a class.  It is not legal advice.", 163, jbRED);
+  END;
+  IF hgI == 8 THEN
+    jbPage(hgT + "What This Lab Leaves Out", jbBLUE, jbWHT);
+    jbLn("Lawyers use strikes one at a time.  They may never reach the", 28, jbBLK);
+    jbLn("last person in line.  The model gives every eligible person the", 41, jbBLK);
+    jbLn("same probability of being struck.", 54, jbBLK);
+    jbLn("A judge's decisions to excuse people can also change who", 73, jbBLK);
+    jbLn("remains.  This lab does not model those decisions.", 86, jbBLK);
+    jbLn("For the community percentage, use adults who can serve on a", 105, jbBLK);
+    jbLn("jury.  A count of all residents also includes children and others", 118, jbBLK);
+    jbLn("who may be ineligible.", 131, jbBLK);
+    jbLn("We assume the community is large enough that each draw", 150, jbBLUE);
+    jbLn("barely changes the percentage.  That lets us use a fixed", 163, jbBLUE);
+    jbLn("probability and the binomial distribution for Pool.", 176, jbBLUE);
+  END;
+  IF hgI == 9 THEN
+    jbPage(hgT + "Where to Go Next", jbBLUE, jbWHT);
+    jbLn("In FitCheck, try Castaneda v. Partida (1977).  The Court used", 28, jbBLUE);
+    jbLn("standard deviations to examine the selection of 870 people", 41, jbBLUE);
+    jbLn("called for grand jury service.", 54, jbBLUE);
+    jbLn("Use EpiStats to try Fisher's exact test on a table with two rows", 73, jbBLUE);
+    jbLn("and two columns.", 86, jbBLUE);
+    jbLn("DrugSampLab uses the same hypergeometric distribution to", 105, jbBLUE);
+    jbLn("pick bags of drugs to test.", 118, jbBLUE);
+    jbLn("MatchLab shows how easy it is to reverse a conditional", 137, jbBLUE);
+    jbLn("probability.", 150, jbBLUE);
+    jbLn("On exit, JB_VALS in Home saves the step, observed count, total", 169, jbGRN);
+    jbLn("selected, expected count, one-sided probability, deal counts", 182, jbGRN);
+    jbLn("and quiz results.", 195, jbGRN);
+  END;
+  IF hgI == 10 THEN
+    jbPage(hgT + "Sources", jbBLUE, jbWHT);
+    jbLn("U.S. Supreme Court: Whitus v. Georgia, 385 U.S. 545 (1967).", 28, jbBLK);
+    jbLn("Taylor v. Louisiana, 419 U.S. 522 (1975).  Duren v. Missouri,", 41, jbBLK);
+    jbLn("439 U.S. 357 (1979).  Batson v. Kentucky, 476 U.S. 79 (1986).", 54, jbBLK);
+    jbLn("J.E.B. v. Alabama ex rel. T.B., 511 U.S. 127 (1994).  Miller-El v.", 67, jbBLK);
+    jbLn("Cockrell, 537 U.S. 322 (2003).  Miller-El v. Dretke, 545 U.S.", 80, jbBLK);
+    jbLn("231 (2005).  Berghuis v. Smith, 559 U.S. 314 (2010).  Flowers", 93, jbBLK);
+    jbLn("v. Mississippi, 588 U.S. 284 (2019).", 106, jbBLK);
+    jbLn("The binomial and hypergeometric distributions: Applied", 125, jbBLUE);
+    jbLn("Statisticles, Volume III, Chapter 11.", 138, jbBLUE);
+    jbLn("The first county is made up.  JuryLab beta ver03, December", 157, jbGRAY);
+    jbLn("2026.  Roger D. Metcalf.", 170, jbGRAY);
+  END;
+  IF hgI == 10 THEN RETURN jbPgEnd("10/10  Tap or press Right to exit. Left goes back."); END;
+  RETURN jbPgEnd(jbF(hgI, 0) + "/10  Tap or press Right for next. Left goes back. Esc exits.");
+END;
+
+// The help from page hpS on; the left arrow goes a page back, Esc leaves.
+jbHelp(hpS)
+BEGIN
+  LOCAL hpI, hpK;
+  jbAfter();
+  hpI := hpS;
+  WHILE hpI >= 1 AND hpI <= 10 DO
+    hpK := jbHlpPg(hpI);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpI := MAX(1, hpI - 1); ELSE hpI := hpI + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The page about case cgC.
+jbCsPg(cgC)
+BEGIN
+  IF cgC == 1 THEN
+    jbPage("A Made-Up County", jbBLUE, jbWHT);
+    jbLn("Half the adults in this county are women.  The court calls 60", 28, jbBLK);
+    jbLn("people for jury service.  Only 21 are women.", 41, jbBLK);
+    jbLn("After some people are excused, 14 women and 22 men remain", 60, jbBLK);
+    jbLn("eligible.  One lawyer uses 7 of 10 strikes on women.", 73, jbBLK);
+    jbLn("Three of the 12 jurors are women.", 92, jbBLK);
+    jbLn("We made up the county and its numbers.", 111, jbGRAY);
+  END;
+  IF cgC == 2 THEN
+    jbPage("Whitus v. Georgia (1967)", jbBLUE, jbWHT);
+    jbLn("A Georgia court called 90 people for trial jury selection.  At", 28, jbBLK);
+    jbLn("least 7 were Black.  Black taxpayers made up 27.1% of county", 41, jbBLK);
+    jbLn("taxpayers.  The Court used 27%.  The jury list drew in part on", 54, jbBLK);
+    jbLn("tax records separated by race.", 67, jbBLK);
+    jbLn("The Supreme Court reversed the judgments.  The State had", 86, jbGRN);
+    jbLn("failed to explain the gap.", 99, jbGRN);
+    jbLn("The Court reported 0.000006 for 7.  It said it did not need this", 118, jbMAG);
+    jbLn("figure to decide the case.  For 7 or fewer, we get 0.0000045.", 131, jbMAG);
+    jbLn("The Court did not show its calculation, so we cannot explain", 144, jbMAG);
+    jbLn("the difference.  Both are under 1 in 100,000.", 157, jbMAG);
+    jbLn("385 U.S. 545, footnote 2", 176, jbGRAY);
+  END;
+  IF cgC == 3 THEN
+    jbPage("J.E.B. v. Alabama (1994)", jbBLUE, jbWHT);
+    jbLn("Alabama sought to establish paternity and collect child", 28, jbBLK);
+    jbLn("support.  After the court excused three people, 10 men and 23", 41, jbBLK);
+    jbLn("women remained eligible.", 54, jbBLK);
+    jbLn("The State used 9 of 10 strikes on men.  The man's lawyer used", 73, jbBLK);
+    jbLn("all but one strike on women.  Every juror selected was a", 86, jbBLK);
+    jbLn("woman.", 99, jbBLK);
+    jbLn("The Supreme Court held that the State may not strike a person", 118, jbGRN);
+    jbLn("because of gender.", 131, jbGRN);
+    jbLn("511 U.S. 127.  The opinion gives no jury size.  The Jury screen", 150, jbGRAY);
+    jbLn("therefore has no counts for this case.", 163, jbGRAY);
+  END;
+  IF cgC == 4 THEN
+    jbPage("Miller-El v. Dretke (2005)", jbBLUE, jbWHT);
+    jbLn("In a 1986 Dallas County, Texas, murder trial, 11 Black people", 28, jbBLK);
+    jbLn("and 31 others were eligible.  Prosecutors used 10 of their 14", 41, jbBLK);
+    jbLn("strikes on Black people and 4 on the others.  One Black juror", 54, jbBLK);
+    jbLn("served.", 67, jbBLK);
+    jbLn("The Court wrote, " + jbQu + "Happenstance is unlikely to produce this", 86, jbMAG);
+    jbLn("disparity." + jbQu, 99, jbMAG);
+    jbLn("The Supreme Court ruled for Miller-El.  Beyond the counts, it", 118, jbGRN);
+    jbLn("compared the reasons for striking Black people with the", 131, jbGRN);
+    jbLn("answers of white people the prosecutors kept.", 144, jbGRN);
+    jbLn("545 U.S. 231.  For counts, see Miller-El v. Cockrell, 537 U.S.", 163, jbGRAY);
+    jbLn("322 (2003).  We assume a jury of 12.", 176, jbGRAY);
+  END;
+  IF cgC == 5 THEN
+    jbPage("Berghuis v. Smith (2010)", jbBLUE, jbWHT);
+    jbLn("In Kent County, Michigan, 7.28% of those eligible for jury", 28, jbBLK);
+    jbLn("service were Black.  Smith's panel had 60 to 100 people.  At", 41, jbBLK);
+    jbLn("most 3 were Black.", 54, jbBLK);
+    jbLn("We use 3 of 100 as one example.  With random selection, 3 or", 73, jbMAG);
+    jbLn("fewer would occur about 6% of the time.", 86, jbMAG);
+    jbLn("The Supreme Court ruled against Smith.  The state court could", 105, jbGRN);
+    jbLn("reasonably find the evidence insufficient.", 118, jbGRN);
+    jbLn("Smith had to show systematic exclusion.  Each measure of the", 137, jbBLK);
+    jbLn("gap has limits, the Court noted.", 150, jbBLK);
+    jbLn("559 U.S. 314", 169, jbGRAY);
+  END;
+  IF cgC == 6 THEN
+    jbPage("Flowers v. Mississippi (2019)", jbBLUE, jbWHT);
+    jbLn("Mississippi tried Curtis Flowers six times for the same", 28, jbBLK);
+    jbLn("murders.  At his sixth trial, 6 Black and 20 white people were", 41, jbBLK);
+    jbLn("eligible.  The State used 5 of 6 strikes on Black people.  One", 54, jbBLK);
+    jbLn("Black juror and 11 white jurors served on the jury.", 67, jbBLK);
+    jbLn("The Supreme Court ruled for Flowers.  Across six trials, the", 86, jbGRN);
+    jbLn("State struck 41 of the 42 Black people it could have struck.  At", 99, jbGRN);
+    jbLn("the sixth trial, it also questioned Black and white prospective", 112, jbGRN);
+    jbLn("jurors very differently.", 125, jbGRN);
+    jbLn("588 U.S. 284", 144, jbGRAY);
+  END;
+  jbPgEnd("Tap or press a key to see the numbers.");
+END;
+
+
+// ------------------------------------------------------------
+// THE MATH
+// ------------------------------------------------------------
+
+// The pool: the gap in points, the gap as a part, the binomial.
+jbMath1()
+BEGIN
+  LOCAL m1Y, m1C, m1P, m1D, m1R;
+  m1C := jbPa(1); m1P := ROUND(100 * jbPx(1) / jbPn(1), 2);
+  m1D := ROUND(m1C - m1P, 2);
+  m1Y := jbWr("1. Expected count = " + jbF(jbPn(1), 0) + " people " + jbTi + " " + jbFx(m1C) + "% = " + jbFx(jbEx) + ".", 12, 28, 288, jbBLUE);
+  IF m1D == 0 THEN
+    m1Y := jbWr("2. Both percentages round to " + jbFx(m1C) + "%. No gap shows.", 12, m1Y + 5, 288, jbDMAG);
+  ELSE
+    m1R := ROUND(100 * ABS(m1D) / m1C, 1);
+    IF m1D > 0 THEN
+      m1Y := jbWr("2. Absolute disparity = " + jbFx(m1C) + "% " + jbMn + " " + jbFx(m1P) + "% = " + jbFx(m1D) + " percentage points.", 12, m1Y + 5, 288, jbDMAG);
+      m1Y := jbWr("3. Comparative disparity = gap / community percentage = " + jbFx(m1D) + " " + jbDv + " " + jbFx(m1C) + " = " + jbFx(m1R) + "%.", 12, m1Y + 5, 288, jbDMAG);
+    ELSE
+      m1Y := jbWr("2. Pool above community by " + jbFx(m1P) + "% " + jbMn + " " + jbFx(m1C) + "% = " + jbFx(-m1D) + " percentage points.", 12, m1Y + 5, 288, jbDMAG);
+      m1Y := jbWr("3. Gap / community percentage = " + jbFx(-m1D) + " " + jbDv + " " + jbFx(m1C) + " = " + jbFx(m1R) + "%.", 12, m1Y + 5, 288, jbDMAG);
+    END;
+  END;
+  RETURN jbWr("Even with the same gap, pool size can affect the probability. We use the binomial distribution.", 12, m1Y + 5, 288, jbBLK);
+END;
+
+// The strikes or the jury: the two rates, their ratio, the counting.
+jbMath2()
+BEGIN
+  LOCAL m2Y, m2A, m2B, m2X, m2N, m2T;
+  m2X := jbPx(jbSt); m2N := jbPn(jbSt); m2T := jbElig(jbSt);
+  m2Y := jbWr("1. Expected count = " + jbF(m2N, 0) + " " + jbTi + " " + jbF(jbPa(jbSt), 0) + " " + jbDv + " " + jbF(m2T, 0) + " = " + IFTE(ROUND(jbEx, 2) == jbEx, "", "about ") + jbFx(ROUND(jbEx, 2)) + ".", 12, 28, 288, jbBLUE);
+  m2A := ROUND(100 * m2X / jbPa(jbSt), 2); m2B := ROUND(100 * (m2N - m2X) / jbPb(jbSt), 2);
+  m2Y := jbWr("2. " + IFTE(jbSt == 2, "Struck: ", "Seated: ") + jbF(m2X, 0) + " of " + jbF(jbPa(jbSt), 0) + " " + jbGrp(jbSt) + ", or " + jbFx(m2A) + "%, and " + jbF(m2N - m2X, 0) + " of " + jbF(jbPb(jbSt), 0) + " " + jbOt(jbSt) + ", or " + jbFx(m2B) + "%.", 12, m2Y + 5, 288, jbDMAG);
+  IF m2B == 0 THEN
+    m2Y := jbWr("3. We cannot divide by a rate of zero. The ratio is undefined.", 12, m2Y + 5, 288, jbDMAG);
+  ELSE
+    m2Y := jbWr("3. Disparity ratio = first rate / second rate = " + jbFx(m2A) + " " + jbDv + " " + jbFx(m2B) + " = " + jbFx(ROUND(m2A / m2B, 2)) + ".", 12, m2Y + 5, 288, jbDMAG);
+  END;
+  RETURN jbWr("Draw " + jbF(m2N, 0) + " of " + jbF(m2T, 0) + " people without replacement. Fisher's exact test uses the hypergeometric distribution for these counts.", 12, m2Y + 5, 288, jbBLK);
+END;
+
+// How the numbers of this step are worked out.
+jbMath()
+BEGIN
+  LOCAL maY, maS;
+  jbPage("How It Is Calculated", jbBLUE, jbWHT);
+  IF jbSt == 1 THEN maY := jbMath1(); ELSE maY := jbMath2(); END;
+  maS := "One side, " + jbOrF() + ": " + jbPc(jbP1) + ".";
+  maY := jbWr("Exactly " + jbF(jbPx(jbSt), 0) + ": " + jbPc(jbPr(jbPx(jbSt) - jbLo + 1)) + ". " + maS, 12, maY + 5, 288, jbDGRN);
+  jbWr("Both sides include every count no more likely than " + jbF(jbPx(jbSt), 0) + ": " + jbPc(jbP2) + ".", 12, maY, 288, jbDGRN);
+  jbPgEnd("Tap or press a key to return.");
+END;
+
+
+// ------------------------------------------------------------
+// DEALING AT RANDOM
+// ------------------------------------------------------------
+
+// One deal, person by person; returns how many are of the group.  For the
+// pool it jumps from one person of the smaller side to the next, which
+// gives the same as asking for each person in turn and takes less time.
+jbDeal1()
+BEGIN
+  LOCAL deN, deC, deK, deL, deI, deE;
+  deN := jbPn(jbSt); deC := 0;
+  IF jbSt == 1 THEN
+    deL := LN(1 - MIN(jbPa(1), 100 - jbPa(1)) / 100);
+    deK := 1 + IP(LN(MAX(RANDOM, 1E-12)) / deL);
+    WHILE deK <= deN DO
+      deC := deC + 1;
+      deK := deK + 1 + IP(LN(MAX(RANDOM, 1E-12)) / deL);
+    END;
+    IF jbPa(1) > 50 THEN RETURN deN - deC; END;
+    RETURN deC;
+  END;
+  deK := jbPa(jbSt); deE := jbElig(jbSt);
+  FOR deI FROM 1 TO deN DO
+    IF RANDOM * deE < deK THEN deC := deC + 1; deK := deK - 1; END;
+    deE := deE - 1;
+  END;
+  RETURN deC;
+END;
+
+// How many of the deals are as far out as the real number, or farther.
+jbFar()
+BEGIN
+  LOCAL faI, faS, faX;
+  faS := 0; faX := jbPx(jbSt) - jbLo + 1;
+  IF jbUp == 1 THEN
+    FOR faI FROM faX TO SIZE(jbTl) DO faS := faS + jbTl(faI); END;
+  ELSE
+    FOR faI FROM 1 TO faX DO faS := faS + jbTl(faI); END;
+  END;
+  RETURN faS;
+END;
+
+// The bars of the deals, from y = 160 up, with a green line where the
+// exact probability puts each one.
+jbBars()
+BEGIN
+  LOCAL brA, brZ, brN, brW, brI, brM;
+  LOCAL brH, brX, brC, brR, brT;
+  brN := SIZE(jbPr); brR := jbPx(jbSt) - jbLo + 1;
+  // ---- the numbers worth showing: those above 1 in a million, those
+  //      that were dealt, and the real one ----
+  brA := brR; brZ := brR; brM := 0;
+  FOR brI FROM 1 TO brN DO
+    IF jbPr(brI) > 0.000001 OR jbTl(brI) > 0 THEN brA := MIN(brA, brI); brZ := MAX(brZ, brI); END;
+    brM := MAX(brM, jbPr(brI) * MAX(1, jbNd), jbTl(brI));
+  END;
+  brT := brZ - brA + 1;
+  brW := MIN(24, MAX(1, IP(290 / brT)));   // 1 pixel each at 301 numbers, the most
+  brX := 160 - IP(brW * brT / 2);
+  FOR brI FROM brA TO brZ DO
+    brC := jbPALE;
+    IF (jbUp == 1 AND brI >= brR) OR (jbUp == 0 AND brI <= brR) THEN brC := jbMAG; END;
+    brH := ROUND(108 * jbTl(brI) / brM, 0);
+    IF jbTl(brI) > 0 THEN RECT_P(G1, brX, 160 - MAX(1, brH), brX + MAX(0, brW - 2), 160, brC, brC); END;
+    brH := ROUND(108 * jbPr(brI) * MAX(1, jbNd) / brM, 0);
+    IF brH > 0 THEN RECT_P(G1, brX, 160 - brH, brX + MAX(0, brW - 2), 160 - brH, jbDGRN, jbDGRN); END;
+    IF brI == brR THEN
+      RECT_P(G1, brX + IP(brW / 2) - 1, 163, brX + IP(brW / 2), 168, jbMAG, jbMAG);
+      brC := "Count = " + jbF(jbPx(jbSt), 0);
+      brH := MAX(4, MIN(312 - jbTW(brC), brX + IP(brW / 2) - IP(jbTW(brC) / 2)));
+      TEXTOUT_P(brC, G1, brH, 168, 1, jbMAG, 80);
+    END;
+    brX := brX + brW;
+  END;
+  RECT_P(G1, 6, 161, 313, 161, jbGRAY, jbGRAY);
+  // ---- the two ends of the scale, where they are clear of "real" ----
+  brX := 160 - IP(brW * brT / 2);
+  IF (brR - brA) * brW > 50 THEN TEXTOUT_P(jbF(jbLo + brA - 1, 0), G1, brX, 168, 1, jbGRAY, 40); END;
+  IF (brZ - brR) * brW > 50 THEN jbRt(jbF(jbLo + brZ - 1, 0), brX + brW * brT, 168, jbGRAY); END;
+END;
+
+jbDealDr()
+BEGIN
+  LOCAL ddS, ddF, ddP;
+  DIMGROB_P(G1, 320, 240, jbWHT);
+  TEXTOUT_P("Deal at Random", G1, 6, 1, 2, jbBLUE, 160);
+  jbRt(jbWho(), 314, 3, jbGRAY);
+  ddS := {"Each deal: " + jbF(jbPn(1), 0) + " people. The community: " + jbFx(jbPa(1)) + "% " + jbGrp(1) + ".", "Each deal strikes ", "Each deal seats "};
+  IF jbSt > 1 THEN ddS(jbSt) := ddS(jbSt) + jbF(jbPn(jbSt), 0) + " of the " + jbF(jbElig(jbSt), 0) + " eligible people."; END;
+  jbSay(ddS(jbSt), 17, jbBLK);
+  jbSay("Read across for " + jbGr(jbSt) + " per deal. Height = deals.", 30, jbGRAY);
+  jbBars();
+  IF jbNd == 0 THEN
+    TEXTOUT_P("Tap 1, 100 or 500 to deal.", G1, 6, 182, 2, jbBLUE, 310);
+    jbSay("Green lines mark the expected counts.", 201, jbDGRN);
+  ELSE
+    ddF := jbFar();
+    ddP := "0%";
+    IF ddF > 0 THEN ddP := jbPc(ddF / jbNd); END;
+    TEXTOUT_P(jbOrF() + ": " + jbF(ddF, 0) + " of " + jbF(jbNd, 0) + IFTE(jbNd == 1, " deal, ", " deals, ") + ddP, G1, 6, 181, 2, jbMAG, 310);
+    ddS := "Exact: " + jbPc(jbP1) + ". Last deal: " + jbF(jbLs, 0) + ".";
+    IF DIM(jbNote) == 0 AND jbNd < 100 THEN jbNote := "Tap 100 or 500 to deal more."; END;
+    jbSay(ddS, 195, jbDGRN);
+    jbSay(jbNote, 207, jbORNG);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"1", "100", "500", "Clear", "Help", "Back"});
+END;
+
+// myN more deals.  Every 50 of them the page is drawn again and Esc is
+// looked for.
+jbMany(myN)
+BEGIN
+  LOCAL myI, myC;
+  IF jbNd + myN > 5000 THEN
+    jbNote := "Limit of 5,000 deals. Tap Clear to start over.";
+    RETURN 0;
+  END;
+  FOR myI FROM 1 TO myN DO
+    myC := jbDeal1();
+    jbTl(myC - jbLo + 1) := jbTl(myC - jbLo + 1) + 1;
+    jbNd := jbNd + 1; jbLs := myC;
+    IF myI MOD 50 == 0 AND myI < myN THEN
+      jbNote := "Dealing. Press Esc to stop.";
+      jbDealDr();
+      IF GETKEY == 4 THEN jbNote := "You stopped the deals."; RETURN 0; END;
+    END;
+  END;
+  jbNote := "";
+  RETURN 1;
+END;
+
+jbDeals()
+BEGIN
+  LOCAL dlG, dlK;
+  dlG := 1; jbNote := "";
+  WHILE dlG == 1 DO
+    jbAfter();
+    jbDealDr();
+    jbNote := "";
+    dlK := jbGet();
+    IF dlK == 101 OR dlK == 42 THEN jbMany(1); END;
+    IF dlK == 102 OR dlK == 43 THEN jbMany(100); END;
+    IF dlK == 103 OR dlK == 44 OR dlK == 30 THEN jbMany(500); END;
+    IF dlK == 104 THEN jbTl := 0 * jbTl; jbNd := 0; jbLs := -1; END;
+    IF dlK == 105 THEN jbHelp(6); END;
+    IF dlK == 106 OR dlK == 4 THEN dlG := 0; END;
+  END;
+  jbNote := "";
+END;
+
+
+// ------------------------------------------------------------
+// THE QUIZ: six statements about one set of numbers
+// ------------------------------------------------------------
+
+// The statements in lines, which are OK (1) and which go too far (2), why.
+jbQSet()
+BEGIN
+  jbQT := {};
+  jbQT := CONCAT(jbQT, {{jbQu + "If the strikes were random, 7 or more women would", "be struck about 2 times in 100." + jbQu}});
+  jbQT := CONCAT(jbQT, {{jbQu + "There is only a 2.4% probability that the strikes were", "random." + jbQu}});
+  jbQT := CONCAT(jbQT, {{jbQu + "The lawyer struck these 7 women because they were", "women." + jbQu}});
+  jbQT := CONCAT(jbQT, {{jbQu + "Striking 7 or more women would be unusual at", "random. We should ask why." + jbQu}});
+  jbQT := CONCAT(jbQT, {{jbQu + "If random selection gives a result like this 20% of the", "time, the selection must be fair." + jbQu}});
+  jbQT := CONCAT(jbQT, {{jbQu + "If just 2 of the 36 were women, 10 random strikes", "would remove both about 7% of the time." + jbQu}});
+  jbQG := {1, 2, 2, 1, 2, 1};
+  jbQW := {};
+  jbQW := CONCAT(jbQW, {"The key word is " + jbQu + "if." + jbQu + " If the strikes were random, the probability of striking 7 or more women would be about 2.4%."});
+  jbQW := CONCAT(jbQW, {"It reverses the question. We assumed random strikes to get 2.4%. That number cannot tell us how likely random selection was."});
+  jbQW := CONCAT(jbQW, {"The count alone cannot tell us why the lawyer struck anyone. What reasons did the lawyer give?"});
+  jbQW := CONCAT(jbQW, {"It identifies an unusual result and asks for an explanation. It leaves the reason open."});
+  jbQW := CONCAT(jbQW, {"A result that occurs 20% of the time may look ordinary. An unfair process can also produce it."});
+  jbQW := CONCAT(jbQW, {"With just 2 women in a group of 36, even striking both occurs about 7% of the time at random. Small groups can hide a pattern."});
+END;
+
+// The statements in a new order, nothing answered.
+jbQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  jbQO := MAKELIST(qnI, qnI, 1, 6);
+  FOR qnI FROM 6 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := jbQO(qnI); jbQO(qnI) := jbQO(qnJ); jbQO(qnJ) := qnT;
+  END;
+  jbQI := 1; jbQA := 0; jbQR := 0; jbQN := 0;
+END;
+
+jbQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdI, qdG, qdS, qdC;
+  qdN := jbQO(jbQI);
+  qdT := jbQT(qdN);
+  qdG := {"It is OK.", "It goes too far."};
+  DIMGROB_P(G1, 320, 240, jbWHT);
+  TEXTOUT_P("Does It Go Too Far?", G1, 6, 2, 2, jbBLUE, 180);
+  jbRt("Number " + jbF(jbQI, 0) + " of 6    " + jbF(jbQR, 0) + " right", 314, 4, jbGRAY);
+  jbSay("In our made-up county, 14 of 36 eligible people are women.", 19, jbGRAY);
+  jbSay("A lawyer uses 7 of 10 strikes on women. With random", 32, jbGRAY);
+  jbSay("strikes, the probability of 7 or more is 2.4%.", 45, jbGRAY);
+  RECT_P(G1, 4, 60, 315, 118, jbBLUE, jbLBLU);
+  FOR qdI FROM 1 TO SIZE(qdT) DO TEXTOUT_P(qdT(qdI), G1, 11, 50 + 14 * qdI, 2, jbBLK, 300); END;
+  jbSay("OK means the numbers support the statement.", 124, jbGRN);
+  jbSay("Too far means it claims more than the numbers show.", 137, jbMAG);
+  IF jbQA > 0 THEN
+    qdS := "Not quite. "; qdC := jbORNG;
+    IF jbQA == jbQG(qdN) THEN qdS := "Right. "; qdC := jbGRN; END;
+    TEXTOUT_P(qdS + qdG(jbQG(qdN)), G1, 6, 151, 2, qdC, 310);
+    jbWr(jbQW(qdN), 6, 167, 306, jbBLK);
+    IF jbQI == 6 THEN
+      jbSay("You got " + jbF(jbQR, 0) + " of 6 right. Tap Next to start over.", 206, jbBLUE);
+    ELSE
+      jbSay("Tap Next for another statement.", 206, jbGRAY);
+    END;
+  ELSE
+    TEXTOUT_P("Tap OK or Too far.", G1, 6, 153, 2, jbBLUE, 310);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF jbQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"OK", "Too far", "", "", "Help", "Back"});
+  END;
+END;
+
+jbQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    jbAfter();
+    jbQDraw();
+    qzK := jbGet();
+    qzA := 0;
+    IF qzK == 101 OR qzK == 42 THEN qzA := 1; END;
+    IF qzK == 102 OR qzK == 43 THEN qzA := 2; END;
+    IF jbQA == 0 THEN
+      IF qzA > 0 THEN
+        jbQA := qzA; jbQN := jbQN + 1;
+        IF qzA == jbQG(jbQO(jbQI)) THEN jbQR := jbQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF jbQI == 6 THEN jbQNew(); ELSE jbQI := jbQI + 1; jbQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN jbHelp(4); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// JB_VALS: the numbers kept in Home.
+jbVals()
+BEGIN
+  IF jbHas(jbSt) == 0 THEN
+    JB_VALS := {jbSt, 0, 0, 0, 0, 0, 0, jbQR, jbQN};
+  ELSE
+    JB_VALS := {jbSt, jbPx(jbSt), jbPn(jbSt), jbEx, jbP1, jbNd, jbFar(), jbQR, jbQN};
+  END;
+END;
+
+// The list of cases, then the page about the one that was chosen.
+jbCases()
+BEGIN
+  LOCAL csI;
+  csI := 0;
+  CHOOSE(csI, "Cases", {"A made-up county", "Whitus v. Georgia (1967)", "J.E.B. v. Alabama (1994)",
+    "Miller-El v. Dretke (2005)", "Berghuis v. Smith (2010)", "Flowers v. Mississippi (2019)"});
+  jbAfter();
+  IF csI >= 1 AND csI <= 6 THEN
+    jbLoad(csI);
+    jbCsPg(csI);
+  END;
+END;
+
+// The page about the case on the screen.
+jbAbout()
+BEGIN
+  IF jbCi(jbSt) == 0 THEN
+    jbMsg("You entered your own numbers for this step. Tap Menu and choose Cases to load a court case.");
+  ELSE
+    jbCsPg(jbCi(jbSt));
+  END;
+END;
+
+jbMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "JuryLab", {"Cases", "About this case", "Type my own numbers", "How it is calculated",
+    "Quiz: does it go too far?", "Start over", "Help", "Quit JuryLab"});
+  jbAfter();
+  IF muI == 1 THEN jbCases(); END;
+  IF muI == 2 THEN jbAbout(); END;
+  IF muI == 3 THEN jbForm(); END;
+  IF muI == 4 THEN
+    IF jbHas(jbSt) == 1 THEN jbMath(); ELSE jbNote := "This step has no numbers yet."; END;
+  END;
+  IF muI == 5 THEN jbQuiz(); END;
+  IF muI == 6 THEN jbLoad(1); jbQNew(); jbNote := "Back to the made-up county. The quiz is new, too."; END;
+  IF muI == 7 THEN jbHelp(1); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+jbInit()
+BEGIN
+  // ---- house colours ----
+  jbBLUE := #003CC8h; jbMAG := #C800C8h; jbRED := #FF0000h;
+  jbGRN := #008C3Ch; jbORNG := #FF4500h; jbGRAY := #5A5A5Ah;
+  jbFOOT := #1E90FFh; jbGRID := #E1E4EBh; jbWHT := #FFFFFFh;
+  jbBLK := #000000h; jbLBLU := #DCE6FFh; jbLMAG := #FAE6FAh;
+  jbLGRN := #E1F5E6h; jbLORN := #FFF0DCh; jbPALE := #96A0AFh;
+  jbDGRN := #00691Eh; jbDMAG := #A000A0h; jbDORN := #AF3200h;
+  // ---- the minus sign that STRING writes, times, divided by, quotes ----
+  jbMn := CHAR(8722); jbTi := CHAR(215); jbDv := CHAR(247); jbQu := CHAR(34);
+  jbTX := -1; jbTY := -1;
+  jbNote := "";
+  // RANDOM starts at the same place on every calculator that is new or was
+  // reset, so the clock is mixed in: the deals and the quiz differ.
+  IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN jbNote := ""; END;
+  jbQSet();
+  jbQNew();
+  jbPa := {0, 0, 0}; jbPb := {0, 0, 0}; jbPn := {0, 0, 0}; jbPx := {0, 0, 0}; jbXo := {0, 0, 0};
+  jbLoad(1);
+  jbVals();
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+jbWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, jbWHT);
+  RECT_P(G1, 4, 4, 315, 235, jbORNG, jbLORN);
+  TEXTOUT_P("JuryLab", G1, 14, 10, 3, jbBLUE, 220);
+  TEXTOUT_P("beta ver03", G1, 244, 14, 1, jbGRAY, 64);
+  TEXTOUT_P("How Often Would a Random Draw Do This?", G1, 14, 34, 2, jbBLK, 296);
+  TEXTOUT_P("In a made-up county, half of the adults are women.", G1, 14, 54, 1, jbBLK, 292);
+  TEXTOUT_P("The court calls 60 people. Only 21 of them are women.", G1, 14, 67, 1, jbBLK, 292);
+  TEXTOUT_P("Start with Pool. How unusual is 21 or fewer?", G1, 14, 85, 1, jbDGRN, 292);
+  TEXTOUT_P("Tap Strikes. A lawyer uses 7 of 10 strikes on women.", G1, 14, 98, 1, jbDGRN, 292);
+  TEXTOUT_P("Tap Jury. How many women are on the jury?", G1, 14, 111, 1, jbDGRN, 292);
+  TEXTOUT_P("Tap Deal, then 500, to simulate 500 random juries.", G1, 14, 124, 1, jbDGRN, 292);
+  TEXTOUT_P("The numbers can show that a result is unusual.", G1, 14, 142, 1, jbDMAG, 292);
+  TEXTOUT_P("They cannot show why it happened.", G1, 14, 155, 1, jbDMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 176, 1, jbRED, 292);
+  TEXTOUT_P("forensic or legal use.", G1, 14, 189, 1, jbRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 210, 2, jbFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  jbWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT JuryLab()
+BEGIN
+  LOCAL mnK, mnGo, mnS, mnP;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  jbInit();
+  jbWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    jbAfter();
+    jbDraw();
+    jbNote := "";                      // a note lasts one frame
+    mnK := jbGet();
+    IF mnK == -1 AND jbHas(jbSt) == 1 THEN
+      IF jbTX >= 250 AND jbTY >= 94 AND jbTY < 118 THEN jbMove(IFTE(jbTX >= 283, 1, -1)); END;
+      IF jbTY >= 144 AND jbTY < 189 THEN jbMath(); END;
+    END;
+    IF mnK == 2 THEN jbMove(1); END;
+    IF mnK == 12 THEN jbMove(-1); END;
+    IF mnK == 7 THEN jbGoSt(MAX(1, jbSt - 1)); END;
+    IF mnK == 8 THEN jbGoSt(MIN(3, jbSt + 1)); END;
+    IF mnK >= 101 AND mnK <= 103 THEN jbGoSt(mnK - 100); END;
+    IF mnK == 104 THEN
+      IF jbHas(jbSt) == 1 THEN jbDeals(); ELSE jbNote := "This step has no numbers to deal."; END;
+    END;
+    IF mnK == 105 THEN jbHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := jbMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in JB_VALS.
+  jbVals();
+  mnS := "JuryLab. ";
+  IF jbHas(jbSt) == 1 THEN
+    mnP := {" in the pool", " strikes", " on the jury"};
+    mnS := mnS + jbF(jbPx(jbSt), 0) + " of " + jbF(jbPn(jbSt), 0) + mnP(jbSt) + ", probability " + jbPc(jbP1) + ". ";
+  END;
+  IF jbQN > 0 THEN mnS := mnS + "Quiz " + jbF(jbQR, 0) + " of " + jbF(jbQN, 0) + " right. "; END;
+  jbQT := {}; jbQW := {}; jbPr := {}; jbTl := {};
+  RETURN mnS + "See JB_VALS";
+END;

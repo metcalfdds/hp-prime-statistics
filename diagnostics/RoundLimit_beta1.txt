@@ -1,0 +1,53 @@
+#pragma mode( separator(.,;) integer(h32) )
+// RoundLimit beta 1 (25 December 2026, for the five court programs)
+// How many decimals does ROUND take, and does a list of lists take two
+// places in one pair of parentheses?  JuryLab beta ver01 stopped with
+// "Invalid input" on the Virtual Calculator when it rounded a very small
+// probability to 13 decimals or more, and the PC harness did not.
+// Each row has one digit for each number of decimals: 1 it was taken,
+// 0 it was an error.
+rlOne(rlX, rlD, rlW)
+BEGIN
+  LOCAL rlE;
+  rlE := "1";
+  IF rlW == 1 THEN IFERR ROUND(rlX, rlD); THEN rlE := "0"; END; END;
+  IF rlW == 2 THEN IFERR TRUNCATE(rlX, rlD); THEN rlE := "0"; END; END;
+  RETURN rlE;
+END;
+
+rlRow(rlX, rlW, rlS)
+BEGIN
+  LOCAL rlK, rlT;
+  rlT := "";
+  FOR rlK FROM 9 TO 16 DO rlT := rlT + rlOne(rlX, rlS * rlK, rlW); END;
+  RETURN rlT;
+END;
+
+EXPORT RoundLimit()
+BEGIN
+  LOCAL rlL, rlM, rlQ;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;
+  RECT_P();
+  TEXTOUT_P("RoundLimit beta 1: 9 to 16 decimals", G0, 4, 4, 2);
+  TEXTOUT_P("ROUND(1E-30, d): " + rlRow(1E-30, 1, 1), G0, 4, 28, 2);
+  TEXTOUT_P("ROUND(1234.5678, d): " + rlRow(1234.5678, 1, 1), G0, 4, 48, 2);
+  TEXTOUT_P("ROUND(0, d): " + rlRow(0, 1, 1), G0, 4, 68, 2);
+  TEXTOUT_P("ROUND(1234.5678, -d): " + rlRow(1234.5678, 1, -1), G0, 4, 88, 2);
+  TEXTOUT_P("TRUNCATE(1234.5678, d): " + rlRow(1234.5678, 2, 1), G0, 4, 108, 2);
+  rlL := {{"a", "b"}, {"c", "d", 7}};
+  rlM := {{1, 2}, {3, 4}};
+  rlQ := "error";
+  IFERR rlQ := rlL(2, 1) + rlL(1, 2) + STRING(rlL(2, 3)); THEN rlQ := "error"; END;
+  TEXTOUT_P("a list of lists, L(2,1) L(1,2) L(2,3): " + rlQ, G0, 4, 132, 2);
+  rlQ := "error";
+  IFERR rlM(2, 1) := 9; rlQ := STRING(rlM); THEN rlQ := "error"; END;
+  TEXTOUT_P("M(2,1) := 9 gives " + rlQ, G0, 4, 152, 2);
+  rlQ := "error";
+  IFERR rlQ := STRING(rlM(2, 3)); THEN rlQ := "an error"; END;
+  TEXTOUT_P("M(2,3), which is not there: " + rlQ, G0, 4, 172, 2);
+  TEXTOUT_P("ROUND(5.19E-12, 12) = " + STRING(ROUND(5.19E-12, 12)), G0, 4, 192, 2);
+  TEXTOUT_P("Press a key.", G0, 4, 216, 2);
+  REPEAT UNTIL GETKEY == -1;
+  WAIT(-1);
+  RETURN "RoundLimit: ended";
+END;

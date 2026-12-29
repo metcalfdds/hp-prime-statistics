@@ -43,7 +43,7 @@ from msgbox_fit_v1 import box_lines as mb_lines, returned_lines  # noqa: E402
 from scipy import stats as ST, special as SP, integrate as SI  # noqa: E402
 
 NAME = 'BetaDistLab_beta_ver01'
-PROG = next(p for p in (os.path.join(d, NAME + '.txt') for d in ('candidates', 'programs', os.path.join('archive', 'programs'))) if os.path.exists(p))
+PROG = next(p for p in (os.path.join(d, NAME + '.txt') for d in ('candidates', 'programs', os.path.join('archive', 'programs'), os.path.join('verify', 'round140'))) if os.path.exists(p))
 SRC = io.open(PROG, encoding='utf-8').read()
 GW = json.load(open(os.path.join('verify', 'round11', 'glyph_widths_vc.json')))
 FACTS = json.load(open(os.path.join(HERE, 'round140', 'source_facts.json'), encoding='utf-8'))
@@ -1044,7 +1044,7 @@ check('D10 no text says "chance", "share", "odds" or "likely" for a proportion; 
       'page and the page of percentiles say so again, and the page of floor and ceiling says that a test\'s limits are not the limits of ability', not words and not est
       and any(d_[0].endswith(': model estimates, not norms.') for d_ in dist), (words[:4], est))
 if not NOZIP:
-    zp = os.path.join('candidates', NAME + '_checked.zip'); ok_z = os.path.exists(zp)
+    zp = os.path.join(os.path.dirname(PROG), NAME + '_checked.zip'); ok_z = os.path.exists(zp)
     if ok_z:
         sys.path.insert(0, os.environ['HPKIT']); from hpkit import program as kitprog
         with zipfile.ZipFile(zp) as z: data = z.read(NAME + '.hpprgm')

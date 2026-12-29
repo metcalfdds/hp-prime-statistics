@@ -1,0 +1,1338 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// DISPARITYLAB - beta ver02
+// Two groups are picked at different rates.  Three checks look at the
+//   same gap, the four-fifths rule, Castaneda's standard deviations and
+//   Fisher's exact test, and they can disagree.
+// ============================================================
+// Author: Roger D. Metcalf, 2026.
+// Written with AI assistance. The concept, direction, decisions and all
+// hardware testing are Roger D. Metcalf's; the idea for the program is
+// one line of a plan by Gemini (Google); the design, code, drafting and
+// source-checking were done with Claude (Anthropic), and the wording of
+// the screens was edited with ChatGPT (OpenAI), December 2026.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).
+//   Beta ver02 has run in PC simulation only.  The Virtual Calculator
+//   and physical G1/G2 and iOS testing remain open.  See the change
+//   note: docs/changes/DisparityLab_beta_ver02_CHANGES.md.
+//
+// Select DisparityLab in the Program Catalog and choose Run.  In Home,
+//   enter DisparityLab without parentheses.  The list DY_VALS stays in
+//   Home when the program ends: {picked in group 1, people in group 1,
+//   picked in group 2, people in group 2, the lower rate as a percent of
+//   the higher one, the gap in SDs, Fisher's p in both directions, p in
+//   the direction of this gap, how many checks flag it, quiz answers that
+//   were right, quiz answers given}.
+//
+// THE THREE CHECKS, for x1 of n1 and x2 of n2; K = x1 + x2, N = n1 + n2
+//   Four-fifths   100 (lower rate) / (higher rate); a flag under 80.
+//   SDs           expected in group 2 = n2 K / N;
+//                 SD = (n1 n2 K (N - K) / N^3)^0.5 people;
+//                 SDs = |x2 - expected| / SD; a flag above 2.
+//                 This is the pooled z of the test of two proportions.
+//   Fisher        with the totals fixed, every possible split; p is the
+//                 probability of all splits that are no more probable
+//                 than this one; a flag under 0.05.
+//   Every number is worked out with all its digits and rounded only when
+//   it is shown.  A number that would be rounded onto its line (80, 2 or
+//   0.05) without being there gets more decimals.
+//
+// CHOICES, each said on the screen or in Help
+//   A flag at MORE than 2 SDs: the Court's words are "two or three".
+//   0.05 is a custom.  80% is the federal guidelines' number.
+//   A result without a flag is blue and not green, because green reads
+//             as "fair".
+//   A sample is called small when an expected count is under 5.
+//   Real cases lose their names when a count is changed.
+//
+// SOURCES (read for this program on 25 December 2026; the change note
+//   says how much of each)
+//   29 CFR 1607.4(D), the Uniform Guidelines on Employee Selection
+//     Procedures (1978), and the agencies' Questions and Answers
+//     (1979), numbers 11 and 18 to 24.  The EEOC voted on 8 December
+//     2026 to rescind the Guidelines' selection standards, effective 30
+//     days after publication in the Federal Register; not found there on
+//     25 December.
+//   Castaneda v. Partida, 430 U.S. 482, 496-497 n.17 (1977).
+//   Watson v. Fort Worth Bank & Trust, 487 U.S. 977 n.3 (1988).
+//   Connecticut v. Teal, 457 U.S. 440 (1982).
+//   Waisome v. Port Authority, 948 F.2d 1370 (2d Cir. 1991).
+//   Jones v. City of Boston, 752 F.3d 38 (1st Cir. 2014).
+//
+// CREDITS: written new.  The helpers for commas, text widths, keys and
+//   pages are the Statisticles' own (PhotoGramLab, MatchLab).
+//
+// beta ver02 (25 Dec 2026): the words of the screens, Help, the examples
+//   and the quiz as ChatGPT edited them.  No calculation, key or color
+//   was changed.
+// beta ver01 (25 Dec 2026): first version.
+// ============================================================
+
+EXPORT DY_VALS;
+
+// ---- picked and people, in group 1 and in group 2 ----
+LOCAL dyXa, dyNa, dyXb, dyNb;
+// ---- the names of the groups, the verb, the title, the case (0 none) ----
+LOCAL dyTa, dyTb, dyVb, dySr, dyCs;
+// ---- the percent of four-fifths, the SDs, p in both directions and in one ----
+LOCAL dyRa, dyZ, dyPb, dyPo;
+// ---- expected in group 2, its SD in people, the smallest expected count ----
+LOCAL dyEx, dySg, dyMe;
+// ---- the three flags (1 a flag), and how many ----
+LOCAL dyFl, dyNo;
+// ---- the examples; the table of sizes ----
+LOCAL dyCT, dyTab;
+// ---- the quiz: the quotes, who is right, why, the order, the place,
+//      the answer, right ones, given ones ----
+LOCAL dyQT, dyQG, dyQW, dyQO, dyQI, dyQA;
+LOCAL dyQR, dyQN;
+// ---- the sizes that the arrow keys step through ----
+LOCAL dySt;
+// ---- the house colours ----
+LOCAL dyBLUE, dyMAG, dyRED, dyGRN, dyORNG, dyGRAY;
+LOCAL dyFOOT, dyGRID, dyWHT, dyBLK, dyLBLU, dyLMAG;
+LOCAL dyLGRN, dyLORN;
+// ---- darker ones for small text on a tinted box (5 to 1 or more) ----
+LOCAL dyDGRN, dyDMAG, dyDORN;
+// ---- the minus sign that STRING writes, times, divided by, quotes ----
+LOCAL dyMn, dyTi, dyDv, dyQu;
+// ---- the place of the last tap, and a note that lasts one frame ----
+LOCAL dyTX, dyTY, dyNote;
+
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text, keys, pages
+// ------------------------------------------------------------
+
+// ---- dyCm: commas in big numbers (the fleet's routine, round 5) ----
+// Roger, 2 Nov 2026: "always put comma delimiters in big numbers".  STRING never
+// groups digits, whatever Home's setting, so this inserts a comma every three
+// digits in each run of four or more digits that does not follow a decimal
+// point: "1234567.25" -> "1,234,567.25".  Only text for the screen comes here.
+dyCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+// STRING(x, 2, d) turns scientific below 10^-d, so the number is
+// rounded first (Lessons Learned, section 3).
+dyF(fmV, fmD)
+BEGIN
+  RETURN dyCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator (a space is 3
+// pixels, a digit 6, an m 9).  A character that is not in one of the
+// short lists counts as 6.  Used to center and to place labels.
+dyTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("/?rz{}", twC) > 0 THEN
+        twW := twW + 4;
+      ELSE
+        IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == dyMn THEN
+          twW := twW + 5;
+        ELSE
+          IF INSTRING("&DGHNOQUw", twC) > 0 THEN
+            twW := twW + 7;
+          ELSE
+            IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+          END;
+        END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS), because a
+// MOUSE reading can stay "down" on some hardware.
+dyDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX, and before every new frame:
+// empty the key buffer and wait for the finger to lift.
+dyAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  dyDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in dyTX, dyTY).
+dyWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  dyDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  dyTX := -1; dyTY := -1;
+  IF SIZE(wm1) > 0 THEN dyTX := wm1(1); dyTY := wm1(2); wk := -1; END;
+  dyDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// The next event of a page with soft keys: 101 to 106 a soft key, -1 a
+// tap above them (its place in dyTX, dyTY; the finger may still be
+// down, so that a page can follow a drag), or the code of a key.
+dyGet()
+BEGIN
+  LOCAL geK, geM, geM1;
+  REPEAT
+    geK := GETKEY;
+    geM := MOUSE;
+    geM1 := geM(1);                    // the first finger, if any
+  UNTIL geK > -1 OR SIZE(geM1) > 0;
+  dyTX := -1; dyTY := -1;
+  IF SIZE(geM1) > 0 THEN
+    dyTX := geM1(1); dyTY := geM1(2);
+    IF dyTY >= 218 THEN
+      // the soft-key strip: six 53-px slots, left to right
+      dyDrain();
+      RETURN 100 + MIN(6, IP(dyTX / 53.4) + 1);
+    END;
+    RETURN -1;
+  END;
+  RETURN geK;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+dyMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  dyAfter();
+END;
+
+dyPage(paT, paC, paF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, dyWHT);
+  RECT_P(G1, 4, 4, 315, 235, paC, paF);
+  TEXTOUT_P(paT, G1, 12, 8, 2, paC, 296);
+END;
+
+dyLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 296);
+END;
+
+// One line of a working page, which has no frame.
+dySay(txS, txY, txC)
+BEGIN
+  TEXTOUT_P(txS, G1, 6, txY, 1, txC, 310);
+END;
+
+// One cell of a table, ending at x = rtX.
+dyRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := dyTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+dyPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, dyFOOT, 296);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN dyWaitAny();
+END;
+
+// A number with as many decimals as it has, up to 9 ("10", "0.05").
+dyFx(xfV)
+BEGIN
+  LOCAL xfD, xfR;
+  xfR := ROUND(xfV, 9);
+  xfD := 0;
+  WHILE xfD < 9 AND ROUND(xfR, xfD) <> xfR DO xfD := xfD + 1; END;
+  RETURN dyF(xfR, xfD);
+END;
+
+// A number above 0, kept to rdS significant digits.
+dyRd(rdV, rdS)
+BEGIN
+  LOCAL rdD;
+  rdD := rdS - 1 - FLOOR(LOG(rdV));
+  IF rdD >= 0 THEN RETURN ROUND(rdV, rdD); END;
+  RETURN ROUND(rdV / 10 ^ (-rdD), 0) * 10 ^ (-rdD);
+END;
+
+// Writes wrS in G1 from (wrX, wrY) on lines no wider than wrW, broken at
+// spaces, 13 pixels apart.  Each word is measured by drawing it in G3,
+// because TEXTOUT_P returns the x where its text ends.  Returns the y of
+// the line after the last one.
+dyWr(wrS, wrX, wrY, wrW, wrC)
+BEGIN
+  LOCAL wrR, wrL, wrP, wrH, wrT, wrV;
+  DIMGROB_P(G3, 320, 16, dyWHT);
+  wrR := wrS + " "; wrL := ""; wrT := 0;
+  WHILE DIM(wrR) > 0 DO
+    wrP := INSTRING(wrR, " ");
+    wrH := MID(wrR, 1, wrP);
+    wrV := TEXTOUT_P(wrH, G3, 0, 0, 1, dyBLK);
+    IF wrT > 0 AND wrT + wrV - 3 > wrW THEN
+      TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+      wrY := wrY + 13;
+      wrL := ""; wrT := 0;
+    END;
+    wrL := wrL + wrH; wrT := wrT + wrV;
+    IF wrP < DIM(wrR) THEN wrR := MID(wrR, wrP + 1, DIM(wrR) - wrP); ELSE wrR := ""; END;
+  END;
+  TEXTOUT_P(wrL, G1, wrX, wrY, 1, wrC, wrW + 6);
+  RETURN wrY + 13;
+END;
+
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// v with d decimals, or with more when rounding would put it on the line
+// shL and it is not there.
+dySh(shV, shD, shL)
+BEGIN
+  LOCAL shK;
+  shK := shD;
+  WHILE shK < 9 AND ROUND(shV, shK) == shL AND shV <> shL DO shK := shK + 1; END;
+  // the percent of four-fifths goes without its zeros; SDs and p keep
+  // theirs, so that the columns of the table stand in line
+  IF shD == 1 THEN RETURN dyFx(ROUND(shV, shK)); END;
+  RETURN dyF(shV, shK);
+END;
+
+// A rate as a percent: x of n, one decimal; two under 10%.
+dyPct(pcX, pcN)
+BEGIN
+  LOCAL pcV;
+  pcV := 100 * pcX / pcN;
+  IF pcV > 99.9 AND pcX < pcN THEN RETURN "over 99.9%"; END;
+  IF pcV > 0 AND pcV < 0.01 THEN RETURN "under 0.01%"; END;
+  RETURN dyFx(ROUND(pcV, IFTE(pcV < 10, 2, 1))) + "%";
+END;
+
+// p as text: "p = 0.0449", "p is under 0.0001".
+dyPt(ptV)
+BEGIN
+  IF ptV < 0.0001 THEN RETURN "p is under 0.0001"; END;
+  IF ptV < 1 AND ROUND(ptV, 4) == 1 THEN RETURN "p is over 0.9999"; END;
+  RETURN "p = " + dySh(ptV, 4, 0.05);
+END;
+
+// The greatest common divisor of two whole numbers.
+dyGcd(gcA, gcB)
+BEGIN
+  LOCAL gcT;
+  WHILE gcB > 0 DO gcT := gcA MOD gcB; gcA := gcB; gcB := gcT; END;
+  RETURN gcA;
+END;
+
+// Fisher's exact test for fsA of fsN and fsC of fsM: {p in both
+// directions, p in the direction of the gap}.  Every split with the same
+// totals is measured against the real one, whose size is 1, by the ratio
+// of neighbours, so no factorial is needed.  p is the sum of the splits
+// that are no more probable than the real one, over the sum of all.
+// When a split 1E12 times more probable turns up, p is far under 0.0001
+// and is given as 0.
+dyFis(fsA, fsN, fsC, fsM)
+BEGIN
+  LOCAL fsK, fsL, fsH, fsW, fsT, fsX;
+  LOCAL fsS, fsO, fsB, fsI, fsG;
+  fsK := fsA + fsC;
+  fsL := MAX(0, fsK - fsM); fsH := MIN(fsK, fsN);
+  // first away from the expected count, the direction of the gap: up when
+  // the group has more than expected, down when it has fewer
+  fsW := IFTE(fsA * (fsN + fsM) >= fsN * fsK, 1, -1);
+  fsS := 1; fsB := 1; fsO := 1;
+  FOR fsI FROM 1 TO 2 DO
+    fsX := fsA; fsT := 1;
+    fsG := IFTE(fsW > 0, fsH - fsA, fsA - fsL);         // splits left on this side
+    WHILE fsG > 0 AND fsT > 1E-8 DO
+      IF fsW > 0 THEN
+        fsT := fsT * (fsN - fsX) * (fsK - fsX) / ((fsX + 1) * (fsM - fsK + fsX + 1));
+      ELSE
+        fsT := fsT * fsX * (fsM - fsK + fsX) / ((fsN - fsX + 1) * (fsK - fsX + 1));
+      END;
+      fsX := fsX + fsW; fsG := fsG - 1;
+      IF fsT > 1E12 THEN RETURN {0, 0}; END;
+      fsS := fsS + fsT;
+      IF fsT < 1.0000001 THEN fsB := fsB + fsT; END;
+    END;
+    IF fsI == 1 THEN fsO := fsS; END;
+    fsW := -fsW;                                       // then back over it to the other side
+  END;
+  RETURN {MIN(1, fsB / fsS), MIN(1, fsO / fsS)};
+END;
+
+// The first two checks for caA of caN and caC of caM: {percent, SDs}.
+dyTwo(caA, caN, caC, caM)
+BEGIN
+  LOCAL caK, caU, caP, caQ, caZ;
+  caK := caA + caC; caU := caN + caM;
+  caP := caA * caM; caQ := caC * caN;                  // the two rates over one denominator
+  caZ := ABS(caC - caM * caK / caU) / (caN * caM * caK * (caU - caK) / caU ^ 3) ^ 0.5;
+  IF caP == caQ THEN caZ := 0; END;
+  RETURN {100 * MIN(caP, caQ) / MAX(caP, caQ), ROUND(caZ, 9)};
+END;
+
+// The three flags from the percent, the SDs and p.
+dyFlg(flR, flZ, flP)
+BEGIN
+  RETURN {IFTE(flR < 80, 1, 0), IFTE(flZ > 2, 1, 0), IFTE(ROUND(flP, 9) < 0.05, 1, 0)};
+END;
+
+// Everything that the pages show, from the four counts.
+dyCalc()
+BEGIN
+  LOCAL clR, clK, clT;
+  clK := dyXa + dyXb; clT := dyNa + dyNb;
+  clR := dyTwo(dyXa, dyNa, dyXb, dyNb);
+  dyRa := clR(1); dyZ := clR(2);
+  dyEx := dyNb * clK / clT;
+  dySg := (dyNa * dyNb * clK * (clT - clK) / clT ^ 3) ^ 0.5;
+  dyMe := MIN(dyNa, dyNb) * MIN(clK, clT - clK) / clT;
+  clR := dyFis(dyXb, dyNb, dyXa, dyNa);
+  dyPb := clR(1); dyPo := clR(2);
+  dyFl := dyFlg(dyRa, dyZ, dyPb);
+  dyNo := dyFl(1) + dyFl(2) + dyFl(3);
+  dyTab := {};
+END;
+
+// "those hired", "those who passed", and the others.
+dyWho(woY)
+BEGIN
+  IF dyVb == "passed" THEN RETURN IFTE(woY == 1, "those who passed", "those who did not pass"); END;
+  RETURN IFTE(woY == 1, "those ", "those not ") + dyVb;
+END;
+
+// "10 of 20 hired"
+dyOf(ofX, ofN)
+BEGIN
+  RETURN dyF(ofX, 0) + " of " + dyF(ofN, 0) + " " + dyVb;
+END;
+
+
+// ------------------------------------------------------------
+// THE FIRST PAGE: two groups and three checks
+// ------------------------------------------------------------
+
+// The two boxes at the right of a line that step it down and up.
+dyStep(spY)
+BEGIN
+  RECT_P(G1, 252, spY, 280, spY + 16, dyBLUE, dyLBLU);
+  RECT_P(G1, 286, spY, 314, spY + 16, dyBLUE, dyLBLU);
+  RECT_P(G1, 262, spY + 8, 270, spY + 8, dyBLUE, dyBLUE);
+  RECT_P(G1, 296, spY + 8, 304, spY + 8, dyBLUE, dyBLUE);
+  RECT_P(G1, 300, spY + 4, 300, spY + 12, dyBLUE, dyBLUE);
+END;
+
+// One group: its count, its percent and its bar.
+dyRow(roY, roT, roX, roN, roC)
+BEGIN
+  LOCAL roB;
+  TEXTOUT_P(roT + ": " + dyOf(roX, roN), G1, 6, roY, 1, dyBLK, 208);
+  dyRt(dyPct(roX, roN), 246, roY, roC);
+  RECT_P(G1, 6, roY + 13, 246, roY + 18, dyGRAY, dyWHT);
+  roB := ROUND(239 * roX / roN, 0);
+  IF roB > 0 THEN RECT_P(G1, 7, roY + 14, 6 + roB, roY + 17, roC, roC); END;
+END;
+
+// One check: its name, its number, and whether it flags the gap.
+dyCard(cdY, cdT, cdS, cdF)
+BEGIN
+  LOCAL cdC;
+  cdC := IFTE(cdF == 1, dyDORN, dyBLUE);
+  RECT_P(G1, 4, cdY, 315, cdY + 24, cdC, IFTE(cdF == 1, dyLORN, dyWHT));
+  TEXTOUT_P(cdT, G1, 9, cdY + 1, 1, cdC, 250);
+  TEXTOUT_P(cdS, G1, 9, cdY + 12, 1, dyBLK, 254);
+  TEXTOUT_P(IFTE(cdF == 1, "Flag", "No flag"), G1, 270, cdY + 5, 2, cdC, 43);
+END;
+
+// What the three checks say together.
+dySum()
+BEGIN
+  IF dyXa * dyNb == dyXb * dyNa THEN RETURN "The two rates are the same. No flags."; END;
+  IF dyNo == 0 THEN RETURN "No check flags this gap."; END;
+  IF dyNo == 3 THEN RETURN "All three checks flag this gap."; END;
+  IF dyNo == 1 THEN RETURN "Only one check flags this gap."; END;
+  RETURN "Two of the three checks flag this gap.";
+END;
+
+dyDraw()
+BEGIN
+  LOCAL dwS;
+  DIMGROB_P(G1, 320, 240, dyWHT);
+  TEXTOUT_P("DisparityLab", G1, 6, 1, 2, dyBLUE, 110);
+  dyRt(dySr, 314, 3, dyGRAY);
+  dyRow(19, dyTa, dyXa, dyNa, dyGRN);
+  dyRow(41, dyTb, dyXb, dyNb, dyMAG);
+  dyRt("Up, Down", 314, 28, dyGRAY);
+  dyStep(43);
+  TEXTOUT_P("Same rates, new sizes", G1, 6, 65, 1, dyGRAY, 140);
+  dyRt("Left, Right", 246, 65, dyGRAY);
+  dyStep(63);
+  dyCard(83, "Four-fifths. How do the rates compare?", "Lower / higher = " + dySh(dyRa, 1, 80) + "%. Flag below 80%.", dyFl(1));
+  dwS := "Gap = " + dySh(dyZ, 2, 2) + " SDs. Flag above 2.";
+  IF dyMe < 5 THEN dwS := dwS + " Small sample."; END;
+  dyCard(110, "How many SDs from the expected count?", dwS, dyFl(2));
+  dyCard(137, "Fisher's exact test. How unusual is this split?", dyPt(dyPb) + ". Flag below 0.05.", dyFl(3));
+  IF DIM(dyNote) > 0 THEN
+    dySay(dyNote, 167, dyDORN);
+  ELSE
+    TEXTOUT_P(dySum(), G1, 6, 165, 2, dyBLUE, 312);
+  END;
+  dySay("A flag does not prove discrimination.", 184, dyRED);
+  dyRt("Tap for details", 314, 184, dyGRAY);
+  dySay("A process can be unfair even without a flag.", 198, dyRED);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Sizes", "Counts", "Cases", "Quiz", "Help", "Menu"});
+END;
+
+// The next step of a list above (nxW = 1) or below (-1) the value nxV; the
+// value itself at the end of the list.
+dyNext(nxL, nxV, nxW)
+BEGIN
+  LOCAL nxI, nxR;
+  nxR := nxV;
+  IF nxW > 0 THEN
+    FOR nxI FROM SIZE(nxL) DOWNTO 1 DO
+      IF nxL(nxI) > nxV THEN nxR := nxL(nxI); END;
+    END;
+  ELSE
+    FOR nxI FROM 1 TO SIZE(nxL) DO
+      IF nxL(nxI) < nxV THEN nxR := nxL(nxI); END;
+    END;
+  END;
+  RETURN nxR;
+END;
+
+// A changed count is no longer the case's: its names go.
+dyOwn()
+BEGIN
+  IF dyCs > 1 THEN
+    dyTa := "Group 1"; dyTb := "Group 2"; dyVb := "picked";
+    dyNote := "The counts now differ from the example.";
+  END;
+  dyCs := 0; dySr := "Your numbers";
+END;
+
+// One more (mvW = 1) or one fewer (-1) picked in group 2.
+dyMove(mvW)
+BEGIN
+  LOCAL mvX, mvK;
+  mvX := dyXb + mvW; mvK := dyXa + mvX;
+  IF mvX < 0 OR mvX > dyNb THEN
+    dyNote := IFTE(mvW > 0, "Everybody in group 2 is picked.", "Nobody in group 2 is picked.");
+    RETURN 0;
+  END;
+  IF mvK == 0 OR mvK == dyNa + dyNb THEN
+    dyNote := "Choose at least one person and leave at least one out.";
+    RETURN 0;
+  END;
+  dyXb := mvX;
+  dyOwn(); dyCalc();
+  RETURN 1;
+END;
+
+// The size of the counts: how many times the smallest whole numbers with
+// the same rates.
+dyMul()
+BEGIN
+  RETURN dyGcd(dyGcd(dyXa, dyNa), dyGcd(dyXb, dyNb));
+END;
+
+// The four counts at siM times those smallest whole numbers.
+dySet(siM)
+BEGIN
+  LOCAL siO;
+  siO := dyMul();
+  IF siM == siO THEN RETURN 0; END;
+  dyXa := dyXa / siO * siM; dyNa := dyNa / siO * siM;
+  dyXb := dyXb / siO * siM; dyNb := dyNb / siO * siM;
+  dyOwn(); dyCalc();
+  RETURN 1;
+END;
+
+// The same rates with more people (szW = 1) or fewer (-1).
+dySize(szW)
+BEGIN
+  LOCAL szO, szM;
+  szO := dyMul(); szM := dyNext(dySt, szO, szW);
+  IF szM == szO OR MAX(dyNa, dyNb) / szO * szM > 50000 THEN
+    dyNote := IFTE(szW > 0, "Use at most 50,000 people per group.", "Smaller groups cannot keep both rates exactly.");
+    RETURN 0;
+  END;
+  RETURN dySet(szM);
+END;
+
+// The form for the student's own counts.
+dyForm()
+BEGIN
+  LOCAL fmA, fmB, fmC, fmD, fmO;
+  fmA := dyXa; fmB := dyNa; fmC := dyXb; fmD := dyNb;
+  fmO := INPUT({{fmA,[0]},{fmB,[0]},{fmC,[0]},{fmD,[0]}}, "Your Counts", {"1 picked:", "1 total:", "2 picked:", "2 total:"},
+    {"Group 1: how many were picked", "Group 1: how many people, 1 to 50,000", "Group 2: how many were picked", "Group 2: how many people, 1 to 50,000"});
+  dyAfter();
+  IF fmO == 0 THEN RETURN 0; END;
+  IF fmB < 1 OR fmB > 50000 OR FP(fmB) <> 0 OR fmD < 1 OR fmD > 50000 OR FP(fmD) <> 0 THEN
+    dyMsg("Enter 1 to 50,000 people per group. Use whole numbers. Counts unchanged.");
+    RETURN 0;
+  END;
+  IF fmA < 0 OR fmA > fmB OR FP(fmA) <> 0 OR fmC < 0 OR fmC > fmD OR FP(fmC) <> 0 THEN
+    dyMsg("Enter a whole number from 0 to the group total for each count picked. Counts unchanged.");
+    RETURN 0;
+  END;
+  IF fmA + fmC == 0 OR fmA + fmC == fmB + fmD THEN
+    dyMsg("Select at least one person and leave at least one out across both groups. Counts unchanged.");
+    RETURN 0;
+  END;
+  IF fmA <> dyXa OR fmB <> dyNa OR fmC <> dyXb OR fmD <> dyNb THEN
+    dyXa := fmA; dyNa := fmB; dyXb := fmC; dyNb := fmD;
+    dyTa := "Group 1"; dyTb := "Group 2"; dyVb := "picked";
+    dyCs := 0; dySr := "Your numbers";
+    dyCalc();
+  END;
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+dyHlpPg(hgI)
+BEGIN
+  LOCAL hgT;
+  hgT := "DisparityLab help " + dyF(hgI, 0) + "/11: ";
+  IF hgI == 1 THEN
+    dyPage(hgT + "Start Here", dyBLUE, dyLBLU);
+    dyLn("A company hires applicants from two groups at different rates.", 28, dyBLK);
+    dyLn("How large is the gap?  How unusual would it be if group", 41, dyBLK);
+    dyLn("membership made no difference?", 54, dyBLK);
+    dyLn("1. Which checks flag the gap?  A flag tells you to look closer.", 73, dyBLUE);
+    dyLn("2. Press Right to make the groups larger.  The rates stay the", 92, dyBLUE);
+    dyLn("same.  Do the same checks flag the gap?", 105, dyBLUE);
+    dyLn("3. Press Up or Down to change the number picked in group 2", 124, dyBLUE);
+    dyLn("by one.  Or tap the plus or minus box.", 137, dyBLUE);
+    dyLn("4. Tap a check to see the arithmetic.  Tap Cases for examples", 156, dyBLUE);
+    dyLn("from court decisions.  Then try the quiz.", 169, dyBLUE);
+    dyLn("Esc goes back one step.  On the first page, Esc quits.", 188, dyGRAY);
+  END;
+  IF hgI == 2 THEN
+    dyPage(hgT + "Three Different Questions", dyBLUE, dyWHT);
+    dyLn("Four-fifths compares rates.  Divide the lower rate by the higher", 28, dyBLK);
+    dyLn("one.  A ratio below 80% gets a flag.", 41, dyBLK);
+    dyLn("How far is the count from what we'd expect if both groups had", 60, dyBLUE);
+    dyLn("the same selection probability?  We flag a gap of more than 2", 73, dyBLUE);
+    dyLn("standard deviations (SDs).", 86, dyBLUE);
+    dyLn("Fisher's exact test asks how unusual this split would be if we", 105, dyMAG);
+    dyLn("drew names at random.  We flag a two-sided p-value below", 118, dyMAG);
+    dyLn("0.05.", 131, dyMAG);
+    dyLn("The first check measures relative size.  The other two also take", 150, dyGRN);
+    dyLn("the number of people into account.", 163, dyGRN);
+  END;
+  IF hgI == 3 THEN
+    dyPage(hgT + "Why They Disagree", dyBLUE, dyWHT);
+    dyLn("Keeping both selection rates fixed leaves the ratio unchanged.", 28, dyBLK);
+    dyLn("Compare 7 of 20 with 10 of 20.  The ratio is 35% / 50% = 70%.", 41, dyBLK);
+    dyLn("With 20 people per group the gap is 0.96 SDs.  With 200 per", 60, dyBLUE);
+    dyLn("group at the same rates, the ratio is still 70%, but the gap is", 73, dyBLUE);
+    dyLn("now 3.03 SDs.", 86, dyBLUE);
+    dyLn("In small groups, random draws can give large gaps.  Sometimes", 105, dyMAG);
+    dyLn("only four-fifths flags the difference.", 118, dyMAG);
+    dyLn("With many people, even a small gap can be unusual under", 137, dyMAG);
+    dyLn("random selection.  The SD and Fisher checks may flag it even", 150, dyMAG);
+    dyLn("when the ratio exceeds 80%.", 163, dyMAG);
+  END;
+  IF hgI == 4 THEN
+    dyPage(hgT + "What a Flag Cannot Tell", dyBLUE, dyWHT);
+    dyLn("A flag does not prove discrimination.  The groups may differ in", 28, dyRED);
+    dyLn("training, for example.  The numbers alone cannot tell you what", 41, dyRED);
+    dyLn("caused the gap.", 54, dyRED);
+    dyLn("A process can be unfair even if no check flags it.  Small groups", 73, dyRED);
+    dyLn("can make a difference hard to detect.", 86, dyRED);
+    dyLn("Suppose one group has 9 hires in 10 applicants and the other", 105, dyBLK);
+    dyLn("has 10 in 10.  The 90% ratio gets no flag.", 118, dyBLK);
+    dyLn("In court, the judge or jury can also consider how people were", 137, dyBLUE);
+    dyLn("selected and why.", 150, dyBLUE);
+  END;
+  IF hgI == 5 THEN
+    dyPage(hgT + "The Four-Fifths Rule", dyBLUE, dyWHT);
+    dyLn("The 1978 federal hiring guidelines included this rule of thumb", 28, dyBLK);
+    dyLn("(29 CFR 1607.4(D)).  The agencies used it to identify differences", 41, dyBLK);
+    dyLn("worth examining.", 54, dyBLK);
+    dyLn("The guidelines allowed for smaller gaps that were statistically", 73, dyBLUE);
+    dyLn("and practically significant.  A larger gap might reflect very small", 86, dyBLUE);
+    dyLn("numbers.", 99, dyBLUE);
+    dyLn("On Dec. 8, 2026, the Equal Employment Opportunity", 118, dyMAG);
+    dyLn("Commission (EEOC) voted to rescind its selection standards,", 131, dyMAG);
+    dyLn("effective 30 days after publication in the Federal Register.", 144, dyMAG);
+    dyLn("Check the current status.", 157, dyMAG);
+    dyLn("Title VII still covers disparate impact.", 176, dyGRN);
+  END;
+  IF hgI == 6 THEN
+    dyPage(hgT + "The SD Check and Castaneda", dyBLUE, dyWHT);
+    dyLn("In Castaneda v. Partida (1977), a county called 870 people for", 28, dyBLK);
+    dyLn("grand jury service.  About 688 Mexican Americans were", 41, dyBLK);
+    dyLn("expected.  Only 339 were called.", 54, dyBLK);
+    dyLn("The gap was about 29 SDs.  The Supreme Court said more than", 73, dyBLUE);
+    dyLn("two or three SDs would cast doubt on random selection in a", 86, dyBLUE);
+    dyLn("large sample.", 99, dyBLUE);
+    dyLn("We chose 2 as the cutoff for this lab.  The Court did not set a", 118, dyMAG);
+    dyLn("single cutoff for every case.", 131, dyMAG);
+    dyLn("Castaneda compared a group with a county population.  This", 150, dyGRN);
+    dyLn("lab compares two groups.  To try the original example, open", 163, dyGRN);
+    dyLn("FitCheck.", 176, dyGRN);
+  END;
+  IF hgI == 7 THEN
+    dyPage(hgT + "Fisher's Exact Test", dyBLUE, dyWHT);
+    dyLn("Imagine drawing the same number of names at random without", 28, dyBLK);
+    dyLn("replacement.  Find the probability of the observed split between", 41, dyBLK);
+    dyLn("the two groups.", 54, dyBLK);
+    dyLn("Add the probabilities of equally rare or rarer splits.", 73, dyBLUE);
+    dyLn("That sum is the two-sided p-value.  It cannot tell you the", 92, dyRED);
+    dyLn("probability that the process was fair.", 105, dyRED);
+    dyLn("We use 0.05 by convention.  Tap the third check to compare", 124, dyMAG);
+    dyLn("one direction with both directions.", 137, dyMAG);
+  END;
+  IF hgI == 8 THEN
+    dyPage(hgT + "What We Chose and Left Out", dyBLUE, dyWHT);
+    dyLn("Exactly 80%, 2 SDs or 0.05 gives no flag for that check.  Near a", 28, dyBLUE);
+    dyLn("cutoff, you may see extra digits to show which side you're on.", 41, dyBLUE);
+    dyLn("A small-sample warning means at least one expected count,", 60, dyBLUE);
+    dyLn("selected or left out, is below 5.", 73, dyBLUE);
+    dyLn("Which people belong in each group?  The lab cannot tell who", 92, dyBLK);
+    dyLn("applied or who qualified.  That choice can change your", 105, dyBLK);
+    dyLn("comparison.", 118, dyBLK);
+    dyLn("The lab compares two groups at one step.  It treats each entry", 137, dyBLK);
+    dyLn("as a different person.", 150, dyBLK);
+    dyLn("Rates can change over time.  Combining years can hide a", 169, dyGRAY);
+    dyLn("difference.", 182, dyGRAY);
+  END;
+  IF hgI == 9 THEN
+    dyPage(hgT + "Where to Go Next", dyBLUE, dyWHT);
+    dyLn("FitCheck uses an exact binomial test to compare the grand jury", 28, dyBLUE);
+    dyLn("count in Castaneda with the county.", 41, dyBLUE);
+    dyLn("TTestLabG compares two proportions.  The size of its pooled z,", 60, dyBLUE);
+    dyLn("ignoring the sign, gives the gap in SDs.", 73, dyBLUE);
+    dyLn("EpiStats draws every split behind Fisher's exact test.", 92, dyBLUE);
+    dyLn("RiskLab asks whether a risk score treats two groups alike.", 111, dyBLUE);
+    dyLn("PowerViz explores how sample size affects the probability of", 130, dyBLUE);
+    dyLn("detecting a difference.", 143, dyBLUE);
+    dyLn("After you quit, DY_VALS in Home keeps the four counts, rate", 162, dyGRN);
+    dyLn("ratio as a percent, gap in SDs, both p-values, flag count and", 175, dyGRN);
+    dyLn("quiz score.", 188, dyGRN);
+  END;
+  IF hgI == 10 THEN
+    dyPage(hgT + "Sources for the Checks", dyBLUE, dyWHT);
+    dyLn("Uniform Guidelines on Employee Selection Procedures (1978),", 28, dyBLK);
+    dyLn("29 CFR 1607.4(D), and the agencies' Questions and Answers", 41, dyBLK);
+    dyLn("(1979), numbers 11 and 18 to 24.", 54, dyBLK);
+    dyLn("EEOC news release, December 8, 2026: a final rule to withdraw", 73, dyBLK);
+    dyLn("the selection standards in the Guidelines.", 86, dyBLK);
+    dyLn("Castaneda v. Partida, 430 U.S. 482, 496 to 497, note 17 (1977).", 105, dyBLK);
+    dyLn("Watson v. Fort Worth Bank and Trust, 487 U.S. 977 (1988),", 124, dyBLK);
+    dyLn("note 3, by four justices: four-fifths is no more than a rule of", 137, dyBLK);
+    dyLn("thumb for the courts.", 150, dyBLK);
+  END;
+  IF hgI == 11 THEN
+    dyPage(hgT + "Sources for the Cases", dyBLUE, dyWHT);
+    dyLn("Connecticut v. Teal, 457 U.S. 440 (1982).", 28, dyBLK);
+    dyLn("Waisome v. Port Authority of New York and New Jersey, 948", 47, dyBLK);
+    dyLn("F.2d 1370 (2d Cir. 1991).", 60, dyBLK);
+    dyLn("Jones v. City of Boston, 752 F.3d 38 (1st Cir. 2014).", 79, dyBLK);
+    dyLn("Tap Cases to see how the courts used these numbers.", 98, dyBLUE);
+    dyLn("The first example and the quiz are made up.  DisparityLab beta", 117, dyGRAY);
+    dyLn("ver02, December 2026.  Roger D. Metcalf.", 130, dyGRAY);
+  END;
+  IF hgI == 11 THEN RETURN dyPgEnd("11/11  Tap or press Right to exit. Left goes back."); END;
+  RETURN dyPgEnd(dyF(hgI, 0) + "/11  Tap or press Right for next. Left goes back. Esc exits.");
+END;
+
+// The help from page hpS on; the left arrow goes a page back, Esc leaves.
+dyHelp(hpS)
+BEGIN
+  LOCAL hpI, hpK;
+  dyAfter();
+  hpI := hpS;
+  WHILE hpI >= 1 AND hpI <= 11 DO
+    hpK := dyHlpPg(hpI);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpI := MAX(1, hpI - 1); ELSE hpI := hpI + 1; END;
+  END;
+  RETURN 0;
+END;
+
+
+// ------------------------------------------------------------
+// THE EXAMPLES: one made up, one of the agencies, three court cases
+// ------------------------------------------------------------
+
+// The examples: the title over the page, the names of the groups, the verb,
+// and the four counts.
+dyCSet()
+BEGIN
+  dyCT := {};
+  dyCT := CONCAT(dyCT, {{"First example", "Group 1", "Group 2", "hired", 10, 20, 7, 20}});
+  dyCT := CONCAT(dyCT, {{"Four people hired", "Men", "Women", "hired", 3, 20, 1, 10}});
+  dyCT := CONCAT(dyCT, {{"Connecticut v. Teal", "White candidates", "Black candidates", "passed", 206, 259, 26, 48}});
+  dyCT := CONCAT(dyCT, {{"Waisome, 1991", "White candidates", "Black candidates", "passed", 455, 508, 50, 64}});
+  dyCT := CONCAT(dyCT, {{"Jones v. Boston, 2014", "White officers", "Black officers", "passed", 10805, 10835, 4167, 4222}});
+END;
+
+// What happened in example cgI.
+dyCsPg(cgI)
+BEGIN
+  IF cgI == 1 THEN
+    dyPage("First example", dyBLUE, dyWHT);
+    dyLn("In this example, a company hires 10 of 20 applicants from", 28, dyBLK);
+    dyLn("group 1 and 7 of 20 from group 2.  The rates are 50% and 35%.", 41, dyBLK);
+    dyLn("We made up this example.", 54, dyBLK);
+    dyLn("Only the four-fifths rule flags the gap.  With groups this small,", 73, dyBLUE);
+    dyLn("random draws often give gaps this large.", 86, dyBLUE);
+    dyLn("Press Right a few times.  The rates stay at 50% and 35%.  When", 105, dyGRN);
+    dyLn("do the other checks flag the gap?", 118, dyGRN);
+  END;
+  IF cgI == 2 THEN
+    dyPage("Four people hired (EEOC, 1979)", dyBLUE, dyWHT);
+    dyLn("In a 1979 example, federal agencies described an employer", 28, dyBLK);
+    dyLn("who hired 3 of 20 men and 1 of 10 women.", 41, dyBLK);
+    dyLn("The women's hiring rate is 66.7% of the men's rate.  Four-fifths", 60, dyBLUE);
+    dyLn("flags the gap, but the agencies cautioned against drawing", 73, dyBLUE);
+    dyLn("conclusions from just four hires.", 86, dyBLUE);
+    dyLn("Press Up once.  If one more woman gets a job, which group", 105, dyGRN);
+    dyLn("now has the higher hiring rate?", 118, dyGRN);
+    dyLn("Source: Questions and Answers on the Uniform Guidelines", 137, dyGRAY);
+    dyLn("(1979), number 20.", 150, dyGRAY);
+  END;
+  IF cgI == 3 THEN
+    dyPage("Connecticut v. Teal, 1982", dyBLUE, dyWHT);
+    dyLn("Connecticut used a written test for promotion to supervisor.  Of", 28, dyBLK);
+    dyLn("the candidates who took it, 206 of 259 white candidates and 26", 41, dyBLK);
+    dyLn("of 48 Black candidates passed.", 54, dyBLK);
+    dyLn("All three checks flag the gap.", 73, dyBLUE);
+    dyLn("The state pointed to the final promotion rates.  It promoted", 92, dyBLK);
+    dyLn("22.9% of Black candidates and 13.5% of white candidates.", 105, dyBLK);
+    dyLn("The Supreme Court held that the final rates did not bar a", 124, dyMAG);
+    dyLn("challenge to the test that screened people out.", 137, dyMAG);
+    dyLn("Source: 457 U.S. 440, note 4 for the counts.", 156, dyGRAY);
+  END;
+  IF cgI == 4 THEN
+    dyPage("Waisome v. Port Auth., 1991", dyBLUE, dyWHT);
+    dyLn("Police officers took a written test to become sergeants.  455 of", 28, dyBLK);
+    dyLn("508 white candidates and 50 of 64 Black candidates passed.", 41, dyBLK);
+    dyLn("Four-fifths does not flag the gap.  The other two checks do.", 60, dyBLUE);
+    dyLn("The court also reported a gap of 2.68 SDs.", 73, dyBLUE);
+    dyLn("The appeals court found little practical difference in pass rates.", 92, dyMAG);
+    dyLn("Press Up twice.  If two more Black candidates pass, does the", 105, dyMAG);
+    dyLn("gap still exceed 2 SDs?", 118, dyMAG);
+    dyLn("Scores also affected rank on the promotion list.  The court sent", 137, dyBLK);
+    dyLn("that issue back for further review.", 150, dyBLK);
+    dyLn("Source: 948 F.2d 1370 (2d Cir. 1991).", 169, dyGRAY);
+  END;
+  IF cgI == 5 THEN
+    dyPage("Jones v. City of Boston, 2014", dyBLUE, dyWHT);
+    dyLn("Boston tested police officers' hair for drugs.  From 1999 to", 28, dyBLK);
+    dyLn("2006, 30 of 10,835 tests of white officers and 55 of 4,222 tests", 41, dyBLK);
+    dyLn("of Black officers were positive.", 54, dyBLK);
+    dyLn("Compare pass rates.  The ratio is about 99%, so only the SD", 72, dyBLUE);
+    dyLn("and Fisher checks flag the gap.  The court reported a gap of", 85, dyBLUE);
+    dyLn("more than 7 SDs.", 98, dyBLUE);
+    dyLn("The appeals court found evidence of disparate impact despite", 116, dyMAG);
+    dyLn("the high ratio.  It sent the case back to consider whether the test", 129, dyMAG);
+    dyLn("was job related and needed for the work.  That ruling did not", 142, dyMAG);
+    dyLn("decide liability.", 155, dyMAG);
+    dyLn("Some officers took the test in several years.  This lab treats each", 173, dyBLK);
+    dyLn("test as a separate person.", 186, dyBLK);
+    dyLn("Source: 752 F.3d 38 (1st Cir. 2014).", 204, dyGRAY);
+  END;
+  dyPgEnd("Tap or press a key to see the numbers.");
+END;
+
+// Loads example ldI: its names and its counts.
+dyLoad(ldI)
+BEGIN
+  LOCAL ldC;
+  ldC := dyCT(ldI);
+  dySr := ldC(1); dyTa := ldC(2); dyTb := ldC(3); dyVb := ldC(4);
+  dyXa := ldC(5); dyNa := ldC(6); dyXb := ldC(7); dyNb := ldC(8);
+  dyCs := ldI;
+  dyCalc();
+END;
+
+dyCases()
+BEGIN
+  LOCAL csI;
+  csI := 0;
+  CHOOSE(csI, "Choose an example", {"First example (made up)", "Four people hired (EEOC, 1979)", "Connecticut v. Teal, 1982", "Waisome v. Port Auth., 1991", "Jones v. City of Boston, 2014"});
+  dyAfter();
+  IF csI == 0 THEN RETURN 0; END;
+  dyLoad(csI);
+  dyCsPg(csI);
+  RETURN 1;
+END;
+
+
+// ------------------------------------------------------------
+// THE QUIZ: six things that people say about such numbers
+// ------------------------------------------------------------
+
+// The quotes in lines, who is right (1 valid, 2 too far,
+// 3 a mix-up), and why.
+dyQSet()
+BEGIN
+  dyQT := {};
+  dyQT := CONCAT(dyQT, {{dyQu + "Group 2's rate is 70% of group 1's rate. So the", "four-fifths rule flags this gap." + dyQu}});
+  dyQT := CONCAT(dyQT, {{dyQu + "With just 20 per group, a gap like 7 versus 10 could", "easily occur in a random draw." + dyQu}});
+  dyQT := CONCAT(dyQT, {{dyQu + "p is 0.003. That proves the company intended to", "discriminate." + dyQu}});
+  dyQT := CONCAT(dyQT, {{dyQu + "None of the checks flags this gap. That proves the", "company hired people fairly." + dyQu}});
+  dyQT := CONCAT(dyQT, {{dyQu + "p is 0.04. The probability that hiring was fair must be", "4%." + dyQu}});
+  dyQT := CONCAT(dyQT, {{dyQu + "One rate is 99% of the other. That tells us the gap must", "be due to random variation." + dyQu}});
+  dyQG := {1, 1, 2, 2, 3, 3};
+  dyQW := {};
+  dyQW := CONCAT(dyQW, {"The ratio is 70%, below the 80% cutoff. That is enough for this flag."});
+  dyQW := CONCAT(dyQW, {"For 10 of 20 versus 7 of 20, p = 0.5231. Random draws give a split at least this unusual about half the time."});
+  dyQW := CONCAT(dyQW, {"A small p-value tells us the split would be unusual under random selection. It cannot establish intent."});
+  dyQW := CONCAT(dyQW, {"Small groups can give no flags even when the process is unfair."});
+  dyQW := CONCAT(dyQW, {"The test assumes equal selection probabilities. It cannot tell you the probability that assumption is true."});
+  dyQW := CONCAT(dyQW, {"A 99% ratio compares two rates. Without group sizes, it tells us little about how unusual the gap is."});
+END;
+
+// The quotes in a new order, nothing answered.
+dyQNew()
+BEGIN
+  LOCAL qnI, qnJ, qnT;
+  dyQO := MAKELIST(qnI, qnI, 1, 6);
+  FOR qnI FROM 6 DOWNTO 2 DO
+    qnJ := RANDINT(1, qnI);
+    qnT := dyQO(qnI); dyQO(qnI) := dyQO(qnJ); dyQO(qnJ) := qnT;
+  END;
+  dyQI := 1; dyQA := 0; dyQR := 0; dyQN := 0;
+END;
+
+dyQDraw()
+BEGIN
+  LOCAL qdN, qdT, qdI, qdG, qdS, qdC;
+  qdN := dyQO(dyQI);
+  qdT := dyQT(qdN);
+  qdG := {"It is valid.", "It goes too far.", "It is a mix-up."};
+  DIMGROB_P(G1, 320, 240, dyWHT);
+  TEXTOUT_P("What Do the Numbers Show?", G1, 6, 2, 2, dyBLUE, 200);
+  dyRt("Quote " + dyF(dyQI, 0) + " of 6    " + dyF(dyQR, 0) + " right", 314, 4, dyGRAY);
+  dySay("What can you conclude from these two groups?", 19, dyGRAY);
+  RECT_P(G1, 4, 34, 315, 92, dyBLUE, dyLBLU);
+  FOR qdI FROM 1 TO SIZE(qdT) DO TEXTOUT_P(qdT(qdI), G1, 11, 24 + 14 * qdI, 2, dyBLK, 300); END;
+  dySay("Valid stays within what the numbers show.", 98, dyGRN);
+  dySay("Too far treats a flag or its absence as proof.", 111, dyMAG);
+  dySay("Mix-up confuses what a number measures.", 124, dyDORN);
+  IF dyQA > 0 THEN
+    qdS := "Not quite. "; qdC := dyDORN;
+    IF dyQA == dyQG(qdN) THEN qdS := "Right. "; qdC := dyGRN; END;
+    TEXTOUT_P(qdS + qdG(dyQG(qdN)), G1, 6, 144, 2, qdC, 310);
+    dyWr(dyQW(qdN), 6, 161, 306, dyBLK);
+    IF dyQI == 6 THEN
+      dySay("You got " + dyF(dyQR, 0) + " of 6 right. Tap Next to start over.", 201, dyBLUE);
+    ELSE
+      dySay("Tap Next for another quote.", 201, dyGRAY);
+    END;
+  ELSE
+    TEXTOUT_P("Tap Valid, Too far or Mix-up.", G1, 6, 144, 2, dyBLUE, 310);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  IF dyQA > 0 THEN
+    DRAWMENU({"", "", "", "Next", "Help", "Back"});
+  ELSE
+    DRAWMENU({"Valid", "Too far", "Mix-up", "", "Help", "Back"});
+  END;
+END;
+
+dyQuiz()
+BEGIN
+  LOCAL qzG, qzK, qzA;
+  qzG := 1;
+  WHILE qzG == 1 DO
+    dyAfter();
+    dyQDraw();
+    qzK := dyGet();
+    qzA := 0;
+    IF qzK >= 101 AND qzK <= 103 THEN qzA := qzK - 100; END;
+    IF qzK >= 42 AND qzK <= 44 THEN qzA := qzK - 41; END;
+    IF dyQA == 0 THEN
+      IF qzA > 0 THEN
+        dyQA := qzA; dyQN := dyQN + 1;
+        IF qzA == dyQG(dyQO(dyQI)) THEN dyQR := dyQR + 1; END;
+      END;
+    ELSE
+      IF qzK == 104 OR qzK == 30 OR qzK == 8 THEN
+        IF dyQI == 6 THEN dyQNew(); ELSE dyQI := dyQI + 1; dyQA := 0; END;
+      END;
+    END;
+    IF qzK == 105 THEN dyHelp(4); END;
+    IF qzK == 106 OR qzK == 4 THEN qzG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// THE SAME RATES, OTHER SIZES
+// ------------------------------------------------------------
+
+// The rows of the table: {size, people 1, people 2, percent, SDs, p, the
+// three flags}, seven at most, with the present size among them.
+dyRows()
+BEGIN
+  LOCAL rwL, rwO, rwI, rwM, rwA, rwB;
+  LOCAL rwT, rwF, rwC;
+  rwO := dyMul(); rwL := {};
+  FOR rwI FROM 1 TO SIZE(dySt) DO
+    rwM := dySt(rwI);
+    IF rwM > rwO AND (rwI == 1 OR dySt(MAX(1, rwI - 1)) < rwO) THEN rwL := CONCAT(rwL, {rwO}); END;
+    IF MAX(dyNa, dyNb) / rwO * rwM <= 50000 THEN rwL := CONCAT(rwL, {rwM}); END;
+  END;
+  IF rwL(SIZE(rwL)) < rwO THEN rwL := CONCAT(rwL, {rwO}); END;
+  // ---- where the present size stands, and the first row to show ----
+  rwC := 1;
+  FOR rwI FROM 1 TO SIZE(rwL) DO IF rwL(rwI) == rwO THEN rwC := rwI; END; END;
+  rwC := MAX(1, MIN(rwC - 3, SIZE(rwL) - 6));
+  dyTab := {};
+  FOR rwI FROM rwC TO MIN(SIZE(rwL), rwC + 6) DO
+    rwM := rwL(rwI);
+    rwA := dyNa / rwO * rwM; rwB := dyNb / rwO * rwM;
+    rwT := dyTwo(dyXa / rwO * rwM, rwA, dyXb / rwO * rwM, rwB);
+    rwF := dyFis(dyXb / rwO * rwM, rwB, dyXa / rwO * rwM, rwA);
+    dyTab := CONCAT(dyTab, {{rwM, rwA, rwB, rwT(1), rwT(2), rwF(1), dyFlg(rwT(1), rwT(2), rwF(1))}});
+  END;
+END;
+
+// One cell of the table.  A flag has a tinted box with a border, which the
+// line under the table explains.
+dyCell(ceS, ceX, ceY, ceF)
+BEGIN
+  IF ceF == 1 THEN RECT_P(G1, ceX - 57, ceY - 1, ceX + 3, ceY + 13, dyDORN, dyLORN); END;
+  dyRt(ceS, ceX, ceY, IFTE(ceF == 1, dyDORN, dyBLUE));
+END;
+
+dySzDr()
+BEGIN
+  LOCAL sdI, sdR, sdY, sdF, sdO;
+  sdO := dyMul();
+  DIMGROB_P(G1, 320, 240, dyWHT);
+  TEXTOUT_P("Same Rates, Different Sizes", G1, 6, 2, 2, dyBLUE, 200);
+  dyRt("Tap a row to use it", 314, 4, dyGRAY);
+  dySay("The rates: " + dyPct(dyXa, dyNa) + " in group 1 and " + dyPct(dyXb, dyNb) + " in group 2.", 19, dyBLK);
+  dyRt("Group sizes", 104, 35, dyGRAY);
+  dyRt("4/5 rule", 172, 35, dyGRAY);
+  dyRt("SDs", 240, 35, dyGRAY);
+  dyRt("Fisher p", 310, 35, dyGRAY);
+  FOR sdI FROM 1 TO SIZE(dyTab) DO
+    sdR := dyTab(sdI); sdY := 32 + 17 * sdI; sdF := sdR(7);
+    IF sdR(1) == sdO THEN RECT_P(G1, 2, sdY - 2, 317, sdY + 14, dyBLUE, dyLBLU); END;
+    dyRt(dyF(sdR(2), 0) + " and " + dyF(sdR(3), 0), 104, sdY, dyBLK);
+    dyCell(dySh(sdR(4), 1, 80) + "%", 172, sdY, sdF(1));
+    dyCell(dySh(sdR(5), 2, 2), 240, sdY, sdF(2));
+    dyCell(IFTE(sdR(6) < 0.0001, "< 0.0001", dySh(MIN(sdR(6), 1), 4, 0.05)), 310, sdY, sdF(3));
+  END;
+  dySay("Orange marks a flag. Blue marks the current group sizes.", 172, dyDORN);
+  dySay("The ratio stays the same at every size. Watch the gap", 187, dyBLK);
+  dySay("in SDs and Fisher's p-value as the groups grow.", 200, dyBLK);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "", "Quiz", "Help", "Back"});
+END;
+
+dySizes()
+BEGIN
+  LOCAL snG, snK, snR;
+  snG := 1;
+  WHILE snG == 1 DO
+    dyAfter();
+    IF SIZE(dyTab) == 0 THEN
+      IF MAX(dyNa, dyNb) > 5000 THEN DRAWMENU({"Wait", "", "", "", "", ""}); END;
+      dyRows();
+    END;
+    dySzDr();
+    snK := dyGet();
+    IF snK == -1 AND dyTY >= 47 AND dyTY < 47 + 17 * SIZE(dyTab) THEN
+      snR := dyTab(IP((dyTY - 47) / 17) + 1);
+      dySet(snR(1));
+    END;
+    IF snK == 8 OR snK == 12 THEN dySize(1); END;
+    IF snK == 7 OR snK == 2 THEN dySize(-1); END;
+    IF snK == 104 THEN dyQuiz(); END;
+    IF snK == 105 THEN dyHelp(3); END;
+    IF snK == 106 OR snK == 4 THEN snG := 0; END;
+  END;
+END;
+
+
+// ------------------------------------------------------------
+// HOW EACH CHECK WORKS, with the numbers of the page
+// ------------------------------------------------------------
+
+// The end of each of the three pages: the verdict.
+dyVer(veI, veY)
+BEGIN
+  LOCAL veS;
+  veS := {"under 80%", "more than 2 SDs", "under 0.05"};
+  IF dyFl(veI) == 1 THEN
+    dyWr("Flag: " + veS(veI) + ". That does not prove discrimination.", 12, veY, 288, dyRED);
+  ELSE
+    dyWr("No flag: not " + veS(veI) + ". That does not prove fairness.", 12, veY, 288, dyRED);
+  END;
+  dyPgEnd("Tap or press a key to return.");
+END;
+
+dyWhyA()
+BEGIN
+  LOCAL waY, waA, waB, waS;
+  // waA stands for the group with the lower rate
+  waA := {dyTa, dyXa, dyNa}; waB := {dyTb, dyXb, dyNb};
+  IF dyXb * dyNa < dyXa * dyNb THEN waA := {dyTb, dyXb, dyNb}; waB := {dyTa, dyXa, dyNa}; END;
+  dyPage("The Four-Fifths Rule", IFTE(dyFl(1) == 1, dyDORN, dyBLUE), dyWHT);
+  waY := dyWr("What percent of the higher rate is the lower one? Divide to find out.", 12, 28, 288, dyBLK);
+  waY := dyWr(waA(1) + ": " + dyF(waA(2), 0) + " " + dyDv + " " + dyF(waA(3), 0) + " = " + dyPct(waA(2), waA(3)), 12, waY + 5, 288, dyBLUE);
+  waY := dyWr(waB(1) + ": " + dyF(waB(2), 0) + " " + dyDv + " " + dyF(waB(3), 0) + " = " + dyPct(waB(2), waB(3)), 12, waY, 288, dyBLUE);
+  waY := dyWr("The lower rate is " + dySh(dyRa, 1, 80) + "% of the higher one.", 12, waY, 288, dyBLUE);
+  waS := "Everyone in " + waB(1) + " was selected.";
+  IF waB(2) < waB(3) THEN
+    waS := "The first percentage is " + dyFx(dyRd((waA(3) - waA(2)) * waB(3) / (waA(3) * (waB(3) - waB(2))), 3)) + " times the second.";
+  END;
+  IF waA(2) * waB(3) == waB(2) * waA(3) THEN waS := "These rates also match."; END;
+  waY := dyWr("Now look at " + dyWho(0) + ": " + dyPct(waA(3) - waA(2), waA(3)) + " against " + dyPct(waB(3) - waB(2), waB(3)) + ". " + waS + " The rule looks only at " + dyWho(1) + ".", 12, waY + 5, 288, dyMAG);
+  waY := dyWr("The EEOC voted in December 2026 to rescind the selection standards behind this 1978 rule of thumb. See Help.", 12, waY + 5, 288, dyGRN);
+  dyVer(1, waY + 5);
+END;
+
+dyWhyB()
+BEGIN
+  LOCAL wbY, wbK, wbN, wbD, wbS;
+  wbK := dyXa + dyXb; wbN := dyNa + dyNb;
+  wbD := 0;
+  IF dyZ > 0 THEN wbD := dyRd(ABS(dyXb - dyEx), 4); END;
+  dyPage("Measuring the Gap in Standard Deviations", IFTE(dyFl(2) == 1, dyDORN, dyBLUE), dyWHT);
+  wbY := dyWr("How far is the second count from what we would expect at the combined rate?", 12, 28, 288, dyBLK);
+  wbY := dyWr("In all: " + dyOf(wbK, wbN) + ". For " + dyTb + " expect " + dyF(dyNb, 0) + " " + dyTi + " " + dyF(wbK, 0) + " " + dyDv + " " + dyF(wbN, 0) + " = " + dyFx(dyRd(dyEx, 4)) + ".", 12, wbY + 5, 288, dyBLUE);
+  wbS := " more";
+  IF dyXb < dyEx THEN wbS := " fewer"; END;
+  IF dyZ == 0 THEN wbS := "The observed count is " + dyF(dyXb, 0) + ", just as expected."; ELSE
+    wbS := "The observed count is " + dyF(dyXb, 0) + ". That is " + dyFx(wbD) + wbS + "."; END;
+  wbY := dyWr(wbS, 12, wbY, 288, dyBLUE);
+  wbY := dyWr("The SD for this count is " + dyFx(dyRd(dySg, 4)) + " people. The gap is " + dyFx(wbD) + " " + dyDv + " " + dyFx(dyRd(dySg, 4)) + " = " + dySh(dyZ, 2, 2) + " SDs.", 12, wbY + 5, 288, dyBLUE);
+  wbY := dyWr("In Castaneda, the Court said a gap of more than " + dyQu + "two or three" + dyQu + " SDs in a large sample would cast doubt on random selection. Our cutoff is 2.", 12, wbY + 5, 288, dyGRN);
+  IF dyMe < 5 THEN
+    wbY := dyWr("An expected count is below 5. Check Fisher's exact test.", 12, wbY + 5, 288, dyMAG);
+  END;
+  dyVer(2, wbY + 5);
+END;
+
+dyWhyC()
+BEGIN
+  LOCAL wcY, wcS;
+  dyPage("Fisher's Exact Test", IFTE(dyFl(3) == 1, dyDORN, dyBLUE), dyWHT);
+  wcY := dyWr("How unusual is this split if everyone has the same probability of selection?", 12, 28, 288, dyBLK);
+  wcY := dyWr("Put all " + dyF(dyNa + dyNb, 0) + " names in a hat. Draw " + dyF(dyXa + dyXb, 0) + " without replacement. Ignore group membership.", 12, wcY + 5, 288, dyBLUE);
+  wcS := "p = " + dySh(dyPb, 4, 0.05);
+  IF dyPb < 0.0001 THEN wcS := "p is under 0.0001"; END;
+  IF dyPb < 1 AND ROUND(dyPb, 4) == 1 THEN wcS := "p is over 0.9999"; END;
+  wcY := dyWr("For both directions, " + wcS + ". Include the observed split and all others equally likely or less likely.", 12, wcY, 288, dyBLUE);
+  wcS := " or more in ";
+  IF dyXb < dyEx THEN wcS := " or fewer in "; END;
+  wcY := dyWr("In one direction, count " + dyF(dyXb, 0) + wcS + dyTb + ". Then " + dyPt(dyPo) + ".", 12, wcY + 5, 288, dyMAG);
+  wcY := dyWr("The test assumes equal selection probabilities. It cannot measure the probability of fairness. We chose 0.05 as a cutoff.", 12, wcY + 5, 288, dyGRN);
+  dyVer(3, wcY + 5);
+END;
+
+dyWhy(whI)
+BEGIN
+  IF whI == 1 THEN dyWhyA(); END;
+  IF whI == 2 THEN dyWhyB(); END;
+  IF whI == 3 THEN dyWhyC(); END;
+END;
+
+
+// ------------------------------------------------------------
+// MENU, START
+// ------------------------------------------------------------
+
+// DY_VALS: the numbers kept in Home.
+dyVals()
+BEGIN
+  DY_VALS := {dyXa, dyNa, dyXb, dyNb, dyRa, dyZ, dyPb, dyPo, dyNo, dyQR, dyQN};
+END;
+
+// The example and the quiz of the first run.
+dyBase()
+BEGIN
+  dyLoad(1);
+  dyQNew();
+END;
+
+dyMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "DisparityLab", {"Same rates, other sizes", "Type your own counts", "Examples and court cases",
+    "Quiz: what do they show?", "Start over", "Help", "Quit DisparityLab"});
+  dyAfter();
+  IF muI == 1 THEN dySizes(); END;
+  IF muI == 2 THEN dyForm(); END;
+  IF muI == 3 THEN dyCases(); END;
+  IF muI == 4 THEN dyQuiz(); END;
+  IF muI == 5 THEN dyBase(); dyNote := "First example restored. The quiz starts over."; END;
+  IF muI == 6 THEN dyHelp(1); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+dyInit()
+BEGIN
+  // ---- house colours ----
+  dyBLUE := #003CC8h; dyMAG := #C800C8h; dyRED := #FF0000h;
+  dyGRN := #008C3Ch; dyORNG := #FF4500h; dyGRAY := #5A5A5Ah;
+  dyFOOT := #1E90FFh; dyGRID := #E1E4EBh; dyWHT := #FFFFFFh;
+  dyBLK := #000000h; dyLBLU := #DCE6FFh; dyLMAG := #FAE6FAh;
+  dyLGRN := #E1F5E6h; dyLORN := #FFF0DCh;
+  dyDGRN := #00691Eh; dyDMAG := #A000A0h; dyDORN := #AF3200h;
+  // ---- the minus sign that STRING writes, times, divided by, quotes ----
+  dyMn := CHAR(8722); dyTi := CHAR(215); dyDv := CHAR(247); dyQu := CHAR(34);
+  dyTX := -1; dyTY := -1;
+  dyNote := "";
+  dySt := {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000};
+  // RANDOM starts at the same place on every calculator that is new or was
+  // reset, so the clock is mixed in: the order of the quotes differs.
+  IFERR RANDSEED(IP(900000 * RANDOM) + TICKS MOD 100000 + 1); THEN dyNote := ""; END;
+  dyCSet();
+  dyQSet();
+  dyBase();
+  dyVals();
+END;
+
+// The opening page: the question, the first thing to do, what will show.
+dyWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, dyWHT);
+  RECT_P(G1, 4, 4, 315, 235, dyORNG, dyLORN);
+  TEXTOUT_P("DisparityLab", G1, 14, 10, 3, dyBLUE, 220);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, dyGRAY, 64);
+  TEXTOUT_P("Two hiring rates. What does the gap tell us?", G1, 14, 34, 2, dyBLK, 296);
+  TEXTOUT_P("A company hires 10 of 20 applicants from one group", G1, 14, 54, 1, dyBLK, 292);
+  TEXTOUT_P("and 7 of 20 from another. The rates are 50% and 35%.", G1, 14, 67, 1, dyBLK, 292);
+  TEXTOUT_P("Three checks give different answers. Why?", G1, 14, 80, 1, dyBLK, 292);
+  TEXTOUT_P("A flag tells you to look closer. Which check flags it?", G1, 14, 98, 1, dyDGRN, 292);
+  TEXTOUT_P("Press Right to try larger groups at the same rates.", G1, 14, 111, 1, dyDGRN, 292);
+  TEXTOUT_P("Which checks change their answers?", G1, 14, 124, 1, dyDGRN, 292);
+  TEXTOUT_P("A flag does not prove discrimination.", G1, 14, 142, 1, dyDMAG, 292);
+  TEXTOUT_P("A process can be unfair even without a flag.", G1, 14, 155, 1, dyDMAG, 292);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical,", G1, 14, 178, 1, dyRED, 292);
+  TEXTOUT_P("forensic or legal use.", G1, 14, 191, 1, dyRED, 292);
+  TEXTOUT_P("Tap or press a key to begin", G1, 14, 214, 2, dyFOOT, 292);
+  BLIT_P(G0, 0, 0, G1);
+  dyWaitAny();
+END;
+
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT DisparityLab()
+BEGIN
+  LOCAL mnK, mnGo, mnW, mnS;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  dyInit();
+  dyWelcome();
+  mnGo := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    dyAfter();
+    dyVals();
+    dyDraw();
+    dyNote := "";                      // a note lasts one frame
+    mnK := dyGet();
+    IF mnK == -1 THEN
+      IF dyTY >= 83 AND dyTY < 164 THEN dyWhy(IP((dyTY - 83) / 27) + 1); END;
+      IF dyTX >= 250 THEN
+        mnW := IFTE(dyTX >= 283, 1, -1);
+        IF dyTY >= 40 AND dyTY < 61 THEN dyMove(mnW); END;
+        IF dyTY >= 61 AND dyTY < 83 THEN dySize(mnW); END;
+      END;
+    END;
+    IF mnK == 2 THEN dyMove(1); END;
+    IF mnK == 12 THEN dyMove(-1); END;
+    IF mnK == 8 THEN dySize(1); END;
+    IF mnK == 7 THEN dySize(-1); END;
+    IF mnK >= 42 AND mnK <= 44 THEN dyWhy(mnK - 41); END;     // the keys 1, 2, 3
+    IF mnK == 101 THEN dySizes(); END;
+    IF mnK == 102 THEN dyForm(); END;
+    IF mnK == 103 THEN dyCases(); END;
+    IF mnK == 104 THEN dyQuiz(); END;
+    IF mnK == 105 THEN dyHelp(1); END;
+    IF mnK == 106 OR mnK == 30 THEN mnGo := dyMenu(); END;
+    IF mnK == 4 THEN mnGo := 0; END;                       // Esc = quit
+  END;
+  // Hand a summary back as the program's value: Home shows it in the
+  // history and no Terminal screen opens.  Run from the Program Catalog,
+  // the calculator shows it in a box of five lines, after the program's
+  // name with its label, so the summary is short; the rest is in DY_VALS.
+  dyVals();
+  dyQT := {}; dyQW := {}; dyTab := {};
+  mnS := "DisparityLab. " + dyF(dyNo, 0) + " of 3 checks flag the gap";
+  IF dyNo == 1 THEN mnS := "DisparityLab. 1 of 3 checks flags the gap"; END;
+  IF dyQN > 0 THEN mnS := mnS + ", quiz " + dyF(dyQR, 0) + " of " + dyF(dyQN, 0) + " right"; END;
+  mnS := mnS + ". See DY_VALS";
+  RETURN mnS;
+END;
