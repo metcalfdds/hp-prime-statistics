@@ -29,7 +29,7 @@ What it checks, each line OK or FAIL, and exit 1 at any FAIL:
   C6  (v2) starter-pack/index.html, the page at the fixed address .../starter-pack/ that the download page of
       Statisticles.com links to, sends the browser to the one pack of C2, and names no other (Roger, 15 Dec 2026, 09:55:
       "I think we need to concentrate on letting them download the programs from Statisticles.com";
-      tools/make_pack_index_v1.py writes the page).
+      tools/make_pack_index_v2.py writes the page).
 What it does not check: that the pull request was merged (the book's site shows what is on main), and that a browser
 or a student did not keep an older copy of the page.
 """
@@ -200,7 +200,7 @@ say('C5', not badd, 'the Data Loader page that the site opens (%s) names %s, as 
 bads = []
 ip = os.path.join(ROOT, 'starter-pack', 'index.html')
 if not os.path.exists(ip):
-    bads.append('starter-pack/index.html is not there (tools/make_pack_index_v1.py writes it)')
+    bads.append('starter-pack/index.html is not there (tools/make_pack_index_v2.py writes it)')
 else:
     ix = rd('starter-pack', 'index.html')
     named = sorted(set(re.findall(r'HP_Prime_Statistics_Starter_Pack_v\d+\.zip', ix)))

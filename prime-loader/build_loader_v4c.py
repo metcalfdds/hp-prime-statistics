@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v4b.py -- assembles PrimeLoader_v4b.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v4c.py -- assembles PrimeLoader_v4c.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v4b.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v4c.py PACK.zip [OUT.html] [--kit PATH]
+v4c (29 Dec 2026, round 145): v4b's page, from the same starter pack v57, with the icon of the Statisticles.  The 32-pixel
+one is written into the page (__ICON32__, from icons/favicon-32.png), because the page must also work as one downloaded
+file; index.html and the line for an iPhone or iPad name files of icons/ (verify/round145/make_icons_on_pages.py).
 v4b (28 Dec 2026, night, round 144): v4a's page built from starter pack v57, without DisparityLab, which went back to
 candidates/ (Roger: "Take DisparityLab out").  The Population is 71 (verify/round144/make_v4b.py).
 v4a (28 Dec 2026, round 143): v3z's page built from starter pack v56, which holds seven more programs, the seven
@@ -310,7 +313,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v4b.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v4c.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -724,11 +727,11 @@ catalog = {
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v4b',
+  'loader': 'v4c',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v4b.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v4c.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -746,6 +749,7 @@ t = t.replace('__DATALOADER_URL__', DL_URL)
 dl = next(p for p in (os.path.join(HERE, '..', 'data-loader', 'dl_core_v2.js'), os.path.join(HERE, 'dl_core_v2.js'))
           if os.path.exists(p))
 parts = {
+  '__ICON32__': 'data:image/png;base64,' + base64.b64encode(open(os.path.join(HERE, '..', 'icons', 'favicon-32.png'), 'rb').read()).decode('ascii'),   # v4c
   '/*LOADERCORE*/': open(os.path.join(HERE, 'loader_core_v3.js'), encoding='utf-8').read(),
   '/*DLCORE*/': open(dl, encoding='utf-8').read(),
   '/*PRIMEUSB*/': open(os.path.join(HERE, 'usb', 'prime_usb_v3d.js'), encoding='utf-8').read(),
@@ -762,12 +766,15 @@ page = os.path.basename(OUT)
 redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>HP Prime Loader</title>\n'
+            '<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">\n'
+            '<link rel="icon" type="image/png" sizes="192x192" href="../icons/android-icon-192.png">\n'
+            '<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">\n'
             '<script>location.replace("' + page + '" + location.search + location.hash);</script>\n'
             '<noscript><meta http-equiv="refresh" content="0; url=' + page + '"></noscript>\n'
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v4b.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v4c.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')
