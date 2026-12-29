@@ -6,6 +6,8 @@
 
 **28 December 2026, night (round 143): taken into `programs/`.** The program is the same file, byte for byte, now `programs/DisparityLab_beta_ver03.txt`. The zip with its checked file is now `verify/round143/checked/DisparityLab_beta_ver03_checked.zip`. Starter pack v56 and the Prime Loader v4a carry it, the Loader in Volume III and Sample 6. It has not run on a real Prime. The next paragraph, and every place of this note that names `candidates/`, says how things stood before that round ([round 143](../../verify/round143/README.md)).
 
+**28 December 2026, late night (round 144): back in `candidates/`.** Roger held DisparityLab back ("Hold DisparityLab back", and, after round 143 had been merged with it, "Take DisparityLab out"; his words to his main Claude chat, as notes in the BUS relay them). The reason that those notes give is that the page on the four-fifths rule still has to be checked against the EEOC's final rule. The program is the same file, byte for byte, in `candidates/DisparityLab_beta_ver03.txt` again, with its checked file beside it in `candidates/DisparityLab_beta_ver03_checked.zip`. It was in the public downloads from 21:46 on 28 December until round 144 was merged, as part of starter pack v56 and the Prime Loader v4a. Starter pack v57 and the Prime Loader v4b do not carry it, and the paragraph above is no longer how things stand ([round 144](../../verify/round144/README.md)).
+
 DisparityLab is still a candidate for Volume III (`candidates/README.md`). It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What it teaches and its choices are in [the note of beta ver01](DisparityLab_beta_ver01_CHANGES.md).
 
 ## What the check found
