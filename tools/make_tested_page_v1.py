@@ -51,7 +51,7 @@ def machine(v, label):
     t = 'Not checked yet' + ('; version %s: %s (%s %s, %s)' % (m.group(1), m.group(2), m.group(4), m.group(3), m.group(5)) if m.group(1) else '')
     return '<td data-l="%s" class="none">%s</td>' % (e(label), e(t))
 
-CSS = '''main { max-width: 1120px; }
+CSS = '''main { max-width: 1240px; }
 section.box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 18px; }
 section.box p, section.box li { max-width: 72ch; margin: 6px 0; }
 section.box ol, section.box ul { margin: 6px 0 0; padding-left: 1.3em; }
@@ -63,8 +63,10 @@ td.ok { font-weight: 600; } td.open { font-weight: 600; color: var(--frame); } t
 ul.after { margin: 0; padding-left: 1.3em; max-width: 78ch; } ul.after li { margin: 6px 0; }
 p.jump { margin: 0; max-width: 78ch; line-height: 1.9; }
 details.not { max-width: 78ch; } details.not summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+p.tech { color: var(--muted); font-size: 0.88rem; }
+h1, h2, h3 { text-wrap: balance; } p, li, dd, caption, summary, td { text-wrap: pretty; }
 dl { margin: 0; } dt { font-weight: 600; margin-top: 10px; } dd { margin: 0; max-width: 78ch; }
-@media (max-width: 860px) {
+@media (max-width: 1199px) {
   table, caption, tbody, tr, tbody th { display: block; } thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   table { background: none; border: 0; border-radius: 0; } tr { background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 10px; }
   tbody th { border: 0; padding: 0 0 4px; font-weight: 600; } td { border: 0; padding: 0; display: inline; } td:not(:last-child)::after { content: ' \\00b7 '; color: var(--muted); }
@@ -101,7 +103,7 @@ b = ['''  <h1>What We Tested</h1>
   <h2>Where Things Stand</h2>
   <section class="box">
 ''']
-b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n  </section>\n' % (len(done), len(ours), vc, day(last)))
+b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>The %d main programs are the ones in <b>Beta Bundle 1</b>, our current download. The table lists the same versions you’ll find in the bundle. Six of them are new: BetaDistLab, BloodLab, DamagesLab, EyewitnessLab, JuryLab and MatchLab.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n    <p class="tech">Beta Bundle 1 holds Starter Pack v57 and Prime Loader v4b.</p>\n  </section>\n' % (len(done), len(ours), sum(d['group'] == 'programs' for d in D), vc, day(last)))
 b.append('\n  <h2>How To Read The Tables</h2>\n  <p class="note">“Pass” applies to that check, version and date. “Not checked yet” means there’s no result to report. In the Virtual Calculator column, “Check” means the calculator checked the code for errors. The words that follow tell you which screens Claude examined. Where we mention the calculator’s computer algebra system, we call it the CAS.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
 b.append('  <p class="jump">Jump to: ' + ' <span aria-hidden="true">&middot;</span> '.join('<a href="#%s">%s</a>' % (g, e(w[:1].lower() + w[1:] if w.startswith('The ') else w)) for g, w in have) + '</p>\n')
@@ -139,6 +141,11 @@ head = HEAD % {'title': 'What We Tested: HP Prime Statistics', 'loader': ''}
 head = re.sub(r'<!-- Written by .*? -->', '<!-- Written by tools/make_tested_page_v1.py from verify/standard/results.json: edit those, not this file. -->', head).replace('</style>', css, 1)
 os.makedirs(os.path.join(ROOT, 'what-we-tested'), exist_ok=True)
 body = ''.join(b)
+# House style: no single word stands alone on a line. The last two words of every heading, paragraph, list item, caption, link in the jump list and cell stay together.
+def tie(m):
+    t = m.group(3); k = re.search(r' (?=[^ <>]*(?:<(?!wbr)[^<>]*>[^ <>]*)*$)', t)
+    return m.group(1) + (t[:k.start()] + '&nbsp;' + t[k.end():] if k and len(re.sub(r'<[^>]+>', '', t).split()) > (1 if m.group(2) in ('td', 'th') else 2) else t) + '</' + m.group(2) + '>'
+body = re.sub(r'(<(h[123]|p|li|dd|dt|caption|summary|td|th)\b[^>]*>)(.*?)</\2>', tie, body, flags=re.S)
 # On a phone each row becomes a card (display: block), which would take the table away from a screen reader; the roles keep it.
 for a, r in (('<table>', 'table'), ('<thead>', 'rowgroup'), ('<tbody>', 'rowgroup'), ('<tr>', 'row')): body = body.replace(a, a[:-1] + ' role="%s">' % r)
 body = body.replace('<th scope="col">', '<th role="columnheader" scope="col">').replace('<th scope="row">', '<th role="rowheader" scope="row">').replace('<td ', '<td role="cell" ')
