@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""build_page_v15.py -- assembles DataLoader_v15.html from page_template_v15.html, dl_core_v2.js and the Rossi example.
+"""build_page_v16.py -- assembles DataLoader_v16.html from page_template_v16.html, dl_core_v2.js and the Rossi example.
 
+v16 (29 Dec 2026, round 145): the page has the icon of the Statisticles.  The 32-pixel one is written into the page
+(__ICON32__, from icons/favicon-32.png), because the page must also work as one downloaded file; index.html and the
+line for an iPhone or iPad name files of icons/.  Nothing the page says, computes or writes changed: the core is still
+v2 (verify/round145/make_icons_on_pages.py).
 v15 (25 Dec 2026, round 141): DataLoad beta ver07, so the name that this script reads from programs/ and puts in three
 places is DataLoad_beta_ver07.  The template is v14's word for word, under the name page_template_v15.html
 (verify/round141/make_dl_v15.py).
@@ -53,10 +57,10 @@ also writes index.html, which sends a browser on to the page, so the address ...
 v3 (31 Oct 2026, night): the template's v3 (the starter-pack note no longer names a pack version).
 v2 (31 Oct 2026): the template's v2.  The example is read from examples/rossi.csv.
 """
-import glob, json, os, re, sys
+import base64, glob, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRIMELOADER_URL = 'https://metcalfdds.github.io/hp-prime-statistics/prime-loader/'   # its index.html sends the browser on
-t = open(os.path.join(HERE, 'page_template_v15.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'page_template_v16.html'), encoding='utf-8').read()
 # v9: DataLoad's name on the calculator, from the name of its file in programs/
 _m = [re.match(r'^(DataLoad_beta_ver\d\d)\.txt$', os.path.basename(p)) for p in glob.glob(os.path.join(HERE, '..', 'programs', 'DataLoad_*.txt'))]
 _m = [x for x in _m if x]
@@ -64,23 +68,27 @@ if len(_m) != 1: sys.exit('STOP: programs/ holds %d files for DataLoad' % len(_m
 DATALOAD_CALC = _m[0].group(1)
 core = open(os.path.join(HERE, 'dl_core_v2.js'), encoding='utf-8').read()
 ex = open(os.path.join(HERE, 'examples', 'rossi.csv'), encoding='utf-8').read()
-assert t.count('/*CORE*/') == 1 and t.count('/*EXAMPLE*/') == 1 and t.count('__PRIMELOADER_URL__') == 2 and t.count('__DATALOAD_CALC__') == 3
-t = t.replace('/*CORE*/', core).replace('/*EXAMPLE*/', json.dumps(ex)).replace('__PRIMELOADER_URL__', PRIMELOADER_URL).replace('__DATALOAD_CALC__', DATALOAD_CALC)
-open(os.path.join(HERE, 'DataLoader_v15.html'), 'w', encoding='utf-8').write(t)
-print('DataLoader_v15.html', len(t), 'bytes; DataLoad is named', DATALOAD_CALC)
+assert t.count('/*CORE*/') == 1 and t.count('/*EXAMPLE*/') == 1 and t.count('__PRIMELOADER_URL__') == 2 and t.count('__DATALOAD_CALC__') == 3 and t.count('__ICON32__') == 1
+ICON32 = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(HERE, '..', 'icons', 'favicon-32.png'), 'rb').read()).decode('ascii')   # v16
+t = t.replace('/*CORE*/', core).replace('/*EXAMPLE*/', json.dumps(ex)).replace('__PRIMELOADER_URL__', PRIMELOADER_URL).replace('__DATALOAD_CALC__', DATALOAD_CALC).replace('__ICON32__', ICON32)
+open(os.path.join(HERE, 'DataLoader_v16.html'), 'w', encoding='utf-8').write(t)
+print('DataLoader_v16.html', len(t), 'bytes; DataLoad is named', DATALOAD_CALC)
 # index.html beside the page sends a browser on to the current version, as prime-loader/index.html does, so the
 # address .../data-loader/ never changes and the front page need not be edited when the version does.
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
-page = 'DataLoader_v15.html'
+page = 'DataLoader_v16.html'
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     '<title>HP Prime Data Loader</title>\n'
+    '<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">\n'
+    '<link rel="icon" type="image/png" sizes="192x192" href="../icons/android-icon-192.png">\n'
+    '<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">\n'
     '<meta http-equiv="refresh" content="0; url=' + page + '">\n'
     '<link rel="canonical" href="' + SITE + 'data-loader/' + page + '">\n'
     '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
     '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-    '</head>\n<body>\n<!-- Written by build_page_v15.py: sends the browser on to the current Data Loader, so the '
+    '</head>\n<body>\n<!-- Written by build_page_v16.py: sends the browser on to the current Data Loader, so the '
     'address .../data-loader/ never changes. -->\n'
     '<p>Opening the HP Prime Data Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
     '</body>\n</html>\n')

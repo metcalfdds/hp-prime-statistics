@@ -54,7 +54,8 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
 | [candidates/](candidates/) | Where a new program waits before it joins the 71 (now DisparityLab, for Volume III) |
-| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v1.py` |
+| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v2.py` |
+| [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones and tablets ask for |
 
 ## Credits and thanks
 

@@ -1,4 +1,6 @@
-// page_check_v15.js -- DataLoader_v15.html in Chromium (Playwright).  Run: node tests/page_check_v15.js   (28 Nov 2026)
+// page_check_v16.js -- DataLoader_v16.html in Chromium (Playwright).  Run: node tests/page_check_v16.js   (28 Nov 2026)
+// v16 (round 145, 29 Dec 2026): v15's checks on v16, and three for the icon: it is inside the page, a browser draws it at
+// 32 pixels, and the file that the line for an iPhone or iPad names is there.
 // v15 (round 141, 25 Dec 2026): v14's checks on v15, the page for DataLoad beta ver07, whose name is read from programs/.
 // v14 (round 136, 23 Dec 2026): v13's checks on v14, the page for DataLoad beta ver06, whose name is read from programs/.
 // v13 (round 134, 23 Dec 2026): v12's checks on v13, the page for DataLoad beta ver05, whose name is read from programs/.
@@ -35,7 +37,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v15.html'));
+  await p.goto('file://' + path.join(__dirname, '..', 'DataLoader_v16.html'));
   await p.waitForTimeout(500);
   const settle = () => p.waitForTimeout(450);
   const warn = async () => (await p.isVisible('#warnings')) ? await p.$$eval('#warnings li', l => l.map(x => x.textContent)) : [];
@@ -188,7 +190,7 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
   // ---- v6: accessibility (WCAG 2.1 AA) ----
   {
     const narrow = await b.newContext({ viewport: { width: 320, height: 800 } }); const q = await narrow.newPage();
-    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v15.html'));
+    await q.goto('file://' + path.join(__dirname, '..', 'DataLoader_v16.html'));
     const wide = () => q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('in a window 320 px wide the opened page does not scroll sideways', (await wide()) <= 0, await wide());
     await q.click('#example'); await q.waitForTimeout(300);
@@ -208,6 +210,14 @@ function check(name, ok, detail) { if (ok) { pass++; console.log('PASS', name); 
     check('the list of warnings is a live region and carries no role', await p.$eval('#warnings', e => e.getAttribute('aria-live') === 'polite' && !e.hasAttribute('role')));
   }
   await p.screenshot({ path: path.join(os.tmpdir(), 'dl_page_v6.png'), fullPage: true });
+  // ---- v16: the icon ----
+  {
+    const ic = await p.evaluate(async () => { const l = document.querySelector('link[rel=icon]'), a = document.querySelector('link[rel=apple-touch-icon]'); const im = new Image(); const ok = await new Promise(r => { im.onload = () => r(true); im.onerror = () => r(false); im.src = l.href; });
+      return { n: document.querySelectorAll('link[rel=icon]').length, inside: l.href.startsWith('data:image/png;base64,'), ok, w: im.naturalWidth, h: im.naturalHeight, b64: l.href.split(',')[1], apple: a && a.getAttribute('href') }; });
+    check('the page has one tab icon, written into the page itself, and it is icons/favicon-32.png', ic.n === 1 && ic.inside && Buffer.from(ic.b64, 'base64').equals(fs.readFileSync(path.join(__dirname, '..', '..', 'icons', 'favicon-32.png'))), ic.apple);
+    check('... a browser draws it, 32 pixels by 32', ic.ok && ic.w === 32 && ic.h === 32, [ic.ok, ic.w, ic.h]);
+    check('... and the line for an iPhone or iPad names a file that is there', ic.apple === '../icons/apple-touch-icon.png' && fs.existsSync(path.join(__dirname, '..', ic.apple)), ic.apple);
+  }
   check('no errors in the page', errs.length === 0, errs);
   console.log('\n' + pass + ' PASS, ' + fail + ' FAIL');
   await b.close();

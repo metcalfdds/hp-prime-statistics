@@ -1,6 +1,6 @@
-// test_loader_v4b.js -- drives PrimeLoader_v4b.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v4c.js -- drives PrimeLoader_v4c.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v4b.js PrimeLoader_v4b.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v4c.js PrimeLoader_v4c.html PACK.zip
 // v3p (20 Dec 2026, round 99): Norm3, TTestLab and TTestLabG beta ver02; four deletes for ChiTable and Norm3; the
 // counts of round 99 (verify/round99/make_test_v3p.py)
 // v3q (21 Dec 2026, round 100): EpiStats beta ver03, DNAMixLR beta ver04 and BurrLab beta ver03; 220 names; the counts
@@ -28,6 +28,8 @@
 // in Volume III and in Sample 6: 72 programs, and the counts of that day (verify/round143/make_test_v4a.py)
 // v4b (28 Dec 2026, night, round 144): starter pack v57, without DisparityLab, which went back to the candidates:
 // 71 programs, Volume III with 23, Sample 6 with nine, and the counts of that day (verify/round144/make_test_v4b.py)
+// v4c (29 Dec 2026, round 145): v4b's checks on v4c, whose programs are the same, and three for the icon: it is inside the
+// page, a browser draws it at 32 pixels, and the file that the line for an iPhone or iPad names is there
 // v3o (20 Dec 2026, round 98): the Math Lab FirstDigitLab_Claude, which was BenfordLab_Claude: CAT.renamed, the sentences
 // of the steps done by hand, and part 15, its old copy moved into the backup and taken off by the cable
 // (verify/round98/make_test_v3o.py)
@@ -328,7 +330,7 @@ function check(name, ok, detail) {
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) + (RENAMED[n] || []).length &&
                          (RENAMED[n] || []).every((x, i) => CAT0.programs[n].older[Number(CN(n).slice(-2)) + i] === x) &&
                          CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v4b' &&
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v4c' &&
         JSON.stringify(CAT0.renamed) === JSON.stringify(RENAMED) && Object.keys(RENAMED).every(k => JSON.stringify((CAT0.programs[k] || CAT0.labs[k]).older.slice(-RENAMED[k].length)) === JSON.stringify(RENAMED[k])),
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   check('v3i: CentralLimit is a program, (v3y) beta ver11; its older copies are the app\'s five folders, the plain name and beta ver01 to beta ver04, which the cable is sent no delete for, and (v3s) the program files beta ver05 to beta ver10, which it is; every other program\'s older copies are its older names as program files, each of which the cable may take off',
@@ -348,6 +350,13 @@ function check(name, ok, detail) {
   const dlHref = await page.locator('a', { hasText: 'Data Loader' }).first().getAttribute('href');
   check('the Data Loader link is the Data Loader page on GitHub Pages',
         /^https:\/\/metcalfdds\.github\.io\/hp-prime-statistics\/data-loader\/DataLoader_v\d+[a-z]?\.html$/.test(dlHref), dlHref);
+  {                                                                                            // v4c: the icon
+    const ic = await page.evaluate(async () => { const l = document.querySelector('link[rel=icon]'), a = document.querySelector('link[rel=apple-touch-icon]'); const im = new Image(); const ok = await new Promise(r => { im.onload = () => r(true); im.onerror = () => r(false); im.src = l.href; });
+      return { n: document.querySelectorAll('link[rel=icon]').length, inside: l.href.startsWith('data:image/png;base64,'), ok, w: im.naturalWidth, h: im.naturalHeight, b64: l.href.split(',')[1], apple: a && a.getAttribute('href') }; });
+    check('the page has one tab icon, written into the page itself, and it is icons/favicon-32.png', ic.n === 1 && ic.inside && Buffer.from(ic.b64, 'base64').equals(fs.readFileSync(path.join(path.dirname(PAGE), '..', 'icons', 'favicon-32.png'))), ic.apple);
+    check('... a browser draws it, 32 pixels by 32', ic.ok && ic.w === 32 && ic.h === 32, [ic.ok, ic.w, ic.h].join());
+    check('... and the line for an iPhone or iPad names a file that is there', ic.apple === '../icons/apple-touch-icon.png' && fs.existsSync(path.join(path.dirname(PAGE), ic.apple)), ic.apple);
+  }
   const idx = fs.readFileSync(path.join(path.dirname(PAGE), 'index.html'), 'utf8');
   check('index.html beside the page sends the browser on to it',
         idx.includes('url=' + path.basename(PAGE) + '"') && idx.includes('href="' + path.basename(PAGE) + '"'));
@@ -757,8 +766,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v4b\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v4b\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v4c\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v4c\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -937,7 +946,7 @@ function check(name, ok, detail) {
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v4b, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v4c, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Volume I \\(data, probability, and distributions\\); ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&

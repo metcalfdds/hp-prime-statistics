@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_site_pages_v1.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
+"""make_site_pages_v2.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
 always name what the Loader carries (18 Dec 2026):
 
   math-labs/index.html       the Math Labs of math-theory-claude/: a line on each, its web version running on
@@ -9,7 +9,9 @@ always name what the Loader carries (18 Dec 2026):
                              Samples) and Volumes II, III and IV, each program with its name on the calculator, what it
                              does, and its text on GitHub
 
-    python3 tools/make_site_pages_v1.py [prime-loader/PrimeLoader_vNN.html]
+    python3 tools/make_site_pages_v2.py [prime-loader/PrimeLoader_vNN.html]
+
+v2 (29 Dec 2026, round 145): both pages have the icon of the Statisticles (icons/), as every page of the site does.
 
 With no argument it reads the newest prime-loader/PrimeLoader_v*.html.  Run it again whenever the Loader is rebuilt.
 The look is the front page's (index.html): the same colours, fonts, cards and footer.
@@ -19,7 +21,7 @@ import glob, html, json, os, re, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 # A commit that holds the text of every program in the Loader v3u (main when round 134 built it).  It is used only for
-# a program whose text is no longer in programs/.  The Loader v4b (round 144) holds today's programs, so every link goes
+# a program whose text is no longer in programs/.  The Loader v4c (round 145) holds today's programs, so every link goes
 # to main; when a later round moves a program on before the Loader is built again, put here the commit of main that
 # holds the programs of round 144.
 LOADER_COMMIT = '36fc23150b0b99eabca63f8009e96ea785bc41ac'
@@ -43,7 +45,10 @@ HEAD = '''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s</title>
-<!-- Written by tools/make_site_pages_v1.py from the catalog of %(loader)s: edit the script, not this file. -->
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/android-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+<!-- Written by tools/make_site_pages_v2.py from the catalog of %(loader)s: edit the script, not this file. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script id="nowait">/* the page waits for its font no longer than this */setTimeout(()=>{for(const l of document.querySelectorAll('link[rel=stylesheet]'))if(!l.sheet)l.remove();},2500);</script>
