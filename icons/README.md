@@ -14,9 +14,9 @@ The flower with a bell curve at its centre is the icon of the *Statisticles*. Th
 
 ## Where the icon is in use
 
-- **statisticles.com**: the site's own icon line names the 256-pixel flower (since 16 December 2026).
+- **statisticles.com** (all 16 pages, since 28 December 2026): the site's own icon line names the 256-pixel flower of 16 December, and the site's head code names copies of `favicon-32.png`, `android-icon-192.png` and `apple-touch-icon.png` in the site's media storage. Each copy was read back from its public address and is the same as the file here, byte for byte.
 - **The pages of this repository** (the front page, the Prime Loader, the Data Loader and the starter-pack address): not yet. They are built by scripts and have tests of their own, so the icon lines go in with a round that builds those pages.
 
 ## What was checked, and what was not
 
-Checked on a PC: each PNG file has the size its name gives; `apple-touch-icon.png` and `android-icon-maskable-512.png` have no clear pixel; the others have clear corners; `favicon.ico` holds seven sizes. Not checked: no file here has been seen on a real iPhone, iPad, Android phone or Mac yet.
+Checked on a PC: each PNG file has the size its name gives; `apple-touch-icon.png` and `android-icon-maskable-512.png` have no clear pixel; the others have clear corners; `favicon.ico` holds seven sizes. Checked on the live site on 28 December 2026: all 16 pages of statisticles.com carry the lines, and a browser loads each picture at the size its line gives. Not checked: no file here has been seen on a real iPhone, iPad, Android phone or Mac yet.
