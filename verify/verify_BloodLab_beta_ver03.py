@@ -416,7 +416,7 @@ print('=== Z. the checked file')
 import zipfile  # noqa: E402
 sys.path.insert(0, os.environ['HPKIT'])
 from hpkit import program as kitprog  # noqa: E402
-zdata = zipfile.ZipFile(PROG.replace('.txt', '_checked.zip')).read(NAME + '.hpprgm'); ztext, _, zstart, zend = kitprog.read(zdata)
+zdata = zipfile.ZipFile(next(p for p in (PROG.replace('.txt', '_checked.zip'), os.path.join('verify', 'round143', 'checked', NAME + '_checked.zip')) if os.path.exists(p))).read(NAME + '.hpprgm'); ztext, _, zstart, zend = kitprog.read(zdata)
 check('Z1 the checked file in its zip (%s bytes) holds this source character for character, and a compiled block' % format(len(zdata), ','), kitprog.normalize_source(ztext).rstrip() == kitprog.normalize_source(SRC).rstrip() and kitprog.has_compiled_block(zdata, zstart))
 print('\n%d checks, %d failed   (%.0f s)' % (NPASS[0] + len(FAIL), len(FAIL), time.time() - T0))
 sys.exit(1 if FAIL else 0)

@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v55, 2026-12-28. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v56, 2026-12-28. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v55.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v55.zip)** (one file).
+All 72 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v56.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v56.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v55_NOTES.md](../docs/changes/StarterPack_v55_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v56_NOTES.md](../docs/changes/StarterPack_v56_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -28,7 +28,7 @@ All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 - `Sample data (optional)` holds `M1.hpmat`: the Rossi re-arrest data (432 rows x 5 columns: week of first re-arrest, arrest 1/0, financial aid 1/0, age, prior convictions). Copy it too if you want data to try: it becomes the calculator's matrix M1 and replaces what M1 held. Then DataLoad, Scores by group, scores in column 1, groups in column 3, puts the weeks without and with financial aid in D1 and D2, ready for TTestLab.
 
 ### Just for fun: the bonus
-- The folder `Bonus (optional)` holds `Sudoku_beta_ver03.hpprgm`, a bonus that is not one of the 65 *Statisticles*: Sudoku beta ver03, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
+- The folder `Bonus (optional)` holds `Sudoku_beta_ver03.hpprgm`, a bonus that is not one of the 72 *Statisticles*: Sudoku beta ver03, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
 
 ### Good to know
 - Windows asks before it replaces a file of the same name. Replacing it replaces that program on the calculator.
@@ -44,7 +44,9 @@ All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | BayesLab | beta ver07 | `BayesLab_beta_ver07` | 2,174 | `BayesLab` |  | `198b322be30c` |
 | BayesTree | beta ver11 | `BayesTree_beta_ver11` | 3,751 | `BayesTree` |  | `abb5488e9274` |
 | BenfordLab | beta ver06 | `BenfordLab_beta_ver06` | 1,349 | `BenfordLab` |  | `10a20efd2a65` |
+| BetaDistLab | beta ver02 | `BetaDistLab_beta_ver02` | 2,093 | `BetaDistLab` |  | `5e0115115915` |
 | BiNorm3D | beta ver08 | `BiNorm3D_beta_ver08` | 1,901 | `BiNorm3D` |  | `820f2820c490` |
+| BloodLab | beta ver03 | `BloodLab_beta_ver03` | 2,123 | `BloodLab` |  | `6200744b603d` |
 | BurrLab | beta ver11 | `BurrLab_beta_ver11` | 5,028 | `BurrLab` | MicroPython | `57426d63f09e` |
 | CICatcher | beta ver07 | `CICatcher_beta_ver07` | 2,619 | `CICatcher` |  | `7cd949232532` |
 | CentralLimit | beta ver11 | `CentralLimit_beta_ver11` | 3,179 | `CentralLimit` |  | `b2303210c2ad` |
@@ -54,13 +56,16 @@ All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | ConfoundLab | beta ver06 | `ConfoundLab_beta_ver06` | 1,137 | `ConfoundLab` |  | `3d23640341a7` |
 | CorrLab | beta ver06 | `CorrLab_beta_ver06` | 1,306 | `CorrLab` |  | `aeff44ec55cf` |
 | DNAMixLR | beta ver11 | `DNAMixLR_beta_ver11` | 3,899 | `DNAMixLR` |  | `1e20a13da60c` |
+| DamagesLab | beta ver03 | `DamagesLab_beta_ver03` | 1,335 | `DamagesLab` |  | `c144c548104d` |
 | DataLoad | beta ver07 | `DataLoad_beta_ver07` | 1,423 | `DATALOAD` |  | `cf03babbf7b9` |
 | DescribeLab | beta ver06 | `DescribeLab_beta_ver06` | 2,640 | `DescribeLab` |  | `afdd1f22dedf` |
 | DesignChooser | beta ver05 | `DesignChooser_beta_ver05` | 986 | `DesignChooser` |  | `45219997c2f1` |
 | DiceLab | beta ver10 | `DiceLab_beta_ver10` | 1,134 | `DiceLab` |  | `5312faa590e9` |
+| DisparityLab | beta ver03 | `DisparityLab_beta_ver03` | 1,343 | `DisparityLab` |  | `812732dd77d1` |
 | DrugSampLab | beta ver06 | `DrugSampLab_beta_ver06` | 3,132 | `DrugSampLab` |  | `7883196eea72` |
 | EpiStats | beta ver11 | `EpiStats_beta_ver11` | 6,813 | `EpiStats` |  | `fc4f2b78a03c` |
 | ErrorRate | beta ver09 | `ErrorRate_beta_ver09` | 3,070 | `ErrorRate` | MicroPython | `930e0cb1ddca` |
+| EyewitnessLab | beta ver03 | `EyewitnessLab_beta_ver03` | 1,281 | `EyewitnessLab` |  | `6c7ffdb7de43` |
 | FDAES | beta ver09 | `FDAES_beta_ver09` | 5,987 | `FDAES` |  | `77eef37b2d0e` |
 | FinanceLab | beta ver19 | `FinanceLab_beta_ver19` | 7,836 | `FinanceLab` |  | `6d23db608b13` |
 | FishLab | beta ver08 | `FishLab_beta_ver08` | 1,149 | `FishLab` |  | `1bea7e9b1c8d` |
@@ -70,8 +75,10 @@ All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 | GraphLab | beta ver05 | `GraphLab_beta_ver05` | 781 | `GraphLab` |  | `2d81287ed810` |
 | HotSpotLab | beta ver06 | `HotSpotLab_beta_ver06` | 966 | `HotSpotLab` |  | `5210f4cab168` |
 | IDLab | beta ver06 | `IDLab_beta_ver06` | 1,578 | `IDLab` |  | `1c524f121242` |
+| JuryLab | beta ver04 | `JuryLab_beta_ver04` | 1,454 | `JuryLab` |  | `aef7cd2ac4b7` |
 | LRLab | beta ver07 | `LRLab_beta_ver07` | 2,364 | `LRLab` |  | `93eea9016b5a` |
 | LineupLab | beta ver06 | `LineupLab_beta_ver06` | 1,716 | `LineupLab` |  | `f929a823d8f8` |
+| MatchLab | beta ver03 | `MatchLab_beta_ver03` | 1,115 | `MatchLab` |  | `b9ef96257ff7` |
 | MeasureLab | beta ver05 | `MeasureLab_beta_ver05` | 1,053 | `MeasureLab` |  | `f1e770d8e5d1` |
 | MetaLab | beta ver05 | `MetaLab_beta_ver05` | 2,392 | `MetaLab` |  | `d7d7b60d1c14` |
 | MontyLab | beta ver05 | `MontyLab_beta_ver05` | 1,151 | `MontyLab` |  | `08a953c0efbe` |
@@ -110,6 +117,6 @@ All 65 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v56 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v10.py v57 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

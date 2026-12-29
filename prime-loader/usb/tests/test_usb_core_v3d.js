@@ -115,6 +115,11 @@
 // G2).  The 65 programs are 7,522,801 characters, 238,912 reports of a G1 and 14,742 of a G2; the longest is still
 // FinanceLab_beta_ver19, 324,929 characters.  No check of the cable's own behaviour changed
 // (verify/round142/make_usbtest_r142.py).
+// 28 Dec 2026 (round 143): seven more programs are in programs/ (BetaDistLab, BloodLab, DamagesLab, DisparityLab,
+// EyewitnessLab, JuryLab and MatchLab), so A18, F1 and F2 count the new numbers: the 72 programs are 7,964,488
+// characters, 252,944 reports of a G1 and 15,608 of a G2; the longest is still FinanceLab_beta_ver19, 324,929
+// characters.  The test sends DataLoad and EpiStats as before.  No check of the cable's own behaviour changed
+// (verify/round143/make_usbtest_r143.py).
 //
 // NOTHING HERE TOUCHES A CALCULATOR.  A pass says this and no more:
 //   A  the messages are, byte for byte, the ones hp-prime-kit builds and hp-prime-web's tests expect, and the requests
@@ -218,8 +223,8 @@ const G1 = 0x1541;
   const biggest = rawAll.reduce((m, x) => x.chars > m.chars ? x : m), smallest = rawAll.reduce((m, x) => x.chars < m.chars ? x : m);
   console.log('     the ' + rawAll.length + ' programs: ' + num(chars) + ' characters; not compressed in the newer framing ' + num(g1Reports) + ' reports of a G1 and ' + num(g2Reports) + ' of a G2; the largest is ' +
               biggest.name + ' (' + num(biggest.chars) + ' characters, ' + num(reportsOf(biggest, 63)) + ' and ' + num(reportsOf(biggest, 1023)) + ' reports), the smallest ' + smallest.name + ' (' + num(smallest.chars) + ')');
-  check('A18 the book\'s ' + rawAll.length + ' programs are 7,522,801 characters: 238,912 reports of a G1 and 14,742 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver19, is 324,929 characters (10,317 and 636 reports)',
-        rawAll.length === 65 && chars === 7522801 && g1Reports === 238912 && g2Reports === 14742 && biggest.name === 'FinanceLab_beta_ver19' && biggest.chars === 324929 && reportsOf(biggest, 63) === 10317 && reportsOf(biggest, 1023) === 636,
+  check('A18 the book\'s ' + rawAll.length + ' programs are 7,964,488 characters: 252,944 reports of a G1 and 15,608 of a G2, not compressed in the newer framing; the largest, FinanceLab_beta_ver19, is 324,929 characters (10,317 and 636 reports)',
+        rawAll.length === 72 && chars === 7964488 && g1Reports === 252944 && g2Reports === 15608 && biggest.name === 'FinanceLab_beta_ver19' && biggest.chars === 324929 && reportsOf(biggest, 63) === 10317 && reportsOf(biggest, 1023) === 636,
         [rawAll.length, chars, g1Reports, g2Reports, biggest.name, biggest.chars].join(' '));
 
   // ---------------------------------------------------------------- B. the framing
@@ -659,10 +664,10 @@ const G1 = 0x1541;
     link.progress = () => { have++; };
     const t = Date.now(), res = await P.load(link, fleet, {}, { settle: 0, lull: 0 });
     mock.stop();
-    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 238912 : 14742;
+    const whole = fleet.every(p => mock.programs[p.name] === p.source), sent = mock.arrived.reduce((s, a) => s + a.reports, 0), want = product === G1 ? 252944 : 15608;
     check('F' + (product === G1 ? 1 : 2) + ' all ' + fleet.length + ' programs onto a pretend ' + (product === G1 ? 'G1' : 'G2') + ': each read back the same; ' + num(sent) + ' reports of programs, none sent twice, no word of the clock needed (' +
           ((Date.now() - t) / 1000).toFixed(1) + ' s against the mock, which takes a report at once)',
-          res.ok && res.done.length === 65 && whole && sent === want && mock.outOfTurn === 0 && mock.nacks === 0 && mock.arrived.every(a => a.kept && a.layout === 'v1' && a.framing === 'new') &&
+          res.ok && res.done.length === 72 && whole && sent === want && mock.outOfTurn === 0 && mock.nacks === 0 && mock.arrived.every(a => a.kept && a.layout === 'v1' && a.framing === 'new') &&
           mock.waits.every(w => w.ms < 80) && have >= Math.floor(want / 77), JSON.stringify([res.ok, res.done.length, whole, sent, mock.outOfTurn, res.failed]));
   }
 

@@ -1,8 +1,8 @@
 # MatchLab: notes for programmers
 
-`candidates/MatchLab_beta_ver03.txt`. PPL only. One exported routine, `MatchLab()`, one exported list, `MK_VALS`, and 51 private routines, all named `mk...`.
+`programs/MatchLab_beta_ver03.txt`. PPL only. One exported routine, `MatchLab()`, one exported list, `MK_VALS`, and 51 private routines, all named `mk...`.
 
-It is a candidate for Volume III, written on 25 December 2026 from a design by Gemini. Beta ver02 has run on a PC and on the Virtual Calculator. Beta ver03 has the same code with new words in Help, and has run on a PC only. No version has run on a real Prime.
+It is a program of Volume III, written on 25 December 2026 from a design by Gemini, and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has run on a PC and on the Virtual Calculator. Beta ver03 has the same code with new words in Help, and has run on a PC and, on 28 December 2026, on the Virtual Calculator on Roger's PC, 6 of 6 steps as listed (`verify/matchlab_ver03/calculator_check.md`). No version has run on a real Prime.
 
 ## What it does
 

@@ -1,8 +1,8 @@
 # DisparityLab: notes for programmers
 
-`candidates/DisparityLab_beta_ver03.txt`. PPL only. One exported routine, `DisparityLab()`, one exported list, `DY_VALS`, and 62 private routines, all named `dy...`.
+`programs/DisparityLab_beta_ver03.txt`. PPL only. One exported routine, `DisparityLab()`, one exported list, `DY_VALS`, and 62 private routines, all named `dy...`.
 
-It is a candidate for Volume III, written on 25 December 2026 from one line of a plan by Gemini. Beta ver02 has the same code with ChatGPT's wording ([its change note](../changes/DisparityLab_beta_ver02_CHANGES.md)). Beta ver03 corrects ten of its texts after a check of the sources ([its change note](../changes/DisparityLab_beta_ver03_CHANGES.md)). Beta ver02 has run on a PC and on the Virtual Calculator, beta ver03 on a PC only, and none on a real Prime.
+It is a program of Volume III, written on 25 December 2026 from one line of a plan by Gemini, and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has the same code with ChatGPT's wording ([its change note](../changes/DisparityLab_beta_ver02_CHANGES.md)). Beta ver03 corrects ten of its texts after a check of the sources ([its change note](../changes/DisparityLab_beta_ver03_CHANGES.md)). Beta ver02 and beta ver03 have run on a PC and on the Virtual Calculator (beta ver03 on 28 December 2026 on Roger's PC, 10 of 10 steps as listed, `verify/disparitylab_ver03/calculator_check.md`), and none on a real Prime.
 
 ## What it does
 

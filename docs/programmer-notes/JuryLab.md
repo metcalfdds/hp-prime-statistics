@@ -1,8 +1,8 @@
 # JuryLab: notes for programmers
 
-`candidates/JuryLab_beta_ver04.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 63 private routines, all named `jb...`.
+`programs/JuryLab_beta_ver04.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 63 private routines, all named `jb...`.
 
-It is a candidate for Volume III, written on 25 December 2026. Beta ver02 has ChatGPT's wording and two repairs of the page of deals, beta ver03 a repair that the Virtual Calculator asked for, and beta ver04 15 texts corrected against the opinions. Beta ver03 has run on the Virtual Calculator. Beta ver04 has run on a PC only, and none has run on a real Prime.
+It is a program of Volume III, written on 25 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has ChatGPT's wording and two repairs of the page of deals, beta ver03 a repair that the Virtual Calculator asked for, and beta ver04 15 texts corrected against the opinions. Beta ver03 has run on the Virtual Calculator, and so has beta ver04, on 28 December 2026 on Roger's PC, 9 of 9 steps as listed (`verify/jurylab_ver04/calculator_check.md`). None has run on a real Prime.
 
 ## What it does
 
@@ -35,6 +35,6 @@ It follows a jury through three steps (the pool, the strikes, the jury) and asks
 
 ## Limits, and what is not done
 
-- Beta ver04 has not been through the gate, the monkey test or the Virtual Calculator. Beta ver03 has.
+- Beta ver04 went through the gate, the monkey test and the Virtual Calculator on 28 December 2026, as beta ver03 had before it.
 - Not run on a real Prime. The times for dealing are counts of statements, not measurements.
 - Every set of strikes of the same size is treated as equally probable. Real strikes come one at a time. A help page says so.

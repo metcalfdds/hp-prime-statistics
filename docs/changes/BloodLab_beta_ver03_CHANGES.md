@@ -4,6 +4,8 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the sources were checked and the wording was written by ChatGPT (OpenAI); it was put in and tested with Claude (Anthropic).*
 
+**28 December 2026, night (round 143): taken into `programs/`.** The program is the same file, byte for byte, now `programs/BloodLab_beta_ver03.txt`. The zip with its checked file is now `verify/round143/checked/BloodLab_beta_ver03_checked.zip`. Starter pack v56 and the Prime Loader v4a carry it, the Loader in Volume III and Sample 5. It has not run on a real Prime. The next paragraph, and every place of this note that names `candidates/`, says how things stood before that round ([round 143](../../verify/round143/README.md)).
+
 BloodLab is still a candidate for Volume III (`candidates/README.md`). It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What the program teaches and its choices are in [the note of beta ver01](BloodLab_beta_ver01_CHANGES.md); its wording is that of [beta ver02](BloodLab_beta_ver02_CHANGES.md).
 
 ## What the check found
