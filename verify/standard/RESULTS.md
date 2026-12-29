@@ -2,11 +2,11 @@
 
 Written by `make_table.py` from `results.json`; do not edit. The four points are explained in `README.md`. "Not checked" means that nothing was run for this standard on this version.
 
-**92 of 92 programs have passed all four points.**
+**98 of 98 programs have passed all four points.**
 
 The four points were checked in a PPL runner on a PC, which is a simulation. The Virtual Calculator and a real HP Prime have their own columns.
 
-## The 65 main programs
+## The 71 main programs
 
 | Program | Version | 1 Unusual entries | 2 Screen matches math | 3 Choices explained | 4 Saved tests | Date checked | Virtual Calculator | Real Prime |
 |---|---|---|---|---|---|---|---|---|
@@ -15,7 +15,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | BayesLab | beta ver07 | pass | pass | pass | pass | 2026-12-25 | beta ver07: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver06: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | BayesTree | beta ver11 | pass | pass | pass | pass | 2026-12-25 | beta ver11: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver10: Check, and the ROC picture with its two axis names, at the start and with the marker moved 22 steps, 23 Dec 2026) | not checked in this version |
 | BenfordLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| BetaDistLab | beta ver02 | pass | pass | pass | pass | 2026-12-28 | beta ver02: Check, and a tour of every page, form and refusal and all 11 Help pages, 25 Dec 2026 | not checked in this version |
 | BiNorm3D | beta ver08 | pass | pass | pass | pass | 2026-12-25 | beta ver08: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver07: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| BloodLab | beta ver03 | pass | pass | pass | pass | 2026-12-28 | beta ver03: Check, and 16 of 16 steps as listed, 28 Dec 2026 | not checked in this version |
 | BurrLab | beta ver11 | pass | pass | pass | pass | 2026-12-25 | beta ver11: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver10: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | CentralLimit | beta ver11 | pass | pass | pass | pass | 2026-12-25 | beta ver11: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver10: Check, and the three Help pages with their five changed lines, 23 Dec 2026) | not checked in this version |
 | CheckLab | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
@@ -24,6 +26,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | CoinLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page) | not checked in this version |
 | ConfoundLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | CorrLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
+| DamagesLab | beta ver03 | pass | pass | pass | pass | 2026-12-28 | beta ver03: Check, and 16 of 16 steps as listed, 28 Dec 2026 | not checked in this version |
 | DataLoad | beta ver07 | pass | pass | pass | pass | 2026-12-25 | beta ver07: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver06: Check, Help page 1/4 with its changed line, 23 Dec 2026, and 2 of 2 steps as listed, 24 Dec 2026) | not checked in this version |
 | DescribeLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | DesignChooser | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
@@ -32,6 +35,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | DrugSampLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | EpiStats | beta ver11 | pass | pass | pass | pass | 2026-12-28 | beta ver11: Check; typed in Home as EpiStats2x2(20,80,10,90): the approved line in a message box, the same picture as Norm3's box, then pages 1 to 3 and 7.34275898972E-2 back in Home; 28 Dec 2026 (beta ver10: Check, and the first screen with the approved line in full, 25 Dec 2026) | not checked in this version |
 | ErrorRate | beta ver09 | pass | pass | pass | pass | 2026-12-25 | beta ver09: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
+| EyewitnessLab | beta ver03 | pass | pass | pass | pass | 2026-12-28 | beta ver03: Check, and 9 of 9 steps on what changed, 28 Dec 2026 (beta ver02: Check, and 15 of 15 steps as listed, 26 Dec 2026) | not checked in this version |
 | FDAES | beta ver09 | pass | pass | pass | pass | 2026-12-25 | beta ver09: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver08: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | FinanceLab | beta ver19 | pass | pass | pass | pass | 2026-12-25 | beta ver19: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver18: Check, and Forecasting's Help page 1/2 with its changed paragraph, 23 Dec 2026) | not checked in this version |
 | FishLab | beta ver08 | pass | pass | pass | pass | 2026-12-25 | beta ver08: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026, and 6 of 6 steps as listed, one of them with the largest pond at 250 fish, 24 Dec 2026) | not checked in this version |
@@ -41,8 +45,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | GraphLab | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | HotSpotLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | IDLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help) | not checked in this version |
+| JuryLab | beta ver04 | pass | pass | pass | pass | 2026-12-28 | beta ver04: Check, and 9 of 9 steps on what changed, 28 Dec 2026 (beta ver03: Check, and all of its steps, 25 Dec 2026) | not checked in this version |
 | LineupLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help) | not checked in this version |
 | LRLab | beta ver07 | pass | pass | pass | pass | 2026-12-25 | beta ver07: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver06: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
+| MatchLab | beta ver03 | pass | pass | pass | pass | 2026-12-28 | beta ver03: Check, and 6 of 6 steps on what changed, 28 Dec 2026 (beta ver02: Check, and 14 of 14 steps as listed, 26 Dec 2026) | not checked in this version |
 | MeasureLab | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | MetaLab | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
 | MontyLab | beta ver05 | pass | pass | pass | pass | 2026-12-25 | beta ver05: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
@@ -57,7 +63,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | RankLab | beta ver11 | pass | pass | pass | pass | 2026-12-25 | beta ver11: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver10: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | RateLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | RegressLab | beta ver07 | pass | pass | pass | pass | 2026-12-25 | beta ver07: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver06: Check, the first page and the page after it, 23 Dec 2026) | not checked in this version |
-| ResampLab | beta ver10 | pass | pass | pass | pass | 2026-12-25 | beta ver10: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver09: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
+| ResampLab | beta ver10 | pass | pass | pass | pass | 2026-12-28 | beta ver10: Check, and the first screen with the approved line in full, 28 Dec 2026 (beta ver09: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | RiskLab | beta ver07 | pass | pass | pass | pass | 2026-12-25 | beta ver07: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver06: Check, and the first page of Help with its new words, 23 Dec 2026) | not checked in this version |
 | RRLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
 | RTMLab | beta ver06 | pass | pass | pass | pass | 2026-12-25 | beta ver06: Check, and the first screen with the approved line in full, 25 Dec 2026 (beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026) | not checked in this version |
@@ -81,7 +87,9 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **BayesLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Times are worked out from the number of statements, not measured on a calculator.
 - **BayesTree, not covered:** The four points were checked in a runner on a PC, not on a calculator. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The exact fractions and formulas made by the calculator's algebra system were not run.
 - **BenfordLab, not covered:** Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried. Values beyond 1E299 or below 1E-299 were not tried.
+- **BetaDistLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The numbers were compared with SciPy. The program can't say which model is right, or what a published norm would be. The CDF page and the Percentiles page have not been timed on a calculator.
 - **BiNorm3D, not covered:** Everything ran in a simulation on a PC, not on a calculator. The touch was tested with a finger that the runner moves, not on a real screen. How long a frame takes was not measured on a G1.
+- **BloodLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The stains are made up and are true ovals, which are easier to measure than real ones. A real stain was not tried. The margin counts small random errors of measuring and no others.
 - **BurrLab, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The Python engine's own text was run by Python on a PC, not by the calculator's MicroPython; the exact answers of the algebra system and the true speed were not tested.
 - **CentralLimit, not covered:** The two pages that use the CAS were checked only with their decimal fallback, not with the exact fractions that the CAS writes. Everything ran in the runner on a PC, which is a model of the calculator and not the calculator; true speed and true text widths were not tried.
 - **CheckLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Degrees of freedom stop at 200. A result printed only as p < .05 cannot be typed. The three misprints and the count of 2,834 wrong values rest on the project's own check of 15 and 16 November 2026 and were not checked again. The title of the article of Nuijten and others is from memory.
@@ -90,6 +98,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **CoinLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Hill's article was not opened again. The times were worked out from the number of steps, not measured.
 - **ConfoundLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Robinson's and Selvin's papers and the textbook were not opened again. The times were worked out from the number of steps, not measured.
 - **CorrLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The history (Galton, Wagih), Cleveland and others and Fisher were not opened again.
+- **DamagesLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Real cases were not tried: the worker and both experts are made up. The help gives examples of court rules, not the rule of any one court.
 - **DataLoad, not covered:** Everything ran in a simulation on a PC with 12-digit arithmetic. A G1 and a G2 have not run this version, so true speed is not known, and true text width was seen only on the pages read on the Virtual Calculator. Real matrix files from the Data Loader page, and a calculator whose Statistics app was never opened, were not tried.
 - **DescribeLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. How long the ogive takes was worked out from the number of steps, not measured. Urroz (2000), Sturges (1926) and Sheppard (1898) were not opened again.
 - **DesignChooser, not covered:** Everything ran in a simulation on a PC, not on a calculator. Bachman and Schutt (2024) and Campbell and Stanley (1963) were not opened again.
@@ -98,6 +107,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **DrugSampLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The ENFSI guideline was not opened again for this round; its printed numbers are as an earlier version recorded them.
 - **EpiStats, not covered:** Everything ran in a simulation on a PC, with every step rounded to 12 digits, not on a calculator. The lines with exact fractions from the calculator's algebra system were not run, and tables with a total above 2,000 have no Fisher test.
 - **ErrorRate, not covered:** Everything ran in a simulation on a PC, not on a calculator. The CAS lines were not run, and the Python block was run on a PC, not in the calculator's MicroPython.
+- **EyewitnessLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Three studies give the counts. One of them was read as an abstract, with its counts from a later article. The numbers describe many witnesses, not one. No person has held the counts against the printed articles.
 - **FDAES, not covered:** The four points were checked in a runner on a PC, not on a calculator. Text widths and times are estimates, and touch was tried by sending positions, not with a finger. The published papers were not opened again: the Willems and Liversidge tables were compared with a second copy typed earlier, and the Bang and Ramm numbers have no second copy to compare with.
 - **FinanceLab, not covered:** Checked in a runner on a PC, not on a calculator. The true speed, the real widths of the letters and the typing of dates in the calculator's own form must be looked at on the calculator. Drags were tried with scripted finger positions, not with a finger.
 - **FishLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The history (Petersen, Lincoln, Ball) was not opened again.
@@ -107,8 +117,10 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 - **GraphLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Tufte's and Huff's books were not opened. That people see big areas as somewhat too small is general knowledge of the literature on judging size, not looked up.
 - **HotSpotLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The 6 in 100 is from a simulation of 4,000 maps, not an exact number. The textbook was not opened.
 - **IDLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The paper was not opened again; its numbers are those copied on 1 Dec 2026 in verify/round43/source_numbers.json. "Someone else" keeps the paper's two normal curves; only the way they are joined with sex differs in the 1.26.
+- **JuryLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The case pages follow passages of the opinions, not the whole printed text, and no person has compared them. How the Court got .000006 in Whitus v. Georgia isn't known. The time that 500 deals take was worked out, not measured.
 - **LineupLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. How long a chart takes was worked out from the number of steps, not measured. The two articles and the Handbook were not opened again; the counts are those that were checked for beta ver01.
 - **LRLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Lucy's book, the ENFSI guideline and the Handbook were not opened again for this round. How long a chart takes was worked out from the number of steps, not measured.
+- **MatchLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. The city and the match rate are made up. The model takes every other person to match with the same probability, and leaves out close relatives, who may match more often.
 - **MeasureLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Spearman's paper of 1904 was not read. The times were worked out from the number of steps, not measured.
 - **MetaLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. From 2 to 15 studies. The articles were not opened again: the credits rest on the program's own notes. The CBT counts have one source only, the R package metadat, as help page 10 says.
 - **MontyLab, not covered:** Everything ran in a simulation on a PC, not on a calculator. Selvin's letters and Tierney's article were not opened again; the sentence about Gardner and Diaconis is from the header's record of the article.
@@ -611,6 +623,7 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | ResampLab | After Quit the end of the text was cut: the exact p or the interval | Six or seven lines in a box that shows five; found by looking for the fault of FDAES in every program | 2026-12-22 |
 | ResampLab | The page "BCa details" stopped the program with "Error: Invalid input" | The calculator's INSTRING refuses an empty first text, and the test runner gave 0 there. It stops there now too, for every program; found on the Virtual Calculator | 2026-12-22 |
 | ResampLab | The page "BCa details" could show the z₀ of an earlier run | z₀ was set only when a could be worked out | 2026-12-22 |
+| ResampLab | Data as small as 0.00000000000000000001 stopped the program with "Error: Invalid input" | The calculator's ROUND takes at most 12 decimals; found by its saved test once the simulation knew that limit | 2026-12-28 |
 | RiskLab | Help said that the same risk at each score makes the PPV equal | Two kinds of fairness were taken for one | 2026-12-22 |
 | RiskLab | On the fairness pages the Right key lowered the cut-off | The key was tied to the place on the curve, and those pages have no curve | 2026-12-22 |
 | RiskLab | The Rossi ROC plot took about 7 s, again on every visit | Every point was worked out and drawn anew | 2026-12-22 |
@@ -721,6 +734,31 @@ The four points were checked in a PPL runner on a PC, which is a simulation. The
 | TrendTest | The 0 key did nothing and the 1 key restored | The wrong key number | 2026-12-22 |
 | TrendTest | The slope with midranks was cut to one digit | At most six decimals | 2026-12-22 |
 | TrendTest | The small faults left over from the check on the Virtual Calculator; verify/round127/README.md names them | Seen on the Virtual Calculator, and too small to hold up the rounds before | 2026-12-23 |
+| BetaDistLab | Two proportions of one row did not add up to 1 on the screen (0.5658 and 0.4343) | Both numbers end on a half and were rounded up | 2026-12-24 |
+| BetaDistLab | A very small a or b read 0.000, which no beta curve can have | Three decimals were always used; found on the Virtual Calculator | 2026-12-24 |
+| BetaDistLab | The main page's last line could pass the right edge | The added decimals made it longer than its place | 2026-12-24 |
+| BloodLab | The labels of four soft keys would have been cut at the edge of their keys | They were wider than a key | 2026-12-24 |
+| BloodLab | "Expected: about 97.5%" was too low where the margin ends at 90 degrees | Up to 99.7% of the repeats fall inside the margin there; the page says "97.5% or more" now | 2026-12-24 |
+| BloodLab | A typed SD of 0.0004 was shown as 0 | Numbers are kept to 0.001; SDs that round to 0 are refused now | 2026-12-24 |
+| BloodLab | Two sentences on the page Margin of error did not agree when both sides of the margin are equal | There was no sentence for a tie | 2026-12-24 |
+| DamagesLab | With a discount rate of 0%, the bank page could show interest of -$1 | Rounding | 2026-12-25 |
+| DamagesLab | The page for FinanceLab promised cents that FinanceLab does not show for very large amounts | The size of the amount was not looked at | 2026-12-25 |
+| DamagesLab | The page for FinanceLab ran over its footer when the payments fall in the middle of the year | One line more than the page has room for | 2026-12-25 |
+| DamagesLab | A quiz reason said $749,917 where the answer is $749,919 | The number in the reason was not the one that the lab works out | 2026-12-25 |
+| DamagesLab | Help 5 gave growth factors where it spoke of rates (1.03 / 1.02 for 0.98%) | The last step, minus 1, was missing; found by ChatGPT's check of the sources | 2026-12-26 |
+| EyewitnessLab | The first page said that some witnesses "chose someone else", although every one of them chose the suspect | The sentence mixed up two questions | 2026-12-25 |
+| EyewitnessLab | A help title ran out of its page | Its width was not checked | 2026-12-25 |
+| EyewitnessLab | The curve for witnesses who were not sure had the color for "someone else" | One color for two meanings; it is gray now | 2026-12-25 |
+| EyewitnessLab | The 2012 study's lowest group read "0 to 60", and its lowest rating is 10 | One range stood for all three studies; found by ChatGPT's check of the sources | 2026-12-26 |
+| JuryLab | The page about Berghuis said "about 7% of the time" for 6.1% | A wrong number in the text | 2026-12-25 |
+| JuryLab | "Unusual" was decided on the exact number and not on the rounded one that the page shows | The comparison came before the rounding | 2026-12-25 |
+| JuryLab | Four lines were too wide at the largest numbers | Only ordinary numbers had been tried | 2026-12-25 |
+| JuryLab | In a large pool all bars of the page of deals could stand on one spot | The width of a bar came out as 0 pixels | 2026-12-25 |
+| JuryLab | 16 presses of Down on the first page stopped the program with "Error: Invalid input" | The calculator's ROUND takes at most 12 decimals, and the simulation took any number; found on the Virtual Calculator | 2026-12-25 |
+| JuryLab | With typed numbers a page read "The community: 33.33% the group." | Typed numbers have no name for the group | 2026-12-25 |
+| MatchLab | With a very rare match a page said that it ruled out all but "about 0.01" people | There was no sentence of its own for less than one person | 2026-12-25 |
+| MatchLab | Text on the tinted boxes was too light to read well | The contrast was 3.1 to 1; it is 5.7 to 1 or more now | 2026-12-25 |
+| MatchLab | One line was wider than its space at the largest numbers | Only ordinary numbers had been tried | 2026-12-25 |
 | CollatzLab_Claude | Every range with a mean above its median was called skewed right; 6 to 15 is skewed left | A rule of thumb was written as a rule | 2026-12-22 |
 | CollatzLab_Claude | When several numbers share the most steps, only the first was marked and nothing said so | The search kept the first one | 2026-12-22 |
 | CollatzLab_Claude | New and then Cancel lost the results of an 11-second count | Cancel went back to the menu | 2026-12-22 |
