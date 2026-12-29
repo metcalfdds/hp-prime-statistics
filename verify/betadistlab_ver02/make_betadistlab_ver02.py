@@ -11,6 +11,7 @@ puts each text into that line and changes nothing else on it.  A line that does 
 import io, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
 OLD = os.path.join(REPO, 'verify', 'round140', 'BetaDistLab_beta_ver01.txt'); OUT = os.path.join(REPO, 'candidates', 'BetaDistLab_beta_ver02.txt')
+if not os.path.exists(OUT) and os.path.exists(os.path.join(REPO, 'programs', 'BetaDistLab_beta_ver02.txt')): OUT = os.path.join(REPO, 'programs', 'BetaDistLab_beta_ver02.txt')   # round 143
 L = [''] + io.open(OLD, encoding='utf-8').read().split('\n')          # L[n] is line n of beta ver01
 T, FORM, USED = {}, [], set()
 for l in io.open(os.path.join(HERE, 'approved_wording.txt'), encoding='utf-8'):
@@ -127,5 +128,5 @@ L[n] = '''// beta ver02 (25 Dec 2026): the same math in ChatGPT's words, which R
 left = [(a, k, T[a][k]) for a in T for k in range(len(T[a])) if (a, k) not in USED]; assert not left, left
 S = '\n'.join(L[1:])
 if '--check' in sys.argv:
-    same = io.open(OUT, encoding='utf-8').read() == S; print('candidates/BetaDistLab_beta_ver02.txt', 'is what this script makes' if same else 'DIFFERS from what this script makes'); sys.exit(not same)
+    same = io.open(OUT, encoding='utf-8').read() == S; print(os.path.relpath(OUT, REPO).replace(os.sep, '/'), 'is what this script makes' if same else 'DIFFERS from what this script makes'); sys.exit(not same)
 io.open(OUT, 'w', encoding='utf-8', newline='\n').write(S); print('wrote', os.path.relpath(OUT, REPO), len(S), 'characters;', len(USED), 'approved texts in place')

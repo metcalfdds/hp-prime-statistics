@@ -4,6 +4,8 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the wording was edited by ChatGPT (OpenAI); it was put in and tested with Claude (Anthropic).*
 
+**28 December 2026, night (round 143): taken into `programs/`.** The program is the same file, byte for byte, now `programs/BetaDistLab_beta_ver02.txt`. The zip with its checked file is now `verify/round143/checked/BetaDistLab_beta_ver02_checked.zip`. Starter pack v56 and the Prime Loader v4a carry it, the Loader in Volume IV and Sample 9. It has not run on a real Prime. The next paragraph, and every place of this note that names `candidates/`, says how things stood before that round ([round 143](../../verify/round143/README.md)).
+
 BetaDistLab is still a candidate for Volume IV (`candidates/README.md`). It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What the program teaches, its method, its sources and its choices are in [the note of beta ver01](BetaDistLab_beta_ver01_CHANGES.md).
 
 ## What changed

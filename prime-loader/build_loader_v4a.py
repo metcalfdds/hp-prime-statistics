@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v3z.py -- assembles PrimeLoader_v3z.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v4a.py -- assembles PrimeLoader_v4a.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v3z.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v4a.py PACK.zip [OUT.html] [--kit PATH]
+v4a (28 Dec 2026, round 143): v3z's page built from starter pack v56, which holds seven more programs, the seven
+that were candidates until this round: BetaDistLab in Volume IV, and BloodLab, DamagesLab, DisparityLab,
+EyewitnessLab, JuryLab and MatchLab in Volume III.  The Population is 72 (verify/round143/make_v4a.py).
 v3z (28 Dec 2026, round 142): v3y's page built from starter pack v55, in which Norm3, EpiStats and AnovaLab have a
 new version (the warning on a call from Home; AnovaLab's first activity; verify/round142/make_v3z.py).
 v3y (25 Dec 2026, round 141): v3x's page built from starter pack v54, in which all 65 programs have a new version
@@ -305,7 +308,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v3z.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v4a.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -379,6 +382,14 @@ PROGRAMS = {
   'SeriesLab':    ('SeriesLab.hpprgm', 'beta ver01', 'Before and after: the interrupted time series', 'SeriesLab'),
   'TankLab':      ('TankLab.hpprgm', 'beta ver01', 'A game: estimate how many tanks were made from a few serial numbers', 'TankLab'),
   'TippettLab':   ('TippettLab.hpprgm', 'beta ver01', "Can a method's likelihood ratios be trusted? The Tippett plot", 'TippettLab'),
+  # v4a (round 143): the seven that were candidates until round 143 (their versions come from programs/ below)
+  'BetaDistLab':  ('BetaDistLab.hpprgm', 'beta ver02', 'Compare a normal curve and a beta curve for test scores that have a lowest and a highest value, and see how far the two disagree at a cutoff', 'BetaDistLab'),
+  'BloodLab':     ('BloodLab.hpprgm', 'beta ver03', 'Estimate the angle at which one drop of blood landed from the width and length of its stain, with an approximate 95% range', 'BloodLab'),
+  'DamagesLab':   ('DamagesLab.hpprgm', 'beta ver03', 'How much money today replaces years of lost pay? Pay growth, the discount rate, and one lump sum', 'DamagesLab'),
+  'DisparityLab': ('DisparityLab.hpprgm', 'beta ver03', 'Two groups are picked at different rates: three checks of the same gap, and why they can disagree', 'DisparityLab'),
+  'EyewitnessLab':('EyewitnessLab.hpprgm', 'beta ver03', 'A witness chooses the suspect from a lineup and says they are sure: how much does that count?', 'EyewitnessLab'),
+  'JuryLab':      ('JuryLab.hpprgm', 'beta ver04', "How often would a random draw do this? A jury pool, a lawyer's strikes, and the jury itself", 'JuryLab'),
+  'MatchLab':     ('MatchLab.hpprgm', 'beta ver03', "What does a 1 in 100,000 match mean? The lab's statement beside the prosecutor's fallacy and the defender's fallacy", 'MatchLab'),
 }
 
 # v1r: each program's version is read from the repository's programs/ folder, so the catalog cannot fall behind a
@@ -451,11 +462,12 @@ VOLUMES = [
                          'TDist3D', 'TestChooser', 'TTestLabG']),
   ('II',  'research methods', ['AgreeLab', 'CheckLab', 'ConfoundLab', 'DesignChooser', 'GraphLab', 'HotSpotLab', 'MeasureLab',
                                'NetworkLab', 'RateLab', 'RRLab', 'RTMLab', 'SeriesLab']),
-  ('III', 'applied statistics', ['BenfordLab', 'DNAMixLR', 'DrugSampLab', 'ErrorRate', 'FDAES', 'FinanceLab', 'GlassLab',
-                                 'IDLab', 'LineupLab', 'LRLab', 'MetaLab', 'NetLab', 'PhotoGramLab', 'ProfileLab',
+  ('III', 'applied statistics', ['BenfordLab', 'BloodLab', 'DamagesLab', 'DisparityLab', 'DNAMixLR', 'DrugSampLab',
+                                 'ErrorRate', 'EyewitnessLab', 'FDAES', 'FinanceLab', 'GlassLab', 'IDLab', 'JuryLab',
+                                 'LineupLab', 'LRLab', 'MatchLab', 'MetaLab', 'NetLab', 'PhotoGramLab', 'ProfileLab',
                                  'RiskLab', 'SurvLab', 'TippettLab', 'TTestLab']),
-  ('IV',  'advanced statistics', ['BayesLab', 'BiNorm3D', 'BurrLab', 'EpiStats', 'OCLab', 'RegressLab', 'StudRange',
-                                  'TrendTest']),
+  ('IV',  'advanced statistics', ['BayesLab', 'BetaDistLab', 'BiNorm3D', 'BurrLab', 'EpiStats', 'OCLab', 'RegressLab',
+                                  'StudRange', 'TrendTest']),
 ]
 # v3h: Volume I's Samples for a real HP Prime, in the order of a typical course, so that the programs a class uses at the
 # same time travel together (Roger, 14 Dec 2026, about 22:00, chose "By topic, course order" over the alphabet):
@@ -472,10 +484,13 @@ ALWAYS_OFFERED = 'TestChooser'      # the flowchart fits every Sample of Volume 
 # than one, by topic, as Volume I does.  Volume III's 15 were 1,460,572 characters in v3r and are 1,565,931 now.
 LATER_SAMPLES = {
   # v3x (round 139): PhotoGramLab, taken in from candidates/, joins the first of the two.
-  'III': [('evidence and likelihood ratios', ['DNAMixLR', 'GlassLab', 'IDLab', 'LineupLab', 'LRLab', 'NetLab',
-                                              'PhotoGramLab', 'ProfileLab', 'TippettLab']),
-          ('data, error rates, and risk', ['BenfordLab', 'DrugSampLab', 'ErrorRate', 'MetaLab', 'RiskLab', 'SurvLab',
-                                           'TTestLab'])],
+  # v4a (round 143): BloodLab, EyewitnessLab and MatchLab join the first, and DamagesLab, DisparityLab and JuryLab
+  # the second.
+  'III': [('evidence and likelihood ratios', ['BloodLab', 'DNAMixLR', 'EyewitnessLab', 'GlassLab', 'IDLab', 'LineupLab',
+                                              'LRLab', 'MatchLab', 'NetLab', 'PhotoGramLab', 'ProfileLab',
+                                              'TippettLab']),
+          ('data, error rates, and risk', ['BenfordLab', 'DamagesLab', 'DisparityLab', 'DrugSampLab', 'ErrorRate',
+                                           'JuryLab', 'MetaLab', 'RiskLab', 'SurvLab', 'TTestLab'])],
 }
 
 DATA = {
@@ -706,11 +721,11 @@ catalog = {
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v3z',
+  'loader': 'v4a',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v3z.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v4a.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -749,7 +764,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v3z.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v4a.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

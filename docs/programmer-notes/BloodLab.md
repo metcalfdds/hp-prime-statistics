@@ -1,8 +1,8 @@
 # BloodLab: notes for programmers
 
-`candidates/BloodLab_beta_ver03.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
+`programs/BloodLab_beta_ver03.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
 
-It is a candidate for Volume III, written on 24 December 2026, and it waits in `candidates/`. It was made and tested in the PC simulation, and the same afternoon the 16 steps were run on the Virtual Calculator on Roger's PC with beta ver01. Beta ver02 and beta ver03, of 25 December, have the same math and ChatGPT's wording. On 28 December the 16 steps were run with beta ver03, all as listed. None has been on a real HP Prime. Its page stands here because the way it is built belongs to the same story as the others. The last parts, its history and its tests, are written by hand until it is in `programs/`.
+It is a program of Volume III, written on 24 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). It was made and tested in the PC simulation, and the same afternoon the 16 steps were run on the Virtual Calculator on Roger's PC with beta ver01. Beta ver02 and beta ver03, of 25 December, have the same math and ChatGPT's wording. On 28 December the 16 steps were run with beta ver03, all as listed. None has been on a real HP Prime. Its page stands here because the way it is built belongs to the same story as the others. The last parts, its history and its tests, were written by hand while it was a candidate.
 
 ## What it does
 
@@ -54,7 +54,7 @@ The first four were found by the checks on the PC, before the first version.
 
 ## Limits, and what is not done
 
-- **It has not been on a G1, a G2, an iPhone or an iPad.** How fast it is there, "Stopped by Esc", and a finger on the glass are still to be tried. The checked file from the Virtual Calculator is `candidates/BloodLab_beta_ver03_checked.zip`.
+- **It has not been on a G1, a G2, an iPhone or an iPad.** How fast it is there, "Stopped by Esc", and a finger on the glass are still to be tried. The checked file from the Virtual Calculator is `verify/round143/checked/BloodLab_beta_ver03_checked.zip`.
 - By a count of its statements, the 500 repeats take at least 1.5 seconds on a G1. No real calculator has timed them.
 - The two published tables (Kowalske and others, 2025, Table 2; Drazdik and others, 2024) were held against the papers by ChatGPT on 25 December, and they agree. A person has not done that. The three papers on bullet holes were read as abstracts only, and the help marks them.
 - One stain, one flat surface. No curve of flight, no origin, no cause.

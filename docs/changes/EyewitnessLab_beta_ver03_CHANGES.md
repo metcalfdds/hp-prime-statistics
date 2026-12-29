@@ -4,6 +4,8 @@
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the direction and the decisions are the author's; the sources were audited and the new wording was written by ChatGPT (OpenAI); each correction was checked at its source, put in and tested with Claude (Anthropic).*
 
+**28 December 2026, night (round 143): taken into `programs/`.** The program is the same file, byte for byte, now `programs/EyewitnessLab_beta_ver03.txt`. The zip with its checked file is now `verify/round143/checked/EyewitnessLab_beta_ver03_checked.zip`. Starter pack v56 and the Prime Loader v4a carry it, the Loader in Volume III and Sample 5. It has not run on a real Prime. The next paragraph, and every place of this note that names `candidates/`, says how things stood before that round ([round 143](../../verify/round143/README.md)).
+
 EyewitnessLab is still a candidate for Volume III. It is in no starter pack, in no Sample of the Prime Loader, and not on the website. What it teaches is in [the note of beta ver01](EyewitnessLab_beta_ver01_CHANGES.md).
 
 ## What the audit found

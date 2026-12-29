@@ -1059,7 +1059,7 @@ check('W1 the program is what its build script makes of beta ver01 and the appro
 w2 = subprocess.run([sys.executable, os.path.join('verify', 'betadistlab_ver02', 'only_words.py')], capture_output=True, text=True, encoding='utf-8')
 check('W2 with every text and comment taken out, the two versions are the same lines of code, but for the places of the opening page (%s)' % w2.stdout.strip().split('\n')[0], w2.returncode == 0, w2.stdout[-600:])
 if not NOZIP:
-    zp = os.path.join('candidates', NAME + '_checked.zip'); ok_z = os.path.exists(zp)
+    zp = next((p for p in (os.path.join('candidates', NAME + '_checked.zip'), os.path.join('verify', 'round143', 'checked', NAME + '_checked.zip')) if os.path.exists(p)), ''); ok_z = bool(zp)
     if ok_z:
         sys.path.insert(0, os.environ['HPKIT']); from hpkit import program as kitprog
         with zipfile.ZipFile(zp) as z: data = z.read(NAME + '.hpprgm')
