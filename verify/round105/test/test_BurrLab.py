@@ -2,7 +2,7 @@
 The runner has no MicroPython, so every fit here is the PPL engine's. R (optim on the 41 BJS values): C 10.84, K 0.898, S 150.1,
 P(X > 216) = 0.0284869; the starting shape C 2, K 1.5, S 10 gives 0.0000989.  (Since round 125 the new file is beta ver06.)"""
 from play_beta import *
-O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver11'); t = T()
+O, N = old('BurrLab_beta_ver03'), new('BurrLab_beta_ver12'); t = T()
 FIT = ('bu_Fit',)
 def both(ev, **k): return play(O, ev, mute=FIT, **k), play(N, ev, mute=FIT, **k)
 def line(p, *w): return [x for x in p.scr if all(q in str(x) for q in w)]
@@ -38,7 +38,7 @@ def piles(path):
     p = fn(path); p.f('bu_Init'); p.getkey = lambda: -1; p.cur['G0'] = []
     for s in ('Fitting the Burr XII', 'Burr XII fit (MicroPython)', 'Fitting the rivals (PPL)', 'Standard errors (Hessian)'): p.G['BUPROGT'] = s; p.f('bu_Prog', .5)
     return [i[1] for i in visible(p.cur['G0'])]
-a, b = piles(O), piles(N); t.old('%d messages on one line' % len(a)); t.ok('5 one message at a time', b == ['Standard errors (Hessian)  (Esc stops)'], b)
+a, b = piles(O), piles(N); t.old('%d messages on one line' % len(a)); t.ok('5 one message at a time', b == ['Standard errors (Hessian).  Press Esc to stop.'], b)
 # 6. K+ after the animation
 for nm, sel in (('Family', None), ('Explore', 2)):
     r = []

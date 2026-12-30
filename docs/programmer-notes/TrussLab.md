@@ -1,6 +1,6 @@
 # TrussLab: notes for programmers
 
-`extras/showcase/TrussLab_beta_ver04.txt`. PPL only. One exported routine, `TrussLab()`, and 42 private ones, all named `jw...`. The engineering showcase; it is in no student download. Help page 4 of the program tells how the forces are worked out.
+`extras/showcase/TrussLab_beta_ver05.txt`. PPL only. One exported routine, `TrussLab()`, and 42 private ones, all named `jw...`. The engineering showcase; it is in no student download. Help page 4 of the program tells how the forces are worked out.
 
 ## What it does
 

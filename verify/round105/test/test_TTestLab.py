@@ -22,7 +22,7 @@ def tests(nm, G):
     o, n = go(V, ev, pre=pre), go(N, ev, pre=pre); c = lambda p: [round(z[2] * G1, 1) for z in p.pages[-5:]]
     O('seconds: step 1, a dead key, step 4, a dead key, a tap on the picture', c(o)); cn = c(n)
     T('step 1 and step 4 under 1.5 s, a dead key and a dead tap under 0.1 s', cn[0] < 1.5 and cn[1] < .1 and cn[2] < 1.5 and cn[3] < .1 and cn[4] < .1, cn)
-    sh = lambda p, i: [t for t in p.pages[i][1] if t != 'Esc = quit']
+    sh = lambda p, i: [t for t in p.pages[i][1] if t != 'Esc quits.']
     T('steps 1 and 4 show what they showed', sh(o, -5) == sh(n, -5) and sh(o, -3) == sh(n, -3), [t for t in sh(n, -3) if 'obt =' in t])
     T('t from Python for the 1,000 pairs', abs(n.G[up + 'T'] - (lambda d: (sum(d) / 1000) / (math.sqrt(sum((x - sum(d) / 1000) ** 2 for x in d) / 999) / math.sqrt(1000)))([a - b for a, b in zip(D['D1'], D['D2'])])) < 1e-6, n.G[up + 'T'])
     bz = [s for s in [n] if any('Working ...' in str(i[1]) for scr in s.scr for i in scr if i[0] == 'T')]
@@ -74,7 +74,7 @@ def tests(nm, G):
     ev = [P(1), P(4), F(123, 1000000, 987, 999999)] + TW + [SK(5), K(4)]; n = go(N, ev); a = rr('123/1000000-987/999999')[0]; T('two proportions', any(t.replace('−', '-').endswith('= %.6f' % a) for t in g(n)), '%s | R %.9f' % (g(n), a)); T('it stays clear of "magenta area = p"', all(8 + tw(t, 1) < 216 for t in g(n)))
     ev = [P(1), P(4), F(48, 216, 66, 216)] + TW + [SK(5), K(4)]; T('0.001 and more as before', g(go(V, ev)) == g(go(N, ev)), g(go(N, ev)))
     print('7. what Esc does')
-    o, n = go(V, [P(4), K(8), K(8), K(8), K(8), K(4)]), go(N, [P(4), K(8), K(8), K(8), K(8), K(4)]); T('each of the five steps says "Esc = quit", clear of its title', sum('Esc = quit' in p for _, p, _ in n.pages) == 5 and not o.has('Esc = quit') and all(8 + tw(p[0], 2) < 262 for _, p, _ in n.pages[1:]))
+    o, n = go(V, [P(4), K(8), K(8), K(8), K(8), K(4)]), go(N, [P(4), K(8), K(8), K(8), K(8), K(4)]); T('each of the five steps says "Esc quits.", clear of its title', sum('Esc quits.' in p for _, p, _ in n.pages) == 5 and not o.has('Esc = quit') and all(8 + tw(p[0], 2) < 262 for _, p, _ in n.pages[1:]))
     if G:
         print('8. the t crit of the hand rule')
         ev = SEP + [F(0, 1000, 2, 0, 0.00001, 10000)] + TW + [SK(2), K(4)]; o, n = go(V, ev), go(N, ev); g = lambda p: [t for t in pg(p) if 'safe' in t]
@@ -98,7 +98,7 @@ def tests(nm, G):
         elif ty == 3: b = [P(1), P(2), P(1), F(u(), s(), m(), u())]
         else: b = [P(1), P(4), F(r.randint(1, 50), 90, r.randint(1, 50), 80)]
         ev = b + [P(r.randint(1, 3)), P(r.randint(1, 6)), SK(1), SK(2), SK(3), SK(4), SK(5), K(4)]; o, n = go(V, ev), go(N, ev); assert o.err is None and n.err is None, (o.err, n.err)
-        cl = lambda p: [[t.replace(' (off the plot)', '') for t in q if t != 'Esc = quit' and 'just ' not in t and not t.startswith('(p ') and 'safe' not in t and (G or 't-table, row df' not in t)] for _, q, _ in p.pages]
+        cl = lambda p: [[t.replace(' (off the plot)', '') for t in q if t != 'Esc quits.' and 'just ' not in t and not t.startswith('(p ') and 'safe' not in t and (G or 't-table, row df' not in t)] for _, q, _ in p.pages]
         if cl(o) != cl(n) or o.ret != n.ret: bad.append((b, [x for x, y in zip(sum(cl(o), []), sum(cl(n), [])) if x != y][:2]))
     T('60 random problems, five steps each: the same lines and the same returned text', not bad, bad[:2] or n.ret)
     return V, N

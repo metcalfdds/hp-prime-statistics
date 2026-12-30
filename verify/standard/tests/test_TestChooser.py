@@ -88,7 +88,7 @@ waits = True
 for q in KEY:
     for n, cell in enumerate(KEY[q][:2]):
         fr.clear(); M.run([P(3), TAP(QX(cell[1]), QY(cell[0]))], pre=first(q)); s = [x for x in fr if any('Score = 1 of 1' in y for y in x)][-1]
-        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 2]; says = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]; waits = waits and says == 'Right!  Any key or tap = its details, Back = menu' and len(M.p.scr if hasattr(M.p, 'scr') else [1]) > 0
+        line = s[s.index(next(y for y in s if 'Score = 1' in y)) - 2]; says = s[s.index(next(y for y in s if 'Score = 1' in y)) - 1]; waits = waits and says == 'Right!  Tap the screen for its details.  Tap Back for the menu.' and len(M.p.scr if hasattr(M.p, 'scr') else [1]) > 0
         if n: t.ok('2 quiz case %d: the second accepted test is told why it is accepted' % q, 'Accepted too' in line and KEY[q][2] in line, line)
         elif 'Accepted' in line: t.ok('2 quiz case %d first answer' % q, False, line)
 t.ok('2 quiz: after a right answer the reason stands until a key or a tap, and the page says so (beta ver06; it stood for 0.6 seconds)', waits)

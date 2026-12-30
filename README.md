@@ -8,7 +8,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 
 ## What this is
 
-**71 teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the touch screen: drag a bound on a distribution curve and the shading follows, pour balls through a Galton board with a finger, rotate a 3-D normal surface, slide a cut-off along an ROC curve. They go with the four-volume book *Statisticles*:
+**71 teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the four-volume book *Statisticles*:
 
 | Volume | Topic |
 |---|---|

@@ -8,7 +8,7 @@ Everything here is free for educational and personal use ([LICENSE](LICENSE.txt)
 
 ## If you have five minutes: read the notes
 
-[**docs/lessons-learned_v7zzzzb.md**](docs/lessons-learned_v7zzzzb.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
+[**docs/lessons-learned_v7zzzzc.md**](docs/lessons-learned_v7zzzzc.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
 
 Three findings that save the most time:
 
@@ -27,11 +27,11 @@ Install by pasting the `.txt` file into a new program in the HP Connectivity Kit
 | Program | Try this |
 | --- | --- |
 | **CICatcher** | Drag the confidence level up and down: fifty intervals stretch or shrink, and the count of hits and misses updates. |
-| **GaltonBoard** | Hold a finger on the funnel and pour balls through the pegs; drag sideways to change p. |
+| **GaltonBoard** | Hold the mouse button or a finger on the funnel, and balls pour through the pegs; drag sideways over the pegs to change p. |
 | **BayesTree** | Slide the prevalence down and watch a 95 %-accurate test's positive predictive value collapse. |
 | **PowerViz** | Drag the H₁ curve; the α, β and power regions reshade as you move. |
 | **ScatterLab** | Fit a line by eye in Guess mode, then see least squares beat it. |
-| **BiNorm3D** | Turn the bivariate normal in 3-D with a finger, then slice it to see regression to the mean. |
+| **BiNorm3D** | Drag the picture to turn the bivariate normal surface in 3-D, then slice it to see regression to the mean. |
 | **AgreeLab** | Drag a count off the diagonal of the two neurologists' table and watch kappa fall. |
 | **RiskLab** | Drag the cut-off along the ROC curve and watch who gets flagged "high risk", group by group. |
 

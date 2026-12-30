@@ -1,7 +1,7 @@
 """test_AnovaLab.py -- round 105: one check for each fault fixed in AnovaLab beta ver03, beside what beta ver02 did.
 The reference values are R's (pchisq, qchisq, pf, qf), for example 11*0.005^2/qchisq(c(.975,.025), 11).  (Since round 124 the new file is beta ver05.)"""
 from play_beta import *
-O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver12'); t = T()
+O, N = old('AnovaLab_beta_ver02'), new('AnovaLab_beta_ver13'); t = T()
 A = [K(30), P(4)]                                                      # the opening page, then Variances
 one = lambda s, n, s0, c, alt: [P(1), F(s, n), F(s0, c), P(alt)]
 first = A + one(2, 12, 3, .95, 1)                                     # s = 2, n = 12, sigma0 = 3, two-sided
@@ -30,7 +30,7 @@ t.old(line(a, 'χ² =') + line(a, 'CI for σ²')); t.ok('4 s = 0.005: the workin
 ev = A + one(2, 1000, 3, .95, 1) + [K(20), K(20), K(20)]
 a, b = both(ev); t.old('three idle keys: %s s each' % [round(c * .00017, 1) for c in a.cost[-3:]])
 t.ok('5 a key that does nothing costs only the drawing (under 0.3 s)', max(b.cost[-3:]) * .00017 < .3, [round(c * .00017, 2) for c in b.cost[-3:]])
-t.ok('5 the page is the one beta ver02 drew, but for the label of fault 9', all(x == y or x.startswith('Typed') for x, y in zip(a.scr, b.scr)) and len(a.scr) == len(b.scr), [x for x in zip(a.scr, b.scr) if x[0] != x[1]] or '')
+t.ok('5 the page is the one beta ver02 drew, but for the label of fault 9', all(x == y or x.startswith('Typed') or 'arrow key for another page' in y for x, y in zip(a.scr, b.scr)) and len(a.scr) == len(b.scr), [x for x in zip(a.scr, b.scr) if x[0] != x[1]] or '')
 b = play(N, first + [K(30), P(5), F(.2)]); a = play(O, first + [K(30), P(5), F(.2)])
 t.ok('5 a new alpha is worked out at once', line(b, 'crit (α = 0.20)') and line(b, 'crit') == line(a, 'crit'), line(b, 'crit'))
 # 6. the 1970 draft preset

@@ -1,6 +1,6 @@
 # BiNorm3D beta ver04 — User's Guide
 
-The bivariate normal surface on the HP Prime, turned with a finger, for teaching correlation and regression to the mean. Pure PPL: the work per frame is drawing, not computing. No MicroPython is needed.
+The bivariate normal surface on the HP Prime, which turns when you drag it with your mouse or finger, for teaching correlation and regression to the mean. Pure PPL: the work per frame is drawing, not computing. No MicroPython is needed.
 
 **Status:** written for the 2026-09-09 firmware (2.4.2). **Not yet run on hardware.** The arithmetic was verified off-device against SciPy, and the PPL itself was run in the PC harness under degrees, radians and grads (`verify_BiNorm3D.py`, all checks passed). The checks to make on the first device run are listed in `BiNorm3D_beta1_NOTES.md`.
 

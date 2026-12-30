@@ -1,6 +1,6 @@
 # ChaosLab: notes for programmers
 
-`extras/showcase/ChaosLab_beta_ver05.txt`. PPL only. One exported routine, `ChaosLab()`, and 43 private ones, all named `kg...`. A showcase program: it is in no student download.
+`extras/showcase/ChaosLab_beta_ver06.txt`. PPL only. One exported routine, `ChaosLab()`, and 43 private ones, all named `kg...`. A showcase program: it is in no student download.
 
 ## What it does
 

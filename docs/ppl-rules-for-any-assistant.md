@@ -1,6 +1,6 @@
 # HP Prime PPL: the rules, condensed for any AI assistant
 
-*Version 5, 16 December 2026, with two rules about `LOCAL` corrected on 24 December 2026: a distillation of the Lessons Learned (`docs/lessons-learned_v7zzzw.md`) for a model with a small context window: about 6,200 words of rules and of the steps by which we test a program, and a example program of about 150 lines. Flat rules, no history, no evidence; the long document has both. Every rule here was found on an HP Prime G1 or G2 running the 2026-09-09 firmware, or on HP's Virtual Calculator of the same build. Version 1 (5 November 2026) was made from v7q; version 2 added number-only input fields, the limits of `STRING` and `STUDENT_CDF`, the second-pass standard deviation, the built-in apps' lists, more on touch and on the Python bridge; version 3 added a menu's eight items and 31-character title and the box of a returned line; version 4 (17 November 2026, from v7zx) added how a statistic's letter is written on the screen and the change-sign key in a form. Version 5 adds what the Lessons Learned found from v7zy to v7zzzw: the first line and the four Home settings that every program sets, the syntax that Check refuses (`MOD(a, b)`, `STEP -1`, a parameter named after a command, a variable spelled like a routine), lists (`SIZE`, arithmetic element by element, `DIFFERENCE`, `EQ`), how many of the 12 digits a screen may show, how a message box and `TEXTOUT_P` cut text, pictures inside a program, ordinary programs rather than apps, and the steps by which we test a program (section 12; Lessons Learned section 17 has them in full); its example is version 3. Roger Metcalf, 2026; written with AI assistance (Anthropic Claude).*
+*Version 5, 16 December 2026, with two rules about `LOCAL` corrected on 24 December 2026 and one on the words of an instruction added on 29 December 2026: a distillation of the Lessons Learned (`docs/lessons-learned_v7zzzw.md`) for a model with a small context window: about 6,200 words of rules and of the steps by which we test a program, and a example program of about 150 lines. Flat rules, no history, no evidence; the long document has both. Every rule here was found on an HP Prime G1 or G2 running the 2026-09-09 firmware, or on HP's Virtual Calculator of the same build. Version 1 (5 November 2026) was made from v7q; version 2 added number-only input fields, the limits of `STRING` and `STUDENT_CDF`, the second-pass standard deviation, the built-in apps' lists, more on touch and on the Python bridge; version 3 added a menu's eight items and 31-character title and the box of a returned line; version 4 (17 November 2026, from v7zx) added how a statistic's letter is written on the screen and the change-sign key in a form. Version 5 adds what the Lessons Learned found from v7zy to v7zzzw: the first line and the four Home settings that every program sets, the syntax that Check refuses (`MOD(a, b)`, `STEP -1`, a parameter named after a command, a variable spelled like a routine), lists (`SIZE`, arithmetic element by element, `DIFFERENCE`, `EQ`), how many of the 12 digits a screen may show, how a message box and `TEXTOUT_P` cut text, pictures inside a program, ordinary programs rather than apps, and the steps by which we test a program (section 12; Lessons Learned section 17 has them in full); its example is version 3. Roger Metcalf, 2026; written with AI assistance (Anthropic Claude).*
 
 **How to use this file with a model.** Put the whole file in the system prompt. Set the context length to at least 32,768 tokens and, for a reasoning model, the output budget to at least 16,384. Ask for one small program at a time. Run the checks of section 12 on what comes back (at the least the gate and the case scan) and paste their error lines into the next turn. The example at the end passes all of them; ask the model to imitate it. A program that passes every check on a PC can still fail on the calculator, so call it tested only after it has been Checked and run on HP's Virtual Calculator or on a calculator.
 
@@ -147,6 +147,7 @@
 - Every program starts with a comment header: name and version, one line on what it does, the author, the licence line, and what has and has not been tested on a calculator.
 - A hyphen joins a statistic's letter to its noun: `"t-test"`, `"F-test"`, `"z-values"`, and `"p-value"` with a small p, at the start of a title too; `"t critical value"` takes none. An expression such as n − 1 stands in parentheses of its own: `"df = (n - 1)"`, `"(k - 1) df"`. In a text the program wraps itself, write it without spaces, `"(k-1)"`, so that no line breaks inside it. The Prime's own names keep the Prime's spelling (Linear t test, T-Test: 1 μ).
 - On the screen, write "probability" and "proportion", never "chance" or "share" (our book's rule): say what is random where chance did something.
+- **An instruction on the screen is a whole sentence**: it begins with what to do, names the thing as a student sees it, and says what happens. "Press the left or right arrow key to move the line", never "Left/Right = move"; "Press Enter for the menu", never "Ent = menu"; "button", never "soft key". Where a number is typed, the screen says so.
 - Give every version the next number (our programs are labeled `Name_beta_verNN`); never change a file silently.
 
 ## 12. Before delivering a program, and how we test it
@@ -175,7 +176,7 @@ A 2 × 2 table analyzer: the first line and the four Home settings, one `INPUT` 
 ```
 #pragma mode( separator(.,;) integer(h32) )
 // ============================================================
-// TBL2X2 - version 3
+// TBL2X2 - version 4
 // Chi-square and odds ratio for a 2 x 2 table (a b / c d)
 // ============================================================
 // Author: Roger Metcalf, 2026. Written with AI assistance (Anthropic
@@ -288,7 +289,7 @@ BEGIN
   IF shH > 0 THEN
     TEXTOUT_P("(0.5 added to every cell, because a cell was 0)", G1, 10, shY, 1, RGB(90, 90, 90));
   END;
-  TEXTOUT_P("Any key or a tap: quit", G1, 10, 222, 1, RGB(90, 90, 90));
+  TEXTOUT_P("Press any key or tap the screen to quit.", G1, 10, 222, 1, RGB(90, 90, 90));
   BLIT_P(G0, 0, 0, G1);
   tbWaitAny();
 END;

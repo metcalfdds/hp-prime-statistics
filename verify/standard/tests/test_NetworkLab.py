@@ -3,7 +3,7 @@ from fractions import Fraction as Q
 from itertools import combinations
 import random
 from kit_number import *
-L = Lab('programs/NetworkLab_beta_ver05.txt', 'NETWORKLAB'); D = S; E_ = K(4); DR = {}; ORD = []
+L = Lab('programs/NetworkLab_beta_ver06.txt', 'NETWORKLAB'); D = S; E_ = K(4); DR = {}; ORD = []
 def tick(k): return lambda f, *a: (DR.__setitem__(k, DR.get(k, 0) + 1), ORD.append(k), f(*a))[2]
 for k in ('zjDraw', 'zjStats', 'zjBusy', 'zjWelcome'): L.wrap(k, tick(k))
 def run(ev, end=(E_,), **k): DR.clear(); ORD.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
@@ -68,7 +68,7 @@ R = random.Random(116)
 for k in range(40): n = R.randint(3, 12); V = sorted(R.sample(range(1, 13), n)); E = [e for e in combinations(V, 2) if R.random() < R.choice((.12, .25, .5, .85))]; net('random network %d: %d people, %d ties' % (k + 1, n, len(E)), put(V, E), V, E)
 print('2. People, picks and notes')
 r = run(p('E')); C.ok('a picked person: ties and percent, without working the network out again', 'E: 4 ties, go-between for about 23%.  Tap a second person.' in last(r) and DR['zjStats'] == 1, (bad(r), DR)); r = run(p('EE')); C.ok('a second tap lets go', int(r.G['ZJSEL']) == 0 and len(START) == r.G['ZJNT'] and DR['zjStats'] == 1, DR)
-r = run([TAP(160, 46)]); net('a new person L', r, V0 + [12], START); C.ok('  the note', 'A new person, L.  Tap L and a second person for a tie.' in last(r)); r = run([TAP(160, 46), TAP(310, 150)]); C.ok('a thirteenth person is refused in words', 'Twelve people are the most, so nobody was added.' in last(r) and r.G['ZJN'] == 12, last(r)); r = run([TAP(85, 98)]); C.ok('a person too close to another is refused in words', 'Too close to A: tap where there is more room.' in last(r) and r.G['ZJN'] == 11, last(r))
+r = run([TAP(160, 46)]); net('a new person L', r, V0 + [12], START); C.ok('  the note', 'A new person, L.  Tap L and a second person to tie them.' in last(r)); r = run([TAP(160, 46), TAP(310, 150)]); C.ok('a thirteenth person is refused in words', 'Twelve people are the most, so nobody was added.' in last(r) and r.G['ZJN'] == 12, last(r)); r = run([TAP(85, 98)]); C.ok('a person too close to another is refused in words', 'Too close to A: tap where there is more room.' in last(r) and r.G['ZJN'] == 11, last(r))
 r = run([D(2)]); C.ok('Delete without a pick: said in words', 'Tap a person first, then Delete.' in last(r)); r = run([t for c in 'ABCDEFGH' for t in p(c) + [D(2)]] + p('I') + [D(2)], tmax=60); C.ok('the last three people stay', r.G['ZJN'] == 3 and 'Three people are the fewest, so nobody was removed.' in last(r), bad(r) or last(r)[-2:])
 net('Start brings the first network back', run(p('AB') + p('G') + [D(2), D(1)]), V0, START)
 print('3. Keys and waiting')
@@ -80,5 +80,5 @@ r = run([D(6), P(4)] + [K(8)] * 4); H = [txt(r, i) for i in pages(r) if any('Net
 C.ok('four help pages, in order', not bad(r) and [h[0].split(':')[0] for h in H] == ['NetworkLab help %d/4' % i for i in range(1, 5)], (bad(r), [h[0] for h in H]))
 for w in ('G stands between about 53% of the pairs of others, and A, with the most ties, between about 11%', 'no path between the two counts 0', 'Brandes, U. (2001)', 'not who leads or who did anything', 'Not validated for forensic', 'nobody is more of a go-between than anybody else'): C.ok('help says: ' + w, w in A)
 r = run(p('E') + [D(5), K(7), E_]); t = [txt(r, j)[0] for j in pages(r)]; C.ok('Help with a person picked opens page 3, left goes back to 2', [x.split(':')[0][11:] for x in t if 'help' in x] == ['help 3/4', 'help 2/4'], t); r = run([D(5), E_]); C.ok('Help otherwise opens page 1', any('help 1/4' in txt(r, j)[0] for j in pages(r)), bad(r))
-T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', 'Who connects otherwise separate groups?' in T and 'beta ver05' in T, T)
+T = txt(L.run([K(1), E_]), 0); C.ok('the opening page: what to do first, and the version', 'Who connects otherwise separate groups?' in T and 'beta ver06' in T, T)
 layout(L); C.end()

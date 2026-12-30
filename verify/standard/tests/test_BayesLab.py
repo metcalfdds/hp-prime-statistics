@@ -1,6 +1,6 @@
 """test_BayesLab.py -- the four-point standard (verify/standard/README.md) for BayesLab.  Reference: the incomplete beta function by its continued fraction, quantiles by bisection, P(p1 < p2) by Simpson's rule, and the normal curve from math.erfc, all written here."""
 from kit_number import *
-L = Lab('programs/BayesLab_beta_ver07.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
+L = Lab('programs/BayesLab_beta_ver08.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
 def cnt(f, *a): DR[0] += 1; return f(*a)
 L.wrap('byDraw', cnt)
 def run(ev, **k): DR[0] = 0; return L.run([K(1)] + ev + [E_], tmax=k.pop('tmax', 40), **k)
@@ -90,7 +90,7 @@ for a, b, k1, n1, k2, n2 in ((1, 1, 48, 216, 66, 216), (.5, .5, 0, 5, 5, 5), (1,
         T2 = [mi(t) for t in T]; e += [(x, T) for x in w if mi(x) not in T2]; s = 'p₁ is %s than p₂.' % ('smaller' if lt >= gt - 1e-9 else 'larger'); pp = p4(max(lt, gt)); e += [] if has(r, s) and has(r, 'Probability %s that' % pp.replace('= ', '')) else [(s, pp)]
         if abs(r.G['BY_POST'][5] - lt) > 1e-6: e.append(('Home', r.G['BY_POST'], lt))
     C.ok('two groups, Beta(%s, %s), %d of %d and %d of %d' % (a, b, k1, n1, k2, n2), not e, e[:2])
-r = run(MENU(3)); C.ok('two proportions without data: it says to press Data', not bad(r) and has(r, 'No data yet: press Data and', 'type the two groups.'))
+r = run(MENU(3)); C.ok('two proportions without data: it says to press Data', not bad(r) and has(r, 'No data yet: tap Data and', 'type the two groups.'))
 r = run([D(2), F(7, 10)] + MENU(3)); C.ok('two proportions with data in group 1 only: said', not bad(r) and has(r, 'No data in 2.'))
 # ---- the forms
 st = lambda r: tuple(r.G[k] for k in ('BYA0', 'BYB0', 'BYK1', 'BYN1', 'BYK2', 'BYN2', 'BYM0', 'BYS0', 'BYXB', 'BYNM', 'BYSG'))
@@ -111,7 +111,7 @@ L.p.withstale = True; r = run([D(2), F(3, 9)]); C.ok('a key still down after a f
 for m, n in ((1, 2), (2, 5), (3, 6)):
     r = run(MENU(m) + MENU(7) + [E_]); C.ok('Help on this screen opens page %d' % n, not bad(r) and has(r, 'BayesLab help %d/11' % n), bad(r))
     r = run(MENU(m) + MENU(5) + [K(30), E_]); C.ok('Enter on Every number opens page %d' % (6 + m), not bad(r) and has(r, 'BayesLab help %d/11' % (6 + m)), bad(r))
-r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver07', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
+r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver08', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
 for i in range(1, 6): r = run(MENU(6) + [P(i), K(33), K(8)]); C.ok('example %d opens' % i, not bad(r), bad(r))
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

@@ -1,7 +1,7 @@
 """test_SpatterLab.py -- the four-point standard (verify/standard/README.md) for SpatterLab. References: the flight of each drop solved here step by step from its launch; the crossing by numpy.linalg.lstsq; the strings by trigonometry."""
 import numpy as np
 from kit_number import *
-L = Lab('extras/showcase/SpatterLab_beta_ver04.txt', 'SPATTERLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('extras/showcase/SpatterLab_beta_ver05.txt', 'SPATTERLAB'); D = S; E_ = K(4); DR = {}
 for k in ('sxDraw', 'sxOneDraw'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -35,7 +35,7 @@ for s in range(1, 7):
         L.p.G['SXVIEW'] = 1; T = L.draw('sxFloor'); pos = lambda a, b: '(%s, %s)' % (fx(half(a / 2, 1), 1), fx(half((216 - b) / 2, 1), 1)); w = 'Lines cross at %s, source at %s cm.' % (pos(*c), pos(sx, sy)); q += [] if w in T else [(w, T)]
 C.ok('%d patterns: every stain, the crossing, every string, the two pages' % n, not q, q[:2])
 print('2. The hidden source')
-r = run([D(6), P(4)]); v = [float(x) for x in r.G['SX_VALS']]; C.ok('a hidden source is not in the words of the end, nor in SX_VALS', not bad(r) and 'source hidden' in r.ret and 'cm up' not in r.ret and v[:4] == [10, -1, -1, -1], (r.ret, v)); C.ok('the note about New', has(r, 'The source is hidden.  Soft key New puts it in a new place.'))
+r = run([D(6), P(4)]); v = [float(x) for x in r.G['SX_VALS']]; C.ok('a hidden source is not in the words of the end, nor in SX_VALS', not bad(r) and 'source hidden' in r.ret and 'cm up' not in r.ret and v[:4] == [10, -1, -1, -1], (r.ret, v)); C.ok('the note about New', has(r, 'The source is hidden.  Tap New to put it in a new place.'))
 r = run([D(6), P(4), D(4), D(2), D(6), P(4)]); C.ok('nor on a page before it is shown; and Show brings it back', not find(r, 'cm up.  Touch') and has(r, 'hidden') and r.G['SXHIDE'] == 0 and 'source %d cm up' % r.G['SXH'] in r.ret, r.ret)
 for nm, ev in (('a finger', [TAP(100, 100)]), ('the + key', [K(50)]), ('the height form', [D(6), P(5)])): r = run([D(6), P(4)] + ev); C.ok('a hidden source does not move by %s, and the page says so' % nm, 'The source is hidden, so it does not move.  Menu shows it.' in last(r) and r.G['SXH'] == 60, last(r)[:2])
 r = run([]); C.ok('a source in sight is in both', r.ret == 'SpatterLab: 10 stains, source 60 cm up, strings 60.0 cm; see SX_VALS' and [float(x) for x in r.G['SX_VALS'][:4]] == [10, 80, 50, 60], r.ret)
@@ -51,5 +51,5 @@ r = run([D(6), P(5), F(120), K(50)]); C.ok('120 cm is taken, and + stops there w
 r = run([TAP(100, 100), D(2), TAP(100, 104)]); C.ok('a finger moves the source, and from the side its height', (r.G['SXSX'], r.G['SXSY'], r.G['SXH']) == (100, 100, 100)); r = run([K(33), K(47), TAP(100, 5)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['sxDraw'] == 1, DR)
 print('4. Help, the end and the words')
 for ev, p in (([], 1), ([D(2)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/5' % p))
-r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('help 4: 24 at most; \u22121 while hidden; the opening page: what to do', has(r, 'half long, but 24 at most', 'Move the starting point in the simulated scene and', 'not validated for forensic or legal use') and find(r, 'while hidden'))
+r = run([D(5)] + [K(8)] * 4 + [K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/5', ' '.join(txt(r, i)[0] for i in pages(r))) == list('123454')); C.ok('help 4: 24 at most; \u22121 while hidden; the opening page: what to do', has(r, 'half long, but 24 at most', 'Drag the red ring, the starting point of the drops, and', 'not validated for forensic or legal use') and find(r, 'while hidden'))
 layout(L); C.end()

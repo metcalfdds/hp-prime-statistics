@@ -225,7 +225,7 @@ for u, v in (((3, 2, 2.25, 4.125), (5, 6, 10, 20)), ((0, 2, 10, 10), (0, 1, 5, 5
     if den and num and not same(g['EP_IRRMH_CI'][1], float(num / den) * math.exp(1.959964 * math.sqrt(var / num / den)), 1e-6): bad.append((u, v, g['EP_IRRMH_CI']))
 p = M.run(st(3, (3, 2, 2.25, 4.125), (5, 6, 10, 20))); bad += [p.scr] * (not (L(p, '2.25') and L(p, '4.125') and L(p, 'PT = 6.375')))
 for v, w in ((.5, 'from 1 to 100,000'), (100001, 'at most 100,000'), (-1, 'from 0 to 100,000')): p = M.run([P(5), P(3), PLUS, F(3, 2, v, 5)]); bad += [(v, p.boxes)] * (w not in p.boxes[-1]); k += 1
-p = M.run([P(5), P(2), PLUS, F(5, 2, 4, 9)]); bad += [p.boxes] * ('smaller than its cases' not in p.boxes[-1]); p = M.run(st(3, (3, 2, 0, 0), (1, 1, 1, 1))); bad += [p.boxes] * ('Person-time cannot be zero' not in p.boxes[-1])
+p = M.run([P(5), P(2), PLUS, F(5, 2, 4, 9)]); bad += [p.boxes] * ('smaller than its cases' not in p.boxes[-1]); p = M.run(st(3, (3, 2, 0, 0), (1, 1, 1, 1))); bad += [p.boxes] * ('person-time must be greater than 0' not in p.boxes[-1])
 t.ok('1 stratified rates: person-times as typed (2.25, 4.125), zeros, the ends, five refusals', not bad, bad[:2], k + 2)
 # ---- sample sizes: every form at its ends; n from the normal quantiles of Python
 def ss(i, *v): return M.run([P(6), P(i), F(*v)])
@@ -252,7 +252,7 @@ for i, base, lim in ((1, (.5, .3, .05, .8), ((0, 1, -1, 2), (0, 1, .5), (0, 1, .
     for j, vs in enumerate(lim):
         for v in vs:
             e = list(base); e[j] = v; q = ss(i, *e); k += 1
-            if q.err or not q.boxes or not re.search(r'between 0 and 1|must differ|from 0\.001 to 0\.2|from 0\.5 to 0\.999|above 0 and at most 1,000|-10,000 to 10,000|non-zero', q.boxes[-1]): bad.append((i, j, v, q.err, q.boxes))
+            if q.err or not q.boxes or not re.search(r'between 0 and 1|must be different|from 0\.001 to 0\.2|from 0\.5 to 0\.999|above 0 and at most 1,000|-10,000 to 10,000|must not be 0', q.boxes[-1]): bad.append((i, j, v, q.err, q.boxes))
     q = M.run([P(6), P(i), NO, P(0)]); k += 1; bad += [(i, q.err)] * bool(q.err)
 t.ok('1 sample sizes: 0, 1, a negative and one step past each end are refused with the allowed numbers; Cancel', not bad, bad[:3] or '%d entries' % k, k)
 t.ok('2 a confidence of 98.75% is written whole; 95.0% as before', L(ss(3, .5, .05, .0125), 'Confidence = 98.75%') and L(ss(4, 10, 2, .05), 'Confidence = 95.0%'))
@@ -300,7 +300,7 @@ t.ok("3 Fisher's test: the box with the picked table never covers the red bar of
 import random
 from kit_lab import Lab
 from kit_touch import touching
-LW = Lab('programs/EpiStats_beta_ver11.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+LW = Lab('programs/EpiStats_beta_ver12.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
 for tb in T:
     for k in (1, 2, 3):
         LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])
@@ -320,7 +320,7 @@ says = {1: ('pages 17-04 and 17-05: 80 of 250 men and 120 of 250', X2_ + ' = 13.
         3: ('program III-6, page 18: group A 75 and 25, group B', X2_ + ' = 2.381', 'Pearson ' + X2_ + ' = ' + cp(H[3], 0), 'Yates ' + X2_ + ' = ' + cp(H[3], 1)),
         4: ('HP-65 Stat Pac 2 (1975), program 24, pages 92 to 94;', 'p\u2080 = 0.16, p\u2081 = 0.06, p\u2082 = 0.01, and their sum S = 0.23', 'this table: P = %.4f; one side: S = %.4f' % (f[a], S), 'two-sided: ' + pt(two(H[4])))}
 for i, tb in H.items():
-    p = M.run([P(1), SOFT(4), P(i)]); w = [x for x in says[i] + ("The data and the printed answer are Hewlett-Packard's.", 'any key or tap = the table') if x not in p.scr]
+    p = M.run([P(1), SOFT(4), P(i)]); w = [x for x in says[i] + ("The data and the printed answer are Hewlett-Packard's.", 'Press any key or tap the screen to see the table.') if x not in p.scr]
     t.ok("HP's example %d: its book, HP's answer and EpiStats's stand on its page" % i, fine(p) and not w and p.scr[0].startswith("HP's example: "), (p.err, w, p.scr))
     p = M.run([P(1), SOFT(4), P(i), ENT, SOFT(6), RT, RT]); t.ok('  its counts go into the grid, and Run works them out', fine(p) and tuple(p.G['EP_TABLE']) == tb and same(p.G['EP_CHISQ'], chi2(*tb)) and same(p.G['EP_CHISQ_YATES'], chi2(*tb, 1)) and same(p.G['EP_FISHER_P'], two(tb), 1e-6), (p.err, p.G['EP_TABLE'], p.G['EP_CHISQ']), 4)
 p = M.run([P(3), SOFT(4), P(1)]); w = [x for x in ('page 11: P(E\u2081) = 0.95, P(A/E\u2081) = 0.005, P(E\u2082) = 0.05 and', 'P(E\u2081/A) = .09', '1 - PPV = 95/1,090 = %.4f; PPV = %.4f' % (95 / 1090, 995 / 1090), "The four probabilities are Hewlett-Packard's.") if x not in p.scr]

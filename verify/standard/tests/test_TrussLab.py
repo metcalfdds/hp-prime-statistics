@@ -1,7 +1,7 @@
 """test_TrussLab.py -- the four-point standard (verify/standard/README.md) for TrussLab. Reference: every force again with numpy.linalg.solve on equations written here, and with the method of sections for four bars."""
 import numpy as np
 from kit_number import *
-L = Lab('extras/showcase/TrussLab_beta_ver04.txt', 'TRUSSLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('extras/showcase/TrussLab_beta_ver05.txt', 'TRUSSLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('jwDraw', lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

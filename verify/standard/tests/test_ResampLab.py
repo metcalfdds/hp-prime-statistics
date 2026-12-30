@@ -227,7 +227,7 @@ p = esc((big, [], [P(3), X100, MORE, SK(3)] + W), 2); q = lab(p, -3); j = ' '.jo
 bad = []
 for s_, l_, w in ((-1, .95, 'seed'), (10000, .95, 'seed'), (2.5, .95, 'seed'), (1e60, .95, 'seed'), (5, .4999, 'level'), (5, .9991, 'level'), (5, 0, 'level'), (5, 1, 'level'), (5, 95, 'level'), (5, -1, 'level')):
     p = L.run(W + [P(7), F(s_, l_), P(9)])
-    if len(p.said) != 1 or ('9,999' if w == 'seed' else '0.5 and 0.999') not in p.said[0] or p.G['RSSEED'] != 0 or p.G['RSLEV'] != .95: bad.append((s_, l_, p.said))
+    if len(p.said) != 1 or ('9,999' if w == 'seed' else '0.5 to 0.999') not in p.said[0] or p.G['RSSEED'] != 0 or p.G['RSLEV'] != .95: bad.append((s_, l_, p.said))
 A('1 seed and level past their ends, negative, decimal: refused with the limits, and the old ones stay', not bad, bad or '', 10)
 bad = []
 for s_, l_ in ((0, .5), (1, .999), (9999, .955), (3, .9), (4, .501)):
@@ -327,5 +327,5 @@ for t, w in (('exact: at most 2,000 splits, and why', '2,000 splits, to keep the
 A('2 no paragraph of a page or of help loses its last words', not LOST, LOST or '')
 A('1 every number field takes numbers only (the calculator refuses a list there)', not L.loose, L.loose or '')
 A('1 2 no stop and no text past an edge in %d sessions' % L.n, not L.bad, L.bad[:4] or '')
-long_ = too_long('ResampLab_beta_ver10', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver05)' % len(RETS), len(RETS) > 40 and not long_, long_[:3] or '')
+long_ = too_long('ResampLab_beta_ver11', RETS); A('2 what Quit gives fits the five lines of the calculator\'s box, in all %d texts of these sessions (beta ver05)' % len(RETS), len(RETS) > 40 and not long_, long_[:3] or '')
 T.end()

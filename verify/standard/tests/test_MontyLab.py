@@ -1,7 +1,7 @@
 """test_MontyLab.py -- the four-point standard (verify/standard/README.md) for MontyLab. References: the exact probabilities with fractions over every car, pick and choice of the host; the chart and every count again from the games themselves."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/MontyLab_beta_ver05.txt', 'MONTYLAB'); D = S; E_ = K(4); DR = {}; HOST = []
+L = Lab('programs/MontyLab_beta_ver06.txt', 'MONTYLAB'); D = S; E_ = K(4); DR = {}; HOST = []
 for k in ('mhDraw', 'mhManyDraw', 'mhManyRun', 'mhNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def host(f, p, c): v = f(p, c); HOST.append((int(p), int(c), int(v))); return v
 L.wrap('mhHost', host)

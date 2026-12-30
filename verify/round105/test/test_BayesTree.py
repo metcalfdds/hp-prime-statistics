@@ -2,7 +2,7 @@
 import subprocess, re
 from oldnew import *
 sys.path.insert(0, os.path.join(ROOT, 'tools')); import msgbox_fit_v1 as MF
-OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver11.txt'
+OLD = 'programs/BayesTree_beta_ver03.txt'; NEW = 'programs/BayesTree_beta_ver12.txt'
 def both(ev): return S(OLD, ev).go(), S(NEW, ev).go()
 E = K(30); X = K(4); CL = P('Close')
 # the four-point standard (22 Dec 2026) gave the LRs, the odds line and the break-even more digits and added notes on rounding; its own
@@ -34,7 +34,7 @@ for c, w in zip([(8, 2, 0, 990), (1, 0, 0, 999), (1, 0, 5, 49994)], r):
     T.ok('new: a box and a red line with the counts\' own PPV %.3f and NPV %.3f; the tree\'s number as before' % (w[0], w[1]), n.err is None and 'Your counts: PPV = %.3f, NPV = %.3f' % (w[0], w[1]) in b and 'Your counts: PPV = %.3f, NPV = %.3f.' % (w[0], w[1]) in n.msgs[0] and any('PPV = %.3f' % w[2] == t for t in b))
     T.ok('the box takes %d lines' % len(MF.box_lines(n.msgs[0])), len(MF.box_lines(n.msgs[0])) <= 5)
 o, n = both([P('Enter counts'), F(90, 10, 45, 855), X]); T.ok('counts inside the limits: no box, no red line, the same screen', not n.msgs and same(last(o)) == same(last(n)) and not pick(last(n), 'Your counts'))
-n = S(NEW, [P('Enter counts'), F(8, 2, 0, 990), K(50), X]).go(); T.ok('the red line goes when a value is changed (+)', n.err is None and pick(tree(n)[0], 'Your counts') and not pick(last(n), 'Your counts') and pick(last(n), '⇆ = spec'))
+n = S(NEW, [P('Enter counts'), F(8, 2, 0, 990), K(50), X]).go(); T.ok('the red line goes when a value is changed (+)', n.err is None and pick(tree(n)[0], 'Your counts') and not pick(last(n), 'Your counts') and pick(last(n), 'Drag the red knob.'))
 n = S(NEW, [P('Enter counts'), F(0, 5, 0, 95), X]).go(); print('  nobody positive:', n.err, n.msgs); T.ok('0 of 0 is "none"', 'PPV none, NPV = 0.950' in n.msgs[0])
 print('\n3. A typed 1 or 0')
 o, n = both([P('Enter values'), F(.1, 1, .95, 1000), X]); print('  old:', o.msgs, pick(last(o), '0.999')); print('  new:', n.msgs)

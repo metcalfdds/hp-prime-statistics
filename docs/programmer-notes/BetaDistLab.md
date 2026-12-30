@@ -1,6 +1,6 @@
 # BetaDistLab: notes for programmers
 
-`programs/BetaDistLab_beta_ver02.txt`. PPL only. One exported routine, `BetaDistLab()`, one exported list, `BD_VALS`, and 81 private routines, all named `bd...`.
+`programs/BetaDistLab_beta_ver03.txt`. PPL only. One exported routine, `BetaDistLab()`, one exported list, `BD_VALS`, and 81 private routines, all named `bd...`.
 
 It is a program of Volume IV: written and checked on 24 December 2026 (round 140), given ChatGPT's wording on 25 December (beta ver02, the same math), and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"), before a real calculator had run it. The last parts of this page, its history and its tests, were written by hand while it was a candidate.
 

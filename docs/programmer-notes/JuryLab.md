@@ -1,6 +1,6 @@
 # JuryLab: notes for programmers
 
-`programs/JuryLab_beta_ver04.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 63 private routines, all named `jb...`.
+`programs/JuryLab_beta_ver05.txt`. PPL only. One exported routine, `JuryLab()`, one exported list, `JB_VALS`, and 63 private routines, all named `jb...`.
 
 It is a program of Volume III, written on 25 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has ChatGPT's wording and two repairs of the page of deals, beta ver03 a repair that the Virtual Calculator asked for, and beta ver04 15 texts corrected against the opinions. Beta ver03 has run on the Virtual Calculator, and so has beta ver04, on 28 December 2026 on Roger's PC, 9 of 9 steps as listed (`verify/jurylab_ver04/calculator_check.md`). None has run on a real Prime.
 

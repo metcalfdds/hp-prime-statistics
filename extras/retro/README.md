@@ -1,6 +1,6 @@
 # RetroRPN: an old-time calculator inside the HP Prime (a bonus program)
 
-**RetroRPN** (`RetroRPN_beta_ver03.txt`, `RetroRPN()`) draws a gray-green LCD with dot-matrix letters and works as an RPN calculator: a stack, soft keys, and some statistics. It is a bonus, just for fun, like Sudoku and the casino games. It is **not one of the *Statisticles***, and it is in no starter pack, in no Sample of the Prime Loader and in no volume of the book.
+**RetroRPN** (`RetroRPN_beta_ver04.txt`, `RetroRPN()`) draws a gray-green LCD with dot-matrix letters and works as an RPN calculator: a stack, soft keys, and some statistics. It is a bonus, just for fun, like Sudoku and the casino games. It is **not one of the *Statisticles***, and it is in no starter pack, in no Sample of the Prime Loader and in no volume of the book.
 
 Roger asked for it on 25 December 2026 (19:29 Pacific), after the question whether an emulator of the HP 48, 49 or 50 could run on the Prime: "Oh oh how about this-- a little app that does run under PPL but we make the screen look old timey with monochrome LCD look, the old dot matrix looking typeface, a stack and so forth". And at 20:25: "the RetroRPN does not have to accept every key press from the Primes keyboard--just the ones that an old calculator would recognize--others could display 'Not a valid RetroRPN input' or similar".
 
@@ -22,8 +22,8 @@ Type the numbers first and then the operation: **3 Enter 4 +** leaves 7. The Pri
 
 | File | What it is |
 |---|---|
-| `RetroRPN_beta_ver03.txt` | The program. |
-| `RetroRPN_beta_ver03_checked.zip` | The file that the Virtual Calculator wrote back after Check, collected before anything ran, with a note on how to load it. |
+| `RetroRPN_beta_ver04.txt` | The program. Beta ver04 (29 December 2026, round 148) says on its screens, in whole sentences, what to press, tap or type; no calculation was changed. |
+| `RetroRPN_beta_ver04_checked.zip` | The file that the Virtual Calculator wrote back after Check, collected before anything ran, with a note on how to load it. |
 | `build/RetroRPN_template.txt`, `build/font57.py`, `build/make_retrorpn.py` | The program without its tables, the drawing of the typeface, and the script that puts them together. |
 | `verify_RetroRPN_beta_ver03.py` and its output | The checks. |
 | `build/make_edge.py` | Writes the calculator's own test of the two ends of its range: 170 questions with mpmath's answers. |

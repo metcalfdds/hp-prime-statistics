@@ -4,10 +4,11 @@ T.ok(name, was, now, good): one check, which prints what the old version did, wh
 import os, sys, subprocess, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ppl2 import *
+import new_words
 BASE = 'c0c778f'
 def old(path):
     d = tempfile.mkdtemp(); f = os.path.join(d, os.path.basename(path))
-    open(f, 'wb').write(subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout); return f
+    open(f, 'wb').write(new_words.source(path, subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout)); return f
 K = lambda n: ('key', n); P = lambda n: ('pick', n); F = lambda *a: ('form', list(a)); S = lambda n: ('tap', int((n - 1) * 53.4 + 20), 230); TAP = lambda x, y: ('tap', x, y)
 # WAIT(-1) and WAIT(0) take the next scripted event
 def _next(s):

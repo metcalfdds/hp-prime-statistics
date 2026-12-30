@@ -1,14 +1,14 @@
-# *Statisticles* Beta Bundle 3
+# *Statisticles* Beta Bundle 4
 
-**[Download the newest bundle](https://metcalfdds.github.io/hp-prime-statistics/beta-bundle/)** (one zip file, 7.6 MB). Unzip it with Extract All, and open `START_HERE.html` in the new folder: one page of directions for every calculator we have programs for.
+**[Download the newest bundle](https://metcalfdds.github.io/hp-prime-statistics/beta-bundle/)** (one zip file, 7.7 MB). Unzip it with Extract All, and open `START_HERE.html` in the new folder: one page of directions for every calculator we have programs for.
 
 Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a student needs to download". So one download holds all of these:
 
 | Folder in the bundle | What it holds | Where it comes from |
 |---|---|---|
 | `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v1.html` |
-| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4d.html`](../prime-loader/PrimeLoader_v4d.html), [`DataLoader_v16.html`](../data-loader/DataLoader_v16.html) |
-| `HP Prime/Copy these into Prime/` | The 71 *Statisticles*, ready to run | [`HP_Prime_Statistics_Starter_Pack_v58.zip`](../starter-pack/) |
+| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4e.html`](../prime-loader/PrimeLoader_v4e.html), [`DataLoader_v17.html`](../data-loader/DataLoader_v17.html) |
+| `HP Prime/Copy these into Prime/` | The 71 *Statisticles*, ready to run | [`HP_Prime_Statistics_Starter_Pack_v59.zip`](../starter-pack/) |
 | `HP Prime/Math Labs (optional)/` | The twelve Math Labs | [math-theory-claude/](../math-theory-claude/) |
 | `HP Prime/CipherLab (optional)/` | The five parts of CipherLab | [cipherlab/](../cipherlab/) |
 | `HP Prime/Showcase (optional)/` | The six showcase programs of the programmers' section | [extras/showcase/](../extras/showcase/) |
@@ -34,6 +34,6 @@ Each new bundle takes the next number and holds everything, so a student needs o
 
 | | |
 |---|---|
-| Bundle | 3, 29 December 2026 |
-| File | `Statisticles_Beta_Bundle_3.zip`, 7,584,993 bytes, 119 files |
-| SHA-256 | `3c25cac4abe3ecaa9a57f05e68eb344eebacc30aca918a57c8e46487b5323c86` |
+| Bundle | 4, 29 December 2026 |
+| File | `Statisticles_Beta_Bundle_4.zip`, 7,671,179 bytes, 119 files |
+| SHA-256 | `5362bab51668b1428934e1aa92531ce5c9d64919066df3b27edb1f6cbc2ca1d6` |

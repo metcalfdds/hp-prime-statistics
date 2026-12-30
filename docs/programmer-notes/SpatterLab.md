@@ -1,6 +1,6 @@
 # SpatterLab: notes for programmers
 
-`extras/showcase/SpatterLab_beta_ver04.txt`. PPL only, with six pictures inside the file. One exported routine, `SpatterLab()`, and 35 private ones. A showcase program; it is in no student download.
+`extras/showcase/SpatterLab_beta_ver05.txt`. PPL only, with six pictures inside the file. One exported routine, `SpatterLab()`, and 35 private ones. A showcase program; it is in no student download.
 
 ## What it does
 

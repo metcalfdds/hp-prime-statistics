@@ -1,11 +1,11 @@
-"""test_DamagesLab.py: DamagesLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_DamagesLab.py: DamagesLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: 50-digit decimals that discount every payment on its own date, a bank account carried forward payment by
 payment, the worked table of the Federal Judicial Center's guide, and FinanceLab itself, run on the numbers that DamagesLab gives."""
 from decimal import Decimal as D, getcontext, ROUND_HALF_UP
 import copy, random
 from kit_lab import *
 getcontext().prec = 50
-FILE = next(p for p in ('candidates/DamagesLab_beta_ver03.txt', 'programs/DamagesLab_beta_ver03.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/DamagesLab_beta_ver04.txt', 'programs/DamagesLab_beta_ver04.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'DAMAGESLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; MI, TI, DV = '\u2212', '\u00d7', '\u00f7'
 CASE = lambda *a: [S(2), F(*a)]; M = lambda n: [S(6), P(n)]; TIM = lambda t: M(2) + ([S(t + 1)] if t else []) + [K(4)]
@@ -198,7 +198,7 @@ r = L.run(E1 + [S(1), K(42), F(2, 2), K(43), F(2, 2)] + OUT); t = one(txt(r, pag
 r = L.run(E1 + [S(1), S(1), F(2, 2), S(2), F(6, 6)] + OUT); t = one(txt(r, pages(r)[-2])); C.ok('two experts with different rates and one answer: the page says so', 'The estimates agree.' in t and 'They chose different rates.' in t and t.count('$1,000,000') == 2)
 
 # ---- the quiz ----
-sys.path.insert(0, REPO + 'verify/damageslab_ver03'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/damageslab_ver03'); from words import QUIZ, HELP; sys.path.insert(0, REPO + 'verify/round105/test'); import new_words; HELP = new_words.today('DamagesLab', HELP)
 B0 = lump(50000, 20, 3, 5); new = [lump(50000, 25, 3, 5), lump(50000, 20, 3, infl(5, 2)), lump(50000, 20, 5, 5), lump(50000, 20, infl(3, 2), infl(5, 2)), lump(50000, 20, 3, 6), lump(50000, 20, 0, 5)]; old = [B0, B0, lump(50000, 20, 3, 3), B0, B0, B0]
 C.ok('the quiz has six questions, two of each kind, and each answer is what the numbers do', [g for g, _, _ in QUIZ] == [1 if a - z > 1 else 3 if z - a > 1 else 2 for a, z in zip(new, old)] == [1, 1, 2, 2, 3, 3])
 C.ok('  each number in a reason is right', [re.findall(r'\$[\d,]+', y) for _, _, y in QUIZ] == [[usd(B0), usd(new[0])], [], ['$50,000', usd(new[2])], [usd(B0)], [usd(new[4])], [usd(new[5])]], [[usd(z) for z in new], usd(B0)])
@@ -236,7 +236,7 @@ num = {2: [usd(total(50000, 20, 3)), usd(B0), '$100', '$105', '$105', '$100', '$
 C.ok('every dollar in the help is right', all(re.findall(r'\$[\d,]*\d', H_[i - 1]) == v for i, v in num.items()) and not re.findall(r'\$\d', ' '.join(h for i, h in enumerate(H_, 1) if i not in num)), [(i, re.findall(r'\$[\d,]*\d', H_[i - 1])) for i in num])
 C.ok('  and every percent: 1.94, 0.98, 2.94, 8.8 and 15.2, and the mistake of about $1,006,000', 'about %s%%' % tx(rd(net(3, 5), 2)) in H_[2] and all(H_[4].count(z) == 1 for z in ('real pay growth is 1.03 %s 1.02 %s 1, about %s%%.' % (DV, MI, tx(rd(infl(3, 2), 2))), 'The real discount rate is 1.05 %s 1.02 %s 1, about %s%%.' % (DV, MI, tx(rd(infl(5, 2), 2))), 'a real discount rate of about %s%%?' % tx(rd(infl(5, 2), 2)))) and rd(lump(50000, 20, infl(3, 2), infl(5, 2))) == rd(B0) and rd(lump(50000, 20, 3, infl(5, 2)), -3) == 1006000 and 'by %s%% over 20 years and %s%% over 40 years.' % (drop(20), drop(40)) in H_[5], (drop(20), drop(40)))
 for z in ('Both rates here include inflation.', 'That mix overstates the lump sum.', 'The lab starts with year-end payments.', 'These examples illustrate court rules. They offer no legal advice.', 'the judge imposed a zero discount rate', 'the jury had to choose the rate', 'A 2002 Pennsylvania law requires present value for future lost earnings in medical malpractice cases.', '(Sec. 18.091(a))', 'the probability that a person will be alive and working each year', 'Look up the rule for your court.', 'Taxes. The lab uses the pay you enter. It does not deduct taxes.', 'Benefits. Health insurance and a pension can be worth a lot.', 'Work-life expectancy. We count every year you enter.', 'This lab holds both rates constant.', 'The workers, the pay and the rates are made up.', 'Two experts can make reasonable assumptions about future rates and still disagree.'): C.ok('the help says "%s"' % z, z in every)
-r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step, carries both warnings, and its gap between the experts is right', all(z in t for z in ('How much money today replaces lost pay?', 'Use Up or Down for pay growth and Left or Right for the discount rate.', 'Tap Experts.', 'Their answers differ by %s.' % usd(rd(lump(50000, 20, 4, 4)) - rd(lump(50000, 20, 2.5, 5.5))), 'Teaching aid only. Not validated for clinical, forensic or legal use. Not financial or legal advice.')))
+r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step, carries both warnings, and its gap between the experts is right', all(z in t for z in ('How much money today replaces lost pay?', 'Use the up and down arrow keys for pay growth, left and right for the discount rate.', 'Tap Experts.', 'Their answers differ by %s.' % usd(rd(lump(50000, 20, 4, 4)) - rd(lump(50000, 20, 2.5, 5.5))), 'Teaching aid only. Not validated for clinical, forensic or legal use. Not financial or legal advice.')))
 t = one(txt(r, pages(r)[1])); C.ok('the first page says when each payment falls', 'Paid at the end of each year.' in t)
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()
