@@ -1,7 +1,7 @@
 """test_FDAES.py -- round 105: beta ver01 beside beta ver02, one check or more for each fault that was fixed.  Run: python3 test_FDAES.py  (Since round 107 the new file is beta ver03.)"""
 import subprocess, math, re
 from oldnew import *
-OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver09.txt'
+OLD = 'programs/FDAES_beta_ver01.txt'; NEW = 'programs/FDAES_beta_ver10.txt'
 _S = S
 # beta ver04 (round 123, 22 Dec 2026) renamed the pool: "Pooled estimate", for no prior age is used
 REN = {P('Bayesian Combination'): P('Pooled estimate')}
@@ -106,7 +106,7 @@ print('\n7. Footers: "back" only where the next screen is a menu that was there 
 def feet(z):
     out = []
     for (e, l), (e2, l2) in zip(z.shots, z.shots[1:]):
-        g = [t for t in l if 'any key or tap = back' in t]
+        g = [t for t in l if 'Press any key or tap the screen to go back.' in t]
         if g and e[0] == 'key': out.append((l[0], str(e2)[:40], l2[0] if l2 else ''))
     return out
 ev = HOME + sexy('Male') + one + [P('Willems')] + lam(6) + [P('Prince')] + jo(*J1) + [P('Yes')] + combine + [E, E, K(4), GO, P('More options'), P('Verify'), GO] + QUIT

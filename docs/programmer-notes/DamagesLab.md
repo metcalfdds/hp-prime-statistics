@@ -1,6 +1,6 @@
 # DamagesLab: notes for programmers
 
-`programs/DamagesLab_beta_ver03.txt`. PPL only. One exported routine, `DamagesLab()`, one exported list, `DMG_VALS`, and 61 private routines, all named `dj...`.
+`programs/DamagesLab_beta_ver04.txt`. PPL only. One exported routine, `DamagesLab()`, one exported list, `DMG_VALS`, and 61 private routines, all named `dj...`.
 
 It is a program of Volume III, written on 25 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"); beta ver02 has the wording of ChatGPT's copyedit, and beta ver03 the corrections from its check of the sources. Beta ver02 has run on a PC and on the Virtual Calculator. Beta ver03 has run on a PC and, on 28 December 2026, on the Virtual Calculator on Roger's PC, 16 of 16 steps as listed (`verify/damageslab_ver03/calculator_check.md`). No version has run on a real Prime.
 

@@ -1,7 +1,7 @@
 """test_CentralLimit.py: beta ver05 (from git) beside beta ver06, one check for each fault mended in round 105.  (Since round 107 the new file is beta ver07.)"""
 from kit_games import *
 import kit_games, statistics
-NEW = ROOT + 'programs/CentralLimit_beta_ver11.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
+NEW = ROOT + 'programs/CentralLimit_beta_ver12.txt'; OLD = old('programs/CentralLimit_beta_ver05.txt')
 def run(f, ev, **k): return kit_games.run(f, ev, quiet=('cltSample',), **k)
 U = [K(30), P(1), F(0, 10, 200)]            # the opening page, a uniform population of 200
 sec = lambda p, i: round(p.screens[i][2] * .00017, 1)
@@ -30,7 +30,7 @@ def stop(path):
         return -1 if p.G['CLTMADE'] < p.G['CLTREPS'] and p.esc == 0 and p.G['CLTMADE'] > 0 else g()
     p.getkey = gk; p.run(U + [S(6), P(1), K(4)], 'CENTRALLIMIT'); return p
 a, b = stop(OLD), stop(NEW); i = frames(b)[-1]
-T.ok('Esc after sample 25 of 200: samples kept, the panel, the live lines, the list', (a.G['CLTMADE'], has(a, 'samples') or has(a, "'means'"), a.live), (b.G['CLTMADE'], has(b, 'samples'), b.live, len(b.G['CLTD2'])), b.G['CLTMADE'] == 25 == len(b.G['CLTD2']) and has(b, '25 of 200 samples (stopped)') != [] and any('Esc = stop' in t for t in b.live) and not b.err and a.G['CLTMADE'] == 200)
+T.ok('Esc after sample 25 of 200: samples kept, the panel, the live lines, the list', (a.G['CLTMADE'], has(a, 'samples') or has(a, "'means'"), a.live), (b.G['CLTMADE'], has(b, 'samples'), b.live, len(b.G['CLTD2'])), b.G['CLTMADE'] == 25 == len(b.G['CLTD2']) and has(b, '25 of 200 samples (stopped)') != [] and any('Press Esc to stop' in t for t in b.live) and not b.err and a.G['CLTMADE'] == 200)
 T.ok('  the mean and SD of the 25 are those of the list; the program ends as usual', '', (b.G['CLTMM'], b.G['CLTMS'], b.ret), abs(b.G['CLTMM'] - statistics.mean(b.G['CLTD2'])) < 1e-9 and abs(b.G['CLTMS'] - statistics.stdev(b.G['CLTD2'])) < 1e-9)
 # 2. a page before a long D1 is read
 def d1(path):

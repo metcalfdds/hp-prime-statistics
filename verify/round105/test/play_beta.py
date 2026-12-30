@@ -7,7 +7,7 @@ Used by test_TestChooser.py, test_AnovaLab.py, test_BurrLab.py and test_EpiStats
 """
 import os, sys, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import ppl2
+import ppl2, new_words
 from ppl2 import *
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..')); BASE = 'c0c778f'
 K = lambda k: ('key', k)
@@ -17,7 +17,7 @@ SOFT = lambda n: ('tap', int((n - 1) * 53.3 + 26), 230)
 TAP = lambda x, y: ('tap', x, y)
 def old(name):
     f = os.path.join(tempfile.gettempdir(), 'r105_' + name + '.txt')
-    open(f, 'wb').write(subprocess.run(['git', 'show', BASE + ':programs/' + name + '.txt'], cwd=REPO, capture_output=True, check=True).stdout); return f
+    open(f, 'wb').write(new_words.source(name + '.txt', subprocess.run(['git', 'show', BASE + ':programs/' + name + '.txt'], cwd=REPO, capture_output=True, check=True).stdout)); return f
 def new(name):
     """The file of today: the one named, or, when a later round has replaced it, the newest beta version of the same program."""
     import glob, re

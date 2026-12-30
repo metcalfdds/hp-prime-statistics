@@ -1,10 +1,10 @@
-"""test_MatchLab.py: MatchLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_MatchLab.py: MatchLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions, worked out here from the city and the match rate, and a simulation of the model itself."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import itertools, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/MatchLab_beta_ver03.txt', 'programs/MatchLab_beta_ver03.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/MatchLab_beta_ver04.txt', 'programs/MatchLab_beta_ver04.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'MATCHLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 CITY = lambda n, x: [S(2), F(n, x)]; M = lambda n: [S(6), P(n)]
@@ -115,7 +115,7 @@ C.ok('a tap picks each of the six lines of evidence, and one beside them picks n
 
 # ---- the quiz ----
 KEY = {}; b = []
-sys.path.insert(0, REPO + 'verify/matchlab_ver03'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/matchlab_ver03'); from words import QUIZ, HELP; sys.path.insert(0, REPO + 'verify/round105/test'); import new_words; HELP = new_words.today('MatchLab', HELP)
 C.ok('the quiz has six quotes, two of each kind', sorted(g for g, _, _ in QUIZ) == [1, 1, 2, 2, 3, 3])
 norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q))
 orders = set()

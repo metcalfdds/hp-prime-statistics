@@ -1,6 +1,6 @@
 # Keno: notes for programmers
 
-`extras/games/Keno_beta_ver06.txt`. PPL only. One exported routine, `Keno()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
+`extras/games/Keno_beta_ver07.txt`. PPL only. One exported routine, `Keno()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
 
 ## What it does
 

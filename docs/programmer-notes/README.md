@@ -19,7 +19,7 @@ Hours of work were written down for two things only, and both are told on their 
 
 **The testing story** (24 December 2026)
 
-Roger asked for it on 24 December 2026: "And of course we need to put info in the Vol 4 and and lessons learned". The general rules that came out of it are in `docs/lessons-learned_v7zzzzb.md`.
+Roger asked for it on 24 December 2026: "And of course we need to put info in the Vol 4 and and lessons learned". The general rules that came out of it are in `docs/lessons-learned_v7zzzzc.md`.
 
 | Page | What it tells |
 |---|---|
@@ -107,4 +107,4 @@ The history and the tests of these two were written by hand on their pages while
 - **ChatGPT's eight number-theory labs** (`extras/number-theory-chatgpt/`: CollatzLab, EllipticLab, EuclidLab, GoldbachLab, PerfectLab, PrimeLab, RiemannLab and TwinPrimeLab, each `_ChatGPT`). Their design is ChatGPT's, and so is the account of it: `NumberTheory_ChatGPT_HANDOFF.md` in that folder. What Claude's tests found in them is in `verify/standard/RESULTS.md`.
 - **The six combined labs** (`math-theory-combined/`), which have their own README.
 - **The two templates** (`templates/`: HelloDice and TouchKit), which are starting points to copy and are explained in their own comments and in `templates/README.md`.
-- **Older and longer accounts** that these pages lean on: `docs/implementation-notes.md` (why the code looks the way it does, with excerpts), `docs/lessons-learned_v7zzzzb.md` (how the Prime really behaves), `docs/micropython-on-the-prime.md`, and `docs/book/Appendix_F_For_HP_programmers_Draft105.md`.
+- **Older and longer accounts** that these pages lean on: `docs/implementation-notes.md` (why the code looks the way it does, with excerpts), `docs/lessons-learned_v7zzzzc.md` (how the Prime really behaves), `docs/micropython-on-the-prime.md`, and `docs/book/Appendix_F_For_HP_programmers_Draft105.md`.

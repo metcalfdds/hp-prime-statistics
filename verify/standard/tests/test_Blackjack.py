@@ -5,7 +5,7 @@ from kit_lab import *
 from fractions import Fraction as Q
 from functools import lru_cache
 import statistics as ST, random, re
-L = Lab('extras/games/Blackjack_beta_ver05.txt', 'BLACKJACK', quiet=('bqManyRun',))
+L = Lab('extras/games/Blackjack_beta_ver06.txt', 'BLACKJACK', quiet=('bqManyRun',))
 # ---- the solver ----
 PR = {c: Q(1, 13) for c in range(1, 10)}; PR[10] = Q(4, 13)
 def val(h, a): return (h + 10, 1) if a and h + 10 <= 21 else (h, 0)          # h: aces as 1; a: an ace is in it
@@ -122,7 +122,7 @@ refusals(L, 'Bet', [K(30), S(2)], [1], {0: ([0, 101, -1, .5, 1.5, 1000000, .0001
 for b in (1, 100): r = L.run([K(30), S(2), F(b), K(4)]); C.ok('bet %d: taken' % b, r.G['BQBETA'] == b and not r.msgs and 'Bet %d' % b in ' '.join(last(r)))
 def table(chips, bet=1, hands_=0):
     L.fresh(init='bqInit'); G = L.p.G; G['BQCHIPS'], G['BQBETA'], G['BQHANDS'] = chips, bet, hands_; CARDS[:] = [5, 6, 6, 10]; L.f('bqDeal'); return G['BQST'], G['BQNOTE'], L.draw('bqTable')
-for ch, bet, hd, st, w in ((0, 1, 0, 0, 'No chips left: Menu'), (.5, 1, 0, 0, 'Only half a chip left: Menu'), (1, 1, 0, 1, ''), (1.5, 1, 0, 1, ''), (5, 6, 0, 0, 'more than your chips'), (100, 1, 99998, 1, ''), (100, 1, 99999, 0, '99,999 hands'), (999999.5, 1, 5, 1, ''), (1000000, 1, 5, 0, 'You broke the bank, 1,000,000 chips')):
+for ch, bet, hd, st, w in ((0, 1, 0, 0, 'No chips left.  Tap Menu'), (.5, 1, 0, 0, 'Only half a chip left.  Tap Menu'), (1, 1, 0, 1, ''), (1.5, 1, 0, 1, ''), (5, 6, 0, 0, 'more than your chips'), (100, 1, 99998, 1, ''), (100, 1, 99999, 0, '99,999 hands'), (999999.5, 1, 5, 1, ''), (1000000, 1, 5, 0, 'You broke the bank, 1,000,000 chips')):
     a, note, t = table(ch, bet, hd); C.ok('%s chips, bet %d, %s hands, Deal: %s' % (ch, bet, fx(hd, 0), w or 'a new hand'), a == st and w in note and ('Chips ' + fx(ch, 0 if ch == int(ch) else 1)) in t[1], note)
 for ch, ok in ((1, 0), (1.5, 0), (2, 1)):
     table(ch); L.f('bqDouble'); C.ok('Double with %s chips on a bet of 1: %s' % (ch, 'played' if ok else 'refused, says "Doubling needs 2 chips"'), (L.p.G['BQST'] == 0) == bool(ok) and (ok or 'Doubling needs 2 chips' in L.p.G['BQNOTE']))

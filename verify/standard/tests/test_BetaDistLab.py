@@ -1,10 +1,10 @@
-"""test_BetaDistLab.py: BetaDistLab beta ver02 against points 1 to 3 of verify/standard/README.md.
+"""test_BetaDistLab.py: BetaDistLab beta ver03 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: SciPy's normal, beta, binomial and beta-binomial curves; SciPy's truncated normal curve and an integral for the censored one;
 the scores' own CDF counted score by score; and the lines of the page Math worked out again from nothing but the numbers that the page shows."""
 from kit_lab import *
 import numpy as np
 from scipy import stats as ST, integrate as IN
-FILE = next(p for p in ('candidates/BetaDistLab_beta_ver02.txt', 'programs/BetaDistLab_beta_ver02.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/BetaDistLab_beta_ver03.txt', 'programs/BetaDistLab_beta_ver03.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'BETADISTLAB')
 SRC = open(REPO + FILE, encoding='utf-8').read()
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; MN, LE, GE, TI = '\u2212', '\u2264', '\u2265', '\u00d7'
@@ -302,7 +302,7 @@ r = L.run(E1 + [S(3), S(4), K(30), S(6), P(1), K(30), S(6), P(2), K(4), S(6), P(
 r = L.run(E1 + [S(5)] + [K(30)] * 11 + END); hp = [TX(r, i) for i in pages(r)[2:-1]]; text = ' '.join(' '.join(z[1:-1]) for z in hp)
 C.ok('the help has 11 pages, each with its number and name in the title, and the main page comes back after the last', [z[0][:len('BetaDistLab help 11/11')].rstrip(':') for z in hp] == [mi('BetaDistLab help %d/11' % i) for i in range(1, 12)] and mainpage(r).title == mi('GRE verbal 1975-76: mean 492, SD 127'), [z[0] for z in hp])
 for what, words in (('numbers are kept to two decimals', 'Set rounds to two decimal places.'), ('the mean stays 1% of the range inside each end', 'Keep the mean at least 1% of the range from each end.'), ('the SD\'s range, and that a refusal names it', 'The SD must be at least 1% of the range. Its upper limit depends on the mean and scale. If the SD is out of range, the lab shows the allowed SDs.'),
-                    ('what an arrow does', 'Left and Right move one step. Up and Down move five. On the GRE verbal scale, one step is 10 points.'), ('a tap goes to the nearest step', 'Tap the graph to move to the nearest step.'), ('how to read a tail that rounds to 0 or 1', 'Read < 0.0001 as less than 1 in 10,000 and > 0.9999 as more than 9,999 in 10,000.'),
+                    ('what an arrow does', 'The left and right arrow keys move one step, up and down five. On the GRE verbal scale, one step is 10 points.'), ('a tap goes to the nearest step', 'Tap the graph to move to the nearest step.'), ('how to read a tail that rounds to 0 or 1', 'Read < 0.0001 as less than 1 in 10,000 and > 0.9999 as more than 9,999 in 10,000.'),
                     ('exact 0 and 1 at the ends of the scale', 'The beta CDF is 0 at the lowest possible score and 1 at the highest.'), ('the method of fitting, and that there are others', 'This lab uses only the method of moments.'), ('the decimals of the page Math', 'Math shows the steps and enough decimals to check the result.'),
                     ('what a row of the percentiles is', 'In the 95% row, each model places 95% of scores at or below the score in its column.'), ('the star of the percentiles', 'A red star marks a displayed normal estimate below the lowest or above the highest possible score.'), ('the range of the SD for number-correct scores', 'Set requires an SD above the binomial SD. An error message gives the allowed range.'),
                     ('the plain beta curve from 0 to 1 in place of Lord\'s', 'Lord (1964) used a four-parameter beta model. Here p follows a two-parameter beta distribution on 0 to 1.'), ('Narrow and Widen move about a third of an SD', 'Narrow and Widen move each limit by about a third of an SD per step, within the allowed range.'), ('how many scores a list may hold', 'Put 3 to 100 scores in D1'),

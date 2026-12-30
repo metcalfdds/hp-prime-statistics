@@ -8,11 +8,11 @@ the same work a second way, so the two answers can be compared.
 
 | Part | Program | Version | What it is |
 |---|---|---|---|
-| 1 | CipherLab1_Claude | 1.05 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
-| 2 | CipherLab2_Claude | 1.07 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
-| 3 | CipherLab3_Claude | 1.04 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
-| 4 | CipherLab4_Claude | 1.05 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
-| 5 | CipherLab5_Claude | 1.04 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
+| 1 | CipherLab1_Claude | 1.06 | Old codes: the shift code, the keyword (Vigenere) code, Enigma and the homophonic code, and what counting letters does to each; evidence weighed in Turing's bans |
+| 2 | CipherLab2_Claude | 1.08 | A modern lock: RSA, from a small key worked by hand to a key of up to 2,048 bits made on the calculator (1,024 on a G1) |
+| 3 | CipherLab3_Claude | 1.05 | The attack: trying every odd number and Pollard's walk on Part 2's keys, and a fitted line for how the time grows |
+| 4 | CipherLab4_Claude | 1.06 | Seals: SHA-256 fingerprints, the bell curve of flipped bits, birthday searches, signing |
+| 5 | CipherLab5_Claude | 1.05 | The finale: a sealed, signed and locked message drawn as a QR code, which a phone opens on this site |
 
 ## PPL, the CAS and MicroPython together
 
@@ -221,4 +221,11 @@ Text and Lamps (they were Message and Machine), and one of Part 5's damage page
 is called Stats (it was Numbers): the old words were wider than their keys. The
 web pages were not changed. Each was Checked on the Virtual Calculator on
 23 December 2026 ("No errors in the program"), and `CipherLab_hpprgm.zip`
-holds the checked files (`verify/round130/`).
+held the checked files (`verify/round130/`).
+
+On 29 December 2026 all five parts took their next versions (1.06, 1.08, 1.05, 1.06 and
+1.05; round 148, `verify/round148/README.md`): every instruction on their screens is
+a whole sentence that says what to press, tap or type. No calculation was changed,
+and the web pages were not changed. Each was Checked on the Virtual Calculator
+that day ("No errors in the program"), and `CipherLab_hpprgm.zip` holds the
+checked files.

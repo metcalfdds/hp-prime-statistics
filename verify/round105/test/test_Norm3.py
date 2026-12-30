@@ -1,7 +1,7 @@
 """test_Norm3.py -- round 105: Norm3 beta ver03 against beta ver02. One check for each fault that was fixed.  (Since round 107 the new file is beta ver04.)"""
 from fin5 import *
 import subprocess, json
-N = new('programs/Norm3_beta_ver09.txt'); V = old('programs/Norm3_beta_ver02.txt')
+N = new('programs/Norm3_beta_ver10.txt'); V = old('programs/Norm3_beta_ver02.txt')
 Rr = lambda e: float(subprocess.run(['Rscript', '-e', 'cat(sprintf("%.12f",' + e + '))'], capture_output=True, text=True).stdout)
 def fr(f, a, ev=()): return S(f, list(ev) + [K(4)], args=a).go()
 def nums(t): return [float(z.replace(',', '')) for z in re.findall(r'= (-?[\d.,]+\d)', t)]
@@ -36,15 +36,15 @@ def T0(p):   # the shading's columns as (x, y1, y2), the old lines and the new o
 for f, w in ((V, 'before'), (N, 'after')):
     p = S(f, [K(8), K(12), K(2), K(4)], args=(0, 1, 1)).go(); c = [round(z[2] * G1, 2) for z in p.pages]
     if w == 'before': O('seconds on a G1: first picture, mu+, sigma-, sigma+', c); co = c; ov = p
-    else: T('sigma- and sigma+ take under 70% of the time' , c[2] < .7 * co[2] and c[3] < .7 * co[3], c); T('the last picture after sigma-, sigma+ is the old one, but for the words changed', [t for t in p.lastp() if 'Ent =' not in t] == ov.lastp() and T0(p) == T0(ov))
+    else: T('sigma- and sigma+ take under 70% of the time' , c[2] < .7 * co[2] and c[3] < .7 * co[3], c); T('the last picture after sigma-, sigma+ is the old one, but for the words changed', [t for t in p.lastp() if not t.startswith('Press ')] == ov.lastp() and T0(p) == T0(ov))
 print('3. a key with no use here')
 for f, w in ((V, 'before'), (N, 'after')):
     p = S(f, [K(22), K(22), K(8), K(4)], args=(0, 1, 1)).go(); c = [round(z[2] * G1, 2) for z in p.pages]
     if w == 'before': O('seconds after key 22', c[1])
     else: T('key 22 draws nothing; the next key works', c[1] < .02 and c[2] < .02 and p.has('μ = 0.250'), c)
-print('4. the menu is named'); O('Ent on the picture', ov.has('Ent')); T('"Ent = menu" on the picture, inside the edge', p.has('Ent = menu') and not widths(p))
+print('4. the menu is named'); O('Ent on the picture', ov.has('Ent')); T('"Press Enter for the menu." on the picture, inside the edge', p.has('Press Enter for the menu.') and not widths(p))
 print('5. what 0 does'); p = S(N, [K(2), K(47), K(30), P(1), K(4), K(4)], args=(0, 1, 1)).go()
-T('0 = fit window: hint, help and menu', p.has('0 = fit window') and any('Fit the window to the bell' in z for z in p.menus2[0][1]) and any('0 = fit window, Ent = menu' in t for t in p.all()) and p.err is None, p.err)
+T('0 = fit window: hint, help and menu', p.has('Press 0 to fit the plot.') and any('Fit the window to the bell' in z for z in p.menus2[0][1]) and any('0 fits the window.  Enter opens the menu.' in t for t in p.all()) and p.err is None, p.err)
 print('6. random use, plain and with lists typed (a wrapper gives the three arguments)')
 for li in ('', '1'):
     os.environ.pop('LISTS', None)

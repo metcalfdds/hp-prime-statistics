@@ -1,7 +1,7 @@
 """test_GraphLab.py -- the four-point standard (verify/standard/README.md) for GraphLab. References: every percent and both lie factors worked out again with exact fractions; the heights of the bars read from the drawing."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/GraphLab_beta_ver05.txt', 'GRAPHLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/GraphLab_beta_ver06.txt', 'GRAPHLAB'); D = S; E_ = K(4); DR = [0]
 for k in ('vzDraw', 'vzPicDraw'): L.wrap(k, lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=30, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -40,7 +40,7 @@ C.ok('a tap on each slider of the bars sets its number', not q, q)
 r = run([TAP(302, 150), TAP(152, 132)]); C.ok('the axis is pulled down with this year: at most 20 below the smaller number', (r.G['VZV2'], r.G['VZAX']) == (800, 780) and not bad(r)); r = run([TAP(302, 150)]); C.ok('the axis stops at 980', r.G['VZAX'] == 980)
 r = run([D(3), TAP(302, 150)], end=(E_, E_)); C.ok('3.0 times on the page of pictures; Esc goes to the bars, then ends', not bad(r) and r.G['VZR'] == 30 and r.ended); r = run([D(3), TAP(148, 150)], end=(E_, E_)); C.ok('1.0 times at the left end', r.G['VZR'] == 10 and has(r, 'The two numbers are equal, and so are the two pictures.'))
 r = run([D(2), D(1)]); C.ok('Worst, then Honest', not bad(r) and has(r, 'The axis starts as high as this page allows: the bars exaggerate.', 'The axis starts at 0 again, so the bars tell the truth.') and r.G['VZAX'] == 0)
-r = run([D(3), D(2), D(1), D(3)]); C.ok('Area, Height, Bars', not bad(r) and has(r, 'The pictures are scaled by their area.', 'The pictures are scaled by their height.') and r.G['VZPG'] == 1)
+r = run([D(3), D(2), D(1), D(3)]); C.ok('Area, Height, Bars', not bad(r) and has(r, 'The pictures are scaled by their area.  Drag the green slider.', 'The pictures are scaled by their height.  Drag the green slider.') and r.G['VZPG'] == 1)
 r = run([K(33), K(47), D(4), TAP(100, 80)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR[0] == 1, DR)
 r = run([D(2), D(6), P(3)]); C.ok('Back to the start', not bad(r) and (r.G['VZV2'], r.G['VZAX'], r.G['VZR'], r.G['VZMODE']) == (1050, 0, 20, 1)); r = run([D(6), NOPICK, D(6), P(2), D(6), P(1)]); C.ok('the menu, left with Esc, and its two pages', not bad(r) and r.G['VZPG'] == 1)
 print('4. Help, the end and the words')

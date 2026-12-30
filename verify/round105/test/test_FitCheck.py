@@ -1,7 +1,7 @@
 """test_FitCheck.py -- round 105: FitCheck beta ver05 against beta ver04. One check for each fault that was fixed.  (Since round 107 the new file is beta ver06.)"""
 from fin5 import *
 import subprocess
-N = new('programs/FitCheck_beta_ver11.txt'); V = old('programs/FitCheck_beta_ver04.txt')
+N = new('programs/FitCheck_beta_ver12.txt'); V = old('programs/FitCheck_beta_ver04.txt')
 R_ = lambda e: subprocess.run(['Rscript', '-e', e], capture_output=True, text=True).stdout
 def D(d1, d2=()):
     def g(s): s.H.update({'D%d' % k: [] for k in range(10)}); s.H['D1'] = list(d1); s.H['D2'] = list(d2)
@@ -43,7 +43,7 @@ for a in ((61, 100, .5), (339, 870, .791), (3, 100, .1)):
     if a[0] == 61: O('61 of 100', re.findall(r'A count.*?alone\.', ' '.join(o.all())))
     r = float(R_('cat(sprintf("%%.8f",binom.test(%d,%d,%g)$p.value))' % a)); m = re.findall(r'come up (.*?) of +the +time', ' '.join(n.all()))
     T('%d of %d, p0 %g: the rate' % a, m and m[0].split()[0] == ('less' if r < 1e-4 else 'about') and (r < 1e-4 or abs(float(re.findall(r'[\d.]+', m[0])[0]) - 100 * r) < .051), [m, 'R p = %.6f' % r])
-print('8. x equal to E'); o = bt(V, 5, 10, .5); n = bt(N, 5, 10, .5); O('5 of 10', [t for t in o.all() if t.startswith('x is')][0]); T('exactly E', n.has('x is exactly E;'), [t for t in n.all() if t.startswith('x is')][0])
+print('8. x equal to E'); o = bt(V, 5, 10, .5); n = bt(N, 5, 10, .5); O('5 of 10', [t for t in o.all() if t.startswith('x is')][0]); T('exactly E', n.has('x is exactly E.'), [t for t in n.all() if t.startswith('x is')][0])
 T('another x: as before', [t for t in bt(N, 7, 10, .5).all() if t.startswith('x is')] == [t for t in bt(V, 7, 10, .5).all() if t.startswith('x is')])
 print('9. the axis for n = 1 and 2'); ax = lambda p: [i[1] for i in p.scr[-4] if i[0] == 'T' and i[3] == 149] or [i[1] for s_ in p.scr for i in s_ if i[0] == 'T' and i[3] == 149]
 for nn_ in (1, 2):

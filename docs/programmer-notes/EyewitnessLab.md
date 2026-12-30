@@ -1,6 +1,6 @@
 # EyewitnessLab: notes for programmers
 
-`programs/EyewitnessLab_beta_ver03.txt`. PPL only. One exported routine, `EyewitnessLab()`, one exported list, `EY_VALS`, and 53 private routines, all named `ey...`.
+`programs/EyewitnessLab_beta_ver04.txt`. PPL only. One exported routine, `EyewitnessLab()`, one exported list, `EY_VALS`, and 53 private routines, all named `ey...`.
 
 It is a program of Volume III, written on 25 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has the wording that ChatGPT edited ([its change note](../changes/EyewitnessLab_beta_ver02_CHANGES.md)), and beta ver03 the corrections of its source audit ([its change note](../changes/EyewitnessLab_beta_ver03_CHANGES.md)). Beta ver02 has run on the Virtual Calculator, and so has beta ver03, on 28 December 2026 on Roger's PC, 9 of 9 steps as listed (`verify/eyewitnesslab_ver03/calculator_check.md`). Neither has run on a real Prime.
 

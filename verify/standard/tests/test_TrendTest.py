@@ -1,7 +1,7 @@
 """test_TrendTest.py -- the four-point standard (verify/standard/README.md) for TrendTest. References: S and V with exact fractions; the tail of chi-square from the incomplete gamma series; Wilson and Woolf limits written out; R's prop.trend.test for the snoring data (72.65882 after the factor (N-1)/N)."""
 from fractions import Fraction as Q
 from kit_number import *
-L = Lab('programs/TrendTest_beta_ver08.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/TrendTest_beta_ver09.txt', 'TRENDTEST'); D = S; E_ = K(4); DR = {}
 def counted(f, *a): DR['n'] = DR.get('n', 0) + 1; return f(*a)
 L.wrap('trDrawView', counted)
 END = [E_, P(7)]
@@ -66,7 +66,7 @@ def page3(name, ev, e):
     C.ok('page 3, %s: the odds ratios, the sentence, the letters explained' % name, not bad(r) and not q and 'At level %d the odds are %s times those at level 1.' % (t.k, os_(t.o[-1][0])) in T and 'x = score, a = cases and n = people at a level;' in T and any('0.5 is added to every cell' in z for z in T) == t.h, (q, T))
 page3('snoring', [P(5), P(1)], SN); page3('a zero cell', enter([1, 2, 3], [0, 5, 10], [10, 10, 10]), ([1, 2, 3], [0, 5, 10], [10, 10, 10]))
 r = run([P(5), P(1), K(8), K(8), K(8)]); t = T3(*SN); C.ok('page 4: slope and intercept', has(r, 'Least squares as calculus') and any('b = %s' % fx(t.b, 5)[:6] in z for z in txt(r, pages(r)[-1])), txt(r, pages(r)[-1]))
-r = run([P(5), P(1), K(8), K(8), K(8), K(8), K(7)]); C.ok('Right stops at page 4, Left goes back', any(z.startswith('3/4') for z in txt(r, pages(r)[-1])))
+r = run([P(5), P(1), K(8), K(8), K(8), K(8), K(7)]); C.ok('Right stops at page 4, Left goes back', any(z.startswith('Page 3 of 4.') for z in txt(r, pages(r)[-1])))
 # ---- the plots
 r = run([P(5), P(1), D(1), K(1)]); T = [mi(z) for z in txt(r, pages(r)[-1])]; C.ok('the plot says the same sentence as the results', say(T3(*SN)) in T and 'χ²trend = 72.66, p < 0.0001, scores as entered' in T, T)
 r = run([P(5), P(1), D(1), K(1), K(8), K(2), D(4), P(3), F(*SN[0]), CANCEL, K(33)]); a = r.G['TRA']; C.ok('Up changes the cases of the chosen level', not bad(r) and a[1] > 35 and a[0] == 24, (bad(r), a)); e = (SN[0], [int(v) for v in a], SN[2])
@@ -97,8 +97,8 @@ for nm, ev in (('results', [P(5), P(1)]), ('odds ratio plot', [P(5), P(1), D(2)]
 r = run([P(5), P(1), D(1), K(1)]); n0 = DR['n']; r = run([P(5), P(1), D(1), K(1), K(33), K(42)]); C.ok('proportions plot: the same', not bad(r) and DR['n'] == n0, DR)
 for nm, ev, pg in (('the menu at the start', [], 1), ('the results', [P(5), P(1), E_], 1), ('the odds ratios', [P(5), P(1), K(8), K(8), E_], 4), ('a plot', [P(5), P(1), D(2), E_], 2)):
     r = run(ev + [P(6)] + [K(1)] * (7 - pg), end=[P(7)]); q = [m[1] for i in pages(r) for z in txt(r, i) for m in [re.match(r'TrendTest help (\d)/6', z)] if m]; q = [x for i, x in enumerate(q) if i == 0 or q[i - 1] != x]; C.ok('help from %s opens at page %d and runs to 6' % (nm, pg), not bad(r) and q == [str(i) for i in range(pg, 7)], (bad(r), q))
-r = run([P(6), K(1), E_, P(5), P(1), K(8), K(8), E_, P(2)]); C.ok('Esc leaves the help; Results comes back to the page last seen', not bad(r) and any(z.startswith('3/4') for z in last(r)))
-r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'Does the proportion with an outcome change across', 'TrendTest beta ver08')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
+r = run([P(6), K(1), E_, P(5), P(1), K(8), K(8), E_, P(2)]); C.ok('Esc leaves the help; Results comes back to the page last seen', not bad(r) and any(z.startswith('Page 3 of 4.') for z in last(r)))
+r = L.run([K(1), P(7)]); C.ok('the opening page: what it is for, what to do first, the version', has(r, 'Does the proportion with an outcome change across', 'TrendTest beta ver09')); r = run([P(5), P(1)]); C.ok('Home gets the summary', r.ret == 'TrendTest: χ² trend = 72.6588 (1 df), p < 0.0001; Pearson χ² = 72.7821 (3 df)', r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 r = run(enter([1, 2, 3], [0, 300, 500], [1000] * 3) + [K(8)] * 5); q = []
 for x, a, n in (([1, 2, 3], [0, 300, 500], [1000] * 3), ([-1000, -500.125, -.001, .125, 500.5, 1000], [1, 50000, 99998, 0, 12345, 99999], [99999] * 6), ([1, 2, 3], [99999, 1, 99999], [99999] * 3), ([1, 2, 99999], [10, 20, 30], [100] * 3)):

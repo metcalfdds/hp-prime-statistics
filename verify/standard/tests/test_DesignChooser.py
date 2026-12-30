@@ -1,6 +1,6 @@
 """test_DesignChooser.py -- the four-point standard (verify/standard/README.md) for DesignChooser. There are no numbers to work out: every answer of every question is followed to its page, and every path to a design is walked and compared with the table written here."""
 from kit_number import *
-L = Lab('programs/DesignChooser_beta_ver05.txt', 'DESIGNCHOOSER'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/DesignChooser_beta_ver06.txt', 'DESIGNCHOOSER'); D = S; E_ = K(4); DR = [0]
 for k in ('vqDrawQ', 'vqDrawD', 'vqDrawL'): L.wrap(k, lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 A = lambda i: TAP(100, 72 + 36 * (i - 1) + 15); R_ = lambda i: TAP(100, 22 + 21 * (i - 1) + 9); QUIT = [D(6), P(4)]
 def run(ev, end=QUIT, **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=30, **k)

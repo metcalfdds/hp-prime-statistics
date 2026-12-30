@@ -1,6 +1,6 @@
 # Blackjack: notes for programmers
 
-`extras/games/Blackjack_beta_ver05.txt`. PPL only. One exported routine, `Blackjack()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
+`extras/games/Blackjack_beta_ver06.txt`. PPL only. One exported routine, `Blackjack()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
 
 ## What it does
 

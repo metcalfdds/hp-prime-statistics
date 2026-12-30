@@ -1,7 +1,7 @@
 """test_RTMLab.py -- the four-point standard (verify/standard/README.md) for RTMLab. References: the counts, the picked places and every average made again from the levels and the luck; what help says of groups by a simulation written here (NumPy)."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/RTMLab_beta_ver06.txt', 'RTMLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/RTMLab_beta_ver07.txt', 'RTMLAB'); D = S; E_ = K(4); DR = {}
 for k in ('qkDraw', 'qkMake', 'qkNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

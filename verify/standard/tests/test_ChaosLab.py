@@ -1,6 +1,6 @@
 """test_ChaosLab.py -- the four-point standard (verify/standard/README.md) for ChaosLab. References: every move made again from the places before and after it; where points can land worked out here; the long run counted."""
 from kit_number import *
-L = Lab('extras/showcase/ChaosLab_beta_ver05.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('extras/showcase/ChaosLab_beta_ver06.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('kgDraw', lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -41,7 +41,7 @@ print('3. The forms, the finger and the keys')
 for n, f, w in ((2, .5, 'from 3 to 8'), (9, .5, 'from 3 to 8'), (3.5, .5, 'from 3 to 8'), (5, .29, 'from 0.3 to 0.8'), (5, .81, 'from 0.3 to 0.8'), (5, .3335, '3 decimals at most'), (1E99, -1, 'from 3 to 8')): r = run(RULE(8) + [F(n, f)]); C.ok('your own rule with %s corners and %s: refused, nothing changed' % (n, f), not bad(r) and any(w in x and 'not changed' in x for x in last(r)) and r.G['KGRULE'] == 1, last(r)[:3])
 r = run(RULE(8) + [F(3, .3)]); C.ok('3 corners and 0.3 are taken', r.G['KGNC'] == 3 and r.G['KGRAT'] == .3 and r.G['KGRULE'] == 8); r = run(RULE(8) + [CANCEL]); C.ok('the form, left with Esc: nothing changed', not bad(r) and r.G['KGRULE'] == 1)
 L.wrap('kgAdd', lambda f, m_, s_: f(m_, 0)); r = run([D(2)] * 20 + [K(50)]); C.ok('20,000 points at most, with a sentence', r.G['KGN'] == 20000 and 'The picture holds 20,000 points at most, so none were added.' in last(r), (r.err, r.G['KGN'])); r = run([K(50), K(45)]); C.ok('+ adds 100, \u2212 clears', not bad(r) and r.G['KGN'] == 0)
-for ev, w in (([TAP(160, 120)], 'Put a finger on a corner, a disc with a letter, to drag it.'), (RULE(7) + [TAP(160, 120)], 'The fern has no corners to drag.  Soft key Rule has the other rules.')): r = run(ev); C.ok('"%s"' % w[:32], w in last(r))
+for ev, w in (([TAP(160, 120)], 'Put a finger on a corner, a disc with a letter, to drag it.'), (RULE(7) + [TAP(160, 120)], 'The fern has no corners to drag.  Tap Rule for the other rules.')): r = run(ev); C.ok('"%s"' % w[:32], w in last(r))
 r = run([TAP(165, 30)]); C.ok('a finger near corner A moves it and marks 1,000 points', [int(r.G[k][0]) for k in ('KGCX', 'KGCY')] == [165, 30] and r.G['KGN'] == 1000, r.err); r = run([K(33), K(47), TAP(100, 5), D(4), TAP(100, 100)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR[0] == 2, DR)
 print('4. Help, the end and the words')
 for ev, p in (([], 1), ([D(4)], 3), (RULE(7), 4), (RULE(7) + [D(4)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/5' % p))

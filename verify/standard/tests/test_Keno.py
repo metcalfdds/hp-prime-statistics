@@ -3,7 +3,7 @@ Independent numbers: exact fractions of whole counts, C(k, c) C(80-k, 20-c) / C(
 from kit_lab import *
 from fractions import Fraction as Q
 import statistics as ST, random, re
-L = Lab('extras/games/Keno_beta_ver06.txt', 'KENO', quiet=('keManyRun',))
+L = Lab('extras/games/Keno_beta_ver07.txt', 'KENO', quiet=('keManyRun',))
 prob = lambda k, c: Q(math.comb(k, c) * math.comb(80 - k, 20 - c), math.comb(80, 20)) if c <= 20 else Q(0)
 PAY = {1: (0, 3), 2: (0, 0, 12), 3: (0, 0, 1, 42), 4: (0, 0, 1, 4, 120), 5: (0, 0, 0, 2, 18, 500), 6: (0, 0, 0, 1, 5, 75, 1800), 7: (0, 0, 0, 1, 2, 15, 300, 5000), 8: (0, 0, 0, 0, 0, 10, 90, 1500, 25000), 9: (0, 0, 0, 0, 0, 4, 45, 350, 4000, 40000), 10: (0, 0, 0, 0, 0, 2, 20, 150, 1000, 5000, 100000)}
 RET = {k: sum(prob(k, c) * v for c, v in enumerate(PAY[k])) for k in PAY}; SD = {k: float(sum(prob(k, c) * (v - RET[k]) ** 2 for c, v in enumerate(PAY[k]))) ** .5 for k in PAY}
@@ -48,7 +48,7 @@ r = L.run([K(30), S(1), K(4)]); C.ok('Draw with no spot: a sentence says what to
 r = L.run([K(30), S(2), S(1), S(3), K(4)]); C.ok('Quick picks 5 spots, Draw plays, Clear takes all off', r.G['KEGAMES'] == 1 and r.G['KEK'] == 0 and sum(r.G['KEPICK']) == 0 == sum(r.G['KEDRAWN']))
 r = L.run([K(30)] + spots(5) + [S(1), cell(3), K(4)]); C.ok('a tap after a draw: the old draw and its result leave the board', sum(r.G['KEDRAWN']) == 0 and not find(r, 'You caught', pages(r)[-1]))
 # ---- chips, bets, caps ----
-for ch, bet, g, w in ((0, 1, 0, 'No chips left'), (1, 1, 0, None), (5, 6, 0, 'more than your chips'), (100, 1, 99998, None), (100, 1, 99999, '99,999 games'), (999999, 1, 3, None), (1000000, 1, 3, 'You broke the bank, 1,000,000 chips')):
+for ch, bet, g, w in ((0, 1, 0, 'No chips left'), (1, 1, 0, None), (5, 6, 0, 'over your chips'), (100, 1, 99998, None), (100, 1, 99999, '99,999 games'), (999999, 1, 3, None), (1000000, 1, 3, 'You broke the bank, 1,000,000 chips')):
     draw(5, 0, ch, bet); G = L.p.G; G['KEGAMES'] = g; L.f('keDraw'); C.ok('%s chips, bet %d, %s games, Draw: %s' % (fx(ch, 0), bet, fx(g, 0), w or 'played'), (G['KEGAMES'] == g + 1) if w is None else (G['KEGAMES'] == g and w in G['KENOTE']))
 SETB = [K(30), S(6), P(5)]
 refusals(L, 'Settings', SETB, [1, 0], {0: ([0, 101, -1, .5, 1.5, 1000000, .0001], ('whole number of chips from 1 to 100', 'nothing was changed')), 1: ([-1, 10000, 2.5, 1000000], ('from 0 to 9,999', 'whole'))}, '', lambda r: (r.G['KEBET'], r.G['KESEED'], r.G['KECHIPS']), [K(4)])

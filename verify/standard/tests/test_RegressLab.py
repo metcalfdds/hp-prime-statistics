@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver07.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/RegressLab_beta_ver08.txt')
 W = [K(20)]; PLUS, MINUS, E, X, LEFT, RIGHT = K(50), K(45), K(30), K(4), K(7), K(8)
 TRIED = [0]
 def go(ev, C={}, **k):
@@ -195,7 +195,7 @@ def mPage(b, q, r, names, on):
     t = [t for t in q if t.startswith('In the model')][0]; m = re.match(r'In the model: R² (> 0.9999|%s) +adj R² (> 0.9999|%s) +s (%s)' % (NUM, NUM, NUM), t); b.ck(m and r2ok(m[1], r.r2) and r2ok(m[2], r.ar2) and near(m[3], r.s), t, r.r2, r.ar2, r.s); k = 0
     for nm, o in zip(names, on):
         i = q.index(nm)
-        if not o: b.ck('out of the model' in q[i + 1], nm, q[i + 1]); continue
+        if not o: b.ck('Not in the model' in q[i + 1], nm, q[i + 1]); continue
         k += 1; m = re.match('b (%s) +SE (%s)$' % (NUM, NUM), q[i + 1]); b.ck(m and near(m[1], r.b[k]) and near(m[2], r.se[k]), nm, q[i + 1], float(r.b[k]), r.se[k])
         if r.perf: continue
         m = re.match(r't\((\d+)\) = (%s)$' % NUM, q[i + 2]); b.ck(m and int(m[1]) == r.df and near(m[2], r.t[k]) and prob(q[i + 3][6:], tcdf_(r.df, r.t[k])) and prob(q[i + 4][6:], tcdf_(r.df, -r.t[k])), nm, q[i + 2:i + 5], r.t[k])

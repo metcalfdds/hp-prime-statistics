@@ -8,7 +8,7 @@ from fractions import Fraction as Q
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', 'round105', 'test')); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'tools'))
 from oldnew import *
 import msgbox_fit_v1 as MF
-FILE = 'programs/DNAMixLR_beta_ver11.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
+FILE = 'programs/DNAMixLR_beta_ver12.txt'; ENT, ESC, QUIT = K(30), K(4), P('Quit'); tried = [0]
 def ok(what, c, n=1): tried[0] += n; T.ok(what, bool(c))
 def run(ev): return S(FILE, ev).go()
 def fr(v): return v if isinstance(v, Q) else Q(str(v))
@@ -130,7 +130,7 @@ ok('the band edge: LR 1,000 at theta %.4f' % lo, any('band edge LR 1,000' in t f
 z = run(full + [P('Plot: LR against'), TAP(40, 100), TAP(228, 100), TAP(134, 100), TAP(300, 100), TAP(100, 5), ESC, QUIT]); L = [next(t for t in l if re.match(r'θ \d', t)) for e, l in z.shots if any('log10 LR against' in t for t in l)]; ok('taps at both ends, in the middle and off the plot: %s' % L, z.err is None and L[1:4] == ['θ 0.0000', 'θ 0.0500', 'θ 0.0250'] and L[5] == L[4] == L[3], 5)
 for th, w in ((.0501, 'off the plot'), (.3, 'off the plot')): z = run(full + [P('Coancestry'), F(th), P('Plot: LR against'), ESC, QUIT]); ok('theta %s is said to be off the plot; "no band edge up to 0.25" only below 0.25' % th, z.err is None and z.has(w) and not (th > .25 and z.has('no band edge')))
 z = run(full + [P('Plot: LR by'), TAP(80, 100), TAP(80, 100), ESC, P('Plot: LR by'), TAP(300, 100), K(50), K(8), K(8), K(8), K(7), K(7), K(7), K(7), TAP(10, 100), ESC, QUIT]); ok('LR by locus: bars, strip, waterfall, arrows past both ends', z.err is None and z.has('Waterfall') and z.has('Locus 1: 12, 13, 14, 15') and z.has('all'), 12)
-z = run(full + [P('Ladder'), ENT, ESC, QUIT]); l = [l for e, l in z.shots if any('replay' in t for t in l)]; ok('ladder: ' + next(t for t in l[0] if t.startswith('after')) if l else 'ladder', z.err is None and l and 'after locus 3: LR = 3,981.5 (log10 3.600)' in l[0] and 'strong support for Hp' in l[0])
+z = run(full + [P('Ladder'), ENT, ESC, QUIT]); l = [l for e, l in z.shots if any('to see it again' in t for t in l)]; ok('ladder: ' + next(t for t in l[0] if t.startswith('after')) if l else 'ladder', z.err is None and l and 'after locus 3: LR = 3,981.5 (log10 3.600)' in l[0] and 'strong support for Hp' in l[0])
 def fall(z): return [l for e, l in z.shots if l and l[0] == "The prosecutor's fallacy"]
 for ev, r, nm in ((full, comb(.01), 'LR 3,981.5'), (hyp('S1|2') + locus((12, 13), (.6, .3), (1, 1)), LR((.6, .3), .01, dict(S=(1, 1)), ('S', 1), ('', 2))[2], 'an LR below 1'), (hyp(('S', ('S', 0), ('S', 0))) + locus((12, 13), (.2, .3), (1, 2)), Q(1), 'an LR of 1'), (hyp('S|1') + locus((12, 13), (.000001, .000001), (1, 2)), LR((.000001, .000001), .01, dict(S=(1, 2)), ('S', 0), ('', 1))[2], 'rare alleles')):
     z = run(ev + [P('Prosec')] + [K(2)] * 6 + [K(12)] * 8 + [TAP(30, 38), TAP(30, 150), TAP(200, 100), ESC, QUIT]); bad = []; seen = set()

@@ -4,7 +4,7 @@ Typing a long data set into a calculator is not feasible. This page turns column
 
 ## Using it
 
-1. **Open the page.** On the web it is <https://metcalfdds.github.io/hp-prime-statistics/data-loader/>. Or download `DataLoader_v16.html` (on GitHub: open the file, then "Download raw file") and open it in any current browser. It is one self-contained file: it works offline, and nothing you paste leaves your computer.
+1. **Open the page.** On the web it is <https://metcalfdds.github.io/hp-prime-statistics/data-loader/>. Or download `DataLoader_v17.html` (on GitHub: open the file, then "Download raw file") and open it in any current browser. It is one self-contained file: it works offline, and nothing you paste leaves your computer.
 2. **Paste** columns from Excel or SPSS (or open a CSV or text file). The box starts empty. One variable per column, one case per row; a first row of names is recognized. Empty cells, `NA` and `.` become blanks.
 3. **Check the columns.** Each shows whether it is numbers or text, how many values and blanks, and its range. Text columns (*male*/*female*) become codes 1, 2, 3 … in alphabetical order; the page shows which is which, so write the codes down. Anything the page did to the paste that you did not ask for is said in a line beginning "Check:". If the names or the columns came out wrong, the two controls under the table say whether the first row holds names and what separates the columns.
 4. **Download M1.hpmat** (or choose M0–M9).
@@ -38,6 +38,8 @@ The file written for a tidy table is v3's, byte for byte (the Rossi file is the 
 
 ## What has been tested
 
+**29 December 2026, v17: DataLoad beta ver08 (round 148).** DataLoad took beta ver08 in round 148 (its screens say in whole sentences what to press, tap or choose), and the page names DataLoad as the Program Catalog shows it, so its three lines now say `DataLoad_beta_ver08`. The template is v16's word for word (`verify/round148/make_dl_v17.py`), and nothing the page computes or writes has changed. `tests/page_check_v17.js`: 53 PASS, 0 FAIL; `tests/test_core_v2.js`: 34 PASS, 0 FAIL.
+
 **29 December 2026, v16: the icon (round 145).** The page has the icon of the *Statisticles* ([icons/](../icons/README.md)), so a browser shows it in the page's tab and beside its bookmark. The 32-pixel picture is written into the page, because the page must also work as one downloaded file, and one more line names the picture for the Home Screen of an iPhone or iPad. Nothing the page says, computes or writes has changed (`verify/round145/compare_pages.py`). `tests/page_check_v16.js`: 53 PASS, 0 FAIL, three of them for the icon; `tests/test_core_v2.js`: 34 PASS, 0 FAIL ([round 145](../verify/round145/README.md)). Not opened on a phone or a tablet.
 
 **25 December 2026, v15: DataLoad beta ver07 (round 141).** DataLoad took beta ver07 in round 141 (its first screen says "Teaching aid only. Not validated for clinical, forensic or legal use."), and the page names DataLoad as the Program Catalog shows it, so its three lines now say `DataLoad_beta_ver07`. The template is v14's word for word (`verify/round141/make_dl_v15.py`), and nothing the page computes or writes has changed. `tests/page_check_v15.js`: 50 PASS, 0 FAIL; `tests/test_core_v2.js`: 34 PASS, 0 FAIL ([round 141](../verify/round141/README.md)).
@@ -70,16 +72,16 @@ The file written for a tidy table is v3's, byte for byte (the Rossi file is the 
 
 | File | What it is |
 |---|---|
-| `DataLoader_v16.html` | The page, built; open this one. |
+| `DataLoader_v17.html` | The page, built; open this one. |
 | `index.html` | Written by the build: sends a browser on to the page, so the address `.../data-loader/` stays the same. |
-| `page_template_v16.html` | The page's source, with slots for the icon, the encoder, the example, the Prime Loader's address and DataLoad's name in the Program Catalog. |
+| `page_template_v17.html` | The page's source, with slots for the icon, the encoder, the example, the Prime Loader's address and DataLoad's name in the Program Catalog. |
 | `dl_core_v2.js` | The encoder: reads the table (v2: what a student's paste really looks like), describes each column, writes the `.hpmat` and the zip. Plain JavaScript, no libraries; also runs under Node for the tests. |
-| `build_page_v16.py` | Puts the template, the icon, the encoder, `examples/rossi.csv` and DataLoad's labeled name (read from `programs/`) together into `DataLoader_v16.html`, and writes `index.html`. |
+| `build_page_v17.py` | Puts the template, the icon, the encoder, `examples/rossi.csv` and DataLoad's labeled name (read from `programs/`) together into `DataLoader_v17.html`, and writes `index.html`. |
 | `examples/rossi.csv` | The example: Rossi, Berk & Lenihan (1980), *Money, Work, and Crime*, via the R package carData; 432 men released from Maryland state prisons, followed 52 weeks. As SurvLab carries it. |
 | `examples/M1.hpmat` | That example as matrix M1, the file that ran on the Virtual Calculator. |
 | `tests/gen_cases_v1.py`, `tests/cases_v1.json` | 20,014 numbers as text with hp-prime-kit's encoding of each. |
 | `tests/test_core_v2.js` | The page's encoder against the kit's: 20,011 compared, 0 differ (the other 3 are beyond a double: 1E499, 9.99999999999E499, 1E-499); the Rossi file byte for byte; rounding at the 13th digit; and 26 pastes a student makes. `node tests/test_core_v2.js` |
-| `tests/page_check_v16.js` | Opens the page in Chromium (Playwright): the empty box, a real paste, the example downloaded and compared with `examples/M1.hpmat`, every "Check:" line, the two controls, files that are refused or read, (v7) the note on a blank cell above a value, (v8) the Prime Loader's button named as it reads, on the page, in the zip's note and on the current Prime Loader itself, (v9) DataLoad named as the Program Catalog shows it, and (v10) step 4 saying to move the highlight to DataLoad with the up and down arrow keys. `node tests/page_check_v14.js` |
+| `tests/page_check_v17.js` | Opens the page in Chromium (Playwright): the empty box, a real paste, the example downloaded and compared with `examples/M1.hpmat`, every "Check:" line, the two controls, files that are refused or read, (v7) the note on a blank cell above a value, (v8) the Prime Loader's button named as it reads, on the page, in the zip's note and on the current Prime Loader itself, (v9) DataLoad named as the Program Catalog shows it, and (v10) step 4 saying to move the highlight to DataLoad with the up and down arrow keys. `node tests/page_check_v14.js` |
 | `tests/make_m2_v2.js` | Rebuilds the 10 × 3 test matrix used on the calculator on 31 October. |
 | `tests/vc_2026-11-17/` | The paste, the 5 × 3 file v4 made from it, and five captures of DataLoad reading it on the Virtual Calculator. |
 

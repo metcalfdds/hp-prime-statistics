@@ -7,7 +7,7 @@ The session stops when its events are used up.  A menu takes P(number or part of
 for Cancel, a screen K(key code) or TAP(x, y).  GO presses Enter on page after page until a menu or a form comes.  A message box needs no event; its text is kept."""
 import os, sys, subprocess, tempfile, atexit, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ppl2
+import ppl2, new_words
 from ppl2 import Walker, Done, visible, PPLError
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 BASE = 'c0c778f'
@@ -18,7 +18,7 @@ def src(path):
     if os.path.exists(f): return f
     o = os.path.join(_t, os.path.basename(path))
     if not os.path.exists(o):
-        open(o, 'wb').write(subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout)
+        open(o, 'wb').write(new_words.source(path, subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout))
     return o
 P = lambda n: ('pick', n)
 F = lambda *a: ('form', list(a) if a else None)
