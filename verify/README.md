@@ -391,6 +391,8 @@ To rerun one, edit those paths to point at this repository's `programs/` and `to
 
 **`round147/`** (29 December 2026): Beta Bundle 3. The check of the directions page (`start_here_check.js`), the check of the two Loader pages opened from the folder (`loaders_from_folder.js`), their outputs, the routine names of all 99 programs, and the calculator's pictures.
 
+**`round149/`** (29 December 2026, night): no page says exactly how many programs we have. The replacements (`make_round149.py`), and the check that reads the pages a reader opens (`count_words.py`). No program changed.
+
 **`round148/`** (29 December 2026): clear instructions on every screen. The changes as data (`words_*.py`, `rules.py`, `first.py`, `extra_*.py`) and the script that puts them into 100 programs (`build.py`); every text as it was and as it is (`lines.json`); the static checks and random use beside the old files; the checks of the opening pages; what was seen on the Virtual Calculator (`calculator_check.md`, `calculator/`); the scripts that made the pages, the zips, the notes and the documents; and the saved outputs of every test.
 
 **`notes_2026-12-24/`** (24 December 2026): the script that builds Lessons Learned v7zzzza from v7zzzz and checks it, and the saved outputs of the checks of that day's notes.

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""make_starter_pack_v10.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+"""make_starter_pack_v11.py -- builds the Virtual Calculator starter pack from programs/ (1 Nov 2026), and the bonus.
+
+v11 (29 Dec 2026, round 149): NO NUMBER.  The instructions and the page no longer say how many programs there are,
+because the number changes (Roger: "Yes publish and take the exact number out").  Nothing else is different.
 
 v10 (20 Dec 2026, round 95): A PROGRAM WITH A NEW NAME.  DrugSampLab beta ver02 is ExhibitLab beta ver01 under the name
 that Roger chose (it was SeizureLab until 4 Nov 2026).  Step 2 of the instructions says what an older copy is, "a file
@@ -394,11 +397,11 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'https://github.com/metcalfdds/hp-prime-statistics', '']
     else:
         L += ['# Starter pack for the Virtual Calculator', '',
-              '*%s, %s. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
+              '*%s, %s. Built by `tools/make_starter_pack_v11.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*'
               % (ver, today), '',
-              'All %d programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: '
+              'All of our programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: '
               'no Connectivity Kit, no copying and pasting. Download **[%s](%s/%s)** (one file).'
-              % (len(table), zname, RAW, zname), '',
+              % (zname, RAW, zname), '',
               '*How this pack was tested on the Virtual Calculator: '
               '[docs/changes/StarterPack_%s_NOTES.md](../docs/changes/StarterPack_%s_NOTES.md).*' % (ver, ver), '']
     L += [hd('What you need'),
@@ -444,7 +447,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
     L += ['- %s and %s carry MicroPython. They work the same way: the Virtual Calculator has the'
           ' calculator\'s own MicroPython.' % (', '.join(py[:-1]), py[-1]), '',
           ] + (dataload_lines(hd, c, sample, plain) if any(t['base'] == 'DataLoad' for t in table) else []) + [
-          ] + bonus_lines(hd, c, bon, len(table)) + [
+          ] + bonus_lines(hd, c, bon) + [
           hd('Good to know'),
           '- Windows asks before it replaces a file of the same name. Replacing it replaces that program on the'
           ' calculator.',
@@ -476,7 +479,7 @@ def instructions(ver, today, table, zname, plain, sample=None):
               'made LF, trailing blank lines dropped): the file in `programs/` (or, for the bonus, `extras/sudoku/`) it was built from. Every file in the '
               'zip was read back and matched its source before the zip was written.*', '',
               '## Building it again', '',
-              '`python3 tools/make_starter_pack_v10.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
+              '`python3 tools/make_starter_pack_v11.py %s --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next '
               'number, after a program changes. The tool names each file,' % next_ver(ver) + ' checks the names, builds with hp-prime-kit (MIT, '
               '[JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix '
               'from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With '
@@ -494,14 +497,14 @@ def next_ver(ver):
     return 'v%d' % (int(re.match(r'^v(\d+)', ver).group(1)) + 1)
 
 
-def bonus_lines(hd, c, bon, count):
-    """v5: what the bonus folder is; v8: count is the number of programs, which v7 typed as 31."""
+def bonus_lines(hd, c, bon):
+    """v5: what the bonus folder is; v11: without the number of programs."""
     if not bon:
         return []
     return [hd('Just for fun: the bonus'),
-            '- The folder %s holds %s, a bonus that is not one of the %d %s: %s. Copy it into the Prime'
+            '- The folder %s holds %s, a bonus that is not one of the %s: %s. Copy it into the Prime'
             ' folder too if you want it, in the same way (calculator closed).' % (
-                c(BONUS_FOLDER), ', '.join(c(t['name'] + '.hpprgm') for t in bon), count,
+                c(BONUS_FOLDER), ', '.join(c(t['name'] + '.hpprgm') for t in bon),
                 'Statisticles' if c('x') == 'x' else '*Statisticles*',
                 '; '.join('%s %s, a Sudoku puzzle game that keeps a record of the games you finish for a class'
                           ' experiment' % (t['base'], t['ver']) if t['base'] == 'Sudoku' else t['base'] for t in bon)),
