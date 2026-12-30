@@ -6,10 +6,10 @@
 
 RegressLab fits a curve of degree 1 to 5 through points, or a model with up to five predictors. It gives what the Prime's own tools do not give for anything but a straight line:
 
-- each coefficient with its standard error, its interval and its t-test, with both tails of every test;
+- each coefficient with its standard error, its interval, and its t-test, with both tails of every test;
 - the Model page: for a curve, the F-test for adding each degree; for several predictors, each one in or out at a tap;
 - the band for the mean and the wider band for one new y;
-- residuals, leverage and Cook's distance for every point.
+- residuals, leverage, and Cook's distance for every point.
 
 It leaves two lists in Home: `RG_B` (the coefficients) and `RG_RES` (the residuals).
 
@@ -18,7 +18,7 @@ It leaves two lists in Home: `RG_B` (the coefficients) and `RG_RES` (the residua
 - **The fit is by Householder reflections** (`rgFit`), not by the normal equations. Each reflection clears one column below its diagonal, and y is reflected with it. The coefficients come by back-substitution. The matrix (X'X) is never formed and never inverted.
 - **Every column is centred and scaled first.** Each x has its mean taken off and is divided by its standard deviation, and a curve's powers are taken of that. So all columns are of a size.
 - **The answer is carried back to the data's units** by a triangular matrix T (binomial coefficients for a curve). The standard errors go through the same T.
-- **Leverage, Cook's distance and both bands come from the same triangle R** that the fit left behind. Nothing is fitted twice.
+- **Leverage, Cook's distance, and both bands come from the same triangle R** that the fit left behind. Nothing is fitted twice.
 - **Every tail is a lower tail of one of the Prime's commands:** P(T > t) is `STUDENT_CDF(df, -t)`; P(F > f) is `FISHER_CDF(d2, d1, 1/f)`.
 
 ## Decisions, and why
@@ -60,8 +60,8 @@ It leaves two lists in Home: `RG_B` (the coefficients) and `RG_RES` (the residua
 - **`verify/standard/tests/test_RegressLab.py`** (333 lines): 206 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_RegressLab.py` (24 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_RegressLab_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 8 of HP's published examples as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver06: Check, the first page, and the page after it, 23 Dec 2026 (beta ver05: Check, and all 8 of HP's published examples as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

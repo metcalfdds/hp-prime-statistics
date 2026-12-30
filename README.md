@@ -2,13 +2,13 @@
 
 **Students, start at the website, not here:** [metcalfdds.github.io/hp-prime-statistics](https://metcalfdds.github.io/hp-prime-statistics/). It puts the programs on your calculator in about a minute and explains everything in plain words.
 
-This repository is for **instructors, programmers and the very curious**. It holds the source text of every program, the user's guides, the testing records, the versions for other calculators, and long notes on how the HP Prime really behaves.
+This repository is for **instructors, programmers, and the very curious**. It holds the source text of every program, the user's guides, the testing records, the versions for other calculators, and long notes on how the HP Prime really behaves.
 
 *A note from Roger, to HHC 2026 visitors:* I am very sorry I cannot be with you in person this year. I hope you enjoy exploring, and I would love to hear from you through [GitHub issues](https://github.com/metcalfdds/hp-prime-statistics/issues).
 
 ## What this is
 
-**Dozens of teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the four-volume book *Statisticles*:
+**Dozens of teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science, and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the four-volume book *Statisticles*:
 
 | Volume | Topic |
 |---|---|
@@ -57,8 +57,8 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
 | [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, for Volume III) |
-| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v3.py` |
-| [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones and tablets ask for |
+| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v4.py` |
+| [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones, and tablets ask for |
 
 ## Credits and thanks
 
@@ -66,4 +66,4 @@ Loading by copying files was found by [hp-prime-kit](https://github.com/JordiRig
 
 The long history of this project, version by version, is kept in [docs/README-history.md](docs/README-history.md). New here and want a guided tour? [START_HERE.md](START_HERE.md).
 
-Teaching and demonstration aids, provided as-is: not validated for forensic, clinical or legal use. Free for educational and personal use ([LICENSE](LICENSE.txt)). &copy; 2026 Roger Metcalf, MBA. Written with AI assistance (Anthropic Claude).
+Teaching and demonstration aids, provided as-is: not validated for forensic, clinical, or legal use. Free for educational and personal use ([LICENSE](LICENSE.txt)). &copy; 2026 Roger Metcalf, MBA. Written with AI assistance (Anthropic Claude).

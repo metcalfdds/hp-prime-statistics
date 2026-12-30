@@ -1,10 +1,10 @@
-"""test_BetaDistLab.py: BetaDistLab beta ver03 against points 1 to 3 of verify/standard/README.md.
+"""test_BetaDistLab.py: BetaDistLab beta ver04 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: SciPy's normal, beta, binomial and beta-binomial curves; SciPy's truncated normal curve and an integral for the censored one;
 the scores' own CDF counted score by score; and the lines of the page Math worked out again from nothing but the numbers that the page shows."""
 from kit_lab import *
 import numpy as np
 from scipy import stats as ST, integrate as IN
-FILE = next(p for p in ('candidates/BetaDistLab_beta_ver03.txt', 'programs/BetaDistLab_beta_ver03.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/BetaDistLab_beta_ver04.txt', 'programs/BetaDistLab_beta_ver04.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'BETADISTLAB')
 SRC = open(REPO + FILE, encoding='utf-8').read()
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; MN, LE, GE, TI = '\u2212', '\u2264', '\u2265', '\u00d7'
@@ -308,7 +308,7 @@ for what, words in (('numbers are kept to two decimals', 'Set rounds to two deci
                     ('the plain beta curve from 0 to 1 in place of Lord\'s', 'Lord (1964) used a four-parameter beta model. Here p follows a two-parameter beta distribution on 0 to 1.'), ('Narrow and Widen move about a third of an SD', 'Narrow and Widen move each limit by about a third of an SD per step, within the allowed range.'), ('how many scores a list may hold', 'Put 3 to 100 scores in D1'),
                     ('the curves are fitted to the rounded mean and SD', 'The fit uses the mean and sample SD rounded to two decimals.'), ('the SD divides by (n - 1)', 'Sample variance uses (n %s 1) as its divisor.' % MN), ('the gap describes, it does not test', 'There is no statistical test or p-value.'),
                     ('the assumed correlation of the combined score', 'The combined GRE SD of 233.35 assumes a correlation of 0.55 between sections.'), ('the IQ limits belong to this example', mi('limits of 40 and 160 from the NIH WAIS-IV full scale entry. These limits apply to this example. Other tests may differ.')), ('the limits of the program', 'Main scores range from %s to 99,999. The SD must be at least 1%% of the range. Use 2 to 100 questions for number right or 3 to 100 scores in a list.' % mi('-99,999')),
-                    ('it is not for judging a person', "These estimates cannot tell you how to interpret one person's score."), ('what it was checked on', 'G1, G2 and iOS tests and hardware timing are pending.')):
+                    ('it is not for judging a person', "These estimates cannot tell you how to interpret one person's score."), ('what it was checked on', 'G1, G2, and iOS tests and hardware timing are pending.')):
     C.ok('the help says %s: "%s"' % (what, words), words in text, '' if words in text else text[:0])
 C.ok('the limits of 4.5 SDs and of half an SD, and the counts from 1 to 9,999, are named where they act: in the sentence that refuses a number past them (checked above)', 'within 4.5 SDs of the mean' in SRC and 'at least half an SD' in SRC and 'whole numbers from 1 to 9,999' in SRC)
 C.ok('every sentence that refuses an entry ends "nothing was changed." (%d of them in the program)' % len(re.findall(r'bdMsg\(', SRC)), all(re.search(r'[nN]othing was changed\."\)?;?\s*$', z) for z in re.findall(r'bdMsg\((.*)', SRC)[1:]), [z[-60:] for z in re.findall(r'bdMsg\((.*)', SRC)[1:] if not re.search(r'[nN]othing was changed\."\)?;?\s*$', z)][:2])

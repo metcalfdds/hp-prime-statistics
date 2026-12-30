@@ -1,6 +1,6 @@
 # Implementation Notes
 
-## Norm Explorer, StudRange and StudRangePy
+## Norm Explorer, StudRange, and StudRangePy
 
 *Annotated excerpts for people who write PPL*
 
@@ -92,7 +92,7 @@ Iterate the pixels and solve for x, never the reverse.
 
 ### Evaluate the density once
 
-The band pass, the tail pass and the curve pass all need the same pdf values. Early versions recomputed `NORMALD` in each — three times per pixel column, 272 columns, on every keypress. Caching it into a list first is a straightforward win:
+The band pass, the tail pass, and the curve pass all need the same pdf values. Early versions recomputed `NORMALD` in each — three times per pixel column, 272 columns, on every keypress. Caching it into a list first is a straightforward win:
 
 ```
 ndPdf := MAKELIST(0, K, 0, PW, 1);
@@ -345,7 +345,7 @@ Data is reachable; configuration is not. If your program needs an app configured
 
 ## Credit and terms
 
-The concept, the direction, the classroom judgement and every round of hardware testing behind these programs are Roger Metcalf's. Claude did the incredible implementation, the numerical work and these notes. The studentized range algorithm is after Dunlap, Powell and Konnerth (1977); accuracy figures were verified against SciPy.
+The concept, the direction, the classroom judgement, and every round of hardware testing behind these programs are Roger Metcalf's. Claude did the incredible implementation, the numerical work, and these notes. The studentized range algorithm is after Dunlap, Powell, and Konnerth (1977); accuracy figures were verified against SciPy.
 
 Tested on an HP Prime G2 and G1, both now running the 2026-09-09 firmware, as well as the desktop Virtual Calculator from HP.
 

@@ -4,7 +4,7 @@ Expected probabilities: R 4, pnorm(x, m, s), both tails, printed to 10 digits an
 import os, sys, re, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round105', 'test'))
 from fin5 import *
-N = new('programs/Norm3_beta_ver10.txt'); E = [0]
+N = new('programs/Norm3_beta_ver11.txt'); E = [0]
 def run(a, ev=(), **k): E[0] += 1; return S(N, list(ev) + [K(4)], args=a, prec=True, **k).go()
 num = lambda t: float(t.replace(',', '').replace('−', '-'))
 def rd(tx):
@@ -107,7 +107,7 @@ hp = ' '.join(hp)
 for w in ('μ by σ/4', '1/40 of the window', 'σ/1.25 or 1.25σ', '1/100 of the window', '0.005 to 0.995 in steps of 0.01', '0.025 and 0.975', '0.000000001 to 1E10', '|μ|/100,000,000', 'stops at 0.0001', '-1E12 to 1E12', 'at most 1,000,000 σ', '0, 0, 0 typed', 'rounds only what it shows', '< 0.0001 and > 0.9999', 'nearer 0 than 0.0005'):
     T('said: ' + w, w in hp)
 print('ROUND 142. the approved line on a call from Home, and the first page of Help')
-W142 = 'Teaching aid only. Not validated for clinical, forensic or legal use.'
+W142 = 'Teaching aid only. Not validated for clinical, forensic, or legal use.'
 class S142(S):
     "notes how many screens had been shown when each message box came"
     def b_MSGBOX(s, t, *a): s.at = getattr(s, 'at', []) + [len(s.pages)]; return S.b_MSGBOX(s, t, *a)

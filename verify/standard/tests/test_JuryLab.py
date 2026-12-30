@@ -1,4 +1,4 @@
-"""test_JuryLab.py: JuryLab beta ver05 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_JuryLab.py: JuryLab beta ver06 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the binomial and the hypergeometric worked out here with whole numbers and exact fractions, never with the program's own recursion."""
 from fractions import Fraction as Fr
 from decimal import Decimal
@@ -6,7 +6,7 @@ from math import comb
 import itertools, random
 from kit_lab import *
 from ppl2 import PPLError
-FILE = next(p for p in ('candidates/JuryLab_beta_ver05.txt', 'programs/JuryLab_beta_ver05.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/JuryLab_beta_ver06.txt', 'programs/JuryLab_beta_ver06.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'JURYLAB', quiet=('jbMany',))
 E1 = [K(30)]; END = [K(4)]; TI, DV, MN, Q = '\u00d7', '\u00f7', '\u2212', '"'
 M = lambda n: [S(6), P(n)]; CASE = lambda n: M(1) + [P(n), K(30)]; STEP = lambda s: [S(s)]; TYPE = lambda *a: M(3) + [F(*a)]
@@ -201,6 +201,6 @@ for ev in ([S(1)], [S(2)], [S(3)], CASE(4), CASE(4) + [S(3)], TYPE(30, 40, 9)):
     r = L.run(E1 + ev + END); t = one(txt(r, pages(r)[-1])); s = int(r.G['JBST'])
     if ('A count cannot tell us why.', 'This cannot show why anyone was struck.', 'A jury need not mirror its community.')[s - 1] not in t: b.append(t)
 C.ok('each main page says what its number cannot show', not b, b[:1])
-r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step and carries the approved warning', all(z in t for z in ('How Often Would a Random Draw Do This?', 'Start with Pool. How unusual is 21 or fewer?', 'They cannot show why it happened.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
+r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step and carries the approved warning', all(z in t for z in ('How Often Would a Random Draw Do This?', 'Start with Pool. How unusual is 21 or fewer?', 'They cannot show why it happened.', 'Teaching aid only. Not validated for clinical, forensic, or legal use.')))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

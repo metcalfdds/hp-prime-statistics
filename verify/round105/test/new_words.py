@@ -1,9 +1,11 @@
 """new_words.py: since round 148 a line that tells a student what to do is a whole sentence. The tests of round 105 run an older version of a
 program beside the one of today and ask whether a page is the same. source(path, raw) gives the older version the words of today
 (verify/round148/lines.json), so that such a test still compares everything but those words. today(name, words) does the same for the approved
-paragraphs of the Help pages (verify/<name>_verNN/words.py), which are whole sentences there and lines on the screen."""
+paragraphs of the Help pages (verify/<name>_verNN/words.py), which are whole sentences there and lines on the screen.
+Since round 150 a list has the serial comma: verify/round150/lines.json has those lines, and both functions use it after round 148's."""
 import glob, json, os, re, runpy
 _J = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round148', 'lines.json'); _T = json.load(open(_J, encoding='utf-8'))
+_J2 = _J.replace('round148', 'round150'); _T2 = json.load(open(_J2, encoding='utf-8'))      # round 150: the serial comma
 
 _W = {}                                                              # the lines that one program has, as pieces of code: verify/round148/words_*.py
 for _f in sorted(glob.glob(os.path.join(os.path.dirname(_J), 'words_*.py'))):
@@ -19,12 +21,12 @@ def _cut(l):
 
 
 def source(path, raw):
-    n = re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(path)); D = {a: b for a, b in _T.get(n, []) if len(a) > 7 and ' | ' not in a + b}; out = []
+    n = re.sub(r'(_beta_ver\d+)?\.txt$', '', os.path.basename(path)); D = {a: b for a, b in _T.get(n, []) if len(a) > 7 and ' | ' not in a + b}; D2 = dict(_T2.get(n, [])); out = []
     for l in raw.decode('utf-8').split('\n'):
         c, k = _cut(l)
         for a, b in _W.get(n, []):
             if a in c and len(a) > 7: c = c.replace(a, b)
-        out.append(re.sub(r'"([^"]*)"', lambda m: '"' + D.get(m[1], m[1]) + '"', c) + k)
+        out.append(re.sub(r'"([^"]*)"', lambda m: '"' + D2.get(D.get(m[1], m[1]), D.get(m[1], m[1])) + '"', c) + k)
     return '\n'.join(out).encode('utf-8')
 
 
@@ -46,11 +48,31 @@ HELP = {
 }
 
 
+def commas(name, w):
+    """the serial commas of round 150 in a paragraph, which breaks its lines at other places than the screen: a comma goes after the words that have
+    one before "and" or "or" on the screen (up to 18 characters of them)"""
+    if isinstance(w, dict): return {k: commas(name, v) for k, v in w.items()}
+    if isinstance(w, (list, tuple)): return type(w)(commas(name, z) for z in w)
+    if not isinstance(w, str): return w
+    for a, b in _T2.get(name, []):
+        i = j = 0; at = []
+        while j < len(b):
+            if i < len(a) and a[i] == b[j]: i += 1; j += 1
+            elif b[j] == ',': at.append(i); j += 1
+            else: at = []; break                                     # not only commas: this line changed in another way
+        for p in at:
+            left = a[max(0, p - 18):p]; left = left if p <= 18 else left[left.find(' ') + 1:]
+            if len(re.sub(r'\W', '', left)) < 3: continue                # a letter or two would match anywhere
+            w = re.sub(r'(?<!\w)' + r'\s+'.join(re.escape(z) for z in left.split()) + r'(?=\s+(?:and|or)\b)', lambda m: m[0] + ',', w)
+    return w
+
+
 def today(name, w):
     if isinstance(w, str):
         for a, b in HELP[name]: w = w.replace(a, b)
+        w = commas(name, w)
         return re.sub(re.escape(name) + r' beta ver\d\d', name + ' beta ver' + LAB(name), w)
     return type(w)(today(name, z) for z in w) if isinstance(w, (list, tuple)) else w
 
 
-def LAB(name): return json.load(open(_J.replace('lines.json', 'built.json'), encoding='utf-8'))[name]['version'][-2:]
+def LAB(name): return json.load(open(_J2.replace('lines.json', 'built.json'), encoding='utf-8'))[name]['version'][-2:]

@@ -1,6 +1,6 @@
 """test_RRLab.py -- the four-point standard (verify/standard/README.md) for RRLab. References: who has the trait and who says yes counted again from the people's own random numbers; estimate and margin with their formulas written here."""
 from kit_number import *
-L = Lab('programs/RRLab_beta_ver07.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/RRLab_beta_ver08.txt', 'RRLAB'); D = S; E_ = K(4); DR = {}
 for k in ('qyDraw', 'qyManyDraw', 'qyMany', 'qyNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

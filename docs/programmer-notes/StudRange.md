@@ -2,7 +2,7 @@
 
 `programs/StudRange_beta_ver08.txt`. PPL with a MicroPython block inside. One exported routine, `StudRange()`.
 
-`docs/implementation-notes.md` already tells how this program is built, at length: state in globals, drawing off screen, the input loop, the bridge to Python and the numerical choices. `docs/studrange-guide.md` is the user's guide. This page is the short account, and what has happened since those were written.
+`docs/implementation-notes.md` already tells how this program is built, at length: state in globals, drawing off screen, the input loop, the bridge to Python, and the numerical choices. `docs/studrange-guide.md` is the user's guide. This page is the short account, and what has happened since those were written.
 
 ## What it does
 
@@ -13,7 +13,7 @@ StudRange works out the studentized range (Tukey's q): a critical value, a p-val
 - **Two engines in one file.** The MicroPython block is the fast path: native `erf` and `lgamma`, df from 1 up, a critical value in about 1.5 seconds on a G2. The PPL routines (`sr_BuildZ` to `sr_SRCrit`) are the fallback: df from 3 up, about a minute, and no Python needed.
 - **Every result is tried in Python first.** The answer is then checked by using it. If the check fails, the PPL engine answers.
 - **The program says which engine answered.** Every result page and the plot carry a badge, and a Diagnostics item tests the bridge live.
-- **The method** is after Dunlap, Powell and Konnerth (1977). Their polynomial approximations are replaced by the Prime's own distribution commands, and a substitution of u squared makes the integrand smooth at 0.
+- **The method** is after Dunlap, Powell, and Konnerth (1977). Their polynomial approximations are replaced by the Prime's own distribution commands, and a substitution of u squared makes the integrand smooth at 0.
 - **It is delivered as text, to be pasted.** The Python block depends on its indentation, so the file must not be retyped.
 
 ## Decisions, and why
@@ -42,7 +42,7 @@ StudRange works out the studentized range (Tukey's q): a critical value, a p-val
 ## Its history in the repository
 
 - **First there:** 30 September 2026, 22:21 (commit `26682b7`, "Initial commit").
-- **Now:** beta ver08, 3,114 lines, 134,073 characters, 39 PPL routines and 24 Python functions.
+- **Now:** beta ver08, 3,114 lines, 134,073 characters, 39 PPL routines, and 24 Python functions.
 - **Changed on 19 days** (30 September, 1 October, 11 October, 17 October, 19 October, 22 October, 28 October, 2 November, 3 November, 5 November, 9 November, 17 November, 22 November, 23 November, 28 November, 7 December, 13 December, 22 December, 23 December), in 34 commits that touch a file of its name.
 - **22 notes of changes**, one for each version: `docs/changes/StudRange_*`.
 - The repository keeps the times of commits, not hours of work. Nobody recorded how long the work took, so no such number is given here.
@@ -52,8 +52,8 @@ StudRange works out the studentized range (Tukey's q): a critical value, a p-val
 - **`verify/standard/tests/test_StudRange.py`** (159 lines): 261 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_StudRange.py` (27 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 7 (`verify_StudRange_beta15f.py`, `verify_StudRange_beta15g.py`, `verify_StudRange_beta15i.py`, the newest three).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 3.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 3.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver08: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver07: Check, and all 3 of HP's published examples as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver08: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver07: Check, and all 3 of HP's published examples as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

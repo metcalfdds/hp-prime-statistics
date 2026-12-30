@@ -10,7 +10,7 @@ Prime number races and Chebyshev's bias. Sort the primes into classes: 4k + 1 ag
 
 - **A sieve on odd numbers in blocks of 10,000,** run again only when N changes. All screens share the same N and the same list of primes.
 - **N stops at 100,000 because a list holds 10,000 items** and there are 9,592 primes up to 100,000. The limit comes from the calculator, not from the mathematics.
-- **A race already counted is kept** (`PR_LeadL`, also left in Home). Log, Linear, Zoom, Full and Help draw from it and do not count again.
+- **A race already counted is kept** (`PR_LeadL`, also left in Home). Log, Linear, Zoom, Full, and Help draw from it and do not count again.
 - **`CHISQUARE_CDF` gives the lower tail.** This was confirmed on the Virtual Calculator before the p-value was built on it.
 
 ## Decisions, and why
@@ -44,6 +44,6 @@ Prime number races and Chebyshev's bias. Sort the primes into classes: 4k + 1 ag
 
 - **`verify/standard/tests/test_PrimeRaceLab.py`** (48 lines): 85 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.04: Check, the first page, the race mod 4 and the new first page of Help, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** 1.04: Check, the first page, the race mod 4, and the new first page of Help, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

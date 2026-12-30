@@ -1,9 +1,9 @@
-"""test_PhotoGramLab.py: PhotoGramLab beta ver04 against points 1 to 3 of verify/standard/README.md.
+"""test_PhotoGramLab.py: PhotoGramLab beta ver05 against points 1 to 3 of verify/standard/README.md.
 Independent numbers: the row of a point from angles alone (row = 80 + 170 tan(angle below the level - tilt)), and every line of the
 pages worked out again from the numbers that the page itself shows."""
 from kit_lab import *
 import glob
-FILE = next(p for p in ('candidates/PhotoGramLab_beta_ver04.txt', 'programs/PhotoGramLab_beta_ver04.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/PhotoGramLab_beta_ver05.txt', 'programs/PhotoGramLab_beta_ver05.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'PHOTOGRAMLAB', quiet=('hjManyRun', 'hjMpRun'))
 SRC = open(REPO + FILE, encoding='utf-8').read()
 E1 = [K(30)]; END = [K(4)]; PM, TI, MN = '\u00b1', '\u00d7', '\u2212'

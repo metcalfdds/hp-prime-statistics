@@ -4,7 +4,7 @@ Oct 19, 2026 · @Roger Dale Metcalf Sr
 
 FDAES (Forensic Dental Age Estimation Suite) runs seven published dental age methods on the HP Prime and pools their answers; this guide shows how to use it and, method by method, what each number assumes. It describes FDAES v3.9c (v3.9b with symbols on screen, such as ≥ for ">="; v3.9b reworded one page of v3.9a: see "Where these errors came from").
 
-*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the program's concept, direction and decisions, and all testing on the calculator, are the author's; the code, the drafting of this guide and the checking of its sources were done with Claude Opus 5.5 and Claude Fable 5.1 (Anthropic) in October 2026.*
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the program's concept, direction, and decisions, and all testing on the calculator, are the author's; the code, the drafting of this guide, and the checking of its sources were done with Claude Opus 5.5 and Claude Fable 5.1 (Anthropic) in October 2026.*
 
 ## What FDAES is, and what it is not
 
@@ -13,9 +13,9 @@ FDAES (Forensic Dental Age Estimation Suite) runs seven published dental age met
 FDAES answers a teaching question: what do the published dental methods say about this person's age, and how sure can they be that the person is 18 or older?
 
 - **It is** a way to watch each method's arithmetic on real inputs, to compare methods side by side, and to see what each method cannot tell you (ceilings, floors, large errors in the young and the old).
-- **It is not** an expert opinion, a substitute for the radiographs, measurements and published tables, or a tool validated on any casework sample.
+- **It is not** an expert opinion, a substitute for the radiographs, measurements, and published tables, or a tool validated on any casework sample.
 
-In court it is the method, its reference sample and the examiner's judgment that are tested. A calculator's printout adds nothing to them, and every assumption in this guide is a question a cross-examiner can ask.
+In court it is the method, its reference sample, and the examiner's judgment that are tested. A calculator's printout adds nothing to them, and every assumption in this guide is a question a cross-examiner can ask.
 
 ## Getting started
 
@@ -25,15 +25,15 @@ A case in FDAES runs Setup first, then the methods that fit the person, then the
 
 M3 stands apart: it gives a probability for one stage, not an age, so it never enters the pool.
 
-**Loading it.** FDAES comes as a text file. In HP's Connectivity Kit, create a new program named FDAES, paste the whole file, and save. On the calculator open the Program Catalog (Shift, then Program), select FDAES and press Check: a clean compile shows no message. Run it from the Catalog, or type FDAES in Home. On the Virtual Calculator, type the name without empty parentheses.
+**Loading it.** FDAES comes as a text file. In HP's Connectivity Kit, create a new program named FDAES, paste the whole file, and save. On the calculator open the Program Catalog (Shift, then Program), select FDAES, and press Check: a clean compile shows no message. Run it from the Catalog, or type FDAES in Home. On the Virtual Calculator, type the name without empty parentheses.
 
 **A case, step by step:**
 
 1. **Read the opening notice.** FDAES is a teaching and demonstration aid, not casework software.
-2. **Setup.** Sex (Unknown, Male, Female) picks the boys' or girls' tables for Willems, Liversidge and M3, and the Prince & Ubelaker equation. Ancestry (Unknown, White, Black, Other) matters only for Prince & Ubelaker, whose sample had white and black people only.
+2. **Setup.** Sex (Unknown, Male, Female) picks the boys' or girls' tables for Willems, Liversidge, and M3, and the Prince & Ubelaker equation. Ancestry (Unknown, White, Black, Other) matters only for Prince & Ubelaker, whose sample had white and black people only.
 3. **Run the methods that fit the person.** A child or teenager: stage the seven teeth on the odontogram (Willems and Liversidge). A third molar: M3, which gives a probability, not an age. An adult: Lamendin / Prince-Ubelaker, Johanson, Bang & Ramm.
 4. **Add each result to the pool once.** One result per tooth: never both Lamendin and Prince & Ubelaker for one tooth, and never both Willems and Liversidge for one set of staged teeth.
-5. **More options → Bayesian Combination.** The pooled estimate, its SD, P(age ≥ 18) and the band; a forest plot of the methods; a plot of the pooled curve where you can type any threshold age; and a report template.
+5. **More options → Bayesian Combination.** The pooled estimate, its SD, P(age ≥ 18), and the band; a forest plot of the methods; a plot of the pooled curve where you can type any threshold age; and a report template.
 6. **More options → Clear / New Case** before the next person.
 
 **The two menu screens.**
@@ -54,7 +54,7 @@ The help topics on the calculator follow this guide's sections in short form: Us
 
 Both methods read the same seven teeth, the left mandibular teeth 31 to 37, each staged A to H on a panoramic radiograph. Willems adds the seven teeth's scores into one age; Liversidge averages each tooth's typical age at its stage. Neither can say how old a person is once all seven teeth are mature.
 
-**Staging the teeth (Demirjian, Goldstein & Tanner 1973).** In FDAES you tap each tooth on the odontogram and choose its stage from the pictures. The rules that matter most:
+**Staging the teeth (Demirjian, Goldstein, & Tanner 1973).** In FDAES you tap each tooth on the odontogram and choose its stage from the pictures. The rules that matter most:
 
 - Each stage has one to three criteria; the previous stage's criteria must also be met (p 221).
 - "In borderline cases the earlier stage is always assigned" (p 221).
@@ -75,7 +75,7 @@ Both methods read the same seven teeth, the left mandibular teeth 31 to 37, each
 
 - Each tooth's stage has a score in years (Table 1 boys, Table 2 girls); **the sum of the seven scores is the dental age** (p 894).
 - FDAES's spread is the paper's own test: dental minus real age had SD 0.9 yr for boys and 1.3 yr for girls, with mean errors 0.0 and +0.2 (p 894). With the sex unknown, FDAES uses a 50:50 mix of the boys' and girls' answers.
-- **The ceiling.** The boys' table tops out at 16.03 yr, all seven at H. The girls' table tops out at 15.93 yr, not at all-H (15.79), because its G scores for the two incisors are higher than its H scores. The sample stopped at 18.0, so a mouth at or near the top says only "at least about 16". When teeth 33 to 37 are all at H, FDAES v3.9 shows the ceiling, draws no verdict band and offers nothing to the pool.
+- **The ceiling.** The boys' table tops out at 16.03 yr, all seven at H. The girls' table tops out at 15.93 yr, not at all-H (15.79), because its G scores for the two incisors are higher than its H scores. The sample stopped at 18.0, so a mouth at or near the top says only "at least about 16". When teeth 33 to 37 are all at H, FDAES v3.9 shows the ceiling, draws no verdict band, and offers nothing to the pool.
 - The authors' caution: the scores "may not be valid in other populations" (p 894).
 
 **Liversidge et al. (2006).** A meta-analysis of 9,002 children aged 2–16.99 from eight groups (Australia, Belgium, Quebec, London, Finland, southern France, South Korea, Sweden), 4,480 girls and 4,522 boys (pp 455, 465).
@@ -87,9 +87,9 @@ Both methods read the same seven teeth, the left mandibular teeth 31 to 37, each
 
 ## The third molar: Mincer 1993
 
-Mincer, Harris and Berryman give no age at all: they give the chance that a person whose third molar is at a given stage is 18 or older. FDAES shows that chance and does not pool it with the age estimates.
+Mincer, Harris, and Berryman give no age at all: they give the chance that a person whose third molar is at a given stage is 18 or older. FDAES shows that chance and does not pool it with the age estimates.
 
-**The sample (pp 379–380).** 823 cases sent in by 24 ABFO diplomates from the United States and parts of Canada, aged 14.1 to 24.9, 54 % female, 80 % white and 19 % black; 74 % of the films were panoramic. Table 4 is for white subjects only. Stages A, B and C were too rare in this age range to use.
+**The sample (pp 379–380).** 823 cases sent in by 24 ABFO diplomates from the United States and parts of Canada, aged 14.1 to 24.9, 54 % female, 80 % white and 19 % black; 74 % of the films were panoramic. Table 4 is for white subjects only. Stages A, B, and C were too rare in this age range to use.
 
 **Table 4 as corrected by the 1993 erratum: P(age ≥ 18), %, white subjects (p 384; erratum p 1524).**
 
@@ -100,9 +100,9 @@ Mincer, Harris and Berryman give no age at all: they give the chance that a pers
 | Mandible, males | 6.1 | 29.4 | 40.5 | 56.0 | 90.1 |
 | Mandible, females | 11.3 | 27.4 | 43.2 | 69.8 | 92.2 |
 
-The original printing gave 69.4 for mandible, males, E; the erratum corrects it to 29.4. The 2010 textbook chapter by Harris, Mincer, Anderson and Senn still prints 69.4 (Forensic Dentistry, 2nd ed., Table 13.12, p 289), so check which version a source uses.
+The original printing gave 69.4 for mandible, males, E; the erratum corrects it to 29.4. The 2010 textbook chapter by Harris, Mincer, Anderson, and Senn still prints 69.4 (Forensic Dentistry, 2nd ed., Table 13.12, p 289), so check which version a source uses.
 
-**How FDAES reads the stage.** It colours the result by the authors' own words, not by a cut-point of its own: stage D "unlikely to be 18"; E, F and G "essentially a coin toss (50:50)" (p 387); H "reasonably confident", with a caveat.
+**How FDAES reads the stage.** It colours the result by the authors' own words, not by a cut-point of its own: stage D "unlikely to be 18"; E, F, and G "essentially a coin toss (50:50)" (p 387); H "reasonably confident", with a caveat.
 
 **The stage-H caveat.** "Grade H (apex closed) occurs in all mature third molars regardless of age" (p 387). Table 4's H figures assume the person is under 25. A closed apex says nothing about whether someone is 19 or 59, so the H figure holds only if other evidence already rules out an older adult.
 
@@ -153,15 +153,15 @@ Johanson scores six changes on a thin ground section of the tooth and weights th
 \text{Age} = 11.02 + 8.98\,T + 5.14\,A + 4.14\,P + 5.57\,R + 3.71\,C + 2.30\,S
 ```
 
-The sample: 162 teeth from 46 people (31 men, 15 women) aged 23 to 79. 98 % were incisors, canines and one-rooted premolars. The country and years of collection are not stated in the pages consulted.
+The sample: 162 teeth from 46 people (31 men, 15 women) aged 23 to 79. 98 % were incisors, canines, and one-rooted premolars. The country and years of collection are not stated in the pages consulted.
 
 **A misprint to know about.** Johanson's running text prints **9.98T**; his Table 5 and his worked example print **8.98T**. The worked example (A 2, S 1, P 1, C 1, R 0, T 1.5) gives 44.92 yr only with 8.98. FDAES uses 8.98. At T = 2.5 the two differ by 2.5 years.
 
 **What the spread is.**
 
-- **5.16 yr** is the SD of the misses of the six-variable fit (r = 0.92), but over 46 *people* rather than single teeth: 42 of them gave 2 to 11 teeth and 4 gave one, and "the 'mouth' (2 teeth or more) has been the entity". FDAES uses it for two or more teeth. It does not make it smaller for more teeth: in an independent test, a shrinking error proved too small, with only 53 % of estimates inside it (Lucy, Pollard & Roberts 1995).
+- **5.16 yr** is the SD of the misses of the six-variable fit (r = 0.92), but over 46 *people* rather than single teeth: 42 of them gave 2 to 11 teeth and 4 gave one, and "the 'mouth' (2 teeth or more) has been the entity". FDAES uses it for two or more teeth. It does not make it smaller for more teeth: in an independent test, a shrinking error proved too small, with only 53 % of estimates inside it (Lucy, Pollard, & Roberts 1995).
 - **Table 8** gives an error by the number of teeth averaged: 6.0 yr for one tooth, 5.2 for two, 4.9 for three, falling to 4.4 for ten. The table does not say what kind of error it is. Its 5.2 for two teeth sits beside the fit's SD of 5.16, though, and Johanson calls his error figures standard deviations.
-- **6.0 yr** has been FDAES's spread for a single tooth since v3.9a (Roger's decision). It is Johanson's own Table 8 figure. An independent test on 35 roots from 17 new people found an average miss of 4.5 yr, an SD of about 5.6 for normal errors, with about 68 % of estimates within ±5.16 (Lucy, Pollard & Roberts 1995). That was a small test, so new cases may miss by more. FDAES v3.9 and earlier used 8.00, a number of its own with no source.
+- **6.0 yr** has been FDAES's spread for a single tooth since v3.9a (Roger's decision). It is Johanson's own Table 8 figure. An independent test on 35 roots from 17 new people found an average miss of 4.5 yr, an SD of about 5.6 for normal errors, with about 68 % of estimates within ±5.16 (Lucy, Pollard, & Roberts 1995). That was a small test, so new cases may miss by more. FDAES v3.9 and earlier used 8.00, a number of its own with no source.
 
 **Limits.** The equation was tested only on the 46 people it was fitted to: no independent validation sample appears in the paper. Johanson's own advice: "age determination in the hand of the unexperienced is not advisable", and an examiner "should make his own regression line". A dead pulp gives "only ... the lowest age for that individual".
 
@@ -175,7 +175,7 @@ The sample: 162 teeth from 46 people (31 men, 15 women) aged 23 to 79. 98 % were
 
 Tested on 39 other people, Gustafson's method missed by 14.2 yr on average, and Lamendin's by 8.9 (Lamendin 1992, p 1377). Lucy and colleagues add that summed 0–3 scores are ordinal data, which regression handles poorly (1996, p 189).
 
-The lesson runs through this whole guide: measure a method's error on people it was not built from. Johanson's equation was tested that way only later, on 17 people (Lucy, Pollard & Roberts 1995). For single roots its quoted error held up. When several roots were combined, the error it predicted was too small.
+The lesson runs through this whole guide: measure a method's error on people it was not built from. Johanson's equation was tested that way only later, on 17 people (Lucy, Pollard, & Roberts 1995). For single roots its quoted error held up. When several roots were combined, the error it predicted was too small.
 
 ## Adults, root transparency: Bang & Ramm 1970
 
@@ -217,7 +217,7 @@ FDAES combines the estimates you add to its pool by weighting each one by its pr
 \bar{m} = \frac{\sum w_i\,m_i}{\sum w_i} \qquad \text{SD}_{\text{pool}} = \max\!\left(1.25\,\sqrt{\frac{1}{\sum w_i}},\ \text{smallest single SD}\right)
 ```
 
-- **Why × 1.25.** The formula assumes the methods' errors are independent. They are not: Lamendin, Prince & Ubelaker, Johanson and Bang & Ramm all read root transparency, often on the same teeth, by the same examiner. The 1.25 is FDAES's own allowance for that; no paper gives it.
+- **Why × 1.25.** The formula assumes the methods' errors are independent. They are not: Lamendin, Prince & Ubelaker, Johanson, and Bang & Ramm all read root transparency, often on the same teeth, by the same examiner. The 1.25 is FDAES's own allowance for that; no paper gives it.
 - **Why the floor.** Without it, pooling can claim more precision than any method has. The pooled SD is never allowed below the best single method's SD. This is also FDAES's own rule.
 - **One result per tooth.** Lamendin and Prince & Ubelaker on the same tooth are the same evidence, so FDAES lets you pool only one of them; likewise Willems or Liversidge for one set of staged teeth, and only the combined value for several Bang & Ramm roots.
 
@@ -279,7 +279,7 @@ Every number FDAES prints rests on the assumptions below. When one fails, the nu
 
 A single "mean error of 10 years" hides this shape: in middle age the formula is good to about 6 years, at either end it is off by 13 to 33. The end bands are small (5 to 19 teeth each), but both samples show the same U.
 
-The same pattern shows in Bang & Ramm's test, where the four oldest people came out 17.5 to 20.4 years too young (p 25). Applied to new groups, the Bang & Ramm equations over-aged the young and under-aged the old (Tang, Le Cabec & Antoine 2016, p 211). Liversidge's in-stage means carry the same effect, because the mean age of the children in a stage depends on which children were sampled (Liversidge 2015).
+The same pattern shows in Bang & Ramm's test, where the four oldest people came out 17.5 to 20.4 years too young (p 25). Applied to new groups, the Bang & Ramm equations over-aged the young and under-aged the old (Tang, Le Cabec, & Antoine 2016, p 211). Liversidge's in-stage means carry the same effect, because the mean age of the children in a stage depends on which children were sampled (Liversidge 2015).
 
 **Why it matters for the 18 question.** P(age ≥ 18) is computed as if the estimate were unbiased. For a young person it usually is not: the methods built on adults tend to make the young look older. So a "probably ≥ 18" from an adult method, for someone who might be a minor, deserves particular caution.
 
@@ -287,7 +287,7 @@ The same pattern shows in Bang & Ramm's test, where the four oldest people came 
 
 **The case.** A young man with no documents says he is 17. On his panoramic radiograph all seven left mandibular teeth are at stage H, and the lower right third molar is at stage G. Setup: Male.
 
-1. **Willems:** all seven at H is the ceiling, 16.03 yr for boys. FDAES says "at least about 16", draws no band and pools nothing.
+1. **Willems:** all seven at H is the ceiling, 16.03 yr for boys. FDAES says "at least about 16", draws no band, and pools nothing.
 2. **Liversidge:** every tooth at H gives only floors; the largest is the second molar's, the mean age at which boys reach H, 15.25 yr. FDAES says "at least 15.25" and gives no estimate.
 3. **M3 (Mincer):** mandible, male, stage G: P(age ≥ 18) = 56.0 % (Table 4 as corrected). The authors call stages E to G "essentially a coin toss".
 
@@ -298,7 +298,7 @@ The same pattern shows in Bang & Ramm's test, where the four oldest people came 
 1. A girl's seven teeth are all at H. What does Willems tell you, and why does FDAES offer nothing to the pool?
 2. Lamendin gives 30 yr. What is P(age ≥ 18), and which band does FDAES draw?
 3. Why does FDAES use 12.5 yr, not 10 yr, as Lamendin's spread?
-4. A white woman's tooth: root height 14 mm, periodontosis 4 mm, translucency 7 mm. Work out P, T, Lamendin's age and Prince & Ubelaker's age.
+4. A white woman's tooth: root height 14 mm, periodontosis 4 mm, translucency 7 mm. Work out P, T, Lamendin's age, and Prince & Ubelaker's age.
 5. Bang & Ramm, lower left lateral incisor, intact root: why do X = 9.0 mm and X = 9.01 mm give ages 1.8 years apart?
 6. Two roots from one person each have SA = 10 yr. What is the combined S\_A, and why is it not 7.1 yr?
 7. Johanson's text and his Table 5 disagree on the coefficient of T. Which does FDAES use, and what evidence decides it?
@@ -315,7 +315,7 @@ The same pattern shows in Bang & Ramm's test, where the four oldest people came 
 6. S\_A = ½ √(100 + 100 + 85 × 2 × 1) = 9.6 yr. Roots from one mouth are alike; treating them as independent (½ √200 = 7.1) would overstate the precision.
 7. 8.98, from Table 5. His own worked example gives 44.92 yr only with 8.98.
 8. Adult methods were fitted to adults and lean toward adult ages (age mimicry), so a young person's estimate is pushed up. The probability assumes no such bias.
-9. 5.16 is the fit's SD over 46 people, most of whom gave two or more teeth, and one tooth carries less information. Johanson's own Table 8 gives 6.0 for one tooth. An independent test on 17 new people found single-root misses averaging 4.5 yr, an SD of about 5.6 (Lucy, Pollard & Roberts 1995). So 6.0 is sourced and a little on the safe side.
+9. 5.16 is the fit's SD over 46 people, most of whom gave two or more teeth, and one tooth carries less information. Johanson's own Table 8 gives 6.0 for one tooth. An independent test on 17 new people found single-root misses averaging 4.5 yr, an SD of about 5.6 (Lucy, Pollard, & Roberts 1995). So 6.0 is sourced and a little on the safe side.
 
 ## What changed in v3.9 and v3.9a, and why
 
@@ -325,11 +325,11 @@ On 19 October 2026 FDAES v3.8a was checked line by line against the papers it us
 | --- | --- | --- | --- |
 | Lamendin's spread | SD 10.0 for European ancestry, 10.5 to 12.5 for the others | SD 12.5 for everyone | Lamendin reports a mean error of 10 yr (Table 1). A mean error is not an SD: for normal errors SD = 10 × √(π/2) = 12.5. Prince & Ubelaker's groups show the same ratio (1.28–1.32). It is also the more conservative value (Roger). |
 | Lamendin's constant | 27.00 Unknown, 25.53 European, 29.69 African American, 27.21 Asian, 26.50 Hispanic | 25.53 for everyone | Lamendin prints only 25.53 (p 1375). The other four appear in neither Lamendin nor Prince & Ubelaker, whose sample had no Asian or Hispanic people. |
-| Prince & Ubelaker | The ancestry constants above | Their four equations (sex × white or black), with root height in mm. SD = each equation's RMSE: 8.12, 10.41, 11.90 or 9.58 yr | Tables 3–6, pp 112–115, transcribed twice and checked (Roger). |
+| Prince & Ubelaker | The ancestry constants above | Their four equations (sex × white or black), with root height in mm. SD = each equation's RMSE: 8.12, 10.41, 11.90, or 9.58 yr | Tables 3–6, pp 112–115, transcribed twice and checked (Roger). |
 | P-U outside its sample | Used like any estimate | Below 25 or above 99 yr: shown as an extrapolation, with no band and no pool entry | Their sample was aged 25 to 99 (p 108). |
 | Bang & Ramm | One line per tooth on transparency as a percentage (tooth 13: 13.9 + 1.43 × T %), with spreads not in the paper | Their own tables: TM in mm, a curve up to 9.0 mm and a straight line above, each row with its own SA | Tables VIII–XI, pp 21–24, transcribed twice (Roger). |
 | Bang & Ramm, several roots | Not offered | A = the mean of the roots; S\_A = (1/n)√(ΣSa² + 85·n(n−1)) | Their own rule (p 21). The 85·n(n−1) term allows for roots from one mouth being alike. |
-| Johanson, one tooth | SD 8.00, FDAES's own number with no source | SD 6.0 | Johanson's Table 8 gives 6.0 for one tooth, and its value for two teeth (5.2) matches the fit's SD of 5.16. An independent test on 17 new people found an average miss of 4.5 yr, which is an SD of about 5.6 (Lucy, Pollard & Roberts 1995). Roger chose 6.0. |
+| Johanson, one tooth | SD 8.00, FDAES's own number with no source | SD 6.0 | Johanson's Table 8 gives 6.0 for one tooth, and its value for two teeth (5.2) matches the fit's SD of 5.16. An independent test on 17 new people found an average miss of 4.5 yr, which is an SD of about 5.6 (Lucy, Pollard, & Roberts 1995). Roger chose 6.0. |
 | Johanson, two or more teeth | SD 5.16 | SD 5.16, unchanged and now labelled | The fit's SD over 46 people (Table 5). FDAES does not shrink it for more teeth, because the same test found a shrinking error too small. |
 | Willems, all seven teeth at H | A dental age with a band ("P(age ≥ 18) = 1.4 %") and an offer to pool | "At least about 15.8–16 yr", with no band and no pool entry. The same applies when teeth 33 to 37 are all at H | A sum at the top of the tables is a floor, not an age. The sample stopped at 18.0 (p 893). The girls' largest sum is 15.93, not the all-H 15.79 (Table 2). Roger confirmed the 33–37 rule. |
 | Liversidge, a tooth at H above the estimate | Band drawn | No band | A tooth at H means the person is probably past the average age at which children reach H (Table IX). An estimate below that average contradicts it. |
@@ -338,7 +338,7 @@ On 19 October 2026 FDAES v3.8a was checked line by line against the papers it us
 | Interval ends above 110 yr | Cut off at "110.0" | Printed as "> 110" | A cut-off end looks like a measurement, and no method was built on people that old. |
 | Gustafson's error | "SE 14.2 (39-tooth test)", credited to Lamendin | Gustafson's mean error 14.2 yr on 39 people; Lamendin's own, 8.9 yr | Lamendin 1992, p 1377. Gustafson's own ±3.63 is not the error of one estimate (Aykroyd 1995); refitted, one estimate's SE is ±7.03 (Johanson 1971; Maples & Rice 1979, p 170). |
 | Prince & Ubelaker citation | J Forensic Sci 47(3):519–523 | 47(1):107–116 | The paper's own first page. |
-| The history pages | Saunders (1837) "warned against teeth" and "Parliament ignored him"; unsourced Gustafson and ABFO lines | Rewritten from the papers (v3.9a) | Saunders argued *for* teeth (pp 45, 49). The other sources are Cattell 1928 (pp 67, 71), Saunders et al. 1993 (p 173), Harris et al. 2010 (p 289), the ABFO 2011 workshop and the 2017 ABFO manual. |
+| The history pages | Saunders (1837) "warned against teeth" and "Parliament ignored him"; unsourced Gustafson and ABFO lines | Rewritten from the papers (v3.9a) | Saunders argued *for* teeth (pp 45, 49). The other sources are Cattell 1928 (pp 67, 71), Saunders et al. 1993 (p 173), Harris et al. 2010 (p 289), the ABFO 2011 workshop, and the 2017 ABFO manual. |
 
 **Numbers that stay as they were, and why:**
 
@@ -350,9 +350,9 @@ On 19 October 2026 FDAES v3.8a was checked line by line against the papers it us
 
 Several of the numbers corrected above were not FDAES's own inventions. They had travelled through the published literature for decades: Gustafson's ±3.63 read as the error of one estimate, Lamendin's mean error read as an SD, Mincer's misprinted 69.4 and a second wrong value, 19.0, in later textbooks. The companion document **[How the Errors Propagated](https://claude.ai/artifact/VmyFzz7NqScU8UQhypmagy)** traces each of these errors from where it started, to who corrected it, to where it was still being printed afterwards, with the page for every step. It also traces FDAES's own errors back to the day the program was first written.
 
-**What v3.9b changed (19 October 2026, night).** One page: "Why Gustafson 1950 is excluded". v3.9a said Gustafson's ±3.63 "is a mean deviation" and that his line was "fitted to estimated, not real, ages". Both were Maples & Rice's 1979 readings. The page now says: refitted on real ages the SE is ±7.03 (Maples & Rice, p 170), and "Aykroyd (1995, p 925): 3.63 is the error of a predicted mean, using the wrong SD; not one estimate's". No number, table or equation changed.
+**What v3.9b changed (19 October 2026, night).** One page: "Why Gustafson 1950 is excluded". v3.9a said Gustafson's ±3.63 "is a mean deviation" and that his line was "fitted to estimated, not real, ages". Both were Maples & Rice's 1979 readings. The page now says: refitted on real ages the SE is ±7.03 (Maples & Rice, p 170), and "Aykroyd (1995, p 925): 3.63 is the error of a predicted mean, using the wrong SD; not one estimate's". No number, table, or equation changed.
 
-**What v3.9c changed (20 October 2026).** Only the text on screen: symbols instead of spelled-out names, as in this guide. FDAES now shows P(age ≥ 18), ±, ≤, √(π/2), μ and σ where it showed "P(age >= 18)", "+/-", "<=", "sqrt(pi/2)", "mu" and "sigma". No number, table, equation or band changed.
+**What v3.9c changed (20 October 2026).** Only the text on screen: symbols instead of spelled-out names, as in this guide. FDAES now shows P(age ≥ 18), ±, ≤, √(π/2), μ, and σ where it showed "P(age >= 18)", "+/-", "<=", "sqrt(pi/2)", "mu", and "sigma". No number, table, equation, or band changed.
 
 Two papers matter most for this guide:
 

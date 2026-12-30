@@ -8,7 +8,7 @@ Student's t distribution as one surface on the HP Prime, which turns when you dr
 
 beta ver04 (22 Dec 2026): the message for a number of degrees of freedom above 1,000 says that the curve looks like the normal curve. No number changed.
 
-beta ver03 (22 Dec 2026): a sentence under each view, numbers on the axes and on a white ground, a page of words and a page of limits and sources in the help, a Curves view that answers faster. Its 76 checks (`verify/standard/tests/test_TDist3D.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1 or a G2.** `docs/changes/TDist3D_beta_ver03_CHANGES.md` has the details.
+beta ver03 (22 Dec 2026): a sentence under each view, numbers on the axes and on a white ground, a page of words and a page of limits and sources in the help, a Curves view that answers faster. Its 76 checks (`verify/standard/tests/test_TDist3D.py`) pass in a simulation on a PC. **Not yet Checked or run on the Virtual Calculator, a G1, or a G2.** `docs/changes/TDist3D_beta_ver03_CHANGES.md` has the details.
 
 beta 1 (8 Nov 2026): first version. The status above is that of beta 1.
 
@@ -100,6 +100,6 @@ While a finger turns the surface it is drawn on a 13 × 6 grid (137 line segment
 
 ## Credit
 
-Concept, direction, classroom judgement, and all hardware testing: Roger D. Metcalf. Implementation, the numerics and their verification against SciPy, the harness and Virtual Calculator runs, and this guide: Claude (Anthropic).
+Concept, direction, classroom judgement, and all hardware testing: Roger D. Metcalf. Implementation, the numerics, and their verification against SciPy, the harness and Virtual Calculator runs, and this guide: Claude (Anthropic).
 
 *Free for educational and personal use. © 2026 Roger D. Metcalf. Written with AI assistance (Anthropic Claude). Keep this header with the file and credit the author if you pass it on. Not for sale or commercial redistribution. Provided as is, with no warranty.*

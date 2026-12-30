@@ -1,6 +1,6 @@
 # Keno: notes for programmers
 
-`extras/games/Keno_beta_ver07.txt`. PPL only. One exported routine, `Keno()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
+`extras/games/Keno_beta_ver08.txt`. PPL only. One exported routine, `Keno()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
 
 ## What it does
 
@@ -39,8 +39,8 @@ A student taps 1 to 10 of the 80 numbers (or Quick), and watches the house draw 
 - **`verify/standard/tests/test_Keno.py`** (113 lines): 106 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_Keno.py` (7 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_Keno_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver06: Check, the first page, and the page after it, 23 Dec 2026 (beta ver05: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

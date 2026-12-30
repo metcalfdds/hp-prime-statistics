@@ -1,7 +1,7 @@
-"""test_BloodLab.py: BloodLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_BloodLab.py: BloodLab beta ver05 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the angle, its margin and every line of the pages are worked out again here from the numbers that the page itself shows."""
 from kit_lab import *
-FILE = next(p for p in ('candidates/BloodLab_beta_ver04.txt', 'programs/BloodLab_beta_ver04.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/BloodLab_beta_ver05.txt', 'programs/BloodLab_beta_ver05.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'BLOODLAB', quiet=('wbManyR',))
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; PM, TI, MN, DG = '\u00b1', '\u00d7', '\u2212', '\u00b0'
 num = lambda t: float(t.replace(',', '').replace(MN, '-'))
@@ -118,7 +118,7 @@ r = L.run(E1 + [S(3), S(4), K(4)] + M(2) + END); C.ok('Check, Math and the margi
 # ---- point 3: what is chosen and not measured is said, with its size ----
 r = L.run(E1 + [S(5)] + [K(8)] * 12 + [K(4)] + END); H_ = [' '.join(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 for w in ('They start at 0.1 and 0.2 mm on smooth surfaces, 0.3 and 0.4 mm on rough ones', 'Tap SDs to change the assumed SDs', 'The gray lines use an SD of 0.055 for W/L. We chose that value', 'The sizes of the effects are made up', 'You measured simulated ovals',
-          'The lab draws a tail only below 60\u00b0. That cutoff is a rule for these drawings', 'limits the SDs to 25% of W and 10% of L', 'In this model', 'One angle cannot establish what happened, who was there or whose blood it was', "cannot tell you the drop's starting height or speed", 'The flat oval model may fail', 'Do not use for casework', 'The edge distortions are made up', 'Abstract only.'): C.ok('the help says "%s"' % w, w in re.sub(' +', ' ', every))
+          'The lab draws a tail only below 60\u00b0. That cutoff is a rule for these drawings', 'limits the SDs to 25% of W and 10% of L', 'In this model', 'One angle cannot establish what happened, who was there, or whose blood it was', "cannot tell you the drop's starting height or speed", 'The flat oval model may fail', 'Do not use for casework', 'The edge distortions are made up', 'Abstract only.'): C.ok('the help says "%s"' % w, w in re.sub(' +', ' ', every))
 C.ok('the help has 13 pages', len(H_) == 13 and all('help %d/13' % (i + 1) in h for i, h in enumerate(H_)), len(H_))
 r = L.run(PL + M(2) + OUT); t = ' '.join(txt(r, pages(r)[-2])); C.ok('the page Margin of error says that the SDs are assumptions and what the margin leaves out', 'These SDs are assumptions.' in t and 'random errors only.' in t)
 r = L.run(E1 + M(3) + OUT); C.ok('What goes wrong says that its sizes are examples', find(r, 'These sizes are examples.') != [])

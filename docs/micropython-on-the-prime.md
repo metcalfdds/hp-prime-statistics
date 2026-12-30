@@ -43,11 +43,11 @@ Every Python program distributed with these notes, `PyVer.txt` included, is buil
 
 ### Route B — a standalone script in the Python app
 
-For a script that is Python from top to bottom. Press **Apps**, open Python, press **Save** and give the copy a name. On the calculator, **Symb** opens the editor and **Num** runs the scripts and shows the Terminal; from the Shell, `import filename` runs one too.
+For a script that is Python from top to bottom. Press **Apps**, open Python, press **Save**, and give the copy a name. On the calculator, **Symb** opens the editor and **Num** runs the scripts and shows the Terminal; from the Shell, `import filename` runs one too.
 
 `.py` files do **not** appear in the Program Catalog. They live in the Python app's own file list. This is the single biggest source of confusion: people sync a `.py`, look in the Program Catalog, find nothing, and conclude the transfer failed.
 
-To load a `.py` file from a computer, open the Connectivity Kit, expand the calculator's Application Library, find your app, right-click its Files folder and choose **Add file**. The app then launches from the Apps screen like any other. *(That loading step is the standard documented route rather than something verified here — nothing in this bundle ships that way.)*
+To load a `.py` file from a computer, open the Connectivity Kit, expand the calculator's Application Library, find your app, right-click its Files folder, and choose **Add file**. The app then launches from the Apps screen like any other. *(That loading step is the standard documented route rather than something verified here — nothing in this bundle ships that way.)*
 
 ### Which to choose
 
@@ -84,7 +84,7 @@ BEGIN
 END;
 ```
 
-**Python as a compute kernel.** PPL owns the program, the interface and the graphics; Python is called for one expensive loop and hands back a small result. This is the better fit when the program is interactive, because PPL's `_P` graphics and key handling have no Python equivalent worth reimplementing.
+**Python as a compute kernel.** PPL owns the program, the interface, and the graphics; Python is called for one expensive loop and hands back a small result. This is the better fit when the program is interactive, because PPL's `_P` graphics and key handling have no Python equivalent worth reimplementing.
 
 The kernel pattern needs a bridge. There is only one mechanism: named PPL globals, read and written from Python through `hpprime.eval`.
 
@@ -117,7 +117,7 @@ Two rules that matter more than they look:
 
 The hazards below are only worth accepting when the speed-up is real. Here is a measured case.
 
-**StudRange** computes the studentized range distribution — Tukey's q, and the HSD post-hoc test that depends on it. It began as a 1977 FORTRAN IV subroutine (Dunlap, Powell & Konnerth, *Behavior Research Methods & Instrumentation* 9(4):373–375), which hand-rolled the normal CDF with Abramowitz & Stegun 26.2.17 polynomials because that is what you did before native distribution functions existed. It was ported to PPL, then given a MicroPython twin running the same algorithm.
+**StudRange** computes the studentized range distribution — Tukey's q, and the HSD post-hoc test that depends on it. It began as a 1977 FORTRAN IV subroutine (Dunlap, Powell, & Konnerth, *Behavior Research Methods & Instrumentation* 9(4):373–375), which hand-rolled the normal CDF with Abramowitz & Stegun 26.2.17 polynomials because that is what you did before native distribution functions existed. It was ported to PPL, then given a MicroPython twin running the same algorithm.
 
 On G2 hardware, same math, same accuracy:
 
@@ -132,7 +132,7 @@ The reason is straightforward. Python's `math` primitives are compiled C; PPL lo
 
 There is a second gain that is easy to overlook: **native `erf` and `lgamma`**. PPL has no `LNGAMMA` outside the CAS, so the PPL version carried a hand-written Lanczos approximation that the Python version simply deletes. Less code, and one fewer thing to get subtly wrong.
 
-The counter-example matters as much. A live power visualiser in the same fleet — four tests, held-key stepping through `ISKEYDOWN`, α, β and power regions reshaded on every frame — gains nothing from Python and was deliberately left in PPL. Its arithmetic is a handful of normal CDFs per redraw; the bridge crossing would cost more than the computation. The same held for every other interactive tool reviewed: the explorers, the tree, the 2×2 calculators.
+The counter-example matters as much. A live power visualiser in the same fleet — four tests, held-key stepping through `ISKEYDOWN`, α, β, and power regions reshaded on every frame — gains nothing from Python and was deliberately left in PPL. Its arithmetic is a handful of normal CDFs per redraw; the bridge crossing would cost more than the computation. The same held for every other interactive tool reviewed: the explorers, the tree, the 2×2 calculators.
 
 One program in that fleet was worth converting. Eight were not.
 
@@ -158,7 +158,7 @@ All three are consequences of the interpreter's age. The Prime reports MicroPyth
 
 ### `random` may not exist
 
-`import random` raises `ImportError` on the calculator, and a module probe pins down the scope. Of `math`, `cmath`, `random`, `urandom`, `hpprime`, `arit`, `linalg`, `matplotl`, `time` and `gc`, only **`random` and `time` are absent**.
+`import random` raises `ImportError` on the calculator, and a module probe pins down the scope. Of `math`, `cmath`, `random`, `urandom`, `hpprime`, `arit`, `linalg`, `matplotl`, `time`, and `gc`, only **`random` and `time` are absent**.
 
 Note that **`urandom` is present**. `urandom.getrandbits()` is the natural random source on this firmware; the fallback below matters only if you want code that also runs on builds lacking both.
 
@@ -278,13 +278,13 @@ That is a fair correction to the rule stated more absolutely above. The real con
 
 ## The emulator will not catch these
 
-The desktop Virtual Calculator runs the real ROM, so the language behaves identically. That makes it excellent for syntax, structure and logic — and useless for this particular class of bug.
+The desktop Virtual Calculator runs the real ROM, so the language behaves identically. That makes it excellent for syntax, structure, and logic — and useless for this particular class of bug.
 
 The reason is speed. When the Python path failed and the PPL fallback took over, the desktop machine completed the fallback fast enough that nothing looked wrong. On the G2 the same failure was visible as a delay. The emulator did not behave *differently*; it was simply too fast for the symptom to register.
 
 The same applies to two other things it cannot tell you: whether a program is stable under a real memory ceiling — one unexplained reboot occurred on a G2 after a Python run and has not reproduced since — and how anything actually looks at device scale.
 
-A practical consequence: since the ROM is identical, *any* difference you observe between emulator and hardware is necessarily a timing, memory or display effect, and therefore something no amount of further emulator testing will find.
+A practical consequence: since the ROM is identical, *any* difference you observe between emulator and hardware is necessarily a timing, memory, or display effect, and therefore something no amount of further emulator testing will find.
 
 ## What is still unknown
 
@@ -296,7 +296,7 @@ That single fact explains most of this document. The missing `random`, the `join
 
 **The reboot.** One G2 rebooted after a Python sampler run, once, and has not reproduced across many subsequent runs. Cause unknown. Recorded here as unresolved rather than fixed, because an intermittent fault that has been seen once is not the same as one that has gone away.
 
-**App variables from outside their app.** `D1`, `C1` and `C2` are global and readable from any program. `H1Type` and `SetSample` are not: referencing them from a standalone program is a syntax error at paste time, not a run-time error `IFERR` can catch. HP's own DiceSimulation example in the User Guide uses both, but that example lives inside a Statistics-derived app where the names are in scope. The User Guide documents qualifying a variable as `Function.Xmin`; whether an equivalent form exists for a two-word app name, I could not determine.
+**App variables from outside their app.** `D1`, `C1`, and `C2` are global and readable from any program. `H1Type` and `SetSample` are not: referencing them from a standalone program is a syntax error at paste time, not a run-time error `IFERR` can catch. HP's own DiceSimulation example in the User Guide uses both, but that example lives inside a Statistics-derived app where the names are in scope. The User Guide documents qualifying a variable as `Function.Xmin`; whether an equivalent form exists for a two-word app name, I could not determine.
 
 ## Basis
 

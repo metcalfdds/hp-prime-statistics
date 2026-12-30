@@ -4,12 +4,12 @@
 
 ## What it does
 
-The Collatz (3n + 1) problem: if a number is even, halve it; if odd, multiply by 3 and add 1. The lab plots one number's path to 1 with its steps and peak, walks a path step by step with the rule written out, and counts the steps for a range of starting numbers (a dot plot or a histogram, with mean, median and SD).
+The Collatz (3n + 1) problem: if a number is even, halve it; if odd, multiply by 3 and add 1. The lab plots one number's path to 1 with its steps and peak, walks a path step by step with the rule written out, and counts the steps for a range of starting numbers (a dot plot or a histogram, with mean, median, and SD).
 
 ## How it is built
 
 - **Plain integer arithmetic within 12 digits.** Starting numbers go up to 1,000,000. Below that, the highest value any path reaches is 56,991,483,520 (start 704,511), which the Prime holds exactly. That fact is what sets the limit.
-- **A path is worked out once and kept** as a list; the plot, the Log view and the List pages all read it.
+- **A path is worked out once and kept** as a list; the plot, the Log view, and the List pages all read it.
 - **A range that starts at 1 uses the paths already counted.** A path that falls below its start goes on as one already counted, so its remaining steps are looked up. 1 to 300 takes about 2 seconds on a G1 by a count of statements, where it took 11.
 - **Results stay in Home:** `CL_N`, `CL_Steps`, `CL_Peak`, `CL_Path`, `CL_Times`.
 
@@ -24,7 +24,7 @@ The Collatz (3n + 1) problem: if a number is even, halve it; if odd, multiply by
 - **A rule of thumb printed as a fact.** A Range of Numbers said "Mean > median: skewed right" whenever the mean was above the median. For 6 to 15 the counts are skewed left. It now says only which of the two is larger.
 - **Work done again after every key.** One Number worked its path out again after each key press: 1.6 seconds each time for 837,799. It is worked out once now.
 - **Ties need a word.** When several numbers share the most steps, all of them are red and the page says "first at n =".
-- **One job for each key.** In Step by Step only Next, Enter and Right take a step; New asks for another number.
+- **One job for each key.** In Step by Step only Next, Enter, and Right take a step; New asks for another number.
 
 ## Limits, and what is not done
 
@@ -43,6 +43,6 @@ The Collatz (3n + 1) problem: if a number is even, halve it; if odd, multiply by
 
 - **`verify/standard/tests/test_CollatzLab.py`** (52 lines): 66 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.02: Check, the first page and the page after it, 23 Dec 2026 (1.01: 5 of 5 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** 1.02: Check, the first page, and the page after it, 23 Dec 2026 (1.01: 5 of 5 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

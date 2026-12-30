@@ -1,11 +1,11 @@
-"""test_EyewitnessLab.py: EyewitnessLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_EyewitnessLab.py: EyewitnessLab beta ver05 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions worked out here from the articles' own tables (typed here again, or read from round 37's
 records of the 2016 and 2012 articles), LineupLab's own arithmetic, and a simulation of the lineups themselves."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import json, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver04.txt', 'programs/EyewitnessLab_beta_ver04.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver05.txt', 'programs/EyewitnessLab_beta_ver05.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'EYEWITNESSLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 M = lambda n: [S(6), P(n)]; PCT = lambda p: M(5) + [F(p)]
@@ -202,6 +202,6 @@ r = L.run(E1 + [S(5)] + [K(8)] * len(HELP) + END); H_ = [one(txt(r, i)) for i in
 C.ok('the help has %d pages, each with its words' % len(HELP), len(H_) == len(HELP) == 12 and all('help %d/12: ' % (i + 1) + ti in h and all(full(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
 for z in ('This lab never calculates the probability of guilt.', 'Not sure means 0 to 60 in the 2025 and 2016 studies. In 2012 it means 10 to 60.', 'Court is a what-if based on the study counts.', 'The researchers did not follow these witnesses to trial.', 'We assume confidence rises at the same rate after a wrong choice as after a right one.', 'One model estimated that 35% included the right person. The true percentage was unknown.', 'recommend using the confidence stated at the first identification', 'These rates describe groups. They cannot tell you whether any one witness is right.', 'Choosing nobody or picking someone else in the lineup can point away from the suspect.', 'How often those few are right remains unsettled.', 'The quotes in the quiz are made up.'): C.ok('the help says "%s"' % z, z in every)
 t = one(txt(L.run(E1 + [S(2)] + OUT), 2)); C.ok('the court page says who sets its percent and gives the experiment with its year and its numbers', all(z in t for z in ('You set this percentage. Tap Why for the assumptions.', 'In a 2003 experiment, all 253 witnesses picked the wrong person.', '23% recalled being at least 90% sure at the lineup.', 'Only 2% of those given no feedback said so.', 'Ask what the witness said at the lineup.')), t[-300:])
-t = one(txt(L.run(E1 + END), 0)); C.ok('the opening page asks the question, gives the first steps and carries the approved warning', all(z in t for z in ('"I am sure." How much weight does that carry?', 'Tap Court.', 'This lab does not say who is guilty.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
+t = one(txt(L.run(E1 + END), 0)); C.ok('the opening page asks the question, gives the first steps and carries the approved warning', all(z in t for z in ('"I am sure." How much weight does that carry?', 'Tap Court.', 'This lab does not say who is guilty.', 'Teaching aid only. Not validated for clinical, forensic, or legal use.')))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

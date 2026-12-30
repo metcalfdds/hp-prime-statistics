@@ -1,6 +1,6 @@
 # FieldLab: notes for programmers
 
-`extras/showcase/FieldLab_beta_ver05.txt`. PPL only. One exported routine, `FieldLab()`, and 63 private ones. The first of the six showcase programs (physics); it is in no student download. Help page 4 of the program itself tells how the picture is drawn.
+`extras/showcase/FieldLab_beta_ver06.txt`. PPL only. One exported routine, `FieldLab()`, and 63 private ones. The first of the six showcase programs (physics); it is in no student download. Help page 4 of the program itself tells how the picture is drawn.
 
 ## What it does
 
@@ -51,6 +51,6 @@ The electric field of up to six charges: field lines from the + charges to the -
 - **`verify/standard/tests/test_FieldLab.py`** (106 lines): 73 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_FieldLab_beta_ver01.py`).
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

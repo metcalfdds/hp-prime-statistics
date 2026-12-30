@@ -2,7 +2,7 @@
 
 A normal-distribution workbench for the HP Prime: set any N(μ, σ), find areas and the x-values behind them, solve the z-formula, look at your own data against a fitted curve, compare two curves, and — the heart of it — **explore the curve with your finger**: drag a cut point and watch the area change, drag the mean, stretch σ, and see the probability travel with the shaded region. PPL, with an optional MicroPython sampler for simulated histograms.
 
-**Status:** beta 42c (20 Oct 2026) writes μ, σ and x̄ as symbols where the text spelled them out; with beta 42b (the same day) it keeps the standardize animation at the same pace on every calculator; it has run in the PC test harness only. Beta 42a (19 Oct 2026) fixed what the fleet review found and ran on the G1 and G2 on 20 Oct 2026. Beta 42 (16 Oct 2026) is the touch and graphics version. It has **not yet been run on hardware**. Builds up to beta 39 were tested on an HP Prime G2 and G1 (2026-09-09 firmware) and the Virtual Calculator; beta 40, 41 and 42 have not been. The arithmetic was checked against SciPy and the program's own code was run, path by path, in an off-device interpreter (see *How it was checked*). The device checklist is in `NormExplorer_beta42_CHANGES.md`.
+**Status:** beta 42c (20 Oct 2026) writes μ, σ, and x̄ as symbols where the text spelled them out; with beta 42b (the same day) it keeps the standardize animation at the same pace on every calculator; it has run in the PC test harness only. Beta 42a (19 Oct 2026) fixed what the fleet review found and ran on the G1 and G2 on 20 Oct 2026. Beta 42 (16 Oct 2026) is the touch and graphics version. It has **not yet been run on hardware**. Builds up to beta 39 were tested on an HP Prime G2 and G1 (2026-09-09 firmware) and the Virtual Calculator; beta 40, 41, and 42 have not been. The arithmetic was checked against SciPy and the program's own code was run, path by path, in an off-device interpreter (see *How it was checked*). The device checklist is in `NormExplorer_beta42_CHANGES.md`.
 
 Install: paste `programs/NormExplorer_beta42c.txt` into the Connectivity Kit editor and send it to the calculator. Run **NormExp** from the Program Catalog (Shift-1).
 
@@ -14,10 +14,10 @@ The Prime numbers the items itself: 1 to 9, then **A** and **B**.
 
 | Item | What it does |
 |---|---|
-| 1 Set μ and σ | The session distribution. Any μ, any σ > 0: N(100,15), N(2.4,0.6), N(847,220) all plot. Changing it clears the shading, the histogram and the second curve, which all belonged to the old one. |
-| 2 Explore the curve | The live plot: touch, soft keys and arrow keys (below). |
+| 1 Set μ and σ | The session distribution. Any μ, any σ > 0: N(100,15), N(2.4,0.6), N(847,220) all plot. Changing it clears the shading, the histogram, and the second curve, which all belonged to the old one. |
+| 2 Explore the curve | The live plot: touch, soft keys, and arrow keys (below). |
 | 3 Probability from x | P(X < x), P(X > x), P(a < X < b), P(outside a, b). |
-| 4 x from probability | Percentile; critical value for a right-tail, left-tail or two-tailed α; central C% interval. |
+| 4 x from probability | Percentile; critical value for a right-tail, left-tail, or two-tailed α; central C% interval. |
 | 5 Z-formula solver | z = (x − μ)/σ: enter any three of z, x, μ, σ and get the fourth. |
 | 6 Data & histogram | Your own data from the Statistics apps, regression residuals, z-scores into D2, or a simulated sample. |
 | 7 Compare curves (d, power) | A second curve N(μ₂, σ), Cohen's d, and the power picture. |
@@ -36,7 +36,7 @@ Every calculation shows a **result panel** first (any key or a tap continues), t
 - **68-95-99.7 bands** (on unless you turn them off): μ ± σ, ± 2σ, ± 3σ in three blues, with the exact areas and ranges in the top-right corner — 68.27 %, 95.45 %, 99.73 %, not the rounded headline.
 - **Shading** in orange for the area you asked about, with red lines at the bounds. The area is printed in a **small white box riding on the shaded region** (each tail gets its own box when you shade outside two bounds); when the region is narrower than 40 pixels the box is left out and the corner readout carries the number alone.
 - **Two rows of labels under the axis.** The black row is x. The grey row, marked **z** at the far left, is the z-score: −3 to 3, printed exactly at x = μ + kσ. Read down from an x-label to the z beneath it and you have z = (x − μ)/σ without arithmetic. (On a very narrow σ the z-row thins to every other label, or disappears.)
-- **Readouts:** μ and σ at the top left (and μ₂ and d with a second curve; n, x̄ and s with a histogram); x₀, its z and the probability at the top right.
+- **Readouts:** μ and σ at the top left (and μ₂ and d with a second curve; n, x̄, and s with a histogram); x₀, its z, and the probability at the top right.
 - **Optional:** the N(0,1) reference curve in grey (when it fits — otherwise a grey note says so), or the **CDF** S-curve in magenta (see below), a second curve in green, a histogram.
 
 ---
@@ -71,9 +71,9 @@ There are two pages of soft keys. **More**, always in the last slot, turns the p
 | **Menu** | back to the menu (Esc or Enter also work, from either page) |
 | **More** | back to page 1 |
 
-The chosen handle is drawn thick and the line under the title says, for example, *arrows move: lower bound*. Bounds move in round steps (σ/10 pushed to 1, 2 or 5 × a power of ten); stepping one bound past the other swaps them. Tap the chosen key again to go back to the usual arrows. ↑ ↓ always change σ. This is the way to set a bound without touching the plot — and the way to nudge it exactly.
+The chosen handle is drawn thick and the line under the title says, for example, *arrows move: lower bound*. Bounds move in round steps (σ/10 pushed to 1, 2, or 5 × a power of ten); stepping one bound past the other swaps them. Tap the chosen key again to go back to the usual arrows. ↑ ↓ always change σ. This is the way to set a bound without touching the plot — and the way to nudge it exactly.
 
-The arrow keys still do what they always did: **← →** move μ and **↑ ↓** change σ, in round steps (σ/4 and σ/10 pushed to 1, 2 or 5 × a power of ten: on N(100,15), μ moves by 5 and σ by 2). Each press moves to the next round value, so an odd start such as 847 snaps to 850 and stays round.
+The arrow keys still do what they always did: **← →** move μ and **↑ ↓** change σ, in round steps (σ/4 and σ/10 pushed to 1, 2, or 5 × a power of ten: on N(100,15), μ moves by 5 and σ by 2). Each press moves to the next round value, so an odd start such as 847 snaps to 850 and stays round.
 
 ### Touch
 
@@ -145,7 +145,7 @@ Tap a bar (on a result view) or, in the Explorer, press **Hist** and touch or sl
 | P(a < X < b) between | a, b (either order) | between |
 | P(outside a, b) two tails | a, b | both tails |
 
-The panel shows x (or a and b), z, the probability in red and its complement. `NE_X`, `NE_Z` and `NE_P` keep the last answer.
+The panel shows x (or a and b), z, the probability in red, and its complement. `NE_X`, `NE_Z`, and `NE_P` keep the last answer.
 
 ## x from probability (item 4)
 
@@ -161,18 +161,18 @@ The two-tailed picture and the central 95 % picture are the same two lines with 
 
 ## Z-formula solver (item 5)
 
-Pick the unknown — z, x, μ or σ — and enter the other three. The answer is shown with the formula filled in, e.g. *z = (x − μ)/σ = (130 − 100)/15*. The solver remembers its x and z between visits, and its μ and σ are the session's: solve for μ or σ and the plotted distribution follows. Solving for σ refuses a z whose sign disagrees with x − μ, and says so.
+Pick the unknown — z, x, μ, or σ — and enter the other three. The answer is shown with the formula filled in, e.g. *z = (x − μ)/σ = (130 − 100)/15*. The solver remembers its x and z between visits, and its μ and σ are the session's: solve for μ or σ and the plotted distribution follows. Solving for σ refuses a z whose sign disagrees with x − μ, and says so.
 
 ## Data & histogram (item 6)
 
 | Choice | What it does |
 |---|---|
-| My data: D1 (Statistics 1Var) | Fits N(x̄, s) to the list D1 (s with the n − 1 divisor), makes it the session curve and draws your data as a histogram of 32 bins over x̄ ± 4s, on the density scale |
+| My data: D1 (Statistics 1Var) | Fits N(x̄, s) to the list D1 (s with the n − 1 divisor), makes it the session curve, and draws your data as a histogram of 32 bins over x̄ ± 4s, on the density scale |
 | Two groups from C1, C2 (2Var) | A curve for each group, both drawn with the pooled s; Cohen's d in the corner |
 | Regression residuals: C1, C2 | Least-squares line of C2 on C1, then the residuals through the same view — the normality assumption behind slope inference, shown rather than told |
 | Write z-scores of D1 into D2 | So the next step can be done with the calculator's own apps |
 | Normal probability plot of D1 | Ends the program and opens Statistics 1Var (set Plot1 to Normal Probability, then Plot, Autoscale) |
-| Simulate a sample | n = 200, 1000 or 5000 from the session N(μ, σ); the sample's own x̄ and s appear beside μ and σ — they differ on every draw, which is the lesson |
+| Simulate a sample | n = 200, 1000, or 5000 from the session N(μ, σ); the sample's own x̄ and s appear beside μ and σ — they differ on every draw, which is the lesson |
 | Clear histogram | |
 
 The bars are filled pale green under the curve. Where a bar stands inside the shaded region it is filled deep orange instead, so the shading still reads as one region; a bar that a bound crosses is split at the line.
@@ -183,7 +183,7 @@ The bars are filled pale green under the curve. Where a bar stands inside the sh
 |---|---|
 | Set μ₂ and show (same σ) | A second curve in green with its own mean line (μ₂). The gap between the two mean lines, measured in σ, is **Cohen's d = (μ₂ − μ)/σ**; the overlap of the two curves is shaded light green |
 | Turn second curve off | |
-| Power picture: right-tail α | Enter α; the cut x* = μ + z₁₋α σ is set, curve 2 turned on at the current μ₂, and a panel shows α, x*, μ₂, d, the **power** and β = 1 − power |
+| Power picture: right-tail α | Enter α; the cut x* = μ + z₁₋α σ is set, curve 2 turned on at the current μ₂, and a panel shows α, x*, μ₂, d, the **power**, and β = 1 − power |
 
 **The power picture** appears whenever the second curve is on and the shading is a right-tail cut x*. Curve 1 is the null hypothesis; its orange tail past x* is α. Curve 2 is the alternative; *all* of its area past x* is the power, and the light green shows the part of it above curve 1. The corner reads "power = …". Tap the plot to explore: drag x* left and α grows while power grows with it; drag right and both shrink. Move μ (the null) with the mean line or the arrows and d changes under your finger.
 
@@ -203,7 +203,7 @@ It takes about 11 seconds on any calculator: each of its twenty frames lasts 0.3
 | Bands 68-95-99.7: ON / off | the menu line shows the current state |
 | N(0,1) reference curve: ON / off | the reference and the CDF share one setting, so turning one on turns the other off |
 | CDF overlay (S-curve): ON / off | |
-| Show current window | the x-range, its width in σ, the y-top and the peak |
+| Show current window | the x-range, its width in σ, the y-top, and the peak |
 | Diagnostics | whether the MicroPython bridge answers, which sampler drew the last histogram, and how long the last standardize animation took |
 | Reset everything to N(0,1) | a clean start without quitting |
 
@@ -211,7 +211,7 @@ It takes about 11 seconds on any calculator: each of its twenty frames lasts 0.3
 
 ## Home exports
 
-`NE_Z`, `NE_X` and `NE_P` hold the last z, x and probability (power, after the power picture) and are still there after Quit. NormExp also returns them as its result line, e.g. `NormExp: z = 1.6449, x = 124.6728, p = 0.2595`, so it appears in the Home history.
+`NE_Z`, `NE_X`, and `NE_P` hold the last z, x, and probability (power, after the power picture) and are still there after Quit. NormExp also returns them as its result line, e.g. `NormExp: z = 1.6449, x = 124.6728, p = 0.2595`, so it appears in the Home history.
 
 ## The arithmetic
 
@@ -224,7 +224,7 @@ It takes about 11 seconds on any calculator: each of its twenty frames lasts 0.3
 
 ## How it was checked
 
-Every new formula was checked against SciPy in `verify_NormExplorer.py`, and the program itself was run in hp-prime-kit's PPL interpreter with scripted menu choices, keys and touches: all four probability types, all five inverse items, the solver, the power picture, the Explorer's drags, grabs and soft keys, a histogram bar tap, the CDF overlay, the animation, the help pages, the window menu and a whole session — 135 checks, none failed. None of that is a substitute for the calculator: the device checklist in `NormExplorer_beta42_CHANGES.md` lists what to try, least risky first.
+Every new formula was checked against SciPy in `verify_NormExplorer.py`, and the program itself was run in hp-prime-kit's PPL interpreter with scripted menu choices, keys, and touches: all four probability types, all five inverse items, the solver, the power picture, the Explorer's drags, grabs, and soft keys, a histogram bar tap, the CDF overlay, the animation, the help pages, the window menu, and a whole session — 135 checks, none failed. None of that is a substitute for the calculator: the device checklist in `NormExplorer_beta42_CHANGES.md` lists what to try, least risky first.
 
 ## What changed in beta 42c
 
@@ -254,7 +254,7 @@ Beta 41 (16 Oct 2026) was a fix version: unnumbered menus, the MicroPython sampl
 
 ## Credit
 
-Concept, source material, direction, classroom judgement and all hardware testing: Roger Metcalf. Implementation, the numerical work and its verification, and this guide: Claude (Anthropic).
+Concept, source material, direction, classroom judgement, and all hardware testing: Roger Metcalf. Implementation, the numerical work and its verification, and this guide: Claude (Anthropic).
 
 *Free for educational and personal use. © 2026 Roger Metcalf. Written with AI assistance (Anthropic Claude). Keep this header with the file and credit the author if you pass it on. Not for sale or commercial redistribution. Provided as is, with no warranty.*
 

@@ -4,7 +4,7 @@
 
 ## What it does
 
-BayesLab shows Bayes' rule as a picture: a prior curve, the data's own curve and the posterior curve, with a marker to drag and both tails at the marker.
+BayesLab shows Bayes' rule as a picture: a prior curve, the data's own curve, and the posterior curve, with a marker to drag and both tails at the marker.
 
 - **A proportion:** a Beta prior, then one case at a time (+ Success, + Failure). The posterior moves and grows narrower. The credible interval stands beside Wilson's confidence interval.
 - **A mean with sigma known:** a normal prior and normal data; the posterior is normal.
@@ -60,8 +60,8 @@ BayesLab shows Bayes' rule as a picture: a prior curve, the data's own curve and
 
 - **`verify/standard/tests/test_BayesLab.py`** (137 lines): 124 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_BayesLab_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver06: Check, the first page, and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

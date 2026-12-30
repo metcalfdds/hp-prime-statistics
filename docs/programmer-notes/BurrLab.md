@@ -8,17 +8,17 @@
 
 BurrLab is about the Burr XII distribution as a model for a long right tail.
 
-- **Explore:** the density and the CDF, with C, K and S on soft keys, a marker to drag, the mode, median and mean marked, and the tail shaded.
-- **Family tree:** the Lomax (C = 1), the log-logistic (K = 1) and the Weibull limit (K to infinity), on a map of shapes that can be tapped.
-- **Fit:** maximum likelihood for a student's own values or a preset, with standard errors, five rivals (exponential, lognormal, Weibull, gamma, Lomax), AIC and BIC, a Q-Q plot, the Anderson-Darling statistic and a simulation.
+- **Explore:** the density and the CDF, with C, K, and S on soft keys, a marker to drag, the mode, median, and mean marked, and the tail shaded.
+- **Family tree:** the Lomax (C = 1), the log-logistic (K = 1), and the Weibull limit (K to infinity), on a map of shapes that can be tapped.
+- **Fit:** maximum likelihood for a student's own values or a preset, with standard errors, five rivals (exponential, lognormal, Weibull, gamma, Lomax), AIC and BIC, a Q-Q plot, the Anderson-Darling statistic, and a simulation.
 - **How rare is this?** The tail probability of a value under the fit, as "1 in N".
 
 ## How it is built
 
 - **The fit is a Nelder-Mead search** (`bu_NM`) over ln C and ln S, with K taken out by a profile (`bu_ProfT`, `bu_LLProf`): for given C and S the best K has a closed form, so the search is over two numbers, not three. It climbs from the best of 18 starting points.
-- **Two engines carry the same fit.** A MicroPython block holds the same search, the same tolerances and the same rules as the PPL routines. A setting picks Auto, PPL only, Python only, or Both. The bridge is guarded in the way of StudRange: the output is cleared before the call and the answer is tested after it. Once a Python call has failed in a session, the program stops trying.
+- **Two engines carry the same fit.** A MicroPython block holds the same search, the same tolerances, and the same rules as the PPL routines. A setting picks Auto, PPL only, Python only, or Both. The bridge is guarded in the way of StudRange: the output is cleared before the call and the answer is tested after it. Once a Python call has failed in a session, the program stops trying.
 - **The rivals are fitted before the standard errors,** so that the Weibull limit can be recognized by its definition.
-- **Explore is drawn in three layers** kept in graphics variables. The frame is rebuilt only when the window changes; the curve when C, K, S or the view change; the marker's layer on every move. An arrow press copies layers instead of drawing everything.
+- **Explore is drawn in three layers** kept in graphics variables. The frame is rebuilt only when the window changes; the curve when C, K, S, or the view change; the marker's layer on every move. An arrow press copies layers instead of drawing everything.
 - **A layout table for every plot page.** The frame ends at y = 153, tick labels have their own row, the status rows and the footer have fixed places. Nothing is placed by eye.
 - **Its own special functions.** `bu_LnGam`, `bu_Digam`, `bu_Trigam`, `bu_Log1p`, `bu_Expm1` and the incomplete gamma (`bu_GamP`, `bu_GamQ`) are written in PPL, because the fit needs them at every step and the Home commands do not offer them all.
 
@@ -53,7 +53,7 @@ BurrLab is about the Burr XII distribution as a model for a long right tail.
 ## Its history in the repository
 
 - **First there:** 29 October 2026, 15:42 (commit `b4fa487`, "Add BurrLab beta 1i (replaces Burr3), SpeedProbe and a README speed section").
-- **Now:** beta ver10, 5,023 lines, 224,118 characters, 146 PPL routines and 23 Python functions.
+- **Now:** beta ver10, 5,023 lines, 224,118 characters, 146 PPL routines, and 23 Python functions.
 - **Changed on 16 days** (29 October, 2 November, 3 November, 5 November, 7 November, 9 November, 15 November, 17 November, 22 November, 23 November, 28 November, 30 November, 7 December, 21 December, 22 December, 23 December), in 30 commits that touch a file of its name.
 - **27 notes of changes**, one for each version: `docs/changes/BurrLab_*`.
 - The repository keeps the times of commits, not hours of work. Nobody recorded how long the work took, so no such number is given here.
@@ -63,8 +63,8 @@ BurrLab is about the Burr XII distribution as a model for a long right tail.
 - **`verify/standard/tests/test_BurrLab.py`** (249 lines): 81 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_BurrLab.py` (19 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 4 (`verify_BurrLab_beta1j.py`, `verify_BurrLab_beta1k.py`, `verify_BurrLab_beta1l.py`, the newest three).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 4.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 4.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver10: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver09: Check, and HP's published example as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver10: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver09: Check, and HP's published example as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

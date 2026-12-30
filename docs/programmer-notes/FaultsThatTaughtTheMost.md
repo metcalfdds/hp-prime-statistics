@@ -2,11 +2,11 @@
 
 The list in `verify/standard/RESULTS.md`, under "Faults found and mended", has 550 rows for our 92 programs, each with its cause. (One row can stand for several small faults.) This page picks the ones with a lesson that reaches past one program. For each: what a student saw, why it happened, why the tests had missed it, and how it was solved. [How the programs were tested](HowTheProgramsWereTested.md) tells the story around them.
 
-All of these were mended on 22, 23 or 24 December 2026.
+All of these were mended on 22, 23, or 24 December 2026.
 
 ## A search that gave its last guess
 
-**StudRange.** With 40 means, 120 degrees of freedom and an alpha of 0.01, the page gave 7.0748 as the critical value of q. The right value is 6.3156.
+**StudRange.** With 40 means, 120 degrees of freedom, and an alpha of 0.01, the page gave 7.0748 as the critical value of q. The right value is 6.3156.
 
 - **Why:** the search followed a straight line through its last two tries. With many means it could leave the curve, and after 30 rounds it handed back its last guess without a word.
 - **Why the tests missed it:** they went up to 20 means, because the usual tables stop there. No wrong value was found with 34 means or fewer.
@@ -24,7 +24,7 @@ All of these were mended on 22, 23 or 24 December 2026.
 
 ## The test that shared the mistake
 
-**Twelve programs,** among them StatDist, PowerViz and ScatterLab. The 0 key did nothing, and the 1 key did its work.
+**Twelve programs,** among them StatDist, PowerViz, and ScatterLab. The 0 key did nothing, and the 1 key did its work.
 
 - **Why:** the programs asked `GETKEY` for 42, which is the 1 key. The 0 key is 47. Our own notes had listed 42 as the 0 key.
 - **Why the tests missed it:** the runner on the PC had the same wrong number, so it pressed "0" and sent 42.
@@ -33,7 +33,7 @@ All of these were mended on 22, 23 or 24 December 2026.
 
 ## A simulation that was kinder than the calculator
 
-**ResampLab, FinanceLab, TDist3D and StatDist** each stopped with "Error: Invalid input". The first two looked for a word in an empty text with `INSTRING`. The other two asked `STUDENT_CDF` for fewer than 1 degree of freedom, though StatDist's form says "Above 0".
+**ResampLab, FinanceLab, TDist3D, and StatDist** each stopped with "Error: Invalid input". The first two looked for a word in an empty text with `INSTRING`. The other two asked `STUDENT_CDF` for fewer than 1 degree of freedom, though StatDist's form says "Above 0".
 
 - **Why the tests missed it:** the runner gave an answer in both cases.
 - **How it was solved:** the runner was made to refuse first, and then the old versions failed. After that the programs were mended. Below 1 degree of freedom they use their own incomplete beta function.
@@ -57,7 +57,7 @@ All of these were mended on 22, 23 or 24 December 2026.
 
 ## The same random numbers for everybody
 
-**StudRange, ErrorRate, NormExplorer and GaltonBoard.** The first simulation after each start of the calculator was always the same. In a class, every student would have had the same "random" sample.
+**StudRange, ErrorRate, NormExplorer, and GaltonBoard.** The first simulation after each start of the calculator was always the same. In a class, every student would have had the same "random" sample.
 
 - **Why:** MicroPython's `urandom` starts at the same place at each start. PPL's own `RANDOM` does so on a new calculator, or on one that was reset.
 - **How it was solved:** without a seed from the student, the start comes from `RANDOM` and the clock `TICKS` together. It was tried on two factory-clean Virtual Calculators, and the first runs differ.
@@ -119,7 +119,7 @@ EpiStats used 999 as its code for "undefined", so an odds ratio of exactly 999 r
 
 ## One stream of random numbers for two pages
 
-**FishLab, CorrLab and CoinLab.** In a game with a seed, opening the page Many changed the rounds that came next, so two students with one seed no longer had the same game. **MontyLab** had it in another form: the games differed when students picked different doors.
+**FishLab, CorrLab, and CoinLab.** In a game with a seed, opening the page Many changed the rounds that came next, so two students with one seed no longer had the same game. **MontyLab** had it in another form: the games differed when students picked different doors.
 
 - **Why:** both pages drew from one stream, or a page drew only in some games.
 - **How it was solved:** each round sets `RANDSEED` from the student's seed and the number of the round, so nothing done in between can move it. BloodLab was built that way from the start.

@@ -1,6 +1,6 @@
 # MandelLab: notes for programmers
 
-`extras/showcase/MandelLab_beta_ver04.txt`. PPL with a MicroPython block inside. One exported routine, `MandelLab()`. The mathematics showcase; it is in no student download. Help page 4 of the program tells how the picture is drawn.
+`extras/showcase/MandelLab_beta_ver05.txt`. PPL with a MicroPython block inside. One exported routine, `MandelLab()`. The mathematics showcase; it is in no student download. Help page 4 of the program tells how the picture is drawn.
 
 ## What it does
 
@@ -8,9 +8,9 @@ The Mandelbrot set in color. A tap zooms in 4 times about the place tapped, as d
 
 ## How it is built
 
-- **MicroPython draws the picture inside the PPL program.** PPL puts the middle, the width, the number of steps and the palette into five exported variables. Python reads them with `hpprime.eval`, draws each block with `hpprime.fillrect`, and writes one number back: 1 when the picture is whole, 2 when a key or a finger stopped it.
+- **MicroPython draws the picture inside the PPL program.** PPL puts the middle, the width, the number of steps, and the palette into five exported variables. Python reads them with `hpprime.eval`, draws each block with `hpprime.fillrect`, and writes one number back: 1 when the picture is whole, 2 when a key or a finger stopped it.
 - **Python's answer is checked by using it.** The output variable is set to -1 before Python runs, and only a 1 or a 2 counts. If Python does not answer, the PPL engine draws the same picture in the same way.
-- **Four passes:** blocks of 8 by 8 pixels, then 4, 2 and 1, each point worked out once. The whole picture shows at once and then sharpens. A key or a finger stops it.
+- **Four passes:** blocks of 8 by 8 pixels, then 4, 2, and 1, each point worked out once. The whole picture shows at once and then sharpens. A key or a finger stops it.
 - **No steps are spent where a formula knows the answer:** the main cardioid and the disc of radius 1/4 about -1 are in the set.
 - **32 colors from four key colors,** with 8 steps between each two; a point's color is its step count modulo 32.
 
@@ -40,7 +40,7 @@ The Mandelbrot set in color. A tap zooms in 4 times about the place tapped, as d
 ## Its history in the repository
 
 - **First there:** 6 December 2026, 14:49 (commit `eb46734`, "Round 60: MandelLab beta ver01, the third showcase program").
-- **Now:** beta ver03, 984 lines, 38,756 characters, 38 PPL routines and 4 Python functions.
+- **Now:** beta ver03, 984 lines, 38,756 characters, 38 PPL routines, and 4 Python functions.
 - **Changed on 6 days** (6 December, 7 December, 9 December, 13 December, 22 December, 23 December), in 12 commits that touch a file of its name.
 - **3 notes of changes**, one for each version: `docs/changes/MandelLab_*`.
 - The repository keeps the times of commits, not hours of work. Nobody recorded how long the work took, so no such number is given here.
@@ -50,6 +50,6 @@ The Mandelbrot set in color. A tap zooms in 4 times about the place tapped, as d
 - **`verify/standard/tests/test_MandelLab.py`** (123 lines): 53 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_MandelLab_beta_ver01.py`).
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver03: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver02: 6 of 6 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver03: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver02: 6 of 6 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

@@ -2,7 +2,7 @@
 
 `hpstats.py` is one tested copy of what the HP Prime programs in this repository compute, written as plainly as the formulas in a textbook. It has no screens or menus. It is for three things: an oracle when a program gets a new version (its verify script can import these functions instead of carrying its own copy of the Wilson interval or the Fisher loop); a teaching aid, so a student can see how the calculator got its number; and a citable reference for course materials.
 
-Needs Python 3.9 or later, numpy and scipy. The tests also need statsmodels. Free for educational and personal use.
+Needs Python 3.9 or later, numpy, and scipy. The tests also need statsmodels. Free for educational and personal use.
 
 ```python
 import hpstats as H
@@ -39,4 +39,4 @@ H.burr12_cdf(2, c=1.5, k=0.7, scale=1.2)
 | `studentized_range_cdf`, `studentized_range_crit` | Tukey's q | StudRange `sr_SRCDF`, `sr_SRCrit` |
 | `burr12_pdf`, `burr12_cdf`, `burr12_ppf` | Burr type XII | BurrLab |
 
-`python3 test_hpstats.py` runs every function against SciPy, statsmodels or a brute-force enumeration (the mixture probability is checked against every possible allele sequence). The conventions the calculator programs chose are kept and named in the docstrings: Mantel's N − 1 variance for the trend test, no continuity correction in McNemar when b = c, Haldane's 0.5 at a zero cell.
+`python3 test_hpstats.py` runs every function against SciPy, statsmodels, or a brute-force enumeration (the mixture probability is checked against every possible allele sequence). The conventions the calculator programs chose are kept and named in the docstrings: Mantel's N − 1 variance for the trend test, no continuity correction in McNemar when b = c, Haldane's 0.5 at a zero cell.

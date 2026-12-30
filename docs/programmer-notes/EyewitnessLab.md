@@ -1,19 +1,19 @@
 # EyewitnessLab: notes for programmers
 
-`programs/EyewitnessLab_beta_ver04.txt`. PPL only. One exported routine, `EyewitnessLab()`, one exported list, `EY_VALS`, and 53 private routines, all named `ey...`.
+`programs/EyewitnessLab_beta_ver05.txt`. PPL only. One exported routine, `EyewitnessLab()`, one exported list, `EY_VALS`, and 53 private routines, all named `ey...`.
 
 It is a program of Volume III, written on 25 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has the wording that ChatGPT edited ([its change note](../changes/EyewitnessLab_beta_ver02_CHANGES.md)), and beta ver03 the corrections of its source audit ([its change note](../changes/EyewitnessLab_beta_ver03_CHANGES.md)). Beta ver02 has run on the Virtual Calculator, and so has beta ver03, on 28 December 2026 on Roger's PC, 9 of 9 steps as listed (`verify/eyewitnesslab_ver03/calculator_check.md`). Neither has run on a real Prime.
 
 ## What it does
 
-It takes one witness who chose the suspect and works out what that choice is worth, from the counts of three published lineup studies, under any percent before the lineup. A second page does the same for a witness who gets sure later, in court. [The change note](../changes/EyewitnessLab_beta_ver01_CHANGES.md) has the pages, the numbers and the sources.
+It takes one witness who chose the suspect and works out what that choice is worth, from the counts of three published lineup studies, under any percent before the lineup. A second page does the same for a witness who gets sure later, in court. [The change note](../changes/EyewitnessLab_beta_ver01_CHANGES.md) has the pages, the numbers, and the sources.
 
 ## How it is built
 
-- **A script writes the file.** `verify/eyewitnesslab_ver03/make_eyewitnesslab.py` puts it together from a template, a file of words, the studies' counts in `studies.json`, 13 helpers taken from PhotoGramLab and 11 small routines taken from MatchLab, renamed. No count is typed into the program by hand, and the three likelihood ratios in the help and the quiz are worked out from the same file.
+- **A script writes the file.** `verify/eyewitnesslab_ver03/make_eyewitnesslab.py` puts it together from a template, a file of words, the studies' counts in `studies.json`, 13 helpers taken from PhotoGramLab, and 11 small routines taken from MatchLab, renamed. No count is typed into the program by hand, and the three likelihood ratios in the help and the quiz are worked out from the same file.
 - **One routine, `eyRate`, gives every rate.** It takes how much of each group counts: 1, 0, 0 for the sure witnesses at the lineup, and 1, w, w for "I am sure" in court.
 - **Odds are kept as one number and a side**, as in MatchLab, so nothing is divided by a number near 0 and the two percents always add up to 100.
-- **The chart keeps its still parts in `G2`.** Only the red line, the three squares and the panel are drawn again while a finger moves.
+- **The chart keeps its still parts in `G2`.** Only the red line, the three squares, and the panel are drawn again while a finger moves.
 
 ## Decisions, and why
 

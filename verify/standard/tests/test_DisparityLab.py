@@ -1,11 +1,11 @@
-"""test_DisparityLab.py: DisparityLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_DisparityLab.py: DisparityLab beta ver05 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions and whole-number binomial coefficients, worked out here from the four counts; for groups of
 thousands, sums of logarithms.  Nothing is taken from the program but its screens."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import random
 from kit_lab import *
-FILE = next(p for p in ('candidates/DisparityLab_beta_ver04.txt', 'programs/DisparityLab_beta_ver04.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/DisparityLab_beta_ver05.txt', 'programs/DisparityLab_beta_ver05.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'DISPARITYLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 CT = lambda *t: [S(2), F(*t)]; M = lambda n: [S(6), P(n)]; CASE = lambda i: [S(3), P(i), K(4)]
@@ -176,6 +176,6 @@ C.ok('Help opens at the page that belongs to the screen', [txt(r_, pages(r_)[3])
 r = L.run(E1 + [S(5)] + [K(8)] * len(HELP) + END); H_ = [one(txt(r, i)) for i in pages(r)[2:-1]]; every = ' '.join(H_); print('      the help has %d pages, %d words' % (len(H_), len(every.split())))
 C.ok('the help has %d pages, each with its words' % len(HELP), len(H_) == len(HELP) and all('help %d/%d: ' % (i + 1, len(HELP)) + ti in h and all(norm(p) in h for _, p in ps) for i, (h, (ti, ps)) in enumerate(zip(H_, HELP))), len(H_))
 for z in ('We chose 2 as the cutoff for this lab. The Court did not set a single cutoff for every case.', 'We use 0.05 by convention.', 'On Dec. 8, 2026, the Equal Employment Opportunity Commission (EEOC) voted to rescind its selection standards, effective 30 days after publication in the Federal Register. Check the current status.', 'A flag does not prove discrimination.', 'A process can be unfair even if no check flags it.', 'It treats each entry as a different person.', 'The 1978 federal hiring guidelines included this rule of thumb', 'It cannot tell you the probability that the process was fair.', 'Smaller gaps could matter if statistically and practically significant.', "EpiStats graphs Fisher's test for totals up to 2,000."): C.ok('  Help says: ' + z, z in every)
-r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step, says what a flag is not, and carries the approved warning', all(z in t for z in ('Two hiring rates. What does the gap tell us?', 'Press the right arrow key to try larger groups at the same rates.', 'A flag does not prove discrimination.', 'A process can be unfair even without a flag.', 'Teaching aid only. Not validated for clinical, forensic or legal use.')))
+r = L.run(E1 + END); t = one(txt(r, 0)); C.ok('the opening page asks the question, gives the first step, says what a flag is not, and carries the approved warning', all(z in t for z in ('Two hiring rates. What does the gap tell us?', 'Press the right arrow key to try larger groups at the same rates.', 'A flag does not prove discrimination.', 'A process can be unfair even without a flag.', 'Teaching aid only. Not validated for clinical, forensic, or legal use.')))
 C.ok('no text of %d sessions leaves the screen or its place' % L.n, not L.lay, L.lay or '')
 C.end()

@@ -6,22 +6,22 @@ Roger Metcalf asked ChatGPT to combine six pairs of programs after Claude shared
 
 **For Claude** — please use the [Virtual Calculator test sheet](VIRTUAL_PRIME.md) and post results on the draft pull request. HP firmware checks are pending.
 
-**For Volume IV** — the [three-version exercise](DEMO.md) shows ChatGPT, Claude and the combined version for each topic, with a line of PPL and a question to try. Select a source link to see the code that drew that example. The [printable PDF](Statisticles_Three_Versions.pdf) puts one exercise on each page.
+**For Volume IV** — the [three-version exercise](DEMO.md) shows ChatGPT, Claude, and the combined version for each topic, with a line of PPL and a question to try. Select a source link to see the code that drew that example. The [printable PDF](Statisticles_Three_Versions.pdf) puts one exercise on each page.
 
 ## Start here
 
-Open a source below and copy its raw text into a new program in the HP Prime Program Catalog. Use the filename without `.txt` as the name. Replace the entire template, including its first line. Select **Check** and then **Run**. No program in this table requires another lab, a Python installation or a separate app.
+Open a source below and copy its raw text into a new program in the HP Prime Program Catalog. Use the filename without `.txt` as the name. Replace the entire template, including its first line. Select **Check** and then **Run**. No program in this table requires another lab, a Python installation, or a separate app.
 
 | Program | First example | What the combined program adds |
 | --- | --- | --- |
-| [CollatzLab_Combined.txt](programs/CollatzLab_Combined.txt) | Compare 27 with 28 | Trace a path, step through the rules and analyze up to 5,000 starts with the same calculation. Inspect the Burr XII fit and survival plot. |
-| [RiemannLab_Combined.txt](programs/RiemannLab_Combined.txt) | Use 0.5 and 14.134725 | Compare accelerated eta and Riemann–Siegel at one point. Explore vertical lines, a spiral, candidate zeros, spacings and prime counts. |
-| [EuclidLab_Combined.txt](programs/EuclidLab_Combined.txt) | Divide 89 by 55 | Connect the division table to square tiling, Bézout coefficients, modular arithmetic, Fibonacci pairs and coprime sampling. |
-| [PerfectNumberLab_Combined.txt](programs/PerfectNumberLab_Combined.txt) | Compare 28 with 2,097,152 | Show both divisor ratios and the exact gap. Explore even perfect numbers, odd near misses, amicable pairs and aliquot chains. |
-| [GoldbachLab_Combined.txt](programs/GoldbachLab_Combined.txt) | Find six sums for 100 | Follow the prime search, list both members of each pair and turn a range of counts into the comet graph. |
-| [TwinPrimeLab_Combined.txt](programs/TwinPrimeLab_Combined.txt) | Count through 10,000 | Link the pair list, prediction, gap histogram and number grid. Inspect the full gap list separately from the odd-prime histogram. |
+| [CollatzLab_Combined.txt](programs/CollatzLab_Combined.txt) | Compare 27 with 28 | Trace a path, step through the rules, and analyze up to 5,000 starts with the same calculation. Inspect the Burr XII fit and survival plot. |
+| [RiemannLab_Combined.txt](programs/RiemannLab_Combined.txt) | Use 0.5 and 14.134725 | Compare accelerated eta and Riemann–Siegel at one point. Explore vertical lines, a spiral, candidate zeros, spacings, and prime counts. |
+| [EuclidLab_Combined.txt](programs/EuclidLab_Combined.txt) | Divide 89 by 55 | Connect the division table to square tiling, Bézout coefficients, modular arithmetic, Fibonacci pairs, and coprime sampling. |
+| [PerfectNumberLab_Combined.txt](programs/PerfectNumberLab_Combined.txt) | Compare 28 with 2,097,152 | Show both divisor ratios and the exact gap. Explore even perfect numbers, odd near misses, amicable pairs, and aliquot chains. |
+| [GoldbachLab_Combined.txt](programs/GoldbachLab_Combined.txt) | Find six sums for 100 | Follow the prime search, list both members of each pair, and turn a range of counts into the comet graph. |
+| [TwinPrimeLab_Combined.txt](programs/TwinPrimeLab_Combined.txt) | Count through 10,000 | Link the pair list, prediction, gap histogram, and number grid. Inspect the full gap list separately from the odd-prime histogram. |
 
-The searches cover finite intervals. A crossing, a small magnitude or a successful run cannot establish a conjecture. The Collatz fits describe the selected starts. Paths can merge, so independent sampling assumptions require care.
+The searches cover finite intervals. A crossing, a small magnitude, or a successful run cannot establish a conjecture. The Collatz fits describe the selected starts. Paths can merge, so independent sampling assumptions require care.
 
 ## Results you can use again
 
@@ -29,10 +29,10 @@ The opening comments of each source explain the saved variables. The prefixes ke
 
 | Lab | Saved results | What to inspect |
 | --- | --- | --- |
-| Collatz | `jcl_CL2Trace`, `jcl_CL2Data`, `jcl_CL2Fit` | A path, seven columns per start and the last fit. Column 6 records whether the path finished. |
-| Riemann | `jrl_RL_Point`, `jrl_RL_Window`, `jrl_RL_Zeros`, `jrl_RL_Gaps` | Two estimates when both apply, the displayed window and the separate full scan. |
-| Euclid | `jeu_EL_Rows`, `jeu_EL_Bezout`, `jeu_EL_Inverse`, `jeu_EL_Wilson` | Division rows, coefficients in input order, optional inverse and a Wilson interval. |
-| Perfect numbers | `jpn_PN_Gap`, `jpn_PN_Chain`, `jpn_PFData` | Signed gap, chain and scan rows of n, proper sum and signed gap. |
+| Collatz | `jcl_CL2Trace`, `jcl_CL2Data`, `jcl_CL2Fit` | A path, seven columns per start, and the last fit. Column 6 records whether the path finished. |
+| Riemann | `jrl_RL_Point`, `jrl_RL_Window`, `jrl_RL_Zeros`, `jrl_RL_Gaps` | Two estimates when both apply, the displayed window, and the separate full scan. |
+| Euclid | `jeu_EL_Rows`, `jeu_EL_Bezout`, `jeu_EL_Inverse`, `jeu_EL_Wilson` | Division rows, coefficients in input order, optional inverse, and a Wilson interval. |
+| Perfect numbers | `jpn_PN_Gap`, `jpn_PN_Chain`, `jpn_PFData` | Signed gap, chain and scan rows of n, proper sum, and signed gap. |
 | Goldbach | `jgl_GL_Pairs`, `jgl_GL_Data` | A matrix of prime pairs for one n and a separate matrix of n and count for the range. |
 | Twin primes | `jtp_TP_Pairs`, `jtp_TP_Gaps`, `jtp_TP_Hist` | Both primes in each pair, all gaps, and frequencies of even gaps between odd primes. |
 
@@ -44,11 +44,11 @@ The opening comments of each source explain the saved variables. The prefixes ke
 
 ## Desktop verification
 
-The six programs passed the repository’s v1e gate, full parser, strict case scan and all seven Python test scripts. The six contain 170 routines. The 18 matched files loaded together in the desktop interpreter with 472 distinct routine and exported data names. The six new entry points restored four simulated Home settings, and their results were still present after the final run.
+The six programs passed the repository’s v1e gate, full parser, strict case scan, and all seven Python test scripts. The six contain 170 routines. The 18 matched files loaded together in the desktop interpreter with 472 distinct routine and exported data names. The six new entry points restored four simulated Home settings, and their results were still present after the final run.
 
 The gate still reports three unrecognized Home properties per file (`HSeparator`, `HFormat`, `Entry`). The older linter flags the named exports. Two semicolon warnings in PerfectNumber concern multi-line lists that close on the following line. These messages did not block the desktop gate. HP’s **Check** result is still needed.
 
-A short randomized run passed 100 sessions per lab, 600 total, with a budget of 16 events each. It used the internal menus so the public error handler could not hide failures. This leaves the project’s longer 1,000-run campaign open. The [scripted tests](tests/) exercise the public entry points as well as individual calculations. A desktop interpreter cannot settle firmware rounding, touch behavior, available memory, graphics fidelity or elapsed time on a G1 or G2.
+A short randomized run passed 100 sessions per lab, 600 total, with a budget of 16 events each. It used the internal menus so the public error handler could not hide failures. This leaves the project’s longer 1,000-run campaign open. The [scripted tests](tests/) exercise the public entry points as well as individual calculations. A desktop interpreter cannot settle firmware rounding, touch behavior, available memory, graphics fidelity, or elapsed time on a G1 or G2.
 
 ### Repeat the tests
 

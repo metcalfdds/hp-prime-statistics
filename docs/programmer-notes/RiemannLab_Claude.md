@@ -4,7 +4,7 @@
 
 ## What it does
 
-The Riemann hypothesis: every nontrivial zero of the zeta function lies on the line with real part 1/2. The lab draws zeta along that line (Hardy's Z(t), which crosses 0 at each zero), finds the zeros up to T = 300 and checks their count against Riemann's estimate, and rebuilds the staircase of the prime count from the zeros.
+The Riemann hypothesis: every nontrivial zero of the zeta function lies on the line with real part 1/2. The lab draws zeta along that line (Hardy's Z(t), which crosses 0 at each zero), finds the zeros up to T = 300, and checks their count against Riemann's estimate, and rebuilds the staircase of the prime count from the zeros.
 
 ## How it is built
 
@@ -49,6 +49,6 @@ The Riemann hypothesis: every nontrivial zero of the zeta function lies on the l
 
 - **`verify/standard/tests/test_RiemannLab.py`** (90 lines): 68 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.02: Check, the first page and the page after it, 23 Dec 2026 (1.01: 3 of 3 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** 1.02: Check, the first page, and the page after it, 23 Dec 2026 (1.01: 3 of 3 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

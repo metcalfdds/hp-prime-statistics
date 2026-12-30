@@ -1,6 +1,6 @@
 # Blackjack: notes for programmers
 
-`extras/games/Blackjack_beta_ver06.txt`. PPL only. One exported routine, `Blackjack()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
+`extras/games/Blackjack_beta_ver07.txt`. PPL only. One exported routine, `Blackjack()`. A bonus game. See `Roulette.md` for what the three games share and for how long they took.
 
 ## What it does
 
@@ -41,8 +41,8 @@ A student plays hands against the dealer (Hit, Stand, Double). A Hint key gives 
 - **`verify/standard/tests/test_Blackjack.py`** (166 lines): 103 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_Blackjack.py` (4 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_Blackjack_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: 4 of 4 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver05: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver04: 4 of 4 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

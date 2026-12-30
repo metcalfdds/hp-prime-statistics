@@ -4,7 +4,7 @@
 
 ## What it does
 
-Perfect, abundant and deficient numbers. The lab lists one number's divisors and compares their sum with the number; classifies every number from 1 to N; shows Euclid's and Euler's link between perfect numbers and Mersenne primes; and follows aliquot chains (the sum of the divisors, again and again).
+Perfect, abundant, and deficient numbers. The lab lists one number's divisors and compares their sum with the number; classifies every number from 1 to N; shows Euclid's and Euler's link between perfect numbers and Mersenne primes; and follows aliquot chains (the sum of the divisors, again and again).
 
 ## How it is built
 
@@ -42,6 +42,6 @@ Perfect, abundant and deficient numbers. The lab lists one number's divisors and
 
 - **`verify/standard/tests/test_PerfectNumberLab.py`** (49 lines): 97 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.04: Check, the first page and the page after it, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** 1.04: Check, the first page, and the page after it, 23 Dec 2026 (1.03: every step as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

@@ -1,7 +1,7 @@
 """test_SeriesLab.py -- the four-point standard (verify/standard/README.md) for SeriesLab. References: the counts made again from the random numbers; the fit by numpy.linalg.lstsq; how far the jump strays by 20,000 series in NumPy."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/SeriesLab_beta_ver07.txt', 'SERIESLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/SeriesLab_beta_ver08.txt', 'SERIESLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('jqDraw', lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

@@ -1,6 +1,6 @@
 """test_ChaosLab.py -- the four-point standard (verify/standard/README.md) for ChaosLab. References: every move made again from the places before and after it; where points can land worked out here; the long run counted."""
 from kit_number import *
-L = Lab('extras/showcase/ChaosLab_beta_ver06.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('extras/showcase/ChaosLab_beta_ver07.txt', 'CHAOSLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('kgDraw', lambda f, *a: DR.__setitem__(0, DR[0] + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=50, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

@@ -33,13 +33,13 @@ Far out in the tail this behaves like (x/S)^(−C·K): a **power law**, the sign
 Two more things make the Burr XII a good teaching tool:
 
 - **It contains the other families.** Set C = 1 and it is the Pareto II (Lomax); set K = 1 and it is the log-logistic; let K grow without limit (with S scaled to match) and it becomes the Weibull. So instead of guessing which family to use, you fit the Burr XII and *let the data choose*: the fit lands on a special case when a special case is right, and BurrLab names it on screen.
-- **Its inverse is a formula too.** The value at any percentile p is x = S × ((1 − p)^(−1/K) − 1)^(1/C). That makes percentiles, "1 in N" return levels and simulation all exact and instant, which is why the "How rare is this?" page and the simulation page can run on a calculator.
+- **Its inverse is a formula too.** The value at any percentile p is x = S × ((1 − p)^(−1/K) − 1)^(1/C). That makes percentiles, "1 in N" return levels, and simulation all exact and instant, which is why the "How rare is this?" page and the simulation page can run on a calculator.
 
 ## 3. How the fit is different from fitting a normal
 
 For a normal curve the fit is two formulas: the sample mean estimates μ and the sample SD estimates σ. Done.
 
-The Burr XII has no such formulas. Nothing you can compute directly from the data gives C, K and S. So BurrLab uses the general method that statisticians use when there is no formula, **maximum likelihood**:
+The Burr XII has no such formulas. Nothing you can compute directly from the data gives C, K, and S. So BurrLab uses the general method that statisticians use when there is no formula, **maximum likelihood**:
 
 1. **Write down how likely the data are** for any proposed C, K, S: multiply together the probability density at every data point. On a computer that product is far too small to hold (it underflows), so the program adds the *logarithms* instead: the log-likelihood, ln L. The pdf and CDF themselves are computed in logarithms too, so that a huge value of (x/S)^C never overflows the calculator's largest number.
 2. **Search for the C, K, S that make ln L largest.** There is no formula for the maximum, so the program hunts for it. First it uses a shortcut: for any given C and S, the best K *does* have a formula (K̂ = n / Σ ln(1 + (xᵢ/S)^C)), which turns a three-dimensional search into a two-dimensional one over C and S. For that it uses the **Nelder-Mead simplex** (1965): a triangle of three trial points in the (ln C, ln S) plane. At each step the worst corner is reflected through the other two, stretched if that helps, pulled in if it does not, so the triangle walks uphill and shrinks onto the top. It starts from the best of 18 grid points, stops when ln L and the triangle stop changing, and gives up after 400 steps. On a G1 the PPL search takes a few seconds for 41 values and about 45 seconds for 300, so there is a progress bar and a blinking hourglass, and Esc stops it. The same search can run in MicroPython instead (Fit menu, Engine), and "Both" times the two side by side.
@@ -59,4 +59,4 @@ Two more points of method:
 3. Go to "The mean that never settles". Drag C and K down until C × K is below 1 and watch the running mean wander while the median holds still.
 4. On "How rare is this?", type a sentence of 300 months and read its percentile under the fit, and the empirical one from the data. Which would you quote in court, and why?
 
-**DISCLAIMER: BurrLab is a teaching and demonstration aid. It is not validated for forensic, clinical or legal use; do not rely on its results for legal purposes.**
+**DISCLAIMER: BurrLab is a teaching and demonstration aid. It is not validated for forensic, clinical, or legal use; do not rely on its results for legal purposes.**

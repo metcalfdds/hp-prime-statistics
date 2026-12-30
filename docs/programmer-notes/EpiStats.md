@@ -38,7 +38,7 @@ EpiStats is a set of seven modules for the statistics of epidemiology:
 - **A fallback that never runs on the test machine is untested.** The CAS never failed on the Virtual Calculator, so the fallback ran only on the PC. Its first form would have stopped the program: it searched an empty string, which is an error on the Prime.
 - **0 divided by 0 stored as 0 gives a false result.** A table with an empty row gave chi-square 0 and p = 1. Nothing can be tested there, and the page now says so. PPV of 0/0 read 0.0%.
 - **Rounding up after rounding error.** A number needed to treat of exactly 6 became 7: an error in the twelfth digit, then a round up.
-- **Two lists of limits that disagree at the edges.** A kappa of exactly 0.20, 0.40, 0.60 or 0.80 got another word on the page than in Help.
+- **Two lists of limits that disagree at the edges.** A kappa of exactly 0.20, 0.40, 0.60, or 0.80 got another word on the page than in Help.
 - **A key to the stars printed without a star.** "Significant" stood on the tests page for every table.
 - **A formula outside its range.** The sample size for a power near 0 was wrong: below half of alpha the formula squares a negative number, and the form took any power.
 - **The same wrong key number as in StudRange** (42 for the 0 key), in the program and in the PC runner alike.
@@ -63,8 +63,8 @@ EpiStats is a set of seven modules for the statistics of epidemiology:
 - **`verify/standard/tests/test_EpiStats.py`** (317 lines): 71 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_EpiStats.py` (43 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 6 (`verify_EpiStats_v1.7f.py`, `verify_EpiStats_v1.7g.py`, `verify_EpiStats_v1.7h.py`, the newest three).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 3.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 3.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver09: Check, the first page and the page after it, 23 Dec 2026 (beta ver08: Check, and all 5 of HP's published examples as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver09: Check, the first page, and the page after it, 23 Dec 2026 (beta ver08: Check, and all 5 of HP's published examples as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

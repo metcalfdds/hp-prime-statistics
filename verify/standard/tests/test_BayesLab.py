@@ -1,6 +1,6 @@
 """test_BayesLab.py -- the four-point standard (verify/standard/README.md) for BayesLab.  Reference: the incomplete beta function by its continued fraction, quantiles by bisection, P(p1 < p2) by Simpson's rule, and the normal curve from math.erfc, all written here."""
 from kit_number import *
-L = Lab('programs/BayesLab_beta_ver08.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
+L = Lab('programs/BayesLab_beta_ver09.txt', 'BAYESLAB'); D = S; DR = [0]; E_ = K(4)
 def cnt(f, *a): DR[0] += 1; return f(*a)
 L.wrap('byDraw', cnt)
 def run(ev, **k): DR[0] = 0; return L.run([K(1)] + ev + [E_], tmax=k.pop('tmax', 40), **k)
@@ -111,7 +111,7 @@ L.p.withstale = True; r = run([D(2), F(3, 9)]); C.ok('a key still down after a f
 for m, n in ((1, 2), (2, 5), (3, 6)):
     r = run(MENU(m) + MENU(7) + [E_]); C.ok('Help on this screen opens page %d' % n, not bad(r) and has(r, 'BayesLab help %d/11' % n), bad(r))
     r = run(MENU(m) + MENU(5) + [K(30), E_]); C.ok('Enter on Every number opens page %d' % (6 + m), not bad(r) and has(r, 'BayesLab help %d/11' % (6 + m)), bad(r))
-r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver08', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
+r = run(MENU(8) + [K(1)] * 11); C.ok('eleven help pages: words, limits, sources, version, HP\'s books', not bad(r) and has(r, 'BayesLab help 10/11', "BayesLab help 11/11: HP's examples", 'One surprising case can make it wider', 'Standard error = σ/√n', 'is the p-value for', '430 U.S. 482', 'BayesLab beta ver09', 'HP-55 Statistics Programs (1974), pages 95 and 117.'), bad(r))
 for i in range(1, 6): r = run(MENU(6) + [P(i), K(33), K(8)]); C.ok('example %d opens' % i, not bad(r), bad(r))
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
@@ -123,7 +123,7 @@ z1 = (80 / 250 - 120 / 250) ** 2 / (.4 * .6 * 2 / 250); q3 = 429 / 800; z2 = (23
 IQ = [109, 115, 125, 113, 103]; sIQ = (sum((x - 113) ** 2 for x in IQ) / 4) ** .5; X16 = [2.73, .45, 2.52, 1.19, 3.51, 2.75, 1.79, 1.83, 1, .87, 1.9, 1.62, 1.74, 1.92, 1.24, 2.68]; m16 = sum(X16) / 16; s16 = (sum((x - m16) ** 2 for x in X16) / 15) ** .5
 C.ok("HP's own numbers: 13.33; 1.9379, 3.5781, 113 and 8.124; -.69 and -.57", (fx(z1, 2), fx(z3, 4), fx(13 / sIQ * 5 ** .5, 4), sum(IQ) / 5, fx(sIQ, 3), round((m16 - 2) / s16 * 4, 2), round(m16, 9)) == ('13.33', '1.9379', '3.5781', 113, '8.124', -.69, 1.85875) and abs(z4 + .565) < 1e-12, (z1, z3, sIQ, m16, s16))
 HPT = (((80, 250, 120, 250), ('pages 17-04 and 17-05: 80 of 250 men and 120 of 250', 'χ² = 13.33, more than 6.63 (99%, 1 df)', 'z² = %s for the same two proportions' % fx(z1, 2), 'P(p₁ < p₂) %s, P(p₁ > p₂) %s' % (p4(lt1), p4(gt1)))),
-       ((232, 400, 197, 400), ('page 117: 232 of 400, 260 of 500 and 197 of 400.', 'χ² = 6.47 for the three samples together', 'samples 1 and 3: P(p₁ > p₂) %s, P(p₁ < p₂) %s' % (p4(gt2), p4(lt2)), 'z² for these two = %s' % fx(z2, 2))),
+       ((232, 400, 197, 400), ('page 117: 232 of 400, 260 of 500, and 197 of 400.', 'χ² = 6.47 for the three samples together', 'samples 1 and 3: P(p₁ > p₂) %s, P(p₁ < p₂) %s' % (p4(gt2), p4(lt2)), 'z² for these two = %s' % fx(z2, 2))),
        ((113, 5, 15, 100), ('part no. 00075-90076, page 2 (George and Richard Rankin).', 'The scores: 109, 115, 125, 113, 103.', 'z = 1.9379, T = 3.5781, mean = 113, st. dev. = 8.124', 'z = %s for μ = 100 and σ = 15' % fx(z3, 4), 'P(μ < 100) %s, P(μ > 100) %s' % (p4(Phi(-z3)), p4(Phi(z3))))),
        ((1.85875, 16, 1, 2), ('page 95: 16 values with a mean of 1.85875.', 't = -.69, and z = -.57 if σ = 1', 'z = %s for μ = 2 and σ = 1' % fx(z4, 3), 'P(μ < 2) %s, P(μ > 2) %s' % (p4(Phi(-z4)), p4(Phi(z4))))))
 own = "The data and the printed answer are Hewlett-Packard's."
