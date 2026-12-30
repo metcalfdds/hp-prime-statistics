@@ -8,7 +8,7 @@ This repository is for **instructors, programmers and the very curious**. It hol
 
 ## What this is
 
-**71 teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the touch screen: drag a bound on a distribution curve and the shading follows, pour balls through a Galton board with a finger, rotate a 3-D normal surface, slide a cut-off along an ROC curve. They go with the four-volume book *Statisticles*:
+**Dozens of teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the four-volume book *Statisticles*:
 
 | Volume | Topic |
 |---|---|
@@ -18,6 +18,8 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks (others will be uploaded as we get to them), and programming the HP Prime |
 
 ## Three ways to put a program on a calculator
+
+**Want everything in one download?** The newest [Beta Bundle](https://metcalfdds.github.io/hp-prime-statistics/beta-bundle/) is one zip file with all the programs, both Loader pages, the programs for the HP 50g and the NumWorks, and one page of directions. ([What is in it](beta-bundle/README.md).)
 
 1. **Easiest: the [HP Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/).** One web page: it copies the programs onto the Virtual Calculator, or sends them down the USB cable to a G1 or G2 without the Connectivity Kit, and reads each one back. ([How it works](prime-loader/README.md).)
 2. **Easy: copy the program files.** Every program is a ready-to-run `.hpprgm` file in the [starter pack](https://metcalfdds.github.io/hp-prime-statistics/starter-pack/). Copy them into `Documents\HP Prime\Calculators\Prime` with the Virtual Calculator closed, or drag them onto a real calculator in HP's Connectivity Kit. No Check needed: each file is the one the calculator wrote back after checking it.
@@ -29,8 +31,9 @@ This repository is for **instructors, programmers and the very curious**. It hol
 
 | Folder | What is in it |
 |---|---|
-| [programs/](programs/) | The 71 programs, as plain text (PPL source) |
-| [starter-pack/](starter-pack/) | All 71 as ready-to-run calculator files, in one zip |
+| [programs/](programs/) | The programs, as plain text (PPL source) |
+| [beta-bundle/](beta-bundle/) | Everything a student downloads, in one zip with one page of directions |
+| [starter-pack/](starter-pack/) | All of them as ready-to-run calculator files, in one zip |
 | [prime-loader/](prime-loader/) | The HP Prime Loader web page and how it is built |
 | [data-loader/](data-loader/) | The Data Loader: a spreadsheet into a calculator data file |
 | [docs/](docs/) | User's guides, the book's notes, and how the Prime really behaves |
@@ -53,8 +56,8 @@ This repository is for **instructors, programmers and the very curious**. It hol
 | [verify/](verify/) | Testing records, round by round, with the checked files |
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
-| [candidates/](candidates/) | Where a new program waits before it joins the 71 (now DisparityLab, for Volume III) |
-| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v2.py` |
+| [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, for Volume III) |
+| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v3.py` |
 | [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones and tablets ask for |
 
 ## Credits and thanks

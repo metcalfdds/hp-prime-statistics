@@ -2,13 +2,13 @@
 
 *HP Prime statistics: a one-page guide for first-time visitors. Version 2, 27 October 2026. Prepared for HHC 2026: welcome!*
 
-This repository holds **71 teaching programs** for the HP Prime, written in PPL with MicroPython where it helps. It also holds **a set of notes on how the Prime actually behaves**, found by testing and not by reading the manual. The programs were written for university statistics and forensic science courses. The notes are useful to anyone who writes PPL.
+This repository holds **dozens of teaching programs** for the HP Prime, written in PPL with MicroPython where it helps. It also holds **a set of notes on how the Prime actually behaves**, found by testing and not by reading the manual. The programs were written for university statistics and forensic science courses. The notes are useful to anyone who writes PPL.
 
 Everything here is free for educational and personal use ([LICENSE](LICENSE.txt)).
 
 ## If you have five minutes: read the notes
 
-[**docs/lessons-learned_v7zzzzb.md**](docs/lessons-learned_v7zzzzb.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
+[**docs/lessons-learned_v7zzzzc.md**](docs/lessons-learned_v7zzzzc.md) is the most useful file here, even if you never run a statistics program. It covers hard limits, commands that behave differently from the manual, touch and graphics idioms, `WAIT(-1)` and soft keys, the MicroPython bridge and how it fails silently, how to call the CAS from a program safely, numerical methods for 12-digit reals, and testing on the Virtual Calculator. Theories that turned out wrong are kept, marked as disproved.
 
 Three findings that save the most time:
 
@@ -20,18 +20,18 @@ The notes are written so they can also be given to an AI coding assistant as bac
 
 ## If you have a calculator: try these first
 
-No calculator? The [starter pack](starter-pack/README.md) puts all 71 on HP's free Virtual Calculator for Windows in one copy, with no Connectivity Kit. Your own data goes in through the [Data Loader](data-loader/README.md) page and DataLoad, not by typing. Neither shortcut is in HP's manuals: [docs/two-shortcuts.md](docs/two-shortcuts.md) says how they work and who found them. Newest: the [Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/) page ([how it works](prime-loader/README.md)) puts one chapter's programs on the Virtual Calculator: one click in Edge or Chrome, a few in Firefox, and nothing to check afterwards.
+No calculator? The [starter pack](starter-pack/README.md) puts all of them on HP's free Virtual Calculator for Windows in one copy, with no Connectivity Kit. Everything a student downloads is also in one zip, with one page of directions: the [Beta Bundle](beta-bundle/README.md). Your own data goes in through the [Data Loader](data-loader/README.md) page and DataLoad, not by typing. Neither shortcut is in HP's manuals: [docs/two-shortcuts.md](docs/two-shortcuts.md) says how they work and who found them. Newest: the [Prime Loader](https://metcalfdds.github.io/hp-prime-statistics/prime-loader/) page ([how it works](prime-loader/README.md)) puts one chapter's programs on the Virtual Calculator: one click in Edge or Chrome, a few in Firefox, and nothing to check afterwards.
 
 Install by pasting the `.txt` file into a new program in the HP Connectivity Kit ([full steps](README.md#three-ways-to-put-a-program-on-a-calculator)). Do not rename a `.txt` to `.hpprgm`. Each of these shows off the touch screen:
 
 | Program | Try this |
 | --- | --- |
 | **CICatcher** | Drag the confidence level up and down: fifty intervals stretch or shrink, and the count of hits and misses updates. |
-| **GaltonBoard** | Hold a finger on the funnel and pour balls through the pegs; drag sideways to change p. |
+| **GaltonBoard** | Hold the mouse button or a finger on the funnel, and balls pour through the pegs; drag sideways over the pegs to change p. |
 | **BayesTree** | Slide the prevalence down and watch a 95 %-accurate test's positive predictive value collapse. |
 | **PowerViz** | Drag the H₁ curve; the α, β and power regions reshade as you move. |
 | **ScatterLab** | Fit a line by eye in Guess mode, then see least squares beat it. |
-| **BiNorm3D** | Turn the bivariate normal in 3-D with a finger, then slice it to see regression to the mean. |
+| **BiNorm3D** | Drag the picture to turn the bivariate normal surface in 3-D, then slice it to see regression to the mean. |
 | **AgreeLab** | Drag a count off the diagonal of the two neurologists' table and watch kappa fall. |
 | **RiskLab** | Drag the cut-off along the ROC curve and watch who gets flagged "high risk", group by group. |
 

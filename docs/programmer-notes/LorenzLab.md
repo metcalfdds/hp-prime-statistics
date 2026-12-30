@@ -1,6 +1,6 @@
 # LorenzLab: notes for programmers
 
-`extras/showcase/LorenzLab_beta_ver05.txt`. PPL only. One exported routine, `LorenzLab()`, and 30 private ones. A showcase program; it is in no student download.
+`extras/showcase/LorenzLab_beta_ver06.txt`. PPL only. One exported routine, `LorenzLab()`, and 30 private ones. A showcase program; it is in no student download.
 
 ## What it does
 

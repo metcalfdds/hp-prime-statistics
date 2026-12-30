@@ -3,13 +3,13 @@
    version before round 105, read from git; T(name, condition, detail) prints PASS or FAIL."""
 import sys, os, subprocess, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ppl2
+import ppl2, new_words
 from ppl2 import *
 BASE = 'c0c778f'
 G1 = 0.00017     # seconds a statement takes on a G1, as the review of round 105 counted it
 def old(path):
     d = os.path.join(__import__('tempfile').gettempdir(), 'fix_old'); os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(path))
-    t = subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout
+    t = new_words.source(path, subprocess.run(['git', 'show', BASE + ':' + path], cwd=ROOT, capture_output=True, check=True).stdout)
     # the older versions took 42, the number of the 1 key, for the 0 key; with 47 here too, the pictures can be compared
     open(f, 'wb').write(re.sub(rb'(K(?:ey)? ?== ?)42 THEN', rb'\g<1>47 THEN', t)); return f
 def new(path):

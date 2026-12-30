@@ -1,6 +1,6 @@
 # MandelLab: notes for programmers
 
-`extras/showcase/MandelLab_beta_ver03.txt`. PPL with a MicroPython block inside. One exported routine, `MandelLab()`. The mathematics showcase; it is in no student download. Help page 4 of the program tells how the picture is drawn.
+`extras/showcase/MandelLab_beta_ver04.txt`. PPL with a MicroPython block inside. One exported routine, `MandelLab()`. The mathematics showcase; it is in no student download. Help page 4 of the program tells how the picture is drawn.
 
 ## What it does
 

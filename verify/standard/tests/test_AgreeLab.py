@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import random
 from kit_number import *
-L = Lab('programs/AgreeLab_beta_ver09.txt', 'AGREELAB'); D = S; E_ = K(4); W_ = K(33); DR = {}
+L = Lab('programs/AgreeLab_beta_ver10.txt', 'AGREELAB'); D = S; E_ = K(4); W_ = K(33); DR = {}
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('ag_TDraw', 'ag_FDraw', 'ag_CDraw', 'ag_Busy'): L.wrap(k, tick(k))
 _txt = txt; _fx = fx
@@ -62,7 +62,7 @@ def big(name, k, vals, w):
     r = run(ev + [D(6), D(2), D(1)]); T = LT(r); t = [0] * (k * k)
     for i, v in enumerate(vals): t[min(i, k - 1) * (k + 1)] = v
     q = [x for x in w if x not in T]; return C.ok(name, not bad(r) and not q and [int(v) for v in r.G['AGT']] == t, (bad(r), q, T[:60]))
-big('6 x 6 with 99,999, 12,345, 1,000 and 999: short counts, whole totals', 6, [99999, 12345, 1000, 999, 99499, 99500], ['.1M', '12k', '1k', '999', '99k', '99,999', '12,345', 'N = 313,342', 'k = thousands, M = millions; tap a tile for its count']); big('2 x 2 with 9,999: whole', 2, [9999, 7], ['9,999', '+/- = count, drag = move, Ent = menu, Esc = back'])
+big('6 x 6 with 99,999, 12,345, 1,000 and 999: short counts, whole totals', 6, [99999, 12345, 1000, 999, 99499, 99500], ['.1M', '12k', '1k', '999', '99k', '99,999', '12,345', 'N = 313,342', 'k means thousands, M millions.  Tap a tile to see its full count.']); big('2 x 2 with 9,999: whole', 2, [9999, 7], ['9,999', 'Tap a tile, then press the + or - key.  Drag to move a count.'])
 r = run([P(1), K(45), D(6), D(3), F(0), K(45)]); C.ok('a count cannot go below 0', not bad(r) and 'A count cannot go below 0.' in LT(r)); r = run([P(1), D(6), D(3), F(99999), K(50)]); C.ok('nor above 99,999', not bad(r) and 'A tile holds at most 99,999.' in LT(r))
 print('3. What stands where: notes, words, titles')
 r = run([P(4), TAP(60, 60), W_, E_, P(1)]); T = LT(r); C.ok('an ICC\'s note does not come along to the tiles', not bad(r) and not any('ICC(' in t for t in T) and any(t.startswith('They agreed on 43%') for t in T), T[-6:])
@@ -129,9 +129,9 @@ L.p.withstale = True; r = run([P(1), D(6), D(3), F(12)]); C.ok('a key still down
 def helps(r): return [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i)[:3])]
 for ev, p in (([P(1)], 1), ([P(1), D(2)], 2), ([P(1), D(3)], 2), ([P(2)], 4), ([P(4)], 6), ([P(4), D(3)], 7)): r = run(ev + [D(5), E_, W_]); h = helps(r); C.ok('Help opens page %d' % p, not bad(r) and len(h) == 1 and 'help %d/9' % p in h[0][0], bad(r))
 r = run([P(3), D(4), E_, W_]); C.ok('Help opens page 5', 'help 5/9' in helps(r)[0][0]); r = run([P(8)] + [K(1)] * 9, end=(P(9),)); h = helps(r); A = ' '.join(t for x in h for t in x); C.ok('nine help pages, in order', [x[0].split(':')[0] for x in h] == ['AgreeLab help %d/9' % i for i in range(1, 10)] and not r.err, (r.err, len(h)))
-for w in ('SE = standard error', 'this big or bigger', 'the prevalence index is how uneven', '(Bland & Altman 1999)', 'beta ver09', 'Limits: 2 to 6 categories', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
+for w in ('SE = standard error', 'this big or bigger', 'the prevalence index is how uneven', '(Bland & Altman 1999)', 'beta ver10', 'Limits: 2 to 6 categories', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
 x, y_ = Kp(2, P1), Kp(2, P2); C.ok('help 3: both po 0.85, kappa 0.32 and 0.70', [fx(float(v), 2) for v in (x.po, y_.po, x.ka, y_.ka)] == ['0.85', '0.85', '0.32', '0.70'] and 'kappa is 0.32 and 0.70' in A)
-r = L.run([K(1), P(9)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'When two people classify the same items, how often do they' in T and 'AgreeLab - beta ver09' in T and 'Teaching aid only. Not validated for clinical, forensic or legal use.' in T, T)
+r = L.run([K(1), P(9)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'When two people classify the same items, how often do they' in T and 'AgreeLab - beta ver10' in T and 'Teaching aid only. Not validated for clinical, forensic or legal use.' in T, T)
 r = run([P(1)]); C.ok('Home gets the numbers', abs(r.G['AG_K'] - float(Kp(4, MW).ka)) < 1e-9 and r.ret == "AgreeLab: Cohen's kappa = 0.208 (MS: 149 Winnipeg patients)", r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

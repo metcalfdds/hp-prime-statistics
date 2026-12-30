@@ -1,4 +1,4 @@
-"""test_JuryLab.py: JuryLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_JuryLab.py: JuryLab beta ver05 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: the binomial and the hypergeometric worked out here with whole numbers and exact fractions, never with the program's own recursion."""
 from fractions import Fraction as Fr
 from decimal import Decimal
@@ -6,7 +6,7 @@ from math import comb
 import itertools, random
 from kit_lab import *
 from ppl2 import PPLError
-FILE = next(p for p in ('candidates/JuryLab_beta_ver04.txt', 'programs/JuryLab_beta_ver04.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/JuryLab_beta_ver05.txt', 'programs/JuryLab_beta_ver05.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'JURYLAB', quiet=('jbMany',))
 E1 = [K(30)]; END = [K(4)]; TI, DV, MN, Q = '\u00d7', '\u00f7', '\u2212', '"'
 M = lambda n: [S(6), P(n)]; CASE = lambda n: M(1) + [P(n), K(30)]; STEP = lambda s: [S(s)]; TYPE = lambda *a: M(3) + [F(*a)]
@@ -178,7 +178,7 @@ C.ok('each line of the menu opens its page', all(seen), seen)
 C.ok('Help opens at the page that belongs to the screen', [one(txt(r_, pages(r_)[3]))[:16] for r_ in (L.run(E1 + [S(4), S(5), K(4), K(4)] + END), L.run(E1 + M(5) + [S(5), K(4), K(4)] + END))] == ['JuryLab help 6/1', 'JuryLab help 4/1'])
 
 # ---- the quiz ----
-sys.path.insert(0, REPO + 'verify/jurylab_ver04'); from words import QUIZ, HELP, CASES
+sys.path.insert(0, REPO + 'verify/jurylab_ver04'); from words import QUIZ, HELP, CASES; sys.path.insert(0, REPO + 'verify/round105/test'); import new_words; HELP = new_words.today('JuryLab', HELP); CASES = new_words.today('JuryLab', CASES)
 C.ok('the quiz has six statements, three of each kind', sorted(g for g, _, _ in QUIZ) == [1, 1, 1, 2, 2, 2])
 norm = lambda s: re.sub(' +', ' ', s.replace('\u201c', Q).replace('\u201d', Q)); b = []; orders = set()
 for sd in range(1, 22):

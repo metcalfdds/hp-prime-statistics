@@ -1,6 +1,6 @@
 # Roulette: notes for programmers
 
-`extras/games/Roulette_beta_ver04.txt`. PPL only. One exported routine, `Roulette()`. A bonus game: it is in no student download and in no volume's Sample.
+`extras/games/Roulette_beta_ver05.txt`. PPL only. One exported routine, `Roulette()`. A bonus game: it is in no student download and in no volume's Sample.
 
 The three games (Roulette, Blackjack, Keno) were written together and share their helpers. Roulette was the first; the other two take its helpers word for word, with their own prefix. `extras/games/README.md` tells what each game teaches.
 

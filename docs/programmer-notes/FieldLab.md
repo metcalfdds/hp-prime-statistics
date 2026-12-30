@@ -1,6 +1,6 @@
 # FieldLab: notes for programmers
 
-`extras/showcase/FieldLab_beta_ver04.txt`. PPL only. One exported routine, `FieldLab()`, and 63 private ones. The first of the six showcase programs (physics); it is in no student download. Help page 4 of the program itself tells how the picture is drawn.
+`extras/showcase/FieldLab_beta_ver05.txt`. PPL only. One exported routine, `FieldLab()`, and 63 private ones. The first of the six showcase programs (physics); it is in no student download. Help page 4 of the program itself tells how the picture is drawn.
 
 ## What it does
 

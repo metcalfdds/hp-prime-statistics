@@ -5,7 +5,7 @@ The runner has no MicroPython, so every number on the pages here is the PPL engi
 MicroPython part by itself with the PC's Python."""
 from kit_lab import *
 import numpy as np, random
-L = Lab('programs/StudRange_beta_ver09.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
+L = Lab('programs/StudRange_beta_ver10.txt', 'STUDRANGE', quiet=('sr_Cache', 'sr_Drain', 'sr_DrainT'))
 _e = np.frompyfunc(lambda v: .5 * math.erfc(-v / 2 ** .5), 1, 1); Ph = lambda x: _e(x).astype(float)
 z, w = np.polynomial.legendre.leggauss(160); z = z * 9; w = w * 9 * np.exp(-z * z / 2) / (2 * math.pi) ** .5; P0 = Ph(z); lg, lw = np.polynomial.legendre.leggauss(240)
 def rngk(x, k): return k * ((Ph(z + np.asarray(x, float)[:, None]) - P0).clip(0, 1) ** (k - 1) * w).sum(1)
@@ -36,7 +36,7 @@ for q, k, v in ((0, 2, 1000), (0, 3, 12), (.0001, 3, 12), (3.5, 3, 12), (3.12345
     r = L.run([P(1), F(q, k, v)] + Q_); t = last(r); p = 1 - cdf(q, k, v); a = sg(t, 'P(Q \u2265 q) '); f = sg(t, 'F(q) '); ps = (lambda s, x: (x < 1.5e-5 and x < 1.000001 if s.startswith('<') else abs(num(s[2:]) - x) < 1.1e-5))
     worst = max(worst, abs(r.G['EP_QPVAL'] - p)); C.ok('p for q = %s, k = %d, df = %s: %s (reference %.7f)' % (q, k, nu(v), a, p), not r.err and not r.msgs and ps(a, p) and ps(f, 1 - p) and 'q = %s   k = %d   \u03bd = %s' % (typed(q, 4), k, nu(v)) in t and r.ret.split(', ')[3 if 'crit (' in r.ret else 1].startswith('p ') and a != '= 0.00000', '' if not r.err else r.err)
 C.ok('  the largest error of these p-values', worst < 1e-5, worst)
-for v in (1, 2): r = L.run([P(1), F(3.5, 3, v)] + Q_); t = last(r); C.ok('df = %d without Python: a sentence says that df = 3 is used, and the page shows df = 3 with its p' % v, 'using df = 3' in r.msgs[0] and '\u03bd = 3' in t[2] and abs(num(sg(t, 'P(Q \u2265 q) = ')) - (1 - cdf(3.5, 3, 3))) < 1.1e-5)
+for v in (1, 2): r = L.run([P(1), F(3.5, 3, v)] + Q_); t = last(r); C.ok('df = %d without Python: a sentence says that df = 3 is used, and the page shows df = 3 with its p' % v, 'This answer is for df = 3' in r.msgs[0] and '\u03bd = 3' in t[2] and abs(num(sg(t, 'P(Q \u2265 q) = ')) - (1 - cdf(3.5, 3, 3))) < 1.1e-5)
 C.ok('Duncan\'s rule uses the k of the page', 'Duncan: compare p to 1-(1-\u03b1)^(k-1)' in t)
 # ---- the critical value ----
 AB = ([0, .0009, .2001, -.05, 1, 5], ('from 0.001 to 0.2',))
@@ -50,7 +50,7 @@ for al, k, v in ((.05, 3, 12), (.05, 2, 1000), (.05, 2, 0), (.2, 2, 3), (.001, 2
     C.ok('q crit for \u03b1 = %s, k = %d, df = %s: %s (reference %.4f)%s' % (al, k, nu(v), a, x, ', warned: up to %s %%' % wn[1] if wn else ''), not r.err and abs(a - x) <= b + 5.1e-5 and '\u03b1 = %s   k = %d   \u03bd = %s' % (typed(al, 4), k, nu(v)) in t and (any(wn[0] + ':' in y for y in t) and any('off by up to %s %%' % wn[1] in y for y in t) if wn else not any('PPL fallback' in y for y in t)) and '(k = %d, \u03bd = %s, \u03b1 = %s) = %s' % (k, nu(v), typed(al, 4), sg(t, 'q crit = ')) in r.ret, (round(a - x, 5), r.ret if r.err else ''))
 f = lambda q: rngk([q], 2)[0]; C.ok('the critical values of known tables: 3.773 (3, 12), 3.314 (3, \u221e), 2.772 (2, \u221e)', all(abs(qc(.05, k, v) - x) < .0006 for k, v, x in ((3, 12, 3.773), (3, 0, 3.314), (2, 0, 2.772))))
 # ---- Tukey HSD ----
-refusals(L, 'Tukey HSD', [P(3)], [.05, 4, 8, 1, 0], {0: AB, 1: KB, 2: ([1, 0, -8, 1001, 8.5, 1000000], ('whole number from 2 to 1,000',)), 3: ([0, -1, 1e-13, 9e-7, 1000001], ('from 0.000001 to 1,000,000',)), 4: ([-1, .5, 12.9, 1001, 1000000], ('whole number from 1 to 1,000, or 0 for auto: k(m-1)',))}, '', st, [K(4), P(8)], [P(8)])
+refusals(L, 'Tukey HSD', [P(3)], [.05, 4, 8, 1, 0], {0: AB, 1: KB, 2: ([1, 0, -8, 1001, 8.5, 1000000], ('whole number from 2 to 1,000',)), 3: ([0, -1, 1e-13, 9e-7, 1000001], ('from 0.000001 to 1,000,000',)), 4: ([-1, .5, 12.9, 1001, 1000000], ('whole number from 1 to 1,000, or 0 to use k(m-1)',))}, '', st, [K(4), P(8)], [P(8)])
 for al, k, m, ms, v in ((.05, 4, 8, 1, 0), (.05, 4, 8, .000001, 0), (.05, 4, 8, .00005, 28), (.05, 4, 8, 1000000, 28), (.05, 3, 5, 2.34567, 12), (.001, 2, 2, 1, 3), (.2, 100, 1000, .5, 0), (.05, 2, 1000, 1000000, 1000), (.05, 12, 10, .0123, 0), (.00125, 5, 10, 3, 45)):
     r = L.run([P(3), F(al, k, m, ms, v)] + Q_); t = last(r); vv = v or k * (m - 1); x = qc(al, k, vv); h = x * (ms / m) ** .5; wn = warn(al, k); q1 = num(sg(t, 'q crit = ')); hs = sg(t, 'HSD = q\u00b7\u221a(MSE/m) = '); H = num(hs); un = 10.0 ** -len(hs.split('.')[1]); tol = (wn[1] / 100 if wn else 3e-5) + 1e-4
     C.ok('HSD, \u03b1 %s, k %d, m %d, MSE %s, df %s: %s (reference %.7g)' % (al, k, m, ms, v or 'auto', hs, h), not r.err and abs(H - h) <= tol * h + un and '\u03b1 = %s  k = %d  m = %s  \u03bd = %s' % (typed(al, 4), k, fx(m, 0), fx(vv, 0)) in t and 'MSE = ' + dig(ms) in t and abs(q1 * (ms / m) ** .5 - H) <= 6e-5 * (ms / m) ** .5 + un and H > 0 and r.ret.count('HSD = ' + hs) == 1 and any('PPL fallback' in y for y in t) == bool(wn), r.err or '')
@@ -123,7 +123,7 @@ r = L.run([P(3), F(.05, 4, 8, 1, 0), K(30), F(1, 2, 3, 4), K(4), P(5), P(2), K(4
 r = L.run([P(5), P(0), P(8)]); C.ok('  Cancel in the list of examples: back to the menu', not r.err and 'HSD not computed' in r.ret, r.err)
 # ---- the MicroPython part, run by the PC's Python (round 126: q crit was wrong with many means) ----
 import types
-src = open(REPO + 'programs/StudRange_beta_ver09.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
+src = open(REPO + 'programs/StudRange_beta_ver10.txt', encoding='utf-8').read(); py = src.split('\n#PYTHON srq\n')[1].split('\n#END')[0]; body, tail = py.rsplit('\nmain()', 1)
 hp = types.ModuleType('hpprime'); hp.eval = lambda s: .6180339887 if s == 'RANDOM' else 0.0; sys.modules['hpprime'] = hp
 class UR(types.ModuleType):
     g = random.Random(0); seeds = []

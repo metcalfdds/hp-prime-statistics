@@ -36,6 +36,20 @@ for n142, d142 in W142.items():
     W[n142].update({k: d142[k] for k in ('opening', 'help') if k in d142})
     if 'words' in d142: W135[n142]['words'] = d142['words']          # that page now says the short forms in ChatGPT's sentences
 for n146, d146 in json.load(open(R + 'verify/round146/words.json', encoding='utf-8'))['programs'].items(): W[n146]['help'], W135[n146]['words'] = d146['help'], d146['words']     # round 146: "Light red" and "proportion" on the first page of Norm3's Help
+W148 = json.load(open(R + 'verify/round148/lines.json', encoding='utf-8'))     # round 148: every instruction is a whole sentence, also in the lines that ChatGPT wrote
+def r148(n, x):
+    if isinstance(x, dict): return {k: r148(n, v) for k, v in x.items()}
+    if isinstance(x, list): return [r148(n, v) for v in x]
+    if not isinstance(x, str): return x
+    for a, b in W148.get(n, []):
+        if len(a) >= 20 and ' | ' not in a + b and a in x and b not in x: x = x.replace(a, b)
+    return x
+for n148 in W: W[n148] = {k: v if k in ('src', 'kind') else r148(n148, v) for k, v in W[n148].items()}
+for n148, d148 in json.load(open(R + 'verify/round148/words.json', encoding='utf-8'))['programs'].items():     # and the first activity now says how to do it
+    W[n148]['opening'] = d148['opening']
+    if 'labels' in d148: LABELS[n148] = d148['labels']
+for n148 in W135:                                               # the lines of round 135 as round 148 has them
+    for x148 in W135[n148].get('edits', []): x148[1] = r148(n148, x148[1])
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),
@@ -88,7 +102,10 @@ def one(n):
     marks = [l for l in lines if fr.MARK in l]
     for x in W135.get(n, {}).get('edits', []): ok('round 135: the line that now reads %s' % x[1][:60], code.count(x[1]) == 1 and x[0] not in code.replace(x[1], ''), (code.count(x[1]), x[0] in code.replace(x[1], '')))
     for x in W135.get(n, {}).get('inserts', []): ok('round 135: %d new lines of a Help page' % len(x[1]), all(code.count(l.strip()) == 1 for l in x[1]), x[4])
-    ok('every key and menu item that the first activity names is in the program', all(x in code for x in LABELS.get(n, [])), [x for x in LABELS.get(n, []) if x not in code])
+    own = norm(e.get('opening') or e.get('first') or '-')[:20]     # the names are looked for in the program's other texts, not in the first activity itself
+    quo = '\n'.join(re.sub(r'CHAR\((\d+)\)', lambda m: chr(int(m[1])), ' '.join(re.findall(r'"([^"]*)"', re.sub(r'"?\s*\+\s*CHAR\((\d+)\)\s*\+\s*"?', lambda m: chr(int(m[1])), l)))) for l in code.split('\n') if own not in l)
+    lab = [x.strip('"') for x in LABELS.get(n, [])]
+    ok('every key and menu item that the first activity names is in the program', all(x in quo for x in lab), [x for x in lab if x not in quo])
     for x in W142.get(n, {}).get('labels', []): ok('round 142: the first activity names the key %s, and the program has a key of that name' % x, '"%s"' % x in code and x in norm(e['opening']))
     # ---- the first activity
     first = e.get('opening') or e.get('first')

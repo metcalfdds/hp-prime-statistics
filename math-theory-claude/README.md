@@ -155,3 +155,11 @@ Calculator on 23 December 2026 ("No errors in the program"), and
 `MathLabs_hpprgm.zip` and the Prime Loader (v3u and later) hold the checked files
 (`verify/round134/`). The web pages and the PDF of the notes hold the versions
 before these.
+
+On 29 December 2026 all twelve labs took their next versions (round 148,
+`verify/round148/README.md`): every instruction on their screens is a whole
+sentence that says what to press, tap or type. No calculation was changed. The
+versions are in the table of `verify/standard/RESULTS.md` and in each lab's notes.
+Each was Checked on the Virtual Calculator that day ("No errors in the program"),
+and `MathLabs_hpprgm.zip` and the Prime Loader (v4e and later) hold the checked
+files. The web pages and the PDF of the notes hold the versions before.

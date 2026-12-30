@@ -1,6 +1,6 @@
 # DisparityLab: notes for programmers
 
-`candidates/DisparityLab_beta_ver03.txt`. PPL only. One exported routine, `DisparityLab()`, one exported list, `DY_VALS`, and 62 private routines, all named `dy...`.
+`candidates/DisparityLab_beta_ver04.txt`. PPL only. One exported routine, `DisparityLab()`, one exported list, `DY_VALS`, and 62 private routines, all named `dy...`.
 
 It is a candidate for Volume III, written on 25 December 2026 from one line of a plan by Gemini. Round 143 took it into `programs/` on 28 December 2026, and round 144 put it back in `candidates/` the same night (Roger: "Take DisparityLab out"), until its page on the four-fifths rule has been checked against the EEOC's final rule. Beta ver02 has the same code with ChatGPT's wording ([its change note](../changes/DisparityLab_beta_ver02_CHANGES.md)). Beta ver03 corrects ten of its texts after a check of the sources ([its change note](../changes/DisparityLab_beta_ver03_CHANGES.md)). Beta ver02 and beta ver03 have run on a PC and on the Virtual Calculator (beta ver03 on 28 December 2026 on Roger's PC, 10 of 10 steps as listed, `verify/disparitylab_ver03/calculator_check.md`), and none on a real Prime.
 

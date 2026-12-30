@@ -2,7 +2,7 @@
 import types
 import numpy as np
 from kit_number import *
-FILE = REPO + 'extras/showcase/MandelLab_beta_ver03.txt'; SRC = open(FILE, encoding='utf-8').read(); L = Lab(FILE, 'MANDELLAB'); D = S; E_ = K(4); G = lambda: L.p.G
+FILE = REPO + 'extras/showcase/MandelLab_beta_ver04.txt'; SRC = open(FILE, encoding='utf-8').read(); L = Lab(FILE, 'MANDELLAB'); D = S; E_ = K(4); G = lambda: L.p.G
 START = 'Black points never run away.  Tap a place to look closer.'
 def steps(cx, cy, w, it):
     x = cx + (np.arange(320) - 159.5) * (w / 320); y = cy - (np.arange(192) - 95.5) * (w / 320); c = x[None, :] + 1j * y[:, None]; z = np.zeros_like(c); n = np.full(c.shape, it); live = np.ones(c.shape, bool)
@@ -67,10 +67,10 @@ view = lambda i=-1: SEEN[i][1:5]; two = lambda r, i=-2: txt(r, pages(r)[i])[:2];
 PL = [(-.75, 0, 3.84, 64), (-.7453, .1127, .01, 256), (.2825, .0105, .012, 256), (-1.7549, 0, .04, 256), (-.7615, -.0848, .004, 512), (-.1011, .9563, .02, 256)]
 print('2. Moving about')
 r = run([]); C.ok('the first picture: the whole set, 64 steps, and a sentence that says what to do', not bad(r) and SEEN[0][:6] == ('Py',) + PL[0] + (1,) and START in last(r), (bad(r), last(r)))
-C.ok('while it draws: "a key or a tap stops it"', 'Drawing ... a key or a tap stops it.' in SEEN[0][7], SEEN[0][7])
+C.ok('while it draws: "a key or a tap stops it"', 'Drawing ... press any key or tap the screen to stop it.' in SEEN[0][7], SEEN[0][7])
 r = run([K(33), K(33), K(33)]); C.ok('a key without a job draws nothing', not bad(r) and len(SEEN) == 1 and len(DRW) == 1, len(DRW))
 for i, v in enumerate(PL):
-    r = run([D(6), P(1), P(i + 1), D(1)]); w = ('Drawing ... a key or a tap stops it.', 'Drawing, and this many steps take longer.  A key stops it.')[v[3] >= 256]
+    r = run([D(6), P(1), P(i + 1), D(1)]); w = ('Drawing ... press any key or tap the screen to stop it.', 'Drawing: this many steps take longer.  Press any key to stop it.')[v[3] >= 256]
     C.ok('place %d: its middle, width and steps; Back brings the whole set with 64 steps' % (i + 1), not bad(r) and near(SEEN[1][1:5], v) and view() == PL[0] and w in SEEN[1][7] and L.p.G['ZKHIST'] == [], SEEN[1:])
 r = run([D(6), P(1), P(2), D(3), D(3), K(8), D(1), D(1)]); C.ok('Back after two times Steps and an arrow: the place with the steps it had then', not bad(r) and [s[4] for s in SEEN] == [64, 256, 512, 1024, 1024, 1024, 64], [s[1:5] for s in SEEN])
 c = (-.75, 0., 3.84); q = []; r = run([TAP(100, 60), TAP(300, 200), K(50), K(45), K(7), K(2), K(12), K(8)]); m = list(c)
@@ -102,7 +102,7 @@ for n in range(0, 15):
 C.ok('the magnification, "about" only where it is rounded, for 1 to 4^14 times', not q, q)
 r = run([D(2), D(6), NOPICK]); C.ok('Out: 0.25 times', has(r, 'Magnified 0.25 times.'), last(r))
 r = run([D(6), P(1), P(5), D(6), NOPICK]); C.ok('3.84 / 0.004: 960 times', has(r, 'Magnified 960 times.'), last(r)); r = run([D(6), P(1), P(5), K(50), K(50), D(6), NOPICK]); C.ok('15,360 times is given as about 15,400', has(r, 'Magnified about 15,400 times.'), last(r))
-r = run([D(6), P(2), D(6), NOPICK]); C.ok('Draw with PPL only: PPL draws, and warns of the minutes', not bad(r) and SEEN[-1][0] == 'PPL' and 'PPL is drawing, which takes minutes.  A key stops it.' in SEEN[-1][7] and has(r, 'PPL took 1.5 s.'))
+r = run([D(6), P(2), D(6), NOPICK]); C.ok('Draw with PPL only: PPL draws, and warns of the minutes', not bad(r) and SEEN[-1][0] == 'PPL' and 'PPL is drawing, which takes minutes.  Press any key to stop it.' in SEEN[-1][7] and has(r, 'PPL took 1.5 s.'))
 r = run([], ok=0); C.ok('when MicroPython does not answer, PPL draws', not bad(r) and SEEN[0][0] == 'PPL' and r.G['ZKENG'] == 2)
 print('4. A drawing that is stopped')
 r = run([E_], plan=[D(5)]); C.ok('Help during the drawing: page 1, then the picture is drawn again to its end, with its sentence', not bad(r) and [s[6] for s in SEEN] == [0, 1] and has(r, 'MandelLab help 1/4: What you see') and START in last(r) and r.G['ZKDONE'] == 1, (bad(r), [s[6] for s in SEEN], last(r)))
@@ -119,5 +119,5 @@ for ev, p in (([], 1), ([K(8)], 3)): r = run(ev + [D(5), E_]); C.ok('Help opens 
 r = run([D(5), K(8), K(8), K(8), K(7), K(7), K(7), K(7), E_]); C.ok('right goes on, left goes back, and stays on page 1', not bad(r) and re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))) == list('12343211'), re.findall(r'help (\d)/4', ' '.join(txt(r, i)[0] for i in pages(r))))
 r = run([D(6), P(1), P(6)]); v = r.G['MB_VALS']; C.ok('MB_VALS: middle, width, steps, engine, ms', near(v[:4], PL[5]) and v[4] == 1 and v[5] >= 1500, v); C.ok('the words of the end', r.ret == 'MandelLab: magnified 192 times, 256 steps; see MB_VALS', r.ret)
 r = run([D(6), P(5)], end=()); C.ok('Quit in the menu', not bad(r) and r.ended)
-r = run([]); C.ok('the opening page says what to do', 'Tap a spot near the edge of the colored picture.' in ' '.join(txt(r, 0)) and 'beta ver03' in txt(r, 0))
+r = run([]); C.ok('the opening page says what to do', 'Tap a spot near the edge of the colored picture.' in ' '.join(txt(r, 0)) and 'beta ver04' in txt(r, 0))
 layout(L); C.end()

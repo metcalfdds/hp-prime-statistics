@@ -4,7 +4,7 @@ Expected probabilities: R 4, pnorm(x, m, s), both tails, printed to 10 digits an
 import os, sys, re, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'round105', 'test'))
 from fin5 import *
-N = new('programs/Norm3_beta_ver09.txt'); E = [0]
+N = new('programs/Norm3_beta_ver10.txt'); E = [0]
 def run(a, ev=(), **k): E[0] += 1; return S(N, list(ev) + [K(4)], args=a, prec=True, **k).go()
 num = lambda t: float(t.replace(',', '').replace('−', '-'))
 def rd(tx):
@@ -65,7 +65,7 @@ p = run((0, .00012, .0001), [K(12)] * 3); T('SD down stops at 0.0001', near(fina
 p = run((0, .00002, 0), [K(12)]); T('SD down never raises a smaller SD that was typed', near(final(p), (0, .00002, 0)), final(p))
 p = run((0, 9e9, 0), [K(2)] * 2); T('SD up stops at 1E10', near(final(p), (0, 1e10, 0)) and not every(p), final(p))
 p = run((1e6, .01, 1e6), [K(12)] * 1); T('SD down stops at |mean| / 100,000,000', near(final(p), (1e6, .01, 1e6)), final(p))
-p = run((0, 1, 1), [K(8)] * 24); T('mean moved 24 steps, out of the window: 6, z = -5, and the way back is shown', near(final(p), (6, 1, 1)) and not every(p) and '0 = fit window' in p.pages[-1][1], every(p))
+p = run((0, 1, 1), [K(8)] * 24); T('mean moved 24 steps, out of the window: 6, z = -5, and the way back is shown', near(final(p), (6, 1, 1)) and not every(p) and 'Press 0 to fit the plot.' in p.pages[-1][1], every(p))
 p = run((0, 1, 1), [K(8)] * 24 + [K(47)]); T('0 fits the window again: the hint is gone', '0 = fit window' not in p.pages[-1][1])
 p = run((0, 1, 1), [K(50)] * 40); T('x moved 40 steps past the edge: the window follows, each picture holds', p.G['EP_NORM_X0'] > 8 and not every(p), every(p) or final(p))
 p = run((0, 1, 1), [K(45)] * 45); T('x moved 45 steps down', p.G['EP_NORM_X0'] < -8 and not every(p), every(p) or final(p))
@@ -123,7 +123,7 @@ p = run(('a', 1, 1), [K(30)]); T('a text where a number belongs: the first page 
 H9 = ['Light red shows the proportion of scores above x₀.', 'Blue shows the proportion at or below x₀.', 'In the opening example, x₀ is 115.', 'Change x₀ and the two proportions change, too.', 'They describe the group, not your test grade.',
       'μ is the mean. σ is the standard deviation.', 'x₀ is the score that divides the two areas.', 'The probability density function (pdf) gives', 'curve height. The S-curve shows the proportion ≤ x.']
 p = run((100, 15, 115), [K(30), P(1), K(30), K(30), XY(100, 100)]); h1 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
-T('the first page of Help: its title, the nine approved lines in their order, and the way on', h1[:1] == ['Help: reading the result'] and h1[1:10] == H9 and 'Any key or tap = Help pages' in h1 and p.err is None and p.said == [W142], h1 or [t[:2] for _, t, _ in p.pages])
+T('the first page of Help: its title, the nine approved lines in their order, and the way on', h1[:1] == ['Help: reading the result'] and h1[1:10] == H9 and 'Press any key or tap the screen for more help.' in h1 and p.err is None and p.said == [W142], h1 or [t[:2] for _, t, _ in p.pages])
 p = run((100, 15, 115), [K(50)] * 3 + [K(30), P(1), K(30), K(30), XY(100, 100)]); h2 = next((t for _, t, _ in p.pages if 'Help: reading the result' in t), [])
 T('the dividing value changed (three steps up, 115 to 124), Help opened again: the same page', h2 == h1 and abs(p.G['EP_NORM_X0'] - 124) < 1e-9 and p.err is None, (h2[:3], p.G['EP_NORM_X0']))
 ppl142.FIRST_RUN = False

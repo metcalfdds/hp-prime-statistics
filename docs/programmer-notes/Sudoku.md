@@ -1,6 +1,6 @@
 # Sudoku: notes for programmers
 
-`extras/sudoku/Sudoku_beta_ver03.txt`. PPL only. One exported routine, `Sudoku`, and 68 private ones, all named `su...`. A bonus, just for fun.
+`extras/sudoku/Sudoku_beta_ver04.txt`. PPL only. One exported routine, `Sudoku`, and 68 private ones, all named `su...`. A bonus, just for fun.
 
 `docs/book/Appendix_F_For_HP_programmers_Draft105.md` is an older, longer account of how this program works inside, written for the book when the book still had it. `extras/sudoku/README.md` tells how to load it and how it was tested.
 

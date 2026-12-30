@@ -3,7 +3,7 @@ from fractions import Fraction as Q
 from math import factorial
 import numpy as np
 from kit_number import *
-L = Lab('programs/HotSpotLab_beta_ver06.txt', 'HOTSPOTLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/HotSpotLab_beta_ver07.txt', 'HOTSPOTLAB'); D = S; E_ = K(4); DR = {}
 for k in ('jzDraw', 'jzManyDraw', 'jzMany', 'jzNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None

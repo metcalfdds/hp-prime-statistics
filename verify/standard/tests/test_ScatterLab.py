@@ -11,7 +11,7 @@ import os, sys, re, math, random
 from fractions import Fraction as Fr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from sess5 import *
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver09.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/ScatterLab_beta_ver10.txt')
 E, X, PLUS, MINUS, UP, DOWN, LEFT, RIGHT, ZERO = K(30), K(4), K(50), K(45), K(2), K(12), K(7), K(8), K(47)
 XB = chr(57344); QU = [E, P('Quit')]; TRIED = [0]
 class S(S):
@@ -220,7 +220,7 @@ q_ = 'Quit ScatterLab?'; T3 = pts([(1, 2), (3, 4), (6, 5)]); asked = lambda p: [
 for nm, ev, C, w in (('no points', [], None, 0), ('three typed points', T3, None, 1), ('a tapped point', [XY(100, 100)], None, 1), ('an example', [SK(5), P(1)], None, 0), ('an example with one point moved', [SK(5), P(1), PLUS, UP], None, 1), ('an example with a far-out point', [SK(5), P(2), E, P(1)], None, 1),
                      ('C1 and C2 loaded', LOAD, V, 0), ('C1 and C2 loaded, one point deleted', LOAD + [PLUS, E, P('Delete')], V, 1), ('typed points that were saved', T3 + [SK(5), P('Save')], {'C1': [], 'C2': []}, 0), ('saved, and then moved', T3 + [SK(5), P('Save'), PLUS, UP], {'C1': [], 'C2': []}, 1), ('typed and then cleared', T3 + [SK(5), P('Clear')], None, 0)):
     p = go(ev + [X], C, leave=False); T('Esc with ' + nm + (': asks' if w else ': quits at once'), p.err is None and len(asked(p)) == w and p.ended == (not w), p.err or p.menus2[-1:])
-p = go(T3 + [X, P(0), X, P('Stay'), X, P('Quit: lose them')], leave=False); T('Esc or Stay in that menu keeps the points and says how to save them; Quit leaves', p.err is None and p.ended and len(asked(p)) == 3 and 'n = 3' in p.ret and 'Stay: keep my 3 points' in asked(p)[0][1] and any('Data > Save keeps your points in C1 and C2.' in t for _, q, _ in p.pages for t in q), p.err or p.ret)
+p = go(T3 + [X, P(0), X, P('Stay'), X, P('Quit: lose them')], leave=False); T('Esc or Stay in that menu keeps the points and says how to save them; Quit leaves', p.err is None and p.ended and len(asked(p)) == 3 and 'n = 3' in p.ret and 'Stay: keep my 3 points' in asked(p)[0][1] and any('Tap Data and choose Save to keep your points in C1 and C2.' in t for _, q, _ in p.pages for t in q), p.err or p.ret)
 p = go(pts([(1, 2)]) + [X, P('Quit: lose it')], leave=False); T('one point is "my point"', p.ended and 'Stay: keep my point' in asked(p)[0][1])
 p = go(T3 + [E, P('Quit')], leave=False); T('Quit in the menu leaves without asking', p.ended and not asked(p))
 print('point 1. arrows, taps, drags')
@@ -255,7 +255,7 @@ print('point 2 and 3. what the program says')
 for k in (1, 2, 3, 4):
     p = go([SK(5), P(k + 1), X]); r = Ref([[Fr(str(v)) for v in p.G['SLX'][:11]]], p.G['SLY'][:11]); T('Anscombe %d: r = 0.82 and 3.00 + 0.50 x' % k, round(R_(r), 2) == .82 and round(float(r.b[0]), 2) == 3 and round(float(r.b[1]), 2) == .5)
 p = go([E, P('Help')] + [RIGHT] * 7 + [X]); H = {int(q[0][16]): ' '.join(q) for _, q, _ in p.pages if q and q[0].startswith('ScatterLab help')}
-for w, k in (("Fisher's z: close when x and y vary normally", 1), ('above 4/n (twice the average)', 4), ('0.5 up, where a point makes half its own fit', 4), ('3 SDs right of', 4), ('within half an SD', 4), ('40 at most', 6), ('rounded to one digit more than the ticks', 6), ('two 95% bands', 7), ('two-tailed', 7)): T('help %d says "%s"' % (k, w), w in H[k])
+for w, k in (("Fisher's z; close when x and y vary normally", 1), ('above 4/n (twice the average)', 4), ('0.5 up, where a point makes half its own fit', 4), ('3 SDs right of', 4), ('within half an SD', 4), ('40 at most', 6), ('rounded to one digit more than the ticks', 6), ('two 95% bands', 7), ('two-tailed', 7)): T('help %d says "%s"' % (k, w), w in H[k])
 T('every help page fits', len(H) == 7 and not widths(p), widths(p)); ys = [sorted(i[3] for i in s if i[0] == 'T') for s in p.scr if any('ScatterLab help' in str(i[1]) for i in s)]; T('no line of help on another', all(c - a >= 10 for z in ys for a, c in zip(z[1:], z[2:])), min(c - a for z in ys for a, c in zip(z[1:], z[2:])))
 print('point 1. a sweep: 1,500 random sets, the fit called directly')
 pr = S(FILE, [X]); pr.go(); per = []; q = random.Random(12); cnt = 0

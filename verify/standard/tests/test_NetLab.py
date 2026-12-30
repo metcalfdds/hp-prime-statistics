@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 from itertools import product
 from kit_number import *
-L = Lab('programs/NetLab_beta_ver07.txt', 'NETLAB'); D = S; E_ = K(4); DR = [0]
+L = Lab('programs/NetLab_beta_ver08.txt', 'NETLAB'); D = S; E_ = K(4); DR = [0]
 L.wrap('nwDraw', lambda f: DR.__setitem__(0, DR[0] + 1) or f())
 def run(ev, end=(E_,), **k): DR[0] = 0; return L.run([K(1)] + ev + list(end), tmax=40, **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -42,7 +42,7 @@ def check(name, n, kn, start=()):
     k = len(n['ta']); qb, qs = n['qb'], n['qs']; now = up[qb - 1] if qs == 1 else 1 - up[qb - 1]; bef = f0[0] / sum(f0)
     want = [1 if k == 4 else 2, bef, now, (f[0] / f0[0]) / (f[1] / f0[1]) if qb not in kn and kn and all(f + f0) else -1, f[0] / f[1] if qb not in kn and all(f) else -1, pe] + up
     if len(V) != len(want) or not all(near(a, b) for a, b in zip(V, want)): q.append(('NW_VALS', V, [float(x) for x in want]))
-    T = [mi(t) for i in pages(r) if txt(r, i)[0].endswith('tap what is known') for t in txt(r, i)]
+    T = [mi(t) for i in pages(r) if txt(r, i)[0].endswith('Tap what is known.') for t in txt(r, i)]
     for b in range(k):
         for v in (up[b], 1 - up[b]):
             if pct(v) not in T: q.append((b + 1, pct(v)))
@@ -103,7 +103,7 @@ r = run([tap(CAB, 3, 2), D(6), P(8)], end=()); C.ok('the words of the end, with 
 print('Round 127: the small faults of the Virtual Calculator check')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools')); from msgbox_fit_v1 import box_lines
 r = run([tap(CAB, 3, 2), D(3), TAP(100, 100), F(1, 1), CANCEL, K(1)]); C.ok('the box of a refused table holds five lines, with what to do', len(r.msgs) == 1 and len(box_lines(r.msgs[0])) <= 5 and r.msgs[0].endswith('then type them again.'), r.msgs)
-src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'NetLab_beta_ver07.txt'), encoding='utf-8').read(); B = [b for b in re.findall(r'"([^"\n]*nothing was changed[^"\n]*)"', src)]; C.ok('%d boxes that say that nothing was changed: five lines at most' % len(B), len(B) > 1 and all(len(box_lines(b)) <= 5 for b in B), [b for b in B if len(box_lines(b)) > 5])
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'programs', 'NetLab_beta_ver08.txt'), encoding='utf-8').read(); B = [b for b in re.findall(r'"([^"\n]*nothing was changed[^"\n]*)"', src)]; C.ok('%d boxes that say that nothing was changed: five lines at most' % len(B), len(B) > 1 and all(len(box_lines(b)) <= 5 for b in B), [b for b in B if len(box_lines(b)) > 5])
 q = []
 for ev in ([], [tap(CAB, 3, 2)], [D(5), K(4)]):
     a, b = run(ev + [D(5), K(4)]), run(ev + [D(6), P(7), K(4)]); g = [[t for i in pages(r) for t in txt(r, i)[:1] if 'help' in t] for r in (a, b)]; q += [] if g[0] and g[0] == g[1] else [(ev, g, a.err, b.err)]

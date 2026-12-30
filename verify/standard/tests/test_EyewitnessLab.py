@@ -1,11 +1,11 @@
-"""test_EyewitnessLab.py: EyewitnessLab beta ver03 against points 1 to 3 of verify/standard/README.md, in the second runner.
+"""test_EyewitnessLab.py: EyewitnessLab beta ver04 against points 1 to 3 of verify/standard/README.md, in the second runner.
 Independent numbers: exact fractions worked out here from the articles' own tables (typed here again, or read from round 37's
 records of the 2016 and 2012 articles), LineupLab's own arithmetic, and a simulation of the lineups themselves."""
 from fractions import Fraction as Fr
 from decimal import Decimal
 import json, random
 from kit_lab import *
-FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver03.txt', 'programs/EyewitnessLab_beta_ver03.txt') if os.path.exists(REPO + p))
+FILE = next(p for p in ('candidates/EyewitnessLab_beta_ver04.txt', 'programs/EyewitnessLab_beta_ver04.txt') if os.path.exists(REPO + p))
 L = Lab(FILE, 'EYEWITNESSLAB')
 E1 = [K(30)]; END = [K(4)]; OUT = [K(4), K(4)]; TI, DV, Q = '\u00d7', '\u00f7', '"'
 M = lambda n: [S(6), P(n)]; PCT = lambda p: M(5) + [F(p)]
@@ -163,7 +163,7 @@ refusals(L, 'Percent before', E1 + M(5), [50], {0: ([0, 100, -5, 1000, 1e300, 35
 C.ok('the ends 1 and 99 are taken, from the menu and from the chart', [w(L.run(E1 + PCT(p) + END))[0] for p in (1, 99)] + [w(L.run(E1 + [S(1), S(1), F(p)] + OUT))[0] for p in (1, 99)] == [1, 99, 1, 99])
 
 # ---- the quiz ----
-sys.path.insert(0, REPO + 'verify/eyewitnesslab_ver03'); from words import QUIZ, HELP
+sys.path.insert(0, REPO + 'verify/eyewitnesslab_ver03'); from words import QUIZ, HELP; sys.path.insert(0, REPO + 'verify/round105/test'); import new_words; HELP = new_words.today('EyewitnessLab', HELP)
 W_ = {'@LR1': tx(LR(0, 0)), '@LR2': tx(LR(0, 2)), '@LR3': tx(LR(2, 0))}
 def full(s):
     for k_, v_ in W_.items(): s = s.replace(k_, v_)
