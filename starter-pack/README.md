@@ -1,8 +1,8 @@
 # Starter pack for the Virtual Calculator
 
-*v59, 2026-12-29. Built by `tools/make_starter_pack_v10.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v59, 2026-12-29. Built by `tools/make_starter_pack_v10.py`, and two sentences changed by `verify/round149/make_round149.py` as v11 writes them, from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v59.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v59.zip)** (one file).
+All of our programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v59.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v59.zip)** (one file).
 
 *How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v59_NOTES.md](../docs/changes/StarterPack_v59_NOTES.md).*
 
@@ -28,7 +28,7 @@ All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 - `Sample data (optional)` holds `M1.hpmat`: the Rossi re-arrest data (432 rows x 5 columns: week of first re-arrest, arrest 1/0, financial aid 1/0, age, prior convictions). Copy it too if you want data to try: it becomes the calculator's matrix M1 and replaces what M1 held. Then DataLoad, Scores by group, scores in column 1, groups in column 3, puts the weeks without and with financial aid in D1 and D2, ready for TTestLab.
 
 ### Just for fun: the bonus
-- The folder `Bonus (optional)` holds `Sudoku_beta_ver04.hpprgm`, a bonus that is not one of the 71 *Statisticles*: Sudoku beta ver04, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
+- The folder `Bonus (optional)` holds `Sudoku_beta_ver04.hpprgm`, a bonus that is not one of the *Statisticles*: Sudoku beta ver04, a Sudoku puzzle game that keeps a record of the games you finish for a class experiment. Copy it into the Prime folder too if you want it, in the same way (calculator closed).
 
 ### Good to know
 - Windows asks before it replaces a file of the same name. Replacing it replaces that program on the calculator.
@@ -116,6 +116,6 @@ All 71 programs in one zip, ready for the free **HP Prime Virtual Calculator** o
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v10.py v60 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v11.py v60 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

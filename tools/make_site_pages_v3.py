@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_site_pages_v2.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
+"""make_site_pages_v3.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
 always name what the Loader carries (18 Dec 2026):
 
   math-labs/index.html       the Math Labs of math-theory-claude/: a line on each, its web version running on
@@ -9,8 +9,9 @@ always name what the Loader carries (18 Dec 2026):
                              Samples) and Volumes II, III and IV, each program with its name on the calculator, what it
                              does, and its text on GitHub
 
-    python3 tools/make_site_pages_v2.py [prime-loader/PrimeLoader_vNN.html]
+    python3 tools/make_site_pages_v3.py [prime-loader/PrimeLoader_vNN.html]
 
+v3 (29 Dec 2026, round 149): neither page says how many programs there are, because the number changes.
 v2 (29 Dec 2026, round 145): both pages have the icon of the Statisticles (icons/), as every page of the site does.
 
 With no argument it reads the newest prime-loader/PrimeLoader_v*.html.  Run it again whenever the Loader is rebuilt.
@@ -48,7 +49,7 @@ HEAD = '''<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/android-icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
-<!-- Written by tools/make_site_pages_v2.py from the catalog of %(loader)s: edit the script, not this file. -->
+<!-- Written by tools/make_site_pages_v3.py from the catalog of %(loader)s: edit the script, not this file. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script id="nowait">/* the page waits for its font no longer than this */setTimeout(()=>{for(const l of document.querySelectorAll('link[rel=stylesheet]'))if(!l.sheet)l.remove();},2500);</script>
@@ -182,8 +183,8 @@ b.append('''
     <tr><td class="n"><a href="https://github.com/metcalfdds/hp-prime-statistics/blob/main/extras/number-theory-chatgpt/RiemannLab_ChatGPT.txt">RiemannLab_ChatGPT</a></td><td>The Riemann zeta function, explored numerically</td></tr>
     <tr><td class="n"><a href="https://github.com/metcalfdds/hp-prime-statistics/blob/main/extras/number-theory-chatgpt/TwinPrimeLab_ChatGPT.txt">TwinPrimeLab_ChatGPT</a></td><td>Twin primes: count the prime pairs two apart</td></tr>
   </table>
-  <p class="note">The Math Labs are not among the book's %d statistics programs; <a href="../program-index/">those are listed here</a>. Their source is in <a href="%s/tree/main/%s">%s/ on GitHub</a>.</p>
-''' % (n, len(CAT['programs']), REPO, LD, LD))      # round 139: the count is read, not typed
+  <p class="note">The Math Labs are not among the book's statistics programs; <a href="../program-index/">those are listed here</a>. Their source is in <a href="%s/tree/main/%s">%s/ on GitHub</a>.</p>
+''' % (n, REPO, LD, LD))
 write('math-labs/index.html', ''.join(b), 'Math Labs: HP Prime Statistics')
 
 # ---------------------------------------------------------------- the programs
@@ -193,7 +194,7 @@ parts = [g for g in CAT['groups'] if g['title'].startswith('Volume I (')]
 vols = {v['num']: v for v in CAT['volumes']}
 seen = set()
 b = []
-b.append('  <h1>The %d programs</h1>\n' % len(P))
+b.append('  <h1>The Statistics Programs</h1>\n')
 b.append('  <p class="lead">Every <i>Statisticles</i> program of the book, as the book groups them: Volume I, the course, in the three '
          'parts a typical course takes them in, then Volumes II, III and IV. Each is listed by the name the calculator\'s Program '
          'Catalog shows; the book leaves off the version label at the end.</p>\n')
@@ -235,5 +236,5 @@ if bonus:
     b.append('Not counted here: the bonus, %s, which the Loader offers under "More choices", and the <a href="../math-labs/">%d Math Labs</a>. '
              % (', '.join('<b>%s</b> (%s)' % (e(v['calc']), e(v['what'])) for v in bonus.values()), n))
 b.append('This list is made from the catalog of the Loader, %s.</p>\n' % e(loader))
-write('program-index/index.html', ''.join(b), 'The %d programs: HP Prime Statistics' % len(P))
+write('program-index/index.html', ''.join(b), 'The Statistics Programs: HP Prime Statistics')
 print('programs listed: %d of %d; Math Labs: %d' % (len(seen), len(P), n))

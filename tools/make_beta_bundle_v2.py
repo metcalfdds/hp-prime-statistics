@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""make_beta_bundle_v1.py -- (29 Dec 2026, round 147) ONE ZIP WITH EVERYTHING A STUDENT DOWNLOADS.
+"""make_beta_bundle_v2.py -- (29 Dec 2026, round 147) ONE ZIP WITH EVERYTHING A STUDENT DOWNLOADS.
 
 Roger, 29 Dec 2026: "just increment each time for a new bundle...next up would be Beta Bundle 3...and the bundle should
 contain EVERYTHING a student needs to download".  This tool puts together files that are already in the repository, and
@@ -15,12 +15,12 @@ changes none of them:
     prime-loader/ and data-loader/                         the pages that their index.html files name
     LICENSE.txt
 
-and it writes the one page of directions, START_HERE.html, from tools/beta_bundle_start_here_v1.html.  It writes
+and it writes the one page of directions, START_HERE.html, from tools/beta_bundle_start_here_v2.html.  It writes
 beta-bundle/Statisticles_Beta_Bundle_N.zip, beta-bundle/index.html (a fixed address for the newest bundle, as
 starter-pack/index.html is for the pack) and beta-bundle/README.md.  The same sources give the same zip, byte for byte.
 
-    python3 tools/make_beta_bundle_v1.py 3 "29 December 2026"    make bundle 3, after moving the older zip away
-    python3 tools/make_beta_bundle_v1.py --check                 is the bundle in beta-bundle/ made of today's files?
+    python3 tools/make_beta_bundle_v2.py 3 "29 December 2026"    make bundle 3, after moving the older zip away
+    python3 tools/make_beta_bundle_v2.py --check                 is the bundle in beta-bundle/ made of today's files?
 
 A new starter pack or a new Prime Loader or Data Loader takes the next bundle number in the same round; --check fails until then.
 """
@@ -34,7 +34,7 @@ ZIPNAME = re.compile(r'Statisticles_Beta_Bundle_(\d+)\.zip$')
 
 
 def die(msg):
-    sys.exit('make_beta_bundle_v1: ' + msg)
+    sys.exit('make_beta_bundle_v2: ' + msg)
 
 
 def rd(*a):
@@ -183,8 +183,8 @@ def no_orphans(page):
 
 
 def start_here(num, date, info):
-    t = text('tools', 'beta_bundle_start_here_v1.html').decode('utf-8')
-    for k, v in {'N': num, 'DATE': date, 'P': str(info['main']), 'ICON': base64.b64encode(rd('icons', 'favicon-32.png')).decode(),
+    t = text('tools', 'beta_bundle_start_here_v2.html').decode('utf-8')
+    for k, v in {'N': num, 'DATE': date, 'ICON': base64.b64encode(rd('icons', 'favicon-32.png')).decode(),
                  'LOADER': 'HP%20Prime/Prime%20Loader.html', 'DATALOADER': 'HP%20Prime/Data%20Loader.html', 'LISTS': lists(info)}.items():
         t = t.replace('@@%s@@' % k, v)
     if '@@' in t:
@@ -220,7 +220,7 @@ INDEX = '''<!DOCTYPE html>
 <style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;max-width:44rem;color:#172033;background:#f6f8fb}a{color:#003cc8}p{text-wrap:pretty}@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#8fabff}}</style>
 </head>
 <body>
-<!-- Written by tools/make_beta_bundle_v1.py: sends the browser on to the newest bundle, so the address .../beta-bundle/ never changes. -->
+<!-- Written by tools/make_beta_bundle_v2.py: sends the browser on to the newest bundle, so the address .../beta-bundle/ never changes. -->
 <h1><i>Statisticles</i> Beta Bundle %(num)s</h1>
 <p>The download should start by itself, and the file will be in your Downloads folder. If it doesn’t start, click its&nbsp;name:</p>
 <p><a href="%(name)s">%(name)s</a> (%(mb)s&nbsp;MB)</p>
@@ -237,9 +237,9 @@ Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a 
 
 | Folder in the bundle | What it holds | Where it comes from |
 |---|---|---|
-| `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v1.html` |
+| `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v2.html` |
 | `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`%(loader)s`](../prime-loader/%(loader)s), [`%(data)s`](../data-loader/%(data)s) |
-| `HP Prime/Copy these into Prime/` | The %(main)d *Statisticles*, ready to run | [`%(pack)s`](../starter-pack/) |
+| `HP Prime/Copy these into Prime/` | Our *Statisticles*, ready to run | [`%(pack)s`](../starter-pack/) |
 | `HP Prime/Math Labs (optional)/` | The twelve Math Labs | [math-theory-claude/](../math-theory-claude/) |
 | `HP Prime/CipherLab (optional)/` | The five parts of CipherLab | [cipherlab/](../cipherlab/) |
 | `HP Prime/Showcase (optional)/` | The six showcase programs of the programmers' section | [extras/showcase/](../extras/showcase/) |
@@ -249,7 +249,7 @@ Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a 
 | `NumWorks/` | Five small programs in seven files, with their own `READ ME FIRST.txt` | [other-calculators/numworks/](../other-calculators/numworks/) |
 | `LICENSE.txt` | The terms of use | [LICENSE.txt](../LICENSE.txt) |
 
-Every file is the one already published in those folders, byte for byte. `python3 tools/make_beta_bundle_v1.py --check` compares them again.
+Every file is the one already published in those folders, byte for byte. `python3 tools/make_beta_bundle_v2.py --check` compares them again.
 
 ## What is not in it
 
