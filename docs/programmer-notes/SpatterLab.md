@@ -49,6 +49,6 @@ Bloodstains on a floor, seen from above. Each stain is an oval whose shape gives
 - **`verify/standard/tests/test_SpatterLab.py`** (55 lines): 27 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 2 (`verify_SpatterLab_beta_ver01.py`, `verify_SpatterLab_beta_ver02.py`).
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: 7 of 7 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver03: 7 of 7 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

@@ -1,7 +1,7 @@
 """test_CorrLab.py -- the four-point standard (verify/standard/README.md) for CorrLab. References: every r and every line of best fit with NumPy from the points in the lists; Fisher's limits with math.atanh; the words from the r."""
 import numpy as np
 from kit_number import *
-L = Lab('programs/CorrLab_beta_ver07.txt', 'CORRLAB'); D = S; E_ = K(4); DR = {}
+L = Lab('programs/CorrLab_beta_ver08.txt', 'CORRLAB'); D = S; E_ = K(4); DR = {}
 for k in ('gqDraw', 'gqManyDraw', 'gqManyRun', 'gqNew'): L.wrap(k, lambda f, *a, k=k: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a))
 def run(ev, end=(E_,), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 def bad(r): return (r.err, r.left, r.msgs) if r.err or r.left else None
@@ -93,6 +93,6 @@ r = run([D(2), D(2)]); C.ok('Zoom: half the size and back', not bad(r) and has(r
 for ev, p in (([], 1), ([D(1)], 2)): r = run(ev + [D(5), E_]); C.ok('Help opens at page %d' % p, not bad(r) and has(r, 'help %d/6' % p))
 r = run([D(4)] + W8 + [D(5), E_]); C.ok('Help on Many opens at page 4', not bad(r) and has(r, 'help 4/6') and DR['gqManyRun'] == 1)
 r = run([D(5), K(8), K(8), K(8), K(8), K(8), K(7), E_]); C.ok('right goes on, left goes back', re.findall(r'help (\d)/6', ' '.join(txt(r, i)[0] for i in pages(r))) == list('1234565'))
-C.ok('help says what the words, least squares and r squared mean', has(r, 'very close, 0.70 fairly close, 0.40 loose, and 0.20 weak.', '(least squares)', 'measured in squares', 'a miss of 0.50 or more earns 0') and has(run([]), 'Teaching aid only. Not validated for clinical, forensic or legal use.'))
+C.ok('help says what the words, least squares and r squared mean', has(r, 'very close, 0.70 fairly close, 0.40 loose, and 0.20 weak.', '(least squares)', 'measured in squares', 'a miss of 0.50 or more earns 0') and has(run([]), 'Teaching aid only. Not validated for clinical, forensic, or legal use.'))
 r = run([D(6), P(7)], end=()); C.ok('Quit gives the words of the end', r.ended and r.ret == 'CorrLab: no plot guessed; see CR_VALS', r.ret)
 layout(L); C.end()

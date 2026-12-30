@@ -57,7 +57,7 @@ The app is then saved under its own name and sent to the class, wirelessly or by
 
 **The new route.**
 
-1. Open the **[HP Prime Data Loader](../data-loader/README.md)**, one web page that works offline, and paste columns from Excel, SPSS or a CSV file (or open the file).
+1. Open the **[HP Prime Data Loader](../data-loader/README.md)**, one web page that works offline, and paste columns from Excel, SPSS, or a CSV file (or open the file).
 2. The page shows each column, codes text columns as 1, 2, 3 … (alphabetical, with the codes on screen) and marks blank cells. It then downloads the calculator's own matrix file, `M1.hpmat` (or M0–M9).
 3. Copy that file into the calculator's folder as in part 1, with the calculator closed.
 4. Run **DataLoad**. It puts each column, or each group's scores, into the Statistics lists D1–D9 (or C1–C9) that the other programs read, leaves out the blanks, and draws a box plot of each list.
@@ -65,10 +65,10 @@ The app is then saved under its own name and sent to the class, wirelessly or by
 **What we found** (31 October 2026: [data-loader/README.md](../data-loader/README.md), [DataLoad_beta1_NOTES.md](changes/DataLoad_beta1_NOTES.md)):
 
 - **The Rossi re-arrest data, 432 rows × 5 columns, loaded whole.** DataLoad's summaries matched Python's. TTestLab, reading the lists DataLoad filled, matched SciPy: t(421.19) = −1.68, p = 0.094.
-- **A 10 × 3 matrix with text codes, an `NA` and a short column** loaded as it should.
+- **A 10 × 3 matrix with text codes, an `NA`, and a short column** loaded as it should.
 - **The calculator accepts the file as written.** Its own matrix files carry a different type word in the header (`14 9B`, against the kit's `14 80`). It read the kit's form, and kept it, with every cell, when it rewrote M1 on exit.
 - **Open the Statistics 1Var app once before the first load:** its lists do not exist until then.
-- **Lists left from an earlier load are read as data** by AnovaLab, RankLab and AgreeLab. DataLoad offers to clear them.
+- **Lists left from an earlier load are read as data** by AnovaLab, RankLab, and AgreeLab. DataLoad offers to clear them.
 - **Not yet tried on a G1 or G2.** There, the matrix file would go through the Connectivity Kit.
 
 **Who found what.**

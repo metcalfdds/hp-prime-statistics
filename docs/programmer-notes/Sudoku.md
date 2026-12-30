@@ -1,21 +1,21 @@
 # Sudoku: notes for programmers
 
-`extras/sudoku/Sudoku_beta_ver04.txt`. PPL only. One exported routine, `Sudoku`, and 68 private ones, all named `su...`. A bonus, just for fun.
+`extras/sudoku/Sudoku_beta_ver05.txt`. PPL only. One exported routine, `Sudoku`, and 68 private ones, all named `su...`. A bonus, just for fun.
 
 `docs/book/Appendix_F_For_HP_programmers_Draft105.md` is an older, longer account of how this program works inside, written for the book when the book still had it. `extras/sudoku/README.md` tells how to load it and how it was tested.
 
 ## What it does
 
-A Sudoku game: 24 puzzles in four levels, each shown in a new disguise every time. It has Hint, Check, Undo, pencil marks, Watch (the solver at work, step by step) and Solve. It takes a puzzle typed in from a newspaper or from matrix M9, and keeps every puzzle a student finishes in "My games", with a plot of minutes against the number of clues.
+A Sudoku game: 24 puzzles in four levels, each shown in a new disguise every time. It has Hint, Check, Undo, pencil marks, Watch (the solver at work, step by step), and Solve. It takes a puzzle typed in from a newspaper or from matrix M9, and keeps every puzzle a student finishes in "My games", with a plot of minutes against the number of clues.
 
 ## How it is built
 
-- **The solver is a depth-first search that takes the tightest spot first.** Before every move it looks for an empty square with the fewest digits that fit, or a row, column or box whose missing digit fits in the fewest squares. One choice: the move is forced. None: an earlier guess was wrong, so it backs up and tries that guess's next digit.
+- **The solver is a depth-first search that takes the tightest spot first.** Before every move it looks for an empty square with the fewest digits that fit, or a row, column, or box whose missing digit fits in the fewest squares. One choice: the move is forced. None: an earlier guess was wrong, so it backs up and tries that guess's next digit.
 - **The counts are kept up to date, not counted again.** As a digit goes in or comes out (`suEPut`, `suETake`), the counts that the search needs are changed in place. A step costs a few hundred statements instead of thousands.
 - **Pencil marks are bits.** Digit d is bit d of a square's number, so a square's marks are one number.
 - **Esc stops a long search.** The search looks for Esc every 250 steps and shows a step count, so that a long search shows that it is working.
 - **One solver, four jobs:** Watch, Solve, the hints, and the check that a typed puzzle has exactly one answer.
-- **Every table is written into the program by a build script** (`extras/sudoku/build/`): the 27 rows, columns and boxes, each square's 20 neighbors, the 24 puzzles and their answers, the pencil-mark strokes and the help pages.
+- **Every table is written into the program by a build script** (`extras/sudoku/build/`): the 27 rows, columns, and boxes, each square's 20 neighbors, the 24 puzzles and their answers, the pencil-mark strokes, and the help pages.
 - **The puzzles were made on a PC** by a generator that uses a line-for-line Python copy of the program's own solver (`su_engine.py`).
 - **A disguise is cheap and exact.** The digits are renamed at random, the rows and columns shuffled within their bands and stacks, and half the time the grid is turned over on its diagonal. No two games look alike, and each still has one answer.
 
@@ -50,8 +50,8 @@ A Sudoku game: 24 puzzles in four levels, each shown in a new disguise every tim
 
 - **`verify/standard/tests/test_Sudoku.py`** (153 lines): 72 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_Sudoku_beta2a.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver03: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver02: 7 of 7 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver03: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver02: 7 of 7 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

@@ -2,7 +2,7 @@
 from fractions import Fraction as Q
 import random
 from kit_number import *
-L = Lab('programs/AgreeLab_beta_ver10.txt', 'AGREELAB'); D = S; E_ = K(4); W_ = K(33); DR = {}
+L = Lab('programs/AgreeLab_beta_ver11.txt', 'AGREELAB'); D = S; E_ = K(4); W_ = K(33); DR = {}
 def tick(k): return lambda f, *a: DR.__setitem__(k, DR.get(k, 0) + 1) or f(*a)
 for k in ('ag_TDraw', 'ag_FDraw', 'ag_CDraw', 'ag_Busy'): L.wrap(k, tick(k))
 _txt = txt; _fx = fx
@@ -32,7 +32,7 @@ def tiles(name, r, k, t):
     if x.ok: w += ['kappa = ' + fx(float(x.ka), 3), 'kappa max = ' + fx(float(x.mx), 3), 'PABAK = ' + fx(float(x.pab), 3)]
     else: w += ['kappa undefined:']
     if x.ok and x.inf: lo, hi = float(x.ka) - Z * x.se, float(x.ka) + Z * x.se; w += [fx(max(-1, lo), 3) + ' to ' + fx(min(1, hi), 3), '95% CI:' if lo >= -1 and hi <= 1 else '95% CI (clipped):', '1-sided z = ' + fx(x.z, 2), pe(Ph(x.z))]
-    elif x.ok: w += ['no SE, CI or p:']
+    elif x.ok: w += ['no SE, CI, or p:']
     return has_(name, r, T, w)
 def numbers(name, r, k, t):
     x = Kp(k, t); T = LT(r); ka = float(x.ka); lk = '"%s"' % ('poor' if ka < 0 else ['slight', 'fair', 'moderate', 'substantial', 'almost perfect'][min(4, max(0, math.ceil(round(ka * 5, 9)) - 1))])
@@ -78,7 +78,7 @@ def fleiss(name, f, q, ev, H=None):
     r = run(ev, H=H); T = LT(r)
     if Pe == 1: return C.ok(name, not bad(r) and any('kappa is undefined' in t for t in T), T)
     ka = (Pb - Pe) / (1 - Pe); s = sum(v * (1 - v) for v in p); s0 = math.sqrt(Q(2, N * m * (m - 1)) * (s * s - sum(v * (1 - v) * (1 - 2 * v) for v in p)) / (s * s)); z_ = float(ka) / s0
-    has_(name, r, T, ['%s subjects, %s ratings each, %d categories' % (I(N), I(m), q), 'mean subject agreement = %s (green)' % fx(float(Pb), 3), "Fleiss' kappa = " + fx(float(ka), 3), 'SE under H\u2080: %s (Fleiss, Nee & Landis 1979)' % fx(s0, 4), 'z = %s, one-sided %s (H\u2081: kappa > 0)' % (fx(z_, 2), pe(Ph(z_)))])
+    has_(name, r, T, ['%s subjects, %s ratings each, %d categories' % (I(N), I(m), q), 'mean subject agreement = %s (green)' % fx(float(Pb), 3), "Fleiss' kappa = " + fx(float(ka), 3), 'SE under H\u2080: %s (Fleiss, Nee, & Landis 1979)' % fx(s0, 4), 'z = %s, one-sided %s (H\u2081: kappa > 0)' % (fx(z_, 2), pe(Ph(z_)))])
     for j in range(q):
         if not 0 < p[j] < 1: continue
         kj = 1 - Q(sum(x[j] * (m - x[j]) for x in X)) / (N * m * (m - 1) * p[j] * (1 - p[j])); sj = math.sqrt(2 / (N * m * (m - 1))); r = run(ev + [D(2)] + [K(50)] * (j + 1), H=H); has_('  category %d' % (j + 1), r, LT(r), ['kappa = %s, z = %s, one-sided %s' % (fx(float(kj), 3), fx(float(kj) / sj, 2), pe(Ph(float(kj) / sj)))])
@@ -129,9 +129,9 @@ L.p.withstale = True; r = run([P(1), D(6), D(3), F(12)]); C.ok('a key still down
 def helps(r): return [txt(r, i) for i in pages(r) if any(' help ' in t for t in txt(r, i)[:3])]
 for ev, p in (([P(1)], 1), ([P(1), D(2)], 2), ([P(1), D(3)], 2), ([P(2)], 4), ([P(4)], 6), ([P(4), D(3)], 7)): r = run(ev + [D(5), E_, W_]); h = helps(r); C.ok('Help opens page %d' % p, not bad(r) and len(h) == 1 and 'help %d/9' % p in h[0][0], bad(r))
 r = run([P(3), D(4), E_, W_]); C.ok('Help opens page 5', 'help 5/9' in helps(r)[0][0]); r = run([P(8)] + [K(1)] * 9, end=(P(9),)); h = helps(r); A = ' '.join(t for x in h for t in x); C.ok('nine help pages, in order', [x[0].split(':')[0] for x in h] == ['AgreeLab help %d/9' % i for i in range(1, 10)] and not r.err, (r.err, len(h)))
-for w in ('SE = standard error', 'this big or bigger', 'the prevalence index is how uneven', '(Bland & Altman 1999)', 'beta ver10', 'Limits: 2 to 6 categories', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
+for w in ('SE = standard error', 'this big or bigger', 'the prevalence index is how uneven', '(Bland & Altman 1999)', 'beta ver11', 'Limits: 2 to 6 categories', 'not validated for forensic'): C.ok('help says: ' + w, w in A)
 x, y_ = Kp(2, P1), Kp(2, P2); C.ok('help 3: both po 0.85, kappa 0.32 and 0.70', [fx(float(v), 2) for v in (x.po, y_.po, x.ka, y_.ka)] == ['0.85', '0.85', '0.32', '0.70'] and 'kappa is 0.32 and 0.70' in A)
-r = L.run([K(1), P(9)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'When two people classify the same items, how often do they' in T and 'AgreeLab - beta ver10' in T and 'Teaching aid only. Not validated for clinical, forensic or legal use.' in T, T)
+r = L.run([K(1), P(9)]); T = txt(r, 0); C.ok('the opening page: what to do, the version, the limit', 'When two people classify the same items, how often do they' in T and 'AgreeLab - beta ver11' in T and 'Teaching aid only. Not validated for clinical, forensic, or legal use.' in T, T)
 r = run([P(1)]); C.ok('Home gets the numbers', abs(r.G['AG_K'] - float(Kp(4, MW).ka)) < 1e-9 and r.ret == "AgreeLab: Cohen's kappa = 0.208 (MS: 149 Winnipeg patients)", r.ret)
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])

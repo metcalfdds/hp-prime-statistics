@@ -50,6 +50,11 @@ for n148, d148 in json.load(open(R + 'verify/round148/words.json', encoding='utf
     if 'labels' in d148: LABELS[n148] = d148['labels']
 for n148 in W135:                                               # the lines of round 135 as round 148 has them
     for x148 in W135[n148].get('edits', []): x148[1] = r148(n148, x148[1])
+import new_words                                                # round 150: the serial comma, in ChatGPT's sentences too
+for n150 in W: W[n150] = {k: v if k in ('src', 'kind') else new_words.commas(n150, v) for k, v in W[n150].items()}
+for n150 in W135: W135[n150] = new_words.commas(n150, W135[n150])
+for n150, x150, y150 in (('PerfectNumberLab_Combined', '1, 2 and 3', '1, 2, and 3'), ('TwinPrimeLab_Combined', '(11,13) and (17,19)', '(11,13), and (17,19)')):
+    W[n150] = {k: v.replace(x150, y150) if isinstance(v, str) and k not in ('src', 'kind') else v for k, v in W[n150].items()}   # the combined labs' own two sentences
 # routines that the other tests of these programs also keep quiet: they look at the keys while they work
 QUIET = {'Blackjack': ('bqManyRun',), 'CentralLimit': ('cltSample',), 'CollatzLab_Claude': ('CLCount',), 'DiceLab': ('dzManyRun',), 'DrugSampLab': ('sz_EscHit',),
          'FieldLab': ('vxRender',), 'GaltonBoard': ('gbDropAnim',), 'Keno': ('keManyRun',), 'LorenzLab': ('zxJump',), 'PiDigitsLab_Claude': ('PDTable',),

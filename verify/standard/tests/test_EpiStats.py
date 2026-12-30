@@ -145,7 +145,7 @@ for args, w in (((-1, 2, 3, 4), 'every count must be 0 or more'), ((1.5, 2, 3, 4
     if r != -1 or not z.boxes or w not in z.boxes[-1]: bad.append((args, r, z.boxes))
 t.ok('1 EpiStats2x2 from Home: a negative, a decimal, zeros, a list, a text, 100,001: refused in words', not bad, bad, 6)
 # round 142: a call from Home that is accepted shows the approved line in a box, once, before any page; its value is R's
-W142 = 'Teaching aid only. Not validated for clinical, forensic or legal use.'; bad = []; at = []; keep = play_beta.Play.b_MSGBOX
+W142 = 'Teaching aid only. Not validated for clinical, forensic, or legal use.'; bad = []; at = []; keep = play_beta.Play.b_MSGBOX
 play_beta.Play.b_MSGBOX = lambda s, t, *a: (at.append(len(s.shots)), keep(s, t, *a))[1]
 for args, fp in [(tb, R['F'][0]) for tb, R in TAB.items() if 0 < sum(tb) <= 2000][:8] + [((20, 80, 10, 90), 0.0734275897)]:          # fisher.test(matrix(c(20, 10, 80, 90), 2))$p.value
     z = M.p; z.G.update({a: z.cp(v) for a, v in M.G0.items()}); z.H = dict(M.H0); z.nst = z.ticks = z.pol = z.last = 0; z.pend = None; z.down = False; z.overs = {}; z.hush = 0   # as Many.run starts a session
@@ -300,7 +300,7 @@ t.ok("3 Fisher's test: the box with the picked table never covers the red bar of
 import random
 from kit_lab import Lab
 from kit_touch import touching
-LW = Lab('programs/EpiStats_beta_ver12.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
+LW = Lab('programs/EpiStats_beta_ver13.txt', 'EPISTATS'); random.seed(3); bad = []; T = [tuple(random.choice((0, 1, 3, 12, 77, 345, 999, 1234, 9999, 12345, 99999, 100000)) for _ in range(4)) for _ in range(150)] + [(100000,) * 4, (0, 99999, 99999, 99999), (12345, 98765, 23456, 87654)]
 for tb in T:
     for k in (1, 2, 3):
         LW.fresh(); LW.p.cur['G1'] = []; LW.f('es_Arith', k, *tb); x = touching(LW.p.cur['G1'])
@@ -323,7 +323,7 @@ for i, tb in H.items():
     p = M.run([P(1), SOFT(4), P(i)]); w = [x for x in says[i] + ("The data and the printed answer are Hewlett-Packard's.", 'Press any key or tap the screen to see the table.') if x not in p.scr]
     t.ok("HP's example %d: its book, HP's answer and EpiStats's stand on its page" % i, fine(p) and not w and p.scr[0].startswith("HP's example: "), (p.err, w, p.scr))
     p = M.run([P(1), SOFT(4), P(i), ENT, SOFT(6), RT, RT]); t.ok('  its counts go into the grid, and Run works them out', fine(p) and tuple(p.G['EP_TABLE']) == tb and same(p.G['EP_CHISQ'], chi2(*tb)) and same(p.G['EP_CHISQ_YATES'], chi2(*tb, 1)) and same(p.G['EP_FISHER_P'], two(tb), 1e-6), (p.err, p.G['EP_TABLE'], p.G['EP_CHISQ']), 4)
-p = M.run([P(3), SOFT(4), P(1)]); w = [x for x in ('page 11: P(E\u2081) = 0.95, P(A/E\u2081) = 0.005, P(E\u2082) = 0.05 and', 'P(E\u2081/A) = .09', '1 - PPV = 95/1,090 = %.4f; PPV = %.4f' % (95 / 1090, 995 / 1090), "The four probabilities are Hewlett-Packard's.") if x not in p.scr]
+p = M.run([P(3), SOFT(4), P(1)]); w = [x for x in ('page 11: P(E\u2081) = 0.95, P(A/E\u2081) = 0.005, P(E\u2082) = 0.05, and', 'P(E\u2081/A) = .09', '1 - PPV = 95/1,090 = %.4f; PPV = %.4f' % (95 / 1090, 995 / 1090), "The four probabilities are Hewlett-Packard's.") if x not in p.scr]
 t.ok("HP's example of Bayes' formula: its book, HP's answer and EpiStats's", fine(p) and not w, (p.err, w, p.scr))
 p = M.run([P(3), SOFT(4), P(1), ENT, SOFT(6)]); g = p.G; t.ok('  its counts: sensitivity and specificity 0.995, prevalence 0.05, PPV 995/1,090', fine(p) and same(g['EP_SENS'], .995) and same(g['EP_SPEC'], .995) and same(g['EP_PPV'], 995 / 1090) and tuple(g['EP_TABLE']) == (995, 95, 5, 18905), (p.err, g['EP_SENS'], g['EP_PPV']), 4)
 p = M.run([P(1), PLUS, F(12, 5, 8, 30), ESC, P(1), SOFT(4), P(0), SOFT(6)]); t.ok('  Cancel in the list of examples keeps the counts', fine(p) and tuple(p.G['EP_TABLE']) == (12, 5, 8, 30), p.err)

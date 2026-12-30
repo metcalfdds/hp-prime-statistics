@@ -1,6 +1,6 @@
 # FDAES v3.9d, the version before the candidate
 
-*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction and the decisions are the author's; the reading of the sources, the drafting and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
+*Roger D. Metcalf, DDS, JD, DFSc, 2026. Written with AI assistance: the questions, the direction, and the decisions are the author's; the reading of the sources, the drafting, and the checking were done with Claude Opus 5.5 (Anthropic) in December 2026.*
 
 **The current version of FDAES is `candidates/FDAES_beta_ver01.txt`** (round 45, 1 December 2026; Roger: "yes please add FDAES"). It is a candidate for the second volume of the Statisticles books, whose Chapter 12 uses it, and its change note is [docs/changes/FDAES_beta_ver01_CHANGES.md](../../docs/changes/FDAES_beta_ver01_CHANGES.md).
 

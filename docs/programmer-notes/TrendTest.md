@@ -52,8 +52,8 @@ TrendTest runs the chi-square test for a linear trend in proportions (a 2 by k t
 
 - **`verify/standard/tests/test_TrendTest.py`** (141 lines): 105 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 6 (`verify_TrendTest_beta3g.py`, `verify_TrendTest_beta3h.py`, `verify_TrendTest_beta3i.py`, the newest three).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 4.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 4.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver07: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver07: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver06: Check, and all 3 of HP's published examples as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

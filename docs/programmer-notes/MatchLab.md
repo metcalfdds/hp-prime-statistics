@@ -1,12 +1,12 @@
 # MatchLab: notes for programmers
 
-`programs/MatchLab_beta_ver04.txt`. PPL only. One exported routine, `MatchLab()`, one exported list, `MK_VALS`, and 51 private routines, all named `mk...`.
+`programs/MatchLab_beta_ver05.txt`. PPL only. One exported routine, `MatchLab()`, one exported list, `MK_VALS`, and 51 private routines, all named `mk...`.
 
 It is a program of Volume III, written on 25 December 2026 from a design by Gemini, and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). Beta ver02 has run on a PC and on the Virtual Calculator. Beta ver03 has the same code with new words in Help, and has run on a PC and, on 28 December 2026, on the Virtual Calculator on Roger's PC, 6 of 6 steps as listed (`verify/matchlab_ver03/calculator_check.md`). No version has run on a real Prime.
 
 ## What it does
 
-It takes one city and one match rate and shows three statements about the same match: what the lab said, the prosecutor's fallacy and the defender's fallacy. Then it adds other evidence, and a quiz. [The first change note](../changes/MatchLab_beta_ver01_CHANGES.md) has the pages, the math and the sources. [The second](../changes/MatchLab_beta_ver02_CHANGES.md) has ChatGPT's wording, and [the third](../changes/MatchLab_beta_ver03_CHANGES.md) its audit of the sources.
+It takes one city and one match rate and shows three statements about the same match: what the lab said, the prosecutor's fallacy, and the defender's fallacy. Then it adds other evidence, and a quiz. [The first change note](../changes/MatchLab_beta_ver01_CHANGES.md) has the pages, the math, and the sources. [The second](../changes/MatchLab_beta_ver02_CHANGES.md) has ChatGPT's wording, and [the third](../changes/MatchLab_beta_ver03_CHANGES.md) its audit of the sources.
 
 ## How it is built
 

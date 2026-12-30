@@ -6,15 +6,15 @@
 
 OCLab draws operating characteristic (OC) curves and power curves, one curve for each sample size, with a marker that a finger drags.
 
-- **A test of a mean** (z or t; two-sided, upper or lower): up to five curves of P(do not reject H0) against the true mean. One key turns the chart over to power.
+- **A test of a mean** (z or t; two-sided, upper, or lower): up to five curves of P(do not reject H0) against the true mean. One key turns the chart over to power.
 - **A sampling plan** (take n items, accept with c or fewer bad ones): up to three curves of P(accept) against the fraction defective, for one lot (hypergeometric) or an endless process (binomial).
 - **Tails** shows every area at the marker side by side. **Find n** gives the smallest n that reaches a wanted power. **Find** gives the smallest plan that meets two risks.
 - It leaves the list `OC_PA` in Home: for each curve, the probability at the marker.
 
 ## How it is built
 
-- **State is in file-level variables, not parameters.** What is studied, the chart's window, the cached curves and the last areas worked out each have their own block of variables at the top of the file. A page reads them and draws.
-- **One routine works out every area:** `ocEval` (curve k at point x). The chart, the Tails page and the two Finds all call it, so they cannot disagree.
+- **State is in file-level variables, not parameters.** What is studied, the chart's window, the cached curves, and the last areas worked out each have their own block of variables at the top of the file. A page reads them and draws.
+- **One routine works out every area:** `ocEval` (curve k at point x). The chart, the Tails page, and the two Finds all call it, so they cannot disagree.
 - **Curves are cached.** `ocBuild` works the heights out once; `ocDraw` only draws. Both the OC heights and the power heights are kept, so turning the chart over costs nothing.
 - **The numbers never subtract from 1.** Every probability is a lower tail or a sum of positive terms:
   - z-test (`ocZArea`): three calls of `NORMALD_CDF`, worked out for the positive side and mirrored.
@@ -60,8 +60,8 @@ OCLab draws operating characteristic (OC) curves and power curves, one curve for
 
 - **`verify/standard/tests/test_OCLab.py`** (160 lines): 139 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_OCLab_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver06: Check, the first page and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver06: Check, the first page, and the page after it, 23 Dec 2026 (beta ver05: Check, and all 4 of HP's published examples as listed, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

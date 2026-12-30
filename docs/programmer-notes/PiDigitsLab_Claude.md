@@ -4,7 +4,7 @@
 
 ## What it does
 
-Are the digits of pi random? Pi is believed to be a normal number, but nobody has proved it. The lab runs five classic tests of randomness (digit counts, pairs, poker, gaps, runs) and a random walk on the decimals of pi, and compares them with e, the square root of 2, the fraction 22/7, `RANDINT` and a poor generator.
+Are the digits of pi random? Pi is believed to be a normal number, but nobody has proved it. The lab runs five classic tests of randomness (digit counts, pairs, poker, gaps, runs) and a random walk on the decimals of pi, and compares them with e, the square root of 2, the fraction 22/7, `RANDINT`, and a poor generator.
 
 ## How it is built
 
@@ -19,7 +19,7 @@ Are the digits of pi random? Pi is believed to be a normal number, but nobody ha
 - **The lab starts with 1,000 digits, which is too few for the poker test** (it needs 1,840). The other four tests are quick and right at 1,000, and the poker test says how many digits it needs.
 - **Compare All Six uses at most 5,000 digits,** because no more are stored for e and the square root of 2.
 - **The stored digits were checked three ways:** against Python's mpmath to 100,000 places, against a second computation by other formulas (Machin's formula, the factorial series, an integer square root), and by unpacking the program's own numbers with a copy of its own routine.
-- **The counting routines were ported line for line to Python** and compared with reference statistics at 500, 1,000 and 5,000 digits.
+- **The counting routines were ported line for line to Python** and compared with reference statistics at 500, 1,000, and 5,000 digits.
 
 ## What we learned
 
@@ -46,6 +46,6 @@ Are the digits of pi random? Pi is believed to be a normal number, but nobody ha
 
 - **`verify/standard/tests/test_PiDigitsLab.py`** (130 lines): 273 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.04: Check, the first page and the page after it, 23 Dec 2026 (1.03: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** 1.04: Check, the first page, and the page after it, 23 Dec 2026 (1.03: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

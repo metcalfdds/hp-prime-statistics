@@ -1,6 +1,6 @@
 # ChaosLab: notes for programmers
 
-`extras/showcase/ChaosLab_beta_ver06.txt`. PPL only. One exported routine, `ChaosLab()`, and 43 private ones, all named `kg...`. A showcase program: it is in no student download.
+`extras/showcase/ChaosLab_beta_ver07.txt`. PPL only. One exported routine, `ChaosLab()`, and 43 private ones, all named `kg...`. A showcase program: it is in no student download.
 
 ## What it does
 
@@ -8,7 +8,7 @@ The chaos game. A point jumps part of the way toward a corner drawn at random, a
 
 ## How it is built
 
-- **Two graphics, one copy to the screen.** The points are marked with `PIXON_P` in the graphic G2, which holds nothing else but the gray outline. A frame is G2 copied into G1, with the corners, the band of text and the footer drawn on top; then G1 goes to the screen in one step. So the picture follows a finger without flicker, and the points never have to be drawn twice.
+- **Two graphics, one copy to the screen.** The points are marked with `PIXON_P` in the graphic G2, which holds nothing else but the gray outline. A frame is G2 copied into G1, with the corners, the band of text, and the footer drawn on top; then G1 goes to the screen in one step. So the picture follows a finger without flicker, and the points never have to be drawn twice.
 - **The page is drawn again after every 100 points,** so the pattern is seen growing and the bars are seen settling.
 - **A corner is drawn with `RANDINT` when the chances are equal,** and with `RANDOM` and the summed chances when they are not.
 - **The fern is four moves with their own chances** (0.01, 0.85, 0.07, 0.07), drawn lying on its side so that it fills the wide screen.
@@ -20,7 +20,7 @@ The chaos game. A point jumps part of the way toward a corner drawn at random, a
 - **A short loop of its own for the plain cases.** A G1 takes about 0.17 ms for each PPL statement. The first build sent every point through two routines, 26 statements a point: 1,000 points took about 4.4 seconds by that count. The plain cases (equal chances, and the fern) now have a loop of 6 to 10 statements a point: about 1.0 second for the triangle. The verify script shows that the short loops mark the same pixels as the two routines.
 - **20,000 points at most.** The note at the limit says so.
 - **The first 10 points are gray,** because the point starts anywhere and needs a few moves to reach the pattern.
-- **The helpers are FieldLab's, word for word but the prefix.** Numbers, waits and pages work the same in all six showcase programs.
+- **The helpers are FieldLab's, word for word but the prefix.** Numbers, waits, and pages work the same in all six showcase programs.
 - **Sources that were not read are named as not read.** The header says so of Barnsley (1988) and Sierpinski (1915), and says where each fact was in fact read.
 
 ## What we learned
@@ -50,6 +50,6 @@ The chaos game. A point jumps part of the way toward a corner drawn at random, a
 - **`verify/standard/tests/test_ChaosLab.py`** (50 lines): 43 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 3 (`verify_ChaosLab_beta_ver01.py`, `verify_ChaosLab_beta_ver02.py`, `verify_ChaosLab_beta_ver03.py`).
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver05: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver04: 6 of 6 steps as listed, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver05: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver04: 6 of 6 steps as listed, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

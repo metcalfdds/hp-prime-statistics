@@ -4,7 +4,7 @@
 
 ## What it does
 
-A truss bridge (Warren, Pratt or Howe), 24 m long in 6 panels, with a load that a finger drags across. Each bar is blue when stretched and red when squeezed, and thicker for a bigger force. A plot under the bridge shows the picked bar's force for every place of the load: its influence line.
+A truss bridge (Warren, Pratt, or Howe), 24 m long in 6 panels, with a load that a finger drags across. Each bar is blue when stretched and red when squeezed, and thicker for a bigger force. A plot under the bridge shows the picked bar's force for every place of the load: its influence line.
 
 ## How it is built
 
@@ -45,6 +45,6 @@ A truss bridge (Warren, Pratt or Howe), 24 m long in 6 panels, with a load that 
 - **`verify/standard/tests/test_TrussLab.py`** (58 lines): 27 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_TrussLab_beta_ver01.py`).
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** beta ver04: Check, the first page, the page after it, and the new first page of Help, 23 Dec 2026 (beta ver03: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

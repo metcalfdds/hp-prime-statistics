@@ -8,7 +8,7 @@ Truth tables for a typed or tapped statement of up to 5 letters, with the value 
 
 ## How it is built
 
-- **A statement is a list of piece codes,** not text: 1 to 5 for the letters, 10 and 11 for 0 and 1, 20 to 26 for the operators, 30 and 31 for the parentheses. The keypad adds a code; the Type box turns words such as IMP, AND, OR, IFF and NOT into codes.
+- **A statement is a list of piece codes,** not text: 1 to 5 for the letters, 10 and 11 for 0 and 1, 20 to 26 for the operators, 30 and 31 for the parentheses. The keypad adds a code; the Type box turns words such as IMP, AND, OR, IFF, and NOT into codes.
 - **A left-to-right check accepts or refuses each piece as it comes** (`LLState`). So a wrong statement cannot be built on the keypad, and a typed one is refused with a reason.
 - **Dijkstra's shunting-yard method** (`LLRPN`) puts the statement into postfix order.
 - **A stack evaluates the postfix form for each row** (`LLEval`) and records every operator's value, which is the Parts view. A second stack (`LLParts`) builds each part's text.
@@ -19,7 +19,7 @@ Truth tables for a typed or tapped statement of up to 5 letters, with the value 
 
 - **Brute force over 256 cases, not the rules of the syllogism.** It is exact, it gives the counterexample for free, and it treats import as one more condition.
 - **Import is off at the start:** the modern reading, in which "All" and "No" do not say that anything exists. One tap changes it.
-- **At most 5 letters, 3 sets and 40 pieces.** 32 rows are two pages of a table, and three circles are the most that can be drawn as circles.
+- **At most 5 letters, 3 sets, and 40 pieces.** 32 rows are two pages of a table, and three circles are the most that can be drawn as circles.
 - **The column of the whole statement is headed "=".** It was headed S, which is also one of the letters.
 
 ## What we learned
@@ -49,6 +49,6 @@ Truth tables for a typed or tapped statement of up to 5 letters, with the value 
 
 - **`verify/standard/tests/test_LogicLab.py`** (203 lines): 194 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** 1.05: Check, the first page, and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

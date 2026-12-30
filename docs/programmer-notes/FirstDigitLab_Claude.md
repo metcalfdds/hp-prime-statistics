@@ -4,7 +4,7 @@
 
 ## What it does
 
-Benford's law: how often each leading digit appears. The lab counts first digits of powers, Fibonacci numbers, factorials or a student's own list, draws the bars beside Benford's line, and gives chi-square with each digit's contribution, a p-value, and the mean absolute deviation (MAD).
+Benford's law: how often each leading digit appears. The lab counts first digits of powers, Fibonacci numbers, factorials, or a student's own list, draws the bars beside Benford's line, and gives chi-square with each digit's contribution, a p-value, and the mean absolute deviation (MAD).
 
 ## How it is built
 
@@ -15,7 +15,7 @@ Benford's law: how often each leading digit appears. The lab counts first digits
 ## Decisions, and why
 
 - **Nigrini's words for the MAD stand only beside 1,000 numbers or more.** The limits (close, acceptable, marginally acceptable, nonconformity) are meant for large sets. BenfordLab has the same rule.
-- **For powers, Fibonacci numbers and factorials the page does not call the test valid.** They follow a rule and are no random sample, so p only says how close the fit is.
+- **For powers, Fibonacci numbers, and factorials the page does not call the test valid.** They follow a rule and are no random sample, so p only says how close the fit is.
 - **Expected counts have two to four decimals,** so that each contribution to chi-square can be checked by hand.
 
 ## What we learned
@@ -43,6 +43,6 @@ Benford's law: how often each leading digit appears. The lab counts first digits
 
 - **`verify/standard/tests/test_FirstDigitLab.py`** (74 lines): 90 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** 1.05: Check, the first page, and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

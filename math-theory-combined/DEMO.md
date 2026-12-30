@@ -2,7 +2,7 @@
 
 *Statisticles* · Volume IV · Roger Metcalf · Review build 1
 
-What changes when two programmers start with the same question? Roger gave ChatGPT the [PPL lessons Claude had collected](https://github.com/metcalfdds/hp-prime-statistics/blob/3adfda74b7d74395db2e0faf0baf9b4a937358e0/docs/ppl-rules-for-any-assistant.md). Claude wrote a parallel set. Roger then asked ChatGPT to put the best parts of each pair into one program. Each exercise starts with the mathematics, compares the two designs and follows one line of PPL into the combined version.
+What changes when two programmers start with the same question? Roger gave ChatGPT the [PPL lessons Claude had collected](https://github.com/metcalfdds/hp-prime-statistics/blob/3adfda74b7d74395db2e0faf0baf9b4a937358e0/docs/ppl-rules-for-any-assistant.md). Claude wrote a parallel set. Roger then asked ChatGPT to put the best parts of each pair into one program. Each exercise starts with the mathematics, compares the two designs, and follows one line of PPL into the combined version.
 
 These are **desktop reconstructions** from the programs’ drawing commands at 320 × 240. The fonts are approximate. Each column links to its source. The first column uses ChatGPT revision 2, and the second preserves Claude’s earlier screens for discussion, including a claim corrected in the Riemann exercise. The [replay script](tests/render_demo.py) supplies the missing desktop REVERSE command for Claude’s perfect-number example. The six combined programs run independently of that script.
 
@@ -74,7 +74,7 @@ Euclid’s algorithm finds the greatest common divisor of 89 and 55. Why keep al
 
 ### ChatGPT · Save the arithmetic
 
-The table records the dividend, divisor, quotient and remainder. The calculation also gives two coefficients, **−21 and 34**. Substitute them into **89 × (−21) + 55 × 34** and you get 1.
+The table records the dividend, divisor, quotient, and remainder. The calculation also gives two coefficients, **−21 and 34**. Substitute them into **89 × (−21) + 55 × 34** and you get 1.
 
 ### Claude · Follow the remainders
 
@@ -102,7 +102,7 @@ Both programs say 28 is perfect. One displays a ratio of 1 and the other display
 
 ### ChatGPT · Leave out 28
 
-The proper divisors of 28 are 1, 2, 4, 7 and 14. Add them to get **s(28) = 28**. Divide their sum by 28 and you get **1**. That is the first ratio.
+The proper divisors of 28 are 1, 2, 4, 7, and 14. Add them to get **s(28) = 28**. Divide their sum by 28 and you get **1**. That is the first ratio.
 
 ### Claude · Include 28
 
@@ -174,7 +174,7 @@ Choose **Gaps Between Odd Primes**. The red bar counts all 205 gaps of size 2. T
 rawL(primeN):=gapV;
 ```
 
-The code saves each gap before checking whether the previous prime is odd. Tap New and enter 13. The five gaps are 1, 2, 2, 4 and 2. Which four reach the histogram? Which three represent twins?
+The code saves each gap before checking whether the previous prime is odd. Tap New and enter 13. The five gaps are 1, 2, 2, 4, and 2. Which four reach the histogram? Which three represent twins?
 
 ---
 

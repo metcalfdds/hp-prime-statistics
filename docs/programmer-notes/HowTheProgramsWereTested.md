@@ -14,10 +14,10 @@ Every number here comes from a saved record: `verify/standard/RESULTS.md`, the R
 |---|---|
 | 1. Unusual entries | 0, a negative number, a decimal, an empty list, all values equal, one step past each limit, Cancel at every form: each gives the right answer, or a sentence that says which numbers are allowed |
 | 2. The screen matches the math | A student who does the arithmetic with the numbers shown gets the answer shown; no old number stays; each sentence is true for every result that brings it up |
-| 3. Choices are explained | Each limit, default and rule of thumb that can change an answer is named on the screen or on the help page one key away |
+| 3. Choices are explained | Each limit, default, and rule of thumb that can change an answer is named on the screen or on the help page one key away |
 | 4. Saved tests | Every fault that was found has a test, run with the entries that showed it, and one command runs all of them |
 
-- **The programs are 92:** 65 in the main set, the six showcase programs, CipherLab's five parts, Claude's twelve Math Labs, the three casino games and Sudoku. (It was 91 until PhotoGramLab went into the main set on 23 December.)
+- **The programs are 92:** 65 in the main set, the six showcase programs, CipherLab's five parts, Claude's twelve Math Labs, the three casino games, and Sudoku. (It was 91 until PhotoGramLab went into the main set on 23 December.)
 
 ## How the work went
 
@@ -43,7 +43,7 @@ All 91 programs were played on it on 22 December 2026, and all pass Check ("No e
 | Which | Steps that gave what the list says | Where it is written |
 |---|---|---|
 | The first 26 programs | 126 of 134 | a comment on pull request 125 |
-| Eleven programs, FDAES, DNAMixLR and GlassLab among them | 58 of 67 | a comment on pull request 131 |
+| Eleven programs, FDAES, DNAMixLR, and GlassLab among them | 58 of 67 | a comment on pull request 131 |
 | Seven of those, after mending | 26 of 28 | a comment on pull request 131 |
 | The next 16 programs | 60 of 63 | a comment on pull request 131 |
 
@@ -68,7 +68,7 @@ No row makes another one unnecessary. The runner tries thousands of entries that
 
 - **A score never stands in for a run.** "Not checked" stands wherever nothing was run, and a new version starts again at "not checked".
 - **A fault found in one program is looked for in all.** One test uses every program at random (`verify/standard/tests/test_AllPrograms.py`), and one looks in every program for the faults that only the Virtual Calculator had shown (`verify/standard/tests/test_VCCheck.py`).
-- **When the runner was wrong, it was mended first.** It now stops where the calculator stops. With that alone, the old versions of ResampLab, FinanceLab, TDist3D and StatDist fail their tests.
+- **When the runner was wrong, it was mended first.** It now stops where the calculator stops. With that alone, the old versions of ResampLab, FinanceLab, TDist3D, and StatDist fail their tests.
 - **Before a mend, the program's own notes were read.** Three of the first five faults on the list were decisions with a reason, such as the limit of 0.999 in BayesTree. Their arithmetic stayed, and the screen now says why.
 - **Choices go to Roger.** A test can show that a limit is not explained. It cannot say what the limit should be.
 - **A version that is live never changes under the same number.** Rounds 107 and 126 gave new numbers for that reason alone.
@@ -83,6 +83,6 @@ No row makes another one unnecessary. The runner tries thousands of entries that
 - **No version in the table has been checked on a real HP Prime.** Its column reads "not checked in this version" for every program. Earlier versions of many programs did run on a G1 and a G2; the pages of the single programs say which.
 - **Nothing here was tried on an iPhone or an iPad.**
 - **"92 of 92 have passed all four points" is a statement about the runner.** The runner has no CAS and no MicroPython, its text is a little different in width, and its times are counts of steps.
-- **How fast a G1 is, a finger on the glass, a key held down and two fingers** cannot be settled on a PC.
+- **How fast a G1 is, a finger on the glass, a key held down, and two fingers** cannot be settled on a PC.
 - **The reading and the testing were done by an AI assistant.** A person has not checked the results line by line.
 - **Passing is not proof.** After all four points had passed in the runner, the Virtual Calculator still showed eleven programs with a fault that mattered. The table says what was checked, and no more.

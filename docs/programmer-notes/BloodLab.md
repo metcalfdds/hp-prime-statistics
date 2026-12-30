@@ -1,6 +1,6 @@
 # BloodLab: notes for programmers
 
-`programs/BloodLab_beta_ver04.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
+`programs/BloodLab_beta_ver05.txt`. PPL only. One exported routine, `BloodLab()`, one exported list, `BL_VALS`, and 82 private routines, all named `wb...`.
 
 It is a program of Volume III, written on 24 December 2026 and taken into `programs/` on 28 December 2026 (round 143; Roger: "Put them all in please"). It was made and tested in the PC simulation, and the same afternoon the 16 steps were run on the Virtual Calculator on Roger's PC with beta ver01. Beta ver02 and beta ver03, of 25 December, have the same math and ChatGPT's wording. On 28 December the 16 steps were run with beta ver03, all as listed. None has been on a real HP Prime. Its page stands here because the way it is built belongs to the same story as the others. The last parts, its history and its tests, were written by hand while it was a candidate.
 
@@ -8,7 +8,7 @@ It is a program of Volume III, written on 24 December 2026 and taken into `progr
 
 A drop of blood that falls straight down leaves a round stain. One that lands at a slant leaves a long one, and the width over the length gives the angle. BloodLab asks the student to measure one made-up stain, and shows how far off the answer can be.
 
-- **The stain:** four marks to drag to the ends and edges of an oval, a magnifier, and the width, the length, the angle and its 95% margin. **Check** gives the true angle.
+- **The stain:** four marks to drag to the ends and edges of an oval, a magnifier, and the width, the length, the angle, and its 95% margin. **Check** gives the true angle.
 - **Math** shows every step. **Steep stains** shows why the same small error costs a few degrees at 30° and many near 90°. **Margin of error** tells how much the width and the length each add, and **Many** measures the stain 500 times to test the margin.
 - **What goes wrong** has five mistakes to switch on and off. **What studies found** draws the errors of ten examiners from a published table. **A bullet hole** uses the same formula for a thin wall.
 - **What can one mark show?** gives twelve statements to sort: seen on the mark, worked out from it, or not in one mark at all.
@@ -18,12 +18,12 @@ A drop of blood that falls straight down leaves a round stain. One that lands at
 ## How it is built
 
 - **The file is written by a script.** `verify/bloodlab_ver03/make_bloodlab.py` puts it together from a template with the routines, a file with the help text, and 20 small helpers taken from PhotoGramLab and renamed. The script wraps the help pages. With `--check` it compares, so a change made by hand in the program is noticed.
-- **The formula:** A = arcsin(W/L), the angle with the surface. `wbGo` works out the ratio, the two parts of its SD, the margin and the angle.
+- **The formula:** A = arcsin(W/L), the angle with the surface. `wbGo` works out the ratio, the two parts of its SD, the margin, and the angle.
 - **The margin goes through the formula.** The two ends of W/L ± 1.96 SDs are each turned into an angle. The angle does not change in a straight line near 90°, so a margin of the form "angle ± something" would be wrong there, and it could pass 90°.
 - **Each step uses the rounded number that the page shows.** A student who repeats the lines on Math gets the numbers on Math.
 - **Degrees and radians both work.** `wbInit` measures the calculator's angle unit once and keeps it in `wbUn`. The program changes no setting for it.
 - **Random errors need no sine.** `wbNorm` is the polar method of Marsaglia and Bray, so it gives the same in either unit.
-- **One pixel is 0.1 mm.** The stain's width is a whole number of pixels. The stain is drawn once into the hidden picture `G2`; each frame copies it into `G1`, adds the marks, the magnifier and the words, and goes to the screen in one piece.
+- **One pixel is 0.1 mm.** The stain's width is a whole number of pixels. The stain is drawn once into the hidden picture `G2`; each frame copies it into `G1`, adds the marks, the magnifier, and the words, and goes to the screen in one piece.
 - **The magnifier is one command.** `BLIT_P` with ten arguments copies 25 by 15 pixels to a place four times as large in each direction.
 
 ## Decisions, and why
@@ -43,7 +43,7 @@ A drop of blood that falls straight down leaves a round stain. One that lands at
 
 The first four were found by the checks on the PC, before the first version.
 
-- **A soft key is narrower than the word one has in mind.** "Not here", "Measure", "Formula" and "SD 0.05" would have been cut. They are "Cannot", "Look", "Math" and "SD".
+- **A soft key is narrower than the word one has in mind.** "Not here", "Measure", "Formula", and "SD 0.05" would have been cut. They are "Cannot", "Look", "Math", and "SD".
 - **An expected proportion can depend on the case.** "Expected: about 97.5%" was too low. Where the margin ends at 90°, up to 99.7% of the repeats fall inside it, because nothing can come out above 90°. The page says "97.5% or more" there.
 - **An SD of 0.0004 was shown as 0.** Typed numbers are kept to 0.001 now, with a sentence that says so, and an SD that rounds to 0 is refused.
 - **Two names that differ only in capitals are one name** on the calculator. Some such names were found and changed.
@@ -54,7 +54,7 @@ The first four were found by the checks on the PC, before the first version.
 
 ## Limits, and what is not done
 
-- **It has not been on a G1, a G2, an iPhone or an iPad.** How fast it is there, "Stopped by Esc", and a finger on the glass are still to be tried. The checked file from the Virtual Calculator is `verify/round143/checked/BloodLab_beta_ver03_checked.zip`.
+- **It has not been on a G1, a G2, an iPhone, or an iPad.** How fast it is there, "Stopped by Esc", and a finger on the glass are still to be tried. The checked file from the Virtual Calculator is `verify/round143/checked/BloodLab_beta_ver03_checked.zip`.
 - By a count of its statements, the 500 repeats take at least 1.5 seconds on a G1. No real calculator has timed them.
 - The two published tables (Kowalske and others, 2025, Table 2; Drazdik and others, 2024) were held against the papers by ChatGPT on 25 December, and they agree. A person has not done that. The three papers on bullet holes were read as abstracts only, and the help marks them.
 - One stain, one flat surface. No curve of flight, no origin, no cause.
@@ -70,10 +70,10 @@ The first four were found by the checks on the PC, before the first version.
 
 All but the last two ran in a simulation on a PC, and all of these ran again on beta ver03.
 
-- **`verify/bloodlab_ver03/check.R`:** R works out the angle, the SD of W/L and the margin for 416 marks, unusual ones among them. The program gives the same numbers in all of them, in radians and in degrees. In R's simulations the margin holds the true angle 94.7% to 95.3% of the time.
+- **`verify/bloodlab_ver03/check.R`:** R works out the angle, the SD of W/L, and the margin for 416 marks, unusual ones among them. The program gives the same numbers in all of them, in radians and in degrees. In R's simulations the margin holds the true angle 94.7% to 95.3% of the time.
 - **`verify/verify_BloodLab_beta_ver03.py`:** 64 checks, 0 failed. The last one, added on 28 December, compares the source with the checked file from the Virtual Calculator.
 - **`verify/standard/tests/test_BloodLab.py`:** 141 checks, 0 failed, in the second runner. It works out every page again from the numbers that the page shows.
-- **Random use:** 1,000 runs of keys, taps and typed values chosen by chance, all OK.
+- **Random use:** 1,000 runs of keys, taps, and typed values chosen by chance, all OK.
 - **The gate:** PASS, and no name clashes with another program (`verify/bloodlab_ver03/gate_output.txt`).
 - **On the Virtual Calculator, with beta ver01:** Check says "No errors in the program", and 15 of the 16 steps of `verify/bloodlab_ver01/calculator_check.md` came out as listed (24 December 2026). The other had a fault in its own wording, told above. The angle and the margin of the measured stain were worked out again on the PC and agree. **With beta ver03,** on 28 December 2026: "No errors in the program", and all 16 steps of `verify/bloodlab_ver03/calculator_check.md` as listed, with pictures. Beta ver02 was not run there; its code is the same.
 - **On a real HP Prime:** not run yet.

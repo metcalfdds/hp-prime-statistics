@@ -2,7 +2,7 @@
 import random, statistics as st
 from kit_number import *
 from ppl2 import Mat
-FILE = 'extras/sudoku/Sudoku_beta_ver04.txt'
+FILE = 'extras/sudoku/Sudoku_beta_ver05.txt'
 L = Lab(FILE, 'SUDOKU', quiet=('suBurst',)); E_ = K(4); D = S; f = L.p; DR = {}
 def wt(n=0):
     "WAIT(-1): a key, or {3, x, y} for the strip and {0, x, y} for a tap above it"
@@ -121,7 +121,7 @@ def one(i, j, v): M = mat(good); M[i][j] = v; return M
 for name, M, w in (('10', one(0, 0, 10), 'Row 1, column 1 of M9 holds a number that is not a whole number from 0 to 9'), ('\u22121', one(4, 4, -1), 'Row 5, column 5'), ('2.5', one(8, 8, 2.5), 'Row 9, column 9'), ('a complex number', one(0, 1, complex(1, 2)), 'Row 1, column 2')): r = m9(M, end=(NOPICK,)); C.ok('M9 with %s: refused in words' % name, not r.err and len(r.msgs) == 1 and w in r.msgs[0], (r.err, r.msgs))
 r = m9([[1, 2], [3, 4]], end=(NOPICK,)); C.ok('M9 of another size: refused in words', not r.err and 'M9 must hold 9 rows and 9 columns' in r.msgs[0], r.msgs)
 rep = mat(good); j = next(j for j in range(1, 9) if rep[0][j]); rep[0][0 if not rep[0][0] else next(i for i in range(9) if not rep[0][i])] = rep[0][j]
-r = m9(rep, [E_, NOPICK], end=()); C.ok('a clue twice in a row: said with its row and column', not r.err and 'repeats a clue in its row, column or box' in r.msgs[0], (r.err, r.msgs))
+r = m9(rep, [E_, NOPICK], end=()); C.ok('a clue twice in a row: said with its row and column', not r.err and 'repeats a clue in its row, column, or box' in r.msgs[0], (r.err, r.msgs))
 r = m9(mat('0' * 81)); C.ok('an empty M9: at least 17 clues', not r.err and 'You have typed 0 clues so far.' in r.msgs[0], (r.err, r.msgs))
 i = [k for k in range(81) if good[k] != '0']; few = None
 for k in i:
@@ -147,7 +147,7 @@ def hp(r): return [t for i in pages(r) for t in txt(r, i) if re.fullmatch(r'\d+/
 C.ok('Help on the board opens at page 1, while typing at page 6, from My games at page 8', hp(run([P(1), D(6), D(5), E_]))[:1] == ['1/12'] and hp(run([P(5), D(5), E_]))[:1] == ['6/12'] and hp(run([P(8), D(5), E_, D(6)], end=(NOPICK,)))[:1] == ['8/12'])
 r = run([P(7)] + [K(8)] * 3 + [K(7), K(7), K(7), K(7)] + [K(8)] * 12, end=(NOPICK,)); t = [int(x.split('/')[0]) for x in hp(r)]; C.ok('the pages turn both ways and end after the last', not bad(r) and t == [1, 2, 3, 4, 3, 2, 1, 1] + list(range(2, 13)), (bad(r), t))
 H = ' '.join(x for i in pages(r) for x in txt(r, i))
-for w in ('This is Sudoku beta ver04', 'A game that Solve or Watch finished is not kept', 'four levels are its own', 'should be drawn at random'): C.ok('help says: ' + w, w in H)
-T = txt(r, pages(r)[0]); C.ok('the first page says what to do first, and the version', any('Tap an empty square, and then tap a digit on the pad at' in t for t in T) and 'beta ver04' in T); s = open(REPO + FILE, encoding='utf-8').read(); C.ok('  it shows once', 'IF suReady <> 1 THEN suSetup(); suWelcome(); END;' in s)
+for w in ('This is Sudoku beta ver05', 'A game that Solve or Watch finished is not kept', 'four levels are its own', 'should be drawn at random'): C.ok('help says: ' + w, w in H)
+T = txt(r, pages(r)[0]); C.ok('the first page says what to do first, and the version', any('Tap an empty square, and then tap a digit on the pad at' in t for t in T) and 'beta ver05' in T); s = open(REPO + FILE, encoding='utf-8').read(); C.ok('  it shows once', 'IF suReady <> 1 THEN suSetup(); suWelcome(); END;' in s)
 W = [w for w in ('chance', 'share') if re.search(r'\b%s' % w, H)]; C.ok('"probability" and "proportion", never "chance" or "share"', not W, W)
 layout(L); C.end()

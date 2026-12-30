@@ -22,7 +22,7 @@ The twin prime conjecture: there are infinitely many pairs of primes that differ
 
 - **A shortcut that fails near 1.** Number Grid expected 8.5 twin pairs from 1 to 100; the integral gives 13.5, as another screen of the same lab always said. The density at the middle of the block was used for the whole block, and near 1 the density changes too fast for that.
 - **Two screens of one program disagreed.** The standard test works the grid's expected number out again by a long integral in Python.
-- **"The first and the last" is not "all".** With N = 179, three gap sizes (2, 4 and 6) tie for the most common, and the sentence named two. Found on the Virtual Calculator, after the two-way tie had already been mended.
+- **"The first and the last" is not "all".** With N = 179, three gap sizes (2, 4, and 6) tie for the most common, and the sentence named two. Found on the Virtual Calculator, after the two-way tie had already been mended.
 - **One is not many:** "1 twin pairs".
 - **Numbers on one screen must agree.** For N = 10 the page read 2 / 4.8 = 0.414. The prediction was rounded to one decimal whatever its size.
 - **A fault that only the PC runner had.** As in PrimeRaceLab, this lab calls `POS` on a list. That works on the calculator; `tools/ppl_run_v3e.py` treated the list as a string until round 138 mended it (`verify/round138/probe/`).
@@ -44,6 +44,6 @@ The twin prime conjecture: there are infinitely many pairs of primes that differ
 
 - **`verify/standard/tests/test_TwinPrimeLab.py`** (32 lines): 89 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** 1.05: Check, the first page and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
+- **On the Virtual Calculator:** 1.05: Check, the first page, and the page after it, 23 Dec 2026 (1.04: passes Check, and every change is seen on the screen, 23 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

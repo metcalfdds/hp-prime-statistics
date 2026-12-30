@@ -13,7 +13,7 @@ Those manuals are useful test material:
 
 StudRange was already checked this way, against Harter's 1960 tables of the studentized range (see the [StudRange guide](studrange-guide.md)). This page adds the cases for NormExplorer and BayesTree, and general reference cases anyone can use to test a program of their own. The part added on 22 December 2026, [HP's examples in thirteen of our programs](#hps-examples-in-thirteen-of-our-programs), types the data of 64 HP examples into our programs and compares the answers.
 
-**How the numbers were obtained.** In the first three parts (NormExplorer, BayesTree and the general reference cases), each HP value was transcribed by reading the scanned page, not from OCR (optical character recognition, a computer's reading of a picture of text). Each was then recomputed exactly in Python (SciPy, and statsmodels for power). The full set of 35 checks passes. Every HP answer in those parts agrees with the exact value at the precision HP printed, with one instructive exception, described under NormExplorer.
+**How the numbers were obtained.** In the first three parts (NormExplorer, BayesTree, and the general reference cases), each HP value was transcribed by reading the scanned page, not from OCR (optical character recognition, a computer's reading of a picture of text). Each was then recomputed exactly in Python (SciPy, and statsmodels for power). The full set of 35 checks passes. Every HP answer in those parts agrees with the exact value at the precision HP printed, with one instructive exception, described under NormExplorer.
 
 **Sources.** The scans are from the Museum of HP Calculators documentation collection. The manuals are © Hewlett-Packard. Only numbers and formulas are quoted here, with page references.
 
@@ -157,7 +157,7 @@ The check has two steps. First, HP's answer is worked out again with SciPy and N
 
 **The result: 149 numbers from 13 programs, given the data of 64 HP examples, and all 149 are right.** No fault was found in any of our programs.
 
-**You can open these examples in the programs.** Since 23 December 2026 (round 129), twelve programs have worked examples from HP's books in their menus, 59 menu items in all: RegressLab, TTestLab, TTestLabG, RankLab, AnovaLab, TrendTest, BayesLab, OCLab, EpiStats, StudRange, BiNorm3D and BurrLab. Each one has a page that names the book and the page, and shows HP's printed answer beside the program's own. `verify/round129/README.md` lists them.
+**You can open these examples in the programs.** Since 23 December 2026 (round 129), twelve programs have worked examples from HP's books in their menus, 59 menu items in all: RegressLab, TTestLab, TTestLabG, RankLab, AnovaLab, TrendTest, BayesLab, OCLab, EpiStats, StudRange, BiNorm3D, and BurrLab. Each one has a page that names the book and the page, and shows HP's printed answer beside the program's own. `verify/round129/README.md` lists them.
 
 Our program's number is not the same as HP's in every row, for one of two reasons:
 
@@ -286,7 +286,7 @@ The short names of the books are explained under [The books](#the-books). Some b
 | Goodness of fit, six cells | HP-55 pp. 101–102; HP-65 no. 1 p. 68; HP-67/97 p. 16-02; HP-33E p. 36; HP-34C p. 54; HP-41 p. 56 | chi-square = 4.84 | chi-square = 4.84 |
 | Goodness of fit, a die thrown 120 times | HP-65 no. 1 p. 69; HP-67/97 p. 16-03; HP-34C p. 54; HP-41 p. 57 | chi-square = 5.00 | chi-square = 5.00 |
 | Goodness of fit, boys in 2,000 families of four children | HP-41 Applied p. 68 | G = 1.685; p = .794 | χ² = 1.684; its p = 0.7936 |
-| Mean, skewness and kurtosis, nine values | HP-55 p. 36; HP-41 p. 16 | mean = 4.21; skewness = .24; kurtosis = 2.84 | mean = 4.211; skewness = 0.236; excess kurtosis = −0.158 |
+| Mean, skewness, and kurtosis, nine values | HP-55 p. 36; HP-41 p. 16 | mean = 4.21; skewness = .24; kurtosis = 2.84 | mean = 4.211; skewness = 0.236; excess kurtosis = −0.158 |
 
 #### BayesTree
 
@@ -298,7 +298,7 @@ The short names of the books are explained under [The books](#the-books). Some b
 
 Neither side is wrong in these cases. A reader who compares the two answers should know why they differ.
 
-- **Tied values.** When two values are the same, they share a rank, and the usual formulas for the Kruskal-Wallis, Mann-Whitney, Wilcoxon and Friedman tests then need a small correction. RankLab makes it. The HP programs did not.
+- **Tied values.** When two values are the same, they share a rank, and the usual formulas for the Kruskal-Wallis, Mann-Whitney, Wilcoxon, and Friedman tests then need a small correction. RankLab makes it. The HP programs did not.
 - **The continuity correction.** The Mann-Whitney U and the Wilcoxon T move in steps, but the normal curve is smooth. RankLab moves the statistic half a step toward the middle before it uses the normal curve. HP did not.
 - **Two-way analysis of variance with unequal cells.** The HP-75 program used the cell means as if every cell had the same count (the unweighted means method). AnovaLab uses regression (Type III sums of squares); its page has "Type III SS" in the heading.
 - **Fisher's exact test, two-sided.** HP doubled the one-sided probability. ChiTable adds the probability of every table that is no more likely than the one observed. This is also what SciPy and R do.
@@ -358,6 +358,6 @@ HP took some of its data from textbooks, and named them:
 
 ## Credit and terms
 
-The idea of checking against HP's historical programs, the source material, and the hardware testing are Roger Metcalf's. Claude did the transcription, the recomputation and this page. The worked examples are Hewlett-Packard's, from the books named on this page, and the authors whose data HP used are named under [The books](#the-books). The scans for the December 2026 part are in the collection of files that Eric Rechlin prepared for the 2026 conference of HP calculator users (HHC 2026). The normal approximations are from Abramowitz & Stegun, *Handbook of Mathematical Functions* (National Bureau of Standards; the HP-41 manual cites the 1970 printing).
+The idea of checking against HP's historical programs, the source material, and the hardware testing are Roger Metcalf's. Claude did the transcription, the recomputation, and this page. The worked examples are Hewlett-Packard's, from the books named on this page, and the authors whose data HP used are named under [The books](#the-books). The scans for the December 2026 part are in the collection of files that Eric Rechlin prepared for the 2026 conference of HP calculator users (HHC 2026). The normal approximations are from Abramowitz & Stegun, *Handbook of Mathematical Functions* (National Bureau of Standards; the HP-41 manual cites the 1970 printing).
 
 **Free for educational and personal use.** Share it, teach with it, quote it with attribution. Not for sale or commercial redistribution. Provided as is, with no warranty.

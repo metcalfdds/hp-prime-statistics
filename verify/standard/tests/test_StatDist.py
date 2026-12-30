@@ -5,7 +5,7 @@ written out there, for the Burr, Gumbel, Pareto, Triangular, Frechet, Gompertz, 
 import os, sys, re, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_once import *
-O = Once(new('programs/StatDist_beta_ver11.txt')); NAN = float('nan')
+O = Once(new('programs/StatDist_beta_ver12.txt')); NAN = float('nan')
 NP = {3: 1, 7: 1, 8: 1, 13: 1, 16: 1, 17: 1, 22: 1, 10: 3, 18: 3, 20: 3, 27: 3}; npar = lambda d: NP.get(d, 2); DISC = (15, 16, 17, 26, 27)
 NAME = ['', 'Normal', 'Uniform', 'Exponential', 'Weibull', 'LogNormal', 'Laplace', 'Student t', 'χ²', 'Fisher F', 'Burr', 'Gumbel', 'Pareto', 'Rayleigh', 'Logistic', 'Binomial', 'Poisson', 'Geometric', 'Triangular', 'Cauchy', 'Frechet', 'Gompertz', 'Maxwell', 'Erlang', 'Gamma', 'Beta', 'Negative Binomial', 'Hypergeometric']
 def go(d, tail, form, ev=(), end=(ESC,), **k):
@@ -196,7 +196,7 @@ for d in range(1, 28):
 T('54 pages: no stop, no text past an edge', not b, b[:3])
 print('POINT 3. what the program says about its choices')
 h = O.run([ENT] * 5, call='st_show_help'); s = [re.sub(r'\s+', ' ', ' '.join(z[1])) for z in h.pages]; T('the help has 5 pages, all inside the screen', h.ok and len(s) == 5 and all('help %d/5' % (i + 1) in t for i, t in enumerate(s)), (h.why, len(s)))
-for w in ['x, a, b, k up to 10,000; scales, rates, df and counts up to 1,000', 'sizes for class problems', 'P is shown to 6 decimals, a density above 1 to 6 figures', '< 0.000001, > 0.999999: too near 0 or 1', '0.1% to 99.9% of the curve', 'P counts all of it', 'np and n(1-p) of 10, or λ of 10 (a rule of thumb)', 'half a bar more at each end (continuity correction)']: T('help 5/5: ' + w, w in s[-1])
+for w in ['x, a, b, k up to 10,000; scales, rates, df, and counts up to 1,000', 'sizes for class problems', 'P is shown to 6 decimals, a density above 1 to 6 figures', '< 0.000001, > 0.999999: too near 0 or 1', '0.1% to 99.9% of the curve', 'P counts all of it', 'np and n(1-p) of 10, or λ of 10 (a rule of thumb)', 'half a bar more at each end (continuity correction)']: T('help 5/5: ' + w, w in s[-1])
 q = go(1, 1, (0, 1, 0)); lo, hi = q.G['STLO'], q.G['STHI']; T('"0.1% to 99.9%": the window of N(0, 1) is -3.09 to 3.09', abs(lo + 3.090232) < .001 and abs(hi - 3.090232) < .001, (lo, hi))
 q = go(19, 1, (0, 1, 0)); T('"less for a long tail": the Cauchy says what is left off', any('beyond' in t for t in plot(q)))
 b = [f for f in O.p.forms2 if 0]; miss = []
@@ -205,7 +205,7 @@ for d in range(1, 28):
     if len(hints) != npar(d) + 1 or not all(re.search(r'\d|to N|to b|to n', z) for z in hints): miss.append((NAME[d], hints))
 T('each of the 27 forms names the numbers allowed for every box', not miss, miss[:2])
 sd = [NAME[d] for d in range(1, 28) for z in (1, 2, 3) if re.search(r'\bsd\b', str(go(d, z, DEF[d]).forms2))]   # round 138
-T('beta ver11: no form says "sd"; the log-normal asks for "σ (log std dev):", the Maxwell says "the std dev of each axis"', not sd and 'σ (log std dev):' in str(go(5, 1, DEF[5]).forms2) and 'the std dev of each axis' in str(go(NAME.index('Maxwell'), 1, DEF[NAME.index('Maxwell')]).forms2), sd)
+T('beta ver12: no form says "sd"; the log-normal asks for "σ (log std dev):", the Maxwell says "the std dev of each axis"', not sd and 'σ (log std dev):' in str(go(5, 1, DEF[5]).forms2) and 'the std dev of each axis' in str(go(NAME.index('Maxwell'), 1, DEF[NAME.index('Maxwell')]).forms2), sd)
 q = [go(16, z, DEF[16]).forms2[0][0] for z in (1, 3)]; T('beta ver04: the form is titled "Poisson", not one use of it (found by ChatGPT)', all('Poisson' in str(x) and 'calls per shift' not in str(x) for x in q), q)
 print('beta ver06: a value far from the curve (from pull request 132)')
 b = []

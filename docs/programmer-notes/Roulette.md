@@ -1,12 +1,12 @@
 # Roulette: notes for programmers
 
-`extras/games/Roulette_beta_ver05.txt`. PPL only. One exported routine, `Roulette()`. A bonus game: it is in no student download and in no volume's Sample.
+`extras/games/Roulette_beta_ver06.txt`. PPL only. One exported routine, `Roulette()`. A bonus game: it is in no student download and in no volume's Sample.
 
 The three games (Roulette, Blackjack, Keno) were written together and share their helpers. Roulette was the first; the other two take its helpers word for word, with their own prefix. `extras/games/README.md` tells what each game teaches.
 
 ## What it does
 
-A student bets on red, black, odd, even, low, high, a dozen or one number, on a European or an American wheel, and watches the ball roll. The pages of statistics show the expected value of every bet, a histogram of where the ball landed with a chi-square test against a fair wheel, and a histogram of many players' nets.
+A student bets on red, black, odd, even, low, high, a dozen, or one number, on a European or an American wheel, and watches the ball roll. The pages of statistics show the expected value of every bet, a histogram of where the ball landed with a chi-square test against a fair wheel, and a histogram of many players' nets.
 
 ## How it is built
 
@@ -45,8 +45,8 @@ Roger asked for the games on 17 December 2026 in messages from 07:21 to 08:11 (q
 - **`verify/standard/tests/test_Roulette.py`** (108 lines): 105 checks, 0 failed, in the saved run of 23 December 2026. It runs the program's own text on a PC, key by key, and compares what the screen shows with numbers worked out again in Python.
 - **Tests of single rounds** that still run with the others: `verify/round105/test/test_Roulette.py` (12 checks).
 - **Older verify scripts**, one for a version, each with its saved output beside it: 1 (`verify_Roulette_beta_ver01.py`).
-- **Saved runs of random use** (keys, taps, drags and typed values chosen by chance): 1.
+- **Saved runs of random use** (keys, taps, drags, and typed values chosen by chance): 1.
 - **In the tests of every program:** `verify/standard/tests/test_AllPrograms.py` (random use of each program; no stop, no text over an edge or on another text), `test_FirstRun.py` (the opening page and the first page of Help) and `test_VCCheck.py` (the record of the Check on the Virtual Calculator).
-- **On the Virtual Calculator:** beta ver04: Check, the first page and the page after it, 23 Dec 2026 (beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026).
+- **On the Virtual Calculator:** beta ver04: Check, the first page, and the page after it, 23 Dec 2026 (beta ver03: every step as listed but one, whose words were not right, 22 Dec 2026).
 - **On a real HP Prime:** not checked in this version.
 <!-- facts:end -->

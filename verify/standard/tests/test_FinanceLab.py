@@ -14,7 +14,7 @@ from itertools import combinations
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'round105', 'test'))
 from fin5 import *
 getcontext().prec = 50
-FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver20.txt')
+FILE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else new('programs/FinanceLab_beta_ver21.txt')
 E, X, UP, DN, LEFT, RIGHT = K(30), K(4), K(2), K(12), K(7), K(8); MI = chr(8722)
 TRIED = [0]; RUN = {}; WIDE = set(); ERR = []
 class S(S):
@@ -303,7 +303,7 @@ for x, y in DS:
         for lit, v in ((1, 3), (2, 2.5)):
             p = go('fyFcst', [], fset(x, y, m, lit, v)); L = p.lastp(); j = ' '.join(L); n_ += 1
             if r is None:
-                if 'fit: no M, B or CORR' not in j or 'Forecast:' in j: bad.append((x[:6], y[:6], m, 'not refused', L[-6:]))
+                if 'fit: no M, B, or CORR' not in j or 'Forecast:' in j: bad.append((x[:6], y[:6], m, 'not refused', L[-6:]))
                 continue
             if m != 1 and 'too close together for 12 digits' in j: continue        # ln x near 1,000,000 keeps too few digits: refused in words
             big = max(map(abs, x + y)) >= 999999                              # there a value near 0 can show ?, which help explains
