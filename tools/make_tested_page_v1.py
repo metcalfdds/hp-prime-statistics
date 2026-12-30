@@ -2,7 +2,7 @@
 """make_tested_page_v1.py -- writes what-we-tested/index.html, the page "What we tested", from verify/standard/results.json,
 so that the page and the table in the repo cannot differ.      python3 tools/make_tested_page_v1.py
 
-Run it again after every change of results.json. The look comes from tools/make_site_pages_v2.py (its HEAD and FOOT), so the page has the colours, fonts and footer of the others.
+Run it again after every change of results.json. The look comes from tools/make_site_pages_v3.py (its HEAD and FOOT), so the page has the colours, fonts and footer of the others.
 The words of the lists come from tools/tested_page_copy.json (ChatGPT's copyedit of 25 December 2026). Each stands beside the text of results.json that it was written for;
 when that text has changed, or when a program no longer passes, this script stops: the words on the page would no longer be true."""
 import html, json, os, re, sys
@@ -10,12 +10,13 @@ import html, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 D = json.load(open(os.path.join(ROOT, 'verify/standard/results.json'), encoding='utf-8'))
-src = open(os.path.join(ROOT, 'tools/make_site_pages_v2.py'), encoding='utf-8').read()
+src = open(os.path.join(ROOT, 'tools/make_site_pages_v3.py'), encoding='utf-8').read()
 HEAD = re.search(r"HEAD = '''(.*?)'''", src, re.S).group(1); FOOT = re.search(r"FOOT = '''(.*?)'''", src, re.S).group(1)
 COPY = json.load(open(os.path.join(ROOT, 'tools/tested_page_copy.json'), encoding='utf-8'))
 e = lambda s: html.escape(str(s), quote=True)
-GROUPS = [('programs', 'The %d Main Programs'), ('math-theory-claude', 'The %d Math Labs'), ('cipherlab', 'The %d Parts Of CipherLab'), ('games', 'The %d Games'),
-          ('sudoku', 'Sudoku'), ('showcase', 'The %d Showcase Programs'), ('number-theory-chatgpt', "ChatGPT's %d Labs"), ('templates', 'The %d Templates For Programmers')]
+GROUPS = [('programs', 'The Main Programs'), ('math-theory-claude', 'The Math Labs'), ('cipherlab', 'The Parts Of CipherLab'), ('games', 'The Games'),
+          ('sudoku', 'Sudoku'), ('showcase', 'The Showcase Programs'), ('number-theory-chatgpt', "ChatGPT's Labs"), ('templates', 'The Templates For Programmers')]
+# Roger, 29 December 2026: no page says exactly how many programs we have; a dated record keeps its number. So the one count on this page stands beside its date.
 NOT_OURS = ('number-theory-chatgpt', 'templates')
 POINTS = (('1', 'Unusual entries'), ('2', 'Screen matches the math'), ('3', 'Choices explained'), ('4', 'Saved tests'))
 SAY = {'pass': ('ok', 'Pass'), 'fail': ('open', 'Not passed'), 'not checked': ('none', 'Not checked yet')}
@@ -103,7 +104,7 @@ b = ['''  <h1>What We Tested</h1>
   <h2>Where Things Stand</h2>
   <section class="box">
 ''']
-b.append('    <p class="big">In the PC simulation, %d of %d programs passed all four checks.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>The %d main programs are the ones in <b>Beta Bundle 2</b>, our current download. The table lists the same versions you’ll find in the bundle. Six of them are new: BetaDistLab, BloodLab, DamagesLab, EyewitnessLab, JuryLab and MatchLab.</p>\n    <p>All %d versions also passed the code check built into HP’s Virtual Calculator. Claude looked at selected screens in each program, usually the ones that changed most recently. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p>Results last updated %s.</p>\n    <p class="tech">Beta Bundle 2 holds Starter Pack v58 and Prime Loader v4d.</p>\n  </section>\n' % (len(done), len(ours), sum(d['group'] == 'programs' for d in D), vc, day(last)))
+b.append('    <p class="big">On %s, %d of %d programs passed all four checks in the PC simulation.</p>\n    <p>That count covers the main programs, Math Labs, the parts of CipherLab, the games, Sudoku and the showcase programs. We list ChatGPT’s Labs and the programming templates separately.</p>\n    <p>All of those programs are in <b>Beta Bundle 5</b>, our current download, in the same versions you see in the tables. Six of the main programs joined on Dec 28: BetaDistLab, BloodLab, DamagesLab, EyewitnessLab, JuryLab and MatchLab.</p>\n    <p>The bundle also has RetroRPN and programs for the HP 50g and NumWorks calculators. We haven’t put those through these four checks, so they aren’t in the tables.</p>\n    <p>Every version in that count also passed the code check built into HP’s Virtual Calculator, and Claude looked at its first three screens there. For this table, none of these versions was run on a physical HP Prime.</p>\n    <p class="tech">Beta Bundle 5 has Starter Pack v59 and Prime Loader v4e.</p>\n  </section>\n' % (day(last), len(done), len(ours)))
 b.append('\n  <h2>How To Read The Tables</h2>\n  <p class="note">“Pass” applies to that check, version and date. “Not checked yet” means there’s no result to report. In the Virtual Calculator column, “Check” means the calculator checked the code for errors. The words that follow tell you which screens Claude examined. Where we mention the calculator’s computer algebra system, we call it the CAS.</p>\n')
 have = [(g, w % sum(d['group'] == g for d in D) if '%d' in w else w) for g, w in GROUPS if any(d['group'] == g for d in D)]
 b.append('  <p class="jump">Jump to: ' + ' <span aria-hidden="true">&middot;</span> '.join('<a href="#%s">%s</a>' % (g, e(w[:1].lower() + w[1:] if w.startswith('The ') else w)) for g, w in have) + '</p>\n')
@@ -111,7 +112,7 @@ for g, title in GROUPS:
     L = sorted((d for d in D if d['group'] == g), key=lambda d: d['name'].lower())
     if not L: continue
     t = title % len(L) if '%d' in title else title; p = sum(all(v == 'pass' for v in d['points'].values()) for d in L)
-    cap = "Made by ChatGPT. We test and list them, but we don't change them." if g == 'number-theory-chatgpt' else "Starting points for writing your own program. They aren't counted above." if g == 'templates' else '%d of %d %s passed all four checks.' % (p, len(L), 'has' if p == 1 else 'have')
+    cap = "Made by ChatGPT. We test and list them, but we don't change them." if g == 'number-theory-chatgpt' else "Starting points for writing your own program. They aren't counted above." if g == 'templates' else ('Passed all four checks.' if len(L) == 1 else 'All of them passed all four checks.') if p == len(L) else '%d of %d passed all four checks.' % (p, len(L))
     b.append('\n  <h3 id="%s">%s</h3>\n  <table>\n    <caption>%s</caption>\n    <thead><tr><th scope="col">Program</th><th scope="col">Version</th><th scope="col">Checked</th>%s<th scope="col">Virtual Calculator</th><th scope="col">Real HP Prime</th></tr></thead>\n    <tbody>\n'
              % (g, e(t), e(cap), ''.join('<th scope="col">%s</th>' % e(w) for _, w in POINTS)))
     for d in L:
@@ -123,7 +124,7 @@ for g, title in GROUPS:
     n = ['    <li><b>%s, still open.</b> %s</li>\n' % (e(nm(d)), e(x)) for d in L for x in still(d)] 
     if n: b.append('  <p class="note">Problems Still Open</p>\n  <ul class="after">\n' + ''.join(n).replace(', still open.</b>', '.</b>') + '  </ul>\n')
     n = ['      <li><b>%s.</b> %s</li>\n' % (e(nm(d)), e(rest(d))) for d in L if d['date'] and rest(d)]
-    if n: b.append('  <details class="not">\n    <summary>%s (%d)</summary>\n    <ul class="after">\n' % ('What We Checked' if g == 'sudoku' else 'Test Limits By Program', len(n)) + ''.join(n) + '    </ul>\n  </details>\n')
+    if n: b.append('  <details class="not">\n    <summary>%s</summary>\n    <ul class="after">\n' % ('What We Checked' if g == 'sudoku' else 'Test Limits By Program') + ''.join(n) + '    </ul>\n  </details>\n')
 tot = sum(len(d['fixed']) for d in D)
 b.append('\n  <h2>Problems We Found And Fixed</h2>\n  <p class="note">We’ve fixed %d problems so far. Most were small. Here are the ones most likely to have misled you. <a href="%s/blob/main/verify/standard/RESULTS.md">The full list</a> is on GitHub.</p>\n  <section class="box">\n  <dl>\n' % (tot, REPO))
 for c in COPY['fixed']:
@@ -136,6 +137,8 @@ if NEW: sys.exit('STOP: these need new words in tools/tested_page_copy.json:\n  
 OLD = 'Teaching and demonstration aids, provided as-is: not validated for forensic, clinical or legal use.'
 if FOOT.count(OLD) != 1: sys.exit('STOP: the footer of the site has changed')
 FOOT = FOOT.replace(OLD, 'Teaching aid only. Not validated for clinical, forensic or legal use. These programs are provided as-is.')
+# The non-affiliation words, as the shared log of 30 December 2026 has them for the website's footers.
+FOOT = FOOT.replace('</footer>', '<br><i>Statisticles</i>™ is an independent open-access educational project and is not affiliated with, endorsed by, or sponsored by HP Inc. (formerly Hewlett-Packard Company), Royal Consumer Information Products, Inc., or Moravia Consulting spol. s r.o. HP, Hewlett-Packard, and HP Prime are trademarks of HP Development Company, L.P., used here solely to identify compatible and historical hardware and&nbsp;software.</footer>', 1)
 css = CSS + '</style>'
 head = HEAD % {'title': 'What We Tested: HP Prime Statistics', 'loader': ''}
 head = re.sub(r'<!-- Written by .*? -->', '<!-- Written by tools/make_tested_page_v1.py from verify/standard/results.json: edit those, not this file. -->', head).replace('</style>', css, 1)
