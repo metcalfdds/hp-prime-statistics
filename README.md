@@ -13,9 +13,10 @@ This repository is intended more for **instructors, programmers, and the very cu
 | Volume | Topic |
 |---|---|
 | I. *Statisticles* | The introductory statistics course |
-| II. Research methods | Study design, and how studies go wrong |
-| III. Applied statistics | Forensic science, and business and finance (drawing on the author's MBA and Harvard Extension graduate certificate in Data Analytics) |
-| IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks (others will be uploaded as we get to them), and programming the HP Prime |
+| II. Research Methods | Study design, and how studies go wrong |
+| III. Applied Statistics | Forensic science, and business and finance (drawing on the author's MBA and Harvard Extension graduate certificate in Data Analytics) |
+| IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks and programming the HP Prime in PPL and MicroPython|
+|  V. Instructor's Resources |  Teaching hints, links to PowerPoints and so forth | 
 
 ## Three ways to put a program on a calculator
 
