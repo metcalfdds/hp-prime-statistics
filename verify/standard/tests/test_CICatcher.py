@@ -2,7 +2,7 @@
 from kit_number import *
 from kit_dist import *
 import functools
-P = lambda n: ('pick', n); L = Lab('programs/CICatcher_beta_ver09.txt', 'CICATCHER'); D = S; DR = {}
+P = lambda n: ('pick', n); L = Lab('programs/CICatcher_beta_ver10.txt', 'CICATCHER'); D = S; DR = {}
 L.wrap('cqDraw', lambda f, *a: DR.__setitem__('d', DR.get('d', 0) + 1) or f(*a))
 def run(ev, end=(K(4),), **k): DR.clear(); return L.run([K(1)] + ev + list(end), tmax=k.pop('tmax', 45), **k)
 bad = lambda r: (r.err, r.left, r.msgs) if r.err or r.left or r.msgs else None
@@ -57,10 +57,10 @@ def look(name, r, ty, tr, sg, n, lv, tol=0, i=-1):
     if vis and sum(G['CQHIST']) != G['CQTOT'] or G['CQHIT'] != sum(G['CQHIST'][:G['CQL'] - 499]): e.append('the tally')
     if vis == G['CQTOT'] and hit != G['CQHIT']: e.append('hits')
     if vis:
-        w = [('' if tol else 'caught ') + '%d of %d' % (hit, vis) + (' hold it (' if tol else ' (') + pc(hit, vis) + ' %),', 'all %s: %s %%' % ('{:,}'.format(G['CQTOT']), pc(G['CQHIT'], G['CQTOT'])), 'target %s %%' % (fx(100 * L_, 0) if G['CQL'] % 10 == 0 else fx(100 * L_, 1))]; e += [x for x in w if x not in T]
+        w = [('' if tol else 'hits: ') + '%d of %d' % (hit, vis) + (' hold it (' if tol else ' (') + pc(hit, vis) + ' %),', 'all %s: %s %%' % ('{:,}'.format(G['CQTOT']), pc(G['CQHIT'], G['CQTOT'])), 'target %s %%' % (fx(100 * L_, 0) if G['CQL'] % 10 == 0 else fx(100 * L_, 1))]; e += [x for x in w if x not in T]
         if abs(G['CQ_COVER'] - G['CQHIT'] / G['CQTOT']) > 1e-9: e.append('CQ_COVER')
     if G['CQSEL'] == 0:
-        w = ('Promise: about %s lines %s; Wald often catches fewer.' if ty == 3 else 'Promise: about %s lines %s, on average over p.' if ty == 4 else 'Promise: %s lines %s, or more (Exact).' if ty == 5 else 'Promise: in the long run about %s lines %s (blue).') % ('%d of 100' % (G['CQL'] // 10) if G['CQL'] % 10 == 0 else '%d of 1,000' % G['CQL'], 'hold %d %%' % round(100 * tol) if tol else 'catch ' + ('\u03bc' if ty <= 2 else 'p')); e += [] if w in T else [w]
+        nd = ('%d' % (G['CQL'] // 10), ' in 100') if G['CQL'] % 10 == 0 else ('%d' % G['CQL'], ' in 1,000'); w = 'Batting average: about %s hits%s. A hit holds %d %% or more.' % (nd + (round(100 * tol),)) if tol else ('Target batting average: %s hits%s, but Wald often falls short.' if ty == 3 else 'Batting average: about %s hits%s, averaged over every p.' if ty == 4 else 'Batting average: at least %s hits (blue)%s, whatever p is.' if ty == 5 else 'Batting average: in the long run, about %s hits (blue)%s.') % nd; e += [] if w in T else [w]
     else:
         s = G['CQSEL'] - 1; m, sd = G['CQEST'][s], G['CQSD'][s]; a, b = ends(ty, m, sd, n, L_, sg, tol); d = G['CQVDEC']; t = next((x for x in T if x.startswith('mean ') or x.startswith('proportion ')), ''); q = re.fullmatch(r'(?:mean (\S+)(?:, SD (\S+))?|proportion (\d+)/(\d+) = (\S+)): (\S+) to (\S+), (.*)', t)
         if not q: e.append(('panel', T[-9:]))
@@ -68,7 +68,7 @@ def look(name, r, ty, tr, sg, n, lv, tol=0, i=-1):
             if not near(q[1] or q[5], m, d) or (q[2] and not near(q[2], sd, d)) or not near(q[6], a, d) or not near(q[7], b, d) or (q[3] and (int(q[3]), int(q[4])) != (round(m * n), n)): e.append((t, m, sd, a, b))
             ok = G['CQCAT'][s] <= G['CQL']
             if tol: h = 100 * (N((b - tr) / sg) - N((a - tr) / sg)); v = re.fullmatch(r'holds (> )?(\S+) %', q[8]); e += [] if v and (h >= 99.95 - 1e-9 if v[1] else near(v[2], h, len((v[2] + '.').split('.')[1]))) and (v[1] or (float(v[2]) >= 100 * tol) == ok or abs(h - 100 * tol) < .06) else [(q[8], h)]
-            elif ok != (q[8] == 'caught') or (not ok and not near(q[8].split()[-1], max(a - tr, tr - b), len((q[8] + '.').split('.')[1]))): e.append((q[8], a, b))
+            elif ok != (q[8] == 'a hit') or (not ok and not near(q[8].split()[-1], max(a - tr, tr - b), len((q[8] + '.').split('.')[1]))): e.append((q[8], a, b))
     return C.ok(name, not e, e[:3])
 print('1. Every kind of interval, every line on the screen')
 R = random.Random(1152); CS = [(1, 100, 15, 10, .95, 0), (2, 100, 15, 10, .95, 0), (3, .1, 0, 20, .95, 0), (4, .1, 0, 20, .95, 0), (5, .1, 0, 20, .95, 0), (2, 100, 15, 10, .95, .9), (2, 0, 1, 2, .99, .95), (2, -9999.12, 999.123, 7, .999, .99), (2, 50, .001, 100, .5, 0), (5, .99, 0, 5, .8, 0), (3, .5, 0, 100, .9, 0), (4, .01, 0, 5, .99, 0), (1, 0, 1000, 3, .75, 0)]
@@ -82,13 +82,13 @@ n9 = DR.get('d'); r = run(setup(2, 100, 15, 10, .95) + [D(3)]); a0 = DR['d']; r 
 print('2. The numbers on the help pages')
 cov = lambda f, p, n, lv: math.fsum(B(n, p, k) for k in range(n + 1) if (lambda a, b: a <= p <= b)(*ends(f, k / n, 0, n, lv, 0)))
 H = [cl(txt(r, i)) for r in [run(setup(1, 100, 15, 10, .95) + [D(6), P(3)] + [K(1)] * 8)] for i in pages(r)]; H = [' '.join(x) for x in H if any(s.startswith('CICatcher help') for s in x)]; C.ok('eight pages', len(H) == 8 and all('help %d/8' % (i + 1) in h for i, h in enumerate(H)), len(H))
-C.ok('t(9) = 2.262, z = 1.960', 't(9) = 2.262 against z = 1.960' in H[1] and fx(Tq(.975, 9), 3) == '2.262' and fx(Zq(.975), 3) == '1.960'); C.ok('z with s at n = 10 catches 91.8 %', 'would catch only 91.8 %' in H[1] and fx(100 * (1 - 2 * up(1, Zq(.975), 9)), 1) == '91.8')
+C.ok('t(9) = 2.262, z = 1.960', 't(9) = 2.262 against z = 1.960' in H[1] and fx(Tq(.975, 9), 3) == '2.262' and fx(Zq(.975), 3) == '1.960'); C.ok('z with s at n = 10 captures 91.8 %', 'would capture only 91.8 %' in H[1] and fx(100 * (1 - 2 * up(1, Zq(.975), 9)), 1) == '91.8')
 C.ok('Wald 87.6, 12.2, 93.2; Wilson 95.7', all(x in H[2] for x in ('87.6 %', '12.2 %', '95.7 %', '93.2 %')) and [fx(100 * v, 1) for v in (cov(3, .1, 20, .95), .9 ** 20, cov(4, .1, 20, .95), cov(3, .1, 100, .95))] == ['87.6', '12.2', '95.7', '93.2'], [cov(3, .1, 20, .95), cov(4, .1, 20, .95), cov(3, .1, 100, .95)])
-C.ok('Exact 98.9 and 95.7; 0.168', all(x in H[3] for x in ('98.9 %', '80 % or 90 % it still catches 95.7 %', '0.168')) and [fx(100 * cov(5, .1, 20, v), 1) for v in (.95, .9, .8)] == ['98.9', '95.7', '95.7'] and fx(1 - .025 ** .05, 3) == '0.168', [cov(5, .1, 20, v) for v in (.95, .9, .8)])
+C.ok('Exact 98.9 and 95.7; 0.168', all(x in H[3] for x in ('98.9 %', '80 % or 90 % it still captures 95.7 %', '0.168')) and [fx(100 * cov(5, .1, 20, v), 1) for v in (.95, .9, .8)] == ['98.9', '95.7', '95.7'] and fx(1 - .025 ** .05, 3) == '0.168', [cov(5, .1, 20, v) for v in (.95, .9, .8)])
 W = [cp(k, 20, .025) for k in range(21)]; w = min(math.fsum(B(20, p, k) for k in range(21) if W[k][0] <= p <= W[k][1]) for e in W for x in e for p in (x - 1e-9, x + 1e-9) if 0 < p < 1); C.ok('Exact, n = 20: the worst case over every p is 95.8 %', 'every p is 95.8 %' in H[3] and fx(100 * w, 1) == '95.8', w)
 C.ok('k = 2.856 at n = 10, 95 %, 90 % of the population', 'k = 2.856' in H[4] and fx(tolk(10, .9, .95), 3) == '2.856' and 'z = 1.645' in H[4] and fx(Zq(.95), 3) == '1.645', tolk(10, .9, .95)); a, b = ends(3, .38, 0, 100, .95, 0); C.ok('the survey: 28.5 % to 47.5 %', 'from 28.5 % to 47.5 %' in H[5] and (fx(100 * a, 1), fx(100 * b, 1)) == ('28.5', '47.5'), (a, b))
 C.ok('the pages say what x-bar, s, p-hat, SE and alpha are, and name the sources', "the sample's mean.  s: its SD." in H[1] and "the sample's proportion of yes.  SE: the standard error." in H[2] and '= 1 - the level: 0.05 at 95 %.' in H[3] and all(x in H[7] for x in ('Student (1908)', 'Wilson (1927)', 'Clopper and Pearson (1934)', 'Wald and Wolfowitz (1946)', 'Howe (1969)')))
-for t in (.9, .95, .99): r = run(setup(2, 100, 15, 10, .95, t) + [D(6), P(3)] + [K(1)] * 4 + [K(4)]); C.ok('help 5 of a %d %% run says %d %%' % (100 * t, 100 * t), not bad(r) and has(r, 'The green band is the middle %d %% of the population.' % round(100 * t), 'line holds at least %d %% of the population' % round(100 * t), '%d %%: the \'all\' rate' % round(100 * t)), bad(r))
+for t in (.9, .95, .99): r = run(setup(2, 100, 15, 10, .95, t) + [D(6), P(3)] + [K(1)] * 4 + [K(4)]); C.ok('help 5 of a %d %% run says %d %%' % (100 * t, 100 * t), not bad(r) and has(r, 'The green band is the middle %d %% of the population.' % round(100 * t), 'line holds at least %d %% of the population' % round(100 * t), 'whose line holds its %d %%. The \'all\' rate' % round(100 * t)), bad(r))
 print('3. Unusual entries')
 def ref(name, ty, b, good, word): r = run([P(ty), F(*b), F(*good)]); x = run([P(ty), F(*b), CANCEL], end=()); C.ok(name + ': refused in words, and the form comes back', not r.err and not r.left and len(r.msgs) == 1 and word in cl(r.msgs)[0] and not x.err and not x.left and x.ret == 'CICatcher: no interval chosen', (r.err, r.left, r.msgs, x.ret))
 G1 = (100, 15, 10, .95); G3 = (.1, 20, .95)
@@ -102,11 +102,11 @@ for nm, ev in (('Conf', [D(4), P(0)]), ('n', [D(5), CANCEL]), ('the menu', [D(6)
 print('4. Keys, taps and pages')
 A = setup(2, 100, 15, 10, .95); r = run(A + [D(3)]); n0 = DR['d']; r = run(A + [D(3), K(33), TAP(100, 5), K(33), TAP(300, 205)]); C.ok('a key or a tap without a job draws nothing', not bad(r) and DR['d'] == n0, (DR['d'], n0)); r = run(A + [D(3)] + [K(2)] * 6); n1 = DR['d']; r = run(A + [D(3)] + [K(2)] * 9); C.ok('nor does Up at 99.9 %', DR['d'] == n1 or DR['d'] - n1 <= 1, (DR['d'], n1))
 r = run(A + [D(3), TAP(150, 60)]); look('a tap on a line picks it', r, 2, 100, 15, 10, .95); C.ok('its row', r.G['CQSEL'] == 50 - 10, r.G['CQSEL']); r = run(A + [D(3), TAP(150, 60), K(33), TAP(150, 205)]); C.ok('a tap on the panel closes it', not bad(r) and r.G['CQSEL'] == 0, r.G['CQSEL']); r = run(A + [D(3), TAP(315, 40)]); C.ok('a tap on the right edge sets the level', not bad(r) and r.G['CQL'] > 990, r.G['CQL'])
-r = run(A + [D(3), D(6), P(2)]); C.ok('Reset empties the counts', not bad(r) and r.G['CQTOT'] == 0 and any('No intervals yet' in t for t in last(r)), bad(r)); r = run(A + [D(6), P(4)], end=()); C.ok('Quit with nothing drawn', r.ret.startswith('CICatcher: no intervals drawn'), r.ret); r = run(A + [D(3), D(6), P(4)], end=()); C.ok('Quit gives the count', re.fullmatch(r'CICatcher: \d+ of 50 caught the truth \([\d.]+ %\) at 95 %, t, \u03bc = 100, \u03c3 = 15, n = 10; see CQ_COVER', r.ret) is not None, r.ret); T = txt(run(A), 0); C.ok('the opening page: the version and what to do first', 'beta ver09' in T and 'Then tap the +50 button to draw 50 samples.' in ' '.join(T), T)
+r = run(A + [D(3), D(6), P(2)]); C.ok('Reset empties the counts', not bad(r) and r.G['CQTOT'] == 0 and any('No intervals yet' in t for t in last(r)), bad(r)); r = run(A + [D(6), P(4)], end=()); C.ok('Quit with nothing drawn', r.ret.startswith('CICatcher: no intervals drawn'), r.ret); r = run(A + [D(3), D(6), P(4)], end=()); C.ok('Quit gives the count', re.fullmatch(r'CICatcher: \d+ of 50 lines were hits \([\d.]+ %\) at 95 %, t, \u03bc = 100, \u03c3 = 15, n = 10; see CQ_COVER', r.ret) is not None, r.ret); T = txt(run(A), 0); C.ok('the opening page: the version and what to do first', 'beta ver10' in T and 'Then tap the +50 button to draw 50 samples.' in ' '.join(T), T)
 r = run(setup(5, .01, 0, 5, .95) + [D(3)] + [K(8)]); look('Exact, a line with 0 yes: its numbers', r, 5, .01, 0, 5, .95)
 L.p.withstale = True; r = run(A + [D(5), F(20), D(2)]); C.ok('keys still down after a form do no harm', not r.err and not r.left, (r.err, r.left)); L.p.withstale = False
 print('Round 127: the small faults of the Virtual Calculator check')
 V_ = lambda r, i=-1: visible(r.screens[pages(r)[i]][1])
-for ty, w in ((3, 'Promise: about 95 of 100 lines catch p; Wald often catches fewer.'), (4, 'Promise: about 95 of 100 lines catch p, on average over p.'), (5, 'Promise: 95 of 100 lines catch p, or more (Exact).')):
-    r = run(setup(ty, .1, 0, 20, .95) + [D(3)]); C.ok(TY[ty] + ': its own promise', not bad(r) and w in last(r), last(r)[-6:])
+for ty, w in ((3, 'Target batting average: 95 hits in 100, but Wald often falls short.'), (4, 'Batting average: about 95 hits in 100, averaged over every p.'), (5, 'Batting average: at least 95 hits (blue) in 100, whatever p is.')):
+    r = run(setup(ty, .1, 0, 20, .95) + [D(3)]); C.ok(TY[ty] + ': its own batting average', not bad(r) and w in last(r), last(r)[-6:])
 layout(L); C.end()
