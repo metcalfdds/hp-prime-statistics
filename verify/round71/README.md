@@ -6,7 +6,7 @@ No program changed in this round. Lessons Learned is now v7zzzj.
 
 ## Why
 
-On 8 December 2026 (19:50) Roger put three new books into `D:\HP-Prime` and asked what in them would help us and what errors they hold: Larry Schroeder's *HP Prime Guide: The Silver-Burdett Arithmetics (Annotated), Selected Exercises* (2022), Richard Murdoch Montgomery's *The HP Prime Mathematical Laboratory* (Enhanced Second Edition, 2026) and the same author's *The HP 50g Complete Treatise (Unofficial Guide)* (2026). The three reviews are in the claude.ai Project (`claude/Silver_Burdett_Schroeder_review_2026-12-08_v1.md`, `claude/Prime_Mathematical_Laboratory_Montgomery_review_2026-12-08_v1.md` and `claude/HP50g_Complete_Treatise_Montgomery_review_2026-12-08_v1.md`) and beside each book on Roger's computer. They are not in this repository, because they are about other people's books, and no code of those books is copied here.
+On 8 December 2026 (19:50) Roger put three new books into `D:\HP-Prime` and asked what in them would help us and what errors they hold: Larry Schroeder's *HP Prime Guide: The Silver-Burdett Arithmetics (Annotated), Selected Exercises* (2022), a recent book on the HP Prime, and a recent book on the HP 50g. What we wrote about the three is not in this repository, because it is about other people's books, and no code of those books is copied here.
 
 ## What was run
 
@@ -17,16 +17,16 @@ The Prime book prints about 70 short programs in HP PPL. Nine of them were typed
 | `MMLL8_beta_ver01.txt` | one LOCAL with 8 names | passed Check; ran and returned 8 |
 | `MMLL9_beta_ver01.txt` | one LOCAL with 9 names | "Syntax Error" at Check |
 
-What the book's programs showed (the book's laboratory or section numbers, and the pages of the scan):
+What the book's programs showed:
 
 | Program | What happened |
 |---|---|
-| `RK4ODE` (section 15.14, page 322) | "Syntax Error": 10 names in one LOCAL |
-| `SQRTNEWTON(A,TOL,MAX)` (laboratory 33.14, page 646) | "Syntax Error": a parameter named MAX, a built-in command |
-| `SAFEPIX35(X,Y,DEBUG)` (laboratory 35.16, page 692) | "Syntax Error": a parameter named DEBUG, a built-in command |
-| `SCOPEDEMO` with `EXPORT G;` (laboratory 33.9, page 642) | "Syntax Error": G is one of Home's variables A to Z |
-| `MEANSD` (laboratory 34.9, page 665) | ran; gave 0.264575131106 as the standard deviation of {1000000.1, 1000000.2, 1000000.3}, which is 0.1, because it works from the sum of squares |
-| `QUADSTABLE40` (laboratory 40.7, page 774) | ran; for b = -100,000 its "big" root is the small one, and for b = -100,000,000 it stopped with "Error: X/0" |
+| `RK4ODE` | "Syntax Error": 10 names in one LOCAL |
+| `SQRTNEWTON(A,TOL,MAX)` | "Syntax Error": a parameter named MAX, a built-in command |
+| `SAFEPIX35(X,Y,DEBUG)` | "Syntax Error": a parameter named DEBUG, a built-in command |
+| `SCOPEDEMO` with `EXPORT G;` | "Syntax Error": G is one of Home's variables A to Z |
+| `MEANSD` | ran; gave 0.264575131106 as the standard deviation of {1000000.1, 1000000.2, 1000000.3}, which is 0.1, because it works from the sum of squares |
+| `QUADSTABLE40` | ran; for b = -100,000 its "big" root is the small one, and for b = -100,000,000 it stopped with "Error: X/0" |
 | An Euler program with `LOCAL ...,STEP` | passed Check and ran |
 | `SIR39(BETA,GAMMA,DT,STEPS)`, `BISROOT`, and a quiz with `LOCAL ANS` | passed Check |
 | `RANDOMWALK`, with `RANDINT()` and no arguments | passed Check and ran |

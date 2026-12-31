@@ -3,9 +3,10 @@
 No program changed.
 
 On 9 December the 40 programs and pieces of programs of a printed manual of the Prime were typed into the HP Prime
-Virtual Calculator (firmware of 9 September 2026) exactly as printed, Checked and run, for the review of that book
-(`claude/HP_Prime_Complete_UG_Montgomery_review_2026-12-09_v1.md` in the claude.ai Project). What the calculator did
-went into Lessons Learned v7zzzo (rules 148 to 151) and into `tools/prime_facts_v1.py`:
+Virtual Calculator (firmware of 9 September 2026) exactly as printed, Checked and run, while we read that book for our
+own book. We hesitate to recommend the manual, because we found a number of errors in it: the reader is advised to check
+its computations carefully, and to run Check on its programs to make sure that they really work, before trying to use them.
+What the calculator did went into Lessons Learned v7zzzo (rules 148 to 151) and into `tools/prime_facts_v1.py`:
 
 - **Fact 17.** `DIM` of a flat list of numbers is a list of 1s (the calculator gave {1,1,1,1,1} for {5,12,8,3,17});
   `DIM` of a string stays its length. `MOD(a, b)` raises "Syntax Error"; `a MOD b` is unchanged.

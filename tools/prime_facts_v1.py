@@ -132,8 +132,8 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      the harness (write (0 - A), or put the sign on a number).
 
  17. DIM OF A LIST IS NOT ITS LENGTH, AND MOD IS WRITTEN BETWEEN ITS NUMBERS.  On the Virtual Calculator 2.4.2, build
-     2026-09-09, in small programs of our own (9 Dec 2026, the review of a printed manual of the Prime,
-     claude/HP_Prime_Complete_UG_Montgomery_review_2026-12-09_v1.md in the claude.ai Project): DIM({5,12,8,3,17}) gave
+     2026-09-09, in small programs of our own (9 Dec 2026, while we read a printed manual of the Prime,
+     verify/round80/README.md): DIM({5,12,8,3,17}) gave
      {1,1,1,1,1}, where SIZE gives 5 (DIM of a string is its length, as the fleet uses it); MOD(17,5) is "Syntax Error"
      at Check and an error when run, where 17 MOD 5 gives 2; L1(0) is the last element of a list, as the harness has
      it; and 1/3 + 1/4 inside a program is 0.583333333333, a decimal, as the harness has it.

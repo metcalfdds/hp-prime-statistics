@@ -1,4 +1,4 @@
-# *Statisticles* Beta Bundle 7
+# *Statisticles* Beta Bundle 8
 
 **[Download the newest bundle](https://metcalfdds.github.io/hp-prime-statistics/beta-bundle/)** (one zip file, 7.7 MB). Unzip it with Extract All, and open `START_HERE.html` in the new folder: one page of directions for every calculator we have programs for.
 
@@ -7,7 +7,7 @@ Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a 
 | Folder in the bundle | What it holds | Where it comes from |
 |---|---|---|
 | `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v4.html` |
-| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4g.html`](../prime-loader/PrimeLoader_v4g.html), [`DataLoader_v19.html`](../data-loader/DataLoader_v19.html) |
+| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4h.html`](../prime-loader/PrimeLoader_v4h.html), [`DataLoader_v20.html`](../data-loader/DataLoader_v20.html) |
 | `HP Prime/Copy these into Prime/` | Our *Statisticles*, ready to run | [`HP_Prime_Statistics_Starter_Pack_v60.zip`](../starter-pack/) |
 | `HP Prime/Math Labs (optional)/` | The twelve Math Labs | [math-theory-claude/](../math-theory-claude/) |
 | `HP Prime/CipherLab (optional)/` | The five parts of CipherLab | [cipherlab/](../cipherlab/) |
@@ -34,6 +34,6 @@ Each new bundle takes the next number and holds everything, so a student needs o
 
 | | |
 |---|---|
-| Bundle | 7, 30 December 2026 |
-| File | `Statisticles_Beta_Bundle_7.zip`, 7,702,481 bytes, 119 files |
-| SHA-256 | `2686ac74c3af9d544e5be531767c485cfa04cd3c021b1b1e964240298e75c360` |
+| Bundle | 8, 31 December 2026 |
+| File | `Statisticles_Beta_Bundle_8.zip`, 7,702,580 bytes, 119 files |
+| SHA-256 | `1747109b2de022b4e20edb2c46b50361130c100ebf5bad5df097b75f64472879` |
