@@ -2,7 +2,7 @@
 
 **Students, start at the website, not here:** [metcalfdds.github.io/hp-prime-statistics](https://metcalfdds.github.io/hp-prime-statistics/). It puts the programs on your calculator in about a minute and explains everything in plain words.
 
-This repository is for **instructors, programmers, and the very curious**. It holds the source text of every program, the user's guides, the testing records, the versions for other calculators, and long notes on how the HP Prime really behaves.
+This repository is intended more for **instructors, programmers, and the very curious**. It holds the source text of every program, the user's guides, the testing records, the versions for other calculators, and long notes on how the HP Prime really behaves.
 
 *A note from Roger, to HHC 2026 visitors:* I am very sorry I cannot be with you in person this year. I hope you enjoy exploring, and I would love to hear from you through [GitHub issues](https://github.com/metcalfdds/hp-prime-statistics/issues).
 
