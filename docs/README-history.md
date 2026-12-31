@@ -60,13 +60,13 @@ Together, these 64 programs currently run to more than **154,000 lines**: 105,00
 
 And around the programs:
 
-- **[The notes](lessons-learned_v7zzzzc.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
+- **[The notes](lessons-learned_v7zzzzd.md)**: hard limits, commands that differ from the manual, touch and graphics idioms, the MicroPython bridge and how it fails silently, calling the CAS safely, numerical methods for 12-digit reals. Useful even if you never run a statistics program, and written so you can hand them to an AI assistant before it writes PPL for you.
 - **[Two shortcuts the manuals don't mention](two-shortcuts.md)**: loading the Virtual Calculator by copying files into its folder, and a big data set as one matrix file, with who found what.
 - **[Tools](../tools/)**: the checks every program passes before it is pasted (a lint gate, a fleet-wide name check, a check that no two lines of text overlap on screen, a PC harness that drives a program like a student), in plain Python 3.
 - **[Where to find a feature](#for-programmers-where-to-find-a-feature)**: which programs to open for 3-D plots you turn with a finger, animation, dragging, MicroPython, the CAS, and more.
 - **[Diagnostics](../diagnostics/)**: small probe programs that test what your own calculator does.
 - **[How fast is the Prime?](#how-fast-is-the-prime-what-we-measured)**: what we timed on a G1 and a G2, and why a slow Prime may only need a reset.
-- **[A touch template](../templates/TouchKit_template_v3.txt)** to start a program of your own.
+- **[A touch template](../templates/TouchKit_template_v4.txt)** to start a program of your own.
 - **[The same arithmetic in Python](../python/hpstats.py)**, tested against SciPy.
 
 ### Real data, from courtrooms and published studies
@@ -354,7 +354,7 @@ If you write programs for the Prime and want to see how one kind of thing is don
 - **Animation:** GaltonBoard (balls poured at a pace set by the clock) and ResampLab (permutation tests and the bootstrap you can watch). BurrLab shows a progress bar and a blinking hourglass during a long fit.
 - **Dragging:** ChiTable (an observed bar, with the expected bars following), CICatcher (the confidence level), PowerViz (the shaded regions), ScatterLab (points added, dragged, and deleted), DrugSampLab (an operating-characteristic curve), RiskLab (an ROC cut-off), AgreeLab, Norm3, SampDist, TrendTest, and BayesTree, whose tree and mosaic re-flow as you drag.
 - **Tapping:** TestChooser (a flowchart whose path draws itself to a test), AnovaLab (two groups to compare), EpiStats (a stratum dropped from the forest plot), RankLab (a rank strip), SurvLab (a cursor that reads S(t)), and Norm3 (the S-curve, for the inverse).
-- **Soft keys and menus:** ChiTable (soft keys in a `GETKEY`-and-`MOUSE` loop, checked on a G1 and a G2), NormExplorer ("More" pages of soft keys), and the [TouchKit template](../templates/TouchKit_template_v3.txt).
+- **Soft keys and menus:** ChiTable (soft keys in a `GETKEY`-and-`MOUSE` loop, checked on a G1 and a G2), NormExplorer ("More" pages of soft keys), and the [TouchKit template](../templates/TouchKit_template_v4.txt).
 - **MicroPython:** StudRange (with a PPL fallback and a badge that says which one ran), BurrLab (the same fit in PPL and in MicroPython, timed side by side), NormExplorer (a sampler with a PPL fallback), ErrorRate (a simulation of 10,000 proficiency programs), and GaltonBoard (5,000 balls).
 - **The CAS:** ChiTable (Fisher's p as an exact fraction), PowerViz (solving for n), and ErrorRate (the rule of three as a limit).
 - **Keeping 12 digits:** DNAMixLR and TrendTest (sums of positive terms), StatDist (right tails, and its own incomplete gamma and beta functions), StudRange (a change of variable), ChiTable (an exact test counted in logarithms), NormExplorer (the sums of z sent across the bridge), and TTestLab (a cap on N).
@@ -424,7 +424,7 @@ Short programs for finding out what your own calculator does.
 
 ## The notes
 
-[**docs/lessons-learned_v7zzzzc.md**](lessons-learned_v7zzzzc.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
+[**docs/lessons-learned_v7zzzzd.md**](lessons-learned_v7zzzzd.md) is the substantial document here: everything learned the expensive way across dozens and dozens of build iterations on G1 and G2 hardware. It covers:
 - hard limits;
 - command behaviour that contradicts the manual;
 - graphics and input idioms;

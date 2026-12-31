@@ -20,7 +20,7 @@ NEW_HEAD = ("*Roger Metcalf & Claude \u00b7 v7zzzj \u00b7 8 December 2026, night
             "on the Prime (v7zzzi \u00b7 8 December 2026, round 69: probabilities in the "
             "frequency column of Statistics 1Var, run on our Virtual Calculator (v7zzzh \u00b7")
 
-WHAT_CHANGED = """**What changed in v7zzzj** (8 Dec 2026, night; round 71, `verify/round71/README.md`). Roger put three new books into `D:\\HP-Prime` and asked what in them would help us and what errors they hold (19:50). One of them, Richard Murdoch Montgomery's *The HP Prime Mathematical Laboratory* (2026), prints about 70 short programs in HP PPL. Nine of them were Checked and run on our Virtual Calculator 2.4.2 (build 2026-09-09), with two small programs of our own for the length of a LOCAL statement. No program of ours changed. The three reviews are in the claude.ai Project and beside each book on Roger's computer, not in this repository.
+WHAT_CHANGED = """**What changed in v7zzzj** (8 Dec 2026, night; round 71, `verify/round71/README.md`). Roger put three new books into `D:\\HP-Prime` and asked what in them would help us and what errors they hold (19:50). One of them, a recent book on the HP Prime, prints about 70 short programs in HP PPL. Nine of them were Checked and run on our Virtual Calculator 2.4.2 (build 2026-09-09), with two small programs of our own for the length of a LOCAL statement. No program of ours changed. What we wrote about the three books is not in this repository.
 
 - **A LOCAL statement takes at most 8 names** (\u00a72; our rule of 6 stands). `verify/round71/MMLL8_beta_ver01.txt` (8 names in one LOCAL) passed Check, and `MMLL9_beta_ver01.txt` (9 names) was "Syntax Error"; the book's RK4 program, with 10 names in one LOCAL, was refused too. The documented figure of 8 is right. Our rule of 6 keeps a margin, and the gate holds it.
 - **A parameter named after a built-in command is "Syntax Error" at Check** (\u00a714 rule 137): the book's `SQRTNEWTON(A,TOL,MAX)` and `SAFEPIX35(X,Y,DEBUG)`. `ppl_check` already scans parameter names against the built-ins, ignoring case, so the gate catches this.
@@ -56,9 +56,8 @@ NEW_RULES = (
     "Error\". Our prefixes keep us clear of both.\n"
     "138. **A program printed in a book is Checked and run on the Virtual Calculator before "
     "anything is taken from it, and its answers are worked out again** (v7zzzj). Four of the "
-    "70 or so programs of Montgomery's *The HP Prime Mathematical Laboratory* (2026) failed "
-    "Check and two gave wrong answers, and the book's own front matter says that its "
-    "program names are provisional until tested. Rule 131 holds for its words.\n")
+    "70 or so programs of a recent book on the HP Prime failed Check, and two gave wrong "
+    "answers. Rule 131 holds for its words.\n")
 
 
 def sub(text, old, new, count, what):

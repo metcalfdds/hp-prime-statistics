@@ -8,15 +8,15 @@ This repository is intended more for **instructors, programmers, and the very cu
 
 ## What this is
 
-**Dozens of teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science, and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the five-volume book series: *Statisticles*:
+**Dozens of teaching programs for the HP Prime** (called *Statisticles*), for university statistics, research methods, criminal justice, forensic science, and business courses. Most are built around the HP's interactive touchscreen: with your mouse or finger, you can drag a point or a line on a graph and see the statistics change right before your eyes, which is something a static textbook just can't do. Drag a bound on a distribution curve, and the shading follows; hold the mouse button or a finger on the funnel of a Galton board, and balls pour through the pegs; drag a 3-D normal surface, and it turns; drag a cut-off along an ROC curve, and see who is flagged. They go with the five-volume book series *Statisticles*:
 
 | Volume | Topic |
 |---|---|
 | I. *Statisticles* | The introductory statistics course |
 | II. Research Methods | Study design, and how studies go wrong |
 | III. Applied Statistics | Forensic science, and business and finance (drawing on the author's MBA and Harvard Extension graduate certificate in Data Analytics) |
-| IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks and programming the HP Prime in PPL and MicroPython|
-|  V. Instructor's Resources |  Teaching hints, links to PowerPoints and so forth | 
+| IV. Advanced | Number theory Math Labs, some ports to the HP 50g and NumWorks, and programming the HP Prime in PPL and MicroPython |
+| V. Instructor's Resources | Teaching hints, links to PowerPoints, and so forth |
 
 ## Three ways to put a program on a calculator
 
@@ -58,7 +58,7 @@ This repository is intended more for **instructors, programmers, and the very cu
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
 | [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, for Volume III) |
-| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v5.py` |
+| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v6.py` |
 | [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones, and tablets ask for |
 
 ## Credits and thanks
