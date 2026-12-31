@@ -13,7 +13,7 @@ There are four layers. Each one finds what the layer before it cannot.
 | 3. Use it at random | Does anything stop it? Does any text fall off the screen or onto other text? | `tools/monkey_v1b.py` and its kin; the walking student of `ppl2.py`; `text_overlap_v1.py`, `label_fit_v1.py`, `msgbox_fit_v1.py` |
 | 4. Ask the calculator | What does the firmware really do? | The probes in `diagnostics/`; Check and a walk on the Virtual Calculator (`tools/vc_cloud_v2/` in a cloud workspace); a real G1 and G2 |
 
-Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v4f.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
+Beside these stand the tests of what a student downloads: the Prime Loader in Chromium against a mock Virtual Calculator folder (`prime-loader/tests/test_loader_v4g.js`), the cable's code against a pretend calculator that does what two real ones did, the downloads compared with the repository's text, the pages' accessibility (`tools/pages_a11y_v1.js`), and one command that asks whether every place holds the newest version of every program (`tools/current_check_v3.py`).
 
 ## How they are built
 
