@@ -1,10 +1,10 @@
 # Starter pack for the Virtual Calculator
 
-*v60, 2026-12-30. Built by `tools/make_starter_pack_v12.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
+*v61, 2026-12-31. Built by `tools/make_starter_pack_v12.py` from `programs/` and `extras/sudoku/`; do not edit this page by hand.*
 
-All of our programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v60.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v60.zip)** (one file).
+All of our programs in one zip, ready for the free **HP Prime Virtual Calculator** on a Windows PC: no Connectivity Kit, no copying and pasting. Download **[HP_Prime_Statistics_Starter_Pack_v61.zip](https://github.com/metcalfdds/hp-prime-statistics/raw/main/starter-pack/HP_Prime_Statistics_Starter_Pack_v61.zip)** (one file).
 
-*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v60_NOTES.md](../docs/changes/StarterPack_v60_NOTES.md).*
+*How this pack was tested on the Virtual Calculator: [docs/changes/StarterPack_v61_NOTES.md](../docs/changes/StarterPack_v61_NOTES.md).*
 
 ### What you need
 - A Windows PC with the HP Prime Virtual Calculator (64-bit). It is a free download from hpcalc.org, which lists Hewlett-Packard as its author. The pack was tested on the Virtual Calculator 2.4.2 (build 2026-09-09), 64-bit.
@@ -48,7 +48,7 @@ All of our programs in one zip, ready for the free **HP Prime Virtual Calculator
 | BiNorm3D | beta ver10 | `BiNorm3D_beta_ver10` | 1,911 | `BiNorm3D` |  | `e5874d808181` |
 | BloodLab | beta ver05 | `BloodLab_beta_ver05` | 2,130 | `BloodLab` |  | `675895b586f2` |
 | BurrLab | beta ver13 | `BurrLab_beta_ver13` | 5,035 | `BurrLab` | MicroPython | `0d47b47d0c14` |
-| CICatcher | beta ver09 | `CICatcher_beta_ver09` | 2,628 | `CICatcher` |  | `3cd7af222783` |
+| CICatcher | beta ver10 | `CICatcher_beta_ver10` | 2,636 | `CICatcher` |  | `22737bf0773c` |
 | CentralLimit | beta ver13 | `CentralLimit_beta_ver13` | 3,187 | `CentralLimit` |  | `e7d8170613e1` |
 | CheckLab | beta ver07 | `CheckLab_beta_ver07` | 1,046 | `CheckLab` |  | `c4052f6c01d4` |
 | ChiTable | beta ver09 | `ChiTable_beta_ver09` | 4,140 | `ChiTable` |  | `934351bcb60f` |
@@ -116,6 +116,6 @@ All of our programs in one zip, ready for the free **HP Prime Virtual Calculator
 
 ## Building it again
 
-`python3 tools/make_starter_pack_v12.py v61 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
+`python3 tools/make_starter_pack_v12.py v62 --kit PATH_TO_hp-prime-kit --checked FOLDER`, with the next number, after a program changes. The tool names each file, checks the names, builds with hp-prime-kit (MIT, [JordiRigau/hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit)), builds the sample matrix from `data-loader/examples/rossi.csv`, reads every file back, and writes the zip and this page. With `--checked` it carries each program as the Virtual Calculator wrote it back after one Check there (the same source plus its compiled block), so students never Check; it stops if a checked file's source differs from `programs/`. Build without `--checked` first, load that pack on the Virtual Calculator, Check each changed program, close it, and copy those files into FOLDER. Move the older zip out of this folder.
 
 *Free for educational and personal use. © 2026 Roger Metcalf.*

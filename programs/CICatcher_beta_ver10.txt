@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// CICATCHER - beta ver09
+// CICATCHER - beta ver10
 // Confidence intervals: "95 % of WHAT?"
 // ============================================================
 // Author: Roger Metcalf, 2026.  Written with AI assistance
@@ -43,6 +43,13 @@
 //   "New: interval, population, n"; nothing else a user sees
 //   changed, apart from help page 4's last line).
 //
+// beta ver10 (31 Dec 2026): Round 153: THE BATTING AVERAGE. The line under the chart said "Promise: in the long run
+//   about 95 of 100 lines catch μ (blue)." It now gives the level as the method's batting average: "Batting average:
+//   in the long run, about 95 hits (blue) in 100.", and it says how Wald, Wilson, Exact, and a tolerance interval
+//   bat. A blue line is a hit, and a red line is a miss: the first line of the screen counts hits, a line that was
+//   tapped is "a hit" or is missed by so much, the line that comes back to Home says "lines were hits", and Help says
+//   that an interval captures the true value. The wording is the project's decision of 25 Dec 2026, and Roger said
+//   yes to it on 31 Dec 2026. No calculation and no key was changed.
 // beta ver09 (30 Dec 2026): Round 150: THE OXFORD COMMA. Roger, 30 Dec 2026: "House style is to use the Oxford
 //   comma--sweep everything for that". In a list of three or more things on a screen a comma now stands before the
 //   last "and" or "or". No calculation and no key changed. The line of warning on the first screen begins a few
@@ -284,12 +291,12 @@
 // ============================================================
 //
 // THE IDEA
-//   A confidence level is a promise about a METHOD.  This program
+//   A confidence level is a METHOD's batting average.  This program
 //   draws sample after sample from a population whose true mean
 //   (or proportion) it knows, turns each sample into an interval
 //   by the textbook recipe, and keeps count of how many intervals
-//   catch the truth.  At 95 % about 95 of every 100 do -- and any
-//   ONE interval either caught it or did not.  That is the answer
+//   capture the true value.  At 95 % about 95 of every 100 do -- and any
+//   ONE interval either captured it or did not.  That is the answer
 //   to "95 % of WHAT?": 95 % of the intervals the method makes.
 //   beta 2l: the same count for a TOLERANCE interval, xbar +/- k s,
 //   which is not about the mean at all: it is made to hold at least
@@ -298,13 +305,13 @@
 //   that share.
 //
 // WHAT YOU SEE
-//   Green vertical line ...... the truth (mu, or p), which the
+//   Green vertical line ...... the true value (mu, or p), which the
 //                              method never sees
 //   Horizontal lines ......... the 50 most recent intervals, the
 //                              newest on top, 3 px apart; the dot
 //                              is the sample's estimate.  BLUE =
-//                              caught the truth, RED = missed it.
-//   Header ................... "caught 47 of 50 (94.0 %), all 237:
+//                              captured the true value, RED = missed it.
+//   Header ................... "hits: 47 of 50 (94.0 %), all 237:
 //                              95.4 %" and the target level
 //   Right edge (x >= 300) .... the level slider, 50 % to 99.9 %,
 //                              with its magenta knob
@@ -312,7 +319,7 @@
 //                              proportion cannot take
 //   Bottom panel ............. the sample behind the line you
 //                              tapped: its values, its estimate,
-//                              its interval, caught or missed
+//                              its interval, a hit or a miss
 //   Tolerance runs (beta 2l) . a light green band, the middle 90 %
 //                              (95 %, 99 %) of the population, in
 //                              place of the green line; BLUE = the
@@ -350,7 +357,7 @@
 //
 // HOW THE COUNTS ARE KEPT (so the level can move without
 //   resampling)
-//   Each interval is "caught" exactly when one number, its pivot,
+//   Each interval is a hit exactly when one number, its pivot,
 //   is at most the critical value:
 //     z:      |xbar - mu| / (sigma / sqrt(n)) <= z*
 //     t:      |xbar - mu| / (s / sqrt(n))     <= t*
@@ -360,8 +367,8 @@
 //   (the Wilson interval is by construction the set of p that
 //   pass that test; the exact one the set that pass the exact
 //   binomial test with each tail at alpha/2).  So for each interval the program stores the
-//   LOWEST level, in steps of 0.1 %, at which it catches the
-//   truth -- its "catch level", from 2 * CDF(pivot) - 1 (Exact:
+//   LOWEST level, in steps of 0.1 %, at which it captures the
+//   true value -- its "catch level", from 2 * CDF(pivot) - 1 (Exact:
 //   1 - 2 min(P(X >= k), P(X <= k)), the same for every sample with
 //   the same count k, so it is a table of n + 1 numbers per run).  An
 //   interval is blue at level L exactly when its catch level is
@@ -372,8 +379,8 @@
 //
 // HOME EXPORTS (after the program ends)
 //   CQ_TOTAL  intervals drawn in the last run
-//   CQ_HITS   how many caught the truth at the final level
-//   CQ_COVER  CQ_HITS / CQ_TOTAL, the long-run catch rate
+//   CQ_HITS   how many captured the true value at the final level
+//   CQ_COVER  CQ_HITS / CQ_TOTAL, the run's batting average
 //
 // LAYOUT (y, pixels)
 //   header 1-25 | intervals 29-176 (row r at 29 + 3(r - 1)) |
@@ -664,7 +671,7 @@ BEGIN
   REPEAT UNTIL TICKS - paT >= paMs;
 END;
 
-// The truth the method is trying to catch.
+// The true value that the method is trying to capture.
 cqTruth()
 BEGIN
   IF cqType <= 2 THEN RETURN cqMu; END;
@@ -1327,7 +1334,7 @@ BEGIN
   cqCV := cqCrit(cqL);
 END;
 
-// How many of the visible intervals catch the truth now.  The
+// How many of the visible intervals capture the true value now.  The
 // visible slots are simply slots 1..cqVis (the ring fills from
 // slot 1 and only then wraps), so no row arithmetic is needed.
 cqVisHits()
@@ -1585,12 +1592,12 @@ BEGIN
     END;
     TEXTOUT_P(dhS, G1, 2, 1, 1, cqBLUE, 294);
   ELSE
-    dhS := IFTE(cqTol == 1, "", "caught ") + cqCm(STRING(dhH, 2, 0)) + " of " + cqCm(STRING(dhV, 2, 0)) + IFTE(cqTol == 1, " hold it (", " (") + cqCm(cqPct(dhH, dhV)) + " %),";
+    dhS := IFTE(cqTol == 1, "", "hits: ") + cqCm(STRING(dhH, 2, 0)) + " of " + cqCm(STRING(dhV, 2, 0)) + IFTE(cqTol == 1, " hold it (", " (") + cqCm(cqPct(dhH, dhV)) + " %),";
     TEXTOUT_P(dhS, G1, 2, 1, 1, cqBLUE, 166);
     dhS := "all " + cqCm(STRING(dhT, 2, 0)) + ": " + cqCm(cqPct(dhA, dhT)) + " %";
     TEXTOUT_P(dhS, G1, 172, 1, 1, #000000h, 124);
   END;
-  // line 2: the promise (magenta, like the slider knob) and the
+  // line 2: the level (magenta, like the slider knob) and the
   // truth with the method (green, like the truth line)
   TEXTOUT_P("target " + cqCm(cqLvS(cqL)) + " %", G1, 2, 14, 1, cqMAG, 86);
   TEXTOUT_P(cqDesc(), G1, 92, 14, 1, cqGRN, 226);
@@ -1730,14 +1737,14 @@ BEGIN
   LOCAL pnLim, pnTxt, pnGrw, pnTP, pnTW, pnD;
   LOCAL pnE, pnA, pnZ, pnDD, pnK, pnCF;
   IF cqRowOf(cqSel) == 0 THEN
-    // beta ver03: what the level promises, in words
-    IF cqL MOD 10 == 0 THEN pnTxt := STRING(cqL / 10, 2, 0) + " of 100"; ELSE pnTxt := STRING(cqL, 2, 0) + " of 1,000"; END;
-    IF cqTol == 1 THEN pnD := "hold " + STRING(100 * cqTP, 2, 0) + " %"; ELSE pnD := "catch " + IFTE(cqType <= 2, cqMuS, "p"); END;
-    // beta ver04: a proportion's three intervals keep the promise each in its own way
-    pnS := "Promise: in the long run about " + pnTxt + " lines " + pnD + " (blue).";
-    IF cqTol == 0 AND cqType == 3 THEN pnS := "Promise: about " + pnTxt + " lines " + pnD + "; Wald often catches fewer."; END;
-    IF cqTol == 0 AND cqType == 4 THEN pnS := "Promise: about " + pnTxt + " lines " + pnD + ", on average over p."; END;
-    IF cqTol == 0 AND cqType == 5 THEN pnS := "Promise: " + pnTxt + " lines " + pnD + ", or more (Exact)."; END;
+    // the level is the method's batting average: a blue line is a hit, and a red line is a miss (beta ver10)
+    IF cqL MOD 10 == 0 THEN pnTxt := STRING(cqL / 10, 2, 0); pnD := " in 100"; ELSE pnTxt := STRING(cqL, 2, 0); pnD := " in 1,000"; END;
+    pnS := "Batting average: in the long run, about " + pnTxt + " hits (blue)" + pnD + ".";
+    // each of a proportion's three intervals bats in its own way, and a tolerance interval's hit is another thing
+    IF cqTol == 0 AND cqType == 3 THEN pnS := "Target batting average: " + pnTxt + " hits" + pnD + ", but Wald often falls short."; END;
+    IF cqTol == 0 AND cqType == 4 THEN pnS := "Batting average: about " + pnTxt + " hits" + pnD + ", averaged over every p."; END;
+    IF cqTol == 0 AND cqType == 5 THEN pnS := "Batting average: at least " + pnTxt + " hits (blue)" + pnD + ", whatever p is."; END;
+    IF cqTol == 1 THEN pnS := "Batting average: about " + pnTxt + " hits" + pnD + ". A hit holds " + STRING(100 * cqTP, 2, 0) + " % or more."; END;
     TEXTOUT_P(pnS, G1, 2, cqPY, 1, #000000h, 316);
     TEXTOUT_P("Tap a line to see its sample.  Drag the right edge to change the level.", G1, 2, cqPY + 12, 1, cqFOOT, 316);
     RETURN;
@@ -1840,7 +1847,7 @@ BEGIN
   END;
   IF pnGrw == 0 AND cqTol == 0 THEN
     IF cqCat(pnS) <= cqL THEN
-      pnTxt := pnTxt + ", caught";
+      pnTxt := pnTxt + ", a hit";
     ELSE
       // how far the nearer end is from the truth; more decimals if
       // it would round to zero
@@ -2290,24 +2297,25 @@ BEGIN
   hpF := "Tap the screen for the next page, or press Esc to go back.";
 
   hpK := cqPage("CICatcher help 1/8: 95 % of WHAT?", {"Each line is the interval from ONE sample.",
-    "The green line is the truth (" + cqMuS + " or p): the method never sees it. A",
-    "blue line caught it (the interval contains it); a red line missed it.",
+    "The green line is the true value (" + cqMuS + " or p). The method never",
+    "sees it. A blue line captured it. A red line missed it.",
     "",
-    "The 95 % is the proportion of intervals the METHOD catches in",
-    "the long run, not a property of any one interval. Keep adding",
-    "samples: the 'all' rate at the top of the screen settles near the",
-    "confidence level.",
+    "The 95 % is the METHOD's batting average: the proportion of its",
+    "intervals that capture the true value in the long run. It is not a",
+    "property of any one interval. Keep adding samples: the 'all' rate",
+    "at the top of the screen is the batting average so far. It settles",
+    "near the confidence level.",
     "",
-    "Any one interval either caught " + cqMuS + " or missed it.",
-    "So say 'we are 95 % confident' -- meaning the method catches",
-    "the truth 95 % of the time -- not 'a 95 % probability that " + cqMuS + " is",
-    "in THIS interval'."},
-    {hpN, hpY, hpY, hpM, hpM, hpM, hpM, hpM, hpR, hpR, hpR, hpR, hpR}, hpF);
+    "Any one interval is a hit or a miss: it captured " + cqMuS + ", or it missed it.",
+    "So say 'we are 95 % confident' -- meaning the method captures",
+    "the true value 95 % of the time -- not 'a 95 % probability that " + cqMuS,
+    "is in THIS interval'."},
+    {hpN, hpY, hpY, hpM, hpM, hpM, hpM, hpM, hpM, hpR, hpR, hpR, hpR, hpR}, hpF);
   IF hpK == 4 THEN RETURN; END;
 
   hpK := cqPage("CICatcher help 2/8: Level and width; z and t", {"Drag the right edge: a higher level uses a bigger critical",
-    "value, so EVERY line grows, red lines turn blue, and the",
-    "proportion caught rises. 99 % catches more, but its longer lines",
+    "value, so EVERY line grows, red lines turn blue, and the batting",
+    "average rises. 99 % captures more, but its longer lines",
     "give a less precise answer.",
     (cqXb + ": the sample's mean.  s: its SD.  " + cqSgS + ": the population's SD."),
     "z: " + cqXb + " " + CHAR(177) + " z " + cqTms + " " + cqSgS + "/" + CHAR(8730) + "(n) uses the TRUE " + cqSgS + ", so every z line has the",
@@ -2316,7 +2324,7 @@ BEGIN
     "s changes from sample to sample, so t lines differ in length.",
     "t's critical value is bigger than z's to make up for that:",
     "t(9) = 2.262 against z = 1.960.",
-    "z with s at n = 10 would catch only 91.8 %.",
+    "z with s at n = 10 would capture only 91.8 %.",
     "",
     cqEngS()},
     {hpM, hpM, hpM, hpM, hpN, hpB, hpB, hpB, hpB, hpB, hpB, hpR, hpG, hpG}, hpF);
@@ -2325,8 +2333,8 @@ BEGIN
   hpK := cqPage("CICatcher help 3/8: Wald and Wilson", {(cqPh + ": the sample's proportion of yes.  SE: the standard error."),
     "Wald: " + cqPh + " " + CHAR(177) + " z " + cqTms + " " + CHAR(8730) + "(" + cqPh + "(1 - " + cqPh + ")/n), the textbook interval. Center and",
     "width both come from " + cqPh + ", which fails when n " + cqTms + " p is small:",
-    "at p = 0.10, n = 20 Wald catches only 87.6 % (exact binomial; it",
-    "claims 95 %).",
+    "at p = 0.10, n = 20 Wald captures only 87.6 % (exact binomial;",
+    "it claims 95 %).",
     "12.2 % of those samples have " + cqPh + " = 0: the Wald interval has ZERO",
     "width and must miss.",
     "Wilson (score) takes its SE from each possible p, not from " + cqPh + ",",
@@ -2344,12 +2352,12 @@ BEGIN
   hpK := cqPage("CICatcher help 4/8: Exact intervals", {"Exact (Clopper-Pearson) uses no normal curve:",
     "it keeps every p for which your count is not in either " + CHAR(945) + "/2 tail of",
     ("Binomial(n, p).  " + CHAR(945) + " = 1 - the level: 0.05 at 95 %."),
-    "A count has only n + 1 possible values, so no interval can catch",
-    "exactly 95 % at every p.",
+    "A count has only n + 1 possible values, so no interval can",
+    "capture exactly 95 % at every p.",
     "Exact makes sure it is NEVER LESS: at n = 20 its worst case over",
     "every p is 95.8 %.",
-    "At p = 0.10, n = 20 it catches 98.9 % (Wilson 95.7 %, and",
-    "Wald 87.6 %); at 80 % or 90 % it still catches 95.7 %.",
+    "At p = 0.10, n = 20 it captures 98.9 % (Wilson 95.7 %, and",
+    "Wald 87.6 %); at 80 % or 90 % it still captures 95.7 %.",
     "The cost: longer lines (wider intervals).",
     "0 yeses: from 0 to 1 - (" + CHAR(945) + "/2)^(1/n), 0.168 at n = 20 and 95 %.",
     "Tap such a line: the panel shows that end as the CAS writes it.",
@@ -2369,8 +2377,8 @@ BEGIN
     ("line holds at least " + hpP + " of the population; a red line holds less."),
     "Tap a line: the panel says how much of the population it holds.",
     "",
-    "The level is the proportion of samples whose line holds its",
-    (hpP + ": the 'all' rate at the top settles near it."),
+    "The level is the batting average: the proportion of samples",
+    ("whose line holds its " + hpP + ". The 'all' rate at the top settles near it."),
     "For 90 %, k is above z = 1.645, because " + cqXb + " and s are estimates: at",
     "n = 10 and 95 %, k = 2.856.  k is worked out exactly here;",
     "printed tables often give an approximation that differs in the",
@@ -2387,10 +2395,10 @@ BEGIN
     "",
     "RIGHT: 'We are 95 % confident the true proportion",
     "is between 28.5 % and 47.5 %': the method",
-    "catches the truth 95 % of the time.",
+    "captures the true value 95 % of the time.",
     "WRONG: 'There is a 95 % probability that the true",
     "proportion is in this interval.' The proportion is fixed;",
-    "this interval caught it or it did not.",
+    "this interval captured it or it did not.",
     "",
     "Try it: Wilson, p = 0.38, n = 100, then +50."},
     {hpN, hpN, hpB, hpB, hpB, hpN, hpY, hpY, hpY, hpR, hpR, hpR, hpN, hpM}, hpF);
@@ -2465,7 +2473,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, #FFFFFFh);
   RECT_P(G1, 4, 4, 315, 235, cqORNG, cqLORN);
   TEXTOUT_P("CICatcher", G1, 14, 10, 4, cqBLUE, 220);
-  TEXTOUT_P("beta ver09", G1, 246, 14, 1, cqGRAY, 64);
+  TEXTOUT_P("beta ver10", G1, 246, 14, 1, cqGRAY, 64);
   // round 133: the first activity, in ChatGPT's words
   TEXTOUT_P("Choose Mean, σ known (z), and tap OK to keep the", G1, 14, 44, 2, #000000h, 296);
   TEXTOUT_P("example numbers. Then tap the +50 button to draw 50", G1, 14, 60, 2, #000000h, 296);
@@ -2490,7 +2498,7 @@ BEGIN
   cqFOOT := #1E90FFh; cqGRID := #E1E4EBh; cqLBLU := #EBF2FFh;
   cqLRED := #FFEBEBh; cqLORN := #FFF0DCh; cqLGRY := #E6E6E6h;
   cqLGRN := #D2EFD9h;                       // beta 2l: the tolerance band
-  cqRIM := #A10BA9h;
+  cqRIM := #1CDA35h;
   // glyphs: x-bar, p-hat (HP's private-use pair), mu, sigma, the
   // up-down and left-right arrows, the multiplication sign
   cqXb := CHAR(57344); cqPh := CHAR(57345);
@@ -2512,7 +2520,7 @@ BEGIN
   cqSLt := {"50", "80", "90", "95", "99"};
   // the defaults are pedagogy: IQ-like scores for a mean (n = 10),
   // and p = 0.10 with n = 20 for a proportion, where the Wald
-  // interval visibly falls short of its promise
+  // interval visibly falls short of its level
   cqType := 1;
   cqTol := 0; cqTP := 0.9;                  // beta 2l: no tolerance run yet
   cqMu := 100; cqSg := 15; cqNm := 10;
@@ -2520,7 +2528,7 @@ BEGIN
   cqN := cqNm;
   cqL := 950;
   cqEng := 0;
-  cqMaxR := 10554281;
+  cqMaxR := 1890869;
   cqTX := -1; cqTY := -1;
   // beta 2: the exact interval's built-ins, checked once; the CAS cache
   cqBinOK := cqBinCheck();
@@ -2617,11 +2625,11 @@ BEGIN
   // shows what a program returns in a box of five lines of about 26
   // characters, and a longer sentence lost its end there (Virtual
   // Calculator, 15 Nov 2026).  So it gives n and leaves out mu and sigma,
-  // which a tolerance interval's catch rate does not depend on, and the
+  // which a tolerance interval's batting average does not depend on, and the
   // pointer to CQ_COVER (help page 7 names the Home variables): with them
   // a run of 1,000 intervals or more still lost its last words.
   IF cqTol == 1 THEN
     RETURN "CICatcher: " + cqCm(STRING(cqHit, 2, 0)) + " of " + cqCm(STRING(cqTot, 2, 0)) + " held at least " + cqCm(STRING(100 * cqTP, 2, 0)) + " % of the population (" + cqCm(cqPct(cqHit, cqTot)) + " %) at " + cqCm(cqLvS(cqL)) + " %, n = " + cqCm(STRING(cqN, 2, 0));
   END;
-  RETURN "CICatcher: " + cqCm(STRING(cqHit, 2, 0)) + " of " + cqCm(STRING(cqTot, 2, 0)) + " caught the truth (" + cqCm(cqPct(cqHit, cqTot)) + " %) at " + cqCm(cqLvS(cqL)) + " %, " + cqDesc() + "; see CQ_COVER";
+  RETURN "CICatcher: " + cqCm(STRING(cqHit, 2, 0)) + " of " + cqCm(STRING(cqTot, 2, 0)) + " lines were hits (" + cqCm(cqPct(cqHit, cqTot)) + " %) at " + cqCm(cqLvS(cqL)) + " %, " + cqDesc() + "; see CQ_COVER";
 END;

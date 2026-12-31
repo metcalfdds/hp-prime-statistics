@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""build_loader_v4h.py -- assembles PrimeLoader_v4h.html: the page template, the loader's core, the Data Loader's core
+"""build_loader_v4i.py -- assembles PrimeLoader_v4i.html: the page template, the loader's core, the Data Loader's core
 (for its zip writer), the USB core, the book's volumes and Samples, and every program file from a starter pack,
 embedded so the page works offline.
 
-    python3 build_loader_v4h.py PACK.zip [OUT.html] [--kit PATH]
+    python3 build_loader_v4i.py PACK.zip [OUT.html] [--kit PATH]
+v4i (31 Dec 2026, round 153): v4h's page built from starter pack v61, in which CICatcher has a new version: the level is
+the method's batting average, and its line in the list of programs asks "how many capture the true value?"
+(verify/round153/make_round153.py).
 v4h (31 Dec 2026, round 152): v4g's page, from the same starter pack v60, with bigger and brighter Back and Home
 buttons (tools/back_home_v2.html); verify/round152/make_round152.py.
 v4g (30 Dec 2026, round 151): v4f's page, from the same starter pack v60, with the disclaimer of tools/disclaimer_v1.txt at
@@ -324,7 +327,7 @@ KIT = os.environ.get('HPKIT', '/tmp/kit/hp-prime-kit-HEAD')
 if '--kit' in argv:
     i = argv.index('--kit'); KIT = argv[i + 1]; del argv[i:i + 2]
 PACK = argv[0]
-OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v4h.html')
+OUT = argv[1] if len(argv) > 1 else os.path.join(HERE, 'PrimeLoader_v4i.html')
 SITE = 'https://metcalfdds.github.io/hp-prime-statistics/'
 sys.path.insert(0, KIT)
 from hpkit import program as kitprog            # hp-prime-kit (MIT, JordiRigau/hp-prime-kit)
@@ -337,7 +340,7 @@ PROGRAMS = {
   'BayesTree':    ('BayesTree.hpprgm', 'beta 8j', 'Bayes as a tree of 1,000 people: slide the prevalence', 'BayesTree'),
   'BiNorm3D':     ('BiNorm3D.hpprgm', 'beta 1f', 'Correlation in 3-D: rotate the bivariate normal on the touch screen', 'BiNorm3D'),
   'BurrLab':      ('BurrLab.hpprgm', 'beta 1q', 'A model for long right tails (Burr XII)', 'BurrLab'),
-  'CICatcher':    ('CICatcher.hpprgm', 'beta 2i', 'Fifty confidence intervals: how many catch the truth?', 'CICatcher'),
+  'CICatcher':    ('CICatcher.hpprgm', 'beta 2i', 'Fifty confidence intervals: how many capture the true value?', 'CICatcher'),
   'CentralLimit': ('CentralLimit.hpprgm', 'beta 3g', 'The central limit theorem, one sample at a time', 'CentralLimit'),      # v3i: a program
   'ChiTable':     ('ChiTable.hpprgm', 'beta 3m', 'Chi-square for a two-way table: drag the bars', 'ChiTable'),
   'DNAMixLR':     ('DNAMixLR.hpprgm', 'beta 3j', 'Likelihood ratios for DNA mixtures', 'DNAMixLR'),
@@ -738,11 +741,11 @@ catalog = {
   'labs_checked': labs_checked,
   'pack': os.path.basename(PACK),
   'renamed': dict({k: list(v) for k, v in RENAMED.items()}, **{k: list(v) for k, v in LAB_RENAMED.items()}),     # v3n: old names, oldest first; v3o: and the Math Lab's
-  'loader': 'v4h',
+  'loader': 'v4i',
   'pack_sha256': hashlib.sha256(open(PACK, 'rb').read()).hexdigest()[:12],
 }
 
-t = open(os.path.join(HERE, 'loader_template_v4h.html'), encoding='utf-8').read()
+t = open(os.path.join(HERE, 'loader_template_v4i.html'), encoding='utf-8').read()
 import glob as _glob
 _dl = sorted(_glob.glob(os.path.join(HERE, '..', 'data-loader', 'DataLoader_v*.html')),
              key=lambda p: [int(x) if x.isdigit() else x for x in __import__('re').split(r'(\d+)', os.path.basename(p))])
@@ -785,7 +788,7 @@ redirect = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n
             '<link rel="canonical" href="' + SITE + 'prime-loader/' + page + '">\n'
             '<style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#172033;background:#f6f8fb}'
             '@media (prefers-color-scheme:dark){body{color:#e8edf6;background:#0f1420}a{color:#7d9cff}}</style>\n'
-            '</head>\n<body>\n<!-- Written by build_loader_v4h.py: sends the browser on to the current Prime Loader, so the '
+            '</head>\n<body>\n<!-- Written by build_loader_v4i.py: sends the browser on to the current Prime Loader, so the '
             'address .../prime-loader/ never changes. -->\n'
             '<p>Opening the HP Prime Loader&hellip; If nothing happens, <a href="' + page + '">click here</a>.</p>\n'
             '</body>\n</html>\n')

@@ -1,6 +1,6 @@
-// test_loader_v4h.js -- drives PrimeLoader_v4h.html in Chromium against a mock Virtual Calculator folder, and its
+// test_loader_v4i.js -- drives PrimeLoader_v4i.html in Chromium against a mock Virtual Calculator folder, and its
 // cable route (shown only at ?usb=1) against a pretend calculator that does what two real ones did on 17 Nov 2026.
-// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v4h.js PrimeLoader_v4h.html PACK.zip
+// Roger Metcalf & Claude, 18 Nov 2026.   node tests/test_loader_v4i.js PrimeLoader_v4i.html PACK.zip
 // v3p (20 Dec 2026, round 99): Norm3, TTestLab and TTestLabG beta ver02; four deletes for ChiTable and Norm3; the
 // counts of round 99 (verify/round99/make_test_v3p.py)
 // v3q (21 Dec 2026, round 100): EpiStats beta ver03, DNAMixLR beta ver04 and BurrLab beta ver03; 220 names; the counts
@@ -28,6 +28,8 @@
 // in Volume III and in Sample 6: 72 programs, and the counts of that day (verify/round143/make_test_v4a.py)
 // v4b (28 Dec 2026, night, round 144): starter pack v57, without DisparityLab, which went back to the candidates:
 // 71 programs, Volume III with 23, Sample 6 with nine, and the counts of that day (verify/round144/make_test_v4b.py)
+// v4i (31 Dec 2026, round 153): starter pack v61, with CICatcher beta ver10, and the counts of that day
+// (verify/round153/make_round153.py)
 // v4h (31 Dec 2026, round 152): v4g's checks on v4h, whose Back and Home buttons are bigger and brighter; the programs and
 // the counts are v4g's (verify/round152/make_round152.py)
 // v4g (30 Dec 2026, round 151): v4f's checks on v4g, whose page has a disclaimer at its foot; the programs and the counts
@@ -340,7 +342,7 @@ function check(name, ok, detail) {
                          CAT0.programs[n].older.length === Number(CN(n).slice(-2)) + (RENAMED[n] || []).length &&
                          (RENAMED[n] || []).every((x, i) => CAT0.programs[n].older[Number(CN(n).slice(-2)) + i] === x) &&
                          CAT0.programs[n].files.every(f => f.split('/')[0] === F(n))) &&
-        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v4h' &&
+        Object.keys(CAT0.bonus).every(n => new RegExp('^' + n + '_beta_ver\\d\\d$').test(CN(n)) && F(n) === CN(n) + '.hpprgm' && CAT0.bonus[n].older[0] === n) && CAT0.loader === 'v4i' &&
         JSON.stringify(CAT0.renamed) === JSON.stringify(RENAMED) && Object.keys(RENAMED).every(k => JSON.stringify((CAT0.programs[k] || CAT0.labs[k]).older.slice(-RENAMED[k].length)) === JSON.stringify(RENAMED[k])),
         JSON.stringify(names.map(n => [CN(n), CAT0.programs[n].older])).slice(0, 300));
   check('v3i: CentralLimit is a program, (v4f) beta ver13; its older copies are the app\'s five folders, the plain name and beta ver01 to beta ver04, which the cable is sent no delete for, and (v3s) the program files beta ver05 to beta ver12, which it is; every other program\'s older copies are its older names as program files, each of which the cable may take off',
@@ -776,8 +778,8 @@ function check(name, ok, detail) {
   await ipg.goto('file://' + path.join(path.dirname(PAGE), 'index.html') + '?data=1');
   await ipg.waitForFunction(() => !!document.getElementById('fromdl'), null, { timeout: 15000 }).catch(() => {});
   check('index.html carries ?data=1 on to the page, so the Data Loader\'s link to the folder\'s address opens it ready for the file',
-        /PrimeLoader_v4h\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
-  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v4h\.html"><\/noscript>/.test(idx));
+        /PrimeLoader_v4i\.html\?data=1$/.test(ipg.url()) && await ipg.isVisible('#fromdl'), ipg.url());
+  check('... and a browser with scripts off is still sent on, by the line in noscript', /<noscript><meta http-equiv="refresh" content="0; url=PrimeLoader_v4i\.html"><\/noscript>/.test(idx));
 
   // ---- 10. Firefox: no folder API, Firefox's user-agent ----
   const fctx = await browser.newContext({ acceptDownloads: true,
@@ -956,7 +958,7 @@ function check(name, ok, detail) {
         st.report[2] === 'The page also asked the calculator to take off any older copy of a program that it sent (' + OLDERDEF + '), ' + WHYOLD + '.' && /^It took \d+(\.\d)? seconds\.$/.test(st.report[3]),
         JSON.stringify([st.next, st.report]));
   check('... the details name the page, the browser, the calculator and the choice; say who answered and what each program did; end in a RESULT line; and hold neither the serial number nor more than twelve bytes of any message',
-        /^HP Prime Loader, v4h, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
+        /^HP Prime Loader, v4i, straight down the cable\. /.test(st.log) && /\nBrowser: Mozilla/.test(st.log) && /\nDevice: HP Prime G2 \(USB 03F0:2441\), "HP Prime"; reports of 1024 bytes in and 1024 out, by the calculator\.\n/.test(st.log) &&
         new RegExp('\\nChosen: Volume I \\(data, probability, and distributions\\); ' + ch12.length + ' programs, [\\d,]+ characters: ' + ch12.map(CN).join(', ') + '\\.\\n').test(st.log) && /It answered: firmware build 15751, "V2\.060\.650", version 01\./.test(st.log) &&
         ch12.every(n => new RegExp('\\n +\\d+\\.\\d\\d  ' + CN(n) + ': [\\d,]+ characters\\.\\n').test(st.log)) && (st.log.match(/Read back the same: /g) || []).length === ch12.length &&
         new RegExp('RESULT: all ' + ch12.length + ' programs on the calculator, each read back the same\\. [\\d,]+ reports carried the programs there and back; \\d+\\.\\d s in all\\.').test(st.log) && !/SECRET|SERIAL/.test(st.log) &&
@@ -1070,8 +1072,8 @@ function check(name, ok, detail) {
         got.outOfTurn === 0 && got.waits.every(w => w < 250) && !got.err, JSON.stringify([st.status, st.failh, sentBig, bigWant, got.outOfTurn, Math.max(0, ...got.waits), got.err]));
   const namesCable = Object.keys(CATALOG.programs).filter(n => CATALOG.programs[n].src).sort((a, b) => a.localeCompare(b));
   const charsCable = namesCable.reduce((s, n) => s + packSource(n).length, 0);
-  check('... counted, because the page\'s notes say it: the 71 programs that travel by cable are 7,992,877 characters, which would be 253,843 reports of a G1 and 15,668 of a G2, and they can stand on a calculator under 728 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
-        charsCable === 7992877 && reportsOf(namesCable, 55, 63) === 253843 && reportsOf(namesCable, 1015, 1023) === 15668 && ROOM === 728 && namesCable.length === 71 && namesCable.every(n => !/\r/.test(packSource(n))) &&
+  check('... counted, because the page\'s notes say it: the 71 programs that travel by cable are 7,993,994 characters, which would be 253,878 reports of a G1 and 15,670 of a G2, and they can stand on a calculator under 729 names in all, today\'s and the older ones (v2v); none has a CR in it; and no group is over 1,500,000 characters, the hard limit of v2x (Roger, 29 Nov 2026: "Then lets use a hard limit of 1.5 million for safety"; both calculators gave out near 2,000,000)',
+        charsCable === 7993994 && reportsOf(namesCable, 55, 63) === 253878 && reportsOf(namesCable, 1015, 1023) === 15670 && ROOM === 729 && namesCable.length === 71 && namesCable.every(n => !/\r/.test(packSource(n))) &&
         CATALOG.groups.every(g => g.chars === g.programs.reduce((s, n) => s + (CATALOG.programs[n].src ? packSource(n).length : 0), 0) && g.chars <= CATALOG.limit) && CATALOG.limit === 1500000, [charsCable, reportsOf(namesCable, 55, 63), reportsOf(namesCable, 1015, 1023), CATALOG.groups.map(g => g.chars)].join(' '));
   check('... (v3h) the largest Sample holds no app, so the page says nothing of one and leaves the Kit\'s steps folded; the details name the G1 and its reports of 64 bytes', !st.report.some(l => /^Not sent this way/.test(l)) && !st.kitOpen && /Device: HP Prime G1 \(USB 03F0:1541\)/.test(st.log) &&
         /reports of 64 bytes in and 64 out/.test(st.log), JSON.stringify(st.report));

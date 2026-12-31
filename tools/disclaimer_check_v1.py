@@ -32,7 +32,7 @@ def look(name, s, first, md=False):
     print(('PASS ' if not why else 'FAIL ') + name + ('' if not why else '  ' + '; '.join(why))); return not why
 
 
-pages = sorted(f for f in ['index.html'] + glob.glob('*/index.html') + glob.glob('*/*_web.html') + glob.glob('prime-loader/PrimeLoader_v*.html') + glob.glob('data-loader/DataLoader_v*.html') if f not in SENDS)
+pages = sorted(f for f in [g.replace(os.sep, '/') for g in ['index.html'] + glob.glob('*/index.html') + glob.glob('*/*_web.html') + glob.glob('prime-loader/PrimeLoader_v*.html') + glob.glob('data-loader/DataLoader_v*.html')] if f not in SENDS)       # os.sep: on Windows glob gives a\b, and SENDS has a/b
 ok = [look(f, io.open(f, encoding='utf-8').read(), 'This page, our books, and our') for f in pages]
 ok += [look(f, io.open(f, encoding='utf-8').read(), 'This repository, our books, and our', True) for f in ('README.md', 'other-calculators/README.md')]
 for z in glob.glob('beta-bundle/*.zip'):
