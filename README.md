@@ -1,6 +1,6 @@
 # HP Prime Statistics: the workshop
 
-**Students, start at the website, not here:** [metcalfdds.github.io/hp-prime-statistics](https://metcalfdds.github.io/hp-prime-statistics/). It puts the programs on your calculator in about a minute and explains everything in plain words.
+**Students, start at the website, not here:** [metcalfdds.github.io/hp-prime-statistics](https://metcalfdds.github.io/hp-prime-statistics/). The website puts the programs on your calculator in about a minute and explains everything in plain words.
 
 This repository is intended more for **instructors, programmers, and the very curious**. It holds the source text of every program, the user's guides, the testing records, the versions for other calculators, and long notes on how the HP Prime really behaves.
 
