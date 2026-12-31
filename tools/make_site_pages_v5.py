@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_site_pages_v4.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
+"""make_site_pages_v5.py -- writes two pages of the GitHub Pages site from the Prime Loader's own catalog, so that they
 always name what the Loader carries (18 Dec 2026):
 
   math-labs/index.html       the Math Labs of math-theory-claude/: a line on each, its web version running on
@@ -9,8 +9,9 @@ always name what the Loader carries (18 Dec 2026):
                              Samples) and Volumes II, III and IV, each program with its name on the calculator, what it
                              does, and its text on GitHub
 
-    python3 tools/make_site_pages_v4.py [prime-loader/PrimeLoader_vNN.html]
+    python3 tools/make_site_pages_v5.py [prime-loader/PrimeLoader_vNN.html]
 
+v5 (30 Dec 2026, round 151): both pages have the disclaimer of tools/disclaimer_v1.txt.
 v4 (30 Dec 2026, round 150): a list has a comma before its last "and" or "or", and both pages have a Back button and a
 Home button (tools/back_home_v1.html).
 v3 (29 Dec 2026, round 149): neither page says how many programs there are, because the number changes.
@@ -24,7 +25,7 @@ import glob, html, json, os, re, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'https://github.com/metcalfdds/hp-prime-statistics'
 # A commit that holds the text of every program in the Loader v3u (main when round 134 built it).  It is used only for
-# a program whose text is no longer in programs/.  The Loader v4f (round 150) holds today's programs, so every link goes
+# a program whose text is no longer in programs/.  The Loader v4g (round 151) holds today's programs, so every link goes
 # to main; when a later round moves a program on before the Loader is built again, put here the commit of main that
 # holds the programs of round 150.
 LOADER_COMMIT = '36fc23150b0b99eabca63f8009e96ea785bc41ac'
@@ -51,7 +52,7 @@ HEAD = '''<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/android-icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
-<!-- Written by tools/make_site_pages_v4.py from the catalog of %(loader)s: edit the script, not this file. -->
+<!-- Written by tools/make_site_pages_v5.py from the catalog of %(loader)s: edit the script, not this file. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script id="nowait">/* the page waits for its font no longer than this */setTimeout(()=>{for(const l of document.querySelectorAll('link[rel=stylesheet]'))if(!l.sheet)l.remove();},2500);</script>
@@ -101,7 +102,8 @@ footer { color: var(--muted); font-size: 0.85rem; max-width: 80ch; }
   <p class="back"><a href="../">&larr; HP Prime Statistics</a></p>
 '''
 FOOT = '''
-  <footer>Teaching and demonstration aids, provided as-is: not validated for forensic, clinical, or legal use. Free for educational and personal use. &copy; 2026 Roger Metcalf, MBA. Written with AI assistance (Anthropic Claude).</footer>
+  <footer>Teaching and demonstration aids, provided as-is: not validated for forensic, clinical, or legal use. Free for educational and personal use. &copy; 2026 Roger Metcalf, MBA. Written with AI assistance (Anthropic Claude).
+  <p style="margin:.8em 0 0">This page, our books, and our <i>Statisticles</i> are independent works. HP Inc. (formerly Hewlett-Packard Company), Royal Consumer Information Products, Inc., Moravia Consulting spol. s&nbsp;r.o., NumWorks, their affiliates and licensees, and textbook authors and publishers have no affiliation with these works and do not sponsor or endorse them. HP, Hewlett-Packard, and HP Prime are trademarks of HP Development Company, L.P. NumWorks, SPSS, R, Excel, and other product names belong to their respective owners. We use them only to identify the&nbsp;products.</p></footer>
 </main>
 </body>
 </html>

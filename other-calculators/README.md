@@ -16,3 +16,5 @@ The same downloads are on Statisticles.com/download, which is the place we send 
 **What has been tested:** four of the six 50g programs ran on Roger's own HP 50g on 3 December 2026, and the other two, STATDIST and PCTILE, have run only on emulated calculators. The NumWorks programs have run only on NumWorks's own simulator (software version 26.1.0) and have not yet run on a real NumWorks. Each folder's README says more.
 
 **DISCLAIMER: these programs are teaching and demonstration aids. They are not validated for forensic, clinical, or legal use; do not rely on their results for legal purposes.**
+
+This repository, our books, and our *Statisticles* are independent works. HP Inc. (formerly Hewlett-Packard Company), Royal Consumer Information Products, Inc., Moravia Consulting spol. s r.o., NumWorks, their affiliates and licensees, and textbook authors and publishers have no affiliation with these works and do not sponsor or endorse them. HP, Hewlett-Packard, and HP Prime are trademarks of HP Development Company, L.P. NumWorks, SPSS, R, Excel, and other product names belong to their respective owners. We use them only to identify the products.

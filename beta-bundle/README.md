@@ -1,4 +1,4 @@
-# *Statisticles* Beta Bundle 6
+# *Statisticles* Beta Bundle 7
 
 **[Download the newest bundle](https://metcalfdds.github.io/hp-prime-statistics/beta-bundle/)** (one zip file, 7.7 MB). Unzip it with Extract All, and open `START_HERE.html` in the new folder: one page of directions for every calculator we have programs for.
 
@@ -6,8 +6,8 @@ Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a 
 
 | Folder in the bundle | What it holds | Where it comes from |
 |---|---|---|
-| `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v3.html` |
-| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4f.html`](../prime-loader/PrimeLoader_v4f.html), [`DataLoader_v18.html`](../data-loader/DataLoader_v18.html) |
+| `START_HERE.html` | The directions, which also work with no internet | `tools/beta_bundle_start_here_v4.html` |
+| `HP Prime/` | `Prime Loader.html` and `Data Loader.html`, which can be opened straight from the folder | [`PrimeLoader_v4g.html`](../prime-loader/PrimeLoader_v4g.html), [`DataLoader_v19.html`](../data-loader/DataLoader_v19.html) |
 | `HP Prime/Copy these into Prime/` | Our *Statisticles*, ready to run | [`HP_Prime_Statistics_Starter_Pack_v60.zip`](../starter-pack/) |
 | `HP Prime/Math Labs (optional)/` | The twelve Math Labs | [math-theory-claude/](../math-theory-claude/) |
 | `HP Prime/CipherLab (optional)/` | The five parts of CipherLab | [cipherlab/](../cipherlab/) |
@@ -18,7 +18,7 @@ Roger asked for it on 29 December 2026: "the bundle should contain EVERYTHING a 
 | `NumWorks/` | Five small programs in seven files, with their own `READ ME FIRST.txt` | [other-calculators/numworks/](../other-calculators/numworks/) |
 | `LICENSE.txt` | The terms of use | [LICENSE.txt](../LICENSE.txt) |
 
-Every file is the one already published in those folders, byte for byte. `python3 tools/make_beta_bundle_v3.py --check` compares them again.
+Every file is the one already published in those folders, byte for byte. `python3 tools/make_beta_bundle_v4.py --check` compares them again.
 
 ## What is not in it
 
@@ -34,6 +34,6 @@ Each new bundle takes the next number and holds everything, so a student needs o
 
 | | |
 |---|---|
-| Bundle | 6, 30 December 2026 |
-| File | `Statisticles_Beta_Bundle_6.zip`, 7,701,656 bytes, 119 files |
-| SHA-256 | `6e89a7c29673103a4c9f92f13c9c710d86aed5b9f66e6e800353e2df29b0af97` |
+| Bundle | 7, 30 December 2026 |
+| File | `Statisticles_Beta_Bundle_7.zip`, 7,702,481 bytes, 119 files |
+| SHA-256 | `2686ac74c3af9d544e5be531767c485cfa04cd3c021b1b1e964240298e75c360` |

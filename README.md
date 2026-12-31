@@ -57,7 +57,7 @@ This repository is for **instructors, programmers, and the very curious**. It ho
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
 | [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, for Volume III) |
-| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v4.py` |
+| [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v5.py` |
 | [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones, and tablets ask for |
 
 ## Credits and thanks
@@ -65,5 +65,7 @@ This repository is for **instructors, programmers, and the very curious**. It ho
 Loading by copying files was found by [hp-prime-kit](https://github.com/JordiRigau/hp-prime-kit) (Jordi Rigau). Very special thanks to **[hpcalc.org](https://www.hpcalc.org)** (Eric Rechlin) and **[The Museum of HP Calculators](https://www.hpmuseum.org)** (David G. Hicks), which hold the HP calculator community together; we have no official affiliation with either, or with HP. Hundreds of community PPL programs were read as references while working out how the Prime behaves; none were copied, and credit is given where others' ideas were followed. If anything here is useful, it is a tribute to the many HP users who went before.
 
 The long history of this project, version by version, is kept in [docs/README-history.md](docs/README-history.md). New here and want a guided tour? [START_HERE.md](START_HERE.md).
+
+This repository, our books, and our *Statisticles* are independent works. HP Inc. (formerly Hewlett-Packard Company), Royal Consumer Information Products, Inc., Moravia Consulting spol. s r.o., NumWorks, their affiliates and licensees, and textbook authors and publishers have no affiliation with these works and do not sponsor or endorse them. HP, Hewlett-Packard, and HP Prime are trademarks of HP Development Company, L.P. NumWorks, SPSS, R, Excel, and other product names belong to their respective owners. We use them only to identify the products.
 
 Teaching and demonstration aids, provided as-is: not validated for forensic, clinical, or legal use. Free for educational and personal use ([LICENSE](LICENSE.txt)). &copy; 2026 Roger Metcalf, MBA. Written with AI assistance (Anthropic Claude).
