@@ -1,7 +1,8 @@
 # Math Theory Labs (Claude)
 
 Twelve HP Prime labs: eleven on famous problems in number theory and computing
-(ten unsolved problems and the Collatz conjecture) and LogicLab, a working tool
+(most of them unsolved; a proof of the Riemann hypothesis was released on
+20 November 2026, after that Lab was planned) and LogicLab, a working tool
 for truth tables, arguments, and Venn diagrams. Each lab has three files:
 
 - `<Name>Lab_Claude.txt`: the HP Prime program (PPL), to paste into a new program
