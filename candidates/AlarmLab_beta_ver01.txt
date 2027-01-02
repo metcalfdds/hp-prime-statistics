@@ -1,0 +1,1005 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// ALARMLAB - beta ver01
+// A demonstration for a statistics or a crime analysis course: is this
+//   month's crime count unusual?
+//   A town has some burglaries every month, and the count goes up and
+//     down by itself.  When should the chief of police worry?  The
+//     student drags a red alarm line up and down on a chart of 36
+//     months.  A low line gives many false alarms, and a high line finds
+//     a real rise late.  Two sliders change the average month and the
+//     size of a real rise that begins in month 25.  News shows the
+//     percent changes from month to month, which make big news out of
+//     random variation.  Month finds the probability of one month's
+//     count.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run AlarmLab() from the Program Catalog.  The list AW_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the average month, the rise in percent, the alarm line (the
+//   smallest count that sounds the alarm), the probability of a false
+//   alarm in a month, the probability of an alarm in a month after the
+//   rise, the average and the count of the page Month, and the
+//   probability on that page}.
+//
+// THE MODEL
+//   The count of a month is a Poisson number.  Its average is the
+//     average month, and from month 25 on the average is larger by the
+//     rise.  Each of the 36 months keeps one random number between 0 and
+//     1, and its count is the smallest k with P(X <= k) at or above that
+//     number.  So the same months change smoothly while a slider is
+//     dragged.
+//
+// THE FORMULAS (m is the average)
+//   The SD of a Poisson count is the square root of m.  The alarm sounds
+//     when a count is at or above the line L.  Months are independent,
+//     so the average number of months until an alarm is 1 / P(X >= L).
+//   P(X >= L) is a sum of positive terms from L up, and never 1 minus
+//     the other part, so that a small probability keeps its digits.
+//   THREE SDs: the line is the smallest whole number at or above m + 3
+//     m^0.5, which is the rule of Shewhart.
+//
+// SOURCES
+//   Shewhart, W. A. (1931). Economic control of quality of manufactured
+//     product. Van Nostrand.
+//   Wheeler, A. P. (2016). Tables and graphs for monitoring temporal
+//     crime trends: Translating theory into practical crime analysis
+//     advice. International Journal of Police Science & Management,
+//     18(3), 159-172.
+//
+// CREDITS: The control chart is Shewhart's (1924), and every large
+//   statistics program has one; StatGraphics, NCSS, and JMP IN gave the
+//   idea for this demonstration.  It was written new, with none of their
+//   code.
+// ============================================================
+
+EXPORT AW_VALS;
+
+// ---- the average month, the rise in percent, the place of the alarm line
+//      in SDs above the average, and as a count ----
+LOCAL awAv, awRi, awSg3, awL;
+// ---- a random number for each of the 36 months, the months in the order
+//      of these numbers (1 to 24, and then 25 to 36), and the counts ----
+LOCAL awR, awOd, awY;
+// ---- the top of the chart, the two probabilities of an alarm, and was
+//      anything moved yet ----
+LOCAL awTop, awP0, awP1, awMv;
+// ---- the page in sight (1 chart, 2 news, 3 month), the month that is
+//      picked on page 2, the average and the count of page 3, its bars,
+//      how many of them, and its probability ----
+LOCAL awPg, awPk, awMa, awMk, awMb, awMx;
+LOCAL awMp, awMw;
+LOCAL awSeed, awSdOK, awNMax;
+// ---- the place of the last tap ----
+LOCAL awTX, awTY;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL awBLUE, awMAG, awRED, awGRN, awORNG, awGRAY;
+LOCAL awFOOT, awGRID, awWHT, awBLK, awLBLU, awLORG;
+LOCAL awMn;
+LOCAL awWARM, awPINK, awEDGE, awSOFT;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- awCm: commas in big numbers (the fleet's routine, round 5) ----
+awCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+awF2(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN awCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+awTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == awMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("awMWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+awDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+awAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  awDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in awTX, awTY).
+awWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  awDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  awTX := -1; awTY := -1;
+  IF SIZE(wm1) > 0 THEN awTX := wm1(1); awTY := wm1(2); wk := -1; END;
+  awDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+awMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  awAfter();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+awPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, awWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+awLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+awPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, awFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN awWaitAny();
+END;
+
+// awFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+awFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := awWaitAny();
+  RETURN ntK;
+END;
+
+// A probability as a percent: "12.5%", "under 0.1%", "over 99.9%".
+awPct(pcP)
+BEGIN
+  IF pcP < 0.001 THEN RETURN "under 0.1%"; END;
+  IF pcP > 0.999 THEN RETURN "over 99.9%"; END;
+  RETURN awF2(100 * pcP, 1) + "%";
+END;
+
+// A text in font 1 with its middle at the pixel cnX.
+awMid(cnS, cnX, cnY, cnC)
+BEGIN
+  LOCAL cnW;
+  cnW := awTW(cnS);
+  TEXTOUT_P(cnS, G1, cnX - IP(cnW / 2), cnY, 1, cnC, cnW + 2);
+END;
+
+// A text in font 1 that ends at the pixel rtX.
+awRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := awTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// ------------------------------------------------------------
+// THE MONTHS
+// ------------------------------------------------------------
+
+// P(X >= ulK) for a Poisson number with the average ulM, as a sum of
+// positive terms.
+awUp(ulM, ulK)
+BEGIN
+  LOCAL ulT, ulS, ulI;
+  IF ulK <= 0 THEN RETURN 1; END;
+  ulT := EXP(0 - ulM);
+  IF ulK > ulM THEN
+    FOR ulI FROM 1 TO ulK DO ulT := ulT * ulM / ulI; END;
+    ulS := 0; ulI := ulK;
+    REPEAT
+      ulS := ulS + ulT; ulI := ulI + 1; ulT := ulT * ulM / ulI;
+    UNTIL ulT < ulS * 0.00000000001;
+    RETURN MIN(1, ulS);
+  END;
+  // ---- below the average the other part is not small ----
+  ulS := ulT;
+  FOR ulI FROM 1 TO ulK - 1 DO ulT := ulT * ulM / ulI; ulS := ulS + ulT; END;
+  RETURN MAX(0, 1 - ulS);
+END;
+
+// The counts of the months scA to scB for the average scM: the months are
+// taken in the order of their random numbers, so one walk up the Poisson
+// probabilities is enough.
+awWalk(scA, scB, scM)
+BEGIN
+  LOCAL scI, scK, scT, scC, scP;
+  scK := 0; scT := EXP(0 - scM); scC := scT;
+  FOR scI FROM scA TO scB DO
+    scP := awOd(scI);
+    WHILE scC < awR(scP) AND scK < 400 DO scK := scK + 1; scT := scT * scM / scK; scC := scC + scT; END;
+    awY(scP) := scK;
+  END;
+END;
+
+// The alarm line as a count, the top of the chart, and the two
+// probabilities.
+awLine()
+BEGIN
+  LOCAL lnT;
+  lnT := awAv * (1 + awRi / 100);
+  awTop := lnT + 4.6 * lnT ^ 0.5 + 1;
+  awL := CEILING(awAv + awSg3 * awAv ^ 0.5 - 0.000000001);
+  awL := MAX(FLOOR(awAv) + 1, MIN(IP(awTop), awL));
+  awP0 := awUp(awAv, awL);
+  awP1 := awUp(lnT, awL);
+END;
+
+// Everything that depends on the average and the rise.
+awCalc()
+BEGIN
+  awWalk(1, 24, awAv);
+  awWalk(25, 36, awAv * (1 + awRi / 100));
+  awLine();
+END;
+
+// 36 new months.
+awNew()
+BEGIN
+  LOCAL neI, neJ, neT, neA;
+  awR := MAKELIST(RANDOM, neI, 1, 36);
+  awOd := MAKELIST(neI, neI, 1, 36);
+  // ---- put the months of each part in the order of their numbers ----
+  FOR neI FROM 2 TO 36 DO
+    neT := awOd(neI); neJ := neI - 1; neA := IFTE(neI <= 24, 1, 25);
+    WHILE neJ >= neA DO
+      IF awR(awOd(neJ)) > awR(neT) THEN awOd(neJ + 1) := awOd(neJ); neJ := neJ - 1; ELSE awOd(neJ + 1) := neT; neA := 99; END;
+    END;
+    IF neA < 99 THEN awOd(neJ + 1) := neT; END;
+  END;
+  awY := MAKELIST(0, neI, 1, 36);
+  awPk := 0;
+  awCalc();
+END;
+
+// ------------------------------------------------------------
+// PAGE 1: THE CHART
+// ------------------------------------------------------------
+
+// A slider from siA to siB at y = 204, with its knob at siX.
+awKnob(siA, siB, siX, siC)
+BEGIN
+  RECT_P(G1, siA, 203, siB, 205, awGRID, awGRID);
+  RECT_P(G1, siX - 5, 197, siX + 5, 211, awWHT, siC);
+  LINE_P(G1, siX, 200, siX, 208, awWHT);
+END;
+
+// The average number of months until an alarm, for its probability in each
+// month: "6.4 months", "27 months (2.2 years)", "1,492 years".
+awWait(waP)
+BEGIN
+  LOCAL waN;
+  IF waP < 0.000001 THEN RETURN "over 80,000 years"; END;
+  waN := 1 / waP;
+  IF waN >= 1200 THEN RETURN awF2(waN / 12, 0) + " years"; END;
+  IF waN >= 23.95 THEN RETURN awF2(waN, 0) + " months (" + awF2(waN / 12, 1) + " years)"; END;
+  RETURN awF2(waN, IFTE(waN < 9.95, 1, 0)) + IFTE(waN < 1.05, " month", " months");
+END;
+
+// What the alarms on the chart are.
+awTell()
+BEGIN
+  LOCAL teI, teF, teR, teS;
+  teF := 0; teR := 0;
+  FOR teI FROM 1 TO 36 DO
+    IF awY(teI) >= awL THEN
+      IF teI <= 24 OR awRi == 0 THEN teF := teF + 1; ELSE IF teR == 0 THEN teR := teI; END; END;
+    END;
+  END;
+  teS := "In this chart: " + awF2(teF, 0) + " false " + IFTE(teF == 1, "alarm", "alarms");
+  IF awRi == 0 THEN RETURN teS + ", and no real rise."; END;
+  IF teR == 0 THEN RETURN teS + ", and the rise is not found."; END;
+  RETURN teS + ", and the rise is found in month " + awF2(teR, 0) + ".";
+END;
+
+awDraw()
+BEGIN
+  LOCAL dwI, dwX, dwY, dwS, dwT, dwO;
+  LOCAL dwC;
+  DIMGROB_P(G1, 320, 240, awWHT);
+  TEXTOUT_P("AlarmLab: is this month unusual?", G1, 6, 2, 2, awBLUE, 312);
+  TEXTOUT_P(IFTE(awMv == 1, awTell(), "Drag the red line.  When should the chief of police worry?"), G1, 6, 19, 1, awORNG, 312);
+  IF awRi > 0 THEN RECT_P(G1, 218, 34, 312, 127, awWARM, awWARM); END;
+  // ---- the scale: a step of 1, 2, 5, 10, 20, or 50 ----
+  dwS := 94 / awTop;
+  dwT := 1;
+  WHILE awTop / dwT > 6 DO dwT := dwT * IFTE(INSTRING("25", LEFT(STRING(dwT, 2, 0), 1)) == 1, 2.5, 2); END;
+  FOR dwI FROM 0 TO IP(awTop / dwT) DO
+    dwY := ROUND(128 - dwS * dwI * dwT, 0);
+    LINE_P(G1, 24, dwY, 312, dwY, IFTE(dwI == 0, awGRAY, awGRID));
+    awRt(awF2(dwI * dwT, 0), 21, dwY - 6, awGRAY);
+  END;
+  TEXTOUT_P("burglaries", G1, 27, 34, 1, awGRAY, 60);
+  awMid("no real change", IFTE(awRi > 0, 150, 190), 34, awBLUE);
+  IF awRi > 0 THEN awMid("a real rise", 265, 34, awORNG); END;
+  // ---- the average, in green ----
+  dwY := ROUND(128 - dwS * awAv, 0);
+  FOR dwI FROM 24 TO 304 STEP 10 DO LINE_P(G1, dwI, dwY, dwI + 5, dwY, awGRN); END;
+  // ---- the months ----
+  FOR dwI FROM 1 TO 36 DO
+    dwX := 20 + 8 * dwI; dwY := ROUND(128 - dwS * awY(dwI), 0);
+    IF dwI > 1 THEN LINE_P(G1, dwX - 8, dwO, dwX, dwY, awEDGE); END;
+    dwO := dwY;
+  END;
+  FOR dwI FROM 1 TO 36 DO
+    dwX := 20 + 8 * dwI; dwY := MAX(35, ROUND(128 - dwS * awY(dwI), 0));
+    IF awY(dwI) >= awL THEN
+      RECT_P(G1, dwX - 3, dwY - 3, dwX + 3, dwY + 3, awRED, awRED);
+    ELSE
+      RECT_P(G1, dwX - 2, dwY - 2, dwX + 2, dwY + 2, awBLUE, awBLUE);
+    END;
+  END;
+  FOR dwI FROM 1 TO 4 DO dwC := {1, 12, 24, 36}; awMid(awF2(dwC(dwI), 0), 20 + 8 * dwC(dwI), 130, awGRAY); END;
+  TEXTOUT_P("month", G1, 252, 130, 1, awGRAY, 40);
+  // ---- the alarm line, half a step under the count that sounds it ----
+  dwY := ROUND(128 - dwS * (awL - 0.5), 0);
+  LINE_P(G1, 24, dwY, 312, dwY, awRED); LINE_P(G1, 24, dwY + 1, 312, dwY + 1, awRED);
+  RECT_P(G1, 313, dwY - 4, 319, dwY + 5, awRED, awRED);
+  // ---- what the line does ----
+  TEXTOUT_P("The alarm comes at " + awF2(awL, 0) + " or more, " + awF2((awL - awAv) / awAv ^ 0.5, 1) + " SDs above the average of " + awF2(awAv, 0) + ".", G1, 6, 143, 1, awRED, 312);
+  TEXTOUT_P("If nothing changes: a false alarm every " + awWait(awP0) + ".", G1, 6, 155, 1, awBLUE, 312);
+  IF awRi > 0 THEN
+    TEXTOUT_P("A real rise of " + awF2(awRi, 0) + "% is found after about " + awWait(awP1) + ".", G1, 6, 167, 1, awMAG, 312);
+  ELSE
+    TEXTOUT_P("There is no real rise now.  Drag the right slider for one.", G1, 6, 167, 1, awMAG, 312);
+  END;
+  // ---- the two sliders ----
+  TEXTOUT_P("Average month: " + awF2(awAv, 0), G1, 6, 182, 1, awBLK, 150);
+  awKnob(12, 140, ROUND(12 + 128 * (awAv - 2) / 38, 0), awGRN);
+  TEXTOUT_P("Real rise from month 25: " + awF2(awRi, 0) + "%", G1, 168, 182, 1, awMAG, 150);
+  awKnob(174, 304, 174 + 13 * awRi / 10, awMAG);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "3 SDs", "News", "Month", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 2: THE HEADLINE
+// ------------------------------------------------------------
+
+// The change of month pcI from the month before, in percent; 9999 when the
+// month before had no burglary.
+awChg(pcI)
+BEGIN
+  IF awY(pcI - 1) == 0 THEN RETURN 9999; END;
+  RETURN 100 * (awY(pcI) - awY(pcI - 1)) / awY(pcI - 1);
+END;
+
+// Picks the month with the largest rise in percent.
+awBig()
+BEGIN
+  LOCAL bgI, bgM;
+  bgM := -101; awPk := 2;
+  FOR bgI FROM 2 TO 36 DO
+    IF awChg(bgI) > bgM AND awChg(bgI) < 9999 THEN bgM := awChg(bgI); awPk := bgI; END;
+  END;
+END;
+
+awDraw2()
+BEGIN
+  LOCAL d2I, d2X, d2Y, d2C, d2N, d2S;
+  LOCAL d2B, d2A;
+  IF awPk == 0 THEN awBig(); END;
+  DIMGROB_P(G1, 320, 240, awWHT);
+  TEXTOUT_P("AlarmLab: the news", G1, 6, 2, 2, awBLUE, 312);
+  TEXTOUT_P("Each bar compares a month with the month before.  Tap a bar.", G1, 6, 19, 1, awORNG, 312);
+  // ---- the bars: 100% is 40 pixels, and a rise over 130% is cut ----
+  awRt("100%", 31, 42, awGRAY); awRt("0%", 31, 82, awGRAY); awRt("−100%", 31, 122, awGRAY);
+  LINE_P(G1, 34, 48, 314, 48, awGRID); LINE_P(G1, 34, 128, 314, 128, awGRID);
+  d2N := 0; d2B := 0;
+  FOR d2I FROM 2 TO 36 DO
+    d2X := 20 + 8 * d2I; d2C := awChg(d2I);
+    IF d2C < 9999 THEN
+      d2B := d2B + 1;
+      IF d2C >= 25 THEN d2N := d2N + 1; END;
+      d2Y := ROUND(88 - 0.4 * MIN(130, d2C), 0);
+      IF d2I == awPk THEN RECT_P(G1, d2X - 4, 35, d2X + 4, 129, awPINK, awPINK); END;
+      IF d2C > 0 THEN RECT_P(G1, d2X - 2, d2Y, d2X + 2, 88, awMAG, awMAG); END;
+      IF d2C < 0 THEN RECT_P(G1, d2X - 2, 88, d2X + 2, d2Y, awBLUE, awBLUE); END;
+    END;
+  END;
+  LINE_P(G1, 34, 88, 314, 88, awGRAY);
+  // ---- the headline of the picked month ----
+  d2C := awChg(awPk);
+  RECT_P(G1, 20, 136, 300, 158, awBLK, #F5F2E6h);
+  IF d2C == 9999 THEN d2S := "BURGLARS ARE BACK!"; ELSE d2S := "BURGLARIES " + IFTE(d2C > 0, "UP ", "DOWN ") + awF2(ABS(d2C), 0) + "%!"; END;
+  IF d2C == 0 THEN d2S := "NO NEWS TODAY"; END;
+  TEXTOUT_P(d2S, G1, 30, 139, 3, awBLK, 264);
+  d2A := awAv * IFTE(awPk >= 25, 1 + awRi / 100, 1);
+  TEXTOUT_P("Month " + awF2(awPk, 0) + " had " + awF2(awY(awPk), 0) + ", and month " + awF2(awPk - 1, 0) + " had " + awF2(awY(awPk - 1), 0) + ".  The average is " + awF2(d2A, IFTE(d2A == IP(d2A), 0, 1)) + IFTE(awPk >= 25 AND awRi > 0, " now.", "."), G1, 6, 164, 1, awBLK, 312);
+  IF awPk == 25 AND awRi > 0 THEN
+    TEXTOUT_P("The real rise began in this month.", G1, 6, 177, 1, awMAG, 312);
+  ELSE
+    TEXTOUT_P("Nothing had changed in the town.  This is random variation.", G1, 6, 177, 1, awMAG, 312);
+  END;
+  TEXTOUT_P("In " + awF2(d2N, 0) + " of these " + awF2(d2B, 0) + " months, the count went up by 25% or more.", G1, 6, 190, 1, awRED, 312);
+  TEXTOUT_P("Small counts make large percents.", G1, 6, 203, 1, awGRN, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Largest", "Back", "", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: ONE MONTH
+// ------------------------------------------------------------
+
+// The Poisson probabilities for the average of page 3, from 0 up.
+awBars()
+BEGIN
+  LOCAL baI, baT;
+  awMx := CEILING(awMa + 5 * awMa ^ 0.5 + 2);
+  awMb := MAKELIST(0, baI, 1, awMx + 1);
+  baT := EXP(0 - awMa);
+  awMb(1) := baT;
+  FOR baI FROM 1 TO awMx DO baT := baT * awMa / baI; awMb(baI + 1) := baT; END;
+  awMw := 290 / (awMx + 1);
+END;
+
+// The probability of the count of page 3 or more, or of it or fewer when
+// it is below the average.
+awProb()
+BEGIN
+  LOCAL prI, prS;
+  IF awMk >= awMa THEN awMp := awUp(awMa, awMk); RETURN 1; END;
+  prS := 0;
+  FOR prI FROM 1 TO awMk + 1 DO prS := prS + awMb(prI); END;
+  awMp := prS;
+  RETURN 0;
+END;
+
+awDraw3()
+BEGIN
+  LOCAL d3I, d3X, d3W, d3M, d3C, d3H;
+  LOCAL d3S, d3T;
+  d3H := awProb();
+  DIMGROB_P(G1, 320, 240, awWHT);
+  TEXTOUT_P("AlarmLab: one month", G1, 6, 2, 2, awBLUE, 312);
+  TEXTOUT_P("Drag the red line to a count.  How often does it come by itself?", G1, 6, 19, 1, awORNG, 312);
+  d3M := MAX(awMb);
+  d3W := MAX(0, IP(awMw) - 2);
+  FOR d3I FROM 0 TO awMx DO
+    d3X := ROUND(16 + awMw * d3I, 0);
+    d3C := awEDGE;
+    IF d3H == 1 AND d3I >= awMk THEN d3C := awRED; END;
+    IF d3H == 0 AND d3I <= awMk THEN d3C := awRED; END;
+    RECT_P(G1, d3X, 134 - MAX(1, ROUND(96 * awMb(d3I + 1) / d3M, 0)), d3X + d3W, 134, d3C, d3C);
+  END;
+  LINE_P(G1, 12, 135, 312, 135, awGRAY);
+  // ---- the scale ----
+  d3T := 1;
+  WHILE awMx / d3T > 8 DO d3T := d3T * IFTE(INSTRING("25", LEFT(STRING(d3T, 2, 0), 1)) == 1, 2.5, 2); END;
+  FOR d3I FROM 0 TO IP(awMx / d3T) DO
+    d3X := ROUND(16 + awMw * d3I * d3T + d3W / 2, 0);
+    LINE_P(G1, d3X, 135, d3X, 138, awGRAY);
+    IF d3X < 304 THEN awMid(awF2(d3I * d3T, 0), d3X, 140, awGRAY); END;
+  END;
+  // ---- the average in green, and the count in red ----
+  d3X := ROUND(16 + awMw * awMa + d3W / 2, 0);
+  LINE_P(G1, d3X, 34, d3X, 134, awGRN);
+  d3X := ROUND(16 + awMw * awMk + d3W / 2, 0);
+  LINE_P(G1, d3X, 34, d3X, 134, awRED);
+  FILLPOLY_P(G1, {{d3X - 5, 33}, {d3X + 5, 33}, {d3X, 41}}, awRED);
+  // ---- the answer in words ----
+  TEXTOUT_P("Average (green): " + awF2(awMa, IFTE(FP(awMa) == 0, 0, 1)) + ".  This month (red): " + awF2(awMk, 0) + ".", G1, 6, 154, 2, awBLK, 312);
+  d3S := IFTE(d3H == 1, " or more", " or fewer");
+  IF awMk == 0 THEN d3S := ""; END;
+  TEXTOUT_P("A count of " + awF2(awMk, 0) + d3S + " comes in " + awPct(awMp) + " of all months.", G1, 6, 173, 1, awRED, 312);
+  IF awMp < 0.000001 THEN
+    TEXTOUT_P("That is less than one month in 1,000,000.", G1, 6, 186, 1, awRED, 312);
+  ELSE
+    TEXTOUT_P("That is about one month in " + awF2(1 / awMp, IFTE(awMp > 0.1, 1, 0)) + ".", G1, 6, 186, 1, awRED, 312);
+  END;
+  IF awMp > 0.05 THEN
+    d3S := "Such a month is nothing unusual.";
+  ELSE
+    IF awMp > 0.0027 THEN d3S := "This is not common.  Look at the next month, too."; ELSE d3S := "This is rare.  Something may have changed."; END;
+  END;
+  TEXTOUT_P(d3S, G1, 6, 201, 1, awGRN, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Type", "", "Back", "", "Help", "Menu"});
+END;
+
+// The page in sight.
+awShow()
+BEGIN
+  IF awPg == 1 THEN awDraw(); END;
+  IF awPg == 2 THEN awDraw2(); END;
+  IF awPg == 3 THEN awDraw3(); END;
+END;
+
+// Opens page 3 with the average of the chart and the count 19 for 12.
+awGo3()
+BEGIN
+  awPg := 3;
+  IF awMa == 0 THEN
+    awMa := awAv; awMk := CEILING(awAv + 2 * awAv ^ 0.5);
+    awBars();
+  END;
+END;
+
+// Type a town's average and the count of one month.  Cancel changes
+// nothing.
+awType()
+BEGIN
+  LOCAL tyA, tyK, tyGo, tyOK;
+  tyA := awMa; tyK := awMk;
+  tyGo := 0;
+  WHILE tyGo == 0 DO
+    tyOK := INPUT({{tyA,[0]}, {tyK,[0]}}, "One month", {"Average:", "This month:"},
+      {"Average count in a month, from 0.5 to 60", "Count of this month, a whole number from 0"});
+    awAfter();
+    IF tyOK == 0 THEN RETURN 0; END;
+    IF tyA < 0.5 OR tyA > 60 THEN
+      awMsg("The average must be from 0.5 to 60, so nothing was changed.");
+    ELSE
+      tyA := ROUND(tyA, 1);
+      IF tyK < 0 OR FP(tyK) <> 0 OR tyK > CEILING(tyA + 5 * tyA ^ 0.5 + 2) THEN
+        awMsg("The count of this month must be a whole number from 0 to " + awF2(CEILING(tyA + 5 * tyA ^ 0.5 + 2), 0) + " for this average, so nothing was changed.");
+      ELSE
+        tyGo := 1;
+      END;
+    END;
+  END;
+  awMa := tyA; awMk := tyK;
+  awBars();
+  RETURN 1;
+END;
+
+// A finger that slides from slX, slY: 1 the alarm line, 2 and 3 the two
+// sliders of page 1, 4 the bars of page 2, 5 the count of page 3.  The wait
+// has a limit of 20 seconds (TICKS), because a MOUSE reading can stay
+// "down" on some hardware.
+awSlide(slW, slX, slY)
+BEGIN
+  LOCAL slM, slM1, slT, slN;
+  slT := TICKS;
+  REPEAT
+    IF slW == 1 THEN
+      slN := MAX(FLOOR(awAv) + 1, MIN(IP(awTop), ROUND((128 - slY) * awTop / 94 + 0.5, 0)));
+      IF slN <> awL THEN awSg3 := (slN - awAv) / awAv ^ 0.5; awMv := 1; awLine(); awDraw(); END;
+    END;
+    IF slW == 2 THEN
+      slN := MAX(2, MIN(40, 2 + ROUND((slX - 12) * 38 / 128, 0)));
+      IF slN <> awAv THEN awAv := slN; awMv := 1; awCalc(); awDraw(); END;
+    END;
+    IF slW == 3 THEN
+      slN := MAX(0, MIN(100, 10 * ROUND((slX - 174) / 13, 0)));
+      IF slN <> awRi THEN awRi := slN; awMv := 1; awCalc(); awDraw(); END;
+    END;
+    IF slW == 4 THEN
+      slN := MAX(2, MIN(36, ROUND((slX - 20) / 8, 0)));
+      IF slN <> awPk THEN awPk := slN; awDraw2(); END;
+    END;
+    IF slW == 5 THEN
+      slN := MAX(0, MIN(awMx, IP((slX - 15) / awMw)));
+      IF slN <> awMk THEN awMk := slN; awDraw3(); END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); slY := slM1(2); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+awHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    awPage("AlarmLab help 1/6: What to do", awBLUE, awLBLU);
+    awLn("Each dot is a month, and its height is the number of burglaries.", 30, awBLK);
+    awLn("In the first 24 months nothing changes in the town.  In month", 43, awBLK);
+    awLn("25, a real rise begins.", 56, awBLK);
+    awLn("1.  Drag the red line down.  Dots at or above it turn red: the", 74, awRED);
+    awLn("alarm sounds.  Before month 25, these alarms are false.", 87, awRED);
+    awLn("2.  Drag the red line up.  The false alarms go away, but the real", 105, awMAG);
+    awLn("rise is found later.", 118, awMAG);
+    awLn("3.  Drag the two sliders.  Is it easier to find a rise in a small town", 136, awBLUE);
+    awLn("or in a large one?", 149, awBLUE);
+    awLn("Tap the New button for 36 other months.  The up and down", 167, awORNG);
+    awLn("arrow keys move the red line, the left and right arrow keys", 180, awORNG);
+    awLn("change the average, and the + and − keys change the rise.", 193, awORNG);
+  END;
+  IF hgI == 2 THEN
+    awPage("AlarmLab help 2/6: Two mistakes", awBLUE, awWHT);
+    awLn("An alarm line can make two mistakes.  It can sound the alarm", 30, awBLK);
+    awLn("when nothing has changed.  Or it can stay silent when something", 43, awBLK);
+    awLn("has changed.", 56, awBLK);
+    awLn("No line avoids both.  A lower line finds a rise sooner and gives", 74, awBLUE);
+    awLn("more false alarms.  A higher line does the opposite.  The two", 87, awBLUE);
+    awLn("sentences under the chart show this with exact numbers.", 100, awBLUE);
+    awLn("A hypothesis test has the same problem.  There the false alarm is", 118, awMAG);
+    awLn("called a Type I error, and the rise that is missed is called a Type", 131, awMAG);
+    awLn("II error.", 144, awMAG);
+    awLn("In a town with 40 burglaries a month, a line at 3 SDs finds a rise", 162, awGRN);
+    awLn("of 50% in about 2 months.  In a town with 2 a month, it takes 30", 175, awGRN);
+    awLn("months, although the rise is just as large.", 188, awGRN);
+  END;
+  IF hgI == 3 THEN
+    awPage("AlarmLab help 3/6: Three standard deviations", awBLUE, awWHT);
+    awLn("Walter Shewhart worked for the company that made telephones", 30, awBLK);
+    awLn("for the Bell System.  In 1924 he drew the first chart of this kind,", 43, awBLK);
+    awLn("to see when a machine in a factory needed repair.", 56, awBLK);
+    awLn("He put the line 3 standard deviations (SDs) above the average.  It", 74, awBLUE);
+    awLn("is called a control chart.  The button 3 SDs puts the red", 87, awBLUE);
+    awLn("line there.", 100, awBLUE);
+    awLn("For counts of rare events, the SD is about the square root of the", 118, awMAG);
+    awLn("average.  An average of 16 burglaries has an SD of 4, so a month", 131, awMAG);
+    awLn("with 20 is only 1 SD above the average.", 144, awMAG);
+    awLn("A control chart also has a line below the average.  A month", 162, awGRN);
+    awLn("under it says that something got better.", 175, awGRN);
+  END;
+  IF hgI == 4 THEN
+    awPage("AlarmLab help 4/6: The news", awBLUE, awWHT);
+    awLn("Newspapers like percents: burglaries up 60% in one month!  The", 30, awBLK);
+    awLn("News page shows the change of every month from the", 43, awBLK);
+    awLn("month before.", 56, awBLK);
+    awLn("When the counts are small, large percents are common.  From 5", 74, awBLUE);
+    awLn("to 8 is a rise of 60%, and it can be random variation and", 87, awBLUE);
+    awLn("nothing else.", 100, awBLUE);
+    awLn("There is a second trap.  A rise of 100% and then a fall of 50%", 118, awMAG);
+    awLn("brings the count back to where it was, but the two percents", 131, awMAG);
+    awLn("look different.", 144, awMAG);
+    awLn("A better way is to compare this month with the average of many", 162, awGRN);
+    awLn("months, and to ask how often a count this large comes by itself.", 175, awGRN);
+    awLn("Wheeler (2016) gives this advice to crime analysts.", 188, awGRN);
+  END;
+  IF hgI == 5 THEN
+    awPage("AlarmLab help 5/6: Real towns", awBLUE, awWHT);
+    awLn("In this program, one month tells nothing about the next one, and", 30, awBLK);
+    awLn("every month has the same average.  Real towns are less simple.", 43, awBLK);
+    awLn("Crime has seasons.  Compare this July with other Julys, and not", 61, awBLUE);
+    awLn("with January.", 74, awBLUE);
+    awLn("One burglar can break into ten houses in a week.  Because of", 92, awMAG);
+    awLn("this, real counts often vary more than the square root says, and", 105, awMAG);
+    awLn("a line at 3 SDs gives more false alarms than the program", 118, awMAG);
+    awLn("tells you.", 131, awMAG);
+    awLn("People also report more in some months than in others, and a", 149, awORNG);
+    awLn("new way of counting looks like a change in crime.", 162, awORNG);
+    awLn("SeriesLab shows how to judge a change that began at a known", 180, awGRN);
+    awLn("time, and RateLab compares towns of different size.", 193, awGRN);
+  END;
+  IF hgI == 6 THEN
+    awPage("AlarmLab help 6/6: One month, Settings, and sources", awBLUE, awWHT);
+    awLn("The Month page asks about one month.  Drag the red line to its", 30, awBLK);
+    awLn("count, or tap Type and type your own town's average and", 43, awBLK);
+    awLn("its count.", 56, awBLK);
+    awLn("Choose Settings in the menu, and type a seed above 0, and the", 74, awBLUE);
+    awLn("months are the same ones every time.", 87, awBLUE);
+    awLn("When the program ends, the list AW_VALS in Home holds the", 105, awGRN);
+    awLn("average, the rise, the alarm line, the two probabilities of an alarm", 118, awGRN);
+    awLn("in a month, and the numbers of the Month page.", 131, awGRN);
+    awLn("Shewhart, W. A. (1931). Economic control of quality of", 149, awGRAY);
+    awLn("manufactured product. Van Nostrand.", 162, awGRAY);
+    awLn("Wheeler, A. P. (2016). Tables and graphs for monitoring", 180, awGRAY);
+    awLn("temporal crime trends. International Journal of Police Science &", 193, awGRAY);
+    awLn("Management, 18(3), 159-172.", 206, awGRAY);
+  END;
+  RETURN awPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+awFrHelp()
+BEGIN
+  RETURN awFrNote("Help: reading the result", {"The count of a month goes up and down although",
+    "nothing changes in the town. Most months are near the",
+    "average, and a few are far from it.",
+    "The red line decides which months count as unusual. A",
+    "month far above the average is worth a look, but even",
+    "then it may be random variation."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the page in sight.
+awHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF awFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := awHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The help page about the page in sight.
+awHp()
+BEGIN
+  LOCAL hqL;
+  hqL := {1, 4, 6};
+  RETURN hqL(awPg);
+END;
+
+// Sets the random numbers from the seed.
+awStart()
+BEGIN
+  awSdOK := 1;
+  IF awSeed > 0 THEN
+    IFERR RANDSEED(awSeed); THEN awSdOK := 0; END;
+  ELSE
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN awSdOK := 1; END;
+  END;
+END;
+
+// The seed.  Cancel changes nothing.
+awSet()
+BEGIN
+  LOCAL seGo, seS, seOK;
+  seS := awSeed;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new months"});
+    awAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      awMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    ELSE
+      seGo := 1;
+    END;
+  END;
+  awSeed := seS;
+  awStart();
+  IF awSdOK == 0 THEN awMsg("The seed could not be set on this calculator, so the months will be new ones."); END;
+  awNew();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+awMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "AlarmLab", {"The chart", "The news", "One month", "New months", "The line at 3 SDs", "Settings", "Help", "Quit"});
+  awAfter();
+  IF muI == 1 THEN awPg := 1; END;
+  IF muI == 2 THEN awPg := 2; END;
+  IF muI == 3 THEN awGo3(); END;
+  IF muI == 4 THEN awNew(); IF awPg == 3 THEN awPg := 1; END; END;
+  IF muI == 5 THEN awSg3 := 3; awLine(); awPg := 1; END;
+  IF muI == 6 THEN awSet(); END;
+  IF muI == 7 THEN awHelp(awHp()); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+awInit()
+BEGIN
+  // ---- house colours ----
+  awBLUE := #003CC8h; awMAG := #B400B4h; awRED := #FF0000h;
+  awGRN := #008C3Ch; awORNG := #C83C00h; awGRAY := #5A5A5Ah;
+  awFOOT := #1E90FFh; awGRID := #D2D7E1h; awWHT := #FFFFFFh;
+  awBLK := #000000h; awLBLU := #DCE6FFh; awLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  awMn := CHAR(8722);
+  awTX := -1; awTY := -1;
+  awWARM := #FFF3E0h; awPINK := #FFD2D2h; awEDGE := #A0B4E6h; awSOFT := #18FE34h;
+  awAv := 12; awRi := 50; awSg3 := 2; awPg := 1; awMv := 0;
+  awMa := 0; awMk := 0; awMp := 0; awSeed := 0;
+  awNMax := 1637940;
+  awStart();
+  awNew();
+  AW_VALS := {};
+END;
+
+// AW_VALS: the last numbers, kept in Home.
+awVals()
+BEGIN
+  AW_VALS := {awAv, awRi, awL, awP0, awP1, awMa, awMk, awMp};
+END;
+
+// The opening page.
+awWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, awWHT);
+  RECT_P(G1, 4, 4, 315, 235, awORNG, awLORG);
+  TEXTOUT_P("AlarmLab", G1, 14, 10, 3, awBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, awGRAY, 64);
+  TEXTOUT_P("This town has about 12 burglaries in a month. This", G1, 14, 34, 2, awBLK, 298);
+  TEXTOUT_P("month it had 19. Should the chief of police worry?", G1, 14, 50, 2, awBLK, 298);
+  TEXTOUT_P("Drag the red alarm line up and down with your finger or", G1, 14, 73, 2, awBLK, 298);
+  TEXTOUT_P("the mouse, and watch the two numbers under", G1, 14, 89, 2, awBLK, 298);
+  TEXTOUT_P("the chart.", G1, 14, 105, 2, awBLK, 298);
+  TEXTOUT_P("The News button shows why a headline such as 'up 60%!' can", G1, 14, 128, 1, awMAG, 298);
+  TEXTOUT_P("be nothing.  The Month button finds how often a count comes", G1, 14, 141, 1, awMAG, 298);
+  TEXTOUT_P("by itself.", G1, 14, 154, 1, awMAG, 298);
+  TEXTOUT_P("The town and its burglaries are made up.", G1, 14, 174, 1, awGRN, 298);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 192, 1, awRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, awFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  awWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT AlarmLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  awInit();
+  awWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    awDrain();
+    IF mnNew == 1 THEN awShow(); awVals(); END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on a page drags what is there
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        awDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        mnS := 0;
+        IF awPg == 1 THEN
+          IF mnY >= 180 THEN mnS := IFTE(mnX < 157, 2, 3); ELSE IF mnY >= 28 AND mnY <= 138 THEN mnS := 1; END; END;
+        ELSE
+          IF mnY >= 28 AND mnY <= 150 THEN mnS := IFTE(awPg == 2, 4, 5); END;
+        END;
+        IF mnS > 0 THEN awSlide(mnS, mnX, mnY); mnNew := 1; ELSE awDrain(); END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to the chart, or quit
+        IF awPg > 1 THEN awPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF awPg == 1 THEN
+        IF mnK == 2 OR mnK == 12 THEN                      // up and down: the alarm line
+          mnS := MAX(FLOOR(awAv) + 1, MIN(IP(awTop), awL + IFTE(mnK == 2, 1, -1)));
+          awSg3 := (mnS - awAv) / awAv ^ 0.5; awLine(); awMv := 1; mnNew := 1;
+        END;
+        IF mnK == 7 OR mnK == 8 THEN                       // left and right: the average
+          awAv := MAX(2, MIN(40, awAv + IFTE(mnK == 7, -1, 1))); awCalc(); mnNew := 1;
+        END;
+        IF mnK == 50 OR mnK == 45 THEN                     // + and -: the rise
+          awRi := MAX(0, MIN(100, awRi + IFTE(mnK == 50, 10, -10))); awCalc(); mnNew := 1;
+        END;
+      END;
+      IF awPg == 2 AND (mnK == 7 OR mnK == 8) THEN          // left and right: the month
+        awPk := MAX(2, MIN(36, awPk + IFTE(mnK == 7, -1, 1))); mnNew := 1;
+      END;
+      IF awPg == 3 AND (mnK == 7 OR mnK == 8) THEN          // left and right: the count
+        awMk := MAX(0, MIN(awMx, awMk + IFTE(mnK == 7, -1, 1))); mnNew := 1;
+      END;
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := awMenu(); END;
+    IF mnAct == 5 THEN awHelp(awHp()); END;
+    IF awPg == 1 THEN
+      IF mnAct == 1 THEN awNew(); END;
+      IF mnAct == 2 THEN awSg3 := 3; awLine(); awMv := 1; END;
+      IF mnAct == 3 THEN awPg := 2; END;
+      IF mnAct == 4 THEN awGo3(); END;
+    ELSE
+      IF awPg == 2 THEN
+        IF mnAct == 1 THEN awNew(); END;
+        IF mnAct == 2 THEN awBig(); END;
+      ELSE
+        IF mnAct == 1 THEN awType(); END;
+      END;
+      IF mnAct == 3 THEN awPg := 1; END;
+    END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  awVals();
+  mnS := "AlarmLab: average " + awF2(awAv, 0) + ", alarm at " + awF2(awL, 0) + ": a false alarm every " + awWait(awP0) + "; see AW_VALS";
+  RETURN mnS;
+END;

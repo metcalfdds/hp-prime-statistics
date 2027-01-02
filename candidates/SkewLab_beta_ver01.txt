@@ -1,0 +1,914 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// SKEWLAB - beta ver01
+// A demonstration for a statistics course: make a skewed histogram
+//   symmetric.
+//   Many numbers in the study of crime have a long tail on one side:
+//     days until a dead person is identified, fines, response times.
+//     The student drags a slider, and the program raises every number to
+//     a power, or takes its logarithm, and draws the histogram again.
+//     The marks on the scale keep the old units, so the student sees how
+//     the slider stretches the small numbers and squeezes the large
+//     ones.  A red triangle marks the mean, and a green one marks the
+//     median.  When the histogram is symmetric, the two meet.  Dots
+//     draws the normal plot, and Table compares the mean and the
+//     standard deviation as they are and after the change, turned back
+//     into the old units.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run SkewLab() from the Program Catalog.  The list SK_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the set of numbers (1 to 5, or 6 for D1), how many numbers, the
+//   power, the skewness at that power, the skewness of the numbers as
+//   they are, the mean turned back, the median, the percent within one
+//   SD of the mean}.
+//
+// THE NUMBERS
+//   Five sets of 120 made-up numbers, each with a reason for its best
+//     power: days until a person is identified (the logarithm), areas of
+//     bloodstains (the square root, which goes with the width), minutes
+//     for the same 10 miles (1 divided by the number, which goes with
+//     the speed), exam scores with a tail at the left (the power 2.5),
+//     and heights, which are symmetric as they are.  The build script
+//     drew them, and no study has measured them.  The sixth set is the
+//     student's own list D1: 10 to 120 numbers from 0.01 to 99,999.
+//
+// THE FORMULAS
+//   For the power p, a number x gets the place u = (x^p - a^p) / (b^p -
+//     a^p) between 0 and 1, where a is the smallest and b is the largest
+//     number.  For p = 0, u = LN(x / a) / LN(b / a), which is the limit
+//     of the first formula when p goes to 0.  A negative power turns the
+//     order around, and this formula turns it back.  Every number keeps
+//     its place in the order, whatever the power is.  This is the family
+//     of Box and Cox (1964).
+//   The skewness is the mean of (u - m)^3, divided by the 1.5th power of
+//     the mean of (u - m)^2, where m is the mean of u.  It is 0 for a
+//     symmetric set, above 0 for a long tail at the right, and below 0
+//     for one at the left.  A larger power always makes it larger, so
+//     Best finds the power with the skewness nearest to 0 by cutting the
+//     slider in half again and again.
+//   TURNED BACK: the mean of u, or the mean plus or minus one SD, is
+//     turned into a number in the old units with the formula read
+//     backward.
+//   THE NORMAL PLOT: number i of n is drawn against the normal quantile
+//     of (i - 0.375) / (n + 0.25).
+//
+// SOURCES
+//   Box, G. E. P., & Cox, D. R. (1964). An analysis of transformations.
+//     Journal of the Royal Statistical Society, Series B, 26(2),
+//     211-252.
+//   Tukey, J. W. (1977). Exploratory data analysis. Addison-Wesley.
+//   Young, F. W. (1996). ViSta: The Visual Statistics System. University
+//     of North Carolina.
+//
+// CREDITS: The slider for the power is an idea from ViSta, a free
+//   program by Forrest W. Young, whose plots change while the power of
+//   Box and Cox is dragged.  This program was written new, with none of
+//   its code.
+// ============================================================
+
+EXPORT SK_VALS;
+
+// ---- the numbers in order, how many, the smallest and the largest one,
+//      the median, and the decimals that the page shows ----
+LOCAL skX, skN, skA, skB, skMed, skDc;
+// ---- the set (1 to 6), the place of the slider (1 to 51: the power is
+//      (place - 21) / 10), the page in sight (1 bars, 2 dots, 3 table) ----
+LOCAL skDs, skPi, skPg;
+// ---- what was found at each place of the slider, kept: was it done, and
+//      {counts of 16 bars, mean, SD, skewness, percent within one SD} ----
+LOCAL skCk, skCc;
+// ---- names, units, marks on the scale, and the sentences ----
+LOCAL skNm, skNc, skUn, skTk, skMs, skMk;
+// ---- the normal quantiles of the plot, and the place of the slider that
+//      Best found for these numbers (0: not looked for yet) ----
+LOCAL skQ, skCap, skBp;
+// ---- the place of the last tap ----
+LOCAL skTX, skTY;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL skBLUE, skMAG, skRED, skGRN, skORNG, skGRAY;
+LOCAL skFOOT, skGRID, skWHT, skBLK, skLBLU, skLORG;
+LOCAL skMn;
+LOCAL skHIST, skCURV, skMIST;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- skCm: commas in big numbers (the fleet's routine, round 5) ----
+skCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+skF2(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN skCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+skTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == skMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("skMWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+skDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+skAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  skDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in skTX, skTY).
+skWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  skDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  skTX := -1; skTY := -1;
+  IF SIZE(wm1) > 0 THEN skTX := wm1(1); skTY := wm1(2); wk := -1; END;
+  skDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+skMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  skAfter();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+skPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, skWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+skLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+skPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, skFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN skWaitAny();
+END;
+
+// skFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+skFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := skWaitAny();
+  RETURN ntK;
+END;
+
+// A text in font 1 with its middle at the pixel cnX.
+skMid(cnS, cnX, cnY, cnC)
+BEGIN
+  LOCAL cnW;
+  cnW := skTW(cnS);
+  TEXTOUT_P(cnS, G1, cnX - IP(cnW / 2), cnY, 1, cnC, cnW + 2);
+END;
+
+// A text in font 1 that ends at the pixel rtX.
+skRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := skTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// Gets set gsI ready: in order, with its median and its marks.
+skReady(gsI)
+BEGIN
+  LOCAL rdI, rdK;
+  skDs := gsI;
+  skN := SIZE(skX);
+  skA := skX(1); skB := skX(skN);
+  skMed := (skX(IP((skN + 1) / 2)) + skX(IP(skN / 2) + 1)) / 2;
+  skCk := MAKELIST(0, rdI, 1, 51);
+  skCc := MAKELIST(0, rdI, 1, 51);
+  skQ := MAKELIST(NORMALD_ICDF(0, 1, (rdI - 0.375) / (skN + 0.25)), rdI, 1, skN);
+  skDc := 1;
+  IF gsI < 6 THEN
+    skMk := skTk(gsI);
+  ELSE
+    // ---- marks at 1, 2, and 5 times a power of ten ----
+    skMk := {};
+    FOR rdK FROM -2 TO 4 DO
+      skMk := CONCAT(skMk, {10 ^ rdK, 2 * 10 ^ rdK, 5 * 10 ^ rdK});
+    END;
+    IF skMed < 10 THEN skDc := 2; END;
+  END;
+  skPi := 31; skBp := 0;
+END;
+
+// The five made-up sets (written by the build script).
+skData(daI)
+BEGIN
+  IF daI == 1 THEN skX := {1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+      5, 6, 6, 7, 8, 8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11, 12, 12, 12,
+      12, 13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 16, 16, 17, 18, 18, 19, 19, 19, 19,
+      19, 20, 20, 21, 22, 22, 23, 23, 23, 23, 25, 26, 27, 28, 29, 29, 30, 30, 30, 30,
+      32, 32, 34, 36, 37, 38, 40, 43, 44, 45, 46, 47, 49, 51, 52, 53, 55, 61, 74, 74,
+      81, 82, 83, 84, 85, 85, 104, 134, 138, 155, 158, 159, 174, 180, 188, 197, 202, 265, 302, 522}; END;
+  IF daI == 2 THEN skX := {2.0, 4.3, 4.3, 5.0, 5.7, 6.2, 6.5, 7.6, 8.6, 8.9, 9.1, 9.5, 10.8, 10.9, 11.0, 11.0, 11.0, 11.2, 11.2, 12.2,
+      12.3, 12.3, 12.9, 13.3, 13.4, 14.1, 15.5, 15.5, 15.9, 16.3, 16.3, 16.5, 16.6, 17.3, 19.4, 19.9, 20.2, 20.2, 20.4, 20.9,
+      21.0, 21.2, 21.7, 22.1, 22.2, 22.3, 22.7, 22.8, 22.9, 23.0, 23.5, 23.8, 23.9, 24.3, 24.5, 24.7, 24.9, 24.9, 25.0, 26.0,
+      26.2, 26.9, 27.4, 28.0, 28.7, 29.3, 30.2, 30.5, 30.8, 31.1, 31.2, 31.9, 32.3, 32.6, 32.6, 33.2, 33.4, 33.6, 34.5, 34.6,
+      35.2, 35.4, 35.4, 35.8, 36.4, 36.7, 37.1, 37.2, 37.4, 37.9, 39.0, 39.7, 39.9, 40.0, 40.1, 40.5, 41.4, 41.6, 41.8, 42.1,
+      43.1, 43.6, 44.4, 44.7, 44.8, 49.3, 50.2, 51.3, 53.5, 55.4, 55.7, 58.0, 58.1, 62.5, 65.0, 65.6, 70.6, 72.8, 73.9, 74.5}; END;
+  IF daI == 3 THEN skX := {9.9, 10.2, 11.0, 11.2, 11.3, 11.4, 11.6, 11.7, 12.1, 12.2, 12.2, 12.3, 12.3, 12.3, 12.5, 12.6, 12.6, 12.6, 12.7, 12.9,
+      13.0, 13.0, 13.3, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.8, 13.9, 13.9, 14.0, 14.0, 14.1, 14.1, 14.2, 14.3, 14.3, 14.6,
+      14.7, 15.0, 15.0, 15.0, 15.0, 15.1, 15.3, 15.3, 15.4, 15.4, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.9, 15.9, 16.0, 16.0,
+      16.2, 16.2, 16.3, 16.4, 16.5, 16.5, 16.5, 16.6, 16.7, 16.8, 16.9, 17.0, 17.1, 17.1, 17.2, 17.2, 17.2, 17.3, 17.4, 17.7,
+      17.8, 17.9, 18.9, 18.9, 19.0, 19.0, 19.3, 19.3, 19.3, 19.4, 19.6, 19.8, 19.9, 20.1, 20.2, 20.3, 20.5, 20.7, 20.7, 20.8,
+      21.5, 21.7, 21.9, 21.9, 22.0, 22.7, 23.1, 24.4, 24.6, 24.7, 25.0, 25.2, 25.4, 25.6, 28.9, 29.3, 32.7, 33.0, 39.2, 39.3}; END;
+  IF daI == 4 THEN skX := {28, 42, 46, 46, 51, 51, 54, 55, 58, 60, 61, 62, 62, 63, 63, 63, 63, 63, 64, 64,
+      64, 66, 67, 67, 67, 68, 68, 68, 68, 69, 69, 69, 69, 70, 71, 71, 71, 71, 72, 72,
+      72, 73, 73, 73, 74, 74, 74, 75, 75, 75, 75, 75, 76, 76, 76, 77, 77, 77, 77, 78,
+      78, 78, 79, 79, 79, 79, 80, 80, 80, 80, 80, 81, 81, 81, 81, 81, 82, 82, 82, 83,
+      83, 83, 83, 84, 84, 84, 84, 85, 85, 85, 85, 85, 85, 86, 86, 86, 86, 86, 87, 87,
+      88, 89, 89, 89, 90, 90, 90, 90, 91, 91, 94, 94, 94, 94, 94, 95, 95, 96, 99, 99}; END;
+  IF daI == 5 THEN skX := {145, 146, 147, 148, 148, 149, 149, 150, 150, 151, 151, 152, 152, 152, 153, 153, 154, 154, 155, 155,
+      155, 155, 156, 157, 157, 157, 157, 157, 157, 158, 158, 158, 158, 158, 158, 158, 158, 159, 159, 159,
+      159, 159, 160, 160, 160, 160, 160, 160, 161, 161, 161, 161, 161, 162, 162, 162, 162, 162, 162, 162,
+      163, 163, 163, 163, 163, 163, 163, 164, 164, 164, 164, 164, 164, 164, 164, 164, 164, 164, 165, 165,
+      165, 165, 165, 166, 166, 166, 166, 166, 167, 167, 167, 168, 168, 168, 168, 169, 169, 169, 169, 169,
+      170, 170, 170, 171, 171, 171, 171, 172, 172, 173, 173, 174, 175, 175, 176, 176, 177, 177, 178, 181}; END;
+  skReady(daI);
+END;
+
+// The list D1, when it can be used.  Returns 1, or 0 after a message.
+skMine()
+BEGIN
+  LOCAL miL, miI, miC, miB;
+  miC := 1;
+  IFERR miL := D1; THEN miC := 0; END;
+  IF miC == 0 THEN
+    skMsg("D1 could not be read, so nothing was changed. Open the Statistics 1Var app once, type your numbers in D1, and choose this again.");
+    RETURN 0;
+  END;
+  IF TYPE(miL) <> 6 THEN skMsg("D1 does not hold a list of numbers, so nothing was changed."); RETURN 0; END;
+  miC := SIZE(miL);
+  IF miC < 10 OR miC > 120 THEN
+    skMsg("D1 must have 10 to 120 numbers, and it has " + skF2(miC, 0) + ", so nothing was changed.");
+    RETURN 0;
+  END;
+  miB := 0;
+  FOR miI FROM 1 TO miC DO
+    IF miB == 0 THEN
+      IF TYPE(miL(miI)) <> 0 THEN miB := -1; ELSE IF miL(miI) < 0.01 OR miL(miI) > 99999 THEN miB := miI; END; END;
+    END;
+  END;
+  IF miB == -1 THEN skMsg("D1 holds something that is not a number, so nothing was changed."); RETURN 0; END;
+  IF miB > 0 THEN
+    skMsg("Number " + skF2(miB, 0) + " in D1 is not from 0.01 to 99,999, so nothing was changed.");
+    RETURN 0;
+  END;
+  miL := SORT(miL);
+  IF miL(miC) < 1.05 * miL(1) THEN skMsg("The numbers in D1 are all nearly the same, so nothing was changed."); RETURN 0; END;
+  skX := miL;
+  skReady(6);
+  RETURN 1;
+END;
+
+// The place of the number uvX between 0 and 1 at the power uvP.
+skU(uvX, uvP)
+BEGIN
+  IF uvP == 0 THEN RETURN LN(uvX / skA) / LN(skB / skA); END;
+  RETURN ((uvX / skA) ^ uvP - 1) / ((skB / skA) ^ uvP - 1);
+END;
+
+// The number that has the place bkU at the power bkP; -1 when there is
+// none.
+skBack(bkU, bkP)
+BEGIN
+  LOCAL bkV;
+  IF bkP == 0 THEN RETURN skA * (skB / skA) ^ bkU; END;
+  bkV := 1 + bkU * ((skB / skA) ^ bkP - 1);
+  IF bkV <= 0 THEN RETURN -1; END;
+  RETURN skA * bkV ^ (1 / bkP);
+END;
+
+// Counts, mean, SD, skewness, and the percent within one SD at the place
+// clI of the slider, worked out once and kept.
+skCalc(clI)
+BEGIN
+  LOCAL clP, clL, clH, clK, clA, clB;
+  LOCAL clC, clU, clM, clV, clS, clJ;
+  IF skCk(clI) == 1 THEN RETURN 0; END;
+  clP := (clI - 21) / 10;
+  clL := MAKELIST(skU(skX(clJ), clP), clJ, 1, skN);
+  clH := {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  clA := 0; clB := 0; clC := 0;
+  FOR clJ FROM 1 TO skN DO
+    clU := clL(clJ);
+    clK := MIN(16, IP(16 * clU + 0.000000001) + 1);
+    clH(clK) := clH(clK) + 1;
+    clA := clA + clU; clB := clB + clU * clU; clC := clC + clU * clU * clU;
+  END;
+  clM := clA / skN;
+  clV := clB / skN - clM * clM;
+  clS := (clC / skN - 3 * clM * clB / skN + 2 * clM * clM * clM) / clV ^ 1.5;
+  clV := (clV * skN / (skN - 1)) ^ 0.5;
+  clK := 0;
+  FOR clJ FROM 1 TO skN DO IF ABS(clL(clJ) - clM) <= clV THEN clK := clK + 1; END; END;
+  skCc(clI) := {clH, clM, clV, clS, 100 * clK / skN};
+  skCk(clI) := 1;
+  RETURN 1;
+END;
+
+// The place of the slider with the skewness nearest to 0.  A larger power
+// always makes the skewness larger.
+skBest()
+BEGIN
+  LOCAL beA, beB, beM, beL, beS;
+  beA := 1; beB := 51;
+  WHILE beB - beA > 1 DO
+    beM := IP((beA + beB) / 2);
+    skCalc(beM); beL := skCc(beM);
+    IF beL(4) < 0 THEN beA := beM; ELSE beB := beM; END;
+  END;
+  skCalc(beA); skCalc(beB);
+  beL := skCc(beA); beS := ABS(beL(4)); beL := skCc(beB);
+  skPi := IFTE(beS <= ABS(beL(4)), beA, beB);
+  skBp := skPi;
+END;
+
+// ------------------------------------------------------------
+// PAGES 1 AND 2: THE BARS AND THE DOTS
+// ------------------------------------------------------------
+
+// The name of the power in sight.
+skSay()
+BEGIN
+  LOCAL syP, syS;
+  syP := (skPi - 21) / 10;
+  syS := "Power " + skF2(syP, IFTE(FP(syP) == 0, 0, 1));
+  IF syP == 1 THEN syS := syS + " (as it is)"; END;
+  IF syP == 0 THEN syS := syS + " (logarithm)"; END;
+  IF syP == 0.5 THEN syS := syS + " (square root)"; END;
+  IF syP == 2 THEN syS := syS + " (square)"; END;
+  IF syP == -1 THEN syS := syS + " (1 / number)"; END;
+  RETURN syS;
+END;
+
+// The frame around what both pages have: title, texts, and slider.
+skRest(rsS)
+BEGIN
+  LOCAL rsI, rsX, rsV, rsL, rsP, rsT;
+  rsL := skCc(skPi); rsP := (skPi - 21) / 10;
+  TEXTOUT_P("SkewLab: " + skNm(skDs), G1, 6, 2, 2, skBLUE, 312);
+  IF ABS(rsL(4)) < 0.1 THEN
+    TEXTOUT_P(skMs(skDs), G1, 6, 19, 1, skGRN, 312);
+  ELSE
+    IF skPi == skBp THEN rsS := "This is the best power.  No other one has a skewness closer to 0."; END;
+    TEXTOUT_P(rsS, G1, 6, 19, 1, skORNG, 312);
+  END;
+  TEXTOUT_P(skSay(), G1, 6, 153, 2, skBLUE, 176);
+  TEXTOUT_P("Skewness " + skF2(rsL(4), 2), G1, 190, 153, 2, skBLK, 128);
+  rsV := skBack(rsL(2), rsP);
+  TEXTOUT_P("Mean (red): " + skF2(rsV, skDc) + skUn(skDs), G1, 6, 169, 1, skRED, 150);
+  TEXTOUT_P("Median (green): " + skF2(skMed, skDc) + skUn(skDs), G1, 160, 169, 1, skGRN, 156);
+  // ---- the slider, from -2 to 3 ----
+  RECT_P(G1, 22, 193, 297, 195, skGRID, skGRID);
+  rsT := {"1/x²", "1/x", "log", "as it is", "square", "cube"};
+  FOR rsI FROM 0 TO 5 DO
+    rsX := 22 + 55 * rsI;
+    LINE_P(G1, rsX, 190, rsX, 198, skGRAY);
+    skMid(rsT(rsI + 1), rsX, 203, skGRAY);
+  END;
+  rsX := ROUND(22 + 5.5 * (skPi - 1), 0);
+  RECT_P(G1, rsX - 5, 185, rsX + 5, 201, skWHT, skMAG);
+  LINE_P(G1, rsX, 188, rsX, 198, skWHT);
+END;
+
+skDraw()
+BEGIN
+  LOCAL dwI, dwX, dwY, dwM, dwL, dwH;
+  LOCAL dwP, dwC, dwE, dwU;
+  skCalc(skPi);
+  dwL := skCc(skPi); dwH := dwL(1); dwP := (skPi - 21) / 10;
+  DIMGROB_P(G1, 320, 240, skWHT);
+  // ---- the normal curve with the same mean and SD, and the bars ----
+  dwC := MAKELIST(skN / 16 * NORMALD(dwL(2), dwL(3), (dwI - 1) / 32), dwI, 1, 33);
+  dwM := MAX(MAX(dwH), MAX(dwC));
+  FOR dwI FROM 1 TO 16 DO
+    IF dwH(dwI) > 0 THEN RECT_P(G1, 18 * dwI - 2, 130 - ROUND(92 * dwH(dwI) / dwM, 0), 18 * dwI + 14, 130, skHIST, skHIST); END;
+  END;
+  FOR dwI FROM 2 TO 33 DO LINE_P(G1, 9 * dwI - 2, 130 - ROUND(92 * dwC(dwI - 1) / dwM, 0), 9 * dwI + 7, 130 - ROUND(92 * dwC(dwI) / dwM, 0), skCURV); END;
+  LINE_P(G1, 14, 131, 306, 131, skGRAY);
+  // ---- the marks in the old units, from the right to the left: one that
+  //      has no room gets no number ----
+  dwE := 999;
+  FOR dwI FROM SIZE(skMk) DOWNTO 1 DO
+    IF skMk(dwI) >= skA AND skMk(dwI) <= skB THEN
+      dwX := ROUND(16 + 288 * skU(skMk(dwI), dwP), 0);
+      LINE_P(G1, dwX, 131, dwX, 139, skGRAY);
+      dwU := skF2(skMk(dwI), IFTE(skMk(dwI) < 0.1, 2, IFTE(skMk(dwI) < 1, 1, 0)));
+      dwY := IP(skTW(dwU) / 2);
+      IF dwX + dwY + 4 < dwE AND dwX - dwY > 2 AND dwX + dwY < 318 THEN skMid(dwU, dwX, 140, skGRAY); dwE := dwX - dwY; END;
+    END;
+  END;
+  // ---- the two triangles ----
+  dwX := ROUND(16 + 288 * skU(skMed, dwP), 0);
+  FILLPOLY_P(G1, {{dwX, 124}, {dwX - 6, 136}, {dwX + 6, 136}}, skGRN);
+  dwX := ROUND(16 + 288 * dwL(2), 0);
+  FILLPOLY_P(G1, {{dwX, 124}, {dwX - 4, 133}, {dwX + 4, 133}}, skRED);
+  skRest("Drag the slider until the two triangles meet.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "Best", "Dots", "Table", "Help", "Menu"});
+END;
+
+skDraw2()
+BEGIN
+  LOCAL d2I, d2L, d2P, d2U, d2X, d2Y;
+  skCalc(skPi);
+  d2L := skCc(skPi); d2P := (skPi - 21) / 10;
+  DIMGROB_P(G1, 320, 240, skWHT);
+  RECT_P(G1, 46, 33, 274, 146, skGRAY, skWHT);
+  // ---- the line through the mean with the slope of one SD: -2.7 to 2.7
+  //      is 226 pixels wide, and 0 to 1 is 104 pixels high ----
+  d2X := MAX(-2.7, (-0.029 - d2L(2)) / d2L(3));
+  d2Y := MIN(2.7, (1.038 - d2L(2)) / d2L(3));
+  LINE_P(G1, ROUND(160 + 41.8 * d2X, 0), ROUND(142 - 104 * (d2L(2) + d2L(3) * d2X), 0), ROUND(160 + 41.8 * d2Y, 0), ROUND(142 - 104 * (d2L(2) + d2L(3) * d2Y), 0), skGRAY);
+  FOR d2I FROM 1 TO skN DO
+    d2X := ROUND(160 + 41.8 * skQ(d2I), 0);
+    d2Y := ROUND(142 - 104 * skU(skX(d2I), d2P), 0);
+    RECT_P(G1, d2X - 1, d2Y - 1, d2X + 1, d2Y + 1, skBLUE, skBLUE);
+  END;
+  TEXTOUT_P("large", G1, 14, 36, 1, skGRAY, 30);
+  TEXTOUT_P("small", G1, 14, 132, 1, skGRAY, 30);
+  skRest("Drag the slider until the dots follow the line.");
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "Best", "Bars", "Table", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: THE TABLE
+// ------------------------------------------------------------
+
+// A number turned back, as text.
+skTxt(txU, txP)
+BEGIN
+  LOCAL txV;
+  txV := skBack(txU, txP);
+  IF txV == -1 THEN RETURN IFTE(txP > 0, "below 0", "no number"); END;
+  RETURN skF2(txV, skDc);
+END;
+
+skDraw3()
+BEGIN
+  LOCAL d3I, d3L, d3P, d3X, d3A, d3Y;
+  LOCAL d3T, d3M, d3S;
+  skCalc(31); skCalc(skPi);
+  DIMGROB_P(G1, 320, 240, skWHT);
+  TEXTOUT_P("SkewLab: what it does to the mean and the SD", G1, 6, 2, 2, skBLUE, 312);
+  TEXTOUT_P(skNc(skDs) + ": " + skF2(skN, 0) + " numbers.  All results are in the old units.", G1, 6, 19, 1, skORNG, 312);
+  skRt("As they are", 218, 38, skGRAY);
+  d3P := (skPi - 21) / 10;
+  skRt("Power " + skF2(d3P, IFTE(FP(d3P) == 0, 0, 1)), 306, 38, skGRAY);
+  LINE_P(G1, 6, 51, 313, 51, skGRID);
+  d3T := {"Mean", "Median", "Mean minus one SD", "Mean plus one SD", "Within one SD of the mean", "Skewness"};
+  FOR d3I FROM 1 TO 6 DO TEXTOUT_P(d3T(d3I), G1, 8, 42 + 14 * d3I, 1, skBLK, 150); END;
+  FOR d3I FROM 1 TO 2 DO
+    IF d3I == 1 THEN d3L := skCc(31); d3A := 1; d3X := 218; ELSE d3L := skCc(skPi); d3A := d3P; d3X := 306; END;
+    d3M := d3L(2); d3S := d3L(3);
+    skRt(skTxt(d3M, d3A), d3X, 56, skRED);
+    skRt(skF2(skMed, skDc), d3X, 70, skGRN);
+    skRt(skTxt(d3M - d3S, d3A), d3X, 84, skBLUE);
+    skRt(skTxt(d3M + d3S, d3A), d3X, 98, skBLUE);
+    skRt(skF2(d3L(5), 0) + "%", d3X, 112, skMAG);
+    skRt(skF2(d3L(4), 2), d3X, 126, skBLK);
+  END;
+  LINE_P(G1, 6, 141, 313, 141, skGRID);
+  TEXTOUT_P("A normal curve has 68% of its area within one SD of the mean.", G1, 8, 147, 1, skMAG, 308);
+  TEXTOUT_P("At the right, the program changes the numbers first.  Then it", G1, 8, 163, 1, skGRAY, 308);
+  TEXTOUT_P("finds the mean and the SD, and turns the results back.", G1, 8, 175, 1, skGRAY, 308);
+  TEXTOUT_P("Tap Back, drag the slider, and tap Table again to compare.", G1, 8, 193, 1, skORNG, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Data", "Best", "Back", "", "Help", "Menu"});
+END;
+
+// The page in sight.
+skShow()
+BEGIN
+  IF skPg == 1 THEN skDraw(); END;
+  IF skPg == 2 THEN skDraw2(); END;
+  IF skPg == 3 THEN skDraw3(); END;
+END;
+
+// A finger on the slider.  The wait has a limit of 20 seconds (TICKS),
+// because a MOUSE reading can stay "down" on some hardware.
+skSlide(slX)
+BEGIN
+  LOCAL slM, slM1, slT, slN;
+  slT := TICKS;
+  REPEAT
+    slN := MAX(1, MIN(51, ROUND((slX - 22) / 5.5, 0) + 1));
+    IF slN <> skPi THEN skPi := slN; skShow(); END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+skHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    skPage("SkewLab help 1/6: What to do", skBLUE, skLBLU);
+    skLn("1.  Drag the slider slowly to the left.  The histogram changes its", 30, skBLK);
+    skLn("shape, and the marks under it move, but they keep", 43, skBLK);
+    skLn("their numbers.", 56, skBLK);
+    skLn("2.  Stop when the left half and the right half of the histogram look", 74, skMAG);
+    skLn("alike.  The red triangle (the mean) and the green triangle (the", 87, skMAG);
+    skLn("median) are at the same place then, and the skewness is near 0.", 100, skMAG);
+    skLn("3.  Tap the Best button to see the power that makes the skewness", 118, skBLUE);
+    skLn("smallest.  Were you close?", 131, skBLUE);
+    skLn("4.  Tap the Data button for other numbers.  The bloodstains, the", 149, skGRN);
+    skLn("drive, and the exam each need another power, and the heights", 162, skGRN);
+    skLn("need none.", 175, skGRN);
+    skLn("The left and right arrow keys move the slider by 0.1, and the up", 193, skORNG);
+    skLn("and down arrow keys change the numbers.", 206, skORNG);
+  END;
+  IF hgI == 2 THEN
+    skPage("SkewLab help 2/6: What the slider does", skBLUE, skWHT);
+    skLn("The program raises every number to a power.  The power 1", 30, skBLK);
+    skLn("leaves the numbers as they are, 0.5 is the square root, 2 is the", 43, skBLK);
+    skLn("square, and −1 is 1 divided by the number.  At 0 the program", 56, skBLK);
+    skLn("takes the logarithm.", 69, skBLK);
+    skLn("Powers below 1 stretch the small numbers apart and push the", 87, skBLUE);
+    skLn("large ones together, so they shorten a tail at the right.  Powers", 100, skBLUE);
+    skLn("above 1 do the opposite and shorten a tail at the left.", 113, skBLUE);
+    skLn("The order never changes.  The fastest case stays the fastest one.", 131, skMAG);
+    skLn("With a power below 0, the program turns the scale around so", 144, skMAG);
+    skLn("that large numbers stay at the right.", 157, skMAG);
+    skLn("On the scale of logarithms, equal steps are equal factors: from 1", 175, skGRN);
+    skLn("to 10 days is as far as from 10 to 100.", 188, skGRN);
+  END;
+  IF hgI == 3 THEN
+    skPage("SkewLab help 3/6: Why anybody does this", skBLUE, skWHT);
+    skLn("The mean and the standard deviation (SD) describe a symmetric", 30, skBLK);
+    skLn("set of numbers well.  With a long tail, a few very large numbers", 43, skBLK);
+    skLn("pull the mean toward them and make the SD large.", 56, skBLK);
+    skLn("Look at the Table page for the days.  As they are, the mean minus", 74, skBLUE);
+    skLn("one SD is below 0 days, which cannot be.  After the logarithm, it", 87, skBLUE);
+    skLn("is a sensible number.", 100, skBLUE);
+    skLn("Many tests, such as the t-test, work best when the numbers in", 118, skMAG);
+    skLn("each group are symmetric.  So a study of a long-tailed measure", 131, skMAG);
+    skLn("often tests the logarithms.", 144, skMAG);
+    skLn("The first page finds the mean on the changed scale and turns it", 162, skGRN);
+    skLn("back into the old units.  For logarithms, this is called the", 175, skGRN);
+    skLn("geometric mean.  It is near the median when the logarithms", 188, skGRN);
+    skLn("are symmetric.", 201, skGRN);
+  END;
+  IF hgI == 4 THEN
+    skPage("SkewLab help 4/6: What it cannot do", skBLUE, skWHT);
+    skLn("All numbers must be above 0.  A count of 0 has no logarithm,", 30, skBLK);
+    skLn("and 1 divided by 0 is no number.", 43, skBLK);
+    skLn("A power cannot repair two hills.  Two hills often mean two", 61, skBLUE);
+    skLn("groups, and then it is better to look at each group by itself.", 74, skBLUE);
+    skLn("When the largest number is only a little larger than the smallest", 92, skMAG);
+    skLn("one, as with the heights, no power changes the shape much, and", 105, skMAG);
+    skLn("there is no reason to use one.", 118, skMAG);
+    skLn("A result on the changed scale must be told in the old units.  A", 136, skORNG);
+    skLn("difference of logarithms is a ratio: one group may take twice as", 149, skORNG);
+    skLn("long as another one.", 162, skORNG);
+    skLn("Choose the power before you test, and say in the report which", 180, skGRN);
+    skLn("one you used.", 193, skGRN);
+  END;
+  IF hgI == 5 THEN
+    skPage("SkewLab help 5/6: Dots, and your own numbers", skBLUE, skWHT);
+    skLn("The Dots button draws a normal plot.  Every number is a dot.", 30, skBLK);
+    skLn("When the dots follow the straight line, the numbers look like a", 42, skBLK);
+    skLn("normal curve.  A bow means skewness.  FitCheck does more", 54, skBLK);
+    skLn("of this.", 66, skBLK);
+    skLn("To use your own numbers, type them into the list D1 in the", 81, skMAG);
+    skLn("Statistics 1Var app, or load them with DataLoad.  Then tap the", 93, skMAG);
+    skLn("Data button and choose My numbers in D1.  There must be 10", 105, skMAG);
+    skLn("to 120 numbers from 0.01 to 99,999.", 117, skMAG);
+    skLn("When the program ends, the list SK_VALS in Home holds the set,", 132, skGRN);
+    skLn("how many numbers, the power, the two values of the skewness,", 144, skGRN);
+    skLn("the mean turned back, the median, and the percent within", 156, skGRN);
+    skLn("one SD.", 168, skGRN);
+    skLn("The skewness is the average cubed distance from the mean, in", 183, skBLUE);
+    skLn("units of the SD.", 195, skBLUE);
+  END;
+  IF hgI == 6 THEN
+    skPage("SkewLab help 6/6: Credits and sources", skBLUE, skWHT);
+    skLn("The five sets of numbers are made up.  For real times until", 30, skBLK);
+    skLn("unidentified people were identified, see Metcalf, R. D. (2025).", 43, skBLK);
+    skLn("Benchmarks for time to identify unidentified human remains.", 56, skBLK);
+    skLn("Journal of Forensic Identification, 75(2), 187-198.", 69, skBLK);
+    skLn("The slider for the power is an idea from ViSta, a free program by", 87, skGRAY);
+    skLn("Forrest W. Young (1996).  This program was written new, with", 100, skGRAY);
+    skLn("none of its code.", 113, skGRAY);
+    skLn("Box, G. E. P., & Cox, D. R. (1964). An analysis of", 131, skGRAY);
+    skLn("transformations. Journal of the Royal Statistical Society, Series B,", 144, skGRAY);
+    skLn("26(2), 211-252.", 157, skGRAY);
+    skLn("Tukey, J. W. (1977). Exploratory data analysis. Addison-Wesley.", 175, skGRAY);
+  END;
+  RETURN skPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+skFrHelp()
+BEGIN
+  RETURN skFrNote("Help: reading the result", {"The skewness says how lopsided the histogram is. It is",
+    "above 0 for a long tail at the right, below 0 for a long tail",
+    "at the left, and near 0 when both sides look alike.",
+    "The gray curve is a normal curve with the same mean",
+    "and standard deviation. The bars follow it when the",
+    "power is right."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the page in sight.
+skHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF skFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := skHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The help page about the page in sight.
+skHp()
+BEGIN
+  LOCAL hqL;
+  hqL := {1, 5, 3};
+  RETURN hqL(skPg);
+END;
+
+// ------------------------------------------------------------
+// THE MENUS AND THE START
+// ------------------------------------------------------------
+
+// Asks for a set of numbers.  Cancel changes nothing.
+skAsk()
+BEGIN
+  LOCAL akI;
+  akI := 0;
+  CHOOSE(akI, "Which numbers?", skNc);
+  skAfter();
+  IF akI > 0 AND akI < 6 THEN skData(akI); END;
+  IF akI == 6 THEN skMine(); END;
+END;
+
+skMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "SkewLab", {"The histogram", "The normal plot", "The table", "Other numbers", "The best power", "Help", "Quit"});
+  skAfter();
+  IF muI > 0 AND muI < 4 THEN skPg := muI; END;
+  IF muI == 4 THEN skAsk(); END;
+  IF muI == 5 THEN skBest(); END;
+  IF muI == 6 THEN skHelp(skHp()); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+skInit()
+BEGIN
+  // ---- house colours ----
+  skBLUE := #003CC8h; skMAG := #B400B4h; skRED := #FF0000h;
+  skGRN := #008C3Ch; skORNG := #C83C00h; skGRAY := #5A5A5Ah;
+  skFOOT := #1E90FFh; skGRID := #D2D7E1h; skWHT := #FFFFFFh;
+  skBLK := #000000h; skLBLU := #DCE6FFh; skLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  skMn := CHAR(8722);
+  skTX := -1; skTY := -1;
+  skHIST := #A0B9F0h; skCURV := #787878h; skMIST := #A5E69Ah;
+  skNm := {"days until identified", "areas of bloodstains", "minutes to drive 10 miles", "exam scores", "heights of women", "my numbers in D1"};
+  skNc := {"Days until identified", "Areas of bloodstains", "Minutes for 10 miles", "Exam scores", "Heights of women", "My numbers in D1"};
+  skUn := {" days", " mm²", " min", " points", " cm", ""};
+  skTk := {{1, 2, 5, 10, 20, 50, 100, 200, 300, 400, 500},
+    {2, 5, 10, 20, 30, 40, 50, 60, 70},
+    {10, 12, 15, 20, 25, 30, 35, 40},
+    {30, 40, 50, 60, 70, 80, 90, 95},
+    {145, 150, 155, 160, 165, 170, 175, 180}};
+  skMs := {"Symmetric.  On this scale, from 1 to 10 is as far as from 10 to 100.",
+    "Symmetric.  The square root of its area tells how wide a stain is.",
+    "Symmetric.  1 divided by the time tells how fast the car went.",
+    "Symmetric.  This power stretches the high scores apart.",
+    "Symmetric.  It was already symmetric as it is, at the power 1.",
+    "Symmetric.  The skewness is near 0 now."};
+  skPg := 1;
+  skCap := 10872474;
+  skData(1);
+  SK_VALS := {};
+END;
+
+// SK_VALS: the last numbers, kept in Home.
+skVals()
+BEGIN
+  LOCAL vaL, vaO;
+  skCalc(31); skCalc(skPi);
+  vaL := skCc(skPi); vaO := skCc(31);
+  SK_VALS := {skDs, skN, (skPi - 21) / 10, vaL(4), vaO(4), skBack(vaL(2), (skPi - 21) / 10), skMed, vaL(5)};
+END;
+
+// The opening page.
+skWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, skWHT);
+  RECT_P(G1, 4, 4, 315, 235, skORNG, skLORG);
+  TEXTOUT_P("SkewLab", G1, 14, 10, 3, skBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, skGRAY, 64);
+  TEXTOUT_P("Most of these people were identified in a few weeks, but", G1, 14, 34, 2, skBLK, 298);
+  TEXTOUT_P("some took more than a year. The histogram has a", G1, 14, 50, 2, skBLK, 298);
+  TEXTOUT_P("long tail.", G1, 14, 66, 2, skBLK, 298);
+  TEXTOUT_P("Drag the slider with your finger or the mouse, and", G1, 14, 88, 2, skBLK, 298);
+  TEXTOUT_P("watch the histogram change its shape. Can you make", G1, 14, 104, 2, skBLK, 298);
+  TEXTOUT_P("it symmetric?", G1, 14, 120, 2, skBLK, 298);
+  TEXTOUT_P("The red triangle is the mean, and the green one is the median.", G1, 14, 142, 1, skMAG, 298);
+  TEXTOUT_P("They meet when the histogram is symmetric.", G1, 14, 155, 1, skMAG, 298);
+  TEXTOUT_P("The numbers are made up.  You can use your own list D1, too.", G1, 14, 174, 1, skGRN, 298);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 192, 1, skRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, skFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  skWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT SkewLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  skInit();
+  skWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    skDrain();
+    IF mnNew == 1 THEN skVals(); skShow(); END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; on pages 1 and 2 a finger drags the
+    // slider
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        skDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF skPg < 3 AND mnY >= 180 THEN skSlide(mnX); mnNew := 1; ELSE skDrain(); END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to the histogram, or quit
+        IF skPg > 1 THEN skPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF mnK == 7 OR mnK == 8 THEN                         // left and right: the slider
+        skPi := MAX(1, MIN(51, skPi + IFTE(mnK == 7, -1, 1)));
+        mnNew := 1;
+      END;
+      IF mnK == 2 OR mnK == 12 THEN                        // up and down: the set of numbers
+        mnS := skDs + IFTE(mnK == 2, -1, 1);
+        IF mnS < 1 THEN mnS := 5; END;
+        IF mnS > 5 THEN mnS := 1; END;
+        skData(mnS); mnNew := 1;
+      END;
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := skMenu(); END;
+    IF mnAct == 5 THEN skHelp(skHp()); END;
+    IF mnAct == 1 THEN skAsk(); END;
+    IF mnAct == 2 THEN skBest(); END;
+    IF mnAct == 3 THEN skPg := IFTE(skPg == 1, 2, 1); END;
+    IF mnAct == 4 AND skPg < 3 THEN skPg := 3; END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  skVals();
+  mnS := "SkewLab: " + skNm(skDs) + ": the power " + skF2(SK_VALS(3), IFTE(FP(SK_VALS(3)) == 0, 0, 1)) + " gives a skewness of " + skF2(SK_VALS(4), 2) + "; see SK_VALS";
+  RETURN mnS;
+END;

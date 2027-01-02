@@ -197,6 +197,17 @@ THE FACTS (Virtual Calculator 2.4.2, build 2026-09-09, Rogers-HP, typed in Home,
      of JuryLab beta ver01) and, in writing one, left out the second place without a word.
      MODELLED: reading and writing with two places when the first one holds a list.  A place of 0, three places, and a
      string in the first place were not tried, and are refused as not covered.
+ (Facts 15 and 26 to 30 are described in the list FACTS below.)
+ 31. A VARIABLE OF THE FILE THAT IS DECLARED TWICE IS "SYNTAX ERROR" AT CHECK.  AlarmLab beta ver01's first file had
+     LOCAL awMn; among its colors and LOCAL awMn, ...; again among its numbers (Virtual Calculator, 2 Jan 2027, round 155).
+     Five small files tried the same night: LOCAL twice, in two statements or in one; EXPORT and LOCAL; and EXPORT twice
+     are each "Syntax Error"; the same letters in another case pass.  The harness ran AlarmLab's file, and the gate and
+     case_scan_v3 --strict passed it.  MODELLED: the harness refuses to load such a file (tools/declared_twice_v1.py finds
+     the names).
+ 32. THE WORD OF A SOFT KEY IS CUT WHEN IT IS TOO WIDE FOR ITS BUTTON.  DRAWMENU draws it in the largest of the three
+     measured fonts, and the button shows about 50 pixels of it: AlarmLab's "Headline", 57 pixels, stood there as
+     "Headlin"; in SoftProbe beta 1 words of 50 pixels stand whole, and words of 52 to 57 lose a part of their last letter
+     (Virtual Calculator, 2 Jan 2027, round 155).  MODELLED: a word of more than 50 pixels goes into the harness's warnings.
 
 USE.  import prime_facts_v1; prime_facts_v1.apply()      -- once, before the first Harness is made.
       It returns the harness module.  Applying it twice does nothing more.
@@ -272,7 +283,13 @@ FACTS = ['STRING(x, 2, d): "Invalid input" for d >= 13 (Virtual Calculator, 1 No
          'set, because the fleet\'s verify scripts read the runner\'s own form (Virtual Calculator, StdProbe beta 1, 25 Dec 2026)',
          'MOD is worked out on the 12 decimal digits that the calculator holds, and exactly: 0.3 MOD 0.1 is 0, 1E20 MOD 0.7 is '
          '0.6, 1E30 MOD 7 and 1E300 MOD 7 are 1: modelled for numbers with decimals and for whole ones from 1E15 on (the harness had 0.3 MOD 0.1 = 0.1); '
-         'e^x and y^x answer 0 below 1E-499 and are right above it (Virtual Calculator, EdgeProbe beta 1, 26 Dec 2026)']
+         'e^x and y^x answer 0 below 1E-499 and are right above it (Virtual Calculator, EdgeProbe beta 1, 26 Dec 2026)',
+         'a variable of the file that is declared twice, spelled alike, is "Syntax Error" at Check: the harness refuses to load '
+         'such a file (Virtual Calculator, AlarmLab\'s first file, 2 Jan 2027)',
+         'the word of a soft key is cut when it is too wide for its button ("Headline", 57 pixels of font 3, was "Headlin"): a '
+         'word of more than 50 pixels goes into the warnings (Virtual Calculator, AlarmLab\'s first file and SoftProbe beta 1, '
+         '2 Jan 2027)']
+SOFT_MAX = 50                           # the widest soft-key word that stands whole, in pixels of font 3
 BINOM_CDF_NMAX = 200000
 BINOM_CDF_VMAX = 50000                  # n p (1 - p) at n = 200,000 and p = 0.5
 LIST_MAX = 10000
@@ -714,6 +731,39 @@ def apply():
         return assign0(self, target, value, frame)
     R.Harness._index = _index25
     R.Harness._assign = _assign25
+    # fact 31: a variable of the file that is declared twice is a Syntax Error at Check
+    import declared_twice_v1 as DT
+    load31 = R.Harness.load_text
+
+    def load_twice(self, text, filename='<ppl>'):
+        bad = DT.dup_text(text)[0]
+        if bad:
+            raise R.PPLError('Syntax Error at Check: %s is declared on line %d and again on line %d (Virtual Calculator, AlarmLab '
+                             'beta ver01\'s first file, 2 Jan 2027; prime_facts_v1, fact 31)' % bad[0])
+        return load31(self, text, filename)
+    R.Harness.load_text = load_twice
+    # fact 32: a soft key's word of more than 50 pixels is cut
+    import json as _json
+    import os as _os
+    gw32 = _json.load(open(_os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), 'verify', 'round11', 'glyph_widths_vc.json')))
+    ob32 = R.Harness._build_table
+
+    def _build_table32(self):
+        t = ob32(self)
+        old_ = t['DRAWMENU']
+
+        def drawmenu(a, site):
+            for w in (a[0] if len(a) == 1 and isinstance(a[0], list) else a):
+                if isinstance(w, str):
+                    px_ = sum(gw32.get(str(ord(c)), [6, 7, 8])[2] for c in w)
+                    if px_ > SOFT_MAX:
+                        msg = 'DRAWMENU: "%s" is %d pixels wide, and its button shows about %d (prime_facts_v1, fact 32)' % (w, px_, SOFT_MAX)
+                        if msg not in self.warnings:
+                            self.warnings.append(msg)
+            return old_(a, site)
+        t['DRAWMENU'] = drawmenu
+        return t
+    R.Harness._build_table = _build_table32
     R.Harness._prime_facts_v1 = True
     return R
 
