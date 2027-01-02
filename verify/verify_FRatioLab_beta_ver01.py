@@ -42,7 +42,7 @@ def many(m, sd, k, times):
     for _ in range(times): h.execute('fqMore()')
     return np.array(fl(G['fqH'])), float(G['fqNs']), float(G['fqPw'])
 H, N, pw = many([50] * 4, 10, 5, 100); chi = ((H - N / 20) ** 2 / (N / 20)).sum()
-R.check('A4 20,000 studies with equal true means: p was below 0.05 in %.2f%%, and the 20 bars are even (chi-square %.1f with 19 df, p = %.2f)' % (100 * H[0] / N, chi, stats.chi2.sf(chi, 19)), abs(H[0] / N - .05) < .006 and stats.chi2.sf(chi, 19) > .001 and pw == stats.norm.cdf(0) * .1 or abs(pw - .05) < 1e-9)
+R.check('A4 20,000 studies with equal true means: p was below 0.05 in %.2f%%, and the 20 bars are even (chi-square %.1f with 19 df, p = %.2f)' % (100 * H[0] / N, chi, stats.chi2.sf(chi, 19)), abs(H[0] / N - .05) < .006 and stats.chi2.sf(chi, 19) > .001 and abs(pw - .05) < 1e-9)
 w = []
 for m, sd, k in (([48, 50, 49, 53], 10, 5), ([45, 50, 50, 56], 10, 12), ([50, 50, 50, 62], 12, 8), ([40, 50, 50, 60], 12, 3), ([49, 50, 50, 51], 2, 20)):
     H, N, pw = many(m, sd, k, 20); w.append(abs(H[0] / N - pw) / math.sqrt(pw * (1 - pw) / N))
