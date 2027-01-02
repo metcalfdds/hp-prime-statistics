@@ -1,0 +1,1051 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// BONELAB - beta ver01
+// A demonstration for a statistics or a forensic science course: male or
+//   female?
+//   The head of a man's thigh bone is larger than a woman's, on average,
+//     and the two groups overlap.  The student drags a red line between
+//     50 women and 50 men and counts the people on the wrong side.  An
+//     undecided zone around the line makes the mistakes fewer and leaves
+//     more people without an answer.  New brings 100 other people, and
+//     the same line is tested on people who were not used to draw it.
+//     Two adds the upper arm bone, and the line can be turned.  Case is
+//     about one bone that was found, and it shows how much the answer
+//     depends on how many of the cases are men.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run BoneLab() from the Program Catalog.  The list BX_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the line in mm, the width of the undecided zone in mm, women called
+//   men, men called women, undecided, the wrong ones with two bones, the
+//   bone of the page Case in mm, the percent of men among the cases, the
+//   probability that it is a man}.
+//
+// THE PEOPLE
+//   They are made up.  Their averages are those of 237 white Americans
+//     of the Bass Donated Collection (Milner and Boldsen, 2012): the
+//     head of the thigh bone (femur) measures 42.2 mm in women and 48.4
+//     mm in men, and the head of the upper arm bone (humerus) 42.1 and
+//     49.0 mm.  The spreads and the correlation are our own choice: for
+//     the thigh bone an SD of 2.3 mm in women and 2.7 mm in men, for the
+//     upper arm bone 2.4 and 2.9 mm, and a correlation of 0.7 between
+//     the two bones within each group.  Every measurement follows a
+//     normal curve and is rounded to half a millimeter.
+//
+// THE FORMULAS
+//   ONE BONE: a person is called a man when the bone is above the line
+//     (and above the undecided zone), and a woman when it is below.
+//     Best finds the line with the fewest wrong ones among the people in
+//     sight.
+//   TWO BONES: Best finds Fisher's linear discriminant.  With the two
+//     means of each group and the pooled sums of squares and products W,
+//     the line is w1 x + w2 y = c, where (w1, w2) solves W w = the
+//     differences of the means, and c is its value halfway between the
+//     two groups.
+//   ONE CASE: the heights of the two normal curves at the bone give the
+//     likelihood ratio R = height for men / height for women.  With a
+//     proportion m of men among the cases, the probability of a man is m
+//     R / (m R + 1 - m).
+//   The normal numbers come from the polar method.
+//
+// SOURCES
+//   Milner, G. R., & Boldsen, J. L. (2012). Humeral and femoral head
+//     diameters in recent white American skeletons. Journal of Forensic
+//     Sciences, 57(1), 35-40.
+//   Boldsen, J. L., Milner, G. R., & Boldsen, S. K. (2015). Brief
+//     communication: Sex estimation from modern American humeri and
+//     femora, accounting for sample variance structure. American Journal
+//     of Physical Anthropology, 158(4), 745-750. (The percents of Help 2
+//     were read in its abstract.)
+//   Stewart, T. D. (1979). Essentials of forensic anthropology,
+//     especially as developed in the United States. Charles C Thomas.
+//     (His rule for the head of the thigh bone of white Americans, page
+//     120, was read in an open textbook, Introduction to Human
+//     Osteology.)
+//   Fisher, R. A. (1936). The use of multiple measurements in taxonomic
+//     problems. Annals of Eugenics, 7(2), 179-188.
+//
+// CREDITS: Discriminant analysis is in every large statistics program;
+//   NCSS and StatGraphics gave the idea for this demonstration.  It was
+//   written new, with none of their code.
+// ============================================================
+
+EXPORT BX_VALS;
+
+// ---- 100 people, 50 women first: the thigh bone and the upper arm bone in
+//      mm, the height of each square in its stack, and how many women and
+//      men there are at each half millimeter from 34 to 58 ----
+LOCAL bxX, bxY, bxSt, bxHw, bxHm;
+// ---- page 1: the line and the width of the undecided zone; women called
+//      men, men called women, undecided, and how many the line would call
+//      wrong with no undecided zone ----
+LOCAL bxCu, bxZo, bxWm, bxMw, bxUn, bxW1;
+// ---- page 2: the two knobs of the line, the one that is picked, the
+//      direction that points to the men, its limit, and the wrong ones ----
+LOCAL bxKx, bxKy, bxKn, bxNx, bxNy, bxNc;
+LOCAL bxW2;
+// ---- for pages 1 and 2: wrong among the people who were used to set the
+//      line, wrong among new people, and how many new people ----
+LOCAL bxUw, bxNw, bxNn;
+// ---- page 3: the bone that was found, the percent of men, the two heights,
+//      and the probability of a man ----
+LOCAL bxCa, bxPm, bxFw, bxFm, bxPr;
+// ---- the page in sight (1 one bone, 2 two bones, 3 one case) ----
+LOCAL bxPg, bxSeed, bxSdOK, bxLim;
+// ---- the place of the last tap ----
+LOCAL bxTX, bxTY;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL bxBLUE, bxMAG, bxRED, bxGRN, bxORNG, bxGRAY;
+LOCAL bxFOOT, bxGRID, bxWHT, bxBLK, bxLBLU, bxLORG;
+LOCAL bxMn;
+LOCAL bxZONE, bxBAD, bxBADT, bxTINT;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- bxCm: commas in big numbers (the fleet's routine, round 5) ----
+bxCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+bxF2(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN bxCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+bxTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == bxMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("bxMWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+bxDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+bxAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  bxDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in bxTX, bxTY).
+bxWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  bxDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  bxTX := -1; bxTY := -1;
+  IF SIZE(wm1) > 0 THEN bxTX := wm1(1); bxTY := wm1(2); wk := -1; END;
+  bxDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+bxMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  bxAfter();
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+bxPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, bxWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+bxLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+bxPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, bxFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN bxWaitAny();
+END;
+
+// bxFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+bxFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := bxWaitAny();
+  RETURN ntK;
+END;
+
+// A probability as a percent: "12.5%", "under 0.1%", "over 99.9%".
+bxPct(pcP)
+BEGIN
+  IF pcP < 0.001 THEN RETURN "under 0.1%"; END;
+  IF pcP > 0.999 THEN RETURN "over 99.9%"; END;
+  RETURN bxF2(100 * pcP, 1) + "%";
+END;
+
+// A text in font 1 with its middle at the pixel cnX.
+bxMid(cnS, cnX, cnY, cnC)
+BEGIN
+  LOCAL cnW;
+  cnW := bxTW(cnS);
+  TEXTOUT_P(cnS, G1, cnX - IP(cnW / 2), cnY, 1, cnC, cnW + 2);
+END;
+
+// A text in font 1 that ends at the pixel rtX.
+bxRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := bxTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// ------------------------------------------------------------
+// THE PEOPLE
+// ------------------------------------------------------------
+
+// Two independent standard normal numbers, by the polar method: no
+// sine and no cosine, so the angle setting does not matter.
+bxPair()
+BEGIN
+  LOCAL npU, npV, npS, npF;
+  REPEAT
+    npU := 2 * RANDOM - 1;
+    npV := 2 * RANDOM - 1;
+    npS := npU * npU + npV * npV;
+  UNTIL npS < 1 AND npS > 0;
+  npF := (0 - 2 * LN(npS) / npS) ^ 0.5;
+  RETURN {npU * npF, npV * npF};
+END;
+
+// The counts of page 1, from the counts at each half millimeter.
+bxCount()
+BEGIN
+  LOCAL coI, coV, coA, coB;
+  coA := bxCu - bxZo / 2; coB := bxCu + bxZo / 2;
+  bxWm := 0; bxMw := 0; bxUn := 0; bxW1 := 0;
+  FOR coI FROM 1 TO 49 DO
+    coV := 33.5 + coI / 2;
+    bxW1 := bxW1 + IFTE(coV > bxCu, bxHw(coI), bxHm(coI));
+    IF coV > coB THEN
+      bxWm := bxWm + bxHw(coI);
+    ELSE
+      IF coV < coA THEN bxMw := bxMw + bxHm(coI); ELSE bxUn := bxUn + bxHw(coI) + bxHm(coI); END;
+    END;
+  END;
+END;
+
+// The direction of the line of page 2 and the wrong ones.  A person is
+// called a man when Nx x + Ny y is above the limit.
+bxCnt2()
+BEGIN
+  LOCAL ctI, ctV;
+  bxNx := bxKy(1) - bxKy(2); bxNy := bxKx(2) - bxKx(1);
+  IF bxNx + bxNy < 0 THEN bxNx := 0 - bxNx; bxNy := 0 - bxNy; END;
+  bxNc := bxNx * bxKx(1) + bxNy * bxKy(1);
+  bxW2 := 0;
+  FOR ctI FROM 1 TO 100 DO
+    ctV := bxNx * bxX(ctI) + bxNy * bxY(ctI);
+    IF (ctI <= 50 AND ctV > bxNc) OR (ctI > 50 AND ctV <= bxNc) THEN bxW2 := bxW2 + 1; END;
+  END;
+END;
+
+// 100 new people.
+bxPeople()
+BEGIN
+  LOCAL peI, peP, peK, peX, peY;
+  bxX := MAKELIST(0, peI, 1, 100); bxY := bxX; bxSt := bxX;
+  bxHw := MAKELIST(0, peI, 1, 49); bxHm := bxHw;
+  FOR peI FROM 1 TO 100 DO
+    peP := bxPair();
+    IF peI <= 50 THEN
+      peX := 42.2 + 2.3 * peP(1);
+      peY := 42.1 + 2.4 * (0.7 * peP(1) + 0.714142842854 * peP(2));
+    ELSE
+      peX := 48.4 + 2.7 * peP(1);
+      peY := 49 + 2.9 * (0.7 * peP(1) + 0.714142842854 * peP(2));
+    END;
+    peX := MAX(34, MIN(58, ROUND(2 * peX, 0) / 2));
+    bxX(peI) := peX; bxY(peI) := MAX(34, MIN(58, ROUND(2 * peY, 0) / 2));
+    peK := 2 * peX - 67;
+    IF peI <= 50 THEN
+      bxSt(peI) := bxHw(peK); bxHw(peK) := bxHw(peK) + 1;
+    ELSE
+      bxSt(peI) := bxHm(peK); bxHm(peK) := bxHm(peK) + 1;
+    END;
+  END;
+  bxCount();
+  bxCnt2();
+END;
+
+// The line of page tlP was moved: the people in sight are now the ones who
+// were used to set it.
+bxTally(tlP)
+BEGIN
+  bxUw(tlP) := IFTE(tlP == 1, bxWm + bxMw, bxW2);
+  bxNw(tlP) := 0; bxNn(tlP) := 0;
+END;
+
+// 100 new people, and both lines are tested on them.
+bxNew()
+BEGIN
+  bxPeople();
+  bxNw(1) := bxNw(1) + bxWm + bxMw; bxNn(1) := bxNn(1) + 100;
+  bxNw(2) := bxNw(2) + bxW2; bxNn(2) := bxNn(2) + 100;
+END;
+
+// What the line does with the people it was set with, and with new ones.
+bxTell(teP)
+BEGIN
+  IF bxNn(teP) == 0 THEN RETURN "Tap New to test this line on 100 other people."; END;
+  RETURN "Its own people: " + bxF2(bxUw(teP), 0) + "% wrong.  New people: " + bxF2(100 * bxNw(teP) / bxNn(teP), 1) + "% (" + bxF2(bxNw(teP), 0) + " of " + bxF2(bxNn(teP), 0) + ").";
+END;
+
+// The line with the fewest wrong ones among the people in sight; of equal
+// ones the middle one is taken.  When the line moves on by one place, the
+// women of one size are no longer called men, and the men of one size are
+// now called women.
+bxBest()
+BEGIN
+  LOCAL beI, beJ, beM, beA, beB, beW;
+  beW := 0;
+  FOR beI FROM bxZo + 2 TO 49 DO beW := beW + bxHw(beI); END;
+  IF bxZo == 0 THEN beW := beW + bxHm(1); END;
+  beM := beW; beA := 0; beB := 0;
+  FOR beI FROM 1 TO 47 DO
+    beJ := beI + bxZo + 1;
+    IF beJ <= 49 THEN beW := beW - bxHw(beJ); END;
+    beJ := beI - bxZo + 1;
+    IF beJ >= 1 THEN beW := beW + bxHm(beJ); END;
+    IF beW < beM THEN
+      beM := beW; beA := beI; beB := beI;
+    ELSE
+      IF beW == beM AND beI == beB + 1 THEN beB := beI; END;
+    END;
+  END;
+  bxCu := 34.25 + IP((beA + beB) / 2) / 2;
+  bxCount();
+  bxTally(1);
+END;
+
+// Fisher's line for the people in sight.
+bxFish()
+BEGIN
+  LOCAL fiI, fiA, fiB, fiC, fiD, fiE;
+  LOCAL fiP, fiQ, fiR, fiU, fiV, fiW;
+  LOCAL fiX, fiY;
+  fiA := 0; fiB := 0; fiC := 0; fiD := 0;
+  FOR fiI FROM 1 TO 50 DO
+    fiA := fiA + bxX(fiI); fiB := fiB + bxY(fiI);
+    fiC := fiC + bxX(fiI + 50); fiD := fiD + bxY(fiI + 50);
+  END;
+  fiA := fiA / 50; fiB := fiB / 50; fiC := fiC / 50; fiD := fiD / 50;
+  fiP := 0; fiQ := 0; fiR := 0;
+  FOR fiI FROM 1 TO 100 DO
+    IF fiI <= 50 THEN fiU := bxX(fiI) - fiA; fiV := bxY(fiI) - fiB; ELSE fiU := bxX(fiI) - fiC; fiV := bxY(fiI) - fiD; END;
+    fiP := fiP + fiU * fiU; fiQ := fiQ + fiU * fiV; fiR := fiR + fiV * fiV;
+  END;
+  // ---- the direction, up to a factor, and the limit ----
+  fiU := fiR * (fiC - fiA) - fiQ * (fiD - fiB);
+  fiV := fiP * (fiD - fiB) - fiQ * (fiC - fiA);
+  fiW := (fiU * (fiA + fiC) + fiV * (fiB + fiD)) / 2;
+  // ---- the knobs: where the line crosses a smaller box ----
+  fiE := {};
+  FOR fiI FROM 1 TO 2 DO
+    fiX := IFTE(fiI == 1, 35.5, 56.5);
+    IF fiV <> 0 THEN
+      fiY := (fiW - fiU * fiX) / fiV;
+      IF fiY >= 35.5 AND fiY <= 56.5 THEN fiE := CONCAT(fiE, {fiX, fiY}); END;
+    END;
+    fiY := IFTE(fiI == 1, 56.5, 35.5);
+    IF fiU <> 0 AND SIZE(fiE) < 4 THEN
+      fiX := (fiW - fiV * fiY) / fiU;
+      IF fiX > 35.5 AND fiX < 56.5 THEN fiE := CONCAT(fiE, {fiX, fiY}); END;
+    END;
+  END;
+  IF SIZE(fiE) >= 4 THEN bxKx := {fiE(1), fiE(3)}; bxKy := {fiE(2), fiE(4)}; END;
+  bxCnt2();
+  bxTally(2);
+END;
+
+// ------------------------------------------------------------
+// PAGE 1: ONE BONE
+// ------------------------------------------------------------
+
+// A slider from siA to siB at y = 204, with its knob at siX.
+bxKnob(siA, siB, siX, siC)
+BEGIN
+  RECT_P(G1, siA, 203, siB, 205, bxGRID, bxGRID);
+  RECT_P(G1, siX - 5, 197, siX + 5, 211, bxWHT, siC);
+  LINE_P(G1, siX, 200, siX, 208, bxWHT);
+END;
+
+// The scale of millimeters: 34 is at x = 16, and a millimeter is 12 pixels.
+bxScale(scY)
+BEGIN
+  LOCAL scI, scX;
+  FOR scI FROM 36 TO 56 STEP 4 DO
+    scX := 16 + 12 * (scI - 34);
+    LINE_P(G1, scX, scY, scX, scY + 3, bxGRAY);
+    bxMid(STRING(scI, 2, 0), scX, scY + 5, bxGRAY);
+  END;
+  TEXTOUT_P("mm", G1, 296, scY + 5, 1, bxGRAY, 20);
+END;
+
+bxDraw()
+BEGIN
+  LOCAL dwI, dwX, dwY, dwA, dwB, dwC;
+  LOCAL dwV;
+  DIMGROB_P(G1, 320, 240, bxWHT);
+  TEXTOUT_P("BoneLab: male or female?", G1, 6, 2, 2, bxBLUE, 312);
+  IF bxNn(1) == 0 THEN dwC := "Drag the red line so that few people are on the wrong side."; ELSE dwC := "These are new people.  Your line was not drawn for them."; END;
+  TEXTOUT_P(dwC, G1, 6, 19, 1, bxORNG, 312);
+  // ---- the undecided zone and the scale ----
+  dwA := bxCu - bxZo / 2; dwB := bxCu + bxZo / 2;
+  IF bxZo > 0 THEN RECT_P(G1, 16 + 12 * (dwA - 34), 33, 16 + 12 * (dwB - 34), 145, bxZONE, bxZONE); END;
+  LINE_P(G1, 10, 90, 310, 90, bxGRAY);
+  LINE_P(G1, 10, 146, 310, 146, bxGRID);
+  bxScale(146);
+  TEXTOUT_P("50 women", G1, 8, 34, 1, bxMAG, 60);
+  TEXTOUT_P("50 men", G1, 8, 132, 1, bxBLUE, 60);
+  // ---- the people ----
+  FOR dwI FROM 1 TO 100 DO
+    dwV := bxX(dwI);
+    dwX := 16 + 12 * (dwV - 34);
+    IF dwI <= 50 THEN
+      dwY := 84 - 6 * bxSt(dwI);
+      dwC := IFTE(dwV > dwB, bxBAD, bxMAG);
+    ELSE
+      dwY := 92 + 6 * bxSt(dwI);
+      dwC := IFTE(dwV < dwA, bxBAD, bxBLUE);
+    END;
+    RECT_P(G1, dwX - 2, dwY, dwX + 2, dwY + 4, dwC, dwC);
+  END;
+  // ---- the line ----
+  dwX := 16 + 12 * (bxCu - 34);
+  LINE_P(G1, dwX, 33, dwX, 145, bxRED); LINE_P(G1, dwX + 1, 33, dwX + 1, 145, bxRED);
+  FILLPOLY_P(G1, {{dwX - 5, 32}, {dwX + 6, 32}, {dwX + 6, 37}, {dwX + 1, 42}, {dwX, 42}, {dwX - 5, 37}}, bxRED);
+  // ---- the counts ----
+  TEXTOUT_P("Line at " + bxF2(bxCu, 2) + " mm.  Women called men: " + bxF2(bxWm, 0) + ".  Men called women: " + bxF2(bxMw, 0) + ".", G1, 6, 162, 1, bxBLK, 312);
+  TEXTOUT_P("Wrong: " + bxF2(bxWm + bxMw, 0) + " of 100.  Undecided: " + bxF2(bxUn, 0) + " of 100.", G1, 6, 174, 1, bxBADT, 312);
+  TEXTOUT_P(bxTell(1), G1, 6, 186, 1, bxGRN, 312);
+  TEXTOUT_P("Undecided zone: " + bxF2(bxZo, 0) + " mm", G1, 6, 199, 1, bxGRAY, 130);
+  bxKnob(150, 300, ROUND(150 + 18.75 * bxZo, 0), bxGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Best", "Two", "Case", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 2: TWO BONES
+// ------------------------------------------------------------
+// 34 to 58 mm is from x = 24 to 216 (8 for each mm) and from y = 188 up to
+// 33 (6.46 for each mm).
+
+bxDraw2()
+BEGIN
+  LOCAL d2I, d2X, d2Y, d2C, d2V, d2L;
+  LOCAL d2A, d2B;
+  DIMGROB_P(G1, 320, 240, bxWHT);
+  TEXTOUT_P("BoneLab: two bones", G1, 6, 2, 2, bxBLUE, 312);
+  IF bxNn(2) == 0 THEN d2C := "Drag the two red knobs so that few people are wrong."; ELSE d2C := "These are new people.  Your line was not drawn for them."; END;
+  TEXTOUT_P(d2C, G1, 6, 19, 1, bxORNG, 312);
+  RECT_P(G1, 24, 33, 216, 188, bxGRAY, bxWHT);
+  FOR d2I FROM 36 TO 56 STEP 5 DO
+    d2X := 24 + 8 * (d2I - 34); d2Y := ROUND(188 - 6.46 * (d2I - 34), 0);
+    LINE_P(G1, d2X, 188, d2X, 191, bxGRAY); bxMid(STRING(d2I, 2, 0), d2X, 193, bxGRAY);
+    LINE_P(G1, 21, d2Y, 24, d2Y, bxGRAY); bxRt(STRING(d2I, 2, 0), 19, d2Y - 6, bxGRAY);
+  END;
+  // ---- the line, from edge to edge of the plot ----
+  d2L := {};
+  FOR d2I FROM 1 TO 2 DO
+    d2V := IFTE(d2I == 1, 34, 58);
+    IF ABS(bxNy) > 0.000001 THEN
+      d2Y := (bxNc - bxNx * d2V) / bxNy;
+      IF d2Y >= 34 AND d2Y <= 58 THEN d2L := CONCAT(d2L, {d2V, d2Y}); END;
+    END;
+    IF ABS(bxNx) > 0.000001 THEN
+      d2X := (bxNc - bxNy * d2V) / bxNx;
+      IF d2X > 34 AND d2X < 58 THEN d2L := CONCAT(d2L, {d2X, d2V}); END;
+    END;
+  END;
+  IF SIZE(d2L) >= 4 THEN
+    d2X := ROUND(24 + 8 * (d2L(1) - 34), 0); d2Y := ROUND(188 - 6.46 * (d2L(2) - 34), 0);
+    d2A := ROUND(24 + 8 * (d2L(3) - 34), 0); d2B := ROUND(188 - 6.46 * (d2L(4) - 34), 0);
+    LINE_P(G1, d2X, d2Y, d2A, d2B, bxRED); LINE_P(G1, d2X, d2Y + 1, d2A, d2B + 1, bxRED);
+  END;
+  // ---- the people: a square for a woman, a diamond for a man ----
+  FOR d2I FROM 1 TO 100 DO
+    d2X := 24 + 8 * (bxX(d2I) - 34); d2Y := ROUND(188 - 6.46 * (bxY(d2I) - 34), 0);
+    d2V := bxNx * bxX(d2I) + bxNy * bxY(d2I);
+    IF d2I <= 50 THEN
+      d2C := IFTE(d2V > bxNc, bxBAD, bxMAG);
+      RECT_P(G1, d2X - 2, d2Y - 2, d2X + 2, d2Y + 2, d2C, d2C);
+    ELSE
+      d2C := IFTE(d2V <= bxNc, bxBAD, bxBLUE);
+      FILLPOLY_P(G1, {{d2X - 4, d2Y}, {d2X, d2Y - 4}, {d2X + 4, d2Y}, {d2X, d2Y + 4}}, d2C);
+    END;
+  END;
+  // ---- the two knobs; the one that the keys move has a white middle ----
+  FOR d2I FROM 1 TO 2 DO
+    d2X := ROUND(24 + 8 * (bxKx(d2I) - 34), 0); d2Y := ROUND(188 - 6.46 * (bxKy(d2I) - 34), 0);
+    FILLPOLY_P(G1, {{d2X - 3, d2Y - 7}, {d2X + 3, d2Y - 7}, {d2X + 7, d2Y - 3}, {d2X + 7, d2Y + 3}, {d2X + 3, d2Y + 7}, {d2X - 3, d2Y + 7}, {d2X - 7, d2Y + 3}, {d2X - 7, d2Y - 3}}, bxRED);
+    IF d2I == bxKn THEN RECT_P(G1, d2X - 2, d2Y - 2, d2X + 2, d2Y + 2, bxWHT, bxWHT); END;
+  END;
+  // ---- the words at the right ----
+  RECT_P(G1, 226, 37, 230, 41, bxMAG, bxMAG);
+  TEXTOUT_P("a woman", G1, 237, 33, 1, bxMAG, 80);
+  FILLPOLY_P(G1, {{224, 53}, {228, 49}, {232, 53}, {228, 57}}, bxBLUE);
+  TEXTOUT_P("a man", G1, 237, 47, 1, bxBLUE, 80);
+  RECT_P(G1, 226, 65, 230, 69, bxBAD, bxBAD);
+  TEXTOUT_P("called wrong", G1, 237, 61, 1, bxBADT, 80);
+  TEXTOUT_P("Wrong:", G1, 224, 84, 2, bxBADT, 90);
+  TEXTOUT_P(bxF2(bxW2, 0) + " of 100", G1, 224, 100, 2, bxBADT, 90);
+  // ---- the line of page 1 on the same people, with no undecided zone ----
+  TEXTOUT_P("With the thigh", G1, 224, 124, 1, bxGRAY, 94);
+  TEXTOUT_P("bone alone, " + bxF2(bxW1, 0), G1, 224, 136, 1, bxGRAY, 94);
+  TEXTOUT_P(IFTE(bxW1 == 1, "is wrong.", "are wrong."), G1, 224, 148, 1, bxGRAY, 94);
+  TEXTOUT_P("Right: thigh bone", G1, 224, 172, 1, bxGRAY, 94);
+  TEXTOUT_P("Up: upper arm", G1, 224, 184, 1, bxGRAY, 94);
+  TEXTOUT_P(bxTell(2), G1, 6, 205, 1, bxGRN, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Best", "Back", "Case", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: ONE CASE
+// ------------------------------------------------------------
+
+// The heights of the two curves at the bone, and the probability of a man.
+bxCase()
+BEGIN
+  bxFw := NORMALD(42.2, 2.3, bxCa);
+  bxFm := NORMALD(48.4, 2.7, bxCa);
+  bxPr := bxPm * bxFm / (bxPm * bxFm + (100 - bxPm) * bxFw);
+END;
+
+bxDraw3()
+BEGIN
+  LOCAL d3I, d3X, d3A, d3B, d3C, d3D;
+  LOCAL d3R, d3S;
+  bxCase();
+  DIMGROB_P(G1, 320, 240, bxWHT);
+  TEXTOUT_P("BoneLab: one bone was found", G1, 6, 2, 2, bxBLUE, 312);
+  TEXTOUT_P("Drag the red line to its size, and drag the slider.", G1, 6, 19, 1, bxORNG, 312);
+  // ---- the two curves: 0.18 is 104 pixels high ----
+  d3A := 136; d3C := 136;
+  FOR d3I FROM 1 TO 48 DO
+    d3X := 34 + d3I / 2;
+    d3B := ROUND(136 - 578 * NORMALD(42.2, 2.3, d3X), 0);
+    d3D := ROUND(136 - 578 * NORMALD(48.4, 2.7, d3X), 0);
+    LINE_P(G1, 10 + 6 * d3I, d3A, 16 + 6 * d3I, d3B, bxMAG);
+    LINE_P(G1, 10 + 6 * d3I, d3C, 16 + 6 * d3I, d3D, bxBLUE);
+    d3A := d3B; d3C := d3D;
+  END;
+  LINE_P(G1, 10, 137, 310, 137, bxGRAY);
+  bxScale(137);
+  TEXTOUT_P("women", G1, 60, 50, 1, bxMAG, 40);
+  TEXTOUT_P("men", G1, 226, 50, 1, bxBLUE, 40);
+  d3X := ROUND(16 + 12 * (bxCa - 34), 0);
+  LINE_P(G1, d3X, 33, d3X, 136, bxRED); LINE_P(G1, d3X + 1, 33, d3X + 1, 136, bxRED);
+  FILLPOLY_P(G1, {{d3X - 5, 32}, {d3X + 6, 32}, {d3X + 6, 37}, {d3X + 1, 42}, {d3X, 42}, {d3X - 5, 37}}, bxRED);
+  d3A := ROUND(136 - 578 * bxFw, 0); d3B := ROUND(136 - 578 * bxFm, 0);
+  RECT_P(G1, d3X - 3, d3A - 3, d3X + 4, d3A + 3, bxWHT, bxMAG);
+  RECT_P(G1, d3X - 3, d3B - 3, d3X + 4, d3B + 3, bxWHT, bxBLUE);
+  // ---- what it says ----
+  IF bxFm >= bxFw THEN d3R := bxFm / bxFw; d3S := " mm: men have this size "; ELSE d3R := bxFw / bxFm; d3S := " mm: women have this size "; END;
+  TEXTOUT_P("At " + bxF2(bxCa, 1) + d3S + IFTE(d3R > 999, "over 999", bxF2(d3R, IFTE(d3R < 10, 1, 0))) + " times as often as " + IFTE(bxFm >= bxFw, "women.", "men."), G1, 6, 154, 1, bxBLK, 312);
+  TEXTOUT_P("Of each 100 cases, " + bxF2(bxPm, 0) + " are men and " + bxF2(100 - bxPm, 0) + " are women.", G1, 6, 167, 1, bxGRAY, 312);
+  TEXTOUT_P("The probability of a man is " + bxPct(bxPr) + ".", G1, 6, 180, 2, bxRED, 312);
+  TEXTOUT_P("Men among the cases: " + bxF2(bxPm, 0) + "%", G1, 6, 199, 1, bxBLUE, 148);
+  bxKnob(165, 303, ROUND(165 + 138 * (bxPm - 5) / 90, 0), bxBLUE);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "Back", "", "Help", "Menu"});
+END;
+
+// The page in sight.
+bxShow()
+BEGIN
+  IF bxPg == 1 THEN bxDraw(); END;
+  IF bxPg == 2 THEN bxDraw2(); END;
+  IF bxPg == 3 THEN bxDraw3(); END;
+END;
+
+// Puts knob mkI of page 2 at mkX, mkY in mm, when the two knobs stay at
+// least 4 mm apart.  Returns 1 when it moved.
+bxPut(mkI, mkX, mkY)
+BEGIN
+  LOCAL mkA, mkB;
+  mkX := MAX(34, MIN(58, ROUND(2 * mkX, 0) / 2)); mkY := MAX(34, MIN(58, ROUND(2 * mkY, 0) / 2));
+  IF mkX == bxKx(mkI) AND mkY == bxKy(mkI) THEN RETURN 0; END;
+  mkA := mkX - bxKx(3 - mkI); mkB := mkY - bxKy(3 - mkI);
+  IF mkA * mkA + mkB * mkB < 16 THEN RETURN 0; END;
+  bxKx(mkI) := mkX; bxKy(mkI) := mkY;
+  bxCnt2(); bxTally(2);
+  RETURN 1;
+END;
+
+// A finger that slides from slX, slY: 1 the line of page 1, 2 its zone, 3 a
+// knob of page 2, 4 the bone of page 3, 5 its slider.  The wait has a limit
+// of 20 seconds (TICKS), because a MOUSE reading can stay "down" on some
+// hardware.
+bxSlide(slW, slX, slY)
+BEGIN
+  LOCAL slM, slM1, slT, slN, slA, slB;
+  slT := TICKS;
+  IF slW == 3 THEN
+    // ---- the nearer knob ----
+    slA := 24 + 8 * (bxKx(1) - 34) - slX; slB := 188 - 6.46 * (bxKy(1) - 34) - slY;
+    slN := slA * slA + slB * slB;
+    slA := 24 + 8 * (bxKx(2) - 34) - slX; slB := 188 - 6.46 * (bxKy(2) - 34) - slY;
+    bxKn := IFTE(slN <= slA * slA + slB * slB, 1, 2);
+  END;
+  REPEAT
+    IF slW == 1 THEN
+      slN := MAX(34.25, MIN(57.75, ROUND((slX - 19) / 6, 0) / 2 + 34.25));
+      IF slN <> bxCu THEN bxCu := slN; bxCount(); bxTally(1); bxDraw(); END;
+    END;
+    IF slW == 2 THEN
+      slN := MAX(0, MIN(8, ROUND((slX - 150) / 18.75, 0)));
+      IF slN <> bxZo THEN bxZo := slN; bxCount(); bxTally(1); bxDraw(); END;
+    END;
+    IF slW == 3 THEN
+      IF bxPut(bxKn, 34 + (slX - 24) / 8, 34 + (188 - slY) / 6.46) == 1 THEN bxDraw2(); END;
+    END;
+    IF slW == 4 THEN
+      slN := MAX(34, MIN(58, ROUND((slX - 16) / 6, 0) / 2 + 34));
+      IF slN <> bxCa THEN bxCa := slN; bxDraw3(); END;
+    END;
+    IF slW == 5 THEN
+      slN := MAX(5, MIN(95, 5 * ROUND((slX - 165) / 7.67, 0) + 5));
+      IF slN <> bxPm THEN bxPm := slN; bxDraw3(); END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); slY := slM1(2); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+bxHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    bxPage("BoneLab help 1/6: What to do", bxBLUE, bxLBLU);
+    bxLn("Each square is a person, placed by the size of the head of the", 30, bxBLK);
+    bxLn("thigh bone (the ball at its upper end).  The women are above the", 43, bxBLK);
+    bxLn("scale, and the men are below it.", 56, bxBLK);
+    bxLn("1.  Drag the red line left and right.  Everybody to the right of it is", 73, bxRED);
+    bxLn("called a man.  The ones who are called wrong turn orange.", 86, bxRED);
+    bxLn("2.  Drag the slider for the undecided zone.  The people in the", 103, bxMAG);
+    bxLn("gray zone get no answer.", 116, bxMAG);
+    bxLn("3.  Tap the New button a few times.  Your line stays, and 100", 133, bxBLUE);
+    bxLn("other people come.  Does it do as well with them?", 146, bxBLUE);
+    bxLn("4.  Tap the Two button for a second bone, and turn the line by its", 163, bxGRN);
+    bxLn("two red knobs.", 176, bxGRN);
+    bxLn("The left and right arrow keys move the line, and the + and − keys", 193, bxORNG);
+    bxLn("change the zone.", 206, bxORNG);
+  END;
+  IF hgI == 2 THEN
+    bxPage("BoneLab help 2/6: Two kinds of mistakes", bxBLUE, bxWHT);
+    bxLn("A large woman can be called a man, and a small man can be", 30, bxBLK);
+    bxLn("called a woman.  Move the line to the right, and the first mistake", 42, bxBLK);
+    bxLn("gets rarer, but the second one gets more common.  No line", 54, bxBLK);
+    bxLn("avoids both.", 66, bxBLK);
+    bxLn("The undecided zone is a third answer: I cannot tell.  A wider zone", 81, bxBLUE);
+    bxLn("makes the wrong answers fewer, and it leaves more people", 93, bxBLUE);
+    bxLn("without an answer.", 105, bxBLUE);
+    bxLn("Both numbers belong in a report: how many answers were", 120, bxMAG);
+    bxLn("wrong, and how many were missing.  In a study of 258 American", 132, bxMAG);
+    bxLn("skeletons, the best combination of measurements was wrong for", 144, bxMAG);
+    bxLn("0.9% and gave no answer for 10.8% (Boldsen and others, 2015).", 156, bxMAG);
+    bxLn("T. D. Stewart (1979) gave such a rule: under 42.5 mm a woman,", 171, bxGRN);
+    bxLn("over 47.5 mm a man, and no answer from 43.5 to 46.5 mm.  In", 183, bxGRN);
+    bxLn("the two gaps between them, the answer is 'probably'.", 195, bxGRN);
+  END;
+  IF hgI == 3 THEN
+    bxPage("BoneLab help 3/6: New people", bxBLUE, bxWHT);
+    bxLn("You put the line where it does best for the 100 people on the", 30, bxBLK);
+    bxLn("screen.  Some of them are unusual, and the line fits them, too.", 43, bxBLK);
+    bxLn("New people are unusual in other ways.", 56, bxBLK);
+    bxLn("So a rule usually makes more mistakes with new people than", 74, bxBLUE);
+    bxLn("with the people who were used to make it.  Tap Best, and then", 87, bxBLUE);
+    bxLn("tap New many times.  The last sentence on the page keeps", 100, bxBLUE);
+    bxLn("the count.", 113, bxBLUE);
+    bxLn("This matters in court.  An error rate should come from people", 131, bxMAG);
+    bxLn("who were not used to make the rule.  Statisticians call the two", 144, bxMAG);
+    bxLn("groups the training set and the test set.", 157, bxMAG);
+    bxLn("The difference is larger when the rule has more parts to adjust,", 175, bxGRN);
+    bxLn("and when it was made from few people.", 188, bxGRN);
+  END;
+  IF hgI == 4 THEN
+    bxPage("BoneLab help 4/6: Two bones", bxBLUE, bxWHT);
+    bxLn("Now each person has a place: to the right for a larger thigh bone,", 30, bxBLK);
+    bxLn("and up for a larger upper arm bone.  A slanted line can use", 43, bxBLK);
+    bxLn("both bones.", 56, bxBLK);
+    bxLn("The Best button finds the line that R. A. Fisher described in", 74, bxBLUE);
+    bxLn("1936.  The method is called discriminant analysis.", 87, bxBLUE);
+    bxLn("A second bone helps less than one may hope.  Large people", 105, bxMAG);
+    bxLn("have large bones everywhere, so the second bone says much of", 118, bxMAG);
+    bxLn("the same again.  Statisticians say that the two are correlated.", 131, bxMAG);
+    bxLn("The arrow keys move the knob with the white middle, and the +", 149, bxORNG);
+    bxLn("key changes to the other knob.", 162, bxORNG);
+  END;
+  IF hgI == 5 THEN
+    bxPage("BoneLab help 5/6: One case", bxBLUE, bxWHT);
+    bxLn("A thigh bone is found.  Drag the red line to its size.  The two", 30, bxBLK);
+    bxLn("curves show how common this size is among women and", 43, bxBLK);
+    bxLn("among men.", 56, bxBLK);
+    bxLn("The ratio of the two heights is called the likelihood ratio.  It is", 74, bxBLUE);
+    bxLn("what the bone itself says.", 87, bxBLUE);
+    bxLn("Then drag the slider.  If most of the unidentified dead in a county", 105, bxMAG);
+    bxLn("are men, the same bone is more probably a man's.  At 45 mm", 118, bxMAG);
+    bxLn("the curves are nearly level, and the slider decides.", 131, bxMAG);
+    bxLn("When the pelvis is there, an anthropologist looks at it first,", 149, bxGRN);
+    bxLn("because it tells more than one measurement of a limb bone.", 162, bxGRN);
+    bxLn("These averages are for white Americans of recent times.  Other", 180, bxORNG);
+    bxLn("groups have other averages, so the same line can be wrong for", 193, bxORNG);
+    bxLn("them.  IDLab and LRLab go on from here.", 206, bxORNG);
+  END;
+  IF hgI == 6 THEN
+    bxPage("BoneLab help 6/6: The numbers, Settings, and sources", bxBLUE, bxWHT);
+    bxLn("The people are made up.  Their averages are real (Milner and", 30, bxBLK);
+    bxLn("Boldsen, 2012), and the spreads and the correlation of 0.7 are", 41, bxBLK);
+    bxLn("our own choice.", 52, bxBLK);
+    bxLn("Choose Settings in the menu, and type a seed above 0 for the", 66, bxBLUE);
+    bxLn("same people every time.  When the program ends, the list", 77, bxBLUE);
+    bxLn("BX_VALS in Home holds the last numbers.", 88, bxBLUE);
+    bxLn("Milner, G. R., & Boldsen, J. L. (2012). Humeral and femoral head", 102, bxGRAY);
+    bxLn("diameters in recent white American skeletons. Journal of", 113, bxGRAY);
+    bxLn("Forensic Sciences, 57(1), 35-40.", 124, bxGRAY);
+    bxLn("Boldsen, J. L., and others (2015). American Journal of Physical", 138, bxGRAY);
+    bxLn("Anthropology, 158(4), 745-750.", 149, bxGRAY);
+    bxLn("Stewart, T. D. (1979). Essentials of forensic anthropology.", 163, bxGRAY);
+    bxLn("Charles C Thomas.", 174, bxGRAY);
+    bxLn("Fisher, R. A. (1936). The use of multiple measurements in", 188, bxGRAY);
+    bxLn("taxonomic problems. Annals of Eugenics, 7(2), 179-188.", 199, bxGRAY);
+  END;
+  RETURN bxPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+bxFrHelp()
+BEGIN
+  RETURN bxFrNote("Help: reading the result", {"Nobody can draw a line that gets everybody right,",
+    "because the two groups overlap. A good line has few",
+    "wrong ones on both sides.",
+    "The number that counts is the one for new people. It",
+    "tells how often the line will be wrong when it is used on",
+    "a real case."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the page in sight.
+bxHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF bxFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := bxHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The help page about the page in sight.
+bxHp()
+BEGIN
+  LOCAL hqL;
+  hqL := {1, 4, 5};
+  RETURN hqL(bxPg);
+END;
+
+// The lines at the place where they start, and no new people yet.
+bxAgain()
+BEGIN
+  bxCu := 47.25; bxZo := 0;
+  bxKx := {45, 48}; bxKy := {55, 36}; bxKn := 1;
+  bxCa := 45; bxPm := 50;
+  bxPeople();
+  bxTally(1); bxTally(2);
+  bxPg := 1;
+END;
+
+// Sets the random numbers from the seed.
+bxStart()
+BEGIN
+  bxSdOK := 1;
+  IF bxSeed > 0 THEN
+    IFERR RANDSEED(bxSeed); THEN bxSdOK := 0; END;
+  ELSE
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN bxSdOK := 1; END;
+  END;
+END;
+
+// The seed.  Cancel changes nothing.
+bxSet()
+BEGIN
+  LOCAL seGo, seS, seOK;
+  seS := bxSeed;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new people"});
+    bxAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      bxMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    ELSE
+      seGo := 1;
+    END;
+  END;
+  bxSeed := seS;
+  bxStart();
+  IF bxSdOK == 0 THEN bxMsg("The seed could not be set on this calculator, so the people will be new ones."); END;
+  bxAgain();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+bxMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "BoneLab", {"One bone", "Two bones", "One case", "New people", "Start again", "Settings", "Help", "Quit"});
+  bxAfter();
+  IF muI > 0 AND muI < 4 THEN bxPg := muI; END;
+  IF muI == 4 THEN bxNew(); IF bxPg == 3 THEN bxPg := 1; END; END;
+  IF muI == 5 THEN bxAgain(); END;
+  IF muI == 6 THEN bxSet(); END;
+  IF muI == 7 THEN bxHelp(bxHp()); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+bxInit()
+BEGIN
+  // ---- house colours ----
+  bxBLUE := #003CC8h; bxMAG := #B400B4h; bxRED := #FF0000h;
+  bxGRN := #008C3Ch; bxORNG := #C83C00h; bxGRAY := #5A5A5Ah;
+  bxFOOT := #1E90FFh; bxGRID := #D2D7E1h; bxWHT := #FFFFFFh;
+  bxBLK := #000000h; bxLBLU := #DCE6FFh; bxLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  bxMn := CHAR(8722);
+  bxTX := -1; bxTY := -1;
+  bxZONE := #E4E7EEh; bxBAD := #FF8C00h; bxBADT := #B45000h; bxTINT := #DA57AFh;
+  bxUw := {0, 0}; bxNw := {0, 0}; bxNn := {0, 0}; bxPr := 0;
+  bxSeed := 0; bxLim := 14309295;
+  bxStart();
+  bxAgain();
+  BX_VALS := {};
+END;
+
+// BX_VALS: the last numbers, kept in Home.
+bxVals()
+BEGIN
+  bxCase();
+  BX_VALS := {bxCu, bxZo, bxWm, bxMw, bxUn, bxW2, bxCa, bxPm, bxPr};
+END;
+
+// The opening page.
+bxWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, bxWHT);
+  RECT_P(G1, 4, 4, 315, 235, bxORNG, bxLORG);
+  TEXTOUT_P("BoneLab", G1, 14, 10, 3, bxBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, bxGRAY, 64);
+  TEXTOUT_P("A skeleton is found. Was this person a man or a woman?", G1, 14, 34, 2, bxBLK, 298);
+  TEXTOUT_P("The head of the thigh bone is a clue.", G1, 14, 50, 2, bxBLK, 298);
+  TEXTOUT_P("Drag the red line between 50 women and 50 men with", G1, 14, 73, 2, bxBLK, 298);
+  TEXTOUT_P("your finger or the mouse. How few can you get wrong?", G1, 14, 89, 2, bxBLK, 298);
+  TEXTOUT_P("The New button tests your line on 100 other people.  The Two", G1, 14, 112, 1, bxMAG, 298);
+  TEXTOUT_P("button adds a second bone.  The Case button is about one bone", G1, 14, 125, 1, bxMAG, 298);
+  TEXTOUT_P("that was found.", G1, 14, 138, 1, bxMAG, 298);
+  TEXTOUT_P("The people are made up, and their averages are real.", G1, 14, 158, 1, bxGRN, 298);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 192, 1, bxRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, bxFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  bxWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT BoneLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  bxInit();
+  bxWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    bxDrain();
+    IF mnNew == 1 THEN bxVals(); bxShow(); END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on a page drags what is there
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        bxDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        mnS := 0;
+        IF bxPg == 1 THEN IF mnY >= 194 THEN mnS := 2; ELSE IF mnY >= 28 AND mnY <= 158 THEN mnS := 1; END; END; END;
+        IF bxPg == 2 THEN IF mnX >= 16 AND mnX <= 222 AND mnY >= 28 AND mnY <= 196 THEN mnS := 3; END; END;
+        IF bxPg == 3 THEN IF mnY >= 194 THEN mnS := 5; ELSE IF mnY >= 28 AND mnY <= 150 THEN mnS := 4; END; END; END;
+        IF mnS > 0 THEN bxSlide(mnS, mnX, mnY); mnNew := 1; ELSE bxDrain(); END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to one bone, or quit
+        IF bxPg > 1 THEN bxPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      mnS := 0;
+      IF mnK == 7 THEN mnS := -1; END;
+      IF mnK == 8 THEN mnS := 1; END;
+      IF mnS <> 0 THEN                                     // left and right: the line, the knob, the bone
+        IF bxPg == 1 THEN bxCu := MAX(34.25, MIN(57.75, bxCu + mnS / 2)); bxCount(); bxTally(1); END;
+        IF bxPg == 2 THEN bxPut(bxKn, bxKx(bxKn) + mnS / 2, bxKy(bxKn)); END;
+        IF bxPg == 3 THEN bxCa := MAX(34, MIN(58, bxCa + mnS / 2)); END;
+        mnNew := 1;
+      END;
+      IF bxPg == 2 AND (mnK == 2 OR mnK == 12) THEN         // up and down: the knob
+        bxPut(bxKn, bxKx(bxKn), bxKy(bxKn) + IFTE(mnK == 2, 0.5, -0.5)); mnNew := 1;
+      END;
+      IF mnK == 50 OR mnK == 45 THEN                       // + and -: the zone, the other knob, the percent
+        mnS := IFTE(mnK == 50, 1, -1);
+        IF bxPg == 1 THEN bxZo := MAX(0, MIN(8, bxZo + mnS)); bxCount(); bxTally(1); END;
+        IF bxPg == 2 THEN bxKn := 3 - bxKn; END;
+        IF bxPg == 3 THEN bxPm := MAX(5, MIN(95, bxPm + 5 * mnS)); END;
+        mnNew := 1;
+      END;
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := bxMenu(); END;
+    IF mnAct == 5 THEN bxHelp(bxHp()); END;
+    IF bxPg < 3 THEN
+      IF mnAct == 1 THEN bxNew(); END;
+      IF mnAct == 2 THEN IF bxPg == 1 THEN bxBest(); ELSE bxFish(); END; END;
+      IF mnAct == 4 THEN bxPg := 3; mnAct := 0; END;
+    END;
+    IF mnAct == 3 THEN bxPg := IFTE(bxPg == 1, 2, 1); END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  bxVals();
+  mnS := "BoneLab: the line at " + bxF2(bxCu, 2) + " mm has " + bxF2(bxWm + bxMw, 0) + " of 100 wrong and " + bxF2(bxUn, 0) + " undecided; see BX_VALS";
+  RETURN mnS;
+END;

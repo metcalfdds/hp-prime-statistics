@@ -1,0 +1,1148 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// LAUNCHLAB - beta ver02
+// A demonstration for a statistics or a research methods course: does
+//   cold weather matter, and what did the left-out flights show?
+//   On January 28, 1986, the space shuttle Challenger was lost after a
+//     launch on a cold morning.  Seven earlier flights had come back
+//     with damaged rubber rings, and the people who discussed the cold
+//     on the evening before looked at those seven flights only.  The
+//     student drags a red line along the temperatures, and two bars
+//     compare the flights on its two sides.  With the seven flights
+//     alone, every bar is 100%.  Add puts in the 16 flights without
+//     damage, and the pattern appears.  Curve fits the probability of
+//     damage at each temperature, and a tap leaves a flight out or
+//     brings it back.  Shuffle asks whether random variation could have
+//     made the pattern.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run LaunchLab() from the Program Catalog.  The list LH_VALS holds the
+//   last numbers, and it stays in Home when the program ends:
+//   {the red line of the first page, colder flights with damage,
+//   colder flights, warmer flights with damage, warmer flights, how many
+//   flights are in, the curve's constant at 0 degrees, its slope, the
+//   curve's probability at the red line of the second page, how many
+//   shuffles, how many of them had a difference as large as the real one}.
+//
+// THE DATA
+//   The 23 flights before January 28, 1986, whose boosters were
+//     examined: the temperature of the joint at the launch, and how many
+//     of the six primary O-rings of the field joints were damaged
+//     (erosion or blow-by).  The source is Table 1 of Dalal, Fowlkes,
+//     and Hoadley (1989), who took it from the report of the
+//     Presidential Commission (1986).  The boosters of a 24th flight,
+//     the fourth one, were lost at sea.
+//
+// THE CURVE
+//   Logistic regression: the probability of damage at T degrees is 1 /
+//     (1 + e^(-(a + b (T - 70)))), and a and b are the values that make
+//     the flights that are in most probable (maximum likelihood), found
+//     by Newton's method.  The band is the 95% confidence interval of
+//     the curve: a + b (T - 70) plus and minus 1.959964 standard errors
+//     from the information matrix, turned into probabilities.  When
+//     every flight that is in had damage, the curve is flat at 100%.
+//     When no flight without damage was colder than a flight with
+//     damage, there is no best slope: the curve gets steeper without an
+//     end, and the page shows a step.  When flights of both kinds were
+//     at the temperature of the step, the curve there is the proportion
+//     of them with damage, which is the limit of the steeper and steeper
+//     curves.  When all flights that are in had the same temperature, no
+//     slope can be found, and the curve is flat at the proportion with
+//     damage.
+//
+// THE SHUFFLES
+//   The 7 damaged flights are drawn at random from the 23, and the
+//     temperatures stay.  The number for each shuffle is how much colder
+//     the 7 flights were, on average, than the other 16.  For the real
+//     flights it is 72.125 - 63.714 = 8.4 degrees.  Of all 245,157 ways
+//     to draw 7 of the 23 flights, 1,101 give a difference at least this
+//     large, which is 0.449%, or 1 in 223.  This number was counted on a
+//     PC.
+//
+// SOURCES
+//   Presidential Commission on the Space Shuttle Challenger Accident
+//     (1986). Report to the President (Vol. 1). Washington, DC.
+//   Dalal, S. R., Fowlkes, E. B., & Hoadley, B. (1989). Risk analysis of
+//     the space shuttle: Pre-Challenger prediction of failure. Journal
+//     of the American Statistical Association, 84(408), 945-957.
+//
+// CREDITS: The data are a classic example, and JMP IN and many textbooks
+//   have them.  This program was written new, with none of their code.
+//
+// beta ver02 (2 January 2027), after the automatic review of pull
+//   request 202: the page of the curve.  A student can leave out flights
+//   until flights with damage and flights without damage meet only at
+//   one temperature, such as 70 degrees.  The curve said 50% there,
+//   whatever the flights said, and the page said that the two kinds do
+//   not overlap.  Now the curve says the proportion with damage at that
+//   temperature, and the sentence names it.  When every flight that is
+//   in was at the same temperature, the curve is flat, because no slope
+//   can be found.  Also, the first page no longer speaks of a picked
+//   flight that is not on it.
+// ============================================================
+
+EXPORT LH_VALS;
+
+// ---- the 23 flights from the coldest to the warmest: temperature, damaged
+//      rings, how high in a stack of dots on pages 1 and 2, name, date ----
+LOCAL lhT, lhD, lhS1, lhS2, lhFl, lhDt;
+// ---- is a flight in (1) or left out (0), and how many are in ----
+LOCAL lhIn, lhNin;
+// ---- the places of the dots: x, y on page 1, y on page 2 ----
+LOCAL lhX, lhY1, lhY2;
+// ---- the page in sight (1 flights, 2 curve, 3 shuffle), the flight that
+//      is picked (0: none), the red lines of pages 1 and 2 ----
+LOCAL lhPg, lhPk, lhCut, lhAt;
+// ---- the curve: its kind (1 a curve, 2 flat at 100%, 3 flat at 0%, 4 a
+//      step down, 5 a step up, 6 flat, because all flights had the same
+//      temperature), the constant and the slope for (T - 70) / 10, the
+//      information matrix, the place of a step, and the proportion with
+//      damage there when flights of both kinds were there (or -1) ----
+LOCAL lhKd, lhB0, lhB1, lhI0, lhI1, lhI2;
+LOCAL lhStp, lhMix;
+// ---- the curve and the outline of its band as pixels ----
+LOCAL lhCx, lhCy, lhBd;
+// ---- shuffles: how many in each of 23 bars, how many, how many at least
+//      as large as the real difference, the last one, its sum ----
+LOCAL lhH, lhSn, lhSx, lhSl, lhSs;
+LOCAL lhSeed, lhSdOK, lhLim;
+// ---- the place of the last tap ----
+LOCAL lhTX, lhTY;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL lhBLUE, lhMAG, lhRED, lhGRN, lhORNG, lhGRAY;
+LOCAL lhFOOT, lhGRID, lhWHT, lhBLK, lhLBLU, lhLORG;
+LOCAL lhMn;
+LOCAL lhPALE, lhEDGE, lhHAZE;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- lhCm: commas in big numbers (the fleet's routine, round 5) ----
+lhCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+lhF2(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN lhCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+lhTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == lhMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("lhMWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+lhDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+lhAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  lhDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in lhTX, lhTY).
+lhWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  lhDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  lhTX := -1; lhTY := -1;
+  IF SIZE(wm1) > 0 THEN lhTX := wm1(1); lhTY := wm1(2); wk := -1; END;
+  lhDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+lhMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  lhAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+lhBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, lhORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, lhBLK, 240);
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+lhPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, lhWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+lhLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+lhPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, lhFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN lhWaitAny();
+END;
+
+// lhFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+lhFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := lhWaitAny();
+  RETURN ntK;
+END;
+
+// A probability as a percent: "12.5%", "under 0.1%", "over 99.9%".
+lhPct(pcP)
+BEGIN
+  IF pcP < 0.001 THEN RETURN "under 0.1%"; END;
+  IF pcP > 0.999 THEN RETURN "over 99.9%"; END;
+  RETURN lhF2(100 * pcP, 1) + "%";
+END;
+
+// A text in font 1 with its middle at the pixel cnX.
+lhMid(cnS, cnX, cnY, cnC)
+BEGIN
+  LOCAL cnW;
+  cnW := lhTW(cnS);
+  TEXTOUT_P(cnS, G1, cnX - IP(cnW / 2), cnY, 1, cnC, cnW + 2);
+END;
+
+// ------------------------------------------------------------
+// THE FLIGHTS
+// ------------------------------------------------------------
+
+// The 23 flights (written by the build script), and the places of their
+// dots: 30 degrees are at x = 28, and a degree is 5.1 pixels wide.
+lhLoad()
+BEGIN
+  LOCAL ldI, ldL;
+  lhT := {53, 57, 58, 63, 66, 67, 67, 67, 68, 69, 70, 70,
+    70, 70, 72, 73, 75, 75, 76, 76, 78, 79, 81};
+  lhD := {3, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1,
+    0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0};
+  lhS1 := {0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 1,
+    0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0};
+  lhS2 := {0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 1,
+    0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0};
+  lhFl := {"51-C", "41-B", "61-C", "41-C", "1", "6", "51-A", "51-D", "5", "3", "2", "41-D",
+    "9", "51-G", "7", "8", "61-A", "51-B", "51-I", "61-B", "41-G", "51-J", "51-F"};
+  lhDt := {"January 24, 1985", "February 3, 1984", "January 12, 1986", "April 6, 1984",
+    "April 12, 1981", "April 4, 1983", "November 8, 1984", "April 12, 1985",
+    "November 11, 1982", "March 22, 1982", "November 12, 1981", "August 30, 1984",
+    "November 28, 1983", "June 17, 1985", "June 18, 1983", "August 30, 1983",
+    "October 30, 1985", "April 29, 1985", "August 27, 1985", "November 26, 1985",
+    "October 5, 1984", "October 3, 1985", "July 29, 1985"};
+  lhX := MAKELIST(ROUND(28 + 5.1 * (lhT(ldI) - 30), 0), ldI, 1, 23);
+  ldL := {112, 84, 62, 42};
+  lhY1 := MAKELIST(ldL(lhD(ldI) + 1) - 9 * lhS1(ldI), ldI, 1, 23);
+  lhY2 := MAKELIST(IFTE(lhD(ldI) > 0, 45 + 9 * lhS2(ldI), 138 - 9 * lhS2(ldI)), ldI, 1, 23);
+END;
+
+// The two sides of the red line of page 1: {colder with damage, colder,
+// warmer with damage, warmer}.
+lhCnt()
+BEGIN
+  LOCAL cnI, cnL, cnK;
+  cnL := {0, 0, 0, 0};
+  FOR cnI FROM 1 TO 23 DO
+    IF lhIn(cnI) == 1 THEN
+      cnK := IFTE(lhT(cnI) < lhCut, 1, 3);
+      cnL(cnK + 1) := cnL(cnK + 1) + 1;
+      IF lhD(cnI) > 0 THEN cnL(cnK) := cnL(cnK) + 1; END;
+    END;
+  END;
+  RETURN cnL;
+END;
+
+// A dot, 9 pixels wide: full (1) or a ring (0).
+lhDot(doX, doY, doC, doF)
+BEGIN
+  FILLPOLY_P(G1, {{doX - 2, doY - 4}, {doX + 2, doY - 4}, {doX + 4, doY - 2}, {doX + 4, doY + 2},
+    {doX + 2, doY + 4}, {doX - 2, doY + 4}, {doX - 4, doY + 2}, {doX - 4, doY - 2}}, doC);
+  IF doF == 0 THEN RECT_P(G1, doX - 2, doY - 2, doX + 2, doY + 2, lhWHT, lhWHT); END;
+END;
+
+// The dot under a finger at htX, htY on page htP, or 0.
+lhHit(htX, htY, htP)
+BEGIN
+  LOCAL htI, htD, htB, htR;
+  htB := 65; htR := 0;
+  FOR htI FROM 1 TO 23 DO
+    IF htP == 2 OR lhIn(htI) == 1 THEN
+      htD := htY - IFTE(htP == 1, lhY1(htI), lhY2(htI));
+      htD := (htX - lhX(htI)) * (htX - lhX(htI)) + htD * htD;
+      IF htD < htB THEN htB := htD; htR := htI; END;
+    END;
+  END;
+  RETURN htR;
+END;
+
+// The picked flight as a line of text.
+lhWho()
+BEGIN
+  LOCAL whD, whS;
+  // ---- the first page speaks only of a flight that is on it ----
+  whD := lhPk;
+  IF whD > 0 AND lhPg == 1 THEN IF lhIn(whD) == 0 THEN whD := 0; END; END;
+  IF whD == 0 THEN RETURN "Tap a dot to read about that flight."; END;
+  whD := lhD(lhPk);
+  whS := " rings damaged.";
+  IF whD == 0 THEN whS := "no ring damaged."; ELSE IF whD == 1 THEN whS := "1 ring damaged."; ELSE whS := lhF2(whD, 0) + whS; END; END;
+  RETURN "Flight " + lhFl(lhPk) + ", " + lhDt(lhPk) + ": " + lhF2(lhT(lhPk), 0) + " degrees, " + whS;
+END;
+
+// ------------------------------------------------------------
+// THE CURVE
+// ------------------------------------------------------------
+
+// The probability for the number lgE (the logit), safe at both ends.
+lhLg(lgE)
+BEGIN
+  IF lgE > 400 THEN RETURN 1; END;
+  IF lgE < -400 THEN RETURN 0; END;
+  RETURN 1 / (1 + EXP(0 - lgE));
+END;
+
+// The curve at lvT degrees: {probability, lower limit, upper limit}.
+lhAt3(lvT)
+BEGIN
+  LOCAL lvU, lvE, lvS;
+  IF lhKd == 2 THEN RETURN {1, 1, 1}; END;
+  IF lhKd == 3 THEN RETURN {0, 0, 0}; END;
+  IF lhKd == 6 THEN RETURN {lhMix, lhMix, lhMix}; END;
+  IF lhKd >= 4 THEN
+    lvE := IFTE(lvT < lhStp, 1, 0);
+    IF lhKd == 5 THEN lvE := 1 - lvE; END;
+    IF lvT == lhStp THEN lvE := IFTE(lhMix < 0, 0.5, lhMix); END;
+    RETURN {lvE, lvE, lvE};
+  END;
+  lvU := (lvT - 70) / 10;
+  lvE := lhB0 + lhB1 * lvU;
+  lvS := 1.959964 * (MAX(0, lhI2 - 2 * lvU * lhI1 + lvU * lvU * lhI0) / (lhI0 * lhI2 - lhI1 * lhI1)) ^ 0.5;
+  RETURN {lhLg(lvE), lhLg(lvE - lvS), lhLg(lvE + lvS)};
+END;
+
+// The curve and its band as pixels, a point at every second degree for
+// the band and at every degree for the curve.
+lhPix()
+BEGIN
+  LOCAL pxI, pxL, pxA, pxB;
+  lhCx := MAKELIST(ROUND(22.9 + 5.1 * pxI, 0), pxI, 1, 56);
+  lhCy := MAKELIST(0, pxI, 1, 56);
+  pxA := {}; pxB := {};
+  FOR pxI FROM 1 TO 56 DO
+    pxL := lhAt3(29 + pxI);
+    lhCy(pxI) := ROUND(145 - 107 * pxL(1), 0);
+    IF lhKd == 1 AND (pxI MOD 2 == 0 OR pxI == 1) THEN
+      pxA := CONCAT(pxA, {{22.9 + 5.1 * pxI, 145 - 107 * pxL(2)}});
+      pxB := CONCAT({{22.9 + 5.1 * pxI, 145 - 107 * pxL(3)}}, pxB);
+    END;
+  END;
+  lhBd := CONCAT(pxA, pxB);
+END;
+
+// Fits the curve to the flights that are in.
+lhFit()
+BEGIN
+  LOCAL ftI, ftS, ftU, ftP, ftW, ftK;
+  LOCAL ftA, ftB, ftC, ftD, ftG, ftH;
+  LOCAL ftZ;
+  // ---- the warmest and the coldest flight of each kind ----
+  ftS := 0; ftA := -99; ftB := 999; ftC := -99; ftD := 999;
+  FOR ftI FROM 1 TO 23 DO
+    IF lhIn(ftI) == 1 THEN
+      IF lhD(ftI) > 0 THEN
+        ftS := ftS + 1; ftA := MAX(ftA, lhT(ftI)); ftB := MIN(ftB, lhT(ftI));
+      ELSE
+        ftC := MAX(ftC, lhT(ftI)); ftD := MIN(ftD, lhT(ftI));
+      END;
+    END;
+  END;
+  lhKd := 1;
+  IF ftS == lhNin THEN lhKd := 2; END;
+  IF ftS == 0 THEN lhKd := 3; END;
+  IF lhKd == 1 AND ftA <= ftD THEN lhKd := 4; lhStp := (ftA + ftD) / 2; END;
+  IF lhKd == 1 AND ftB >= ftC THEN lhKd := 5; lhStp := (ftB + ftC) / 2; END;
+  // ---- flights at the temperature of the step: there are some only when
+  //      both kinds were there ----
+  lhMix := -1;
+  IF lhKd >= 4 THEN
+    ftG := 0; ftH := 0;
+    FOR ftI FROM 1 TO 23 DO
+      IF lhIn(ftI) == 1 AND lhT(ftI) == lhStp THEN
+        ftG := ftG + 1;
+        IF lhD(ftI) > 0 THEN ftH := ftH + 1; END;
+      END;
+    END;
+    IF ftG > 0 THEN lhMix := ftH / ftG; END;
+    IF ftG == lhNin THEN lhKd := 6; END;
+  END;
+  lhB0 := 0; lhB1 := 0; lhI0 := 1; lhI1 := 0; lhI2 := 1;
+  IF lhKd == 1 THEN
+    ftK := 0;
+    REPEAT
+      lhI0 := 0; lhI1 := 0; lhI2 := 0; ftG := 0; ftH := 0;
+      FOR ftI FROM 1 TO 23 DO
+        IF lhIn(ftI) == 1 THEN
+          ftU := (lhT(ftI) - 70) / 10;
+          ftP := lhLg(lhB0 + lhB1 * ftU);
+          ftW := ftP * (1 - ftP);
+          lhI0 := lhI0 + ftW; lhI1 := lhI1 + ftW * ftU; lhI2 := lhI2 + ftW * ftU * ftU;
+          ftP := IFTE(lhD(ftI) > 0, 1, 0) - ftP;
+          ftG := ftG + ftP; ftH := ftH + ftP * ftU;
+        END;
+      END;
+      ftW := lhI0 * lhI2 - lhI1 * lhI1;
+      ftU := (lhI2 * ftG - lhI1 * ftH) / ftW;
+      ftZ := (lhI0 * ftH - lhI1 * ftG) / ftW;
+      // a step that is too long is made shorter
+      ftP := MAX(1, MAX(ABS(ftU), ABS(ftZ)) / 4);
+      lhB0 := lhB0 + ftU / ftP; lhB1 := lhB1 + ftZ / ftP;
+      ftK := ftK + 1;
+    UNTIL MAX(ABS(ftU), ABS(ftZ)) < 0.0000001 OR ftK > 60;
+  END;
+  lhPix();
+END;
+
+// Puts all flights in (1), or only the seven with damage (0).
+lhPut(puA)
+BEGIN
+  LOCAL puI;
+  lhIn := MAKELIST(IFTE(puA == 1 OR lhD(puI) > 0, 1, 0), puI, 1, 23);
+  lhNin := IFTE(puA == 1, 23, 7);
+  lhFit();
+END;
+
+// ------------------------------------------------------------
+// PAGE 1: THE FLIGHTS
+// ------------------------------------------------------------
+
+// The frame, the scale of temperatures, and the day of the launch; the
+// frame ends at the pixel frB.
+lhFrame(frB)
+BEGIN
+  LOCAL frI, frX;
+  RECT_P(G1, 28, 33, 312, frB, lhGRAY, lhWHT);
+  FOR frI FROM 30 TO 80 STEP 10 DO
+    frX := ROUND(28 + 5.1 * (frI - 30), 0);
+    LINE_P(G1, frX, frB, frX, frB + 3, lhGRAY);
+    lhMid(STRING(frI, 2, 0), frX, frB + 5, lhGRAY);
+  END;
+  TEXTOUT_P("°F", G1, 303, frB + 5, 1, lhGRAY, 14);
+  FILLPOLY_P(G1, {{28, frB - 9}, {28, frB - 1}, {37, frB - 1}}, lhORNG);
+END;
+
+// The red line at rlT degrees, with its handle and its label.
+lhLine(rlT, rlB)
+BEGIN
+  LOCAL rlX;
+  rlX := ROUND(28 + 5.1 * (rlT - 30), 0);
+  LINE_P(G1, rlX, 33, rlX, rlB, lhRED);
+  LINE_P(G1, rlX + 1, 33, rlX + 1, rlB, lhRED);
+  FILLPOLY_P(G1, {{rlX - 5, 33}, {rlX + 6, 33}, {rlX + 6, 38}, {rlX + 1, 43}, {rlX, 43}, {rlX - 5, 38}}, lhRED);
+END;
+
+// One bar: br1 flights with damage (magenta) and the rest without (blue).
+lhBar(brY, br1, br2)
+BEGIN
+  LOCAL brX;
+  IF br2 == 0 THEN TEXTOUT_P("no flights", G1, 226, brY, 1, lhGRAY, 60); RETURN 0; END;
+  brX := 226 + ROUND(58 * br1 / br2, 0);
+  RECT_P(G1, 226, brY + 1, 284, brY + 10, lhBLUE, lhBLUE);
+  IF br1 > 0 THEN RECT_P(G1, 226, brY + 1, brX, brY + 10, lhMAG, lhMAG); END;
+  TEXTOUT_P(lhF2(100 * br1 / br2, 0) + "%", G1, 288, brY, 1, lhMAG, 30);
+  RETURN 1;
+END;
+
+lhDraw()
+BEGIN
+  LOCAL dwI, dwL, dwS, dwK, dwM;
+  DIMGROB_P(G1, 320, 240, lhWHT);
+  TEXTOUT_P("LaunchLab: does cold weather matter?", G1, 6, 2, 2, lhBLUE, 312);
+  TEXTOUT_P("Each dot is a flight.  Drag the red line, and compare the two bars.", G1, 6, 19, 1, lhORNG, 312);
+  lhFrame(120);
+  dwL := {112, 84, 62, 42};
+  FOR dwI FROM 1 TO 4 DO
+    LINE_P(G1, 29, dwL(dwI) + 5, 311, dwL(dwI) + 5, lhGRID);
+    TEXTOUT_P(STRING(dwI - 1, 2, 0), G1, 18, dwL(dwI) - 5, 1, lhGRAY, 8);
+  END;
+  TEXTOUT_P("31: the launch of January 28", G1, 41, 106, 1, lhORNG, 164);
+  TEXTOUT_P("damaged rings", G1, 31, 35, 1, lhGRAY, 72);
+  lhLine(lhCut, 120);
+  FOR dwI FROM 1 TO 23 DO
+    IF lhIn(dwI) == 1 THEN lhDot(lhX(dwI), lhY1(dwI), IFTE(lhD(dwI) > 0, lhMAG, lhBLUE), 1); END;
+  END;
+  IF lhPk > 0 THEN
+    IF lhIn(lhPk) == 1 THEN RECT_P(G1, lhX(lhPk) - 1, lhY1(lhPk) - 1, lhX(lhPk) + 1, lhY1(lhPk) + 1, lhWHT, lhWHT); END;
+  END;
+  // ---- the two bars ----
+  dwL := lhCnt();
+  dwS := lhF2(lhCut, 0) + " degrees";
+  TEXTOUT_P("Colder than " + dwS + ": " + lhF2(dwL(1), 0) + " of " + lhF2(dwL(2), 0) + " had damage", G1, 6, 139, 1, lhBLK, 216);
+  lhBar(139, dwL(1), dwL(2));
+  TEXTOUT_P(dwS + " or warmer: " + lhF2(dwL(3), 0) + " of " + lhF2(dwL(4), 0) + " had damage", G1, 6, 153, 1, lhBLK, 216);
+  lhBar(153, dwL(3), dwL(4));
+  TEXTOUT_P(lhWho(), G1, 6, 169, 1, lhGRAY, 312);
+  // ---- what it means, and what to do next ----
+  IF lhKd == 2 AND lhNin == 7 THEN
+    dwM := {"Every bar is 100%, wherever you put the line, because the 16 flights", "without damage are left out.  Tap the Add button to put them in.", ""};
+  ELSE
+    IF lhNin == 23 THEN
+      dwM := {"Now all 23 flights are here.  On the day of the launch, the joint was", "at 31 degrees, far colder than on any flight before.  Tap Curve next.", ""};
+    ELSE
+      dwM := {IFTE(lhNin == 22, "1 of the 23 flights is left out.  Tap Add to put it in.", lhF2(23 - lhNin, 0) + " of the 23 flights are left out.  Tap Add to put them in."), "", ""};
+    END;
+  END;
+  TEXTOUT_P(dwM(1), G1, 6, 183, 1, lhORNG, 312);
+  TEXTOUT_P(dwM(2), G1, 6, 195, 1, lhORNG, 312);
+  TEXTOUT_P(dwM(3), G1, 6, 207, 1, lhORNG, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({IFTE(lhNin < 23, "Add", "Hide"), "Curve", "Shuffle", "Story", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 2: THE CURVE
+// ------------------------------------------------------------
+
+lhDraw2()
+BEGIN
+  LOCAL d2I, d2L, d2S, d2C, d2M;
+  DIMGROB_P(G1, 320, 240, lhWHT);
+  TEXTOUT_P("LaunchLab: how probable is damage?", G1, 6, 2, 2, lhBLUE, 312);
+  TEXTOUT_P("Drag the red line.  Tap a dot to leave that flight out.", G1, 6, 19, 1, lhORNG, 312);
+  lhFrame(150);
+  IF lhKd == 1 THEN FILLPOLY_P(G1, lhBd, lhPALE); END;
+  LINE_P(G1, 29, 91, 311, 91, lhGRID);
+  TEXTOUT_P("100%", G1, 1, 32, 1, lhGRAY, 27);
+  TEXTOUT_P("50%", G1, 7, 86, 1, lhGRAY, 21);
+  TEXTOUT_P("0%", G1, 13, 139, 1, lhGRAY, 15);
+  FOR d2I FROM 2 TO 56 DO
+    LINE_P(G1, lhCx(d2I - 1), lhCy(d2I - 1), lhCx(d2I), lhCy(d2I), lhBLUE);
+    LINE_P(G1, lhCx(d2I - 1), lhCy(d2I - 1) + 1, lhCx(d2I), lhCy(d2I) + 1, lhBLUE);
+  END;
+  lhLine(lhAt, 150);
+  FOR d2I FROM 1 TO 23 DO
+    d2C := IFTE(lhD(d2I) > 0, lhMAG, lhBLUE);
+    lhDot(lhX(d2I), lhY2(d2I), d2C, lhIn(d2I));
+  END;
+  IF lhPk > 0 THEN RECT_P(G1, lhX(lhPk) - 1, lhY2(lhPk) - 1, lhX(lhPk) + 1, lhY2(lhPk) + 1, lhRED, lhRED); END;
+  // ---- the numbers at the red line ----
+  d2L := lhAt3(lhAt);
+  TEXTOUT_P("At " + lhF2(lhAt, 0) + " degrees, the curve says " + IFTE(lhKd == 1, lhPct(d2L(1)), lhF2(100 * d2L(1), 0) + "%") + ".", G1, 6, 166, 2, lhBLUE, 312);
+  IF lhKd == 1 THEN
+    TEXTOUT_P("95% confidence interval: from " + lhPct(d2L(2)) + " to " + lhPct(d2L(3)) + ".", G1, 6, 182, 1, lhBLK, 312);
+    IF lhAt < 53 THEN
+      d2M := "No flight was colder than 53 degrees, so this part is a guess.";
+    ELSE
+      d2M := lhWho();
+    END;
+  ELSE
+    IF lhKd == 2 THEN
+      TEXTOUT_P("The curve is flat, because every flight that is in had damage.", G1, 6, 182, 1, lhBLK, 312);
+      d2M := "Tap Add, or tap a hollow dot, to bring in flights without damage.";
+    ELSE
+      IF lhKd == 3 THEN
+        TEXTOUT_P("The curve is flat, because no flight that is in had damage.", G1, 6, 182, 1, lhBLK, 312);
+        d2M := "Tap a hollow dot at the top to bring a flight back.";
+      ELSE
+        d2S := lhF2(lhStp, 0) + " degrees.";
+        IF lhKd == 6 THEN
+          TEXTOUT_P("The curve is flat, because every flight that is in was at " + d2S, G1, 6, 182, 1, lhBLK, 312);
+          d2M := "Tap a hollow dot to bring in a flight at another temperature.";
+        ELSE
+          TEXTOUT_P(IFTE(lhMix < 0, "Now a step fits best, because the two kinds do not overlap.", "Now a step fits best: the two kinds overlap only at " + d2S), G1, 6, 182, 1, lhBLK, 312);
+          d2M := "There is no best curve, and there is no interval.";
+        END;
+      END;
+    END;
+  END;
+  TEXTOUT_P(d2M, G1, 6, 194, 1, IFTE(lhKd == 1 AND lhAt >= 53, lhGRAY, lhORNG), 312);
+  TEXTOUT_P(lhF2(lhNin, 0) + " of the 23 flights are in.  A hollow dot is a flight that is left out.", G1, 6, 206, 1, lhGRAY, 312);
+  BLIT_P(G0, 0, 0, G1);
+  d2S := "Out";
+  IF lhPk > 0 THEN IF lhIn(lhPk) == 0 THEN d2S := "In"; END; END;
+  DRAWMENU({d2S, IFTE(lhNin < 23, "Add", "Hide"), "Back", "31°F", "Help", "Menu"});
+END;
+
+// Leaves flight tgI out, or brings it back.
+lhTog(tgI)
+BEGIN
+  lhPk := tgI;
+  IF lhIn(tgI) == 1 AND lhNin <= 3 THEN
+    lhMsg("At least 3 flights must stay in, so nothing was changed.");
+    RETURN 0;
+  END;
+  lhIn(tgI) := 1 - lhIn(tgI);
+  lhNin := lhNin + IFTE(lhIn(tgI) == 1, 1, -1);
+  lhFit();
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: SHUFFLE
+// ------------------------------------------------------------
+
+// Draws 7 of the 23 flights at random: 1 for each of the seven.
+lhDeal()
+BEGIN
+  LOCAL deI, deK, deP, deQ;
+  deP := MAKELIST(deI, deI, 1, 23);
+  lhSs := 0;
+  FOR deI FROM 1 TO 7 DO
+    deK := MIN(23, deI + IP(RANDOM * (24 - deI)));
+    deQ := deP(deK); deP(deK) := deP(deI); deP(deI) := deQ;
+    lhSs := lhSs + lhT(deQ);
+  END;
+  RETURN deP;
+END;
+
+// 200 more shuffles.  A bar is 5 wide in the sum of the 7 temperatures;
+// a sum of 446 or less is a difference of 8.4 degrees or more.
+lhMore()
+BEGIN
+  LOCAL moI, moP, moK;
+  IF lhSn == 0 THEN lhH := MAKELIST(0, moI, 1, 23); lhSx := 0; END;
+  lhBusy("Shuffling 200 times ...");
+  FOR moI FROM 1 TO 200 DO
+    moP := lhDeal();
+    moK := IP((lhSs - 427) / 5) + 1;
+    lhH(moK) := lhH(moK) + 1;
+    IF lhSs <= 446 THEN lhSx := lhSx + 1; END;
+  END;
+  lhSl := MAKELIST(0, moI, 1, 23);
+  FOR moI FROM 1 TO 7 DO lhSl(moP(moI)) := 1; END;
+  lhSn := lhSn + 200;
+END;
+
+// Opens page 3, with 200 shuffles when there are none yet.
+lhShuf()
+BEGIN
+  IF lhSn == 0 THEN lhMore(); END;
+  lhPg := 3;
+END;
+
+lhDraw3()
+BEGIN
+  LOCAL d3I, d3X, d3M, d3C, d3D;
+  DIMGROB_P(G1, 320, 240, lhWHT);
+  TEXTOUT_P("LaunchLab: could random variation do this?", G1, 6, 2, 2, lhBLUE, 312);
+  TEXTOUT_P("A shuffle gives the damage to 7 of the 23 flights at random.", G1, 6, 19, 1, lhORNG, 312);
+  // ---- the real flights and the last shuffle, from cold to warm ----
+  TEXTOUT_P("The real flights, from the coldest to the warmest:", G1, 22, 33, 1, lhBLK, 290);
+  TEXTOUT_P("The last shuffle:  (magenta: damage, blue: no damage)", G1, 22, 57, 1, lhBLK, 290);
+  FOR d3I FROM 1 TO 23 DO
+    d3X := 10 + 12 * d3I;
+    d3C := IFTE(lhD(d3I) > 0, lhMAG, lhBLUE);
+    RECT_P(G1, d3X, 45, d3X + 10, 53, d3C, d3C);
+    d3C := IFTE(lhSl(d3I) > 0, lhMAG, lhBLUE);
+    RECT_P(G1, d3X, 69, d3X + 10, 77, d3C, d3C);
+  END;
+  // ---- the bars: the largest difference at the right ----
+  d3M := MAX(lhH);
+  FOR d3I FROM 1 TO 23 DO
+    d3X := 22 + 12 * (23 - d3I);
+    IF lhH(d3I) > 0 THEN
+      d3C := IFTE(d3I <= 4, lhRED, lhEDGE);
+      RECT_P(G1, d3X, 150 - MAX(1, ROUND(64 * lhH(d3I) / d3M, 0)), d3X + 10, 150, d3C, d3C);
+    END;
+  END;
+  LINE_P(G1, 20, 151, 300, 151, lhGRAY);
+  FOR d3I FROM -10 TO 10 STEP 5 DO
+    d3X := ROUND(152.9 + 11.687 * d3I, 0);
+    LINE_P(G1, d3X, 151, d3X, 154, lhGRAY);
+    lhMid(STRING(d3I, 2, 0), d3X, 156, lhGRAY);
+  END;
+  LINE_P(G1, 249, 84, 249, 151, lhRED);
+  TEXTOUT_P("8.4", G1, 253, 82, 1, lhRED, 20);
+  lhMid("degrees colder than the other 16 flights, on average", 160, 167, lhGRAY);
+  d3D := "In " + lhF2(lhSx, 0) + " of " + lhF2(lhSn, 0) + " shuffles, the difference was 8.4 degrees or more.";
+  TEXTOUT_P(d3D, G1, 6, 181, 1, lhRED, 312);
+  TEXTOUT_P("Of all 245,157 ways to draw 7 flights, 1 in 223 does this.", G1, 6, 193, 1, lhBLK, 312);
+  TEXTOUT_P("The real flights hardly look like a random draw.", G1, 6, 205, 1, lhORNG, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"+200", "", "Back", "Story", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// A FINGER ON THE PLOT
+// ------------------------------------------------------------
+
+// Sets the red line of the page in sight; returns 1 when it moved.
+lhMove(mvX)
+BEGIN
+  LOCAL mvT;
+  mvT := ROUND(30 + (mvX - 28) / 5.1, 0);
+  IF lhPg == 1 THEN
+    mvT := MAX(32, MIN(84, mvT));
+    IF mvT == lhCut THEN RETURN 0; END;
+    lhCut := mvT;
+  ELSE
+    mvT := MAX(30, MIN(85, mvT));
+    IF mvT == lhAt THEN RETURN 0; END;
+    lhAt := mvT;
+  END;
+  RETURN 1;
+END;
+
+// A finger at slX, slY: on a dot it is a tap, unless it moves; anywhere
+// else it takes the red line along.  The wait has a limit of 20 seconds
+// (TICKS), because a MOUSE reading can stay "down" on some hardware.
+lhSlide(slX, slY)
+BEGIN
+  LOCAL slM, slM1, slT, slH, slGo, slA;
+  slT := TICKS; slA := slX;
+  slH := lhHit(slX, slY, lhPg);
+  slGo := IFTE(slH > 0, 0, 1);
+  REPEAT
+    IF slGo == 0 AND ABS(slX - slA) > 6 THEN slGo := 1; END;
+    IF slGo == 1 THEN
+      IF lhMove(slX) == 1 THEN IF lhPg == 1 THEN lhDraw(); ELSE lhDraw2(); END; END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+  IF slGo == 0 THEN
+    IF lhPg == 1 THEN lhPk := slH; ELSE lhTog(slH); END;
+  END;
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+lhHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    lhPage("LaunchLab help 1/6: What to do", lhBLUE, lhLBLU);
+    lhLn("Each dot is a flight.  The farther right it is, the warmer was the", 30, lhBLK);
+    lhLn("joint of the booster rocket at the launch, in degrees Fahrenheit.", 43, lhBLK);
+    lhLn("The higher it is, the more of its six rubber rings were damaged.", 56, lhBLK);
+    lhLn("1.  Drag the red line left and right.  The two bars count the colder", 74, lhBLUE);
+    lhLn("flights and the warmer ones.  The magenta part of a bar is the", 87, lhBLUE);
+    lhLn("flights with damage.", 100, lhBLUE);
+    lhLn("2.  Tap the Add button.  It puts in the 16 flights without damage,", 118, lhMAG);
+    lhLn("which were missing.  Drag the red line again.", 131, lhMAG);
+    lhLn("3.  Tap the Curve button, and drag the red line there.  How", 149, lhGRN);
+    lhLn("probable is damage at 75 degrees, and how probable at 31?", 162, lhGRN);
+    lhLn("Tap a dot to read about that flight.  The left and right arrow keys", 180, lhORNG);
+    lhLn("move the red line, and the up and down arrow keys go from", 193, lhORNG);
+    lhLn("flight to flight.", 206, lhORNG);
+  END;
+  IF hgI == 2 THEN
+    lhPage("LaunchLab help 2/6: Cases that are left out", lhBLUE, lhWHT);
+    lhLn("A chart of the flights with damage cannot show what caused the", 30, lhBLK);
+    lhLn("damage.  Every flight on it had damage, cold or warm.  The cause", 43, lhBLK);
+    lhLn("can only be seen beside the flights without damage.", 56, lhBLK);
+    lhLn("The mistake is easy to make in the study of crime, too.  A student", 74, lhBLUE);
+    lhLn("visits 50 houses that were broken into, and 40 of them have no", 87, lhBLUE);
+    lhLn("dog.  Does a dog keep burglars away?  Nobody can tell until we", 100, lhBLUE);
+    lhLn("know how many of the other houses have no dog.", 113, lhBLUE);
+    lhLn("Interviews with people who went back to prison have the same", 131, lhMAG);
+    lhLn("problem.  What they have in common may be just as common", 144, lhMAG);
+    lhLn("among the people who never went back.", 157, lhMAG);
+    lhLn("This mistake is called selecting on the outcome.  It is one kind of", 175, lhGRN);
+    lhLn("selection bias.", 188, lhGRN);
+  END;
+  IF hgI == 3 THEN
+    lhPage("LaunchLab help 3/6: The curve", lhBLUE, lhWHT);
+    lhLn("The blue curve is the probability of damage at each temperature.", 30, lhBLK);
+    lhLn("It is found by logistic regression, the usual method when the", 43, lhBLK);
+    lhLn("result of a case is yes or no.", 56, lhBLK);
+    lhLn("The pale band is the 95% confidence interval of the curve.  It is", 74, lhBLUE);
+    lhLn("wide, because 23 flights are few.", 87, lhBLUE);
+    lhLn("No flight was colder than 53 degrees.  To the left of that, the", 105, lhORNG);
+    lhLn("curve goes on without any data.  This is called extrapolation, and", 118, lhORNG);
+    lhLn("it is the reason for the very wide band at 31 degrees.", 131, lhORNG);
+    lhLn("Tap a dot to leave that flight out, and tap the hollow dot to bring", 149, lhMAG);
+    lhLn("it back.  The program fits the curve again each time.  Which", 162, lhMAG);
+    lhLn("flights change the curve the most?", 175, lhMAG);
+    lhLn("Leave out all the flights without damage, and the curve is flat at", 193, lhGRN);
+    lhLn("100%: every flight that is left had damage.", 206, lhGRN);
+  END;
+  IF hgI == 4 THEN
+    lhPage("LaunchLab help 4/6: Shuffle", lhBLUE, lhWHT);
+    lhLn("The 7 damaged flights were 8.4 degrees colder, on average, than", 30, lhBLK);
+    lhLn("the other 16.  Could random variation have done that?", 43, lhBLK);
+    lhLn("If temperature made no difference, then any 7 of the 23 flights", 61, lhBLUE);
+    lhLn("could have been the damaged ones.  A shuffle draws 7 of them at", 74, lhBLUE);
+    lhLn("random and finds the difference again.", 87, lhBLUE);
+    lhLn("The bars show the differences of all shuffles, and the red ones", 105, lhMAG);
+    lhLn("are at least as large as the real difference.  There are few of them.", 118, lhMAG);
+    lhLn("Of all the ways to draw 7 flights, 1 in 223 gives such a difference.", 131, lhMAG);
+    lhLn("This is called a permutation test, and that proportion is its", 149, lhGRN);
+    lhLn("p-value (one-sided, because only colder counts).  It needs no", 162, lhGRN);
+    lhLn("normal curve and no formula.  ResampLab does the same with", 175, lhGRN);
+    lhLn("your own numbers.", 188, lhGRN);
+  END;
+  IF hgI == 5 THEN
+    lhPage("LaunchLab help 5/6: What happened", lhBLUE, lhLBLU);
+    lhLn("On January 28, 1986, the space shuttle Challenger broke apart", 30, lhBLK);
+    lhLn("73 seconds after its launch.  The seven people on board died.", 43, lhBLK);
+    lhLn("Hot gas had passed a joint of the right booster rocket, which two", 56, lhBLK);
+    lhLn("rubber rings (O-rings) should have sealed.", 69, lhBLK);
+    lhLn("The joint was at about 31 degrees Fahrenheit, just below freezing.", 87, lhBLUE);
+    lhLn("The coldest launch before that had been at 53 degrees.", 100, lhBLUE);
+    lhLn("On the evening before, engineers of the company that made the", 118, lhMAG);
+    lhLn("boosters had advised against a launch below 53 degrees.  The", 131, lhMAG);
+    lhLn("people who discussed it looked at the flights with damage and", 144, lhMAG);
+    lhLn("saw no pattern, because rings had been damaged at 53 and also", 157, lhMAG);
+    lhLn("at 75 degrees.  The flights without damage were left out.", 170, lhMAG);
+    lhLn("The Commission wrote that a careful look at all the flights would", 188, lhGRN);
+    lhLn("have shown that damage goes with cold.  Nobody had done it.", 201, lhGRN);
+  END;
+  IF hgI == 6 THEN
+    lhPage("LaunchLab help 6/6: Settings, Home, and sources", lhBLUE, lhWHT);
+    lhLn("Choose Settings in the menu, and type a seed above 0, and the", 30, lhBLK);
+    lhLn("shuffles are the same ones every time.", 43, lhBLK);
+    lhLn("When the program ends, the list LH_VALS in Home holds the red", 61, lhGRN);
+    lhLn("line, the four counts of the two bars, the flights that are in, the", 74, lhGRN);
+    lhLn("curve, and the shuffles.", 87, lhGRN);
+    lhLn("Presidential Commission on the Space Shuttle Challenger", 105, lhGRAY);
+    lhLn("Accident. (1986). Report to the President (Vol. 1).", 118, lhGRAY);
+    lhLn("Dalal, S. R., Fowlkes, E. B., & Hoadley, B. (1989). Risk analysis of", 136, lhGRAY);
+    lhLn("the space shuttle: Pre-Challenger prediction of failure. Journal", 149, lhGRAY);
+    lhLn("of the American Statistical Association, 84, 945-957.", 162, lhGRAY);
+    lhLn("The boosters of one more flight, the fourth one, were lost at sea,", 180, lhORNG);
+    lhLn("so nobody knows about its rings.  The Commission used the", 193, lhORNG);
+    lhLn("temperature of the joint, which it worked out from the weather.", 206, lhORNG);
+  END;
+  RETURN lhPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+lhFrHelp()
+BEGIN
+  RETURN lhFrNote("Help: reading the result", {"The magenta part of a bar is the percent of the flights",
+    "that had damage. When the two bars differ a lot,",
+    "temperature may matter.",
+    "But look at what is missing. A bar that holds only flights",
+    "with damage is always 100%, so it says nothing."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the page in sight.
+lhHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF lhFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := lhHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The help page about the page in sight.
+lhHp()
+BEGIN
+  LOCAL hqL;
+  hqL := {1, 3, 4};
+  RETURN hqL(lhPg);
+END;
+
+// Sets the random numbers from the seed.
+lhStart()
+BEGIN
+  lhSdOK := 1;
+  IF lhSeed > 0 THEN
+    IFERR RANDSEED(lhSeed); THEN lhSdOK := 0; END;
+  ELSE
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN lhSdOK := 1; END;
+  END;
+END;
+
+// The seed.  Cancel changes nothing.
+lhSet()
+BEGIN
+  LOCAL seGo, seS, seOK;
+  seS := lhSeed;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new shuffles"});
+    lhAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      lhMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    ELSE
+      seGo := 1;
+    END;
+  END;
+  lhSeed := seS;
+  lhStart();
+  IF lhSdOK == 0 THEN lhMsg("The seed could not be set on this calculator, so the shuffles will be new ones."); END;
+  lhSn := 0;
+  IF lhPg == 3 THEN lhShuf(); END;
+  RETURN 1;
+END;
+
+// ------------------------------------------------------------
+// THE MENU AND THE START
+// ------------------------------------------------------------
+
+lhMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "LaunchLab", {"The flights", "The curve", "Shuffle the damage", "What happened", "Settings", "Help", "Quit"});
+  lhAfter();
+  IF muI == 1 THEN lhPg := 1; END;
+  IF muI == 2 THEN lhPg := 2; END;
+  IF muI == 3 THEN lhShuf(); END;
+  IF muI == 4 THEN lhHelp(5); END;
+  IF muI == 5 THEN lhSet(); END;
+  IF muI == 6 THEN lhHelp(lhHp()); END;
+  IF muI == 7 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+lhInit()
+BEGIN
+  // ---- house colours ----
+  lhBLUE := #003CC8h; lhMAG := #B400B4h; lhRED := #FF0000h;
+  lhGRN := #008C3Ch; lhORNG := #C83C00h; lhGRAY := #5A5A5Ah;
+  lhFOOT := #1E90FFh; lhGRID := #D2D7E1h; lhWHT := #FFFFFFh;
+  lhBLK := #000000h; lhLBLU := #DCE6FFh; lhLORG := #FFF0DCh;
+  // ---- the minus sign that STRING writes ----
+  lhMn := CHAR(8722);
+  lhTX := -1; lhTY := -1;
+  lhPALE := #C8DCFFh; lhEDGE := #8CA5E6h; lhHAZE := #C1C73Fh;
+  lhLoad();
+  lhPg := 1; lhPk := 0; lhCut := 65; lhAt := 65;
+  lhSn := 0; lhSx := 0; lhSl := {}; lhSeed := 0;
+  lhStp := 0; lhMix := -1; lhLim := 12699455;
+  lhPut(0);
+  lhStart();
+  LH_VALS := {};
+END;
+
+// LH_VALS: the last numbers, kept in Home.
+lhVals()
+BEGIN
+  LOCAL vaL, vaP;
+  vaL := lhCnt(); vaP := lhAt3(lhAt);
+  LH_VALS := {lhCut, vaL(1), vaL(2), vaL(3), vaL(4), lhNin, IFTE(lhKd == 1, lhB0 - 7 * lhB1, 0), IFTE(lhKd == 1, lhB1 / 10, 0), vaP(1), lhSn, lhSx};
+END;
+
+// The opening page.
+lhWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, lhWHT);
+  RECT_P(G1, 4, 4, 315, 235, lhORNG, lhLORG);
+  TEXTOUT_P("LaunchLab", G1, 14, 10, 3, lhBLUE, 230);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, lhGRAY, 64);
+  TEXTOUT_P("In January 1986, rubber rings in a joint of the space", G1, 14, 34, 2, lhBLK, 298);
+  TEXTOUT_P("shuttle Challenger failed, and seven people died.", G1, 14, 50, 2, lhBLK, 298);
+  TEXTOUT_P("Had earlier flights given a warning? Drag the red line", G1, 14, 69, 2, lhBLK, 298);
+  TEXTOUT_P("with your finger or the mouse, and compare the colder", G1, 14, 85, 2, lhBLK, 298);
+  TEXTOUT_P("flights with the warmer ones. Then tap Add.", G1, 14, 101, 2, lhBLK, 298);
+  TEXTOUT_P("The Add button puts in the 16 flights that had been left out.  The", G1, 14, 120, 1, lhMAG, 298);
+  TEXTOUT_P("Curve button shows how probable damage is at each", G1, 14, 133, 1, lhMAG, 298);
+  TEXTOUT_P("temperature.  The Shuffle button asks whether random variation", G1, 14, 146, 1, lhMAG, 298);
+  TEXTOUT_P("could do this.", G1, 14, 159, 1, lhMAG, 298);
+  TEXTOUT_P("The flights are real (Presidential Commission, 1986).", G1, 14, 175, 1, lhGRN, 298);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 192, 1, lhRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, lhFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  lhWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT LaunchLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew, mnQ;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  lhInit();
+  lhWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    lhDrain();
+    IF mnNew == 1 THEN
+      lhVals();
+      IF lhPg == 1 THEN lhDraw(); END;
+      IF lhPg == 2 THEN lhDraw2(); END;
+      IF lhPg == 3 THEN lhDraw3(); END;
+    END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on the plot of page 1 or 2
+    // moves the red line, or taps a flight
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        lhDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF lhPg < 3 AND mnY <= IFTE(lhPg == 1, 136, 164) THEN
+          lhSlide(mnX, mnY);
+          mnNew := 1;
+        ELSE
+          lhDrain();
+        END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to the flights, or quit
+        IF lhPg > 1 THEN lhPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF lhPg < 3 AND (mnK == 7 OR mnK == 8) THEN           // left and right: the red line
+        mnQ := IFTE(mnK == 7, -1, 1);
+        IF lhPg == 1 THEN lhCut := MAX(32, MIN(84, lhCut + mnQ)); ELSE lhAt := MAX(30, MIN(85, lhAt + mnQ)); END;
+        mnNew := 1;
+      END;
+      IF lhPg < 3 AND (mnK == 2 OR mnK == 12) THEN          // up and down: the flight
+        mnQ := lhPk;
+        REPEAT
+          mnQ := mnQ + IFTE(mnK == 2, -1, 1);
+          IF mnQ < 1 THEN mnQ := 23; END;
+          IF mnQ > 23 THEN mnQ := 1; END;
+        UNTIL lhPg == 2 OR lhIn(mnQ) == 1;
+        lhPk := mnQ; mnNew := 1;
+      END;
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := lhMenu(); END;
+    IF mnAct == 5 THEN lhHelp(lhHp()); END;
+    IF lhPg == 1 THEN
+      IF mnAct == 1 THEN lhPut(IFTE(lhNin < 23, 1, 0)); END;
+      IF mnAct == 2 THEN lhPg := 2; END;
+      IF mnAct == 3 THEN lhShuf(); END;
+      IF mnAct == 4 THEN lhHelp(5); END;
+    ELSE
+      IF lhPg == 2 THEN
+        IF mnAct == 1 THEN
+          IF lhPk > 0 THEN lhTog(lhPk); ELSE lhMsg("No flight is picked. Tap a dot, or press the up or down arrow key to pick a flight."); END;
+        END;
+        IF mnAct == 2 THEN lhPut(IFTE(lhNin < 23, 1, 0)); END;
+        IF mnAct == 4 THEN lhAt := 31; END;
+      ELSE
+        IF mnAct == 1 THEN lhMore(); END;
+        IF mnAct == 4 THEN lhHelp(5); END;
+      END;
+      IF mnAct == 3 THEN lhPg := 1; END;
+    END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  lhVals();
+  mnQ := lhCnt();
+  mnS := "LaunchLab: colder than " + lhF2(lhCut, 0) + ": " + lhF2(mnQ(1), 0) + " of " + lhF2(mnQ(2), 0) + " had damage; warmer: " + lhF2(mnQ(3), 0) + " of " + lhF2(mnQ(4), 0) + "; see LH_VALS";
+  RETURN mnS;
+END;
