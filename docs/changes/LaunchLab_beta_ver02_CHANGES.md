@@ -1,10 +1,18 @@
-# LaunchLab beta ver01: a new candidate (2 January 2027)
+# LaunchLab beta ver02: a new candidate (2 January 2027)
 
 *Round 155. Roger, 1 January 2027, of the old statistics programs in his collection: "ANd all these old  stats programs we're resurrecting, if you see anything interesting in them that we don't have, think about implementing it"; and later that evening: "Yes build them".*
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2027. Written with AI assistance: the questions, the direction, and the decisions are the author's; the reading of the sources, the program, and the checks were done with Claude Opus 5.6 (Anthropic) in January 2027.*
 
 LaunchLab is a candidate (`candidates/README.md`). It is not one of the *Statisticles*, and it is not in the starter pack, the Prime Loader, or the books. It goes into `programs/` in a round of its own when Roger says so.
+
+## What changed since beta ver01
+
+Beta ver01 was in the first form of pull request 202 on 2 January 2027, and it was sent to Roger that night. It never was on `main`. The automatic review of the pull request (Codex) found the first fault below, and the rest came from reading the whole program again.
+
+- **A step with flights of both kinds on it.** A student can leave out flights until flights with damage and flights without damage meet only at one temperature. Beta ver01 took this for a clean step: it said "At 70 degrees, the curve says 50%", whatever the flights were, and that "the two kinds do not overlap". The curve there is now the proportion with damage (33% for 1 of 3 flights), which is the limit of the steeper and steeper curves, and the sentence says "Now a step fits best: the two kinds overlap only at 70 degrees."
+- **Flights at one temperature only.** With nothing but flights at 70 degrees, beta ver01 drew a step, too. No slope can be found from one temperature, so the curve is flat now at the proportion with damage, and the page says why.
+- **A picked flight that is not on the page.** The first page described the last picked flight even when it was left out and had no dot there. It asks for a tap on a dot now.
 
 ## What it is
 
@@ -25,7 +33,7 @@ ResampLab does a permutation test with a student's own numbers. LaunchLab has on
 
 ## The method
 
-The curve is fitted by Newton's method, and the band is the 95% interval of its logit. Three cases have no curve: every flight that is in had damage (flat at 100%), none had (flat at 0%), and the two groups do not overlap (a step). Each has a page of its own and a sentence that says why. The count of 1,101 in 245,157 ways was made on a PC, over all of them.
+The curve is fitted by Newton's method, and the band is the 95% interval of its logit. Some sets of flights have no best slope: every flight that is in had damage (flat at 100%), none had (flat at 0%), all were at the same temperature (flat at the proportion with damage), or the two groups do not overlap, or only at one temperature (a step). Each has a page of its own and a sentence that says why. The count of 1,101 in 245,157 ways was made on a PC, over all of them.
 
 ## Sources and credits
 
@@ -37,13 +45,13 @@ The data are a classic example, and JMP IN, ViSta, and many textbooks have them.
 ## Checks
 
 - **The gate** (`tools/ppl_gate_v1e.py`): PASS. The case scan found nothing, no name clashes with any other program's, no name is declared twice, and the scans for short instructions, statistics' letters, and the serial comma found nothing to mend.
-- **`verify/verify_LaunchLab_beta_ver01.py`**: 43 checks, 0 failed. The curve of 1,500 sets of flights, with its limits, equals the one that Newton's method finds in numpy to 1 part in 10 million or better; with all 23 flights its constant is 15.0429 and its slope −0.23216, the published fit. Every button, key, drag, menu item, Cancel, and refusal is driven.
+- **`verify/verify_LaunchLab_beta_ver02.py`**: 45 checks, 0 failed. The curve of 1,500 sets of flights, with its limits, equals the one that Newton's method finds in numpy to 1 part in 10 million or better; the sets with no best slope are found from the definition, by fitting slopes of 40 and of 80 a degree, in 1,003 sets, and the curve there is compared at all 56 temperatures; with all 23 flights its constant is 15.0429 and its slope −0.23216, the published fit. Every button, key, drag, menu item, Cancel, and refusal is driven.
 - **The monkey test**: 1,000 runs, 1,000 OK.
 - **The Virtual Calculator 2.4.2**: Check says "No errors in the program." The whole program was then toured, and each picture was read. At 1,000 shuffles the sentence on the page of shuffles lost its last letter at the right edge, so it was made shorter, and a check draws that page after 99,800 shuffles. "1 of the 23 flights are left out" was mended, too.
 
 ## Device checklist (what to look at first on a calculator)
 
-1. Run it from the Program Catalog. The opening page says "beta ver01".
+1. Run it from the Program Catalog. The opening page says "beta ver02".
 2. Press any key, and drag the red line with a finger. Every bar must say 100%.
 3. Tap Add, and drag the line again. Do the two bars follow the finger without a long wait?
 4. Tap Curve, and tap a dot. **How long does the new curve take?**

@@ -3,12 +3,13 @@
 
 **For an AI assistant that reads this document for the first time.** The rules begin at section 1, below this record of what changed in each version, which is more than half of the document. Section 14 lists the working rules one by one, and section 17 gives the steps by which we test a program, with the command for each step. For a model that cannot hold all of this, give it `docs/ppl-rules-for-any-assistant.md` instead (version 5, about 6,200 words of rules and an example program), which holds the same rules for writing PPL without the history, and section 17 of this document by itself.
 
-**What changed in v7zzzze** (2 Jan 2027; `verify/round155/README.md`). Five new programs were written from ideas in the old statistics programs of Roger's collection: LaunchLab, SlopeLab, SkewLab, AlarmLab, and BoneLab. HP's Virtual Calculator found two faults that every one of our PC tools had passed, and the tours of the five programs taught two more rules.
+**What changed in v7zzzze** (2 Jan 2027; `verify/round155/README.md`). Five new programs were written from ideas in the old statistics programs of Roger's collection: LaunchLab, SlopeLab, SkewLab, AlarmLab, and BoneLab. HP's Virtual Calculator found two faults that every one of our PC tools had passed, the tours of the five programs taught two more rules, and the automatic review of the pull request taught a fifth.
 
 - **A variable of the file is declared once** (§5; §14 rule 200; `tools/declared_twice_v1.py`; `tools/prime_facts_v1.py` fact 31). A name that is declared twice outside the routines is "Syntax Error" at Check.
 - **A correction: a soft key's word has room for 50 pixels, not 53** (§6; §14 rule 201; `tools/softkey_fit_v1.py`; fact 32).
 - **A count that grows with every tap is tried at its largest** (§14 rule 202).
 - **A comparison on a page compares like with like** (§14 rule 203).
+- **A check starts from the definition, and not from the program's own comparison** (§14 rule 204).
 
 **What changed in v7zzzzd** (31 Dec 2026; `verify/round152/README.md`). No rule changed, and nothing that these notes say about the calculator changed. The notes of v7zzzj and v7zzzo and rule 138, which came out of programs printed in two recent books, no longer name the books, and the note of v7zzzo has advice for a reader of such a book.
 
@@ -2028,6 +2029,7 @@ Panels: coloured border, light fill, matching text. **The footer is a sentence, 
 201. **A soft key's word is measured, not counted** (v7zzzze). "About eight letters" is not enough: "Settings" has 50 pixels and fits, and "Examples" has 60 and does not. `tools/softkey_fit_v1.py` measures the words in the source, and the harness puts a warning into its list for a word that a program puts together while it runs (`tools/prime_facts_v1.py`, fact 32). The layout check of round 154 measured the words in font 2, which is smaller than the font of the button.
 202. **A count that grows with every tap is tried at its largest** (v7zzzze). LaunchLab adds 200 shuffles at each tap. Its sentence "In 1 of 200 shuffles, the 7 flights were 8.4 degrees colder or more." was whole, and the same sentence lost its last letter at 1,000 shuffles on the Virtual Calculator. The verify script now puts a large count into the program, draws the page, and looks at every text (`verify/round155/more_checks.py`, `big()`, with 99,800).
 203. **A comparison on a page compares like with like** (v7zzzze). BoneLab's page of two bones set the mistakes of the line through two bones beside the mistakes of the line with one bone, which still had the undecided zone that the student had given it. So one bone looked better than two, because its hard cases had no answer. Count both in the same way, and ask of each comparison on a screen what else differs between its two numbers.
+204. **A check starts from the definition, and not from the program's own comparison** (v7zzzze). The automatic review of pull request 202 found a fault in three of the five new programs after every check of ours had passed. LaunchLab took two groups of flights for separate when the warmest flight with damage was at or below the temperature of the coldest flight without damage. Its verify script sorted the flights with the same "at or below", so both were wrong in the same way when flights of both kinds were at one temperature. Find the answer in another way than the program does: fit the curve with a very steep slope and see whether it is better, or take numpy's median of all the changed numbers. Give each border a test of its own, too: a tie, a count of 0 after a count of 0, an even number of values, and values that are all the same. Then run each new check on the version with the fault, where it must fail (`verify/verify_LaunchLab_beta_ver02.py`, A3b and B11; `verify/verify_SkewLab_beta_ver02.py`, A7 and B11; `verify/verify_AlarmLab_beta_ver02.py`, B12).
 
 ## 15 · Current fleet
 
@@ -2362,7 +2364,7 @@ Four cautions. About one key press in eight does nothing on the Virtual Calculat
 - [ ] `clear_words_v1.py` finds no text in the short form, and a person has read every instruction on the screens.
 - [ ] `declared_twice_v1.py` finds no name declared twice, and `softkey_fit_v1.py` no word that is too wide for its button.
 - [ ] The harness's smoke test gives no warnings and no `PPLError`.
-- [ ] The verify script ends with 0 failures, and its output is saved beside it.
+- [ ] The verify script ends with 0 failures, and its output is saved beside it. It has a test for each border: a tie, two counts of 0 in a row, an even number of values, and values that are all the same (rule 204).
 - [ ] The 12-digit model agrees, wherever numbers pass through many steps.
 - [ ] The monkey test gives 1,000 of 1,000 OK, with directed runs for the pages that random keys seldom reach.
 - [ ] The four points of `verify/standard/README.md` pass, and `run_all.py` ends with 0 failed.

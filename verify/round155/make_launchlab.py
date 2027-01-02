@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_launchlab.py -- writes LaunchLab_beta_ver01.txt. The 23 flights: Dalal, Fowlkes, and Hoadley (1989), Table 1, and the report of the Presidential Commission (1986)."""
+"""make_launchlab.py -- writes LaunchLab_beta_ver02.txt. The 23 flights: Dalal, Fowlkes, and Hoadley (1989), Table 1, and the report of the Presidential Commission (1986)."""
 import io, os, sys
 import labgen as L
 T = 'lh'; N = 'LaunchLab'
@@ -29,7 +29,7 @@ THE DATA
   The 23 flights before January 28, 1986, whose boosters were examined: the temperature of the joint at the launch, and how many of the six primary O-rings of the field joints were damaged (erosion or blow-by).  The source is Table 1 of Dalal, Fowlkes, and Hoadley (1989), who took it from the report of the Presidential Commission (1986).  The boosters of a 24th flight, the fourth one, were lost at sea.
 
 THE CURVE
-  Logistic regression: the probability of damage at T degrees is 1 / (1 + e^(-(a + b (T - 70)))), and a and b are the values that make the flights that are in most probable (maximum likelihood), found by Newton's method.  The band is the 95% confidence interval of the curve: a + b (T - 70) plus and minus 1.959964 standard errors from the information matrix, turned into probabilities.  When every flight that is in had damage, the curve is flat at 100%.  When no flight without damage was colder than a flight with damage, there is no best slope: the curve gets steeper without an end, and the page shows a step.
+  Logistic regression: the probability of damage at T degrees is 1 / (1 + e^(-(a + b (T - 70)))), and a and b are the values that make the flights that are in most probable (maximum likelihood), found by Newton's method.  The band is the 95% confidence interval of the curve: a + b (T - 70) plus and minus 1.959964 standard errors from the information matrix, turned into probabilities.  When every flight that is in had damage, the curve is flat at 100%.  When no flight without damage was colder than a flight with damage, there is no best slope: the curve gets steeper without an end, and the page shows a step.  When flights of both kinds were at the temperature of the step, the curve there is the proportion of them with damage, which is the limit of the steeper and steeper curves.  When all flights that are in had the same temperature, no slope can be found, and the curve is flat at the proportion with damage.
 
 THE SHUFFLES
   The 7 damaged flights are drawn at random from the 23, and the temperatures stay.  The number for each shuffle is how much colder the 7 flights were, on average, than the other 16.  For the real flights it is 72.125 - 63.714 = 8.4 degrees.  Of all 245,157 ways to draw 7 of the 23 flights, 1,101 give a difference at least this large, which is 0.449%, or 1 in 223.  This number was counted on a PC.
@@ -40,6 +40,8 @@ SOURCES
 
 CREDITS: The data are a classic example, and JMP IN and many textbooks have them.  This program was written new, with none of their code.'''
 
+VER = '02'
+NEWS = '''beta ver02 (2 January 2027), after the automatic review of pull request 202: the page of the curve.  A student can leave out flights until flights with damage and flights without damage meet only at one temperature, such as 70 degrees.  The curve said 50% there, whatever the flights said, and the page said that the two kinds do not overlap.  Now the curve says the proportion with damage at that temperature, and the sentence names it.  When every flight that is in was at the same temperature, the curve is flat, because no slope can be found.  Also, the first page no longer speaks of a picked flight that is not on it.'''
 HELP = [
  ('What to do', '@LBLU', [
   ('@BLK', 'Each dot is a flight.  The farther right it is, the warmer was the joint of the booster rocket at the launch, in degrees Fahrenheit.  The higher it is, the more of its six rubber rings were damaged.'),
@@ -95,10 +97,12 @@ LOCAL @X, @Y1, @Y2;
 //      is picked (0: none), the red lines of pages 1 and 2 ----
 LOCAL @Pg, @Pk, @Cut, @At;
 // ---- the curve: its kind (1 a curve, 2 flat at 100%, 3 flat at 0%, 4 a
-//      step down, 5 a step up), the constant and the slope for
-//      (T - 70) / 10, the information matrix, and the place of a step ----
+//      step down, 5 a step up, 6 flat, because all flights had the same
+//      temperature), the constant and the slope for (T - 70) / 10, the
+//      information matrix, the place of a step, and the proportion with
+//      damage there when flights of both kinds were there (or -1) ----
 LOCAL @Kd, @B0, @B1, @I0, @I1, @I2;
-LOCAL @Stp;
+LOCAL @Stp, @Mix;
 // ---- the curve and the outline of its band as pixels ----
 LOCAL @Cx, @Cy, @Bd;
 // ---- shuffles: how many in each of 23 bars, how many, how many at least
@@ -177,7 +181,10 @@ END;
 @Who()
 BEGIN
   LOCAL whD, whS;
-  IF @Pk == 0 THEN RETURN "Tap a dot to read about that flight."; END;
+  // ---- the first page speaks only of a flight that is on it ----
+  whD := @Pk;
+  IF whD > 0 AND @Pg == 1 THEN IF @In(whD) == 0 THEN whD := 0; END; END;
+  IF whD == 0 THEN RETURN "Tap a dot to read about that flight."; END;
   whD := @D(@Pk);
   whS := " rings damaged.";
   IF whD == 0 THEN whS := "no ring damaged."; ELSE IF whD == 1 THEN whS := "1 ring damaged."; ELSE whS := @F2(whD, 0) + whS; END; END;
@@ -202,10 +209,11 @@ BEGIN
   LOCAL lvU, lvE, lvS;
   IF @Kd == 2 THEN RETURN {1, 1, 1}; END;
   IF @Kd == 3 THEN RETURN {0, 0, 0}; END;
+  IF @Kd == 6 THEN RETURN {@Mix, @Mix, @Mix}; END;
   IF @Kd >= 4 THEN
     lvE := IFTE(lvT < @Stp, 1, 0);
-    IF lvT == @Stp THEN lvE := 0.5; END;
     IF @Kd == 5 THEN lvE := 1 - lvE; END;
+    IF lvT == @Stp THEN lvE := IFTE(@Mix < 0, 0.5, @Mix); END;
     RETURN {lvE, lvE, lvE};
   END;
   lvU := (lvT - 70) / 10;
@@ -255,6 +263,20 @@ BEGIN
   IF ftS == 0 THEN @Kd := 3; END;
   IF @Kd == 1 AND ftA <= ftD THEN @Kd := 4; @Stp := (ftA + ftD) / 2; END;
   IF @Kd == 1 AND ftB >= ftC THEN @Kd := 5; @Stp := (ftB + ftC) / 2; END;
+  // ---- flights at the temperature of the step: there are some only when
+  //      both kinds were there ----
+  @Mix := -1;
+  IF @Kd >= 4 THEN
+    ftG := 0; ftH := 0;
+    FOR ftI FROM 1 TO 23 DO
+      IF @In(ftI) == 1 AND @T(ftI) == @Stp THEN
+        ftG := ftG + 1;
+        IF @D(ftI) > 0 THEN ftH := ftH + 1; END;
+      END;
+    END;
+    IF ftG > 0 THEN @Mix := ftH / ftG; END;
+    IF ftG == @Nin THEN @Kd := 6; END;
+  END;
   @B0 := 0; @B1 := 0; @I0 := 1; @I1 := 0; @I2 := 1;
   IF @Kd == 1 THEN
     ftK := 0;
@@ -414,8 +436,14 @@ BEGIN
         TEXTOUT_P("The curve is flat, because no flight that is in had damage.", G1, 6, 182, 1, @BLK, 312);
         d2M := "Tap a hollow dot at the top to bring a flight back.";
       ELSE
-        TEXTOUT_P("Now a step fits best, because the two kinds do not overlap.", G1, 6, 182, 1, @BLK, 312);
-        d2M := "There is no best curve, and there is no interval.";
+        d2S := @F2(@Stp, 0) + " degrees.";
+        IF @Kd == 6 THEN
+          TEXTOUT_P("The curve is flat, because every flight that is in was at " + d2S, G1, 6, 182, 1, @BLK, 312);
+          d2M := "Tap a hollow dot to bring in a flight at another temperature.";
+        ELSE
+          TEXTOUT_P(IFTE(@Mix < 0, "Now a step fits best, because the two kinds do not overlap.", "Now a step fits best: the two kinds overlap only at " + d2S), G1, 6, 182, 1, @BLK, 312);
+          d2M := "There is no best curve, and there is no interval.";
+        END;
       END;
     END;
   END;
@@ -602,11 +630,11 @@ END;
 
 @Init()
 BEGIN
-@@COLORS@@  @PALE := #C8DCFFh; @EDGE := #8CA5E6h; @HAZE := #611FADh;
+@@COLORS@@  @PALE := #C8DCFFh; @EDGE := #8CA5E6h; @HAZE := #C1C73Fh;
   @Load();
   @Pg := 1; @Pk := 0; @Cut := 65; @At := 65;
   @Sn := 0; @Sx := 0; @Sl := {}; @Seed := 0;
-  @Stp := 0; @Lim := 6365101;
+  @Stp := 0; @Mix := -1; @Lim := 12699455;
   @Put(0);
   @Start();
   LH_VALS := {};
@@ -730,9 +758,9 @@ def build():
     k = c.index('// ------------------------------------------------------------\n// PAGE 1: THE FLIGHTS'); c = c[:k] + put + c[k:]
     for k, v in (('COLDECL', L.COLDECL), ('HELPERS', L.helpers(T, ('F2', 'TW', 'Mid', 'Pct', 'Busy'))), ('DATA', DATA), ('N1', lst(N1)), ('N2', lst(N2)), ('HELP', L.helpcode('@', N, HELP)), ('FRHELP', FRHELP),
                  ('COMMON', L.common('@', N, len(HELP), (1, 3, 4), 'From 0 to 9,999; 0 gives new shuffles', 'The seed could not be set on this calculator, so the shuffles will be new ones.', '  @Sn := 0;\n  IF @Pg == 3 THEN @Shuf(); END;\n')),
-                 ('COLORS', L.COLORS), ('WELCOME', L.welcome('@', N, WELCOME))):
+                 ('COLORS', L.COLORS), ('WELCOME', L.welcome('@', N, WELCOME, VER))):
         assert c.count('@@%s@@' % k) == 1, k; c = c.replace('@@%s@@' % k, v)
     assert '@@' not in c, c[c.index('@@') - 50:c.index('@@') + 50]
-    return L.header(N, WHAT, MORE) + c.replace('@', T)
+    return L.header(N, WHAT, MORE, VER, NEWS) + c.replace('@', T)
 if __name__ == '__main__':
-    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'LaunchLab_beta_ver01.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')
+    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'LaunchLab_beta_ver02.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')

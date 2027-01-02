@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// SKEWLAB - beta ver01
+// SKEWLAB - beta ver02
 // A demonstration for a statistics course: make a skewed histogram
 //   symmetric.
 //   Many numbers in the study of crime have a long tail on one side:
@@ -38,8 +38,8 @@
 //   last numbers, and it stays in Home when the program ends:
 //   {the set of numbers (1 to 5, or 6 for D1), how many numbers, the
 //   power, the skewness at that power, the skewness of the numbers as
-//   they are, the mean turned back, the median, the percent within one
-//   SD of the mean}.
+//   they are, the mean and the median turned back, the percent within
+//   one SD of the mean}.
 //
 // THE NUMBERS
 //   Five sets of 120 made-up numbers, each with a reason for its best
@@ -68,6 +68,12 @@
 //   TURNED BACK: the mean of u, or the mean plus or minus one SD, is
 //     turned into a number in the old units with the formula read
 //     backward.
+//   THE MEDIAN: half of the numbers are below it, whatever the power is.
+//     With an even number of numbers, it is halfway between the two
+//     middle ones on the changed scale, and it is turned back, too: for
+//     the power p it is ((x^p + y^p) / 2)^(1 / p), and for the logarithm
+//     it is the square root of x y, where x and y are the two middle
+//     numbers.
 //   THE NORMAL PLOT: number i of n is drawn against the normal quantile
 //     of (i - 0.375) / (n + 0.25).
 //
@@ -83,13 +89,27 @@
 //   program by Forrest W. Young, whose plots change while the power of
 //   Box and Cox is dragged.  This program was written new, with none of
 //   its code.
+//
+// beta ver02 (2 January 2027), after the automatic review of pull
+//   request 202: the median.  With an even number of numbers, the median
+//   is halfway between the two middle ones.  The program took the middle
+//   of the two as they are and then looked for its place on the changed
+//   scale.  Now it takes the middle on the changed scale and turns it
+//   back, as it does with the mean.  For the five sets of the program
+//   nothing changes that a student can see, because their two middle
+//   numbers are nearly the same.  For a student's own numbers the green
+//   triangle can stand elsewhere.  Also, the sentence about the best
+//   power speaks of the powers on the slider, because a power beyond its
+//   ends may have a skewness closer to 0.
 // ============================================================
 
 EXPORT SK_VALS;
 
 // ---- the numbers in order, how many, the smallest and the largest one,
-//      the median, and the decimals that the page shows ----
-LOCAL skX, skN, skA, skB, skMed, skDc;
+//      the two middle ones (the same one twice when there is one in the
+//      middle), and the decimals that the page shows ----
+LOCAL skX, skN, skA, skB, skM1, skM2;
+LOCAL skDc;
 // ---- the set (1 to 6), the place of the slider (1 to 51: the power is
 //      (place - 21) / 10), the page in sight (1 bars, 2 dots, 3 table) ----
 LOCAL skDs, skPi, skPg;
@@ -284,14 +304,14 @@ END;
 // THE NUMBERS
 // ------------------------------------------------------------
 
-// Gets set gsI ready: in order, with its median and its marks.
+// Gets set gsI ready: in order, with its middle and its marks.
 skReady(gsI)
 BEGIN
   LOCAL rdI, rdK;
   skDs := gsI;
   skN := SIZE(skX);
   skA := skX(1); skB := skX(skN);
-  skMed := (skX(IP((skN + 1) / 2)) + skX(IP(skN / 2) + 1)) / 2;
+  skM1 := skX(IP((skN + 1) / 2)); skM2 := skX(IP(skN / 2) + 1);
   skCk := MAKELIST(0, rdI, 1, 51);
   skCc := MAKELIST(0, rdI, 1, 51);
   skQ := MAKELIST(NORMALD_ICDF(0, 1, (rdI - 0.375) / (skN + 0.25)), rdI, 1, skN);
@@ -304,7 +324,7 @@ BEGIN
     FOR rdK FROM -2 TO 4 DO
       skMk := CONCAT(skMk, {10 ^ rdK, 2 * 10 ^ rdK, 5 * 10 ^ rdK});
     END;
-    IF skMed < 10 THEN skDc := 2; END;
+    IF skM1 + skM2 < 20 THEN skDc := 2; END;
   END;
   skPi := 31; skBp := 0;
 END;
@@ -397,6 +417,16 @@ BEGIN
   RETURN skA * bkV ^ (1 / bkP);
 END;
 
+// The median at the power mdP, in the old units: halfway between the two
+// middle numbers on the changed scale, and turned back.
+skMd(mdP)
+BEGIN
+  IF skM1 == skM2 THEN RETURN skM1; END;
+  IF mdP == 1 THEN RETURN (skM1 + skM2) / 2; END;
+  IF mdP == 0 THEN RETURN (skM1 * skM2) ^ 0.5; END;
+  RETURN ((skM1 ^ mdP + skM2 ^ mdP) / 2) ^ (1 / mdP);
+END;
+
 // Counts, mean, SD, skewness, and the percent within one SD at the place
 // clI of the slider, worked out once and kept.
 skCalc(clI)
@@ -469,14 +499,14 @@ BEGIN
   IF ABS(rsL(4)) < 0.1 THEN
     TEXTOUT_P(skMs(skDs), G1, 6, 19, 1, skGRN, 312);
   ELSE
-    IF skPi == skBp THEN rsS := "This is the best power.  No other one has a skewness closer to 0."; END;
+    IF skPi == skBp THEN rsS := "No other power on the slider has a skewness closer to 0."; END;
     TEXTOUT_P(rsS, G1, 6, 19, 1, skORNG, 312);
   END;
   TEXTOUT_P(skSay(), G1, 6, 153, 2, skBLUE, 176);
   TEXTOUT_P("Skewness " + skF2(rsL(4), 2), G1, 190, 153, 2, skBLK, 128);
   rsV := skBack(rsL(2), rsP);
   TEXTOUT_P("Mean (red): " + skF2(rsV, skDc) + skUn(skDs), G1, 6, 169, 1, skRED, 150);
-  TEXTOUT_P("Median (green): " + skF2(skMed, skDc) + skUn(skDs), G1, 160, 169, 1, skGRN, 156);
+  TEXTOUT_P("Median (green): " + skF2(skMd(rsP), skDc) + skUn(skDs), G1, 160, 169, 1, skGRN, 156);
   // ---- the slider, from -2 to 3 ----
   RECT_P(G1, 22, 193, 297, 195, skGRID, skGRID);
   rsT := {"1/x²", "1/x", "log", "as it is", "square", "cube"};
@@ -518,7 +548,7 @@ BEGIN
     END;
   END;
   // ---- the two triangles ----
-  dwX := ROUND(16 + 288 * skU(skMed, dwP), 0);
+  dwX := ROUND(16 + 144 * (skU(skM1, dwP) + skU(skM2, dwP)), 0);
   FILLPOLY_P(G1, {{dwX, 124}, {dwX - 6, 136}, {dwX + 6, 136}}, skGRN);
   dwX := ROUND(16 + 288 * dwL(2), 0);
   FILLPOLY_P(G1, {{dwX, 124}, {dwX - 4, 133}, {dwX + 4, 133}}, skRED);
@@ -582,7 +612,7 @@ BEGIN
     IF d3I == 1 THEN d3L := skCc(31); d3A := 1; d3X := 218; ELSE d3L := skCc(skPi); d3A := d3P; d3X := 306; END;
     d3M := d3L(2); d3S := d3L(3);
     skRt(skTxt(d3M, d3A), d3X, 56, skRED);
-    skRt(skF2(skMed, skDc), d3X, 70, skGRN);
+    skRt(skF2(skMd(d3A), skDc), d3X, 70, skGRN);
     skRt(skTxt(d3M - d3S, d3A), d3X, 84, skBLUE);
     skRt(skTxt(d3M + d3S, d3A), d3X, 98, skBLUE);
     skRt(skF2(d3L(5), 0) + "%", d3X, 112, skMAG);
@@ -652,11 +682,12 @@ BEGIN
     skLn("Powers below 1 stretch the small numbers apart and push the", 87, skBLUE);
     skLn("large ones together, so they shorten a tail at the right.  Powers", 100, skBLUE);
     skLn("above 1 do the opposite and shorten a tail at the left.", 113, skBLUE);
-    skLn("The order never changes.  The fastest case stays the fastest one.", 131, skMAG);
-    skLn("With a power below 0, the program turns the scale around so", 144, skMAG);
-    skLn("that large numbers stay at the right.", 157, skMAG);
-    skLn("On the scale of logarithms, equal steps are equal factors: from 1", 175, skGRN);
-    skLn("to 10 days is as far as from 10 to 100.", 188, skGRN);
+    skLn("The order never changes.  The fastest case stays the fastest one,", 131, skMAG);
+    skLn("and the middle one stays in the middle.  With a power below 0,", 144, skMAG);
+    skLn("the program turns the scale around so that large numbers stay at", 157, skMAG);
+    skLn("the right.", 170, skMAG);
+    skLn("On the scale of logarithms, equal steps are equal factors: from 1", 188, skGRN);
+    skLn("to 10 days is as far as from 10 to 100.", 201, skGRN);
   END;
   IF hgI == 3 THEN
     skPage("SkewLab help 3/6: Why anybody does this", skBLUE, skWHT);
@@ -701,7 +732,7 @@ BEGIN
     skLn("to 120 numbers from 0.01 to 99,999.", 117, skMAG);
     skLn("When the program ends, the list SK_VALS in Home holds the set,", 132, skGRN);
     skLn("how many numbers, the power, the two values of the skewness,", 144, skGRN);
-    skLn("the mean turned back, the median, and the percent within", 156, skGRN);
+    skLn("the mean and the median turned back, and the percent within", 156, skGRN);
     skLn("one SD.", 168, skGRN);
     skLn("The skewness is the average cubed distance from the mean, in", 183, skBLUE);
     skLn("units of the SD.", 195, skBLUE);
@@ -794,7 +825,7 @@ BEGIN
   // ---- the minus sign that STRING writes ----
   skMn := CHAR(8722);
   skTX := -1; skTY := -1;
-  skHIST := #A0B9F0h; skCURV := #787878h; skMIST := #A5E69Ah;
+  skHIST := #A0B9F0h; skCURV := #787878h; skMIST := #10F0F5h;
   skNm := {"days until identified", "areas of bloodstains", "minutes to drive 10 miles", "exam scores", "heights of women", "my numbers in D1"};
   skNc := {"Days until identified", "Areas of bloodstains", "Minutes for 10 miles", "Exam scores", "Heights of women", "My numbers in D1"};
   skUn := {" days", " mm²", " min", " points", " cm", ""};
@@ -810,7 +841,7 @@ BEGIN
     "Symmetric.  It was already symmetric as it is, at the power 1.",
     "Symmetric.  The skewness is near 0 now."};
   skPg := 1;
-  skCap := 10872474;
+  skCap := 1110261;
   skData(1);
   SK_VALS := {};
 END;
@@ -821,7 +852,7 @@ BEGIN
   LOCAL vaL, vaO;
   skCalc(31); skCalc(skPi);
   vaL := skCc(skPi); vaO := skCc(31);
-  SK_VALS := {skDs, skN, (skPi - 21) / 10, vaL(4), vaO(4), skBack(vaL(2), (skPi - 21) / 10), skMed, vaL(5)};
+  SK_VALS := {skDs, skN, (skPi - 21) / 10, vaL(4), vaO(4), skBack(vaL(2), (skPi - 21) / 10), skMd((skPi - 21) / 10), vaL(5)};
 END;
 
 // The opening page.
@@ -830,7 +861,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, skWHT);
   RECT_P(G1, 4, 4, 315, 235, skORNG, skLORG);
   TEXTOUT_P("SkewLab", G1, 14, 10, 3, skBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, skGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, skGRAY, 64);
   TEXTOUT_P("Most of these people were identified in a few weeks, but", G1, 14, 34, 2, skBLK, 298);
   TEXTOUT_P("some took more than a year. The histogram has a", G1, 14, 50, 2, skBLK, 298);
   TEXTOUT_P("long tail.", G1, 14, 66, 2, skBLK, 298);

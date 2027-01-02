@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_skewlab.py -- writes SkewLab_beta_ver01.txt; the five made-up sets of 120 numbers are in skew_data.json (drawn by skew_data.py)"""
+"""make_skewlab.py -- writes SkewLab_beta_ver02.txt; the five made-up sets of 120 numbers are in skew_data.json (drawn by skew_data.py)"""
 import io, json, os
 import labgen as L
 T = 'sk'; N = 'SkewLab'; HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,8 +15,8 @@ WHAT = '''A demonstration for a statistics course: make a skewed histogram symme
 MORE = '''Run SkewLab() from the Program Catalog.  The list SK_VALS holds the last numbers, and it stays in Home when the program ends:
 |  {the set of numbers (1 to 5, or 6 for D1), how many numbers, the
 |  power, the skewness at that power, the skewness of the numbers as
-|  they are, the mean turned back, the median, the percent within one
-|  SD of the mean}.
+|  they are, the mean and the median turned back, the percent within
+|  one SD of the mean}.
 
 THE NUMBERS
   Five sets of 120 made-up numbers, each with a reason for its best power: days until a person is identified (the logarithm), areas of bloodstains (the square root, which goes with the width), minutes for the same 10 miles (1 divided by the number, which goes with the speed), exam scores with a tail at the left (the power 2.5), and heights, which are symmetric as they are.  The build script drew them, and no study has measured them.  The sixth set is the student's own list D1: 10 to 120 numbers from 0.01 to 99,999.
@@ -25,6 +25,7 @@ THE FORMULAS
   For the power p, a number x gets the place u = (x^p - a^p) / (b^p - a^p) between 0 and 1, where a is the smallest and b is the largest number.  For p = 0, u = LN(x / a) / LN(b / a), which is the limit of the first formula when p goes to 0.  A negative power turns the order around, and this formula turns it back.  Every number keeps its place in the order, whatever the power is.  This is the family of Box and Cox (1964).
   The skewness is the mean of (u - m)^3, divided by the 1.5th power of the mean of (u - m)^2, where m is the mean of u.  It is 0 for a symmetric set, above 0 for a long tail at the right, and below 0 for one at the left.  A larger power always makes it larger, so Best finds the power with the skewness nearest to 0 by cutting the slider in half again and again.
   TURNED BACK: the mean of u, or the mean plus or minus one SD, is turned into a number in the old units with the formula read backward.
+  THE MEDIAN: half of the numbers are below it, whatever the power is.  With an even number of numbers, it is halfway between the two middle ones on the changed scale, and it is turned back, too: for the power p it is ((x^p + y^p) / 2)^(1 / p), and for the logarithm it is the square root of x y, where x and y are the two middle numbers.
   THE NORMAL PLOT: number i of n is drawn against the normal quantile of (i - 0.375) / (n + 0.25).
 
 SOURCES
@@ -33,6 +34,8 @@ SOURCES
   Young, F. W. (1996). ViSta: The Visual Statistics System. University of North Carolina.
 
 CREDITS: The slider for the power is an idea from ViSta, a free program by Forrest W. Young, whose plots change while the power of Box and Cox is dragged.  This program was written new, with none of its code.'''
+VER = '02'
+NEWS = '''beta ver02 (2 January 2027), after the automatic review of pull request 202: the median.  With an even number of numbers, the median is halfway between the two middle ones.  The program took the middle of the two as they are and then looked for its place on the changed scale.  Now it takes the middle on the changed scale and turns it back, as it does with the mean.  For the five sets of the program nothing changes that a student can see, because their two middle numbers are nearly the same.  For a student's own numbers the green triangle can stand elsewhere.  Also, the sentence about the best power speaks of the powers on the slider, because a power beyond its ends may have a skewness closer to 0.'''
 HELP = [
  ('What to do', '@LBLU', [
   ('@BLK', '1.  Drag the slider slowly to the left.  The histogram changes its shape, and the marks under it move, but they keep their numbers.'),
@@ -43,7 +46,7 @@ HELP = [
  ('What the slider does', '@WHT', [
   ('@BLK', 'The program raises every number to a power.  The power 1 leaves the numbers as they are, 0.5 is the square root, 2 is the square, and −1 is 1 divided by the number.  At 0 the program takes the logarithm.'),
   ('@BLUE', 'Powers below 1 stretch the small numbers apart and push the large ones together, so they shorten a tail at the right.  Powers above 1 do the opposite and shorten a tail at the left.'),
-  ('@MAG', 'The order never changes.  The fastest case stays the fastest one.  With a power below 0, the program turns the scale around so that large numbers stay at the right.'),
+  ('@MAG', 'The order never changes.  The fastest case stays the fastest one, and the middle one stays in the middle.  With a power below 0, the program turns the scale around so that large numbers stay at the right.'),
   ('@GRN', 'On the scale of logarithms, equal steps are equal factors: from 1 to 10 days is as far as from 10 to 100.')]),
  ('Why anybody does this', '@WHT', [
   ('@BLK', 'The mean and the standard deviation (SD) describe a symmetric set of numbers well.  With a long tail, a few very large numbers pull the mean toward them and make the SD large.'),
@@ -59,7 +62,7 @@ HELP = [
  ('Dots, and your own numbers', '@WHT', [
   ('@BLK', 'The Dots button draws a normal plot.  Every number is a dot.  When the dots follow the straight line, the numbers look like a normal curve.  A bow means skewness.  FitCheck does more of this.'),
   ('@MAG', 'To use your own numbers, type them into the list D1 in the Statistics 1Var app, or load them with DataLoad.  Then tap the Data button and choose My numbers in D1.  There must be 10 to 120 numbers from 0.01 to 99,999.'),
-  ('@GRN', 'When the program ends, the list SK_VALS in Home holds the set, how many numbers, the power, the two values of the skewness, the mean turned back, the median, and the percent within one SD.'),
+  ('@GRN', 'When the program ends, the list SK_VALS in Home holds the set, how many numbers, the power, the two values of the skewness, the mean and the median turned back, and the percent within one SD.'),
   ('@BLUE', 'The skewness is the average cubed distance from the mean, in units of the SD.')]),
  ('Credits and sources', '@WHT', [
   ('@BLK', 'The five sets of numbers are made up.  For real times until unidentified people were identified, see Metcalf, R. D. (2025). Benchmarks for time to identify unidentified human remains. Journal of Forensic Identification, 75(2), 187-198.'),
@@ -79,8 +82,10 @@ for m in MSG: assert L.px(m) <= 312, m
 CODE = r'''EXPORT SK_VALS;
 
 // ---- the numbers in order, how many, the smallest and the largest one,
-//      the median, and the decimals that the page shows ----
-LOCAL @X, @N, @A, @B, @Med, @Dc;
+//      the two middle ones (the same one twice when there is one in the
+//      middle), and the decimals that the page shows ----
+LOCAL @X, @N, @A, @B, @M1, @M2;
+LOCAL @Dc;
 // ---- the set (1 to 6), the place of the slider (1 to 51: the power is
 //      (place - 21) / 10), the page in sight (1 bars, 2 dots, 3 table) ----
 LOCAL @Ds, @Pi, @Pg;
@@ -100,14 +105,14 @@ LOCAL @TX, @TY;
 // THE NUMBERS
 // ------------------------------------------------------------
 
-// Gets set gsI ready: in order, with its median and its marks.
+// Gets set gsI ready: in order, with its middle and its marks.
 @Ready(gsI)
 BEGIN
   LOCAL rdI, rdK;
   @Ds := gsI;
   @N := SIZE(@X);
   @A := @X(1); @B := @X(@N);
-  @Med := (@X(IP((@N + 1) / 2)) + @X(IP(@N / 2) + 1)) / 2;
+  @M1 := @X(IP((@N + 1) / 2)); @M2 := @X(IP(@N / 2) + 1);
   @Ck := MAKELIST(0, rdI, 1, 51);
   @Cc := MAKELIST(0, rdI, 1, 51);
   @Q := MAKELIST(NORMALD_ICDF(0, 1, (rdI - 0.375) / (@N + 0.25)), rdI, 1, @N);
@@ -120,7 +125,7 @@ BEGIN
     FOR rdK FROM -2 TO 4 DO
       FOR rdI FROM 1 TO 3 DO @Mk := CONCAT(@Mk, {ROUND(rdI * rdI * 0.5 - rdI * 0.5 + 1 + IFTE(rdI == 3, 1, 0), 0) * 10 ^ rdK}); END;
     END;
-    IF @Med < 10 THEN @Dc := 2; END;
+    IF @M1 + @M2 < 20 THEN @Dc := 2; END;
   END;
   @Pi := 31; @Bp := 0;
 END;
@@ -182,6 +187,16 @@ BEGIN
   bkV := 1 + bkU * ((@B / @A) ^ bkP - 1);
   IF bkV <= 0 THEN RETURN -1; END;
   RETURN @A * bkV ^ (1 / bkP);
+END;
+
+// The median at the power mdP, in the old units: halfway between the two
+// middle numbers on the changed scale, and turned back.
+@Md(mdP)
+BEGIN
+  IF @M1 == @M2 THEN RETURN @M1; END;
+  IF mdP == 1 THEN RETURN (@M1 + @M2) / 2; END;
+  IF mdP == 0 THEN RETURN (@M1 * @M2) ^ 0.5; END;
+  RETURN ((@M1 ^ mdP + @M2 ^ mdP) / 2) ^ (1 / mdP);
 END;
 
 // Counts, mean, SD, skewness, and the percent within one SD at the place
@@ -256,14 +271,14 @@ BEGIN
   IF ABS(rsL(4)) < 0.1 THEN
     TEXTOUT_P(@Ms(@Ds), G1, 6, 19, 1, @GRN, 312);
   ELSE
-    IF @Pi == @Bp THEN rsS := "This is the best power.  No other one has a skewness closer to 0."; END;
+    IF @Pi == @Bp THEN rsS := "No other power on the slider has a skewness closer to 0."; END;
     TEXTOUT_P(rsS, G1, 6, 19, 1, @ORNG, 312);
   END;
   TEXTOUT_P(@Say(), G1, 6, 153, 2, @BLUE, 176);
   TEXTOUT_P("Skewness " + @F2(rsL(4), 2), G1, 190, 153, 2, @BLK, 128);
   rsV := @Back(rsL(2), rsP);
   TEXTOUT_P("Mean (red): " + @F2(rsV, @Dc) + @Un(@Ds), G1, 6, 169, 1, @RED, 150);
-  TEXTOUT_P("Median (green): " + @F2(@Med, @Dc) + @Un(@Ds), G1, 160, 169, 1, @GRN, 156);
+  TEXTOUT_P("Median (green): " + @F2(@Md(rsP), @Dc) + @Un(@Ds), G1, 160, 169, 1, @GRN, 156);
   // ---- the slider, from -2 to 3 ----
   RECT_P(G1, 22, 193, 297, 195, @GRID, @GRID);
   rsT := {"1/x²", "1/x", "log", "as it is", "square", "cube"};
@@ -305,7 +320,7 @@ BEGIN
     END;
   END;
   // ---- the two triangles ----
-  dwX := ROUND(16 + 288 * @U(@Med, dwP), 0);
+  dwX := ROUND(16 + 144 * (@U(@M1, dwP) + @U(@M2, dwP)), 0);
   FILLPOLY_P(G1, {{dwX, 124}, {dwX - 6, 136}, {dwX + 6, 136}}, @GRN);
   dwX := ROUND(16 + 288 * dwL(2), 0);
   FILLPOLY_P(G1, {{dwX, 124}, {dwX - 4, 133}, {dwX + 4, 133}}, @RED);
@@ -369,7 +384,7 @@ BEGIN
     IF d3I == 1 THEN d3L := @Cc(31); d3A := 1; d3X := 218; ELSE d3L := @Cc(@Pi); d3A := d3P; d3X := 306; END;
     d3M := d3L(2); d3S := d3L(3);
     @Rt(@Txt(d3M, d3A), d3X, 56, @RED);
-    @Rt(@F2(@Med, @Dc), d3X, 70, @GRN);
+    @Rt(@F2(@Md(d3A), @Dc), d3X, 70, @GRN);
     @Rt(@Txt(d3M - d3S, d3A), d3X, 84, @BLUE);
     @Rt(@Txt(d3M + d3S, d3A), d3X, 98, @BLUE);
     @Rt(@F2(d3L(5), 0) + "%", d3X, 112, @MAG);
@@ -448,14 +463,14 @@ END;
 
 @Init()
 BEGIN
-@@COLORS@@  @HIST := #A0B9F0h; @CURV := #787878h; @MIST := #A5E69Ah;
+@@COLORS@@  @HIST := #A0B9F0h; @CURV := #787878h; @MIST := #10F0F5h;
   @Nm := {"days until identified", "areas of bloodstains", "minutes to drive 10 miles", "exam scores", "heights of women", "my numbers in D1"};
   @Nc := {"Days until identified", "Areas of bloodstains", "Minutes for 10 miles", "Exam scores", "Heights of women", "My numbers in D1"};
   @Un := {" days", " mm²", " min", " points", " cm", ""};
   @Tk := {@@TKS@@};
   @Ms := {@@MSG@@};
   @Pg := 1;
-  @Cap := 10872474;
+  @Cap := 1110261;
   @Data(1);
   SK_VALS := {};
 END;
@@ -466,7 +481,7 @@ BEGIN
   LOCAL vaL, vaO;
   @Calc(31); @Calc(@Pi);
   vaL := @Cc(@Pi); vaO := @Cc(31);
-  SK_VALS := {@Ds, @N, (@Pi - 21) / 10, vaL(4), vaO(4), @Back(vaL(2), (@Pi - 21) / 10), @Med, vaL(5)};
+  SK_VALS := {@Ds, @N, (@Pi - 21) / 10, vaL(4), vaO(4), @Back(vaL(2), (@Pi - 21) / 10), @Md((@Pi - 21) / 10), vaL(5)};
 END;
 
 @@WELCOME@@// ------------------------------------------------------------
@@ -544,9 +559,9 @@ def build():
     a = c.index('      FOR rdI FROM 1 TO 3 DO @Mk'); b = c.index('\n', a); c = c[:a] + '      @Mk := CONCAT(@Mk, {10 ^ rdK, 2 * 10 ^ rdK, 5 * 10 ^ rdK});' + c[b:]
     com = L.common('@', N, len(HELP), (1, 5, 3), '', '', '')
     for k, v in (('COLDECL', L.COLDECL), ('HELPERS', L.helpers(T, ('F2', 'TW', 'Mid', 'Rt'))), ('DATA', DATA), ('HELP', L.helpcode('@', N, HELP)), ('FRHELP', FRHELP), ('COMMON', com), ('COLORS', L.COLORS),
-                 ('TKS', ',\n    '.join('{' + ', '.join(map(str, t)) + '}' for t in TKS)), ('MSG', ',\n    '.join(L.q(m) for m in MSG)), ('WELCOME', L.welcome('@', N, WELCOME))):
+                 ('TKS', ',\n    '.join('{' + ', '.join(map(str, t)) + '}' for t in TKS)), ('MSG', ',\n    '.join(L.q(m) for m in MSG)), ('WELCOME', L.welcome('@', N, WELCOME, VER))):
         assert c.count('@@%s@@' % k) == 1, k; c = c.replace('@@%s@@' % k, v)
     assert '@@' not in c, c[c.index('@@') - 50:c.index('@@') + 50]
-    return L.header(N, WHAT, MORE) + c.replace('@', T)
+    return L.header(N, WHAT, MORE, VER, NEWS) + c.replace('@', T)
 if __name__ == '__main__':
-    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'SkewLab_beta_ver01.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')
+    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'SkewLab_beta_ver02.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')

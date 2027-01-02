@@ -1,10 +1,18 @@
-# AlarmLab beta ver01: a new candidate (2 January 2027)
+# AlarmLab beta ver02: a new candidate (2 January 2027)
 
 *Round 155. Roger, 1 January 2027, of the old statistics programs in his collection: "ANd all these old  stats programs we're resurrecting, if you see anything interesting in them that we don't have, think about implementing it"; and later that evening: "Yes build them".*
 
 *Roger D. Metcalf, DDS, JD, DFSc, 2027. Written with AI assistance: the questions, the direction, and the decisions are the author's; the reading of the sources, the program, and the checks were done with Claude Opus 5.6 (Anthropic) in January 2027.*
 
 AlarmLab is a candidate (`candidates/README.md`). It is not one of the *Statisticles*, and it is not in the starter pack, the Prime Loader, or the books. It goes into `programs/` in a round of its own when Roger says so.
+
+## What changed since beta ver01
+
+Beta ver01 was in the first form of pull request 202 on 2 January 2027, and it was sent to Roger that night. It never was on `main`. The automatic review of the pull request (Codex) found the first fault below, and the rest came from reading the whole program again.
+
+- **Two months in a row with no burglaries.** The headline of the second month was "BURGLARS ARE BACK!", although it had none. It is "STILL NO BURGLARIES!" now.
+- **A picked month without a bar.** A month that follows a month with no burglaries has no bar, because no percent can be worked out from 0, and beta ver01 did not mark such a month when it was picked. The pink stripe stands at every picked month now, and Help (page 4) says why some bars are missing.
+- **The first sentence of the chart** gives the count of false alarms as soon as anything was moved. Beta ver01 did so after a finger, and not after the left and right arrow keys or the + and − keys.
 
 ## What it is
 
@@ -37,13 +45,13 @@ Every large statistics program has a control chart; StatGraphics, NCSS, and JMP 
 ## Checks
 
 - **The gate** (`tools/ppl_gate_v1e.py`): PASS. The case scan found nothing, no name clashes with any other program's, no name is declared twice, and the scans for short instructions, statistics' letters, and the serial comma found nothing to mend.
-- **`verify/verify_AlarmLab_beta_ver01.py`**: 40 checks, 0 failed. Every probability equals SciPy's Poisson distribution, also far out in the tail, and the counts of 200 charts are its quantiles. Every button, key, drag, menu item, Cancel, and refusal is driven.
+- **`verify/verify_AlarmLab_beta_ver02.py`**: 42 checks, 0 failed. Every probability equals SciPy's Poisson distribution, also far out in the tail, and the counts of 200 charts are its quantiles. The headline of every month of 60 small towns says what its two counts say. Every button, key, drag, menu item, Cancel, and refusal is driven.
 - **The monkey test**: 1,000 runs, 1,000 OK.
 - **The Virtual Calculator 2.4.2**: Check says "No errors in the program." The first file did not pass: one name was declared twice ("Syntax Error"), which the PC harness and the gate had not seen; the name was changed, and a check looks for this now. The whole program was then toured, and each picture was read. The word Headline did not fit its button, so the button is called News.
 
 ## Device checklist (what to look at first on a calculator)
 
-1. Run it from the Program Catalog. The opening page says "beta ver01".
+1. Run it from the Program Catalog. The opening page says "beta ver02".
 2. Press any key, and **drag the red line up and down by its handle at the right edge.** Do the two sentences follow the finger?
 3. Drag the slider for the average month to the left, and then to the right.
 4. Tap 3 SDs, and then New a few times.

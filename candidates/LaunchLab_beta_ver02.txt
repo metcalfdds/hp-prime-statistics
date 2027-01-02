@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// LAUNCHLAB - beta ver01
+// LAUNCHLAB - beta ver02
 // A demonstration for a statistics or a research methods course: does
 //   cold weather matter, and what did the left-out flights show?
 //   On January 28, 1986, the space shuttle Challenger was lost after a
@@ -61,7 +61,12 @@
 //     every flight that is in had damage, the curve is flat at 100%.
 //     When no flight without damage was colder than a flight with
 //     damage, there is no best slope: the curve gets steeper without an
-//     end, and the page shows a step.
+//     end, and the page shows a step.  When flights of both kinds were
+//     at the temperature of the step, the curve there is the proportion
+//     of them with damage, which is the limit of the steeper and steeper
+//     curves.  When all flights that are in had the same temperature, no
+//     slope can be found, and the curve is flat at the proportion with
+//     damage.
 //
 // THE SHUFFLES
 //   The 7 damaged flights are drawn at random from the 23, and the
@@ -81,6 +86,17 @@
 //
 // CREDITS: The data are a classic example, and JMP IN and many textbooks
 //   have them.  This program was written new, with none of their code.
+//
+// beta ver02 (2 January 2027), after the automatic review of pull
+//   request 202: the page of the curve.  A student can leave out flights
+//   until flights with damage and flights without damage meet only at
+//   one temperature, such as 70 degrees.  The curve said 50% there,
+//   whatever the flights said, and the page said that the two kinds do
+//   not overlap.  Now the curve says the proportion with damage at that
+//   temperature, and the sentence names it.  When every flight that is
+//   in was at the same temperature, the curve is flat, because no slope
+//   can be found.  Also, the first page no longer speaks of a picked
+//   flight that is not on it.
 // ============================================================
 
 EXPORT LH_VALS;
@@ -96,10 +112,12 @@ LOCAL lhX, lhY1, lhY2;
 //      is picked (0: none), the red lines of pages 1 and 2 ----
 LOCAL lhPg, lhPk, lhCut, lhAt;
 // ---- the curve: its kind (1 a curve, 2 flat at 100%, 3 flat at 0%, 4 a
-//      step down, 5 a step up), the constant and the slope for
-//      (T - 70) / 10, the information matrix, and the place of a step ----
+//      step down, 5 a step up, 6 flat, because all flights had the same
+//      temperature), the constant and the slope for (T - 70) / 10, the
+//      information matrix, the place of a step, and the proportion with
+//      damage there when flights of both kinds were there (or -1) ----
 LOCAL lhKd, lhB0, lhB1, lhI0, lhI1, lhI2;
-LOCAL lhStp;
+LOCAL lhStp, lhMix;
 // ---- the curve and the outline of its band as pixels ----
 LOCAL lhCx, lhCy, lhBd;
 // ---- shuffles: how many in each of 23 bars, how many, how many at least
@@ -366,7 +384,10 @@ END;
 lhWho()
 BEGIN
   LOCAL whD, whS;
-  IF lhPk == 0 THEN RETURN "Tap a dot to read about that flight."; END;
+  // ---- the first page speaks only of a flight that is on it ----
+  whD := lhPk;
+  IF whD > 0 AND lhPg == 1 THEN IF lhIn(whD) == 0 THEN whD := 0; END; END;
+  IF whD == 0 THEN RETURN "Tap a dot to read about that flight."; END;
   whD := lhD(lhPk);
   whS := " rings damaged.";
   IF whD == 0 THEN whS := "no ring damaged."; ELSE IF whD == 1 THEN whS := "1 ring damaged."; ELSE whS := lhF2(whD, 0) + whS; END; END;
@@ -391,10 +412,11 @@ BEGIN
   LOCAL lvU, lvE, lvS;
   IF lhKd == 2 THEN RETURN {1, 1, 1}; END;
   IF lhKd == 3 THEN RETURN {0, 0, 0}; END;
+  IF lhKd == 6 THEN RETURN {lhMix, lhMix, lhMix}; END;
   IF lhKd >= 4 THEN
     lvE := IFTE(lvT < lhStp, 1, 0);
-    IF lvT == lhStp THEN lvE := 0.5; END;
     IF lhKd == 5 THEN lvE := 1 - lvE; END;
+    IF lvT == lhStp THEN lvE := IFTE(lhMix < 0, 0.5, lhMix); END;
     RETURN {lvE, lvE, lvE};
   END;
   lvU := (lvT - 70) / 10;
@@ -444,6 +466,20 @@ BEGIN
   IF ftS == 0 THEN lhKd := 3; END;
   IF lhKd == 1 AND ftA <= ftD THEN lhKd := 4; lhStp := (ftA + ftD) / 2; END;
   IF lhKd == 1 AND ftB >= ftC THEN lhKd := 5; lhStp := (ftB + ftC) / 2; END;
+  // ---- flights at the temperature of the step: there are some only when
+  //      both kinds were there ----
+  lhMix := -1;
+  IF lhKd >= 4 THEN
+    ftG := 0; ftH := 0;
+    FOR ftI FROM 1 TO 23 DO
+      IF lhIn(ftI) == 1 AND lhT(ftI) == lhStp THEN
+        ftG := ftG + 1;
+        IF lhD(ftI) > 0 THEN ftH := ftH + 1; END;
+      END;
+    END;
+    IF ftG > 0 THEN lhMix := ftH / ftG; END;
+    IF ftG == lhNin THEN lhKd := 6; END;
+  END;
   lhB0 := 0; lhB1 := 0; lhI0 := 1; lhI1 := 0; lhI2 := 1;
   IF lhKd == 1 THEN
     ftK := 0;
@@ -612,8 +648,14 @@ BEGIN
         TEXTOUT_P("The curve is flat, because no flight that is in had damage.", G1, 6, 182, 1, lhBLK, 312);
         d2M := "Tap a hollow dot at the top to bring a flight back.";
       ELSE
-        TEXTOUT_P("Now a step fits best, because the two kinds do not overlap.", G1, 6, 182, 1, lhBLK, 312);
-        d2M := "There is no best curve, and there is no interval.";
+        d2S := lhF2(lhStp, 0) + " degrees.";
+        IF lhKd == 6 THEN
+          TEXTOUT_P("The curve is flat, because every flight that is in was at " + d2S, G1, 6, 182, 1, lhBLK, 312);
+          d2M := "Tap a hollow dot to bring in a flight at another temperature.";
+        ELSE
+          TEXTOUT_P(IFTE(lhMix < 0, "Now a step fits best, because the two kinds do not overlap.", "Now a step fits best: the two kinds overlap only at " + d2S), G1, 6, 182, 1, lhBLK, 312);
+          d2M := "There is no best curve, and there is no interval.";
+        END;
       END;
     END;
   END;
@@ -968,11 +1010,11 @@ BEGIN
   // ---- the minus sign that STRING writes ----
   lhMn := CHAR(8722);
   lhTX := -1; lhTY := -1;
-  lhPALE := #C8DCFFh; lhEDGE := #8CA5E6h; lhHAZE := #611FADh;
+  lhPALE := #C8DCFFh; lhEDGE := #8CA5E6h; lhHAZE := #C1C73Fh;
   lhLoad();
   lhPg := 1; lhPk := 0; lhCut := 65; lhAt := 65;
   lhSn := 0; lhSx := 0; lhSl := {}; lhSeed := 0;
-  lhStp := 0; lhLim := 6365101;
+  lhStp := 0; lhMix := -1; lhLim := 12699455;
   lhPut(0);
   lhStart();
   LH_VALS := {};
@@ -992,7 +1034,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, lhWHT);
   RECT_P(G1, 4, 4, 315, 235, lhORNG, lhLORG);
   TEXTOUT_P("LaunchLab", G1, 14, 10, 3, lhBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, lhGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, lhGRAY, 64);
   TEXTOUT_P("In January 1986, rubber rings in a joint of the space", G1, 14, 34, 2, lhBLK, 298);
   TEXTOUT_P("shuttle Challenger failed, and seven people died.", G1, 14, 50, 2, lhBLK, 298);
   TEXTOUT_P("Had earlier flights given a warning? Drag the red line", G1, 14, 69, 2, lhBLK, 298);

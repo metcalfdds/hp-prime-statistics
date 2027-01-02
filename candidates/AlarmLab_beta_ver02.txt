@@ -1,7 +1,7 @@
 #pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// ALARMLAB - beta ver01
+// ALARMLAB - beta ver02
 // A demonstration for a statistics or a crime analysis course: is this
 //   month's crime count unusual?
 //   A town has some burglaries every month, and the count goes up and
@@ -69,6 +69,15 @@
 //   statistics program has one; StatGraphics, NCSS, and JMP IN gave the
 //   idea for this demonstration.  It was written new, with none of their
 //   code.
+//
+// beta ver02 (2 January 2027), after the automatic review of pull
+//   request 202: the News page.  When two months in a row had no
+//   burglaries, the headline of the second one said that burglars are
+//   back.  Now it says that there are still no burglaries.  Also, the
+//   pink stripe shows the picked month when that month has no bar, and
+//   the first sentence of the chart gives its count of false alarms
+//   after the arrow keys or the + and - keys were used, as it did after
+//   a finger had moved something.
 // ============================================================
 
 EXPORT AW_VALS;
@@ -490,11 +499,11 @@ BEGIN
   d2N := 0; d2B := 0;
   FOR d2I FROM 2 TO 36 DO
     d2X := 20 + 8 * d2I; d2C := awChg(d2I);
+    IF d2I == awPk THEN RECT_P(G1, d2X - 4, 35, d2X + 4, 129, awPINK, awPINK); END;
     IF d2C < 9999 THEN
       d2B := d2B + 1;
       IF d2C >= 25 THEN d2N := d2N + 1; END;
       d2Y := ROUND(88 - 0.4 * MIN(130, d2C), 0);
-      IF d2I == awPk THEN RECT_P(G1, d2X - 4, 35, d2X + 4, 129, awPINK, awPINK); END;
       IF d2C > 0 THEN RECT_P(G1, d2X - 2, d2Y, d2X + 2, 88, awMAG, awMAG); END;
       IF d2C < 0 THEN RECT_P(G1, d2X - 2, 88, d2X + 2, d2Y, awBLUE, awBLUE); END;
     END;
@@ -503,7 +512,11 @@ BEGIN
   // ---- the headline of the picked month ----
   d2C := awChg(awPk);
   RECT_P(G1, 20, 136, 300, 158, awBLK, #F5F2E6h);
-  IF d2C == 9999 THEN d2S := "BURGLARS ARE BACK!"; ELSE d2S := "BURGLARIES " + IFTE(d2C > 0, "UP ", "DOWN ") + awF2(ABS(d2C), 0) + "%!"; END;
+  IF d2C == 9999 THEN
+    d2S := IFTE(awY(awPk) == 0, "STILL NO BURGLARIES!", "BURGLARS ARE BACK!");
+  ELSE
+    d2S := "BURGLARIES " + IFTE(d2C > 0, "UP ", "DOWN ") + awF2(ABS(d2C), 0) + "%!";
+  END;
   IF d2C == 0 THEN d2S := "NO NEWS TODAY"; END;
   TEXTOUT_P(d2S, G1, 30, 139, 3, awBLK, 264);
   d2A := awAv * IFTE(awPk >= 25, 1 + awRi / 100, 1);
@@ -737,14 +750,15 @@ BEGIN
     awLn("News page shows the change of every month from the", 43, awBLK);
     awLn("month before.", 56, awBLK);
     awLn("When the counts are small, large percents are common.  From 5", 74, awBLUE);
-    awLn("to 8 is a rise of 60%, and it can be random variation and", 87, awBLUE);
-    awLn("nothing else.", 100, awBLUE);
-    awLn("There is a second trap.  A rise of 100% and then a fall of 50%", 118, awMAG);
-    awLn("brings the count back to where it was, but the two percents", 131, awMAG);
-    awLn("look different.", 144, awMAG);
-    awLn("A better way is to compare this month with the average of many", 162, awGRN);
-    awLn("months, and to ask how often a count this large comes by itself.", 175, awGRN);
-    awLn("Wheeler (2016) gives this advice to crime analysts.", 188, awGRN);
+    awLn("to 8 is a rise of 60%, and it can be random variation and nothing", 87, awBLUE);
+    awLn("else.  From 0, no percent can be worked out, so a month that", 100, awBLUE);
+    awLn("follows a month with no burglaries has no bar.", 113, awBLUE);
+    awLn("There is a second trap.  A rise of 100% and then a fall of 50%", 131, awMAG);
+    awLn("brings the count back to where it was, but the two percents", 144, awMAG);
+    awLn("look different.", 157, awMAG);
+    awLn("A better way is to compare this month with the average of many", 175, awGRN);
+    awLn("months, and to ask how often a count this large comes by itself.", 188, awGRN);
+    awLn("Wheeler (2016) gives this advice to crime analysts.", 201, awGRN);
   END;
   IF hgI == 5 THEN
     awPage("AlarmLab help 5/6: Real towns", awBLUE, awWHT);
@@ -877,10 +891,10 @@ BEGIN
   // ---- the minus sign that STRING writes ----
   awMn := CHAR(8722);
   awTX := -1; awTY := -1;
-  awWARM := #FFF3E0h; awPINK := #FFD2D2h; awEDGE := #A0B4E6h; awSOFT := #18FE34h;
+  awWARM := #FFF3E0h; awPINK := #FFD2D2h; awEDGE := #A0B4E6h; awSOFT := #2286ADh;
   awAv := 12; awRi := 50; awSg3 := 2; awPg := 1; awMv := 0;
   awMa := 0; awMk := 0; awMp := 0; awSeed := 0;
-  awNMax := 1637940;
+  awNMax := 2262701;
   awStart();
   awNew();
   AW_VALS := {};
@@ -898,7 +912,7 @@ BEGIN
   DIMGROB_P(G1, 320, 240, awWHT);
   RECT_P(G1, 4, 4, 315, 235, awORNG, awLORG);
   TEXTOUT_P("AlarmLab", G1, 14, 10, 3, awBLUE, 230);
-  TEXTOUT_P("beta ver01", G1, 244, 14, 1, awGRAY, 64);
+  TEXTOUT_P("beta ver02", G1, 244, 14, 1, awGRAY, 64);
   TEXTOUT_P("This town has about 12 burglaries in a month. This", G1, 14, 34, 2, awBLK, 298);
   TEXTOUT_P("month it had 19. Should the chief of police worry?", G1, 14, 50, 2, awBLK, 298);
   TEXTOUT_P("Drag the red alarm line up and down with your finger or", G1, 14, 73, 2, awBLK, 298);
@@ -966,10 +980,10 @@ BEGIN
           awSg3 := (mnS - awAv) / awAv ^ 0.5; awLine(); awMv := 1; mnNew := 1;
         END;
         IF mnK == 7 OR mnK == 8 THEN                       // left and right: the average
-          awAv := MAX(2, MIN(40, awAv + IFTE(mnK == 7, -1, 1))); awCalc(); mnNew := 1;
+          awAv := MAX(2, MIN(40, awAv + IFTE(mnK == 7, -1, 1))); awCalc(); awMv := 1; mnNew := 1;
         END;
         IF mnK == 50 OR mnK == 45 THEN                     // + and -: the rise
-          awRi := MAX(0, MIN(100, awRi + IFTE(mnK == 50, 10, -10))); awCalc(); mnNew := 1;
+          awRi := MAX(0, MIN(100, awRi + IFTE(mnK == 50, 10, -10))); awCalc(); awMv := 1; mnNew := 1;
         END;
       END;
       IF awPg == 2 AND (mnK == 7 OR mnK == 8) THEN          // left and right: the month

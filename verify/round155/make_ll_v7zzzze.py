@@ -25,12 +25,13 @@ assert L[1].startswith(head + 'v7zzzzd · 31 December 2026') and L[1].endswith('
 L[1] = head + 'v7zzzze · 2 January 2027: a variable is declared once, and a soft key has room for 50 pixels (' + L[1][len(head):-1] + ')*'; s = '\n'.join(L)
 a = '**What changed in v7zzzzd** (31 Dec 2026;'
 s = rep(s, a, '''\
-**What changed in v7zzzze** (2 Jan 2027; `verify/round155/README.md`). Five new programs were written from ideas in the old statistics programs of Roger's collection: LaunchLab, SlopeLab, SkewLab, AlarmLab, and BoneLab. HP's Virtual Calculator found two faults that every one of our PC tools had passed, and the tours of the five programs taught two more rules.
+**What changed in v7zzzze** (2 Jan 2027; `verify/round155/README.md`). Five new programs were written from ideas in the old statistics programs of Roger's collection: LaunchLab, SlopeLab, SkewLab, AlarmLab, and BoneLab. HP's Virtual Calculator found two faults that every one of our PC tools had passed, the tours of the five programs taught two more rules, and the automatic review of the pull request taught a fifth.
 
 - **A variable of the file is declared once** (§5; §14 rule 200; `tools/declared_twice_v1.py`; `tools/prime_facts_v1.py` fact 31). A name that is declared twice outside the routines is "Syntax Error" at Check.
 - **A correction: a soft key's word has room for 50 pixels, not 53** (§6; §14 rule 201; `tools/softkey_fit_v1.py`; fact 32).
 - **A count that grows with every tap is tried at its largest** (§14 rule 202).
 - **A comparison on a page compares like with like** (§14 rule 203).
+- **A check starts from the definition, and not from the program's own comparison** (§14 rule 204).
 
 ''' + a)
 i = s.index('- **A variable of the file and a routine spelled exactly alike** (v7zzo; `tools/prime_facts_v1.py`, fact 13).'); j = s.index('\n', i)
@@ -44,7 +45,8 @@ s = s[:j] + '''
 200. **Every variable of a file is declared once** (v7zzzze). Run `python3 tools/declared_twice_v1.py NEW.txt` before a file goes to the calculator. A program that is put together from parts (colors, helpers, the numbers of each page) gets a name twice easily, and only Check says so.
 201. **A soft key's word is measured, not counted** (v7zzzze). "About eight letters" is not enough: "Settings" has 50 pixels and fits, and "Examples" has 60 and does not. `tools/softkey_fit_v1.py` measures the words in the source, and the harness puts a warning into its list for a word that a program puts together while it runs (`tools/prime_facts_v1.py`, fact 32). The layout check of round 154 measured the words in font 2, which is smaller than the font of the button.
 202. **A count that grows with every tap is tried at its largest** (v7zzzze). LaunchLab adds 200 shuffles at each tap. Its sentence "In 1 of 200 shuffles, the 7 flights were 8.4 degrees colder or more." was whole, and the same sentence lost its last letter at 1,000 shuffles on the Virtual Calculator. The verify script now puts a large count into the program, draws the page, and looks at every text (`verify/round155/more_checks.py`, `big()`, with 99,800).
-203. **A comparison on a page compares like with like** (v7zzzze). BoneLab's page of two bones set the mistakes of the line through two bones beside the mistakes of the line with one bone, which still had the undecided zone that the student had given it. So one bone looked better than two, because its hard cases had no answer. Count both in the same way, and ask of each comparison on a screen what else differs between its two numbers.''' + s[j:]
+203. **A comparison on a page compares like with like** (v7zzzze). BoneLab's page of two bones set the mistakes of the line through two bones beside the mistakes of the line with one bone, which still had the undecided zone that the student had given it. So one bone looked better than two, because its hard cases had no answer. Count both in the same way, and ask of each comparison on a screen what else differs between its two numbers.
+204. **A check starts from the definition, and not from the program's own comparison** (v7zzzze). The automatic review of pull request 202 found a fault in three of the five new programs after every check of ours had passed. LaunchLab took two groups of flights for separate when the warmest flight with damage was at or below the temperature of the coldest flight without damage. Its verify script sorted the flights with the same "at or below", so both were wrong in the same way when flights of both kinds were at one temperature. Find the answer in another way than the program does: fit the curve with a very steep slope and see whether it is better, or take numpy's median of all the changed numbers. Give each border a test of its own, too: a tie, a count of 0 after a count of 0, an even number of values, and values that are all the same. Then run each new check on the version with the fault, where it must fail (`verify/verify_LaunchLab_beta_ver02.py`, A3b and B11; `verify/verify_SkewLab_beta_ver02.py`, A7 and B11; `verify/verify_AlarmLab_beta_ver02.py`, B12).''' + s[j:]
 s = rep(s, 'Then run four checks that the gate does not run:', 'Then run six checks that the gate does not run:')
 a = '- `python3 tools/clear_words_v1.py NEW.txt` finds an instruction in the short form ("Ent = menu"); each is written as a whole sentence (rule 194).'
 s = rep(s, a, a + '''
@@ -54,12 +56,16 @@ s = rep(s, '`tools/prime_facts_v1.py` holds 23 numbered entries (24 Dec 2026), n
 s = rep(s, 'The 38 small programs in `diagnostics/` are ours: probes, and seeds', 'The small programs in `diagnostics/` are ours: probes, and seeds')
 a = '- [ ] `clear_words_v1.py` finds no text in the short form, and a person has read every instruction on the screens.'
 s = rep(s, a, a + '\n- [ ] `declared_twice_v1.py` finds no name declared twice, and `softkey_fit_v1.py` no word that is too wide for its button.')
+a = '- [ ] The verify script ends with 0 failures, and its output is saved beside it.'
+s = rep(s, a, a + ' It has a test for each border: a tie, two counts of 0 in a row, an even number of values, and values that are all the same (rule 204).')
 ro = r = show('docs/ppl-rules-for-any-assistant.md')
 a = '- These pass a casual reading and are "Syntax Error" at Check: a file-level variable spelled exactly like a routine of the same file (`LOCAL tpCm;` beside a routine `tpCm`),'
 r = rep(r, a, a + ' a file-level variable that is declared twice (`LOCAL awMn;` in two places),')
 a = '   2. **The names**: `python3 tools/case_scan_v3.py --strict Program.txt` reports no errors, and `python3 tools/fleet_names_v2.py programs/*.txt Program.txt` reports 0 collisions with every other program.'
 r = rep(r, a, a + ' `python3 tools/declared_twice_v1.py Program.txt` finds no name declared twice, and `python3 tools/softkey_fit_v1.py Program.txt` no soft key whose word is wider than its button (50 pixels of the largest font, about seven letters).')
 r = rep(r, 'corrected on 24 December 2026 and one on the words of an instruction added on 29 December 2026: a distillation', 'corrected on 24 December 2026, one on the words of an instruction added on 29 December 2026, and one on a name declared twice added on 2 January 2027: a distillation')
+a = 'compares it with SciPy or an exact answer, and drives every Esc, every Cancel, and every refusal.'
+r = rep(r, a, a + ' Find the right answer in another way than the program does, and give each border a test of its own: a tie, two counts of 0 in a row, an even number of values, and values that are all the same.')
 LINKS = ['CLAUDE.md', 'START_HERE.md', 'docs/README.md', 'docs/README-history.md', 'docs/programmer-notes/README.md']
 OUT = {'docs/%s.md' % NEWNAME: s, 'docs/ppl-rules-for-any-assistant.md': r}
 

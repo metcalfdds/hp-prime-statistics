@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""verify_AlarmLab_beta_ver01.py -- AlarmLab beta ver01, a candidate (round 155, 2 January 2027): S static, A the arithmetic beside SciPy, B behavior, D the screens, E what the Virtual Calculator asked for, Z the checked file, M random keys"""
+"""verify_AlarmLab_beta_ver02.py -- AlarmLab beta ver02, a candidate (round 155, 2 January 2027): S static, A the arithmetic beside SciPy, B behavior, D the screens, E what the Virtual Calculator asked for, Z the checked file, M random keys"""
 import math, os, random, sys
 import numpy as np
 from scipy import stats
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, 'round155'), os.path.join(HERE, 'round154')]
 from labkit import CANCEL, KEYS as K, Prog, REPO, Report, checked, layout, monkey, static
 import make_alarmlab as MK
-R = Report(); P = Prog(os.path.join(REPO, 'candidates', 'AlarmLab_beta_ver01.txt'), 'AlarmLab')
+R = Report(); P = Prog(os.path.join(REPO, 'candidates', 'AlarmLab_beta_ver02.txt'), 'AlarmLab')
 has = lambda h, t: any(t in ' | '.join(P.words(s)) for s in h.screens); last = lambda h: P.words(h.screens[-1]); fl = lambda v: [float(x) for x in v]
 box = lambda h: [str(e[1][0]) if isinstance(e[1], (list, tuple)) else str(e[1]) for e in h.log if e[0] == 'MSGBOX']; po = stats.poisson
 print('S  STATIC'); static(R, P, 'aw', ['AW_VALS', 'AlarmLab'], MK.build)
@@ -72,6 +72,22 @@ for sd in range(1, 41):
     h = P.run(s, sd); g = h.globals_; y = fl(g['awY']); L = float(g['awL']); r = float(g['awRi']); t = last(h); f = sum(v >= L for v in (y if r == 0 else y[:24])); e = next((i for i in range(24, 36) if y[i] >= L), None); a = float(g['awAv'])
     ok &= any(x.startswith('In this chart: %d false alarm%s, and ' % (f, '' if f == 1 else 's')) and (x.endswith('no real rise.') if r == 0 else x.endswith('the rise is not found.') if e is None else x.endswith('found in month %d.' % (e + 1))) for x in t) and ('The alarm comes at %d or more, %.1f SDs above the average of %d.' % (L, (L - a) / math.sqrt(a), a)) in t
 R.check('B11 the sentence on the false alarms of the chart and the one on the line are right after random drags in 40 sessions', ok)
+import re
+ok = True; seen = {}; pk = []
+for sd in range(1, 61):
+    def s(h): h.press('Enter'); h.tap(*K[6]); h.choose(6); h.answer({'seS': sd}); h.drag([(46, 204), (12 + (sd % 2) * 3, 204)]); h.tap(*K[3]); [h.press('Left') for _ in range(36)]; [h.press('Right') for _ in range(36)]; h.press('Esc'); h.press('Esc')
+    h = P.run(s, sd); y = [int(v) for v in h.globals_['awY']]; pink = float(h.globals_['awPINK'])
+    for sc in h.screens:
+        W = P.words(sc)
+        if 'AlarmLab: the news' not in W: continue
+        m, a, m0, b = map(int, next(re.match(r'Month (\d+) had (\d+), and month (\d+) had (\d+)\.', w) for w in W if w.startswith('Month ')).groups()); ok &= m0 == m - 1 and y[m - 1] == a and y[m - 2] == b
+        want = ('STILL NO BURGLARIES!' if a == 0 else 'BURGLARS ARE BACK!') if b == 0 else 'NO NEWS TODAY' if a == b else 'BURGLARIES %s %s%%!' % ('UP' if a > b else 'DOWN', format(int(100 * abs(a - b) / b + .5), ','))
+        H = [w for w in W if w.startswith(('BURGL', 'STILL', 'NO NEWS'))]; ok &= H == [want]; seen[want.split(' %')[0][:14]] = seen.get(want.split(' %')[0][:14], 0) + 1
+        pk = [i.args for i in sc.items if getattr(i, 'cmd', '') == 'RECT_P' and float(i.args[-1]) == pink]; ok &= len(pk) == 1 and [float(v) for v in pk[0][:4]] == [20 + 8 * m - 4, 35, 20 + 8 * m + 4, 129]
+        if not ok: break
+    if not ok: break
+R.check('B12 the headline of every month of 60 small towns says what its two counts say, also when one of them or both are 0, and the pink stripe is at the picked month on every page: %s' % {k: v for k, v in seen.items() if not k.startswith(('BURGLARIES UP', 'BURGLARIES DO'))}, ok and seen.get('STILL NO BURGL', 0) > 10 and seen.get('BURGLARS ARE B', 0) > 20 and seen.get('NO NEWS TODAY', 0) > 20, (W, pk))
+h = P.run(lambda h: (h.press('Enter'), h.press('Left'), h.press('Esc'))); h2 = P.run(lambda h: (h.press('Enter'), h.press('Minus'), h.press('Esc'))); R.check('B13 the count of false alarms comes after the left and right arrow keys and the + and - keys, too', all(any(w.startswith('In this chart: ') for w in last(x)) and not any(w.startswith('In this chart: ') for w in P.words(x.screens[1])) for x in (h, h2)))
 for a, k in ((.5, 0), (60, 101), (.5, 7), (59.9, 20), (7.3, 7)): P.run(lambda h: (h.press('Enter'), h.tap(*K[4]), h.tap(*K[1]), h.answer({'tyA': a, 'tyK': k}), h.press('Esc'), h.press('Esc')))
 print('\nE  WHAT THE VIRTUAL CALCULATOR ASKED FOR'); from more_checks import big, more
 more(R, P)

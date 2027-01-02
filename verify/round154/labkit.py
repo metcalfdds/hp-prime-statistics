@@ -35,7 +35,8 @@ class Report:
 class Prog:
     """a program in the harness: run(script, seed) plays the script from the Program Catalog's Run to the end, and looks at every screen"""
     def __init__(self, path, name):
-        self.path, self.name = path, name; self.src = io.open(path, encoding='utf-8').read(); self.lines = self.src.split('\n')
+        self.path, self.name = path, name; self.label = os.path.splitext(os.path.basename(path))[0]; self.ver = self.label.rsplit('_ver', 1)[-1]   # LaunchLab_beta_ver02, 02
+        self.src = io.open(path, encoding='utf-8').read(); self.lines = self.src.split('\n')
         self.code = '\n'.join(re.sub(r'"[^"\n]*"', '""', l.split('//')[0]) for l in self.lines)
         self.bad, self.boxes, self.rets, self.texts, self.menus, self.forms, self.soft = {}, set(), set(), set(), {}, [], set(); self.nscr = 0
     def new(self, seed=1):
@@ -80,7 +81,7 @@ def static(R, P, tag, exports, build=None):
     """S: the rules that every program keeps"""
     src, lines, code, name = P.src, P.lines, P.code, P.name
     if build: R.check('S0 the file is what its build script writes', build() == src)
-    R.check('S1 the first line is the pragma; the header and the opening page say beta ver01', lines[0] == '#pragma mode( separator(.,;) integer(h32) )' and '// %s - beta ver01' % name.upper() in src and 'TEXTOUT_P("beta ver01"' in src)
+    R.check('S1 the first line is the pragma; the header and the opening page say beta ver%s' % P.ver, lines[0] == '#pragma mode( separator(.,;) integer(h32) )' and '// %s - beta ver%s\n' % (name.upper(), P.ver) in src and 'TEXTOUT_P("beta ver%s"' % P.ver in src and src.count('beta ver' + P.ver) >= 2)
     m = re.search(r'EXPORT %s\(\)\s*BEGIN\s*((?:\s*LOCAL [^\n]*\n)+)\s*([^\n]*)' % name, src)
     R.check('S2 the first statement sets the four Home settings', bool(m) and m.group(2).startswith('HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;'))
     bare = '\n'.join(re.sub(r'"[^"\n]*"', '', l) for l in lines)
@@ -108,7 +109,7 @@ def layout(R, P, more_texts=()):
     """D: every screen that the runs of B drew"""
     R.check('D1 %s screens: no text is cut, leaves the page, or lies on another one; no warning of the harness; every scripted key was used' % format(P.nscr, ','), not P.bad, list(P.bad.items())[:8])
     R.check('D2 the %d message boxes take at most 5 lines' % len(P.boxes), all(lines_of(box_lines(b)) <= 5 for b in P.boxes), [b for b in P.boxes if lines_of(box_lines(b)) > 5])
-    label = P.name + '_beta_ver01'
+    label = P.label
     R.check('D3 the returned line takes at most 5 lines in the Program Catalog\'s box, and none ends with a sign', all(lines_of(returned_lines(label, r)) <= 5 for r in P.rets) and not any(str(r).rstrip()[-1:] in '=<>~' for r in P.rets), sorted(P.rets, key=len)[-1:])
     menus = [(a, re.findall(r'"([^"]*)"', b)) for a, b in re.findall(r'(?s)CHOOSE\(\w+, ((?:"[^"]*"(?: \+ [\w(). ]+)?(?: \+ "[^"]*")?)), \{(.*?)\}\)', P.src)]
     R.check('D4 the %d menus with fixed items have at most 8 lines of at most 30 characters, and titles of at most 31' % len(menus), all(len(b) <= 8 and all(len(z) <= 30 for z in b) for _, b in menus) and all(len(''.join(re.findall(r'"([^"]*)"', a))) <= 31 for a, _ in menus), menus)
@@ -125,10 +126,10 @@ def layout(R, P, more_texts=()):
 
 def checked(R, P):
     """Z: the file that the Virtual Calculator wrote back after Check holds the source"""
-    z = os.path.join(os.path.dirname(P.path), P.name + '_beta_ver01_checked.zip')
+    z = os.path.join(os.path.dirname(P.path), P.label + '_checked.zip')
     if not os.path.exists(z): R.check('Z1 the checked file is beside the program', False, z); return
     with tempfile.TemporaryDirectory() as d:
-        zipfile.ZipFile(z).extractall(d); f = os.path.join(d, P.name + '_beta_ver01.hpprgm'); o = os.path.join(d, 'back.txt')
+        zipfile.ZipFile(z).extractall(d); f = os.path.join(d, P.label + '.hpprgm'); o = os.path.join(d, 'back.txt')
         subprocess.run([sys.executable, os.path.join(os.environ['HPKIT'], 'hpprime.py'), 'read', f, '-o', o], capture_output=True)
         back = io.open(o, encoding='utf-8').read().replace('\r\n', '\n').rstrip()
         R.check('Z1 the checked file (Check on the Virtual Calculator) holds the source, character for character', back == P.src.rstrip())

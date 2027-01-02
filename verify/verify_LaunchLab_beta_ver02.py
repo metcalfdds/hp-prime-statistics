@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""verify_LaunchLab_beta_ver01.py -- LaunchLab beta ver01, a candidate (round 155, 2 January 2027): S static, A the arithmetic beside Python's own, B behavior, D the screens, E what the Virtual Calculator asked for, Z the checked file, M random keys"""
+"""verify_LaunchLab_beta_ver02.py -- LaunchLab beta ver02, a candidate (round 155, 2 January 2027): S static, A the arithmetic beside Python's own, B behavior, D the screens, E what the Virtual Calculator asked for, Z the checked file, M random keys"""
 import itertools, math, os, random, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, 'round155'), os.path.join(HERE, 'round154')]
 from labkit import CANCEL, KEYS as K, Prog, REPO, Report, checked, layout, monkey, static
 import make_launchlab as MK
-R = Report(); P = Prog(os.path.join(REPO, 'candidates', 'LaunchLab_beta_ver01.txt'), 'LaunchLab')
+R = Report(); P = Prog(os.path.join(REPO, 'candidates', 'LaunchLab_beta_ver02.txt'), 'LaunchLab')
 has = lambda h, t: any(t in ' | '.join(P.words(s)) for s in h.screens); last = lambda h: P.words(h.screens[-1]); fl = lambda v: [float(x) for x in v]
 box = lambda h: [str(e[1][0]) if isinstance(e[1], (list, tuple)) else str(e[1]) for e in h.log if e[0] == 'MSGBOX']
 X = lambda t: round(28 + 5.1 * (t - 30)); TE, DA = MK.TE, MK.DA
@@ -34,14 +34,46 @@ for n in range(1500):
     else: inn = sorted(rn.sample(range(23), rn.randrange(3, 24)))
     G['lhIn'] = [1.0 if i in inn else 0.0 for i in range(23)]; G['lhNin'] = float(len(inn)); h.execute('lhFit()'); kd = int(G['lhKd']); kinds[kd] = kinds.get(kd, 0) + 1
     d = [TE[i] for i in inn if DA[i]]; o = [TE[i] for i in inn if not DA[i]]
-    want = 2 if not o else 3 if not d else 4 if max(d) <= min(o) else 5 if min(d) >= max(o) else 1
+    want = 2 if not o else 3 if not d else 6 if len(set(d + o)) == 1 else 4 if max(d) <= min(o) else 5 if min(d) >= max(o) else 1
     if kd != want: wb = 9
     if kd == 1:
         b, V = ml(inn); q = max(1, abs(b).max()); wb = max(wb, abs(float(G['lhB0']) - b[0]) / q, abs(float(G['lhB1']) - b[1]) / q)
         for T in (30, 53, 70, 85):
             u = (T - 70) / 10; e = b[0] + b[1] * u; s = 1.959964 * math.sqrt(V[0, 0] + 2 * u * V[0, 1] + u * u * V[1, 1]); f = lambda z: 1 / (1 + math.exp(-z)) if z > -700 else 0
             wp = max(wp, max(abs(x - y) for x, y in zip(fl(h.execute('lhAt3(%d)' % T)), (f(e), f(e - s), f(e + s)))))
-R.check('A3 the curve of 1,500 sets of flights, by the kind it must have %s: constant and slope (%.0e), probability and 95%% limits at four temperatures (%.0e), beside Newton\'s method in numpy' % (kinds, wb, wp), wb < 1e-6 and wp < 1e-6 and len(kinds) == 5)
+R.check('A3 the curve of 1,500 sets of flights, by the kind it must have %s: constant and slope (%.0e), probability and 95%% limits at four temperatures (%.0e), beside Newton\'s method in numpy' % (kinds, wb, wp), wb < 1e-6 and wp < 1e-6 and len(kinds) >= 5)
+# the kinds with no best slope, from the definition: fit the curve with a slope of 40 and of 80 a degree, down and up, and see whether the steeper one is as good or better
+ex = lambda z: 1 / (1 + np.exp(-np.clip(z, -700, 700)))
+def limit(inn):
+    t = np.array([TE[i] for i in inn], float); y = np.array([DA[i] > 0 for i in inn], float); T = np.arange(30, 86)
+    if y.min() == y.max(): return 2 if y[0] else 3, np.full(56, y[0])
+    if t.min() == t.max(): return 6, np.full(56, y.mean())
+    def prof(b):
+        lo, hi = -6000., 6000.
+        for _ in range(120): a = (lo + hi) / 2; lo, hi = (a, hi) if (y - ex(a + b * (t - 70))).sum() > 0 else (lo, a)
+        e = a + b * (t - 70); return a, (y * e - np.logaddexp(0, e)).sum()
+    for b, k in ((-80, 4), (80, 5)):
+        a, l2 = prof(b)
+        if l2 >= prof(b / 2)[1] - 1e-6: return k, ex(a + b * (T - 70))
+    return 1, None
+S = [list(x) for n in (3, 4) for x in itertools.combinations([i for i in range(23) if TE[i] == 70], n)]
+for B in (70, 75):
+    for up in (0, 1):
+        D_ = [i for i in range(23) if DA[i] and (TE[i] >= B if up else TE[i] <= B)]; O_ = [i for i in range(23) if not DA[i] and (TE[i] <= B if up else TE[i] >= B)]; at = lambda L: [i for i in L if TE[i] == B]
+        for _ in range(100): x = set(rn.sample(D_, rn.randint(1, len(D_)))) | set(rn.sample(O_, rn.randint(1, len(O_)))) | {rn.choice(at(D_)), rn.choice(at(O_))}; S.append(sorted(x)) if len(x) >= 3 else None
+S += [sorted(rn.sample(range(23), rn.randrange(3, 7))) for _ in range(600)]
+bad = []; kn = {}; mixed = 0
+for inn in S:
+    G['lhIn'] = [1.0 if i in inn else 0.0 for i in range(23)]; G['lhNin'] = float(len(inn)); h.execute('lhFit()'); kd = int(G['lhKd']); k, p = limit(inn); kn[k] = kn.get(k, 0) + 1
+    if k != kd: bad.append((inn, k, kd)); continue
+    if k == 1: continue
+    q = np.array([fl(h.execute('lhAt3(%d)' % t))[0] for t in range(30, 86)]); m = float(G['lhStp']) if k in (4, 5) else None; clean = m is not None and not any(TE[i] == m for i in inn); mixed += m is not None and not clean
+    near = [abs(TE[i] - m) for i in inn] if clean else []
+    for t in range(30, 86):
+        # between the two flights that are nearest to a clean step no fit says where it is, and the program puts it in the middle
+        want = p[t - 30] if not clean or abs(t - m) >= min(near) else .5 if t == m else float((t < m) == (k == 4))
+        if abs(q[t - 30] - want) > 1e-6: bad.append((inn, k, t, q[t - 30], want))
+R.check('A3b the kinds with no best slope, beside fits with a slope of 40 and of 80 a degree, in %s sets of flights %s: the kind, and the curve at all 56 temperatures; in %d of them flights of both kinds were at the temperature of the step, and the curve there is the proportion with damage' % (format(len(S), ','), kn, mixed), not bad and mixed > 200 and len(kn) == 6, bad[:4])
 h.execute('lhPut(1)'); b = float(G['lhB0']) - 7 * float(G['lhB1']), float(G['lhB1']) / 10; p = [fl(h.execute('lhAt3(%d)' % t)) for t in (31, 65, 75)]
 R.check('A4 with all 23 flights the constant is 15.0429 and the slope -0.23216, the published fit; 31 degrees gives 99.96% (48.2% to over 99.9%)', abs(b[0] - 15.0429) < 1e-4 and abs(b[1] + .23216) < 1e-5 and abs(p[0][0] - .99961) < 1e-4 and abs(p[0][1] - .4816) < 1e-3, (b, p))
 tot = 0; lo = 0; W = [[0] * 700 for _ in range(8)]; W[0][0] = 1
@@ -102,6 +134,18 @@ for sd in range(1, 31):
     P.run(s, sd, leftover_ok=True)
 def s(h): h.press('Enter'); h.tap(*K[1]); h.tap(*K[2]); h.press('Down'); h.tap(*K[1]); h.press('Esc'); h.tap(*K[2]); h.press('Down'); h.tap(*K[1]); h.press('Esc'); h.press('Esc')
 h = P.run(s); R.check('B10 back on the first page, one flight that is left out is called one, and two are called two', has(h, '1 of the 23 flights is left out.  Tap Add to put it in.') and has(h, '2 of the 23 flights are left out.  Tap Add to put them in.'))
+def s(h):
+    q = P.new(); q.execute('lhInit()'); g = q.globals_; at = lambda i: h.tap(int(g['lhX'][i]), int(g['lhY2'][i])); D70 = [i for i in range(23) if TE[i] == 70 and DA[i]]; h.press('Enter'); h.tap(*K[1]); h.tap(*K[2])
+    for i in range(23):
+        if (not DA[i] and TE[i] < 70) or (DA[i] and TE[i] > 70) or i == D70[0]: at(i)
+    [h.press('Right') for _ in range(5)]; h.press('Left'); h.press('Right'); h.press('Right')
+    for i in range(23):
+        if (DA[i] and TE[i] < 70) or (not DA[i] and TE[i] > 70): at(i)
+    h.tap(*K[4]); h.press('Esc'); h.press('Esc')
+h = P.run(s); W = [P.words(x) for x in h.screens]; see = lambda *t: any(all(any(w.startswith(a) for w in x) for a in t) for x in W)
+R.check('B11 flights of both kinds only at 70 degrees, 1 of 3 with damage there: the curve says 100% at 69 degrees, 33% at 70, and 0% at 71, and the sentence names 70; with the flights at 70 degrees alone the curve is flat at 33%; and the first page does not speak of a picked flight that is not on it',
+        see('At 69 degrees, the curve says 100%.', 'Now a step fits best: the two kinds overlap only at 70 degrees.') and see('At 70 degrees, the curve says 33%.', 'Now a step fits best: the two kinds overlap only at 70 degrees.', 'There is no best curve') and see('At 71 degrees, the curve says 0%.', 'Now a step fits best: the two kinds overlap only at 70')
+        and see('At 31 degrees, the curve says 33%.', 'The curve is flat, because every flight that is in was at 70 degrees.', 'Tap a hollow dot to bring in a flight at another temperature.', '3 of the 23 flights are in.') and 'Tap a dot to read about that flight.' in last(h) and not any(w.startswith('Flight ') for w in last(h)), last(h))
 print('\nE  WHAT THE VIRTUAL CALCULATOR ASKED FOR'); from more_checks import big, more
 more(R, P)
 w = big(R, P, ['lhInit()', 'lhShuf()'], {'lhSn': 99800.0, 'lhSx': 445.0, 'lhH': [4339.0] * 23, 'lhPg': 3.0}, ['lhDraw3()'], 'the page of shuffles after 99,800 of them'); R.check('E4 its sentence is whole', 'In 445 of 99,800 shuffles, the difference was 8.4 degrees or more.' in w, w)

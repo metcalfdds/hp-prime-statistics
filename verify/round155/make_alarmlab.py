@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_alarmlab.py -- writes AlarmLab_beta_ver01.txt"""
+"""make_alarmlab.py -- writes AlarmLab_beta_ver02.txt"""
 import io, os
 import labgen as L
 T = 'aw'; N = 'AlarmLab'
@@ -25,6 +25,8 @@ SOURCES
   Wheeler, A. P. (2016). Tables and graphs for monitoring temporal crime trends: Translating theory into practical crime analysis advice. International Journal of Police Science & Management, 18(3), 159-172.
 
 CREDITS: The control chart is Shewhart's (1924), and every large statistics program has one; StatGraphics, NCSS, and JMP IN gave the idea for this demonstration.  It was written new, with none of their code.'''
+VER = '02'
+NEWS = '''beta ver02 (2 January 2027), after the automatic review of pull request 202: the News page.  When two months in a row had no burglaries, the headline of the second one said that burglars are back.  Now it says that there are still no burglaries.  Also, the pink stripe shows the picked month when that month has no bar, and the first sentence of the chart gives its count of false alarms after the arrow keys or the + and - keys were used, as it did after a finger had moved something.'''
 HELP = [
  ('What to do', '@LBLU', [
   ('@BLK', 'Each dot is a month, and its height is the number of burglaries.  In the first 24 months nothing changes in the town.  In month 25, a real rise begins.'),
@@ -44,7 +46,7 @@ HELP = [
   ('@GRN', 'A control chart also has a line below the average.  A month under it says that something got better.')]),
  ('The news', '@WHT', [
   ('@BLK', 'Newspapers like percents: burglaries up 60% in one month!  The News page shows the change of every month from the month before.'),
-  ('@BLUE', 'When the counts are small, large percents are common.  From 5 to 8 is a rise of 60%, and it can be random variation and nothing else.'),
+  ('@BLUE', 'When the counts are small, large percents are common.  From 5 to 8 is a rise of 60%, and it can be random variation and nothing else.  From 0, no percent can be worked out, so a month that follows a month with no burglaries has no bar.'),
   ('@MAG', 'There is a second trap.  A rise of 100% and then a fall of 50% brings the count back to where it was, but the two percents look different.'),
   ('@GRN', 'A better way is to compare this month with the average of many months, and to ask how often a count this large comes by itself.  Wheeler (2016) gives this advice to crime analysts.')]),
  ('Real towns', '@WHT', [
@@ -302,11 +304,11 @@ BEGIN
   d2N := 0; d2B := 0;
   FOR d2I FROM 2 TO 36 DO
     d2X := 20 + 8 * d2I; d2C := @Chg(d2I);
+    IF d2I == @Pk THEN RECT_P(G1, d2X - 4, 35, d2X + 4, 129, @PINK, @PINK); END;
     IF d2C < 9999 THEN
       d2B := d2B + 1;
       IF d2C >= 25 THEN d2N := d2N + 1; END;
       d2Y := ROUND(88 - 0.4 * MIN(130, d2C), 0);
-      IF d2I == @Pk THEN RECT_P(G1, d2X - 4, 35, d2X + 4, 129, @PINK, @PINK); END;
       IF d2C > 0 THEN RECT_P(G1, d2X - 2, d2Y, d2X + 2, 88, @MAG, @MAG); END;
       IF d2C < 0 THEN RECT_P(G1, d2X - 2, 88, d2X + 2, d2Y, @BLUE, @BLUE); END;
     END;
@@ -315,7 +317,11 @@ BEGIN
   // ---- the headline of the picked month ----
   d2C := @Chg(@Pk);
   RECT_P(G1, 20, 136, 300, 158, @BLK, #F5F2E6h);
-  IF d2C == 9999 THEN d2S := "BURGLARS ARE BACK!"; ELSE d2S := "BURGLARIES " + IFTE(d2C > 0, "UP ", "DOWN ") + @F2(ABS(d2C), 0) + "%!"; END;
+  IF d2C == 9999 THEN
+    d2S := IFTE(@Y(@Pk) == 0, "STILL NO BURGLARIES!", "BURGLARS ARE BACK!");
+  ELSE
+    d2S := "BURGLARIES " + IFTE(d2C > 0, "UP ", "DOWN ") + @F2(ABS(d2C), 0) + "%!";
+  END;
   IF d2C == 0 THEN d2S := "NO NEWS TODAY"; END;
   TEXTOUT_P(d2S, G1, 30, 139, 3, @BLK, 264);
   d2A := @Av * IFTE(@Pk >= 25, 1 + @Ri / 100, 1);
@@ -525,10 +531,10 @@ END;
 
 @Init()
 BEGIN
-@@COLORS@@  @WARM := #FFF3E0h; @PINK := #FFD2D2h; @EDGE := #A0B4E6h; @SOFT := #18FE34h;
+@@COLORS@@  @WARM := #FFF3E0h; @PINK := #FFD2D2h; @EDGE := #A0B4E6h; @SOFT := #2286ADh;
   @Av := 12; @Ri := 50; @Sg3 := 2; @Pg := 1; @Mv := 0;
   @Ma := 0; @Mk := 0; @Mp := 0; @Seed := 0;
-  @NMax := 1637940;
+  @NMax := 2262701;
   @Start();
   @New();
   AW_VALS := {};
@@ -592,10 +598,10 @@ BEGIN
           @Sg3 := (mnS - @Av) / @Av ^ 0.5; @Line(); @Mv := 1; mnNew := 1;
         END;
         IF mnK == 7 OR mnK == 8 THEN                       // left and right: the average
-          @Av := MAX(2, MIN(40, @Av + IFTE(mnK == 7, -1, 1))); @Calc(); mnNew := 1;
+          @Av := MAX(2, MIN(40, @Av + IFTE(mnK == 7, -1, 1))); @Calc(); @Mv := 1; mnNew := 1;
         END;
         IF mnK == 50 OR mnK == 45 THEN                     // + and -: the rise
-          @Ri := MAX(0, MIN(100, @Ri + IFTE(mnK == 50, 10, -10))); @Calc(); mnNew := 1;
+          @Ri := MAX(0, MIN(100, @Ri + IFTE(mnK == 50, 10, -10))); @Calc(); @Mv := 1; mnNew := 1;
         END;
       END;
       IF @Pg == 2 AND (mnK == 7 OR mnK == 8) THEN          // left and right: the month
@@ -636,9 +642,9 @@ def build():
     c = CODE
     com = L.common('@', N, len(HELP), (1, 4, 6), 'From 0 to 9,999; 0 gives new months', 'The seed could not be set on this calculator, so the months will be new ones.', '  @New();\n')
     for k, v in (('COLDECL', L.COLDECL), ('HELPERS', L.helpers(T, ('F2', 'TW', 'Mid', 'Rt', 'Pct'))), ('HELP', L.helpcode('@', N, HELP)), ('FRHELP', FRHELP), ('COMMON', com), ('COLORS', L.COLORS),
-                 ('WELCOME', L.welcome('@', N, WELCOME))):
+                 ('WELCOME', L.welcome('@', N, WELCOME, VER))):
         assert c.count('@@%s@@' % k) == 1, k; c = c.replace('@@%s@@' % k, v)
     assert '@@' not in c, c[c.index('@@') - 50:c.index('@@') + 50]
-    return L.header(N, WHAT, MORE) + c.replace('@', T)
+    return L.header(N, WHAT, MORE, VER, NEWS) + c.replace('@', T)
 if __name__ == '__main__':
-    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'AlarmLab_beta_ver01.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')
+    t = build(); io.open(os.path.join(L.REPO, 'candidates', 'AlarmLab_beta_ver02.txt'), 'w', encoding='utf-8', newline='\n').write(t); print(len(t), 'characters', t.count('\n'), 'lines')

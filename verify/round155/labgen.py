@@ -63,10 +63,10 @@ def note(tag, title, text, foot):
     L = [l for par in text for l in (wrap(par, 298, 2) if par else [''])]; assert len(L) <= 10, L
     return '%sFrNote(%s, {%s}, %s)' % (tag, q(title), (',\n    ').join(q(l) for l in L), q(foot))
 
-def welcome(tag, name, pars):
+def welcome(tag, name, pars, ver='01'):
     """the opening page: pars are (font, color, text); the warning and the last line are the fleet's"""
     o = ['// The opening page.', '%sWelcome()' % tag, 'BEGIN', '  DIMGROB_P(G1, 320, 240, %sWHT);' % tag, '  RECT_P(G1, 4, 4, 315, 235, %sORNG, %sLORG);' % (tag, tag),
-         '  TEXTOUT_P(%s, G1, 14, 10, 3, %sBLUE, 230);' % (q(name), tag), '  TEXTOUT_P("beta ver01", G1, 244, 14, 1, %sGRAY, 64);' % tag]
+         '  TEXTOUT_P(%s, G1, 14, 10, 3, %sBLUE, 230);' % (q(name), tag), '  TEXTOUT_P("beta ver%s", G1, 244, 14, 1, %sGRAY, 64);' % (ver, tag)]
     L = [(f, c, wrap(x, 298, f)) for f, c, x in pars]; h = {1: 13, 2: 16}; tot = sum(h[f] * len(l) for f, _, l in L); room = 189 - 34; g = min(7, (room - tot) // max(1, len(L) - 1)); assert g >= 2, ('the opening page is too full', tot, room)
     y = 34
     for f, c, ls in L:
@@ -79,7 +79,7 @@ def welcome(tag, name, pars):
 HEAD = '''#pragma mode( separator(.,;) integer(h32) )
 
 // ============================================================
-// %(up)s - beta ver01
+// %(up)s - beta ver%(ver)s
 %(what)s
 // ============================================================
 // Author: Roger D. Metcalf, 2027.
@@ -100,7 +100,7 @@ HEAD = '''#pragma mode( separator(.,;) integer(h32) )
 //   version was Checked and run on the Virtual Calculator in
 //   January 2027.  It has not run on a real HP Prime yet.
 //
-%(more)s
+%(more)s%(news)s
 // ============================================================
 
 '''
@@ -114,7 +114,7 @@ def comment(text, w=70):
             else:
                 ind = re.match(r' *', l).group(0); o += ['// ' + x for x in textwrap.wrap(l.strip(), w, initial_indent=ind, subsequent_indent=ind + '  ', break_long_words=False, break_on_hyphens=False)]
     return '\n'.join(o)
-def header(name, what, more): return HEAD % dict(up=name.upper(), what=comment(what), more=comment(more))
+def header(name, what, more, ver='01', news=''): return HEAD % dict(up=name.upper(), ver=ver, what=comment(what), more=comment(more), news='\n//\n' + comment(news) if news else '')
 
 def common(tag, name, npages, hp, seedline, seedmsg, new):
     """Help, the seed, and the start of the random numbers"""

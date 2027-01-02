@@ -52,3 +52,4 @@ The program was written new, with none of its code. Its help says the same. The 
 
 - It has not run on a real HP Prime (G1 or G2) or in the HP Prime app on iOS.
 - Which volume it belongs to is Roger's choice. Nothing in the books or on the website names it.
+- With the steepest falling line (−1.5), the largest scatter (12), samples of 5 neighborhoods, and only two lines on the page, the red sentence can end with a number below 0, such as "the lines go from below 0 to −0.6 burglaries" (6 of 300 tries on a PC). The number is right, but it reads oddly. The next version should say that both lines are below 0.
