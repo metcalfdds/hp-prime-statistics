@@ -1,0 +1,1111 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// FRATIOLAB - beta ver01
+// A demonstration for a statistics course: what makes F large?
+//   Four neighborhoods, and a few people in each one.  Every person
+//   has a made-up score for fear of crime.  The student drags a whole
+//   group up or down with a finger or the mouse, and a pie chart, F,
+//   and p change at once.  The pie is the variation of all the
+//   people: one slice is the variation between the groups, and the
+//   other one is the variation within them.  A slider changes the
+//   spread inside the groups, and another one the number of people.
+//   Many repeats the study 200 times.  Table shows the analysis of
+//   variance (ANOVA) table.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run FRatioLab() from the Program Catalog.  The list FQ_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {F, p, the mean square between the groups, the mean square within
+//   the groups, the people in each group, the spread, the four sample
+//   means, the proportion of the sum of squares between the groups}.
+//
+// THE MODEL
+//   Person j of group g has the score m(g) + s z(g, j): m(g) is the
+//   true mean of the group, which the student drags, s is the spread
+//   (the true standard deviation inside every group), and z(g, j) is a
+//   standard normal number that belongs to this person until New draws
+//   new people.  So a dragged group keeps its people, and all of them
+//   move together.  The true means are whole numbers from 30 to 70,
+//   the spread goes from 2 to 12 in steps of 0.5, and a group has from
+//   3 to 20 people.
+//
+// THE FORMULAS (n people in each of the 4 groups)
+//   The sums of squares, which are the two slices of the pie:
+//     between = n S((group mean - mean of all)^2), and
+//     within = S((score - group mean)^2), where S is the sum over the
+//     groups or over the people.
+//   The mean squares: between / 3, and within / (4 n - 4).  F is the
+//   first one divided by the second one, with 3 and 4 n - 4 degrees of
+//   freedom.  p = P(F or more) is taken as the lower tail of 1/F with
+//   the degrees of freedom exchanged, so that a small p keeps its
+//   digits.
+//   MANY STUDIES: a study needs only its four means and its sum of
+//   squares within.  Each mean is m(g) + s z / n^0.5.  Within is s^2
+//   times a chi-square number with 4 n - 4 degrees of freedom, and that
+//   is -2 times the natural logarithm of a product of 2 n - 2 random
+//   numbers between 0 and 1.
+//   THE EXACT PROBABILITY of p < 0.05 is the sum over j = 0, 1, 2 ...
+//   of the Poisson probability of j, with the mean
+//   n S((m(g) - their mean)^2) / (2 s^2), times P(F with 3 + 2 j and
+//   4 n - 4 degrees of freedom is 3 c / (3 + 2 j) or more), where c is
+//   the F that has p = 0.05 (the noncentral F distribution).
+//   The normal numbers come from the polar method.
+//
+// SOURCES
+//   Lane, D. M. (1999). The Rice Virtual Lab in Statistics. Behavior
+//     Research Methods, Instruments, & Computers, 31(1), 24-33.
+//   Newton, H. J., & Harvill, J. L. (1997). StatConcepts: A visual
+//     tour of statistical ideas. Duxbury Press.
+//   Snedecor, G. W. (1934). Calculation and interpretation of
+//     analysis of variance and covariance. Collegiate Press.
+//
+// CREDITS: The pie chart of the two sums of squares is an idea from the
+//   one-way ANOVA simulation of the Rice Virtual Lab in Statistics, by
+//   David M. Lane.  StatConcepts, a set of labs for the old program
+//   StataQuest, has one on the variation between and within groups.
+//   This program was written new, with none of their code.
+// ============================================================
+
+EXPORT FQ_VALS;
+
+// ---- the four true means, the spread, the people in each group ----
+LOCAL fqM, fqSd, fqN;
+// ---- the people: person j of group g is at 20 (g - 1) + j; the means
+//      of the first fqN of them in each group, and the sum of the
+//      squares around those means ----
+LOCAL fqZ, fqZb, fqSz;
+// ---- the sample means, the mean of all the people, the mean squares
+//      between and within, F, and p ----
+LOCAL fqXb, fqGr, fqMB, fqMW, fqF, fqP;
+// ---- the pie: the proportion of the sum of squares between the groups,
+//      the 72 points of its circle, seen from its middle, the circle
+//      itself, and one radian in the calculator's own angle unit ----
+LOCAL fqSh, fqRX, fqRY, fqDk, fqAu;
+// ---- the group that is picked, the page in sight (1 plot, 2 many
+//      studies, 3 table), was anything moved yet, a note for one frame ----
+LOCAL fqSel, fqPg, fqMv, fqNote;
+// ---- the curve's heights, 3 pixels apart, and the degrees of freedom
+//      they belong to ----
+LOCAL fqCv, fqCd;
+// ---- many studies: how many have a p in each of 20 bars, how many
+//      studies, and the exact probability of p < 0.05 ----
+LOCAL fqH, fqNs, fqPw;
+// ---- the groups' names and their places, and the places of the dots
+//      beside the middle of a group ----
+LOCAL fqNm, fqNx, fqOx;
+LOCAL fqSeed, fqSdOK;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL fqBLUE, fqMAG, fqRED, fqGRN, fqORNG, fqGRAY;
+LOCAL fqFOOT, fqGRID, fqWHT, fqBLK, fqLBLU, fqMn;
+LOCAL fqLORG, fqPINK, fqDOT, fqBAR, fqSOFT;
+// ---- the place of the last tap ----
+LOCAL fqTX, fqTY, fqNMax;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- fqCm: commas in big numbers (the fleet's routine, round 5) ----
+fqCm(cmS)
+BEGIN
+  LOCAL cmO, cmI, cmJ, cmN, cmR, cmK;
+  cmN := DIM(cmS);
+  IF cmN < 4 THEN RETURN cmS; END;
+  cmO := ""; cmI := 1;
+  WHILE cmI <= cmN DO
+    IF INSTRING("0123456789", MID(cmS, cmI, 1)) > 0 THEN
+      // a run of digits from cmI to cmJ
+      cmJ := cmI;
+      WHILE cmJ < cmN AND INSTRING("0123456789", MID(cmS, cmJ + 1, 1)) > 0 DO cmJ := cmJ + 1; END;
+      cmR := MID(cmS, cmI, cmJ - cmI + 1);
+      IF DIM(cmR) >= 4 AND (cmI == 1 OR MID(cmS, MAX(1, cmI - 1), 1) <> ".") THEN
+        // the first group takes 1 to 3 digits, then a comma before every three
+        cmK := DIM(cmR) MOD 3;
+        IF cmK == 0 THEN cmK := 3; END;
+        cmO := cmO + LEFT(cmR, cmK);
+        WHILE cmK < DIM(cmR) DO
+          cmO := cmO + "," + MID(cmR, cmK + 1, 3);
+          cmK := cmK + 3;
+        END;
+      ELSE
+        cmO := cmO + cmR;
+      END;
+      cmI := cmJ + 1;
+    ELSE
+      cmO := cmO + MID(cmS, cmI, 1);
+      cmI := cmI + 1;
+    END;
+  END;
+  RETURN cmO;
+END;
+
+// A number with a fixed count of decimals, with its commas.
+fqF2(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN fqCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+fqTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == fqMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+fqDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+fqAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  fqDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in fqTX, fqTY).
+fqWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  fqDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  fqTX := -1; fqTY := -1;
+  IF SIZE(wm1) > 0 THEN fqTX := wm1(1); fqTY := wm1(2); wk := -1; END;
+  fqDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+fqMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  fqAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+fqBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, fqORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, fqBLK, 240);
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+fqPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, fqWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+fqLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+fqPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, fqFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN fqWaitAny();
+END;
+
+// fqFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+fqFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := fqWaitAny();
+  RETURN ntK;
+END;
+
+// A probability as text: "p = 0.125", "p < 0.001", "p > 0.999".
+fqPt(ptP)
+BEGIN
+  IF ptP < 0.001 THEN RETURN "p < 0.001"; END;
+  IF ptP > 0.999 THEN RETURN "p > 0.999"; END;
+  RETURN "p = " + fqF2(ptP, 3);
+END;
+
+// A probability as a percent: "12.5%", "under 0.1%", "over 99.9%".
+fqPct(pcP)
+BEGIN
+  IF pcP < 0.001 THEN RETURN "under 0.1%"; END;
+  IF pcP > 0.999 THEN RETURN "over 99.9%"; END;
+  RETURN fqF2(100 * pcP, 1) + "%";
+END;
+
+// A text in font 1 with its middle at the pixel cnX.
+fqMid(cnS, cnX, cnY, cnC)
+BEGIN
+  LOCAL cnW;
+  cnW := fqTW(cnS);
+  TEXTOUT_P(cnS, G1, cnX - IP(cnW / 2), cnY, 1, cnC, cnW + 2);
+END;
+
+// A text in font 1 that ends at the pixel rtX.
+fqRt(rtS, rtX, rtY, rtC)
+BEGIN
+  LOCAL rtW;
+  rtW := fqTW(rtS);
+  TEXTOUT_P(rtS, G1, rtX - rtW, rtY, 1, rtC, rtW + 2);
+END;
+
+// ------------------------------------------------------------
+// THE NUMBERS
+// ------------------------------------------------------------
+
+// Two independent standard normal numbers, by the polar method: no
+// sine and no cosine, so the angle setting does not matter.
+fqPair()
+BEGIN
+  LOCAL npU, npV, npS, npF;
+  REPEAT
+    npU := 2 * RANDOM - 1;
+    npV := 2 * RANDOM - 1;
+    npS := npU * npU + npV * npV;
+  UNTIL npS < 1 AND npS > 0;
+  npF := (0 - 2 * LN(npS) / npS) ^ 0.5;
+  RETURN {npU * npF, npV * npF};
+END;
+
+// P(F or more) with tlA and tlD degrees of freedom, as a lower tail.
+fqTail(tlF, tlA, tlD)
+BEGIN
+  IF tlF < 1E-10 THEN RETURN 1; END;
+  RETURN MAX(0, MIN(1, FISHER_CDF(tlD, tlA, 1 / tlF)));
+END;
+
+// The curve of F for the degrees of freedom of the page, as heights from
+// 0 to 40 pixels, 3 pixels apart (16 pixels are 1 on the axis of F).
+fqCurve()
+BEGIN
+  LOCAL cuI, cuL, cuM;
+  IF fqCd == 4 * fqN - 4 THEN RETURN 0; END;
+  fqCd := 4 * fqN - 4;
+  cuL := MAKELIST(FISHER(3, fqCd, 3 * cuI / 16), cuI, 1, 34);
+  cuM := MAX(cuL);
+  fqCv := MAKELIST(ROUND(40 * cuL(cuI) / cuM, 0), cuI, 1, 34);
+  RETURN 1;
+END;
+
+// What depends on the people and their number, and not on the means.
+fqPrep()
+BEGIN
+  LOCAL prG, prJ, prS, prA, prD;
+  fqZb := {0, 0, 0, 0}; fqSz := 0;
+  FOR prG FROM 1 TO 4 DO
+    prA := 20 * (prG - 1); prS := 0;
+    FOR prJ FROM 1 TO fqN DO prS := prS + fqZ(prA + prJ); END;
+    prS := prS / fqN; fqZb(prG) := prS;
+    FOR prJ FROM 1 TO fqN DO prD := fqZ(prA + prJ) - prS; fqSz := fqSz + prD * prD; END;
+  END;
+  fqCurve();
+END;
+
+// Everything that changes while a group or the spread is dragged.
+fqCalc()
+BEGIN
+  LOCAL caG, caQ, caD;
+  fqXb := fqM + fqSd * fqZb;
+  fqGr := (fqXb(1) + fqXb(2) + fqXb(3) + fqXb(4)) / 4;
+  caQ := 0;
+  FOR caG FROM 1 TO 4 DO caD := fqXb(caG) - fqGr; caQ := caQ + caD * caD; END;
+  fqMB := fqN * caQ / 3;
+  fqMW := fqSd * fqSd * fqSz / (4 * fqN - 4);
+  fqSh := 3 * fqMB / (3 * fqMB + (4 * fqN - 4) * fqMW);
+  fqF := fqMB / fqMW;
+  fqP := fqTail(fqF, 3, 4 * fqN - 4);
+  fqNs := 0;
+END;
+
+// New people: 80 standard normal numbers, 20 for each group.
+fqPeople()
+BEGIN
+  LOCAL peI, peP;
+  fqZ := MAKELIST(0, peI, 1, 80);
+  FOR peI FROM 1 TO 79 STEP 2 DO
+    peP := fqPair();
+    fqZ(peI) := peP(1); fqZ(peI + 1) := peP(2);
+  END;
+  fqPrep();
+  fqCalc();
+END;
+
+// ------------------------------------------------------------
+// PAGE 1: THE PLOT
+// ------------------------------------------------------------
+
+// The pixel of a score on the plot: 0 is at y = 147, and 100 at y = 33.
+fqPy(pyS)
+BEGIN
+  RETURN MAX(35, MIN(145, ROUND(147 - 1.14 * pyS, 0)));
+END;
+
+// The pie of the two sums of squares, 50 pixels wide, with its middle at
+// 237, 59: blue is between the groups, and magenta is within them.  The
+// smaller slice is drawn on a full circle of the other color, so that no
+// slice is wider than half a circle.
+fqPie()
+BEGIN
+  LOCAL piF, piS, piC, piD, piK, piL;
+  LOCAL piX, piY;
+  IF fqSh <= 0.5 THEN
+    piF := fqSh; piS := 1; piC := fqBLUE; piD := fqMAG;
+  ELSE
+    piF := 1 - fqSh; piS := -1; piC := fqMAG; piD := fqBLUE;
+  END;
+  FILLPOLY_P(G1, fqDk, piD);
+  IF piF > 0.001 THEN
+    piX := 237 + piS * 25 * SIN(6.28318530718 * piF * fqAu);
+    piY := 59 - 25 * COS(6.28318530718 * piF * fqAu);
+    piL := CONCAT({{237, 59}}, MAKELIST({237 + piS * fqRX(piK), 59 - fqRY(piK)}, piK, 1, IP(72 * piF) + 1));
+    FILLPOLY_P(G1, CONCAT(piL, {{piX, piY}}), piC);
+    LINE_P(G1, 237, 59, ROUND(piX, 0), ROUND(piY, 0), fqWHT);
+    LINE_P(G1, 237, 59, 237, 34, fqWHT);
+  END;
+END;
+
+// A slider from siA to siB at y = 204, with its knob at siX.
+fqKnob(siA, siB, siX, siC)
+BEGIN
+  RECT_P(G1, siA, 203, siB, 205, fqGRID, fqGRID);
+  RECT_P(G1, siX - 5, 197, siX + 5, 211, fqWHT, siC);
+  LINE_P(G1, siX, 200, siX, 208, fqWHT);
+END;
+
+// The sentence under the title.
+fqSay()
+BEGIN
+  IF fqNote <> "" THEN RETURN fqNote; END;
+  IF fqMv == 0 THEN RETURN "Drag a group up or down, and watch the blue slice, F, and p."; END;
+  RETURN "Equal true means give an F this large in " + fqPct(fqP) + " of studies.";
+END;
+
+fqDraw()
+BEGIN
+  LOCAL dwG, dwJ, dwX, dwY, dwM, dwA;
+  LOCAL dwC, dwF, dwS;
+  DIMGROB_P(G1, 320, 240, fqWHT);
+  TEXTOUT_P("FRatioLab: do the four groups differ?", G1, 6, 2, 2, fqBLUE, 312);
+  TEXTOUT_P(fqSay(), G1, 6, 19, 1, fqORNG, 312);
+  // ---- the frame, the middle line, and the scale ----
+  RECT_P(G1, 24, 33, 204, 147, fqGRAY, fqWHT);
+  LINE_P(G1, 25, 90, 203, 90, fqGRID);
+  TEXTOUT_P("100", G1, 3, 30, 1, fqGRAY, 20);
+  TEXTOUT_P("0", G1, 15, 140, 1, fqGRAY, 8);
+  // ---- the people, in magenta ----
+  FOR dwG FROM 1 TO 4 DO
+    dwX := 45 * dwG + 1; dwA := 20 * (dwG - 1); dwM := fqM(dwG);
+    FOR dwJ FROM 1 TO fqN DO
+      dwY := fqPy(dwM + fqSd * fqZ(dwA + dwJ));
+      RECT_P(G1, dwX + fqOx(dwJ), dwY - 1, dwX + fqOx(dwJ) + 2, dwY + 1, fqDOT, fqDOT);
+    END;
+  END;
+  // ---- the mean of all the people, in green ----
+  dwY := fqPy(fqGr);
+  FOR dwX FROM 26 TO 196 STEP 10 DO LINE_P(G1, dwX, dwY, dwX + 5, dwY, fqGRN); END;
+  TEXTOUT_P(fqF2(fqGr, 1), G1, 1, dwY - 6, 1, fqGRN, 23);
+  // ---- the group means, in blue, with the two arrows of a handle ----
+  FOR dwG FROM 1 TO 4 DO
+    dwX := 45 * dwG + 1; dwY := fqPy(fqXb(dwG));
+    dwC := fqBLUE;
+    IF dwG == fqSel THEN dwC := fqRED; END;
+    RECT_P(G1, dwX - 19, dwY - 1, dwX + 19, dwY + 1, fqBLUE, fqBLUE);
+    FILLPOLY_P(G1, {{dwX + 14, dwY - 4}, {dwX + 22, dwY - 4}, {dwX + 18, dwY - 9}}, dwC);
+    FILLPOLY_P(G1, {{dwX + 14, dwY + 4}, {dwX + 22, dwY + 4}, {dwX + 18, dwY + 9}}, dwC);
+    TEXTOUT_P(fqNm(dwG), G1, fqNx(dwG), 150, 1, IFTE(dwG == fqSel, fqRED, fqBLK), 40);
+    TEXTOUT_P(fqF2(fqXb(dwG), 1), G1, dwX - 10, 161, 1, fqBLUE, 24);
+  END;
+  // ---- the two kinds of variation: the pie ----
+  fqPie();
+  TEXTOUT_P("Between", G1, 268, 35, 1, fqBLUE, 50);
+  TEXTOUT_P(fqF2(100 * fqSh, 1) + "%", G1, 268, 46, 1, fqBLUE, 50);
+  TEXTOUT_P("Within", G1, 268, 61, 1, fqMAG, 50);
+  TEXTOUT_P(fqF2(100 - ROUND(100 * fqSh, 1), 1) + "%", G1, 268, 72, 1, fqMAG, 50);
+  // ---- the curve of F, and p as its area to the right of F ----
+  dwF := MIN(313, ROUND(210 + 16 * fqF, 0));
+  FOR dwJ FROM MAX(1, CEILING((dwF - 210) / 3)) TO 34 DO
+    RECT_P(G1, 210 + 3 * dwJ, 131 - fqCv(dwJ), 212 + 3 * dwJ, 131, fqPINK, fqPINK);
+  END;
+  dwY := 131;
+  FOR dwJ FROM 1 TO 34 DO
+    LINE_P(G1, 207 + 3 * dwJ, dwY, 210 + 3 * dwJ, 131 - fqCv(dwJ), fqGRAY);
+    dwY := 131 - fqCv(dwJ);
+  END;
+  LINE_P(G1, 210, 131, 315, 131, fqGRAY);
+  IF fqF <= 6.4 THEN
+    LINE_P(G1, dwF, 89, dwF, 131, fqRED); LINE_P(G1, dwF + 1, 89, dwF + 1, 131, fqRED);
+  ELSE
+    FILLPOLY_P(G1, {{307, 117}, {316, 123}, {307, 129}}, fqRED);
+  END;
+  // ---- F as one mean square divided by the other one ----
+  TEXTOUT_P("F = ", G1, 210, 134, 1, fqBLK, 20);
+  dwS := fqF2(fqMB, 1);
+  TEXTOUT_P(dwS, G1, 228, 134, 1, fqBLUE, 50);
+  dwX := 231 + fqTW(dwS);
+  TEXTOUT_P("/", G1, dwX, 134, 1, fqBLK, 8);
+  TEXTOUT_P(fqF2(fqMW, 1), G1, dwX + 9, 134, 1, fqMAG, 50);
+  TEXTOUT_P("F = " + fqF2(fqF, 2), G1, 210, 146, 2, fqBLK, 108);
+  TEXTOUT_P(fqPt(fqP), G1, 210, 161, 2, fqRED, 108);
+  // ---- the two sliders ----
+  TEXTOUT_P("Spread in each group (SD): " + fqF2(fqSd, 1), G1, 6, 179, 1, fqMAG, 152);
+  fqKnob(12, 140, ROUND(12 + 12.8 * (fqSd - 2), 0), fqMAG);
+  TEXTOUT_P("People in each group: " + fqF2(fqN, 0), G1, 172, 179, 1, fqBLK, 144);
+  fqKnob(172, 308, 172 + 8 * (fqN - 3), fqGRAY);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"New", "Equal", "Many", "Table", "Help", "Menu"});
+END;
+
+// A finger on the plot: the group under it moves with the finger until it
+// lifts.  Each wait has a limit of 20 seconds (TICKS), because a MOUSE
+// reading can stay "down" on some hardware.
+fqDragG(dgX, dgY)
+BEGIN
+  LOCAL dgM, dgM1, dgT, dgO, dgN;
+  fqSel := MAX(1, MIN(4, IP((dgX - 24) / 45) + 1));
+  dgO := fqM(fqSel);
+  fqDraw();
+  dgT := TICKS;
+  REPEAT
+    dgM := MOUSE;
+    dgM1 := dgM(1);
+    IF SIZE(dgM1) > 0 THEN
+      dgN := MAX(30, MIN(70, ROUND(dgO + (dgY - dgM1(2)) / 1.14, 0)));
+      IF dgN <> fqM(fqSel) THEN fqM(fqSel) := dgN; fqMv := 1; fqCalc(); fqDraw(); END;
+    END;
+  UNTIL SIZE(dgM1) == 0 OR TICKS - dgT > 20000;
+END;
+
+// A finger on a slider: 1 the spread, 2 the people.
+fqSlide(slW, slX)
+BEGIN
+  LOCAL slM, slM1, slT, slN;
+  slT := TICKS;
+  REPEAT
+    IF slW == 1 THEN
+      slN := MAX(2, MIN(12, 2 + ROUND((slX - 12) / 6.4, 0) / 2));
+      IF slN <> fqSd THEN fqSd := slN; fqMv := 1; fqCalc(); fqDraw(); END;
+    ELSE
+      slN := MAX(3, MIN(20, 3 + ROUND((slX - 172) / 8, 0)));
+      IF slN <> fqN THEN fqN := slN; fqMv := 1; fqPrep(); fqCalc(); fqDraw(); END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+// ------------------------------------------------------------
+// PAGE 2: MANY STUDIES
+// ------------------------------------------------------------
+
+// The exact probability that a study like this one has p < 0.05.
+fqPower()
+BEGIN
+  LOCAL pwD, pwA, pwL, pwC, pwW, pwS;
+  LOCAL pwJ, pwT;
+  pwD := 4 * fqN - 4;
+  pwA := (fqM(1) + fqM(2) + fqM(3) + fqM(4)) / 4;
+  pwL := 0;
+  FOR pwJ FROM 1 TO 4 DO pwL := pwL + (fqM(pwJ) - pwA) * (fqM(pwJ) - pwA); END;
+  pwL := fqN * pwL / (2 * fqSd * fqSd);
+  IF pwL > 60 THEN RETURN 1; END;
+  pwC := FISHER_ICDF(3, pwD, 0.95);
+  pwW := EXP(0 - pwL); pwS := 0; pwT := 0; pwJ := 0;
+  REPEAT
+    pwS := pwS + pwW * FISHER_CDF(pwD, 3 + 2 * pwJ, (3 + 2 * pwJ) / (3 * pwC));
+    pwT := pwT + pwW;
+    pwJ := pwJ + 1;
+    pwW := pwW * pwL / pwJ;
+  UNTIL pwT > 0.99999999 OR pwJ > 300;
+  RETURN MIN(1, pwS);
+END;
+
+// 200 more studies with the same true means, spread, and people.
+fqMore()
+BEGIN
+  LOCAL moI, moA, moB, moX, moG, moQ;
+  LOCAL moK, moU, moE, moS, moF, moP;
+  IF fqNs == 0 THEN
+    fqH := MAKELIST(0, moI, 1, 20);
+    fqPw := fqPower();
+  END;
+  fqBusy("Drawing 200 more studies ...");
+  moE := 4 * fqN - 4;
+  moS := fqSd / fqN ^ 0.5;
+  FOR moI FROM 1 TO 200 DO
+    moA := fqPair(); moB := fqPair();
+    moX := fqM + moS * {moA(1), moA(2), moB(1), moB(2)};
+    moG := (moX(1) + moX(2) + moX(3) + moX(4)) / 4;
+    moQ := 0;
+    FOR moK FROM 1 TO 4 DO moQ := moQ + (moX(moK) - moG) * (moX(moK) - moG); END;
+    moU := 1;
+    FOR moK FROM 1 TO 2 * fqN - 2 DO moU := moU * (1 - RANDOM); END;
+    moF := (fqN * moQ / 3) / (fqSd * fqSd * (0 - 2 * LN(moU)) / moE);
+    moP := fqTail(moF, 3, moE);
+    moK := MIN(20, IP(20 * moP) + 1);
+    fqH(moK) := fqH(moK) + 1;
+  END;
+  fqNs := fqNs + 200;
+END;
+
+fqDraw2()
+BEGIN
+  LOCAL d2I, d2T, d2X, d2Y, d2C, d2E;
+  DIMGROB_P(G1, 320, 240, fqWHT);
+  TEXTOUT_P("FRatioLab: many studies like this one", G1, 6, 2, 2, fqBLUE, 312);
+  TEXTOUT_P("Each study draws new people from the same four neighborhoods.", G1, 6, 19, 1, fqORNG, 312);
+  // ---- the scale: the highest bar needs 10, 20, 50, or 100 percent ----
+  d2T := 100 * MAX(fqH) / fqNs;
+  IF d2T <= 10 THEN
+    d2T := 10;
+  ELSE
+    IF d2T <= 20 THEN d2T := 20; ELSE IF d2T <= 50 THEN d2T := 50; ELSE d2T := 100; END; END;
+  END;
+  LINE_P(G1, 31, 36, 31, 140, fqGRAY);
+  LINE_P(G1, 31, 140, 313, 140, fqGRAY);
+  fqRt(fqF2(d2T, 0) + "%", 28, 34, fqGRAY);
+  fqRt("0%", 28, 134, fqGRAY);
+  FOR d2I FROM 1 TO 20 DO
+    d2X := 19 + 14 * d2I;
+    d2Y := ROUND(140 - 100 * (100 * fqH(d2I) / fqNs) / d2T, 0);
+    d2C := IFTE(d2I == 1, fqRED, fqBAR);
+    IF fqH(d2I) > 0 THEN RECT_P(G1, d2X, d2Y, d2X + 12, 140, d2C, d2C); END;
+  END;
+  // ---- 5 percent in every bar: what equal true means would give ----
+  d2Y := ROUND(140 - 500 / d2T, 0);
+  FOR d2X FROM 33 TO 305 STEP 10 DO LINE_P(G1, d2X, d2Y, d2X + 5, d2Y, fqGRN); END;
+  fqMid("0", 33, 143, fqGRAY);
+  fqMid("0.5", 172, 143, fqGRAY);
+  fqMid("1", 312, 143, fqGRAY);
+  fqMid("the p of each study", 240, 143, fqGRAY);
+  TEXTOUT_P("Red: p was below 0.05 in " + fqF2(fqH(1), 0) + " of " + fqF2(fqNs, 0) + " studies, or " + fqF2(100 * fqH(1) / fqNs, 1) + "%.", G1, 6, 158, 1, fqRED, 312);
+  TEXTOUT_P("The exact probability of a p below 0.05 is " + fqPct(fqPw) + ".", G1, 6, 171, 1, fqBLK, 312);
+  TEXTOUT_P("Green line: 5% in each bar, as equal true means would give.", G1, 6, 184, 1, fqGRN, 312);
+  d2E := 0;
+  IF MAX(fqM) == MIN(fqM) THEN d2E := 1; END;
+  IF d2E == 1 THEN
+    TEXTOUT_P("The true means are equal, so each red study is a false alarm.", G1, 6, 199, 1, fqORNG, 312);
+  ELSE
+    TEXTOUT_P("The true means differ, so this percent is called the power.", G1, 6, 199, 1, fqORNG, 312);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"+200", "", "Back", "", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: THE ANOVA TABLE
+// ------------------------------------------------------------
+
+fqDraw3()
+BEGIN
+  LOCAL d3G, d3J, d3Y, d3S, d3D, d3A;
+  DIMGROB_P(G1, 320, 240, fqWHT);
+  TEXTOUT_P("FRatioLab: the same numbers in a table", G1, 6, 2, 2, fqBLUE, 312);
+  TEXTOUT_P("Group", G1, 8, 24, 1, fqGRAY, 60);
+  fqRt("People", 130, 24, fqGRAY);
+  fqRt("Mean", 200, 24, fqGRAY);
+  fqRt("SD", 270, 24, fqGRAY);
+  LINE_P(G1, 6, 36, 313, 36, fqGRID);
+  FOR d3G FROM 1 TO 4 DO
+    d3Y := 26 + 13 * d3G;
+    d3A := 20 * (d3G - 1); d3S := 0;
+    FOR d3J FROM 1 TO fqN DO d3D := fqZ(d3A + d3J) - fqZb(d3G); d3S := d3S + d3D * d3D; END;
+    TEXTOUT_P(fqNm(d3G), G1, 8, d3Y, 1, fqBLK, 60);
+    fqRt(fqF2(fqN, 0), 130, d3Y, fqBLK);
+    fqRt(fqF2(fqXb(d3G), 1), 200, d3Y, fqBLUE);
+    fqRt(fqF2(fqSd * (d3S / (fqN - 1)) ^ 0.5, 1), 270, d3Y, fqMAG);
+  END;
+  TEXTOUT_P("Source", G1, 8, 101, 1, fqGRAY, 80);
+  fqRt("Sum of squares", 168, 101, fqGRAY);
+  fqRt("Percent", 212, 101, fqGRAY);
+  fqRt("df", 238, 101, fqGRAY);
+  fqRt("Mean square", 306, 101, fqGRAY);
+  LINE_P(G1, 6, 113, 313, 113, fqGRID);
+  TEXTOUT_P("Between groups", G1, 8, 117, 1, fqBLUE, 86);
+  fqRt(fqF2(3 * fqMB, 1), 168, 117, fqBLUE);
+  fqRt(fqF2(100 * fqSh, 1) + "%", 212, 117, fqBLUE);
+  fqRt("3", 238, 117, fqBLUE);
+  fqRt(fqF2(fqMB, 1), 306, 117, fqBLUE);
+  TEXTOUT_P("Within groups", G1, 8, 130, 1, fqMAG, 86);
+  fqRt(fqF2((4 * fqN - 4) * fqMW, 1), 168, 130, fqMAG);
+  fqRt(fqF2(100 - ROUND(100 * fqSh, 1), 1) + "%", 212, 130, fqMAG);
+  fqRt(fqF2(4 * fqN - 4, 0), 238, 130, fqMAG);
+  fqRt(fqF2(fqMW, 1), 306, 130, fqMAG);
+  TEXTOUT_P("All", G1, 8, 143, 1, fqBLK, 86);
+  fqRt(fqF2(3 * fqMB + (4 * fqN - 4) * fqMW, 1), 168, 143, fqBLK);
+  fqRt("100.0%", 212, 143, fqBLK);
+  fqRt(fqF2(4 * fqN - 1, 0), 238, 143, fqBLK);
+  TEXTOUT_P("F = " + fqF2(fqMB, 1) + " / " + fqF2(fqMW, 1) + " = " + fqF2(fqF, 2) + " and " + fqPt(fqP), G1, 8, 162, 2, fqBLK, 308);
+  TEXTOUT_P("A mean square is a sum of squares divided by its df (degrees", G1, 8, 181, 1, fqORNG, 308);
+  TEXTOUT_P("of freedom).  The program divides first, and rounds last.", G1, 8, 194, 1, fqORNG, 308);
+  TEXTOUT_P("AnovaLab makes this table for your own data.", G1, 8, 207, 1, fqGRN, 308);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"", "", "Back", "", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+fqHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    fqPage("FRatioLab help 1/6: Four things to try", fqBLUE, fqLBLU);
+    fqLn("1.  Drag West all the way up.  Its people move together.  The", 30, fqBLK);
+    fqLn("blue slice gets larger, F gets larger, and p gets smaller.", 43, fqBLK);
+    fqLn("2.  Drag the Spread slider to the right.  The people move", 61, fqMAG);
+    fqLn("apart, and the magenta slice usually gets larger.  F usually", 74, fqMAG);
+    fqLn("gets smaller, although you dragged no group.", 87, fqMAG);
+    fqLn("3.  Drag the People slider to the right.  The slices do not", 105, fqBLUE);
+    fqLn("change much, but F usually gets larger, and p gets smaller.", 118, fqBLUE);
+    fqLn("4.  Tap the Equal button.  Now the four true means are equal,", 136, fqGRN);
+    fqLn("and still the four groups differ a little.  This is random", 149, fqGRN);
+    fqLn("variation.  Tap the New button a few times to draw new people,", 162, fqGRN);
+    fqLn("and watch how F and p change by themselves.", 175, fqGRN);
+    fqLn("The left and right arrow keys pick a group, and the up and", 193, fqORNG);
+    fqLn("down arrow keys move it.  The + and " + fqMn + " keys change the spread.", 206, fqORNG);
+  END;
+  IF hgI == 2 THEN
+    fqPage("FRatioLab help 2/6: Two kinds of variation", fqBLUE, fqWHT);
+    fqLn("The whole pie is the variation of all the people around the", 30, fqBLK);
+    fqLn("green line, which is the mean of everybody.", 43, fqBLK);
+    fqLn("Blue: between the groups.  How far is each group mean from the", 61, fqBLUE);
+    fqLn("green line?  Square the four distances, add them up, and", 74, fqBLUE);
+    fqLn("multiply by the number of people in each group.", 87, fqBLUE);
+    fqLn("Magenta: within the groups.  How far is each person from the", 105, fqMAG);
+    fqLn("mean of that person's group?  Square them, and add them up.", 118, fqMAG);
+    fqLn("The two results are called sums of squares.  F does not divide", 136, fqGRN);
+    fqLn("one by the other.  First, Between is divided by 3, which is", 149, fqGRN);
+    fqLn("the number of groups minus 1, and Within is divided by the", 162, fqGRN);
+    fqLn("number of people minus the number of groups.  This gives two", 175, fqGRN);
+    fqLn("mean squares, and F is the first one divided by the second.", 188, fqGRN);
+    fqLn("The Table button shows all of these numbers.", 206, fqORNG);
+  END;
+  IF hgI == 3 THEN
+    fqPage("FRatioLab help 3/6: F and p", fqBLUE, fqWHT);
+    fqLn("F is the mean square between divided by the mean square within.", 30, fqBLK);
+    fqLn("When the four true means are equal, both measure the same", 43, fqBLK);
+    fqLn("thing, the variation from person to person, and F is usually", 56, fqBLK);
+    fqLn("near 1.  When the true means differ, F gets larger.", 69, fqBLK);
+    fqLn("The gray curve shows the F's of all studies with equal true", 87, fqBLUE);
+    fqLn("means.  The red line is the F on the screen.  The pink area to", 100, fqBLUE);
+    fqLn("the right of the red line is p: the proportion of those", 113, fqBLUE);
+    fqLn("studies with an F this large or larger.", 126, fqBLUE);
+    fqLn("A small p says that random variation alone would rarely give", 144, fqMAG);
+    fqLn("such an F.  It does not say how large the differences are, or", 157, fqMAG);
+    fqLn("which groups differ.  For that, AnovaLab compares the pairs.", 170, fqMAG);
+    fqLn("R. A. Fisher invented the analysis of variance (ANOVA).  In", 188, fqGRN);
+    fqLn("1934 George Snedecor named F in his honor.", 201, fqGRN);
+  END;
+  IF hgI == 4 THEN
+    fqPage("FRatioLab help 4/6: Many studies", fqBLUE, fqWHT);
+    fqLn("The Many button repeats your study 200 times.  The true means,", 30, fqBLK);
+    fqLn("the spread, and the number of people stay the same, and the", 43, fqBLK);
+    fqLn("people are new every time.  Each study has its own p, and the", 56, fqBLK);
+    fqLn("bars show how many studies had a p from 0 to 0.05, from 0.05", 69, fqBLK);
+    fqLn("to 0.10, and so on.", 82, fqBLK);
+    fqLn("Equal true means: every p is as probable as any other one, so", 100, fqGRN);
+    fqLn("each bar has about 5% of the studies.  A p below 0.05 is then", 113, fqGRN);
+    fqLn("a false alarm, which is also called a Type I error.", 126, fqGRN);
+    fqLn("Different true means: many studies have a small p.  The", 144, fqRED);
+    fqLn("proportion with a p below 0.05 is the power of the study.", 157, fqRED);
+    fqLn("Go back, change the spread or the number of people, and tap", 175, fqBLUE);
+    fqLn("Many again.  More people or less spread gives more power.", 188, fqBLUE);
+  END;
+  IF hgI == 5 THEN
+    fqPage("FRatioLab help 5/6: What the test takes for granted", fqBLUE, fqWHT);
+    fqLn("The F-test takes three things for granted, and in this program", 30, fqBLK);
+    fqLn("all three of them are true.  With real data, check them:", 43, fqBLK);
+    fqLn("1.  The people were chosen at random, and one person's score", 61, fqBLUE);
+    fqLn("tells nothing about the score of another person.", 74, fqBLUE);
+    fqLn("2.  The scores inside each neighborhood follow a normal curve,", 92, fqMAG);
+    fqLn("at least roughly.  With many people this matters less.", 105, fqMAG);
+    fqLn("3.  The true spread is the same in every neighborhood.  When", 123, fqGRN);
+    fqLn("it is not, AnovaLab offers Welch's test.", 136, fqGRN);
+    fqLn("The scores are made up.  They are on a scale on which the", 154, fqORNG);
+    fqLn("average adult has 50 points, and a higher score means more fear", 167, fqORNG);
+    fqLn("of crime.  The true means can be set from 30 to 70.", 180, fqORNG);
+    fqLn("SD stands for standard deviation.", 198, fqBLK);
+  END;
+  IF hgI == 6 THEN
+    fqPage("FRatioLab help 6/6: Settings, Home, and credits", fqBLUE, fqWHT);
+    fqLn("Choose Type the numbers in the menu to type the true means,", 30, fqBLK);
+    fqLn("the spread, and the number of people.", 43, fqBLK);
+    fqLn("Choose Settings, and type a seed above 0, and the people are", 59, fqBLUE);
+    fqLn("the same ones every time.", 72, fqBLUE);
+    fqLn("When the program ends, the list FQ_VALS in Home holds F, p, the", 88, fqGRN);
+    fqLn("two mean squares, the people in each group, the spread, the", 101, fqGRN);
+    fqLn("four sample means, and the proportion of the blue slice.", 114, fqGRN);
+    fqLn("The pie is an idea from the one-way ANOVA simulation of the", 132, fqGRAY);
+    fqLn("Rice Virtual Lab in Statistics, by David M. Lane (1999).", 145, fqGRAY);
+    fqLn("StatConcepts, by H. Joseph Newton and Jane L. Harvill (1997),", 158, fqGRAY);
+    fqLn("has a lab on the same subject.  This program was written new,", 171, fqGRAY);
+    fqLn("with none of their code.", 184, fqGRAY);
+    fqLn("Snedecor, G. W. (1934). Calculation and interpretation of", 198, fqGRAY);
+    fqLn("analysis of variance and covariance. Collegiate Press.", 209, fqGRAY);
+  END;
+  RETURN fqPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+fqFrHelp()
+BEGIN
+  RETURN fqFrNote("Help: reading the result", {"The pie is the variation of all the people. The blue",
+    "slice is the part between the groups, and the magenta",
+    "slice is the part within the groups. F compares the",
+    "two parts. When the groups are far apart, F is large",
+    "and p is small: if the true means were equal, few",
+    "studies would have an F that large."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+fqHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF fqFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := fqHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// The help page about the page in sight.
+fqHp()
+BEGIN
+  IF fqPg == 1 THEN RETURN 1; END;
+  IF fqPg == 2 THEN RETURN 4; END;
+  RETURN 2;
+END;
+
+// ------------------------------------------------------------
+// THE FORMS, THE MENU, AND THE START
+// ------------------------------------------------------------
+
+// Sets the random numbers from the seed.
+fqStart()
+BEGIN
+  fqSdOK := 1;
+  IF fqSeed > 0 THEN
+    IFERR RANDSEED(fqSeed); THEN fqSdOK := 0; END;
+  ELSE
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN fqSdOK := 1; END;
+  END;
+END;
+
+// Type the true means, the spread, and the people.  Cancel changes
+// nothing.
+fqType()
+BEGIN
+  LOCAL tyA, tyB, tyC, tyD, tyS, tyN;
+  LOCAL tyGo, tyOK, tyL, tyI, tyBad;
+  tyA := fqM(1); tyB := fqM(2); tyC := fqM(3); tyD := fqM(4);
+  tyS := fqSd; tyN := fqN;
+  tyGo := 0;
+  WHILE tyGo == 0 DO
+    tyOK := INPUT({{tyA,[0]}, {tyB,[0]}, {tyC,[0]}, {tyD,[0]}, {tyS,[0]}, {tyN,[0]}}, "The four groups",
+      {"North:", "South:", "East:", "West:", "Spread:", "People:"},
+      {"True mean of North, from 30 to 70", "True mean of South, from 30 to 70", "True mean of East, from 30 to 70", "True mean of West, from 30 to 70",
+      "SD in each group, from 2 to 12", "People in each group, from 3 to 20"});
+    fqAfter();
+    IF tyOK == 0 THEN RETURN 0; END;
+    tyL := {tyA, tyB, tyC, tyD};
+    tyBad := 0;
+    FOR tyI FROM 1 TO 4 DO
+      IF tyBad == 0 AND (tyL(tyI) < 30 OR tyL(tyI) > 70) THEN tyBad := tyI; END;
+    END;
+    IF tyBad > 0 THEN
+      fqMsg("The true mean of " + fqNm(tyBad) + " must be from 30 to 70, so nothing was changed.");
+    ELSE
+      IF tyS < 2 OR tyS > 12 THEN
+        fqMsg("The spread must be from 2 to 12, so nothing was changed.");
+      ELSE
+        IF tyN < 3 OR tyN > 20 OR FP(tyN) <> 0 THEN
+          fqMsg("The people in each group must be a whole number from 3 to 20, so nothing was changed.");
+        ELSE
+          tyGo := 1;
+        END;
+      END;
+    END;
+  END;
+  fqM := {ROUND(tyA, 1), ROUND(tyB, 1), ROUND(tyC, 1), ROUND(tyD, 1)};
+  fqSd := ROUND(tyS, 1); fqN := tyN;
+  fqMv := 1; fqPg := 1;
+  fqPrep(); fqCalc();
+  RETURN 1;
+END;
+
+// The seed.  Cancel changes nothing.
+fqSet()
+BEGIN
+  LOCAL seGo, seS, seOK;
+  seS := fqSeed;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new people"});
+    fqAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      fqMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    ELSE
+      seGo := 1;
+    END;
+  END;
+  fqSeed := seS;
+  fqStart();
+  IF fqSdOK == 0 THEN fqMsg("The seed could not be set on this calculator, so the people will be new ones."); END;
+  fqPeople();
+  fqPg := 1;
+  RETURN 1;
+END;
+
+// Equal true means, 50 in every group.
+fqEqual()
+BEGIN
+  fqM := {50, 50, 50, 50};
+  fqMv := 1;
+  fqCalc();
+  fqNote := "All four true means are 50 now, and still the groups differ a little.";
+END;
+
+// Opens page 2, with 200 studies when there are none yet.
+fqMany()
+BEGIN
+  IF fqNs == 0 THEN fqMore(); END;
+  fqPg := 2;
+END;
+
+fqMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "FRatioLab", {"The plot", "Many studies", "The table", "Type the numbers", "New people", "Settings", "Help", "Quit"});
+  fqAfter();
+  IF muI == 1 THEN fqPg := 1; END;
+  IF muI == 2 THEN fqMany(); END;
+  IF muI == 3 THEN fqPg := 3; END;
+  IF muI == 4 THEN fqType(); END;
+  IF muI == 5 THEN fqPeople(); fqMv := 1; fqPg := 1; END;
+  IF muI == 6 THEN fqSet(); END;
+  IF muI == 7 THEN fqHelp(fqHp()); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+fqInit()
+BEGIN
+  LOCAL inG;
+  // ---- house colours ----
+  fqBLUE := #003CC8h; fqMAG := #B400B4h; fqRED := #FF0000h;
+  fqGRN := #008C3Ch; fqORNG := #C83C00h; fqGRAY := #5A5A5Ah;
+  fqFOOT := #1E90FFh; fqGRID := #D2D7E1h; fqWHT := #FFFFFFh;
+  fqBLK := #000000h; fqLBLU := #DCE6FFh; fqLORG := #FFF0DCh;
+  fqPINK := #FFB4B4h; fqDOT := #D25AD2h; fqBAR := #8CA5E6h;
+  fqSOFT := #7AA650h;
+  // ---- the minus sign that STRING writes ----
+  fqMn := CHAR(8722);
+  fqTX := -1; fqTY := -1;
+  fqNm := {"North", "South", "East", "West"};
+  fqNx := MAKELIST(45 * inG + 1 - IP(fqTW(fqNm(inG)) / 2), inG, 1, 4);
+  // ---- the circle of the pie, a point every 5 degrees from the top;
+  //      ASIN(1) is a quarter turn in the unit of the calculator ----
+  fqAu := ASIN(1) / 1.5707963267949;
+  fqRX := MAKELIST(25 * SIN(0.0872664625997 * (inG - 1) * fqAu), inG, 1, 72);
+  fqRY := MAKELIST(25 * COS(0.0872664625997 * (inG - 1) * fqAu), inG, 1, 72);
+  fqDk := MAKELIST({237 + fqRX(inG), 59 - fqRY(inG)}, inG, 1, 72);
+  fqOx := {-5, -13, 3, -18, 8, -9, -1, -15, 6, -3, -11, 1, -7, 4, -17, 9, -12, -2, 7, -8};
+  fqM := {48, 50, 49, 53}; fqSd := 10; fqN := 5;
+  fqSel := 4; fqPg := 1; fqMv := 0; fqNote := "";
+  fqNs := 0; fqCd := 0; fqSeed := 0; fqNMax := 8037968;
+  fqH := {0}; fqPw := 0;
+  fqStart();
+  fqPeople();
+  FQ_VALS := {};
+END;
+
+// FQ_VALS: the last numbers, kept in Home.
+fqVals()
+BEGIN
+  FQ_VALS := {fqF, fqP, fqMB, fqMW, fqN, fqSd, fqXb(1), fqXb(2), fqXb(3), fqXb(4), fqSh};
+END;
+
+// The opening page.
+fqWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, fqWHT);
+  RECT_P(G1, 4, 4, 315, 235, fqORNG, fqLORG);
+  TEXTOUT_P("FRatioLab", G1, 14, 10, 3, fqBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, fqGRAY, 64);
+  TEXTOUT_P("Do four neighborhoods differ in fear of crime?", G1, 14, 35, 2, fqBLK, 298);
+  TEXTOUT_P("Drag a whole group up or down with your finger", G1, 14, 55, 2, fqBLK, 298);
+  TEXTOUT_P("or the mouse, and watch the pie, F, and p change.", G1, 14, 71, 2, fqBLK, 298);
+  TEXTOUT_P("The blue slice is the variation between the groups.", G1, 14, 87, 2, fqBLUE, 298);
+  TEXTOUT_P("Then drag the Spread slider, and watch again.", G1, 14, 107, 2, fqBLK, 298);
+  TEXTOUT_P("The Equal button makes the four true means equal.  The Many", G1, 14, 130, 1, fqMAG, 298);
+  TEXTOUT_P("button repeats the study 200 times.  The Table button shows", G1, 14, 143, 1, fqMAG, 298);
+  TEXTOUT_P("the analysis of variance table.", G1, 14, 156, 1, fqMAG, 298);
+  TEXTOUT_P("The people and their scores are made up.", G1, 14, 174, 1, fqGRN, 298);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 191, 1, fqRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, fqFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  fqWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT FRatioLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  fqInit();
+  fqWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    fqDrain();
+    IF mnNew == 1 THEN
+      fqVals();
+      IF fqPg == 1 THEN fqDraw(); fqNote := ""; END;
+      IF fqPg == 2 THEN fqDraw2(); END;
+      IF fqPg == 3 THEN fqDraw3(); END;
+    END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; on page 1 a finger drags a group or
+    // one of the two sliders
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        fqDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF fqPg == 1 AND mnY >= 176 THEN
+          fqSlide(IFTE(mnX < 158, 1, 2), mnX);
+          mnNew := 1;
+        ELSE
+          IF fqPg == 1 AND mnX >= 20 AND mnX <= 206 AND mnY >= 30 THEN
+            fqDragG(mnX, mnY);
+            mnNew := 1;
+          ELSE
+            fqDrain();
+          END;
+        END;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to the plot, or quit
+        IF fqPg > 1 THEN fqPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+      IF fqPg == 1 THEN
+        IF mnK == 7 OR mnK == 8 THEN                       // left and right: the group
+          fqSel := fqSel + IFTE(mnK == 7, -1, 1);
+          IF fqSel < 1 THEN fqSel := 4; END;
+          IF fqSel > 4 THEN fqSel := 1; END;
+          mnNew := 1;
+        END;
+        IF mnK == 2 OR mnK == 12 THEN                      // up and down: its true mean
+          fqM(fqSel) := MAX(30, MIN(70, ROUND(fqM(fqSel), 0) + IFTE(mnK == 2, 1, -1)));
+          fqMv := 1; fqCalc(); mnNew := 1;
+        END;
+        IF mnK == 50 OR mnK == 45 THEN                     // + and -: the spread
+          fqSd := MAX(2, MIN(12, fqSd + IFTE(mnK == 50, 0.5, -0.5)));
+          fqMv := 1; fqCalc(); mnNew := 1;
+        END;
+      END;
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := fqMenu(); END;
+    IF mnAct == 5 THEN fqHelp(fqHp()); END;
+    IF fqPg == 1 THEN
+      IF mnAct == 1 THEN fqPeople(); fqMv := 1; END;
+      IF mnAct == 2 THEN fqEqual(); END;
+      IF mnAct == 3 THEN fqMany(); END;
+      IF mnAct == 4 THEN fqPg := 3; END;
+    ELSE
+      IF mnAct == 1 AND fqPg == 2 THEN fqMore(); END;
+      IF mnAct == 3 THEN fqPg := 1; END;
+    END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  fqVals();
+  mnS := "FRatioLab: F(3, " + fqF2(4 * fqN - 4, 0) + ") = " + fqF2(fqF, 2) + ", " + fqPt(fqP) + "; see FQ_VALS";
+  RETURN mnS;
+END;
