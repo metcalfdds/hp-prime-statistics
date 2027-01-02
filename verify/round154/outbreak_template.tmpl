@@ -1,0 +1,1181 @@
+#pragma mode( separator(.,;) integer(h32) )
+
+// ============================================================
+// OUTBREAKLAB - beta ver01
+// A demonstration for a statistics or a research methods course:
+//   which food made them sick?
+//   After a church supper in Oswego County, New York, on April 18,
+//   1940, 46 of the 75 people who were asked had become sick.  The
+//   student slides a finger or the mouse down the list of 14 foods,
+//   and two bars change: how many got sick of the people who had some
+//   of the food, and of the people who had none.  Split compares them
+//   again inside two groups, the people with and the people without a
+//   second food, which shows confounding.  Times shows the hour when
+//   each person got sick.  Answer names the cause.  New makes up
+//   another supper.
+// ============================================================
+// Author: Roger D. Metcalf, 2027.
+// Written with AI assistance. The concept, direction, decisions, and all
+// hardware testing are Roger D. Metcalf's; the code, drafting, and
+// source-checking were done with Claude Opus 5.6 (Anthropic),
+// January 2027.
+//
+// FREE FOR EDUCATIONAL AND PERSONAL USE.  Keep this header with
+//   the file and credit the author if you pass it on.  Not for
+//   sale or commercial redistribution.  Provided as is, with no
+//   warranty: check any result you intend to rely on.
+// DISCLAIMER: a teaching and demonstration aid. Not validated for
+//   forensic, clinical, or legal use; do not rely on its results
+//   for legal purposes.
+//
+// Firmware: written for the 2026-09-09 firmware (2.4.2).  This
+//   version was Checked and run on the Virtual Calculator in
+//   January 2027.  It has not run on a real HP Prime yet.
+//
+// Run OutbreakLab() from the Program Catalog.  The list OB_VALS holds
+//   the last numbers, and it stays in Home when the program ends:
+//   {the supper (0 is the one of 1940, and the made-up ones are 1, 2,
+//   ...), the food that was picked (1 to 14), how many who had some
+//   got sick, how many had some, how many who had none got sick, how
+//   many had none, the second food (0 when none was chosen), the
+//   suppers solved without a wrong answer, the suppers solved}.
+//
+// THE DATA
+//   The 75 records are the file OSWEGO.REC of Epi Info 6 (Centers for
+//   Disease Control and Prevention), which is in the public domain.
+//   make_outbreaklab.py read the file and wrote the lists below; no
+//   record was typed by hand.  Y: had some.  N: had none.  ?: no
+//   answer (one person on the mashed potatoes, and one on the
+//   chocolate ice cream).  A person with no answer about a food is
+//   left out of that food's numbers.
+//
+// A MADE-UP SUPPER
+//   75 people and the same 14 foods.  One food, drawn at random, is
+//   the cause, and another one is the second suspect.  In half of the
+//   suppers the second suspect made people sick, too; in the other
+//   half it only came along with the cause:
+//     the cause: eaten with a probability drawn from 0.4 to 0.6
+//     only came along: eaten with a probability of 0.8 with the cause
+//       and of 0.2 without it; sick with a probability of 0.8 with the
+//       cause and of 0.1 without it
+//     made people sick, too: eaten with a probability drawn from 0.4
+//       to 0.6, whatever else was eaten; sick with a probability of
+//       0.1 with neither food, 0.5 with the second suspect only, 0.65
+//       with the cause only, and 0.95 with both
+//     each of the other 12 foods: eaten with a probability drawn from
+//       0.35 to 0.65, whatever else was eaten
+//   A supper is used only when its numbers point to the truth: both
+//   suspects were eaten by 15 to 60 people, each of the four groups of
+//   Split has at least 5 people, the cause has a difference of at least
+//   30 points and the second suspect of at least 20 and at least 5
+//   less, and Split shows at most 15 points in both groups for a food
+//   that only came along, or at least 15 and 25 for one that made people
+//   sick, too.  Every other food was eaten by 15 to 60 people and has a
+//   difference at least 3 points nearer to 0 than the second suspect's.
+//
+// SOURCES
+//   Gross, M. (1976). Oswego County revisited. Public Health Reports,
+//     91(2), 168-170.
+//   Centers for Disease Control and Prevention (2003). Oswego: An
+//     outbreak of gastrointestinal illness following a church supper
+//     (Case Studies in Applied Epidemiology No. 401-303).
+//   Dean, A. G., and others (1996). Epi Info, Version 6. CDC.
+//
+// CREDITS: the example comes from Epi Info 6; the program was written
+//   new, with none of its code.
+// ============================================================
+
+EXPORT OB_VALS;
+
+// ---- the answers of all people about all foods, one list: food f and
+//      person p are at 75 (f - 1) + p (1 had some, 0 had none, -1 no
+//      answer); who got sick; how many people, and how many sick ----
+LOCAL obE, obS, obN, obNS;
+// ---- the food that is picked, the second food (0: none), the page in
+//      sight (1 foods, 2 split, 3 times), the supper (0 is 1940) ----
+LOCAL obSel, obBy, obPg, obCase;
+// ---- for each food: was it looked at, its numbers (obTab), its
+//      difference in points, and that difference as the list shows it,
+//      with its place ----
+LOCAL obSeen, obTb, obDf, obDs, obDx;
+// ---- the cause and the second suspect, and what the second one did
+//      (0 it only came along, 1 it made people sick, too) ----
+LOCAL obGu, obCo, obTyp;
+// ---- how far the student is (0 no answer, 1 a wrong one, 2 the cause is
+//      named, 3 both questions are answered); the wrong answers about this
+//      supper; the suppers solved, and those without a wrong answer ----
+LOCAL obDone, obBad, obPlay, obSolv;
+// ---- the answer so far about the supper of 1940, kept while made-up
+//      suppers are on the screen; how many suppers were made up ----
+LOCAL obWas, obWasB, obMade;
+// ---- the people of 1940: ages, sexes, the minute after midnight of
+//      April 18 when they got sick, and when they ate ----
+LOCAL obAge, obSex, obOn, obAt;
+// ---- the sick people in the order in which they got sick, the one that
+//      is picked, and the places of their squares ----
+LOCAL obOrd, obPk, obQx, obQy;
+// ---- the foods' names, with and without a capital ----
+LOCAL obNmC, obNmL;
+LOCAL obSeed, obSdOK;
+// ---- the house colours, and the minus sign that STRING writes ----
+LOCAL obBLUE, obMAG, obRED, obGRN, obORNG, obGRAY;
+LOCAL obFOOT, obGRID, obWHT, obBLK, obLBLU, obMn;
+LOCAL obLORG, obTINT;
+// ---- the place of the last tap ----
+LOCAL obTX, obTY, obLim;
+
+// ------------------------------------------------------------
+// SMALL HELPERS: numbers as text
+// ------------------------------------------------------------
+
+// ---- obCm: commas in big numbers (the fleet's routine, round 5) ----
+@@COMMA@@
+
+// A number with a fixed count of decimals, with its commas.
+obF(fmV, fmD)
+BEGIN
+  IF ABS(fmV) < 999 THEN RETURN STRING(ROUND(fmV, fmD), 2, fmD); END;
+  RETURN obCm(STRING(ROUND(fmV, fmD), 2, fmD));
+END;
+
+// A difference with its sign: "+65", "0", and the minus sign of STRING.
+obSg(sgV, sgD)
+BEGIN
+  LOCAL sgR;
+  sgR := ROUND(sgV, sgD);
+  IF sgR > 0 THEN RETURN "+" + obF(sgR, sgD); END;
+  RETURN obF(sgR, sgD);
+END;
+
+// The width in pixels of a text in font 1, from the widths that
+// GlyphProbe measured on the Virtual Calculator.
+obTW(twS)
+BEGIN
+  LOCAL twI, twW, twC;
+  twW := 0;
+  FOR twI FROM 1 TO DIM(twS) DO
+    twC := MID(twS, twI, 1);
+    IF INSTRING(" !'(),.:;I[]fijlt", twC) > 0 THEN
+      twW := twW + 3;
+    ELSE
+      IF INSTRING("*EFJLSTXYZ^acegksvxy", twC) > 0 OR twC == obMn THEN
+        twW := twW + 5;
+      ELSE
+        IF INSTRING("@MWm", twC) > 0 THEN twW := twW + 9; ELSE twW := twW + 6; END;
+      END;
+    END;
+  END;
+  RETURN twW;
+END;
+
+// A minute after midnight as a time of day: 900 is "3:00 PM".
+obTm(tmM)
+BEGIN
+  LOCAL tmH, tmN, tmA;
+  tmH := IP(tmM / 60) MOD 24;
+  tmN := tmM MOD 60;
+  tmA := " AM";
+  IF tmH >= 12 THEN tmA := " PM"; END;
+  tmH := tmH MOD 12;
+  IF tmH == 0 THEN tmH := 12; END;
+  IF tmN < 10 THEN RETURN STRING(tmH, 2, 0) + ":0" + STRING(tmN, 2, 0) + tmA; END;
+  RETURN STRING(tmH, 2, 0) + ":" + STRING(tmN, 2, 0) + tmA;
+END;
+
+// ------------------------------------------------------------
+// WAITING FOR A KEY OR A FINGER
+// ------------------------------------------------------------
+
+// A finger that is still down must not count as a new tap.  The
+// wait for the lift has a limit of one second (TICKS).
+obDrain()
+BEGIN
+  LOCAL drT;
+  drT := TICKS;
+  REPEAT UNTIL MOUSE(1) == -1 OR TICKS - drT > 1000;
+END;
+
+// After every INPUT, CHOOSE, or MSGBOX: empty the key buffer and
+// wait for the finger to lift.
+obAfter()
+BEGIN
+  REPEAT UNTIL GETKEY == -1;
+  obDrain();
+END;
+
+// Holds a page until a key or a tap: drain, wait, drain.  Returns
+// the key (-1 for a tap, with the place in obTX, obTY).
+obWaitAny()
+BEGIN
+  LOCAL wk, wm, wm1;
+  REPEAT wk := GETKEY; UNTIL wk == -1;
+  obDrain();
+  REPEAT
+    wk := GETKEY;
+    wm := MOUSE;
+    wm1 := wm(1);
+  UNTIL wk > -1 OR SIZE(wm1) > 0;
+  obTX := -1; obTY := -1;
+  IF SIZE(wm1) > 0 THEN obTX := wm1(1); obTY := wm1(2); wk := -1; END;
+  obDrain();
+  REPEAT UNTIL GETKEY == -1;
+  RETURN wk;
+END;
+
+// A message box, then the key buffer and the finger emptied.
+obMsg(msS)
+BEGIN
+  MSGBOX(msS);
+  obAfter();
+END;
+
+// A box in the middle of the screen while a long job runs.
+obBusy(buS)
+BEGIN
+  RECT_P(G0, 30, 100, 289, 136, obORNG, #FFF0DCh);
+  TEXTOUT_P(buS, G0, 40, 112, 1, obBLK, 240);
+END;
+
+// ------------------------------------------------------------
+// PAGES OF TEXT
+// ------------------------------------------------------------
+
+// A page with a frame and a title.
+obPage(pgT, pgC, pgF)
+BEGIN
+  DIMGROB_P(G1, 320, 240, obWHT);
+  RECT_P(G1, 4, 4, 315, 235, pgC, pgF);
+  TEXTOUT_P(pgT, G1, 12, 8, 2, pgC, 296);
+END;
+
+// One line of a page's text.
+obLn(lnS, lnY, lnC)
+BEGIN
+  TEXTOUT_P(lnS, G1, 12, lnY, 1, lnC, 300);
+END;
+
+// The footer, the blit, and the wait; returns the key (-1 for a tap).
+obPgEnd(peS)
+BEGIN
+  TEXTOUT_P(peS, G1, 12, 220, 1, obFOOT, 300);
+  BLIT_P(G0, 0, 0, G1);
+  RETURN obWaitAny();
+END;
+
+// obFrNote: a page of plain sentences: a title, the lines of ntL and a
+// footer.  It waits for a key or a tap and returns the key.
+obFrNote(ntT, ntL, ntF)
+BEGIN
+  LOCAL ntI, ntK;
+  RECT_P(G0, 0, 0, 319, 239, RGB(255,255,255));
+  RECT_P(G0, 4, 4, 315, 235, RGB(0,60,200), RGB(235,242,255));
+  TEXTOUT_P(ntT, G0, 14, 10, 3, RGB(0,60,200), 298);
+  FOR ntI FROM 1 TO SIZE(ntL) DO
+    TEXTOUT_P(ntL(ntI), G0, 14, 22 + 18 * ntI, 2, RGB(0,0,0), 298);
+  END;
+  TEXTOUT_P(ntF, G0, 14, 214, 2, RGB(100,100,100), 298);
+  ntK := obWaitAny();
+  RETURN ntK;
+END;
+
+// ------------------------------------------------------------
+// THE SUPPER OF 1940
+// ------------------------------------------------------------
+
+// Every food as not looked at yet, and the first one picked.
+obClear()
+BEGIN
+  LOCAL clI;
+  obSeen := MAKELIST(0, clI, 1, 14);
+  obDf := MAKELIST(0, clI, 1, 14);
+  obDs := {"", "", "", "", "", "", "", "", "", "", "", "", "", ""};
+  obDx := MAKELIST(0, clI, 1, 14);
+  obTb := MAKELIST(0, clI, 1, 14);
+  obSel := 1; obBy := 0; obPg := 1; obDone := 0; obBad := 0;
+END;
+
+// The 75 records (written by make_outbreaklab.py from OSWEGO.REC).
+obOld()
+BEGIN
+  LOCAL ldA, ldB, ldS, ldK;
+@@DATA@@
+  ldS := ldA + ldB;
+  obE := MAKELIST(INSTRING("NY", MID(ldS, ldK, 1)) - 1, ldK, 1, 1050);
+  obN := 75; obNS := 46;
+  obCase := 0; obGu := 12; obCo := 11; obTyp := 0; obPk := 1;
+  obClear();
+  obDone := obWas; obBad := obWasB;
+END;
+
+// ------------------------------------------------------------
+// COUNTING
+// ------------------------------------------------------------
+
+// Food tbF: {sick with some, people with some, sick with none, people
+// with none, people with no answer}.
+obTab(tbF)
+BEGIN
+  LOCAL tbI, tbV, tbO, tbA, tbB, tbC;
+  LOCAL tbD, tbX;
+  tbO := 75 * (tbF - 1);
+  tbA := 0; tbB := 0; tbC := 0; tbD := 0; tbX := 0;
+  FOR tbI FROM 1 TO obN DO
+    tbV := obE(tbO + tbI);
+    IF tbV == 1 THEN
+      tbB := tbB + 1; tbA := tbA + obS(tbI);
+    ELSE
+      IF tbV == 0 THEN tbD := tbD + 1; tbC := tbC + obS(tbI); ELSE tbX := tbX + 1; END;
+    END;
+  END;
+  RETURN {tbA, tbB, tbC, tbD, tbX};
+END;
+
+// Foods twF and twG together: the numbers of food twF among the people
+// with some of food twG, and then among the people with none: {sick with
+// some, people with some, sick with none, people with none, the same four
+// again, people with a missing answer}.
+obTwo(toF, toG)
+BEGIN
+  LOCAL toI, toV, toW, toL, toK;
+  toL := {0, 0, 0, 0, 0, 0, 0, 0, 0};
+  FOR toI FROM 1 TO obN DO
+    toV := obE(75 * (toF - 1) + toI);
+    toW := obE(75 * (toG - 1) + toI);
+    IF toV < 0 OR toW < 0 THEN
+      toL(9) := toL(9) + 1;
+    ELSE
+      // the place of the pair: 1, 3 with the second food; 5, 7 without
+      toK := 7 - 4 * toW - 2 * toV;
+      toL(toK) := toL(toK) + obS(toI);
+      toL(toK + 1) := toL(toK + 1) + 1;
+    END;
+  END;
+  RETURN toL;
+END;
+
+// A percent as a number; 0 for nobody of nobody.
+obPc(pcA, pcB)
+BEGIN
+  IF pcB == 0 THEN RETURN 0; END;
+  RETURN 100 * pcA / pcB;
+END;
+
+// The difference of food dfF in points.
+obDiff(dfF)
+BEGIN
+  LOCAL dfL;
+  dfL := obTab(dfF);
+  RETURN obPc(dfL(1), dfL(2)) - obPc(dfL(3), dfL(4));
+END;
+
+// Picks food piF, and keeps its numbers and its difference.
+obPick(piF)
+BEGIN
+  LOCAL piL;
+  obSel := piF;
+  IF obSeen(piF) == 0 THEN
+    piL := obTab(piF);
+    obTb(piF) := piL;
+    obDf(piF) := obPc(piL(1), piL(2)) - obPc(piL(3), piL(4));
+    obSeen(piF) := 1;
+    obDs(piF) := obSg(obDf(piF), 0);
+    obDx(piF) := 124 - obTW(obDs(piF));
+  END;
+END;
+
+// ------------------------------------------------------------
+// A MADE-UP SUPPER
+// ------------------------------------------------------------
+
+// The cause, the second suspect, and who got sick, drawn once as the
+// header says.  Returns 1 when their numbers point to the truth.
+obDeal(dlP, dlQ)
+BEGIN
+  LOCAL dlI, dlG, dlH, dlR, dlL, dlA;
+  LOCAL dlB, dlC, dlD;
+  obS := MAKELIST(0, dlI, 1, 75);
+  obNS := 0;
+  FOR dlI FROM 1 TO 75 DO
+    dlG := 0; dlH := 0;
+    IF RANDOM < dlP THEN dlG := 1; END;
+    IF obTyp == 0 THEN
+      IF RANDOM < 0.2 + 0.6 * dlG THEN dlH := 1; END;
+      dlR := 0.1 + 0.7 * dlG;
+    ELSE
+      IF RANDOM < dlQ THEN dlH := 1; END;
+      // neither, the second only, the cause only, both
+      dlL := {0.1, 0.5, 0.65, 0.95};
+      dlR := dlL(1 + dlH + 2 * dlG);
+    END;
+    obE(75 * (obGu - 1) + dlI) := dlG;
+    obE(75 * (obCo - 1) + dlI) := dlH;
+    IF RANDOM < dlR THEN obS(dlI) := 1; obNS := obNS + 1; END;
+  END;
+  dlL := obTwo(obCo, obGu);
+  IF MIN(MIN(dlL(2), dlL(4)), MIN(dlL(6), dlL(8))) < 5 THEN RETURN 0; END;
+  dlG := dlL(2) + dlL(4); dlH := dlL(2) + dlL(6);
+  IF MIN(dlG, dlH) < 15 OR MAX(dlG, dlH) > 60 THEN RETURN 0; END;
+  dlA := obDiff(obGu); dlB := obDiff(obCo);
+  IF dlA < 30 OR dlB < 20 OR dlB > dlA - 5 THEN RETURN 0; END;
+  dlC := obPc(dlL(1), dlL(2)) - obPc(dlL(3), dlL(4));
+  dlD := obPc(dlL(5), dlL(6)) - obPc(dlL(7), dlL(8));
+  IF obTyp == 0 THEN
+    IF ABS(dlC) > 15 OR ABS(dlD) > 15 THEN RETURN 0; END;
+  ELSE
+    IF dlC < 15 OR dlD < 25 THEN RETURN 0; END;
+  END;
+  RETURN 1;
+END;
+
+// A new made-up supper.
+obNew()
+BEGIN
+  LOCAL nwI, nwF, nwN, nwP, nwOK, nwD;
+  obBusy("Making up a supper for 75 people ...");
+  obN := 75;
+  obTyp := IP(2 * RANDOM);
+  obGu := MIN(14, IP(14 * RANDOM) + 1);
+  obCo := MIN(13, IP(13 * RANDOM) + 1);
+  IF obCo >= obGu THEN obCo := obCo + 1; END;
+  obE := MAKELIST(0, nwI, 1, 1050);
+  REPEAT
+    nwOK := obDeal(0.4 + 0.2 * RANDOM, 0.4 + 0.2 * RANDOM);
+  UNTIL nwOK == 1;
+  nwD := obDiff(obCo) - 3;
+  FOR nwF FROM 1 TO 14 DO
+    IF nwF <> obGu AND nwF <> obCo THEN
+      REPEAT
+        nwP := 0.35 + 0.3 * RANDOM;
+        nwN := 0;
+        FOR nwI FROM 1 TO 75 DO
+          IF RANDOM < nwP THEN
+            obE(75 * (nwF - 1) + nwI) := 1; nwN := nwN + 1;
+          ELSE
+            obE(75 * (nwF - 1) + nwI) := 0;
+          END;
+        END;
+        nwOK := 0;
+        IF nwN >= 15 AND nwN <= 60 THEN
+          IF ABS(obDiff(nwF)) <= nwD THEN nwOK := 1; END;
+        END;
+      UNTIL nwOK == 1;
+    END;
+  END;
+  obMade := obMade + 1;
+  obCase := obMade;
+  obClear();
+END;
+
+// ------------------------------------------------------------
+// PAGE 1: ONE FOOD AT A TIME
+// ------------------------------------------------------------
+
+// The list of the 14 foods at the left: a red frame around the food that
+// is picked, and a green one around the second food of page 2.
+obList()
+BEGIN
+  LOCAL liI, liY;
+  FOR liI FROM 1 TO 14 DO
+    liY := 33 + 13 * (liI - 1);
+    IF liI == obSel THEN RECT_P(G1, 2, liY - 1, 127, liY + 12, obRED, obLORG); END;
+    IF liI == obBy AND obPg == 2 THEN RECT_P(G1, 2, liY - 1, 127, liY + 12, obGRN, #DCF5E1h); END;
+    TEXTOUT_P(obNmC(liI), G1, 6, liY, 1, obBLK, 96);
+    IF obSeen(liI) == 1 THEN TEXTOUT_P(obDs(liI), G1, obDx(liI), liY, 1, obMAG, 30); END;
+  END;
+END;
+
+// The top of a page: the title and the supper.
+obTop(tpS)
+BEGIN
+  DIMGROB_P(G1, 320, 240, obWHT);
+  TEXTOUT_P(tpS, G1, 6, 2, 2, obBLUE, 312);
+  IF obCase == 0 THEN
+    TEXTOUT_P("A church supper in 1940: " + obF(obNS, 0) + " of the 75 people got sick.", G1, 6, 19, 1, obGRAY, 312);
+  ELSE
+    TEXTOUT_P("Made-up supper " + obF(obCase, 0) + ": " + obF(obNS, 0) + " of the 75 people got sick.", G1, 6, 19, 1, obGRAY, 312);
+  END;
+END;
+
+// A bar of brA of brB people at the height brY, brW pixels for 100%, and
+// its percent after it, to the right of the green line at brQ when it
+// would touch that line (0: no line); "nobody" when there is nobody.
+obBar(brX, brY, brH, brW, brA, brB, brC, brQ)
+BEGIN
+  LOCAL brL, brT;
+  IF brB == 0 THEN
+    TEXTOUT_P("nobody", G1, brX + 2, brY - 1, 1, obGRAY, 44);
+    RETURN 0;
+  END;
+  brL := MAX(1, ROUND(brW * brA / brB, 0));
+  RECT_P(G1, brX, brY, brX + brL, brY + brH, brC, brC);
+  brT := brX + brL + 4;
+  IF brQ > brT - 4 AND brQ < brT + 28 THEN brT := brQ + 5; END;
+  TEXTOUT_P(obF(100 * brA / brB, 0) + "%", G1, brT, brY + IP((brH - 10) / 2), 1, brC, 34);
+  RETURN 1;
+END;
+
+obDraw()
+BEGIN
+  LOCAL dwL, dwK, dwX, dwY, dwD, dwM;
+  obPick(obSel);
+  obTop("OutbreakLab: which food made them sick?");
+  obList();
+  dwL := obTb(obSel);
+  dwX := ROUND(134 + 148 * obNS / obN, 0);
+  TEXTOUT_P(obNmC(obSel), G1, 134, 33, 2, obBLUE, 184);
+  TEXTOUT_P("Had some: " + obF(dwL(1), 0) + " of " + obF(dwL(2), 0) + " got sick.", G1, 134, 51, 1, obBLUE, 184);
+  obBar(134, 65, 12, 148, dwL(1), dwL(2), obBLUE, dwX);
+  TEXTOUT_P("Had none: " + obF(dwL(3), 0) + " of " + obF(dwL(4), 0) + " got sick.", G1, 134, 82, 1, obMAG, 184);
+  obBar(134, 96, 12, 148, dwL(3), dwL(4), obMAG, dwX);
+  // ---- the percent of all the people: a green line at each bar, with a
+  //      white edge so that it shows on the bar, too ----
+  FOR dwY FROM 63 TO 94 STEP 31 DO
+    RECT_P(G1, dwX - 1, dwY, dwX + 2, dwY + 16, obWHT, obWHT);
+    RECT_P(G1, dwX, dwY, dwX + 1, dwY + 16, obGRN, obGRN);
+  END;
+  TEXTOUT_P("Green line: all 75 people, " + obF(100 * obNS / obN, 0) + "%.", G1, 134, 114, 1, obGRN, 184);
+  // ---- the difference and the ratio ----
+  dwD := obDf(obSel);
+  TEXTOUT_P("Difference: " + obSg(dwD, 1) + " points", G1, 134, 131, 1, obBLK, 184);
+  IF dwL(3) > 0 THEN
+    TEXTOUT_P("Risk ratio: " + obF((dwL(1) / dwL(2)) / (dwL(3) / dwL(4)), 2), G1, 134, 144, 1, obBLK, 184);
+  ELSE
+    TEXTOUT_P("No risk ratio: nobody in the", G1, 134, 144, 1, obBLK, 184);
+    TEXTOUT_P("second group got sick.", G1, 134, 156, 1, obBLK, 184);
+  END;
+  IF dwL(5) > 0 THEN TEXTOUT_P("1 person gave no answer.", G1, 134, 157, 1, obGRAY, 184); END;
+  // ---- what to do next ----
+  dwK := 0;
+  FOR dwY FROM 1 TO 14 DO dwK := dwK + obSeen(dwY); END;
+  IF obDone == 3 THEN
+    dwM := {"Both questions are answered.", "Tap New for a made-up supper.", "Without a wrong answer: " + obF(obSolv, 0) + " of " + obF(obPlay, 0)};
+  ELSE
+    IF obDone == 2 THEN
+      dwM := {"One more question, about", obNmL(obCo) + ": tap Split,", "and then tap Answer."};
+    ELSE
+      IF dwK < 14 THEN
+        dwM := {"You have looked at " + obF(dwK, 0) + " of the 14 foods.", "Slide your finger down the list, or", "press the up or down arrow key."};
+      ELSE
+        dwM := {"You have looked at all 14 foods. Tap", "Split to test two foods together, or", "tap Answer to name the cause."};
+      END;
+    END;
+  END;
+  TEXTOUT_P(dwM(1), G1, 134, 176, 1, obORNG, 184);
+  TEXTOUT_P(dwM(2), G1, 134, 189, 1, obORNG, 184);
+  TEXTOUT_P(dwM(3), G1, 134, 202, 1, obORNG, 184);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Split", "Times", "Answer", "New", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 2: TWO FOODS TOGETHER
+// ------------------------------------------------------------
+
+// Asks for the second food.  Returns 1 when there is one.
+obAskBy()
+BEGIN
+  LOCAL abI;
+  abI := 0;
+  CHOOSE(abI, "Choose a second food", obNmC);
+  obAfter();
+  IF abI > 0 AND abI == obSel THEN
+    obMsg("The second food must differ from the food in the red frame, so nothing was changed.");
+    abI := 0;
+  END;
+  IF abI > 0 THEN obBy := abI; END;
+  RETURN IFTE(obBy > 0, 1, 0);
+END;
+
+obDraw2()
+BEGIN
+  LOCAL d2L, d2A, d2B, d2C, d2Y, d2K;
+  LOCAL d2S, d2M;
+  obPick(obSel);
+  obTop("OutbreakLab: two foods together");
+  obList();
+  d2L := obTwo(obSel, obBy);
+  TEXTOUT_P(obNmC(obSel), G1, 134, 33, 2, obBLUE, 184);
+  d2M := 999;
+  FOR d2K FROM 0 TO 1 DO
+    d2Y := 50 + 54 * d2K;
+    d2B := 4 * d2K;
+    d2A := d2L(d2B + 2) + d2L(d2B + 4);
+    d2M := MIN(d2M, MIN(d2L(d2B + 2), d2L(d2B + 4)));
+    IF d2K == 0 THEN d2S := " people had "; ELSE d2S := " people had no "; END;
+    TEXTOUT_P(obF(d2A, 0) + d2S + obNmL(obBy) + ":", G1, 134, d2Y, 1, obGRN, 184);
+    TEXTOUT_P("Had some: " + obF(d2L(d2B + 1), 0) + " of " + obF(d2L(d2B + 2), 0), G1, 134, d2Y + 13, 1, obBLUE, 98);
+    obBar(234, d2Y + 14, 9, 48, d2L(d2B + 1), d2L(d2B + 2), obBLUE, 0);
+    TEXTOUT_P("Had none: " + obF(d2L(d2B + 3), 0) + " of " + obF(d2L(d2B + 4), 0), G1, 134, d2Y + 26, 1, obMAG, 98);
+    obBar(234, d2Y + 27, 9, 48, d2L(d2B + 3), d2L(d2B + 4), obMAG, 0);
+    IF MIN(d2L(d2B + 2), d2L(d2B + 4)) > 0 THEN
+      d2C := obPc(d2L(d2B + 1), d2L(d2B + 2)) - obPc(d2L(d2B + 3), d2L(d2B + 4));
+      TEXTOUT_P("Difference: " + obSg(d2C, 1) + " points", G1, 134, d2Y + 39, 1, obBLK, 184);
+    ELSE
+      TEXTOUT_P("There is nobody to compare.", G1, 134, d2Y + 39, 1, obBLK, 184);
+    END;
+  END;
+  TEXTOUT_P("All people together: " + obSg(obDf(obSel), 1) + " points", G1, 134, 158, 1, obBLK, 184);
+  TEXTOUT_P("A food that makes people sick keeps", G1, 134, 176, 1, obORNG, 184);
+  TEXTOUT_P("a large difference in both groups.", G1, 134, 188, 1, obORNG, 184);
+  IF d2M < 10 THEN
+    TEXTOUT_P("A group of under 10 can mislead.", G1, 134, 203, 1, obRED, 184);
+  ELSE
+    TEXTOUT_P("Tap Swap to exchange the two foods.", G1, 134, 203, 1, obGRAY, 184);
+  END;
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Second", "Swap", "Back", "Answer", "Help", "Menu"});
+END;
+
+// ------------------------------------------------------------
+// PAGE 3: WHEN THEY GOT SICK (only the supper of 1940)
+// ------------------------------------------------------------
+
+// What person peP was: "A boy, 8".
+obWho(peP)
+BEGIN
+  LOCAL peA;
+  peA := obAge(peP);
+  IF MID(obSex, peP, 1) == "F" THEN
+    IF peA < 18 THEN RETURN "A girl, " + obF(peA, 0); END;
+    RETURN "A woman, " + obF(peA, 0);
+  END;
+  IF peA < 18 THEN RETURN "A boy, " + obF(peA, 0); END;
+  RETURN "A man, " + obF(peA, 0);
+END;
+
+// The color of a person's square: blue with the food, white with none of
+// it, and light gray without an answer.
+obHue(huP)
+BEGIN
+  LOCAL huV;
+  huV := obE(75 * (obSel - 1) + huP);
+  IF huV == 1 THEN RETURN obBLUE; END;
+  IF huV == 0 THEN RETURN obWHT; END;
+  RETURN obGRID;
+END;
+
+obDraw3()
+BEGIN
+  LOCAL d3I, d3P, d3B, d3H, d3X, d3Y;
+  LOCAL d3V, d3C, d3S;
+  obPick(obSel);
+  DIMGROB_P(G1, 320, 240, obWHT);
+  TEXTOUT_P("OutbreakLab: when did they get sick?", G1, 6, 2, 2, obBLUE, 312);
+  TEXTOUT_P("Each square is one of the 46 sick people.  Tap a square.", G1, 6, 19, 1, obGRAY, 312);
+  RECT_P(G1, 7, 34, 15, 42, obBLUE, obBLUE);
+  TEXTOUT_P("had some " + obNmL(obSel), G1, 19, 32, 1, obBLUE, 140);
+  RECT_P(G1, 167, 34, 175, 42, obGRAY, obWHT);
+  TEXTOUT_P("had none", G1, 179, 32, 1, obGRAY, 60);
+  // ---- the hours: 2 PM is at x = 14, and each hour is 14 pixels ----
+  LINE_P(G1, 12, 151, 310, 151, obGRAY);
+  FOR d3I FROM 15 TO 33 STEP 3 DO
+    d3X := 14 + 14 * (d3I - 14);
+    LINE_P(G1, d3X, 151, d3X, 155, obGRAY);
+    IF d3I == 24 THEN
+      d3S := "midnight";
+    ELSE
+      d3S := STRING(IFTE(d3I < 24, d3I - 12, d3I - 24), 2, 0) + IFTE(d3I < 24, " PM", " AM");
+    END;
+    TEXTOUT_P(d3S, G1, d3X - IP(obTW(d3S) / 2), 156, 1, obGRAY, 50);
+  END;
+  // ---- the supper, 6 to 11 PM ----
+  RECT_P(G1, 70, 147, 140, 150, obORNG, obORNG);
+  TEXTOUT_P("supper", G1, 72, 135, 1, obORNG, 38);
+  // ---- the squares ----
+  d3H := MAKELIST(0, d3I, 1, 21);
+  obQx := MAKELIST(0, d3I, 1, 46); obQy := MAKELIST(0, d3I, 1, 46);
+  FOR d3I FROM 1 TO 46 DO
+    d3P := obOrd(d3I);
+    d3B := IP(obOn(d3P) / 60) - 13;
+    d3X := 15 + 14 * (d3B - 1);
+    d3Y := 137 - 9 * d3H(d3B);
+    d3H(d3B) := d3H(d3B) + 1;
+    obQx(d3I) := d3X; obQy(d3I) := d3Y;
+    d3C := obHue(d3P);
+    RECT_P(G1, d3X, d3Y, d3X + 11, d3Y + 7, obGRAY, d3C);
+  END;
+  d3X := obQx(obPk); d3Y := obQy(obPk);
+  d3P := obOrd(obPk);
+  d3C := obHue(d3P);
+  RECT_P(G1, d3X - 1, d3Y - 1, d3X + 12, d3Y + 8, obRED, d3C);
+  RECT_P(G1, d3X, d3Y, d3X + 11, d3Y + 7, obRED, d3C);
+  // ---- the person who is picked ----
+  TEXTOUT_P(obWho(d3P) + ".  Got sick at " + obTm(obOn(d3P)) + " on April " + IFTE(obOn(d3P) < 1440, "18", "19") + ".", G1, 6, 174, 1, obRED, 312);
+  IF obAt(d3P) >= 0 THEN d3S := "Ate at " + obTm(obAt(d3P)) + ".  "; ELSE d3S := "The hour of eating is not known.  "; END;
+  d3V := obE(75 * (obSel - 1) + d3P);
+  TEXTOUT_P(d3S + IFTE(d3V == 1, "Had some ", IFTE(d3V == 0, "Had no ", "No answer about ")) + obNmL(obSel) + ".", G1, 6, 187, 1, obRED, 312);
+  TEXTOUT_P("44 of the 46 got sick between 9 PM and 3 AM.", G1, 6, 203, 1, obBLK, 312);
+  BLIT_P(G0, 0, 0, G1);
+  DRAWMENU({"Food", "", "Back", "", "Help", "Menu"});
+END;
+
+// The square under a finger at tqX, tqY, or 0.
+obSquare(tqX, tqY)
+BEGIN
+  LOCAL tqI;
+  FOR tqI FROM 1 TO 46 DO
+    IF tqX >= obQx(tqI) - 1 AND tqX <= obQx(tqI) + 12 AND tqY >= obQy(tqI) - 1 AND tqY <= obQy(tqI) + 7 THEN RETURN tqI; END;
+  END;
+  RETURN 0;
+END;
+
+// The food of the list under a finger at rwX, rwY, or 0.
+obRow(rwX, rwY)
+BEGIN
+  IF rwX > 129 OR rwY < 32 OR rwY > 214 THEN RETURN 0; END;
+  RETURN MAX(1, MIN(14, IP((rwY - 32) / 13) + 1));
+END;
+
+// A finger that slides, from the place slX, slY: on pages 1 and 2 the
+// food under it is picked, and on page 3 the person, for as long as the
+// finger is down, and the page is drawn again each time the pick
+// changes.  The wait has a limit of 20 seconds (TICKS), because a MOUSE
+// reading can stay "down" on some hardware.
+obSlide(slX, slY)
+BEGIN
+  LOCAL slM, slM1, slT, slQ;
+  slT := TICKS;
+  REPEAT
+    IF obPg == 3 THEN
+      slQ := obSquare(slX, slY);
+      IF slQ > 0 AND slQ <> obPk THEN obPk := slQ; obDraw3(); END;
+    ELSE
+      slQ := obRow(slX, slY);
+      IF slQ > 0 AND slQ <> obSel AND (obPg == 1 OR slQ <> obBy) THEN
+        obPick(slQ);
+        IF obPg == 1 THEN obDraw(); ELSE obDraw2(); END;
+      END;
+    END;
+    slM := MOUSE;
+    slM1 := slM(1);
+    IF SIZE(slM1) > 0 THEN slX := slM1(1); slY := slM1(2); END;
+  UNTIL SIZE(slM1) == 0 OR TICKS - slT > 20000;
+END;
+
+// ------------------------------------------------------------
+// THE ANSWER
+// ------------------------------------------------------------
+
+// The line on the score.
+obScore()
+BEGIN
+  RETURN "Solved without a wrong answer: " + obF(obSolv, 0) + " of " + obF(obPlay, 0) + IFTE(obPlay == 1, " supper.", " suppers.");
+END;
+
+// The first question: which food is the cause?
+obAns1()
+BEGIN
+  LOCAL anI, anL;
+  anI := 0;
+  CHOOSE(anI, "Name this food as the cause?", {"Yes: " + obNmL(obSel), "No, go back"});
+  obAfter();
+  IF anI <> 1 THEN RETURN 0; END;
+  anL := obTb(obSel);
+  IF obSel == obGu THEN
+    obDone := 2;
+    obPick(obCo); obBy := obGu; obPg := 1;
+    obFrNote("Yes: the " + obNmL(obGu), {obF(anL(1), 0) + " of the " + obF(anL(2), 0) + " people who had some got sick, and",
+      "only " + obF(anL(3), 0) + " of the " + obF(anL(4), 0) + " people who had none.", "", "One more question, about " + obNmL(obCo) + ".",
+      "Did this food make people sick, too, or did it only", "come along with the first one? Tap Split to find", "out. Then tap Answer again."},
+      "Press any key or tap the screen to go on.");
+  ELSE
+    obDone := 1; obBad := obBad + 1;
+    obFrNote("No: not the " + obNmL(obSel), {obF(anL(1), 0) + " of the " + obF(anL(2), 0) + " people who had some got sick, and",
+      obF(anL(3), 0) + " of the " + obF(anL(4), 0) + " people who had none.", "", "Look at all 14 foods, and find the one with the",
+      "largest difference in the list."}, "Press any key or tap the screen to go back.");
+  END;
+  RETURN 1;
+END;
+
+// The second question: did the second suspect make people sick, too?
+obAns2()
+BEGIN
+  LOCAL aqI, aqL, aqT, aqO, aqM;
+  aqI := 0;
+  CHOOSE(aqI, "About " + obNmL(obCo) + ":", {"It made people sick, too", "It only came along"});
+  obAfter();
+  IF aqI == 0 THEN RETURN 0; END;
+  obDone := 3; obPlay := obPlay + 1; obPg := 1;
+  aqT := "Right: ";
+  IF aqI <> 2 - obTyp THEN aqT := "No: "; obBad := obBad + 1; END;
+  IF obBad == 0 THEN obSolv := obSolv + 1; END;
+  aqL := obTwo(obCo, obGu);
+  // with the cause for a food that only came along, and without the cause
+  // for one that made people sick, too
+  aqO := 4 * obTyp;
+  aqM := {"Among the people who had " + IFTE(obTyp == 1, "no ", "") + obNmL(obGu) + ",",
+    obF(obPc(aqL(aqO + 1), aqL(aqO + 2)), 0) + "% of those who had " + obNmL(obCo) + " got sick,", "and " + obF(obPc(aqL(aqO + 3), aqL(aqO + 4)), 0) + "% of those who had none."};
+  IF obCase == 0 THEN
+    obFrNote(aqT + "it only came along", {aqM(1), aqM(2), aqM(3), "The laboratory found Staphylococcus aureus in the", "vanilla ice cream. This bacterium causes food",
+      "poisoning. Help page 5 tells what was learned later.", "", obScore()}, "Press any key or tap the screen to go back.");
+  ELSE
+    IF obTyp == 0 THEN
+      obFrNote(aqT + "it only came along", {aqM(1), aqM(2), aqM(3), "In this made-up supper, only the first food made", "people sick, and many people had both.", "", "", obScore()},
+        "Press any key or tap the screen to go back.");
+    ELSE
+      obFrNote(aqT + "it made people sick, too", {aqM(1), aqM(2), aqM(3), "In this made-up supper, both foods made people", "sick, and people who had both got sick most often.", "", "", obScore()},
+        "Press any key or tap the screen to go back.");
+    END;
+  END;
+  RETURN 1;
+END;
+
+obAns()
+BEGIN
+  IF obDone == 3 THEN
+    obMsg("Both questions about this supper are answered. Tap New for a made-up supper.");
+  ELSE
+    IF obDone == 2 THEN obAns2(); ELSE obAns1(); END;
+  END;
+  IF obCase == 0 THEN obWas := obDone; obWasB := obBad; END;
+END;
+
+// ------------------------------------------------------------
+// HELP
+// ------------------------------------------------------------
+
+// Help page hgI; returns the key that ended it.
+obHlpPg(hgI)
+BEGIN
+  IF hgI == 1 THEN
+    obPage("OutbreakLab help 1/6: The supper of 1940", obBLUE, obLBLU);
+    obLn("On April 18, 1940, people of Lycoming, a village in Oswego", 30, obBLK);
+    obLn("County, New York, had supper in the basement of their church.", 43, obBLK);
+    obLn("That night many of them got sick.  The health department", 56, obBLK);
+    obLn("asked 75 of about 80 people what they had eaten and whether", 69, obBLK);
+    obLn("they had become sick, and 46 of the 75 had.", 82, obBLK);
+    obLn("To find the cause, the investigators compared, for every food,", 100, obBLUE);
+    obLn("the people who had some with the people who had none.", 113, obBLUE);
+    obLn("This program has the same 75 records, so you can do the same.", 126, obBLUE);
+    obLn("People who study crime make the same comparison.  What do", 144, obMAG);
+    obLn("the houses that were broken into have in common that the", 157, obMAG);
+    obLn("houses that were not broken into do not have?", 170, obMAG);
+    obLn("The Answer button asks for the cause, and then whether a second", 188, obGRN);
+    obLn("food made people sick, too.  New makes up another supper.", 201, obGRN);
+  END;
+  IF hgI == 2 THEN
+    obPage("OutbreakLab help 2/6: Reading the bars", obBLUE, obWHT);
+    obLn("The blue bar is the percent who got sick among the people who", 30, obBLUE);
+    obLn("had some of the food.  The magenta bar is the percent who got", 43, obBLUE);
+    obLn("sick among the people who had none.  In public health each of", 56, obBLUE);
+    obLn("these percents is called an attack rate.", 69, obBLUE);
+    obLn("Difference: the first percent minus the second, in points.", 87, obBLK);
+    obLn("Near 0, the food seems to have made no difference.  Far above", 100, obBLK);
+    obLn("0, it may be the cause.  The list keeps every difference.", 113, obBLK);
+    obLn("Risk ratio: the first percent divided by the second.  A ratio", 131, obBLK);
+    obLn("of 2 means that the first group got sick twice as often.", 144, obBLK);
+    obLn("The program subtracts and divides first, and rounds last.", 162, obGRN);
+    obLn("Only 4 people had milk, and 6 had fruit salad.  With so few", 180, obORNG);
+    obLn("people, one person more or less changes the percent a lot.", 193, obORNG);
+  END;
+  IF hgI == 3 THEN
+    obPage("OutbreakLab help 3/6: Two foods together", obBLUE, obWHT);
+    obLn("People who take one food often take another one with it.  If", 28, obBLK);
+    obLn("the first one makes them sick, the second one looks bad, too.", 40, obBLK);
+    obLn("This is called confounding.  ConfoundLab shows it with towns.", 52, obBLK);
+    obLn("The Split button puts the people into two groups, those who", 68, obBLUE);
+    obLn("had a second food and those who had none of it, and compares", 80, obBLUE);
+    obLn("the first food inside each group.", 92, obBLUE);
+    obLn("Try it: tap Cakes.  The difference is 13.2 points.  Then tap", 108, obMAG);
+    obLn("Split, and choose the food with the largest difference.  Among", 120, obMAG);
+    obLn("the 54 people who had that food, the cakes made almost no", 132, obMAG);
+    obLn("difference.  The other group has only 21 people, so random", 144, obMAG);
+    obLn("variation can make its difference large.", 156, obMAG);
+    obLn("A food that makes people sick keeps a large difference in both", 172, obGRN);
+    obLn("groups.  A food that only came along with it does not.  The", 184, obGRN);
+    obLn("Swap button exchanges the two foods.", 196, obGRN);
+  END;
+  IF hgI == 4 THEN
+    obPage("OutbreakLab help 4/6: When they got sick", obBLUE, obWHT);
+    obLn("Times draws a square for every sick person above the hour when", 30, obBLK);
+    obLn("the person got sick.  In public health this picture is called", 43, obBLK);
+    obLn("an epidemic curve.  Tap a square to read about that person.", 56, obBLK);
+    obLn("44 of the 46 got sick between 9 PM and 3 AM.  One hill, only", 74, obBLUE);
+    obLn("a few hours wide, points to one source at one time.  A sickness", 87, obBLUE);
+    obLn("that passes from person to person lasts longer and often has", 100, obBLUE);
+    obLn("several hills.", 113, obBLUE);
+    obLn("22 of the sick people said when they ate.  They got sick 3 to", 131, obMAG);
+    obLn("7 hours later.", 144, obMAG);
+    obLn("The Food button changes the food that colors the squares.", 162, obGRN);
+    obLn("One square stands alone at 3 PM, before the supper.  Tap it,", 180, obORNG);
+    obLn("and read at what hour that person ate.", 193, obORNG);
+  END;
+  IF hgI == 5 THEN
+    obPage("OutbreakLab help 5/6: What they found", obBLUE, obLBLU);
+    obLn("Read this page after you have named the cause.", 30, obRED);
+    obLn("It was the vanilla ice cream.  Two women made it at home.  The", 46, obBLK);
+    obLn("mix stood in the church overnight without being cooled, and", 59, obBLK);
+    obLn("the laboratory found Staphylococcus aureus in the ice cream.", 72, obBLK);
+    obLn("Its poison makes people sick 30 minutes to 8 hours after they", 85, obBLK);
+    obLn("eat (CDC).", 98, obBLK);
+    obLn("3 people got sick who said they had no vanilla ice cream.  All", 114, obBLUE);
+    obLn("3 had the chocolate, and one scoop served both.", 127, obBLUE);
+    obLn("The boy of 8 who got sick at 3 PM was given vanilla ice cream", 143, obMAG);
+    obLn("at 11 AM, while it was being made.", 156, obMAG);
+    obLn("Where the bacteria came from was never settled.  In 1972 the", 172, obGRN);
+    obLn("village's health officer remembered an infected finger on one", 185, obGRN);
+    obLn("of the two women.  The women did not (Gross, 1976).", 198, obGRN);
+  END;
+  IF hgI == 6 THEN
+    obPage("OutbreakLab help 6/6: Settings, Home, and sources", obBLUE, obWHT);
+    obLn("Choose Settings in the menu, and type a seed above 0, and the", 30, obBLK);
+    obLn("made-up suppers are the same ones every time.", 43, obBLK);
+    obLn("When the program ends, the list OB_VALS in Home holds the", 59, obGRN);
+    obLn("supper (0 for 1940), the food, sick and all with some, sick and", 72, obGRN);
+    obLn("all with none, the second food, the suppers solved without a", 85, obGRN);
+    obLn("wrong answer, and the suppers solved.", 98, obGRN);
+    obLn("Records: Epi Info 6 (CDC), a program in the public domain.", 114, obGRAY);
+    obLn("Gross, M. (1976). Oswego County revisited. Public Health", 127, obGRAY);
+    obLn("Reports, 91(2), 168-170.", 140, obGRAY);
+    obLn("CDC. (2003). Oswego: An outbreak of gastrointestinal illness", 153, obGRAY);
+    obLn("following a church supper (Case study 401-303).", 166, obGRAY);
+    obLn("One person gave no answer about the mashed potatoes, and", 182, obORNG);
+    obLn("another about the chocolate ice cream.  They are left out there.", 195, obORNG);
+  END;
+  RETURN obPgEnd("Page " + STRING(hgI, 2, 0) + " of 6.  Arrow keys turn the page.  Press Esc to go back.");
+END;
+
+// The first page of Help: how to read the result.
+obFrHelp()
+BEGIN
+  RETURN obFrNote("Help: reading the result", {"Compare the two percents. If a food is the cause,",
+    "many of the people who had some got sick, and few",
+    "of the people who had none did. One large",
+    "difference is a clue and not a proof, because people",
+    "who had one food often had another one with it."}, "Tap the screen for more help, or press Esc to go back.");
+END;
+
+// Help opens at page hpP, the one about the screen in sight.
+obHelp(hpP)
+BEGIN
+  LOCAL hpK;
+  IF hpP == 1 THEN IF obFrHelp() == 4 THEN RETURN 0; END; END;
+  WHILE hpP >= 1 AND hpP <= 6 DO
+    hpK := obHlpPg(hpP);
+    IF hpK == 4 THEN RETURN 0; END;
+    IF hpK == 7 THEN hpP := MAX(1, hpP - 1); ELSE hpP := hpP + 1; END;
+  END;
+  RETURN 0;
+END;
+
+// ------------------------------------------------------------
+// THE SETTINGS, THE MENU, AND THE START
+// ------------------------------------------------------------
+
+// Sets the random numbers from the seed.
+obStart()
+BEGIN
+  obSdOK := 1;
+  IF obSeed > 0 THEN
+    IFERR RANDSEED(obSeed); THEN obSdOK := 0; END;
+  ELSE
+    IFERR RANDSEED(1 + TICKS MOD 1000000); THEN obSdOK := 1; END;
+  END;
+END;
+
+// The seed.  Cancel changes nothing.
+obSet()
+BEGIN
+  LOCAL seGo, seS, seOK;
+  seS := obSeed;
+  seGo := 0;
+  WHILE seGo == 0 DO
+    seOK := INPUT({{seS,[0]}}, "Settings", {"Seed:"}, {"From 0 to 9,999; 0 gives new suppers"});
+    obAfter();
+    IF seOK == 0 THEN RETURN 0; END;
+    IF seS < 0 OR seS > 9999 OR FP(seS) <> 0 THEN
+      obMsg("The seed must be a whole number from 0 to 9,999, so nothing was changed.");
+    ELSE
+      seGo := 1;
+    END;
+  END;
+  obSeed := seS;
+  obStart();
+  IF obSdOK == 0 THEN obMsg("The seed could not be set on this calculator, so the made-up suppers will be new ones."); END;
+  RETURN 1;
+END;
+
+// Opens page 2 or page 3, when it can be opened.
+obGo(goP)
+BEGIN
+  IF goP == 2 THEN
+    IF obBy == obSel THEN obBy := 0; END;
+    IF obBy == 0 THEN obAskBy(); END;
+    IF obBy > 0 THEN obPg := 2; END;
+  END;
+  IF goP == 3 THEN
+    IF obCase > 0 THEN
+      obMsg("Only the supper of 1940 has a record of when people got sick. To see it, choose The supper of 1940 in the menu.");
+    ELSE
+      obPg := 3;
+    END;
+  END;
+END;
+
+obMenu()
+BEGIN
+  LOCAL muI;
+  muI := 0;
+  CHOOSE(muI, "OutbreakLab", {"One food at a time", "Two foods together", "When they got sick", "New made-up supper",
+    "The supper of 1940", "Settings", "Help", "Quit"});
+  obAfter();
+  IF muI == 1 THEN obPg := 1; END;
+  IF muI == 2 THEN obGo(2); END;
+  IF muI == 3 THEN obGo(3); END;
+  IF muI == 4 THEN obNew(); END;
+  IF muI == 5 THEN obOld(); END;
+  IF muI == 6 THEN obSet(); END;
+  IF muI == 7 THEN obHelp(IFTE(obPg == 1, 1, obPg + 1)); END;
+  IF muI == 8 THEN RETURN 0; END;
+  RETURN 1;
+END;
+
+obInit()
+BEGIN
+  // ---- house colours ----
+  obBLUE := #003CC8h; obMAG := #C800C8h; obRED := #FF0000h;
+  obGRN := #008C3Ch; obORNG := #C83C00h; obGRAY := #5A5A5Ah;
+  obFOOT := #1E90FFh; obGRID := #E1E4EBh; obWHT := #FFFFFFh;
+  obBLK := #000000h; obLBLU := #DCE6FFh; obLORG := #FFF0DCh;
+  obTINT := #C41045h;
+  // ---- the minus sign that STRING writes ----
+  obMn := CHAR(8722);
+  obTX := -1; obTY := -1;
+@@NAMES@@
+  obPlay := 0; obSolv := 0; obSeed := 0;
+  obWas := 0; obWasB := 0; obMade := 0; obLim := 12849221;
+  obOld();
+  obStart();
+  OB_VALS := {};
+END;
+
+// OB_VALS: the last numbers, kept in Home.
+obVals()
+BEGIN
+  LOCAL vaL;
+  vaL := obTab(obSel);
+  OB_VALS := {obCase, obSel, vaL(1), vaL(2), vaL(3), vaL(4), obBy, obSolv, obPlay};
+END;
+
+// The opening page.
+obWelcome()
+BEGIN
+  DIMGROB_P(G1, 320, 240, obWHT);
+  RECT_P(G1, 4, 4, 315, 235, obORNG, obLORG);
+  TEXTOUT_P("OutbreakLab", G1, 14, 10, 3, obBLUE, 230);
+  TEXTOUT_P("beta ver01", G1, 244, 14, 1, obGRAY, 64);
+  TEXTOUT_P("After a church supper in 1940, 46 of 75 people", G1, 14, 35, 2, obBLK, 298);
+  TEXTOUT_P("got sick. Which of the 14 foods was the cause?", G1, 14, 51, 2, obBLK, 298);
+  TEXTOUT_P("Slide your finger or mouse down the list of foods.", G1, 14, 71, 2, obBLK, 298);
+  TEXTOUT_P("Two bars change: one for the people who had some,", G1, 14, 87, 2, obBLK, 298);
+  TEXTOUT_P("and one for the people who had none.", G1, 14, 103, 2, obBLK, 298);
+  TEXTOUT_P("When you know the cause, tap the Answer button.", G1, 14, 123, 2, obBLK, 298);
+  TEXTOUT_P("The Split button tests two foods together.  The Times button", G1, 14, 146, 1, obMAG, 298);
+  TEXTOUT_P("shows when each person got sick.", G1, 14, 159, 1, obMAG, 298);
+  TEXTOUT_P("The records of 1940 are real.  The New button makes up a supper.", G1, 10, 176, 1, obGRN, 304);
+  TEXTOUT_P("Teaching aid only. Not validated for clinical, forensic, or legal use.", G1, 10, 192, 1, obRED, 304);
+  TEXTOUT_P("Press any key or tap the screen to start.", G1, 14, 211, 2, obFOOT, 298);
+  BLIT_P(G0, 0, 0, G1);
+  obWaitAny();
+END;
+
+// ------------------------------------------------------------
+// MAIN
+// ------------------------------------------------------------
+EXPORT OutbreakLab()
+BEGIN
+  LOCAL mnK, mnM, mnM1, mnGo, mnAct, mnX;
+  LOCAL mnY, mnS, mnNew, mnQ, mnL;
+  HSeparator := 0; HFormat := 0; HAngle := 0; Entry := 0;   // the book's four Home settings, left on
+  obInit();
+  obWelcome();
+  mnGo := 1; mnNew := 1;
+  WHILE mnGo == 1 DO
+    // a key or a finger left over from a dialog or a tap must not
+    // count as a new press: drain both before the next frame
+    REPEAT mnK := GETKEY; UNTIL mnK == -1;
+    obDrain();
+    IF mnNew == 1 THEN
+      obVals();
+      IF obPg == 1 THEN obDraw(); END;
+      IF obPg == 2 THEN obDraw2(); END;
+      IF obPg == 3 THEN obDraw3(); END;
+    END;
+    mnNew := 0;
+    REPEAT
+      mnK := GETKEY;
+      mnM := MOUSE;
+      mnM1 := mnM(1);                  // the first finger, if any
+    UNTIL mnK > -1 OR SIZE(mnM1) > 0;
+    // mnAct: 1 to 6 the soft keys; a finger on a food picks it, a
+    // finger on a square picks that person, and both may slide
+    mnAct := 0;
+    IF SIZE(mnM1) > 0 THEN
+      mnX := mnM1(1); mnY := mnM1(2);
+      IF mnY >= 218 THEN
+        obDrain();
+        // the soft-key strip: six 53-px slots, left to right
+        mnAct := MIN(6, IP(mnX / 53.4) + 1);
+      ELSE
+        IF obPg == 2 AND obRow(mnX, mnY) == obBy THEN
+          obDrain();
+          obMsg("That is the second food. Tap Swap to exchange the two foods.");
+        ELSE
+          obSlide(mnX, mnY);
+        END;
+        mnNew := 1;
+      END;
+    ELSE
+      // the keys
+      IF mnK == 4 THEN                                     // Esc = back to the foods, or quit
+        IF obPg > 1 THEN obPg := 1; mnNew := 1; ELSE mnGo := 0; END;
+      END;
+      IF mnK == 2 OR mnK == 12 THEN                        // the up and down arrow keys: the food
+        mnQ := obSel;
+        REPEAT
+          IF mnK == 2 THEN mnQ := mnQ - 1; ELSE mnQ := mnQ + 1; END;
+          IF mnQ < 1 THEN mnQ := 14; END;
+          IF mnQ > 14 THEN mnQ := 1; END;
+        UNTIL obPg <> 2 OR mnQ <> obBy;
+        obPick(mnQ); mnNew := 1;
+      END;
+      IF obPg == 3 AND (mnK == 7 OR mnK == 8) THEN         // left and right: the person
+        IF mnK == 7 THEN obPk := obPk - 1; ELSE obPk := obPk + 1; END;
+        IF obPk < 1 THEN obPk := 46; END;
+        IF obPk > 46 THEN obPk := 1; END;
+        mnNew := 1;
+      END;
+      IF mnK == 30 THEN mnAct := 6; END;                   // Enter = Menu
+    END;
+    IF mnAct > 0 THEN mnNew := 1; END;
+    IF mnAct == 6 THEN mnGo := obMenu(); END;
+    IF mnAct == 5 THEN obHelp(IFTE(obPg == 1, 1, obPg + 1)); END;
+    IF obPg == 1 THEN
+      IF mnAct == 1 THEN obGo(2); END;
+      IF mnAct == 2 THEN obGo(3); END;
+      IF mnAct == 3 THEN obAns(); END;
+      IF mnAct == 4 THEN obNew(); END;
+    ELSE
+      IF obPg == 2 THEN
+        IF mnAct == 1 THEN obAskBy(); END;
+        IF mnAct == 2 THEN mnQ := obSel; obPick(obBy); obBy := mnQ; END;
+        IF mnAct == 4 THEN obAns(); END;
+        IF mnAct == 3 THEN obPg := 1; END;
+      ELSE
+        IF mnAct == 1 THEN
+          mnQ := 0;
+          CHOOSE(mnQ, "Color the squares by", obNmC);
+          obAfter();
+          IF mnQ > 0 THEN obPick(mnQ); END;
+        END;
+        IF mnAct == 3 THEN obPg := 1; END;
+      END;
+    END;
+  END;
+  // Hand a summary back as the program's value.  Run from the Program
+  // Catalog, the calculator shows it in a box of five lines.
+  obVals();
+  mnL := obTab(obSel);
+  mnS := "OutbreakLab: " + obNmL(obSel) + ": " + obF(mnL(1), 0) + " of " + obF(mnL(2), 0) + " with, " + obF(mnL(3), 0) + " of " + obF(mnL(4), 0) + " without got sick; see OB_VALS";
+  RETURN mnS;
+END;

@@ -57,7 +57,7 @@ This repository is intended more for **instructors, programmers, and the very cu
 | [verify/](verify/) | Testing records, round by round, with the checked files |
 | [diagnostics/](diagnostics/) | Small probe programs used to find out how the Prime behaves |
 | [python/](python/), [templates/](templates/) | MicroPython experiments; program templates |
-| [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, for Volume III) |
+| [candidates/](candidates/) | Where a new program waits before it joins the others (now DisparityLab, FRatioLab, and OutbreakLab) |
 | [math-labs/](math-labs/), [program-index/](program-index/) | Website pages, written by `tools/make_site_pages_v6.py` |
 | [icons/](icons/) | The *Statisticles* icon, in the sizes that browsers, phones, and tablets ask for |
 
